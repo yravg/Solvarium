@@ -92,7 +92,9 @@ flowchart LR
 
 ## Install
 
-Want to try Solvarium without installing anything? Open **[solvarium.yraveragehub.io/demo](https://solvarium.yraveragehub.io/demo)**.
+Want to try Solvarium without installing anything? Open **[solvarium.yraveragehub.io/demo](https://solvarium.yraveragehub.io/demo)** — zero-install quick-start walkthrough (Modern Mode → `F9` Rust WASM schedule → Classic P6 → Simple Mode → `F212` Benchmark):
+
+<p align="center"><img src="docs/brand/readme/quickstart-demo.gif" width="820" alt="Solvarium browser quick-start walkthrough on clean-room Riverside Depot demo"></p>
 
 ### Windows 10 and 11 (Zero Docker, Zero Admin Rights)
 
@@ -102,6 +104,8 @@ Want to try Solvarium without installing anything? Open **[solvarium.yraveragehu
   ```powershell
   irm https://raw.githubusercontent.com/yravg/Solvarium/main/install.ps1 | iex
   ```
+
+<p align="center"><img src="docs/brand/readme/install-windows.gif" width="880" alt="Solvarium Windows 10/11 PowerShell install to browser launch and F9 schedule walkthrough"></p>
 
 > **First-run Windows SmartScreen note:** Community releases are currently unsigned. If SmartScreen appears, click **More info → Run anyway** (you can verify the file hash against `SHA256SUMS.txt` on the [Releases page](https://github.com/yravg/Solvarium/releases/latest)).
 
@@ -113,6 +117,8 @@ Want to try Solvarium without installing anything? Open **[solvarium.yraveragehu
   ```sh
   curl -fsSL https://raw.githubusercontent.com/yravg/Solvarium/main/install.sh | sh
   ```
+
+<p align="center"><img src="docs/brand/readme/install-mac.gif" width="880" alt="Solvarium macOS install to local server launch and F9 schedule walkthrough"></p>
 
 ### Linux (x86_64)
 
