@@ -51,7 +51,7 @@ try {
   await openTab(pg, 'Projects');
   await pg.click(T('catalog-card-SP-ROAD-5'));
   await pg.waitForSelector('text=Just open', { timeout: 20000 }); await pg.click('text=Just open');
-  await pg.waitForSelector(T('calc-chip') + ', ' + T('wq-bc-project'), { timeout: 30000 }); await settle(800);
+  await pg.waitForSelector(T('calc-chip') + ', ' + T('switcher-name'), { timeout: 30000 }); await settle(800);
   await openTab(pg, 'Gantt'); await pg.waitForSelector(T('gantt-scroll'), { timeout: 30000 }); await settle();
   await pg.waitForSelector(T('gantt-group-row'), { timeout: 15000 });
 

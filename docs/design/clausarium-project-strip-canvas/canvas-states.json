@@ -1,0 +1,577 @@
+[
+  {
+    "board": "CPS-01-switcher-version.dc.html",
+    "hash": "8cbc4f13663005b5",
+    "screen": "S01",
+    "features": [
+      "CPS01",
+      "CPS02",
+      "CPS03",
+      "CPS04",
+      "CPS05",
+      "CPS06",
+      "CPS07",
+      "CPS08"
+    ],
+    "states": [
+      {
+        "state": "before",
+        "entry": "Start app at /app?sample=1#tab=gantt and click top-left switcher pill.",
+        "data": "Live Solvarium capture (before-switcher.png, commit ce4d25cad)."
+      },
+      {
+        "state": "after",
+        "entry": "Click top-left [data-testid=&quot;switcher&quot;] in Modern chrome.",
+        "data": "sample-cps.js -> realProjects + demoProjects."
+      },
+      {
+        "state": "version",
+        "entry": "Click Version dropdown pill or right-click active project pill.",
+        "data": "sample-cps.js -> activeProject.versions."
+      },
+      {
+        "state": "classic",
+        "entry": "Switch chrome to Classic P6 and select DEMO-MEUPREDIO in switcher.",
+        "data": "sample-cps.js -> demoProjects[1] (DEMO-MEUPREDIO)."
+      }
+    ],
+    "controls": [
+      {
+        "does": "Open the top-left Real vs Demo Project Switcher menu for this browser tab",
+        "feature": "CPS01"
+      },
+      {
+        "does": "Open the Version dropdown listing only cut-offs of the active project",
+        "feature": "CPS04"
+      },
+      {
+        "does": "Toggle between Modern and Classic P6 chrome while preserving the switcher and version pill",
+        "feature": "CPS07"
+      },
+      {
+        "does": "Switch this browser tab to real project PRJ-HV",
+        "feature": "CPS02"
+      },
+      {
+        "does": "Open project PRJ-HV in a separate isolated browser tab",
+        "feature": "CPS03"
+      },
+      {
+        "does": "Switch this browser tab to real project PRJ-ST",
+        "feature": "CPS02"
+      },
+      {
+        "does": "Open project PRJ-ST in a separate isolated browser tab",
+        "feature": "CPS03"
+      },
+      {
+        "does": "Switch this browser tab to real project PRJ-DC",
+        "feature": "CPS02"
+      },
+      {
+        "does": "Open project PRJ-DC in a separate isolated browser tab",
+        "feature": "CPS03"
+      },
+      {
+        "does": "Switch this browser tab to clean-room demo project DEMO-RIV",
+        "feature": "CPS02"
+      },
+      {
+        "does": "Open demo project DEMO-RIV in a separate isolated browser tab",
+        "feature": "CPS03"
+      },
+      {
+        "does": "Switch this browser tab to clean-room demo project DEMO-MEUPREDIO",
+        "feature": "CPS02"
+      },
+      {
+        "does": "Open demo project DEMO-MEUPREDIO in a separate isolated browser tab",
+        "feature": "CPS03"
+      },
+      {
+        "does": "Switch this browser tab to clean-room demo project SP-ROAD-5",
+        "feature": "CPS02"
+      },
+      {
+        "does": "Open demo project SP-ROAD-5 in a separate isolated browser tab",
+        "feature": "CPS03"
+      },
+      {
+        "does": "Open Projects Home window showing all real and demo projects with keyboard focus support",
+        "feature": "CPS08"
+      },
+      {
+        "does": "Open the top-left Real vs Demo Project Switcher menu for this browser tab",
+        "feature": "CPS01"
+      },
+      {
+        "does": "Open the Version dropdown listing only cut-offs of the active project",
+        "feature": "CPS04"
+      },
+      {
+        "does": "Toggle between Modern and Classic P6 chrome while preserving the switcher and version pill",
+        "feature": "CPS07"
+      },
+      {
+        "does": "Switch active version of PRJ-HV to Baseline in this tab",
+        "feature": "CPS04"
+      },
+      {
+        "does": "Open PRJ-HV Baseline in a new browser tab for side-by-side comparison",
+        "feature": "CPS05"
+      },
+      {
+        "does": "Switch active version of PRJ-HV to Update 1 in this tab",
+        "feature": "CPS04"
+      },
+      {
+        "does": "Open PRJ-HV Update 1 in a new browser tab for side-by-side comparison",
+        "feature": "CPS05"
+      },
+      {
+        "does": "Switch active version of PRJ-HV to Update 2 in this tab",
+        "feature": "CPS04"
+      },
+      {
+        "does": "Open PRJ-HV Update 2 in a new browser tab for side-by-side comparison",
+        "feature": "CPS05"
+      },
+      {
+        "does": "Open the Switch version submenu for the active project",
+        "feature": "CPS05"
+      },
+      {
+        "does": "Open the chosen version of this project in a new isolated browser tab",
+        "feature": "CPS05"
+      },
+      {
+        "does": "Compare active version against pinned Baseline in U08 side-by-side window",
+        "feature": "CPS04"
+      },
+      {
+        "does": "Save a new forward cut-off version of the active project",
+        "feature": "CPS06"
+      },
+      {
+        "does": "Open Project properties modal for the active project",
+        "feature": "CPS08"
+      },
+      {
+        "does": "Open the top-left Real vs Demo Project Switcher menu for this browser tab",
+        "feature": "CPS01"
+      },
+      {
+        "does": "Open the Version dropdown listing only cut-offs of the active project",
+        "feature": "CPS04"
+      },
+      {
+        "does": "Toggle between Modern and Classic P6 chrome while preserving the switcher and version pill",
+        "feature": "CPS07"
+      },
+      {
+        "does": "Save a new version before switching this browser tab to the selected project",
+        "feature": "CPS06"
+      },
+      {
+        "does": "Discard unsaved edits and switch this browser tab immediately",
+        "feature": "CPS06"
+      },
+      {
+        "does": "Cancel in-tab switch and open target project in a new browser tab instead",
+        "feature": "CPS03"
+      },
+      {
+        "does": "Cancel project switch and stay on the current schedule",
+        "feature": "CPS06"
+      }
+    ],
+    "later": []
+  },
+  {
+    "board": "CPS-02-view-tab-strip.dc.html",
+    "hash": "5edc67afd5c93e03",
+    "screen": "S02",
+    "features": [
+      "CPS09",
+      "CPS10",
+      "CPS11",
+      "CPS12",
+      "CPS13",
+      "CPS14",
+      "CPS15",
+      "CPS16"
+    ],
+    "states": [
+      {
+        "state": "before",
+        "entry": "Open /app?sample=1#tab=gantt and inspect .wq-toprow under the menu bar.",
+        "data": "Live Solvarium capture (before-strip.png, commit ce4d25cad)."
+      },
+      {
+        "state": "after",
+        "entry": "Open PRJ-HV and open Gantt, WBS, Resources, Critical Path, Risk, and F217.",
+        "data": "sample-cps.js -> openViewTabs[0..5]."
+      },
+      {
+        "state": "picker",
+        "entry": "Click + button on ViewTabs strip or right-click F217 Schedule Chat tab.",
+        "data": "sample-cps.js -> pickerViews + openViewTabs."
+      },
+      {
+        "state": "overflow",
+        "entry": "Switch to Classic P6 chrome with 8+ view tabs open in PRJ-HV.",
+        "data": "sample-cps.js -> openViewTabs (all 8 tabs + overflow)."
+      }
+    ],
+    "controls": [
+      {
+        "does": "Activate Activities &amp; Gantt view tab inside active project PRJ-HV",
+        "feature": "CPS11"
+      },
+      {
+        "does": "Close Activities &amp; Gantt tab while keeping at least one view tab open",
+        "feature": "CPS12"
+      },
+      {
+        "does": "Activate WBS Hierarchy view tab inside active project PRJ-HV",
+        "feature": "CPS11"
+      },
+      {
+        "does": "Close WBS Hierarchy tab while keeping at least one view tab open",
+        "feature": "CPS12"
+      },
+      {
+        "does": "Activate Resources &amp; Cost view tab inside active project PRJ-HV",
+        "feature": "CPS11"
+      },
+      {
+        "does": "Close Resources &amp; Cost tab while keeping at least one view tab open",
+        "feature": "CPS12"
+      },
+      {
+        "does": "Activate Critical Path view tab inside active project PRJ-HV",
+        "feature": "CPS11"
+      },
+      {
+        "does": "Close Critical Path tab while keeping at least one view tab open",
+        "feature": "CPS12"
+      },
+      {
+        "does": "Activate Risk Analysis view tab inside active project PRJ-HV",
+        "feature": "CPS11"
+      },
+      {
+        "does": "Close Risk Analysis tab while keeping at least one view tab open",
+        "feature": "CPS12"
+      },
+      {
+        "does": "Activate Schedule Chat view tab inside active project PRJ-HV",
+        "feature": "CPS11"
+      },
+      {
+        "does": "Close Schedule Chat tab while keeping at least one view tab open",
+        "feature": "CPS12"
+      },
+      {
+        "does": "Open searchable Add View Tab picker popover for the active project",
+        "feature": "CPS14"
+      },
+      {
+        "does": "Activate Activities &amp; Gantt view tab inside active project PRJ-HV",
+        "feature": "CPS11"
+      },
+      {
+        "does": "Close Activities &amp; Gantt tab while keeping at least one view tab open",
+        "feature": "CPS12"
+      },
+      {
+        "does": "Activate WBS Hierarchy view tab inside active project PRJ-HV",
+        "feature": "CPS11"
+      },
+      {
+        "does": "Close WBS Hierarchy tab while keeping at least one view tab open",
+        "feature": "CPS12"
+      },
+      {
+        "does": "Activate Resources &amp; Cost view tab inside active project PRJ-HV",
+        "feature": "CPS11"
+      },
+      {
+        "does": "Close Resources &amp; Cost tab while keeping at least one view tab open",
+        "feature": "CPS12"
+      },
+      {
+        "does": "Activate Critical Path view tab inside active project PRJ-HV",
+        "feature": "CPS11"
+      },
+      {
+        "does": "Close Critical Path tab while keeping at least one view tab open",
+        "feature": "CPS12"
+      },
+      {
+        "does": "Activate Risk Analysis view tab inside active project PRJ-HV",
+        "feature": "CPS11"
+      },
+      {
+        "does": "Close Risk Analysis tab while keeping at least one view tab open",
+        "feature": "CPS12"
+      },
+      {
+        "does": "Activate Schedule Chat view tab inside active project PRJ-HV",
+        "feature": "CPS11"
+      },
+      {
+        "does": "Close Schedule Chat tab while keeping at least one view tab open",
+        "feature": "CPS12"
+      },
+      {
+        "does": "Open searchable Add View Tab picker popover for the active project",
+        "feature": "CPS14"
+      },
+      {
+        "does": "Filter add-tab picker to show all project views and F-screens",
+        "feature": "CPS14"
+      },
+      {
+        "does": "Filter add-tab picker to schedule views only",
+        "feature": "CPS14"
+      },
+      {
+        "does": "Filter add-tab picker to AI, Skills and Compare F-screens",
+        "feature": "CPS14"
+      },
+      {
+        "does": "Open or focus Activities &amp; Gantt tab inside active project PRJ-HV",
+        "feature": "CPS14"
+      },
+      {
+        "does": "Open or focus WBS Hierarchy tab inside active project PRJ-HV",
+        "feature": "CPS14"
+      },
+      {
+        "does": "Open or focus Resources &amp; Cost tab inside active project PRJ-HV",
+        "feature": "CPS14"
+      },
+      {
+        "does": "Open or focus Dashboard &amp; EVM tab inside active project PRJ-HV",
+        "feature": "CPS14"
+      },
+      {
+        "does": "Open or focus Reports &amp; Print tab inside active project PRJ-HV",
+        "feature": "CPS14"
+      },
+      {
+        "does": "Open or focus Schedule Chat (F8) tab inside active project PRJ-HV",
+        "feature": "CPS14"
+      },
+      {
+        "does": "Close all view tabs except the currently active tab",
+        "feature": "CPS13"
+      },
+      {
+        "does": "Open F217 Schedule Chat in a new browser tab pinned to PRJ-HV Update 2",
+        "feature": "CPS12"
+      },
+      {
+        "does": "Float F217 Schedule Chat as a draggable Solvarium workspace window",
+        "feature": "CPS16"
+      },
+      {
+        "does": "Toggle F217 Schedule Chat favourite star on the left rail",
+        "feature": "CPS16"
+      },
+      {
+        "does": "Close this view tab in the current browser tab",
+        "feature": "CPS13"
+      },
+      {
+        "does": "Close every other view tab except this tab",
+        "feature": "CPS13"
+      },
+      {
+        "does": "Close all view tabs positioned to the right of this tab",
+        "feature": "CPS13"
+      },
+      {
+        "does": "Activate Activities &amp; Gantt view tab inside active project PRJ-HV",
+        "feature": "CPS11"
+      },
+      {
+        "does": "Close Activities &amp; Gantt tab while keeping at least one view tab open",
+        "feature": "CPS12"
+      },
+      {
+        "does": "Activate WBS Hierarchy view tab inside active project PRJ-HV",
+        "feature": "CPS11"
+      },
+      {
+        "does": "Close WBS Hierarchy tab while keeping at least one view tab open",
+        "feature": "CPS12"
+      },
+      {
+        "does": "Activate Resources &amp; Cost view tab inside active project PRJ-HV",
+        "feature": "CPS11"
+      },
+      {
+        "does": "Close Resources &amp; Cost tab while keeping at least one view tab open",
+        "feature": "CPS12"
+      },
+      {
+        "does": "Activate Critical Path view tab inside active project PRJ-HV",
+        "feature": "CPS11"
+      },
+      {
+        "does": "Close Critical Path tab while keeping at least one view tab open",
+        "feature": "CPS12"
+      },
+      {
+        "does": "Activate Risk Analysis view tab inside active project PRJ-HV",
+        "feature": "CPS11"
+      },
+      {
+        "does": "Close Risk Analysis tab while keeping at least one view tab open",
+        "feature": "CPS12"
+      },
+      {
+        "does": "Activate Schedule Chat view tab inside active project PRJ-HV",
+        "feature": "CPS11"
+      },
+      {
+        "does": "Close Schedule Chat tab while keeping at least one view tab open",
+        "feature": "CPS12"
+      },
+      {
+        "does": "Activate Skills &amp; Playbooks view tab inside active project PRJ-HV",
+        "feature": "CPS11"
+      },
+      {
+        "does": "Close Skills &amp; Playbooks tab while keeping at least one view tab open",
+        "feature": "CPS12"
+      },
+      {
+        "does": "Activate Compare vs Baseline view tab inside active project PRJ-HV",
+        "feature": "CPS11"
+      },
+      {
+        "does": "Close Compare vs Baseline tab while keeping at least one view tab open",
+        "feature": "CPS12"
+      },
+      {
+        "does": "Open searchable Add View Tab picker popover for the active project",
+        "feature": "CPS14"
+      },
+      {
+        "does": "Open overflow tab list showing hidden open view tabs when strip exceeds width",
+        "feature": "CPS15"
+      }
+    ],
+    "later": []
+  },
+  {
+    "board": "CPS-03-tab-isolation-projects.dc.html",
+    "hash": "a83d67b24e24dc02",
+    "screen": "S03",
+    "features": [
+      "CPS17",
+      "CPS18",
+      "CPS19",
+      "CPS20",
+      "CPS21",
+      "CPS22",
+      "CPS23",
+      "CPS24"
+    ],
+    "states": [
+      {
+        "state": "before",
+        "entry": "Open /app?sample=1#tab=projects in two browser tabs.",
+        "data": "Live Solvarium capture (before-projects.png, commit ce4d25cad)."
+      },
+      {
+        "state": "after",
+        "entry": "Open Tab 1 on PRJ-HV Baseline, pop out Tab 2 on PRJ-HV Update 2 and Tab 3 on DEMO-MEUPREDIO.",
+        "data": "sample-cps.js -> browserTabs[0..2]."
+      },
+      {
+        "state": "projects",
+        "entry": "Open Projects window (#tab=projects) from top-left switcher View all or menu bar.",
+        "data": "sample-cps.js -> realProjects + demoProjects."
+      }
+    ],
+    "controls": [
+      {
+        "does": "Reload Browser Tab 1 and restore exact project, version, r=F code and open view tabs",
+        "feature": "CPS20"
+      },
+      {
+        "does": "Reload Browser Tab 2 and restore exact project, version, r=F code and open view tabs",
+        "feature": "CPS20"
+      },
+      {
+        "does": "Reload Browser Tab 3 and restore exact project, version, r=F code and open view tabs",
+        "feature": "CPS20"
+      },
+      {
+        "does": "Open real project PRJ-HV in the current browser tab",
+        "feature": "CPS22"
+      },
+      {
+        "does": "Open real project PRJ-HV in a new isolated browser tab synchronously",
+        "feature": "CPS22"
+      },
+      {
+        "does": "Compare latest version of PRJ-HV against Baseline in U08 side-by-side",
+        "feature": "CPS23"
+      },
+      {
+        "does": "Open real project PRJ-ST in the current browser tab",
+        "feature": "CPS22"
+      },
+      {
+        "does": "Open real project PRJ-ST in a new isolated browser tab synchronously",
+        "feature": "CPS22"
+      },
+      {
+        "does": "Compare latest version of PRJ-ST against Baseline in U08 side-by-side",
+        "feature": "CPS23"
+      },
+      {
+        "does": "Open real project PRJ-DC in the current browser tab",
+        "feature": "CPS22"
+      },
+      {
+        "does": "Open real project PRJ-DC in a new isolated browser tab synchronously",
+        "feature": "CPS22"
+      },
+      {
+        "does": "Compare latest version of PRJ-DC against Baseline in U08 side-by-side",
+        "feature": "CPS23"
+      },
+      {
+        "does": "Open clean-room demo project DEMO-RIV in the current browser tab",
+        "feature": "CPS22"
+      },
+      {
+        "does": "Open clean-room demo project DEMO-RIV in a new isolated browser tab",
+        "feature": "CPS22"
+      },
+      {
+        "does": "Open clean-room demo project DEMO-MEUPREDIO in the current browser tab",
+        "feature": "CPS22"
+      },
+      {
+        "does": "Open clean-room demo project DEMO-MEUPREDIO in a new isolated browser tab",
+        "feature": "CPS22"
+      },
+      {
+        "does": "Open clean-room demo project SP-ROAD-5 in the current browser tab",
+        "feature": "CPS22"
+      },
+      {
+        "does": "Open clean-room demo project SP-ROAD-5 in a new isolated browser tab",
+        "feature": "CPS22"
+      }
+    ],
+    "later": []
+  }
+]

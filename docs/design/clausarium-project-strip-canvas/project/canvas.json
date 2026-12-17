@@ -1,0 +1,74 @@
+{
+  "version": 3,
+  "title": "Solvarium · Clausarium-Style 1-Project Multi-Tab Strip & Isolation (Item 149)",
+  "launch": {
+    "view": "canvas"
+  },
+  "pages": [
+    {
+      "id": "p1",
+      "name": "Item 149 — Stage 1 Boards",
+      "order": [
+        "Main.dc.html",
+        "Index.dc.html",
+        "CPS-01-switcher-version.dc.html",
+        "CPS-02-view-tab-strip.dc.html",
+        "CPS-03-tab-isolation-projects.dc.html"
+      ]
+    }
+  ],
+  "boards": {
+    "Main.dc.html": {
+      "x": 0,
+      "y": 0,
+      "w": 1600,
+      "h": 1000,
+      "title": "Main"
+    },
+    "Index.dc.html": {
+      "x": 1720,
+      "y": 0,
+      "w": 1600,
+      "h": 1000,
+      "title": "Index"
+    },
+    "CPS-01-switcher-version.dc.html": {
+      "x": 3440,
+      "y": 0,
+      "w": 1600,
+      "h": 3036,
+      "title": "CPS-01 Top-Left Project Switcher (Real vs Demo) & Version Dropdown / Right-Click"
+    },
+    "CPS-02-view-tab-strip.dc.html": {
+      "x": 5160,
+      "y": 0,
+      "w": 1600,
+      "h": 2799,
+      "title": "CPS-02 1-Project Multi-Tab View Strip Under Menubar (No Cross-Project Switching)"
+    },
+    "CPS-03-tab-isolation-projects.dc.html": {
+      "x": 6880,
+      "y": 0,
+      "w": 1600,
+      "h": 3000,
+      "title": "CPS-03 Multi-Browser-Tab Isolation (No Clobbering) & Projects Window Integration"
+    }
+  },
+  "order": [
+    "Main.dc.html",
+    "Index.dc.html",
+    "CPS-01-switcher-version.dc.html",
+    "CPS-02-view-tab-strip.dc.html",
+    "CPS-03-tab-isolation-projects.dc.html"
+  ],
+  "notes": {
+    "n1": {
+      "x": 0,
+      "y": -220,
+      "text": "Item 149 · 1-Project Multi-Tab Strip, Real/Demo Switcher & Per-Tab Isolation",
+      "kind": "title1",
+      "maxW": 1640
+    }
+  },
+  "designSystems": []
+}

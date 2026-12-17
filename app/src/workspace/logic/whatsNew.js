@@ -21,6 +21,12 @@ const e = (id, status, title, summary, ...steps) => ({ id, status, title, summar
 const gap = (entry, text) => ({ ...entry, gap: text }); // what the entry still lacks (the board's "missing" column)
 
 export const RELEASES = [
+  { id: 'clausarium-project-strip-2026-12-18', date: '2026-12-18', title: '1-Project Multi-Tab View Strip, Browser-Tab Isolation & Real/Demo Project Switcher', entries: [
+    e('CPS-01', 'improved', 'Top-Left Real vs Demo Project Switcher & Version Dropdown', 'Switch projects from the top-left header menu with clearly separated Real Projects and Demo Projects, open any project or version in a new isolated browser tab, and switch versions or compare with Baseline (U08) from the compact Version dropdown or right-click menu.',
+      t('gantt', 'switcher', 'Click the top-left project pill to switch Real/Demo projects or open one in a new browser tab.')),
+    e('CPS-02', 'new', '1-Project Multi-Tab View Strip & Per-Browser-Tab Isolation', 'Keep multiple views and F-screens open inside the active project in the sub-menubar strip with a searchable + picker, middle-click close, and strict per-browser-tab sessionStorage + URL isolation so two open browser tabs never clobber each other.',
+      t('gantt', 'wq-viewtabs', 'Use the + button on the view strip to open multiple views inside the active project.')),
+  ] },
   { id: 'benchmark-harness-2026-12-17', date: '2026-12-17', title: 'Engine Benchmark Tab (F212) & Headless Harness', entries: [
     e('F212', 'new', 'Engine Benchmark Tab (F212) & Headless Harness', 'Run CPM forward/backward pass, resource levelling, and P6 XER import parse benchmarks in a dedicated Benchmark tab or via npm run bench against committed fixtures and baseline JSON.',
       t('benchmark', 'bench-run-all', 'Open Analyse > Benchmark (or press G then X) and click Run all suites.')),

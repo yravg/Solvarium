@@ -9,6 +9,8 @@ import { reportFailure } from '../util/safe.js';
 import { tr } from '../i18n/index.js';
 import { CATALOG } from '../projects/store.js';
 import { openDemoProject } from '../projects/demo.js';
+import { buildNewTabUrl, openUrlInNewTab } from '../workspace/logic/projectSwitcher.js';
+import { getTabIsolationStore } from '../workspace/logic/tabIsolation.js';
 
 export const TABS = ['home', 'projects', 'dash', 'gantt', 'data', 'agent', 'models', 'settings', 'team', 'sim', 'how', 'drag', 'valid', 'assurance', 'forensics', 'risk', 'timecost', 'reports', 'planlab', 'benchmark', 'contract', 'addins', 'community', 'tutorials', 'teamchat', 'mobile']; // mobile: the phone digest (FEAT-10, views/MobileDigest.jsx); settings: the Settings page (chat-shell CH07-CH14; #tab=models opens it on AI Provider Accounts); team: Settings > Team (T-13-04), reached by link and menu, not a ribbon tab; teamchat: the Teams group (ADR 0010), never the Settings > Team route
 
@@ -60,6 +62,11 @@ export const viewUrlActions = {
     try { window.history[u.step === 'push' ? 'pushState' : 'replaceState'](null, '', window.location.pathname + window.location.search + h); } catch { /* sandboxed frame: the link just is not updated */ }
   },
   viewShareUrl(view) { return shareUrl(typeof window !== 'undefined' ? window.location.href : '', view || this.currentView()); },
+  openInNewTab(target = {}) {
+    if (typeof window === 'undefined') return false;
+    const url = buildNewTabUrl(window.location.href, target);
+    return openUrlInNewTab(url, window);
+  },
   // Apply a decoded view: tab at once, project + version when it differs from the open one, scenario once the schedule is ready.
   viewUrlApply(view, { deferMissing = false } = {}) {
     if (!view) return Promise.resolve();
@@ -100,13 +107,16 @@ export const viewUrlActions = {
     if (view.cm) this._viewCm = view.cm;
     const canOpenRight = view.right && (this.wsFeature(view.right) || (typeof this.wsFeatures === 'function' && !this.wsFeatures().length && /^[A-Z]\d{2,3}$/.test(view.right)));
     if (canOpenRight && (frontWin(this.state.ws) !== view.right || view.wiki || view.cm)) this.wsOpen(view.right, view.cm ? { cm: view.cm } : undefined);
+    const feat = view.right && this.wsFeature ? this.wsFeature(view.right) : null;
+    getTabIsolationStore().syncFromRoute({ tab: this.state.tab, right: view.right || frontWin(this.state.ws), rightLabel: feat ? feat.name : '' });
   },
   viewUrlScenario(id) {
     if (id && (this.scenarios || []).some(s => s.id === id) && this.activeScenarioId !== id) this.restoreScenario(id);
   },
   viewUrlStart() {
     if (typeof window === 'undefined') return;
-    const view = decodeView(window.location.hash, window.location.search);
+    this._viewUrlStarted = true;
+    const view = (this._bootView && Object.keys(this._bootView).length) ? this._bootView : decodeView(window.location.hash, window.location.search);
     if (Object.keys(view).length) {
       this._bootView = view;
       const waitRemote = !!view.project && !this._storageReady;
@@ -124,6 +134,7 @@ export const viewUrlActions = {
   },
   viewUrlOnStorageReady() {
     this._storageReady = true;
+    if (!this._viewUrlStarted) return Promise.resolve();
     const bv = this._bootView;
     if (bv && bv.project) {
       const pr = this._custom && this._custom.proj;

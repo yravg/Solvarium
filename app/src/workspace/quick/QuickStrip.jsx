@@ -24,13 +24,6 @@ export default function QuickStrip({ app, history, rev }) {
   const menuAt = (e, title, items) => { const r = e.currentTarget.getBoundingClientRect(); q.menu({ x: r.left, y: r.bottom + 4, title, items }); };
   const item = (key, label, hint, onClick, on) => ({ type: 'item', key, label, hint, on, run: onClick });
 
-  const projectMenu = (e) => {
-    const rows = (st.projRows || []).slice(0, MAX_ITEMS);
-    menuAt(e, tr('ws.q.bc_project'), [
-      ...rows.map(r => item('p' + r.id, r.code + ' - ' + r.name, r.cutoffs ? tr('ws.q.bc_versions', { n: r.cutoffs.length }) : '', () => app.projGo(r), a && a.project.id === r.id)),
-      item('all', tr('ws.q.bc_all_projects'), '', () => app.setState({ tab: 'projects' })),
-    ]);
-  };
   const scs = app.scenarios || [], sc = scs.find(x => x.id === app.activeScenarioId); // SCN-002: the scenario segment; UI-001: both carets open one menu
   const scheduleMenu = (e) => {
     const base = a && a.project.cutoffs.length ? a.project.cutoffs[0].id : null;
@@ -54,11 +47,9 @@ export default function QuickStrip({ app, history, rev }) {
     <div className="wq-strip" data-testid="wq-strip" role="navigation" aria-label={tr('ws.q.strip_aria')}>
       <button type="button" className="nav" data-testid="wq-back" disabled={!history.canBack()} title={tr('ws.q.back') + ' (Alt+Left) · ' + tr('ws.q.hist_tip')} aria-label={tr('ws.q.back')} onClick={() => navStep(app, history, -1)} onContextMenu={e => { e.preventDefault(); navList(e); }}><G n="chevl" s={14} /></button>
       <button type="button" className="nav" data-testid="wq-forward" disabled={!history.canForward()} title={tr('ws.q.forward') + ' (Alt+Right) · ' + tr('ws.q.hist_tip')} aria-label={tr('ws.q.forward')} onClick={() => navStep(app, history, 1)} onContextMenu={e => { e.preventDefault(); navList(e); }}><G n="chevr" s={14} /></button>
-      <nav className="crumbs" aria-label={tr('ws.q.bc_aria')} data-testid="wq-breadcrumb">
-        {p ? seg('project', c ? c.code : (p.name || tr('ws.q.bc_project')), projectMenu, true, 'proj') : null}
-        {a ? <>{seg('version', a.cutoff.label || a.cutoff.name || crumbLabel(a.cutoff), scheduleMenu, false, 'ver', crumbLabel(a.cutoff))}</> : p ? seg('draft', tr('ws.q.bc_unsaved'), projectMenu, false, 'ver', tr('ws.q.bc_unsaved_tip')) : null}
-        {scs.length ? <><span className="sep">&rsaquo;</span>{seg('scenario', sc ? crumbLabel(sc) : tr('ws.q.bc_scenario'), scheduleMenu, !!sc && !act)}</> : null}
-        {act && act.wbs ? <><span className="sep">&rsaquo;</span>{seg('wbs', act.wbs, wbsMenu)}</> : null}
+      <nav className="crumbs" aria-label={tr('ws.q.bc_aria')} data-testid="wq-breadcrumb" data-feature="CPS10">
+        {scs.length ? <>{seg('scenario', sc ? crumbLabel(sc) : tr('ws.q.bc_scenario'), scheduleMenu, !!sc && !act)}</> : null}
+        {act && act.wbs ? <>{scs.length ? <span className="sep">&rsaquo;</span> : null}{seg('wbs', act.wbs, wbsMenu)}</> : null}
         {act ? <><span className="sep">&rsaquo;</span>{seg('act', act.id + ' ' + act.name, actMenu, true)}</> : null}
         {sum ? <button type="button" className="chip" data-testid="wq-sum" title={tr('ws.q.sum_title') + ' (Ctrl+Shift+C)'} onClick={() => getQuick().hooks.copyTotal && getQuick().hooks.copyTotal()}>&Sigma; {tr('ws.sum.chip', { n: sum.n, wd: sum.wd, unit })}</button> : null}
       </nav>

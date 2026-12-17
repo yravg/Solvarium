@@ -1,0 +1,592 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>CPS-01 Top-Left Project Switcher (Real vs Demo) &amp; Version Dropdown / Right-Click</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;family=JetBrains+Mono:wght@500;600;700&amp;display=swap" rel="stylesheet">
+<style>
+:root{
+  --ground:#E8EAEE;--panel:#F8F8F8;--card:#F5F5F5;--card-2:#EDEDED;--track:#E5E5E5;
+  --line:#E2E5EC;--line-2:#CBD2DF;--surface:#FFFFFF;
+  --accent:#0A7473;--accent-2:#085F5E;--accent-soft:#E6F4F3;--accent-line:#99CECD;--on-accent:#FFFFFF;--accent-ink:#075E5D;
+  --text:#171717;--text-2:#334155;--muted:#475569;--dim:#525252;
+  --navy:#1B2A4A;--navy-2:#283E6B;--hdr-bg:#162238;--hdr-surface:#223352;--hdr-line:#33486E;--hdr-ink:#F8FAFC;--hdr-muted:#CBD5E1;
+  --yellow:#FFC91B;--amber:#9A5B00;
+  --ok:#166534;--ok-soft:#ECF8F0;--ok-line:#BBE3C8;
+  --warn:#7A4900;--warn-soft:#FDF6E3;--warn-line:#D8B454;
+  --bad:#B91C1C;--bad-soft:#FDECEC;--bad-line:#F5C2C2;
+  --ai:#4C1D95;--ai-soft:#F3EEFF;--ai-line:#C4B5FD;
+  --cost:#1E40AF;--cost-soft:#EFF6FF;--cost-line:#BFDBFE;
+  --spot-bg:#FFF5D1;
+  --p6-bar:#D8DFE9;--p6-bg:#E4E8EE;--p6-lo:#9AA5B4;--p6-ink:#172033;
+  --shadow-pill:0 1px 2px rgba(23,27,38,.14);
+  --shadow-win:0 20px 44px -24px rgba(23,27,38,.32);
+  --shadow-note:0 8px 20px -8px rgba(23,27,38,.45);
+  --shadow-menu:0 10px 28px rgba(15,23,42,.18);
+  --font-sans:'Inter','Segoe UI',system-ui,sans-serif;
+  --font-mono:'JetBrains Mono',ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;
+  --radius-s:4px;--radius-m:6px;--radius-l:8px;--radius-xl:12px;
+}
+body{margin:0;background:var(--ground)}
+*{box-sizing:border-box}
+button,input,select{font-family:inherit;font-size:inherit;color:inherit}
+button{cursor:default}
+
+.board{width:1600px;padding:40px 44px 48px;background:var(--ground);font-family:var(--font-sans);color:var(--text);font-size:13px;line-height:1.45;display:flex;flex-direction:column;gap:24px;overflow:hidden}
+.hd{display:flex;flex-direction:column;gap:8px}
+.hdt{display:flex;align-items:flex-start;justify-content:space-between;gap:24px}
+.ey{display:flex;align-items:center;gap:10px;font-family:var(--font-mono);font-size:12px;font-weight:600;letter-spacing:.06em;color:var(--muted)}
+.tier{font-family:var(--font-mono);font-size:12px;font-weight:700;letter-spacing:.06em;padding:4px 9px;border-radius:99px;background:var(--navy);color:var(--on-accent)}
+.tier.w1{background:var(--navy);color:var(--on-accent)}
+.tier.w2{background:var(--accent);color:var(--on-accent)}
+.tier.w3{background:var(--navy-2);color:var(--on-accent)}
+.ttl{margin:0;font-size:32px;line-height:38px;font-weight:600;letter-spacing:-.5px;color:var(--text)}
+.ext{font-size:13.5px;color:var(--muted)}.ext b{color:var(--text);font-weight:600}
+
+.vw{display:inline-flex;padding:3px;border-radius:var(--radius-l);background:var(--card-2);border:1px solid var(--line-2);gap:3px;flex:none}
+.vw button{height:30px;padding:0 12px;border:0;border-radius:var(--radius-m);background:transparent;font-size:12px;font-weight:500;color:var(--muted);white-space:nowrap}
+.vw button[aria-pressed="true"]{background:var(--surface);color:var(--text);font-weight:600;box-shadow:var(--shadow-pill)}
+
+.rw{display:flex;gap:32px;align-items:flex-start}
+.win{width:1096px;flex:none;background:var(--surface);border:1px solid var(--line-2);border-radius:var(--radius-xl);box-shadow:var(--shadow-win);overflow:hidden;position:relative;display:flex;flex-direction:column}
+.aside{width:384px;flex:none;display:flex;flex-direction:column;gap:14px}
+
+/* Real Solvarium shell framing */
+.ch-mid{display:flex;min-height:600px;background:var(--surface);position:relative}
+.ch-rail{width:24px;height:600px;object-fit:cover;object-position:left top;display:block;flex:none;border-right:1px solid var(--line)}
+.ch-rrail{width:34px;height:600px;object-fit:cover;object-position:right top;display:block;flex:none;border-left:1px solid var(--line)}
+.ch-body{flex:1;min-width:0;display:flex;flex-direction:column;background:var(--panel);overflow:hidden;position:relative}
+.before-wrap{width:100%;background:var(--surface);display:flex;flex-direction:column}
+.before-shot{width:100%;height:auto;display:block}
+.before-cap{padding:10px 14px;background:var(--card);border-top:1px solid var(--line);font-size:12px;color:var(--muted)}
+
+/* Solvarium Top Header (Modern Dark + Classic P6) */
+.sv-hdr{display:flex;align-items:center;gap:8px;height:42px;padding:0 12px;background:var(--hdr-bg);color:var(--hdr-ink);border-bottom:1px solid var(--hdr-line);font-size:12.5px}
+.sv-hdr.classic{background:var(--p6-bar);color:var(--p6-ink);border-bottom:1px solid var(--p6-lo);height:36px}
+.sv-brand{font-weight:700;letter-spacing:-.2px;font-size:13.5px;display:inline-flex;align-items:center;gap:6px;white-space:nowrap}
+.sv-brand-dot{width:8px;height:8px;border-radius:2px;background:var(--yellow);display:inline-block}
+.sv-vrule{width:1px;height:18px;background:var(--hdr-line);flex:none}
+.sv-hdr.classic .sv-vrule{background:var(--p6-lo)}
+
+/* Top-Left Project Switcher Pill + Version Dropdown */
+.cps-sw-grp{display:inline-flex;align-items:center;gap:6px;position:relative}
+.cps-proj-btn{height:28px;padding:0 10px;border-radius:var(--radius-m);border:1px solid var(--hdr-line);background:var(--hdr-surface);color:var(--hdr-ink);display:inline-flex;align-items:center;gap:7px;font-size:12px;font-weight:600;white-space:nowrap}
+.cps-proj-btn.demo{background:var(--warn-soft);color:var(--warn);border-color:var(--warn-line)}
+.sv-hdr.classic .cps-proj-btn{height:24px;background:var(--surface);color:var(--p6-ink);border-color:var(--p6-lo)}
+.sv-hdr.classic .cps-proj-btn.demo{background:var(--warn-soft);color:var(--warn);border-color:var(--warn-line)}
+.cps-kind-pill{font-family:var(--font-mono);font-size:10.5px;font-weight:700;letter-spacing:.04em;padding:1px 5px;border-radius:var(--radius-s);line-height:1.25}
+.cps-kind-pill.real{background:var(--accent-soft);color:var(--accent-ink);border:1px solid var(--accent-line)}
+.cps-kind-pill.demo{background:var(--warn-soft);color:var(--warn);border:1px solid var(--warn-line)}
+.cps-ver-btn{height:28px;padding:0 9px;border-radius:var(--radius-m);border:1px solid var(--hdr-line);background:var(--hdr-bg);color:var(--hdr-ink);display:inline-flex;align-items:center;gap:5px;font-family:var(--font-mono);font-size:11.5px;font-weight:600;white-space:nowrap}
+.sv-hdr.classic .cps-ver-btn{height:24px;background:var(--p6-bg);color:var(--p6-ink);border-color:var(--p6-lo)}
+.sv-hdr-sp{flex:1}
+.sv-hdr-chip{height:24px;padding:0 8px;border-radius:var(--radius-s);border:1px solid var(--hdr-line);background:var(--hdr-surface);color:var(--hdr-muted);font-size:11.5px;display:inline-flex;align-items:center;gap:5px;white-space:nowrap}
+.sv-hdr.classic .sv-hdr-chip{background:var(--surface);color:var(--p6-ink);border-color:var(--p6-lo)}
+.sv-hdr-cta{height:26px;padding:0 10px;border-radius:var(--radius-m);border:0;background:var(--accent);color:var(--on-accent);font-size:12px;font-weight:600;display:inline-flex;align-items:center;gap:4px;white-space:nowrap}
+
+/* Menu Bar Row (Modern / Classic) */
+.sv-mbar{display:flex;align-items:center;gap:4px;height:30px;padding:0 12px;background:var(--surface);border-bottom:1px solid var(--line);font-size:12px;color:var(--text-2)}
+.sv-mbar.classic{background:var(--p6-bg);border-bottom:1px solid var(--p6-lo);height:26px;color:var(--p6-ink)}
+.sv-mi{padding:3px 8px;border-radius:var(--radius-s);font-weight:500;white-space:nowrap}
+.sv-mi.on{background:var(--accent-soft);color:var(--accent-ink);font-weight:600}
+.sv-mbar-meta{margin-left:auto;font-family:var(--font-mono);font-size:11.5px;color:var(--muted)}
+
+/* Sub-Menubar 1-Project Multi-Tab View Strip (.wq-toprow) */
+.cps-toprow{display:flex;align-items:flex-end;gap:4px;height:36px;padding:4px 10px 0;background:var(--card);border-bottom:1px solid var(--line-2);overflow:hidden}
+.cps-toprow.classic{background:var(--p6-bar);border-bottom:1px solid var(--p6-lo);height:32px}
+.cps-tabs-list{display:flex;align-items:flex-end;gap:3px;min-width:0;flex:1;overflow:hidden}
+.cps-vtab{display:inline-flex;align-items:center;gap:6px;height:30px;padding:0 8px 0 9px;border:1px solid var(--line-2);border-bottom:0;border-radius:7px 7px 0 0;background:var(--card-2);color:var(--text-2);font-size:12px;white-space:nowrap;flex:none}
+.cps-toprow.classic .cps-vtab{height:26px;border-radius:3px 3px 0 0;background:var(--p6-bg);border-color:var(--p6-lo)}
+.cps-vtab.on{background:var(--surface);color:var(--text);font-weight:600;box-shadow:inset 0 2px 0 var(--accent)}
+.cps-vtab-btn{border:0;background:transparent;padding:0;display:inline-flex;align-items:center;gap:6px;color:inherit;font-weight:inherit}
+.cps-vtab-code{font-family:var(--font-mono);font-size:10.5px;font-weight:700;padding:1px 5px;border-radius:3px;line-height:1.25}
+.cps-vtab-code.plan{background:var(--accent-soft);color:var(--accent-ink)}
+.cps-vtab-code.cost{background:var(--cost-soft);color:var(--cost)}
+.cps-vtab-code.crit{background:var(--bad-soft);color:var(--bad)}
+.cps-vtab-code.warn{background:var(--warn-soft);color:var(--warn)}
+.cps-vtab-code.ai{background:var(--ai-soft);color:var(--ai)}
+.cps-vtab-code.tool{background:var(--card-2);color:var(--text-2);border:1px solid var(--line-2)}
+.cps-dirty{width:7px;height:7px;border-radius:99px;background:var(--accent);display:inline-block;flex:none}
+.cps-vtab-x{border:0;background:transparent;color:var(--muted);width:18px;height:18px;border-radius:3px;display:inline-flex;align-items:center;justify-content:center;font-size:13px;line-height:1}
+.cps-add-btn{height:28px;width:28px;border:1px solid var(--line-2);border-bottom:0;border-radius:7px 7px 0 0;background:var(--surface);color:var(--text);font-size:15px;font-weight:600;display:inline-flex;align-items:center;justify-content:center;flex:none}
+.cps-ovf-btn{height:26px;padding:0 7px;margin-bottom:2px;border:1px solid var(--line-2);border-radius:var(--radius-s);background:var(--surface);color:var(--text-2);font-family:var(--font-mono);font-size:12px;font-weight:600;display:inline-flex;align-items:center;gap:4px;flex:none}
+.cps-ctx-trail{display:inline-flex;align-items:center;gap:6px;margin-left:6px;margin-bottom:4px;padding-left:8px;border-left:1px solid var(--line-2);font-size:11.5px;color:var(--muted);white-space:nowrap;flex:none}
+.cps-sum-chip{padding:2px 7px;border-radius:99px;background:var(--surface);border:1px solid var(--line-2);color:var(--text);font-family:var(--font-mono);font-size:12px;font-weight:600}
+
+/* Dropdowns, Context Menus & Pickers */
+.cps-drop{background:var(--surface);border:1px solid var(--line-2);border-radius:var(--radius-l);box-shadow:var(--shadow-menu);padding:6px;display:flex;flex-direction:column;gap:4px;color:var(--text)}
+.cps-drop-proj{width:372px}
+.cps-drop-ver{width:292px}
+.cps-drop-ctx{width:264px}
+.cps-drop-pick{width:320px}
+.cps-dg{display:flex;flex-direction:column;gap:2px;padding:2px 0}
+.cps-dg + .cps-dg{border-top:1px solid var(--line);padding-top:6px;margin-top:2px}
+.cps-dgn{display:flex;align-items:center;gap:6px;padding:3px 8px;font-family:var(--font-mono);font-size:12px;font-weight:700;letter-spacing:.05em;text-transform:uppercase;color:var(--muted)}
+.cps-dot{width:7px;height:7px;border-radius:99px;display:inline-block;flex:none}
+.cps-dot.real{background:var(--accent)}.cps-dot.demo{background:var(--warn)}
+.cps-di-row{display:flex;align-items:center;gap:4px;border-radius:var(--radius-m);padding:2px 4px}
+.cps-di-row.on{background:var(--accent-soft)}
+.cps-di-row.demo-on{background:var(--warn-soft)}
+.cps-di-main{flex:1;min-width:0;border:0;background:transparent;padding:5px 6px;display:flex;align-items:center;gap:7px;text-align:left;font-size:12.5px;color:var(--text);border-radius:var(--radius-s)}
+.cps-di-chk{width:14px;font-weight:700;color:var(--accent-ink);text-align:center;flex:none}
+.cps-di-lbl{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-weight:500}
+.cps-di-row.on .cps-di-lbl{font-weight:600;color:var(--accent-ink)}
+.cps-di-meta{font-family:var(--font-mono);font-size:12px;color:var(--muted);flex:none}
+.cps-newtab-btn{height:24px;padding:0 6px;border:1px solid var(--line-2);border-radius:var(--radius-s);background:var(--card);color:var(--text-2);font-family:var(--font-mono);font-size:10.5px;font-weight:600;display:inline-flex;align-items:center;gap:3px;white-space:nowrap;flex:none}
+.cps-drop-foot{border-top:1px solid var(--line);padding-top:6px;margin-top:2px;display:flex;justify-content:space-between;align-items:center;gap:8px}
+.cps-foot-btn{width:100%;height:28px;border:1px solid var(--line-2);border-radius:var(--radius-m);background:var(--card);color:var(--text);font-size:12px;font-weight:600;display:inline-flex;align-items:center;justify-content:center;gap:6px}
+.cps-ctx-item{width:100%;height:28px;padding:0 9px;border:0;border-radius:var(--radius-s);background:transparent;color:var(--text);display:flex;align-items:center;justify-content:space-between;gap:8px;font-size:12px;text-align:left}
+.cps-ctx-item.hi{background:var(--accent-soft);color:var(--accent-ink);font-weight:600}
+.cps-ctx-kb{font-family:var(--font-mono);font-size:12px;color:var(--muted)}
+.cps-ctx-sep{height:1px;background:var(--line);margin:3px 4px}
+.cps-srch{width:100%;height:28px;padding:0 9px;border:1px solid var(--line-2);border-radius:var(--radius-m);background:var(--panel);color:var(--text);font-size:12px}
+.cps-pills{display:flex;gap:4px;padding:2px 0}
+.cps-pill{height:24px;padding:0 9px;border:1px solid var(--line-2);border-radius:99px;background:var(--card);color:var(--text-2);font-size:11.5px;font-weight:500}
+.cps-pill.on{background:var(--navy);border-color:var(--navy);color:var(--on-accent);font-weight:600}
+.cps-open-tag{font-family:var(--font-mono);font-size:10.5px;font-weight:600;padding:1px 5px;border-radius:3px;background:var(--ok-soft);color:var(--ok);border:1px solid var(--ok-line)}
+
+/* Workspace Body & Split Layouts inside Boards */
+.cps-canvas{padding:14px;display:flex;flex-direction:column;gap:12px;flex:1;background:var(--panel)}
+.cps-grid2{display:grid;grid-template-columns:1fr 1fr;gap:14px;align-items:start}
+.cps-grid3{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;align-items:stretch}
+.cps-panel{background:var(--surface);border:1px solid var(--line-2);border-radius:var(--radius-l);padding:12px;display:flex;flex-direction:column;gap:8px}
+.cps-panel-hd{display:flex;align-items:center;justify-content:space-between;gap:8px;font-size:12.5px;font-weight:600;color:var(--text);border-bottom:1px solid var(--line);padding-bottom:6px}
+.cps-mono{font-family:var(--font-mono);font-size:11.5px}
+
+/* Mini Gantt preview */
+.cps-gantt{background:var(--surface);border:1px solid var(--line-2);border-radius:var(--radius-m);overflow:hidden;font-size:12px}
+.cps-gth{display:grid;grid-template-columns:64px 210px 46px 1fr;height:26px;background:var(--card);border-bottom:1px solid var(--line-2);font-weight:600;color:var(--text-2)}
+.cps-gtr{display:grid;grid-template-columns:64px 210px 46px 1fr;height:26px;border-bottom:1px solid var(--line);color:var(--text);font-variant-numeric:tabular-nums}
+.cps-gtr.wbs{background:var(--accent-soft);color:var(--accent-ink);font-weight:600}
+.cps-gth span,.cps-gtr span{padding:0 8px;display:flex;align-items:center;border-right:1px solid var(--line);overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+.cps-bar-track{position:relative;width:100%;height:100%;display:flex;align-items:center}
+.cps-bar{height:10px;border-radius:2px;position:absolute;background:var(--accent)}
+.cps-bar.crit{background:var(--bad)}
+.cps-bar.wbs{height:6px;background:var(--navy)}
+
+/* Browser-Tab Isolation Cards & Projects Window Cards */
+.cps-btab{background:var(--surface);border:1px solid var(--line-2);border-radius:var(--radius-l);overflow:hidden;display:flex;flex-direction:column}
+.cps-btab-bar{display:flex;align-items:center;justify-content:space-between;gap:6px;padding:6px 10px;background:var(--hdr-bg);color:var(--hdr-ink);font-size:12px;font-weight:600}
+.cps-btab-bar.demo{background:var(--warn-soft);color:var(--warn);border-bottom:1px solid var(--warn-line)}
+.cps-btab-url{padding:5px 10px;background:var(--card);border-bottom:1px solid var(--line);font-family:var(--font-mono);font-size:12px;color:var(--text-2);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.cps-btab-bd{padding:10px;display:flex;flex-direction:column;gap:7px;font-size:12px}
+.cps-kv{display:flex;justify-content:space-between;gap:8px;font-size:12px}
+.cps-kv .k{color:var(--muted)}.cps-kv .v{font-weight:600;color:var(--text);font-family:var(--font-mono);font-size:11.5px}
+.cps-chip-row{display:flex;flex-wrap:wrap;gap:4px}
+.cps-mini-tab{padding:2px 6px;border-radius:var(--radius-s);background:var(--card);border:1px solid var(--line-2);font-size:12px;color:var(--text-2)}
+.cps-mini-tab.on{background:var(--accent-soft);border-color:var(--accent-line);color:var(--accent-ink);font-weight:600}
+.cps-store-box{padding:6px 8px;border-radius:var(--radius-s);background:var(--panel);border:1px solid var(--line);font-family:var(--font-mono);font-size:12px;color:var(--text-2)}
+.cps-ok-banner{padding:8px 12px;border-radius:var(--radius-m);background:var(--ok-soft);border:1px solid var(--ok-line);color:var(--ok);font-size:12px;font-weight:600;display:flex;align-items:center;justify-content:space-between;gap:10px}
+.cps-warn-modal{background:var(--surface);border:2px solid var(--navy);border-radius:var(--radius-l);padding:14px;display:flex;flex-direction:column;gap:10px;box-shadow:var(--shadow-menu);max-width:440px}
+.cps-btn-row{display:flex;gap:8px;justify-content:flex-end}
+.cps-btn{height:28px;padding:0 12px;border:1px solid var(--line-2);border-radius:var(--radius-m);background:var(--card);color:var(--text);font-size:12px;font-weight:600}
+.cps-btn.pri{background:var(--accent);border-color:var(--accent);color:var(--on-accent)}
+
+/* Projects Shelf Cards */
+.cps-pcard{background:var(--surface);border:1px solid var(--line-2);border-radius:var(--radius-m);padding:10px;display:flex;flex-direction:column;gap:7px}
+.cps-pcard-top{display:flex;align-items:center;justify-content:space-between;gap:6px}
+.cps-pcard-acts{display:flex;gap:6px;flex-wrap:wrap}
+
+/* Status bar */
+.sv-status{display:flex;align-items:center;gap:12px;height:24px;padding:0 12px;background:var(--card);border-top:1px solid var(--line-2);font-family:var(--font-mono);font-size:12px;color:var(--muted)}
+.sv-status b{color:var(--text)}
+.sv-status .r{margin-left:auto}
+
+/* Spec-to-canvas markers, callout notes, aside cards & cover layout */
+.new{position:relative;outline:2px solid var(--yellow);outline-offset:-1px}
+.part{position:relative;outline:2px dashed var(--amber);outline-offset:-1px}
+.newtag,.parttag{position:absolute;top:-10px;right:6px;z-index:8;font-family:var(--font-mono);font-size:12px;font-weight:700;letter-spacing:.04em;padding:1px 6px;border-radius:3px;line-height:14px;white-space:nowrap}
+.newtag{background:var(--yellow);color:var(--text)}
+.parttag{background:var(--warn-soft);color:var(--warn);border:1px solid var(--amber)}
+.notes-bar{display:flex;gap:10px;padding:10px 12px;background:var(--panel);border-top:1px solid var(--line);flex-wrap:wrap}
+.note{flex:1 1 240px;background:var(--navy);color:var(--on-accent);padding:8px 11px;border-radius:var(--radius-m);font-size:11.5px;line-height:1.4;box-shadow:var(--shadow-note)}
+.note b{color:var(--yellow)}
+.note.pn{border-left:4px solid var(--yellow)}
+
+.card{background:var(--surface);border:1px solid var(--line-2);border-radius:var(--radius-l);padding:14px 16px;display:flex;flex-direction:column;gap:8px}
+.lbl{font-family:var(--font-mono);font-size:12px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:var(--muted)}
+.must,.states{margin:0;padding-left:16px;display:flex;flex-direction:column;gap:6px;font-size:12px;color:var(--text-2)}
+.motion{display:flex;flex-direction:column;gap:6px;font-size:12px}
+.motion .m{display:flex;justify-content:space-between;gap:10px;border-bottom:1px solid var(--line);padding-bottom:4px}
+.motion .m span:first-child{font-weight:600;color:var(--text)}
+.motion .m span:last-child{color:var(--muted);text-align:right}
+.where{display:flex;flex-direction:column;gap:5px;font-size:12px;color:var(--text-2)}
+.where b{color:var(--text)}
+
+.st{border-top:1px solid var(--line);padding-top:8px;display:flex;flex-direction:column;gap:4px}
+.st:first-of-type{border-top:0;padding-top:0}
+.sti{display:flex;align-items:center;gap:6px;font-family:var(--font-mono);font-size:12px}
+.sid{font-weight:700;color:var(--navy)}.src{color:var(--muted)}
+.stat{margin-left:auto;padding:1px 7px;border-radius:99px;font-size:12px;font-weight:700;text-transform:uppercase}
+.stat.built{background:var(--ok-soft);color:var(--ok);border:1px solid var(--ok-line)}
+.stat.partial{background:var(--warn-soft);color:var(--warn);border:1px solid var(--warn-line)}
+.stat.new{background:var(--spot-bg);color:var(--text);border:1px solid var(--amber)}
+.stt{font-size:12px;color:var(--text);font-weight:500}
+.gap{font-size:12px;color:var(--warn);background:var(--warn-soft);padding:4px 7px;border-radius:4px}
+.tkt{display:flex;flex-direction:column;gap:3px;font-size:12px;color:var(--text-2);background:var(--card);border-left:2px solid var(--navy);padding:5px 8px;border-radius:0 4px 4px 0}
+.tkt b{color:var(--text)}
+
+/* Cover & Index */
+.cover-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:16px}
+.cover-grid3{display:grid;grid-template-columns:repeat(3,1fr);gap:16px}
+.kpi{background:var(--surface);border:1px solid var(--line-2);border-radius:var(--radius-l);padding:16px;display:flex;flex-direction:column;gap:4px}
+.kpi span{font-family:var(--font-mono);font-size:12px;font-weight:600;text-transform:uppercase;color:var(--muted)}
+.kpi b{font-size:26px;line-height:30px;color:var(--navy)}
+.kpi small{font-size:12px;color:var(--muted)}
+.tier-card{background:var(--surface);border:1px solid var(--line-2);border-radius:var(--radius-l);padding:16px;display:flex;flex-direction:column;gap:8px}
+.tier-card h2{margin:0;font-size:16px}.tier-card a{color:var(--navy);text-decoration:none}
+.muted-desc{font-size:12px;color:var(--muted)}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:16px}
+.legend-row{display:flex;flex-wrap:wrap;gap:14px;align-items:center}
+.legend-box{padding:10px 12px 6px;border-radius:4px;background:var(--surface);font-size:12px}
+.idx-tbl{width:100%;border-collapse:collapse;background:var(--surface);border:1px solid var(--line-2);font-size:12px}
+.idx-tbl th{background:var(--card);color:var(--text);text-align:left;padding:7px 10px;border-bottom:1px solid var(--line-2);font-family:var(--font-mono);font-size:12px}
+.idx-tbl td{padding:6px 10px;border-bottom:1px solid var(--line)}
+.idx-tbl a{color:var(--navy);font-weight:600;text-decoration:none}
+</style>
+</helmet>
+<div class="board" data-screen="S01">
+  <div class="hd">
+    <div class="hdt">
+      <div style="display:flex;flex-direction:column;gap:6px">
+        <div class="ey"><span class="tier w1">WAVE 2 · HEADER</span><span>CPS-01 · S01 · TOP-LEFT REAL/DEMO SWITCHER &amp; VERSION UX</span></div>
+        <h1 class="ttl">Top-Left Project Switcher (Real vs Demo) &amp; Version Dropdown / Right-Click</h1>
+        <div class="ext"><b>Extends:</b> Header.jsx (switcher + VersionPicker) &amp; p6mode/Bar.jsx &#160;·&#160; <b>Lives in:</b> Top header left cluster (Modern Grouped/Flat &amp; Classic/P6 chrome)</div>
+      </div>
+      <div class="vw" role="group" aria-label="View state"><button type="button" data-state="before" aria-pressed="{{is_before}}" onClick="{{go_before}}">Before</button><button type="button" data-state="after" aria-pressed="{{is_after}}" onClick="{{go_after}}">Switcher Open</button><button type="button" data-state="version" aria-pressed="{{is_version}}" onClick="{{go_version}}">Version &amp; Right-Click</button><button type="button" data-state="classic" aria-pressed="{{is_classic}}" onClick="{{go_classic}}">Classic/P6 + Demo Pill</button></div>
+    </div>
+  </div>
+  <div class="rw">
+    <div class="win">
+      <div style="display:{{disp_before}}" class="before-wrap"><img class="before-shot" src="./img/before-switcher.png" alt="Before screenshot of S01" /><div class="before-cap"><b>Before (live Solvarium @ 1600x900, http://127.0.0.1:33035/app, commit ce4d25cad):</b> Current flat switcher mixes datasets, projects, and import templates with no Real/Demo visual badges or Open in new browser tab action; sub-menubar strip also allows accidental project switching.</div></div>
+<div style="display:{{disp_after}}"><div class="ch-mid">
+  <img class="ch-rail" src="./img/c-rail.png" alt="Solvarium left rail" />
+  <div class="ch-body"><div class="sv-hdr">
+    <span class="sv-brand"><span class="sv-brand-dot"></span>Solvarium</span>
+    <span class="sv-vrule"></span>
+    <div class="cps-sw-grp part" data-feature="CPS01">
+      <span class="parttag">PARTIAL · CPS01</span>
+      <button type="button" class="cps-proj-btn" data-feature="CPS01" data-does="Open the top-left Real vs Demo Project Switcher menu for this browser tab">
+        <span class="cps-kind-pill real">REAL</span>
+        <span>PRJ-HV · Harbour Viaduct Upgrade</span>
+        <span>▾</span>
+      </button>
+      <button type="button" class="cps-ver-btn" data-feature="CPS04" data-does="Open the Version dropdown listing only cut-offs of the active project">
+        <span>Update 2</span>
+        <span>▾</span>
+      </button>
+    </div>
+    <span class="sv-hdr-sp"></span>
+    <button type="button" class="sv-hdr-chip" data-feature="CPS07" data-does="Toggle between Modern and Classic P6 chrome while preserving the switcher and version pill">Modern</button>
+    <span class="sv-hdr-chip">AI Agents</span>
+    <span class="sv-hdr-cta">Level (AIRL)</span>
+  </div><div class="sv-mbar">
+    <span class="sv-mi">Home</span><span class="sv-mi">Projects</span><span class="sv-mi">Plan</span><span class="sv-mi on">Schedule</span><span class="sv-mi">Resources</span><span class="sv-mi">Analyse</span><span class="sv-mi">Reports</span><span class="sv-mi">AI Agents</span>
+    <span class="sv-mbar-meta">1-Project Focus · Tab Isolated</span>
+  </div><div class="cps-canvas"><div class="cps-grid2"><div class="cps-drop cps-drop-proj part" data-feature="CPS02">
+    <span class="parttag">PARTIAL · CPS02</span>
+    <div class="cps-dg">
+      <div class="cps-dgn"><span class="cps-dot real"></span>Real Projects</div>
+      <div class="cps-di-row on">
+        <button type="button" class="cps-di-main" data-feature="CPS02" data-does="Switch this browser tab to real project PRJ-HV">
+          <span class="cps-di-chk">✓</span>
+          <span class="cps-di-lbl">PRJ-HV · Harbour Viaduct Upgrade</span>
+          <span class="cps-kind-pill real">REAL</span>
+        </button>
+        <button type="button" class="cps-newtab-btn new" data-feature="CPS03" data-does="Open project PRJ-HV in a separate isolated browser tab">↗ Tab</button>
+      </div><div class="cps-di-row">
+        <button type="button" class="cps-di-main" data-feature="CPS02" data-does="Switch this browser tab to real project PRJ-ST">
+          <span class="cps-di-chk"></span>
+          <span class="cps-di-lbl">PRJ-ST · Subsea Tie-In Phase 2</span>
+          <span class="cps-kind-pill real">REAL</span>
+        </button>
+        <button type="button" class="cps-newtab-btn new" data-feature="CPS03" data-does="Open project PRJ-ST in a separate isolated browser tab">↗ Tab</button>
+      </div><div class="cps-di-row">
+        <button type="button" class="cps-di-main" data-feature="CPS02" data-does="Switch this browser tab to real project PRJ-DC">
+          <span class="cps-di-chk"></span>
+          <span class="cps-di-lbl">PRJ-DC · North Data Hall Commissioning</span>
+          <span class="cps-kind-pill real">REAL</span>
+        </button>
+        <button type="button" class="cps-newtab-btn new" data-feature="CPS03" data-does="Open project PRJ-DC in a separate isolated browser tab">↗ Tab</button>
+      </div>
+    </div>
+    <div class="cps-dg">
+      <div class="cps-dgn"><span class="cps-dot demo"></span>Demo Projects (Clean-Room + MeuPredio)</div>
+      <div class="cps-di-row">
+        <button type="button" class="cps-di-main" data-feature="CPS02" data-does="Switch this browser tab to clean-room demo project DEMO-RIV">
+          <span class="cps-di-chk"></span>
+          <span class="cps-di-lbl">DEMO-RIV · Riverside Depot — New Build</span>
+          <span class="cps-kind-pill demo">DEMO</span>
+        </button>
+        <button type="button" class="cps-newtab-btn" data-feature="CPS03" data-does="Open demo project DEMO-RIV in a separate isolated browser tab">↗ Tab</button>
+      </div><div class="cps-di-row">
+        <button type="button" class="cps-di-main" data-feature="CPS02" data-does="Switch this browser tab to clean-room demo project DEMO-MEUPREDIO">
+          <span class="cps-di-chk"></span>
+          <span class="cps-di-lbl">DEMO-MEUPREDIO · MeuPredio 2022 — Multi-Storey (Training)</span>
+          <span class="cps-kind-pill demo">DEMO</span>
+        </button>
+        <button type="button" class="cps-newtab-btn" data-feature="CPS03" data-does="Open demo project DEMO-MEUPREDIO in a separate isolated browser tab">↗ Tab</button>
+      </div><div class="cps-di-row">
+        <button type="button" class="cps-di-main" data-feature="CPS02" data-does="Switch this browser tab to clean-room demo project SP-ROAD-5">
+          <span class="cps-di-chk"></span>
+          <span class="cps-di-lbl">SP-ROAD-5 · Solvarium Bridge #5 Benchmark</span>
+          <span class="cps-kind-pill demo">DEMO</span>
+        </button>
+        <button type="button" class="cps-newtab-btn" data-feature="CPS03" data-does="Open demo project SP-ROAD-5 in a separate isolated browser tab">↗ Tab</button>
+      </div>
+    </div>
+    <div class="cps-drop-foot">
+      <button type="button" class="cps-foot-btn" data-feature="CPS08" data-does="Open Projects Home window showing all real and demo projects with keyboard focus support">View all projects (#tab=projects)</button>
+    </div>
+  </div><div class="cps-panel"><div class="cps-panel-hd"><span>Active Schedule Preview</span><span class="cps-mono">PRJ-HV · Update 2</span></div><div class="cps-gantt">
+    <div class="cps-gth"><span>ID</span><span>Activity Name</span><span>Dur</span><span>Schedule Bars (Sep - Dec 2026)</span></div>
+    <div class="cps-gtr wbs">
+      <span class="cps-mono">WBS-1</span>
+      <span>Harbour Viaduct — Deck &amp; Piers</span>
+      <span class="cps-mono">84d</span>
+      <span><div class="cps-bar-track"><div class="cps-bar wbs" style="left:4%;width:86%"></div></div></span>
+    </div><div class="cps-gtr">
+      <span class="cps-mono">A1010</span>
+      <span>Pier 3 Caisson &amp; Pile Cap</span>
+      <span class="cps-mono">18d</span>
+      <span><div class="cps-bar-track"><div class="cps-bar crit" style="left:6%;width:22%"></div></div></span>
+    </div><div class="cps-gtr">
+      <span class="cps-mono">A1020</span>
+      <span>Precast Segment Erection</span>
+      <span class="cps-mono">26d</span>
+      <span><div class="cps-bar-track"><div class="cps-bar crit" style="left:28%;width:32%"></div></div></span>
+    </div><div class="cps-gtr">
+      <span class="cps-mono">A1030</span>
+      <span>Post-Tensioning &amp; Grouting</span>
+      <span class="cps-mono">14d</span>
+      <span><div class="cps-bar-track"><div class="cps-bar" style="left:54%;width:18%"></div></div></span>
+    </div><div class="cps-gtr">
+      <span class="cps-mono">A1040</span>
+      <span>Deck Waterproofing &amp; Handover</span>
+      <span class="cps-mono">16d</span>
+      <span><div class="cps-bar-track"><div class="cps-bar crit" style="left:60%;width:28%"></div></div></span>
+    </div>
+  </div></div></div></div></div>
+  <img class="ch-rrail" src="./img/c-rrail.png" alt="Solvarium right inspector rail" />
+</div>
+<div class="sv-status">
+    <span><b>PRJ-HV</b> · Update 2</span>
+    <span>Data Date: <b>14-Oct-26</b></span>
+    <span>Active View: <b>Activities &amp; Gantt</b></span>
+    <span class="r">Tab Session: <b>tab-a91f</b> · Solvarium WASM</span>
+  </div>
+<div class="notes-bar">
+      <div class="note"><b>Click top-left project pill</b> to switch projects in this tab, or click <b>↗ Tab</b> / <b>Cmd+Click</b> / <b>Middle-click</b> to fire window.open(..., "_blank", "noopener") synchronously.</div>
+      <div class="note"><b>Right-click active project or version pill</b> to open Switch version..., Open version in new browser tab, Compare with Baseline (U08), or Save new version.</div>
+      <div class="note pn"><b>Exists:</b> Header.jsx switcher + VersionPicker + 3-item pill context menu. <b>Missing:</b> Clausarium Real/Demo group separation, DEMO pill styling, per-row Open in new tab, and version context actions.</div>
+    </div></div>
+<div style="display:{{disp_version}}"><div class="ch-mid">
+  <img class="ch-rail" src="./img/c-rail.png" alt="Solvarium left rail" />
+  <div class="ch-body"><div class="sv-hdr">
+    <span class="sv-brand"><span class="sv-brand-dot"></span>Solvarium</span>
+    <span class="sv-vrule"></span>
+    <div class="cps-sw-grp">
+      
+      <button type="button" class="cps-proj-btn" data-feature="CPS01" data-does="Open the top-left Real vs Demo Project Switcher menu for this browser tab">
+        <span class="cps-kind-pill real">REAL</span>
+        <span>PRJ-HV · Harbour Viaduct Upgrade</span>
+        <span>▾</span>
+      </button>
+      <button type="button" class="cps-ver-btn" data-feature="CPS04" data-does="Open the Version dropdown listing only cut-offs of the active project">
+        <span>Update 2</span>
+        <span>▾</span>
+      </button>
+    </div>
+    <span class="sv-hdr-sp"></span>
+    <button type="button" class="sv-hdr-chip" data-feature="CPS07" data-does="Toggle between Modern and Classic P6 chrome while preserving the switcher and version pill">Modern</button>
+    <span class="sv-hdr-chip">AI Agents</span>
+    <span class="sv-hdr-cta">Level (AIRL)</span>
+  </div><div class="sv-mbar">
+    <span class="sv-mi">Home</span><span class="sv-mi">Projects</span><span class="sv-mi">Plan</span><span class="sv-mi on">Schedule</span><span class="sv-mi">Resources</span><span class="sv-mi">Analyse</span><span class="sv-mi">Reports</span><span class="sv-mi">AI Agents</span>
+    <span class="sv-mbar-meta">1-Project Focus · Tab Isolated</span>
+  </div><div class="cps-canvas"><div class="cps-grid2">
+    <div class="cps-drop cps-drop-ver part" data-feature="CPS04">
+      <span class="parttag">PARTIAL · CPS04</span>
+      <div class="cps-dgn"><span class="cps-dot real"></span>PRJ-HV Versions (Same Project Only)</div>
+      <div class="cps-di-row">
+        <button type="button" class="cps-di-main" data-feature="CPS04" data-does="Switch active version of PRJ-HV to Baseline in this tab">
+          <span class="cps-di-chk"></span>
+          <span class="cps-di-lbl">Baseline</span>
+          <span class="cps-di-meta">01-Sep-26</span>
+        </button>
+        <button type="button" class="cps-newtab-btn new" data-feature="CPS05" data-does="Open PRJ-HV Baseline in a new browser tab for side-by-side comparison">↗ Tab</button>
+      </div><div class="cps-di-row">
+        <button type="button" class="cps-di-main" data-feature="CPS04" data-does="Switch active version of PRJ-HV to Update 1 in this tab">
+          <span class="cps-di-chk"></span>
+          <span class="cps-di-lbl">Update 1</span>
+          <span class="cps-di-meta">28-Sep-26</span>
+        </button>
+        <button type="button" class="cps-newtab-btn new" data-feature="CPS05" data-does="Open PRJ-HV Update 1 in a new browser tab for side-by-side comparison">↗ Tab</button>
+      </div><div class="cps-di-row on">
+        <button type="button" class="cps-di-main" data-feature="CPS04" data-does="Switch active version of PRJ-HV to Update 2 in this tab">
+          <span class="cps-di-chk">✓</span>
+          <span class="cps-di-lbl">Update 2</span>
+          <span class="cps-di-meta">14-Oct-26</span>
+        </button>
+        <button type="button" class="cps-newtab-btn new" data-feature="CPS05" data-does="Open PRJ-HV Update 2 in a new browser tab for side-by-side comparison">↗ Tab</button>
+      </div>
+    </div>
+    <div class="cps-drop cps-drop-ctx new" data-feature="CPS05">
+      <span class="newtag">NEW · CPS05</span>
+      <div class="cps-dgn">Right-Click Active Project / Version</div>
+      <button type="button" class="cps-ctx-item hi" data-feature="CPS05" data-does="Open the Switch version submenu for the active project"><span>Switch version...</span><span class="cps-ctx-kb">▸</span></button>
+      <button type="button" class="cps-ctx-item" data-feature="CPS05" data-does="Open the chosen version of this project in a new isolated browser tab"><span>Open version in new browser tab</span><span class="cps-ctx-kb">↗</span></button>
+      <button type="button" class="cps-ctx-item" data-feature="CPS04" data-does="Compare active version against pinned Baseline in U08 side-by-side window"><span>Compare with Baseline (U08)</span><span class="cps-ctx-kb">U08</span></button>
+      <div class="cps-ctx-sep"></div>
+      <button type="button" class="cps-ctx-item" data-feature="CPS06" data-does="Save a new forward cut-off version of the active project"><span>Save new version...</span><span class="cps-ctx-kb">Ctrl+S</span></button>
+      <button type="button" class="cps-ctx-item" data-feature="CPS08" data-does="Open Project properties modal for the active project"><span>Project properties</span><span class="cps-ctx-kb">F01</span></button>
+    </div>
+  </div><div class="cps-gantt">
+    <div class="cps-gth"><span>ID</span><span>Activity Name</span><span>Dur</span><span>Schedule Bars (Sep - Dec 2026)</span></div>
+    <div class="cps-gtr wbs">
+      <span class="cps-mono">WBS-1</span>
+      <span>Harbour Viaduct — Deck &amp; Piers</span>
+      <span class="cps-mono">84d</span>
+      <span><div class="cps-bar-track"><div class="cps-bar wbs" style="left:4%;width:86%"></div></div></span>
+    </div><div class="cps-gtr">
+      <span class="cps-mono">A1010</span>
+      <span>Pier 3 Caisson &amp; Pile Cap</span>
+      <span class="cps-mono">18d</span>
+      <span><div class="cps-bar-track"><div class="cps-bar crit" style="left:6%;width:22%"></div></div></span>
+    </div><div class="cps-gtr">
+      <span class="cps-mono">A1020</span>
+      <span>Precast Segment Erection</span>
+      <span class="cps-mono">26d</span>
+      <span><div class="cps-bar-track"><div class="cps-bar crit" style="left:28%;width:32%"></div></div></span>
+    </div><div class="cps-gtr">
+      <span class="cps-mono">A1030</span>
+      <span>Post-Tensioning &amp; Grouting</span>
+      <span class="cps-mono">14d</span>
+      <span><div class="cps-bar-track"><div class="cps-bar" style="left:54%;width:18%"></div></div></span>
+    </div><div class="cps-gtr">
+      <span class="cps-mono">A1040</span>
+      <span>Deck Waterproofing &amp; Handover</span>
+      <span class="cps-mono">16d</span>
+      <span><div class="cps-bar-track"><div class="cps-bar crit" style="left:60%;width:28%"></div></div></span>
+    </div>
+  </div></div></div>
+  <img class="ch-rrail" src="./img/c-rrail.png" alt="Solvarium right inspector rail" />
+</div>
+<div class="sv-status">
+    <span><b>PRJ-HV</b> · Update 2</span>
+    <span>Data Date: <b>14-Oct-26</b></span>
+    <span>Active View: <b>Activities &amp; Gantt</b></span>
+    <span class="r">Tab Session: <b>tab-a91f</b> · Solvarium WASM</span>
+  </div>
+<div class="notes-bar">
+      <div class="note"><b>Click top-left project pill</b> to switch projects in this tab, or click <b>↗ Tab</b> / <b>Cmd+Click</b> / <b>Middle-click</b> to fire window.open(..., "_blank", "noopener") synchronously.</div>
+      <div class="note"><b>Right-click active project or version pill</b> to open Switch version..., Open version in new browser tab, Compare with Baseline (U08), or Save new version.</div>
+      <div class="note pn"><b>Exists:</b> Header.jsx switcher + VersionPicker + 3-item pill context menu. <b>Missing:</b> Clausarium Real/Demo group separation, DEMO pill styling, per-row Open in new tab, and version context actions.</div>
+    </div></div>
+<div style="display:{{disp_classic}}"><div class="ch-mid">
+  <img class="ch-rail" src="./img/c-rail.png" alt="Solvarium left rail" />
+  <div class="ch-body"><div class="sv-hdr classic">
+    <span class="sv-brand"><span class="sv-brand-dot"></span>Solvarium</span>
+    <span class="sv-vrule"></span>
+    <div class="cps-sw-grp">
+      
+      <button type="button" class="cps-proj-btn demo" data-feature="CPS01" data-does="Open the top-left Real vs Demo Project Switcher menu for this browser tab">
+        <span class="cps-kind-pill demo">DEMO</span>
+        <span>DEMO-MEUPREDIO · MeuPredio 2022</span>
+        <span>▾</span>
+      </button>
+      <button type="button" class="cps-ver-btn" data-feature="CPS04" data-does="Open the Version dropdown listing only cut-offs of the active project">
+        <span>Update 2</span>
+        <span>▾</span>
+      </button>
+    </div>
+    <span class="sv-hdr-sp"></span>
+    <button type="button" class="sv-hdr-chip" data-feature="CPS07" data-does="Toggle between Modern and Classic P6 chrome while preserving the switcher and version pill">Classic P6</button>
+    <span class="sv-hdr-chip">AI Agents</span>
+    <span class="sv-hdr-cta">Level (AIRL)</span>
+  </div><div class="sv-mbar classic">
+    <span class="sv-mi">File</span><span class="sv-mi">Edit</span><span class="sv-mi">View</span><span class="sv-mi on">Project</span><span class="sv-mi">Enterprise</span><span class="sv-mi">Tools</span><span class="sv-mi">AI Agents</span><span class="sv-mi">Admin</span><span class="sv-mi">Help</span>
+    <span class="sv-mbar-meta">1-Project Focus · Tab Isolated</span>
+  </div><div class="cps-canvas"><div class="cps-warn-modal" data-feature="CPS06">
+    <div class="cps-panel-hd"><span>Unsaved edits in PRJ-HV · Update 2</span><span class="cps-kind-pill real">GUARD</span></div>
+    <div>Switching this browser tab to <b>PRJ-ST · Subsea Tie-In Phase 2</b> will replace the open schedule. Choose what to do with 4 unsaved activity edits, or open PRJ-ST in a new browser tab instead.</div>
+    <div class="cps-btn-row">
+      <button type="button" class="cps-btn pri" data-feature="CPS06" data-does="Save a new version before switching this browser tab to the selected project">Save version &amp; switch</button>
+      <button type="button" class="cps-btn" data-feature="CPS06" data-does="Discard unsaved edits and switch this browser tab immediately">Discard</button>
+      <button type="button" class="cps-btn" data-feature="CPS03" data-does="Cancel in-tab switch and open target project in a new browser tab instead">Open in new tab ↗</button>
+      <button type="button" class="cps-btn" data-feature="CPS06" data-does="Cancel project switch and stay on the current schedule">Cancel</button>
+    </div>
+  </div><div class="cps-gantt">
+    <div class="cps-gth"><span>ID</span><span>Activity Name</span><span>Dur</span><span>Schedule Bars (Sep - Dec 2026)</span></div>
+    <div class="cps-gtr wbs">
+      <span class="cps-mono">WBS-1</span>
+      <span>Harbour Viaduct — Deck &amp; Piers</span>
+      <span class="cps-mono">84d</span>
+      <span><div class="cps-bar-track"><div class="cps-bar wbs" style="left:4%;width:86%"></div></div></span>
+    </div><div class="cps-gtr">
+      <span class="cps-mono">A1010</span>
+      <span>Pier 3 Caisson &amp; Pile Cap</span>
+      <span class="cps-mono">18d</span>
+      <span><div class="cps-bar-track"><div class="cps-bar crit" style="left:6%;width:22%"></div></div></span>
+    </div><div class="cps-gtr">
+      <span class="cps-mono">A1020</span>
+      <span>Precast Segment Erection</span>
+      <span class="cps-mono">26d</span>
+      <span><div class="cps-bar-track"><div class="cps-bar crit" style="left:28%;width:32%"></div></div></span>
+    </div><div class="cps-gtr">
+      <span class="cps-mono">A1030</span>
+      <span>Post-Tensioning &amp; Grouting</span>
+      <span class="cps-mono">14d</span>
+      <span><div class="cps-bar-track"><div class="cps-bar" style="left:54%;width:18%"></div></div></span>
+    </div><div class="cps-gtr">
+      <span class="cps-mono">A1040</span>
+      <span>Deck Waterproofing &amp; Handover</span>
+      <span class="cps-mono">16d</span>
+      <span><div class="cps-bar-track"><div class="cps-bar crit" style="left:60%;width:28%"></div></div></span>
+    </div>
+  </div></div></div>
+  <img class="ch-rrail" src="./img/c-rrail.png" alt="Solvarium right inspector rail" />
+</div>
+<div class="sv-status">
+    <span><b>DEMO-MEUPREDIO</b> · Update 1</span>
+    <span>Data Date: <b>14-Oct-26</b></span>
+    <span>Active View: <b>Activities &amp; Gantt</b></span>
+    <span class="r">Tab Session: <b>tab-e80d</b> · Solvarium WASM</span>
+  </div>
+<div class="notes-bar">
+      <div class="note"><b>Click top-left project pill</b> to switch projects in this tab, or click <b>↗ Tab</b> / <b>Cmd+Click</b> / <b>Middle-click</b> to fire window.open(..., "_blank", "noopener") synchronously.</div>
+      <div class="note"><b>Right-click active project or version pill</b> to open Switch version..., Open version in new browser tab, Compare with Baseline (U08), or Save new version.</div>
+      <div class="note pn"><b>Exists:</b> Header.jsx switcher + VersionPicker + 3-item pill context menu. <b>Missing:</b> Clausarium Real/Demo group separation, DEMO pill styling, per-row Open in new tab, and version context actions.</div>
+    </div></div>
+    </div>
+    <div class="aside">
+      <div class="card"><div class="lbl">What it must show</div><ul class="must"><li>Top-left active project pill shows REAL or DEMO kind treatment (amber pill for DEMO).</li><li>Switcher menu separates Real Projects and Demo Projects (clean-room + MeuPredio only, zero third-party client demos).</li><li>Every project row has an explicit Open in new browser tab button plus Cmd/Ctrl-click and middle-click support.</li><li>Compact Version dropdown beside the project pill lists ONLY versions of the active project, never other projects.</li><li>Right-click on project/version pill offers Switch version..., Open version in new browser tab, Compare U08, Save version, Properties.</li><li>Works identically in Modern and Classic/P6 chrome; F215..F217, F173, F206, F212..F214, Settings 9 pages, and Simple mode stay untouched.</li></ul></div>
+      <div class="card"><div class="lbl">Motion</div><div class="motion"><div class="m"><span>Switcher / Version popover</span><span>Fade + 4px slide down, 140ms ease-out</span></div><div class="m"><span>Context menu open</span><span>Instant anchor at pointer, 100ms fade</span></div><div class="m"><span>Unsaved guard modal</span><span>Backdrop fade 120ms, dialog scale 0.98 to 1.0</span></div><div class="m"><span>Reduce Motion</span><span>Cross-fade only (120ms); no slide or spring.</span></div></div></div>
+      <div class="card"><div class="lbl">Stories</div><div class="st"><div class="sti"><span class="sid">CPS01</span><span class="src">CPS-01</span><span class="stat partial">Partial</span></div><div class="stt">Top-left active project button displays REAL / DEMO visual kind styling (data-project-kind).</div><div class="gap"><b>Exists:</b> Header.jsx switcher pill shows project name. <b>Missing:</b> REAL/DEMO kind badge and amber demo pill styling.</div><div class="tkt"><span><b>Location:</b> Header.jsx, p6mode/Bar.jsx</span><span><b>Does:</b> Shows active project code, name, and REAL/DEMO kind treatment.</span><span><b>Accept:</b> Active demo project renders amber DEMO pill; real project renders accent REAL pill.</span></div></div><div class="st"><div class="sti"><span class="sid">CPS02</span><span class="src">CPS-02</span><span class="stat partial">Partial</span></div><div class="stt">Switcher dropdown separates Real Projects and Demo Projects (clean-room + MeuPredio only) + View all footer.</div><div class="gap"><b>Exists:</b> Header.jsx switch-menu renders flat switchGroups. <b>Missing:</b> Clausarium projectSwitcherGroups Real vs Demo sections with colored dots, icons, and badges.</div><div class="tkt"><span><b>Location:</b> workspace/logic/projectSwitcher.js, Header.jsx</span><span><b>Does:</b> Groups real user/org projects above clean-room demo projects.</span><span><b>Accept:</b> Real and Demo groups appear with distinct dots/badges and zero proprietary demos.</span></div></div><div class="st"><div class="sti"><span class="sid">CPS03</span><span class="src">CPS-03</span><span class="stat new">New</span></div><div class="stt">Per-row Open in new browser tab button plus Cmd/Ctrl-click and middle-click support.</div><div class="tkt"><span><b>Location:</b> Header.jsx, projectSwitcher.js</span><span><b>Does:</b> Fires window.open(url, &quot;_blank&quot;, &quot;noopener&quot;) synchronously with #p=&amp;v=.</span><span><b>Accept:</b> New browser tab opens target project without changing current tab.</span></div></div><div class="st"><div class="sti"><span class="sid">CPS04</span><span class="src">CPS-04</span><span class="stat partial">Partial</span></div><div class="stt">Compact Version dropdown beside project switcher lists ONLY versions of the active project.</div><div class="gap"><b>Exists:</b> VersionPicker component in ProjectsTab.jsx. <b>Missing:</b> Per-version Open in new browser tab action and strict single-project scoping.</div><div class="tkt"><span><b>Location:</b> Header.jsx, ProjectsTab.jsx</span><span><b>Does:</b> Switches or pops out versions (Baseline, Update 1, Update 2) of the same project.</span><span><b>Accept:</b> Version dropdown never lists other projects.</span></div></div><div class="st"><div class="sti"><span class="sid">CPS05</span><span class="src">CPS-05</span><span class="stat partial">Partial</span></div><div class="stt">Right-click context menu on project/version pill offers Switch version..., Open version in new tab, Compare U08.</div><div class="gap"><b>Exists:</b> 3-item switcher-context menu in Header.jsx:394. <b>Missing:</b> Switch version..., Open version in new browser tab, and Compare with Baseline (U08).</div><div class="tkt"><span><b>Location:</b> Header.jsx</span><span><b>Does:</b> Gives 1-click right-click version switching and side-by-side new-tab popout.</span><span><b>Accept:</b> Right-click opens 5-item menu; Escape returns focus to pill.</span></div></div><div class="st"><div class="sti"><span class="sid">CPS06</span><span class="src">CPS-06</span><span class="stat built">Built</span></div><div class="stt">Unsaved-changes guard (Save / Discard / Cancel) protects in-tab switches while allowing Open in new tab.</div></div><div class="st"><div class="sti"><span class="sid">CPS07</span><span class="src">CPS-07</span><span class="stat partial">Partial</span></div><div class="stt">Consistent top-left switcher and version dropdown in both Modern and Classic/P6 chrome.</div><div class="gap"><b>Exists:</b> Modern Header.jsx has switcher. <b>Missing:</b> Unified Classic/P6 header alignment preserving F215..F217, F173, F206, F212..F214.</div><div class="tkt"><span><b>Location:</b> Header.jsx, p6mode/Bar.jsx</span><span><b>Does:</b> Renders identical Real/Demo switcher &amp; Version pill in Classic/P6 mode.</span><span><b>Accept:</b> Zero layout overflow in both Modern and Classic/P6.</span></div></div><div class="st"><div class="sti"><span class="sid">CPS08</span><span class="src">CPS-08</span><span class="stat new">New</span></div><div class="stt">Keyboard navigation (Arrow/Enter/Esc focus return), ARIA attributes, WCAG AA/AAA tokens only.</div><div class="tkt"><span><b>Location:</b> Header.jsx, header-deck.css</span><span><b>Does:</b> Supports full keyboard traversal and token-only contrast &gt;= 4.5:1.</span><span><b>Accept:</b> test:design-tokens passes with 0 raw hex and 0 raw font-size px.</span></div></div></div>
+      <div class="card"><div class="lbl">Where it lives</div><div class="where"><span><b>Modern Header:</b> app/src/views/Header.jsx (GroupedHeader &amp; flat Header)</span><span><b>Classic/P6 Header:</b> app/src/workspace/p6mode/Bar.jsx</span><span><b>Pure Switcher Model:</b> app/src/workspace/logic/projectSwitcher.js (Clausarium projects-demo.js pattern)</span><span><b>Styles (tokens only):</b> app/src/views/header-deck.css</span></div></div>
+      <div class="card"><div class="lbl">States</div><ul class="states"><li class="state" data-state="before"><b>Before</b> · <b>Entry:</b> Start app at /app?sample=1#tab=gantt and click top-left switcher pill. · <b>Data:</b> Live Solvarium capture (before-switcher.png, commit ce4d25cad).</li><li class="state" data-state="after"><b>Switcher Open</b> · <b>Entry:</b> Click top-left [data-testid=&quot;switcher&quot;] in Modern chrome. · <b>Data:</b> sample-cps.js -&gt; realProjects + demoProjects.</li><li class="state" data-state="version"><b>Version &amp; Right-Click</b> · <b>Entry:</b> Click Version dropdown pill or right-click active project pill. · <b>Data:</b> sample-cps.js -&gt; activeProject.versions.</li><li class="state" data-state="classic"><b>Classic/P6 + Demo Pill</b> · <b>Entry:</b> Switch chrome to Classic P6 and select DEMO-MEUPREDIO in switcher. · <b>Data:</b> sample-cps.js -&gt; demoProjects[1] (DEMO-MEUPREDIO).</li></ul></div>
+    </div>
+  </div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1600,"height":3036}}'>
+class Component extends DCLogic {
+  state = { v: 'after' };
+  renderVals() {
+    const v = this.state.v;
+    return {
+      is_before: v === 'before', go_before: () => this.setState({ v: 'before' }), disp_before: v === 'before' ? 'block' : 'none',
+      is_after: v === 'after', go_after: () => this.setState({ v: 'after' }), disp_after: v === 'after' ? 'block' : 'none',
+      is_version: v === 'version', go_version: () => this.setState({ v: 'version' }), disp_version: v === 'version' ? 'block' : 'none',
+      is_classic: v === 'classic', go_classic: () => this.setState({ v: 'classic' }), disp_classic: v === 'classic' ? 'block' : 'none'
+    };
+  }
+}
+</script>
+</body>
+</html>

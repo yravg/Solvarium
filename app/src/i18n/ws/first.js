@@ -42,5 +42,6 @@ import modetab from './modetab.json' with { type: 'json' }; // Mode tab (PM-001)
 import p6mode from './p6mode.json' with { type: 'json' }; // P6 Mode (PM-002..004)
 import spidermode from './spidermode.json' with { type: 'json' }; // Spider Mode (SM-001..010)
 import wfver from './wfver.json' with { type: 'json' }; // WF-T04 version chain (forensic screens' Save / Import, Save version on an unsaved schedule)
-const ALL = [bimshell, favs, pjhome, devfolder, w1, w2, c04sb, pl4g, a11y, rvux, ui6, p6d, v3nav, v3quick, dock, undosave, uiaMenu, edshell, whatsnew, viewback, comshell, p6bars, p6bp, p6bp4, p6bp7, p6bp162, p6bp13b, p6bpfix2, sched, ugg, resmat, panes, wc, dfsfmt, e2, fuse, plgshell, modetab, p6mode, spidermode, wfver];
+import cps from './cps.json' with { type: 'json' };
+const ALL = [bimshell, favs, pjhome, devfolder, w1, w2, c04sb, pl4g, a11y, rvux, ui6, p6d, v3nav, v3quick, dock, undosave, uiaMenu, edshell, whatsnew, viewback, comshell, p6bars, p6bp, p6bp4, p6bp7, p6bp162, p6bp13b, p6bpfix2, sched, ugg, resmat, panes, wc, dfsfmt, e2, fuse, plgshell, modetab, p6mode, spidermode, wfver, cps];
 export default { en: Object.assign({}, ...ALL.map(m => m.en)), id: Object.assign({}, ...ALL.map(m => m.id)) };

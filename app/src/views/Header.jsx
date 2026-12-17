@@ -7,9 +7,8 @@ import { LangSettings } from './LangPick.jsx';
 import { SheetAskSetting, LearnedExport } from './SheetPick.jsx';
 import AccountSettings from './AccountSettings.jsx';
 import AccountMenu from './AccountMenu.jsx';
-import { VersionPicker } from '../projects/ProjectsTab.jsx';
+import ProjectSwitcher from './ProjectSwitcher.jsx';
 import HelpDot from '../help/HelpDot.jsx';
-import { ImportTemplatesMenu } from './ImportPanel.jsx';
 import { openHelp } from '../help/open.js';
 import { tr, addStrings, useLocale } from '../i18n/index.js';
 import deckStrings from '../i18n/ws/deck.json' with { type: 'json' };
@@ -244,22 +243,7 @@ export default function Header({ v, pv, app }) {
         <div className="gt-row">
           <BrandLogo id="sv-g-hdr" />
           <div className="vrule" />
-          <div className="switcher-box" style={{ position: 'relative', minWidth: 96, flex: '0 1 auto', display: 'inline-flex', alignItems: 'center', gap: 6 }}>
-            <button onClick={v.onSwitchToggle} className={'pill on switcher' + (v.switchOpen ? ' open' : '')} title="Switch project or dataset" data-testid="switcher">{v.switchLabel} <G n="chevd" s={12} /></button>
-            {pv && pv.activeCutoff ? <VersionPicker pv={pv} /> : null}
-            {v.switchOpen ? (
-              <div className="export-menu left" data-testid="switch-menu" style={{ width: 340 }}>
-                {v.switchGroups.map(g => (
-                  <React.Fragment key={g.key}>
-                    <div className="menu-hd">{g.label}</div>
-                    {g.items.map(it => <button key={it.key} onClick={it.onClick} className={'export-item' + (it.on ? ' on' : '')} data-testid={'switch-' + it.key}>{it.label}</button>)}
-                  </React.Fragment>
-                ))}
-                <div className="menu-hd">{tr('import.tpl_menu')}</div>
-                <div style={{ padding: '2px 10px 6px' }} data-testid="switch-import-templates"><ImportTemplatesMenu project={v.importTplProject || null} /></div>
-              </div>
-            ) : null}
-          </div>
+          <ProjectSwitcher v={v} pv={pv} app={app} pillLabel={v.switchLabel} />
           <ModeSwitch app={app} tabs={tabMap} /><SimpleSwitch app={app} />
           <P6ChromeSwitch app={app} />
           {app && app.wsOpen ? <LayoutMenu app={app} iconOnly kpiVisible={v.kpiVisible} /> : null}
@@ -344,7 +328,6 @@ function GroupedHeader({ v, pv, app, ro, tabMap, width, narrow, hideAi, hideExpo
   const rp = useRibbonPref();
   const homePage = !!(app && app.state && app.state.tab === 'home'); // HOM-002: Home has its own menu bar in the ribbon's place; quick pins sit on the title row
   const m = useBar(app, v), navMode = useNavMode(), tree = navMode === 'tree';
-  const [pillMenu, setPillMenu] = React.useState(false);
   const [deckCollapsed, setDeckCollapsed] = React.useState(() => readWsDeckCollapsed(typeof localStorage !== 'undefined' ? localStorage : null));
   const toggleDeck = () => setDeckCollapsed((cur) => {
     const next = !cur;
@@ -386,30 +369,7 @@ function GroupedHeader({ v, pv, app, ro, tabMap, width, narrow, hideAi, hideExpo
       <div className="gt-island">
         <div className="gt-row" data-tauri-drag-region data-hdr-right-collapsed={rightCollapsed ? '1' : undefined}>
           <BrandLogo id="sv-g-hdr" />
-          <div className="switcher-box" style={{ position: 'relative', minWidth: 96, maxWidth: 320, flex: '0 1 auto', display: 'inline-flex', alignItems: 'center', gap: 6 }}>
-            <button onClick={v.onSwitchToggle} className={'pill on switcher' + (v.switchOpen ? ' open' : '')} title={tr('ws.hdr.switch_tip') + ': ' + projPill(v.switchLabel, app)} aria-label={tr('ws.hdr.switch_tip') + ': ' + projPill(v.switchLabel, app)} onContextMenu={(e) => { if (!pv) return; e.preventDefault(); setPillMenu(true); }} data-testid="switcher"><G n="folder" s={14} /><span className="hdr-proj" data-testid="switcher-name">{projPill(v.switchLabel, app)}</span><G n="chevd" s={12} /></button>
-            {pv && pv.activeCutoff ? <VersionPicker pv={pv} /> : null}
-            {pillMenu && pv ? <>
-              <div className="menu-backdrop" onClick={() => setPillMenu(false)} onContextMenu={(e) => { e.preventDefault(); setPillMenu(false); }} />
-              <div className="export-menu left" role="menu" data-testid="switcher-context" onClick={() => setPillMenu(false)} onKeyDown={(e) => { if (e.key === 'Escape') setPillMenu(false); }}>
-                <button role="menuitem" autoFocus onClick={() => pv.setNav(true)} data-testid="pill-open-nav">{tr('ws.pj.navigator')}</button>
-                <button role="menuitem" disabled={!pv.activeCutoff} onClick={() => pv.saveVersion(pv.activeCutoff.id)} data-testid="pill-save-version">{tr('ws.pj.save_version')}</button>
-                <button role="menuitem" disabled={!pv.activeCutoff} onClick={() => pv.setProps(true)} data-testid="pill-props">{tr('ws.pj.pill_props')}</button>
-              </div>
-            </> : null}
-            {v.switchOpen ? (
-              <div className="export-menu left" data-testid="switch-menu" style={{ width: 330 }}>
-                {v.switchGroups.map(g => (
-                  <React.Fragment key={g.key}>
-                    <div className="menu-hd">{g.label}</div>
-                    {g.items.map(it => <button key={it.key} onClick={it.onClick} className={'export-item' + (it.on ? ' on' : '')} data-testid={'switch-' + it.key}>{it.label}</button>)}
-                  </React.Fragment>
-                ))}
-                <div className="menu-hd">{tr('import.tpl_menu')}</div>
-                <div style={{ padding: '2px 10px 6px' }} data-testid="switch-import-templates"><ImportTemplatesMenu project={v.importTplProject || null} /></div>
-              </div>
-            ) : null}
-          </div>
+          <ProjectSwitcher v={v} pv={pv} app={app} pillLabel={projPill(v.switchLabel, app)} />
           <ModeSwitch app={app} tabs={tabMap} /><SimpleSwitch app={app} />
           {app && app.wsOpen ? <BackNav app={app} tid="wq-nav" /> : null}
           {app && app.wsOpen ? <QuickPins app={app} v={v} tabs={tabMap} layoutKey={`${rightCollapsed ? 1 : 0}:${curMode ? curMode.id : ''}:${P.get('header').p6Chrome || ''}`} /> : null}
