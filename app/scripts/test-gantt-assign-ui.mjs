@@ -123,7 +123,7 @@ ok(true, 'on again: the columns are back');
 
 // ---- 2. the 1km_road_5 demo (the real shape of the owner's Spider window)
 console.log('1km_road_5 demo');
-const demo = 'public/uploads/spider-demo/1km_road_5.json';
+const demo = 'public/uploads/solvarium-demo/corridor_5.json';
 if (fs.existsSync(demo)) {
   await importFile({ name: '1km_road_5.json', mimeType: 'application/json', buffer: fs.readFileSync(demo) });
   await toGantt('drl');

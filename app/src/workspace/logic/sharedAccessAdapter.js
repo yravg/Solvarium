@@ -288,7 +288,7 @@ export function solvariumAdapter({ me, org, local = null, React = null, fetchImp
       by: (session.user && session.user.email) || 'owner',
       apiBase: origin,
       emptyText: 'Nothing here. Use the Feedback button in the status bar to send a note.',
-      prompt: { app: 'Solvarium', repo: 'github.com/yravg/yravgSolvarium', handoff: 'docs/handoff/feedback-inbox.md', cli: 'bash tools/feedback.sh' },
+      prompt: { app: 'Solvarium', repo: 'github.com/yravg/Solvarium', handoff: 'docs/handoff/feedback-inbox.md', cli: 'bash tools/feedback.sh' },
     },
   };
 }

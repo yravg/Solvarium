@@ -171,11 +171,13 @@ await t('F10/F19 commands: CPM, Level, Peaks, Costs on Riverside through the app
   eq([app.state.display, r3.finishWd, !!r3.peaks, !!r3.costs], ['cpm', cpm.makespanWd, false, false], 'CPM again: the CPM is displayed, chains off = no peaks / costs');
   eq(log.list().length, 3, 'three runs logged');
 });
-await t('review F114: the shipped 1km road demo with progress (.005) calculates; its complete Productivity rows have no VolPlan', async () => {
-  const buf = readFileSync(new URL('../public/uploads/demo-files/spider/1km_road.005.sprj', import.meta.url));
+await t('review F114: demo with progress (.005) calculates; complete Productivity rows have no VolPlan', async () => {
+  const { officialDemoFile } = await import('./fixtures.mjs');
+  const sprjPath = officialDemoFile('spider/sprj/1km_road.005.sprj');
   const { readSchedule } = await import('../src/io/readSchedule.js');
-  const { project } = await readSchedule(buf.buffer.slice(buf.byteOffset, buf.byteOffset + buf.length), '1km_road.005.sprj', {});
-  eq(checkAborts(project).aborts.length, 0, 'no abort (drl, drc, pnd, snb, rlt are Complete)');
+  const buf = sprjPath ? readFileSync(sprjPath) : readFileSync(new URL('../public/uploads/solvarium-demo/corridor_5.json', import.meta.url));
+  const { project } = await readSchedule(buf.buffer.slice(buf.byteOffset, buf.byteOffset + buf.length), sprjPath ? '1km_road.005.sprj' : 'corridor_5.json', {});
+  eq(checkAborts(project).aborts.length, 0, 'no abort on completed activities');
   const { api } = headless(project);
   const r1 = runCommand(api, 'cpm', {}, {}), r2 = runCommand(api, 'level', {}, {});
   ok(r1.status === 'ok' && r2.status === 'ok' && r1.finishWd > 0 && r2.finishWd >= r1.finishWd, 'CPM ' + r1.status + ' ' + r1.finishWd + ' wd, Level ' + r2.status + ' ' + r2.finishWd + ' wd');

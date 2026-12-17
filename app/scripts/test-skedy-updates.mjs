@@ -29,7 +29,7 @@ ok(threw, 'an unknown cadence is refused');
 
 console.log('1 km road, five Spider versions');
 const vs = [1, 2, 3, 4, 5].map(v => {
-  const { project } = spiderToProject(fs.readFileSync(new URL(`../public/uploads/spider-demo/1km_road_${v}.json`, import.meta.url), 'utf8'));
+  const { project } = spiderToProject(fs.readFileSync(new URL(`../public/uploads/solvarium-demo/corridor_${v}.json`, import.meta.url), 'utf8'));
   return { label: 'v' + v, project, startDate: project.startDate };
 });
 const dds = vs.map(v => v.project.dataDate | 0);

@@ -1,0 +1,284 @@
+ERMHDR	19.12	2026-12-17	Project	admin	admin	AIRL	Project Management	USD
+%T	CURRTYPE
+%F	curr_id	decimal_digit_cnt	curr_symbol	decimal_symbol	digit_group_symbol	pos_curr_fmt_type	neg_curr_fmt_type	curr_type	curr_short_name	group_digit_cnt	base_exch_rate
+%R	1	2	$	.	,	#1.1	(#1.1)	US Dollar	USD	3	1
+%T	CALENDAR
+%F	clndr_id	default_flag	clndr_name	proj_id	base_clndr_id	last_chng_date	clndr_type	day_hr_cnt	week_hr_cnt	month_hr_cnt	year_hr_cnt	rsrc_private	clndr_data
+%R	101	Y	5-day week				CA_Base	8	40	160	2080	N	(0||CalendarData()((0||DaysOfWeek()((0||1()())(0||2()((0||0(s|08:00|f|16:00)())))(0||3()((0||0(s|08:00|f|16:00)())))(0||4()((0||0(s|08:00|f|16:00)())))(0||5()((0||0(s|08:00|f|16:00)())))(0||6()((0||0(s|08:00|f|16:00)())))(0||7()())))(0||Exceptions()())))
+%T	PROJECT
+%F	proj_id	proj_short_name	clndr_id	plan_start_date	plan_end_date	scd_end_date	last_recalc_date	export_flag	critical_path_type	critical_drtn_hr_cnt
+%R	1000	HOSPITAL_FIT-OUT_(SA	101	2026-01-05 08:00		2026-05-28 16:00	2026-01-05 08:00	Y		
+%T	PROJWBS
+%F	wbs_id	proj_id	obs_id	seq_num	proj_node_flag	sum_data_flag	status_code	wbs_short_name	wbs_name	parent_wbs_id
+%R	2000	1000		1	Y	N	WS_Open	HOSPITAL_FIT-OUT_(SA	Hospital fit-out (sample)	
+%R	2001	1000		2	N	N	WS_Open	Whole building	Whole building	2000
+%R	2002	1000		3	N	N	WS_Open	Emergency department	Emergency department	2000
+%R	2003	1000		4	N	N	WS_Open	Operating theatres	Operating theatres	2000
+%R	2004	1000		5	N	N	WS_Open	Inpatient wards	Inpatient wards	2000
+%R	2005	1000		6	N	N	WS_Open	Imaging and laboratory	Imaging and laboratory	2000
+%R	2006	1000		7	N	N	WS_Open	Pharmacy and sterile services	Pharmacy and sterile services	2000
+%T	RSRC
+%F	rsrc_id	parent_rsrc_id	clndr_id	rsrc_seq_num	rsrc_name	rsrc_short_name	rsrc_type	active_flag	def_qty_per_hr
+%R	3001		101	1	Strip-out crew	DEM	RT_Labor	Y	3
+%R	3002		101	2	MEP crews	MEP	RT_Labor	Y	6
+%R	3003		101	3	Medical gas crew	MGS	RT_Labor	Y	2
+%R	3004		101	4	Drywall crews	DRY	RT_Labor	Y	4
+%R	3005		101	5	Ceiling and flooring crews	CEI	RT_Labor	Y	4
+%R	3006		101	6	Painters	PNT	RT_Labor	Y	3
+%R	3007		101	7	Equipment installers	EQP	RT_Labor	Y	3
+%R	3008		101	8	Infection control officer	ICO	RT_Labor	Y	1
+%R	3009		101	9	Commissioning engineers	COM	RT_Labor	Y	2
+%T	RSRCRATE
+%F	rsrc_rate_id	rsrc_id	max_qty_per_hr	cost_per_qty	start_date
+%R	3501	3001	3	60	2026-01-05 08:00
+%R	3502	3002	6	81.25	2026-01-05 08:00
+%R	3503	3003	2	112.5	2026-01-05 08:00
+%R	3504	3004	4	68.75	2026-01-05 08:00
+%R	3505	3005	4	65	2026-01-05 08:00
+%R	3506	3006	3	60	2026-01-05 08:00
+%R	3507	3007	3	100	2026-01-05 08:00
+%R	3508	3008	1	87.5	2026-01-05 08:00
+%R	3509	3009	2	106.25	2026-01-05 08:00
+%T	TASK
+%F	task_id	proj_id	wbs_id	clndr_id	task_code	task_name	task_type	duration_type	status_code	complete_pct_type	phys_complete_pct	target_drtn_hr_cnt	remain_drtn_hr_cnt	target_start_date	target_end_date	early_start_date	early_end_date	late_start_date	late_end_date	total_float_hr_cnt	driving_path_flag	act_start_date	act_end_date	restart_date	reend_date	cstr_type	cstr_date	cstr_type2	cstr_date2	act_work_qty	remain_work_qty	target_work_qty	act_equip_qty	remain_equip_qty	target_equip_qty
+%R	4001	1000	2001	101	H010	Notice to proceed	TT_Mile	DT_FixedDrtn	TK_NotStart	CP_Drtn	0	0	0			2026-01-05 08:00	2026-01-05 08:00	2026-01-05 08:00	2026-01-05 08:00	0	Y									0	0	0	0	0	0
+%R	4002	1000	2001	101	H020	Mobilise, hoarding and dust barriers	TT_Task	DT_FixedDrtn	TK_NotStart	CP_Drtn	0	32	32			2026-01-05 08:00	2026-01-08 16:00	2026-01-05 08:00	2026-01-08 16:00	0	Y									0	32	32	0	0	0
+%R	4003	1000	2001	101	H030	Temporary services and decant plan	TT_Task	DT_FixedDrtn	TK_NotStart	CP_Drtn	0	40	40			2026-01-09 08:00	2026-01-15 16:00	2026-01-09 08:00	2026-01-15 16:00	0	Y									0	80	80	0	0	0
+%R	4004	1000	2002	101	Z1DM	Emergency department: strip-out	TT_Task	DT_FixedDrtn	TK_NotStart	CP_Drtn	0	32	32			2026-01-16 08:00	2026-01-21 16:00	2026-01-16 08:00	2026-01-21 16:00	0	Y									0	96	96	0	0	0
+%R	4005	1000	2002	101	Z1MR	Emergency department: MEP first fix	TT_Task	DT_FixedDrtn	TK_NotStart	CP_Drtn	0	64	64			2026-01-22 08:00	2026-02-02 16:00	2026-01-22 08:00	2026-02-02 16:00	0	Y									0	256	256	0	0	0
+%R	4006	1000	2002	101	Z1MG	Emergency department: medical gas pipework	TT_Task	DT_FixedDrtn	TK_NotStart	CP_Drtn	0	40	40			2026-01-26 08:00	2026-01-30 16:00	2026-04-09 08:00	2026-04-15 16:00	424	N									0	80	80	0	0	0
+%R	4007	1000	2002	101	Z1DW	Emergency department: partitions and ceiling grid	TT_Task	DT_FixedDrtn	TK_NotStart	CP_Drtn	0	48	48			2026-01-28 08:00	2026-02-04 16:00	2026-04-08 08:00	2026-04-15 16:00	400	N									0	144	144	0	0	0
+%R	4008	1000	2002	101	Z1I1	Emergency department: infection-control inspection before closing ceilings	TT_Task	DT_FixedDrtn	TK_NotStart	CP_Drtn	0	8	8			2026-02-05 08:00	2026-02-05 16:00	2026-04-16 08:00	2026-04-16 16:00	400	N									0	8	8	0	0	0
+%R	4009	1000	2002	101	Z1CL	Emergency department: ceiling tiles and flooring	TT_Task	DT_FixedDrtn	TK_NotStart	CP_Drtn	0	40	40			2026-02-06 08:00	2026-02-12 16:00	2026-04-17 08:00	2026-04-23 16:00	400	N									0	120	120	0	0	0
+%R	4010	1000	2002	101	Z1PT	Emergency department: painting	TT_Task	DT_FixedDrtn	TK_NotStart	CP_Drtn	0	32	32			2026-02-10 08:00	2026-02-13 16:00	2026-04-23 08:00	2026-04-28 16:00	416	N									0	96	96	0	0	0
+%R	4011	1000	2002	101	Z1MS	Emergency department: MEP second fix	TT_Task	DT_FixedDrtn	TK_NotStart	CP_Drtn	0	56	56			2026-02-09 08:00	2026-02-17 16:00	2026-04-20 08:00	2026-04-28 16:00	400	N									0	224	224	0	0	0
+%R	4012	1000	2002	101	Z1EQ	Emergency department: medical equipment installation	TT_Task	DT_FixedDrtn	TK_NotStart	CP_Drtn	0	48	48			2026-02-18 08:00	2026-02-25 16:00	2026-04-29 08:00	2026-05-06 16:00	400	N									0	144	144	0	0	0
+%R	4013	1000	2002	101	Z1TC	Emergency department: test and commissioning	TT_Task	DT_FixedDrtn	TK_NotStart	CP_Drtn	0	40	40			2026-02-26 08:00	2026-03-04 16:00	2026-05-07 08:00	2026-05-13 16:00	400	N									0	80	80	0	0	0
+%R	4014	1000	2002	101	Z1I2	Emergency department: final infection control and clinical sign-off	TT_Task	DT_FixedDrtn	TK_NotStart	CP_Drtn	0	16	16			2026-03-05 08:00	2026-03-06 16:00	2026-05-27 08:00	2026-05-28 16:00	472	N									0	16	16	0	0	0
+%R	4015	1000	2003	101	Z2DM	Operating theatres: strip-out	TT_Task	DT_FixedDrtn	TK_NotStart	CP_Drtn	0	32	32			2026-02-03 08:00	2026-02-06 16:00	2026-02-03 08:00	2026-02-08 16:00	0	Y									0	96	96	0	0	0
+%R	4016	1000	2003	101	Z2MR	Operating theatres: MEP first fix	TT_Task	DT_FixedDrtn	TK_NotStart	CP_Drtn	0	72	72			2026-02-09 08:00	2026-02-19 16:00	2026-02-09 08:00	2026-02-19 16:00	0	Y									0	288	288	0	0	0
+%R	4017	1000	2003	101	Z2MG	Operating theatres: medical gas pipework	TT_Task	DT_FixedDrtn	TK_NotStart	CP_Drtn	0	40	40			2026-02-11 08:00	2026-02-17 16:00	2026-04-09 08:00	2026-04-15 16:00	328	N									0	80	80	0	0	0
+%R	4018	1000	2003	101	Z2DW	Operating theatres: partitions and ceiling grid	TT_Task	DT_FixedDrtn	TK_NotStart	CP_Drtn	0	48	48			2026-02-13 08:00	2026-02-20 16:00	2026-04-08 08:00	2026-04-15 16:00	304	N									0	144	144	0	0	0
+%R	4019	1000	2003	101	Z2I1	Operating theatres: infection-control inspection before closing ceilings	TT_Task	DT_FixedDrtn	TK_NotStart	CP_Drtn	0	8	8			2026-02-23 08:00	2026-02-23 16:00	2026-04-16 08:00	2026-04-16 16:00	304	N									0	8	8	0	0	0
+%R	4020	1000	2003	101	Z2CL	Operating theatres: ceiling tiles and flooring	TT_Task	DT_FixedDrtn	TK_NotStart	CP_Drtn	0	40	40			2026-02-24 08:00	2026-03-02 16:00	2026-04-17 08:00	2026-04-23 16:00	304	N									0	120	120	0	0	0
+%R	4021	1000	2003	101	Z2PT	Operating theatres: painting	TT_Task	DT_FixedDrtn	TK_NotStart	CP_Drtn	0	32	32			2026-02-26 08:00	2026-03-03 16:00	2026-04-23 08:00	2026-04-28 16:00	320	N									0	96	96	0	0	0
+%R	4022	1000	2003	101	Z2MS	Operating theatres: MEP second fix	TT_Task	DT_FixedDrtn	TK_NotStart	CP_Drtn	0	56	56			2026-02-25 08:00	2026-03-05 16:00	2026-04-20 08:00	2026-04-28 16:00	304	N									0	224	224	0	0	0
+%R	4023	1000	2003	101	Z2EQ	Operating theatres: medical equipment installation	TT_Task	DT_FixedDrtn	TK_NotStart	CP_Drtn	0	48	48			2026-03-06 08:00	2026-03-13 16:00	2026-04-29 08:00	2026-05-06 16:00	304	N									0	144	144	0	0	0
+%R	4024	1000	2003	101	Z2TC	Operating theatres: test and commissioning	TT_Task	DT_FixedDrtn	TK_NotStart	CP_Drtn	0	40	40			2026-03-16 08:00	2026-03-20 16:00	2026-05-07 08:00	2026-05-13 16:00	304	N									0	80	80	0	0	0
+%R	4025	1000	2003	101	Z2I2	Operating theatres: final infection control and clinical sign-off	TT_Task	DT_FixedDrtn	TK_NotStart	CP_Drtn	0	16	16			2026-03-23 08:00	2026-03-24 16:00	2026-05-27 08:00	2026-05-28 16:00	376	N									0	16	16	0	0	0
+%R	4026	1000	2004	101	Z3DM	Inpatient wards: strip-out	TT_Task	DT_FixedDrtn	TK_NotStart	CP_Drtn	0	32	32			2026-02-20 08:00	2026-02-25 16:00	2026-02-20 08:00	2026-02-25 16:00	0	Y									0	96	96	0	0	0
+%R	4027	1000	2004	101	Z3MR	Inpatient wards: MEP first fix	TT_Task	DT_FixedDrtn	TK_NotStart	CP_Drtn	0	64	64			2026-02-26 08:00	2026-03-09 16:00	2026-02-26 08:00	2026-03-09 16:00	0	Y									0	256	256	0	0	0
+%R	4028	1000	2004	101	Z3MG	Inpatient wards: medical gas pipework	TT_Task	DT_FixedDrtn	TK_NotStart	CP_Drtn	0	40	40			2026-03-02 08:00	2026-03-06 16:00	2026-04-09 08:00	2026-04-15 16:00	224	N									0	80	80	0	0	0
+%R	4029	1000	2004	101	Z3DW	Inpatient wards: partitions and ceiling grid	TT_Task	DT_FixedDrtn	TK_NotStart	CP_Drtn	0	48	48			2026-03-04 08:00	2026-03-11 16:00	2026-04-08 08:00	2026-04-15 16:00	200	N									0	144	144	0	0	0
+%R	4030	1000	2004	101	Z3I1	Inpatient wards: infection-control inspection before closing ceilings	TT_Task	DT_FixedDrtn	TK_NotStart	CP_Drtn	0	8	8			2026-03-12 08:00	2026-03-12 16:00	2026-04-16 08:00	2026-04-16 16:00	200	N									0	8	8	0	0	0
+%R	4031	1000	2004	101	Z3CL	Inpatient wards: ceiling tiles and flooring	TT_Task	DT_FixedDrtn	TK_NotStart	CP_Drtn	0	40	40			2026-03-13 08:00	2026-03-19 16:00	2026-04-17 08:00	2026-04-23 16:00	200	N									0	120	120	0	0	0
+%R	4032	1000	2004	101	Z3PT	Inpatient wards: painting	TT_Task	DT_FixedDrtn	TK_NotStart	CP_Drtn	0	32	32			2026-03-17 08:00	2026-03-20 16:00	2026-04-23 08:00	2026-04-28 16:00	216	N									0	96	96	0	0	0
+%R	4033	1000	2004	101	Z3MS	Inpatient wards: MEP second fix	TT_Task	DT_FixedDrtn	TK_NotStart	CP_Drtn	0	56	56			2026-03-16 08:00	2026-03-24 16:00	2026-04-20 08:00	2026-04-28 16:00	200	N									0	224	224	0	0	0
+%R	4034	1000	2004	101	Z3EQ	Inpatient wards: medical equipment installation	TT_Task	DT_FixedDrtn	TK_NotStart	CP_Drtn	0	48	48			2026-03-25 08:00	2026-04-01 16:00	2026-04-29 08:00	2026-05-06 16:00	200	N									0	144	144	0	0	0
+%R	4035	1000	2004	101	Z3TC	Inpatient wards: test and commissioning	TT_Task	DT_FixedDrtn	TK_NotStart	CP_Drtn	0	40	40			2026-04-02 08:00	2026-04-08 16:00	2026-05-07 08:00	2026-05-13 16:00	200	N									0	80	80	0	0	0
+%R	4036	1000	2004	101	Z3I2	Inpatient wards: final infection control and clinical sign-off	TT_Task	DT_FixedDrtn	TK_NotStart	CP_Drtn	0	16	16			2026-04-09 08:00	2026-04-10 16:00	2026-05-27 08:00	2026-05-28 16:00	272	N									0	16	16	0	0	0
+%R	4037	1000	2005	101	Z4DM	Imaging and laboratory: strip-out	TT_Task	DT_FixedDrtn	TK_NotStart	CP_Drtn	0	32	32			2026-03-10 08:00	2026-03-13 16:00	2026-03-10 08:00	2026-03-15 16:00	0	Y									0	96	96	0	0	0
+%R	4038	1000	2005	101	Z4MR	Imaging and laboratory: MEP first fix	TT_Task	DT_FixedDrtn	TK_NotStart	CP_Drtn	0	72	72			2026-03-16 08:00	2026-03-26 16:00	2026-03-16 08:00	2026-03-26 16:00	0	Y									0	288	288	0	0	0
+%R	4039	1000	2005	101	Z4MG	Imaging and laboratory: medical gas pipework	TT_Task	DT_FixedDrtn	TK_NotStart	CP_Drtn	0	40	40			2026-03-18 08:00	2026-03-24 16:00	2026-04-09 08:00	2026-04-15 16:00	128	N									0	80	80	0	0	0
+%R	4040	1000	2005	101	Z4DW	Imaging and laboratory: partitions and ceiling grid	TT_Task	DT_FixedDrtn	TK_NotStart	CP_Drtn	0	48	48			2026-03-20 08:00	2026-03-27 16:00	2026-04-08 08:00	2026-04-15 16:00	104	N									0	144	144	0	0	0
+%R	4041	1000	2005	101	Z4I1	Imaging and laboratory: infection-control inspection before closing ceilings	TT_Task	DT_FixedDrtn	TK_NotStart	CP_Drtn	0	8	8			2026-03-30 08:00	2026-03-30 16:00	2026-04-16 08:00	2026-04-16 16:00	104	N									0	8	8	0	0	0
+%R	4042	1000	2005	101	Z4CL	Imaging and laboratory: ceiling tiles and flooring	TT_Task	DT_FixedDrtn	TK_NotStart	CP_Drtn	0	40	40			2026-03-31 08:00	2026-04-06 16:00	2026-04-17 08:00	2026-04-23 16:00	104	N									0	120	120	0	0	0
+%R	4043	1000	2005	101	Z4PT	Imaging and laboratory: painting	TT_Task	DT_FixedDrtn	TK_NotStart	CP_Drtn	0	32	32			2026-04-02 08:00	2026-04-07 16:00	2026-04-23 08:00	2026-04-28 16:00	120	N									0	96	96	0	0	0
+%R	4044	1000	2005	101	Z4MS	Imaging and laboratory: MEP second fix	TT_Task	DT_FixedDrtn	TK_NotStart	CP_Drtn	0	56	56			2026-04-01 08:00	2026-04-09 16:00	2026-04-20 08:00	2026-04-28 16:00	104	N									0	224	224	0	0	0
+%R	4045	1000	2005	101	Z4EQ	Imaging and laboratory: medical equipment installation	TT_Task	DT_FixedDrtn	TK_NotStart	CP_Drtn	0	48	48			2026-04-10 08:00	2026-04-17 16:00	2026-04-29 08:00	2026-05-06 16:00	104	N									0	144	144	0	0	0
+%R	4046	1000	2005	101	Z4TC	Imaging and laboratory: test and commissioning	TT_Task	DT_FixedDrtn	TK_NotStart	CP_Drtn	0	40	40			2026-04-20 08:00	2026-04-24 16:00	2026-05-07 08:00	2026-05-13 16:00	104	N									0	80	80	0	0	0
+%R	4047	1000	2005	101	Z4I2	Imaging and laboratory: final infection control and clinical sign-off	TT_Task	DT_FixedDrtn	TK_NotStart	CP_Drtn	0	16	16			2026-04-27 08:00	2026-04-28 16:00	2026-05-27 08:00	2026-05-28 16:00	176	N									0	16	16	0	0	0
+%R	4048	1000	2006	101	Z5DM	Pharmacy and sterile services: strip-out	TT_Task	DT_FixedDrtn	TK_NotStart	CP_Drtn	0	32	32			2026-03-27 08:00	2026-04-01 16:00	2026-03-27 08:00	2026-04-01 16:00	0	Y									0	96	96	0	0	0
+%R	4049	1000	2006	101	Z5MR	Pharmacy and sterile services: MEP first fix	TT_Task	DT_FixedDrtn	TK_NotStart	CP_Drtn	0	64	64			2026-04-02 08:00	2026-04-13 16:00	2026-04-02 08:00	2026-04-13 16:00	0	Y									0	256	256	0	0	0
+%R	4050	1000	2006	101	Z5MG	Pharmacy and sterile services: medical gas pipework	TT_Task	DT_FixedDrtn	TK_NotStart	CP_Drtn	0	40	40			2026-04-06 08:00	2026-04-10 16:00	2026-04-09 08:00	2026-04-15 16:00	24	N									0	80	80	0	0	0
+%R	4051	1000	2006	101	Z5DW	Pharmacy and sterile services: partitions and ceiling grid	TT_Task	DT_FixedDrtn	TK_NotStart	CP_Drtn	0	48	48			2026-04-08 08:00	2026-04-15 16:00	2026-04-08 08:00	2026-04-15 16:00	0	Y									0	144	144	0	0	0
+%R	4052	1000	2006	101	Z5I1	Pharmacy and sterile services: infection-control inspection before closing ceilings	TT_Task	DT_FixedDrtn	TK_NotStart	CP_Drtn	0	8	8			2026-04-16 08:00	2026-04-16 16:00	2026-04-16 08:00	2026-04-16 16:00	0	Y									0	8	8	0	0	0
+%R	4053	1000	2006	101	Z5CL	Pharmacy and sterile services: ceiling tiles and flooring	TT_Task	DT_FixedDrtn	TK_NotStart	CP_Drtn	0	40	40			2026-04-17 08:00	2026-04-23 16:00	2026-04-17 08:00	2026-04-23 16:00	0	Y									0	120	120	0	0	0
+%R	4054	1000	2006	101	Z5PT	Pharmacy and sterile services: painting	TT_Task	DT_FixedDrtn	TK_NotStart	CP_Drtn	0	32	32			2026-04-21 08:00	2026-04-24 16:00	2026-04-23 08:00	2026-04-28 16:00	16	N									0	96	96	0	0	0
+%R	4055	1000	2006	101	Z5MS	Pharmacy and sterile services: MEP second fix	TT_Task	DT_FixedDrtn	TK_NotStart	CP_Drtn	0	56	56			2026-04-20 08:00	2026-04-28 16:00	2026-04-20 08:00	2026-04-28 16:00	0	Y									0	224	224	0	0	0
+%R	4056	1000	2006	101	Z5EQ	Pharmacy and sterile services: medical equipment installation	TT_Task	DT_FixedDrtn	TK_NotStart	CP_Drtn	0	48	48			2026-04-29 08:00	2026-05-06 16:00	2026-04-29 08:00	2026-05-06 16:00	0	Y									0	144	144	0	0	0
+%R	4057	1000	2006	101	Z5TC	Pharmacy and sterile services: test and commissioning	TT_Task	DT_FixedDrtn	TK_NotStart	CP_Drtn	0	40	40			2026-05-07 08:00	2026-05-13 16:00	2026-05-07 08:00	2026-05-13 16:00	0	Y									0	80	80	0	0	0
+%R	4058	1000	2006	101	Z5I2	Pharmacy and sterile services: final infection control and clinical sign-off	TT_Task	DT_FixedDrtn	TK_NotStart	CP_Drtn	0	16	16			2026-05-14 08:00	2026-05-15 16:00	2026-05-27 08:00	2026-05-28 16:00	72	N									0	16	16	0	0	0
+%R	4059	1000	2001	101	H040	Fire alarm integration	TT_Task	DT_FixedDrtn	TK_NotStart	CP_Drtn	0	64	64			2026-04-29 08:00	2026-05-08 16:00	2026-05-04 08:00	2026-05-13 16:00	24	N									0	192	192	0	0	0
+%R	4060	1000	2001	101	H050	Nurse call and IT cabling	TT_Task	DT_FixedDrtn	TK_NotStart	CP_Drtn	0	80	80			2026-03-10 08:00	2026-03-23 16:00	2026-04-30 08:00	2026-05-13 16:00	296	N									0	160	160	0	0	0
+%R	4061	1000	2001	101	H060	Whole-building commissioning	TT_Task	DT_FixedDrtn	TK_NotStart	CP_Drtn	0	48	48			2026-05-14 08:00	2026-05-21 16:00	2026-05-14 08:00	2026-05-21 16:00	0	Y									0	96	96	0	0	0
+%R	4062	1000	2001	101	H070	Regulatory inspection	TT_Task	DT_FixedDrtn	TK_NotStart	CP_Drtn	0	32	32			2026-05-22 08:00	2026-05-27 16:00	2026-05-25 08:00	2026-05-28 16:00	8	N									0	0	0	0	0	0
+%R	4063	1000	2001	101	H080	Staff training and familiarisation	TT_Task	DT_FixedDrtn	TK_NotStart	CP_Drtn	0	40	40			2026-05-22 08:00	2026-05-28 16:00	2026-05-22 08:00	2026-05-28 16:00	0	Y									0	40	40	0	0	0
+%R	4064	1000	2001	101	H099	Handover to the hospital	TT_FinMile	DT_FixedDrtn	TK_NotStart	CP_Drtn	0	0	0			2026-05-29 08:00	2026-05-29 08:00	2026-05-29 08:00	2026-05-29 08:00	0	Y									0	0	0	0	0	0
+%T	TASKPRED
+%F	task_pred_id	task_id	pred_task_id	proj_id	pred_proj_id	pred_type	lag_hr_cnt
+%R	5001	4002	4001	1000	1000	PR_FS	0
+%R	5002	4003	4002	1000	1000	PR_FS	0
+%R	5003	4004	4003	1000	1000	PR_FS	0
+%R	5004	4005	4004	1000	1000	PR_FS	0
+%R	5005	4006	4004	1000	1000	PR_FS	0
+%R	5006	4006	4005	1000	1000	PR_SS	16
+%R	5007	4007	4005	1000	1000	PR_SS	32
+%R	5008	4008	4005	1000	1000	PR_FS	0
+%R	5009	4008	4006	1000	1000	PR_FS	0
+%R	5010	4008	4007	1000	1000	PR_FS	0
+%R	5011	4009	4007	1000	1000	PR_FS	0
+%R	5012	4009	4008	1000	1000	PR_FS	0
+%R	5013	4010	4009	1000	1000	PR_SS	16
+%R	5014	4011	4009	1000	1000	PR_SS	8
+%R	5015	4012	4010	1000	1000	PR_FS	0
+%R	5016	4012	4011	1000	1000	PR_FS	0
+%R	5017	4013	4012	1000	1000	PR_FS	0
+%R	5018	4013	4006	1000	1000	PR_FS	0
+%R	5019	4014	4013	1000	1000	PR_FS	0
+%R	5020	4015	4005	1000	1000	PR_FS	0
+%R	5021	4016	4015	1000	1000	PR_FS	0
+%R	5022	4017	4015	1000	1000	PR_FS	0
+%R	5023	4017	4016	1000	1000	PR_SS	16
+%R	5024	4018	4016	1000	1000	PR_SS	32
+%R	5025	4019	4016	1000	1000	PR_FS	0
+%R	5026	4019	4017	1000	1000	PR_FS	0
+%R	5027	4019	4018	1000	1000	PR_FS	0
+%R	5028	4020	4018	1000	1000	PR_FS	0
+%R	5029	4020	4019	1000	1000	PR_FS	0
+%R	5030	4021	4020	1000	1000	PR_SS	16
+%R	5031	4022	4020	1000	1000	PR_SS	8
+%R	5032	4023	4021	1000	1000	PR_FS	0
+%R	5033	4023	4022	1000	1000	PR_FS	0
+%R	5034	4024	4023	1000	1000	PR_FS	0
+%R	5035	4024	4017	1000	1000	PR_FS	0
+%R	5036	4025	4024	1000	1000	PR_FS	0
+%R	5037	4026	4016	1000	1000	PR_FS	0
+%R	5038	4027	4026	1000	1000	PR_FS	0
+%R	5039	4028	4026	1000	1000	PR_FS	0
+%R	5040	4028	4027	1000	1000	PR_SS	16
+%R	5041	4029	4027	1000	1000	PR_SS	32
+%R	5042	4030	4027	1000	1000	PR_FS	0
+%R	5043	4030	4028	1000	1000	PR_FS	0
+%R	5044	4030	4029	1000	1000	PR_FS	0
+%R	5045	4031	4029	1000	1000	PR_FS	0
+%R	5046	4031	4030	1000	1000	PR_FS	0
+%R	5047	4032	4031	1000	1000	PR_SS	16
+%R	5048	4033	4031	1000	1000	PR_SS	8
+%R	5049	4034	4032	1000	1000	PR_FS	0
+%R	5050	4034	4033	1000	1000	PR_FS	0
+%R	5051	4035	4034	1000	1000	PR_FS	0
+%R	5052	4035	4028	1000	1000	PR_FS	0
+%R	5053	4036	4035	1000	1000	PR_FS	0
+%R	5054	4037	4027	1000	1000	PR_FS	0
+%R	5055	4038	4037	1000	1000	PR_FS	0
+%R	5056	4039	4037	1000	1000	PR_FS	0
+%R	5057	4039	4038	1000	1000	PR_SS	16
+%R	5058	4040	4038	1000	1000	PR_SS	32
+%R	5059	4041	4038	1000	1000	PR_FS	0
+%R	5060	4041	4039	1000	1000	PR_FS	0
+%R	5061	4041	4040	1000	1000	PR_FS	0
+%R	5062	4042	4040	1000	1000	PR_FS	0
+%R	5063	4042	4041	1000	1000	PR_FS	0
+%R	5064	4043	4042	1000	1000	PR_SS	16
+%R	5065	4044	4042	1000	1000	PR_SS	8
+%R	5066	4045	4043	1000	1000	PR_FS	0
+%R	5067	4045	4044	1000	1000	PR_FS	0
+%R	5068	4046	4045	1000	1000	PR_FS	0
+%R	5069	4046	4039	1000	1000	PR_FS	0
+%R	5070	4047	4046	1000	1000	PR_FS	0
+%R	5071	4048	4038	1000	1000	PR_FS	0
+%R	5072	4049	4048	1000	1000	PR_FS	0
+%R	5073	4050	4048	1000	1000	PR_FS	0
+%R	5074	4050	4049	1000	1000	PR_SS	16
+%R	5075	4051	4049	1000	1000	PR_SS	32
+%R	5076	4052	4049	1000	1000	PR_FS	0
+%R	5077	4052	4050	1000	1000	PR_FS	0
+%R	5078	4052	4051	1000	1000	PR_FS	0
+%R	5079	4053	4051	1000	1000	PR_FS	0
+%R	5080	4053	4052	1000	1000	PR_FS	0
+%R	5081	4054	4053	1000	1000	PR_SS	16
+%R	5082	4055	4053	1000	1000	PR_SS	8
+%R	5083	4056	4054	1000	1000	PR_FS	0
+%R	5084	4056	4055	1000	1000	PR_FS	0
+%R	5085	4057	4056	1000	1000	PR_FS	0
+%R	5086	4057	4050	1000	1000	PR_FS	0
+%R	5087	4058	4057	1000	1000	PR_FS	0
+%R	5088	4059	4011	1000	1000	PR_FS	0
+%R	5089	4059	4022	1000	1000	PR_FS	0
+%R	5090	4059	4033	1000	1000	PR_FS	0
+%R	5091	4059	4044	1000	1000	PR_FS	0
+%R	5092	4059	4055	1000	1000	PR_FS	0
+%R	5093	4060	4005	1000	1000	PR_FS	0
+%R	5094	4060	4027	1000	1000	PR_FS	0
+%R	5095	4061	4013	1000	1000	PR_FS	0
+%R	5096	4061	4024	1000	1000	PR_FS	0
+%R	5097	4061	4035	1000	1000	PR_FS	0
+%R	5098	4061	4046	1000	1000	PR_FS	0
+%R	5099	4061	4057	1000	1000	PR_FS	0
+%R	5100	4061	4059	1000	1000	PR_FS	0
+%R	5101	4061	4060	1000	1000	PR_FS	0
+%R	5102	4062	4061	1000	1000	PR_FS	0
+%R	5103	4063	4061	1000	1000	PR_FS	0
+%R	5104	4064	4014	1000	1000	PR_FS	0
+%R	5105	4064	4025	1000	1000	PR_FS	0
+%R	5106	4064	4036	1000	1000	PR_FS	0
+%R	5107	4064	4047	1000	1000	PR_FS	0
+%R	5108	4064	4058	1000	1000	PR_FS	0
+%R	5109	4064	4062	1000	1000	PR_FS	0
+%R	5110	4064	4063	1000	1000	PR_FS	0
+%T	TASKRSRC
+%F	taskrsrc_id	task_id	proj_id	rsrc_id	target_qty	remain_qty	target_qty_per_hr	remain_qty_per_hr	act_reg_qty
+%R	6001	4002	1000	3001	32	32	1	1	0
+%R	6002	4003	1000	3002	80	80	2	2	0
+%R	6003	4004	1000	3001	96	96	3	3	0
+%R	6004	4005	1000	3002	256	256	4	4	0
+%R	6005	4006	1000	3003	80	80	2	2	0
+%R	6006	4007	1000	3004	144	144	3	3	0
+%R	6007	4008	1000	3008	8	8	1	1	0
+%R	6008	4009	1000	3005	120	120	3	3	0
+%R	6009	4010	1000	3006	96	96	3	3	0
+%R	6010	4011	1000	3002	224	224	4	4	0
+%R	6011	4012	1000	3007	144	144	3	3	0
+%R	6012	4013	1000	3009	80	80	2	2	0
+%R	6013	4014	1000	3008	16	16	1	1	0
+%R	6014	4015	1000	3001	96	96	3	3	0
+%R	6015	4016	1000	3002	288	288	4	4	0
+%R	6016	4017	1000	3003	80	80	2	2	0
+%R	6017	4018	1000	3004	144	144	3	3	0
+%R	6018	4019	1000	3008	8	8	1	1	0
+%R	6019	4020	1000	3005	120	120	3	3	0
+%R	6020	4021	1000	3006	96	96	3	3	0
+%R	6021	4022	1000	3002	224	224	4	4	0
+%R	6022	4023	1000	3007	144	144	3	3	0
+%R	6023	4024	1000	3009	80	80	2	2	0
+%R	6024	4025	1000	3008	16	16	1	1	0
+%R	6025	4026	1000	3001	96	96	3	3	0
+%R	6026	4027	1000	3002	256	256	4	4	0
+%R	6027	4028	1000	3003	80	80	2	2	0
+%R	6028	4029	1000	3004	144	144	3	3	0
+%R	6029	4030	1000	3008	8	8	1	1	0
+%R	6030	4031	1000	3005	120	120	3	3	0
+%R	6031	4032	1000	3006	96	96	3	3	0
+%R	6032	4033	1000	3002	224	224	4	4	0
+%R	6033	4034	1000	3007	144	144	3	3	0
+%R	6034	4035	1000	3009	80	80	2	2	0
+%R	6035	4036	1000	3008	16	16	1	1	0
+%R	6036	4037	1000	3001	96	96	3	3	0
+%R	6037	4038	1000	3002	288	288	4	4	0
+%R	6038	4039	1000	3003	80	80	2	2	0
+%R	6039	4040	1000	3004	144	144	3	3	0
+%R	6040	4041	1000	3008	8	8	1	1	0
+%R	6041	4042	1000	3005	120	120	3	3	0
+%R	6042	4043	1000	3006	96	96	3	3	0
+%R	6043	4044	1000	3002	224	224	4	4	0
+%R	6044	4045	1000	3007	144	144	3	3	0
+%R	6045	4046	1000	3009	80	80	2	2	0
+%R	6046	4047	1000	3008	16	16	1	1	0
+%R	6047	4048	1000	3001	96	96	3	3	0
+%R	6048	4049	1000	3002	256	256	4	4	0
+%R	6049	4050	1000	3003	80	80	2	2	0
+%R	6050	4051	1000	3004	144	144	3	3	0
+%R	6051	4052	1000	3008	8	8	1	1	0
+%R	6052	4053	1000	3005	120	120	3	3	0
+%R	6053	4054	1000	3006	96	96	3	3	0
+%R	6054	4055	1000	3002	224	224	4	4	0
+%R	6055	4056	1000	3007	144	144	3	3	0
+%R	6056	4057	1000	3009	80	80	2	2	0
+%R	6057	4058	1000	3008	16	16	1	1	0
+%R	6058	4059	1000	3002	128	128	2	2	0
+%R	6059	4059	1000	3009	64	64	1	1	0
+%R	6060	4060	1000	3002	160	160	2	2	0
+%R	6061	4061	1000	3009	96	96	2	2	0
+%R	6062	4063	1000	3007	40	40	1	1	0
+%E

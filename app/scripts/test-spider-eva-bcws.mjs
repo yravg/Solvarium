@@ -30,10 +30,11 @@ console.log('synthetic: A 100 Expenses (60 of it External services, outside the 
   eq(spiderEvaPanel(noC, S, F, day0), { note: 'cost not set up (F42)' }, 'a file without cost centers keeps the old path (no assignments here: a note)');
 }
 
-console.log('1km road #5 (shipped demo file)');
+console.log('1km road #5 (optional official corpus via SOLVARIUM_PROJECT_DIR)');
 {
-  const f = new URL('../public/uploads/spider-demo/1km_road_5.json', import.meta.url);
-  if (!existsSync(f)) console.log('  skipped (file missing)');
+  const { officialDemoFile } = await import('./fixtures.mjs');
+  const f = officialDemoFile('spider/1km_road_json/1km_road_5.json');
+  if (!f || !existsSync(f)) console.log('  skipped (SOLVARIUM_PROJECT_DIR not set)');
   else {
     const text = readFileSync(f, 'utf8'), p = spiderToProject(text).project || spiderToProject(text);
     p.spiderSource = reduceSpiderSource(text);

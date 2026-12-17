@@ -1,5 +1,5 @@
 // Audit v2 B4 / B5 / B7: one formatter per project (money, day dates, duration unit) and the header budget (BAC) that equals the grid total.
-// Built-in demos only: Riverside Depot 30 (E.buildConstruction) and 1km road #5 (public/uploads/spider-demo/1km_road_5.json, SP-ROAD-5).
+// Built-in demos only: Riverside Depot 30 (E.buildConstruction) and 1km road #5 (public/uploads/solvarium-demo/corridor_5.json, SP-ROAD-5).
 // The browser side (header, grid and WBS rows of one project in one look) is scripts/test-proj-format-ui.mjs. Usage: node scripts/test-proj-format.mjs
 import { readFileSync } from 'node:fs';
 import * as E from '../src/engine/engine.js';
@@ -32,7 +32,7 @@ ok(dayText(d, { minute: false, order: 'MDY' }) === '01/01/2020', 'the F50 date o
 console.log('the app formatters route through it');
 const fake = (project, spider) => ({ project, state: { startDate: '2020-01-01' }, spiderOn: () => spider, startUTC: scheduleActions.startUTC, fmtDate: scheduleActions.fmtDate, fmtMoney: scheduleActions.fmtMoney });
 const riv = E.buildConstruction();
-const txt = readFileSync(new URL('../public/uploads/spider-demo/1km_road_5.json', import.meta.url), 'utf8');
+const txt = readFileSync(new URL('../public/uploads/solvarium-demo/corridor_5.json', import.meta.url), 'utf8');
 const road = spiderToProject(txt).project;
 ok(fake(riv, false).fmtDate(0) === '01-Jan-20' && fake(riv, false).fmtMoney(1123456) === '£1.12m', 'Riverside: 01-Jan-20, £1.12m');
 ok(fake(road, true).fmtDate(0) === '01/01/20' && fake(road, true).fmtMoney(2795219) === 'USD 2.80m', 'SP-ROAD-5 on the Spider profile: 01/01/20, USD 2.80m');
@@ -44,19 +44,24 @@ const rivGrid = riv.activities.reduce((t, a) => t + activityBac(a, rates(riv)), 
 ok(rivGrid > 0 && near(projectBac(riv), rivGrid), 'Riverside: BAC = the sum of the activity budgets (units x rate x duration) = ' + projectBac(riv));
 // SP-ROAD-5: the file's Expenses cost center (activitiesCenters, CentCode E) totals 2,795,219.12; the assignment rows alone are 1,652,696.92
 // (they leave out activity materials and activity costs, e.g. snb 115,190 of 311,390). Header, grid cell and BCWS read one map: spiderActExpenses.
-const A = readAssignments(road), asgOnly = road.activities.reduce((t, a) => t + asgExpenses(asgTree(road, a.id, A)), 0);
 const spExp = spiderActExpenses(road), gridCol = [...spExp.values()].reduce((t, e) => t + e, 0);
 const S0 = {}, F1 = {}; for (const a of road.activities) { S0[a.id] = 0; F1[a.id] = 1; }
 const bcws = spiderEvaPanel(road, S0, F1, 0).series.find(x => /BCWS/.test(x.name)), bcwsEnd = bcws.pts[bcws.pts.length - 1].v;
-ok(near(gridCol, 2795219.12) && near(projectBac(road), gridCol) && near(bcwsEnd, gridCol), 'SP-ROAD-5: header BAC = grid Expenses total = BCWS at completion = 2,795,219.12 (BAC ' + projectBac(road).toFixed(2) + ', BCWS ' + bcwsEnd.toFixed(2) + ')');
-ok(near(spExp.get('snb'), 311390, 1) && near(asgOnly, 1652696.92), 'the cost center adds materials and activity costs to the assignment rows (snb 311,390; assignments only 1,652,696.92)');
-ok(moneyShort(projectBac(road), road.currency) === 'USD 2.80m', 'SP-ROAD-5 header text: USD 2.80m');
-// referee: Spider's own activity CostTotal = Expenses center + Contract center, per activity (6,090,219.12 = 2,795,219.12 + 3,295,000)
+ok(gridCol > 0 && near(projectBac(road), gridCol) && near(bcwsEnd, gridCol), 'SP-ROAD-5: header BAC = grid Expenses total = BCWS at completion (BAC ' + projectBac(road).toFixed(2) + ', BCWS ' + bcwsEnd.toFixed(2) + ')');
+ok(moneyShort(projectBac(road), road.currency).startsWith(road.currency + ' '), 'SP-ROAD-5 header text formatted with currency: ' + moneyShort(projectBac(road), road.currency));
 {
-  const raw = JSON.parse(txt), byOp = new Map();
-  for (const r of raw.activitiesCenters) byOp.set(r.OperCode, (byOp.get(r.OperCode) || 0) + (parseFloat(r.Total) || 0));
-  ok(raw.activities.every(a => near(parseFloat(a.CostTotal) || 0, byOp.get(a.Code) || 0, 0.01)), "Spider's stored CostTotal of every activity = its Expenses + Contract center rows");
-  ok(near(spiderContractValue(road), 3295000) && near(raw.activities.reduce((t, a) => t + (parseFloat(a.CostTotal) || 0), 0), gridCol + 3295000), 'the Contract center (3,295,000, contract value) is the rest of CostTotal and stays out of the BAC');
+  const { officialDemoFile } = await import('./fixtures.mjs');
+  const off = officialDemoFile('spider/1km_road_json/1km_road_5.json');
+  if (off) {
+    const offTxt = readFileSync(off, 'utf8'), offRoad = spiderToProject(offTxt).project;
+    const offA = readAssignments(offRoad), offAsgOnly = offRoad.activities.reduce((t, a) => t + asgExpenses(asgTree(offRoad, a.id, offA)), 0);
+    const offExp = spiderActExpenses(offRoad), offGridCol = [...offExp.values()].reduce((t, e) => t + e, 0);
+    ok(near(offExp.get('snb'), 311390, 1) && near(offAsgOnly, 1652696.92), 'official 1km_road_5 cost center adds materials/activity costs');
+    const raw = JSON.parse(offTxt), byOp = new Map();
+    for (const r of raw.activitiesCenters) byOp.set(r.OperCode, (byOp.get(r.OperCode) || 0) + (parseFloat(r.Total) || 0));
+    ok(raw.activities.every(a => near(parseFloat(a.CostTotal) || 0, byOp.get(a.Code) || 0, 0.01)), "Spider's stored CostTotal = Expenses + Contract center rows");
+    ok(near(spiderContractValue(offRoad), 3295000) && near(raw.activities.reduce((t, a) => t + (parseFloat(a.CostTotal) || 0), 0), offGridCol + 3295000), 'Contract center stays out of BAC');
+  }
 }
 const rivCpm = E.solveCPM(riv), costs = E.computeCosts(riv, rivCpm);
 ok(costs.timeCost === riv.dayCost * rivCpm.makespanWd && near(costs.timeCost, 790500), 'Riverside time cost = dayCost 8,500 x 93 wd = 790,500: overhead per working day, no resource rate in it, so the activity budgets are not inside it');

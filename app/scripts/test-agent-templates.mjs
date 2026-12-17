@@ -124,7 +124,7 @@ function routeOf(p, msg) {
 }
 
 console.log('routes: every template, filled on every project, lands on its route');
-const spiderRoad = spiderToProject(fs.readFileSync('public/uploads/spider-demo/1km_road_1.json', 'utf8')).project;
+const spiderRoad = spiderToProject(fs.readFileSync('public/uploads/solvarium-demo/corridor_1.json', 'utf8')).project;
 const projects = { ...sampleProjects, riverside: E.buildConstruction(), 'spider road demo': spiderRoad };
 const bad = [];
 for (const t of PACK_TEMPLATES) {

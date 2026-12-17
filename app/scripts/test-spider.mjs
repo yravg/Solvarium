@@ -11,10 +11,10 @@ let fail = 0, pass = 0;
 const check = (ok, msg) => { ok ? pass++ : fail++; console.log(`${ok ? 'PASS' : 'FAIL'}  ${msg}`); };
 const info = msg => console.log(`      ${msg}`);
 
-const DEMO = fileURLToPath(new URL('../public/uploads/spider-demo', import.meta.url));
+const DEMO = fileURLToPath(new URL('../public/uploads/solvarium-demo', import.meta.url));
 const CACHE = 'E:/ARCHIVE/Generative Scheduler - Copy (2)/outputs/spider-import-cache';
 const fixtures = [];
-for (const f of ['1km_road_1.json', '1km_road_2.json']) fixtures.push(join(DEMO, f));
+for (const f of ['corridor_1.json', 'corridor_2.json']) fixtures.push(join(DEMO, f));
 if (existsSync(CACHE)) {
   const want = ['1km_road_CPM.json', '1km_road_CPM_withCPD.json', '1km_road_RSC_advance.json'];
   for (const f of readdirSync(CACHE)) if (want.includes(f) || /^Thesis_BRIDGE/i.test(f) || /Meu/i.test(f)) fixtures.push(join(CACHE, f));

@@ -1422,8 +1422,8 @@ SECTIONS.receive = async function (pg, ok) {
     const g = (await G.innerText()).replace(/\s+/g, ' ');
     return (g.match(new RegExp(label + ' received .*? score (\\d+)')) || [])[1];
   };
-  const spider = fs.readFileSync(new URL('../public/uploads/spider-demo/1km_road_1.json', import.meta.url));
-  await receive('1km_road_1.json', spider);
+  const spider = fs.readFileSync(new URL('../public/uploads/solvarium-demo/corridor_1.json', import.meta.url));
+  await receive('corridor_1.json', spider);
   const s1 = await scored('1km_road_1');
   ok(s1 != null && /Pass|Return|Revise|Comments/i.test(await hist()), 'a Spider .json is received and scored against the scheme: score ' + s1);
   const d = n => 46000 + n; // Excel serial days

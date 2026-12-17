@@ -1,87 +1,109 @@
 # Solvarium
 
-**Solvarium, scheduling and planning software for construction and offshore projects.**
-*Scheduling & Planning Intelligence.* The multi-solver scheduling and planning platform. CPM, levelling, optimisation, risk and generative what-ifs in one place. Powered by the Solvarium Engine Suite. Brand sheet: [docs/brand/solvarium-brand.html](docs/brand/solvarium-brand.html); what was renamed and what was kept: [docs/brand/README-rebrand.md](docs/brand/README-rebrand.md).
+**High-performance enterprise project scheduling, CPM/RCPSP optimization, and project controls workbench built with Rust, WebAssembly, and React.**
 
-Solvarium includes SolvaLevel (resource levelling, whose default algorithm is the AIRL
-(Activity Iteration Resource Leveling) algorithm), SolvaOpt (schedule optimiser hub), with P6/Spider/Excel import
-and export, a scheduling agent, DCMA health checks and a local-first Projects
-tab. The app is Vite + React 18 in plain JS.
+Live application: [solvarium.yraveragehub.io](https://solvarium.yraveragehub.io)
 
-## Run
+Solvarium combines a native **Rust + WebAssembly** scheduling engine (`engine-rs/`) with a **Vite + React 18** workspace (`app/`) for construction, offshore, infrastructure, and industrial planning. It supports minute-level Critical Path Method (CPM), resource-constrained scheduling and leveling (**SolvaLevel / AIRL** and **SolvaOpt**), Monte Carlo risk analysis, DCMA 14-point schedule health checks, forensic delay analysis, Classic P6 & Modern workspace modes, Simple Mode, and a CLI/MCP automation bridge.
 
-Windows: double-click `start.bat` (installs dependencies if needed, then serves
-http://localhost:33033). `stop.bat` frees the port.
+## Core Capabilities & Supported Formats
 
-Anywhere else:
+| Area | Details |
+|---|---|
+| **Universal Native Format** | `.slv` (`SLV1` Spider-superset 10-domain model with lossless `SourceEnvelope` preservation) |
+| **Primavera P6** | Lossless `.xer` and P6 XML import/export, minute-level P6 CPM & leveling, Baselines Manager (`F209`), Curves & Financial Periods (`F210`), Global Change (`F211`), Enterprise Shared Dictionaries (`F213`), EPS & Multi-Project Workspace (`F214`), Classic P6 & Modern UI modes |
+| **Spider Project** | `.sprj` binary layout parser/writer, Spider JSON & relational TSV import/export, resource-constrained scheduling (RSC), crews/skills/materials/cost centers |
+| **MS Project & Interchange** | MS Project XML/MPP import, Excel Gantt workbooks (`.xlsx` / `.xlsm`), Milestonium (`.yrm`), JSON, and CSV |
+| **Scheduling & Optimization** | CPM (FS/SS/FF/SF + lags + multi-calendar), Critical Path Drag, **SolvaLevel** (AIRL), **SolvaOpt** (metaheuristic RCPSP), and `1k`/`10k`/`35k` activity benchmarks (`F212`) |
+| **Risk, Health & Forensics** | Monte Carlo duration/cost simulation, DCMA 14-point schedule quality checks, forensic period diff & Time Impact Analysis (TIA), Earned Value Analysis (EVA) |
+| **Automation & Desktop** | 156 `solv.*` CLI/MCP bridge tools (`F173`), local-first Projects workspace, Rust server (`solvarium-server`), and Tauri 2 desktop shell (`solvarium-desktop`) |
+
+## Architecture
+
+| Directory | Purpose |
+|---|---|
+| `engine-rs/` | Rust workspace (17 core crates + `solvarium-desktop`): `solvarium-core`, `solvarium-cpm`, `solvarium-p6-cpm`, `solvarium-xer`, `solvarium-sprj`, `solvarium-airl`, `solvarium-rcpsp`, `solvarium-opt`, `solvarium-fields`, `solvarium-fuse`, `solvarium-xlg`, `solvarium-field`, `solvarium-rule-priority`, `solvarium-wasm`, `solvarium-cli`, `solvarium-cli-pty`, `solvarium-server` |
+| `app/` | Vite + React 18 frontend, JavaScript engine reference & WASM bridge (`engineApi`), I/O parsers, analysis modules, and test suites (`app/scripts/`) |
+| `server/` | Server bridge, MCP/CLI handlers, and runtime helpers |
+| `deploy/` | Docker, Caddy, and VPS deployment templates (see [docs/ops/DEPLOY.md](docs/ops/DEPLOY.md)) |
+| `docs/` | Architecture, test map, requirements, design specifications, and release guides |
+
+## Quick Start
+
+### Prerequisites
+
+- **Node.js 24** (pinned in `.nvmrc`)
+- **Rust 1.99+** (pinned in `engine-rs/Cargo.toml`, required for Rust/WASM engine builds and tests)
+
+### Clone & Run Locally
 
 ```bash
-cd app
-npm install
+git clone https://github.com/yravg/Solvarium.git
+cd Solvarium/app
+nvm use
+npm ci
 npm run dev      # http://localhost:33033
-npm run build    # production build in app/dist/
 ```
 
-`start-preview.bat` / `deploy/local.sh` run the built app (Docker if it is running, else
-`vite preview`). `airl-engine-singlefile.html` is an offline build that opens with a
-double-click. To put a chosen commit on a VPS (Docker, Caddy, password) read
-[docs/ops/DEPLOY.md](docs/ops/DEPLOY.md). A push does not deploy.
+Windows users can also double-click `start.bat` (and `stop.bat` to stop the local server).
 
-## Tests
-
-Every suite must stay green; `docs/TESTS.md` maps each one. CI
-(`.github/workflows/test.yml`) runs the npm suites listed in `docs/TESTS.md` plus the build on a
-pull request, not on a push to `main`. The browser job starts only after the unit job is green.
-`app/package.json` holds more `test:*` area suites (Monte Carlo, risk, reports and others) that
-run on a laptop or in that browser job. Real P6 and Excel client files are read from `AIRL_P6_DIR`
-on the owner's machine only; the suites skip them when missing.
-
-To run the CI suites (the list is in `docs/TESTS.md`) from `app/`:
+### Build & Verify
 
 ```bash
-for s in engine agent timeline xer spider xlsx progress projects arcl agent-sessions shell cpm-minutes parity xml cleanse cleanse-rules analysis-timecost analysis-weather server server-auth server-ai server-tenants server-backup server-account server-usage server-audit roles plan-api plan-ui upload-local offline-zip onboarding synth-fixtures remote-store; do npm run test:$s || break; done
+# Production frontend build (outputs to app/dist/)
+cd app
+npm run build
+
+# Rules, typecheck, design tokens, and clean-room demo verification
+npm run test:rules
+npm run typecheck
+npm run test:design-tokens
+npm run test:clean-room-demos
+npm run test:demo-files
+
+# Fast parallel test runner (engine, agent, io, workspace, server, analysis)
+npm run test:fast
+npm run test:g:engine
+
+# Rust engine workspace tests & clippy
+cd ../engine-rs
+cargo test --release
+cargo clippy --release --all-targets -- -D warnings
 ```
 
-### Running tests fast
-
-`app/scripts/run-tests.mjs` runs the same suite files in parallel, each in its own process (stdin
-closed, its own `TMPDIR`), and prints one table of time and result per suite plus the tail of every
-failure. It finds every `scripts/test-*.mjs` by itself and sorts it into eight groups by file name:
-engine, agent, io, workspace, server, analysis, ui-browser and perf. Nothing was removed: every
-`test:*` script, `npm test` (the sequential FAST gate) and the CI steps work as before.
+### Reproducible Benchmarks
 
 ```bash
 cd app
-npm run test:fast                                # engine, agent, io, workspace, server, analysis in parallel
-npm run test:g:engine                            # one group (test:g:agent, :io, :workspace, :server, :analysis, :ui-browser, :perf)
-node scripts/run-tests.mjs --changed             # only suites whose imports reach a file changed since origin/main
-node scripts/run-tests.mjs --changed --list      # dry run: which suites would run
-node scripts/run-tests.mjs xer test:tia -j 4     # named suites, 4 workers
-node scripts/run-tests.mjs --all --json          # every group (ui-browser needs UI_URL), JSON on stdout
+npm run test:engine          # CPM, AIRL, and RCPSP engine verification
+npm run test:industry-demos  # 8 synthetic multi-period industry demo suites (160 schedules)
 ```
 
-There is one worker per CPU minus one, capped by free memory; set `-j N` or `TEST_JOBS` to change it.
-Suites that rewrite a shared file or assert tight wall-clock limits (`SERIAL` in the script) run on
-their own after the parallel phase. A run of the 190 non-browser suites on a 24-core laptop took 743 s
-one by one and 235 to 335 s in parallel, with the same suites failing and passing.
+In the running app, open **Projects → Demos** to launch any built-in synthetic demo (such as **Riverside Depot — new build** or **Solvarium Bridge #5**) or open the **F212 Benchmark** view for live `1k` / `10k` / `35k` schedule benchmarks.
 
-To see the Riverside Depot demo: open http://localhost:33033, go to the
-Projects tab, open the **Demos** shelf and pick **Riverside Depot — new build**.
+## Demo Projects & Private Data Policy
 
-## Where to read next
+This public repository (`yravg/Solvarium`) follows a strict **clean-room demo-only** policy:
 
-- [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) — engine, agent, io and store
-  boundaries, and which features need the dev server
-- [docs/TESTS.md](docs/TESTS.md) — every test suite, what it covers and how to
-  run it
-- [docs/RELEASE.md](docs/RELEASE.md) — build, offline checks and tagging a
-  release
-- `app/README.md` — features, tests and single-file build
-- `CLAUDE.md` — short project context and invariants
-- `HANDOFF.md` — design decisions and history
-- `CHANGELOG.md` — release notes
-- `DESIGN-BRIEF.md`, `chats/`, `project/` — the original Claude Design
-  handoff bundle (reference only)
+- **Included in `yravg/Solvarium`**: Only Solvarium-authored synthetic schedules, clean-room industry demo generators (`app/src/demos/industry/`, `app/scripts/gen-clean-demos.mjs`), synthetic tutorial files, and public academic PSPLIB RCPSP instances.
+- **Excluded from `yravg/Solvarium`**: Real/client project schedules, private data, and official third-party enterprise demo/sample files (such as Oracle Primavera P6 or Spider Project installation demos).
+- **Automated Enforcement**: `npm run test:clean-room-demos` (and `npm run test:no-client-codes` when private corpora are mounted) verifies that zero forbidden real-project markers or third-party official demo files are tracked in git.
 
-Client schedules in `app/public/data/` are gitignored and never enter the
-repository or a production build.
+Real projects and archived official third-party sample corpora live in the companion **private** repository (`yravg/Solvarium-project`) and are mounted locally via environment variables when running private parity or corpus regression suites:
+
+```bash
+export SOLVARIUM_PROJECT_DIR=/path/to/Solvarium-project
+export SCHEDMATE_LIBRARY_DIR=/path/to/Solvarium-project/projects
+```
+
+When these environment variables are unset (for example in public CI or a fresh clone), optional private-corpus assertions skip cleanly while all public unit, engine, and clean-room demo suites run and pass.
+
+## Documentation
+
+- [CONTRIBUTING.md](CONTRIBUTING.md) — development setup, clean-room policy, and PR checklist
+- [SECURITY.md](SECURITY.md) — vulnerability reporting and data-privacy safeguards
+- [CHANGELOG.md](CHANGELOG.md) — release history and notable changes
+- [NOTICE-ai-capabilities.md](NOTICE-ai-capabilities.md) — AI assistant capabilities and boundaries
+- [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) — engine, agent, I/O, and store architecture
+- [docs/TESTS.md](docs/TESTS.md) — full test suite catalog and runner options
+- [docs/RELEASE.md](docs/RELEASE.md) — production build and release checklist

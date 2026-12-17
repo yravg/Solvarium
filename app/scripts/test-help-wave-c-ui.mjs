@@ -7,7 +7,7 @@ import { openTab } from './nav-lib.mjs';
 import { groupOf } from '../src/workspace/logic/headerNav.js';
 
 const BASE = process.env.UI_URL || 'http://localhost:33033';
-const demo = 'public/uploads/spider-demo/1km_road_5.json';
+const demo = 'public/uploads/solvarium-demo/corridor_5.json';
 let fails = 0;
 const ok = (c, m) => { console.log((c ? '  ✓ ' : '  ✗ ') + m); if (!c) fails++; };
 if (!fs.existsSync(demo)) { console.log('SKIP: ' + demo + ' missing'); process.exit(0); }

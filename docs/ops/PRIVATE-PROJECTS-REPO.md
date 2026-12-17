@@ -1,12 +1,12 @@
 # Private Real-Project Isolation (`Solvarium-project`)
 
-Solvarium separates **public application source code** (`yravg/yravgSolvarium`) from **private real-world schedules and live tenant data** (`yravg/Solvarium-project`), matching the `Clausarium` + `Clausarium-projects` two-repository model.
+Solvarium separates **public application source code** (`yravg/Solvarium`) from **private real-world schedules and live tenant data** (`yravg/Solvarium-project`), matching the `Clausarium` + `Clausarium-projects` two-repository model.
 
 ## 1. Two-Repository Split
 
 | Repository | Visibility | Contents |
 | --- | --- | --- |
-| `yravg/yravgSolvarium` | Public (after history scrub) | Engine, UI, server code, synthetic demos (`Riverside`, `PSPLIB`, `1km road`, synthetic samples), and tests. Zero real client schedules, zero plaintext owner e-mails. |
+| `yravg/Solvarium` | Public (after history scrub) | Engine, UI, server code, synthetic demos (`Riverside`, `PSPLIB`, `1km road`, synthetic samples), and tests. Zero real client schedules, zero plaintext owner e-mails. |
 | `yravg/Solvarium-project` | **Private** (strict allowlist) | Real `.xer` / `.sprj` / `.xlsx` / `.ifc` project schedules, client review packs, and hourly secret-scanned store snapshots. |
 
 ## 2. Bootstrapping `Solvarium-project`
@@ -50,7 +50,7 @@ Even when `Solvarium-project/projects` is mounted on the server via `SCHEDMATE_L
 On the Docker Compose VPS (`/opt/schedmate/main/.env`), `deploy.sh` reads `LIBRARY_DIR` and automatically layers `deploy/docker-compose.library.yml` (mounting `${LIBRARY_DIR}:/library:ro` and setting `SCHEDMATE_LIBRARY_DIR=/library` inside `app`), while `deploy/docker-compose.accounts.yml` forwards `SCHEDMATE_ADMIN_EMAILS` and `SCHEDMATE_PRIVILEGED_EMAILS` into `api`:
 
 ```ini
-REPO_URL='https://github.com/yravg/yravgSolvarium.git'
+REPO_URL='https://github.com/yravg/Solvarium.git'
 AUTH_MODE='accounts'
 SCHEDMATE_SIGNUP='invite'
 SCHEDMATE_ADMIN_EMAILS='owner@yourdomain.com'
@@ -70,8 +70,8 @@ bash tools/sync-mac-fixtures.sh --run-gates --push
 
 `AIRL_ACUMEN_MAP` (matching `AIRL_SPIDER_MAP`) can also point directly at `../Solvarium-project/fixtures/fixtures.local.json`.
 
-## 6. Pre-Flight Checklist Before Making `yravg/yravgSolvarium` Public
+## 6. Pre-Flight Checklist Before Making `yravg/Solvarium` Public
 
 1. Make `yravg/yravg-extensions` public first (or vendor the pinned tarball) so `npm ci` works for external clones without private GitHub credentials.
-2. Run `node app/scripts/test-no-client-codes.mjs --history` and scrub the 30 historical commit messages containing legacy client project codes via `git filter-repo` before flipping `yravg/yravgSolvarium` to public.
+2. Run `node app/scripts/test-no-client-codes.mjs --history` and scrub the 30 historical commit messages containing legacy client project codes via `git filter-repo` before flipping `yravg/Solvarium` to public.
 3. Run `gitleaks detect --source .` to verify zero secrets in git history.

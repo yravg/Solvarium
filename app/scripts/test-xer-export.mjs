@@ -15,12 +15,26 @@ import { shortName } from '../src/io/xerPlan.js';
 let fails = 0;
 const ok = (c, m) => { console.log((c ? '  ✓ ' : '  ✗ ') + m); if (!c) fails++; };
 const mem = () => { const m = new Map(); return { getItem: k => (m.has(k) ? m.get(k) : null), setItem: (k, v) => m.set(k, String(v)), removeItem: k => m.delete(k), key: i => [...m.keys()][i], get length() { return m.size; } }; };
-const fetchText = async (p) => readFileSync(new URL('../public/uploads/' + p, import.meta.url), 'utf8');
+import { officialDemoFile } from './fixtures.mjs';
+const offRoad5 = officialDemoFile('spider/1km_road_json/1km_road_5.json');
+{
+  const fetchClean = async (p) => readFileSync(new URL('../public/uploads/' + p, import.meta.url), 'utf8');
+  const stClean = createStore({ E, storage: mem(), fetchText: fetchClean });
+  const prClean = await stClean.createProject({ from_template: 'demo-spider-5' });
+  const repClean = await exportVersionXER(E, stClean, prClean.cutoffs[0].id);
+  const pxClean = parseXER(repClean.text);
+  ok(pxClean.tables.TASK.rows.length > 0 && pxClean.tables.PROJECT.rows[0].proj_short_name === 'SP-ROAD-5', 'clean-room demo-spider-5 exports valid XER');
+  ok(roundTripCheck(repClean.project, repClean.text, repClean.plan).state === 'ok', 'clean-room demo-spider-5 XER round-trips against computed plan');
+}
+const ms = (s) => { const m = String(s || '').match(/^(\d{4})-(\d{2})-(\d{2}) (\d{2}):(\d{2})/); return m ? Date.UTC(+m[1], +m[2] - 1, +m[3], +m[4], +m[5]) : null; };
+const iso = (v) => new Date(v).toISOString().slice(0, 16).replace('T', ' ');
+if (!offRoad5) {
+  console.log('SKIP official 1km_road_5 XER vendor-field assertions (set SOLVARIUM_PROJECT_DIR to run)');
+} else {
+const fetchText = async () => readFileSync(offRoad5, 'utf8');
 const store = createStore({ E, storage: mem(), fetchText });
 const pr = await store.createProject({ from_template: 'demo-spider-5' });
 const cid = pr.cutoffs[0].id;
-const ms = (s) => { const m = String(s || '').match(/^(\d{4})-(\d{2})-(\d{2}) (\d{2}):(\d{2})/); return m ? Date.UTC(+m[1], +m[2] - 1, +m[3], +m[4], +m[5]) : null; };
-const iso = (v) => new Date(v).toISOString().slice(0, 16).replace('T', ' ');
 
 const rep = await exportVersionXER(E, store, cid);
 const px = parseXER(rep.text), T = px.tables, task = (c) => T.TASK.rows.find(r => r.task_code === c);
@@ -111,6 +125,7 @@ const v2 = await store.saveVersion(cid, { project: { ...project, ext: { ...(proj
 const b = await exportVersionXER(E, store, v2.id), BT = parseXER(b.text).tables;
 const bstb = BT.TASK.rows.find(r => r.task_code === 'stb');
 ok(bstb.target_start_date && Math.abs(ms(bstb.target_start_date) - a.byCode.get('stb').ES) <= 60000, 'target_start_date of stb = the baseline version\'s early start (' + bstb.target_start_date + ')');
+}
 
 console.log('day grid: milestones on working days, project ID (Riverside)');
 {
