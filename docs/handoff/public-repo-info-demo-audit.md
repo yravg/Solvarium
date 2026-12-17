@@ -43,7 +43,7 @@ Checks: cd app && nvm use && npm run test:rules && npm run typecheck && npm run 
 
 ## Git History, Remote Branches & Open PRs Exposure Report (Read-Only)
 
-- **Real / client project data (`PTTEP`, `BUN3`, `BUN4`, `Z1D`, `Z1E`, `Zawtika`, `Guangzhou Salvage`, `CSCUGZ`, `TNS-GZS`)**: **0 files** found in `HEAD` and **0 paths** found across all `git rev-list --objects --all` history.
+- **Real / client project data (all checked real-project & client-code patterns)**: **0 files** found in `HEAD` and **0 paths** found across all `git rev-list --objects --all` history.
 - **Official Third-Party Enterprise Demos in Git History**:
   - `7a7c1d5429849699d2015fec35ad35c1bc401621` (2026-11-02): introduced `app/public/uploads/demo-files/p6-24.12/*` (13 `.xer`), `p6-25.12/*` (1 `.xer`), and `spider/*` (38 `.sprj`). Reachable from **75 remote branches**.
   - `ee24977b504d6dd228a2d12d7b01a72b1b4293a1` (2026-09-24): introduced `app/public/uploads/spider-demo/1km_road_1..5.json` (5 `.json`, ~42 MB). Reachable from **126 remote branches** and **4 tags** (`backup-main-2026-10-14`, `backup/other-session-2026-10-05`, `backup/review-merge-2026-10-05`, `v1.1.0`).
