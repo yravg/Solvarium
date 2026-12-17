@@ -1,0 +1,86 @@
+name: Record Windows Install Walkthrough GIF
+
+# Manual workflow to record docs/brand/readme/install-windows.gif natively on windows-latest
+# using real solvarium-server.exe + solvarium-ctl.ps1 + Playwright Chromium + ffmpeg.
+on:
+  workflow_dispatch:
+    inputs:
+      width:
+        description: Output GIF width in pixels
+        type: string
+        default: '880'
+      fps:
+        description: Output GIF frame rate
+        type: string
+        default: '12'
+
+permissions:
+  contents: read
+
+env:
+  RUST_TOOLCHAIN: 1.99.1
+  WASM_BINDGEN_VERSION: 0.2.130
+
+jobs:
+  record-windows-gif:
+    name: Windows 10/11 Install Walkthrough GIF
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: app/package-lock.json
+
+      - name: Install Rust ${{ env.RUST_TOOLCHAIN }}
+        shell: bash
+        run: |
+          rustup toolchain install "$RUST_TOOLCHAIN" --profile minimal -t wasm32-unknown-unknown
+          rustup default "$RUST_TOOLCHAIN"
+
+      - uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: engine-rs
+
+      - uses: taiki-e/install-action@v2
+        with:
+          tool: wasm-bindgen@${{ env.WASM_BINDGEN_VERSION }}
+
+      - name: Build WASM + app/dist
+        working-directory: app
+        shell: bash
+        env:
+          NODE_OPTIONS: --max-old-space-size=4096
+        run: |
+          npm ci
+          node scripts/build-engine-wasm.mjs
+          npm run build
+          npx playwright install chromium
+
+      - name: Build solvarium-server.exe
+        working-directory: engine-rs
+        shell: bash
+        run: cargo build --locked -p solvarium-server --release
+
+      - name: Verify ffmpeg available
+        shell: pwsh
+        run: |
+          if (-not (Get-Command ffmpeg -ErrorAction SilentlyContinue)) {
+            choco install ffmpeg -y --no-progress
+          }
+          ffmpeg -version | Select-Object -First 2
+
+      - name: Record real Windows install walkthrough GIF
+        shell: pwsh
+        run: |
+          node installer/record-install-gifs.mjs --target windows --width ${{ inputs.width }} --fps ${{ inputs.fps }}
+          Get-Item docs/brand/readme/install-windows.gif | Select-Object Name, Length
+
+      - name: Upload install-windows.gif artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: install-windows-gif
+          path: docs/brand/readme/install-windows.gif
+          if-no-files-found: error

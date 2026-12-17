@@ -10,6 +10,8 @@ Open the live zero-install demo:
 
 No account, no download, and no installation needed. Built-in clean-room demos are ready to schedule right away.
 
+![Solvarium browser quick-start walkthrough on clean-room Riverside Depot demo](../brand/readme/quickstart-demo.gif)
+
 ---
 
 ## Windows 10 and 11 (Recommended — Zero Docker, Zero Admin Rights)
@@ -40,6 +42,8 @@ irm https://raw.githubusercontent.com/yravg/Solvarium/main/install.ps1 | iex
 
 This downloads the latest portable bundle, verifies its SHA-256 checksum against `SHA256SUMS.txt`, installs to `%LOCALAPPDATA%\Solvarium`, adds `solvarium` to your user `PATH`, creates Start Menu and Desktop shortcuts, and opens Solvarium in your browser.
 
+![Solvarium Windows 10/11 install to browser launch and F9 schedule walkthrough](../brand/readme/install-windows.gif)
+
 CLI commands available afterwards:
 
 ```powershell
@@ -69,6 +73,8 @@ To stop the local server, open **Stop Solvarium.command** from the DMG or run `s
 ```sh
 curl -fsSL https://raw.githubusercontent.com/yravg/Solvarium/main/install.sh | sh
 ```
+
+![Solvarium macOS install to local server launch and F9 schedule walkthrough](../brand/readme/install-mac.gif)
 
 ---
 
