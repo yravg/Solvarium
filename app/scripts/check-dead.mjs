@@ -36,7 +36,11 @@ export const KEEP = {
   'src/agent/samples/builderBriefs.js': 'SKA S5 golden builder briefs (synthetic); scripts/test-builder-accuracy.mjs and lib-builder-ratchet hold it',
 };
 // Dead exports kept on purpose ('<file>:<name>').
-export const KEEP_EXPORTS = new Set([]);
+export const KEEP_EXPORTS = new Set([
+  'src/io/slvFormat.js:detectUniversalFormat',
+  'src/io/slvUndoImport.js:getImportRollbackMeta',
+  'src/io/slvUndoImport.js:subscribeImportRollback',
+]);
 
 const walk = (d) => readdirSync(d).flatMap(n => { const p = join(d, n); return statSync(p).isDirectory() ? walk(p) : [p]; });
 const CODE = /\.(m?js|jsx)$/;

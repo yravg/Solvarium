@@ -140,6 +140,12 @@ const S = {
   forget_all: ['Forget all', 'Lupakan semua'], forget_all_d: ['Removes all learned memory in this browser. Export first if you may want it back.', 'Menghapus semua memori yang dipelajari di peramban ini. Ekspor dulu bila mungkin ingin dipulihkan.'],
   forget_all_q: ['Forget every learned record in this browser? This cannot be undone.', 'Lupakan semua catatan yang dipelajari di peramban ini? Tindakan ini tidak dapat dibatalkan.'],
   export: ['Export', 'Ekspor'], export_failed: ['The export could not be made in this browser.', 'Ekspor tidak dapat dibuat di peramban ini.'],
+  mf_title: ['Multi-format scheduling skills (.slv / .sprj / .xer / XML / XLSX)', 'Skill penjadwalan multi-format (.slv / .sprj / .xer / XML / XLSX)'],
+  mf_desc: ['Clean-room skill recipes for format-universal interchange, multi-baseline EVM, enterprise dictionaries, EPS controls, and atomic solvarium-changes/1 batches.', 'Resep skill bersih untuk pertukaran lintas-format, EVM multi-baseline, kamus perusahaan, kontrol EPS, dan batch solvarium-changes/1 atomik.'],
+  mf_label: ['Multi-format scheduling skills', 'Skill penjadwalan multi-format'],
+  mf_add_draft: ['Add draft', 'Tambah draf'],
+  h_formats: ['Formats', 'Format'],
+  h_tools: ['Tools', 'Alat'],
 };
 const P = 'ws.skilllab.';
 export default { en: Object.fromEntries(Object.entries(S).map(([k, v]) => [P + k, v[0]])), id: Object.fromEntries(Object.entries(S).map(([k, v]) => [P + k, v[1]])) };

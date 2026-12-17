@@ -558,7 +558,7 @@ export default function GanttTab({ v, ctx, app = NO_APP }) {
         ) : (
         <div data-screen="F07" data-p6-skin={v.gtP6Classic ? 'classic' : 'modern'} data-gantt-theme={v.gtThemeActive ? v.gtGanttTheme : undefined} data-feature="P6C-01" style={{ flex: 1, minHeight: 0, position: 'relative', display: 'flex', flexDirection: splitView === 'vertical' ? 'row' : 'column' }}>
         <div style={{ flex: 1, minWidth: 0, minHeight: 0, display: 'flex', flexDirection: 'column', position: 'relative' }}>
-        {showProgressLine ? <div data-testid="gt-progress-line" role="status" style={{ padding: '2px 8px', background: 'var(--track)', borderBottom: '1px solid var(--accent)', color: 'var(--text)', flex: 'none' }}>Progress Line active (Data Date: Day {Number((app.project && app.project.dataDate) || 0)})</div> : null}
+        {showProgressLine ? <div data-testid="gt-progress-line" role="status" style={{ padding: '2px 8px', background: 'var(--track)', borderBottom: '1px solid var(--accent)', color: 'var(--text)', flex: 'none' }}>{tr('ws.w3b.prog_line_active', { d: Number((app.project && app.project.dataDate) || 0) })}</div> : null}
         {v.gtColsW > v.gtTableW && !v.gtTwo ? <style>{PANE_CLIP + (v.gtTableX > 0 ? PANE_SHIFT : '')}</style> : null}
         <div ref={scRef} dir="ltr" data-testid="gantt-scroll" style={{ flex: 1, minHeight: 0, overflow: 'auto' }}>
           <div ref={contentRef} style={{ position: 'relative', width: v.gtTotalW, '--gt-tx': (v.gtTableX || 0) + 'px' }} onMouseMove={cursorMove} onMouseLeave={cursorHide}
@@ -946,7 +946,7 @@ export default function GanttTab({ v, ctx, app = NO_APP }) {
         </div>
         {splitView !== 'off' ? (
           <div data-testid="gantt-split-secondary" data-split={splitView} style={{ flex: 1, minWidth: 0, minHeight: 0, borderLeft: splitView === 'vertical' ? '2px solid var(--line-2)' : undefined, borderTop: splitView === 'horizontal' ? '2px solid var(--line-2)' : undefined, overflow: 'hidden' }}>
-            <ActivityTablePane app={app} title="Activities View 2 (Independent Layout)" />
+            <ActivityTablePane app={app} title={tr('ws.w3b.view2_title')} />
           </div>
         ) : null}
         </div>
@@ -954,7 +954,7 @@ export default function GanttTab({ v, ctx, app = NO_APP }) {
 
         <div data-testid="gantt-foot" className="gt-foot">
           <button type="button" className="btn sm ghost" data-testid="gt-split-view-btn" onClick={cycleSplit}>
-            {splitView === 'off' ? 'Split View' : `Split: ${splitView}`}
+            {splitView === 'off' ? tr('ws.w3b.split_view') : tr('ws.w3b.split_mode', { mode: splitView })}
           </button>
           <span className="gt-foot-legend">
             {legend.map(l => <span key={l.key}><span style={sx(l.swatch)} />{l.label}</span>)}

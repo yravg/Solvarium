@@ -67,13 +67,13 @@ function SkillList({ t, doc, update, onOpenSkill, onNew }) {
         <div className="lq-r"><div className="lq-rt"><span>{t('shown', { n: shown.length, total: rows.length })}</span></div>
           <div className="lq-rc"><Btn k="sm" onClick={() => setF({ q: '', status: 'all', kind: 'all' })}>{t('show_all')}</Btn></div></div>
       </Card>
-      <Card title="Multi-format scheduling skills (.slv / .sprj / .xer / XML / XLSX)" desc="Clean-room skill recipes for format-universal interchange, multi-baseline EVM, enterprise dictionaries, EPS controls, and atomic solvarium-changes/1 batches." testid="skilllab-multiformat">
-        <Table label="Multi-format scheduling skills" heads={[t('h_skill'), 'Formats', 'Tools', '']} widths={[220, 170, 220, 100]}
+      <Card title={t('mf_title')} desc={t('mf_desc')} testid="skilllab-multiformat">
+        <Table label={t('mf_label')} heads={[t('h_skill'), t('h_formats'), t('h_tools'), '']} widths={[220, 170, 220, 100]}
           rows={MULTI_FORMAT_SKILLS.map(s => ({ key: s.id, cells: [
             <b key="n" title={s.description}>{s.name}</b>,
             s.formats.join(', '),
             s.tools.slice(0, 3).join(', '),
-            <Btn key="a" k="sm" testid={'skilllab-install-' + s.id} onClick={() => update(d => newBlank(d, { name: s.name, purpose: s.description }).doc)}>Add draft</Btn>,
+            <Btn key="a" k="sm" testid={'skilllab-install-' + s.id} onClick={() => update(d => newBlank(d, { name: s.name, purpose: s.description }).doc)}>{t('mf_add_draft')}</Btn>,
           ] }))} />
       </Card>
       <Card title={t('gates')} desc={t('gates_desc')} testid="skilllab-gates">

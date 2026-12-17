@@ -4,7 +4,7 @@ import { writeXlsx, XLSX_MIME } from '../analysis/quality/xlsx.js';
 import { engineApi } from '../engine/engineApi.js';
 import { unxml } from './xlsxGantt.js';
 
-export const UNIVERSAL_SHEETS = ['TASK', 'TASKPRED', 'TASKRSRC', 'SLV'];
+const UNIVERSAL_SHEETS = ['TASK', 'TASKPRED', 'TASKRSRC', 'SLV'];
 const clone = (v) => JSON.parse(JSON.stringify(v == null ? null : v));
 
 export function projectToUniversalSheets(project) {
@@ -172,7 +172,7 @@ export function parseUniversalXlsxWorkbook(buf) {
     const key = target.startsWith('xl/') ? target : `xl/${target.replace(/^\/+/, '')}`;
     if (!files[key]) continue;
     const rows = parseSheetRows(strFromU8(files[key]), shared);
-    if (name === 'TASK' || name === 'TASKPRED' || name === 'TASKRSRC' || name === 'SLV' || name === 'SPRJ') {
+    if (UNIVERSAL_SHEETS.includes(name) || name === 'SPRJ') {
       sheets[name === 'SPRJ' ? 'SLV' : name] = gridToObjs(rows);
     }
   }

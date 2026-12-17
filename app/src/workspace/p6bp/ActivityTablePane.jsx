@@ -1,7 +1,12 @@
 import React, { useState, useMemo } from 'react';
 import { selectedIds } from '../shell/adapter.js';
+import { tr, addStrings } from '../../i18n/index.js';
+import w3b from '../../i18n/ws/p6Wave3b.js';
 
-export default function ActivityTablePane({ app, title = 'Activity Table (View 2)' }) {
+addStrings(w3b);
+
+export default function ActivityTablePane({ app, title }) {
+  const heading = title || tr('ws.w3b.act_table_v2');
   const project = (app && app.project) || { activities: [] };
   const api = app && app.wsApi ? app.wsApi() : null;
   const locked = api && api.role && api.role() === 'viewer';
@@ -39,21 +44,21 @@ export default function ActivityTablePane({ app, title = 'Activity Table (View 2
   return (
     <div className="p6w3-pane" data-testid="p6bp-table-pane" style={{ display: 'flex', flexDirection: 'column', height: '100%', minWidth: 0, overflow: 'hidden', background: 'var(--surface)' }}>
       <div style={{ display: 'flex', alignItems: 'center', gap: 8, padding: '4px 8px', borderBottom: '1px solid var(--line)', flexWrap: 'wrap' }}>
-        <strong style={{ color: 'var(--text)' }}>{title}</strong>
+        <strong style={{ color: 'var(--text)' }}>{heading}</strong>
         <input
           type="text"
           value={filterText}
           onChange={(e) => setFilterText(e.target.value)}
-          placeholder="Filter View 2..."
-          aria-label="Filter secondary activity table"
+          placeholder={tr('ws.w3b.filter_v2')}
+          aria-label={tr('ws.w3b.filter_v2_aria')}
           data-testid="p6bp-table-filter"
           style={{ minWidth: 120 }}
         />
-        <select value={sortBy} onChange={(e) => setSortBy(e.target.value)} aria-label="Sort View 2" data-testid="p6bp-table-sort">
-          <option value="id">Sort: ID</option>
-          <option value="name">Sort: Name</option>
-          <option value="dur">Sort: Duration</option>
-          <option value="tf">Sort: Total Float</option>
+        <select value={sortBy} onChange={(e) => setSortBy(e.target.value)} aria-label={tr('ws.w3b.sort_v2_aria')} data-testid="p6bp-table-sort">
+          <option value="id">{tr('ws.w3b.sort_id')}</option>
+          <option value="name">{tr('ws.w3b.sort_name')}</option>
+          <option value="dur">{tr('ws.w3b.sort_dur')}</option>
+          <option value="tf">{tr('ws.w3b.sort_tf')}</option>
         </select>
         {['wbs', 'status', 'pct'].map((col) => (
           <label key={col} style={{ display: 'inline-flex', alignItems: 'center', gap: 3, color: 'var(--text-2)' }}>
@@ -61,17 +66,17 @@ export default function ActivityTablePane({ app, title = 'Activity Table (View 2
             {col.toUpperCase()}
           </label>
         ))}
-        <span style={{ marginLeft: 'auto', color: 'var(--muted)' }} data-testid="p6bp-table-count">{rows.length} rows</span>
+        <span style={{ marginLeft: 'auto', color: 'var(--muted)' }} data-testid="p6bp-table-count">{tr('ws.w3b.rows_count', { n: rows.length })}</span>
       </div>
       <div style={{ flex: 1, minHeight: 0, overflow: 'auto' }}>
         <table className="ws-bp-table" style={{ width: '100%' }}>
           <thead>
             <tr>
-              <th>ID</th>
-              <th>Name</th>
-              <th>Dur (d)</th>
-              {showCols.wbs ? <th>WBS</th> : null}
-              {showCols.status ? <th>Status</th> : null}
+              <th>{tr('ws.w3b.col_id')}</th>
+              <th>{tr('ws.w3b.col_name')}</th>
+              <th>{tr('ws.w3b.col_dur_d')}</th>
+              {showCols.wbs ? <th>{tr('ws.w3b.wbs')}</th> : null}
+              {showCols.status ? <th>{tr('ws.w3b.col_status')}</th> : null}
               {showCols.pct ? <th>%</th> : null}
               <th>TF</th>
             </tr>
@@ -112,7 +117,7 @@ export default function ActivityTablePane({ app, title = 'Activity Table (View 2
                     />
                   </td>
                   {showCols.wbs ? <td style={{ fontFamily: 'var(--font-mono)' }}>{a.wbs || '—'}</td> : null}
-                  {showCols.status ? <td>{a.status || 'Not Started'}</td> : null}
+                  {showCols.status ? <td>{a.status || tr('ws.w3b.not_started')}</td> : null}
                   {showCols.pct ? <td style={{ fontFamily: 'var(--font-mono)' }}>{Number(a.pct ?? 0)}%</td> : null}
                   <td style={{ fontFamily: 'var(--font-mono)', color: tf <= 0 ? 'var(--bad-ink)' : 'var(--text)' }}>{tf}</td>
                 </tr>
