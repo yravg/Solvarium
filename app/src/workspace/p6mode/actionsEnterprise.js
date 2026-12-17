@@ -3,7 +3,7 @@ import { runAct } from '../shell/barActions.js';
 
 export default {
   mnuProjects: (app) => { if (app && app.wsOpen) runAct(app, { do: 'home' }); },
-  mnuEPSDictionary: (app) => { if (app && app.wsOpen) app.wsOpen('U13'); },
+  mnuEPSDictionary: (app) => { if (app && app.wsOpen) app.wsOpen('F214', { tab: 'eps' }); },
   mnuProjectTracking: (app) => { if (app && app.wsOpen) app.wsOpen('F54'); },
   mnuProjectPortfolios: (app) => { if (app && app.wsOpen) app.wsOpen('F75'); },
   mnuConfigureResources: (app) => { if (app && app.wsOpen) app.wsOpen('F17'); },

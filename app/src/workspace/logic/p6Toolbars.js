@@ -31,7 +31,7 @@ export const P6_BARS = [
   ]],
   ['enterprise', 'plan', 'Enterprise', [
     ['Projects', 1, 'tab:projects', 'projects', 'project-projects'], ['Resources', 1, 'f:F17', 'resources', 'project-resources'], ['Reports', 1, 'tab:reports', 'reports', 'project-reports'],
-    ['Tracking', 1, 'f:F54', 'tracking', 'project-tracking'], ['Enterprise Project Structure...', 0, 'f:U13', 'eps'], ['Project Portfolios...', 0, 'f:F75', 'portfolios', 'project-portfolios'],
+    ['Tracking', 1, 'f:F54', 'tracking', 'project-tracking'], ['Enterprise Project Structure...', 0, 'f:F214', 'eps'], ['Project Portfolios...', 0, 'f:F75', 'portfolios', 'project-portfolios'],
     ['Roles...', 0, 'f:F51', 'roles', 'project-roles'], ['OBS...', 0, 'f:F21:type=OBS', 'obs', 'project-obs'],
   ]],
   ['print', 'plan', 'Print', [

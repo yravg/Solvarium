@@ -840,8 +840,7 @@ pub(crate) async fn before(app: &App, path: &str, ctx: &Ctx) -> Result<(), Fail>
             _ => None,
         };
         if let Some(kind) = target {
-            if !is_admin(app, u)
-                && role_in(app, &u.id, org_id).await?.as_deref() == Some("viewer")
+            if !is_admin(app, u) && role_in(app, &u.id, org_id).await?.as_deref() == Some("viewer")
             {
                 let mh = app
                     .db
@@ -851,7 +850,9 @@ pub(crate) async fn before(app: &App, path: &str, ctx: &Ctx) -> Result<(), Fail>
                     )
                     .await
                     .map_err(db_fail)?;
-                let hid = mh.map(|r| parse_list(&r.text("hidden_json"))).unwrap_or_default();
+                let hid = mh
+                    .map(|r| parse_list(&r.text("hidden_json")))
+                    .unwrap_or_default();
                 if kind == "export" && hid.iter().any(|x| x == "export") {
                     return Err(http(403, MSG_EXPORT_OFF));
                 }
@@ -892,7 +893,9 @@ pub(crate) async fn before(app: &App, path: &str, ctx: &Ctx) -> Result<(), Fail>
     };
     if !is_admin(app, u)
         && org.text("role") == "viewer"
-        && parse_list(&org.text("hidden_json")).iter().any(|x| x == "ai")
+        && parse_list(&org.text("hidden_json"))
+            .iter()
+            .any(|x| x == "ai")
     {
         return Err(refused(403, MSG_CHAT_OFF, "ai_member_denied"));
     }

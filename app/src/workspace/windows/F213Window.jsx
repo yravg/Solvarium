@@ -1,6 +1,18 @@
-import React, { useState, useMemo } from 'react';
+import React, { useState, useMemo, useEffect } from 'react';
 import { useAppRev } from './c08kit.jsx';
-import { Chip, Btn, Sec, Kpi, Tabs } from './c07kit.jsx';
+import { Chip, Btn, Sec, Kpi, Tabs, Callout } from './c07kit.jsx';
+import {
+  SHARED_DICT_KINDS,
+  normalizeSharedDicts,
+  withFreshUsage,
+  upsertSharedItem,
+  deleteSharedItem,
+  previewProjectMigration,
+  migrateProjectToShared,
+  restoreSharedBackup,
+  listAllSharedRows,
+} from '../../projects/sharedDicts.js';
+import { STORAGE_KEYS } from '../../ids.js';
 import {
   ACCRUAL_TYPES,
   RATE_SOURCES,
@@ -54,6 +66,85 @@ export default function F213Window({ api, props }) {
   const [selAcctId, setSelAcctId] = useState('');
   const [expFilterAcct, setExpFilterAcct] = useState('');
   const [expDraft, setExpDraft] = useState({ name: '', activityId: '', costAccountId: '', accrualType: ACCRUAL_TYPES[1], budgetedCost: '2500', actualCost: '0' });
+
+  const sharedStorageKey = STORAGE_KEYS.projects + '.shared_dicts';
+  const [sharedRaw, setSharedRaw] = useState(() => {
+    try { return normalizeSharedDicts(JSON.parse(localStorage.getItem(sharedStorageKey) || 'null')); } catch { return normalizeSharedDicts(null); }
+  });
+  const [sharedFilterKind, setSharedFilterKind] = useState('all');
+  const [sharedDraft, setSharedDraft] = useState({ kind: 'calendar', id: '', name: '' });
+  const [inspectRowKey, setInspectRowKey] = useState('');
+  const [blockedDelete, setBlockedDelete] = useState(null);
+  const [replaceWithId, setReplaceWithId] = useState('');
+
+  useEffect(() => {
+    const store = api.app && api.app.store;
+    if (!store || !store.sharedDicts) return;
+    let alive = true;
+    store.sharedDicts().then((d) => { if (alive) setSharedRaw(normalizeSharedDicts(d)); }).catch(() => {});
+    return () => { alive = false; };
+  }, [api.app]);
+
+  const workspaceProjects = useMemo(() => {
+    const list = [{ id: String(project.id || project.code || 'active'), name: project.name || 'Active Schedule', project }];
+    const rows = (api.app && api.app.state && api.app.state.projRows) || [];
+    for (const r of rows) {
+      const pid = String(r.id);
+      if (list.some((x) => x.id === pid)) continue;
+      if (r.project) list.push({ id: pid, name: r.name || pid, project: r.project });
+    }
+    return list;
+  }, [project, api.app]);
+
+  const shared = useMemo(() => withFreshUsage(sharedRaw, workspaceProjects), [sharedRaw, workspaceProjects]);
+  const sharedRows = useMemo(() => listAllSharedRows(shared), [shared]);
+  const filteredSharedRows = useMemo(
+    () => (sharedFilterKind === 'all' ? sharedRows : sharedRows.filter((r) => r.kind === sharedFilterKind)),
+    [sharedRows, sharedFilterKind]
+  );
+  const migrationPreview = useMemo(() => previewProjectMigration(shared, project), [shared, project]);
+
+  const persistShared = (next, msg) => {
+    const clean = withFreshUsage(next, workspaceProjects);
+    setSharedRaw(clean);
+    try { localStorage.setItem(sharedStorageKey, JSON.stringify(clean)); } catch { /* ignore */ }
+    const store = api.app && api.app.store;
+    if (store && store.saveSharedDicts) store.saveSharedDicts(clean).catch(() => {});
+    if (msg) setBanner(msg);
+  };
+
+  const onAddSharedItem = () => {
+    const r = upsertSharedItem(shared, sharedDraft.kind, { id: sharedDraft.id.trim() || undefined, name: sharedDraft.name.trim() || undefined });
+    if (!r.ok) { setBanner(r.error); return; }
+    setSharedDraft((d) => ({ ...d, id: '', name: '' }));
+    persistShared(r.shared, `Saved shared ${sharedDraft.kind}: ${r.item.id}`);
+  };
+
+  const onDeleteShared = (row, replacementId = '') => {
+    const r = deleteSharedItem(shared, row.kind, row.id, { replacementId, projectsList: workspaceProjects });
+    if (!r.ok) {
+      setBlockedDelete({ kind: row.kind, id: row.id, name: row.name, error: r.error, usages: r.usages });
+      setReplaceWithId('');
+      setBanner(r.error);
+      return;
+    }
+    setBlockedDelete(null);
+    setReplaceWithId('');
+    persistShared(r.shared, replacementId ? `Reassigned ${row.id} → ${replacementId} and deleted` : `Deleted shared ${row.kind}: ${row.id}`);
+  };
+
+  const onMigrateToShared = () => {
+    const r = migrateProjectToShared(shared, project, { id: String(project.id || 'active'), name: project.name || 'Schedule' }, workspaceProjects);
+    setBlockedDelete(null);
+    persistShared(r.shared, `Migrated ${r.totalMigrated} dictionary item(s) to Shared Workspace (backup saved)`);
+  };
+
+  const onRestoreSharedBackup = () => {
+    const r = restoreSharedBackup(shared);
+    if (!r.ok) { setBanner(r.error); return; }
+    setBlockedDelete(null);
+    persistShared(r.shared, 'Restored Shared Workspace Dictionaries from pre-migration backup');
+  };
 
   const commitProj = (nextProj, label, msg) => {
     const r = api.commit(nextProj, label);
@@ -377,17 +468,106 @@ export default function F213Window({ api, props }) {
 
         {tab === 'shared' ? (
           <div data-testid="f213-tab-shared">
-            <Sec title="Shared Workspace Dictionaries (Wave C Ready)" testid="f213-shared-sec">
-              <div className="c7-kpis" style={{ marginBottom: 8 }}>
-                <Kpi label="Step Templates" value={dicts.stepTemplates.length} />
-                <Kpi label="Resource Rate Tables" value={Object.keys(dicts.resourceRates).length} />
-                <Kpi label="Roles" value={dicts.roles.length} />
-                <Kpi label="Cost Accounts" value={dicts.costAccounts.length} />
-                <Kpi label="Expenses" value={expenses.length} />
+            <div className="c7-kpis" style={{ marginBottom: 8 }}>
+              <Kpi label="Schema" value={'v' + shared.schema_version} testid="f213-shared-schema" />
+              <Kpi label="Shared Items" value={sharedRows.length} testid="f213-shared-count" />
+              <Kpi label="Linked Projects" value={workspaceProjects.length} />
+              <Kpi label="Active Usages" value={sharedRows.reduce((a, r) => a + r.refCount, 0)} testid="f213-shared-usages" />
+              <Kpi label="Ready to Migrate" value={migrationPreview.totalNew} testid="f213-migrate-ready" />
+            </div>
+
+            <Sec title="Migrate Project Dictionaries to Shared Workspace (SLV-20 / SLV-21)" testid="f213-shared-sec">
+              <div className="c7-row" style={{ flexWrap: 'wrap', gap: 8 }}>
+                <Btn kind="primary" disabled={locked} onClick={onMigrateToShared} data-testid="f213-migrate-btn">
+                  Migrate Project Dictionaries to Shared ({migrationPreview.totalNew} new)
+                </Btn>
+                {shared.backupSnapshot ? (
+                  <Btn disabled={locked} onClick={onRestoreSharedBackup} data-testid="f213-restore-backup-btn">
+                    Restore Backup Snapshot
+                  </Btn>
+                ) : null}
+                <Btn onClick={() => api.open('F214')} data-testid="f213-open-f214">EPS & Multi-Project (F214) ↗</Btn>
               </div>
-              <div className="c7-note">
-                Project-local dictionaries are persisted in the canonical SLV1 container. Cross-project shared workspace dictionary promotion, Where-Used counts, and safe-delete guards connect here in Wave C (`SLV-20`, `SLV-21`).
+              <div className="c7-note" style={{ marginTop: 6 }} data-testid="f213-migrate-preview">
+                Preview: {SHARED_DICT_KINDS.map((k) => `${k.label}: +${migrationPreview.counts[k.key].newCount}`).join(' · ')}
               </div>
+            </Sec>
+
+            {blockedDelete ? (
+              <Callout kind="bad" testid="f213-safe-delete-guard">
+                <b>Safe-Delete Blocked:</b> {blockedDelete.error} ({blockedDelete.usages.map((u) => `${u.projectName}: ${u.entityCount} ref(s)`).join(', ')}).
+                <div className="c7-row" style={{ marginTop: 6 }}>
+                  <label className="c7-lab">Replace With
+                    <select value={replaceWithId} onChange={(e) => setReplaceWithId(e.target.value)} data-testid="f213-replace-select">
+                      <option value="">Select replacement...</option>
+                      {sharedRows.filter((r) => r.kind === blockedDelete.kind && r.id !== blockedDelete.id).map((r) => (
+                        <option key={r.id} value={r.id}>{r.id} · {r.name}</option>
+                      ))}
+                      <option value="__DETACH__">Detach to Project Local</option>
+                    </select>
+                  </label>
+                  <Btn kind="primary" disabled={locked || !replaceWithId} onClick={() => onDeleteShared(blockedDelete, replaceWithId)} data-testid="f213-replace-delete-btn">
+                    Reassign & Delete
+                  </Btn>
+                  <Btn onClick={() => setBlockedDelete(null)}>Cancel</Btn>
+                </div>
+              </Callout>
+            ) : null}
+
+            <Sec title="Shared Workspace Dictionaries & Where-Used Inspector" testid="f213-shared-list-sec">
+              <div className="c7-row" style={{ flexWrap: 'wrap', gap: 6 }}>
+                <label className="c7-lab">Kind
+                  <select value={sharedDraft.kind} onChange={(e) => setSharedDraft((d) => ({ ...d, kind: e.target.value }))} data-testid="f213-shared-kind">
+                    {SHARED_DICT_KINDS.map((k) => <option key={k.kind} value={k.kind}>{k.label}</option>)}
+                  </select>
+                </label>
+                <label className="c7-lab">ID<input type="text" value={sharedDraft.id} onChange={(e) => setSharedDraft((d) => ({ ...d, id: e.target.value }))} placeholder="e.g. CAL-7D" data-testid="f213-shared-id" /></label>
+                <label className="c7-lab">Name<input type="text" value={sharedDraft.name} onChange={(e) => setSharedDraft((d) => ({ ...d, name: e.target.value }))} placeholder="e.g. 7-Day Offshore" data-testid="f213-shared-name" /></label>
+                <Btn kind="primary" disabled={locked} onClick={onAddSharedItem} data-testid="f213-shared-add">Add Shared Item</Btn>
+                <label className="c7-lab">Filter
+                  <select value={sharedFilterKind} onChange={(e) => setSharedFilterKind(e.target.value)} data-testid="f213-shared-filter">
+                    <option value="all">All Kinds ({sharedRows.length})</option>
+                    {SHARED_DICT_KINDS.map((k) => <option key={k.kind} value={k.kind}>{k.label}</option>)}
+                  </select>
+                </label>
+              </div>
+              <table className="c7-tbl" style={{ marginTop: 8 }}>
+                <thead><tr><th>Kind</th><th>ID</th><th>Name</th><th>Where Used</th><th>Actions</th></tr></thead>
+                <tbody>
+                  {filteredSharedRows.length === 0 ? (
+                    <tr><td colSpan={5}>No shared dictionary entries yet. Migrate from the active project or add an entry above.</td></tr>
+                  ) : filteredSharedRows.map((row) => {
+                    const rowKey = `${row.kind}:${row.id}`;
+                    const open = inspectRowKey === rowKey;
+                    return (
+                      <React.Fragment key={rowKey}>
+                        <tr data-testid={'f213-shared-row-' + row.id}>
+                          <td>{row.kindLabel}</td>
+                          <td className="c7-mono">{row.id}</td>
+                          <td>{row.name}</td>
+                          <td>
+                            <Btn onClick={() => setInspectRowKey(open ? '' : rowKey)} data-testid={'f213-where-used-' + row.id}>
+                              {row.usages.length ? `${row.usages.length} proj · ${row.refCount} refs` : '0 refs'}
+                            </Btn>
+                          </td>
+                          <td>
+                            <Btn disabled={locked} onClick={() => onDeleteShared(row)} data-testid={'f213-shared-del-' + row.id}>Delete</Btn>
+                          </td>
+                        </tr>
+                        {open ? (
+                          <tr data-testid={'f213-where-used-detail-' + row.id}>
+                            <td colSpan={5}>
+                              {row.usages.length === 0
+                                ? 'Not referenced by any open workspace project. Safe to delete.'
+                                : row.usages.map((u) => `${u.projectName} (${u.entityCount} refs: ${u.entities.join(', ')})`).join(' | ')}
+                            </td>
+                          </tr>
+                        ) : null}
+                      </React.Fragment>
+                    );
+                  })}
+                </tbody>
+              </table>
             </Sec>
           </div>
         ) : null}

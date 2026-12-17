@@ -23,6 +23,8 @@ import { STORAGE_KEYS } from '../ids.js';
 import { load as loadStorages, defaultId as defaultStorage } from './storages.js';
 import { importRedates } from './redate.js';
 import { bestEffort } from '../util/safe.js';
+import { normalizeSharedDicts, migrateProjectToShared, restoreSharedBackup, deleteSharedItem } from './sharedDicts.js';
+import { normalizeEpsState } from './eps.js';
 
 const KEY = STORAGE_KEYS.projects;
 const DAY = 86400000;
@@ -554,6 +556,55 @@ export function createStore({ E, storage, fetchText, plan = null, clock = () => 
         weekOf: snap.weekOf, resetsAt: snap.resetsAt, tz: snap.timeZone || null,
         pending: snap.pending || 0, pendingIds: db.projects.filter(p => held.has(p.plan_id)).map(p => p.id), pendingUntil: snap.pendingUntil || null,
         readOnlyIds: db.projects.filter(p => ro.has(p.plan_id)).map(p => p.id), enforced: true };
+    },
+    sharedDictsKey() { return KEY + '.shared_dicts'; },
+    async sharedDicts() {
+      if (remoteOn()) {
+        try { return normalizeSharedDicts(await remoteCall('GET', '/shared-dicts')); } catch { /* fallback local */ }
+      }
+      try { return normalizeSharedDicts(JSON.parse(st.getItem(KEY + '.shared_dicts') || 'null')); } catch { return normalizeSharedDicts(null); }
+    },
+    async saveSharedDicts(next) {
+      const clean = normalizeSharedDicts(next);
+      st.setItem(KEY + '.shared_dicts', JSON.stringify(clean));
+      if (remoteOn()) {
+        try { return normalizeSharedDicts(await remoteCall('PUT', '/shared-dicts', clean)); } catch { /* local persisted */ }
+      }
+      return clean;
+    },
+    async migrateProjectDicts(project, meta = {}, allProjects = []) {
+      const cur = await this.sharedDicts();
+      const res = migrateProjectToShared(cur, project, meta, allProjects);
+      await this.saveSharedDicts(res.shared);
+      return res;
+    },
+    async deleteSharedDictItem(kind, id, opts = {}) {
+      const cur = await this.sharedDicts();
+      const res = deleteSharedItem(cur, kind, id, opts);
+      if (res.ok) await this.saveSharedDicts(res.shared);
+      return res;
+    },
+    async restoreSharedDictsBackup() {
+      const cur = await this.sharedDicts();
+      const res = restoreSharedBackup(cur);
+      if (res.ok) await this.saveSharedDicts(res.shared);
+      return res;
+    },
+    async epsState(projects = null) {
+      const list = projects || read().projects.filter(p => p.kind !== 'catalog');
+      if (remoteOn()) {
+        try { return normalizeEpsState(await remoteCall('GET', '/eps'), list); } catch { /* fallback local */ }
+      }
+      try { return normalizeEpsState(JSON.parse(st.getItem(KEY + '.eps') || 'null'), list); } catch { return normalizeEpsState(null, list); }
+    },
+    async saveEpsState(next, { force = false } = {}) {
+      const list = read().projects.filter(p => p.kind !== 'catalog');
+      const clean = normalizeEpsState(next, list);
+      st.setItem(KEY + '.eps', JSON.stringify(clean));
+      if (remoteOn()) {
+        try { return normalizeEpsState(await remoteCall('PUT', '/eps', { ...clean, force }), list); } catch { /* local persisted */ }
+      }
+      return clean;
     },
   };
 }
