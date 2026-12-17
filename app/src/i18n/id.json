@@ -4463,5 +4463,21 @@
   "projects.sub_mine": "Proyek Anda: {n}",
   "projects.sub_demos": "Proyek demo untuk dicoba: {n}",
   "projects.sub_versions": "setiap versi tersimpan adalah potret pada tanggal datanya",
-  "projects.sub_open": "terbuka: {code}"
+  "projects.sub_open": "terbuka: {code}",
+  "solverPlugin.title": "Plugin Solver Eksternal (Python / HTTP / Browser)",
+  "solverPlugin.server_on": "Plugin server aktif (stdio / http) + Browser JS tanpa instalasi diverifikasi terhadap baseline Rust.",
+  "solverPlugin.server_off": "Browser JS aktif; setel SOLVARIUM_ALLOW_SOLVER_PLUGINS=1 di server untuk plugin Python stdio/HTTP.",
+  "solverPlugin.preset_label": "Jadwal tolok ukur",
+  "solverPlugin.preset_riverside": "Riverside Depot RCPSP (10 aktivitas)",
+  "solverPlugin.preset_multi": "RCPSP Sintetis Multi-Industri (24 aktivitas)",
+  "solverPlugin.select_label": "Plugin solver",
+  "solverPlugin.run": "Jalankan Perbandingan",
+  "solverPlugin.running": "Berjalan…",
+  "solverPlugin.feasibility": "Kelayakan Terverifikasi",
+  "solverPlugin.feasible_ok": "Layak",
+  "solverPlugin.feasible_bad": "Tidak Layak ({n} pelanggaran)",
+  "solverPlugin.makespan": "Makespan",
+  "solverPlugin.vs_baseline": "Baseline Rust",
+  "solverPlugin.runtime": "Waktu Solver / Total",
+  "solverPlugin.baseline_runtime": "Waktu Baseline Rust"
 }

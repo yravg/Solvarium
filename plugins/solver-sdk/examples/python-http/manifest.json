@@ -1,0 +1,26 @@
+{
+  "protocol": "solvarium.solver.v1",
+  "id": "python-http",
+  "name": "Python HTTP Solver Microservice",
+  "version": "1.0.0",
+  "description": "Lightweight Python 3 stdlib http.server persistent loopback microservice implementing solvarium.solver.v1.",
+  "author": "Solvarium",
+  "license": "Apache-2.0",
+  "language": "python",
+  "industries": ["construction", "manufacturing", "software", "clinical", "logistics"],
+  "transport": "http",
+  "entrypoint": {
+    "url": "http://127.0.0.1:8765/solve",
+    "healthUrl": "http://127.0.0.1:8765/health"
+  },
+  "capabilities": {
+    "objectives": ["makespan", "resource_leveling"],
+    "supportsSeed": true,
+    "supportsResourceCalendars": false,
+    "supportsPrecedenceTypes": ["FS", "SS", "FF", "SF"]
+  },
+  "limits": {
+    "defaultTimeoutMs": 15000,
+    "maxOutputBytes": 16777216
+  }
+}

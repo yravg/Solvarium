@@ -1,0 +1,108 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://solvarium.yraveragehub.io/schemas/solver-request.v1.schema.json",
+  "title": "Solvarium Solver Request (solvarium.solver.v1)",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["protocol", "requestId", "project"],
+  "properties": {
+    "protocol": {
+      "const": "solvarium.solver.v1"
+    },
+    "requestId": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 128
+    },
+    "seed": {
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 4294967295,
+      "default": 42
+    },
+    "timeLimitMs": {
+      "type": "integer",
+      "minimum": 100,
+      "maximum": 120000,
+      "default": 15000
+    },
+    "objective": {
+      "type": "string",
+      "enum": ["makespan", "resource_leveling", "weighted_tardiness", "custom"],
+      "default": "makespan"
+    },
+    "options": {
+      "type": "object",
+      "additionalProperties": true
+    },
+    "project": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["id", "activities"],
+      "properties": {
+        "id": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "name": { "type": "string", "maxLength": 200 },
+        "unit": {
+          "type": "string",
+          "enum": ["days", "hours", "minutes"],
+          "default": "days"
+        },
+        "horizon": { "type": "number", "minimum": 0 },
+        "resources": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["id", "capacity"],
+            "properties": {
+              "id": { "type": "string", "minLength": 1, "maxLength": 128 },
+              "name": { "type": "string", "maxLength": 200 },
+              "capacity": { "type": "number", "minimum": 0 }
+            }
+          }
+        },
+        "activities": {
+          "type": "array",
+          "minItems": 1,
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["id", "duration"],
+            "properties": {
+              "id": { "type": "string", "minLength": 1, "maxLength": 128 },
+              "name": { "type": "string", "maxLength": 200 },
+              "duration": { "type": "number", "minimum": 0 },
+              "weight": { "type": "number", "minimum": 0 },
+              "due": { "type": "number", "minimum": 0 },
+              "predecessors": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "additionalProperties": false,
+                  "required": ["id"],
+                  "properties": {
+                    "id": { "type": "string", "minLength": 1, "maxLength": 128 },
+                    "type": { "type": "string", "enum": ["FS", "SS", "FF", "SF"], "default": "FS" },
+                    "lag": { "type": "number", "default": 0 }
+                  }
+                }
+              },
+              "resources": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "additionalProperties": false,
+                  "required": ["id", "units"],
+                  "properties": {
+                    "id": { "type": "string", "minLength": 1, "maxLength": 128 },
+                    "units": { "type": "number", "minimum": 0 }
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    }
+  }
+}

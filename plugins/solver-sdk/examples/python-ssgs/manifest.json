@@ -1,0 +1,26 @@
+{
+  "protocol": "solvarium.solver.v1",
+  "id": "python-ssgs",
+  "name": "Python SSGS Priority-Rule Solver",
+  "version": "1.0.0",
+  "description": "Pure Python 3 stdlib Serial Schedule Generation Scheme (SSGS) with deterministic seeded tie-breaking and optional hooks for OR-Tools, SciPy, PuLP, and PyTorch.",
+  "author": "Solvarium",
+  "license": "Apache-2.0",
+  "language": "python",
+  "industries": ["construction", "manufacturing", "software", "clinical", "logistics"],
+  "transport": "stdio",
+  "entrypoint": {
+    "command": "python3",
+    "args": ["solver.py"]
+  },
+  "capabilities": {
+    "objectives": ["makespan", "resource_leveling"],
+    "supportsSeed": true,
+    "supportsResourceCalendars": false,
+    "supportsPrecedenceTypes": ["FS", "SS", "FF", "SF"]
+  },
+  "limits": {
+    "defaultTimeoutMs": 15000,
+    "maxOutputBytes": 16777216
+  }
+}

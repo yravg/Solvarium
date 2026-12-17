@@ -1,0 +1,26 @@
+{
+  "protocol": "solvarium.solver.v1",
+  "id": "browser-js-ssgs",
+  "name": "Browser JS Priority-Rule Solver",
+  "version": "1.0.0",
+  "description": "Zero-install in-browser JavaScript Serial Schedule Generation Scheme (SSGS) solver implementing solvarium.solver.v1.",
+  "author": "Solvarium",
+  "license": "Apache-2.0",
+  "language": "javascript",
+  "industries": ["construction", "manufacturing", "software", "clinical", "logistics"],
+  "transport": "browser",
+  "entrypoint": {
+    "module": "priority-rule-plugin.mjs",
+    "exportName": "solve"
+  },
+  "capabilities": {
+    "objectives": ["makespan", "resource_leveling"],
+    "supportsSeed": true,
+    "supportsResourceCalendars": false,
+    "supportsPrecedenceTypes": ["FS", "SS", "FF", "SF"]
+  },
+  "limits": {
+    "defaultTimeoutMs": 10000,
+    "maxOutputBytes": 16777216
+  }
+}

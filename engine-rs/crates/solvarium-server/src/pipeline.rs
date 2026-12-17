@@ -285,6 +285,28 @@ async fn run(app: &App, req: Request<Body>, remote: Option<String>) -> Result<Re
         }
     }
 
+    if path == "/api/plugins/solver/list" || path == "/api/plugins/solver/run" {
+        if let Some(problem) = guard::csrf_problem(method, headers, session::COOKIE) {
+            return Ok(error(403, problem));
+        }
+        let malformed = |e: js::UriError| Fail::Internal(format!("{e} (sm_session cookie)"));
+        let s = session::session_of(headers).map_err(malformed)?;
+        let user = app
+            .auth
+            .user_for(&app.db, s.as_deref())
+            .await
+            .map_err(|e| Fail::Internal(e.to_string()))?;
+        if user.is_none() {
+            return Ok(error(401, "Sign in first."));
+        }
+        let body = if method == "GET" || stream.0.is_none() {
+            json!({})
+        } else {
+            body_of(stream.0.take()).await?
+        };
+        return Ok(crate::solver_plugins::handle_api(method, path, &body).await);
+    }
+
     let hits: Vec<&Route> = app.routes.iter().filter(|r| r.matches(path)).collect();
     let Some(route) = hits.iter().find(|r| r.method == method) else {
         return Ok(if hits.is_empty() {
