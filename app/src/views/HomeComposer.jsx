@@ -35,6 +35,7 @@ import { useAttach, FileChips, MentionList } from './HomeMentions.jsx';
 import * as M from '../workspace/logic/chatMentions.js';
 import { persistRun } from './chat/CompareColumns.jsx';
 import { BillingSwitch, BalanceChip, KeyChip, GateCard, LowBalanceBanner, OutOfCredits, PlansSheet, KeySheet, TopUpSheet, WalletSheet } from './chat/billing/index.js';
+import { isDemoSandbox } from '../projects/account.js';
 import './chat/chat.css';
 
 addStrings(hub); addStrings(chatStrings);
@@ -136,6 +137,8 @@ export default function HomeComposer({ app, v, top, onSent, onOpenCli, askRef, o
   const sending = React.useRef(false);
   const [skill, setSkill] = React.useState('auto'), [web, setWeb] = React.useState(false); const used = useSkillStore().line, sentSkills = React.useRef([]); // F206: the "Skills used" line of the last send (skillStore); the skills of the last server turn, resent as they were by a credits-once retry
   const [gate, setGate] = React.useState(null), [sheet, setSheet] = React.useState(null), [live, setLive] = React.useState(null); // live: the server turn on its way
+  const [demoBillOpen, setDemoBillOpen] = React.useState(false);
+  const showBill = !isDemoSandbox() || demoBillOpen;
   const models = online ? shell.models : H.localModels(v.agChat);
   const server = online && (pick.compare || (!!pick.model && pick.model !== 'auto' && !String(pick.model).startsWith('local:'))); // this turn streams from the server
   const busy = !!v.agBusy || !!live;
@@ -327,12 +330,18 @@ export default function HomeComposer({ app, v, top, onSent, onOpenCli, askRef, o
           <button type="button" className="home-cmp-send" disabled={ctl.disabled} data-testid={ctl.mode === 'stop' ? 'home-cmp-stop' : 'home-cmp-send'}
             onClick={() => (ctl.mode === 'stop' ? stop() : send())}>{tr(ctl.mode === 'stop' ? 'ws.home.cmp_stop' : 'ws.home.cmp_send')}</button>
         </div>
-        <div className="hc-bill" role="group" aria-label={tr('ws.chat.billing_label')} data-testid="home-cmp-bill">
-          <BillingSwitch api={api} me={shell.me} mode={shell.mode} online={online} onMode={shell.setMode} />
-          <span className="hc-sp" />
-          {est ? <span className="hc-mono" data-testid="home-cmp-est">{tr(est.key, est.vals)}</span> : null}
-          {shell.mode === 'byok' ? <KeyChip api={api} me={shell.me} online={online} onOpen={() => setSheet('key')} /> : <BalanceChip api={api} me={shell.me} online={online} onOpen={() => setSheet('wallet')} />}
-        </div>
+        {showBill ? (
+          <div className="hc-bill" role="group" aria-label={tr('ws.chat.billing_label')} data-testid="home-cmp-bill">
+            <BillingSwitch api={api} me={shell.me} mode={shell.mode} online={online} onMode={shell.setMode} />
+            <span className="hc-sp" />
+            {est ? <span className="hc-mono" data-testid="home-cmp-est">{tr(est.key, est.vals)}</span> : null}
+            {shell.mode === 'byok' ? <KeyChip api={api} me={shell.me} online={online} onOpen={() => setSheet('key')} /> : <BalanceChip api={api} me={shell.me} online={online} onOpen={() => setSheet('wallet')} />}
+          </div>
+        ) : (
+          <div className="hc-bill" data-testid="home-cmp-demo-cfg">
+            <button type="button" className="home-link" data-testid="home-cmp-configure" onClick={() => setDemoBillOpen(true)}>Configure assistant</button>
+          </div>
+        )}
       </div>
       {used ? <div className="sk-used" data-testid="sk-used-line">{tr('ws.sk.used_line', { names: used.names.join(', ') })} · {tr(used.how === 'named' ? 'ws.sk.how_named' : 'ws.sk.how_auto')}</div> : null}
       <Hint />

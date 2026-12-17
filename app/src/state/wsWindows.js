@@ -37,7 +37,7 @@ export const wsWindowActions = {
   wsSetFeatureList(list) {
     this._wsFeatureList = list || [];
     const q = this._wsQueued || []; this._wsQueued = null;
-    if (q.length) Promise.resolve().then(() => q.forEach(a => this.wsOpen(...a)));
+    if (q.length) Promise.resolve().then(() => { q.forEach(a => this.wsOpen(...a)); if (this.viewUrlWrite) this.viewUrlWrite(true); });
   },
   wsRegister(desc) { this._wsExtra = [...(this._wsExtra || []).filter(d => d.id !== desc.id), desc]; },
   wsFeatures() {
