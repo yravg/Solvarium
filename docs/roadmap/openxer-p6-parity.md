@@ -1,7 +1,7 @@
 # Roadmap: Solvarium P6 Mode — OpenXER Parity
 
 - **Plan:** [openxer-p6-parity.plan.md](../plans/openxer-p6-parity.plan.md)
-- **PRD / Spec:** [openxer-p6-parity.prd.md](../requirements/openxer-p6-parity.prd.md) (`PXO-01`..`PXO-68` — **58 `done`**, **8 `partial`**, **2 `deferred`**, **0 `missing`**)
+- **PRD / Spec:** [openxer-p6-parity.prd.md](../requirements/openxer-p6-parity.prd.md) (`PXO-01`..`PXO-68` — **68 `done`**, **0 `partial`**, **0 `deferred`**, **0 `missing`**)
 - **Gap Audit:** [openxer-p6-gap-audit.md](../handoff/openxer-p6-gap-audit.md)
 - **Design Canvas:** [docs/design/p6-openxer-canvas/project/Main.dc.html](../design/p6-openxer-canvas/project/Main.dc.html)
 - **Spekin Link:** `https://spekin.tail314bf8.ts.net/l/yravgsolvarium` (`?stage=planning` -> `?stage=spec` -> `?stage=design`)
@@ -19,7 +19,8 @@
 | **Wave 4: Agent CRUD & Playbooks** | Transactional `solvarium-changes/1`, 18 granular P6 CRUD MCP/CLI tools, 11 playbooks, one-click Connect AI Agents (`F173`), 21/21 coverage gate | `F173`, `server/bridge` | `PXO-62`..`PXO-68` | PR `#50` (`2ba34bdf0`) | `done` |
 | **Wave 3A: Filters, Health & Reports** | `F24` nested All/Any + `DD+3W` filters, `F85` Check Schedule click-to-filter Gantt, `F47` Starter P6 Reports Pack, `.rpt` importer, S-Curve & Earned Hours XLSX | `F24`, `F85`, `F47` | `PXO-07`, `PXO-49`, `PXO-55`, `PXO-61` | PR `#51` (`1a870f86d`) | `done` |
 | **Wave 3B: Global Change, Docked Panes, Gantt & Edits** | `F211` Global Change, `P6BP` Docked Bottom Panes (Trace Logic, Usage Profile, Usage Sheet), Gantt curtains/sight lines/line numbers/date-interval grouping/Auto-Schedule, Dissolve/Renumber/ACP/Wizards | **`F211`**, `P6BP`, Gantt | `PXO-20`, `PXO-35`, `PXO-36`, `PXO-48`, `PXO-50`, `PXO-51`, `PXO-53`, `PXO-54`, `PXO-56`..`PXO-58` | PR `#52` (`7c967aaf3`) | `done` |
-| **Deferred (Decision D5)** | Shared workspace enterprise dictionaries (`PXO-08`) & multi-project EPS hierarchy editor (`PXO-59`) | `F21`, `F75` | `PXO-08`, `PXO-59` | — | `deferred` |
+| **`.slv` Wave B: Partial PXO Closure** | Conflict Policy modal (`PXO-03`), `Undo Last Import` (`PXO-04`), Multi-sheet XLSX diff (`PXO-06`), Multi-baseline export (`PXO-09`), `F213` Enterprise Dictionaries (`PXO-27`/`31`/`34`), 2nd editable Activities view + `P6BP` Table/Gantt (`PXO-52`) | **`F213`**, `F12`, `F16`, `F17`, `F209`, `P6BP`, Gantt | `PXO-03`, `PXO-04`, `PXO-06`, `PXO-09`, `PXO-27`, `PXO-31`, `PXO-34`, `PXO-52` | PR `#80` (`70b2ba98e`) | `done` |
+| **`.slv` Wave C: Deferred PXO Closure** | Shared workspace enterprise dictionaries (`PXO-08`, `F213` Shared tab + `solvarium-server`) & permanent screen `F214` EPS hierarchy editor + multi-project side-by-side editable Activities/Gantt (`PXO-59`) | **`F214`**, `F213` (Shared tab), `solvarium-server` | `PXO-08`, `PXO-59` | PR `#81` (`9589109c0`) | `done` |
 
 ---
 
@@ -63,6 +64,7 @@
 - [x] `F173` one-click "Connect AI Agents" config writer (backup + connection test)
 - [x] Automated App-to-CLI/MCP coverage CI gate (`test:bridge-catalog` 21/21 tools, 100%)
 
-### Remaining Partial / Deferred Follow-Ups (Post-Wave 4)
-- `deferred` (Decision D5): `PXO-08` (Shared workspace enterprise dictionaries), `PXO-59` (EPS hierarchy editor & multi-project side-by-side Activities view).
-- `partial` polish items: `PXO-03` (explicit Replace/Merge dictionary conflict modal), `PXO-04` (dedicated `File > Undo Last Import` menu item), `PXO-06` (multi-sheet P6 XLSX round-trip diff preview), `PXO-09` (multi-baseline `PROJECT` rows in XER export), `PXO-27` (Enterprise Step Templates window), `PXO-31` (5-tier effective-dated `RSRCRATE` editor), `PXO-34` (hierarchical `ACCOUNT` tree editor), `PXO-52` (independent-layout second editable Activities view).
+### Follow-Up Closure (Completed in `.slv` Waves B & C — PRs `#80` & `#81`)
+- [x] Closed all 8 previously-`partial` rows in PR `#80` (`70b2ba98e`): `PXO-03`, `PXO-04`, `PXO-06`, `PXO-09`, `PXO-27`, `PXO-31`, `PXO-34`, `PXO-52`.
+- [x] Closed both previously-`deferred` rows in PR `#81` (`9589109c0`): `PXO-08` (Shared workspace enterprise dictionaries in `F213` + `store.js` + `solvarium-server`) and `PXO-59` (permanent screen `F214` EPS hierarchy editor & multi-project side-by-side editable Activities/Gantt).
+- [x] **68/68 `PXO` rows `done`** (`0` `partial`, `0` `deferred`, `0` `missing`).
