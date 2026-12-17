@@ -9,8 +9,8 @@ import React from 'react';
 import { ACCEPT } from '../workspace/logic/homeDrop.js'; // the upload guard's extensions, .sprj included (HOM-021)
 import { tr, addStrings } from '../i18n/index.js';
 import { replyOpens } from '../workspace/logic/homePane.js';
-import hub from '../i18n/ws/hub.js';
-import chatStrings from '../i18n/ws/chat.js';
+import hub from '../i18n/ws/hub.json' with { type: 'json' };
+import chatStrings from '../i18n/ws/chat.json' with { type: 'json' };
 import { G } from '../workspace/shell/glyphs.jsx';
 import * as C from '../workspace/logic/homeComposer.js';
 import { refKey } from '../workspace/logic/chatRefs.js';

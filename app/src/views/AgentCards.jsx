@@ -1,7 +1,7 @@
 // Question card (AST-009) and key outputs (AST-010) of an agent reply. Loaded with the first agent reply (AgentTab lazy), not with the app.
 import React, { useState } from 'react';
 import { tr, addStrings } from '../i18n/index.js';
-import hub from '../i18n/ws/hub.js';
+import hub from '../i18n/ws/hub.json' with { type: 'json' };
 import { keyOutputs } from '../agent/keyOutputs.js';
 import OverlayBars from './analysis/forensics/OverlayBars.jsx';
 import { dm } from '../analysis/forensics/rev.js';

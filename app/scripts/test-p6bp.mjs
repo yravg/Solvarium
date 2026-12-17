@@ -9,7 +9,7 @@ import { bandClickPatch, selectedIds } from '../src/workspace/shell/adapter.js';
 import * as T from '../src/workspace/p6bp/tabs.js';
 import * as C from '../src/workspace/p6bp/customize.js';
 import * as K from '../src/workspace/p6bp/columns.js';
-import strings from '../src/i18n/ws/p6bp.js';
+import strings from '../src/i18n/ws/p6bp.json' with { type: 'json' };
 
 let n = 0;
 const ok = (c, m) => { assert.ok(c, m); n++; };

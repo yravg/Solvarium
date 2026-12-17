@@ -5,7 +5,7 @@
 import React from 'react';
 import { createPortal } from 'react-dom';
 import { tr, addStrings, useLocale } from '../i18n/index.js';
-import rail from '../i18n/ws/rail.js';
+import rail from '../i18n/ws/rail.json' with { type: 'json' };
 import { G } from '../workspace/shell/glyphs.jsx';
 import * as R from '../workspace/logic/sessionRail.js';
 import { runningOf, cancelJob } from '../workspace/shell/activityFeed.js';

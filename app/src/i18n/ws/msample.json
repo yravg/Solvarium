@@ -1,0 +1,26 @@
+{
+  "en": {
+    "ws.msample.title": "Open a sample",
+    "ws.msample.intro": "Use the sample in the project that is open, or open the Model demo building: a sample project where the recipes, the BoQ zones, the 3D model and its links to the schedule are already set up and kept together.",
+    "ws.msample.note_recipes": "In this project the sample recipes replace the schedule. Undo brings it back.",
+    "ws.msample.note_ifc": "In this project the building is only shown; nothing in the schedule changes until you link elements.",
+    "ws.msample.note_baseline": "In this project the building feeds the IFC baseline below; the schedule changes only when you build it. Undo brings it back.",
+    "ws.msample.note_boq": "In this project the sample BoQ opens for mapping; it is kept only when you save it.",
+    "ws.msample.demo": "Open the Model demo project",
+    "ws.msample.here": "Use in this project",
+    "ws.msample.cancel": "Cancel",
+    "ws.msample.opening": "Opening…"
+  },
+  "id": {
+    "ws.msample.title": "Buka contoh",
+    "ws.msample.intro": "Pakai contoh di proyek yang sedang terbuka, atau buka Model demo building: proyek contoh tempat resep, zona BoQ, model 3D dan tautannya ke jadwal sudah disiapkan dan tersimpan bersama.",
+    "ws.msample.note_recipes": "Di proyek ini resep contoh menggantikan jadwal. Urungkan mengembalikannya.",
+    "ws.msample.note_ifc": "Di proyek ini gedung hanya ditampilkan; jadwal tidak berubah sampai Anda menautkan elemen.",
+    "ws.msample.note_baseline": "Di proyek ini gedung menjadi masukan baseline IFC di bawah; jadwal berubah hanya saat Anda membangunnya. Urungkan mengembalikannya.",
+    "ws.msample.note_boq": "Di proyek ini BoQ contoh terbuka untuk dipetakan; disimpan hanya saat Anda menyimpannya.",
+    "ws.msample.demo": "Buka proyek Model demo",
+    "ws.msample.here": "Pakai di proyek ini",
+    "ws.msample.cancel": "Batal",
+    "ws.msample.opening": "Membuka…"
+  }
+}

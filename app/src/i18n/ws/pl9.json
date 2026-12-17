@@ -1,0 +1,30 @@
+{
+  "en": {
+    "ws.pl9.panes": "Panes",
+    "ws.pl9.left": "Left: grid + Gantt",
+    "ws.pl9.right": "Right: view",
+    "ws.pl9.views": "Right pane view",
+    "ws.pl9.none": "no window yet",
+    "ws.pl9.v_timeloc": "Time-location chart",
+    "ws.pl9.v_combined": "Combined",
+    "ws.pl9.v_evaluation": "Evaluation (health checks)",
+    "ws.pl9.v_summary": "Summary (calculation report)",
+    "ws.pl9.v_progress": "Progress (performance input)",
+    "ws.pl9.v_poap": "POAP",
+    "ws.pl9.v_map": "Map"
+  },
+  "id": {
+    "ws.pl9.panes": "Panel",
+    "ws.pl9.left": "Kiri: tabel + Gantt",
+    "ws.pl9.right": "Kanan: tampilan",
+    "ws.pl9.views": "Tampilan panel kanan",
+    "ws.pl9.none": "belum ada jendela",
+    "ws.pl9.v_timeloc": "Bagan waktu-lokasi",
+    "ws.pl9.v_combined": "Gabungan",
+    "ws.pl9.v_evaluation": "Evaluasi (pemeriksaan kesehatan)",
+    "ws.pl9.v_summary": "Ringkasan (laporan perhitungan)",
+    "ws.pl9.v_progress": "Kemajuan (input kinerja)",
+    "ws.pl9.v_poap": "POAP",
+    "ws.pl9.v_map": "Peta"
+  }
+}

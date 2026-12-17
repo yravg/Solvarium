@@ -108,7 +108,7 @@ section('RPT-006 decision tracker: pending decisions with first-visible, informe
 
 section('the F47 Audience tab: templates, report, source links and the decision tracker on the screen (static wiring)');
 {
-  const win = read('../src/workspace/windows/F47Window.jsx'), tab = read('../src/workspace/windows/F47Audience.jsx'), S = (await import('../src/i18n/ws/pl2r.js')).default;
+  const win = read('../src/workspace/windows/F47Window.jsx'), tab = read('../src/workspace/windows/F47Audience.jsx'), S = (await import('../src/i18n/ws/pl2r.json', { with: { type: 'json' } })).default;
   ok(/const TABS = \[[^\]]*'audience'\]/.test(win) && /audience: \(\) => <F47Audience api=\{api\} \/>/.test(win) && S.en['ws.f47.tab_audience'], 'F47 has an Audience tab that renders the screen');
   ok(/A\.saveAudience\(store\.templates, draft/.test(tab) && /api\.setExt\(EXT, next, label\)/.test(tab) && /A\.SECTIONS\.map/.test(tab) && ['maxLines', 'drivers', 'hideNotRun'].every(k => tab.includes(`rule('${k}'`)), 'the team sets the sections and the three rules and saves the template on the project');
   ok(/A\.audienceReport\(tpl, x\)/.test(tab) && /facts\(api\.engine\(\), proj, startDate, prev\)/.test(tab) && /projApi\.loadVersion\(prevCut\.id\)/.test(tab), 'the report is built from the open plan, the saved version before it and the saved risk run');
@@ -220,7 +220,7 @@ section('QSR-008 removal rows grouped: none / by type');
   ok(byType[3].all === true && byType.flatMap(g => g.rows).length === rows.length && byType.every(g => g.rows.every(r => rows.includes(r))), 'every row is in exactly one group; the rows are the removal rows themselves');
   const scr = read('../src/workspace/windows/F66Qsra.jsx');
   ok(scr.includes('testid="f66-group"') && /groupRemoval\(rows, view\.setup\.events, group\)/.test(scr) && scr.includes("'f66-grp-' +"), 'the removal table has the None / By type switch and a header row per group');
-  const s = (await import('../src/i18n/ws/pl2r.js')).default;
+  const s = (await import('../src/i18n/ws/pl2r.json', { with: { type: 'json' } })).default;
   const keys = ['ws.qs.c_title', 'ws.qs.c_det', 'ws.qs.c_pre90', 'ws.qs.c_post90', 'ws.qs.c_density', 'ws.qs.c_chart', 'ws.qs.c_grid', 'ws.qs.c_zoom_full', 'ws.qs.c_zoom_body', 'ws.qs.c_zoom_tail', 'ws.qs.c_nopost', 'ws.qs.g_none', 'ws.qs.g_type', 'ws.qs.g_untyped', 'ws.qs.e_type', 'ws.qs.e_post'];
   ok(keys.every(k => s.en[k] && s.id[k] && s.en[k] !== s.id[k]), 'every new string has its English and Indonesian text', keys.filter(k => !(s.en[k] && s.id[k] && s.en[k] !== s.id[k])).join());
 }

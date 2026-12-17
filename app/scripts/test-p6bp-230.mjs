@@ -5,7 +5,7 @@ import { PRESETS, p6LayoutPatch } from '../src/workspace/p6bp/layouts.js';
 import { layoutGroups, canDelete, openStep, visibleIds, moveSel, groupOf } from '../src/workspace/p6bp/openLayout.js';
 import { layoutPatch, LAYOUTS } from '../src/workspace/logic/layoutPresets.js';
 import { PROMPTS } from '../src/workspace/p6bp/prompts.js';
-import pack from '../src/i18n/ws/p6bp230.js';
+import pack from '../src/i18n/ws/p6bp230.json' with { type: 'json' };
 
 let n = 0, bad = 0;
 const ok = (c, m) => { n++; if (!c) { bad++; console.log('FAIL ' + m); } else console.log('ok   ' + m); };

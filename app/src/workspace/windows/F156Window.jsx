@@ -6,7 +6,7 @@ import { vesselUtilisation } from '../../analysis/xlg/vesselUse.js';
 import { vesselSource, tracksOf, rates } from '../logic/xlgVessel.js';
 import { useAppRev, Sec, Kpi, Btn } from './c04kit.jsx';
 import { addStrings } from '../../i18n/index.js';
-import strings from '../../i18n/ws/xlgvessel.js';
+import strings from '../../i18n/ws/xlgvessel.json' with { type: 'json' };
 addStrings(strings);
 
 const STATE_COLOR = { work: '#2F6FB0', transit: '#7A8CA0', standby: '#D9A441', idle: '#E4E7EB' };

@@ -3,7 +3,7 @@
 import React from 'react';
 import { createPortal } from 'react-dom';
 import { tr, addStrings } from '../i18n/index.js';
-import w3b from '../i18n/ws/p6Wave3b.js';
+import w3b from '../i18n/ws/p6Wave3b.json' with { type: 'json' };
 
 addStrings(w3b);
 import { normalizeSettings } from '../analysis/gantt/settings.js';

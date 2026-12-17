@@ -9,7 +9,7 @@ import '../src/i18n/ws/register.js';
 import * as AY from '../src/workspace/logic/a11y.js';
 import * as TH from '../src/workspace/logic/themes.js';
 import { appearanceCss, contrastCss } from '../src/workspace/logic/appearance.js';
-import uia from '../src/i18n/ws/uia.js';
+import uia from '../src/i18n/ws/uia.json' with { type: 'json' };
 import * as GA from '../src/workspace/logic/gridA11y.js';
 import * as TR from '../src/workspace/logic/transReview.js';
 import * as L from '../src/workspace/logic/locale.js';

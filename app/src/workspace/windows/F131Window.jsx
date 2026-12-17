@@ -6,7 +6,7 @@
 import React from 'react';
 import { monitorRows, sourceSpread, drivingPath, interfaces } from '../../analysis/xlg/cdMonitor.js';
 import { addStrings } from '../../i18n/index.js';
-import strings from '../../i18n/ws/xlgcd.js';
+import strings from '../../i18n/ws/xlgcd.json' with { type: 'json' };
 import { contractOf, saveState, withOpenSchedule, driverOf, liveTarget, livePath, dmy } from '../logic/xlgContract.js';
 import { useAppRev, Sec, Kpi, Chip, Radio, Bar, signed, showInGantt } from './c08kit.jsx';
 import { useHostScroll } from '../logic/hostView.js';

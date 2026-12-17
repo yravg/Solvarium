@@ -1,0 +1,12 @@
+{
+  "en": {
+    "ws.p6bp10.import": "Import P6 layout (.plf)...",
+    "ws.p6bp10.import_err": "This layout file could not be read.",
+    "ws.p6bp10.import_big": "This layout file is larger than 5 MB."
+  },
+  "id": {
+    "ws.p6bp10.import": "Impor tata letak P6 (.plf)...",
+    "ws.p6bp10.import_err": "Berkas tata letak ini tidak terbaca.",
+    "ws.p6bp10.import_big": "Berkas tata letak ini lebih besar dari 5 MB."
+  }
+}

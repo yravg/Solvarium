@@ -4,7 +4,7 @@
 // a right click on the strip, which opens More, still reach every tab).
 import React, { lazy, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { tr, addStrings } from '../../i18n/index.js';
-import p6bp5 from '../../i18n/ws/p6bp5.js';
+import p6bp5 from '../../i18n/ws/p6bp5.json' with { type: 'json' };
 import { colsOf } from '../p6bp/w5.js';
 import { G } from './glyphs.jsx';
 import { usePanels, overloadDays, selectedIds, projectKey } from './adapter.js';

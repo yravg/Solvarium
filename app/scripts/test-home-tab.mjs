@@ -7,7 +7,7 @@ import * as H from '../src/workspace/logic/homeMenu.js';
 import * as C from '../src/workspace/logic/commands.js';
 import { MAIN_TABS, GROUPS } from '../src/workspace/logic/headerNav.js';
 import { loadFeatures } from './lib-workspace.mjs';
-import home from '../src/i18n/ws/home.js';
+import home from '../src/i18n/ws/home.json' with { type: 'json' };
 
 let fails = 0;
 const ok = (c, m) => { if (!c) fails++; console.log((c ? 'PASS  ' : 'FAIL  ') + m); };

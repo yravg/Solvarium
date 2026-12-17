@@ -1,7 +1,7 @@
 import React from 'react';
 import { tr, addStrings } from '../../i18n/index.js';
 import { bestEffort } from '../../util/safe.js';
-import home from '../../i18n/ws/home.js';
+import home from '../../i18n/ws/home.json' with { type: 'json' };
 import { G } from '../shell/glyphs.jsx';
 import { FILE_FILTERS, fileKindOf, fileMatches, filterTreeEntries } from '../logic/homeWorkTabs.js';
 import { ACCEPT } from '../logic/homeDrop.js';

@@ -5,7 +5,7 @@
 import React from 'react';
 import './genBoard.css';
 import { tr, addStrings, useLocale } from '../../i18n/index.js';
-import strings from '../../i18n/ws/genw.js';
+import strings from '../../i18n/ws/genw.json' with { type: 'json' };
 import { Sec, Btn, Chip, Kpi, Tabs, Radio, useAppRev } from './c04kit.jsx';
 import { downloadBytes } from './c08kit.jsx';
 import { libraryOf } from '../../analysis/gen/template.js';

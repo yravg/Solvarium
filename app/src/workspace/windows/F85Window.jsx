@@ -11,8 +11,8 @@ import { addTenantCheck, removeTenantCheck, tenantChecks, emptyTenantLib, review
 import { applyEdits } from '../../agent/agent.js';
 import { build } from '../logic/reportFormats.js';
 import { addStrings } from '../../i18n/index.js';
-import pl3c from '../../i18n/ws/pl3c.js';
-import p6Wave3a from '../../i18n/ws/p6Wave3a.js';
+import pl3c from '../../i18n/ws/pl3c.json' with { type: 'json' };
+import p6Wave3a from '../../i18n/ws/p6Wave3a.json' with { type: 'json' };
 import { auditOrg } from '../../projects/auditLog.js';
 import { orgRequest, collabClient } from '../logic/collab.js';
 addStrings(pl3c);

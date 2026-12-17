@@ -9,7 +9,7 @@ import {
   deckApplies,
   modelChipNarrow,
 } from '../src/workspace/logic/wsDeck.js';
-import deck from '../src/i18n/ws/deck.js';
+import deck from '../src/i18n/ws/deck.json' with { type: 'json' };
 
 function memStorage() {
   const m = new Map();

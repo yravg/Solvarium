@@ -1,6 +1,6 @@
 import React, { useEffect, useLayoutEffect, useRef, useState, useSyncExternalStore } from 'react'; // Phone shell slice 1 (port of Clausarium F313): rules phone-shell.js, tests scripts/test-phone-shell*.mjs
 import { tr, addStrings } from '../../i18n/index.js';
-import phoneStrings from '../../i18n/ws/phone.js';
+import phoneStrings from '../../i18n/ws/phone.json' with { type: 'json' };
 import { G } from '../shell/glyphs.jsx';
 import { PHONE_CLOSED, PHONE_QUERY, PHONE_TABS, phoneReduce, phoneTabOf } from './phone-shell.js';
 import { CARD_TABLES, tableMark } from '../logic/phoneCards.js';

@@ -4,7 +4,7 @@ import { parseXER, xerToProject, writeBackXER } from '../src/io/xer.js';
 import { groupsOf } from '../src/workspace/p6bp/columns.js';
 import { bodyOf, menuFor } from '../src/workspace/p6bp/tabs.js';
 import * as W from '../src/workspace/p6bp/w5.js';
-import strings from '../src/i18n/ws/p6bp5.js';
+import strings from '../src/i18n/ws/p6bp5.json' with { type: 'json' };
 
 let fail = 0;
 const ok = (c, m) => { if (!c) { fail++; console.log('FAIL  ' + m); } else console.log('PASS  ' + m); };

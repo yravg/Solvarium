@@ -3,7 +3,7 @@
 import React from 'react';
 import { EmptyState, Field, Input, KpiBand, KpiTile, Section, Select, StatusPill, Table, Th, ExpandRow } from '../../../design/ui';
 import { addStrings } from '../../../i18n/index.js';
-import S from '../../../i18n/ws/contractExhibits.js';
+import S from '../../../i18n/ws/contractExhibits.json' with { type: 'json' };
 import { RESPONSIBILITY, packForForm, seedScope, scopeCoverage, validateScope, filterScope, scopeCsv } from '../../../analysis/contract/scopeView.js';
 addStrings(S);
 

@@ -1,0 +1,38 @@
+{
+  "en": {
+    "ws.k3.stop": "Stop when converged",
+    "ws.k3.stop_sub": "The run ends when P80 stays within the tolerance over three checks of 1,000 iterations. The iteration count is then the cap.",
+    "ws.k3.stop_tol": "P80 tolerance (wd)",
+    "ws.k3.stats": "{n} of {of} iterations · {how} · {s} s · P80 ± {d} wd",
+    "ws.k3.how_conv": "converged",
+    "ws.k3.how_cap": "ended at the cap",
+    "ws.k3.whole": "Whole project",
+    "ws.k3.rerun": "(runs again)",
+    "ws.k3.m_finish": "Finish date",
+    "ws.k3.m_cost": "Cost",
+    "ws.k3.cmp": "Latest run against the previous one: P50 {p50} wd · P80 {p80} wd.",
+    "ws.k3.cmp_same": "Same inputs.",
+    "ws.k3.cmp_diff": "Changed: settings {s} · {i} activity inputs · {e} risks · {g} groups · {sch}.",
+    "ws.k3.sch_same": "schedule unchanged",
+    "ws.k3.sch_changed": "schedule changed",
+    "ws.k3.run_json": "Record"
+  },
+  "id": {
+    "ws.k3.stop": "Berhenti saat konvergen",
+    "ws.k3.stop_sub": "Simulasi berhenti saat P80 bertahan dalam toleransi selama tiga pemeriksaan per 1.000 iterasi. Jumlah iterasi menjadi batas atas.",
+    "ws.k3.stop_tol": "Toleransi P80 (hk)",
+    "ws.k3.stats": "{n} dari {of} iterasi · {how} · {s} dtk · P80 ± {d} hk",
+    "ws.k3.how_conv": "konvergen",
+    "ws.k3.how_cap": "berhenti di batas atas",
+    "ws.k3.whole": "Seluruh proyek",
+    "ws.k3.rerun": "(jalankan ulang)",
+    "ws.k3.m_finish": "Tanggal selesai",
+    "ws.k3.m_cost": "Biaya",
+    "ws.k3.cmp": "Simulasi terakhir dibanding sebelumnya: P50 {p50} hk · P80 {p80} hk.",
+    "ws.k3.cmp_same": "Masukan sama.",
+    "ws.k3.cmp_diff": "Berubah: pengaturan {s} · {i} masukan aktivitas · {e} risiko · {g} kelompok · {sch}.",
+    "ws.k3.sch_same": "jadwal tidak berubah",
+    "ws.k3.sch_changed": "jadwal berubah",
+    "ws.k3.run_json": "Catatan"
+  }
+}

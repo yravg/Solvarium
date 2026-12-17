@@ -1,6 +1,6 @@
 import React from 'react'; // F206 Skills (port of Clausarium F306 / C110 Skills health): every skill the assistant can use (presets and the user's own), which ones Auto may pick, last used dates, and what needs a look: same-name copies, alike pairs, own skills unused for 90 days, groups that name missing skills. Data: views/chat/skillStore.js (GET / PUT /api/skills when signed in, this device otherwise); rules: logic/skillGroups.js. Nothing is pushed anywhere: Export saves a .md file on this computer.
 import { addStrings } from '../../i18n/index.js';
-import strings from '../../i18n/ws/skills.js';
+import strings from '../../i18n/ws/skills.json' with { type: 'json' };
 import { Table, Th, EmptyState, Section, StatusPill } from '../../design/ui/index.jsx';
 import * as S from '../logic/skillGroups.js';
 import * as store from '../../views/chat/skillStore.js';

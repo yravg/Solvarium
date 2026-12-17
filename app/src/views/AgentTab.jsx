@@ -12,7 +12,7 @@ const ScheduleBuilder = React.lazy(() => import('./ScheduleBuilder.jsx')); // lo
 import AuditLogView from './AuditLogView.jsx';
 import LazyBoundary from './LazyBoundary.jsx';
 import { tr, addStrings } from '../i18n/index.js';
-import chatStrings from '../i18n/ws/chat.js';
+import chatStrings from '../i18n/ws/chat.json' with { type: 'json' };
 import { PRESETS, fillPreset } from '../agent/presets.js';
 import { G } from '../workspace/shell/glyphs.jsx';
 import { Select, Table, Tabs, Th } from '../design/ui/index.jsx';

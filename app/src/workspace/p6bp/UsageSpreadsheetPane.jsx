@@ -1,6 +1,6 @@
 import React, { useMemo, useState } from 'react';
 import { tr, addStrings } from '../../i18n/index.js';
-import w3b from '../../i18n/ws/p6Wave3b.js';
+import w3b from '../../i18n/ws/p6Wave3b.json' with { type: 'json' };
 import { buildUsageSpreadsheet, applyManualPeriodUnit } from './dockPanes.js';
 import '../windows/p6Wave3b.css';
 

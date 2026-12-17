@@ -12,7 +12,7 @@
 // 'solv:settings-open' event with page 'lab'; the Settings page listens, opens on its Skill Lab nav item and passes skillId to SkillLabPage.
 // Home and Assist read the skills they may offer with offeredSkills(loadLab(localStorage)) from agent/skillLab.js (Production versions only).
 import { addStrings } from '../../i18n/index.js';
-import strings from '../../i18n/ws/skilllab.js';
+import strings from '../../i18n/ws/skilllab.json' with { type: 'json' };
 
 addStrings(strings);
 

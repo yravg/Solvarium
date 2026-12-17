@@ -5,7 +5,7 @@ import React from 'react';
 import { useAppRev, Sec, Btn } from './c08kit.jsx';
 import { engineRules } from '../../plugins/engineList.js';
 import { addStrings } from '../../i18n/index.js';
-import strings from '../../i18n/ws/challenge.js';
+import strings from '../../i18n/ws/challenge.json' with { type: 'json' };
 addStrings(strings);
 
 const logic = () => import('../../community/challenge.js');

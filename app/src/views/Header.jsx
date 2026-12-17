@@ -12,7 +12,7 @@ import HelpDot from '../help/HelpDot.jsx';
 import { ImportTemplatesMenu } from './ImportPanel.jsx';
 import { openHelp } from '../help/open.js';
 import { tr, addStrings, useLocale } from '../i18n/index.js';
-import deckStrings from '../i18n/ws/deck.js';
+import deckStrings from '../i18n/ws/deck.json' with { type: 'json' };
 import './header-deck.css';
 import { readWsDeckCollapsed, writeWsDeckCollapsed, wsDeckToggleProps, deckApplies, modelChipNarrow, readHdrRightCollapsed, writeHdrRightCollapsed, hdrRightToggleProps } from '../workspace/logic/wsDeck.js';
 import { formatModelChipLabel } from '../workspace/logic/headerChip.js';

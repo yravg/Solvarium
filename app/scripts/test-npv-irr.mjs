@@ -197,7 +197,7 @@ if (!SPIDER_DIR || SPIDER_DIR === '/') console.log('SKIP real Spider gate: AIRL_
 
 // every status the window can show has a text in both languages
 {
-  const { default: c06 } = await import('../src/i18n/ws/c06.strings.js');
+  const { default: c06 } = await import('../src/i18n/ws/c06.strings.json', { with: { type: 'json' } });
   const statuses = ['allZero', 'singleFlow', 'noSignChange', 'noRoot', 'multiple', 'tooShort', 'noNegative', 'noPositive', 'never', 'notHeld'];
   for (const st of statuses) { const k = 'ws.inv.st_' + st.replace(/[A-Z]/g, c => '_' + c.toLowerCase()); ok(c06.en[k] && c06.id[k], 'i18n text for ' + st); }
 }

@@ -9,7 +9,7 @@ import { platformOf } from '../../analysis/xlg/sequence.js';
 import { vesselSource, weatherInput, withWeather, shareDowntime, parseSeries, demoSeries, LIMITS } from '../logic/xlgVessel.js';
 import { useAppRev, Sec, Kpi, Btn, Radio, signed } from './c04kit.jsx';
 import { addStrings } from '../../i18n/index.js';
-import strings from '../../i18n/ws/xlgvessel.js';
+import strings from '../../i18n/ws/xlgvessel.json' with { type: 'json' };
 addStrings(strings);
 
 const num = (v) => (v === '' ? NaN : +v);

@@ -4,7 +4,7 @@ import React from 'react';
 import { tr } from '../../i18n/index.js';
 import './c06.css';
 import { makeCtx, fmtMoney, r2 } from '../logic/ctx.js';
-import strings from '../../i18n/ws/c06.strings.js';
+import strings from '../../i18n/ws/c06.strings.json' with { type: 'json' };
 import { addStrings } from '../../i18n/index.js';
 
 // the c06 strings load with the windows (not with the main chunk): register them in the English and Indonesian tables before the first render

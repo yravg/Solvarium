@@ -4,7 +4,7 @@
 import React from 'react';
 import { Chip, Btn, Sec, Callout, lead, Check, download, useRev, f70Get, f70Set } from './c07kit.jsx';
 import { addStrings } from '../../i18n/index.js';
-import S from '../../i18n/ws/sreport.js';
+import S from '../../i18n/ws/sreport.json' with { type: 'json' };
 import * as G from '../logic/generalReport.js';
 import { docTable, exportDoc } from '../logic/docSheets.js';
 addStrings(S);

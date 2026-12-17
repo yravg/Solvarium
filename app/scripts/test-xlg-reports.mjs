@@ -126,7 +126,7 @@ for (const m of models) {
 console.log('F116 Reports window wiring');
 {
   const { readFileSync } = await import('node:fs');
-  const S = (await import('../src/i18n/ws/xlgrep.js')).default, F = (await import('../src/workspace/features/F116.js')).default;
+  const S = (await import('../src/i18n/ws/xlgrep.json', { with: { type: 'json' } })).default, F = (await import('../src/workspace/features/F116.js')).default;
   const src = readFileSync(new URL('../src/workspace/windows/F116Window.jsx', import.meta.url), 'utf8');
   eq(Object.keys(S.id), Object.keys(S.en), 'en and id carry the same keys');
   const used = [...new Set([...src.matchAll(/'ws\.xlgrep\.(\w*[a-z0-9])'/g)].map(m => 'ws.xlgrep.' + m[1]))], dyn = ['t_', 'd_'].flatMap(p => ['health', 'dcma14', 'vessel', 'scenario'].map(k => 'ws.xlgrep.' + p + k));

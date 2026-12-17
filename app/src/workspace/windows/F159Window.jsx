@@ -8,7 +8,7 @@ import { WRITERS, GROUPS, KEEP_DAYS, exportRuns, lastRuns, writerOf, sizeText, w
 import { TYPES, offReason, reportModelFor, reportBase } from '../logic/xlgReport.js';
 import { saveReport } from './F116Window.jsx';
 import { addStrings } from '../../i18n/index.js';
-import xlgrep from '../../i18n/ws/xlgrep.js';
+import xlgrep from '../../i18n/ws/xlgrep.json' with { type: 'json' };
 addStrings(xlgrep);
 
 const LINE = '1px solid #D4D4D4', MUTED = { fontSize: 11, color: 'var(--muted)' };

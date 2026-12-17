@@ -165,8 +165,8 @@ console.log('GEN-016 chat: order table, save the top N as scenarios with identic
   const entries = [{ id: 'o', name: 'Open schedule', creator: 'user', project: off, base: off.activities, res: E.solveCPM(off) }, ...all.scenarios.map(sc => ({ ...sc, res: E.solveCPM(sc.project) }))];
   const book = scenarioBook(entries, { day0: '2024-07-15', addDays, unit: 'd', plan: 'CPM', title: off.name, solve: (p) => { const r = entries.find(e => e.project === p).res; return { makespan: r.makespan, finish: addDays('2024-07-15', r.makespan - 1), critical: r.critical.size, cost: null }; } });
   ok(book.map(t => t.name).join() === 'Impact summary,Scope and key dates,Summary,Changes' && book[0].rows.some(r => r.some(c => /Order: /.test(String(c && c.b || c)))), 'scenarioBook (F80 Excel book) takes the saved orders as any other entry and names them in the Impact summary');
-  const strs = src('i18n/ws/pls.js');
-  ok(/'ws\.pls\.gen_order_title'/.test(strs) && /'ws\.pls\.gen_order_save'/.test(strs), 'EN + ID strings for the order reply live in ws/pls.js');
+  const strs = src('i18n/ws/pls.json');
+  ok(/"ws\.pls\.gen_order_title"/.test(strs) && /"ws\.pls\.gen_order_save"/.test(strs), 'EN + ID strings for the order reply live in ws/pls.json');
   const t = orderTable({ strategies: [{ rank: 1, label: 'Order: A > B', finish: 40, cost: 0, peaks: [{ res: 'HLV', peak: 1, cap: 1 }] }], baseline: { finish: 45 } }, 'd');
   ok(/\| 1 \| Order: A > B \| 40 d \| -5 \| HLV 1\/1 \|  \|/.test(t), 'orderTable: cost column empty when no cost is loaded');
   ok(typeof strategyTable === 'function', 'the lever table of the full mode is untouched');

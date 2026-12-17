@@ -17,7 +17,7 @@ import { offPageThen } from '../logic/offPage.js';
 import F76Timeline from './F76Timeline.jsx';
 import * as B from '../../alerts/board.js';
 import { addStrings } from '../../i18n/index.js';
-import boards from '../../i18n/ws/boards.js';
+import boards from '../../i18n/ws/boards.json' with { type: 'json' };
 import './F76Board.css';
 import { keyActivate } from '../../util/keyActivate.js';
 

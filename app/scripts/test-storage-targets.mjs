@@ -157,7 +157,7 @@ try {
   ok((await fetch(b2 + '/api/storage-targets')).status === 403, 'SEC-02: the guard can be replaced (deploy passes its own) and then decides');
   api2.close(); evil.close();
   const need = ['ws.imx.tg_tab', 'ws.imx.tg_list', 'ws.imx.tg_add', 'ws.imx.tg_edit', 'ws.imx.tg_test', 'ws.imx.tg_save', 'ws.imx.tg_delete', 'ws.imx.tg_secret_note', 'ws.imx.tg_empty', 'ws.imx.tg_no_server', 'ws.imx.tg_sftp_note'];
-  const imex = await import('../src/i18n/ws/imex.js').then(m => m.default || m);
+  const imex = await import('../src/i18n/ws/imex.json', { with: { type: 'json' } }).then(m => m.default || m);
   ok(need.every(k => imex.en[k] && imex.id[k]), 'EN + ID strings of the Targets tab');
 } finally {
   for (const s of [ftp, ssh, cloud, api]) s.close();

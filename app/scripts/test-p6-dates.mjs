@@ -14,7 +14,7 @@ import { p6Of, p6DatesOn, hasP6Dates, fmtP6, p6Delta, p6Day, p6ProjectFinish, p6
 import { normalizeSettings } from '../src/analysis/gantt/settings.js';
 import { tr, setLocale, loadTable } from '../src/i18n/index.js';
 await loadTable('id'); // the Indonesian table loads on demand (bundle plan step 2)
-import p6d from '../src/i18n/ws/p6d.js';
+import p6d from '../src/i18n/ws/p6d.json' with { type: 'json' };
 import '../src/i18n/ws/w3reg.js'; // the command labels are a lazy table: register them like the app does
 
 let fail = 0, pass = 0;

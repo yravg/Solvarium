@@ -21,7 +21,7 @@ import { callerMax } from '../src/agent/tiers.js';
 import { MENU } from '../src/workspace/logic/homeMenu.js';
 import { PRESETS } from '../src/agent/presets.js';
 import { nodeSkillWorker } from './lib-skill-worker.mjs';
-import mods from '../src/i18n/ws/mods.js';
+import mods from '../src/i18n/ws/mods.json' with { type: 'json' };
 import { buildPacks } from './build-extensions.mjs';
 import { createHost } from '../src/plugins/host.js';
 import { wantsMakeMod, planFromText, planFromModel, coercePlan, draftOf, checkDraft, previewOf, filesOf, READ_SCOPES } from '../src/plugins/makeMod.js';

@@ -8,7 +8,7 @@ import { hunksOf, keptProject, impactOf, guardsOf } from '../logic/boardsReview.
 import { saveTag } from '../logic/schedulePage.js';
 import { bestEffort } from '../../util/safe.js';
 import { addStrings } from '../../i18n/index.js';
-import boards from '../../i18n/ws/boards.js';
+import boards from '../../i18n/ws/boards.json' with { type: 'json' };
 
 addStrings(boards);
 const SHOWN = 60; // shortcut: a long draft lists its first 60 edits and rows, paging when a real review needs more

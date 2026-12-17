@@ -888,7 +888,7 @@ function buildUx() {
         'app/src/views/settings/setupPages.jsx',
         'app/src/views/settings/UpdatesPage.jsx',
         'app/src/views/settings/UpdatePopup.jsx',
-        'app/src/i18n/ws/settings.js',
+        'app/src/i18n/ws/settings.json',
         'docs/requirements/chat-shell.settings-rows.md',
       ],
       route: {
@@ -980,7 +980,7 @@ function buildUx() {
           'Page set and ROWS are Solvarium product (scheduling, Spider, DCMA, credits, …)',
           'Accounts page stays mounted so typed keys survive nav/search',
           'Legacy #tab=models + Models-tab testids for agents/accounts/orch/bench/solvers',
-          'i18n via app/src/i18n/ws/settings.js',
+          'i18n via app/src/i18n/ws/settings.json',
         ],
         agentRule: 'Clone Settings shell from ux.settings (Orca IA + behaviours). Domain pages/rows are product-specific; do not paste Orca source — follow NOTICE-ai-capabilities.md.',
       },

@@ -125,7 +125,7 @@ console.log('SHR-001 Share button in the header');
   eq((h.match(/data-testid="share-toggle"/g) || []).length, 2, 'both header layouts have the Share button');
   ok(/onClick=\{v\.onShare\}/.test(h) && /onShare: \(\) => this\.wsOpen\('F65'\)/.test(src('App.jsx')), 'Share opens the sharing dialog (window F65)');
   ok(/id: 'F65'/.test(src('workspace/features/F65.js')), 'F65 is a registered window');
-  for (const l of ['en', 'id']) ok(new RegExp("'shell\\.share': '\\S").test(src('i18n/' + l + '.js')), 'the button has its ' + l + ' label');
+  for (const l of ['en', 'id']) ok(new RegExp('"shell\\.share": "\\S').test(src('i18n/' + l + '.json')), 'the button has its ' + l + ' label');
 }
 
 console.log('GEN-003 proposal applied only on Accept, GEN-004 source dates, GEN-005 constraints and resource rules, GEN-007 source reference');
@@ -183,7 +183,7 @@ console.log('GEN-003 proposal applied only on Accept, GEN-004 source dates, GEN-
   await assert.rejects(B.openBuilt(s2, await gen(bad, 'bad'), 'new', { today })); n++;
   const v = src('views/ScheduleBuilder.jsx');
   ok(/builder-edits/.test(v) && /changeCount\(/.test(v) && /builder-diffs/.test(v), 'the preview is headed "Edits — N changes" and shows the date differences');
-  for (const l of ['en', 'id']) ok(/'builder\.edits': "[^"]*\{n\}/.test(src('i18n/' + l + '.js')) && /'builder\.open_new': "(Accept|Terima)/.test(src('i18n/' + l + '.js')), 'Edits heading and Accept buttons, ' + l);
+  for (const l of ['en', 'id']) ok(/"builder\.edits": "[^"]*\{n\}/.test(src('i18n/' + l + '.json')) && /"builder\.open_new": "(Accept|Terima)/.test(src('i18n/' + l + '.json')), 'Edits heading and Accept buttons, ' + l);
 }
 
 console.log('IMP-006 "Rescheduling finished" toast after the import re-solve');
@@ -193,7 +193,7 @@ console.log('IMP-006 "Rescheduling finished" toast after the import re-solve');
   ok(/wsJobs\.start\(\{ id: jid, kind: 'import'[^\n]*\n[^\n]*\n\s*try \{ err = await this\.importFileCore\(file, opts\); \} finally \{ wsJobs\.done\(jid\); \}/.test(io), 'the import runs as an activity-centre job: the processing notice shows while it works and closes when it ends');
   const { tr } = await import('../src/i18n/index.js');
   eq(tr('import.rescheduled', { n: 12 }), 'Rescheduling finished · 12 activities', 'the toast says "Rescheduling finished"');
-  ok(/'import.rescheduled': "Penjadwalan ulang selesai/.test(src('i18n/id.js')), 'and has its Indonesian twin');
+  ok(/"import.rescheduled": "Penjadwalan ulang selesai/.test(src('i18n/id.json')), 'and has its Indonesian twin');
 }
 
 console.log('GNT-018 the time-location chart follows and sets the selection');

@@ -4,7 +4,7 @@
 //   node scripts/test-settings-shell.mjs
 import fs from 'node:fs';
 import * as M from '../src/views/settings/model.js';
-import strings from '../src/i18n/ws/settings.js';
+import strings from '../src/i18n/ws/settings.json' with { type: 'json' };
 
 let fails = 0, n = 0;
 const ok = (c, m) => { n++; if (!c) { fails++; console.log('  ✗ ' + m); } else console.log('  ✓ ' + m); };

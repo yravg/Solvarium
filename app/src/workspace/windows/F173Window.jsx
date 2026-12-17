@@ -19,7 +19,7 @@ import { approveTab, stopTab, approvedTabs, onRelay } from '../../plugins/mcpRel
 import { extTools } from '../../plugins/agentTools.js';
 import { webMcpOn, webMcpSupported, setWebMcp, webMcpTools } from '../../plugins/webmcpSwitch.js';
 import { addStrings } from '../../i18n/index.js';
-import strings from '../../i18n/ws/plgmcp.js';
+import strings from '../../i18n/ws/plgmcp.json' with { type: 'json' };
 import { bestEffort } from '../../util/safe.js';
 
 injectCss('f173', f173Css);

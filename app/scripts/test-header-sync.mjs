@@ -6,7 +6,7 @@ import {
   formatModelChipLabel, formatEngineProviderLabel, engineView, engineCopy, themeToggle, quickNewItems, headerActions,
 } from '../src/workspace/logic/headerChip.js';
 import { applyAppearance } from '../src/workspace/logic/appearance.js';
-import hx from '../src/i18n/ws/headerx.js';
+import hx from '../src/i18n/ws/headerx.json' with { type: 'json' };
 
 const providers = [
   { id: 'openrouter', label: 'OpenRouter', available: true, model_short: 'deepseek/deepseek-v4.1-flash' },

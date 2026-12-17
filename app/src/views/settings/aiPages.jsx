@@ -11,7 +11,7 @@ import { BenchmarkPage, SolversPage, ReadinessPage } from '../quality/index.js';
 import { SkillLabPage } from '../skilllab/index.js';
 import { Card, Ic, Pill, Row, Toggle } from './parts.jsx';
 import { pageAgentOn, setPageAgentOn } from '../../agent/pageAgent.js';
-import paStrings from '../../i18n/ws/pageagent.js';
+import paStrings from '../../i18n/ws/pageagent.json' with { type: 'json' };
 addStrings(paStrings);
 
 const aicApi = (path, init) => fetch(path, { ...init, headers: { 'Content-Type': 'application/json' } })

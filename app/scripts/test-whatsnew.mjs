@@ -6,7 +6,7 @@ import path from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { execFileSync } from 'node:child_process';
 import * as W from '../src/workspace/logic/whatsNew.js';
-import wn from '../src/i18n/ws/whatsnew.js';
+import wn from '../src/i18n/ws/whatsnew.json' with { type: 'json' };
 
 const ROOT = path.join(path.dirname(fileURLToPath(import.meta.url)), '..');
 let fails = 0, passes = 0;

@@ -1,7 +1,7 @@
 import React from 'react';
 import { createPortal } from 'react-dom'; // F205 status-bar person chip (port of Clausarium UserChip 30842169): who is signed in, Sign out, and for an organisation owner or a server admin the People & Access screen F205. Hidden without a server (nobody signs in then).
 import { addStrings, tr } from '../i18n/index.js';
-import strings from '../i18n/ws/people.js';
+import strings from '../i18n/ws/people.json' with { type: 'json' };
 import { readAccount, pickOrg, savedOrg, signOut } from '../projects/account.js';
 import { canManage, chipLabel } from '../workspace/logic/peopleAccess.js';
 import { setHiddenFromMe } from '../workspace/logic/memberHidden.js';

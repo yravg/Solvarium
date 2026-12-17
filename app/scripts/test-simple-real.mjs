@@ -3,8 +3,8 @@
 import * as E from '../src/engine/engine.js';
 import { runHealth } from '../src/agent/dcma.js';
 import { tr, addStrings } from '../src/i18n/index.js';
-import simpleStrings from '../src/i18n/ws/simple.js';
-import plStrings from '../src/i18n/ws/pipeline.js';
+import simpleStrings from '../src/i18n/ws/simple.json' with { type: 'json' };
+import plStrings from '../src/i18n/ws/pipeline.json' with { type: 'json' };
 import { boardData, realGraph, realFacts, baselineOf, runChanges, fingerprint } from '../src/workspace/logic/simpleData.js';
 import { createRun } from '../src/workspace/logic/simpleRun.js';
 import { finishDayOf } from '../src/util/finishDay.js';

@@ -4,7 +4,7 @@
 import React from 'react';
 import { createPortal } from 'react-dom';
 import { tr, addStrings } from '../../i18n/index.js';
-import strings from '../../i18n/ws/msample.js';
+import strings from '../../i18n/ws/msample.json' with { type: 'json' };
 import { demoFile, MODEL_SAMPLES } from '../../projects/demoFiles.js';
 import { openDemoProject } from '../../projects/demo.js';
 

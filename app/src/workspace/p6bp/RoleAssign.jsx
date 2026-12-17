@@ -1,8 +1,8 @@
 // Assign Roles and Assign Resources By Role (P6BP-201, P6BP-202). Assign leaves the window open.
 import React, { useState } from 'react';
 import { tr, addStrings } from '../../i18n/index.js';
-import pack from '../../i18n/ws/p6bp13a.js';
-import pack3 from '../../i18n/ws/p6bp3.js';
+import pack from '../../i18n/ws/p6bp13a.json' with { type: 'json' };
+import pack3 from '../../i18n/ws/p6bp3.json' with { type: 'json' };
 import { useDialog } from './dlg.js';
 import { addRole, assignByRole, rolesForAssign, byRoleGroup, roleName, BY_ROLE_FILTERS, BY_ROLE_DEFAULT } from './resources.js';
 import { prefsOf, shouldAsk, suppress } from './prompts.js';

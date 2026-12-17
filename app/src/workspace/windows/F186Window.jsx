@@ -6,7 +6,7 @@
 import React from 'react';
 import './genBoard.css'; // the IFC part follows the is-canvas board typography
 import { tr, addStrings, useLocale } from '../../i18n/index.js';
-import strings from '../../i18n/ws/gen.js';
+import strings from '../../i18n/ws/gen.json' with { type: 'json' };
 import { Sec, Btn, Chip, Check, Kpi, useAppRev } from './c04kit.jsx';
 import { sampleEvent } from '../../projects/demoFiles.js';
 import SampleChoice from './SampleChoice.jsx';

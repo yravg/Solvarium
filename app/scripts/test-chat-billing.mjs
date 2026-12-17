@@ -5,7 +5,7 @@
 import * as L from '../src/views/chat/billing/logic.js';
 import { STEPS, SETUP, MILESTONES, readOnboarding, tickOnboarding, tickChecklist, setupProgress, saveOnboardingFlow, onboardingFlowDue, hideSetup, ackAllSet, skipOnboarding } from '../src/onboarding/checklist.js';
 import { PLANS, priceFor } from '../src/billing/plans.js';
-import strings from '../src/i18n/ws/chatbill.js';
+import strings from '../src/i18n/ws/chatbill.json' with { type: 'json' };
 
 let fails = 0, n = 0;
 const ok = (c, m) => { n++; console.log((c ? '  ✓ ' : '  ✗ ') + m); if (!c) fails++; };

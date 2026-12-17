@@ -1,0 +1,26 @@
+{
+  "en": {
+    "desk.upd.available": "Solvarium {v} is available. You have {c}.",
+    "desk.upd.download": "Download",
+    "desk.upd.later": "Later",
+    "desk.upd.downloading": "Downloading Solvarium {v}...",
+    "desk.upd.ready": "Solvarium {v} is downloaded and checked. The app closes while the installer runs; your projects stay.",
+    "desk.upd.install": "Close and install",
+    "desk.upd.installing": "Starting the installer...",
+    "desk.upd.error": "The update did not work: {e}",
+    "desk.upd.retry": "Try again",
+    "desk.upd.region": "App update"
+  },
+  "id": {
+    "desk.upd.available": "Solvarium {v} tersedia. Versi Anda {c}.",
+    "desk.upd.download": "Unduh",
+    "desk.upd.later": "Nanti",
+    "desk.upd.downloading": "Mengunduh Solvarium {v}...",
+    "desk.upd.ready": "Solvarium {v} sudah diunduh dan diperiksa. Aplikasi ditutup selama penginstal berjalan; proyek Anda tetap ada.",
+    "desk.upd.install": "Tutup dan instal",
+    "desk.upd.installing": "Menjalankan penginstal...",
+    "desk.upd.error": "Pembaruan gagal: {e}",
+    "desk.upd.retry": "Coba lagi",
+    "desk.upd.region": "Pembaruan aplikasi"
+  }
+}

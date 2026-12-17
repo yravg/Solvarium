@@ -5,9 +5,9 @@
 // ps (presets, focus mode), dc (discoverability).
 import { CMD_LABELS, GROUPS } from '../../workspace/logic/commandLabels.js';
 import { ROW_ACTION, ROW_REASON, NA_TEXT, PLAT, kid } from '../../workspace/logic/rowTexts.js';
-import UI from './w3ui.js';
-import LAZY from './w3lazy.js';
-import W60 from './w60.js';
+import UI from './w3ui.json' with { type: 'json' };
+import LAZY from './w3lazy.json' with { type: 'json' };
+import W60 from './w60.json' with { type: 'json' };
 
 const en = {}, id = {};
 const put = (key, pair) => { en[key] = pair[0]; id[key] = pair[1]; };

@@ -280,8 +280,8 @@ console.log('GEN-016 chat: generate strategies and save the top N');
   const none = { ...app, scenarios: [], _genStrategies: null };
   ok(/generate/i.test((await W.chatWireAsync(none, 'save the top 3')).text), 'save before generate: asks to generate first');
   // i18n: the strings exist in both locales
-  const pls = src('i18n/ws/pls.js');
-  ok(/'ws\.pls\.gen_title'/.test(pls) && /'ws\.pls\.gen_save'/.test(pls), 'EN + ID strings for the strategy reply live in ws/pls.js');
+  const pls = src('i18n/ws/pls.json');
+  ok(/"ws\.pls\.gen_title"/.test(pls) && /"ws\.pls\.gen_save"/.test(pls), 'EN + ID strings for the strategy reply live in ws/pls.json');
 }
 
 console.log('GEN-013 model path: a generative JSON answer is validated and lands as a scenario');

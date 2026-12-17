@@ -4,7 +4,7 @@
 import { bestEffort } from '../../../util/safe.js';
 import React from 'react';
 import { tr, addStrings, useLocale } from '../../../i18n/index.js';
-import strings from '../../../i18n/ws/agentrun.js';
+import strings from '../../../i18n/ws/agentrun.json' with { type: 'json' };
 import { AgentAvatar, Markdown } from '../../AgentBits.jsx';
 import { AUTO_APPLY_MAX } from '../../../agent/autoApply.js';
 import { formatAgentTime } from '../../../agent/steps.js';

@@ -8,8 +8,8 @@
 //   api: workspace api (api.t, api.project, api.role, api.app for model setup). onOpen(page, detail): Settings navigation, page ids
 //   'accounts' | 'billing' | 'integ' | 'bench' | 'solvers' | 'ready' | 'lab'; without it a 'solv:settings-open' window event is sent.
 import { addStrings } from '../../i18n/index.js';
-import strings from '../../i18n/ws/quality.js';
-import lab from '../../i18n/ws/skilllab.js';
+import strings from '../../i18n/ws/quality.json' with { type: 'json' };
+import lab from '../../i18n/ws/skilllab.json' with { type: 'json' };
 
 addStrings(strings);
 addStrings(lab);

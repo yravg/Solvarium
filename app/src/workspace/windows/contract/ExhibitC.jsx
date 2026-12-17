@@ -4,7 +4,7 @@
 import React from 'react';
 import { EmptyState, Field, Input, KpiBand, KpiTile, Section, Select, StatusPill, Table, Th } from '../../../design/ui';
 import { addStrings } from '../../../i18n/index.js';
-import S from '../../../i18n/ws/contractExhibits.js';
+import S from '../../../i18n/ws/contractExhibits.json' with { type: 'json' };
 import { scheduleReqFor } from '../../../analysis/contract/scheduleReq.js';
 import { FLOAT_OWNERS } from '../../../analysis/contract/model.js';
 import { packFor } from '../../../analysis/contract/exhibitCRun.js';

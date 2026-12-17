@@ -1,6 +1,6 @@
 import React, { useEffect } from 'react'; // Simple | Full switch: beside the Mode button in Full, in the same place in Simple; Ctrl+Shift+M flips it
 import { tr, addStrings } from '../../i18n/index.js';
-import simpleStrings from '../../i18n/ws/simple.js';
+import simpleStrings from '../../i18n/ws/simple.json' with { type: 'json' };
 import { isModeKey } from '../logic/simpleMode.js';
 
 addStrings(simpleStrings);

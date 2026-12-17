@@ -14,8 +14,8 @@ import { useAppRev, showInGantt, Chip, Btn, Sec, Kpi, Check, Radio, Tabs, Bar, m
 import './c08.css';   // the blue .c8-banner.info box of the empty Distribution state
 import { Num, Sel, Txt, saveText, HBars } from './c09kit.jsx';
 import { addStrings } from '../../i18n/index.js';
-import strings from '../../i18n/ws/pl3k.js';
-import RISK_UI from '../../i18n/ws/riskui.js';
+import strings from '../../i18n/ws/pl3k.json' with { type: 'json' };
+import RISK_UI from '../../i18n/ws/riskui.json' with { type: 'json' };
 import { SPIDER_RSC_MAX } from '../../analysis/risk/spiderSampler.js';
 
 addStrings(strings);

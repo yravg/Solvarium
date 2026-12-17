@@ -10,8 +10,8 @@ import { spiderToProject } from '../src/io/spider.js';
 import { spiderAnalysis } from '../src/analysis/parity/api.js';
 import { runSpiderLevel } from '../src/analysis/parity/spiderLevel.js';
 import { readTsvSet } from '../src/workspace/logic/spiderTsv.js';
-import c01 from '../src/i18n/ws/c01.js';
-import c10 from '../src/i18n/ws/c10.js';
+import c01 from '../src/i18n/ws/c01.json' with { type: 'json' };
+import c10 from '../src/i18n/ws/c10.json' with { type: 'json' };
 
 let n = 0;
 const ok = (c, m) => { assert.ok(c, m); n++; };

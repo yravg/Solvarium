@@ -6,7 +6,7 @@ import { runFromAgentState, headerOf, fmtSec, scopeOf, traceOf, axisTicks, citat
 import { queueNote, removeNote, markNow, markSent, nextNote, pending, decide, keyCommand, agentRunProps, NOTE_MAX } from '../src/views/chat/agent/steering.js';
 import { TOOL_TIER } from '../src/agent/tiers.js';
 import { AUTO_APPLY_MAX } from '../src/agent/autoApply.js';
-import strings from '../src/i18n/ws/agentrun.js';
+import strings from '../src/i18n/ws/agentrun.json' with { type: 'json' };
 
 let fails = 0, n = 0;
 const ok = (c, m) => { n++; if (!c) { fails++; console.log('  ✗ ' + m); } else console.log('  ✓ ' + m); };

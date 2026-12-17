@@ -37,7 +37,7 @@ import { scheduleOf } from '../src/analysis/quality/schedule.js';
 import { createCalcState, indicatorModel, staleNote } from '../src/workspace/logic/calcState.js';
 import { tr } from '../src/i18n/index.js';
 import { readFileSync, readdirSync } from 'node:fs';
-import c04strings from '../src/i18n/ws/c04.js';
+import c04strings from '../src/i18n/ws/c04.json' with { type: 'json' };
 
 // a headless App: the app's own state/*.js groups (scripts/agent-harness.mjs) plus the workspace commit path; one Undo step like the app
 const kit = await loadKit();

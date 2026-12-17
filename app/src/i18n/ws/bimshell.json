@@ -1,0 +1,12 @@
+{
+  "en": {
+    "ws.bim.col_elm": "Elements",
+    "ws.bim.col_elm_title": "Model elements linked to this activity (BIM workspace links, or the IFC tab group binds)",
+    "ws.bim.gantt_elm": "Elements column"
+  },
+  "id": {
+    "ws.bim.col_elm": "Elemen",
+    "ws.bim.col_elm_title": "Elemen model yang ditautkan ke aktivitas ini (tautan ruang kerja BIM, atau ikatan grup tab IFC)",
+    "ws.bim.gantt_elm": "Kolom elemen"
+  }
+}

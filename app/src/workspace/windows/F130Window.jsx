@@ -6,7 +6,7 @@ import React from 'react';
 import { cdRegister, ntpRegister, keyDates, scopeTree, strikeEffect, basesTable, cdTerms, cdHistory, addHistory } from '../../analysis/xlg/cdRegister.js';
 import { writeXlsx, XLSX_MIME } from '../../analysis/quality/xlsx.js';
 import { addStrings } from '../../i18n/index.js';
-import strings from '../../i18n/ws/xlgcd.js';
+import strings from '../../i18n/ws/xlgcd.json' with { type: 'json' };
 import { contractOf, saveState, withOpenSchedule, driverOf, dmy, registerSheets } from '../logic/xlgContract.js';
 import { useAppRev, Sec, Kpi, Chip, Btn, Tabs, signed, downloadBytes } from './c08kit.jsx';
 import { useHostView } from '../logic/hostView.js';

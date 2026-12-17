@@ -4,10 +4,10 @@
 import React from 'react';
 import { createPortal } from 'react-dom';
 import { tr, addStrings } from '../../i18n/index.js';
-import p6bp10 from '../../i18n/ws/p6bp10.js';
-import p6bp11 from '../../i18n/ws/p6bp11.js';
-import p6bp230 from '../../i18n/ws/p6bp230.js';
-import p6bp232 from '../../i18n/ws/p6bp232.js';
+import p6bp10 from '../../i18n/ws/p6bp10.json' with { type: 'json' };
+import p6bp11 from '../../i18n/ws/p6bp11.json' with { type: 'json' };
+import p6bp230 from '../../i18n/ws/p6bp230.json' with { type: 'json' };
+import p6bp232 from '../../i18n/ws/p6bp232.json' with { type: 'json' };
 import { P6_GLOBAL } from '../p6bp/p6Layouts.generated.js';
 import { parsePlf } from '../../io/plf.js';
 import { layoutFromPlf, layoutPatchFromPlf, plfFromLayout, applyActivityDetails } from '../../io/plfLayout.js';

@@ -7,7 +7,7 @@ import * as RM from '../src/workspace/logic/resModel.js';
 import * as LD from '../src/workspace/logic/loading.js';
 import * as OB from '../src/analysis/gantt/overloadBar.js';
 import { PANELS } from '../src/analysis/gantt/settings.js';
-import en from '../src/i18n/ws/wc.js';
+import en from '../src/i18n/ws/wc.json' with { type: 'json' };
 
 let n = 0;
 const eq = (a, b, m) => { assert.deepStrictEqual(a, b, m + ` [got ${JSON.stringify(a)}, want ${JSON.stringify(b)}]`); n++; };

@@ -20,7 +20,7 @@ import { checkAborts, checkWarnings, ABORT_RULES } from '../src/workspace/logic/
 import { build, act, link, sd, iso } from './spider-synth.mjs';
 import { existsSync, readFileSync } from 'node:fs';
 import { spiderFixture, SPIDER_KEYS, SPIDER_PROGRESS_KEYS } from './fixtures.mjs';
-import c04 from '../src/i18n/ws/c04.js';
+import c04 from '../src/i18n/ws/c04.json' with { type: 'json' };
 
 let fails = 0, passes = 0;
 const ok = (c, m) => { console.log((c ? '  ✓ ' : '  ✗ ') + m); c ? passes++ : fails++; };

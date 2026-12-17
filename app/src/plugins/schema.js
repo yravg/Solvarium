@@ -11,7 +11,7 @@
 //   solDts()           -> sol.d.ts text          aiGuide({ files }) -> the Copy AI context text
 //   mcpTools()         -> [{ name, title, description, inputSchema, outputSchema, annotations }]   (reads, engine runs and propose: no write, no UI, no deploy)
 //   scopeText(scopes, lang) -> [{ scope, tier, text }]   en | id, from i18n/ws/plg.js
-import PLG from '../i18n/ws/plg.js';
+import PLG from '../i18n/ws/plg.json' with { type: 'json' };
 import { SCOPES, scopeTier, isConnectorScope } from './manifest.js';
 
 // arg: [name, type, optional?]; type is JSON-ish ('string', 'number', 'boolean', 'string[]', 'object', 'function') or a named type of TYPES_DTS

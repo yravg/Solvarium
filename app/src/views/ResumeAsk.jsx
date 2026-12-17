@@ -2,7 +2,7 @@
 // Continue reopens that project and version; Start blank (or Esc, or a click outside) keeps the blank schedule the page opened on.
 import React from 'react';
 import { tr, addStrings } from '../i18n/index.js';
-import home from '../i18n/ws/home.js';
+import home from '../i18n/ws/home.json' with { type: 'json' };
 
 addStrings(home); // the prompt can show before Home's strings load
 

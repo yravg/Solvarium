@@ -72,8 +72,8 @@ console.log('UX-03 the proposal impact is quoted against the levelled plan on sc
   const tab = src('views/AgentTab.jsx');
   ok(tab.includes('data-testid="agent-impact-table"') && tab.includes("tr('agenttab.show_on_gantt')") && tab.includes("title={tr('agenttab.accept_tip')}") && tab.includes("flexWrap: 'wrap'") && !/textOverflow: 'ellipsis', maxWidth: 160/.test(tab), 'UX-17: mini table, Show on Gantt, Accept tooltip, buttons wrap, no truncated scenario name');
   ok(tab.includes('data-testid="agent-accept"') && tab.indexOf('agent-accept"') < tab.indexOf('agent-accept-draft'), 'Accept stays the primary (first) action');
-  const en = src('i18n/en.js'), idt = src('i18n/id.js');
-  ok(['accept_tip', 'show_on_gantt', 'kpi_finish', 'kpi_cost', 'kpi_over', 'impact_vs_plan'].every(k => en.includes("'agenttab." + k + "'") && idt.includes("'agenttab." + k + "'")), 'EN + ID strings');
+  const en = src('i18n/en.json'), idt = src('i18n/id.json');
+  ok(['accept_tip', 'show_on_gantt', 'kpi_finish', 'kpi_cost', 'kpi_over', 'impact_vs_plan'].every(k => en.includes('"agenttab.' + k + '"') && idt.includes('"agenttab.' + k + '"')), 'EN + ID strings');
 }
 
 console.log('FEAT-02 single what-ifs keep the SIMOPS exclusion groups');
@@ -174,7 +174,7 @@ console.log('FEAT-28 the scenario cap keeps pinned, active and parent scenarios 
   ok(['s0', 's1', 's2', 's3'].every(x => ids.includes(x)) && ids.includes('s13') && ids.includes('s12'), 'pinned, active, parent and weather twin survive: ' + ids.join(','));
   ok(dropped.length + keep.length === 14 && dropped.every(s => !s.pinned) && ids.join() === L.filter(s => ids.includes(s.id)).map(s => s.id).join(), 'the rest is dropped, list order kept');
   ok(pruneScenarios(L.slice(0, 5), 10).dropped.length === 0, 'under the cap nothing is dropped');
-  ok(src('workspace/windows/F80Window.jsx').includes("'f80-pin-' + s.id") && src('i18n/en.js').includes("'scenarios.pruned'") && src('i18n/id.js').includes("'scenarios.pruned'"), 'F80 has a Pin box; the prune line is EN + ID');
+  ok(src('workspace/windows/F80Window.jsx').includes("'f80-pin-' + s.id") && src('i18n/en.json').includes('"scenarios.pruned"') && src('i18n/id.json').includes('"scenarios.pruned"'), 'F80 has a Pin box; the prune line is EN + ID');
   ok(src('workspace/windows/F80Window.jsx').includes('data-testid="f80-base"'), 'F80 offers a way back to the base schedule');
   const K = await loadKit(), app = K.makeApp(E.buildConstruction()), base = app.project;
   app.scenarios = [];

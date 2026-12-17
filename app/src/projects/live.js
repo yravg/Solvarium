@@ -13,7 +13,7 @@
 // ponytail: activities only (resources, calendars and project fields travel with Save version), and every round serialises every activity;
 // send per-activity deltas keyed by the touched ids if a large schedule makes typing lag.
 import { tr, addStrings } from '../i18n/index.js';
-import strings from '../i18n/ws/pl3c.js';
+import strings from '../i18n/ws/pl3c.json' with { type: 'json' };
 import { collabClient, orgRequest, liveChannel } from '../workspace/logic/collab.js';
 import { mergeText } from './merge3.js';
 addStrings(strings);

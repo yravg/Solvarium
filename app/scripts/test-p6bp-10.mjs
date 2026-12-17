@@ -6,7 +6,7 @@ import { join } from 'node:path';
 import { parsePlf, findNode, getPair } from '../src/io/plf.js';
 import { layoutFromPlf, layoutPatchFromPlf } from '../src/io/plfLayout.js';
 import { p6LayoutPatch } from '../src/workspace/p6bp/layouts.js';
-import strings from '../src/i18n/ws/p6bp10.js';
+import strings from '../src/i18n/ws/p6bp10.json' with { type: 'json' };
 
 let n = 0;
 const ok = (c, m) => { assert.ok(c, m); n++; };

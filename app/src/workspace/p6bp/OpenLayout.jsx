@@ -6,8 +6,8 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { tr, addStrings } from '../../i18n/index.js';
-import pack from '../../i18n/ws/p6bp230.js';
-import pack232 from '../../i18n/ws/p6bp232.js';
+import pack from '../../i18n/ws/p6bp230.json' with { type: 'json' };
+import pack232 from '../../i18n/ws/p6bp232.json' with { type: 'json' };
 import { useDialog } from './dlg.js';
 import Confirm from './Confirm.jsx';
 import { SugCard } from '../shell/Favs.jsx';

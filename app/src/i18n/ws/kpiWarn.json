@@ -1,0 +1,18 @@
+{
+  "en": {
+    "ws.kpiwarn.line": "Warning on this project: {list}.",
+    "ws.kpiwarn.below": "{m} {v} is below {t}",
+    "ws.kpiwarn.above": "{m} {v} is above {t}",
+    "ws.kpiwarn.float": "{v} working days of float lost (rule: more than {t})",
+    "ws.kpiwarn.ask": "Show the KPIs",
+    "ws.kpiwarn.ask_q": "KPI dashboard this week"
+  },
+  "id": {
+    "ws.kpiwarn.line": "Peringatan pada proyek ini: {list}.",
+    "ws.kpiwarn.below": "{m} {v} di bawah {t}",
+    "ws.kpiwarn.above": "{m} {v} di atas {t}",
+    "ws.kpiwarn.float": "{v} hari kerja float hilang (aturan: lebih dari {t})",
+    "ws.kpiwarn.ask": "Tampilkan KPI",
+    "ws.kpiwarn.ask_q": "KPI dashboard this week"
+  }
+}

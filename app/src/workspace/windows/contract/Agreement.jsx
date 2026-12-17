@@ -3,7 +3,7 @@
 import React from 'react';
 import { EmptyState, Field, Input, Select, StatusPill, Table } from '../../../design/ui';
 import { addStrings } from '../../../i18n/index.js';
-import S from '../../../i18n/ws/contractAgreement.js';
+import S from '../../../i18n/ws/contractAgreement.json' with { type: 'json' };
 import { CONTRACTS, INDUSTRY_PACKS, detectIndustry, packById } from '../../../agent/industry/index.js';
 import { CONTRACT_FAMILIES } from '../../../agent/industry/contracts.js';
 import { formFor } from '../../../analysis/contract/forms.js';

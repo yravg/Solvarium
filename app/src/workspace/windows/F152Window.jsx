@@ -6,7 +6,7 @@ import React from 'react';
 import { Markdown } from '../../views/AgentBits.jsx';
 import { useAppRev, Sec, Btn, copyToClipboard, hhmm } from './c08kit.jsx';
 import { addStrings } from '../../i18n/index.js';
-import strings from '../../i18n/ws/xlgvessel.js';
+import strings from '../../i18n/ws/xlgvessel.json' with { type: 'json' };
 addStrings(strings);
 
 export default function F152Window({ api }) {

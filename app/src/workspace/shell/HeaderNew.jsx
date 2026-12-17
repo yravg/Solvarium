@@ -1,6 +1,6 @@
 import React from 'react'; // Header "+ New": project, chat and import, and only when that action already exists on the app.
 import { tr, addStrings } from '../../i18n/index.js';
-import hx from '../../i18n/ws/headerx.js';
+import hx from '../../i18n/ws/headerx.json' with { type: 'json' };
 import { G, hueOf } from './glyphs.jsx';
 import { headerActions } from '../logic/headerChip.js';
 import { runAct } from './barActions.js';

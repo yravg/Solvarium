@@ -25,8 +25,8 @@ ok(!noIcon.length, 'every favourite item has a coloured tree icon ' + noIcon.joi
 const quality = F.itemsOf(F.readFavs({ getItem: () => null }), 'quality', TABS).map(k => F.resolveItem(k).icon);
 ok(new Set(quality).size === quality.length && quality.every(Boolean), 'quality template icons are distinct');
 ok(F.LEFT_TEMPLATES.every(t => t.id === 'all' || (t.items.length > 0 && t.items.length <= 20)), 'templates stay short: at most 20 items');
-const src = readFileSync(new URL('../src/i18n/ws/favs.js', import.meta.url), 'utf8');
-ok(F.LEFT_TEMPLATES.every(t => src.includes("'ws.fav.t_" + t.id + "'") && src.includes("'ws.fav.u_" + t.use + "'")) && F.QUICK_TEMPLATES.every(t => src.includes("'ws.fav.q_" + t.id + "'")), 'every template has its strings');
+const src = readFileSync(new URL('../src/i18n/ws/favs.json', import.meta.url), 'utf8');
+ok(F.LEFT_TEMPLATES.every(t => src.includes('"ws.fav.t_' + t.id + '"') && src.includes('"ws.fav.u_' + t.use + '"')) && F.QUICK_TEMPLATES.every(t => src.includes('"ws.fav.q_' + t.id + '"')), 'every template has its strings');
 
 let s = F.readFavs({ getItem: () => null });
 ok(s.left === 'spider' && !s.names, 'starts on Spider Project, icons only');

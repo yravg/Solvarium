@@ -89,7 +89,7 @@ ok(live.activities.filter(x => x.id !== 'A7' && x.id !== 'A8').every(x => dn.act
   ok(hit.length === 2 && !!fin && !!st1 && fin.ids[0] === 'A30' && fin.ids.join() === 'A30,' + up && new RegExp('over by ' + (c1.F.A30 - c0.F.A30 - 2) + ' d').test(fin.detail) && fin.detail.includes('Propagated from: ' + live.activities.find(a => a.id === up).name + ' (+' + (c1.F[up] - c0.F[up]) + ' d)')
     && fin.roles.join() === 'planner,admin', 'ALR-015 custom constraint propagation: an upstream delay breaks the limit downstream, the finding names the origin and its shift; an untouched constraint stays quiet', hit.map(x => [x.key, x.detail]));
   ok(cc(late, { rules: { custom_constraint: false } }).length === 0 && Ru.evaluateRules(E, late, { ...snap, finish: undefined }, { constraints: cons }).some(x => x.rule === 'custom_constraint' && !/Propagated/.test(x.detail)), 'ALR-015 custom constraints: switch off; a snapshot taken before the rule gives no origin; an activity that is gone is skipped');
-  const scr = (await import('fs')).readFileSync(new URL('../src/workspace/windows/F76Window.jsx', import.meta.url), 'utf8'), L = (await import('../src/i18n/ws/alerts.js')).default;
+  const scr = (await import('fs')).readFileSync(new URL('../src/workspace/windows/F76Window.jsx', import.meta.url), 'utf8'), L = (await import('../src/i18n/ws/alerts.json', { with: { type: 'json' } })).default;
   ok(/testid="f76-cons-add"/.test(scr) && /'f76-cons-del-' \+ i/.test(scr) && /constraints: \[\.\.\.settings\.constraints, /.test(scr) && ['rule_custom_constraint', 'cons_finish_by', 'cons_start_by', 'cons_act', 'cons_day', 'cons_add', 'cons_remove'].every(k => L.en['ws.alr.' + k] && L.id['ws.alr.' + k]),
     'ALR-015 custom constraints: the Rules tab adds and removes them, strings in both languages'); }
 
@@ -204,7 +204,7 @@ ok(recs.every(r => r.tier >= 1 && r.tier <= 4 && /^Tier \d: /.test(r.line) && r.
   ok(v2.loading === true && O.viewStep(v2, { type: 'loaded' }).loading === false && O.viewStep(v2, { type: 'pick', overlay: 'alert' }) === v2, 'TLC-032 picking an overlay starts loading; loaded ends it; picking the same one does nothing'); }
 
 // ---- ALR-019: the open count as a badge on the left rail (the Risk slot, and the Alerts slot when the window is pinned)
-{ const Rail = await import('../src/workspace/logic/rail.js'), w2 = (await import('../src/i18n/ws/w2.js')).default;
+{ const Rail = await import('../src/workspace/logic/rail.js'), w2 = (await import('../src/i18n/ws/w2.json', { with: { type: 'json' } })).default;
   const all = { alerts: ['needs_input', 'open', 'acknowledged', 'resolved', 'dismissed', 'open'].map((status, i) => ({ id: 'x' + i, status })) };
   ok(Rail.openAlerts({ ext: { F76: all } }) === S.openCount(all) && S.openCount(all) === 4 && Rail.openAlerts({}) === 0 && Rail.openAlerts(null) === 0, 'ALR-019 the rail counts the open alerts as the window does (4 of 6)');
   const b = Rail.railBadges({ alerts: 4 }), items = Rail.railItems({ order: [], pins: ['F76'], badges: b });

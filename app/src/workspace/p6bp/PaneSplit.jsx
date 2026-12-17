@@ -1,7 +1,7 @@
 // Draggable inner splitter. The ratio is kept per user on the panels store.
 import React, { useState } from 'react';
 import { tr, addStrings } from '../../i18n/index.js';
-import pack from '../../i18n/ws/p6bpfix2.js';
+import pack from '../../i18n/ws/p6bpfix2.json' with { type: 'json' };
 import { getPanels } from '../logic/panels.js';
 import { SPLIT_HI, SPLIT_LO, dragSplit, readSplit, stepSplit, writeSplit } from './split.js';
 

@@ -183,7 +183,7 @@ section('RSK-002: risks created and updated from documents, every estimate with 
 
 section('Strings: English and Indonesian');
 {
-  const S = (await import('../src/i18n/ws/pl3k.js')).default, used = [...new Set([...(win + scr).matchAll(/'(ws\.k3\.[a-z0-9_]+)'/g)].map(m => m[1]))];
+  const S = (await import('../src/i18n/ws/pl3k.json', { with: { type: 'json' } })).default, used = [...new Set([...(win + scr).matchAll(/'(ws\.k3\.[a-z0-9_]+)'/g)].map(m => m[1]))];
   const dyn = ['how_conv', 'how_cap', 'm_finish', 'm_cost'].map(x => 'ws.k3.' + x), all = [...used.filter(x => !x.endsWith('_')), ...dyn];
   ok(used.length > 3 && all.every(x => S.en[x] && S.id[x]) && Object.keys(S.en).join() === Object.keys(S.id).join() && Object.keys(S.en).every(x => all.includes(x)), 'every string the screens use has both languages, and none is left over', all.filter(x => !S.en[x] || !S.id[x]).join() + ' / ' + Object.keys(S.en).filter(x => !all.includes(x)).join());
 }

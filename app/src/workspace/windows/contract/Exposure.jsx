@@ -3,7 +3,7 @@
 import React from 'react';
 import { EmptyState, KpiBand, KpiTile, Meter, Section, Skeleton, StatusPill, Table, Th } from '../../../design/ui';
 import { addStrings } from '../../../i18n/index.js';
-import S from '../../../i18n/ws/contractExposure.js';
+import S from '../../../i18n/ws/contractExposure.json' with { type: 'json' };
 import { exposureFor, exposureByPeriod, exposureByScenario, exposureSummary, forecastOf, toExposureMilestones } from '../../../analysis/contract/exposure.js';
 import { milestoneView } from '../../../analysis/contract/view.js';
 import { baseOf, inputsFor } from '../../../analysis/timecost/model.js';

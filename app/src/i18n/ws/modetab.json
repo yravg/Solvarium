@@ -1,0 +1,42 @@
+{
+  "en": {
+    "ws.hdr.g_mode": "Mode",
+    "ws.hdr.h_mode": "Choose the app type you work in: Solvarium, Primavera P6, Spider Project or PlanLab",
+    "ws.mode.aria": "Mode",
+    "ws.mode.chip_tip": "Current mode",
+    "ws.mode.solvarium": "Solvarium",
+    "ws.mode.d_solvarium": "The Solvarium screens and ribbon, as they are today.",
+    "ws.mode.p6": "Primavera P6",
+    "ws.mode.d_p6": "Work the way a Primavera P6 user does.",
+    "ws.mode.note_p6": "The P6 menu bar arrives with P6 Mode (PM-002). Open Layout lists the Primavera P6 group.",
+    "ws.mode.spider": "Spider Project",
+    "ws.mode.d_spider": "Work the way a Spider Project user does.",
+    "ws.mode.note_spider": "Spider Project menus take the tab row; the Solvarium menu at their end leads back. Open Layout lists the Spider Project group.",
+    "ws.mode.planlab": "PlanLab",
+    "ws.mode.d_planlab": "PlanLab parity and the PlanLab Gantt timeline.",
+    "ws.mode.a_layout": "Open Layout",
+    "ws.mode.a_sched": "Scheduling options (F19)",
+    "ws.mode.a_parity": "PlanLab parity",
+    "ws.mode.a_timeline": "PlanLab Gantt timeline"
+  },
+  "id": {
+    "ws.hdr.g_mode": "Mode",
+    "ws.hdr.h_mode": "Pilih jenis aplikasi yang Anda gunakan: Solvarium, Primavera P6, Spider Project atau PlanLab",
+    "ws.mode.aria": "Mode",
+    "ws.mode.chip_tip": "Mode saat ini",
+    "ws.mode.solvarium": "Solvarium",
+    "ws.mode.d_solvarium": "Layar dan ribbon Solvarium, seperti sekarang.",
+    "ws.mode.p6": "Primavera P6",
+    "ws.mode.d_p6": "Bekerja seperti pengguna Primavera P6.",
+    "ws.mode.note_p6": "Menu bar P6 hadir bersama P6 Mode (PM-002). Open Layout menampilkan grup Primavera P6.",
+    "ws.mode.spider": "Spider Project",
+    "ws.mode.d_spider": "Bekerja seperti pengguna Spider Project.",
+    "ws.mode.note_spider": "Menu Spider Project mengisi baris tab; menu Solvarium di ujungnya membawa kembali. Open Layout menampilkan grup Spider Project.",
+    "ws.mode.planlab": "PlanLab",
+    "ws.mode.d_planlab": "Kesetaraan PlanLab dan timeline Gantt PlanLab.",
+    "ws.mode.a_layout": "Buka tata letak",
+    "ws.mode.a_sched": "Opsi penjadwalan (F19)",
+    "ws.mode.a_parity": "Kesetaraan PlanLab",
+    "ws.mode.a_timeline": "Timeline Gantt PlanLab"
+  }
+}

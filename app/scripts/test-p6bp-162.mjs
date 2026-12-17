@@ -10,7 +10,7 @@ import { runSpiderLevel, levelledForApp } from '../src/analysis/parity/spiderLev
 import { remainingLaborGrid } from '../src/workspace/p6bp/remainingGrid.js';
 import { SKIPPED, presetById } from '../src/workspace/p6bp/layouts.js';
 import { DEFAULT_SETTINGS, normalizeSettings } from '../src/analysis/gantt/settings.js';
-import strings from '../src/i18n/ws/p6bp162.js';
+import strings from '../src/i18n/ws/p6bp162.json' with { type: 'json' };
 
 let n = 0;
 const ok = (c, m) => { assert.ok(c, m); n++; };

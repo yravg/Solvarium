@@ -20,7 +20,7 @@ import { SPIDER_SCRIPT_SCOPES, scopeTier } from './manifest.js';
 import { runRoutine, routinesForEvents, tierRank } from '../workspace/logic/routines.js';
 import { createGuard } from '../workspace/logic/bindingsCore.js';
 import { addStrings } from '../i18n/index.js';
-import strings from '../i18n/ws/plgpol.js';
+import strings from '../i18n/ws/plgpol.json' with { type: 'json' };
 addStrings(strings);
 
 export const UNATTENDED_TIER = 'T1';

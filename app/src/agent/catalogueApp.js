@@ -8,8 +8,8 @@ import { MENU } from '../workspace/logic/homeMenu.js';
 import { MAIN_TABS } from '../workspace/logic/headerNav.js';
 import { paneFeature } from '../workspace/logic/homePane.js';
 import { allEntries } from '../workspace/logic/whatsNew.js';
-import home from '../i18n/ws/home.js';
-import S from '../i18n/ws/catalogue.js';
+import home from '../i18n/ws/home.json' with { type: 'json' };
+import S from '../i18n/ws/catalogue.json' with { type: 'json' };
 
 export function appCatalogue(app, lang, strings = null, features = app.wsFeatures ? app.wsFeatures() : []) {
   let commands = [];

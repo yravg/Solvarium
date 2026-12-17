@@ -7,7 +7,7 @@ import { Btn, useAppRev, downloadBytes } from './c08kit.jsx';
 import { FilePick, muted, Err } from './fieldkit.jsx';
 import { sizeProblem } from '../../io/uploadGuard.js';
 import { addStrings } from '../../i18n/index.js';
-import pdfcraft from '../../i18n/ws/pdfcraft.js';
+import pdfcraft from '../../i18n/ws/pdfcraft.json' with { type: 'json' };
 import * as P from '../logic/pdfcraftBridge.js';
 addStrings(pdfcraft);
 

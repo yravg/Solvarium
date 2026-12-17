@@ -8,7 +8,7 @@ import { readField, addFindings, fieldData, twinsOf } from '../logic/fieldView.j
 import { sizeProblem } from '../../io/uploadGuard.js';
 import { hostPick } from '../logic/hostView.js';
 import { addStrings } from '../../i18n/index.js';
-import gridcraft from '../../i18n/ws/gridcraft.js';
+import gridcraft from '../../i18n/ws/gridcraft.json' with { type: 'json' };
 addStrings(gridcraft);
 
 // the add-in's Extract menu picks one extractor (props.cmd); standalone the picker takes all three

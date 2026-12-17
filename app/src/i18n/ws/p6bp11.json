@@ -1,0 +1,28 @@
+{
+  "en": {
+    "ws.p6bp11.open": "Open Layout",
+    "ws.p6bp11.export": "Export P6 layout (.plf)...",
+    "ws.p6bp11.plf_hd": "P6 layout file",
+    "ws.p6bp11.word": "Layout",
+    "ws.p6bp11.sample": "Try the sample layout",
+    "ws.p6bp11.howto": "Import and Export are in this menu and in File.",
+    "ws.p6bp11.save_as": "Save Layout As...",
+    "ws.p6bp11.prompt": "Would you like to save the changes to this layout?",
+    "ws.p6bp11.yes": "Yes",
+    "ws.p6bp11.no": "No",
+    "ws.p6bp11.cancel": "Cancel"
+  },
+  "id": {
+    "ws.p6bp11.open": "Buka tata letak",
+    "ws.p6bp11.export": "Ekspor tata letak P6 (.plf)...",
+    "ws.p6bp11.plf_hd": "Berkas tata letak P6",
+    "ws.p6bp11.word": "Tata letak",
+    "ws.p6bp11.sample": "Coba tata letak contoh",
+    "ws.p6bp11.howto": "Impor dan Ekspor ada di menu ini dan di menu Berkas.",
+    "ws.p6bp11.save_as": "Simpan tata letak sebagai...",
+    "ws.p6bp11.prompt": "Would you like to save the changes to this layout?",
+    "ws.p6bp11.yes": "Yes",
+    "ws.p6bp11.no": "No",
+    "ws.p6bp11.cancel": "Cancel"
+  }
+}

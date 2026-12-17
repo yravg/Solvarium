@@ -6,7 +6,7 @@
 // render mode and opacity. Building Explorer and properties fill in step 4. The IFC engine runs in its own worker (bim/ifcClient.js).
 import React from 'react';
 import { tr, addStrings, useLocale } from '../../i18n/index.js';
-import strings from '../../i18n/ws/bim.js';
+import strings from '../../i18n/ws/bim.json' with { type: 'json' };
 import { G } from '../shell/glyphs.jsx';
 import { downloadFile } from '../../util/download.js';
 import { BIM_RIBBON, APP_MENU, DOCKS, VIEW_TABS, VIEW_TOOLS, cleanLayout, DEFAULT_LAYOUT, LAYOUT_KIND } from '../logic/bimRibbon.js';

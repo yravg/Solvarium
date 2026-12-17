@@ -8,7 +8,7 @@ import { primaryIndex, cardFromRow, cardsFromTable, projectSpan, barPct, rowCrit
 import { MAIN_TABS } from '../src/workspace/logic/headerNav.js';
 import { initialSide, sideOnChat, sideOnShow, sideOnHide } from '../src/workspace/logic/homeSide.js';
 import { createPanels } from '../src/workspace/logic/panels.js';
-import strings from '../src/i18n/ws/phone.js';
+import strings from '../src/i18n/ws/phone.json' with { type: 'json' };
 
 test('form factor: phone under 600, tablet 600-1023, desktop from 1024', () => {
   assert.equal(PHONE_QUERY, '(max-width: 599px)');

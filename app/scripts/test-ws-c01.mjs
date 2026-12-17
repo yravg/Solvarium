@@ -835,7 +835,7 @@ section('T-08 cost components per component, materials plan');
 section('T-08 r2 assigned-as options');
 {
   const CR = await import('../src/workspace/logic/crews.js'), { assignAsOptions } = await import('../src/workspace/logic/f01Plan.js');
-  const m = (await import('../src/i18n/ws/c01.js')).default;
+  const m = (await import('../src/i18n/ws/c01.json', { with: { type: 'json' } })).default;
   ok(m.en['ws.f01.err_load'] === 'Load must be between 0 and 100.' && m.id['ws.f01.err_load'], 'board text for a Load out of range, en + id');
   let Q = CR.addCrew(P0, { code: 'CRW1', name: 'Dig crew', members: [{ kind: 'R', code: 'EXC', units: 1, load: 100 }] }).project;
   Q = CR.setSkill(Q, { code: 'SK1', name: 'Diggers', type: 'quantity', members: [{ res: 'EXC', priority: 1, load: 100 }] }).project;

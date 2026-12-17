@@ -11,7 +11,7 @@ import { allows } from '../../plugins/policy.js';
 import { loadPolicy, devicePolicy, onPolicy, orgStore } from '../../plugins/orgStore.js';
 import { sharedRegistry } from '../../plugins/extBoot.js';
 import { addStrings } from '../../i18n/index.js';
-import strings from '../../i18n/ws/plgdev.js';
+import strings from '../../i18n/ws/plgdev.json' with { type: 'json' };
 import { Btn, Callout, Chip, Row, Lab, copyText } from './c11kit.jsx';
 import F170Editor from './F170Editor.jsx';
 import F170Panes from './F170Panes.jsx';

@@ -1,0 +1,16 @@
+{
+  "en": {
+    "ws.uiam.hotkeys": "Hotkeys",
+    "ws.uiam.hk_opens": "opens F28, Hotkeys tab",
+    "ws.uiam.api": "API description",
+    "ws.uiam.news": "What's new",
+    "ws.uiam.support": "Support"
+  },
+  "id": {
+    "ws.uiam.hotkeys": "Pintasan",
+    "ws.uiam.hk_opens": "membuka F28, tab Pintasan",
+    "ws.uiam.api": "Deskripsi API",
+    "ws.uiam.news": "Yang baru",
+    "ws.uiam.support": "Dukungan"
+  }
+}

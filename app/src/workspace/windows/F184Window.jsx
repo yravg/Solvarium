@@ -4,7 +4,7 @@
 // Store's own. Works offline: the registry is this browser's (plugins/localRegistry.js). props.make: a Make a mod draft (MOD-009, views/mods/ModDraft.jsx).
 import React from 'react';
 import { tr, addStrings, useLocale, getLocale } from '../../i18n/index.js';
-import strings from '../../i18n/ws/mods.js';
+import strings from '../../i18n/ws/mods.json' with { type: 'json' };
 import { sharedRegistry } from '../../plugins/extBoot.js';
 import { isMod, pointsOf, modTier, readSafe, writeSafe } from '../../plugins/modsCore.js';
 import { modErrors, onMods, clearModError } from '../../plugins/modHost.js';

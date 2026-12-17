@@ -6,7 +6,7 @@
 import React from 'react';
 import { tr } from '../../i18n/index.js';
 import { addStrings } from '../../i18n/index.js';
-import strings from '../../i18n/ws/pl3c.js';
+import strings from '../../i18n/ws/pl3c.json' with { type: 'json' };
 import { auditOrg, auditUser } from '../../projects/auditLog.js';
 import { useRole } from '../../projects/role.js';
 import * as AC from '../logic/access.js';

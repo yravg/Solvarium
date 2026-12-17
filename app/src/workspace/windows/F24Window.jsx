@@ -11,7 +11,7 @@ import { openEndSets } from '../../analysis/gantt/filters.js';
 import { lookahead, lookaheadSheet, WEEKS } from '../../analysis/lookahead/lookahead.js';
 import { writeXlsx, download, XLSX_MIME } from '../../analysis/quality/xlsx.js';
 import { addStrings } from '../../i18n/index.js';
-import p6Wave3a from '../../i18n/ws/p6Wave3a.js';
+import p6Wave3a from '../../i18n/ws/p6Wave3a.json' with { type: 'json' };
 addStrings(p6Wave3a);
 
 const DAY0 = Date.UTC(2024, 6, 15);

@@ -142,7 +142,7 @@ console.log('Part I-07: sample datasets for ctl, sdpm, finmat');
   const TU = await import('../src/workspace/logic/tutorials.js');
   const { spiderToProject } = await import('../src/io/spider.js');
   const { spiderAnalysis } = await import('../src/analysis/parity/api.js');
-  const { default: c01 } = await import('../src/i18n/ws/c01.js');
+  const { default: c01 } = await import('../src/i18n/ws/c01.json', { with: { type: 'json' } });
   const iso = (ms) => new Date(ms).toISOString().slice(0, 16).replace('T', ' ');
   const load = (key, i = 0) => spiderToProject(JSON.parse(S.SAMPLES[key].files()[i].text)).project;
   eq(S.SAMPLES.ctl.files().map(f => f.name), ['sample-ctl-m1.json', 'sample-ctl-m2.json', 'sample-ctl-m3.json', 'sample-ctl-m4.json'], 'ctl: four update files');
@@ -170,7 +170,7 @@ console.log('Part I-08: F36 category rail and per-row reference books');
   const C = await import('../src/workspace/logic/compare.js');
   const { riverside, edit } = await import('./forensics-fixture.mjs');
   const { defaultFieldSettings } = await import('../src/analysis/forensics/diff.js');
-  const { default: imex } = await import('../src/i18n/ws/imex.js');
+  const { default: imex } = await import('../src/i18n/ws/imex.json', { with: { type: 'json' } });
   const base = riverside();
   const mk = (ext) => edit(base, (q) => { q.ext = ext; });
   const A = mk({ F32: { components: [{ id: 'C1', code: 'C1', name: 'Cable', basis: 'hour', unitCost: 10 }], entries: [], periods: {} }, F59: { materials: [{ id: 'M1', code: 'CEM', name: 'Cement', unit: 't', price: 100 }], sets: [], centres: [], prices: {}, entries: [] } });
@@ -219,7 +219,7 @@ console.log('Part I-08: F36 category rail and per-row reference books');
 console.log('Part I-03: import from text');
 {
   const T = await import('../src/workspace/logic/importText.js');
-  const { default: imex } = await import('../src/i18n/ws/imex.js');
+  const { default: imex } = await import('../src/i18n/ws/imex.json', { with: { type: 'json' } });
   const base = E.buildFromSMText(readFileSync(join(app, 'public/uploads/j30.sm/j3010_1.sm'), 'utf8'), 'Fixture');
   const res0 = (base.resources || [])[0].id, day0 = Date.UTC(2026, 9, 12), ctx = { E, day0 };
   const exist = base.activities[2].id;
@@ -342,7 +342,7 @@ console.log('Part I-04: MSP UID key, WBS to code, re-import summary');
   eq(mspReading(new TextEncoder().encode(xml(task(1, 'Civil', '1', 1, 1) + task(2, 'Pile', '1.1', 2, 0)))), 3, 'reading line: counts the Task elements of an MSP file');
   eq(mspReading(new TextEncoder().encode('<x/>')), null, 'reading line: a file that is not MSP XML has no count');
   const need = ['ws.imx.mm_h1', 'ws.imx.mm_k_id', 'ws.imx.mm_k_uid', 'ws.imx.mm_k_name', 'ws.imx.mm_h2', 'ws.imx.mm_h3', 'ws.imx.mm_matched', 'ws.imx.mm_new', 'ws.imx.mm_absent', 'ws.imx.mm_conflicts', 'ws.imx.mm_no_uid_now', 'ws.imx.mm_uid_missing', 'ws.imx.mm_uid_twice', 'ws.imx.mm_uid_twice_off', 'ws.imx.mm_viewer', 'ws.imx.mm_reading', 'ws.imx.mm_field_assumed'];
-  const imex = await import('../src/i18n/ws/imex.js').then(m => m.default || m);
+  const imex = await import('../src/i18n/ws/imex.json', { with: { type: 'json' } }).then(m => m.default || m);
   ok(need.every(k => imex.en[k] && imex.id[k]), 'EN + ID strings of the MSP match card');
 }
 
@@ -371,7 +371,7 @@ console.log('Part I-06: web viewer site model');
   ok(code.length === 12 && !/[0O1lI]/.test(code), 'an access code has no look-alike characters');
   ok(W.accessCode().length === 12 && W.accessCode() !== W.accessCode(), 'a real code is 12 characters and differs every time');
   eq([W.siteSlug('Bridge Plan 2027!'), W.siteSlug('  '), W.siteSlug('A'), W.siteSlug('x'.repeat(80)).length], ['bridge-plan-2027', 'plan', 'ax', 40], 'the address from a project name');
-  const imex = await import('../src/i18n/ws/imex.js').then(m => m.default || m);
+  const imex = await import('../src/i18n/ws/imex.json', { with: { type: 'json' } }).then(m => m.default || m);
   ok(['ws.imx.hv_title', 'ws.imx.hv_publish', 'ws.imx.hv_fetch', 'ws.imx.hv_no_server', 'ws.imx.hv_intro', 'ws.imx.hv_codes_note', 'ws.imx.hv_assumed'].every(k => imex.en[k] && imex.id[k]), 'EN + ID strings of the viewer section');
 }
 
@@ -390,7 +390,7 @@ console.log('Part I-09: XER field parity (measured) and IFC 4D binding');
   eq(['notes', 'steps', 'asgcost', 'actcost', 'sched'].map(k => st[k]), Array(5).fill('dropped'), 'notes, steps, cost per assignment, actual cost and scheduling options are not written by a fresh export');
   const again = XP.xerParity({ E });
   eq(again.rows, r.rows, 'the measurement is repeatable');
-  const imex = await import('../src/i18n/ws/imex.js').then(m => m.default || m);
+  const imex = await import('../src/i18n/ws/imex.json', { with: { type: 'json' } }).then(m => m.default || m);
   ok(XP.CATALOG.every(c => imex.en['ws.imx.xp_f_' + c.id] && imex.id['ws.imx.xp_f_' + c.id]), 'every parity row has an EN + ID label');
   ok(['activity', 'rate', 'notes', 'steps', 'asgcost', 'actcost', 'sched', 'udf', 'codes'].every(k => imex.en['ws.imx.xp_n_' + k] && imex.id['ws.imx.xp_n_' + k]), 'every row note has EN + ID text');
 }
@@ -427,7 +427,7 @@ console.log('Part I-09: XER field parity (measured) and IFC 4D binding');
   { const body = step(["#1=IFCPILE('g1',$,'P:1',$);"]) + ' '.repeat(300000), pcts = [];
     const got = await B.readTextProgress(new Blob([body]), p => pcts.push(p));
     eq([got === body, pcts[pcts.length - 1], pcts.every((p, i) => !i || p >= pcts[i - 1])], [true, 100, true], 'readTextProgress returns the whole text and reports a rising percent that ends at 100'); }
-  const imex = await import('../src/i18n/ws/imex.js').then(m => m.default || m);
+  const imex = await import('../src/i18n/ws/imex.json', { with: { type: 'json' } }).then(m => m.default || m);
   ok(/nothing is uploaded/.test(imex.en['ws.imx.if_none']) && /export IFC4/i.test(imex.en['ws.imx.if_schema_bad']) && /\{mb\}/.test(imex.en['ws.imx.if_big_to']) && /\{size\}/.test(imex.en['ws.imx.if_reading']), 'board texts: empty state says nothing is uploaded, schema error advises IFC4, reading line');
   ok(['if_reading', 'if_reading_bar', 'xp_ref', 'xp_n_activity'].every(k => imex.en['ws.imx.' + k] && imex.id['ws.imx.' + k]), 'EN + ID strings of the I-09 loading state and head tag');
   ok(['if_title', 'if_open', 'if_auto', 'if_intro', 'if_none', 'if_assumed', 'if_bad', 'if_big', 'if_tiles', 'xp_title', 'xp_intro', 'xp_tab_export', 'xp_tab_ifc'].every(k => imex.en['ws.imx.' + k] && imex.id['ws.imx.' + k]), 'EN + ID strings of the I-09 screens');

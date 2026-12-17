@@ -6,8 +6,8 @@
 import { readFileSync, readdirSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { listings, view, counts, kindOf, tierOf, CATEGORIES, WORKS_WITH, NAVS, SORTS, MAKERS, COMING, placesOf } from '../src/plugins/storeModel.js';
-import strings from '../src/i18n/ws/plgstore.js';
-import rs from '../src/i18n/ws/research.js';
+import strings from '../src/i18n/ws/plgstore.json' with { type: 'json' };
+import rs from '../src/i18n/ws/research.json' with { type: 'json' };
 
 let pass = 0, fail = 0;
 const ok = (c, m) => { if (c) pass++; else { fail++; console.log('FAIL  ' + m); } };

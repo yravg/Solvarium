@@ -69,11 +69,9 @@ for (const r of allDdRows) {
 }
 ok([...featIcons.values()].every(set => set.size === 1), 'PM-026: no feature maps to two different icon ids');
 
-const w2 = src('i18n/ws/w2.js');
+const w2 = JSON.parse(src('i18n/ws/w2.json'));
 for (const k of ['ws.rb.menus_aria', 'ws.rb.menus_tip', 'ws.rb.c_menus']) {
-  const line = w2.split('\n').find(l => l.includes("['" + k + "'"));
-  const parts = line ? line.split("', '") : [];
-  ok(!!line && parts.length >= 3 && parts[1].trim() && parts[2].trim(), k + ' has an EN and an ID string');
+  ok(!!(w2.en[k] && w2.en[k].trim() && w2.id[k] && w2.id[k].trim()), k + ' has an EN and an ID string');
 }
 // QA (w4): the import summary card (z-index 300, top right) used to sit over the Menus dropdown and hide Project..Help until the card was closed
 const zOf = (css, sel) => +((css.split('\n').find(l => l.startsWith(sel + ' {')) || '').match(/z-index:\s*(\d+)/) || [])[1];

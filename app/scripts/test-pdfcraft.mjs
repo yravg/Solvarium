@@ -81,7 +81,7 @@ const w = (await import('../src/workspace/features/F199.js')).default;
 ok(w.id === 'F199' && ['pdf', 'pdfcraft', 'edit pdf', 'sign', 'ocr'].every(k => w.keywords.includes(k)), 'F199 answers to pdf, pdfcraft, edit pdf, sign, ocr');
 const { CATALOG } = await import('../src/workspace/catalog.js');
 ok(CATALOG.filter(c => c.id === 'F199').length === 1, 'one catalog row');
-const strings = (await import('../src/i18n/ws/pdfcraft.js')).default;
+const strings = (await import('../src/i18n/ws/pdfcraft.json', { with: { type: 'json' } })).default;
 ok(Object.values(strings.en).every(Boolean) && Object.keys(strings.en).join() === Object.keys(strings.id).join(), 'English and Indonesian carry the same keys');
 
 console.log('pdfcraft: ' + n + ' checks ok');

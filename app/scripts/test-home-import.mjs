@@ -8,7 +8,7 @@ import * as I from '../src/workspace/logic/homeImport.js';
 import { readSchedule } from '../src/io/readSchedule.js';
 import { sizeProblem } from '../src/io/uploadGuard.js';
 import { tr } from '../src/i18n/index.js';
-import home from '../src/i18n/ws/home.js';
+import home from '../src/i18n/ws/home.json' with { type: 'json' };
 
 let fails = 0;
 const ok = (c, m) => { if (!c) fails++; console.log((c ? 'PASS  ' : 'FAIL  ') + m); };

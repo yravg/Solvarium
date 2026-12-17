@@ -5,7 +5,7 @@ import { normalizeSettings, ZOOMS, PANELS, PANE_H } from '../../analysis/gantt/s
 import { withPanes, paneEdit } from '../../analysis/gantt/diagrams.js';
 import { PALETTE_KEYS, paletteOf, dcmaCounts, beamOf, spiderPresetOf, legendSchemeOf, compareHex, paletteLayers, paperContrast, LOW_CONTRAST, CHART_PAPER, spiderKnown, canApplySpider, applySpider, lowContrastKeys, rgbToHex, lineColorsOf } from '../logic/ganttPanes.js';
 import { addStrings } from '../../i18n/index.js';
-import strings from '../../i18n/ws/ugw.js';
+import strings from '../../i18n/ws/ugw.json' with { type: 'json' };
 import { Seg, Field, NumInput, Badge, Section, WinFrame, C, mono, inputStyle, thStyle, tdStyle, useAppRev, isViewer } from './c03ui.jsx';
 import css from './f07.css?inline';
 import { injectCss } from './injectCss.js';

@@ -4,7 +4,7 @@
 // #tab=tutorials page (props.page).
 import React from 'react';
 import { tr, addStrings } from '../../i18n/index.js';
-import strings from '../../i18n/ws/tutorials.js';
+import strings from '../../i18n/ws/tutorials.json' with { type: 'json' };
 import { Input, Field, FilterChips, Section, StatusPill, EmptyState, Skeleton } from '../../design/ui/index.jsx';
 import { G } from '../shell/glyphs.jsx';
 import * as GL from '../../tutorials/gallery.js';

@@ -7,7 +7,7 @@ import * as H from '../src/chat/homeChat.js';
 import * as R from '../src/chat/runs.js';
 import { createSessions } from '../src/agent/sessions.js';
 import { PRESETS } from '../src/agent/presets.js';
-import chat from '../src/i18n/ws/chat.js';
+import chat from '../src/i18n/ws/chat.json' with { type: 'json' };
 
 let fails = 0, n = 0;
 const ok = (c, m) => { n++; if (!c) fails++; console.log((c ? 'PASS  ' : 'FAIL  ') + m); };

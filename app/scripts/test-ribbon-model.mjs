@@ -7,7 +7,7 @@ import { loadFeatures } from './lib-workspace.mjs';
 import { ribbonModel, MODEL, MODEL_TOOLS, MODEL_BARS } from '../src/workspace/logic/ribbon.js';
 import { GROUPS, BAR_GROUPS } from '../src/workspace/logic/headerNav.js';
 import { P6_ICONS } from '../src/workspace/logic/p6Icons.js';
-import w2 from '../src/i18n/ws/w2.js';
+import w2 from '../src/i18n/ws/w2.json' with { type: 'json' };
 
 let fails = 0;
 const ok = (c, m) => { console.log((c ? '  ok ' : '  FAIL ') + m); if (!c) fails++; };

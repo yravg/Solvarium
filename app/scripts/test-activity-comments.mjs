@@ -6,14 +6,14 @@ import { mkdtempSync, rmSync, writeFileSync, readFileSync } from 'node:fs';
 import { join, dirname } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { collabClient, targetOf, scheduleKey, threads } from '../src/workspace/logic/collab.js';
-import ws from '../src/i18n/ws/pl4g.js';
+import ws from '../src/i18n/ws/pl4g.json' with { type: 'json' };
 
 let n = 0; const ok = (c, m) => { assert.ok(c, m); n++; }; const eq = (a, b, m) => { assert.deepEqual(a, b, m); n++; };
 const here = dirname(fileURLToPath(import.meta.url)), tmp = mkdtempSync(join(here, '../node_modules/.sm-acom-'));
 process.on('exit', () => rmSync(tmp, { recursive: true, force: true }));
 const p = (x) => JSON.stringify(join(here, x).replace(/\\/g, '/'));
 writeFileSync(join(tmp, 'c.jsx'), `import React from 'react'; import { renderToStaticMarkup } from 'react-dom/server'; import C from ${p('../src/workspace/shell/ActivityComments.jsx')};
-import { addStrings } from ${p('../src/i18n/index.js')}; import s from ${p('../src/i18n/ws/pl4g.js')}; addStrings(s);
+import { addStrings } from ${p('../src/i18n/index.js')}; import s from ${p('../src/i18n/ws/pl4g.json')} with { type: 'json' }; addStrings(s);
 export const render = (props) => renderToStaticMarkup(React.createElement(C, props));`);
 await build({ entryPoints: [join(tmp, 'c.jsx')], bundle: true, format: 'esm', platform: 'node', outfile: join(tmp, 'c.mjs'), jsx: 'automatic', external: ['react', 'react/*', 'react-dom', 'react-dom/*'], logLevel: 'silent' });
 const C = await import(pathToFileURL(join(tmp, 'c.mjs')).href);

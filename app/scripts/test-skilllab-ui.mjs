@@ -88,7 +88,7 @@ console.log('— strings —');
 ok(missing.size === 0, 'every rendered string key resolves in English', [...missing].join(', '));
 {
   const en = Object.keys(M.TABLES.en).filter(k => /^ws\.(skilllab|quality)\./.test(k));
-  const lab = (await import(pathToFileURL(join(here, '../src/i18n/ws/skilllab.js')).href)).default, q = (await import(pathToFileURL(join(here, '../src/i18n/ws/quality.js')).href)).default;
+  const lab = (await import(pathToFileURL(join(here, '../src/i18n/ws/skilllab.json')).href, { with: { type: 'json' } })).default, q = (await import(pathToFileURL(join(here, '../src/i18n/ws/quality.json')).href, { with: { type: 'json' } })).default;
   const idOk = [lab, q].every(t => Object.keys(t.en).every(k => typeof t.id[k] === 'string' && t.id[k].trim()));
   const slots = (s) => (s.match(/\{\w+\}/g) || []).sort().join();
   const slotOk = [lab, q].every(t => Object.keys(t.en).every(k => slots(t.en[k]) === slots(t.id[k])));

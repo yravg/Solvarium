@@ -9,7 +9,7 @@
 // ASSUMED: a "before" trigger fires when the action starts and does not hold it back (the calculation / the baseline save go on at once); a binding never fires on the
 // Bindings window itself (F71) so a proposal that opens it cannot raise the next event.
 import { addStrings } from '../../i18n/index.js';
-import sbind from '../../i18n/ws/sbind.js';
+import sbind from '../../i18n/ws/sbind.json' with { type: 'json' };
 import { bindingsOf, rank, createGuard, fire } from './bindingsCore.js';
 import { runProposal } from './scriptBindings.js';
 import { visibleScripts } from './scriptLib.js';

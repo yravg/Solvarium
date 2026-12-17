@@ -10,7 +10,7 @@ import { memoryMailer } from '../../server/auth.mjs';
 import { openRemoteStorage } from '../src/projects/remoteStorage.js';
 import { orgRequest, collabClient, liveChannel, savedByOther, LIVE_EVENTS } from '../src/workspace/logic/collab.js';
 import { ROUTES } from '../src/workspace/logic/hostedApi.js';
-import pl3c from '../src/i18n/ws/pl3c.js';
+import pl3c from '../src/i18n/ws/pl3c.json' with { type: 'json' };
 
 let fails = 0, n = 0;
 const ok = (c, m) => { n++; console.log((c ? '  ✓ ' : '  ✗ ') + m); if (!c) fails++; };

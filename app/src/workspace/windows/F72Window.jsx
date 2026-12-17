@@ -10,14 +10,14 @@ import * as ED from '../logic/lobEdit.js';
 import * as ZE from '../logic/zoneEdit.js';
 import { LOC_TEMPLATES, generateLocations, layoutsOf, snapshotLayout, applyLayout, removeLayout, renameLayout } from '../logic/lobAi.js';
 import { bestEffort } from '../../util/safe.js';
-import ui6 from '../../i18n/ws/ui6.js';
+import ui6 from '../../i18n/ws/ui6.json' with { type: 'json' };
 import { drivingPreds } from '../../analysis/forensics/windows.js';
 import { printHtml } from './c08kit.jsx';
 import { addStrings } from '../../i18n/index.js';
-import strings from '../../i18n/ws/pl2o.js';
-import ugw from '../../i18n/ws/ugw.js';
+import strings from '../../i18n/ws/pl2o.json' with { type: 'json' };
+import ugw from '../../i18n/ws/ugw.json' with { type: 'json' };
 import { Seg, Field, NumInput, Badge, Section, WinFrame, inputStyle, C, mono, useAppRev, useViewer, thStyle, tdStyle } from './c03ui.jsx';
-import boards from '../../i18n/ws/boards.js';
+import boards from '../../i18n/ws/boards.json' with { type: 'json' };
 import { keyActivate } from '../../util/keyActivate.js';
 
 const fmtN = (v) => String(Math.round(v * 100) / 100).replace(/\B(?=(\d{3})+(?!\d))/g, ',');

@@ -7,7 +7,7 @@ import { transitLeg, distanceTable } from '../../analysis/xlg/tracks.js';
 import { vesselSource, rates, transitBar } from '../logic/xlgVessel.js';
 import { useAppRev, Sec, Btn } from './c04kit.jsx';
 import { addStrings } from '../../i18n/index.js';
-import strings from '../../i18n/ws/xlgvessel.js';
+import strings from '../../i18n/ws/xlgvessel.json' with { type: 'json' };
 addStrings(strings);
 
 const hm = (h) => { const m = Math.round(h * 60); return Math.floor(m / 60) + ' h ' + String(m % 60).padStart(2, '0') + ' min'; };

@@ -6,7 +6,7 @@
 import assert from 'node:assert/strict';
 import { readFileSync, readdirSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
-import c05 from '../src/i18n/ws/c05.js';
+import c05 from '../src/i18n/ws/c05.json' with { type: 'json' };
 import * as E from '../src/engine/engine.js';
 import * as SP from '../src/io/spider.js';
 import { BASE, act, link, build, sd, iso } from './spider-synth.mjs';

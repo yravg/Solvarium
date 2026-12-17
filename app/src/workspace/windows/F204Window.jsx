@@ -2,7 +2,7 @@ import React from 'react'; // F204 Feedback inbox: the shared inbox of yravg-ext
 import { makeFeedbackInbox } from '@yravg/extensions/ui/feedback-inbox';
 import '@yravg/extensions/ui/access-feedback.css';
 import { addStrings } from '../../i18n/index.js';
-import strings from '../../i18n/ws/feedback.js';
+import strings from '../../i18n/ws/feedback.json' with { type: 'json' };
 import { readAccount, pickOrg, savedOrg } from '../../projects/account.js';
 import { toCsv } from '../logic/feedbackCapture.js';
 import { solvariumAdapter } from '../logic/sharedAccessAdapter.js';

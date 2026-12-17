@@ -22,7 +22,7 @@ import F80Methods from './F80Methods.jsx';
 import { evalTotal, critRows, resultGuards, measures } from '../logic/boardsOpt.js';
 import { runHealth, dcmaHealthScore } from '../../agent/dcma.js';
 import { addStrings } from '../../i18n/index.js';
-import boards from '../../i18n/ws/boards.js';
+import boards from '../../i18n/ws/boards.json' with { type: 'json' };
 
 addStrings(boards);
 const BUDGET_S = 1.5; // the run time before S13, wall clock: the result can differ between machines
