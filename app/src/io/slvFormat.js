@@ -3,7 +3,7 @@ import { safeUnzip } from './safeZip.js';
 import { engineApi } from '../engine/engineApi.js';
 
 export const SLV_MIME = 'application/vnd.solvarium.slv+zip';
-export const SLV_EXT = '.slv';
+const SLV_EXT = '.slv';
 export const SLV_DOMAINS = [
   'project',
   'baselines',
@@ -37,7 +37,7 @@ function base64ToBytes(b64) {
 
 export function isSlvBytes(bytes, name = '') {
   const b = bytes instanceof Uint8Array ? bytes : new Uint8Array(bytes || 0);
-  const ext = String(name || '').toLowerCase().endsWith('.slv');
+  const ext = String(name || '').toLowerCase().endsWith(SLV_EXT);
   if (b.length >= 4 && b[0] === 0x50 && b[1] === 0x4B) {
     try {
       const files = safeUnzip(b);

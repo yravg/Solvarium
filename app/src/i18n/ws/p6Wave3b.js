@@ -152,6 +152,42 @@ const EN = {
   'ws.p6c.sec_layouts': 'Scheduling Layouts',
   'ws.p6c.visual_title': 'Visual Template & Layout Switcher',
   'ws.p6c.open_save_layout': 'Save / Open Layout...',
+  'ws.w3b.prog_line_active': 'Progress Line active (Data Date: Day {d})',
+  'ws.w3b.split_view': 'Split View',
+  'ws.w3b.split_mode': 'Split: {mode}',
+  'ws.w3b.view2_title': 'Activities View 2 (Independent Layout)',
+  'ws.w3b.act_table_v2': 'Activity Table (View 2)',
+  'ws.w3b.filter_v2': 'Filter View 2...',
+  'ws.w3b.filter_v2_aria': 'Filter secondary activity table',
+  'ws.w3b.sort_v2_aria': 'Sort View 2',
+  'ws.w3b.sort_id': 'Sort: ID',
+  'ws.w3b.sort_name': 'Sort: Name',
+  'ws.w3b.sort_dur': 'Sort: Duration',
+  'ws.w3b.sort_tf': 'Sort: Total Float',
+  'ws.w3b.rows_count': '{n} rows',
+  'ws.w3b.not_started': 'Not Started',
+  'ws.w3b.col_dur_d': 'Dur (d)',
+  'ws.w3b.col_status': 'Status',
 };
 
-export default { en: EN, id: { ...EN } };
+const ID = {
+  ...EN,
+  'ws.w3b.prog_line_active': 'Garis Progres aktif (Tanggal Data: Hari {d})',
+  'ws.w3b.split_view': 'Tampilan Terpisah',
+  'ws.w3b.split_mode': 'Pisah: {mode}',
+  'ws.w3b.view2_title': 'Aktivitas Tampilan 2 (Tata Letak Independen)',
+  'ws.w3b.act_table_v2': 'Tabel Aktivitas (Tampilan 2)',
+  'ws.w3b.filter_v2': 'Filter Tampilan 2...',
+  'ws.w3b.filter_v2_aria': 'Filter tabel aktivitas sekunder',
+  'ws.w3b.sort_v2_aria': 'Urutkan Tampilan 2',
+  'ws.w3b.sort_id': 'Urutkan: ID',
+  'ws.w3b.sort_name': 'Urutkan: Nama',
+  'ws.w3b.sort_dur': 'Urutkan: Durasi',
+  'ws.w3b.sort_tf': 'Urutkan: Total Float',
+  'ws.w3b.rows_count': '{n} baris',
+  'ws.w3b.not_started': 'Belum Dimulai',
+  'ws.w3b.col_dur_d': 'Dur (h)',
+  'ws.w3b.col_status': 'Status',
+};
+
+export default { en: EN, id: ID };
