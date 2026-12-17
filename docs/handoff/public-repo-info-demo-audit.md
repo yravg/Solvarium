@@ -19,8 +19,8 @@ Checks: cd app && nvm use && npm run test:rules && npm run typecheck && npm run 
 | Forbidden files removed from `yravg/Solvarium` `HEAD` | Done | 64 files removed (57 official P6/Spider demos + 7 private `chats/chat1..7.md` logs); replaced with clean-room Solvarium demos (`corridor_1..5.json`, `solvarium-p6/*.xer`) |
 | Automated clean-room guard added | Done | `app/scripts/test-clean-room-demos.mjs` wired into `npm run test:demo-files` (CI & FAST); scans all tracked files |
 | Public docs & GitHub About metadata enriched | Done | Rewrote `README.md`, added `CONTRIBUTING.md` and `SECURITY.md`, updated GitHub About descriptions & 10 topics on `yravg/Solvarium` and `yravg/Solvarium-project` |
-| License selection | Open (Owner decision) | No `LICENSE` file exists (`licenseInfo: null`, `engine-rs/Cargo.toml` has `license = "UNLICENSED"`); intentionally left for owner decision |
-| Git history scrubbing | Open (Owner decision) | Read-only audit complete below; never rewritten/force-pushed automatically |
+| License selection | Done | Apache-2.0 (`LICENSE`) + `LICENSE-BRAND.md` + `THIRD-PARTY-NOTICES.md`; aligned `engine-rs/Cargo.toml`, `engine-rs/crates/solvarium-desktop/Cargo.toml`, and `app/package.json` to `Apache-2.0` |
+| Git history scrubbing | In progress (Approved) | `yravg/Solvarium-project#1` merged (`8b8c07f63`); ready for `git-filter-repo` scrub after PR #83 merges |
 
 ## Provenance Table (`HEAD`)
 
