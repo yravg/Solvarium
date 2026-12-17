@@ -5,6 +5,7 @@
 import React, { useEffect, useState } from 'react';
 import { tr } from '../i18n/index.js';
 import { ROLES, setRole, roleFromMe } from '../projects/role.js';
+import { bestEffort } from '../util/safe.js';
 import './adminStrings.js';
 
 const getJson = async (url, opts) => {
@@ -75,7 +76,7 @@ export default function AccountSettings() {
   const [me, setMe] = useState(undefined); // undefined = loading, null = no account here
   const [members, setMembers] = useState({});
   const [msg, setMsg] = useState('');
-  const loadMembers = (org) => getJson(`/api/orgs/${org.id}/members`).then(list => setMembers(m => ({ ...m, [org.id]: list }))).catch(() => {});
+  const loadMembers = (org) => getJson(`/api/orgs/${org.id}/members`).then(list => setMembers(m => ({ ...m, [org.id]: list }))).catch(bestEffort('load org members'));
 
   useEffect(() => {
     let live = true;

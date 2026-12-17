@@ -42,7 +42,8 @@ const visit = (name, from, optional) => {
   const key = j.name + '@' + j.version;
   if (seen.has(key)) return;
   const license = lic(j);
-  seen.set(key, { name: j.name, version: j.version, license, cls: class_(license), url: (j.repository && (j.repository.url || j.repository)) || j.homepage || '' });
+  const cls = String(j.name || '').startsWith('@yravg/') ? 'first-party' : class_(license);
+  seen.set(key, { name: j.name, version: j.version, license, cls, url: (j.repository && (j.repository.url || j.repository)) || j.homepage || '' });
   for (const d of Object.keys(j.dependencies || {})) visit(d, dirname(p), false);
   for (const d of Object.keys(j.optionalDependencies || {})) visit(d, dirname(p), true);
 };

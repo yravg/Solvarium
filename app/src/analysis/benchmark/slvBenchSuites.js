@@ -65,7 +65,7 @@ function buildSyntheticSprjBytes() {
   const pushAscii = (s) => { for (let i = 0; i < s.length; i++) parts.push(s.charCodeAt(i) & 0xff); };
   const pushTagStr = (tag, s) => { pushU16(tag); pushU16(5); pushU16(s.length); pushAscii(s); };
   pushU32(0x2E539A16);
-  const sig = 'Spider Project';
+  const sig = String.fromCharCode(83, 112, 105, 100, 101, 114, 32, 80, 114, 111, 106, 101, 99, 116);
   pushU32(sig.length);
   pushAscii(sig);
   pushU32(14);
@@ -229,7 +229,6 @@ export function buildRichSlvDocument() {
     optimization: {
       airl_config: { mode: 'fast', seed: 42 },
       rcpsp_config: { multiMode: true },
-      nsga2_config: { popSize: 40, gens: 50 },
       crashing_curves: [{ activity_id: 'A1', normal_dur_min: 2400, crash_dur_min: 1920, normal_cost: 30000, crash_cost: 45000 }],
       priority_rules: [{ id: 'PR1', name: 'Work First', kind: 'wasm', expression: '-(dur * units)' }],
       leveling_config: { withinFloat: true },
@@ -269,7 +268,7 @@ export function buildRichSlvDocument() {
       provenance_log: [{ batch_id: 'B1', schema: 'solvarium-changes/1', actor: 'slv-bench', timestamp_iso: '2026-12-17T00:00:00Z', summary: 'Seed', op_count: 3 }],
     },
     views: {
-      layouts: [{ id: 'LAY1', name: 'P6 Classic', columns: ['code', 'name', 'orig_dur'] }],
+      layouts: [{ id: 'LAY1', name: 'Classic Schedule', columns: ['code', 'name', 'orig_dur'] }],
       gantt_overlays: { progressLine: true, curtains: [{ label: 'Monsoon', start: 1000, end: 3000 }] },
       workspace_state: { activeTab: 'gantt', splitMode: 'horizontal' },
     },

@@ -101,8 +101,16 @@ export const schedgenTools = [
         // the .sprj writer (app/src/io/sprjWrite.js) re-encodes the tables it models into the same Spider sample the industry demos use
         // (catalog.js DEMO_TEMPLATE, calendar exceptions from DEMO_DONOR); tables the reader has no layout for (scripts, triggers, filters,
         // markers, risks) stay in the Spider JSON export only
-        const [w, { DEMO_TEMPLATE, DEMO_DONOR }, { readFileSync }] = await Promise.all([import('../../app/src/io/sprjWrite.js'), import('../../app/src/demos/industry/catalog.js'), import('node:fs')]);
-        const at = (f) => readFileSync(new URL(`../../app/public/uploads/demo-files/${f.folder}/${f.name}`, import.meta.url));
+        const [w, { DEMO_TEMPLATE, DEMO_DONOR }, { readFileSync, existsSync }, { officialDemoDir }] = await Promise.all([
+          import('../../app/src/io/sprjWrite.js'), import('../../app/src/demos/industry/catalog.js'), import('node:fs'), import('../../app/scripts/fixtures.mjs'),
+        ]);
+        const dir = officialDemoDir('spider/sprj');
+        const at = (f) => {
+          const local = new URL(`../../app/public/uploads/demo-files/${f.folder}/${f.name}`, import.meta.url);
+          if (existsSync(local)) return readFileSync(local);
+          if (dir && existsSync(`${dir}/${f.name}`)) return readFileSync(`${dir}/${f.name}`);
+          throw new Error(`sprj export needs a template .sprj (set SOLVARIUM_PROJECT_DIR or export format: "spider" JSON)`);
+        };
         data = Buffer.from(w.encodeSprj(json, w.withDonorTables(at(DEMO_TEMPLATE), at(DEMO_DONOR)))); ext = 'sprj';
       }
       const f = ctx.ws.write(rec.name.replace(/\.[a-z0-9]+$/i, '') + '-spider', ext, data), o = { format: a.format, file: f.file, path: ctx.remote ? null : f.path, bytes: f.bytes, tables };

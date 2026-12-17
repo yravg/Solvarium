@@ -34,6 +34,8 @@ export const KEEP = {
   'src/schedgen/eval/holdout.js': 'T-GEN-01 SchedGen holdout split and gate cases; Node-side training (scripts/schedgen-train.mjs, bridge solv.gen.train, test-schedgen)',
   'src/schedgen/learn/ingest.js': 'T-GEN-01 SchedGen corpus reader (any format -> features input); Node-side training and the bridge (scripts/lib-schedgen.mjs)',
   'src/agent/samples/builderBriefs.js': 'SKA S5 golden builder briefs (synthetic); scripts/test-builder-accuracy.mjs and lib-builder-ratchet hold it',
+  'src/demos/industry/index.js': 'Node-side industry demo .sprj builder; browser uses demos/industry/browser.js (clean-room JSON), Node scripts/test-industry-demos.mjs holds index.js',
+  'src/io/sprjWrite.js': 'Node-side .sprj binary encoder used by server/bridge/schedgen.mjs, scripts/test-industry-demos.mjs, and scripts/test-rsf-w2a-parsers.mjs',
 };
 // Dead exports kept on purpose ('<file>:<name>').
 export const KEEP_EXPORTS = new Set([

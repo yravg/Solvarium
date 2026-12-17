@@ -405,7 +405,7 @@ const T = [
   ["ws.act.reject", "Reject", "Tolak"],
   ["ws.act.notify_settings", "Notification settings", "Pengaturan notifikasi"],
   ["ws.p6c.sec_chrome", "Chrome / Ribbon Style", "Gaya Chrome / Ribbon"],
-  ["ws.p6c.chrome_classic", "Classic P6 / OpenXER", "Klasik P6 / OpenXER"],
+  ["ws.p6c.chrome_classic", "Classic .xer", "Klasik .xer"],
   ["ws.p6c.chrome_modern", "Modern Solvarium", "Solvarium Modern"],
   ["ws.p6c.classic", "Classic", "Klasik"],
   ["ws.p6c.modern_short", "Modern", "Modern"],

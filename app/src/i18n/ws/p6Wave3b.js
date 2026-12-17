@@ -135,7 +135,7 @@ const EN = {
   'ws.p6c.theme': 'Theme',
   'ws.p6c.sec_skin': 'Skin',
   'ws.p6c.sec_chrome': 'Chrome / Ribbon Style',
-  'ws.p6c.chrome_classic': 'Classic P6 / OpenXER',
+  'ws.p6c.chrome_classic': 'Classic .xer',
   'ws.p6c.chrome_modern': 'Modern Solvarium',
   'ws.p6c.chrome_short': 'Chrome',
   'ws.p6c.sec_theme': 'Gantt Theme',
