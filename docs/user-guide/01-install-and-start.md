@@ -18,7 +18,12 @@ No account, no download, and no installation needed. Built-in clean-room demos a
 
 Every Windows download bundles the native `solvarium-server.exe` and the complete WebAssembly web app. You do **not** need Docker, Node.js, Rust, Git, WSL, or Administrator privileges.
 
-### A. Setup Wizard (`Solvarium-Setup.exe`)
+### A. Native Desktop App (`Solvarium-Desktop-Setup.exe` / `Solvarium-Desktop.msi`)
+
+1. Download **[Solvarium-Desktop-Setup.exe](https://github.com/yravg/Solvarium/releases/latest/download/Solvarium-Desktop-Setup.exe)** (NSIS installer) or **[Solvarium-Desktop.msi](https://github.com/yravg/Solvarium/releases/latest/download/Solvarium-Desktop.msi)** (MSI package).
+2. Run the installer to launch Solvarium in its own native standalone desktop window backed by the local `127.0.0.1` Rust server. Checksums are published in `SHA256SUMS-desktop.txt`.
+
+### B. Browser-Launcher Setup Wizard (`Solvarium-Setup.exe`)
 
 1. Download **[Solvarium-Setup.exe](https://github.com/yravg/Solvarium/releases/latest/download/Solvarium-Setup.exe)**.
 2. Double-click `Solvarium-Setup.exe`.
@@ -28,13 +33,13 @@ Every Windows download bundles the native `solvarium-server.exe` and the complet
 
 Re-launching the **Solvarium** shortcut while it is already running simply opens a new browser tab to the active local server. Use **Stop Solvarium** in the Start Menu (or `solvarium stop` in any terminal) to shut it down cleanly.
 
-### B. Portable ZIP (`Solvarium-Windows-Portable.zip`)
+### C. Portable ZIP (`Solvarium-Windows-Portable.zip`)
 
 1. Download **[Solvarium-Windows-Portable.zip](https://github.com/yravg/Solvarium/releases/latest/download/Solvarium-Windows-Portable.zip)** and extract it anywhere (including a USB drive).
 2. Double-click **`Start Solvarium.bat`** to start the local server and open Solvarium in your browser.
 3. Double-click **`Stop Solvarium.bat`** when you are finished.
 
-### C. PowerShell One-Liner (`install.ps1`)
+### D. PowerShell One-Liner (`install.ps1`)
 
 ```powershell
 irm https://raw.githubusercontent.com/yravg/Solvarium/main/install.ps1 | iex
@@ -58,7 +63,12 @@ solvarium uninstall  # Remove Solvarium (keeps local project data by default)
 
 ## macOS (Apple Silicon)
 
-### A. Installer DMG (`Solvarium-Mac.dmg`)
+### A. Native Desktop App (`Solvarium-Desktop-Mac.dmg`)
+
+1. Download **[Solvarium-Desktop-Mac.dmg](https://github.com/yravg/Solvarium/releases/latest/download/Solvarium-Desktop-Mac.dmg)**.
+2. Open the DMG and drag **Solvarium.app** into **Applications** to run Solvarium in its own standalone macOS window.
+
+### B. Browser-Launcher DMG (`Solvarium-Mac.dmg`)
 
 1. Download **[Solvarium-Mac.dmg](https://github.com/yravg/Solvarium/releases/latest/download/Solvarium-Mac.dmg)**.
 2. Open the DMG and drag **Solvarium.app** into **Applications**.
@@ -68,7 +78,7 @@ solvarium uninstall  # Remove Solvarium (keeps local project data by default)
 
 To stop the local server, open **Stop Solvarium.command** from the DMG or run `solvarium stop` if you also installed the CLI.
 
-### B. Terminal One-Liner (`install.sh`)
+### C. Terminal One-Liner (`install.sh`)
 
 ```sh
 curl -fsSL https://raw.githubusercontent.com/yravg/Solvarium/main/install.sh | sh
@@ -80,7 +90,23 @@ curl -fsSL https://raw.githubusercontent.com/yravg/Solvarium/main/install.sh | s
 
 ## Linux (x86_64)
 
-### Terminal One-Liner (`install.sh`)
+### A. Native Desktop App (`Solvarium-Desktop-x86_64.AppImage` / `Solvarium-Desktop-amd64.deb`)
+
+- **AppImage:** Download **[Solvarium-Desktop-x86_64.AppImage](https://github.com/yravg/Solvarium/releases/latest/download/Solvarium-Desktop-x86_64.AppImage)**, mark it executable (`chmod +x Solvarium-Desktop-x86_64.AppImage`), and launch.
+- **Debian / Ubuntu `.deb`:** Download **[Solvarium-Desktop-amd64.deb](https://github.com/yravg/Solvarium/releases/latest/download/Solvarium-Desktop-amd64.deb)** and install with `sudo apt install ./Solvarium-Desktop-amd64.deb`.
+
+### B. Browser-Launcher AppImage (`Solvarium-x86_64.AppImage`)
+
+Download **[Solvarium-x86_64.AppImage](https://github.com/yravg/Solvarium/releases/latest/download/Solvarium-x86_64.AppImage)** and run:
+
+```sh
+chmod +x Solvarium-x86_64.AppImage
+./Solvarium-x86_64.AppImage
+```
+
+Starts the bundled local Rust server on `127.0.0.1:33033` and opens Solvarium in your default browser (press `Ctrl+C` to stop cleanly).
+
+### C. Terminal One-Liner (`install.sh`) & Archive (`Solvarium-Linux-x86_64.tar.gz`)
 
 ```sh
 curl -fsSL https://raw.githubusercontent.com/yravg/Solvarium/main/install.sh | sh

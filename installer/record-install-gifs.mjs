@@ -149,9 +149,9 @@ function runLauncherCapture(launcherPath, command, env) {
 function readAppVersion() {
   try {
     const pkg = JSON.parse(fs.readFileSync(path.join(repoRoot, 'app', 'package.json'), 'utf8'));
-    return pkg.version || '1.2.0';
+    return pkg.version || '1.3.0';
   } catch {
-    return '1.2.0';
+    return '1.3.0';
   }
 }
 

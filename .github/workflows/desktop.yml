@@ -9,20 +9,58 @@ name: desktop
 #     WINDOWS_CERTIFICATE_PASSWORD (Authenticode), APPLE_CERTIFICATE (base64 .p12) + APPLE_CERTIFICATE_PASSWORD + APPLE_SIGNING_IDENTITY,
 #     APPLE_ID + APPLE_PASSWORD + APPLE_TEAM_ID (notarization). Details: engine-rs/README.md, "Desktop app".
 on:
+  push:
+    tags: ['v*']
   workflow_dispatch:
+    inputs:
+      publish_release:
+        description: Publish desktop installers to GitHub Release (only applies on manual dispatch; tags always publish)
+        type: boolean
+        default: false
+      release_tag:
+        description: Optional tag name for manual dispatch (defaults to app/package.json version)
+        type: string
+        default: ''
 permissions:
   contents: read
 
 concurrency:
   group: desktop-${{ github.ref }}
-  cancel-in-progress: true
+  cancel-in-progress: false
 
 env:
   RUST_TOOLCHAIN: 1.99.1
   TAURI_CLI: 2.12.3
 
 jobs:
+  meta:
+    name: Resolve version
+    runs-on: ubuntu-latest
+    outputs:
+      version: ${{ steps.ver.outputs.version }}
+      tag: ${{ steps.ver.outputs.tag }}
+    steps:
+      - uses: actions/checkout@v4
+      - id: ver
+        run: |
+          set -euo pipefail
+          pkg_ver="$(node -p "JSON.parse(require('fs').readFileSync('app/package.json','utf8')).version")"
+          if [ "${{ github.ref_type }}" = "tag" ]; then
+            tag="${GITHUB_REF_NAME}"
+            ver="${tag#v}"
+          elif [ -n "${{ inputs.release_tag }}" ]; then
+            tag="${{ inputs.release_tag }}"
+            ver="${tag#v}"
+          else
+            ver="$pkg_ver"
+            tag="v${pkg_ver}"
+          fi
+          echo "version=$ver" >> "$GITHUB_OUTPUT"
+          echo "tag=$tag" >> "$GITHUB_OUTPUT"
+          echo "Desktop release version: $ver (tag: $tag)" >> "$GITHUB_STEP_SUMMARY"
+
   build:
+    needs: meta
     strategy:
       fail-fast: false
       matrix:
@@ -68,6 +106,7 @@ jobs:
         run: node scripts/build-engine-wasm.mjs && npm run build
         env:
           SCHEDMATE_COMMIT: ${{ github.sha }}
+          NODE_OPTIONS: --max-old-space-size=4096
       - name: Sidecar (native Rust solvarium-server binary)
         run: node engine-rs/crates/solvarium-desktop/sidecar/build.mjs
       - name: Rust checks (fmt, clippy -D warnings, cargo test, cargo audit)
@@ -114,6 +153,7 @@ jobs:
         env:
           SOLVARIUM_UPDATE_FEED: ${{ vars.SOLVARIUM_UPDATE_FEED }}
           SOLVARIUM_UPDATE_PUBKEY: ${{ vars.SOLVARIUM_UPDATE_PUBKEY }}
+          APPIMAGE_EXTRACT_AND_RUN: "1"
         run: npx -y "@tauri-apps/cli@$TAURI_CLI" build --bundles ${{ matrix.bundles }} $TAURI_SIGN_ARGS
       - name: Installed app end to end (silent install, local API, signed update, quit, uninstall)
         if: runner.os == 'Windows'
@@ -151,3 +191,95 @@ jobs:
             engine-rs/crates/solvarium-desktop/target/release/bundle/deb/*.deb
             engine-rs/crates/solvarium-desktop/target/release/bundle/appimage/*.AppImage
             release-entry-*.json
+
+  publish:
+    name: Desktop Checksums, desktop-latest.json & GitHub Release
+    needs: [meta, build]
+    if: github.ref_type == 'tag' || inputs.publish_release == true
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: solvarium-*
+          path: raw-desktop
+          merge-multiple: true
+
+      - name: Normalize desktop installer filenames, SHA256SUMS-desktop.txt & desktop-latest.json
+        env:
+          VERSION: ${{ needs.meta.outputs.version }}
+          TAG: ${{ needs.meta.outputs.tag }}
+          REPO: ${{ github.repository }}
+        run: |
+          set -euo pipefail
+          mkdir -p release-assets
+          find raw-desktop -type f | sort
+
+          copy_pair() {
+            local pattern="$1"
+            local ver_name="$2"
+            local alias_name="$3"
+            local found
+            found="$(find raw-desktop -type f -name "$pattern" | head -n 1)"
+            if [ -z "$found" ]; then
+              echo "ERROR: missing desktop installer matching $pattern" >&2
+              exit 1
+            fi
+            cp "$found" "release-assets/$ver_name"
+            cp "$found" "release-assets/$alias_name"
+          }
+
+          copy_pair "*-setup.exe" "Solvarium-Desktop-${VERSION}-setup.exe" "Solvarium-Desktop-Setup.exe"
+          copy_pair "*.msi" "Solvarium-Desktop-${VERSION}-x64.msi" "Solvarium-Desktop.msi"
+          copy_pair "*.dmg" "Solvarium-Desktop-${VERSION}-mac-arm64.dmg" "Solvarium-Desktop-Mac.dmg"
+          copy_pair "*.AppImage" "Solvarium-Desktop-${VERSION}-x86_64.AppImage" "Solvarium-Desktop-x86_64.AppImage"
+          copy_pair "*.deb" "Solvarium-Desktop-${VERSION}-amd64.deb" "Solvarium-Desktop-amd64.deb"
+
+          cd release-assets
+          sha256sum Solvarium-Desktop* | LC_ALL=C sort -k2 > SHA256SUMS-desktop.txt
+          cat SHA256SUMS-desktop.txt
+
+          node -e '
+            const fs = require("fs");
+            const crypto = require("crypto");
+            const files = fs.readdirSync(".").filter((f) => f.startsWith("Solvarium-Desktop")).sort();
+            const assets = {};
+            for (const f of files) {
+              const buf = fs.readFileSync(f);
+              assets[f] = {
+                size: buf.length,
+                sha256: crypto.createHash("sha256").update(buf).digest("hex"),
+                url: `https://github.com/${process.env.REPO}/releases/download/${process.env.TAG}/${f}`,
+              };
+            }
+            const manifest = {
+              version: process.env.VERSION,
+              tag: process.env.TAG,
+              publishedAt: new Date().toISOString(),
+              assets,
+            };
+            fs.writeFileSync("desktop-latest.json", JSON.stringify(manifest, null, 2) + "\n");
+          '
+
+      - name: Publish Desktop Installers to GitHub Release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+          TARGET_SHA: ${{ github.sha }}
+          TAG: ${{ needs.meta.outputs.tag }}
+          VERSION: ${{ needs.meta.outputs.version }}
+        run: |
+          set -euo pipefail
+          if gh release view "$TAG" -R "$REPO" >/dev/null 2>&1; then
+            gh release upload "$TAG" release-assets/* -R "$REPO" --clobber
+          else
+            if ! gh release create "$TAG" release-assets/* \
+              -R "$REPO" \
+              --target "$TARGET_SHA" \
+              --title "Solvarium ${VERSION}" \
+              --generate-notes; then
+              sleep 3
+              gh release upload "$TAG" release-assets/* -R "$REPO" --clobber
+            fi
+          fi

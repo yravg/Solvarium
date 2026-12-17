@@ -98,7 +98,8 @@ Want to try Solvarium without installing anything? Open **[solvarium.yraveragehu
 
 ### Windows 10 and 11 (Zero Docker, Zero Admin Rights)
 
-- **Setup Wizard (Recommended):** Download **[Solvarium-Setup.exe](https://github.com/yravg/Solvarium/releases/latest/download/Solvarium-Setup.exe)** and run it. Installs per-user to `%LOCALAPPDATA%\Solvarium` with Start Menu & optional Desktop shortcuts, adds `solvarium` to your PATH, and opens Solvarium in your browser.
+- **Native Desktop App (Standalone Window):** Download **[Solvarium-Desktop-Setup.exe](https://github.com/yravg/Solvarium/releases/latest/download/Solvarium-Desktop-Setup.exe)** (NSIS installer) or **[Solvarium-Desktop.msi](https://github.com/yravg/Solvarium/releases/latest/download/Solvarium-Desktop.msi)** (MSI) to run Solvarium in its own native desktop window.
+- **Browser-Launcher Setup Wizard (Recommended):** Download **[Solvarium-Setup.exe](https://github.com/yravg/Solvarium/releases/latest/download/Solvarium-Setup.exe)** and run it. Installs per-user to `%LOCALAPPDATA%\Solvarium` with Start Menu & optional Desktop shortcuts, adds `solvarium` to your PATH, and opens Solvarium in your browser.
 - **Portable ZIP (No Installer):** Download **[Solvarium-Windows-Portable.zip](https://github.com/yravg/Solvarium/releases/latest/download/Solvarium-Windows-Portable.zip)**, unzip anywhere, and double-click **`Start Solvarium.bat`** (use **`Stop Solvarium.bat`** to stop).
 - **PowerShell One-Liner:**
   ```powershell
@@ -107,11 +108,12 @@ Want to try Solvarium without installing anything? Open **[solvarium.yraveragehu
 
 <p align="center"><img src="docs/brand/readme/install-windows.gif" width="880" alt="Solvarium Windows 10/11 PowerShell install to browser launch and F9 schedule walkthrough"></p>
 
-> **First-run Windows SmartScreen note:** Community releases are currently unsigned. If SmartScreen appears, click **More info → Run anyway** (you can verify the file hash against `SHA256SUMS.txt` on the [Releases page](https://github.com/yravg/Solvarium/releases/latest)).
+> **First-run Windows SmartScreen note:** Community releases are currently unsigned. If SmartScreen appears, click **More info → Run anyway** (you can verify the file hash against `SHA256SUMS.txt` or `SHA256SUMS-desktop.txt` on the [Releases page](https://github.com/yravg/Solvarium/releases/latest)).
 
 ### macOS (Apple Silicon)
 
-- **Installer DMG:** Download **[Solvarium-Mac.dmg](https://github.com/yravg/Solvarium/releases/latest/download/Solvarium-Mac.dmg)**, drag **Solvarium.app** to **Applications**, and launch.
+- **Native Desktop App (Standalone Window):** Download **[Solvarium-Desktop-Mac.dmg](https://github.com/yravg/Solvarium/releases/latest/download/Solvarium-Desktop-Mac.dmg)** and drag **Solvarium.app** to **Applications**.
+- **Browser-Launcher DMG:** Download **[Solvarium-Mac.dmg](https://github.com/yravg/Solvarium/releases/latest/download/Solvarium-Mac.dmg)**, drag **Solvarium.app** to **Applications**, and launch in your default browser.
   > **First-run Gatekeeper note:** Right-click **Solvarium.app → Open → Open** once (community builds are ad-hoc signed).
 - **Terminal One-Liner:**
   ```sh
@@ -122,11 +124,13 @@ Want to try Solvarium without installing anything? Open **[solvarium.yraveragehu
 
 ### Linux (x86_64)
 
-```sh
-curl -fsSL https://raw.githubusercontent.com/yravg/Solvarium/main/install.sh | sh
-```
-
-Or download **[Solvarium-Linux-x86_64.tar.gz](https://github.com/yravg/Solvarium/releases/latest/download/Solvarium-Linux-x86_64.tar.gz)** directly. Manage the local server anytime with `solvarium start | stop | status | update | uninstall`.
+- **Native Desktop App (Standalone Window):** Download **[Solvarium-Desktop-x86_64.AppImage](https://github.com/yravg/Solvarium/releases/latest/download/Solvarium-Desktop-x86_64.AppImage)** (`chmod +x` and run) or **[Solvarium-Desktop-amd64.deb](https://github.com/yravg/Solvarium/releases/latest/download/Solvarium-Desktop-amd64.deb)** (`sudo apt install ./Solvarium-Desktop-amd64.deb`).
+- **Browser-Launcher AppImage:** Download **[Solvarium-x86_64.AppImage](https://github.com/yravg/Solvarium/releases/latest/download/Solvarium-x86_64.AppImage)** (`chmod +x Solvarium-x86_64.AppImage && ./Solvarium-x86_64.AppImage`).
+- **Terminal One-Liner / Archive:**
+  ```sh
+  curl -fsSL https://raw.githubusercontent.com/yravg/Solvarium/main/install.sh | sh
+  ```
+  Or download **[Solvarium-Linux-x86_64.tar.gz](https://github.com/yravg/Solvarium/releases/latest/download/Solvarium-Linux-x86_64.tar.gz)** directly. Manage the local server anytime with `solvarium start | stop | status | update | uninstall`.
 
 ### Optional: Docker (For Server Self-Hosters)
 
