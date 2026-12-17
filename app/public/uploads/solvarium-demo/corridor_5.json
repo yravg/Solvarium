@@ -59,6 +59,7 @@
       "Calen": "1",
       "DPH": "Duration",
       "Alap": "ASAP",
+      "Split": "Yes",
       "Type": "PRE-CWD",
       "Notes": "Flood season window: no in-river work after October",
       "DurPlanD": "0",
@@ -106,6 +107,7 @@
       "Calen": "1",
       "DPH": "Duration",
       "Alap": "ASAP",
+      "Split": "Yes",
       "Type": "FND-S01-PIL",
       "DurPlanD": "0",
       "DurPlan": "0",
@@ -129,6 +131,7 @@
       "Calen": "1",
       "DPH": "Duration",
       "Alap": "ASAP",
+      "Split": "Yes",
       "Type": "FND-S01-CAP",
       "DurPlanD": "0",
       "DurPlan": "0",
@@ -152,6 +155,7 @@
       "Calen": "1",
       "DPH": "Duration",
       "Alap": "ASAP",
+      "Split": "Yes",
       "Type": "FND-S01-COL",
       "DurPlanD": "0",
       "DurPlan": "0",
@@ -175,6 +179,7 @@
       "Calen": "1",
       "DPH": "Duration",
       "Alap": "ASAP",
+      "Split": "Yes",
       "Type": "FND-S02-PIL",
       "DurPlanD": "0",
       "DurPlan": "0",
@@ -198,6 +203,7 @@
       "Calen": "1",
       "DPH": "Duration",
       "Alap": "ASAP",
+      "Split": "Yes",
       "Type": "FND-S02-CAP",
       "DurPlanD": "0",
       "DurPlan": "0",
@@ -221,6 +227,7 @@
       "Calen": "1",
       "DPH": "Duration",
       "Alap": "ASAP",
+      "Split": "Yes",
       "Type": "FND-S02-COL",
       "DurPlanD": "0",
       "DurPlan": "0",
@@ -244,6 +251,7 @@
       "Calen": "1",
       "DPH": "Duration",
       "Alap": "ASAP",
+      "Split": "Yes",
       "Type": "FND-S03-PIL",
       "DurPlanD": "0",
       "DurPlan": "0",
@@ -267,6 +275,7 @@
       "Calen": "1",
       "DPH": "Duration",
       "Alap": "ASAP",
+      "Split": "Yes",
       "Type": "FND-S03-CAP",
       "DurPlanD": "0",
       "DurPlan": "0",
@@ -290,6 +299,7 @@
       "Calen": "1",
       "DPH": "Duration",
       "Alap": "ASAP",
+      "Split": "Yes",
       "Type": "FND-S03-COL",
       "DurPlanD": "0",
       "DurPlan": "0",
@@ -313,6 +323,7 @@
       "Calen": "1",
       "DPH": "Duration",
       "Alap": "ASAP",
+      "Split": "Yes",
       "Type": "FND-S04-PIL",
       "DurPlanD": "0",
       "DurPlan": "0",
@@ -336,6 +347,7 @@
       "Calen": "1",
       "DPH": "Duration",
       "Alap": "ASAP",
+      "Split": "Yes",
       "Type": "FND-S04-CAP",
       "DurPlanD": "0",
       "DurPlan": "0",
@@ -359,6 +371,7 @@
       "Calen": "1",
       "DPH": "Duration",
       "Alap": "ASAP",
+      "Split": "Yes",
       "Type": "FND-S04-COL",
       "DurPlanD": "0",
       "DurPlan": "0",
@@ -382,6 +395,7 @@
       "Calen": "1",
       "DPH": "Duration",
       "Alap": "ASAP",
+      "Split": "Yes",
       "Type": "FND-S05-PIL",
       "DurPlanD": "0",
       "DurPlan": "0",
@@ -405,6 +419,7 @@
       "Calen": "1",
       "DPH": "Duration",
       "Alap": "ASAP",
+      "Split": "Yes",
       "Type": "FND-S05-CAP",
       "DurPlanD": "0",
       "DurPlan": "0",
@@ -428,6 +443,7 @@
       "Calen": "1",
       "DPH": "Duration",
       "Alap": "ASAP",
+      "Split": "Yes",
       "Type": "FND-S05-COL",
       "DurPlanD": "0",
       "DurPlan": "0",
@@ -451,6 +467,7 @@
       "Calen": "1",
       "DPH": "Duration",
       "Alap": "ASAP",
+      "Split": "Yes",
       "Type": "FND-S06-PIL",
       "DurPlanD": "0",
       "DurPlan": "0",
@@ -474,6 +491,7 @@
       "Calen": "1",
       "DPH": "Duration",
       "Alap": "ASAP",
+      "Split": "Yes",
       "Type": "FND-S06-CAP",
       "DurPlanD": "0",
       "DurPlan": "0",
@@ -497,6 +515,7 @@
       "Calen": "1",
       "DPH": "Duration",
       "Alap": "ASAP",
+      "Split": "Yes",
       "Type": "FND-S06-COL",
       "DurPlanD": "0",
       "DurPlan": "0",
@@ -520,6 +539,7 @@
       "Calen": "1",
       "DPH": "Duration",
       "Alap": "ASAP",
+      "Split": "Yes",
       "Type": "FND-S07-PIL",
       "DurPlanD": "0",
       "DurPlan": "0",
@@ -543,6 +563,7 @@
       "Calen": "1",
       "DPH": "Duration",
       "Alap": "ASAP",
+      "Split": "Yes",
       "Type": "FND-S07-CAP",
       "DurPlanD": "0",
       "DurPlan": "0",
@@ -566,6 +587,7 @@
       "Calen": "1",
       "DPH": "Duration",
       "Alap": "ASAP",
+      "Split": "Yes",
       "Type": "FND-S07-COL",
       "DurPlanD": "8",
       "DurPlan": "80",
@@ -587,6 +609,7 @@
       "Calen": "1",
       "DPH": "Duration",
       "Alap": "ASAP",
+      "Split": "Yes",
       "Type": "FND-S08-PIL",
       "DurPlanD": "0",
       "DurPlan": "0",
@@ -610,6 +633,7 @@
       "Calen": "1",
       "DPH": "Duration",
       "Alap": "ASAP",
+      "Split": "Yes",
       "Type": "FND-S08-CAP",
       "DurPlanD": "0",
       "DurPlan": "0",
@@ -633,6 +657,7 @@
       "Calen": "1",
       "DPH": "Duration",
       "Alap": "ASAP",
+      "Split": "Yes",
       "Type": "FND-S08-COL",
       "DurPlanD": "18",
       "DurPlan": "180",
@@ -649,6 +674,7 @@
       "Calen": "1",
       "DPH": "Duration",
       "Alap": "ASAP",
+      "Split": "Yes",
       "Type": "FND-S09-PIL",
       "DurPlanD": "0",
       "DurPlan": "0",
@@ -672,6 +698,7 @@
       "Calen": "1",
       "DPH": "Duration",
       "Alap": "ASAP",
+      "Split": "Yes",
       "Type": "FND-S09-CAP",
       "DurPlanD": "0",
       "DurPlan": "0",
@@ -695,6 +722,7 @@
       "Calen": "1",
       "DPH": "Duration",
       "Alap": "ASAP",
+      "Split": "Yes",
       "Type": "FND-S09-COL",
       "DurPlanD": "18",
       "DurPlan": "180",
@@ -711,6 +739,7 @@
       "Calen": "1",
       "DPH": "Duration",
       "Alap": "ASAP",
+      "Split": "Yes",
       "Type": "FND-S10-PIL",
       "DurPlanD": "0",
       "DurPlan": "0",
@@ -734,6 +763,7 @@
       "Calen": "1",
       "DPH": "Duration",
       "Alap": "ASAP",
+      "Split": "Yes",
       "Type": "FND-S10-CAP",
       "DurPlanD": "4",
       "DurPlan": "40",
@@ -755,6 +785,7 @@
       "Calen": "1",
       "DPH": "Duration",
       "Alap": "ASAP",
+      "Split": "Yes",
       "Type": "FND-S10-COL",
       "DurPlanD": "18",
       "DurPlan": "180",
@@ -794,6 +825,7 @@
       "Calen": "1",
       "DPH": "Duration",
       "Alap": "ASAP",
+      "Split": "Yes",
       "Type": "SUP-SP01-GIR",
       "DurPlanD": "0",
       "DurPlan": "0",
@@ -886,6 +918,7 @@
       "Calen": "1",
       "DPH": "Duration",
       "Alap": "ASAP",
+      "Split": "Yes",
       "Type": "SUP-SP02-GIR",
       "DurPlanD": "0",
       "DurPlan": "0",
@@ -978,6 +1011,7 @@
       "Calen": "1",
       "DPH": "Duration",
       "Alap": "ASAP",
+      "Split": "Yes",
       "Type": "SUP-SP03-GIR",
       "DurPlanD": "0",
       "DurPlan": "0",
@@ -1070,6 +1104,7 @@
       "Calen": "1",
       "DPH": "Duration",
       "Alap": "ASAP",
+      "Split": "Yes",
       "Type": "SUP-SP04-GIR",
       "DurPlanD": "0",
       "DurPlan": "0",
@@ -1160,6 +1195,7 @@
       "Calen": "1",
       "DPH": "Duration",
       "Alap": "ASAP",
+      "Split": "Yes",
       "Type": "SUP-SP05-GIR",
       "DurPlanD": "2",
       "DurPlan": "20",
@@ -1229,6 +1265,7 @@
       "Calen": "1",
       "DPH": "Duration",
       "Alap": "ASAP",
+      "Split": "Yes",
       "Type": "SUP-SP06-GIR",
       "DurPlanD": "6",
       "DurPlan": "60",
@@ -1293,6 +1330,7 @@
       "Calen": "1",
       "DPH": "Duration",
       "Alap": "ASAP",
+      "Split": "Yes",
       "Type": "SUP-SP07-GIR",
       "DurPlanD": "6",
       "DurPlan": "60",
@@ -1357,6 +1395,7 @@
       "Calen": "1",
       "DPH": "Duration",
       "Alap": "ASAP",
+      "Split": "Yes",
       "Type": "SUP-SP08-GIR",
       "DurPlanD": "6",
       "DurPlan": "60",
@@ -1421,6 +1460,7 @@
       "Calen": "1",
       "DPH": "Duration",
       "Alap": "ASAP",
+      "Split": "Yes",
       "Type": "SUP-SP09-GIR",
       "DurPlanD": "6",
       "DurPlan": "60",
@@ -1748,6 +1788,7 @@
       "TypeSF": "Finish-Start",
       "LagType": "Time",
       "LagUnit": "Day",
+      "Severity": "Strict",
       "Calen": "1"
     },
     {
@@ -1758,6 +1799,7 @@
       "TypeSF": "Start-Start",
       "LagType": "Time",
       "LagUnit": "Day",
+      "Severity": "Not earlier than",
       "Calen": "1",
       "Lag": "8"
     },
@@ -1769,6 +1811,7 @@
       "TypeSF": "Start-Start",
       "LagType": "Time",
       "LagUnit": "Day",
+      "Severity": "Not earlier than",
       "Calen": "1"
     },
     {
@@ -1779,6 +1822,7 @@
       "TypeSF": "Finish-Start",
       "LagType": "Time",
       "LagUnit": "Day",
+      "Severity": "Not earlier than",
       "Calen": "1"
     },
     {
@@ -1789,6 +1833,7 @@
       "TypeSF": "Finish-Start",
       "LagType": "Time",
       "LagUnit": "Day",
+      "Severity": "Not earlier than",
       "Calen": "1"
     },
     {
@@ -1799,6 +1844,7 @@
       "TypeSF": "Finish-Start",
       "LagType": "Time",
       "LagUnit": "Day",
+      "Severity": "Not earlier than",
       "Calen": "1"
     },
     {
@@ -1809,6 +1855,7 @@
       "TypeSF": "Finish-Start",
       "LagType": "Time",
       "LagUnit": "Day",
+      "Severity": "Not earlier than",
       "Calen": "1"
     },
     {
@@ -1819,6 +1866,7 @@
       "TypeSF": "Finish-Start",
       "LagType": "Time",
       "LagUnit": "Day",
+      "Severity": "Not earlier than",
       "Calen": "1"
     },
     {
@@ -1829,6 +1877,7 @@
       "TypeSF": "Finish-Start",
       "LagType": "Time",
       "LagUnit": "Day",
+      "Severity": "Not earlier than",
       "Calen": "1"
     },
     {
@@ -1839,6 +1888,7 @@
       "TypeSF": "Finish-Start",
       "LagType": "Time",
       "LagUnit": "Day",
+      "Severity": "Not earlier than",
       "Calen": "1"
     },
     {
@@ -1849,6 +1899,7 @@
       "TypeSF": "Finish-Start",
       "LagType": "Time",
       "LagUnit": "Day",
+      "Severity": "Not earlier than",
       "Calen": "1"
     },
     {
@@ -1859,6 +1910,7 @@
       "TypeSF": "Finish-Start",
       "LagType": "Time",
       "LagUnit": "Day",
+      "Severity": "Not earlier than",
       "Calen": "1"
     },
     {
@@ -1869,6 +1921,7 @@
       "TypeSF": "Finish-Start",
       "LagType": "Time",
       "LagUnit": "Day",
+      "Severity": "Not earlier than",
       "Calen": "1"
     },
     {
@@ -1879,6 +1932,7 @@
       "TypeSF": "Finish-Start",
       "LagType": "Time",
       "LagUnit": "Day",
+      "Severity": "Not earlier than",
       "Calen": "1"
     },
     {
@@ -1889,6 +1943,7 @@
       "TypeSF": "Finish-Start",
       "LagType": "Time",
       "LagUnit": "Day",
+      "Severity": "Not earlier than",
       "Calen": "1"
     },
     {
@@ -1899,6 +1954,7 @@
       "TypeSF": "Finish-Start",
       "LagType": "Time",
       "LagUnit": "Day",
+      "Severity": "Not earlier than",
       "Calen": "1"
     },
     {
@@ -1909,6 +1965,7 @@
       "TypeSF": "Finish-Start",
       "LagType": "Time",
       "LagUnit": "Day",
+      "Severity": "Not earlier than",
       "Calen": "1"
     },
     {
@@ -1919,6 +1976,7 @@
       "TypeSF": "Finish-Start",
       "LagType": "Time",
       "LagUnit": "Day",
+      "Severity": "Not earlier than",
       "Calen": "1"
     },
     {
@@ -1929,6 +1987,7 @@
       "TypeSF": "Finish-Start",
       "LagType": "Time",
       "LagUnit": "Day",
+      "Severity": "Not earlier than",
       "Calen": "1"
     },
     {
@@ -1939,6 +1998,7 @@
       "TypeSF": "Finish-Start",
       "LagType": "Time",
       "LagUnit": "Day",
+      "Severity": "Not earlier than",
       "Calen": "1"
     },
     {
@@ -1949,6 +2009,7 @@
       "TypeSF": "Finish-Start",
       "LagType": "Time",
       "LagUnit": "Day",
+      "Severity": "Not earlier than",
       "Calen": "1"
     },
     {
@@ -1959,6 +2020,7 @@
       "TypeSF": "Finish-Start",
       "LagType": "Time",
       "LagUnit": "Day",
+      "Severity": "Not earlier than",
       "Calen": "1"
     },
     {
@@ -1969,6 +2031,7 @@
       "TypeSF": "Finish-Start",
       "LagType": "Time",
       "LagUnit": "Day",
+      "Severity": "Not earlier than",
       "Calen": "1"
     },
     {
@@ -1979,6 +2042,7 @@
       "TypeSF": "Finish-Start",
       "LagType": "Time",
       "LagUnit": "Day",
+      "Severity": "Not earlier than",
       "Calen": "1"
     },
     {
@@ -1989,6 +2053,7 @@
       "TypeSF": "Finish-Start",
       "LagType": "Time",
       "LagUnit": "Day",
+      "Severity": "Not earlier than",
       "Calen": "1"
     },
     {
@@ -1999,6 +2064,7 @@
       "TypeSF": "Finish-Start",
       "LagType": "Time",
       "LagUnit": "Day",
+      "Severity": "Not earlier than",
       "Calen": "1"
     },
     {
@@ -2009,6 +2075,7 @@
       "TypeSF": "Finish-Start",
       "LagType": "Time",
       "LagUnit": "Day",
+      "Severity": "Not earlier than",
       "Calen": "1"
     },
     {
@@ -2019,6 +2086,7 @@
       "TypeSF": "Finish-Start",
       "LagType": "Time",
       "LagUnit": "Day",
+      "Severity": "Not earlier than",
       "Calen": "1"
     },
     {
@@ -2029,6 +2097,7 @@
       "TypeSF": "Finish-Start",
       "LagType": "Time",
       "LagUnit": "Day",
+      "Severity": "Not earlier than",
       "Calen": "1"
     },
     {
@@ -2039,6 +2108,7 @@
       "TypeSF": "Finish-Start",
       "LagType": "Time",
       "LagUnit": "Day",
+      "Severity": "Not earlier than",
       "Calen": "1"
     },
     {
@@ -2049,6 +2119,7 @@
       "TypeSF": "Finish-Start",
       "LagType": "Time",
       "LagUnit": "Day",
+      "Severity": "Not earlier than",
       "Calen": "1"
     },
     {
@@ -2059,6 +2130,7 @@
       "TypeSF": "Finish-Start",
       "LagType": "Time",
       "LagUnit": "Day",
+      "Severity": "Not earlier than",
       "Calen": "1"
     },
     {
@@ -2069,6 +2141,7 @@
       "TypeSF": "Finish-Start",
       "LagType": "Time",
       "LagUnit": "Day",
+      "Severity": "Not earlier than",
       "Calen": "1"
     },
     {
@@ -2079,6 +2152,7 @@
       "TypeSF": "Finish-Start",
       "LagType": "Time",
       "LagUnit": "Day",
+      "Severity": "Not earlier than",
       "Calen": "1"
     },
     {
@@ -2089,6 +2163,7 @@
       "TypeSF": "Finish-Start",
       "LagType": "Time",
       "LagUnit": "Day",
+      "Severity": "Not earlier than",
       "Calen": "1"
     },
     {
@@ -2099,6 +2174,7 @@
       "TypeSF": "Finish-Start",
       "LagType": "Time",
       "LagUnit": "Day",
+      "Severity": "Not earlier than",
       "Calen": "1"
     },
     {
@@ -2109,6 +2185,7 @@
       "TypeSF": "Finish-Start",
       "LagType": "Time",
       "LagUnit": "Day",
+      "Severity": "Not earlier than",
       "Calen": "1"
     },
     {
@@ -2119,6 +2196,7 @@
       "TypeSF": "Finish-Start",
       "LagType": "Time",
       "LagUnit": "Day",
+      "Severity": "Not earlier than",
       "Calen": "1"
     },
     {
@@ -2129,6 +2207,7 @@
       "TypeSF": "Finish-Start",
       "LagType": "Time",
       "LagUnit": "Day",
+      "Severity": "Not earlier than",
       "Calen": "1"
     },
     {
@@ -2139,6 +2218,7 @@
       "TypeSF": "Finish-Start",
       "LagType": "Time",
       "LagUnit": "Day",
+      "Severity": "Not earlier than",
       "Calen": "1"
     },
     {
@@ -2149,6 +2229,7 @@
       "TypeSF": "Finish-Start",
       "LagType": "Time",
       "LagUnit": "Day",
+      "Severity": "Not earlier than",
       "Calen": "1"
     },
     {
@@ -2159,6 +2240,7 @@
       "TypeSF": "Finish-Start",
       "LagType": "Time",
       "LagUnit": "Day",
+      "Severity": "Not earlier than",
       "Calen": "1"
     },
     {
@@ -2169,6 +2251,7 @@
       "TypeSF": "Finish-Start",
       "LagType": "Time",
       "LagUnit": "Day",
+      "Severity": "Not earlier than",
       "Calen": "1"
     },
     {
@@ -2179,6 +2262,7 @@
       "TypeSF": "Finish-Start",
       "LagType": "Time",
       "LagUnit": "Day",
+      "Severity": "Not earlier than",
       "Calen": "1"
     },
     {
@@ -2189,6 +2273,7 @@
       "TypeSF": "Finish-Start",
       "LagType": "Time",
       "LagUnit": "Day",
+      "Severity": "Not earlier than",
       "Calen": "1"
     },
     {
@@ -2199,6 +2284,7 @@
       "TypeSF": "Finish-Start",
       "LagType": "Time",
       "LagUnit": "Day",
+      "Severity": "Not earlier than",
       "Calen": "1"
     },
     {
@@ -2209,6 +2295,7 @@
       "TypeSF": "Finish-Start",
       "LagType": "Time",
       "LagUnit": "Day",
+      "Severity": "Not earlier than",
       "Calen": "1"
     },
     {
@@ -2219,6 +2306,7 @@
       "TypeSF": "Finish-Start",
       "LagType": "Time",
       "LagUnit": "Day",
+      "Severity": "Not earlier than",
       "Calen": "1"
     },
     {
@@ -2229,6 +2317,7 @@
       "TypeSF": "Finish-Start",
       "LagType": "Time",
       "LagUnit": "Day",
+      "Severity": "Not earlier than",
       "Calen": "1"
     },
     {
@@ -2239,6 +2328,7 @@
       "TypeSF": "Finish-Start",
       "LagType": "Time",
       "LagUnit": "Day",
+      "Severity": "Not earlier than",
       "Calen": "1"
     },
     {
@@ -2249,6 +2339,7 @@
       "TypeSF": "Finish-Start",
       "LagType": "Time",
       "LagUnit": "Day",
+      "Severity": "Not earlier than",
       "Calen": "1"
     },
     {
@@ -2259,6 +2350,7 @@
       "TypeSF": "Finish-Start",
       "LagType": "Time",
       "LagUnit": "Day",
+      "Severity": "Not earlier than",
       "Calen": "1"
     },
     {
@@ -2269,6 +2361,7 @@
       "TypeSF": "Finish-Start",
       "LagType": "Time",
       "LagUnit": "Day",
+      "Severity": "Not earlier than",
       "Calen": "1"
     },
     {
@@ -2279,6 +2372,7 @@
       "TypeSF": "Finish-Start",
       "LagType": "Time",
       "LagUnit": "Day",
+      "Severity": "Not earlier than",
       "Calen": "1"
     },
     {
@@ -2289,6 +2383,7 @@
       "TypeSF": "Finish-Start",
       "LagType": "Time",
       "LagUnit": "Day",
+      "Severity": "Not earlier than",
       "Calen": "1"
     },
     {
@@ -2299,6 +2394,7 @@
       "TypeSF": "Finish-Start",
       "LagType": "Time",
       "LagUnit": "Day",
+      "Severity": "Not earlier than",
       "Calen": "1"
     },
     {
@@ -2309,6 +2405,7 @@
       "TypeSF": "Finish-Start",
       "LagType": "Time",
       "LagUnit": "Day",
+      "Severity": "Not earlier than",
       "Calen": "1"
     },
     {
@@ -2319,6 +2416,7 @@
       "TypeSF": "Finish-Start",
       "LagType": "Time",
       "LagUnit": "Day",
+      "Severity": "Not earlier than",
       "Calen": "1"
     },
     {
@@ -2329,6 +2427,7 @@
       "TypeSF": "Finish-Start",
       "LagType": "Time",
       "LagUnit": "Day",
+      "Severity": "Not earlier than",
       "Calen": "1"
     },
     {
@@ -2339,6 +2438,7 @@
       "TypeSF": "Finish-Start",
       "LagType": "Time",
       "LagUnit": "Day",
+      "Severity": "Not earlier than",
       "Calen": "1"
     },
     {
@@ -2349,6 +2449,7 @@
       "TypeSF": "Finish-Start",
       "LagType": "Time",
       "LagUnit": "Day",
+      "Severity": "Not earlier than",
       "Calen": "1"
     },
     {
@@ -2359,6 +2460,7 @@
       "TypeSF": "Finish-Start",
       "LagType": "Time",
       "LagUnit": "Day",
+      "Severity": "Not earlier than",
       "Calen": "1"
     },
     {
@@ -2369,6 +2471,7 @@
       "TypeSF": "Finish-Start",
       "LagType": "Time",
       "LagUnit": "Day",
+      "Severity": "Not earlier than",
       "Calen": "1"
     },
     {
@@ -2379,6 +2482,7 @@
       "TypeSF": "Finish-Start",
       "LagType": "Time",
       "LagUnit": "Day",
+      "Severity": "Not earlier than",
       "Calen": "1"
     },
     {
@@ -2389,6 +2493,7 @@
       "TypeSF": "Finish-Start",
       "LagType": "Time",
       "LagUnit": "Day",
+      "Severity": "Not earlier than",
       "Calen": "1"
     },
     {
@@ -2399,6 +2504,7 @@
       "TypeSF": "Finish-Start",
       "LagType": "Time",
       "LagUnit": "Day",
+      "Severity": "Not earlier than",
       "Calen": "1"
     },
     {
@@ -2409,6 +2515,7 @@
       "TypeSF": "Finish-Start",
       "LagType": "Time",
       "LagUnit": "Day",
+      "Severity": "Not earlier than",
       "Calen": "1"
     },
     {
@@ -2419,6 +2526,7 @@
       "TypeSF": "Finish-Start",
       "LagType": "Time",
       "LagUnit": "Day",
+      "Severity": "Not earlier than",
       "Calen": "1"
     },
     {
@@ -2429,6 +2537,7 @@
       "TypeSF": "Finish-Start",
       "LagType": "Time",
       "LagUnit": "Day",
+      "Severity": "Not earlier than",
       "Calen": "1"
     },
     {
@@ -2439,6 +2548,7 @@
       "TypeSF": "Finish-Start",
       "LagType": "Time",
       "LagUnit": "Day",
+      "Severity": "Not earlier than",
       "Calen": "1"
     },
     {
@@ -2449,6 +2559,7 @@
       "TypeSF": "Finish-Start",
       "LagType": "Time",
       "LagUnit": "Day",
+      "Severity": "Not earlier than",
       "Calen": "1"
     },
     {
@@ -2459,6 +2570,7 @@
       "TypeSF": "Finish-Start",
       "LagType": "Time",
       "LagUnit": "Day",
+      "Severity": "Not earlier than",
       "Calen": "1"
     },
     {
@@ -2469,6 +2581,7 @@
       "TypeSF": "Finish-Start",
       "LagType": "Time",
       "LagUnit": "Day",
+      "Severity": "Not earlier than",
       "Calen": "1"
     },
     {
@@ -2479,6 +2592,7 @@
       "TypeSF": "Finish-Start",
       "LagType": "Time",
       "LagUnit": "Day",
+      "Severity": "Not earlier than",
       "Calen": "1"
     },
     {
@@ -2489,6 +2603,7 @@
       "TypeSF": "Finish-Start",
       "LagType": "Time",
       "LagUnit": "Day",
+      "Severity": "Not earlier than",
       "Calen": "1"
     },
     {
@@ -2499,6 +2614,7 @@
       "TypeSF": "Finish-Start",
       "LagType": "Time",
       "LagUnit": "Day",
+      "Severity": "Not earlier than",
       "Calen": "1"
     },
     {
@@ -2509,6 +2625,7 @@
       "TypeSF": "Finish-Start",
       "LagType": "Time",
       "LagUnit": "Day",
+      "Severity": "Not earlier than",
       "Calen": "1"
     },
     {
@@ -2519,6 +2636,7 @@
       "TypeSF": "Finish-Start",
       "LagType": "Time",
       "LagUnit": "Day",
+      "Severity": "Not earlier than",
       "Calen": "1"
     },
     {
@@ -2529,6 +2647,7 @@
       "TypeSF": "Finish-Start",
       "LagType": "Time",
       "LagUnit": "Day",
+      "Severity": "Not earlier than",
       "Calen": "1"
     },
     {
@@ -2539,6 +2658,7 @@
       "TypeSF": "Finish-Start",
       "LagType": "Time",
       "LagUnit": "Day",
+      "Severity": "Not earlier than",
       "Calen": "1"
     },
     {
@@ -2549,6 +2669,7 @@
       "TypeSF": "Finish-Start",
       "LagType": "Time",
       "LagUnit": "Day",
+      "Severity": "Not earlier than",
       "Calen": "1"
     },
     {
@@ -2559,6 +2680,7 @@
       "TypeSF": "Finish-Start",
       "LagType": "Time",
       "LagUnit": "Day",
+      "Severity": "Not earlier than",
       "Calen": "1"
     },
     {
@@ -2569,6 +2691,7 @@
       "TypeSF": "Finish-Start",
       "LagType": "Time",
       "LagUnit": "Day",
+      "Severity": "Not earlier than",
       "Calen": "1"
     },
     {
@@ -2579,6 +2702,7 @@
       "TypeSF": "Finish-Start",
       "LagType": "Time",
       "LagUnit": "Day",
+      "Severity": "Not earlier than",
       "Calen": "1"
     },
     {
@@ -2589,6 +2713,7 @@
       "TypeSF": "Finish-Start",
       "LagType": "Time",
       "LagUnit": "Day",
+      "Severity": "Not earlier than",
       "Calen": "1"
     },
     {
@@ -2599,6 +2724,7 @@
       "TypeSF": "Finish-Start",
       "LagType": "Time",
       "LagUnit": "Day",
+      "Severity": "Not earlier than",
       "Calen": "1"
     },
     {
@@ -2609,6 +2735,7 @@
       "TypeSF": "Finish-Start",
       "LagType": "Time",
       "LagUnit": "Day",
+      "Severity": "Not earlier than",
       "Calen": "1"
     },
     {
@@ -2619,6 +2746,7 @@
       "TypeSF": "Finish-Start",
       "LagType": "Time",
       "LagUnit": "Day",
+      "Severity": "Not earlier than",
       "Calen": "1"
     },
     {
@@ -2629,6 +2757,7 @@
       "TypeSF": "Finish-Start",
       "LagType": "Time",
       "LagUnit": "Day",
+      "Severity": "Not earlier than",
       "Calen": "1"
     },
     {
@@ -2639,6 +2768,7 @@
       "TypeSF": "Finish-Start",
       "LagType": "Time",
       "LagUnit": "Day",
+      "Severity": "Not earlier than",
       "Calen": "1"
     },
     {
@@ -2649,6 +2779,7 @@
       "TypeSF": "Finish-Start",
       "LagType": "Time",
       "LagUnit": "Day",
+      "Severity": "Not earlier than",
       "Calen": "1"
     },
     {
@@ -2659,6 +2790,7 @@
       "TypeSF": "Finish-Start",
       "LagType": "Time",
       "LagUnit": "Day",
+      "Severity": "Not earlier than",
       "Calen": "1"
     },
     {
@@ -2669,6 +2801,7 @@
       "TypeSF": "Finish-Start",
       "LagType": "Time",
       "LagUnit": "Day",
+      "Severity": "Not earlier than",
       "Calen": "1"
     },
     {
@@ -2679,6 +2812,7 @@
       "TypeSF": "Finish-Start",
       "LagType": "Time",
       "LagUnit": "Day",
+      "Severity": "Not earlier than",
       "Calen": "1"
     },
     {
@@ -2689,6 +2823,7 @@
       "TypeSF": "Finish-Start",
       "LagType": "Time",
       "LagUnit": "Day",
+      "Severity": "Not earlier than",
       "Calen": "1"
     },
     {
@@ -2699,6 +2834,7 @@
       "TypeSF": "Finish-Start",
       "LagType": "Time",
       "LagUnit": "Day",
+      "Severity": "Not earlier than",
       "Calen": "1"
     },
     {
@@ -2709,6 +2845,7 @@
       "TypeSF": "Finish-Start",
       "LagType": "Time",
       "LagUnit": "Day",
+      "Severity": "Not earlier than",
       "Calen": "1"
     },
     {
@@ -2719,6 +2856,7 @@
       "TypeSF": "Finish-Start",
       "LagType": "Time",
       "LagUnit": "Day",
+      "Severity": "Not earlier than",
       "Calen": "1"
     },
     {
@@ -2729,6 +2867,7 @@
       "TypeSF": "Finish-Start",
       "LagType": "Time",
       "LagUnit": "Day",
+      "Severity": "Not earlier than",
       "Calen": "1"
     },
     {
@@ -2739,6 +2878,7 @@
       "TypeSF": "Finish-Start",
       "LagType": "Time",
       "LagUnit": "Day",
+      "Severity": "Not earlier than",
       "Calen": "1"
     },
     {
@@ -2749,6 +2889,7 @@
       "TypeSF": "Finish-Start",
       "LagType": "Time",
       "LagUnit": "Day",
+      "Severity": "Not earlier than",
       "Calen": "1"
     },
     {
@@ -2759,6 +2900,7 @@
       "TypeSF": "Finish-Start",
       "LagType": "Time",
       "LagUnit": "Day",
+      "Severity": "Not earlier than",
       "Calen": "1"
     },
     {
@@ -2769,6 +2911,7 @@
       "TypeSF": "Finish-Start",
       "LagType": "Time",
       "LagUnit": "Day",
+      "Severity": "Not earlier than",
       "Calen": "1"
     },
     {
@@ -2779,6 +2922,7 @@
       "TypeSF": "Finish-Start",
       "LagType": "Time",
       "LagUnit": "Day",
+      "Severity": "Not earlier than",
       "Calen": "1"
     },
     {
@@ -2789,6 +2933,7 @@
       "TypeSF": "Finish-Start",
       "LagType": "Time",
       "LagUnit": "Day",
+      "Severity": "Not earlier than",
       "Calen": "1"
     },
     {
@@ -2799,6 +2944,7 @@
       "TypeSF": "Finish-Start",
       "LagType": "Time",
       "LagUnit": "Day",
+      "Severity": "Not earlier than",
       "Calen": "1"
     },
     {
@@ -2809,6 +2955,7 @@
       "TypeSF": "Finish-Start",
       "LagType": "Time",
       "LagUnit": "Day",
+      "Severity": "Not earlier than",
       "Calen": "1"
     },
     {
@@ -2819,6 +2966,7 @@
       "TypeSF": "Finish-Start",
       "LagType": "Time",
       "LagUnit": "Day",
+      "Severity": "Not earlier than",
       "Calen": "1"
     },
     {
@@ -2829,6 +2977,7 @@
       "TypeSF": "Finish-Start",
       "LagType": "Time",
       "LagUnit": "Day",
+      "Severity": "Not earlier than",
       "Calen": "1"
     },
     {
@@ -2839,6 +2988,7 @@
       "TypeSF": "Finish-Start",
       "LagType": "Time",
       "LagUnit": "Day",
+      "Severity": "Not earlier than",
       "Calen": "1"
     },
     {
@@ -2849,6 +2999,7 @@
       "TypeSF": "Finish-Start",
       "LagType": "Time",
       "LagUnit": "Day",
+      "Severity": "Not earlier than",
       "Calen": "1"
     },
     {
@@ -2859,6 +3010,7 @@
       "TypeSF": "Finish-Start",
       "LagType": "Time",
       "LagUnit": "Day",
+      "Severity": "Not earlier than",
       "Calen": "1"
     },
     {
@@ -2869,6 +3021,7 @@
       "TypeSF": "Start-Start",
       "LagType": "Time",
       "LagUnit": "Day",
+      "Severity": "Not earlier than",
       "Calen": "1",
       "Lag": "10"
     },
@@ -2880,6 +3033,7 @@
       "TypeSF": "Finish-Start",
       "LagType": "Time",
       "LagUnit": "Day",
+      "Severity": "Not earlier than",
       "Calen": "1"
     },
     {
@@ -2890,6 +3044,7 @@
       "TypeSF": "Start-Start",
       "LagType": "Time",
       "LagUnit": "Day",
+      "Severity": "Not earlier than",
       "Calen": "1",
       "Lag": "10"
     },
@@ -2901,6 +3056,7 @@
       "TypeSF": "Finish-Start",
       "LagType": "Time",
       "LagUnit": "Day",
+      "Severity": "Not earlier than",
       "Calen": "1"
     },
     {
@@ -2911,6 +3067,7 @@
       "TypeSF": "Start-Start",
       "LagType": "Time",
       "LagUnit": "Day",
+      "Severity": "Not earlier than",
       "Calen": "1",
       "Lag": "10"
     },
@@ -2922,6 +3079,7 @@
       "TypeSF": "Finish-Start",
       "LagType": "Time",
       "LagUnit": "Day",
+      "Severity": "Not earlier than",
       "Calen": "1"
     },
     {
@@ -2932,6 +3090,7 @@
       "TypeSF": "Start-Start",
       "LagType": "Time",
       "LagUnit": "Day",
+      "Severity": "Not earlier than",
       "Calen": "1",
       "Lag": "10"
     },
@@ -2943,6 +3102,7 @@
       "TypeSF": "Finish-Start",
       "LagType": "Time",
       "LagUnit": "Day",
+      "Severity": "Not earlier than",
       "Calen": "1"
     },
     {
@@ -2953,6 +3113,7 @@
       "TypeSF": "Finish-Start",
       "LagType": "Time",
       "LagUnit": "Day",
+      "Severity": "Not earlier than",
       "Calen": "1"
     },
     {
@@ -2963,6 +3124,7 @@
       "TypeSF": "Finish-Start",
       "LagType": "Time",
       "LagUnit": "Day",
+      "Severity": "Not earlier than",
       "Calen": "1"
     },
     {
@@ -2973,6 +3135,7 @@
       "TypeSF": "Finish-Start",
       "LagType": "Time",
       "LagUnit": "Day",
+      "Severity": "Not earlier than",
       "Calen": "1"
     },
     {
@@ -2983,6 +3146,7 @@
       "TypeSF": "Finish-Start",
       "LagType": "Time",
       "LagUnit": "Day",
+      "Severity": "Strict",
       "Calen": "1"
     },
     {
@@ -2993,6 +3157,7 @@
       "TypeSF": "Finish-Start",
       "LagType": "Time",
       "LagUnit": "Day",
+      "Severity": "Not earlier than",
       "Calen": "1"
     },
     {
@@ -3003,6 +3168,7 @@
       "TypeSF": "Finish-Start",
       "LagType": "Time",
       "LagUnit": "Day",
+      "Severity": "Not earlier than",
       "Calen": "1"
     },
     {
@@ -3013,6 +3179,7 @@
       "TypeSF": "Finish-Start",
       "LagType": "Time",
       "LagUnit": "Day",
+      "Severity": "Not earlier than",
       "Calen": "1"
     },
     {
@@ -3023,6 +3190,7 @@
       "TypeSF": "Finish-Start",
       "LagType": "Time",
       "LagUnit": "Day",
+      "Severity": "Not earlier than",
       "Calen": "1"
     },
     {
@@ -3033,6 +3201,7 @@
       "TypeSF": "Finish-Start",
       "LagType": "Time",
       "LagUnit": "Day",
+      "Severity": "Not earlier than",
       "Calen": "1"
     },
     {
@@ -3043,6 +3212,7 @@
       "TypeSF": "Finish-Start",
       "LagType": "Time",
       "LagUnit": "Day",
+      "Severity": "Not earlier than",
       "Calen": "1"
     },
     {
@@ -3053,6 +3223,7 @@
       "TypeSF": "Finish-Start",
       "LagType": "Time",
       "LagUnit": "Day",
+      "Severity": "Not earlier than",
       "Calen": "1"
     },
     {
@@ -3063,6 +3234,7 @@
       "TypeSF": "Finish-Start",
       "LagType": "Time",
       "LagUnit": "Day",
+      "Severity": "Not earlier than",
       "Calen": "1"
     },
     {
@@ -3073,6 +3245,7 @@
       "TypeSF": "Finish-Start",
       "LagType": "Time",
       "LagUnit": "Day",
+      "Severity": "Not earlier than",
       "Calen": "1"
     },
     {
@@ -3083,6 +3256,7 @@
       "TypeSF": "Finish-Start",
       "LagType": "Time",
       "LagUnit": "Day",
+      "Severity": "Not earlier than",
       "Calen": "1"
     },
     {
@@ -3093,6 +3267,7 @@
       "TypeSF": "Finish-Start",
       "LagType": "Time",
       "LagUnit": "Day",
+      "Severity": "Not earlier than",
       "Calen": "1"
     },
     {
@@ -3103,6 +3278,7 @@
       "TypeSF": "Finish-Start",
       "LagType": "Time",
       "LagUnit": "Day",
+      "Severity": "Not earlier than",
       "Calen": "1"
     },
     {
@@ -3113,6 +3289,7 @@
       "TypeSF": "Finish-Start",
       "LagType": "Time",
       "LagUnit": "Day",
+      "Severity": "Not earlier than",
       "Calen": "1"
     },
     {
@@ -3123,6 +3300,7 @@
       "TypeSF": "Finish-Start",
       "LagType": "Time",
       "LagUnit": "Day",
+      "Severity": "Not earlier than",
       "Calen": "1"
     },
     {
@@ -3133,6 +3311,7 @@
       "TypeSF": "Finish-Start",
       "LagType": "Time",
       "LagUnit": "Day",
+      "Severity": "Not earlier than",
       "Calen": "1"
     },
     {
@@ -3143,6 +3322,7 @@
       "TypeSF": "Finish-Start",
       "LagType": "Time",
       "LagUnit": "Day",
+      "Severity": "Not earlier than",
       "Calen": "1"
     },
     {
@@ -3153,6 +3333,7 @@
       "TypeSF": "Finish-Start",
       "LagType": "Time",
       "LagUnit": "Day",
+      "Severity": "Not earlier than",
       "Calen": "1"
     },
     {
@@ -3163,6 +3344,7 @@
       "TypeSF": "Finish-Start",
       "LagType": "Time",
       "LagUnit": "Day",
+      "Severity": "Not earlier than",
       "Calen": "1"
     },
     {
@@ -3173,6 +3355,7 @@
       "TypeSF": "Finish-Start",
       "LagType": "Time",
       "LagUnit": "Day",
+      "Severity": "Not earlier than",
       "Calen": "1"
     },
     {
@@ -3183,6 +3366,7 @@
       "TypeSF": "Finish-Start",
       "LagType": "Time",
       "LagUnit": "Day",
+      "Severity": "Not earlier than",
       "Calen": "1"
     },
     {
@@ -3193,6 +3377,7 @@
       "TypeSF": "Finish-Start",
       "LagType": "Time",
       "LagUnit": "Day",
+      "Severity": "Not earlier than",
       "Calen": "1"
     },
     {
@@ -3203,6 +3388,7 @@
       "TypeSF": "Start-Start",
       "LagType": "Time",
       "LagUnit": "Day",
+      "Severity": "Not earlier than",
       "Calen": "1"
     },
     {
@@ -3213,6 +3399,7 @@
       "TypeSF": "Finish-Start",
       "LagType": "Time",
       "LagUnit": "Day",
+      "Severity": "Not earlier than",
       "Calen": "1"
     },
     {
@@ -3223,6 +3410,7 @@
       "TypeSF": "Finish-Start",
       "LagType": "Time",
       "LagUnit": "Day",
+      "Severity": "Not earlier than",
       "Calen": "1"
     },
     {
@@ -3233,6 +3421,7 @@
       "TypeSF": "Finish-Start",
       "LagType": "Time",
       "LagUnit": "Day",
+      "Severity": "Strict",
       "Calen": "1"
     }
   ],
@@ -3356,8 +3545,8 @@
       "ResName": "Excavator 30 t",
       "Number": "1",
       "NumPlan": "1",
-      "Load": "100",
-      "Variable": "No",
+      "Load": "75",
+      "Variable": "Yes",
       "TeamCode": "1",
       "CostPlan": "0",
       "CostTotal": "35024.1378088715",
@@ -3384,8 +3573,8 @@
       "ResName": "Excavator 30 t",
       "Number": "1",
       "NumPlan": "1",
-      "Load": "100",
-      "Variable": "No",
+      "Load": "75",
+      "Variable": "Yes",
       "TeamCode": "1",
       "CostPlan": "0",
       "CostTotal": "67075.9717027349",
@@ -3426,8 +3615,8 @@
       "ResName": "Civil operative",
       "Number": "4",
       "NumPlan": "4",
-      "Load": "100",
-      "Variable": "No",
+      "Load": "75",
+      "Variable": "Yes",
       "TeamCode": "1",
       "CostPlan": "0",
       "CostTotal": "29057.2146567061",
@@ -3440,8 +3629,8 @@
       "ResName": "Steel fixer",
       "Number": "1",
       "NumPlan": "1",
-      "Load": "100",
-      "Variable": "No",
+      "Load": "75",
+      "Variable": "Yes",
       "TeamCode": "1",
       "CostPlan": "0",
       "CostTotal": "9567.61946013495",
@@ -3468,8 +3657,8 @@
       "ResName": "Steel fixer",
       "Number": "3",
       "NumPlan": "3",
-      "Load": "100",
-      "Variable": "No",
+      "Load": "75",
+      "Variable": "Yes",
       "TeamCode": "1",
       "CostPlan": "0",
       "CostTotal": "21342.4854756296",
@@ -3482,8 +3671,8 @@
       "ResName": "Civil operative",
       "Number": "3",
       "NumPlan": "3",
-      "Load": "100",
-      "Variable": "No",
+      "Load": "75",
+      "Variable": "Yes",
       "TeamCode": "1",
       "CostPlan": "0",
       "CostTotal": "16204.479712978",
@@ -3510,8 +3699,8 @@
       "ResName": "Carpenter (falsework)",
       "Number": "4",
       "NumPlan": "4",
-      "Load": "100",
-      "Variable": "No",
+      "Load": "75",
+      "Variable": "Yes",
       "TeamCode": "1",
       "CostPlan": "0",
       "CostTotal": "51942.5500133028",
@@ -3524,8 +3713,8 @@
       "ResName": "Steel fixer",
       "Number": "3",
       "NumPlan": "3",
-      "Load": "100",
-      "Variable": "No",
+      "Load": "75",
+      "Variable": "Yes",
       "TeamCode": "1",
       "CostPlan": "0",
       "CostTotal": "42073.4655107753",
@@ -3538,8 +3727,8 @@
       "ResName": "Civil operative",
       "Number": "3",
       "NumPlan": "3",
-      "Load": "100",
-      "Variable": "No",
+      "Load": "75",
+      "Variable": "Yes",
       "TeamCode": "1",
       "CostPlan": "0",
       "CostTotal": "31944.6682581812",
@@ -3566,8 +3755,8 @@
       "ResName": "Civil operative",
       "Number": "4",
       "NumPlan": "4",
-      "Load": "100",
-      "Variable": "No",
+      "Load": "75",
+      "Variable": "Yes",
       "TeamCode": "1",
       "CostPlan": "0",
       "CostTotal": "26435.1064385958",
@@ -3580,8 +3769,8 @@
       "ResName": "Steel fixer",
       "Number": "1",
       "NumPlan": "1",
-      "Load": "100",
-      "Variable": "No",
+      "Load": "75",
+      "Variable": "Yes",
       "TeamCode": "1",
       "CostPlan": "0",
       "CostTotal": "8704.24236392789",
@@ -3608,8 +3797,8 @@
       "ResName": "Steel fixer",
       "Number": "3",
       "NumPlan": "3",
-      "Load": "100",
-      "Variable": "No",
+      "Load": "75",
+      "Variable": "Yes",
       "TeamCode": "1",
       "CostPlan": "0",
       "CostTotal": "17953.7934094816",
@@ -3622,8 +3811,8 @@
       "ResName": "Civil operative",
       "Number": "3",
       "NumPlan": "3",
-      "Load": "100",
-      "Variable": "No",
+      "Load": "75",
+      "Variable": "Yes",
       "TeamCode": "1",
       "CostPlan": "0",
       "CostTotal": "13631.5838849768",
@@ -3650,8 +3839,8 @@
       "ResName": "Carpenter (falsework)",
       "Number": "4",
       "NumPlan": "4",
-      "Load": "100",
-      "Variable": "No",
+      "Load": "75",
+      "Variable": "Yes",
       "TeamCode": "1",
       "CostPlan": "0",
       "CostTotal": "48756.4933528751",
@@ -3664,8 +3853,8 @@
       "ResName": "Steel fixer",
       "Number": "3",
       "NumPlan": "3",
-      "Load": "100",
-      "Variable": "No",
+      "Load": "75",
+      "Variable": "Yes",
       "TeamCode": "1",
       "CostPlan": "0",
       "CostTotal": "39492.7596158288",
@@ -3678,8 +3867,8 @@
       "ResName": "Civil operative",
       "Number": "3",
       "NumPlan": "3",
-      "Load": "100",
-      "Variable": "No",
+      "Load": "75",
+      "Variable": "Yes",
       "TeamCode": "1",
       "CostPlan": "0",
       "CostTotal": "29985.2434120182",
@@ -3706,8 +3895,8 @@
       "ResName": "Civil operative",
       "Number": "4",
       "NumPlan": "4",
-      "Load": "100",
-      "Variable": "No",
+      "Load": "75",
+      "Variable": "Yes",
       "TeamCode": "1",
       "CostPlan": "0",
       "CostTotal": "26419.7291564201",
@@ -3720,8 +3909,8 @@
       "ResName": "Steel fixer",
       "Number": "1",
       "NumPlan": "1",
-      "Load": "100",
-      "Variable": "No",
+      "Load": "75",
+      "Variable": "Yes",
       "TeamCode": "1",
       "CostPlan": "0",
       "CostTotal": "8699.17911247979",
@@ -3748,8 +3937,8 @@
       "ResName": "Steel fixer",
       "Number": "3",
       "NumPlan": "3",
-      "Load": "100",
-      "Variable": "No",
+      "Load": "75",
+      "Variable": "Yes",
       "TeamCode": "1",
       "CostPlan": "0",
       "CostTotal": "25414.8471618447",
@@ -3762,8 +3951,8 @@
       "ResName": "Civil operative",
       "Number": "3",
       "NumPlan": "3",
-      "Load": "100",
-      "Variable": "No",
+      "Load": "75",
+      "Variable": "Yes",
       "TeamCode": "1",
       "CostPlan": "0",
       "CostTotal": "19296.4580302895",
@@ -3790,8 +3979,8 @@
       "ResName": "Carpenter (falsework)",
       "Number": "4",
       "NumPlan": "4",
-      "Load": "100",
-      "Variable": "No",
+      "Load": "75",
+      "Variable": "Yes",
       "TeamCode": "1",
       "CostPlan": "0",
       "CostTotal": "44848.8921773527",
@@ -3804,8 +3993,8 @@
       "ResName": "Steel fixer",
       "Number": "3",
       "NumPlan": "3",
-      "Load": "100",
-      "Variable": "No",
+      "Load": "75",
+      "Variable": "Yes",
       "TeamCode": "1",
       "CostPlan": "0",
       "CostTotal": "36327.6026636557",
@@ -3818,8 +4007,8 @@
       "ResName": "Civil operative",
       "Number": "3",
       "NumPlan": "3",
-      "Load": "100",
-      "Variable": "No",
+      "Load": "75",
+      "Variable": "Yes",
       "TeamCode": "1",
       "CostPlan": "0",
       "CostTotal": "27582.0686890719",
@@ -3846,8 +4035,8 @@
       "ResName": "Civil operative",
       "Number": "4",
       "NumPlan": "4",
-      "Load": "100",
-      "Variable": "No",
+      "Load": "75",
+      "Variable": "Yes",
       "TeamCode": "1",
       "CostPlan": "0",
       "CostTotal": "27650.3874193668",
@@ -3860,8 +4049,8 @@
       "ResName": "Steel fixer",
       "Number": "1",
       "NumPlan": "1",
-      "Load": "100",
-      "Variable": "No",
+      "Load": "75",
+      "Variable": "Yes",
       "TeamCode": "1",
       "CostPlan": "0",
       "CostTotal": "9104.3958575964",
@@ -3888,8 +4077,8 @@
       "ResName": "Steel fixer",
       "Number": "3",
       "NumPlan": "3",
-      "Load": "100",
-      "Variable": "No",
+      "Load": "75",
+      "Variable": "Yes",
       "TeamCode": "1",
       "CostPlan": "0",
       "CostTotal": "18500.9260440462",
@@ -3902,8 +4091,8 @@
       "ResName": "Civil operative",
       "Number": "3",
       "NumPlan": "3",
-      "Load": "100",
-      "Variable": "No",
+      "Load": "75",
+      "Variable": "Yes",
       "TeamCode": "1",
       "CostPlan": "0",
       "CostTotal": "14046.9994038129",
@@ -3930,8 +4119,8 @@
       "ResName": "Carpenter (falsework)",
       "Number": "4",
       "NumPlan": "4",
-      "Load": "100",
-      "Variable": "No",
+      "Load": "75",
+      "Variable": "Yes",
       "TeamCode": "1",
       "CostPlan": "0",
       "CostTotal": "47111.0224802606",
@@ -3944,8 +4133,8 @@
       "ResName": "Steel fixer",
       "Number": "3",
       "NumPlan": "3",
-      "Load": "100",
-      "Variable": "No",
+      "Load": "75",
+      "Variable": "Yes",
       "TeamCode": "1",
       "CostPlan": "0",
       "CostTotal": "38159.9282090111",
@@ -3958,8 +4147,8 @@
       "ResName": "Civil operative",
       "Number": "3",
       "NumPlan": "3",
-      "Load": "100",
-      "Variable": "No",
+      "Load": "75",
+      "Variable": "Yes",
       "TeamCode": "1",
       "CostPlan": "0",
       "CostTotal": "28973.2788253603",
@@ -3986,8 +4175,8 @@
       "ResName": "Civil operative",
       "Number": "4",
       "NumPlan": "4",
-      "Load": "100",
-      "Variable": "No",
+      "Load": "75",
+      "Variable": "Yes",
       "TeamCode": "1",
       "CostPlan": "0",
       "CostTotal": "34213.1420016769",
@@ -4000,8 +4189,8 @@
       "ResName": "Steel fixer",
       "Number": "1",
       "NumPlan": "1",
-      "Load": "100",
-      "Variable": "No",
+      "Load": "75",
+      "Variable": "Yes",
       "TeamCode": "1",
       "CostPlan": "0",
       "CostTotal": "11265.3028542107",
@@ -4028,8 +4217,8 @@
       "ResName": "Steel fixer",
       "Number": "3",
       "NumPlan": "3",
-      "Load": "100",
-      "Variable": "No",
+      "Load": "75",
+      "Variable": "Yes",
       "TeamCode": "1",
       "CostPlan": "0",
       "CostTotal": "25525.9839054574",
@@ -4042,8 +4231,8 @@
       "ResName": "Civil operative",
       "Number": "3",
       "NumPlan": "3",
-      "Load": "100",
-      "Variable": "No",
+      "Load": "75",
+      "Variable": "Yes",
       "TeamCode": "1",
       "CostPlan": "0",
       "CostTotal": "19380.8396319214",
@@ -4070,8 +4259,8 @@
       "ResName": "Carpenter (falsework)",
       "Number": "4",
       "NumPlan": "4",
-      "Load": "100",
-      "Variable": "No",
+      "Load": "75",
+      "Variable": "Yes",
       "TeamCode": "1",
       "CostPlan": "0",
       "CostTotal": "43391.2930947077",
@@ -4084,8 +4273,8 @@
       "ResName": "Steel fixer",
       "Number": "3",
       "NumPlan": "3",
-      "Load": "100",
-      "Variable": "No",
+      "Load": "75",
+      "Variable": "Yes",
       "TeamCode": "1",
       "CostPlan": "0",
       "CostTotal": "35146.9474067132",
@@ -4098,8 +4287,8 @@
       "ResName": "Civil operative",
       "Number": "3",
       "NumPlan": "3",
-      "Load": "100",
-      "Variable": "No",
+      "Load": "75",
+      "Variable": "Yes",
       "TeamCode": "1",
       "CostPlan": "0",
       "CostTotal": "26685.6452532452",
@@ -4126,8 +4315,8 @@
       "ResName": "Civil operative",
       "Number": "4",
       "NumPlan": "4",
-      "Load": "100",
-      "Variable": "No",
+      "Load": "75",
+      "Variable": "Yes",
       "TeamCode": "1",
       "CostPlan": "0",
       "CostTotal": "29897.4066224126",
@@ -4140,8 +4329,8 @@
       "ResName": "Steel fixer",
       "Number": "1",
       "NumPlan": "1",
-      "Load": "100",
-      "Variable": "No",
+      "Load": "75",
+      "Variable": "Yes",
       "TeamCode": "1",
       "CostPlan": "0",
       "CostTotal": "9844.26803420903",
@@ -4168,8 +4357,8 @@
       "ResName": "Steel fixer",
       "Number": "3",
       "NumPlan": "3",
-      "Load": "100",
-      "Variable": "No",
+      "Load": "75",
+      "Variable": "Yes",
       "TeamCode": "1",
       "CostPlan": "0",
       "CostTotal": "25432.7636596103",
@@ -4182,8 +4371,8 @@
       "ResName": "Civil operative",
       "Number": "3",
       "NumPlan": "3",
-      "Load": "100",
-      "Variable": "No",
+      "Load": "75",
+      "Variable": "Yes",
       "TeamCode": "1",
       "CostPlan": "0",
       "CostTotal": "19310.0612971115",
@@ -4210,8 +4399,8 @@
       "ResName": "Carpenter (falsework)",
       "Number": "4",
       "NumPlan": "4",
-      "Load": "100",
-      "Variable": "No",
+      "Load": "75",
+      "Variable": "Yes",
       "TeamCode": "1",
       "CostPlan": "0",
       "CostTotal": "44382.1100592334",
@@ -4224,8 +4413,8 @@
       "ResName": "Steel fixer",
       "Number": "3",
       "NumPlan": "3",
-      "Load": "100",
-      "Variable": "No",
+      "Load": "75",
+      "Variable": "Yes",
       "TeamCode": "1",
       "CostPlan": "0",
       "CostTotal": "35949.509147979",
@@ -4238,8 +4427,8 @@
       "ResName": "Civil operative",
       "Number": "3",
       "NumPlan": "3",
-      "Load": "100",
-      "Variable": "No",
+      "Load": "75",
+      "Variable": "Yes",
       "TeamCode": "1",
       "CostPlan": "0",
       "CostTotal": "27294.9976864285",
@@ -4266,8 +4455,8 @@
       "ResName": "Civil operative",
       "Number": "4",
       "NumPlan": "4",
-      "Load": "100",
-      "Variable": "No",
+      "Load": "75",
+      "Variable": "Yes",
       "TeamCode": "1",
       "CostPlan": "0",
       "CostTotal": "29523.0672747011",
@@ -4280,8 +4469,8 @@
       "ResName": "Steel fixer",
       "Number": "1",
       "NumPlan": "1",
-      "Load": "100",
-      "Variable": "No",
+      "Load": "75",
+      "Variable": "Yes",
       "TeamCode": "1",
       "CostPlan": "0",
       "CostTotal": "9721.00995630403",
@@ -4308,8 +4497,8 @@
       "ResName": "Steel fixer",
       "Number": "3",
       "NumPlan": "3",
-      "Load": "100",
-      "Variable": "No",
+      "Load": "75",
+      "Variable": "Yes",
       "TeamCode": "1",
       "CostPlan": "0",
       "CostTotal": "22437.0943385499",
@@ -4322,8 +4511,8 @@
       "ResName": "Civil operative",
       "Number": "3",
       "NumPlan": "3",
-      "Load": "100",
-      "Variable": "No",
+      "Load": "75",
+      "Variable": "Yes",
       "TeamCode": "1",
       "CostPlan": "0",
       "CostTotal": "17035.5716274175",
@@ -4350,8 +4539,8 @@
       "ResName": "Carpenter (falsework)",
       "Number": "4",
       "NumPlan": "4",
-      "Load": "100",
-      "Variable": "No",
+      "Load": "75",
+      "Variable": "Yes",
       "TeamCode": "1",
       "CostPlan": "16000",
       "CostTotal": "40744.5463043032",
@@ -4364,8 +4553,8 @@
       "ResName": "Steel fixer",
       "Number": "3",
       "NumPlan": "3",
-      "Load": "100",
-      "Variable": "No",
+      "Load": "75",
+      "Variable": "Yes",
       "TeamCode": "1",
       "CostPlan": "12960",
       "CostTotal": "33003.0825064856",
@@ -4378,8 +4567,8 @@
       "ResName": "Civil operative",
       "Number": "3",
       "NumPlan": "3",
-      "Load": "100",
-      "Variable": "No",
+      "Load": "75",
+      "Variable": "Yes",
       "TeamCode": "1",
       "CostPlan": "9840",
       "CostTotal": "25057.8959771465",
@@ -4406,8 +4595,8 @@
       "ResName": "Civil operative",
       "Number": "4",
       "NumPlan": "4",
-      "Load": "100",
-      "Variable": "No",
+      "Load": "75",
+      "Variable": "Yes",
       "TeamCode": "1",
       "CostPlan": "0",
       "CostTotal": "29982.5977019772",
@@ -4420,8 +4609,8 @@
       "ResName": "Steel fixer",
       "Number": "1",
       "NumPlan": "1",
-      "Load": "100",
-      "Variable": "No",
+      "Load": "75",
+      "Variable": "Yes",
       "TeamCode": "1",
       "CostPlan": "0",
       "CostTotal": "9872.31875552908",
@@ -4448,8 +4637,8 @@
       "ResName": "Steel fixer",
       "Number": "3",
       "NumPlan": "3",
-      "Load": "100",
-      "Variable": "No",
+      "Load": "75",
+      "Variable": "Yes",
       "TeamCode": "1",
       "CostPlan": "0",
       "CostTotal": "23735.1002415691",
@@ -4462,8 +4651,8 @@
       "ResName": "Civil operative",
       "Number": "3",
       "NumPlan": "3",
-      "Load": "100",
-      "Variable": "No",
+      "Load": "75",
+      "Variable": "Yes",
       "TeamCode": "1",
       "CostPlan": "0",
       "CostTotal": "18021.094627858",
@@ -4489,8 +4678,8 @@
       "ResName": "Carpenter (falsework)",
       "Number": "4",
       "NumPlan": "4",
-      "Load": "100",
-      "Variable": "No",
+      "Load": "75",
+      "Variable": "Yes",
       "TeamCode": "1",
       "CostPlan": "36000",
       "CostTotal": "36000"
@@ -4502,8 +4691,8 @@
       "ResName": "Steel fixer",
       "Number": "3",
       "NumPlan": "3",
-      "Load": "100",
-      "Variable": "No",
+      "Load": "75",
+      "Variable": "Yes",
       "TeamCode": "1",
       "CostPlan": "29160",
       "CostTotal": "29160"
@@ -4515,8 +4704,8 @@
       "ResName": "Civil operative",
       "Number": "3",
       "NumPlan": "3",
-      "Load": "100",
-      "Variable": "No",
+      "Load": "75",
+      "Variable": "Yes",
       "TeamCode": "1",
       "CostPlan": "22140",
       "CostTotal": "22140"
@@ -4542,8 +4731,8 @@
       "ResName": "Civil operative",
       "Number": "4",
       "NumPlan": "4",
-      "Load": "100",
-      "Variable": "No",
+      "Load": "75",
+      "Variable": "Yes",
       "TeamCode": "1",
       "CostPlan": "0",
       "CostTotal": "29345.8445336609",
@@ -4556,8 +4745,8 @@
       "ResName": "Steel fixer",
       "Number": "1",
       "NumPlan": "1",
-      "Load": "100",
-      "Variable": "No",
+      "Load": "75",
+      "Variable": "Yes",
       "TeamCode": "1",
       "CostPlan": "0",
       "CostTotal": "9662.65612693713",
@@ -4584,8 +4773,8 @@
       "ResName": "Steel fixer",
       "Number": "3",
       "NumPlan": "3",
-      "Load": "100",
-      "Variable": "No",
+      "Load": "75",
+      "Variable": "Yes",
       "TeamCode": "1",
       "CostPlan": "0",
       "CostTotal": "20553.8555975451",
@@ -4598,8 +4787,8 @@
       "ResName": "Civil operative",
       "Number": "3",
       "NumPlan": "3",
-      "Load": "100",
-      "Variable": "No",
+      "Load": "75",
+      "Variable": "Yes",
       "TeamCode": "1",
       "CostPlan": "0",
       "CostTotal": "15605.7051759138",
@@ -4625,8 +4814,8 @@
       "ResName": "Carpenter (falsework)",
       "Number": "4",
       "NumPlan": "4",
-      "Load": "100",
-      "Variable": "No",
+      "Load": "75",
+      "Variable": "Yes",
       "TeamCode": "1",
       "CostPlan": "36000",
       "CostTotal": "36000"
@@ -4638,8 +4827,8 @@
       "ResName": "Steel fixer",
       "Number": "3",
       "NumPlan": "3",
-      "Load": "100",
-      "Variable": "No",
+      "Load": "75",
+      "Variable": "Yes",
       "TeamCode": "1",
       "CostPlan": "29160",
       "CostTotal": "29160"
@@ -4651,8 +4840,8 @@
       "ResName": "Civil operative",
       "Number": "3",
       "NumPlan": "3",
-      "Load": "100",
-      "Variable": "No",
+      "Load": "75",
+      "Variable": "Yes",
       "TeamCode": "1",
       "CostPlan": "22140",
       "CostTotal": "22140"
@@ -4678,8 +4867,8 @@
       "ResName": "Civil operative",
       "Number": "4",
       "NumPlan": "4",
-      "Load": "100",
-      "Variable": "No",
+      "Load": "75",
+      "Variable": "Yes",
       "TeamCode": "1",
       "CostPlan": "0",
       "CostTotal": "28431.2158453823",
@@ -4692,8 +4881,8 @@
       "ResName": "Steel fixer",
       "Number": "1",
       "NumPlan": "1",
-      "Load": "100",
-      "Variable": "No",
+      "Load": "75",
+      "Variable": "Yes",
       "TeamCode": "1",
       "CostPlan": "0",
       "CostTotal": "9361.49790030881",
@@ -4720,8 +4909,8 @@
       "ResName": "Steel fixer",
       "Number": "3",
       "NumPlan": "3",
-      "Load": "100",
-      "Variable": "No",
+      "Load": "75",
+      "Variable": "Yes",
       "TeamCode": "1",
       "CostPlan": "6480",
       "CostTotal": "20965.7801289888",
@@ -4734,8 +4923,8 @@
       "ResName": "Civil operative",
       "Number": "3",
       "NumPlan": "3",
-      "Load": "100",
-      "Variable": "No",
+      "Load": "75",
+      "Variable": "Yes",
       "TeamCode": "1",
       "CostPlan": "4920",
       "CostTotal": "15918.4626905285",
@@ -4761,8 +4950,8 @@
       "ResName": "Carpenter (falsework)",
       "Number": "4",
       "NumPlan": "4",
-      "Load": "100",
-      "Variable": "No",
+      "Load": "75",
+      "Variable": "Yes",
       "TeamCode": "1",
       "CostPlan": "36000",
       "CostTotal": "36000"
@@ -4774,8 +4963,8 @@
       "ResName": "Steel fixer",
       "Number": "3",
       "NumPlan": "3",
-      "Load": "100",
-      "Variable": "No",
+      "Load": "75",
+      "Variable": "Yes",
       "TeamCode": "1",
       "CostPlan": "29160",
       "CostTotal": "29160"
@@ -4787,8 +4976,8 @@
       "ResName": "Civil operative",
       "Number": "3",
       "NumPlan": "3",
-      "Load": "100",
-      "Variable": "No",
+      "Load": "75",
+      "Variable": "Yes",
       "TeamCode": "1",
       "CostPlan": "22140",
       "CostTotal": "22140"
@@ -4814,8 +5003,8 @@
       "ResName": "Site engineer",
       "Number": "1",
       "NumPlan": "1",
-      "Load": "100",
-      "Variable": "No",
+      "Load": "75",
+      "Variable": "Yes",
       "TeamCode": "1",
       "CostPlan": "0",
       "CostTotal": "3906.29016922612",
@@ -4842,8 +5031,8 @@
       "ResName": "Civil operative",
       "Number": "4",
       "NumPlan": "4",
-      "Load": "100",
-      "Variable": "No",
+      "Load": "75",
+      "Variable": "Yes",
       "TeamCode": "1",
       "CostPlan": "0",
       "CostTotal": "11828.5888211251",
@@ -4856,8 +5045,8 @@
       "ResName": "Crawler crane 400 t",
       "Number": "1",
       "NumPlan": "1",
-      "Load": "100",
-      "Variable": "No",
+      "Load": "75",
+      "Variable": "Yes",
       "TeamCode": "1",
       "CostPlan": "0",
       "CostTotal": "49766.6236986362",
@@ -4884,8 +5073,8 @@
       "ResName": "Carpenter (falsework)",
       "Number": "4",
       "NumPlan": "4",
-      "Load": "100",
-      "Variable": "No",
+      "Load": "75",
+      "Variable": "Yes",
       "TeamCode": "1",
       "CostPlan": "0",
       "CostTotal": "34768.4650503844",
@@ -4898,8 +5087,8 @@
       "ResName": "Steel fixer",
       "Number": "3",
       "NumPlan": "3",
-      "Load": "100",
-      "Variable": "No",
+      "Load": "75",
+      "Variable": "Yes",
       "TeamCode": "1",
       "CostPlan": "0",
       "CostTotal": "28162.4566908114",
@@ -4912,8 +5101,8 @@
       "ResName": "Civil operative",
       "Number": "3",
       "NumPlan": "3",
-      "Load": "100",
-      "Variable": "No",
+      "Load": "75",
+      "Variable": "Yes",
       "TeamCode": "1",
       "CostPlan": "0",
       "CostTotal": "21382.6060059864",
@@ -4940,8 +5129,8 @@
       "ResName": "Site engineer",
       "Number": "1",
       "NumPlan": "1",
-      "Load": "100",
-      "Variable": "No",
+      "Load": "75",
+      "Variable": "Yes",
       "TeamCode": "1",
       "CostPlan": "0",
       "CostTotal": "6833.47416190314",
@@ -4968,8 +5157,8 @@
       "ResName": "Site engineer",
       "Number": "1",
       "NumPlan": "1",
-      "Load": "100",
-      "Variable": "No",
+      "Load": "75",
+      "Variable": "Yes",
       "TeamCode": "1",
       "CostPlan": "0",
       "CostTotal": "3727.54197249887",
@@ -4996,8 +5185,8 @@
       "ResName": "Civil operative",
       "Number": "4",
       "NumPlan": "4",
-      "Load": "100",
-      "Variable": "No",
+      "Load": "75",
+      "Variable": "Yes",
       "TeamCode": "1",
       "CostPlan": "0",
       "CostTotal": "12325.7791925498",
@@ -5010,8 +5199,8 @@
       "ResName": "Crawler crane 400 t",
       "Number": "1",
       "NumPlan": "1",
-      "Load": "100",
-      "Variable": "No",
+      "Load": "75",
+      "Variable": "Yes",
       "TeamCode": "1",
       "CostPlan": "0",
       "CostTotal": "51858.4612369474",
@@ -5038,8 +5227,8 @@
       "ResName": "Carpenter (falsework)",
       "Number": "4",
       "NumPlan": "4",
-      "Load": "100",
-      "Variable": "No",
+      "Load": "75",
+      "Variable": "Yes",
       "TeamCode": "1",
       "CostPlan": "0",
       "CostTotal": "36415.9276989754",
@@ -5052,8 +5241,8 @@
       "ResName": "Steel fixer",
       "Number": "3",
       "NumPlan": "3",
-      "Load": "100",
-      "Variable": "No",
+      "Load": "75",
+      "Variable": "Yes",
       "TeamCode": "1",
       "CostPlan": "0",
       "CostTotal": "29496.9014361701",
@@ -5066,8 +5255,8 @@
       "ResName": "Civil operative",
       "Number": "3",
       "NumPlan": "3",
-      "Load": "100",
-      "Variable": "No",
+      "Load": "75",
+      "Variable": "Yes",
       "TeamCode": "1",
       "CostPlan": "0",
       "CostTotal": "22395.7955348699",
@@ -5094,8 +5283,8 @@
       "ResName": "Site engineer",
       "Number": "1",
       "NumPlan": "1",
-      "Load": "100",
-      "Variable": "No",
+      "Load": "75",
+      "Variable": "Yes",
       "TeamCode": "1",
       "CostPlan": "0",
       "CostTotal": "7451.62805209227",
@@ -5122,8 +5311,8 @@
       "ResName": "Site engineer",
       "Number": "1",
       "NumPlan": "1",
-      "Load": "100",
-      "Variable": "No",
+      "Load": "75",
+      "Variable": "Yes",
       "TeamCode": "1",
       "CostPlan": "0",
       "CostTotal": "3721.67049946147",
@@ -5150,8 +5339,8 @@
       "ResName": "Civil operative",
       "Number": "4",
       "NumPlan": "4",
-      "Load": "100",
-      "Variable": "No",
+      "Load": "75",
+      "Variable": "Yes",
       "TeamCode": "1",
       "CostPlan": "0",
       "CostTotal": "11188.2596149344",
@@ -5164,8 +5353,8 @@
       "ResName": "Crawler crane 400 t",
       "Number": "1",
       "NumPlan": "1",
-      "Load": "100",
-      "Variable": "No",
+      "Load": "75",
+      "Variable": "Yes",
       "TeamCode": "1",
       "CostPlan": "0",
       "CostTotal": "47072.5556969801",
@@ -5192,8 +5381,8 @@
       "ResName": "Carpenter (falsework)",
       "Number": "4",
       "NumPlan": "4",
-      "Load": "100",
-      "Variable": "No",
+      "Load": "75",
+      "Variable": "Yes",
       "TeamCode": "1",
       "CostPlan": "0",
       "CostTotal": "35997.215885371",
@@ -5206,8 +5395,8 @@
       "ResName": "Steel fixer",
       "Number": "3",
       "NumPlan": "3",
-      "Load": "100",
-      "Variable": "No",
+      "Load": "75",
+      "Variable": "Yes",
       "TeamCode": "1",
       "CostPlan": "0",
       "CostTotal": "29157.7448671505",
@@ -5220,8 +5409,8 @@
       "ResName": "Civil operative",
       "Number": "3",
       "NumPlan": "3",
-      "Load": "100",
-      "Variable": "No",
+      "Load": "75",
+      "Variable": "Yes",
       "TeamCode": "1",
       "CostPlan": "0",
       "CostTotal": "22138.2877695031",
@@ -5248,8 +5437,8 @@
       "ResName": "Site engineer",
       "Number": "1",
       "NumPlan": "1",
-      "Load": "100",
-      "Variable": "No",
+      "Load": "75",
+      "Variable": "Yes",
       "TeamCode": "1",
       "CostPlan": "0",
       "CostTotal": "7619.37615074858",
@@ -5276,8 +5465,8 @@
       "ResName": "Site engineer",
       "Number": "1",
       "NumPlan": "1",
-      "Load": "100",
-      "Variable": "No",
+      "Load": "75",
+      "Variable": "Yes",
       "TeamCode": "1",
       "CostPlan": "0",
       "CostTotal": "4467.16766839265",
@@ -5304,8 +5493,8 @@
       "ResName": "Civil operative",
       "Number": "4",
       "NumPlan": "4",
-      "Load": "100",
-      "Variable": "No",
+      "Load": "75",
+      "Variable": "Yes",
       "TeamCode": "1",
       "CostPlan": "0",
       "CostTotal": "10993.3806765111",
@@ -5318,8 +5507,8 @@
       "ResName": "Crawler crane 400 t",
       "Number": "1",
       "NumPlan": "1",
-      "Load": "100",
-      "Variable": "No",
+      "Load": "75",
+      "Variable": "Yes",
       "TeamCode": "1",
       "CostPlan": "0",
       "CostTotal": "46252.6382121504",
@@ -5346,8 +5535,8 @@
       "ResName": "Carpenter (falsework)",
       "Number": "4",
       "NumPlan": "4",
-      "Load": "100",
-      "Variable": "No",
+      "Load": "75",
+      "Variable": "Yes",
       "TeamCode": "1",
       "CostPlan": "0",
       "CostTotal": "33168.6602164758",
@@ -5360,8 +5549,8 @@
       "ResName": "Steel fixer",
       "Number": "3",
       "NumPlan": "3",
-      "Load": "100",
-      "Variable": "No",
+      "Load": "75",
+      "Variable": "Yes",
       "TeamCode": "1",
       "CostPlan": "0",
       "CostTotal": "26866.6147753454",
@@ -5374,8 +5563,8 @@
       "ResName": "Civil operative",
       "Number": "3",
       "NumPlan": "3",
-      "Load": "100",
-      "Variable": "No",
+      "Load": "75",
+      "Variable": "Yes",
       "TeamCode": "1",
       "CostPlan": "0",
       "CostTotal": "20398.7260331326",
@@ -5402,8 +5591,8 @@
       "ResName": "Site engineer",
       "Number": "1",
       "NumPlan": "1",
-      "Load": "100",
-      "Variable": "No",
+      "Load": "75",
+      "Variable": "Yes",
       "TeamCode": "1",
       "CostPlan": "2250",
       "CostTotal": "6082.68648553931",
@@ -5430,8 +5619,8 @@
       "ResName": "Site engineer",
       "Number": "1",
       "NumPlan": "1",
-      "Load": "100",
-      "Variable": "No",
+      "Load": "75",
+      "Variable": "Yes",
       "TeamCode": "1",
       "CostPlan": "0",
       "CostTotal": "5042.86115322844",
@@ -5458,8 +5647,8 @@
       "ResName": "Civil operative",
       "Number": "4",
       "NumPlan": "4",
-      "Load": "100",
-      "Variable": "No",
+      "Load": "75",
+      "Variable": "Yes",
       "TeamCode": "1",
       "CostPlan": "3280",
       "CostTotal": "11373.0826732353",
@@ -5472,8 +5661,8 @@
       "ResName": "Crawler crane 400 t",
       "Number": "1",
       "NumPlan": "1",
-      "Load": "100",
-      "Variable": "No",
+      "Load": "75",
+      "Variable": "Yes",
       "TeamCode": "1",
       "CostPlan": "13800",
       "CostTotal": "47850.1649056852",
@@ -5499,8 +5688,8 @@
       "ResName": "Carpenter (falsework)",
       "Number": "4",
       "NumPlan": "4",
-      "Load": "100",
-      "Variable": "No",
+      "Load": "75",
+      "Variable": "Yes",
       "TeamCode": "1",
       "CostPlan": "30000",
       "CostTotal": "30000"
@@ -5512,8 +5701,8 @@
       "ResName": "Steel fixer",
       "Number": "3",
       "NumPlan": "3",
-      "Load": "100",
-      "Variable": "No",
+      "Load": "75",
+      "Variable": "Yes",
       "TeamCode": "1",
       "CostPlan": "24300",
       "CostTotal": "24300"
@@ -5525,8 +5714,8 @@
       "ResName": "Civil operative",
       "Number": "3",
       "NumPlan": "3",
-      "Load": "100",
-      "Variable": "No",
+      "Load": "75",
+      "Variable": "Yes",
       "TeamCode": "1",
       "CostPlan": "18450",
       "CostTotal": "18450"
@@ -5551,8 +5740,8 @@
       "ResName": "Site engineer",
       "Number": "1",
       "NumPlan": "1",
-      "Load": "100",
-      "Variable": "No",
+      "Load": "75",
+      "Variable": "Yes",
       "TeamCode": "1",
       "CostPlan": "6000",
       "CostTotal": "6000"
@@ -5577,8 +5766,8 @@
       "ResName": "Site engineer",
       "Number": "1",
       "NumPlan": "1",
-      "Load": "100",
-      "Variable": "No",
+      "Load": "75",
+      "Variable": "Yes",
       "TeamCode": "1",
       "CostPlan": "3750",
       "CostTotal": "3750"
@@ -5603,8 +5792,8 @@
       "ResName": "Civil operative",
       "Number": "4",
       "NumPlan": "4",
-      "Load": "100",
-      "Variable": "No",
+      "Load": "75",
+      "Variable": "Yes",
       "TeamCode": "1",
       "CostPlan": "9840",
       "CostTotal": "9840"
@@ -5616,8 +5805,8 @@
       "ResName": "Crawler crane 400 t",
       "Number": "1",
       "NumPlan": "1",
-      "Load": "100",
-      "Variable": "No",
+      "Load": "75",
+      "Variable": "Yes",
       "TeamCode": "1",
       "CostPlan": "41400",
       "CostTotal": "41400"
@@ -5642,8 +5831,8 @@
       "ResName": "Carpenter (falsework)",
       "Number": "4",
       "NumPlan": "4",
-      "Load": "100",
-      "Variable": "No",
+      "Load": "75",
+      "Variable": "Yes",
       "TeamCode": "1",
       "CostPlan": "30000",
       "CostTotal": "30000"
@@ -5655,8 +5844,8 @@
       "ResName": "Steel fixer",
       "Number": "3",
       "NumPlan": "3",
-      "Load": "100",
-      "Variable": "No",
+      "Load": "75",
+      "Variable": "Yes",
       "TeamCode": "1",
       "CostPlan": "24300",
       "CostTotal": "24300"
@@ -5668,8 +5857,8 @@
       "ResName": "Civil operative",
       "Number": "3",
       "NumPlan": "3",
-      "Load": "100",
-      "Variable": "No",
+      "Load": "75",
+      "Variable": "Yes",
       "TeamCode": "1",
       "CostPlan": "18450",
       "CostTotal": "18450"
@@ -5694,8 +5883,8 @@
       "ResName": "Site engineer",
       "Number": "1",
       "NumPlan": "1",
-      "Load": "100",
-      "Variable": "No",
+      "Load": "75",
+      "Variable": "Yes",
       "TeamCode": "1",
       "CostPlan": "6000",
       "CostTotal": "6000"
@@ -5720,8 +5909,8 @@
       "ResName": "Site engineer",
       "Number": "1",
       "NumPlan": "1",
-      "Load": "100",
-      "Variable": "No",
+      "Load": "75",
+      "Variable": "Yes",
       "TeamCode": "1",
       "CostPlan": "3750",
       "CostTotal": "3750"
@@ -5746,8 +5935,8 @@
       "ResName": "Civil operative",
       "Number": "4",
       "NumPlan": "4",
-      "Load": "100",
-      "Variable": "No",
+      "Load": "75",
+      "Variable": "Yes",
       "TeamCode": "1",
       "CostPlan": "9840",
       "CostTotal": "9840"
@@ -5759,8 +5948,8 @@
       "ResName": "Crawler crane 400 t",
       "Number": "1",
       "NumPlan": "1",
-      "Load": "100",
-      "Variable": "No",
+      "Load": "75",
+      "Variable": "Yes",
       "TeamCode": "1",
       "CostPlan": "41400",
       "CostTotal": "41400"
@@ -5785,8 +5974,8 @@
       "ResName": "Carpenter (falsework)",
       "Number": "4",
       "NumPlan": "4",
-      "Load": "100",
-      "Variable": "No",
+      "Load": "75",
+      "Variable": "Yes",
       "TeamCode": "1",
       "CostPlan": "30000",
       "CostTotal": "30000"
@@ -5798,8 +5987,8 @@
       "ResName": "Steel fixer",
       "Number": "3",
       "NumPlan": "3",
-      "Load": "100",
-      "Variable": "No",
+      "Load": "75",
+      "Variable": "Yes",
       "TeamCode": "1",
       "CostPlan": "24300",
       "CostTotal": "24300"
@@ -5811,8 +6000,8 @@
       "ResName": "Civil operative",
       "Number": "3",
       "NumPlan": "3",
-      "Load": "100",
-      "Variable": "No",
+      "Load": "75",
+      "Variable": "Yes",
       "TeamCode": "1",
       "CostPlan": "18450",
       "CostTotal": "18450"
@@ -5837,8 +6026,8 @@
       "ResName": "Site engineer",
       "Number": "1",
       "NumPlan": "1",
-      "Load": "100",
-      "Variable": "No",
+      "Load": "75",
+      "Variable": "Yes",
       "TeamCode": "1",
       "CostPlan": "6000",
       "CostTotal": "6000"
@@ -5863,8 +6052,8 @@
       "ResName": "Site engineer",
       "Number": "1",
       "NumPlan": "1",
-      "Load": "100",
-      "Variable": "No",
+      "Load": "75",
+      "Variable": "Yes",
       "TeamCode": "1",
       "CostPlan": "3750",
       "CostTotal": "3750"
@@ -5889,8 +6078,8 @@
       "ResName": "Civil operative",
       "Number": "4",
       "NumPlan": "4",
-      "Load": "100",
-      "Variable": "No",
+      "Load": "75",
+      "Variable": "Yes",
       "TeamCode": "1",
       "CostPlan": "9840",
       "CostTotal": "9840"
@@ -5902,8 +6091,8 @@
       "ResName": "Crawler crane 400 t",
       "Number": "1",
       "NumPlan": "1",
-      "Load": "100",
-      "Variable": "No",
+      "Load": "75",
+      "Variable": "Yes",
       "TeamCode": "1",
       "CostPlan": "41400",
       "CostTotal": "41400"
@@ -5928,8 +6117,8 @@
       "ResName": "Carpenter (falsework)",
       "Number": "4",
       "NumPlan": "4",
-      "Load": "100",
-      "Variable": "No",
+      "Load": "75",
+      "Variable": "Yes",
       "TeamCode": "1",
       "CostPlan": "30000",
       "CostTotal": "30000"
@@ -5941,8 +6130,8 @@
       "ResName": "Steel fixer",
       "Number": "3",
       "NumPlan": "3",
-      "Load": "100",
-      "Variable": "No",
+      "Load": "75",
+      "Variable": "Yes",
       "TeamCode": "1",
       "CostPlan": "24300",
       "CostTotal": "24300"
@@ -5954,8 +6143,8 @@
       "ResName": "Civil operative",
       "Number": "3",
       "NumPlan": "3",
-      "Load": "100",
-      "Variable": "No",
+      "Load": "75",
+      "Variable": "Yes",
       "TeamCode": "1",
       "CostPlan": "18450",
       "CostTotal": "18450"
@@ -5980,8 +6169,8 @@
       "ResName": "Site engineer",
       "Number": "1",
       "NumPlan": "1",
-      "Load": "100",
-      "Variable": "No",
+      "Load": "75",
+      "Variable": "Yes",
       "TeamCode": "1",
       "CostPlan": "6000",
       "CostTotal": "6000"
@@ -6006,8 +6195,8 @@
       "ResName": "Site engineer",
       "Number": "1",
       "NumPlan": "1",
-      "Load": "100",
-      "Variable": "No",
+      "Load": "75",
+      "Variable": "Yes",
       "TeamCode": "1",
       "CostPlan": "3750",
       "CostTotal": "3750"
@@ -6032,8 +6221,8 @@
       "ResName": "Civil operative",
       "Number": "4",
       "NumPlan": "4",
-      "Load": "100",
-      "Variable": "No",
+      "Load": "75",
+      "Variable": "Yes",
       "TeamCode": "1",
       "CostPlan": "9840",
       "CostTotal": "9840"
@@ -6045,8 +6234,8 @@
       "ResName": "Crawler crane 400 t",
       "Number": "1",
       "NumPlan": "1",
-      "Load": "100",
-      "Variable": "No",
+      "Load": "75",
+      "Variable": "Yes",
       "TeamCode": "1",
       "CostPlan": "41400",
       "CostTotal": "41400"
@@ -6071,8 +6260,8 @@
       "ResName": "Carpenter (falsework)",
       "Number": "4",
       "NumPlan": "4",
-      "Load": "100",
-      "Variable": "No",
+      "Load": "75",
+      "Variable": "Yes",
       "TeamCode": "1",
       "CostPlan": "30000",
       "CostTotal": "30000"
@@ -6084,8 +6273,8 @@
       "ResName": "Steel fixer",
       "Number": "3",
       "NumPlan": "3",
-      "Load": "100",
-      "Variable": "No",
+      "Load": "75",
+      "Variable": "Yes",
       "TeamCode": "1",
       "CostPlan": "24300",
       "CostTotal": "24300"
@@ -6097,8 +6286,8 @@
       "ResName": "Civil operative",
       "Number": "3",
       "NumPlan": "3",
-      "Load": "100",
-      "Variable": "No",
+      "Load": "75",
+      "Variable": "Yes",
       "TeamCode": "1",
       "CostPlan": "18450",
       "CostTotal": "18450"
@@ -6123,8 +6312,8 @@
       "ResName": "Site engineer",
       "Number": "1",
       "NumPlan": "1",
-      "Load": "100",
-      "Variable": "No",
+      "Load": "75",
+      "Variable": "Yes",
       "TeamCode": "1",
       "CostPlan": "6000",
       "CostTotal": "6000"
@@ -6150,8 +6339,8 @@
       "ResName": "Civil operative",
       "Number": "3",
       "NumPlan": "3",
-      "Load": "100",
-      "Variable": "No",
+      "Load": "75",
+      "Variable": "Yes",
       "TeamCode": "1",
       "CostPlan": "0",
       "CostTotal": "22404.8422295677",
@@ -6178,8 +6367,8 @@
       "ResName": "Vibratory roller",
       "Number": "1",
       "NumPlan": "1",
-      "Load": "100",
-      "Variable": "No",
+      "Load": "75",
+      "Variable": "Yes",
       "TeamCode": "1",
       "CostPlan": "0",
       "CostTotal": "54813.4972077329",
@@ -6192,8 +6381,8 @@
       "ResName": "Civil operative",
       "Number": "5",
       "NumPlan": "5",
-      "Load": "100",
-      "Variable": "No",
+      "Load": "75",
+      "Variable": "Yes",
       "TeamCode": "1",
       "CostPlan": "0",
       "CostTotal": "118281.757132476",
@@ -6234,8 +6423,8 @@
       "ResName": "Civil operative",
       "Number": "5",
       "NumPlan": "5",
-      "Load": "100",
-      "Variable": "No",
+      "Load": "75",
+      "Variable": "Yes",
       "TeamCode": "1",
       "CostPlan": "0",
       "CostTotal": "38632.9294338527",
@@ -6262,8 +6451,8 @@
       "ResName": "Civil operative",
       "Number": "3",
       "NumPlan": "3",
-      "Load": "100",
-      "Variable": "No",
+      "Load": "75",
+      "Variable": "Yes",
       "TeamCode": "1",
       "CostPlan": "0",
       "CostTotal": "24142.2513333716",
@@ -6290,8 +6479,8 @@
       "ResName": "Vibratory roller",
       "Number": "1",
       "NumPlan": "1",
-      "Load": "100",
-      "Variable": "No",
+      "Load": "75",
+      "Variable": "Yes",
       "TeamCode": "1",
       "CostPlan": "0",
       "CostTotal": "42608.2585300066",
@@ -6304,8 +6493,8 @@
       "ResName": "Civil operative",
       "Number": "5",
       "NumPlan": "5",
-      "Load": "100",
-      "Variable": "No",
+      "Load": "75",
+      "Variable": "Yes",
       "TeamCode": "1",
       "CostPlan": "0",
       "CostTotal": "91944.136827909",
@@ -6346,8 +6535,8 @@
       "ResName": "Civil operative",
       "Number": "5",
       "NumPlan": "5",
-      "Load": "100",
-      "Variable": "No",
+      "Load": "75",
+      "Variable": "Yes",
       "TeamCode": "1",
       "CostPlan": "0",
       "CostTotal": "49450.5817537294",
@@ -6373,8 +6562,8 @@
       "ResName": "Civil operative",
       "Number": "4",
       "NumPlan": "4",
-      "Load": "100",
-      "Variable": "No",
+      "Load": "75",
+      "Variable": "Yes",
       "TeamCode": "1",
       "CostPlan": "54120",
       "CostTotal": "54120"
@@ -6425,8 +6614,8 @@
       "ResName": "Civil operative",
       "Number": "5",
       "NumPlan": "5",
-      "Load": "100",
-      "Variable": "No",
+      "Load": "75",
+      "Variable": "Yes",
       "TeamCode": "1",
       "CostPlan": "18450",
       "CostTotal": "18450"
@@ -6511,6 +6700,11 @@
       "Cost": "1",
       "ByFormula": "Yes",
       "Formula": "('Cost:lbc' + 'Cost:mcc' + 'Cost:mtc' + 'Cost:sbc' + 'Cost:inc') * 112%"
+    },
+    {
+      "Code": "fin",
+      "Name": "Project financing",
+      "Cost": "-1"
     }
   ],
   "performance": [
@@ -13527,6 +13721,34 @@
       "CostCode": "cnc",
       "Plan": "78086.4",
       "Total": "78086.4"
+    },
+    {
+      "OperCode": "PRE-NTP",
+      "CostCode": "fin",
+      "Fix": "4628189",
+      "Plan": "-4628189",
+      "Total": "-4628189"
+    },
+    {
+      "OperCode": "FND-S06-COL",
+      "CostCode": "fin",
+      "Fix": "4628189",
+      "Plan": "-4628189",
+      "Total": "-4628189"
+    },
+    {
+      "OperCode": "SUP-SP03-BRG",
+      "CostCode": "fin",
+      "Fix": "4628189",
+      "Plan": "-4628189",
+      "Total": "-4628189"
+    },
+    {
+      "OperCode": "SUP-SP08-GIR",
+      "CostCode": "fin",
+      "Fix": "4628189",
+      "Plan": "-4628189",
+      "Total": "-4628189"
     }
   ],
   "assignsCosts": [
@@ -20427,6 +20649,48 @@
       "PerVolume": "1",
       "Plan": "1150",
       "Total": "1150"
+    },
+    {
+      "OperCode": "PRE-MOB",
+      "MatCode": "C45",
+      "Fix": "-250",
+      "Plan": "-250",
+      "Total": "-250"
+    },
+    {
+      "OperCode": "PRE-MOB",
+      "MatCode": "REB",
+      "Fix": "-250",
+      "Plan": "-250",
+      "Total": "-250"
+    },
+    {
+      "OperCode": "PRE-MOB",
+      "MatCode": "GDR",
+      "Fix": "-250",
+      "Plan": "-250",
+      "Total": "-250"
+    },
+    {
+      "OperCode": "PRE-MOB",
+      "MatCode": "FIL",
+      "Fix": "-250",
+      "Plan": "-250",
+      "Total": "-250"
+    },
+    {
+      "OperCode": "PRE-MOB",
+      "MatCode": "ASP",
+      "Fix": "-250",
+      "Plan": "-250",
+      "Total": "-250"
+    },
+    {
+      "OperCode": "PRE-MOB",
+      "MatCode": "DSL",
+      "Fix": "-250",
+      "Plan": "-250",
+      "Total": "-250"
     }
   ],
   "wbsMaterials": [
@@ -20434,49 +20698,41 @@
       "PhaseCode": "KRC",
       "MatCode": "C45",
       "StructCode": "struct_main",
-      "Plan": "1623.21804511278",
+      "Plan": "1373.21804511278",
       "Fact": "5172.08195488722",
-      "Total": "6795.3"
+      "Total": "6545.3"
     },
     {
       "PhaseCode": "KRC",
       "MatCode": "REB",
       "StructCode": "struct_main",
-      "Plan": "287.007518796993",
+      "Plan": "37.0075187969925",
       "Fact": "686.992481203007",
-      "Total": "974"
-    },
-    {
-      "PhaseCode": "KRC",
-      "MatCode": "GDR",
-      "StructCode": "struct_main",
-      "Plan": "26.25",
-      "Fact": "27.75",
-      "Total": "54"
+      "Total": "724"
     },
     {
       "PhaseCode": "KRC",
       "MatCode": "FIL",
       "StructCode": "struct_main",
-      "Plan": "0",
+      "Plan": "-250",
       "Fact": "53760",
-      "Total": "53760"
+      "Total": "53510"
     },
     {
       "PhaseCode": "KRC",
       "MatCode": "ASP",
       "StructCode": "struct_main",
-      "Plan": "1150",
+      "Plan": "900",
       "Fact": "5800",
-      "Total": "6950"
+      "Total": "6700"
     },
     {
       "PhaseCode": "KRC",
       "MatCode": "DSL",
       "StructCode": "struct_main",
-      "Plan": "48410",
+      "Plan": "48160",
       "Fact": "193980",
-      "Total": "242390"
+      "Total": "242140"
     }
   ],
   "obsMaterials": [
@@ -21363,6 +21619,48 @@
       "PerVolume": "1",
       "Plan": "1150",
       "Total": "1150"
+    },
+    {
+      "OperCode": "PRE-MOB",
+      "MatCode": "C45",
+      "TeamCode": "1",
+      "Plan": "-250",
+      "Total": "-250"
+    },
+    {
+      "OperCode": "PRE-MOB",
+      "MatCode": "REB",
+      "TeamCode": "1",
+      "Plan": "-250",
+      "Total": "-250"
+    },
+    {
+      "OperCode": "PRE-MOB",
+      "MatCode": "GDR",
+      "TeamCode": "1",
+      "Plan": "-250",
+      "Total": "-250"
+    },
+    {
+      "OperCode": "PRE-MOB",
+      "MatCode": "FIL",
+      "TeamCode": "1",
+      "Plan": "-250",
+      "Total": "-250"
+    },
+    {
+      "OperCode": "PRE-MOB",
+      "MatCode": "ASP",
+      "TeamCode": "1",
+      "Plan": "-250",
+      "Total": "-250"
+    },
+    {
+      "OperCode": "PRE-MOB",
+      "MatCode": "DSL",
+      "TeamCode": "1",
+      "Plan": "-250",
+      "Total": "-250"
     }
   ],
   "excepts": [
@@ -21395,6 +21693,12 @@
       "Name": "Public holiday 2026-01-01",
       "Start": "01/01/26  00:00:00",
       "Fin": "01/02/26  00:00:00"
+    },
+    {
+      "Code": "W01",
+      "Name": "Seasonal weather / metocean stand-down",
+      "Start": "05/02/25  00:00:00",
+      "Fin": "05/04/25  00:00:00"
     }
   ],
   "calendarsExcepts": [
@@ -21417,6 +21721,10 @@
     {
       "Except": "H05",
       "Calen": "1"
+    },
+    {
+      "Except": "W01",
+      "Calen": "2"
     }
   ],
   "resourcesMults": [
@@ -22256,6 +22564,27 @@
       "FriTime": " 7:00 - 12:00;  12:30 - 17:30; ",
       "Sat": "10",
       "SatTime": " 7:00 - 12:00;  12:30 - 17:30; "
+    },
+    {
+      "Code": "2",
+      "Name": "7-day Continuous Shift",
+      "MeanWorkDay": "12",
+      "WorkDays": "7",
+      "WorkHours": "84",
+      "Mon": "12",
+      "MonTime": " 6:00 - 18:00; ",
+      "Tue": "12",
+      "TueTime": " 6:00 - 18:00; ",
+      "Wed": "12",
+      "WedTime": " 6:00 - 18:00; ",
+      "Thu": "12",
+      "ThuTime": " 6:00 - 18:00; ",
+      "Fri": "12",
+      "FriTime": " 6:00 - 18:00; ",
+      "Sat": "12",
+      "SatTime": " 6:00 - 18:00; ",
+      "Sun": "12",
+      "SunTime": " 6:00 - 18:00; "
     }
   ],
   "days": [
@@ -22330,6 +22659,48 @@
       "DayNumber": "7",
       "Start": "12:30",
       "Fin": "17:30"
+    },
+    {
+      "WeekCode": "2",
+      "DayNumber": "2",
+      "Start": "6:00",
+      "Fin": "18:00"
+    },
+    {
+      "WeekCode": "2",
+      "DayNumber": "3",
+      "Start": "6:00",
+      "Fin": "18:00"
+    },
+    {
+      "WeekCode": "2",
+      "DayNumber": "4",
+      "Start": "6:00",
+      "Fin": "18:00"
+    },
+    {
+      "WeekCode": "2",
+      "DayNumber": "5",
+      "Start": "6:00",
+      "Fin": "18:00"
+    },
+    {
+      "WeekCode": "2",
+      "DayNumber": "6",
+      "Start": "6:00",
+      "Fin": "18:00"
+    },
+    {
+      "WeekCode": "2",
+      "DayNumber": "7",
+      "Start": "6:00",
+      "Fin": "18:00"
+    },
+    {
+      "WeekCode": "2",
+      "DayNumber": "1",
+      "Start": "6:00",
+      "Fin": "18:00"
     }
   ],
   "calendars": [
@@ -22348,6 +22719,22 @@
       "Thu": "10",
       "Fri": "10",
       "Sat": "10"
+    },
+    {
+      "Code": "2",
+      "Name": "7-day Continuous (Weather Window)",
+      "MeanWorkDay": "12",
+      "WorkDays": "7",
+      "WorkHours": "84",
+      "WeekCode": "2",
+      "WeekName": "7-day Continuous Shift",
+      "Mon": "12",
+      "Tue": "12",
+      "Wed": "12",
+      "Thu": "12",
+      "Fri": "12",
+      "Sat": "12",
+      "Sun": "12"
     }
   ],
   "wbsCont": [
@@ -23099,6 +23486,99 @@
       "BSC": "0"
     }
   ],
+  "userFields": [
+    {
+      "Code": "B",
+      "Name": "Zone / Unit Index",
+      "Type": "Numerical",
+      "f_DoMC": "No",
+      "f_UseInRisk": "No"
+    },
+    {
+      "Code": "C",
+      "Name": "Sequence Rank",
+      "Type": "Numerical",
+      "f_DoMC": "No",
+      "f_UseInRisk": "No"
+    },
+    {
+      "Code": "TC_START",
+      "Name": "Location Start",
+      "Type": "Numerical",
+      "f_DoMC": "No",
+      "f_UseInRisk": "No"
+    },
+    {
+      "Code": "TC_FINISH",
+      "Name": "Location Finish",
+      "Type": "Numerical",
+      "f_DoMC": "No",
+      "f_UseInRisk": "No"
+    },
+    {
+      "Code": "DISC",
+      "Name": "WBS Discipline",
+      "Type": "Enumerable",
+      "f_DoMC": "No",
+      "f_UseInRisk": "No"
+    },
+    {
+      "Code": "RISK_CLS",
+      "Name": "Risk Class",
+      "Type": "Enumerable",
+      "f_DoMC": "Yes",
+      "f_UseInRisk": "Yes"
+    },
+    {
+      "Code": "BOQ_REF",
+      "Name": "Contract BOQ Ref",
+      "Type": "Text",
+      "f_DoMC": "No",
+      "f_UseInRisk": "No"
+    }
+  ],
+  "fieldsEnumerableValues": [
+    {
+      "Code": "DISC",
+      "Value": "PRE",
+      "ObjType": "O"
+    },
+    {
+      "Code": "DISC",
+      "Value": "FND",
+      "ObjType": "O"
+    },
+    {
+      "Code": "DISC",
+      "Value": "SUP",
+      "ObjType": "O"
+    },
+    {
+      "Code": "DISC",
+      "Value": "APP",
+      "ObjType": "O"
+    },
+    {
+      "Code": "DISC",
+      "Value": "FIN",
+      "ObjType": "O"
+    },
+    {
+      "Code": "RISK_CLS",
+      "Value": "Low",
+      "ObjType": "O"
+    },
+    {
+      "Code": "RISK_CLS",
+      "Value": "Medium",
+      "ObjType": "O"
+    },
+    {
+      "Code": "RISK_CLS",
+      "Value": "High",
+      "ObjType": "O"
+    }
+  ],
   "userFieldsValues": [
     {
       "Code": "B",
@@ -23115,6 +23595,41 @@
       "ObjType": "O"
     },
     {
+      "Code": "TC_START",
+      "ObjCode": "PRE-NTP",
+      "Value": "0",
+      "Total": "0",
+      "ObjType": "O"
+    },
+    {
+      "Code": "TC_FINISH",
+      "ObjCode": "PRE-NTP",
+      "Value": "100",
+      "Total": "100",
+      "ObjType": "O"
+    },
+    {
+      "Code": "DISC",
+      "ObjCode": "PRE-NTP",
+      "Value": "PRE",
+      "Total": "PRE",
+      "ObjType": "O"
+    },
+    {
+      "Code": "RISK_CLS",
+      "ObjCode": "PRE-NTP",
+      "Value": "Low",
+      "Total": "Low",
+      "ObjType": "O"
+    },
+    {
+      "Code": "BOQ_REF",
+      "ObjCode": "PRE-NTP",
+      "Value": "KRC-PRE-NTP",
+      "Total": "KRC-PRE-NTP",
+      "ObjType": "O"
+    },
+    {
       "Code": "B",
       "ObjCode": "PRE-MOB",
       "Value": "2",
@@ -23126,6 +23641,41 @@
       "ObjCode": "PRE-MOB",
       "Value": "2",
       "Total": "2",
+      "ObjType": "O"
+    },
+    {
+      "Code": "TC_START",
+      "ObjCode": "PRE-MOB",
+      "Value": "100",
+      "Total": "100",
+      "ObjType": "O"
+    },
+    {
+      "Code": "TC_FINISH",
+      "ObjCode": "PRE-MOB",
+      "Value": "200",
+      "Total": "200",
+      "ObjType": "O"
+    },
+    {
+      "Code": "DISC",
+      "ObjCode": "PRE-MOB",
+      "Value": "PRE",
+      "Total": "PRE",
+      "ObjType": "O"
+    },
+    {
+      "Code": "RISK_CLS",
+      "ObjCode": "PRE-MOB",
+      "Value": "Low",
+      "Total": "Low",
+      "ObjType": "O"
+    },
+    {
+      "Code": "BOQ_REF",
+      "ObjCode": "PRE-MOB",
+      "Value": "KRC-PRE-MOB",
+      "Total": "KRC-PRE-MOB",
       "ObjType": "O"
     },
     {
@@ -23143,6 +23693,41 @@
       "ObjType": "O"
     },
     {
+      "Code": "TC_START",
+      "ObjCode": "PRE-CWD",
+      "Value": "200",
+      "Total": "200",
+      "ObjType": "O"
+    },
+    {
+      "Code": "TC_FINISH",
+      "ObjCode": "PRE-CWD",
+      "Value": "300",
+      "Total": "300",
+      "ObjType": "O"
+    },
+    {
+      "Code": "DISC",
+      "ObjCode": "PRE-CWD",
+      "Value": "PRE",
+      "Total": "PRE",
+      "ObjType": "O"
+    },
+    {
+      "Code": "RISK_CLS",
+      "ObjCode": "PRE-CWD",
+      "Value": "High",
+      "Total": "High",
+      "ObjType": "O"
+    },
+    {
+      "Code": "BOQ_REF",
+      "ObjCode": "PRE-CWD",
+      "Value": "KRC-PRE-CWD",
+      "Total": "KRC-PRE-CWD",
+      "ObjType": "O"
+    },
+    {
       "Code": "B",
       "ObjCode": "PRE-TWS",
       "Value": "4",
@@ -23154,6 +23739,41 @@
       "ObjCode": "PRE-TWS",
       "Value": "4",
       "Total": "4",
+      "ObjType": "O"
+    },
+    {
+      "Code": "TC_START",
+      "ObjCode": "PRE-TWS",
+      "Value": "300",
+      "Total": "300",
+      "ObjType": "O"
+    },
+    {
+      "Code": "TC_FINISH",
+      "ObjCode": "PRE-TWS",
+      "Value": "400",
+      "Total": "400",
+      "ObjType": "O"
+    },
+    {
+      "Code": "DISC",
+      "ObjCode": "PRE-TWS",
+      "Value": "PRE",
+      "Total": "PRE",
+      "ObjType": "O"
+    },
+    {
+      "Code": "RISK_CLS",
+      "ObjCode": "PRE-TWS",
+      "Value": "Low",
+      "Total": "Low",
+      "ObjType": "O"
+    },
+    {
+      "Code": "BOQ_REF",
+      "ObjCode": "PRE-TWS",
+      "Value": "KRC-PRE-TWS",
+      "Total": "KRC-PRE-TWS",
       "ObjType": "O"
     },
     {
@@ -23171,6 +23791,41 @@
       "ObjType": "O"
     },
     {
+      "Code": "TC_START",
+      "ObjCode": "FND-S01-PIL",
+      "Value": "0",
+      "Total": "0",
+      "ObjType": "O"
+    },
+    {
+      "Code": "TC_FINISH",
+      "ObjCode": "FND-S01-PIL",
+      "Value": "100",
+      "Total": "100",
+      "ObjType": "O"
+    },
+    {
+      "Code": "DISC",
+      "ObjCode": "FND-S01-PIL",
+      "Value": "FND",
+      "Total": "FND",
+      "ObjType": "O"
+    },
+    {
+      "Code": "RISK_CLS",
+      "ObjCode": "FND-S01-PIL",
+      "Value": "High",
+      "Total": "High",
+      "ObjType": "O"
+    },
+    {
+      "Code": "BOQ_REF",
+      "ObjCode": "FND-S01-PIL",
+      "Value": "KRC-FND-S01-PIL",
+      "Total": "KRC-FND-S01-PIL",
+      "ObjType": "O"
+    },
+    {
       "Code": "B",
       "ObjCode": "FND-S01-CAP",
       "Value": "1",
@@ -23182,6 +23837,41 @@
       "ObjCode": "FND-S01-CAP",
       "Value": "1",
       "Total": "1",
+      "ObjType": "O"
+    },
+    {
+      "Code": "TC_START",
+      "ObjCode": "FND-S01-CAP",
+      "Value": "0",
+      "Total": "0",
+      "ObjType": "O"
+    },
+    {
+      "Code": "TC_FINISH",
+      "ObjCode": "FND-S01-CAP",
+      "Value": "100",
+      "Total": "100",
+      "ObjType": "O"
+    },
+    {
+      "Code": "DISC",
+      "ObjCode": "FND-S01-CAP",
+      "Value": "FND",
+      "Total": "FND",
+      "ObjType": "O"
+    },
+    {
+      "Code": "RISK_CLS",
+      "ObjCode": "FND-S01-CAP",
+      "Value": "High",
+      "Total": "High",
+      "ObjType": "O"
+    },
+    {
+      "Code": "BOQ_REF",
+      "ObjCode": "FND-S01-CAP",
+      "Value": "KRC-FND-S01-CAP",
+      "Total": "KRC-FND-S01-CAP",
       "ObjType": "O"
     },
     {
@@ -23199,6 +23889,41 @@
       "ObjType": "O"
     },
     {
+      "Code": "TC_START",
+      "ObjCode": "FND-S01-COL",
+      "Value": "0",
+      "Total": "0",
+      "ObjType": "O"
+    },
+    {
+      "Code": "TC_FINISH",
+      "ObjCode": "FND-S01-COL",
+      "Value": "100",
+      "Total": "100",
+      "ObjType": "O"
+    },
+    {
+      "Code": "DISC",
+      "ObjCode": "FND-S01-COL",
+      "Value": "FND",
+      "Total": "FND",
+      "ObjType": "O"
+    },
+    {
+      "Code": "RISK_CLS",
+      "ObjCode": "FND-S01-COL",
+      "Value": "High",
+      "Total": "High",
+      "ObjType": "O"
+    },
+    {
+      "Code": "BOQ_REF",
+      "ObjCode": "FND-S01-COL",
+      "Value": "KRC-FND-S01-COL",
+      "Total": "KRC-FND-S01-COL",
+      "ObjType": "O"
+    },
+    {
       "Code": "B",
       "ObjCode": "FND-S02-PIL",
       "Value": "2",
@@ -23210,6 +23935,41 @@
       "ObjCode": "FND-S02-PIL",
       "Value": "2",
       "Total": "2",
+      "ObjType": "O"
+    },
+    {
+      "Code": "TC_START",
+      "ObjCode": "FND-S02-PIL",
+      "Value": "100",
+      "Total": "100",
+      "ObjType": "O"
+    },
+    {
+      "Code": "TC_FINISH",
+      "ObjCode": "FND-S02-PIL",
+      "Value": "200",
+      "Total": "200",
+      "ObjType": "O"
+    },
+    {
+      "Code": "DISC",
+      "ObjCode": "FND-S02-PIL",
+      "Value": "FND",
+      "Total": "FND",
+      "ObjType": "O"
+    },
+    {
+      "Code": "RISK_CLS",
+      "ObjCode": "FND-S02-PIL",
+      "Value": "High",
+      "Total": "High",
+      "ObjType": "O"
+    },
+    {
+      "Code": "BOQ_REF",
+      "ObjCode": "FND-S02-PIL",
+      "Value": "KRC-FND-S02-PIL",
+      "Total": "KRC-FND-S02-PIL",
       "ObjType": "O"
     },
     {
@@ -23227,6 +23987,41 @@
       "ObjType": "O"
     },
     {
+      "Code": "TC_START",
+      "ObjCode": "FND-S02-CAP",
+      "Value": "100",
+      "Total": "100",
+      "ObjType": "O"
+    },
+    {
+      "Code": "TC_FINISH",
+      "ObjCode": "FND-S02-CAP",
+      "Value": "200",
+      "Total": "200",
+      "ObjType": "O"
+    },
+    {
+      "Code": "DISC",
+      "ObjCode": "FND-S02-CAP",
+      "Value": "FND",
+      "Total": "FND",
+      "ObjType": "O"
+    },
+    {
+      "Code": "RISK_CLS",
+      "ObjCode": "FND-S02-CAP",
+      "Value": "High",
+      "Total": "High",
+      "ObjType": "O"
+    },
+    {
+      "Code": "BOQ_REF",
+      "ObjCode": "FND-S02-CAP",
+      "Value": "KRC-FND-S02-CAP",
+      "Total": "KRC-FND-S02-CAP",
+      "ObjType": "O"
+    },
+    {
       "Code": "B",
       "ObjCode": "FND-S02-COL",
       "Value": "2",
@@ -23238,6 +24033,41 @@
       "ObjCode": "FND-S02-COL",
       "Value": "2",
       "Total": "2",
+      "ObjType": "O"
+    },
+    {
+      "Code": "TC_START",
+      "ObjCode": "FND-S02-COL",
+      "Value": "100",
+      "Total": "100",
+      "ObjType": "O"
+    },
+    {
+      "Code": "TC_FINISH",
+      "ObjCode": "FND-S02-COL",
+      "Value": "200",
+      "Total": "200",
+      "ObjType": "O"
+    },
+    {
+      "Code": "DISC",
+      "ObjCode": "FND-S02-COL",
+      "Value": "FND",
+      "Total": "FND",
+      "ObjType": "O"
+    },
+    {
+      "Code": "RISK_CLS",
+      "ObjCode": "FND-S02-COL",
+      "Value": "High",
+      "Total": "High",
+      "ObjType": "O"
+    },
+    {
+      "Code": "BOQ_REF",
+      "ObjCode": "FND-S02-COL",
+      "Value": "KRC-FND-S02-COL",
+      "Total": "KRC-FND-S02-COL",
       "ObjType": "O"
     },
     {
@@ -23255,6 +24085,41 @@
       "ObjType": "O"
     },
     {
+      "Code": "TC_START",
+      "ObjCode": "FND-S03-PIL",
+      "Value": "200",
+      "Total": "200",
+      "ObjType": "O"
+    },
+    {
+      "Code": "TC_FINISH",
+      "ObjCode": "FND-S03-PIL",
+      "Value": "300",
+      "Total": "300",
+      "ObjType": "O"
+    },
+    {
+      "Code": "DISC",
+      "ObjCode": "FND-S03-PIL",
+      "Value": "FND",
+      "Total": "FND",
+      "ObjType": "O"
+    },
+    {
+      "Code": "RISK_CLS",
+      "ObjCode": "FND-S03-PIL",
+      "Value": "High",
+      "Total": "High",
+      "ObjType": "O"
+    },
+    {
+      "Code": "BOQ_REF",
+      "ObjCode": "FND-S03-PIL",
+      "Value": "KRC-FND-S03-PIL",
+      "Total": "KRC-FND-S03-PIL",
+      "ObjType": "O"
+    },
+    {
       "Code": "B",
       "ObjCode": "FND-S03-CAP",
       "Value": "3",
@@ -23266,6 +24131,41 @@
       "ObjCode": "FND-S03-CAP",
       "Value": "3",
       "Total": "3",
+      "ObjType": "O"
+    },
+    {
+      "Code": "TC_START",
+      "ObjCode": "FND-S03-CAP",
+      "Value": "200",
+      "Total": "200",
+      "ObjType": "O"
+    },
+    {
+      "Code": "TC_FINISH",
+      "ObjCode": "FND-S03-CAP",
+      "Value": "300",
+      "Total": "300",
+      "ObjType": "O"
+    },
+    {
+      "Code": "DISC",
+      "ObjCode": "FND-S03-CAP",
+      "Value": "FND",
+      "Total": "FND",
+      "ObjType": "O"
+    },
+    {
+      "Code": "RISK_CLS",
+      "ObjCode": "FND-S03-CAP",
+      "Value": "High",
+      "Total": "High",
+      "ObjType": "O"
+    },
+    {
+      "Code": "BOQ_REF",
+      "ObjCode": "FND-S03-CAP",
+      "Value": "KRC-FND-S03-CAP",
+      "Total": "KRC-FND-S03-CAP",
       "ObjType": "O"
     },
     {
@@ -23283,6 +24183,41 @@
       "ObjType": "O"
     },
     {
+      "Code": "TC_START",
+      "ObjCode": "FND-S03-COL",
+      "Value": "200",
+      "Total": "200",
+      "ObjType": "O"
+    },
+    {
+      "Code": "TC_FINISH",
+      "ObjCode": "FND-S03-COL",
+      "Value": "300",
+      "Total": "300",
+      "ObjType": "O"
+    },
+    {
+      "Code": "DISC",
+      "ObjCode": "FND-S03-COL",
+      "Value": "FND",
+      "Total": "FND",
+      "ObjType": "O"
+    },
+    {
+      "Code": "RISK_CLS",
+      "ObjCode": "FND-S03-COL",
+      "Value": "High",
+      "Total": "High",
+      "ObjType": "O"
+    },
+    {
+      "Code": "BOQ_REF",
+      "ObjCode": "FND-S03-COL",
+      "Value": "KRC-FND-S03-COL",
+      "Total": "KRC-FND-S03-COL",
+      "ObjType": "O"
+    },
+    {
       "Code": "B",
       "ObjCode": "FND-S04-PIL",
       "Value": "4",
@@ -23294,6 +24229,41 @@
       "ObjCode": "FND-S04-PIL",
       "Value": "4",
       "Total": "4",
+      "ObjType": "O"
+    },
+    {
+      "Code": "TC_START",
+      "ObjCode": "FND-S04-PIL",
+      "Value": "300",
+      "Total": "300",
+      "ObjType": "O"
+    },
+    {
+      "Code": "TC_FINISH",
+      "ObjCode": "FND-S04-PIL",
+      "Value": "400",
+      "Total": "400",
+      "ObjType": "O"
+    },
+    {
+      "Code": "DISC",
+      "ObjCode": "FND-S04-PIL",
+      "Value": "FND",
+      "Total": "FND",
+      "ObjType": "O"
+    },
+    {
+      "Code": "RISK_CLS",
+      "ObjCode": "FND-S04-PIL",
+      "Value": "High",
+      "Total": "High",
+      "ObjType": "O"
+    },
+    {
+      "Code": "BOQ_REF",
+      "ObjCode": "FND-S04-PIL",
+      "Value": "KRC-FND-S04-PIL",
+      "Total": "KRC-FND-S04-PIL",
       "ObjType": "O"
     },
     {
@@ -23311,6 +24281,41 @@
       "ObjType": "O"
     },
     {
+      "Code": "TC_START",
+      "ObjCode": "FND-S04-CAP",
+      "Value": "300",
+      "Total": "300",
+      "ObjType": "O"
+    },
+    {
+      "Code": "TC_FINISH",
+      "ObjCode": "FND-S04-CAP",
+      "Value": "400",
+      "Total": "400",
+      "ObjType": "O"
+    },
+    {
+      "Code": "DISC",
+      "ObjCode": "FND-S04-CAP",
+      "Value": "FND",
+      "Total": "FND",
+      "ObjType": "O"
+    },
+    {
+      "Code": "RISK_CLS",
+      "ObjCode": "FND-S04-CAP",
+      "Value": "High",
+      "Total": "High",
+      "ObjType": "O"
+    },
+    {
+      "Code": "BOQ_REF",
+      "ObjCode": "FND-S04-CAP",
+      "Value": "KRC-FND-S04-CAP",
+      "Total": "KRC-FND-S04-CAP",
+      "ObjType": "O"
+    },
+    {
       "Code": "B",
       "ObjCode": "FND-S04-COL",
       "Value": "4",
@@ -23322,6 +24327,41 @@
       "ObjCode": "FND-S04-COL",
       "Value": "4",
       "Total": "4",
+      "ObjType": "O"
+    },
+    {
+      "Code": "TC_START",
+      "ObjCode": "FND-S04-COL",
+      "Value": "300",
+      "Total": "300",
+      "ObjType": "O"
+    },
+    {
+      "Code": "TC_FINISH",
+      "ObjCode": "FND-S04-COL",
+      "Value": "400",
+      "Total": "400",
+      "ObjType": "O"
+    },
+    {
+      "Code": "DISC",
+      "ObjCode": "FND-S04-COL",
+      "Value": "FND",
+      "Total": "FND",
+      "ObjType": "O"
+    },
+    {
+      "Code": "RISK_CLS",
+      "ObjCode": "FND-S04-COL",
+      "Value": "High",
+      "Total": "High",
+      "ObjType": "O"
+    },
+    {
+      "Code": "BOQ_REF",
+      "ObjCode": "FND-S04-COL",
+      "Value": "KRC-FND-S04-COL",
+      "Total": "KRC-FND-S04-COL",
       "ObjType": "O"
     },
     {
@@ -23339,6 +24379,41 @@
       "ObjType": "O"
     },
     {
+      "Code": "TC_START",
+      "ObjCode": "FND-S05-PIL",
+      "Value": "400",
+      "Total": "400",
+      "ObjType": "O"
+    },
+    {
+      "Code": "TC_FINISH",
+      "ObjCode": "FND-S05-PIL",
+      "Value": "500",
+      "Total": "500",
+      "ObjType": "O"
+    },
+    {
+      "Code": "DISC",
+      "ObjCode": "FND-S05-PIL",
+      "Value": "FND",
+      "Total": "FND",
+      "ObjType": "O"
+    },
+    {
+      "Code": "RISK_CLS",
+      "ObjCode": "FND-S05-PIL",
+      "Value": "High",
+      "Total": "High",
+      "ObjType": "O"
+    },
+    {
+      "Code": "BOQ_REF",
+      "ObjCode": "FND-S05-PIL",
+      "Value": "KRC-FND-S05-PIL",
+      "Total": "KRC-FND-S05-PIL",
+      "ObjType": "O"
+    },
+    {
       "Code": "B",
       "ObjCode": "FND-S05-CAP",
       "Value": "5",
@@ -23350,6 +24425,41 @@
       "ObjCode": "FND-S05-CAP",
       "Value": "5",
       "Total": "5",
+      "ObjType": "O"
+    },
+    {
+      "Code": "TC_START",
+      "ObjCode": "FND-S05-CAP",
+      "Value": "400",
+      "Total": "400",
+      "ObjType": "O"
+    },
+    {
+      "Code": "TC_FINISH",
+      "ObjCode": "FND-S05-CAP",
+      "Value": "500",
+      "Total": "500",
+      "ObjType": "O"
+    },
+    {
+      "Code": "DISC",
+      "ObjCode": "FND-S05-CAP",
+      "Value": "FND",
+      "Total": "FND",
+      "ObjType": "O"
+    },
+    {
+      "Code": "RISK_CLS",
+      "ObjCode": "FND-S05-CAP",
+      "Value": "High",
+      "Total": "High",
+      "ObjType": "O"
+    },
+    {
+      "Code": "BOQ_REF",
+      "ObjCode": "FND-S05-CAP",
+      "Value": "KRC-FND-S05-CAP",
+      "Total": "KRC-FND-S05-CAP",
       "ObjType": "O"
     },
     {
@@ -23367,6 +24477,41 @@
       "ObjType": "O"
     },
     {
+      "Code": "TC_START",
+      "ObjCode": "FND-S05-COL",
+      "Value": "400",
+      "Total": "400",
+      "ObjType": "O"
+    },
+    {
+      "Code": "TC_FINISH",
+      "ObjCode": "FND-S05-COL",
+      "Value": "500",
+      "Total": "500",
+      "ObjType": "O"
+    },
+    {
+      "Code": "DISC",
+      "ObjCode": "FND-S05-COL",
+      "Value": "FND",
+      "Total": "FND",
+      "ObjType": "O"
+    },
+    {
+      "Code": "RISK_CLS",
+      "ObjCode": "FND-S05-COL",
+      "Value": "High",
+      "Total": "High",
+      "ObjType": "O"
+    },
+    {
+      "Code": "BOQ_REF",
+      "ObjCode": "FND-S05-COL",
+      "Value": "KRC-FND-S05-COL",
+      "Total": "KRC-FND-S05-COL",
+      "ObjType": "O"
+    },
+    {
       "Code": "B",
       "ObjCode": "FND-S06-PIL",
       "Value": "6",
@@ -23378,6 +24523,41 @@
       "ObjCode": "FND-S06-PIL",
       "Value": "6",
       "Total": "6",
+      "ObjType": "O"
+    },
+    {
+      "Code": "TC_START",
+      "ObjCode": "FND-S06-PIL",
+      "Value": "500",
+      "Total": "500",
+      "ObjType": "O"
+    },
+    {
+      "Code": "TC_FINISH",
+      "ObjCode": "FND-S06-PIL",
+      "Value": "600",
+      "Total": "600",
+      "ObjType": "O"
+    },
+    {
+      "Code": "DISC",
+      "ObjCode": "FND-S06-PIL",
+      "Value": "FND",
+      "Total": "FND",
+      "ObjType": "O"
+    },
+    {
+      "Code": "RISK_CLS",
+      "ObjCode": "FND-S06-PIL",
+      "Value": "High",
+      "Total": "High",
+      "ObjType": "O"
+    },
+    {
+      "Code": "BOQ_REF",
+      "ObjCode": "FND-S06-PIL",
+      "Value": "KRC-FND-S06-PIL",
+      "Total": "KRC-FND-S06-PIL",
       "ObjType": "O"
     },
     {
@@ -23395,6 +24575,41 @@
       "ObjType": "O"
     },
     {
+      "Code": "TC_START",
+      "ObjCode": "FND-S06-CAP",
+      "Value": "500",
+      "Total": "500",
+      "ObjType": "O"
+    },
+    {
+      "Code": "TC_FINISH",
+      "ObjCode": "FND-S06-CAP",
+      "Value": "600",
+      "Total": "600",
+      "ObjType": "O"
+    },
+    {
+      "Code": "DISC",
+      "ObjCode": "FND-S06-CAP",
+      "Value": "FND",
+      "Total": "FND",
+      "ObjType": "O"
+    },
+    {
+      "Code": "RISK_CLS",
+      "ObjCode": "FND-S06-CAP",
+      "Value": "High",
+      "Total": "High",
+      "ObjType": "O"
+    },
+    {
+      "Code": "BOQ_REF",
+      "ObjCode": "FND-S06-CAP",
+      "Value": "KRC-FND-S06-CAP",
+      "Total": "KRC-FND-S06-CAP",
+      "ObjType": "O"
+    },
+    {
       "Code": "B",
       "ObjCode": "FND-S06-COL",
       "Value": "6",
@@ -23406,6 +24621,41 @@
       "ObjCode": "FND-S06-COL",
       "Value": "6",
       "Total": "6",
+      "ObjType": "O"
+    },
+    {
+      "Code": "TC_START",
+      "ObjCode": "FND-S06-COL",
+      "Value": "500",
+      "Total": "500",
+      "ObjType": "O"
+    },
+    {
+      "Code": "TC_FINISH",
+      "ObjCode": "FND-S06-COL",
+      "Value": "600",
+      "Total": "600",
+      "ObjType": "O"
+    },
+    {
+      "Code": "DISC",
+      "ObjCode": "FND-S06-COL",
+      "Value": "FND",
+      "Total": "FND",
+      "ObjType": "O"
+    },
+    {
+      "Code": "RISK_CLS",
+      "ObjCode": "FND-S06-COL",
+      "Value": "High",
+      "Total": "High",
+      "ObjType": "O"
+    },
+    {
+      "Code": "BOQ_REF",
+      "ObjCode": "FND-S06-COL",
+      "Value": "KRC-FND-S06-COL",
+      "Total": "KRC-FND-S06-COL",
       "ObjType": "O"
     },
     {
@@ -23423,6 +24673,41 @@
       "ObjType": "O"
     },
     {
+      "Code": "TC_START",
+      "ObjCode": "FND-S07-PIL",
+      "Value": "600",
+      "Total": "600",
+      "ObjType": "O"
+    },
+    {
+      "Code": "TC_FINISH",
+      "ObjCode": "FND-S07-PIL",
+      "Value": "700",
+      "Total": "700",
+      "ObjType": "O"
+    },
+    {
+      "Code": "DISC",
+      "ObjCode": "FND-S07-PIL",
+      "Value": "FND",
+      "Total": "FND",
+      "ObjType": "O"
+    },
+    {
+      "Code": "RISK_CLS",
+      "ObjCode": "FND-S07-PIL",
+      "Value": "High",
+      "Total": "High",
+      "ObjType": "O"
+    },
+    {
+      "Code": "BOQ_REF",
+      "ObjCode": "FND-S07-PIL",
+      "Value": "KRC-FND-S07-PIL",
+      "Total": "KRC-FND-S07-PIL",
+      "ObjType": "O"
+    },
+    {
       "Code": "B",
       "ObjCode": "FND-S07-CAP",
       "Value": "7",
@@ -23434,6 +24719,41 @@
       "ObjCode": "FND-S07-CAP",
       "Value": "7",
       "Total": "7",
+      "ObjType": "O"
+    },
+    {
+      "Code": "TC_START",
+      "ObjCode": "FND-S07-CAP",
+      "Value": "600",
+      "Total": "600",
+      "ObjType": "O"
+    },
+    {
+      "Code": "TC_FINISH",
+      "ObjCode": "FND-S07-CAP",
+      "Value": "700",
+      "Total": "700",
+      "ObjType": "O"
+    },
+    {
+      "Code": "DISC",
+      "ObjCode": "FND-S07-CAP",
+      "Value": "FND",
+      "Total": "FND",
+      "ObjType": "O"
+    },
+    {
+      "Code": "RISK_CLS",
+      "ObjCode": "FND-S07-CAP",
+      "Value": "High",
+      "Total": "High",
+      "ObjType": "O"
+    },
+    {
+      "Code": "BOQ_REF",
+      "ObjCode": "FND-S07-CAP",
+      "Value": "KRC-FND-S07-CAP",
+      "Total": "KRC-FND-S07-CAP",
       "ObjType": "O"
     },
     {
@@ -23451,6 +24771,41 @@
       "ObjType": "O"
     },
     {
+      "Code": "TC_START",
+      "ObjCode": "FND-S07-COL",
+      "Value": "600",
+      "Total": "600",
+      "ObjType": "O"
+    },
+    {
+      "Code": "TC_FINISH",
+      "ObjCode": "FND-S07-COL",
+      "Value": "700",
+      "Total": "700",
+      "ObjType": "O"
+    },
+    {
+      "Code": "DISC",
+      "ObjCode": "FND-S07-COL",
+      "Value": "FND",
+      "Total": "FND",
+      "ObjType": "O"
+    },
+    {
+      "Code": "RISK_CLS",
+      "ObjCode": "FND-S07-COL",
+      "Value": "High",
+      "Total": "High",
+      "ObjType": "O"
+    },
+    {
+      "Code": "BOQ_REF",
+      "ObjCode": "FND-S07-COL",
+      "Value": "KRC-FND-S07-COL",
+      "Total": "KRC-FND-S07-COL",
+      "ObjType": "O"
+    },
+    {
       "Code": "B",
       "ObjCode": "FND-S08-PIL",
       "Value": "8",
@@ -23462,6 +24817,41 @@
       "ObjCode": "FND-S08-PIL",
       "Value": "8",
       "Total": "8",
+      "ObjType": "O"
+    },
+    {
+      "Code": "TC_START",
+      "ObjCode": "FND-S08-PIL",
+      "Value": "700",
+      "Total": "700",
+      "ObjType": "O"
+    },
+    {
+      "Code": "TC_FINISH",
+      "ObjCode": "FND-S08-PIL",
+      "Value": "800",
+      "Total": "800",
+      "ObjType": "O"
+    },
+    {
+      "Code": "DISC",
+      "ObjCode": "FND-S08-PIL",
+      "Value": "FND",
+      "Total": "FND",
+      "ObjType": "O"
+    },
+    {
+      "Code": "RISK_CLS",
+      "ObjCode": "FND-S08-PIL",
+      "Value": "High",
+      "Total": "High",
+      "ObjType": "O"
+    },
+    {
+      "Code": "BOQ_REF",
+      "ObjCode": "FND-S08-PIL",
+      "Value": "KRC-FND-S08-PIL",
+      "Total": "KRC-FND-S08-PIL",
       "ObjType": "O"
     },
     {
@@ -23479,6 +24869,41 @@
       "ObjType": "O"
     },
     {
+      "Code": "TC_START",
+      "ObjCode": "FND-S08-CAP",
+      "Value": "700",
+      "Total": "700",
+      "ObjType": "O"
+    },
+    {
+      "Code": "TC_FINISH",
+      "ObjCode": "FND-S08-CAP",
+      "Value": "800",
+      "Total": "800",
+      "ObjType": "O"
+    },
+    {
+      "Code": "DISC",
+      "ObjCode": "FND-S08-CAP",
+      "Value": "FND",
+      "Total": "FND",
+      "ObjType": "O"
+    },
+    {
+      "Code": "RISK_CLS",
+      "ObjCode": "FND-S08-CAP",
+      "Value": "High",
+      "Total": "High",
+      "ObjType": "O"
+    },
+    {
+      "Code": "BOQ_REF",
+      "ObjCode": "FND-S08-CAP",
+      "Value": "KRC-FND-S08-CAP",
+      "Total": "KRC-FND-S08-CAP",
+      "ObjType": "O"
+    },
+    {
       "Code": "B",
       "ObjCode": "FND-S08-COL",
       "Value": "8",
@@ -23490,6 +24915,41 @@
       "ObjCode": "FND-S08-COL",
       "Value": "8",
       "Total": "8",
+      "ObjType": "O"
+    },
+    {
+      "Code": "TC_START",
+      "ObjCode": "FND-S08-COL",
+      "Value": "700",
+      "Total": "700",
+      "ObjType": "O"
+    },
+    {
+      "Code": "TC_FINISH",
+      "ObjCode": "FND-S08-COL",
+      "Value": "800",
+      "Total": "800",
+      "ObjType": "O"
+    },
+    {
+      "Code": "DISC",
+      "ObjCode": "FND-S08-COL",
+      "Value": "FND",
+      "Total": "FND",
+      "ObjType": "O"
+    },
+    {
+      "Code": "RISK_CLS",
+      "ObjCode": "FND-S08-COL",
+      "Value": "High",
+      "Total": "High",
+      "ObjType": "O"
+    },
+    {
+      "Code": "BOQ_REF",
+      "ObjCode": "FND-S08-COL",
+      "Value": "KRC-FND-S08-COL",
+      "Total": "KRC-FND-S08-COL",
       "ObjType": "O"
     },
     {
@@ -23507,6 +24967,41 @@
       "ObjType": "O"
     },
     {
+      "Code": "TC_START",
+      "ObjCode": "FND-S09-PIL",
+      "Value": "800",
+      "Total": "800",
+      "ObjType": "O"
+    },
+    {
+      "Code": "TC_FINISH",
+      "ObjCode": "FND-S09-PIL",
+      "Value": "900",
+      "Total": "900",
+      "ObjType": "O"
+    },
+    {
+      "Code": "DISC",
+      "ObjCode": "FND-S09-PIL",
+      "Value": "FND",
+      "Total": "FND",
+      "ObjType": "O"
+    },
+    {
+      "Code": "RISK_CLS",
+      "ObjCode": "FND-S09-PIL",
+      "Value": "High",
+      "Total": "High",
+      "ObjType": "O"
+    },
+    {
+      "Code": "BOQ_REF",
+      "ObjCode": "FND-S09-PIL",
+      "Value": "KRC-FND-S09-PIL",
+      "Total": "KRC-FND-S09-PIL",
+      "ObjType": "O"
+    },
+    {
       "Code": "B",
       "ObjCode": "FND-S09-CAP",
       "Value": "9",
@@ -23518,6 +25013,41 @@
       "ObjCode": "FND-S09-CAP",
       "Value": "9",
       "Total": "9",
+      "ObjType": "O"
+    },
+    {
+      "Code": "TC_START",
+      "ObjCode": "FND-S09-CAP",
+      "Value": "800",
+      "Total": "800",
+      "ObjType": "O"
+    },
+    {
+      "Code": "TC_FINISH",
+      "ObjCode": "FND-S09-CAP",
+      "Value": "900",
+      "Total": "900",
+      "ObjType": "O"
+    },
+    {
+      "Code": "DISC",
+      "ObjCode": "FND-S09-CAP",
+      "Value": "FND",
+      "Total": "FND",
+      "ObjType": "O"
+    },
+    {
+      "Code": "RISK_CLS",
+      "ObjCode": "FND-S09-CAP",
+      "Value": "High",
+      "Total": "High",
+      "ObjType": "O"
+    },
+    {
+      "Code": "BOQ_REF",
+      "ObjCode": "FND-S09-CAP",
+      "Value": "KRC-FND-S09-CAP",
+      "Total": "KRC-FND-S09-CAP",
       "ObjType": "O"
     },
     {
@@ -23535,6 +25065,41 @@
       "ObjType": "O"
     },
     {
+      "Code": "TC_START",
+      "ObjCode": "FND-S09-COL",
+      "Value": "800",
+      "Total": "800",
+      "ObjType": "O"
+    },
+    {
+      "Code": "TC_FINISH",
+      "ObjCode": "FND-S09-COL",
+      "Value": "900",
+      "Total": "900",
+      "ObjType": "O"
+    },
+    {
+      "Code": "DISC",
+      "ObjCode": "FND-S09-COL",
+      "Value": "FND",
+      "Total": "FND",
+      "ObjType": "O"
+    },
+    {
+      "Code": "RISK_CLS",
+      "ObjCode": "FND-S09-COL",
+      "Value": "High",
+      "Total": "High",
+      "ObjType": "O"
+    },
+    {
+      "Code": "BOQ_REF",
+      "ObjCode": "FND-S09-COL",
+      "Value": "KRC-FND-S09-COL",
+      "Total": "KRC-FND-S09-COL",
+      "ObjType": "O"
+    },
+    {
       "Code": "B",
       "ObjCode": "FND-S10-PIL",
       "Value": "10",
@@ -23546,6 +25111,41 @@
       "ObjCode": "FND-S10-PIL",
       "Value": "10",
       "Total": "10",
+      "ObjType": "O"
+    },
+    {
+      "Code": "TC_START",
+      "ObjCode": "FND-S10-PIL",
+      "Value": "900",
+      "Total": "900",
+      "ObjType": "O"
+    },
+    {
+      "Code": "TC_FINISH",
+      "ObjCode": "FND-S10-PIL",
+      "Value": "1000",
+      "Total": "1000",
+      "ObjType": "O"
+    },
+    {
+      "Code": "DISC",
+      "ObjCode": "FND-S10-PIL",
+      "Value": "FND",
+      "Total": "FND",
+      "ObjType": "O"
+    },
+    {
+      "Code": "RISK_CLS",
+      "ObjCode": "FND-S10-PIL",
+      "Value": "High",
+      "Total": "High",
+      "ObjType": "O"
+    },
+    {
+      "Code": "BOQ_REF",
+      "ObjCode": "FND-S10-PIL",
+      "Value": "KRC-FND-S10-PIL",
+      "Total": "KRC-FND-S10-PIL",
       "ObjType": "O"
     },
     {
@@ -23563,6 +25163,41 @@
       "ObjType": "O"
     },
     {
+      "Code": "TC_START",
+      "ObjCode": "FND-S10-CAP",
+      "Value": "900",
+      "Total": "900",
+      "ObjType": "O"
+    },
+    {
+      "Code": "TC_FINISH",
+      "ObjCode": "FND-S10-CAP",
+      "Value": "1000",
+      "Total": "1000",
+      "ObjType": "O"
+    },
+    {
+      "Code": "DISC",
+      "ObjCode": "FND-S10-CAP",
+      "Value": "FND",
+      "Total": "FND",
+      "ObjType": "O"
+    },
+    {
+      "Code": "RISK_CLS",
+      "ObjCode": "FND-S10-CAP",
+      "Value": "High",
+      "Total": "High",
+      "ObjType": "O"
+    },
+    {
+      "Code": "BOQ_REF",
+      "ObjCode": "FND-S10-CAP",
+      "Value": "KRC-FND-S10-CAP",
+      "Total": "KRC-FND-S10-CAP",
+      "ObjType": "O"
+    },
+    {
       "Code": "B",
       "ObjCode": "FND-S10-COL",
       "Value": "10",
@@ -23574,6 +25209,41 @@
       "ObjCode": "FND-S10-COL",
       "Value": "10",
       "Total": "10",
+      "ObjType": "O"
+    },
+    {
+      "Code": "TC_START",
+      "ObjCode": "FND-S10-COL",
+      "Value": "900",
+      "Total": "900",
+      "ObjType": "O"
+    },
+    {
+      "Code": "TC_FINISH",
+      "ObjCode": "FND-S10-COL",
+      "Value": "1000",
+      "Total": "1000",
+      "ObjType": "O"
+    },
+    {
+      "Code": "DISC",
+      "ObjCode": "FND-S10-COL",
+      "Value": "FND",
+      "Total": "FND",
+      "ObjType": "O"
+    },
+    {
+      "Code": "RISK_CLS",
+      "ObjCode": "FND-S10-COL",
+      "Value": "High",
+      "Total": "High",
+      "ObjType": "O"
+    },
+    {
+      "Code": "BOQ_REF",
+      "ObjCode": "FND-S10-COL",
+      "Value": "KRC-FND-S10-COL",
+      "Total": "KRC-FND-S10-COL",
       "ObjType": "O"
     },
     {
@@ -23591,6 +25261,41 @@
       "ObjType": "O"
     },
     {
+      "Code": "TC_START",
+      "ObjCode": "SUP-SP01-BRG",
+      "Value": "0",
+      "Total": "0",
+      "ObjType": "O"
+    },
+    {
+      "Code": "TC_FINISH",
+      "ObjCode": "SUP-SP01-BRG",
+      "Value": "100",
+      "Total": "100",
+      "ObjType": "O"
+    },
+    {
+      "Code": "DISC",
+      "ObjCode": "SUP-SP01-BRG",
+      "Value": "SUP",
+      "Total": "SUP",
+      "ObjType": "O"
+    },
+    {
+      "Code": "RISK_CLS",
+      "ObjCode": "SUP-SP01-BRG",
+      "Value": "Medium",
+      "Total": "Medium",
+      "ObjType": "O"
+    },
+    {
+      "Code": "BOQ_REF",
+      "ObjCode": "SUP-SP01-BRG",
+      "Value": "KRC-SUP-SP01-BRG",
+      "Total": "KRC-SUP-SP01-BRG",
+      "ObjType": "O"
+    },
+    {
       "Code": "B",
       "ObjCode": "SUP-SP01-GIR",
       "Value": "1",
@@ -23602,6 +25307,41 @@
       "ObjCode": "SUP-SP01-GIR",
       "Value": "1",
       "Total": "1",
+      "ObjType": "O"
+    },
+    {
+      "Code": "TC_START",
+      "ObjCode": "SUP-SP01-GIR",
+      "Value": "0",
+      "Total": "0",
+      "ObjType": "O"
+    },
+    {
+      "Code": "TC_FINISH",
+      "ObjCode": "SUP-SP01-GIR",
+      "Value": "100",
+      "Total": "100",
+      "ObjType": "O"
+    },
+    {
+      "Code": "DISC",
+      "ObjCode": "SUP-SP01-GIR",
+      "Value": "SUP",
+      "Total": "SUP",
+      "ObjType": "O"
+    },
+    {
+      "Code": "RISK_CLS",
+      "ObjCode": "SUP-SP01-GIR",
+      "Value": "High",
+      "Total": "High",
+      "ObjType": "O"
+    },
+    {
+      "Code": "BOQ_REF",
+      "ObjCode": "SUP-SP01-GIR",
+      "Value": "KRC-SUP-SP01-GIR",
+      "Total": "KRC-SUP-SP01-GIR",
       "ObjType": "O"
     },
     {
@@ -23619,6 +25359,41 @@
       "ObjType": "O"
     },
     {
+      "Code": "TC_START",
+      "ObjCode": "SUP-SP01-DCK",
+      "Value": "0",
+      "Total": "0",
+      "ObjType": "O"
+    },
+    {
+      "Code": "TC_FINISH",
+      "ObjCode": "SUP-SP01-DCK",
+      "Value": "100",
+      "Total": "100",
+      "ObjType": "O"
+    },
+    {
+      "Code": "DISC",
+      "ObjCode": "SUP-SP01-DCK",
+      "Value": "SUP",
+      "Total": "SUP",
+      "ObjType": "O"
+    },
+    {
+      "Code": "RISK_CLS",
+      "ObjCode": "SUP-SP01-DCK",
+      "Value": "Medium",
+      "Total": "Medium",
+      "ObjType": "O"
+    },
+    {
+      "Code": "BOQ_REF",
+      "ObjCode": "SUP-SP01-DCK",
+      "Value": "KRC-SUP-SP01-DCK",
+      "Total": "KRC-SUP-SP01-DCK",
+      "ObjType": "O"
+    },
+    {
       "Code": "B",
       "ObjCode": "SUP-SP01-CUR",
       "Value": "1",
@@ -23630,6 +25405,41 @@
       "ObjCode": "SUP-SP01-CUR",
       "Value": "1",
       "Total": "1",
+      "ObjType": "O"
+    },
+    {
+      "Code": "TC_START",
+      "ObjCode": "SUP-SP01-CUR",
+      "Value": "0",
+      "Total": "0",
+      "ObjType": "O"
+    },
+    {
+      "Code": "TC_FINISH",
+      "ObjCode": "SUP-SP01-CUR",
+      "Value": "100",
+      "Total": "100",
+      "ObjType": "O"
+    },
+    {
+      "Code": "DISC",
+      "ObjCode": "SUP-SP01-CUR",
+      "Value": "SUP",
+      "Total": "SUP",
+      "ObjType": "O"
+    },
+    {
+      "Code": "RISK_CLS",
+      "ObjCode": "SUP-SP01-CUR",
+      "Value": "Medium",
+      "Total": "Medium",
+      "ObjType": "O"
+    },
+    {
+      "Code": "BOQ_REF",
+      "ObjCode": "SUP-SP01-CUR",
+      "Value": "KRC-SUP-SP01-CUR",
+      "Total": "KRC-SUP-SP01-CUR",
       "ObjType": "O"
     },
     {
@@ -23647,6 +25457,41 @@
       "ObjType": "O"
     },
     {
+      "Code": "TC_START",
+      "ObjCode": "SUP-SP02-BRG",
+      "Value": "100",
+      "Total": "100",
+      "ObjType": "O"
+    },
+    {
+      "Code": "TC_FINISH",
+      "ObjCode": "SUP-SP02-BRG",
+      "Value": "200",
+      "Total": "200",
+      "ObjType": "O"
+    },
+    {
+      "Code": "DISC",
+      "ObjCode": "SUP-SP02-BRG",
+      "Value": "SUP",
+      "Total": "SUP",
+      "ObjType": "O"
+    },
+    {
+      "Code": "RISK_CLS",
+      "ObjCode": "SUP-SP02-BRG",
+      "Value": "Medium",
+      "Total": "Medium",
+      "ObjType": "O"
+    },
+    {
+      "Code": "BOQ_REF",
+      "ObjCode": "SUP-SP02-BRG",
+      "Value": "KRC-SUP-SP02-BRG",
+      "Total": "KRC-SUP-SP02-BRG",
+      "ObjType": "O"
+    },
+    {
       "Code": "B",
       "ObjCode": "SUP-SP02-GIR",
       "Value": "2",
@@ -23658,6 +25503,41 @@
       "ObjCode": "SUP-SP02-GIR",
       "Value": "2",
       "Total": "2",
+      "ObjType": "O"
+    },
+    {
+      "Code": "TC_START",
+      "ObjCode": "SUP-SP02-GIR",
+      "Value": "100",
+      "Total": "100",
+      "ObjType": "O"
+    },
+    {
+      "Code": "TC_FINISH",
+      "ObjCode": "SUP-SP02-GIR",
+      "Value": "200",
+      "Total": "200",
+      "ObjType": "O"
+    },
+    {
+      "Code": "DISC",
+      "ObjCode": "SUP-SP02-GIR",
+      "Value": "SUP",
+      "Total": "SUP",
+      "ObjType": "O"
+    },
+    {
+      "Code": "RISK_CLS",
+      "ObjCode": "SUP-SP02-GIR",
+      "Value": "High",
+      "Total": "High",
+      "ObjType": "O"
+    },
+    {
+      "Code": "BOQ_REF",
+      "ObjCode": "SUP-SP02-GIR",
+      "Value": "KRC-SUP-SP02-GIR",
+      "Total": "KRC-SUP-SP02-GIR",
       "ObjType": "O"
     },
     {
@@ -23675,6 +25555,41 @@
       "ObjType": "O"
     },
     {
+      "Code": "TC_START",
+      "ObjCode": "SUP-SP02-DCK",
+      "Value": "100",
+      "Total": "100",
+      "ObjType": "O"
+    },
+    {
+      "Code": "TC_FINISH",
+      "ObjCode": "SUP-SP02-DCK",
+      "Value": "200",
+      "Total": "200",
+      "ObjType": "O"
+    },
+    {
+      "Code": "DISC",
+      "ObjCode": "SUP-SP02-DCK",
+      "Value": "SUP",
+      "Total": "SUP",
+      "ObjType": "O"
+    },
+    {
+      "Code": "RISK_CLS",
+      "ObjCode": "SUP-SP02-DCK",
+      "Value": "Medium",
+      "Total": "Medium",
+      "ObjType": "O"
+    },
+    {
+      "Code": "BOQ_REF",
+      "ObjCode": "SUP-SP02-DCK",
+      "Value": "KRC-SUP-SP02-DCK",
+      "Total": "KRC-SUP-SP02-DCK",
+      "ObjType": "O"
+    },
+    {
       "Code": "B",
       "ObjCode": "SUP-SP02-CUR",
       "Value": "2",
@@ -23686,6 +25601,41 @@
       "ObjCode": "SUP-SP02-CUR",
       "Value": "2",
       "Total": "2",
+      "ObjType": "O"
+    },
+    {
+      "Code": "TC_START",
+      "ObjCode": "SUP-SP02-CUR",
+      "Value": "100",
+      "Total": "100",
+      "ObjType": "O"
+    },
+    {
+      "Code": "TC_FINISH",
+      "ObjCode": "SUP-SP02-CUR",
+      "Value": "200",
+      "Total": "200",
+      "ObjType": "O"
+    },
+    {
+      "Code": "DISC",
+      "ObjCode": "SUP-SP02-CUR",
+      "Value": "SUP",
+      "Total": "SUP",
+      "ObjType": "O"
+    },
+    {
+      "Code": "RISK_CLS",
+      "ObjCode": "SUP-SP02-CUR",
+      "Value": "Medium",
+      "Total": "Medium",
+      "ObjType": "O"
+    },
+    {
+      "Code": "BOQ_REF",
+      "ObjCode": "SUP-SP02-CUR",
+      "Value": "KRC-SUP-SP02-CUR",
+      "Total": "KRC-SUP-SP02-CUR",
       "ObjType": "O"
     },
     {
@@ -23703,6 +25653,41 @@
       "ObjType": "O"
     },
     {
+      "Code": "TC_START",
+      "ObjCode": "SUP-SP03-BRG",
+      "Value": "200",
+      "Total": "200",
+      "ObjType": "O"
+    },
+    {
+      "Code": "TC_FINISH",
+      "ObjCode": "SUP-SP03-BRG",
+      "Value": "300",
+      "Total": "300",
+      "ObjType": "O"
+    },
+    {
+      "Code": "DISC",
+      "ObjCode": "SUP-SP03-BRG",
+      "Value": "SUP",
+      "Total": "SUP",
+      "ObjType": "O"
+    },
+    {
+      "Code": "RISK_CLS",
+      "ObjCode": "SUP-SP03-BRG",
+      "Value": "Medium",
+      "Total": "Medium",
+      "ObjType": "O"
+    },
+    {
+      "Code": "BOQ_REF",
+      "ObjCode": "SUP-SP03-BRG",
+      "Value": "KRC-SUP-SP03-BRG",
+      "Total": "KRC-SUP-SP03-BRG",
+      "ObjType": "O"
+    },
+    {
       "Code": "B",
       "ObjCode": "SUP-SP03-GIR",
       "Value": "3",
@@ -23714,6 +25699,41 @@
       "ObjCode": "SUP-SP03-GIR",
       "Value": "3",
       "Total": "3",
+      "ObjType": "O"
+    },
+    {
+      "Code": "TC_START",
+      "ObjCode": "SUP-SP03-GIR",
+      "Value": "200",
+      "Total": "200",
+      "ObjType": "O"
+    },
+    {
+      "Code": "TC_FINISH",
+      "ObjCode": "SUP-SP03-GIR",
+      "Value": "300",
+      "Total": "300",
+      "ObjType": "O"
+    },
+    {
+      "Code": "DISC",
+      "ObjCode": "SUP-SP03-GIR",
+      "Value": "SUP",
+      "Total": "SUP",
+      "ObjType": "O"
+    },
+    {
+      "Code": "RISK_CLS",
+      "ObjCode": "SUP-SP03-GIR",
+      "Value": "High",
+      "Total": "High",
+      "ObjType": "O"
+    },
+    {
+      "Code": "BOQ_REF",
+      "ObjCode": "SUP-SP03-GIR",
+      "Value": "KRC-SUP-SP03-GIR",
+      "Total": "KRC-SUP-SP03-GIR",
       "ObjType": "O"
     },
     {
@@ -23731,6 +25751,41 @@
       "ObjType": "O"
     },
     {
+      "Code": "TC_START",
+      "ObjCode": "SUP-SP03-DCK",
+      "Value": "200",
+      "Total": "200",
+      "ObjType": "O"
+    },
+    {
+      "Code": "TC_FINISH",
+      "ObjCode": "SUP-SP03-DCK",
+      "Value": "300",
+      "Total": "300",
+      "ObjType": "O"
+    },
+    {
+      "Code": "DISC",
+      "ObjCode": "SUP-SP03-DCK",
+      "Value": "SUP",
+      "Total": "SUP",
+      "ObjType": "O"
+    },
+    {
+      "Code": "RISK_CLS",
+      "ObjCode": "SUP-SP03-DCK",
+      "Value": "Medium",
+      "Total": "Medium",
+      "ObjType": "O"
+    },
+    {
+      "Code": "BOQ_REF",
+      "ObjCode": "SUP-SP03-DCK",
+      "Value": "KRC-SUP-SP03-DCK",
+      "Total": "KRC-SUP-SP03-DCK",
+      "ObjType": "O"
+    },
+    {
       "Code": "B",
       "ObjCode": "SUP-SP03-CUR",
       "Value": "3",
@@ -23742,6 +25797,41 @@
       "ObjCode": "SUP-SP03-CUR",
       "Value": "3",
       "Total": "3",
+      "ObjType": "O"
+    },
+    {
+      "Code": "TC_START",
+      "ObjCode": "SUP-SP03-CUR",
+      "Value": "200",
+      "Total": "200",
+      "ObjType": "O"
+    },
+    {
+      "Code": "TC_FINISH",
+      "ObjCode": "SUP-SP03-CUR",
+      "Value": "300",
+      "Total": "300",
+      "ObjType": "O"
+    },
+    {
+      "Code": "DISC",
+      "ObjCode": "SUP-SP03-CUR",
+      "Value": "SUP",
+      "Total": "SUP",
+      "ObjType": "O"
+    },
+    {
+      "Code": "RISK_CLS",
+      "ObjCode": "SUP-SP03-CUR",
+      "Value": "Medium",
+      "Total": "Medium",
+      "ObjType": "O"
+    },
+    {
+      "Code": "BOQ_REF",
+      "ObjCode": "SUP-SP03-CUR",
+      "Value": "KRC-SUP-SP03-CUR",
+      "Total": "KRC-SUP-SP03-CUR",
       "ObjType": "O"
     },
     {
@@ -23759,6 +25849,41 @@
       "ObjType": "O"
     },
     {
+      "Code": "TC_START",
+      "ObjCode": "SUP-SP04-BRG",
+      "Value": "300",
+      "Total": "300",
+      "ObjType": "O"
+    },
+    {
+      "Code": "TC_FINISH",
+      "ObjCode": "SUP-SP04-BRG",
+      "Value": "400",
+      "Total": "400",
+      "ObjType": "O"
+    },
+    {
+      "Code": "DISC",
+      "ObjCode": "SUP-SP04-BRG",
+      "Value": "SUP",
+      "Total": "SUP",
+      "ObjType": "O"
+    },
+    {
+      "Code": "RISK_CLS",
+      "ObjCode": "SUP-SP04-BRG",
+      "Value": "Medium",
+      "Total": "Medium",
+      "ObjType": "O"
+    },
+    {
+      "Code": "BOQ_REF",
+      "ObjCode": "SUP-SP04-BRG",
+      "Value": "KRC-SUP-SP04-BRG",
+      "Total": "KRC-SUP-SP04-BRG",
+      "ObjType": "O"
+    },
+    {
       "Code": "B",
       "ObjCode": "SUP-SP04-GIR",
       "Value": "4",
@@ -23770,6 +25895,41 @@
       "ObjCode": "SUP-SP04-GIR",
       "Value": "4",
       "Total": "4",
+      "ObjType": "O"
+    },
+    {
+      "Code": "TC_START",
+      "ObjCode": "SUP-SP04-GIR",
+      "Value": "300",
+      "Total": "300",
+      "ObjType": "O"
+    },
+    {
+      "Code": "TC_FINISH",
+      "ObjCode": "SUP-SP04-GIR",
+      "Value": "400",
+      "Total": "400",
+      "ObjType": "O"
+    },
+    {
+      "Code": "DISC",
+      "ObjCode": "SUP-SP04-GIR",
+      "Value": "SUP",
+      "Total": "SUP",
+      "ObjType": "O"
+    },
+    {
+      "Code": "RISK_CLS",
+      "ObjCode": "SUP-SP04-GIR",
+      "Value": "High",
+      "Total": "High",
+      "ObjType": "O"
+    },
+    {
+      "Code": "BOQ_REF",
+      "ObjCode": "SUP-SP04-GIR",
+      "Value": "KRC-SUP-SP04-GIR",
+      "Total": "KRC-SUP-SP04-GIR",
       "ObjType": "O"
     },
     {
@@ -23787,6 +25947,41 @@
       "ObjType": "O"
     },
     {
+      "Code": "TC_START",
+      "ObjCode": "SUP-SP04-DCK",
+      "Value": "300",
+      "Total": "300",
+      "ObjType": "O"
+    },
+    {
+      "Code": "TC_FINISH",
+      "ObjCode": "SUP-SP04-DCK",
+      "Value": "400",
+      "Total": "400",
+      "ObjType": "O"
+    },
+    {
+      "Code": "DISC",
+      "ObjCode": "SUP-SP04-DCK",
+      "Value": "SUP",
+      "Total": "SUP",
+      "ObjType": "O"
+    },
+    {
+      "Code": "RISK_CLS",
+      "ObjCode": "SUP-SP04-DCK",
+      "Value": "Medium",
+      "Total": "Medium",
+      "ObjType": "O"
+    },
+    {
+      "Code": "BOQ_REF",
+      "ObjCode": "SUP-SP04-DCK",
+      "Value": "KRC-SUP-SP04-DCK",
+      "Total": "KRC-SUP-SP04-DCK",
+      "ObjType": "O"
+    },
+    {
       "Code": "B",
       "ObjCode": "SUP-SP04-CUR",
       "Value": "4",
@@ -23798,6 +25993,41 @@
       "ObjCode": "SUP-SP04-CUR",
       "Value": "4",
       "Total": "4",
+      "ObjType": "O"
+    },
+    {
+      "Code": "TC_START",
+      "ObjCode": "SUP-SP04-CUR",
+      "Value": "300",
+      "Total": "300",
+      "ObjType": "O"
+    },
+    {
+      "Code": "TC_FINISH",
+      "ObjCode": "SUP-SP04-CUR",
+      "Value": "400",
+      "Total": "400",
+      "ObjType": "O"
+    },
+    {
+      "Code": "DISC",
+      "ObjCode": "SUP-SP04-CUR",
+      "Value": "SUP",
+      "Total": "SUP",
+      "ObjType": "O"
+    },
+    {
+      "Code": "RISK_CLS",
+      "ObjCode": "SUP-SP04-CUR",
+      "Value": "Medium",
+      "Total": "Medium",
+      "ObjType": "O"
+    },
+    {
+      "Code": "BOQ_REF",
+      "ObjCode": "SUP-SP04-CUR",
+      "Value": "KRC-SUP-SP04-CUR",
+      "Total": "KRC-SUP-SP04-CUR",
       "ObjType": "O"
     },
     {
@@ -23815,6 +26045,41 @@
       "ObjType": "O"
     },
     {
+      "Code": "TC_START",
+      "ObjCode": "SUP-SP05-BRG",
+      "Value": "400",
+      "Total": "400",
+      "ObjType": "O"
+    },
+    {
+      "Code": "TC_FINISH",
+      "ObjCode": "SUP-SP05-BRG",
+      "Value": "500",
+      "Total": "500",
+      "ObjType": "O"
+    },
+    {
+      "Code": "DISC",
+      "ObjCode": "SUP-SP05-BRG",
+      "Value": "SUP",
+      "Total": "SUP",
+      "ObjType": "O"
+    },
+    {
+      "Code": "RISK_CLS",
+      "ObjCode": "SUP-SP05-BRG",
+      "Value": "Medium",
+      "Total": "Medium",
+      "ObjType": "O"
+    },
+    {
+      "Code": "BOQ_REF",
+      "ObjCode": "SUP-SP05-BRG",
+      "Value": "KRC-SUP-SP05-BRG",
+      "Total": "KRC-SUP-SP05-BRG",
+      "ObjType": "O"
+    },
+    {
       "Code": "B",
       "ObjCode": "SUP-SP05-GIR",
       "Value": "5",
@@ -23826,6 +26091,41 @@
       "ObjCode": "SUP-SP05-GIR",
       "Value": "5",
       "Total": "5",
+      "ObjType": "O"
+    },
+    {
+      "Code": "TC_START",
+      "ObjCode": "SUP-SP05-GIR",
+      "Value": "400",
+      "Total": "400",
+      "ObjType": "O"
+    },
+    {
+      "Code": "TC_FINISH",
+      "ObjCode": "SUP-SP05-GIR",
+      "Value": "500",
+      "Total": "500",
+      "ObjType": "O"
+    },
+    {
+      "Code": "DISC",
+      "ObjCode": "SUP-SP05-GIR",
+      "Value": "SUP",
+      "Total": "SUP",
+      "ObjType": "O"
+    },
+    {
+      "Code": "RISK_CLS",
+      "ObjCode": "SUP-SP05-GIR",
+      "Value": "High",
+      "Total": "High",
+      "ObjType": "O"
+    },
+    {
+      "Code": "BOQ_REF",
+      "ObjCode": "SUP-SP05-GIR",
+      "Value": "KRC-SUP-SP05-GIR",
+      "Total": "KRC-SUP-SP05-GIR",
       "ObjType": "O"
     },
     {
@@ -23843,6 +26143,41 @@
       "ObjType": "O"
     },
     {
+      "Code": "TC_START",
+      "ObjCode": "SUP-SP05-DCK",
+      "Value": "400",
+      "Total": "400",
+      "ObjType": "O"
+    },
+    {
+      "Code": "TC_FINISH",
+      "ObjCode": "SUP-SP05-DCK",
+      "Value": "500",
+      "Total": "500",
+      "ObjType": "O"
+    },
+    {
+      "Code": "DISC",
+      "ObjCode": "SUP-SP05-DCK",
+      "Value": "SUP",
+      "Total": "SUP",
+      "ObjType": "O"
+    },
+    {
+      "Code": "RISK_CLS",
+      "ObjCode": "SUP-SP05-DCK",
+      "Value": "Medium",
+      "Total": "Medium",
+      "ObjType": "O"
+    },
+    {
+      "Code": "BOQ_REF",
+      "ObjCode": "SUP-SP05-DCK",
+      "Value": "KRC-SUP-SP05-DCK",
+      "Total": "KRC-SUP-SP05-DCK",
+      "ObjType": "O"
+    },
+    {
       "Code": "B",
       "ObjCode": "SUP-SP05-CUR",
       "Value": "5",
@@ -23854,6 +26189,41 @@
       "ObjCode": "SUP-SP05-CUR",
       "Value": "5",
       "Total": "5",
+      "ObjType": "O"
+    },
+    {
+      "Code": "TC_START",
+      "ObjCode": "SUP-SP05-CUR",
+      "Value": "400",
+      "Total": "400",
+      "ObjType": "O"
+    },
+    {
+      "Code": "TC_FINISH",
+      "ObjCode": "SUP-SP05-CUR",
+      "Value": "500",
+      "Total": "500",
+      "ObjType": "O"
+    },
+    {
+      "Code": "DISC",
+      "ObjCode": "SUP-SP05-CUR",
+      "Value": "SUP",
+      "Total": "SUP",
+      "ObjType": "O"
+    },
+    {
+      "Code": "RISK_CLS",
+      "ObjCode": "SUP-SP05-CUR",
+      "Value": "Medium",
+      "Total": "Medium",
+      "ObjType": "O"
+    },
+    {
+      "Code": "BOQ_REF",
+      "ObjCode": "SUP-SP05-CUR",
+      "Value": "KRC-SUP-SP05-CUR",
+      "Total": "KRC-SUP-SP05-CUR",
       "ObjType": "O"
     },
     {
@@ -23871,6 +26241,41 @@
       "ObjType": "O"
     },
     {
+      "Code": "TC_START",
+      "ObjCode": "SUP-SP06-BRG",
+      "Value": "500",
+      "Total": "500",
+      "ObjType": "O"
+    },
+    {
+      "Code": "TC_FINISH",
+      "ObjCode": "SUP-SP06-BRG",
+      "Value": "600",
+      "Total": "600",
+      "ObjType": "O"
+    },
+    {
+      "Code": "DISC",
+      "ObjCode": "SUP-SP06-BRG",
+      "Value": "SUP",
+      "Total": "SUP",
+      "ObjType": "O"
+    },
+    {
+      "Code": "RISK_CLS",
+      "ObjCode": "SUP-SP06-BRG",
+      "Value": "Medium",
+      "Total": "Medium",
+      "ObjType": "O"
+    },
+    {
+      "Code": "BOQ_REF",
+      "ObjCode": "SUP-SP06-BRG",
+      "Value": "KRC-SUP-SP06-BRG",
+      "Total": "KRC-SUP-SP06-BRG",
+      "ObjType": "O"
+    },
+    {
       "Code": "B",
       "ObjCode": "SUP-SP06-GIR",
       "Value": "6",
@@ -23882,6 +26287,41 @@
       "ObjCode": "SUP-SP06-GIR",
       "Value": "6",
       "Total": "6",
+      "ObjType": "O"
+    },
+    {
+      "Code": "TC_START",
+      "ObjCode": "SUP-SP06-GIR",
+      "Value": "500",
+      "Total": "500",
+      "ObjType": "O"
+    },
+    {
+      "Code": "TC_FINISH",
+      "ObjCode": "SUP-SP06-GIR",
+      "Value": "600",
+      "Total": "600",
+      "ObjType": "O"
+    },
+    {
+      "Code": "DISC",
+      "ObjCode": "SUP-SP06-GIR",
+      "Value": "SUP",
+      "Total": "SUP",
+      "ObjType": "O"
+    },
+    {
+      "Code": "RISK_CLS",
+      "ObjCode": "SUP-SP06-GIR",
+      "Value": "High",
+      "Total": "High",
+      "ObjType": "O"
+    },
+    {
+      "Code": "BOQ_REF",
+      "ObjCode": "SUP-SP06-GIR",
+      "Value": "KRC-SUP-SP06-GIR",
+      "Total": "KRC-SUP-SP06-GIR",
       "ObjType": "O"
     },
     {
@@ -23899,6 +26339,41 @@
       "ObjType": "O"
     },
     {
+      "Code": "TC_START",
+      "ObjCode": "SUP-SP06-DCK",
+      "Value": "500",
+      "Total": "500",
+      "ObjType": "O"
+    },
+    {
+      "Code": "TC_FINISH",
+      "ObjCode": "SUP-SP06-DCK",
+      "Value": "600",
+      "Total": "600",
+      "ObjType": "O"
+    },
+    {
+      "Code": "DISC",
+      "ObjCode": "SUP-SP06-DCK",
+      "Value": "SUP",
+      "Total": "SUP",
+      "ObjType": "O"
+    },
+    {
+      "Code": "RISK_CLS",
+      "ObjCode": "SUP-SP06-DCK",
+      "Value": "Medium",
+      "Total": "Medium",
+      "ObjType": "O"
+    },
+    {
+      "Code": "BOQ_REF",
+      "ObjCode": "SUP-SP06-DCK",
+      "Value": "KRC-SUP-SP06-DCK",
+      "Total": "KRC-SUP-SP06-DCK",
+      "ObjType": "O"
+    },
+    {
       "Code": "B",
       "ObjCode": "SUP-SP06-CUR",
       "Value": "6",
@@ -23910,6 +26385,41 @@
       "ObjCode": "SUP-SP06-CUR",
       "Value": "6",
       "Total": "6",
+      "ObjType": "O"
+    },
+    {
+      "Code": "TC_START",
+      "ObjCode": "SUP-SP06-CUR",
+      "Value": "500",
+      "Total": "500",
+      "ObjType": "O"
+    },
+    {
+      "Code": "TC_FINISH",
+      "ObjCode": "SUP-SP06-CUR",
+      "Value": "600",
+      "Total": "600",
+      "ObjType": "O"
+    },
+    {
+      "Code": "DISC",
+      "ObjCode": "SUP-SP06-CUR",
+      "Value": "SUP",
+      "Total": "SUP",
+      "ObjType": "O"
+    },
+    {
+      "Code": "RISK_CLS",
+      "ObjCode": "SUP-SP06-CUR",
+      "Value": "Medium",
+      "Total": "Medium",
+      "ObjType": "O"
+    },
+    {
+      "Code": "BOQ_REF",
+      "ObjCode": "SUP-SP06-CUR",
+      "Value": "KRC-SUP-SP06-CUR",
+      "Total": "KRC-SUP-SP06-CUR",
       "ObjType": "O"
     },
     {
@@ -23927,6 +26437,41 @@
       "ObjType": "O"
     },
     {
+      "Code": "TC_START",
+      "ObjCode": "SUP-SP07-BRG",
+      "Value": "600",
+      "Total": "600",
+      "ObjType": "O"
+    },
+    {
+      "Code": "TC_FINISH",
+      "ObjCode": "SUP-SP07-BRG",
+      "Value": "700",
+      "Total": "700",
+      "ObjType": "O"
+    },
+    {
+      "Code": "DISC",
+      "ObjCode": "SUP-SP07-BRG",
+      "Value": "SUP",
+      "Total": "SUP",
+      "ObjType": "O"
+    },
+    {
+      "Code": "RISK_CLS",
+      "ObjCode": "SUP-SP07-BRG",
+      "Value": "Medium",
+      "Total": "Medium",
+      "ObjType": "O"
+    },
+    {
+      "Code": "BOQ_REF",
+      "ObjCode": "SUP-SP07-BRG",
+      "Value": "KRC-SUP-SP07-BRG",
+      "Total": "KRC-SUP-SP07-BRG",
+      "ObjType": "O"
+    },
+    {
       "Code": "B",
       "ObjCode": "SUP-SP07-GIR",
       "Value": "7",
@@ -23938,6 +26483,41 @@
       "ObjCode": "SUP-SP07-GIR",
       "Value": "7",
       "Total": "7",
+      "ObjType": "O"
+    },
+    {
+      "Code": "TC_START",
+      "ObjCode": "SUP-SP07-GIR",
+      "Value": "600",
+      "Total": "600",
+      "ObjType": "O"
+    },
+    {
+      "Code": "TC_FINISH",
+      "ObjCode": "SUP-SP07-GIR",
+      "Value": "700",
+      "Total": "700",
+      "ObjType": "O"
+    },
+    {
+      "Code": "DISC",
+      "ObjCode": "SUP-SP07-GIR",
+      "Value": "SUP",
+      "Total": "SUP",
+      "ObjType": "O"
+    },
+    {
+      "Code": "RISK_CLS",
+      "ObjCode": "SUP-SP07-GIR",
+      "Value": "High",
+      "Total": "High",
+      "ObjType": "O"
+    },
+    {
+      "Code": "BOQ_REF",
+      "ObjCode": "SUP-SP07-GIR",
+      "Value": "KRC-SUP-SP07-GIR",
+      "Total": "KRC-SUP-SP07-GIR",
       "ObjType": "O"
     },
     {
@@ -23955,6 +26535,41 @@
       "ObjType": "O"
     },
     {
+      "Code": "TC_START",
+      "ObjCode": "SUP-SP07-DCK",
+      "Value": "600",
+      "Total": "600",
+      "ObjType": "O"
+    },
+    {
+      "Code": "TC_FINISH",
+      "ObjCode": "SUP-SP07-DCK",
+      "Value": "700",
+      "Total": "700",
+      "ObjType": "O"
+    },
+    {
+      "Code": "DISC",
+      "ObjCode": "SUP-SP07-DCK",
+      "Value": "SUP",
+      "Total": "SUP",
+      "ObjType": "O"
+    },
+    {
+      "Code": "RISK_CLS",
+      "ObjCode": "SUP-SP07-DCK",
+      "Value": "Medium",
+      "Total": "Medium",
+      "ObjType": "O"
+    },
+    {
+      "Code": "BOQ_REF",
+      "ObjCode": "SUP-SP07-DCK",
+      "Value": "KRC-SUP-SP07-DCK",
+      "Total": "KRC-SUP-SP07-DCK",
+      "ObjType": "O"
+    },
+    {
       "Code": "B",
       "ObjCode": "SUP-SP07-CUR",
       "Value": "7",
@@ -23966,6 +26581,41 @@
       "ObjCode": "SUP-SP07-CUR",
       "Value": "7",
       "Total": "7",
+      "ObjType": "O"
+    },
+    {
+      "Code": "TC_START",
+      "ObjCode": "SUP-SP07-CUR",
+      "Value": "600",
+      "Total": "600",
+      "ObjType": "O"
+    },
+    {
+      "Code": "TC_FINISH",
+      "ObjCode": "SUP-SP07-CUR",
+      "Value": "700",
+      "Total": "700",
+      "ObjType": "O"
+    },
+    {
+      "Code": "DISC",
+      "ObjCode": "SUP-SP07-CUR",
+      "Value": "SUP",
+      "Total": "SUP",
+      "ObjType": "O"
+    },
+    {
+      "Code": "RISK_CLS",
+      "ObjCode": "SUP-SP07-CUR",
+      "Value": "Medium",
+      "Total": "Medium",
+      "ObjType": "O"
+    },
+    {
+      "Code": "BOQ_REF",
+      "ObjCode": "SUP-SP07-CUR",
+      "Value": "KRC-SUP-SP07-CUR",
+      "Total": "KRC-SUP-SP07-CUR",
       "ObjType": "O"
     },
     {
@@ -23983,6 +26633,41 @@
       "ObjType": "O"
     },
     {
+      "Code": "TC_START",
+      "ObjCode": "SUP-SP08-BRG",
+      "Value": "700",
+      "Total": "700",
+      "ObjType": "O"
+    },
+    {
+      "Code": "TC_FINISH",
+      "ObjCode": "SUP-SP08-BRG",
+      "Value": "800",
+      "Total": "800",
+      "ObjType": "O"
+    },
+    {
+      "Code": "DISC",
+      "ObjCode": "SUP-SP08-BRG",
+      "Value": "SUP",
+      "Total": "SUP",
+      "ObjType": "O"
+    },
+    {
+      "Code": "RISK_CLS",
+      "ObjCode": "SUP-SP08-BRG",
+      "Value": "Medium",
+      "Total": "Medium",
+      "ObjType": "O"
+    },
+    {
+      "Code": "BOQ_REF",
+      "ObjCode": "SUP-SP08-BRG",
+      "Value": "KRC-SUP-SP08-BRG",
+      "Total": "KRC-SUP-SP08-BRG",
+      "ObjType": "O"
+    },
+    {
       "Code": "B",
       "ObjCode": "SUP-SP08-GIR",
       "Value": "8",
@@ -23994,6 +26679,41 @@
       "ObjCode": "SUP-SP08-GIR",
       "Value": "8",
       "Total": "8",
+      "ObjType": "O"
+    },
+    {
+      "Code": "TC_START",
+      "ObjCode": "SUP-SP08-GIR",
+      "Value": "700",
+      "Total": "700",
+      "ObjType": "O"
+    },
+    {
+      "Code": "TC_FINISH",
+      "ObjCode": "SUP-SP08-GIR",
+      "Value": "800",
+      "Total": "800",
+      "ObjType": "O"
+    },
+    {
+      "Code": "DISC",
+      "ObjCode": "SUP-SP08-GIR",
+      "Value": "SUP",
+      "Total": "SUP",
+      "ObjType": "O"
+    },
+    {
+      "Code": "RISK_CLS",
+      "ObjCode": "SUP-SP08-GIR",
+      "Value": "High",
+      "Total": "High",
+      "ObjType": "O"
+    },
+    {
+      "Code": "BOQ_REF",
+      "ObjCode": "SUP-SP08-GIR",
+      "Value": "KRC-SUP-SP08-GIR",
+      "Total": "KRC-SUP-SP08-GIR",
       "ObjType": "O"
     },
     {
@@ -24011,6 +26731,41 @@
       "ObjType": "O"
     },
     {
+      "Code": "TC_START",
+      "ObjCode": "SUP-SP08-DCK",
+      "Value": "700",
+      "Total": "700",
+      "ObjType": "O"
+    },
+    {
+      "Code": "TC_FINISH",
+      "ObjCode": "SUP-SP08-DCK",
+      "Value": "800",
+      "Total": "800",
+      "ObjType": "O"
+    },
+    {
+      "Code": "DISC",
+      "ObjCode": "SUP-SP08-DCK",
+      "Value": "SUP",
+      "Total": "SUP",
+      "ObjType": "O"
+    },
+    {
+      "Code": "RISK_CLS",
+      "ObjCode": "SUP-SP08-DCK",
+      "Value": "Medium",
+      "Total": "Medium",
+      "ObjType": "O"
+    },
+    {
+      "Code": "BOQ_REF",
+      "ObjCode": "SUP-SP08-DCK",
+      "Value": "KRC-SUP-SP08-DCK",
+      "Total": "KRC-SUP-SP08-DCK",
+      "ObjType": "O"
+    },
+    {
       "Code": "B",
       "ObjCode": "SUP-SP08-CUR",
       "Value": "8",
@@ -24022,6 +26777,41 @@
       "ObjCode": "SUP-SP08-CUR",
       "Value": "8",
       "Total": "8",
+      "ObjType": "O"
+    },
+    {
+      "Code": "TC_START",
+      "ObjCode": "SUP-SP08-CUR",
+      "Value": "700",
+      "Total": "700",
+      "ObjType": "O"
+    },
+    {
+      "Code": "TC_FINISH",
+      "ObjCode": "SUP-SP08-CUR",
+      "Value": "800",
+      "Total": "800",
+      "ObjType": "O"
+    },
+    {
+      "Code": "DISC",
+      "ObjCode": "SUP-SP08-CUR",
+      "Value": "SUP",
+      "Total": "SUP",
+      "ObjType": "O"
+    },
+    {
+      "Code": "RISK_CLS",
+      "ObjCode": "SUP-SP08-CUR",
+      "Value": "Medium",
+      "Total": "Medium",
+      "ObjType": "O"
+    },
+    {
+      "Code": "BOQ_REF",
+      "ObjCode": "SUP-SP08-CUR",
+      "Value": "KRC-SUP-SP08-CUR",
+      "Total": "KRC-SUP-SP08-CUR",
       "ObjType": "O"
     },
     {
@@ -24039,6 +26829,41 @@
       "ObjType": "O"
     },
     {
+      "Code": "TC_START",
+      "ObjCode": "SUP-SP09-BRG",
+      "Value": "800",
+      "Total": "800",
+      "ObjType": "O"
+    },
+    {
+      "Code": "TC_FINISH",
+      "ObjCode": "SUP-SP09-BRG",
+      "Value": "900",
+      "Total": "900",
+      "ObjType": "O"
+    },
+    {
+      "Code": "DISC",
+      "ObjCode": "SUP-SP09-BRG",
+      "Value": "SUP",
+      "Total": "SUP",
+      "ObjType": "O"
+    },
+    {
+      "Code": "RISK_CLS",
+      "ObjCode": "SUP-SP09-BRG",
+      "Value": "Medium",
+      "Total": "Medium",
+      "ObjType": "O"
+    },
+    {
+      "Code": "BOQ_REF",
+      "ObjCode": "SUP-SP09-BRG",
+      "Value": "KRC-SUP-SP09-BRG",
+      "Total": "KRC-SUP-SP09-BRG",
+      "ObjType": "O"
+    },
+    {
       "Code": "B",
       "ObjCode": "SUP-SP09-GIR",
       "Value": "9",
@@ -24050,6 +26875,41 @@
       "ObjCode": "SUP-SP09-GIR",
       "Value": "9",
       "Total": "9",
+      "ObjType": "O"
+    },
+    {
+      "Code": "TC_START",
+      "ObjCode": "SUP-SP09-GIR",
+      "Value": "800",
+      "Total": "800",
+      "ObjType": "O"
+    },
+    {
+      "Code": "TC_FINISH",
+      "ObjCode": "SUP-SP09-GIR",
+      "Value": "900",
+      "Total": "900",
+      "ObjType": "O"
+    },
+    {
+      "Code": "DISC",
+      "ObjCode": "SUP-SP09-GIR",
+      "Value": "SUP",
+      "Total": "SUP",
+      "ObjType": "O"
+    },
+    {
+      "Code": "RISK_CLS",
+      "ObjCode": "SUP-SP09-GIR",
+      "Value": "High",
+      "Total": "High",
+      "ObjType": "O"
+    },
+    {
+      "Code": "BOQ_REF",
+      "ObjCode": "SUP-SP09-GIR",
+      "Value": "KRC-SUP-SP09-GIR",
+      "Total": "KRC-SUP-SP09-GIR",
       "ObjType": "O"
     },
     {
@@ -24067,6 +26927,41 @@
       "ObjType": "O"
     },
     {
+      "Code": "TC_START",
+      "ObjCode": "SUP-SP09-DCK",
+      "Value": "800",
+      "Total": "800",
+      "ObjType": "O"
+    },
+    {
+      "Code": "TC_FINISH",
+      "ObjCode": "SUP-SP09-DCK",
+      "Value": "900",
+      "Total": "900",
+      "ObjType": "O"
+    },
+    {
+      "Code": "DISC",
+      "ObjCode": "SUP-SP09-DCK",
+      "Value": "SUP",
+      "Total": "SUP",
+      "ObjType": "O"
+    },
+    {
+      "Code": "RISK_CLS",
+      "ObjCode": "SUP-SP09-DCK",
+      "Value": "Medium",
+      "Total": "Medium",
+      "ObjType": "O"
+    },
+    {
+      "Code": "BOQ_REF",
+      "ObjCode": "SUP-SP09-DCK",
+      "Value": "KRC-SUP-SP09-DCK",
+      "Total": "KRC-SUP-SP09-DCK",
+      "ObjType": "O"
+    },
+    {
       "Code": "B",
       "ObjCode": "SUP-SP09-CUR",
       "Value": "9",
@@ -24078,6 +26973,41 @@
       "ObjCode": "SUP-SP09-CUR",
       "Value": "9",
       "Total": "9",
+      "ObjType": "O"
+    },
+    {
+      "Code": "TC_START",
+      "ObjCode": "SUP-SP09-CUR",
+      "Value": "800",
+      "Total": "800",
+      "ObjType": "O"
+    },
+    {
+      "Code": "TC_FINISH",
+      "ObjCode": "SUP-SP09-CUR",
+      "Value": "900",
+      "Total": "900",
+      "ObjType": "O"
+    },
+    {
+      "Code": "DISC",
+      "ObjCode": "SUP-SP09-CUR",
+      "Value": "SUP",
+      "Total": "SUP",
+      "ObjType": "O"
+    },
+    {
+      "Code": "RISK_CLS",
+      "ObjCode": "SUP-SP09-CUR",
+      "Value": "Medium",
+      "Total": "Medium",
+      "ObjType": "O"
+    },
+    {
+      "Code": "BOQ_REF",
+      "ObjCode": "SUP-SP09-CUR",
+      "Value": "KRC-SUP-SP09-CUR",
+      "Total": "KRC-SUP-SP09-CUR",
       "ObjType": "O"
     },
     {
@@ -24095,6 +27025,41 @@
       "ObjType": "O"
     },
     {
+      "Code": "TC_START",
+      "ObjCode": "APP-1-STR",
+      "Value": "0",
+      "Total": "0",
+      "ObjType": "O"
+    },
+    {
+      "Code": "TC_FINISH",
+      "ObjCode": "APP-1-STR",
+      "Value": "100",
+      "Total": "100",
+      "ObjType": "O"
+    },
+    {
+      "Code": "DISC",
+      "ObjCode": "APP-1-STR",
+      "Value": "APP",
+      "Total": "APP",
+      "ObjType": "O"
+    },
+    {
+      "Code": "RISK_CLS",
+      "ObjCode": "APP-1-STR",
+      "Value": "Medium",
+      "Total": "Medium",
+      "ObjType": "O"
+    },
+    {
+      "Code": "BOQ_REF",
+      "ObjCode": "APP-1-STR",
+      "Value": "KRC-APP-1-STR",
+      "Total": "KRC-APP-1-STR",
+      "ObjType": "O"
+    },
+    {
       "Code": "B",
       "ObjCode": "APP-1-EMB",
       "Value": "1",
@@ -24106,6 +27071,41 @@
       "ObjCode": "APP-1-EMB",
       "Value": "1",
       "Total": "1",
+      "ObjType": "O"
+    },
+    {
+      "Code": "TC_START",
+      "ObjCode": "APP-1-EMB",
+      "Value": "0",
+      "Total": "0",
+      "ObjType": "O"
+    },
+    {
+      "Code": "TC_FINISH",
+      "ObjCode": "APP-1-EMB",
+      "Value": "100",
+      "Total": "100",
+      "ObjType": "O"
+    },
+    {
+      "Code": "DISC",
+      "ObjCode": "APP-1-EMB",
+      "Value": "APP",
+      "Total": "APP",
+      "ObjType": "O"
+    },
+    {
+      "Code": "RISK_CLS",
+      "ObjCode": "APP-1-EMB",
+      "Value": "Medium",
+      "Total": "Medium",
+      "ObjType": "O"
+    },
+    {
+      "Code": "BOQ_REF",
+      "ObjCode": "APP-1-EMB",
+      "Value": "KRC-APP-1-EMB",
+      "Total": "KRC-APP-1-EMB",
       "ObjType": "O"
     },
     {
@@ -24123,6 +27123,41 @@
       "ObjType": "O"
     },
     {
+      "Code": "TC_START",
+      "ObjCode": "APP-1-DRN",
+      "Value": "0",
+      "Total": "0",
+      "ObjType": "O"
+    },
+    {
+      "Code": "TC_FINISH",
+      "ObjCode": "APP-1-DRN",
+      "Value": "100",
+      "Total": "100",
+      "ObjType": "O"
+    },
+    {
+      "Code": "DISC",
+      "ObjCode": "APP-1-DRN",
+      "Value": "APP",
+      "Total": "APP",
+      "ObjType": "O"
+    },
+    {
+      "Code": "RISK_CLS",
+      "ObjCode": "APP-1-DRN",
+      "Value": "Medium",
+      "Total": "Medium",
+      "ObjType": "O"
+    },
+    {
+      "Code": "BOQ_REF",
+      "ObjCode": "APP-1-DRN",
+      "Value": "KRC-APP-1-DRN",
+      "Total": "KRC-APP-1-DRN",
+      "ObjType": "O"
+    },
+    {
       "Code": "B",
       "ObjCode": "APP-1-PAV",
       "Value": "1",
@@ -24134,6 +27169,41 @@
       "ObjCode": "APP-1-PAV",
       "Value": "1",
       "Total": "1",
+      "ObjType": "O"
+    },
+    {
+      "Code": "TC_START",
+      "ObjCode": "APP-1-PAV",
+      "Value": "0",
+      "Total": "0",
+      "ObjType": "O"
+    },
+    {
+      "Code": "TC_FINISH",
+      "ObjCode": "APP-1-PAV",
+      "Value": "100",
+      "Total": "100",
+      "ObjType": "O"
+    },
+    {
+      "Code": "DISC",
+      "ObjCode": "APP-1-PAV",
+      "Value": "APP",
+      "Total": "APP",
+      "ObjType": "O"
+    },
+    {
+      "Code": "RISK_CLS",
+      "ObjCode": "APP-1-PAV",
+      "Value": "Medium",
+      "Total": "Medium",
+      "ObjType": "O"
+    },
+    {
+      "Code": "BOQ_REF",
+      "ObjCode": "APP-1-PAV",
+      "Value": "KRC-APP-1-PAV",
+      "Total": "KRC-APP-1-PAV",
       "ObjType": "O"
     },
     {
@@ -24151,6 +27221,41 @@
       "ObjType": "O"
     },
     {
+      "Code": "TC_START",
+      "ObjCode": "APP-2-STR",
+      "Value": "100",
+      "Total": "100",
+      "ObjType": "O"
+    },
+    {
+      "Code": "TC_FINISH",
+      "ObjCode": "APP-2-STR",
+      "Value": "200",
+      "Total": "200",
+      "ObjType": "O"
+    },
+    {
+      "Code": "DISC",
+      "ObjCode": "APP-2-STR",
+      "Value": "APP",
+      "Total": "APP",
+      "ObjType": "O"
+    },
+    {
+      "Code": "RISK_CLS",
+      "ObjCode": "APP-2-STR",
+      "Value": "Medium",
+      "Total": "Medium",
+      "ObjType": "O"
+    },
+    {
+      "Code": "BOQ_REF",
+      "ObjCode": "APP-2-STR",
+      "Value": "KRC-APP-2-STR",
+      "Total": "KRC-APP-2-STR",
+      "ObjType": "O"
+    },
+    {
       "Code": "B",
       "ObjCode": "APP-2-EMB",
       "Value": "2",
@@ -24162,6 +27267,41 @@
       "ObjCode": "APP-2-EMB",
       "Value": "2",
       "Total": "2",
+      "ObjType": "O"
+    },
+    {
+      "Code": "TC_START",
+      "ObjCode": "APP-2-EMB",
+      "Value": "100",
+      "Total": "100",
+      "ObjType": "O"
+    },
+    {
+      "Code": "TC_FINISH",
+      "ObjCode": "APP-2-EMB",
+      "Value": "200",
+      "Total": "200",
+      "ObjType": "O"
+    },
+    {
+      "Code": "DISC",
+      "ObjCode": "APP-2-EMB",
+      "Value": "APP",
+      "Total": "APP",
+      "ObjType": "O"
+    },
+    {
+      "Code": "RISK_CLS",
+      "ObjCode": "APP-2-EMB",
+      "Value": "Medium",
+      "Total": "Medium",
+      "ObjType": "O"
+    },
+    {
+      "Code": "BOQ_REF",
+      "ObjCode": "APP-2-EMB",
+      "Value": "KRC-APP-2-EMB",
+      "Total": "KRC-APP-2-EMB",
       "ObjType": "O"
     },
     {
@@ -24179,6 +27319,41 @@
       "ObjType": "O"
     },
     {
+      "Code": "TC_START",
+      "ObjCode": "APP-2-DRN",
+      "Value": "100",
+      "Total": "100",
+      "ObjType": "O"
+    },
+    {
+      "Code": "TC_FINISH",
+      "ObjCode": "APP-2-DRN",
+      "Value": "200",
+      "Total": "200",
+      "ObjType": "O"
+    },
+    {
+      "Code": "DISC",
+      "ObjCode": "APP-2-DRN",
+      "Value": "APP",
+      "Total": "APP",
+      "ObjType": "O"
+    },
+    {
+      "Code": "RISK_CLS",
+      "ObjCode": "APP-2-DRN",
+      "Value": "Medium",
+      "Total": "Medium",
+      "ObjType": "O"
+    },
+    {
+      "Code": "BOQ_REF",
+      "ObjCode": "APP-2-DRN",
+      "Value": "KRC-APP-2-DRN",
+      "Total": "KRC-APP-2-DRN",
+      "ObjType": "O"
+    },
+    {
       "Code": "B",
       "ObjCode": "APP-2-PAV",
       "Value": "2",
@@ -24190,6 +27365,41 @@
       "ObjCode": "APP-2-PAV",
       "Value": "2",
       "Total": "2",
+      "ObjType": "O"
+    },
+    {
+      "Code": "TC_START",
+      "ObjCode": "APP-2-PAV",
+      "Value": "100",
+      "Total": "100",
+      "ObjType": "O"
+    },
+    {
+      "Code": "TC_FINISH",
+      "ObjCode": "APP-2-PAV",
+      "Value": "200",
+      "Total": "200",
+      "ObjType": "O"
+    },
+    {
+      "Code": "DISC",
+      "ObjCode": "APP-2-PAV",
+      "Value": "APP",
+      "Total": "APP",
+      "ObjType": "O"
+    },
+    {
+      "Code": "RISK_CLS",
+      "ObjCode": "APP-2-PAV",
+      "Value": "Medium",
+      "Total": "Medium",
+      "ObjType": "O"
+    },
+    {
+      "Code": "BOQ_REF",
+      "ObjCode": "APP-2-PAV",
+      "Value": "KRC-APP-2-PAV",
+      "Total": "KRC-APP-2-PAV",
       "ObjType": "O"
     },
     {
@@ -24207,6 +27417,41 @@
       "ObjType": "O"
     },
     {
+      "Code": "TC_START",
+      "ObjCode": "FIN-PAR",
+      "Value": "0",
+      "Total": "0",
+      "ObjType": "O"
+    },
+    {
+      "Code": "TC_FINISH",
+      "ObjCode": "FIN-PAR",
+      "Value": "100",
+      "Total": "100",
+      "ObjType": "O"
+    },
+    {
+      "Code": "DISC",
+      "ObjCode": "FIN-PAR",
+      "Value": "FIN",
+      "Total": "FIN",
+      "ObjType": "O"
+    },
+    {
+      "Code": "RISK_CLS",
+      "ObjCode": "FIN-PAR",
+      "Value": "Medium",
+      "Total": "Medium",
+      "ObjType": "O"
+    },
+    {
+      "Code": "BOQ_REF",
+      "ObjCode": "FIN-PAR",
+      "Value": "KRC-FIN-PAR",
+      "Total": "KRC-FIN-PAR",
+      "ObjType": "O"
+    },
+    {
       "Code": "B",
       "ObjCode": "FIN-WPF",
       "Value": "2",
@@ -24218,6 +27463,41 @@
       "ObjCode": "FIN-WPF",
       "Value": "2",
       "Total": "2",
+      "ObjType": "O"
+    },
+    {
+      "Code": "TC_START",
+      "ObjCode": "FIN-WPF",
+      "Value": "100",
+      "Total": "100",
+      "ObjType": "O"
+    },
+    {
+      "Code": "TC_FINISH",
+      "ObjCode": "FIN-WPF",
+      "Value": "200",
+      "Total": "200",
+      "ObjType": "O"
+    },
+    {
+      "Code": "DISC",
+      "ObjCode": "FIN-WPF",
+      "Value": "FIN",
+      "Total": "FIN",
+      "ObjType": "O"
+    },
+    {
+      "Code": "RISK_CLS",
+      "ObjCode": "FIN-WPF",
+      "Value": "Medium",
+      "Total": "Medium",
+      "ObjType": "O"
+    },
+    {
+      "Code": "BOQ_REF",
+      "ObjCode": "FIN-WPF",
+      "Value": "KRC-FIN-WPF",
+      "Total": "KRC-FIN-WPF",
       "ObjType": "O"
     },
     {
@@ -24235,6 +27515,41 @@
       "ObjType": "O"
     },
     {
+      "Code": "TC_START",
+      "ObjCode": "FIN-JNT",
+      "Value": "200",
+      "Total": "200",
+      "ObjType": "O"
+    },
+    {
+      "Code": "TC_FINISH",
+      "ObjCode": "FIN-JNT",
+      "Value": "300",
+      "Total": "300",
+      "ObjType": "O"
+    },
+    {
+      "Code": "DISC",
+      "ObjCode": "FIN-JNT",
+      "Value": "FIN",
+      "Total": "FIN",
+      "ObjType": "O"
+    },
+    {
+      "Code": "RISK_CLS",
+      "ObjCode": "FIN-JNT",
+      "Value": "Medium",
+      "Total": "Medium",
+      "ObjType": "O"
+    },
+    {
+      "Code": "BOQ_REF",
+      "ObjCode": "FIN-JNT",
+      "Value": "KRC-FIN-JNT",
+      "Total": "KRC-FIN-JNT",
+      "ObjType": "O"
+    },
+    {
       "Code": "B",
       "ObjCode": "FIN-SRF",
       "Value": "4",
@@ -24246,6 +27561,41 @@
       "ObjCode": "FIN-SRF",
       "Value": "4",
       "Total": "4",
+      "ObjType": "O"
+    },
+    {
+      "Code": "TC_START",
+      "ObjCode": "FIN-SRF",
+      "Value": "300",
+      "Total": "300",
+      "ObjType": "O"
+    },
+    {
+      "Code": "TC_FINISH",
+      "ObjCode": "FIN-SRF",
+      "Value": "400",
+      "Total": "400",
+      "ObjType": "O"
+    },
+    {
+      "Code": "DISC",
+      "ObjCode": "FIN-SRF",
+      "Value": "FIN",
+      "Total": "FIN",
+      "ObjType": "O"
+    },
+    {
+      "Code": "RISK_CLS",
+      "ObjCode": "FIN-SRF",
+      "Value": "Medium",
+      "Total": "Medium",
+      "ObjType": "O"
+    },
+    {
+      "Code": "BOQ_REF",
+      "ObjCode": "FIN-SRF",
+      "Value": "KRC-FIN-SRF",
+      "Total": "KRC-FIN-SRF",
       "ObjType": "O"
     },
     {
@@ -24263,6 +27613,41 @@
       "ObjType": "O"
     },
     {
+      "Code": "TC_START",
+      "ObjCode": "FIN-LDT",
+      "Value": "400",
+      "Total": "400",
+      "ObjType": "O"
+    },
+    {
+      "Code": "TC_FINISH",
+      "ObjCode": "FIN-LDT",
+      "Value": "500",
+      "Total": "500",
+      "ObjType": "O"
+    },
+    {
+      "Code": "DISC",
+      "ObjCode": "FIN-LDT",
+      "Value": "FIN",
+      "Total": "FIN",
+      "ObjType": "O"
+    },
+    {
+      "Code": "RISK_CLS",
+      "ObjCode": "FIN-LDT",
+      "Value": "Medium",
+      "Total": "Medium",
+      "ObjType": "O"
+    },
+    {
+      "Code": "BOQ_REF",
+      "ObjCode": "FIN-LDT",
+      "Value": "KRC-FIN-LDT",
+      "Total": "KRC-FIN-LDT",
+      "ObjType": "O"
+    },
+    {
       "Code": "B",
       "ObjCode": "FIN-OPN",
       "Value": "6",
@@ -24274,6 +27659,41 @@
       "ObjCode": "FIN-OPN",
       "Value": "6",
       "Total": "6",
+      "ObjType": "O"
+    },
+    {
+      "Code": "TC_START",
+      "ObjCode": "FIN-OPN",
+      "Value": "500",
+      "Total": "500",
+      "ObjType": "O"
+    },
+    {
+      "Code": "TC_FINISH",
+      "ObjCode": "FIN-OPN",
+      "Value": "600",
+      "Total": "600",
+      "ObjType": "O"
+    },
+    {
+      "Code": "DISC",
+      "ObjCode": "FIN-OPN",
+      "Value": "FIN",
+      "Total": "FIN",
+      "ObjType": "O"
+    },
+    {
+      "Code": "RISK_CLS",
+      "ObjCode": "FIN-OPN",
+      "Value": "Medium",
+      "Total": "Medium",
+      "ObjType": "O"
+    },
+    {
+      "Code": "BOQ_REF",
+      "ObjCode": "FIN-OPN",
+      "Value": "KRC-FIN-OPN",
+      "Total": "KRC-FIN-OPN",
       "ObjType": "O"
     }
   ],
@@ -26783,6 +30203,11 @@
       "Code": "M080",
       "Name": "Mode 080 - Baseline comparison",
       "Source": "<ConfName></ConfName>\n<Project>\n  <GantAct>\n    <Columns2>Level 16 -1 Code 70 -1 Name 260 -1 DurPlanD 40 -1 Start 70 -1 Fin 70 -1 TargetStart 70 -1 TargetFin 70 -1 rReserv 40 -1 rReservFin 40 -1 </Columns2>\n    <RowLines>1</RowLines>\n    <Filter></Filter>\n    <Sort></Sort>\n    <ScaleUnit>6497</ScaleUnit>\n    <Diags>\n      <DiagsNum>1</DiagsNum>\n      <Diag>\n        <Style>200</Style>\n        <Height>110</Height>\n        <ObjName>Phase \"Kestrel River Crossing\" (Code: KRC)</ObjName>\n        <Name>Total cost vs baseline</Name>\n        <GraphsNum>1</GraphsNum>\n        <Graph>\n          <Source>P Field:CostTotal,Color:16711808,Name:Total Cost,BaseType:Y</Source>\n        </Graph>\n      </Diag>\n    </Diags>\n  </GantAct>\n</Project>\n"
+    },
+    {
+      "Code": "M090",
+      "Name": "Mode 090 - Time x Location (LOB)",
+      "Source": "<ConfName></ConfName>\n<Project>\n  <GantAct>\n    <Columns2>Level 16 -1 Code 70 -1 Name 260 -1 DurPlanD 40 -1 Start 70 -1 Fin 70 -1 TC_START 60 -1 TC_FINISH 60 -1 DISC 80 -1 </Columns2>\n    <RowLines>1</RowLines>\n    <Filter></Filter>\n    <Sort></Sort>\n    <ScaleUnit>6497</ScaleUnit>\n    <Diags>\n      <DiagsNum>1</DiagsNum>\n      <Diag>\n        <Style>200</Style>\n        <Height>110</Height>\n        <ObjName>Phase \"Kestrel River Crossing\" (Code: KRC)</ObjName>\n        <Name>Financing & cash flow</Name>\n        <GraphsNum>1</GraphsNum>\n        <Graph>\n          <Source>P CenterCost:C,Color:65280,Name:Contract & Financing</Source>\n        </Graph>\n      </Diag>\n    </Diags>\n  </GantAct>\n</Project>\n"
     }
   ],
   "_demo": {

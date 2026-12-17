@@ -116,7 +116,7 @@ function calendarOf(spec) {
   return { hpd, shifts, days, startOf: (k) => day(k) + shifts[0][0], endOf: (k) => day(k) + shifts[shifts.length - 1][1], iso: (k) => new Date(day(k) * 1000).toISOString().slice(0, 10) };
 }
 
-const STD_COSTS = [['lbc', 'Labour cost'], ['mcc', 'Machine cost'], ['mtc', 'Material cost'], ['sbc', 'Subcontract cost'], ['inc', 'Indirect cost'], ['cnc', 'Contract value']];
+const STD_COSTS = [['lbc', 'Labour cost'], ['mcc', 'Machine cost'], ['mtc', 'Material cost'], ['sbc', 'Subcontract cost'], ['inc', 'Indirect cost'], ['cnc', 'Contract value'], ['fin', 'Project financing']];
 const KIND_COST = { Labour: 'lbc', Equipment: 'mcc', Subcontract: 'sbc' };
 
 // ------------------------------------------------------------------------------------------------ the project
@@ -175,7 +175,7 @@ export function buildIndustryProject(spec, opts = {}) {
   // ---- costs and the performance archive
   const markup = spec.markup || 1.12, INDIRECT = 0.08;
   const FORMULA = { inc: "('Cost:lbc' + 'Cost:mcc') * 8%", cnc: `('Cost:lbc' + 'Cost:mcc' + 'Cost:mtc' + 'Cost:sbc' + 'Cost:inc') * ${Math.round(markup * 100)}%` };
-  const costs = STD_COSTS.map(([Code, Name]) => ({ Code, Name, Cost: '1', ...(FORMULA[Code] ? { ByFormula: 'Yes', Formula: FORMULA[Code] } : {}) }));
+  const costs = STD_COSTS.map(([Code, Name]) => ({ Code, Name, Cost: Code === 'fin' ? '-1' : '1', ...(FORMULA[Code] ? { ByFormula: 'Yes', Formula: FORMULA[Code] } : {}) }));
   const perfRows = [], actFact = new Map(), asgFact = new Map();
   const periods = []; for (let v = 1; v < version; v++) periods.push([dds[v - 1], dds[v], v + 1]);
   const totalVol = (a) => (a.qty > 0 ? a.qty : a.milestone ? 0 : a.dur * hpd);
@@ -223,7 +223,8 @@ export function buildIndustryProject(spec, opts = {}) {
     const remAsg = bookings.map(([c, n]) => n * hpd * resBy.get(c).rate * s.remain * rate);
     const remMat = a.mats.map(([m, per]) => per * remVol * matBy.get(m).price * rate);
     const remFix = a.fix * (1 - s.done) * rate;
-    const row = { Code: a.code, Name: a.name, Calen: '1', DPH: a.milestone ? 'Milestone' : 'Duration', Alap: a.alap ? 'ALAP' : 'ASAP', Type: a.code };
+    const isSplit = !a.milestone && a.risk === 'high' && a.dur >= 5;
+    const row = { Code: a.code, Name: a.name, Calen: '1', DPH: a.milestone ? 'Milestone' : 'Duration', Alap: a.alap ? 'ALAP' : 'ASAP', ...(isSplit ? { Split: 'Yes' } : {}), Type: a.code };
     if (a.prior) row.Prior = String(a.prior);
     if (a.notes) row.Notes = a.notes;
     if (!a.milestone) { row.DurPlanD = fmtNum(s.remain); row.DurPlan = fmtNum(s.remain * hpd); row.VolPlan = fmtNum(remVol); row.Unit = a.uom || 'h'; }
@@ -280,7 +281,8 @@ export function buildIndustryProject(spec, opts = {}) {
         cr.Total = fmtNum(pl + fa); plan += pl; fact += fa;
         asgCosts.push(cr);
       }
-      const asg = { OperCode: a.code, ResCode: c, OperName: a.name, ResName: r.name, Number: fmtNum(n), NumPlan: fmtNum(n), Load: '100', Variable: 'No', TeamCode: '1', CostPlan: fmtNum(plan), CostTotal: fmtNum(plan + fact) };
+      const varLoad = !lead && bookings.length > 1;
+      const asg = { OperCode: a.code, ResCode: c, OperName: a.name, ResName: r.name, Number: fmtNum(n), NumPlan: fmtNum(n), Load: varLoad ? '75' : '100', Variable: varLoad ? 'Yes' : 'No', TeamCode: '1', CostPlan: fmtNum(plan), CostTotal: fmtNum(plan + fact) };
       if (fact) asg.CostFact = fmtNum(fact);
       assigns.push(asg);
       if (lead) for (const [m, per] of a.mats) {
@@ -290,7 +292,31 @@ export function buildIndustryProject(spec, opts = {}) {
         asgMats.push(mr);
       }
     });
-    ufv.push({ Code: 'B', ObjCode: a.code, Value: String(a.uf[0]), Total: String(a.uf[0]), ObjType: 'O' }, { Code: 'C', ObjCode: a.code, Value: String(a.uf[1]), Total: String(a.uf[1]), ObjType: 'O' });
+    const locS = (a.uf[0] - 1) * 100, locF = a.uf[0] * 100;
+    const riskLabel = a.risk === 'high' ? 'High' : a.risk === 'low' ? 'Low' : 'Medium';
+    ufv.push(
+      { Code: 'B', ObjCode: a.code, Value: String(a.uf[0]), Total: String(a.uf[0]), ObjType: 'O' },
+      { Code: 'C', ObjCode: a.code, Value: String(a.uf[1]), Total: String(a.uf[1]), ObjType: 'O' },
+      { Code: 'TC_START', ObjCode: a.code, Value: String(locS), Total: String(locS), ObjType: 'O' },
+      { Code: 'TC_FINISH', ObjCode: a.code, Value: String(locF), Total: String(locF), ObjType: 'O' },
+      { Code: 'DISC', ObjCode: a.code, Value: a.area, Total: a.area, ObjType: 'O' },
+      { Code: 'RISK_CLS', ObjCode: a.code, Value: riskLabel, Total: riskLabel, ObjType: 'O' },
+      { Code: 'BOQ_REF', ObjCode: a.code, Value: spec.code + '-' + a.code, Total: spec.code + '-' + a.code, ObjType: 'O' }
+    );
+  }
+  // Financing tranches (F64): 4 milestone/phase-start inflows on negative-unitCost component 'fin'
+  const finAnchors = acts.filter((a, i) => a.milestone || i % Math.max(1, Math.floor(acts.length / 4)) === 0).slice(0, 4);
+  const totalContract = actCosts.filter((r) => r.CostCode === 'cnc').reduce((t, r) => t + Number(r.Total || 0), 0);
+  const trancheAmt = Math.max(50000, Math.round((totalContract || 400000) / Math.max(1, finAnchors.length)));
+  for (const fa of finAnchors) {
+    actCosts.push({ OperCode: fa.code, CostCode: 'fin', Fix: fmtNum(trancheAmt), Plan: fmtNum(-trancheAmt), Total: fmtNum(-trancheAmt) });
+  }
+  // Material stock supply (F59): negative Fix delivery rows on first non-milestone activity
+  const firstWork = acts.find((a) => !a.milestone);
+  if (firstWork) {
+    for (const m of materialsAll) {
+      actMats.push({ OperCode: firstWork.code, MatCode: m.code, Fix: '-250', Plan: '-250', Total: '-250' });
+    }
   }
   // a crew / pool assignment row (Spider's assignsResourcesMults / Skills) next to the member assignments it books
   const asgMults = [], asgSkills = [];
@@ -349,7 +375,10 @@ export function buildIndustryProject(spec, opts = {}) {
   const teamMats = actMats.map((r) => ({ OperCode: r.OperCode, MatCode: r.MatCode, TeamCode: '1', ...(r.PerVolume ? { PerVolume: r.PerVolume } : {}), Plan: r.Plan, ...(r.Fact ? { Fact: r.Fact } : {}), Total: r.Total }));
   // calendar exceptions: the spec's public holidays, one non-working day each
   const excepts = (spec.holidays || []).map(([d, nm], i) => { const t = Date.parse(d + 'T00:00:00Z') / 1000; return { Code: 'H' + pad(i + 1), Name: nm || 'Public holiday ' + d, Start: fmtTime(t), Fin: fmtTime(t + 86400) }; });
-  const calendarsExcepts = excepts.map((e) => ({ Except: e.Code, Calen: '1' }));
+  const weatherStart = Date.parse(spec.start + 'T00:00:00Z') / 1000 + 60 * 86400;
+  excepts.push({ Code: 'W01', Name: 'Seasonal weather / metocean stand-down', Start: fmtTime(weatherStart), Fin: fmtTime(weatherStart + 2 * 86400) });
+  const calendarsExcepts = excepts.filter((e) => e.Code !== 'W01').map((e) => ({ Except: e.Code, Calen: '1' }));
+  calendarsExcepts.push({ Except: 'W01', Calen: '2' });
 
   // ---- calendar
   const spans = cal.shifts;
@@ -360,6 +389,23 @@ export function buildIndustryProject(spec, opts = {}) {
   for (const d of [1, 2, 3, 4, 5, 6, 0]) if (cal.days.has(d)) { week[WD[d]] = fmtNum(hpd); week[WD[d] + 'Time'] = timeText; }
   const calendar = { Code: '1', Name: spec.calendar.name, MeanWorkDay: week.MeanWorkDay, WorkDays: week.WorkDays, WorkHours: week.WorkHours, WeekCode: '1', WeekName: spec.calendar.name, Main: 'Main' };
   for (const d of [1, 2, 3, 4, 5, 6, 0]) if (cal.days.has(d)) calendar[WD[d]] = fmtNum(hpd);
+  const week2 = { Code: '2', Name: '7-day Continuous Shift', MeanWorkDay: '12', WorkDays: '7', WorkHours: '84' };
+  for (const d of [1, 2, 3, 4, 5, 6, 0]) { week2[WD[d]] = '12'; week2[WD[d] + 'Time'] = ' 6:00 - 18:00; '; days.push({ WeekCode: '2', DayNumber: String(d + 1), Start: '6:00', Fin: '18:00' }); }
+  const calendar2 = { Code: '2', Name: '7-day Continuous (Weather Window)', MeanWorkDay: '12', WorkDays: '7', WorkHours: '84', WeekCode: '2', WeekName: week2.Name };
+  for (const d of [1, 2, 3, 4, 5, 6, 0]) calendar2[WD[d]] = '12';
+  const userFields = [
+    { Code: 'B', Name: 'Zone / Unit Index', Type: 'Numerical', f_DoMC: 'No', f_UseInRisk: 'No' },
+    { Code: 'C', Name: 'Sequence Rank', Type: 'Numerical', f_DoMC: 'No', f_UseInRisk: 'No' },
+    { Code: 'TC_START', Name: 'Location Start', Type: 'Numerical', f_DoMC: 'No', f_UseInRisk: 'No' },
+    { Code: 'TC_FINISH', Name: 'Location Finish', Type: 'Numerical', f_DoMC: 'No', f_UseInRisk: 'No' },
+    { Code: 'DISC', Name: 'WBS Discipline', Type: 'Enumerable', f_DoMC: 'No', f_UseInRisk: 'No' },
+    { Code: 'RISK_CLS', Name: 'Risk Class', Type: 'Enumerable', f_DoMC: 'Yes', f_UseInRisk: 'Yes' },
+    { Code: 'BOQ_REF', Name: 'Contract BOQ Ref', Type: 'Text', f_DoMC: 'No', f_UseInRisk: 'No' },
+  ];
+  const fieldsEnumerableValues = [
+    ...spec.areas.map((ar) => ({ Code: 'DISC', Value: ar.code, ObjType: 'O' })),
+    ...['Low', 'Medium', 'High'].map((v) => ({ Code: 'RISK_CLS', Value: v, ObjType: 'O' })),
+  ];
 
   // ---- Monte Carlo samples (Spider keeps its own run in the file): remaining project duration of the scenario spread
   const mc = [], N = spec.mcRows || 300, finishFc = Math.max(...[...fc.values()].map((x) => x.ef));
@@ -391,7 +437,8 @@ export function buildIndustryProject(spec, opts = {}) {
   return {
     project, _sprj: { scenario_projects: [spec.file + '_opt', spec.file + '_pes', spec.file + '_exp'] },
     activities: actRows, links: links.map((l) => {
-      const r = { PredCode: l.p, SuccCode: l.s, PredName: acts.find((a) => a.code === l.p).name, SuccName: acts.find((a) => a.code === l.s).name, TypeSF: { FS: 'Finish-Start', SS: 'Start-Start', FF: 'Finish-Finish', SF: 'Start-Finish' }[l.type], LagType: 'Time', LagUnit: 'Day', Calen: '1' };
+      const pa = acts.find((a) => a.code === l.p), sa = acts.find((a) => a.code === l.s);
+      const r = { PredCode: l.p, SuccCode: l.s, PredName: pa.name, SuccName: sa.name, TypeSF: { FS: 'Finish-Start', SS: 'Start-Start', FF: 'Finish-Finish', SF: 'Start-Finish' }[l.type], LagType: 'Time', LagUnit: 'Day', Severity: (pa.milestone || sa.milestone) ? 'Strict' : 'Not earlier than', Calen: '1' };
       if (l.lag) r.Lag = String(l.lag);
       return r;
     }),
@@ -399,9 +446,9 @@ export function buildIndustryProject(spec, opts = {}) {
     activitiesCosts: actCosts, assignsCosts: asgCosts, assignsMaterials: asgMats, resourcesCosts: resCosts, teamsCosts: teamCosts, materialsCosts: matCosts, activitiesMaterials: actMats, wbsMaterials, obsMaterials, resourcesMaterials: resMats, teamsMaterials: teamMats, excepts, calendarsExcepts,
     resourcesMults: crews, resourcesMultsCont: crewCont, resourcesSkills: pools, resourcesSkillsCont: poolCont, assignsResourcesMults: asgMults, assignsResourcesSkills: asgSkills,
     costCenters, costCentersCont, resCenters, resCentersCont,
-    weeks: [{ Code: '0', Name: 'Blank Week' }, week], days, calendars: [calendar],
+    weeks: [{ Code: '0', Name: 'Blank Week' }, week, week2], days, calendars: [calendar, calendar2],
     wbsCont, wbsObjects, obsCont, obsObjects, mbsCont, mbsObjects, rbsCont,
-    userFieldsValues: ufv, monteCarlo: mc, trendsProbability: trends, actionsLog: log, layouts,
+    userFields, fieldsEnumerableValues, userFieldsValues: ufv, monteCarlo: mc, trendsProbability: trends, actionsLog: log, layouts,
     _demo: { id: spec.id, version, scenario, dataDate: cal.iso(dd), baselineFinish: cal.iso(baseFinish - 1), forecastFinish: new Date(finishSec * 1000).toISOString().slice(0, 10), activities: acts.length, links: links.length },
   };
 }
@@ -422,5 +469,6 @@ function modes(spec) {
     { Code: 'M060', Name: 'Mode 060 - Materials', Source: src([...base, ['VolPlan', 60], ['Unit', 30]], [diag(mat.name, [`P Material:${mat.code},Color:4227327,Name:${mat.name},SpendType:E`], root)]) },
     { Code: 'M070', Name: 'Mode 070 - Risk and probabilities', Source: src([...base, ['ProbTerm', 40], ['ContFin', 70], ['DurProbD', 50], ['f_CritIndex', 40]], [diag('Cost centres', ['P CenterCost:E,Color:255,Name:Expenses', 'P CenterCost:C,Color:65280,Name:Contract value'], root)]) },
     { Code: 'M080', Name: 'Mode 080 - Baseline comparison', Source: src([...base, ['TargetStart', 70], ['TargetFin', 70], ['rReserv', 40], ['rReservFin', 40]], [diag('Total cost vs baseline', ['P Field:CostTotal,Color:16711808,Name:Total Cost,BaseType:Y'], root)]) },
+    { Code: 'M090', Name: 'Mode 090 - Time x Location (LOB)', Source: src([...base, ['TC_START', 60], ['TC_FINISH', 60], ['DISC', 80]], [diag('Financing & cash flow', ['P CenterCost:C,Color:65280,Name:Contract & Financing'], root)]) },
   ];
 }

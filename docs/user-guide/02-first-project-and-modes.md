@@ -4,14 +4,15 @@ When Solvarium opens in your browser, you can either start from a built-in **cle
 
 ## Opening a Built-in Clean-Room Demo
 
-Every demo bundled with Solvarium is 100% Solvarium-authored synthetic data — safe to experiment with, share, and benchmark:
+Every demo bundled with Solvarium is either 100% Solvarium-authored clean-room synthetic data or Enrico's own `MeuPredio` training building — safe to experiment with, share, and benchmark:
 
 1. Open the **Demos & templates** tab on the Home screen (or navigate directly to `?r=F75` for the Portfolio & Projects window).
 2. Pick a demo such as:
-   - **Riverside Depot — new build** (`DEMO-RIV` — multi-discipline construction schedule with calendars, resources, costs, and baseline)
-   - **Solvarium Bridge Demo #1 / #2** (`SP-ROAD-1` / `SP-ROAD-2` — infrastructure schedules with critical path, lags, and resource limits)
+   - **MeuPredio 2022 — multi-storey building** (`DEMO-MEUPREDIO` — Enrico's own Spider Project training building with 94 activities across `PAV_1..PAV_5`, 14 materials `F59`, 5 cost centres `F58`, 8 financing tranches `F64`, UDFs `F49`, Time x Location `F72`, plus lossless `.sprj`, `.json`, and `.slv` copies)
+   - **Riverside Depot — new build** (`DEMO-RIV` — multi-discipline construction schedule with multi-calendar exceptions, crews, crash costs, materials `F59`, cost centres `F32`/`F58`, funding tranches `F64`, Time x Location `F72`, 3-point risk, and TIA fragnet)
+   - **Solvarium Bridge Demo #1–#5** (`SP-ROAD-1`–`SP-ROAD-5` — 5-update synthetic infrastructure series with critical path, lags, variable resource loads, material stock supply, financing tranches, EVA, Monte Carlo, and `.slv` export)
    - **Tutorial · Solvarium Bridge #5 walkthrough** (`TUT-ROAD5` — guided walkthrough project)
-   - **PSPLIB & Industry Demo Suites** (synthetic offshore, plant turnaround, road, and civil multi-period schedules)
+   - **Industry & Sample Suites + P6 `.xer` Demos** (8 multi-period industry suites, 8 enriched sample projects, 5 clean-room P6 `.xer` schedules, and PSPLIB RCPSP benchmarks)
 3. Press **`F9`** at any time to recalculate the Critical Path Method (CPM) schedule in Rust WebAssembly.
 
 <p align="center"><img src="../brand/readme/hero-workspace.webp" width="880" alt="Solvarium Gantt and Activity Table workspace on a clean-room demo"></p>

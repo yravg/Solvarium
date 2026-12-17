@@ -27,5 +27,5 @@ Solvarium uses a clear three-part license split:
 2. **Brand assets:** [Solvarium Brand Assets License](../../LICENSE-BRAND.md) — covers the Solvarium name, logos, icons, mascot, and marketing assets.
 3. **Third-party components:** [Third-party notices](../../THIRD-PARTY-NOTICES.md).
 
-### Why are only synthetic demos included in this repository?
-`yravg/Solvarium` follows a strict **clean-room demo-only** policy enforced by `npm run test:clean-room-demos`. All included demos (*Riverside Depot*, *Solvarium Bridge #5*, and the synthetic industry suites) are authored specifically for Solvarium. Real/client schedules and archived third-party sample corpora are kept strictly out of the public repository in a separate private repository (`yravg/Solvarium-project`).
+### Why are only clean-room demos and MeuPredio included in this repository?
+`yravg/Solvarium` follows a strict **clean-room demo-only** policy enforced by `npm run test:clean-room-demos` and `npm run test:demo-feature-coverage`. All included demos (*Riverside Depot*, *Solvarium Bridge #1–#5*, the 8 synthetic industry suites, the 8 sample projects, and the 5 clean-room P6 `.xer` files) are authored specifically for Solvarium, alongside Enrico's own *MeuPredio 2022* training building (`DEMO-MEUPREDIO`, explicitly allowlisted). Real/client schedules and archived official third-party sample corpora are kept strictly out of the public repository in a separate private repository (`yravg/Solvarium-project`).

@@ -69,7 +69,7 @@ jobs:
             platform: windows-x86_64
             bundles: nsis,msi
             sidecar: solvarium-server-x86_64-pc-windows-msvc.exe
-          - os: macos-latest
+          - os: macos-15
             platform: macos-aarch64
             bundles: dmg
             sidecar: solvarium-server-aarch64-apple-darwin
