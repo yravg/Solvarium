@@ -98,6 +98,7 @@
     "test:engine-rs": "node scripts/test-engine-rs.mjs",
     "test:rust-check": "node scripts/test-rust-check.mjs",
     "test:rust-analysis-parity": "node scripts/test-rust-analysis-parity.mjs",
+    "test:rust-bridge-parity": "node scripts/test-rust-bridge-parity.mjs",
     "test:server-rs": "node --no-warnings scripts/test-server-rs.mjs",
     "test:engine-wasm": "node scripts/test-engine-wasm.mjs",
     "test:deploy-wasm-csp": "node scripts/test-deploy-wasm-csp.mjs",

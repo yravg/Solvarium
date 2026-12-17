@@ -1633,6 +1633,20 @@ dependencies = [
 ]
 
 [[package]]
+name = "solvarium-bridge"
+version = "0.1.0"
+dependencies = [
+ "crc32fast",
+ "flate2",
+ "regex",
+ "serde",
+ "serde_json",
+ "sha2 0.10.9",
+ "solvarium-core",
+ "solvarium-cpm",
+]
+
+[[package]]
 name = "solvarium-cli"
 version = "0.1.0"
 dependencies = [
