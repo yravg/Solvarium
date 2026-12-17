@@ -19,6 +19,7 @@ import { IMPORT_CODES, isImportError } from './importError.js';
 import { tr } from '../i18n/index.js';
 import { isRecipeMatrix, parseRecipeMatrix, recipeProject, recipeWorkbook, csvRows } from '../analysis/alice/recipeMatrix.js';
 import { isSlvBytes, decodeSlvDocument } from './slvFormat.js';
+import { isYrmBytes, isYrmObject, yrmToProject } from './yrmFormat.js';
 import { isUniversalXlsxWorkbook, parseUniversalXlsxWorkbook } from './xlsxUniversal.js';
 
 /** the local calendar day as ISO (the start of an activity list with no start of its own) */
@@ -27,7 +28,7 @@ const extOf = (name) => (String(name || '').match(/\.([^.]+)$/) || [, ''])[1].to
 
 /**
  * The format of a file from its name and first bytes (no parsing).
- * @returns {{ kind: 'XLSX'|'CSV'|'XER'|'MSPXML'|'P6XML'|'SPJ'|'MPP'|'SM', ext: string }}
+ * @returns {{ kind: 'SLV'|'YRM'|'XLSX'|'CSV'|'XER'|'MSPXML'|'P6XML'|'SPJ'|'MPP'|'SM', ext: string }}
  */
 export function detectFormat(bytes, name = '') {
   const b = bytes instanceof Uint8Array ? bytes : new Uint8Array(bytes || 0), ext = extOf(name);
@@ -40,6 +41,7 @@ export function detectFormat(bytes, name = '') {
   else if (head.startsWith('ERMHDR') || ext === 'xer') kind = 'XER';
   else if (head.startsWith('<') || ext === 'xml' || ext === 'p6xml') kind = isMSPXML(head) ? 'MSPXML' : 'P6XML';
   else if (ext === 'mpp' || isOleCompound(b)) kind = 'MPP';
+  else if (ext === 'yrm' || ((head.startsWith('{') || ext === 'json') && isYrmBytes(b, name))) kind = 'YRM';
   else if (head.startsWith('{') || head.startsWith('[') || ext === 'json') kind = 'SPJ';
   else kind = 'SM';
   return { kind, ext };
@@ -98,6 +100,7 @@ function readXml(bytes) {
 // one reader per format: (bytes, buf, opts) -> [kind, { project, meta }, extra fields of the result]
 const READERS = {
   SLV: (bytes) => { const r = decodeSlvDocument(bytes); return ['SLV', { project: r.project, meta: r.meta }, { slvDoc: r.doc }]; },
+  YRM: (bytes, buf, opts) => ['YRM', yrmToProject(bytes, { name: opts.name || '', today: opts.today || localToday() }), {}],
   XLSX: (bytes, buf, opts) => { const { layout, ...r } = readWorkbook(buf, opts); return ['XLSX', r, { buf, layout }]; },
   CSV: (bytes, buf, opts) => {
     const rows = csvRows(bytes);
@@ -117,6 +120,7 @@ const READERS = {
     }
     const text = new TextDecoder('utf-8').decode(bytes);
     let obj; try { obj = JSON.parse(text); } catch (e) { throw new Error(tr('parity.import_json_malformed', { detail: e.message })); }
+    if (isYrmObject(obj)) return ['YRM', yrmToProject(obj, { name: opts.name || '', today: opts.today || localToday() }), {}];
     if (!obj || !Array.isArray(obj.activities)) throw new Error('JSON has no "activities" array (expected a Spider Project export)');
     return ['SPJ', spiderToProject(obj, {}), {}];
   },
@@ -124,7 +128,7 @@ const READERS = {
 
 /**
  * buf: ArrayBuffer of the file. opts: { sheet?, linkAcrossVessels?, learnedTemplates?, projId? }.
- * -> { kind: 'XLSX'|'XER'|'MSPXML'|'P6XML'|'SPJ', project, meta, xerText, buf? (the workbook read, CSV converted), layout? }
+ * -> { kind: 'SLV'|'YRM'|'XLSX'|'XER'|'MSPXML'|'P6XML'|'SPJ', project, meta, xerText, buf? (the workbook read, CSV converted), layout? }
  *    or { kind: 'SM', text }.
  */
 export function readSchedule(buf, name = '', opts = {}) {

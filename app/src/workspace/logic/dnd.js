@@ -8,7 +8,15 @@ import { detectFormat as sniffFormat } from '../../io/readSchedule.js';
 // What a dropped schedule file is, from its name and first bytes (the one sniffer, io/readSchedule.js detectFormat, that the import itself
 // reads): the toast names it right after the drop, the import preview then shows the same badge. head = the first bytes as a Uint8Array.
 export const FORMATS = {
-  XLSX: 'Excel workbook (.xlsx / .xlsm)', CSV: 'CSV table (.csv)', XER: 'Primavera P6 XER', P6XML: 'Primavera P6 XML', MSPXML: 'Microsoft Project XML', SPJ: 'Spider Project JSON', SM: 'PSPLIB .sm',
+  SLV: 'Solvarium container (.slv)',
+  YRM: 'Milestonium schedule (.yrm)',
+  XLSX: 'Excel workbook (.xlsx / .xlsm)',
+  CSV: 'CSV table (.csv)',
+  XER: 'Primavera P6 XER',
+  P6XML: 'Primavera P6 XML',
+  MSPXML: 'Microsoft Project XML',
+  SPJ: 'Spider Project JSON',
+  SM: 'PSPLIB .sm',
 };
 export function detectFormat(name, head) {
   const { kind } = sniffFormat(head || new Uint8Array(0), name);

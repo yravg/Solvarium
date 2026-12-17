@@ -20,7 +20,7 @@ import { DICT_KINDS, DICT_POLICIES, defaultDictPolicies, previewImportConflicts,
 import { saveImportRollback, hasImportRollback, undoLastImport } from '../../io/slvUndoImport.js';
 import { isUniversalXlsxWorkbook, parseUniversalXlsxWorkbook, diffUniversalXlsx, applyXlsxFieldDiffs } from '../../io/xlsxUniversal.js';
 
-const KIND_CHIP = { SLV: 'good', XER: 'good', P6XML: 'good', MSPXML: 'info', SPJ: 'warn', JSONT: 'warn', XLSX: 'info', TSV: 'warn', SM: 'na' };
+const KIND_CHIP = { SLV: 'good', YRM: 'good', XER: 'good', P6XML: 'good', MSPXML: 'info', SPJ: 'warn', JSONT: 'warn', XLSX: 'info', TSV: 'warn', SM: 'na' };
 
 export default function F16Window({ api, props }) {
   const t = useT(api), app = api.app;
@@ -193,7 +193,7 @@ export default function F16Window({ api, props }) {
         <Btn onClick={() => setTextOpen(true)} data-testid="f16-text-open" {...tipProps('ws.imx.tip_tx_open')}>{api.t('ws.imx.tx_open')}</Btn>
         <Btn onClick={cancel} data-testid="f16-cancel">{t('f16_cancel')}</Btn></div>
       <div className="c7-body">
-        <DropZone onFiles={onFiles} label={files ? t('f16_replace') : t('f16_drop')} accept=".slv,.sprj,.xer,.xml,.p6xml,.json,.xlsx,.xlsm,.sm,.txt,.tsv,.zip,.exe" testid="f16-drop" />
+        <DropZone onFiles={onFiles} label={files ? t('f16_replace') : t('f16_drop')} accept=".slv,.yrm,.sprj,.xer,.xml,.p6xml,.json,.xlsx,.xlsm,.sm,.txt,.tsv,.zip,.exe" testid="f16-drop" />
         <Sec title="Import Mode & Conflict Policy" testid="f16-conflict-policy">
           <div className="c7-row" role="radiogroup" aria-label="Import mode">
             {[['create_new', 'Create New'], ['replace_existing', 'Replace Existing'], ['merge_update', 'Merge / Update']].map(([id, label]) => (
