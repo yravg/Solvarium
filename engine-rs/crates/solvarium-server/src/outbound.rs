@@ -276,9 +276,17 @@ fn tls() -> Arc<rustls::ClientConfig> {
     static CONFIG: OnceLock<Arc<rustls::ClientConfig>> = OnceLock::new();
     CONFIG
         .get_or_init(|| {
-            let roots = rustls::RootCertStore {
+            let mut roots = rustls::RootCertStore {
                 roots: webpki_roots::TLS_SERVER_ROOTS.to_vec(),
             };
+            if let Ok(path) = std::env::var("NODE_EXTRA_CA_CERTS")
+                && let Ok(pem) = std::fs::read(&path)
+            {
+                use rustls::pki_types::pem::PemObject;
+                for cert in rustls::pki_types::CertificateDer::pem_slice_iter(&pem).flatten() {
+                    let _ = roots.add(cert);
+                }
+            }
             let provider = Arc::new(rustls::crypto::ring::default_provider());
             let mut c = match rustls::ClientConfig::builder_with_provider(provider)
                 .with_safe_default_protocol_versions()
