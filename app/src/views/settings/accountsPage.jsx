@@ -75,10 +75,8 @@ function useManaged(vendor, refresh) {
   };
 }
 
-const ACCOUNT_IDS = [
-  'opencode', 'devin', 'claude', 'codex', 'gemini-cli', 'antigravity',
-  'opencode-go', 'minimax', 'grok', 'cursor', 'glm',
-];
+// Clean scheduling-relevant CLI sign-in rows only (AHR32: coding-only vendors removed).
+const ACCOUNT_IDS = ['claude', 'codex', 'gemini-cli'];
 
 function useAccounts(local) {
   const [st, setSt] = React.useState({ byId: {}, err: '', busy: '' });
