@@ -8,8 +8,9 @@ addStrings(simpleStrings);
 export const simpleSampleBoot = (search = typeof location !== 'undefined' ? location.search : '') => { const h = getPanels().get('header'); return /[?&]simple=sample(&|$)/.test(search || '') || (h.simple === true && h.simpleSample === true); };
 export const simpleBoot = () => {
   const sample = simpleSampleBoot();
+  const demo = typeof window !== 'undefined' && !!window.__SOLV_DEMO__;
   const wantSimple = typeof location !== 'undefined' && (/(^|[?&])mode=simple(&|$)/.test(location.search || '') || /(^|[#&])mode=simple(&|$)/.test(location.hash || ''));
-  return { ...SM.initial(sample || wantSimple || getPanels().get('header').simple === true), sample };
+  return { ...SM.initial(sample || wantSimple || (!demo && getPanels().get('header').simple === true)), sample };
 };
 
 export const simpleActions = {

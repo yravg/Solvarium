@@ -17,6 +17,7 @@ import { makeApi } from '../workspace/api.js';
 import { getPanels } from '../workspace/logic/panels.js';
 import { paneRoute } from '../workspace/logic/homePane.js';
 import { tr } from '../i18n/index.js';
+import { isDemoSandbox } from '../projects/account.js';
 import { toasts } from '../workspace/shell/toastStore.js';
 import { readTenant, saveTenant, ALERTS_FEATURE } from '../workspace/logic/tenantConfig.js';
 import { savedOrg } from '../projects/account.js';
@@ -82,7 +83,7 @@ export const wsWindowActions = {
     if (key === this._wsLoadedFor) return;
     const prev = this.state && this.state.ws;
     this._wsLoadedFor = key;
-    let ws = D.fitToHost(L.loadCurrent(store(), this.wsUser(), key, this.wsKnown()), this.wsHostSize());
+    let ws = isDemoSandbox() && key === 'ds:custom' ? D.emptyWs() : D.fitToHost(L.loadCurrent(store(), this.wsUser(), key, this.wsKnown()), this.wsHostSize());
     const prevHome = prev && this.state && this.state.tab === 'home' && (prev.groups || []).find(g => g.mode === 'dock' && g.zone === 'home' && g.keys.length);
     if (prevHome && !(ws.groups || []).some(g => g.mode === 'dock' && g.zone === 'home')) {
       const wins = { ...ws.wins };
@@ -275,7 +276,7 @@ export const wsWindowActions = {
   // wsGuard(run): run() at once when nothing changed since the last save, else raise the Save / Discard / Cancel prompt; resolves with
   // run()'s value, or false when cancelled / refused. One prompt at a time.
   wsGuard(run) {
-    if (!this.wsDirty()) return Promise.resolve(run());
+    if (isDemoSandbox() || !this.wsDirty()) return Promise.resolve(run());
     if (this._wsPending) return Promise.resolve(false);
     return new Promise(res => { this._wsPending = { run, res }; this.setState({ wsUnsaved: this.wsUnsavedInfo() }); });
   },
@@ -300,7 +301,7 @@ export const wsWindowActions = {
   },
   // The browser's own confirm on tab close / reload while there are unsaved edits (installed once by the window host).
   wsInstallUnloadGuard() {
-    if (this._wsUnload || typeof window === 'undefined') return;
+    if (isDemoSandbox() || this._wsUnload || typeof window === 'undefined') return;
     this._wsUnload = (e) => { UN.unloadGuard(this.state && this.state.ready && this.wsDirty(), e); };
     window.addEventListener('beforeunload', this._wsUnload);
   },

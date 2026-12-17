@@ -240,15 +240,18 @@ export function resolvedItems(prev, cur) {
   return ((prev && prev.items) || []).filter(it => keys.has(it.key));
 }
 
+const demoRunLogs = new Map();
 /** Runs of one project, newest last, at most `max`, kept in store.get / store.set (api.prefs('F10')). */
 export function createRunLog(store, key, max = 20) {
   const k = 'runs:' + key;
-  const read = () => { const v = store.get(k, []); return Array.isArray(v) ? v : []; };
+  const demo = typeof window !== 'undefined' && !!window.__SOLV_DEMO__;
+  const read = () => { const v = demo ? (demoRunLogs.get(k) || []) : store.get(k, []); return Array.isArray(v) ? v : []; };
+  const write = (list) => (demo ? demoRunLogs.set(k, list) : store.set(k, list));
   return {
     list: read,
-    push(run) { const list = [...read(), { ...run, n: (read().slice(-1)[0] || { n: 0 }).n + 1 }].slice(-max); store.set(k, list); return list[list.length - 1]; },
+    push(run) { const cur = read(); const list = [...cur, { ...run, n: (cur.slice(-1)[0] || { n: 0 }).n + 1 }].slice(-max); write(list); return list[list.length - 1]; },
     last: () => read().slice(-1)[0] || null,
     lastGood: () => read().filter(r => r.status === 'ok').slice(-1)[0] || null,
-    clear: () => store.set(k, []),
+    clear: () => write([]),
   };
 }

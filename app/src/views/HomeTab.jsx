@@ -315,11 +315,11 @@ export default function HomeTab({ app, v }) {
               ? (ctx.dataDate ? tr('ws.home.ctx', { name: ctx.name, n: ctx.activities, date: ctx.dataDate }) : tr('ws.home.ctx_nodate', { name: ctx.name, n: ctx.activities }))
               : tr('ws.home.no_schedule')}</span>
           )}
+          {isDemoSandbox() && app._demoResume && !(app._custom && app._custom.proj) ? (
+            <button type="button" className="home-link" data-testid="home-demo-restore" onClick={() => { const r = app._demoResume; app._demoResume = null; if (app.projResume) app.projResume(r.project, r.cutoffId); }}>{tr('ws.home.demo_restore')}</button>
+          ) : null}
         </div>
         <button type="button" className="home-link" data-testid="home-density" title={tr('ws.home.od.density_tip')} aria-pressed={simple} onClick={() => setDensityTo(simple ? 'desk' : 'simple')}>{simple ? tr('ws.home.od.density_simple') : tr('ws.home.od.density_desk')}</button>
-        {isDemoSandbox() && app._demoResume && !(app._custom && app._custom.proj) ? (
-          <button type="button" className="home-link" data-testid="home-demo-restore" onClick={() => { const r = app._demoResume; app._demoResume = null; if (app.projResume) app.projResume(r.project, r.cutoffId); }}>{tr('ws.home.demo_restore')}</button>
-        ) : null}
         <h1 className="home-hi" data-testid="home-greeting">{tr(hi.key, hi.vals)}</h1>
         <p className="home-sub">{tr('ws.home.od.hero_sub')}</p>
         {modeBar}
@@ -333,7 +333,11 @@ export default function HomeTab({ app, v }) {
         <HomeFirstLook app={app} />
       </>}
       {down ? <p className="home-cmp-down" role="status" data-testid="home-cmp-down">{tr('ws.home.cmp_model_down', { model: v.agChat.model || v.agChat.value })}</p> : null}
-      {thread || cli ? null : <>
+      {thread || cli ? null : isDemoSandbox() ? <>
+        {iv.recent ? <HomeLowerStrip app={app} v={v} open={open} ask={(q) => { if (askRef.current) askRef.current(q); }} onReview={() => setThreadOn(true)} /> : null}
+        <HomeDrop app={app} v={v} />
+        <HomeStarts app={app} v={v} open={open} />
+      </> : <>
         <HomeDrop app={app} v={v} />
         <HomeStarts app={app} v={v} open={open} />
         {iv.recent ? <HomeLowerStrip app={app} v={v} open={open} ask={(q) => { if (askRef.current) askRef.current(q); }} onReview={() => setThreadOn(true)} /> : null}
