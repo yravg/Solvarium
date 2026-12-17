@@ -204,7 +204,7 @@ async function run() {
       await ctx.close();
     }
 
-    console.log('\n[4] Zero-install browser sandbox (/demo) + F9 CPM calculation');
+    console.log('\n[4] Zero-install browser sandbox (/demo) + all 4 Aside fixes (P1/P2/P2/P3)');
     for (const vp of [{ name: 'desktop', width: 1440, height: 900 }, { name: 'mobile', width: 390, height: 844 }]) {
       const ctx = await browser.newContext({ viewport: { width: vp.width, height: vp.height } });
       const page = await ctx.newPage();
@@ -215,20 +215,69 @@ async function run() {
       page.on('response', (r) => { if (r.status() >= 400) badRes.push(`${r.status()} ${new URL(r.url()).pathname}`); });
 
       const res = await page.goto(base + '/demo', { waitUntil: 'networkidle' });
-      await page.waitForFunction(() => document.body.innerText.trim().length > 40, { timeout: 20000 });
-      await page.keyboard.press('F9');
-      await page.waitForTimeout(400);
-      const demoRes = await page.evaluate(() => ({
-        path: location.pathname,
-        textLen: document.body.innerText.trim().length,
-        hasRoot: !!document.getElementById('root')?.firstElementChild,
-        hasLogin: !!document.querySelector('[data-testid="login-page"]'),
-        overflow: document.documentElement.scrollWidth - window.innerWidth,
-        title: document.title,
-      }));
-      ok(res && res.status() === 200 && demoRes.path === '/demo' && !demoRes.hasLogin, `/demo loads app shell without /login redirect (${vp.name})`, `title="${demoRes.title}", textLen=${demoRes.textLen}`);
-      ok(demoRes.hasRoot && demoRes.textLen > 40, `/demo renders interactive workspace and handles F9 (${vp.name})`, `hasRoot=${demoRes.hasRoot}`);
-      ok(demoRes.overflow <= 2, `/demo zero horizontal overflow (${vp.name})`, `overflow=${demoRes.overflow}px`);
+      await page.waitForSelector('[data-testid="home-demo-row-demo-riv"]', { timeout: 20000 });
+      const initCheck = await page.evaluate(() => {
+        const rows = [...document.querySelectorAll('.home-strip-ls li[data-testid^="home-demo-row-"]')];
+        const allButtons = rows.length > 0 && rows.every((li) => {
+          const b = li.querySelector('button.home-strip-rw');
+          return b && getComputedStyle(b).cursor === 'pointer';
+        });
+        const body = document.body.innerText;
+        return {
+          path: location.pathname,
+          hasLogin: !!document.querySelector('[data-testid="login-page"]'),
+          overflow: document.documentElement.scrollWidth - window.innerWidth,
+          rowCount: rows.length,
+          allButtons,
+          hasCreditsBtn: body.includes('Use Solvarium credits') || !!document.querySelector('[data-testid="cbill-mode-credits"]'),
+          hasByokBtn: body.includes('Use my API key') || !!document.querySelector('[data-testid="cbill-mode-byok"]'),
+          hasCfgBtn: !!document.querySelector('[data-testid="home-cmp-configure"]'),
+        };
+      });
+      ok(res && res.status() === 200 && initCheck.path === '/demo' && !initCheck.hasLogin, `/demo loads pristine without /login redirect (${vp.name})`, `rows=${initCheck.rowCount}`);
+      ok(initCheck.allButtons && initCheck.rowCount >= 4, `P1: all Demos & templates rows are interactive cursor:pointer buttons (${vp.name})`, `${initCheck.rowCount} rows`);
+      ok(!initCheck.hasCreditsBtn && !initCheck.hasByokBtn && initCheck.hasCfgBtn, `P3: billing/API-key prompts hidden on initial /demo home (${vp.name})`, `cfgBtn=${initCheck.hasCfgBtn}`);
+      ok(initCheck.overflow <= 2, `/demo initial zero horizontal overflow (${vp.name})`, `overflow=${initCheck.overflow}px`);
+
+      if (vp.name === 'desktop') {
+        // P1: trusted click on DEMO-RIV opens Riverside Depot, updates #p=DEMO-RIV, renders activities, F9 computes
+        await page.locator('[data-testid="home-demo-row-demo-riv"] button').click();
+        await page.waitForFunction(() => location.hash.includes('p=DEMO-RIV') && document.body.innerText.includes('Riverside Depot'), { timeout: 20000 });
+        await page.keyboard.press('F9');
+        await page.waitForTimeout(400);
+        const afterRiv = await page.evaluate(() => ({ hash: location.hash, title: document.title, overflow: document.documentElement.scrollWidth - window.innerWidth }));
+        ok(afterRiv.hash.includes('p=DEMO-RIV'), 'P1: trusted click loads Riverside Depot & updates #p=DEMO-RIV + F9', `${afterRiv.hash}`);
+        ok(afterRiv.overflow <= 2, 'P1: zero horizontal overflow after opening DEMO-RIV', `overflow=${afterRiv.overflow}px`);
+
+        // P2: clicking Simple pill switches to Simple mode and updates hash; clicking Full returns to Full
+        await page.waitForSelector('[data-testid="simple-switch-simple"]', { timeout: 10000 });
+        await page.locator('[data-testid="simple-switch-simple"]').click();
+        await page.waitForFunction(() => location.hash.includes('mode=simple'), { timeout: 10000 });
+        const simpleState = await page.evaluate(() => ({
+          hash: location.hash,
+          checked: document.querySelector('[data-testid="simple-switch-simple"]')?.getAttribute('aria-checked'),
+        }));
+        ok(simpleState.hash.includes('mode=simple'), 'P2: clicking Simple pill activates Simple mode & updates hash', simpleState.hash);
+        await page.locator('[data-testid="simple-switch-full"]').click();
+        await page.waitForFunction(() => !location.hash.includes('mode=simple'), { timeout: 10000 });
+
+        // P2: returning to /demo in the SAME browser context starts pristine (not auto-restoring stale session)
+        await page.goto(base + '/demo', { waitUntil: 'networkidle' });
+        await page.waitForSelector('[data-testid="home-demo-row-demo-riv"]', { timeout: 20000 });
+        const returnCheck = await page.evaluate(() => ({
+          body: document.body.innerText,
+          hasRestoreBtn: !!document.querySelector('[data-testid="home-demo-restore"]'),
+          hasDemos: document.querySelectorAll('.home-strip-ls li[data-testid^="home-demo-row-"]').length > 0,
+        }));
+        ok(!returnCheck.body.includes('Recovered ') && returnCheck.hasDemos && returnCheck.hasRestoreBtn, 'P2: returning to /demo starts pristine with explicit Restore button (no auto-restore)', `restoreBtn=${returnCheck.hasRestoreBtn}`);
+
+        // P2: deep link /demo?r=F75&mode=simple honors & retains BOTH r=F75 and mode=simple
+        await page.goto(base + '/demo?r=F75&mode=simple', { waitUntil: 'networkidle' });
+        await page.waitForFunction(() => location.hash.includes('mode=simple') && location.hash.includes('r=F75'), { timeout: 15000 });
+        const deepHash = await page.evaluate(() => location.hash);
+        ok(deepHash.includes('mode=simple') && deepHash.includes('r=F75'), 'P2: /demo?r=F75&mode=simple retains both mode=simple and r=F75', deepHash);
+      }
+
       ok(errors.length === 0, `/demo zero console/page errors (${vp.name})`, errors.join('; '));
       await ctx.close();
     }

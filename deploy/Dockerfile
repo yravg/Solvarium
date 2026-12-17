@@ -54,6 +54,7 @@ COPY NOTICE-ai-capabilities.md /src/NOTICE-ai-capabilities.md
 # src/landing/LoginPage.jsx imports ../../../server/passwordRule.mjs (the shared password rule, no imports of its own)
 COPY server/passwordRule.mjs /src/server/passwordRule.mjs
 COPY deploy/serve.mjs /src/deploy/serve.mjs
+COPY plugins/ /src/plugins/
 COPY site/ /src/site/
 COPY docs/user-guide/ /src/docs/user-guide/
 COPY docs/brand/readme/ /src/docs/brand/readme/

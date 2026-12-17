@@ -1656,7 +1656,9 @@ dependencies = [
  "solvarium-core",
  "solvarium-cpm",
  "solvarium-fields",
+ "solvarium-io",
  "solvarium-opt",
+ "solvarium-schedgen",
 ]
 
 [[package]]
@@ -1712,6 +1714,17 @@ dependencies = [
 ]
 
 [[package]]
+name = "solvarium-io"
+version = "0.1.0"
+dependencies = [
+ "crc32fast",
+ "serde",
+ "serde_json",
+ "solvarium-core",
+ "solvarium-cpm",
+]
+
+[[package]]
 name = "solvarium-opt"
 version = "0.1.0"
 dependencies = [
@@ -1742,6 +1755,16 @@ name = "solvarium-rule-priority"
 version = "0.1.0"
 dependencies = [
  "serde_json",
+]
+
+[[package]]
+name = "solvarium-schedgen"
+version = "0.1.0"
+dependencies = [
+ "serde",
+ "serde_json",
+ "solvarium-core",
+ "solvarium-cpm",
 ]
 
 [[package]]
@@ -1801,9 +1824,11 @@ dependencies = [
  "solvarium-field",
  "solvarium-fields",
  "solvarium-fuse",
+ "solvarium-io",
  "solvarium-opt",
  "solvarium-p6-cpm",
  "solvarium-rcpsp",
+ "solvarium-schedgen",
  "solvarium-sprj",
  "solvarium-xer",
  "solvarium-xlg",

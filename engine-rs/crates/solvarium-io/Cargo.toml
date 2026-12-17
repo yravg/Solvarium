@@ -1,0 +1,18 @@
+[package]
+name = "solvarium-io"
+description = "Pure-Rust schedule interchange parsers, writers, tabular normalizers, and import validators (MS Project XML, .yrm, tabular/CSV/XLSX)"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+publish.workspace = true
+
+[lints]
+workspace = true
+
+[dependencies]
+crc32fast = "1"
+serde = { version = "1", features = ["derive"] }
+serde_json = { version = "1", features = ["float_roundtrip"] }
+solvarium-core = { path = "../solvarium-core" }
+solvarium-cpm = { path = "../solvarium-cpm" }

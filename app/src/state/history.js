@@ -13,6 +13,7 @@ import { tr } from '../i18n/index.js';
 import { askFirst } from '../util/userPrefs.js';
 import { recordOutcome as memRecord } from '../agent/memory/index.js';
 import { bestEffort } from '../util/safe.js';
+import { isDemoSandbox } from '../projects/account.js';
 // workspace/logic/versions.js is a lazy chunk (the F05 window loads it too): it is fetched on the first edit or save, never in the main bundle
 const versionsMod = () => import('../workspace/logic/versions.js');
 const store = () => (typeof localStorage === 'undefined' ? null : localStorage);
@@ -207,6 +208,7 @@ export const historyActions = {
     this._auto = null; this._recovery = null;
   },
   async histCheckRecovery() {
+    if (isDemoSandbox()) { this._recovery = null; return; }
     try {
       const V = this._V = this._V || await versionsMod();
       const ls = V.readAutoSave(localStorage, this.histAutoId()), jr = typeof indexedDB !== 'undefined' ? await V.journalReadAuto(indexedDB, this.histAutoId()) : null;

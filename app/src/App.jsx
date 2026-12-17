@@ -160,10 +160,11 @@ export default class App extends React.Component {
       if (ms.initial.on && !providerReady(prov)) this.agentModelTest(prov.id);
     });
     // owner 2026-11-09: a person's page opens on a blank, unsaved schedule, never the demo; automation keeps Riverside (startOpen.js)
+    const demoSandbox = typeof window !== 'undefined' && !!window.__SOLV_DEMO__;
     const automated = typeof navigator !== 'undefined' && !!navigator.webdriver;
     const sample = startMode({ automated, search: typeof location !== 'undefined' ? location.search : '' }) === 'sample'; // the old start: Riverside, the last session back silently
     const sampleE = simpleSampleBoot();
-    if (sample || sampleE) this.initDataset('construction', true);
+    if ((sample && !demoSandbox) || sampleE) this.initDataset('construction', true);
     else this.startBlank(true);
     if (sampleE) this.setState({ tab: 'gantt' });
     this.loadUploadedSM();
@@ -184,6 +185,7 @@ export default class App extends React.Component {
     const reopen = () => (sampleE ? Promise.resolve() : this.projLoad()).then(rows => {
       if (!rows) return;
       const r = resumeChoice(this.projApi.session(), rows, Date.now());
+      if (demoSandbox && !linked) { if (r.mode === 'resume' || r.mode === 'ask') { this._demoResume = { project: r.project, cutoffId: r.cutoffId, seen: r.seen }; this.setState(s => ({ editRev: s.editRev + 1 })); } return; }
       if (r.mode === 'resume' || (r.mode === 'ask' && (sample || wantDemo || linked))) return this.projResume(r.project, r.cutoffId);
       if (r.mode === 'ask') this.setState({ resumeAsk: { project: r.project, cutoffId: r.cutoffId, seen: r.seen } });
     });
