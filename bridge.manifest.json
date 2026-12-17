@@ -1,7 +1,22 @@
 {
   "app": "solvarium",
-  "bridgeVersion": "1.7.0",
+  "bridgeVersion": "1.8.0",
   "tools": [
+    {
+      "name": "solv.account.add",
+      "since": "1.8.0",
+      "hash": "5bba8ce5774a4aa43670f26941a78a234d69d58a1812bb8c8b75c9fbdacc074e"
+    },
+    {
+      "name": "solv.account.delete",
+      "since": "1.8.0",
+      "hash": "1e8853394695fd53e1778e34a9aeab90f827e9b9a5b88bd71a51cbb380179470"
+    },
+    {
+      "name": "solv.account.set",
+      "since": "1.8.0",
+      "hash": "205aa565c23e1d2b580d3cb6367dbe4c6ee311d0ffa37fa397073beacb3b7245"
+    },
     {
       "name": "solv.activity.add",
       "since": "1.7.0",
@@ -38,14 +53,44 @@
       "hash": "f5dbc7fa036841011cb190a79e812281a763adc01b4b769fcd86bc63038abbad"
     },
     {
+      "name": "solv.baseline.add",
+      "since": "1.8.0",
+      "hash": "39fd137467c92f6b5cc44c993fe0e5ac5829ac94da9e15719df3a97e6c0498a9"
+    },
+    {
       "name": "solv.baseline.assign",
       "since": "1.7.0",
       "hash": "92c0cd675dd8e15d447ffca8acb82e6626872f5d27388ac9c53c52e4cb40de07"
     },
     {
+      "name": "solv.baseline.convert",
+      "since": "1.8.0",
+      "hash": "e88f6887b6f97d3d98372a286389e73afa72a6f5b4c4462be68cb0885857e821"
+    },
+    {
+      "name": "solv.baseline.copy",
+      "since": "1.8.0",
+      "hash": "4fc1f1c0fce365a304057c6bfff7549cdd9d8bb2add057c0609414b26ccb9157"
+    },
+    {
+      "name": "solv.baseline.delete",
+      "since": "1.8.0",
+      "hash": "143c952e8d4cd11a0ae633d7890fa609693aa7859dbba1594c44fa91064be83a"
+    },
+    {
       "name": "solv.baseline.list",
       "since": "1.7.0",
       "hash": "e708cd79bc06ba67e3669617b4c3c7911d1097ffbb78cec3baad3481b8796bc8"
+    },
+    {
+      "name": "solv.baseline.restore",
+      "since": "1.8.0",
+      "hash": "555551f1f22f20e581d4cd67c7f56171e48223823d2859b4e05e1fdd1a12c589"
+    },
+    {
+      "name": "solv.baseline.revert",
+      "since": "1.8.0",
+      "hash": "da723f2d12930108357d7c948d420a364e7330446dc005309cff8a8fe4475b09"
     },
     {
       "name": "solv.baseline.update",
@@ -63,9 +108,39 @@
       "hash": "7a3cd3a821692e56fb9d0dcd8671bd5fe6c229fb0f1727f62e8c27ea2f97f678"
     },
     {
+      "name": "solv.calendar.add",
+      "since": "1.8.0",
+      "hash": "627ccb6e6c61e5c60cacc444ce74e4b38d6e5d8512e401c0265c550a3760255e"
+    },
+    {
+      "name": "solv.calendar.convert",
+      "since": "1.8.0",
+      "hash": "528ac355d3f55d149a2bc03e64e664d44a7721bcb3a968ae85dfa71f09199979"
+    },
+    {
+      "name": "solv.calendar.copy",
+      "since": "1.8.0",
+      "hash": "bc13de04fd1a334e5c8cb29d48481a7c83247253788f76bb1e1212f1932283fd"
+    },
+    {
       "name": "solv.calendar.day",
       "since": "1.7.0",
       "hash": "620210f9d7bb8e65cd4cb253a5706c7b2fb9588ff07e0441592a08b0f5d27af5"
+    },
+    {
+      "name": "solv.calendar.delete",
+      "since": "1.8.0",
+      "hash": "19d5e00e378c593a49ef710c82a8daacaafb1209cd9c7784e17918044b9c7687"
+    },
+    {
+      "name": "solv.calendar.rename",
+      "since": "1.8.0",
+      "hash": "d9ea32faa439f995884ab1fd0593fb765b1e81673a25d64c562a9732c45cc1f6"
+    },
+    {
+      "name": "solv.calendar.set",
+      "since": "1.8.0",
+      "hash": "7d14039761059dd981e8c49ee688a59904d8c068c44586f55fdd867eb17ccf8d"
     },
     {
       "name": "solv.calendar.weekday",
@@ -99,8 +174,8 @@
     },
     {
       "name": "solv.changes.apply",
-      "since": "1.7.0",
-      "hash": "42a63e5b1edd098a001627f26bbaca99344f3a96771843711a0d713f8ee5eb61"
+      "since": "1.8.0",
+      "hash": "9ea0a6421a834e0c5cc507b6a59c794350e6a62ade47860f865d8504cbdb4cc4"
     },
     {
       "name": "solv.changeset.preview",
@@ -116,6 +191,16 @@
       "name": "solv.chart.items",
       "since": "1.0.0",
       "hash": "faa74faf50d0159606d8e71cea15f258201d83dfaefadd4df0084075f9c9d616"
+    },
+    {
+      "name": "solv.code.set",
+      "since": "1.8.0",
+      "hash": "f038bfb034f80a046bf72ff5712c5b5be95fc853074b3de80c4b5d16e5e06e11"
+    },
+    {
+      "name": "solv.costs.recalculate",
+      "since": "1.8.0",
+      "hash": "26f54d30cd4502eb1ad384366c95bb9c43c4e73b4edbe27b4cc2c17c6725438c"
     },
     {
       "name": "solv.cpa.fragnet",
@@ -198,6 +283,76 @@
       "hash": "4a5161c020d7485266a39646f3247b1c0a3c5922fd73379518e5d61e58224609"
     },
     {
+      "name": "solv.document.add",
+      "since": "1.8.0",
+      "hash": "ad007ea4918a315a47f5d575e111ed2f5aef19bb18558df9b93d2795944d1012"
+    },
+    {
+      "name": "solv.document.delete",
+      "since": "1.8.0",
+      "hash": "484b483ccb8e3ffc4859de8c4ab6cb91cc0d6c5e5e262a9023bdaeb937947fc8"
+    },
+    {
+      "name": "solv.document.link",
+      "since": "1.8.0",
+      "hash": "444bad7932342aa5afe656cf815f1486712b6fcbc01e55da2411a7eaea8e043d"
+    },
+    {
+      "name": "solv.document.set",
+      "since": "1.8.0",
+      "hash": "4fb54b8326b934017e5f25c9494be60e13e585dc8f4dab69d195c6254478ca25"
+    },
+    {
+      "name": "solv.document.unlink",
+      "since": "1.8.0",
+      "hash": "7be2a6b344305f83b107b8ea7050bb9ab66cfda8cf903173ef4a340a7f38622b"
+    },
+    {
+      "name": "solv.estimate.topdown",
+      "since": "1.8.0",
+      "hash": "722f0d8451916c44ae13494c99f771f0adc722776d7fa9002fdc1b783e439ca9"
+    },
+    {
+      "name": "solv.expense.add",
+      "since": "1.8.0",
+      "hash": "5951016e19a8cc7f84b61c04607bbf311ac14bfa63a92ffc8f36bcc2e626a07d"
+    },
+    {
+      "name": "solv.expense.delete",
+      "since": "1.8.0",
+      "hash": "44ccbcb2c0c36fb801fd1dd32a49c4182279a260c4cc0b7378975e12982d8867"
+    },
+    {
+      "name": "solv.expense.set",
+      "since": "1.8.0",
+      "hash": "506333c693d7555a04edf86f295e8cfc593f235ff4ee2064e6e9ff540d7cb335"
+    },
+    {
+      "name": "solv.export.earnedhours",
+      "since": "1.8.0",
+      "hash": "1f824b030f7c22b26c914e5edefc11fb0d3f9308a6b11aa365942e34645cc862"
+    },
+    {
+      "name": "solv.export.pdf",
+      "since": "1.8.0",
+      "hash": "c66080fa5536d2e24eb64705d81f36e3d9e07c2ad00523de7047309d295e7c02"
+    },
+    {
+      "name": "solv.export.scurve",
+      "since": "1.8.0",
+      "hash": "32963c158f4446572ee2451d4bcdbe90bdc734daed21faf5a246e5f833231fa3"
+    },
+    {
+      "name": "solv.export.slv",
+      "since": "1.8.0",
+      "hash": "886a5a56d7e31dfa7772c1381bbe5db90364d0a99045a7e895afd037b4054a79"
+    },
+    {
+      "name": "solv.export.xlsx",
+      "since": "1.8.0",
+      "hash": "d07f0fd3758752b53de36601541225d330e6f605fd92fc3415e76b84d99eea27"
+    },
+    {
       "name": "solv.ext.check",
       "since": "1.1.0",
       "hash": "030a67868460240dcb241b6870b9451beeb9b8ef780e35e647d3031213e7d82b"
@@ -211,6 +366,26 @@
       "name": "solv.ext.test",
       "since": "1.1.0",
       "hash": "701ef6b5e8da4c4befaa9f1af2199150072d8b35c91527369c06625eb1cc46e2"
+    },
+    {
+      "name": "solv.feedback.set",
+      "since": "1.8.0",
+      "hash": "1e506e4d2eac1e8bf0d8b278714fd72dcf0d8b89ceef5f4602f540b9628913a9"
+    },
+    {
+      "name": "solv.funding.add",
+      "since": "1.8.0",
+      "hash": "0dae6798d1e0fa8ce0d1693ae5a1439e2e329500ae030a4684385d530da92154"
+    },
+    {
+      "name": "solv.funding.delete",
+      "since": "1.8.0",
+      "hash": "b8989e9c551d98bdc6adb26f5804582108ce8e4f9c4716a3c4ee57b722c5f867"
+    },
+    {
+      "name": "solv.funding.set",
+      "since": "1.8.0",
+      "hash": "279a809b47cddc5a91072af59fe659b2f00ad333a2f196c37081ba007b081116"
     },
     {
       "name": "solv.gen.enrich",
@@ -253,9 +428,49 @@
       "hash": "2481c3dae6700565725e45f72eb98e7fe9fb3eeb26f1f5f374796e889ee41c6c"
     },
     {
+      "name": "solv.import.xlsx",
+      "since": "1.8.0",
+      "hash": "e69a35b0d3175b109da34f3f5f01afa31b1f9df5ac92eb008256c66a3d90a6b1"
+    },
+    {
       "name": "solv.inbox.list",
       "since": "1.0.0",
       "hash": "7184a6da596b73c02df3f9684fbcc2da2c1134fa030c4a726bfb8f5822b69322"
+    },
+    {
+      "name": "solv.issue.add",
+      "since": "1.8.0",
+      "hash": "186f71822f84b895dad40558282dbe589539420be130e86a336e46352a1b287e"
+    },
+    {
+      "name": "solv.issue.delete",
+      "since": "1.8.0",
+      "hash": "7c71c40b364fd6099ac03269c4d00e4da9c8ff0d4667316295ef6f4a3af7e3e0"
+    },
+    {
+      "name": "solv.issue.set",
+      "since": "1.8.0",
+      "hash": "c11de51b42d6cf2729177436cbcb9cfb7b8180d45a42cebbc7450cd6ec2ee9e8"
+    },
+    {
+      "name": "solv.lookahead.get",
+      "since": "1.8.0",
+      "hash": "53b97e85fd52a99b474ea5a9629e59824acc512970ed82152e142e97db93277a"
+    },
+    {
+      "name": "solv.notebook.set",
+      "since": "1.8.0",
+      "hash": "b8b37f711b66a6fa16ebe5e21a3a48013f5cd147a6a790bcc94cdd6686a294c3"
+    },
+    {
+      "name": "solv.paths.compute",
+      "since": "1.8.0",
+      "hash": "ec07ee6929eae1090f390526970d92b9ad355804ec048e55c2bf12c37a3fd8fa"
+    },
+    {
+      "name": "solv.period.delete",
+      "since": "1.8.0",
+      "hash": "a0f5fe12b77612374843b6bafa85b4d416d8da89fc48bf45ea870272f2a0395e"
     },
     {
       "name": "solv.plan.solve",
@@ -323,9 +538,84 @@
       "hash": "aac623234df8ce249f101845f353ad5dfb5b4606f4a095e186c5dcce27e11b34"
     },
     {
+      "name": "solv.project.set",
+      "since": "1.8.0",
+      "hash": "1d0d4b53e5f61712bbd54fd1145697516d03b777603204545a845459504311eb"
+    },
+    {
+      "name": "solv.rate.set",
+      "since": "1.8.0",
+      "hash": "fc4a5bf2f047cc000580fcbce79d59fab519925815d93852fe857238b47f42c8"
+    },
+    {
+      "name": "solv.relationship.add",
+      "since": "1.8.0",
+      "hash": "ce968ceee8bc32c8ef0639238a6953c06e274ecbc2fccbe9d13291a0cbbf914e"
+    },
+    {
+      "name": "solv.relationship.delete",
+      "since": "1.8.0",
+      "hash": "bcc2b1fa0a6c3a02bfcf141006763336d2552fde37102d930f5f8777b0aba860"
+    },
+    {
+      "name": "solv.relationship.set",
+      "since": "1.8.0",
+      "hash": "649318556578c422d2cf102963967a66adfb09bffceb3a7bc4017a4eaa49e518"
+    },
+    {
+      "name": "solv.resource.add",
+      "since": "1.8.0",
+      "hash": "75507cf9e8d19411e28770dbff3861cc60e61495e01f99a0ece0b6dad2dd82c8"
+    },
+    {
+      "name": "solv.resource.delete",
+      "since": "1.8.0",
+      "hash": "cb374f2afe7b8810725d28851a4128b88e91171b62337ab8b74417274fa9084d"
+    },
+    {
+      "name": "solv.resource.limit",
+      "since": "1.8.0",
+      "hash": "48c0a2d3ccbc47d51dbe99f8b7ed108296b45667dadb4a1dd4fd9b91da61fdb4"
+    },
+    {
+      "name": "solv.resource.merge",
+      "since": "1.8.0",
+      "hash": "80ed1b51ca2d6c4d46f1ecd4188477db551f2a9bd0b31159f3eaf1e4edebcfbb"
+    },
+    {
+      "name": "solv.resource.set",
+      "since": "1.8.0",
+      "hash": "c45358e106022594e513be0a45e66616f55c19c20fc7e5ad9ab50e559af78ea1"
+    },
+    {
+      "name": "solv.risk.add",
+      "since": "1.8.0",
+      "hash": "907e88e34247240a8161359fd27663757aaccddd494c4ecabff06546dfe64905"
+    },
+    {
+      "name": "solv.risk.assign",
+      "since": "1.8.0",
+      "hash": "f6e60eaa92835ff6fa06078197b4a18fefca7aab1ce9b329d4b07dd195bbb872"
+    },
+    {
+      "name": "solv.risk.delete",
+      "since": "1.8.0",
+      "hash": "ce942dbfa2df6f051e982fbc1c376a03a5d242599c5b93820d5d0e53efd7ab6a"
+    },
+    {
       "name": "solv.risk.montecarlo",
       "since": "1.0.0",
       "hash": "47233ef43cfe1c07f2a7eb03daa458447fe9b50e6d4a84bb2c079f552def3386"
+    },
+    {
+      "name": "solv.risk.set",
+      "since": "1.8.0",
+      "hash": "2b129faaac3af413f51c19b9d51376c45d385296618e41c263fa76f35de4d7d9"
+    },
+    {
+      "name": "solv.risk.unassign",
+      "since": "1.8.0",
+      "hash": "e8ff02b1e24c5ae643d495d4e137a72168558a85c0ac41ac80d6fac430c6053e"
     },
     {
       "name": "solv.scenario.book",
@@ -408,6 +698,16 @@
       "hash": "f00e6aa383f12a9fede0b19e6fbb111ea4116e54353f04ac49cd04115e25e555"
     },
     {
+      "name": "solv.steptemplate.add",
+      "since": "1.8.0",
+      "hash": "b3165d7cdf2975eebd1ae2f7c2ec2029eaef4c2d9d29789dc0a1db0ec9d78f1d"
+    },
+    {
+      "name": "solv.steptemplate.apply",
+      "since": "1.8.0",
+      "hash": "81db5340127001982b1cce5db67c968ee68705745b7a7f87f5b421523b35325e"
+    },
+    {
       "name": "solv.store.get",
       "since": "1.1.0",
       "hash": "a448cc593326f517ebadb0e0794cc720c280184e8e88a835fdfe8034c7bb1f43"
@@ -421,6 +721,61 @@
       "name": "solv.templates.list",
       "since": "1.0.0",
       "hash": "7884fd3312792b1eb66342d1b78527b153a27852d21e8faf74c662615e425e4d"
+    },
+    {
+      "name": "solv.threshold.add",
+      "since": "1.8.0",
+      "hash": "277a1aca1ca02a5e63a2d18792b38ebb5a22ad84c0cc7f14457199826fa16969"
+    },
+    {
+      "name": "solv.threshold.delete",
+      "since": "1.8.0",
+      "hash": "05b25e094a77364e5e3658b4497ed72f6b8832b3ccb42fe2c1c4e5c8e6d6b598"
+    },
+    {
+      "name": "solv.threshold.monitor",
+      "since": "1.8.0",
+      "hash": "8179d1b0e7a5a3ac8572ef67dd7820347e154c6723ede2e8bee6671b85b9c55b"
+    },
+    {
+      "name": "solv.threshold.set",
+      "since": "1.8.0",
+      "hash": "5fde48cd88b4fab0cc6b3ab094a3db7be25294e6e9480b95e02a2ad95d33e143"
+    },
+    {
+      "name": "solv.udf.set",
+      "since": "1.8.0",
+      "hash": "68e67223e0fe79db308f4a1c5cf86c8806609963f1fd7b21452107f715ecb164"
+    },
+    {
+      "name": "solv.wbs.add",
+      "since": "1.8.0",
+      "hash": "240e5b04a98d837e7cae395a5ef5b6d752f1b22a162068f26a4b5c9de1e31f56"
+    },
+    {
+      "name": "solv.wbs.ev.set",
+      "since": "1.8.0",
+      "hash": "6dbd287612026d407ebceede5dfc9bdf0a122d019cbc198d4075ca7e3d1c4c57"
+    },
+    {
+      "name": "solv.wbs.notebook.set",
+      "since": "1.8.0",
+      "hash": "7c23308515092995ae957a5bfe03594c7ec34f1b1cf91eb06d1cc5ccdd248399"
+    },
+    {
+      "name": "solv.wbs.rename",
+      "since": "1.8.0",
+      "hash": "d14bf005dcf805ade06255fe0cb0641aab2ed28eec09ced660e3f42974985cc6"
+    },
+    {
+      "name": "solv.wbs.set",
+      "since": "1.8.0",
+      "hash": "3c06135c779fdf5d3885127fdac73476ae8270f62776ff431eb1ed6a550d08b9"
+    },
+    {
+      "name": "solv.wbs.shift",
+      "since": "1.8.0",
+      "hash": "f0ebf82d209d47e6693ba2a1350b75fcf02b5a6d46d7176029a3a350074077cb"
     }
   ]
 }

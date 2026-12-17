@@ -12,6 +12,27 @@ export const REGIONS = Object.freeze([
   'menu_ribbon', 'left_panel', 'right_panel', 'bottom_panel', 'screen', 'window', 'context_menu', 'switcher', 'other',
 ]);
 
+export const OPENXER_COVERAGE_DOMAINS = Object.freeze({
+  activities: ['solv.activity.add', 'solv.activity.set', 'solv.activity.delete', 'solv.activity.dissolve'],
+  relationships: ['solv.relationship.add', 'solv.relationship.set', 'solv.relationship.delete'],
+  assignments: ['solv.assignment.add', 'solv.assignment.set', 'solv.assignment.remove'],
+  steps: ['solv.step.add', 'solv.step.set', 'solv.step.delete', 'solv.steptemplate.add', 'solv.steptemplate.apply'],
+  progress: ['solv.progress.update', 'solv.progress.applyactuals'],
+  metadata: ['solv.code.set', 'solv.notebook.set', 'solv.udf.set', 'solv.feedback.set'],
+  expenses: ['solv.expense.add', 'solv.expense.set', 'solv.expense.delete'],
+  risks: ['solv.risk.add', 'solv.risk.set', 'solv.risk.delete', 'solv.risk.assign', 'solv.risk.unassign'],
+  documents: ['solv.document.add', 'solv.document.set', 'solv.document.delete', 'solv.document.link', 'solv.document.unlink'],
+  wbs: ['solv.wbs.add', 'solv.wbs.set', 'solv.wbs.shift', 'solv.wbs.rename', 'solv.wbs.ev.set', 'solv.wbs.notebook.set'],
+  projectRegisters: ['solv.project.set', 'solv.funding.add', 'solv.funding.set', 'solv.funding.delete', 'solv.issue.add', 'solv.issue.set', 'solv.issue.delete', 'solv.threshold.add', 'solv.threshold.set', 'solv.threshold.delete', 'solv.threshold.monitor'],
+  baselines: ['solv.baseline.list', 'solv.baseline.assign', 'solv.baseline.update', 'solv.baseline.add', 'solv.baseline.convert', 'solv.baseline.copy', 'solv.baseline.delete', 'solv.baseline.restore', 'solv.baseline.revert'],
+  calendars: ['solv.calendar.day', 'solv.calendar.weekday', 'solv.calendar.add', 'solv.calendar.copy', 'solv.calendar.rename', 'solv.calendar.convert', 'solv.calendar.delete', 'solv.calendar.set'],
+  resourcesAndRates: ['solv.resource.add', 'solv.resource.set', 'solv.resource.delete', 'solv.resource.merge', 'solv.resource.limit', 'solv.rate.set'],
+  accountsAndPeriods: ['solv.account.add', 'solv.account.set', 'solv.account.delete', 'solv.period.delete'],
+  globalChangeAndBatch: ['solv.globalchange.run', 'solv.changes.apply'],
+  analysisAndExport: ['solv.costs.recalculate', 'solv.estimate.topdown', 'solv.paths.compute', 'solv.lookahead.get', 'solv.export.scurve', 'solv.export.earnedhours', 'solv.export.xlsx', 'solv.import.xlsx', 'solv.export.pdf', 'solv.export.slv'],
+  playbooks: ['solv.playbook.list', 'solv.playbook.get'],
+});
+
 const REGION_OF = [
   [/^File\b/, 'menu_ribbon'],
   [/^All toolbars\b/, 'menu_ribbon'],

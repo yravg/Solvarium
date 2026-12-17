@@ -18,6 +18,7 @@ addStrings(strings);
 
 export { SkillLabPage } from './SkillLabPage.jsx';
 export { SkillEditor } from './SkillEditor.jsx';
+export { MULTI_FORMAT_SKILLS, multiFormatSkillPack, renderMultiFormatSkillsMarkdown } from './multiFormatSkills.js';
 export const SETTINGS_EVENT = 'solv:settings-open';
 /** Ask the Settings page to open Skill Lab (optionally on one skill). Returns false where there is no window. */
 export function openSkillLab(skillId = null) {
