@@ -1,0 +1,72 @@
+{
+  "version": 3,
+  "title": "Solvarium AI & Agents Hub, OpenXER Parity & Redundancy Revamp",
+  "launch": {
+    "view": "canvas"
+  },
+  "pages": [
+    "Canvas"
+  ],
+  "order": [
+    "Main.dc.html",
+    "Index.dc.html",
+    "AHR-01-agent-hub.dc.html",
+    "AHR-02-chat-panel.dc.html",
+    "AHR-03-agents-tools.dc.html",
+    "AHR-04-redundancy-revamp.dc.html"
+  ],
+  "boards": {
+    "Main.dc.html": {
+      "x": 0,
+      "y": 0,
+      "w": 1600,
+      "h": 1000,
+      "title": "Main Cover & Status"
+    },
+    "Index.dc.html": {
+      "x": 1680,
+      "y": 0,
+      "w": 1600,
+      "h": 1320,
+      "title": "Coverage Matrix (AHR01–AHR36)"
+    },
+    "AHR-01-agent-hub.dc.html": {
+      "x": 0,
+      "y": 1460,
+      "w": 1600,
+      "h": 3088,
+      "title": "AHR-01 Unified AI & Agents Hub (Models, Capabilities, Memory, Permissions, Developers) & Cleaned Skedy Team"
+    },
+    "AHR-02-chat-panel.dc.html": {
+      "x": 1680,
+      "y": 1460,
+      "w": 1600,
+      "h": 2965,
+      "title": "AHR-02 Docked & Floating Schedule Chat Panel — Tool Timeline, Excel Copy, Activity Links & Dry-Run Diff"
+    },
+    "AHR-03-agents-tools.dc.html": {
+      "x": 3360,
+      "y": 1460,
+      "w": 1600,
+      "h": 2878,
+      "title": "AHR-03 AI Agents Top Menu, Connect AI Agents Configurator, Check Setup Doctor & 29-Skill Playbooks Manager"
+    },
+    "AHR-04-redundancy-revamp.dc.html": {
+      "x": 5040,
+      "y": 1460,
+      "w": 1600,
+      "h": 2175,
+      "title": "AHR-04 App-Wide Redundancy Audit — Removing Bloat & Unifying Settings, Pickers & Chat (0 Core Regressions)"
+    }
+  },
+  "notes": {
+    "tier-stage1": {
+      "x": 0,
+      "y": -220,
+      "text": "Stage 1 — AI & Agents Hub, OpenXER Parity & Redundancy Revamp",
+      "kind": "title1",
+      "maxW": 1600
+    }
+  },
+  "designSystems": []
+}
