@@ -6,6 +6,7 @@
 import { makeCalendar } from '../engine/engine.js';
 import { spiderToProject } from '../io/spider.js';
 import { deriveChart, toF72, addChart } from '../analysis/tlchart/derive.js';
+import { enrichDemoProject } from './demoEnrich.js';
 
 const WEEK = { wd5: [1, 1, 1, 1, 1, 0, 0], wd6: [1, 1, 1, 1, 1, 1, 0], all7: [1, 1, 1, 1, 1, 1, 1] };
 const CAL_NAME = { wd5: '5-day week', wd6: '6-day week', all7: '7-day week' };
@@ -437,5 +438,5 @@ export function buildSample(key) {
     const chart = deriveChart(project, { name: 'Harbour Viaduct, time-chainage', keys: { start: 'TC_START', finish: 'TC_FINISH' } });
     project.ext = { F72: { ...toF72(chart), series: 'res', seriesStyle: {} }, TLC: addChart({ charts: [] }, chart).lib };
   }
-  return project;
+  return enrichDemoProject(project, key, { chartName: s.name + ' — Time x Location', locUnit: key === 'tower' ? 'floor' : 'zone', stepSpan: key === 'tower' ? 1 : 100 });
 }

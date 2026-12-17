@@ -12,15 +12,20 @@ const FORBIDDEN_PATHS = [
   /P6 25\.12 Compiled Demo Projects\.xer$/i,
   /(^|\/)(1km_road|1km_CS|Building\.001|Construction_Investment\.001|Cost_Leveling\.001|WBS_Template\.001).*\.sprj$/i,
 ];
+// Explicitly allowlisted: Enrico's own personal training project (MeuPredio2022-07.1000.sprj).
+// All official third-party Spider Project and Primavera P6 demo files remain strictly blocked.
+const ALLOWLISTED_SPRJ = new Set([
+  'app/public/uploads/solvarium-demo/meupredio/MeuPredio2022-07.1000.sprj',
+]);
 const CLIENT_RE = /\b(PTTEP|BUN3|BUN4|Z1D|Z1E|Zawtika|Guangzhou Salvage|CSCUGZ|TNS-GZS)\b/i;
-const SKIP_CONTENT = /\.(png|jpg|jpeg|gif|webp|woff2?|ttf|otf|ico|pdf|wasm|gz|zip|tgz|sm|xlsx|xls|mpp|ifc)$/i;
+const SKIP_CONTENT = /\.(png|jpg|jpeg|gif|webp|woff2?|ttf|otf|ico|pdf|wasm|gz|zip|tgz|sm|xlsx|xls|mpp|ifc|sprj)$/i;
 
 const errors = [];
 for (const f of files) {
   for (const re of FORBIDDEN_PATHS) {
     if (re.test(f)) errors.push(`forbidden third-party/private path: ${f}`);
   }
-  if (/\.sprj$/i.test(f)) {
+  if (/\.sprj$/i.test(f) && !ALLOWLISTED_SPRJ.has(f)) {
     errors.push(`forbidden third-party .sprj binary in public repo: ${f}`);
   }
   if (/\.xer$/i.test(f)) {

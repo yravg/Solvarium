@@ -5,6 +5,8 @@ ERMHDR	19.12	2026-12-17	Project	admin	admin	AIRL	Project Management	USD
 %T	CALENDAR
 %F	clndr_id	default_flag	clndr_name	proj_id	base_clndr_id	last_chng_date	clndr_type	day_hr_cnt	week_hr_cnt	month_hr_cnt	year_hr_cnt	rsrc_private	clndr_data
 %R	101	Y	6-day week				CA_Base	8	48	192	2496	N	(0||CalendarData()((0||DaysOfWeek()((0||1()())(0||2()((0||0(s|08:00|f|16:00)())))(0||3()((0||0(s|08:00|f|16:00)())))(0||4()((0||0(s|08:00|f|16:00)())))(0||5()((0||0(s|08:00|f|16:00)())))(0||6()((0||0(s|08:00|f|16:00)())))(0||7()((0||0(s|08:00|f|16:00)())))))(0||Exceptions()())))
+%R	102	N	6-day Extended Shift (with holidays)				CA_Base	8	48	192	2496	N	(0||CalendarData()((0||DaysOfWeek()((0||1()())(0||2()((0||0(s|08:00|f|16:00)())))(0||3()((0||0(s|08:00|f|16:00)())))(0||4()((0||0(s|08:00|f|16:00)())))(0||5()((0||0(s|08:00|f|16:00)())))(0||6()((0||0(s|08:00|f|16:00)())))(0||7()((0||0(s|08:00|f|16:00)())))))(0||Exceptions()((0||0(d|46048)())(0||1(d|46090)())(0||2(d|46132)())))))
+%R	103	N	7-day Continuous (weather window)				CA_Base	8	56	224	2912	N	(0||CalendarData()((0||DaysOfWeek()((0||1()((0||0(s|08:00|f|16:00)())))(0||2()((0||0(s|08:00|f|16:00)())))(0||3()((0||0(s|08:00|f|16:00)())))(0||4()((0||0(s|08:00|f|16:00)())))(0||5()((0||0(s|08:00|f|16:00)())))(0||6()((0||0(s|08:00|f|16:00)())))(0||7()((0||0(s|08:00|f|16:00)())))))(0||Exceptions()((0||0(d|46072)())(0||1(d|46073)())(0||2(d|46117)())(0||3(d|46118)())))))
 %T	PROJECT
 %F	proj_id	proj_short_name	clndr_id	plan_start_date	plan_end_date	scd_end_date	last_recalc_date	export_flag	critical_path_type	critical_drtn_hr_cnt
 %R	1000	HIGHWAY_UPGRADE_(SAM	101	2026-01-05 08:00		2026-03-23 16:00	2026-01-05 08:00	Y		

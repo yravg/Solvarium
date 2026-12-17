@@ -18,7 +18,7 @@ const BY = 'Demo data';
 // the work the pack hangs on: critical activities with a duration, longest first, then the rest (a plan with almost no critical path still gets five)
 function keyWork(E, project) {
   const cpm = E.solveCPM(project), crit = (cpm && cpm.critical) || new Set(), worked = project.activities.filter(a => a.dur > 0);
-  return [...worked].sort((a, b) => (crit.has(b.id) - crit.has(a.id)) || (b.dur - a.dur));
+  return [...worked].sort((a, b) => ((b.dur > 1) - (a.dur > 1)) || (crit.has(b.id) - crit.has(a.id)) || (b.dur - a.dur));
 }
 const copy = (project) => ({ ...project, activities: project.activities.map(a => ({ ...a, preds: (a.preds || []).map(p => ({ ...p })), req: { ...(a.req || {}) }, crash: a.crash ? { ...a.crash } : null })), resources: (project.resources || []).map(r => ({ ...r })) });
 const reshape = (project, acts, f) => { const p = copy(project), set = new Set(acts.map(a => a.id)); for (const a of p.activities) if (set.has(a.id)) a.dur = f(a.dur); return p; };

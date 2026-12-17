@@ -2,10 +2,10 @@
 export const DEMO_FOLDERS = [
   { id: 'solvarium-p6', name: 'Solvarium P6 (XER) Demos', files: [
     ['solvarium-highrise-tower.xer', 42055],
-    ['solvarium-highway-upgrade.xer', 25042],
-    ['solvarium-hospital-fitout.xer', 23815],
-    ['solvarium-offshore-campaign.xer', 26541],
-    ['solvarium-refinery-turnaround.xer', 40340],
+    ['solvarium-highway-upgrade.xer', 25891],
+    ['solvarium-hospital-fitout.xer', 24664],
+    ['solvarium-offshore-campaign.xer', 27390],
+    ['solvarium-refinery-turnaround.xer', 41189],
   ] },
 ];
 export const demoFileUrl = (folder, name) => '/uploads/demo-files/' + folder + '/' + encodeURIComponent(name);

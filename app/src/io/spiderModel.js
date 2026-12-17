@@ -97,11 +97,16 @@ export function spiderModelExt(sp, project) {
       const comp = compOf.get(str(r.CostCode)); if (!comp || !acts.has(str(r.OperCode)) || !resIds.has(resId(r.ResCode)) || !(has(r.Fix) || has(r.Hour))) continue;
       add({ comp, kind: 'assignment', obj: str(r.OperCode) + '|' + str(r.ResCode), fix: num(r.Fix), hour: has(r.Hour) ? num(r.Hour) : null });
     }
-    // financing (PRD 18.13, shape assumed): a component whose activity entries are all negative is money IN -> funding component, one F64 tranche per entry
+    // financing (PRD 18.13, shape assumed): a component whose activity entries are all negative (or positive on a negative-unitCost funding component) is money IN -> F64 tranche per entry
     const fin = new Set(m.components.filter(c => !c.system && c.funding !== true && m.entries.some(e => e.comp === c.id) && m.entries.filter(e => e.comp === c.id).every(e => e.kind === 'activity' && e.fix < 0)).map(c => c.id));
     for (const c of m.components) if (fin.has(c.id)) c.funding = true;
     const start = new Map(rowsOf(sp, 'activities').map(r => [str(r.Code), isoDate(r.Start)])), unit = new Map(m.components.map(c => [c.id, Math.abs(c.unitCost) || 1]));
-    const tr = m.entries.filter(e => e.kind === 'activity' && e.fix < 0 && m.components.find(c => c.id === e.comp).funding).map((e, i) => ({ id: 'T' + (i + 1), name: ((project.activities || []).find(a => String(a.id) === e.obj) || {}).name || e.obj, act: e.obj, date: start.get(e.obj) || '', amount: Math.abs(e.fix) * unit.get(e.comp) }));
+    const tr = m.entries.filter(e => {
+      if (e.kind !== 'activity') return false;
+      const comp = m.components.find(c => c.id === e.comp);
+      if (!comp || !comp.funding) return false;
+      return (comp.unitCost < 0 && e.fix > 0) || (comp.unitCost >= 0 && e.fix < 0);
+    }).map((e, i) => ({ id: 'T' + (i + 1), name: ((project.activities || []).find(a => String(a.id) === e.obj) || {}).name || e.obj, act: e.obj, date: start.get(e.obj) || '', amount: Math.abs(e.fix) * unit.get(e.comp) }));
     if (tr.length) { ext.F64 = { ...emptyFunding(), tranches: tr, seq: tr.length }; imported.push('financing'); }
     ext.F32 = m; mark('costs', 'activitiesCosts', 'assignsCosts'); imported.push('costs');
     if (m.entries.length) imported.push('activitiesCosts');
