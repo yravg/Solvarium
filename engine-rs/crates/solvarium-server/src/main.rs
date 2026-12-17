@@ -244,14 +244,19 @@ async fn handle_static_request(
     let headers = parts.headers;
 
     if pathname == "/healthz" {
+        let front_auth = std::env::var("SCHEDMATE_FRONT_AUTH")
+            .unwrap_or_default()
+            .trim()
+            .to_ascii_lowercase();
+        let accounts = front_auth == "accounts" || front_auth == "on";
         return static_serve::json_response(
             StatusCode::OK,
             &json!({
                 "ok": true,
                 "version": st.version,
                 "commit": st.commit,
-                "mode": "standalone",
-                "authEnabled": false
+                "mode": if accounts { "accounts" } else { "standalone" },
+                "authEnabled": accounts
             }),
         );
     }
@@ -322,6 +327,13 @@ async fn handle_static_request(
             Some(peer),
             &st.data_dir,
             &st.env,
+        );
+    }
+
+    if pathname == "/api/mcp/connections" && method == axum::http::Method::GET {
+        return static_serve::json_response(
+            StatusCode::OK,
+            &json!({ "connections": [], "relay": false }),
         );
     }
 

@@ -200,7 +200,7 @@ try {
 
     // Test Ask only mutation block -> Switch to Edit & Retry
     await page.locator(tid('chat-input')).fill('crash A1 by 5d');
-    await page.locator(tid('chat-send-btn')).click();
+    await page.locator(tid('f217-send')).click();
     await page.waitForSelector(tid('chat-switch-edit-retry'), { timeout: 10000 });
     ok(true, `${label}: F217 Ask only blocks edit and shows Switch to Edit & Retry`);
 
@@ -214,7 +214,7 @@ try {
 
     // Test driving path table + Copy table for Excel
     await page.locator(tid('chat-input')).fill('show critical path table');
-    await page.locator(tid('chat-send-btn')).click();
+    await page.locator(tid('f217-send')).click();
     await page.waitForSelector(tid('chat-copy-excel'), { timeout: 10000 });
     ok(true, `${label}: F217 renders Markdown table with Copy table for Excel`);
     await page.locator(tid('chat-copy-excel')).first().click();

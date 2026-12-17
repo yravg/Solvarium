@@ -340,7 +340,7 @@ const projPill = (label, app) => {
 function GroupedHeader({ v, pv, app, ro, tabMap, width, narrow, hideAi, hideExport }) {
   const P = usePanels();
   const curMode = MODES.find(mod => mod.id === currentMode());
-  const BarComp = curMode && (typeof curMode.menuBar === 'function' ? curMode.menuBar : (curMode.menuBar === 'p6' ? P6Bar : null));
+  const BarComp = curMode && (curMode.menuBar === 'p6' ? P6Bar : (typeof curMode.menuBar === 'function' || (curMode.menuBar && typeof curMode.menuBar === 'object') ? curMode.menuBar : null));
   const rp = useRibbonPref();
   const homePage = !!(app && app.state && app.state.tab === 'home'); // HOM-002: Home has its own menu bar in the ribbon's place; quick pins sit on the title row
   const m = useBar(app, v), navMode = useNavMode(), tree = navMode === 'tree';

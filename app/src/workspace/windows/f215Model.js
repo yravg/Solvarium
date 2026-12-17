@@ -217,6 +217,7 @@ export async function copyTextWithFallback(text) {
 
 export async function fetchJsonSafe(url, init) {
   const r = await fetch(url, {
+    credentials: 'same-origin',
     ...init,
     headers: { 'Content-Type': 'application/json', ...(init && init.headers) },
   });

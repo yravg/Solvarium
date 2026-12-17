@@ -321,6 +321,7 @@ export function ScheduleChatPanel({ app, api, floating = false, onFloat, onDock,
       };
       const resp = await fetch('/api/chat/execute', {
         method: 'POST',
+        credentials: 'same-origin',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify(body),
         signal: ctrl.signal,
@@ -752,7 +753,7 @@ export function ScheduleChatPanel({ app, api, floating = false, onFloat, onDock,
             <button
               type="button"
               className="f217-btn pri"
-              data-testid="chat-send-btn"
+              data-testid="f217-send"
               disabled={!input.trim()}
               onClick={() => sendMessage()}
             >
