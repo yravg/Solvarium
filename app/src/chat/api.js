@@ -1,4 +1,5 @@
 import { bestEffort } from '../util/safe.js';
+import { isStandaloneServer } from '../util/serverCaps.js';
 // The only client of /api/ai/shell/* (docs/architecture/chat-contract.md). Every call resolves to
 // { ok: true, data } or { ok: false, gate?, offline?, status? }; it never throws. offline = no server,
 // signed out (401 without a gate body) or 404: the UI then keeps the local-first agent path.
@@ -20,6 +21,7 @@ function deviceId() {
 }
 
 async function call(path, { method = 'GET', body, signal, fetchImpl = globalThis.fetch } = {}) {
+  if (await isStandaloneServer(fetchImpl)) return { ok: false, offline: true };
   let r;
   try {
     r = await fetchImpl(BASE + path, { method, credentials: 'include', signal,

@@ -3,6 +3,7 @@
 import React, { useEffect, useState } from 'react';
 import { tr } from '../i18n/index.js';
 import { uploadLocalProjects, recordsApi } from './uploadLocal.js';
+import { readAccount } from './account.js';
 
 export default function UploadLocal() {
   const [org, setOrg] = useState(null);
@@ -10,9 +11,9 @@ export default function UploadLocal() {
   const [sum, setSum] = useState(null);
   useEffect(() => {
     let live = true;
-    fetch('/api/auth/me', { credentials: 'same-origin' }).then(r => (r.ok ? r.json() : null))
-      .then(me => { const o = me && me.user && (me.orgs || []).find(x => x.role !== 'viewer'); if (live && o) setOrg(o); })
-      .catch(() => {}); // no API here
+    readAccount()
+      .then(({ me }) => { const o = me && me.user && (me.orgs || []).find(x => x.role !== 'viewer'); if (live && o) setOrg(o); })
+      .catch(() => {});
     return () => { live = false; };
   }, []);
   if (!org) return null;

@@ -12,7 +12,7 @@ import { run as apiRun, command as apiCommand } from '../logic/scriptApi.js';
 import { scripts as PKG_SCRIPTS } from '../../../package.json';
 import { tokenClient, roleChoices, suitesFrom } from '../logic/tokenApi.js';
 import { roleOf } from '../logic/hostedApi.js';
-import { savedOrg } from '../../projects/account.js';
+import { readAccount, savedOrg } from '../../projects/account.js';
 import { useT, useRev, useTips, Chip, Btn, Sec, Tabs, Row, Lab, Kpi, Check, copyText, download } from './c11kit.jsx';
 
 const EXTRA = { 'script1.pscript': SCRIPT_1, 'script2.pscript': SCRIPT_2, 'script3.pscript': SCRIPT_3 };
@@ -166,7 +166,7 @@ function TokenPanel({ t, api }) {
     let live = true;
     (async () => {
       try {
-        const r = await fetch('/api/auth/me', { credentials: 'same-origin' }); const me = r.ok ? await r.json() : null;
+        const { me } = await readAccount();
         if (!live) return;
         if (!me || !me.user) { setSt({ state: 'none' }); return; }
         const id = savedOrg(globalThis.localStorage), o = (me.orgs || []).find(x => String(x.id) === String(id)) || (me.orgs || [])[0];

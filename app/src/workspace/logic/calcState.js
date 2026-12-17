@@ -19,7 +19,7 @@ export function createCalcState({ now = () => Date.now() } = {}) {
     fail: ({ kind = 'cpm', at = now(), error = null } = {}) => set({ failed: { kind, at, error } }),
     cancel: () => { const f = st.cancel; if (f) f(); },
     /** a calculation finished: the last-run stamp, and the schedule is up to date */
-    calculated: ({ kind, ms = null, n = null, at = now() }) => set({ last: { kind, ms, n, at, mode: 'full' }, failed: null, ...(kind === 'cpm' ? { lastFull: { ms, n, at } } : {}), dirty: false }),
+    calculated: ({ kind, ms = null, n = null, at = now(), finish = null }) => set({ last: { kind, ms, n, at, mode: 'full', ...(finish ? { finish } : {}) }, failed: null, ...(kind === 'cpm' ? { lastFull: { ms, n, at } } : {}), dirty: false }),
     /** the project was edited: with auto-recalc the CPM re-ran (stamp it), without it the footer says edited until the next calculation */
     edited: ({ autoRecalc, ms = null, n = null, at = now(), mode = 'full', touched = null }) => (autoRecalc
       ? set({ last: { kind: 'cpm', ms, n, at, mode, ...(mode === 'incremental' ? { touched } : { edit: true }) }, ...(mode === 'full' ? { lastFull: { ms, n, at } } : {}), dirty: false, failed: null }) : set({ dirty: true, failed: null })),

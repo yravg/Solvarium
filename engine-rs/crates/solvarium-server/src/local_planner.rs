@@ -306,6 +306,12 @@ pub fn handle_model_setup(
     if pathname == "/api/model-setup/allow" && method == Method::POST {
         return json_response(StatusCode::OK, &json!({ "ok": true }));
     }
+    if pathname == "/api/model-setup/test" && method == Method::POST {
+        return json_response(
+            StatusCode::OK,
+            &json!({ "ok": false, "detail": "Local model test is not configured in standalone mode" }),
+        );
+    }
     json_response(StatusCode::NOT_FOUND, &json!({ "error": "not found" }))
 }
 

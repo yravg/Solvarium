@@ -1,6 +1,7 @@
 {
   "en": {
     "ws.sb.calc_idle": "calculated {time} · {kind}{ms} · {n} act",
+    "ws.sb.calc_idle_finish": "Calculated {time} · finish {finish}",
     "ws.sb.calc_idle_title": "The last calculation of the schedule",
     "ws.sb.calc_aborted": "calculation aborted {time} · {what}",
     "ws.sb.calc_aborted_title": "The last calculation stopped with an error: the diagrams still show the last good calculation. Click to run F9 again",
@@ -45,6 +46,7 @@
   },
   "id": {
     "ws.sb.calc_idle": "dihitung {time} · {kind}{ms} · {n} akt",
+    "ws.sb.calc_idle_finish": "Dihitung {time} · selesai {finish}",
     "ws.sb.calc_idle_title": "Perhitungan jadwal terakhir",
     "ws.sb.calc_aborted": "perhitungan dibatalkan {time} · {what}",
     "ws.sb.calc_aborted_title": "Perhitungan terakhir berhenti karena galat: diagram masih menampilkan perhitungan terakhir yang baik. Klik untuk menjalankan F9 lagi",

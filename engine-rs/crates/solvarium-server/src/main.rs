@@ -246,7 +246,13 @@ async fn handle_static_request(
     if pathname == "/healthz" {
         return static_serve::json_response(
             StatusCode::OK,
-            &json!({ "ok": true, "version": st.version, "commit": st.commit }),
+            &json!({
+                "ok": true,
+                "version": st.version,
+                "commit": st.commit,
+                "mode": "standalone",
+                "authEnabled": false
+            }),
         );
     }
 
