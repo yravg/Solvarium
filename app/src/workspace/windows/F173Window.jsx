@@ -39,7 +39,7 @@ export default function F173Window({ api }) {
   const [name, setName] = React.useState(''), [ro, setRo] = React.useState(viewer), [made, setMade] = React.useState(null);
   const [tabs, setTabs] = React.useState(approvedTabs);
   React.useEffect(() => onRelay(() => setTabs(approvedTabs())), []);
-  const refresh = React.useCallback(() => fetch('/api/mcp/connections').then(json).then(j => { setList(j.connections); setNoServer(false); }).catch(() => setNoServer(true)), []);
+  const refresh = React.useCallback(() => fetch('/api/mcp/connections', { credentials: 'same-origin' }).then(json).then(j => { setList(j.connections); setNoServer(j.relay === false); }).catch(() => setNoServer(true)), []);
   React.useEffect(() => { refresh(); }, [refresh]);
   const on = allows(policy, 'agents').ok;
   const tools = extTools(api.app);
@@ -66,7 +66,7 @@ export default function F173Window({ api }) {
   const origin = typeof window !== 'undefined' && window.location ? window.location.origin : 'http://127.0.0.1:55190';
 
   const refreshClients = React.useCallback(() => {
-    fetch('/api/mcp/clients').then(json).then(j => {
+    fetch('/api/mcp/clients', { credentials: 'same-origin' }).then(json).then(j => {
       if (j && Array.isArray(j.clients) && j.clients.length) setLiveClients(j.clients);
     }).catch(() => {});
   }, []);
@@ -101,6 +101,7 @@ export default function F173Window({ api }) {
     try {
       const res = await fetch('/api/mcp/clients/' + encodeURIComponent(client.id) + '/' + action, {
         method: 'POST',
+        credentials: 'same-origin',
         headers: { 'Content-Type': 'application/json' },
         body: '{}',
       }).then(json);
@@ -127,6 +128,7 @@ export default function F173Window({ api }) {
     try {
       const res = await fetch('/api/mcp/clients/' + encodeURIComponent(client.id) + '/test', {
         method: 'POST',
+        credentials: 'same-origin',
         headers: { 'Content-Type': 'application/json' },
         body: '{}',
       }).then(json);
@@ -288,7 +290,7 @@ export default function F173Window({ api }) {
                         </div>
                         <div className="f173-client-acts">
                           <button type="button" className="f173-btn" data-testid={'f173-preview-' + client.id} onClick={() => setPreviewClient(previewClient === client.id ? null : client.id)}>{t('btn_preview')}</button>
-                          <button type="button" className="f173-btn" data-testid={'f173-test-' + client.id} disabled={!!clientBusy['test_' + client.id]} onClick={() => testClient(client)}>{tr('ws.ai.test')}</button>
+                          <button type="button" className="f173-btn" data-testid={'f173-test-' + client.id} disabled={!!clientBusy['test_' + client.id]} onClick={() => testClient(client)}>{tr('ws.ai.test_connection')}</button>
                           <button type="button" className={'f173-btn' + (client.connected ? '' : ' pri')} data-feature="AHR23" data-testid={'f173-connect-' + client.id} disabled={!!clientBusy[client.id]} onClick={() => toggleClient(client)}>
                             {clientBusy[client.id] ? t('btn_pinging') : client.connected ? tr('ws.ai.disconnect') : t('btn_connect')}
                           </button>

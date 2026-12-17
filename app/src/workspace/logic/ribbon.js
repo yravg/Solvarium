@@ -6,6 +6,7 @@ import { canOpen, CATEGORIES } from '../registry.js';
 import { lockOf } from './editions.js';
 import { CALC, buildMenuBar, calcOff } from './menuBar.js';
 import { recentEntries } from './whatsNewLazy.js';
+import { getModernAiAgentsItems } from '../p6mode/actionsAiAgents.js';
 import { AREAS } from '../../analysis/context.js';
 
 // 16x16 stroke paths (same look as the canvas icons)
@@ -36,7 +37,7 @@ const EXTRA = {
   schedule: [['calc', [...CALC.map(([c]) => 'calc:' + c), 'm:calc', 'reset', 'cmd:optimize']], ['layout', ['cols', 'gp:rows', 'cmd:sort', 'cmd:filter', 'gp:show', 'gp:time', 'gp:layouts']], ['display', ['gv:act', 'gv:tl', 'gv:res', 'gv:mat', 'f:F03', 'f:F59', 'sub:logic', 'gtopts']]],
   // the old Resources ribbon (gv:res, Level / Peaks / Costs) is already on Schedule (display, calc); the old Risk ribbon is Analyse's run toolbar (NAV-007)
   analyse: [['compare', ['f:F36', 'f:F62', 'f:F54']], ['run', ['f:F43', 'f:F66', 'f:F60', 'f:F63', 'f:F61', 'm:risk']]],
-  assist: [['help', ['m:help', 'f:F174', 'f:F183']]],
+  assist: [['help', ['ai:agents', 'm:help', 'f:F174', 'f:F183']]],
   report: [['output', ['f:F47', 'f:F55', 'f:F72', 'f:F53', 'f:F46', 'f:F144']], ['layouts', ['f:U02', 'm:view', 'm:window']]],
   // everything for add-ins and plugins, one tab: get them, build your own (with AI or by hand), share them, ask the community, run them under company rules
   activity: [['inspect', ['pane:props', 'pane:why', 'pane:notes', 'pane:loading', 'pane:tags', 'pane:expect']], ['sel', ['cmd:link-selected', 'cmd:unlink-selected', 'cmd:delete-rows', 'fill-down']]],
@@ -149,6 +150,11 @@ export function ribbonModel(gid, ctx, tabs) {
     return out;
   };
   const item0 = (spec) => {
+    if (spec === 'ai:agents') {
+      const raw = t('ws.ai.menu_label');
+      const label = raw && raw !== 'ws.ai.menu_label' ? raw : 'AI Agents';
+      return { key: 'ai-agents', label, icon: 'ag', tip: label, rows: getModernAiAgentsItems(), testid: 'rb-ai-agents' };
+    }
     if (spec === 'feat') return { key: 'feat', label: t('ws.rb.features'), icon: 'feat', tip: t('ws.rb.features_tip'), rows: featureRows(), testid: 'rb-feat' };
     if (spec.startsWith('m:')) {
       const id = spec.slice(2), label = id === 'calc' ? t('ws.rb.k_options') : t('ws.bar.g_' + id);

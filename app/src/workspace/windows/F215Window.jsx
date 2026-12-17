@@ -566,16 +566,15 @@ export function F215Section({ tab = 'models', focusProvider = null, api, app, ms
   if (tab === 'capabilities') {
     return (
       <div className="f215-body" data-testid="hub-panel-capabilities" data-feature="AHR07">
-        <section className="f215-card" aria-label={tr('ws.f215.cap_title')}>
+        <section className="f215-card" aria-label={tr('ws.f215.cap_card_title')}>
           <div className="f215-ch">
-            <h3>{tr('ws.f215.cap_title')}</h3>
+            <h3>{tr('ws.f215.cap_card_title')}</h3>
             <button type="button" className="f215-btn pri" data-testid="hub-manage-skills" onClick={() => openWindow('F206')}>{tr('ws.f215.manage_skills')}</button>
           </div>
           <div className="f215-row" data-srow="chat_skills">
             <div className="f215-rt"><b>{tr('ws.f215.playbooks_title')}</b><span>{tr('ws.f215.playbooks_d')}</span></div>
             <div className="f215-rc">
               <span className="f215-pill ok">{tr('ws.f215.playbooks_pill')}</span>
-              <button type="button" className="f215-btn" onClick={() => openWindow('F206')}>{tr('ws.f215.manage_skills')}</button>
             </div>
           </div>
           <div className="f215-row" data-srow="in_agent">

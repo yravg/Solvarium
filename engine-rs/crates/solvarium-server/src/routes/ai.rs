@@ -974,7 +974,19 @@ pub(crate) fn apply_patch(cfg: &JsValue, patch: &JsValue) -> Result<JsValue, Fai
     Ok(JsValue::Obj(out))
 }
 
-pub(crate) async fn load_cfg(app: &App, acc: i64) -> Result<JsValue, Fail> {
+pub(crate) fn cfg_has_api_keys(cfg: &JsValue) -> bool {
+    let Some(JsValue::Obj(providers)) = cfg.get("providers") else {
+        return false;
+    };
+    providers.iter().any(|(_, v)| {
+        v.get("apiKey")
+            .is_some_and(|k| !k.string().trim().is_empty())
+    })
+}
+
+const PLAIN_PREFIX: &str = "plain:";
+
+async fn load_cfg(app: &App, acc: i64) -> Result<JsValue, Fail> {
     let row = app
         .db
         .call(move |t| {
@@ -988,22 +1000,29 @@ pub(crate) async fn load_cfg(app: &App, acc: i64) -> Result<JsValue, Fail> {
     let Some(r) = row else {
         return Ok(empty_cfg());
     };
+    let raw = r.text("cfg_enc");
+    if let Some(plain) = raw.strip_prefix(PLAIN_PREFIX) {
+        return jsvalue::parse(plain).map_err(|e| Fail::Internal(e.to_string()));
+    }
     let Some(key) = secret_key() else {
         return Ok(empty_cfg());
     };
-    let plain = open(&key, &r.text("cfg_enc"))
-        .ok_or_else(|| Fail::Internal("Could not decrypt ai_setup.".into()))?;
+    let plain =
+        open(&key, &raw).ok_or_else(|| Fail::Internal("Could not decrypt ai_setup.".into()))?;
     jsvalue::parse(&plain).map_err(|e| Fail::Internal(e.to_string()))
 }
 
 async fn store_cfg(app: &App, acc: i64, cfg: &JsValue) -> Result<(), Fail> {
-    let Some(key) = secret_key() else {
+    let enc = if let Some(key) = secret_key() {
+        seal(&key, &cfg.stringify()).map_err(Fail::Internal)?
+    } else if cfg_has_api_keys(cfg) {
         return Err(http(
             503,
             "Model keys cannot be stored: the server has no SCHEDMATE_AI_SECRET.",
         ));
+    } else {
+        format!("{PLAIN_PREFIX}{}", cfg.stringify())
     };
-    let enc = seal(&key, &cfg.stringify()).map_err(Fail::Internal)?;
     let at = migrate::iso_from_ms((app.clock)());
     app.db
         .call(move |t| {
@@ -2821,5 +2840,15 @@ mod tests {
         assert!(has_vision("anthropic", "anything"));
         assert!(has_vision("openai", "gpt-4.1-mini"));
         assert!(!has_vision("openai", "deepseek/deepseek-chat"));
+    }
+
+    #[test]
+    fn detects_api_keys_in_cfg() {
+        let no_keys =
+            jsvalue::parse(r#"{"providers":{"ollama":{"model":"qwen4","apiKey":""}}}"#).unwrap();
+        assert!(!cfg_has_api_keys(&no_keys));
+        let with_key =
+            jsvalue::parse(r#"{"providers":{"openai":{"apiKey":"sk-test-123"}}}"#).unwrap();
+        assert!(cfg_has_api_keys(&with_key));
     }
 }
