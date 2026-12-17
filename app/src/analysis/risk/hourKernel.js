@@ -52,6 +52,7 @@ export function hourKernelFor(net) {
   }
   const order = Int32Array.from(P.order);
   const ES = new Float64Array(n), EF = new Float64Array(n), RS = new Float64Array(n), pushed = new Uint8Array(n), DRV = new Int32Array(n), DTY = new Int8Array(n);
+  const dS = new Int32Array(n), dN = new Int32Array(n), dFrom = new Int32Array(m), dTyp = new Int8Array(m);
   const cStart = new Uint8Array(maxIn), cM = new Float64Array(maxIn), cP = new Int32Array(maxIn), cT = new Uint8Array(maxIn), cR = new Float64Array(maxIn);
   const touched = [], typed = [];
 
@@ -70,7 +71,8 @@ export function hourKernelFor(net) {
   const actOf = (a) => (a !== a ? null : a); // NaN → null (task has no actual date)
 
   function finish() {
-    ES.fill(NaN); EF.fill(NaN); RS.fill(NaN); pushed.fill(0); DRV.fill(-1); DTY.fill(-1);
+    ES.fill(NaN); EF.fill(NaN); RS.fill(NaN); pushed.fill(0); DRV.fill(-1); DTY.fill(-1); dN.fill(0);
+    let dPos = 0;
     for (let r = 0; r < n; r++) {
       const i = order[r], ty = typ[i];
       if (ty === 3 || ty === 4) continue; // LOE / WBS summary never drive
@@ -101,9 +103,15 @@ export function hourKernelFor(net) {
       if (efMin != null) { const back = c.startAt(Math.max(c.idx(efMin) - d, 0)); if (back > es) { es = back; startDriven = 0; } }
       if (cst) for (const k of cst) if (k.type === 'CS_MANDFIN') es = c.startAt(c.idx(c.snapFinish(k.t)) - d);
       for (let k = 0; k < nc; k++) if (cStart[k] ? startDriven && cM[k] === es : !startDriven && cM[k] === efMin) { DRV[i] = cP[k]; DTY[i] = cT[k]; break; }
+      dS[i] = dPos;
+      for (let k = 0; k < nc; k++) {
+        const tie = cStart[k] ? cM[k] === es : efMin != null && cM[k] === efMin && c.idx(efMin) >= d && c.startAt(c.idx(efMin) - d) === es;
+        if (tie) { dFrom[dPos] = cP[k]; dTyp[dPos++] = cT[k]; }
+      }
+      dN[i] = dPos - dS[i];
       if (isDone) {
         const ef = ty === 2 || efMin != null && !startDriven ? c.snapFinish(es) : es;
-        if (!(ef >= (ae ?? dd))) { ES[i] = as; EF[i] = ae ?? as; } else { ES[i] = es; EF[i] = ef; pushed[i] = 1; }
+        if (!(ef >= (ae ?? dd))) { ES[i] = as; EF[i] = ae ?? as; dN[i] = 0; } else { ES[i] = es; EF[i] = ef; pushed[i] = 1; }
         continue;
       }
       if (st[i] === 1) { // actual start stays; remaining work runs from the data date (retained logic keeps it behind its predecessors)
@@ -154,5 +162,6 @@ export function hourKernelFor(net) {
     ef: i => EF[i],
     drv: i => DRV[i],
     drvType: i => DTY[i],
+    drvs: i => { const out = [], s = dS[i], e = s + dN[i]; for (let q = s; q < e; q++) out.push(dFrom[q], dTyp[q]); return out; },
   };
 }

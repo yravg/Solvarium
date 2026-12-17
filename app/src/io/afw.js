@@ -280,9 +280,9 @@ export function readAcumenRiskResults(b) {
   const table = (t) => (t && t.Table) || null;
   const res = (r) => r && { deterministicDuration: r.DeterministicDuration, finish: table(r.Finish), start: table(r.Start), duration: table(r.Duration), totalFloat: table(r.TotalFloat), criticality: parts(r.Criticality), projectContribution: parts(r.ProjectDurationContribution), selfContribution: parts(r.SelfDurationContribution) };
   const ra = P.RiskAnalysis || {}, s = ra.Settings || {}, o = ra.Outputs || {};
-  const activities = new Map();
-  for (const a0 of P.ActivityList || []) { const a = deref(a0); if (a && a.RiskAnalysisResults) activities.set(deref(a.Id) ?? a.Id, res(a.RiskAnalysisResults)); }
-  return { iterations: o.IterationsRun ?? s.Iterations ?? null, seed: o.Seed ?? s.Seed ?? null, exposureAt: (s.Tornado && s.Tornado.CalculateRiskExposureAt) || null, project: res(P.RiskAnalysisResults), activities,
+  const activities = new Map(), activityIds = [];
+  for (const a0 of P.ActivityList || []) { const a = deref(a0), id = a ? deref(a.Id) ?? a.Id : null; activityIds.push(id); if (a && a.RiskAnalysisResults) activities.set(id, res(a.RiskAnalysisResults)); }
+  return { iterations: o.IterationsRun ?? s.Iterations ?? null, seed: o.Seed ?? s.Seed ?? null, exposureAt: (s.Tornado && s.Tornado.CalculateRiskExposureAt) || null, project: res(P.RiskAnalysisResults), activities, activityIds,
     register: riskRegister(deref(P.RiskRegister), deref) };
 }
 

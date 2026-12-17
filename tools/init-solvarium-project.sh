@@ -31,7 +31,7 @@ while (( $# > 0 )); do
   esac
 done
 
-mkdir -p "$TARGET/projects" "$TARGET/users" "$TARGET/exports" "$TARGET/tools"
+mkdir -p "$TARGET/projects" "$TARGET/users" "$TARGET/exports" "$TARGET/fixtures" "$TARGET/tools"
 
 if [[ ! -d "$TARGET/.git" ]]; then
   git -C "$TARGET" init -b main
@@ -64,6 +64,9 @@ cat > "$TARGET/.gitattributes" <<'EOF'
 *.p6xml filter=lfs diff=lfs merge=lfs -text
 *.xlsx filter=lfs diff=lfs merge=lfs -text
 *.xlsm filter=lfs diff=lfs merge=lfs -text
+*.docx filter=lfs diff=lfs merge=lfs -text
+*.afw filter=lfs diff=lfs merge=lfs -text
+*.riskoutputs filter=lfs diff=lfs merge=lfs -text
 *.ifc filter=lfs diff=lfs merge=lfs -text
 *.pdf filter=lfs diff=lfs merge=lfs -text
 *.zip filter=lfs diff=lfs merge=lfs -text

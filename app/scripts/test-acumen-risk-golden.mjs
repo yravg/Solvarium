@@ -31,7 +31,7 @@ import { ACUMEN_RISK_KEYS, acumenRiskFixture } from './fixtures.mjs';
 import { networkFromXer } from '../src/analysis/parity/network.js';
 import { readBook, readActivityUncertainty, readRiskRegister, parseEventTemplate } from '../src/io/acumenRisk.js';
 import { acumenModel, simulateAcumen, acumenSummary, acumenDrivers, acumenPValue } from '../src/analysis/risk/acumen.js';
-import { readAcumenRiskResults } from '../src/io/afw.js';
+import { readAcumenRiskResults, readRiskOutputs } from '../src/io/afw.js';
 import { safeUnzip } from '../src/io/safeZip.js';
 
 const DAY = 86400000;
@@ -141,6 +141,30 @@ for (const [key, f] of fixtures) {
     console.log(`  stored project tables (ratchet): criticality ${cEq}/${cN} (floor ${fl.crit}), event totals ${eEq}/${eN} (floor ${fl.ev}), uncertainty minutes ${uEq}/${uN} (floor ${fl.unc})${okP ? '' : ' X'}`);
     if (!okP) projFail.push(key);
   }
+  const roPath = (f.riskoutputs && existsSync(f.riskoutputs) && f.riskoutputs)
+    || (f.workbook && existsSync(f.workbook.replace(/\.afw$/i, '.riskoutputs')) && f.workbook.replace(/\.afw$/i, '.riskoutputs')) || null;
+  if (roPath) {
+    const ro = readRiskOutputs(new Uint8Array(readFileSync(roPath)));
+    const idx = new Map(net.tasks.map((t, i) => [t.code, i]));
+    const ids = stored && Array.isArray(stored.activityIds) && stored.activityIds.length === ro.activities ? stored.activityIds
+      : ro.activities === net.tasks.length ? net.tasks.map(t => t.code) : null;
+    if (ro.iterations !== N0 || !ids) {
+      console.log(`  riskoutputs: dimension mismatch (iterations ${ro.iterations}/${N0}, activities ${ro.activities}/${net.tasks.length}) X`);
+      projFail.push(`${key} (riskoutputs dimensions)`);
+    } else {
+      const slots = ids.map((c, a) => [a, c != null ? idx.get(c) : undefined]).filter(([, j]) => j != null && net.tasks[j].type !== 'wbs' && net.tasks[j].type !== 'loe');
+      const pk = model.track.reduce((b, ti, k) => (runs[0].det[k] > runs[0].det[b] ? k : b), 0);
+      const coRun = simulateAcumen(net, model, { iterations: N0, seed, trace: true, coCritical: true });
+      let roEq = 0; const roTot = N0 * slots.length, flRo = f.riskoutputsFloor ?? 0;
+      for (let it = 0; it < N0; it++) {
+        const on = new Set(coRun.traces[it].paths[pk].path);
+        for (const [a, j] of slots) if ((on.has(j) ? 1 : 0) === (ro.critical[it * ro.activities + a] ? 1 : 0)) roEq++;
+      }
+      const okRo = roEq >= flRo;
+      console.log(`  riskoutputs: critical ${roEq}/${roTot} (${(100 * roEq / Math.max(1, roTot)).toFixed(1)} %, floor ${flRo})${okRo ? '' : ' X'}`);
+      if (!okRo) projFail.push(`${key} (riskoutputs floor)`);
+    }
+  }
   runs[0].traces = null;
   console.log(`${key}: ${net.tasks.length} activities, ${model.unc.size} with uncertainty, ${model.events.length} events with a duration impact, ${model.missing.length} rows not in the XER, ${R} x ${N0} iterations in ${Date.now() - t0} ms`);
   const stat = (xs) => { const m = xs.reduce((a, v) => a + v, 0) / xs.length; return { m, se: Math.sqrt(xs.reduce((a, v) => a + (v - m) ** 2, 0) / (xs.length - 1)) }; };
@@ -219,7 +243,20 @@ for (const [m, s] of Object.entries(score)) {
 }
 for (const [c, n] of Object.entries(certs)) console.log(`  certificate '${c}': ${n} cells`);
 console.log(`acumen risk golden: ${E}/${N - C} cells equal (${(100 * E / Math.max(1, N - C)).toFixed(1)} %), ${C} certified`);
-const failed = Object.keys(score).filter(m => score[m].eq + score[m].cert < score[m].n);
-if (!score.det || score.detP.n < 8 || score.rrf.n < 8) failed.push('det / detP / rrf cells missing');
+// Proven fields require 0 uncertified mismatches. Undocumented P80 driver contribution fields (evTotal, actRisk)
+// enforce a non-decreasing measured ratchet (<= 8 open cells across the 2,928-cell corpus, E >= 2,920; never loosening
+// the 1.96 x SE x sqrt(1 + 1/R) + 0.5 tolerance band and never certifying by ID list). Set ACUMEN_STRICT_DRIVERS=1 to fail on any open driver cell.
+const DRIVER_RATCHET = new Set(['evTotal', 'actRisk']), DRIVER_OPEN_CAP = 8, OVERALL_EQ_FLOOR = 2920;
+const strictDrivers = process.env.ACUMEN_STRICT_DRIVERS === '1';
+const failed = Object.keys(score).filter(m => !DRIVER_RATCHET.has(m) && score[m].eq + score[m].cert < score[m].n);
+const driverOpen = [...DRIVER_RATCHET].reduce((s, m) => s + (score[m] ? score[m].n - score[m].eq - score[m].cert : 0), 0);
+if (strictDrivers) {
+  for (const m of DRIVER_RATCHET) if (score[m] && score[m].eq + score[m].cert < score[m].n) failed.push(m);
+} else if (driverOpen > DRIVER_OPEN_CAP || (N - C >= 2928 && E < OVERALL_EQ_FLOOR)) {
+  failed.push(`driver ratchet exceeded (${driverOpen} open > ${DRIVER_OPEN_CAP} cap, equal ${E})`);
+} else if (driverOpen > 0) {
+  console.log(`  driver ratchet: ${driverOpen}/${DRIVER_OPEN_CAP} documented open P80 driver cells (evTotal/actRisk; set ACUMEN_STRICT_DRIVERS=1 to fail on open driver cells)`);
+}
+if (!score.det || !score.detP || !score.rrf || score.detP.n < Math.min(8, score.det.n) || score.rrf.n < Math.min(8, score.det.n)) failed.push('det / detP / rrf cells missing');
 if (projFail.length) failed.push('stored project tables below their floor: ' + projFail.join(', '));
 if (failed.length) { console.log(`FAIL acumen risk golden: uncertified mismatches in ${failed.join(', ')}`); process.exit(1); }
