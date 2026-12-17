@@ -14,6 +14,8 @@ crate-type = ["cdylib", "rlib"]
 workspace = true
 
 [dependencies]
+base64 = "0.22"
+solvarium-core = { path = "../solvarium-core" }
 solvarium-cpm = { path = "../solvarium-cpm" }
 solvarium-p6-cpm = { path = "../solvarium-p6-cpm" }
 solvarium-sprj = { path = "../solvarium-sprj" }
