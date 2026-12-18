@@ -195,7 +195,7 @@ export default class App extends React.Component {
     const reopen = () => (sampleE ? Promise.resolve() : this.projLoad()).then(rows => {
       if (!rows) return;
       if (boot.source === 'url') return;
-      if (boot.source === 'session') {
+      if (boot.source === 'session' && !(demoSandbox && !linked)) {
         const hit = rows.find(p => (boot.projectId != null && p.id === boot.projectId) || (boot.projectCode && p.code === boot.projectCode));
         if (hit) {
           const cid = (boot.cutoffId != null && hit.cutoffs.some(x => x.id === boot.cutoffId))

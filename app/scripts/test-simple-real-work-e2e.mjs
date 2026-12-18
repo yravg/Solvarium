@@ -7,9 +7,13 @@
 //   - 1-Page Boss/Client Status Pack (RAG, Top 3 Risks, Milestones, SVG S-Curve, 3W Look-Ahead, Copy for Excel, Ask Skedy F217 bridge)
 // Usage: BASE_URL=http://127.0.0.1:4178 node app/scripts/test-simple-real-work-e2e.mjs
 import { chromium } from 'playwright';
+import { existsSync } from 'node:fs';
+import { spawn } from 'node:child_process';
+import { createServer } from 'node:net';
+import path from 'node:path';
 
-const BASE_URL = (process.env.BASE_URL || 'http://127.0.0.1:4178').replace(/\/$/, '');
-const DEMO_URL = process.env.DEMO_URL || `${BASE_URL}/demo`;
+let BASE_URL = (process.env.BASE_URL || '').replace(/\/$/, '');
+let DEMO_URL = process.env.DEMO_URL || (BASE_URL ? `${BASE_URL}/demo` : '');
 
 let pass = 0;
 let fail = 0;
@@ -40,6 +44,7 @@ async function checkOverflow(page, label) {
 
 async function runViewport(browser, vp) {
   const ctx = await browser.newContext({ viewport: { width: vp.w, height: vp.h }, ignoreHTTPSErrors: true });
+  await ctx.addInitScript(() => { try { localStorage.setItem('solv.plannerOnboarding.v1', JSON.stringify({ welcomeDismissed: true, checklistOpen: false, checklistMinimized: true })); } catch {} });
   const page = await ctx.newPage();
   const pageErrors = [];
   const consoleErrors = [];
@@ -223,12 +228,32 @@ async function runViewport(browser, vp) {
   await ctx.close();
 }
 
+async function ensureLocalServer() {
+  if (BASE_URL) return null;
+  const appDir = path.resolve(import.meta.dirname, '..');
+  if (!existsSync(path.join(appDir, 'dist', 'index.html'))) {
+    console.log('SKIP  simple-real-work-e2e: app/dist missing (run npm run build or set BASE_URL)');
+    process.exit(0);
+  }
+  const port = await new Promise((res) => { const s = createServer().listen(0, () => { const p = s.address().port; s.close(() => res(p)); }); });
+  const srv = spawn(process.execPath, [path.join(appDir, 'node_modules/vite/bin/vite.js'), 'preview', '--host', '127.0.0.1', '--port', String(port), '--strictPort'], { cwd: appDir, stdio: 'ignore' });
+  BASE_URL = `http://127.0.0.1:${port}`;
+  DEMO_URL = `${BASE_URL}/demo`;
+  for (let i = 0; i < 40; i++) {
+    try { const r = await fetch(BASE_URL + '/'); if (r.ok) break; } catch { /* wait */ }
+    await new Promise((r) => setTimeout(r, 250));
+  }
+  return srv;
+}
+
+const srv = await ensureLocalServer();
 const browser = await chromium.launch({ headless: true });
 try {
   await runViewport(browser, { w: 1790, h: 1000, primary: true });
   await runViewport(browser, { w: 1280, h: 800, primary: false });
 } finally {
   await browser.close();
+  if (srv) srv.kill();
 }
 
 console.log(`simple-real-work-e2e: ${pass} passed, ${fail} failed`);

@@ -99,5 +99,5 @@ Baseline `npm run test:fast` had `44` failures out of `762` suites.
 
 ### Remaining Open Items (Pre-Existing / Cross-Track Follow-ups)
 - `public-landing-e2e` (1/26: `hasCalcReport: true` on revisit #1 after F9 opened F10 in PR `#136`) and `layout-popover-e2e` (`switch-construction` testid removed by PR `#112` `ProjectSwitcher`).
-- `dead` (2 pre-today items from PR `#112`: `src/workspace/quick/DocTabs.jsx`, `src/projects/ProjectsTab.jsx:VersionPicker`), `shell` (`App.jsx` 829 lines vs 800 cap), `clean-room-demos` (`BUN4` mention in `docs/specs/agent-hub-revamp.md`).
+- `dead` (2 pre-today items from PR `#112`: `src/workspace/quick/DocTabs.jsx`, `src/projects/ProjectsTab.jsx:VersionPicker`), `shell` (`App.jsx` 829 lines vs 800 cap), `clean-room-demos` (forbidden client marker in `docs/specs/agent-hub-revamp.md`).
 - Environment-local & pre-existing cross-track suites (`simple-real-work-e2e`, `planner-guides-e2e` local port `:4189` — passes 19/19 against live desk, `surface`, `home-tab`, `home-starts`, `home-drop`, `did-update`, `nav-mode`, `ws-c03`, `ws-c07`, `ws-c08`, `ws-c10`, `ws-w2`, `ws-w3`, `workspace`, `p6-crud-bridge`, `bridge-rs`, `agent-apply`, `agent-hub-e2e`, `analysis-risk`, `acceptance`, `cli-chat`, `product-names`, `deploy`).
