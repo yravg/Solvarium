@@ -5,6 +5,7 @@ import { dayGridPlan } from '../logic/dayGridCalc.js';
 import { dgResultModel } from '../logic/dgResult.js';
 import { effectiveReview } from '../logic/critThreshold.js';
 import { showInGantt, Chip, Btn, Sec, Tabs, signed } from './c04kit.jsx';
+import { formatDurationDays } from '../../util/durationFormat.js';
 
 const CAP = 200; // rows drawn; Show in Gantt still selects every activity
 
@@ -34,7 +35,7 @@ export default function F10DgResult({ api, last, aborted, abortRows = [], good, 
   const m = dgResultModel({ project: p, cpm: app.baseline, dg, drag: floats ? app.dragTable('cpm') : null, floats });
   if (!m) return null;
   const dir = t(m.mode.backward ? 'ws.opts.lb_bwd' : 'ws.opts.lb_fwd'), type = m.mode.alap ? 'ALAP' : 'ASAP';
-  const tfText = (r) => (r.tf == null ? '—' : r.tf < 0 ? t('ws.calc.dg_behind', { n: signed(r.tf) }) : t('ws.calc.dg_wd', { n: r.tf }));
+  const tfText = (r) => (r.tf == null ? '—' : r.tf < 0 ? t('ws.calc.dg_behind', { n: signed(r.tf) }) : formatDurationDays(r.tf));
   const shown = m.rows.slice(0, CAP), late = m.bold === 'late', B = (on, v) => (on ? <b>{v}</b> : v);
   const kpi = (k, v, id) => <div className="c4-kpi" data-testid={'f10-dg-' + id}><span>{t('ws.calc.dg_' + k)}</span><b>{v}</b></div>;
   return (
@@ -43,7 +44,7 @@ export default function F10DgResult({ api, last, aborted, abortRows = [], good, 
         {kpi('mode', t('ws.calc.dg_mode_text', { dir, type }), 'mode')}
         {m.target != null ? kpi('target', fmt(Math.max(0, m.target - 1)), 'target') : null}
         {kpi('finish', fmt(m.finish), 'finish')}
-        {m.margin != null ? <div className="c4-kpi" data-testid="f10-dg-margin"><span>{t('ws.calc.dg_margin')}</span><b className={m.margin < 0 ? 'c4-bad' : ''}>{t('ws.calc.dg_wd', { n: signed(m.margin) })}</b></div> : null}
+        {m.margin != null ? <div className="c4-kpi" data-testid="f10-dg-margin"><span>{t('ws.calc.dg_margin')}</span><b className={m.margin < 0 ? 'c4-bad' : ''}>{formatDurationDays(m.margin, { signed: true })}</b></div> : null}
         {kpi('critical', t('ws.calc.dg_critical_n', { k: m.critical, n: m.total }), 'critical')}
       </div>
       <Tabs tabs={[{ v: 'dg-act', label: t('ws.calc.dg_tab_act') }, { v: 'dg-sum', label: t('ws.calc.dg_tab_sum') }, { v: 'dg-warn', label: t('ws.calc.dg_tab_warn') + (m.negative.length ? ' ' + m.negative.length : '') }]} value={tab} onChange={setTab} />
@@ -54,10 +55,10 @@ export default function F10DgResult({ api, last, aborted, abortRows = [], good, 
             <thead><tr>{COLS.map(c => <th key={c} className={numCol(c)}>{t('ws.calc.dg_c_' + c)}</th>)}</tr></thead>
             <tbody>{shown.map(r => (
               <tr key={r.id} data-testid={'f10-dg-row-' + r.id} style={r.critical ? { boxShadow: 'inset 3px 0 0 #A83F1C' } : undefined}>
-                <td><b>{r.id}</b></td><td>{r.name}</td><td className="n">{r.dur}</td>
+                <td><b>{r.id}</b></td><td>{r.name}</td><td className="n">{formatDurationDays(r.dur)}</td>
                 <td className="c4-mono">{B(!late, fmt(r.es))}</td><td className="c4-mono">{B(!late, fmt(r.ef))}</td><td className="c4-mono">{B(late, fmt(r.ls))}</td><td className="c4-mono">{B(late, fmt(r.lf))}</td>
                 <td className={'n' + (r.tf != null && r.tf < 0 ? ' c4-bad' : '')} data-testid={'f10-dg-tf-' + r.id}>{tfText(r)}</td>
-                <td className="n">{r.drag == null ? '—' : r.drag + ' d'}</td>
+                <td className="n">{formatDurationDays(r.drag)}</td>
                 <td><Chip kind={r.critical ? 'bad' : 'na'}>{r.critical ? '× ' : '− '}{t(r.critical ? 'ws.calc.dg_crit' : 'ws.calc.dg_notcrit')}</Chip></td>
               </tr>))}</tbody>
           </table>

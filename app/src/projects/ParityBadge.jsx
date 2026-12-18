@@ -1,5 +1,6 @@
 import React from 'react';
 import { tr } from '../i18n/index.js';
+import TermPopover from '../help/TermPopover.jsx';
 
 // The five parity states of a stored version (Assurance · Parity): Passed, Failed with N mismatches,
 // Stale, Not checked, Not applicable. `parity` is the cutoff's recorded result (store.readParity shape).
@@ -19,8 +20,9 @@ export default function ParityBadge({ parity, applicable = true, onClick, testid
   if (label) p.text = label; // header wording (T-18-12): 'P6 parity: passed' / 'Parity not passed'
   const title = parity && parity.reason ? parity.reason : undefined;
   const body = <><span style={{ display: 'inline-block', width: 7, height: 7, borderRadius: 4, background: p.color, marginRight: 5 }} />{p.text}</>;
-  const style = { display: 'inline-flex', alignItems: 'center', fontSize: 11, color: p.color, whiteSpace: 'nowrap', background: 'none', border: 0, padding: 0, font: 'inherit', cursor: onClick ? 'pointer' : 'default' };
-  return onClick
-    ? <button type="button" data-testid={testid} data-state={p.key} title={title} style={style} onClick={onClick}>{body}</button>
-    : <span data-testid={testid} data-state={p.key} title={title} style={style}>{body}</span>;
+  const style = { display: 'inline-flex', alignItems: 'center', fontSize: 'var(--fs-xs)', color: p.color, whiteSpace: 'nowrap', background: 'none', border: 0, padding: 0, fontFamily: 'inherit', cursor: onClick ? 'pointer' : 'default' };
+  const el = onClick
+    ? <button type="button" data-testid={testid} data-state={p.key} style={style} onClick={onClick}>{body}</button>
+    : <span data-testid={testid} data-state={p.key} tabIndex={0} style={style}>{body}</span>;
+  return <TermPopover term="p6_date_check" meaning={title || undefined} testid={testid}>{el}</TermPopover>;
 }

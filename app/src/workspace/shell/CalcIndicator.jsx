@@ -6,6 +6,7 @@ import { calcState, indicatorModel, incrementalOf } from '../logic/calcState.js'
 import { autoRecalcOf } from '../../state/workspace.js';
 import { openGlossaryDrawer } from '../../help/plannerGlossaryCore.js';
 import { openGuideById } from '../../help/plannerGuidesMap.js';
+import TermPopover from '../../help/TermPopover.jsx';
 
 const hms = (at) => { const d = new Date(at); const p = (n) => String(n).padStart(2, '0'); return p(d.getHours()) + ':' + p(d.getMinutes()) + ':' + p(d.getSeconds()); };
 const hm = (at) => { const d = new Date(at); const p = (n) => String(n).padStart(2, '0'); return p(d.getHours()) + ':' + p(d.getMinutes()); };
@@ -54,14 +55,18 @@ export default function CalcIndicator({ app }) {
           <i className="dot" />{tr('ws.sb.calc_none')}
         </button>
       )}
-      <button type="button" className="it lnk" data-testid="ws-sb-auto" aria-pressed={auto} title={tr('ws.sb.calc_auto_title')} style={{ border: 0, background: 'none', font: 'inherit', color: 'inherit', cursor: 'pointer', opacity: auto ? 1 : 0.6 }} onClick={toggle}>
-        {tr('ws.sb.calc_auto')} {auto ? tr('ws.sb.calc_on') : tr('ws.sb.calc_off')}
-      </button>
-      <span ref={box} style={{ display: 'inline-flex' }}>
-        <button type="button" className={'it lnk ws-incr' + (m.incrActive ? '' : ' inactive')} data-testid="ws-sb-incr" data-state={m.incrActive ? 'on' : incr ? 'inactive' : 'off'} aria-pressed={incr} aria-haspopup="dialog" aria-expanded={pop ? 'true' : 'false'}
-          title={incr && !auto ? tr('ws.sb.incr_inactive') : tr('ws.sb.incr_title')} onClick={(e) => { const r = e.currentTarget.getBoundingClientRect(); setPop(x => (x ? false : { x: Math.max(8, Math.min(r.left, window.innerWidth - 332)), y: window.innerHeight - r.top + 6 })); }}>
-          {tr('ws.sb.incr')} {incr ? tr('ws.sb.calc_on') : tr('ws.sb.calc_off')} <span className="nw">{tr('ws.bar.new')}</span>
+      <TermPopover term="auto-recalc" app={app} testid="ws-sb-auto">
+        <button type="button" className="it lnk" data-testid="ws-sb-auto" aria-pressed={auto} style={{ border: 0, background: 'none', fontFamily: 'inherit', fontSize: 'inherit', color: 'inherit', cursor: 'pointer', opacity: auto ? 1 : 0.6 }} onClick={toggle}>
+          {tr('ws.sb.calc_auto')} {auto ? tr('ws.sb.calc_on') : tr('ws.sb.calc_off')}
         </button>
+      </TermPopover>
+      <span ref={box} style={{ display: 'inline-flex' }}>
+        <TermPopover term="incremental" app={app} testid="ws-sb-incr">
+          <button type="button" className={'it lnk ws-incr' + (m.incrActive ? '' : ' inactive')} data-testid="ws-sb-incr" data-state={m.incrActive ? 'on' : incr ? 'inactive' : 'off'} aria-pressed={incr} aria-haspopup="dialog" aria-expanded={pop ? 'true' : 'false'}
+            onClick={(e) => { const r = e.currentTarget.getBoundingClientRect(); setPop(x => (x ? false : { x: Math.max(8, Math.min(r.left, window.innerWidth - 332)), y: window.innerHeight - r.top + 6 })); }}>
+            {tr('ws.sb.incr')} {incr ? tr('ws.sb.calc_on') : tr('ws.sb.calc_off')} <span className="nw">{tr('ws.bar.new')}</span>
+          </button>
+        </TermPopover>
         {pop ? (
           <div className="ws-act ws-incr-pop" style={{ left: pop.x, bottom: pop.y, right: 'auto' }} role="dialog" aria-label={tr('ws.sb.incr_hd')} data-testid="ws-incr-pop">
             <div className="hd"><b>{tr('ws.sb.incr_hd')}</b></div>

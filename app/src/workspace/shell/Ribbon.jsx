@@ -25,6 +25,7 @@ import { StartDate } from '../../views/KpiStrip.jsx';
 import { useFuse, fuseOn } from '../logic/fusePref.js';
 import { openGlossaryDrawer } from '../../help/plannerGlossaryCore.js';
 import { openGuideById } from '../../help/plannerGuidesMap.js';
+import TermPopover from '../../help/TermPopover.jsx';
 import { useRibbonPref, setRibbon, setPeek } from '../logic/ribbonPref.js';
 import { getPanels } from '../logic/panels.js';
 import { usePanels } from './adapter.js';
@@ -195,14 +196,25 @@ export function MetaBar({ app, v }) {
   return (
     <div className="hdr-meta">
       <StartDate v={v} />
-      <span className="st tchip" data-testid="hdr-status" title={[v.refChip || v.engineStatus, tr('ws.kpi.stages_tip')].filter(Boolean).join(' — ')}>
-        <button type="button" onClick={() => openGuideById(app, /BASELINE/i.test(String(v.statusText || '')) ? 'baselines-and-compare' : 'schedule-f9-critical-path')} title={tr('ws.kpi.stages_tip')} style={{ border: 0, background: 'none', padding: 0, color: 'inherit', fontFamily: 'inherit', fontSize: 'inherit', cursor: 'pointer' }}>{v.statusText}</button>
+      <span className="st tchip" data-testid="hdr-status">
+        <TermPopover term={/BASELINE/i.test(String(v.statusText || '')) ? 'baseline' : 'cpm'} app={app} testid="hdr-status-stage">
+          <button type="button" onClick={() => openGuideById(app, /BASELINE/i.test(String(v.statusText || '')) ? 'baselines-and-compare' : 'schedule-f9-critical-path')} style={{ border: 0, background: 'none', padding: 0, color: 'inherit', fontFamily: 'inherit', fontSize: 'inherit', cursor: 'pointer' }}>{v.statusText}</button>
+        </TermPopover>
         {v.stages.length > 1 ? (
-          <span className="stages" data-testid="stages" title={tr('ws.kpi.stages_tip')}>
-            {v.stages.slice(1).map(g => <React.Fragment key={g.key}><span className="arr">{'·'}</span><button type="button" className={g.on ? 'on' : g.done ? 'done' : ''} title={g.key === 's1' ? tr('ws.kpi.stage_leveled_tip') : g.key === 's2' ? tr('ws.kpi.stage_optimized_tip') : tr('ws.kpi.stage_cpm_tip')} onClick={() => openGlossaryDrawer(g.key === 's0' ? 'Critical Path' : 'Leveling')} style={{ border: 0, background: 'none', padding: 0, color: 'inherit', fontFamily: 'inherit', fontSize: 'inherit', cursor: 'pointer' }}>{g.label}</button></React.Fragment>)}
+          <span className="stages" data-testid="stages">
+            {v.stages.slice(1).map(g => (
+              <React.Fragment key={g.key}>
+                <span className="arr">{'·'}</span>
+                <TermPopover term={g.key === 's1' ? 'leveling' : g.key === 's2' ? 'optimized' : 'cpm'} app={app} testid={'hdr-stage-' + g.key}>
+                  <button type="button" className={g.on ? 'on' : g.done ? 'done' : ''} onClick={() => openGlossaryDrawer({ query: g.key === 's0' ? 'Critical Path' : 'Leveling' })} style={{ border: 0, background: 'none', padding: 0, color: 'inherit', fontFamily: 'inherit', fontSize: 'inherit', cursor: 'pointer' }}>{g.label}</button>
+                </TermPopover>
+              </React.Fragment>
+            ))}
           </span>
         ) : null}
-        <button type="button" data-testid="hdr-status-help" aria-label="Explain schedule stages (Guide 14 & 15)" title="Open Guide 14 (F9 CPM) & Guide 15 (Baselines)" onClick={() => openGuideById(app, 'schedule-f9-critical-path')} style={{ border: 0, background: 'none', padding: '0 0 0 4px', color: 'inherit', opacity: 0.8, fontFamily: 'inherit', fontSize: 'inherit', cursor: 'pointer' }}>?</button>
+        <TermPopover term="cpm" app={app} testid="hdr-status-help">
+          <button type="button" data-testid="hdr-status-help" aria-label="Explain schedule stages (Guide 14 & 15)" onClick={() => openGuideById(app, 'schedule-f9-critical-path')} style={{ border: 0, background: 'none', padding: '0 0 0 4px', color: 'inherit', opacity: 0.8, fontFamily: 'inherit', fontSize: 'inherit', cursor: 'pointer' }}>?</button>
+        </TermPopover>
       </span>
       {v.replaying && !v.simVisible ? <button type="button" className="st tchip" data-testid="hdr-skip-replay" onClick={v.onSkipPhase}>{tr('shell.level_skip')}</button> : null}
       {v.spider ? <ProfileChip s={v.spider} open={v.calcOpen} onToggle={v.onCalcToggle} full />

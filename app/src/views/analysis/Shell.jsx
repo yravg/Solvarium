@@ -6,6 +6,7 @@ import { healthInput } from '../../agent/dcma.js';
 import { AREAS, ANALYSIS_TABS } from '../../analysis/context.js';
 import { REGISTRY, loadArea, loadAllAreas } from './areas.lazy.js';
 import { tr, useLocale } from '../../i18n/index.js';
+import TermPopover from '../../help/TermPopover.jsx';
 import { LazyBody } from '../../workspace/shell/LazyBody.jsx';
 import { Skeleton } from '../../design/ui/index.jsx';
 
@@ -60,13 +61,18 @@ function SubStrip({ ctx, Comp, home }) {
 function ParityBanner({ ctx }) {
   const p = ctx.parity;
   if (!p || p.state === 'passed' || !ANALYSIS_TABS.includes(ctx.tab) || (ctx.tab === 'assurance' && ctx.sub === 'parity')) return null;
-  const text = p.state === 'failed' ? tr('shell.parity_banner_failed', { rev: p.rev, n: p.mismatches ?? '?' })
-    : tr('shell.parity_banner_other', { rev: p.rev, state: tr('shell.parity_state_' + (['rejected', 'loop'].includes(p.state) ? p.state : 'unknown')) });
+  const revClean = String(p.rev || '').replace(/\s*\(not saved\)\s*/i, ' — unsaved').trim();
+  const stateTxt = tr('shell.parity_state_' + (['rejected', 'loop'].includes(p.state) ? p.state : 'unknown'));
+  const text = p.state === 'failed'
+    ? tr('shell.parity_banner_failed', { rev: revClean, n: p.mismatches ?? '?' })
+    : tr('shell.parity_banner_other', { rev: revClean, state: stateTxt });
   return (
-    <div role="status" data-testid="parity-banner" style={{ display: 'flex', alignItems: 'center', gap: 10, margin: '8px 14px 0', padding: '6px 10px', border: '1px solid var(--warn-line)', borderRadius: 6, background: 'var(--card)', fontSize: 11.5, lineHeight: 1.5, color: 'var(--warn-ink)' }}>
+    <div role="status" data-testid="parity-banner" style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: 10, margin: '8px 14px 0', padding: '6px 10px', border: '1px solid var(--warn-line)', borderRadius: 6, background: 'var(--card)', fontSize: 'var(--fs-xs)', lineHeight: 1.5, color: 'var(--warn-ink)' }}>
       <span style={{ width: 7, height: 7, borderRadius: '50%', background: 'var(--warn)', flex: 'none' }} />
-      <span style={{ flexGrow: 1, minWidth: 0 }}>{text}</span>
-      {ctx.go ? <button type="button" className="btn ghost sm" onClick={() => ctx.go('assurance', 'parity')}>{tr('shell.open_parity')}</button> : null}
+      <span title={text} style={{ flexGrow: 1, minWidth: 0, whiteSpace: 'normal', overflowWrap: 'break-word' }}>{text}{' '}</span>
+      <TermPopover term="p6_date_check" testid="parity-banner-help">
+        <button type="button" className="btn ghost sm" data-testid="parity-banner-why" onClick={() => ctx.go && ctx.go('assurance', 'parity')}>{tr('shell.open_parity')}</button>
+      </TermPopover>
     </div>
   );
 }

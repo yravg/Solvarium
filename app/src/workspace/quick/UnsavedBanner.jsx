@@ -27,7 +27,7 @@ export default function UnsavedBanner({ app }) {
   const what = a ? (n === 1 ? tr('ws.sv.st_unsaved1') : tr('ws.sv.st_unsaved', { n })) : tr('ws.sv.bn_new');
   return (
     <div className="ws-unsaved" role="status" data-testid="unsaved-banner">
-      <G n="save" s={14} /><span>{what}: {tr(kept ? 'ws.sv.bn_kept' : 'ws.sv.bn_lost')}</span>
+      <G n="save" s={14} /><span>{what}: {tr(kept ? 'ws.sv.bn_kept' : 'ws.sv.bn_lost')}.{' '}</span>
       <button type="button" className="btn" data-testid="unsaved-banner-save" disabled={busy} title={a ? tr('ws.sv.save_t') : tr('ws.sv.save_new_t')} onClick={save}>{tr('ws.sv.bn_save')}</button>
     </div>
   );

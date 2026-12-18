@@ -12,6 +12,7 @@
 import { versionLabel, nextPeriod, serializeProject, reviveProject, isDemoGalleryProject, latestCutoff } from '../../projects/store.js';
 import { projectToSpiderTabText } from '../../io/spider.js';
 import { bestEffort } from '../../util/safe.js';
+import { BACKUP_BUDGET_BYTES, pruneLocalBackupBudget } from '../../util/storageMigrate.js';
 import { saveRefusal } from './editions.js';
 
 export const FORMAT = 1;
@@ -215,7 +216,9 @@ const AUTO = 'airl.ws.F05.auto.';
 export const autoKey = (id) => AUTO + String(id);
 // { project (engine project), startDate, edits, labels: [last step labels] } -> true when written
 export function autoSave(storage, id, { project, startDate = null, edits = 0, labels = [], at = Date.now() }) {
-  return atomicSet(storage, autoKey(id), JSON.stringify({ v: 1, at, edits, labels: labels.slice(-5), startDate, project: serializeProject(project) }));
+  const ok = atomicSet(storage, autoKey(id), JSON.stringify({ v: 1, at, edits, labels: labels.slice(-5), startDate, project: serializeProject(project) }));
+  if (ok) pruneLocalBackupBudget(storage);
+  return ok;
 }
 export function readAutoSave(storage, id) { try { const r = JSON.parse(storage.getItem(autoKey(id)) || 'null'); return r && r.v === 1 && r.edits > 0 ? r : null; } catch { return null; } }
 export function clearAutoSave(storage, id) { try { storage.removeItem(autoKey(id)); storage.removeItem(autoKey(id) + '.tmp'); } catch { /* blocked storage */ } }
@@ -237,6 +240,20 @@ export function makeBackup(storage, { pid, code, cid, ver, label, project, start
     const auto = item.trigger === 'autosave';
     const drop = idx.items.filter(x => x.pid === pid && (x.trigger === 'autosave') === auto).sort((a, b) => b.at - a.at || b.id - a.id).slice(auto ? Math.max(1, autoMax | 0) : capOf(backupMax));
     idx.items = idx.items.filter(x => !drop.includes(x));
+    // total byte budget across all local backups (always keeping the newly written backup)
+    const byNew = [...idx.items].sort((a, b) => (b.id === item.id ? 1 : a.id === item.id ? -1 : (b.at - a.at || b.id - a.id)));
+    let usedBytes = 0;
+    const keepBudget = [];
+    for (const x of byNew) {
+      const sz = x.bytes || 0;
+      if (x.id === item.id || usedBytes + sz <= BACKUP_BUDGET_BYTES) {
+        keepBudget.push(x);
+        usedBytes += sz;
+      } else {
+        drop.push(x);
+      }
+    }
+    idx.items = keepBudget;
     storage.setItem(BAK, JSON.stringify(idx)); // the index first: a failure below never leaves an index row without its payload
     for (const old of drop) { try { storage.removeItem(BAK + '.' + old.id); } catch (e) { bestEffort('backups: an orphan payload only costs space')(e); } }
     return item;

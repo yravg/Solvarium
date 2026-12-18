@@ -177,8 +177,19 @@ function HelpMenu({ app, compact }) {
   React.useEffect(() => open ? dismissOn(document, (t) => !!(root.current && root.current.contains(t)), (why) => { setOpen(false); if (why === 'esc' && btn.current) btn.current.focus(); }) : undefined, [open]);
   const pick = (fn) => () => { setOpen(false); if (fn) fn(); };
   const tourId = app && app.state && app.state.tab === 'gantt' ? 'gantt' : app && app.state && app.state.tab === 'data' ? 'data' : 'home';
+  const isDemo = typeof window !== 'undefined' && (!!window.__SOLV_DEMO__ || (window.location && /^\/demo(\/|$)/.test(window.location.pathname)));
   return (
-    <div ref={root} style={{ position: 'relative' }}>
+    <div ref={root} style={{ position: 'relative', display: 'inline-flex', alignItems: 'center', gap: 4 }}>
+      {isDemo && app && app.wsOpen ? (
+        <>
+          <button type="button" onClick={() => app.wsOpen('F220')} className={compact ? 'btn hdr-help-btn' : 'btn ghost'} data-testid="hdr-demo-howto" title={tr('ws.ph.gloss.open_f220')} aria-label={tr('ws.ph.gloss.open_f220')}>
+            <span className="hdr-lbl">{tr('ws.ph.menu.howto_center')}</span>
+          </button>
+          <button type="button" onClick={() => app.wsOpen('F221')} className={compact ? 'btn hdr-help-btn' : 'btn ghost'} data-testid="hdr-demo-lessons" title={tr('learn.btn_practice_lessons')} aria-label={tr('learn.btn_practice_lessons')}>
+            <span className="hdr-lbl">{tr('learn.btn_practice_lessons')} (F221)</span>
+          </button>
+        </>
+      ) : null}
       <button ref={btn} type="button" onClick={() => setOpen(o => !o)} className={compact ? 'btn hdr-help-btn' : 'btn ghost'} data-testid="help-link" aria-haspopup="menu" aria-expanded={open ? 'true' : 'false'} title={tr('help.help_link_title')} aria-label={tr('help.help')}>
         <G n="help" s={14} /><span className="hdr-lbl">{tr('help.help')}</span>
       </button>
@@ -186,6 +197,7 @@ function HelpMenu({ app, compact }) {
         <div className="export-menu" role="menu" aria-label={tr('help.help')} data-testid="hdr-help-menu" style={{ width: 248 }}>
           <div className="menu-hd">{tr('help.help')}</div>
           {app && app.wsOpen ? <button type="button" role="menuitem" className="export-item" data-testid="hdr-help-f220" onClick={pick(() => app.wsOpen('F220'))}>How-to Center (F220)</button> : null}
+          {app && app.wsOpen ? <button type="button" role="menuitem" className="export-item" data-testid="hdr-help-f221" onClick={pick(() => app.wsOpen('F221'))}>{tr('learn.btn_practice_lessons')} (F221)</button> : null}
           <button type="button" role="menuitem" className="export-item" data-testid="hdr-help-glossary" onClick={pick(() => openGlossaryDrawer())}>P6 / MS Project / Spider Glossary</button>
           <button type="button" role="menuitem" className="export-item" data-testid="hdr-help-checklist" onClick={pick(() => setChecklistOpen(true))}>Start here checklist</button>
           <button type="button" role="menuitem" className="export-item" data-testid="hdr-help-tour" onClick={pick(() => startGuidedTour(tourId))}>Start guided tour</button>

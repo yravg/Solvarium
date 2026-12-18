@@ -403,6 +403,11 @@ async fn handle_static_request(
     }
 
     if matches!(pathname.as_str(), "/help" | "/help/" | "/howto" | "/howto/") {
+        let from_demo = headers
+            .get(axum::http::header::REFERER)
+            .and_then(|v| v.to_str().ok())
+            .map(|r| r.contains("/demo"))
+            .unwrap_or(false);
         let has_session = headers
             .get(axum::http::header::COOKIE)
             .and_then(|v| v.to_str().ok())
@@ -416,7 +421,13 @@ async fn handle_static_request(
                 })
             })
             .unwrap_or(false);
-        let dest = if has_session { "/?r=220" } else { "/docs/" };
+        let dest = if from_demo {
+            "/demo?r=220"
+        } else if has_session {
+            "/?r=220"
+        } else {
+            "/docs/"
+        };
         let mut res = Response::new(Body::empty());
         *res.status_mut() = StatusCode::FOUND;
         res.headers_mut().insert(

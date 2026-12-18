@@ -98,6 +98,17 @@ export function resolveBootTarget({ urlView = null, tabState = null } = {}) {
       right: (urlView && urlView.right) || tabState.activeRightWin || null,
     };
   }
+  if (urlView && (urlView.right === 'F220' || urlView.right === 'F221') && !urlView.project) {
+    return {
+      source: 'url',
+      projectId: null,
+      projectCode: null,
+      cutoffId: null,
+      versionLabel: null,
+      tab: urlView.tab || null,
+      right: urlView.right,
+    };
+  }
   return {
     source: 'mru',
     projectId: null,
