@@ -3180,5 +3180,16 @@
   "learn.l8.s2.hint": "F85 формирует аккуратные PDF/HTML-отчёты со статусом RAG, вехами и S-кривой.",
   "learn.l8.s3.title": "Сформируйте учебный экспорт отчёта",
   "learn.l8.s3.body": "Запустите экспорт сводки в Отчётах (F85), чтобы завершить обучение.",
-  "learn.l8.s3.hint": "В реальных проектах доступен экспорт в XER, MS Project XML, Spider, Excel и PDF."
+  "learn.l8.s3.hint": "В реальных проектах доступен экспорт в XER, MS Project XML, Spider, Excel и PDF.",
+  "ws.ph.data.col_preset_aria": "Столбцы таблицы работ",
+  "ws.ph.data.preset_p6": "Прогресс P6",
+  "ws.ph.data.preset_p6_tip": "Столбцы прогресса Primavera P6: Orig Dur, Rem Dur, % Comp, Факт. старт/финиш, Total Float",
+  "ws.ph.data.preset_pert": "PERT и Ускорение",
+  "ws.ph.data.preset_pert_tip": "3-точечные оценки PERT (O/ML/P) и столбцы стоимости ускорения",
+  "ws.ph.data.col_orig_dur": "Исх. длит.",
+  "ws.ph.data.col_rem_dur": "Ост. длит.",
+  "ws.ph.data.col_pct_comp": "% вып.",
+  "ws.ph.data.col_act_start": "Факт. старт",
+  "ws.ph.data.col_act_finish": "Факт. финиш",
+  "ws.ph.data.col_total_float": "Total Float"
 }

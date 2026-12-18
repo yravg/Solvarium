@@ -3180,5 +3180,16 @@
   "learn.l8.s2.hint": "F85 صاف PDF/HTML رپورٹس بناتا ہے جن میں RAG حالت، سنگ میل اور S-کرو شامل ہیں۔",
   "learn.l8.s3.title": "مشقی رپورٹ ایکسپورٹ تیار کریں",
   "learn.l8.s3.body": "لرن موڈ مکمل کرنے کے لیے رپورٹس (F85) سے مشقی خلاصہ ایکسپورٹ چلائیں۔",
-  "learn.l8.s3.hint": "اصل پروجیکٹس میں آپ XER، MS Project XML، Spider، Excel یا PDF بھی ایکسپورٹ کر سکتے ہیں۔"
+  "learn.l8.s3.hint": "اصل پروجیکٹس میں آپ XER، MS Project XML، Spider، Excel یا PDF بھی ایکسپورٹ کر سکتے ہیں۔",
+  "ws.ph.data.col_preset_aria": "سرگرمی جدول کے کالم",
+  "ws.ph.data.preset_p6": "P6 پیش رفت",
+  "ws.ph.data.preset_p6_tip": "Primavera P6 پیش رفت کالم: Orig Dur، Rem Dur، % Comp، اصل آغاز/اختتام، Total Float",
+  "ws.ph.data.preset_pert": "PERT اور کریش",
+  "ws.ph.data.preset_pert_tip": "PERT 3-نکاتی حدود (O/ML/P) اور کریش لاگت کالم",
+  "ws.ph.data.col_orig_dur": "اصل مدت",
+  "ws.ph.data.col_rem_dur": "باقی مدت",
+  "ws.ph.data.col_pct_comp": "% مکمل",
+  "ws.ph.data.col_act_start": "اصل آغاز",
+  "ws.ph.data.col_act_finish": "اصل اختتام",
+  "ws.ph.data.col_total_float": "Total Float"
 }

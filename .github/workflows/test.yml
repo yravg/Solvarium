@@ -597,6 +597,8 @@ jobs:
       # i18n completeness: no new hard-coded JSX text; every parity row exists in all 12 locales
       - run: npm run test:jsx-literals
       - run: npm run test:i18n-parity-rows
+      - run: npm run test:analysis-i18n
+      - run: npm run test:help-i18n
       # QA-20: suites that ran only locally (CLAUDE.md gates and the rest of the Node-only test:* scripts)
       - run: npm run test:ci-suites
       # docs registry: shape, unique ids, code paths exist, tests are npm scripts

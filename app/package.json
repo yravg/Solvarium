@@ -711,6 +711,8 @@
     "test:locale-parity": "node scripts/test-locale-parity.mjs",
     "test:jsx-literals": "node scripts/test-jsx-literals.mjs",
     "test:i18n-parity-rows": "node scripts/test-i18n-parity-rows.mjs",
+    "test:analysis-i18n": "node scripts/test-analysis-i18n.mjs",
+    "test:help-i18n": "node scripts/test-help-i18n.mjs",
     "test:security": "node --no-warnings scripts/test-security.mjs",
     "test:key-storage": "node --no-warnings scripts/test-key-storage.mjs",
     "test:a11y-i18n": "node scripts/test-a11y-i18n.mjs",

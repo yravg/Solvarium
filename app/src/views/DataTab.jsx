@@ -93,9 +93,9 @@ export default function DataTab({ v, ctx, app }) {
     <div className="dta">
       <div className="dta-bar">
         <h2>{sent(tr('datatab.activities'))}<small>{nActs}</small></h2>
-        <div className="seg" role="radiogroup" aria-label="Activity table columns" data-testid="data-col-preset">
-          <button type="button" role="radio" aria-checked={isP6Cols} className={'pill' + (isP6Cols ? ' on' : '')} data-testid="data-preset-p6" title="Primavera P6 progress columns: Orig Dur, Rem Dur, % Comp, Actual Start/Finish, Total Float" onClick={() => setPresetPick('p6')}>P6 Progress</button>
-          <button type="button" role="radio" aria-checked={!isP6Cols} className={'pill' + (!isP6Cols ? ' on' : '')} data-testid="data-preset-pert" title="PERT 3-point ranges (O/ML/P) and Crash cost columns" onClick={() => setPresetPick('pert')}>PERT &amp; Crash</button>
+        <div className="seg" role="radiogroup" aria-label={tr('ws.ph.data.col_preset_aria')} data-testid="data-col-preset">
+          <button type="button" role="radio" aria-checked={isP6Cols} className={'pill' + (isP6Cols ? ' on' : '')} data-testid="data-preset-p6" title={tr('ws.ph.data.preset_p6_tip')} onClick={() => setPresetPick('p6')}>{tr('ws.ph.data.preset_p6')}</button>
+          <button type="button" role="radio" aria-checked={!isP6Cols} className={'pill' + (!isP6Cols ? ' on' : '')} data-testid="data-preset-pert" title={tr('ws.ph.data.preset_pert_tip')} onClick={() => setPresetPick('pert')}>{tr('ws.ph.data.preset_pert')}</button>
         </div>
         <span className="sp" />
         <button type="button" onClick={v.onRevert} className="btn" disabled={viewOnly}>{tr('datatab.revert')}</button>
@@ -127,14 +127,14 @@ export default function DataTab({ v, ctx, app }) {
             <thead><tr>
               <Th>{tr('ws.data.col_id')}</Th>
               <Th>{tr('ws.data.col_name')}</Th>
-              <Th num>{isP6Cols ? 'Orig Dur' : tr('ws.data.col_dur')}</Th>
+              <Th num>{isP6Cols ? tr('ws.ph.data.col_orig_dur') : tr('ws.data.col_dur')}</Th>
               {isP6Cols ? (
                 <>
-                  <Th num>Rem Dur</Th>
-                  <Th num>% Comp</Th>
-                  <Th>Actual Start</Th>
-                  <Th>Actual Finish</Th>
-                  <Th num>Total Float</Th>
+                  <Th num>{tr('ws.ph.data.col_rem_dur')}</Th>
+                  <Th num>{tr('ws.ph.data.col_pct_comp')}</Th>
+                  <Th>{tr('ws.ph.data.col_act_start')}</Th>
+                  <Th>{tr('ws.ph.data.col_act_finish')}</Th>
+                  <Th num>{tr('ws.ph.data.col_total_float')}</Th>
                   <Th>{tr('ws.data.col_start')}</Th>
                   <Th>{sent(tr('datatab.finish_date'))}</Th>
                   <Th>{tr('ws.data.col_cal')}</Th>

@@ -3180,5 +3180,16 @@
   "learn.l8.s2.hint": "F85 は RAG 状態・マイルストーン・Sカーブ付きのきれいな PDF/HTML レポートを作成します。",
   "learn.l8.s3.title": "練習レポートのエクスポートを作成",
   "learn.l8.s3.body": "レポート (F85) から練習サマリー出力を実行して学習モードを修了しましょう。",
-  "learn.l8.s3.hint": "本番プロジェクトでは XER・MS Project XML・Spider・Excel・PDF への出力も可能です。"
+  "learn.l8.s3.hint": "本番プロジェクトでは XER・MS Project XML・Spider・Excel・PDF への出力も可能です。",
+  "ws.ph.data.col_preset_aria": "アクティビティ表の列",
+  "ws.ph.data.preset_p6": "P6 進捗",
+  "ws.ph.data.preset_p6_tip": "Primavera P6 進捗列：Orig Dur、Rem Dur、% Comp、実績開始/完了、Total Float",
+  "ws.ph.data.preset_pert": "PERT・短縮",
+  "ws.ph.data.preset_pert_tip": "PERT 3点見積り (O/ML/P) と短縮コスト列",
+  "ws.ph.data.col_orig_dur": "当初期間",
+  "ws.ph.data.col_rem_dur": "残余期間",
+  "ws.ph.data.col_pct_comp": "進捗 %",
+  "ws.ph.data.col_act_start": "実績開始",
+  "ws.ph.data.col_act_finish": "実績完了",
+  "ws.ph.data.col_total_float": "Total Float"
 }
