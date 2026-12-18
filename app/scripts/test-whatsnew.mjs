@@ -133,5 +133,11 @@ try {
   for (const k of ['ws.wn.v_tree', 'ws.wn.v_list', 'ws.wn.tree_note', 'ws.wn.open_of']) ok(wn.en[k] && wn.id[k], 'string ' + k);
 }
 
+{
+  let synced = true;
+  try { execFileSync(process.execPath, ['--no-warnings', path.join(ROOT, 'scripts/gen-server-rs-data.mjs'), '--check'], { stdio: 'pipe' }); } catch { synced = false; }
+  ok(synced, 'engine-rs server data (releases.json etc.) matches JS sources (run node scripts/gen-server-rs-data.mjs)');
+}
+
 console.log(fails ? '\n' + fails + ' FAILED, ' + passes + ' passed' : '\nall ' + passes + ' checks passed');
 process.exit(fails ? 1 : 0);

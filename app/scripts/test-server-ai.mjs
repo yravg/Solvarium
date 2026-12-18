@@ -77,10 +77,14 @@ try {
 
   console.log('no secret');
   const bareDb = await openTestDb();
+  await bareDb.run("INSERT INTO accounts (id, name, created_at) VALUES (1, 'Bare', '2026-01-01T00:00:00.000Z')");
   const bare = createAi({ db: bareDb, secret: '', fetchImpl: fakeFetch });
   let status = 0; try { await bare.save(1, { provider: { id: 'deepseek', apiKey: KEY } }); } catch (e) { status = e.status; }
+  const plainSaved = await bare.save(1, { on: true });
+  const plainRead = await bare.setup(1);
   await bareDb.close();
   ok(status === 503, 'without SCHEDMATE_AI_SECRET the server refuses to store a key');
+  ok(plainSaved.on === true && plainRead.on === true, 'without SCHEDMATE_AI_SECRET non-secret AI setup persists cleanly');
 
   console.log('replacing a key: keepOld (chat shell key sheet, CHS-061)');
   const BAD = 'sk-bad-0000-FAKE-zzzz';

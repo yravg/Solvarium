@@ -102,6 +102,7 @@
     "test:rust-analysis-parity": "node scripts/test-rust-analysis-parity.mjs",
     "test:rust-io-schedgen-parity": "node scripts/test-rust-io-schedgen-parity.mjs",
     "test:rust-bridge-parity": "node scripts/test-rust-bridge-parity.mjs",
+    "test:server-rs-data": "node --no-warnings scripts/gen-server-rs-data.mjs --check",
     "test:server-rs": "node --no-warnings scripts/test-server-rs.mjs",
     "test:engine-wasm": "node scripts/test-engine-wasm.mjs",
     "test:deploy-wasm-csp": "node scripts/test-deploy-wasm-csp.mjs",
