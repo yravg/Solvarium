@@ -1,4 +1,5 @@
 import React, { useEffect, useState } from 'react';
+import { useLocale } from '../../i18n/index.js';
 import { LEARN_LESSONS } from '../../learn/learnCheckers.js';
 import {
   LEARN_EVENT,
@@ -14,6 +15,7 @@ import css from './f221.css?inline';
 injectCss('f221', css);
 
 export default function F221Window({ api, props }) {
+  useLocale();
   const app = api && api.app;
   const [progress, setProgress] = useState(() => readLearnProgress());
   const [filter, setFilter] = useState('all');

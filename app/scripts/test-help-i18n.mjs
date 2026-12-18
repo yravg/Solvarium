@@ -14,13 +14,15 @@ import { explainLevelling } from '../src/analysis/explain/levellingExplain.js';
 import { getScreenHelp } from '../src/onboarding/screenHelp.js';
 import { PLANNER_ROLES, START_HERE_STEPS, roleText, stepText } from '../src/onboarding/plannerOnboarding.js';
 import { GUIDED_TOURS, tourTitle, tourSubtitle, tourStepTitle, tourStepBody, roleNoteForStep } from '../src/onboarding/guidedTours.js';
+import { lt } from '../src/learn/learnI18n.js';
 
 const here = path.dirname(fileURLToPath(import.meta.url));
 const SRC = path.join(here, '../src');
 const plannerHelp = JSON.parse(fs.readFileSync(path.join(SRC, 'i18n/ws/plannerHelp.json'), 'utf8'));
-const keys = Object.keys(plannerHelp.en);
+const learnHelp = JSON.parse(fs.readFileSync(path.join(SRC, 'i18n/ws/learn.json'), 'utf8'));
+const keys = [...Object.keys(plannerHelp.en), ...Object.keys(learnHelp.en)];
 const slots = (s) => (String(s).match(/\{\w+\}/g) || []).sort().join(',');
-const RAW_KEY_RE = /\bws\.(?:ph|dc|bench|wm|calc|insp|sb|bar|simple)\.[a-z0-9_.]+\b/i;
+const RAW_KEY_RE = /\b(?:ws\.(?:ph|dc|bench|wm|calc|insp|sb|bar|simple)|learn)\.[a-z0-9_.]+\b/i;
 const UNFILLED_SLOT_RE = /\{[a-zA-Z_]\w*\}/;
 
 let pass = 0;
@@ -67,7 +69,7 @@ function walk(dir) {
       walk(p);
     } else if (/\.(jsx?|mjs)$/.test(ent.name)) {
       const txt = fs.readFileSync(p, 'utf8');
-      for (const m of txt.matchAll(/['"](ws\.ph\.[a-z0-9_.]+)['"]/g)) {
+      for (const m of txt.matchAll(/['"]((?:ws\.ph|learn)\.[a-z0-9_.]+)['"]/g)) {
         usedKeys.add(m[1]);
       }
     }
@@ -107,6 +109,7 @@ for (const { code } of LOCALES) {
     rt.label, rt.short, rt.tip,
     st.label, st.detail, st.actionLabel,
     tourTitle(tour), tourSubtitle(tour), tourStepTitle(tour.steps[0]), tourStepBody(tour.steps[0]), roleNoteForStep(tour.steps[0], 'p6'),
+    lt('learn.screen_title'), lt('learn.screen_sub'), lt('learn.l1.title'), lt('learn.l8.s3.hint'), lt('learn.progress_summary', { done: 2, total: 8 }),
   ].filter(Boolean);
 
   const rawHits = strings.filter(s => RAW_KEY_RE.test(s));
@@ -116,6 +119,7 @@ for (const { code } of LOCALES) {
   if (code !== 'en') {
     ok(rt.label !== 'New to scheduling', `${code}: role label translated ("${rt.label}")`);
     ok(lev.headline !== '' && !lev.headline.startsWith('Levelling moved'), `${code}: levelling headline translated`);
+    ok(lt('learn.screen_title') !== 'Practice Lessons', `${code}: learn.screen_title translated ("${lt('learn.screen_title')}")`);
   }
 }
 
