@@ -65,6 +65,9 @@ export default function PlannerOnboardingHost({ app }) {
   const [state, setState] = useState(() => readPlannerOnboarding());
   const [activeTour, setActiveTour] = useState(null);
   const [spot, setSpot] = useState(null);
+  const [suppressDeepLink, setSuppressDeepLink] = useState(() => (
+    typeof window !== 'undefined' && (/[?&]r=/.test(window.location.search) || /[#&]r=/.test(window.location.hash))
+  ));
 
   useEffect(() => {
     const onChange = () => setState(readPlannerOnboarding());
@@ -171,7 +174,7 @@ export default function PlannerOnboardingHost({ app }) {
     if (app && typeof app.wsOpen === 'function') app.wsOpen('F221');
   };
   const roleMetaTx = roleText(roleMeta);
-  const showWelcome = shouldShowWelcome(state);
+  const showWelcome = shouldShowWelcome(state) && !suppressDeepLink;
   const showChecklist = !showWelcome && state.checklistOpen && !state.checklistMinimized;
   const tourCardPos = cardPositionFor(spot);
 
@@ -239,7 +242,7 @@ export default function PlannerOnboardingHost({ app }) {
               className="po-badge"
               data-testid="planner-role-badge"
               title={tr('ws.ph.onb.change_bg')}
-              onClick={() => reopenPlannerWelcome()}
+              onClick={() => { setSuppressDeepLink(false); reopenPlannerWelcome(); }}
             >
               {roleMetaTx.short}
             </button>

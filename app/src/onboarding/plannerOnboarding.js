@@ -240,7 +240,3 @@ export function stepText(step) {
 export function startGuidedTour(tourId, stepIndex = 0) {
   emit(PLANNER_TOUR_EVENT, { action: 'start', tourId, stepIndex });
 }
-
-export function closeGuidedTour() {
-  emit(PLANNER_TOUR_EVENT, { action: 'close' });
-}

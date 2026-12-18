@@ -254,11 +254,12 @@ eq(R.connectors({ providers: [{ id: 'ollama', name: 'Ollama (local)', ready: fal
   // an older build's organisation-wide list: it cannot be attributed to a user, so nobody reads, merges or overwrites it
   rec.set('session/all', { kind: 'session', id: 'all', data: JSON.stringify([{ id: 'legacy', title: 'Old shared', updated: 1, turns: [] }]), updatedAt: 't0' });
   const fetchImpl = async (u, init = {}) => {
-    const m = /\/records\/(\w+)(?:\/([^/?]+))?$/.exec(u), kind = m[1], id = m[2] && decodeURIComponent(m[2]), key = kind + '/' + id;
+    const m = /\/records\/(\w+)(?:\/([^/?]+))?(?:\?.*)?$/.exec(u), kind = m[1], id = m[2] && decodeURIComponent(m[2]), key = kind + '/' + id;
+    const isOptional = /[?&]optional=1\b/.test(u);
     asked.push((init.method || 'GET') + ' ' + key);
     const json = (status, body) => ({ ok: status < 300, status, json: async () => body });
     if (m[2] && !/^[\w.:-]+$/.test(m[2])) return json(404, {}); // the server's route takes the raw id as [\w.:-]+ (records.mjs recordRoutes)
-    if (!init.method || init.method === 'GET') return id ? (rec.has(key) ? json(200, rec.get(key)) : json(404, {})) : json(200, [...rec.values()].filter(r => r.kind === kind));
+    if (!init.method || init.method === 'GET') return id ? (rec.has(key) ? json(200, rec.get(key)) : (isOptional ? json(200, { missing: true }) : json(404, {}))) : json(200, [...rec.values()].filter(r => r.kind === kind));
     if (init.method === 'PUT') {
       const b = JSON.parse(init.body), cur = rec.get(key);
       if (b.base != null && cur && cur.updatedAt !== b.base) return json(409, { conflict: true, current: cur });

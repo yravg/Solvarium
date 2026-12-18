@@ -3108,10 +3108,7 @@ mod tests {
             parsed.unmapped
         );
         assert!(
-            parsed
-                .unmapped
-                .iter()
-                .any(|u| u.contains("recurring task")),
+            parsed.unmapped.iter().any(|u| u.contains("recurring task")),
             "unmapped={:?}",
             parsed.unmapped
         );

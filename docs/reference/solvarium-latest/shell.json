@@ -1,5 +1,5 @@
 {
-  "generated": "2026-12-17",
+  "generated": "2026-12-18",
   "source": {
     "note": "Built from app/src/workspace/logic/{headerNav,menuBar,ribbon,panels,rail,dock,themes}.js, registry, features.json, surface.json, and feature descriptor hotkeys. Live screenshots belong in docs/reference/solvarium-latest/.",
     "modules": [
@@ -2635,6 +2635,71 @@
         "id": "help",
         "label": "ws.bar.g_help",
         "items": [
+          {
+            "key": "hp:howto",
+            "label": "ws.ph.menu.howto_center",
+            "tip": null,
+            "hint": null,
+            "act": {
+              "do": "open",
+              "id": "F220"
+            },
+            "testid": null,
+            "icon": null,
+            "disabled": true,
+            "locked": null,
+            "reason": "ws.shell.not_available",
+            "on": false,
+            "sep": false,
+            "badge": "ws.bar.new",
+            "note": null,
+            "hd": null,
+            "special": null,
+            "pressed": false
+          },
+          {
+            "key": "hp:learn",
+            "label": "learn.menu_label",
+            "tip": null,
+            "hint": null,
+            "act": {
+              "do": "open",
+              "id": "F221"
+            },
+            "testid": null,
+            "icon": null,
+            "disabled": true,
+            "locked": null,
+            "reason": "ws.shell.not_available",
+            "on": false,
+            "sep": false,
+            "badge": "ws.bar.new",
+            "note": null,
+            "hd": null,
+            "special": null,
+            "pressed": false
+          },
+          {
+            "key": "hp:glossary",
+            "label": "ws.ph.menu.glossary_item",
+            "tip": null,
+            "hint": null,
+            "act": {
+              "do": "glossary"
+            },
+            "testid": null,
+            "icon": null,
+            "disabled": false,
+            "locked": null,
+            "reason": null,
+            "on": false,
+            "sep": false,
+            "badge": null,
+            "note": null,
+            "hd": null,
+            "special": null,
+            "pressed": false
+          },
           {
             "key": "help",
             "label": "ws.bar.help",
@@ -6576,14 +6641,21 @@
                 {
                   "key": "model:bimzones",
                   "label": "ws.model.v_bimzones",
-                  "tip": "ws.model.v_bimzones",
-                  "hint": "B2",
-                  "act": null,
+                  "tip": "ws.shell.not_available",
+                  "hint": null,
+                  "act": {
+                    "do": "open",
+                    "id": "F187",
+                    "props": {
+                      "tab": "viewer"
+                    },
+                    "fresh": true
+                  },
                   "testid": "model-v-bimzones",
                   "icon": "p6:wbs",
                   "disabled": true,
                   "locked": null,
-                  "reason": "ws.model.soon",
+                  "reason": "ws.shell.not_available",
                   "on": false,
                   "sep": false,
                   "badge": null,
@@ -6867,14 +6939,21 @@
                 {
                   "key": "model:ingantt",
                   "label": "ws.model.v_ingantt",
-                  "tip": "ws.model.v_ingantt",
-                  "hint": "S3",
-                  "act": null,
+                  "tip": "ws.shell.not_available",
+                  "hint": null,
+                  "act": {
+                    "do": "open",
+                    "id": "F194",
+                    "props": {
+                      "tab": "generate"
+                    },
+                    "fresh": true
+                  },
                   "testid": "model-v-ingantt",
                   "icon": "p6:gantt",
                   "disabled": true,
                   "locked": null,
-                  "reason": "ws.model.soon",
+                  "reason": "ws.shell.not_available",
                   "on": false,
                   "sep": false,
                   "badge": null,
@@ -7555,14 +7634,18 @@
             {
               "key": "model:skedy",
               "label": "ws.model.v_skedy",
-              "tip": "ws.model.v_skedy",
-              "hint": "S3",
-              "act": null,
+              "tip": "ws.shell.not_available",
+              "hint": null,
+              "act": {
+                "do": "open",
+                "id": "F217",
+                "fresh": false
+              },
               "testid": "model-v-skedy",
               "icon": "p6:hints",
               "disabled": true,
               "locked": null,
-              "reason": "ws.model.soon",
+              "reason": "ws.shell.not_available",
               "on": false,
               "sep": false,
               "badge": null,
@@ -9531,6 +9614,181 @@
             "label": "ws.rb.c_help",
             "items": [
               {
+                "key": "ai-agents",
+                "label": "AI Agents",
+                "tip": "AI Agents",
+                "hint": null,
+                "act": null,
+                "testid": "rb-ai-agents",
+                "icon": "ag",
+                "disabled": false,
+                "locked": null,
+                "reason": null,
+                "on": false,
+                "sep": false,
+                "badge": null,
+                "note": null,
+                "hd": null,
+                "special": null,
+                "pressed": false,
+                "rows": [
+                  {
+                    "key": "ai-menu-connect",
+                    "label": "Connect AI Agents...",
+                    "tip": null,
+                    "hint": "F173",
+                    "act": {
+                      "do": "ai-agent",
+                      "id": "mnuAiConnect"
+                    },
+                    "testid": null,
+                    "icon": null,
+                    "disabled": false,
+                    "locked": null,
+                    "reason": null,
+                    "on": false,
+                    "sep": false,
+                    "badge": null,
+                    "note": null,
+                    "hd": null,
+                    "special": null,
+                    "pressed": false
+                  },
+                  {
+                    "key": "ai-menu-status",
+                    "label": "Connection Status...",
+                    "tip": null,
+                    "hint": "F216",
+                    "act": {
+                      "do": "ai-agent",
+                      "id": "mnuAiStatus"
+                    },
+                    "testid": null,
+                    "icon": null,
+                    "disabled": false,
+                    "locked": null,
+                    "reason": null,
+                    "on": false,
+                    "sep": false,
+                    "badge": null,
+                    "note": null,
+                    "hd": null,
+                    "special": null,
+                    "pressed": false
+                  },
+                  {
+                    "key": "ai-menu-chat",
+                    "label": "Chat",
+                    "tip": null,
+                    "hint": "F8",
+                    "act": {
+                      "do": "ai-agent",
+                      "id": "mnuAiChat"
+                    },
+                    "testid": null,
+                    "icon": null,
+                    "disabled": false,
+                    "locked": null,
+                    "reason": null,
+                    "on": false,
+                    "sep": true,
+                    "badge": null,
+                    "note": null,
+                    "hd": null,
+                    "special": null,
+                    "pressed": false
+                  },
+                  {
+                    "key": "ai-menu-ask-selection",
+                    "label": "Ask Chat about Selection",
+                    "tip": null,
+                    "hint": null,
+                    "act": {
+                      "do": "ai-agent",
+                      "id": "mnuAiAskSel"
+                    },
+                    "testid": null,
+                    "icon": null,
+                    "disabled": false,
+                    "locked": null,
+                    "reason": null,
+                    "on": false,
+                    "sep": false,
+                    "badge": null,
+                    "note": null,
+                    "hd": null,
+                    "special": null,
+                    "pressed": false
+                  },
+                  {
+                    "key": "ai-menu-copy-setup",
+                    "label": "Copy Setup for Other Agents",
+                    "tip": null,
+                    "hint": null,
+                    "act": {
+                      "do": "ai-agent",
+                      "id": "mnuAiCopySetup"
+                    },
+                    "testid": null,
+                    "icon": null,
+                    "disabled": false,
+                    "locked": null,
+                    "reason": null,
+                    "on": false,
+                    "sep": true,
+                    "badge": null,
+                    "note": null,
+                    "hd": null,
+                    "special": null,
+                    "pressed": false
+                  },
+                  {
+                    "key": "ai-menu-skills",
+                    "label": "Skills...",
+                    "tip": null,
+                    "hint": "F206",
+                    "act": {
+                      "do": "ai-agent",
+                      "id": "mnuAiSkills"
+                    },
+                    "testid": null,
+                    "icon": null,
+                    "disabled": false,
+                    "locked": null,
+                    "reason": null,
+                    "on": false,
+                    "sep": false,
+                    "badge": null,
+                    "note": null,
+                    "hd": null,
+                    "special": null,
+                    "pressed": false
+                  },
+                  {
+                    "key": "ai-menu-about",
+                    "label": "What Can Agents Do?",
+                    "tip": null,
+                    "hint": null,
+                    "act": {
+                      "do": "ai-agent",
+                      "id": "mnuAiAbout"
+                    },
+                    "testid": null,
+                    "icon": null,
+                    "disabled": false,
+                    "locked": null,
+                    "reason": null,
+                    "on": false,
+                    "sep": true,
+                    "badge": null,
+                    "note": null,
+                    "hd": null,
+                    "special": null,
+                    "pressed": false
+                  }
+                ]
+              },
+              {
                 "key": "m:help",
                 "label": "ws.bar.g_help",
                 "tip": "ws.bar.g_help",
@@ -9549,6 +9807,71 @@
                 "special": null,
                 "pressed": false,
                 "rows": [
+                  {
+                    "key": "hp:howto",
+                    "label": "ws.ph.menu.howto_center",
+                    "tip": null,
+                    "hint": null,
+                    "act": {
+                      "do": "open",
+                      "id": "F220"
+                    },
+                    "testid": null,
+                    "icon": null,
+                    "disabled": true,
+                    "locked": null,
+                    "reason": "ws.shell.not_available",
+                    "on": false,
+                    "sep": false,
+                    "badge": "ws.bar.new",
+                    "note": null,
+                    "hd": null,
+                    "special": null,
+                    "pressed": false
+                  },
+                  {
+                    "key": "hp:learn",
+                    "label": "learn.menu_label",
+                    "tip": null,
+                    "hint": null,
+                    "act": {
+                      "do": "open",
+                      "id": "F221"
+                    },
+                    "testid": null,
+                    "icon": null,
+                    "disabled": true,
+                    "locked": null,
+                    "reason": "ws.shell.not_available",
+                    "on": false,
+                    "sep": false,
+                    "badge": "ws.bar.new",
+                    "note": null,
+                    "hd": null,
+                    "special": null,
+                    "pressed": false
+                  },
+                  {
+                    "key": "hp:glossary",
+                    "label": "ws.ph.menu.glossary_item",
+                    "tip": null,
+                    "hint": null,
+                    "act": {
+                      "do": "glossary"
+                    },
+                    "testid": null,
+                    "icon": null,
+                    "disabled": false,
+                    "locked": null,
+                    "reason": null,
+                    "on": false,
+                    "sep": false,
+                    "badge": null,
+                    "note": null,
+                    "hd": null,
+                    "special": null,
+                    "pressed": false
+                  },
                   {
                     "key": "help",
                     "label": "ws.bar.help",
@@ -11135,8 +11458,8 @@
           },
           {
             "key": "bimzones",
-            "opens": "",
-            "stage": "B2",
+            "opens": "F187:viewer",
+            "stage": "built",
             "icon": "wbs"
           }
         ]
@@ -11211,8 +11534,8 @@
           },
           {
             "key": "ingantt",
-            "opens": "",
-            "stage": "S3",
+            "opens": "F194:generate",
+            "stage": "built",
             "icon": "gantt"
           },
           {
@@ -11386,8 +11709,8 @@
       },
       {
         "key": "skedy",
-        "opens": "",
-        "stage": "S3",
+        "opens": "F217",
+        "stage": "built",
         "icon": "hints"
       }
     ],
@@ -23668,7 +23991,7 @@
         "size": null,
         "tests": [],
         "code": [
-          "app/src/i18n/ws/c03.js"
+          "app/src/i18n/ws/c03.json"
         ],
         "how": [
           {
@@ -25357,7 +25680,7 @@
           "test:gantt-selfields"
         ],
         "code": [
-          "app/src/i18n/ws/c01.js",
+          "app/src/i18n/ws/c01.json",
           "app/src/workspace/logic/spiderFieldList.js",
           "app/src/views/GanttSelectFields.jsx",
           "app/src/state/ganttView.js"
@@ -26241,7 +26564,7 @@
         "tests": [],
         "code": [
           "app/src/workspace/logic/cmdSched.js",
-          "app/src/i18n/ws/c04.js"
+          "app/src/i18n/ws/c04.json"
         ],
         "how": [
           {
@@ -37209,7 +37532,7 @@
           "app/src/workspace/windows/F183Window.jsx",
           "app/src/agent/roster.js",
           "app/src/agent/rosterChat.js",
-          "app/src/i18n/ws/skedy.js"
+          "app/src/i18n/ws/skedy.json"
         ],
         "how": [
           {
@@ -37284,7 +37607,7 @@
           "app/src/plugins/modsCore.js",
           "app/src/plugins/modHost.js",
           "app/src/plugins/viewTree.js",
-          "app/src/i18n/ws/mods.js"
+          "app/src/i18n/ws/mods.json"
         ],
         "how": [
           {
@@ -37340,7 +37663,7 @@
           "app/src/workspace/logic/gridcraftBridge.js",
           "app/src/workspace/logic/milestoneHandoff.js",
           "server/signin-ticket.mjs",
-          "app/src/i18n/ws/gridcraft.js",
+          "app/src/i18n/ws/gridcraft.json",
           "app/scripts/build-gridcraft.mjs",
           "deploy/serve.mjs"
         ],
@@ -37396,7 +37719,7 @@
           "app/src/workspace/windows/F201Window.jsx",
           "app/src/tutorials/gallery.js",
           "app/src/tutorials/stage/WorkflowStage.jsx",
-          "app/src/i18n/ws/tutorials.js"
+          "app/src/i18n/ws/tutorials.json"
         ],
         "how": [
           {
@@ -37559,7 +37882,7 @@
           "app/src/workspace/windows/F204Window.jsx",
           "app/src/workspace/shell/FeedbackButton.jsx",
           "app/src/workspace/logic/feedbackCapture.js",
-          "app/src/i18n/ws/feedback.js",
+          "app/src/i18n/ws/feedback.json",
           "server/feedback.mjs",
           "engine-rs/crates/solvarium-server/src/feedback.rs"
         ],
@@ -37614,7 +37937,7 @@
           "app/src/workspace/features/F200.js",
           "app/src/workspace/windows/F200Window.jsx",
           "app/src/analysis/review/workflow.js",
-          "app/src/i18n/ws/review.js"
+          "app/src/i18n/ws/review.json"
         ],
         "how": [
           {
@@ -37667,7 +37990,7 @@
           "app/src/workspace/features/F199.js",
           "app/src/workspace/windows/F199Window.jsx",
           "app/src/workspace/logic/pdfcraftBridge.js",
-          "app/src/i18n/ws/pdfcraft.js",
+          "app/src/i18n/ws/pdfcraft.json",
           "app/scripts/build-pdfcraft.mjs",
           "app/scripts/pdfcraft.pin.json",
           "deploy/serve.mjs"
@@ -37727,7 +38050,7 @@
           "app/src/analysis/alice/recipeEdit.js",
           "app/src/analysis/alice/adjacency.js",
           "app/src/analysis/alice/operations.js",
-          "app/src/i18n/ws/alice.js",
+          "app/src/i18n/ws/alice.json",
           "app/src/workspace/windows/F185WhatIf.jsx",
           "app/src/analysis/alice/whatIf.js"
         ],
@@ -37784,7 +38107,7 @@
           "app/src/workspace/windows/F186Window.jsx",
           "app/src/analysis/gen/boq.js",
           "app/src/analysis/gen/period.js",
-          "app/src/i18n/ws/gen.js"
+          "app/src/i18n/ws/gen.json"
         ],
         "how": [
           {
@@ -37845,7 +38168,7 @@
           "app/src/analysis/gen/template.js",
           "app/src/analysis/gen/skedy.js",
           "app/src/analysis/gen/regen.js",
-          "app/src/i18n/ws/genw.js"
+          "app/src/i18n/ws/genw.json"
         ],
         "how": [
           {
@@ -37900,7 +38223,7 @@
           "app/src/workspace/features/F195.js",
           "app/src/workspace/windows/F195Window.jsx",
           "app/src/analysis/gen/views.js",
-          "app/src/i18n/ws/genw.js"
+          "app/src/i18n/ws/genw.json"
         ],
         "how": [
           {
@@ -37955,7 +38278,7 @@
           "app/src/workspace/features/F196.js",
           "app/src/workspace/windows/F196Window.jsx",
           "app/src/analysis/gen/period.js",
-          "app/src/i18n/ws/genw.js"
+          "app/src/i18n/ws/genw.json"
         ],
         "how": [
           {
@@ -38013,7 +38336,7 @@
           "app/src/analysis/gen/levelRange.js",
           "app/src/analysis/gen/library.js",
           "app/src/analysis/gen/costVersions.js",
-          "app/src/i18n/ws/gen7.js"
+          "app/src/i18n/ws/gen7.json"
         ],
         "how": [
           {
@@ -38066,7 +38389,7 @@
           "app/src/workspace/features/F188.js",
           "app/src/workspace/windows/F188Window.jsx",
           "app/src/io/google/drive.js",
-          "app/src/i18n/ws/gds.js"
+          "app/src/i18n/ws/gds.json"
         ],
         "how": [
           {
@@ -38125,7 +38448,7 @@
           "app/src/workspace/windows/F189Window.jsx",
           "app/src/workspace/windows/contract/",
           "app/src/analysis/contract/",
-          "app/src/i18n/ws/contract.js"
+          "app/src/i18n/ws/contract.json"
         ],
         "how": [
           {
@@ -38408,7 +38731,7 @@
           "app/src/state/simple.js",
           "app/src/workspace/logic/simpleMode.js",
           "app/src/workspace/shell/SimpleSwitch.jsx",
-          "app/src/i18n/ws/simple.js"
+          "app/src/i18n/ws/simple.json"
         ],
         "how": [
           {

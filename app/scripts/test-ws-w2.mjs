@@ -50,7 +50,7 @@ const proj = E.buildConstruction(), cpm = E.solveCPM(proj), crit = cpm.critical;
   st.s['airl.ws.panels.v1:bad'] = '{not json'; ok(P.createPanels(st, 'bad').get('insp').tab === 'props', 'unparseable storage gives the defaults');
   const fr = mem();
   ok(migrateV3Frame(fr) === true, 'v3 frame opens once');
-  const ribbon = JSON.parse(fr.s['schedmate.ribbon']);
+  const ribbon = JSON.parse(fr.s['solv.ribbon']);
   ok(ribbon.icons === false && ribbon.collapsed === false, 'the frame opens the labelled ribbon');
   const lay = JSON.parse(fr.s['airl.ws.panels.v1:local']);
   ok(!lay.nav.open && !lay.nav.pinned && !lay.insp.open && !lay.insp.pinned && lay.insp.panes.includes('props') && lay.insp.panes.includes('agent') && lay.bottom.open && lay.bottom.tab === 'pred', 'v3 frame keeps navigator and inspector closed by default while opening activity details');

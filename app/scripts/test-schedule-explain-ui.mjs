@@ -20,6 +20,8 @@ async function runViewport(browser, name, viewport) {
   if (welcome) {
     await page.click('[data-testid="planner-role-p6"]');
     await page.waitForSelector('[data-testid="planner-welcome"]', { state: 'detached', timeout: 10000 });
+    const minBtn = await page.$('[data-testid="planner-checklist-min"]');
+    if (minBtn) await minBtn.click();
   }
 
   await page.waitForSelector('[data-testid="gantt-tab"], .gt-row, .ws-host', { timeout: 15000 });

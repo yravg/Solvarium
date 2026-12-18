@@ -594,10 +594,13 @@ fn validate_p6_xml_node(api: &XmlNode) -> XmlValidation {
             code: "P6XML_UNSUPPORTED_ACTIVITY_TYPE".into(),
             table: Some("Activity".into()),
             row_index: None,
-            message: format!("Unsupported P6 XML activity type \"{t}\" imported as Task Dependent."),
+            message: format!(
+                "Unsupported P6 XML activity type \"{t}\" imported as Task Dependent."
+            ),
             repairable: true,
             suggestion: Some(
-                "Review activity type in Activity Inspector -> General and adjust if needed.".into(),
+                "Review activity type in Activity Inspector -> General and adjust if needed."
+                    .into(),
             ),
         });
     }
@@ -620,7 +623,9 @@ fn validate_p6_xml_node(api: &XmlNode) -> XmlValidation {
             code: "P6XML_UNSUPPORTED_RELATIONSHIP_TYPE".into(),
             table: Some("Relationship".into()),
             row_index: None,
-            message: format!("Unsupported P6 XML relationship type \"{rt}\" imported as Finish-to-Start."),
+            message: format!(
+                "Unsupported P6 XML relationship type \"{rt}\" imported as Finish-to-Start."
+            ),
             repairable: true,
             suggestion: Some(
                 "Review relationship type in Activity Inspector -> Predecessors.".into(),
@@ -670,7 +675,9 @@ fn validate_p6_xml_node(api: &XmlNode) -> XmlValidation {
                 code: "P6XML_UNKNOWN_TOP_ELEMENT".into(),
                 table: Some(unk.clone()),
                 row_index: None,
-                message: format!("Unknown P6 XML element <{unk}> preserved verbatim on round-trip."),
+                message: format!(
+                    "Unknown P6 XML element <{unk}> preserved verbatim on round-trip."
+                ),
                 repairable: false,
                 suggestion: Some(
                     "No action needed: extra P6 XML elements are preserved verbatim on export."
@@ -866,7 +873,9 @@ pub fn inspect_mpp_bytes(bytes: &[u8]) -> MppProbe {
                 "Not a Microsoft Project .mpp file (expected OLE compound header or MSPDI XML)."
                     .into(),
             repairable: false,
-            suggestion: Some("Open the file in Microsoft Project and save as XML Format (*.xml).".into()),
+            suggestion: Some(
+                "Open the file in Microsoft Project and save as XML Format (*.xml).".into(),
+            ),
         });
         "unknown"
     };
@@ -982,10 +991,21 @@ mod tests {
 
         let cal_ref_xml = r#"<APIBusinessObjects><Calendar><ObjectId>1</ObjectId></Calendar><Project><ObjectId>1</ObjectId><Activity><ObjectId>10</ObjectId><CalendarObjectId>99</CalendarObjectId></Activity></Project></APIBusinessObjects>"#;
         let val_ref = validate_xml(cal_ref_xml).expect("validate cal ref");
-        assert!(val_ref.diagnostics.iter().any(|d| d.code == "P6XML_MISSING_CALENDAR_REF" && d.suggestion.is_some()));
+        assert!(
+            val_ref
+                .diagnostics
+                .iter()
+                .any(|d| d.code == "P6XML_MISSING_CALENDAR_REF" && d.suggestion.is_some())
+        );
 
-        let empty_xml = r#"<APIBusinessObjects><Project><ObjectId>1</ObjectId></Project></APIBusinessObjects>"#;
+        let empty_xml =
+            r#"<APIBusinessObjects><Project><ObjectId>1</ObjectId></Project></APIBusinessObjects>"#;
         let val_empty = validate_xml(empty_xml).expect("validate empty");
-        assert!(val_empty.diagnostics.iter().any(|d| d.code == "P6XML_NO_ACTIVITIES"));
+        assert!(
+            val_empty
+                .diagnostics
+                .iter()
+                .any(|d| d.code == "P6XML_NO_ACTIVITIES")
+        );
     }
 }
