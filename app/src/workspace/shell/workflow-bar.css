@@ -1,0 +1,175 @@
+/* S06 Option A: 7-stage Planner Workflow Bar (ol.sp-stl, CSP18 / CSP20) — CSS tokens only */
+.wf-bar-nav {
+  flex: none;
+  width: 100%;
+  background: var(--card);
+  border-bottom: 1px solid var(--line-2);
+  box-sizing: border-box;
+}
+
+ol.sp-stl {
+  list-style: none;
+  margin: 0;
+  padding: 4px 8px;
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  gap: 4px;
+  box-sizing: border-box;
+}
+
+ol.sp-stl li {
+  min-width: 0;
+}
+
+.st-btn {
+  width: 100%;
+  min-height: 36px;
+  text-align: left;
+  padding: 4px 7px;
+  border: 1px solid var(--line-2);
+  border-radius: var(--radius-s);
+  background: var(--surface);
+  color: var(--text);
+  cursor: pointer;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: 1px;
+  font-family: var(--font-sans);
+  box-sizing: border-box;
+  transition: background var(--dur-fast) var(--ease), border-color var(--dur-fast) var(--ease), color var(--dur-fast) var(--ease);
+}
+
+.st-btn:hover {
+  border-color: var(--accent);
+}
+
+.st-btn:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 1px;
+}
+
+.st-btn.done {
+  border-color: var(--ok-line);
+  background: var(--ok-soft);
+}
+
+.st-btn.active {
+  border-color: var(--accent);
+  background: var(--accent);
+  color: var(--on-accent);
+}
+
+.st-top-r {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  font-size: var(--fs-xs);
+  font-weight: 700;
+  line-height: 1.25;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.st-num {
+  font-family: var(--font-code);
+  font-size: var(--fs-xs);
+  font-weight: 700;
+  line-height: 1;
+  padding: 1px 4px;
+  border-radius: var(--radius-s);
+  background: var(--card-2);
+  color: var(--text);
+  flex: none;
+}
+
+.st-btn.done .st-num {
+  background: var(--surface);
+  color: var(--ok-ink);
+}
+
+.st-btn.active .st-num {
+  background: var(--accent-2);
+  color: var(--on-accent);
+}
+
+.st-label {
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.st-sub {
+  font-size: var(--fs-xs);
+  line-height: 1.2;
+  color: var(--muted);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.st-btn.done .st-sub {
+  color: var(--ok-ink);
+}
+
+.st-btn.active .st-sub {
+  color: var(--on-accent);
+  opacity: 0.92;
+}
+
+/* Mobile 390x844 (CSP20): horizontally scrollable snap strip with >= 44px touch targets and 0 page overflow */
+@media (max-width: 767px) {
+  .wf-bar-nav {
+    overflow-x: auto;
+    overflow-y: hidden;
+    -webkit-overflow-scrolling: touch;
+    scroll-snap-type: x proximity;
+    max-width: 100vw;
+  }
+
+  ol.sp-stl {
+    display: flex;
+    flex-wrap: nowrap;
+    gap: 6px;
+    padding: 5px 8px;
+    width: max-content;
+  }
+
+  ol.sp-stl li {
+    flex: none;
+    scroll-snap-align: start;
+  }
+
+  .st-btn {
+    min-height: 44px;
+    min-width: 148px;
+    padding: 6px 10px;
+  }
+}
+
+html[data-phone="1"] .wf-bar-nav {
+  overflow-x: auto;
+  overflow-y: hidden;
+  -webkit-overflow-scrolling: touch;
+  scroll-snap-type: x proximity;
+  max-width: 100vw;
+}
+
+html[data-phone="1"] ol.sp-stl {
+  display: flex;
+  flex-wrap: nowrap;
+  gap: 6px;
+  padding: 5px 8px;
+  width: max-content;
+}
+
+html[data-phone="1"] ol.sp-stl li {
+  flex: none;
+  scroll-snap-align: start;
+}
+
+html[data-phone="1"] .st-btn {
+  min-height: 44px;
+  min-width: 148px;
+  padding: 6px 10px;
+}

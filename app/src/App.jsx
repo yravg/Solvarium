@@ -101,6 +101,7 @@ const SimpleSample = React.lazy(() => import('./views/simple/e/SimpleSample.jsx'
 const WindowHost = React.lazy(() => import('./workspace/WindowHost.jsx')); // bundle plan step 4: the window layer, rail and panels are their own chunk
 import { StatusBar } from './workspace/ShellChrome.jsx';
 import ShellBar from './workspace/shell/ShellBar.jsx';
+import WorkflowBar from './workspace/shell/WorkflowBar.jsx';
 import { ganttEditActions } from './state/ganttEdit.js';
 import { ganttMotionActions } from './state/ganttMotion.js';
 import { reportFailure, bestEffort } from './util/safe.js';
@@ -778,6 +779,7 @@ export default class App extends React.Component {
         {v.spider && v.spider.p6 && !v.spider.p6.checked ? <P6Unchecked s={v.spider} /> : null}
         {v.spider && v.spider.level && v.spider.level.dragJob ? <SpiderDragBar job={v.spider.level.dragJob} /> : null}
         <ShellBar app={this} v={v} />
+        <WorkflowBar app={this} v={v} />
         {v.kpiVisible ? <KpiStrip v={v} /> : null}
         <QuickAccess app={this} v={v} />
         <React.Suspense fallback={<div className="ws-loading" data-testid="tab-loading"><Skeleton lines={6} label={tr('shell.tab_loading')} /></div>}>{/* the status bar shows with the window layer (one ready signal) */}
