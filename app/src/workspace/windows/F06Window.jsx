@@ -8,6 +8,9 @@ import { tableToCsv, tableToXlsx } from '../logic/tableExport.js';
 import { download as saveFile, XLSX_MIME } from '../../analysis/quality/xlsx.js';
 import { effectiveReview, applyReview } from '../logic/critThreshold.js';
 import { Seg, Field, NumInput, Badge, Section, WinFrame, thStyle, tdStyle, C, mono, useAppRev, startDateOf, isViewer } from './c03ui.jsx';
+import LevellingSummaryCard from './LevellingSummaryCard.jsx';
+import GlossaryHint from '../../help/GlossaryHint.jsx';
+import { glossaryTermForColumn } from '../../help/plannerGlossaryCore.js';
 import css from './f06.css?inline';
 import { injectCss } from './injectCss.js';
 
@@ -118,6 +121,11 @@ export default function F06Window({ api }) {
       </div>
 
       {model && !model.ok ? <div style={{ padding: 16, color: C.red }} data-testid="f06-error">{model.error}</div> : null}
+      {api.app && api.app.leveled && api.app.leveled.S ? (
+        <div style={{ padding: '8px 14px 0' }}>
+          <LevellingSummaryCard api={api} testid="f06-explain-summary" compact />
+        </div>
+      ) : null}
 
       {tab === 'rows' && model && model.ok ? (
         <div style={{ flex: 1, minHeight: 0, overflow: 'auto', padding: '8px 14px 12px' }}>
@@ -126,8 +134,17 @@ export default function F06Window({ api }) {
               <tr>
                 <th style={{ ...thStyle, textAlign: 'left', cursor: 'pointer' }} {...pressable(() => sortBy('id'))}>{t('ws.f06.col_id')}</th>
                 <th style={{ ...thStyle, textAlign: 'left' }}>{t('ws.f06.col_name')}</th>
-                {noFloats ? null : COLS.filter(c => c.k !== 'drag').map(c => <th key={c.k} style={{ ...thStyle, cursor: 'pointer' }} {...pressable(() => sortBy(c.k))} data-testid={'f06-head-' + c.k}>{t(c.label)}</th>)}
-                <th style={{ ...thStyle, cursor: 'pointer' }} {...pressable(() => sortBy('drag'))} data-testid="f06-head-drag">{t('ws.f06.col_drag')}</th>
+                {noFloats ? null : COLS.filter(c => c.k !== 'drag').map(c => {
+                  const gt = glossaryTermForColumn(c.k);
+                  return (
+                    <th key={c.k} style={{ ...thStyle, cursor: 'pointer' }} {...pressable(() => sortBy(c.k))} data-testid={'f06-head-' + c.k}>
+                      {t(c.label)}{gt ? <GlossaryHint query={gt.query} label={gt.label} testid={'f06-gl-' + c.k} /> : null}
+                    </th>
+                  );
+                })}
+                <th style={{ ...thStyle, cursor: 'pointer' }} {...pressable(() => sortBy('drag'))} data-testid="f06-head-drag">
+                  {t('ws.f06.col_drag')}<GlossaryHint query="Critical Path Drag" label="Critical Path Drag" testid="f06-gl-drag" />
+                </th>
                 <th style={{ ...thStyle, textAlign: 'left' }} data-testid="f06-head-acal">{t('ws.f06.col_acal')}</th>
                 <th style={{ ...thStyle, textAlign: 'center', cursor: 'pointer' }} {...pressable(() => sortBy('crit'))}>{t('ws.f06.col_crit')}</th>
                 <th style={{ ...thStyle, textAlign: 'center' }}>{t('ws.f06.col_type')}</th>

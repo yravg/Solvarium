@@ -78,6 +78,7 @@ export const CMD_LABELS = {
   'p6-dates': ['Show or hide P6 dates', 'Tampilkan atau sembunyikan tanggal P6'],
   'palette': ['Command palette', 'Palet perintah'],
   'hotkeys': ['Hotkeys and keyboard settings', 'Pintasan dan pengaturan keyboard'],
+  'planner-glossary': ['Planner Glossary (P6 / MSP / Spider → Solvarium)', 'Glosarium Perencana (P6 / MSP / Spider → Solvarium)'],
   'shortcut-overlay': ['Shortcut overlay', 'Lembar pintasan'],
   'focus-mode': ['Focus mode', 'Mode fokus'],
   'fold-header': ['Hide or show the title bar', 'Sembunyikan atau tampilkan bilah judul'],

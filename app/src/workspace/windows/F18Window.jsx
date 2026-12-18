@@ -19,6 +19,7 @@ import { LEVEL_FIELDS } from '../../analysis/parity/spiderLevel.js';
 import { spiderVariableLoad } from '../../io/spider.js';
 import { setOptions as setInterruptOptions, optionsOf as interruptOptions } from '../logic/interruptions.js';
 import F18Limits from './F18Limits.jsx';
+import LevellingSummaryCard from './LevellingSummaryCard.jsx';
 import { useAppRev, Chip, Btn, Sec, Check, Radio, Tabs, Bar, runKey } from './c04kit.jsx';
 
 // the engine run id as the board words it ('airl' -> AIRL serial pass); null = the method is not in SchedMate
@@ -130,6 +131,7 @@ export default function F18Window({ api, props, close }) {
             {result.status === 'ok' && result.limitWarnings ? <div className="c4-note c4-bad" role="alert" data-testid="f18-limit-warn">{t('ws.rcs.warn_limits', { n: result.limitWarnings.length, acts: result.limitWarnings.map(w => w.act + ' (' + w.limit + ')').join(', ') })}</div> : null}
           </Sec>
         ); })() : null}
+        {app.leveled && app.leveled.S ? <LevellingSummaryCard api={api} testid="f18-explain-summary" /> : null}
         {page === 'method' ? (
           <Sec title={t('ws.rcs.p_method')} testid="f18-methods">
             <div className="c4-stamp" data-testid="f18-active">{t('ws.rcs.running', { name: t('ws.rcs.m_' + lc(d.method)), profile: t('ws.opts.prof_' + profile), engine: runName(t, m.run) })}</div>

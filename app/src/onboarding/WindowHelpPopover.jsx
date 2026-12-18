@@ -1,6 +1,7 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { openHelp } from '../help/open.js';
+import { openGlossaryDrawer } from '../help/plannerGlossaryCore.js';
 import { openGuideForScreen, resolveGuideTargetForScreen } from '../help/plannerGuidesMap.js';
 import { getScreenHelp } from './screenHelp.js';
 import { startGuidedTour } from './plannerOnboarding.js';
@@ -97,6 +98,14 @@ export default function WindowHelpPopover({ app, featureId, feature, winKey }) {
               }}
             >
               Open guide
+            </button>
+            <button
+              type="button"
+              className="po-act"
+              data-testid={'ws-help-glossary-' + (winKey || info.id)}
+              onClick={() => { setOpen(false); openGlossaryDrawer(); }}
+            >
+              Glossary
             </button>
             {info.tourId ? (
               <button

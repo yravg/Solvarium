@@ -10,6 +10,7 @@ import { calcCommand } from './F10Window.jsx';
 import { normalizeSettings } from '../../analysis/gantt/settings.js';
 import { currentMode } from '../logic/modes.js';
 import { useAppRev, useJ227, showInGantt, Chip, Btn, Sec, Kpi, Check, signed, money, runKey } from './c04kit.jsx';
+import LevellingSummaryCard from './LevellingSummaryCard.jsx';
 
 const P6_SORT_FIELDS = ['TotalFloat', 'EarlyStart', 'LateStart', 'Priority', 'ActivityId', 'FreeFloat', 'OriginalDuration'];
 
@@ -126,6 +127,7 @@ export default function F44Window({ api }) {
         <Btn kind="primary" onClick={() => calcCommand(api, 'level')} data-testid="f44-level">{t('ws.lev.again')}</Btn>
       </div>
       <div className="c4-body">
+        <LevellingSummaryCard api={api} testid="f44-explain-summary" />
         {p6ModeOn ? <P6LevelBar /> : null}
         {r.mode === 'p6-level' ? (
           <Sec title={t('ws.lev.min_log', { n: r.p6Log ? r.p6Log.length : 0 })} testid="f44-p6-log">
