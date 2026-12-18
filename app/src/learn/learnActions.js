@@ -165,6 +165,7 @@ export function runShowMe(app, lessonId, stepIndex) {
       return true;
     }
     if (stepIndex === 1) {
+      if (app.setState) app.setState({ tab: 'data', menu: null });
       return applySandboxEdit(app, 'Learn: Assign 7-day calendar to A4', (p) => {
         const a4 = p.activities.find((a) => a.id === 'A4');
         if (a4) a4.cal = 'all7';
