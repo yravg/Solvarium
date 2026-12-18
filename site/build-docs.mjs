@@ -13,6 +13,7 @@ const HERE = path.dirname(fileURLToPath(import.meta.url));
 const ROOT = path.resolve(HERE, '..');
 const GUIDE_DIR = path.join(ROOT, 'docs', 'user-guide');
 const IMG_SRC_DIR = path.join(ROOT, 'docs', 'brand', 'readme');
+const GUIDE_IMG_DIR = path.join(GUIDE_DIR, 'images');
 const SITE_SHOTS_DIR = path.join(HERE, 'public', 'assets', 'screenshots');
 
 const args = process.argv.slice(2);
@@ -29,6 +30,16 @@ const CHAPTERS = [
   { md: '04-scheduling-leveling-analysis.md', slug: '04-scheduling-leveling-analysis.html', navTitle: '4. Scheduling & Analysis', short: 'F9 CPM, Leveling, DCMA, Risk' },
   { md: '05-benchmarks-and-cli.md', slug: '05-benchmarks-and-cli.html', navTitle: '5. Benchmarks & CLI', short: 'F212 ScaleArena, 156 solv.* tools' },
   { md: '06-faq.md', slug: '06-faq.html', navTitle: '6. FAQ & Privacy', short: 'Offline-first, licensing, demos' },
+  { md: '10-getting-started.md', slug: '10-getting-started.html', navTitle: 'Getting Started', short: 'Modes, menus, Ctrl+K, F-numbers', group: 'tasks' },
+  { md: '11-open-demo-project.md', slug: '11-open-demo-project.html', navTitle: 'Open Demo Project', short: 'F11 Demos, Riverside Depot, MeuPredio', group: 'tasks' },
+  { md: '12-import-schedules.md', slug: '12-import-schedules.html', navTitle: 'Import Schedules', short: 'F16 XER, P6 XML, MSP, Spider .sprj', group: 'tasks' },
+  { md: '13-build-schedule-from-scratch.md', slug: '13-build-schedule-from-scratch.html', navTitle: 'Build from Scratch', short: 'F21 WBS, F01, F03 Calendars, F17', group: 'tasks' },
+  { md: '14-schedule-f9-critical-path.md', slug: '14-schedule-f9-critical-path.html', navTitle: 'Schedule (F9) & Float', short: 'Critical path, F06 Drag, F53 Why?', group: 'tasks' },
+  { md: '15-baselines-and-compare.md', slug: '15-baselines-and-compare.html', navTitle: 'Baselines & Compare', short: 'F209 Baselines Manager, F36 Diff', group: 'tasks' },
+  { md: '16-weekly-progress-lookahead.md', slug: '16-weekly-progress-lookahead.html', navTitle: 'Progress & Look-Ahead', short: 'F218 Data Date, 2W/3W/6W Excel', group: 'tasks' },
+  { md: '17-recovery-and-delay-tia.md', slug: '17-recovery-and-delay-tia.html', navTitle: 'Recovery & Delay (TIA)', short: 'F219 Recovery Lab, F113 TIA Wizard', group: 'tasks' },
+  { md: '18-reports-and-export.md', slug: '18-reports-and-export.html', navTitle: 'Reports & Export', short: 'F12 Export, F47 SolvaReport, S-Curve', group: 'tasks' },
+  { md: '19-planner-glossary.md', slug: '19-planner-glossary.html', navTitle: 'Planner Glossary', short: 'P6 / MSP / Spider → F-Numbers', group: 'tasks' },
 ];
 
 function esc(s) {
@@ -148,7 +159,9 @@ function renderMarkdown(md) {
 
     const imgLine = line.match(/<img\s+[^>]*src="([^"]+)"[^>]*alt="([^"]*)"[^>]*>/i);
     if (imgLine) {
-      const src = imgLine[1].replace(/^\.\.\/brand\/readme\//, '/docs/images/');
+      const src = imgLine[1]
+        .replace(/^\.\.\/brand\/readme\//, '/docs/images/')
+        .replace(/^images\//, '/docs/images/');
       const alt = imgLine[2];
       out.push(`<figure class="doc-figure"><img src="${esc(src)}" alt="${esc(alt)}" loading="lazy" decoding="async"><figcaption>${esc(alt)}</figcaption></figure>`);
       i++;
@@ -802,6 +815,14 @@ export function buildDocs(outDir = OUT_DIR) {
     copyFileSync(path.join(IMG_SRC_DIR, img), path.join(outDir, 'images', img));
     copyFileSync(path.join(IMG_SRC_DIR, img), path.join(SITE_SHOTS_DIR, img));
   }
+  let guideImages = 0;
+  if (existsSync(GUIDE_IMG_DIR)) {
+    const gImgs = readdirSync(GUIDE_IMG_DIR).filter((f) => /\.(webp|png)$/i.test(f));
+    for (const img of gImgs) {
+      copyFileSync(path.join(GUIDE_IMG_DIR, img), path.join(outDir, 'images', img));
+      guideImages++;
+    }
+  }
 
   writeFileSync(path.join(outDir, 'docs.css'), DOCS_CSS);
   writeFileSync(path.join(outDir, 'docs.js'), DOCS_JS);
@@ -831,7 +852,7 @@ export function buildDocs(outDir = OUT_DIR) {
     }
   }
   writeFileSync(path.join(outDir, 'search-index.json'), JSON.stringify(searchIndex));
-  return { pages: CHAPTERS.length, images: images.length, outDir };
+  return { pages: CHAPTERS.length, images: images.length + guideImages, outDir };
 }
 
 if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
