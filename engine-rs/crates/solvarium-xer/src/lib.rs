@@ -40,6 +40,8 @@ pub struct Diagnostic {
     pub row_index: Option<usize>,
     pub message: String,
     pub repairable: bool,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub suggestion: Option<String>,
 }
 
 /// Errors produced when parsing a malformed XER document.
@@ -325,6 +327,203 @@ const KNOWN_XER_TABLES: &[&str] = &[
     "RSRCROLE",
 ];
 
+fn known_columns_for_table(table: &str) -> Option<&'static [&'static str]> {
+    match table {
+        "PROJECT" => Some(&[
+            "proj_id",
+            "fy_start_month_num",
+            "rsrc_self_add_flag",
+            "allow_complete_flag",
+            "rsrc_multi_assign_flag",
+            "checkout_flag",
+            "project_flag",
+            "step_complete_flag",
+            "cost_qty_recalc_flag",
+            "batch_sum_flag",
+            "name_sep_char",
+            "def_complete_pct_type",
+            "proj_short_name",
+            "acct_id",
+            "orig_proj_id",
+            "source_proj_id",
+            "base_type_id",
+            "clndr_id",
+            "sum_base_proj_id",
+            "task_code_base",
+            "task_code_step",
+            "priority_num",
+            "wbs_max_sum_level",
+            "strgy_priority_num",
+            "last_checksum",
+            "critical_drtn_hr_cnt",
+            "def_cost_per_qty",
+            "last_recalc_date",
+            "plan_start_date",
+            "plan_end_date",
+            "scd_end_date",
+            "add_date",
+            "last_tasksum_date",
+            "fcst_start_date",
+            "def_duration_type",
+            "task_code_prefix",
+            "guid",
+            "def_qty_type",
+            "add_by_name",
+            "web_local_root_path",
+            "proj_url",
+            "def_rate_type",
+            "add_act_remain_flag",
+            "act_this_per_link_flag",
+            "def_task_type",
+            "act_pct_link_flag",
+            "critical_path_type",
+            "task_code_prefix_flag",
+            "def_rollup_dates_flag",
+            "use_project_baseline_flag",
+            "rem_target_link_flag",
+            "reset_planned_flag",
+            "allow_neg_act_flag",
+            "sum_assign_level",
+            "last_fin_dates_id",
+            "fintmpl_id",
+            "last_baseline_update_date",
+            "cr_external_key",
+            "apply_actuals_date",
+            "location_id",
+            "loaded_scope_level",
+            "export_flag",
+            "new_fin_dates_id",
+            "baselines_to_export",
+            "baseline_names_to_export",
+            "next_data_date",
+            "close_period_flag",
+            "sum_refresh_date",
+            "trsrcsum_loaded",
+            "sumtask_loaded",
+        ]),
+        "TASK" => Some(&[
+            "task_id",
+            "proj_id",
+            "wbs_id",
+            "clndr_id",
+            "phys_complete_pct",
+            "rev_fdbk_flag",
+            "est_wt",
+            "lock_plan_flag",
+            "auto_compute_act_flag",
+            "complete_pct_type",
+            "task_type",
+            "duration_type",
+            "status_code",
+            "task_code",
+            "task_name",
+            "rsrc_id",
+            "total_float_hr_cnt",
+            "free_float_hr_cnt",
+            "remain_drtn_hr_cnt",
+            "act_work_qty",
+            "remain_work_qty",
+            "target_work_qty",
+            "target_drtn_hr_cnt",
+            "target_equip_qty",
+            "act_equip_qty",
+            "remain_equip_qty",
+            "cstr_date",
+            "act_start_date",
+            "act_end_date",
+            "late_start_date",
+            "late_end_date",
+            "expect_end_date",
+            "early_start_date",
+            "early_end_date",
+            "restart_date",
+            "reend_date",
+            "target_start_date",
+            "target_end_date",
+            "rem_late_start_date",
+            "rem_late_end_date",
+            "cstr_type",
+            "priority_type",
+            "suspend_date",
+            "resume_date",
+            "float_path",
+            "float_path_order",
+            "guid",
+            "tmpl_guid",
+            "cstr_date2",
+            "cstr_type2",
+            "driving_path_flag",
+            "act_this_per_work_qty",
+            "act_this_per_equip_qty",
+            "external_early_start_date",
+            "external_late_end_date",
+            "create_date",
+            "update_date",
+            "create_user",
+            "update_user",
+            "location_id",
+            "crt_path_num",
+        ]),
+        "CALENDAR" => Some(&[
+            "clndr_id",
+            "default_flag",
+            "clndr_name",
+            "proj_id",
+            "base_clndr_id",
+            "last_chng_date",
+            "clndr_type",
+            "day_hr_cnt",
+            "week_hr_cnt",
+            "month_hr_cnt",
+            "year_hr_cnt",
+            "rsrc_private",
+            "clndr_data",
+        ]),
+        "TASKPRED" => Some(&[
+            "task_pred_id",
+            "task_id",
+            "pred_task_id",
+            "proj_id",
+            "pred_proj_id",
+            "pred_type",
+            "lag_hr_cnt",
+            "comments",
+            "float_path",
+            "aref",
+            "arls",
+        ]),
+        "PROJWBS" => Some(&[
+            "wbs_id",
+            "proj_id",
+            "obs_id",
+            "seq_num",
+            "est_wt",
+            "proj_node_flag",
+            "sum_data_flag",
+            "status_code",
+            "wbs_short_name",
+            "wbs_name",
+            "phase_id",
+            "parent_wbs_id",
+            "ev_user_pct",
+            "ev_etc_user_value",
+            "orig_cost",
+            "indep_remain_total_cost",
+            "ann_dscnt_rate_pct",
+            "dscnt_period_type",
+            "indep_remain_work_qty",
+            "anticip_start_date",
+            "anticip_end_date",
+            "ev_compute_type",
+            "ev_etc_compute_type",
+            "guid",
+            "tmpl_guid",
+            "plan_open_state",
+        ]),
+        _ => None,
+    }
+}
+
 /// Validate a parsed `XerDocument` and return structured validation & repair diagnostics.
 pub fn validate_xer(doc: &XerDocument) -> Vec<Diagnostic> {
     let mut diags = Vec::new();
@@ -334,8 +533,13 @@ pub fn validate_xer(doc: &XerDocument) -> Vec<Diagnostic> {
             code: "XER_MISSING_END_MARKER".into(),
             table: None,
             row_index: None,
-            message: "XER document is missing trailing %E end marker.".into(),
+            message: "XER file is missing the trailing %E end marker (file may be truncated)."
+                .into(),
             repairable: true,
+            suggestion: Some(
+                "Re-export the schedule from Primavera P6 (File -> Export -> Primavera PM XER) and confirm the export completes."
+                    .into(),
+            ),
         });
     }
     for req in ["PROJECT", "TASK"] {
@@ -347,8 +551,27 @@ pub fn validate_xer(doc: &XerDocument) -> Vec<Diagnostic> {
                 row_index: None,
                 message: format!("Required XER table %{req} is missing."),
                 repairable: false,
+                suggestion: Some(
+                    "Confirm the exported XER includes project and activity tables, then re-export from P6."
+                        .into(),
+                ),
             });
         }
+    }
+    if doc.table("CALENDAR").is_none() {
+        diags.push(Diagnostic {
+            severity: "warning".into(),
+            code: "XER_MISSING_CALENDAR_TABLE".into(),
+            table: Some("CALENDAR".into()),
+            row_index: None,
+            message: "XER file has no CALENDAR table; a default 5-day 8h/day calendar will be assumed."
+                .into(),
+            repairable: false,
+            suggestion: Some(
+                "Review and assign project calendars in Calendars (F05) after import, or re-export with calendars included."
+                    .into(),
+            ),
+        });
     }
     for t in &doc.tables {
         if !KNOWN_XER_TABLES.contains(&t.name.as_str()) {
@@ -363,27 +586,148 @@ pub fn validate_xer(doc: &XerDocument) -> Vec<Diagnostic> {
                     t.rows.len()
                 ),
                 repairable: false,
+                suggestion: Some(
+                    "No action needed: unknown P6 tables are kept intact when you export back to XER."
+                        .into(),
+                ),
             });
+        } else if let Some(known_cols) = known_columns_for_table(&t.name) {
+            let unknown_cols: Vec<&str> = t
+                .fields
+                .iter()
+                .map(String::as_str)
+                .filter(|f| !f.is_empty() && !known_cols.contains(f))
+                .collect();
+            if !unknown_cols.is_empty() {
+                let sample = unknown_cols
+                    .iter()
+                    .take(5)
+                    .copied()
+                    .collect::<Vec<_>>()
+                    .join(", ");
+                let suffix = if unknown_cols.len() > 5 {
+                    format!(" (+{} more)", unknown_cols.len() - 5)
+                } else {
+                    String::new()
+                };
+                diags.push(Diagnostic {
+                    severity: "info".into(),
+                    code: "XER_UNKNOWN_COLUMN_PRESERVED".into(),
+                    table: Some(t.name.clone()),
+                    row_index: None,
+                    message: format!(
+                        "Table {} has {} unknown field(s) preserved verbatim: {sample}{suffix}.",
+                        t.name,
+                        unknown_cols.len()
+                    ),
+                    repairable: false,
+                    suggestion: Some(
+                        "Extra fields are kept on XER round-trip; map any custom data to User Fields (F49) if you need to edit or filter it."
+                            .into(),
+                    ),
+                });
+            }
+        }
+        if t.fields.len() > 1 {
+            let mut short_count = 0usize;
+            let mut first_short = None;
+            for (idx, r) in t.rows.iter().enumerate() {
+                if r.len() < t.fields.len() {
+                    short_count += 1;
+                    if first_short.is_none() {
+                        first_short = Some(idx);
+                    }
+                }
+            }
+            if short_count > 0 {
+                diags.push(Diagnostic {
+                    severity: "warning".into(),
+                    code: "XER_TRUNCATED_ROW".into(),
+                    table: Some(t.name.clone()),
+                    row_index: first_short,
+                    message: format!(
+                        "Table {} has {short_count} row(s) with fewer columns than its %F header (possible truncation).",
+                        t.name
+                    ),
+                    repairable: true,
+                    suggestion: Some(
+                        "Missing trailing columns were read as blank; check the last activities in Gantt or re-export the XER."
+                            .into(),
+                    ),
+                });
+            }
+        }
+    }
+
+    let mut cal_ids: HashSet<&str> = HashSet::new();
+    if let Some(cals) = doc.table("CALENDAR")
+        && let Some(ci) = cals.field_index("clndr_id")
+    {
+        for r in &cals.rows {
+            let cid = r.get(ci).map_or("", String::as_str);
+            if !cid.is_empty() {
+                cal_ids.insert(cid);
+            }
         }
     }
 
     let mut task_ids: HashSet<&str> = HashSet::new();
-    if let Some(tasks) = doc.table("TASK")
-        && let Some(ti) = tasks.field_index("task_id")
-    {
+    let mut missing_cal_ids: Vec<String> = Vec::new();
+    let mut missing_cal_seen: HashSet<&str> = HashSet::new();
+    let mut missing_cal_tasks = 0usize;
+    if let Some(tasks) = doc.table("TASK") {
+        let ti = tasks.field_index("task_id");
+        let ci = tasks.field_index("clndr_id");
         for (idx, r) in tasks.rows.iter().enumerate() {
-            let tid = r.get(ti).map_or("", String::as_str);
-            if !tid.is_empty() && !task_ids.insert(tid) {
-                diags.push(Diagnostic {
-                    severity: "warning".into(),
-                    code: "XER_DUPLICATE_TASK_ID".into(),
-                    table: Some("TASK".into()),
-                    row_index: Some(idx),
-                    message: format!("Duplicate TASK.task_id \"{tid}\"."),
-                    repairable: false,
-                });
+            if let Some(ti) = ti {
+                let tid = r.get(ti).map_or("", String::as_str);
+                if !tid.is_empty() && !task_ids.insert(tid) {
+                    diags.push(Diagnostic {
+                        severity: "warning".into(),
+                        code: "XER_DUPLICATE_TASK_ID".into(),
+                        table: Some("TASK".into()),
+                        row_index: Some(idx),
+                        message: format!("Duplicate TASK.task_id \"{tid}\"."),
+                        repairable: false,
+                        suggestion: Some(
+                            "Duplicate activity IDs are suffixed during import; check for duplicated rows in the source XER."
+                                .into(),
+                        ),
+                    });
+                }
+            }
+            if let Some(ci) = ci {
+                let cid = r.get(ci).map_or("", String::as_str);
+                if !cid.is_empty() && !cal_ids.contains(cid) {
+                    missing_cal_tasks += 1;
+                    if missing_cal_seen.insert(cid) {
+                        missing_cal_ids.push(cid.to_string());
+                    }
+                }
             }
         }
+    }
+    if !missing_cal_ids.is_empty() && doc.table("CALENDAR").is_some() {
+        let sample = missing_cal_ids
+            .iter()
+            .take(4)
+            .cloned()
+            .collect::<Vec<_>>()
+            .join(", ");
+        diags.push(Diagnostic {
+            severity: "warning".into(),
+            code: "XER_MISSING_CALENDAR_REF".into(),
+            table: Some("TASK".into()),
+            row_index: None,
+            message: format!(
+                "{missing_cal_tasks} activity(ies) reference missing calendar ID(s) ({sample}) not found in CALENDAR; assumed 5x8."
+            ),
+            repairable: false,
+            suggestion: Some(
+                "Open Calendars (F05) or Activity Inspector to assign the intended working calendar to these activities."
+                    .into(),
+            ),
+        });
     }
     if !task_ids.is_empty()
         && let Some(preds) = doc.table("TASKPRED")
@@ -407,6 +751,10 @@ pub fn validate_xer(doc: &XerDocument) -> Vec<Diagnostic> {
                         "TASKPRED row references missing task (task_id={tid}, pred_task_id={pid})."
                     ),
                     repairable: true,
+                    suggestion: Some(
+                        "Orphan relationships are skipped; run Logic Check (F21) to verify open ends."
+                            .into(),
+                    ),
                 });
             }
         }
@@ -594,6 +942,57 @@ mod tests {
         assert_eq!(
             parse_xer("%T\tTASK\n%F\tid\n"),
             Err(XerError::MissingHeader)
+        );
+    }
+
+    #[test]
+    fn validate_xer_reports_truncation_missing_calendars_and_unknown_fields() {
+        let broken = concat!(
+            "ERMHDR\t20.12\t2026-12-16\tProject\tadmin\tadmin\tdb\tPM\tUSD\n",
+            "%T\tPROJECT\n",
+            "%F\tproj_id\tproj_short_name\tcustom_proj_meta\n",
+            "%R\t1\tDEMO\tV1\n",
+            "%T\tCALENDAR\n",
+            "%F\tclndr_id\tclndr_name\n",
+            "%R\t10\tStd 5x8\n",
+            "%T\tTASK\n",
+            "%F\ttask_id\ttask_code\ttask_name\tclndr_id\tcustom_zone\n",
+            "%R\t100\tA100\tMobilize\t999\tNORTH\n",
+            "%R\t101\tA101\tCutOffRow\n"
+        );
+        let doc = parse_xer(broken).expect("parse broken xer");
+        let diags = validate_xer(&doc);
+        let codes: Vec<&str> = diags.iter().map(|d| d.code.as_str()).collect();
+        assert!(codes.contains(&"XER_MISSING_END_MARKER"), "codes={codes:?}");
+        assert!(
+            codes.contains(&"XER_MISSING_CALENDAR_REF"),
+            "codes={codes:?}"
+        );
+        assert!(
+            codes.contains(&"XER_UNKNOWN_COLUMN_PRESERVED"),
+            "codes={codes:?}"
+        );
+        assert!(codes.contains(&"XER_TRUNCATED_ROW"), "codes={codes:?}");
+        assert!(diags.iter().all(|d| d.suggestion.is_some()));
+    }
+
+    #[test]
+    fn validate_xer_reports_missing_calendar_table() {
+        let no_cal = concat!(
+            "ERMHDR\t20.12\t2026-12-16\tProject\tadmin\tadmin\tdb\tPM\tUSD\n",
+            "%T\tPROJECT\n",
+            "%F\tproj_id\tproj_short_name\n",
+            "%R\t1\tDEMO\n",
+            "%T\tTASK\n",
+            "%F\ttask_id\ttask_code\ttask_name\n",
+            "%R\t100\tA100\tWork\n",
+            "%E\n"
+        );
+        let doc = parse_xer(no_cal).expect("parse");
+        let diags = validate_xer(&doc);
+        assert!(
+            diags.iter().any(|d| d.code == "XER_MISSING_CALENDAR_TABLE"),
+            "diags={diags:?}"
         );
     }
 }

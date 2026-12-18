@@ -589,6 +589,9 @@ struct RawTask {
     is_null: bool,
     summary: bool,
     milestone: bool,
+    manual: bool,
+    recurring: bool,
+    has_split: bool,
     outline_level: Option<usize>,
     outline_number: String,
     wbs: String,
@@ -972,6 +975,12 @@ fn parse_task(sc: &mut XmlScanner<'_>) -> RawTask {
                 "IsNull" => t.is_null = sc.read_leaf_text("IsNull") == "1",
                 "Summary" => t.summary = sc.read_leaf_text("Summary") == "1",
                 "Milestone" => t.milestone = sc.read_leaf_text("Milestone") == "1",
+                "Manual" => t.manual = sc.read_leaf_text("Manual") == "1",
+                "Recurring" => t.recurring = sc.read_leaf_text("Recurring") == "1",
+                "SplitParts" => {
+                    t.has_split = true;
+                    sc.skip_element("SplitParts");
+                }
                 "OutlineLevel" => {
                     let s = sc.read_leaf_text("OutlineLevel");
                     if !s.is_empty() {
@@ -1637,6 +1646,9 @@ pub fn parse_mspxml_tables(text: &str) -> Result<MspTablesResult, String> {
     let mut sum_attrs = 0usize;
     let mut bad_code = 0usize;
     let mut other_baselines = 0usize;
+    let mut manual_tasks = 0usize;
+    let mut recurring_tasks = 0usize;
+    let mut split_tasks = 0usize;
 
     for t in &raw_tasks {
         if t.is_null {
@@ -1680,6 +1692,15 @@ pub fn parse_mspxml_tables(text: &str) -> Result<MspTablesResult, String> {
         }
 
         leaf.insert(t.uid.clone());
+        if t.manual {
+            manual_tasks += 1;
+        }
+        if t.recurring {
+            recurring_tasks += 1;
+        }
+        if t.has_split {
+            split_tasks += 1;
+        }
         for ea in &t.ext_attrs {
             if ea.value.is_empty() {
                 continue;
@@ -1973,6 +1994,21 @@ pub fn parse_mspxml_tables(text: &str) -> Result<MspTablesResult, String> {
     if other_baselines > 0 {
         add_unmapped(format!(
             "baselines 1-10 on {other_baselines} activities (only baseline 0 is read, as the baseline start / finish)"
+        ));
+    }
+    if manual_tasks > 0 {
+        add_unmapped(format!(
+            "{manual_tasks} manually scheduled task(s) (imported as auto-scheduled CPM activities)"
+        ));
+    }
+    if recurring_tasks > 0 {
+        add_unmapped(format!(
+            "{recurring_tasks} recurring task(s) (imported as standard activities without recurrence rule)"
+        ));
+    }
+    if split_tasks > 0 {
+        add_unmapped(format!(
+            "{split_tasks} split task(s) (imported as continuous durations)"
         ));
     }
 
@@ -3028,4 +3064,66 @@ pub fn write_mspxml(px: &MspPx, msp: &MspWriteOpts) -> Result<MspWriteResult, St
     let _ = days_from_civil(2027, 1, 1);
 
     Ok(MspWriteResult { xml, warnings })
+}
+
+#[cfg(test)]
+mod tests {
+    use super::parse_mspxml_tables;
+
+    #[test]
+    fn reports_unsupported_msp_features_as_unmapped_warnings() {
+        let xml = r#"<?xml version="1.0" encoding="UTF-8"?>
+<Project xmlns="http://schemas.microsoft.com/project">
+  <Name>MSP Feature Test</Name>
+  <StartDate>2026-01-05T08:00:00</StartDate>
+  <MinutesPerDay>480</MinutesPerDay>
+  <CalendarUID>1</CalendarUID>
+  <Calendars>
+    <Calendar>
+      <UID>1</UID>
+      <Name>Standard</Name>
+      <IsBaseCalendar>1</IsBaseCalendar>
+    </Calendar>
+  </Calendars>
+  <Tasks>
+    <Task>
+      <UID>1</UID><ID>1</ID><Name>Manual Recurring Split</Name>
+      <Summary>0</Summary><OutlineLevel>1</OutlineLevel>
+      <Duration>PT16H0M0S</Duration>
+      <Start>2026-01-05T08:00:00</Start><Finish>2026-01-06T17:00:00</Finish>
+      <Manual>1</Manual>
+      <Recurring>1</Recurring>
+      <SplitParts><SplitPart><Start>2026-01-05T08:00:00</Start></SplitPart></SplitParts>
+      <Baseline><Number>2</Number><Start>2026-01-05T08:00:00</Start><Finish>2026-01-06T17:00:00</Finish></Baseline>
+    </Task>
+  </Tasks>
+</Project>"#;
+        let parsed = parse_mspxml_tables(xml).expect("parse msp xml");
+        assert!(
+            parsed
+                .unmapped
+                .iter()
+                .any(|u| u.contains("manually scheduled")),
+            "unmapped={:?}",
+            parsed.unmapped
+        );
+        assert!(
+            parsed
+                .unmapped
+                .iter()
+                .any(|u| u.contains("recurring task")),
+            "unmapped={:?}",
+            parsed.unmapped
+        );
+        assert!(
+            parsed.unmapped.iter().any(|u| u.contains("split task")),
+            "unmapped={:?}",
+            parsed.unmapped
+        );
+        assert!(
+            parsed.unmapped.iter().any(|u| u.contains("baselines 1-10")),
+            "unmapped={:?}",
+            parsed.unmapped
+        );
+    }
 }
