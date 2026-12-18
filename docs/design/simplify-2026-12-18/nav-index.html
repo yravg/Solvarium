@@ -1,0 +1,238 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Solvarium — Navigation Boards Round 2: Classic Desktop Menubar + Toolbar (Owner Review)</title>
+<style>
+
+:root {
+  --ink: #171717; --ink-2: #0A0A0A; --on-ink: #FAFAFA; --ink-muted: #B3B3B3;
+  --panel: #F8F8F8; --card: #F5F5F5; --card-2: #EDEDED; --track: #E5E5E5;
+  --line: #EBEBEB; --line-2: #DEDEDE; --surface: #FFFFFF; --canvas-bg: #ECEFF3;
+  --accent: #0A7473; --accent-2: #085F5E; --accent-soft: rgba(10,116,115,.10); --accent-ring: rgba(10,116,115,.25); --on-accent: #FFFFFF;
+  --text: #171717; --text-2: #404040; --muted: #636363; --dim: #6B6B6B;
+  --ok-ink: #166534; --warn-ink: #854D0E; --bad-ink: #B91C1C;
+  --ok-soft: #ECF8F0; --ok-line: #BBE3C8; --warn-soft: #FDF6E3; --warn-line: #EFD9A0;
+  --navy: #14263C; --navy-ink: #F8FAFC; --notes-bg: #F1F5F9;
+  --menu-bg: #F3F5F8; --menu-hover: #E2E8F0; --tb-bg: #FAFBFD;
+  --new-outline: #CA8A04; --part-outline: #B45309; --warn-edge: #F59E0B;
+  --tag-new-bg: #FEF08A; --tag-new-ink: #713F12;
+  --tag-part-bg: #FDE68A; --tag-part-ink: #78350F;
+  --ctx-bg: #EFF6FF; --ctx-line: #BFDBFE; --ctx-ink: #1E3A8A;
+  --shadow-board: 0 6px 20px rgba(0,0,0,.07);
+  --shadow-pop: 0 10px 24px rgba(0,0,0,.14);
+  --shadow-rec: 0 6px 20px rgba(22,101,52,.08);
+  --font-sans: 'Inter', 'Segoe UI', -apple-system, BlinkMacSystemFont, system-ui, sans-serif;
+  --font-code: ui-monospace, 'Cascadia Mono', Menlo, Consolas, monospace;
+}
+* { box-sizing: border-box; }
+body { margin: 0; background: var(--canvas-bg); color: var(--text); font: 13px/1.45 var(--font-sans); }
+.board { max-width: 1640px; margin: 16px auto; padding: 20px 24px 26px; background: var(--panel); border: 1px solid var(--line-2); border-radius: 12px; }
+.b-head { display: flex; justify-content: space-between; align-items: flex-start; gap: 16px; margin-bottom: 16px; flex-wrap: wrap; }
+.eyebrow { display: flex; align-items: center; gap: 8px; font: 600 12px/1 var(--font-code); color: var(--muted); margin-bottom: 6px; flex-wrap: wrap; }
+.tier { background: var(--accent); color: var(--on-accent); padding: 3px 8px; border-radius: 99px; font-size: 12px; letter-spacing: .04em; }
+.tier.rec { background: var(--ok-ink); }
+.b-head h1 { margin: 0 0 6px; font-size: 28px; line-height: 1.18; font-weight: 600; color: var(--ink); }
+.meta { font-size: 13px; color: var(--text-2); margin: 2px 0; }
+.rec-banner { margin-top: 8px; padding: 8px 12px; background: var(--ok-soft); border: 1px solid var(--ok-line); border-left: 4px solid var(--ok-ink); border-radius: 6px; color: var(--ok-ink); font-size: 13px; }
+.vw { display: inline-flex; gap: 4px; padding: 4px; background: var(--surface); border: 1px solid var(--line-2); border-radius: 8px; flex-wrap: wrap; }
+.vw button { border: 0; background: transparent; color: var(--text-2); padding: 6px 11px; border-radius: 6px; font: 500 12.5px/1 var(--font-sans); cursor: pointer; }
+.vw button.on, .vw button[aria-pressed="true"] { background: var(--accent); color: var(--on-accent); font-weight: 600; }
+.b-grid { display: grid; grid-template-columns: minmax(0, 1140px) 388px; gap: 20px; align-items: start; }
+.win { width: 100%; background: var(--surface); border: 1px solid var(--line-2); border-radius: 10px; overflow: hidden; box-shadow: var(--shadow-board); position: relative; }
+.state-pane { display: none; }
+.state-pane.on { display: block; }
+.shot-full { width: 100%; display: block; }
+.chrome-strip { width: 100%; display: block; border-bottom: 1px solid var(--line); }
+.chrome-status { width: 100%; display: block; border-top: 1px solid var(--line); }
+.new { outline: 2px solid var(--new-outline); outline-offset: 2px; border-radius: 6px; position: relative; }
+.part { outline: 2px dashed var(--part-outline); outline-offset: 2px; border-radius: 6px; position: relative; }
+.newtag { display: inline-block; background: var(--tag-new-bg); color: var(--tag-new-ink); font: 700 12px/1 var(--font-code); padding: 2px 6px; border-radius: 4px; margin-left: 6px; vertical-align: middle; }
+.parttag { display: inline-block; background: var(--tag-part-bg); color: var(--tag-part-ink); font: 700 12px/1 var(--font-code); padding: 2px 6px; border-radius: 4px; margin-left: 6px; vertical-align: middle; }
+.latertag { display: inline-block; background: var(--card-2); color: var(--muted); font: 700 12px/1 var(--font-code); padding: 2px 6px; border-radius: 4px; margin-left: 6px; }
+.notes-row { display: flex; flex-wrap: wrap; gap: 10px; padding: 12px 14px; background: var(--notes-bg); border-top: 1px solid var(--line-2); }
+.note { background: var(--navy); color: var(--navy-ink); padding: 9px 11px; border-radius: 7px; font-size: 12px; line-height: 1.4; max-width: 290px; flex: 1 1 240px; }
+.note.pn { border-left: 4px solid var(--warn-edge); }
+.aside { width: 100%; display: flex; flex-direction: column; gap: 12px; }
+.acard { background: var(--surface); border: 1px solid var(--line-2); border-radius: 8px; padding: 13px 14px; }
+.acard h2 { margin: 0 0 8px; font-size: 13px; text-transform: uppercase; letter-spacing: .04em; color: var(--muted); }
+.acard ul { margin: 0; padding-left: 16px; }
+.acard li { margin: 4px 0; font-size: 12.5px; color: var(--text-2); }
+.acard ul.states { list-style: none; padding-left: 0; margin: 0; }
+.states li { padding: 6px 8px; background: var(--panel); border: 1px solid var(--line); border-radius: 6px; margin-bottom: 6px; font-size: 12px; }
+.motion-tbl { width: 100%; border-collapse: collapse; font-size: 12px; }
+.motion-tbl td { padding: 4px 0; border-bottom: 1px solid var(--line); vertical-align: top; }
+.motion-tbl td:first-child { font-weight: 600; width: 38%; color: var(--text); }
+.story { padding: 7px 0; border-bottom: 1px solid var(--line); font-size: 12.5px; }
+.story:last-child { border-bottom: 0; }
+.sid { font: 700 12px/1 var(--font-code); color: var(--accent); margin-right: 6px; }
+.src { font: 500 12px/1 var(--font-code); color: var(--muted); margin-right: 6px; }
+.stat { display: inline-block; font: 700 12px/1 var(--font-sans); padding: 2px 6px; border-radius: 4px; margin-right: 6px; }
+.stat.built { background: var(--ok-soft); color: var(--ok-ink); }
+.stat.partial { background: var(--warn-soft); color: var(--warn-ink); }
+.stat.new { background: var(--tag-new-bg); color: var(--tag-new-ink); }
+.gap { margin-top: 3px; font-size: 12px; color: var(--warn-ink); background: var(--warn-soft); padding: 4px 7px; border-radius: 4px; }
+.back-link { display: inline-block; margin-bottom: 10px; font-size: 12.5px; color: var(--accent); text-decoration: none; font-weight: 600; }
+.back-link:hover { text-decoration: underline; }
+
+/* Classic Desktop Menubar + Toolbar primitives */
+.mbar { display: flex; align-items: center; gap: 2px; padding: 3px 10px; background: var(--menu-bg); border-bottom: 1px solid var(--line-2); flex-wrap: wrap; }
+.mbar-btn { border: 0; background: transparent; color: var(--ink); padding: 5px 9px; border-radius: 4px; font: 500 12.5px/1 var(--font-sans); cursor: pointer; }
+.mbar-btn:hover, .mbar-btn.on { background: var(--menu-hover); color: var(--accent); font-weight: 600; }
+.mbar-spacer { flex: 1; }
+.mbar-find { border: 1px solid var(--line-2); background: var(--surface); color: var(--muted); padding: 4px 10px; border-radius: 5px; font: 500 12px/1 var(--font-sans); cursor: pointer; }
+.tbar { display: flex; align-items: center; gap: 4px; padding: 5px 10px; background: var(--tb-bg); border-bottom: 1px solid var(--line-2); flex-wrap: wrap; }
+.tbar.row2 { background: var(--surface); }
+.tbar-grp { display: inline-flex; align-items: center; gap: 3px; padding-right: 8px; margin-right: 4px; border-right: 1px solid var(--line-2); }
+.tbar-grp:last-child { border-right: 0; padding-right: 0; margin-right: 0; }
+.tbar-lbl-grp { display: inline-flex; flex-direction: column; gap: 3px; padding: 2px 10px 2px 2px; margin-right: 4px; border-right: 1px solid var(--line-2); }
+.tbar-lbl-grp:last-child { border-right: 0; }
+.tbar-glbl { font: 600 12px/1 var(--font-code); color: var(--muted); text-transform: uppercase; letter-spacing: .03em; }
+.tbar-gbtns { display: flex; align-items: center; gap: 4px; flex-wrap: wrap; }
+.tb-btn { display: inline-flex; align-items: center; gap: 5px; border: 1px solid transparent; background: transparent; color: var(--ink); padding: 4px 7px; border-radius: 5px; font: 500 12px/1 var(--font-sans); cursor: pointer; }
+.tb-btn:hover { background: var(--card-2); border-color: var(--line-2); }
+.tb-btn.ico-only { padding: 5px; }
+.tb-btn.pri { background: var(--accent); color: var(--on-accent); font-weight: 600; }
+.tb-btn.hi { background: var(--ok-soft); color: var(--ok-ink); border-color: var(--ok-line); font-weight: 600; }
+.tb-ico { width: 16px; height: 16px; display: block; flex: none; }
+.tbar-tag { font: 600 12px/1 var(--font-code); color: var(--accent); background: var(--accent-soft); padding: 3px 7px; border-radius: 4px; }
+
+/* Menubar Open directory grid */
+.menu-open-wrap { padding: 14px 16px; background: var(--panel); }
+.menu-open-lead { margin: 0 0 12px; font-size: 13px; color: var(--text-2); }
+.menu-grid { display: grid; grid-template-columns: repeat(5, 1fr); gap: 10px; }
+.menu-col { background: var(--surface); border: 1px solid var(--line-2); border-radius: 7px; padding: 8px 10px; box-shadow: var(--shadow-board); }
+.menu-col h3 { margin: 0 0 6px; padding-bottom: 5px; border-bottom: 1px solid var(--line); font-size: 13px; color: var(--accent); }
+.menu-item { display: flex; justify-content: space-between; gap: 6px; padding: 3px 0; font-size: 12px; color: var(--text); border-bottom: 1px solid var(--panel); }
+.menu-item:last-child { border-bottom: 0; }
+.menu-item.hi { background: var(--ok-soft); padding: 3px 5px; border-radius: 4px; color: var(--ok-ink); font-weight: 600; }
+.menu-kbd { font: 600 12px/1 var(--font-code); color: var(--muted); white-space: nowrap; }
+
+/* Context menu preview (Option F) */
+.ctx-wrap { position: relative; }
+.ctx-pop { position: absolute; right: 24px; top: 36px; width: 255px; background: var(--surface); border: 1px solid var(--line-2); border-radius: 8px; box-shadow: var(--shadow-pop); padding: 6px; z-index: 5; }
+.ctx-hd { font: 700 12px/1 var(--font-code); color: var(--muted); padding: 4px 8px 6px; border-bottom: 1px solid var(--line); margin-bottom: 4px; }
+.ctx-row { display: flex; justify-content: space-between; width: 100%; border: 0; background: transparent; padding: 5px 8px; border-radius: 5px; font: 500 12px/1.2 var(--font-sans); color: var(--ink); cursor: pointer; text-align: left; }
+.ctx-row:hover { background: var(--accent-soft); color: var(--accent); }
+
+/* Mobile 390x844 comparison */
+.mob-wrap { display: grid; grid-template-columns: 390px 390px 1fr; gap: 18px; padding: 16px; background: var(--panel); align-items: start; }
+.phone-frame { width: 390px; background: var(--surface); border: 2px solid var(--line-2); border-radius: 14px; overflow: hidden; box-shadow: var(--shadow-board); }
+.phone-top { display: flex; align-items: center; gap: 6px; padding: 8px 10px; background: var(--menu-bg); border-bottom: 1px solid var(--line-2); }
+.phone-tbar { display: flex; gap: 4px; padding: 6px 8px; background: var(--tb-bg); border-bottom: 1px solid var(--line-2); overflow-x: auto; }
+.phone-body { padding: 10px; background: var(--surface); font-size: 12.5px; }
+.phone-row { padding: 8px 10px; border: 1px solid var(--line); border-radius: 6px; margin-bottom: 6px; background: var(--panel); }
+.phone-row b { display: block; color: var(--ink); }
+.phone-row span { color: var(--muted); font-size: 12px; }
+.phone-tabs { display: grid; grid-template-columns: repeat(5, 1fr); border-top: 1px solid var(--line-2); background: var(--surface); padding: 6px 4px; text-align: center; font-size: 12px; }
+.phone-tabs span.on { color: var(--accent); font-weight: 700; }
+.mob-notes { background: var(--surface); border: 1px solid var(--line-2); border-radius: 8px; padding: 14px; font-size: 12.5px; }
+.mob-notes h3 { margin: 0 0 8px; font-size: 14px; color: var(--ink); }
+.mob-notes ul { margin: 0; padding-left: 16px; }
+.mob-notes li { margin: 6px 0; color: var(--text-2); }
+
+@media (max-width: 1100px) {
+  .board { padding: 12px; margin: 8px; }
+  .b-grid { grid-template-columns: 1fr; }
+  .menu-grid { grid-template-columns: repeat(2, 1fr); }
+  .mob-wrap { grid-template-columns: 1fr; }
+  .phone-frame { width: 100%; max-width: 390px; }
+}
+@media (max-width: 600px) {
+  .b-head h1 { font-size: 21px; }
+  .menu-grid { grid-template-columns: 1fr; }
+  .ctx-pop { position: static; width: 100%; margin-top: 8px; }
+}
+
+.wrap { max-width: 1380px; margin: 20px auto; padding: 0 20px 36px; }
+.idx-title { margin: 0 0 6px; font-size: 28px; color: var(--ink); }
+.idx-sub { margin: 0; color: var(--muted); max-width: 960px; }
+.stats { display: grid; grid-template-columns: repeat(4, 1fr); gap: 12px; margin: 16px 0 20px; }
+.st-box { background: var(--surface); border: 1px solid var(--line-2); border-radius: 8px; padding: 14px 16px; }
+.st-box b { display: block; font: 700 22px/1.15 var(--font-code); color: var(--ink); }
+.st-box span { font-size: 12px; color: var(--muted); }
+.opts { display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px; margin-bottom: 22px; }
+.opt { background: var(--surface); border: 1px solid var(--line-2); border-radius: 10px; padding: 16px; display: flex; flex-direction: column; gap: 8px; }
+.opt.rec { border: 2px solid var(--ok-ink); box-shadow: var(--shadow-rec); }
+.opt h2 { margin: 4px 0 0; font-size: 17px; }
+.opt p { margin: 0; font-size: 13px; color: var(--text-2); }
+.opt p.tradeoff { color: var(--muted); font-size: 12px; }
+.opt a.go { margin-top: auto; display: inline-block; text-align: center; padding: 8px 12px; border-radius: 6px; background: var(--accent); color: var(--on-accent); text-decoration: none; font-weight: 600; font-size: 13px; }
+.opt.rec a.go { background: var(--ok-ink); }
+.tbl-wrap { overflow-x: auto; margin-bottom: 22px; border: 1px solid var(--line-2); border-radius: 8px; background: var(--surface); }
+table.cmp { width: 100%; border-collapse: collapse; font-size: 13px; }
+table.cmp th, table.cmp td { text-align: left; padding: 9px 12px; border-bottom: 1px solid var(--line); vertical-align: top; }
+table.cmp th { background: var(--panel); color: var(--muted); font-size: 12px; text-transform: uppercase; letter-spacing: .03em; }
+.arch { background: var(--surface); border: 1px solid var(--line-2); border-radius: 8px; padding: 12px 16px; font-size: 12.5px; color: var(--muted); }
+.arch a { color: var(--accent); margin-right: 12px; font-weight: 600; }
+@media (max-width: 960px) {
+  .stats { grid-template-columns: repeat(2, 1fr); }
+  .opts { grid-template-columns: 1fr; }
+}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="eyebrow"><span class="tier rec">ROUND 2 · OWNER FEEDBACK</span><span>CLASSIC DESKTOP MENUBAR + TOOLBAR · SELF-CONTAINED HTML BOARDS · 2026-12-18</span></div>
+  <h1 class="idx-title">Solvarium Navigation — Classic Desktop Menubar + Toolbar (Options D, E, F)</h1>
+  <p class="idx-sub">Owner feedback applied: planners expect a full classic desktop scheduling shell (Menubar + Toolbar, like Primavera P6, MS Project, and Spider Project). Simplicity comes from crisp organisation and clear naming — never from removing chrome or burying features under "More". Each board below is a <b>self-contained HTML file</b> (all images inlined as base64) that opens anywhere, including on a phone.</p>
+
+  <div class="stats">
+    <div class="st-box"><b>3 New Boards</b><span>Option D (S04), Option E (S05 · Rec), Option F (S06)</span></div>
+    <div class="st-box"><b>10 Menus &rarr; 209 F#</b><span>File, Edit, View, Project, Tasks, Resources, Tools, Reports, Window, Help</span></div>
+    <div class="st-box"><b>Aside S2 / S5 / S6</b><span>Baselines, Progress, Look-Ahead, Recent Exports &amp; DCMA Quality solved</span></div>
+    <div class="st-box"><b>1440 &amp; 390 px</b><span>Full desktop + responsive phone states in every board</span></div>
+  </div>
+
+  <div class="opts">
+    <div class="opt">
+      <div class="eyebrow"><span class="tier">OPTION D</span><span>S04 · NAV13–NAV16</span></div>
+      <h2>P6-Style Menubar + Coloured Icon Toolbar</h2>
+      <p><b>Menubar + Toolbar:</b> Full 10-item classic menubar + single compact row of coloured multi-fill icons with tooltips &amp; keyboard shortcuts (F9, Shift+F9, F209, F218).</p>
+      <p><b>Aside S2/S5/S6:</b> Baselines (F209), Progress (F218), Look-Ahead (3W), DCMA Quality, and Recent Exports sit directly on the toolbar and in menus.</p>
+      <p class="tradeoff">Trade-off: Most compact vertical height, but icon-only buttons rely on hover tooltips for less-frequent users.</p>
+      <a class="go" href="nav-S04-p6-menubar-toolbar.dc.html">Open Option D (S04) &rarr;</a>
+    </div>
+    <div class="opt rec">
+      <div class="eyebrow"><span class="tier rec">OPTION E · RECOMMENDED</span><span>S05 · NAV17–NAV20</span></div>
+      <h2>MS Project-Style Menubar + Labelled Toolbar Groups + Customize</h2>
+      <p><b>Menubar + Toolbar:</b> Full 10-item classic menubar + 5 labelled toolbar groups with coloured icon + short text (Schedule, Tracking, Edit &amp; Crew, Quality &amp; Reports, Customize...).</p>
+      <p><b>Aside S2/S5/S6:</b> Every planner immediately sees the words <b>Baselines</b>, <b>Update Progress</b>, <b>Look-Ahead</b>, <b>DCMA Check</b>, and <b>Recent Exports</b> on Gantt without hovering.</p>
+      <div class="rec-banner"><b>Why recommended:</b> Full classic desktop menubar + labelled icon+text toolbar removes icon guesswork while keeping every F-number 1–2 clicks away.</div>
+      <a class="go" href="nav-S05-msp-menubar-labelled-toolbar.dc.html">Open Option E (S05 · Recommended) &rarr;</a>
+    </div>
+    <div class="opt">
+      <div class="eyebrow"><span class="tier">OPTION F</span><span>S06 · NAV21–NAV24</span></div>
+      <h2>Spider-Style Menubar + Two Toolbar Rows + Context Menus</h2>
+      <p><b>Menubar + Toolbar:</b> Full 10-item classic menubar + Row 1 Standard toolbar (constant on every screen) + Row 2 View-Specific toolbar (swaps per view) + right-click activity context menu.</p>
+      <p><b>Aside S2/S5/S6:</b> Baselines, Progress, Look-Ahead, and Recent Exports are pinned on Row 1 Standard and in the right-click activity menu.</p>
+      <p class="tradeoff">Trade-off: Richest power-user speed, but two toolbar rows use ~34 px more vertical space on 900 px laptops.</p>
+      <a class="go" href="nav-S06-spider-menubar-two-toolbars.dc.html">Open Option F (S06) &rarr;</a>
+    </div>
+  </div>
+
+  <div class="tbl-wrap"><table class="cmp">
+    <thead>
+      <tr><th>Criterion</th><th>Option D (S04 · P6)</th><th>Option E (S05 · MS Project · Recommended)</th><th>Option F (S06 · Spider)</th></tr>
+    </thead>
+    <tbody>
+      <tr><td><b>Menubar (all 209 F#)</b></td><td>Full 10-menu bar (File..Help)</td><td>Full 10-menu bar (File..Help)</td><td>Full 10-menu bar (File..Help)</td></tr>
+      <tr><td><b>Toolbar style</b></td><td>1 row, coloured icons + tooltips/hotkeys</td><td><b>1 row, labelled groups (coloured icon + short text) + Customize</b></td><td>2 rows (Standard + View-Specific) + right-click context menu</td></tr>
+      <tr><td><b>First-time readability</b></td><td>Medium (relies on hover tooltips)</td><td><b>Highest (every key word visible without hovering)</b></td><td>High (labelled, slightly denser vertical chrome)</td></tr>
+      <tr><td><b>Aside S2 (Baselines / Progress / Look-Ahead)</b></td><td>F209 / F218 / 3W pills on toolbar + menus</td><td><b>Dedicated "Tracking" toolbar group + Tasks/Project menus</b></td><td>Pinned on Row 1 Standard + right-click activity menu</td></tr>
+      <tr><td><b>Aside S5 (Recent exports y=1161)</b></td><td>Recent Exports toolbar icon + File/Reports top</td><td><b>"Recent Exports (3)" labelled button above the fold</b></td><td>Pinned on Row 1 Standard + Reports menu</td></tr>
+      <tr><td><b>Aside S6 (SolvaHealth / label match)</b></td><td>DCMA 14-Point Quality in Tools menu &amp; toolbar</td><td><b>1-to-1 plain English labels; DCMA Check replaces SolvaHealth</b></td><td>Quality (DCMA) on Row 2 + Tools menu</td></tr>
+      <tr><td><b>Mobile 390&times;844 fit</b></td><td>Menu drawer + 1-row quick bar (0 px overflow)</td><td><b>Menu drawer + labelled quick bar (0 px overflow)</b></td><td>Menu drawer + quick bar + tap-and-hold row sheet</td></tr>
+    </tbody>
+  </table></div>
+
+  <div class="arch">
+    <b>Round 1 Archive (superseded — owner noted they removed desktop menubar/toolbar):</b>
+    <a href="nav-S01-task-home-search.dc.html">S01 (Option A)</a>
+    <a href="nav-S02-grouped-contextual.dc.html">S02 (Option B)</a>
+    <a href="nav-S03-role-adaptive.dc.html">S03 (Option C)</a>
+  </div>
+</div>
+</body>
+</html>
