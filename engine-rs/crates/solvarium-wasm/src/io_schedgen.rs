@@ -3,9 +3,10 @@
 use serde::Deserialize;
 use serde_json::json;
 use solvarium_io::{
-    ActivityListOpts, MspPx, MspWriteOpts, UniversalSheets, YrmReadOpts, YrmWriteInput,
-    detect_format, normalize_universal_sheets, parse_mspxml_tables, precheck, project_to_yrm,
-    read_csv_activity_list, write_mspxml, xml_problem, yrm_to_project,
+    ActivityListOpts, MspPx, MspWriteOpts, TabularAnalyzeOpts, UniversalSheets, YrmReadOpts,
+    YrmWriteInput, analyze_tabular_grid, detect_format, normalize_universal_sheets,
+    parse_mspxml_tables, precheck, project_to_yrm, read_csv_activity_list, write_mspxml,
+    xml_problem, yrm_to_project,
 };
 use solvarium_schedgen::{GenProject, GenSpecInput, evaluate_project, generate_project};
 use wasm_bindgen::prelude::wasm_bindgen;
@@ -148,6 +149,26 @@ pub fn io_csv_activity_list(csv_text: &str, opts_json: &str) -> String {
         }
     };
     let res = read_csv_activity_list(csv_text, &opts);
+    serde_json::to_string(&res).unwrap_or_else(|e| err_json(format!("serialize error ({e})")))
+}
+
+/// Analyze a spreadsheet / CSV grid with auto-matched or user-overridden column mapping
+/// and structured diagnostics.
+#[wasm_bindgen]
+pub fn io_analyze_tabular_grid(grid_json: &str, opts_json: &str) -> String {
+    let grid: Vec<Vec<String>> = match serde_json::from_str(grid_json) {
+        Ok(g) => g,
+        Err(e) => return err_json(format!("bad tabular grid JSON ({e})")),
+    };
+    let opts: TabularAnalyzeOpts = if opts_json.trim().is_empty() {
+        TabularAnalyzeOpts::default()
+    } else {
+        match serde_json::from_str(opts_json) {
+            Ok(o) => o,
+            Err(e) => return err_json(format!("bad tabular opts JSON ({e})")),
+        }
+    };
+    let res = analyze_tabular_grid(&grid, &opts);
     serde_json::to_string(&res).unwrap_or_else(|e| err_json(format!("serialize error ({e})")))
 }
 

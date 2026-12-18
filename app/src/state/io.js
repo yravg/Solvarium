@@ -20,7 +20,8 @@ import { tickOnboarding } from '../onboarding/checklist.js';
 import { trialExpired } from '../projects/role.js';
 import { logAudit } from '../projects/auditLog.js';
 import { tr } from '../i18n/index.js';
-import { readSchedule, completeRead } from '../io/readSchedule.js';
+import { readSchedule, completeRead, localToday } from '../io/readSchedule.js';
+import { extractTabularSource, analyzeTabularGrid, buildTabularProject } from '../io/tabularImport.js';
 import { isSprj, sprjAccess } from '../io/sprj.js';
 import { IMPORT_CODES, isImportError } from '../io/importError.js';
 import { bestEffort } from '../util/safe.js';
@@ -126,23 +127,56 @@ export const ioActions = {
       // the one reader dispatch (io/readSchedule.js); a workbook with no known layout comes back as ImportError NO_TASK_TABLE and the
       // configured model maps its columns (the planner confirms in the preview)
       let read;
+      const origBuf = buf;
       try { read = readSchedule(buf, name, { sheet: opts && opts.sheet, linkAcrossVessels: !!(opts && opts.linkAcrossVessels), learnedTemplates: loadLearned(globalThis.localStorage, SHIPPED_TEMPLATES), projId: opts && opts.projId, listStart: opts && opts.listStart }); }
       catch (err) {
         if (!isImportError(err, IMPORT_CODES.NO_TASK_TABLE)) throw err;
         if (opts && opts.asRef) return this.chatRefAdd(file);
+        if (opts && opts.preview) {
+          let src = null;
+          try { src = extractTabularSource(bytes, origBuf, name, { sheet: opts.sheet }); } catch (_) {}
+          if (src && src.grid && src.grid.length >= 2) {
+            const analysis = analyzeTabularGrid(src.grid, { today: localToday(), name, sheetName: src.sheetName, start: opts.listStart });
+            if (analysis && (analysis.ok || analysis.needsMapping)) {
+              const built = analysis.ok ? buildTabularProject(analysis, { today: localToday(), sheetName: src.sheetName, sheetNames: src.sheetNames, encoding: src.encoding }) : null;
+              const proj = built ? built.project : null;
+              const meta = built ? { ...built.meta, parseMs: Math.round(performance.now() - t0) } : { warnings: analysis.warnings, diagnostics: analysis.diagnostics, detectedDateFormat: analysis.detectedDateFormat, tabular: analysis, parseMs: Math.round(performance.now() - t0) };
+              const load = built ? () => this.finishImport(src.kind === 'CSV' ? 'CSV' : 'XLSX', name, proj, meta, null, opts) : null;
+              return void this.setState({ importError: '', importPreview: { kind: src.kind === 'CSV' ? 'CSV' : 'XLSX', name, project: proj, meta, file, opts, load, tabular: { source: src, analysis } } });
+            }
+          }
+        }
         read = completeRead('XLSX', await this.importAiMap(err, name), { buf: err.detail.buf });
       }
       if (read.kind === 'SM') return this.importSM(read.text, name, opts);
-      const { kind, project, meta, xerText } = read;
+      let { kind, project, meta, xerText } = read;
+      let tabular = null;
+      if (opts && opts.preview && !opts.asRef && kind === 'XLSX' && read.layout !== 'gantt' && read.layout !== 'universal' && read.layout !== 'recipes') {
+        try {
+          const src = extractTabularSource(bytes, origBuf, name, { sheet: opts.sheet });
+          if (src && src.grid && src.grid.length >= 2) {
+            const analysis = analyzeTabularGrid(src.grid, { today: localToday(), name, sheetName: src.sheetName, start: opts.listStart });
+            if (analysis && analysis.ok) {
+              const built = buildTabularProject(analysis, { today: localToday(), sheetName: src.sheetName, sheetNames: src.sheetNames, encoding: src.encoding });
+              if (built) {
+                kind = src.kind === 'CSV' ? 'CSV' : 'XLSX';
+                project = built.project;
+                meta = built.meta;
+                tabular = { source: src, analysis };
+              }
+            }
+          }
+        } catch (e) { bestEffort('tabular preview fallback')(e); }
+      }
       if (read.buf) buf = read.buf; // the workbook read (a CSV converted)
       meta.parseMs = Math.round(performance.now() - t0);
       const load = () => {
         if (meta.aiTemplate) saveLearned(meta.aiTemplate, { file: name, model: meta.aiModel, rows: meta.importSummary && meta.importSummary.rows }); // learn only after the planner confirms
-        this.finishImport(kind, name, project, meta, kind === 'XLSX' && !meta.taskSheet ? buf : null, opts);
+        this.finishImport(kind, name, project, meta, kind === 'XLSX' && !meta.taskSheet && !tabular ? buf : null, opts);
         if (xerText && this._custom) this._custom.xer = xerText; // parity reads the file's own dates and options (analysis/parity)
       };
       // a file the planner picked, dropped or attached is previewed first (T-21-01): nothing loads until Import
-      if (opts && opts.preview) return void this.setState({ importError: '', importPreview: { kind, name, project, meta, file, opts, load } });
+      if (opts && opts.preview) return void this.setState({ importError: '', importPreview: { kind, name, project, meta, file, opts, load, ...(tabular ? { tabular } : {}) } });
       load();
     } catch (err) {
       const msg = name + ': ' + (err && err.message || String(err));
@@ -233,6 +267,7 @@ export const ioActions = {
         ['Calendars', cals.length + (calLine ? ' — ' + calLine : '')],
         ['Data date', m.dataDate || m.curTime || '—'],
         ['Day 0', m.day0 || '—'],
+        ...(m.detectedDateFormat ? [['Date format', m.detectedDateFormat]] : []),
         ['CPM makespan', cpm ? cpm.makespan + ' d' : '—'],
       ],
       flags: [
@@ -278,8 +313,19 @@ export const ioActions = {
     const p = this.state.sheetPick; this.setState({ sheetPick: null }); if (!p) return;
     names.forEach(sheet => this.importFile(names.length > 1 ? new File([p.file], p.file.name.replace(/(\.[^.]+)?$/, ' - ' + sheet + '$1')) : p.file, { ...p.opts, sheet, sheetAsked: true, ...(names.length > 1 ? { toProject: true, preview: false } : {}) }));
   },
-  previewConfirm() { const p = this.state.importPreview; this.setState({ importPreview: null }); if (p) p.load(); },
+  previewConfirm() { const p = this.state.importPreview; if (!p || !p.load) return; this.setState({ importPreview: null }); p.load(); },
   previewPick(projId) { const p = this.state.importPreview; if (p) this.importFile(p.file, { ...p.opts, projId }); }, // another project of a multi-project XER
+  previewRemap(newMapping) {
+    const p = this.state.importPreview;
+    if (!p || !p.tabular || !p.tabular.source) return;
+    const src = p.tabular.source;
+    const analysis = analyzeTabularGrid(src.grid, { mapping: newMapping, today: localToday(), name: p.name, sheetName: src.sheetName, start: p.opts && p.opts.listStart });
+    const built = analysis && analysis.ok ? buildTabularProject(analysis, { today: localToday(), sheetName: src.sheetName, sheetNames: src.sheetNames, encoding: src.encoding }) : null;
+    const project = built ? built.project : null;
+    const meta = built ? { ...built.meta, parseMs: p.meta && p.meta.parseMs ? p.meta.parseMs : 0 } : { warnings: (analysis && analysis.warnings) || [], diagnostics: (analysis && analysis.diagnostics) || [], detectedDateFormat: analysis && analysis.detectedDateFormat, tabular: analysis };
+    const load = built ? () => this.finishImport(p.kind, p.name, project, meta, null, p.opts) : null;
+    this.setState({ importPreview: { ...p, project, meta, load, tabular: { ...p.tabular, analysis } } });
+  },
   onImportFile(e) {
     const f = e.target.files && e.target.files[0];
     if (f) this.importFile(f, { preview: true });

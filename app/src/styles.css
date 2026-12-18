@@ -284,6 +284,34 @@ span.pill:not([role]):not([tabindex]) { cursor: default; }   /* a pill that is o
 .imp-log-bar { display: flex; align-items: center; justify-content: space-between; gap: 6px; margin-bottom: 6px; }
 .imp-log pre { margin: 0; max-height: 180px; overflow: auto; font-family: var(--font-mono); font-size: var(--fs-2xs, 10.5px); line-height: 1.4; color: var(--text-2); white-space: pre-wrap; word-break: break-word; }
 @media (max-width: 640px) { .import-panel { left: 12px; right: 12px; width: auto; top: 64px; max-height: calc(100vh - 80px); } }
+.imp-prev-backdrop { position: fixed; inset: 0; z-index: 540; background: var(--backdrop, rgba(20,51,44,.42)); display: flex; align-items: center; justify-content: center; padding: 12px; }
+.imp-prev-card { width: min(460px, calc(100vw - 24px)); max-width: calc(100vw - 24px); max-height: 86vh; display: flex; flex-direction: column; background: var(--surface); border: 1px solid var(--line-2); border-radius: var(--radius-xl, 10px); box-shadow: var(--shadow-pop); color: var(--text); }
+.imp-prev-card.wide { width: min(540px, calc(100vw - 24px)); }
+.imp-prev-head { padding: 12px 16px 8px; border-bottom: 1px solid var(--line); }
+.imp-prev-kicker { font-family: var(--font-mono); font-size: var(--fs-2xs, 10px); letter-spacing: .12em; color: var(--muted); }
+.imp-prev-title-row { display: flex; align-items: center; gap: 8px; margin-top: 6px; min-width: 0; }
+.imp-prev-badge { font-family: var(--font-mono); font-size: var(--fs-2xs, 10px); font-weight: 700; padding: 2px 8px; border-radius: var(--radius-sm, 4px); background: var(--accent); color: var(--on-accent); flex-shrink: 0; }
+.imp-prev-badge.fmt-spj { background: var(--warn); color: var(--on-accent); }
+.imp-prev-badge.fmt-xlsx, .imp-prev-badge.fmt-csv { background: var(--accent); color: var(--on-accent); }
+.imp-prev-name { font-size: var(--fs-sm, 12.5px); font-weight: 700; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; min-width: 0; }
+.imp-prev-meta-row { display: flex; flex-wrap: wrap; gap: 6px 12px; margin-top: 5px; font-family: var(--font-mono); font-size: var(--fs-2xs, 10px); color: var(--muted); }
+.imp-prev-body { padding: 10px 16px; font-size: var(--fs-sm, 12px); overflow-y: auto; display: flex; flex-direction: column; gap: 10px; }
+.imp-prev-counts { font-size: var(--fs-xs, 11.5px); color: var(--text); }
+.imp-prev-need-map { padding: 8px 10px; border-radius: var(--radius-md, 6px); background: var(--card); border: 1px solid var(--line-2); font-size: var(--fs-xs, 11.5px); color: var(--warn-ink); line-height: 1.4; }
+.imp-prev-pick-row { display: flex; align-items: center; gap: 8px; }
+.imp-prev-select { font-family: var(--font-sans); font-size: var(--fs-xs, 11.5px); padding: 4px 6px; border: 1px solid var(--line-2); border-radius: var(--radius-sm, 5px); background: var(--surface); color: var(--text); width: 100%; min-width: 0; }
+.imp-map-sec { padding: 8px 10px; border-radius: var(--radius-md, 6px); background: var(--card); border: 1px solid var(--line); display: flex; flex-direction: column; gap: 7px; }
+.imp-map-head { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 4px 8px; }
+.imp-map-hint { font-size: var(--fs-2xs, 10.5px); color: var(--muted); }
+.imp-map-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 6px 10px; }
+.imp-map-row { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.imp-map-label { font-size: var(--fs-2xs, 10.5px); font-weight: 600; color: var(--text-2); }
+.imp-map-unk { font-size: var(--fs-2xs, 10.5px); color: var(--muted); line-height: 1.35; border-top: 1px solid var(--line); padding-top: 5px; }
+.imp-prev-warn-sec { display: flex; flex-direction: column; gap: 4px; }
+.imp-prev-warn-list { display: flex; flex-direction: column; gap: 5px; max-height: 160px; overflow-y: auto; }
+.imp-prev-keep { font-size: var(--fs-xs, 11px); color: var(--muted); }
+.imp-prev-foot { display: flex; justify-content: flex-end; gap: 8px; padding: 10px 16px; border-top: 1px solid var(--line); }
+@media (max-width: 520px) { .imp-map-grid { grid-template-columns: 1fr; } }
 
 /* ---- floating agent button + drawer (every tab except Agent and Gantt) ---- */
 .fab { position: absolute; right: 22px; bottom: 18px; z-index: 60; border: 1px solid var(--ink); background: var(--ink); color: var(--on-ink-2); border-radius: 999px; padding: 10px 16px; font: 700 13px var(--font-sans); cursor: pointer; box-shadow: 0 10px 28px -10px rgba(20,40,32,.6); transition: .18s var(--ease); }

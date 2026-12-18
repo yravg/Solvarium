@@ -5,7 +5,7 @@ import { IMPORT_TEMPLATES, downloadImportTemplate } from '../io/importTemplates.
 import { buildImportLogText, normalizeWarnings } from '../io/importSummary.js';
 import { downloadFile } from '../util/download.js';
 
-const GUIDE = { SPJ: 'import-spider', XLSX: 'import-excel' };
+const GUIDE = { SPJ: 'import-spider', XLSX: 'import-excel', CSV: 'import-excel' };
 
 function copyTextFallback(text) {
   if (typeof navigator !== 'undefined' && navigator.clipboard && navigator.clipboard.writeText) {

@@ -19,8 +19,10 @@ pub use mspxml::{
 };
 pub use tabular::{
     ActivityListOpts, ActivityListResult, DroppedLink, HeaderCols, HeaderMapping, ListSummary,
-    RefusedRow, TabularActivity, TabularCstr, TabularPred, UniversalActivity, UniversalProject,
-    UniversalResult, UniversalSheets, map_list_header, normalize_universal_sheets, parse_csv_rows,
+    RefusedRow, TabularActivity, TabularActivityExt, TabularAnalyzeOpts, TabularAnalyzeResult,
+    TabularCstr, TabularDiagnostic, TabularMapping, TabularPred, UniversalActivity,
+    UniversalProject, UniversalResult, UniversalSheets, analyze_tabular_grid,
+    auto_map_tabular_header, map_list_header, normalize_universal_sheets, parse_csv_rows,
     read_activity_list, read_csv_activity_list,
 };
 pub use yrm::{
@@ -141,5 +143,89 @@ mod tests {
         assert!(!precheck(b"", "empty.xml").ok);
         assert!(xml_problem("<Project><Task></Project>").ok);
         assert!(!xml_problem("<Project><Task>").ok);
+    }
+
+    #[test]
+    fn tabular_auto_map_and_all_diagnostics() {
+        let csv = [
+            "Activity ID,Activity Name,Original Duration,Start,Finish,Predecessors,WBS,% Complete,Vendor Tag",
+            "A10,Mobilise,5,2026-01-05,2026-01-09,,1.1,100%,North",
+            ",Missing ID Row,3,2026-01-12,2026-01-14,A10,1.1,0%,North",
+            "A10,Duplicate ID Row,4,2026-01-12,2026-01-15,A10,1.1,0%,North",
+            "A20,Excavate,5,bad-date,2026-01-16,A10;UNKNOWN_99,1.2,50%,South",
+            "A30,Pour,4,2026-01-19,2026-01-22,A20;A40,1.2,25%,South",
+            "A40,Cure,2,2026-01-23,2026-01-26,A30,1.2,0%,South",
+        ]
+        .join("\n");
+        let grid = parse_csv_rows(&csv);
+        let res = analyze_tabular_grid(
+            &grid,
+            &TabularAnalyzeOpts {
+                today: Some("2026-01-05".to_string()),
+                name: Some("Broken.csv".to_string()),
+                ..Default::default()
+            },
+        );
+        assert!(res.ok);
+        assert_eq!(res.mapping.id, 0);
+        assert_eq!(res.mapping.name, 1);
+        assert_eq!(res.mapping.dur, 2);
+        assert_eq!(res.mapping.start, 3);
+        assert_eq!(res.mapping.finish, 4);
+        assert_eq!(res.mapping.preds, 5);
+        assert_eq!(res.mapping.wbs, 6);
+        assert_eq!(res.mapping.pct, 7);
+        assert_eq!(res.unknown_columns, vec!["Vendor Tag".to_string()]);
+        assert_eq!(res.detected_date_format.as_deref(), Some("YYYY-MM-DD"));
+        assert_eq!(res.activities.len(), 4);
+        assert_eq!(res.activities[0].pct, Some(100.0));
+        assert_eq!(res.activities[1].pct, Some(50.0));
+        let codes: Vec<&str> = res.diagnostics.iter().map(|d| d.code.as_str()).collect();
+        assert!(codes.contains(&"TABULAR_UNKNOWN_COLUMNS"));
+        assert!(codes.contains(&"TABULAR_MISSING_ID"));
+        assert!(codes.contains(&"TABULAR_DUPLICATE_ID"));
+        assert!(codes.contains(&"TABULAR_UNPARSEABLE_DATE"));
+        assert!(codes.contains(&"TABULAR_BAD_PREDECESSOR"));
+        assert!(codes.contains(&"TABULAR_CIRCULAR_LINK"));
+        assert!(
+            res.diagnostics
+                .iter()
+                .all(|d| !d.suggestion.trim().is_empty())
+        );
+    }
+
+    #[test]
+    fn tabular_custom_headers_and_manual_remap() {
+        let csv = "ItemRef,Work Scope,DaysCount,Links\nX1,Site Prep,3,\nX2,Piling,6,X1\n";
+        let grid = parse_csv_rows(csv);
+        let first = analyze_tabular_grid(
+            &grid,
+            &TabularAnalyzeOpts {
+                today: Some("2026-01-05".to_string()),
+                ..Default::default()
+            },
+        );
+        assert!(!first.ok);
+        assert!(first.needs_mapping);
+        assert_eq!(first.headers.len(), 4);
+
+        let mapped = analyze_tabular_grid(
+            &grid,
+            &TabularAnalyzeOpts {
+                today: Some("2026-01-05".to_string()),
+                mapping: Some(TabularMapping {
+                    id: 0,
+                    name: 1,
+                    dur: 2,
+                    preds: 3,
+                    ..Default::default()
+                }),
+                ..Default::default()
+            },
+        );
+        assert!(mapped.ok);
+        assert_eq!(mapped.activities.len(), 2);
+        assert_eq!(mapped.activities[1].preds.len(), 1);
+        assert_eq!(mapped.activities[1].preds[0].id, "X1");
     }
 }

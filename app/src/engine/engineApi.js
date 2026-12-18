@@ -589,6 +589,19 @@ export const engineApi = {
       return out.report;
     } catch { return null; }
   },
+  analyzeTabularGrid(grid, opts = {}) {
+    if (!this.enabled() || !wasm || typeof wasm.io_analyze_tabular_grid !== 'function') {
+      if (this.enabled() && !wasm) this.load();
+      return null;
+    }
+    try {
+      const out = JSON.parse(wasm.io_analyze_tabular_grid(JSON.stringify(grid), JSON.stringify(opts || {})));
+      if (!out || out.unsupported) return null;
+      this.lastEngine = 'wasm';
+      this.lastFallbackReason = null;
+      return out;
+    } catch { return null; }
+  },
   airl(project, order, jsFallback = airl) {
     const fall = (why) => {
       this.lastEngine = 'js';
