@@ -1,15 +1,17 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { openHelp } from '../help/open.js';
+import { openGuideForScreen, resolveGuideTargetForScreen } from '../help/plannerGuidesMap.js';
 import { getScreenHelp } from './screenHelp.js';
 import { startGuidedTour } from './plannerOnboarding.js';
 
-export default function WindowHelpPopover({ featureId, feature, winKey }) {
+export default function WindowHelpPopover({ app, featureId, feature, winKey }) {
   const [open, setOpen] = useState(false);
   const [pos, setPos] = useState({ top: 56, left: 24 });
   const btnRef = useRef(null);
   const popRef = useRef(null);
   const info = getScreenHelp(featureId, feature);
+  const guideTarget = resolveGuideTargetForScreen(featureId);
 
   useEffect(() => {
     if (!open) return;
@@ -88,7 +90,11 @@ export default function WindowHelpPopover({ featureId, feature, winKey }) {
               type="button"
               className="po-act primary"
               data-testid={'ws-help-guide-' + (winKey || info.id)}
-              onClick={() => { setOpen(false); openHelp('help', info.guide); }}
+              title={guideTarget.kind === 'guide' ? `Open guide: ${guideTarget.title}` : 'Browse all guides in How-to Center'}
+              onClick={() => {
+                setOpen(false);
+                if (!openGuideForScreen(app, featureId)) openHelp('help', info.guide);
+              }}
             >
               Open guide
             </button>

@@ -44,6 +44,7 @@ export const START_HERE_STEPS = [
     detail: 'Load the clean-room MeuPredio training schedule with WBS, logic, and crews.',
     actionLabel: 'Open demo',
     p6Term: 'Sample Project',
+    guideId: 'open-demo-project',
   },
   {
     id: 'import',
@@ -51,6 +52,7 @@ export const START_HERE_STEPS = [
     detail: 'Bring in an existing Primavera P6 (.xer/.xml), MS Project (.xml), or Excel schedule.',
     actionLabel: 'Import file',
     p6Term: 'File > Import (XER/XML)',
+    guideId: 'import-schedules',
   },
   {
     id: 'gantt',
@@ -58,6 +60,7 @@ export const START_HERE_STEPS = [
     detail: 'Inspect activity bars, logic links, and zero-float critical path activities.',
     actionLabel: 'Open Gantt',
     p6Term: 'Activities + Gantt (F9)',
+    guideId: 'schedule-f9-critical-path',
   },
   {
     id: 'baseline',
@@ -65,6 +68,7 @@ export const START_HERE_STEPS = [
     detail: 'Save a baseline snapshot to track schedule variance against your target plan.',
     actionLabel: 'Baselines',
     p6Term: 'Maintain / Assign Baselines',
+    guideId: 'baselines-and-compare',
   },
   {
     id: 'progress',
@@ -72,6 +76,7 @@ export const START_HERE_STEPS = [
     detail: 'Move the Data Date, enter % complete or actuals, and check look-ahead tasks.',
     actionLabel: 'Update progress',
     p6Term: 'Update Progress / Data Date',
+    guideId: 'weekly-progress-lookahead',
   },
   {
     id: 'report',
@@ -79,6 +84,7 @@ export const START_HERE_STEPS = [
     detail: 'Generate a schedule scorecard, DCMA 14-point check, or status report pack.',
     actionLabel: 'Open reports',
     p6Term: 'Reports / Schedule Log',
+    guideId: 'reports-and-export',
   },
 ];
 

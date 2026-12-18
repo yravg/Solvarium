@@ -58,6 +58,8 @@
     "dev": "vite",
     "prebuild": "node scripts/ocr-assets.mjs --soft",
     "build": "vite build",
+    "postbuild": "node ../site/build-docs.mjs",
+    "build:docs": "node ../site/build-docs.mjs",
     "build:ocr": "node scripts/ocr-assets.mjs",
     "build:pdfcraft": "node scripts/build-pdfcraft.mjs",
     "api": "node --no-warnings --env-file-if-exists=api.local.env ../server/index.mjs api.local.db",

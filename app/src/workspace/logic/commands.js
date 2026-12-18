@@ -338,12 +338,17 @@ export function searchCommands(cmds, query, platform = 'win') {
   const out = [];
   for (const c of cmds) {
     const name = String(c.label || '').toLowerCase();
+    const fid = c.featureId ? String(c.featureId).toLowerCase() : '';
+    const kws = (c.keywords || []).map(k => String(k).toLowerCase());
     const words = name.split(/[^a-z0-9]+/).filter(Boolean);
     const hay = [c.groupLabel, ...(c.keywords || []), ...(c.keys || []).map(k => formatCombo(k, platform))].join(' ').toLowerCase();
     let score = 0, ok = true;
     for (const t of toks) {
-      if (name === t) score += 100;
+      const normFid = /^f(\d)$/.test(t) ? 'f0' + t[1] : t;
+      if (fid && (fid === t || fid === normFid)) score += 110;
+      else if (name === t) score += 100;
       else if (name.startsWith(t)) score += 60;
+      else if (kws.includes(t)) score += 55;
       else if (words.some(w => w.startsWith(t))) score += 45;
       else if (name.includes(t)) score += 30;
       else if (c.aliases && c.aliases.some(a => a.includes(t))) score += 40; // planner vocabulary (paletteAliases.js)

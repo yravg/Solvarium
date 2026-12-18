@@ -58,13 +58,22 @@ export default function F220Window({ api, props }) {
 
   const [query, setQuery] = useState('');
   const [activeId, setActiveId] = useState(initialGuide);
+  const [showIndex, setShowIndex] = useState(() => Boolean(props && props.index));
 
   useEffect(() => {
-    if (props && props.guide && getGuideById(props.guide)) {
+    if (props && props.index) {
+      setShowIndex(true);
+    } else if (props && props.guide && getGuideById(props.guide)) {
+      setShowIndex(false);
       setActiveId(props.guide);
     } else if (props && props.screen) {
       const hit = getGuideForScreen(props.screen);
-      if (hit) setActiveId(hit.guideId);
+      if (hit) {
+        setShowIndex(false);
+        setActiveId(hit.guideId);
+      } else {
+        setShowIndex(true);
+      }
     }
   }, [props]);
 
@@ -124,10 +133,13 @@ export default function F220Window({ api, props }) {
                 key={h.guide.id}
                 type="button"
                 role="option"
-                aria-selected={h.guide.id === active.id ? 'true' : 'false'}
-                className={'f220-item' + (h.guide.id === active.id ? ' on' : '')}
+                aria-selected={!showIndex && h.guide.id === active.id ? 'true' : 'false'}
+                className={'f220-item' + (!showIndex && h.guide.id === active.id ? ' on' : '')}
                 data-testid={'f220-guide-' + h.guide.id}
-                onClick={() => setActiveId(h.guide.id)}
+                onClick={() => {
+                  setShowIndex(false);
+                  setActiveId(h.guide.id);
+                }}
               >
                 <span className="f220-item-cat">{h.guide.category}</span>
                 <span className="f220-item-title">{h.guide.title}</span>
@@ -142,6 +154,51 @@ export default function F220Window({ api, props }) {
         </div>
       </aside>
 
+      {showIndex ? (
+        <article className="f220-main" data-testid="f220-index">
+          <header className="f220-head">
+            <div>
+              <h1 className="f220-title" data-testid="f220-title">
+                Planner How-to Center — All Guides
+              </h1>
+              {fromScreen ? (
+                <p className="f220-index-note" data-testid="f220-index-note">
+                  No dedicated guide is linked for <code>{fromScreen}</code> yet. Pick a task guide below or search by P6 / MS Project / Spider term.
+                </p>
+              ) : null}
+            </div>
+            <div className="f220-actions">
+              <a
+                className="f220-link"
+                href="/docs/"
+                target="_blank"
+                rel="noopener noreferrer"
+                data-testid="f220-docs-link"
+              >
+                Open /docs portal
+              </a>
+            </div>
+          </header>
+          <div className="f220-index-grid">
+            {hits.map((h) => (
+              <button
+                key={h.guide.id}
+                type="button"
+                className="f220-index-card"
+                data-testid={'f220-index-card-' + h.guide.id}
+                onClick={() => {
+                  setShowIndex(false);
+                  setActiveId(h.guide.id);
+                }}
+              >
+                <span className="f220-item-cat">{h.guide.category}</span>
+                <span className="f220-item-title">{h.guide.title}</span>
+                <span className="f220-item-short">{h.guide.short}</span>
+              </button>
+            ))}
+          </div>
+        </article>
+      ) : (
       <article className="f220-main" data-testid={'f220-open-' + active.id}>
         <header className="f220-head">
           <div>
@@ -150,6 +207,14 @@ export default function F220Window({ api, props }) {
             </h1>
           </div>
           <div className="f220-actions">
+            <button
+              type="button"
+              className="f220-link"
+              data-testid="f220-all-guides"
+              onClick={() => setShowIndex(true)}
+            >
+              All guides
+            </button>
             <a
               className="f220-link"
               href={active.docsUrl}
@@ -262,6 +327,7 @@ export default function F220Window({ api, props }) {
           })}
         </div>
       </article>
+      )}
     </div>
   );
 }
