@@ -48,12 +48,19 @@ async function runViewport(browser, name, viewport) {
     await roleBtn.click();
     await page.waitForTimeout(250);
   }
+  const minBtn = page.locator('[data-testid="planner-checklist-min"]');
+  if (await minBtn.isVisible().catch(() => false)) {
+    await minBtn.click();
+    await page.waitForTimeout(200);
+  }
 
   if (viewport.width >= 1024) {
-    await page.waitForSelector('[data-testid="ws-win-F46"]', { timeout: 15000 });
-    await page.locator('[data-testid="ws-win-F46"] [data-testid="win-help-btn"]').click();
-    await page.waitForSelector('[data-testid="win-help-popover"]', { timeout: 8000 });
-    await page.locator('[data-testid="win-help-guide"]').click();
+    const f46Win = page.locator('[data-testid="ws-win-F46"]');
+    await f46Win.waitFor({ state: 'visible', timeout: 15000 });
+    await f46Win.locator('[data-testid^="ws-help-"]').first().click();
+    const guideBtn = page.locator('[data-testid^="ws-help-guide-"]').first();
+    await guideBtn.waitFor({ state: 'visible', timeout: 8000 });
+    await guideBtn.click();
     await page.waitForSelector('[data-testid="f220-open-screen-f46-earned-value"]', { timeout: 10000 });
     const f220Title = await page.locator('[data-testid="f220-title"]').innerText();
     assert.ok(f220Title.includes('F46'), `${name}: expected F46 guide title, got "${f220Title}"`);
