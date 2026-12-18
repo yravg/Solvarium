@@ -19,6 +19,7 @@ import {
   startGuidedTour,
 } from './plannerOnboarding.js';
 import { GUIDED_TOURS, getTourStep, roleNoteForStep } from './guidedTours.js';
+import { openGuideById } from '../help/plannerGuidesMap.js';
 import './planner-onboarding.css';
 
 function computeSpotlight(selector) {
@@ -239,14 +240,27 @@ export default function PlannerOnboardingHost({ app }) {
                       <div className="po-step-lbl">{step.label}</div>
                       <div className="po-step-det">{state.role === 'p6' ? `${step.detail} (${step.p6Term})` : step.detail}</div>
                     </div>
-                    <button
-                      type="button"
-                      className={'po-act' + (!isDone && prog.nextStep && prog.nextStep.id === step.id ? ' primary' : '')}
-                      data-testid={'planner-step-go-' + step.id}
-                      onClick={() => runStepAction(step.id)}
-                    >
-                      {step.actionLabel}
-                    </button>
+                    <div className="po-step-acts">
+                      <button
+                        type="button"
+                        className={'po-act' + (!isDone && prog.nextStep && prog.nextStep.id === step.id ? ' primary' : '')}
+                        data-testid={'planner-step-go-' + step.id}
+                        onClick={() => runStepAction(step.id)}
+                      >
+                        {step.actionLabel}
+                      </button>
+                      {step.guideId ? (
+                        <button
+                          type="button"
+                          className="po-act po-act-link"
+                          data-testid={'planner-step-guide-' + step.id}
+                          title={`Open step-by-step guide: ${step.label}`}
+                          onClick={() => openGuideById(app, step.guideId)}
+                        >
+                          Guide
+                        </button>
+                      ) : null}
+                    </div>
                   </li>
                 );
               })}
@@ -341,17 +355,33 @@ export default function PlannerOnboardingHost({ app }) {
                   Next
                 </button>
               ) : (
-                <button
-                  type="button"
-                  className="po-act primary"
-                  data-testid="guided-tour-finish"
-                  onClick={() => {
-                    markTourDone(tourView.tour.id);
-                    setActiveTour(null);
-                  }}
-                >
-                  Finish tour
-                </button>
+                <div className="po-tour-end">
+                  {tourView.tour.guideId ? (
+                    <button
+                      type="button"
+                      className="po-act"
+                      data-testid="guided-tour-guide"
+                      onClick={() => {
+                        markTourDone(tourView.tour.id);
+                        setActiveTour(null);
+                        openGuideById(app, tourView.tour.guideId);
+                      }}
+                    >
+                      Open guide
+                    </button>
+                  ) : null}
+                  <button
+                    type="button"
+                    className="po-act primary"
+                    data-testid="guided-tour-finish"
+                    onClick={() => {
+                      markTourDone(tourView.tour.id);
+                      setActiveTour(null);
+                    }}
+                  >
+                    Finish tour
+                  </button>
+                </div>
               )}
             </div>
           </div>

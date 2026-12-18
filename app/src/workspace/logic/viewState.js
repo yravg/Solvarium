@@ -23,7 +23,7 @@ export function encodeView(view) {
   return s ? '#' + s : '';
 }
 
-const normRight = (v) => { const m = /^[fF]?(\d{2,3})$/.exec(v); return m ? 'F' + m[1] : v; };
+const normRight = (v) => { const m = /^[fF]?(\d{1,3})$/.exec(v); if (!m) return v; const n = Number(m[1]); return n > 0 ? 'F' + (n < 10 ? '0' + n : String(n)) : v; };
 
 export function decodeView(hash, search = '') {
   const qs = new URLSearchParams(String(search || '').replace(/^\?/, ''));

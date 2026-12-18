@@ -7,11 +7,11 @@ Per task boundaries, UI/infrastructure defects discovered while walking through 
 
 ## Findings
 
-| ID | Severity | Area | Observation | Steps to reproduce |
-|---|---|---|---|---|
-| **GWF-01** | Medium | Command Palette (`Ctrl+K`) | Searching an exact two-digit F-number (`F17`) ranks a prefix-matching three-digit screen (`F174 Community`) above the exact match (`F17 Resource master table`), so pressing `Enter` opens `F174` instead of `F17`. | 1. Open `/demo` in Full/Modern mode. 2. Press `Ctrl+K`, type `F17`, press `Enter`. 3. Observe `F174 Community` opens instead of `F17 Resource master table`. |
-| **GWF-02** | Low | Deep-link URL (`?r=<n>`) | Unpadded single-digit `?r=3` (and `?r=7`) does not open `F03` (Calendars) or `F07` (Gantt), because catalog IDs for single digits are zero-padded (`F03`, `F07`). | 1. Navigate to `/demo?r=3`. 2. Observe no floating `F03 Calendars` window opens (whereas `?r=16` opens `F16` and `?r=209` opens `F209`). |
-| **GWF-03** | Medium | Tailscale desk `/docs/` static mount | `GET https://solvarium.tail314bf8.ts.net/docs/` returns `404 {"error":"docs directory not found"}` because `desk-update.sh` runs `vite build` for `app/` but does not run `node site/build-docs.mjs` to populate `site/docs-dist/` that `solvarium-server` serves at `/docs/*`. | 1. `curl -i https://solvarium.tail314bf8.ts.net/docs/`. 2. Observe HTTP 404. (Running `node site/build-docs.mjs` in the desk checkout builds `site/docs-dist/`.) |
+| ID | Severity | Area | Status | Observation | Resolution |
+|---|---|---|---|---|---|
+| **GWF-01** | Medium | Command Palette (`Ctrl+K`) | **Resolved** | Searching an exact two-digit F-number (`F17`) ranked a prefix-matching three-digit screen (`F174 Community`) above the exact match (`F17 Resource master table`). | Boosted exact `featureId` matches (including unpadded single-digit `F3` → `F03`) in `app/src/workspace/logic/commands.js` `searchCommands` (`+110` score). Covered in `app/scripts/test-help-guide-links.mjs` & live Playwright E2E. |
+| **GWF-02** | Low | Deep-link URL (`?r=<n>`) | **Resolved** | Unpadded single-digit `?r=3` (and `?r=7`) did not open `F03` (Calendars) or `F07` (Gantt) because catalog IDs for single digits are zero-padded (`F03`, `F07`). | Updated `normRight` in `app/src/workspace/logic/viewState.js` to accept 1–3 digits and zero-pad single digits (`?r=3` → `F03`, `?r=7` → `F07`). Covered in `app/scripts/test-help-guide-links.mjs` & live Playwright E2E. |
+| **GWF-03** | Medium | Tailscale desk `/docs/` static mount | **Resolved** | `GET https://solvarium.tail314bf8.ts.net/docs/` returned `404 {"error":"docs directory not found"}` because `desk-update.sh` ran `vite build` without running `node site/build-docs.mjs` to populate `site/docs-dist/`. | Added `build:docs` and `postbuild` in `app/package.json` so every `npm run build` populates `site/docs-dist/`, and updated `desk-update.sh` to build docs and restart `.app`. Verified HTTP 200 on `/docs/` and `/docs/15-baselines-and-compare.html`. |
 
 ## Clean checks during walkthrough
 

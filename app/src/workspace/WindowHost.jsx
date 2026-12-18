@@ -163,7 +163,7 @@ function WinFrame({ app, ws, g, style, cls = '', strip = true, dragging, onTitle
         {isHome ? <React.Suspense fallback={null}><HomePanePlus app={app} /></React.Suspense> : null}
         <span className="sp" />
         {isHome ? <button type="button" className="hp-act-btn" data-testid="ws-home-browser" title={tr('ws.home.od.pane_browser_tip')} onClick={() => app.wsOpen('F203')}>{tr('ws.home.od.pane_browser')}</button> : null}
-        <WindowHelpPopover featureId={act.id} feature={app.wsFeature && app.wsFeature(act.id)} winKey={g.active} />
+        <WindowHelpPopover app={app} featureId={act.id} feature={app.wsFeature && app.wsFeature(act.id)} winKey={g.active} />
         <FavStar app={app} item={act.id} name={name(g.active)} testid={'ws-fav-star-' + g.active} />
         <div style={{ position: 'relative', display: 'flex' }}>
           <button type="button" className="ws-tbtn txt" data-testid={'ws-dock-' + g.active} aria-haspopup="menu" aria-expanded={menu ? 'true' : 'false'} title={tr('ws.win.dock')} aria-label={tr('ws.win.dock')} onClick={() => setMenu(m => !m)}>

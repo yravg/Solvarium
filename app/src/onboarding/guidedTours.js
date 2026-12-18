@@ -3,6 +3,7 @@ export const GUIDED_TOURS = [
     id: 'home',
     title: 'Home & Projects',
     subtitle: 'Switch projects, pick a workspace mode, and open schedules in 60 seconds.',
+    guideId: 'getting-started',
     steps: [
       {
         id: 'home-project',
@@ -49,6 +50,7 @@ export const GUIDED_TOURS = [
     id: 'gantt',
     title: 'Activity Gantt & Critical Path',
     subtitle: 'Read bars, logic links, Total Float, and run CPM scheduling.',
+    guideId: 'schedule-f9-critical-path',
     steps: [
       {
         id: 'gantt-view',
@@ -95,6 +97,7 @@ export const GUIDED_TOURS = [
     id: 'activities',
     title: 'Activities, WBS & Relationships',
     subtitle: 'Edit durations, predecessors, successors, and resource assignments.',
+    guideId: 'build-schedule-from-scratch',
     steps: [
       {
         id: 'act-table',
@@ -141,6 +144,7 @@ export const GUIDED_TOURS = [
     id: 'baselines',
     title: 'Baselines & Variance',
     subtitle: 'Freeze your target plan and measure finish-date slippage.',
+    guideId: 'baselines-and-compare',
     steps: [
       {
         id: 'bl-open',
@@ -174,6 +178,7 @@ export const GUIDED_TOURS = [
     id: 'progress',
     title: 'Progress Updates & Reports',
     subtitle: 'Advance the Data Date, log actuals, and export status packs.',
+    guideId: 'weekly-progress-lookahead',
     steps: [
       {
         id: 'prog-update',

@@ -8,7 +8,7 @@ export const PLANNER_GUIDES = [
     short: 'Modes, menus, Ctrl+K, F-numbers',
     category: 'Start',
     screenshot: 'guide-01-getting-started.webp',
-    screens: ['F203', 'F220', 'F28', 'F92', 'F102'],
+    screens: ['F202', 'F203', 'F220', 'F28', 'F92', 'F102'],
     keywords: ['start', 'getting started', 'simple', 'modern', 'classic', 'p6', 'mode', 'menu', 'ctrl+k', 'search', 'f-number', 'help'],
   },
   {
@@ -44,7 +44,7 @@ export const PLANNER_GUIDES = [
     short: 'WBS (F21), Activities (F01), Calendars (F03), Resources (F17)',
     category: 'Plan',
     screenshot: 'guide-04-build-schedule.webp',
-    screens: ['F21', 'F01', 'F03', 'F04', 'F17', 'F14', 'F23', 'F210', 'F213'],
+    screens: ['F21', 'F20', 'F01', 'F03', 'F04', 'F17', 'F14', 'F23', 'F210', 'F213'],
     keywords: ['build', 'scratch', 'blank', 'wbs', 'phase', 'structures', 'activity', 'milestone', 'relationship', 'predecessor', 'successor', 'fs', 'ss', 'ff', 'lag', 'calendar', 'holiday', 'resource', 'crew', 'f21', 'f01', 'f03', 'f17'],
   },
   {
@@ -56,7 +56,7 @@ export const PLANNER_GUIDES = [
     short: 'F9 CPM, Critical bars, Total Float (F06), Why? (F53)',
     category: 'Schedule',
     screenshot: 'guide-05-schedule-f9-critical-path.webp',
-    screens: ['F07', 'F22', 'F06', 'F10', 'F53', 'F110', 'F18', 'F44', 'F208', 'F85'],
+    screens: ['F07', 'F24', 'F22', 'F06', 'F10', 'F53', 'F110', 'F18', 'F44', 'F208', 'F85'],
     keywords: ['schedule', 'f9', 'cpm', 'critical path', 'total float', 'free float', 'slack', 'drag', 'why', 'trace logic', 'level', 'levelling', 'overload', 'f07', 'f06', 'f10', 'f53', 'f110', 'f208'],
   },
   {
@@ -164,9 +164,36 @@ export function getGuideForScreen(fNumber) {
   };
 }
 
+export function resolveGuideTargetForScreen(fNumber) {
+  const fid = normalizeFNumber(fNumber);
+  const hit = fid ? getGuideForScreen(fid) : null;
+  if (hit) {
+    return { kind: 'guide', ...hit };
+  }
+  return {
+    kind: 'index',
+    fNumber: fid,
+    guideId: null,
+    title: 'How-to Center (All Guides)',
+    short: 'Browse all task-based planner guides',
+    docsUrl: '/docs/',
+    section: null,
+    openProps: { index: true, fromScreen: fid },
+  };
+}
+
 export function openGuideForScreen(app, fNumber) {
-  const hit = getGuideForScreen(fNumber);
-  const props = hit ? hit.openProps : { guide: PLANNER_GUIDES[0].id };
+  const target = resolveGuideTargetForScreen(fNumber);
+  if (app && typeof app.wsOpen === 'function') {
+    app.wsOpen('F220', target.openProps);
+    return true;
+  }
+  return false;
+}
+
+export function openGuideById(app, guideId, extraProps = {}) {
+  const g = getGuideById(guideId);
+  const props = g ? { guide: g.id, ...extraProps } : { index: true, ...extraProps };
   if (app && typeof app.wsOpen === 'function') {
     app.wsOpen('F220', props);
     return true;
