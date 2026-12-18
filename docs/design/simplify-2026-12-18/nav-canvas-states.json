@@ -1,0 +1,473 @@
+[
+  {
+    "board": "nav-S01-task-home-search.dc.html",
+    "hash": "c5df2ac0b2781190",
+    "screen": "S01",
+    "features": [
+      "NAV01",
+      "NAV02",
+      "NAV03",
+      "NAV04"
+    ],
+    "states": [
+      {
+        "state": "before",
+        "entry": "Open Solvarium demo on Home tab.",
+        "data": "demo-meupredio -> 3-activity default / 148 visible controls."
+      },
+      {
+        "state": "first-load",
+        "entry": "Open Solvarium on Home tab (task-based landing).",
+        "data": "demo-meupredio -> 6 daily task cards + visible 10-area directory."
+      },
+      {
+        "state": "find-advanced",
+        "entry": "Click centered Command Bar or type \"Monte Carlo\" / \"DCMA\".",
+        "data": "workspace/registry.js -> F66 Monte Carlo, F85 DCMA, F211 Global Change."
+      }
+    ],
+    "controls": [
+      {
+        "does": "Open global command palette with P6/MSP/Spider synonym search",
+        "feature": "NAV02"
+      },
+      {
+        "does": "Apply Primavera P6 terminology and task card order",
+        "feature": "NAV03"
+      },
+      {
+        "does": "Apply MS Project terminology and task card order",
+        "feature": "NAV03"
+      },
+      {
+        "does": "Apply Spider Project terminology and task card order",
+        "feature": "NAV03"
+      },
+      {
+        "does": "Apply Plain English beginner task card order",
+        "feature": "NAV03"
+      },
+      {
+        "does": "Open Projects EPS and import XER/MPP/SPRJ",
+        "feature": "NAV01"
+      },
+      {
+        "does": "Open Activity Gantt and Critical Path view",
+        "feature": "NAV01"
+      },
+      {
+        "does": "Open Weekly Progress Update F218",
+        "feature": "NAV01"
+      },
+      {
+        "does": "Open Resource Levelling and Crew Overloads",
+        "feature": "NAV01"
+      },
+      {
+        "does": "Open Baselines F209 and Variance Compare",
+        "feature": "NAV01"
+      },
+      {
+        "does": "Open Executive Status Pack and S-Curve Reports",
+        "feature": "NAV01"
+      },
+      {
+        "does": "Jump to Projects & WBS area (fixes S6 Plan mismatch)",
+        "feature": "NAV04"
+      },
+      {
+        "does": "Jump to Gantt & Schedule area (fixes S6)",
+        "feature": "NAV04"
+      },
+      {
+        "does": "Jump to Quality & Risk area (replaces undefined SolvaHealth, S6)",
+        "feature": "NAV04"
+      },
+      {
+        "does": "Jump to Reports & Recent Exports area (fixes S5 above-the-fold)",
+        "feature": "NAV04"
+      },
+      {
+        "does": "Jump to AI Assistant area (replaces cryptic Assist, S6)",
+        "feature": "NAV04"
+      },
+      {
+        "does": "Jump to Add-ins store F171",
+        "feature": "NAV04"
+      },
+      {
+        "does": "Jump to Community F174",
+        "feature": "NAV04"
+      },
+      {
+        "does": "Jump to Teams chat",
+        "feature": "NAV04"
+      },
+      {
+        "does": "Jump to Learn & How-to F220",
+        "feature": "NAV04"
+      },
+      {
+        "does": "Open full F-number index in palette",
+        "feature": "NAV04"
+      },
+      {
+        "does": "Open F66 Monte Carlo Risk window from command bar",
+        "feature": "NAV02"
+      },
+      {
+        "does": "Open F98 Risk Results from command bar",
+        "feature": "NAV02"
+      },
+      {
+        "does": "Open F85 DCMA 14-Point Check from command bar",
+        "feature": "NAV02"
+      }
+    ],
+    "later": []
+  },
+  {
+    "board": "nav-S02-grouped-contextual.dc.html",
+    "hash": "43514f5f529ab86b",
+    "screen": "S02",
+    "features": [
+      "NAV05",
+      "NAV06",
+      "NAV07",
+      "NAV08"
+    ],
+    "states": [
+      {
+        "state": "before",
+        "entry": "Open Solvarium demo on Activity Gantt (#tab=gantt).",
+        "data": "demo-meupredio -> 202 visible controls (83 header, 35 ribbon, 20 rail)."
+      },
+      {
+        "state": "first-load",
+        "entry": "Open Activity Gantt with no row selected.",
+        "data": "demo-meupredio -> 6 named groups, 1 primary CTA, 7 daily rail tools, Suggested next chip."
+      },
+      {
+        "state": "row-selected",
+        "entry": "Click activity row A2 in the Gantt table.",
+        "data": "demo-meupredio -> Contextual Selection Toolbar appears with Edit, Link, Assign, Properties."
+      },
+      {
+        "state": "find-advanced",
+        "entry": "Click visible \"Analyse\" group tab to discover Risk / DCMA / Forensics.",
+        "data": "workspace/logic/ribbon.js -> All advanced tools visibly grouped with plain labels & P6 equivalents."
+      }
+    ],
+    "controls": [
+      {
+        "does": "Open Home screen",
+        "feature": "NAV05"
+      },
+      {
+        "does": "Open Projects & WBS (1-to-1 label match, fixes S6)",
+        "feature": "NAV05"
+      },
+      {
+        "does": "Open Gantt & Schedule (1-to-1 label match, fixes S6)",
+        "feature": "NAV05"
+      },
+      {
+        "does": "Open Quality & Risk (replaces undefined SolvaHealth, fixes S6)",
+        "feature": "NAV05"
+      },
+      {
+        "does": "Open Reports & Recent Exports above the fold (fixes S5)",
+        "feature": "NAV05"
+      },
+      {
+        "does": "Open AI Assistant, Add-ins, Teams & Help F220 (replaces Assist, fixes S6)",
+        "feature": "NAV05"
+      },
+      {
+        "does": "Jump directly to the suggested next scheduling action (Set Baseline F209)",
+        "feature": "NAV07"
+      },
+      {
+        "does": "Run CPM Schedule (F9)",
+        "feature": "NAV05"
+      },
+      {
+        "does": "Level Resources with SolvaLevel AIRL",
+        "feature": "NAV05"
+      },
+      {
+        "does": "Open Baselines Manager F209 (fixes Aside S2)",
+        "feature": "NAV05"
+      },
+      {
+        "does": "Open Weekly Progress Update F218 directly from Gantt (fixes Aside S2)",
+        "feature": "NAV07"
+      },
+      {
+        "does": "Open 2W/3W/6W Look-Ahead directly from Gantt (fixes Aside S2)",
+        "feature": "NAV07"
+      },
+      {
+        "does": "Open Critical Path Filter",
+        "feature": "NAV05"
+      },
+      {
+        "does": "Open DCMA 14-Point Quality Check F85 (replaces undefined SolvaHealth)",
+        "feature": "NAV07"
+      },
+      {
+        "does": "Open Reports with Recent Exports pinned above the fold (y<320, fixes S5)",
+        "feature": "NAV07"
+      },
+      {
+        "does": "Switch to Activity Gantt (preserves ws-fav-tab-gantt)",
+        "feature": "NAV08"
+      },
+      {
+        "does": "Switch to Activities Table (preserves ws-fav-tab-data)",
+        "feature": "NAV08"
+      },
+      {
+        "does": "Open Resources F17",
+        "feature": "NAV08"
+      },
+      {
+        "does": "Open Baselines F209",
+        "feature": "NAV08"
+      },
+      {
+        "does": "Open Weekly Progress F218",
+        "feature": "NAV08"
+      },
+      {
+        "does": "Open Calendars F03",
+        "feature": "NAV08"
+      },
+      {
+        "does": "Open Reports tab",
+        "feature": "NAV08"
+      },
+      {
+        "does": "Expand all 20 Spider/P6 rail tools inline",
+        "feature": "NAV08"
+      },
+      {
+        "does": "Open Home screen",
+        "feature": "NAV05"
+      },
+      {
+        "does": "Open Plan group",
+        "feature": "NAV05"
+      },
+      {
+        "does": "Open Schedule group",
+        "feature": "NAV05"
+      },
+      {
+        "does": "Open Analyse group",
+        "feature": "NAV05"
+      },
+      {
+        "does": "Open Reports group",
+        "feature": "NAV05"
+      },
+      {
+        "does": "Open Help & Tools group",
+        "feature": "NAV05"
+      },
+      {
+        "does": "Insert activity below A2",
+        "feature": "NAV06"
+      },
+      {
+        "does": "Link predecessor/successor to A2",
+        "feature": "NAV06"
+      },
+      {
+        "does": "Unlink relationships on A2",
+        "feature": "NAV06"
+      },
+      {
+        "does": "Assign resources or crew to A2",
+        "feature": "NAV06"
+      },
+      {
+        "does": "Open Activity Properties & Why? Inspector",
+        "feature": "NAV06"
+      },
+      {
+        "does": "Delete selected activity with undo toast",
+        "feature": "NAV06"
+      },
+      {
+        "does": "Open Home screen",
+        "feature": "NAV05"
+      },
+      {
+        "does": "Open Plan group",
+        "feature": "NAV05"
+      },
+      {
+        "does": "Open Schedule group",
+        "feature": "NAV05"
+      },
+      {
+        "does": "Open Analyse group",
+        "feature": "NAV05"
+      },
+      {
+        "does": "Open Reports group",
+        "feature": "NAV05"
+      },
+      {
+        "does": "Open Help & Tools group",
+        "feature": "NAV05"
+      },
+      {
+        "does": "Open DCMA 14-Point Check F85",
+        "feature": "NAV07"
+      },
+      {
+        "does": "Open Logic Review & Float Check",
+        "feature": "NAV05"
+      },
+      {
+        "does": "Open Benchmark F212",
+        "feature": "NAV05"
+      },
+      {
+        "does": "Open Monte Carlo Risk F66",
+        "feature": "NAV05"
+      },
+      {
+        "does": "Open Risk Results F98",
+        "feature": "NAV05"
+      },
+      {
+        "does": "Open Weather & Risk Scenarios",
+        "feature": "NAV05"
+      },
+      {
+        "does": "Open Baseline Variance Compare F36",
+        "feature": "NAV05"
+      },
+      {
+        "does": "Open Time Impact Analysis (TIA)",
+        "feature": "NAV05"
+      },
+      {
+        "does": "Open Critical Path Drag Lab",
+        "feature": "NAV05"
+      }
+    ],
+    "later": []
+  },
+  {
+    "board": "nav-S03-role-adaptive.dc.html",
+    "hash": "068f11b4dce9c05f",
+    "screen": "S03",
+    "features": [
+      "NAV09",
+      "NAV10",
+      "NAV11",
+      "NAV12"
+    ],
+    "states": [
+      {
+        "state": "before",
+        "entry": "Open Solvarium demo on Activity Gantt.",
+        "data": "demo-meupredio -> Default Solvarium mode with 10 groups + Mode dropdown."
+      },
+      {
+        "state": "p6-role",
+        "entry": "Pick \"Primavera P6\" in the top-bar role switcher.",
+        "data": "demo-meupredio -> P6-familiar top bar + inline \"Also in Solvarium\" discovery pills."
+      },
+      {
+        "state": "new-role",
+        "entry": "Pick \"New to Scheduling\" in the top-bar role switcher.",
+        "data": "demo-meupredio -> 5-step guided horizontal bar (1.Plan -> 2.Schedule -> 3.Track -> 4.Report -> 5.Learn)."
+      },
+      {
+        "state": "find-advanced",
+        "entry": "Click \"All Capabilities\" button in the top bar.",
+        "data": "workspace/registry.js -> Job-grouped visual index of all 209 F-numbers (not a flat More menu)."
+      }
+    ],
+    "controls": [
+      {
+        "does": "Open P6 File menu",
+        "feature": "NAV09"
+      },
+      {
+        "does": "Open P6 Enterprise / Projects EPS",
+        "feature": "NAV09"
+      },
+      {
+        "does": "Open P6 Activities & Gantt",
+        "feature": "NAV09"
+      },
+      {
+        "does": "Open P6 Resources & Assignments",
+        "feature": "NAV09"
+      },
+      {
+        "does": "Open P6 Baselines & Tracking",
+        "feature": "NAV09"
+      },
+      {
+        "does": "Open P6 Reports",
+        "feature": "NAV09"
+      },
+      {
+        "does": "Open Visual All Capabilities Index Drawer",
+        "feature": "NAV11"
+      },
+      {
+        "does": "Run SolvaLevel AIRL resource levelling",
+        "feature": "NAV10"
+      },
+      {
+        "does": "Run DCMA 14-Point Check F85",
+        "feature": "NAV10"
+      },
+      {
+        "does": "Open Monte Carlo P50/P80 F66",
+        "feature": "NAV10"
+      },
+      {
+        "does": "Open Skedy Schedule Chat F217",
+        "feature": "NAV10"
+      },
+      {
+        "does": "Step 1: Open or Import Schedule",
+        "feature": "NAV12"
+      },
+      {
+        "does": "Step 2: Check Gantt & Critical Path",
+        "feature": "NAV12"
+      },
+      {
+        "does": "Step 3: Update Progress",
+        "feature": "NAV12"
+      },
+      {
+        "does": "Step 4: Share Report",
+        "feature": "NAV12"
+      },
+      {
+        "does": "Step 5: How-to Center F220",
+        "feature": "NAV12"
+      },
+      {
+        "does": "Open Visual All Capabilities Index Drawer",
+        "feature": "NAV11"
+      },
+      {
+        "does": "Open Ctrl+K search from Capabilities Index",
+        "feature": "NAV11"
+      }
+    ],
+    "later": []
+  }
+]
