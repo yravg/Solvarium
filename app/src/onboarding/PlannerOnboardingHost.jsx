@@ -175,7 +175,7 @@ export default function PlannerOnboardingHost({ app }) {
   };
   const roleMetaTx = roleText(roleMeta);
   const showWelcome = shouldShowWelcome(state) && !suppressDeepLink;
-  const showChecklist = !showWelcome && state.checklistOpen && !state.checklistMinimized;
+  const showChecklist = !showWelcome && !suppressDeepLink && state.checklistOpen && !state.checklistMinimized;
   const tourCardPos = cardPositionFor(spot);
 
   return (
