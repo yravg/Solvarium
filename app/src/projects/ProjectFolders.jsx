@@ -28,9 +28,9 @@ function ProjectLine({ p, pv, folders, canMove, reason, onMove }) {
       <button type="button" className="linkish pf-name" title={p.name} onClick={() => pv.requestOpen(p)}>{p.name}</button>
       <span className="pf-date">{tr('pf.modified', { date: when(p.updated_at) })}</span>
       <MoveTo p={p} folders={folders} disabled={!canMove} reason={reason} onMove={onMove} />
-      <span className="links">
-        <button type="button" className="linkish" onClick={() => pv.duplicate(p)}>{tr('ws.pj.duplicate')}</button>
-        <button type="button" className="linkish" onClick={() => pv.askDelete(p)}>{tr('ws.pj.delete')}</button>
+      <span className="links" data-testid={'project-actions-' + p.code}>
+        <button type="button" className="linkish" data-testid={'project-duplicate-' + p.code} aria-label={tr('ws.pj.duplicate') + ' ' + p.name} onClick={() => pv.duplicate(p)}>{tr('ws.pj.duplicate')}</button>
+        <button type="button" className="linkish danger" data-testid={'project-delete-' + p.code} aria-label={tr('ws.pj.delete') + ' ' + p.name} onClick={() => pv.askDelete(p)}>{tr('ws.pj.delete')}</button>
       </span>
     </div>
   );

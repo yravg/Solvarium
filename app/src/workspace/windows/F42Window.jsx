@@ -8,7 +8,7 @@ import { download } from './c07kit.jsx';
 import { Chip, Btn, Sec, Kpi, Tabs, readFile, winTip, onCtx, tipProps } from './c10kit.jsx';
 
 const SAMPLE_NOTE = { ctl: 'info', sdpm: 'info', finmat: 'warn' };   // sample keys with a card note (what the download holds; for the stand-in, why its counts differ from the vendor file)
-const SCR = { projects: 'Projects', data: 'Data', gantt: 'Gantt', sim: 'Simulate', timecost: 'Time–Cost', risk: 'Risk', reports: 'Reports', dash: 'Dashboard', assurance: 'Assurance' };
+const SCR = { projects: 'Projects', data: 'Data', gantt: 'Gantt', sim: 'Levelling', timecost: 'Time–Cost', risk: 'Risk', reports: 'Reports', dash: 'Dashboard', assurance: 'Assurance' };
 
 export default function F42Window({ api }) {
   const t = api.t, prefs = api.prefs('F42');

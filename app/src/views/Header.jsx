@@ -295,7 +295,7 @@ export default function Header({ v, pv, app }) {
           {<>
           {mainTabs.map((t, i) => <React.Fragment key={t.key}><button onClick={t.onClick} className="tab" aria-selected={t.on ? 'true' : 'false'}>{t.label}</button>{i === 0 ? <HeaderButtons app={app} v={v} /> : null}</React.Fragment>)}
           {labTabs.length ? <div style={{ position: 'relative' }}>
-            <button onClick={v.onLabToggle} className="tab" aria-selected={v.labOn ? 'true' : 'false'} data-testid="lab-toggle" title="Simulate, How it works, Drag Lab, Validation">{v.labLabel} ▾</button>
+            <button onClick={v.onLabToggle} className="tab" aria-selected={v.labOn ? 'true' : 'false'} data-testid="lab-toggle" title="Levelling, How it works, Drag Lab, Validation">{v.labLabel} ▾</button>
             {v.labOpen ? <Menu items={labTabs} testid="lab" left /> : null}
           </div> : null}</>}
           <div className="spacer" />

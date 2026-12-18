@@ -11,7 +11,14 @@ export const tabLabel = (t) => t.code + ' ' + t.label;
 
 export function createDocTabs(storage, user = 'local', max = TABS_MAX) {
   let list = [];
-  try { const v = JSON.parse(storage && storage.getItem(tabsKey(user))); if (Array.isArray(v)) list = v.filter(t => t && t.cid != null && t.pid != null).slice(0, max); } catch { /* none saved */ }
+  try {
+    const v = JSON.parse(storage && storage.getItem(tabsKey(user)));
+    if (Array.isArray(v)) {
+      const seen = new Map();
+      for (const t of v) if (t && t.cid != null && t.pid != null) seen.set(t.pid, t);
+      list = [...seen.values()].slice(0, max);
+    }
+  } catch { /* none saved */ }
   let ver = 0;
   const subs = new Set();
   const commit = (next) => {
@@ -23,32 +30,60 @@ export function createDocTabs(storage, user = 'local', max = TABS_MAX) {
     list: () => list,
     has: (cid) => list.some(t => t.cid === cid),
     get: (cid) => list.find(t => t.cid === cid) || null,
-    // add a tab (or refresh the one with the same version); the oldest inactive tab drops when the bar is full
+    getByProject: (pid) => list.find(t => t.pid === pid) || null,
     add(tab) {
-      const i = list.findIndex(t => t.cid === tab.cid);
-      if (i >= 0) { commit(list.map((t, j) => (j === i ? { ...t, ...tab, baseline: t.baseline } : t))); return list[i]; }
-      let next = [...list, { baseline: false, calc: '', ...tab }];
-      while (next.length > max) { const drop = next.findIndex(t => !t.baseline && t.cid !== tab.cid); next.splice(drop < 0 ? 0 : drop, 1); }
+      const i = list.findIndex(t => t.pid === tab.pid);
+      if (i >= 0) {
+        const prev = list[i];
+        const bc = prev.baselineCid ?? (prev.baseline ? prev.cid : null);
+        const updated = { ...prev, ...tab, baselineCid: bc, baseline: bc != null && bc === tab.cid };
+        commit(list.map((t, j) => (j === i ? updated : t)));
+        return updated;
+      }
+      let next = [...list, { baseline: false, baselineCid: null, calc: '', ...tab }];
+      while (next.length > max) { const drop = next.findIndex(t => !t.baseline && !t.baselineCid && t.pid !== tab.pid); next.splice(drop < 0 ? 0 : drop, 1); }
       commit(next);
-      return tab;
+      return next[next.length - 1];
     },
     remove(cid) { if (list.some(t => t.cid === cid)) commit(list.filter(t => t.cid !== cid)); },
     closeOthers(cid) { commit(list.filter(t => t.cid === cid)); },
-    // pin / unpin the baseline of a project: one per project, and never the tab being compared to itself
     toggleBaseline(cid) {
       const t = list.find(x => x.cid === cid);
       if (!t) return false;
-      const on = !t.baseline;
-      commit(list.map(x => (x.pid === t.pid ? { ...x, baseline: x.cid === cid ? on : false } : x)));
+      const prevBc = t.baselineCid ?? (t.baseline ? t.cid : null);
+      const on = prevBc !== cid;
+      commit(list.map(x => (x.pid === t.pid ? { ...x, baselineCid: on ? cid : null, baseline: on } : x)));
       return on;
     },
-    baselineOf: (pid, exceptCid) => (list.find(t => t.pid === pid && t.baseline && t.cid !== exceptCid) || {}).cid || null,
-    // drop tabs whose version is gone and refresh code / label / date from the store
+    baselineOf: (pid, exceptCid) => {
+      const t = list.find(x => x.pid === pid);
+      const bc = t && (t.baselineCid ?? (t.baseline ? t.cid : null));
+      return bc && bc !== exceptCid ? bc : null;
+    },
     prune(rows) {
+      const byPid = new Map();
       const cut = new Map();
-      for (const r of rows || []) for (const c of r.cutoffs || []) cut.set(c.id, [r, c]);
-      const next = list.filter(t => cut.has(t.cid)).map(t => { const [r, c] = cut.get(t.cid); return { ...t, pid: r.id, code: r.code, name: r.name, label: c.label, date: c.cutoff_date || '' }; });
-      if (next.length !== list.length || next.some((t, i) => t.label !== list[i].label || t.code !== list[i].code || t.date !== list[i].date)) commit(next);
+      for (const r of rows || []) {
+        byPid.set(r.id, r);
+        for (const c of r.cutoffs || []) cut.set(c.id, [r, c]);
+      }
+      const next = [];
+      for (const t of list) {
+        const pair = cut.get(t.cid);
+        if (pair) {
+          const [r, c] = pair;
+          const bc = t.baselineCid != null && cut.has(t.baselineCid) ? t.baselineCid : (t.baseline ? c.id : null);
+          next.push({ ...t, pid: r.id, code: r.code, name: r.name, label: c.label, date: c.cutoff_date || '', baselineCid: bc, baseline: bc === c.id });
+        } else {
+          const r = byPid.get(t.pid);
+          if (r && r.cutoffs && r.cutoffs.length) {
+            const c = r.cutoffs[r.cutoffs.length - 1];
+            const bc = t.baselineCid != null && cut.has(t.baselineCid) ? t.baselineCid : null;
+            next.push({ ...t, pid: r.id, cid: c.id, code: r.code, name: r.name, label: c.label, date: c.cutoff_date || '', baselineCid: bc, baseline: bc === c.id });
+          }
+        }
+      }
+      if (next.length !== list.length || next.some((t, i) => t.cid !== list[i].cid || t.label !== list[i].label || t.code !== list[i].code || t.date !== list[i].date)) commit(next);
     },
     setCalc(cid, calc) { const t = list.find(x => x.cid === cid); if (t && t.calc !== calc) commit(list.map(x => (x.cid === cid ? { ...x, calc } : x))); },
     subscribe(f) { subs.add(f); return () => subs.delete(f); },
@@ -70,10 +105,15 @@ export function getDocTabs(user = 'local') {
 }
 
 // The version to show beside the open one: the pinned baseline of its project, else another open version of it, else any other tab.
-export function compareTarget(tabs, cid) {
+export function compareTarget(tabs, cid, rows) {
   const cur = tabs.get(cid);
   if (!cur) return null;
-  return tabs.baselineOf(cur.pid, cid) || (tabs.list().find(t => t.cid !== cid && t.pid === cur.pid) || tabs.list().find(t => t.cid !== cid) || {}).cid || null;
+  const pinned = tabs.baselineOf(cur.pid, cid);
+  if (pinned) return pinned;
+  const row = (rows || []).find(r => r.id === cur.pid);
+  const otherCut = row && (row.cutoffs || []).find(c => c.id !== cid);
+  if (otherCut) return otherCut.id;
+  return (tabs.list().find(t => t.cid !== cid && t.pid === cur.pid) || tabs.list().find(t => t.cid !== cid) || {}).cid || null;
 }
 // Open the side-by-side window: left / right are version ids, or '$cur' for the version that is open now.
 export const openBeside = (app, left, right) => app.wsOpen('U08', { left, right });

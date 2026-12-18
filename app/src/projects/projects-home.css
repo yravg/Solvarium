@@ -47,10 +47,8 @@
 .pj-a1 .yr-folder__name { flex-wrap: wrap; padding-right: 12px; }
 .pj-a1 .yr-folder__name > span:not(.yr-folder__badge):not(.project-chip) { flex: 1 1 60%; }
 .pj-a1 .yr-folder__card.selected { border-color: var(--accent); box-shadow: 0 0 0 1px var(--accent); }
-.pj-a1 .links { display: flex; gap: 10px; font-size: 12px; opacity: 0; }
-.pj-a1 .yr-folder__card .links { position: absolute; right: 6px; top: 12px; padding: 2px 6px; border-radius: 6px; background: var(--surface); }
-.pj-a1 tr:hover .links, .pj-a1 tr:focus-within .links, .pj-a1 .yr-folder__card:hover .links, .pj-a1 .yr-folder__card:focus-within .links { opacity: 1; }
-@media (hover: none) { .pj-a1 .links { opacity: 1; } }
+.pj-a1 .links { display: flex; gap: 10px; font-size: 12px; opacity: 1; }
+.pj-a1 .yr-folder__card .links { justify-content: flex-end; padding: 6px 10px 8px; border-top: 1px solid var(--line); background: var(--surface); }
 
 /* Project folders: the A1 pieces in one column. A file name wraps in full, a folder tile ends in an ellipsis and has its name as a tooltip. */
 .pj-lib { display: grid; gap: 12px; min-width: 0; }

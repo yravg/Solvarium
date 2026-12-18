@@ -49,8 +49,10 @@ export default function DocTabs({ app }) {
   const tabMenu = (e, t) => {
     e.preventDefault();
     const x = e.clientX || (e.currentTarget.getBoundingClientRect().left), y = e.clientY || (e.currentTarget.getBoundingClientRect().bottom);
+    const row = rowOf(t);
+    const hasCompare = list.length >= 2 || (row && (row.cutoffs || []).length >= 2);
     q.menu({ x, y, title: t.code + ' ' + t.label, items: [
-      itemOf('beside', tr('ws.dt.m_beside'), '', () => { const other = t.cid === activeCid ? compareTarget(tabs, t.cid) : t.cid; if (other != null) openBeside(app, '$cur', other); }, { disabled: list.length < 2, reason: tr('ws.dt.m_need2') }),
+      itemOf('beside', tr('ws.dt.m_beside'), '', () => { const other = t.cid === activeCid ? compareTarget(tabs, t.cid, rows) : t.cid; if (other != null) openBeside(app, '$cur', other); }, { disabled: !hasCompare, reason: tr('ws.dt.m_need2') }),
       itemOf('dup', tr('ws.dt.m_dup'), '', () => { const r = rowOf(t); if (r) app.projDuplicate(r); }, { disabled: !rowOf(t) || (app.wsRole && app.wsRole() === 'viewer'), reason: tr('ws.cmd.reason_viewer') }),
       itemOf('pin', t.baseline ? tr('ws.dt.m_unpin') : tr('ws.dt.m_pin'), '', () => tabs.toggleBaseline(t.cid), { on: t.baseline }),
       itemOf('close', tr('ws.dt.m_close'), '', () => closeTab(t)),
@@ -60,7 +62,10 @@ export default function DocTabs({ app }) {
   };
   const addMenu = (e) => {
     const r = e.currentTarget.getBoundingClientRect(), items = [];
-    for (const row of rows.slice(0, 8)) for (const c of row.cutoffs.slice(-4)) items.push(itemOf('n' + c.id, row.code + ' ' + c.label, c.cutoff_date, () => { const t = tabFromRow(row, c); tabs.add(t); switchTo(t); }, { on: c.id === activeCid }));
+    for (const row of rows.slice(0, 12)) {
+      const latest = row.cutoffs && row.cutoffs.length ? [...row.cutoffs].sort((a1, b1) => String(b1.cutoff_date || '').localeCompare(String(a1.cutoff_date || '')))[0] : null;
+      if (latest) items.push(itemOf('p' + row.id, row.code + ' · ' + row.name, latest.label + ' ' + latest.cutoff_date, () => { const t = tabFromRow(row, latest); tabs.add(t); switchTo(t); }, { on: a && a.project.id === row.id }));
+    }
     items.push(itemOf('all', tr('ws.q.bc_all_projects'), '', () => app.setState({ tab: 'projects' })));
     q.menu({ x: r.left, y: r.bottom + 4, title: tr('ws.dt.new_tab'), items });
   };
@@ -81,13 +86,22 @@ export default function DocTabs({ app }) {
     <div className="wq-tabs" role="tablist" aria-label={tr('ws.dt.aria')} data-testid="wq-doctabs">
       {list.map(t => {
         const on = t.cid === activeCid;
+        const row = rowOf(t);
+        const cuts = row && row.cutoffs ? [...row.cutoffs].sort((a1, b1) => String(a1.cutoff_date || '').localeCompare(String(b1.cutoff_date || ''))) : [];
         return (
-          <div key={t.cid} className={'tab' + (on ? ' on' : '') + (t.baseline ? ' base' : '')} role="tab" aria-selected={on ? 'true' : 'false'} tabIndex={0} data-testid={'wq-tab-' + t.cid} draggable
+          <div key={t.pid} className={'tab' + (on ? ' on' : '') + (t.baseline ? ' base' : '')} role="tab" aria-selected={on ? 'true' : 'false'} tabIndex={0} data-testid={'wq-tab-' + t.cid} data-project-tab={t.pid} draggable
             onClick={() => switchTo(t)} onContextMenu={e => tabMenu(e, t)} onAuxClick={e => { if (e.button === 1) { e.preventDefault(); closeTab(t); } }} onMouseDown={e => { if (e.button === 1) e.preventDefault(); }}
-            onKeyDown={e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); switchTo(t); } else if (e.key === 'ContextMenu' || (e.shiftKey && e.key === 'F10')) tabMenu(e, t); }}
+            onKeyDown={e => { if (e.target.tagName === 'SELECT') return; if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); switchTo(t); } else if (e.key === 'ContextMenu' || (e.shiftKey && e.key === 'F10')) tabMenu(e, t); }}
             onDragStart={e => { e.dataTransfer.setData(DRAG, String(t.cid)); e.dataTransfer.effectAllowed = 'copy'; setDrag(t.cid); }} onDragEnd={() => { setDrag(null); setOver(null); }}
             title={t.name + ' - ' + t.label + ' - ' + tr('ws.dt.data_date') + ' ' + t.date}>
-            <b>{t.code}</b><span className="v">{t.label}</span>
+            <b>{t.code}</b>
+            {cuts.length > 1 ? (
+              <select className="ver-pick" data-testid={'wq-tab-ver-' + t.pid} value={t.cid} aria-label={t.code + ' version'}
+                onClick={e => e.stopPropagation()} onMouseDown={e => e.stopPropagation()}
+                onChange={e => { const next = cuts.find(c => c.id === Number(e.target.value)); if (next) switchTo(tabFromRow(row, next, { calc })); }}>
+                {cuts.map(c => <option key={c.id} value={c.id}>{c.label}</option>)}
+              </select>
+            ) : <span className="v">{t.label}</span>}
             <span className="d">{t.date}</span>
             {on && dirty ? <i className="dot" data-testid="wq-tab-dirty" title={tr('ws.dt.unsaved')} aria-label={tr('ws.dt.unsaved')} /> : null}
             {t.baseline ? <span className="bs" data-testid={'wq-tab-base-' + t.cid}>{tr('ws.dt.baseline')}</span> : null}
