@@ -29,6 +29,11 @@ async function runViewport(browser, name, viewport) {
     'screen-f46-earned-value.html',
     'screen-f43-analyze-risks.html',
     'screen-f72-time-location.html',
+    'screen-f117-vessel-movement.html',
+    'screen-f157-simops-board.html',
+    'screen-f187-bim-workspace.html',
+    'screen-f189-contract.html',
+    'screen-f216-check-setup.html',
   ]) {
     const res = await page.request.get(`${BASE}/docs/${slug}`);
     assert.equal(res.status(), 200, `${name}: /docs/${slug} returned ${res.status()}`);
@@ -81,11 +86,11 @@ async function runViewport(browser, name, viewport) {
   assert.ok(taskCount.includes(`${TASK_GUIDES.length} of ${PLANNER_GUIDES.length}`), `${name}: task filter count "${taskCount}"`);
 
   await page.locator('[data-testid="f220-filter-all"]').click();
-  await page.locator('[data-testid="f220-search"]').fill('F72');
+  await page.locator('[data-testid="f220-search"]').fill('F157');
   await page.waitForTimeout(200);
-  await page.locator('[data-testid="f220-guide-screen-f72-time-location"]').click();
-  await page.waitForSelector('[data-testid="f220-open-screen-f72-time-location"]', { timeout: 8000 });
-  if (SHOT_DIR) await page.screenshot({ path: path.join(SHOT_DIR, `03-f220-f72-${name}.png`) });
+  await page.locator('[data-testid="f220-guide-screen-f157-simops-board"]').click();
+  await page.waitForSelector('[data-testid="f220-open-screen-f157-simops-board"]', { timeout: 8000 });
+  if (SHOT_DIR) await page.screenshot({ path: path.join(SHOT_DIR, `03-f220-f157-${name}.png`) });
 
   const ov = await page.evaluate(() => ({ sw: document.documentElement.scrollWidth, iw: window.innerWidth }));
   assert.ok(ov.sw <= ov.iw + 2, `${name}: horizontal overflow ${ov.sw} > ${ov.iw}`);

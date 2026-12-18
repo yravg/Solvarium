@@ -27,7 +27,7 @@ const ok = (cond, msg) => {
 };
 
 ok(TASK_GUIDES.length === 10, 'TASK_GUIDES has all 10 task-based guides');
-ok(SECONDARY_SCREEN_GUIDES.length >= 30, `SECONDARY_SCREEN_GUIDES has >= 30 dedicated screen guides (${SECONDARY_SCREEN_GUIDES.length})`);
+ok(SECONDARY_SCREEN_GUIDES.length >= 105, `SECONDARY_SCREEN_GUIDES has >= 105 dedicated screen guides (${SECONDARY_SCREEN_GUIDES.length})`);
 ok(PLANNER_GUIDES.length === TASK_GUIDES.length + SECONDARY_SCREEN_GUIDES.length, `PLANNER_GUIDES combines task + screen guides (${PLANNER_GUIDES.length})`);
 
 const rawById = {};
@@ -72,11 +72,17 @@ ok(g219 && g219.guideId === 'recovery-and-delay-tia', 'getGuideForScreen("f219")
 const g16 = getGuideForScreen('F16');
 ok(g16 && g16.guideId === 'import-schedules', 'getGuideForScreen("F16") -> import-schedules');
 ok(getGuideForScreen('F9999') === null, 'getGuideForScreen("F9999") -> null');
-ok(Object.keys(SCREEN_GUIDE_MAP).length >= 95, `SCREEN_GUIDE_MAP covers >= 95 screens (${Object.keys(SCREEN_GUIDE_MAP).length})`);
+ok(Object.keys(SCREEN_GUIDE_MAP).length >= 170, `SCREEN_GUIDE_MAP covers >= 170 screens (${Object.keys(SCREEN_GUIDE_MAP).length})`);
 const g46 = getGuideForScreen('F46');
 ok(g46 && g46.guideId === 'screen-f46-earned-value' && g46.docsUrl === '/docs/screen-f46-earned-value.html', 'getGuideForScreen("F46") -> screen-f46-earned-value');
 const g19 = getGuideForScreen(19);
 ok(g19 && g19.guideId === 'screen-f19-scheduling-options', 'getGuideForScreen(19) -> screen-f19-scheduling-options');
+const g117 = getGuideForScreen('F117');
+ok(g117 && g117.guideId === 'screen-f117-vessel-movement' && g117.docsUrl === '/docs/screen-f117-vessel-movement.html', 'getGuideForScreen("F117") -> screen-f117-vessel-movement');
+const g189 = getGuideForScreen(189);
+ok(g189 && g189.guideId === 'screen-f189-contract', 'getGuideForScreen(189) -> screen-f189-contract');
+const g216 = getGuideForScreen('f216');
+ok(g216 && g216.guideId === 'screen-f216-check-setup', 'getGuideForScreen("f216") -> screen-f216-check-setup');
 
 let openedArgs = null;
 const mockApp = { wsOpen: (id, props) => { openedArgs = { id, props }; } };
@@ -90,6 +96,10 @@ const sF72 = searchPlannerGuides('F72', rawById);
 ok(sF72.length > 0 && sF72[0].guide.id === 'screen-f72-time-location', 'search "F72" ranks screen-f72-time-location first');
 const sEv = searchPlannerGuides('Earned Value', rawById);
 ok(sEv.length > 0 && sEv[0].guide.id === 'screen-f46-earned-value', 'search "Earned Value" ranks screen-f46-earned-value first');
+const sSimops = searchPlannerGuides('SIMOPS', rawById);
+ok(sSimops.length > 0 && sSimops[0].guide.id === 'screen-f157-simops-board', 'search "SIMOPS" ranks screen-f157-simops-board first');
+const sF187 = searchPlannerGuides('F187', rawById);
+ok(sF187.length > 0 && sF187[0].guide.id === 'screen-f187-bim-workspace', 'search "F187" ranks screen-f187-bim-workspace first');
 const sSlack = searchPlannerGuides('Total Slack', rawById);
 ok(sSlack.some((x) => x.guide.id === 'planner-glossary'), 'search "Total Slack" matches planner-glossary');
 ok(searchPlannerGuides('zzzz-no-match-999', rawById).length === 0, 'search nonsense returns empty');
