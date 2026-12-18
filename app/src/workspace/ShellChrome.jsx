@@ -206,7 +206,7 @@ function LayoutMenu({ app, anchor }) {
   return createPortal(
     <div className="export-menu ws-layoutmenu" role="menu" data-testid="ws-layout-menu" style={{ position: 'fixed', left: pos.left, top: pos.top, right: 'auto', zIndex: 95, width: 320 }}>
       <div className="menu-hd">{tr('ws.lay.g_hd')}</div>
-      {gRow('auto', tr('ws.lay.g_auto'), !gl, () => {})}
+      {gRow('auto', tr('ws.lay.g_auto'), !gl, () => gApply(''))}
       {gRow('planner', tr('ws.lay.g_planner'), gl === 'b:planner', () => gApply('b:planner'))}
       {gRow('crit', tr('ws.lay.g_crit'), gl === 'b:critical', () => gApply('b:critical'))}
       {gRow('res', tr('ws.lay.g_res'), gl === 'b:resource', () => gApply('b:resource'))}
