@@ -3252,5 +3252,8 @@
   "ws.cs.dd_tip": "ডাটা তারিখ বদলাতে F218 খুলুন",
   "ws.cs.finish_label": "সমাপ্তি: {date} ({count} কাজ)",
   "ws.cs.crit_label": "ক্রিটिकल: {crit}/{total}",
-  "ws.cs.crit_tip": "ক্রিটিক্যাল পাথ ফিল্টার টগল করুন"
+  "ws.cs.crit_tip": "ক্রিটিক্যাল পাথ ফিল্টার টগল করুন",
+  "ws.cs.density_28": "সারি: 28px",
+  "ws.cs.density_32": "সারি: 32px",
+  "ws.cs.density_tip": "টেবিলের সারির উচ্চতা 28px ও 32px পরিবর্তন করুন"
 }

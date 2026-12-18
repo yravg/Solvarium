@@ -180,14 +180,19 @@ html[data-ui-mode="new"] .dta-bar.cs-dta-single input {
   box-sizing: border-box;
 }
 
+html[data-ui-mode="new"] [data-density="comfortable"] .dta-sheet tbody tr,
+html[data-ui-mode="new"] .dta-sheet[data-density="comfortable"] tbody tr,
 html[data-ui-mode="new"] .dta-table[data-density="comfortable"] tbody tr {
   height: 32px;
 }
 
+html[data-ui-mode="new"] [data-density="compact"] .dta-sheet tbody tr,
+html[data-ui-mode="new"] .dta-sheet[data-density="compact"] tbody tr,
 html[data-ui-mode="new"] .dta-table[data-density="compact"] tbody tr {
   height: var(--h-row);
 }
 
+html[data-ui-mode="new"] .dta-sheet tbody tr:hover,
 html[data-ui-mode="new"] .dta-table tbody tr:hover {
   background: var(--accent-soft);
 }

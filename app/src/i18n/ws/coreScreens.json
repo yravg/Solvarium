@@ -55,7 +55,10 @@
     "ws.cs.dd_tip": "Open Weekly Progress Update (F218) to move Data Date",
     "ws.cs.finish_label": "Finish: {date} ({count} acts)",
     "ws.cs.crit_label": "Critical: {crit} of {total}",
-    "ws.cs.crit_tip": "Toggle Critical Path filter"
+    "ws.cs.crit_tip": "Toggle Critical Path filter",
+    "ws.cs.density_28": "Rows: 28px",
+    "ws.cs.density_32": "Rows: 32px",
+    "ws.cs.density_tip": "Toggle table row height between 28px and 32px"
   },
   "id": {
     "ws.ui.old_ui": "UI Lama",
@@ -113,6 +116,9 @@
     "ws.cs.dd_tip": "Buka Pembaruan Progres Mingguan (F218) untuk mengubah Data Date",
     "ws.cs.finish_label": "Selesai: {date} ({count} akt)",
     "ws.cs.crit_label": "Kritis: {crit} dari {total}",
-    "ws.cs.crit_tip": "Aktifkan/matikan filter Jalur Kritis"
+    "ws.cs.crit_tip": "Aktifkan/matikan filter Jalur Kritis",
+    "ws.cs.density_28": "Baris: 28px",
+    "ws.cs.density_32": "Baris: 32px",
+    "ws.cs.density_tip": "Ubah tinggi baris tabel antara 28px dan 32px"
   }
 }

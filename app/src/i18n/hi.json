@@ -3252,5 +3252,8 @@
   "ws.cs.dd_tip": "डेटा दिनांक बदलने के लिए F218 खोलें",
   "ws.cs.finish_label": "समाप्ति: {date} ({count} कार्य)",
   "ws.cs.crit_label": "क्रिटिकल: {crit}/{total}",
-  "ws.cs.crit_tip": "क्रिटिकल पाथ फ़िल्टर टॉगल करें"
+  "ws.cs.crit_tip": "क्रिटिकल पाथ फ़िल्टर टॉगल करें",
+  "ws.cs.density_28": "पंक्ति: 28px",
+  "ws.cs.density_32": "पंक्ति: 32px",
+  "ws.cs.density_tip": "तालिका पंक्ति ऊँचाई 28px और 32px के बीच बदलें"
 }

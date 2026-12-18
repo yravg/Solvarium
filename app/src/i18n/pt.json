@@ -3252,5 +3252,8 @@
   "ws.cs.dd_tip": "Abrir Avanço semanal (F218)",
   "ws.cs.finish_label": "Término: {date} ({count} ativ)",
   "ws.cs.crit_label": "Críticas: {crit} de {total}",
-  "ws.cs.crit_tip": "Alternar filtro de caminho crítico"
+  "ws.cs.crit_tip": "Alternar filtro de caminho crítico",
+  "ws.cs.density_28": "Linhas: 28px",
+  "ws.cs.density_32": "Linhas: 32px",
+  "ws.cs.density_tip": "Alternar altura da linha entre 28px e 32px"
 }
