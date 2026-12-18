@@ -83,7 +83,27 @@ check('S3: Status chips have plain-English tooltips and % complete type has hint
   const gen = readFileSync(resolve(root, 'app/src/workspace/p6bp/General.jsx'), 'utf8');
   assert.match(gen, /data-testid="p6bp-pct-hint"/);
   assert.match(gen, /data-testid="p6bp-pct-guide"/);
-  assert.match(gen, /16-weekly-progress-and-lookahead/);
+  assert.match(gen, /data-testid="p6bp-pct-glossary"/);
+  assert.match(gen, /weekly-progress-lookahead/);
+  const ribbon = readFileSync(resolve(root, 'app/src/workspace/shell/Ribbon.jsx'), 'utf8');
+  assert.match(ribbon, /data-testid="hdr-status-help"/);
+  assert.match(ribbon, /schedule-f9-critical-path/);
+  assert.match(ribbon, /baselines-and-compare/);
+  const calc = readFileSync(resolve(root, 'app/src/workspace/shell/CalcIndicator.jsx'), 'utf8');
+  assert.match(calc, /data-testid="ws-incr-guide14"/);
+  assert.match(calc, /data-testid="ws-incr-glossary"/);
+  const val = readFileSync(resolve(root, 'app/src/views/ValidationTab.jsx'), 'utf8');
+  assert.match(val, /data-testid="solvahealth-help-link"/);
+});
+
+check('Addendum: permanent F-numbers shown in header badge, ViewTabs, and tabbed WindowHost', () => {
+  const hdr = readFileSync(resolve(root, 'app/src/views/Header.jsx'), 'utf8');
+  assert.match(hdr, /data-testid="hdr-screen-fid"/);
+  const wh = readFileSync(resolve(root, 'app/src/workspace/WindowHost.jsx'), 'utf8');
+  assert.match(wh, /data-testid=\{'ws-tab-fid-' \+ k\}/);
+  assert.match(wh, /data-testid=\{'ws-win-fid-' \+ g\.active\}/);
+  const vt = readFileSync(resolve(root, 'app/src/workspace/quick/ViewTabs.jsx'), 'utf8');
+  assert.match(vt, /data-testid=\{'wq-vtab-fid-' \+ t\.id\}/);
 });
 
 check('S4: Landing page has Try the demo, Getting started, and How-to guides; ProjectsHome has demo button', () => {

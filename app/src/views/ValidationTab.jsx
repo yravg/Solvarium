@@ -5,6 +5,7 @@ import DcmaDrill from './DcmaDrill.jsx';
 import TranslationCoverage from './TranslationCoverage.jsx';
 import Benchmark from './analysis/quality/Benchmark.jsx';
 import HelpDot from '../help/HelpDot.jsx';
+import { openGlossaryDrawer } from '../help/plannerGlossaryCore.js';
 import { SpiderParityCard } from './SpiderBits.jsx';
 import AskButton from '../community/AskButton.jsx';
 import RailRow from './RailRow.jsx';
@@ -72,8 +73,9 @@ export default function ValidationTab({ v, ctx }) {
     <div className="vld" data-testid="valid-health">
       {/* UX-07 (strict review 2026-10-05): Validation opens on the schedule check (DCMA 14-point + the active health set); everything else sits in the rail */}
       <div className="vld-head">
-        <h2>{tr('ws.rvux.valid_health')}</h2>
+        <h2 title="SolvaHealth (F85): automated schedule quality audit checking DCMA 14-point rules, missing logic, high float, constraints, and leads.">{tr('ws.rvux.valid_health')}</h2>
         <HelpDot to="dcma#score" />
+        <button type="button" className="btn sm ghost" data-testid="solvahealth-help-link" title="Open Glossary for SolvaHealth / DCMA 14-point checks" onClick={() => openGlossaryDrawer('DCMA')}>What is SolvaHealth?</button>
         {v.vDcmaSet ? <span className="vld-cap" data-testid="health-set">{tr('validation.health_set', { name: v.vDcmaSet })}</span> : null}
         {v.vDcmaHas ? <StatusPill tone={scoreTone(score) || (/ [1-9]\d* fail/.test(v.vDcmaSummary) ? 'bad' : / [1-9]\d* warn/.test(v.vDcmaSummary) ? 'warn' : 'ok')}>{v.vDcmaSummary}</StatusPill> : <span className="vld-cap">{v.vDcmaSummary}</span>}
         <div className="vld-grow" />
