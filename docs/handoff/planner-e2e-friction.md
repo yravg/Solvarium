@@ -5,8 +5,8 @@
 ```text
 Repo: yravg/Solvarium (branch main)
 Read first: AGENTS.md, docs/ux/planner-e2e-friction-2026-12-18.md, docs/handoff/planner-e2e-friction.md
-State: Completed live P6 site-planner weekly job walkthrough (XER/MS Project XML import, WBS/activities/relationships, F9, Baselines F209, Weekly Progress & 3-week Look-Ahead F218, Delay vs Baseline F219, Export) and complete beginner walkthrough (Welcome + Start Here checklist + F220 How-to Center + Simple mode). Shipped PR 1 fixing PEF-01..PEF-05: ModeSwitch closes popover/backdrop on click, .gtop z-index raised above .ws-layer (95 > 80) so P6/header dropdowns work over floating windows, Data Date stays visible on laptops and clicks straight into F218, F209 Baselines Manager confirms destructive Delete/Restore and auto-assigns the first Project Baseline, and SimpleSwitch pills show Ctrl+Shift+M tooltips.
-Next step: Follow up on PEF-10 (direct bridge between P6 Tools -> Update Progress F34 and F218 Weekly Progress & 3-Week Look-Ahead + keyboard hints in P6 menus) once sibling workers settle.
+State: All 11 planner walkthrough friction items (PEF-01..PEF-11) are resolved and live-verified at 1440x900 and 390x844 (0 pageerror, 0 console error, 0 horizontal overflow). PR 1 (#123) fixed PEF-01..PEF-05; PR #119 fixed PEF-09; PR #121 fixed PEF-11; PR 2 fixed PEF-06 (onboarding role -> P6/Spider/Simple mode sync), PEF-07 (Start Here Open demo -> MeuPredio), PEF-08 (DataTab P6 Progress column preset: Orig Dur, Rem Dur, % Comp, Actual Start/Finish, Total Float), and PEF-10 (two-way F34 <-> F218 bridge + P6 menu keyboard shortcut hints).
+Next step: Run another end-to-end walkthrough on any new planner workflows (e.g. resource levelling summary + glossary drawer once merged) and keep `test-planner-e2e-friction.mjs` + `test-planner-e2e-friction-ui.mjs` green.
 Checks that must pass (from app/ on Node 24):
   node scripts/test-planner-e2e-friction.mjs
   npm run test:design-tokens
@@ -26,5 +26,9 @@ Checks that must pass (from app/ on Node 24):
 | `PEF-03`: Data Date hidden on `<=1499px` laptops & non-interactive | Done | `app/src/design/b1.css:197`, `app/src/design/b1-screens.css:54`, `app/src/workspace/ShellChrome.jsx:363` — always visible on desktop/laptop and opens `F218` on click |
 | `PEF-04`: `F209` Baselines Manager destructive Delete/Restore unconfirmed + `+ Add Baseline` doesn't auto-assign Project Baseline | Done | `app/src/workspace/windows/F209Window.jsx` — inline two-step confirmation (`f209-confirm`) + auto-assign first baseline to `project` slot |
 | `PEF-05`: `Simple` / `Full` header switch missing tooltips | Done | `app/src/workspace/shell/SimpleSwitch.jsx:26-27` |
-| `PEF-06`..`PEF-09`, `PEF-11` | Deferred to sibling workers | Owned by `help-guide-links`, `schedule-explain`, and `desk-api-noise` (avoided editing their claimed files) |
-| `PEF-10`: Link P6 `Tools -> Update Progress` (`F34`) and `F218` + menu shortcuts | Open | Candidate for follow-up PR |
+| `PEF-06`: Onboarding role -> workspace mode sync (`Primavera P6` -> P6 mode, `New` -> Simple mode) | Done | `app/src/onboarding/PlannerOnboardingHost.jsx`; verified in unit + Playwright |
+| `PEF-07`: Onboarding `Open demo` loads `demo-meupredio` matching MeuPredio copy | Done | `app/src/onboarding/PlannerOnboardingHost.jsx`; verified in unit + Playwright |
+| `PEF-08`: `#tab=data` P6 Progress column preset (`Orig Dur`, `Rem Dur`, `% Comp`, `Actual Start`, `Actual Finish`, `Total Float`) | Done | `app/src/views/DataTab.jsx`; auto-default in P6 mode, `PERT & Crash` toggle preserved |
+| `PEF-09`: Query deep-link `?r=209` opens `F209` | Done | Handled by `help-guide-links` (PR #119, `viewState.js`); verified in live Playwright |
+| `PEF-10`: Direct two-way bridge between `F34` and `F218` + P6 menu `<kbd>` shortcut hints | Done | `F34P6Progress.jsx`, `F34Window.jsx`, `SimpleProgressTab.jsx`, `p6mode/menuItems.js`; verified in unit + Playwright |
+| `PEF-11`: Desk signed-in console 404 noise | Done | Handled by `desk-api-noise` (PR #121); verified 0 console errors in live Playwright |
