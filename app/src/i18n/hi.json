@@ -3180,5 +3180,16 @@
   "learn.l8.s2.hint": "F85 RAG स्वास्थ्य, माइलस्टोन और S-कर्व के साथ स्वच्छ PDF/HTML रिपोर्ट बनाता है।",
   "learn.l8.s3.title": "अभ्यास रिपोर्ट निर्यात बनाएं",
   "learn.l8.s3.body": "लर्न मोड पूरा करने के लिए रिपोर्ट्स (F85) से अभ्यास सारांश निर्यात चलाएं।",
-  "learn.l8.s3.hint": "असली प्रोजेक्ट्स में आप XER, MS Project XML, Spider, Excel या PDF भी निर्यात कर सकते हैं।"
+  "learn.l8.s3.hint": "असली प्रोजेक्ट्स में आप XER, MS Project XML, Spider, Excel या PDF भी निर्यात कर सकते हैं।",
+  "ws.ph.data.col_preset_aria": "गतिविधि तालिका कॉलम",
+  "ws.ph.data.preset_p6": "P6 प्रगति",
+  "ws.ph.data.preset_p6_tip": "Primavera P6 प्रगति कॉलम: Orig Dur, Rem Dur, % Comp, वास्तविक प्रारंभ/समाप्ति, Total Float",
+  "ws.ph.data.preset_pert": "PERT और क्रैश",
+  "ws.ph.data.preset_pert_tip": "PERT 3-पॉइंट रेंज (O/ML/P) और क्रैश लागत कॉलम",
+  "ws.ph.data.col_orig_dur": "मूल अवधि",
+  "ws.ph.data.col_rem_dur": "शेष अवधि",
+  "ws.ph.data.col_pct_comp": "% पूर्ण",
+  "ws.ph.data.col_act_start": "वास्तविक प्रारंभ",
+  "ws.ph.data.col_act_finish": "वास्तविक समाप्ति",
+  "ws.ph.data.col_total_float": "Total Float"
 }

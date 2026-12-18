@@ -3180,5 +3180,16 @@
   "learn.l8.s2.hint": "F85 RAG অবস্থা, মাইলস্টোন ও S-কার্ভসহ পরিচ্ছন্ন PDF/HTML রিপোর্ট তৈরি করে।",
   "learn.l8.s3.title": "অনুশীলন রিপোর্ট রপ্তানি তৈরি করুন",
   "learn.l8.s3.body": "লার্ন মোড সম্পন্ন করতে রিপোর্ট (F85) থেকে অনুশীলন সারসংক্ষেপ রপ্তানি চালান।",
-  "learn.l8.s3.hint": "আসল প্রজেক্টে আপনি XER, MS Project XML, Spider, Excel বা PDF-ও রপ্তানি করতে পারবেন।"
+  "learn.l8.s3.hint": "আসল প্রজেক্টে আপনি XER, MS Project XML, Spider, Excel বা PDF-ও রপ্তানি করতে পারবেন।",
+  "ws.ph.data.col_preset_aria": "অ্যাক্টিভিটি টেবিল কলাম",
+  "ws.ph.data.preset_p6": "P6 অগ্রগতি",
+  "ws.ph.data.preset_p6_tip": "Primavera P6 অগ্রগতি কলাম: Orig Dur, Rem Dur, % Comp, প্রকৃত শুরু/শেষ, Total Float",
+  "ws.ph.data.preset_pert": "PERT ও ক্র্যাশ",
+  "ws.ph.data.preset_pert_tip": "PERT ৩-পয়েন্ট রেঞ্জ (O/ML/P) এবং ক্র্যাশ খরচ কলাম",
+  "ws.ph.data.col_orig_dur": "মূল সময়",
+  "ws.ph.data.col_rem_dur": "বাকি সময়",
+  "ws.ph.data.col_pct_comp": "% সম্পন্ন",
+  "ws.ph.data.col_act_start": "প্রকৃত শুরু",
+  "ws.ph.data.col_act_finish": "প্রকৃত শেষ",
+  "ws.ph.data.col_total_float": "Total Float"
 }

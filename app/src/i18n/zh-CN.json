@@ -3180,5 +3180,16 @@
   "learn.l8.s2.hint": "F85 可生成包含 RAG 健康度、里程碑和 S 曲线的整洁 PDF/HTML 报告。",
   "learn.l8.s3.title": "生成练习报告导出",
   "learn.l8.s3.body": "在报告 (F85) 中触发练习摘要导出，完成学习模式毕业任务。",
-  "learn.l8.s3.hint": "在真实项目中，您还可以导出 XER、MS Project XML、Spider、Excel 或 PDF。"
+  "learn.l8.s3.hint": "在真实项目中，您还可以导出 XER、MS Project XML、Spider、Excel 或 PDF。",
+  "ws.ph.data.col_preset_aria": "作业表列预设",
+  "ws.ph.data.preset_p6": "P6 进度",
+  "ws.ph.data.preset_p6_tip": "Primavera P6 进度列：Orig Dur、Rem Dur、% Comp、实际开始/完成、Total Float",
+  "ws.ph.data.preset_pert": "PERT 与赶工",
+  "ws.ph.data.preset_pert_tip": "PERT 三点估算区间 (O/ML/P) 与赶工成本列",
+  "ws.ph.data.col_orig_dur": "原定工期",
+  "ws.ph.data.col_rem_dur": "剩余工期",
+  "ws.ph.data.col_pct_comp": "完成 %",
+  "ws.ph.data.col_act_start": "实际开始",
+  "ws.ph.data.col_act_finish": "实际完成",
+  "ws.ph.data.col_total_float": "Total Float"
 }

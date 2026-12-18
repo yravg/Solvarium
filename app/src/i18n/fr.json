@@ -3180,5 +3180,16 @@
   "learn.l8.s2.hint": "F85 génère des rapports PDF/HTML propres avec statut RAG, jalons et courbe en S.",
   "learn.l8.s3.title": "Générez un export de rapport d’exercice",
   "learn.l8.s3.body": "Lancez un export de synthèse depuis Rapports (F85) pour achever votre parcours.",
-  "learn.l8.s3.hint": "Sur vos vrais projets, exportez aussi en XER, MS Project XML, Spider, Excel ou PDF."
+  "learn.l8.s3.hint": "Sur vos vrais projets, exportez aussi en XER, MS Project XML, Spider, Excel ou PDF.",
+  "ws.ph.data.col_preset_aria": "Colonnes du tableau des activités",
+  "ws.ph.data.preset_p6": "Avancement P6",
+  "ws.ph.data.preset_p6_tip": "Colonnes d’avancement Primavera P6 : Orig Dur, Rem Dur, % Comp, Début/Fin réels, Total Float",
+  "ws.ph.data.preset_pert": "PERT et Compression",
+  "ws.ph.data.preset_pert_tip": "Plages PERT à 3 points (O/ML/P) et colonnes de coût de compression",
+  "ws.ph.data.col_orig_dur": "Dur. init.",
+  "ws.ph.data.col_rem_dur": "Dur. rest.",
+  "ws.ph.data.col_pct_comp": "% Avanc.",
+  "ws.ph.data.col_act_start": "Début réel",
+  "ws.ph.data.col_act_finish": "Fin réelle",
+  "ws.ph.data.col_total_float": "Total Float"
 }

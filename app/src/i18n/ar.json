@@ -3180,5 +3180,16 @@
   "learn.l8.s2.hint": "ينتج F85 تقارير PDF/HTML منظمة تتضمن حالة RAG والمعالم ومنحنى S.",
   "learn.l8.s3.title": "أنشئ تصدير تقرير تجريبي",
   "learn.l8.s3.body": "نفّذ تصدير ملخص تجريبي من التقارير (F85) لإتمام وضع التعلّم.",
-  "learn.l8.s3.hint": "في المشاريع الحقيقية يمكنك أيضًا تصدير XER وMS Project XML وSpider وExcel وPDF."
+  "learn.l8.s3.hint": "في المشاريع الحقيقية يمكنك أيضًا تصدير XER وMS Project XML وSpider وExcel وPDF.",
+  "ws.ph.data.col_preset_aria": "أعمدة جدول الأنشطة",
+  "ws.ph.data.preset_p6": "تقدم P6",
+  "ws.ph.data.preset_p6_tip": "أعمدة تقدم Primavera P6: Orig Dur وRem Dur و% Comp والبداية/النهاية الفعلية وTotal Float",
+  "ws.ph.data.preset_pert": "PERT والضغط",
+  "ws.ph.data.preset_pert_tip": "نطاقات PERT ثلاثية النقاط (O/ML/P) وأعمدة تكلفة الضغط",
+  "ws.ph.data.col_orig_dur": "المدة الأصلية",
+  "ws.ph.data.col_rem_dur": "المدة المتبقية",
+  "ws.ph.data.col_pct_comp": "% الإنجاز",
+  "ws.ph.data.col_act_start": "البداية الفعلية",
+  "ws.ph.data.col_act_finish": "النهاية الفعلية",
+  "ws.ph.data.col_total_float": "Total Float"
 }

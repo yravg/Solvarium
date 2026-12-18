@@ -20,7 +20,7 @@ export const FAST = [
   'test:gantt-views',
   'test:xlg-reports',
   'test:imex', 'test:storage-targets', 'test:web-viewer', 'test:local-request', 'test:egress', 'test:phone-shell', 'test:feedback-capture', 'test:feedback-server', 'test:fid-lock',
-  'test:jsx-literals', 'test:i18n-parity-rows', 'test:uia', 'test:header-sync', 'test:cli-menu', 'test:ws-deck', 'test:simple-mode', 'test:simple-real', 'test:people-access', 'test:shared-access', 'test:skill-groups', 'test:skills-server', 'test:cli-models', 'test:page-agent', 'test:chat-mentions', 'test:css-raw-ratchet', 'test:ws-pipeline',
+  'test:jsx-literals', 'test:i18n-parity-rows', 'test:analysis-i18n', 'test:help-i18n', 'test:uia', 'test:header-sync', 'test:cli-menu', 'test:ws-deck', 'test:simple-mode', 'test:simple-real', 'test:people-access', 'test:shared-access', 'test:skill-groups', 'test:skills-server', 'test:cli-models', 'test:page-agent', 'test:chat-mentions', 'test:css-raw-ratchet', 'test:ws-pipeline',
   'test:ci-suites', 'test:dead', 'test:rules', 'test:cpm-props', 'test:parse-gate', 'test:product-names', 'test:licences', 'test:ids', 'test:safe',
   'test:design-ui', 'test:b1-atoms',
   'test:fin-lev',

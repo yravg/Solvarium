@@ -79,6 +79,7 @@
     "ws.sv.restored_kept": "Dipulihkan sebagai {label}. Keadaan sebelumnya tersimpan di Simpanan terbaru.",
     "ws.sv.st_saved": "Disimpan {t}",
     "ws.sv.st_never": "Belum disimpan",
+    "ws.sv.st_never_tip": "Belum disimpan — edit hanya ada di sesi peramban ini. Klik Simpan untuk menyimpan versi di Proyek.",
     "ws.sv.st_auto": "disimpan otomatis {t}",
     "ws.sv.st_auto_off": "simpan otomatis mati",
     "ws.sv.st_unsaved": "{n} edit belum disimpan",

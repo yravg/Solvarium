@@ -348,7 +348,18 @@
     "ws.ph.exp.log_overload_plain": "{res} ({name}) exceeds available capacity for {days} day(s), peaking at {peak} against a limit of {cap}.",
     "ws.ph.exp.log_overload_fix": "Run Resource Levelling (Ctrl+F9), stagger overlapping activities, or increase resource capacity.",
     "ws.ph.exp.log_default_plain": "Schedule check flagged {act}.",
-    "ws.ph.exp.log_default_fix": "Click the item to inspect the affected activity and its relationships."
+    "ws.ph.exp.log_default_fix": "Click the item to inspect the affected activity and its relationships.",
+    "ws.ph.data.col_preset_aria": "Activity table columns",
+    "ws.ph.data.preset_p6": "P6 Progress",
+    "ws.ph.data.preset_p6_tip": "Primavera P6 progress columns: Orig Dur, Rem Dur, % Comp, Actual Start/Finish, Total Float",
+    "ws.ph.data.preset_pert": "PERT & Crash",
+    "ws.ph.data.preset_pert_tip": "PERT 3-point ranges (O/ML/P) and Crash cost columns",
+    "ws.ph.data.col_orig_dur": "Orig Dur",
+    "ws.ph.data.col_rem_dur": "Rem Dur",
+    "ws.ph.data.col_pct_comp": "% Comp",
+    "ws.ph.data.col_act_start": "Actual Start",
+    "ws.ph.data.col_act_finish": "Actual Finish",
+    "ws.ph.data.col_total_float": "Total Float"
   },
   "id": {
     "ws.ph.onb.welcome_title": "Selamat datang di Solvarium",
@@ -699,6 +710,17 @@
     "ws.ph.exp.log_overload_plain": "{res} ({name}) melebihi kapasitas tersedia selama {days} hari, memuncak di {peak} terhadap batas {cap}.",
     "ws.ph.exp.log_overload_fix": "Jalankan Resource Levelling (Ctrl+F9), geser aktivitas yang bertumpuk, atau tingkatkan kapasitas sumber daya.",
     "ws.ph.exp.log_default_plain": "Pemeriksaan jadwal menandai {act}.",
-    "ws.ph.exp.log_default_fix": "Klik item untuk memeriksa aktivitas terkait dan hubungannya."
+    "ws.ph.exp.log_default_fix": "Klik item untuk memeriksa aktivitas terkait dan hubungannya.",
+    "ws.ph.data.col_preset_aria": "Kolom tabel aktivitas",
+    "ws.ph.data.preset_p6": "Progres P6",
+    "ws.ph.data.preset_p6_tip": "Kolom progres Primavera P6: Orig Dur, Rem Dur, % Comp, Actual Start/Finish, Total Float",
+    "ws.ph.data.preset_pert": "PERT & Crash",
+    "ws.ph.data.preset_pert_tip": "Rentang 3-titik PERT (O/ML/P) dan kolom biaya Crash",
+    "ws.ph.data.col_orig_dur": "Dur Awal",
+    "ws.ph.data.col_rem_dur": "Sisa Dur",
+    "ws.ph.data.col_pct_comp": "% Selesai",
+    "ws.ph.data.col_act_start": "Mulai Aktual",
+    "ws.ph.data.col_act_finish": "Selesai Aktual",
+    "ws.ph.data.col_total_float": "Total Float"
   }
 }

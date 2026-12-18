@@ -3180,5 +3180,16 @@
   "learn.l8.s2.hint": "F85 genera informes PDF/HTML limpios con estado RAG, hitos y curva S.",
   "learn.l8.s3.title": "Genere una exportación de informe de práctica",
   "learn.l8.s3.body": "Genere una exportación de resumen en Informes (F85) para completar el modo aprendizaje.",
-  "learn.l8.s3.hint": "En proyectos reales también puede exportar XER, MS Project XML, Spider, Excel o PDF."
+  "learn.l8.s3.hint": "En proyectos reales también puede exportar XER, MS Project XML, Spider, Excel o PDF.",
+  "ws.ph.data.col_preset_aria": "Columnas de la tabla de actividades",
+  "ws.ph.data.preset_p6": "Avance P6",
+  "ws.ph.data.preset_p6_tip": "Columnas de avance Primavera P6: Orig Dur, Rem Dur, % Comp, Inicio/Fin real, Total Float",
+  "ws.ph.data.preset_pert": "PERT y Compresión",
+  "ws.ph.data.preset_pert_tip": "Rangos PERT de 3 puntos (O/ML/P) y columnas de coste de compresión",
+  "ws.ph.data.col_orig_dur": "Dur. orig.",
+  "ws.ph.data.col_rem_dur": "Dur. rest.",
+  "ws.ph.data.col_pct_comp": "% Comp.",
+  "ws.ph.data.col_act_start": "Inicio real",
+  "ws.ph.data.col_act_finish": "Fin real",
+  "ws.ph.data.col_total_float": "Total Float"
 }
