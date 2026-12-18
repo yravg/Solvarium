@@ -5,6 +5,7 @@ import { selectedIds } from '../shell/adapter.js';
 import { ACTIVITY_TYPES, DUR_TYPES, PCT_TYPES } from '../../io/p6TaskFields.js';
 import * as G from './generalStatus.js';
 import { openGuideById } from '../../help/plannerGuidesMap.js';
+import { openGlossaryDrawer } from '../../help/plannerGlossaryCore.js';
 
 addStrings(strings);
 
@@ -67,7 +68,9 @@ export default function General({ app }) {
           {act ? (
             <div data-testid="p6bp-pct-hint" style={{ marginTop: 4, fontSize: 'var(--fs-xs)', color: 'var(--muted)', lineHeight: 1.4 }}>
               <span>{tr('ws.p6bp2.' + (PCT_KEY[act.pctType || 'CP_Phys'] || 'cp_phys') + '_hint')} </span>
-              <button type="button" data-testid="p6bp-pct-guide" onClick={() => openGuideById(app, '16-weekly-progress-and-lookahead')} style={{ border: 0, background: 'none', padding: 0, color: 'var(--accent-ink)', textDecoration: 'underline', cursor: 'pointer', fontFamily: 'inherit', fontSize: 'inherit' }}>{tr('ws.p6bp2.pct_guide')}</button>
+              <button type="button" data-testid="p6bp-pct-guide" onClick={() => openGuideById(app, 'weekly-progress-lookahead')} style={{ border: 0, background: 'none', padding: 0, color: 'var(--accent-ink)', textDecoration: 'underline', cursor: 'pointer', fontFamily: 'inherit', fontSize: 'inherit' }}>{tr('ws.p6bp2.pct_guide')}</button>
+              <span> · </span>
+              <button type="button" data-testid="p6bp-pct-glossary" onClick={() => openGlossaryDrawer('Percent Complete')} style={{ border: 0, background: 'none', padding: 0, color: 'var(--accent-ink)', textDecoration: 'underline', cursor: 'pointer', fontFamily: 'inherit', fontSize: 'inherit' }}>Glossary</button>
             </div>
           ) : null}
         </dd>

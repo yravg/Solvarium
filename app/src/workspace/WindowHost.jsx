@@ -152,13 +152,14 @@ function WinFrame({ app, ws, g, style, cls = '', strip = true, dragging, onTitle
                   onKeyDown={isHome ? e => paneKey(app, g, e) : undefined}>
                   {b ? <span className={'hp-kind is-' + b.tone}>{b.tag}</span> : null}
                   <span className="lbl">{name(k)}</span>
+                  <span className="fid" data-testid={'ws-tab-fid-' + k}>{ws.wins[k].id}</span>
                   <span className="tx" title={tr('ws.win.close_tab', { name: name(k) })} onClick={e => { e.stopPropagation(); app.wsClose(k); }} onPointerDown={e => e.stopPropagation()}>×</span>
                 </button>
               );
             })}
           </div>
         ) : (
-          <><span className="nm">{name(g.active)}</span><span className="fid">{act.id}</span></>
+          <><span className="nm">{name(g.active)}</span><span className="fid" data-testid={'ws-win-fid-' + g.active}>{act.id}</span></>
         )}
         {isHome ? <React.Suspense fallback={null}><HomePanePlus app={app} /></React.Suspense> : null}
         <span className="sp" />

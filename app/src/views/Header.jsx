@@ -11,6 +11,8 @@ import ProjectSwitcher from './ProjectSwitcher.jsx';
 import HelpDot from '../help/HelpDot.jsx';
 import { openHelp } from '../help/open.js';
 import { openGlossaryDrawer } from '../help/plannerGlossaryCore.js';
+import { openGuideForScreen } from '../help/plannerGuidesMap.js';
+import { screenFidFor } from '../workspace/logic/tabFNumbers.js';
 import { reopenPlannerWelcome, setChecklistOpen, startGuidedTour } from '../onboarding/plannerOnboarding.js';
 import { tr, addStrings, useLocale } from '../i18n/index.js';
 import deckStrings from '../i18n/ws/deck.json' with { type: 'json' };
@@ -141,6 +143,31 @@ function ModelReadout({ c, onSetup, short, narrow }) {
         </div>
       ) : null}
     </div>
+  );
+}
+
+function ScreenFidBadge({ app }) {
+  const tab = app && app.state ? app.state.tab : 'gantt';
+  const ws = app && app.state ? app.state.ws : null;
+  const focusWin = ws && ws.focus && ws.wins && ws.wins[ws.focus] ? ws.wins[ws.focus] : null;
+  const fid = screenFidFor({ tab, focusWinId: focusWin && focusWin.id });
+  useEffect(() => {
+    if (typeof document === 'undefined') return;
+    const base = focusWin && app && app.wsFeatureName ? app.wsFeatureName(focusWin.id) : (tab || 'Solvarium');
+    document.title = `Solvarium · ${base} (${fid})`;
+  }, [tab, fid]);
+  return (
+    <button
+      type="button"
+      className="btn ghost"
+      data-testid="hdr-screen-fid"
+      title={`Screen ${fid} — click to open the How-to guide for ${fid}`}
+      aria-label={`Screen ${fid} guide`}
+      onClick={() => openGuideForScreen(app, fid)}
+      style={{ fontFamily: 'var(--font-mono)', fontSize: 'var(--fs-xs)', paddingInline: 6 }}
+    >
+      {fid}
+    </button>
   );
 }
 
@@ -314,6 +341,7 @@ export default function Header({ v, pv, app }) {
             <button onClick={v.onMoreToggle} title={tr('ws.a11y.more')} aria-label={tr('ws.a11y.more')} aria-expanded={v.moreOpen ? 'true' : 'false'} data-testid="more-toggle" className={'btn ghost' + (v.moreOpen ? ' on' : '')}><G n="more" s={14} /></button>
             {v.moreOpen ? <Menu items={v.moreItems} testid="more" /> : null}
           </div>
+          <ScreenFidBadge app={app} />
           <HelpMenu app={app} />
           {hideAi ? null : <ModelReadout c={v.agChat} onSetup={v.onAgOpenModels} narrow={narrow} />}
           <SettingsMenu app={app} hideAi={hideAi} />
@@ -441,6 +469,7 @@ function GroupedHeader({ v, pv, app, ro, tabMap, width, narrow, hideAi, hideExpo
             <SettingsMenu app={app} hideAi={hideAi} />
           </div>
           <span className="hdr-sep" aria-hidden="true" />
+          <ScreenFidBadge app={app} />
           <HelpMenu app={app} compact />
           <AccountMenu app={app} />
           <ChromeToggles where="row" />

@@ -4,6 +4,7 @@ import { getQuick } from '../logic/quick.js';
 import { getTabIsolationStore } from '../logic/tabIsolation.js';
 import { filterPickerViews } from '../logic/viewTabs.js';
 import { buildNewTabUrl, openUrlInNewTab } from '../logic/projectSwitcher.js';
+import { tabFNumber } from '../logic/tabFNumbers.js';
 
 const frontWin = (ws) => {
   const w = ws && ws.focus && ws.wins && ws.wins[ws.focus];
@@ -146,6 +147,7 @@ export default function ViewTabs({ app }) {
             >
               <span className={'vtab-code ' + t.tone}>{t.code}</span>
               <span className="vtab-lbl">{t.label}</span>
+              {t.kind === 'tab' ? <span className="vtab-fid" data-testid={'wq-vtab-fid-' + t.id} style={{ opacity: 0.72, fontFamily: 'var(--font-mono)', fontSize: 'var(--fs-xs)', marginInlineStart: 4 }}>{tabFNumber(t.target)}</span> : null}
               {on && dirty && t.kind === 'tab' ? <i className="dot" data-testid="wq-vtab-dirty" aria-label={tr('ws.dt.unsaved')} title={tr('ws.dt.unsaved')} /> : null}
               {tabs.length > 1 ? (
                 <button

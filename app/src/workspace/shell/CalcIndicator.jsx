@@ -4,6 +4,8 @@ import { useEffect, useRef, useState } from 'react';
 import { tr } from '../../i18n/index.js';
 import { calcState, indicatorModel, incrementalOf } from '../logic/calcState.js';
 import { autoRecalcOf } from '../../state/workspace.js';
+import { openGlossaryDrawer } from '../../help/plannerGlossaryCore.js';
+import { openGuideById } from '../../help/plannerGuidesMap.js';
 
 const hms = (at) => { const d = new Date(at); const p = (n) => String(n).padStart(2, '0'); return p(d.getHours()) + ':' + p(d.getMinutes()) + ':' + p(d.getSeconds()); };
 const hm = (at) => { const d = new Date(at); const p = (n) => String(n).padStart(2, '0'); return p(d.getHours()) + ':' + p(d.getMinutes()); };
@@ -73,6 +75,10 @@ export default function CalcIndicator({ app }) {
                 <dt>{tr('ws.sb.incr_lastfull')}</dt><dd data-testid="ws-incr-lastfull">{m.lastFull ? hms(m.lastFull.at) + (m.lastFull.ms == null ? '' : ' · ' + m.lastFull.ms + ' ms') : '—'}</dd>
               </dl>
               <button type="button" className="btn" data-testid="ws-incr-full" onClick={() => { run(); setPop(false); }}>{tr('ws.sb.incr_full_btn')} <kbd>F9</kbd></button>
+              <div style={{ display: 'flex', gap: 10, marginTop: 8, fontSize: 'var(--fs-xs)' }}>
+                <button type="button" data-testid="ws-incr-guide14" onClick={() => { setPop(false); openGuideById(app, 'schedule-f9-critical-path'); }} style={{ border: 0, background: 'none', padding: 0, color: 'var(--accent-ink)', textDecoration: 'underline', cursor: 'pointer', fontFamily: 'inherit', fontSize: 'inherit' }}>Guide 14 (F9 CPM)</button>
+                <button type="button" data-testid="ws-incr-glossary" onClick={() => { setPop(false); openGlossaryDrawer('Working Days'); }} style={{ border: 0, background: 'none', padding: 0, color: 'var(--accent-ink)', textDecoration: 'underline', cursor: 'pointer', fontFamily: 'inherit', fontSize: 'inherit' }}>Working days (wd) glossary</button>
+              </div>
             </div>
           </div>
         ) : null}
