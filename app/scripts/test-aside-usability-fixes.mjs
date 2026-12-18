@@ -52,6 +52,8 @@ check('S1: Header exposes always-visible HelpMenu with F220, Glossary, and /docs
   assert.match(hdr, /data-testid="hdr-help-docs"/);
   const login = readFileSync(resolve(root, 'app/src/landing/LoginPage.jsx'), 'utf8');
   assert.match(login, /data-testid="login-help-docs"/);
+  const styles = readFileSync(resolve(root, 'app/src/styles.css'), 'utf8');
+  assert.ok(!/\[data-testid="help-link"\]\s*\{\s*display:\s*none/.test(styles), 'styles.css must never display:none help-link');
 });
 
 check('S1/S4: Onboarding Welcome uses centered modal instead of right chat dock', () => {

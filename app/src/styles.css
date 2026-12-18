@@ -631,8 +631,8 @@ table[data-cr] td, table[data-cr] th { overflow: hidden; text-overflow: ellipsis
 .gtop[data-nav="groups"] .gt-row .pill.switcher .sw-t,
 .gtop[data-nav="groups"] .gt-row .pill.switcher .hdr-proj { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .kpis.kpis-chips { flex: 1 0 auto; justify-content: flex-end; font: 400 10px/1.35 var(--font-mono); color: var(--ink-muted); } /* the mock's .hdr .kpis: it fills the row's free space, right-aligned, no spacer */
-/* The help link is also in the Settings menu, so the header shows it only where there is room (the mock row has no Help). */
-@media (max-width: 1959px) { .gt-row [data-testid="help-link"] { display: none; } }
+/* Help stays visible on every desktop and laptop viewport; only its text label folds on narrow viewports. */
+@media (max-width: 1199px) { .gt-row [data-testid="help-link"] .hdr-lbl { display: none; } }
 /* UX-01: the Gantt toolbar is the mock's full-width tool row (it scrolls sideways when narrow) */
 .gt-toolbar.tool { height: 40px; margin: 0; padding: 0 12px; gap: 6px; display: flex; align-items: center; background: var(--panel); border: 0; overflow-x: auto; overflow-y: hidden; flex-wrap: nowrap; scrollbar-width: thin; }
 .gt-toolbar.tool .seg { display: flex; border: 1px solid var(--line); border-radius: 9px; overflow: hidden; flex: none; background: var(--card); gap: 0; padding: 0; }
