@@ -14,7 +14,7 @@ Checks that must pass when implementing: npm run test:design-tokens, npm run tes
 |---|---|---|
 | Live navigation baseline audit (`1440x900` & `390x844`) | Done | Home 148 controls; Gantt 202 controls (83 header incl. 35 ribbon, 24 rail); Mobile 49 / 33 controls; Before screenshots in `docs/design/simplify-2026-12-18/nav-before-*.png` |
 | Round 1 Boards (`S01`–`S03`, Options A/B/C) | Superseded | Owner feedback: planners expect a full classic desktop menubar + toolbar; kept archived in `nav-index.html` |
-| Round 2 Self-Contained Boards (`S04`–`S06`, Options D/E/F) | Done | `nav-S04-p6-menubar-toolbar.dc.html`, `nav-S05-msp-menubar-labelled-toolbar.dc.html` (Recommended), `nav-S06-spider-menubar-two-toolbars.dc.html` — all images base64-inlined (~672 KB each, opens anywhere including phones) |
+| Round 2 Self-Contained Boards (`S04`–`S06`, Options D/E/F, True 1:1 `1440×900` Scale) | Done | `nav-S04-p6-menubar-toolbar.dc.html`, `nav-S05-msp-menubar-labelled-toolbar.dc.html` (Recommended), `nav-S06-spider-menubar-two-toolbars.dc.html` — rendered at exact `1440×900` true app scale (`mbarH=30px`, `tbarH=33/49/33px`, real MeuPredio 94-activity demo, in-chrome `Old UI | New UI` toggle, all images base64-inlined) |
 | Spec-to-Canvas lint & state manifest | Done | `lint_boards.mjs`: `6/6 boards pass`, `23 states` -> `docs/design/simplify-2026-12-18/nav-canvas-states.json` |
 | Tastemaker slop scan (Round 2 + index) | Done | `score 99 (A) · 0 errors · 0 warnings` |
 | Playwright verification (`1700x1100` & `390x844`) | Done | `0` broken images, `0` non-data images in self-contained boards, `0` console/page errors, `0` overflow-x at both desktop & phone, all state toggles verified |

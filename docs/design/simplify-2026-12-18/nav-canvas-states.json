@@ -472,7 +472,7 @@
   },
   {
     "board": "nav-S04-p6-menubar-toolbar.dc.html",
-    "hash": "04e9ed00e6191f64",
+    "hash": "e380bad271982d11",
     "screen": "S04",
     "features": [
       "NAV13",
@@ -700,7 +700,7 @@
   },
   {
     "board": "nav-S05-msp-menubar-labelled-toolbar.dc.html",
-    "hash": "ed1d61c1843cb8fa",
+    "hash": "7a93dd6de8d5c02a",
     "screen": "S05",
     "features": [
       "NAV17",
@@ -904,7 +904,7 @@
   },
   {
     "board": "nav-S06-spider-menubar-two-toolbars.dc.html",
-    "hash": "af9f967d3623062d",
+    "hash": "ee8e83537e1e7a45",
     "screen": "S06",
     "features": [
       "NAV21",
