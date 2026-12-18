@@ -1,6 +1,7 @@
-export const PLANNER_GUIDES = [
+export const TASK_GUIDES = [
   {
     id: 'getting-started',
+    kind: 'task',
     file: '10-getting-started.md',
     slug: '10-getting-started.html',
     docsUrl: '/docs/10-getting-started.html',
@@ -13,6 +14,7 @@ export const PLANNER_GUIDES = [
   },
   {
     id: 'open-demo-project',
+    kind: 'task',
     file: '11-open-demo-project.md',
     slug: '11-open-demo-project.html',
     docsUrl: '/docs/11-open-demo-project.html',
@@ -25,6 +27,7 @@ export const PLANNER_GUIDES = [
   },
   {
     id: 'import-schedules',
+    kind: 'task',
     file: '12-import-schedules.md',
     slug: '12-import-schedules.html',
     docsUrl: '/docs/12-import-schedules.html',
@@ -37,6 +40,7 @@ export const PLANNER_GUIDES = [
   },
   {
     id: 'build-schedule-from-scratch',
+    kind: 'task',
     file: '13-build-schedule-from-scratch.md',
     slug: '13-build-schedule-from-scratch.html',
     docsUrl: '/docs/13-build-schedule-from-scratch.html',
@@ -49,6 +53,7 @@ export const PLANNER_GUIDES = [
   },
   {
     id: 'schedule-f9-critical-path',
+    kind: 'task',
     file: '14-schedule-f9-critical-path.md',
     slug: '14-schedule-f9-critical-path.html',
     docsUrl: '/docs/14-schedule-f9-critical-path.html',
@@ -61,6 +66,7 @@ export const PLANNER_GUIDES = [
   },
   {
     id: 'baselines-and-compare',
+    kind: 'task',
     file: '15-baselines-and-compare.md',
     slug: '15-baselines-and-compare.html',
     docsUrl: '/docs/15-baselines-and-compare.html',
@@ -73,6 +79,7 @@ export const PLANNER_GUIDES = [
   },
   {
     id: 'weekly-progress-lookahead',
+    kind: 'task',
     file: '16-weekly-progress-lookahead.md',
     slug: '16-weekly-progress-lookahead.html',
     docsUrl: '/docs/16-weekly-progress-lookahead.html',
@@ -85,6 +92,7 @@ export const PLANNER_GUIDES = [
   },
   {
     id: 'recovery-and-delay-tia',
+    kind: 'task',
     file: '17-recovery-and-delay-tia.md',
     slug: '17-recovery-and-delay-tia.html',
     docsUrl: '/docs/17-recovery-and-delay-tia.html',
@@ -97,6 +105,7 @@ export const PLANNER_GUIDES = [
   },
   {
     id: 'reports-and-export',
+    kind: 'task',
     file: '18-reports-and-export.md',
     slug: '18-reports-and-export.html',
     docsUrl: '/docs/18-reports-and-export.html',
@@ -109,6 +118,7 @@ export const PLANNER_GUIDES = [
   },
   {
     id: 'planner-glossary',
+    kind: 'task',
     file: '19-planner-glossary.md',
     slug: '19-planner-glossary.html',
     docsUrl: '/docs/19-planner-glossary.html',
@@ -120,6 +130,63 @@ export const PLANNER_GUIDES = [
     keywords: ['glossary', 'p6', 'primavera', 'ms project', 'microsoft project', 'spider', 'terms', 'mapping', 'f-number', 'total slack', 'eps', 'global change', 'trace logic', 'pra', 'skedy'],
   },
 ];
+
+function screenGuide(fid, slugBase, title, short, category, keywords) {
+  const file = `screens/${fid.toLowerCase()}-${slugBase}.md`;
+  const slug = `screen-${fid.toLowerCase()}-${slugBase}.html`;
+  return {
+    id: `screen-${fid.toLowerCase()}-${slugBase}`,
+    kind: 'screen',
+    file,
+    slug,
+    docsUrl: `/docs/${slug}`,
+    title: `${fid} — ${title}`,
+    short,
+    category,
+    screenshot: null,
+    screens: [fid],
+    keywords: [fid.toLowerCase(), ...keywords],
+  };
+}
+
+export const SECONDARY_SCREEN_GUIDES = [
+  screenGuide('F09', 'table', 'Table Engine', 'Activities, links, assignments, WBS/OBS/RBS tables', 'Screen Guide', ['table', 'columns', 'select fields', 'filter', 'fill', 'wbs', 'obs', 'rbs']),
+  screenGuide('F15', 'links', 'Links Table', 'All FS/SS/FF/SF relationships, lags & driving status', 'Screen Guide', ['links', 'relationships', 'predecessor', 'successor', 'lag', 'driving', 'fs', 'ss', 'ff', 'sf']),
+  screenGuide('F19', 'scheduling-options', 'Scheduling Options', 'CPM rules, retained logic, progress override, P6 options', 'Screen Guide', ['scheduling options', 'retained logic', 'progress override', 'p6 options', 'cpm', 'reserves']),
+  screenGuide('F25', 'performance-capacity', 'Performance, Capacity & Determinism', 'Engine benchmarks, 10k/100k CPM & determinism checks', 'Screen Guide', ['performance', 'benchmark', 'capacity', 'determinism', 'storage', 'speed']),
+  screenGuide('F26', 'bulk-editing', 'Bulk Editing', 'Search & replace, group properties, fill series', 'Screen Guide', ['bulk', 'mass edit', 'search replace', 'fill down', 'series', 'group properties']),
+  screenGuide('F31', 'undo-logbook', 'Undo List & Logbook', '200-step session undo history and audit logbook', 'Screen Guide', ['undo', 'redo', 'logbook', 'history', 'revert', 'audit']),
+  screenGuide('F32', 'cost-components', 'Cost Components & Entries', 'Unit costs, formulas, entries & time-phased profiles', 'Screen Guide', ['cost', 'cost components', 'entries', 'expenses', 'unit cost', 'time-phased']),
+  screenGuide('F43', 'analyze-risks', 'SolvaRisk · Analyze Risks', 'P50/P70/P80/P90 finish & cost probability analysis', 'Screen Guide', ['risk', 'qsra', 'p50', 'p70', 'p80', 'p90', 'solvarisk', 'probability', 'pra']),
+  screenGuide('F46', 'earned-value', 'Earned Value', 'PV, EV, AC, SPI, CPI, EAC, ETC & control trends', 'Screen Guide', ['earned value', 'evm', 'eva', 'spi', 'cpi', 'eac', 'bcws', 'bcwp', 'acwp']),
+  screenGuide('F48', 'fragnets-reference-books', 'Fragnets & Reference Books', 'Reusable WBS sub-networks & corporate productivity norms', 'Screen Guide', ['fragnet', 'reference books', 'norms', 'templates', 'sub-network']),
+  screenGuide('F49', 'user-fields-formulas', 'User Fields & Formulas', 'Custom UDFs, calculated fields & formula editor', 'Screen Guide', ['udf', 'user fields', 'custom fields', 'formulas', 'stakeholder', '2d-modeling']),
+  screenGuide('F51', 'crews-skills-teams', 'Crews, Skills & Teams', 'Multi-resource gangs, skill pools & team hierarchies', 'Screen Guide', ['crews', 'skills', 'teams', 'roles', 'multi-resource', 'gang']),
+  screenGuide('F52', 'signals-indicators', 'Signals & Indicators', 'Traffic-light float/SPI/CPI rules, markers & bar styles', 'Screen Guide', ['signals', 'indicators', 'markers', 'traffic light', 'bar styles', 'colour rule']),
+  screenGuide('F57', 'resource-periods', 'Resource Periods', 'Time-phased availability, rates, productivity & overtime', 'Screen Guide', ['resource periods', 'availability', 'productivity', 'overtime', 'ramp-up', 'cost rate']),
+  screenGuide('F58', 'cost-centres', 'Cost Centres & Derived Centres', 'CBS cost accounts, roll-ups & derived budget buckets', 'Screen Guide', ['cost centres', 'cost centers', 'cbs', 'cost accounts', 'derived', 'roll-up']),
+  screenGuide('F59', 'materials', 'Materials, Sets & Deliveries', 'Material master, BoQ kits, deliveries & balance Gantt', 'Screen Guide', ['materials', 'material sets', 'deliveries', 'consumption', 'supply', 'boq']),
+  screenGuide('F60', 'three-scenarios', 'Three Scenarios', 'Optimistic, Expected & Pessimistic schedule versions', 'Screen Guide', ['three scenarios', 'optimistic', 'expected', 'pessimistic', 'pert', 'three-point']),
+  screenGuide('F61', 'switch-trigger', 'Switch & Trigger', 'Conditional go/no-go branching and probabilistic triggers', 'Screen Guide', ['switch', 'trigger', 'branching', 'probabilistic', 'conditional', 'gate']),
+  screenGuide('F62', 'trend-variance', 'Trend & Variance Tables', 'Multi-version finish, cost & probability trend tracking', 'Screen Guide', ['trend', 'variance', 'slippage', 'finish trend', 'version history']),
+  screenGuide('F63', 'targets-buffers', 'Targets, Buffers & Trends', 'Probabilistic target dates, project & feeding buffers', 'Screen Guide', ['targets', 'buffers', 'critical chain', 'feeding buffer', 'deadlines']),
+  screenGuide('F64', 'funding-cashflow', 'Funding, Financing & Cash Flow', 'Payment milestones, net cash flow, currencies & cost caps', 'Screen Guide', ['funding', 'financing', 'cash flow', 'cost of money', 'currencies', 'cost-constrained']),
+  screenGuide('F65', 'publish', 'Publish', 'Offline HTML pack, ZIP bundle, PDF & web share', 'Screen Guide', ['publish', 'offline html', 'zip', 'pdf', 'share', 'reports pack']),
+  screenGuide('F67', 'measurement-round', 'Measurement Round', 'Distribute phase progress forms & consolidate actuals', 'Screen Guide', ['measurement round', 'progress forms', 'consolidate', 'sub-file', 'split merge']),
+  screenGuide('F69', 'interruptions', 'Interruptions', 'Allow or block activity splitting during resource levelling', 'Screen Guide', ['interruptions', 'split', 'contiguous', 'interruptible', 'stages', 'levelling']),
+  screenGuide('F71', 'script-editor', 'Script Editor, Library & Recorder', 'Automate workflows, record macros & run sandbox scripts', 'Screen Guide', ['script', 'macro', 'recorder', 'batch', 'automation', 'sandbox', 'proposal']),
+  screenGuide('F72', 'time-location', 'SolvaTL · Time-Location Chart', 'Linear / March / Chainage chart & crew clash detection', 'Screen Guide', ['time-location', 'tilos', 'linear', 'march chart', 'chainage', 'solvatl', 'balance lines']),
+  screenGuide('F76', 'alerts-recommendations', 'Alerts & Recommendations', 'Disruption log, rule alerts & recovery recommendations', 'Screen Guide', ['alerts', 'disruption', 'rule alerts', 'recommendations', 'thresholds', 'issues']),
+  screenGuide('F77', 'cost-material-periods', 'Cost & Material Periods', 'Weekly, monthly, quarterly & yearly cost/material tables', 'Screen Guide', ['cost periods', 'material periods', 'financial periods', 'timephased', 'actual', 'planned']),
+  screenGuide('F78', 'programme-expenses', 'Expenses by Cost Centre (Programme)', 'Portfolio-wide cost centre roll-up across projects', 'Screen Guide', ['programme', 'portfolio', 'expenses', 'cost centre', 'eps roll-up']),
+  screenGuide('F84', 'schedule-changes', 'Schedule Changes', 'Change register, critical path diff & edit review', 'Screen Guide', ['schedule changes', 'change log', 'critical path comparison', 'claim digger', 'review edits']),
+  screenGuide('F190', 'new-schedule', 'New Schedule Wizard', '11-step guided project setup with industry packs', 'Screen Guide', ['new schedule', 'wizard', 'industry pack', 'setup', 'drop a file']),
+  screenGuide('F191', 'logic-review', 'Logic Review', 'Audit selection links, chain tasks & toggle soft/hard logic', 'Screen Guide', ['logic review', 'soft links', 'hard links', 'chain', 'driving path', 'crossing links']),
+  screenGuide('F192', 'optimize', 'Optimize', 'Multi-scenario time-cost Pareto schedule optimization', 'Screen Guide', ['optimize', 'solvaopt', 'pareto', 'time-cost', 'idle cost', 'solutions']),
+  screenGuide('F207', 'pipeline', 'Pipeline', 'Visual free-canvas and lane board for schedule workshops', 'Screen Guide', ['pipeline', 'lanes', 'canvas', 'network diagram', 'visual board', 'templates']),
+];
+
+export const PLANNER_GUIDES = [...TASK_GUIDES, ...SECONDARY_SCREEN_GUIDES];
 
 export function normalizeFNumber(input) {
   if (input == null) return null;

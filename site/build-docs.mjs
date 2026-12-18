@@ -8,6 +8,7 @@
 import { mkdirSync, readFileSync, writeFileSync, copyFileSync, readdirSync, existsSync, rmSync } from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { SECONDARY_SCREEN_GUIDES } from '../app/src/help/plannerGuidesMap.js';
 
 const HERE = path.dirname(fileURLToPath(import.meta.url));
 const ROOT = path.resolve(HERE, '..');
@@ -40,6 +41,13 @@ const CHAPTERS = [
   { md: '17-recovery-and-delay-tia.md', slug: '17-recovery-and-delay-tia.html', navTitle: 'Recovery & Delay (TIA)', short: 'F219 Recovery Lab, F113 TIA Wizard', group: 'tasks' },
   { md: '18-reports-and-export.md', slug: '18-reports-and-export.html', navTitle: 'Reports & Export', short: 'F12 Export, F47 SolvaReport, S-Curve', group: 'tasks' },
   { md: '19-planner-glossary.md', slug: '19-planner-glossary.html', navTitle: 'Planner Glossary', short: 'P6 / MSP / Spider → F-Numbers', group: 'tasks' },
+  ...SECONDARY_SCREEN_GUIDES.map((g) => ({
+    md: g.file,
+    slug: g.slug,
+    navTitle: g.title,
+    short: g.short,
+    group: 'screens',
+  })),
 ];
 
 function esc(s) {
@@ -64,6 +72,10 @@ function rewriteHref(href) {
   if (mdMatch) {
     const target = mdMatch[1] === 'README' ? 'index.html' : `${mdMatch[1]}.html`;
     return `/docs/${target}${mdMatch[2] || ''}`;
+  }
+  const scrMatch = href.match(/^screens\/(f[0-9]+-[\w-]+)\.md(#.*)?$/i);
+  if (scrMatch) {
+    return `/docs/screen-${scrMatch[1].toLowerCase()}.html${scrMatch[2] || ''}`;
   }
   if (href.startsWith('../ops/')) return `https://github.com/yravg/Solvarium/blob/main/docs/${href.slice(3)}`;
   if (href.startsWith('../../')) return `https://github.com/yravg/Solvarium/blob/main/${href.slice(6)}`;
@@ -462,6 +474,24 @@ body {
   font-weight: 600;
 }
 .doc-nav a.active small { color: var(--accent); opacity: 0.85; }
+.doc-nav-group { margin-top: 18px; padding-top: 14px; border-top: 1px solid var(--line); }
+.doc-nav-group summary {
+  cursor: pointer;
+  list-style: none;
+  font-family: var(--font-mono);
+  font-size: 11px;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  color: var(--muted);
+  margin: 0 0 8px 8px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+.doc-nav-group summary::-webkit-details-marker { display: none; }
+.doc-nav-group summary::after { content: '▸'; font-size: 12px; }
+.doc-nav-group[open] summary::after { content: '▾'; }
 
 .doc-toc {
   margin-top: 22px;
@@ -729,11 +759,18 @@ const DOCS_JS = `(() => {
 function buildPage(chapter, idx, rendered, headings) {
   const prev = idx > 0 ? CHAPTERS[idx - 1] : null;
   const next = idx + 1 < CHAPTERS.length ? CHAPTERS[idx + 1] : null;
-  const navItems = CHAPTERS.map((c) => {
+  const mainChapters = CHAPTERS.filter((c) => c.group !== 'screens');
+  const screenChapters = CHAPTERS.filter((c) => c.group === 'screens');
+  const renderNavItem = (c) => {
     const active = c.slug === chapter.slug ? ' class="active" aria-current="page"' : '';
     const href = c.slug === 'index.html' ? '/docs/' : `/docs/${c.slug}`;
     return `<li><a href="${href}"${active}>${esc(c.navTitle)}<small>${esc(c.short)}</small></a></li>`;
-  }).join('\n');
+  };
+  const navItems = mainChapters.map(renderNavItem).join('\n');
+  const screenNavItems = screenChapters.map(renderNavItem).join('\n');
+  const screenNavHtml = screenChapters.length
+    ? `<details class="doc-nav-group"${chapter.group === 'screens' ? ' open' : ''}><summary>Screen Guides (${screenChapters.length})</summary><ul class="doc-nav">${screenNavItems}</ul></details>`
+    : '';
 
   const tocHtml = headings.length
     ? `<div class="doc-toc"><p class="doc-nav-label">On this page</p><ul>${headings.map((h) => `<li class="lvl-${h.level}"><a href="#${esc(h.id)}">${esc(h.text)}</a></li>`).join('')}</ul></div>`
@@ -781,6 +818,7 @@ function buildPage(chapter, idx, rendered, headings) {
     </div>
     <p class="doc-nav-label">User Guide</p>
     <ul class="doc-nav">${navItems}</ul>
+    ${screenNavHtml}
     ${tocHtml}
   </aside>
 

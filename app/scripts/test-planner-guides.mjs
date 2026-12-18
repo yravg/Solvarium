@@ -3,6 +3,8 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import {
   PLANNER_GUIDES,
+  TASK_GUIDES,
+  SECONDARY_SCREEN_GUIDES,
   SCREEN_GUIDE_MAP,
   normalizeFNumber,
   getGuideById,
@@ -24,21 +26,34 @@ const ok = (cond, msg) => {
   else { fail++; console.error('FAIL ', msg); }
 };
 
-ok(PLANNER_GUIDES.length === 10, 'PLANNER_GUIDES has all 10 task-based guides');
+ok(TASK_GUIDES.length === 10, 'TASK_GUIDES has all 10 task-based guides');
+ok(SECONDARY_SCREEN_GUIDES.length >= 30, `SECONDARY_SCREEN_GUIDES has >= 30 dedicated screen guides (${SECONDARY_SCREEN_GUIDES.length})`);
+ok(PLANNER_GUIDES.length === TASK_GUIDES.length + SECONDARY_SCREEN_GUIDES.length, `PLANNER_GUIDES combines task + screen guides (${PLANNER_GUIDES.length})`);
 
 const rawById = {};
 for (const g of PLANNER_GUIDES) {
   const mdPath = path.join(GUIDE_DIR, g.file);
-  const imgPath = path.join(IMG_DIR, g.screenshot);
   ok(existsSync(mdPath), `${g.file} exists`);
-  ok(existsSync(imgPath), `${g.screenshot} exists`);
+  if (g.screenshot) {
+    const imgPath = path.join(IMG_DIR, g.screenshot);
+    ok(existsSync(imgPath), `${g.screenshot} exists`);
+  }
   const md = readFileSync(mdPath, 'utf8');
   rawById[g.id] = md;
   const parsed = parseGuideMarkdown(md);
   ok(parsed.title.length > 5, `${g.id} has H1 title`);
-  ok(md.includes('## Goal'), `${g.id} has Goal section`);
-  ok(md.includes('## Common problems'), `${g.id} has Common problems section`);
-  ok(parsed.blocks.length >= 4, `${g.id} parses into structured blocks (${parsed.blocks.length})`);
+  if (g.kind === 'screen') {
+    ok(md.includes('## What it is for'), `${g.id} has What it is for section`);
+    ok(md.includes('## When a planner uses it'), `${g.id} has When a planner uses it section`);
+    ok(md.includes('## Step-by-step'), `${g.id} has Step-by-step section`);
+    ok(md.includes('## P6 / MS Project / Spider equivalent'), `${g.id} has P6 / MS Project / Spider equivalent section`);
+    ok(md.includes('## Common problems'), `${g.id} has Common problems section`);
+    ok(parsed.blocks.length >= 5, `${g.id} parses into structured blocks (${parsed.blocks.length})`);
+  } else {
+    ok(md.includes('## Goal'), `${g.id} has Goal section`);
+    ok(md.includes('## Common problems'), `${g.id} has Common problems section`);
+    ok(parsed.blocks.length >= 4, `${g.id} parses into structured blocks (${parsed.blocks.length})`);
+  }
 }
 
 ok(normalizeFNumber('f3') === 'F03', 'normalizeFNumber("f3") -> F03');
@@ -57,7 +72,11 @@ ok(g219 && g219.guideId === 'recovery-and-delay-tia', 'getGuideForScreen("f219")
 const g16 = getGuideForScreen('F16');
 ok(g16 && g16.guideId === 'import-schedules', 'getGuideForScreen("F16") -> import-schedules');
 ok(getGuideForScreen('F9999') === null, 'getGuideForScreen("F9999") -> null');
-ok(Object.keys(SCREEN_GUIDE_MAP).length >= 45, `SCREEN_GUIDE_MAP covers >= 45 screens (${Object.keys(SCREEN_GUIDE_MAP).length})`);
+ok(Object.keys(SCREEN_GUIDE_MAP).length >= 95, `SCREEN_GUIDE_MAP covers >= 95 screens (${Object.keys(SCREEN_GUIDE_MAP).length})`);
+const g46 = getGuideForScreen('F46');
+ok(g46 && g46.guideId === 'screen-f46-earned-value' && g46.docsUrl === '/docs/screen-f46-earned-value.html', 'getGuideForScreen("F46") -> screen-f46-earned-value');
+const g19 = getGuideForScreen(19);
+ok(g19 && g19.guideId === 'screen-f19-scheduling-options', 'getGuideForScreen(19) -> screen-f19-scheduling-options');
 
 let openedArgs = null;
 const mockApp = { wsOpen: (id, props) => { openedArgs = { id, props }; } };
@@ -67,6 +86,10 @@ const sXer = searchPlannerGuides('XER', rawById);
 ok(sXer.length > 0 && sXer[0].guide.id === 'import-schedules', 'search "XER" ranks import-schedules first');
 const sF218 = searchPlannerGuides('F218', rawById);
 ok(sF218.length > 0 && sF218[0].guide.id === 'weekly-progress-lookahead', 'search "F218" ranks weekly-progress-lookahead first');
+const sF72 = searchPlannerGuides('F72', rawById);
+ok(sF72.length > 0 && sF72[0].guide.id === 'screen-f72-time-location', 'search "F72" ranks screen-f72-time-location first');
+const sEv = searchPlannerGuides('Earned Value', rawById);
+ok(sEv.length > 0 && sEv[0].guide.id === 'screen-f46-earned-value', 'search "Earned Value" ranks screen-f46-earned-value first');
 const sSlack = searchPlannerGuides('Total Slack', rawById);
 ok(sSlack.some((x) => x.guide.id === 'planner-glossary'), 'search "Total Slack" matches planner-glossary');
 ok(searchPlannerGuides('zzzz-no-match-999', rawById).length === 0, 'search nonsense returns empty');

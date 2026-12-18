@@ -1,6 +1,7 @@
 import { chromium } from 'playwright';
 import { mkdirSync } from 'node:fs';
 import path from 'node:path';
+import { PLANNER_GUIDES } from '../src/help/plannerGuidesMap.js';
 
 const BASE_URL = (process.env.BASE_URL || 'http://127.0.0.1:4189').replace(/\/$/, '');
 const DEMO_URL = process.env.DEMO_URL || `${BASE_URL}/demo`;
@@ -37,7 +38,7 @@ async function runViewport(browser, vp) {
   ok(titleText.includes('F220') && titleText.includes('How-to Center'), `${tag} F220 opens via ?r=220 with permanent title "${titleText.trim().replace(/\s+/g, ' ')}"`);
 
   const countText = await page.locator('[data-testid="f220-count"]').innerText();
-  ok(countText.includes('10 of 10 guides'), `${tag} lists all 10 guides (${countText.trim()})`);
+  ok(countText.includes(`${PLANNER_GUIDES.length} of ${PLANNER_GUIDES.length} guides`), `${tag} lists all ${PLANNER_GUIDES.length} guides (${countText.trim()})`);
 
   const imgLoaded = await page.locator('.f220-fig img').evaluate((img) => img.complete && img.naturalWidth > 100);
   ok(imgLoaded, `${tag} live clean-room screenshot rendered in F220`);

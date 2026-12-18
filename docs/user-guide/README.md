@@ -37,3 +37,14 @@ Task-based guides written for Primavera P6, Microsoft Project, and Spider Projec
 8. **[Recovery & Delay Analysis (TIA)](17-recovery-and-delay-tia.md)** — Test 4 recovery levers and run Change Order / fragnet TIA (`F219`, `F113`).
 9. **[Reports & Export](18-reports-and-export.md)** — Export `.slv`, `.xer`, P6 XML, MS Project XML, Excel, PDF (`F12`, `F159`) and S-Curves (`F47`).
 10. **[Planner Glossary (P6 / MSP / Spider → Solvarium F-Numbers)](19-planner-glossary.md)** — Map familiar planning terms straight to permanent Solvarium screen numbers.
+
+## Secondary Screen Guides (By F-Number)
+
+Short reference guides for the most-used secondary planning screens — each linked directly from the window `?` Help button and searchable in **`F220 How-to Center`**:
+
+- **Scheduling & Logic:** [F19 Scheduling Options](screens/f19-scheduling-options.md) · [F15 Links Table](screens/f15-links.md) · [F63 Targets & Buffers](screens/f63-targets-buffers.md) · [F69 Interruptions](screens/f69-interruptions.md) · [F191 Logic Review](screens/f191-logic-review.md) · [F192 Optimize](screens/f192-optimize.md) · [F48 Fragnets & Reference Books](screens/f48-fragnets-reference-books.md)
+- **Resources & Materials:** [F51 Crews, Skills & Teams](screens/f51-crews-skills-teams.md) · [F57 Resource Periods](screens/f57-resource-periods.md) · [F59 Materials & Deliveries](screens/f59-materials.md)
+- **Cost & Earned Value:** [F46 Earned Value](screens/f46-earned-value.md) · [F32 Cost Components](screens/f32-cost-components.md) · [F58 Cost Centres](screens/f58-cost-centres.md) · [F64 Funding & Cash Flow](screens/f64-funding-cashflow.md) · [F77 Cost & Material Periods](screens/f77-cost-material-periods.md) · [F78 Programme Expenses](screens/f78-programme-expenses.md)
+- **Risk, Scenarios & Trends:** [F43 Analyze Risks](screens/f43-analyze-risks.md) · [F60 Three Scenarios](screens/f60-three-scenarios.md) · [F61 Switch & Trigger](screens/f61-switch-trigger.md) · [F62 Trend & Variance](screens/f62-trend-variance.md) · [F84 Schedule Changes](screens/f84-schedule-changes.md)
+- **Tables, UDFs & Visuals:** [F09 Table Engine](screens/f09-table.md) · [F49 User Fields & Formulas](screens/f49-user-fields-formulas.md) · [F26 Bulk Editing](screens/f26-bulk-editing.md) · [F52 Signals & Indicators](screens/f52-signals-indicators.md) · [F72 Time-Location Chart](screens/f72-time-location.md)
+- **Progress, Publishing & Automation:** [F67 Measurement Round](screens/f67-measurement-round.md) · [F65 Publish](screens/f65-publish.md) · [F76 Alerts & Recommendations](screens/f76-alerts-recommendations.md) · [F31 Undo & Logbook](screens/f31-undo-logbook.md) · [F71 Script Editor](screens/f71-script-editor.md) · [F207 Pipeline](screens/f207-pipeline.md) · [F190 New Schedule](screens/f190-new-schedule.md) · [F25 Performance & Determinism](screens/f25-performance-capacity.md)
