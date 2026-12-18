@@ -170,13 +170,16 @@ async function testSimpleDesktopAndMobile(browser) {
     if (await minBtn.isVisible().catch(() => false)) await minBtn.click();
     await page.waitForTimeout(300);
 
-    // SMF-01: On 390x844 mobile, main workspace fills viewport (>=340px wide, not crushed to 60px by open Skedy sidebar)
+    // SMF-01: On 390x844 mobile, main workspace fills viewport (>=340px wide, 0 overlap with collapsed chat rail)
     const geom = await page.evaluate(() => {
       const main = document.querySelector('.smw-main');
+      const chat = document.querySelector('.smw-chat');
       const r = main ? main.getBoundingClientRect() : null;
-      return { sw: document.documentElement.scrollWidth, iw: window.innerWidth, mainW: r ? Math.round(r.width) : 0 };
+      const cr = chat ? chat.getBoundingClientRect() : null;
+      return { sw: document.documentElement.scrollWidth, iw: window.innerWidth, mainW: r ? Math.round(r.width) : 0, mainL: r ? Math.round(r.left) : 0, chatR: cr ? Math.round(cr.right) : 0 };
     });
     assert.ok(geom.mainW >= 340, `Simple mobile .smw-main must be >=340px wide, got ${geom.mainW}px`);
+    assert.ok(geom.chatR <= geom.mainL + 2, `Collapsed chat rail (right=${geom.chatR}) must not overlap .smw-main (left=${geom.mainL})`);
     assert.ok(geom.sw <= geom.iw + 2, `Simple mobile must have 0 horizontal overflow, got sw=${geom.sw} iw=${geom.iw}`);
     if (SHOT_DIR) await page.screenshot({ path: `${SHOT_DIR}/05-simple-mobile-390.png` });
 
