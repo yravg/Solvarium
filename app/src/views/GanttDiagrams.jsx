@@ -11,12 +11,27 @@ import { Select } from '../design/ui/index.jsx';
 
 const mono = 'var(--font-mono)';
 const GS_OWN = ['trendscen', 'trendprob', 'trendmc', 'material', 'userfield', 'cashflow', 'acwp'];
+const HIDE_EMPTY_KEY = 'solv.gantt.hideEmptyTrends';
+const HIDE_EMPTY_EVT = 'solv:gantt-hide-empty-trends';
+const readHideEmpty = () => { try { return typeof localStorage !== 'undefined' && localStorage.getItem(HIDE_EMPTY_KEY) === '1'; } catch { return false; } };
+const writeHideEmpty = (v) => { try { if (typeof localStorage !== 'undefined') localStorage.setItem(HIDE_EMPTY_KEY, v ? '1' : '0'); if (typeof window !== 'undefined') window.dispatchEvent(new CustomEvent(HIDE_EMPTY_EVT, { detail: !!v })); } catch { /* ignore */ } };
+function useHideEmptyTrends() {
+  const [on, setOn] = React.useState(readHideEmpty);
+  React.useEffect(() => {
+    const h = () => setOn(readHideEmpty());
+    window.addEventListener(HIDE_EMPTY_EVT, h);
+    return () => window.removeEventListener(HIDE_EMPTY_EVT, h);
+  }, []);
+  return [on, (next) => { writeHideEmpty(next); setOn(!!next); }];
+}
+const isEmptyTrendPane = (pn) => (pn.key === 'trendscen' || pn.key === 'trendmc') && !!pn.note && (!pn.legend || !pn.legend.length);
 /** label of a pane kind in the menu */
 export const paneLabel = (k, spider) => (spider && ['eva', 'trendscen', 'trendmc'].includes(k) ? tr('ws.panes.t_' + k) : GS_OWN.includes(k) ? tr('ws.f07.pane_' + k) : k === 'overload' ? tr('ws.wc.ov_pane') : tr('gs.pn.' + k));
 
 /** The toolbar button + popover (`add`: the same menu as the "+ Pane" button of the pane strip). Esc / click away close; arrow keys move between the items; Space / Enter act. */
 export function DiagramsMenu({ v, add }) {
   const d = v.gtDiagrams, [open, setOpen] = React.useState(false), root = React.useRef(null);
+  const [hideEmpty, setHideEmpty] = useHideEmptyTrends();
   React.useEffect(() => {
     if (!open) return undefined;
     const away = (e) => { if (root.current && !root.current.contains(e.target)) setOpen(false); };
@@ -54,6 +69,7 @@ export function DiagramsMenu({ v, add }) {
           {PANELS.map(k => item(k, 'menuitemcheckbox', shown.includes(k), 'gantt-diagrams-kind-' + k, paneLabel(k, d.spider), PANE_ICON[k], () => d.edit('toggle', k), full && !shown.includes(k), full && !shown.includes(k) ? tr('ws.panes.max', { n: MAX_PANES }) : undefined))}
           <div role="separator" style={{ height: 1, background: 'var(--line)', margin: '4px 0' }} />
           {item('spider', 'menuitem', false, 'gantt-diagrams-spider', tr('ws.panes.add_spider'), 'peaks', () => d.edit('spider'), false)}
+          {item('hideEmpty', 'menuitemcheckbox', hideEmpty, 'gantt-diagrams-hide-empty', 'Hide empty trend panes', 'eye', () => setHideEmpty(!hideEmpty), false)}
           {item('hide', 'menuitem', false, 'gantt-diagrams-hide', tr('ws.panes.hide_all'), 'x', () => d.edit('hide'), !shown.length && !d.on)}
         </div>
       ) : null}
@@ -91,7 +107,9 @@ const STEP = 8;
 
 /** The panes, sticky at the bottom of the Gantt scroller (same width as the rows, so they scroll sideways with them). */
 export function DiagramPanes({ v, app, gs, td, maxH }) {
-  const all = v.gtPanels || [], sum = all.reduce((a, q) => a + q.h, 0), cap = maxH ? Math.max(120, Math.floor(maxH * 0.45)) : 0;
+  const [hideEmpty] = useHideEmptyTrends();
+  const rawAll = v.gtPanels || [], all = hideEmpty ? rawAll.filter(pn => !isEmptyTrendPane(pn)) : rawAll;
+  const sum = all.reduce((a, q) => a + q.h, 0), cap = maxH ? Math.max(120, Math.floor(maxH * 0.45)) : 0;
   // the stack never takes more than 45 % of the scroller, so the rows stay in reach on a short window; a height the owner set by hand is kept
   const own = (q) => !!(gs.panelHs || {})[q.key], fixedSum = all.reduce((a, q) => a + (own(q) ? q.h : 0), 0), freeSum = sum - fixedSum, room = Math.max(40 * all.filter(q => !own(q)).length, cap - fixedSum);
   // DSH-014: more panes than the cap allows (description panes have none) do not squeeze: they keep their height and flow under the rows, the Gantt scrolls to them

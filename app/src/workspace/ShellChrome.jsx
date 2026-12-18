@@ -348,8 +348,9 @@ export function StatusBar({ app, v }) {
   if (!i.dirty) dirtyAt.current = 0; else if (!dirtyAt.current) dirtyAt.current = Date.now();
   const hms = (ms) => new Date(ms).toLocaleTimeString([], { hour12: false });
   const filterText = filter ? (filter.label || (filter.chips && filter.chips[0] && filter.chips[0].label) || tr('ws.sb.filter')) : '';
+  const simpleOn = !!(app && app.state && app.state.simple && app.state.simple.on);
   return (
-    <div className="ws-status" data-testid="ws-status" aria-label={tr('ws.sb.aria')}>
+    <div className="ws-status" data-testid="ws-status" data-simple={simpleOn ? '1' : '0'} aria-label={tr('ws.sb.aria')}>
       <button type="button" className="it sb-icon-btn" data-testid="ws-sb-settings" title={tr('shell.settings')} aria-label={tr('shell.settings')} onClick={() => openSettings(app, 'general')}>
         <G n="gear" s={13} />
       </button>
@@ -361,33 +362,35 @@ export function StatusBar({ app, v }) {
       <React.Suspense fallback={null}><PersonChip app={app} /></React.Suspense>
       <span className="it" data-testid="ws-sb-project" title={i.name}><b>{i.code ? i.code + (i.version ? ' [' + i.version + ']' : '') : i.name}</b>{i.code ? <span>{i.name}</span> : null}</span>
       <button type="button" className="it" data-testid="ws-sb-date" title={tr('ws.ph.fric.datadate_tip')} onClick={() => app.wsOpen && app.wsOpen('F218')}>{tr('ws.sb.data_date', { d: i.dataDate || i.start })}</button>
-      {p6Segments(barContext(app, p6Env(app)), tr).map(s => <span key={s.id} className="it" data-testid={'ws-sb-p6-' + s.id}>{s.text}</span>)}
-      <span className="it" data-testid="ws-sb-sel">{tr('ws.sb.selected', { n: i.selected })}</span>
+      {!simpleOn ? p6Segments(barContext(app, p6Env(app)), tr).map(s => <span key={s.id} className="it" data-testid={'ws-sb-p6-' + s.id}>{s.text}</span>) : null}
+      {!simpleOn ? <span className="it" data-testid="ws-sb-sel">{tr('ws.sb.selected', { n: i.selected })}</span> : null}
       {kpis}
-      {navN ? <span className="it" data-testid="ws-sb-navcounts">{tr(navN.projects === 1 ? 'ws.tree.sb_p1' : 'ws.tree.sb_pn', { n: navN.projects })} · {tr(navN.portfolios === 1 ? 'ws.tree.sb_f1' : 'ws.tree.sb_fn', { n: navN.portfolios })}</span> : null}
-      <EditionItem app={app} />
-      <LoginItem app={app} />
+      {!simpleOn && navN ? <span className="it" data-testid="ws-sb-navcounts">{tr(navN.projects === 1 ? 'ws.tree.sb_p1' : 'ws.tree.sb_pn', { n: navN.projects })} · {tr(navN.portfolios === 1 ? 'ws.tree.sb_f1' : 'ws.tree.sb_fn', { n: navN.portfolios })}</span> : null}
+      {!simpleOn ? <EditionItem app={app} /> : null}
+      {!simpleOn ? <LoginItem app={app} /> : null}
       {filter ? <span className="it" data-testid="ws-sb-filter" title={filterText}>{filterText}</span> : null}
       {filter && filter.links ? <span className="it" data-testid="ws-sb-linkfilter">{tr('ws.sb.link_filter', { n: filter.links.length })}</span> : null}
-      {i.links ? <span className="it" data-testid="ws-sb-ganttlinks" title={i.links}>{tr('ws.sb.gantt_links', { f: i.links })}</span> : null}
+      {!simpleOn && i.links ? <span className="it" data-testid="ws-sb-ganttlinks" title={i.links}>{tr('ws.sb.gantt_links', { f: i.links })}</span> : null}
       <button type="button" className={'it' + (i.dirty ? '' : ' ok')} data-testid="ws-sb-dirty" data-dirty={i.dirty ? '1' : '0'} data-save-state={i.saveState || (i.dirty ? 'dirty' : 'saved')} title={tr('ws.sb.rerun')} onClick={() => runAct(app, { do: 'calc', cmd: 'cpm' })}>{i.dirty ? tr('ws.sb.dirty') + (dirtyAt.current ? ' ' + hms(dirtyAt.current) : '') : (i.saveState === 'draft' ? tr('ws.sb.draft') : tr('ws.sb.clean'))}</button>
-      <span className="it" data-testid="ws-sb-engine">{v.statusText}</span>
-      <EngineChip app={app} v={v} variant="status" />
-      {app._xModsAny ? <React.Suspense fallback={null}><ModStatus app={app} /></React.Suspense> : null}
-      {nWin ? <button type="button" className="it" data-testid="ws-sb-windows" onClick={() => app.wsOpen('U02')}>{tr('ws.sb.windows', { n: nWin })}</button> : null}
-      {meta}
+      {!simpleOn ? <span className="it" data-testid="ws-sb-engine">{v.statusText}</span> : null}
+      {!simpleOn ? <EngineChip app={app} v={v} variant="status" /> : null}
+      {!simpleOn && app._xModsAny ? <React.Suspense fallback={null}><ModStatus app={app} /></React.Suspense> : null}
+      {!simpleOn && nWin ? <button type="button" className="it" data-testid="ws-sb-windows" onClick={() => app.wsOpen('U02')}>{tr('ws.sb.windows', { n: nWin })}</button> : null}
+      {!simpleOn ? meta : null}
+      {!simpleOn ? (
       <span className="xtra">
         {v.classText ? <span className="it" data-testid="ws-sb-class" title={'Detected problem class: ' + v.classText}>{v.classText}</span> : null}
         <CalcIndicator app={app} />
         <ActivityBell app={app} v={v} />
         <span className="ver" data-testid="app-version" title={ver}>{ver}</span>
       </span>
+      ) : null}
       <span className="sp" />
-      <LoginUsers app={app} />
+      {!simpleOn ? <LoginUsers app={app} /> : null}
       {roWhy ? <span className="it" data-testid="ws-sb-readonly" title={roWhy}>{tr('ws.cap.sb_ro')}</span> : null}
       <span className="it" data-testid="ws-sb-shown">{tr('ws.sb.shown', { n: filter && filter.ids ? filter.ids.length : i.count, m: i.count })}</span>
-      <button type="button" className="it" data-testid="ws-status-playbooks" data-feature="AHR29" title={PLAYBOOKS_DIR} onClick={() => app.wsOpen('F206')}>{PLAYBOOKS_DIR}</button>
-      <button type="button" className="it" data-testid="ws-sb-stamp" title={stamp + (v.calcHelp ? '\n' + v.calcHelp : '') + '\n' + tr('ws.sb.rerun')} onClick={() => runAct(app, { do: 'calc', cmd: 'cpm' })}><span className="stamp">{stamp}</span></button>
+      {!simpleOn ? <button type="button" className="it" data-testid="ws-status-playbooks" data-feature="AHR29" title={PLAYBOOKS_DIR} onClick={() => app.wsOpen('F206')}>{PLAYBOOKS_DIR}</button> : null}
+      {!simpleOn ? <button type="button" className="it" data-testid="ws-sb-stamp" title={stamp + (v.calcHelp ? '\n' + v.calcHelp : '') + '\n' + tr('ws.sb.rerun')} onClick={() => runAct(app, { do: 'calc', cmd: 'cpm' })}><span className="stamp">{stamp}</span></button> : null}
     </div>
   );
 }

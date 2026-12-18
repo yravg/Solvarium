@@ -5,8 +5,8 @@
 ```text
 Repo: yravg/Solvarium (branch main)
 Read first: AGENTS.md, docs/ux/planner-e2e-friction-msp-spider-2026-12-18.md, docs/handoff/msp-spider-friction.md
-State: Executed live Playwright walkthroughs across 3 personas (MS Project user, Spider Project user, Beginner in Simple mode) at 1440x900 and 390x844, logging 13 friction items (MSF-01..04, SPF-01..04, SMF-01..05). Fixed the top 8 items (MSF-01..03, SPF-01, SPF-03, SMF-01..02, SMF-04) in PR 1 without touching files claimed by parallel workers (help-i18n, screen-guides-wave2).
-Next step: Once help-i18n releases SimpleTopBar.jsx and ShellChrome.jsx, fix SMF-03 (Simple ? Help popover Escape/tab-switch dismissal) and SMF-05 (Simple mode status bar jargon cleanup), plus SPF-02 (optional "Hide empty trend panes" toggle in Diagrams menu) and SPF-04 (Spider ribbon horizontal overflow at 1440px).
+State: Executed live Playwright walkthroughs across 3 personas (MS Project user, Spider Project user, Beginner in Simple mode) at 1440x900 and 390x844, logging 13 friction items (MSF-01..04, SPF-01..04, SMF-01..05). Fixed 12/13 items across PRs #135 (56102d991), #137 (11b642dbe), #139 (e7daa9133), and PR 4 (SMF-03, SMF-05, SPF-02, SPF-04). Only MSF-04 (dedicated MS Project workspace mode) remains skipped awaiting owner design decision because it changes workspace navigation.
+Next step: Await owner design decision on MSF-04 (dedicated MS Project mode); keep test-msp-spider-friction.mjs and test-msp-spider-friction-ui.mjs green.
 Checks that must pass (from app/ on Node 24):
   node scripts/test-msp-spider-friction.mjs
   node scripts/test-planner-e2e-friction.mjs
@@ -29,5 +29,8 @@ Checks that must pass (from app/ on Node 24):
 | `SMF-01`: Simple mode mobile `390x844` layout (Skedy collapsed by default on `<768px`, responsive stacked Gantt split, `min-width: 0`) | Done | `app/src/views/simple/SimpleWorkbench.jsx:93-95`, `app/src/views/simple/simple-workbench.css:144-151`; verified `>=340px` main width & `0` overflow at `390x844` |
 | `SMF-02`: Simple Gantt `Overloads (0)` matches KPI strip (removed `>=50%` false-positive heuristic) | Done | `app/src/views/simple/SimpleGanttTab.jsx:31-37`; verified in unit + live Playwright |
 | `SMF-04`: Beginners in Simple mode land on Simple Home (6 workflows + 4 blueprints) on blank 3-activity stub | Done | `app/src/views/simple/SimpleWorkbench.jsx:104-105`; verified in unit + live Playwright |
-| `SMF-03` (`SimpleTopBar.jsx`), `SMF-05` (`ShellChrome.jsx`) | Open | Deferred to avoid conflict with active `help-i18n` worker claim |
-| `SPF-02` (hide empty Spider trend panes toggle), `SPF-04` (Spider ribbon 1440px clip), `MSF-04` (dedicated MSP workspace mode) | Open | Follow-up PR / roadmap |
+| `SMF-03`: Simple `? Help` popover closes on `Escape` and outside click / tab switch | Done | `app/src/views/simple/SimpleTopBar.jsx:24-31`; verified in unit + live Playwright |
+| `SMF-05`: Simple mode status bar hides full-mode technical jargon & right-edge clip (`data-simple="1"`) | Done | `app/src/workspace/ShellChrome.jsx:351-394`; verified in unit + live Playwright |
+| `SPF-02`: Gantt Diagrams menu `Hide empty trend panes` toggle (`gantt-diagrams-hide-empty`) | Done | `app/src/views/GanttDiagrams.jsx`; preserves `SPIDER_SET` parity while hiding empty `trendscen`/`trendmc` panes |
+| `SPF-04`: Spider ribbon 1440px overflow scroll chevron (`rb-scroll-right`) re-syncs on `hdrP.mode` with crisp token border | Done | `app/src/workspace/shell/Ribbon.jsx:543-554`, `app/src/design/b1.css:108-112`; verified at `1440x900` |
+| `MSF-04`: Dedicated MS Project workspace mode | Skipped | Changes navigation; waits for owner design decision |

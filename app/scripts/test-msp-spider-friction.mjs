@@ -64,4 +64,23 @@ assert.match(smwCss, /\.smw-gantt-tbl \{ width: 100%; min-width: 0;/, 'simple-wo
 const smGantt = read('../src/views/simple/SimpleGanttTab.jsx');
 assert.ok(!smGantt.includes('cap[rk] * 0.5'), 'SimpleGanttTab must not mark >=50% resource usage as an overload');
 
-console.log('PASS  test-msp-spider-friction (MSF-01..03, SPF-01, SPF-03, SMF-01..02, SMF-04)');
+// SMF-03: SimpleTopBar dismisses popovers on Escape and outside mousedown
+const smTop = read('../src/views/simple/SimpleTopBar.jsx');
+assert.match(smTop, /e\.key === 'Escape'.*setPop\(null\)/, 'SimpleTopBar must close popover on Escape');
+assert.match(smTop, /closest\('\.smw-pop, \.smw-top'\)/, 'SimpleTopBar must close popover on outside mousedown');
+
+// SMF-05: ShellChrome StatusBar simplifies output in Simple mode
+const shellChrome = read('../src/workspace/ShellChrome.jsx');
+assert.match(shellChrome, /data-simple=\{simpleOn \? '1' : '0'\}/, 'ShellChrome StatusBar must expose data-simple');
+assert.match(shellChrome, /!simpleOn \? <button[^>]*data-testid="ws-status-playbooks"/, 'ShellChrome must hide playbooks path in Simple mode');
+
+// SPF-02: GanttDiagrams provides Hide empty trend panes toggle
+const gtDiag = read('../src/views/GanttDiagrams.jsx');
+assert.match(gtDiag, /gantt-diagrams-hide-empty/, 'GanttDiagrams must render gantt-diagrams-hide-empty toggle');
+assert.match(gtDiag, /isEmptyTrendPane/, 'GanttDiagrams must filter empty trend panes when toggle is active');
+
+// SPF-04: Ribbon re-syncs horizontal scroll affordance on mode change
+const ribbon = read('../src/workspace/shell/Ribbon.jsx');
+assert.match(ribbon, /\[gid, iconOnly, slim, bars\.length, hdrP\.mode\]/, 'Ribbon scroll sync must re-run when hdrP.mode changes');
+
+console.log('PASS  test-msp-spider-friction (MSF-01..03, SPF-01..04, SMF-01..05)');
