@@ -70,6 +70,9 @@ export default function F34P6Progress({ api }) {
           <span>{t('ws.w2a.f34_h')}</span>
         </div>
         <div className="p6w2-acts">
+          <button type="button" className="btn sm" onClick={() => api.open && api.open('F218')} data-testid="f34-open-f218" title="Open Weekly Progress Update & 3-Week Field Look-Ahead (F218)">
+            Weekly Progress &amp; Look-Ahead (F218)
+          </button>
           <button type="button" className={'btn sm' + (spotlightOn ? ' pri' : '')} onClick={() => toggleGantt('progressSpotlight')} data-feature="PXO-26" data-testid="f34-toggle-spotlight">
             {t('ws.w2a.f34_spot', { s: spotlightOn ? 'ON' : 'OFF' })}
           </button>

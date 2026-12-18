@@ -13,6 +13,20 @@ import { sideSchedules } from '../logic/homeMenu.js';
 import { readRibbon, setRibbon } from '../logic/ribbonPref.js';
 import { hasImportRollback, undoLastImport } from '../../io/slvUndoImport.js';
 
+const MENU_HINTS = {
+  dxBarButtonCut: 'Ctrl+X',
+  dxBarButtonCopy: 'Ctrl+C',
+  dxBarButtonPaste: 'Ctrl+V',
+  dxBarButtonAdd: 'Ins',
+  dxBarButtonDelete: 'Del',
+  mnuLinkActivities: 'Ctrl+L',
+  mnuUnlinkActivities: 'Ctrl+Shift+L',
+  dxBarButtonExpandAll: 'Alt++',
+  dxBarButtonCollapseAll: 'Alt+-',
+  dxBarButtonShowOnBottomNoBottomLayout: 'Ctrl+J',
+  mnuToolsUpdateProgress: 'F34 / F218',
+};
+
 function recentItem(n, L, app, onClose) {
   const dis = !enabledIn(n, L);
   const all = sideSchedules(app && app.state && app.state.projRows, RECENT_MAX + 1);
@@ -89,7 +103,7 @@ export function toContextMenuItems(items, L, app, onClose, ctx = {}) {
       useKey: key,
       testid: key ? 'p6-item-' + key.replace(/[^a-z0-9_]+/gi, '-') : ('p6-item-' + i),
       label: n.cap,
-      hint: n.sc || '',
+      hint: n.sc || MENU_HINTS[key] || '',
       sep: !!n.sep,
       icon: n.icon ? (n.icon.startsWith('p6:') ? n.icon : 'p6:' + n.icon) : null,
       role,

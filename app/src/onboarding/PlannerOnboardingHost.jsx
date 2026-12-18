@@ -20,6 +20,7 @@ import {
 } from './plannerOnboarding.js';
 import { GUIDED_TOURS, getTourStep, roleNoteForStep } from './guidedTours.js';
 import { openGuideById } from '../help/plannerGuidesMap.js';
+import { setMode } from '../workspace/logic/modes.js';
 import './planner-onboarding.css';
 
 function computeSpotlight(selector) {
@@ -102,9 +103,27 @@ export default function PlannerOnboardingHost({ app }) {
     };
   }, [tourView && tourView.tour.id, tourView && tourView.index]);
 
+  const pickRole = (roleId) => {
+    setPlannerRole(roleId);
+    if (roleId === 'p6') {
+      setMode('p6');
+      if (app && app.simpleSet && app.simpleOn && app.simpleOn()) app.simpleSet(false);
+      if (app && app.viewUrlWrite) app.viewUrlWrite();
+    } else if (roleId === 'spider') {
+      setMode('spider');
+      if (app && app.simpleSet && app.simpleOn && app.simpleOn()) app.simpleSet(false);
+      if (app && app.viewUrlWrite) app.viewUrlWrite();
+    } else if (roleId === 'new') {
+      if (app && app.simpleSet && (!app.simpleOn || !app.simpleOn())) app.simpleSet(true);
+    } else if (roleId === 'msp') {
+      setMode('solvarium');
+      if (app && app.viewUrlWrite) app.viewUrlWrite();
+    }
+  };
+
   const runStepAction = (stepId) => {
     if (stepId === 'demo') {
-      if (app) openDemoProject(app);
+      if (app) openDemoProject(app, { key: 'demo-meupredio' });
       tickPlannerStep('demo');
       return;
     }
@@ -172,7 +191,7 @@ export default function PlannerOnboardingHost({ app }) {
                   className="po-role"
                   data-testid={'planner-role-' + r.id}
                   aria-pressed={state.role === r.id ? 'true' : 'false'}
-                  onClick={() => setPlannerRole(r.id)}
+                  onClick={() => pickRole(r.id)}
                 >
                   <span className="po-role-top">
                     <span className="po-role-lbl">{r.label}</span>
