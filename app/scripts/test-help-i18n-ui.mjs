@@ -7,7 +7,7 @@ const SHOT_DIR = process.env.SHOT_DIR || '';
 if (SHOT_DIR) fs.mkdirSync(SHOT_DIR, { recursive: true });
 
 const ALL_LOCALES = ['en', 'id', 'zh-CN', 'ja', 'hi', 'es', 'ar', 'fr', 'bn', 'pt', 'ru', 'ur'];
-const RAW_KEY_RE = /\bws\.(?:ph|dc|bench|wm|calc|insp|sb|bar|simple)\.[a-z0-9_.]+\b/i;
+const RAW_KEY_RE = /\b(?:ws\.(?:ph|dc|bench|wm|calc|insp|sb|bar|simple)|learn)\.[a-z0-9_.]+\b/i;
 const UNFILLED_SLOT_RE = /\{[a-zA-Z_]\w*\}/;
 
 function assertCleanText(text, label) {
@@ -31,7 +31,7 @@ async function runLocaleDesktop(browser, code) {
   page.on('pageerror', e => pageErrors.push(e.message));
   page.on('console', m => { if (m.type() === 'error') consoleErrors.push(m.text()); });
 
-  await page.goto(BASE + '/demo#tab=gantt', { waitUntil: 'networkidle', timeout: 30000 });
+  await page.goto(BASE + '/demo#tab=gantt', { waitUntil: 'domcontentloaded', timeout: 30000 });
   await page.waitForSelector('[data-testid="planner-welcome"]', { timeout: 15000 });
   await page.waitForTimeout(400);
 
@@ -68,7 +68,7 @@ async function runLocaleDesktop(browser, code) {
   await page.waitForSelector('[data-testid="planner-checklist"]', { state: 'detached', timeout: 5000 });
 
   // Open F220 How-to Center -> check UI -> open ? popover -> open Glossary drawer
-  await page.goto(BASE + '/demo?r=220', { waitUntil: 'networkidle', timeout: 30000 });
+  await page.goto(BASE + '/demo?r=220', { waitUntil: 'domcontentloaded', timeout: 30000 });
   await page.waitForSelector('[data-testid="f220"]', { timeout: 15000 });
   const f220SideText = await page.textContent('.f220-side');
   assertCleanText(f220SideText, `${code} f220-side`);
@@ -93,13 +93,25 @@ async function runLocaleDesktop(browser, code) {
   await page.click('[data-testid="glossary-close"]');
   await page.waitForSelector('[data-testid="glossary-drawer"]', { state: 'detached', timeout: 5000 });
 
+  // Open F221 Practice Lessons (Learn Mode) -> check translated learn.* strings
+  await page.goto(BASE + '/demo?r=221', { waitUntil: 'domcontentloaded', timeout: 30000 });
+  await page.waitForSelector('[data-testid="f221"]', { timeout: 15000 });
+  const f221Text = await page.textContent('[data-testid="f221"]');
+  assertCleanText(f221Text, `${code} f221`);
+  if (code !== 'en') {
+    assert.ok(!f221Text.includes('Practice Lessons'), `${code}: F221 title should be translated`);
+  }
+  if (SHOT_DIR && ['id', 'ar'].includes(code)) {
+    await page.screenshot({ path: `${SHOT_DIR}/desktop-${code}-05-f221-learn.png` });
+  }
+
   const noOverflow = await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth + 2);
   assert.equal(noOverflow, true, `${code} desktop: horizontal overflow detected`);
   assert.deepEqual(pageErrors, [], `${code} desktop: pageerrors: ${pageErrors.join('; ')}`);
   assert.deepEqual(consoleErrors, [], `${code} desktop: console errors: ${consoleErrors.join('; ')}`);
 
   await ctx.close();
-  console.log(`PASS  desktop ${code}: welcome, checklist, tour, F220, ? popover, glossary (dir=${dir}, 0 raw keys, 0 errors, 0 overflow)`);
+  console.log(`PASS  desktop ${code}: welcome, checklist, tour, F220, ? popover, glossary, F221 (dir=${dir}, 0 raw keys, 0 errors, 0 overflow)`);
 }
 
 async function runMobile(browser, code) {
@@ -116,7 +128,7 @@ async function runMobile(browser, code) {
   page.on('pageerror', e => pageErrors.push(e.message));
   page.on('console', m => { if (m.type() === 'error') consoleErrors.push(m.text()); });
 
-  await page.goto(BASE + '/demo#tab=gantt', { waitUntil: 'networkidle', timeout: 30000 });
+  await page.goto(BASE + '/demo#tab=gantt', { waitUntil: 'domcontentloaded', timeout: 30000 });
   await page.waitForSelector('[data-testid="planner-welcome"]', { timeout: 15000 });
   await page.waitForTimeout(300);
 

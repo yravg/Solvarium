@@ -182,7 +182,7 @@ export function buildMenuBar(ctx) {
     ],
     help: [
       { ...m.feature('F220'), key: 'hp:howto', badge: t('ws.bar.new'), label: t('ws.ph.menu.howto_center'), act: { do: 'open', id: 'F220' } },
-      { ...m.feature('F221'), key: 'hp:learn', badge: t('ws.bar.new'), label: 'Practice Lessons (Learn Mode)', act: { do: 'open', id: 'F221' } },
+      { ...m.feature('F221'), key: 'hp:learn', badge: t('ws.bar.new'), label: t('learn.menu_label'), act: { do: 'open', id: 'F221' } },
       { key: 'hp:glossary', label: t('ws.ph.menu.glossary_item'), act: { do: 'glossary' } },
       { key: 'help', label: t('ws.bar.help'), act: { do: 'help' } },
       // A-05: Hotkeys opens F28 on its Hotkeys tab; API description, What's new and Support are tabs of the F92 Help pages window.

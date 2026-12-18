@@ -1,4 +1,5 @@
 import React, { useEffect, useState, useRef } from 'react';
+import { useLocale } from '../i18n/index.js';
 import { LEARN_LESSONS, getLessonById, checkLessonStep } from './learnCheckers.js';
 import {
   LEARN_EVENT,
@@ -52,6 +53,7 @@ export function launchLearnLesson(app, lessonId) {
 }
 
 export default function LearnLessonHost({ app }) {
+  useLocale();
   const [session, setSession] = useState(() => getLearnSession());
   const [spot, setSpot] = useState(null);
   const [checkResult, setCheckResult] = useState({ passed: false, detail: '' });
