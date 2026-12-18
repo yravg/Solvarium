@@ -142,10 +142,10 @@ button.smw-wf-card small { color: var(--muted); font-size: var(--fs-xs); line-he
 .smw-snap-row { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 6px 8px; border: 1px solid var(--line); border-radius: var(--radius-m); background: var(--panel); flex-wrap: wrap; }
 .smw-cal-sel { height: var(--h-field); padding: 0 6px; border: 1px solid var(--line-2); border-radius: var(--radius-s); background: var(--surface); color: var(--text); font-family: var(--font-sans); font-size: var(--fs-xs); cursor: pointer; }
 @media (max-width: 768px) {
-  .smw-chat { position: absolute; inset: 0 auto 0 0; z-index: 260; max-width: 88vw; box-shadow: var(--shadow-pop); }
+  .smw-chat:not(.collapsed) { position: absolute; inset: 0 auto 0 0; z-index: 260; max-width: 88vw; box-shadow: var(--shadow-pop); }
   .smw-splitter { display: none; }
   .smw-gantt-split { flex-direction: column; overflow-y: auto; }
   .smw-gantt-tbl { width: 100%; min-width: 0; border-right: 0; border-bottom: 1px solid var(--line-2); }
   .smw-gantt-chart { min-width: 0; min-height: 220px; }
-  .smw-cmp-kpis { min-width: 0; grid-template-columns: 1fr; }
+  .smw-cmp-kpis, .smw-grid2, .smw-grid3, .smw-grid4 { min-width: 0; grid-template-columns: 1fr; }
 }
