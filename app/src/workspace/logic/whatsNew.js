@@ -21,6 +21,10 @@ const e = (id, status, title, summary, ...steps) => ({ id, status, title, summar
 const gap = (entry, text) => ({ ...entry, gap: text }); // what the entry still lacks (the board's "missing" column)
 
 export const RELEASES = [
+  { id: 'learn-lessons-2026-12-18', date: '2026-12-18', title: 'Hands-on Practice Lessons / Learn Mode (F221)', entries: [
+    e('F221', 'new', 'Hands-on Practice Lessons (Learn Mode, F221)', 'Practice 8 short scheduling lessons (activities, FS/SS/FF + lag links, F9 CPM & float, calendars, baselines, weekly progress, 3-week look-ahead, and reports/export) on a safe throwaway sandbox copy with live auto-checking, spotlight guidance, Show me, Reset, and completion badges.',
+      s('F221', 'f221', 'Open Help → Practice Lessons (F221) or click Learn by doing on the Welcome screen to start a sandboxed lesson.')),
+  ] },
   { id: 'planner-user-guide-2026-12-18', date: '2026-12-18', title: 'Task-Based Planner User Guide & In-App How-to Center (F220)', entries: [
     e('F220', 'new', 'In-App How-to Center & Task-Based Planner Guides (F220)', 'Browse and search 10 step-by-step planner guides (Getting Started, Demo, Import, Build from Scratch, F9 CPM & Float, Baselines, Weekly Progress & Look-Ahead, Recovery & TIA, Reports/Export, and P6/MS Project/Spider Glossary) inside a floating window with clickable F-number screen chips and live clean-room screenshots.',
       s('F220', 'f220-search', 'Open Help → How-to Center (F220) to search guides by task, P6/MSP/Spider term, or F-number.')),

@@ -9,6 +9,7 @@ import {
   searchPlannerGuides,
 } from '../../help/plannerGuidesMap.js';
 import { inlineTokens } from '../../help/guides.js';
+import { lt } from '../../learn/learnI18n.js';
 import { injectCss } from './injectCss.js';
 import css from './f220.css?inline';
 
@@ -113,6 +114,14 @@ export default function F220Window({ api, props }) {
   return (
     <div className="f220" data-testid="f220">
       <aside className="f220-side" aria-label="Planner guides">
+        <button
+          type="button"
+          className="f220-chip"
+          data-testid="f220-open-learn"
+          onClick={() => openScreen('F221')}
+        >
+          {`${lt('learn.btn_open_learn')} (F221)`}
+        </button>
         <input
           type="search"
           className="f220-search"

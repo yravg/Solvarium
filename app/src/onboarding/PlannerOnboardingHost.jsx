@@ -21,6 +21,8 @@ import {
 import { GUIDED_TOURS, getTourStep, roleNoteForStep } from './guidedTours.js';
 import { openGuideById } from '../help/plannerGuidesMap.js';
 import { setMode } from '../workspace/logic/modes.js';
+import { readLearnProgress, learnProgressSummary } from '../learn/learnStore.js';
+import { lt } from '../learn/learnI18n.js';
 import './planner-onboarding.css';
 
 function computeSpotlight(selector) {
@@ -158,7 +160,12 @@ export default function PlannerOnboardingHost({ app }) {
   };
 
   const prog = plannerProgress(state);
+  const learnProg = learnProgressSummary(readLearnProgress());
   const roleMeta = getRoleMeta(state.role);
+  const openLearnMode = () => {
+    dismissPlannerWelcome();
+    if (app && typeof app.wsOpen === 'function') app.wsOpen('F221');
+  };
   const showWelcome = shouldShowWelcome(state);
   const showChecklist = !showWelcome && state.checklistOpen && !state.checklistMinimized;
   const tourCardPos = cardPositionFor(spot);
@@ -201,6 +208,14 @@ export default function PlannerOnboardingHost({ app }) {
                 </button>
               ))}
             </div>
+            <button
+              type="button"
+              className="po-act"
+              data-testid="planner-welcome-learn"
+              onClick={openLearnMode}
+            >
+              {`${lt('learn.btn_open_learn')} (F221)`}
+            </button>
           </div>
         </aside>
       ) : null}
@@ -286,8 +301,16 @@ export default function PlannerOnboardingHost({ app }) {
             </ul>
 
             <div className="po-tours">
-              <div className="po-tours-hd">Guided tours</div>
+              <div className="po-tours-hd">Guided tours & practice</div>
               <div className="po-tour-row">
+                <button
+                  type="button"
+                  className="po-act"
+                  data-testid="planner-checklist-learn"
+                  onClick={openLearnMode}
+                >
+                  {`${lt('learn.btn_practice_lessons')} (${learnProg.doneCount}/${learnProg.total})`}
+                </button>
                 {GUIDED_TOURS.map(t => (
                   <button
                     type="button"
