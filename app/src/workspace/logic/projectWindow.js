@@ -44,7 +44,7 @@ export const PW_GROUPS = Object.freeze([
   ['more', 'projects', 'F78 F36 F75'],
   ['exchange', 'compare', 'F12 F13 F16 F45 F65 F126 F127 F140 F159'],
   ['workspace', 'layouts', 'F02 F28 F29 F37 F40 F50 F56 F88 F89 F90 F97 F171 U01 U02 U03 U04 U05 U06 U07 U08 U09 U10 U11 U12 U13'],
-  ['help', 'how', 'F08 F25 F27 F33 F38 F41 F42 F92 F102 F174 F175 F176 F177 F178'],
+  ['help', 'how', 'F08 F25 F27 F33 F38 F41 F42 F92 F102 F174 F175 F176 F177 F178 F220'],
 ]);
 // A feature no group names yet still shows: it lands in the group of its registry category.
 const HOME = { plan: 'actlinks', resources: 'resources', cost: 'cost', risk: 'risk', control: 'performance', compare: 'other', exchange: 'exchange', automation: 'filters', workspace: 'workspace', help: 'help' };

@@ -21,6 +21,10 @@ const e = (id, status, title, summary, ...steps) => ({ id, status, title, summar
 const gap = (entry, text) => ({ ...entry, gap: text }); // what the entry still lacks (the board's "missing" column)
 
 export const RELEASES = [
+  { id: 'planner-user-guide-2026-12-18', date: '2026-12-18', title: 'Task-Based Planner User Guide & In-App How-to Center (F220)', entries: [
+    e('F220', 'new', 'In-App How-to Center & Task-Based Planner Guides (F220)', 'Browse and search 10 step-by-step planner guides (Getting Started, Demo, Import, Build from Scratch, F9 CPM & Float, Baselines, Weekly Progress & Look-Ahead, Recovery & TIA, Reports/Export, and P6/MS Project/Spider Glossary) inside a floating window with clickable F-number screen chips and live clean-room screenshots.',
+      s('F220', 'f220-search', 'Open Help → How-to Center (F220) to search guides by task, P6/MSP/Spider term, or F-number.')),
+  ] },
   { id: 'simple-mode-real-work-2026-12-18', date: '2026-12-18', title: 'Simple Mode Deep Real-Work Workflows (F218, F219, Crew Mitigation & Status Pack)', entries: [
     e('F218', 'new', 'Weekly Site Progress Update & 2W/3W/6W Field Look-Ahead (F218)', 'Advance Data Date (+7d / +14d / custom), status active tasks with inline Remaining Duration & % Complete, catch out-of-sequence work, inspect slipped critical drivers, and export 2W/3W/6W look-aheads to Excel or clipboard.',
       s('F218', 'smw-dd-advance', 'Advance the Data Date, status active tasks, or copy the 2W/3W/6W field look-ahead for Excel.')),

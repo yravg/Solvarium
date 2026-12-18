@@ -1,0 +1,310 @@
+/* F220 How-to Center (Task-Based Planner User Guides) — Solvarium CSS tokens only. */
+.f220 {
+  display: grid;
+  grid-template-columns: 260px minmax(0, 1fr);
+  height: 100%;
+  min-height: 0;
+  min-width: 0;
+  background: var(--surface);
+  color: var(--ink);
+  box-sizing: border-box;
+}
+
+.f220-side {
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  min-width: 0;
+  border-right: 1px solid var(--line);
+  background: var(--panel);
+  padding: var(--sp-3, 12px);
+  gap: var(--sp-2, 8px);
+}
+
+.f220-search {
+  width: 100%;
+  box-sizing: border-box;
+  padding: var(--sp-2, 7px) var(--sp-2, 10px);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-s, 6px);
+  background: var(--surface);
+  color: var(--ink);
+  font-family: inherit;
+  font-size: var(--fs-s, 0.82rem);
+}
+
+.f220-search:focus {
+  outline: 2px solid var(--accent);
+  outline-offset: 1px;
+}
+
+.f220-meta {
+  font-size: var(--fs-xs, 0.72rem);
+  color: var(--muted);
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+}
+
+.f220-list {
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-1, 4px);
+  overflow-y: auto;
+  min-height: 0;
+  flex: 1 1 auto;
+}
+
+.f220-item {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 2px;
+  width: 100%;
+  text-align: left;
+  padding: var(--sp-2, 8px) var(--sp-2, 10px);
+  border: 1px solid transparent;
+  border-radius: var(--radius-s, 6px);
+  background: transparent;
+  color: var(--ink);
+  cursor: pointer;
+  font-family: inherit;
+}
+
+.f220-item:hover {
+  background: var(--surface);
+  border-color: var(--line);
+}
+
+.f220-item.on {
+  background: var(--accent-soft, var(--surface));
+  border-color: var(--accent);
+}
+
+.f220-item-cat {
+  font-size: var(--fs-xs, 0.68rem);
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  color: var(--muted);
+}
+
+.f220-item-title {
+  font-size: var(--fs-s, 0.82rem);
+  font-weight: 600;
+  color: var(--ink);
+  line-height: 1.3;
+}
+
+.f220-item-short {
+  font-size: var(--fs-xs, 0.72rem);
+  color: var(--muted);
+  line-height: 1.3;
+}
+
+.f220-main {
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  min-width: 0;
+  overflow-y: auto;
+  padding: var(--sp-4, 16px) var(--sp-5, 20px);
+  gap: var(--sp-3, 12px);
+}
+
+.f220-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: var(--sp-2, 8px);
+  border-bottom: 1px solid var(--line);
+  padding-bottom: var(--sp-3, 12px);
+}
+
+.f220-title {
+  margin: 0;
+  font-size: var(--fs-l, 1.15rem);
+  font-weight: 700;
+  color: var(--ink);
+  line-height: 1.25;
+}
+
+.f220-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--sp-2, 6px);
+  align-items: center;
+}
+
+.f220-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: var(--sp-1, 4px) var(--sp-2, 9px);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-s, 6px);
+  background: var(--panel);
+  color: var(--ink);
+  text-decoration: none;
+  font-size: var(--fs-xs, 0.74rem);
+  font-weight: 600;
+}
+
+.f220-link:hover {
+  border-color: var(--accent);
+  color: var(--accent);
+}
+
+.f220-screens {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--sp-1, 6px);
+}
+
+.f220-screens-lbl {
+  font-size: var(--fs-xs, 0.72rem);
+  font-weight: 600;
+  color: var(--muted);
+}
+
+.f220-chip {
+  padding: 2px var(--sp-2, 8px);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-s, 999px);
+  background: var(--panel);
+  color: var(--ink);
+  font-family: var(--mono, monospace);
+  font-size: var(--fs-xs, 0.72rem);
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.f220-chip:hover {
+  border-color: var(--accent);
+  color: var(--accent);
+}
+
+.f220-chip.hit {
+  background: var(--accent);
+  color: var(--on-accent);
+  border-color: var(--accent);
+}
+
+.f220-fig {
+  margin: 0;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-m, 8px);
+  overflow: hidden;
+  background: var(--panel);
+}
+
+.f220-fig img {
+  display: block;
+  width: 100%;
+  height: auto;
+  max-height: 360px;
+  object-fit: contain;
+  background: var(--surface);
+}
+
+.f220-fig figcaption {
+  padding: var(--sp-1, 6px) var(--sp-3, 10px);
+  font-size: var(--fs-xs, 0.72rem);
+  color: var(--muted);
+  border-top: 1px solid var(--line);
+}
+
+.f220-body {
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-2, 8px);
+  font-size: var(--fs-s, 0.85rem);
+  line-height: 1.55;
+  color: var(--ink);
+}
+
+.f220-body h2 {
+  margin: var(--sp-3, 10px) 0 0;
+  font-size: var(--fs-m, 0.96rem);
+  font-weight: 700;
+  color: var(--ink);
+}
+
+.f220-body h3 {
+  margin: var(--sp-2, 6px) 0 0;
+  font-size: var(--fs-s, 0.86rem);
+  font-weight: 700;
+  color: var(--ink);
+}
+
+.f220-body p {
+  margin: 0;
+}
+
+.f220-body ol,
+.f220-body ul {
+  margin: 0;
+  padding-left: var(--sp-5, 20px);
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-1, 5px);
+}
+
+.f220-body code {
+  font-family: var(--mono, monospace);
+  font-size: var(--fs-xs, 0.78rem);
+  padding: 1px 4px;
+  border-radius: var(--radius-s, 4px);
+  background: var(--panel);
+  border: 1px solid var(--line);
+}
+
+.f220-table-wrap {
+  width: 100%;
+  overflow-x: auto;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-s, 6px);
+}
+
+.f220-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: var(--fs-xs, 0.78rem);
+}
+
+.f220-table th,
+.f220-table td {
+  padding: var(--sp-2, 6px) var(--sp-2, 8px);
+  text-align: left;
+  border-bottom: 1px solid var(--line);
+  vertical-align: top;
+}
+
+.f220-table th {
+  background: var(--panel);
+  font-weight: 600;
+  color: var(--ink);
+}
+
+.f220-empty {
+  font-size: var(--fs-s, 0.82rem);
+  color: var(--muted);
+  padding: var(--sp-2, 8px);
+}
+
+@media (max-width: 720px) {
+  .f220 {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: auto minmax(0, 1fr);
+  }
+  .f220-side {
+    border-right: none;
+    border-bottom: 1px solid var(--line);
+    max-height: 210px;
+  }
+  .f220-main {
+    padding: var(--sp-3, 12px);
+  }
+}
