@@ -29,7 +29,8 @@ Hard constraints:
 | **S02** | `project/S02-data-table-and-toolbar.dc.html` | Activity Table (`#tab=data`) | `CSP05`, `CSP06`, `CSP07`, `CSP08` | **Option A — Single-Row Toolbar + Role Column Presets** | Collapses 97 px of wrapped controls into one 36 px bar and raises row height from 25 px to 32 px while keeping `P6 Progress` and `PERT & Crash` 1 click apart. |
 | **S03** | `project/S03-activity-inspector.dc.html` | Activity Inspector (`U04` docked & floating) | `CSP09`, `CSP10`, `CSP11`, `CSP12` | **Option A — 5 Named Sections + Counted Advanced Disclosure** | Replaces 10 fragmented/duplicate cards with 5 planner-native sections (`Overview / Dates / Relationships / Resources / Progress`) plus a counted `Advanced (Codes · UDFs · P6)` header so nothing disappears. |
 | **S04** | `project/S04-unified-status-and-mobile.dc.html` | Status Bar (`.gt-foot` / `.dta-foot`) & Mobile (`390×844`) | `CSP13`, `CSP14` | **Option A — 3-Metric Persistent Status Strip** | Puts `Data Date` (clickable → `F218`), `Project Finish`, and `Critical Count` (clickable → critical filter) in the exact same position on both Gantt and Data tabs, with 0 overflow at `390×844`. |
-| **S05** | `project/S05-report-and-ribbon-clarity.dc.html` | Report Tab (`Reports.jsx`) & Ribbon Labels (Aside S5/S6) | `CSP16`, `CSP17` | **Option A — 2-Column Report + Aligned Plain Labels** | Brings `Recent exports` above the fold (`y=180` vs `y=1161`) and aligns Plan/Schedule/Analyse/Assist labels with real destinations + defines SolvaHealth inline. |
+| **S05** | `project/S05-report-and-ribbon-clarity.dc.html` | Report Tab (`Reports.jsx`) & Classic Menubar / SolvaHealth (Aside S5/S6) | `CSP16`, `CSP17` | **Option A — 2-Column Report + Classic Menubar** | Brings `Recent exports` above the fold (`y=180` vs `y=1161`) and aligns classic menubar + defines SolvaHealth inline. |
+| **S06** | `project/S06-planner-workflow-bar.dc.html` | Planner Workflow Bar (`ol.sp-stl`) + `Old UI / New UI` Toggle (`1440×900` & `390×844`) | `CSP18`–`CSP21` | **Option A — Full-Width Numbered Stages (`ol.sp-stl`)** | Gives planners a 01→07 end-to-end roadmap with live schedule status directly below the full classic menubar + labelled toolbar + persistent `Old UI / New UI` toggle. |
 
 ---
 
@@ -53,4 +54,8 @@ Hard constraints:
 | `CSP14` | `S04` | `partial` | Responsive `390×844` mobile layout for Gantt & Data with `0` horizontal overflow and `>= 36 px` touch targets. |
 | `CSP15` | `S01` | `new` | **Aside S2:** Surface `Baseline (F209)`, `Update Progress (F218)`, and `Look-Ahead` directly in a visible `Track` zone on the Gantt toolbar (zero hidden behind "More"). |
 | `CSP16` | `S05` | `new` | **Aside S5:** Move `Recent exports` above the fold (`y <= 260`) on the Report tab beside Print Preview / PDF / XER / Excel. |
-| `CSP17` | `S05` | `new` | **Aside S6:** Align ribbon tab labels (`Plan/Schedule/Analyse/Assist`) with their real destinations (`Projects & Data / Gantt & Schedule / Schedule Health (DCMA) / AI Assistant`) and define `SolvaHealth` in one plain-English line. |
+| `CSP17` | `S05` | `new` | **Aside S6:** Align classic menubar/toolbar labels with their real destinations and define `SolvaHealth` in one plain-English line. |
+| `CSP18` | `S06` | `new` | Spekin Milestonium-style 7-stage Planner Workflow Bar (`ol.sp-stl`: `01 Set up/Import` → `07 Reports`) with live status lines and in-place tab/selection restoration. |
+| `CSP19` | `S06` | `partial` | Preserve classic full 10-menu desktop menubar (`File..Help`) + full labelled desktop toolbar above the workflow bar (aligned with `simplify-nav` Option E). |
+| `CSP20` | `S06` | `new` | Responsive `390×844` horizontally scrollable workflow bar with `>= 44 px` touch targets and `0` horizontal overflow. |
+| `CSP21` | `S06` | `new` | Persistent in-app `Old UI / New UI` toggle + quick `Feedback` link (`F204`) in chrome so users can compare both UIs while Old UI stays 100% working. |
