@@ -9,7 +9,7 @@ export const TASK_GUIDES = [
     short: 'Modes, menus, Ctrl+K, F-numbers',
     category: 'Start',
     screenshot: 'guide-01-getting-started.webp',
-    screens: ['F202', 'F203', 'F220', 'F28', 'F92', 'F102'],
+    screens: ['F202', 'F203', 'F220', 'F221', 'F28', 'F92', 'F102'],
     keywords: ['start', 'getting started', 'simple', 'modern', 'classic', 'p6', 'mode', 'menu', 'ctrl+k', 'search', 'f-number', 'help'],
   },
   {

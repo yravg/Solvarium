@@ -1,0 +1,149 @@
+import React, { useEffect, useState } from 'react';
+import { LEARN_LESSONS } from '../../learn/learnCheckers.js';
+import {
+  LEARN_EVENT,
+  readLearnProgress,
+  learnProgressSummary,
+  resetLessonProgress,
+} from '../../learn/learnStore.js';
+import { launchLearnLesson } from '../../learn/LearnLessonHost.jsx';
+import { lt } from '../../learn/learnI18n.js';
+import { injectCss } from './injectCss.js';
+import css from './f221.css?inline';
+
+injectCss('f221', css);
+
+export default function F221Window({ api, props }) {
+  const app = api && api.app;
+  const [progress, setProgress] = useState(() => readLearnProgress());
+  const [filter, setFilter] = useState('all');
+
+  useEffect(() => {
+    const onChange = () => setProgress(readLearnProgress());
+    window.addEventListener(LEARN_EVENT, onChange);
+    return () => window.removeEventListener(LEARN_EVENT, onChange);
+  }, []);
+
+  useEffect(() => {
+    if (props && props.lesson && app) {
+      launchLearnLesson(app, props.lesson);
+    }
+  }, [props && props.lesson]);
+
+  const summary = learnProgressSummary(progress);
+  const doneCount = summary.doneCount;
+  const todoCount = summary.total - doneCount;
+
+  const visible = LEARN_LESSONS.filter((lesson) => {
+    const isDone = Boolean(progress.completed && progress.completed[lesson.id]);
+    if (filter === 'done') return isDone;
+    if (filter === 'todo') return !isDone;
+    return true;
+  });
+
+  const handleStart = (lessonId) => {
+    if (!app) return;
+    launchLearnLesson(app, lessonId);
+    if (api && typeof api.close === 'function') {
+      api.close();
+    }
+  };
+
+  return (
+    <div className="f221" data-testid="f221">
+      <header className="f221-hero">
+        <div className="f221-hero-main">
+          <div className="f221-kicker">{lt('learn.sandbox_badge')}</div>
+          <h2 className="f221-title">{lt('learn.screen_title')}</h2>
+          <p className="f221-sub">{lt('learn.screen_sub')}</p>
+        </div>
+        <div className="f221-prog-box" data-testid="f221-progress">
+          <div className="f221-prog-row">
+            <strong>{lt('learn.progress_summary', { done: summary.doneCount, total: summary.total })}</strong>
+            <span>{`${summary.pct}%`}</span>
+          </div>
+          <div className="f221-bar" aria-hidden="true">
+            <div className="f221-bar-fill" style={{ width: `${summary.pct}%` }} />
+          </div>
+        </div>
+      </header>
+
+      <div className="f221-filters" role="group" aria-label="Filter practice lessons">
+        {[
+          ['all', lt('learn.filter_all', { n: summary.total })],
+          ['todo', lt('learn.filter_todo', { n: todoCount })],
+          ['done', lt('learn.filter_done', { n: doneCount })],
+        ].map(([k, label]) => (
+          <button
+            key={k}
+            type="button"
+            className={'f221-filter' + (filter === k ? ' on' : '')}
+            aria-pressed={filter === k ? 'true' : 'false'}
+            data-testid={'f221-filter-' + k}
+            onClick={() => setFilter(k)}
+          >
+            {label}
+          </button>
+        ))}
+      </div>
+
+      <div className="f221-grid" data-testid="f221-grid">
+        {visible.map((lesson) => {
+          const isDone = Boolean(progress.completed && progress.completed[lesson.id]);
+          const startedStep = progress.stepByLesson && typeof progress.stepByLesson[lesson.id] === 'number';
+          const badgeText = isDone
+            ? lt('learn.badge_done')
+            : startedStep
+              ? lt('learn.badge_in_progress')
+              : lt('learn.badge_new');
+          const ctaText = isDone
+            ? lt('learn.btn_replay')
+            : startedStep
+              ? lt('learn.btn_continue')
+              : lt('learn.btn_start');
+
+          return (
+            <article
+              key={lesson.id}
+              className={'f221-card' + (isDone ? ' is-done' : '')}
+              data-testid={'f221-lesson-' + lesson.id}
+            >
+              <div className="f221-card-top">
+                <span className="f221-num">{`#${lesson.order}`}</span>
+                <span className="f221-min">{lt('learn.minutes', { m: lesson.minutes })}</span>
+                <span
+                  className={'f221-badge' + (isDone ? ' done' : startedStep ? ' wip' : '')}
+                  data-testid={'f221-badge-' + lesson.id}
+                >
+                  {isDone ? '✓ ' : ''}{badgeText}
+                </span>
+              </div>
+              <h3 className="f221-card-title">{lt(lesson.titleKey)}</h3>
+              <p className="f221-card-sub">{lt(lesson.subKey)}</p>
+              <div className="f221-card-foot">
+                <button
+                  type="button"
+                  className="f221-start"
+                  data-testid={'f221-start-' + lesson.id}
+                  onClick={() => handleStart(lesson.id)}
+                >
+                  {ctaText}
+                </button>
+                {isDone ? (
+                  <button
+                    type="button"
+                    className="f221-reset"
+                    data-testid={'f221-reset-' + lesson.id}
+                    onClick={() => resetLessonProgress(lesson.id)}
+                  >
+                    {lt('learn.btn_reset')}
+                  </button>
+                ) : null}
+              </div>
+            </article>
+          );
+        })}
+      </div>
+    </div>
+  );
+}

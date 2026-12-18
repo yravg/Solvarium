@@ -1,0 +1,209 @@
+/* F221 Practice Lessons (Learn Mode) — Solvarium CSS tokens only. */
+
+.f221 {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  padding: 16px;
+  height: 100%;
+  overflow-y: auto;
+  background: var(--surface);
+  color: var(--ink);
+  font-family: var(--font-sans);
+  box-sizing: border-box;
+}
+
+.f221-hero {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 14px;
+  padding: 14px 16px;
+  background: var(--panel);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-l);
+}
+
+.f221-hero-main {
+  flex: 1 1 320px;
+  min-width: 0;
+}
+
+.f221-kicker {
+  display: inline-block;
+  font-size: var(--fs-xs);
+  font-weight: 600;
+  padding: 2px 8px;
+  border-radius: var(--radius-s);
+  background: var(--accent-soft);
+  color: var(--accent-ink);
+  margin-bottom: 6px;
+}
+
+.f221-title {
+  margin: 0 0 4px;
+  font-size: var(--fs-l);
+  font-weight: 700;
+  color: var(--ink-2);
+}
+
+.f221-sub {
+  margin: 0;
+  font-size: var(--fs-s);
+  color: var(--ink-line-2);
+  line-height: 1.45;
+}
+
+.f221-prog-box {
+  flex: 0 1 240px;
+  min-width: 200px;
+  padding: 10px 12px;
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-m);
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.f221-prog-row {
+  display: flex;
+  justify-content: space-between;
+  font-size: var(--fs-xs);
+  color: var(--ink-2);
+}
+
+.f221-bar {
+  height: 7px;
+  border-radius: var(--radius-s);
+  background: var(--line);
+  overflow: hidden;
+}
+
+.f221-bar-fill {
+  height: 100%;
+  background: var(--ok);
+  transition: width 0.2s ease;
+}
+
+.f221-filters {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.f221-filter {
+  padding: 5px 10px;
+  font-size: var(--fs-xs);
+  font-weight: 600;
+  border: 1px solid var(--line-2);
+  border-radius: var(--radius-s);
+  background: var(--card);
+  color: var(--ink-line-2);
+  cursor: pointer;
+}
+
+.f221-filter.on {
+  background: var(--accent-soft);
+  border-color: var(--accent);
+  color: var(--accent-ink);
+}
+
+.f221-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
+  gap: 12px;
+}
+
+.f221-card {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 14px;
+  background: var(--card);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-m);
+}
+
+.f221-card.is-done {
+  border-color: var(--ok);
+}
+
+.f221-card-top {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: var(--fs-xs);
+}
+
+.f221-num {
+  font-weight: 700;
+  color: var(--accent-ink);
+}
+
+.f221-min {
+  color: var(--ink-line-2);
+}
+
+.f221-badge {
+  margin-left: auto;
+  padding: 2px 7px;
+  border-radius: var(--radius-s);
+  background: var(--panel);
+  color: var(--ink-line-2);
+  font-weight: 600;
+}
+
+.f221-badge.done {
+  background: var(--ok-soft);
+  color: var(--ok);
+}
+
+.f221-badge.wip {
+  background: var(--accent-soft);
+  color: var(--accent-ink);
+}
+
+.f221-card-title {
+  margin: 0;
+  font-size: var(--fs-m);
+  font-weight: 600;
+  color: var(--ink-2);
+}
+
+.f221-card-sub {
+  margin: 0;
+  font-size: var(--fs-s);
+  color: var(--ink-line-2);
+  line-height: 1.4;
+  flex: 1;
+}
+
+.f221-card-foot {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-top: 4px;
+}
+
+.f221-start {
+  padding: 6px 12px;
+  font-size: var(--fs-xs);
+  font-weight: 600;
+  border-radius: var(--radius-s);
+  border: 1px solid var(--accent);
+  background: var(--accent);
+  color: var(--surface);
+  cursor: pointer;
+}
+
+.f221-reset {
+  padding: 6px 10px;
+  font-size: var(--fs-xs);
+  border-radius: var(--radius-s);
+  border: 1px solid var(--line-2);
+  background: transparent;
+  color: var(--ink-line-2);
+  cursor: pointer;
+}
