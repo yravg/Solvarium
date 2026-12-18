@@ -26,6 +26,7 @@ import { IMPORT_CODES, isImportError } from '../io/importError.js';
 import { bestEffort } from '../util/safe.js';
 import { validateProject, issueLines } from '../engine/validate.js';
 import { downloadFile } from '../util/download.js';
+import { normalizeWarnings, buildSkippedAndChanged, buildImportLogText, buildImportErrorSummary } from '../io/importSummary.js';
 
 export function importedProjectName(project, meta, filename) {
   const root = String((project && project.wbsRootName) || '').trim();
@@ -97,6 +98,7 @@ export const ioActions = {
     try { err = await this.importFileCore(file, opts); } finally { wsJobs.done(jid); }
     if (home) { if (err && typeof err === 'string') homeFail(err); else this.setState({ homeImport: null }); }
     else if (err && typeof err === 'string' && this.toastError) this.toastError(trWs('ws.act.failed_import', { name }), { details: err, retry: () => this.importFile(file, opts) });
+    if (!home && err && typeof err === 'string') this.setState({ importSummary: buildImportErrorSummary(name, err, { size }), importPanel: true });
     return err;
   },
   async importFileCore(file, opts) {
@@ -143,7 +145,6 @@ export const ioActions = {
       if (opts && opts.preview) return void this.setState({ importError: '', importPreview: { kind, name, project, meta, file, opts, load } });
       load();
     } catch (err) {
-      console.warn('import failed', err);
       const msg = name + ': ' + (err && err.message || String(err));
       this.setState({ importError: msg });
       return msg;
@@ -215,14 +216,21 @@ export const ioActions = {
     const skipped = Array.isArray(m.skipped) ? m.skipped.length : 0;
     const leads = project.activities.reduce((n, a) => n + (a.preds || []).filter(p => (p.lag || 0) < 0).length, 0);
     const calLine = cals.map(c => (c.name || c.id) + (c.hoursPerDay ? ' ' + c.hoursPerDay + 'h' : '') + ' ' + (c.week || []).filter(Boolean).length + 'd/wk').slice(0, 6).join(' · ') + (cals.length > 6 ? ' · +' + (cals.length - 6) : '');
-    return {
+    const projTotal = Array.isArray(m.projects) && m.projects.length ? m.projects.length : 1;
+    const projLabel = projTotal > 1 ? `1 of ${projTotal}` + (m.projShortName ? ` (${m.projShortName})` : '') : '1' + (m.projShortName ? ` (${m.projShortName})` : '');
+    const changes = buildSkippedAndChanged(kind, project, m);
+    const warningItems = normalizeWarnings(warnings, m.diagnostics);
+    const summary = {
+      status: 'ok',
       kind, name, parseMs: m.parseMs || 0,
+      encoding: m.encoding ? m.encoding.encoding : null,
       rows: [
+        ['Projects', projLabel],
+        ['WBS nodes', String(wbsSet.size)],
         ['Activities', project.activities.length + (m.tasks && m.tasks.byStatus ? '  (' + Object.entries(m.tasks.byStatus).map(([k, v]) => k.replace('TK_', '') + ' ' + v).join(', ') + ')' : '')],
         ['Relationships', String(nLinks) + (leads ? ' · ' + leads + ' leads' : '')],
         ['Resources', String(project.resources.length)],
-        ['Calendars', cals.length + ' — ' + calLine],
-        ['WBS nodes', String(wbsSet.size)],
+        ['Calendars', cals.length + (calLine ? ' — ' + calLine : '')],
         ['Data date', m.dataDate || m.curTime || '—'],
         ['Day 0', m.day0 || '—'],
         ['CPM makespan', cpm ? cpm.makespan + ' d' : '—'],
@@ -238,10 +246,14 @@ export const ioActions = {
         m.linked ? (m.promotedLinks || []).length + ' cross-vessel links applied'
           : m.suggestedLinks && m.suggestedLinks.length ? m.suggestedLinks.length + ' cross-vessel links suggested' : null,
       ].filter(Boolean),
+      changes,
+      warningItems,
       warnings,
       action: kind === 'XLSX' && m.suggestedLinks && m.suggestedLinks.length ? (m.linked ? 'Unlink vessel handoffs' : 'Link ' + m.suggestedLinks.length + ' vessel handoffs') : null,
-      ...((kind === 'SPJ' || kind === 'XER') && m.dataDateCheck && m.dataDateCheck.issue ? { action: tr('import.dd_use_latest', { d: new Date(m.dataDateCheck.latestActual).toISOString().slice(0, 16).replace('T', ' ') }), actionKind: 'dataDate', actionTitle: tr(kind === 'XER' ? 'import.dd_use_latest_xer' : 'import.dd_use_latest_spj') } : {}), // audit v2 B1: the latest actual on offer
+      ...((kind === 'SPJ' || kind === 'XER') && m.dataDateCheck && m.dataDateCheck.issue ? { action: tr('import.dd_use_latest', { d: new Date(m.dataDateCheck.latestActual).toISOString().slice(0, 16).replace('T', ' ') }), actionKind: 'dataDate', actionTitle: tr(kind === 'XER' ? 'import.dd_use_latest_xer' : 'import.dd_use_latest_spj') } : {}),
     };
+    summary.logText = buildImportLogText(summary);
+    return summary;
   },
   // The import panel's action button: the data date offer (audit v2 B1) or the workbook relink
   importAction() {

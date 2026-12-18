@@ -3,7 +3,7 @@
 // Throws an Error with a plain-language message; a workbook with no known layout throws ImportError NO_TASK_TABLE (io/importError.js)
 // with detail { buf, sheet }, so a caller can map its columns (AI mapping, the wizard's column mapper). Callers branch on the code, never
 // on the message. PSPLIB .sm text is returned as { kind: 'SM', text } for the caller's own loader.
-import { decodeXERBytes, xerToProject, writeXER } from './xer.js';
+import { decodeXERBytesWithInfo, xerToProject, writeXER } from './xer.js';
 import { applyW4Import } from './p6Memo.js';
 import { p6xmlToProject } from './p6xml.js';
 import { mspxmlToProject, isMSPXML } from './mspxml.js';
@@ -89,11 +89,21 @@ export function completeRead(kind, { project, meta }, extra = {}) {
 
 function readXml(bytes) {
   // P6 XML or MS Project XML: mapped onto XER tables, so parity and write-back read it like an XER (F04)
-  const text = new TextDecoder('utf-8').decode(bytes).replace(/^﻿/, '');
+  let text, encInfo = { encoding: 'utf-8', fallback: false, replacementChars: 0 };
+  try {
+    text = new TextDecoder('utf-8', { fatal: true }).decode(bytes).replace(/^\uFEFF/, '');
+  } catch (_) {
+    text = new TextDecoder('windows-1252').decode(bytes).replace(/^\uFEFF/, '');
+    encInfo = { encoding: 'windows-1252', fallback: true, replacementChars: (text.match(/\uFFFD/g) || []).length };
+  }
   const bad = xmlProblem(text);
   if (bad) throw new Error(bad);
   const msp = isMSPXML(text.slice(0, 4096));
   const { project, meta, px } = msp ? mspxmlToProject(text, {}) : p6xmlToProject(text, {});
+  if (encInfo.fallback) {
+    meta.encoding = encInfo;
+    (meta.warnings ||= []).unshift(`File was not valid UTF-8; decoded using ${encInfo.encoding}` + (encInfo.replacementChars ? ` (${encInfo.replacementChars} unrecognized character(s) replaced)` : ''));
+  }
   return [msp ? 'MSPXML' : 'P6XML', { project, meta }, { xerText: writeXER(px) }];
 }
 
@@ -107,7 +117,7 @@ const READERS = {
     if (isRecipeMatrix(rows[0])) return ['XLSX', recipeProject(parseRecipeMatrix(rows, []), { name: opts.name || 'Recipe Matrix' }), { buf: csvToWorkbook(buf), layout: 'recipes' }];
     return READERS.XLSX(bytes, csvToWorkbook(buf), opts);
   },
-  XER: (bytes, buf, opts) => { const xerText = decodeXERBytes(bytes); return ['XER', applyW4Import(xerToProject(xerText, opts.projId != null ? { projId: opts.projId } : {}), xerText), { xerText }]; },
+  XER: (bytes, buf, opts) => { const encInfo = decodeXERBytesWithInfo(bytes); const xerText = encInfo.text; return ['XER', applyW4Import(xerToProject(xerText, { ...(opts.projId != null ? { projId: opts.projId } : {}), encodingInfo: encInfo }), xerText), { xerText }]; },
   P6XML: readXml, MSPXML: readXml,
   MPP: (bytes, buf, opts) => ['MPP', mppToProject(bytes, { name: opts.name || '' }), {}],
   SPJ: (bytes, buf, opts) => {

@@ -29,20 +29,83 @@ import { deriveDemand } from './assignments.js';
 import { bestEffort } from '../util/safe.js';
 
 // ------------------------------------------------------------ encoding
-export function decodeXERBytes(bytes, encoding) {
+export function decodeXERBytesWithInfo(bytes, encoding) {
   const u8 = bytes instanceof Uint8Array ? bytes : new Uint8Array(bytes);
-  if (encoding) return new TextDecoder(encoding).decode(u8);
-  try { return new TextDecoder('utf-8', { fatal: true }).decode(u8); } catch (e) { bestEffort('xer utf-8 probe')(e); }
+  const countBad = (s) => (s.match(/\uFFFD/g) || []).length;
+  if (encoding) {
+    const text = new TextDecoder(encoding).decode(u8);
+    return { text, encoding, fallback: false, replacementChars: countBad(text) };
+  }
+  try {
+    const text = new TextDecoder('utf-8', { fatal: true }).decode(u8);
+    return { text, encoding: 'utf-8', fallback: false, replacementChars: 0 };
+  } catch (e) { bestEffort('xer utf-8 probe')(e); }
   const dec = (enc) => { try { return new TextDecoder(enc).decode(u8); } catch (_) { return null; } };
   const c1252 = dec('windows-1252'), c1251 = dec('windows-1251'), gb = dec('gb18030');
   const bad = (s) => (s.match(/[\uFFFD\u0080-\u009F]/g) || []).length;
   const cyr = c1251 ? (c1251.match(/[\u0400-\u04FF]/g) || []).length : 0;
   const latRun = c1252 ? (c1252.match(/[\u00C0-\u00FF]{4,}/g) || []).length : 0;
   // cp1251: Cyrillic words decode as runs of accented Latin under cp1252 (rare in real text)
-  if (c1251 && cyr >= 8 && latRun >= 2 && bad(c1251) <= bad(c1252)) return c1251;
+  if (c1251 && cyr >= 8 && latRun >= 2 && bad(c1251) <= bad(c1252)) return { text: c1251, encoding: 'windows-1251', fallback: true, replacementChars: countBad(c1251) };
   // gb18030: only when cp1252 shows many C1/undefined bytes and GB gives CJK
-  if (gb && c1252 && bad(c1252) > 8 && (gb.match(/[\u4E00-\u9FFF]/g) || []).length >= 4) return gb;
-  return c1252 || c1251 || new TextDecoder('utf-8').decode(u8);
+  if (gb && c1252 && bad(c1252) > 8 && (gb.match(/[\u4E00-\u9FFF]/g) || []).length >= 4) return { text: gb, encoding: 'gb18030', fallback: true, replacementChars: countBad(gb) };
+  if (c1252) return { text: c1252, encoding: 'windows-1252', fallback: true, replacementChars: countBad(c1252) };
+  if (c1251) return { text: c1251, encoding: 'windows-1251', fallback: true, replacementChars: countBad(c1251) };
+  const text = new TextDecoder('utf-8').decode(u8);
+  return { text, encoding: 'utf-8-lossy', fallback: true, replacementChars: countBad(text) };
+}
+export function decodeXERBytes(bytes, encoding) {
+  return decodeXERBytesWithInfo(bytes, encoding).text;
+}
+
+const KNOWN_XER_TABLES_JS = new Set([
+  'CURRTYPE', 'FINTMPL', 'NONWORK', 'OBS', 'UDFTTYPE', 'UDFTYPE', 'ACCOUNT', 'MEMOTYPE',
+  'PROJWBS', 'PROJECT', 'CALENDAR', 'SCHEDOPTIONS', 'RSRC', 'RSRCRATE', 'RSRCCURVDATA',
+  'ACTVTYPE', 'ACTVCODE', 'TASK', 'TASKPRED', 'TASKRSRC', 'TASKACTV', 'TASKMEMO',
+  'TASKFIN', 'TRSRCFIN', 'PROJCOST', 'WBSMEMO', 'UDFVALUE', 'FINDATES', 'PHASE',
+  'ROLE', 'ROLERATE', 'RSRCROLE',
+]);
+const KNOWN_XER_COLS_JS = {
+  PROJECT: new Set(['proj_id', 'fy_start_month_num', 'rsrc_self_add_flag', 'allow_complete_flag', 'rsrc_multi_assign_flag', 'checkout_flag', 'project_flag', 'step_complete_flag', 'cost_qty_recalc_flag', 'batch_sum_flag', 'name_sep_char', 'def_complete_pct_type', 'proj_short_name', 'acct_id', 'orig_proj_id', 'source_proj_id', 'base_type_id', 'clndr_id', 'sum_base_proj_id', 'task_code_base', 'task_code_step', 'priority_num', 'wbs_max_sum_level', 'strgy_priority_num', 'last_checksum', 'critical_drtn_hr_cnt', 'def_cost_per_qty', 'last_recalc_date', 'plan_start_date', 'plan_end_date', 'scd_end_date', 'add_date', 'last_tasksum_date', 'fcst_start_date', 'def_duration_type', 'task_code_prefix', 'guid', 'def_qty_type', 'add_by_name', 'web_local_root_path', 'proj_url', 'def_rate_type', 'add_act_remain_flag', 'act_this_per_link_flag', 'def_task_type', 'act_pct_link_flag', 'critical_path_type', 'task_code_prefix_flag', 'def_rollup_dates_flag', 'use_project_baseline_flag', 'rem_target_link_flag', 'reset_planned_flag', 'allow_neg_act_flag', 'sum_assign_level', 'last_fin_dates_id', 'fintmpl_id', 'last_baseline_update_date', 'cr_external_key', 'apply_actuals_date', 'location_id', 'loaded_scope_level', 'export_flag', 'new_fin_dates_id', 'baselines_to_export', 'baseline_names_to_export', 'next_data_date', 'close_period_flag', 'sum_refresh_date', 'trsrcsum_loaded', 'sumtask_loaded']),
+  TASK: new Set(['task_id', 'proj_id', 'wbs_id', 'clndr_id', 'phys_complete_pct', 'rev_fdbk_flag', 'est_wt', 'lock_plan_flag', 'auto_compute_act_flag', 'complete_pct_type', 'task_type', 'duration_type', 'status_code', 'task_code', 'task_name', 'rsrc_id', 'total_float_hr_cnt', 'free_float_hr_cnt', 'remain_drtn_hr_cnt', 'act_work_qty', 'remain_work_qty', 'target_work_qty', 'target_drtn_hr_cnt', 'target_equip_qty', 'act_equip_qty', 'remain_equip_qty', 'cstr_date', 'act_start_date', 'act_end_date', 'late_start_date', 'late_end_date', 'expect_end_date', 'early_start_date', 'early_end_date', 'restart_date', 'reend_date', 'target_start_date', 'target_end_date', 'rem_late_start_date', 'rem_late_end_date', 'cstr_type', 'priority_type', 'suspend_date', 'resume_date', 'float_path', 'float_path_order', 'guid', 'tmpl_guid', 'cstr_date2', 'cstr_type2', 'driving_path_flag', 'act_this_per_work_qty', 'act_this_per_equip_qty', 'external_early_start_date', 'external_late_end_date', 'create_date', 'update_date', 'create_user', 'update_user', 'location_id', 'crt_path_num']),
+  CALENDAR: new Set(['clndr_id', 'default_flag', 'clndr_name', 'proj_id', 'base_clndr_id', 'last_chng_date', 'clndr_type', 'day_hr_cnt', 'week_hr_cnt', 'month_hr_cnt', 'year_hr_cnt', 'rsrc_private', 'clndr_data']),
+  TASKPRED: new Set(['task_pred_id', 'task_id', 'pred_task_id', 'proj_id', 'pred_proj_id', 'pred_type', 'lag_hr_cnt', 'comments', 'float_path', 'aref', 'arls']),
+  PROJWBS: new Set(['wbs_id', 'proj_id', 'obs_id', 'seq_num', 'est_wt', 'proj_node_flag', 'sum_data_flag', 'status_code', 'wbs_short_name', 'wbs_name', 'phase_id', 'parent_wbs_id', 'ev_user_pct', 'ev_etc_user_value', 'orig_cost', 'indep_remain_total_cost', 'ann_dscnt_rate_pct', 'dscnt_period_type', 'indep_remain_work_qty', 'anticip_start_date', 'anticip_end_date', 'ev_compute_type', 'ev_etc_compute_type', 'guid', 'tmpl_guid', 'plan_open_state']),
+};
+
+function xerDiagnosticsFallback(text) {
+  const s = String(text || '').replace(/^\uFEFF/, '');
+  const lines = s.split(/\r?\n/);
+  let hasEnd = false, cur = null;
+  const tables = [];
+  for (const raw of lines) {
+    if (!raw) continue;
+    if (raw === '%E') { hasEnd = true; break; }
+    if (raw.startsWith('%T\t')) { cur = { name: raw.slice(3).trim(), fields: [], rows: [] }; tables.push(cur); }
+    else if (raw.startsWith('%F\t') && cur) cur.fields = raw.slice(3).split('\t').map(f => f.trim());
+    else if (raw.startsWith('%R\t') && cur) cur.rows.push(raw.slice(3).split('\t'));
+  }
+  const diags = [];
+  const hasTbl = (n) => tables.some(t => t.name === n);
+  if (!hasEnd) diags.push({ severity: 'warning', code: 'XER_MISSING_END_MARKER', table: null, rowIndex: null, message: 'XER file is missing the trailing %E end marker (file may be truncated).', repairable: true, suggestion: 'Re-export the schedule from Primavera P6 (File -> Export -> Primavera PM XER) and confirm the export completes.' });
+  if (!hasTbl('CALENDAR')) diags.push({ severity: 'warning', code: 'XER_MISSING_CALENDAR_TABLE', table: 'CALENDAR', rowIndex: null, message: 'XER file has no CALENDAR table; a default 5-day 8h/day calendar will be assumed.', repairable: false, suggestion: 'Review and assign project calendars in Calendars (F05) after import, or re-export with calendars included.' });
+  for (const t of tables) {
+    if (!KNOWN_XER_TABLES_JS.has(t.name)) {
+      diags.push({ severity: 'info', code: 'XER_UNKNOWN_TABLE_PRESERVED', table: t.name, rowIndex: null, message: `Unknown table ${t.name} (${t.rows.length} row(s)) preserved verbatim.`, repairable: false, suggestion: 'No action needed: unknown P6 tables are kept intact when you export back to XER.' });
+    } else if (KNOWN_XER_COLS_JS[t.name]) {
+      const unk = t.fields.filter(f => f && !KNOWN_XER_COLS_JS[t.name].has(f));
+      if (unk.length) {
+        const sample = unk.slice(0, 5).join(', ') + (unk.length > 5 ? ` (+${unk.length - 5} more)` : '');
+        diags.push({ severity: 'info', code: 'XER_UNKNOWN_COLUMN_PRESERVED', table: t.name, rowIndex: null, message: `Table ${t.name} has ${unk.length} unknown field(s) preserved verbatim: ${sample}.`, repairable: false, suggestion: 'Extra fields are kept on XER round-trip; map any custom data to User Fields (F49) if you need to edit or filter it.' });
+      }
+    }
+    if (t.fields.length > 1) {
+      let shortCount = 0, firstShort = null;
+      for (let i = 0; i < t.rows.length; i++) if (t.rows[i].length < t.fields.length) { shortCount++; if (firstShort == null) firstShort = i; }
+      if (shortCount) diags.push({ severity: 'warning', code: 'XER_TRUNCATED_ROW', table: t.name, rowIndex: firstShort, message: `Table ${t.name} has ${shortCount} row(s) with fewer columns than its %F header (possible truncation).`, repairable: true, suggestion: 'Missing trailing columns were read as blank; check the last activities in Gantt or re-export the XER.' });
+    }
+  }
+  return diags;
 }
 
 // ------------------------------------------------------------ generic parser
@@ -188,6 +251,19 @@ export function xerToProject(textOrParsed, opts = {}) {
   const T = (n) => (px.tables[n] && px.tables[n].rows) || [];
   const warnings = [];
   const warn = (m) => warnings.push(m);
+  const encInfo = opts.encodingInfo || null;
+  if (encInfo && encInfo.fallback) {
+    warn(`File was not valid UTF-8; decoded using ${encInfo.encoding}` + (encInfo.replacementChars ? ` (${encInfo.replacementChars} unrecognized character(s) replaced)` : ''));
+  }
+  let diagnostics = [];
+  if (typeof textOrParsed === 'string') {
+    const rv = engineApi.validateXer(textOrParsed);
+    diagnostics = rv && rv.ok && Array.isArray(rv.diagnostics) ? rv.diagnostics : xerDiagnosticsFallback(textOrParsed);
+    const surfaceCodes = new Set(['XER_MISSING_END_MARKER', 'XER_TRUNCATED_ROW', 'XER_MISSING_CALENDAR_TABLE', 'XER_UNKNOWN_TABLE_PRESERVED', 'XER_UNKNOWN_COLUMN_PRESERVED']);
+    for (const d of diagnostics) {
+      if (surfaceCodes.has(d.code)) warn(d.message);
+    }
+  }
 
   // ---- project selection
   const projRows = T('PROJECT');
@@ -623,7 +699,7 @@ export function xerToProject(textOrParsed, opts = {}) {
     extLinks: { in: external, out: externalOut, projects: [...new Set(extLinks.map(l => l.extProjName || l.extProj))] },
     calendars: Object.values(calInfo).map(c => ({ id: c.id, p6Id: c.p6Id, name: c.name, hoursPerDay: c.hoursPerDay, week: c.week, exceptionsCount: c.exceptionsCount, exceptions: c.exceptions, used: usedCal.has(c.p6Id) })),
     wbs, tasks: { count: activities.length, byStatus, byType, links, unresolvedLinks: unresolved, externalLinks: external, externalOut, duplicateLinks: duplicates },
-    actuals, constraints, p6Dates, taskIdMap: idOf, warnings,
+    actuals, constraints, p6Dates, taskIdMap: idOf, warnings, diagnostics, encoding: encInfo,
     subDay, fractionalUnits: fracUnits, notebooks: nMemo, steps: nSteps,
     ...(acCount ? { actualCost: { source: 'import', total: +acTotal.toFixed(6), activities: acCount, dataDate: isoDT(dataDate) } } : {}),
   };

@@ -78,7 +78,7 @@ export function mspxmlToTables(text) {
   let sumAttrs = 0, resAttrs = 0, badCode = 0;
   const tasks = kidsOf(kid(P, 'Tasks'), 'Task').filter(t => txt(t, 'IsNull') !== '1');
   const parentAt = []; // outline level -> wbs id
-  let baseline = 0, otherBaselines = 0;
+  let baseline = 0, otherBaselines = 0, manualTasks = 0, recurringTasks = 0, splitTasks = 0;
   const leaf = new Set();
   for (const t of tasks) {
     const lvl = txt(t, 'OutlineLevel') === '' ? 1 : +txt(t, 'OutlineLevel'), uid = txt(t, 'UID'); // level 0 = the project summary task (a falsy 0 must not become 1)
@@ -86,6 +86,9 @@ export function mspxmlToTables(text) {
     const parent = parentAt[lvl - 1] || 'W0';
     if (txt(t, 'Summary') === '1') { WBS.push({ wbs_id: 'W' + uid, proj_id: pid, proj_node_flag: 'N', wbs_short_name: txt(t, 'WBS') || txt(t, 'OutlineNumber') || uid, wbs_name: txt(t, 'Name'), parent_wbs_id: parent }); parentAt[lvl] = 'W' + uid; parentAt.length = lvl + 1; sumAttrs += kidsOf(t, 'ExtendedAttribute').length; continue; }
     leaf.add(uid);
+    if (txt(t, 'Manual') === '1') manualTasks++;
+    if (txt(t, 'Recurring') === '1') recurringTasks++;
+    if (kid(t, 'SplitParts')) splitTasks++;
     for (const e of kidsOf(t, 'ExtendedAttribute')) {
       const fid = txt(e, 'FieldID'), v = txt(e, 'Value'), f = UDFT.get(fid), oc = OCT.get(fid); if (v === '') continue;
       if (f) {
@@ -128,6 +131,9 @@ export function mspxmlToTables(text) {
   if (resAttrs) unmapped.add(resAttrs + ' extended attribute value(s) on resources');
   if (badCode) unmapped.add(badCode + ' outline code value(s) not in their code\'s value list (skipped)');
   if (otherBaselines) unmapped.add('baselines 1-10 on ' + otherBaselines + ' activities (only baseline 0 is read, as the baseline start / finish)');
+  if (manualTasks) unmapped.add(manualTasks + ' manually scheduled task(s) (imported as auto-scheduled CPM activities)');
+  if (recurringTasks) unmapped.add(recurringTasks + ' recurring task(s) (imported as standard activities without recurrence rule)');
+  if (splitTasks) unmapped.add(splitTasks + ' split task(s) (imported as continuous durations)');
   const px = { header: { raw: 'ERMHDR\tMSP XML\t\tProject\t\t\t\tMS Project XML\t', version: 'MSP XML ' + (txt(P, 'SaveVersion') || ''), date: '', kind: 'Project', user: '', db: '', dbName: '', product: 'MS Project XML', currency: txt(P, 'CurrencyCode') },
     tables: tables({ CALENDAR: CAL, PROJECT, SCHEDOPTIONS: SCHED, PROJWBS: WBS, RSRC, TASK, TASKPRED: PRED.filter(r => leaf.has(r.pred_task_id)), TASKRSRC: TR, UDFTYPE: [...UDFT.values()], UDFVALUE: UDFV, ACTVTYPE: [...OCT.values()].map(o => o.type), ACTVCODE: ACV, TASKACTV: TAK }) };
   return { px, unmapped: [...unmapped] };

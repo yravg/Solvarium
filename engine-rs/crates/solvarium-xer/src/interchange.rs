@@ -431,6 +431,7 @@ fn validate_p6_xml_node(api: &XmlNode) -> XmlValidation {
                     row_index: Some(idx),
                     message: format!("Duplicate Activity ObjectId \"{oid}\"."),
                     repairable: false,
+                    suggestion: None,
                 });
             }
         }
@@ -451,6 +452,7 @@ fn validate_p6_xml_node(api: &XmlNode) -> XmlValidation {
                         "Relationship references missing activity (pred={pred}, succ={succ})."
                     ),
                     repairable: true,
+                    suggestion: None,
                 });
             }
         }
@@ -481,6 +483,7 @@ fn validate_p6_xml_node(api: &XmlNode) -> XmlValidation {
                     hits.len()
                 ),
                 repairable: false,
+                suggestion: None,
             });
         }
     }
@@ -512,6 +515,7 @@ fn validate_msp_xml_node(proj: &XmlNode) -> XmlValidation {
                     k.name
                 ),
                 repairable: false,
+                suggestion: None,
             });
         }
     }
@@ -531,6 +535,7 @@ fn validate_msp_xml_node(proj: &XmlNode) -> XmlValidation {
                 row_index: Some(idx),
                 message: format!("Duplicate Task UID \"{uid}\"."),
                 repairable: false,
+                suggestion: None,
             });
         }
     }
@@ -550,6 +555,7 @@ fn validate_msp_xml_node(proj: &XmlNode) -> XmlValidation {
                         t.txt("UID")
                     ),
                     repairable: true,
+                    suggestion: None,
                 });
             }
         }
@@ -654,6 +660,7 @@ pub fn inspect_mpp_bytes(bytes: &[u8]) -> MppProbe {
                 row_index: None,
                 message: "OLE compound file is shorter than 512-byte header.".into(),
                 repairable: false,
+                suggestion: Some("The .mpp file appears truncated; export as MS Project XML (.xml) from Microsoft Project.".into()),
             });
         }
         "mpp-ole"
@@ -667,6 +674,7 @@ pub fn inspect_mpp_bytes(bytes: &[u8]) -> MppProbe {
                 "Not a Microsoft Project .mpp file (expected OLE compound header or MSPDI XML)."
                     .into(),
             repairable: false,
+            suggestion: Some("Open the file in Microsoft Project and save as XML Format (*.xml).".into()),
         });
         "unknown"
     };
