@@ -22,7 +22,10 @@ async function runLocaleDesktop(browser, code) {
   await ctx.addInitScript((loc) => {
     try {
       localStorage.setItem('schedmate_locale', loc);
-      localStorage.removeItem('solv.plannerOnboarding.v1');
+      if (!sessionStorage.getItem('__help_i18n_init')) {
+        sessionStorage.setItem('__help_i18n_init', '1');
+        localStorage.removeItem('solv.plannerOnboarding.v1');
+      }
     } catch { /* ignore */ }
   }, code);
   const page = await ctx.newPage();
@@ -119,7 +122,10 @@ async function runMobile(browser, code) {
   await ctx.addInitScript((loc) => {
     try {
       localStorage.setItem('schedmate_locale', loc);
-      localStorage.removeItem('solv.plannerOnboarding.v1');
+      if (!sessionStorage.getItem('__help_i18n_init')) {
+        sessionStorage.setItem('__help_i18n_init', '1');
+        localStorage.removeItem('solv.plannerOnboarding.v1');
+      }
     } catch { /* ignore */ }
   }, code);
   const page = await ctx.newPage();
