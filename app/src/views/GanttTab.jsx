@@ -20,6 +20,8 @@ import { G } from '../workspace/shell/glyphs.jsx';
 import { Select, Input, Tabs, StatusPill } from '../design/ui';
 import './GanttTab.css';
 import PhoneGanttList from './PhoneGanttList.jsx';
+import CoreStatusStrip from './CoreStatusStrip.jsx';
+import { useUiMode } from '../workspace/shell/useUiMode.js';
 import { getQuick } from '../workspace/logic/quick.js';
 import { normalizeSettings } from '../analysis/gantt/settings.js';
 // A DOM slot that another part of the shell renders (the quick strip row, the ribbon toolbar): found again when that part mounts later or is replaced.
@@ -310,6 +312,7 @@ export default function GanttTab({ v, ctx, app = NO_APP }) {
   const [playOpen, setPlayOpen] = React.useState(false);
   const playing = !!(ctx && ctx.an && ctx.an.timecost && ctx.an.timecost.playing);
   const critPathOn = (v.gtLayoutId || '').startsWith('b:critical');
+  const newUi = useUiMode() === 'new';
   const q = getQuick();
   React.useSyncExternalStore(q.subscribe, q.version, q.version);
   const [revealFlash, setRevealFlash] = React.useState(null);
@@ -388,7 +391,67 @@ export default function GanttTab({ v, ctx, app = NO_APP }) {
   const gs = normalizeSettings((app.state && app.state.gantt) || {});
   const asgTint = (t) => 'color-mix(in srgb, var(' + (t === 'pool' ? '--ok' : '--warn') + ') 15%, var(--panel))'; // W7: crew / resource rows light yellow, skill pools light green
   const tg =(id, on, label, title, onClick) => <button type="button" className={'btn' + (on ? ' on' : '')} aria-pressed={on ? 'true' : 'false'} data-testid={'wq-tg-' + id} title={title} onClick={onClick}>{label}</button>;
-  const tool = (
+  const selRows = newUi ? rows.filter(r => !r.isGroup && !r.isAsg && (r.selected || (selId != null && r.aid === selId))) : [];
+  const tool = newUi ? (
+        <div className="gt-toolbar tool cs-gantt-zones" data-testid="gantt-toolbar" data-screen="S01" data-feature="CSP01" aria-label={v.gtCaption}>
+          {v.gtFocus && v.gtFocus.back ? (
+            <button type="button" className="btn" onClick={v.gtFocus.back.onClick} data-testid="gantt-back-chip">
+              <span aria-hidden="true">←</span> {v.gtFocus.back.label}
+            </button>
+          ) : null}
+          {v.gtFocus ? (
+            <button type="button" className="btn" onClick={v.gtFocus.onClear} data-testid="gantt-focus-chip" title={tr('gantttab.clear_the_filter_and_show_every_activity')}>{tr('gantttab.filter', { v0: v.gtFocus.label || tr('gantttab.selection'), v1: v.gtFocus.n ? (v.gtFocus.n !== v.gtFocus.of ? tr('gantttab.n_of_activities', { n: v.gtFocus.n, of: v.gtFocus.of }) : tr('gantttab.n_activities', { n: v.gtFocus.n })) : tr('gantttab.none_of_ids_are_in_this_project', { of: v.gtFocus.of }) })}{' '}<span aria-hidden="true">✕</span>
+            </button>
+          ) : null}
+          <div className="cs-zone" data-testid="gantt-zone-view" data-feature="CSP01">
+            <span className="cs-zlbl">{tr('ws.cs.zone_view')}</span>
+            <div className="seg" data-testid="gantt-modes">
+              {v.gtModeChips.map(mc => <button key={mc.key} type="button" className={mc.on ? 'on' : ''} data-testid={'gantt-mode-' + mc.key} onClick={mc.onClick} title={mc.reason || mc.label} aria-label={mc.label} aria-pressed={!!mc.on} disabled={!!mc.off}>{MODE_IC[mc.key] ? <G n={MODE_IC[mc.key]} s={14} /> : null}{!inFocus ? <span className="lbl">{mc.label}</span> : null}{mc.lock ? <G n="lock" s={11} /> : null}</button>)}
+            </div>
+            {v.gtActMode && v.gtLayoutPick ? <GanttViewLens v={v} app={app} /> : null}
+          </div>
+          {v.gtActMode ? (
+            <div className="cs-zone" data-testid="gantt-zone-track" data-feature="CSP15">
+              <span className="cs-zlbl">{tr('ws.cs.zone_track')}</span>
+              <button type="button" className="btn" data-testid="gantt-track-baseline" data-feature="CSP15" title={tr('ws.cs.baseline_tip')} onClick={() => app && app.wsOpen && app.wsOpen('F209')}>{tr('ws.cs.baseline')}</button>
+              <button type="button" className="btn cs-btn-pri" data-testid="gantt-track-progress" data-feature="CSP15" title={tr('ws.cs.update_progress_tip')} onClick={() => app && app.wsOpen && app.wsOpen('F218')}>{tr('ws.cs.update_progress')}</button>
+              <button type="button" className="btn" data-testid="gantt-track-lookahead" data-feature="CSP15" title={tr('ws.cs.lookahead_tip')} onClick={() => app && app.wsOpen && app.wsOpen('F218')}>{tr('ws.cs.lookahead')}</button>
+            </div>
+          ) : null}
+          {v.gtActMode ? (
+            <div className="cs-zone" data-testid="gantt-zone-highlight" data-feature="CSP01">
+              <span className="cs-zlbl">{tr('ws.cs.zone_highlight')}</span>
+              <WsEmbed app={app} kind="filters" mode="gantt" />
+              {v.gtLayoutPick ? (
+                <span className="split" data-testid="gantt-crit-split">
+                  <button type="button" className={'btn main' + (critPathOn ? ' on' : '')} data-testid="gantt-crit-path" aria-pressed={critPathOn} title={tr('ws.rvux.crit_path_title')} aria-label={tr('ws.rvux.crit_path')} onClick={() => (critPathOn ? v.gtLayoutReset() : v.gtLayoutPick('b:critical'))}><G n="route" s={14} /></button>
+                  <button type="button" className={'btn chev' + (critPathOn ? ' on' : '')} data-testid="gantt-crit-menu" aria-haspopup="menu" aria-label={tr('ws.rvux.crit_path_more')} title={tr('ws.rvux.crit_path_more')} onClick={critMenu}><G n="chevd" s={11} /></button>
+                </span>
+              ) : null}
+            </div>
+          ) : null}
+          <div className="cs-zone" data-testid="gantt-zone-zoom" data-feature="CSP01">
+            <span className="cs-zlbl">{tr('ws.cs.zone_zoom')}</span>
+            <button type="button" className="btn" data-testid="gantt-zoom-select" aria-haspopup="menu" aria-label={tr('ws.rvux.timescale')} title={tr('ws.rvux.timescale')} onClick={zoomMenu}>{(v.gtZoomChips.find(z => z.key === v.gtZoomKey) || { label: tr('ws.rvux.timescale') }).label}<G n="chevd" s={11} /></button>
+            {zoomSteps.length ? (
+              <span data-testid="gantt-zoom-chip" style={{ display: 'inline-flex', alignItems: 'center', gap: 6, height: 28, padding: '0 8px', border: '1px solid var(--line-2)', borderRadius: 'var(--radius-m)' }}>
+                <button type="button" className="btn-link" data-testid="gantt-zoom-out" aria-label={tr('ws.f39.zoom_out')} title={tr('ws.f39.zoom_out')} disabled={zoomIdx >= zoomSteps.length - 1} onClick={() => zoomTo(zoomIdx + 1)} style={{ border: 0, background: 'none', width: 24, height: 24, cursor: 'pointer', fontWeight: 600, color: 'inherit' }}>−</button>
+                <input type="range" min={0} max={zoomSteps.length - 1} step={1} value={zoomSteps.length - 1 - zoomIdx} aria-label={tr('ws.rvux.timescale')} aria-valuetext={zoomSteps[zoomIdx].label} onChange={e => zoomTo(zoomSteps.length - 1 - Number(e.target.value))} style={{ width: 72, accentColor: 'var(--accent)' }} />
+                <button type="button" className="btn-link" data-testid="gantt-zoom-in" aria-label={tr('ws.f39.zoom_in')} title={tr('ws.f39.zoom_in')} disabled={zoomIdx <= 0} onClick={() => zoomTo(zoomIdx - 1)} style={{ border: 0, background: 'none', width: 24, height: 24, cursor: 'pointer', fontWeight: 600, color: 'inherit' }}>+</button>
+              </span>
+            ) : null}
+          </div>
+          <div className="cs-zone" data-testid="gantt-zone-tools" data-feature="CSP01">
+            <span className="cs-zlbl">{tr('ws.cs.zone_tools')}</span>
+            {ctx && v.gtActMode ? <button type="button" className={'btn' + (playOpen || playing ? ' on' : '')} data-testid="gantt-play-strip" aria-expanded={playOpen || playing} aria-label={tr('ws.rvux.playback')} title={tr('ws.rvux.playback_title')} onClick={() => setPlayOpen(o => !(o || playing))}><G n={playing ? 'pause' : 'play'} s={12} /><G n={playOpen || playing ? 'chevu' : 'chevd'} s={11} /></button> : null}
+            {ctx && v.gtActMode ? <button type="button" className={'btn' + (critOn ? ' on' : '')} data-testid="gantt-crit-toggle" aria-pressed={critWant} onClick={() => ctx.setAn('risk', { ganttColor: critWant ? null : 'crit' })} title={tr('gantt.crit_toggle_title')} aria-label={tr('gantt.crit_toggle')}><G n="alert" s={14} /></button> : null}
+            <ResXTools v={v} />
+            {v.gtActMode ? <DiagramsMenu v={v} /> : null}
+            {v.gtActMode && v.gtAsg ? <button type="button" className={'btn' + (v.gtAsg.on ? ' on' : '')} data-testid="gantt-asg-show" aria-pressed={v.gtAsg.on ? 'true' : 'false'} title={tr('ws.gt.asg_show_t')} aria-label={tr('ws.gt.asg_show_t')} onClick={() => v.gtAsgShow(!v.gtAsg.on)}><G n="users" s={14} /></button> : null}
+            {v.gtActMode && !inFocus && app.wsFeature && app.wsFeature('F108') ? <button type="button" className="btn" data-testid="gt-formulas" title={tr('ws.e2.fm_tb_tip')} aria-label={tr('ws.e2.fm_title')} onClick={() => app.wsOpen('F108', { ids: v.gtRows.filter(r => r.isAct).map(r => r.aid) })}><G n="calc" s={14} /><span className="lbl">{tr('ws.e2.fm_title')}</span></button> : null}
+          </div>
+        </div>
+  ) : (
         <div className="gt-toolbar tool" data-testid="gantt-toolbar" aria-label={v.gtCaption}>
           {v.gtFocus && v.gtFocus.back ? (
             <button type="button" className="btn" onClick={v.gtFocus.back.onClick} data-testid="gantt-back-chip">
@@ -560,6 +623,13 @@ export default function GanttTab({ v, ctx, app = NO_APP }) {
         ) : (
         <div data-screen="F07" data-p6-skin={v.gtP6Classic ? 'classic' : 'modern'} data-gantt-theme={v.gtThemeActive ? v.gtGanttTheme : undefined} data-feature="P6C-01" style={{ flex: 1, minHeight: 0, position: 'relative', display: 'flex', flexDirection: splitView === 'vertical' ? 'row' : 'column' }}>
         <div style={{ flex: 1, minWidth: 0, minHeight: 0, display: 'flex', flexDirection: 'column', position: 'relative' }}>
+        {newUi && selRows.length > 0 ? (
+          <div className="cs-selbar" data-testid="gantt-docked-selbar" data-feature="CSP03">
+            <span className="cs-selbar-title">{selRows.length === 1 ? `${selRows[0].aid} ${selRows[0].name || ''}`.trim() : tr('ws.cs.sel_count', { count: selRows.length })}</span>
+            <button type="button" className="btn" data-testid="gantt-sel-link" onClick={() => app && app.wsOpen && app.wsOpen('F15')}>{tr('ws.cs.sel_link')}</button>
+            <button type="button" className="btn" data-testid="gantt-sel-res" onClick={() => app && app.wsOpen && app.wsOpen('F17')}>{tr('ws.cs.sel_resources')}</button>
+          </div>
+        ) : null}
         {showProgressLine ? <div data-testid="gt-progress-line" role="status" style={{ padding: '2px 8px', background: 'var(--track)', borderBottom: '1px solid var(--accent)', color: 'var(--text)', flex: 'none' }}>{tr('ws.w3b.prog_line_active', { d: Number((app.project && app.project.dataDate) || 0) })}</div> : null}
         {v.gtColsW > v.gtTableW && !v.gtTwo ? <style>{PANE_CLIP + (v.gtTableX > 0 ? PANE_SHIFT : '')}</style> : null}
         <div ref={scRef} dir="ltr" data-testid="gantt-scroll" style={{ flex: 1, minHeight: 0, overflow: 'auto' }}>
@@ -962,6 +1032,9 @@ export default function GanttTab({ v, ctx, app = NO_APP }) {
           <button type="button" className="btn sm ghost" data-testid="gt-split-view-btn" onClick={cycleSplit}>
             {splitView === 'off' ? tr('ws.w3b.split_view') : tr('ws.w3b.split_mode', { mode: splitView })}
           </button>
+          {newUi ? (
+            <CoreStatusStrip app={app} v={v} criticalActive={critPathOn} onCriticalClick={() => (critPathOn ? v.gtLayoutReset() : v.gtLayoutPick('b:critical'))} testidPrefix="gantt-cs" />
+          ) : null}
           <span className="gt-foot-legend">
             {legend.map(l => <span key={l.key}><span style={sx(l.swatch)} />{l.label}</span>)}
           </span>

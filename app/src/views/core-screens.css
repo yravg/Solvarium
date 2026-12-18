@@ -1,0 +1,274 @@
+/* Core screens New UI enhancements (S01-S05, CSP01..CSP17) — CSS tokens only, scoped to [data-ui-mode="new"] */
+
+/* S01 Gantt grouped labelled 28px toolbar zones (CSP01, CSP15) */
+html[data-ui-mode="new"] .gt-toolbar.cs-gantt-zones {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  padding: 5px 10px;
+  background: var(--panel);
+  border-bottom: 1px solid var(--line-2);
+}
+
+.cs-zone {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding-right: 8px;
+  border-right: 1px solid var(--line-2);
+}
+
+.cs-zone:last-child {
+  border-right: 0;
+  padding-right: 0;
+}
+
+.cs-zlbl {
+  font-family: var(--font-sans);
+  font-size: var(--fs-xs);
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  color: var(--muted);
+  margin-right: 2px;
+  white-space: nowrap;
+}
+
+html[data-ui-mode="new"] .gt-toolbar.cs-gantt-zones .btn,
+html[data-ui-mode="new"] .gt-toolbar.cs-gantt-zones .seg button {
+  height: var(--h-control);
+  min-height: var(--h-control);
+  box-sizing: border-box;
+}
+
+.cs-btn-pri {
+  background: var(--accent);
+  border-color: var(--accent);
+  color: var(--on-accent);
+  font-weight: 600;
+}
+
+.cs-btn-pri:hover {
+  background: var(--accent-2);
+  border-color: var(--accent-2);
+  color: var(--on-accent);
+}
+
+/* S01 Docked selection action bar above Gantt grid (CSP03) */
+.cs-selbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  min-height: 32px;
+  padding: 4px 10px;
+  background: var(--accent-soft);
+  border-bottom: 1px solid var(--accent);
+  font-size: var(--fs-xs);
+  color: var(--text);
+  box-sizing: border-box;
+}
+
+.cs-selbar-title {
+  font-weight: 700;
+  color: var(--accent-ink);
+  margin-right: 4px;
+}
+
+.cs-selbar .btn {
+  height: 24px;
+  padding: 0 8px;
+  font-size: var(--fs-xs);
+}
+
+/* S04 Shared 3-metric status strip (CSP13, CSP14) */
+.cs-status-strip {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  font-family: var(--font-sans);
+  font-size: var(--fs-xs);
+}
+
+.cs-stat {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  height: 24px;
+  padding: 0 8px;
+  border-radius: var(--radius-s);
+  border: 1px solid var(--line-2);
+  background: var(--surface);
+  color: var(--text);
+  font-family: var(--font-sans);
+  font-size: var(--fs-xs);
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+  box-sizing: border-box;
+}
+
+button.cs-stat {
+  cursor: pointer;
+}
+
+button.cs-stat:hover {
+  border-color: var(--accent);
+}
+
+.cs-stat.dd {
+  background: var(--accent-soft);
+  border-color: var(--accent);
+  color: var(--accent-ink);
+}
+
+.cs-stat.crit {
+  background: var(--bad-soft);
+  border-color: var(--bad-line);
+  color: var(--bad-ink);
+}
+
+.cs-stat.crit.on {
+  background: var(--bad);
+  border-color: var(--bad);
+  color: var(--on-accent);
+}
+
+/* Mobile 390x844 (CSP14): >= 36px touch targets, 0 horizontal overflow */
+@media (max-width: 767px) {
+  .cs-status-strip {
+    width: 100%;
+    padding: 4px 6px;
+    gap: 6px;
+    box-sizing: border-box;
+  }
+  .cs-stat {
+    min-height: 36px;
+    padding: 0 10px;
+  }
+}
+
+html[data-phone="1"] .cs-status-strip {
+  width: 100%;
+  padding: 4px 6px;
+  gap: 6px;
+  box-sizing: border-box;
+}
+
+html[data-phone="1"] .cs-stat {
+  min-height: 36px;
+  padding: 0 10px;
+}
+
+/* S02 Data table New UI single-row toolbar & 28px/32px rows (CSP05, CSP06, CSP07) */
+html[data-ui-mode="new"] .dta-bar.cs-dta-single {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  padding: 5px 10px;
+  background: var(--panel);
+  border-bottom: 1px solid var(--line-2);
+}
+
+html[data-ui-mode="new"] .dta-bar.cs-dta-single .btn,
+html[data-ui-mode="new"] .dta-bar.cs-dta-single select,
+html[data-ui-mode="new"] .dta-bar.cs-dta-single input {
+  height: var(--h-control);
+  box-sizing: border-box;
+}
+
+html[data-ui-mode="new"] .dta-table[data-density="comfortable"] tbody tr {
+  height: 32px;
+}
+
+html[data-ui-mode="new"] .dta-table[data-density="compact"] tbody tr {
+  height: var(--h-row);
+}
+
+html[data-ui-mode="new"] .dta-table tbody tr:hover {
+  background: var(--accent-soft);
+}
+
+/* S03 Inspector 5 named sections + counted Advanced disclosure (CSP09..CSP12) */
+.cs-insp-sec {
+  border: 1px solid var(--line-2);
+  border-radius: var(--radius-m);
+  background: var(--surface);
+  margin-bottom: 8px;
+  overflow: hidden;
+}
+
+.cs-insp-sec-hd {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 6px 10px;
+  background: var(--card);
+  border-bottom: 1px solid var(--line);
+  font-size: var(--fs-xs);
+  font-weight: 700;
+  color: var(--text);
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+}
+
+.cs-insp-sec-body {
+  padding: 8px 10px;
+  display: grid;
+  gap: 6px;
+}
+
+.cs-insp-adv-btn {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 7px 10px;
+  border: 0;
+  background: var(--card);
+  color: var(--text);
+  font-family: var(--font-sans);
+  font-size: var(--fs-xs);
+  font-weight: 700;
+  cursor: pointer;
+  text-align: left;
+}
+
+.cs-insp-adv-btn:hover {
+  background: var(--card-2);
+}
+
+/* S05 Report 2-column layout with Recent exports above the fold (CSP16, CSP17) */
+html[data-ui-mode="new"] .cs-rpt-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1.45fr) minmax(260px, 0.85fr);
+  gap: 14px;
+  align-items: start;
+}
+
+@media (max-width: 900px) {
+  html[data-ui-mode="new"] .cs-rpt-grid {
+    grid-template-columns: 1fr;
+  }
+}
+
+.cs-rpt-recent-card {
+  border: 1px solid var(--line-2);
+  border-radius: var(--radius-l);
+  background: var(--surface);
+  padding: 12px;
+  box-shadow: var(--shadow-card);
+}
+
+.cs-health-def {
+  padding: 6px 10px;
+  border-radius: var(--radius-m);
+  background: var(--accent-soft);
+  border: 1px solid var(--accent);
+  color: var(--accent-ink);
+  font-size: var(--fs-xs);
+  line-height: 1.4;
+}
