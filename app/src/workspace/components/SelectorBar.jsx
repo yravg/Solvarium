@@ -7,6 +7,7 @@ import { objectViews, structures, maxLevel, currentPhase, SCALE, scaleIndex } fr
 import { bus } from '../logic/viewBus.js';
 import { DEFAULT_COLS } from '../logic/tableEngine.js';
 import * as LA from './layoutActions.js';
+import { formatToolbarTip } from '../../onboarding/p6Tooltips.js';
 
 const tableOf = { act: 'activities', res: 'assignments', mat: null };
 
@@ -55,7 +56,7 @@ export default function SelectorBar({ api, compact, inline, tableView, onTableVi
             {ls.map(l => <option key={l.id} value={l.id}>{l.name + (l.builtin ? ' · ' + T('builtin') : l.scope === 'project' ? ' · ' + T('project') : '')}</option>)}
           </select>
           {cur ? <span className={'c01-chip' + (cur.scope === 'project' ? ' ink' : '')}>{cur.builtin ? T('builtin') : T(cur.scope)}</span> : null}
-          <button type="button" className="btn sm" aria-haspopup="menu" aria-expanded={menu ? 'true' : 'false'} aria-label={api.t('ws.a11y.layout_menu')} title={api.t('ws.a11y.layout_menu')} data-testid="f20-layout-menu" onClick={() => setMenu(!menu)}>▾</button>
+          <button type="button" className="btn sm" aria-haspopup="menu" aria-expanded={menu ? 'true' : 'false'} aria-label={formatToolbarTip('f20:layout-menu', api.t('ws.a11y.layout_menu'))} title={formatToolbarTip('f20:layout-menu', api.t('ws.a11y.layout_menu'))} data-testid="f20-layout-menu" onClick={() => setMenu(!menu)}>▾</button>
           {menu ? <div className="c01-menu" role="menu" style={{ top: 34, right: 0, minWidth: 280 }} onMouseLeave={() => setMenu(false)} data-testid="f20-menu">
             <div className="c01-muted" style={{ padding: '4px 9px' }}>{cur ? T('owner', { o: cur.owner }) : T('current_view')}</div>
             <button type="button" disabled={!cur || cur.builtin || cur.scope !== 'user'} data-testid="f20-save-current" onClick={() => run(() => { LA.saveAs(api, { mode: 'current' }); msg(T('saved')); })}>{T('save_current')}<kbd>Ctrl+S</kbd></button>
@@ -76,16 +77,19 @@ export default function SelectorBar({ api, compact, inline, tableView, onTableVi
       </select>, 'f20-level-box') : null}
       {!compact ? box(T('time_scale'), (
         <span className="c01-row" style={{ flexWrap: 'nowrap', gap: 4 }}>
-          <button type="button" className="btn sm ghost" aria-label={T('finer')} onClick={() => setZoom(zi - 1)}>◀</button>
+          <button type="button" className="btn sm ghost" aria-label={formatToolbarTip('f20:zoom-in', T('finer'))} title={formatToolbarTip('f20:zoom-in', T('finer'))} onClick={() => setZoom(zi - 1)}>◀</button>
           <input type="range" min={0} max={SCALE.length - 1} value={zi} aria-label={T('time_scale')} data-testid="f20-scale" onChange={e => setZoom(+e.target.value)} style={{ width: 110 }} />
-          <button type="button" className="btn sm ghost" aria-label={T('coarser')} onClick={() => setZoom(zi + 1)}>▶</button>
+          <button type="button" className="btn sm ghost" aria-label={formatToolbarTip('f20:zoom-out', T('coarser'))} title={formatToolbarTip('f20:zoom-out', T('coarser'))} onClick={() => setZoom(zi + 1)}>▶</button>
           <b data-testid="f20-zoom">{T('z_' + (SCALE[zi] || SCALE[2]).id)}</b>
         </span>)) : null}
       {!compact ? box(T('phase'), <b className="c01-phase" data-testid="f20-phase" title={phase}>{phase || '—'}</b>) : null}
       {moved ? null : box(T('level'), (
         <span className="c01-row" style={{ flexWrap: 'nowrap', gap: 3 }}>
-          {Array.from({ length: Math.min(9, lv) }, (_, i) => i + 1).map(n => <button key={n} type="button" className={'c01-lvl' + (level === n ? ' on' : '')} data-testid={'f20-level-' + n} onClick={() => setLevel(n)} title={'Alt+' + n}>{n}</button>)}
-          <button type="button" className={'c01-lvl' + (level == null ? ' on' : '')} data-testid="f20-level-all" onClick={() => setLevel(null)}>{T('all')}</button>
+          {Array.from({ length: Math.min(9, lv) }, (_, i) => i + 1).map(n => {
+            const lbl = formatToolbarTip('f20:level', T('level') + ' ' + n + ' (Alt+' + n + ')');
+            return <button key={n} type="button" className={'c01-lvl' + (level === n ? ' on' : '')} data-testid={'f20-level-' + n} onClick={() => setLevel(n)} aria-label={lbl} title={lbl}>{n}</button>;
+          })}
+          <button type="button" className={'c01-lvl' + (level == null ? ' on' : '')} data-testid="f20-level-all" aria-label={formatToolbarTip('f20:level-all', T('all'))} title={formatToolbarTip('f20:level-all', T('all'))} onClick={() => setLevel(null)}>{T('all')}</button>
         </span>))}
     </div>
   );

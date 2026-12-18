@@ -159,3 +159,7 @@
   [data-testid="f66"] .c4-tabs { flex-wrap: wrap; }
   [data-testid="f66"] .c4-tbl { display: block; overflow-x: auto; }
 }
+.c4-exp-row { align-items: flex-start; }
+.c4-exp-col { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.c4-exp-main { color: var(--text); line-height: 1.4; }
+.c4-exp-fix { color: var(--muted); line-height: 1.4; }

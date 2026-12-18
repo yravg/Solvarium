@@ -11,6 +11,7 @@ import { G } from '../shell/glyphs.jsx';
 import { usePanels } from '../shell/adapter.js';
 import { INSP_PANES } from '../logic/panels.js';
 import { dockCount } from '../logic/dockFilter.js';
+import { formatToolbarTip } from '../../onboarding/p6Tooltips.js';
 
 export default function FilterSortMenu({ api, mode }) {
   useC01Css();
@@ -43,17 +44,23 @@ export default function FilterSortMenu({ api, mode }) {
   };
   const saved = savedRows(project, ctx);
   const hidden = hiddenCount(filter, project.activities.length);
-  const btn = (id, label, extra, ic) => <button type="button" className={gantt ? 'btn' + (extra ? ' on' : '') : 'btn sm' + (extra ? ' ink' : '')} aria-haspopup="menu" aria-expanded={open === id} aria-label={label} data-testid={'fs-' + id + '-open'} onClick={() => setOpen(open === id ? null : id)}>{ic ? <G n={ic} s={14} /> : null}<span className="lbl">{label}</span>{id === 's' ? <> <G n="chevd" s={11} /></> : null}</button>;
-  // the Gantt's Filters button is the docked Filters pane's toggle (the rail button); the saved filters, builder (F24) and Cancel stay in that pane
+  const btn = (id, label, extra, ic) => {
+    const tip = formatToolbarTip(id === 's' ? 'fs:sort' : 'fs:filters', label);
+    return <button type="button" className={gantt ? 'btn' + (extra ? ' on' : '') : 'btn sm' + (extra ? ' ink' : '')} aria-haspopup="menu" aria-expanded={open === id} title={tip} aria-label={tip} data-testid={'fs-' + id + '-open'} onClick={() => setOpen(open === id ? null : id)}>{ic ? <G n={ic} s={14} /> : null}<span className="lbl">{label}</span>{id === 's' ? <> <G n="chevd" s={11} /></> : null}</button>;
+  };
   const insp = P.get('insp'), tab = P.view('insp', app.state && app.state.tab).tab, front = !insp.tabbed || (insp.panes.includes(tab) ? tab : insp.panes[insp.panes.length - 1]) === 'filters', dockOn = insp.open && insp.panes.includes('filters') && front, nf = dockCount(fdef);
-  const dockBtn = <button type="button" className={'btn' + (filter ? ' on' : '')} aria-pressed={dockOn} title={T('menu_filters')} aria-label={T('menu_filters')} data-testid="fs-f-open" onClick={() => app._wsPaneToggle && app._wsPaneToggle(INSP_PANES.indexOf('filters') + 1)}><G n="filter" s={14} /><span className="lbl">{T('menu_filters')}</span>{nf ? <span className="bdg a" data-testid="fs-f-badge">{nf}</span> : null}</button>;
+  const fTip = formatToolbarTip('fs:filters', T('menu_filters'));
+  const dockBtn = <button type="button" className={'btn' + (filter ? ' on' : '')} aria-pressed={dockOn} title={fTip} aria-label={fTip} data-testid="fs-f-open" onClick={() => app._wsPaneToggle && app._wsPaneToggle(INSP_PANES.indexOf('filters') + 1)}><G n="filter" s={14} /><span className="lbl">{T('menu_filters')}</span>{nf ? <span className="bdg a" data-testid="fs-f-badge">{nf}</span> : null}</button>;
+  const clearTip = formatToolbarTip('fs:clear', tr('ws.dk.clear_all'));
+  const undoTip = formatToolbarTip('fs:undo', tr('ws.undo.undo'));
+  const redoTip = formatToolbarTip('fs:redo', tr('ws.undo.redo'));
   return (
     <span className="c01" style={{ position: 'relative', display: 'inline-flex', gap: 6, alignItems: 'center', height: 'auto', background: 'transparent', flexDirection: 'row' }} data-testid="fs-bar">
       <span style={{ position: 'relative', display: 'inline-flex', alignItems: 'center', gap: 2 }}>
         {gantt ? dockBtn : btn('f', T('menu_filters'), !!filter, 'filter')}
-        <button type="button" className="btn icon sm fs-btn-icon" data-testid="fs-f-clear" aria-label={tr('ws.dk.clear_all')} title={tr('ws.dk.clear_all')} disabled={!hist.canClear} onClick={() => clearAllFilters(app)}><G n="clearf" s={13} /></button>
-        <button type="button" className="btn icon sm fs-btn-icon" data-testid="fs-f-undo" aria-label={tr('ws.undo.undo')} title={tr('ws.undo.undo')} disabled={!hist.canUndo} onClick={() => undoFilter(app)}><G n="undo" s={13} /></button>
-        <button type="button" className="btn icon sm fs-btn-icon" data-testid="fs-f-redo" aria-label={tr('ws.undo.redo')} title={tr('ws.undo.redo')} disabled={!hist.canRedo} onClick={() => redoFilter(app)}><G n="redo" s={13} /></button>
+        <button type="button" className="btn icon sm fs-btn-icon" data-testid="fs-f-clear" aria-label={clearTip} title={clearTip} disabled={!hist.canClear} onClick={() => clearAllFilters(app)}><G n="clearf" s={13} /></button>
+        <button type="button" className="btn icon sm fs-btn-icon" data-testid="fs-f-undo" aria-label={undoTip} title={undoTip} disabled={!hist.canUndo} onClick={() => undoFilter(app)}><G n="undo" s={13} /></button>
+        <button type="button" className="btn icon sm fs-btn-icon" data-testid="fs-f-redo" aria-label={redoTip} title={redoTip} disabled={!hist.canRedo} onClick={() => redoFilter(app)}><G n="redo" s={13} /></button>
         {!gantt && open === 'f' ? (
           <div className="c01-menu" role="menu" style={{ top: 30, left: 0, minWidth: 260, zIndex: 90 }} onMouseLeave={() => setOpen(null)} data-testid="fs-f-menu">
             <button type="button" role="menuitem" data-testid="fs-builder" onClick={() => { setOpen(null); api.open('F24', {}); }}>{T('builder')}<kbd>Alt+F</kbd></button>
@@ -76,7 +83,7 @@ export default function FilterSortMenu({ api, mode }) {
           </div>
         ) : null}
       </span>
-      {filter ? <span className="c01-chip ink" data-testid="fs-hidden">{T('hidden', { n: hidden })}<button type="button" aria-label={T('clear')} onClick={cancel}>{'×'}</button></span> : null}
+      {filter ? <span className="c01-chip ink" data-testid="fs-hidden">{T('hidden', { n: hidden })}<button type="button" aria-label={T('clear')} title={T('clear')} onClick={cancel}>{'×'}</button></span> : null}
     </span>
   );
 }
