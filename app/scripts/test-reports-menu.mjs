@@ -66,7 +66,7 @@ ok(rows.length === all.length && rows.every(r => r.testid && r.testid.startsWith
 ok(new Set(rows.map(r => r.testid)).size === rows.length, 'row test ids are unique');
 ok(g.sub.map(r => r.label).join('|') === SPIDER.join('|') && g.sub.filter(r => r.sep).map(r => g.sub.indexOf(r)).join() === '6,8,11', 'labels and separators reach the rows');
 const agg = g.sub.find(r => r.testid === 'reports-menu-ddist').sub.find(r => r.testid === 'reports-menu-d_dur');
-ok(agg.disabled && /R3/.test(agg.reason) && typeof agg.run === 'function', 'a soon row is disabled and its reason names the delivering track (R3)');
+ok(agg.disabled && /Preview|planned/i.test(agg.reason) && typeof agg.run === 'function', 'a soon row is disabled and its reason explains Preview availability');
 const trunc = g.sub.find(r => r.testid === 'reports-menu-trunc'); trunc.run();
 ok(!trunc.disabled && picked.length === 1 && picked[0].do === 'open' && picked[0].id === 'F54' && picked[0].props.tab === 'trunc', 'an open row picks the act { do: open, id: F54, props: { tab: trunc } }');
 const ev = g.sub.find(r => r.testid === 'reports-menu-eva');

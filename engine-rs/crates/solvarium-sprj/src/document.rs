@@ -970,14 +970,23 @@ mod tests {
     fn sprj_diagnostics_include_suggestions_and_truncation() {
         let valid = synthetic_sprj(false);
         let val = validate_sprj(&valid, "windows-1252").expect("validate");
-        assert!(val.diagnostics.iter().any(|d| d.code == "SPRJ_MISSING_CALENDARS" && d.suggestion.is_some()));
+        assert!(
+            val.diagnostics
+                .iter()
+                .any(|d| d.code == "SPRJ_MISSING_CALENDARS" && d.suggestion.is_some())
+        );
 
         let mut mismatch = synthetic_sprj(false);
         if let Some(pos) = mismatch.windows(3).position(|w| w == [111, 0x00, 0x0A]) {
             mismatch[pos + 3..pos + 7].copy_from_slice(&8u32.to_le_bytes());
         }
         let val_m = validate_sprj(&mismatch, "windows-1252").expect("validate mismatch");
-        assert!(val_m.diagnostics.iter().any(|d| d.code == "SPRJ_COUNT_MISMATCH" && d.suggestion.is_some()));
+        assert!(
+            val_m
+                .diagnostics
+                .iter()
+                .any(|d| d.code == "SPRJ_COUNT_MISMATCH" && d.suggestion.is_some())
+        );
         assert!(val_m.diagnostics.iter().all(|d| d.suggestion.is_some()));
     }
 }

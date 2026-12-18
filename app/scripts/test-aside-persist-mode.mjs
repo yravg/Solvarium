@@ -30,14 +30,14 @@ const RIBBON_KEYS = ['collapsed', 'edges', 'hidden', 'icons', 'maintain', 'menus
 {
   const st = mem();
   migrateV3Frame(st);
-  const raw = JSON.parse(st.getItem('schedmate.ribbon'));
+  const raw = JSON.parse(st.getItem('solv.ribbon'));
   assert.deepEqual(Object.keys(raw).sort(), RIBBON_KEYS, 'migrateV3Frame writes full 9-field ribbon object');
   assert.equal(raw.icons, false);
   assert.equal(raw.collapsed, false);
   assert.equal(raw.maintain, null);
 
   setRibbon({ maintain: true, collapsed: true }, st);
-  const after = JSON.parse(st.getItem('schedmate.ribbon'));
+  const after = JSON.parse(st.getItem('solv.ribbon'));
   assert.deepEqual(Object.keys(after).sort(), RIBBON_KEYS, 'setRibbon keeps exact 9-field schema');
   assert.equal(after.maintain, true);
   assert.equal(after.collapsed, true);
