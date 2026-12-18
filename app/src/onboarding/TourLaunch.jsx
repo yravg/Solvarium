@@ -1,6 +1,8 @@
 import React, { useState } from 'react';
 import { tr } from '../i18n/index.js';
 import { useUnseen } from './UpdatesTour.jsx';
+import { GUIDED_TOURS } from './guidedTours.js';
+import { reopenPlannerWelcome, setChecklistOpen, startGuidedTour } from './plannerOnboarding.js';
 
 const TOURS = [
   ['general-watch', 'tour.general_watch', 'sim', 0],
@@ -22,6 +24,15 @@ export default function TourLaunch({ app }) {
       {open ? TOURS.map(([key, label, tab, tour]) => (
         <button type="button" key={key} role="menuitem" className="export-item" data-testid={'tour-' + key} onClick={() => go(tab, tour)}><span className="ck" /><span className="lb">{tr(label)}</span></button>
       )) : null}
+      {open ? GUIDED_TOURS.map(t => (
+        <button type="button" key={'gt-' + t.id} role="menuitem" className="export-item" data-testid={'tour-guided-' + t.id} onClick={() => { setOpen(false); app.setState({ menu: null }); startGuidedTour(t.id, 0); }}><span className="ck" /><span className="lb">{`Guided: ${t.title}`}</span></button>
+      )) : null}
+      <button type="button" className="export-item" data-testid="tour-start-here" title="Open Start here planner checklist" aria-label="Open Start here planner checklist" onClick={() => { setOpen(false); app.setState({ menu: null }); setChecklistOpen(true); }}>
+        <span className="lb">Start here checklist</span>
+      </button>
+      <button type="button" className="export-item" data-testid="tour-welcome-role" title="Choose your scheduling background (P6, MS Project, Spider)" aria-label="Choose your scheduling background" onClick={() => { setOpen(false); app.setState({ menu: null }); reopenPlannerWelcome(); }}>
+        <span className="lb">Welcome &amp; role setup</span>
+      </button>
       <button type="button" className="export-item" data-testid="whatsnew-tour" title={tr('ws.wn.menu_hint')} aria-label={tr('ws.wn.menu') + (unseen ? ', ' + tr('ws.wn.unseen', { n: unseen }) : '')} onClick={() => { setOpen(false); app.setState({ menu: null }); app.wsOpen('F102'); }}>
         <span className="lb">{tr('ws.wn.menu')}</span>{unseen ? <span className="ht" data-testid="whatsnew-dot">{unseen}</span> : null}
       </button>

@@ -31,6 +31,7 @@ import { SpiderStale, SpiderDragBar, P6Unchecked } from './views/SpiderBits.jsx'
 const HelpHost = React.lazy(() => import('./help/HelpHost.jsx')); // bundle plan step 4: the help overlay is its own chunk
 const UpdatePopup = React.lazy(() => import('./views/settings/UpdatePopup.jsx')); // CH14: update available pop-up (desktop app) and the web Reload banner
 import UpdatesTour from './onboarding/UpdatesTour.jsx';
+import PlannerOnboardingHost from './onboarding/PlannerOnboardingHost.jsx';
 import { openHelp } from './help/open.js';
 import ImportPanel from './views/ImportPanel.jsx';
 import LogicRepair from './views/LogicRepair.jsx';
@@ -759,8 +760,8 @@ export default class App extends React.Component {
     if (this.state.tab === 'mobile') return <React.Suspense fallback={null}><MobileDigest app={this} /></React.Suspense>; // FEAT-10: phone digest, no desktop shell
     const v = this.renderVals();
     const pv = this.projApi ? this.projVals() : null;
-    if (this.state.simple && this.state.simple.on && this.simpleSampleRO()) return <React.Suspense fallback={<div className="ws-loading" data-testid="tab-loading"><Skeleton lines={6} label={tr('shell.tab_loading')} /></div>}><SimpleSample app={this} v={v} /></React.Suspense>;
-    if (this.state.simple && this.state.simple.on) return <React.Suspense fallback={<div className="ws-loading" data-testid="tab-loading"><Skeleton lines={6} label={tr('shell.tab_loading')} /></div>}><SimpleReal app={this} v={v} /></React.Suspense>;
+    if (this.state.simple && this.state.simple.on && this.simpleSampleRO()) return <><React.Suspense fallback={<div className="ws-loading" data-testid="tab-loading"><Skeleton lines={6} label={tr('shell.tab_loading')} /></div>}><SimpleSample app={this} v={v} /></React.Suspense><PlannerOnboardingHost app={this} /></>;
+    if (this.state.simple && this.state.simple.on) return <><React.Suspense fallback={<div className="ws-loading" data-testid="tab-loading"><Skeleton lines={6} label={tr('shell.tab_loading')} /></div>}><SimpleReal app={this} v={v} /></React.Suspense><PlannerOnboardingHost app={this} /></>;
     return (
       <div className="app-root" data-calc-stale={calcState.get().failed ? '1' : undefined} onDragOver={this.onDragOver} onDragLeave={this.onDragLeave} onDrop={this.onDrop} style={{ height: '100vh', minWidth: 1024, display: 'flex', flexDirection: 'column', overflow: 'clip', background: 'var(--card)', color: 'var(--text)', fontFamily: "var(--font-sans)", position: 'relative' }}>
         {v.dropOver && this.state.tab !== 'home' ? <div className="drop-overlay"><div className="drop-overlay-box">⬆ Drop schedule file<div className="drop-overlay-sub">.xer · P6 / MS Project .xml · Spider .json · .xlsx / .xlsm · .csv · PSPLIB .sm</div></div></div> : null}
@@ -808,6 +809,7 @@ export default class App extends React.Component {
           {this.state.tab === 'settings' || this.state.tab === 'models' ? null : <React.Suspense fallback={null}><AgentDrawer v={v} app={this} pa={{ store: this.modelStore, provider: activeProvider(this.state.agent.model), ready: !!this.state.agent.model.on && providerReady(activeProvider(this.state.agent.model)), readOnly: this.gtIsViewer(), openScreen: (id, p) => this.wsOpen(id, p) }} /></React.Suspense>}{/* Settings is a full page: no Skedy button over it (CH07) */}
           <React.Suspense fallback={null}><HelpHost tab={this.state.tab} /></React.Suspense>
           <UpdatesTour />
+          <PlannerOnboardingHost app={this} />
           <React.Suspense fallback={null}><UpdatePopup app={this} /></React.Suspense>
         </div></WindowHost>
         {v.simVisible ? <Footer v={v} /> : null}
