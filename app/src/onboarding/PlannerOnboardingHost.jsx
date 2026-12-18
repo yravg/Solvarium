@@ -1,0 +1,362 @@
+import React, { useEffect, useState } from 'react';
+import { openDemoProject } from '../projects/demo.js';
+import {
+  PLANNER_ROLES,
+  START_HERE_STEPS,
+  PLANNER_ONBOARDING_EVENT,
+  PLANNER_TOUR_EVENT,
+  readPlannerOnboarding,
+  setPlannerRole,
+  tickPlannerStep,
+  togglePlannerStep,
+  dismissPlannerWelcome,
+  reopenPlannerWelcome,
+  setChecklistOpen,
+  markTourDone,
+  plannerProgress,
+  shouldShowWelcome,
+  getRoleMeta,
+  startGuidedTour,
+} from './plannerOnboarding.js';
+import { GUIDED_TOURS, getTourStep, roleNoteForStep } from './guidedTours.js';
+import './planner-onboarding.css';
+
+function computeSpotlight(selector) {
+  if (!selector || typeof document === 'undefined') return null;
+  const parts = selector.split(',').map(s => s.trim()).filter(Boolean);
+  for (const sel of parts) {
+    const el = document.querySelector(sel);
+    if (!el || el.offsetParent === null) continue;
+    const r = el.getBoundingClientRect();
+    if (r.width > 0 && r.height > 0) {
+      return {
+        top: Math.max(4, r.top - 4),
+        left: Math.max(4, r.left - 4),
+        width: Math.min(window.innerWidth - 8, r.width + 8),
+        height: Math.min(window.innerHeight - 8, r.height + 8),
+      };
+    }
+  }
+  return null;
+}
+
+function cardPositionFor(rect) {
+  const vw = typeof window !== 'undefined' ? window.innerWidth : 1280;
+  const vh = typeof window !== 'undefined' ? window.innerHeight : 800;
+  const cardW = Math.min(340, vw - 24);
+  if (!rect) {
+    return { left: Math.max(12, Math.round((vw - cardW) / 2)), top: Math.max(64, Math.round(vh * 0.24)) };
+  }
+  const below = rect.top + rect.height + 12;
+  const top = below + 210 < vh ? below : Math.max(12, rect.top - 220);
+  const left = Math.max(12, Math.min(vw - cardW - 12, rect.left));
+  return { left, top };
+}
+
+export default function PlannerOnboardingHost({ app }) {
+  const [state, setState] = useState(() => readPlannerOnboarding());
+  const [activeTour, setActiveTour] = useState(null);
+  const [spot, setSpot] = useState(null);
+
+  useEffect(() => {
+    const onChange = () => setState(readPlannerOnboarding());
+    const onTour = (e) => {
+      const d = (e && e.detail) || {};
+      if (d.action === 'close') { setActiveTour(null); return; }
+      if (d.action === 'start' && d.tourId) {
+        setActiveTour({ tourId: d.tourId, index: d.stepIndex || 0 });
+      }
+    };
+    window.addEventListener(PLANNER_ONBOARDING_EVENT, onChange);
+    window.addEventListener(PLANNER_TOUR_EVENT, onTour);
+    return () => {
+      window.removeEventListener(PLANNER_ONBOARDING_EVENT, onChange);
+      window.removeEventListener(PLANNER_TOUR_EVENT, onTour);
+    };
+  }, []);
+
+  const tourView = activeTour ? getTourStep(activeTour.tourId, activeTour.index) : null;
+
+  useEffect(() => {
+    if (!tourView) { setSpot(null); return; }
+    const { step } = tourView;
+    if (step.fallbackFeature && app && app.wsOpen) {
+      app.wsOpen(step.fallbackFeature);
+    } else if (step.fallbackTab && app && app.setState && app.state && app.state.tab !== step.fallbackTab) {
+      app.setState({ tab: step.fallbackTab, menu: null });
+    }
+    const update = () => setSpot(computeSpotlight(step.selector));
+    const t = setTimeout(update, 180);
+    window.addEventListener('resize', update);
+    window.addEventListener('scroll', update, true);
+    const onKey = (e) => {
+      if (e.key === 'Escape') setActiveTour(null);
+    };
+    window.addEventListener('keydown', onKey);
+    return () => {
+      clearTimeout(t);
+      window.removeEventListener('resize', update);
+      window.removeEventListener('scroll', update, true);
+      window.removeEventListener('keydown', onKey);
+    };
+  }, [tourView && tourView.tour.id, tourView && tourView.index]);
+
+  const runStepAction = (stepId) => {
+    if (stepId === 'demo') {
+      if (app) openDemoProject(app);
+      tickPlannerStep('demo');
+      return;
+    }
+    if (stepId === 'import') {
+      if (app && app.smFileRef && app.smFileRef.current) app.smFileRef.current.click();
+      else if (app && app.wsOpen) app.wsOpen('F16');
+      tickPlannerStep('import');
+      return;
+    }
+    if (stepId === 'gantt') {
+      if (app && app.setState) app.setState({ tab: 'gantt', menu: null });
+      tickPlannerStep('gantt');
+      return;
+    }
+    if (stepId === 'baseline') {
+      if (app && app.wsOpen) app.wsOpen('F209');
+      else if (app && app.setChangeBaselineNow) app.setChangeBaselineNow();
+      tickPlannerStep('baseline');
+      return;
+    }
+    if (stepId === 'progress') {
+      if (app && app.wsOpen) app.wsOpen('F218');
+      else if (app && app.setState) app.setState({ tab: 'data', menu: null });
+      tickPlannerStep('progress');
+      return;
+    }
+    if (stepId === 'report') {
+      if (app && app.wsOpen) app.wsOpen('F85');
+      else if (app && app.setState) app.setState({ tab: 'valid', menu: null });
+      tickPlannerStep('report');
+    }
+  };
+
+  const prog = plannerProgress(state);
+  const roleMeta = getRoleMeta(state.role);
+  const showWelcome = shouldShowWelcome(state);
+  const showChecklist = !showWelcome && state.checklistOpen && !state.checklistMinimized;
+  const tourCardPos = cardPositionFor(spot);
+
+  return (
+    <>
+      {showWelcome ? (
+        <aside className="po-dock" role="region" aria-label="Welcome to Solvarium" data-testid="planner-welcome">
+          <div className="po-head">
+            <h2 className="po-title">Welcome to Solvarium</h2>
+            <span className="po-badge">2-min start</span>
+            <button
+              type="button"
+              className="po-iconbtn"
+              data-testid="planner-welcome-dismiss"
+              title="Skip welcome for now"
+              aria-label="Skip welcome for now"
+              onClick={() => dismissPlannerWelcome()}
+            >
+              ×
+            </button>
+          </div>
+          <div className="po-body">
+            <p className="po-sub">Pick your background so tooltips, tours, and your Start Here checklist speak your scheduling language.</p>
+            <div className="po-roles" role="group" aria-label="Choose your scheduling background">
+              {PLANNER_ROLES.map(r => (
+                <button
+                  type="button"
+                  key={r.id}
+                  className="po-role"
+                  data-testid={'planner-role-' + r.id}
+                  aria-pressed={state.role === r.id ? 'true' : 'false'}
+                  onClick={() => setPlannerRole(r.id)}
+                >
+                  <span className="po-role-top">
+                    <span className="po-role-lbl">{r.label}</span>
+                    <span className="po-role-tag">{r.badge}</span>
+                  </span>
+                  <span className="po-role-tip">{r.tip}</span>
+                </button>
+              ))}
+            </div>
+          </div>
+        </aside>
+      ) : null}
+
+      {showChecklist ? (
+        <aside className="po-dock" role="region" aria-label="Start here checklist" data-testid="planner-checklist">
+          <div className="po-head">
+            <h2 className="po-title">Start here</h2>
+            <button
+              type="button"
+              className="po-badge"
+              data-testid="planner-role-badge"
+              title="Change scheduling background"
+              onClick={() => reopenPlannerWelcome()}
+            >
+              {roleMeta.short}
+            </button>
+            <button
+              type="button"
+              className="po-iconbtn"
+              data-testid="planner-checklist-min"
+              title="Minimize Start here checklist"
+              aria-label="Minimize Start here checklist"
+              onClick={() => setChecklistOpen(false)}
+            >
+              –
+            </button>
+          </div>
+          <div className="po-body">
+            <div className="po-prog" data-testid="planner-checklist-progress">
+              <span>{`${prog.doneCount} of ${prog.total} done`}</span>
+              <div className="po-bar" aria-hidden="true">
+                <div className="po-bar-fill" style={{ width: prog.pct + '%' }} />
+              </div>
+              <span>{prog.pct + '%'}</span>
+            </div>
+
+            <ul className="po-steps">
+              {START_HERE_STEPS.map(step => {
+                const isDone = !!state.done[step.id];
+                return (
+                  <li key={step.id} className={'po-step' + (isDone ? ' is-done' : '')} data-testid={'planner-step-' + step.id}>
+                    <button
+                      type="button"
+                      role="checkbox"
+                      className="po-chk"
+                      aria-checked={isDone ? 'true' : 'false'}
+                      aria-label={`Mark "${step.label}" ${isDone ? 'incomplete' : 'complete'}`}
+                      title={`Toggle ${step.label}`}
+                      data-testid={'planner-step-check-' + step.id}
+                      onClick={() => togglePlannerStep(step.id)}
+                    >
+                      {isDone ? '✓' : ''}
+                    </button>
+                    <div className="po-step-main">
+                      <div className="po-step-lbl">{step.label}</div>
+                      <div className="po-step-det">{state.role === 'p6' ? `${step.detail} (${step.p6Term})` : step.detail}</div>
+                    </div>
+                    <button
+                      type="button"
+                      className={'po-act' + (!isDone && prog.nextStep && prog.nextStep.id === step.id ? ' primary' : '')}
+                      data-testid={'planner-step-go-' + step.id}
+                      onClick={() => runStepAction(step.id)}
+                    >
+                      {step.actionLabel}
+                    </button>
+                  </li>
+                );
+              })}
+            </ul>
+
+            <div className="po-tours">
+              <div className="po-tours-hd">Guided tours</div>
+              <div className="po-tour-row">
+                {GUIDED_TOURS.map(t => (
+                  <button
+                    type="button"
+                    key={t.id}
+                    className="po-act"
+                    data-testid={'planner-tour-launch-' + t.id}
+                    onClick={() => startGuidedTour(t.id, 0)}
+                  >
+                    {state.toursDone[t.id] ? '✓ ' : ''}{t.title.split(' ')[0]}
+                  </button>
+                ))}
+              </div>
+            </div>
+          </div>
+        </aside>
+      ) : null}
+
+      {!showWelcome && !showChecklist ? (
+        <button
+          type="button"
+          className="po-pill"
+          data-testid="planner-checklist-pill"
+          title="Open Start here checklist & guided tours"
+          aria-label="Open Start here checklist and guided tours"
+          onClick={() => setChecklistOpen(true)}
+        >
+          <span>Start here</span>
+          <span className="po-badge">{`${prog.doneCount}/${prog.total}`}</span>
+        </button>
+      ) : null}
+
+      {tourView ? (
+        <>
+          {spot ? (
+            <div
+              className="po-spot-ring"
+              data-testid="guided-tour-spotlight"
+              style={{ top: spot.top, left: spot.left, width: spot.width, height: spot.height }}
+              aria-hidden="true"
+            />
+          ) : null}
+          <div
+            className="po-tour-card"
+            role="dialog"
+            aria-label={tourView.tour.title}
+            data-testid="guided-tour-card"
+            style={{ left: tourCardPos.left, top: tourCardPos.top }}
+          >
+            <div className="po-tour-meta">
+              <span>{`${tourView.tour.title} · Step ${tourView.index + 1} of ${tourView.total}`}</span>
+              <button
+                type="button"
+                className="po-iconbtn"
+                data-testid="guided-tour-close"
+                title="Close guided tour"
+                aria-label="Close guided tour"
+                onClick={() => setActiveTour(null)}
+              >
+                ×
+              </button>
+            </div>
+            <h3 className="po-title" data-testid="guided-tour-step-title">{tourView.step.title}</h3>
+            <p className="po-sub">{tourView.step.body}</p>
+            <div className="po-tour-note" data-testid="guided-tour-note">
+              {roleNoteForStep(tourView.step, state.role)}
+            </div>
+            <div className="po-tour-foot">
+              <button
+                type="button"
+                className="po-act"
+                data-testid="guided-tour-prev"
+                disabled={tourView.index === 0}
+                onClick={() => setActiveTour(cur => (cur ? { ...cur, index: Math.max(0, cur.index - 1) } : null))}
+              >
+                Back
+              </button>
+              {tourView.index + 1 < tourView.total ? (
+                <button
+                  type="button"
+                  className="po-act primary"
+                  data-testid="guided-tour-next"
+                  onClick={() => setActiveTour(cur => (cur ? { ...cur, index: cur.index + 1 } : null))}
+                >
+                  Next
+                </button>
+              ) : (
+                <button
+                  type="button"
+                  className="po-act primary"
+                  data-testid="guided-tour-finish"
+                  onClick={() => {
+                    markTourDone(tourView.tour.id);
+                    setActiveTour(null);
+                  }}
+                >
+                  Finish tour
+                </button>
+              )}
+            </div>
+          </div>
+        </>
+      ) : null}
+    </>
+  );
+}

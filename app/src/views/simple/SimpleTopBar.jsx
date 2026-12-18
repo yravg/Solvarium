@@ -2,6 +2,9 @@ import React, { useRef, useState } from 'react';
 import { SIMPLE_DEMOS } from '../../data/demoEpciTi.js';
 import { SIMPLE_BLUEPRINTS, SIMPLE_WORKFLOWS } from '../../data/simpleBlueprints.js';
 import { L } from './simpleLabels.js';
+import { openHelp } from '../../help/open.js';
+import { GUIDED_TOURS } from '../../onboarding/guidedTours.js';
+import { reopenPlannerWelcome, setChecklistOpen, startGuidedTour } from '../../onboarding/plannerOnboarding.js';
 
 export default function SimpleTopBar({
   app, kpis, projectName, engineLabel, snapshots,
@@ -95,6 +98,18 @@ export default function SimpleTopBar({
           </button>
           <button type="button" className="smw-btn" data-testid="smw-redo-btn" data-feature="SMW06" disabled={redoCount <= 0} onClick={onRedo} title={L.redoTip}>
             {redoCount > 0 ? `${L.redo} (${redoCount})` : L.redo}
+          </button>
+          <button
+            type="button"
+            className={'smw-btn' + (pop === 'help' ? ' on' : '')}
+            data-testid="planner-help-trigger"
+            title="Start here checklist, guided tours, and Help"
+            aria-label="Help and guided tours"
+            aria-haspopup="menu"
+            aria-expanded={pop === 'help' ? 'true' : 'false'}
+            onClick={(e) => togglePop('help', e)}
+          >
+            ? Help
           </button>
         </span>
       </div>
@@ -209,6 +224,30 @@ export default function SimpleTopBar({
           <div style={{ display: 'flex', gap: 6 }}>
             <button type="button" className="smw-btn pri sm" data-testid="smw-set-bl-btn" onClick={() => { onSetBaseline(); setPop(null); onToast(L.blSavedMsg); }}>{L.setBl}</button>
             <button type="button" className="smw-btn sm" onClick={() => { onClearBaseline(); setPop(null); onToast(L.blClearedMsg); }}>{L.clear}</button>
+            <button type="button" className="smw-btn sm" style={{ marginLeft: 'auto' }} onClick={() => setPop(null)}>{L.close}</button>
+          </div>
+        </div>
+      ) : null}
+
+      {pop === 'help' ? (
+        <div className="smw-pop" style={{ top: popPos.top, left: popPos.left }} data-testid="planner-help-pop">
+          <div className="smw-pop-title">Planner onboarding &amp; tours</div>
+          <button type="button" className="smw-pop-item" data-testid="planner-help-checklist" onClick={() => { setPop(null); setChecklistOpen(true); }}>
+            <span><b>Start here checklist</b></span>
+            <small>6-step scheduling walkthrough with saved progress</small>
+          </button>
+          <button type="button" className="smw-pop-item" data-testid="planner-help-welcome" onClick={() => { setPop(null); reopenPlannerWelcome(); }}>
+            <span><b>Welcome &amp; role setup</b></span>
+            <small>Switch between New, Primavera P6, MS Project, or Spider tips</small>
+          </button>
+          {GUIDED_TOURS.map(t => (
+            <button key={t.id} type="button" className="smw-pop-item" data-testid={'planner-help-tour-' + t.id} onClick={() => { setPop(null); startGuidedTour(t.id, 0); }}>
+              <span><b>{`Tour: ${t.title}`}</b></span>
+              <small>{t.subtitle}</small>
+            </button>
+          ))}
+          <div style={{ display: 'flex', gap: 6, paddingTop: 4, borderTop: '1px solid var(--line)' }}>
+            <button type="button" className="smw-btn pri sm" onClick={() => { setPop(null); openHelp('help'); }}>Help centre</button>
             <button type="button" className="smw-btn sm" style={{ marginLeft: 'auto' }} onClick={() => setPop(null)}>{L.close}</button>
           </div>
         </div>

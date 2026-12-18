@@ -8,6 +8,7 @@ import { tr } from '../../i18n/index.js';
 import { G } from './glyphs.jsx';
 import { TI, ICON_NAMES } from './treeIcons.jsx';
 import * as F from '../logic/favs.js';
+import { formatToolbarTip, p6EquivalentFor } from '../../onboarding/p6Tooltips.js';
 import { getPanels } from '../logic/panels.js';
 import { TABS } from '../../state/viewUrl.js';
 
@@ -64,16 +65,16 @@ export function FavIcons({ app }) {
       <span className="sep" />
       <div className="ws-favs" data-testid="ws-favs" role="list" aria-label={tr('ws.fav.title')} onScroll={hide}>
         {items.map(k => {
-          const r = F.resolveItem(k), name = itemName(app, k), on = r.type === 'tab' ? app.state.tab === r.key : !!dockedKey(app, r);
+          const r = F.resolveItem(k), name = itemName(app, k), tip = formatToolbarTip(k, name), on = r.type === 'tab' ? app.state.tab === r.key : !!dockedKey(app, r);
           return (
             <div role="listitem" key={k}>
-              <button type="button" className={'ws-fav' + (on ? ' on' : '')} data-testid={'ws-fav-' + slug(k)} aria-label={name} aria-pressed={on ? 'true' : 'false'} onClick={(e) => { hide(); runItem(app, k, e); }}
+              <button type="button" className={'ws-fav' + (on ? ' on' : '')} data-testid={'ws-fav-' + slug(k)} title={tip} aria-label={tip} aria-pressed={on ? 'true' : 'false'} onClick={(e) => { hide(); runItem(app, k, e); }}
                 onPointerEnter={(e) => show(e, k)} onPointerLeave={hide} onFocus={(e) => show(e, k)} onBlur={hide}><FavIcon r={r} s={18} /></button>
             </div>
           );
         })}
       </div>
-      {card ? createPortal(<div className="ws-favcard" role="tooltip" data-testid="ws-fav-card" style={{ left: card.x, top: card.y }}><b>{itemName(app, card.k)}</b><span>{tr(F.resolveItem(card.k).type === 'tab' ? 'ws.fav.card_tab' : 'ws.fav.card_win')}</span></div>, document.body) : null}
+      {card ? createPortal(<div className="ws-favcard" role="tooltip" data-testid="ws-fav-card" style={{ left: card.x, top: card.y }}><b>{itemName(app, card.k)}</b><span>{p6EquivalentFor(card.k) || tr(F.resolveItem(card.k).type === 'tab' ? 'ws.fav.card_tab' : 'ws.fav.card_win')}</span></div>, document.body) : null}
       {pick ? <FavPicker app={app} anchor={star.current} onClose={() => setPick(false)} /> : null}
     </>
   );
