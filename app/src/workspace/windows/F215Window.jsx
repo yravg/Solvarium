@@ -1,6 +1,7 @@
 // F215 AI & Agents Hub (AHR01..AHR10, AHR30, AHR34): unified Aside/Clausarium-style 5-tab hub.
 // Standalone permanent workspace window (r=F215) and reusable section renderer for consolidated Settings.
 import React from 'react';
+import { bestEffort } from '../../util/safe.js';
 import { addStrings, tr, useLocale } from '../../i18n/index.js';
 import f215Strings from '../../i18n/ws/f215.json' with { type: 'json' };
 import { pageAgentOn, setPageAgentOn } from '../../agent/pageAgent.js';
@@ -69,7 +70,7 @@ function useHubState(ms) {
     fetchJsonSafe('/api/ai/permissions').then((d) => {
       if (!alive || !d) return;
       setPerms(permissionsFromServer(d));
-    }).catch(() => {});
+    }).catch(bestEffort('f215 permissions probe'));
     fetchJsonSafe('/api/ai/memory').then((d) => {
       if (!alive || !d) return;
       setMemory((prev) => ({
@@ -79,11 +80,11 @@ function useHubState(ms) {
         chunkCount: Number(d.chunkCount) || 0,
         lastRebuiltAt: d.lastRebuiltAt || '',
       }));
-    }).catch(() => {});
+    }).catch(bestEffort('f215 memory probe'));
     fetchJsonSafe('/api/mcp/clients').then((d) => {
       if (!alive || !d || !Array.isArray(d.clients)) return;
       setExtAgents(d.clients);
-    }).catch(() => {});
+    }).catch(bestEffort('f215 mcp clients probe'));
     return () => { alive = false; };
   }, []);
 

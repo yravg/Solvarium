@@ -1,4 +1,5 @@
 // T-17-14 (QA-18): one focus manager for every dialog, installed once from main.jsx (like colResize), so the 30+ dialogs need no hook each.
+import { bestEffort } from './safe.js';
 //   - a dialog appears ([role=dialog] or [role=alertdialog]): remember what had focus; for a modal one (aria-modal=true) move focus inside
 //     unless the dialog already placed it (autoFocus);
 //   - Tab / Shift+Tab inside the top-most open modal wrap around inside it, and Tab from outside it is pulled back in;
@@ -41,7 +42,7 @@ export function installModalFocus(doc = typeof document !== 'undefined' ? docume
     if (!open.delete(d)) return;
     const back = opener.get(d);
     const lost = !doc.activeElement || doc.activeElement === doc.body || !doc.activeElement.isConnected;
-    if (back && back.isConnected && lost) { try { back.focus({ preventScroll: true }); } catch { /* not focusable any more */ } }
+    if (back && back.isConnected && lost) { try { back.focus({ preventScroll: true }); } catch (e) { bestEffort('modal focus restore')(e); } }
   };
   const scan = (node, fn) => { if (node.nodeType !== 1) return; if (node.matches(DIALOG)) fn(node); node.querySelectorAll(DIALOG).forEach(fn); };
   const mo = new MutationObserver((list) => {

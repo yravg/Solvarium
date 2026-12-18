@@ -359,7 +359,12 @@
     "ws.ph.data.col_pct_comp": "% Comp",
     "ws.ph.data.col_act_start": "Actual Start",
     "ws.ph.data.col_act_finish": "Actual Finish",
-    "ws.ph.data.col_total_float": "Total Float"
+    "ws.ph.data.col_total_float": "Total Float",
+    "ws.ph.imp.hide_log": "Hide import log",
+    "ws.ph.imp.view_log": "View import log",
+    "ws.ph.imp.log_title": "Import log",
+    "ws.ph.imp.copied": "Copied",
+    "ws.ph.imp.copy": "Copy"
   },
   "id": {
     "ws.ph.onb.welcome_title": "Selamat datang di Solvarium",
@@ -721,6 +726,11 @@
     "ws.ph.data.col_pct_comp": "% Selesai",
     "ws.ph.data.col_act_start": "Mulai Aktual",
     "ws.ph.data.col_act_finish": "Selesai Aktual",
-    "ws.ph.data.col_total_float": "Total Float"
+    "ws.ph.data.col_total_float": "Total Float",
+    "ws.ph.imp.hide_log": "Sembunyikan log impor",
+    "ws.ph.imp.view_log": "Lihat log impor",
+    "ws.ph.imp.log_title": "Log impor",
+    "ws.ph.imp.copied": "Tersalin",
+    "ws.ph.imp.copy": "Salin"
   }
 }

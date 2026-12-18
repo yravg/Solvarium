@@ -12,6 +12,8 @@ const ALIAS = { agent: 'ask' }; // an old step that also fills a new item
 import { readSolvKey } from '../util/storageMigrate.js';
 export const ONBOARDING_EVENT = 'schedmate:onboarding';
 const KEY = (user) => 'solv.onboarding.' + (user || 'local');
+import { bestEffort } from '../util/safe.js';
+
 const OLD_KEY = (user) => 'schedmate.onboarding.' + (user || 'local');
 
 const store = () => { try { return typeof localStorage !== 'undefined' ? localStorage : null; } catch { return null; } };
@@ -21,7 +23,7 @@ const blank = () => ({ done: {}, demo: false, skipped: false, finishedAt: null, 
 export function readOnboarding(user, st = store()) {
   try { return { ...blank(), ...JSON.parse(readSolvKey(KEY(user), OLD_KEY(user), st) || 'null') }; } catch { return blank(); }
 }
-function write(user, s, st) { try { if (st) st.setItem(KEY(user), JSON.stringify(s)); } catch { /* private window: the panel still works for this session */ } emit(); return s; }
+function write(user, s, st) { try { if (st) st.setItem(KEY(user), JSON.stringify(s)); } catch (e) { bestEffort('onboarding storage write')(e); } emit(); return s; }
 
 export function tickOnboarding(step, { user, demo = false, st = store(), now = Date.now() } = {}) {
   const s = readOnboarding(user, st);

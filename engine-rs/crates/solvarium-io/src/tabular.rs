@@ -1600,7 +1600,10 @@ pub fn auto_map_tabular_header(row: &[String]) -> (TabularMapping, String, usize
     (m, unit, score)
 }
 
-fn find_tabular_header(grid: &[Vec<String>], override_row: Option<usize>) -> Option<(usize, TabularMapping, String)> {
+fn find_tabular_header(
+    grid: &[Vec<String>],
+    override_row: Option<usize>,
+) -> Option<(usize, TabularMapping, String)> {
     if let Some(r) = override_row
         && r < grid.len()
     {
@@ -1635,7 +1638,11 @@ fn find_tabular_header(grid: &[Vec<String>], override_row: Option<usize>) -> Opt
 
 fn month_num_3(s: &str) -> Option<u32> {
     let low = s.to_ascii_lowercase();
-    let p = if low.len() >= 3 { &low[..3] } else { return None };
+    let p = if low.len() >= 3 {
+        &low[..3]
+    } else {
+        return None;
+    };
     match p {
         "jan" => Some(1),
         "feb" => Some(2),
@@ -1709,7 +1716,10 @@ fn detect_date_format(samples: &[&str]) -> (Option<String>, DateOrder) {
             iso_cnt += 1;
             continue;
         }
-        let parts: Vec<&str> = t.split(['/', '-', '.', ' ']).filter(|p| !p.is_empty()).collect();
+        let parts: Vec<&str> = t
+            .split(['/', '-', '.', ' '])
+            .filter(|p| !p.is_empty())
+            .collect();
         if parts.len() == 3 {
             if month_num_3(parts[1]).is_some() || month_num_3(parts[0]).is_some() {
                 dmy_mon_cnt += 1;
@@ -1774,7 +1784,10 @@ fn parse_tabular_date(raw: &str, order: DateOrder) -> Option<String> {
     if is_valid_iso(&t) {
         return Some(t);
     }
-    let parts: Vec<&str> = t.split(['/', '-', '.', ' ']).filter(|p| !p.is_empty()).collect();
+    let parts: Vec<&str> = t
+        .split(['/', '-', '.', ' '])
+        .filter(|p| !p.is_empty())
+        .collect();
     if parts.len() == 3 {
         // DD-MMM-YY or DD-MMM-YYYY
         if let (Ok(d), Some(m), Ok(y_raw)) = (
@@ -1875,7 +1888,10 @@ fn working_days_between(start_iso: &str, finish_iso: &str, cal: &str) -> Option<
 /// Analyze a spreadsheet / CSV grid with auto-matched or user-overridden column mapping,
 /// producing structured diagnostics (unknown columns, unparseable dates with detected format,
 /// missing/duplicate IDs, bad predecessor strings, circular links) and normalized activities.
-pub fn analyze_tabular_grid(grid: &[Vec<String>], opts: &TabularAnalyzeOpts) -> TabularAnalyzeResult {
+pub fn analyze_tabular_grid(
+    grid: &[Vec<String>],
+    opts: &TabularAnalyzeOpts,
+) -> TabularAnalyzeResult {
     let raw_title = opts
         .name
         .as_deref()
@@ -2149,7 +2165,8 @@ pub fn analyze_tabular_grid(grid: &[Vec<String>], opts: &TabularAnalyzeOpts) -> 
         } else if mapping.name < 0 {
             id.clone()
         } else {
-            let msg = format!("Row {row_num} ({id}): missing Activity Name; defaulted to \"{id}\".");
+            let msg =
+                format!("Row {row_num} ({id}): missing Activity Name; defaulted to \"{id}\".");
             diagnostics.push(TabularDiagnostic {
                 severity: "warning".to_string(),
                 code: "TABULAR_MISSING_NAME".to_string(),
@@ -2329,8 +2346,9 @@ pub fn analyze_tabular_grid(grid: &[Vec<String>], opts: &TabularAnalyzeOpts) -> 
                     row: Some(row_num),
                     column: Some("% Complete".to_string()),
                     message: msg.clone(),
-                    suggestion: "Use a number from 0 to 100 (or 0% to 100%) in the % Complete column."
-                        .to_string(),
+                    suggestion:
+                        "Use a number from 0 to 100 (or 0% to 100%) in the % Complete column."
+                            .to_string(),
                 });
                 warnings.push(msg);
                 None

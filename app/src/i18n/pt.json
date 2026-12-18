@@ -3191,5 +3191,10 @@
   "ws.ph.data.col_pct_comp": "% Concl.",
   "ws.ph.data.col_act_start": "Início real",
   "ws.ph.data.col_act_finish": "Término real",
-  "ws.ph.data.col_total_float": "Total Float"
+  "ws.ph.data.col_total_float": "Total Float",
+  "ws.ph.imp.hide_log": "Ocultar registo de importação",
+  "ws.ph.imp.view_log": "Ver registo de importação",
+  "ws.ph.imp.log_title": "Registo de importação",
+  "ws.ph.imp.copied": "Copiado",
+  "ws.ph.imp.copy": "Copiar"
 }

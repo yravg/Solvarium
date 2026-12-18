@@ -250,7 +250,7 @@ span.pill:not([role]):not([tabindex]) { cursor: default; }   /* a pill that is o
 .split .btn:first-child { border-radius: 9px 0 0 9px; }
 .split .btn.caret { border-radius: 0 9px 9px 0; padding: 7px 8px; border-left: 1px solid rgba(255,243,232,.35); }
 .export-item:hover { background: var(--card-2); border-color: var(--line-2); color: var(--text); }
-.import-panel { position: fixed; right: 18px; top: 84px; width: min(440px, calc(100vw - 24px)); max-width: calc(100vw - 24px); max-height: calc(100vh - 104px); overflow-y: auto; z-index: 520; background: var(--surface); color: var(--text); border-radius: var(--radius-xl, 12px); box-shadow: var(--shadow-pop); border: 1px solid var(--line-2); }
+.import-panel { position: fixed; right: 18px; top: 84px; width: min(440px, calc(100vw - 24px)); max-width: calc(100vw - 24px); max-height: calc(100vh - 104px); overflow-y: auto; z-index: 300; background: var(--surface); color: var(--text); border-radius: var(--radius-xl, 12px); box-shadow: var(--shadow-pop); border: 1px solid var(--line-2); }
 .imp-head { display: flex; align-items: center; gap: 8px; padding: 10px 14px 8px; border-bottom: 1px solid var(--line); }
 .imp-badge { font-family: var(--font-mono); font-size: var(--fs-2xs, 10px); font-weight: 700; letter-spacing: .08em; padding: 2px 7px; border-radius: var(--radius-sm, 4px); background: var(--accent); color: var(--on-accent); flex-shrink: 0; }
 .imp-badge.err { background: var(--bad); color: var(--on-accent); }

@@ -48,6 +48,7 @@ const browser = await chromium.launch();
 
 async function openApp(vp) {
   const ctx = await browser.newContext({ viewport: vp });
+  await ctx.addInitScript(() => { try { localStorage.setItem('solv.plannerOnboarding.v1', JSON.stringify({ welcomeDismissed: true, checklistOpen: false, checklistMinimized: true })); } catch {} });
   const pg = await ctx.newPage();
   await pg.route('**/api/**', r => r.fulfill({ status: 200, contentType: 'application/json', body: '{}' }));
   const pageErrors = [];

@@ -3191,5 +3191,10 @@
   "ws.ph.data.col_pct_comp": "% الإنجاز",
   "ws.ph.data.col_act_start": "البداية الفعلية",
   "ws.ph.data.col_act_finish": "النهاية الفعلية",
-  "ws.ph.data.col_total_float": "Total Float"
+  "ws.ph.data.col_total_float": "Total Float",
+  "ws.ph.imp.hide_log": "إخفاء سجل الاستيراد",
+  "ws.ph.imp.view_log": "عرض سجل الاستيراد",
+  "ws.ph.imp.log_title": "سجل الاستيراد",
+  "ws.ph.imp.copied": "تم النسخ",
+  "ws.ph.imp.copy": "نسخ"
 }

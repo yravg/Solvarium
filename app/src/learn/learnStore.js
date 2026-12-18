@@ -1,5 +1,6 @@
 // Persistence & active session store for Practice Lessons (Learn Mode, F221).
 import { LEARN_LESSONS, getLessonById } from './learnCheckers.js';
+import { bestEffort } from '../util/safe.js';
 
 export const LEARN_STORAGE_KEY = 'solv.learnLessons.v1';
 export const LEARN_EVENT = 'solv:learn-changed';
@@ -27,7 +28,7 @@ function emit() {
     if (typeof window !== 'undefined' && typeof window.dispatchEvent === 'function') {
       window.dispatchEvent(new CustomEvent(LEARN_EVENT));
     }
-  } catch { /* non-browser test env */ }
+  } catch (e) { bestEffort('learn event dispatch')(e); }
 }
 
 export function readLearnProgress(st) {
@@ -50,7 +51,7 @@ export function readLearnProgress(st) {
 export function writeLearnProgress(next, st) {
   const store = getStorage(st);
   if (store) {
-    try { store.setItem(LEARN_STORAGE_KEY, JSON.stringify(next)); } catch { /* quota */ }
+    try { store.setItem(LEARN_STORAGE_KEY, JSON.stringify(next)); } catch (e) { bestEffort('learn progress storage')(e); }
   }
   emit();
   return next;

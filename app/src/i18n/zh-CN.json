@@ -3191,5 +3191,10 @@
   "ws.ph.data.col_pct_comp": "完成 %",
   "ws.ph.data.col_act_start": "实际开始",
   "ws.ph.data.col_act_finish": "实际完成",
-  "ws.ph.data.col_total_float": "Total Float"
+  "ws.ph.data.col_total_float": "Total Float",
+  "ws.ph.imp.hide_log": "隐藏导入日志",
+  "ws.ph.imp.view_log": "查看导入日志",
+  "ws.ph.imp.log_title": "导入日志",
+  "ws.ph.imp.copied": "已复制",
+  "ws.ph.imp.copy": "复制"
 }

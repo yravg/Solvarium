@@ -183,6 +183,7 @@ async function run() {
     ];
     for (const vp of [{ name: 'desktop', width: 1440, height: 900 }, { name: 'mobile', width: 390, height: 844 }]) {
       const ctx = await browser.newContext({ viewport: { width: vp.width, height: vp.height } });
+      await ctx.addInitScript(() => { try { localStorage.setItem('solv.plannerOnboarding.v1', JSON.stringify({ welcomeDismissed: true, checklistOpen: false, checklistMinimized: true })); } catch {} });
       const page = await ctx.newPage();
       const errors = [];
       const thirdParty = [];
@@ -214,6 +215,7 @@ async function run() {
     console.log('\n[4] Zero-install browser sandbox (/demo) + all 4 Aside fixes (P1/P2/P2/P3)');
     for (const vp of [{ name: 'desktop', width: 1440, height: 900 }, { name: 'mobile', width: 390, height: 844 }]) {
       const ctx = await browser.newContext({ viewport: { width: vp.width, height: vp.height } });
+      await ctx.addInitScript(() => { try { localStorage.setItem('solv.plannerOnboarding.v1', JSON.stringify({ welcomeDismissed: true, checklistOpen: false, checklistMinimized: true })); } catch {} });
       const page = await ctx.newPage();
       const errors = [];
       const badRes = [];

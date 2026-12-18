@@ -1,5 +1,6 @@
 import React from 'react';
 import { tr } from '../i18n/index.js';
+import { bestEffort } from '../util/safe.js';
 import HelpDot from '../help/HelpDot.jsx';
 import { IMPORT_TEMPLATES, downloadImportTemplate } from '../io/importTemplates.js';
 import { buildImportLogText, normalizeWarnings } from '../io/importSummary.js';
@@ -23,7 +24,7 @@ function copyExec(text) {
   ta.style.opacity = '0';
   document.body.appendChild(ta);
   ta.select();
-  try { document.execCommand('copy'); } catch (_) {}
+  try { document.execCommand('copy'); } catch (e) { bestEffort('import log clipboard fallback')(e); }
   document.body.removeChild(ta);
 }
 
@@ -175,7 +176,7 @@ export default function ImportPanel({ s, onClose, onOpenGantt, onTryAnother, onA
           <button type="button" className="imp-btn primary" onClick={onTryAnother} data-testid="import-try-another">Try another file</button>
         ) : null}
         <button type="button" className="imp-btn" onClick={() => setLogOpen(o => !o)} aria-expanded={logOpen} data-testid="import-view-log">
-          {logOpen ? 'Hide import log' : 'View import log'}
+          {logOpen ? tr('ws.ph.imp.hide_log') : tr('ws.ph.imp.view_log')}
         </button>
         {!isError && onScorecard ? (
           <button type="button" className="imp-btn" onClick={onScorecard} data-testid="import-open-scorecard">{tr('import.open_scorecard')}</button>
@@ -185,9 +186,9 @@ export default function ImportPanel({ s, onClose, onOpenGantt, onTryAnother, onA
       {logOpen ? (
         <div className="imp-log" data-testid="import-log-view">
           <div className="imp-log-bar">
-            <span className="imp-sec-title" style={{ margin: 0 }}>Import log</span>
+            <span className="imp-sec-title" style={{ margin: 0 }}>{tr('ws.ph.imp.log_title')}</span>
             <span style={{ display: 'flex', gap: 6 }}>
-              <button type="button" className="imp-btn" onClick={onCopyLog} data-testid="import-log-copy">{copied ? 'Copied' : 'Copy'}</button>
+              <button type="button" className="imp-btn" onClick={onCopyLog} data-testid="import-log-copy">{copied ? tr('ws.ph.imp.copied') : tr('ws.ph.imp.copy')}</button>
               <button type="button" className="imp-btn" onClick={onDownloadLog} data-testid="import-log-download">Download .txt</button>
             </span>
           </div>
