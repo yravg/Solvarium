@@ -58,7 +58,14 @@
     "ws.cs.crit_tip": "Toggle Critical Path filter",
     "ws.cs.density_28": "Rows: 28px",
     "ws.cs.density_32": "Rows: 32px",
-    "ws.cs.density_tip": "Toggle table row height between 28px and 32px"
+    "ws.cs.density_tip": "Toggle table row height between 28px and 32px",
+    "ws.cs.insp_overview": "1. Overview",
+    "ws.cs.insp_dates": "2. Dates & Float",
+    "ws.cs.insp_relationships": "3. Relationships",
+    "ws.cs.insp_resources": "4. Resources",
+    "ws.cs.insp_progress": "5. Progress",
+    "ws.cs.insp_rel_count": "{preds} Pred · {succs} Succ",
+    "ws.cs.insp_advanced": "Advanced: Codes ({codes}) · UDFs ({udfs}) · P6 Dates"
   },
   "id": {
     "ws.ui.old_ui": "UI Lama",
@@ -119,6 +126,13 @@
     "ws.cs.crit_tip": "Aktifkan/matikan filter Jalur Kritis",
     "ws.cs.density_28": "Baris: 28px",
     "ws.cs.density_32": "Baris: 32px",
-    "ws.cs.density_tip": "Ubah tinggi baris tabel antara 28px dan 32px"
+    "ws.cs.density_tip": "Ubah tinggi baris tabel antara 28px dan 32px",
+    "ws.cs.insp_overview": "1. Ringkasan",
+    "ws.cs.insp_dates": "2. Tanggal & Float",
+    "ws.cs.insp_relationships": "3. Hubungan",
+    "ws.cs.insp_resources": "4. Sumber Daya",
+    "ws.cs.insp_progress": "5. Progres",
+    "ws.cs.insp_rel_count": "{preds} Pred · {succs} Succ",
+    "ws.cs.insp_advanced": "Lanjutan: Kode ({codes}) · UDF ({udfs}) · Tanggal P6"
   }
 }

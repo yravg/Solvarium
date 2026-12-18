@@ -3,6 +3,7 @@
 // panel (InspectorPanel.jsx) loads it when first opened, the floating window U04Window imports it directly.
 import React, { useEffect, useId, useRef, useState } from 'react';
 import { tr } from '../../i18n/index.js';
+import { useUiMode } from './useUiMode.js';
 import { G } from './glyphs.jsx';
 import { usePanels, selectedIds, criticalIds, overloadDays } from './adapter.js';
 import { activityFacts, freeFloatOf } from './inspectorFeed.js';
@@ -436,8 +437,102 @@ function Detail({ app, id, tab, detail, primary = true }) {
   );
 }
 
+function NewUiInspectorProps({ app, id }) {
+  const [advOpen, setAdvOpen] = useState(false);
+  const f = activityFacts(app, id), p = app.project;
+  if (!f) return <div className="ws-ins-empty">{tr('ws.insp.gone')}</div>;
+  const a = f.a, unit = app.unit(), api = app.wsApi(), links = I.linkRows(p, id);
+  const calOpts = Object.values(p.calendars || {}).map(c => ({ v: c.id, l: c.name || c.id }));
+  const cline = I.constraintLine(a, (d) => app.fmtDate(d));
+  const codeCount = Object.keys((a && a.codes) || {}).length;
+  const udfCount = Object.keys((a && a.udfs) || {}).length;
+  return (
+    <div className="ws-ins-props" data-testid="insp-props-new" data-screen="S03" data-feature="CSP09">
+      <div className="cs-insp-sec" data-testid="insp-sec-overview" data-feature="CSP12">
+        <div className="cs-insp-sec-hd">
+          <span>{tr('ws.cs.insp_overview')}</span>
+          <b>{a.id}</b>
+        </div>
+        <div className="cs-insp-sec-body">
+          <div className="ws-ins-id">{f.critical ? <span className="chip crit">{tr('ws.insp.critical')}</span> : null}{a.dur === 0 ? <span className="chip">{tr('ws.insp.milestone')}</span> : null}{a.wbs ? <span className="chip wbs" title={a.wbs}>{a.wbs}</span> : null}</div>
+          <Edit app={app} id={id} field="name" value={a.name} label={tr('ws.insp.name')} testid="insp-name" />
+          <Edit app={app} id={id} field="dur" value={String(a.dur)} label={tr('ws.insp.duration')} type="number" suffix={unit} testid="insp-dur" />
+          {calOpts.length > 1 ? <Edit app={app} id={id} field="cal" value={a.cal || p.defaultCal} label={tr('ws.insp.calendar')} options={calOpts} testid="insp-cal" /> : <div className="ws-ins-f"><span className="k">{tr('ws.insp.calendar')}</span><span className="v ro">{(p.calendars[a.cal || p.defaultCal] || {}).name || ''}</span></div>}
+        </div>
+      </div>
+
+      <div className="cs-insp-sec" data-testid="insp-sec-dates">
+        <div className="cs-insp-sec-hd"><span>{tr('ws.cs.insp_dates')}</span></div>
+        <div className="cs-insp-sec-body">
+          <div className="ws-ins-grid">
+            <div><span className="k">{tr('ws.insp.start')}</span><span className="v ro" data-testid="insp-start">{f.start}</span></div>
+            <div><span className="k">{tr('ws.insp.finish')}</span><span className="v ro" data-testid="insp-finish">{f.finish}</span></div>
+            <div><span className="k">{tr('ws.insp.tf')}</span><span className={'v ro' + (f.critical ? ' crit' : '')} data-testid="insp-tf">{f.tf}</span></div>
+            <div><span className="k">{tr('ws.insp.ff')}</span><span className="v ro" data-testid="insp-ff">{freeFloatOf(app, id)}</span></div>
+          </div>
+          {cline ? <div className="ws-ins-f" data-testid="insp-constraint"><span className="k">{tr('ws.insp.constraint')}</span><span className="v ro">{cline}</span></div> : null}
+        </div>
+      </div>
+
+      <div className="cs-insp-sec" data-testid="insp-sec-relationships">
+        <div className="cs-insp-sec-hd">
+          <span>{tr('ws.cs.insp_relationships')}</span>
+          <span>{tr('ws.cs.insp_rel_count', { preds: links.preds.length, succs: links.succs.length })}</span>
+        </div>
+        <div className="cs-insp-sec-body">
+          <div className="ws-ins-links" data-testid="insp-links">
+            <Preds app={app} id={id} />
+            {links.succs.length ? <div className="succ"><span className="k">{tr('ws.insp.successors')}</span> {links.succs.map((l, n) => <button type="button" key={l.id + ':' + n} className="aid" title={l.name + ' (' + l.type + (l.lag ? (l.lag > 0 ? '+' : '') + l.lag : '') + ')'} onClick={() => api.select([l.id])}>{l.id}</button>)}</div> : null}
+          </div>
+        </div>
+      </div>
+
+      <div className="cs-insp-sec" data-testid="insp-sec-resources" data-feature="CSP10">
+        <div className="cs-insp-sec-hd"><span>{tr('ws.cs.insp_resources')}</span></div>
+        <div className="cs-insp-sec-body">
+          <Res app={app} id={id} />
+        </div>
+      </div>
+
+      <div className="cs-insp-sec" data-testid="insp-sec-progress">
+        <div className="cs-insp-sec-hd"><span>{tr('ws.cs.insp_progress')}</span></div>
+        <div className="cs-insp-sec-body">
+          <Status app={app} id={id} />
+        </div>
+      </div>
+
+      <div className="cs-insp-sec" data-testid="insp-sec-advanced" data-feature="CSP11">
+        <button
+          type="button"
+          className="cs-insp-adv-btn"
+          data-testid="insp-adv-toggle"
+          aria-expanded={advOpen ? 'true' : 'false'}
+          onClick={() => setAdvOpen(o => !o)}
+        >
+          <span>{(advOpen ? '▾ ' : '▸ ') + tr('ws.cs.insp_advanced', { codes: codeCount, udfs: udfCount })}</span>
+        </button>
+        {advOpen ? (
+          <div className="cs-insp-sec-body" data-testid="insp-adv-body">
+            {f.rc ? <Row k={tr('ws.insp.rcf')}>{f.rc}</Row> : null}
+            {f.p6 ? <Row k={tr('ws.p6d.start')} testid="insp-p6-start">{f.p6.start}</Row> : null}
+            {f.p6 ? <Row k={tr('ws.p6d.finish')} testid="insp-p6-finish" cls={f.p6.differs ? 'bad' : ''}>{f.p6.finish}</Row> : null}
+            <Codes app={app} id={id} />
+            <Udfs app={app} id={id} />
+          </div>
+        ) : null}
+      </div>
+
+      {api.role() === 'viewer' ? <div className="ws-ins-note">{tr('ws.insp.read_only')}</div> : null}
+      {app.wsFeature('F01') ? <button type="button" className="dk-btn sm mt" data-testid="insp-open-f01" onClick={() => app.wsOpen('F01', { id })}>{tr('ws.insp.full_properties')}</button> : null}
+    </div>
+  );
+}
+
 // docked = the dock's pane: the mock's cards (InspectorDock.jsx), no detail strip. The floating U04 window leaves it off and keeps the eleven-tab strip.
-const DockedProps = ({ app, id }) => <DockProps app={app} id={id} extra={<LiveCards app={app} id={id} />} />;
+const DockedProps = ({ app, id }) => {
+  const mode = useUiMode();
+  return mode === 'new' ? <NewUiInspectorProps app={app} id={id} /> : <DockProps app={app} id={id} extra={<LiveCards app={app} id={id} />} />;
+};
 const DOCKED = { props: DockedProps, why: DockWhy, notes: DockNotes, tags: DockTags, expect: DockExpect, loading: DockLoading };
 const selAct = (app, shownId) => { const sid = shownId || selectedIds(app)[0]; return sid ? app.project.activities.find(a => a.id === sid) || null : null; };
 export default function InspectorBody({ app, v, tab, shownId, detail, primary = true, docked = false }) {

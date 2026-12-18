@@ -3255,5 +3255,12 @@
   "ws.cs.crit_tip": "Фильтр критического пути",
   "ws.cs.density_28": "Строки: 28px",
   "ws.cs.density_32": "Строки: 32px",
-  "ws.cs.density_tip": "Переключить высоту строки между 28px и 32px"
+  "ws.cs.density_tip": "Переключить высоту строки между 28px и 32px",
+  "ws.cs.insp_overview": "1. Обзор",
+  "ws.cs.insp_dates": "2. Даты и резервы",
+  "ws.cs.insp_relationships": "3. Связи",
+  "ws.cs.insp_resources": "4. Ресурсы",
+  "ws.cs.insp_progress": "5. Прогресс",
+  "ws.cs.insp_rel_count": "{preds} пред · {succs} послед",
+  "ws.cs.insp_advanced": "Дополнительно: Коды ({codes}) · UDF ({udfs}) · Даты P6"
 }

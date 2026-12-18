@@ -3255,5 +3255,12 @@
   "ws.cs.crit_tip": "クリティカルパスフィルタ切替",
   "ws.cs.density_28": "行高: 28px",
   "ws.cs.density_32": "行高: 32px",
-  "ws.cs.density_tip": "テーブルの行高を28pxと32pxで切替"
+  "ws.cs.density_tip": "テーブルの行高を28pxと32pxで切替",
+  "ws.cs.insp_overview": "1. 概要",
+  "ws.cs.insp_dates": "2. 日付とフロート",
+  "ws.cs.insp_relationships": "3. 関係",
+  "ws.cs.insp_resources": "4. リソース",
+  "ws.cs.insp_progress": "5. 進捗",
+  "ws.cs.insp_rel_count": "先行 {preds} · 後続 {succs}",
+  "ws.cs.insp_advanced": "詳細: コード ({codes}) · UDF ({udfs}) · P6 日付"
 }

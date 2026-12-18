@@ -3255,5 +3255,12 @@
   "ws.cs.crit_tip": "Alternar filtro de caminho crítico",
   "ws.cs.density_28": "Linhas: 28px",
   "ws.cs.density_32": "Linhas: 32px",
-  "ws.cs.density_tip": "Alternar altura da linha entre 28px e 32px"
+  "ws.cs.density_tip": "Alternar altura da linha entre 28px e 32px",
+  "ws.cs.insp_overview": "1. Visão geral",
+  "ws.cs.insp_dates": "2. Datas e folga",
+  "ws.cs.insp_relationships": "3. Relacionamentos",
+  "ws.cs.insp_resources": "4. Recursos",
+  "ws.cs.insp_progress": "5. Avanço",
+  "ws.cs.insp_rel_count": "{preds} Pred · {succs} Suc",
+  "ws.cs.insp_advanced": "Avançado: Códigos ({codes}) · UDF ({udfs}) · Datas P6"
 }
