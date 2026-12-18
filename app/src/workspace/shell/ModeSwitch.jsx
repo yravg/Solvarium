@@ -10,8 +10,9 @@ import { runAct } from './barActions.js';
 
 function ModeBar({ app, tabs }) {
   const opts = modeOptions(), cur = opts.find(o => o.on) || opts[0];
-  const pick = (id) => {
+  const pick = (id, close) => {
     const prev = cur ? cur.id : DEFAULT_MODE;
+    if (close && app && app.setState) app.setState({ menu: null });
     if (id === prev) return;
     setMode(id);
     if (app && app.viewUrlWrite) app.viewUrlWrite();
@@ -29,7 +30,7 @@ function ModeBar({ app, tabs }) {
     <div className="mode-bar" data-testid="mode-bar">
       <div className="mode-opts" role="radiogroup" aria-label={tr('ws.mode.aria')}>
         {opts.map((o, i) => (
-          <button type="button" key={o.id} role="radio" autoFocus={!!o.on} data-mode={o.id} data-testid={'mode-' + o.id} aria-checked={o.on ? 'true' : 'false'} className={'mode-opt' + (o.on ? ' on' : '')} onClick={() => pick(o.id)} onKeyDown={e => key(e, i)}>
+          <button type="button" key={o.id} role="radio" autoFocus={!!o.on} data-mode={o.id} data-testid={'mode-' + o.id} aria-checked={o.on ? 'true' : 'false'} className={'mode-opt' + (o.on ? ' on' : '')} onClick={() => pick(o.id, true)} onKeyDown={e => key(e, i)}>
             <G n={o.icon} s={26} />
             <b>{tr(o.label)}</b>
             <small>{tr(o.desc)}</small>

@@ -44,6 +44,7 @@ export default function F209Window({ api, props }) {
   const [updOpts, setUpdOpts] = useState({ addNew: true, deleteRemoved: false, updateDates: true, updateAssignments: true });
   const [diffRows, setDiffRows] = useState(null);
   const [banner, setBanner] = useState('');
+  const [confirmAct, setConfirmAct] = useState(null);
 
   const activeSel = blState.list.some((x) => x.id === selectedId) ? selectedId : ((blState.list[0] && blState.list[0].id) || '');
   const evm = useMemo(() => computeBaselineEvm(project, blState.evmSlot), [project, blState.evmSlot]);
@@ -58,28 +59,50 @@ export default function F209Window({ api, props }) {
     const r = addBaselineCopy(project, { name: newName.trim() || undefined, type: newType });
     setNewName('');
     setSelectedId(r.baseline.id);
-    saveProject(r.project, 'Add Baseline Copy', `${r.baseline.id}: ${r.baseline.name}`);
+    setConfirmAct(null);
+    let nextProj = r.project;
+    let msg = `${r.baseline.id}: ${r.baseline.name}`;
+    if (!blState.slots.project) {
+      const assigned = assignBaselineSlot(nextProj, 'project', r.baseline.id);
+      if (assigned && assigned.ok) {
+        nextProj = assigned.project;
+        msg = `${r.baseline.id}: ${r.baseline.name} (assigned as Project Baseline)`;
+      }
+    }
+    saveProject(nextProj, 'Add Baseline Copy', msg);
   };
 
   const onConvert = () => {
     const r = convertProjectToBaseline(project, project, { name: newName.trim() || `${project.name || 'Project'} Converted`, type: newType });
     setNewName('');
     setSelectedId(r.baseline.id);
+    setConfirmAct(null);
     saveProject(r.project, 'Convert Project to Baseline', r.baseline.id);
   };
 
   const onRestore = () => {
     if (!activeSel) return;
-    const r = restoreBaselineToProject(project, activeSel);
-    if (!r.ok) { setBanner(r.error); return; }
-    saveProject(r.project, 'Restore Baseline', activeSel);
+    setConfirmAct({ kind: 'restore', id: activeSel });
   };
 
   const onDelete = () => {
     if (!activeSel) return;
-    const r = deleteBaseline(project, activeSel);
-    setDiffRows(null);
-    saveProject(r.project, 'Delete Baseline', activeSel);
+    setConfirmAct({ kind: 'delete', id: activeSel });
+  };
+
+  const onConfirmExecute = () => {
+    if (!confirmAct) return;
+    const { kind, id } = confirmAct;
+    setConfirmAct(null);
+    if (kind === 'restore') {
+      const r = restoreBaselineToProject(project, id);
+      if (!r.ok) { setBanner(r.error); return; }
+      saveProject(r.project, 'Restore Baseline', `Restored ${id} into current schedule`);
+    } else if (kind === 'delete') {
+      const r = deleteBaseline(project, id);
+      setDiffRows(null);
+      saveProject(r.project, 'Delete Baseline', `Deleted baseline ${id}`);
+    }
   };
 
   const onAssignSlot = (slot, id) => {
@@ -148,6 +171,22 @@ export default function F209Window({ api, props }) {
         <button type="button" className="btn sm" role="tab" aria-selected={tab === 'maintain'} onClick={() => setTab('maintain')} data-testid="f209-tab-maintain">{t('ws.w2a.f209_tab_main')}</button>
         <button type="button" className="btn sm" role="tab" aria-selected={tab === 'update'} onClick={() => { setTab('update'); if (!diffRows && activeSel) onPreviewUpdate(); }} data-testid="f209-tab-update">{t('ws.w2a.f209_tab_diff')}</button>
       </div>
+
+      {confirmAct ? (
+        <div className="p6w2-note" role="alert" data-testid="f209-confirm">
+          <span>
+            {confirmAct.kind === 'delete'
+              ? `Delete baseline ${confirmAct.id}? This removes its stored snapshot and unassigns it from any baseline slot.`
+              : `Restore baseline ${confirmAct.id}? This overwrites the current schedule dates and durations with the snapshot.`}
+          </span>
+          <button type="button" className="btn sm pri" onClick={onConfirmExecute} data-testid="f209-confirm-yes">
+            {confirmAct.kind === 'delete' ? 'Confirm Delete' : 'Confirm Restore'}
+          </button>
+          <button type="button" className="btn sm" onClick={() => setConfirmAct(null)} data-testid="f209-confirm-cancel">
+            Cancel
+          </button>
+        </div>
+      ) : null}
 
       {banner ? <div className="p6w2-note" role="status" data-testid="f209-banner">{banner}</div> : null}
 
