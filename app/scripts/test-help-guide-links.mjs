@@ -47,7 +47,7 @@ test(`every registered F-number (${registeredFids.length}) maps to a valid guide
       indexCount += 1;
     }
   }
-  assert.ok(mappedCount >= 95, `expected >=95 mapped screens, got ${mappedCount}`);
+  assert.ok(mappedCount >= 170, `expected >=170 mapped screens, got ${mappedCount}`);
   assert.ok(indexCount > 0, `expected unmapped screens to fall back to index, got ${indexCount}`);
   console.log(`    (${mappedCount} mapped to specific guides, ${indexCount} explicit index fallback)`);
 });
@@ -70,6 +70,15 @@ test('openGuideForScreen opens F220 to exact guide for mapped screens and index 
     ['F72', 'screen-f72-time-location'],
     ['F191', 'screen-f191-logic-review'],
     ['F207', 'screen-f207-pipeline'],
+    ['F117', 'screen-f117-vessel-movement'],
+    ['F130', 'screen-f130-contract-dates'],
+    ['F144', 'screen-f144-solvarium-for-excel'],
+    ['F155', 'screen-f155-weather-windows'],
+    ['F187', 'screen-f187-bim-workspace'],
+    ['F189', 'screen-f189-contract'],
+    ['F194', 'screen-f194-schedule-generator'],
+    ['F200', 'screen-f200-reviews-signoff'],
+    ['F216', 'screen-f216-check-setup'],
   ]) {
     assert.equal(openGuideForScreen(mockApp, fid), true);
     const last = opened.at(-1);
