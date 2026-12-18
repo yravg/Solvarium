@@ -68,7 +68,7 @@ export default function F173Window({ api }) {
   const refreshClients = React.useCallback(() => {
     fetch('/api/mcp/clients', { credentials: 'same-origin' }).then(json).then(j => {
       if (j && Array.isArray(j.clients) && j.clients.length) setLiveClients(j.clients);
-    }).catch(() => {});
+    }).catch(bestEffort('f173 mcp clients probe'));
   }, []);
   React.useEffect(() => { refreshClients(); }, [refreshClients]);
 

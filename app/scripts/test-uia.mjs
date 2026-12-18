@@ -419,13 +419,13 @@ await t('A-05 Help menu entries and the Help pages data', async () => {
   const mk = (reg, role = 'viewer') => ({ t: I.tr, features: reg, nameOf: id => (reg.get(id) || {}).name || id, role, canUndo: false, canRedo: false, windows: [], panels: {}, tab: 'gantt' });
   const help = (reg, role) => MB.buildMenuBar(mk(reg, role)).find(g => g.id === 'help').items;
   const items = help(feats);
-  eq(items.map(i => i.key).slice(0, 5), ['help', 'hk', 'hp:api', 'hp:news', 'hp:support'], 'Help, then the four new entries, in the order of the mock');
-  eq(items.map(i => i.label).slice(1, 5), ['Hotkeys', 'API description', "What's new", 'Support'], 'the four labels');
-  eq(items.slice(5).map(i => i.act.id), ['F102', 'F174', 'F27', 'F38', 'F42', 'F28', 'F29'], "the What's new tour (F102, w7-tour), Community (F174, COM-002) and the five entries that were there, in order");
+  eq(items.map(i => i.key).slice(0, 8), ['hp:howto', 'hp:learn', 'hp:glossary', 'help', 'hk', 'hp:api', 'hp:news', 'hp:support'], 'How-to Center, Practice Lessons, Planner Glossary, Help, then the four entries, in order');
+  eq(items.map(i => i.label).slice(4, 8), ['Hotkeys', 'API description', "What's new", 'Support'], 'the four labels');
+  eq(items.slice(8).map(i => i.act.id), ['F102', 'F174', 'F27', 'F38', 'F42', 'F28', 'F29'], "the What's new tour (F102, w7-tour), Community (F174, COM-002) and the five entries that were there, in order");
   eq(items.find(i => i.key === 'hk').act, { do: 'open', id: 'F28', props: { tab: 'keys' } }, 'Hotkeys opens F28 on its Hotkeys tab');
   eq(['api', 'news', 'support'].map(p => items.find(i => i.key === 'hp:' + p).act), ['api', 'news', 'support'].map(page => ({ do: 'open', id: 'F92', props: { page } })), 'the other three open F92 on their page');
-  ok(items.slice(1, 5).every(i => !i.disabled), 'Help is open to the viewer role: no entry is off');
-  I.setLocale('id'); eq(help(feats).map(i => i.label).slice(1, 5), ['Pintasan', 'Deskripsi API', 'Yang baru', 'Dukungan'], 'the labels follow the language'); I.setLocale('en');
+  ok(items.slice(0, 8).every(i => !i.disabled), 'Help is open to the viewer role: no entry is off');
+  I.setLocale('id'); eq(help(feats).map(i => i.label).slice(4, 8), ['Pintasan', 'Deskripsi API', 'Yang baru', 'Dukungan'], 'the labels follow the language'); I.setLocale('en');
   const noF30 = new Map([...feats].filter(([k]) => k !== 'F30')), api = help(noF30).find(i => i.key === 'hp:api');
   ok(api.disabled && /not available/i.test(api.reason) && !help(noF30).find(i => i.key === 'hp:news').disabled, 'API description is off with a reason when F30 is not registered; the others stay on');
   const noF92 = help(new Map([...feats].filter(([k]) => k !== 'F92')));

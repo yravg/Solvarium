@@ -3191,5 +3191,10 @@
   "ws.ph.data.col_pct_comp": "% Avanc.",
   "ws.ph.data.col_act_start": "Début réel",
   "ws.ph.data.col_act_finish": "Fin réelle",
-  "ws.ph.data.col_total_float": "Total Float"
+  "ws.ph.data.col_total_float": "Total Float",
+  "ws.ph.imp.hide_log": "Masquer le journal d’import",
+  "ws.ph.imp.view_log": "Voir le journal d’import",
+  "ws.ph.imp.log_title": "Journal d’import",
+  "ws.ph.imp.copied": "Copié",
+  "ws.ph.imp.copy": "Copier"
 }

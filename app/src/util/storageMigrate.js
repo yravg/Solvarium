@@ -1,3 +1,5 @@
+import { bestEffort } from './safe.js';
+
 export const MIGRATED_FLAG = 'solv.storageMigrated.v1';
 
 function defaultStorage() {
@@ -39,7 +41,7 @@ export function readSolvKey(newKey, oldKey, storage = defaultStorage()) {
     if (!oldKey) return null;
     const legacy = storage.getItem(oldKey);
     if (legacy != null) {
-      try { storage.setItem(newKey, legacy); } catch { /* quota */ }
+      try { storage.setItem(newKey, legacy); } catch (e) { bestEffort('migrate legacy storage key')(e); }
     }
     return legacy;
   } catch {
@@ -51,5 +53,5 @@ export function writeSolvKey(newKey, value, storage = defaultStorage()) {
   if (!storage || typeof storage.setItem !== 'function') return;
   try {
     storage.setItem(newKey, String(value));
-  } catch { /* quota */ }
+  } catch (e) { bestEffort('write solv storage key')(e); }
 }

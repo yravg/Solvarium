@@ -21,6 +21,7 @@ try {
   pg.on('pageerror', (e) => errors.push('pageerror: ' + e.message));
   // the blocked /api calls log "Failed to load resource"; every other console error counts
   pg.on('console', (m) => { if (m.type() === 'error' && !/Failed to load resource/.test(m.text())) errors.push('console: ' + m.text()); });
+  await pg.addInitScript(() => { try { localStorage.setItem('solv.plannerOnboarding.v1', JSON.stringify({ welcomeDismissed: true, checklistOpen: false, checklistMinimized: true })); } catch {} });
   await pg.route('**/api/**', (r) => r.abort());
   const url = `http://localhost:${port}/`;
   for (let i = 0; ; i++) { try { await pg.goto(url, { timeout: 10000 }); break; } catch (e) { if (i > 15) throw e; await new Promise(r => setTimeout(r, 500)); } }

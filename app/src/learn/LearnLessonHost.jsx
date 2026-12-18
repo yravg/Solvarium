@@ -1,5 +1,6 @@
 import React, { useEffect, useState, useRef } from 'react';
 import { useLocale } from '../i18n/index.js';
+import { bestEffort } from '../util/safe.js';
 import { LEARN_LESSONS, getLessonById, checkLessonStep } from './learnCheckers.js';
 import {
   LEARN_EVENT,
@@ -41,7 +42,7 @@ function getOpenWindowIds(app) {
     if (typeof document !== 'undefined') {
       return [...document.querySelectorAll('.ws-win[data-fid]')].map((el) => el.getAttribute('data-fid')).filter(Boolean);
     }
-  } catch { /* ignore */ }
+  } catch (e) { bestEffort('learn open windows probe')(e); }
   return [];
 }
 

@@ -3191,5 +3191,10 @@
   "ws.ph.data.col_pct_comp": "% সম্পন্ন",
   "ws.ph.data.col_act_start": "প্রকৃত শুরু",
   "ws.ph.data.col_act_finish": "প্রকৃত শেষ",
-  "ws.ph.data.col_total_float": "Total Float"
+  "ws.ph.data.col_total_float": "Total Float",
+  "ws.ph.imp.hide_log": "ইমপোর্ট লগ লুকান",
+  "ws.ph.imp.view_log": "ইমপোর্ট লগ দেখুন",
+  "ws.ph.imp.log_title": "ইমপোর্ট লগ",
+  "ws.ph.imp.copied": "কপি হয়েছে",
+  "ws.ph.imp.copy": "কপি"
 }

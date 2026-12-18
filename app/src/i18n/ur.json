@@ -3191,5 +3191,10 @@
   "ws.ph.data.col_pct_comp": "% مکمل",
   "ws.ph.data.col_act_start": "اصل آغاز",
   "ws.ph.data.col_act_finish": "اصل اختتام",
-  "ws.ph.data.col_total_float": "Total Float"
+  "ws.ph.data.col_total_float": "Total Float",
+  "ws.ph.imp.hide_log": "امپورٹ لاگ چھپائیں",
+  "ws.ph.imp.view_log": "امپورٹ لاگ دیکھیں",
+  "ws.ph.imp.log_title": "امپورٹ لاگ",
+  "ws.ph.imp.copied": "کاپی ہو گیا",
+  "ws.ph.imp.copy": "کاپی کریں"
 }

@@ -38,11 +38,13 @@ export const localOutbox = (storage = globalThis.localStorage) => async (t) => {
   const list = JSON.parse(storage.getItem(OUTBOX_KEY) || '[]');
   storage.setItem(OUTBOX_KEY, JSON.stringify([...list, t].slice(-50)));
 };
+import { bestEffort } from '../util/safe.js';
+
 export async function sendSupport({ severity, email, message, includeDiagnostics, diag }, { online = true, transport, now, rand } = {}) {
   if (!String(message || '').trim()) return { ok: false, error: 'empty' };
   const t = { ref: reference(now, rand), severity: severityOf(severity).key, email: String(email || '').trim(), message: String(message).trim(), diagnostics: includeDiagnostics ? diag : null, at: new Date(now || Date.now()).toISOString() };
   if (online) {
-    try { await (transport || localOutbox())(t); return { ok: true, ref: t.ref, via: 'app', ticket: t }; } catch { /* fall back to email */ }
+    try { await (transport || localOutbox())(t); return { ok: true, ref: t.ref, via: 'app', ticket: t }; } catch (e) { bestEffort('support app transport fallback')(e); }
   }
   return { ok: true, ref: t.ref, via: 'email', mailto: mailtoUrl(t), ticket: t };
 }

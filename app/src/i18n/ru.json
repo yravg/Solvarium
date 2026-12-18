@@ -3191,5 +3191,10 @@
   "ws.ph.data.col_pct_comp": "% вып.",
   "ws.ph.data.col_act_start": "Факт. старт",
   "ws.ph.data.col_act_finish": "Факт. финиш",
-  "ws.ph.data.col_total_float": "Total Float"
+  "ws.ph.data.col_total_float": "Total Float",
+  "ws.ph.imp.hide_log": "Скрыть журнал импорта",
+  "ws.ph.imp.view_log": "Показать журнал импорта",
+  "ws.ph.imp.log_title": "Журнал импорта",
+  "ws.ph.imp.copied": "Скопировано",
+  "ws.ph.imp.copy": "Копировать"
 }

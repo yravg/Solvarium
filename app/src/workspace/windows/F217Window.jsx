@@ -1,6 +1,7 @@
 // F217 Schedule Chat Panel (Docked & Floating, AHR11..AHR20, AHR34, AHR35).
 import React from 'react';
 import { addStrings, tr, useLocale } from '../../i18n/index.js';
+import { bestEffort } from '../../util/safe.js';
 import f217Strings from '../../i18n/ws/f217.json' with { type: 'json' };
 import { bus } from '../logic/viewBus.js';
 import { injectCss } from './injectCss.js';
@@ -186,11 +187,11 @@ export function ScheduleChatPanel({ app, api, floating = false, onFloat, onDock,
         const dm = d.defaultModel && d.defaultModel.startsWith(active.id + ':') ? d.defaultModel.slice(active.id.length + 1) : active.model;
         if (dm) setModel(dm);
       }
-    }).catch(() => {});
+    }).catch(bestEffort('f217 providers probe'));
     fetchJsonSafe('/api/skills/playbooks').then((d) => {
       if (!alive || !d || !Array.isArray(d.playbooks)) return;
       setPlaybooks(d.playbooks);
-    }).catch(() => {});
+    }).catch(bestEffort('f217 playbooks probe'));
     const onSetupChanged = (ev) => {
       const det = (ev && ev.detail) || {};
       if (det.providerId) setProviderId(det.providerId);

@@ -87,14 +87,17 @@ Baseline `npm run test:fast` had `44` failures out of `762` suites.
 8. `aside-persist-mode` & `ws-w2` (ribbon key): updated `migrateV3Frame` assertion from `schedmate.ribbon` to `solv.ribbon` (from PR `#136`).
 9. `dead` (2 of 4 findings from today): removed unused exports `GLOSSARY_SECTIONS` (`plannerGlossaryData.js`) and `closeGuidedTour` (`plannerOnboarding.js`).
 
+### Fixed in PR `#149` (5 Ratchets + PR `#146` `cargo fmt`)
+1. **`ribbon-menus`**: lowered `.import-panel` `z-index` from `520` back to `300` in `app/src/styles.css` so `.wq-cm` (`310`) ribbon Menus dropdown always stacks above the import summary card (root cause fixed; no baseline change).
+2. **`safe`**: converted 9 bare `catch {}` blocks (`LearnLessonHost.jsx`, `learnStore.js` ×2, `storageMigrate.js` ×2, `ImportPanel.jsx`, `checklist.js`, `support.js`, `modalFocus.js`) and 6 `.catch(() => {})` calls (`F215Window.jsx` ×3, `F217Window.jsx` ×2, `F173Window.jsx`) to `bestEffort(why)` -> `178 <= 178` empty catches and `24 <= 24` `.catch(() => {})` (root cause fixed; zero baseline bump).
+3. **`jsx-literals`**: localized the 4 new `ImportPanel.jsx` literals (`Hide import log`, `View import log`, `Import log`, `Copied`/`Copy`) across all 12 locales (`plannerHelp.json` + 10 locale JSONs), and pruned 8 stale entries from `app/scripts/jsx-literals.baseline.json` (baseline lowered to `617` entries).
+4. **`uia`**: updated 4 Help menu assertions in `app/scripts/test-uia.mjs` to match today's intentional PR `#117`/`#125`/`#129` prepended entries (`hp:howto`, `hp:learn`, `hp:glossary`) ahead of `help`, `hk`, `hp:api`, `hp:news`, `hp:support`.
+5. **Legacy E2E Welcome dismissal**: seeded `solv.plannerOnboarding.v1` (`welcomeDismissed: true`) in `test-built-app-smoke.mjs` (**PASS**), `test-public-landing-e2e.mjs` (unblocked past Welcome; 25/26 PASS, 1 remaining pre-existing F10 calc report persistence check), and `test-layout-popover-e2e.mjs` (unblocked past Welcome; remaining pre-existing `switch-construction` testid from PR `#112`).
+6. **`engine-rs` (`cargo fmt --check`)**: formatted `engine-rs/crates/solvarium-io/src/tabular.rs` from PR `#146`.
+
+- **Updated `npm run test:fast` result:** reduced failures from `44/762` -> **`29/763` failed (`734/763` PASS)**; all 5 targeted ratchets (`ribbon-menus`, `safe`, `jsx-literals`, `uia`, `built-app-smoke`) plus `engine-rs` formatting are GREEN.
+
 ### Remaining Open Items (Pre-Existing / Cross-Track Follow-ups)
-- **Onboarding Welcome modal vs legacy E2E tests** (`public-landing-e2e`, `built-app-smoke`, `layout-popover-e2e`): these older Playwright suites navigate to `/demo` without dismissing `[data-testid="planner-welcome"]`; update those suites to dismiss Welcome (or seed `solv.plannerOnboarding.v1`).
-- **Z-index clash in `ribbon-menus`**: PR `#133` set `.import-panel { z-index: 520 }` in `app/src/styles.css`, above the ribbon menu dropdown; lower `.import-panel` below `.ws-mdd` or raise `.ws-mdd` once `styles.css` is unclaimed.
-- **Ratchets & allowlists**:
-  - `safe`: empty `catch` blocks `186` (max `178`) and `.catch(() => {})` `30` (max `24`).
-  - `jsx-literals`: 8 stale baseline entries + 4 new literals in `ImportPanel.jsx` (PR `#133`/`#146`).
-  - `dead`: remaining 2 pre-today items (`src/workspace/quick/DocTabs.jsx`, `src/projects/ProjectsTab.jsx:VersionPicker` from PR `#112`).
-  - `shell`: `App.jsx` is `829` lines (cap `800`).
-  - `uia`: 4 Help menu assertions expecting pre-PR `#117`/`#125`/`#129` order (before `hp:howto`, `hp:learn`, `hp:glossary`).
-  - `clean-room-demos`: `"BUN4"` mention in `docs/specs/agent-hub-revamp.md`.
-- **Environment-local suites**: `slv-engine` (requires `node scripts/build-engine-wasm.mjs` in fresh worktree), `simple-real-work-e2e` (expects local preview server on `:4178`), plus pre-existing workspace/home/surface suites (`surface`, `home-tab`, `home-starts`, `home-drop`, `did-update`, `nav-mode`, `ws-c03`, `ws-c07`, `ws-c08`, `ws-c10`, `ws-w3`, `workspace`, `p6-crud-bridge`, `bridge-rs`, `agent-apply`, `agent-hub-e2e`, `analysis-risk`, `acceptance`, `cli-chat`, `product-names`, `rust-bridge-parity`, `deploy`).
+- `public-landing-e2e` (1/26: `hasCalcReport: true` on revisit #1 after F9 opened F10 in PR `#136`) and `layout-popover-e2e` (`switch-construction` testid removed by PR `#112` `ProjectSwitcher`).
+- `dead` (2 pre-today items from PR `#112`: `src/workspace/quick/DocTabs.jsx`, `src/projects/ProjectsTab.jsx:VersionPicker`), `shell` (`App.jsx` 829 lines vs 800 cap), `clean-room-demos` (`BUN4` mention in `docs/specs/agent-hub-revamp.md`).
+- Environment-local & pre-existing cross-track suites (`simple-real-work-e2e`, `planner-guides-e2e` local port `:4189` — passes 19/19 against live desk, `surface`, `home-tab`, `home-starts`, `home-drop`, `did-update`, `nav-mode`, `ws-c03`, `ws-c07`, `ws-c08`, `ws-c10`, `ws-w2`, `ws-w3`, `workspace`, `p6-crud-bridge`, `bridge-rs`, `agent-apply`, `agent-hub-e2e`, `analysis-risk`, `acceptance`, `cli-chat`, `product-names`, `deploy`).

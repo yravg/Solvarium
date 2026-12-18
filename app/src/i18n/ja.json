@@ -3191,5 +3191,10 @@
   "ws.ph.data.col_pct_comp": "進捗 %",
   "ws.ph.data.col_act_start": "実績開始",
   "ws.ph.data.col_act_finish": "実績完了",
-  "ws.ph.data.col_total_float": "Total Float"
+  "ws.ph.data.col_total_float": "Total Float",
+  "ws.ph.imp.hide_log": "インポートログを隠す",
+  "ws.ph.imp.view_log": "インポートログを表示",
+  "ws.ph.imp.log_title": "インポートログ",
+  "ws.ph.imp.copied": "コピーしました",
+  "ws.ph.imp.copy": "コピー"
 }
