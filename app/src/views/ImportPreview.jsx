@@ -1,51 +1,142 @@
 import React from 'react';
 import { tr } from '../i18n/index.js';
 import { previewProjects } from '../workspace/logic/homeImport.js';
-
-const mono = "var(--font-mono)";
-const BADGE = { XER: '#2F6B4F', P6XML: '#2F6B4F', MSPXML: '#1F4E8A', SPJ: '#B4451F', XLSX: '#1F6B8A' };
+import { TABULAR_FIELDS } from '../io/tabularImport.js';
+import { normalizeWarnings } from '../io/importSummary.js';
 
 // Import preview (T-21-01 / T-21-10): a picked or dropped schedule file is read first and shown here with the format
-// SchedMate detected, its counts, the project inside a multi-project XER and the reader's warnings. Nothing is
-// loaded until Import; Cancel leaves the open project as it was.
-export default function ImportPreview({ p, onPick, onConfirm, onCancel }) {
+// Solvarium detected, its counts, the project inside a multi-project XER, column mapping for Excel/CSV, and the
+// reader's warnings. Nothing is loaded until Import; Cancel leaves the open project as it was.
+export default function ImportPreview({ p, onPick, onRemap, onConfirm, onCancel }) {
   if (!p) return null;
-  const { kind, name, project, meta = {} } = p;
-  const links = project.activities.reduce((n, a) => n + (a.preds ? a.preds.length : 0), 0);
-  const projects = previewProjects(meta); // the subject and the other flagged projects only: external-link stubs and baseline copies are never a project to open (io/xer.js sets otherSubjects / stubProjects)
-  const warnings = meta.warnings || [];
+  const { kind, name, project, meta = {}, tabular = null } = p;
+  const links = project ? project.activities.reduce((n, a) => n + (a.preds ? a.preds.length : 0), 0) : 0;
+  const projects = previewProjects(meta);
+  const warningItems = normalizeWarnings(meta.warnings || [], meta.diagnostics || []);
+  const analysis = tabular && tabular.analysis;
+  const mapping = (analysis && analysis.mapping) || null;
+  const headers = (analysis && analysis.headers) || [];
+  const sampleRows = (analysis && analysis.sampleRows) || [];
+  const fmtLabel = kind === 'CSV' ? 'CSV schedule' : tr('import.fmt_' + kind);
+  const canConfirm = !!(project && p.load);
+
+  const sampleForCol = (idx) => {
+    for (const r of sampleRows) {
+      const v = r && r[idx] != null ? String(r[idx]).trim() : '';
+      if (v) return v.length > 22 ? v.slice(0, 22) + '…' : v;
+    }
+    return '';
+  };
+
+  const onFieldChange = (fieldKey, rawVal) => {
+    if (!onRemap || !mapping) return;
+    const colIdx = Number(rawVal);
+    const next = { ...mapping };
+    if (colIdx >= 0) {
+      for (const k of Object.keys(next)) {
+        if (k !== fieldKey && next[k] === colIdx) next[k] = -1;
+      }
+    }
+    next[fieldKey] = colIdx;
+    onRemap(next);
+  };
+
   return (
     <div role="dialog" aria-modal="true" aria-label={tr('import.preview_title')} data-testid="import-preview"
-      style={{ position: 'fixed', inset: 0, zIndex: 400, background: 'rgba(20,51,44,.35)', display: 'flex', alignItems: 'center', justifyContent: 'center' }}
+      className="imp-prev-backdrop"
       onKeyDown={e => { if (e.key === 'Escape') onCancel(); }}>
-      <div style={{ width: 460, maxWidth: 'calc(100vw - 32px)', maxHeight: '80vh', display: 'flex', flexDirection: 'column', background: 'var(--panel)', border: '1px solid var(--line-2)', borderRadius: 10, boxShadow: '0 12px 40px rgba(20,51,44,.25)', color: 'var(--text)' }}>
-        <div style={{ padding: '12px 16px 8px', borderBottom: '1px solid var(--line)' }}>
-          <div style={{ fontFamily: mono, fontSize: 9.5, letterSpacing: '.12em', color: 'var(--muted)' }}>{tr('import.preview_title')}</div>
-          <div style={{ display: 'flex', alignItems: 'center', gap: 8, marginTop: 6 }}>
-            <span data-testid="import-preview-format" style={{ fontFamily: mono, fontSize: 10, fontWeight: 700, padding: '2px 8px', borderRadius: 4, background: BADGE[kind] || 'var(--dim)', color: 'var(--on-ink)' }}>{tr('import.fmt_' + kind)}</span>
-            <span style={{ fontSize: 12.5, fontWeight: 700, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }} title={name}>{name}</span>
+      <div className={tabular ? 'imp-prev-card wide' : 'imp-prev-card'}>
+        <div className="imp-prev-head">
+          <div className="imp-prev-kicker">{tr('import.preview_title')}</div>
+          <div className="imp-prev-title-row">
+            <span data-testid="import-preview-format" className={'imp-prev-badge fmt-' + String(kind || '').toLowerCase()}>{fmtLabel}</span>
+            <span className="imp-prev-name" title={name}>{name}</span>
           </div>
+          {analysis ? (
+            <div className="imp-prev-meta-row" data-testid="import-preview-tabular-meta">
+              {tabular.source && tabular.source.sheetName ? <span>Sheet: {tabular.source.sheetName}</span> : null}
+              {analysis.headerRow ? <span>Header row {analysis.headerRow}</span> : null}
+              {analysis.detectedDateFormat ? <span data-testid="import-preview-date-format">Dates: {analysis.detectedDateFormat}</span> : null}
+            </div>
+          ) : null}
         </div>
-        <div style={{ padding: '10px 16px', fontSize: 12, overflow: 'auto' }}>
-          <div className="mono" data-testid="import-preview-counts">{tr('import.preview_counts', { acts: project.activities.length, links, dd: meta.dataDate || meta.day0 || '—' })}</div>
+
+        <div className="imp-prev-body">
+          {project ? (
+            <div className="mono imp-prev-counts" data-testid="import-preview-counts">
+              {tr('import.preview_counts', { acts: project.activities.length, links, dd: meta.dataDate || meta.day0 || '—' })}
+              {analysis && analysis.skippedRows && analysis.skippedRows.length ? ` · ${analysis.skippedRows.length} skipped` : ''}
+            </div>
+          ) : (
+            <div className="imp-prev-need-map" data-testid="import-preview-needs-mapping">
+              {(analysis && analysis.error) || 'Map Activity ID or Name and Duration (or Start + Finish) to import this spreadsheet.'}
+            </div>
+          )}
+
           {projects.length > 1 ? (
-            <label style={{ display: 'flex', alignItems: 'center', gap: 8, marginTop: 10 }}>
+            <label className="imp-prev-pick-row">
               <span>{tr('import.preview_project')}</span>
-              <select data-testid="import-preview-project" value={String(meta.projId)} onChange={e => onPick(e.target.value)} style={{ fontSize: 12, padding: '3px 6px', border: '1px solid var(--line-2)', borderRadius: 5, background: 'var(--surface)' }}>
+              <select data-testid="import-preview-project" value={String(meta.projId)} onChange={e => onPick(e.target.value)} className="imp-prev-select">
                 {projects.map(x => <option key={x.id} value={String(x.id)}>{x.shortName} · {x.tasks}</option>)}
               </select>
             </label>
           ) : null}
-          <div data-testid="import-preview-warnings" style={{ marginTop: 10 }}>
-            <div style={{ fontFamily: mono, fontSize: 9.5, letterSpacing: '.1em', color: warnings.length ? 'var(--bad-ink)' : 'var(--muted)' }}>{warnings.length ? tr('import.preview_warnings', { n: warnings.length }) : tr('import.preview_no_warnings')}</div>
-            {warnings.slice(0, 20).map((w, i) => <div key={i} style={{ fontSize: 11, lineHeight: 1.4, color: 'var(--text-2)' }}>· {w}</div>)}
-            {warnings.length > 20 ? <div style={{ fontSize: 11, color: 'var(--muted)' }}>… +{warnings.length - 20}</div> : null}
+
+          {analysis && mapping && headers.length ? (
+            <div className="imp-map-sec" data-testid="import-col-map">
+              <div className="imp-map-head">
+                <span className="imp-sec-title" style={{ margin: 0 }}>Column mapping</span>
+                <span className="imp-map-hint">Auto-matched from P6 / MS Project headers — adjust if needed</span>
+              </div>
+              <div className="imp-map-grid">
+                {TABULAR_FIELDS.map(f => (
+                  <label key={f.key} className="imp-map-row">
+                    <span className="imp-map-label">{f.label}</span>
+                    <select
+                      className="imp-prev-select"
+                      data-testid={'import-map-' + f.key}
+                      aria-label={'Map ' + f.label}
+                      value={String(mapping[f.key] != null ? mapping[f.key] : -1)}
+                      onChange={e => onFieldChange(f.key, e.target.value)}
+                    >
+                      <option value="-1">— Not mapped —</option>
+                      {headers.map((h, idx) => {
+                        const s = sampleForCol(idx);
+                        return <option key={idx} value={String(idx)}>{h}{s ? ` (e.g. ${s})` : ''}</option>;
+                      })}
+                    </select>
+                  </label>
+                ))}
+              </div>
+              {analysis.unknownColumns && analysis.unknownColumns.length ? (
+                <div className="imp-map-unk" data-testid="import-map-unknown">
+                  Unmapped columns ignored: {analysis.unknownColumns.slice(0, 6).join(', ')}{analysis.unknownColumns.length > 6 ? ` (+${analysis.unknownColumns.length - 6} more)` : ''}
+                </div>
+              ) : null}
+            </div>
+          ) : null}
+
+          <div data-testid="import-preview-warnings" className="imp-prev-warn-sec">
+            <div className={warningItems.length ? 'imp-sec-title warn' : 'imp-sec-title'}>
+              {warningItems.length ? tr('import.preview_warnings', { n: warningItems.length }) : tr('import.preview_no_warnings')}
+            </div>
+            <div className="imp-prev-warn-list">
+              {warningItems.slice(0, 16).map((w, i) => (
+                <div key={i} className="imp-item">
+                  <div>· {w.message}</div>
+                  {w.fix ? <div className="imp-fix">Suggested fix: {w.fix}</div> : null}
+                </div>
+              ))}
+              {warningItems.length > 16 ? <div className="imp-item-sub">… +{warningItems.length - 16} more</div> : null}
+            </div>
           </div>
-          <div style={{ marginTop: 10, fontSize: 11, color: 'var(--muted)' }}>{tr('import.preview_keep')}</div>
+
+          <div className="imp-prev-keep">{tr('import.preview_keep')}</div>
         </div>
-        <div style={{ display: 'flex', justifyContent: 'flex-end', gap: 8, padding: '10px 16px', borderTop: '1px solid var(--line)' }}>
+
+        <div className="imp-prev-foot">
           <button type="button" className="btn sm ghost" data-testid="import-preview-cancel" onClick={onCancel}>{tr('import.preview_cancel')}</button>
-          <button type="button" className="btn sm" data-testid="import-preview-confirm" onClick={onConfirm} autoFocus>{tr('import.preview_confirm')}</button>
+          <button type="button" className="btn sm" data-testid="import-preview-confirm" onClick={onConfirm} disabled={!canConfirm} autoFocus={canConfirm}>{tr('import.preview_confirm')}</button>
         </div>
       </div>
     </div>

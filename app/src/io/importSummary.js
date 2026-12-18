@@ -33,6 +33,13 @@ const WARNING_FIX_RULES = [
   [/inter-project|external/i, 'External links are preserved for export; open EPS & Multi-Project (F214) to schedule across projects.'],
   [/other project\(s\) are also flagged|file holds \d+ projects/i, 'Re-import and pick a different project in the Import Preview dropdown if you want another project from this file.'],
   [/before day 0|clamped to 0/i, 'Review early/baseline dates in Gantt; adjust the project start date in Project Setup if needed.'],
+  [/unmapped column\(s\) will be ignored/i, 'Use the column mapping dropdowns before import to assign any needed column, or leave unmapped to ignore.'],
+  [/could not be parsed \(detected date format/i, 'Format dates consistently in Excel/CSV (for example YYYY-MM-DD or DD-MMM-YY) and re-import.'],
+  [/missing Activity ID/i, 'Fill in a unique Activity ID in Excel/CSV, or map Activity ID to a different column.'],
+  [/duplicate Activity ID/i, 'Make every Activity ID unique in Excel/CSV or remove duplicate rows before importing.'],
+  [/bad predecessor/i, 'Use P6/MSP predecessor syntax like A10, A10FS+2, or A10SS-1 referencing an existing Activity ID.'],
+  [/circular link.*removed to break loop/i, 'Break the circular logic loop in Excel/CSV or open Logic Check (F21) to review predecessor links.'],
+  [/% Complete.*ignored/i, 'Use a number from 0 to 100 (or 0% to 100%) in the % Complete column.'],
 ];
 
 export function suggestFixForWarning(message, diagnostics = []) {
@@ -56,7 +63,7 @@ export function normalizeWarnings(warnings = [], diagnostics = []) {
     seen.add(text);
     const fix = (typeof raw === 'object' && raw && raw.fix) || suggestFixForWarning(text, diagnostics);
     const severity = (typeof raw === 'object' && raw && raw.severity)
-      || (/Unknown table|unknown field\(s\)|preserved verbatim|preserved on round-trip|notebook|step\(s\)|Spider view layouts|Spider trends\/probability|not mapped:.*element\(s\)/i.test(text) ? 'info' : 'warning');
+      || (/Unknown table|unknown field\(s\)|preserved verbatim|preserved on round-trip|notebook|step\(s\)|Spider view layouts|Spider trends\/probability|not mapped:.*element\(s\)|unmapped column\(s\) will be ignored/i.test(text) ? 'info' : 'warning');
     out.push({ message: text, fix, severity });
   }
   return out;
@@ -126,6 +133,46 @@ export function buildSkippedAndChanged(kind, project, meta = {}) {
     items.push({
       what: `Preserved ${parts.join(' and ')}`,
       why: 'Custom or vendor-specific fields are kept verbatim for export round-trip.',
+    });
+  }
+  const tabUnk = diags.find(d => d.code === 'TABULAR_UNKNOWN_COLUMNS');
+  if (tabUnk) {
+    items.push({
+      what: tabUnk.message,
+      why: 'Only mapped schedule columns are imported; extra spreadsheet columns were left out.',
+    });
+  }
+  const tabBadDates = diags.filter(d => d.code === 'TABULAR_UNPARSEABLE_DATE');
+  if (tabBadDates.length) {
+    const fmt = m.detectedDateFormat || (m.tabular && m.tabular.detectedDateFormat);
+    items.push({
+      what: `${tabBadDates.length} unparseable date cell(s) ignored`,
+      why: fmt ? `Values did not match the detected date format (${fmt}).` : 'Values could not be read as valid calendar dates.',
+    });
+  }
+  const tabMissingIds = diags.filter(d => d.code === 'TABULAR_MISSING_ID');
+  const tabDupIds = diags.filter(d => d.code === 'TABULAR_DUPLICATE_ID');
+  if (tabMissingIds.length || tabDupIds.length) {
+    const parts = [];
+    if (tabMissingIds.length) parts.push(`${tabMissingIds.length} missing ID`);
+    if (tabDupIds.length) parts.push(`${tabDupIds.length} duplicate ID`);
+    items.push({
+      what: `Skipped rows with ${parts.join(' and ')}`,
+      why: 'Every imported activity needs a unique Activity ID.',
+    });
+  }
+  const tabBadPreds = diags.filter(d => d.code === 'TABULAR_BAD_PREDECESSOR');
+  if (tabBadPreds.length) {
+    items.push({
+      what: `${tabBadPreds.length} bad predecessor link(s) ignored`,
+      why: 'Predecessor strings referenced missing/skipped IDs, self-links, or invalid syntax.',
+    });
+  }
+  const tabCirc = diags.filter(d => d.code === 'TABULAR_CIRCULAR_LINK');
+  if (tabCirc.length) {
+    items.push({
+      what: `${tabCirc.length} circular link(s) removed`,
+      why: 'Circular logic loops were broken so CPM dates could be calculated.',
     });
   }
   const sprjUnsupported = diags.filter(d => d.code === 'SPRJ_UNSUPPORTED_FEATURE');
@@ -295,6 +342,20 @@ export function buildImportErrorSummary(name, rawMessage, opts = {}) {
     whatToDo = [
       'Verify the file is a valid Spider Project JSON or Milestonium (.yrm) export.',
       'Re-export the file and ensure it was not truncated during download.',
+    ];
+  } else if ((ext === '.xlsx' || ext === '.xlsm') && /not an \.xlsx|not an excel|zip|corrupt|invalid|end of central|truncated/.test(low)) {
+    headline = 'Excel workbook could not be opened';
+    problem = detail;
+    whatToDo = [
+      'Open the file in Microsoft Excel or LibreOffice Calc and save it again as Excel Workbook (.xlsx).',
+      'Confirm the file is not password-protected, corrupted, or renamed from an older .xls or CSV file.',
+    ];
+  } else if (/no readable header|no readable activity rows|no task table|map .* column/.test(low)) {
+    headline = 'Could not find a schedule table in this spreadsheet';
+    problem = detail;
+    whatToDo = [
+      'Include a header row with at least Activity ID (or Name) and Duration (or Start and Finish dates).',
+      'Remove merged title banners above the table, or save the schedule sheet as CSV and map the columns in Import Preview.',
     ];
   } else if (/no activities|nothing to schedule|tidak ada aktivitas/.test(low)) {
     headline = 'No activities found in this file';
