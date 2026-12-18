@@ -77,7 +77,7 @@ export function DockProps({ app, id, extra }) {
         <Val label={tr('ws.insp.pct')} testid="insp-pct">{I.pctOf(a) + '%'}</Val>
       </Card>
       {ex ? (
-        <Card title="In plain English" open testid="insp-card-explain">
+        <Card title={tr('ws.ph.exp.plain_english')} open testid="insp-card-explain">
           <div className="dk-exp" data-testid="insp-explain-body">
             <p className={ex.critical || (ex.totalFloat != null && ex.totalFloat < 0) ? 'dk-exp-crit' : 'dk-exp-line'} data-testid="insp-explain-crit">{ex.criticality}</p>
             {ex.freeFloatText ? <p className="dk-exp-line" data-testid="insp-explain-ff">{ex.freeFloatText}</p> : null}
@@ -89,8 +89,8 @@ export function DockProps({ app, id, extra }) {
             ))}
             {ex.oosWarnings.map((o, idx) => (
               <div className="dk-exp-oos" key={o.from + ':' + idx} data-testid="insp-explain-oos">
-                <b>Out-of-sequence warning:</b> {o.summary}
-                <div className="dk-exp-fix"><b>Suggested fix:</b> {o.fix}</div>
+                <b>{tr('ws.ph.exp.oos_warn')}</b> {o.summary}
+                <div className="dk-exp-fix"><b>{tr('ws.ph.exp.suggested_fix')}</b> {o.fix}</div>
               </div>
             ))}
           </div>
@@ -126,7 +126,7 @@ export function DockWhy({ app, id }) {
             <p className={ex.critical || (ex.totalFloat != null && ex.totalFloat < 0) ? 'dk-exp-crit' : 'dk-exp-line'}>{ex.criticality}</p>
             <p className="dk-exp-line">{ex.driverText}</p>
             {ex.constraints.map((c, idx) => <div className="dk-exp-cstr" key={c.type + idx}><b>{c.label}:</b> {c.summary}</div>)}
-            {ex.oosWarnings.map((o, idx) => <div className="dk-exp-oos" key={o.from + ':' + idx}><b>Out-of-sequence:</b> {o.summary}<div className="dk-exp-fix"><b>Suggested fix:</b> {o.fix}</div></div>)}
+            {ex.oosWarnings.map((o, idx) => <div className="dk-exp-oos" key={o.from + ':' + idx}><b>{tr('ws.ph.exp.oos_short')}</b> {o.summary}<div className="dk-exp-fix"><b>{tr('ws.ph.exp.suggested_fix')}</b> {o.fix}</div></div>)}
           </div>
         ) : null}
         {chain.map((q, i) => {

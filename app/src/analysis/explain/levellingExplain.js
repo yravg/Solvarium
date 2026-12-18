@@ -1,3 +1,5 @@
+import { tr } from '../../i18n/index.js';
+
 function fmtNum(v) {
   if (v == null || !Number.isFinite(v)) return '—';
   const r = Math.round(v * 100) / 100;
@@ -6,19 +8,19 @@ function fmtNum(v) {
 
 function dayWord(n) {
   const r = Math.round(n * 10) / 10;
-  return `${r} day${r === 1 ? '' : 's'}`;
+  return tr(r === 1 ? 'ws.ph.exp.day_one' : 'ws.ph.exp.day_many', { n: r });
 }
 
 function fmtDay(fmtDate, d) {
   if (d == null) return '';
   if (typeof fmtDate === 'function') return String(fmtDate(d));
-  return `Day ${d}`;
+  return tr('ws.ph.exp.day_num', { d });
 }
 
 function fmtDateSpan(fmtDate, startDay, endDay) {
   if (startDay == null) return '';
   if (endDay == null || endDay <= startDay) return fmtDay(fmtDate, startDay);
-  return `${fmtDay(fmtDate, startDay)} to ${fmtDay(fmtDate, endDay)}`;
+  return tr('ws.ph.exp.date_span', { start: fmtDay(fmtDate, startDay), end: fmtDay(fmtDate, endDay) });
 }
 
 function buildResourceMap(project) {
@@ -125,10 +127,10 @@ export function explainLevelling({ project, baseline, leveled, links, fmtDate, w
       finishDelay: 0,
       baselineFinish: '',
       leveledFinish: '',
-      headline: 'Run Resource Levelling (Ctrl+F9 or Level now) to see which activities moved and why.',
+      headline: tr('ws.ph.exp.lev_none_head'),
       topMoved: [],
       bottlenecks: [],
-      suggestedFix: 'Open Resource Levelling (F18) or press Ctrl+F9 to resolve resource over-allocations.',
+      suggestedFix: tr('ws.ph.exp.lev_none_fix'),
     };
   }
 
@@ -168,7 +170,13 @@ export function explainLevelling({ project, baseline, leveled, links, fmtDate, w
     const over = findOverallocatedResource(a, bS, bF, lS, activities, baseline, leveled, resMap);
     if (over) {
       const dates = fmtDateSpan(fmtDate, over.conflictDayStart, over.conflictDayEnd);
-      const summary = `moved ${dayWord(movedDays)} because resource ${over.resourceName} was over-allocated on ${dates} (limit ${fmtNum(over.limit)}, demand ${fmtNum(over.peakDemand)})`;
+      const summary = tr('ws.ph.exp.lev_reason_over', {
+        days: dayWord(movedDays),
+        res: over.resourceName,
+        dates,
+        limit: fmtNum(over.limit),
+        demand: fmtNum(over.peakDemand),
+      });
       movedItems.push({
         id: a.id,
         name: a.name || a.id,
@@ -211,7 +219,12 @@ export function explainLevelling({ project, baseline, leveled, links, fmtDate, w
       const rInfo = resMap.get(resLink.resource);
       const rName = rInfo ? rInfo.name : resLink.resource;
       const dates = fmtDateSpan(fmtDate, bS, Math.max(bS, lS - 1));
-      const summary = `moved ${dayWord(movedDays)} waiting for resource ${rName} on ${dates} (blocked by ${resLink.from})`;
+      const summary = tr('ws.ph.exp.lev_reason_wait', {
+        days: dayWord(movedDays),
+        res: rName,
+        dates,
+        from: resLink.from,
+      });
       movedItems.push({
         id: a.id,
         name: a.name || a.id,
@@ -229,7 +242,12 @@ export function explainLevelling({ project, baseline, leveled, links, fmtDate, w
         summary,
       });
     } else if (drivingPred) {
-      const summary = `moved ${dayWord(movedDays)} because predecessor ${drivingPred.id} (${drivingPred.name}) shifted ${dayWord(drivingPred.moved)} during levelling`;
+      const summary = tr('ws.ph.exp.lev_reason_pred', {
+        days: dayWord(movedDays),
+        id: drivingPred.id,
+        name: drivingPred.name,
+        predDays: dayWord(drivingPred.moved),
+      });
       movedItems.push({
         id: a.id,
         name: a.name || a.id,
@@ -248,7 +266,7 @@ export function explainLevelling({ project, baseline, leveled, links, fmtDate, w
       });
     } else {
       const dates = fmtDateSpan(fmtDate, bS, Math.max(bS, lS - 1));
-      const summary = `moved ${dayWord(movedDays)} due to resource levelling constraints on ${dates}`;
+      const summary = tr('ws.ph.exp.lev_reason_gen', { days: dayWord(movedDays), dates });
       movedItems.push({
         id: a.id,
         name: a.name || a.id,
@@ -287,24 +305,30 @@ export function explainLevelling({ project, baseline, leveled, links, fmtDate, w
 
   let headline = '';
   if (movedCount === 0) {
-    headline = `Levelling moved 0 activities — all resources fit within daily limits (project finish stays ${leveledFinish || baselineFinish}).`;
+    headline = tr('ws.ph.exp.lev_head_0', { finish: leveledFinish || baselineFinish });
   } else if (finishDelay === 0) {
-    headline = `Levelling moved ${movedCount} activit${movedCount === 1 ? 'y' : 'ies'} within available float — project finish stayed at ${leveledFinish} (0 days delay).`;
+    headline = tr(movedCount === 1 ? 'ws.ph.exp.lev_head_float_one' : 'ws.ph.exp.lev_head_float_many', { n: movedCount, finish: leveledFinish });
   } else {
-    headline = `Levelling moved ${movedCount} activit${movedCount === 1 ? 'y' : 'ies'} and pushed project finish by ${dayWord(finishDelay)} (from ${baselineFinish} to ${leveledFinish}).`;
+    headline = tr(movedCount === 1 ? 'ws.ph.exp.lev_head_delay_one' : 'ws.ph.exp.lev_head_delay_many', { n: movedCount, delay: dayWord(finishDelay), from: baselineFinish, to: leveledFinish });
   }
 
   let suggestedFix = '';
   if (movedCount === 0) {
-    suggestedFix = 'No resource bottlenecks detected. You are ready to lock a baseline (F209) or review float (F06).';
+    suggestedFix = tr('ws.ph.exp.lev_fix_0');
   } else if (finishDelay === 0) {
-    suggestedFix = 'Project finish did not slip because moved activities had enough float. Review the shifted dates if site sequence matters.';
+    suggestedFix = tr('ws.ph.exp.lev_fix_float');
   } else if (bottlenecks.length > 0) {
     const top = bottlenecks[0];
     const extra = Math.max(1, Math.ceil(top.peakDemand - top.limit));
-    suggestedFix = `Increase ${top.name} capacity by +${extra} (from limit ${fmtNum(top.limit)} to ${fmtNum(Math.ceil(top.peakDemand))}) in Resources (F17), split long activities, or re-sequence non-critical work to recover the ${dayWord(finishDelay)} delay.`;
+    suggestedFix = tr('ws.ph.exp.lev_fix_bottleneck', {
+      name: top.name,
+      extra,
+      limit: fmtNum(top.limit),
+      target: fmtNum(Math.ceil(top.peakDemand)),
+      delay: dayWord(finishDelay),
+    });
   } else {
-    suggestedFix = `Review resource limits in Resources (F17) or relax tight constraints on the top moved activities to recover the ${dayWord(finishDelay)} delay.`;
+    suggestedFix = tr('ws.ph.exp.lev_fix_gen', { delay: dayWord(finishDelay) });
   }
 
   return {

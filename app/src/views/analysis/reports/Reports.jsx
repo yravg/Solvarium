@@ -533,7 +533,7 @@ function Preview({ ctx }) {
       <div className="panel" style={{ width: 'min(860px, 100%)', height: 'min(92vh, 1100px)', display: 'flex', flexDirection: 'column' }}>
         <Head label={tr('reports.print_preview')} cap={(PACKS.find(x => x.key === p.key) || {}).name}>
           <button className="btn sm" type="button" onClick={() => ref.current && ref.current.contentWindow && ref.current.contentWindow.print()}>{tr('reports.print')}</button>
-          <button className="btn ghost sm" type="button" autoFocus title="Close" aria-label="Close" onClick={close}>×</button>
+          <button className="btn ghost sm" type="button" autoFocus title={tr('ws.ph.fric.close')} aria-label={tr('ws.ph.fric.close')} onClick={close}>×</button>
         </Head>
         <iframe ref={ref} title={tr('reports.print_preview')} srcDoc={p.html} sandbox="allow-modals allow-same-origin" className="solv-keep-colours" style={{ flexGrow: 1, border: 0, background: '#fff', borderRadius: '0 0 8px 8px' }} />
       </div>

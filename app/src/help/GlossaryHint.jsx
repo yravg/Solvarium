@@ -1,8 +1,10 @@
 import React from 'react';
+import { tr, useLocale } from '../i18n/index.js';
 import { openGlossaryDrawer } from './plannerGlossaryCore.js';
 
 export default function GlossaryHint({ query, label, testid }) {
-  const tip = `Open glossary: ${label || query}`;
+  useLocale();
+  const tip = tr('ws.ph.gloss.hint_tip', { term: label || query });
   return (
     <button
       type="button"

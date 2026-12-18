@@ -1,3 +1,5 @@
+import { tr } from '../i18n/index.js';
+
 const SCREEN_HELP = {
   F01: {
     summary: 'Inspect and edit every property of a single activity: duration, WBS, calendar, constraints, predecessors, successors, and resource assignments.',
@@ -201,12 +203,14 @@ const CATEGORY_DEFAULTS = {
 export function getScreenHelp(id, feature = null) {
   const code = String(id || '').toUpperCase();
   const known = SCREEN_HELP[code];
-  const name = (feature && (feature.short || feature.name)) || code || 'Workspace screen';
+  const name = (feature && (feature.short || feature.name)) || code || tr('ws.ph.whelp.default_title');
   if (known) {
+    const sumKey = `ws.ph.sh.${code}_sum`;
+    const sumTr = tr(sumKey);
     return {
       id: code,
       title: name,
-      summary: known.summary,
+      summary: sumTr && sumTr !== sumKey ? sumTr : known.summary,
       p6: known.p6,
       actions: known.actions,
       guide: known.guide,
@@ -215,12 +219,17 @@ export function getScreenHelp(id, feature = null) {
   }
   const cat = (feature && feature.category) || 'plan';
   const def = CATEGORY_DEFAULTS[cat] || CATEGORY_DEFAULTS.plan;
+  const catKey = CATEGORY_DEFAULTS[cat] ? cat : 'plan';
   return {
     id: code,
     title: name,
-    summary: `Work with ${name} for the active schedule. Changes stay synchronized with the CPM engine and Gantt chart.`,
-    p6: def.p6,
-    actions: def.actions,
+    summary: tr('ws.ph.whelp.default_summary', { name }),
+    p6: tr(`ws.ph.sh.cat_${catKey}_p6`),
+    actions: [
+      tr(`ws.ph.sh.cat_${catKey}_a1`),
+      tr(`ws.ph.sh.cat_${catKey}_a2`),
+      tr(`ws.ph.sh.cat_${catKey}_a3`),
+    ],
     guide: def.guide,
     tourId: def.tourId,
   };

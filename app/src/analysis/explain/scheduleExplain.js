@@ -1,4 +1,5 @@
 import { outOfSequence } from '../forensics/oos.js';
+import { tr } from '../../i18n/index.js';
 
 const LINK_NAMES = {
   FS: 'Finish-to-Start',
@@ -21,7 +22,7 @@ const CONSTRAINT_LABELS = {
 
 function fmtLag(lag) {
   if (!lag) return '';
-  return lag > 0 ? `+${lag}d lag` : `${lag}d lead`;
+  return lag > 0 ? tr('ws.ph.exp.lag_pos', { lag }) : tr('ws.ph.exp.lag_neg', { lag });
 }
 
 function fmtLink(type, lag) {
@@ -42,7 +43,7 @@ function parseNum(v) {
 function fmtDay(fmtDate, d) {
   if (d == null) return '';
   if (typeof fmtDate === 'function') return fmtDate(d);
-  return `Day ${d}`;
+  return tr('ws.ph.exp.day_num', { d });
 }
 
 export function explainConstraint({ activity, whyConstraints, fmtDate }) {
@@ -121,16 +122,15 @@ export function explainOutOfSequence({ project, activityId, fmtDate, oosRows } =
     let summary = '';
     let fix = '';
     if (r.reason === 'notFinished') {
-      summary = `${sName} progressed before predecessor ${pName} finished (${linkTxt}).`;
-      fix = `Update ${r.from}'s actual finish if work is done, change the link to SS with lag, or review Retained Logic vs Progress Override in F9 Scheduling Options.`;
+      summary = tr('ws.ph.exp.oos_not_finished', { succ: sName, pred: pName, link: linkTxt });
+      fix = tr('ws.ph.exp.oos_not_finished_fix', { id: r.from });
     } else if (r.reason === 'notStarted') {
-      summary = `${sName} progressed before predecessor ${pName} started (${linkTxt}).`;
-      fix = `Record ${r.from}'s actual start, adjust the relationship logic, or check Retained Logic vs Progress Override in F9 Scheduling Options.`;
+      summary = tr('ws.ph.exp.oos_not_started', { succ: sName, pred: pName, link: linkTxt });
+      fix = tr('ws.ph.exp.oos_not_started_fix', { id: r.from });
     } else {
-      const earlyTxt = r.early != null ? `${r.early}d earlier` : 'earlier';
-      const allowTxt = r.allowed != null ? ` (logic allows ${fmtDay(fmtDate, r.allowed)})` : '';
-      summary = `${sName} progressed ${earlyTxt} than ${pName} (${linkTxt}) permits${allowTxt}.`;
-      fix = `Verify actual dates on ${r.from} and ${r.to}, shorten the lag, or check Retained Logic vs Progress Override in F9 Scheduling Options.`;
+      const allowTxt = r.allowed != null ? ` (${fmtDay(fmtDate, r.allowed)})` : '';
+      summary = tr('ws.ph.exp.oos_early', { succ: sName, pred: pName, link: linkTxt, allow: allowTxt });
+      fix = tr('ws.ph.exp.oos_early_fix', { from: r.from, to: r.to });
     }
     return { from: r.from, to: r.to, type: r.type, lag: r.lag || 0, reason: r.reason, early: r.early, summary, fix };
   });
@@ -146,52 +146,53 @@ export function explainActivity({ project, cpm, activityId, whyModel, totalFloat
   const drivingLinks = whyModel && Array.isArray(whyModel.links) ? whyModel.links.filter(l => l.drives) : [];
   const driver = drivingLinks[0] || null;
 
+  const wdays = (n) => tr(n === 1 ? 'ws.ph.exp.wday_one' : 'ws.ph.exp.wday_many', { n });
   let criticality = '';
   if (tfNum != null && tfNum < 0) {
     const behind = Math.abs(tfNum);
-    criticality = `Behind target by ${behind} working day${behind === 1 ? '' : 's'} (Negative Total Float: ${tfNum}d). Any further slip pushes the project even further past its deadline.`;
+    criticality = tr('ws.ph.exp.crit_neg', { days: wdays(behind), tf: tfNum });
   } else if (isCrit) {
-    criticality = 'On the critical path (0d Total Float): any 1-day delay here directly pushes the project finish date.';
+    criticality = tr('ws.ph.exp.crit_zero');
   } else if (tfNum != null) {
-    criticality = `Not critical: has ${tfNum} working day${tfNum === 1 ? '' : 's'} of Total Float before delaying the project finish.`;
+    criticality = tr('ws.ph.exp.crit_pos', { days: wdays(tfNum) });
   } else {
-    criticality = 'Run Schedule (F9) to calculate float and critical path status.';
+    criticality = tr('ws.ph.exp.crit_run_f9');
   }
 
   let floatText = '';
   if (tfNum != null && tfNum < 0) {
-    floatText = `Total Float is ${tfNum}d — this path is ${Math.abs(tfNum)}d over its deadline and needs recovery.`;
+    floatText = tr('ws.ph.exp.tf_neg', { tf: tfNum, behind: Math.abs(tfNum) });
   } else if (tfNum === 0) {
-    floatText = 'Total Float is 0d — no buffer left before pushing the project finish date.';
+    floatText = tr('ws.ph.exp.tf_zero');
   } else if (tfNum != null) {
-    floatText = `Total Float is ${tfNum}d — can slip up to ${tfNum} working day${tfNum === 1 ? '' : 's'} without delaying project finish.`;
+    floatText = tr('ws.ph.exp.tf_pos', { tf: tfNum, days: wdays(tfNum) });
   }
 
   let freeFloatText = '';
   if (ffNum != null) {
     if (ffNum <= 0) {
-      freeFloatText = 'Free Float is 0d — slipping this activity immediately pushes a successor activity.';
+      freeFloatText = tr('ws.ph.exp.ff_zero');
     } else {
-      freeFloatText = `Free Float is ${ffNum}d — can slip up to ${ffNum} working day${ffNum === 1 ? '' : 's'} without delaying any immediate successor.`;
+      freeFloatText = tr('ws.ph.exp.ff_pos', { ff: ffNum, days: wdays(ffNum) });
     }
   }
 
   let driverText = '';
   if (whyModel && whyModel.reason === 'resource' && whyModel.resource) {
-    const rName = whyModel.resource.name || whyModel.resource.resource || 'a resource';
-    driverText = `Delayed by resource levelling: waiting on ${rName} availability.`;
+    const rName = whyModel.resource.name || whyModel.resource.resource || 'resource';
+    driverText = tr('ws.ph.exp.drv_resource', { res: rName });
   } else if (whyModel && whyModel.reason === 'constraint') {
-    driverText = 'Start date is controlled by an early date constraint rather than predecessor logic.';
+    driverText = tr('ws.ph.exp.drv_constraint');
   } else if (driver) {
     const linkName = LINK_NAMES[driver.type || 'FS'] || driver.type || 'FS';
     const lagPart = driver.lag ? `, ${fmtLag(driver.lag)}` : '';
-    driverText = `Driven by predecessor ${driver.id} (${driver.name}) via ${linkName}${lagPart}.`;
+    driverText = tr('ws.ph.exp.drv_pred', { id: driver.id, name: driver.name, link: linkName, lag: lagPart });
   } else if ((a.status || 'NotStart') !== 'NotStart') {
-    driverText = 'Actual progress dates control this activity.';
+    driverText = tr('ws.ph.exp.drv_actual');
   } else if ((a.preds || []).length === 0) {
-    driverText = 'No predecessors — starts at the project start or data date (open start).';
+    driverText = tr('ws.ph.exp.drv_open');
   } else {
-    driverText = 'Starts at the project start or data date.';
+    driverText = tr('ws.ph.exp.drv_start');
   }
 
   const constraints = explainConstraint({
@@ -202,12 +203,12 @@ export function explainActivity({ project, cpm, activityId, whyModel, totalFloat
   const oosWarnings = explainOutOfSequence({ project, activityId, fmtDate, oosRows });
 
   const hoverParts = [];
-  if (tfNum != null && tfNum < 0) hoverParts.push(`Negative float (${tfNum}d behind deadline)`);
-  else if (isCrit) hoverParts.push('Critical path (0d float — delays project finish)');
-  else if (tfNum != null) hoverParts.push(`${tfNum}d Total Float${ffNum != null ? `, ${ffNum}d Free Float` : ''}`);
-  if (driver) hoverParts.push(`Driven by ${driver.id} (${fmtLink(driver.type, driver.lag)})`);
-  if (constraints.length) hoverParts.push(`Constraint: ${constraints[0].type}${constraints[0].date ? ' ' + constraints[0].date : ''}`);
-  if (oosWarnings.length) hoverParts.push(`Out-of-sequence (${oosWarnings.length})`);
+  if (tfNum != null && tfNum < 0) hoverParts.push(tr('ws.ph.exp.hov_neg', { tf: tfNum }));
+  else if (isCrit) hoverParts.push(tr('ws.ph.exp.hov_crit'));
+  else if (tfNum != null) hoverParts.push(tr('ws.ph.exp.hov_tf', { tf: tfNum }) + (ffNum != null ? `, ${tr('ws.ph.exp.hov_ff', { ff: ffNum })}` : ''));
+  if (driver) hoverParts.push(tr('ws.ph.exp.hov_drv', { id: driver.id, link: fmtLink(driver.type, driver.lag) }));
+  if (constraints.length) hoverParts.push(tr('ws.ph.exp.hov_cstr', { val: constraints[0].type + (constraints[0].date ? ' ' + constraints[0].date : '') }));
+  if (oosWarnings.length) hoverParts.push(tr('ws.ph.exp.hov_oos', { n: oosWarnings.length }));
 
   return {
     id: activityId,
@@ -231,9 +232,9 @@ export function explainScheduleLogItem(rule, vals = {}) {
   switch (rule) {
     case 'linkCycle':
       return {
-        title: 'Circular relationship loop (schedule aborted)',
-        plain: `Activities link back to themselves in a loop: ${v.path || 'unknown path'}. CPM cannot calculate dates until the loop is broken.`,
-        fix: 'Click one of the activities in the loop, open Predecessors/Successors, and remove or reverse the wrong relationship.',
+        title: tr('ws.ph.exp.log_linkCycle_title'),
+        plain: tr('ws.ph.exp.log_linkCycle_plain', { path: v.path || 'unknown path' }),
+        fix: tr('ws.ph.exp.log_linkCycle_fix'),
       };
     case 'negDuration':
       return {
@@ -291,9 +292,9 @@ export function explainScheduleLogItem(rule, vals = {}) {
       };
     case 'overload':
       return {
-        title: 'Resource overallocated',
-        plain: `${v.res || ''} (${v.name || ''}) exceeds available capacity for ${v.days ?? '?'} day(s), peaking at ${v.peak ?? '?'} against a limit of ${v.cap ?? '?'}.`,
-        fix: 'Run Resource Levelling (Ctrl+F9), stagger overlapping activities, or increase resource capacity.',
+        title: tr('ws.ph.exp.log_overload_title'),
+        plain: tr('ws.ph.exp.log_overload_plain', { res: v.res || '', name: v.name || '', days: v.days ?? '?', peak: v.peak ?? '?', cap: v.cap ?? '?' }),
+        fix: tr('ws.ph.exp.log_overload_fix'),
       };
     case 'overAssigned':
       return {
@@ -309,9 +310,9 @@ export function explainScheduleLogItem(rule, vals = {}) {
       };
     case 'negativeFloat':
       return {
-        title: 'Negative Total Float (behind target deadline)',
-        plain: `${v.n ?? '?'} activit${v.n === 1 ? 'y has' : 'ies have'} negative float (worst: ${v.worst ?? '?'}d), meaning the current logic finishes past a constraint or project deadline.`,
-        fix: 'Filter by Total Float < 0, fast-track (overlap with SS/FF) or crash durations on the driving path, or review the target deadline constraint.',
+        title: tr('ws.ph.exp.log_negFloat_title'),
+        plain: tr('ws.ph.exp.log_negFloat_plain', { n: v.n ?? '?', worst: v.worst ?? '?' }),
+        fix: tr('ws.ph.exp.log_negFloat_fix'),
       };
     case 'variableLoad':
       return {
@@ -346,8 +347,8 @@ export function explainScheduleLogItem(rule, vals = {}) {
     default:
       return {
         title: String(rule || 'Schedule notice'),
-        plain: v.msg || v.text || `Schedule check flagged ${act}.`,
-        fix: 'Click the item to inspect the affected activity and its relationships.',
+        plain: v.msg || v.text || tr('ws.ph.exp.log_default_plain', { act }),
+        fix: tr('ws.ph.exp.log_default_fix'),
       };
   }
 }

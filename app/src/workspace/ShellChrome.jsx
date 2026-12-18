@@ -360,7 +360,7 @@ export function StatusBar({ app, v }) {
       <React.Suspense fallback={null}><FeedbackButton app={app} /></React.Suspense>
       <React.Suspense fallback={null}><PersonChip app={app} /></React.Suspense>
       <span className="it" data-testid="ws-sb-project" title={i.name}><b>{i.code ? i.code + (i.version ? ' [' + i.version + ']' : '') : i.name}</b>{i.code ? <span>{i.name}</span> : null}</span>
-      <button type="button" className="it" data-testid="ws-sb-date" title="Data date (Status date) — click to update weekly progress or move Data Date (F218)" onClick={() => app.wsOpen && app.wsOpen('F218')}>{tr('ws.sb.data_date', { d: i.dataDate || i.start })}</button>
+      <button type="button" className="it" data-testid="ws-sb-date" title={tr('ws.ph.fric.datadate_tip')} onClick={() => app.wsOpen && app.wsOpen('F218')}>{tr('ws.sb.data_date', { d: i.dataDate || i.start })}</button>
       {p6Segments(barContext(app, p6Env(app)), tr).map(s => <span key={s.id} className="it" data-testid={'ws-sb-p6-' + s.id}>{s.text}</span>)}
       <span className="it" data-testid="ws-sb-sel">{tr('ws.sb.selected', { n: i.selected })}</span>
       {kpis}
