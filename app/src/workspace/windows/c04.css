@@ -163,3 +163,14 @@
 .c4-exp-col { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
 .c4-exp-main { color: var(--text); line-height: 1.4; }
 .c4-exp-fix { color: var(--muted); line-height: 1.4; }
+.c4-lev-sum { display: flex; flex-direction: column; gap: 8px; padding: 10px 12px; border: 1px solid var(--line-2); border-radius: var(--radius-m); background: var(--card); color: var(--text); font-size: var(--fs-s); }
+.c4-lev-sum-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap; }
+.c4-lev-sum-title { font-weight: 700; font-size: var(--fs-s); color: var(--ink); }
+.c4-lev-sum-chips { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+.c4-lev-sum-headline { font-weight: 600; color: var(--ink); line-height: 1.45; }
+.c4-lev-sum-sub { font-size: var(--fs-xs); font-weight: 600; color: var(--muted); margin-bottom: 4px; }
+.c4-lev-sum-list { display: flex; flex-direction: column; gap: 4px; border-top: 1px solid var(--line); padding-top: 8px; }
+.c4-lev-sum-row { display: flex; align-items: flex-start; justify-content: space-between; gap: 8px; padding: 4px 0; border-bottom: 1px solid var(--line); }
+.c4-lev-sum-row:last-child { border-bottom: none; }
+.c4-lev-sum-fix { display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap; padding: 8px 10px; border-radius: var(--radius-s); background: var(--panel); color: var(--ink-2); line-height: 1.4; }
+.c4-lev-sum-actions { display: inline-flex; align-items: center; gap: 6px; flex-shrink: 0; }

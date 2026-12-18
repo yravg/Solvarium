@@ -3,6 +3,7 @@ import { SIMPLE_DEMOS } from '../../data/demoEpciTi.js';
 import { SIMPLE_BLUEPRINTS, SIMPLE_WORKFLOWS } from '../../data/simpleBlueprints.js';
 import { L } from './simpleLabels.js';
 import { openHelp } from '../../help/open.js';
+import { openGlossaryDrawer } from '../../help/plannerGlossaryCore.js';
 import { GUIDED_TOURS } from '../../onboarding/guidedTours.js';
 import { reopenPlannerWelcome, setChecklistOpen, startGuidedTour } from '../../onboarding/plannerOnboarding.js';
 
@@ -232,6 +233,10 @@ export default function SimpleTopBar({
       {pop === 'help' ? (
         <div className="smw-pop" style={{ top: popPos.top, left: popPos.left }} data-testid="planner-help-pop">
           <div className="smw-pop-title">Planner onboarding &amp; tours</div>
+          <button type="button" className="smw-pop-item" data-testid="planner-help-glossary" onClick={() => { setPop(null); openGlossaryDrawer(); }}>
+            <span><b>Planner Glossary (P6 / MSP / Spider)</b></span>
+            <small>Translate P6, MS Project, and Spider terms to Solvarium screens</small>
+          </button>
           <button type="button" className="smw-pop-item" data-testid="planner-help-checklist" onClick={() => { setPop(null); setChecklistOpen(true); }}>
             <span><b>Start here checklist</b></span>
             <small>6-step scheduling walkthrough with saved progress</small>

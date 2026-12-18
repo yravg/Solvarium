@@ -5,6 +5,7 @@ import { toggleNav, toggleInspector, toggleBottom } from './keys.js';
 import { cycleTab } from '../logic/shell.js';
 import { tr } from '../../i18n/index.js';
 import { openHelp } from '../../help/open.js';
+import { openGlossaryDrawer } from '../../help/plannerGlossaryCore.js';
 import { bus } from '../logic/viewBus.js';
 import { ZOOMS } from '../../analysis/gantt/settings.js';
 import { runAiAgentAction } from '../p6mode/actionsAiAgents.js';
@@ -87,6 +88,7 @@ export function runAct(app, act, o = {}) {
     case 'close-all': return app.wsCloseAll();
     case 'cascade': case 'tile': return app.wsArrange(act.do);
     case 'help': return openHelp('help');
+    case 'glossary': return openGlossaryDrawer();
     case 'clear-filter': bus.set('filter', null); return bus.set('filterDef', null);
     case 'view-menu': return app.setState({ menu: 'ws-view' });
     case 'maximise-ui': { const P = getPanels(); return toggleMaximise(P.all()).forEach(([sec, p]) => P.patch(sec, p)); }
