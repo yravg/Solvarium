@@ -11,8 +11,9 @@
 | Full suite audit (`test:fast`, `cargo test --release`, `clippy -D warnings`, `test:server-rs`, `fid-lock`, `design-tokens`, `rules`, `typecheck`, `build`) | done | `docs/qa/regression-sweep-2026-12-18.md`; `test:server-rs` `1518/1518` PASS, `clippy`/`cargo test --release` PASS |
 | PR `#147` (`f6c727be3`): mobile tour z-index, deep-link welcome suppression, `cargo fmt`, dead exports, `shell-map`, 8 broken test gates | done & deployed | Merged `#147`, deployed to `https://solvarium.tail314bf8.ts.net` (`assets/index-CHkyhp-D.js`, HTTP 200) |
 | PR `#148` (`2fe811aad`): suppress `planner-checklist` on `?r=<n>` deep-links + QA report & handoff | done & deployed | 11/11 today's live Playwright UI suites PASS (`test-learn-lessons-ui.mjs` 8/8, `test-planner-guides-e2e.mjs` 19/19) |
-| PR `#149`: fix 5 remaining ratchets (`ribbon-menus`, `safe`, `jsx-literals`, `uia`, legacy E2E Welcome dismissal) + `tabular.rs` `cargo fmt` | done | Zero baseline bumps (`safe` 178/24, `jsx-literals` lowered to 617); `test:fast` reduced from 44/762 -> 29/763 failed (734/763 PASS) |
-| Remaining pre-existing / cross-track `test:fast` failures | open | 29 pre-existing suites catalogued in `docs/qa/regression-sweep-2026-12-18.md` §5 |
+| PR `#149` (`fbb36c3e5`): fix 5 remaining ratchets (`ribbon-menus`, `safe`, `jsx-literals`, `uia`, legacy E2E Welcome dismissal) + `tabular.rs` `cargo fmt` | done & deployed | Zero baseline bumps (`safe` 178/24, `jsx-literals` lowered to 617); `test:fast` 44/762 -> 29/763 failed |
+| PR `#150` (`b0a4aa103`) & PR `#151`: `/demo` revisit session isolation (`public-landing-e2e`), self-contained `planner-guides-e2e` & `simple-real-work-e2e`, `dead`, `clean-room-demos`, `home-starts`, `home-drop`, `home-tab`, `nav-mode`, `did-update` | done & deployed | `test:fast` reduced from 44/762 -> **19/763 failed (`744/763` PASS, 97.5%)** |
+| Remaining 19 pre-existing / cross-track `test:fast` failures | open | Catalogued in `docs/qa/regression-sweep-2026-12-18.md` §5 (highest user impact: `layout-popover-e2e` 1440×900 `version-picker-btn`/`hdr-mode` overlap) |
 
 ## Open decisions (with recommendation)
 

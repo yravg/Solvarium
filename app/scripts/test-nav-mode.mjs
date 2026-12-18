@@ -15,7 +15,7 @@ const st = mem();
 eq(NM.readNavMode(st), 'ribbon');
 eq(NM.setNavMode('tree', st), 'tree'); eq(NM.readNavMode(st), 'tree');
 eq(NM.setNavMode('both', st), 'tree', 'an unknown mode is ignored');
-st.setItem('schedmate.navmode', '<script>'); eq(NM.readNavMode(st), 'ribbon', 'a corrupt value reads as the default');
+st.setItem('solv.navmode', '<script>'); eq(NM.readNavMode(st), 'ribbon', 'a corrupt value reads as the default');
 eq(NM.setNavMode('ribbon', st), 'ribbon'); eq(NM.readNavMode(st), 'ribbon');
 eq(NM.readNavMode({ getItem() { throw new Error('blocked'); } }), 'ribbon', 'blocked storage reads as the default');
 eq(NM.MODES, ['ribbon', 'tree']);
@@ -73,7 +73,7 @@ eq([...tabsSeen].sort(), [...tabKeys].sort(), 'every screen is in exactly one gr
 eq(new Set(tabsSeen).size, tabsSeen.length);
 eq(pl.find(g => g.id === 'diagrams').items.map(i => i.icon), ['gantt', 'rgantt', 'mgantt', 'wbs', 'obs', 'network', 'tl', 'map', 'dash'], 'the diagrams of the project window');
 // the ribbon order is the ten groups of ADR 0010 (Plan second, Teams after Community, Learn last)
-eq(pl.find(g => g.id === 'more').items.filter(i => i.type === 'tab').map(i => i.key), ['home', 'projects', 'contract', 'sim', 'assurance', 'forensics', 'drag', 'valid', 'planlab', 'agent', 'models', 'addins', 'community', 'teamchat', 'how', 'tutorials'], 'a screen with no group of its own goes to More tools, in ribbon order (Home, then Plan, Team chat before Learn)');
+eq(pl.find(g => g.id === 'more').items.filter(i => i.type === 'tab').map(i => i.key), ['home', 'projects', 'contract', 'sim', 'assurance', 'forensics', 'drag', 'valid', 'planlab', 'benchmark', 'agent', 'models', 'addins', 'community', 'teamchat', 'how', 'tutorials'], 'a screen with no group of its own goes to More tools, in ribbon order (Home, then Plan, Team chat before Learn)');
 eq(pl.find(g => g.id === 'more').items.filter(i => i.type === 'win').map(i => i.id), ['F75', 'F78', 'F36'], 'and so do the portfolio, its expenses and the comparison');
 const wins = pl.flatMap(g => g.items.filter(i => i.type === 'win'));
 eq(new Set(wins.map(i => i.id + '|' + i.sub)).size, wins.length, 'no two launchers open the same window on the same view');
