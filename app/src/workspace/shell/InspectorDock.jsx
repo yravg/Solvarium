@@ -14,6 +14,7 @@ import { parseDateLoose } from '../logic/selectionOps.js';
 import ActivityComments from './ActivityComments.jsx';
 
 import { actFinishDay } from '../../util/finishDay.js';
+import { explainActivity } from '../../analysis/explain/scheduleExplain.js';
 export const DAY = 86400000;
 const dash = '—';
 // A card: the mock's details.g. Only the first summary icon of the mock carries `ch` (its rotate rule), so `ch` is a prop.
@@ -51,6 +52,9 @@ export function DockProps({ app, id, extra }) {
   const a = f.a, api = app.wsApi(), cals = Object.values(p.calendars || {}), cline = I.constraintLine(a, (d) => app.fmtDate(d));
   const cv = !a.cstr && !a.cstr2 ? 'none' : a.cstr && !a.cstr2 && a.cstr.type === 'SNET' ? 'snet' : a.cstr && !a.cstr2 && a.cstr.type === 'FNLT' ? 'fnlt' : 'other';
   const f01 = app.wsFeature('F01');
+  const ffTxt = freeFloatOf(app, id);
+  const wm = app.whyModel ? app.whyModel(id, 'start') : null;
+  const ex = explainActivity({ project: p, cpm: app.baseline, activityId: id, whyModel: wm, totalFloat: f.tf, freeFloat: ffTxt, critical: f.critical, fmtDate: (d) => app.fmtDate(d) });
   return (
     <>
       <Card title={tr('ws.insp.d_general')} open ch testid="insp-card-general">
@@ -69,9 +73,29 @@ export function DockProps({ app, id, extra }) {
       </Card>
       <Card title={tr('ws.insp.c_float')} open testid="insp-card-float">
         <Val label={tr('ws.insp.tf')} cls={f.critical ? 'bad' : ''} testid="insp-tf">{f.tf + (f.critical ? ' (' + tr('ws.insp.critical') + ')' : '')}</Val>
-        <Val label={tr('ws.insp.ff')} testid="insp-ff">{freeFloatOf(app, id)}</Val>
+        <Val label={tr('ws.insp.ff')} testid="insp-ff">{ffTxt}</Val>
         <Val label={tr('ws.insp.pct')} testid="insp-pct">{I.pctOf(a) + '%'}</Val>
       </Card>
+      {ex ? (
+        <Card title="In plain English" open testid="insp-card-explain">
+          <div className="dk-exp" data-testid="insp-explain-body">
+            <p className={ex.critical || (ex.totalFloat != null && ex.totalFloat < 0) ? 'dk-exp-crit' : 'dk-exp-line'} data-testid="insp-explain-crit">{ex.criticality}</p>
+            {ex.freeFloatText ? <p className="dk-exp-line" data-testid="insp-explain-ff">{ex.freeFloatText}</p> : null}
+            <p className="dk-exp-line" data-testid="insp-explain-driver">{ex.driverText}</p>
+            {ex.constraints.map((c, idx) => (
+              <div className="dk-exp-cstr" key={c.type + idx} data-testid={'insp-explain-cstr-' + c.type}>
+                <b>{c.label}:</b> {c.summary}
+              </div>
+            ))}
+            {ex.oosWarnings.map((o, idx) => (
+              <div className="dk-exp-oos" key={o.from + ':' + idx} data-testid="insp-explain-oos">
+                <b>Out-of-sequence warning:</b> {o.summary}
+                <div className="dk-exp-fix"><b>Suggested fix:</b> {o.fix}</div>
+              </div>
+            ))}
+          </div>
+        </Card>
+      ) : null}
       <Card title={tr('ws.insp.resources')} testid="insp-card-resources">
         {Object.entries(a.req || {}).map(([rid, n]) => { const r = (p.resources || []).find(x => x.id === rid); return <Val key={rid} label={r ? r.name : rid} cls={r && n > r.cap ? 'bad' : ''}>{n + ' / ' + (r ? r.cap : dash)}</Val>; })}
         {Object.keys(a.req || {}).length ? null : <span className="dk-muted">{tr('ws.insp.none')}</span>}
@@ -92,10 +116,19 @@ export function DockWhy({ app, id }) {
     return l ? l.type + (l.lag < 0 ? '' : '+') + l.lag : '';
   };
   const cal = (p.calendars || {})[f.a.cal || p.defaultCal], r = m.resource;
+  const ex = explainActivity({ project: p, cpm: app.baseline, activityId: id, whyModel: m, totalFloat: f.tf, freeFloat: freeFloatOf(app, id), critical: f.critical, fmtDate: (d) => app.fmtDate(d) });
   return (
     <>
       <div className="dk-why" data-testid="insp-why" data-reason={m.reason || ''}>
         <div className="hd"><b>{f.critical ? tr('ws.dk.why_crit', { id }) : tr('ws.dk.why_start', { id, d: f.start })}</b><div className="sub">{(f.critical ? tr('ws.dk.why_path_crit') : tr('ws.dk.why_path_float', { tf: f.tf })) + tr('ws.dk.why_path')}</div></div>
+        {ex ? (
+          <div className="dk-exp dk-why-plain" data-testid="insp-why-plain">
+            <p className={ex.critical || (ex.totalFloat != null && ex.totalFloat < 0) ? 'dk-exp-crit' : 'dk-exp-line'}>{ex.criticality}</p>
+            <p className="dk-exp-line">{ex.driverText}</p>
+            {ex.constraints.map((c, idx) => <div className="dk-exp-cstr" key={c.type + idx}><b>{c.label}:</b> {c.summary}</div>)}
+            {ex.oosWarnings.map((o, idx) => <div className="dk-exp-oos" key={o.from + ':' + idx}><b>Out-of-sequence:</b> {o.summary}<div className="dk-exp-fix"><b>Suggested fix:</b> {o.fix}</div></div>)}
+          </div>
+        ) : null}
         {chain.map((q, i) => {
           const qa = p.activities.find(x => x.id === q.id), qf = q.id === id ? f : activityFacts(app, q.id), pick = () => api.select([q.id]);
           return (

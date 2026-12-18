@@ -13,6 +13,7 @@ import { dayGridPlan } from '../logic/dayGridCalc.js';
 import { jobs } from '../shell/jobStore.js';
 import { useAppRev, showInGantt, Chip, Btn, Sec, Check, Bar, signed, money, runKey } from './c04kit.jsx';
 import AskButton from '../../community/AskButton.jsx';
+import { explainScheduleLogItem, explainOutOfSequence } from '../../analysis/explain/scheduleExplain.js';
 
 const lc = (s) => String(s).toLowerCase();
 const snapKey = (s) => [s.kind, s.status, s.finishWd, s.cost, s.critical, s.overResDays, (s.aborts || []).join(','), (s.warnings || []).length].join('|');
@@ -104,6 +105,8 @@ export default function F10Window({ api }) {
   const itemText = (r, it) => t('ws.calc.item_' + lc(r), it.vals || {});
   const aborted = last && last.status === 'aborted';
   const abortRows = ev.aborts, warnRows = ev.warnings;
+  const oosRows = React.useMemo(() => explainOutOfSequence({ project: api.app.project, fmtDate: api.app.fmtDate ? (d) => api.app.fmtDate(d) : undefined }), [api.app.project, rev]);
+  const totalWarns = warnRows.length + oosRows.length;
   const loops = abortRows.filter(a => a.rule === 'linkCycle');
   const kindLabel = (r) => t('ws.calc.cmd_' + (r.cmd === 'seen' ? 'seen' : r.cmd || 'cpm'));
   const stamp = last ? t('ws.calc.stamp', { engine: last.engine || '', kind: kindLabel(last), ms: last.ms == null ? '—' : last.ms + ' ms', seed: last.seed ?? (api.app.tw ? api.app.tw().seed ?? 12 : 12), res: resolved.length }) : '';
@@ -120,10 +123,14 @@ export default function F10Window({ api }) {
   };
   const rowBtn = (w, g, mark) => {
     const on = pickedKey === w.key;
+    const ex = explainScheduleLogItem(w.rule, w.vals);
     return (
-      <button type="button" key={w.key} className={'c4-row c4-rowbtn c4-wrow' + (on ? ' on' : '')} aria-current={on || undefined} disabled={g.gone} onClick={() => go({ w, g })} data-testid={'f10-' + mark + '-' + w.rule}>
+      <button type="button" key={w.key} className={'c4-row c4-rowbtn c4-wrow c4-exp-row' + (on ? ' on' : '')} aria-current={on || undefined} disabled={g.gone} onClick={() => go({ w, g })} data-testid={'f10-' + mark + '-' + w.rule}>
         <Chip kind={g.gone ? 'na' : (mark === 'abort' ? 'bad' : 'warn') + ' sym'}>{t('ws.calc.ty_' + g.type)}</Chip>
-        <span>{itemText(w.rule, w)}{g.gone ? <i className="c4-muted"> {t('ws.calc.gone')}</i> : null}</span>
+        <span className="c4-exp-col">
+          <span className="c4-exp-main">{ex.plain}{g.gone ? <i className="c4-muted"> {t('ws.calc.gone')}</i> : null}</span>
+          <span className="c4-exp-fix" data-testid="f10-plain-fix"><b>Suggested fix:</b> {ex.fix}</span>
+        </span>
         {w.rule === 'overload' && w.vals.from >= 0 && api.app.fmtDate ? <span className="c4-muted c4-mono">{api.app.fmtDate(w.vals.from)} – {api.app.fmtDate(w.vals.to + 1)}</span> : null}
         <span className="c4-grow" />
         <span className="c4-link">{g.gone ? t('ws.calc.recalc_first') : t('ws.calc.dest_' + g.dest, { n: g.n }) + ' ›'}</span>
@@ -135,7 +142,7 @@ export default function F10Window({ api }) {
       <div className="c4-head">
         <span className="c4-title">{t('ws.calc.title')}</span>
         {abortRows.length || aborted ? <Chip kind="bad" testid="f10-status">{t('ws.calc.st_aborted')} · {t('ws.calc.n_abort', { n: abortRows.length || (last.aborts || []).length })}</Chip>
-          : <Chip kind={warnRows.length ? 'warn' : 'good'} testid="f10-status">{t('ws.calc.st_ok')} · {t('ws.calc.n_warn', { n: warnRows.length })}</Chip>}
+          : <Chip kind={totalWarns ? 'warn' : 'good'} testid="f10-status">{t('ws.calc.st_ok')} · {t('ws.calc.n_warn', { n: totalWarns })}</Chip>}
         {last ? <span className="c4-sub" data-testid="f10-run">{t('ws.calc.run_n', { n: last.n })} · {kindLabel(last)}{last.ms != null ? ' · ' + last.ms + ' ms' : ''}</span> : null}
         <span className="c4-grow" />
         <Btn kind="primary" onClick={() => cmd('cpm')} disabled={viewer} title={noCalc} data-testid="f10-cpm">{t('ws.calc.cpm')} <span className="c4-key">F9</span></Btn>
@@ -152,29 +159,64 @@ export default function F10Window({ api }) {
         <Sec title={<>{t('ws.calc.aborts')} <Chip kind={(abortRows.length ? 'bad' : 'good') + ' sym'}>{abortRows.length}</Chip></>} kind={abortRows.length ? 'bad' : null} testid="f10-aborts">
           {abortRows.length ? abortRows.filter(a => a.rule !== 'linkCycle').map(a => {
             const g = warnTarget(a, api.app.project);
-            return g ? rowBtn(a, g, 'abort') : (
-            <div className="c4-row" key={a.key} data-testid={'f10-abort-' + a.rule}>
-              <span className="c4-bad">x</span><b>{t('ws.calc.rule_' + lc(a.rule))}:</b><span>{itemText(a.rule, a)}</span><span className="c4-grow" />
-              {a.ids.length ? <Btn kind="link" onClick={() => showInGantt(api, a.ids)}>{t('ws.calc.show')}</Btn> : null}
-            </div>);
+            return g ? rowBtn(a, g, 'abort') : (() => {
+              const ex = explainScheduleLogItem(a.rule, a.vals);
+              return (
+                <div className="c4-row c4-exp-row" key={a.key} data-testid={'f10-abort-' + a.rule}>
+                  <span className="c4-bad">x</span>
+                  <span className="c4-exp-col">
+                    <span className="c4-exp-main"><b>{ex.title}:</b> {ex.plain}</span>
+                    <span className="c4-exp-fix" data-testid="f10-plain-fix"><b>Suggested fix:</b> {ex.fix}</span>
+                  </span>
+                  <span className="c4-grow" />
+                  {a.ids.length ? <Btn kind="link" onClick={() => showInGantt(api, a.ids)}>{t('ws.calc.show')}</Btn> : null}
+                </div>
+              );
+            })();
           }) : <div className="c4-note">{t('ws.calc.none_aborts')}</div>}
-          {loops.map(l => (
-            <div className="c4-sec" key={l.key} style={{ marginTop: 8 }} data-testid="f10-loop">
-              <h4>{t('ws.calc.loop', { n: l.ids.length })}</h4>
-              <div className="c4-mono" style={{ marginBottom: 6 }}>{l.vals.path}</div>
-              <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap' }}>{l.ids.map(id => <Btn key={id} kind="link" onClick={() => showInGantt(api, [id])} data-testid={'f10-loop-' + id}>{t('ws.calc.show')}: {id}</Btn>)}</div>
-            </div>
-          ))}
+          {loops.map(l => {
+            const ex = explainScheduleLogItem('linkCycle', l.vals);
+            return (
+              <div className="c4-sec" key={l.key} style={{ marginTop: 8 }} data-testid="f10-loop">
+                <h4>{t('ws.calc.loop', { n: l.ids.length })}</h4>
+                <div className="c4-mono" style={{ marginBottom: 6 }}>{l.vals.path}</div>
+                <div className="c4-exp-fix" style={{ marginBottom: 6 }} data-testid="f10-plain-fix"><b>Suggested fix:</b> {ex.fix}</div>
+                <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap' }}>{l.ids.map(id => <Btn key={id} kind="link" onClick={() => showInGantt(api, [id])} data-testid={'f10-loop-' + id}>{t('ws.calc.show')}: {id}</Btn>)}</div>
+              </div>
+            );
+          })}
         </Sec>
-        <Sec title={<>{t('ws.calc.warnings')} <Chip kind={(warnRows.length ? 'warn' : 'good') + ' sym'}>{warnRows.length}</Chip></>} kind={warnRows.length ? 'warn' : null} testid="f10-warnings">
-          {warnRows.length ? (() => {
+        <Sec title={<>{t('ws.calc.warnings')} <Chip kind={(totalWarns ? 'warn' : 'good') + ' sym'}>{totalWarns}</Chip></>} kind={totalWarns ? 'warn' : null} testid="f10-warnings">
+          {totalWarns ? (() => {
             const rows = warnRows.map(w => ({ w, g: warnTarget(w, api.app.project) })), types = [...new Set(rows.map(r => r.g && r.g.type).filter(Boolean))];
             const shown = rows.filter(r => !(r.g && tyOff.has(r.g.type)));
             return (<>
               <div className="c4-note">{t('ws.calc.warn_hint')}</div>
               {warnRows.length > 60 ? <div className="c4-row" style={{ flexWrap: 'wrap', gap: 6 }} data-testid="f10-warn-types">{types.map(ty => <button key={ty} type="button" className={'c4-chip' + (tyOff.has(ty) ? ' na' : ' warn')} aria-pressed={!tyOff.has(ty)} onClick={() => setTyOff(x => { const n = new Set(x); n.has(ty) ? n.delete(ty) : n.add(ty); return n; })}>{t('ws.calc.ty_' + ty)}</button>)}</div> : null}
               {shown.slice(0, 60).map(({ w, g }) => g ? rowBtn(w, g, 'warn')
-                : <div className="c4-row c4-wrow" key={w.key} data-testid={'f10-warn-' + w.rule}><span className="c4-warn">!</span><span>{itemText(w.rule, w)}</span></div>)}
+                : (() => {
+                  const ex = explainScheduleLogItem(w.rule, w.vals);
+                  return (
+                    <div className="c4-row c4-wrow c4-exp-row" key={w.key} data-testid={'f10-warn-' + w.rule}>
+                      <span className="c4-warn">!</span>
+                      <span className="c4-exp-col">
+                        <span className="c4-exp-main">{ex.plain}</span>
+                        <span className="c4-exp-fix" data-testid="f10-plain-fix"><b>Suggested fix:</b> {ex.fix}</span>
+                      </span>
+                    </div>
+                  );
+                })())}
+              {oosRows.slice(0, 20).map((o, idx) => (
+                <button type="button" key={'oos:' + o.from + ':' + o.to + ':' + idx} className="c4-row c4-rowbtn c4-wrow c4-exp-row" data-testid="f10-warn-outOfSequence" onClick={() => showInGantt(api, [o.to])}>
+                  <Chip kind="warn sym">Out-of-seq</Chip>
+                  <span className="c4-exp-col">
+                    <span className="c4-exp-main">{o.summary}</span>
+                    <span className="c4-exp-fix" data-testid="f10-plain-fix"><b>Suggested fix:</b> {o.fix}</span>
+                  </span>
+                  <span className="c4-grow" />
+                  <span className="c4-link">{t('ws.calc.show')} ›</span>
+                </button>
+              ))}
               {warnRows.length > 60 ? <div className="c4-note" data-testid="f10-warn-cap">{t('ws.calc.warn_cap', { n: 60, total: warnRows.length })}</div> : null}
             </>);
           })() : <div className="c4-note">{t('ws.calc.none_warnings')}</div>}

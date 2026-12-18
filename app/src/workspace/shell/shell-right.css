@@ -222,3 +222,11 @@ button.aid { cursor: pointer; text-decoration: underline dotted; }
 .ws-insp-icons .fab.docked:hover { background: var(--accent-soft); }
 .ws-insp-icons .fab.docked[aria-expanded="true"] { background: var(--accent-soft); box-shadow: inset 2px 0 0 var(--accent); }
 .ws-insp-icons .fab.docked:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; }
+.ws-insp .dk-exp { display: flex; flex-direction: column; gap: 6px; line-height: 1.45; }
+.ws-insp .dk-exp p { margin: 0; }
+.ws-insp .dk-exp-crit { color: var(--bad-ink, var(--bad)); font-weight: 600; }
+.ws-insp .dk-exp-line { color: var(--text); }
+.ws-insp .dk-exp-cstr { padding: 6px 8px; border-radius: var(--radius-s); background: var(--card); border: 1px solid var(--line); color: var(--text); }
+.ws-insp .dk-exp-oos { padding: 6px 8px; border-radius: var(--radius-s); background: var(--bad-soft); border: 1px solid var(--bad-line); color: var(--bad-ink, var(--bad)); }
+.ws-insp .dk-exp-fix { margin-top: 4px; color: var(--text); }
+.ws-insp .dk-why-plain { margin-bottom: 8px; padding: 7px 9px; border-radius: var(--radius-s); background: var(--card); border: 1px solid var(--line); }

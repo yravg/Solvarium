@@ -14,6 +14,7 @@ import { useBus } from '../components/useBus.js';
 import { INSP_PANES, INSP_W, INSP_KEYS, PANE_FOLD, togglePane, fitPanes, paneW } from '../logic/panels.js';
 import { dockCount } from '../logic/dockFilter.js';
 import * as I from '../logic/inspector.js';
+import { formatToolbarTip } from '../../onboarding/p6Tooltips.js';
 
 const InspectorBody = lazy(() => import('./InspectorBody.jsx'));
 const SessionRail = lazy(() => import('../../views/SessionRail.jsx')); // home-hub SES-001: the Session rail, a chunk of its own (X-003); on Home it heads the right panel (owner 2026-11-03)
@@ -52,14 +53,16 @@ export default function InspectorPanel({ app, v }) {
       {home ? <span className="srl-slot" data-testid="srail-slot" /> : null}
       {INSP_PANES.map(k => {
         const n = k === 'notes' ? notesN : k === 'filters' ? filtersN : 0, on = isOpen(k) && !fold.includes(k), name = tr(PANE_KEY[k]);
-        return <button type="button" key={k} className={'ib' + (on ? ' on' : isOpen(k) ? ' fold' : '')} aria-pressed={on ? 'true' : 'false'} aria-selected={k === focus ? 'true' : 'false'} title={isOpen(k) ? tr('ws.insp.open_close', { name }) : name} aria-label={name + (n ? ' ' + n : '')} data-testid={'insp-tab-' + k} onClick={() => click(k)}><G n={PANE_ICON[k]} s={19} />{n ? <b className="bd nt" data-testid={'insp-badge-' + k}>{n}</b> : null}</button>;
+        const tip = formatToolbarTip('insp:' + k, isOpen(k) ? tr('ws.insp.open_close', { name }) : name);
+        const aria = formatToolbarTip('insp:' + k, name + (n ? ' ' + n : ''));
+        return <button type="button" key={k} className={'ib' + (on ? ' on' : isOpen(k) ? ' fold' : '')} aria-pressed={on ? 'true' : 'false'} aria-selected={k === focus ? 'true' : 'false'} title={tip} aria-label={aria} data-testid={'insp-tab-' + k} onClick={() => click(k)}><G n={PANE_ICON[k]} s={19} />{n ? <b className="bd nt" data-testid={'insp-badge-' + k}>{n}</b> : null}</button>;
       })}
       <span className="hr" />
-      <button type="button" ref={panesBtn} className={'ib' + (pmenu ? ' on' : '')} title={tr('ws.dk.panes_menu')} aria-label={tr('ws.insp.panes_short')} aria-expanded={pmenu ? 'true' : 'false'} data-testid="insp-panes" onClick={() => app._wsPanesMenu && app._wsPanesMenu()}><G n="panes" s={19} /></button>
+      <button type="button" ref={panesBtn} className={'ib' + (pmenu ? ' on' : '')} title={formatToolbarTip('insp:panes', tr('ws.dk.panes_menu'))} aria-label={formatToolbarTip('insp:panes', tr('ws.insp.panes_short'))} aria-expanded={pmenu ? 'true' : 'false'} data-testid="insp-panes" onClick={() => app._wsPanesMenu && app._wsPanesMenu()}><G n="panes" s={19} /></button>
       <span className="fab-slot" data-testid="insp-fab-slot" />
       <span className="grow" />
       <RailActions app={app} />
-      <button type="button" className="ib" title={tr('ws.dk.help')} aria-label={tr('ws.dk.help')} data-testid="insp-help" onClick={() => openHelp('help')}><G n="help" s={19} /></button>
+      <button type="button" className="ib" title={formatToolbarTip('insp:help', tr('ws.dk.help'))} aria-label={formatToolbarTip('insp:help', tr('ws.dk.help'))} data-testid="insp-help" onClick={() => openHelp('help')}><G n="help" s={19} /></button>
       {pmenu ? <div className="ws-ctx ws-pmenu" role="menu" data-testid="insp-panes-menu" style={{ position: 'fixed', top: pmenu.top, right: pmenu.right, zIndex: 80 }} onPointerDown={e => e.stopPropagation()}>
         <div className="hd">{tr('ws.insp.panes_cap')}</div>
         {INSP_PANES.map((k, i) => {

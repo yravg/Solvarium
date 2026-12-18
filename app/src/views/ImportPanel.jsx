@@ -50,7 +50,7 @@ export default function ImportPanel({ s, onClose, onAction, onScorecard, onLogic
         <HelpDot to={(GUIDE[s.kind] || 'import-xer') + '#panel'} dark />
         <ImportTemplatesMenu project={project} />
         {s.parseMs ? <span style={{ fontFamily: mono, fontSize: 9.5, color: 'var(--ink-muted)' }}>{s.parseMs} ms</span> : null}
-        <button onClick={onClose} title="Close" style={{ border: 'none', background: 'transparent', color: 'var(--ink-muted)', cursor: 'pointer', fontSize: 15, lineHeight: 1, padding: '0 2px' }}>×</button>
+        <button type="button" onClick={onClose} title="Close" aria-label="Close" style={{ border: 'none', background: 'transparent', color: 'var(--ink-muted)', cursor: 'pointer', fontSize: 15, lineHeight: 1, padding: '0 2px' }}>×</button>
       </div>
       <div style={{ padding: '8px 14px 4px', display: 'grid', gridTemplateColumns: 'auto 1fr', gap: '3px 12px' }}>
         {s.rows.map(([k, val]) => (

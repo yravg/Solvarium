@@ -33,6 +33,8 @@ import { materialActRows, legacyAsgRows, MAT_GREEN } from '../analysis/gantt/act
 import { costPanel, workloadPanel, trendPanel, seriesPath } from '../analysis/gantt/resource.js';
 import { ganttSvgPages, toCsv, ganttXlsxSheets, placeAnnotations } from '../analysis/gantt/svgExport.js';
 import { messageCounts, managerTexts } from '../workspace/logic/ganttExtraCols.js';
+import { outOfSequence } from '../analysis/forensics/oos.js';
+import { explainActivity } from '../analysis/explain/scheduleExplain.js';
 import { elementCounts } from '../bim/counts.js';
 import { fieldColumns } from '../workspace/logic/spiderFieldList.js';
 import { ganttViewHelpers } from './ganttViewHelpers.js';
@@ -208,6 +210,7 @@ export const ganttViewActions = {
       const fieldCtx = { tf: (id) => (bl.TF ? bl.TF[id] : undefined), pct: (a) => progressPct(a, gs.progressField, { bac: 1 }) };
       // IMP-007: whole-schedule scans run once per project, not once per render
       const has = this.memo('gtHas', [p], () => ({ bac: p.activities.some(a => activityBac(a, rates) > 0), hammock: p.activities.some(isHammock), ms: p.activities.some(a => a.dur === 0), cstr: p.activities.some(a => constraintMarks(a).length), ties: fragnetTieIns(p) }));
+      const oosRows = this.memo('gtOos', [p], () => { try { return outOfSequence(p); } catch { return []; } });
       const hasBac = has.bac;
       const mainRes = (a) => { const k = Object.keys(a.req || {}).sort((x, y) => (a.req[y] || 0) - (a.req[x] || 0))[0]; return k ? ((p.resources || []).find(r => r.id === k) || { name: k }).name : ''; };
       let actById = null;
@@ -302,6 +305,7 @@ export const ganttViewActions = {
         // F61 (SP-20-07): a cancelled branch activity keeps a dashed grey bar of its own duration (the day grid holds it at zero)
         const cxb = placed ? cancelledBar(p, a, Sv, this.E) : null;
         const tipBase = tooltipText(gs.tipFields, fv);
+        const explainTip = placed ? (explainActivity({ project: p, cpm: bl, activityId: a.id, totalFloat: tfv, freeFloat: ffMap ? ffMap[a.id] : undefined, critical: isCrit, fmtDate: (d) => this.fmtDate(d), oosRows }) || {}).hoverSummary || '' : '';
         rowGeo.set(a.id, { bar: placed && !isMs ? { x, w, color: fill, crit: isCrit ? crk : '' } : null, ms: placed && isMs && gs.showMilestones ? { x, color: isCrit ? barCol('critical', '#C2410C') : barCol('milestone', '#171717') } : null, alap, tail, flex, cmp, pct: pct || 0, label: lblTxt, labelX: lblLeft, labelInside: lb.inside && pos === 'inside', labelY: pos === 'beside' ? undefined : lb.top + fsN, marks: marks.map(m => ({ x: m.x, glyph: m.glyph })), barTop: yPad, barH });
         const arow = {
           key: a.id, aid: a.id, isAct: true, isGroup: false, h: rowH, dayS: Sv, dayF: Fv, placed, isMs, barTop: yPad, barH, wbs: a.wbs || '', canHandle: placed && !isMs, id: a.id, name: a.name, dur: durTxt, sd, fd, minute: !!mr, lvl,
@@ -314,7 +318,7 @@ export const ganttViewActions = {
           tblBg: sel ? (p6Classic ? lc.selBg : '#F0F0F0') : '#FFFFFF', selected: sel,
           chartBg: sel ? (p6Classic ? 'var(--p6c-sel-tint)' : 'rgba(239,230,212,.5)') : 'transparent',
           onClick: () => this.setState({ selection: sel ? null : a.id }),
-          tip: tipBase + (lr && lr.delay ? ' · ' + this.spiderDelayText(lr) : '') + (changed ? ' · change ' + change : '') + (cut ? ' · crashed −' + cut + ' wd' : '') + (pNote ? ' · ' + pNote : ''),
+          tip: tipBase + (explainTip ? ' · ' + explainTip : '') + (lr && lr.delay ? ' · ' + this.spiderDelayText(lr) : '') + (changed ? ' · change ' + change : '') + (cut ? ' · crashed −' + cut + ' wd' : '') + (pNote ? ' · ' + pNote : ''),
           crashed: cut ? '−' + cut : '',
           pct, pctFillStyle: pct && placed && !isMs && !twoTone ? 'position:absolute; left:' + x.toFixed(1) + 'px; top:' + (yPad + Math.floor(barH / 2) - 1) + 'px; width:' + (w * pct / 100).toFixed(1) + 'px; height:3px; background:rgba(255,255,255,.85); z-index:3; pointer-events:none;' : 'display:none;',
           barStyle: placed && !isMs ? 'position:absolute; left:' + x.toFixed(1) + 'px; top:' + yPad + 'px; width:' + w.toFixed(1) + 'px; height:' + barH + 'px; border-radius:' + (p6Classic ? '0' : '2px') + '; ' + (lineForm !== 'solid' && !twoTone ? lineCss(lineForm, fill) : 'background:' + bg + ';') + ' z-index:2; ' + (isCrit && !p6Classic ? critCss(crk, lineForm === 'solid' && !twoTone ? bg : '') : '') + barEdge + ' transition:left .3s cubic-bezier(.4,0,.2,1), width .3s cubic-bezier(.4,0,.2,1);' : 'display:none;',
