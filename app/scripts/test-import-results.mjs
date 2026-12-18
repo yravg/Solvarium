@@ -209,4 +209,160 @@ test('empty file, wrong file type, and very large file produce actionable error 
   assert.ok(sumBig.whatToDo.some(s => /50 MB/i.test(s)));
 });
 
+function buildSyntheticSprj({ includeCalendar = false, truncateCount = false } = {}) {
+  const parts = [];
+  const u32 = (v) => { const b = new Uint8Array(4); new DataView(b.buffer).setUint32(0, v, true); return b; };
+  const u16 = (v) => { const b = new Uint8Array(2); new DataView(b.buffer).setUint16(0, v, true); return b; };
+  const enc = (s) => new Uint8Array(Buffer.from(s, 'latin1'));
+  const lpStr = (s) => { const b = enc(s); return [u32(b.length), b]; };
+  const strTag = (tag, s) => {
+    const b = enc(s);
+    return [u16(tag), u16(5), u16(b.length), b];
+  };
+  const numTag = (tag, v) => {
+    const b = new Uint8Array(8);
+    new DataView(b.buffer).setFloat64(0, v, true);
+    return [u16(tag), u16(1), b];
+  };
+  const dictEntry = (code, caption, tag, typ) => [
+    new Uint8Array([0x67, 0x00, 0x24, 0x00, 0x00, 0x00]),
+    ...strTag(1, code),
+    ...strTag(2, caption),
+    u16(tag), u16(typ),
+    new Uint8Array([0x0A, 0, 0, 0, 0, 0x04, 0, 0, 0xFF, 0xFF, 0xFF, 0x7F]),
+  ];
+  const trailer = new Uint8Array([0x01, 0x00, 0x00, 0x00, 0x00, 0x10, 0x10, 0x00, 0x0a]);
+  const writeRec = (kind, tagCount, tagChunks) => [
+    u16(kind), u32(tagCount * 12), ...tagChunks, new Uint8Array([0, 0, 0, 0, 1, 2, 3, 4]),
+  ];
+  parts.push(u32(0x2E539A16));
+  parts.push(...lpStr('Spider Project'));
+  parts.push(u32(14));
+  parts.push(...lpStr('Synthetic Spider'));
+  parts.push(u32(24));
+  parts.push(...strTag(0x47, 'SYNTH'));
+  parts.push(...strTag(0x02, 'Synthetic Spider'));
+  parts.push(new Uint8Array([111, 0x00, 0x0A]), u32(truncateCount ? 8 : 4), new Uint8Array([0x04, 0x00, 0x00]));
+  parts.push(...writeRec(111, 3, [...strTag(1, 'A1'), ...strTag(2, 'Mobilize'), ...numTag(3, 16)]));
+  parts.push(new Uint8Array([0, 0, 0, 0]), trailer);
+  parts.push(...dictEntry('Code', 'Code', 1, 5));
+  parts.push(...dictEntry('Name', 'Name', 2, 5));
+  parts.push(...dictEntry('DurPlan', 'DurPlan', 3, 1));
+  if (includeCalendar) {
+    parts.push(new Uint8Array([116, 0x00, 0x0A]), u32(4), new Uint8Array([0x04, 0x00, 0x00]));
+    parts.push(...writeRec(116, 2, [...strTag(1, 'STD'), ...strTag(2, 'Standard 5d')]));
+    parts.push(new Uint8Array([0, 0, 0, 0]), trailer);
+    parts.push(...dictEntry('Code', 'Code', 1, 5));
+    parts.push(...dictEntry('Name', 'Name', 2, 5));
+  }
+  const total = parts.reduce((n, p) => n + p.length, 0);
+  const out = new Uint8Array(total);
+  let off = 0;
+  for (const p of parts) { out.set(p, off); off += p.length; }
+  return out;
+}
+
+test('P6 XML clean, missing calendars, unsupported features, and encoding diagnostics work', () => {
+  const cleanP6 = `<?xml version="1.0" encoding="UTF-8"?>
+<APIBusinessObjects version="20.12">
+  <Calendar><ObjectId>1</ObjectId><Name>Std 5x8</Name><IsDefault>1</IsDefault><HoursPerDay>8</HoursPerDay></Calendar>
+  <Project>
+    <ObjectId>10</ObjectId><Id>P6DEMO</Id><Name>P6 XML Demo</Name><PlannedStartDate>2026-01-05T08:00:00</PlannedStartDate>
+    <Activity><ObjectId>100</ObjectId><Id>A100</Id><Name>Site Prep</Name><Type>Task Dependent</Type><CalendarObjectId>1</CalendarObjectId><PlannedDuration>16</PlannedDuration></Activity>
+    <Activity><ObjectId>101</ObjectId><Id>A101</Id><Name>Pour Slab</Name><Type>Task Dependent</Type><CalendarObjectId>1</CalendarObjectId><PlannedDuration>24</PlannedDuration></Activity>
+    <Relationship><ObjectId>200</ObjectId><PredecessorActivityObjectId>100</PredecessorActivityObjectId><SuccessorActivityObjectId>101</SuccessorActivityObjectId><Type>Finish to Start</Type><Lag>0</Lag></Relationship>
+  </Project>
+</APIBusinessObjects>`;
+  const rClean = readSchedule(new TextEncoder().encode(cleanP6).buffer, 'clean-demo.p6xml');
+  assert.equal(rClean.kind, 'P6XML');
+  assert.equal(rClean.project.activities.length, 2);
+
+  const p6Warn = `<?xml version="1.0" encoding="UTF-8"?>
+<APIBusinessObjects version="20.12">
+  <Project>
+    <ObjectId>10</ObjectId><Id>P6WARN</Id><Name>P6 XML Warnings</Name><PlannedStartDate>2026-01-05T08:00:00</PlannedStartDate>
+    <Activity><ObjectId>100</ObjectId><Id>A100</Id><Name>CafX Work</Name><Type>Hammock</Type><PrimaryConstraintType>CustomPin</PrimaryConstraintType><PlannedDuration>16</PlannedDuration></Activity>
+    <Risk><ObjectId>7</ObjectId></Risk>
+  </Project>
+</APIBusinessObjects>`;
+  const encBytes = new Uint8Array(Buffer.from(p6Warn, 'latin1'));
+  encBytes[p6Warn.indexOf('CafX') + 3] = 0xE9;
+  const rWarn = readSchedule(encBytes.buffer, 'p6-warn-enc.p6xml');
+  assert.equal(rWarn.kind, 'P6XML');
+  assert.equal(rWarn.meta.encoding.fallback, true);
+  assert.ok((rWarn.meta.diagnostics || []).some(d => d.code === 'P6XML_MISSING_CALENDARS'));
+  const wItems = normalizeWarnings(rWarn.meta.warnings, rWarn.meta.diagnostics);
+  assert.ok(wItems.some(w => /not valid UTF-8/i.test(w.message) && /UTF-8/i.test(w.fix)));
+  assert.ok(wItems.some(w => /Calendar/i.test(w.message) && /F05/.test(w.fix)));
+  assert.ok(wItems.some(w => /Risk/i.test(w.message) && /round-trip|export/i.test(w.fix)));
+  const changes = buildSkippedAndChanged('P6XML', rWarn.project, rWarn.meta);
+  assert.ok(changes.some(c => /windows-1252/i.test(c.what)));
+  assert.ok(changes.some(c => /calendar/i.test(c.what)));
+  assert.ok(changes.some(c => /Risk/i.test(c.what) && /P6 XML/i.test(c.why)));
+});
+
+test('broken P6 XML variants produce plain actionable error cards', () => {
+  let errTrunc = '';
+  try { readSchedule(new TextEncoder().encode('<APIBusinessObjects><Project><ObjectId>1</ObjectId>').buffer, 'truncated.p6xml'); } catch (e) { errTrunc = e.message; }
+  assert.ok(errTrunc);
+  const sTrunc = buildImportErrorSummary('truncated.p6xml', errTrunc);
+  assert.match(sTrunc.headline, /incomplete or malformed/i);
+
+  let errNoProj = '';
+  try { readSchedule(new TextEncoder().encode('<APIBusinessObjects></APIBusinessObjects>').buffer, 'no-project.p6xml'); } catch (e) { errNoProj = e.message; }
+  assert.ok(errNoProj);
+  const sNoProj = buildImportErrorSummary('no-project.p6xml', errNoProj);
+  assert.match(sNoProj.headline, /no project data/i);
+
+  let errWrong = '';
+  try { readSchedule(new TextEncoder().encode('not xml at all').buffer, 'wrong.p6xml'); } catch (e) { errWrong = e.message; }
+  assert.ok(errWrong);
+  const sWrong = buildImportErrorSummary('wrong.p6xml', errWrong);
+  assert.match(sWrong.headline, /does not match/i);
+  assert.ok(sWrong.whatToDo.some(s => /P6 XML/i.test(s)));
+
+  let errEmpty = '';
+  try { readSchedule(new Uint8Array(0).buffer, 'empty.p6xml'); } catch (e) { errEmpty = e.message; }
+  assert.ok(errEmpty);
+  assert.match(buildImportErrorSummary('empty.p6xml', errEmpty).headline, /empty/i);
+});
+
+test('Spider .sprj clean, missing calendars, and broken variants produce clear results and error cards', () => {
+  const sprjNoCal = buildSyntheticSprj({ includeCalendar: false });
+  const rSprj = readSchedule(sprjNoCal.buffer, 'demo-no-cal.sprj');
+  assert.equal(rSprj.kind, 'SPJ');
+  assert.equal(rSprj.project.activities.length, 1);
+  assert.ok((rSprj.meta.diagnostics || []).some(d => d.code === 'SPRJ_MISSING_CALENDARS'));
+  const wItems = normalizeWarnings(rSprj.meta.warnings, rSprj.meta.diagnostics);
+  assert.ok(wItems.some(w => /calendar/i.test(w.message) && /F05/.test(w.fix)));
+  const changes = buildSkippedAndChanged('SPJ', rSprj.project, rSprj.meta);
+  assert.ok(changes.some(c => /calendar/i.test(c.what)));
+
+  let errTrunc = '';
+  try { readSchedule(buildSyntheticSprj({ truncateCount: true }).buffer, 'truncated.sprj'); } catch (e) { errTrunc = e.message; }
+  assert.ok(errTrunc);
+  const sTrunc = buildImportErrorSummary('truncated.sprj', errTrunc);
+  assert.match(sTrunc.headline, /Spider \.sprj.*incomplete or unreadable/i);
+  assert.ok(sTrunc.whatToDo.some(s => /Spider Project/i.test(s)));
+
+  const cutOffMagic = new Uint8Array(80);
+  new DataView(cutOffMagic.buffer).setUint32(0, 0x2E539A16, true);
+  let errShort = '';
+  try { readSchedule(cutOffMagic.buffer, 'cut-off.sprj'); } catch (e) { errShort = e.message; }
+  assert.ok(errShort);
+  assert.match(buildImportErrorSummary('cut-off.sprj', errShort).headline, /Spider \.sprj.*incomplete or unreadable/i);
+
+  let errWrong = '';
+  try { readSchedule(new TextEncoder().encode('plain text not sprj').buffer, 'wrong.sprj'); } catch (e) { errWrong = e.message; }
+  assert.ok(errWrong);
+  const sWrong = buildImportErrorSummary('wrong.sprj', errWrong);
+  assert.match(sWrong.headline, /does not match/i);
+  assert.ok(sWrong.whatToDo.some(s => /Spider/i.test(s)));
+
+  let errEmpty = '';
+  try { readSchedule(new Uint8Array(0).buffer, 'empty.sprj'); } catch (e) { errEmpty = e.message; }
+  assert.ok(errEmpty);
+  assert.match(buildImportErrorSummary('empty.sprj', errEmpty).headline, /empty/i);
+});
+
 console.log(`\ntest-import-results: ${passed} passed, 0 failed`);

@@ -164,16 +164,64 @@ export function p6xmlToTables(text) {
   // relationships may sit at the root (exports of several projects)
   if (!PRED.length) for (const r of kidsOf(api, 'Relationship')) PRED.push({ task_pred_id: txt(r, 'ObjectId'), task_id: txt(r, 'SuccessorActivityObjectId'), pred_task_id: txt(r, 'PredecessorActivityObjectId'), proj_id: txt(r, 'SuccessorProjectObjectId'), pred_proj_id: txt(r, 'PredecessorProjectObjectId'), pred_type: P6_REL[txt(r, 'Type')] || 'PR_FS', lag_hr_cnt: txt(r, 'Lag') || '0' });
   for (const r of kidsOf(api, 'Resource')) RSRC.push({ rsrc_id: txt(r, 'ObjectId'), rsrc_short_name: txt(r, 'Id'), rsrc_name: txt(r, 'Name'), rsrc_type: txt(r, 'ResourceType') === 'Nonlabor' ? 'RT_Equip' : txt(r, 'ResourceType') === 'Material' ? 'RT_Mat' : 'RT_Labor', clndr_id: txt(r, 'CalendarObjectId'), def_qty_per_hr: txt(r, 'DefaultUnitsPerTime') || '1' });
-  for (const k of ['ActivityNote', 'Baseline', 'BaselineProject', 'ActivityStep', 'ProjectIssue', 'Risk']) if (findAll(api, k).length) unmapped.add(findAll(api, k).length + ' ' + k + ' element(s)');
+  for (const k of ['ActivityNote', 'Baseline', 'BaselineProject', 'ActivityStep', 'ProjectIssue', 'Risk', 'ResourceCurve', 'FinancialPeriod']) if (findAll(api, k).length) unmapped.add(findAll(api, k).length + ' ' + k + ' element(s)');
   const px = { header: { raw: 'ERMHDR\t' + (api.attrs.version || 'P6 XML') + '\t\tProject\t\t\t\tP6 XML\t', version: 'P6 XML ' + (api.attrs.version || ''), date: '', kind: 'Project', user: '', db: '', dbName: '', product: 'P6 XML', currency: '' },
     tables: tables({ CALENDAR: CAL, PROJECT, SCHEDOPTIONS: SCHED, PROJWBS: WBS, RSRC, TASK, TASKPRED: PRED, TASKRSRC: TR, ...p6UserTables(api) }) };
   return { px, unmapped: [...unmapped] };
 }
 
+function p6xmlDiagnosticsFallback(px, unmapped) {
+  const diags = [];
+  const calRows = (px.tables.CALENDAR && px.tables.CALENDAR.rows) || [];
+  const taskRows = (px.tables.TASK && px.tables.TASK.rows) || [];
+  const projRows = (px.tables.PROJECT && px.tables.PROJECT.rows) || [];
+  const calIds = new Set(calRows.map(c => c.clndr_id).filter(Boolean));
+  if (projRows.length > 1) {
+    diags.push({
+      severity: 'info', code: 'P6XML_MULTI_PROJECT', table: 'Project',
+      message: `P6 XML file holds ${projRows.length} projects; Solvarium imports the selected project and keeps others as external-link stubs.`,
+      suggestion: 'Re-import and pick a different project in the Import Preview dropdown if you want another project from this file.',
+    });
+  }
+  if (!calRows.length && taskRows.length) {
+    diags.push({
+      severity: 'warning', code: 'P6XML_MISSING_CALENDARS', table: 'Calendar',
+      message: 'P6 XML file has no <Calendar> definitions; defaulting to 5-day 8h/day calendar.',
+      suggestion: 'Open Calendars (F05) or Activity Inspector to assign the intended working calendar.',
+    });
+  } else if (calIds.size) {
+    const missing = [...new Set(taskRows.map(t => t.clndr_id).filter(id => id && !calIds.has(id)))];
+    if (missing.length) {
+      diags.push({
+        severity: 'warning', code: 'P6XML_MISSING_CALENDAR_REF', table: 'Calendar',
+        message: `${missing.length} missing calendar reference(s) (${missing.join(', ')}) not found in <Calendar>; defaulted to 5x8.`,
+        suggestion: 'Open Calendars (F05) or Activity Inspector to assign the intended working calendar.',
+      });
+    }
+  }
+  for (const u of unmapped) {
+    if (/element\(s\)$/.test(u)) {
+      diags.push({
+        severity: 'info', code: 'P6XML_PRESERVED_ELEMENT', table: u,
+        message: `${u} preserved on round-trip.`,
+        suggestion: 'No action needed: extra P6 XML elements are preserved verbatim on export.',
+      });
+    }
+  }
+  return diags;
+}
+
 export function p6xmlToProject(text, opts = {}) {
   const { px, unmapped } = p6xmlToTables(text);
   const { project, meta } = xerToProject(px, opts);
+  const rv = engineApi.validateXml(text);
+  const xmlDiags = rv && Array.isArray(rv.diagnostics) ? rv.diagnostics : p6xmlDiagnosticsFallback(px, unmapped);
   meta.source = 'P6 XML'; meta.unmapped = unmapped;
+  meta.diagnostics = [...(meta.diagnostics || []), ...xmlDiags];
+  const surfaceCodes = new Set(['P6XML_MISSING_CALENDARS', 'P6XML_MISSING_CALENDAR_REF', 'P6XML_UNKNOWN_TOP_ELEMENT']);
+  for (const d of xmlDiags) {
+    if (surfaceCodes.has(d.code) && !meta.warnings.includes(d.message)) meta.warnings.push(d.message);
+  }
   for (const u of unmapped) meta.warnings.push('not mapped: ' + u);
   project.note = project.note.replace('Imported from XER', 'Imported from P6 XML');
   return { project, meta, px };
