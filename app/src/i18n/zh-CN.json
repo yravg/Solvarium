@@ -3252,5 +3252,8 @@
   "ws.cs.dd_tip": "打开每周进度更新 (F218) 调整数据日期",
   "ws.cs.finish_label": "完工: {date} ({count} 项)",
   "ws.cs.crit_label": "关键: {crit}/{total}",
-  "ws.cs.crit_tip": "切换关键路径筛选"
+  "ws.cs.crit_tip": "切换关键路径筛选",
+  "ws.cs.density_28": "行高: 28px",
+  "ws.cs.density_32": "行高: 32px",
+  "ws.cs.density_tip": "在 28px 与 32px 之间切换表格行高"
 }

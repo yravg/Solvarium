@@ -12,6 +12,8 @@ import { readPlannerOnboarding } from '../onboarding/plannerOnboarding.js';
 import { getPanels } from '../workspace/logic/panels.js';
 import { fmtDayISO } from '../workspace/logic/simpleProgress.js';
 import { Select, Table, Th } from '../design/ui';
+import CoreStatusStrip from './CoreStatusStrip.jsx';
+import { useUiMode } from '../workspace/shell/useUiMode.js';
 import './datatab.css';
 
 const sent = (s = '') => s.charAt(0) + s.slice(1).toLowerCase(); // the older heads are stored in capitals, in every language
@@ -74,8 +76,11 @@ export default function DataTab({ v, ctx, app }) {
   const u = useUncertainty(ctx);
   const P = getPanels();
   React.useSyncExternalStore(P.subscribe, P.version, P.version);
+  const newUi = useUiMode() === 'new';
   const [presetPick, setPresetPick] = React.useState(null);
-  const colPreset = presetPick || (readPlannerOnboarding().role === 'msp' ? 'p6' : (currentMode() === 'p6' ? 'p6' : 'pert'));
+  const [density, setDensity] = React.useState('compact');
+  const [critOnly, setCritOnly] = React.useState(false);
+  const colPreset = presetPick || (newUi ? 'p6' : (readPlannerOnboarding().role === 'msp' ? 'p6' : (currentMode() === 'p6' ? 'p6' : 'pert')));
   const isP6Cols = colPreset === 'p6';
   const rawActs = (ctx && ctx.project && ctx.project.activities) || (app && app.project && app.project.activities) || [];
   const actById = React.useMemo(() => new Map(rawActs.map(x => [x.id, x])), [rawActs]);
@@ -83,28 +88,44 @@ export default function DataTab({ v, ctx, app }) {
   const tasksMap = (sched && (sched.tasks || sched.byId)) || {};
   const startIso = (app && app.state && app.state.startDate) || (ctx && ctx.startDate) || '2026-06-15';
   const [wsFilter] = useBus('filter', null), [wsSort] = useBus('sort.activities', null), wsIds = wsFilter && wsFilter.ids ? new Set(wsFilter.ids) : null;
-  const shown = (a) => (!u || u.show(a.id)) && (!wsIds || wsIds.has(a.id));
+  const isCritAct = (a) => {
+    const raw = actById.get(a.id);
+    const t = tasksMap[a.id];
+    const tf = t && typeof t.tf === 'number' ? t.tf : (raw && typeof raw.totalFloat === 'number' ? raw.totalFloat : null);
+    return !!(a.critical || (raw && raw.critical) || (typeof tf === 'number' && tf <= 0));
+  };
+  const shown = (a) => (!u || u.show(a.id)) && (!wsIds || wsIds.has(a.id)) && (!critOnly || isCritAct(a));
   const viewOnly = !canEdit(useRole()); // T-12-04: a viewer can look but not save
   const nActs = v.dEditable ? v.dActs.length : v.dActsRo.length;
   const minW = isP6Cols
     ? ID_W + NAME_MIN + DUR_W + P6_W * 3 + 4 * DATE_W + CAL_W + PRED_W + v.dResHead.length * RES_W
     : ID_W + NAME_MIN + DUR_W + (u ? UNC_W : 0) + 2 * DATE_W + CAL_W + CONTRACT_W + CUT_W + COST_W + PRED_W + v.dResHead.length * RES_W;
   return (
-    <div className="dta">
-      <div className="dta-bar">
+    <div className="dta" data-screen={newUi ? 'S02' : undefined}>
+      <div className={'dta-bar' + (newUi ? ' cs-dta-single' : '')} data-testid="data-toolbar" data-feature={newUi ? 'CSP05' : undefined}>
         <h2>{sent(tr('datatab.activities'))}<small>{nActs}</small></h2>
         <div className="seg" role="radiogroup" aria-label={tr('ws.ph.data.col_preset_aria')} data-testid="data-col-preset">
           <button type="button" role="radio" aria-checked={isP6Cols} className={'pill' + (isP6Cols ? ' on' : '')} data-testid="data-preset-p6" title={tr('ws.ph.data.preset_p6_tip')} onClick={() => setPresetPick('p6')}>{tr('ws.ph.data.preset_p6')}</button>
           <button type="button" role="radio" aria-checked={!isP6Cols} className={'pill' + (!isP6Cols ? ' on' : '')} data-testid="data-preset-pert" title={tr('ws.ph.data.preset_pert_tip')} onClick={() => setPresetPick('pert')}>{tr('ws.ph.data.preset_pert')}</button>
         </div>
+        {newUi ? (
+          <>
+            <WsEmbed app={app} kind="selector" tableView="activities" />
+            <WsEmbed app={app} kind="filters" mode="data" />
+            <button type="button" className="btn" data-testid="data-density-toggle" data-feature="CSP06" title={tr('ws.cs.density_tip')} onClick={() => setDensity(d => (d === 'compact' ? 'comfortable' : 'compact'))}>{tr(density === 'compact' ? 'ws.cs.density_28' : 'ws.cs.density_32')}</button>
+            {!isP6Cols ? <UncBar u={u} /> : null}
+          </>
+        ) : null}
         <span className="sp" />
+        {newUi && v.dEditable ? <button type="button" onClick={v.onAddAct} className="btn" data-testid="data-add-act">{tr('datatab.add_activity')}</button> : null}
         <button type="button" onClick={v.onRevert} className="btn" disabled={viewOnly}>{tr('datatab.revert')}</button>
         <button type="button" onClick={v.onApply} data-testid="data-apply" className="btn primary" disabled={viewOnly}>{tr('datatab.apply_re_solve')}</button>
       </div>
       {v.dHasErrors ? <div className="dta-errors" role="alert">{v.dErrors.map(e => <div key={e.key}>{e.msg}</div>)}</div> : null}
       <fieldset disabled={viewOnly} data-testid="data-fieldset" title={viewOnly ? tr('roles.viewer_tip') : undefined} className="dta-body">
         <ProjectPanel v={v} />
-        <div className="dta-main">
+        <div className="dta-main" data-testid="data-main" data-density={newUi ? density : undefined}>
+          {!newUi ? (
           <div className="dta-tools">
             <WsEmbed app={app} kind="selector" tableView="activities" />
             <WsEmbed app={app} kind="filters" mode="data" />
@@ -112,9 +133,10 @@ export default function DataTab({ v, ctx, app }) {
             {!isP6Cols ? <UncBar u={u} /> : null}
             {v.dEditable ? <button type="button" onClick={v.onAddAct} className="btn">{tr('datatab.add_activity')}</button> : null}
           </div>
+          ) : null}
           {u && u.empty ? <div data-testid="unc-empty" className="dta-note">{tr('data.unc_empty')}</div> : null}
           {v.dReadonly ? <div className="dta-note">{v.dReadonlyNote}</div> : null}
-          <Table label={sent(tr('datatab.activities'))} sheet testid="data-scroll" className="dta-sheet" style={{ minWidth: minW }}>
+          <Table label={sent(tr('datatab.activities'))} sheet testid="data-scroll" className="dta-sheet" data-density={newUi ? density : undefined} style={{ minWidth: minW }}>
             <colgroup>
               <col style={{ width: ID_W }} /><col /><col style={{ width: DUR_W }} />
               {isP6Cols ? (
@@ -231,7 +253,10 @@ export default function DataTab({ v, ctx, app }) {
               ); }) : null}
             </tbody>
           </Table>
-          <div className="dta-foot" title={v.dActsCaption}>{v.dActsCaption}</div>
+          <div className="dta-foot" title={v.dActsCaption} style={newUi ? { display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: 8 } : undefined}>
+            {newUi ? <CoreStatusStrip app={app} v={v} criticalActive={critOnly} onCriticalClick={() => setCritOnly(c => !c)} testidPrefix="data-cs" /> : null}
+            <span>{v.dActsCaption}</span>
+          </div>
         </div>
       </fieldset>
     </div>

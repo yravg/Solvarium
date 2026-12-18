@@ -3252,5 +3252,8 @@
   "ws.cs.dd_tip": "ڈیٹا تاریخ بدلنے کے لیے F218 کھولیں",
   "ws.cs.finish_label": "اختتام: {date} ({count} کام)",
   "ws.cs.crit_label": "اہم: {crit} از {total}",
-  "ws.cs.crit_tip": "کریٹیکل پاتھ فلٹر ٹوگل کریں"
+  "ws.cs.crit_tip": "کریٹیکل پاتھ فلٹر ٹوگل کریں",
+  "ws.cs.density_28": "قطاریں: 28px",
+  "ws.cs.density_32": "قطاریں: 32px",
+  "ws.cs.density_tip": "جدول کی قطار کی اونچائی 28px اور 32px کے درمیان بدلیں"
 }

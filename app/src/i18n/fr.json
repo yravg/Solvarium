@@ -3252,5 +3252,8 @@
   "ws.cs.dd_tip": "Ouvrir Suivi hebdomadaire (F218)",
   "ws.cs.finish_label": "Fin : {date} ({count} tâches)",
   "ws.cs.crit_label": "Critiques : {crit} / {total}",
-  "ws.cs.crit_tip": "Filtrer le chemin critique"
+  "ws.cs.crit_tip": "Filtrer le chemin critique",
+  "ws.cs.density_28": "Lignes : 28px",
+  "ws.cs.density_32": "Lignes : 32px",
+  "ws.cs.density_tip": "Basculer la hauteur de ligne entre 28px et 32px"
 }

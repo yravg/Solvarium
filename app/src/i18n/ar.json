@@ -3252,5 +3252,8 @@
   "ws.cs.dd_tip": "فتح التقدم الأسبوعي (F218) لتعديل تاريخ البيانات",
   "ws.cs.finish_label": "النهاية: {date} ({count} نشاط)",
   "ws.cs.crit_label": "حرج: {crit} من {total}",
-  "ws.cs.crit_tip": "تبديل تصفية المسار الحرج"
+  "ws.cs.crit_tip": "تبديل تصفية المسار الحرج",
+  "ws.cs.density_28": "الصفوف: 28px",
+  "ws.cs.density_32": "الصفوف: 32px",
+  "ws.cs.density_tip": "تبديل ارتفاع الصف بين 28px و32px"
 }

@@ -3252,5 +3252,8 @@
   "ws.cs.dd_tip": "Открыть Еженедельный прогресс (F218)",
   "ws.cs.finish_label": "Окончание: {date} ({count} раб)",
   "ws.cs.crit_label": "Крит.: {crit} из {total}",
-  "ws.cs.crit_tip": "Фильтр критического пути"
+  "ws.cs.crit_tip": "Фильтр критического пути",
+  "ws.cs.density_28": "Строки: 28px",
+  "ws.cs.density_32": "Строки: 32px",
+  "ws.cs.density_tip": "Переключить высоту строки между 28px и 32px"
 }

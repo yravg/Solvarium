@@ -3252,5 +3252,8 @@
   "ws.cs.dd_tip": "Abrir Avance semanal (F218) para mover fecha de corte",
   "ws.cs.finish_label": "Fin: {date} ({count} act)",
   "ws.cs.crit_label": "Críticas: {crit} de {total}",
-  "ws.cs.crit_tip": "Alternar filtro de ruta crítica"
+  "ws.cs.crit_tip": "Alternar filtro de ruta crítica",
+  "ws.cs.density_28": "Filas: 28px",
+  "ws.cs.density_32": "Filas: 32px",
+  "ws.cs.density_tip": "Alternar altura de fila entre 28px y 32px"
 }

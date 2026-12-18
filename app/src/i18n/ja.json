@@ -3252,5 +3252,8 @@
   "ws.cs.dd_tip": "週次進捗更新 (F218) でデータ日を変更",
   "ws.cs.finish_label": "完了: {date} ({count}件)",
   "ws.cs.crit_label": "クリティカル: {crit}/{total}",
-  "ws.cs.crit_tip": "クリティカルパスフィルタ切替"
+  "ws.cs.crit_tip": "クリティカルパスフィルタ切替",
+  "ws.cs.density_28": "行高: 28px",
+  "ws.cs.density_32": "行高: 32px",
+  "ws.cs.density_tip": "テーブルの行高を28pxと32pxで切替"
 }
