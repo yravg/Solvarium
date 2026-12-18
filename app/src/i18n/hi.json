@@ -3255,5 +3255,12 @@
   "ws.cs.crit_tip": "क्रिटिकल पाथ फ़िल्टर टॉगल करें",
   "ws.cs.density_28": "पंक्ति: 28px",
   "ws.cs.density_32": "पंक्ति: 32px",
-  "ws.cs.density_tip": "तालिका पंक्ति ऊँचाई 28px और 32px के बीच बदलें"
+  "ws.cs.density_tip": "तालिका पंक्ति ऊँचाई 28px और 32px के बीच बदलें",
+  "ws.cs.insp_overview": "1. सारांश",
+  "ws.cs.insp_dates": "2. तिथियाँ और फ़्लोट",
+  "ws.cs.insp_relationships": "3. संबंध",
+  "ws.cs.insp_resources": "4. संसाधन",
+  "ws.cs.insp_progress": "5. प्रगति",
+  "ws.cs.insp_rel_count": "{preds} पूर्व · {succs} परवर्ती",
+  "ws.cs.insp_advanced": "उन्नत: कोड ({codes}) · UDF ({udfs}) · P6 तिथियाँ"
 }

@@ -3255,5 +3255,12 @@
   "ws.cs.crit_tip": "کریٹیکل پاتھ فلٹر ٹوگل کریں",
   "ws.cs.density_28": "قطاریں: 28px",
   "ws.cs.density_32": "قطاریں: 32px",
-  "ws.cs.density_tip": "جدول کی قطار کی اونچائی 28px اور 32px کے درمیان بدلیں"
+  "ws.cs.density_tip": "جدول کی قطار کی اونچائی 28px اور 32px کے درمیان بدلیں",
+  "ws.cs.insp_overview": "1. خلاصہ",
+  "ws.cs.insp_dates": "2. تاریخیں اور فلوٹ",
+  "ws.cs.insp_relationships": "3. روابط",
+  "ws.cs.insp_resources": "4. وسائل",
+  "ws.cs.insp_progress": "5. پیشرفت",
+  "ws.cs.insp_rel_count": "{preds} سابقہ · {succs} اگلا",
+  "ws.cs.insp_advanced": "ایڈوانسڈ: کوڈز ({codes}) · UDF ({udfs}) · P6 تاریخیں"
 }

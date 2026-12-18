@@ -3255,5 +3255,12 @@
   "ws.cs.crit_tip": "تبديل تصفية المسار الحرج",
   "ws.cs.density_28": "الصفوف: 28px",
   "ws.cs.density_32": "الصفوف: 32px",
-  "ws.cs.density_tip": "تبديل ارتفاع الصف بين 28px و32px"
+  "ws.cs.density_tip": "تبديل ارتفاع الصف بين 28px و32px",
+  "ws.cs.insp_overview": "1. نظرة عامة",
+  "ws.cs.insp_dates": "2. التواريخ والفائض",
+  "ws.cs.insp_relationships": "3. العلاقات",
+  "ws.cs.insp_resources": "4. الموارد",
+  "ws.cs.insp_progress": "5. التقدم",
+  "ws.cs.insp_rel_count": "{preds} سابقة · {succs} لاحقة",
+  "ws.cs.insp_advanced": "متقدم: الرموز ({codes}) · UDF ({udfs}) · تواريخ P6"
 }

@@ -3255,5 +3255,12 @@
   "ws.cs.crit_tip": "ক্রিটিক্যাল পাথ ফিল্টার টগল করুন",
   "ws.cs.density_28": "সারি: 28px",
   "ws.cs.density_32": "সারি: 32px",
-  "ws.cs.density_tip": "টেবিলের সারির উচ্চতা 28px ও 32px পরিবর্তন করুন"
+  "ws.cs.density_tip": "টেবিলের সারির উচ্চতা 28px ও 32px পরিবর্তন করুন",
+  "ws.cs.insp_overview": "১. সারসংক্ষেপ",
+  "ws.cs.insp_dates": "২. তারিখ ও ফ্লোট",
+  "ws.cs.insp_relationships": "৩. সম্পর্ক",
+  "ws.cs.insp_resources": "৪. রিসোর্স",
+  "ws.cs.insp_progress": "৫. অগ্রগতি",
+  "ws.cs.insp_rel_count": "{preds} পূর্ব · {succs} পরবর্তী",
+  "ws.cs.insp_advanced": "উন্নত: কোড ({codes}) · UDF ({udfs}) · P6 তারিখ"
 }

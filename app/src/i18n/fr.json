@@ -3255,5 +3255,12 @@
   "ws.cs.crit_tip": "Filtrer le chemin critique",
   "ws.cs.density_28": "Lignes : 28px",
   "ws.cs.density_32": "Lignes : 32px",
-  "ws.cs.density_tip": "Basculer la hauteur de ligne entre 28px et 32px"
+  "ws.cs.density_tip": "Basculer la hauteur de ligne entre 28px et 32px",
+  "ws.cs.insp_overview": "1. Aperçu",
+  "ws.cs.insp_dates": "2. Dates et marge",
+  "ws.cs.insp_relationships": "3. Relations",
+  "ws.cs.insp_resources": "4. Ressources",
+  "ws.cs.insp_progress": "5. Avancement",
+  "ws.cs.insp_rel_count": "{preds} Préd · {succs} Succ",
+  "ws.cs.insp_advanced": "Avancé : Codes ({codes}) · UDF ({udfs}) · Dates P6"
 }

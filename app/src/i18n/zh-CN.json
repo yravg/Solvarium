@@ -3255,5 +3255,12 @@
   "ws.cs.crit_tip": "切换关键路径筛选",
   "ws.cs.density_28": "行高: 28px",
   "ws.cs.density_32": "行高: 32px",
-  "ws.cs.density_tip": "在 28px 与 32px 之间切换表格行高"
+  "ws.cs.density_tip": "在 28px 与 32px 之间切换表格行高",
+  "ws.cs.insp_overview": "1. 概览",
+  "ws.cs.insp_dates": "2. 日期与浮时",
+  "ws.cs.insp_relationships": "3. 逻辑关系",
+  "ws.cs.insp_resources": "4. 资源",
+  "ws.cs.insp_progress": "5. 进度",
+  "ws.cs.insp_rel_count": "{preds} 紧前 · {succs} 紧后",
+  "ws.cs.insp_advanced": "高级: 分类码 ({codes}) · UDF ({udfs}) · P6 日期"
 }
