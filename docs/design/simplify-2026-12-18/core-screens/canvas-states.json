@@ -1,0 +1,2704 @@
+[
+  {
+    "board": "S01-gantt-toolbar-and-status.dc.html",
+    "hash": "565176995d6e2e1e",
+    "screen": "S01",
+    "features": [
+      "CSP01",
+      "CSP02",
+      "CSP03",
+      "CSP04",
+      "CSP15"
+    ],
+    "markers": [
+      {
+        "kind": "NEW",
+        "feature": "CSP01",
+        "badge": "NEW · CSP01 · LABELLED ZONES (28PX)"
+      },
+      {
+        "kind": "NEW",
+        "feature": "CSP15",
+        "badge": "NEW · CSP15 · ASIDE S2"
+      },
+      {
+        "kind": "NEW",
+        "feature": "CSP03",
+        "badge": "NEW · CSP03 · DOCKED SELECTION BAR"
+      },
+      {
+        "kind": "PARTIAL",
+        "feature": "CSP02",
+        "badge": "PARTIAL · CSP02 · STATUS METRICS"
+      },
+      {
+        "kind": "NEW",
+        "feature": "CSP04",
+        "badge": "NEW · CSP04 · INLINE DISCOVERABILITY"
+      }
+    ],
+    "tickets": [
+      {
+        "id": "CSP01",
+        "source": "",
+        "status": "new",
+        "summary": "Group Gantt toolbar into labelled 28 px zones under full classic menubar + toolbar",
+        "location": "app/src/views/GanttTab.jsx (.gt-toolbar) & app/src/views/GanttTab.css",
+        "does": "Wrap mode/WBS, filter/critical, zoom, and analysis tools in labelled .m-zone groups with uniform 28 px control height.",
+        "blockedBy": "None",
+        "accept": "All toolbar controls measure 28 px height (±1 px); 0 controls hidden; 0 horizontal overflow at 1440×900.",
+        "exists": "",
+        "missing": ""
+      },
+      {
+        "id": "CSP02",
+        "source": "",
+        "status": "partial",
+        "summary": "Show Data Date, Project Finish, and Critical Count in Gantt status bar",
+        "location": "app/src/views/GanttTab.jsx (.gt-foot) & GanttTab.css",
+        "does": "Compute project dataDate, finish date, and critical count from active schedule and render 3 tabular-num chips.",
+        "blockedBy": "None",
+        "accept": "Data Date, Finish, and Critical count visible and untruncated at 1440×900.",
+        "exists": ".gt-foot renders Split View, legend swatches, and finish date.",
+        "missing": "Interactive Data Date chip (-> F218) and Critical count chip (-> critical filter)."
+      },
+      {
+        "id": "CSP03",
+        "source": "",
+        "status": "new",
+        "summary": "Dock activity selection action bar above Gantt grid",
+        "location": "app/src/views/GanttTab.jsx (selection bar)",
+        "does": "Render selection actions in a dedicated 32 px docked strip above the Gantt rows when >=1 activity is selected.",
+        "blockedBy": "None",
+        "accept": "getBoundingClientRect() of selection bar has 0 overlap with any [data-gt-table] row or bar.",
+        "exists": "",
+        "missing": ""
+      },
+      {
+        "id": "CSP04",
+        "source": "",
+        "status": "new",
+        "summary": "Add inline discoverability without hiding features",
+        "location": "app/src/views/GanttTab.jsx",
+        "does": "Provide Role Lens / inline Ctrl+K command launcher or suggested next-action pills depending on chosen option.",
+        "blockedBy": "None",
+        "accept": "Advanced tools (Formulas F108, Diagrams, Risk) reachable in <= 1 click or 2 keystrokes.",
+        "exists": "",
+        "missing": ""
+      },
+      {
+        "id": "CSP15",
+        "source": "",
+        "status": "new",
+        "summary": "Aside S2: Surface Baseline, Update Progress, and Look-Ahead directly on Gantt Track zone",
+        "location": "app/src/views/GanttTab.jsx (.gt-toolbar Track zone)",
+        "does": "Expose Baseline (F209), Update Progress (F218), and Look-Ahead as labelled 28 px buttons on the Gantt toolbar so P6 weekly-update workflows are 1 click from first load.",
+        "blockedBy": "None",
+        "accept": "Word scan on Gantt finds Baseline, Update Progress, and Look-Ahead visible at 1440×900; clicking opens F209/F218.",
+        "exists": "",
+        "missing": ""
+      }
+    ],
+    "states": [
+      {
+        "state": "before",
+        "entry": "Open Solvarium workspace -> click Activities & Gantt tab -> select activity A3",
+        "data": "app/src/projects/demos.js -> New project / MeuPredio clean-room demo"
+      },
+      {
+        "state": "opt-a",
+        "entry": "Click Stage 02 Build schedule -> inspect grouped 28 px Gantt toolbar and status bar",
+        "data": "app/src/projects/demos.js -> MeuPredio clean-room training schedule"
+      },
+      {
+        "state": "opt-b",
+        "entry": "Click Stage 02 Build schedule -> click an activity row to surface the contextual bar",
+        "data": "app/src/projects/demos.js -> MeuPredio clean-room training schedule"
+      },
+      {
+        "state": "opt-c",
+        "entry": "Click Stage 02 Build schedule -> focus inline Find Gantt tool bar",
+        "data": "app/src/projects/demos.js -> MeuPredio clean-room training schedule"
+      }
+    ],
+    "controls": [
+      {
+        "does": "Open File desktop menu (all F-numbers reachable)",
+        "feature": "CSP01"
+      },
+      {
+        "does": "Open Edit desktop menu (all F-numbers reachable)",
+        "feature": "CSP01"
+      },
+      {
+        "does": "Open View desktop menu (all F-numbers reachable)",
+        "feature": "CSP01"
+      },
+      {
+        "does": "Open Project desktop menu (all F-numbers reachable)",
+        "feature": "CSP01"
+      },
+      {
+        "does": "Open Tasks desktop menu (all F-numbers reachable)",
+        "feature": "CSP01"
+      },
+      {
+        "does": "Open Resources desktop menu (all F-numbers reachable)",
+        "feature": "CSP01"
+      },
+      {
+        "does": "Open Tools desktop menu (all F-numbers reachable)",
+        "feature": "CSP01"
+      },
+      {
+        "does": "Open Reports desktop menu (all F-numbers reachable)",
+        "feature": "CSP01"
+      },
+      {
+        "does": "Open Window desktop menu (all F-numbers reachable)",
+        "feature": "CSP01"
+      },
+      {
+        "does": "Open Help desktop menu (all F-numbers reachable)",
+        "feature": "CSP01"
+      },
+      {
+        "does": "Open Ctrl+K Command Palette to search any menu or F-number",
+        "feature": "CSP01"
+      },
+      {
+        "does": "Switch back to Old UI (fully working, remembered per user)",
+        "feature": "CSP01"
+      },
+      {
+        "does": "Keep New UI active (remembered per user)",
+        "feature": "CSP01"
+      },
+      {
+        "does": "Open quick Old vs New UI feedback prompt (F204)",
+        "feature": "CSP01"
+      },
+      {
+        "does": "Run CPM Schedule F9",
+        "feature": "CSP01"
+      },
+      {
+        "does": "Level Resources Shift+F9",
+        "feature": "CSP01"
+      },
+      {
+        "does": "Toggle Critical Path highlight",
+        "feature": "CSP01"
+      },
+      {
+        "does": "Open Baselines Manager F209",
+        "feature": "CSP01"
+      },
+      {
+        "does": "Open Weekly Progress Update F218",
+        "feature": "CSP01"
+      },
+      {
+        "does": "Open 2W/3W/6W Look-Ahead",
+        "feature": "CSP01"
+      },
+      {
+        "does": "Add Activity (Ins)",
+        "feature": "CSP01"
+      },
+      {
+        "does": "Link Activities F15",
+        "feature": "CSP01"
+      },
+      {
+        "does": "Open Resources & Crews F17",
+        "feature": "CSP01"
+      },
+      {
+        "does": "Open DCMA 14-Point Quality Check F85 (replaces SolvaHealth)",
+        "feature": "CSP01"
+      },
+      {
+        "does": "Open Reports & Status Pack F116",
+        "feature": "CSP01"
+      },
+      {
+        "does": "Open Recent Exports above fold",
+        "feature": "CSP01"
+      },
+      {
+        "does": "Switch workspace in place to stage 01 Set up / Import (F16/F03) and restore its tabs/selection",
+        "feature": "CSP15"
+      },
+      {
+        "does": "Switch workspace in place to stage 02 Build schedule (Gantt/F01) and restore its tabs/selection",
+        "feature": "CSP15"
+      },
+      {
+        "does": "Switch workspace in place to stage 03 Resources & costs (F17/F44) and restore its tabs/selection",
+        "feature": "CSP15"
+      },
+      {
+        "does": "Switch workspace in place to stage 04 Baseline (F209) and restore its tabs/selection",
+        "feature": "CSP15"
+      },
+      {
+        "does": "Switch workspace in place to stage 05 Progress update (F218/F34) and restore its tabs/selection",
+        "feature": "CSP15"
+      },
+      {
+        "does": "Switch workspace in place to stage 06 Look-ahead & delays (F218/F219) and restore its tabs/selection",
+        "feature": "CSP15"
+      },
+      {
+        "does": "Switch workspace in place to stage 07 Reports (F116) and restore its tabs/selection",
+        "feature": "CSP15"
+      },
+      {
+        "does": "Switch Gantt to Activities view",
+        "feature": "CSP01"
+      },
+      {
+        "does": "Switch Gantt to Resources view",
+        "feature": "CSP01"
+      },
+      {
+        "does": "Switch Gantt to Timeline view",
+        "feature": "CSP01"
+      },
+      {
+        "does": "Open WBS grouping and layout lens",
+        "feature": "CSP01"
+      },
+      {
+        "does": "Open Maintain Baselines F209 directly from Gantt",
+        "feature": "CSP15"
+      },
+      {
+        "does": "Open Weekly Progress Update F218 directly from Gantt",
+        "feature": "CSP15"
+      },
+      {
+        "does": "Open 3-Week Field Look-Ahead directly from Gantt",
+        "feature": "CSP15"
+      },
+      {
+        "does": "Open activity filter popover",
+        "feature": "CSP01"
+      },
+      {
+        "does": "Toggle critical path highlight on Gantt bars",
+        "feature": "CSP01"
+      },
+      {
+        "does": "Choose Gantt timescale unit",
+        "feature": "CSP01"
+      },
+      {
+        "does": "Zoom out Gantt timescale",
+        "feature": "CSP01"
+      },
+      {
+        "does": "Zoom in Gantt timescale",
+        "feature": "CSP01"
+      },
+      {
+        "does": "Toggle schedule playback strip",
+        "feature": "CSP01"
+      },
+      {
+        "does": "Toggle risk criticality bar shading",
+        "feature": "CSP01"
+      },
+      {
+        "does": "Open resource and cost diagrams menu",
+        "feature": "CSP01"
+      },
+      {
+        "does": "Show crew assignment rows under activities",
+        "feature": "CSP01"
+      },
+      {
+        "does": "Open Formulas window F108",
+        "feature": "CSP01"
+      },
+      {
+        "does": "Link selected activity to successor",
+        "feature": "CSP03"
+      },
+      {
+        "does": "Unlink selected activity relationships",
+        "feature": "CSP03"
+      },
+      {
+        "does": "Assign crew resource to selected activity",
+        "feature": "CSP03"
+      },
+      {
+        "does": "Adjust duration of selected activity",
+        "feature": "CSP03"
+      },
+      {
+        "does": "Filter Gantt to selected activities",
+        "feature": "CSP03"
+      },
+      {
+        "does": "Toggle split Gantt view",
+        "feature": "CSP02"
+      },
+      {
+        "does": "Open F218 Weekly Progress to update Data Date",
+        "feature": "CSP02"
+      },
+      {
+        "does": "Filter Gantt to critical path activities",
+        "feature": "CSP02"
+      },
+      {
+        "does": "Open File desktop menu (all F-numbers reachable)",
+        "feature": "CSP01"
+      },
+      {
+        "does": "Open Edit desktop menu (all F-numbers reachable)",
+        "feature": "CSP01"
+      },
+      {
+        "does": "Open View desktop menu (all F-numbers reachable)",
+        "feature": "CSP01"
+      },
+      {
+        "does": "Open Project desktop menu (all F-numbers reachable)",
+        "feature": "CSP01"
+      },
+      {
+        "does": "Open Tasks desktop menu (all F-numbers reachable)",
+        "feature": "CSP01"
+      },
+      {
+        "does": "Open Resources desktop menu (all F-numbers reachable)",
+        "feature": "CSP01"
+      },
+      {
+        "does": "Open Tools desktop menu (all F-numbers reachable)",
+        "feature": "CSP01"
+      },
+      {
+        "does": "Open Reports desktop menu (all F-numbers reachable)",
+        "feature": "CSP01"
+      },
+      {
+        "does": "Open Window desktop menu (all F-numbers reachable)",
+        "feature": "CSP01"
+      },
+      {
+        "does": "Open Help desktop menu (all F-numbers reachable)",
+        "feature": "CSP01"
+      },
+      {
+        "does": "Open Ctrl+K Command Palette to search any menu or F-number",
+        "feature": "CSP01"
+      },
+      {
+        "does": "Switch back to Old UI (fully working, remembered per user)",
+        "feature": "CSP01"
+      },
+      {
+        "does": "Keep New UI active (remembered per user)",
+        "feature": "CSP01"
+      },
+      {
+        "does": "Open quick Old vs New UI feedback prompt (F204)",
+        "feature": "CSP01"
+      },
+      {
+        "does": "Run CPM Schedule F9",
+        "feature": "CSP01"
+      },
+      {
+        "does": "Level Resources Shift+F9",
+        "feature": "CSP01"
+      },
+      {
+        "does": "Toggle Critical Path highlight",
+        "feature": "CSP01"
+      },
+      {
+        "does": "Open Baselines Manager F209",
+        "feature": "CSP01"
+      },
+      {
+        "does": "Open Weekly Progress Update F218",
+        "feature": "CSP01"
+      },
+      {
+        "does": "Open 2W/3W/6W Look-Ahead",
+        "feature": "CSP01"
+      },
+      {
+        "does": "Add Activity (Ins)",
+        "feature": "CSP01"
+      },
+      {
+        "does": "Link Activities F15",
+        "feature": "CSP01"
+      },
+      {
+        "does": "Open Resources & Crews F17",
+        "feature": "CSP01"
+      },
+      {
+        "does": "Open DCMA 14-Point Quality Check F85 (replaces SolvaHealth)",
+        "feature": "CSP01"
+      },
+      {
+        "does": "Open Reports & Status Pack F116",
+        "feature": "CSP01"
+      },
+      {
+        "does": "Open Recent Exports above fold",
+        "feature": "CSP01"
+      },
+      {
+        "does": "Switch to stage 01 Set up / Import (F16/F03)",
+        "feature": "CSP15"
+      },
+      {
+        "does": "Switch to stage 02 Build schedule (Gantt/F01)",
+        "feature": "CSP15"
+      },
+      {
+        "does": "Switch to stage 03 Resources & costs (F17/F44)",
+        "feature": "CSP15"
+      },
+      {
+        "does": "Switch to stage 04 Baseline (F209)",
+        "feature": "CSP15"
+      },
+      {
+        "does": "Switch to stage 05 Progress update (F218/F34)",
+        "feature": "CSP15"
+      },
+      {
+        "does": "Switch to stage 06 Look-ahead & delays (F218/F219)",
+        "feature": "CSP15"
+      },
+      {
+        "does": "Switch to stage 07 Reports (F116)",
+        "feature": "CSP15"
+      },
+      {
+        "does": "Show Activities Gantt",
+        "feature": "CSP01"
+      },
+      {
+        "does": "Show Resources Gantt",
+        "feature": "CSP01"
+      },
+      {
+        "does": "Switch WBS layout",
+        "feature": "CSP01"
+      },
+      {
+        "does": "Open Filters",
+        "feature": "CSP01"
+      },
+      {
+        "does": "Highlight Critical Path",
+        "feature": "CSP01"
+      },
+      {
+        "does": "Change timescale",
+        "feature": "CSP01"
+      },
+      {
+        "does": "Apply Primavera P6 toolbar defaults",
+        "feature": "CSP04"
+      },
+      {
+        "does": "Apply Spider Project toolbar defaults",
+        "feature": "CSP04"
+      },
+      {
+        "does": "Show all Gantt tools on bar",
+        "feature": "CSP04"
+      },
+      {
+        "does": "Link activity",
+        "feature": "CSP03"
+      },
+      {
+        "does": "Assign resource",
+        "feature": "CSP03"
+      },
+      {
+        "does": "Trace driving logic",
+        "feature": "CSP03"
+      },
+      {
+        "does": "Open Formulas F108",
+        "feature": "CSP01"
+      },
+      {
+        "does": "Open Diagrams",
+        "feature": "CSP01"
+      },
+      {
+        "does": "Open File desktop menu (all F-numbers reachable)",
+        "feature": "CSP01"
+      },
+      {
+        "does": "Open Edit desktop menu (all F-numbers reachable)",
+        "feature": "CSP01"
+      },
+      {
+        "does": "Open View desktop menu (all F-numbers reachable)",
+        "feature": "CSP01"
+      },
+      {
+        "does": "Open Project desktop menu (all F-numbers reachable)",
+        "feature": "CSP01"
+      },
+      {
+        "does": "Open Tasks desktop menu (all F-numbers reachable)",
+        "feature": "CSP01"
+      },
+      {
+        "does": "Open Resources desktop menu (all F-numbers reachable)",
+        "feature": "CSP01"
+      },
+      {
+        "does": "Open Tools desktop menu (all F-numbers reachable)",
+        "feature": "CSP01"
+      },
+      {
+        "does": "Open Reports desktop menu (all F-numbers reachable)",
+        "feature": "CSP01"
+      },
+      {
+        "does": "Open Window desktop menu (all F-numbers reachable)",
+        "feature": "CSP01"
+      },
+      {
+        "does": "Open Help desktop menu (all F-numbers reachable)",
+        "feature": "CSP01"
+      },
+      {
+        "does": "Open Ctrl+K Command Palette to search any menu or F-number",
+        "feature": "CSP01"
+      },
+      {
+        "does": "Switch back to Old UI (fully working, remembered per user)",
+        "feature": "CSP01"
+      },
+      {
+        "does": "Keep New UI active (remembered per user)",
+        "feature": "CSP01"
+      },
+      {
+        "does": "Open quick Old vs New UI feedback prompt (F204)",
+        "feature": "CSP01"
+      },
+      {
+        "does": "Run CPM Schedule F9",
+        "feature": "CSP01"
+      },
+      {
+        "does": "Level Resources Shift+F9",
+        "feature": "CSP01"
+      },
+      {
+        "does": "Toggle Critical Path highlight",
+        "feature": "CSP01"
+      },
+      {
+        "does": "Open Baselines Manager F209",
+        "feature": "CSP01"
+      },
+      {
+        "does": "Open Weekly Progress Update F218",
+        "feature": "CSP01"
+      },
+      {
+        "does": "Open 2W/3W/6W Look-Ahead",
+        "feature": "CSP01"
+      },
+      {
+        "does": "Add Activity (Ins)",
+        "feature": "CSP01"
+      },
+      {
+        "does": "Link Activities F15",
+        "feature": "CSP01"
+      },
+      {
+        "does": "Open Resources & Crews F17",
+        "feature": "CSP01"
+      },
+      {
+        "does": "Open DCMA 14-Point Quality Check F85 (replaces SolvaHealth)",
+        "feature": "CSP01"
+      },
+      {
+        "does": "Open Reports & Status Pack F116",
+        "feature": "CSP01"
+      },
+      {
+        "does": "Open Recent Exports above fold",
+        "feature": "CSP01"
+      },
+      {
+        "does": "Switch workspace in place to stage 01 Set up / Import (F16/F03) and restore its tabs/selection",
+        "feature": "CSP15"
+      },
+      {
+        "does": "Switch workspace in place to stage 02 Build schedule (Gantt/F01) and restore its tabs/selection",
+        "feature": "CSP15"
+      },
+      {
+        "does": "Switch workspace in place to stage 03 Resources & costs (F17/F44) and restore its tabs/selection",
+        "feature": "CSP15"
+      },
+      {
+        "does": "Switch workspace in place to stage 04 Baseline (F209) and restore its tabs/selection",
+        "feature": "CSP15"
+      },
+      {
+        "does": "Switch workspace in place to stage 05 Progress update (F218/F34) and restore its tabs/selection",
+        "feature": "CSP15"
+      },
+      {
+        "does": "Switch workspace in place to stage 06 Look-ahead & delays (F218/F219) and restore its tabs/selection",
+        "feature": "CSP15"
+      },
+      {
+        "does": "Switch workspace in place to stage 07 Reports (F116) and restore its tabs/selection",
+        "feature": "CSP15"
+      },
+      {
+        "does": "Activities Gantt mode",
+        "feature": "CSP01"
+      },
+      {
+        "does": "Open Filters",
+        "feature": "CSP01"
+      },
+      {
+        "does": "Select Zoom timescale",
+        "feature": "CSP01"
+      },
+      {
+        "does": "Open Weekly Progress F218",
+        "feature": "CSP04"
+      },
+      {
+        "does": "Highlight Critical Path",
+        "feature": "CSP04"
+      }
+    ],
+    "later": []
+  },
+  {
+    "board": "S02-data-table-and-toolbar.dc.html",
+    "hash": "85ebc976b3bb5468",
+    "screen": "S02",
+    "features": [
+      "CSP05",
+      "CSP06",
+      "CSP07",
+      "CSP08"
+    ],
+    "markers": [
+      {
+        "kind": "PARTIAL",
+        "feature": "CSP05",
+        "badge": "PARTIAL · CSP05 · SINGLE-ROW DATA BAR"
+      },
+      {
+        "kind": "PARTIAL",
+        "feature": "CSP07",
+        "badge": "PARTIAL · CSP07 · PRESETS"
+      },
+      {
+        "kind": "PARTIAL",
+        "feature": "CSP06",
+        "badge": "PARTIAL · CSP06 · 32PX ROWS + HOVER/SELECTED STATES"
+      },
+      {
+        "kind": "NEW",
+        "feature": "CSP08",
+        "badge": "NEW · CSP08 · DATA STATUS BAR"
+      }
+    ],
+    "tickets": [
+      {
+        "id": "CSP05",
+        "source": "",
+        "status": "partial",
+        "summary": "Consolidate Data tab toolbars into a single 36 px aligned bar",
+        "location": "app/src/views/DataTab.jsx & app/src/views/datatab.css",
+        "does": "Merge selector/filter/preset/action controls into compact aligned bar with 28 px control height.",
+        "blockedBy": "None",
+        "accept": "Data toolbar height <= 44 px; all controls 28 px (±1 px).",
+        "exists": ".dta-bar (40 px) + .dta-tools (97 px wrapped across 3 rows).",
+        "missing": "Single-row grouping and uniform 28 px control heights."
+      },
+      {
+        "id": "CSP06",
+        "source": "",
+        "status": "partial",
+        "summary": "Raise Data table row height to 32 px with hover/selected/empty states",
+        "location": "app/src/views/DataTab.jsx & app/src/views/datatab.css",
+        "does": "Set .dta .ui-table td height to 32 px (26 px compact), style tr:hover and tr.sel, and render EmptyState when 0 rows match.",
+        "blockedBy": "None",
+        "accept": "Measured row height === 32 px default; selected row visually highlighted.",
+        "exists": "Editable table rows at 25 px height with no row hover or selected highlight.",
+        "missing": "32 px default row height, density toggle, hover/selected styles, empty state."
+      },
+      {
+        "id": "CSP07",
+        "source": "",
+        "status": "partial",
+        "summary": "Expose P6 Progress, PERT & Crash, and All Columns as 1-click presets",
+        "location": "app/src/views/DataTab.jsx",
+        "does": "Add All Columns preset and tone down passive Deterministic pill contrast so critical-path red stands out.",
+        "blockedBy": "None",
+        "accept": "All 3 presets switch columns cleanly with 0 console errors.",
+        "exists": "Two-option P6 Progress / PERT & Crash toggle.",
+        "missing": "All Columns option and calmer styling without competing amber Deterministic pills."
+      },
+      {
+        "id": "CSP08",
+        "source": "",
+        "status": "new",
+        "summary": "Add Data Date, Project Finish, and Critical Count to Data tab status bar",
+        "location": "app/src/views/DataTab.jsx (.dta-foot) & datatab.css",
+        "does": "Display interactive Data Date (-> F218), Project Finish, and Critical Count chips in .dta-foot.",
+        "blockedBy": "None",
+        "accept": "All 3 metrics match Gantt .gt-foot values identically.",
+        "exists": "",
+        "missing": ""
+      }
+    ],
+    "states": [
+      {
+        "state": "before",
+        "entry": "Open Solvarium workspace -> click Data Grid tab",
+        "data": "app/src/projects/demos.js -> New project (3 activities)"
+      },
+      {
+        "state": "opt-a",
+        "entry": "Click Stage 02 Build schedule -> switch to Data Grid -> toggle Columns preset pill",
+        "data": "app/src/projects/demos.js -> MeuPredio clean-room training schedule"
+      },
+      {
+        "state": "opt-b",
+        "entry": "Click Data Grid tab -> toggle inline column family chips",
+        "data": "app/src/projects/demos.js -> MeuPredio clean-room training schedule"
+      }
+    ],
+    "controls": [
+      {
+        "does": "Open File desktop menu (all F-numbers reachable)",
+        "feature": "CSP05"
+      },
+      {
+        "does": "Open Edit desktop menu (all F-numbers reachable)",
+        "feature": "CSP05"
+      },
+      {
+        "does": "Open View desktop menu (all F-numbers reachable)",
+        "feature": "CSP05"
+      },
+      {
+        "does": "Open Project desktop menu (all F-numbers reachable)",
+        "feature": "CSP05"
+      },
+      {
+        "does": "Open Tasks desktop menu (all F-numbers reachable)",
+        "feature": "CSP05"
+      },
+      {
+        "does": "Open Resources desktop menu (all F-numbers reachable)",
+        "feature": "CSP05"
+      },
+      {
+        "does": "Open Tools desktop menu (all F-numbers reachable)",
+        "feature": "CSP05"
+      },
+      {
+        "does": "Open Reports desktop menu (all F-numbers reachable)",
+        "feature": "CSP05"
+      },
+      {
+        "does": "Open Window desktop menu (all F-numbers reachable)",
+        "feature": "CSP05"
+      },
+      {
+        "does": "Open Help desktop menu (all F-numbers reachable)",
+        "feature": "CSP05"
+      },
+      {
+        "does": "Open Ctrl+K Command Palette to search any menu or F-number",
+        "feature": "CSP05"
+      },
+      {
+        "does": "Switch back to Old UI (fully working, remembered per user)",
+        "feature": "CSP05"
+      },
+      {
+        "does": "Keep New UI active (remembered per user)",
+        "feature": "CSP05"
+      },
+      {
+        "does": "Open quick Old vs New UI feedback prompt (F204)",
+        "feature": "CSP05"
+      },
+      {
+        "does": "Run CPM Schedule F9",
+        "feature": "CSP05"
+      },
+      {
+        "does": "Level Resources Shift+F9",
+        "feature": "CSP05"
+      },
+      {
+        "does": "Toggle Critical Path highlight",
+        "feature": "CSP05"
+      },
+      {
+        "does": "Open Baselines Manager F209",
+        "feature": "CSP05"
+      },
+      {
+        "does": "Open Weekly Progress Update F218",
+        "feature": "CSP05"
+      },
+      {
+        "does": "Open 2W/3W/6W Look-Ahead",
+        "feature": "CSP05"
+      },
+      {
+        "does": "Add Activity (Ins)",
+        "feature": "CSP05"
+      },
+      {
+        "does": "Link Activities F15",
+        "feature": "CSP05"
+      },
+      {
+        "does": "Open Resources & Crews F17",
+        "feature": "CSP05"
+      },
+      {
+        "does": "Open DCMA 14-Point Quality Check F85 (replaces SolvaHealth)",
+        "feature": "CSP05"
+      },
+      {
+        "does": "Open Reports & Status Pack F116",
+        "feature": "CSP05"
+      },
+      {
+        "does": "Open Recent Exports above fold",
+        "feature": "CSP05"
+      },
+      {
+        "does": "Switch workspace in place to stage 01 Set up / Import (F16/F03) and restore its tabs/selection",
+        "feature": "CSP07"
+      },
+      {
+        "does": "Switch workspace in place to stage 02 Build schedule (Gantt/F01) and restore its tabs/selection",
+        "feature": "CSP07"
+      },
+      {
+        "does": "Switch workspace in place to stage 03 Resources & costs (F17/F44) and restore its tabs/selection",
+        "feature": "CSP07"
+      },
+      {
+        "does": "Switch workspace in place to stage 04 Baseline (F209) and restore its tabs/selection",
+        "feature": "CSP07"
+      },
+      {
+        "does": "Switch workspace in place to stage 05 Progress update (F218/F34) and restore its tabs/selection",
+        "feature": "CSP07"
+      },
+      {
+        "does": "Switch workspace in place to stage 06 Look-ahead & delays (F218/F219) and restore its tabs/selection",
+        "feature": "CSP07"
+      },
+      {
+        "does": "Switch workspace in place to stage 07 Reports (F116) and restore its tabs/selection",
+        "feature": "CSP07"
+      },
+      {
+        "does": "Show P6 Progress columns",
+        "feature": "CSP07"
+      },
+      {
+        "does": "Show PERT 3-point and Crash cost columns",
+        "feature": "CSP07"
+      },
+      {
+        "does": "Show all activity columns side by side",
+        "feature": "CSP07"
+      },
+      {
+        "does": "Open WBS structure and layout selector",
+        "feature": "CSP05"
+      },
+      {
+        "does": "Open activity filter menu",
+        "feature": "CSP05"
+      },
+      {
+        "does": "Open activity sort menu",
+        "feature": "CSP05"
+      },
+      {
+        "does": "Toggle table row density between 32 px and 26 px",
+        "feature": "CSP06"
+      },
+      {
+        "does": "Add a new activity row",
+        "feature": "CSP05"
+      },
+      {
+        "does": "Revert unsaved edits in Data table",
+        "feature": "CSP05"
+      },
+      {
+        "does": "Apply edits and re-solve schedule (F9)",
+        "feature": "CSP05"
+      },
+      {
+        "does": "Open F218 Weekly Progress to change Data Date",
+        "feature": "CSP08"
+      },
+      {
+        "does": "Filter table to critical activities",
+        "feature": "CSP08"
+      },
+      {
+        "does": "Open File desktop menu (all F-numbers reachable)",
+        "feature": "CSP05"
+      },
+      {
+        "does": "Open Edit desktop menu (all F-numbers reachable)",
+        "feature": "CSP05"
+      },
+      {
+        "does": "Open View desktop menu (all F-numbers reachable)",
+        "feature": "CSP05"
+      },
+      {
+        "does": "Open Project desktop menu (all F-numbers reachable)",
+        "feature": "CSP05"
+      },
+      {
+        "does": "Open Tasks desktop menu (all F-numbers reachable)",
+        "feature": "CSP05"
+      },
+      {
+        "does": "Open Resources desktop menu (all F-numbers reachable)",
+        "feature": "CSP05"
+      },
+      {
+        "does": "Open Tools desktop menu (all F-numbers reachable)",
+        "feature": "CSP05"
+      },
+      {
+        "does": "Open Reports desktop menu (all F-numbers reachable)",
+        "feature": "CSP05"
+      },
+      {
+        "does": "Open Window desktop menu (all F-numbers reachable)",
+        "feature": "CSP05"
+      },
+      {
+        "does": "Open Help desktop menu (all F-numbers reachable)",
+        "feature": "CSP05"
+      },
+      {
+        "does": "Open Ctrl+K Command Palette to search any menu or F-number",
+        "feature": "CSP05"
+      },
+      {
+        "does": "Switch back to Old UI (fully working, remembered per user)",
+        "feature": "CSP05"
+      },
+      {
+        "does": "Keep New UI active (remembered per user)",
+        "feature": "CSP05"
+      },
+      {
+        "does": "Open quick Old vs New UI feedback prompt (F204)",
+        "feature": "CSP05"
+      },
+      {
+        "does": "Run CPM Schedule F9",
+        "feature": "CSP05"
+      },
+      {
+        "does": "Level Resources Shift+F9",
+        "feature": "CSP05"
+      },
+      {
+        "does": "Toggle Critical Path highlight",
+        "feature": "CSP05"
+      },
+      {
+        "does": "Open Baselines Manager F209",
+        "feature": "CSP05"
+      },
+      {
+        "does": "Open Weekly Progress Update F218",
+        "feature": "CSP05"
+      },
+      {
+        "does": "Open 2W/3W/6W Look-Ahead",
+        "feature": "CSP05"
+      },
+      {
+        "does": "Add Activity (Ins)",
+        "feature": "CSP05"
+      },
+      {
+        "does": "Link Activities F15",
+        "feature": "CSP05"
+      },
+      {
+        "does": "Open Resources & Crews F17",
+        "feature": "CSP05"
+      },
+      {
+        "does": "Open DCMA 14-Point Quality Check F85 (replaces SolvaHealth)",
+        "feature": "CSP05"
+      },
+      {
+        "does": "Open Reports & Status Pack F116",
+        "feature": "CSP05"
+      },
+      {
+        "does": "Open Recent Exports above fold",
+        "feature": "CSP05"
+      },
+      {
+        "does": "Switch to stage 01 Set up / Import (F16/F03)",
+        "feature": "CSP07"
+      },
+      {
+        "does": "Switch to stage 02 Build schedule (Gantt/F01)",
+        "feature": "CSP07"
+      },
+      {
+        "does": "Switch to stage 03 Resources & costs (F17/F44)",
+        "feature": "CSP07"
+      },
+      {
+        "does": "Switch to stage 04 Baseline (F209)",
+        "feature": "CSP07"
+      },
+      {
+        "does": "Switch to stage 05 Progress update (F218/F34)",
+        "feature": "CSP07"
+      },
+      {
+        "does": "Switch to stage 06 Look-ahead & delays (F218/F219)",
+        "feature": "CSP07"
+      },
+      {
+        "does": "Switch to stage 07 Reports (F116)",
+        "feature": "CSP07"
+      },
+      {
+        "does": "Toggle Start/Finish date columns",
+        "feature": "CSP07"
+      },
+      {
+        "does": "Toggle Progress columns",
+        "feature": "CSP07"
+      },
+      {
+        "does": "Toggle Total Float column",
+        "feature": "CSP07"
+      },
+      {
+        "does": "Toggle PERT O/ML/P range columns",
+        "feature": "CSP07"
+      },
+      {
+        "does": "Toggle Crash cost columns",
+        "feature": "CSP07"
+      },
+      {
+        "does": "Toggle Resource requirement columns",
+        "feature": "CSP07"
+      },
+      {
+        "does": "Add activity",
+        "feature": "CSP05"
+      },
+      {
+        "does": "Apply edits",
+        "feature": "CSP05"
+      }
+    ],
+    "later": []
+  },
+  {
+    "board": "S03-activity-inspector.dc.html",
+    "hash": "eb1d344fc8418566",
+    "screen": "S03",
+    "features": [
+      "CSP09",
+      "CSP10",
+      "CSP11",
+      "CSP12"
+    ],
+    "markers": [
+      {
+        "kind": "PARTIAL",
+        "feature": "CSP09",
+        "badge": "PARTIAL · CSP09 · 5 SECTIONS"
+      },
+      {
+        "kind": "PARTIAL",
+        "feature": "CSP12",
+        "badge": "PARTIAL · CSP12 · 28PX INPUTS"
+      },
+      {
+        "kind": "PARTIAL",
+        "feature": "CSP10",
+        "badge": "PARTIAL · CSP10 · NO DUPLICATE"
+      },
+      {
+        "kind": "NEW",
+        "feature": "CSP11",
+        "badge": "NEW · CSP11 · COUNTED"
+      }
+    ],
+    "tickets": [
+      {
+        "id": "CSP09",
+        "source": "",
+        "status": "partial",
+        "summary": "Structure Inspector into 5 clear sections: Overview, Dates, Relationships, Resources, Progress",
+        "location": "app/src/workspace/shell/InspectorBody.jsx & shell-right.css",
+        "does": "Group Inspector fields under 5 clear section headers with tabular-num values.",
+        "blockedBy": "None",
+        "accept": "All 5 section headers visible in DOM order when an activity is selected.",
+        "exists": "10 separate cards in docked pane and flat wall of fields in floating U04.",
+        "missing": "Consistent 5-section grouping across docked and floating views."
+      },
+      {
+        "id": "CSP10",
+        "source": "",
+        "status": "partial",
+        "summary": "Eliminate duplicate Resources / Edit resources cards",
+        "location": "app/src/workspace/shell/InspectorBody.jsx",
+        "does": "Merge read + edit resource controls into one unified Resources section.",
+        "blockedBy": "None",
+        "accept": "Only 1 Resources section rendered per selected activity.",
+        "exists": "InspectorDock renders read-only Resources card and InspectorBody LiveCards adds Edit resources.",
+        "missing": "Single unified editable Resources section."
+      },
+      {
+        "id": "CSP11",
+        "source": "",
+        "status": "new",
+        "summary": "Collapsible Advanced section with live counts for Codes, UDFs, and P6 dates",
+        "location": "app/src/workspace/shell/InspectorBody.jsx & shell-right.css",
+        "does": "Render a single labelled Advanced disclosure showing live counts (Codes, UDFs, P6/RCF details) that expands inline.",
+        "blockedBy": "None",
+        "accept": "Header shows accurate counts; clicking expands Codes/UDFs with 0 errors.",
+        "exists": "",
+        "missing": ""
+      },
+      {
+        "id": "CSP12",
+        "source": "",
+        "status": "partial",
+        "summary": "Standardize Inspector input heights to 28 px and polish empty/multi-select states",
+        "location": "app/src/workspace/shell/shell-right.css & InspectorBody.jsx",
+        "does": "Set .ws-ins-f input/select height to 28 px with 2 px --accent focus-visible ring.",
+        "blockedBy": "None",
+        "accept": "All visible Inspector inputs measure 28 px height.",
+        "exists": "Inputs mix 24 px and 26 px heights.",
+        "missing": "Uniform 28 px input/select height and clear empty/multi-select layout."
+      }
+    ],
+    "states": [
+      {
+        "state": "before",
+        "entry": "Open Gantt -> select activity A3 -> open right Properties Inspector",
+        "data": "app/src/projects/demos.js -> New project (activity A3)"
+      },
+      {
+        "state": "opt-a",
+        "entry": "Select activity A104 in Gantt or Data -> open right Properties Inspector",
+        "data": "app/src/projects/demos.js -> MeuPredio activity A104"
+      },
+      {
+        "state": "opt-b",
+        "entry": "Select activity A104 -> click any sticky jump pill in the Inspector header",
+        "data": "app/src/projects/demos.js -> MeuPredio activity A104"
+      }
+    ],
+    "controls": [
+      {
+        "does": "Open File desktop menu (all F-numbers reachable)",
+        "feature": "CSP09"
+      },
+      {
+        "does": "Open Edit desktop menu (all F-numbers reachable)",
+        "feature": "CSP09"
+      },
+      {
+        "does": "Open View desktop menu (all F-numbers reachable)",
+        "feature": "CSP09"
+      },
+      {
+        "does": "Open Project desktop menu (all F-numbers reachable)",
+        "feature": "CSP09"
+      },
+      {
+        "does": "Open Tasks desktop menu (all F-numbers reachable)",
+        "feature": "CSP09"
+      },
+      {
+        "does": "Open Resources desktop menu (all F-numbers reachable)",
+        "feature": "CSP09"
+      },
+      {
+        "does": "Open Tools desktop menu (all F-numbers reachable)",
+        "feature": "CSP09"
+      },
+      {
+        "does": "Open Reports desktop menu (all F-numbers reachable)",
+        "feature": "CSP09"
+      },
+      {
+        "does": "Open Window desktop menu (all F-numbers reachable)",
+        "feature": "CSP09"
+      },
+      {
+        "does": "Open Help desktop menu (all F-numbers reachable)",
+        "feature": "CSP09"
+      },
+      {
+        "does": "Open Ctrl+K Command Palette to search any menu or F-number",
+        "feature": "CSP09"
+      },
+      {
+        "does": "Switch back to Old UI (fully working, remembered per user)",
+        "feature": "CSP09"
+      },
+      {
+        "does": "Keep New UI active (remembered per user)",
+        "feature": "CSP09"
+      },
+      {
+        "does": "Open quick Old vs New UI feedback prompt (F204)",
+        "feature": "CSP09"
+      },
+      {
+        "does": "Run CPM Schedule F9",
+        "feature": "CSP09"
+      },
+      {
+        "does": "Level Resources Shift+F9",
+        "feature": "CSP09"
+      },
+      {
+        "does": "Toggle Critical Path highlight",
+        "feature": "CSP09"
+      },
+      {
+        "does": "Open Baselines Manager F209",
+        "feature": "CSP09"
+      },
+      {
+        "does": "Open Weekly Progress Update F218",
+        "feature": "CSP09"
+      },
+      {
+        "does": "Open 2W/3W/6W Look-Ahead",
+        "feature": "CSP09"
+      },
+      {
+        "does": "Add Activity (Ins)",
+        "feature": "CSP09"
+      },
+      {
+        "does": "Link Activities F15",
+        "feature": "CSP09"
+      },
+      {
+        "does": "Open Resources & Crews F17",
+        "feature": "CSP09"
+      },
+      {
+        "does": "Open DCMA 14-Point Quality Check F85 (replaces SolvaHealth)",
+        "feature": "CSP09"
+      },
+      {
+        "does": "Open Reports & Status Pack F116",
+        "feature": "CSP09"
+      },
+      {
+        "does": "Open Recent Exports above fold",
+        "feature": "CSP09"
+      },
+      {
+        "does": "Switch workspace in place to stage 01 Set up / Import (F16/F03) and restore its tabs/selection",
+        "feature": "CSP11"
+      },
+      {
+        "does": "Switch workspace in place to stage 02 Build schedule (Gantt/F01) and restore its tabs/selection",
+        "feature": "CSP11"
+      },
+      {
+        "does": "Switch workspace in place to stage 03 Resources & costs (F17/F44) and restore its tabs/selection",
+        "feature": "CSP11"
+      },
+      {
+        "does": "Switch workspace in place to stage 04 Baseline (F209) and restore its tabs/selection",
+        "feature": "CSP11"
+      },
+      {
+        "does": "Switch workspace in place to stage 05 Progress update (F218/F34) and restore its tabs/selection",
+        "feature": "CSP11"
+      },
+      {
+        "does": "Switch workspace in place to stage 06 Look-ahead & delays (F218/F219) and restore its tabs/selection",
+        "feature": "CSP11"
+      },
+      {
+        "does": "Switch workspace in place to stage 07 Reports (F116) and restore its tabs/selection",
+        "feature": "CSP11"
+      },
+      {
+        "does": "Jump to driving predecessor A102",
+        "feature": "CSP09"
+      },
+      {
+        "does": "Jump to successor A106",
+        "feature": "CSP09"
+      },
+      {
+        "does": "Assign another resource to A104",
+        "feature": "CSP10"
+      },
+      {
+        "does": "Open File desktop menu (all F-numbers reachable)",
+        "feature": "CSP09"
+      },
+      {
+        "does": "Open Edit desktop menu (all F-numbers reachable)",
+        "feature": "CSP09"
+      },
+      {
+        "does": "Open View desktop menu (all F-numbers reachable)",
+        "feature": "CSP09"
+      },
+      {
+        "does": "Open Project desktop menu (all F-numbers reachable)",
+        "feature": "CSP09"
+      },
+      {
+        "does": "Open Tasks desktop menu (all F-numbers reachable)",
+        "feature": "CSP09"
+      },
+      {
+        "does": "Open Resources desktop menu (all F-numbers reachable)",
+        "feature": "CSP09"
+      },
+      {
+        "does": "Open Tools desktop menu (all F-numbers reachable)",
+        "feature": "CSP09"
+      },
+      {
+        "does": "Open Reports desktop menu (all F-numbers reachable)",
+        "feature": "CSP09"
+      },
+      {
+        "does": "Open Window desktop menu (all F-numbers reachable)",
+        "feature": "CSP09"
+      },
+      {
+        "does": "Open Help desktop menu (all F-numbers reachable)",
+        "feature": "CSP09"
+      },
+      {
+        "does": "Open Ctrl+K Command Palette to search any menu or F-number",
+        "feature": "CSP09"
+      },
+      {
+        "does": "Switch back to Old UI (fully working, remembered per user)",
+        "feature": "CSP09"
+      },
+      {
+        "does": "Keep New UI active (remembered per user)",
+        "feature": "CSP09"
+      },
+      {
+        "does": "Open quick Old vs New UI feedback prompt (F204)",
+        "feature": "CSP09"
+      },
+      {
+        "does": "Run CPM Schedule F9",
+        "feature": "CSP09"
+      },
+      {
+        "does": "Level Resources Shift+F9",
+        "feature": "CSP09"
+      },
+      {
+        "does": "Toggle Critical Path highlight",
+        "feature": "CSP09"
+      },
+      {
+        "does": "Open Baselines Manager F209",
+        "feature": "CSP09"
+      },
+      {
+        "does": "Open Weekly Progress Update F218",
+        "feature": "CSP09"
+      },
+      {
+        "does": "Open 2W/3W/6W Look-Ahead",
+        "feature": "CSP09"
+      },
+      {
+        "does": "Add Activity (Ins)",
+        "feature": "CSP09"
+      },
+      {
+        "does": "Link Activities F15",
+        "feature": "CSP09"
+      },
+      {
+        "does": "Open Resources & Crews F17",
+        "feature": "CSP09"
+      },
+      {
+        "does": "Open DCMA 14-Point Quality Check F85 (replaces SolvaHealth)",
+        "feature": "CSP09"
+      },
+      {
+        "does": "Open Reports & Status Pack F116",
+        "feature": "CSP09"
+      },
+      {
+        "does": "Open Recent Exports above fold",
+        "feature": "CSP09"
+      },
+      {
+        "does": "Switch to stage 01 Set up / Import (F16/F03)",
+        "feature": "CSP11"
+      },
+      {
+        "does": "Switch to stage 02 Build schedule (Gantt/F01)",
+        "feature": "CSP11"
+      },
+      {
+        "does": "Switch to stage 03 Resources & costs (F17/F44)",
+        "feature": "CSP11"
+      },
+      {
+        "does": "Switch to stage 04 Baseline (F209)",
+        "feature": "CSP11"
+      },
+      {
+        "does": "Switch to stage 05 Progress update (F218/F34)",
+        "feature": "CSP11"
+      },
+      {
+        "does": "Switch to stage 06 Look-ahead & delays (F218/F219)",
+        "feature": "CSP11"
+      },
+      {
+        "does": "Switch to stage 07 Reports (F116)",
+        "feature": "CSP11"
+      },
+      {
+        "does": "Scroll Inspector to Overview",
+        "feature": "CSP09"
+      },
+      {
+        "does": "Scroll Inspector to Dates",
+        "feature": "CSP09"
+      },
+      {
+        "does": "Scroll Inspector to Relationships",
+        "feature": "CSP09"
+      },
+      {
+        "does": "Scroll Inspector to Resources",
+        "feature": "CSP10"
+      },
+      {
+        "does": "Scroll Inspector to Progress",
+        "feature": "CSP09"
+      },
+      {
+        "does": "Scroll Inspector to Advanced Codes and UDFs",
+        "feature": "CSP11"
+      }
+    ],
+    "later": []
+  },
+  {
+    "board": "S04-unified-status-and-mobile.dc.html",
+    "hash": "947bd1590ffbd3b6",
+    "screen": "S04",
+    "features": [
+      "CSP13",
+      "CSP14"
+    ],
+    "markers": [
+      {
+        "kind": "NEW",
+        "feature": "CSP13",
+        "badge": "NEW · CSP13 · 3-METRIC STATUS STRIP"
+      },
+      {
+        "kind": "PARTIAL",
+        "feature": "CSP14",
+        "badge": "PARTIAL · CSP14 · 390PX"
+      }
+    ],
+    "tickets": [
+      {
+        "id": "CSP13",
+        "source": "",
+        "status": "new",
+        "summary": "Unified 3-metric status bar (Data Date, Project Finish, Critical Count) on Gantt and Data tabs",
+        "location": "app/src/views/GanttTab.jsx (.gt-foot) & app/src/views/DataTab.jsx (.dta-foot)",
+        "does": "Render shared 3-metric status strip with clickable Data Date (-> F218) and Critical Count (-> critical filter).",
+        "blockedBy": "None",
+        "accept": "Both Gantt and Data tabs display identical Data Date, Finish, and Critical counts.",
+        "exists": "",
+        "missing": ""
+      },
+      {
+        "id": "CSP14",
+        "source": "",
+        "status": "partial",
+        "summary": "Responsive 390×844 mobile summary bar with >= 36 px tap targets",
+        "location": "app/src/views/GanttTab.css & app/src/views/datatab.css",
+        "does": "Add mobile media rules keeping 0 horizontal overflow and >= 36 px interactive targets.",
+        "blockedBy": "None",
+        "accept": "scrollWidth = 36 px.",
+        "exists": "Mobile views avoid horizontal overflow.",
+        "missing": "Compact 3-metric summary strip and >= 36 px tap target floor on mobile controls."
+      }
+    ],
+    "states": [
+      {
+        "state": "before",
+        "entry": "Resize viewport to 390×844 -> open Activities & Gantt tab",
+        "data": "app/src/projects/demos.js -> New project (390×844 viewport)"
+      },
+      {
+        "state": "opt-a",
+        "entry": "View Gantt or Data tab at 1440×900 or 390×844 -> click Data Date or Critical chip",
+        "data": "app/src/projects/demos.js -> MeuPredio clean-room training schedule"
+      },
+      {
+        "state": "opt-b",
+        "entry": "View Gantt or Data tab -> click Schedule Health pill in status bar",
+        "data": "app/src/projects/demos.js -> MeuPredio clean-room training schedule"
+      }
+    ],
+    "controls": [
+      {
+        "does": "Open File desktop menu (all F-numbers reachable)",
+        "feature": "CSP13"
+      },
+      {
+        "does": "Open Edit desktop menu (all F-numbers reachable)",
+        "feature": "CSP13"
+      },
+      {
+        "does": "Open View desktop menu (all F-numbers reachable)",
+        "feature": "CSP13"
+      },
+      {
+        "does": "Open Project desktop menu (all F-numbers reachable)",
+        "feature": "CSP13"
+      },
+      {
+        "does": "Open Tasks desktop menu (all F-numbers reachable)",
+        "feature": "CSP13"
+      },
+      {
+        "does": "Open Resources desktop menu (all F-numbers reachable)",
+        "feature": "CSP13"
+      },
+      {
+        "does": "Open Tools desktop menu (all F-numbers reachable)",
+        "feature": "CSP13"
+      },
+      {
+        "does": "Open Reports desktop menu (all F-numbers reachable)",
+        "feature": "CSP13"
+      },
+      {
+        "does": "Open Window desktop menu (all F-numbers reachable)",
+        "feature": "CSP13"
+      },
+      {
+        "does": "Open Help desktop menu (all F-numbers reachable)",
+        "feature": "CSP13"
+      },
+      {
+        "does": "Open Ctrl+K Command Palette to search any menu or F-number",
+        "feature": "CSP13"
+      },
+      {
+        "does": "Switch back to Old UI (fully working, remembered per user)",
+        "feature": "CSP13"
+      },
+      {
+        "does": "Keep New UI active (remembered per user)",
+        "feature": "CSP13"
+      },
+      {
+        "does": "Open quick Old vs New UI feedback prompt (F204)",
+        "feature": "CSP13"
+      },
+      {
+        "does": "Run CPM Schedule F9",
+        "feature": "CSP13"
+      },
+      {
+        "does": "Level Resources Shift+F9",
+        "feature": "CSP13"
+      },
+      {
+        "does": "Toggle Critical Path highlight",
+        "feature": "CSP13"
+      },
+      {
+        "does": "Open Baselines Manager F209",
+        "feature": "CSP13"
+      },
+      {
+        "does": "Open Weekly Progress Update F218",
+        "feature": "CSP13"
+      },
+      {
+        "does": "Open 2W/3W/6W Look-Ahead",
+        "feature": "CSP13"
+      },
+      {
+        "does": "Add Activity (Ins)",
+        "feature": "CSP13"
+      },
+      {
+        "does": "Link Activities F15",
+        "feature": "CSP13"
+      },
+      {
+        "does": "Open Resources & Crews F17",
+        "feature": "CSP13"
+      },
+      {
+        "does": "Open DCMA 14-Point Quality Check F85 (replaces SolvaHealth)",
+        "feature": "CSP13"
+      },
+      {
+        "does": "Open Reports & Status Pack F116",
+        "feature": "CSP13"
+      },
+      {
+        "does": "Open Recent Exports above fold",
+        "feature": "CSP13"
+      },
+      {
+        "does": "Switch to stage 01 Set up / Import (F16/F03)",
+        "feature": "CSP13"
+      },
+      {
+        "does": "Switch to stage 02 Build schedule (Gantt/F01)",
+        "feature": "CSP13"
+      },
+      {
+        "does": "Switch to stage 03 Resources & costs (F17/F44)",
+        "feature": "CSP13"
+      },
+      {
+        "does": "Switch to stage 04 Baseline (F209)",
+        "feature": "CSP13"
+      },
+      {
+        "does": "Switch to stage 05 Progress update (F218/F34)",
+        "feature": "CSP13"
+      },
+      {
+        "does": "Switch to stage 06 Look-ahead & delays (F218/F219)",
+        "feature": "CSP13"
+      },
+      {
+        "does": "Switch to stage 07 Reports (F116)",
+        "feature": "CSP13"
+      },
+      {
+        "does": "Open F218 Weekly Progress to move Data Date",
+        "feature": "CSP13"
+      },
+      {
+        "does": "Filter view to critical path activities",
+        "feature": "CSP13"
+      },
+      {
+        "does": "Open F218 Weekly Progress on mobile",
+        "feature": "CSP14"
+      },
+      {
+        "does": "Filter critical activities on mobile",
+        "feature": "CSP14"
+      },
+      {
+        "does": "Open F218 Weekly Progress",
+        "feature": "CSP13"
+      },
+      {
+        "does": "Filter critical path",
+        "feature": "CSP13"
+      },
+      {
+        "does": "Open F10 Calculation Report",
+        "feature": "CSP13"
+      }
+    ],
+    "later": []
+  },
+  {
+    "board": "S05-report-and-ribbon-clarity.dc.html",
+    "hash": "870b98ea43bc852b",
+    "screen": "S05",
+    "features": [
+      "CSP16",
+      "CSP17"
+    ],
+    "markers": [
+      {
+        "kind": "NEW",
+        "feature": "CSP17",
+        "badge": "NEW · CSP17 · ASIDE S6"
+      },
+      {
+        "kind": "NEW",
+        "feature": "CSP16",
+        "badge": "NEW · CSP16 · ASIDE S5"
+      }
+    ],
+    "tickets": [
+      {
+        "id": "CSP16",
+        "source": "",
+        "status": "new",
+        "summary": "Aside S5: Move Recent Exports above the fold on the Report tab",
+        "location": "app/src/views/Reports.jsx",
+        "does": "Use a 2-column desktop layout (Export actions left, pinned Recent Exports rail right) so Recent Exports renders above the fold at 1440×900.",
+        "blockedBy": "None",
+        "accept": "getBoundingClientRect().top of Recent Exports < 400 at 1440×900; 0 horizontal overflow.",
+        "exists": "",
+        "missing": ""
+      },
+      {
+        "id": "CSP17",
+        "source": "",
+        "status": "new",
+        "summary": "Aside S6: Align classic menubar/toolbar labels with destinations and define SolvaHealth in plain English",
+        "location": "app/src/workspace/ShellChrome.jsx (coordinate with simplify-nav) & SolvaHealth view header",
+        "does": "Replace mismatched Plan/Schedule/Analyse/Assist labels with standard File..Help menubar + DCMA Check toolbar button and render a 1-line plain-English definition of SolvaHealth.",
+        "blockedBy": "None",
+        "accept": "Every menu/toolbar label matches its opened screen heading; SolvaHealth definition visible on first load.",
+        "exists": "",
+        "missing": ""
+      }
+    ],
+    "states": [
+      {
+        "state": "before",
+        "entry": "Open Solvarium workspace -> click Report tab -> scroll to y=1161 for Recent exports",
+        "data": "AsideReviews/solvarium-usability-2026-12-18/evidence/u3-03-report-tab.jpg"
+      },
+      {
+        "state": "opt-a",
+        "entry": "Click Stage 07 Reports -> view Recent Exports rail above the fold",
+        "data": "app/src/projects/demos.js -> MeuPredio clean-room training schedule"
+      },
+      {
+        "state": "opt-b",
+        "entry": "Click Stage 07 Reports -> view compact export strip and Recent Exports table above the fold",
+        "data": "app/src/projects/demos.js -> MeuPredio clean-room training schedule"
+      }
+    ],
+    "controls": [
+      {
+        "does": "Open File desktop menu (all F-numbers reachable)",
+        "feature": "CSP17"
+      },
+      {
+        "does": "Open Edit desktop menu (all F-numbers reachable)",
+        "feature": "CSP17"
+      },
+      {
+        "does": "Open View desktop menu (all F-numbers reachable)",
+        "feature": "CSP17"
+      },
+      {
+        "does": "Open Project desktop menu (all F-numbers reachable)",
+        "feature": "CSP17"
+      },
+      {
+        "does": "Open Tasks desktop menu (all F-numbers reachable)",
+        "feature": "CSP17"
+      },
+      {
+        "does": "Open Resources desktop menu (all F-numbers reachable)",
+        "feature": "CSP17"
+      },
+      {
+        "does": "Open Tools desktop menu (all F-numbers reachable)",
+        "feature": "CSP17"
+      },
+      {
+        "does": "Open Reports desktop menu (all F-numbers reachable)",
+        "feature": "CSP17"
+      },
+      {
+        "does": "Open Window desktop menu (all F-numbers reachable)",
+        "feature": "CSP17"
+      },
+      {
+        "does": "Open Help desktop menu (all F-numbers reachable)",
+        "feature": "CSP17"
+      },
+      {
+        "does": "Open Ctrl+K Command Palette to search any menu or F-number",
+        "feature": "CSP17"
+      },
+      {
+        "does": "Switch back to Old UI (fully working, remembered per user)",
+        "feature": "CSP17"
+      },
+      {
+        "does": "Keep New UI active (remembered per user)",
+        "feature": "CSP17"
+      },
+      {
+        "does": "Open quick Old vs New UI feedback prompt (F204)",
+        "feature": "CSP17"
+      },
+      {
+        "does": "Run CPM Schedule F9",
+        "feature": "CSP17"
+      },
+      {
+        "does": "Level Resources Shift+F9",
+        "feature": "CSP17"
+      },
+      {
+        "does": "Toggle Critical Path highlight",
+        "feature": "CSP17"
+      },
+      {
+        "does": "Open Baselines Manager F209",
+        "feature": "CSP17"
+      },
+      {
+        "does": "Open Weekly Progress Update F218",
+        "feature": "CSP17"
+      },
+      {
+        "does": "Open 2W/3W/6W Look-Ahead",
+        "feature": "CSP17"
+      },
+      {
+        "does": "Add Activity (Ins)",
+        "feature": "CSP17"
+      },
+      {
+        "does": "Link Activities F15",
+        "feature": "CSP17"
+      },
+      {
+        "does": "Open Resources & Crews F17",
+        "feature": "CSP17"
+      },
+      {
+        "does": "Open DCMA 14-Point Quality Check F85 (replaces SolvaHealth)",
+        "feature": "CSP17"
+      },
+      {
+        "does": "Open Reports & Status Pack F116",
+        "feature": "CSP17"
+      },
+      {
+        "does": "Open Recent Exports above fold",
+        "feature": "CSP17"
+      },
+      {
+        "does": "Switch workspace in place to stage 01 Set up / Import (F16/F03) and restore its tabs/selection",
+        "feature": "CSP17"
+      },
+      {
+        "does": "Switch workspace in place to stage 02 Build schedule (Gantt/F01) and restore its tabs/selection",
+        "feature": "CSP17"
+      },
+      {
+        "does": "Switch workspace in place to stage 03 Resources & costs (F17/F44) and restore its tabs/selection",
+        "feature": "CSP17"
+      },
+      {
+        "does": "Switch workspace in place to stage 04 Baseline (F209) and restore its tabs/selection",
+        "feature": "CSP17"
+      },
+      {
+        "does": "Switch workspace in place to stage 05 Progress update (F218/F34) and restore its tabs/selection",
+        "feature": "CSP17"
+      },
+      {
+        "does": "Switch workspace in place to stage 06 Look-ahead & delays (F218/F219) and restore its tabs/selection",
+        "feature": "CSP17"
+      },
+      {
+        "does": "Switch workspace in place to stage 07 Reports (F116) and restore its tabs/selection",
+        "feature": "CSP17"
+      },
+      {
+        "does": "Open Print preview for current schedule",
+        "feature": "CSP16"
+      },
+      {
+        "does": "Export executive PDF pack",
+        "feature": "CSP16"
+      },
+      {
+        "does": "Export Primavera P6 XER file",
+        "feature": "CSP16"
+      },
+      {
+        "does": "Export Excel workbook",
+        "feature": "CSP16"
+      },
+      {
+        "does": "Export 3-Week Look-Ahead pack",
+        "feature": "CSP16"
+      },
+      {
+        "does": "Re-download recent PDF export",
+        "feature": "CSP16"
+      },
+      {
+        "does": "Re-download recent XER export",
+        "feature": "CSP16"
+      },
+      {
+        "does": "Open File desktop menu (all F-numbers reachable)",
+        "feature": "CSP17"
+      },
+      {
+        "does": "Open Edit desktop menu (all F-numbers reachable)",
+        "feature": "CSP17"
+      },
+      {
+        "does": "Open View desktop menu (all F-numbers reachable)",
+        "feature": "CSP17"
+      },
+      {
+        "does": "Open Project desktop menu (all F-numbers reachable)",
+        "feature": "CSP17"
+      },
+      {
+        "does": "Open Tasks desktop menu (all F-numbers reachable)",
+        "feature": "CSP17"
+      },
+      {
+        "does": "Open Resources desktop menu (all F-numbers reachable)",
+        "feature": "CSP17"
+      },
+      {
+        "does": "Open Tools desktop menu (all F-numbers reachable)",
+        "feature": "CSP17"
+      },
+      {
+        "does": "Open Reports desktop menu (all F-numbers reachable)",
+        "feature": "CSP17"
+      },
+      {
+        "does": "Open Window desktop menu (all F-numbers reachable)",
+        "feature": "CSP17"
+      },
+      {
+        "does": "Open Help desktop menu (all F-numbers reachable)",
+        "feature": "CSP17"
+      },
+      {
+        "does": "Open Ctrl+K Command Palette to search any menu or F-number",
+        "feature": "CSP17"
+      },
+      {
+        "does": "Switch back to Old UI (fully working, remembered per user)",
+        "feature": "CSP17"
+      },
+      {
+        "does": "Keep New UI active (remembered per user)",
+        "feature": "CSP17"
+      },
+      {
+        "does": "Open quick Old vs New UI feedback prompt (F204)",
+        "feature": "CSP17"
+      },
+      {
+        "does": "Run CPM Schedule F9",
+        "feature": "CSP17"
+      },
+      {
+        "does": "Level Resources Shift+F9",
+        "feature": "CSP17"
+      },
+      {
+        "does": "Toggle Critical Path highlight",
+        "feature": "CSP17"
+      },
+      {
+        "does": "Open Baselines Manager F209",
+        "feature": "CSP17"
+      },
+      {
+        "does": "Open Weekly Progress Update F218",
+        "feature": "CSP17"
+      },
+      {
+        "does": "Open 2W/3W/6W Look-Ahead",
+        "feature": "CSP17"
+      },
+      {
+        "does": "Add Activity (Ins)",
+        "feature": "CSP17"
+      },
+      {
+        "does": "Link Activities F15",
+        "feature": "CSP17"
+      },
+      {
+        "does": "Open Resources & Crews F17",
+        "feature": "CSP17"
+      },
+      {
+        "does": "Open DCMA 14-Point Quality Check F85 (replaces SolvaHealth)",
+        "feature": "CSP17"
+      },
+      {
+        "does": "Open Reports & Status Pack F116",
+        "feature": "CSP17"
+      },
+      {
+        "does": "Open Recent Exports above fold",
+        "feature": "CSP17"
+      },
+      {
+        "does": "Switch to stage 01 Set up / Import (F16/F03)",
+        "feature": "CSP17"
+      },
+      {
+        "does": "Switch to stage 02 Build schedule (Gantt/F01)",
+        "feature": "CSP17"
+      },
+      {
+        "does": "Switch to stage 03 Resources & costs (F17/F44)",
+        "feature": "CSP17"
+      },
+      {
+        "does": "Switch to stage 04 Baseline (F209)",
+        "feature": "CSP17"
+      },
+      {
+        "does": "Switch to stage 05 Progress update (F218/F34)",
+        "feature": "CSP17"
+      },
+      {
+        "does": "Switch to stage 06 Look-ahead & delays (F218/F219)",
+        "feature": "CSP17"
+      },
+      {
+        "does": "Switch to stage 07 Reports (F116)",
+        "feature": "CSP17"
+      },
+      {
+        "does": "Open Print Preview",
+        "feature": "CSP16"
+      },
+      {
+        "does": "Export PDF",
+        "feature": "CSP16"
+      },
+      {
+        "does": "Export XER",
+        "feature": "CSP16"
+      },
+      {
+        "does": "Export Excel",
+        "feature": "CSP16"
+      },
+      {
+        "does": "Download recent export",
+        "feature": "CSP16"
+      },
+      {
+        "does": "Download recent XER",
+        "feature": "CSP16"
+      }
+    ],
+    "later": []
+  },
+  {
+    "board": "S06-planner-workflow-bar.dc.html",
+    "hash": "904254a23aab5f54",
+    "screen": "S06",
+    "features": [
+      "CSP18",
+      "CSP19",
+      "CSP20",
+      "CSP21"
+    ],
+    "markers": [
+      {
+        "kind": "NEW",
+        "feature": "CSP21",
+        "badge": "NEW · CSP21 · OLD/NEW UI TOGGLE"
+      },
+      {
+        "kind": "PARTIAL",
+        "feature": "CSP19",
+        "badge": ""
+      },
+      {
+        "kind": "NEW",
+        "feature": "CSP18",
+        "badge": "NEW · CSP18 · 7-STAGE WORKFLOW BAR (ol.sp-stl)"
+      },
+      {
+        "kind": "NEW",
+        "feature": "CSP20",
+        "badge": "NEW · CSP20 · 390PX"
+      }
+    ],
+    "tickets": [
+      {
+        "id": "CSP18",
+        "source": "",
+        "status": "new",
+        "summary": "Add Spekin-style 7-stage Planner Workflow Bar (ol.sp-stl) with live status lines & tab restoration",
+        "location": "app/src/workspace/shell/WorkflowBar.jsx & ShellChrome.jsx",
+        "does": "Render ol.sp-stl with 7 numbered stages (01 Set up/Import, 02 Build schedule, 03 Resources & costs, 04 Baseline, 05 Progress update, 06 Look-ahead & delays, 07 Reports), live counts/dates, and per-stage tab/selection persistence.",
+        "blockedBy": "None",
+        "accept": "Clicking each stage switches workspace in place, opens its F-numbers, and restores prior tabs/selection.",
+        "exists": "",
+        "missing": ""
+      },
+      {
+        "id": "CSP19",
+        "source": "",
+        "status": "partial",
+        "summary": "Keep classic full 10-menu menubar + full labelled desktop toolbar above workflow bar (Option E)",
+        "location": "app/src/workspace/ShellChrome.jsx & Ribbon.jsx (coordinate with simplify-nav)",
+        "does": "Preserve full classic menubar and labelled toolbar groups above ol.sp-stl so all 209 F-numbers remain 1–2 clicks away.",
+        "blockedBy": "None",
+        "accept": "All 10 menus + labelled toolbar groups visible at 1440×900 above the workflow bar.",
+        "exists": "Mode-specific P6 menubar and multi-row ribbon.",
+        "missing": "Unified 10-menu menubar (File..Help) + labelled desktop toolbar groups positioned above the workflow bar."
+      },
+      {
+        "id": "CSP20",
+        "source": "",
+        "status": "new",
+        "summary": "Responsive 390×844 scrollable Planner Workflow Bar",
+        "location": "app/src/workspace/shell/WorkflowBar.jsx & b1.css",
+        "does": "Collapse ol.sp-stl to a horizontally scrollable snap strip at = 44 px tap targets and 0 document overflow.",
+        "blockedBy": "None",
+        "accept": "document.documentElement.scrollWidth <= window.innerWidth + 2 at 390×844.",
+        "exists": "",
+        "missing": ""
+      },
+      {
+        "id": "CSP21",
+        "source": "",
+        "status": "new",
+        "summary": "In-app Old UI / New UI persistent toggle + quick feedback prompt",
+        "location": "app/src/workspace/ShellChrome.jsx (top menubar right slot) & localStorage",
+        "does": "Render a visible Old UI | New UI toggle + Feedback link (opens F204) remembered per user while keeping Old UI 100% functional for side-by-side comparison.",
+        "blockedBy": "None",
+        "accept": "Toggling Old UI New UI switches chrome cleanly, persists across reload, and Feedback opens F204.",
+        "exists": "",
+        "missing": ""
+      }
+    ],
+    "states": [
+      {
+        "state": "before",
+        "entry": "Click Old UI in the top-right Old/New UI switcher -> compare against New UI",
+        "data": "app/src/projects/demos.js -> MeuPredio clean-room training schedule"
+      },
+      {
+        "state": "opt-a",
+        "entry": "Open Solvarium workspace -> click any numbered stage 01..07 in ol.sp-stl workflow bar",
+        "data": "app/src/projects/demos.js -> MeuPredio clean-room training schedule"
+      },
+      {
+        "state": "opt-b",
+        "entry": "Open Solvarium workspace -> click any compact numbered stage pill",
+        "data": "app/src/projects/demos.js -> MeuPredio clean-room training schedule"
+      },
+      {
+        "state": "opt-c",
+        "entry": "Click Stage 05 Progress update -> click any contextual sub-tab (F218 / F34 / F07 / F210)",
+        "data": "app/src/projects/demos.js -> MeuPredio clean-room training schedule"
+      }
+    ],
+    "controls": [
+      {
+        "does": "Stay on Old UI",
+        "feature": "CSP21"
+      },
+      {
+        "does": "Switch to New UI with Workflow Bar",
+        "feature": "CSP21"
+      },
+      {
+        "does": "Send Old vs New UI feedback (F204)",
+        "feature": "CSP21"
+      },
+      {
+        "does": "Open File desktop menu (all F-numbers reachable)",
+        "feature": "CSP19"
+      },
+      {
+        "does": "Open Edit desktop menu (all F-numbers reachable)",
+        "feature": "CSP19"
+      },
+      {
+        "does": "Open View desktop menu (all F-numbers reachable)",
+        "feature": "CSP19"
+      },
+      {
+        "does": "Open Project desktop menu (all F-numbers reachable)",
+        "feature": "CSP19"
+      },
+      {
+        "does": "Open Tasks desktop menu (all F-numbers reachable)",
+        "feature": "CSP19"
+      },
+      {
+        "does": "Open Resources desktop menu (all F-numbers reachable)",
+        "feature": "CSP19"
+      },
+      {
+        "does": "Open Tools desktop menu (all F-numbers reachable)",
+        "feature": "CSP19"
+      },
+      {
+        "does": "Open Reports desktop menu (all F-numbers reachable)",
+        "feature": "CSP19"
+      },
+      {
+        "does": "Open Window desktop menu (all F-numbers reachable)",
+        "feature": "CSP19"
+      },
+      {
+        "does": "Open Help desktop menu (all F-numbers reachable)",
+        "feature": "CSP19"
+      },
+      {
+        "does": "Open Ctrl+K Command Palette to search any menu or F-number",
+        "feature": "CSP19"
+      },
+      {
+        "does": "Switch back to Old UI (fully working, remembered per user)",
+        "feature": "CSP19"
+      },
+      {
+        "does": "Keep New UI active (remembered per user)",
+        "feature": "CSP19"
+      },
+      {
+        "does": "Open quick Old vs New UI feedback prompt (F204)",
+        "feature": "CSP19"
+      },
+      {
+        "does": "Run CPM Schedule F9",
+        "feature": "CSP19"
+      },
+      {
+        "does": "Level Resources Shift+F9",
+        "feature": "CSP19"
+      },
+      {
+        "does": "Toggle Critical Path highlight",
+        "feature": "CSP19"
+      },
+      {
+        "does": "Open Baselines Manager F209",
+        "feature": "CSP19"
+      },
+      {
+        "does": "Open Weekly Progress Update F218",
+        "feature": "CSP19"
+      },
+      {
+        "does": "Open 2W/3W/6W Look-Ahead",
+        "feature": "CSP19"
+      },
+      {
+        "does": "Add Activity (Ins)",
+        "feature": "CSP19"
+      },
+      {
+        "does": "Link Activities F15",
+        "feature": "CSP19"
+      },
+      {
+        "does": "Open Resources & Crews F17",
+        "feature": "CSP19"
+      },
+      {
+        "does": "Open DCMA 14-Point Quality Check F85 (replaces SolvaHealth)",
+        "feature": "CSP19"
+      },
+      {
+        "does": "Open Reports & Status Pack F116",
+        "feature": "CSP19"
+      },
+      {
+        "does": "Open Recent Exports above fold",
+        "feature": "CSP19"
+      },
+      {
+        "does": "Switch workspace in place to stage 01 Set up / Import (F16/F03) and restore its tabs/selection",
+        "feature": "CSP18"
+      },
+      {
+        "does": "Switch workspace in place to stage 02 Build schedule (Gantt/F01) and restore its tabs/selection",
+        "feature": "CSP18"
+      },
+      {
+        "does": "Switch workspace in place to stage 03 Resources & costs (F17/F44) and restore its tabs/selection",
+        "feature": "CSP18"
+      },
+      {
+        "does": "Switch workspace in place to stage 04 Baseline (F209) and restore its tabs/selection",
+        "feature": "CSP18"
+      },
+      {
+        "does": "Switch workspace in place to stage 05 Progress update (F218/F34) and restore its tabs/selection",
+        "feature": "CSP18"
+      },
+      {
+        "does": "Switch workspace in place to stage 06 Look-ahead & delays (F218/F219) and restore its tabs/selection",
+        "feature": "CSP18"
+      },
+      {
+        "does": "Switch workspace in place to stage 07 Reports (F116) and restore its tabs/selection",
+        "feature": "CSP18"
+      },
+      {
+        "does": "Switch to stage 04 Baseline on mobile",
+        "feature": "CSP20"
+      },
+      {
+        "does": "Switch to stage 05 Progress on mobile",
+        "feature": "CSP20"
+      },
+      {
+        "does": "Switch to stage 06 Look-ahead on mobile",
+        "feature": "CSP20"
+      },
+      {
+        "does": "Open File desktop menu (all F-numbers reachable)",
+        "feature": "CSP19"
+      },
+      {
+        "does": "Open Edit desktop menu (all F-numbers reachable)",
+        "feature": "CSP19"
+      },
+      {
+        "does": "Open View desktop menu (all F-numbers reachable)",
+        "feature": "CSP19"
+      },
+      {
+        "does": "Open Project desktop menu (all F-numbers reachable)",
+        "feature": "CSP19"
+      },
+      {
+        "does": "Open Tasks desktop menu (all F-numbers reachable)",
+        "feature": "CSP19"
+      },
+      {
+        "does": "Open Resources desktop menu (all F-numbers reachable)",
+        "feature": "CSP19"
+      },
+      {
+        "does": "Open Tools desktop menu (all F-numbers reachable)",
+        "feature": "CSP19"
+      },
+      {
+        "does": "Open Reports desktop menu (all F-numbers reachable)",
+        "feature": "CSP19"
+      },
+      {
+        "does": "Open Window desktop menu (all F-numbers reachable)",
+        "feature": "CSP19"
+      },
+      {
+        "does": "Open Help desktop menu (all F-numbers reachable)",
+        "feature": "CSP19"
+      },
+      {
+        "does": "Open Ctrl+K Command Palette to search any menu or F-number",
+        "feature": "CSP19"
+      },
+      {
+        "does": "Switch back to Old UI (fully working, remembered per user)",
+        "feature": "CSP19"
+      },
+      {
+        "does": "Keep New UI active (remembered per user)",
+        "feature": "CSP19"
+      },
+      {
+        "does": "Open quick Old vs New UI feedback prompt (F204)",
+        "feature": "CSP19"
+      },
+      {
+        "does": "Run CPM Schedule F9",
+        "feature": "CSP19"
+      },
+      {
+        "does": "Level Resources Shift+F9",
+        "feature": "CSP19"
+      },
+      {
+        "does": "Toggle Critical Path highlight",
+        "feature": "CSP19"
+      },
+      {
+        "does": "Open Baselines Manager F209",
+        "feature": "CSP19"
+      },
+      {
+        "does": "Open Weekly Progress Update F218",
+        "feature": "CSP19"
+      },
+      {
+        "does": "Open 2W/3W/6W Look-Ahead",
+        "feature": "CSP19"
+      },
+      {
+        "does": "Add Activity (Ins)",
+        "feature": "CSP19"
+      },
+      {
+        "does": "Link Activities F15",
+        "feature": "CSP19"
+      },
+      {
+        "does": "Open Resources & Crews F17",
+        "feature": "CSP19"
+      },
+      {
+        "does": "Open DCMA 14-Point Quality Check F85 (replaces SolvaHealth)",
+        "feature": "CSP19"
+      },
+      {
+        "does": "Open Reports & Status Pack F116",
+        "feature": "CSP19"
+      },
+      {
+        "does": "Open Recent Exports above fold",
+        "feature": "CSP19"
+      },
+      {
+        "does": "Switch to stage 01 Set up / Import (F16/F03)",
+        "feature": "CSP18"
+      },
+      {
+        "does": "Switch to stage 02 Build schedule (Gantt/F01)",
+        "feature": "CSP18"
+      },
+      {
+        "does": "Switch to stage 03 Resources & costs (F17/F44)",
+        "feature": "CSP18"
+      },
+      {
+        "does": "Switch to stage 04 Baseline (F209)",
+        "feature": "CSP18"
+      },
+      {
+        "does": "Switch to stage 05 Progress update (F218/F34)",
+        "feature": "CSP18"
+      },
+      {
+        "does": "Switch to stage 06 Look-ahead & delays (F218/F219)",
+        "feature": "CSP18"
+      },
+      {
+        "does": "Switch to stage 07 Reports (F116)",
+        "feature": "CSP18"
+      },
+      {
+        "does": "Open File desktop menu (all F-numbers reachable)",
+        "feature": "CSP19"
+      },
+      {
+        "does": "Open Edit desktop menu (all F-numbers reachable)",
+        "feature": "CSP19"
+      },
+      {
+        "does": "Open View desktop menu (all F-numbers reachable)",
+        "feature": "CSP19"
+      },
+      {
+        "does": "Open Project desktop menu (all F-numbers reachable)",
+        "feature": "CSP19"
+      },
+      {
+        "does": "Open Tasks desktop menu (all F-numbers reachable)",
+        "feature": "CSP19"
+      },
+      {
+        "does": "Open Resources desktop menu (all F-numbers reachable)",
+        "feature": "CSP19"
+      },
+      {
+        "does": "Open Tools desktop menu (all F-numbers reachable)",
+        "feature": "CSP19"
+      },
+      {
+        "does": "Open Reports desktop menu (all F-numbers reachable)",
+        "feature": "CSP19"
+      },
+      {
+        "does": "Open Window desktop menu (all F-numbers reachable)",
+        "feature": "CSP19"
+      },
+      {
+        "does": "Open Help desktop menu (all F-numbers reachable)",
+        "feature": "CSP19"
+      },
+      {
+        "does": "Open Ctrl+K Command Palette to search any menu or F-number",
+        "feature": "CSP19"
+      },
+      {
+        "does": "Switch back to Old UI (fully working, remembered per user)",
+        "feature": "CSP19"
+      },
+      {
+        "does": "Keep New UI active (remembered per user)",
+        "feature": "CSP19"
+      },
+      {
+        "does": "Open quick Old vs New UI feedback prompt (F204)",
+        "feature": "CSP19"
+      },
+      {
+        "does": "Run CPM Schedule F9",
+        "feature": "CSP19"
+      },
+      {
+        "does": "Level Resources Shift+F9",
+        "feature": "CSP19"
+      },
+      {
+        "does": "Toggle Critical Path highlight",
+        "feature": "CSP19"
+      },
+      {
+        "does": "Open Baselines Manager F209",
+        "feature": "CSP19"
+      },
+      {
+        "does": "Open Weekly Progress Update F218",
+        "feature": "CSP19"
+      },
+      {
+        "does": "Open 2W/3W/6W Look-Ahead",
+        "feature": "CSP19"
+      },
+      {
+        "does": "Add Activity (Ins)",
+        "feature": "CSP19"
+      },
+      {
+        "does": "Link Activities F15",
+        "feature": "CSP19"
+      },
+      {
+        "does": "Open Resources & Crews F17",
+        "feature": "CSP19"
+      },
+      {
+        "does": "Open DCMA 14-Point Quality Check F85 (replaces SolvaHealth)",
+        "feature": "CSP19"
+      },
+      {
+        "does": "Open Reports & Status Pack F116",
+        "feature": "CSP19"
+      },
+      {
+        "does": "Open Recent Exports above fold",
+        "feature": "CSP19"
+      },
+      {
+        "does": "Switch workspace in place to stage 01 Set up / Import (F16/F03) and restore its tabs/selection",
+        "feature": "CSP18"
+      },
+      {
+        "does": "Switch workspace in place to stage 02 Build schedule (Gantt/F01) and restore its tabs/selection",
+        "feature": "CSP18"
+      },
+      {
+        "does": "Switch workspace in place to stage 03 Resources & costs (F17/F44) and restore its tabs/selection",
+        "feature": "CSP18"
+      },
+      {
+        "does": "Switch workspace in place to stage 04 Baseline (F209) and restore its tabs/selection",
+        "feature": "CSP18"
+      },
+      {
+        "does": "Switch workspace in place to stage 05 Progress update (F218/F34) and restore its tabs/selection",
+        "feature": "CSP18"
+      },
+      {
+        "does": "Switch workspace in place to stage 06 Look-ahead & delays (F218/F219) and restore its tabs/selection",
+        "feature": "CSP18"
+      },
+      {
+        "does": "Switch workspace in place to stage 07 Reports (F116) and restore its tabs/selection",
+        "feature": "CSP18"
+      },
+      {
+        "does": "Open Weekly Progress Update F218",
+        "feature": "CSP18"
+      },
+      {
+        "does": "Open P6 Performance Input F34",
+        "feature": "CSP18"
+      },
+      {
+        "does": "Open Earned Value & S-Curve F07",
+        "feature": "CSP18"
+      },
+      {
+        "does": "Open Data Date & Period History F210",
+        "feature": "CSP18"
+      }
+    ],
+    "later": []
+  }
+]

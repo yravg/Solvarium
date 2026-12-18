@@ -1,0 +1,247 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width,initial-scale=1" />
+<title>Core Planner Screens + Workflow Bar — Owner Review Canvas</title>
+<style>
+:root {
+  --surface: #FFFFFF;
+  --panel: #F8F8F8;
+  --card: #F5F5F5;
+  --line: #E5E5E5;
+  --line-2: #D4D4D4;
+  --text: #171717;
+  --text-2: #404040;
+  --muted: #636363;
+  --accent: #0A7473;
+  --accent-soft: #E6F4F4;
+  --accent-ink: #085A59;
+  --ok: #15803D;
+  --ok-soft: #DCFCE7;
+  --bad: #DC2626;
+  --bad-ink: #B91C1C;
+  --bad-soft: #FEF2F2;
+  --warn-bg: #FEF9C3;
+  --warn-bd: #CA8A04;
+  --warn-ink: #854D0E;
+  --part-bg: #FFEDD5;
+  --part-bd: #D97706;
+  --part-ink: #9A3412;
+  --navy: #0F2744;
+  --radius-s: 4px;
+  --radius-m: 6px;
+  --radius-l: 10px;
+  --font-sans: Inter, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  --font-mono: ui-monospace, SFMono-Regular, Menlo, monospace;
+}
+* { box-sizing: border-box; }
+body { margin: 0; padding: 24px; background: #EFEFEF; color: var(--text); font: 400 13px/1.45 var(--font-sans); font-variant-numeric: tabular-nums; }
+.board { width: 1640px; max-width: 100%; margin: 0 auto; background: var(--surface); border: 1px solid var(--line-2); border-radius: var(--radius-l); overflow: hidden; box-shadow: 0 2px 10px rgba(0,0,0,.05); }
+.b-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px; padding: 14px 20px; background: var(--panel); border-bottom: 1px solid var(--line); }
+.b-head h1 { margin: 0; font-size: 16px; font-weight: 700; display: flex; align-items: center; gap: 8px; }
+.b-id { display: inline-flex; align-items: center; padding: 2px 8px; border-radius: var(--radius-s); background: var(--navy); color: #FFF; font: 700 11px/1.4 var(--font-mono); }
+.b-meta { font-size: 12px; color: var(--muted); display: flex; flex-wrap: wrap; gap: 14px; }
+.b-meta b { color: var(--text-2); }
+.vw { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; padding: 10px 20px; background: var(--surface); border-bottom: 1px solid var(--line); }
+.vw-lbl { font-size: 11px; font-weight: 600; color: var(--muted); text-transform: uppercase; letter-spacing: .04em; margin-right: 4px; }
+.vw button { height: 30px; padding: 0 12px; border: 1px solid var(--line-2); border-radius: var(--radius-m); background: var(--panel); color: var(--text); font: 500 12px/1 var(--font-sans); cursor: pointer; display: inline-flex; align-items: center; gap: 6px; }
+.vw button:hover { border-color: var(--accent); }
+.vw button.on { background: var(--accent); border-color: var(--accent); color: #FFF; }
+.rec-pill { display: inline-flex; padding: 1px 6px; border-radius: 999px; background: var(--accent-soft); color: var(--accent-ink); font-size: 10px; font-weight: 700; }
+.vw button.on .rec-pill { background: rgba(255,255,255,.22); color: #FFF; }
+.b-grid { display: grid; grid-template-columns: minmax(0, 1fr) 390px; align-items: start; }
+@media (max-width: 1200px) { .b-grid { grid-template-columns: 1fr; } }
+.stage { padding: 16px 20px 20px; border-right: 1px solid var(--line); min-width: 0; }
+.opt-banner { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 8px 16px; padding: 10px 14px; margin-bottom: 12px; border-radius: var(--radius-m); background: var(--panel); border: 1px solid var(--line); }
+.opt-banner.rec { background: var(--accent-soft); border-color: var(--accent); }
+.opt-banner h2 { margin: 0; font-size: 13px; font-weight: 700; color: var(--text); }
+.opt-banner p { margin: 2px 0 0; font-size: 12px; color: var(--text-2); }
+.opt-qa { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-bottom: 12px; }
+.opt-qa > div { padding: 8px 12px; border: 1px solid var(--line); border-radius: var(--radius-m); background: var(--surface); font-size: 12px; }
+.opt-qa b { display: block; font-size: 11px; color: var(--accent-ink); text-transform: uppercase; letter-spacing: .03em; margin-bottom: 2px; }
+.frame { border: 1px solid var(--line-2); border-radius: var(--radius-m); overflow: hidden; background: var(--surface); }
+.chrome-img { display: block; width: 100%; height: auto; border-bottom: 1px solid var(--line); }
+.chrome-foot-img { display: block; width: 100%; height: auto; border-top: 1px solid var(--line); }
+.before-img { display: block; width: 100%; height: auto; }
+.state-pane { display: none; }
+.state-pane.active { display: block; }
+/* True 1:1 Solvarium desktop density (1440x900 scale: 11-11.5px UI type, 24px menubar, 44px toolbar, 38px workflow bar, 28px rows, 24px status bar) */
+.mbar { display: flex; flex-wrap: nowrap; align-items: center; gap: 1px; height: 24px; padding: 0 8px; background: var(--panel); border-bottom: 1px solid var(--line); font-size: 11.5px; overflow: hidden; }
+.mbar-btn { height: 20px; padding: 0 6px; border: 0; border-radius: 3px; background: transparent; color: var(--text); font: 500 11.5px/1 var(--font-sans); cursor: pointer; white-space: nowrap; }
+.mbar-btn:hover { background: var(--card); }
+.mbar-btn.on { background: var(--accent-soft); color: var(--accent-ink); font-weight: 600; }
+.mbar-sp { flex: 1; min-width: 8px; }
+.mbar-find { height: 20px; padding: 0 7px; border: 1px solid var(--line-2); border-radius: 3px; background: var(--surface); color: var(--muted); font: 400 10.5px/1 var(--font-sans); cursor: pointer; white-space: nowrap; }
+.ui-sw { display: inline-flex; align-items: center; gap: 4px; margin-left: 6px; padding: 1px 4px; border: 1px solid var(--line-2); border-radius: 4px; background: var(--surface); font-size: 10.5px; white-space: nowrap; }
+.ui-sw-seg { display: inline-flex; background: var(--card); border-radius: 3px; padding: 1px; }
+.ui-sw-b { height: 16px; padding: 0 5px; border: 0; border-radius: 2px; background: transparent; color: var(--muted); font: 600 10px/1 var(--font-sans); cursor: pointer; }
+.ui-sw-b.on { background: var(--accent); color: #FFF; }
+.ui-fb { height: 18px; padding: 0 5px; border: 0; background: transparent; color: var(--accent-ink); font: 600 10px/1 var(--font-sans); text-decoration: underline; cursor: pointer; }
+.tbar { display: flex; flex-wrap: nowrap; align-items: stretch; gap: 6px; padding: 3px 8px; background: var(--surface); border-bottom: 1px solid var(--line); overflow: hidden; }
+.tbar-grp { display: flex; flex-direction: column; gap: 1px; padding-right: 6px; border-right: 1px solid var(--line); flex: none; }
+.tbar-grp:last-child { border-right: 0; padding-right: 0; }
+.tbar-glbl { font-size: 9px; font-weight: 700; text-transform: uppercase; letter-spacing: .04em; color: var(--muted); line-height: 11px; }
+.tbar-row { display: flex; align-items: center; gap: 3px; }
+.tb-btn { height: 23px; padding: 0 6px; border: 1px solid var(--line-2); border-radius: 3px; background: var(--panel); color: var(--text); font: 500 11px/1 var(--font-sans); cursor: pointer; display: inline-flex; align-items: center; gap: 3px; white-space: nowrap; }
+.tb-btn.pri { background: var(--accent); border-color: var(--accent); color: #FFF; font-weight: 600; }
+.tb-btn.hi { background: var(--accent-soft); border-color: var(--accent); color: var(--accent-ink); font-weight: 600; }
+/* Spekin Milestonium-inspired Planner Workflow Bar (ol.sp-stl) — true 38px compact scale */
+ol.sp-stl { list-style: none; margin: 0; padding: 4px 8px; display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 4px; background: #F1F5F9; border-bottom: 1px solid var(--line-2); }
+ol.sp-stl li { min-width: 0; }
+.st-btn { width: 100%; text-align: left; padding: 3px 6px; border: 1px solid var(--line-2); border-radius: 4px; background: var(--surface); color: var(--text); cursor: pointer; display: flex; flex-direction: column; gap: 1px; font-family: var(--font-sans); }
+.st-btn:hover { border-color: var(--accent); }
+.st-btn.done { border-color: #86EFAC; background: #F0FDF4; }
+.st-btn.active { border-color: var(--accent); background: var(--accent); color: #FFF; }
+.st-top-r { display: flex; align-items: center; gap: 4px; font-size: 10.5px; font-weight: 700; line-height: 13px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.st-num { font: 700 9.5px/1 var(--font-mono); padding: 1px 3px; border-radius: 2px; background: var(--card); color: var(--navy); flex: none; }
+.st-btn.done .st-num { background: var(--ok-soft); color: var(--ok); }
+.st-btn.active .st-num { background: rgba(255,255,255,.22); color: #FFF; }
+.st-sub { font-size: 9.5px; line-height: 12px; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.st-btn.done .st-sub { color: #166534; }
+.st-btn.active .st-sub { color: rgba(255,255,255,.92); }
+/* Compact Workflow Bar (Option B) */
+.wf-compact { display: flex; flex-wrap: nowrap; align-items: center; gap: 3px; height: 28px; padding: 0 8px; background: #F1F5F9; border-bottom: 1px solid var(--line-2); overflow: hidden; }
+.wf-pill { height: 21px; padding: 0 6px; border: 1px solid var(--line-2); border-radius: 999px; background: var(--surface); color: var(--text); font: 500 10.5px/1 var(--font-sans); cursor: pointer; display: inline-flex; align-items: center; gap: 4px; white-space: nowrap; }
+.wf-pill.active { background: var(--accent); border-color: var(--accent); color: #FFF; font-weight: 600; }
+.wf-dot { width: 6px; height: 6px; border-radius: 50%; background: var(--line-2); }
+.wf-dot.done { background: var(--ok); }
+.wf-dot.active { background: #FFF; }
+.wf-dot.warn { background: var(--part-bd); }
+.wf-live { margin-left: auto; font-size: 10px; font-weight: 600; color: var(--accent-ink); background: var(--accent-soft); padding: 2px 7px; border-radius: 999px; border: 1px solid var(--accent); white-space: nowrap; }
+/* Per-Stage Sub-tabs (Option C) */
+.wf-subtabs { display: flex; flex-wrap: nowrap; align-items: center; gap: 4px; height: 26px; padding: 0 8px; background: var(--accent-soft); border-bottom: 1px solid var(--accent); font-size: 10.5px; }
+.wf-subtabs b { color: var(--accent-ink); white-space: nowrap; }
+/* Marker badges (Rules 11 & 17) — tiny 9px tags so they never enlarge 1:1 UI */
+.new { position: relative; outline: 1.5px solid var(--warn-bd); outline-offset: -1px; border-radius: 3px; }
+.part { position: relative; outline: 1.5px dashed var(--part-bd); outline-offset: -1px; border-radius: 3px; }
+.newtag { display: inline-flex; align-items: center; padding: 0 4px; border-radius: 2px; background: var(--warn-bg); border: 1px solid var(--warn-bd); color: var(--warn-ink); font: 700 9px/13px var(--font-mono); white-space: nowrap; }
+.parttag { display: inline-flex; align-items: center; padding: 0 4px; border-radius: 2px; background: var(--part-bg); border: 1px solid var(--part-bd); color: var(--part-ink); font: 700 9px/13px var(--font-mono); white-space: nowrap; }
+/* Core screen controls — true 1:1 Solvarium density */
+.m-bar { display: flex; flex-wrap: wrap; align-items: center; gap: 5px; min-height: 30px; padding: 3px 8px; background: var(--surface); border-bottom: 1px solid var(--line); font-size: 11px; }
+.m-zone { display: inline-flex; align-items: center; gap: 3px; padding: 2px 4px; border-radius: 4px; background: var(--panel); border: 1px solid var(--line); }
+.m-zlbl { font-size: 9px; font-weight: 700; text-transform: uppercase; letter-spacing: .04em; color: var(--muted); padding: 0 3px 0 1px; }
+.m-btn { height: 23px; padding: 0 7px; border: 1px solid var(--line-2); border-radius: 3px; background: var(--surface); color: var(--text); font: 500 11px/1 var(--font-sans); cursor: pointer; display: inline-flex; align-items: center; gap: 4px; white-space: nowrap; }
+.m-btn.on { background: var(--accent-soft); border-color: var(--accent); color: var(--accent-ink); font-weight: 600; }
+.m-btn.pri { background: var(--accent); border-color: var(--accent); color: #FFF; font-weight: 600; }
+.m-btn.crit { background: var(--bad-soft); border-color: var(--bad); color: var(--bad-ink); font-weight: 600; }
+.m-in { height: 23px; padding: 0 6px; border: 1px solid var(--line-2); border-radius: 3px; background: var(--surface); color: var(--text); font: 400 11px/1 var(--font-sans); }
+.m-seg { display: inline-flex; border: 1px solid var(--line-2); border-radius: 3px; overflow: hidden; }
+.m-seg button { border: 0; border-right: 1px solid var(--line-2); border-radius: 0; height: 23px; }
+.m-seg button:last-child { border-right: 0; }
+.m-ctx { display: flex; flex-wrap: wrap; align-items: center; gap: 5px; height: 28px; padding: 0 8px; background: var(--accent-soft); border-bottom: 1px solid var(--accent); font-size: 11px; }
+.m-ctx b { color: var(--accent-ink); }
+.m-badge { display: inline-flex; padding: 0 4px; border-radius: 999px; background: var(--accent); color: #FFF; font-size: 8.5px; font-weight: 700; text-transform: uppercase; }
+/* Gantt & Table mocks — true 1:1 28px rows */
+.m-gantt { display: grid; grid-template-columns: 360px 1fr; min-height: 230px; font-size: 11px; }
+.m-gtbl { border-right: 2px solid var(--line-2); }
+.m-grow { display: grid; grid-template-columns: 44px 1fr 40px 58px 58px 46px; align-items: center; height: 28px; padding: 0 6px; border-bottom: 1px solid var(--line); }
+.m-grow.hd { background: var(--panel); font-weight: 600; color: var(--text-2); height: 24px; font-size: 10.5px; }
+.m-grow.wbs { background: #F3F4F6; font-weight: 700; color: var(--text); }
+.m-grow.sel { background: var(--accent-soft); }
+.m-gchart { position: relative; background: repeating-linear-gradient(90deg, transparent 0 41px, #F2F2F2 41px 42px); }
+.m-gscale { display: flex; height: 24px; background: var(--panel); border-bottom: 1px solid var(--line); font-size: 10px; font-weight: 600; color: var(--muted); }
+.m-gscale > span { flex: 1; padding: 4px 6px; border-right: 1px solid var(--line); }
+.m-gbar-row { position: relative; height: 28px; border-bottom: 1px solid var(--line); }
+.m-gbar { position: absolute; top: 8px; height: 12px; border-radius: 2px; background: var(--accent); }
+.m-gbar.crit { background: var(--bad); }
+.m-gbar.sum { top: 10px; height: 6px; background: #1E293B; border-radius: 1px; }
+.m-ddline { position: absolute; top: 24px; bottom: 0; left: 94px; width: 1.5px; background: var(--bad); z-index: 2; }
+.m-foot { display: flex; flex-wrap: nowrap; align-items: center; gap: 6px; height: 24px; padding: 0 8px; background: var(--panel); border-top: 1px solid var(--line); font-size: 10.5px; color: var(--text-2); overflow: hidden; }
+.m-stat { display: inline-flex; align-items: center; gap: 4px; height: 18px; padding: 0 6px; border-radius: 3px; border: 1px solid var(--line-2); background: var(--surface); font-weight: 600; font-size: 10.5px; color: var(--text); white-space: nowrap; }
+.m-stat.crit { border-color: var(--bad); background: var(--bad-soft); color: var(--bad-ink); }
+.m-stat.dd { border-color: var(--accent); background: var(--accent-soft); color: var(--accent-ink); }
+.m-tbl { width: 100%; border-collapse: collapse; font-size: 11px; }
+.m-tbl th { height: 26px; padding: 0 6px; text-align: left; background: var(--panel); border-bottom: 1px solid var(--line-2); color: var(--text-2); font-size: 10.5px; font-weight: 600; white-space: nowrap; }
+.m-tbl td { height: 28px; padding: 0 6px; border-bottom: 1px solid var(--line); white-space: nowrap; }
+.m-tbl tr.sel td { background: var(--accent-soft); }
+.m-tbl tr:hover td { background: var(--panel); }
+.m-tbl .num { text-align: right; }
+.m-tbl .crit { color: var(--bad-ink); font-weight: 600; }
+/* Inspector mock — true 280px Solvarium width & 24px inputs */
+.m-insp-wrap { display: grid; grid-template-columns: 1fr 280px; min-height: 340px; }
+.m-insp { border-left: 1px solid var(--line-2); background: var(--surface); display: flex; flex-direction: column; font-size: 11px; }
+.m-insp-hd { display: flex; align-items: center; justify-content: space-between; height: 28px; padding: 0 10px; background: var(--panel); border-bottom: 1px solid var(--line); font-weight: 700; font-size: 11px; }
+.m-sec { border-bottom: 1px solid var(--line); padding: 7px 10px; }
+.m-sec-h { font-size: 10px; font-weight: 700; text-transform: uppercase; letter-spacing: .04em; color: var(--text-2); margin: 0 0 5px; display: flex; align-items: center; justify-content: space-between; }
+.m-fld { display: grid; grid-template-columns: 82px 1fr; align-items: center; gap: 5px; margin-bottom: 4px; font-size: 11px; }
+.m-fld label { color: var(--muted); }
+.m-kv { display: grid; grid-template-columns: 1fr 1fr; gap: 4px; font-size: 11px; }
+.m-kv > div { padding: 3px 6px; background: var(--panel); border: 1px solid var(--line); border-radius: 3px; }
+.m-kv span { display: block; font-size: 9.5px; color: var(--muted); }
+.m-kv b { font-size: 11px; }
+.m-adv { padding: 6px 10px; background: var(--panel); border-top: 1px solid var(--line); display: flex; align-items: center; justify-content: space-between; font-size: 11px; font-weight: 600; color: var(--text-2); }
+/* Notes & Aside */
+.notes { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 8px; margin-top: 12px; }
+.note { padding: 8px 10px; border-radius: var(--radius-m); background: var(--navy); color: #F8FAFC; font-size: 11.5px; line-height: 1.4; }
+.note b { color: #FDE047; }
+.note.pn { background: var(--part-bg); color: var(--part-ink); border: 1px solid var(--part-bd); }
+.note.pn b { color: var(--part-ink); }
+.aside { padding: 14px 16px; background: var(--panel); display: flex; flex-direction: column; gap: 12px; }
+.card { background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius-m); padding: 10px 12px; }
+.card h3 { margin: 0 0 8px; font-size: 12px; font-weight: 700; text-transform: uppercase; letter-spacing: .04em; color: var(--text-2); }
+.card ul { margin: 0; padding-left: 16px; font-size: 12px; color: var(--text-2); }
+.card li { margin-bottom: 5px; }
+.st { padding: 8px; border: 1px solid var(--line); border-radius: var(--radius-s); margin-bottom: 8px; background: var(--panel); }
+.st-top { display: flex; align-items: center; gap: 6px; margin-bottom: 4px; }
+.sid { font: 700 11px/1 var(--font-mono); color: var(--navy); }
+.stat { font: 700 10px/1 var(--font-mono); padding: 2px 6px; border-radius: 3px; text-transform: uppercase; }
+.stat.new { background: var(--warn-bg); color: var(--warn-ink); border: 1px solid var(--warn-bd); }
+.stat.partial { background: var(--part-bg); color: var(--part-ink); border: 1px solid var(--part-bd); }
+.stat.built { background: var(--accent-soft); color: var(--accent-ink); }
+.stt { font-size: 12px; font-weight: 600; margin-bottom: 4px; }
+.tkt, .gap { font-size: 11px; color: var(--text-2); line-height: 1.45; }
+.tkt span, .gap span { display: block; margin-top: 2px; }
+.state { font-size: 11.5px; }
+.nav-bar { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; padding: 8px 20px; background: var(--navy); color: #FFF; font-size: 12px; }
+.nav-bar a { color: #CBD5E1; text-decoration: none; padding: 3px 8px; border-radius: 4px; }
+.nav-bar a:hover, .nav-bar a.cur { background: rgba(255,255,255,.15); color: #FFF; font-weight: 600; }
+.mob-shell { width: 390px; max-width: 100%; border: 2px solid var(--text-2); border-radius: 18px; overflow: hidden; background: var(--surface); margin: 12px auto 0; }
+.mob-wf { display: flex; gap: 6px; overflow-x: auto; padding: 8px; background: #F1F5F9; border-bottom: 1px solid var(--line-2); }
+.mob-wf .st-btn { min-width: 118px; min-height: 44px; flex: none; }
+
+.tiles { display: grid; grid-template-columns: repeat(4, 1fr); gap: 12px; padding: 16px 20px; }
+.tile { padding: 14px; border: 1px solid var(--line); border-radius: var(--radius-m); background: var(--panel); }
+.tile b { display: block; font-size: 22px; color: var(--navy); }
+.tile span { font-size: 12px; color: var(--muted); }
+.sum-tbl { width: calc(100% - 40px); margin: 0 20px 20px; border-collapse: collapse; font-size: 13px; }
+.sum-tbl th, .sum-tbl td { padding: 10px 12px; border: 1px solid var(--line); text-align: left; }
+.sum-tbl th { background: var(--panel); font-size: 11px; text-transform: uppercase; letter-spacing: .04em; color: var(--text-2); }
+.sum-tbl a { color: var(--accent-ink); font-weight: 600; text-decoration: none; }
+.sum-tbl a:hover { text-decoration: underline; }
+</style>
+</head>
+<body>
+<div class="board">
+  <nav class="nav-bar" aria-label="Core screens boards"><b>Solvarium · Round-2 Boards (Full Menubar + Toolbar + Workflow Bar)</b><a href="Main.dc.html" class="cur">Cover & Summary</a><a href="S06-planner-workflow-bar.dc.html" class="">S06 Workflow Bar (NEW)</a><a href="S01-gantt-toolbar-and-status.dc.html" class="">S01 Gantt</a><a href="S02-data-table-and-toolbar.dc.html" class="">S02 Data Table</a><a href="S03-activity-inspector.dc.html" class="">S03 Inspector</a><a href="S04-unified-status-and-mobile.dc.html" class="">S04 Status & Mobile</a><a href="S05-report-and-ribbon-clarity.dc.html" class="">S05 Report & Ribbon</a></nav>
+  <header class="b-head">
+    <h1><span class="b-id">COVER</span> Round-2 Owner Review: Classic Full Menubar + Toolbar + Planner Workflow Bar (S01–S06)</h1>
+    <div class="b-meta">
+      <span><b>Date:</b> 2026-12-18 (Round 2)</span>
+      <span><b>Format:</b> 100% Self-Contained HTML (all images inlined base64)</span>
+      <span><b>PR:</b> Draft #132 (docs only, 0 app code)</span>
+    </div>
+  </header>
+  <div class="tiles">
+    <div class="tile"><b>6</b><span>Self-Contained Boards (S01–S06)</span></div>
+    <div class="tile"><b>21</b><span>Feature Tickets (CSP01–CSP21)</span></div>
+    <div class="tile"><b>01 → 07</b><span>Spekin-Style Workflow Stages</span></div>
+    <div class="tile"><b>Full</b><span>Classic Menubar + Toolbar Kept</span></div>
+  </div>
+  <div style="padding:0 20px 14px;font-size:13px;color:var(--text-2)">
+    <b>Owner Decisions Reflected (Round 2):</b> (1) Added a 7-stage numbered <b>Planner Workflow Bar</b> (<code>ol.sp-stl</code> style from Spekin Milestonium) with live status lines that switches workspace tabs/selection in place; (2) Preserved the <b>classic full 10-menu desktop menubar (File..Help) + full labelled desktop toolbar</b> (aligned with <code>simplify-nav</code> Option E) above the workflow bar across all boards <code>S01</code>–<code>S06</code>; (3) Zero features hidden behind "More"; (4) Every board file is 100% self-contained with all images inlined as base64.
+  </div>
+  <table class="sum-tbl">
+    <thead><tr><th>Screen</th><th>Board (Self-Contained HTML)</th><th>Features</th><th>Recommended Option</th><th>One-Line Reason</th></tr></thead>
+    <tbody>
+      <tr><td><b>S06</b></td><td><a href="S06-planner-workflow-bar.dc.html">Planner Workflow Bar (01..07, 1440 &amp; 390px) + Old/New UI Toggle</a></td><td>CSP18–CSP21</td><td><b>Option A: Full-Width Numbered Stages (ol.sp-stl)</b></td><td>Gives planners an unmistakable 01->07 roadmap with live status lines at true 1:1 scale directly below the classic full menubar + toolbar + Old/New UI switcher.</td></tr>
+      <tr><td><b>S01</b></td><td><a href="S01-gantt-toolbar-and-status.dc.html">Gantt View: Full Chrome + Grouped Zones + Track (S2)</a></td><td>CSP01–CSP04, CSP15</td><td><b>Option A: Grouped Labelled Zones + Track</b></td><td>Keeps every Gantt tool + Baseline/Update Progress/Look-Ahead visible in 28 px labelled zones under the full menubar + workflow bar.</td></tr>
+      <tr><td><b>S02</b></td><td><a href="S02-data-table-and-toolbar.dc.html">Activity Table (Data Tab)</a></td><td>CSP05–CSP08</td><td><b>Option A: Single-Row Toolbar + 32 px Rows</b></td><td>Collapses 97 px of wrapped Data controls into one 36 px bar and raises row height from 25 px to 32 px while keeping PERT &amp; Crash 1 click away.</td></tr>
+      <tr><td><b>S03</b></td><td><a href="S03-activity-inspector.dc.html">Activity Inspector (U04)</a></td><td>CSP09–CSP12</td><td><b>Option A: 5 Named Sections + Counted Advanced</b></td><td>Merges 10 fragmented/duplicate cards into Overview/Dates/Relationships/Resources/Progress plus a counted Advanced disclosure.</td></tr>
+      <tr><td><b>S04</b></td><td><a href="S04-unified-status-and-mobile.dc.html">Unified Status Bar &amp; Mobile (390×844)</a></td><td>CSP13–CSP14</td><td><b>Option A: 3-Metric Persistent Status Strip</b></td><td>Shows Data Date, Project Finish, and Critical Count identically on Gantt &amp; Data with 0 overflow on 390×844 mobile.</td></tr>
+      <tr><td><b>S05</b></td><td><a href="S05-report-and-ribbon-clarity.dc.html">Report Tab Fold (S5) &amp; Classic Menubar / SolvaHealth (S6)</a></td><td>CSP16–CSP17</td><td><b>Option A: 2-Column Report + Classic Menubar</b></td><td>Brings Recent Exports above the fold beside Export actions and defines Schedule Health (SolvaHealth / DCMA 14-pt) inline.</td></tr>
+    </tbody>
+  </table>
+</div>
+</body>
+</html>
