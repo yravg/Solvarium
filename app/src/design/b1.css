@@ -194,7 +194,7 @@ input[type="text"], input[type="search"], input[type="number"], input[type="date
 .ws-status > .it { flex: 0 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .ws-status > .xtra { flex: none; } /* the bell and the calculation light always stay */
 @media (max-width: 1699px) { .ws-status .xtra > [data-testid="ws-sb-class"] { display: none; } }
-@media (max-width: 1499px) { .ws-status .ver, .ws-status > [data-testid="ws-sb-date"] { display: none; } }
+@media (max-width: 1499px) { .ws-status .ver { display: none; } }
 .ws-status .hdr-meta { flex: 0 1 auto; min-width: 0; overflow: hidden; display: flex; align-items: center; gap: 0; height: 100%; margin: 0; border-right: 1px solid var(--line); }
 .ws-status .hdr-meta .st.tchip:not(:has(.stages)) { display: none; } /* the same text as the engine cell; run stages still show */
 .ws-status .hdr-meta .tchip, .ws-status .hdr-meta .kpi-date { height: 100%; padding: 0 8px; border: 0; border-radius: 0; background: transparent; color: var(--muted); font: 400 11px/16px var(--font-sans); }

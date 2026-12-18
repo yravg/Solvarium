@@ -51,7 +51,7 @@ html {
   @media (max-width: 2099px) { .ws-status .ver, .ws-status .xtra > [data-testid="ws-sb-class"], .ws-status .hdr-meta [data-testid="calc-stamp"] { display: none; } }
   @media (max-width: 1599px) { .ws-status > [data-testid="ws-sb-shown"] { display: none; } }
   @media (max-width: 1399px) { .ws-status > [data-testid="ws-sb-sel"] { display: none; } }
-  @media (max-width: 1299px) { .ws-status > [data-testid="ws-sb-date"] { display: none; } }
+  @media (max-width: 767px) { .ws-status > [data-testid="ws-sb-date"] { display: none; } }
   @media (max-width: 1199px) { .ws-status > [data-testid="ws-sb-engine"], .ws-status .hdr-meta { display: none; } }
 
   /* Unsaved note: a quiet line, not a warning, because nothing went wrong */
