@@ -1,0 +1,688 @@
+[
+  {
+    "board": "S01-f222-vbp-sdpm-lifecycle.dc.html",
+    "hash": "73ca952b2cb4fb35",
+    "screen": "S01",
+    "features": [
+      "SDV01",
+      "SDV02",
+      "SDV03",
+      "SDV04",
+      "SDV06",
+      "SDV07",
+      "SDV08",
+      "SDV09",
+      "SDV10",
+      "SDV11",
+      "SDV12",
+      "SDV13",
+      "SDV14"
+    ],
+    "markers": [
+      {
+        "kind": "NEW",
+        "feature": "SDV08",
+        "badge": "NEW · SDV08 · TENDER 3-SCENARIO VBP BID BUILDER"
+      },
+      {
+        "kind": "NEW",
+        "feature": "SDV02",
+        "badge": "NEW · SDV02 · AUTO-HYDRATED VALUE DRIVERS (.SLV)"
+      },
+      {
+        "kind": "NEW",
+        "feature": "SDV09",
+        "badge": "NEW · SDV09 · FIXED SDPM TARGETS & CONTRACT Vd BINDING"
+      },
+      {
+        "kind": "NEW",
+        "feature": "SDV07",
+        "badge": "NEW · SDV07 · PERMANENT F222 & SIMPLE TAB"
+      },
+      {
+        "kind": "NEW",
+        "feature": "SDV14",
+        "badge": "NEW · SDV14 · STAGE-GATE AUDIT TRAIL"
+      },
+      {
+        "kind": "NEW",
+        "feature": "SDV10",
+        "badge": "NEW · SDV10 · SDPM FEVER CHART"
+      },
+      {
+        "kind": "NEW",
+        "feature": "SDV03",
+        "badge": "NEW · SDV03 · NPV PROBABILITY CURVE"
+      },
+      {
+        "kind": "NEW",
+        "feature": "SDV01",
+        "badge": "NEW · SDV01 · VALUE CREATION NEEDLE"
+      },
+      {
+        "kind": "NEW",
+        "feature": "SDV10",
+        "badge": "NEW · SDV10 · PERIOD-OVER-PERIOD SUCCESS PROBABILITY & E[V] TREND"
+      },
+      {
+        "kind": "NEW",
+        "feature": "SDV04",
+        "badge": "NEW · SDV04 · CRITICAL VALUE PATH RANKING (ΔVi = pDRAGi × Vd)"
+      },
+      {
+        "kind": "NEW",
+        "feature": "SDV11",
+        "badge": "NEW · SDV11 · COUNTERFACTUAL RECOVERY BRANCHES (PROPOSE-ONLY)"
+      },
+      {
+        "kind": "NEW",
+        "feature": "SDV12",
+        "badge": "NEW · SDV12 · SUBSYSTEM TURNOVER & COD VALUE-AT-STAKE GATE"
+      },
+      {
+        "kind": "NEW",
+        "feature": "SDV13",
+        "badge": "NEW · SDV13 · LIFECYCLE VALUE BRIDGE & CITED HANDOVER DOSSIER"
+      }
+    ],
+    "tickets": [
+      {
+        "id": "SDV01",
+        "source": "VS-1",
+        "status": "new",
+        "summary": "Pure deterministic Project Value Function V(π) with Client, Contractor, and Joint projections.",
+        "location": "app/src/analysis/value/valueFunction.js",
+        "does": "Compute V(π), VI(π), Client/Contractor/Joint projections, and Value Creation/Destruction terms",
+        "blockedBy": "None",
+        "accept": "Hand-computed tests pass within 1e-6; 0 clocks or Math.random.",
+        "exists": "",
+        "missing": ""
+      },
+      {
+        "id": "SDV02",
+        "source": "VS-1",
+        "status": "new",
+        "summary": "Auto-hydrate valueSpec & Vd ($/day) from F32/F73 NPV, dayCost, F189 LDs, and F63 targets into .slv.",
+        "location": "valueFunction.js + solvarium-core ext.F222",
+        "does": "Populate value parameters from open project and round-trip through SLV1",
+        "blockedBy": "None",
+        "accept": "Opening F73/F189 project hydrates Vd; .slv round-trip lossless.",
+        "exists": "",
+        "missing": ""
+      },
+      {
+        "id": "SDV03",
+        "source": "VS-1",
+        "status": "new",
+        "summary": "Project Value (NPV) P50/P80 distribution & Risk-Adjusted E[V] over 3-Scenarios and Monte Carlo.",
+        "location": "valueFunction.js + mc.js + riskTargets.js",
+        "does": "Evaluate E[V], P50[V], P80[V], P(T<=T*), and Value Creation needle",
+        "blockedBy": "None",
+        "accept": "Deterministic for fixed seed on A20 and Corridor 5-Update Series.",
+        "exists": "",
+        "missing": ""
+      },
+      {
+        "id": "SDV04",
+        "source": "VS-1",
+        "status": "new",
+        "summary": "5-Step Activity Value Impact pipeline: DRAG_i -> CI_i -> pDRAG_i = CI_i * DRAG_i -> Vd -> ΔVi = pDRAG_i * Vd.",
+        "location": "app/src/analysis/value/valueFunction.js",
+        "does": "Rank Critical Value Path activities by expected dollar impact ΔVi",
+        "blockedBy": "None",
+        "accept": "Matches Solar VBP Golden ($250k/d: 10d*0.70=$1.75M, 5d*0.20=$250k).",
+        "exists": "",
+        "missing": ""
+      },
+      {
+        "id": "SDV06",
+        "source": "VS-1",
+        "status": "new",
+        "summary": "Client / Contractor / Joint projection switcher & VBP preset profiles with Vd tornado.",
+        "location": "F222Window.jsx + valueFunction.js",
+        "does": "Switch stakeholder projections in <50ms over one shared model",
+        "blockedBy": "None",
+        "accept": "All 3 lenses reconcile identically to Joint economic surplus.",
+        "exists": "",
+        "missing": ""
+      },
+      {
+        "id": "SDV07",
+        "source": "VS-2",
+        "status": "new",
+        "summary": "Register permanent screen F222 (Value & SDPM) in catalog.js, fid-lock.json, and Simple extra tabs.",
+        "location": "catalog.js, fid-lock.json, F222.js, simpleMode.js",
+        "does": "Mount F222 in Full workspace and optional Simple tab",
+        "blockedBy": "None",
+        "accept": "test-fid-lock.mjs, test:registry, and test-simple-mode.mjs pass.",
+        "exists": "",
+        "missing": ""
+      },
+      {
+        "id": "SDV08",
+        "source": "VS-2",
+        "status": "new",
+        "summary": "Stage 1 Tendering & VBP Bid builder: 3-scenario uncertainty, P75 time/cost reserves, and Client/Builder bid card.",
+        "location": "F222Window.jsx (Stage 1)",
+        "does": "Price contingency reserves and expected bid value from required confidence q",
+        "blockedBy": "None",
+        "accept": "A20 q=70% yields exact 23.05d target and 4.05d reserve.",
+        "exists": "",
+        "missing": ""
+      },
+      {
+        "id": "SDV09",
+        "source": "VS-2",
+        "status": "new",
+        "summary": "Stage 2 Contract Baseline & SDPM Target Lock binding fixed targets, Critical Schedule, and Vd.",
+        "location": "F222Window.jsx (Stage 2) + riskTargets.js",
+        "does": "Freeze project/WBS targets and stamp backward Critical Schedule",
+        "blockedBy": "None",
+        "accept": "Targets freeze at dataDate with 1-step Undo.",
+        "exists": "",
+        "missing": ""
+      },
+      {
+        "id": "SDV10",
+        "source": "VS-3",
+        "status": "new",
+        "summary": "Stage 3 SVG SDPM Fever Chart, NPV Probability Curve, and Value Creation/Destruction Gauge.",
+        "location": "F222Window.jsx (Stage 3)",
+        "does": "Plot % scope vs % buffer consumed and period E[V] trend",
+        "blockedBy": "None",
+        "accept": "Corridor 5-Update Series plots all 5 points accurately.",
+        "exists": "",
+        "missing": ""
+      },
+      {
+        "id": "SDV11",
+        "source": "VS-4",
+        "status": "new",
+        "summary": "Stage 4 pDRAG × Vd & RL What-If recovery generator producing audited non-mutating branches.",
+        "location": "F222Window.jsx (Stage 4)",
+        "does": "Rank crash, shift, and rcpsp-rl recovery options by net ΔE[V]",
+        "blockedBy": "None",
+        "accept": "All generated branches pass auditSchedule and preserve ADR 0004.",
+        "exists": "",
+        "missing": ""
+      },
+      {
+        "id": "SDV12",
+        "source": "VS-5",
+        "status": "new",
+        "summary": "Stage 5 Commissioning, COD & RFSU readiness gate with subsystem pDRAG blockers and LD exposure.",
+        "location": "F222Window.jsx (Stage 5) + exposure.js",
+        "does": "Track subsystem turnover blockers and COD value-at-stake",
+        "blockedBy": "None",
+        "accept": "Lists exact driving predecessors, buffer hours, and gate status.",
+        "exists": "",
+        "missing": ""
+      },
+      {
+        "id": "SDV13",
+        "source": "VS-5",
+        "status": "new",
+        "summary": "Stage 6 Lifecycle Value Bridge, Entitlement split, and engine-cited Handover Dossier export.",
+        "location": "F222Window.jsx (Stage 6) + handover.js",
+        "does": "Export Tender->Baseline->Final value attribution with [n] citations",
+        "blockedBy": "None",
+        "accept": "Zero uncited numbers in exported dossier.",
+        "exists": "",
+        "missing": ""
+      },
+      {
+        "id": "SDV14",
+        "source": "VS-2",
+        "status": "new",
+        "summary": "Interactive 6-Stage Lifecycle Gate Rail persisted in api.prefs(F222) and logged in F160.",
+        "location": "F222Window.jsx",
+        "does": "Navigate stages 1..6 via real DOM clicks and log gate locks",
+        "blockedBy": "None",
+        "accept": "Stage selection persists per project with 0 URL-only shortcuts.",
+        "exists": "",
+        "missing": ""
+      }
+    ],
+    "states": [
+      {
+        "state": "s1_tender",
+        "entry": "Click Project > Value & SDPM (F222) > click Stage 1 Tender VBP pill",
+        "data": "app/src/workspace/logic/riskTargets.js (A20 & Solar VBP Golden)"
+      },
+      {
+        "state": "s2_baseline",
+        "entry": "Click Project > Value & SDPM (F222) > click Stage 2 Baseline Lock pill",
+        "data": "app/src/workspace/logic/riskTargets.js (fixTargets & criticalSchedule)"
+      },
+      {
+        "state": "s3_fever",
+        "entry": "Click Project > Value & SDPM (F222) > click Stage 3 Fever & NPV pill",
+        "data": "app/public/uploads/solvarium-demo/corridor_5.json (5-Update Series)"
+      },
+      {
+        "state": "s4_recovery",
+        "entry": "Click Project > Value & SDPM (F222) > click Stage 4 pDRAG & RL pill",
+        "data": "Solar VBP Golden & Riverside Depot (computeActivityValueImpact)"
+      },
+      {
+        "state": "s5_rfsu",
+        "entry": "Click Project > Value & SDPM (F222) > click Stage 5 COD / RFSU pill",
+        "data": "app/src/analysis/contract/exposure.js (COD & RFSU Milestones)"
+      },
+      {
+        "state": "s6_handover",
+        "entry": "Click Project > Value & SDPM (F222) > click Stage 6 Handover pill",
+        "data": "app/src/analysis/drafts/handover.js (handoverDraft + valueFunction)"
+      }
+    ],
+    "controls": [
+      {
+        "does": "Switch Client, Contractor, or Joint projection lens",
+        "feature": "SDV06"
+      },
+      {
+        "does": "Select Value Function preset profile",
+        "feature": "SDV06"
+      },
+      {
+        "does": "Lock tender P75 targets as contract baseline",
+        "feature": "SDV09"
+      },
+      {
+        "does": "Stamp backward critical schedule FNLT targets",
+        "feature": "SDV09"
+      },
+      {
+        "does": "Freeze fixed SDPM targets and Vd in SLV1 baseline",
+        "feature": "SDV09"
+      },
+      {
+        "does": "Recreate SDPM probability and E[V] trends across versions",
+        "feature": "SDV10"
+      },
+      {
+        "does": "Launch Stage 4 pDRAG × Vd recovery generator",
+        "feature": "SDV11"
+      },
+      {
+        "does": "Compute 5-step DRAG, CI, pDRAG, Vd, and ΔVi table",
+        "feature": "SDV04"
+      },
+      {
+        "does": "Generate audited value-maximizing recovery branches",
+        "feature": "SDV11"
+      },
+      {
+        "does": "Audit RFSU subsystem blockers and COD value exposure",
+        "feature": "SDV12"
+      },
+      {
+        "does": "Export fully cited Handover and Value Close-Out Dossier",
+        "feature": "SDV13"
+      }
+    ],
+    "later": []
+  },
+  {
+    "board": "S02-whatif-pdrag-pareto.dc.html",
+    "hash": "7a5a33f25898c719",
+    "screen": "S02",
+    "features": [
+      "SDV05",
+      "SDV15",
+      "SDV16",
+      "SDV17"
+    ],
+    "markers": [
+      {
+        "kind": "PARTIAL",
+        "feature": "SDV15",
+        "badge": "PARTIAL · SDV15 · SCENARIO VALUE, PROBABILITY & 6-BAR WATERFALL"
+      },
+      {
+        "kind": "NEW",
+        "feature": "SDV05",
+        "badge": "NEW · SDV05 · 6-BAR ADDITIVE ΔV WATERFALL (B1 VS B0)"
+      },
+      {
+        "kind": "NEW",
+        "feature": "SDV17",
+        "badge": "NEW · SDV17 · WHY ΔV? TOP ACTIVITY DRIVERS"
+      },
+      {
+        "kind": "PARTIAL",
+        "feature": "SDV16",
+        "badge": "PARTIAL · SDV16 · F192 VALUE-CONFIDENCE PARETO FRONTIER"
+      },
+      {
+        "kind": "NEW",
+        "feature": "SDV05",
+        "badge": "NEW · SDV05 · CERTIFIED RUST/WASM & JS RCPSP-RL POLICY ADAPTER"
+      }
+    ],
+    "tickets": [
+      {
+        "id": "SDV05",
+        "source": "VS-4",
+        "status": "new",
+        "summary": "Option-gated Value Optimizer (optimizeValue + rcpsp-rl) maximizing E[V] with strict auditSchedule certificate.",
+        "location": "solvarium-rcpsp/src/rl.rs, engine/rcpspRl.js, optimize/objective.js",
+        "does": "Search priority orders and crash options for max E[V] without touching default AIRL",
+        "blockedBy": "None",
+        "accept": "audit.ok === true on all outputs; test:airl-clash 100% green.",
+        "exists": "",
+        "missing": ""
+      },
+      {
+        "id": "SDV15",
+        "source": "VS-4",
+        "status": "partial",
+        "summary": "E[V], ΔV, P(Target), and 6-bar Value Creation/Destruction waterfall in F80 & F208.",
+        "location": "F80Window.jsx, F208Window.jsx, SimpleCompare.jsx",
+        "does": "Display exact value delta and 6-term waterfall across scenarios",
+        "blockedBy": "None",
+        "accept": "6 waterfall bars sum identically to ΔV.",
+        "exists": "F80 and F208 compare finish dates, float, and raw cost",
+        "missing": "Unified E[V] & P(Target) columns and 6-bar additive ΔV waterfall"
+      },
+      {
+        "id": "SDV16",
+        "source": "VS-4",
+        "status": "partial",
+        "summary": "Add Expected Project Value E[V], SDPM Success Prob (%), and pDRAG axes to F192 Optimize scatter.",
+        "location": "app/src/workspace/windows/F192Window.jsx",
+        "does": "Plot and highlight Pareto-optimal value-vs-confidence solutions",
+        "blockedBy": "None",
+        "accept": "Selecting E[V] & P(Target) axes renders with 0 pageerrors.",
+        "exists": "F192 plots duration, cost, crew peak, and idle days",
+        "missing": "E[V], SDPM Success Prob (%), and pDRAG axes with Value-Confidence Pareto highlight"
+      },
+      {
+        "id": "SDV17",
+        "source": "VS-4",
+        "status": "new",
+        "summary": "Counterfactual \"Why ΔV?\" top-5 causal activity attribution table between any two branches.",
+        "location": "valueFunction.js + F80Window.jsx",
+        "does": "Attribute branch ΔV to per-activity ΔpDRAG, LD shift, and crash cost",
+        "blockedBy": "None",
+        "accept": "Top drivers match diffProjectValue deterministically.",
+        "exists": "",
+        "missing": ""
+      }
+    ],
+    "states": [
+      {
+        "state": "before",
+        "entry": "Click Tools > Scenarios (F80) on open project",
+        "data": "Riverside Depot (buildConstruction)"
+      },
+      {
+        "state": "after",
+        "entry": "Click Tools > Scenarios (F80) > select R1 RL + Crash Branch > open Value Waterfall",
+        "data": "Riverside Depot + Solar VBP Golden scenarios"
+      },
+      {
+        "state": "pareto",
+        "entry": "Click Tools > Optimize (F192) > set X = SDPM Success Prob (%) and Y = Expected Value E[V]",
+        "data": "F192 solution pool (36 audited plans)"
+      },
+      {
+        "state": "rl_opt",
+        "entry": "Click Tools > Optimize (F192) > choose Engine: rcpsp-rl (Value Policy) > click Run",
+        "data": "level-60.json & PSPLIB j301_1"
+      }
+    ],
+    "controls": [
+      {
+        "does": "Run option-gated rcpsp-rl value optimizer",
+        "feature": "SDV05"
+      },
+      {
+        "does": "Inspect top 5 activities driving ΔV",
+        "feature": "SDV17"
+      },
+      {
+        "does": "Stage selected What-If branch as T1 proposal",
+        "feature": "SDV15"
+      },
+      {
+        "does": "Switch F192 axes to E[V] vs SDPM Success Probability",
+        "feature": "SDV16"
+      },
+      {
+        "does": "Run option-gated rcpsp-rl solver certified by verify()",
+        "feature": "SDV05"
+      }
+    ],
+    "later": []
+  },
+  {
+    "board": "S03-p6bp-inspector-pdrag-strip.dc.html",
+    "hash": "4a118938501defe2",
+    "screen": "S03",
+    "features": [
+      "SDV18",
+      "SDV19"
+    ],
+    "markers": [
+      {
+        "kind": "PARTIAL",
+        "feature": "SDV18",
+        "badge": "PARTIAL · SDV18 · P6BP DOCKED ACTIVITY VALUE & BUFFER STRIP"
+      },
+      {
+        "kind": "PARTIAL",
+        "feature": "SDV19",
+        "badge": "PARTIAL · SDV19 · U04 INSPECTOR VBP & ACCELERATION ROI CARD"
+      }
+    ],
+    "tickets": [
+      {
+        "id": "SDV18",
+        "source": "VS-6",
+        "status": "partial",
+        "summary": "Optional Value & pDRAG tab inside P6BP bottom switcher (closed by default).",
+        "location": "app/src/workspace/p6bp/",
+        "does": "Show live activity VBP metrics when opened by user while staying closed on boot",
+        "blockedBy": "None",
+        "accept": "Closed on boot; updates live on Gantt selection with 0 pageerrors.",
+        "exists": "P6BP hosts Details, Trace Logic, Usage, Activity Table, and Gantt tabs",
+        "missing": "Dedicated Value & pDRAG tab showing DRAG, CI, pDRAG, Vd, ΔVi, and SDPM buffer share"
+      },
+      {
+        "id": "SDV19",
+        "source": "VS-6",
+        "status": "partial",
+        "summary": "U04 Right-Inspector VBP quick card with 1-click -1d Acceleration dry-run preview.",
+        "location": "app/src/workspace/shell/",
+        "does": "Compute marginal value payoff and fork preview card on click",
+        "blockedBy": "None",
+        "accept": "Clicking Test -1d Crash stages preview without mutating api.project().",
+        "exists": "U04 inspects basic activity dates, float, and predecessors",
+        "missing": "pDRAG × Vd value card and non-mutating -1d crash What-If trigger"
+      }
+    ],
+    "states": [
+      {
+        "state": "before",
+        "entry": "Open main Activity Gantt view (bottom pane closed by default)",
+        "data": "Riverside Depot (buildConstruction)"
+      },
+      {
+        "state": "after",
+        "entry": "Click View > Bottom Panel > select Value & pDRAG tab > click activity ACT-A on Gantt",
+        "data": "Solar VBP Golden / Riverside Depot"
+      },
+      {
+        "state": "inspector",
+        "entry": "Click U04 Right Inspector icon > click activity ACT-A on Gantt",
+        "data": "Solar VBP Golden / Riverside Depot"
+      }
+    ],
+    "controls": [
+      {
+        "does": "Toggle P6BP Value and pDRAG bottom pane",
+        "feature": "SDV18"
+      },
+      {
+        "does": "Preview 1-day acceleration What-If on selected activity",
+        "feature": "SDV19"
+      },
+      {
+        "does": "Fork -1d crash preview into Skedy / F80 without mutating schedule",
+        "feature": "SDV19"
+      }
+    ],
+    "later": []
+  },
+  {
+    "board": "S04-skedy-value-copilot-mcp.dc.html",
+    "hash": "82b55c56f1222131",
+    "screen": "S04",
+    "features": [
+      "SDV20",
+      "SDV21",
+      "SDV22",
+      "SDV23",
+      "SDV24"
+    ],
+    "markers": [
+      {
+        "kind": "PARTIAL",
+        "feature": "SDV20",
+        "badge": "PARTIAL · SDV20 · DETERMINISTIC VALUE IMPACT STRIP ON SKEDY T1 CARDS"
+      },
+      {
+        "kind": "NEW",
+        "feature": "SDV21",
+        "badge": "NEW · SDV21 · NON-MUTATING FORK TO F80 / F222 WHAT-IF"
+      },
+      {
+        "kind": "NEW",
+        "feature": "SDV22",
+        "badge": "NEW · SDV22 · SDPM_VALUE_PLAYBOOKS (KEEPING SIMPLE_PLAYBOOKS === 6)"
+      },
+      {
+        "kind": "NEW",
+        "feature": "SDV23",
+        "badge": "NEW · SDV23 · SOLV.VALUE.* & SOLV.SDPM.* MCP/CLI"
+      },
+      {
+        "kind": "NEW",
+        "feature": "SDV24",
+        "badge": "NEW · SDV24 · RATCHET & RLVR TRAINING PARITY"
+      }
+    ],
+    "tickets": [
+      {
+        "id": "SDV20",
+        "source": "VS-7",
+        "status": "partial",
+        "summary": "Deterministic Value Impact Strip (ΔE[V], ΔP(Target), ΔBuffer %, Value Creation badge) on Skedy T1 cards.",
+        "location": "AgentTab.jsx, SimpleChatPane.jsx",
+        "does": "Attach deterministic valueFunction deltas to every T1 proposal card",
+        "blockedBy": "None",
+        "accept": "All card figures come from engine; Accept/Undo atomic.",
+        "exists": "Skedy proposal cards show edit count and finish delta in working days",
+        "missing": "Engine-computed ΔE[V], ΔP(Target), buffer delta, and Value Creation/Destruction badge"
+      },
+      {
+        "id": "SDV21",
+        "source": "VS-7",
+        "status": "new",
+        "summary": "One-click \"Fork as What-If\" action on Skedy proposal cards saving to F80 / F222.",
+        "location": "AgentTab.jsx, SimpleChatPane.jsx, F80 store",
+        "does": "Save proposed schedule branch without mutating active project",
+        "blockedBy": "None",
+        "accept": "Fork creates F80 scenario with identical E[V]; api.project() unchanged.",
+        "exists": "",
+        "missing": ""
+      },
+      {
+        "id": "SDV22",
+        "source": "VS-7",
+        "status": "new",
+        "summary": "Export 6 lifecycle SDPM_VALUE_PLAYBOOKS in simplePlaybooks.js keeping SIMPLE_PLAYBOOKS.length === 6.",
+        "location": "app/src/agent/simplePlaybooks.js",
+        "does": "Provide 1-click Tender-to-Handover VBP playbooks offline and online",
+        "blockedBy": "None",
+        "accept": "test-simple-workbench.mjs green (SIMPLE_PLAYBOOKS === 6).",
+        "exists": "",
+        "missing": ""
+      },
+      {
+        "id": "SDV23",
+        "source": "VS-7",
+        "status": "new",
+        "summary": "Expose solv.value.{evaluate,pdrag,whatif_rank} and solv.sdpm.fever_status MCP/CLI tools.",
+        "location": "server/bridge/ + F173",
+        "does": "Give external MCP agents and local Qwen4 exact VBP & SDPM tools",
+        "blockedBy": "None",
+        "accept": "test:mcp and test:bridge verify all 4 tools.",
+        "exists": "",
+        "missing": ""
+      },
+      {
+        "id": "SDV24",
+        "source": "VS-7",
+        "status": "new",
+        "summary": "Full Solvarium ratchet compliance (JSX literals, CSS tokens, comment cap, safe catch, i18n, privacy).",
+        "location": "app/src/** + app/scripts/**",
+        "does": "Keep every repo ratchet and AIRL baseline 100% green",
+        "blockedBy": "None",
+        "accept": "0 new failures across gate.mjs, test:rules, test:jsx-literals, test:airl-clash.",
+        "exists": "",
+        "missing": ""
+      }
+    ],
+    "states": [
+      {
+        "state": "before",
+        "entry": "Click Solvarium > Agents & MCP (F173) or open Skedy chat pane",
+        "data": "server/bridge/p6CrudTools.mjs"
+      },
+      {
+        "state": "after",
+        "entry": "Open Skedy Chat > run Maximize Value What-If > inspect T1 Proposal Value Strip",
+        "data": "Riverside Depot & Solar VBP Golden"
+      },
+      {
+        "state": "playbooks",
+        "entry": "Open Simple Mode or Skedy Chat > click Lifecycle Value Playbooks drawer",
+        "data": "app/src/agent/simplePlaybooks.js (SDPM_VALUE_PLAYBOOKS)"
+      },
+      {
+        "state": "mcp",
+        "entry": "Click Solvarium > Agents & MCP (F173) > inspect solv.value.* & Ratchet Suite",
+        "data": "server/bridge/ + tools/rl/rlvr_dataset.jsonl"
+      }
+    ],
+    "controls": [
+      {
+        "does": "Fork Skedy proposal into F80 Scenarios without mutating live project",
+        "feature": "SDV21"
+      },
+      {
+        "does": "Reject proposal leaving schedule unchanged",
+        "feature": "SDV20"
+      },
+      {
+        "does": "Accept proposal atomically with 1-step Undo",
+        "feature": "SDV20"
+      },
+      {
+        "does": "Run selected deterministic SDPM Value Playbook",
+        "feature": "SDV22"
+      },
+      {
+        "does": "Execute solv.value.pdrag MCP dry-run check",
+        "feature": "SDV23"
+      },
+      {
+        "does": "Verify all Solvarium code and UI ratchet gates",
+        "feature": "SDV24"
+      }
+    ],
+    "later": []
+  }
+]

@@ -1,0 +1,92 @@
+{
+  "version": 3,
+  "title": "Value-Based Planning (One Project Value Function) & Full-Lifecycle SDPM",
+  "launch": {
+    "view": "canvas"
+  },
+  "pages": [
+    {
+      "id": "sdpm-value-planning",
+      "title": "VBP & Full-Lifecycle SDPM (S01..S04)",
+      "boards": [
+        "Main.dc.html",
+        "Index.dc.html",
+        "S01-f222-vbp-sdpm-lifecycle.dc.html",
+        "S02-whatif-pdrag-pareto.dc.html",
+        "S03-p6bp-inspector-pdrag-strip.dc.html",
+        "S04-skedy-value-copilot-mcp.dc.html"
+      ]
+    }
+  ],
+  "boards": {
+    "Main.dc.html": {
+      "x": 0,
+      "y": 0,
+      "w": 1640,
+      "h": 1440,
+      "title": "Main · VBP & Full-Lifecycle SDPM Cover"
+    },
+    "Index.dc.html": {
+      "x": 1720,
+      "y": 0,
+      "w": 1640,
+      "h": 1760,
+      "title": "Index · 24-Feature Coverage Matrix"
+    },
+    "S01-f222-vbp-sdpm-lifecycle.dc.html": {
+      "x": 0,
+      "y": 2080,
+      "w": 1640,
+      "h": 2140,
+      "title": "S01 · F222 (New Permanent Screen) · Value & SDPM Lifecycle Workbench (F222): One Value Function Across Tender to Handover"
+    },
+    "S02-whatif-pdrag-pareto.dc.html": {
+      "x": 1720,
+      "y": 2080,
+      "w": 1640,
+      "h": 1960,
+      "title": "S02 · F80 / F192 / F208 · Counterfactual What-If Value Studio & Option-Gated RL Value Optimizer"
+    },
+    "S03-p6bp-inspector-pdrag-strip.dc.html": {
+      "x": 0,
+      "y": 4320,
+      "w": 1640,
+      "h": 1860,
+      "title": "S03 · P6BP / U04 Inspector · Docked P6BP Value & pDRAG Strip + U04 Right-Inspector Activity Value Card"
+    },
+    "S04-skedy-value-copilot-mcp.dc.html": {
+      "x": 1720,
+      "y": 4320,
+      "w": 1640,
+      "h": 2020,
+      "title": "S04 · Skedy / Simple / F173 · Skedy Value Copilot, 6-Stage SDPM Playbooks & Deterministic MCP Tools"
+    }
+  },
+  "order": [
+    "Main.dc.html",
+    "Index.dc.html",
+    "S01-f222-vbp-sdpm-lifecycle.dc.html",
+    "S02-whatif-pdrag-pareto.dc.html",
+    "S03-p6bp-inspector-pdrag-strip.dc.html",
+    "S04-skedy-value-copilot-mcp.dc.html"
+  ],
+  "notes": {
+    "n-cover": {
+      "x": 0,
+      "y": -140,
+      "text": "Solvarium Value-Based Planning & Full-Lifecycle SDPM (Spekin Stage 2 Canvas)",
+      "kind": "title1",
+      "maxW": 1640
+    },
+    "n-boards": {
+      "x": 0,
+      "y": 1960,
+      "text": "Buildable Boards S01..S04 (F222, F80/F192/F208, P6BP/U04, Skedy/MCP)",
+      "kind": "title1",
+      "maxW": 2400
+    }
+  },
+  "designSystems": [
+    "app/src/design/b1.css"
+  ]
+}

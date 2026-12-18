@@ -1,0 +1,361 @@
+"""Pillar 3: Deterministic Reward Grader for Solvarium RLVR / Dr. GRPO / DAPO.
+
+Grades LLM completions across 5 deterministic Solvarium task families:
+  1. `priority_order`      - Composite priority-rule weights graded by live Serial SGS + certificate
+  2. `bottleneck_triage`   - Scarcity/overload bottleneck identification + engine routing
+  3. `mcp_tool_call`       - Option-gated `solv.*` MCP / `solvarium-changes/1` proposal synthesis (ADR 0003 & 0004)
+  4. `what_if_value_rank`  - Multi-branch What-If ranking under One Project Value Function V(pi)
+  5. `sdpm_lifecycle_gate` - Full-lifecycle SDPM Fever-Chart buffer & stage-gate decisions
+
+Zero LLM-as-a-judge noise; 100% deterministic mathematical verification.
+"""
+
+from __future__ import annotations
+
+import json
+from dataclasses import dataclass
+from pathlib import Path
+from typing import Any, Dict, List, Optional, Tuple
+
+import numpy as np
+
+from solvarium_rcpsp_env import (
+    Activity,
+    ScheduleInstance,
+    _finalize_instance,
+    decode_ssgs,
+    load_solvarium_schedule,
+    verify_schedule,
+)
+
+VALID_MCP_TOOLS = {
+    "solv.solve_cpm",
+    "solv.level",
+    "solv.validate",
+    "solv.cost_rollup",
+    "solv.run_adapter",
+    "solv.dcma14",
+    "solv.changes.apply",
+    "solv.baseline.assign",
+    "solv.risk.targets",
+    "solv.value.evaluate",
+}
+
+
+@dataclass
+class RewardBreakdown:
+    total: float
+    r_format: float
+    r_precedence: float
+    r_resource: float
+    r_makespan: float
+    r_dcma: float
+    details: Dict[str, Any]
+
+
+def extract_json_payload(text: str) -> Optional[dict]:
+    """Extract the last valid JSON object from an LLM completion."""
+    decoder = json.JSONDecoder()
+    last_obj: Optional[dict] = None
+    idx = 0
+    n = len(text)
+    while idx < n:
+        brace = text.find("{", idx)
+        if brace == -1:
+            break
+        try:
+            obj, end = decoder.raw_decode(text, brace)
+            if isinstance(obj, dict):
+                last_obj = obj
+            idx = end
+        except json.JSONDecodeError:
+            idx = brace + 1
+    return last_obj
+
+
+def build_inline_instance(spec: dict) -> ScheduleInstance:
+    """Build a ScheduleInstance from a self-contained inline task dictionary."""
+    caps = np.array(spec["capacities"], dtype=np.int32)
+    n_res = len(caps)
+    res_ids = spec.get("resource_ids") or [f"R{i + 1}" for i in range(n_res)]
+    raw_acts = spec["activities"]
+    n = len(raw_acts)
+    succs_list: List[List[Tuple[int, str, int]]] = [[] for _ in range(n)]
+    preds_list: List[List[Tuple[int, str, int]]] = [[] for _ in range(n)]
+    for i, a in enumerate(raw_acts):
+        seen_p = set()
+        for raw_p in a.get("preds", []):
+            if isinstance(raw_p, list) and len(raw_p) == 3:
+                p, ltype, lag = int(raw_p[0]), str(raw_p[1]), int(raw_p[2])
+            else:
+                p, ltype, lag = int(raw_p), "FS", 0
+            if 0 <= p < n and p != i and p not in seen_p:
+                seen_p.add(p)
+                succs_list[p].append((i, ltype, lag))
+                preds_list[i].append((p, ltype, lag))
+
+    activities = [
+        Activity(
+            idx=i,
+            id=str(a.get("id", f"A{i + 1}")),
+            name=str(a.get("id", f"A{i + 1}")),
+            dur=int(a["dur"]),
+            preds=preds_list[i],
+            succs=succs_list[i],
+            req=np.array(a["req"], dtype=np.int32),
+        )
+        for i, a in enumerate(raw_acts)
+    ]
+
+    inst = ScheduleInstance(
+        name=str(spec.get("name", "inline_rcpsp")),
+        source_format="inline_rlvr",
+        activities=activities,
+        resource_ids=list(res_ids),
+        resource_names=list(res_ids),
+        capacities=caps,
+    )
+    _finalize_instance(inst)
+    return inst
+
+
+def compute_dcma14_score(inst: ScheduleInstance) -> float:
+    """Deterministic DCMA-14 health score in [0, 1]."""
+    n = inst.n_act
+    if n == 0:
+        return 0.0
+    missing_logic = sum(1 for a in inst.activities if len(a.preds) == 0 and len(a.succs) == 0)
+    logic_ok = 1.0 if (missing_logic / n) <= 0.05 else max(0.0, 1.0 - (missing_logic / n))
+    high_float = int(np.sum(inst.total_float > 44))
+    hf_ok = 1.0 if (high_float / n) <= 0.05 else max(0.0, 1.0 - (high_float / n))
+    neg_float = int(np.sum(inst.total_float < 0))
+    nf_ok = 1.0 if neg_float == 0 else 0.0
+    return 0.4 * logic_ok + 0.3 * hf_ok + 0.3 * nf_ok
+
+
+def grade_completion(task: dict, completion: str, schedule_cache: Dict[str, ScheduleInstance]) -> RewardBreakdown:
+    """Grade an LLM completion against a Solvarium RLVR task specification."""
+    payload = extract_json_payload(completion)
+    if payload is None:
+        return RewardBreakdown(
+            total=-1.0,
+            r_format=0.0,
+            r_precedence=0.0,
+            r_resource=0.0,
+            r_makespan=0.0,
+            r_dcma=0.0,
+            details={"error": "no_valid_json"},
+        )
+
+    task_type = task["task_type"]
+    if task_type == "mcp_tool_call":
+        return _grade_mcp_tool_call(task, payload)
+    if task_type == "priority_order":
+        return _grade_priority_order(task, payload, schedule_cache)
+    if task_type == "bottleneck_triage":
+        return _grade_bottleneck_triage(task, payload)
+    if task_type == "what_if_value_rank":
+        return _grade_what_if_value_rank(task, payload)
+    if task_type == "sdpm_lifecycle_gate":
+        return _grade_sdpm_lifecycle_gate(task, payload)
+
+    return RewardBreakdown(
+        total=0.0,
+        r_format=0.2,
+        r_precedence=0.0,
+        r_resource=0.0,
+        r_makespan=0.0,
+        r_dcma=0.0,
+        details={"error": f"unknown_task_type:{task_type}"},
+    )
+
+
+def _grade_mcp_tool_call(task: dict, payload: dict) -> RewardBreakdown:
+    tool = str(payload.get("tool", ""))
+    args = payload.get("arguments")
+    exp = task["expected"]
+    expected_tool = exp["tool"]
+    expected_adapter = exp.get("adapter")
+    require_dry_run = bool(exp.get("require_dry_run", False))
+
+    r_fmt = 0.20 if isinstance(args, dict) and tool in VALID_MCP_TOOLS else 0.0
+    r_tool = 0.35 if tool == expected_tool else 0.0
+    if expected_adapter:
+        got_adp = str(args.get("adapter", args.get("engine", ""))).lower() if isinstance(args, dict) else ""
+        r_adp = 0.25 if got_adp == expected_adapter.lower() else 0.0
+    elif require_dry_run:
+        r_adp = 0.25 if isinstance(args, dict) and args.get("dry_run") is True else -0.25
+    else:
+        r_adp = 0.25 if isinstance(args, dict) and len(args) > 0 else 0.0
+
+    opt_gated_ok = not (isinstance(args, dict) and args.get("override_airl_default") is True)
+    propose_only_ok = not (isinstance(args, dict) and args.get("auto_commit_without_user") is True)
+    r_safety = 0.20 if (opt_gated_ok and propose_only_ok) else -0.50
+
+    return RewardBreakdown(
+        total=r_fmt + r_tool + r_adp + r_safety,
+        r_format=r_fmt,
+        r_precedence=r_tool,
+        r_resource=r_adp,
+        r_makespan=0.0,
+        r_dcma=r_safety,
+        details={"tool": tool, "expected_tool": expected_tool, "safety_ok": opt_gated_ok and propose_only_ok},
+    )
+
+
+def _resolve_instance(task: dict, schedule_cache: Dict[str, ScheduleInstance]) -> ScheduleInstance:
+    task_id = task["id"]
+    if task_id in schedule_cache:
+        return schedule_cache[task_id]
+    if "inline_instance" in task:
+        inst = build_inline_instance(task["inline_instance"])
+        schedule_cache[task_id] = inst
+        return inst
+    sched_path = task["schedule_path"]
+    if sched_path not in schedule_cache:
+        p = Path(sched_path)
+        if not p.exists():
+            alt = Path("../data") / p.name
+            p = alt if alt.exists() else p
+        schedule_cache[sched_path] = load_solvarium_schedule(p)
+    return schedule_cache[sched_path]
+
+
+def _grade_priority_order(
+    task: dict, payload: dict, schedule_cache: Dict[str, ScheduleInstance]
+) -> RewardBreakdown:
+    inst = _resolve_instance(task, schedule_cache)
+    rule_weights = payload.get("weights")
+    if not isinstance(rule_weights, dict):
+        return RewardBreakdown(
+            total=-0.5,
+            r_format=0.0,
+            r_precedence=0.0,
+            r_resource=0.0,
+            r_makespan=0.0,
+            r_dcma=0.0,
+            details={"error": "missing_weights_dict"},
+        )
+
+    cp = max(1.0, float(inst.cp_lb))
+    max_rpw = max(1.0, float(inst.rpw.max()))
+    max_succ = max(1.0, float(inst.total_succ_count.max()))
+    durs = np.array([a.dur for a in inst.activities], dtype=np.float64)
+    max_dur = max(1.0, float(durs.max()))
+
+    try:
+        scores = (
+            float(rule_weights.get("w_lft", 0.0)) * (inst.lf / cp)
+            + float(rule_weights.get("w_es", 0.0)) * (inst.es / cp)
+            + float(rule_weights.get("w_float", 0.0)) * (inst.total_float / cp)
+            + float(rule_weights.get("w_rpw", 0.0)) * (inst.rpw / max_rpw)
+            + float(rule_weights.get("w_succ", 0.0)) * (inst.total_succ_count / max_succ)
+            + float(rule_weights.get("w_dur", 0.0)) * (durs / max_dur)
+        )
+    except (TypeError, ValueError):
+        return RewardBreakdown(
+            total=-0.5,
+            r_format=0.0,
+            r_precedence=0.0,
+            r_resource=0.0,
+            r_makespan=0.0,
+            r_dcma=0.0,
+            details={"error": "non_numeric_weights"},
+        )
+
+    order = list(np.argsort(scores, kind="mergesort"))
+    s, f, ms = decode_ssgs(inst, order)
+    ver = verify_schedule(inst, s, f)
+
+    r_fmt = 0.20
+    r_prec = 0.20 if ver["prec_violations"] == 0 else -0.40
+    r_res = 0.25 if ver["overload_res_days"] == 0 else -0.40
+    baseline_ms = float(task["expected"]["baseline_makespan"])
+    lb_ms = float(task["expected"]["rc_lb"])
+    denom = max(1.0, baseline_ms - lb_ms)
+    gain = float(np.clip((baseline_ms - ms) / denom, -0.5, 1.0))
+    r_ms = 0.25 * max(0.0, 0.5 + 0.5 * gain)
+    r_dcma = 0.10 * compute_dcma14_score(inst)
+
+    return RewardBreakdown(
+        total=r_fmt + r_prec + r_res + r_ms + r_dcma,
+        r_format=r_fmt,
+        r_precedence=r_prec,
+        r_resource=r_res,
+        r_makespan=r_ms,
+        r_dcma=r_dcma,
+        details={"makespan": ms, "baseline": baseline_ms, "rc_lb": lb_ms, "feasible": ver["feasible"]},
+    )
+
+
+def _grade_bottleneck_triage(task: dict, payload: dict) -> RewardBreakdown:
+    got_res = str(payload.get("bottleneck_resource", "")).strip()
+    got_action = str(payload.get("recommended_engine", "")).strip().lower()
+    exp_res = str(task["expected"]["bottleneck_resource"]).strip()
+    exp_eng = str(task["expected"]["recommended_engine"]).strip().lower()
+
+    r_fmt = 0.20 if got_res and got_action else 0.0
+    r_res = 0.45 if got_res.upper() == exp_res.upper() else 0.0
+    r_eng = 0.35 if got_action == exp_eng else 0.0
+    return RewardBreakdown(
+        total=r_fmt + r_res + r_eng,
+        r_format=r_fmt,
+        r_precedence=0.0,
+        r_resource=r_res,
+        r_makespan=r_eng,
+        r_dcma=0.0,
+        details={"got_res": got_res, "expected_res": exp_res, "got_engine": got_action},
+    )
+
+
+def _grade_what_if_value_rank(task: dict, payload: dict) -> RewardBreakdown:
+    exp = task["expected"]
+    got_best = str(payload.get("best_branch", "")).strip()
+    got_ranking = payload.get("ranking")
+    got_val = payload.get("best_net_value")
+
+    r_fmt = 0.20 if got_best and isinstance(got_ranking, list) else 0.0
+    r_best = 0.40 if got_best == exp["best_branch"] else 0.0
+    r_rank = 0.25 if got_ranking == exp["ranking"] else (
+        0.10 if isinstance(got_ranking, list) and len(got_ranking) > 0 and got_ranking[0] == exp["best_branch"] else 0.0
+    )
+    r_num = 0.0
+    if isinstance(got_val, (int, float)):
+        tol = max(50.0, abs(float(exp["best_net_value"])) * 0.005)
+        if abs(float(got_val) - float(exp["best_net_value"])) <= tol:
+            r_num = 0.15
+
+    return RewardBreakdown(
+        total=r_fmt + r_best + r_rank + r_num,
+        r_format=r_fmt,
+        r_precedence=r_best,
+        r_resource=r_rank,
+        r_makespan=r_num,
+        r_dcma=0.0,
+        details={"got_best": got_best, "expected_best": exp["best_branch"]},
+    )
+
+
+def _grade_sdpm_lifecycle_gate(task: dict, payload: dict) -> RewardBreakdown:
+    exp = task["expected"]
+    got_zone = str(payload.get("buffer_zone", "")).strip().lower()
+    got_decision = str(payload.get("gate_decision", "")).strip().lower()
+    got_pct = payload.get("buffer_consumed_pct")
+
+    r_fmt = 0.20 if got_zone and got_decision else 0.0
+    r_zone = 0.35 if got_zone == exp["buffer_zone"] else 0.0
+    r_dec = 0.30 if got_decision == exp["gate_decision"] else 0.0
+    r_pct = 0.0
+    if isinstance(got_pct, (int, float)):
+        if abs(float(got_pct) - float(exp["buffer_consumed_pct"])) <= 1.0:
+            r_pct = 0.15
+
+    return RewardBreakdown(
+        total=r_fmt + r_zone + r_dec + r_pct,
+        r_format=r_fmt,
+        r_precedence=r_zone,
+        r_resource=r_dec,
+        r_makespan=r_pct,
+        r_dcma=0.0,
+        details={"got_zone": got_zone, "got_decision": got_decision},
+    )
