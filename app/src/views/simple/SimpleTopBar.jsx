@@ -244,6 +244,18 @@ export default function SimpleTopBar({
       {pop === 'help' ? (
         <div className="smw-pop" style={{ top: popPos.top, left: popPos.left }} data-testid="planner-help-pop">
           <div className="smw-pop-title">{tr('ws.ph.menu.pop_title')}</div>
+          {app && app.wsOpen ? (
+            <>
+              <button type="button" className="smw-pop-item" data-testid="planner-help-f220" onClick={() => { setPop(null); app.wsOpen('F220'); }}>
+                <span><b>{tr('ws.ph.menu.howto_center')}</b></span>
+                <small>{tr('ws.ph.whelp.browse_guides_tip')}</small>
+              </button>
+              <button type="button" className="smw-pop-item" data-testid="planner-help-f221" onClick={() => { setPop(null); app.wsOpen('F221'); }}>
+                <span><b>{tr('learn.btn_practice_lessons')}</b></span>
+                <small>{tr('learn.menu_label')}</small>
+              </button>
+            </>
+          ) : null}
           <button type="button" className="smw-pop-item" data-testid="planner-help-glossary" onClick={() => { setPop(null); openGlossaryDrawer(); }}>
             <span><b>{tr('ws.ph.menu.glossary_item')}</b></span>
             <small>{tr('ws.ph.menu.glossary_sub')}</small>

@@ -167,14 +167,15 @@ export function FavTabStar({ app }) {
 // (P6BP-233) with its own test ids and buttons. `primary` / `secondary` are { id, label, onClick }; an Undo notice uses secondary.
 export function SugCard({ id, title, text, note, primary, secondary, dismissId, dismissLabel, onDismiss, onTimeout, bar = false, className = '' }) {
   const b = secondary || primary;
+  const noteStr = note ? (/[.!?]$/.test(String(note).trim()) ? String(note).trim() : String(note).trim() + '.') : '';
   return (
     <div className={'ws-favtoast' + (className ? ' ' + className : '')} role="status" aria-live="polite" data-testid={id}>
       <div className="bd">
-        <div className="tx"><b>{title}</b><span>{text}</span></div>
+        <div className="tx"><b>{title}:{' '}</b><span>{text}.{' '}</span></div>
         {b ? <button type="button" className={'btn sm' + (secondary ? '' : ' primary')} data-testid={b.id} onClick={b.onClick}>{b.label}</button> : null}
         <button type="button" className="ib" aria-label={dismissLabel} title={dismissLabel} data-testid={dismissId} onClick={onDismiss}><G n="x" s={12} /></button>
       </div>
-      {note ? <p>{note}</p> : null}
+      {noteStr ? <p>{' '}{noteStr}</p> : null}
       {bar ? <i className="bar" onAnimationEnd={onTimeout || onDismiss} /> : null}
     </div>
   );
@@ -189,21 +190,36 @@ export function toastHost() {
 
 // Bottom right: "Suggested left panel" with a 5 second bar, paused on hover; no click changes nothing. After a pick: the Undo notice.
 const listeners = new Set();
+let activeFavToastOwner = 0;
+let nextFavToastId = 1;
 function notify(t) { listeners.forEach(f => f(t)); }
 export function FavToast({ app }) {
+  const ownerId = React.useRef(0);
+  if (!ownerId.current) ownerId.current = nextFavToastId++;
+  const [isOwner, setIsOwner] = React.useState(false);
+  React.useEffect(() => {
+    if (!activeFavToastOwner) {
+      activeFavToastOwner = ownerId.current;
+      setIsOwner(true);
+    }
+    return () => {
+      if (activeFavToastOwner === ownerId.current) activeFavToastOwner = 0;
+    };
+  }, []);
   const [t, setT] = React.useState(null), [seq, setSeq] = React.useState(0), s = F.useFavs(), keys = tabKeysOf(app);
   React.useEffect(() => { const f = (x) => { setT(x); setSeq(n => n + 1); }; listeners.add(f); return () => listeners.delete(f); }, []);
   const tab = app.state.tab, ws = app.state.ws || { wins: {}, groups: [] };
   const wins = Object.keys(ws.wins || {}).filter(k => { const g = (ws.groups || []).find(x => x.keys.includes(k)); return g && g.mode === 'float'; }).sort().join(' ');
   const last = React.useRef({ tab, wins });
   React.useEffect(() => {
+    if (!isOwner) return;
     const was = last.current;
     last.current = { tab, wins };
     if (tab !== was.tab) { const id = F.suggestFor(F.readFavs(), { tab }, keys); if (id) notify({ kind: 'sug', id, why: itemName(app, 'tab:' + tab) }); else setT(x => (x && x.kind === 'sug' ? null : x)); return; } // a suggestion made for another screen goes
     const added = wins.split(' ').filter(k => k && !was.wins.split(' ').includes(k)).pop();
     if (added) { const fid = ws.wins[added].id, id = F.suggestFor(F.readFavs(), { feature: fid }, keys); if (id) notify({ kind: 'sug', id, why: app.wsFeatureName(fid) }); }
-  }, [tab, wins]);
-  if (!t) return null;
+  }, [tab, wins, isOwner]);
+  if (!t || !isOwner) return null;
   const close = () => setT(null);
   const sug = t.kind === 'sug';
   return createPortal(

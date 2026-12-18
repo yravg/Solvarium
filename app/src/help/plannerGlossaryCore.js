@@ -133,10 +133,21 @@ export function glossaryTermForColumn(colKey) {
 }
 
 export const GLOSSARY_DRAWER_EVENT = 'solv:glossary-drawer';
+export const GUIDE_OPEN_EVENT = 'solv:open-guide';
 
-export function openGlossaryDrawer({ query = '', tool = '' } = {}) {
+export function openGlossaryDrawer(arg = {}) {
   if (typeof window === 'undefined') return;
-  window.dispatchEvent(new CustomEvent(GLOSSARY_DRAWER_EVENT, { detail: { open: true, query, tool } }));
+  const opts = typeof arg === 'string' ? { query: arg, tool: '' } : (arg || {});
+  window.dispatchEvent(new CustomEvent(GLOSSARY_DRAWER_EVENT, {
+    detail: { open: true, query: opts.query || '', tool: opts.tool || '' },
+  }));
+}
+
+export function requestOpenGuide(guideId = '', app = null) {
+  if (typeof window === 'undefined') return;
+  window.dispatchEvent(new CustomEvent(GUIDE_OPEN_EVENT, {
+    detail: { guideId: String(guideId || ''), app },
+  }));
 }
 
 export function closeGlossaryDrawer() {

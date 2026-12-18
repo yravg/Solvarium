@@ -305,9 +305,11 @@ export async function createApp(opts = {}) {
         return serveStatic(req, res, sub === '/' ? '/index.html' : sub, siteDir, { spaFallback: false, customCsp: PUBLIC_SITE_CSP }).catch(fail);
       }
       if (pathname === '/help' || pathname === '/help/' || pathname === '/howto' || pathname === '/howto/') {
+        const referer = String(req.headers.referer || '');
+        const fromDemo = /\/demo(?:\/|\?|#|$)/.test(referer);
         const cookie = String(req.headers.cookie || '');
         const hasSession = /(?:^|;\s*)sm_session=([^;]+)/.test(cookie);
-        res.writeHead(302, { Location: hasSession ? '/?r=220' : '/docs/' });
+        res.writeHead(302, { Location: fromDemo ? '/demo?r=220' : (hasSession ? '/?r=220' : '/docs/') });
         return res.end();
       }
       if (pathname === '/docs' || pathname.startsWith('/docs/')) {

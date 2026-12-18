@@ -10,6 +10,7 @@ import { effectiveReview, applyReview } from '../logic/critThreshold.js';
 import { Seg, Field, NumInput, Badge, Section, WinFrame, thStyle, tdStyle, C, mono, useAppRev, startDateOf, isViewer } from './c03ui.jsx';
 import LevellingSummaryCard from './LevellingSummaryCard.jsx';
 import GlossaryHint from '../../help/GlossaryHint.jsx';
+import { formatDurationDays } from '../../util/durationFormat.js';
 import { glossaryTermForColumn } from '../../help/plannerGlossaryCore.js';
 import css from './f06.css?inline';
 import { injectCss } from './injectCss.js';
@@ -19,7 +20,8 @@ injectCss('f06', css);
 const fmt = (v, unit) => {
   if (v == null || !Number.isFinite(v)) return '—';
   const r = Math.round(v * 100) / 100;
-  return (r < 0 ? '−' : '') + String(Math.abs(r)) + (unit === 'd' ? ' d' : ' h');
+  if (unit === 'd') return formatDurationDays(r);
+  return (r < 0 ? '−' : '') + String(Math.abs(r)) + ' h';
 };
 
 const COLS = [
@@ -183,7 +185,7 @@ export default function F06Window({ api }) {
             <table data-testid="f06-fnlt" style={{ borderCollapse: 'collapse', width: '100%' }}>
               <thead><tr><th style={{ ...thStyle, textAlign: 'left' }}>{t('ws.f06.col_id')}</th><th style={thStyle}>{t('ws.f06.ex_tf')}</th><th style={thStyle}>{t('ws.f06.col_type')}</th><th style={{ ...thStyle, textAlign: 'left' }}>{t('ws.f06.ex_reading')}</th></tr></thead>
               <tbody>{ex.fnlt.rows.map(r => (
-                <tr key={r.id}><td style={{ ...tdStyle, textAlign: 'left', fontWeight: 600 }}>{r.id}</td><td style={{ ...tdStyle, color: r.tf < 0 ? C.red : C.text }} data-testid={'f06-fnlt-tf-' + r.id}>{r.tf} wd</td>
+                <tr key={r.id}><td style={{ ...tdStyle, textAlign: 'left', fontWeight: 600 }}>{r.id}</td><td style={{ ...tdStyle, color: r.tf < 0 ? C.red : C.text }} data-testid={'f06-fnlt-tf-' + r.id}>{formatDurationDays(r.tf)}</td>
                   <td style={{ ...tdStyle, textAlign: 'center', fontWeight: 700, color: r.type === 'M' ? C.amber : C.red }} data-testid={'f06-fnlt-type-' + r.id}>{r.type}</td>
                   <td style={{ ...tdStyle, textAlign: 'left', fontFamily: 'inherit', color: C.soft }}>{r.id === 'A' ? t('ws.f06.ex_a') : r.id === 'B' ? t('ws.f06.ex_b') : t('ws.f06.ex_c')}</td></tr>
               ))}</tbody>
@@ -193,9 +195,9 @@ export default function F06Window({ api }) {
           <Section title={t('ws.f06.ex_drag')} hint={t('ws.f06.ex_drag_hint')}>
             <table data-testid="f06-dragex" style={{ borderCollapse: 'collapse', width: '100%' }}>
               <tbody>
-                {['A', 'B', 'C', 'D'].map(id => <tr key={id}><td style={{ ...tdStyle, textAlign: 'left', fontWeight: 600 }}>{id}</td><td style={tdStyle} data-testid={'f06-dragex-' + id}>{ex.drag.fig1[id]} wd</td><td style={{ ...tdStyle, color: C.muted }}>{ex.drag.fig1[id] * 8} h</td></tr>)}
-                <tr><td style={{ ...tdStyle, textAlign: 'left', fontFamily: 'inherit' }}>{t('ws.f06.ex_reverse')}</td><td style={tdStyle} data-testid="f06-dragex-rev">{ex.drag.reverse.path} wd</td><td style={{ ...tdStyle, color: C.muted }}>{ex.drag.reverse.path * 8} h</td></tr>
-                <tr><td style={{ ...tdStyle, textAlign: 'left', fontFamily: 'inherit' }}>{t('ws.f06.ex_calendar')}</td><td style={tdStyle} data-testid="f06-dragex-cal">{ex.drag.calendar.drag} wd</td><td style={{ ...tdStyle, color: C.muted }}>{t('ws.f06.ex_dur', { n: ex.drag.calendar.dur })}</td></tr>
+                {['A', 'B', 'C', 'D'].map(id => <tr key={id}><td style={{ ...tdStyle, textAlign: 'left', fontWeight: 600 }}>{id}</td><td style={tdStyle} data-testid={'f06-dragex-' + id}>{formatDurationDays(ex.drag.fig1[id])}</td><td style={{ ...tdStyle, color: C.muted }}>{ex.drag.fig1[id] * 8} h</td></tr>)}
+                <tr><td style={{ ...tdStyle, textAlign: 'left', fontFamily: 'inherit' }}>{t('ws.f06.ex_reverse')}</td><td style={tdStyle} data-testid="f06-dragex-rev">{formatDurationDays(ex.drag.reverse.path)}</td><td style={{ ...tdStyle, color: C.muted }}>{ex.drag.reverse.path * 8} h</td></tr>
+                <tr><td style={{ ...tdStyle, textAlign: 'left', fontFamily: 'inherit' }}>{t('ws.f06.ex_calendar')}</td><td style={tdStyle} data-testid="f06-dragex-cal">{formatDurationDays(ex.drag.calendar.drag)}</td><td style={{ ...tdStyle, color: C.muted }}>{t('ws.f06.ex_dur', { n: ex.drag.calendar.dur })}</td></tr>
               </tbody>
             </table>
           </Section>

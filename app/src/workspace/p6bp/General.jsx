@@ -6,6 +6,7 @@ import { ACTIVITY_TYPES, DUR_TYPES, PCT_TYPES } from '../../io/p6TaskFields.js';
 import * as G from './generalStatus.js';
 import { openGuideById } from '../../help/plannerGuidesMap.js';
 import { openGlossaryDrawer } from '../../help/plannerGlossaryCore.js';
+import TermPopover from '../../help/TermPopover.jsx';
 
 addStrings(strings);
 
@@ -59,7 +60,11 @@ export default function General({ app }) {
           <option value="">{tr('ws.p6bp2.c_none')}</option>
           {opts(DUR_TYPES, DUR_KEY).map((o) => <option key={o.value} value={o.value}>{o.label}</option>)}
         </select>{note}</dd>
-        <dt><label htmlFor={uid + 'pct'}>{tr('ws.p6bp2.pct_type')}</label></dt>
+        <dt>
+          <TermPopover term="percent_complete" app={app} testid="p6bp-pct-term">
+            <label htmlFor={uid + 'pct'} tabIndex={0}>{tr('ws.p6bp2.pct_type')}</label>
+          </TermPopover>
+        </dt>
         <dd>
           <select id={uid + 'pct'} data-testid="p6bp-pct-type" value={act ? (act.pctType || 'CP_Phys') : ''} disabled={locked} style={inp} onChange={(e) => go(G.setPctType(project, act.id, e.target.value))}>
             {act ? null : <option value="" />}

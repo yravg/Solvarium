@@ -117,7 +117,7 @@ check('S4: Landing page has Try the demo, Getting started, and How-to guides; Pr
   assert.match(pj, /data-testid="projects-demos-btn"/);
 });
 
-check('S7: migrateSchedmateStorage copies schedmate.* to solv.* once while keeping legacy keys readable', () => {
+check('S7: migrateSchedmateStorage copies schedmate.* to solv.* and deletes old schedmate.* keys after copying', () => {
   const st = fakeStorage({
     'schedmate.ribbon': '{"collapsed":true}',
     'schedmate.whatsnew.seen': '0.96.0',
@@ -127,18 +127,23 @@ check('S7: migrateSchedmateStorage copies schedmate.* to solv.* once while keepi
   const r1 = migrateSchedmateStorage(st);
   assert.equal(r1.skipped, false);
   assert.equal(r1.migrated, 2);
+  assert.equal(r1.deleted, 3);
   assert.equal(st.getItem('solv.ribbon'), '{"collapsed":true}');
   assert.equal(st.getItem('solv.whatsnew.seen'), '0.96.0');
   assert.equal(st.getItem('solv.favs'), '{"left":"daily"}', 'existing solv.* key is never overwritten');
-  assert.equal(st.getItem('schedmate.ribbon'), '{"collapsed":true}', 'legacy key preserved');
+  assert.equal(st.getItem('schedmate.ribbon'), null, 'legacy key deleted after copying');
+  assert.equal(st.getItem('schedmate.whatsnew.seen'), null, 'legacy key deleted after copying');
+  assert.equal(st.getItem('schedmate.favs'), null, 'legacy duplicate key deleted');
   assert.equal(st.getItem(MIGRATED_FLAG), '1');
 
   const r2 = migrateSchedmateStorage(st);
-  assert.equal(r2.skipped, true);
+  assert.equal(r2.migrated, 0);
+  assert.equal(r2.deleted, 0);
 
   const st2 = fakeStorage({ 'schedmate.navmode': 'tree' });
   assert.equal(readSolvKey('solv.navmode', 'schedmate.navmode', st2), 'tree');
   assert.equal(st2.getItem('solv.navmode'), 'tree');
+  assert.equal(st2.getItem('schedmate.navmode'), null, 'readSolvKey removes migrated legacy key');
   writeSolvKey('solv.navmode', 'ribbon', st2);
   assert.equal(readSolvKey('solv.navmode', 'schedmate.navmode', st2), 'ribbon');
 });

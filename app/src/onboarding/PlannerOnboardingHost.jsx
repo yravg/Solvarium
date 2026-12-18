@@ -23,6 +23,7 @@ import {
 } from './plannerOnboarding.js';
 import { GUIDED_TOURS, getTourStep, roleNoteForStep, tourTitle, tourStepTitle, tourStepBody } from './guidedTours.js';
 import { openGuideById } from '../help/plannerGuidesMap.js';
+import { GUIDE_OPEN_EVENT } from '../help/plannerGlossaryCore.js';
 import { setMode } from '../workspace/logic/modes.js';
 import { readLearnProgress, learnProgressSummary } from '../learn/learnStore.js';
 import { lt } from '../learn/learnI18n.js';
@@ -78,11 +79,17 @@ export default function PlannerOnboardingHost({ app }) {
         setActiveTour({ tourId: d.tourId, index: d.stepIndex || 0 });
       }
     };
+    const onGuide = (e) => {
+      const d = (e && e.detail) || {};
+      if (d.guideId) openGuideById(d.app || app, d.guideId);
+    };
     window.addEventListener(PLANNER_ONBOARDING_EVENT, onChange);
     window.addEventListener(PLANNER_TOUR_EVENT, onTour);
+    window.addEventListener(GUIDE_OPEN_EVENT, onGuide);
     return () => {
       window.removeEventListener(PLANNER_ONBOARDING_EVENT, onChange);
       window.removeEventListener(PLANNER_TOUR_EVENT, onTour);
+      window.removeEventListener(GUIDE_OPEN_EVENT, onGuide);
     };
   }, []);
 
