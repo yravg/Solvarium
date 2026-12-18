@@ -1,4 +1,5 @@
 import React, { useEffect, useMemo, useState } from 'react';
+import { tr, useLocale } from '../../i18n/index.js';
 import {
   PLANNER_GUIDES,
   TASK_GUIDES,
@@ -53,6 +54,7 @@ function Inline({ text }) {
 }
 
 export default function F220Window({ api, props }) {
+  useLocale();
   const app = api && api.app;
   const initialGuide = useMemo(() => {
     if (props && props.guide && getGuideById(props.guide)) return props.guide;
@@ -113,7 +115,7 @@ export default function F220Window({ api, props }) {
 
   return (
     <div className="f220" data-testid="f220">
-      <aside className="f220-side" aria-label="Planner guides">
+      <aside className="f220-side" aria-label={tr('ws.ph.f220.side_aria')}>
         <button
           type="button"
           className="f220-chip"
@@ -127,15 +129,15 @@ export default function F220Window({ api, props }) {
           className="f220-search"
           value={query}
           onChange={(e) => setQuery(e.target.value)}
-          placeholder="Search guides, P6 terms, or F-number..."
-          aria-label="Search planner guides"
+          placeholder={tr('ws.ph.f220.search_ph')}
+          aria-label={tr('ws.ph.f220.search_aria')}
           data-testid="f220-search"
         />
-        <div className="f220-filters" role="group" aria-label="Filter guide type">
+        <div className="f220-filters" role="group" aria-label={tr('ws.ph.f220.filter_aria')}>
           {[
-            ['all', `All (${PLANNER_GUIDES.length})`],
-            ['task', `Tasks (${TASK_GUIDES.length})`],
-            ['screen', `Screens (${SECONDARY_SCREEN_GUIDES.length})`],
+            ['all', tr('ws.ph.f220.filter_all', { n: PLANNER_GUIDES.length })],
+            ['task', tr('ws.ph.f220.filter_task', { n: TASK_GUIDES.length })],
+            ['screen', tr('ws.ph.f220.filter_screen', { n: SECONDARY_SCREEN_GUIDES.length })],
           ].map(([k, label]) => (
             <button
               key={k}
@@ -151,7 +153,7 @@ export default function F220Window({ api, props }) {
         </div>
         <div className="f220-meta" data-testid="f220-count">
           <span>
-            {hits.length} of {PLANNER_GUIDES.length} guides
+            {tr('ws.ph.f220.count', { n: hits.length, total: PLANNER_GUIDES.length })}
           </span>
           {query ? (
             <button
@@ -160,11 +162,11 @@ export default function F220Window({ api, props }) {
               onClick={() => setQuery('')}
               data-testid="f220-clear"
             >
-              Clear
+              {tr('ws.ph.f220.clear')}
             </button>
           ) : null}
         </div>
-        <div className="f220-list" role="listbox" aria-label="Guide list">
+        <div className="f220-list" role="listbox" aria-label={tr('ws.ph.f220.list_aria')}>
           {hits.length ? (
             hits.map((h) => (
               <button
@@ -186,7 +188,7 @@ export default function F220Window({ api, props }) {
             ))
           ) : (
             <div className="f220-empty" data-testid="f220-empty">
-              No guides match &ldquo;{query}&rdquo;. Try a task (baseline, F9, XER, TIA) or an F-number (F209, F218).
+              {tr('ws.ph.f220.empty', { query })}
             </div>
           )}
         </div>
@@ -197,11 +199,11 @@ export default function F220Window({ api, props }) {
           <header className="f220-head">
             <div>
               <h1 className="f220-title" data-testid="f220-title">
-                Planner How-to Center — All Guides
+                {tr('ws.ph.f220.index_title')}
               </h1>
               {fromScreen ? (
                 <p className="f220-index-note" data-testid="f220-index-note">
-                  No dedicated guide is linked for <code>{fromScreen}</code> yet. Pick a task guide below or search by P6 / MS Project / Spider term.
+                  {tr('ws.ph.f220.index_note', { screen: fromScreen })}
                 </p>
               ) : null}
             </div>
@@ -213,7 +215,7 @@ export default function F220Window({ api, props }) {
                 rel="noopener noreferrer"
                 data-testid="f220-docs-link"
               >
-                Open /docs portal
+                {tr('ws.ph.f220.open_portal')}
               </a>
             </div>
           </header>
@@ -251,7 +253,7 @@ export default function F220Window({ api, props }) {
               data-testid="f220-all-guides"
               onClick={() => setShowIndex(true)}
             >
-              All guides
+              {tr('ws.ph.f220.all_guides')}
             </button>
             <a
               className="f220-link"
@@ -260,13 +262,13 @@ export default function F220Window({ api, props }) {
               rel="noopener noreferrer"
               data-testid="f220-docs-link"
             >
-              Open in /docs
+              {tr('ws.ph.f220.open_in_docs')}
             </a>
           </div>
         </header>
 
         <div className="f220-screens" data-testid="f220-screens">
-          <span className="f220-screens-lbl">Screens:</span>
+          <span className="f220-screens-lbl">{tr('ws.ph.f220.screens_lbl')}</span>
           {active.screens.map((fid) => (
             <button
               key={fid}
@@ -274,7 +276,7 @@ export default function F220Window({ api, props }) {
               className={'f220-chip' + (fromScreen === fid ? ' hit' : '')}
               data-testid={'f220-screen-' + fid}
               onClick={() => openScreen(fid)}
-              title={'Open ' + fid}
+              title={tr('ws.ph.f220.open_screen', { id: fid })}
             >
               {fid}
             </button>

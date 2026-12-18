@@ -1,5 +1,5 @@
 import React, { useState, useMemo } from 'react';
-import { addStrings } from '../../i18n/index.js';
+import { addStrings, useLocale } from '../../i18n/index.js';
 import w2a from '../../i18n/ws/p6Wave2a.json' with { type: 'json' };
 import {
   BASELINE_SLOTS,
@@ -32,6 +32,7 @@ const SLOT_LABELS = {
 const fmtMoney = (n) => '$' + Math.round(Number(n) || 0).toLocaleString('en-US');
 
 export default function F209Window({ api, props }) {
+  useLocale();
   useAppRev(api);
   const t = api.t;
   const project = api.project();
@@ -66,7 +67,7 @@ export default function F209Window({ api, props }) {
       const assigned = assignBaselineSlot(nextProj, 'project', r.baseline.id);
       if (assigned && assigned.ok) {
         nextProj = assigned.project;
-        msg = `${r.baseline.id}: ${r.baseline.name} (assigned as Project Baseline)`;
+        msg = t('ws.ph.fric.f209_assigned', { id: r.baseline.id, name: r.baseline.name });
       }
     }
     saveProject(nextProj, 'Add Baseline Copy', msg);
@@ -97,11 +98,11 @@ export default function F209Window({ api, props }) {
     if (kind === 'restore') {
       const r = restoreBaselineToProject(project, id);
       if (!r.ok) { setBanner(r.error); return; }
-      saveProject(r.project, 'Restore Baseline', `Restored ${id} into current schedule`);
+      saveProject(r.project, 'Restore Baseline', t('ws.ph.fric.f209_restored', { id }));
     } else if (kind === 'delete') {
       const r = deleteBaseline(project, id);
       setDiffRows(null);
-      saveProject(r.project, 'Delete Baseline', `Deleted baseline ${id}`);
+      saveProject(r.project, 'Delete Baseline', t('ws.ph.fric.f209_deleted', { id }));
     }
   };
 
@@ -176,14 +177,14 @@ export default function F209Window({ api, props }) {
         <div className="p6w2-note" role="alert" data-testid="f209-confirm">
           <span>
             {confirmAct.kind === 'delete'
-              ? `Delete baseline ${confirmAct.id}? This removes its stored snapshot and unassigns it from any baseline slot.`
-              : `Restore baseline ${confirmAct.id}? This overwrites the current schedule dates and durations with the snapshot.`}
+              ? t('ws.ph.fric.f209_confirm_delete', { id: confirmAct.id })
+              : t('ws.ph.fric.f209_confirm_restore', { id: confirmAct.id })}
           </span>
           <button type="button" className="btn sm pri" onClick={onConfirmExecute} data-testid="f209-confirm-yes">
-            {confirmAct.kind === 'delete' ? 'Confirm Delete' : 'Confirm Restore'}
+            {confirmAct.kind === 'delete' ? t('ws.ph.fric.confirm_delete') : t('ws.ph.fric.confirm_restore')}
           </button>
           <button type="button" className="btn sm" onClick={() => setConfirmAct(null)} data-testid="f209-confirm-cancel">
-            Cancel
+            {t('ws.ph.fric.cancel')}
           </button>
         </div>
       ) : null}

@@ -1,3 +1,5 @@
+import { tr } from '../i18n/index.js';
+
 export const GUIDED_TOURS = [
   {
     id: 'home',
@@ -221,7 +223,44 @@ export function getTourStep(tourId, index = 0) {
   return { tour, step: tour.steps[i], index: i, total: tour.steps.length };
 }
 
+const TOUR_STEP_KEYS = {
+  'home-project': 'home_s1',
+  'home-mode': 'home_s2',
+  'home-help': 'home_s3',
+  'gantt-view': 'gantt_s1',
+  'gantt-schedule': 'gantt_s2',
+  'gantt-critical': 'gantt_s3',
+  'act-table': 'act_s1',
+  'act-links': 'act_s2',
+  'act-resources': 'act_s3',
+  'bl-open': 'bl_s1',
+  'bl-compare': 'bl_s2',
+  'prog-update': 'prog_s1',
+  'prog-report': 'prog_s2',
+};
+
+export function tourTitle(tour) {
+  return tour ? tr(`ws.ph.tour.${tour.id}_title`) : '';
+}
+
+export function tourSubtitle(tour) {
+  return tour ? tr(`ws.ph.tour.${tour.id}_sub`) : '';
+}
+
+export function tourStepTitle(step) {
+  const k = step && TOUR_STEP_KEYS[step.id];
+  return k ? tr(`ws.ph.tour.${k}_title`) : (step ? step.title : '');
+}
+
+export function tourStepBody(step) {
+  const k = step && TOUR_STEP_KEYS[step.id];
+  return k ? tr(`ws.ph.tour.${k}_body`) : (step ? step.body : '');
+}
+
 export function roleNoteForStep(step, roleId) {
   if (!step || !step.notes) return '';
-  return step.notes[roleId] || step.notes.p6 || step.notes.new || '';
+  const k = TOUR_STEP_KEYS[step.id];
+  const r = step.notes[roleId] ? roleId : (step.notes.p6 ? 'p6' : 'new');
+  if (k) return tr(`ws.ph.tour.${k}_${r}`);
+  return step.notes[r] || '';
 }

@@ -1,3 +1,5 @@
+import { tr } from '../i18n/index.js';
+
 export const PLANNER_ONBOARDING_KEY = 'solv.plannerOnboarding.v1';
 export const PLANNER_ONBOARDING_EVENT = 'solvarium:planner-onboarding';
 export const PLANNER_TOUR_EVENT = 'solvarium:planner-tour';
@@ -214,6 +216,25 @@ export function shouldShowWelcome(state) {
 
 export function getRoleMeta(roleId) {
   return PLANNER_ROLES.find(r => r.id === roleId) || PLANNER_ROLES[0];
+}
+
+export function roleText(role) {
+  const id = (role && role.id) || 'new';
+  return {
+    label: tr(`ws.ph.onb.role_${id}_label`),
+    short: tr(`ws.ph.onb.role_${id}_short`),
+    badge: tr(`ws.ph.onb.role_${id}_badge`),
+    tip: tr(`ws.ph.onb.role_${id}_tip`),
+  };
+}
+
+export function stepText(step) {
+  const id = step && step.id;
+  return {
+    label: tr(`ws.ph.onb.step_${id}_label`),
+    detail: tr(`ws.ph.onb.step_${id}_detail`),
+    actionLabel: tr(`ws.ph.onb.step_${id}_action`),
+  };
 }
 
 export function startGuidedTour(tourId, stepIndex = 0) {

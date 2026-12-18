@@ -129,7 +129,7 @@ export default function F10Window({ api }) {
         <Chip kind={g.gone ? 'na' : (mark === 'abort' ? 'bad' : 'warn') + ' sym'}>{t('ws.calc.ty_' + g.type)}</Chip>
         <span className="c4-exp-col">
           <span className="c4-exp-main">{ex.plain}{g.gone ? <i className="c4-muted"> {t('ws.calc.gone')}</i> : null}</span>
-          <span className="c4-exp-fix" data-testid="f10-plain-fix"><b>Suggested fix:</b> {ex.fix}</span>
+          <span className="c4-exp-fix" data-testid="f10-plain-fix"><b>{t('ws.ph.exp.suggested_fix')}</b> {ex.fix}</span>
         </span>
         {w.rule === 'overload' && w.vals.from >= 0 && api.app.fmtDate ? <span className="c4-muted c4-mono">{api.app.fmtDate(w.vals.from)} – {api.app.fmtDate(w.vals.to + 1)}</span> : null}
         <span className="c4-grow" />
@@ -166,7 +166,7 @@ export default function F10Window({ api }) {
                   <span className="c4-bad">x</span>
                   <span className="c4-exp-col">
                     <span className="c4-exp-main"><b>{ex.title}:</b> {ex.plain}</span>
-                    <span className="c4-exp-fix" data-testid="f10-plain-fix"><b>Suggested fix:</b> {ex.fix}</span>
+                    <span className="c4-exp-fix" data-testid="f10-plain-fix"><b>{t('ws.ph.exp.suggested_fix')}</b> {ex.fix}</span>
                   </span>
                   <span className="c4-grow" />
                   {a.ids.length ? <Btn kind="link" onClick={() => showInGantt(api, a.ids)}>{t('ws.calc.show')}</Btn> : null}
@@ -180,7 +180,7 @@ export default function F10Window({ api }) {
               <div className="c4-sec" key={l.key} style={{ marginTop: 8 }} data-testid="f10-loop">
                 <h4>{t('ws.calc.loop', { n: l.ids.length })}</h4>
                 <div className="c4-mono" style={{ marginBottom: 6 }}>{l.vals.path}</div>
-                <div className="c4-exp-fix" style={{ marginBottom: 6 }} data-testid="f10-plain-fix"><b>Suggested fix:</b> {ex.fix}</div>
+                <div className="c4-exp-fix" style={{ marginBottom: 6 }} data-testid="f10-plain-fix"><b>{t('ws.ph.exp.suggested_fix')}</b> {ex.fix}</div>
                 <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap' }}>{l.ids.map(id => <Btn key={id} kind="link" onClick={() => showInGantt(api, [id])} data-testid={'f10-loop-' + id}>{t('ws.calc.show')}: {id}</Btn>)}</div>
               </div>
             );
@@ -201,17 +201,17 @@ export default function F10Window({ api }) {
                       <span className="c4-warn">!</span>
                       <span className="c4-exp-col">
                         <span className="c4-exp-main">{ex.plain}</span>
-                        <span className="c4-exp-fix" data-testid="f10-plain-fix"><b>Suggested fix:</b> {ex.fix}</span>
+                        <span className="c4-exp-fix" data-testid="f10-plain-fix"><b>{t('ws.ph.exp.suggested_fix')}</b> {ex.fix}</span>
                       </span>
                     </div>
                   );
                 })())}
               {oosRows.slice(0, 20).map((o, idx) => (
                 <button type="button" key={'oos:' + o.from + ':' + o.to + ':' + idx} className="c4-row c4-rowbtn c4-wrow c4-exp-row" data-testid="f10-warn-outOfSequence" onClick={() => showInGantt(api, [o.to])}>
-                  <Chip kind="warn sym">Out-of-seq</Chip>
+                  <Chip kind="warn sym">{t('ws.ph.exp.oos_chip')}</Chip>
                   <span className="c4-exp-col">
                     <span className="c4-exp-main">{o.summary}</span>
-                    <span className="c4-exp-fix" data-testid="f10-plain-fix"><b>Suggested fix:</b> {o.fix}</span>
+                    <span className="c4-exp-fix" data-testid="f10-plain-fix"><b>{t('ws.ph.exp.suggested_fix')}</b> {o.fix}</span>
                   </span>
                   <span className="c4-grow" />
                   <span className="c4-link">{t('ws.calc.show')} ›</span>

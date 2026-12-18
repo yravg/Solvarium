@@ -1,10 +1,11 @@
 import React, { useRef, useState } from 'react';
+import { tr, useLocale } from '../../i18n/index.js';
 import { SIMPLE_DEMOS } from '../../data/demoEpciTi.js';
 import { SIMPLE_BLUEPRINTS, SIMPLE_WORKFLOWS } from '../../data/simpleBlueprints.js';
 import { L } from './simpleLabels.js';
 import { openHelp } from '../../help/open.js';
 import { openGlossaryDrawer } from '../../help/plannerGlossaryCore.js';
-import { GUIDED_TOURS } from '../../onboarding/guidedTours.js';
+import { GUIDED_TOURS, tourTitle, tourSubtitle } from '../../onboarding/guidedTours.js';
 import { reopenPlannerWelcome, setChecklistOpen, startGuidedTour } from '../../onboarding/plannerOnboarding.js';
 
 export default function SimpleTopBar({
@@ -13,6 +14,7 @@ export default function SimpleTopBar({
   onSaveSnapshot, onRestoreSnapshot, onSetBaseline, onClearBaseline,
   onUndo, onRedo, undoCount, redoCount, onToast, onWorkflowJump, onOpenHome,
 }) {
+  useLocale();
   const [pop, setPop] = useState(null);
   const [popPos, setPopPos] = useState({ top: 46, left: 12 });
   const [renaming, setRenaming] = useState(false);
@@ -104,13 +106,13 @@ export default function SimpleTopBar({
             type="button"
             className={'smw-btn' + (pop === 'help' ? ' on' : '')}
             data-testid="planner-help-trigger"
-            title="Start here checklist, guided tours, and Help"
-            aria-label="Help and guided tours"
+            title={tr('ws.ph.menu.help_btn_tip')}
+            aria-label={tr('ws.ph.menu.help_btn_aria')}
             aria-haspopup="menu"
             aria-expanded={pop === 'help' ? 'true' : 'false'}
             onClick={(e) => togglePop('help', e)}
           >
-            ? Help
+            {tr('ws.ph.menu.help_btn')}
           </button>
         </span>
       </div>
@@ -232,27 +234,27 @@ export default function SimpleTopBar({
 
       {pop === 'help' ? (
         <div className="smw-pop" style={{ top: popPos.top, left: popPos.left }} data-testid="planner-help-pop">
-          <div className="smw-pop-title">Planner onboarding &amp; tours</div>
+          <div className="smw-pop-title">{tr('ws.ph.menu.pop_title')}</div>
           <button type="button" className="smw-pop-item" data-testid="planner-help-glossary" onClick={() => { setPop(null); openGlossaryDrawer(); }}>
-            <span><b>Planner Glossary (P6 / MSP / Spider)</b></span>
-            <small>Translate P6, MS Project, and Spider terms to Solvarium screens</small>
+            <span><b>{tr('ws.ph.menu.glossary_item')}</b></span>
+            <small>{tr('ws.ph.menu.glossary_sub')}</small>
           </button>
           <button type="button" className="smw-pop-item" data-testid="planner-help-checklist" onClick={() => { setPop(null); setChecklistOpen(true); }}>
-            <span><b>Start here checklist</b></span>
-            <small>6-step scheduling walkthrough with saved progress</small>
+            <span><b>{tr('ws.ph.onb.checklist_aria')}</b></span>
+            <small>{tr('ws.ph.menu.checklist_sub')}</small>
           </button>
           <button type="button" className="smw-pop-item" data-testid="planner-help-welcome" onClick={() => { setPop(null); reopenPlannerWelcome(); }}>
-            <span><b>Welcome &amp; role setup</b></span>
-            <small>Switch between New, Primavera P6, MS Project, or Spider tips</small>
+            <span><b>{tr('ws.ph.menu.welcome_role')}</b></span>
+            <small>{tr('ws.ph.menu.welcome_sub')}</small>
           </button>
           {GUIDED_TOURS.map(t => (
             <button key={t.id} type="button" className="smw-pop-item" data-testid={'planner-help-tour-' + t.id} onClick={() => { setPop(null); startGuidedTour(t.id, 0); }}>
-              <span><b>{`Tour: ${t.title}`}</b></span>
-              <small>{t.subtitle}</small>
+              <span><b>{tr('ws.ph.menu.tour_prefix', { title: tourTitle(t) })}</b></span>
+              <small>{tourSubtitle(t)}</small>
             </button>
           ))}
           <div style={{ display: 'flex', gap: 6, paddingTop: 4, borderTop: '1px solid var(--line)' }}>
-            <button type="button" className="smw-btn pri sm" onClick={() => { setPop(null); openHelp('help'); }}>Help centre</button>
+            <button type="button" className="smw-btn pri sm" onClick={() => { setPop(null); openHelp('help'); }}>{tr('ws.ph.menu.help_centre')}</button>
             <button type="button" className="smw-btn sm" style={{ marginLeft: 'auto' }} onClick={() => setPop(null)}>{L.close}</button>
           </div>
         </div>

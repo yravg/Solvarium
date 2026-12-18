@@ -1,4 +1,5 @@
 import React, { useEffect, useState } from 'react';
+import { tr, useLocale } from '../i18n/index.js';
 import { openDemoProject } from '../projects/demo.js';
 import {
   PLANNER_ROLES,
@@ -16,9 +17,11 @@ import {
   plannerProgress,
   shouldShowWelcome,
   getRoleMeta,
+  roleText,
+  stepText,
   startGuidedTour,
 } from './plannerOnboarding.js';
-import { GUIDED_TOURS, getTourStep, roleNoteForStep } from './guidedTours.js';
+import { GUIDED_TOURS, getTourStep, roleNoteForStep, tourTitle, tourStepTitle, tourStepBody } from './guidedTours.js';
 import { openGuideById } from '../help/plannerGuidesMap.js';
 import { setMode } from '../workspace/logic/modes.js';
 import { readLearnProgress, learnProgressSummary } from '../learn/learnStore.js';
@@ -58,6 +61,7 @@ function cardPositionFor(rect) {
 }
 
 export default function PlannerOnboardingHost({ app }) {
+  useLocale();
   const [state, setState] = useState(() => readPlannerOnboarding());
   const [activeTour, setActiveTour] = useState(null);
   const [spot, setSpot] = useState(null);
@@ -166,6 +170,7 @@ export default function PlannerOnboardingHost({ app }) {
     dismissPlannerWelcome();
     if (app && typeof app.wsOpen === 'function') app.wsOpen('F221');
   };
+  const roleMetaTx = roleText(roleMeta);
   const showWelcome = shouldShowWelcome(state);
   const showChecklist = !showWelcome && state.checklistOpen && !state.checklistMinimized;
   const tourCardPos = cardPositionFor(spot);
@@ -173,25 +178,27 @@ export default function PlannerOnboardingHost({ app }) {
   return (
     <>
       {showWelcome ? (
-        <aside className="po-dock" role="region" aria-label="Welcome to Solvarium" data-testid="planner-welcome">
+        <aside className="po-dock" role="region" aria-label={tr('ws.ph.onb.welcome_title')} data-testid="planner-welcome">
           <div className="po-head">
-            <h2 className="po-title">Welcome to Solvarium</h2>
-            <span className="po-badge">2-min start</span>
+            <h2 className="po-title">{tr('ws.ph.onb.welcome_title')}</h2>
+            <span className="po-badge">{tr('ws.ph.onb.welcome_badge')}</span>
             <button
               type="button"
               className="po-iconbtn"
               data-testid="planner-welcome-dismiss"
-              title="Skip welcome for now"
-              aria-label="Skip welcome for now"
+              title={tr('ws.ph.onb.welcome_dismiss')}
+              aria-label={tr('ws.ph.onb.welcome_dismiss')}
               onClick={() => dismissPlannerWelcome()}
             >
               ×
             </button>
           </div>
           <div className="po-body">
-            <p className="po-sub">Pick your background so tooltips, tours, and your Start Here checklist speak your scheduling language.</p>
-            <div className="po-roles" role="group" aria-label="Choose your scheduling background">
-              {PLANNER_ROLES.map(r => (
+            <p className="po-sub">{tr('ws.ph.onb.welcome_sub')}</p>
+            <div className="po-roles" role="group" aria-label={tr('ws.ph.onb.choose_bg')}>
+              {PLANNER_ROLES.map(r => {
+                const rt = roleText(r);
+                return (
                 <button
                   type="button"
                   key={r.id}
@@ -201,12 +208,13 @@ export default function PlannerOnboardingHost({ app }) {
                   onClick={() => pickRole(r.id)}
                 >
                   <span className="po-role-top">
-                    <span className="po-role-lbl">{r.label}</span>
-                    <span className="po-role-tag">{r.badge}</span>
+                    <span className="po-role-lbl">{rt.label}</span>
+                    <span className="po-role-tag">{rt.badge}</span>
                   </span>
-                  <span className="po-role-tip">{r.tip}</span>
+                  <span className="po-role-tip">{rt.tip}</span>
                 </button>
-              ))}
+                );
+              })}
             </div>
             <button
               type="button"
@@ -221,24 +229,24 @@ export default function PlannerOnboardingHost({ app }) {
       ) : null}
 
       {showChecklist ? (
-        <aside className="po-dock" role="region" aria-label="Start here checklist" data-testid="planner-checklist">
+        <aside className="po-dock" role="region" aria-label={tr('ws.ph.onb.checklist_aria')} data-testid="planner-checklist">
           <div className="po-head">
-            <h2 className="po-title">Start here</h2>
+            <h2 className="po-title">{tr('ws.ph.onb.checklist_title')}</h2>
             <button
               type="button"
               className="po-badge"
               data-testid="planner-role-badge"
-              title="Change scheduling background"
+              title={tr('ws.ph.onb.change_bg')}
               onClick={() => reopenPlannerWelcome()}
             >
-              {roleMeta.short}
+              {roleMetaTx.short}
             </button>
             <button
               type="button"
               className="po-iconbtn"
               data-testid="planner-checklist-min"
-              title="Minimize Start here checklist"
-              aria-label="Minimize Start here checklist"
+              title={tr('ws.ph.onb.minimize_checklist')}
+              aria-label={tr('ws.ph.onb.minimize_checklist')}
               onClick={() => setChecklistOpen(false)}
             >
               –
@@ -246,7 +254,7 @@ export default function PlannerOnboardingHost({ app }) {
           </div>
           <div className="po-body">
             <div className="po-prog" data-testid="planner-checklist-progress">
-              <span>{`${prog.doneCount} of ${prog.total} done`}</span>
+              <span>{tr('ws.ph.onb.done_of', { done: prog.doneCount, total: prog.total })}</span>
               <div className="po-bar" aria-hidden="true">
                 <div className="po-bar-fill" style={{ width: prog.pct + '%' }} />
               </div>
@@ -256,6 +264,7 @@ export default function PlannerOnboardingHost({ app }) {
             <ul className="po-steps">
               {START_HERE_STEPS.map(step => {
                 const isDone = !!state.done[step.id];
+                const st = stepText(step);
                 return (
                   <li key={step.id} className={'po-step' + (isDone ? ' is-done' : '')} data-testid={'planner-step-' + step.id}>
                     <button
@@ -263,16 +272,16 @@ export default function PlannerOnboardingHost({ app }) {
                       role="checkbox"
                       className="po-chk"
                       aria-checked={isDone ? 'true' : 'false'}
-                      aria-label={`Mark "${step.label}" ${isDone ? 'incomplete' : 'complete'}`}
-                      title={`Toggle ${step.label}`}
+                      aria-label={tr(isDone ? 'ws.ph.onb.mark_incomplete' : 'ws.ph.onb.mark_complete', { label: st.label })}
+                      title={tr('ws.ph.onb.toggle_step', { label: st.label })}
                       data-testid={'planner-step-check-' + step.id}
                       onClick={() => togglePlannerStep(step.id)}
                     >
                       {isDone ? '✓' : ''}
                     </button>
                     <div className="po-step-main">
-                      <div className="po-step-lbl">{step.label}</div>
-                      <div className="po-step-det">{state.role === 'p6' ? `${step.detail} (${step.p6Term})` : step.detail}</div>
+                      <div className="po-step-lbl">{st.label}</div>
+                      <div className="po-step-det">{state.role === 'p6' ? `${st.detail} (${step.p6Term})` : st.detail}</div>
                     </div>
                     <div className="po-step-acts">
                       <button
@@ -281,17 +290,17 @@ export default function PlannerOnboardingHost({ app }) {
                         data-testid={'planner-step-go-' + step.id}
                         onClick={() => runStepAction(step.id)}
                       >
-                        {step.actionLabel}
+                        {st.actionLabel}
                       </button>
                       {step.guideId ? (
                         <button
                           type="button"
                           className="po-act po-act-link"
                           data-testid={'planner-step-guide-' + step.id}
-                          title={`Open step-by-step guide: ${step.label}`}
+                          title={tr('ws.ph.onb.open_step_guide', { label: st.label })}
                           onClick={() => openGuideById(app, step.guideId)}
                         >
-                          Guide
+                          {tr('ws.ph.onb.guide_btn')}
                         </button>
                       ) : null}
                     </div>
@@ -301,7 +310,7 @@ export default function PlannerOnboardingHost({ app }) {
             </ul>
 
             <div className="po-tours">
-              <div className="po-tours-hd">Guided tours & practice</div>
+              <div className="po-tours-hd">{tr('ws.ph.onb.guided_tours_hd')}</div>
               <div className="po-tour-row">
                 <button
                   type="button"
@@ -319,7 +328,7 @@ export default function PlannerOnboardingHost({ app }) {
                     data-testid={'planner-tour-launch-' + t.id}
                     onClick={() => startGuidedTour(t.id, 0)}
                   >
-                    {state.toursDone[t.id] ? '✓ ' : ''}{t.title.split(' ')[0]}
+                    {state.toursDone[t.id] ? '✓ ' : ''}{tourTitle(t).split(' ')[0]}
                   </button>
                 ))}
               </div>
@@ -333,11 +342,11 @@ export default function PlannerOnboardingHost({ app }) {
           type="button"
           className="po-pill"
           data-testid="planner-checklist-pill"
-          title="Open Start here checklist & guided tours"
-          aria-label="Open Start here checklist and guided tours"
+          title={tr('ws.ph.onb.open_pill_tip')}
+          aria-label={tr('ws.ph.onb.open_pill_tip')}
           onClick={() => setChecklistOpen(true)}
         >
-          <span>Start here</span>
+          <span>{tr('ws.ph.onb.checklist_title')}</span>
           <span className="po-badge">{`${prog.doneCount}/${prog.total}`}</span>
         </button>
       ) : null}
@@ -355,25 +364,25 @@ export default function PlannerOnboardingHost({ app }) {
           <div
             className="po-tour-card"
             role="dialog"
-            aria-label={tourView.tour.title}
+            aria-label={tourTitle(tourView.tour)}
             data-testid="guided-tour-card"
             style={{ left: tourCardPos.left, top: tourCardPos.top }}
           >
             <div className="po-tour-meta">
-              <span>{`${tourView.tour.title} · Step ${tourView.index + 1} of ${tourView.total}`}</span>
+              <span>{tr('ws.ph.tour.meta', { title: tourTitle(tourView.tour), step: tourView.index + 1, total: tourView.total })}</span>
               <button
                 type="button"
                 className="po-iconbtn"
                 data-testid="guided-tour-close"
-                title="Close guided tour"
-                aria-label="Close guided tour"
+                title={tr('ws.ph.tour.close')}
+                aria-label={tr('ws.ph.tour.close')}
                 onClick={() => setActiveTour(null)}
               >
                 ×
               </button>
             </div>
-            <h3 className="po-title" data-testid="guided-tour-step-title">{tourView.step.title}</h3>
-            <p className="po-sub">{tourView.step.body}</p>
+            <h3 className="po-title" data-testid="guided-tour-step-title">{tourStepTitle(tourView.step)}</h3>
+            <p className="po-sub">{tourStepBody(tourView.step)}</p>
             <div className="po-tour-note" data-testid="guided-tour-note">
               {roleNoteForStep(tourView.step, state.role)}
             </div>
@@ -385,7 +394,7 @@ export default function PlannerOnboardingHost({ app }) {
                 disabled={tourView.index === 0}
                 onClick={() => setActiveTour(cur => (cur ? { ...cur, index: Math.max(0, cur.index - 1) } : null))}
               >
-                Back
+                {tr('ws.ph.tour.back')}
               </button>
               {tourView.index + 1 < tourView.total ? (
                 <button
@@ -394,7 +403,7 @@ export default function PlannerOnboardingHost({ app }) {
                   data-testid="guided-tour-next"
                   onClick={() => setActiveTour(cur => (cur ? { ...cur, index: cur.index + 1 } : null))}
                 >
-                  Next
+                  {tr('ws.ph.tour.next')}
                 </button>
               ) : (
                 <div className="po-tour-end">
@@ -409,7 +418,7 @@ export default function PlannerOnboardingHost({ app }) {
                         openGuideById(app, tourView.tour.guideId);
                       }}
                     >
-                      Open guide
+                      {tr('ws.ph.tour.open_guide')}
                     </button>
                   ) : null}
                   <button
@@ -421,7 +430,7 @@ export default function PlannerOnboardingHost({ app }) {
                       setActiveTour(null);
                     }}
                   >
-                    Finish tour
+                    {tr('ws.ph.tour.finish')}
                   </button>
                 </div>
               )}

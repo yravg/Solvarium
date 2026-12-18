@@ -1,5 +1,6 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
+import { tr, useLocale } from '../i18n/index.js';
 import { GLOSSARY_ENTRIES, GLOSSARY_DRAWER_EVENT } from './plannerGlossaryData.js';
 import { searchGlossary } from './plannerGlossaryCore.js';
 import { readPlannerOnboarding } from '../onboarding/plannerOnboarding.js';
@@ -23,6 +24,7 @@ function defaultToolFromRole() {
 }
 
 export default function GlossaryDrawer({ app }) {
+  useLocale();
   const [open, setOpen] = useState(false);
   const [query, setQuery] = useState('');
   const [tool, setTool] = useState('all');
@@ -94,20 +96,20 @@ export default function GlossaryDrawer({ app }) {
         className="gl-drawer"
         role="dialog"
         aria-modal="true"
-        aria-label="Planner Glossary"
+        aria-label={tr('ws.ph.gloss.title')}
         data-testid="glossary-drawer"
         onClick={(e) => e.stopPropagation()}
       >
         <div className="gl-head">
           <div className="gl-head-text">
-            <h2 className="gl-title">Planner Glossary</h2>
-            <div className="gl-sub">P6, MS Project &amp; Spider terms mapped to Solvarium screens</div>
+            <h2 className="gl-title">{tr('ws.ph.gloss.title')}</h2>
+            <div className="gl-sub">{tr('ws.ph.gloss.sub')}</div>
           </div>
           <button
             type="button"
             className="gl-close"
-            aria-label="Close glossary drawer"
-            title="Close glossary (Esc)"
+            aria-label={tr('ws.ph.gloss.close_aria')}
+            title={tr('ws.ph.gloss.close_tip')}
             data-testid="glossary-close"
             onClick={() => setOpen(false)}
           >
@@ -123,16 +125,16 @@ export default function GlossaryDrawer({ app }) {
               className="gl-search"
               value={query}
               onChange={(e) => setQuery(e.target.value)}
-              placeholder="Search P6, MS Project, Spider term or F-number..."
-              aria-label="Search glossary terms"
+              placeholder={tr('ws.ph.gloss.search_ph')}
+              aria-label={tr('ws.ph.gloss.search_aria')}
               data-testid="glossary-search"
             />
             {query ? (
               <button
                 type="button"
                 className="gl-clear"
-                aria-label="Clear glossary search"
-                title="Clear search"
+                aria-label={tr('ws.ph.gloss.clear_aria')}
+                title={tr('ws.ph.gloss.clear_tip')}
                 data-testid="glossary-clear"
                 onClick={() => setQuery('')}
               >
@@ -140,7 +142,7 @@ export default function GlossaryDrawer({ app }) {
               </button>
             ) : null}
           </div>
-          <div className="gl-tools" role="tablist" aria-label="Filter by source tool">
+          <div className="gl-tools" role="tablist" aria-label={tr('ws.ph.gloss.filter_aria')}>
             {TOOL_FILTERS.map(f => (
               <button
                 key={f.id}
@@ -151,19 +153,19 @@ export default function GlossaryDrawer({ app }) {
                 data-testid={'glossary-tool-' + f.id}
                 onClick={() => setTool(f.id)}
               >
-                {f.label}
+                {f.id === 'all' ? tr('ws.ph.gloss.tool_all') : f.label}
               </button>
             ))}
           </div>
           <div className="gl-count" data-testid="glossary-count">
-            {matches.length} of {GLOSSARY_ENTRIES.length} terms
+            {tr('ws.ph.gloss.count', { n: matches.length, total: GLOSSARY_ENTRIES.length })}
           </div>
         </div>
 
         <div className="gl-body" data-testid="glossary-list">
           {grouped.length === 0 ? (
             <div className="gl-empty" data-testid="glossary-empty">
-              No glossary terms match "{query}". Try "Total Float", "Data Date", "Baseline", or "F18".
+              {tr('ws.ph.gloss.empty', { query })}
             </div>
           ) : (
             grouped.map(([section, items]) => (
@@ -190,7 +192,7 @@ export default function GlossaryDrawer({ app }) {
                             key={sc.id + '-' + idx}
                             type="button"
                             className="gl-screen-btn"
-                            title={`Open ${sc.id} ${sc.label}`}
+                            title={tr('ws.ph.gloss.open_screen', { id: sc.id, label: sc.label })}
                             data-testid={`glossary-open-${sc.id}`}
                             onClick={() => openScreen(sc.id)}
                           >
@@ -213,14 +215,14 @@ export default function GlossaryDrawer({ app }) {
         </div>
 
         <div className="gl-foot">
-          <span>Tip: press Ctrl+K and type "glossary" anytime</span>
+          <span>{tr('ws.ph.gloss.foot_tip')}</span>
           <button
             type="button"
             className="gl-foot-btn"
             data-testid="glossary-open-f220"
             onClick={() => openScreen('F220')}
           >
-            Open How-to Center (F220)
+            {tr('ws.ph.gloss.open_f220')}
           </button>
         </div>
       </aside>
