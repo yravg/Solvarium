@@ -469,5 +469,689 @@
       }
     ],
     "later": []
+  },
+  {
+    "board": "nav-S04-p6-menubar-toolbar.dc.html",
+    "hash": "04e9ed00e6191f64",
+    "screen": "S04",
+    "features": [
+      "NAV13",
+      "NAV14",
+      "NAV15",
+      "NAV16"
+    ],
+    "states": [
+      {
+        "state": "before",
+        "entry": "Open Solvarium demo on Activity Gantt (#tab=gantt).",
+        "data": "demo-meupredio -> 10 mismatched group tabs + 35-btn ribbon + 20 left rail icons."
+      },
+      {
+        "state": "desktop-1440",
+        "entry": "Open Activity Gantt with P6-style menubar + icon toolbar active.",
+        "data": "demo-meupredio -> Full 10-menu bar + 1 compact coloured-icon toolbar with tooltips & hotkeys."
+      },
+      {
+        "state": "menubar-open",
+        "entry": "Browse File..Help menus to verify every F-number, Baseline, Progress, Look-Ahead, Reports.",
+        "data": "workspace/registry.js -> All 10 menus showing commands, shortcuts, and F-numbers."
+      },
+      {
+        "state": "mobile-390",
+        "entry": "Resize to 390x844 phone viewport on Activity Gantt.",
+        "data": "demo-meupredio -> Menu drawer + 1-row quick icon bar + 5 bottom tabs (0 px overflow)."
+      }
+    ],
+    "controls": [
+      {
+        "does": "Open File menu (New, Open, Save, Import XER/MPP, Export, Recent Exports)",
+        "feature": "NAV13"
+      },
+      {
+        "does": "Open Edit menu (Undo, Add, Delete, Link, Global Change F211)",
+        "feature": "NAV13"
+      },
+      {
+        "does": "Open View menu (Gantt, Activities, WBS, Filters, Layouts, Activity Details)",
+        "feature": "NAV13"
+      },
+      {
+        "does": "Open Project menu (Properties, Calendars F03, Baselines F209, Compare F36)",
+        "feature": "NAV13"
+      },
+      {
+        "does": "Open Activities menu (Update Progress F218, Look-Ahead 2W/3W/6W, Performance F34)",
+        "feature": "NAV13"
+      },
+      {
+        "does": "Open Resources menu (Resources F17, Crews F51, Loading F14, Cost)",
+        "feature": "NAV13"
+      },
+      {
+        "does": "Open Tools menu (Schedule F9, Level Shift+F9, DCMA Quality F85, Monte Carlo F66, Skedy)",
+        "feature": "NAV13"
+      },
+      {
+        "does": "Open Reports menu (Recent Exports above fold, Status Pack, S-Curve, Look-Ahead Excel)",
+        "feature": "NAV13"
+      },
+      {
+        "does": "Open Window menu (Dock, Float, Navigator, Inspector, Add-ins, Teams)",
+        "feature": "NAV13"
+      },
+      {
+        "does": "Open Help menu (How-to Center F220, P6/MSP/Spider Glossary, Guided Tours)",
+        "feature": "NAV13"
+      },
+      {
+        "does": "Open Ctrl+K Command Palette to jump to any menu item or F-number",
+        "feature": "NAV13"
+      },
+      {
+        "does": "Open Projects EPS (Ctrl+O)",
+        "feature": "NAV14"
+      },
+      {
+        "does": "Save project version (Ctrl+S)",
+        "feature": "NAV14"
+      },
+      {
+        "does": "Open Print Preview & Recent Exports (S5)",
+        "feature": "NAV14"
+      },
+      {
+        "does": "Undo last edit (Ctrl+Z)",
+        "feature": "NAV14"
+      },
+      {
+        "does": "Insert new activity (Ins)",
+        "feature": "NAV14"
+      },
+      {
+        "does": "Open Relationships & Link (F15)",
+        "feature": "NAV14"
+      },
+      {
+        "does": "Open Resources & Crews (F17)",
+        "feature": "NAV14"
+      },
+      {
+        "does": "Run CPM Schedule (F9)",
+        "feature": "NAV14"
+      },
+      {
+        "does": "Level Resources with SolvaLevel AIRL (Shift+F9)",
+        "feature": "NAV14"
+      },
+      {
+        "does": "Toggle Critical Path filter",
+        "feature": "NAV14"
+      },
+      {
+        "does": "Open Baselines Manager F209 (fixes Aside S2)",
+        "feature": "NAV15"
+      },
+      {
+        "does": "Open Weekly Progress Update F218 (fixes Aside S2)",
+        "feature": "NAV15"
+      },
+      {
+        "does": "Open 3-Week Look-Ahead (fixes Aside S2)",
+        "feature": "NAV15"
+      },
+      {
+        "does": "Open DCMA 14-Point Schedule Quality F85 (fixes S6)",
+        "feature": "NAV15"
+      },
+      {
+        "does": "Open Monte Carlo Risk F66",
+        "feature": "NAV14"
+      },
+      {
+        "does": "Open Reports & Status Pack F116",
+        "feature": "NAV15"
+      },
+      {
+        "does": "Open Recent Exports popover above fold (fixes S5)",
+        "feature": "NAV15"
+      },
+      {
+        "does": "Open Skedy Schedule Chat F217",
+        "feature": "NAV14"
+      },
+      {
+        "does": "Open How-to Center F220 (F1)",
+        "feature": "NAV14"
+      },
+      {
+        "does": "Open File menu (New, Open, Save, Import XER/MPP, Export, Recent Exports)",
+        "feature": "NAV13"
+      },
+      {
+        "does": "Open Edit menu (Undo, Add, Delete, Link, Global Change F211)",
+        "feature": "NAV13"
+      },
+      {
+        "does": "Open View menu (Gantt, Activities, WBS, Filters, Layouts, Activity Details)",
+        "feature": "NAV13"
+      },
+      {
+        "does": "Open Project menu (Properties, Calendars F03, Baselines F209, Compare F36)",
+        "feature": "NAV13"
+      },
+      {
+        "does": "Open Activities menu (Update Progress F218, Look-Ahead 2W/3W/6W, Performance F34)",
+        "feature": "NAV13"
+      },
+      {
+        "does": "Open Resources menu (Resources F17, Crews F51, Loading F14, Cost)",
+        "feature": "NAV13"
+      },
+      {
+        "does": "Open Tools menu (Schedule F9, Level Shift+F9, DCMA Quality F85, Monte Carlo F66, Skedy)",
+        "feature": "NAV13"
+      },
+      {
+        "does": "Open Reports menu (Recent Exports above fold, Status Pack, S-Curve, Look-Ahead Excel)",
+        "feature": "NAV13"
+      },
+      {
+        "does": "Open Window menu (Dock, Float, Navigator, Inspector, Add-ins, Teams)",
+        "feature": "NAV13"
+      },
+      {
+        "does": "Open Help menu (How-to Center F220, P6/MSP/Spider Glossary, Guided Tours)",
+        "feature": "NAV13"
+      },
+      {
+        "does": "Open Ctrl+K Command Palette to jump to any menu item or F-number",
+        "feature": "NAV13"
+      },
+      {
+        "does": "Open full 10-menu mobile drawer (File..Help)",
+        "feature": "NAV16"
+      },
+      {
+        "does": "Open Ctrl+K search on mobile",
+        "feature": "NAV16"
+      },
+      {
+        "does": "Run Schedule F9 on mobile",
+        "feature": "NAV16"
+      },
+      {
+        "does": "Level Crews on mobile",
+        "feature": "NAV16"
+      },
+      {
+        "does": "Open Baselines F209 on mobile (fixes S2)",
+        "feature": "NAV16"
+      },
+      {
+        "does": "Open Progress & Look-Ahead F218 on mobile (fixes S2)",
+        "feature": "NAV16"
+      },
+      {
+        "does": "Open Reports & Recent Exports on mobile (fixes S5)",
+        "feature": "NAV16"
+      }
+    ],
+    "later": []
+  },
+  {
+    "board": "nav-S05-msp-menubar-labelled-toolbar.dc.html",
+    "hash": "ed1d61c1843cb8fa",
+    "screen": "S05",
+    "features": [
+      "NAV17",
+      "NAV18",
+      "NAV19",
+      "NAV20"
+    ],
+    "states": [
+      {
+        "state": "before",
+        "entry": "Open Solvarium demo on Activity Gantt (#tab=gantt).",
+        "data": "demo-meupredio -> 10 mismatched tabs + 35-btn ribbon + 20 cryptic left rail icons."
+      },
+      {
+        "state": "desktop-1440",
+        "entry": "Open Activity Gantt with full menubar + labelled icon+text toolbar groups.",
+        "data": "demo-meupredio -> 10-menu bar + 5 clearly labelled toolbar groups + Customize button."
+      },
+      {
+        "state": "menubar-open",
+        "entry": "Inspect all 10 menus (File..Help) with shortcuts and F-numbers.",
+        "data": "workspace/registry.js -> Complete 10-menu map with Baselines, Progress, Look-Ahead, Reports, DCMA."
+      },
+      {
+        "state": "mobile-390",
+        "entry": "Resize to 390x844 phone viewport on Activity Gantt.",
+        "data": "demo-meupredio -> Menu drawer + labelled scrollable quick bar + 5 bottom tabs (0 px overflow)."
+      }
+    ],
+    "controls": [
+      {
+        "does": "Open File menu (New, Open, Save, Import XER/MPP, Export, Recent Exports)",
+        "feature": "NAV17"
+      },
+      {
+        "does": "Open Edit menu (Undo, Add, Delete, Link, Global Change F211)",
+        "feature": "NAV17"
+      },
+      {
+        "does": "Open View menu (Gantt, Activities, WBS, Filters, Layouts, Activity Details)",
+        "feature": "NAV17"
+      },
+      {
+        "does": "Open Project menu (Properties, Calendars F03, Baselines F209, Compare F36)",
+        "feature": "NAV17"
+      },
+      {
+        "does": "Open Tasks menu (Update Progress F218, Look-Ahead 2W/3W/6W, Performance F34)",
+        "feature": "NAV17"
+      },
+      {
+        "does": "Open Resources menu (Resources F17, Crews F51, Loading F14, Cost)",
+        "feature": "NAV17"
+      },
+      {
+        "does": "Open Tools menu (Schedule F9, Level Shift+F9, DCMA Quality F85, Monte Carlo F66, Skedy)",
+        "feature": "NAV17"
+      },
+      {
+        "does": "Open Reports menu (Recent Exports above fold, Status Pack, S-Curve, Look-Ahead Excel)",
+        "feature": "NAV17"
+      },
+      {
+        "does": "Open Window menu (Dock, Float, Navigator, Inspector, Add-ins, Teams)",
+        "feature": "NAV17"
+      },
+      {
+        "does": "Open Help menu (How-to Center F220, P6/MSP/Spider Glossary, Guided Tours)",
+        "feature": "NAV17"
+      },
+      {
+        "does": "Open Ctrl+K Command Palette to jump to any menu item or F-number",
+        "feature": "NAV17"
+      },
+      {
+        "does": "Run CPM Schedule (F9)",
+        "feature": "NAV18"
+      },
+      {
+        "does": "Level Resources with SolvaLevel AIRL (Shift+F9)",
+        "feature": "NAV18"
+      },
+      {
+        "does": "Toggle Critical Path highlight",
+        "feature": "NAV18"
+      },
+      {
+        "does": "Open Baselines Manager F209 (fixes Aside S2)",
+        "feature": "NAV19"
+      },
+      {
+        "does": "Open Update Weekly Progress F218 (fixes Aside S2)",
+        "feature": "NAV19"
+      },
+      {
+        "does": "Open 2W/3W/6W Look-Ahead (fixes Aside S2)",
+        "feature": "NAV19"
+      },
+      {
+        "does": "Add Activity (Ins)",
+        "feature": "NAV18"
+      },
+      {
+        "does": "Link Activities FS/SS/FF (F15)",
+        "feature": "NAV18"
+      },
+      {
+        "does": "Open Resources & Crews (F17)",
+        "feature": "NAV18"
+      },
+      {
+        "does": "Open DCMA 14-Point Schedule Quality F85 (replaces SolvaHealth, S6)",
+        "feature": "NAV19"
+      },
+      {
+        "does": "Open Reports & Status Pack (F116)",
+        "feature": "NAV19"
+      },
+      {
+        "does": "Open Recent Exports above the fold (fixes Aside S5)",
+        "feature": "NAV19"
+      },
+      {
+        "does": "Customize which buttons appear on the desktop toolbar",
+        "feature": "NAV18"
+      },
+      {
+        "does": "Open File menu (New, Open, Save, Import XER/MPP, Export, Recent Exports)",
+        "feature": "NAV17"
+      },
+      {
+        "does": "Open Edit menu (Undo, Add, Delete, Link, Global Change F211)",
+        "feature": "NAV17"
+      },
+      {
+        "does": "Open View menu (Gantt, Activities, WBS, Filters, Layouts, Activity Details)",
+        "feature": "NAV17"
+      },
+      {
+        "does": "Open Project menu (Properties, Calendars F03, Baselines F209, Compare F36)",
+        "feature": "NAV17"
+      },
+      {
+        "does": "Open Tasks menu (Update Progress F218, Look-Ahead 2W/3W/6W, Performance F34)",
+        "feature": "NAV17"
+      },
+      {
+        "does": "Open Resources menu (Resources F17, Crews F51, Loading F14, Cost)",
+        "feature": "NAV17"
+      },
+      {
+        "does": "Open Tools menu (Schedule F9, Level Shift+F9, DCMA Quality F85, Monte Carlo F66, Skedy)",
+        "feature": "NAV17"
+      },
+      {
+        "does": "Open Reports menu (Recent Exports above fold, Status Pack, S-Curve, Look-Ahead Excel)",
+        "feature": "NAV17"
+      },
+      {
+        "does": "Open Window menu (Dock, Float, Navigator, Inspector, Add-ins, Teams)",
+        "feature": "NAV17"
+      },
+      {
+        "does": "Open Help menu (How-to Center F220, P6/MSP/Spider Glossary, Guided Tours)",
+        "feature": "NAV17"
+      },
+      {
+        "does": "Open Ctrl+K Command Palette to jump to any menu item or F-number",
+        "feature": "NAV17"
+      },
+      {
+        "does": "Open full 10-menu mobile drawer (File..Help)",
+        "feature": "NAV20"
+      },
+      {
+        "does": "Open Ctrl+K search on mobile",
+        "feature": "NAV20"
+      },
+      {
+        "does": "Run Schedule F9 on mobile",
+        "feature": "NAV20"
+      },
+      {
+        "does": "Level Crews on mobile",
+        "feature": "NAV20"
+      },
+      {
+        "does": "Open Baselines F209 on mobile (fixes S2)",
+        "feature": "NAV20"
+      },
+      {
+        "does": "Open Progress & Look-Ahead F218 on mobile (fixes S2)",
+        "feature": "NAV20"
+      },
+      {
+        "does": "Open Reports & Recent Exports on mobile (fixes S5)",
+        "feature": "NAV20"
+      }
+    ],
+    "later": []
+  },
+  {
+    "board": "nav-S06-spider-menubar-two-toolbars.dc.html",
+    "hash": "af9f967d3623062d",
+    "screen": "S06",
+    "features": [
+      "NAV21",
+      "NAV22",
+      "NAV23",
+      "NAV24"
+    ],
+    "states": [
+      {
+        "state": "before",
+        "entry": "Open Solvarium demo on Activity Gantt (#tab=gantt).",
+        "data": "demo-meupredio -> 10 group tabs + 35-btn ribbon + 20 left rail icons."
+      },
+      {
+        "state": "desktop-1440",
+        "entry": "Open Activity Gantt with Spider-style menubar + 2 toolbar rows + right-click menu.",
+        "data": "demo-meupredio -> Row 1 Standard toolbar + Row 2 Gantt-specific toolbar + activity context menu."
+      },
+      {
+        "state": "menubar-open",
+        "entry": "Inspect all 10 menus (File..Help) with shortcuts and F-numbers.",
+        "data": "workspace/registry.js -> All 10 menus showing every F-number, Baselines, Progress, Look-Ahead, Reports."
+      },
+      {
+        "state": "mobile-390",
+        "entry": "Resize to 390x844 phone viewport on Activity Gantt.",
+        "data": "demo-meupredio -> Menu drawer + 1-row quick bar + tap-and-hold row action sheet (0 px overflow)."
+      }
+    ],
+    "controls": [
+      {
+        "does": "Open File menu (New, Open, Save, Import XER/MPP, Export, Recent Exports)",
+        "feature": "NAV21"
+      },
+      {
+        "does": "Open Edit menu (Undo, Add, Delete, Link, Global Change F211)",
+        "feature": "NAV21"
+      },
+      {
+        "does": "Open View menu (Gantt, Activities, WBS, Filters, Layouts, Activity Details)",
+        "feature": "NAV21"
+      },
+      {
+        "does": "Open Project menu (Properties, Calendars F03, Baselines F209, Compare F36)",
+        "feature": "NAV21"
+      },
+      {
+        "does": "Open Activities menu (Update Progress F218, Look-Ahead 2W/3W/6W, Performance F34)",
+        "feature": "NAV21"
+      },
+      {
+        "does": "Open Resources menu (Resources F17, Crews F51, Loading F14, Cost)",
+        "feature": "NAV21"
+      },
+      {
+        "does": "Open Tools menu (Schedule F9, Level Shift+F9, DCMA Quality F85, Monte Carlo F66, Skedy)",
+        "feature": "NAV21"
+      },
+      {
+        "does": "Open Reports menu (Recent Exports above fold, Status Pack, S-Curve, Look-Ahead Excel)",
+        "feature": "NAV21"
+      },
+      {
+        "does": "Open Window menu (Dock, Float, Navigator, Inspector, Add-ins, Teams)",
+        "feature": "NAV21"
+      },
+      {
+        "does": "Open Help menu (How-to Center F220, P6/MSP/Spider Glossary, Guided Tours)",
+        "feature": "NAV21"
+      },
+      {
+        "does": "Open Ctrl+K Command Palette to jump to any menu item or F-number",
+        "feature": "NAV21"
+      },
+      {
+        "does": "Open Projects (Ctrl+O)",
+        "feature": "NAV22"
+      },
+      {
+        "does": "Save Version (Ctrl+S)",
+        "feature": "NAV22"
+      },
+      {
+        "does": "Print Preview (Ctrl+P)",
+        "feature": "NAV22"
+      },
+      {
+        "does": "Undo (Ctrl+Z)",
+        "feature": "NAV22"
+      },
+      {
+        "does": "Schedule CPM (F9)",
+        "feature": "NAV22"
+      },
+      {
+        "does": "Level Resources AIRL (Shift+F9)",
+        "feature": "NAV22"
+      },
+      {
+        "does": "Open Baselines F209 (fixes Aside S2)",
+        "feature": "NAV23"
+      },
+      {
+        "does": "Open Weekly Progress F218 (fixes Aside S2)",
+        "feature": "NAV23"
+      },
+      {
+        "does": "Open 3W Look-Ahead (fixes Aside S2)",
+        "feature": "NAV23"
+      },
+      {
+        "does": "Open Reports (F116)",
+        "feature": "NAV23"
+      },
+      {
+        "does": "Open Recent Exports above fold (fixes Aside S5)",
+        "feature": "NAV23"
+      },
+      {
+        "does": "Add Activity (Ins)",
+        "feature": "NAV22"
+      },
+      {
+        "does": "Link FS/SS/FF (F15)",
+        "feature": "NAV22"
+      },
+      {
+        "does": "Assign Resources / Crews (F11)",
+        "feature": "NAV22"
+      },
+      {
+        "does": "Toggle Critical Path filter",
+        "feature": "NAV22"
+      },
+      {
+        "does": "Open DCMA 14-Point Quality Check F85 (fixes S6)",
+        "feature": "NAV23"
+      },
+      {
+        "does": "Open Monte Carlo Risk F66",
+        "feature": "NAV22"
+      },
+      {
+        "does": "Open Skedy AI Chat F217",
+        "feature": "NAV22"
+      },
+      {
+        "does": "Open How-to Center F220",
+        "feature": "NAV22"
+      },
+      {
+        "does": "Insert activity below A2 from context menu",
+        "feature": "NAV22"
+      },
+      {
+        "does": "Link predecessor or successor from context menu",
+        "feature": "NAV22"
+      },
+      {
+        "does": "Update % Complete & Progress from context menu (fixes S2)",
+        "feature": "NAV23"
+      },
+      {
+        "does": "Assign Crew / Resource from context menu",
+        "feature": "NAV22"
+      },
+      {
+        "does": "Explain why this activity has these dates",
+        "feature": "NAV22"
+      },
+      {
+        "does": "Set or compare baseline for A2 (fixes S2)",
+        "feature": "NAV23"
+      },
+      {
+        "does": "Open File menu (New, Open, Save, Import XER/MPP, Export, Recent Exports)",
+        "feature": "NAV21"
+      },
+      {
+        "does": "Open Edit menu (Undo, Add, Delete, Link, Global Change F211)",
+        "feature": "NAV21"
+      },
+      {
+        "does": "Open View menu (Gantt, Activities, WBS, Filters, Layouts, Activity Details)",
+        "feature": "NAV21"
+      },
+      {
+        "does": "Open Project menu (Properties, Calendars F03, Baselines F209, Compare F36)",
+        "feature": "NAV21"
+      },
+      {
+        "does": "Open Activities menu (Update Progress F218, Look-Ahead 2W/3W/6W, Performance F34)",
+        "feature": "NAV21"
+      },
+      {
+        "does": "Open Resources menu (Resources F17, Crews F51, Loading F14, Cost)",
+        "feature": "NAV21"
+      },
+      {
+        "does": "Open Tools menu (Schedule F9, Level Shift+F9, DCMA Quality F85, Monte Carlo F66, Skedy)",
+        "feature": "NAV21"
+      },
+      {
+        "does": "Open Reports menu (Recent Exports above fold, Status Pack, S-Curve, Look-Ahead Excel)",
+        "feature": "NAV21"
+      },
+      {
+        "does": "Open Window menu (Dock, Float, Navigator, Inspector, Add-ins, Teams)",
+        "feature": "NAV21"
+      },
+      {
+        "does": "Open Help menu (How-to Center F220, P6/MSP/Spider Glossary, Guided Tours)",
+        "feature": "NAV21"
+      },
+      {
+        "does": "Open Ctrl+K Command Palette to jump to any menu item or F-number",
+        "feature": "NAV21"
+      },
+      {
+        "does": "Open full 10-menu mobile drawer (File..Help)",
+        "feature": "NAV24"
+      },
+      {
+        "does": "Open Ctrl+K search on mobile",
+        "feature": "NAV24"
+      },
+      {
+        "does": "Run Schedule F9 on mobile",
+        "feature": "NAV24"
+      },
+      {
+        "does": "Level Crews on mobile",
+        "feature": "NAV24"
+      },
+      {
+        "does": "Open Baselines F209 on mobile (fixes S2)",
+        "feature": "NAV24"
+      },
+      {
+        "does": "Open Progress & Look-Ahead F218 on mobile (fixes S2)",
+        "feature": "NAV24"
+      },
+      {
+        "does": "Open Reports & Recent Exports on mobile (fixes S5)",
+        "feature": "NAV24"
+      }
+    ],
+    "later": []
   }
 ]

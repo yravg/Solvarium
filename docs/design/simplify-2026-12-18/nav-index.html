@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1" />
-<title>Solvarium — Navigation Simplification Spec-to-Canvas Boards (Owner Review)</title>
+<title>Solvarium — Navigation Boards Round 2: Classic Desktop Menubar + Toolbar (Owner Review)</title>
 <style>
 
 :root {
@@ -15,31 +15,32 @@
   --ok-ink: #166534; --warn-ink: #854D0E; --bad-ink: #B91C1C;
   --ok-soft: #ECF8F0; --ok-line: #BBE3C8; --warn-soft: #FDF6E3; --warn-line: #EFD9A0;
   --navy: #14263C; --navy-ink: #F8FAFC; --notes-bg: #F1F5F9;
+  --menu-bg: #F3F5F8; --menu-hover: #E2E8F0; --tb-bg: #FAFBFD;
   --new-outline: #CA8A04; --part-outline: #B45309; --warn-edge: #F59E0B;
   --tag-new-bg: #FEF08A; --tag-new-ink: #713F12;
   --tag-part-bg: #FDE68A; --tag-part-ink: #78350F;
   --ctx-bg: #EFF6FF; --ctx-line: #BFDBFE; --ctx-ink: #1E3A8A;
   --shadow-board: 0 6px 20px rgba(0,0,0,.07);
-  --shadow-cmd: 0 8px 24px rgba(10,116,115,.14);
+  --shadow-pop: 0 10px 24px rgba(0,0,0,.14);
   --shadow-rec: 0 6px 20px rgba(22,101,52,.08);
   --font-sans: 'Inter', 'Segoe UI', -apple-system, BlinkMacSystemFont, system-ui, sans-serif;
   --font-code: ui-monospace, 'Cascadia Mono', Menlo, Consolas, monospace;
 }
 * { box-sizing: border-box; }
 body { margin: 0; background: var(--canvas-bg); color: var(--text); font: 13px/1.45 var(--font-sans); }
-.board { width: 1640px; margin: 20px auto; padding: 24px 28px 28px; background: var(--panel); border: 1px solid var(--line-2); border-radius: 12px; }
-.b-head { display: flex; justify-content: space-between; align-items: flex-start; gap: 20px; margin-bottom: 18px; }
-.eyebrow { display: flex; align-items: center; gap: 8px; font: 600 12px/1 var(--font-code); color: var(--muted); margin-bottom: 6px; }
+.board { max-width: 1640px; margin: 16px auto; padding: 20px 24px 26px; background: var(--panel); border: 1px solid var(--line-2); border-radius: 12px; }
+.b-head { display: flex; justify-content: space-between; align-items: flex-start; gap: 16px; margin-bottom: 16px; flex-wrap: wrap; }
+.eyebrow { display: flex; align-items: center; gap: 8px; font: 600 12px/1 var(--font-code); color: var(--muted); margin-bottom: 6px; flex-wrap: wrap; }
 .tier { background: var(--accent); color: var(--on-accent); padding: 3px 8px; border-radius: 99px; font-size: 12px; letter-spacing: .04em; }
 .tier.rec { background: var(--ok-ink); }
-.b-head h1 { margin: 0 0 6px; font-size: 32px; line-height: 1.15; font-weight: 600; color: var(--ink); }
+.b-head h1 { margin: 0 0 6px; font-size: 28px; line-height: 1.18; font-weight: 600; color: var(--ink); }
 .meta { font-size: 13px; color: var(--text-2); margin: 2px 0; }
 .rec-banner { margin-top: 8px; padding: 8px 12px; background: var(--ok-soft); border: 1px solid var(--ok-line); border-left: 4px solid var(--ok-ink); border-radius: 6px; color: var(--ok-ink); font-size: 13px; }
 .vw { display: inline-flex; gap: 4px; padding: 4px; background: var(--surface); border: 1px solid var(--line-2); border-radius: 8px; flex-wrap: wrap; }
 .vw button { border: 0; background: transparent; color: var(--text-2); padding: 6px 11px; border-radius: 6px; font: 500 12.5px/1 var(--font-sans); cursor: pointer; }
 .vw button.on, .vw button[aria-pressed="true"] { background: var(--accent); color: var(--on-accent); font-weight: 600; }
-.b-grid { display: grid; grid-template-columns: 1140px 388px; gap: 24px; align-items: start; }
-.win { width: 1140px; background: var(--surface); border: 1px solid var(--line-2); border-radius: 10px; overflow: hidden; box-shadow: var(--shadow-board); position: relative; }
+.b-grid { display: grid; grid-template-columns: minmax(0, 1140px) 388px; gap: 20px; align-items: start; }
+.win { width: 100%; background: var(--surface); border: 1px solid var(--line-2); border-radius: 10px; overflow: hidden; box-shadow: var(--shadow-board); position: relative; }
 .state-pane { display: none; }
 .state-pane.on { display: block; }
 .shot-full { width: 100%; display: block; }
@@ -51,9 +52,9 @@ body { margin: 0; background: var(--canvas-bg); color: var(--text); font: 13px/1
 .parttag { display: inline-block; background: var(--tag-part-bg); color: var(--tag-part-ink); font: 700 12px/1 var(--font-code); padding: 2px 6px; border-radius: 4px; margin-left: 6px; vertical-align: middle; }
 .latertag { display: inline-block; background: var(--card-2); color: var(--muted); font: 700 12px/1 var(--font-code); padding: 2px 6px; border-radius: 4px; margin-left: 6px; }
 .notes-row { display: flex; flex-wrap: wrap; gap: 10px; padding: 12px 14px; background: var(--notes-bg); border-top: 1px solid var(--line-2); }
-.note { background: var(--navy); color: var(--navy-ink); padding: 9px 11px; border-radius: 7px; font-size: 12px; line-height: 1.4; max-width: 290px; flex: 1 1 250px; }
+.note { background: var(--navy); color: var(--navy-ink); padding: 9px 11px; border-radius: 7px; font-size: 12px; line-height: 1.4; max-width: 290px; flex: 1 1 240px; }
 .note.pn { border-left: 4px solid var(--warn-edge); }
-.aside { width: 388px; display: flex; flex-direction: column; gap: 12px; }
+.aside { width: 100%; display: flex; flex-direction: column; gap: 12px; }
 .acard { background: var(--surface); border: 1px solid var(--line-2); border-radius: 8px; padding: 13px 14px; }
 .acard h2 { margin: 0 0 8px; font-size: 13px; text-transform: uppercase; letter-spacing: .04em; color: var(--muted); }
 .acard ul { margin: 0; padding-left: 16px; }
@@ -72,72 +73,84 @@ body { margin: 0; background: var(--canvas-bg); color: var(--text); font: 13px/1
 .stat.partial { background: var(--warn-soft); color: var(--warn-ink); }
 .stat.new { background: var(--tag-new-bg); color: var(--tag-new-ink); }
 .gap { margin-top: 3px; font-size: 12px; color: var(--warn-ink); background: var(--warn-soft); padding: 4px 7px; border-radius: 4px; }
-.s-bar2 { display: flex; align-items: center; gap: 6px; padding: 6px 12px; background: var(--surface); border-bottom: 1px solid var(--line-2); flex-wrap: wrap; }
-.s-bar2.alt { background: var(--panel); gap: 8px; }
-.s-bar2.wide { gap: 10px; }
-.s-spacer { flex: 1; }
-.s-tab { border: 0; background: transparent; color: var(--text-2); padding: 6px 10px; border-radius: 6px; font: 500 12.5px/1 var(--font-sans); cursor: pointer; }
-.s-tab.on { color: var(--accent); font-weight: 600; background: var(--accent-soft); }
-.s-btn { border: 1px solid var(--line-2); background: var(--surface); color: var(--text); padding: 5px 10px; border-radius: 6px; font: 500 12px/1 var(--font-sans); cursor: pointer; }
-.s-btn.pri { background: var(--accent); color: var(--on-accent); border-color: var(--accent); font-weight: 600; }
-.s-chip { display: inline-flex; align-items: center; gap: 5px; padding: 4px 10px; border-radius: 99px; background: var(--ok-soft); color: var(--ok-ink); border: 1px solid var(--ok-line); font: 600 12px/1 var(--font-sans); cursor: pointer; }
-.s-ctx { display: flex; align-items: center; gap: 8px; padding: 6px 12px; background: var(--ctx-bg); border-bottom: 1px solid var(--ctx-line); color: var(--ctx-ink); font-size: 12px; flex-wrap: wrap; }
-.s-shell { display: flex; min-height: 470px; }
-.s-rail { width: 58px; background: var(--panel); border-right: 1px solid var(--line-2); display: flex; flex-direction: column; align-items: center; gap: 6px; padding: 10px 4px; }
-.s-rail button { width: 48px; padding: 5px 2px; border: 1px solid transparent; border-radius: 6px; background: transparent; color: var(--text-2); font: 600 12px/1.1 var(--font-sans); cursor: pointer; text-align: center; }
-.s-rail button.on { background: var(--accent-soft); color: var(--accent); border-color: var(--accent-ring); }
-.s-rail button.all20 { margin-top: auto; border-top: 1px solid var(--line-2); padding-top: 6px; color: var(--accent); }
-.s-rail .parttag { margin: 2px 0 0; }
-.s-main-img { flex: 1; overflow: hidden; }
-.s-body { flex: 1; padding: 16px 20px; background: var(--surface); }
-.s-hero { text-align: center; margin: 6px 0 12px; }
-.s-hero-sub { font-size: 12px; color: var(--muted); font-weight: 600; text-transform: uppercase; letter-spacing: .05em; }
-.s-hero-title { font-size: 20px; font-weight: 600; color: var(--ink); margin-top: 2px; }
-.s-cmd-wrap { max-width: 680px; margin: 0 auto 14px; }
-.s-cmd { display: flex; align-items: center; gap: 8px; border: 2px solid var(--accent); border-radius: 8px; padding: 9px 14px; background: var(--surface); }
-.s-cmd.active { max-width: 680px; margin: 0 auto 12px; box-shadow: var(--shadow-cmd); }
-.s-cmd-text { flex: 1; color: var(--muted); font-size: 13px; text-align: left; }
-.s-cmd-text.typed { color: var(--ink); font-weight: 600; }
-.s-kbd { font: 600 12px/1 var(--font-code); background: var(--card); border: 1px solid var(--line-2); padding: 2px 6px; border-radius: 4px; color: var(--text-2); }
-.s-roles { display: flex; justify-content: center; gap: 6px; margin-bottom: 14px; padding: 4px; align-items: center; }
-.s-sec { padding: 10px; }
-.s-sec.mt { margin-top: 12px; }
-.s-sec-hd { display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px; }
-.s-sec-lbl { font-size: 12px; text-transform: uppercase; color: var(--muted); font-weight: 700; }
-.s-sec-big { font-size: 15px; font-weight: 700; color: var(--ink); }
-.s-cards { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; }
-.s-card { text-align: left; border: 1px solid var(--line-2); background: var(--panel); border-radius: 8px; padding: 12px; cursor: pointer; }
-.s-card b { display: block; font-size: 13.5px; color: var(--ink); margin-bottom: 3px; }
-.s-card span { display: block; font-size: 12px; color: var(--muted); }
-.s-dir { display: grid; grid-template-columns: repeat(5, 1fr); gap: 8px; margin-top: 8px; }
-.s-dir-item { border: 1px solid var(--line-2); border-radius: 6px; padding: 8px 9px; background: var(--surface); text-align: left; cursor: pointer; }
-.s-dir-item b { display: block; font-size: 12px; color: var(--ink); }
-.s-dir-item small { display: block; font-size: 12px; color: var(--muted); margin-top: 2px; }
-.s-res-box { max-width: 680px; margin: 0 auto; border: 1px solid var(--line-2); border-radius: 8px; overflow: hidden; }
-.s-res-hd { padding: 8px 12px; background: var(--panel); font: 600 12px/1 var(--font-code); color: var(--muted); }
-.s-res-row { padding: 10px 12px; border-top: 1px solid var(--line); display: flex; justify-content: space-between; align-items: center; }
-.s-res-row.hi { background: var(--accent-soft); }
-.s-res-sub { font-size: 12px; color: var(--muted); }
-.s-ribbon { display: flex; gap: 14px; padding: 8px 12px; background: var(--panel); border-bottom: 1px solid var(--line-2); flex-wrap: wrap; }
-.s-ribbon.light { background: var(--surface); }
-.s-cluster { border-right: 1px solid var(--line-2); padding-right: 12px; }
-.s-cluster:last-child { border-right: 0; }
-.s-cl-lbl { font: 600 12px/1 var(--font-code); text-transform: uppercase; color: var(--muted); margin-bottom: 5px; }
-.s-cl-btns { display: flex; gap: 6px; flex-wrap: wrap; }
-.s-badge-new { background: var(--accent-soft); color: var(--accent); font: 700 12px/1 var(--font-code); padding: 2px 5px; border-radius: 4px; margin-left: 4px; }
-.s-next-wrap { display: inline-flex; align-items: center; gap: 6px; padding: 2px 4px; }
-.s-explain { padding: 18px 20px; background: var(--panel); font-size: 13px; color: var(--text-2); }
-.s-code-lbl { font: 600 12px/1 var(--font-code); color: var(--muted); }
-.s-cap-foot { margin-top: 12px; }
 .back-link { display: inline-block; margin-bottom: 10px; font-size: 12.5px; color: var(--accent); text-decoration: none; font-weight: 600; }
 .back-link:hover { text-decoration: underline; }
 
-.wrap { max-width: 1380px; margin: 24px auto; padding: 0 24px 36px; }
+/* Classic Desktop Menubar + Toolbar primitives */
+.mbar { display: flex; align-items: center; gap: 2px; padding: 3px 10px; background: var(--menu-bg); border-bottom: 1px solid var(--line-2); flex-wrap: wrap; }
+.mbar-btn { border: 0; background: transparent; color: var(--ink); padding: 5px 9px; border-radius: 4px; font: 500 12.5px/1 var(--font-sans); cursor: pointer; }
+.mbar-btn:hover, .mbar-btn.on { background: var(--menu-hover); color: var(--accent); font-weight: 600; }
+.mbar-spacer { flex: 1; }
+.mbar-find { border: 1px solid var(--line-2); background: var(--surface); color: var(--muted); padding: 4px 10px; border-radius: 5px; font: 500 12px/1 var(--font-sans); cursor: pointer; }
+.tbar { display: flex; align-items: center; gap: 4px; padding: 5px 10px; background: var(--tb-bg); border-bottom: 1px solid var(--line-2); flex-wrap: wrap; }
+.tbar.row2 { background: var(--surface); }
+.tbar-grp { display: inline-flex; align-items: center; gap: 3px; padding-right: 8px; margin-right: 4px; border-right: 1px solid var(--line-2); }
+.tbar-grp:last-child { border-right: 0; padding-right: 0; margin-right: 0; }
+.tbar-lbl-grp { display: inline-flex; flex-direction: column; gap: 3px; padding: 2px 10px 2px 2px; margin-right: 4px; border-right: 1px solid var(--line-2); }
+.tbar-lbl-grp:last-child { border-right: 0; }
+.tbar-glbl { font: 600 12px/1 var(--font-code); color: var(--muted); text-transform: uppercase; letter-spacing: .03em; }
+.tbar-gbtns { display: flex; align-items: center; gap: 4px; flex-wrap: wrap; }
+.tb-btn { display: inline-flex; align-items: center; gap: 5px; border: 1px solid transparent; background: transparent; color: var(--ink); padding: 4px 7px; border-radius: 5px; font: 500 12px/1 var(--font-sans); cursor: pointer; }
+.tb-btn:hover { background: var(--card-2); border-color: var(--line-2); }
+.tb-btn.ico-only { padding: 5px; }
+.tb-btn.pri { background: var(--accent); color: var(--on-accent); font-weight: 600; }
+.tb-btn.hi { background: var(--ok-soft); color: var(--ok-ink); border-color: var(--ok-line); font-weight: 600; }
+.tb-ico { width: 16px; height: 16px; display: block; flex: none; }
+.tbar-tag { font: 600 12px/1 var(--font-code); color: var(--accent); background: var(--accent-soft); padding: 3px 7px; border-radius: 4px; }
+
+/* Menubar Open directory grid */
+.menu-open-wrap { padding: 14px 16px; background: var(--panel); }
+.menu-open-lead { margin: 0 0 12px; font-size: 13px; color: var(--text-2); }
+.menu-grid { display: grid; grid-template-columns: repeat(5, 1fr); gap: 10px; }
+.menu-col { background: var(--surface); border: 1px solid var(--line-2); border-radius: 7px; padding: 8px 10px; box-shadow: var(--shadow-board); }
+.menu-col h3 { margin: 0 0 6px; padding-bottom: 5px; border-bottom: 1px solid var(--line); font-size: 13px; color: var(--accent); }
+.menu-item { display: flex; justify-content: space-between; gap: 6px; padding: 3px 0; font-size: 12px; color: var(--text); border-bottom: 1px solid var(--panel); }
+.menu-item:last-child { border-bottom: 0; }
+.menu-item.hi { background: var(--ok-soft); padding: 3px 5px; border-radius: 4px; color: var(--ok-ink); font-weight: 600; }
+.menu-kbd { font: 600 12px/1 var(--font-code); color: var(--muted); white-space: nowrap; }
+
+/* Context menu preview (Option F) */
+.ctx-wrap { position: relative; }
+.ctx-pop { position: absolute; right: 24px; top: 36px; width: 255px; background: var(--surface); border: 1px solid var(--line-2); border-radius: 8px; box-shadow: var(--shadow-pop); padding: 6px; z-index: 5; }
+.ctx-hd { font: 700 12px/1 var(--font-code); color: var(--muted); padding: 4px 8px 6px; border-bottom: 1px solid var(--line); margin-bottom: 4px; }
+.ctx-row { display: flex; justify-content: space-between; width: 100%; border: 0; background: transparent; padding: 5px 8px; border-radius: 5px; font: 500 12px/1.2 var(--font-sans); color: var(--ink); cursor: pointer; text-align: left; }
+.ctx-row:hover { background: var(--accent-soft); color: var(--accent); }
+
+/* Mobile 390x844 comparison */
+.mob-wrap { display: grid; grid-template-columns: 390px 390px 1fr; gap: 18px; padding: 16px; background: var(--panel); align-items: start; }
+.phone-frame { width: 390px; background: var(--surface); border: 2px solid var(--line-2); border-radius: 14px; overflow: hidden; box-shadow: var(--shadow-board); }
+.phone-top { display: flex; align-items: center; gap: 6px; padding: 8px 10px; background: var(--menu-bg); border-bottom: 1px solid var(--line-2); }
+.phone-tbar { display: flex; gap: 4px; padding: 6px 8px; background: var(--tb-bg); border-bottom: 1px solid var(--line-2); overflow-x: auto; }
+.phone-body { padding: 10px; background: var(--surface); font-size: 12.5px; }
+.phone-row { padding: 8px 10px; border: 1px solid var(--line); border-radius: 6px; margin-bottom: 6px; background: var(--panel); }
+.phone-row b { display: block; color: var(--ink); }
+.phone-row span { color: var(--muted); font-size: 12px; }
+.phone-tabs { display: grid; grid-template-columns: repeat(5, 1fr); border-top: 1px solid var(--line-2); background: var(--surface); padding: 6px 4px; text-align: center; font-size: 12px; }
+.phone-tabs span.on { color: var(--accent); font-weight: 700; }
+.mob-notes { background: var(--surface); border: 1px solid var(--line-2); border-radius: 8px; padding: 14px; font-size: 12.5px; }
+.mob-notes h3 { margin: 0 0 8px; font-size: 14px; color: var(--ink); }
+.mob-notes ul { margin: 0; padding-left: 16px; }
+.mob-notes li { margin: 6px 0; color: var(--text-2); }
+
+@media (max-width: 1100px) {
+  .board { padding: 12px; margin: 8px; }
+  .b-grid { grid-template-columns: 1fr; }
+  .menu-grid { grid-template-columns: repeat(2, 1fr); }
+  .mob-wrap { grid-template-columns: 1fr; }
+  .phone-frame { width: 100%; max-width: 390px; }
+}
+@media (max-width: 600px) {
+  .b-head h1 { font-size: 21px; }
+  .menu-grid { grid-template-columns: 1fr; }
+  .ctx-pop { position: static; width: 100%; margin-top: 8px; }
+}
+
+.wrap { max-width: 1380px; margin: 20px auto; padding: 0 20px 36px; }
 .idx-title { margin: 0 0 6px; font-size: 28px; color: var(--ink); }
-.idx-sub { margin: 0; color: var(--muted); max-width: 920px; }
-.stats { display: grid; grid-template-columns: repeat(4, 1fr); gap: 12px; margin: 16px 0 22px; }
+.idx-sub { margin: 0; color: var(--muted); max-width: 960px; }
+.stats { display: grid; grid-template-columns: repeat(4, 1fr); gap: 12px; margin: 16px 0 20px; }
 .st-box { background: var(--surface); border: 1px solid var(--line-2); border-radius: 8px; padding: 14px 16px; }
-.st-box b { display: block; font: 700 24px/1.1 var(--font-code); color: var(--ink); }
+.st-box b { display: block; font: 700 22px/1.15 var(--font-code); color: var(--ink); }
 .st-box span { font-size: 12px; color: var(--muted); }
 .opts { display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px; margin-bottom: 22px; }
 .opt { background: var(--surface); border: 1px solid var(--line-2); border-radius: 10px; padding: 16px; display: flex; flex-direction: column; gap: 8px; }
@@ -145,69 +158,81 @@ body { margin: 0; background: var(--canvas-bg); color: var(--text); font: 13px/1
 .opt h2 { margin: 4px 0 0; font-size: 17px; }
 .opt p { margin: 0; font-size: 13px; color: var(--text-2); }
 .opt p.tradeoff { color: var(--muted); font-size: 12px; }
-.opt .rec-banner.compact { margin-top: 4px; }
 .opt a.go { margin-top: auto; display: inline-block; text-align: center; padding: 8px 12px; border-radius: 6px; background: var(--accent); color: var(--on-accent); text-decoration: none; font-weight: 600; font-size: 13px; }
 .opt.rec a.go { background: var(--ok-ink); }
-table.cmp { width: 100%; border-collapse: collapse; background: var(--surface); border: 1px solid var(--line-2); border-radius: 8px; overflow: hidden; font-size: 13px; }
+.tbl-wrap { overflow-x: auto; margin-bottom: 22px; border: 1px solid var(--line-2); border-radius: 8px; background: var(--surface); }
+table.cmp { width: 100%; border-collapse: collapse; font-size: 13px; }
 table.cmp th, table.cmp td { text-align: left; padding: 9px 12px; border-bottom: 1px solid var(--line); vertical-align: top; }
 table.cmp th { background: var(--panel); color: var(--muted); font-size: 12px; text-transform: uppercase; letter-spacing: .03em; }
+.arch { background: var(--surface); border: 1px solid var(--line-2); border-radius: 8px; padding: 12px 16px; font-size: 12.5px; color: var(--muted); }
+.arch a { color: var(--accent); margin-right: 12px; font-weight: 600; }
+@media (max-width: 960px) {
+  .stats { grid-template-columns: repeat(2, 1fr); }
+  .opts { grid-template-columns: 1fr; }
+}
 </style>
 </head>
 <body>
 <div class="wrap">
-  <div class="eyebrow"><span class="tier">OWNER REVIEW</span><span>SPEC-TO-CANVAS · SIMPLIFY NAVIGATION · 2026-12-18</span></div>
-  <h1 class="idx-title">Solvarium Navigation Simplification — 3 Options (Zero Hidden "More" Menu)</h1>
-  <p class="idx-sub">Owner concern addressed: features tucked under a generic "More" menu risk going unused. All three options below simplify first-load chrome while keeping 100% of Solvarium's 23 screens and 209 permanent F-numbers visibly discoverable.</p>
+  <div class="eyebrow"><span class="tier rec">ROUND 2 · OWNER FEEDBACK</span><span>CLASSIC DESKTOP MENUBAR + TOOLBAR · SELF-CONTAINED HTML BOARDS · 2026-12-18</span></div>
+  <h1 class="idx-title">Solvarium Navigation — Classic Desktop Menubar + Toolbar (Options D, E, F)</h1>
+  <p class="idx-sub">Owner feedback applied: planners expect a full classic desktop scheduling shell (Menubar + Toolbar, like Primavera P6, MS Project, and Spider Project). Simplicity comes from crisp organisation and clear naming — never from removing chrome or burying features under "More". Each board below is a <b>self-contained HTML file</b> (all images inlined as base64) that opens anywhere, including on a phone.</p>
 
   <div class="stats">
-    <div class="st-box"><b>3 Boards</b><span>S01, S02 (Recommended), S03</span></div>
-    <div class="st-box"><b>12 Features</b><span>NAV01–NAV12 mapped &amp; linted</span></div>
-    <div class="st-box"><b>148 &rarr; ~68</b><span>Baseline Home controls (1440&times;900)</span></div>
-    <div class="st-box"><b>202 &rarr; ~88</b><span>Baseline Gantt controls (1440&times;900)</span></div>
+    <div class="st-box"><b>3 New Boards</b><span>Option D (S04), Option E (S05 · Rec), Option F (S06)</span></div>
+    <div class="st-box"><b>10 Menus &rarr; 209 F#</b><span>File, Edit, View, Project, Tasks, Resources, Tools, Reports, Window, Help</span></div>
+    <div class="st-box"><b>Aside S2 / S5 / S6</b><span>Baselines, Progress, Look-Ahead, Recent Exports &amp; DCMA Quality solved</span></div>
+    <div class="st-box"><b>1440 &amp; 390 px</b><span>Full desktop + responsive phone states in every board</span></div>
   </div>
 
   <div class="opts">
     <div class="opt">
-      <div class="eyebrow"><span class="tier">OPTION A</span><span>S01 · NAV01–NAV04</span></div>
-      <h2>Task-Based Home &amp; Search-First Command Bar</h2>
-      <p><b>First load:</b> 6 large daily job cards + centered Ctrl+K Command Bar + visible 10-area directory below.</p>
-      <p><b>Find advanced:</b> Type any P6/MSP/Spider term or F-number in the Command Bar, or click the visible 10-area directory.</p>
-      <p class="tradeoff">Trade-off: Simplifies Home strongly, but Gantt/Activities chrome stays busy once you leave Home.</p>
-      <a class="go" href="nav-S01-task-home-search.dc.html">Open S01 Board &rarr;</a>
+      <div class="eyebrow"><span class="tier">OPTION D</span><span>S04 · NAV13–NAV16</span></div>
+      <h2>P6-Style Menubar + Coloured Icon Toolbar</h2>
+      <p><b>Menubar + Toolbar:</b> Full 10-item classic menubar + single compact row of coloured multi-fill icons with tooltips &amp; keyboard shortcuts (F9, Shift+F9, F209, F218).</p>
+      <p><b>Aside S2/S5/S6:</b> Baselines (F209), Progress (F218), Look-Ahead (3W), DCMA Quality, and Recent Exports sit directly on the toolbar and in menus.</p>
+      <p class="tradeoff">Trade-off: Most compact vertical height, but icon-only buttons rely on hover tooltips for less-frequent users.</p>
+      <a class="go" href="nav-S04-p6-menubar-toolbar.dc.html">Open Option D (S04) &rarr;</a>
     </div>
     <div class="opt rec">
-      <div class="eyebrow"><span class="tier rec">OPTION B · RECOMMENDED</span><span>S02 · NAV05–NAV08</span></div>
-      <h2>Grouped Labelled Ribbons + Contextual Selection Toolbar + Suggested Next Action</h2>
-      <p><b>First load:</b> 6 plain-English named groups (Home, Plan, Schedule, Analyse, Reports, Help &amp; Tools), 1 primary CTA, 7-tool daily rail with visible "All 20" toggle, and an inline "Next:" chip.</p>
-      <p><b>Find advanced:</b> Every advanced tool (Monte Carlo, DCMA, TIA, Add-ins, Teams) lives visibly inside a named group + contextual bar appears on row selection + Ctrl+K.</p>
-      <div class="rec-banner compact"><b>Why recommended:</b> Cuts first-load chrome noise by &gt;50% on every screen with zero "More" graveyard and active next-action discovery.</div>
-      <a class="go" href="nav-S02-grouped-contextual.dc.html">Open S02 Board (Recommended) &rarr;</a>
+      <div class="eyebrow"><span class="tier rec">OPTION E · RECOMMENDED</span><span>S05 · NAV17–NAV20</span></div>
+      <h2>MS Project-Style Menubar + Labelled Toolbar Groups + Customize</h2>
+      <p><b>Menubar + Toolbar:</b> Full 10-item classic menubar + 5 labelled toolbar groups with coloured icon + short text (Schedule, Tracking, Edit &amp; Crew, Quality &amp; Reports, Customize...).</p>
+      <p><b>Aside S2/S5/S6:</b> Every planner immediately sees the words <b>Baselines</b>, <b>Update Progress</b>, <b>Look-Ahead</b>, <b>DCMA Check</b>, and <b>Recent Exports</b> on Gantt without hovering.</p>
+      <div class="rec-banner"><b>Why recommended:</b> Full classic desktop menubar + labelled icon+text toolbar removes icon guesswork while keeping every F-number 1–2 clicks away.</div>
+      <a class="go" href="nav-S05-msp-menubar-labelled-toolbar.dc.html">Open Option E (S05 · Recommended) &rarr;</a>
     </div>
     <div class="opt">
-      <div class="eyebrow"><span class="tier">OPTION C</span><span>S03 · NAV09–NAV12</span></div>
-      <h2>Role-Adaptive Shell + Visual Capabilities Index</h2>
-      <p><b>First load:</b> Swaps the top shell immediately for P6, MS Project, Spider, or New Planner + inline "Also in Solvarium" discovery pills.</p>
-      <p><b>Find advanced:</b> Job-grouped "All Capabilities (209)" visual drawer + inline "Also in Solvarium" pills + Ctrl+K.</p>
-      <p class="tradeoff">Trade-off: Highest maintenance surface (4 separate shell presets to maintain in parallel).</p>
-      <a class="go" href="nav-S03-role-adaptive.dc.html">Open S03 Board &rarr;</a>
+      <div class="eyebrow"><span class="tier">OPTION F</span><span>S06 · NAV21–NAV24</span></div>
+      <h2>Spider-Style Menubar + Two Toolbar Rows + Context Menus</h2>
+      <p><b>Menubar + Toolbar:</b> Full 10-item classic menubar + Row 1 Standard toolbar (constant on every screen) + Row 2 View-Specific toolbar (swaps per view) + right-click activity context menu.</p>
+      <p><b>Aside S2/S5/S6:</b> Baselines, Progress, Look-Ahead, and Recent Exports are pinned on Row 1 Standard and in the right-click activity menu.</p>
+      <p class="tradeoff">Trade-off: Richest power-user speed, but two toolbar rows use ~34 px more vertical space on 900 px laptops.</p>
+      <a class="go" href="nav-S06-spider-menubar-two-toolbars.dc.html">Open Option F (S06) &rarr;</a>
     </div>
   </div>
 
-  <table class="cmp">
+  <div class="tbl-wrap"><table class="cmp">
     <thead>
-      <tr><th>Criterion</th><th>Before (Today)</th><th>Option A (S01)</th><th>Option B (S02 · Recommended)</th><th>Option C (S03)</th></tr>
+      <tr><th>Criterion</th><th>Option D (S04 · P6)</th><th>Option E (S05 · MS Project · Recommended)</th><th>Option F (S06 · Spider)</th></tr>
     </thead>
     <tbody>
-      <tr><td><b>Top-level nav</b></td><td>10 groups + 35-btn ribbon + 20 rail icons</td><td>6 Home job cards + 10-area directory</td><td>6 plain-English labelled groups (all screens visible)</td><td>Role-specific bar (P6 / MSP / Spider / New)</td></tr>
-      <tr><td><b>Hidden "More" menu?</b></td><td>Only at &lt;1360 px</td><td><b>No</b> (visible 10-area directory + Command Bar)</td><td><b>No</b> (every tool named in 6 groups)</td><td><b>No</b> (job-grouped Capabilities drawer + inline pills)</td></tr>
-      <tr><td><b>Gantt clutter reduction</b></td><td>Baseline (202 controls)</td><td>Minimal (Home only)</td><td><b>High (&gt;50% fewer idle controls via contextual bar)</b></td><td>Medium–High (varies by role preset)</td></tr>
-      <tr><td><b>Active feature discovery</b></td><td>Passive menus</td><td>Suggested/NEW badges on Home directory</td><td><b>Inline "Next:" chip + NEW badges in ribbons</b></td><td>Inline "Also in Solvarium" pills</td></tr>
-      <tr><td><b>Aside S2 (Baseline/Progress/Look-Ahead)</b></td><td>Not named on Home or Gantt</td><td>Named on Home job cards + Command Bar</td><td><b>Explicitly named on Gantt ribbon, rail &amp; Next chip</b></td><td>First-class P6/New tabs (Baselines &amp; Tracking)</td></tr>
-      <tr><td><b>Aside S5 (Recent exports y=1161)</b></td><td>Below the fold on Report tab</td><td>Above-the-fold link in Reports directory</td><td><b>Pinned above the fold (y&lt;320) beside PDF/Print</b></td><td>Pinned above the fold in Reports tab</td></tr>
-      <tr><td><b>Aside S6 (Label mismatch / SolvaHealth)</b></td><td>Plan&rarr;Projects, Analyse&rarr;SolvaHealth</td><td>10-area directory uses plain aligned names</td><td><b>1-to-1 aligned names (Quality &amp; Risk replaces SolvaHealth)</b></td><td>Role-matched labels (P6/MSP/Spider/New)</td></tr>
-      <tr><td><b>F-number &amp; tour safety</b></td><td>209 F-numbers</td><td>100% reachable</td><td>100% reachable (preserves tour anchors)</td><td>100% reachable</td></tr>
+      <tr><td><b>Menubar (all 209 F#)</b></td><td>Full 10-menu bar (File..Help)</td><td>Full 10-menu bar (File..Help)</td><td>Full 10-menu bar (File..Help)</td></tr>
+      <tr><td><b>Toolbar style</b></td><td>1 row, coloured icons + tooltips/hotkeys</td><td><b>1 row, labelled groups (coloured icon + short text) + Customize</b></td><td>2 rows (Standard + View-Specific) + right-click context menu</td></tr>
+      <tr><td><b>First-time readability</b></td><td>Medium (relies on hover tooltips)</td><td><b>Highest (every key word visible without hovering)</b></td><td>High (labelled, slightly denser vertical chrome)</td></tr>
+      <tr><td><b>Aside S2 (Baselines / Progress / Look-Ahead)</b></td><td>F209 / F218 / 3W pills on toolbar + menus</td><td><b>Dedicated "Tracking" toolbar group + Tasks/Project menus</b></td><td>Pinned on Row 1 Standard + right-click activity menu</td></tr>
+      <tr><td><b>Aside S5 (Recent exports y=1161)</b></td><td>Recent Exports toolbar icon + File/Reports top</td><td><b>"Recent Exports (3)" labelled button above the fold</b></td><td>Pinned on Row 1 Standard + Reports menu</td></tr>
+      <tr><td><b>Aside S6 (SolvaHealth / label match)</b></td><td>DCMA 14-Point Quality in Tools menu &amp; toolbar</td><td><b>1-to-1 plain English labels; DCMA Check replaces SolvaHealth</b></td><td>Quality (DCMA) on Row 2 + Tools menu</td></tr>
+      <tr><td><b>Mobile 390&times;844 fit</b></td><td>Menu drawer + 1-row quick bar (0 px overflow)</td><td><b>Menu drawer + labelled quick bar (0 px overflow)</b></td><td>Menu drawer + quick bar + tap-and-hold row sheet</td></tr>
     </tbody>
-  </table>
+  </table></div>
+
+  <div class="arch">
+    <b>Round 1 Archive (superseded — owner noted they removed desktop menubar/toolbar):</b>
+    <a href="nav-S01-task-home-search.dc.html">S01 (Option A)</a>
+    <a href="nav-S02-grouped-contextual.dc.html">S02 (Option B)</a>
+    <a href="nav-S03-role-adaptive.dc.html">S03 (Option C)</a>
+  </div>
 </div>
 </body>
 </html>

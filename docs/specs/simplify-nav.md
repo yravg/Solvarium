@@ -59,7 +59,17 @@ Planners opening Solvarium for the first time hit visual overload before they ca
 | `NAV11` | `S03` | Visual "All Capabilities" job-grouped index drawer (replaces flat "More" menu) | New |
 | `NAV12` | `S03` | Persistent per-user shell preference with instant role/view switch | Partial (exists in `panels.js` `header.mode`; missing role-preset binding) |
 
-## 4. Recommendation
+## 4. Round 2 — Classic Desktop Menubar + Toolbar Options (`S04`–`S06`, `NAV13`–`NAV24`)
 
-**Recommended: Option B (`S02` — Grouped Labelled Ribbons + Contextual Selection Toolbar + Inline "Suggested Next Action").**  
-*One-line reason:* Cuts first-load chrome noise by >50% via contextual selection toolbars and 6 plain-English groups while keeping 100% of advanced features visibly named (zero "More" graveyard) and actively surfaced through inline "Suggested next action" cues.
+Per owner feedback on Round 1 ("all not good because normally we have menubar and toolbar, what you did make it too simple"): planners expect a classic desktop scheduling shell (full 10-menu **Menubar** + full **Toolbar**, like Primavera P6, MS Project, and Spider Project). Simplicity comes from crisp organisation and clear naming — never from removing chrome or hiding features behind "More".
+
+| Screen | Option | Style | Feature IDs | Menubar + Toolbar | Aside S2 / S5 / S6 | Self-Contained HTML Board (Base64 Inlined) |
+|---|---|---|---|---|---|---|
+| `S04` | **Option D** | Primavera P6-Style | `NAV13`–`NAV16` | Full 10-menu bar (`File..Help`, all 209 `F<n>`) + 1 compact coloured-icon toolbar with tooltips & hotkeys (`F9`, `Shift+F9`, `F209`, `F218`) | Toolbar pins `F209` Baselines, `F218` Progress, `3W` Look-Ahead, `DCMA` Quality (replaces `SolvaHealth`), and Recent Exports | `docs/design/simplify-2026-12-18/nav-S04-p6-menubar-toolbar.dc.html` |
+| `S05` | **Option E (Recommended)** | MS Project-Style | `NAV17`–`NAV20` | Full 10-menu bar (`File..Help`, all 209 `F<n>`) + 5 labelled toolbar groups (**coloured icon + short text**) + `Customize...` | Dedicated `Tracking` group (`Baselines`, `Update Progress`, `Look-Ahead`) + `Quality & Reports` group (`DCMA Check`, `Reports`, `Recent Exports (3)` above fold) | `docs/design/simplify-2026-12-18/nav-S05-msp-menubar-labelled-toolbar.dc.html` |
+| `S06` | **Option F** | Spider-Style | `NAV21`–`NAV24` | Full 10-menu bar (`File..Help`, all 209 `F<n>`) + 2 toolbar rows (**Row 1 Standard** + **Row 2 View-Specific**) + right-click activity context menu | Row 1 Standard pins Baselines, Progress, Look-Ahead & Recent Exports on every screen; right-click menu adds fast row editing | `docs/design/simplify-2026-12-18/nav-S06-spider-menubar-two-toolbars.dc.html` |
+
+## 5. Recommendation
+
+**Recommended: Option E (`S05` — MS Project-Style Full Menubar + Labelled Toolbar Groups + Customize).**  
+*One-line reason:* Gives planners the full classic desktop menubar (all 209 F-numbers in 10 familiar menus) plus a labelled icon+text toolbar that eliminates cryptic icon guesswork and solves Aside S2 (Baselines/Progress/Look-Ahead), S5 (Recent Exports above the fold), and S6 (plain aligned labels) immediately.
