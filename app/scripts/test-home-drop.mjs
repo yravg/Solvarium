@@ -14,7 +14,7 @@ const eq = (a, b, m) => ok(JSON.stringify(a) === JSON.stringify(b), m + (JSON.st
 const read = (p) => readFileSync(fileURLToPath(new URL('../' + p, import.meta.url)), 'utf8');
 
 // ---- HOM-021: every extension the importer reads, .sprj included; nothing it refuses
-eq(D.ACCEPT, ['.xer', '.xlsx', '.xlsm', '.json', '.xml', '.p6xml', '.sprj', '.mpp', '.sm', '.txt', '.csv', '.pdf', '.docx', '.eml', '.jpg', '.jpeg', '.png'], 'accept list = the guard signature table, in its order, then the documents read as context (WF-T02), then site photos (WF-T13)');
+eq(D.ACCEPT, ['.slv', '.yrm', '.xer', '.xlsx', '.xlsm', '.json', '.xml', '.p6xml', '.sprj', '.mpp', '.sm', '.txt', '.csv', '.pdf', '.docx', '.eml', '.jpg', '.jpeg', '.png'], 'accept list = the guard signature table, in its order, then the documents read as context (WF-T02), then site photos (WF-T13)');
 ok(D.ACCEPT.includes('.sprj'), 'HOM-021: .sprj is accepted (the accept lists of today leave it out)');
 ok(D.ACCEPT.includes('.mpp') && !/cannot open/.test(guardUpload(new Uint8Array([0xD0, 0xCF, 0x11, 0xE0, 1]), 'x.mpp') || '') && D.ACCEPT.includes('.pdf') && !D.ACCEPT.includes('.spp'), '.mpp is offered (IMP-004: io/mpp.js reads it); .pdf is, as a chat reference; .spp (no reader) is not');
 eq(D.ACCEPT.filter(e => !CONTEXT_EXTS.includes(e.slice(1)) && !PHOTO_EXTS.includes(e.slice(1)) && /cannot open/.test(guardUpload(new Uint8Array([0x41]), 'x' + e) || '')), [], 'the guard has a reader for every accepted schedule extension (none answers "cannot open"); documents go to agent/contextRead.js');

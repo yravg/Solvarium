@@ -20,9 +20,9 @@ const stub = (state) => {
 };
 
 console.log('the list');
-ok(DID_UPDATE.map(e => e.id).join() === 'lastTab,newTab,liveSync,urlWrite,ribbonReset,riskMcClose,tuckFloats,dcmaUnblock,dcmaOnValid,dcmaRescore,playClock,playPauseOnTab,updatesPersist,calcPersist,agentBrain,agentSessionSave,firstLook',
-  'seventeen named effects, in the order of the old inline body plus UX-13 tuckFloats, UX-07 dcmaOnValid, AUD2-A6 riskMcClose, the New tab and Skedy\'s first look');
-ok(DID_UPDATE.filter(e => e.sets).map(e => e.id).join() === 'newTab,ribbonReset,riskMcClose,playPauseOnTab,agentSessionSave', 'the five that set state are marked');
+ok(DID_UPDATE.map(e => e.id).join() === 'lastTab,newTab,liveSync,urlWrite,ribbonReset,importPanelClose,riskMcClose,tuckFloats,dcmaUnblock,dcmaOnValid,dcmaRescore,playClock,playPauseOnTab,updatesPersist,calcPersist,agentBrain,agentSessionSave,firstLook',
+  'eighteen named effects, in the order of the old inline body plus importPanelClose, UX-13 tuckFloats, UX-07 dcmaOnValid, AUD2-A6 riskMcClose, the New tab and Skedy\'s first look');
+ok(DID_UPDATE.filter(e => e.sets).map(e => e.id).join() === 'newTab,ribbonReset,importPanelClose,riskMcClose,playPauseOnTab,agentSessionSave', 'the six that set state are marked');
 ok(/componentDidUpdate\(prevProps, prevState\) \{\s*updateEffects\.runDidUpdate\(this, prevState\);[^\n]*\n\s*\}/.test(readFileSync(new URL('../src/App.jsx', import.meta.url), 'utf8')), 'App.componentDidUpdate is one call');
 
 console.log('an update with nothing changed');
