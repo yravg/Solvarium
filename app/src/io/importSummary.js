@@ -3,9 +3,21 @@
 
 const WARNING_FIX_RULES = [
   [/missing the trailing %E|missing trailing %E|fewer columns than its %F/i, 'Re-export from Primavera P6 (File -> Export -> Primavera PM XER) and wait for the export to finish cleanly.'],
-  [/not valid UTF-8|decoded using/i, 'Check activity and WBS names with accents or non-Latin characters; re-export as UTF-8 if any names look garbled.'],
-  [/no CALENDAR table|not in CALENDAR table|no readable working-time data|missing calendar/i, 'Open Calendars (F05) or Activity Inspector to assign the intended working calendar.'],
-  [/Unknown table|unknown field\(s\)|preserved verbatim/i, 'No action needed: extra P6 tables and fields are preserved on XER export. Use User Fields (F49) to edit custom data.'],
+  [/declared \d+ record\(s\) but segmented|end of the last record not located|announces \d+ records/i, 'The Spider .sprj file may be truncated; re-save the project in Spider Project and re-import.'],
+  [/not valid UTF-8|decoded using|unrecognized character\(s\) replaced/i, 'Check activity and WBS names with accents or non-Latin characters; re-export as UTF-8 if any names look garbled.'],
+  [/no CALENDAR table|not in CALENDAR table|no readable working-time data|missing calendar|no <Calendar>|no calendars: assumed|No calendars table \(kind 116\)|calendar .* not in file/i, 'Open Calendars (F05) or Activity Inspector to assign the intended working calendar.'],
+  [/Unknown table|unknown field\(s\)|preserved verbatim|preserved on round-trip/i, 'No action needed: extra source tables and fields are preserved verbatim on round-trip export.'],
+  [/not mapped:.*element\(s\)/i, 'No action needed: extra P6 XML elements are preserved verbatim on export.'],
+  [/not mapped:.*activity type|Unsupported P6 XML activity type/i, 'Review activity type in Activity Inspector -> General and adjust if needed.'],
+  [/not mapped:.*relationship type|Unsupported P6 XML relationship type/i, 'Review relationship type in Activity Inspector -> Predecessors.'],
+  [/double link|f_UseInSched=No|volume lag/i, 'Review the affected Spider relationship in Activity Inspector -> Predecessors and verify lag units.'],
+  [/variable load/i, 'Review resource allocation in Resources (F06) or enable Spider variable-load options if needed.'],
+  [/stale export/i, 'Run Schedule (F9) to recalculate dates from the current data date, or re-export from Spider Project after calculating.'],
+  [/non-blank week|part-day boundary|unsupported repeat unit/i, 'Open Calendars (F05) to verify holiday and shift exceptions.'],
+  [/wbsObjects:/i, 'Review the WBS hierarchy in the Activity Table or WBS view to confirm activity grouping.'],
+  [/Spider view layouts/i, 'No action needed: schedule data is intact; configure columns and bars in Solvarium Gantt.'],
+  [/Spider Monte Carlo|Spider trends\/probability/i, 'Run Monte Carlo simulation and trend checks inside Solvarium using Risk Analysis (F43) or S-Curve / EVM (F14).'],
+  [/Spider multi-resource|skill pool/i, 'Review resource assignments in Resources (F06) or Activity Inspector if multi-skill substitution is needed.'],
   [/TASKPRED rows reference unknown tasks|ORPHAN_TASKPRED|missing task|summary tasks/i, 'Skipped invalid or summary-level links; run Logic Check (F21) to review open ends.'],
   [/manually scheduled/i, 'Review dates in Gantt; add a Start On or Finish On constraint in Activity Inspector if a task must stay pinned.'],
   [/recurring task/i, 'Recurring metadata is flattened; review the imported activities in Gantt if you need to adjust individual occurrences.'],
@@ -44,7 +56,7 @@ export function normalizeWarnings(warnings = [], diagnostics = []) {
     seen.add(text);
     const fix = (typeof raw === 'object' && raw && raw.fix) || suggestFixForWarning(text, diagnostics);
     const severity = (typeof raw === 'object' && raw && raw.severity)
-      || (/Unknown table|unknown field\(s\)|preserved verbatim|notebook|step\(s\)/i.test(text) ? 'info' : 'warning');
+      || (/Unknown table|unknown field\(s\)|preserved verbatim|preserved on round-trip|notebook|step\(s\)|Spider view layouts|Spider trends\/probability|not mapped:.*element\(s\)/i.test(text) ? 'info' : 'warning');
     out.push({ message: text, fix, severity });
   }
   return out;
@@ -74,27 +86,53 @@ export function buildSkippedAndChanged(kind, project, meta = {}) {
       why: 'The file was missing %E or had short rows; missing trailing columns were read as blank.',
     });
   }
+  if (diags.some(d => d.code === 'SPRJ_COUNT_MISMATCH' || d.code === 'SPRJ_LAST_RECORD_TRUNCATED')) {
+    items.push({
+      what: 'Possible truncated Spider .sprj table',
+      why: 'A binary table header declared more records than were readable, or the last record ended early.',
+    });
+  }
+  if (diags.some(d => d.code === 'SPRJ_ENCODING_REPLACEMENT')) {
+    items.push({
+      what: 'Unrecognized characters replaced in Spider .sprj text',
+      why: 'Some bytes could not be decoded cleanly under windows-1252; verify accented or Cyrillic names.',
+    });
+  }
   const missingCals = (m.calendars || []).filter(c => /^Missing calendar /.test(String(c.name || '')));
   if (missingCals.length) {
     items.push({
       what: `${missingCals.length} missing calendar(s) defaulted to 5×8`,
-      why: 'Activities referenced calendar IDs not present in the CALENDAR table.',
+      why: 'Activities referenced calendar IDs not present in the calendar definitions.',
     });
-  } else if (diags.some(d => d.code === 'XER_MISSING_CALENDAR_TABLE')) {
+  } else if (diags.some(d => d.code === 'XER_MISSING_CALENDAR_TABLE' || d.code === 'P6XML_MISSING_CALENDARS' || d.code === 'SPRJ_MISSING_CALENDARS') || (m.warnings || []).some(w => /no calendars: assumed/i.test(String(w)))) {
     items.push({
       what: 'Default 5-day 8h/day calendar applied',
-      why: 'The XER file had no CALENDAR table.',
+      why: kind === 'P6XML' ? 'The P6 XML file had no <Calendar> definitions.' : kind === 'SPJ' ? 'The Spider file had no calendars table.' : 'The XER file had no CALENDAR table.',
+    });
+  } else if (diags.some(d => d.code === 'P6XML_MISSING_CALENDAR_REF')) {
+    items.push({
+      what: 'Missing P6 XML calendar reference(s) defaulted to 5×8',
+      why: 'One or more activities referenced a CalendarObjectId not defined in the file.',
     });
   }
-  const unkTables = diags.filter(d => d.code === 'XER_UNKNOWN_TABLE_PRESERVED');
+  const unkTables = diags.filter(d => d.code === 'XER_UNKNOWN_TABLE_PRESERVED' || d.code === 'SPRJ_UNKNOWN_TABLE_PRESERVED');
   const unkCols = diags.filter(d => d.code === 'XER_UNKNOWN_COLUMN_PRESERVED');
-  if (unkTables.length || unkCols.length) {
+  const unkXml = diags.filter(d => d.code === 'P6XML_UNKNOWN_TOP_ELEMENT');
+  if (unkTables.length || unkCols.length || unkXml.length) {
     const parts = [];
     if (unkTables.length) parts.push(`${unkTables.length} unknown table(s)`);
     if (unkCols.length) parts.push(`extra columns on ${unkCols.length} table(s)`);
+    if (unkXml.length) parts.push(`${unkXml.length} unknown XML element(s)`);
     items.push({
       what: `Preserved ${parts.join(' and ')}`,
-      why: 'Custom or vendor-specific XER fields are kept verbatim for export round-trip.',
+      why: 'Custom or vendor-specific fields are kept verbatim for export round-trip.',
+    });
+  }
+  const sprjUnsupported = diags.filter(d => d.code === 'SPRJ_UNSUPPORTED_FEATURE');
+  for (const d of sprjUnsupported) {
+    items.push({
+      what: d.message,
+      why: 'Spider-specific construct has no 1:1 CPM equivalent; schedule activities and logic were imported.',
     });
   }
   if (m.tasks && m.tasks.unresolvedLinks > 0) {
@@ -110,10 +148,13 @@ export function buildSkippedAndChanged(kind, project, meta = {}) {
     });
   }
   if (Array.isArray(m.unmapped) && m.unmapped.length) {
+    const whyUnmapped = kind === 'P6XML'
+      ? 'P6 XML element or field is preserved for round-trip or imported with a safe fallback.'
+      : 'MS Project feature has no 1:1 CPM equivalent; imported with a safe fallback.';
     for (const u of m.unmapped) {
       items.push({
         what: String(u),
-        why: 'MS Project feature has no 1:1 CPM equivalent; imported with a safe fallback.',
+        why: whyUnmapped,
       });
     }
   }
@@ -210,13 +251,37 @@ export function buildImportErrorSummary(name, rawMessage, opts = {}) {
       'Supported schedule formats: Primavera P6 (.xer, .xml), MS Project (.xml), Spider Project (.sprj, .json), Solvarium (.slv), Excel (.xlsx), and CSV (.csv).',
       'If this is a PDF, Word doc, or email, attach it in Home chat as a reference document instead.',
     ];
+  } else if (/spider \.sprj not read/i.test(low)) {
+    headline = 'Spider .sprj file is incomplete or unreadable';
+    problem = detail;
+    whatToDo = [
+      'Open the project in Spider Project and re-save the .sprj file (confirm the save finishes completely).',
+      'Alternatively, export the schedule from Spider Project as JSON and import the .json file here.',
+    ];
+  } else if (/p6 xml has no <project>/i.test(low)) {
+    headline = 'P6 XML file has no project data';
+    problem = detail;
+    whatToDo = [
+      'In Primavera P6, choose File -> Export -> Primavera P6 - (XML) and verify at least one project is selected.',
+      'Re-export the file and confirm it contains <Project> and <Activity> elements.',
+    ];
   } else if (/is named .* but its content|berkas ini bernama|signature|does not look like|not match|not an xer|missing ermhdr|missing project|no project row/.test(low)) {
     headline = 'File format does not match its contents';
     problem = detail;
-    whatToDo = [
-      'Check that the file was not renamed from another format (for example, a text or image file renamed to .xer).',
-      'For Primavera P6 XER, verify the file starts with ERMHDR and re-export from P6 if it was truncated.',
-    ];
+    whatToDo = ext === '.sprj'
+      ? [
+          'Check that the file is a native Spider Project binary (.sprj) and was not renamed from another format.',
+          'Re-save the project in Spider Project, or export as Spider JSON (.json) and import that instead.',
+        ]
+      : (ext === '.xml' || ext === '.p6xml')
+        ? [
+            'Check that the file is a valid Primavera P6 XML or MS Project XML export and not a renamed non-XML file.',
+            'Re-export from Primavera P6 (File -> Export -> Primavera P6 XML) or MS Project (Save As -> XML Format).',
+          ]
+        : [
+            'Check that the file was not renamed from another format (for example, a text or image file renamed to .xer).',
+            'For Primavera P6 XER, verify the file starts with ERMHDR and re-export from P6 if it was truncated.',
+          ];
   } else if (/xml|closing tag|root element|malformed/.test(low)) {
     headline = 'XML file is incomplete or malformed';
     problem = detail;

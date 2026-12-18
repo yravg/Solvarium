@@ -89,6 +89,46 @@ const unsupportedMspXml = Buffer.from(`<?xml version="1.0" encoding="UTF-8"?>
   </Tasks>
 </Project>`, 'utf8');
 
+const p6XmlWarnBase = `<?xml version="1.0" encoding="UTF-8"?>
+<APIBusinessObjects version="20.12">
+  <Project>
+    <ObjectId>10</ObjectId><Id>P6WARN</Id><Name>P6 XML Warnings</Name><PlannedStartDate>2026-01-05T08:00:00</PlannedStartDate>
+    <Activity><ObjectId>100</ObjectId><Id>A100</Id><Name>CafX Work</Name><Type>Hammock</Type><PrimaryConstraintType>CustomPin</PrimaryConstraintType><PlannedDuration>16</PlannedDuration></Activity>
+    <Risk><ObjectId>7</ObjectId></Risk>
+  </Project>
+</APIBusinessObjects>`;
+const p6XmlWarn = Buffer.from(p6XmlWarnBase, 'latin1');
+p6XmlWarn[p6XmlWarnBase.indexOf('CafX') + 3] = 0xE9;
+
+const truncatedP6Xml = Buffer.from('<APIBusinessObjects><Project><ObjectId>1</ObjectId>', 'utf8');
+
+function buildSyntheticSprj({ truncateCount = false } = {}) {
+  const parts = [];
+  const u32 = (v) => { const b = new Uint8Array(4); new DataView(b.buffer).setUint32(0, v, true); return b; };
+  const u16 = (v) => { const b = new Uint8Array(2); new DataView(b.buffer).setUint16(0, v, true); return b; };
+  const enc = (s) => new Uint8Array(Buffer.from(s, 'latin1'));
+  const lpStr = (s) => { const b = enc(s); return [u32(b.length), b]; };
+  const strTag = (tag, s) => { const b = enc(s); return [u16(tag), u16(5), u16(b.length), b]; };
+  const numTag = (tag, v) => { const b = new Uint8Array(8); new DataView(b.buffer).setFloat64(0, v, true); return [u16(tag), u16(1), b]; };
+  const dictEntry = (code, caption, tag, typ) => [
+    new Uint8Array([0x67, 0x00, 0x24, 0x00, 0x00, 0x00]),
+    ...strTag(1, code), ...strTag(2, caption), u16(tag), u16(typ),
+    new Uint8Array([0x0A, 0, 0, 0, 0, 0x04, 0, 0, 0xFF, 0xFF, 0xFF, 0x7F]),
+  ];
+  const trailer = new Uint8Array([0x01, 0x00, 0x00, 0x00, 0x00, 0x10, 0x10, 0x00, 0x0a]);
+  const writeRec = (kind, tagCount, tagChunks) => [u16(kind), u32(tagCount * 12), ...tagChunks, new Uint8Array([0, 0, 0, 0, 1, 2, 3, 4])];
+  parts.push(u32(0x2E539A16), ...lpStr('Spider Project'), u32(14), ...lpStr('Synthetic Spider'), u32(24));
+  parts.push(...strTag(0x47, 'SYNTH'), ...strTag(0x02, 'Synthetic Spider'));
+  parts.push(new Uint8Array([111, 0x00, 0x0A]), u32(truncateCount ? 8 : 4), new Uint8Array([0x04, 0x00, 0x00]));
+  parts.push(...writeRec(111, 3, [...strTag(1, 'A1'), ...strTag(2, 'Mobilize'), ...numTag(3, 16)]));
+  parts.push(new Uint8Array([0, 0, 0, 0]), trailer);
+  parts.push(...dictEntry('Code', 'Code', 1, 5), ...dictEntry('Name', 'Name', 2, 5), ...dictEntry('DurPlan', 'DurPlan', 3, 1));
+  return Buffer.concat(parts.map(p => Buffer.from(p)));
+}
+
+const sprjNoCal = buildSyntheticSprj({ truncateCount: false });
+const sprjTrunc = buildSyntheticSprj({ truncateCount: true });
+
 let fails = 0;
 const ok = (cond, msg) => {
   console.log((cond ? '  ✓ ' : '  ✗ ') + msg);
@@ -105,7 +145,8 @@ async function maybeLogin(pg) {
     await pg.fill('[data-testid="signin-password"], input[type="password"]', pass);
     await pg.click('[data-testid="login-submit"], button[type="submit"]');
     await pg.waitForSelector('[data-testid="import-input"], [data-testid="smw-import-input"]', { state: 'attached', timeout: 20000 });
-    await pg.goto(BASE + '/#tab=projects', { waitUntil: 'domcontentloaded' });
+    const startPath = (process.env.DESK_EMAIL && process.env.DESK_PASSWORD) ? '/#tab=projects' : '/demo#tab=projects';
+  await pg.goto(BASE + startPath, { waitUntil: 'domcontentloaded' });
     await pg.waitForSelector('[data-testid="import-input"], [data-testid="smw-import-input"]', { state: 'attached', timeout: 20000 });
   }
 }
@@ -156,7 +197,8 @@ try {
   pg.on('pageerror', e => pageErrors.push(e.message));
   pg.on('console', m => { if (m.type() === 'error') consoleErrors.push(m.text()); });
 
-  await pg.goto(BASE + '/#tab=projects', { waitUntil: 'domcontentloaded' });
+  const startPath = (process.env.DESK_EMAIL && process.env.DESK_PASSWORD) ? '/#tab=projects' : '/demo#tab=projects';
+  await pg.goto(BASE + startPath, { waitUntil: 'domcontentloaded' });
   await maybeLogin(pg);
   await pg.waitForSelector('[data-testid="import-input"], [data-testid="smw-import-input"]', { state: 'attached', timeout: 20000 });
   await dismissOnboardingIfOpen(pg);
@@ -206,6 +248,32 @@ try {
   if (SHOT_DIR) await pg.screenshot({ path: path.join(SHOT_DIR, 'desktop-msp-unsupported.png') });
   await panel.locator('[data-testid="import-panel-close"]').click();
 
+  panel = await uploadFile(pg, 'p6-warn-enc.p6xml', p6XmlWarn, 'application/xml', true);
+  const p6Txt = await panel.innerText();
+  ok(/windows-1252|not valid UTF-8/i.test(p6Txt), 'P6 XML warns about encoding fallback');
+  ok(/calendar/i.test(p6Txt) && /F05/.test(p6Txt), 'P6 XML missing calendars warns and suggests F05');
+  ok(/Risk/i.test(p6Txt) && /Suggested fix:/i.test(p6Txt), 'P6 XML reports preserved/unmapped elements with suggested fix');
+  await checkGeometry(pg, 'desktop-p6xml-warnings');
+  if (SHOT_DIR) await pg.screenshot({ path: path.join(SHOT_DIR, 'desktop-p6xml-warnings.png') });
+  await panel.locator('[data-testid="import-panel-close"]').click();
+
+  panel = await uploadFile(pg, 'truncated.p6xml', truncatedP6Xml, 'application/xml', false);
+  ok(/incomplete or malformed/i.test(await panel.locator('[data-testid="import-error-headline"]').innerText()), 'truncated P6 XML shows clear error headline');
+  await panel.locator('[data-testid="import-panel-close"]').click();
+
+  panel = await uploadFile(pg, 'demo-no-cal.sprj', sprjNoCal, 'application/octet-stream', true);
+  const sprjTxt = await panel.innerText();
+  ok(/calendar/i.test(sprjTxt) && /F05/.test(sprjTxt), 'Spider .sprj missing calendars warns and suggests F05');
+  ok(/Suggested fix:/i.test(sprjTxt), 'Spider .sprj shows suggested fix');
+  await checkGeometry(pg, 'desktop-sprj-warnings');
+  if (SHOT_DIR) await pg.screenshot({ path: path.join(SHOT_DIR, 'desktop-sprj-warnings.png') });
+  await panel.locator('[data-testid="import-panel-close"]').click();
+
+  panel = await uploadFile(pg, 'truncated.sprj', sprjTrunc, 'application/octet-stream', false);
+  ok(/Spider \.sprj.*incomplete or unreadable/i.test(await panel.locator('[data-testid="import-error-headline"]').innerText()), 'truncated Spider .sprj shows clear error card');
+  if (SHOT_DIR) await pg.screenshot({ path: path.join(SHOT_DIR, 'desktop-error-sprj-truncated.png') });
+  await panel.locator('[data-testid="import-panel-close"]').click();
+
   // 7. Empty file
   panel = await uploadFile(pg, 'empty.xer', Buffer.alloc(0), 'text/plain', false);
   ok(await panel.locator('[data-testid="import-error-view"]').isVisible(), 'empty file shows clear error view');
@@ -247,7 +315,7 @@ try {
   mpg.on('pageerror', e => mPageErrors.push(e.message));
   mpg.on('console', m => { if (m.type() === 'error') mConsoleErrors.push(m.text()); });
 
-  await mpg.goto(BASE + '/#tab=projects', { waitUntil: 'domcontentloaded' });
+  await mpg.goto(BASE + startPath, { waitUntil: 'domcontentloaded' });
   await maybeLogin(mpg);
   await mpg.waitForSelector('[data-testid="import-input"], [data-testid="smw-import-input"]', { state: 'attached', timeout: 20000 });
   await dismissOnboardingIfOpen(mpg);
@@ -261,6 +329,12 @@ try {
   await checkGeometry(mpg, 'mobile-error-empty');
   if (SHOT_DIR) await mpg.screenshot({ path: path.join(SHOT_DIR, 'mobile-error-empty.png') });
   await mErrPanel.locator('[data-testid="import-panel-close"]').click();
+
+  const mSprjErr = await uploadFile(mpg, 'truncated.sprj', sprjTrunc, 'application/octet-stream', false);
+  ok(/Spider \.sprj.*incomplete or unreadable/i.test(await mSprjErr.locator('[data-testid="import-error-headline"]').innerText()), 'mobile: truncated Spider .sprj shows clear error card');
+  await checkGeometry(mpg, 'mobile-error-sprj-truncated');
+  if (SHOT_DIR) await mpg.screenshot({ path: path.join(SHOT_DIR, 'mobile-error-sprj-truncated.png') });
+  await mSprjErr.locator('[data-testid="import-panel-close"]').click();
 
   ok(mPageErrors.length === 0, `mobile: 0 pageerror (${mPageErrors.join(' | ')})`);
   ok(mConsoleErrors.length === 0, `mobile: 0 console.error (${mConsoleErrors.join(' | ')})`);

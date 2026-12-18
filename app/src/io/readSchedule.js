@@ -21,6 +21,7 @@ import { isRecipeMatrix, parseRecipeMatrix, recipeProject, recipeWorkbook, csvRo
 import { isSlvBytes, decodeSlvDocument } from './slvFormat.js';
 import { isYrmBytes, isYrmObject, yrmToProject } from './yrmFormat.js';
 import { isUniversalXlsxWorkbook, parseUniversalXlsxWorkbook } from './xlsxUniversal.js';
+import { engineApi } from '../engine/engineApi.js';
 
 /** the local calendar day as ISO (the start of an activity list with no start of its own) */
 export const localToday = () => { const d = new Date(); return new Date(d.getTime() - d.getTimezoneOffset() * 60000).toISOString().slice(0, 10); };
@@ -88,23 +89,50 @@ export function completeRead(kind, { project, meta }, extra = {}) {
 }
 
 function readXml(bytes) {
-  // P6 XML or MS Project XML: mapped onto XER tables, so parity and write-back read it like an XER (F04)
-  let text, encInfo = { encoding: 'utf-8', fallback: false, replacementChars: 0 };
-  try {
-    text = new TextDecoder('utf-8', { fatal: true }).decode(bytes).replace(/^\uFEFF/, '');
-  } catch (_) {
-    text = new TextDecoder('windows-1252').decode(bytes).replace(/^\uFEFF/, '');
-    encInfo = { encoding: 'windows-1252', fallback: true, replacementChars: (text.match(/\uFFFD/g) || []).length };
-  }
+  const encInfo = decodeXERBytesWithInfo(bytes);
+  const text = encInfo.text.replace(/^\uFEFF/, '');
   const bad = xmlProblem(text);
   if (bad) throw new Error(bad);
   const msp = isMSPXML(text.slice(0, 4096));
   const { project, meta, px } = msp ? mspxmlToProject(text, {}) : p6xmlToProject(text, {});
   if (encInfo.fallback) {
-    meta.encoding = encInfo;
+    meta.encoding = { encoding: encInfo.encoding, fallback: true, replacementChars: encInfo.replacementChars };
     (meta.warnings ||= []).unshift(`File was not valid UTF-8; decoded using ${encInfo.encoding}` + (encInfo.replacementChars ? ` (${encInfo.replacementChars} unrecognized character(s) replaced)` : ''));
   }
   return [msp ? 'MSPXML' : 'P6XML', { project, meta }, { xerText: writeXER(px) }];
+}
+
+function sprjDiagnosticsFallback(j) {
+  const diags = [];
+  const dec = (j && j._decoder) || {};
+  const tables = (dec.tables || []);
+  const hasCals = Array.isArray(j.calendars) && j.calendars.length > 0;
+  if (!hasCals) {
+    diags.push({
+      severity: 'warning', code: 'SPRJ_MISSING_CALENDARS', table: 'calendars',
+      message: 'No calendars table (kind 116) found; defaulting to Mon-Fri 8h/day.',
+      suggestion: 'Open Calendars (F05) or Activity Inspector to assign the intended working calendar.',
+    });
+  }
+  for (const t of tables) {
+    if (t && t.n != null && t.records != null && t.records !== t.n) {
+      diags.push({
+        severity: 'warning', code: 'SPRJ_COUNT_MISMATCH', table: t.key || `kind_${t.kind}`,
+        message: `Table ${t.key || `kind_${t.kind}`} declared ${t.n} record(s) but segmented ${t.records}.`,
+        suggestion: 'The .sprj file may be truncated; re-save the project in Spider Project and re-import.',
+      });
+    }
+  }
+  for (const w of dec.warnings || []) {
+    if (/end of the last record not located/i.test(w)) {
+      diags.push({
+        severity: 'warning', code: 'SPRJ_LAST_RECORD_TRUNCATED', table: null,
+        message: w,
+        suggestion: 'Check the last item\'s links or assignments in Gantt and re-save in Spider Project if incomplete.',
+      });
+    }
+  }
+  return diags;
 }
 
 // one reader per format: (bytes, buf, opts) -> [kind, { project, meta }, extra fields of the result]
@@ -122,10 +150,23 @@ const READERS = {
   MPP: (bytes, buf, opts) => ['MPP', mppToProject(bytes, { name: opts.name || '' }), {}],
   SPJ: (bytes, buf, opts) => {
     if (isSprj(bytes)) {
-      const j = sprjToSpiderJSON(bytes, { name: opts.name || '' });
+      if (bytes.length < 64) throw new Error('Spider .sprj not read: file is truncated or incomplete');
+      let j;
+      try { j = sprjToSpiderJSON(bytes, { name: opts.name || '' }); }
+      catch (e) { throw new Error('Spider .sprj not read: ' + (e && e.message || String(e))); }
       if (j._decoder.status === 'ERROR') throw new Error('Spider .sprj not read: ' + j._decoder.errors.join('; '));
       const r = spiderToProject(j, {});
-      (r.meta.warnings ||= []).push(...j._decoder.warnings); // what the .sprj reader could not read shows with the other import warnings
+      const rv = engineApi.validateSprj(bytes, 'windows-1252');
+      const diags = rv && Array.isArray(rv.diagnostics) ? rv.diagnostics : sprjDiagnosticsFallback(j);
+      r.meta.diagnostics = [...(r.meta.diagnostics || []), ...diags];
+      const warns = (r.meta.warnings ||= []);
+      for (const w of j._decoder.warnings) if (!warns.includes(w)) warns.push(w);
+      const surfaceCodes = new Set(['SPRJ_COUNT_MISMATCH', 'SPRJ_LAST_RECORD_TRUNCATED', 'SPRJ_MISSING_CALENDARS', 'SPRJ_UNKNOWN_TABLE_PRESERVED', 'SPRJ_UNSUPPORTED_FEATURE', 'SPRJ_ENCODING_REPLACEMENT']);
+      for (const d of diags) {
+        if (surfaceCodes.has(d.code) && !warns.includes(d.message)) warns.push(d.message);
+      }
+      const encDiag = diags.find(d => d.code === 'SPRJ_ENCODING_REPLACEMENT');
+      r.meta.encoding = { encoding: 'windows-1252', fallback: !!encDiag, replacementChars: encDiag ? 1 : 0 };
       return ['SPJ', r, {}];
     }
     const text = new TextDecoder('utf-8').decode(bytes);

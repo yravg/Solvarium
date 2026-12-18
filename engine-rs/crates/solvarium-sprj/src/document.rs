@@ -87,6 +87,8 @@ pub struct SprjDiagnostic {
     pub record_index: Option<usize>,
     pub message: String,
     pub repairable: bool,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub suggestion: Option<String>,
 }
 
 /// Complete lossless `.sprj` layout, matching `sprj.js` `sprjLayout()`.
@@ -463,17 +465,36 @@ fn collect_diagnostics(project: &SprjProject, tables: &[SprjTable]) -> Vec<SprjD
             record_index: None,
             message: "Project tag block (tag 0x47) not found in preamble.".into(),
             repairable: false,
+            suggestion: Some(
+                "Re-save the project in Spider Project if project name, data date, or settings look incomplete."
+                    .into(),
+            ),
         });
     }
     let mut has_activities = false;
     let mut has_calendars = false;
+    let mut replacement_count = 0usize;
+    replacement_count += project.project_name.matches('\u{FFFD}').count();
+    for tg in &project.tags {
+        if let Some(s) = tg.val.as_str() {
+            replacement_count += s.matches('\u{FFFD}').count();
+        }
+    }
+    let mut kind137_count = 0usize;
     for t in tables {
         let name = t.key.clone().unwrap_or_else(|| format!("kind_{}", t.kind));
-        if t.kind == 111 {
+        if t.kind == 111 && !t.records.is_empty() {
             has_activities = true;
         }
-        if t.kind == 116 {
+        if t.kind == 116 && !t.records.is_empty() {
             has_calendars = true;
+        }
+        for r in &t.records {
+            for tg in &r.tags {
+                if let Some(s) = tg.val.as_str() {
+                    replacement_count += s.matches('\u{FFFD}').count();
+                }
+            }
         }
         if t.key.is_none() {
             diags.push(SprjDiagnostic {
@@ -487,6 +508,10 @@ fn collect_diagnostics(project: &SprjProject, tables: &[SprjTable]) -> Vec<SprjD
                     t.records.len()
                 ),
                 repairable: false,
+                suggestion: Some(
+                    "No action needed: extra Spider tables are preserved verbatim on round-trip export."
+                        .into(),
+                ),
             });
         }
         if t.records.len() != t.n {
@@ -501,7 +526,106 @@ fn collect_diagnostics(project: &SprjProject, tables: &[SprjTable]) -> Vec<SprjD
                     t.records.len()
                 ),
                 repairable: true,
+                suggestion: Some(
+                    "The .sprj file may be truncated; re-save the project in Spider Project and re-import."
+                        .into(),
+                ),
             });
+        }
+        if matches!(t.kind, 111 | 113 | 114 | 115 | 116 | 117 | 131)
+            && let Some(last) = t.records.last()
+            && !last.last_blob_found
+        {
+            diags.push(SprjDiagnostic {
+                severity: "warning".into(),
+                code: "SPRJ_LAST_RECORD_TRUNCATED".into(),
+                table: Some(name.clone()),
+                record_index: Some(t.records.len().saturating_sub(1)),
+                message: format!(
+                    "End of the last record in table {name} was not located; its cross-references may be empty."
+                ),
+                repairable: true,
+                suggestion: Some(
+                    "Check the last item's links or assignments in Gantt and re-save in Spider Project if incomplete."
+                        .into(),
+                ),
+            });
+        }
+        if !t.records.is_empty() {
+            match t.kind {
+                137 => {
+                    kind137_count += 1;
+                    if kind137_count > 1 {
+                        diags.push(SprjDiagnostic {
+                            severity: "info".into(),
+                            code: "SPRJ_UNSUPPORTED_FEATURE".into(),
+                            table: Some(name.clone()),
+                            record_index: None,
+                            message: format!(
+                                "Spider multi-resource / skill pool table ({} record(s)) imported with simplified resource capacity.",
+                                t.records.len()
+                            ),
+                            repairable: false,
+                            suggestion: Some(
+                                "Review resource assignments in Resources (F06) or Activity Inspector if multi-skill substitution is needed."
+                                    .into(),
+                            ),
+                        });
+                    }
+                }
+                151 => {
+                    diags.push(SprjDiagnostic {
+                        severity: "info".into(),
+                        code: "SPRJ_UNSUPPORTED_FEATURE".into(),
+                        table: Some(name.clone()),
+                        record_index: None,
+                        message: format!(
+                            "Spider Monte Carlo settings ({} record(s)) are not applied automatically.",
+                            t.records.len()
+                        ),
+                        repairable: false,
+                        suggestion: Some(
+                            "Run Monte Carlo risk simulation inside Solvarium using Risk Analysis (F43)."
+                                .into(),
+                        ),
+                    });
+                }
+                155 => {
+                    diags.push(SprjDiagnostic {
+                        severity: "info".into(),
+                        code: "SPRJ_UNSUPPORTED_FEATURE".into(),
+                        table: Some(name.clone()),
+                        record_index: None,
+                        message: format!(
+                            "Spider view layouts ({} record(s)) are not imported.",
+                            t.records.len()
+                        ),
+                        repairable: false,
+                        suggestion: Some(
+                            "No action needed: schedule data is intact; configure columns and bars in Solvarium Gantt."
+                                .into(),
+                        ),
+                    });
+                }
+                164 => {
+                    diags.push(SprjDiagnostic {
+                        severity: "info".into(),
+                        code: "SPRJ_UNSUPPORTED_FEATURE".into(),
+                        table: Some(name.clone()),
+                        record_index: None,
+                        message: format!(
+                            "Spider trends/probability table ({} record(s)) preserved for reference only.",
+                            t.records.len()
+                        ),
+                        repairable: false,
+                        suggestion: Some(
+                            "Use S-Curve / EVM (F14) and Risk Analysis (F43) in Solvarium to review trends."
+                                .into(),
+                        ),
+                    });
+                }
+                _ => {}
+            }
         }
         if matches!(t.kind, 111 | 113 | 116) {
             let mut seen = HashSet::new();
@@ -522,10 +646,30 @@ fn collect_diagnostics(project: &SprjProject, tables: &[SprjTable]) -> Vec<SprjD
                         record_index: Some(idx),
                         message: format!("Duplicate Code \"{code}\" in table {name}."),
                         repairable: false,
+                        suggestion: Some(
+                            "Duplicate codes were kept in order; rename duplicates in the Activity Table if you need unique IDs."
+                                .into(),
+                        ),
                     });
                 }
             }
         }
+    }
+    if replacement_count > 0 {
+        diags.push(SprjDiagnostic {
+            severity: "warning".into(),
+            code: "SPRJ_ENCODING_REPLACEMENT".into(),
+            table: None,
+            record_index: None,
+            message: format!(
+                "{replacement_count} unrecognized character(s) replaced while decoding .sprj text."
+            ),
+            repairable: true,
+            suggestion: Some(
+                "Check activity and WBS names with Cyrillic or accented characters; re-export as Spider JSON (UTF-8) if any names look garbled."
+                    .into(),
+            ),
+        });
     }
     if !has_activities {
         diags.push(SprjDiagnostic {
@@ -535,16 +679,24 @@ fn collect_diagnostics(project: &SprjProject, tables: &[SprjTable]) -> Vec<SprjD
             record_index: None,
             message: "No activities table (kind 111) found.".into(),
             repairable: false,
+            suggestion: Some(
+                "Confirm the Spider project contains at least one activity and re-save in Spider Project."
+                    .into(),
+            ),
         });
     }
     if !has_calendars {
         diags.push(SprjDiagnostic {
-            severity: "info".into(),
+            severity: "warning".into(),
             code: "SPRJ_MISSING_CALENDARS".into(),
             table: Some("calendars".into()),
             record_index: None,
-            message: "No calendars table (kind 116) found.".into(),
-            repairable: false,
+            message: "No calendars table (kind 116) found; defaulting to Mon-Fri 8h/day.".into(),
+            repairable: true,
+            suggestion: Some(
+                "Open Calendars (F05) or Activity Inspector to assign the intended working calendar."
+                    .into(),
+            ),
         });
     }
     diags
@@ -812,5 +964,20 @@ mod tests {
             parse_sprj_layout(b"not a spider file", "windows-1252").unwrap_err(),
             NotSprj
         );
+    }
+
+    #[test]
+    fn sprj_diagnostics_include_suggestions_and_truncation() {
+        let valid = synthetic_sprj(false);
+        let val = validate_sprj(&valid, "windows-1252").expect("validate");
+        assert!(val.diagnostics.iter().any(|d| d.code == "SPRJ_MISSING_CALENDARS" && d.suggestion.is_some()));
+
+        let mut mismatch = synthetic_sprj(false);
+        if let Some(pos) = mismatch.windows(3).position(|w| w == [111, 0x00, 0x0A]) {
+            mismatch[pos + 3..pos + 7].copy_from_slice(&8u32.to_le_bytes());
+        }
+        let val_m = validate_sprj(&mismatch, "windows-1252").expect("validate mismatch");
+        assert!(val_m.diagnostics.iter().any(|d| d.code == "SPRJ_COUNT_MISMATCH" && d.suggestion.is_some()));
+        assert!(val_m.diagnostics.iter().all(|d| d.suggestion.is_some()));
     }
 }

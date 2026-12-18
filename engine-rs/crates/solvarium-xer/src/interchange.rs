@@ -403,6 +403,34 @@ pub fn validate_xml(text: &str) -> Result<XmlValidation, InterchangeError> {
     Err(InterchangeError::UnknownXmlFormat)
 }
 
+const P6_KNOWN_ACT_TYPES: &[&str] = &[
+    "Task Dependent",
+    "Resource Dependent",
+    "Level of Effort",
+    "Start Milestone",
+    "Finish Milestone",
+    "WBS Summary",
+];
+
+const P6_KNOWN_CONSTRAINTS: &[&str] = &[
+    "Start On",
+    "Start On or After",
+    "Start On or Before",
+    "Finish On",
+    "Finish On or After",
+    "Finish On or Before",
+    "As Late As Possible",
+    "Mandatory Start",
+    "Mandatory Finish",
+];
+
+const P6_KNOWN_REL_TYPES: &[&str] = &[
+    "Finish to Start",
+    "Start to Start",
+    "Finish to Finish",
+    "Start to Finish",
+];
+
 fn validate_p6_xml_node(api: &XmlNode) -> XmlValidation {
     let mut diags = Vec::new();
     let mut preserved = Vec::new();
@@ -413,10 +441,41 @@ fn validate_p6_xml_node(api: &XmlNode) -> XmlValidation {
             preserved.push(k.name.clone());
         }
     }
+    let mut cals = Vec::new();
+    api.find_all("Calendar", &mut cals);
+    let cal_ids: HashSet<&str> = cals
+        .iter()
+        .map(|c| c.txt("ObjectId"))
+        .filter(|id| !id.is_empty())
+        .collect();
+
     let mut projects = Vec::new();
     api.find_all("Project", &mut projects);
     let mut task_ids = HashSet::new();
     let mut total_tasks = 0usize;
+    let mut missing_cal_refs: HashSet<String> = HashSet::new();
+    let mut unsupported_types: HashSet<String> = HashSet::new();
+    let mut unsupported_cstrs: HashSet<String> = HashSet::new();
+    let mut unsupported_rels: HashSet<String> = HashSet::new();
+
+    if projects.len() > 1 {
+        diags.push(Diagnostic {
+            severity: "info".into(),
+            code: "P6XML_MULTI_PROJECT".into(),
+            table: Some("Project".into()),
+            row_index: None,
+            message: format!(
+                "P6 XML file holds {} projects; Solvarium imports the selected project and keeps others as external-link stubs.",
+                projects.len()
+            ),
+            repairable: false,
+            suggestion: Some(
+                "Re-import and pick a different project in the Import Preview dropdown if you want another project from this file."
+                    .into(),
+            ),
+        });
+    }
+
     for p in &projects {
         let mut acts = Vec::new();
         p.find_all("Activity", &mut acts);
@@ -431,8 +490,25 @@ fn validate_p6_xml_node(api: &XmlNode) -> XmlValidation {
                     row_index: Some(idx),
                     message: format!("Duplicate Activity ObjectId \"{oid}\"."),
                     repairable: false,
-                    suggestion: None,
+                    suggestion: Some(
+                        "Duplicate IDs were suffixed (~2, ~3); rename them in the Activity Table if you need exact source IDs."
+                            .into(),
+                    ),
                 });
+            }
+            let cid = a.txt("CalendarObjectId");
+            if !cid.is_empty() && !cal_ids.is_empty() && !cal_ids.contains(cid) {
+                missing_cal_refs.insert(cid.to_owned());
+            }
+            let atype = a.txt("Type");
+            if !atype.is_empty() && !P6_KNOWN_ACT_TYPES.contains(&atype) {
+                unsupported_types.insert(atype.to_owned());
+            }
+            for tag in &["PrimaryConstraintType", "SecondaryConstraintType"] {
+                let cs = a.txt(tag);
+                if !cs.is_empty() && cs != "<None>" && !P6_KNOWN_CONSTRAINTS.contains(&cs) {
+                    unsupported_cstrs.insert(cs.to_owned());
+                }
             }
         }
         let mut rels = Vec::new();
@@ -452,11 +528,107 @@ fn validate_p6_xml_node(api: &XmlNode) -> XmlValidation {
                         "Relationship references missing activity (pred={pred}, succ={succ})."
                     ),
                     repairable: true,
-                    suggestion: None,
+                    suggestion: Some(
+                        "Skipped invalid or summary-level links; run Logic Check (F21) to review open ends."
+                            .into(),
+                    ),
                 });
+            }
+            let rtype = r.txt("Type");
+            if !rtype.is_empty() && !P6_KNOWN_REL_TYPES.contains(&rtype) {
+                unsupported_rels.insert(rtype.to_owned());
             }
         }
     }
+
+    if total_tasks == 0 {
+        diags.push(Diagnostic {
+            severity: "warning".into(),
+            code: "P6XML_NO_ACTIVITIES".into(),
+            table: Some("Activity".into()),
+            row_index: None,
+            message: "P6 XML file contains no <Activity> elements.".into(),
+            repairable: false,
+            suggestion: Some(
+                "Confirm the exported project contains at least one activity and re-export from Primavera P6."
+                    .into(),
+            ),
+        });
+    }
+    if cal_ids.is_empty() && total_tasks > 0 {
+        diags.push(Diagnostic {
+            severity: "warning".into(),
+            code: "P6XML_MISSING_CALENDARS".into(),
+            table: Some("Calendar".into()),
+            row_index: None,
+            message: "P6 XML file has no <Calendar> definitions; defaulting to 5-day 8h/day calendar.".into(),
+            repairable: true,
+            suggestion: Some(
+                "Open Calendars (F05) or Activity Inspector to assign the intended working calendar."
+                    .into(),
+            ),
+        });
+    } else if !missing_cal_refs.is_empty() {
+        let mut sorted: Vec<String> = missing_cal_refs.into_iter().collect();
+        sorted.sort();
+        diags.push(Diagnostic {
+            severity: "warning".into(),
+            code: "P6XML_MISSING_CALENDAR_REF".into(),
+            table: Some("Calendar".into()),
+            row_index: None,
+            message: format!(
+                "{} missing calendar reference(s) ({}) not found in <Calendar>; defaulted to 5x8.",
+                sorted.len(),
+                sorted.join(", ")
+            ),
+            repairable: true,
+            suggestion: Some(
+                "Open Calendars (F05) or Activity Inspector to assign the intended working calendar."
+                    .into(),
+            ),
+        });
+    }
+    for t in unsupported_types {
+        diags.push(Diagnostic {
+            severity: "warning".into(),
+            code: "P6XML_UNSUPPORTED_ACTIVITY_TYPE".into(),
+            table: Some("Activity".into()),
+            row_index: None,
+            message: format!("Unsupported P6 XML activity type \"{t}\" imported as Task Dependent."),
+            repairable: true,
+            suggestion: Some(
+                "Review activity type in Activity Inspector -> General and adjust if needed.".into(),
+            ),
+        });
+    }
+    for cs in unsupported_cstrs {
+        diags.push(Diagnostic {
+            severity: "warning".into(),
+            code: "P6XML_UNSUPPORTED_CONSTRAINT".into(),
+            table: Some("Activity".into()),
+            row_index: None,
+            message: format!("Unsupported P6 XML constraint type \"{cs}\" skipped."),
+            repairable: true,
+            suggestion: Some(
+                "Review activity constraints in Activity Inspector -> Dates & Constraints.".into(),
+            ),
+        });
+    }
+    for rt in unsupported_rels {
+        diags.push(Diagnostic {
+            severity: "warning".into(),
+            code: "P6XML_UNSUPPORTED_RELATIONSHIP_TYPE".into(),
+            table: Some("Relationship".into()),
+            row_index: None,
+            message: format!("Unsupported P6 XML relationship type \"{rt}\" imported as Finish-to-Start."),
+            repairable: true,
+            suggestion: Some(
+                "Review relationship type in Activity Inspector -> Predecessors.".into(),
+            ),
+        });
+    }
+
+    let mut emitted_preserved = HashSet::new();
     for extra in &[
         "ActivityNote",
         "Baseline",
@@ -470,6 +642,7 @@ fn validate_p6_xml_node(api: &XmlNode) -> XmlValidation {
         let mut hits = Vec::new();
         api.find_all(extra, &mut hits);
         if !hits.is_empty() {
+            emitted_preserved.insert((*extra).to_owned());
             if seen_preserved.insert((*extra).to_owned()) {
                 preserved.push((*extra).to_owned());
             }
@@ -483,7 +656,26 @@ fn validate_p6_xml_node(api: &XmlNode) -> XmlValidation {
                     hits.len()
                 ),
                 repairable: false,
-                suggestion: None,
+                suggestion: Some(
+                    "No action needed: extra P6 XML elements are preserved verbatim on export."
+                        .into(),
+                ),
+            });
+        }
+    }
+    for unk in &preserved {
+        if !emitted_preserved.contains(unk) {
+            diags.push(Diagnostic {
+                severity: "info".into(),
+                code: "P6XML_UNKNOWN_TOP_ELEMENT".into(),
+                table: Some(unk.clone()),
+                row_index: None,
+                message: format!("Unknown P6 XML element <{unk}> preserved verbatim on round-trip."),
+                repairable: false,
+                suggestion: Some(
+                    "No action needed: extra P6 XML elements are preserved verbatim on export."
+                        .into(),
+                ),
             });
         }
     }
@@ -746,5 +938,54 @@ mod tests {
         let px = inspect_mpp_bytes(xml);
         assert_eq!(px.kind, "mspxml");
         assert!(px.is_xml && !px.is_ole);
+    }
+
+    #[test]
+    fn p6xml_diagnostics_cover_calendars_unsupported_and_suggestions() {
+        let xml = r#"<?xml version="1.0"?>
+<APIBusinessObjects version="20.12">
+  <VendorCustomNode><Key>V1</Key></VendorCustomNode>
+  <Project>
+    <ObjectId>1</ObjectId>
+    <Id>P1</Id>
+    <Activity>
+      <ObjectId>10</ObjectId>
+      <Id>A10</Id>
+      <Name>Mobilize</Name>
+      <Type>Hammock</Type>
+      <PrimaryConstraintType>CustomPin</PrimaryConstraintType>
+    </Activity>
+    <Relationship>
+      <ObjectId>50</ObjectId>
+      <PredecessorActivityObjectId>10</PredecessorActivityObjectId>
+      <SuccessorActivityObjectId>999</SuccessorActivityObjectId>
+      <Type>CustomLink</Type>
+    </Relationship>
+    <Risk><ObjectId>7</ObjectId></Risk>
+  </Project>
+  <Project>
+    <ObjectId>2</ObjectId>
+    <Id>P2</Id>
+  </Project>
+</APIBusinessObjects>"#;
+        let val = validate_xml(xml).expect("validate p6");
+        let codes: Vec<&str> = val.diagnostics.iter().map(|d| d.code.as_str()).collect();
+        assert!(codes.contains(&"P6XML_MULTI_PROJECT"));
+        assert!(codes.contains(&"P6XML_MISSING_CALENDARS"));
+        assert!(codes.contains(&"P6XML_UNSUPPORTED_ACTIVITY_TYPE"));
+        assert!(codes.contains(&"P6XML_UNSUPPORTED_CONSTRAINT"));
+        assert!(codes.contains(&"P6XML_UNSUPPORTED_RELATIONSHIP_TYPE"));
+        assert!(codes.contains(&"P6XML_ORPHAN_RELATIONSHIP"));
+        assert!(codes.contains(&"P6XML_PRESERVED_ELEMENT"));
+        assert!(codes.contains(&"P6XML_UNKNOWN_TOP_ELEMENT"));
+        assert!(val.diagnostics.iter().all(|d| d.suggestion.is_some()));
+
+        let cal_ref_xml = r#"<APIBusinessObjects><Calendar><ObjectId>1</ObjectId></Calendar><Project><ObjectId>1</ObjectId><Activity><ObjectId>10</ObjectId><CalendarObjectId>99</CalendarObjectId></Activity></Project></APIBusinessObjects>"#;
+        let val_ref = validate_xml(cal_ref_xml).expect("validate cal ref");
+        assert!(val_ref.diagnostics.iter().any(|d| d.code == "P6XML_MISSING_CALENDAR_REF" && d.suggestion.is_some()));
+
+        let empty_xml = r#"<APIBusinessObjects><Project><ObjectId>1</ObjectId></Project></APIBusinessObjects>"#;
+        let val_empty = validate_xml(empty_xml).expect("validate empty");
+        assert!(val_empty.diagnostics.iter().any(|d| d.code == "P6XML_NO_ACTIVITIES"));
     }
 }
