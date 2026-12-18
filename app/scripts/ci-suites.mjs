@@ -218,6 +218,7 @@ export const FAST = [
   'test:logic-review', // G37 contained / uncontained links, soft flag, driving path
   'test:diff-report', // G40 schedule difference report: deterministic text from the forensic diff
   'test:optimize-screen', // G32 Optimize screen cores: axes, clustering, filter, favourite, table + CSV, compare, metrics, several plans
+  'test:server-rs-data',
   'test:server-rs', // RS-SVC.2 Rust API vs the Node API side by side: pipeline answers, route table, shared migrations (SKIP without cargo)
 ];
 

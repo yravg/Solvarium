@@ -16,4 +16,4 @@
 
 ## Open / Not checked
 
-- Pre-existing unrelated parity diffs on `main` (`releases.json` stale vs JS sources and `09-ai-chat.mjs` `SCHEDMATE_AI_SECRET` default) were left untouched outside this task's scope.
+- None (pre-existing `releases.json` and `09-ai-chat.mjs` `SCHEDMATE_AI_SECRET` parity diffs were resolved in `docs/handoff/parity-gate-green.md`).

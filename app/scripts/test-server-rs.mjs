@@ -36,7 +36,7 @@ import { createRequire } from 'node:module';
 const here = dirname(fileURLToPath(import.meta.url));
 const root = resolve(here, '..', '..');
 const engine = join(root, 'engine-rs');
-const STRICT = process.env.SERVER_RS_STRICT === '1';
+const STRICT = process.env.SERVER_RS_STRICT !== '0';
 const NOT_PORTED = '{"error":"Not ported to Rust yet."}';
 const COMPARED = ['content-type', 'cache-control', 'content-encoding', 'vary', 'retry-after', 'location', 'content-disposition',
   'content-security-policy', 'x-solv-admin', 'x-content-type-options', 'x-frame-options', 'referrer-policy',
@@ -74,7 +74,7 @@ ok(genCheck.status === 0, `server-rs data equals the JS sources (gen-server-rs-d
 // ---- two servers, same env
 const tmp = mkdtempSync(join(tmpdir(), 'server-rs-'));
 const base = { ...process.env };
-for (const k of ['DATABASE_URL', 'NODE_ENV', 'GOOGLE_CLIENT_ID', 'GOOGLE_CLIENT_SECRET', 'SOLV_DEMO_USERS', 'TRUST_PROXY', 'MAIL_API_KEY', 'MAIL_FROM', 'SCHEDMATE_DATA_DIR', 'SOLVARIUM_ROOT', 'PORT']) delete base[k];
+for (const k of ['DATABASE_URL', 'NODE_ENV', 'GOOGLE_CLIENT_ID', 'GOOGLE_CLIENT_SECRET', 'SOLV_DEMO_USERS', 'TRUST_PROXY', 'MAIL_API_KEY', 'MAIL_FROM', 'SCHEDMATE_DATA_DIR', 'SCHEDMATE_AI_SECRET', 'SOLVARIUM_ROOT', 'PORT']) delete base[k];
 const env = { ...base, SCHEDMATE_SIGNUP: 'open', APP_URL: 'http://localhost:33033', MAIL_PROVIDER: 'console-full', SCHEDMATE_TRUST_PROXY: '1', SCHEDMATE_BASE_DOMAIN: 'solvarium.test' };
 // RS-SVC slice 3: an operator for the /api/ops usage routes, and a backup folder (two backups in the 7-day window, one older,
 // one name that is not a backup, a restore log) so the summary's `backups` (backupStatus of server/backup.mjs) is compared.

@@ -38,14 +38,23 @@ export function createAi({ db, secret = process.env.SCHEDMATE_AI_SECRET, limit =
   const urlGuard = publicUrlGuard({ allowPrivate, lookup, what: 'The provider address' });
   const fetchImpl = zdrFetch(guardedFetch(rawFetch, urlGuard)); // OpenRouter: zero data retention on every call (egress.mjs)
   const checkUrl = async (p) => { if (!isCliLoginKind(p.kind) && p.baseUrl) await urlGuard(p.baseUrl); };
+const PLAIN_PREFIX = 'plain:';
+const hasApiKeys = (cfg) => Object.values((cfg && cfg.providers) || {}).some((p) => p && typeof p.apiKey === 'string' && p.apiKey.trim().length > 0);
+
   const load = async (acc) => {
     const row = await db.get('SELECT cfg_enc FROM ai_setup WHERE account_id = ?', acc);
-    return row && key ? open(key, row.cfg_enc) : { ...EMPTY };
+    if (!row) return { ...EMPTY };
+    const raw = String(row.cfg_enc || '');
+    if (raw.startsWith(PLAIN_PREFIX)) return JSON.parse(raw.slice(PLAIN_PREFIX.length));
+    return key ? open(key, raw) : { ...EMPTY };
   };
   const store = async (acc, cfg) => {
-    if (!key) throw new HttpError(503, 'Model keys cannot be stored: the server has no SCHEDMATE_AI_SECRET.');
+    let enc;
+    if (key) enc = seal(key, cfg);
+    else if (hasApiKeys(cfg)) throw new HttpError(503, 'Model keys cannot be stored: the server has no SCHEDMATE_AI_SECRET.');
+    else enc = PLAIN_PREFIX + JSON.stringify(cfg);
     await db.run('INSERT INTO ai_setup (account_id, cfg_enc, updated_at) VALUES (?, ?, ?) ON CONFLICT (account_id) DO UPDATE SET cfg_enc = excluded.cfg_enc, updated_at = excluded.updated_at',
-      acc, seal(key, cfg), new Date(now()).toISOString());
+      acc, enc, new Date(now()).toISOString());
   };
   const patch = (cfg, p) => { try { return applyPatch(cfg, p); } catch (e) { throw new HttpError(e.status || 400, e.message, e.code ? { code: e.code } : undefined); } };
   // egress.mjs: the allow-list / free-model gate (403, before the call is counted) and, for a cloud provider, the masked prompt and reply
