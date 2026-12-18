@@ -4,6 +4,7 @@ import strings from '../../i18n/ws/p6bp2.json' with { type: 'json' };
 import { selectedIds } from '../shell/adapter.js';
 import { ACTIVITY_TYPES, DUR_TYPES, PCT_TYPES } from '../../io/p6TaskFields.js';
 import * as G from './generalStatus.js';
+import { openGuideById } from '../../help/plannerGuidesMap.js';
 
 addStrings(strings);
 
@@ -58,10 +59,18 @@ export default function General({ app }) {
           {opts(DUR_TYPES, DUR_KEY).map((o) => <option key={o.value} value={o.value}>{o.label}</option>)}
         </select>{note}</dd>
         <dt><label htmlFor={uid + 'pct'}>{tr('ws.p6bp2.pct_type')}</label></dt>
-        <dd><select id={uid + 'pct'} data-testid="p6bp-pct-type" value={act ? (act.pctType || 'CP_Phys') : ''} disabled={locked} style={inp} onChange={(e) => go(G.setPctType(project, act.id, e.target.value))}>
-          {act ? null : <option value="" />}
-          {opts(PCT_TYPES, PCT_KEY).map((o) => <option key={o.value} value={o.value}>{o.label}</option>)}
-        </select>{note}</dd>
+        <dd>
+          <select id={uid + 'pct'} data-testid="p6bp-pct-type" value={act ? (act.pctType || 'CP_Phys') : ''} disabled={locked} style={inp} onChange={(e) => go(G.setPctType(project, act.id, e.target.value))}>
+            {act ? null : <option value="" />}
+            {opts(PCT_TYPES, PCT_KEY).map((o) => <option key={o.value} value={o.value} title={tr('ws.p6bp2.' + PCT_KEY[o.value] + '_hint')}>{o.label}</option>)}
+          </select>{note}
+          {act ? (
+            <div data-testid="p6bp-pct-hint" style={{ marginTop: 4, fontSize: 'var(--fs-xs)', color: 'var(--muted)', lineHeight: 1.4 }}>
+              <span>{tr('ws.p6bp2.' + (PCT_KEY[act.pctType || 'CP_Phys'] || 'cp_phys') + '_hint')} </span>
+              <button type="button" data-testid="p6bp-pct-guide" onClick={() => openGuideById(app, '16-weekly-progress-and-lookahead')} style={{ border: 0, background: 'none', padding: 0, color: 'var(--accent-ink)', textDecoration: 'underline', cursor: 'pointer', fontFamily: 'inherit', fontSize: 'inherit' }}>{tr('ws.p6bp2.pct_guide')}</button>
+            </div>
+          ) : null}
+        </dd>
         <dt><label htmlFor={uid + 'cal'}>{tr('ws.p6bp2.calendar')}</label></dt>
         <dd><Pick id={uid + 'cal'} label={tr('ws.p6bp2.calendar')} testid="p6bp-cal" disabled={locked} value={act ? (act.cal || project.defaultCal || '') : ''} onChange={(v) => go(G.setCalendar(project, act.id, v))} options={cals.map((c) => ({ value: c.id, label: c.name }))} /></dd>
         <dt><label htmlFor={uid + 'wbs'}>{tr('ws.p6bp2.wbs')}</label></dt>

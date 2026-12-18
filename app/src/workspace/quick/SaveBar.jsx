@@ -52,7 +52,7 @@ export default function SaveBar({ app, q, a }) {
         </button>
         <button type="button" className="btn ghost" data-testid="wq-save-caret" aria-haspopup="menu" title={tr('ws.sv.menu_t')} aria-label={tr('ws.sv.menu_t')} onClick={menu}><G n="chevd" s={11} /></button>
       </span>
-      <span className="sv-st" data-testid="wq-save-status" role="status" title={line}>{line}</span>
+      <span className="sv-st" data-testid="wq-save-status" role="status" title={info.savedAt || info.stored ? line : tr('ws.sv.st_never_tip')}>{line}</span>
     </span>
   );
 }

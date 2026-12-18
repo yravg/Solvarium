@@ -178,54 +178,56 @@ export default function PlannerOnboardingHost({ app }) {
   return (
     <>
       {showWelcome ? (
-        <aside className="po-dock" role="region" aria-label={tr('ws.ph.onb.welcome_title')} data-testid="planner-welcome">
-          <div className="po-head">
-            <h2 className="po-title">{tr('ws.ph.onb.welcome_title')}</h2>
-            <span className="po-badge">{tr('ws.ph.onb.welcome_badge')}</span>
-            <button
-              type="button"
-              className="po-iconbtn"
-              data-testid="planner-welcome-dismiss"
-              title={tr('ws.ph.onb.welcome_dismiss')}
-              aria-label={tr('ws.ph.onb.welcome_dismiss')}
-              onClick={() => dismissPlannerWelcome()}
-            >
-              ×
-            </button>
-          </div>
-          <div className="po-body">
-            <p className="po-sub">{tr('ws.ph.onb.welcome_sub')}</p>
-            <div className="po-roles" role="group" aria-label={tr('ws.ph.onb.choose_bg')}>
-              {PLANNER_ROLES.map(r => {
-                const rt = roleText(r);
-                return (
-                <button
-                  type="button"
-                  key={r.id}
-                  className="po-role"
-                  data-testid={'planner-role-' + r.id}
-                  aria-pressed={state.role === r.id ? 'true' : 'false'}
-                  onClick={() => pickRole(r.id)}
-                >
-                  <span className="po-role-top">
-                    <span className="po-role-lbl">{rt.label}</span>
-                    <span className="po-role-tag">{rt.badge}</span>
-                  </span>
-                  <span className="po-role-tip">{rt.tip}</span>
-                </button>
-                );
-              })}
+        <div className="po-welcome-backdrop" role="presentation" onClick={(e) => { if (e.target === e.currentTarget) dismissPlannerWelcome(); }}>
+          <aside className="po-welcome-modal" role="dialog" aria-modal="true" aria-label={tr('ws.ph.onb.welcome_title')} data-testid="planner-welcome">
+            <div className="po-head">
+              <h2 className="po-title">{tr('ws.ph.onb.welcome_title')}</h2>
+              <span className="po-badge">{tr('ws.ph.onb.welcome_badge')}</span>
+              <button
+                type="button"
+                className="po-iconbtn"
+                data-testid="planner-welcome-dismiss"
+                title={tr('ws.ph.onb.welcome_dismiss')}
+                aria-label={tr('ws.ph.onb.welcome_dismiss')}
+                onClick={() => dismissPlannerWelcome()}
+              >
+                ×
+              </button>
             </div>
-            <button
-              type="button"
-              className="po-act"
-              data-testid="planner-welcome-learn"
-              onClick={openLearnMode}
-            >
-              {`${lt('learn.btn_open_learn')} (F221)`}
-            </button>
-          </div>
-        </aside>
+            <div className="po-body">
+              <p className="po-sub">{tr('ws.ph.onb.welcome_sub')}</p>
+              <div className="po-roles" role="group" aria-label={tr('ws.ph.onb.choose_bg')}>
+                {PLANNER_ROLES.map(r => {
+                  const rt = roleText(r);
+                  return (
+                  <button
+                    type="button"
+                    key={r.id}
+                    className="po-role"
+                    data-testid={'planner-role-' + r.id}
+                    aria-pressed={state.role === r.id ? 'true' : 'false'}
+                    onClick={() => pickRole(r.id)}
+                  >
+                    <span className="po-role-top">
+                      <span className="po-role-lbl">{rt.label}</span>
+                      <span className="po-role-tag">{rt.badge}</span>
+                    </span>
+                    <span className="po-role-tip">{rt.tip}</span>
+                  </button>
+                  );
+                })}
+              </div>
+              <button
+                type="button"
+                className="po-act"
+                data-testid="planner-welcome-learn"
+                onClick={openLearnMode}
+              >
+                {`${lt('learn.btn_open_learn')} (F221)`}
+              </button>
+            </div>
+          </aside>
+        </div>
       ) : null}
 
       {showChecklist ? (

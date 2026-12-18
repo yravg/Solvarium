@@ -157,6 +157,12 @@ export default function LoginPage() {
             <hr />
             <button type="button" className="lg-link strong" onClick={() => swap(start)} data-testid="login-swap">{tr('auth.have_account')}</button>
           </> : null}
+          <hr />
+          <div style={{ display: 'flex', flexWrap: 'wrap', gap: 12, justifyContent: 'center' }} data-testid="login-public-links">
+            <a className="lg-link" href="/demo" data-testid="login-try-demo">Try the demo</a>
+            <a className="lg-link" href="/docs/10-getting-started.html" data-testid="login-getting-started">Getting started</a>
+            <a className="lg-link" href="/docs/" data-testid="login-help-docs">How-to guides &amp; Help</a>
+          </div>
         </form>
       </main>
       <aside className="lg-art">

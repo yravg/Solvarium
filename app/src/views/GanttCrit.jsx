@@ -69,7 +69,7 @@ export function CritPanel({ ctx, src }) {
           {hid ? <span className="tag fl sm" data-testid="crit-hidden">{tr('gantt.crit_hidden', { tf: p.tf })}</span> : null}<b className="mono">{pctS(p.share)}</b></div>); })}
       <div style={head}>{tr('risk.merge_bias')}</div>
       {merges.length ? merges.map(m => <div key={m.id} style={row} data-testid={'crit-merge-' + m.id} onClick={() => pick(ctx, [m.id], m.id)} role="button" tabIndex={0} onKeyDown={keyActivate(() => pick(ctx, [m.id], m.id))}>
-        <span style={{ flex: 1 }}>{m.id} {m.name || name(m.id)}</span><b className="mono" style={{ color: 'var(--bad-ink)' }}>+{m.gap} wd</b></div>)
+        <span style={{ flex: 1 }}>{m.id} {m.name || name(m.id)}</span><b className="mono" style={{ color: 'var(--bad-ink)' }}>+{m.gap} working days</b></div>)
         : <div style={{ ...row, cursor: 'default', color: 'var(--muted)' }}>—</div>}
     </div>
   );

@@ -14,9 +14,11 @@ import { installColResize } from './util/colResize.js';
 import { installModalFocus } from './util/modalFocus.js';
 import { installMotion } from './util/motion.js';
 import { installChunkReload } from './util/chunkReload.js';
+import { migrateSchedmateStorage } from './util/storageMigrate.js';
 import { loadShellStrings } from './workspace/strings.js';
 import './workspace/spidermode/Bar.jsx'; // registers the Spider Mode menu bar with the Mode switch (logic/modes.js registerMenuBar)
 
+migrateSchedmateStorage();
 installChunkReload(); // a lazy chunk gone after a deploy reloads the page once
 registerFonts();
 installColResize();

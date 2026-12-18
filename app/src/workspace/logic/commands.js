@@ -8,6 +8,7 @@ import { setLocale } from '../../i18n/index.js';
 import { normCombo } from './locale.js';
 import { openHelp } from '../../help/open.js';
 import { openGlossaryDrawer } from '../../help/plannerGlossaryCore.js';
+import { isoAddDays } from '../../util/dates.js';
 import { buildViewMenu } from './viewMenu.js';
 import { canon, formatCombo, conflictsFor, effectiveKeys } from './keys.js';
 import { getQuick } from './quick.js';
@@ -77,16 +78,49 @@ function saveVersion(app) {
   if (!a) { if (app.projSaveOpen) app.projSaveOpen(); else app.toastUndo(tr('ws.cmd.reason_nosaved')); return; }
   Promise.resolve(app.projSaveVersion(a.cutoff.id)).then(c => { if (c) app.toastUndo(tr('ws.op.saved', { v: c.label })); });
 }
+const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+export function expandDurationUnit(unit, n) {
+  const one = Number(n) === 1;
+  if (unit === 'wd') return one ? 'working day' : 'working days';
+  if (unit === 'd') return one ? 'calendar day' : 'calendar days';
+  if (unit === 'h') return one ? 'hour' : 'hours';
+  return unit || (one ? 'working day' : 'working days');
+}
+export function formatFinishDate(iso) {
+  const m = /^(\d{4})-(\d{2})-(\d{2})/.exec(String(iso || ''));
+  if (!m) return '';
+  const mo = MONTHS[Number(m[2]) - 1];
+  return mo ? `${Number(m[3])} ${mo} ${m[1]}` : '';
+}
+export function formatCpmToast({ span, unit, finishDate, warnings = 0 }) {
+  const u = expandDurationUnit(unit, span);
+  const w = Number(warnings) || 0;
+  const wLabel = w === 1 ? '1 warning' : `${w} warnings`;
+  if (finishDate) {
+    return tr('ws.op.cpm_date', { date: finishDate, n: span, u, w: wLabel });
+  }
+  return tr('ws.op.cpm', { n: span, u, w: wLabel });
+}
 function cpm(app) {
   const t0 = typeof performance !== 'undefined' && performance.now ? performance.now() : Date.now();
   app.setState(s => ({ display: 'cpm', anim: { ...s.anim, phase: 'idle', playing: false } }));
   const c = app.baseline;
   const span = c && app.span ? app.span(c) : '';
-  const unit = app.unit ? app.unit() : '';
-  const finish = span !== '' ? `${span} ${unit}`.trim() : null;
+  const unit = app.unit ? app.unit() : 'wd';
+  const longUnit = expandDurationUnit(unit, span);
+  const baseIso = app.project && (app.project.startDate || app.project.dataDate);
+  const calDays = c && c.makespan != null ? c.makespan : null;
+  const finishIso = baseIso && calDays != null ? isoAddDays(baseIso, calDays) : '';
+  const finishDate = formatFinishDate(finishIso);
+  const finish = finishDate ? `${finishDate} (${span} ${longUnit})` : (span !== '' ? `${span} ${longUnit}`.trim() : null);
+  const warnings = (c && Array.isArray(c.warnings) ? c.warnings.length : 0);
   const ms = Math.max(0, Math.round((typeof performance !== 'undefined' && performance.now ? performance.now() : Date.now()) - t0));
   calcState.calculated({ kind: 'cpm', ms, n: app.project && app.project.activities ? app.project.activities.length : null, finish });
-  if (c) app.toastUndo(tr('ws.op.cpm', { n: span, u: unit }));
+  if (c) app.toastUndo(formatCpmToast({ span, unit, finishDate, warnings }));
+  try {
+    const api = app.wsApi && app.wsApi();
+    if (api && api.prefs && api.prefs('F10').get('showReports', true) && app.wsOpen) app.wsOpen('F10');
+  } catch { /* no workspace host */ }
 }
 function level(app) { if (app.spiderOn && app.spiderOn()) app.spiderLevelRun({}); else app.runLevel(true); }
 function costs(app) { goTab(app, 'timecost'); }
@@ -109,7 +143,7 @@ export function sumText(app, ids) {
   const p = app.project, s = ids.length ? ids : [];
   let n = 0, wd = 0; const set = new Set(s);
   for (const a of p.activities) if (set.has(a.id)) { n++; wd += a.dur || 0; }
-  return { n, wd, text: tr('ws.sum.chip', { n, wd, unit: app.unit ? app.unit() : 'wd' }) };
+  return { n, wd, text: tr('ws.sum.chip', { n, wd, unit: expandDurationUnit(app.unit ? app.unit() : 'wd', wd) }) };
 }
 
 // ---------- Spider 17.6, row by row ----------

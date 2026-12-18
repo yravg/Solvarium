@@ -1,6 +1,32 @@
+.po-welcome-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 140;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 16px;
+  background: var(--scrim, rgba(15, 23, 42, 0.42));
+}
+
+.po-welcome-modal {
+  width: 480px;
+  max-width: calc(100vw - 24px);
+  max-height: calc(100vh - 48px);
+  display: flex;
+  flex-direction: column;
+  background: var(--surface);
+  color: var(--ink);
+  border: 1px solid var(--line-2);
+  border-radius: var(--radius-xl);
+  box-shadow: var(--shadow-pop);
+  font-family: var(--font-sans);
+  overflow: hidden;
+}
+
 .po-dock {
   position: fixed;
-  right: 16px;
+  left: 16px;
   bottom: 34px;
   z-index: 92;
   width: 368px;

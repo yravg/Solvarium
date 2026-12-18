@@ -34,10 +34,12 @@ export const latestRelease = (releases) => releases.find(r => /^\d+\.\d+/.test(r
 
 // "What's new" shows once after a version bump: true on the first load of a new version, then false.
 // A first-ever load only records the version (a new user has nothing "new" to compare against).
-export const SEEN_KEY = 'schedmate.whatsnew.seen';
+export const SEEN_KEY = 'solv.whatsnew.seen';
+export const OLD_SEEN_KEY = 'schedmate.whatsnew.seen';
 export function whatsNewDue(version, storage = globalThis.localStorage) {
   try {
-    const seen = storage.getItem(SEEN_KEY);
+    const cur = storage.getItem(SEEN_KEY);
+    const seen = cur != null ? cur : storage.getItem(OLD_SEEN_KEY);
     if (seen !== version) storage.setItem(SEEN_KEY, version);
     return seen != null && seen !== version;
   } catch { return false; } // private mode / blocked storage: never nag

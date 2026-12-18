@@ -168,8 +168,12 @@
     "Tersimpan {v}"
   ],
   "ws.op.cpm": [
-    "CPM calculated, finish {n} {u}",
-    "CPM dihitung, selesai {n} {u}"
+    "Schedule calculated. Project duration is {n} {u}. {w} — View report",
+    "Jadwal dihitung. Durasi proyek {n} {u}. {w} — Lihat laporan"
+  ],
+  "ws.op.cpm_date": [
+    "Schedule calculated. Project finishes {date} ({n} {u} after the data date). {w} — View report",
+    "Jadwal dihitung. Proyek selesai {date} ({n} {u} setelah tanggal data). {w} — Lihat laporan"
   ],
   "ws.op.total_copied": [
     "Copied: {text}",

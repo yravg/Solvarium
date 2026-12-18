@@ -5,13 +5,14 @@
 // and a project that fails to open stays in the list with its reason.
 import { useEffect, useState } from 'react';
 import { bestEffort } from '../../util/safe.js';
+import { readSolvKey } from '../../util/storageMigrate.js';
 
 export const MODES = ['ribbon', 'tree'];
-const KEY = 'schedmate.navmode', EVT = 'schedmate:navmode';
+const KEY = 'solv.navmode', OLD_KEY = 'schedmate.navmode', EVT = 'schedmate:navmode';
 const store = () => { try { return typeof localStorage !== 'undefined' ? localStorage : null; } catch { return null; } };
 
 export function readNavMode(st = store()) {
-  try { const v = st && st.getItem(KEY); return MODES.includes(v) ? v : 'ribbon'; } catch { return 'ribbon'; }
+  try { const v = st && readSolvKey(KEY, OLD_KEY, st); return MODES.includes(v) ? v : 'ribbon'; } catch { return 'ribbon'; }
 }
 export function setNavMode(mode, st = store()) {
   if (!MODES.includes(mode)) return readNavMode(st);

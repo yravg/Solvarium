@@ -2,11 +2,12 @@
 // One per-browser flag, switched from the header Layout menu; components re-render through the change event.
 import { useEffect, useState } from 'react';
 import { bestEffort } from '../../util/safe.js';
+import { readSolvKey } from '../../util/storageMigrate.js';
 
-const KEY = 'schedmate.fuseStrip', EVT = 'schedmate:fusestrip';
+const KEY = 'solv.fuseStrip', OLD_KEY = 'schedmate.fuseStrip', EVT = 'schedmate:fusestrip';
 const store = () => { try { return typeof localStorage !== 'undefined' ? localStorage : null; } catch { return null; } };
 
-export const fuseOn = (st = store()) => { try { return !st || st.getItem(KEY) !== '0'; } catch { return true; } };
+export const fuseOn = (st = store()) => { try { return !st || readSolvKey(KEY, OLD_KEY, st) !== '0'; } catch { return true; } };
 export function setFuse(on, st = store()) {
   try { if (st) st.setItem(KEY, on ? '1' : '0'); } catch (e) { bestEffort('storage blocked: the default (on) stays')(e); }
   if (typeof window !== 'undefined' && window.dispatchEvent) window.dispatchEvent(new CustomEvent(EVT));

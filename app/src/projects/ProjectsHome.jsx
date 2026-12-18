@@ -268,6 +268,7 @@ export default function ProjectsHome({ pv }) {
             <div className="pj-head-acts">
               <Btn ghost onClick={() => openFeature('U01')} data-testid="projects-pw-open" title="F2">{tr('ws.view.project_window')}</Btn>
               <Btn ghost onClick={() => pv.setNav(true)} data-testid="projects-nav-open">{tr('ws.pj.navigator')}</Btn>
+              {nDemos ? <Btn onClick={() => setShelf('demos')} data-testid="projects-demos-btn">{`Try a demo (${nDemos})`}</Btn> : null}
               <UploadLocal />
               <Btn onClick={pv.importClick} title={tr('ws.pj.import_t')}>{tr('ws.pj.import')}</Btn>
             </div>

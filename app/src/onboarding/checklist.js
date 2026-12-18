@@ -9,15 +9,17 @@ export const STEPS = ['import', 'level', 'optimize', 'agent'];
 export const SETUP = ['model', 'import', 'health', 'defmodel', 'team'];
 export const MILESTONES = ['ask', 'compare', 'integrate'];
 const ALIAS = { agent: 'ask' }; // an old step that also fills a new item
+import { readSolvKey } from '../util/storageMigrate.js';
 export const ONBOARDING_EVENT = 'schedmate:onboarding';
-const KEY = (user) => 'schedmate.onboarding.' + (user || 'local');
+const KEY = (user) => 'solv.onboarding.' + (user || 'local');
+const OLD_KEY = (user) => 'schedmate.onboarding.' + (user || 'local');
 
 const store = () => { try { return typeof localStorage !== 'undefined' ? localStorage : null; } catch { return null; } };
 const emit = () => { if (typeof window !== 'undefined' && window.dispatchEvent) window.dispatchEvent(new CustomEvent(ONBOARDING_EVENT)); };
 const blank = () => ({ done: {}, demo: false, skipped: false, finishedAt: null, flow: null, hidden: false, allSetSeen: false });
 
 export function readOnboarding(user, st = store()) {
-  try { return { ...blank(), ...JSON.parse((st && st.getItem(KEY(user))) || 'null') }; } catch { return blank(); }
+  try { return { ...blank(), ...JSON.parse(readSolvKey(KEY(user), OLD_KEY(user), st) || 'null') }; } catch { return blank(); }
 }
 function write(user, s, st) { try { if (st) st.setItem(KEY(user), JSON.stringify(s)); } catch { /* private window: the panel still works for this session */ } emit(); return s; }
 
