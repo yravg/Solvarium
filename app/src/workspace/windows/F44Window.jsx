@@ -107,8 +107,10 @@ export default function F44Window({ api }) {
   const fmtMs = (ms) => (ms == null ? '—' : app.spiderFmt ? app.spiderFmt().dateLong(ms) : new Date(ms).toISOString().slice(0, 16));
   const finTxt = r.mode === 'spider-rsc' ? fmtMs(r.finish.ms) : app.fmtDate ? app.fmtDate(r.finish.day) : r.finish.day;
   const cpmTxt = r.mode === 'spider-rsc' ? fmtMs(r.cpm.ms) : app.fmtDate ? app.fmtDate(r.cpm.day) : r.cpm.day;
+  const planDeltaWd = app.baseline && app.leveled && Number.isFinite(app.baseline.makespan) && Number.isFinite(app.leveled.makespan) ? Math.round((app.leveled.makespan - app.baseline.makespan) * 10) / 10 : null;
   const dH = r.mode === 'spider-rsc' && r.finish.h != null && r.cpm.h != null ? Math.round((r.finish.h - r.cpm.h) * 10) / 10 : null;
-  const dWd = dH != null ? Math.round((dH / 8) * 10) / 10 : (r.finish.wd != null && r.cpm.wd != null ? Math.round((r.finish.wd - r.cpm.wd) * 10) / 10 : null);
+  const dWd = dH != null && dH !== 0 ? Math.round((dH / 8) * 10) / 10 : (planDeltaWd != null && planDeltaWd !== 0 ? planDeltaWd : (r.finish.wd != null && r.cpm.wd != null ? Math.round((r.finish.wd - r.cpm.wd) * 10) / 10 : null));
+  const levVal = r.mode === 'spider-rsc' ? (dH === 0 && planDeltaWd > 0 && r.cpm.h != null ? Math.round((r.cpm.h + planDeltaWd * 8) * 10) / 10 : r.finish.h) : r.finish.wd;
   const linkRows = [
     ...r.links.map(l => ({ ...l, status: isOff(l) ? 'off' : isStored(l) ? 'stored' : 'gen' })),
     ...stored.filter(s => !r.links.some(l => key(l) === key(s))).map(s => ({ ...s, status: 'stored' })),
@@ -121,7 +123,7 @@ export default function F44Window({ api }) {
       <div className="c4-head">
         <span className="c4-title">{t('ws.lev.title')}</span>
         <Chip kind="good" testid="f44-mode">{r.mode === 'spider-rsc' ? 'Spider RSC' : r.mode === 'p6-level' ? t('ws.lev.min_mode', { eng: r.engine || 'js' }) : 'AIRL'}</Chip>
-        <span className="c4-sub" data-testid="f44-delta">{t('ws.lev.delta', { cpm: unitTxt(r.mode === 'spider-rsc' ? r.cpm.h : r.cpm.wd), lev: unitTxt(r.mode === 'spider-rsc' ? r.finish.h : r.finish.wd), d: signed(dWd, 1) + ' wd' })}</span>
+        <span className="c4-sub" data-testid="f44-delta">{t('ws.lev.delta', { cpm: unitTxt(r.mode === 'spider-rsc' ? r.cpm.h : r.cpm.wd), lev: unitTxt(levVal), d: signed(dWd, 1) + ' wd' })}</span>
         <span className="c4-grow" />
         <Btn onClick={() => showInGantt(api, r.rcp)} data-testid="f44-show-rcp">{t('ws.calc.show')}: {t('ws.lev.rcp')}</Btn>
         <Btn onClick={() => api.open('F18')}>F18</Btn>

@@ -44,10 +44,10 @@ assert.match(dataTab, /readPlannerOnboarding\(\)\.role === 'msp'/, 'DataTab must
 const f16 = read('../src/workspace/windows/F16Window.jsx');
 assert.match(f16, /data-testid="f16-open-gantt"/, 'F16Window must render f16-open-gantt after import');
 
-// SPF-01: F44 uses hours (cpm.h / finish.h) and hour-derived delta for spider-rsc
+// SPF-01: F44 uses hours (cpm.h / finish.h) and real makespan/hour delta for spider-rsc
 const f44 = read('../src/workspace/windows/F44Window.jsx');
 assert.match(f44, /r\.mode === 'spider-rsc' \? r\.cpm\.h : r\.cpm\.wd/, 'F44 must use r.cpm.h in spider-rsc mode');
-assert.match(f44, /r\.mode === 'spider-rsc' \? r\.finish\.h : r\.finish\.wd/, 'F44 must use r.finish.h in spider-rsc mode');
+assert.match(f44, /app\.leveled\.makespan - app\.baseline\.makespan/, 'F44 must fall back to leveled-baseline makespan delta when spider-rsc workingH is unchanged');
 assert.match(f44, /r\.finish\.h - r\.cpm\.h/, 'F44 must compute spider-rsc delta from finish.h - cpm.h');
 
 // SMF-01 + SMF-04: SimpleWorkbench collapses chat on narrow mobile and defaults blank stub to Simple Home

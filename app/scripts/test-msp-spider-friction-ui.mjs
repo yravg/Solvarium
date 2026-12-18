@@ -140,7 +140,7 @@ async function testSimpleDesktopAndMobile(browser) {
     if (SHOT_DIR) await page.screenshot({ path: `${SHOT_DIR}/03-simple-home-desktop.png` });
 
     // SMF-02: Switch to Gantt -> Overloads (0) matches Overloads 0 KPI
-    await page.locator('[data-testid="simple-real"] button').filter({ hasText: /^Gantt$/ }).first().click();
+    await page.locator('[data-testid="simple-real"] [role="tab"], [data-testid="simple-real"] button').filter({ hasText: /^Gantt$/ }).first().click();
     await page.waitForTimeout(500);
     const ganttTxt = await page.textContent('[data-testid="simple-real"]');
     assert.ok(ganttTxt.includes('Overloads (0)'), 'Simple Gantt filter pill must show Overloads (0) on blank project');
