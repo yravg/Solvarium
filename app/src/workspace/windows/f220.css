@@ -38,6 +38,36 @@
   outline-offset: 1px;
 }
 
+.f220-filters {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--sp-1, 4px);
+}
+
+.f220-filter {
+  flex: 1 1 auto;
+  padding: var(--sp-1, 3px) var(--sp-2, 6px);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-s, 6px);
+  background: var(--surface);
+  color: var(--muted);
+  font-family: inherit;
+  font-size: var(--fs-xs, 0.72rem);
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.f220-filter:hover {
+  color: var(--ink);
+  border-color: var(--accent);
+}
+
+.f220-filter.on {
+  background: var(--accent);
+  color: var(--on-accent);
+  border-color: var(--accent);
+}
+
 .f220-meta {
   font-size: var(--fs-xs, 0.72rem);
   color: var(--muted);

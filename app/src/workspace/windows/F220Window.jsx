@@ -1,6 +1,8 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import {
   PLANNER_GUIDES,
+  TASK_GUIDES,
+  SECONDARY_SCREEN_GUIDES,
   getGuideById,
   getGuideForScreen,
   parseGuideMarkdown,
@@ -12,11 +14,14 @@ import css from './f220.css?inline';
 
 injectCss('f220', css);
 
-const RAW_MD = import.meta.glob('../../../../docs/user-guide/1[0-9]-*.md', {
-  query: '?raw',
-  import: 'default',
-  eager: true,
-});
+const RAW_MD = import.meta.glob(
+  ['../../../../docs/user-guide/1[0-9]-*.md', '../../../../docs/user-guide/screens/f*.md'],
+  {
+    query: '?raw',
+    import: 'default',
+    eager: true,
+  },
+);
 
 const SHOTS = import.meta.glob('../../../../docs/user-guide/images/guide-*.webp', {
   import: 'default',
@@ -29,6 +34,7 @@ function mdFor(file) {
 }
 
 function shotFor(file) {
+  if (!file) return null;
   const key = Object.keys(SHOTS).find((k) => k.endsWith('/' + file));
   return key ? SHOTS[key] : `/docs/images/${file}`;
 }
@@ -57,6 +63,7 @@ export default function F220Window({ api, props }) {
   }, [props]);
 
   const [query, setQuery] = useState('');
+  const [kindFilter, setKindFilter] = useState('all');
   const [activeId, setActiveId] = useState(initialGuide);
   const [showIndex, setShowIndex] = useState(() => Boolean(props && props.index));
 
@@ -83,7 +90,11 @@ export default function F220Window({ api, props }) {
     return out;
   }, []);
 
-  const hits = useMemo(() => searchPlannerGuides(query, rawById), [query, rawById]);
+  const allHits = useMemo(() => searchPlannerGuides(query, rawById), [query, rawById]);
+  const hits = useMemo(() => {
+    if (query.trim() || kindFilter === 'all') return allHits;
+    return allHits.filter((h) => h.guide.kind === kindFilter);
+  }, [allHits, query, kindFilter]);
   const active = getGuideById(activeId) || (hits[0] && hits[0].guide) || PLANNER_GUIDES[0];
   const parsed = useMemo(() => parseGuideMarkdown(rawById[active.id]), [active.id, rawById]);
   const imgSrc = shotFor(active.screenshot);
@@ -111,6 +122,24 @@ export default function F220Window({ api, props }) {
           aria-label="Search planner guides"
           data-testid="f220-search"
         />
+        <div className="f220-filters" role="group" aria-label="Filter guide type">
+          {[
+            ['all', `All (${PLANNER_GUIDES.length})`],
+            ['task', `Tasks (${TASK_GUIDES.length})`],
+            ['screen', `Screens (${SECONDARY_SCREEN_GUIDES.length})`],
+          ].map(([k, label]) => (
+            <button
+              key={k}
+              type="button"
+              className={'f220-filter' + (kindFilter === k ? ' on' : '')}
+              aria-pressed={kindFilter === k ? 'true' : 'false'}
+              data-testid={'f220-filter-' + k}
+              onClick={() => setKindFilter(k)}
+            >
+              {label}
+            </button>
+          ))}
+        </div>
         <div className="f220-meta" data-testid="f220-count">
           <span>
             {hits.length} of {PLANNER_GUIDES.length} guides
@@ -243,10 +272,12 @@ export default function F220Window({ api, props }) {
           ))}
         </div>
 
-        <figure className="f220-fig">
-          <img src={imgSrc} alt={parsed.imageAlt || active.title} loading="lazy" />
-          <figcaption>{parsed.imageAlt || active.title}</figcaption>
-        </figure>
+        {imgSrc ? (
+          <figure className="f220-fig">
+            <img src={imgSrc} alt={parsed.imageAlt || active.title} loading="lazy" />
+            <figcaption>{parsed.imageAlt || active.title}</figcaption>
+          </figure>
+        ) : null}
 
         <div className="f220-body" data-testid="f220-body">
           {parsed.blocks.map((b, idx) => {
