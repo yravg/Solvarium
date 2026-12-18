@@ -3262,5 +3262,10 @@
   "ws.cs.insp_resources": "4. Recursos",
   "ws.cs.insp_progress": "5. Avance",
   "ws.cs.insp_rel_count": "{preds} Pred · {succs} Suc",
-  "ws.cs.insp_advanced": "Avanzado: Códigos ({codes}) · UDF ({udfs}) · Fechas P6"
+  "ws.cs.insp_advanced": "Avanzado: Códigos ({codes}) · UDF ({udfs}) · Fechas P6",
+  "ws.cs.health_def": "Salud del cronograma (SolvaHealth / DCMA 14 puntos): auditoría automática de lógica, holgura, predecesoras faltantes y variación de línea base.",
+  "ws.cs.rb_plan": "Proyectos",
+  "ws.cs.rb_schedule": "Cronograma y Gantt",
+  "ws.cs.rb_analyse": "Calidad y Análisis",
+  "ws.cs.rb_assist": "Asistente IA"
 }

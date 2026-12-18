@@ -3262,5 +3262,10 @@
   "ws.cs.insp_resources": "4. الموارد",
   "ws.cs.insp_progress": "5. التقدم",
   "ws.cs.insp_rel_count": "{preds} سابقة · {succs} لاحقة",
-  "ws.cs.insp_advanced": "متقدم: الرموز ({codes}) · UDF ({udfs}) · تواريخ P6"
+  "ws.cs.insp_advanced": "متقدم: الرموز ({codes}) · UDF ({udfs}) · تواريخ P6",
+  "ws.cs.health_def": "صحة الجدول (SolvaHealth / DCMA 14 نقطة): تدقيق تلقائي للمنطق والفائض والسوابق المفقودة وانحراف الخط الأساسي.",
+  "ws.cs.rb_plan": "المشاريع",
+  "ws.cs.rb_schedule": "الجدول وجانت",
+  "ws.cs.rb_analyse": "الجودة والتحليل",
+  "ws.cs.rb_assist": "مساعد الذكاء الاصطناعي"
 }

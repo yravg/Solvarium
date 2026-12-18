@@ -3262,5 +3262,10 @@
   "ws.cs.insp_resources": "4. リソース",
   "ws.cs.insp_progress": "5. 進捗",
   "ws.cs.insp_rel_count": "先行 {preds} · 後続 {succs}",
-  "ws.cs.insp_advanced": "詳細: コード ({codes}) · UDF ({udfs}) · P6 日付"
+  "ws.cs.insp_advanced": "詳細: コード ({codes}) · UDF ({udfs}) · P6 日付",
+  "ws.cs.health_def": "工程健全性 (SolvaHealth / DCMA 14項目): ロジック、フロート、先行作業漏れ、ベースライン差異の自動監査。",
+  "ws.cs.rb_plan": "プロジェクト",
+  "ws.cs.rb_schedule": "工程・ガント",
+  "ws.cs.rb_analyse": "品質・分析",
+  "ws.cs.rb_assist": "AI アシスタント"
 }

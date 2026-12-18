@@ -3262,5 +3262,10 @@
   "ws.cs.insp_resources": "4. 资源",
   "ws.cs.insp_progress": "5. 进度",
   "ws.cs.insp_rel_count": "{preds} 紧前 · {succs} 紧后",
-  "ws.cs.insp_advanced": "高级: 分类码 ({codes}) · UDF ({udfs}) · P6 日期"
+  "ws.cs.insp_advanced": "高级: 分类码 ({codes}) · UDF ({udfs}) · P6 日期",
+  "ws.cs.health_def": "进度健康度 (SolvaHealth / DCMA 14点)：自动审计逻辑关系、浮时、缺失紧前作业与基线偏差。",
+  "ws.cs.rb_plan": "项目",
+  "ws.cs.rb_schedule": "进度与甘特图",
+  "ws.cs.rb_analyse": "质量与分析",
+  "ws.cs.rb_assist": "AI 助手"
 }

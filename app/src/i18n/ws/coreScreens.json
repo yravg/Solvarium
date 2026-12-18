@@ -65,7 +65,12 @@
     "ws.cs.insp_resources": "4. Resources",
     "ws.cs.insp_progress": "5. Progress",
     "ws.cs.insp_rel_count": "{preds} Pred · {succs} Succ",
-    "ws.cs.insp_advanced": "Advanced: Codes ({codes}) · UDFs ({udfs}) · P6 Dates"
+    "ws.cs.insp_advanced": "Advanced: Codes ({codes}) · UDFs ({udfs}) · P6 Dates",
+    "ws.cs.health_def": "Schedule Health (SolvaHealth / DCMA 14-point): automated audit of logic, float, missing predecessors, and baseline variance.",
+    "ws.cs.rb_plan": "Projects",
+    "ws.cs.rb_schedule": "Schedule & Gantt",
+    "ws.cs.rb_analyse": "Quality & Analysis",
+    "ws.cs.rb_assist": "AI Assistant"
   },
   "id": {
     "ws.ui.old_ui": "UI Lama",
@@ -133,6 +138,11 @@
     "ws.cs.insp_resources": "4. Sumber Daya",
     "ws.cs.insp_progress": "5. Progres",
     "ws.cs.insp_rel_count": "{preds} Pred · {succs} Succ",
-    "ws.cs.insp_advanced": "Lanjutan: Kode ({codes}) · UDF ({udfs}) · Tanggal P6"
+    "ws.cs.insp_advanced": "Lanjutan: Kode ({codes}) · UDF ({udfs}) · Tanggal P6",
+    "ws.cs.health_def": "Kesehatan Jadwal (SolvaHealth / DCMA 14-poin): audit otomatis logika, float, predecessor yang hilang, dan varians baseline.",
+    "ws.cs.rb_plan": "Proyek",
+    "ws.cs.rb_schedule": "Jadwal & Gantt",
+    "ws.cs.rb_analyse": "Kualitas & Analisis",
+    "ws.cs.rb_assist": "Asisten AI"
   }
 }

@@ -247,15 +247,15 @@ html[data-ui-mode="new"] .dta-table tbody tr:hover {
 }
 
 /* S05 Report 2-column layout with Recent exports above the fold (CSP16, CSP17) */
-html[data-ui-mode="new"] .cs-rpt-grid {
+html[data-ui-mode="new"] .rp-g.cs-rpt-grid {
   display: grid;
-  grid-template-columns: minmax(0, 1.45fr) minmax(260px, 0.85fr);
+  grid-template-columns: minmax(0, 1.35fr) minmax(300px, 0.95fr);
   gap: 14px;
   align-items: start;
 }
 
 @media (max-width: 900px) {
-  html[data-ui-mode="new"] .cs-rpt-grid {
+  html[data-ui-mode="new"] .rp-g.cs-rpt-grid {
     grid-template-columns: 1fr;
   }
 }
