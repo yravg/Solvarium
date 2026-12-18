@@ -27,6 +27,7 @@ import { openGlossaryDrawer } from '../../help/plannerGlossaryCore.js';
 import { openGuideById } from '../../help/plannerGuidesMap.js';
 import TermPopover from '../../help/TermPopover.jsx';
 import { useRibbonPref, setRibbon, setPeek } from '../logic/ribbonPref.js';
+import { useUiMode } from './useUiMode.js';
 import { getPanels } from '../logic/panels.js';
 import { usePanels } from './adapter.js';
 import { focusedGroups } from '../logic/focusMode.js';
@@ -98,6 +99,8 @@ export function GroupTabs({ app, v, tabs }) {
   const hid = useMemberHidden(), pid = activeProjectId(app);
   const rawVis = HN.visibleGroups(width, focusedGroups(focusOn)), shown = hid.length ? rawVis.shown.filter(g => !isGroupHidden(g, pid, hid)) : rawVis.shown, more = hid.length ? rawVis.more.filter(g => !isGroupHidden(g, pid, hid)) : rawVis.more, cur = ribbonGroup(app), open = app.state.menu;
   const rp = useRibbonPref();
+  const newUi = useUiMode() === 'new';
+  const groupLabel = (gid) => (newUi && (gid === 'plan' || gid === 'schedule' || gid === 'analyse' || gid === 'assist') ? tr('ws.cs.rb_' + gid) : tr('ws.hdr.g_' + gid));
   // Guided review ends when the open screen is not one the Fuse strip leads to (palette, Project Window, a link ...)
   React.useEffect(() => { if (app.state.fuseMode && !fuseFlowTab(app.state.tab)) app.setState({ fuseMode: false }); }, [app.state.fuseMode, app.state.tab]);
   const pick = (gid) => {
@@ -120,7 +123,7 @@ export function GroupTabs({ app, v, tabs }) {
   return (
     <div className="hdr-groups" role="tablist" aria-label={tr('ws.hdr.groups')}>
       {shown.map(gid => (
-        <button type="button" key={gid} data-gid={gid} role="tab" className="gtab grp" aria-selected={cur === gid ? 'true' : 'false'} data-testid={'hdr-group-' + gid} onClick={() => pick(gid)} onKeyDown={key}>{tr('ws.hdr.g_' + gid)}</button>
+        <button type="button" key={gid} data-gid={gid} role="tab" className="gtab grp" aria-selected={cur === gid ? 'true' : 'false'} data-testid={'hdr-group-' + gid} onClick={() => pick(gid)} onKeyDown={key}>{groupLabel(gid)}</button>
       ))}
       {hasSelection(app.state) && app.project ? <button type="button" data-gid={CONTEXT_GROUP} role="tab" className="gtab grp ctx" aria-selected={cur === CONTEXT_GROUP ? 'true' : 'false'} data-testid={'hdr-group-' + CONTEXT_GROUP} onClick={() => pick(CONTEXT_GROUP)} onKeyDown={key}>{tr('ws.hdr.g_' + CONTEXT_GROUP)}</button> : null}
       {more.length ? (

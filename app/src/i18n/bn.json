@@ -3262,5 +3262,10 @@
   "ws.cs.insp_resources": "৪. রিসোর্স",
   "ws.cs.insp_progress": "৫. অগ্রগতি",
   "ws.cs.insp_rel_count": "{preds} পূর্ব · {succs} পরবর্তী",
-  "ws.cs.insp_advanced": "উন্নত: কোড ({codes}) · UDF ({udfs}) · P6 তারিখ"
+  "ws.cs.insp_advanced": "উন্নত: কোড ({codes}) · UDF ({udfs}) · P6 তারিখ",
+  "ws.cs.health_def": "শিডিউল হেলথ (SolvaHealth / DCMA ১৪-পয়েন্ট): লজিক, ফ্লোট, অনুপস্থিত পূর্বসূরি এবং বেসলাইন বিচ্যুতির স্বয়ংক্রিয় অডিট।",
+  "ws.cs.rb_plan": "প্রকল্প",
+  "ws.cs.rb_schedule": "শিডিউল ও গ্যান্ট",
+  "ws.cs.rb_analyse": "মান ও বিশ্লেষণ",
+  "ws.cs.rb_assist": "AI সহায়ক"
 }

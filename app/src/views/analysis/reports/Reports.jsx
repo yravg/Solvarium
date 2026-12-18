@@ -22,6 +22,7 @@ import { resolveTemplate, templateStore, templateOf, GENERIC_TEMPLATE } from '..
 import { auditReport } from '../../../analysis/reports/audit.js';
 import { fmtLd } from '../../../analysis/reports/ldShare.js';
 import { tr } from '../../../i18n/index.js';
+import { useUiMode } from '../../../workspace/shell/useUiMode.js';
 import { fileStem } from '../../../util/fileStem.js';
 
 // Reports · Reports (Reports.dc.html, F37–F39): report pack, draft narrative, activity trace, agent.
@@ -145,6 +146,7 @@ function TemplateBox({ ctx, R, b, set, tpl, tplApi }) {
 function PackPanel({ ctx, R }) {
   const b = bag(ctx);
   const pick = b.pack || 'exec';
+  const newUi = useUiMode() === 'new';
   const [recent, setRecent] = useState(() => recentExports().list());
   const need = needOf(pick, R);
   const sel = b.packSel || [];
@@ -243,8 +245,9 @@ function PackPanel({ ctx, R }) {
     const r = new FileReader(); r.onload = () => set({ logo: r.result, logoName: f.name }); r.readAsDataURL(f);
   };
   return (
-    <div className="rp-col">
+    <div className="rp-col" data-screen={newUi ? 'S05' : undefined}>
       <Section title={tr('reports.report_pack')} meta={tr('reports.pick_one')} actions={<StatusPill tone={st.parityOk ? 'ok' : 'warn'}>{tr('reports.parity_2', { v0: st.parityOk ? 'passed' : tr('reports.not_passed') })}</StatusPill>}>
+        {newUi ? <div className="cs-health-def" data-testid="rpt-health-def" data-feature="CSP17" style={{ margin: '0 0 8px' }}>{tr('ws.cs.health_def')}</div> : null}
         <div className="rp-pad"><Row label={tr('reports.revision')}>
           <Select data-testid="pack-revision" value={R.real ? R.cid || '' : DEMO_REVS[DEMO_REVS.length - 1]} onChange={e => (R.real && R.row ? ctx.store.open(R.row, e.target.value) : ctx.toast(tr('reports.demo_revision')))}
             options={R.real ? (R.cuts || []).map(c => ({ value: c.id, label: c.label + ' · ' + c.cutoff_date })) : DEMO_REVS} />
@@ -292,6 +295,7 @@ function PackPanel({ ctx, R }) {
               <dt>{tr('reports.prepared_by')}</dt><dd data-testid="stamp-author">{st.author || '—'}</dd>
             </dl>
           </Fold>
+          {!newUi ? (
           <Fold title={tr('reports.recent_exports')} meta={recent.length || tr('reports.no_exports_yet')} defaultOpen={false} testid="pack-recent">
             {recent.slice(0, 5).map((e, i) => (
               <div key={i} className={'rp-recent' + (e.ok ? '' : ' rp-bad')}>
@@ -299,6 +303,7 @@ function PackPanel({ ctx, R }) {
               </div>
             ))}
           </Fold>
+          ) : null}
         </div>
         <div className="rp-bar">
           <button className="btn primary sm" type="button" data-testid="pack-generate" disabled={!!need} title={need || undefined} onClick={generate}>{tr('reports.generate')}</button>
@@ -541,14 +546,36 @@ function Preview({ ctx }) {
   );
 }
 
+function RecentExportsCard() {
+  const recent = recentExports().list();
+  return (
+    <div className="cs-rpt-recent-card" data-testid="rpt-recent-above-fold" data-feature="CSP16">
+      <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 8 }}>
+        <b>{tr('reports.recent_exports')}</b>
+        <span className="rp-small">{recent.length || tr('reports.no_exports_yet')}</span>
+      </div>
+      {recent.length === 0 ? (
+        <div className="rp-small">{tr('reports.no_exports_yet')}</div>
+      ) : recent.slice(0, 6).map((e, i) => (
+        <div key={i} className={'rp-recent' + (e.ok ? '' : ' rp-bad')}>
+          <span title={e.ok ? e.name : e.error}>{e.ok ? e.name : e.report + ' · ' + e.error}</span><span>{e.revision} · {fmtDmyHm(Date.parse(e.at))}</span>
+        </div>
+      ))}
+    </div>
+  );
+}
+
 export default function Reports({ ctx }) {
   const R = useReport(ctx);
+  const newUi = useUiMode() === 'new';
   return (
     <div className="rp">
-      <div className="rp-g" data-testid="reports">
+      <div className={newUi ? 'rp-g cs-rpt-grid' : 'rp-g'} data-testid="reports" data-screen={newUi ? 'S05' : undefined}>
         <PackPanel ctx={ctx} R={R} />
-        <NarrativePanel ctx={ctx} R={R} />
+        {!newUi ? <NarrativePanel ctx={ctx} R={R} /> : null}
         <div className="rp-col rp-side">
+          {newUi ? <RecentExportsCard /> : null}
+          {newUi ? <NarrativePanel ctx={ctx} R={R} /> : null}
           <TracePanel ctx={ctx} R={R} />
           <AgentPanel ctx={ctx} R={R} />
         </div>

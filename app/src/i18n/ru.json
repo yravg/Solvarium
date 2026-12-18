@@ -3262,5 +3262,10 @@
   "ws.cs.insp_resources": "4. Ресурсы",
   "ws.cs.insp_progress": "5. Прогресс",
   "ws.cs.insp_rel_count": "{preds} пред · {succs} послед",
-  "ws.cs.insp_advanced": "Дополнительно: Коды ({codes}) · UDF ({udfs}) · Даты P6"
+  "ws.cs.insp_advanced": "Дополнительно: Коды ({codes}) · UDF ({udfs}) · Даты P6",
+  "ws.cs.health_def": "Качество графика (SolvaHealth / DCMA 14 пунктов): автоматическая проверка логики, резервов, пропущенных связей и отклонений от базового плана.",
+  "ws.cs.rb_plan": "Проекты",
+  "ws.cs.rb_schedule": "График и Гантт",
+  "ws.cs.rb_analyse": "Качество и Анализ",
+  "ws.cs.rb_assist": "ИИ-помощник"
 }

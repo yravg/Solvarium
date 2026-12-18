@@ -3262,5 +3262,10 @@
   "ws.cs.insp_resources": "4. وسائل",
   "ws.cs.insp_progress": "5. پیشرفت",
   "ws.cs.insp_rel_count": "{preds} سابقہ · {succs} اگلا",
-  "ws.cs.insp_advanced": "ایڈوانسڈ: کوڈز ({codes}) · UDF ({udfs}) · P6 تاریخیں"
+  "ws.cs.insp_advanced": "ایڈوانسڈ: کوڈز ({codes}) · UDF ({udfs}) · P6 تاریخیں",
+  "ws.cs.health_def": "شیڈول ہیلتھ (SolvaHealth / DCMA 14 پوائنٹ): لاجک، فلوٹ، غائب پیش رو اور بیس لائن فرق کا خودکار آڈٹ۔",
+  "ws.cs.rb_plan": "پروجیکٹس",
+  "ws.cs.rb_schedule": "شیڈول اور گینٹ",
+  "ws.cs.rb_analyse": "کوالٹی اور تجزیہ",
+  "ws.cs.rb_assist": "AI اسسٹنٹ"
 }

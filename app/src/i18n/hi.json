@@ -3262,5 +3262,10 @@
   "ws.cs.insp_resources": "4. संसाधन",
   "ws.cs.insp_progress": "5. प्रगति",
   "ws.cs.insp_rel_count": "{preds} पूर्व · {succs} परवर्ती",
-  "ws.cs.insp_advanced": "उन्नत: कोड ({codes}) · UDF ({udfs}) · P6 तिथियाँ"
+  "ws.cs.insp_advanced": "उन्नत: कोड ({codes}) · UDF ({udfs}) · P6 तिथियाँ",
+  "ws.cs.health_def": "शेड्यूल स्वास्थ्य (SolvaHealth / DCMA 14-पॉइंट): लॉजिक, फ़्लोट, छूटे पूर्ववर्ती और बेसलाइन अंतर का स्वचालित ऑडिट।",
+  "ws.cs.rb_plan": "प्रोजेक्ट्स",
+  "ws.cs.rb_schedule": "शेड्यूल और गैंट",
+  "ws.cs.rb_analyse": "गुणवत्ता और विश्लेषण",
+  "ws.cs.rb_assist": "AI सहायक"
 }

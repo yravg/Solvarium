@@ -3262,5 +3262,10 @@
   "ws.cs.insp_resources": "4. Ressources",
   "ws.cs.insp_progress": "5. Avancement",
   "ws.cs.insp_rel_count": "{preds} Préd · {succs} Succ",
-  "ws.cs.insp_advanced": "Avancé : Codes ({codes}) · UDF ({udfs}) · Dates P6"
+  "ws.cs.insp_advanced": "Avancé : Codes ({codes}) · UDF ({udfs}) · Dates P6",
+  "ws.cs.health_def": "Santé du planning (SolvaHealth / DCMA 14 points) : audit automatique de la logique, des marges, des prédécesseurs manquants et des écarts de référence.",
+  "ws.cs.rb_plan": "Projets",
+  "ws.cs.rb_schedule": "Planning & Gantt",
+  "ws.cs.rb_analyse": "Qualité & Analyse",
+  "ws.cs.rb_assist": "Assistant IA"
 }
