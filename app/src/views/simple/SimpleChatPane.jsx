@@ -6,7 +6,7 @@ export default function SimpleChatPane({
   width, collapsed, onToggleCollapse, onResizeStart,
   messages, busy, holdAgent, onTakeOver, onHandBack,
   onRunPlaybook, onSendQuestion, onApplyProposal, onUndoProposal,
-  onPreviewDiff, onOpenSources,
+  onForkWhatIf, onPreviewDiff, onOpenSources,
 }) {
   const [input, setInput] = useState('');
 
@@ -64,6 +64,13 @@ export default function SimpleChatPane({
                       <span>{L.lblAff} <b>{m.proposal.metrics.affected}</b></span>
                     </div>
                   ) : null}
+                  {m.proposal.valueMeta ? (
+                    <div className="smw-prop-row" data-testid="smw-value-strip" data-feature="SDV20">
+                      <span>{L.lblDeltaV} <b>{`${m.proposal.valueMeta.deltaV >= 0 ? '+' : ''}$${Math.round(m.proposal.valueMeta.deltaV).toLocaleString('en-US')}`}</b></span>
+                      <span>{L.lblPDrag} <b>{m.proposal.valueMeta.topPDrag}</b></span>
+                      <span className={'smw-pill ' + (m.proposal.valueMeta.zone === 'creation' ? 'ok' : 'acc')}>{m.proposal.valueMeta.zone}</span>
+                    </div>
+                  ) : null}
                   {m.proposal.changes && m.proposal.changes.length > 0 ? (
                     <ul className="smw-prop-list">
                       {m.proposal.changes.slice(0, 5).map((c, idx) => (
@@ -74,6 +81,9 @@ export default function SimpleChatPane({
                   <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap' }}>
                     {m.proposal.applyPlan && m.proposal.applyPlan.kind === 'level' ? (
                       <button type="button" className="smw-btn sm" data-testid="smw-prop-preview" onClick={() => onPreviewDiff(m.proposal.applyPlan)}>{L.prevDiff}</button>
+                    ) : null}
+                    {m.proposal.applyPlan && onForkWhatIf ? (
+                      <button type="button" className="smw-btn sm" data-testid="smw-prop-fork" data-feature="SDV21" onClick={() => onForkWhatIf(m.id, m.proposal)}>{L.forkWhatIf}</button>
                     ) : null}
                     {m.proposal.applyPlan && m.status !== 'applied' ? (
                       <button type="button" className="smw-btn pri sm" data-testid="smw-prop-apply" onClick={() => onApplyProposal(m.id, m.proposal.applyPlan)}>{L.apply}</button>

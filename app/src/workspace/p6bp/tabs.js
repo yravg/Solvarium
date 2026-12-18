@@ -18,6 +18,7 @@ export const ACTIVITY = [
   { id: 'summary', icon: 'doc', body: 'summary' },
   { id: 'udf', icon: 'sliders', body: 'udf' },
   { id: 'wpdocs', icon: 'doc', body: 'wpdocs' },
+  { id: 'value', icon: 'trend', body: 'value' },
   { id: 'tasks', icon: 'check', hidden: true, body: 'tasks' },
   { id: 'cmdocs', icon: 'doc', hidden: true, body: 'cmdocs' },
 ];

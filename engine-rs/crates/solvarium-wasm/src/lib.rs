@@ -469,6 +469,24 @@ mod tests {
         assert_eq!(out2["verified"], true);
         assert_eq!(out2["makespan"], 6);
         assert_eq!(out2["provenOptimal"], true);
+
+        let cum_rl = serde_json::json!({
+            "resources": [{"id": "R1", "cap": 2}],
+            "activities": [
+                {"id": "T1", "dur": 3, "preds": [], "req": {"R1": 2}},
+                {"id": "T2", "dur": 3, "preds": [], "req": {"R1": 2}}
+            ],
+            "schedules": 120,
+            "seed": 12,
+            "engine": "rcpsp-rl"
+        });
+        let out3: serde_json::Value =
+            serde_json::from_str(&super::solve_rcpsp_auto(&cum_rl.to_string())).expect("json");
+        assert_eq!(out3["ok"], true);
+        assert_eq!(out3["engine"], "rcpsp-rl");
+        assert_eq!(out3["verified"], true);
+        assert_eq!(out3["makespan"], 6);
+        assert_eq!(out3["provenOptimal"], true);
     }
 }
 
@@ -665,6 +683,12 @@ pub fn solve_rcpsp_auto(input: &str) -> String {
             "requested rcpsp-dbga engine",
             solvarium_rcpsp::extract_features(&inst),
             solvarium_rcpsp::Solver::new(&inst).solve(&opts),
+        ),
+        "rcpsp-rl" => (
+            solvarium_rcpsp::EngineKind::RcpspRl,
+            "requested rcpsp-rl (GRPO + DAPO + 1-step rollout + FBI) engine",
+            solvarium_rcpsp::extract_features(&inst),
+            solvarium_rcpsp::solve_rl(&inst, &opts),
         ),
         "jsp-tabu" if solvarium_rcpsp::is_disjunctive(&inst) => (
             solvarium_rcpsp::EngineKind::JspTabu,

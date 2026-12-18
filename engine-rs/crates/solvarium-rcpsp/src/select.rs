@@ -7,6 +7,7 @@ use crate::solve::{Solution, Solver, SolverOpts};
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum EngineKind {
     RcpspDbga,
+    RcpspRl,
     JspTabu,
 }
 
@@ -14,6 +15,7 @@ impl EngineKind {
     pub fn as_str(self) -> &'static str {
         match self {
             EngineKind::RcpspDbga => "rcpsp-dbga",
+            EngineKind::RcpspRl => "rcpsp-rl",
             EngineKind::JspTabu => "jsp-tabu",
         }
     }
@@ -92,6 +94,7 @@ pub fn solve_auto(p: &Instance, o: &SolverOpts) -> AutoSolution {
     let solution = match engine {
         EngineKind::JspTabu => solve_jsp(p, o),
         EngineKind::RcpspDbga => Solver::new(p).solve(o),
+        EngineKind::RcpspRl => crate::rl::solve_rl(p, o),
     };
     AutoSolution {
         engine,

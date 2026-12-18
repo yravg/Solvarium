@@ -1,0 +1,314 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>S02 Counterfactual What-If Value Studio &amp; Option-Gated RL Value Optimizer</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;family=JetBrains+Mono:wght@500;600;700&amp;display=swap" rel="stylesheet">
+<style>
+:root{
+  --ground:#E8EAEE;--panel:#F8F8F8;--card:#F5F5F5;--card-2:#EDEDED;--track:#E5E5E5;
+  --line:#E2E5EC;--line-2:#D3D7E1;--surface:#FFFFFF;
+  --accent:#0A7473;--accent-2:#085F5E;--accent-soft:rgba(10,116,115,.10);--on-accent:#FFFFFF;--accent-ink:#075E5D;
+  --text:#171717;--text-2:#383838;--muted:#525252;--dim:#595959;
+  --navy:#1B2A4A;--navy-2:#283E6B;--yellow:#FFC91B;--amber:#8A5000;
+  --ok:#166534;--ok-soft:#ECF8F0;--ok-line:#BBE3C8;
+  --warn:#734400;--warn-soft:#FDF6E3;--warn-line:#E8C97A;
+  --bad:#B91C1C;--bad-soft:#FDECEC;--bad-line:#F5C2C2;
+  --spot-bg:rgba(255,201,27,.22);
+  --shadow-pill:0 1px 2px rgba(23,27,38,.14);
+  --shadow-win:0 24px 56px -28px rgba(23,27,38,.36);
+  --shadow-note:0 8px 20px -8px rgba(23,27,38,.45);
+  --font-sans:'Inter','Segoe UI',system-ui,sans-serif;
+  --font-mono:'JetBrains Mono',ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;
+  --radius-s:4px;--radius-m:6px;--radius-l:8px;--radius-xl:12px;
+}
+body{margin:0;background:var(--ground)}
+*{box-sizing:border-box}
+button,input,select{font-family:inherit;font-size:inherit;color:inherit}
+button{cursor:pointer}
+
+.board{width:1640px;padding:44px 56px 52px;background:var(--ground);font-family:var(--font-sans);color:var(--text);font-size:13px;line-height:1.45;display:flex;flex-direction:column;gap:24px;overflow:hidden}
+.hd{display:flex;flex-direction:column;gap:8px}
+.hdt{display:flex;align-items:flex-start;justify-content:space-between;gap:24px}
+.ey{display:flex;align-items:center;gap:10px;font-family:var(--font-mono);font-size:12px;font-weight:600;letter-spacing:.08em;color:var(--muted)}
+.tier{font-family:var(--font-mono);font-size:12px;font-weight:700;letter-spacing:.08em;padding:4px 9px;border-radius:99px;background:var(--navy);color:var(--on-accent)}
+.tier.wa{background:var(--navy);color:var(--on-accent)}
+.tier.wb{background:var(--accent-ink);color:var(--on-accent)}
+.tier.wc{background:var(--navy-2);color:var(--on-accent)}
+.tier.wd{background:var(--text-2);color:var(--on-accent)}
+.ttl{margin:0;font-size:32px;line-height:38px;font-weight:600;letter-spacing:-.6px;color:var(--text)}
+.ext{font-size:13.5px;color:var(--muted)}.ext b{color:var(--text);font-weight:600}
+
+.vw{display:inline-flex;padding:3px;border-radius:var(--radius-l);background:var(--card-2);border:1px solid var(--line-2);gap:3px;flex:none;flex-wrap:wrap}
+.vw button{height:30px;padding:0 11px;border:0;border-radius:var(--radius-m);background:transparent;font-size:12px;font-weight:500;color:var(--muted)}
+.vw button[aria-pressed="true"]{background:var(--surface);color:var(--text);font-weight:600;box-shadow:var(--shadow-pill)}
+
+.rw{display:flex;gap:32px;align-items:flex-start}
+.win{width:1108px;flex:none;background:var(--surface);border:1px solid var(--line-2);border-radius:var(--radius-xl);box-shadow:var(--shadow-win);overflow:hidden;position:relative;display:flex;flex-direction:column}
+.aside{width:388px;flex:none;display:flex;flex-direction:column;gap:14px}
+
+.ch-top{width:100%;height:34px;object-fit:cover;object-position:left top;display:block;border-bottom:1px solid var(--line)}
+.ch-mid{display:flex;min-height:690px;background:var(--surface);position:relative}
+.ch-rail{width:24px;height:690px;object-fit:cover;object-position:left top;display:block;flex:none;border-right:1px solid var(--line)}
+.ch-rrail{width:34px;height:690px;object-fit:cover;object-position:right top;display:block;flex:none;border-left:1px solid var(--line)}
+.ch-status{width:100%;height:22px;object-fit:cover;object-position:left bottom;display:block;border-top:1px solid var(--line)}
+.ch-body{flex:1;min-width:0;display:flex;flex-direction:column;background:var(--panel);overflow:hidden}
+.before-wrap{width:100%;background:var(--surface);display:flex;flex-direction:column}
+.before-shot{width:100%;height:auto;display:block}
+.before-cap{padding:10px 14px;background:var(--card);border-top:1px solid var(--line);font-size:12px;color:var(--muted)}
+
+.p6-bar{display:flex;align-items:center;gap:12px;padding:0 12px;height:28px;background:var(--surface);border-bottom:1px solid var(--line);font-size:12px;color:var(--text-2)}
+.p6-bar .act{color:var(--accent-ink);font-weight:600;border-bottom:2px solid var(--accent);padding:5px 2px}
+.p6-bar .r{margin-left:auto;font-family:var(--font-mono);font-size:12px;color:var(--muted)}
+.w-hdr{display:flex;align-items:center;justify-content:space-between;padding:10px 14px;background:var(--surface);border-bottom:1px solid var(--line);gap:10px;flex-wrap:wrap}
+.w-ttl{display:flex;align-items:center;gap:8px;font-size:14px;font-weight:600;color:var(--text)}
+.w-code{font-family:var(--font-mono);font-size:12px;font-weight:700;padding:2px 6px;border-radius:var(--radius-s);background:var(--accent-soft);color:var(--accent-ink)}
+.w-acts{display:flex;align-items:center;gap:6px;flex-wrap:wrap}
+
+.rail6{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:6px;padding:8px 14px;background:var(--card);border-bottom:1px solid var(--line)}
+.stg{display:flex;flex-direction:column;gap:2px;padding:6px 8px;border-radius:var(--radius-m);border:1px solid var(--line-2);background:var(--surface);font-size:11.5px}
+.stg.on{border-color:var(--accent);background:var(--accent-soft)}
+.stg b{font-size:12px;color:var(--text)}
+.stg small{font-family:var(--font-mono);font-size:11px;color:var(--muted)}
+
+.btn{height:28px;padding:0 10px;border:1px solid var(--line-2);border-radius:var(--radius-m);background:var(--surface);color:var(--text);font-size:12px;font-weight:500;display:inline-flex;align-items:center;gap:5px;white-space:nowrap}
+.btn.pri{background:var(--accent-ink);border-color:var(--accent-2);color:var(--on-accent);font-weight:600}
+.btn.warn{background:var(--warn-soft);border-color:var(--warn-line);color:var(--warn);font-weight:600}
+.pill{display:inline-flex;align-items:center;padding:2px 7px;border-radius:99px;font-family:var(--font-mono);font-size:11.5px;font-weight:600}
+.pill.ok{background:var(--ok-soft);color:var(--ok);border:1px solid var(--ok-line)}
+.pill.warn{background:var(--warn-soft);color:var(--warn);border:1px solid var(--warn-line)}
+.pill.bad{background:var(--bad-soft);color:var(--bad);border:1px solid var(--bad-line)}
+.pill.acc{background:var(--accent-soft);color:var(--accent-ink)}
+
+.pad{padding:14px;display:flex;flex-direction:column;gap:14px;flex:1;min-height:0}
+.grid2{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+.grid3{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
+.grid4{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px}
+.panel{background:var(--surface);border:1px solid var(--line);border-radius:var(--radius-l);padding:12px;display:flex;flex-direction:column;gap:8px;min-width:0}
+.ptitle{font-size:11.5px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:var(--muted);display:flex;align-items:center;justify-content:space-between}
+.kpi{background:var(--surface);border:1px solid var(--line);border-radius:var(--radius-l);padding:9px 11px;display:flex;flex-direction:column;gap:2px}
+.kpi span{font-size:12px;color:var(--muted)}
+.kpi b{font-size:17px;line-height:22px;font-weight:600;font-variant-numeric:tabular-nums;color:var(--text)}
+.kpi small{font-size:12px;color:var(--accent-ink)}
+
+.formula-bar{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:9px 12px;border-radius:var(--radius-l);background:var(--navy);color:var(--on-accent);font-family:var(--font-mono);font-size:12px}
+.formula-bar b{color:var(--yellow)}
+
+.tbl{width:100%;border-collapse:collapse;font-size:12px;table-layout:fixed}
+.tbl th{text-align:left;padding:6px 8px;background:var(--card);border-bottom:1px solid var(--line-2);font-size:11.5px;font-weight:600;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.tbl td{padding:6px 8px;border-bottom:1px solid var(--line);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-variant-numeric:tabular-nums}
+.tbl tr.hi td{background:var(--accent-soft)}
+.mono{font-family:var(--font-mono);font-size:12px}
+.num{text-align:right;font-variant-numeric:tabular-nums}
+
+.tabs{display:flex;gap:4px;border-bottom:1px solid var(--line);padding:0 14px;background:var(--card)}
+.tab{padding:7px 12px;font-size:12px;font-weight:500;color:var(--muted);border-bottom:2px solid transparent}
+.tab.act{color:var(--accent-ink);font-weight:600;border-bottom-color:var(--accent);background:var(--surface)}
+
+.card{background:var(--surface);border:1px solid var(--line);border-radius:var(--radius-xl);padding:14px 16px;display:flex;flex-direction:column;gap:8px}
+.lbl{font-family:var(--font-mono);font-size:12px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:var(--muted)}
+.must{margin:0;padding-left:17px;display:flex;flex-direction:column;gap:5px;font-size:12.5px;line-height:17px}
+.motion{display:flex;flex-direction:column;gap:6px;font-size:12px;line-height:16px}
+.motion .m{display:flex;gap:8px}.motion .m span:first-child{font-family:var(--font-mono);font-size:12px;font-weight:600;color:var(--navy-2);white-space:nowrap}
+.st{display:flex;flex-direction:column;gap:3px;border-top:1px solid var(--line);padding-top:7px}
+.sti{display:flex;align-items:center;gap:6px}
+.sid{font-family:var(--font-mono);font-size:12px;font-weight:700;color:var(--text)}
+.src{font-family:var(--font-mono);font-size:12px;font-weight:600;padding:2px 6px;border-radius:4px;background:var(--card-2);color:var(--muted)}
+.stat{margin-left:auto;font-family:var(--font-mono);font-size:12px;font-weight:700;padding:2px 7px;border-radius:99px}
+.stat.built{background:var(--ok-soft);color:var(--ok)}
+.stat.partial{background:var(--warn-soft);color:var(--warn)}
+.stat.new{background:var(--navy);color:var(--on-accent)}
+.stt{font-size:12px;line-height:16px;color:var(--text)}
+.tkt{font-size:12px;line-height:16px;color:var(--muted);display:flex;flex-direction:column;gap:2px;margin-top:2px}
+.tkt b{color:var(--text);font-weight:600}
+.gap{font-size:12px;line-height:16px;color:var(--warn)}.gap b{color:var(--warn);font-weight:700}
+.where{display:flex;flex-direction:column;gap:5px;font-size:12px;line-height:16px}
+.states{margin:0;padding-left:17px;display:flex;flex-direction:column;gap:5px;font-size:12px;line-height:16px}
+
+.new{outline:2px solid var(--yellow);outline-offset:2px;border-radius:var(--radius-l);position:relative;margin-top:6px}
+.newtag{position:absolute;top:-11px;left:8px;background:var(--yellow);color:var(--navy);font-family:var(--font-mono);font-size:11.5px;font-weight:700;letter-spacing:.04em;padding:1px 6px;border-radius:99px;z-index:2;white-space:nowrap}
+.part{outline:2px dashed var(--amber);outline-offset:2px;border-radius:var(--radius-l);position:relative;margin-top:6px}
+.parttag{position:absolute;top:-11px;left:8px;background:var(--warn-soft);color:var(--warn);border:1px solid var(--amber);font-family:var(--font-mono);font-size:11.5px;font-weight:700;letter-spacing:.04em;padding:1px 6px;border-radius:99px;z-index:2;white-space:nowrap}
+.note{position:relative;max-width:335px;background:var(--navy);color:var(--on-accent);font-size:12px;line-height:16px;padding:7px 10px;border-radius:var(--radius-l);box-shadow:var(--shadow-note);z-index:3}
+.note b{color:var(--yellow);font-weight:600}
+.note.pn{border-left:4px solid var(--yellow)}
+.notes-bar{display:flex;flex-wrap:wrap;gap:10px;padding:10px 14px;background:var(--card);border-top:1px solid var(--line)}
+
+.cover-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:16px}
+.tier-card{background:var(--surface);border:1px solid var(--line);border-radius:var(--radius-xl);padding:16px 18px;display:flex;flex-direction:column;gap:10px}
+.tier-card h2{margin:0;font-size:16px;font-weight:600;color:var(--text)}
+.tier-card a{color:var(--accent-ink);text-decoration:none;font-weight:500}
+.tier-card a:hover{text-decoration:underline}
+.board-list{margin:0;padding-left:18px;display:flex;flex-direction:column;gap:5px;font-size:12.5px}
+.muted-desc{font-size:12.5px;color:var(--muted)}
+.legend-row{display:flex;flex-wrap:wrap;gap:14px;align-items:center;padding-top:6px}
+.legend-box{padding:10px 12px;background:var(--panel)}
+svg.viz{width:100%;height:auto;display:block}
+</style>
+</helmet>
+<div class="board" data-screen="S02">
+  <div class="hd">
+    <div class="hdt">
+      <div style="display:flex;flex-direction:column;gap:6px">
+        <div class="ey"><span class="tier wb">SLICE VS-4</span><span>S02 · F80 / F192 / F208 · COUNTERFACTUAL WHAT-IF MATRIX · 6-BAR ΔV WATERFALL · VALUE-CONFIDENCE PARETO · RCPSP-RL</span></div>
+        <h1 class="ttl">Counterfactual What-If Value Studio &amp; Option-Gated RL Value Optimizer</h1>
+        <div class="ext"><b>Extends:</b> F80 Scenarios, F192 Optimize Scatter, F208 Now vs Levelled &amp; engine-rs solvarium-rcpsp (rcpsp-rl) &#160;·&#160; <b>Lives in:</b> app/src/workspace/windows/F80Window.jsx, F192Window.jsx, F208Window.jsx, engine/rcpspRl.js</div>
+      </div>
+      <div class="vw" role="group" aria-label="View state"><button type="button" data-state="before" aria-pressed="{{is_before}}" onClick="{{go_before}}">Before</button><button type="button" data-state="after" aria-pressed="{{is_after}}" onClick="{{go_after}}">After · Waterfall &amp; Why ΔV</button><button type="button" data-state="pareto" aria-pressed="{{is_pareto}}" onClick="{{go_pareto}}">F192 Value-Prob Pareto</button><button type="button" data-state="rl_opt" aria-pressed="{{is_rl_opt}}" onClick="{{go_rl_opt}}">RL Value Search</button></div>
+    </div>
+  </div>
+  <div class="rw">
+    <div class="win">
+      <div style="display:{{disp_before}}" class="before-wrap"><img class="before-shot" src="./img/b-f05.png" alt="Before screenshot of F80 / F192 / F208" /><div class="before-cap"><b>Before (current Solvarium @ 1600x900):</b> Current F80/F192/F208 compare finish dates, direct cost, and crew peaks separately without unified Project Value E[V], 6-bar Value Creation/Destruction waterfall, or pDRAG causal attribution.</div></div>
+<div style="display:{{disp_after}}"><img class="ch-top" src="./img/c-top.png" alt="Solvarium top bar" />
+<div class="p6-bar"><span class="">File</span><span class="">Edit</span><span class="">View</span><span class="">Project</span><span class="">Enterprise</span><span class="act">Tools</span><span class="">Admin</span><span class="">Help</span><span class="">Solvarium</span><span class="r">Riverside &amp; Solar VBP Golden · DD 18-Dec-26 · Vd $250k/d</span></div>
+<div class="ch-mid">
+  <img class="ch-rail" src="./img/c-rail.png" alt="Solvarium left rail" />
+  <div class="ch-body"><div class="w-hdr">
+  <div class="w-ttl"><span class="w-code">F80</span>Counterfactual What-If Value Matrix &amp; 6-Bar Waterfall <span class="pill ok">Best ΔE[V]: +$1,154,000</span></div>
+  <div class="w-acts">
+    <button type="button" class="btn" data-does="Run option-gated rcpsp-rl value optimizer" data-feature="SDV05">Run rcpsp-rl Value Search</button>
+    <button type="button" class="btn" data-does="Inspect top 5 activities driving ΔV" data-feature="SDV17">Why ΔV? (Top 5 Drivers)</button>
+    <button type="button" class="btn pri" data-does="Stage selected What-If branch as T1 proposal" data-feature="SDV15">Propose Selected Branch</button>
+  </div>
+</div>
+<div class="pad">
+  <div class="panel part" data-feature="SDV15">
+    <span class="parttag">PARTIAL · SDV15 · SCENARIO VALUE, PROBABILITY &amp; 6-BAR WATERFALL</span>
+    <div class="ptitle"><span>Multi-Branch What-If Ranking by Expected Project Value E[V]</span><span>Vd = $250,000 / wd</span></div>
+    <table class="tbl">
+      <thead><tr><th>Scenario Branch</th><th style="width:78px">Finish</th><th style="width:84px">P(Meet T*)</th><th style="width:84px">Buffer %</th><th style="width:98px">Expected E[V]</th><th style="width:98px">Net ΔE[V]</th><th style="width:84px">Audit</th></tr></thead>
+      <tbody>
+        <tr><td>B0 · Current Unrecovered Update (U05)</td><td class="num">126.7 wd</td><td class="num">58.2%</td><td class="num">62.1%</td><td class="num">$17.27M</td><td class="num">$0</td><td><span class="pill ok">Verified</span></td></tr>
+        <tr class="hi"><td><b>B1 · Crash ACT-A (-3d) + rcpsp-rl Leveling</b></td><td class="num"><b>121.0 wd</b></td><td class="num"><b>78.4%</b></td><td class="num"><b>21.4%</b></td><td class="num"><b>$18.42M</b></td><td class="num"><b>+$1,154,000</b></td><td><span class="pill ok">Verified</span></td></tr>
+        <tr><td>B2 · Overtime Steel + MEP Second Shift</td><td class="num">123.0 wd</td><td class="num">72.1%</td><td class="num">35.7%</td><td class="num">$17.88M</td><td class="num">+$610,000</td><td><span class="pill ok">Verified</span></td></tr>
+        <tr><td>B3 · Naive All-Crash (Over-accelerated)</td><td class="num">119.5 wd</td><td class="num">80.2%</td><td class="num">10.7%</td><td class="num">$17.15M</td><td class="num">-$120,000</td><td><span class="pill warn">Destroys V</span></td></tr>
+      </tbody>
+    </table>
+  </div>
+  <div class="grid2">
+    <div class="panel new" data-feature="SDV05">
+      <span class="newtag">NEW · SDV05 · 6-BAR ADDITIVE ΔV WATERFALL (B1 VS B0)</span>
+      <div class="ptitle"><span>Exact Additive Decomposition (Sum == +$1,154,000)</span><span>Creation vs Cost</span></div>
+      <svg class="viz" viewBox="0 0 460 150" role="img" aria-label="6-Bar Value Waterfall">
+        <rect x="20" y="34" width="56" height="74" fill="#166534" rx="3"/><text x="22" y="28" font-size="10" font-weight="700" fill="#166534">+$780k COD</text>
+        <rect x="92" y="52" width="56" height="56" fill="#166534" rx="3"/><text x="94" y="46" font-size="10" font-weight="700" fill="#166534">+$200k Ind</text>
+        <rect x="164" y="72" width="56" height="36" fill="#166534" rx="3"/><text x="166" y="66" font-size="10" font-weight="700" fill="#166534">+$48k Idle</text>
+        <rect x="236" y="108" width="56" height="22" fill="#B91C1C" rx="3"/><text x="236" y="142" font-size="10" font-weight="700" fill="#B91C1C">-$96k Crash</text>
+        <rect x="308" y="62" width="56" height="46" fill="#166534" rx="3"/><text x="306" y="56" font-size="10" font-weight="700" fill="#166534">+$222k LD/Risk</text>
+        <rect x="384" y="24" width="60" height="84" fill="#1B2A4A" rx="3"/><text x="378" y="18" font-size="10" font-weight="700" fill="#1B2A4A">=+$1,154k</text>
+        <line x1="14" y1="108" x2="450" y2="108" stroke="#525252" stroke-width="1"/>
+      </svg>
+    </div>
+    <div class="panel new" data-feature="SDV17">
+      <span class="newtag">NEW · SDV17 · WHY ΔV? TOP ACTIVITY DRIVERS</span>
+      <div class="ptitle"><span>Causal Activity Attribution (B1 vs B0)</span><span>pDRAG Reduction</span></div>
+      <table class="tbl">
+        <thead><tr><th style="width:68px">Act</th><th>Driver Change</th><th style="width:82px">ΔpDRAG</th><th style="width:94px">Net ΔVi</th></tr></thead>
+        <tbody>
+          <tr class="hi"><td class="mono">ACT-A</td><td>Crashed 10d→7d (-$96k)</td><td class="num">-2.80 d</td><td class="num">+$604,000</td></tr>
+          <tr><td class="mono">A14</td><td>RL priority shift frees STL</td><td class="num">-1.60 d</td><td class="num">+$400,000</td></tr>
+          <tr><td class="mono">A25</td><td>MEP idle gap eliminated</td><td class="num">-0.60 d</td><td class="num">+$150,000</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+</div></div>
+  <img class="ch-rrail" src="./img/c-rrail.png" alt="Solvarium right inspector rail" />
+</div>
+<div class="notes-bar"><div class="note"><b>Click Run RL Value Search (rcpsp-rl):</b> Runs GRPO + DAPO + 1-step rollout + FBI policy search scored on V(π), returning only auditSchedule-certified feasible plans.</div>
+<div class="note pn"><b>Exists:</b> F80 scenario fork/compare and F192 time-vs-cost scatter. <b>Missing:</b> Unified E[V] &amp; P(Target) columns, 6-bar Value Creation/Destruction waterfall, Value-Confidence Pareto axes, and Why-ΔV activity attribution.</div></div>
+<img class="ch-status" src="./img/c-status.png" alt="Solvarium status bar" /></div>
+<div style="display:{{disp_pareto}}"><img class="ch-top" src="./img/c-top.png" alt="Solvarium top bar" />
+<div class="p6-bar"><span class="">File</span><span class="">Edit</span><span class="">View</span><span class="">Project</span><span class="">Enterprise</span><span class="act">Tools</span><span class="">Admin</span><span class="">Help</span><span class="">Solvarium</span><span class="r">Riverside &amp; Solar VBP Golden · DD 18-Dec-26 · Vd $250k/d</span></div>
+<div class="ch-mid">
+  <img class="ch-rail" src="./img/c-rail.png" alt="Solvarium left rail" />
+  <div class="ch-body"><div class="w-hdr">
+  <div class="w-ttl"><span class="w-code">F192</span>Optimize Scatter · Expected Value E[V] vs SDPM Success Probability (%)</div>
+  <div class="w-acts">
+    <button type="button" class="btn pri" data-does="Switch F192 axes to E[V] vs SDPM Success Probability" data-feature="SDV16">Axes: P(Target) vs E[V]</button>
+  </div>
+</div>
+<div class="pad">
+  <div class="panel part" data-feature="SDV16">
+    <span class="parttag">PARTIAL · SDV16 · F192 VALUE-CONFIDENCE PARETO FRONTIER</span>
+    <div class="ptitle"><span>36 Audited Solutions · Teal Ring = Pareto Frontier</span><span>Color = Total pDRAG (d)</span></div>
+    <svg class="viz" viewBox="0 0 920 210" role="img" aria-label="Value vs Success Probability Pareto Scatter">
+      <line x1="60" y1="20" x2="60" y2="178" stroke="#525252"/><line x1="60" y1="178" x2="880" y2="178" stroke="#525252"/>
+      <polyline fill="none" stroke="#0A7473" stroke-width="2.5" stroke-dasharray="5 3" points="210,118 390,74 580,44 740,36"/>
+      <circle cx="210" cy="118" r="6" fill="#0A7473"/><circle cx="390" cy="74" r="6" fill="#0A7473"/>
+      <circle cx="580" cy="44" r="8" fill="#166534" stroke="#1B2A4A" stroke-width="2"/>
+      <circle cx="740" cy="36" r="6" fill="#0A7473"/>
+      <circle cx="310" cy="136" r="5" fill="#525252"/><circle cx="480" cy="112" r="5" fill="#525252"/><circle cx="670" cy="96" r="5" fill="#B91C1C"/>
+      <text x="594" y="42" font-size="11" font-weight="700" fill="#171717">B1 Optimal ($18.42M, P=78.4%)</text>
+      <text x="682" y="99" font-size="11" fill="#B91C1C">B3 Over-Crashed ($17.15M)</text>
+      <text x="380" y="198" font-size="11" fill="#525252">X: SDPM Success Probability P(T ≤ T*, C ≤ C*) (%)</text>
+    </svg>
+  </div>
+</div></div>
+  <img class="ch-rrail" src="./img/c-rrail.png" alt="Solvarium right inspector rail" />
+</div>
+<div class="notes-bar"><div class="note"><b>Click Run RL Value Search (rcpsp-rl):</b> Runs GRPO + DAPO + 1-step rollout + FBI policy search scored on V(π), returning only auditSchedule-certified feasible plans.</div>
+<div class="note pn"><b>Exists:</b> F80 scenario fork/compare and F192 time-vs-cost scatter. <b>Missing:</b> Unified E[V] &amp; P(Target) columns, 6-bar Value Creation/Destruction waterfall, Value-Confidence Pareto axes, and Why-ΔV activity attribution.</div></div>
+<img class="ch-status" src="./img/c-status.png" alt="Solvarium status bar" /></div>
+<div style="display:{{disp_rl_opt}}"><img class="ch-top" src="./img/c-top.png" alt="Solvarium top bar" />
+<div class="p6-bar"><span class="">File</span><span class="">Edit</span><span class="">View</span><span class="">Project</span><span class="">Enterprise</span><span class="act">Tools</span><span class="">Admin</span><span class="">Help</span><span class="">Solvarium</span><span class="r">Riverside &amp; Solar VBP Golden · DD 18-Dec-26 · Vd $250k/d</span></div>
+<div class="ch-mid">
+  <img class="ch-rail" src="./img/c-rail.png" alt="Solvarium left rail" />
+  <div class="ch-body"><div class="w-hdr">
+  <div class="w-ttl"><span class="w-code">F192</span>Option-Gated RL Policy Search (rcpsp-rl: GRPO + DAPO + 1-Step Rollout + FBI)</div>
+  <div class="w-acts">
+    <button type="button" class="btn pri" data-does="Run option-gated rcpsp-rl solver certified by verify()" data-feature="SDV05">Run Certified rcpsp-rl</button>
+  </div>
+</div>
+<div class="pad">
+  <div class="panel new" data-feature="SDV05">
+    <span class="newtag">NEW · SDV05 · CERTIFIED RUST/WASM &amp; JS RCPSP-RL POLICY ADAPTER</span>
+    <div class="ptitle"><span>Benchmark Proof (ADR 0003 Compliant: Default AIRL Untouched)</span><span>100% verify() Certified</span></div>
+    <table class="tbl">
+      <thead><tr><th>Fixture</th><th style="width:90px">CP / RC LB</th><th style="width:105px">AIRL Default</th><th style="width:115px">rcpsp-rl (GRPO)</th><th style="width:115px">Value Gain ΔV</th><th style="width:95px">Certificate</th></tr></thead>
+      <tbody>
+        <tr class="hi"><td>PSPLIB j301_1</td><td class="num">38d / 43d</td><td class="num">47 d (LST)</td><td class="num"><b>43 d (Optimal)</b></td><td class="num">+$1,000,000</td><td><span class="pill ok">verify() OK</span></td></tr>
+        <tr><td>Solvarium level-60</td><td class="num">35d / 83d</td><td class="num">87 d (Multi)</td><td class="num"><b>84 d (+1.2% LB)</b></td><td class="num">+$750,000</td><td><span class="pill ok">verify() OK</span></td></tr>
+        <tr><td>Solvarium level-200</td><td class="num">98d / 197d</td><td class="num">210 d (Multi)</td><td class="num"><b>208 d (-2 d)</b></td><td class="num">+$500,000</td><td><span class="pill ok">verify() OK</span></td></tr>
+      </tbody>
+    </table>
+  </div>
+</div></div>
+  <img class="ch-rrail" src="./img/c-rrail.png" alt="Solvarium right inspector rail" />
+</div>
+<div class="notes-bar"><div class="note"><b>Click Run RL Value Search (rcpsp-rl):</b> Runs GRPO + DAPO + 1-step rollout + FBI policy search scored on V(π), returning only auditSchedule-certified feasible plans.</div>
+<div class="note pn"><b>Exists:</b> F80 scenario fork/compare and F192 time-vs-cost scatter. <b>Missing:</b> Unified E[V] &amp; P(Target) columns, 6-bar Value Creation/Destruction waterfall, Value-Confidence Pareto axes, and Why-ΔV activity attribution.</div></div>
+<img class="ch-status" src="./img/c-status.png" alt="Solvarium status bar" /></div>
+    </div>
+    <div class="aside">
+      <div class="card"><div class="lbl">What it must show</div><ul class="must"><li>[SDV15] E[V], ΔV, P(Target), and Buffer % columns in F80 Scenarios &amp; F208 Compare plus an exact 6-bar additive Value Creation/Destruction waterfall.</li><li>[SDV16] Expected Project Value E[V] ($), SDPM Success Probability (%), and Total pDRAG (d) as selectable X/Y/Color axes in F192 Optimize Pareto scatter.</li><li>[SDV17] "Why ΔV?" counterfactual activity diff ranking the top 5 activities driving value gain or loss between any two branches.</li><li>[SDV05] Option-gated Value Optimizer (optimizeValue + rcpsp-rl) maximizing E[V] with strict auditSchedule certificate while keeping default AIRL untouched.</li></ul></div>
+      <div class="card"><div class="lbl">Motion</div><div class="motion"><div class="m"><span>Waterfall Expand</span><span>Selecting any scenario row animates the 6-bar additive ΔV waterfall in 140ms.</span></div><div class="m"><span>Pareto Hover</span><span>Hovering a solution dot highlights its Client NPV and Contractor Margin tooltip immediately.</span></div><div class="m"><span>Reduce Motion</span><span>Cross-fade only (120ms); zero spring or slide.</span></div></div></div>
+      <div class="card"><div class="lbl">Stories</div><div class="st"><div class="sti"><span class="sid">SDV05</span><span class="src">VS-4</span><span class="stat new">New</span></div><div class="stt">Option-gated Value Optimizer (optimizeValue + rcpsp-rl) maximizing E[V] with strict auditSchedule certificate.</div><div class="tkt"><span><b>Location:</b> solvarium-rcpsp/src/rl.rs, engine/rcpspRl.js, optimize/objective.js</span><span><b>Does:</b> Search priority orders and crash options for max E[V] without touching default AIRL</span><span><b>Blocked by:</b> None</span><span><b>Accept:</b> audit.ok === true on all outputs; test:airl-clash 100% green.</span></div></div><div class="st"><div class="sti"><span class="sid">SDV15</span><span class="src">VS-4</span><span class="stat partial">Partial</span></div><div class="stt">E[V], ΔV, P(Target), and 6-bar Value Creation/Destruction waterfall in F80 &amp; F208.</div><div class="gap"><b>Exists:</b> F80 and F208 compare finish dates, float, and raw cost <b>Missing:</b> Unified E[V] &amp; P(Target) columns and 6-bar additive ΔV waterfall</div><div class="tkt"><span><b>Location:</b> F80Window.jsx, F208Window.jsx, SimpleCompare.jsx</span><span><b>Does:</b> Display exact value delta and 6-term waterfall across scenarios</span><span><b>Blocked by:</b> None</span><span><b>Accept:</b> 6 waterfall bars sum identically to ΔV.</span></div></div><div class="st"><div class="sti"><span class="sid">SDV16</span><span class="src">VS-4</span><span class="stat partial">Partial</span></div><div class="stt">Add Expected Project Value E[V], SDPM Success Prob (%), and pDRAG axes to F192 Optimize scatter.</div><div class="gap"><b>Exists:</b> F192 plots duration, cost, crew peak, and idle days <b>Missing:</b> E[V], SDPM Success Prob (%), and pDRAG axes with Value-Confidence Pareto highlight</div><div class="tkt"><span><b>Location:</b> app/src/workspace/windows/F192Window.jsx</span><span><b>Does:</b> Plot and highlight Pareto-optimal value-vs-confidence solutions</span><span><b>Blocked by:</b> None</span><span><b>Accept:</b> Selecting E[V] &amp; P(Target) axes renders with 0 pageerrors.</span></div></div><div class="st"><div class="sti"><span class="sid">SDV17</span><span class="src">VS-4</span><span class="stat new">New</span></div><div class="stt">Counterfactual "Why ΔV?" top-5 causal activity attribution table between any two branches.</div><div class="tkt"><span><b>Location:</b> valueFunction.js + F80Window.jsx</span><span><b>Does:</b> Attribute branch ΔV to per-activity ΔpDRAG, LD shift, and crash cost</span><span><b>Blocked by:</b> None</span><span><b>Accept:</b> Top drivers match diffProjectValue deterministically.</span></div></div></div>
+      <div class="card"><div class="lbl">Where it lives</div><div class="where"><span><b>RL &amp; Value Search:</b> engine-rs/crates/solvarium-rcpsp/src/rl.rs + app/src/engine/rcpspRl.js + optimize/objective.js</span><span><b>Scenario Surfaces:</b> app/src/workspace/windows/F80Window.jsx, F192Window.jsx, F208Window.jsx</span><span><b>Standing Guard:</b> ADR 0003 enforced: test:airl-clash stays bit-identical when option is off</span></div></div>
+      <div class="card"><div class="lbl">States</div><ul class="states"><li class="state" data-state="before"><b>Before</b> · <b>Entry:</b> Click Tools &gt; Scenarios (F80) on open project · <b>Data:</b> Riverside Depot (buildConstruction)</li><li class="state" data-state="after"><b>After · Waterfall &amp; Why ΔV</b> · <b>Entry:</b> Click Tools &gt; Scenarios (F80) &gt; select R1 RL + Crash Branch &gt; open Value Waterfall · <b>Data:</b> Riverside Depot + Solar VBP Golden scenarios</li><li class="state" data-state="pareto"><b>F192 Value-Prob Pareto</b> · <b>Entry:</b> Click Tools &gt; Optimize (F192) &gt; set X = SDPM Success Prob (%) and Y = Expected Value E[V] · <b>Data:</b> F192 solution pool (36 audited plans)</li><li class="state" data-state="rl_opt"><b>RL Value Search</b> · <b>Entry:</b> Click Tools &gt; Optimize (F192) &gt; choose Engine: rcpsp-rl (Value Policy) &gt; click Run · <b>Data:</b> level-60.json &amp; PSPLIB j301_1</li></ul></div>
+    </div>
+  </div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1640,"height":1960}}'>
+class Component extends DCLogic {
+  state = { v: 'after' };
+  renderVals() {
+    const v = this.state.v;
+    return {
+      is_before: v === 'before', go_before: () => this.setState({ v: 'before' }), disp_before: v === 'before' ? 'block' : 'none',
+      is_after: v === 'after', go_after: () => this.setState({ v: 'after' }), disp_after: v === 'after' ? 'block' : 'none',
+      is_pareto: v === 'pareto', go_pareto: () => this.setState({ v: 'pareto' }), disp_pareto: v === 'pareto' ? 'block' : 'none',
+      is_rl_opt: v === 'rl_opt', go_rl_opt: () => this.setState({ v: 'rl_opt' }), disp_rl_opt: v === 'rl_opt' ? 'block' : 'none'
+    };
+  }
+}
+</script>
+</body>
+</html>

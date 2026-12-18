@@ -168,8 +168,74 @@ export async function runSimplePlaybook(id, { project, cpm, schedule, order, sta
   };
 }
 
+export const SDPM_VALUE_PLAYBOOKS = [
+  { id: 'vbp-tender', label: 'Tender VBP Bid', desc: '3-scenario reserve & Client/Contractor E[V]', mutates: false },
+  { id: 'vbp-targets', label: 'Lock SDPM Targets', desc: 'Propose P75 target finish & Vd lock', mutates: true },
+  { id: 'vbp-fever', label: 'Fever & Value Audit', desc: 'Check buffer burn & NPV probability curve', mutates: false },
+  { id: 'vbp-pdrag', label: 'Rank Top pDRAG x Vd', desc: 'Rank activities by expected value impact', mutates: false },
+  { id: 'vbp-whatif', label: 'Maximize Value What-If', desc: 'Compare Crash vs rcpsp-rl recovery branches', mutates: true },
+  { id: 'vbp-handover', label: 'Cited Handover Dossier', desc: 'Generate cited lifecycle close-out report', mutates: false },
+];
+
+export async function runSdpmValuePlaybook(id, { project, cpm }) {
+  const { computeSdpmLifecycleState } = await import('../analysis/value/valueFunction.js');
+  if (!project || !(project.activities || []).length) {
+    return { id, ok: false, engine: 'Local Engine', title: 'No open project', summary: 'Open or import a schedule first.', changes: [] };
+  }
+  const life = computeSdpmLifecycleState(project, cpm);
+  const top = life.impact.rows[0];
+  const best = life.opt.best;
+  const valueMeta = {
+    deltaV: best ? best.diff.deltaV : 0,
+    zone: best ? best.diff.zone : life.evalNow.projections.joint.needleZone,
+    topPDrag: top ? `${top.id} (${top.pDragWd}d)` : '—',
+    bufferPct: life.dist.bufferConsumedPct,
+  };
+  if (id === 'vbp-pdrag') {
+    return {
+      id, ok: true, engine: 'Local Engine', title: 'Top pDRAG x Vd Drivers',
+      summary: top ? `Top Value-Critical activity: ${top.id} (${top.name}) with pDRAG=${top.pDragWd}d -> dV=$${Math.round(top.deltaV).toLocaleString('en-US')}.` : 'No activities ranked.',
+      valueMeta,
+      sources: life.impact.rows.slice(0, 5).map(r => r.id),
+      changes: life.impact.rows.slice(0, 5).map(r => ({ actId: r.id, name: r.name, change: `pDRAG ${r.pDragWd}d -> dV $${Math.round(r.deltaV).toLocaleString('en-US')}` })),
+      applyPlan: null,
+    };
+  }
+  if (id === 'vbp-whatif') {
+    return {
+      id, ok: true, engine: 'Local Engine', title: 'Maximize Value What-If',
+      summary: `Best branch ${best.label} (${best.engine}): Finish ${best.finishWd} wd, Joint V $${Math.round(best.eval.projections.joint.value).toLocaleString('en-US')} (dV ${best.diff.deltaV >= 0 ? '+' : ''}$${Math.round(best.diff.deltaV).toLocaleString('en-US')}).`,
+      valueMeta,
+      sources: best.drivers.slice(0, 5).map(d => d.id),
+      changes: life.opt.branches.map(b => ({ actId: b.id, name: b.label, change: `${b.finishWd} wd · dV ${b.diff.deltaV >= 0 ? '+' : ''}$${Math.round(b.diff.deltaV).toLocaleString('en-US')}` })),
+      applyPlan: { kind: 'whatif_branch', branchId: best.id, label: best.label },
+    };
+  }
+  if (id === 'vbp-handover') {
+    return {
+      id, ok: true, engine: 'Local Engine', title: life.handoverDossier.title,
+      summary: life.handoverDossier.citations.map(c => `[${c.id}] ${c.text}`).join(' '),
+      valueMeta,
+      sources: life.impact.rows.slice(0, 4).map(r => r.id),
+      changes: life.handoverDossier.citations.map(c => ({ actId: `[${c.id}]`, name: c.source, change: c.text })),
+      applyPlan: null,
+    };
+  }
+  return {
+    id, ok: true, engine: 'Local Engine', title: 'Value & SDPM Lifecycle Check',
+    summary: `Joint V $${Math.round(life.evalNow.projections.joint.value).toLocaleString('en-US')} · E[V] $${Math.round(life.dist.expectedV).toLocaleString('en-US')} · P(Hit Target) ${life.dist.pTarget}% · Buffer ${life.dist.bufferConsumedPct}% (${life.dist.bufferZone}).`,
+    valueMeta,
+    sources: life.impact.rows.slice(0, 5).map(r => r.id),
+    changes: life.stages.map(s => ({ actId: `S${s.num}`, name: s.label, change: `${s.badge} · ${s.summary}` })),
+    applyPlan: null,
+  };
+}
+
 export async function answerOfflineQuestion(q, ctx) {
   const lc = String(q || '').toLowerCase();
+  if (/pdrag|drag|value.?critical/.test(lc)) return runSdpmValuePlaybook('vbp-pdrag', ctx);
+  if (/npv|value|sdpm|fever|buffer|cod|rfsu/.test(lc)) return runSdpmValuePlaybook('vbp-whatif', ctx);
+  if (/handover|closeout|entitlement|dossier/.test(lc)) return runSdpmValuePlaybook('vbp-handover', ctx);
   if (/level|overload|resource|crew|crane/.test(lc)) return runSimplePlaybook('pb-level', ctx);
   if (/logic|dcma|dangling|check|audit|fix/.test(lc)) return runSimplePlaybook('pb-logic', ctx);
   if (/progress|status|data date|update/.test(lc)) return runSimplePlaybook('pb-prog', ctx);

@@ -1,0 +1,250 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>S03 Docked P6BP Value &amp; pDRAG Strip + U04 Right-Inspector Activity Value Card</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;family=JetBrains+Mono:wght@500;600;700&amp;display=swap" rel="stylesheet">
+<style>
+:root{
+  --ground:#E8EAEE;--panel:#F8F8F8;--card:#F5F5F5;--card-2:#EDEDED;--track:#E5E5E5;
+  --line:#E2E5EC;--line-2:#D3D7E1;--surface:#FFFFFF;
+  --accent:#0A7473;--accent-2:#085F5E;--accent-soft:rgba(10,116,115,.10);--on-accent:#FFFFFF;--accent-ink:#075E5D;
+  --text:#171717;--text-2:#383838;--muted:#525252;--dim:#595959;
+  --navy:#1B2A4A;--navy-2:#283E6B;--yellow:#FFC91B;--amber:#8A5000;
+  --ok:#166534;--ok-soft:#ECF8F0;--ok-line:#BBE3C8;
+  --warn:#734400;--warn-soft:#FDF6E3;--warn-line:#E8C97A;
+  --bad:#B91C1C;--bad-soft:#FDECEC;--bad-line:#F5C2C2;
+  --spot-bg:rgba(255,201,27,.22);
+  --shadow-pill:0 1px 2px rgba(23,27,38,.14);
+  --shadow-win:0 24px 56px -28px rgba(23,27,38,.36);
+  --shadow-note:0 8px 20px -8px rgba(23,27,38,.45);
+  --font-sans:'Inter','Segoe UI',system-ui,sans-serif;
+  --font-mono:'JetBrains Mono',ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;
+  --radius-s:4px;--radius-m:6px;--radius-l:8px;--radius-xl:12px;
+}
+body{margin:0;background:var(--ground)}
+*{box-sizing:border-box}
+button,input,select{font-family:inherit;font-size:inherit;color:inherit}
+button{cursor:pointer}
+
+.board{width:1640px;padding:44px 56px 52px;background:var(--ground);font-family:var(--font-sans);color:var(--text);font-size:13px;line-height:1.45;display:flex;flex-direction:column;gap:24px;overflow:hidden}
+.hd{display:flex;flex-direction:column;gap:8px}
+.hdt{display:flex;align-items:flex-start;justify-content:space-between;gap:24px}
+.ey{display:flex;align-items:center;gap:10px;font-family:var(--font-mono);font-size:12px;font-weight:600;letter-spacing:.08em;color:var(--muted)}
+.tier{font-family:var(--font-mono);font-size:12px;font-weight:700;letter-spacing:.08em;padding:4px 9px;border-radius:99px;background:var(--navy);color:var(--on-accent)}
+.tier.wa{background:var(--navy);color:var(--on-accent)}
+.tier.wb{background:var(--accent-ink);color:var(--on-accent)}
+.tier.wc{background:var(--navy-2);color:var(--on-accent)}
+.tier.wd{background:var(--text-2);color:var(--on-accent)}
+.ttl{margin:0;font-size:32px;line-height:38px;font-weight:600;letter-spacing:-.6px;color:var(--text)}
+.ext{font-size:13.5px;color:var(--muted)}.ext b{color:var(--text);font-weight:600}
+
+.vw{display:inline-flex;padding:3px;border-radius:var(--radius-l);background:var(--card-2);border:1px solid var(--line-2);gap:3px;flex:none;flex-wrap:wrap}
+.vw button{height:30px;padding:0 11px;border:0;border-radius:var(--radius-m);background:transparent;font-size:12px;font-weight:500;color:var(--muted)}
+.vw button[aria-pressed="true"]{background:var(--surface);color:var(--text);font-weight:600;box-shadow:var(--shadow-pill)}
+
+.rw{display:flex;gap:32px;align-items:flex-start}
+.win{width:1108px;flex:none;background:var(--surface);border:1px solid var(--line-2);border-radius:var(--radius-xl);box-shadow:var(--shadow-win);overflow:hidden;position:relative;display:flex;flex-direction:column}
+.aside{width:388px;flex:none;display:flex;flex-direction:column;gap:14px}
+
+.ch-top{width:100%;height:34px;object-fit:cover;object-position:left top;display:block;border-bottom:1px solid var(--line)}
+.ch-mid{display:flex;min-height:690px;background:var(--surface);position:relative}
+.ch-rail{width:24px;height:690px;object-fit:cover;object-position:left top;display:block;flex:none;border-right:1px solid var(--line)}
+.ch-rrail{width:34px;height:690px;object-fit:cover;object-position:right top;display:block;flex:none;border-left:1px solid var(--line)}
+.ch-status{width:100%;height:22px;object-fit:cover;object-position:left bottom;display:block;border-top:1px solid var(--line)}
+.ch-body{flex:1;min-width:0;display:flex;flex-direction:column;background:var(--panel);overflow:hidden}
+.before-wrap{width:100%;background:var(--surface);display:flex;flex-direction:column}
+.before-shot{width:100%;height:auto;display:block}
+.before-cap{padding:10px 14px;background:var(--card);border-top:1px solid var(--line);font-size:12px;color:var(--muted)}
+
+.p6-bar{display:flex;align-items:center;gap:12px;padding:0 12px;height:28px;background:var(--surface);border-bottom:1px solid var(--line);font-size:12px;color:var(--text-2)}
+.p6-bar .act{color:var(--accent-ink);font-weight:600;border-bottom:2px solid var(--accent);padding:5px 2px}
+.p6-bar .r{margin-left:auto;font-family:var(--font-mono);font-size:12px;color:var(--muted)}
+.w-hdr{display:flex;align-items:center;justify-content:space-between;padding:10px 14px;background:var(--surface);border-bottom:1px solid var(--line);gap:10px;flex-wrap:wrap}
+.w-ttl{display:flex;align-items:center;gap:8px;font-size:14px;font-weight:600;color:var(--text)}
+.w-code{font-family:var(--font-mono);font-size:12px;font-weight:700;padding:2px 6px;border-radius:var(--radius-s);background:var(--accent-soft);color:var(--accent-ink)}
+.w-acts{display:flex;align-items:center;gap:6px;flex-wrap:wrap}
+
+.rail6{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:6px;padding:8px 14px;background:var(--card);border-bottom:1px solid var(--line)}
+.stg{display:flex;flex-direction:column;gap:2px;padding:6px 8px;border-radius:var(--radius-m);border:1px solid var(--line-2);background:var(--surface);font-size:11.5px}
+.stg.on{border-color:var(--accent);background:var(--accent-soft)}
+.stg b{font-size:12px;color:var(--text)}
+.stg small{font-family:var(--font-mono);font-size:11px;color:var(--muted)}
+
+.btn{height:28px;padding:0 10px;border:1px solid var(--line-2);border-radius:var(--radius-m);background:var(--surface);color:var(--text);font-size:12px;font-weight:500;display:inline-flex;align-items:center;gap:5px;white-space:nowrap}
+.btn.pri{background:var(--accent-ink);border-color:var(--accent-2);color:var(--on-accent);font-weight:600}
+.btn.warn{background:var(--warn-soft);border-color:var(--warn-line);color:var(--warn);font-weight:600}
+.pill{display:inline-flex;align-items:center;padding:2px 7px;border-radius:99px;font-family:var(--font-mono);font-size:11.5px;font-weight:600}
+.pill.ok{background:var(--ok-soft);color:var(--ok);border:1px solid var(--ok-line)}
+.pill.warn{background:var(--warn-soft);color:var(--warn);border:1px solid var(--warn-line)}
+.pill.bad{background:var(--bad-soft);color:var(--bad);border:1px solid var(--bad-line)}
+.pill.acc{background:var(--accent-soft);color:var(--accent-ink)}
+
+.pad{padding:14px;display:flex;flex-direction:column;gap:14px;flex:1;min-height:0}
+.grid2{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+.grid3{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
+.grid4{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px}
+.panel{background:var(--surface);border:1px solid var(--line);border-radius:var(--radius-l);padding:12px;display:flex;flex-direction:column;gap:8px;min-width:0}
+.ptitle{font-size:11.5px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:var(--muted);display:flex;align-items:center;justify-content:space-between}
+.kpi{background:var(--surface);border:1px solid var(--line);border-radius:var(--radius-l);padding:9px 11px;display:flex;flex-direction:column;gap:2px}
+.kpi span{font-size:12px;color:var(--muted)}
+.kpi b{font-size:17px;line-height:22px;font-weight:600;font-variant-numeric:tabular-nums;color:var(--text)}
+.kpi small{font-size:12px;color:var(--accent-ink)}
+
+.formula-bar{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:9px 12px;border-radius:var(--radius-l);background:var(--navy);color:var(--on-accent);font-family:var(--font-mono);font-size:12px}
+.formula-bar b{color:var(--yellow)}
+
+.tbl{width:100%;border-collapse:collapse;font-size:12px;table-layout:fixed}
+.tbl th{text-align:left;padding:6px 8px;background:var(--card);border-bottom:1px solid var(--line-2);font-size:11.5px;font-weight:600;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.tbl td{padding:6px 8px;border-bottom:1px solid var(--line);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-variant-numeric:tabular-nums}
+.tbl tr.hi td{background:var(--accent-soft)}
+.mono{font-family:var(--font-mono);font-size:12px}
+.num{text-align:right;font-variant-numeric:tabular-nums}
+
+.tabs{display:flex;gap:4px;border-bottom:1px solid var(--line);padding:0 14px;background:var(--card)}
+.tab{padding:7px 12px;font-size:12px;font-weight:500;color:var(--muted);border-bottom:2px solid transparent}
+.tab.act{color:var(--accent-ink);font-weight:600;border-bottom-color:var(--accent);background:var(--surface)}
+
+.card{background:var(--surface);border:1px solid var(--line);border-radius:var(--radius-xl);padding:14px 16px;display:flex;flex-direction:column;gap:8px}
+.lbl{font-family:var(--font-mono);font-size:12px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:var(--muted)}
+.must{margin:0;padding-left:17px;display:flex;flex-direction:column;gap:5px;font-size:12.5px;line-height:17px}
+.motion{display:flex;flex-direction:column;gap:6px;font-size:12px;line-height:16px}
+.motion .m{display:flex;gap:8px}.motion .m span:first-child{font-family:var(--font-mono);font-size:12px;font-weight:600;color:var(--navy-2);white-space:nowrap}
+.st{display:flex;flex-direction:column;gap:3px;border-top:1px solid var(--line);padding-top:7px}
+.sti{display:flex;align-items:center;gap:6px}
+.sid{font-family:var(--font-mono);font-size:12px;font-weight:700;color:var(--text)}
+.src{font-family:var(--font-mono);font-size:12px;font-weight:600;padding:2px 6px;border-radius:4px;background:var(--card-2);color:var(--muted)}
+.stat{margin-left:auto;font-family:var(--font-mono);font-size:12px;font-weight:700;padding:2px 7px;border-radius:99px}
+.stat.built{background:var(--ok-soft);color:var(--ok)}
+.stat.partial{background:var(--warn-soft);color:var(--warn)}
+.stat.new{background:var(--navy);color:var(--on-accent)}
+.stt{font-size:12px;line-height:16px;color:var(--text)}
+.tkt{font-size:12px;line-height:16px;color:var(--muted);display:flex;flex-direction:column;gap:2px;margin-top:2px}
+.tkt b{color:var(--text);font-weight:600}
+.gap{font-size:12px;line-height:16px;color:var(--warn)}.gap b{color:var(--warn);font-weight:700}
+.where{display:flex;flex-direction:column;gap:5px;font-size:12px;line-height:16px}
+.states{margin:0;padding-left:17px;display:flex;flex-direction:column;gap:5px;font-size:12px;line-height:16px}
+
+.new{outline:2px solid var(--yellow);outline-offset:2px;border-radius:var(--radius-l);position:relative;margin-top:6px}
+.newtag{position:absolute;top:-11px;left:8px;background:var(--yellow);color:var(--navy);font-family:var(--font-mono);font-size:11.5px;font-weight:700;letter-spacing:.04em;padding:1px 6px;border-radius:99px;z-index:2;white-space:nowrap}
+.part{outline:2px dashed var(--amber);outline-offset:2px;border-radius:var(--radius-l);position:relative;margin-top:6px}
+.parttag{position:absolute;top:-11px;left:8px;background:var(--warn-soft);color:var(--warn);border:1px solid var(--amber);font-family:var(--font-mono);font-size:11.5px;font-weight:700;letter-spacing:.04em;padding:1px 6px;border-radius:99px;z-index:2;white-space:nowrap}
+.note{position:relative;max-width:335px;background:var(--navy);color:var(--on-accent);font-size:12px;line-height:16px;padding:7px 10px;border-radius:var(--radius-l);box-shadow:var(--shadow-note);z-index:3}
+.note b{color:var(--yellow);font-weight:600}
+.note.pn{border-left:4px solid var(--yellow)}
+.notes-bar{display:flex;flex-wrap:wrap;gap:10px;padding:10px 14px;background:var(--card);border-top:1px solid var(--line)}
+
+.cover-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:16px}
+.tier-card{background:var(--surface);border:1px solid var(--line);border-radius:var(--radius-xl);padding:16px 18px;display:flex;flex-direction:column;gap:10px}
+.tier-card h2{margin:0;font-size:16px;font-weight:600;color:var(--text)}
+.tier-card a{color:var(--accent-ink);text-decoration:none;font-weight:500}
+.tier-card a:hover{text-decoration:underline}
+.board-list{margin:0;padding-left:18px;display:flex;flex-direction:column;gap:5px;font-size:12.5px}
+.muted-desc{font-size:12.5px;color:var(--muted)}
+.legend-row{display:flex;flex-wrap:wrap;gap:14px;align-items:center;padding-top:6px}
+.legend-box{padding:10px 12px;background:var(--panel)}
+svg.viz{width:100%;height:auto;display:block}
+</style>
+</helmet>
+<div class="board" data-screen="S03">
+  <div class="hd">
+    <div class="hdt">
+      <div style="display:flex;flex-direction:column;gap:6px">
+        <div class="ey"><span class="tier wc">SLICE VS-6</span><span>S03 · P6BP / U04 Inspector · CLOSED-BY-DEFAULT DOCKED VALUE TAB · LIVE GANTT SELECTION pDRAG × Vd · -1D ACCELERATION PREVIEW</span></div>
+        <h1 class="ttl">Docked P6BP Value &amp; pDRAG Strip + U04 Right-Inspector Activity Value Card</h1>
+        <div class="ext"><b>Extends:</b> P6BP Bottom Panel Switcher, U04 Right Context Inspector &amp; GanttTab Selection &#160;·&#160; <b>Lives in:</b> app/src/workspace/p6bp/, app/src/workspace/shell/RightInspector.jsx</div>
+      </div>
+      <div class="vw" role="group" aria-label="View state"><button type="button" data-state="before" aria-pressed="{{is_before}}" onClick="{{go_before}}">Before (Closed Default)</button><button type="button" data-state="after" aria-pressed="{{is_after}}" onClick="{{go_after}}">After · P6BP Value &amp; pDRAG</button><button type="button" data-state="inspector" aria-pressed="{{is_inspector}}" onClick="{{go_inspector}}">U04 Right Inspector Card</button></div>
+    </div>
+  </div>
+  <div class="rw">
+    <div class="win">
+      <div style="display:{{disp_before}}" class="before-wrap"><img class="before-shot" src="./img/b-gantt.png" alt="Before screenshot of P6BP / U04 Inspector" /><div class="before-cap"><b>Before (current Solvarium @ 1600x900):</b> Current Gantt &amp; P6BP show Details, Trace Logic, and Resource Usage without per-activity Probabilistic Drag (pDRAG = CI × DRAG) or dollar Value Impact (ΔVi = pDRAG × Vd).</div></div>
+<div style="display:{{disp_after}}"><img class="ch-top" src="./img/c-top.png" alt="Solvarium top bar" />
+<div class="p6-bar"><span class="">File</span><span class="">Edit</span><span class="act">View</span><span class="">Project</span><span class="">Enterprise</span><span class="">Tools</span><span class="">Admin</span><span class="">Help</span><span class="">Solvarium</span><span class="r">Riverside &amp; Solar VBP Golden · DD 18-Dec-26 · Vd $250k/d</span></div>
+<div class="ch-mid">
+  <img class="ch-rail" src="./img/c-rail.png" alt="Solvarium left rail" />
+  <div class="ch-body"><div class="w-hdr">
+  <div class="w-ttl"><span class="w-code">P6BP</span>Gantt + Bottom Docked Value &amp; pDRAG Tab <span class="pill acc">Selected: ACT-A · ΔVi = $1,750,000</span></div>
+  <div class="w-acts">
+    <button type="button" class="btn" data-does="Toggle P6BP Value and pDRAG bottom pane" data-feature="SDV18">Toggle P6BP Value Tab</button>
+    <button type="button" class="btn pri" data-does="Preview 1-day acceleration What-If on selected activity" data-feature="SDV19">Propose -1d Acceleration (+$218k Net)</button>
+  </div>
+</div>
+<div class="tabs">
+  <span class="tab">Details</span><span class="tab">Trace Logic</span><span class="tab">Usage Profile</span><span class="tab act">Value &amp; pDRAG (VBP)</span>
+</div>
+<div class="pad">
+  <div class="panel part" data-feature="SDV18">
+    <span class="parttag">PARTIAL · SDV18 · P6BP DOCKED ACTIVITY VALUE &amp; BUFFER STRIP</span>
+    <div class="ptitle"><span>Selected Activity: ACT-A (Main Inverter &amp; Grid Tie-In)</span><span>Critical Value Path #1</span></div>
+    <div class="grid4">
+      <div class="kpi"><span>1. Deterministic DRAG</span><b>10.0 wd</b><small>solveCPM / AIRL drag</small></div>
+      <div class="kpi"><span>2. Criticality Index (CI)</span><b>0.70 (70%)</b><small>Monte Carlo / 3-Scen</small></div>
+      <div class="kpi"><span>3. Probabilistic pDRAG</span><b>7.00 wd</b><small>CI × DRAG expected delay</small></div>
+      <div class="kpi"><span>5. Value Impact (ΔVi)</span><b>$1,750,000</b><small>pDRAG × $250,000/d</small></div>
+    </div>
+  </div>
+</div></div>
+  <img class="ch-rrail" src="./img/c-rrail.png" alt="Solvarium right inspector rail" />
+</div>
+<div class="notes-bar"><div class="note"><b>Click Any Activity on Gantt:</b> Immediately shows how much value is at stake on that activity (ΔVi = CI × DRAG × Vd) and its net 1-day acceleration ROI.</div>
+<div class="note pn"><b>Exists:</b> P6BP bottom switcher (Details, Trace Logic, Usage, Table, Gantt) and U04 inspector. <b>Missing:</b> Per-activity pDRAG × Vd value-impact tab and 1-click -1d acceleration dry-run card.</div></div>
+<img class="ch-status" src="./img/c-status.png" alt="Solvarium status bar" /></div>
+<div style="display:{{disp_inspector}}"><img class="ch-top" src="./img/c-top.png" alt="Solvarium top bar" />
+<div class="p6-bar"><span class="">File</span><span class="">Edit</span><span class="act">View</span><span class="">Project</span><span class="">Enterprise</span><span class="">Tools</span><span class="">Admin</span><span class="">Help</span><span class="">Solvarium</span><span class="r">Riverside &amp; Solar VBP Golden · DD 18-Dec-26 · Vd $250k/d</span></div>
+<div class="ch-mid">
+  <img class="ch-rail" src="./img/c-rail.png" alt="Solvarium left rail" />
+  <div class="ch-body"><div class="w-hdr">
+  <div class="w-ttl"><span class="w-code">U04</span>Right Context Inspector · VBP &amp; SDPM Buffer Card</div>
+  <div class="w-acts">
+    <button type="button" class="btn pri" data-does="Fork -1d crash preview into Skedy / F80 without mutating schedule" data-feature="SDV19">Test -1d Crash What-If</button>
+  </div>
+</div>
+<div class="pad">
+  <div class="panel part" data-feature="SDV19">
+    <span class="parttag">PARTIAL · SDV19 · U04 INSPECTOR VBP &amp; ACCELERATION ROI CARD</span>
+    <div class="ptitle"><span>ACT-A · Marginal Value vs Crash Cost</span><span>ROI: 6.8x</span></div>
+    <div class="where">
+      <span><b>Expected Value Gain per Day Saved:</b> 0.70 CI × $250,000/d = <b>+$175,000 / wd</b> (expected) · <b>+$250,000 / wd</b> (on critical realization).</span>
+      <span><b>Direct Crash Cost:</b> -$32,000 / wd (max cut 3 wd) &#8594; <b>Net Expected Payoff = +$143,000 / wd</b>.</span>
+      <span><b>SDPM Activity Buffer:</b> 16.0 h remaining (Target Finish 14-Oct-27 · Critical Schedule LF).</span>
+    </div>
+  </div>
+</div></div>
+  <img class="ch-rrail" src="./img/c-rrail.png" alt="Solvarium right inspector rail" />
+</div>
+<div class="notes-bar"><div class="note"><b>Click Any Activity on Gantt:</b> Immediately shows how much value is at stake on that activity (ΔVi = CI × DRAG × Vd) and its net 1-day acceleration ROI.</div>
+<div class="note pn"><b>Exists:</b> P6BP bottom switcher (Details, Trace Logic, Usage, Table, Gantt) and U04 inspector. <b>Missing:</b> Per-activity pDRAG × Vd value-impact tab and 1-click -1d acceleration dry-run card.</div></div>
+<img class="ch-status" src="./img/c-status.png" alt="Solvarium status bar" /></div>
+    </div>
+    <div class="aside">
+      <div class="card"><div class="lbl">What it must show</div><ul class="must"><li>[SDV18] Closed-by-default P6BP "Value &amp; pDRAG" bottom tab synced live to Gantt row clicks, showing DRAG, CI, pDRAG, Vd, ΔVi, and SDPM activity buffer hours.</li><li>[SDV19] U04 Right-Inspector VBP quick card with 1-click "Propose -1d Acceleration" staging a non-mutating What-If preview.</li></ul></div>
+      <div class="card"><div class="lbl">Motion</div><div class="motion"><div class="m"><span>Row Selection</span><span>Clicking a Gantt bar updates P6BP pDRAG × Vd metrics in &lt;16ms with zero layout jump.</span></div><div class="m"><span>Closed Default</span><span>Bottom pane stays closed on initial workspace load per panes-closed-by-default.md.</span></div><div class="m"><span>Reduce Motion</span><span>Cross-fade only (120ms); zero spring or slide.</span></div></div></div>
+      <div class="card"><div class="lbl">Stories</div><div class="st"><div class="sti"><span class="sid">SDV18</span><span class="src">VS-6</span><span class="stat partial">Partial</span></div><div class="stt">Optional Value &amp; pDRAG tab inside P6BP bottom switcher (closed by default).</div><div class="gap"><b>Exists:</b> P6BP hosts Details, Trace Logic, Usage, Activity Table, and Gantt tabs <b>Missing:</b> Dedicated Value &amp; pDRAG tab showing DRAG, CI, pDRAG, Vd, ΔVi, and SDPM buffer share</div><div class="tkt"><span><b>Location:</b> app/src/workspace/p6bp/</span><span><b>Does:</b> Show live activity VBP metrics when opened by user while staying closed on boot</span><span><b>Blocked by:</b> None</span><span><b>Accept:</b> Closed on boot; updates live on Gantt selection with 0 pageerrors.</span></div></div><div class="st"><div class="sti"><span class="sid">SDV19</span><span class="src">VS-6</span><span class="stat partial">Partial</span></div><div class="stt">U04 Right-Inspector VBP quick card with 1-click -1d Acceleration dry-run preview.</div><div class="gap"><b>Exists:</b> U04 inspects basic activity dates, float, and predecessors <b>Missing:</b> pDRAG × Vd value card and non-mutating -1d crash What-If trigger</div><div class="tkt"><span><b>Location:</b> app/src/workspace/shell/</span><span><b>Does:</b> Compute marginal value payoff and fork preview card on click</span><span><b>Blocked by:</b> None</span><span><b>Accept:</b> Clicking Test -1d Crash stages preview without mutating api.project().</span></div></div></div>
+      <div class="card"><div class="lbl">Where it lives</div><div class="where"><span><b>Bottom Panel:</b> app/src/workspace/p6bp/ (new Value &amp; pDRAG tab, closed by default)</span><span><b>Right Inspector:</b> app/src/workspace/shell/ (U04 VBP activity card)</span></div></div>
+      <div class="card"><div class="lbl">States</div><ul class="states"><li class="state" data-state="before"><b>Before (Closed Default)</b> · <b>Entry:</b> Open main Activity Gantt view (bottom pane closed by default) · <b>Data:</b> Riverside Depot (buildConstruction)</li><li class="state" data-state="after"><b>After · P6BP Value &amp; pDRAG</b> · <b>Entry:</b> Click View &gt; Bottom Panel &gt; select Value &amp; pDRAG tab &gt; click activity ACT-A on Gantt · <b>Data:</b> Solar VBP Golden / Riverside Depot</li><li class="state" data-state="inspector"><b>U04 Right Inspector Card</b> · <b>Entry:</b> Click U04 Right Inspector icon &gt; click activity ACT-A on Gantt · <b>Data:</b> Solar VBP Golden / Riverside Depot</li></ul></div>
+    </div>
+  </div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1640,"height":1860}}'>
+class Component extends DCLogic {
+  state = { v: 'after' };
+  renderVals() {
+    const v = this.state.v;
+    return {
+      is_before: v === 'before', go_before: () => this.setState({ v: 'before' }), disp_before: v === 'before' ? 'block' : 'none',
+      is_after: v === 'after', go_after: () => this.setState({ v: 'after' }), disp_after: v === 'after' ? 'block' : 'none',
+      is_inspector: v === 'inspector', go_inspector: () => this.setState({ v: 'inspector' }), disp_inspector: v === 'inspector' ? 'block' : 'none'
+    };
+  }
+}
+</script>
+</body>
+</html>

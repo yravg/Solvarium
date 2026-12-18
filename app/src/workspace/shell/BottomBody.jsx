@@ -36,6 +36,7 @@ import Feedback from '../p6bp/Feedback.jsx';
 import Expenses from '../p6bp/Expenses.jsx';
 import Risks from '../p6bp/Risks.jsx';
 import WpDocs from '../p6bp/WpDocs.jsx';
+import ValuePDrag from '../p6bp/ValuePDrag.jsx';
 import Hidden from '../p6bp/Hidden.jsx';
 import TraceLogicPane from '../p6bp/TraceLogicPane.jsx';
 import UsageProfilePane from '../p6bp/UsageProfilePane.jsx';
@@ -278,6 +279,7 @@ export default function BottomBody({ app, tab, runs, p6Mode }) {
   if (body === 'expenses') return activity(app, tab, <Expenses app={app} />);
   if (body === 'risks') return activity(app, tab, <Risks app={app} />);
   if (body === 'wpdocs') return activity(app, tab, <WpDocs app={app} />);
+  if (body === 'value') return activity(app, tab, <ValuePDrag app={app} />);
   if (body === 'tasks') return activity(app, tab, <Hidden app={app} kind="tasks" />);
   if (body === 'cmdocs') return activity(app, tab, <Hidden app={app} kind="cmdocs" />);
   if (body === 'problems') return <Problems app={app} />;

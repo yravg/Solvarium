@@ -678,6 +678,7 @@ export default function SimpleWorkbench({ app, v }) {
           onSendQuestion={handleSendQuestion}
           onApplyProposal={handleApplyProposal}
           onUndoProposal={handleUndoProposal}
+          onForkWhatIf={(msgId, prop) => { handleSaveSnapshot(); showToast(`Forked What-If: ${(prop && prop.title) || msgId}`); }}
           onPreviewDiff={(plan) => { app.simpleLevelPropose(plan.res, plan.now, app.span(plan.now)); setShowNewTab(false); bump(); }}
           onOpenSources={(ids, title) => setRefsPanel({ ids, title })}
         />}
