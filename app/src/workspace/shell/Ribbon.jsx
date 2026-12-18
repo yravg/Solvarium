@@ -541,16 +541,18 @@ export function Ribbon({ app, v, tabs, extra, m }) {
       }
     };
     sync();
+    const raf = typeof requestAnimationFrame !== 'undefined' ? requestAnimationFrame(sync) : 0;
     el.addEventListener('scroll', sync, { passive: true });
     el.addEventListener('wheel', onWheel, { passive: false });
     const ro = typeof ResizeObserver !== 'undefined' ? new ResizeObserver(sync) : null;
     if (ro) ro.observe(el);
     return () => {
+      if (raf && typeof cancelAnimationFrame !== 'undefined') cancelAnimationFrame(raf);
       el.removeEventListener('scroll', sync);
       el.removeEventListener('wheel', onWheel);
       if (ro) ro.disconnect();
     };
-  }, [gid, iconOnly, slim, bars.length]);
+  }, [gid, iconOnly, slim, bars.length, hdrP.mode]);
   const scrollRibbon = (dir) => {
     const el = ribbonRef.current;
     if (!el) return;

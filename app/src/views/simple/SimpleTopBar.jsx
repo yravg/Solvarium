@@ -1,4 +1,4 @@
-import React, { useRef, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { tr, useLocale } from '../../i18n/index.js';
 import { SIMPLE_DEMOS } from '../../data/demoEpciTi.js';
 import { SIMPLE_BLUEPRINTS, SIMPLE_WORKFLOWS } from '../../data/simpleBlueprints.js';
@@ -20,6 +20,15 @@ export default function SimpleTopBar({
   const [renaming, setRenaming] = useState(false);
   const [renameVal, setRenameVal] = useState(projectName);
   const fileRef = useRef(null);
+
+  useEffect(() => {
+    if (!pop) return undefined;
+    const onKey = (e) => { if (e.key === 'Escape') setPop(null); };
+    const onDown = (e) => { if (!e.target || !e.target.closest || !e.target.closest('.smw-pop, .smw-top')) setPop(null); };
+    document.addEventListener('keydown', onKey);
+    document.addEventListener('mousedown', onDown);
+    return () => { document.removeEventListener('keydown', onKey); document.removeEventListener('mousedown', onDown); };
+  }, [pop]);
 
   const togglePop = (name, e) => {
     if (pop === name) { setPop(null); return; }

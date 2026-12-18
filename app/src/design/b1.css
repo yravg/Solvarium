@@ -105,11 +105,11 @@ input[type="text"], input[type="search"], input[type="number"], input[type="date
 .ribbon .tbx, .ribbon .tbx[data-style] { border: 0; border-top: 0; border-radius: 0; background: transparent; padding: 0 4px; border-right: 1px solid var(--line); }
 .ribbon.icons .tbx .grip { opacity: .6; }
 .rb-scroll-wrap { position: relative; min-width: 0; }
-.rb-scroll-btn { position: absolute; top: 0; bottom: 0; z-index: 4; width: 26px; padding: 0; border: 0; display: grid; place-items: center; color: var(--muted); cursor: pointer; transition: color var(--dur-fast) ease; }
-.rb-scroll-btn:hover { color: var(--text); }
+.rb-scroll-btn { position: absolute; top: 0; bottom: 0; z-index: 4; width: 28px; padding: 0; border: 0; display: grid; place-items: center; color: var(--text); cursor: pointer; transition: color var(--dur-fast) ease, background var(--dur-fast) ease; }
+.rb-scroll-btn:hover { color: var(--accent-ink); }
 .rb-scroll-btn:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; }
-.rb-scroll-btn.left { left: 0; background: linear-gradient(to right, var(--panel) 58%, transparent); padding-right: 4px; }
-.rb-scroll-btn.right { right: 0; background: linear-gradient(to left, var(--panel) 58%, transparent); padding-left: 4px; }
+.rb-scroll-btn.left { left: 0; background: linear-gradient(to right, var(--panel) 72%, transparent); border-right: 1px solid var(--line); padding-right: 2px; }
+.rb-scroll-btn.right { right: 0; background: linear-gradient(to left, var(--panel) 72%, transparent); border-left: 1px solid var(--line); padding-left: 2px; }
 .ribbon:not(.icons) { height: auto; min-height: 98px; flex-wrap: nowrap; overflow-x: auto; overflow-y: hidden; overscroll-behavior-x: contain; padding-bottom: 3px; }
 .ribbon:not(.icons)::-webkit-scrollbar { height: 3px; }
 .ribbon:not(.icons)::-webkit-scrollbar-thumb { background: transparent; border: 0; border-radius: 3px; }

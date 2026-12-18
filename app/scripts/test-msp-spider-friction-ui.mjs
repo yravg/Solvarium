@@ -90,6 +90,26 @@ async function testSpider(browser) {
   const minBtn = page.locator('[data-testid="planner-checklist"] button').filter({ hasText: /–|Hide|×/ }).first();
   if (await minBtn.isVisible().catch(() => false)) await minBtn.click();
 
+  // SPF-04: Spider ribbon scroll-right affordance appears at 1440px when overflowing and scrolls smoothly
+  const rbScrollRight = page.locator('[data-testid="rb-scroll-right"]');
+  if (await rbScrollRight.isVisible().catch(() => false)) {
+    await rbScrollRight.click();
+    await page.waitForTimeout(350);
+    const sl = await page.evaluate(() => (document.querySelector('[data-testid="ribbon"]') || {}).scrollLeft || 0);
+    assert.ok(sl > 0, `Clicking rb-scroll-right must scroll ribbon horizontally, got scrollLeft=${sl}`);
+  }
+
+  // SPF-02: Hide empty trend panes toggle hides empty trendscen/trendmc while keeping EVA pane
+  if (await page.locator('[data-testid="gantt-diagrams"]').isVisible().catch(() => false)) {
+    await page.click('[data-testid="gantt-diagrams"]');
+    await page.waitForSelector('[data-testid="gantt-diagrams-hide-empty"]', { timeout: 5000 });
+    await page.click('[data-testid="gantt-diagrams-hide-empty"]');
+    await page.waitForTimeout(300);
+    await page.keyboard.press('Escape');
+    assert.equal(await page.locator('[data-testid="gantt-panel-eva"]').isVisible().catch(() => false), true, 'EVA pane must remain visible');
+    assert.equal(await page.locator('[data-testid="gantt-panel-trendmc"]').isVisible().catch(() => false), false, 'Empty MC trend pane must hide when toggle is checked');
+  }
+
   // SPF-01: Spider Calculation -> Resource constrained scheduling options -> Level now -> F44 header shows real hours & non-zero +wd delta
   await page.click('[data-testid="sp-menu-btn-calc"]');
   await page.waitForTimeout(250);
@@ -138,6 +158,20 @@ async function testSimpleDesktopAndMobile(browser) {
     const homeTxt = await page.textContent('[data-testid="simple-real"]');
     assert.match(homeTxt || '', /4 Clean-Room Industry Starter Blueprints/i, 'Beginner must land on Simple Home blueprints');
     if (SHOT_DIR) await page.screenshot({ path: `${SHOT_DIR}/03-simple-home-desktop.png` });
+
+    // SMF-03: Simple ? Help popover closes on Escape
+    await page.click('[data-testid="planner-help-trigger"]');
+    await page.waitForSelector('[data-testid="planner-help-pop"]', { timeout: 5000 }).catch(() => {});
+    const popBeforeEsc = await page.locator('.smw-pop').isVisible().catch(() => false);
+    assert.equal(popBeforeEsc, true, 'Simple ? Help popover must open on click');
+    await page.keyboard.press('Escape');
+    await page.waitForTimeout(200);
+    const popAfterEsc = await page.locator('.smw-pop').isVisible().catch(() => false);
+    assert.equal(popAfterEsc, false, 'Simple ? Help popover must close on Escape');
+
+    // SMF-05: Simple status bar hides full-mode technical jargon
+    assert.equal(await page.getAttribute('[data-testid="ws-status"]', 'data-simple'), '1', 'StatusBar must set data-simple="1" in Simple mode');
+    assert.equal(await page.locator('[data-testid="ws-status-playbooks"]').isVisible().catch(() => false), false, 'Simple status bar must hide playbooks path');
 
     // SMF-02: Switch to Gantt -> Overloads (0) matches Overloads 0 KPI
     await page.locator('[data-testid="simple-real"] [role="tab"], [data-testid="simple-real"] button').filter({ hasText: /^Gantt$/ }).first().click();
