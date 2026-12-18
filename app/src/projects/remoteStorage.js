@@ -50,9 +50,9 @@ export async function openRemoteStorage({ org, fetchImpl = globalThis.fetch, bas
     for (const rec of await r.json()) take(keyFor(kind, rec.id), rec);
   }
   const mine = recordOf(STORAGE_KEYS.sessions); // this user's own session list only, never the organisation's
-  if (mine) { const r = await call(url(...mine)); if (r.ok) take(STORAGE_KEYS.sessions, await r.json()); else if (r.status !== 404) throw unavailable(r); }
+  if (mine) { const r = await call(url(...mine) + '?optional=1'); if (r.ok) take(STORAGE_KEYS.sessions, await r.json()); else if (r.status !== 404) throw unavailable(r); }
   const prefsRec = recordOf(STORAGE_KEYS.layoutPrefs);
-  if (prefsRec) { const r = await call(url(...prefsRec)); if (r.ok) take(STORAGE_KEYS.layoutPrefs, await r.json()); else if (r.status !== 404) throw unavailable(r); }
+  if (prefsRec) { const r = await call(url(...prefsRec) + '?optional=1'); if (r.ok) take(STORAGE_KEYS.layoutPrefs, await r.json()); else if (r.status !== 404) throw unavailable(r); }
   let chain = Promise.resolve();
   const errors = [], refused = [], notices = [], open = new Map(); // open: key -> { from, mine, conflicts }, a save waiting for the planner's picks
   // `prior`: what the cache held before this write. HTTP 402 is the server's entitlement gate (the project has no plan
@@ -118,7 +118,7 @@ export async function openRemoteStorage({ org, fetchImpl = globalThis.fetch, bas
     /** Reads one record again after the writes so far (a colleague saved it); `at` = its revision, skipped when this browser wrote that one. */
     pull: (k, at) => (chain = chain.then(async () => {
       if (at && stamps.get(k) === at) return;
-      const r = await call(url(...recordOf(k))), rec = r.ok ? await r.json() : null;
+      const r = await call(url(...recordOf(k)) + '?optional=1'), rec = r.ok ? await r.json() : null;
       if (rec && typeof rec.data === 'string') { if (cache.get(k) === synced.get(k)) cache.set(k, rec.data); synced.set(k, rec.data); stamps.set(k, rec.updatedAt); } // a write still on its way keeps its text
     }).catch(() => {})),
     /** Resolves when every write so far has reached the server. */

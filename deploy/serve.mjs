@@ -256,7 +256,7 @@ export async function createApp(opts = {}) {
     const fail = (e) => { console.error('request failed:', req.method, pathname, e && e.message); if (!res.headersSent) sendJson(res, 500, { error: 'server error' }); else res.destroy(); };
     try {
       if (opts.hostPattern && !opts.hostPattern.test(req.headers.host || '')) return sendJson(res, 403, { error: 'bad host' }); // desktop: no DNS rebinding
-      if (pathname === '/healthz') return sendJson(res, 200, { ok: true, version: info.version, commit: info.commit });
+      if (pathname === '/healthz') return sendJson(res, 200, { ok: true, version: info.version, commit: info.commit, localCli: !!opts.cliApi });
       if (LOCAL_ONLY.test(pathname)) { // HOD OD-Q2: terminals and folder pickers run only on this computer; the desktop hands its own cliApi in
         if (opts.cliApi) return Promise.resolve(opts.cliApi(req, res, () => sendJson(res, 404, { error: 'not found' }))).catch(fail);
         return sendJson(res, 501, { error: 'local_only', detail: 'The CLI Terminal and folder picker run in Solvarium Desktop or on this computer (start.bat), not on a hosted server.' });

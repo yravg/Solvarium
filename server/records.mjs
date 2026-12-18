@@ -157,9 +157,15 @@ export function createRecords({ db, auth, now = () => Date.now(), publish = asyn
       if (q) { const needle = String(q).toLowerCase(); rows = rows.filter(r => r.data.toLowerCase().includes(needle)); }
       return rows.map(row);
     },
-    async get(user, orgId, kind, id) {
+    async get(user, orgId, kind, id, { optional = false } = {}) {
       const role = await member(user, orgId); kindOf(kind); ownSession(user, kind, id);
-      const r = (await scope(db, user, orgId, role)).show(await db.get('SELECT * FROM records WHERE account_id = ? AND kind = ? AND id = ?', Number(orgId), kind, String(id)));
+      const sc = await scope(db, user, orgId, role);
+      const raw = await db.get('SELECT * FROM records WHERE account_id = ? AND kind = ? AND id = ?', Number(orgId), kind, String(id));
+      if (!raw) {
+        if (!optional || ((kind === 'version' || kind === 'scenario') && !sc.canCut(id))) throw new HttpError(404, 'Not found.');
+        return { kind, id: String(id), project: null, data: null, updatedBy: null, updatedAt: null, missing: true };
+      }
+      const r = sc.show(raw);
       if (!r) throw new HttpError(404, 'Not found.');
       return row(r);
     },
@@ -258,7 +264,7 @@ export function recordRoutes(records) {
   const one = new RegExp(base + '\\/([\\w.:-]+)$');
   return [
     ['GET', new RegExp(base + '$'), ({ user, m, req }) => { const u = new URL(req.url, 'http://x'); return records.list(user, m[1], m[2], { project: u.searchParams.get('project'), q: u.searchParams.get('q') }); }, true],
-    ['GET', one, ({ user, m }) => records.get(user, m[1], m[2], m[3]), true],
+    ['GET', one, ({ user, m, req }) => records.get(user, m[1], m[2], m[3], { optional: new URL(req.url, 'http://x').searchParams.get('optional') === '1' }), true],
     ['PUT', one, ({ user, m, body }) => records.put(user, m[1], m[2], m[3], body), true],
     ['DELETE', one, ({ user, m }) => records.remove(user, m[1], m[2], m[3]), true],
     ['GET', /^\/api\/orgs\/([\w-]+)\/projects\/([\w-]+)\/access$/, ({ user, m }) => records.access(user, m[1], m[2]), true],

@@ -16,7 +16,7 @@
 | P2 #5: `Teams` (`teamchat`) empty "Coming soon" dead-end | done | `#116` (`2b4e52b05`) | Upgraded to `Preview` badge + working `Open Schedule Chat (Skedy)` (`F217`) and `Open Community` buttons; live Playwright verified click opens `F217` |
 | P2 #6: `F171` Add-ins `Research` card "Coming soon" label | done | `#116` (`2b4e52b05`) | Updated `ws.plgstore.coming_soon` to `Preview` / `Pratinjau`; `test-plg-store.mjs` 97/97 PASS |
 | P2 #7 & P3 #8: Reports `track R3` & BIM Studio `stage B3 (row BIM-xxx)` tooltip jargon | done | PR 3 | Replaced internal codes in `rpt.json` and `bim.json` with plain-English `Preview — planned for a future release`; `test-half-baked-p3.mjs` PASS |
-| P3 #9: Signed-in desk console noise (401 `/api/auth/me` on `/login`, 501 `/api/agents/cli`, 404 session record) | open | — | Backend follow-up in `engine-rs/crates/solvarium-server/` (low priority; documented in `docs/handoff/desk-signin.md`) |
+| P3 #9: Signed-in desk console noise (401 `/api/auth/me` on `/login`, 501 `/api/agents/cli`, 404 missing `session/u.<id>` / `setting/u.<id>` / `scenario/live.<cid>`) | done | `docs/handoff/desk-api-noise.md` | Rust + Node optional probe support (`x-solv-optional-auth: 1`, `?optional=1`), Node `/healthz` `localCli`, `account.js` & `remoteStorage.js` quiet probes; 0 console errors on `/login` and signed-in desk |
 
 ## Live Deployment Proof
 - Deployed to `https://solvarium.tail314bf8.ts.net/` via `/Users/ricodmarlon/.local/share/solvarium/bin/desk-update.sh`.

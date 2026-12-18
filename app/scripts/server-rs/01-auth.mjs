@@ -23,7 +23,9 @@ export default [
 
   // me, gate, Bearer
   { name: 'me: signed in', method: 'GET', path: '/api/auth/me', as: 'a', expect: 200 },
+  { name: 'me: signed in optional', method: 'GET', path: '/api/auth/me', as: 'a', headers: { 'x-solv-optional-auth': '1' }, expect: 200 },
   { name: 'me: no session', method: 'GET', path: '/api/auth/me', expect: 401 },
+  { name: 'me: no session optional', method: 'GET', path: '/api/auth/me', headers: { 'x-solv-optional-auth': '1' }, expect: 200 },
   { name: 'me: Bearer token', method: 'GET', path: '/api/auth/me', headers: { authorization: 'Bearer {session:a}' }, expect: 200 },
   { name: 'me: unknown Bearer token', method: 'GET', path: '/api/auth/me', headers: { authorization: 'Bearer abcdefabcdefabcdefabcdefabcdef' }, expect: 401 },
   { name: 'gate: signed in, not an admin', method: 'GET', path: '/api/auth/gate', as: 'a', expect: 200 },

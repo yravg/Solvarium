@@ -321,7 +321,10 @@ export function createApp({ db, mailer = memoryMailer(), now, appUrl, ai: aiOpts
       }
       res.secureCookie = secureFor(req, appUrl);
       const user = r.signedIn ? await auth.userFor(sessionOf(req)) : null;
-      if (r.signedIn && !user) return send(res, 401, { error: 'Sign in first.' });
+      if (r.signedIn && !user) {
+        if (req.method === 'GET' && path === '/api/auth/me' && String(req.headers['x-solv-optional-auth'] || '') === '1') return send(res, 200, { signedIn: false, user: null, orgs: [] });
+        return send(res, 401, { error: 'Sign in first.' });
+      }
       const body = body0 || (req.method === 'GET' ? {} : await bodyOf(req));
       const out = await webhooks.around({ method: req.method, path, body }, () => r.fn({ req, res, body, user, m: r.m, session: sessionOf(req) }));
       const w = req.method !== 'GET' && ORG_WRITE.exec(path);

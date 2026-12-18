@@ -408,6 +408,16 @@ async fn run(app: &App, req: Request<Body>, remote: Option<String>) -> Result<Re
         None
     };
     if route.signed_in && user.is_none() {
+        if method == "GET"
+            && path == "/api/auth/me"
+            && js::node_header(headers, "x-solv-optional-auth").as_deref() == Some("1")
+        {
+            return Ok(Reply {
+                status: 200,
+                body: Some(r#"{"signedIn":false,"user":null,"orgs":[]}"#.to_string()),
+                headers: vec![],
+            });
+        }
         return Ok(error(401, "Sign in first."));
     }
     let (body, raw_body) = match body0.filter(js::truthy) {
