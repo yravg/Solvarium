@@ -4,7 +4,7 @@
 - **Stage:** Spekin Stage 1–2 (Audit, Spec, Redundancy Matrix, `/spec-to-canvas` Design Boards, `canvas-states.json`, Disjoint Wave Plan)
 - **Branch:** `yravg/agent-hub-revamp-stage1`
 - **Owner Direction:** Automode — clean up Skedy's team personal-bot leakage, deliver Clausarium/Aside-grade easy local/cloud/Hermes model & agent setup, achieve clean-room OpenXER AI Agents parity (both Modern and Classic/P6 modes), and revamp/remove genuinely redundant or dead UI clutter without breaking any core scheduling features.
-- **Public-Repo Privacy Law:** `yravg/Solvarium` is a **PUBLIC** repository. Zero personal bots (`zedd`, `worker-1..5`, `grabber-bot`, `2nd-brain`, `suhu-pmt`), zero personal emails, zero OneDrive/contract paths, zero API keys, and zero third-party proprietary code/project files (`BUN4-16`, OpenXER/P6/Spider binaries) may appear in code, tests, docs, or canvas boards. All boards use synthetic sample data (`Helios Offshore Platform — Phase 2`, code `HLP-204`, Data Date `15-Oct-26`).
+- **Public-Repo Privacy Law:** `yravg/Solvarium` is a **PUBLIC** repository. Zero personal bots (`zedd`, `worker-1..5`, `grabber-bot`, `2nd-brain`, `suhu-pmt`), zero personal emails, zero OneDrive/contract paths, zero API keys, and zero third-party proprietary code/project files (client schedules, OpenXER/P6/Spider binaries) may appear in code, tests, docs, or canvas boards. All boards use synthetic sample data (`Helios Offshore Platform — Phase 2`, code `HLP-204`, Data Date `15-Oct-26`).
 
 ---
 

@@ -59,7 +59,8 @@ async function openApp(vp) {
   await pg.goto(BASE);
   await pg.waitForSelector(T('ws-status'), { timeout: 30000 });
   await pg.click(T('switcher'));
-  await pg.click(T('switch-construction'));
+  const demoRow = pg.locator('[data-testid="switch-cat-demo-riv"], [data-testid^="switch-cat-"]').first();
+  await demoRow.click();
   await pg.waitForTimeout(350);
   const skip = pg.locator('button:text-is("Skip onboarding")');
   if (await skip.count()) await skip.first().click().catch(() => {});

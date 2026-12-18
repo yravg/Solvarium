@@ -410,7 +410,7 @@ export function ProjectsDialogs({ pv }) {
 }
 
 // Header version strip next to the project pill: version select + Properties / Save / Export icons.
-export function VersionPicker({ pv }) {
+function VersionPicker({ pv }) {
   const ro = useViewOnly(); // F74 viewer mode
   const p = pv.activeProject, c = pv.activeCutoff;
   if (!p || !c) return null;
