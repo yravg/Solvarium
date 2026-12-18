@@ -33,14 +33,8 @@ export default function SimpleGanttTab({
     for (const o of (cpm && cpm.overloads) || []) {
       for (const id of (o.acts || o.activities || [])) s.add(id);
     }
-    if (!s.size && project && project.resources) {
-      const cap = Object.fromEntries(project.resources.map(r => [r.id, Number(r.cap || r.limit || 1)]));
-      for (const a of acts) {
-        for (const [rk, u] of Object.entries(a.req || {})) if (u > 0 && cap[rk] != null && u >= cap[rk] * 0.5) s.add(a.id);
-      }
-    }
     return s;
-  }, [cpm, project, acts]);
+  }, [cpm]);
 
   const counts = useMemo(() => {
     let crit = 0, over = 0, delayed = 0, w2 = 0, w4 = 0;

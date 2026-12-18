@@ -90,8 +90,9 @@ export default function SimpleWorkbench({ app, v }) {
   }, [toast]);
 
   const saved = useMemo(() => readJson(prefsKey, {}), [prefsKey]);
+  const isNarrow = typeof window !== 'undefined' && window.innerWidth < 768;
   const [chatW, setChatW] = useState(() => Number(saved.chatW) || 330);
-  const [chatCollapsed, setChatCollapsed] = useState(() => !!saved.chatCollapsed);
+  const [chatCollapsed, setChatCollapsed] = useState(() => (typeof saved.chatCollapsed === 'boolean' ? saved.chatCollapsed : isNarrow));
   const [pinnedTabs, setPinnedTabs] = useState(() => Array.isArray(saved.pinned) ? saved.pinned : ['gantt']);
   const [focusIds, setFocusIds] = useState([]);
   const [refsPanel, setRefsPanel] = useState(null);
@@ -100,15 +101,16 @@ export default function SimpleWorkbench({ app, v }) {
   const [chatBusy, setChatBusy] = useState(false);
   const [snapshots, setSnapshots] = useState(() => loadSnapshots(projKey));
   const [undoBanner, setUndoBanner] = useState('');
-  const [showHome, setShowHome] = useState(false);
+  const isBlankStub = ((app.project && app.project.activities) || []).length <= 3 && !app.project?.imported && !app.project?.spiderSource;
+  const [showHome, setShowHome] = useState(() => isBlankStub && !saved.visitedGantt);
   const [wizardPreset, setWizardPreset] = useState(null);
   const [whatIfMode, setWhatIfMode] = useState('recovery');
   const [whatIfTarget, setWhatIfTarget] = useState(null);
   const dragDepth = useRef(0);
 
   useEffect(() => {
-    writeJson(prefsKey, { chatW, chatCollapsed, pinned: pinnedTabs });
-  }, [prefsKey, chatW, chatCollapsed, pinnedTabs]);
+    writeJson(prefsKey, { chatW, chatCollapsed, pinned: pinnedTabs, visitedGantt: !showHome });
+  }, [prefsKey, chatW, chatCollapsed, pinnedTabs, showHome]);
 
   const hid = useMemberHidden(), pid = activeProjectId(app);
   const hideAi = isPartHidden('ai', pid, hid), hideRes = isPartHidden('resources', pid, hid), hideRep = isPartHidden('reports', pid, hid);

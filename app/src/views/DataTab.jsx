@@ -8,6 +8,7 @@ import { useBus } from '../workspace/components/useBus.js';
 import { sortRows } from '../workspace/logic/rowSort.js';
 import { useWsStrings } from '../workspace/strings.js';
 import { currentMode } from '../workspace/logic/modes.js';
+import { readPlannerOnboarding } from '../onboarding/plannerOnboarding.js';
 import { getPanels } from '../workspace/logic/panels.js';
 import { fmtDayISO } from '../workspace/logic/simpleProgress.js';
 import { Select, Table, Th } from '../design/ui';
@@ -74,7 +75,7 @@ export default function DataTab({ v, ctx, app }) {
   const P = getPanels();
   React.useSyncExternalStore(P.subscribe, P.version, P.version);
   const [presetPick, setPresetPick] = React.useState(null);
-  const colPreset = presetPick || (currentMode() === 'p6' ? 'p6' : 'pert');
+  const colPreset = presetPick || (readPlannerOnboarding().role === 'msp' ? 'p6' : (currentMode() === 'p6' ? 'p6' : 'pert'));
   const isP6Cols = colPreset === 'p6';
   const rawActs = (ctx && ctx.project && ctx.project.activities) || (app && app.project && app.project.activities) || [];
   const actById = React.useMemo(() => new Map(rawActs.map(x => [x.id, x])), [rawActs]);
