@@ -1,158 +1,84 @@
 {
-  "ws.bench.title": [
-    "Engine Benchmark",
-    "Tolok Ukur Mesin"
-  ],
-  "ws.bench.subtitle": [
-    "Measure CPM, resource levelling, XER parse, 1k/10k/35k Rust WASM ScaleArena vs JS oracle, SLV1 10-domain codec, and 6-format round-trip.",
-    "Ukur kecepatan CPM, perataan sumber daya, pembacaan XER, skala 1k/10k/35k Rust WASM vs JS, kodek SLV1 10-domain, dan 6 format."
-  ],
-  "ws.bench.run_all": [
-    "Run all suites",
-    "Jalankan semua"
-  ],
-  "ws.bench.running": [
-    "Running…",
-    "Berjalan…"
-  ],
-  "ws.bench.reset": [
-    "Reset",
-    "Atur ulang"
-  ],
-  "ws.bench.export_json": [
-    "Export JSON",
-    "Ekspor JSON"
-  ],
-  "ws.bench.copy_md": [
-    "Copy Markdown",
-    "Salin Markdown"
-  ],
-  "ws.bench.copied": [
-    "Copied to clipboard",
-    "Disalin ke papan klip"
-  ],
-  "ws.bench.runs": [
-    "Runs",
-    "Ulangan"
-  ],
-  "ws.bench.suite_all": [
-    "All suites",
-    "Semua paket"
-  ],
-  "ws.bench.run_suite": [
-    "Run suite",
-    "Jalankan paket"
-  ],
-  "ws.bench.kpi_cases": [
-    "Cases measured",
-    "Kasus diukur"
-  ],
-  "ws.bench.kpi_gate": [
-    "Baseline & budget gate",
-    "Gerbang dasar & batas"
-  ],
-  "ws.bench.kpi_scale": [
-    "10k / 35k WASM CPM",
-    "CPM WASM 10k / 35k"
-  ],
-  "ws.bench.kpi_parity": [
-    "Checksum & format parity",
-    "Paritas checksum & format"
-  ],
-  "ws.bench.kpi_elapsed": [
-    "Total elapsed",
-    "Total waktu"
-  ],
-  "ws.bench.kpi_baseline": [
-    "Committed baseline",
-    "Dasar tersimpan"
-  ],
-  "ws.bench.scale_title": [
-    "Rust WASM ScaleArena vs JS Reference (1k / 10k / 35k)",
-    "Rust WASM ScaleArena vs Referensi JS (1k / 10k / 35k)"
-  ],
-  "ws.bench.scale_sub": [
-    "Deterministic Mulberry32 DAG (seed 42) · Budgets: 10k < 150 ms, 35k < 600 ms · Bit-exact FNV-1a 64-bit checksum.",
-    "DAG Mulberry32 deterministik (seed 42) · Batas: 10k < 150 ms, 35k < 600 ms · Checksum FNV-1a 64-bit persis."
-  ],
-  "ws.bench.col_suite": [
-    "Suite",
-    "Paket"
-  ],
-  "ws.bench.col_case": [
-    "Benchmark case",
-    "Kasus uji"
-  ],
-  "ws.bench.col_size": [
-    "Fixture size",
-    "Ukuran data"
-  ],
-  "ws.bench.col_median": [
-    "Median (ms)",
-    "Median (ms)"
-  ],
-  "ws.bench.col_p95": [
-    "P95 (ms)",
-    "P95 (ms)"
-  ],
-  "ws.bench.col_throughput": [
-    "Throughput",
-    "Kecepatan"
-  ],
-  "ws.bench.col_baseline": [
-    "Baseline (ms)",
-    "Dasar (ms)"
-  ],
-  "ws.bench.col_delta": [
-    "Delta",
-    "Selisih"
-  ],
-  "ws.bench.col_status": [
-    "Status",
-    "Status"
-  ],
-  "ws.bench.col_scale": [
-    "Scale",
-    "Skala"
-  ],
-  "ws.bench.col_links": [
-    "Links",
-    "Relasi"
-  ],
-  "ws.bench.col_wasm_cpm": [
-    "WASM CPM (ms)",
-    "CPM WASM (ms)"
-  ],
-  "ws.bench.col_js_cpm": [
-    "JS Reference (ms)",
-    "Referensi JS (ms)"
-  ],
-  "ws.bench.col_speedup": [
-    "Speedup",
-    "Percepatan"
-  ],
-  "ws.bench.col_slv_rt": [
-    "SLV1 RT (ms)",
-    "RT SLV1 (ms)"
-  ],
-  "ws.bench.col_budget": [
-    "Budget",
-    "Batas"
-  ],
-  "ws.bench.col_parity": [
-    "Checksum parity",
-    "Paritas checksum"
-  ],
-  "ws.bench.idle": [
-    "Ready",
-    "Siap"
-  ],
-  "ws.bench.empty_hint": [
-    "Click \"Run all suites\" or pick any suite card below to measure JS + Rust WASM performance in this browser.",
-    "Klik \"Jalankan semua\" atau pilih kartu paket di bawah untuk mengukur performa JS + Rust WASM di peramban ini."
-  ],
-  "ws.bench.cli_hint": [
-    "Headless CLI reproduction:",
-    "Reproduksi CLI tanpa layar:"
-  ]
+  "en": {
+    "ws.bench.title": "Engine Benchmark",
+    "ws.bench.subtitle": "Measure CPM, resource levelling, XER parse, 1k/10k/35k Rust WASM ScaleArena vs JS oracle, SLV1 10-domain codec, and 6-format round-trip.",
+    "ws.bench.run_all": "Run all suites",
+    "ws.bench.running": "Running…",
+    "ws.bench.reset": "Reset",
+    "ws.bench.export_json": "Export JSON",
+    "ws.bench.copy_md": "Copy Markdown",
+    "ws.bench.copied": "Copied to clipboard",
+    "ws.bench.runs": "Runs",
+    "ws.bench.suite_all": "All suites",
+    "ws.bench.run_suite": "Run suite",
+    "ws.bench.kpi_cases": "Cases measured",
+    "ws.bench.kpi_gate": "Baseline & budget gate",
+    "ws.bench.kpi_scale": "10k / 35k WASM CPM",
+    "ws.bench.kpi_parity": "Checksum & format parity",
+    "ws.bench.kpi_elapsed": "Total elapsed",
+    "ws.bench.kpi_baseline": "Committed baseline",
+    "ws.bench.scale_title": "Rust WASM ScaleArena vs JS Reference (1k / 10k / 35k)",
+    "ws.bench.scale_sub": "Deterministic Mulberry32 DAG (seed 42) · Budgets: 10k < 150 ms, 35k < 600 ms · Bit-exact FNV-1a 64-bit checksum.",
+    "ws.bench.col_suite": "Suite",
+    "ws.bench.col_case": "Benchmark case",
+    "ws.bench.col_size": "Fixture size",
+    "ws.bench.col_median": "Median (ms)",
+    "ws.bench.col_p95": "P95 (ms)",
+    "ws.bench.col_throughput": "Throughput",
+    "ws.bench.col_baseline": "Baseline (ms)",
+    "ws.bench.col_delta": "Delta",
+    "ws.bench.col_status": "Status",
+    "ws.bench.col_scale": "Scale",
+    "ws.bench.col_links": "Links",
+    "ws.bench.col_wasm_cpm": "WASM CPM (ms)",
+    "ws.bench.col_js_cpm": "JS Reference (ms)",
+    "ws.bench.col_speedup": "Speedup",
+    "ws.bench.col_slv_rt": "SLV1 RT (ms)",
+    "ws.bench.col_budget": "Budget",
+    "ws.bench.col_parity": "Checksum parity",
+    "ws.bench.idle": "Ready",
+    "ws.bench.empty_hint": "Click \"Run all suites\" or pick any suite card below to measure JS + Rust WASM performance in this browser.",
+    "ws.bench.cli_hint": "Headless CLI reproduction:"
+  },
+  "id": {
+    "ws.bench.title": "Tolok Ukur Mesin",
+    "ws.bench.subtitle": "Ukur kecepatan CPM, perataan sumber daya, pembacaan XER, skala 1k/10k/35k Rust WASM vs JS, kodek SLV1 10-domain, dan 6 format.",
+    "ws.bench.run_all": "Jalankan semua",
+    "ws.bench.running": "Berjalan…",
+    "ws.bench.reset": "Atur ulang",
+    "ws.bench.export_json": "Ekspor JSON",
+    "ws.bench.copy_md": "Salin Markdown",
+    "ws.bench.copied": "Disalin ke papan klip",
+    "ws.bench.runs": "Ulangan",
+    "ws.bench.suite_all": "Semua paket",
+    "ws.bench.run_suite": "Jalankan paket",
+    "ws.bench.kpi_cases": "Kasus diukur",
+    "ws.bench.kpi_gate": "Gerbang dasar & batas",
+    "ws.bench.kpi_scale": "CPM WASM 10k / 35k",
+    "ws.bench.kpi_parity": "Paritas checksum & format",
+    "ws.bench.kpi_elapsed": "Total waktu",
+    "ws.bench.kpi_baseline": "Dasar tersimpan",
+    "ws.bench.scale_title": "Rust WASM ScaleArena vs Referensi JS (1k / 10k / 35k)",
+    "ws.bench.scale_sub": "DAG Mulberry32 deterministik (seed 42) · Batas: 10k < 150 ms, 35k < 600 ms · Checksum FNV-1a 64-bit persis.",
+    "ws.bench.col_suite": "Paket",
+    "ws.bench.col_case": "Kasus uji",
+    "ws.bench.col_size": "Ukuran data",
+    "ws.bench.col_median": "Median (ms)",
+    "ws.bench.col_p95": "P95 (ms)",
+    "ws.bench.col_throughput": "Kecepatan",
+    "ws.bench.col_baseline": "Dasar (ms)",
+    "ws.bench.col_delta": "Selisih",
+    "ws.bench.col_status": "Status",
+    "ws.bench.col_scale": "Skala",
+    "ws.bench.col_links": "Relasi",
+    "ws.bench.col_wasm_cpm": "CPM WASM (ms)",
+    "ws.bench.col_js_cpm": "Referensi JS (ms)",
+    "ws.bench.col_speedup": "Percepatan",
+    "ws.bench.col_slv_rt": "RT SLV1 (ms)",
+    "ws.bench.col_budget": "Batas",
+    "ws.bench.col_parity": "Paritas checksum",
+    "ws.bench.idle": "Siap",
+    "ws.bench.empty_hint": "Klik \"Jalankan semua\" atau pilih kartu paket di bawah untuk mengukur performa JS + Rust WASM di peramban ini.",
+    "ws.bench.cli_hint": "Reproduksi CLI tanpa layar:"
+  }
 }
