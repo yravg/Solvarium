@@ -764,6 +764,34 @@ fn list(t: &Tx<'_>, c: &Caller, kind: &str, project: Option<&str>, q: Option<&st
     Ok(format!("[{}]", items.join(",")))
 }
 
+fn get_rec_json(t: &Tx<'_>, c: &Caller, kind: &str, id: &str, optional: bool) -> R<String> {
+    let role = member(t, c)?;
+    kind_of(kind)?;
+    own_session(&c.user, kind, id)?;
+    let sc = scope(t, c, &role)?;
+    let r = t.get(ONE_SQL, &[c.onum(), text(kind), text(id)])?;
+    match r {
+        Some(r) => sc
+            .show(Rec::of(&r))?
+            .ok_or_else(|| http(404, "Not found."))?
+            .json(),
+        None => {
+            if !optional || ((kind == "version" || kind == "scenario") && !sc.can_cut(id)?) {
+                return Err(http(404, "Not found."));
+            }
+            Ok(js::object_raw(vec![
+                ("kind".into(), json!(kind).to_string()),
+                ("id".into(), json!(id).to_string()),
+                ("project".into(), "null".into()),
+                ("data".into(), "null".into()),
+                ("updatedBy".into(), "null".into()),
+                ("updatedAt".into(), "null".into()),
+                ("missing".into(), "true".into()),
+            ]))
+        }
+    }
+}
+
 fn get_rec(t: &Tx<'_>, c: &Caller, kind: &str, id: &str) -> R<Rec> {
     let role = member(t, c)?;
     kind_of(kind)?;
@@ -1120,6 +1148,7 @@ pub(crate) async fn answer(app: &App, op: Op, ctx: &Ctx, m: &[String]) -> Result
             .map(|(_, v)| v.clone())
     };
     let (project, q) = (first("project"), first("q"));
+    let optional = first("optional").as_deref() == Some("1");
     let body = if op == Op::Put {
         body_of(ctx)?
     } else {
@@ -1130,7 +1159,7 @@ pub(crate) async fn answer(app: &App, op: Op, ctx: &Ctx, m: &[String]) -> Result
         .db
         .call(move |t| match op {
             Op::List => Ok((list(t, &c, &a, project.as_deref(), q.as_deref())?, None)),
-            Op::Get => Ok((get_rec(t, &c, &a, &b)?.json()?, None)),
+            Op::Get => Ok((get_rec_json(t, &c, &a, &b, optional)?, None)),
             Op::Put => put(t, &c, &a, &b, &body),
             Op::Delete => remove(t, &c, &a, &b),
             Op::Access => Ok((access(t, &c, &a)?.0, None)),

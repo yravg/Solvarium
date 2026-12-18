@@ -153,6 +153,17 @@ try {
   ok(refused === 404, 'a member of Org B cannot open Org A storage (404, as if it did not exist)');
   const sB = await openRemoteStorage({ org: orgB, fetchImpl: as(bo) });
   ok((await createStore({ E, storage: sB, fetchText }).projects()).length === 0 && createSessions(sB).list().length === 0, 'Org B storage holds none of Org A projects or chats');
+  const httpErrors = [];
+  const spy = (session) => async (u, init = {}) => {
+    const r = await fetch(base + u, { ...init, headers: { ...(init.headers || {}), ...(session ? { authorization: 'Bearer ' + session } : {}) } });
+    if (r.status >= 400) httpErrors.push(r.status + ' ' + u);
+    return r;
+  };
+  const boId = (await call('GET', '/api/auth/me', null, bo)).body.user.id;
+  ok((await readAccount({ fetchImpl: spy(null) })).state === 'signed-out', 'signed-out readAccount stays quiet');
+  const quietStore = await openRemoteStorage({ org: orgB, fetchImpl: spy(bo), user: boId });
+  await quietStore.pull('airl.projects.v1.l.99');
+  ok(httpErrors.length === 0, 'optional auth/session/setting/live probes produce 0 HTTP 4xx/5xx errors' + (httpErrors.length ? ': ' + httpErrors.join(', ') : ''));
   ok((await call('GET', `/api/orgs/${orgB}/records/project?q=${encodeURIComponent(demo.name)}`, null, bo)).body.length === 0, 'searching Org B for the Org A project name finds nothing');
 } finally {
   await new Promise(r => srv.close(r));

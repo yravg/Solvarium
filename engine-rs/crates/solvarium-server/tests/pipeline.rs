@@ -183,6 +183,21 @@ async fn not_found_method_not_allowed_sign_in_first() {
     )
     .await;
     assert_eq!(bearer.status, 401);
+    let opt_me = call(
+        &app,
+        "GET",
+        "/api/auth/me",
+        &[("x-solv-optional-auth", "1")],
+        vec![],
+    )
+    .await;
+    assert_eq!(
+        (opt_me.status, opt_me.body.as_str()),
+        (200, r#"{"signedIn":false,"user":null,"orgs":[]}"#)
+    );
+    let cli = call(&app, "GET", "/api/agents/cli", &[], vec![]).await;
+    assert_eq!(cli.status, 501);
+    assert!(cli.body.contains(r#""error":"local_only""#));
 }
 
 #[tokio::test]

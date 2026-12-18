@@ -49,14 +49,14 @@ export async function readAccount({ embed = false, fetchImpl = globalThis.fetch 
   }
   const run = (async () => {
     try {
-      const r = await fetchImpl('/api/auth/me', { credentials: 'same-origin' });
+      const r = await fetchImpl('/api/auth/me', { credentials: 'same-origin', headers: { 'x-solv-optional-auth': '1' } });
       const data = await r.json().catch(() => null);
       if (r.ok && data && data.user) {
         const res = { state: 'signed-in', me: data };
         if (useShared) { authCache = res; authCacheAt = Date.now(); authBackoffMs = AUTH_BACKOFF_MIN; authBackoffUntil = 0; }
         return res;
       }
-      if (r.status === 401 && data) {
+      if ((r.ok && data && data.signedIn === false) || (r.status === 401 && data)) {
         const res = { state: 'signed-out', me: null };
         if (useShared) { authCache = res; authCacheAt = Date.now(); authBackoffMs = AUTH_BACKOFF_MIN; authBackoffUntil = 0; }
         return res;
