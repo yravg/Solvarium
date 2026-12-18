@@ -37,6 +37,9 @@ window.SOLV_I18N = {
     'nav.menu': 'Menu',
 
     'cta.tryBrowser': 'Coba di Browser (Tanpa Pasang)',
+    'cta.tryDemo': 'Coba Demo',
+    'cta.gettingStarted': 'Mulai Cepat',
+    'cta.howToGuides': 'Panduan Langkah-demi-Langkah',
     'cta.dlWin': 'Unduh untuk Windows 10/11',
     'cta.dlWinDesk': 'Aplikasi Desktop',
     'cta.dlWinZip': 'ZIP Portabel',

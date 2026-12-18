@@ -11,6 +11,7 @@ import { bus } from '../components/useBus.js';
 import { lockOf } from '../logic/editions.js';
 import { recentExports } from '../../analysis/reports/manifest.js';
 import { bestEffort } from '../../util/safe.js';
+import { readSolvKey } from '../../util/storageMigrate.js';
 import { isDemoGalleryProject } from '../../projects/store.js';
 import * as NM from '../logic/navMode.js';
 
@@ -23,8 +24,8 @@ export default function SpiderTree({ app, tabs }) {
   const [shut, setShut] = React.useState({}), [failed, setFailed] = React.useState({}), [hidden, setHidden] = React.useState([]), [busy, setBusy] = React.useState('');
   const keyed = React.useRef(false), root = React.useRef(null);
   // width of the object list: drag the splitter or press Left / Right on it; kept per browser
-  const [lw, setLw] = React.useState(() => { try { return clampW(+localStorage.getItem('schedmate.navtree.w') || 250); } catch { return 250; } });
-  React.useEffect(() => { try { localStorage.setItem('schedmate.navtree.w', String(lw)); } catch (e) { bestEffort('storage blocked: the tree width holds for the session')(e); } }, [lw]);
+  const [lw, setLw] = React.useState(() => { try { return clampW(+readSolvKey('solv.navtree.w', 'schedmate.navtree.w') || 250); } catch { return 250; } });
+  React.useEffect(() => { try { localStorage.setItem('solv.navtree.w', String(lw)); } catch (e) { bestEffort('storage blocked: the tree width holds for the session')(e); } }, [lw]);
   const splitDrag = (e) => {
     const x0 = e.clientX, w0 = lw;
     const mv = (m) => setLw(clampW(w0 + m.clientX - x0)), up = () => { window.removeEventListener('pointermove', mv); window.removeEventListener('pointerup', up); };

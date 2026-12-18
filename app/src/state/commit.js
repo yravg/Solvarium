@@ -66,7 +66,7 @@ export function commitEdit(app, label, project, opts = {}) {
     !hadSpiderPlan && !!(app.leveled && app.leveled.ok) ? ' · ' + tr('ws.sv.level_dropped') : '';
   if (opts.toast !== false && cpm) {
     const before = app._undo ? app._undo.before : '';
-    app.toastUndo((opts.toast ? call(opts.toast, cpm, before) : label + ' · ' + before + ' → ' + (wd ? cpm.makespanWd : cpm.makespan) + ' ' + (wd ? 'wd' : 'd')) + caution + dropped);
+    app.toastUndo((opts.toast ? call(opts.toast, cpm, before) : label + ' · ' + before + ' → ' + (wd ? cpm.makespanWd : cpm.makespan) + ' ' + (wd ? 'working days' : 'calendar days')) + caution + dropped);
   }
   const plan = { project: opts.sync === false ? project : app.spiderSyncEdit(project), leveled: null, levelEvents: null };
   const warnings = check.warnings.filter(w => w.code !== 'horizon'), plain = { ...check, warnings, nWarnings: check.nWarnings - (check.warnings.length - warnings.length) };

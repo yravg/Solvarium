@@ -31,7 +31,7 @@
 		}
 	}
 
-	@open path /site /site/* /docs /docs/* /demo /demo/* /login /login/ /changelog /changelog/ /assets/* /fonts/* /favicon.svg /healthz /uploads/solvarium-demo/* /uploads/demo-files/solvarium-p6/* /uploads/demo-files/model/* /uploads/alice-examples/* /samples/*
+	@open path /site /site/* /docs /docs/* /help /help/ /howto /howto/ /demo /demo/* /login /login/ /changelog /changelog/ /assets/* /fonts/* /favicon.svg /healthz /uploads/solvarium-demo/* /uploads/demo-files/solvarium-p6/* /uploads/demo-files/model/* /uploads/alice-examples/* /samples/*
 	handle @open {
 		reverse_proxy app:33033 {
 			lb_try_duration 20s

@@ -60,7 +60,7 @@ const DEMO_TRACE = {
 };
 const DEMO_CHAT = [{ get q() { return tr('reports.what_is_the_p80_finish'); } }, { get q() { return tr('reports.crash_to_least_cost'); } }];
 const pctS = (x) => (x == null ? tr('reports.not_run') : Math.round(x * 100) + '%');
-const wdS = (x) => (x == null ? '—' : x + ' wd');
+const wdS = (x) => (x == null ? '—' : x + ' working days');
 const bag = (ctx) => ctx.an.reports || {};
 // The model rewrite of the drafted narrative, while it still matches the schedule it was made from; else null.
 const rewriteOf = (b, R) => (b.rewrite && b.rewrite.cid === (R.cid || null) && R.nar && b.rewrite.src === JSON.stringify(R.nar) ? b.rewrite : null);

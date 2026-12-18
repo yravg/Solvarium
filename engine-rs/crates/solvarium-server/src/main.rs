@@ -402,6 +402,30 @@ async fn handle_static_request(
         );
     }
 
+    if matches!(pathname.as_str(), "/help" | "/help/" | "/howto" | "/howto/") {
+        let has_session = headers
+            .get(axum::http::header::COOKIE)
+            .and_then(|v| v.to_str().ok())
+            .map(|c| {
+                let prefix = format!("{}=", solvarium_server::session::COOKIE);
+                c.split(';').any(|p| {
+                    p.trim()
+                        .strip_prefix(&prefix)
+                        .map(|v| !v.trim().is_empty())
+                        .unwrap_or(false)
+                })
+            })
+            .unwrap_or(false);
+        let dest = if has_session { "/?r=220" } else { "/docs/" };
+        let mut res = Response::new(Body::empty());
+        *res.status_mut() = StatusCode::FOUND;
+        res.headers_mut().insert(
+            axum::http::HeaderName::from_static("location"),
+            axum::http::HeaderValue::from_static(dest),
+        );
+        return res;
+    }
+
     if pathname == "/docs" || pathname.starts_with("/docs/") {
         if let Some(docs_dir) = st.docs_dir.as_deref() {
             let sub = pathname.strip_prefix("/docs").unwrap_or("");

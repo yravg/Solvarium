@@ -3,8 +3,9 @@
 import { useSyncExternalStore } from 'react';
 import { SPIDER_GROUPS, projectLaunchers } from './navMode.js';
 import { bestEffort } from '../../util/safe.js';
+import { readSolvKey } from '../../util/storageMigrate.js';
 
-const KEY = 'schedmate.favs';
+const KEY = 'solv.favs', OLD_KEY = 'schedmate.favs';
 const store = () => { try { return typeof localStorage !== 'undefined' ? localStorage : null; } catch { return null; } };
 const EXTRA = [{ type: 'win', id: 'F75', lk: 'portfolio', icon: 'portfolio' }, { type: 'win', id: 'F78', lk: 'pexp', icon: 'pexp' }, { type: 'win', id: 'F36', lk: 'compare', icon: 'compare' }];
 const LAUNCHERS = [...SPIDER_GROUPS.flatMap(([, items]) => items), ...EXTRA];
@@ -70,7 +71,7 @@ const clean = (o) => {
   const mine = Array.isArray(o && o.mine) ? o.mine.filter(t => t && typeof t.id === 'string').map(t => ({ id: t.id, name: String(t.name || '').slice(0, 60), items: strs(t.items) })).slice(0, 40) : [];
   return { left: typeof (o && o.left) === 'string' ? o.left : 'spider', edits, mine, quick: typeof (o && o.quick) === 'string' ? o.quick : null, quickEdits, names: !!(o && o.names), off: !!(o && o.off) };
 };
-export function readFavs(st = store()) { try { return clean(JSON.parse(st.getItem(KEY) || 'null') || EMPTY); } catch { return clean(EMPTY); } }
+export function readFavs(st = store()) { try { return clean(JSON.parse(readSolvKey(KEY, OLD_KEY, st) || 'null') || EMPTY); } catch { return clean(EMPTY); } }
 let cur = null;
 const subs = new Set();
 const snap = () => cur || (cur = readFavs());

@@ -44,9 +44,9 @@ export default function PortfolioDash({ rows, shown, real, busy, onRefresh, onFu
       <div style={{ display: 'flex', gap: 10 }} data-testid="portfolio-tiles">
         <Tile testid="pd-projects" label={tr('projects.projects')} v={S.count} sub={S.bad ? tr('projects.pd_could_not_read', { n: S.bad }) : tr('projects.pd_all_read')} />
         <Tile testid="pd-health" label={tr('projects.pd_average_health')} v={S.avg == null ? '—' : S.avg} sub={S.avg == null ? '—' : S.down ? '↘ ' + tr('projects.pd_down_on_previous', { n: S.down }) : tr('projects.pd_none_down')} />
-        <Tile testid="pd-slip" label={tr('projects.pd_worst_slip')} v={S.worst ? sign(S.worst.n) + ' wd' : '—'} sub={S.worst ? S.worst.name : '—'} />
+        <Tile testid="pd-slip" label={tr('projects.pd_worst_slip')} v={S.worst ? sign(S.worst.n) + ' working days' : '—'} sub={S.worst ? S.worst.name : '—'} />
         <Tile testid="pd-p80" label={tr('projects.pd_latest_p80')} v={S.p80 || '—'} sub={tr('projects.pd_simulated_of', { k: S.simulated, n: S.ofN })} />
-        <Tile testid="pd-exposure" label={tr('projects.pd_total_exposure')} v={S.exposure == null ? '—' : S.exposure + ' wd'} sub={tr('projects.pd_simulated_only')} />
+        <Tile testid="pd-exposure" label={tr('projects.pd_total_exposure')} v={S.exposure == null ? '—' : S.exposure + ' working days'} sub={tr('projects.pd_simulated_only')} />
       </div>
       <div style={{ display: 'grid', gridTemplateColumns: 'minmax(0, 1fr) 360px', gap: 10, alignItems: 'start' }}>
         <div className="panel" style={{ display: 'flex', flexDirection: 'column', overflow: 'hidden' }}>

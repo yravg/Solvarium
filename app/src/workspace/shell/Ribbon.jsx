@@ -193,11 +193,11 @@ export function MetaBar({ app, v }) {
   return (
     <div className="hdr-meta">
       <StartDate v={v} />
-      <span className="st tchip" data-testid="hdr-status" title={v.refChip || v.engineStatus}>
+      <span className="st tchip" data-testid="hdr-status" title={[v.refChip || v.engineStatus, tr('ws.kpi.stages_tip')].filter(Boolean).join(' — ')}>
         {v.statusText}
         {v.stages.length > 1 ? (
-          <span className="stages" data-testid="stages">
-            {v.stages.slice(1).map(g => <React.Fragment key={g.key}><span className="arr">{'·'}</span><span className={g.on ? 'on' : g.done ? 'done' : ''}>{g.label}</span></React.Fragment>)}
+          <span className="stages" data-testid="stages" title={tr('ws.kpi.stages_tip')}>
+            {v.stages.slice(1).map(g => <React.Fragment key={g.key}><span className="arr">{'·'}</span><span className={g.on ? 'on' : g.done ? 'done' : ''} title={g.key === 's1' ? tr('ws.kpi.stage_leveled_tip') : g.key === 's2' ? tr('ws.kpi.stage_optimized_tip') : tr('ws.kpi.stage_cpm_tip')}>{g.label}</span></React.Fragment>)}
           </span>
         ) : null}
       </span>

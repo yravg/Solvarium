@@ -304,6 +304,12 @@ export async function createApp(opts = {}) {
         const sub = pathname.slice('/site'.length) || '/';
         return serveStatic(req, res, sub === '/' ? '/index.html' : sub, siteDir, { spaFallback: false, customCsp: PUBLIC_SITE_CSP }).catch(fail);
       }
+      if (pathname === '/help' || pathname === '/help/' || pathname === '/howto' || pathname === '/howto/') {
+        const cookie = String(req.headers.cookie || '');
+        const hasSession = /(?:^|;\s*)sm_session=([^;]+)/.test(cookie);
+        res.writeHead(302, { Location: hasSession ? '/?r=220' : '/docs/' });
+        return res.end();
+      }
       if (pathname === '/docs' || pathname.startsWith('/docs/')) {
         if (!docsDir) return sendJson(res, 404, { error: 'docs directory not found' });
         const sub = pathname.slice('/docs'.length) || '/';

@@ -27,6 +27,7 @@
     "ws.sv.restored_kept": "Restored as {label}. The state you left is kept in Recent saves.",
     "ws.sv.st_saved": "Saved {t}",
     "ws.sv.st_never": "Not saved yet",
+    "ws.sv.st_never_tip": "Not saved yet — edits live in this browser session only. Click Save to store a version in Projects.",
     "ws.sv.st_auto": "autosaved {t}",
     "ws.sv.st_auto_off": "autosave off",
     "ws.sv.st_unsaved": "{n} unsaved edits",

@@ -10,6 +10,8 @@ import AccountMenu from './AccountMenu.jsx';
 import ProjectSwitcher from './ProjectSwitcher.jsx';
 import HelpDot from '../help/HelpDot.jsx';
 import { openHelp } from '../help/open.js';
+import { openGlossaryDrawer } from '../help/plannerGlossaryCore.js';
+import { reopenPlannerWelcome, setChecklistOpen, startGuidedTour } from '../onboarding/plannerOnboarding.js';
 import { tr, addStrings, useLocale } from '../i18n/index.js';
 import deckStrings from '../i18n/ws/deck.json' with { type: 'json' };
 import './header-deck.css';
@@ -136,6 +138,33 @@ function ModelReadout({ c, onSetup, short, narrow }) {
             <div style={{ fontSize: 10.5, opacity: .7, lineHeight: 1.4 }}>{tr('modelsetuptab.readout_hint')}</div>
           </div>
           <button type="button" className="export-item" data-testid="model-readout-setup" onClick={() => { setOpen(false); onSetup(); }}>{tr('modelsetuptab.open_setup')}</button>
+        </div>
+      ) : null}
+    </div>
+  );
+}
+
+function HelpMenu({ app, compact }) {
+  const [open, setOpen] = useState(false);
+  const root = React.useRef(null), btn = React.useRef(null);
+  React.useEffect(() => open ? dismissOn(document, (t) => !!(root.current && root.current.contains(t)), (why) => { setOpen(false); if (why === 'esc' && btn.current) btn.current.focus(); }) : undefined, [open]);
+  const pick = (fn) => () => { setOpen(false); if (fn) fn(); };
+  const tourId = app && app.state && app.state.tab === 'gantt' ? 'gantt' : app && app.state && app.state.tab === 'data' ? 'data' : 'home';
+  return (
+    <div ref={root} style={{ position: 'relative' }}>
+      <button ref={btn} type="button" onClick={() => setOpen(o => !o)} className={compact ? 'btn hdr-help-btn' : 'btn ghost'} data-testid="help-link" aria-haspopup="menu" aria-expanded={open ? 'true' : 'false'} title={tr('help.help_link_title')} aria-label={tr('help.help')}>
+        <G n="help" s={14} /><span className="hdr-lbl">{tr('help.help')}</span>
+      </button>
+      {open ? (
+        <div className="export-menu" role="menu" aria-label={tr('help.help')} data-testid="hdr-help-menu" style={{ width: 248 }}>
+          <div className="menu-hd">{tr('help.help')}</div>
+          {app && app.wsOpen ? <button type="button" role="menuitem" className="export-item" data-testid="hdr-help-f220" onClick={pick(() => app.wsOpen('F220'))}>How-to Center (F220)</button> : null}
+          <button type="button" role="menuitem" className="export-item" data-testid="hdr-help-glossary" onClick={pick(() => openGlossaryDrawer())}>P6 / MS Project / Spider Glossary</button>
+          <button type="button" role="menuitem" className="export-item" data-testid="hdr-help-checklist" onClick={pick(() => setChecklistOpen(true))}>Start here checklist</button>
+          <button type="button" role="menuitem" className="export-item" data-testid="hdr-help-tour" onClick={pick(() => startGuidedTour(tourId))}>Start guided tour</button>
+          <button type="button" role="menuitem" className="export-item" data-testid="hdr-help-welcome" onClick={pick(() => reopenPlannerWelcome())}>Welcome &amp; background picker</button>
+          <button type="button" role="menuitem" className="export-item" data-testid="hdr-help-centre" onClick={pick(() => openHelp('help'))}>Help centre &amp; release notes</button>
+          <a role="menuitem" className="export-item" data-testid="hdr-help-docs" href="/docs/" target="_blank" rel="noopener noreferrer" onClick={() => setOpen(false)}>Full documentation (/docs)</a>
         </div>
       ) : null}
     </div>
@@ -285,7 +314,7 @@ export default function Header({ v, pv, app }) {
             <button onClick={v.onMoreToggle} title={tr('ws.a11y.more')} aria-label={tr('ws.a11y.more')} aria-expanded={v.moreOpen ? 'true' : 'false'} data-testid="more-toggle" className={'btn ghost' + (v.moreOpen ? ' on' : '')}><G n="more" s={14} /></button>
             {v.moreOpen ? <Menu items={v.moreItems} testid="more" /> : null}
           </div>
-          <button type="button" onClick={() => openHelp('help')} className="btn ghost" data-testid="help-link" title={tr('help.help_link_title')}>{tr('help.help')}</button>
+          <HelpMenu app={app} />
           {hideAi ? null : <ModelReadout c={v.agChat} onSetup={v.onAgOpenModels} narrow={narrow} />}
           <SettingsMenu app={app} hideAi={hideAi} />
           <AccountMenu app={app} />
@@ -407,12 +436,12 @@ function GroupedHeader({ v, pv, app, ro, tabMap, width, narrow, hideAi, hideExpo
               <button onClick={v.onMoreToggle} title={tr('ws.a11y.more')} data-testid="more-toggle" className={'btn icon' + (v.moreOpen ? ' on' : '')} aria-label={tr('ws.a11y.more')} aria-expanded={v.moreOpen ? 'true' : 'false'}><G n="more" s={14} /></button>
               {v.moreOpen ? <Menu items={v.moreItems} testid="more" /> : null}
             </div>
-            <button type="button" onClick={() => openHelp('help')} className="btn icon" data-testid="help-link" title={tr('help.help_link_title')} aria-label={tr('help.help')}><G n="help" s={14} /></button>
             <span className="hdr-sep" aria-hidden="true" />
             {hideAi ? null : <ModelReadout c={v.agChat} onSetup={v.onAgOpenModels} short narrow={narrow} />}
             <SettingsMenu app={app} hideAi={hideAi} />
           </div>
           <span className="hdr-sep" aria-hidden="true" />
+          <HelpMenu app={app} compact />
           <AccountMenu app={app} />
           <ChromeToggles where="row" />
           <WinControls />

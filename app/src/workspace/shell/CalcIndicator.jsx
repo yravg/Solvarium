@@ -43,10 +43,14 @@ export default function CalcIndicator({ app }) {
         <button type="button" className="it lnk" data-testid="ws-sb-calc" data-state="edited" style={{ border: 0, background: 'none', font: 'inherit', color: 'inherit', cursor: 'pointer' }} title={tr('ws.sb.calc_edited_title')} onClick={run}>
           <i className="dot dirty" />{tr('ws.sb.calc_edited')}
         </button>
-      ) : (
+      ) : m.last ? (
         <span className="it" data-testid="ws-sb-calc" data-state="idle" title={tr('ws.sb.calc_idle_title')}>
-          <i className="dot" />{m.last ? (m.last.finish ? tr('ws.sb.calc_idle_finish', { time: hm(m.last.at), finish: m.last.finish }) : tr('ws.sb.calc_idle', { time: hms(m.last.at), kind: kindText(m.last), ms: m.last.ms == null ? '' : ' ' + m.last.ms + ' ms', n: num(m.last.n) })) : tr('ws.sb.calc_none')}
+          <i className="dot" />{m.last.finish ? tr('ws.sb.calc_idle_finish', { time: hm(m.last.at), finish: m.last.finish }) : tr('ws.sb.calc_idle', { time: hms(m.last.at), kind: kindText(m.last), ms: m.last.ms == null ? '' : ' ' + m.last.ms + ' ms', n: num(m.last.n) })}
         </span>
+      ) : (
+        <button type="button" className="it lnk" data-testid="ws-sb-calc" data-state="idle" style={{ border: 0, background: 'none', fontFamily: 'inherit', fontSize: 'inherit', color: 'inherit', cursor: 'pointer' }} title={tr('ws.sb.calc_none_title')} onClick={run}>
+          <i className="dot" />{tr('ws.sb.calc_none')}
+        </button>
       )}
       <button type="button" className="it lnk" data-testid="ws-sb-auto" aria-pressed={auto} title={tr('ws.sb.calc_auto_title')} style={{ border: 0, background: 'none', font: 'inherit', color: 'inherit', cursor: 'pointer', opacity: auto ? 1 : 0.6 }} onClick={toggle}>
         {tr('ws.sb.calc_auto')} {auto ? tr('ws.sb.calc_on') : tr('ws.sb.calc_off')}

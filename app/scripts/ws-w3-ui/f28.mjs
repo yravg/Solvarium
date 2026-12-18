@@ -27,7 +27,7 @@ export default async function f28(h) {
   await pg.keyboard.press('Control+k');
   await pg.fill(T('wq-palette-input'), 'cpm');
   await pg.keyboard.press('Enter');
-  await pg.waitForFunction(() => /CPM calculated/.test(document.body.innerText));
+  await pg.waitForFunction(() => /Schedule calculated|CPM calculated/.test(document.body.innerText));
   ok(true, 'Enter runs Calculate CPM from the palette');
 
   await pg.keyboard.press('Control+k');
@@ -107,7 +107,7 @@ export default async function f28(h) {
 
   const before = await h.makespan();
   await pg.keyboard.press('F9');
-  await pg.waitForFunction(() => /CPM calculated/.test(document.body.innerText));
+  await pg.waitForFunction(() => /Schedule calculated|CPM calculated/.test(document.body.innerText));
   ok(true, 'F9 recalculates CPM');
   await pg.keyboard.press('Control+F8');
   await pg.waitForFunction(() => window.__wsApp.state.gantt && window.__wsApp.state.gantt.view === 'res');
