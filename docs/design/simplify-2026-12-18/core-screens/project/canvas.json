@@ -1,0 +1,64 @@
+{
+  "version": 3,
+  "title": "Solvarium — Core Planner Screens Polish (2026-12-18)",
+  "launch": {
+    "view": "canvas"
+  },
+  "order": [
+    "Main.dc.html",
+    "S01-gantt-toolbar-and-status.dc.html",
+    "S02-data-table-and-toolbar.dc.html",
+    "S03-activity-inspector.dc.html",
+    "S04-unified-status-and-mobile.dc.html",
+    "S05-report-and-ribbon-clarity.dc.html"
+  ],
+  "boards": {
+    "Main.dc.html": {
+      "x": 0,
+      "y": 0,
+      "w": 1640,
+      "h": 720,
+      "title": "Cover & Option Comparison"
+    },
+    "S01-gantt-toolbar-and-status.dc.html": {
+      "x": 0,
+      "y": 840,
+      "w": 1640,
+      "h": 1200,
+      "title": "S01 Gantt Toolbar & Status",
+      "is_interactive": true
+    },
+    "S02-data-table-and-toolbar.dc.html": {
+      "x": 1720,
+      "y": 840,
+      "w": 1640,
+      "h": 1200,
+      "title": "S02 Activity Table (Data Tab)",
+      "is_interactive": true
+    },
+    "S03-activity-inspector.dc.html": {
+      "x": 3440,
+      "y": 840,
+      "w": 1640,
+      "h": 1200,
+      "title": "S03 Activity Inspector",
+      "is_interactive": true
+    },
+    "S04-unified-status-and-mobile.dc.html": {
+      "x": 5160,
+      "y": 840,
+      "w": 1640,
+      "h": 1050,
+      "title": "S04 Status Bar & Mobile",
+      "is_interactive": true
+    },
+    "S05-report-and-ribbon-clarity.dc.html": {
+      "x": 0,
+      "y": 2160,
+      "w": 1640,
+      "h": 1120,
+      "title": "S05 Report Fold (S5) & Ribbon Clarity (S6)",
+      "is_interactive": true
+    }
+  }
+}

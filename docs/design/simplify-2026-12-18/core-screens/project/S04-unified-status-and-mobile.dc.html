@@ -1,0 +1,305 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width,initial-scale=1" />
+<title>S04 · Unified Status Bar & Mobile (390×844) Core Screens — Solvarium Core Screens</title>
+<style>
+:root {
+  --surface: #FFFFFF;
+  --panel: #F8F8F8;
+  --card: #F5F5F5;
+  --line: #E5E5E5;
+  --line-2: #D4D4D4;
+  --text: #171717;
+  --text-2: #404040;
+  --muted: #636363;
+  --accent: #0A7473;
+  --accent-soft: #E6F4F4;
+  --accent-ink: #085A59;
+  --bad: #DC2626;
+  --bad-ink: #B91C1C;
+  --bad-soft: #FEF2F2;
+  --warn-bg: #FEF9C3;
+  --warn-bd: #CA8A04;
+  --warn-ink: #854D0E;
+  --part-bg: #FFEDD5;
+  --part-bd: #D97706;
+  --part-ink: #9A3412;
+  --navy: #0F2744;
+  --radius-s: 4px;
+  --radius-m: 6px;
+  --radius-l: 10px;
+  --font-sans: Inter, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  --font-mono: ui-monospace, SFMono-Regular, Menlo, monospace;
+}
+* { box-sizing: border-box; }
+body { margin: 0; padding: 24px; background: #EFEFEF; color: var(--text); font: 400 13px/1.45 var(--font-sans); font-variant-numeric: tabular-nums; }
+.board { width: 1640px; max-width: 100%; margin: 0 auto; background: var(--surface); border: 1px solid var(--line-2); border-radius: var(--radius-l); overflow: hidden; box-shadow: 0 2px 10px rgba(0,0,0,.05); }
+.b-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px; padding: 14px 20px; background: var(--panel); border-bottom: 1px solid var(--line); }
+.b-head h1 { margin: 0; font-size: 16px; font-weight: 700; display: flex; align-items: center; gap: 8px; }
+.b-id { display: inline-flex; align-items: center; padding: 2px 8px; border-radius: var(--radius-s); background: var(--navy); color: #FFF; font: 700 11px/1.4 var(--font-mono); }
+.b-meta { font-size: 12px; color: var(--muted); display: flex; flex-wrap: wrap; gap: 14px; }
+.b-meta b { color: var(--text-2); }
+.vw { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; padding: 10px 20px; background: var(--surface); border-bottom: 1px solid var(--line); }
+.vw-lbl { font-size: 11px; font-weight: 600; color: var(--muted); text-transform: uppercase; letter-spacing: .04em; margin-right: 4px; }
+.vw button { height: 30px; padding: 0 12px; border: 1px solid var(--line-2); border-radius: var(--radius-m); background: var(--panel); color: var(--text); font: 500 12px/1 var(--font-sans); cursor: pointer; display: inline-flex; align-items: center; gap: 6px; }
+.vw button:hover { border-color: var(--accent); }
+.vw button.on { background: var(--accent); border-color: var(--accent); color: #FFF; }
+.rec-pill { display: inline-flex; padding: 1px 6px; border-radius: 999px; background: var(--accent-soft); color: var(--accent-ink); font-size: 10px; font-weight: 700; }
+.vw button.on .rec-pill { background: rgba(255,255,255,.22); color: #FFF; }
+.b-grid { display: grid; grid-template-columns: minmax(0, 1fr) 390px; align-items: start; }
+@media (max-width: 1200px) { .b-grid { grid-template-columns: 1fr; } }
+.stage { padding: 16px 20px 20px; border-right: 1px solid var(--line); min-width: 0; }
+.opt-banner { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 8px 16px; padding: 10px 14px; margin-bottom: 12px; border-radius: var(--radius-m); background: var(--panel); border: 1px solid var(--line); }
+.opt-banner.rec { background: var(--accent-soft); border-color: var(--accent); }
+.opt-banner h2 { margin: 0; font-size: 13px; font-weight: 700; color: var(--text); }
+.opt-banner p { margin: 2px 0 0; font-size: 12px; color: var(--text-2); }
+.opt-qa { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-bottom: 12px; }
+.opt-qa > div { padding: 8px 12px; border: 1px solid var(--line); border-radius: var(--radius-m); background: var(--surface); font-size: 12px; }
+.opt-qa b { display: block; font-size: 11px; color: var(--accent-ink); text-transform: uppercase; letter-spacing: .03em; margin-bottom: 2px; }
+.frame { border: 1px solid var(--line-2); border-radius: var(--radius-m); overflow: hidden; background: var(--surface); }
+.chrome-img { display: block; width: 100%; height: auto; border-bottom: 1px solid var(--line); }
+.chrome-foot-img { display: block; width: 100%; height: auto; border-top: 1px solid var(--line); }
+.before-img { display: block; width: 100%; height: auto; }
+.state-pane { display: none; }
+.state-pane.active { display: block; }
+/* Marker badges (Rules 11 & 17) */
+.new { position: relative; outline: 2px solid var(--warn-bd); outline-offset: 2px; border-radius: var(--radius-s); }
+.part { position: relative; outline: 2px dashed var(--part-bd); outline-offset: 2px; border-radius: var(--radius-s); }
+.newtag { display: inline-flex; align-items: center; padding: 1px 6px; border-radius: 3px; background: var(--warn-bg); border: 1px solid var(--warn-bd); color: var(--warn-ink); font: 700 10px/1.3 var(--font-mono); white-space: nowrap; }
+.parttag { display: inline-flex; align-items: center; padding: 1px 6px; border-radius: 3px; background: var(--part-bg); border: 1px solid var(--part-bd); color: var(--part-ink); font: 700 10px/1.3 var(--font-mono); white-space: nowrap; }
+/* Mocked Solvarium controls in app tokens */
+.m-bar { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; padding: 6px 12px; background: var(--surface); border-bottom: 1px solid var(--line); }
+.m-zone { display: inline-flex; align-items: center; gap: 4px; padding: 3px 6px; border-radius: var(--radius-m); background: var(--panel); border: 1px solid var(--line); }
+.m-zlbl { font-size: 10px; font-weight: 700; text-transform: uppercase; letter-spacing: .04em; color: var(--muted); padding: 0 4px 0 2px; }
+.m-btn { height: 28px; padding: 0 9px; border: 1px solid var(--line-2); border-radius: var(--radius-s); background: var(--surface); color: var(--text); font: 500 12px/1 var(--font-sans); cursor: pointer; display: inline-flex; align-items: center; gap: 5px; white-space: nowrap; }
+.m-btn.on { background: var(--accent-soft); border-color: var(--accent); color: var(--accent-ink); font-weight: 600; }
+.m-btn.pri { background: var(--accent); border-color: var(--accent); color: #FFF; font-weight: 600; }
+.m-btn.crit { background: var(--bad-soft); border-color: var(--bad); color: var(--bad-ink); font-weight: 600; }
+.m-in { height: 28px; padding: 0 8px; border: 1px solid var(--line-2); border-radius: var(--radius-s); background: var(--surface); color: var(--text); font: 400 12px/1 var(--font-sans); }
+.m-seg { display: inline-flex; border: 1px solid var(--line-2); border-radius: var(--radius-s); overflow: hidden; }
+.m-seg button { border: 0; border-right: 1px solid var(--line-2); border-radius: 0; height: 28px; }
+.m-seg button:last-child { border-right: 0; }
+.m-ctx { display: flex; align-items: center; gap: 6px; padding: 5px 12px; background: var(--accent-soft); border-bottom: 1px solid var(--accent); font-size: 12px; }
+.m-ctx b { color: var(--accent-ink); }
+.m-badge { display: inline-flex; padding: 1px 5px; border-radius: 999px; background: var(--accent); color: #FFF; font-size: 9px; font-weight: 700; text-transform: uppercase; }
+/* Gantt & Table mocks */
+.m-gantt { display: grid; grid-template-columns: 310px 1fr; min-height: 210px; font-size: 12px; }
+.m-gtbl { border-right: 2px solid var(--line-2); }
+.m-grow { display: grid; grid-template-columns: 44px 1fr 48px 72px; align-items: center; height: 32px; padding: 0 8px; border-bottom: 1px solid var(--line); }
+.m-grow.hd { background: var(--panel); font-weight: 600; color: var(--text-2); height: 28px; font-size: 11px; }
+.m-grow.sel { background: var(--accent-soft); }
+.m-gchart { position: relative; background: repeating-linear-gradient(90deg, transparent 0 47px, #F2F2F2 47px 48px); }
+.m-gbar-row { position: relative; height: 32px; border-bottom: 1px solid var(--line); }
+.m-gbar { position: absolute; top: 8px; height: 16px; border-radius: 3px; background: var(--accent); }
+.m-gbar.crit { background: var(--bad); }
+.m-ddline { position: absolute; top: 0; bottom: 0; left: 74px; width: 2px; background: var(--bad); }
+.m-foot { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; min-height: 30px; padding: 4px 12px; background: var(--panel); border-top: 1px solid var(--line); font-size: 11px; color: var(--text-2); }
+.m-stat { display: inline-flex; align-items: center; gap: 5px; padding: 2px 8px; border-radius: var(--radius-s); border: 1px solid var(--line-2); background: var(--surface); font-weight: 600; color: var(--text); }
+.m-stat.crit { border-color: var(--bad); background: var(--bad-soft); color: var(--bad-ink); }
+.m-stat.dd { border-color: var(--accent); background: var(--accent-soft); color: var(--accent-ink); }
+.m-tbl { width: 100%; border-collapse: collapse; font-size: 12px; }
+.m-tbl th { height: 30px; padding: 0 8px; text-align: left; background: var(--panel); border-bottom: 1px solid var(--line-2); color: var(--text-2); font-size: 11px; font-weight: 600; }
+.m-tbl td { height: 32px; padding: 0 8px; border-bottom: 1px solid var(--line); }
+.m-tbl tr.sel td { background: var(--accent-soft); }
+.m-tbl tr:hover td { background: var(--panel); }
+.m-tbl .num { text-align: right; }
+.m-tbl .crit { color: var(--bad-ink); font-weight: 600; }
+/* Inspector mock */
+.m-insp-wrap { display: grid; grid-template-columns: 1fr 330px; min-height: 380px; }
+.m-insp { border-left: 1px solid var(--line-2); background: var(--surface); display: flex; flex-direction: column; }
+.m-insp-hd { display: flex; align-items: center; justify-content: space-between; padding: 8px 12px; background: var(--panel); border-bottom: 1px solid var(--line); font-weight: 700; font-size: 12px; }
+.m-sec { border-bottom: 1px solid var(--line); padding: 10px 12px; }
+.m-sec-h { font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: .04em; color: var(--text-2); margin: 0 0 8px; display: flex; align-items: center; justify-content: space-between; }
+.m-fld { display: grid; grid-template-columns: 96px 1fr; align-items: center; gap: 6px; margin-bottom: 6px; font-size: 12px; }
+.m-fld label { color: var(--muted); }
+.m-kv { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; font-size: 12px; }
+.m-kv > div { padding: 5px 8px; background: var(--panel); border: 1px solid var(--line); border-radius: var(--radius-s); }
+.m-kv span { display: block; font-size: 10px; color: var(--muted); }
+.m-kv b { font-size: 12px; }
+.m-adv { padding: 8px 12px; background: var(--panel); border-top: 1px solid var(--line); display: flex; align-items: center; justify-content: space-between; font-size: 12px; font-weight: 600; color: var(--text-2); }
+/* Notes & Aside */
+.notes { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 8px; margin-top: 12px; }
+.note { padding: 8px 10px; border-radius: var(--radius-m); background: var(--navy); color: #F8FAFC; font-size: 11.5px; line-height: 1.4; }
+.note b { color: #FDE047; }
+.note.pn { background: var(--part-bg); color: var(--part-ink); border: 1px solid var(--part-bd); }
+.note.pn b { color: var(--part-ink); }
+.aside { padding: 14px 16px; background: var(--panel); display: flex; flex-direction: column; gap: 12px; }
+.card { background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius-m); padding: 10px 12px; }
+.card h3 { margin: 0 0 8px; font-size: 12px; font-weight: 700; text-transform: uppercase; letter-spacing: .04em; color: var(--text-2); }
+.card ul { margin: 0; padding-left: 16px; font-size: 12px; color: var(--text-2); }
+.card li { margin-bottom: 5px; }
+.st { padding: 8px; border: 1px solid var(--line); border-radius: var(--radius-s); margin-bottom: 8px; background: var(--panel); }
+.st-top { display: flex; align-items: center; gap: 6px; margin-bottom: 4px; }
+.sid { font: 700 11px/1 var(--font-mono); color: var(--navy); }
+.stat { font: 700 10px/1 var(--font-mono); padding: 2px 6px; border-radius: 3px; text-transform: uppercase; }
+.stat.new { background: var(--warn-bg); color: var(--warn-ink); border: 1px solid var(--warn-bd); }
+.stat.partial { background: var(--part-bg); color: var(--part-ink); border: 1px solid var(--part-bd); }
+.stat.built { background: var(--accent-soft); color: var(--accent-ink); }
+.stt { font-size: 12px; font-weight: 600; margin-bottom: 4px; }
+.tkt, .gap { font-size: 11px; color: var(--text-2); line-height: 1.45; }
+.tkt span, .gap span { display: block; margin-top: 2px; }
+.state { font-size: 11.5px; }
+.nav-bar { display: flex; align-items: center; gap: 8px; padding: 8px 20px; background: var(--navy); color: #FFF; font-size: 12px; }
+.nav-bar a { color: #CBD5E1; text-decoration: none; padding: 3px 8px; border-radius: 4px; }
+.nav-bar a:hover, .nav-bar a.cur { background: rgba(255,255,255,.15); color: #FFF; font-weight: 600; }
+.mob-shell { width: 390px; max-width: 100%; border: 2px solid var(--text-2); border-radius: 18px; overflow: hidden; background: var(--surface); margin: 0 auto; }
+</style>
+</head>
+<body>
+<div class="board" data-screen="S04">
+  <nav class="nav-bar" aria-label="Core screens boards"><b>Solvarium · Core Screens Polish</b><a href="Main.dc.html" class="">Cover & Summary</a><a href="S01-gantt-toolbar-and-status.dc.html" class="">S01 Gantt</a><a href="S02-data-table-and-toolbar.dc.html" class="">S02 Data Table</a><a href="S03-activity-inspector.dc.html" class="">S03 Inspector</a><a href="S04-unified-status-and-mobile.dc.html" class="cur">S04 Status & Mobile</a><a href="S05-report-and-ribbon-clarity.dc.html" class="">S05 Report & Ribbon (S5/S6)</a></nav>
+  <header class="b-head">
+    <h1><span class="b-id">S04</span> Unified Status Bar & Mobile (390×844) Core Screens</h1>
+    <div class="b-meta">
+      <span><b>Extends:</b> Gantt .gt-foot, Data .dta-foot, and Mobile Gantt/Data views</span>
+      <span><b>Lives in:</b> app/src/views/GanttTab.jsx, DataTab.jsx, GanttTab.css, datatab.css</span>
+      <span><b>Audit score:</b> Before 5.0/10 -> Target 9.0/10</span>
+    </div>
+  </header>
+  <div class="vw" role="toolbar" aria-label="Board state switcher">
+    <span class="vw-lbl">Compare:</span>
+    <button type="button" data-state="before" class="" aria-pressed="false">Before (Live Mobile 390×844)</button>
+    <button type="button" data-state="opt-a" class="on" aria-pressed="true">Option A: 3-Metric Strip + Mobile Summary <span class="rec-pill">Recommended</span></button>
+    <button type="button" data-state="opt-b" class="" aria-pressed="false">Option B: 3 Metrics + Live Health Pill</button>
+  </div>
+  <div class="b-grid">
+    <main class="stage">
+      
+      <section class="state-pane " data-pane="before">
+        <div class="opt-banner ">
+          <div>
+            <h2>Before — Live Mobile Gantt (390×844)</h2>
+            <p>Desktop status bars lack consistent Data Date + Critical Count; mobile view needs a scannable 3-metric summary strip with >= 36 px touch targets.</p>
+          </div>
+        </div>
+        <div class="opt-qa">
+          <div><b>What a planner sees at first load</b>Desktop .gt-foot truncates mid-sentence and omits Data Date value and Critical Count; .dta-foot is a passive grey sentence.</div>
+          <div><b>How they find an advanced feature</b>No 1-click jump from Data Date to F218 Weekly Progress or from Critical Count to Critical Path filter inside core screen footers.</div>
+        </div>
+        <div class="frame">
+          <div style="max-width:390px;margin:12px auto;border:1px solid var(--line-2)"><img class="before-img" src="../captures/before-gantt-390.png" alt="Live Mobile Gantt at 390x844 before polish" /></div>
+        </div>
+      </section>
+
+      <section class="state-pane active" data-pane="opt-a">
+        <div class="opt-banner rec">
+          <div>
+            <h2>Option A — Persistent 3-Metric Status Strip (Desktop + 390×844 Mobile) (Recommended)</h2>
+            <p>Recommended: Shows Data Date, Project Finish, and Critical Count identically on Gantt & Data tabs, with click-through actions and 0 overflow on 390×844.</p>
+          </div>
+        </div>
+        <div class="opt-qa">
+          <div><b>What a planner sees at first load</b>Consistent 3-metric footer on both Gantt and Data tabs; on 390×844 phone, a clean top summary pill bar shows Data Date, Finish, and Critical count with 36 px tap targets.</div>
+          <div><b>How they find an advanced feature</b>Tap Data Date -> opens F218 Weekly Progress; tap Critical -> highlights/filters critical activities immediately.</div>
+        </div>
+        <div class="frame">
+          
+        <div style="padding:14px">
+          <div style="font-size:11px;font-weight:700;color:var(--muted);margin-bottom:6px">DESKTOP STATUS BAR (SHARED BY GANTT .gt-foot AND DATA .dta-foot)</div>
+          <div class="m-foot new" data-feature="CSP13" style="border:1px solid var(--line-2);border-radius:6px;margin-bottom:16px">
+            <span class="newtag">NEW · CSP13 · 3-METRIC STATUS STRIP</span>
+            <button type="button" class="m-stat dd" data-does="Open F218 Weekly Progress to move Data Date" data-feature="CSP13">Data Date: 15-Jul-24</button>
+            <span class="m-stat">Project Finish: 18-Sep-24 (45 wd)</span>
+            <button type="button" class="m-stat crit" data-does="Filter view to critical path activities" data-feature="CSP13">Critical: 4 of 5</button>
+            <span style="margin-left:auto;color:var(--muted)">CPM Baseline · 0 warnings</span>
+          </div>
+          <div style="font-size:11px;font-weight:700;color:var(--muted);margin-bottom:6px;text-align:center">MOBILE 390×844 CORE VIEW (0 OVERFLOW, >= 36PX TAP TARGETS)</div>
+          <div class="mob-shell part" data-feature="CSP14">
+            <div class="m-bar" style="justify-content:space-between;background:var(--panel)">
+              <b>MeuPredio</b>
+              <span class="parttag">PARTIAL · CSP14 · 390PX</span>
+            </div>
+            <div class="m-foot" style="gap:6px;padding:8px">
+              <button type="button" class="m-stat dd" style="min-height:36px" data-does="Open F218 Weekly Progress on mobile" data-feature="CSP14">DD: 15-Jul</button>
+              <span class="m-stat" style="min-height:36px">Fin: 18-Sep</span>
+              <button type="button" class="m-stat crit" style="min-height:36px" data-does="Filter critical activities on mobile" data-feature="CSP14">Crit: 4</button>
+            </div>
+            <div style="padding:10px;display:grid;gap:8px;font-size:12px">
+              <div style="padding:10px;border:1px solid var(--bad);border-radius:6px;background:var(--bad-soft)"><b>A104 · Foundation Pour</b><div style="color:var(--text-2)">8d · 05-Aug → 14-Aug · <b style="color:var(--bad-ink)">0d TF (Critical)</b></div></div>
+              <div style="padding:10px;border:1px solid var(--line-2);border-radius:6px"><b>A105 · MEP Underground Rough-in</b><div style="color:var(--text-2)">6d · 07-Aug → 14-Aug · 4d TF</div></div>
+            </div>
+          </div>
+        </div>
+      
+        </div>
+      </section>
+
+      <section class="state-pane " data-pane="opt-b">
+        <div class="opt-banner ">
+          <div>
+            <h2>Option B — 3-Metric Status Strip + Live Schedule Health Pill (F10)</h2>
+            <p>Adds a clickable Schedule Health pill (warnings / out-of-sequence count -> F10 Calculation Report) beside Data Date, Finish, and Critical Count.</p>
+          </div>
+        </div>
+        <div class="opt-qa">
+          <div><b>What a planner sees at first load</b>Planner sees Data Date, Project Finish, Critical Count, and Schedule Health in one glance.</div>
+          <div><b>How they find an advanced feature</b>Clicking the Health pill opens F10 Calculation Report with plain-English diagnostic fixes.</div>
+        </div>
+        <div class="frame">
+          
+        <div style="padding:14px">
+          <div class="m-foot" style="border:1px solid var(--line-2);border-radius:6px">
+            <button type="button" class="m-stat dd" data-does="Open F218 Weekly Progress" data-feature="CSP13">Data Date: 15-Jul-24</button>
+            <span class="m-stat">Project Finish: 18-Sep-24</span>
+            <button type="button" class="m-stat crit" data-does="Filter critical path" data-feature="CSP13">Critical: 4 of 5</button>
+            <button type="button" class="m-stat" data-does="Open F10 Calculation Report" data-feature="CSP13">Health: 0 OOS · 0 Errors</button>
+          </div>
+        </div>
+      
+        </div>
+      </section>
+      <div class="notes">
+        <div class="note"><b>Click Data Date chip:</b> Opens F218 Weekly Progress Update directly from either Gantt or Data tab.</div>
+        <div class="note"><b>Click Critical count chip:</b> Filters the active Gantt or Data table to critical-path activities (0d total float).</div>
+        <div class="note pn"><b>PARTIAL · CSP14:</b> Exists: 0 horizontal overflow on 390×844 today. Missing: compact 3-metric summary header and >= 36 px touch targets.</div>
+      </div>
+    </main>
+    <aside class="aside">
+      <div class="card"><h3>What it must show</h3><ul><li>[CSP13] Consistent Data Date + Project Finish + Critical Count strip in both Gantt (.gt-foot) and Data (.dta-foot).</li><li>[CSP14] Zero-overflow 390×844 mobile layout with >= 36 px touch targets.</li></ul></div>
+      <div class="card"><h3>Motion</h3><ul><li>Status chips use crisp 100 ms hover/focus border highlight; zero layout shift when counts update.</li></ul></div>
+      <div class="card"><h3>Stories</h3><div class="st">
+    <div class="st-top"><span class="sid">CSP13</span><span class="stat new">new</span></div>
+    <div class="stt">Unified 3-metric status bar (Data Date, Project Finish, Critical Count) on Gantt and Data tabs</div>
+    
+    <div class="tkt">
+      <span><b>Location:</b> app/src/views/GanttTab.jsx (.gt-foot) & app/src/views/DataTab.jsx (.dta-foot)</span>
+      <span><b>Does:</b> Render shared 3-metric status strip with clickable Data Date (-> F218) and Critical Count (-> critical filter).</span>
+      <span><b>Blocked by:</b> None</span>
+      <span><b>Accept:</b> Both Gantt and Data tabs display identical Data Date, Finish, and Critical counts.</span>
+    </div>
+  </div><div class="st">
+    <div class="st-top"><span class="sid">CSP14</span><span class="stat partial">partial</span></div>
+    <div class="stt">Responsive 390×844 mobile summary bar with >= 36 px tap targets</div>
+    <div class="gap"><span><b>Exists:</b> Mobile views avoid horizontal overflow.</span><span><b>Missing:</b> Compact 3-metric summary strip and >= 36 px tap target floor on mobile controls.</span></div>
+    <div class="tkt">
+      <span><b>Location:</b> app/src/views/GanttTab.css & app/src/views/datatab.css</span>
+      <span><b>Does:</b> Add mobile media rules keeping 0 horizontal overflow and >= 36 px interactive targets.</span>
+      <span><b>Blocked by:</b> None</span>
+      <span><b>Accept:</b> scrollWidth <= innerWidth + 2 at 390×844; all mobile action buttons >= 36 px.</span>
+    </div>
+  </div></div>
+      <div class="card"><h3>Where it lives</h3><ul><li>app/src/views/GanttTab.jsx & GanttTab.css</li><li>app/src/views/DataTab.jsx & datatab.css</li></ul></div>
+      <div class="card"><h3>States</h3><ul><li class="state" data-state="before"><b>Before (Live Mobile 390×844)</b> — Entry: Resize viewport to 390×844 -> open Activities & Gantt tab · Data: app/src/projects/demos.js -> New project (390×844 viewport)</li><li class="state" data-state="opt-a"><b>Option A: 3-Metric Strip + Mobile Summary</b> — Entry: View Gantt or Data tab at 1440×900 or 390×844 -> click Data Date or Critical chip · Data: app/src/projects/demos.js -> MeuPredio clean-room training schedule</li><li class="state" data-state="opt-b"><b>Option B: 3 Metrics + Live Health Pill</b> — Entry: View Gantt or Data tab -> click Schedule Health pill in status bar · Data: app/src/projects/demos.js -> MeuPredio clean-room training schedule</li></ul></div>
+    </aside>
+  </div>
+</div>
+
+<script>
+(function(){
+  const board = document.querySelector('.board');
+  if (!board) return;
+  const btns = [...board.querySelectorAll('.vw button[data-state]')];
+  const panes = [...board.querySelectorAll('.state-pane[data-pane]')];
+  function show(id) {
+    btns.forEach(b => { const on = b.dataset.state === id; b.classList.toggle('on', on); b.setAttribute('aria-pressed', on ? 'true' : 'false'); });
+    panes.forEach(p => p.classList.toggle('active', p.dataset.pane === id));
+  }
+  btns.forEach(b => b.addEventListener('click', () => show(b.dataset.state)));
+  const def = btns.find(b => b.classList.contains('on')) || btns[0];
+  if (def) show(def.dataset.state);
+})();
+</script>
+</body>
+</html>

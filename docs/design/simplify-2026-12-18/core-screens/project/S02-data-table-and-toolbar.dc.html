@@ -1,0 +1,362 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width,initial-scale=1" />
+<title>S02 · Activity Table (Data Tab) — Aligned Toolbar, 32 px Rows & Smart Column Presets — Solvarium Core Screens</title>
+<style>
+:root {
+  --surface: #FFFFFF;
+  --panel: #F8F8F8;
+  --card: #F5F5F5;
+  --line: #E5E5E5;
+  --line-2: #D4D4D4;
+  --text: #171717;
+  --text-2: #404040;
+  --muted: #636363;
+  --accent: #0A7473;
+  --accent-soft: #E6F4F4;
+  --accent-ink: #085A59;
+  --bad: #DC2626;
+  --bad-ink: #B91C1C;
+  --bad-soft: #FEF2F2;
+  --warn-bg: #FEF9C3;
+  --warn-bd: #CA8A04;
+  --warn-ink: #854D0E;
+  --part-bg: #FFEDD5;
+  --part-bd: #D97706;
+  --part-ink: #9A3412;
+  --navy: #0F2744;
+  --radius-s: 4px;
+  --radius-m: 6px;
+  --radius-l: 10px;
+  --font-sans: Inter, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  --font-mono: ui-monospace, SFMono-Regular, Menlo, monospace;
+}
+* { box-sizing: border-box; }
+body { margin: 0; padding: 24px; background: #EFEFEF; color: var(--text); font: 400 13px/1.45 var(--font-sans); font-variant-numeric: tabular-nums; }
+.board { width: 1640px; max-width: 100%; margin: 0 auto; background: var(--surface); border: 1px solid var(--line-2); border-radius: var(--radius-l); overflow: hidden; box-shadow: 0 2px 10px rgba(0,0,0,.05); }
+.b-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px; padding: 14px 20px; background: var(--panel); border-bottom: 1px solid var(--line); }
+.b-head h1 { margin: 0; font-size: 16px; font-weight: 700; display: flex; align-items: center; gap: 8px; }
+.b-id { display: inline-flex; align-items: center; padding: 2px 8px; border-radius: var(--radius-s); background: var(--navy); color: #FFF; font: 700 11px/1.4 var(--font-mono); }
+.b-meta { font-size: 12px; color: var(--muted); display: flex; flex-wrap: wrap; gap: 14px; }
+.b-meta b { color: var(--text-2); }
+.vw { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; padding: 10px 20px; background: var(--surface); border-bottom: 1px solid var(--line); }
+.vw-lbl { font-size: 11px; font-weight: 600; color: var(--muted); text-transform: uppercase; letter-spacing: .04em; margin-right: 4px; }
+.vw button { height: 30px; padding: 0 12px; border: 1px solid var(--line-2); border-radius: var(--radius-m); background: var(--panel); color: var(--text); font: 500 12px/1 var(--font-sans); cursor: pointer; display: inline-flex; align-items: center; gap: 6px; }
+.vw button:hover { border-color: var(--accent); }
+.vw button.on { background: var(--accent); border-color: var(--accent); color: #FFF; }
+.rec-pill { display: inline-flex; padding: 1px 6px; border-radius: 999px; background: var(--accent-soft); color: var(--accent-ink); font-size: 10px; font-weight: 700; }
+.vw button.on .rec-pill { background: rgba(255,255,255,.22); color: #FFF; }
+.b-grid { display: grid; grid-template-columns: minmax(0, 1fr) 390px; align-items: start; }
+@media (max-width: 1200px) { .b-grid { grid-template-columns: 1fr; } }
+.stage { padding: 16px 20px 20px; border-right: 1px solid var(--line); min-width: 0; }
+.opt-banner { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 8px 16px; padding: 10px 14px; margin-bottom: 12px; border-radius: var(--radius-m); background: var(--panel); border: 1px solid var(--line); }
+.opt-banner.rec { background: var(--accent-soft); border-color: var(--accent); }
+.opt-banner h2 { margin: 0; font-size: 13px; font-weight: 700; color: var(--text); }
+.opt-banner p { margin: 2px 0 0; font-size: 12px; color: var(--text-2); }
+.opt-qa { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-bottom: 12px; }
+.opt-qa > div { padding: 8px 12px; border: 1px solid var(--line); border-radius: var(--radius-m); background: var(--surface); font-size: 12px; }
+.opt-qa b { display: block; font-size: 11px; color: var(--accent-ink); text-transform: uppercase; letter-spacing: .03em; margin-bottom: 2px; }
+.frame { border: 1px solid var(--line-2); border-radius: var(--radius-m); overflow: hidden; background: var(--surface); }
+.chrome-img { display: block; width: 100%; height: auto; border-bottom: 1px solid var(--line); }
+.chrome-foot-img { display: block; width: 100%; height: auto; border-top: 1px solid var(--line); }
+.before-img { display: block; width: 100%; height: auto; }
+.state-pane { display: none; }
+.state-pane.active { display: block; }
+/* Marker badges (Rules 11 & 17) */
+.new { position: relative; outline: 2px solid var(--warn-bd); outline-offset: 2px; border-radius: var(--radius-s); }
+.part { position: relative; outline: 2px dashed var(--part-bd); outline-offset: 2px; border-radius: var(--radius-s); }
+.newtag { display: inline-flex; align-items: center; padding: 1px 6px; border-radius: 3px; background: var(--warn-bg); border: 1px solid var(--warn-bd); color: var(--warn-ink); font: 700 10px/1.3 var(--font-mono); white-space: nowrap; }
+.parttag { display: inline-flex; align-items: center; padding: 1px 6px; border-radius: 3px; background: var(--part-bg); border: 1px solid var(--part-bd); color: var(--part-ink); font: 700 10px/1.3 var(--font-mono); white-space: nowrap; }
+/* Mocked Solvarium controls in app tokens */
+.m-bar { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; padding: 6px 12px; background: var(--surface); border-bottom: 1px solid var(--line); }
+.m-zone { display: inline-flex; align-items: center; gap: 4px; padding: 3px 6px; border-radius: var(--radius-m); background: var(--panel); border: 1px solid var(--line); }
+.m-zlbl { font-size: 10px; font-weight: 700; text-transform: uppercase; letter-spacing: .04em; color: var(--muted); padding: 0 4px 0 2px; }
+.m-btn { height: 28px; padding: 0 9px; border: 1px solid var(--line-2); border-radius: var(--radius-s); background: var(--surface); color: var(--text); font: 500 12px/1 var(--font-sans); cursor: pointer; display: inline-flex; align-items: center; gap: 5px; white-space: nowrap; }
+.m-btn.on { background: var(--accent-soft); border-color: var(--accent); color: var(--accent-ink); font-weight: 600; }
+.m-btn.pri { background: var(--accent); border-color: var(--accent); color: #FFF; font-weight: 600; }
+.m-btn.crit { background: var(--bad-soft); border-color: var(--bad); color: var(--bad-ink); font-weight: 600; }
+.m-in { height: 28px; padding: 0 8px; border: 1px solid var(--line-2); border-radius: var(--radius-s); background: var(--surface); color: var(--text); font: 400 12px/1 var(--font-sans); }
+.m-seg { display: inline-flex; border: 1px solid var(--line-2); border-radius: var(--radius-s); overflow: hidden; }
+.m-seg button { border: 0; border-right: 1px solid var(--line-2); border-radius: 0; height: 28px; }
+.m-seg button:last-child { border-right: 0; }
+.m-ctx { display: flex; align-items: center; gap: 6px; padding: 5px 12px; background: var(--accent-soft); border-bottom: 1px solid var(--accent); font-size: 12px; }
+.m-ctx b { color: var(--accent-ink); }
+.m-badge { display: inline-flex; padding: 1px 5px; border-radius: 999px; background: var(--accent); color: #FFF; font-size: 9px; font-weight: 700; text-transform: uppercase; }
+/* Gantt & Table mocks */
+.m-gantt { display: grid; grid-template-columns: 310px 1fr; min-height: 210px; font-size: 12px; }
+.m-gtbl { border-right: 2px solid var(--line-2); }
+.m-grow { display: grid; grid-template-columns: 44px 1fr 48px 72px; align-items: center; height: 32px; padding: 0 8px; border-bottom: 1px solid var(--line); }
+.m-grow.hd { background: var(--panel); font-weight: 600; color: var(--text-2); height: 28px; font-size: 11px; }
+.m-grow.sel { background: var(--accent-soft); }
+.m-gchart { position: relative; background: repeating-linear-gradient(90deg, transparent 0 47px, #F2F2F2 47px 48px); }
+.m-gbar-row { position: relative; height: 32px; border-bottom: 1px solid var(--line); }
+.m-gbar { position: absolute; top: 8px; height: 16px; border-radius: 3px; background: var(--accent); }
+.m-gbar.crit { background: var(--bad); }
+.m-ddline { position: absolute; top: 0; bottom: 0; left: 74px; width: 2px; background: var(--bad); }
+.m-foot { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; min-height: 30px; padding: 4px 12px; background: var(--panel); border-top: 1px solid var(--line); font-size: 11px; color: var(--text-2); }
+.m-stat { display: inline-flex; align-items: center; gap: 5px; padding: 2px 8px; border-radius: var(--radius-s); border: 1px solid var(--line-2); background: var(--surface); font-weight: 600; color: var(--text); }
+.m-stat.crit { border-color: var(--bad); background: var(--bad-soft); color: var(--bad-ink); }
+.m-stat.dd { border-color: var(--accent); background: var(--accent-soft); color: var(--accent-ink); }
+.m-tbl { width: 100%; border-collapse: collapse; font-size: 12px; }
+.m-tbl th { height: 30px; padding: 0 8px; text-align: left; background: var(--panel); border-bottom: 1px solid var(--line-2); color: var(--text-2); font-size: 11px; font-weight: 600; }
+.m-tbl td { height: 32px; padding: 0 8px; border-bottom: 1px solid var(--line); }
+.m-tbl tr.sel td { background: var(--accent-soft); }
+.m-tbl tr:hover td { background: var(--panel); }
+.m-tbl .num { text-align: right; }
+.m-tbl .crit { color: var(--bad-ink); font-weight: 600; }
+/* Inspector mock */
+.m-insp-wrap { display: grid; grid-template-columns: 1fr 330px; min-height: 380px; }
+.m-insp { border-left: 1px solid var(--line-2); background: var(--surface); display: flex; flex-direction: column; }
+.m-insp-hd { display: flex; align-items: center; justify-content: space-between; padding: 8px 12px; background: var(--panel); border-bottom: 1px solid var(--line); font-weight: 700; font-size: 12px; }
+.m-sec { border-bottom: 1px solid var(--line); padding: 10px 12px; }
+.m-sec-h { font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: .04em; color: var(--text-2); margin: 0 0 8px; display: flex; align-items: center; justify-content: space-between; }
+.m-fld { display: grid; grid-template-columns: 96px 1fr; align-items: center; gap: 6px; margin-bottom: 6px; font-size: 12px; }
+.m-fld label { color: var(--muted); }
+.m-kv { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; font-size: 12px; }
+.m-kv > div { padding: 5px 8px; background: var(--panel); border: 1px solid var(--line); border-radius: var(--radius-s); }
+.m-kv span { display: block; font-size: 10px; color: var(--muted); }
+.m-kv b { font-size: 12px; }
+.m-adv { padding: 8px 12px; background: var(--panel); border-top: 1px solid var(--line); display: flex; align-items: center; justify-content: space-between; font-size: 12px; font-weight: 600; color: var(--text-2); }
+/* Notes & Aside */
+.notes { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 8px; margin-top: 12px; }
+.note { padding: 8px 10px; border-radius: var(--radius-m); background: var(--navy); color: #F8FAFC; font-size: 11.5px; line-height: 1.4; }
+.note b { color: #FDE047; }
+.note.pn { background: var(--part-bg); color: var(--part-ink); border: 1px solid var(--part-bd); }
+.note.pn b { color: var(--part-ink); }
+.aside { padding: 14px 16px; background: var(--panel); display: flex; flex-direction: column; gap: 12px; }
+.card { background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius-m); padding: 10px 12px; }
+.card h3 { margin: 0 0 8px; font-size: 12px; font-weight: 700; text-transform: uppercase; letter-spacing: .04em; color: var(--text-2); }
+.card ul { margin: 0; padding-left: 16px; font-size: 12px; color: var(--text-2); }
+.card li { margin-bottom: 5px; }
+.st { padding: 8px; border: 1px solid var(--line); border-radius: var(--radius-s); margin-bottom: 8px; background: var(--panel); }
+.st-top { display: flex; align-items: center; gap: 6px; margin-bottom: 4px; }
+.sid { font: 700 11px/1 var(--font-mono); color: var(--navy); }
+.stat { font: 700 10px/1 var(--font-mono); padding: 2px 6px; border-radius: 3px; text-transform: uppercase; }
+.stat.new { background: var(--warn-bg); color: var(--warn-ink); border: 1px solid var(--warn-bd); }
+.stat.partial { background: var(--part-bg); color: var(--part-ink); border: 1px solid var(--part-bd); }
+.stat.built { background: var(--accent-soft); color: var(--accent-ink); }
+.stt { font-size: 12px; font-weight: 600; margin-bottom: 4px; }
+.tkt, .gap { font-size: 11px; color: var(--text-2); line-height: 1.45; }
+.tkt span, .gap span { display: block; margin-top: 2px; }
+.state { font-size: 11.5px; }
+.nav-bar { display: flex; align-items: center; gap: 8px; padding: 8px 20px; background: var(--navy); color: #FFF; font-size: 12px; }
+.nav-bar a { color: #CBD5E1; text-decoration: none; padding: 3px 8px; border-radius: 4px; }
+.nav-bar a:hover, .nav-bar a.cur { background: rgba(255,255,255,.15); color: #FFF; font-weight: 600; }
+.mob-shell { width: 390px; max-width: 100%; border: 2px solid var(--text-2); border-radius: 18px; overflow: hidden; background: var(--surface); margin: 0 auto; }
+</style>
+</head>
+<body>
+<div class="board" data-screen="S02">
+  <nav class="nav-bar" aria-label="Core screens boards"><b>Solvarium · Core Screens Polish</b><a href="Main.dc.html" class="">Cover & Summary</a><a href="S01-gantt-toolbar-and-status.dc.html" class="">S01 Gantt</a><a href="S02-data-table-and-toolbar.dc.html" class="cur">S02 Data Table</a><a href="S03-activity-inspector.dc.html" class="">S03 Inspector</a><a href="S04-unified-status-and-mobile.dc.html" class="">S04 Status & Mobile</a><a href="S05-report-and-ribbon-clarity.dc.html" class="">S05 Report & Ribbon (S5/S6)</a></nav>
+  <header class="b-head">
+    <h1><span class="b-id">S02</span> Activity Table (Data Tab) — Aligned Toolbar, 32 px Rows & Smart Column Presets</h1>
+    <div class="b-meta">
+      <span><b>Extends:</b> Data Tab (#tab=data, DataTab.jsx)</span>
+      <span><b>Lives in:</b> app/src/views/DataTab.jsx, app/src/views/datatab.css</span>
+      <span><b>Audit score:</b> Before 4.8/10 -> Target 8.8/10</span>
+    </div>
+  </header>
+  <div class="vw" role="toolbar" aria-label="Board state switcher">
+    <span class="vw-lbl">Compare:</span>
+    <button type="button" data-state="before" class="" aria-pressed="false">Before (Live)</button>
+    <button type="button" data-state="opt-a" class="on" aria-pressed="true">Option A: Single-Row Toolbar + Role Presets <span class="rec-pill">Recommended</span></button>
+    <button type="button" data-state="opt-b" class="" aria-pressed="false">Option B: Inline Column Family Chips</button>
+  </div>
+  <div class="b-grid">
+    <main class="stage">
+      
+      <section class="state-pane " data-pane="before">
+        <div class="opt-banner ">
+          <div>
+            <h2>Before — Live Data Tab (1440×900)</h2>
+            <p>137 px lost to stacked toolbars (.dta-bar 40 px + .dta-tools 97 px wrapped across 3 rows, 4 mixed heights 13–28 px); cramped 25 px rows; 15 PERT/Crash columns by default; no hover/selected state.</p>
+          </div>
+        </div>
+        <div class="opt-qa">
+          <div><b>What a planner sees at first load</b>Three wrapped toolbar rows above a 25 px-row spreadsheet full of amber "Deterministic" pills; Predecessors and Crew are pushed off-screen.</div>
+          <div><b>How they find an advanced feature</b>PERT & Crash columns are dumped on screen by default while P6 Progress columns require spotting a tiny 24 px pill.</div>
+        </div>
+        <div class="frame">
+          <img class="before-img" src="../captures/before-data-1440.png" alt="Live Solvarium Data tab before polish" />
+        </div>
+      </section>
+
+      <section class="state-pane active" data-pane="opt-a">
+        <div class="opt-banner rec">
+          <div>
+            <h2>Option A — Single-Row Aligned Toolbar + Smart Role Column Presets (Recommended)</h2>
+            <p>Recommended: Reclaims 65+ px of vertical table space, raises row height to 32 px, and keeps P6 Progress / Standard / PERT & Crash 1 click apart on the bar.</p>
+          </div>
+        </div>
+        <div class="opt-qa">
+          <div><b>What a planner sees at first load</b>One clean 36 px toolbar with uniform 28 px controls, a single primary "Apply & re-solve" CTA, and a readable 32 px-row table with clear active-row highlight.</div>
+          <div><b>How they find an advanced feature</b>PERT 3-point ranges (O/ML/P) and Crash cost columns stay 1 click away via the visible "PERT & Crash" pill right in the Columns segmented control.</div>
+        </div>
+        <div class="frame">
+          
+        <img class="chrome-img" src="../captures/chrome-top.png" alt="Real Solvarium top chrome" />
+        <div class="m-bar part" data-feature="CSP05">
+          <span class="parttag">PARTIAL · CSP05 · SINGLE-ROW TOOLBAR</span>
+          <b>Activities (5)</b>
+          <div class="m-seg part" data-feature="CSP07">
+            <span class="parttag" style="margin:3px">PARTIAL · CSP07 · PRESETS</span>
+            <button type="button" class="m-btn on" data-does="Show P6 Progress columns (Orig/Rem Dur, % Comp, Actuals, TF)" data-feature="CSP07">P6 Progress</button>
+            <button type="button" class="m-btn" data-does="Show PERT 3-point and Crash cost columns" data-feature="CSP07">PERT &amp; Crash</button>
+            <button type="button" class="m-btn" data-does="Show all activity columns side by side" data-feature="CSP07">All Columns</button>
+          </div>
+          <button type="button" class="m-btn" data-does="Open WBS structure and layout selector" data-feature="CSP05">WBS 1 ▾</button>
+          <button type="button" class="m-btn" data-does="Open activity filter menu" data-feature="CSP05">Filters</button>
+          <button type="button" class="m-btn" data-does="Open activity sort menu" data-feature="CSP05">Sort ▾</button>
+          <button type="button" class="m-btn" data-does="Toggle table row density between 32 px and 26 px" data-feature="CSP06">Density: 32px</button>
+          <span style="margin-left:auto;display:inline-flex;gap:6px">
+            <button type="button" class="m-btn" data-does="Add a new activity row" data-feature="CSP05">+ Add Activity</button>
+            <button type="button" class="m-btn" data-does="Revert unsaved edits in Data table" data-feature="CSP05">Revert</button>
+            <button type="button" class="m-btn pri" data-does="Apply edits and re-solve schedule (F9)" data-feature="CSP05">Apply &amp; re-solve</button>
+          </span>
+        </div>
+        <div class="part" data-feature="CSP06" style="padding:4px 0">
+          <div style="padding:0 12px 4px"><span class="parttag">PARTIAL · CSP06 · 32PX ROWS + HOVER/SELECTED STATES</span></div>
+          <table class="m-tbl">
+            <thead><tr><th>ID</th><th>Activity Name</th><th class="num">Orig Dur</th><th class="num">Rem Dur</th><th class="num">% Comp</th><th>Start</th><th>Finish</th><th class="num">Total Float</th><th>Predecessors</th></tr></thead>
+            <tbody>
+              <tr><td><b>A101</b></td><td>Site Mobilisation</td><td class="num">5d</td><td class="num">0d</td><td class="num">100%</td><td>15-Jul-24</td><td>19-Jul-24</td><td class="num crit">0d</td><td>—</td></tr>
+              <tr><td><b>A102</b></td><td>Excavation &amp; Shoring</td><td class="num">10d</td><td class="num">4d</td><td class="num">60%</td><td>22-Jul-24</td><td>02-Aug-24</td><td class="num crit">0d</td><td>A101 FS+0</td></tr>
+              <tr class="sel"><td><b>A104</b></td><td><b>Foundation Pour</b></td><td class="num">8d</td><td class="num">8d</td><td class="num">0%</td><td>05-Aug-24</td><td>14-Aug-24</td><td class="num crit">0d</td><td>A102 FS+0</td></tr>
+              <tr><td><b>A105</b></td><td>MEP Underground Rough-in</td><td class="num">6d</td><td class="num">6d</td><td class="num">0%</td><td>07-Aug-24</td><td>14-Aug-24</td><td class="num">4d</td><td>A102 SS+2</td></tr>
+              <tr><td><b>A106</b></td><td>Structural Steel Erection</td><td class="num">12d</td><td class="num">12d</td><td class="num">0%</td><td>15-Aug-24</td><td>30-Aug-24</td><td class="num crit">0d</td><td>A104 FS+0</td></tr>
+            </tbody>
+          </table>
+        </div>
+        <div class="m-foot new" data-feature="CSP08">
+          <span class="newtag">NEW · CSP08 · DATA STATUS BAR</span>
+          <button type="button" class="m-stat dd" data-does="Open F218 Weekly Progress to change Data Date" data-feature="CSP08">Data Date: 15-Jul-24</button>
+          <span class="m-stat">Project Finish: 18-Sep-24</span>
+          <button type="button" class="m-stat crit" data-does="Filter table to critical activities" data-feature="CSP08">Critical: 4 of 5</button>
+          <span style="margin-left:auto;color:var(--muted)">Edit cells, then click Apply &amp; re-solve · 0 validation errors</span>
+        </div>
+        <img class="chrome-foot-img" src="../captures/chrome-status.png" alt="Real Solvarium shell status bar" />
+      
+        </div>
+      </section>
+
+      <section class="state-pane " data-pane="opt-b">
+        <div class="opt-banner ">
+          <div>
+            <h2>Option B — Toggleable Inline Column Family Chips</h2>
+            <p>Exposes every column group (Dates, Progress, Float, PERT, Crash, Resources) as a direct on/off chip above the table so planners mix and match columns in 1 click.</p>
+          </div>
+        </div>
+        <div class="opt-qa">
+          <div><b>What a planner sees at first load</b>Dates, Progress, and Float chips are active; PERT, Crash, and Resources chips sit right beside them so planners immediately see what else exists.</div>
+          <div><b>How they find an advanced feature</b>Click the visible "PERT (O/ML/P)" or "Crash Cost" chip to insert those columns live without switching away from Progress columns.</div>
+        </div>
+        <div class="frame">
+          
+        <img class="chrome-img" src="../captures/chrome-top.png" alt="Real Solvarium top chrome" />
+        <div class="m-bar">
+          <b>Columns:</b>
+          <button type="button" class="m-btn on" data-does="Toggle Start/Finish date columns" data-feature="CSP07">Dates ✓</button>
+          <button type="button" class="m-btn on" data-does="Toggle Progress columns" data-feature="CSP07">Progress ✓</button>
+          <button type="button" class="m-btn on" data-does="Toggle Total Float column" data-feature="CSP07">Float ✓</button>
+          <button type="button" class="m-btn" data-does="Toggle PERT O/ML/P range columns" data-feature="CSP07">+ PERT (O/ML/P)</button>
+          <button type="button" class="m-btn" data-does="Toggle Crash cost columns" data-feature="CSP07">+ Crash Cost</button>
+          <button type="button" class="m-btn" data-does="Toggle Resource requirement columns" data-feature="CSP07">+ Resources</button>
+          <span style="margin-left:auto;display:inline-flex;gap:6px">
+            <button type="button" class="m-btn" data-does="Add activity" data-feature="CSP05">+ Add Activity</button>
+            <button type="button" class="m-btn pri" data-does="Apply edits" data-feature="CSP05">Apply &amp; re-solve</button>
+          </span>
+        </div>
+        <table class="m-tbl">
+          <thead><tr><th>ID</th><th>Activity Name</th><th class="num">Orig Dur</th><th class="num">% Comp</th><th>Start</th><th>Finish</th><th class="num">Total Float</th><th>Predecessors</th></tr></thead>
+          <tbody>
+            <tr><td><b>A101</b></td><td>Site Mobilisation</td><td class="num">5d</td><td class="num">100%</td><td>15-Jul-24</td><td>19-Jul-24</td><td class="num crit">0d</td><td>—</td></tr>
+            <tr class="sel"><td><b>A104</b></td><td><b>Foundation Pour</b></td><td class="num">8d</td><td class="num">0%</td><td>05-Aug-24</td><td>14-Aug-24</td><td class="num crit">0d</td><td>A102 FS+0</td></tr>
+            <tr><td><b>A105</b></td><td>MEP Underground Rough-in</td><td class="num">6d</td><td class="num">0%</td><td>07-Aug-24</td><td>14-Aug-24</td><td class="num">4d</td><td>A102 SS+2</td></tr>
+          </tbody>
+        </table>
+        <div class="m-foot">
+          <span class="m-stat dd">Data Date: 15-Jul-24</span>
+          <span class="m-stat">Finish: 18-Sep-24</span>
+          <span class="m-stat crit">Critical: 4 of 5</span>
+        </div>
+        <img class="chrome-foot-img" src="../captures/chrome-status.png" alt="Real Solvarium shell status bar" />
+      
+        </div>
+      </section>
+      <div class="notes">
+        <div class="note"><b>Click Columns preset pill:</b> Switches cleanly between P6 Progress, PERT & Crash, and All Columns — zero features hidden, zero horizontal cramping on first load.</div>
+        <div class="note"><b>Hover or click any row:</b> 32 px row height with subtle hover fill and --accent-soft active row highlight makes scanning wide schedules effortless.</div>
+        <div class="note pn"><b>PARTIAL · CSP05:</b> Exists: .dta-bar and .dta-tools render all controls. Missing: single-row alignment and uniform 28 px heights.</div>
+        <div class="note pn"><b>PARTIAL · CSP06:</b> Exists: DataTab renders editable table cells. Missing: 32 px default row height, hover/selected row styling, and density toggle.</div>
+        <div class="note pn"><b>PARTIAL · CSP07:</b> Exists: P6 Progress / PERT & Crash toggle exists. Missing: clean default preset + All Columns option.</div>
+      </div>
+    </main>
+    <aside class="aside">
+      <div class="card"><h3>What it must show</h3><ul><li>[CSP05] Single aligned toolbar with uniform 28 px controls and clear primary Apply & re-solve button.</li><li>[CSP06] Readable 32 px default row height with hover, selected, and empty states.</li><li>[CSP07] Smart default column presets keeping PERT & Crash 1 click visible.</li><li>[CSP08] Data tab status bar showing Data Date, Project Finish, and Critical Count.</li></ul></div>
+      <div class="card"><h3>Motion</h3><ul><li>Row hover and selected background transitions use 100 ms ease; prefers-reduced-motion disables transitions.</li></ul></div>
+      <div class="card"><h3>Stories</h3><div class="st">
+    <div class="st-top"><span class="sid">CSP05</span><span class="stat partial">partial</span></div>
+    <div class="stt">Consolidate Data tab toolbars into a single 36 px aligned bar</div>
+    <div class="gap"><span><b>Exists:</b> .dta-bar (40 px) + .dta-tools (97 px wrapped across 3 rows).</span><span><b>Missing:</b> Single-row grouping and uniform 28 px control heights.</span></div>
+    <div class="tkt">
+      <span><b>Location:</b> app/src/views/DataTab.jsx & app/src/views/datatab.css</span>
+      <span><b>Does:</b> Merge selector/filter/preset/action controls into compact aligned bars with 28 px control height.</span>
+      <span><b>Blocked by:</b> None</span>
+      <span><b>Accept:</b> Toolbar total height <= 80 px; all controls 28 px (±1 px).</span>
+    </div>
+  </div><div class="st">
+    <div class="st-top"><span class="sid">CSP06</span><span class="stat partial">partial</span></div>
+    <div class="stt">Raise Data table row height to 32 px with hover/selected/empty states</div>
+    <div class="gap"><span><b>Exists:</b> Editable table rows at 25 px height with no row hover or selected highlight.</span><span><b>Missing:</b> 32 px default row height, density toggle, hover/selected styles, empty state.</span></div>
+    <div class="tkt">
+      <span><b>Location:</b> app/src/views/DataTab.jsx & app/src/views/datatab.css</span>
+      <span><b>Does:</b> Set .dta .ui-table td height to 32 px (26 px compact), style tr:hover and tr.sel, and render EmptyState when 0 rows match.</span>
+      <span><b>Blocked by:</b> None</span>
+      <span><b>Accept:</b> Measured row height === 32 px default; selected row visually highlighted.</span>
+    </div>
+  </div><div class="st">
+    <div class="st-top"><span class="sid">CSP07</span><span class="stat partial">partial</span></div>
+    <div class="stt">Expose P6 Progress, PERT & Crash, and All Columns as 1-click presets</div>
+    <div class="gap"><span><b>Exists:</b> Two-option P6 Progress / PERT & Crash toggle.</span><span><b>Missing:</b> All Columns option and calmer styling without competing amber Deterministic pills.</span></div>
+    <div class="tkt">
+      <span><b>Location:</b> app/src/views/DataTab.jsx</span>
+      <span><b>Does:</b> Add All Columns preset and tone down passive Deterministic pill contrast so critical-path red stands out.</span>
+      <span><b>Blocked by:</b> None</span>
+      <span><b>Accept:</b> All 3 presets switch columns cleanly with 0 console errors.</span>
+    </div>
+  </div><div class="st">
+    <div class="st-top"><span class="sid">CSP08</span><span class="stat new">new</span></div>
+    <div class="stt">Add Data Date, Project Finish, and Critical Count to Data tab status bar</div>
+    
+    <div class="tkt">
+      <span><b>Location:</b> app/src/views/DataTab.jsx (.dta-foot) & datatab.css</span>
+      <span><b>Does:</b> Display interactive Data Date (-> F218), Project Finish, and Critical Count chips in .dta-foot.</span>
+      <span><b>Blocked by:</b> None</span>
+      <span><b>Accept:</b> All 3 metrics match Gantt .gt-foot values identically.</span>
+    </div>
+  </div></div>
+      <div class="card"><h3>Where it lives</h3><ul><li>app/src/views/DataTab.jsx</li><li>app/src/views/datatab.css</li></ul></div>
+      <div class="card"><h3>States</h3><ul><li class="state" data-state="before"><b>Before (Live)</b> — Entry: Open Solvarium workspace -> click Data Grid tab · Data: app/src/projects/demos.js -> New project (3 activities)</li><li class="state" data-state="opt-a"><b>Option A: Single-Row Toolbar + Role Presets</b> — Entry: Click Data Grid tab -> switch Columns preset pill or click an activity row · Data: app/src/projects/demos.js -> MeuPredio clean-room training schedule</li><li class="state" data-state="opt-b"><b>Option B: Inline Column Family Chips</b> — Entry: Click Data Grid tab -> toggle inline column family chips · Data: app/src/projects/demos.js -> MeuPredio clean-room training schedule</li></ul></div>
+    </aside>
+  </div>
+</div>
+
+<script>
+(function(){
+  const board = document.querySelector('.board');
+  if (!board) return;
+  const btns = [...board.querySelectorAll('.vw button[data-state]')];
+  const panes = [...board.querySelectorAll('.state-pane[data-pane]')];
+  function show(id) {
+    btns.forEach(b => { const on = b.dataset.state === id; b.classList.toggle('on', on); b.setAttribute('aria-pressed', on ? 'true' : 'false'); });
+    panes.forEach(p => p.classList.toggle('active', p.dataset.pane === id));
+  }
+  btns.forEach(b => b.addEventListener('click', () => show(b.dataset.state)));
+  const def = btns.find(b => b.classList.contains('on')) || btns[0];
+  if (def) show(def.dataset.state);
+})();
+</script>
+</body>
+</html>

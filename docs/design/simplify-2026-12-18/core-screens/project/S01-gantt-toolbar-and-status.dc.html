@@ -1,0 +1,464 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width,initial-scale=1" />
+<title>S01 · Gantt View — Grouped Toolbar, Docked Selection & Status Bar — Solvarium Core Screens</title>
+<style>
+:root {
+  --surface: #FFFFFF;
+  --panel: #F8F8F8;
+  --card: #F5F5F5;
+  --line: #E5E5E5;
+  --line-2: #D4D4D4;
+  --text: #171717;
+  --text-2: #404040;
+  --muted: #636363;
+  --accent: #0A7473;
+  --accent-soft: #E6F4F4;
+  --accent-ink: #085A59;
+  --bad: #DC2626;
+  --bad-ink: #B91C1C;
+  --bad-soft: #FEF2F2;
+  --warn-bg: #FEF9C3;
+  --warn-bd: #CA8A04;
+  --warn-ink: #854D0E;
+  --part-bg: #FFEDD5;
+  --part-bd: #D97706;
+  --part-ink: #9A3412;
+  --navy: #0F2744;
+  --radius-s: 4px;
+  --radius-m: 6px;
+  --radius-l: 10px;
+  --font-sans: Inter, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  --font-mono: ui-monospace, SFMono-Regular, Menlo, monospace;
+}
+* { box-sizing: border-box; }
+body { margin: 0; padding: 24px; background: #EFEFEF; color: var(--text); font: 400 13px/1.45 var(--font-sans); font-variant-numeric: tabular-nums; }
+.board { width: 1640px; max-width: 100%; margin: 0 auto; background: var(--surface); border: 1px solid var(--line-2); border-radius: var(--radius-l); overflow: hidden; box-shadow: 0 2px 10px rgba(0,0,0,.05); }
+.b-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px; padding: 14px 20px; background: var(--panel); border-bottom: 1px solid var(--line); }
+.b-head h1 { margin: 0; font-size: 16px; font-weight: 700; display: flex; align-items: center; gap: 8px; }
+.b-id { display: inline-flex; align-items: center; padding: 2px 8px; border-radius: var(--radius-s); background: var(--navy); color: #FFF; font: 700 11px/1.4 var(--font-mono); }
+.b-meta { font-size: 12px; color: var(--muted); display: flex; flex-wrap: wrap; gap: 14px; }
+.b-meta b { color: var(--text-2); }
+.vw { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; padding: 10px 20px; background: var(--surface); border-bottom: 1px solid var(--line); }
+.vw-lbl { font-size: 11px; font-weight: 600; color: var(--muted); text-transform: uppercase; letter-spacing: .04em; margin-right: 4px; }
+.vw button { height: 30px; padding: 0 12px; border: 1px solid var(--line-2); border-radius: var(--radius-m); background: var(--panel); color: var(--text); font: 500 12px/1 var(--font-sans); cursor: pointer; display: inline-flex; align-items: center; gap: 6px; }
+.vw button:hover { border-color: var(--accent); }
+.vw button.on { background: var(--accent); border-color: var(--accent); color: #FFF; }
+.rec-pill { display: inline-flex; padding: 1px 6px; border-radius: 999px; background: var(--accent-soft); color: var(--accent-ink); font-size: 10px; font-weight: 700; }
+.vw button.on .rec-pill { background: rgba(255,255,255,.22); color: #FFF; }
+.b-grid { display: grid; grid-template-columns: minmax(0, 1fr) 390px; align-items: start; }
+@media (max-width: 1200px) { .b-grid { grid-template-columns: 1fr; } }
+.stage { padding: 16px 20px 20px; border-right: 1px solid var(--line); min-width: 0; }
+.opt-banner { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 8px 16px; padding: 10px 14px; margin-bottom: 12px; border-radius: var(--radius-m); background: var(--panel); border: 1px solid var(--line); }
+.opt-banner.rec { background: var(--accent-soft); border-color: var(--accent); }
+.opt-banner h2 { margin: 0; font-size: 13px; font-weight: 700; color: var(--text); }
+.opt-banner p { margin: 2px 0 0; font-size: 12px; color: var(--text-2); }
+.opt-qa { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-bottom: 12px; }
+.opt-qa > div { padding: 8px 12px; border: 1px solid var(--line); border-radius: var(--radius-m); background: var(--surface); font-size: 12px; }
+.opt-qa b { display: block; font-size: 11px; color: var(--accent-ink); text-transform: uppercase; letter-spacing: .03em; margin-bottom: 2px; }
+.frame { border: 1px solid var(--line-2); border-radius: var(--radius-m); overflow: hidden; background: var(--surface); }
+.chrome-img { display: block; width: 100%; height: auto; border-bottom: 1px solid var(--line); }
+.chrome-foot-img { display: block; width: 100%; height: auto; border-top: 1px solid var(--line); }
+.before-img { display: block; width: 100%; height: auto; }
+.state-pane { display: none; }
+.state-pane.active { display: block; }
+/* Marker badges (Rules 11 & 17) */
+.new { position: relative; outline: 2px solid var(--warn-bd); outline-offset: 2px; border-radius: var(--radius-s); }
+.part { position: relative; outline: 2px dashed var(--part-bd); outline-offset: 2px; border-radius: var(--radius-s); }
+.newtag { display: inline-flex; align-items: center; padding: 1px 6px; border-radius: 3px; background: var(--warn-bg); border: 1px solid var(--warn-bd); color: var(--warn-ink); font: 700 10px/1.3 var(--font-mono); white-space: nowrap; }
+.parttag { display: inline-flex; align-items: center; padding: 1px 6px; border-radius: 3px; background: var(--part-bg); border: 1px solid var(--part-bd); color: var(--part-ink); font: 700 10px/1.3 var(--font-mono); white-space: nowrap; }
+/* Mocked Solvarium controls in app tokens */
+.m-bar { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; padding: 6px 12px; background: var(--surface); border-bottom: 1px solid var(--line); }
+.m-zone { display: inline-flex; align-items: center; gap: 4px; padding: 3px 6px; border-radius: var(--radius-m); background: var(--panel); border: 1px solid var(--line); }
+.m-zlbl { font-size: 10px; font-weight: 700; text-transform: uppercase; letter-spacing: .04em; color: var(--muted); padding: 0 4px 0 2px; }
+.m-btn { height: 28px; padding: 0 9px; border: 1px solid var(--line-2); border-radius: var(--radius-s); background: var(--surface); color: var(--text); font: 500 12px/1 var(--font-sans); cursor: pointer; display: inline-flex; align-items: center; gap: 5px; white-space: nowrap; }
+.m-btn.on { background: var(--accent-soft); border-color: var(--accent); color: var(--accent-ink); font-weight: 600; }
+.m-btn.pri { background: var(--accent); border-color: var(--accent); color: #FFF; font-weight: 600; }
+.m-btn.crit { background: var(--bad-soft); border-color: var(--bad); color: var(--bad-ink); font-weight: 600; }
+.m-in { height: 28px; padding: 0 8px; border: 1px solid var(--line-2); border-radius: var(--radius-s); background: var(--surface); color: var(--text); font: 400 12px/1 var(--font-sans); }
+.m-seg { display: inline-flex; border: 1px solid var(--line-2); border-radius: var(--radius-s); overflow: hidden; }
+.m-seg button { border: 0; border-right: 1px solid var(--line-2); border-radius: 0; height: 28px; }
+.m-seg button:last-child { border-right: 0; }
+.m-ctx { display: flex; align-items: center; gap: 6px; padding: 5px 12px; background: var(--accent-soft); border-bottom: 1px solid var(--accent); font-size: 12px; }
+.m-ctx b { color: var(--accent-ink); }
+.m-badge { display: inline-flex; padding: 1px 5px; border-radius: 999px; background: var(--accent); color: #FFF; font-size: 9px; font-weight: 700; text-transform: uppercase; }
+/* Gantt & Table mocks */
+.m-gantt { display: grid; grid-template-columns: 310px 1fr; min-height: 210px; font-size: 12px; }
+.m-gtbl { border-right: 2px solid var(--line-2); }
+.m-grow { display: grid; grid-template-columns: 44px 1fr 48px 72px; align-items: center; height: 32px; padding: 0 8px; border-bottom: 1px solid var(--line); }
+.m-grow.hd { background: var(--panel); font-weight: 600; color: var(--text-2); height: 28px; font-size: 11px; }
+.m-grow.sel { background: var(--accent-soft); }
+.m-gchart { position: relative; background: repeating-linear-gradient(90deg, transparent 0 47px, #F2F2F2 47px 48px); }
+.m-gbar-row { position: relative; height: 32px; border-bottom: 1px solid var(--line); }
+.m-gbar { position: absolute; top: 8px; height: 16px; border-radius: 3px; background: var(--accent); }
+.m-gbar.crit { background: var(--bad); }
+.m-ddline { position: absolute; top: 0; bottom: 0; left: 74px; width: 2px; background: var(--bad); }
+.m-foot { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; min-height: 30px; padding: 4px 12px; background: var(--panel); border-top: 1px solid var(--line); font-size: 11px; color: var(--text-2); }
+.m-stat { display: inline-flex; align-items: center; gap: 5px; padding: 2px 8px; border-radius: var(--radius-s); border: 1px solid var(--line-2); background: var(--surface); font-weight: 600; color: var(--text); }
+.m-stat.crit { border-color: var(--bad); background: var(--bad-soft); color: var(--bad-ink); }
+.m-stat.dd { border-color: var(--accent); background: var(--accent-soft); color: var(--accent-ink); }
+.m-tbl { width: 100%; border-collapse: collapse; font-size: 12px; }
+.m-tbl th { height: 30px; padding: 0 8px; text-align: left; background: var(--panel); border-bottom: 1px solid var(--line-2); color: var(--text-2); font-size: 11px; font-weight: 600; }
+.m-tbl td { height: 32px; padding: 0 8px; border-bottom: 1px solid var(--line); }
+.m-tbl tr.sel td { background: var(--accent-soft); }
+.m-tbl tr:hover td { background: var(--panel); }
+.m-tbl .num { text-align: right; }
+.m-tbl .crit { color: var(--bad-ink); font-weight: 600; }
+/* Inspector mock */
+.m-insp-wrap { display: grid; grid-template-columns: 1fr 330px; min-height: 380px; }
+.m-insp { border-left: 1px solid var(--line-2); background: var(--surface); display: flex; flex-direction: column; }
+.m-insp-hd { display: flex; align-items: center; justify-content: space-between; padding: 8px 12px; background: var(--panel); border-bottom: 1px solid var(--line); font-weight: 700; font-size: 12px; }
+.m-sec { border-bottom: 1px solid var(--line); padding: 10px 12px; }
+.m-sec-h { font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: .04em; color: var(--text-2); margin: 0 0 8px; display: flex; align-items: center; justify-content: space-between; }
+.m-fld { display: grid; grid-template-columns: 96px 1fr; align-items: center; gap: 6px; margin-bottom: 6px; font-size: 12px; }
+.m-fld label { color: var(--muted); }
+.m-kv { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; font-size: 12px; }
+.m-kv > div { padding: 5px 8px; background: var(--panel); border: 1px solid var(--line); border-radius: var(--radius-s); }
+.m-kv span { display: block; font-size: 10px; color: var(--muted); }
+.m-kv b { font-size: 12px; }
+.m-adv { padding: 8px 12px; background: var(--panel); border-top: 1px solid var(--line); display: flex; align-items: center; justify-content: space-between; font-size: 12px; font-weight: 600; color: var(--text-2); }
+/* Notes & Aside */
+.notes { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 8px; margin-top: 12px; }
+.note { padding: 8px 10px; border-radius: var(--radius-m); background: var(--navy); color: #F8FAFC; font-size: 11.5px; line-height: 1.4; }
+.note b { color: #FDE047; }
+.note.pn { background: var(--part-bg); color: var(--part-ink); border: 1px solid var(--part-bd); }
+.note.pn b { color: var(--part-ink); }
+.aside { padding: 14px 16px; background: var(--panel); display: flex; flex-direction: column; gap: 12px; }
+.card { background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius-m); padding: 10px 12px; }
+.card h3 { margin: 0 0 8px; font-size: 12px; font-weight: 700; text-transform: uppercase; letter-spacing: .04em; color: var(--text-2); }
+.card ul { margin: 0; padding-left: 16px; font-size: 12px; color: var(--text-2); }
+.card li { margin-bottom: 5px; }
+.st { padding: 8px; border: 1px solid var(--line); border-radius: var(--radius-s); margin-bottom: 8px; background: var(--panel); }
+.st-top { display: flex; align-items: center; gap: 6px; margin-bottom: 4px; }
+.sid { font: 700 11px/1 var(--font-mono); color: var(--navy); }
+.stat { font: 700 10px/1 var(--font-mono); padding: 2px 6px; border-radius: 3px; text-transform: uppercase; }
+.stat.new { background: var(--warn-bg); color: var(--warn-ink); border: 1px solid var(--warn-bd); }
+.stat.partial { background: var(--part-bg); color: var(--part-ink); border: 1px solid var(--part-bd); }
+.stat.built { background: var(--accent-soft); color: var(--accent-ink); }
+.stt { font-size: 12px; font-weight: 600; margin-bottom: 4px; }
+.tkt, .gap { font-size: 11px; color: var(--text-2); line-height: 1.45; }
+.tkt span, .gap span { display: block; margin-top: 2px; }
+.state { font-size: 11.5px; }
+.nav-bar { display: flex; align-items: center; gap: 8px; padding: 8px 20px; background: var(--navy); color: #FFF; font-size: 12px; }
+.nav-bar a { color: #CBD5E1; text-decoration: none; padding: 3px 8px; border-radius: 4px; }
+.nav-bar a:hover, .nav-bar a.cur { background: rgba(255,255,255,.15); color: #FFF; font-weight: 600; }
+.mob-shell { width: 390px; max-width: 100%; border: 2px solid var(--text-2); border-radius: 18px; overflow: hidden; background: var(--surface); margin: 0 auto; }
+</style>
+</head>
+<body>
+<div class="board" data-screen="S01">
+  <nav class="nav-bar" aria-label="Core screens boards"><b>Solvarium · Core Screens Polish</b><a href="Main.dc.html" class="">Cover & Summary</a><a href="S01-gantt-toolbar-and-status.dc.html" class="cur">S01 Gantt</a><a href="S02-data-table-and-toolbar.dc.html" class="">S02 Data Table</a><a href="S03-activity-inspector.dc.html" class="">S03 Inspector</a><a href="S04-unified-status-and-mobile.dc.html" class="">S04 Status & Mobile</a><a href="S05-report-and-ribbon-clarity.dc.html" class="">S05 Report & Ribbon (S5/S6)</a></nav>
+  <header class="b-head">
+    <h1><span class="b-id">S01</span> Gantt View — Grouped Toolbar, Docked Selection & Status Bar</h1>
+    <div class="b-meta">
+      <span><b>Extends:</b> Activity Gantt (#tab=gantt, GanttTab.jsx)</span>
+      <span><b>Lives in:</b> app/src/views/GanttTab.jsx, app/src/views/GanttTab.css</span>
+      <span><b>Audit score:</b> Before 4.5/10 -> Target 8.8/10</span>
+    </div>
+  </header>
+  <div class="vw" role="toolbar" aria-label="Board state switcher">
+    <span class="vw-lbl">Compare:</span>
+    <button type="button" data-state="before" class="" aria-pressed="false">Before (Live)</button>
+    <button type="button" data-state="opt-a" class="on" aria-pressed="true">Option A: Grouped Labelled Zones <span class="rec-pill">Recommended</span></button>
+    <button type="button" data-state="opt-b" class="" aria-pressed="false">Option B: Contextual + Role Defaults</button>
+    <button type="button" data-state="opt-c" class="" aria-pressed="false">Option C: Search-First + Suggested Next</button>
+  </div>
+  <div class="b-grid">
+    <main class="stage">
+      
+      <section class="state-pane " data-pane="before">
+        <div class="opt-banner ">
+          <div>
+            <h2>Before — Live Solvarium Gantt (1440×900)</h2>
+            <p>23 controls in one 28 px row (10 icon-only, 5 mixed heights: 15–26 px); floating selection pill covers bars A2/A3; status bar omits Data Date value and Critical count.</p>
+          </div>
+        </div>
+        <div class="opt-qa">
+          <div><b>What a planner sees at first load</b>8 stacked chrome bars above the chart, 23 ungrouped toolbar controls, and a floating selection bar overlapping the active bars.</div>
+          <div><b>How they find an advanced feature</b>Planners must hover 10 unlabelled icon-only buttons (play, triangle, bar-chart, users, +, −, calc) to guess which tool does what.</div>
+        </div>
+        <div class="frame">
+          <img class="before-img" src="../captures/before-gantt-insp-1440.png" alt="Live Solvarium Gantt before polish" />
+        </div>
+      </section>
+
+      <section class="state-pane active" data-pane="opt-a">
+        <div class="opt-banner rec">
+          <div>
+            <h2>Option A — Grouped Labelled Zones + Visible Track Zone (Recommended)</h2>
+            <p>Recommended: Keeps 100% of Gantt tools visible with zero "More" menu in 5 labelled 28 px zones (View, Track [Baseline/Progress/Look-Ahead — Aside S2], Highlight, Zoom, Tools).</p>
+          </div>
+        </div>
+        <div class="opt-qa">
+          <div><b>What a planner sees at first load</b>Five calm, clearly labelled zones at uniform 28 px height: View (Activities/Resources/Timeline + WBS), Track (Baseline, Update Progress, Look-Ahead — solving Aside S2), Highlight (Filters + Critical Path), Zoom, and Tools.</div>
+          <div><b>How they find an advanced feature</b>Baseline (F209), Update Progress (F218), Look-Ahead, Formulas (F108), Risk, Diagrams, and Crews are all visible on the bar — 1 click away, never buried.</div>
+        </div>
+        <div class="frame">
+          
+        <img class="chrome-img" src="../captures/chrome-top.png" alt="Real Solvarium top chrome" />
+        <div class="m-bar new" data-feature="CSP01">
+          <span class="newtag">NEW · CSP01 · LABELLED ZONES (28PX)</span>
+          <div class="m-zone"><span class="m-zlbl">View</span>
+            <div class="m-seg">
+              <button type="button" class="m-btn on" data-does="Switch Gantt to Activities view" data-feature="CSP01">Activities</button>
+              <button type="button" class="m-btn" data-does="Switch Gantt to Resources view" data-feature="CSP01">Resources</button>
+              <button type="button" class="m-btn" data-does="Switch Gantt to Timeline view" data-feature="CSP01">Timeline</button>
+            </div>
+            <button type="button" class="m-btn" data-does="Open WBS grouping and layout lens" data-feature="CSP01">WBS ▾</button>
+          </div>
+          <div class="m-zone new" data-feature="CSP15"><span class="m-zlbl">Track</span>
+            <span class="newtag">NEW · CSP15 · ASIDE S2</span>
+            <button type="button" class="m-btn" data-does="Open Maintain Baselines F209 directly from Gantt" data-feature="CSP15">Baseline</button>
+            <button type="button" class="m-btn pri" data-does="Open Weekly Progress Update F218 directly from Gantt" data-feature="CSP15">Update Progress</button>
+            <button type="button" class="m-btn" data-does="Open 3-Week Field Look-Ahead directly from Gantt" data-feature="CSP15">Look-Ahead</button>
+          </div>
+          <div class="m-zone"><span class="m-zlbl">Highlight</span>
+            <button type="button" class="m-btn" data-does="Open activity filter popover" data-feature="CSP01">Filters</button>
+            <button type="button" class="m-btn crit" data-does="Toggle critical path highlight on Gantt bars" data-feature="CSP01">Critical Path</button>
+          </div>
+          <div class="m-zone"><span class="m-zlbl">Zoom</span>
+            <button type="button" class="m-btn" data-does="Choose Gantt timescale unit" data-feature="CSP01">Week ▾</button>
+            <button type="button" class="m-btn" data-does="Zoom out Gantt timescale" data-feature="CSP01">−</button>
+            <button type="button" class="m-btn" data-does="Zoom in Gantt timescale" data-feature="CSP01">+</button>
+          </div>
+          <div class="m-zone"><span class="m-zlbl">Tools</span>
+            <button type="button" class="m-btn" data-does="Toggle schedule playback strip" data-feature="CSP01">Play</button>
+            <button type="button" class="m-btn" data-does="Toggle risk criticality bar shading" data-feature="CSP01">Risk</button>
+            <button type="button" class="m-btn" data-does="Open resource and cost diagrams menu" data-feature="CSP01">Diagrams ▾</button>
+            <button type="button" class="m-btn" data-does="Show crew assignment rows under activities" data-feature="CSP01">Crews</button>
+            <button type="button" class="m-btn" data-does="Open Formulas window F108" data-feature="CSP01">Formulas</button>
+          </div>
+        </div>
+        <div class="m-ctx new" data-feature="CSP03">
+          <span class="newtag">NEW · CSP03 · DOCKED SELECTION BAR</span>
+          <b>A104 Foundation Pour selected</b>
+          <button type="button" class="m-btn" data-does="Link selected activity to successor" data-feature="CSP03">Link</button>
+          <button type="button" class="m-btn" data-does="Unlink selected activity relationships" data-feature="CSP03">Unlink</button>
+          <button type="button" class="m-btn" data-does="Assign crew resource to selected activity" data-feature="CSP03">Assign Crew</button>
+          <button type="button" class="m-btn" data-does="Adjust duration of selected activity" data-feature="CSP03">Duration</button>
+          <button type="button" class="m-btn" data-does="Filter Gantt to selected activities" data-feature="CSP03">Filter to selection</button>
+        </div>
+        <div class="m-gantt">
+          <div class="m-gtbl">
+            <div class="m-grow hd"><span>ID</span><span>Activity Name</span><span>Dur</span><span>Total Float</span></div>
+            <div class="m-grow"><span>A101</span><span>Site Mobilisation</span><span>5d</span><span style="color:var(--bad-ink);font-weight:600">0d</span></div>
+            <div class="m-grow"><span>A102</span><span>Excavation &amp; Shoring</span><span>10d</span><span style="color:var(--bad-ink);font-weight:600">0d</span></div>
+            <div class="m-grow sel"><span>A104</span><span><b>Foundation Pour</b></span><span>8d</span><span style="color:var(--bad-ink);font-weight:600">0d</span></div>
+            <div class="m-grow"><span>A105</span><span>MEP Underground Rough-in</span><span>6d</span><span>4d</span></div>
+            <div class="m-grow"><span>A106</span><span>Structural Steel Erection</span><span>12d</span><span style="color:var(--bad-ink);font-weight:600">0d</span></div>
+          </div>
+          <div class="m-gchart">
+            <div class="m-ddline" title="Data Date"></div>
+            <div class="m-gbar-row"><div class="m-gbar crit" style="left:16px;width:58px"></div></div>
+            <div class="m-gbar-row"><div class="m-gbar crit" style="left:74px;width:110px"></div></div>
+            <div class="m-gbar-row" style="background:var(--accent-soft)"><div class="m-gbar crit" style="left:184px;width:90px"></div></div>
+            <div class="m-gbar-row"><div class="m-gbar" style="left:196px;width:72px"></div></div>
+            <div class="m-gbar-row"><div class="m-gbar crit" style="left:274px;width:140px"></div></div>
+          </div>
+        </div>
+        <div class="m-foot part" data-feature="CSP02">
+          <span class="parttag">PARTIAL · CSP02 · STATUS METRICS</span>
+          <button type="button" class="m-btn" data-does="Toggle split Gantt view" data-feature="CSP02">Split View</button>
+          <button type="button" class="m-stat dd" data-does="Open F218 Weekly Progress to update Data Date" data-feature="CSP02">Data Date: 15-Jul-24</button>
+          <span class="m-stat">Project Finish: 18-Sep-24 (45 wd)</span>
+          <button type="button" class="m-stat crit" data-does="Filter Gantt to critical path activities" data-feature="CSP02">Critical: 4 of 5</button>
+          <span style="margin-left:auto;color:var(--muted)">Scale: Week · 0 logic errors</span>
+        </div>
+        <img class="chrome-foot-img" src="../captures/chrome-status.png" alt="Real Solvarium shell status bar" />
+      
+        </div>
+      </section>
+
+      <section class="state-pane " data-pane="opt-b">
+        <div class="opt-banner ">
+          <div>
+            <h2>Option B — Contextual Selection Toolbar + Smart Role Defaults</h2>
+            <p>Shows only role-matched essentials at rest (P6 / MSP / Spider); selecting an activity surfaces contextual actions in a docked strip with zero bar overlap.</p>
+          </div>
+        </div>
+        <div class="opt-qa">
+          <div><b>What a planner sees at first load</b>Ultra-calm 8-control toolbar tailored to the planner role (e.g. P6 defaults: Activities, WBS, Filters, Critical Path, Zoom) leaving maximum vertical height for the Gantt.</div>
+          <div><b>How they find an advanced feature</b>Selecting any activity docks Link/Assign/Formulas/Trace Logic immediately above the chart; switching the Role Lens pill reveals Spider/PERT tools.</div>
+        </div>
+        <div class="frame">
+          
+        <img class="chrome-img" src="../captures/chrome-top.png" alt="Real Solvarium top chrome" />
+        <div class="m-bar">
+          <div class="m-seg">
+            <button type="button" class="m-btn on" data-does="Show Activities Gantt" data-feature="CSP01">Activities</button>
+            <button type="button" class="m-btn" data-does="Show Resources Gantt" data-feature="CSP01">Resources</button>
+          </div>
+          <button type="button" class="m-btn" data-does="Switch WBS layout" data-feature="CSP01">WBS ▾</button>
+          <button type="button" class="m-btn" data-does="Open Filters" data-feature="CSP01">Filters</button>
+          <button type="button" class="m-btn crit" data-does="Highlight Critical Path" data-feature="CSP01">Critical Path</button>
+          <button type="button" class="m-btn" data-does="Change timescale" data-feature="CSP01">Week ▾</button>
+          <span style="margin-left:auto" class="m-zone"><span class="m-zlbl">Role Lens</span>
+            <button type="button" class="m-btn on" data-does="Apply Primavera P6 toolbar defaults" data-feature="CSP04">P6</button>
+            <button type="button" class="m-btn" data-does="Apply Spider Project toolbar defaults" data-feature="CSP04">Spider</button>
+            <button type="button" class="m-btn" data-does="Show all Gantt tools on bar" data-feature="CSP04">All Tools</button>
+          </span>
+        </div>
+        <div class="m-ctx">
+          <b>Contextual (A104 selected):</b>
+          <button type="button" class="m-btn" data-does="Link activity" data-feature="CSP03">Link</button>
+          <button type="button" class="m-btn" data-does="Assign resource" data-feature="CSP03">Assign</button>
+          <button type="button" class="m-btn" data-does="Trace driving logic" data-feature="CSP03">Trace Logic</button>
+          <button type="button" class="m-btn" data-does="Open Formulas F108" data-feature="CSP01">Formulas</button>
+          <button type="button" class="m-btn" data-does="Open Diagrams" data-feature="CSP01">Diagrams</button>
+        </div>
+        <div class="m-gantt">
+          <div class="m-gtbl">
+            <div class="m-grow hd"><span>ID</span><span>Activity Name</span><span>Dur</span><span>Float</span></div>
+            <div class="m-grow"><span>A101</span><span>Site Mobilisation</span><span>5d</span><span style="color:var(--bad-ink);font-weight:600">0d</span></div>
+            <div class="m-grow sel"><span>A104</span><span><b>Foundation Pour</b></span><span>8d</span><span style="color:var(--bad-ink);font-weight:600">0d</span></div>
+            <div class="m-grow"><span>A105</span><span>MEP Underground Rough-in</span><span>6d</span><span>4d</span></div>
+          </div>
+          <div class="m-gchart">
+            <div class="m-ddline"></div>
+            <div class="m-gbar-row"><div class="m-gbar crit" style="left:16px;width:58px"></div></div>
+            <div class="m-gbar-row" style="background:var(--accent-soft)"><div class="m-gbar crit" style="left:184px;width:90px"></div></div>
+            <div class="m-gbar-row"><div class="m-gbar" style="left:196px;width:72px"></div></div>
+          </div>
+        </div>
+        <div class="m-foot">
+          <span class="m-stat dd">Data Date: 15-Jul-24</span>
+          <span class="m-stat">Finish: 18-Sep-24</span>
+          <span class="m-stat crit">Critical: 4</span>
+        </div>
+        <img class="chrome-foot-img" src="../captures/chrome-status.png" alt="Real Solvarium shell status bar" />
+      
+        </div>
+      </section>
+
+      <section class="state-pane " data-pane="opt-c">
+        <div class="opt-banner ">
+          <div>
+            <h2>Option C — Inline Command Launcher + Suggested Next Actions</h2>
+            <p>Puts a search-first action input and 2 inline suggested next-step chips right on the Gantt bar so planners discover advanced workflows by intent.</p>
+          </div>
+        </div>
+        <div class="opt-qa">
+          <div><b>What a planner sees at first load</b>Core View/Zoom controls plus an inline "Find Gantt tool… (Ctrl+K)" box and live suggested next actions ("Update Progress F218 [New]", "Run F9").</div>
+          <div><b>How they find an advanced feature</b>Type any planner term ("formula", "risk", "diagram", "baseline") directly into the inline Gantt command bar to launch or toggle immediately.</div>
+        </div>
+        <div class="frame">
+          
+        <img class="chrome-img" src="../captures/chrome-top.png" alt="Real Solvarium top chrome" />
+        <div class="m-bar new" data-feature="CSP04">
+          <span class="newtag">NEW · CSP04 · INLINE DISCOVERABILITY</span>
+          <button type="button" class="m-btn on" data-does="Activities Gantt mode" data-feature="CSP01">Activities ▾</button>
+          <button type="button" class="m-btn" data-does="Open Filters" data-feature="CSP01">Filters</button>
+          <button type="button" class="m-btn" data-does="Select Zoom timescale" data-feature="CSP01">Week ▾</button>
+          <input class="m-in" style="width:210px" value="Find Gantt tool… (Ctrl+K)" readonly aria-label="Find Gantt tool" />
+          <span class="m-zlbl">Next:</span>
+          <button type="button" class="m-btn pri" data-does="Open Weekly Progress F218" data-feature="CSP04">Update Progress <span class="m-badge">New</span></button>
+          <button type="button" class="m-btn crit" data-does="Highlight Critical Path" data-feature="CSP04">Check 4 Critical</button>
+        </div>
+        <div class="m-gantt">
+          <div class="m-gtbl">
+            <div class="m-grow hd"><span>ID</span><span>Activity Name</span><span>Dur</span><span>Float</span></div>
+            <div class="m-grow"><span>A101</span><span>Site Mobilisation</span><span>5d</span><span style="color:var(--bad-ink);font-weight:600">0d</span></div>
+            <div class="m-grow"><span>A102</span><span>Excavation &amp; Shoring</span><span>10d</span><span style="color:var(--bad-ink);font-weight:600">0d</span></div>
+            <div class="m-grow"><span>A104</span><span>Foundation Pour</span><span>8d</span><span style="color:var(--bad-ink);font-weight:600">0d</span></div>
+          </div>
+          <div class="m-gchart">
+            <div class="m-ddline"></div>
+            <div class="m-gbar-row"><div class="m-gbar crit" style="left:16px;width:58px"></div></div>
+            <div class="m-gbar-row"><div class="m-gbar crit" style="left:74px;width:110px"></div></div>
+            <div class="m-gbar-row"><div class="m-gbar crit" style="left:184px;width:90px"></div></div>
+          </div>
+        </div>
+        <div class="m-foot">
+          <span class="m-stat dd">Data Date: 15-Jul-24</span>
+          <span class="m-stat">Finish: 18-Sep-24</span>
+          <span class="m-stat crit">Critical: 4</span>
+        </div>
+        <img class="chrome-foot-img" src="../captures/chrome-status.png" alt="Real Solvarium shell status bar" />
+      
+        </div>
+      </section>
+      <div class="notes">
+        <div class="note"><b>Click any labelled zone control:</b> Every Gantt tool stays visible on the bar at 28 px height — zero controls hidden inside a "More" overflow menu.</div>
+        <div class="note"><b>Select an activity row:</b> Selection actions (Link, Unlink, Assign Crew, Duration) dock cleanly above the Gantt grid instead of floating on top of bars A2/A3.</div>
+        <div class="note pn"><b>PARTIAL · CSP02:</b> Exists: .gt-foot shows Split View, legend, and finish date. Missing: Data Date value chip (clickable -> F218) and Critical count chip (clickable -> critical filter).</div>
+      </div>
+    </main>
+    <aside class="aside">
+      <div class="card"><h3>What it must show</h3><ul><li>[CSP01] 4 clearly labelled Gantt toolbar zones (View, Highlight, Zoom, Tools) with uniform 28 px button height.</li><li>[CSP02] Gantt status bar showing Data Date + Project Finish + Critical Count with zero truncation.</li><li>[CSP03] Docked contextual selection bar that never overlaps activity bars.</li><li>[CSP04] Inline discoverability (Role Lens or Command/Suggested Next chips) without hiding features.</li><li>[CSP15] Aside S2 fix: visible Baseline (F209), Update Progress (F218), and Look-Ahead buttons directly on the Gantt Track zone.</li></ul></div>
+      <div class="card"><h3>Motion</h3><ul><li>Zone hover/focus uses 120 ms border/background transition in --accent; prefers-reduced-motion snaps instantly.</li><li>Docked selection bar slides in (120 ms) above the grid without shifting the sticky table header.</li></ul></div>
+      <div class="card"><h3>Stories</h3><div class="st">
+    <div class="st-top"><span class="sid">CSP01</span><span class="stat new">new</span></div>
+    <div class="stt">Group Gantt toolbar into 4 labelled 28 px zones without hiding tools behind More</div>
+    
+    <div class="tkt">
+      <span><b>Location:</b> app/src/views/GanttTab.jsx (.gt-toolbar) & app/src/views/GanttTab.css</span>
+      <span><b>Does:</b> Wrap mode/WBS, filter/critical, zoom, and analysis tools in labelled .m-zone groups with uniform 28 px control height.</span>
+      <span><b>Blocked by:</b> None</span>
+      <span><b>Accept:</b> All toolbar controls measure 28 px height (±1 px); 0 controls hidden; 0 horizontal overflow at 1440×900.</span>
+    </div>
+  </div><div class="st">
+    <div class="st-top"><span class="sid">CSP02</span><span class="stat partial">partial</span></div>
+    <div class="stt">Show Data Date, Project Finish, and Critical Count in Gantt status bar</div>
+    <div class="gap"><span><b>Exists:</b> .gt-foot renders Split View, legend swatches, and finish date.</span><span><b>Missing:</b> Interactive Data Date chip (-> F218) and Critical count chip (-> critical filter).</span></div>
+    <div class="tkt">
+      <span><b>Location:</b> app/src/views/GanttTab.jsx (.gt-foot) & GanttTab.css</span>
+      <span><b>Does:</b> Compute project dataDate, finish date, and critical count from active schedule and render 3 tabular-num chips.</span>
+      <span><b>Blocked by:</b> None</span>
+      <span><b>Accept:</b> Data Date, Finish, and Critical count visible and untruncated at 1440×900.</span>
+    </div>
+  </div><div class="st">
+    <div class="st-top"><span class="sid">CSP03</span><span class="stat new">new</span></div>
+    <div class="stt">Dock activity selection action bar above Gantt grid</div>
+    
+    <div class="tkt">
+      <span><b>Location:</b> app/src/views/GanttTab.jsx (selection bar)</span>
+      <span><b>Does:</b> Render selection actions in a dedicated 32 px docked strip above the Gantt rows when >=1 activity is selected.</span>
+      <span><b>Blocked by:</b> None</span>
+      <span><b>Accept:</b> getBoundingClientRect() of selection bar has 0 overlap with any [data-gt-table] row or bar.</span>
+    </div>
+  </div><div class="st">
+    <div class="st-top"><span class="sid">CSP04</span><span class="stat new">new</span></div>
+    <div class="stt">Add inline discoverability without hiding features</div>
+    
+    <div class="tkt">
+      <span><b>Location:</b> app/src/views/GanttTab.jsx</span>
+      <span><b>Does:</b> Provide Role Lens / inline Ctrl+K command launcher or suggested next-action pills depending on chosen option.</span>
+      <span><b>Blocked by:</b> None</span>
+      <span><b>Accept:</b> Advanced tools (Formulas F108, Diagrams, Risk) reachable in <= 1 click or 2 keystrokes.</span>
+    </div>
+  </div><div class="st">
+    <div class="st-top"><span class="sid">CSP15</span><span class="stat new">new</span></div>
+    <div class="stt">Aside S2: Surface Baseline, Update Progress, and Look-Ahead directly on Gantt Track zone</div>
+    
+    <div class="tkt">
+      <span><b>Location:</b> app/src/views/GanttTab.jsx (.gt-toolbar Track zone)</span>
+      <span><b>Does:</b> Expose Baseline (F209), Update Progress (F218), and Look-Ahead as labelled 28 px buttons on the Gantt toolbar so P6 weekly-update workflows are 1 click from first load.</span>
+      <span><b>Blocked by:</b> None</span>
+      <span><b>Accept:</b> Word scan on Gantt finds Baseline, Update Progress, and Look-Ahead visible at 1440×900; clicking opens F209/F218.</span>
+    </div>
+  </div></div>
+      <div class="card"><h3>Where it lives</h3><ul><li>app/src/views/GanttTab.jsx (toolbar, selection strip, .gt-foot)</li><li>app/src/views/GanttTab.css (zone spacing, 28 px heights, status pills)</li><li>Tokens: app/src/design/b1.css (--surface, --panel, --accent, --bad-ink)</li></ul></div>
+      <div class="card"><h3>States</h3><ul><li class="state" data-state="before"><b>Before (Live)</b> — Entry: Open Solvarium workspace -> click Activities & Gantt tab -> select activity A3 · Data: app/src/projects/demos.js -> New project (3 activities) / MeuPredio clean-room demo</li><li class="state" data-state="opt-a"><b>Option A: Grouped Labelled Zones</b> — Entry: Click Activities & Gantt tab -> inspect 4 labelled toolbar zones and status bar · Data: app/src/projects/demos.js -> MeuPredio clean-room training schedule</li><li class="state" data-state="opt-b"><b>Option B: Contextual + Role Defaults</b> — Entry: Click Activities & Gantt tab -> click an activity row to surface the contextual bar · Data: app/src/projects/demos.js -> MeuPredio clean-room training schedule</li><li class="state" data-state="opt-c"><b>Option C: Search-First + Suggested Next</b> — Entry: Click Activities & Gantt tab -> focus inline Find Gantt tool bar or click Suggested Next chip · Data: app/src/projects/demos.js -> MeuPredio clean-room training schedule</li></ul></div>
+    </aside>
+  </div>
+</div>
+
+<script>
+(function(){
+  const board = document.querySelector('.board');
+  if (!board) return;
+  const btns = [...board.querySelectorAll('.vw button[data-state]')];
+  const panes = [...board.querySelectorAll('.state-pane[data-pane]')];
+  function show(id) {
+    btns.forEach(b => { const on = b.dataset.state === id; b.classList.toggle('on', on); b.setAttribute('aria-pressed', on ? 'true' : 'false'); });
+    panes.forEach(p => p.classList.toggle('active', p.dataset.pane === id));
+  }
+  btns.forEach(b => b.addEventListener('click', () => show(b.dataset.state)));
+  const def = btns.find(b => b.classList.contains('on')) || btns[0];
+  if (def) show(def.dataset.state);
+})();
+</script>
+</body>
+</html>

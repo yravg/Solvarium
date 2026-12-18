@@ -1,0 +1,358 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width,initial-scale=1" />
+<title>S03 · Activity Inspector — 5 Clear Sections + Counted Advanced Disclosure — Solvarium Core Screens</title>
+<style>
+:root {
+  --surface: #FFFFFF;
+  --panel: #F8F8F8;
+  --card: #F5F5F5;
+  --line: #E5E5E5;
+  --line-2: #D4D4D4;
+  --text: #171717;
+  --text-2: #404040;
+  --muted: #636363;
+  --accent: #0A7473;
+  --accent-soft: #E6F4F4;
+  --accent-ink: #085A59;
+  --bad: #DC2626;
+  --bad-ink: #B91C1C;
+  --bad-soft: #FEF2F2;
+  --warn-bg: #FEF9C3;
+  --warn-bd: #CA8A04;
+  --warn-ink: #854D0E;
+  --part-bg: #FFEDD5;
+  --part-bd: #D97706;
+  --part-ink: #9A3412;
+  --navy: #0F2744;
+  --radius-s: 4px;
+  --radius-m: 6px;
+  --radius-l: 10px;
+  --font-sans: Inter, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  --font-mono: ui-monospace, SFMono-Regular, Menlo, monospace;
+}
+* { box-sizing: border-box; }
+body { margin: 0; padding: 24px; background: #EFEFEF; color: var(--text); font: 400 13px/1.45 var(--font-sans); font-variant-numeric: tabular-nums; }
+.board { width: 1640px; max-width: 100%; margin: 0 auto; background: var(--surface); border: 1px solid var(--line-2); border-radius: var(--radius-l); overflow: hidden; box-shadow: 0 2px 10px rgba(0,0,0,.05); }
+.b-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px; padding: 14px 20px; background: var(--panel); border-bottom: 1px solid var(--line); }
+.b-head h1 { margin: 0; font-size: 16px; font-weight: 700; display: flex; align-items: center; gap: 8px; }
+.b-id { display: inline-flex; align-items: center; padding: 2px 8px; border-radius: var(--radius-s); background: var(--navy); color: #FFF; font: 700 11px/1.4 var(--font-mono); }
+.b-meta { font-size: 12px; color: var(--muted); display: flex; flex-wrap: wrap; gap: 14px; }
+.b-meta b { color: var(--text-2); }
+.vw { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; padding: 10px 20px; background: var(--surface); border-bottom: 1px solid var(--line); }
+.vw-lbl { font-size: 11px; font-weight: 600; color: var(--muted); text-transform: uppercase; letter-spacing: .04em; margin-right: 4px; }
+.vw button { height: 30px; padding: 0 12px; border: 1px solid var(--line-2); border-radius: var(--radius-m); background: var(--panel); color: var(--text); font: 500 12px/1 var(--font-sans); cursor: pointer; display: inline-flex; align-items: center; gap: 6px; }
+.vw button:hover { border-color: var(--accent); }
+.vw button.on { background: var(--accent); border-color: var(--accent); color: #FFF; }
+.rec-pill { display: inline-flex; padding: 1px 6px; border-radius: 999px; background: var(--accent-soft); color: var(--accent-ink); font-size: 10px; font-weight: 700; }
+.vw button.on .rec-pill { background: rgba(255,255,255,.22); color: #FFF; }
+.b-grid { display: grid; grid-template-columns: minmax(0, 1fr) 390px; align-items: start; }
+@media (max-width: 1200px) { .b-grid { grid-template-columns: 1fr; } }
+.stage { padding: 16px 20px 20px; border-right: 1px solid var(--line); min-width: 0; }
+.opt-banner { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 8px 16px; padding: 10px 14px; margin-bottom: 12px; border-radius: var(--radius-m); background: var(--panel); border: 1px solid var(--line); }
+.opt-banner.rec { background: var(--accent-soft); border-color: var(--accent); }
+.opt-banner h2 { margin: 0; font-size: 13px; font-weight: 700; color: var(--text); }
+.opt-banner p { margin: 2px 0 0; font-size: 12px; color: var(--text-2); }
+.opt-qa { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-bottom: 12px; }
+.opt-qa > div { padding: 8px 12px; border: 1px solid var(--line); border-radius: var(--radius-m); background: var(--surface); font-size: 12px; }
+.opt-qa b { display: block; font-size: 11px; color: var(--accent-ink); text-transform: uppercase; letter-spacing: .03em; margin-bottom: 2px; }
+.frame { border: 1px solid var(--line-2); border-radius: var(--radius-m); overflow: hidden; background: var(--surface); }
+.chrome-img { display: block; width: 100%; height: auto; border-bottom: 1px solid var(--line); }
+.chrome-foot-img { display: block; width: 100%; height: auto; border-top: 1px solid var(--line); }
+.before-img { display: block; width: 100%; height: auto; }
+.state-pane { display: none; }
+.state-pane.active { display: block; }
+/* Marker badges (Rules 11 & 17) */
+.new { position: relative; outline: 2px solid var(--warn-bd); outline-offset: 2px; border-radius: var(--radius-s); }
+.part { position: relative; outline: 2px dashed var(--part-bd); outline-offset: 2px; border-radius: var(--radius-s); }
+.newtag { display: inline-flex; align-items: center; padding: 1px 6px; border-radius: 3px; background: var(--warn-bg); border: 1px solid var(--warn-bd); color: var(--warn-ink); font: 700 10px/1.3 var(--font-mono); white-space: nowrap; }
+.parttag { display: inline-flex; align-items: center; padding: 1px 6px; border-radius: 3px; background: var(--part-bg); border: 1px solid var(--part-bd); color: var(--part-ink); font: 700 10px/1.3 var(--font-mono); white-space: nowrap; }
+/* Mocked Solvarium controls in app tokens */
+.m-bar { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; padding: 6px 12px; background: var(--surface); border-bottom: 1px solid var(--line); }
+.m-zone { display: inline-flex; align-items: center; gap: 4px; padding: 3px 6px; border-radius: var(--radius-m); background: var(--panel); border: 1px solid var(--line); }
+.m-zlbl { font-size: 10px; font-weight: 700; text-transform: uppercase; letter-spacing: .04em; color: var(--muted); padding: 0 4px 0 2px; }
+.m-btn { height: 28px; padding: 0 9px; border: 1px solid var(--line-2); border-radius: var(--radius-s); background: var(--surface); color: var(--text); font: 500 12px/1 var(--font-sans); cursor: pointer; display: inline-flex; align-items: center; gap: 5px; white-space: nowrap; }
+.m-btn.on { background: var(--accent-soft); border-color: var(--accent); color: var(--accent-ink); font-weight: 600; }
+.m-btn.pri { background: var(--accent); border-color: var(--accent); color: #FFF; font-weight: 600; }
+.m-btn.crit { background: var(--bad-soft); border-color: var(--bad); color: var(--bad-ink); font-weight: 600; }
+.m-in { height: 28px; padding: 0 8px; border: 1px solid var(--line-2); border-radius: var(--radius-s); background: var(--surface); color: var(--text); font: 400 12px/1 var(--font-sans); }
+.m-seg { display: inline-flex; border: 1px solid var(--line-2); border-radius: var(--radius-s); overflow: hidden; }
+.m-seg button { border: 0; border-right: 1px solid var(--line-2); border-radius: 0; height: 28px; }
+.m-seg button:last-child { border-right: 0; }
+.m-ctx { display: flex; align-items: center; gap: 6px; padding: 5px 12px; background: var(--accent-soft); border-bottom: 1px solid var(--accent); font-size: 12px; }
+.m-ctx b { color: var(--accent-ink); }
+.m-badge { display: inline-flex; padding: 1px 5px; border-radius: 999px; background: var(--accent); color: #FFF; font-size: 9px; font-weight: 700; text-transform: uppercase; }
+/* Gantt & Table mocks */
+.m-gantt { display: grid; grid-template-columns: 310px 1fr; min-height: 210px; font-size: 12px; }
+.m-gtbl { border-right: 2px solid var(--line-2); }
+.m-grow { display: grid; grid-template-columns: 44px 1fr 48px 72px; align-items: center; height: 32px; padding: 0 8px; border-bottom: 1px solid var(--line); }
+.m-grow.hd { background: var(--panel); font-weight: 600; color: var(--text-2); height: 28px; font-size: 11px; }
+.m-grow.sel { background: var(--accent-soft); }
+.m-gchart { position: relative; background: repeating-linear-gradient(90deg, transparent 0 47px, #F2F2F2 47px 48px); }
+.m-gbar-row { position: relative; height: 32px; border-bottom: 1px solid var(--line); }
+.m-gbar { position: absolute; top: 8px; height: 16px; border-radius: 3px; background: var(--accent); }
+.m-gbar.crit { background: var(--bad); }
+.m-ddline { position: absolute; top: 0; bottom: 0; left: 74px; width: 2px; background: var(--bad); }
+.m-foot { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; min-height: 30px; padding: 4px 12px; background: var(--panel); border-top: 1px solid var(--line); font-size: 11px; color: var(--text-2); }
+.m-stat { display: inline-flex; align-items: center; gap: 5px; padding: 2px 8px; border-radius: var(--radius-s); border: 1px solid var(--line-2); background: var(--surface); font-weight: 600; color: var(--text); }
+.m-stat.crit { border-color: var(--bad); background: var(--bad-soft); color: var(--bad-ink); }
+.m-stat.dd { border-color: var(--accent); background: var(--accent-soft); color: var(--accent-ink); }
+.m-tbl { width: 100%; border-collapse: collapse; font-size: 12px; }
+.m-tbl th { height: 30px; padding: 0 8px; text-align: left; background: var(--panel); border-bottom: 1px solid var(--line-2); color: var(--text-2); font-size: 11px; font-weight: 600; }
+.m-tbl td { height: 32px; padding: 0 8px; border-bottom: 1px solid var(--line); }
+.m-tbl tr.sel td { background: var(--accent-soft); }
+.m-tbl tr:hover td { background: var(--panel); }
+.m-tbl .num { text-align: right; }
+.m-tbl .crit { color: var(--bad-ink); font-weight: 600; }
+/* Inspector mock */
+.m-insp-wrap { display: grid; grid-template-columns: 1fr 330px; min-height: 380px; }
+.m-insp { border-left: 1px solid var(--line-2); background: var(--surface); display: flex; flex-direction: column; }
+.m-insp-hd { display: flex; align-items: center; justify-content: space-between; padding: 8px 12px; background: var(--panel); border-bottom: 1px solid var(--line); font-weight: 700; font-size: 12px; }
+.m-sec { border-bottom: 1px solid var(--line); padding: 10px 12px; }
+.m-sec-h { font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: .04em; color: var(--text-2); margin: 0 0 8px; display: flex; align-items: center; justify-content: space-between; }
+.m-fld { display: grid; grid-template-columns: 96px 1fr; align-items: center; gap: 6px; margin-bottom: 6px; font-size: 12px; }
+.m-fld label { color: var(--muted); }
+.m-kv { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; font-size: 12px; }
+.m-kv > div { padding: 5px 8px; background: var(--panel); border: 1px solid var(--line); border-radius: var(--radius-s); }
+.m-kv span { display: block; font-size: 10px; color: var(--muted); }
+.m-kv b { font-size: 12px; }
+.m-adv { padding: 8px 12px; background: var(--panel); border-top: 1px solid var(--line); display: flex; align-items: center; justify-content: space-between; font-size: 12px; font-weight: 600; color: var(--text-2); }
+/* Notes & Aside */
+.notes { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 8px; margin-top: 12px; }
+.note { padding: 8px 10px; border-radius: var(--radius-m); background: var(--navy); color: #F8FAFC; font-size: 11.5px; line-height: 1.4; }
+.note b { color: #FDE047; }
+.note.pn { background: var(--part-bg); color: var(--part-ink); border: 1px solid var(--part-bd); }
+.note.pn b { color: var(--part-ink); }
+.aside { padding: 14px 16px; background: var(--panel); display: flex; flex-direction: column; gap: 12px; }
+.card { background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius-m); padding: 10px 12px; }
+.card h3 { margin: 0 0 8px; font-size: 12px; font-weight: 700; text-transform: uppercase; letter-spacing: .04em; color: var(--text-2); }
+.card ul { margin: 0; padding-left: 16px; font-size: 12px; color: var(--text-2); }
+.card li { margin-bottom: 5px; }
+.st { padding: 8px; border: 1px solid var(--line); border-radius: var(--radius-s); margin-bottom: 8px; background: var(--panel); }
+.st-top { display: flex; align-items: center; gap: 6px; margin-bottom: 4px; }
+.sid { font: 700 11px/1 var(--font-mono); color: var(--navy); }
+.stat { font: 700 10px/1 var(--font-mono); padding: 2px 6px; border-radius: 3px; text-transform: uppercase; }
+.stat.new { background: var(--warn-bg); color: var(--warn-ink); border: 1px solid var(--warn-bd); }
+.stat.partial { background: var(--part-bg); color: var(--part-ink); border: 1px solid var(--part-bd); }
+.stat.built { background: var(--accent-soft); color: var(--accent-ink); }
+.stt { font-size: 12px; font-weight: 600; margin-bottom: 4px; }
+.tkt, .gap { font-size: 11px; color: var(--text-2); line-height: 1.45; }
+.tkt span, .gap span { display: block; margin-top: 2px; }
+.state { font-size: 11.5px; }
+.nav-bar { display: flex; align-items: center; gap: 8px; padding: 8px 20px; background: var(--navy); color: #FFF; font-size: 12px; }
+.nav-bar a { color: #CBD5E1; text-decoration: none; padding: 3px 8px; border-radius: 4px; }
+.nav-bar a:hover, .nav-bar a.cur { background: rgba(255,255,255,.15); color: #FFF; font-weight: 600; }
+.mob-shell { width: 390px; max-width: 100%; border: 2px solid var(--text-2); border-radius: 18px; overflow: hidden; background: var(--surface); margin: 0 auto; }
+</style>
+</head>
+<body>
+<div class="board" data-screen="S03">
+  <nav class="nav-bar" aria-label="Core screens boards"><b>Solvarium · Core Screens Polish</b><a href="Main.dc.html" class="">Cover & Summary</a><a href="S01-gantt-toolbar-and-status.dc.html" class="">S01 Gantt</a><a href="S02-data-table-and-toolbar.dc.html" class="">S02 Data Table</a><a href="S03-activity-inspector.dc.html" class="cur">S03 Inspector</a><a href="S04-unified-status-and-mobile.dc.html" class="">S04 Status & Mobile</a><a href="S05-report-and-ribbon-clarity.dc.html" class="">S05 Report & Ribbon (S5/S6)</a></nav>
+  <header class="b-head">
+    <h1><span class="b-id">S03</span> Activity Inspector — 5 Clear Sections + Counted Advanced Disclosure</h1>
+    <div class="b-meta">
+      <span><b>Extends:</b> Right Inspector Dock & Floating U04 (InspectorBody.jsx, InspectorPanel.jsx)</span>
+      <span><b>Lives in:</b> app/src/workspace/shell/InspectorBody.jsx, InspectorPanel.jsx, shell-right.css</span>
+      <span><b>Audit score:</b> Before 4.5/10 -> Target 9.0/10</span>
+    </div>
+  </header>
+  <div class="vw" role="toolbar" aria-label="Board state switcher">
+    <span class="vw-lbl">Compare:</span>
+    <button type="button" data-state="before" class="" aria-pressed="false">Before (Live)</button>
+    <button type="button" data-state="opt-a" class="on" aria-pressed="true">Option A: 5 Clear Sections + Counted Advanced <span class="rec-pill">Recommended</span></button>
+    <button type="button" data-state="opt-b" class="" aria-pressed="false">Option B: Sticky Jump Pills + Full Scroll</button>
+  </div>
+  <div class="b-grid">
+    <main class="stage">
+      
+      <section class="state-pane " data-pane="before">
+        <div class="opt-banner ">
+          <div>
+            <h2>Before — Live Right Inspector (10 Stacked Cards + Duplicate Resources)</h2>
+            <p>10 separate cards (General, Dates, Float, Plain English, Resources, Edit resources [duplicate], Status, Links, Codes, UDFs) with mixed 24/26 px inputs.</p>
+          </div>
+        </div>
+        <div class="opt-qa">
+          <div><b>What a planner sees at first load</b>Long vertical list of 10 cards where Resources appears twice and Relationships/Progress are buried below card #6.</div>
+          <div><b>How they find an advanced feature</b>Codes and UDFs sit at the bottom as uncounted collapsed headers identical in weight to core fields.</div>
+        </div>
+        <div class="frame">
+          <div style="max-width:340px;margin:12px auto;border:1px solid var(--line-2)"><img class="before-img" src="../captures/before-inspector-1440.png" alt="Live Inspector before polish" /></div>
+        </div>
+      </section>
+
+      <section class="state-pane active" data-pane="opt-a">
+        <div class="opt-banner rec">
+          <div>
+            <h2>Option A — 5 Planner Sections + Counted Advanced Drawer (Recommended)</h2>
+            <p>Recommended: Organizes every field into Overview / Dates / Relationships / Resources / Progress (merging duplicate Resources) and labels Advanced with live field counts so nothing is invisible.</p>
+          </div>
+        </div>
+        <div class="opt-qa">
+          <div><b>What a planner sees at first load</b>Five scannable sections with uniform 28 px inputs: Overview, Dates, Relationships, Resources, and Progress — immediately familiar to P6/MSP/Spider planners.</div>
+          <div><b>How they find an advanced feature</b>A persistent "Advanced — Codes (2) · UDFs (3) · P6 Extra Dates" disclosure bar at the bottom shows exact counts and expands inline in 1 click.</div>
+        </div>
+        <div class="frame">
+          
+        <img class="chrome-img" src="../captures/chrome-top.png" alt="Real Solvarium top chrome" />
+        <div class="m-insp-wrap">
+          <div style="padding:14px;background:var(--panel);color:var(--muted);font-size:12px">
+            <b>Active Gantt / Data Canvas</b><br/>Selected: <b style="color:var(--text)">A104 · Foundation Pour</b> (Critical, 0d Total Float)
+          </div>
+          <div class="m-insp part" data-feature="CSP09">
+            <div class="m-insp-hd"><span>Activity Inspector · A104</span><span class="parttag">PARTIAL · CSP09 · 5 SECTIONS</span></div>
+            <div class="m-sec part" data-feature="CSP12">
+              <div class="m-sec-h"><span>1. Overview</span><span class="parttag">PARTIAL · CSP12 · 28PX INPUTS</span></div>
+              <div class="m-fld"><label>Name</label><input class="m-in" value="Foundation Pour" readonly /></div>
+              <div class="m-fld"><label>Duration</label><input class="m-in" value="8 d" readonly /></div>
+              <div class="m-fld"><label>Calendar</label><input class="m-in" value="5-day work week" readonly /></div>
+              <div style="font-size:11px;color:var(--bad-ink);background:var(--bad-soft);padding:6px 8px;border-radius:4px;margin-top:4px"><b>Critical path (0d TF):</b> Driven by A102 (FS+0). Any 1-day slip delays project finish.</div>
+            </div>
+            <div class="m-sec">
+              <div class="m-sec-h"><span>2. Dates &amp; Float</span></div>
+              <div class="m-kv">
+                <div><span>Early Start / Finish</span><b>05-Aug → 14-Aug</b></div>
+                <div><span>Late Start / Finish</span><b>05-Aug → 14-Aug</b></div>
+                <div><span>Total Float</span><b style="color:var(--bad-ink)">0d (Critical)</b></div>
+                <div><span>Free Float</span><b>0d</b></div>
+              </div>
+            </div>
+            <div class="m-sec">
+              <div class="m-sec-h"><span>3. Relationships</span><span style="color:var(--muted);font-weight:500">1 Pred · 1 Succ</span></div>
+              <div style="display:flex;flex-wrap:wrap;gap:6px">
+                <button type="button" class="m-btn" data-does="Jump to driving predecessor A102" data-feature="CSP09">← A102 Excavation (FS+0)</button>
+                <button type="button" class="m-btn" data-does="Jump to successor A106" data-feature="CSP09">A106 Steel (FS+0) →</button>
+              </div>
+            </div>
+            <div class="m-sec part" data-feature="CSP10">
+              <div class="m-sec-h"><span>4. Resources (Unified)</span><span class="parttag">PARTIAL · CSP10 · NO DUPLICATE</span></div>
+              <div class="m-fld"><label>Concrete Crew</label><input class="m-in" value="2 / 2 units" readonly /></div>
+              <button type="button" class="m-btn" data-does="Assign another resource to A104" data-feature="CSP10">+ Assign resource</button>
+            </div>
+            <div class="m-sec">
+              <div class="m-sec-h"><span>5. Progress</span><span style="color:var(--accent-ink)">Not Started · 0%</span></div>
+              <div class="m-fld"><label>Actual Start</label><input class="m-in" value="—" readonly /></div>
+              <div class="m-fld"><label>Rem. Duration</label><input class="m-in" value="8 d" readonly /></div>
+            </div>
+            <div class="m-adv new" data-feature="CSP11">
+              <span>▸ Advanced: Codes (2) · UDFs (3) · P6 Dates</span>
+              <span class="newtag">NEW · CSP11 · COUNTED</span>
+            </div>
+          </div>
+        </div>
+        <img class="chrome-foot-img" src="../captures/chrome-status.png" alt="Real Solvarium shell status bar" />
+      
+        </div>
+      </section>
+
+      <section class="state-pane " data-pane="opt-b">
+        <div class="opt-banner ">
+          <div>
+            <h2>Option B — Sticky Section Jump Pills (Nothing Collapsed)</h2>
+            <p>Pins 6 compact jump pills (Overview · Dates · Links · Resources · Progress · Advanced) at the top of the Inspector so every section stays open and 1 click away.</p>
+          </div>
+        </div>
+        <div class="opt-qa">
+          <div><b>What a planner sees at first load</b>Continuous scannable sheet with a pinned jump-bar at the top showing all 6 sections including Advanced.</div>
+          <div><b>How they find an advanced feature</b>Click the pinned "Advanced" pill to scroll straight to Activity Codes, UDFs, and P6 extra dates.</div>
+        </div>
+        <div class="frame">
+          
+        <img class="chrome-img" src="../captures/chrome-top.png" alt="Real Solvarium top chrome" />
+        <div class="m-insp-wrap">
+          <div style="padding:14px;background:var(--panel);color:var(--muted);font-size:12px"><b>Active Canvas</b><br/>Selected: A104 · Foundation Pour</div>
+          <div class="m-insp">
+            <div class="m-insp-hd"><span>A104 · Foundation Pour</span></div>
+            <div class="m-bar" style="gap:4px;padding:6px 8px">
+              <button type="button" class="m-btn on" data-does="Scroll Inspector to Overview" data-feature="CSP09">Overview</button>
+              <button type="button" class="m-btn" data-does="Scroll Inspector to Dates" data-feature="CSP09">Dates</button>
+              <button type="button" class="m-btn" data-does="Scroll Inspector to Relationships" data-feature="CSP09">Links</button>
+              <button type="button" class="m-btn" data-does="Scroll Inspector to Resources" data-feature="CSP10">Resources</button>
+              <button type="button" class="m-btn" data-does="Scroll Inspector to Progress" data-feature="CSP09">Progress</button>
+              <button type="button" class="m-btn" data-does="Scroll Inspector to Advanced Codes and UDFs" data-feature="CSP11">Advanced (5)</button>
+            </div>
+            <div class="m-sec"><div class="m-sec-h"><span>Overview</span></div><div class="m-fld"><label>Name</label><input class="m-in" value="Foundation Pour" readonly /></div><div class="m-fld"><label>Duration</label><input class="m-in" value="8 d" readonly /></div></div>
+            <div class="m-sec"><div class="m-sec-h"><span>Dates</span></div><div class="m-kv"><div><span>Start</span><b>05-Aug-24</b></div><div><span>Finish</span><b>14-Aug-24</b></div></div></div>
+          </div>
+        </div>
+        <img class="chrome-foot-img" src="../captures/chrome-status.png" alt="Real Solvarium shell status bar" />
+      
+        </div>
+      </section>
+      <div class="notes">
+        <div class="note"><b>Click Advanced header:</b> Expands Codes, UDFs, and P6 extra dates inline while always displaying live field counts (e.g. Codes (2) · UDFs (3)) so planners know data exists.</div>
+        <div class="note"><b>Select 0 or multiple activities:</b> Empty state shows a 1-click "Select an activity" guide; multi-select shows count + batch-safe summary.</div>
+        <div class="note pn"><b>PARTIAL · CSP09:</b> Exists: InspectorBody renders Properties and 11 floating tabs. Missing: clean 5-section hierarchy (Overview / Dates / Relationships / Resources / Progress).</div>
+        <div class="note pn"><b>PARTIAL · CSP10:</b> Exists: Resources read-only card + separate Edit resources card. Missing: single unified Resources section.</div>
+        <div class="note pn"><b>PARTIAL · CSP12:</b> Exists: Inputs in Inspector. Missing: consistent 28 px height and focus rings across docked and floating modes.</div>
+      </div>
+    </main>
+    <aside class="aside">
+      <div class="card"><h3>What it must show</h3><ul><li>[CSP09] Five clear section headers: Overview, Dates, Relationships, Resources, Progress.</li><li>[CSP10] Unified Resources section (removes duplicate Edit resources card).</li><li>[CSP11] Collapsible Advanced section with live badge counts for Codes, UDFs, and P6 dates.</li><li>[CSP12] Uniform 28 px input/select heights and consistent empty/multi-select states.</li></ul></div>
+      <div class="card"><h3>Motion</h3><ul><li>Advanced disclosure expands smoothly (120 ms) with rotating chevron; prefers-reduced-motion snaps.</li></ul></div>
+      <div class="card"><h3>Stories</h3><div class="st">
+    <div class="st-top"><span class="sid">CSP09</span><span class="stat partial">partial</span></div>
+    <div class="stt">Structure Inspector into 5 clear sections: Overview, Dates, Relationships, Resources, Progress</div>
+    <div class="gap"><span><b>Exists:</b> 10 separate cards in docked pane and flat wall of fields in floating U04.</span><span><b>Missing:</b> Consistent 5-section grouping across docked and floating views.</span></div>
+    <div class="tkt">
+      <span><b>Location:</b> app/src/workspace/shell/InspectorBody.jsx & shell-right.css</span>
+      <span><b>Does:</b> Group Inspector fields under 5 clear section headers with tabular-num values.</span>
+      <span><b>Blocked by:</b> None</span>
+      <span><b>Accept:</b> All 5 section headers visible in DOM order when an activity is selected.</span>
+    </div>
+  </div><div class="st">
+    <div class="st-top"><span class="sid">CSP10</span><span class="stat partial">partial</span></div>
+    <div class="stt">Eliminate duplicate Resources / Edit resources cards</div>
+    <div class="gap"><span><b>Exists:</b> InspectorDock renders read-only Resources card and InspectorBody LiveCards adds Edit resources.</span><span><b>Missing:</b> Single unified editable Resources section.</span></div>
+    <div class="tkt">
+      <span><b>Location:</b> app/src/workspace/shell/InspectorBody.jsx</span>
+      <span><b>Does:</b> Merge read + edit resource controls into one unified Resources section.</span>
+      <span><b>Blocked by:</b> None</span>
+      <span><b>Accept:</b> Only 1 Resources section rendered per selected activity.</span>
+    </div>
+  </div><div class="st">
+    <div class="st-top"><span class="sid">CSP11</span><span class="stat new">new</span></div>
+    <div class="stt">Collapsible Advanced section with live counts for Codes, UDFs, and P6 dates</div>
+    
+    <div class="tkt">
+      <span><b>Location:</b> app/src/workspace/shell/InspectorBody.jsx & shell-right.css</span>
+      <span><b>Does:</b> Render a single labelled Advanced disclosure showing live counts (Codes, UDFs, P6/RCF details) that expands inline.</span>
+      <span><b>Blocked by:</b> None</span>
+      <span><b>Accept:</b> Header shows accurate counts; clicking expands Codes/UDFs with 0 errors.</span>
+    </div>
+  </div><div class="st">
+    <div class="st-top"><span class="sid">CSP12</span><span class="stat partial">partial</span></div>
+    <div class="stt">Standardize Inspector input heights to 28 px and polish empty/multi-select states</div>
+    <div class="gap"><span><b>Exists:</b> Inputs mix 24 px and 26 px heights.</span><span><b>Missing:</b> Uniform 28 px input/select height and clear empty/multi-select layout.</span></div>
+    <div class="tkt">
+      <span><b>Location:</b> app/src/workspace/shell/shell-right.css & InspectorBody.jsx</span>
+      <span><b>Does:</b> Set .ws-ins-f input/select height to 28 px with 2 px --accent focus-visible ring.</span>
+      <span><b>Blocked by:</b> None</span>
+      <span><b>Accept:</b> All visible Inspector inputs measure 28 px height.</span>
+    </div>
+  </div></div>
+      <div class="card"><h3>Where it lives</h3><ul><li>app/src/workspace/shell/InspectorBody.jsx</li><li>app/src/workspace/shell/InspectorPanel.jsx</li><li>app/src/workspace/shell/shell-right.css</li></ul></div>
+      <div class="card"><h3>States</h3><ul><li class="state" data-state="before"><b>Before (Live)</b> — Entry: Open Gantt -> select activity A3 -> open right Properties Inspector · Data: app/src/projects/demos.js -> New project (activity A3)</li><li class="state" data-state="opt-a"><b>Option A: 5 Clear Sections + Counted Advanced</b> — Entry: Select activity A104 in Gantt or Data -> open right Properties Inspector · Data: app/src/projects/demos.js -> MeuPredio activity A104</li><li class="state" data-state="opt-b"><b>Option B: Sticky Jump Pills + Full Scroll</b> — Entry: Select activity A104 -> click any sticky jump pill in the Inspector header · Data: app/src/projects/demos.js -> MeuPredio activity A104</li></ul></div>
+    </aside>
+  </div>
+</div>
+
+<script>
+(function(){
+  const board = document.querySelector('.board');
+  if (!board) return;
+  const btns = [...board.querySelectorAll('.vw button[data-state]')];
+  const panes = [...board.querySelectorAll('.state-pane[data-pane]')];
+  function show(id) {
+    btns.forEach(b => { const on = b.dataset.state === id; b.classList.toggle('on', on); b.setAttribute('aria-pressed', on ? 'true' : 'false'); });
+    panes.forEach(p => p.classList.toggle('active', p.dataset.pane === id));
+  }
+  btns.forEach(b => b.addEventListener('click', () => show(b.dataset.state)));
+  const def = btns.find(b => b.classList.contains('on')) || btns[0];
+  if (def) show(def.dataset.state);
+})();
+</script>
+</body>
+</html>
