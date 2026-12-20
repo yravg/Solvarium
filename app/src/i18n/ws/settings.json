@@ -1,5 +1,8 @@
 {
   "en": {
+    "ws.set.title": "Settings",
+    "ws.set.toggle_nav": "Toggle sections",
+    "ws.set.close_window": "Close settings",
     "ws.set.nav": "Settings sections",
     "ws.set.back": "Back to app",
     "ws.set.all": "All settings…",
@@ -483,6 +486,9 @@
     "ws.set.rd_mem_external": "1-click MCP setup for Claude Desktop, Codex, Claude Code, Hermes, Cursor, OpenCode, and Aside."
   },
   "id": {
+    "ws.set.title": "Pengaturan",
+    "ws.set.toggle_nav": "Buka atau tutup bagian",
+    "ws.set.close_window": "Tutup pengaturan",
     "ws.set.nav": "Bagian pengaturan",
     "ws.set.back": "Kembali ke aplikasi",
     "ws.set.all": "Semua pengaturan…",

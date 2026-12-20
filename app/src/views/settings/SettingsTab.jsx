@@ -32,9 +32,14 @@ export default function SettingsTab({ v, app }) {
   });
   const [detail, setDetail] = React.useState(pend || {});
   const [q, setQ] = React.useState(''), [hl, setHl] = React.useState(null);
+  const [navOpen, setNavOpen] = React.useState(false);
   const search = React.useRef(null), main = React.useRef(null), back = React.useRef(backTab());
   const local = ms.providers.some(p => p.storedIn === 'server'), aic = useAiCap(local);
   const upd = useUpdates();
+
+  const closeSettings = React.useCallback(() => {
+    app.setState({ tab: back.current, menu: null });
+  }, [app]);
 
   const go = React.useCallback((raw, row = null, d = {}) => {
     const p = resolvePage(raw);
@@ -43,7 +48,7 @@ export default function SettingsTab({ v, app }) {
     if (raw === 'solvers') nextDetail.sub = 'solvers';
     if (raw === 'bench') nextDetail.sub = 'bench';
     if (raw === 'lab') nextDetail.showLab = true;
-    setPageRaw(p); remember(p); setHl(row); setDetail(nextDetail); setQ('');
+    setPageRaw(p); remember(p); setHl(row); setDetail(nextDetail); setQ(''); setNavOpen(false);
     if (main.current) main.current.scrollTop = 0;
   }, []);
   const onOpen = React.useCallback((p, d) => go(p, null, d), [go]);
@@ -55,10 +60,29 @@ export default function SettingsTab({ v, app }) {
   }, [go]);
 
   React.useEffect(() => {
-    const onKey = (e) => { if ((e.ctrlKey || e.metaKey) && !e.altKey && !e.shiftKey && (e.key === 'f' || e.key === 'F')) { e.preventDefault(); if (search.current) { search.current.focus(); search.current.select(); } } };
+    const onKey = (e) => {
+      if ((e.ctrlKey || e.metaKey) && !e.altKey && !e.shiftKey && (e.key === 'f' || e.key === 'F')) {
+        e.preventDefault();
+        setNavOpen(true);
+        if (search.current) { search.current.focus(); search.current.select(); }
+      }
+    };
     window.addEventListener('keydown', onKey, true);
     return () => window.removeEventListener('keydown', onKey, true);
   }, []);
+
+  React.useEffect(() => {
+    const onEsc = (e) => {
+      if (e.key !== 'Escape' || e.defaultPrevented || q) return;
+      const tag = e.target && e.target.tagName;
+      if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT') return;
+      if (document.querySelector('.s-dialog-scrim, [data-testid="cbill-wallet"], [role="dialog"]:not([data-testid="settings-window"])')) return;
+      if (navOpen) { setNavOpen(false); return; }
+      closeSettings();
+    };
+    window.addEventListener('keydown', onEsc);
+    return () => window.removeEventListener('keydown', onEsc);
+  }, [q, navOpen, closeSettings]);
 
   React.useEffect(() => {
     if (!hl) return undefined;
@@ -96,45 +120,66 @@ export default function SettingsTab({ v, app }) {
   };
 
   return (
-    <div className="s-win" data-testid="settings-page" data-feature="AHR33">
-      <aside className="s-nav" aria-label={tr('ws.set.nav')}>
-        <button type="button" className="s-back" data-testid="settings-back" onClick={() => app.setState({ tab: back.current, menu: null })}><Ic n="back" />{tr('ws.set.back')}</button>
-        <div className={'s-srch' + (q ? ' on' : '')} data-pin-combo="Ctrl+F">
-          <Ic n="search" s={14} />
-          <input ref={search} type="search" value={q} placeholder={tr('ws.set.search')} aria-label={tr('ws.set.search')} aria-controls="s-main" data-testid="settings-search"
-            onChange={e => setQ(e.target.value)} onKeyDown={e => { if (e.key === 'Escape' && q) { e.preventDefault(); e.stopPropagation(); setQ(''); } }} />
-          <kbd className="s-kbd" aria-hidden="true">{q ? tr('ws.set.esc') : tr('ws.set.ctrl_f')}</kbd>
-        </div>
-        <nav className="s-nlist" aria-label={tr('ws.set.nav')} data-testid="aic-nav" data-settings-pages={NAV.reduce((s, g) => s + g.items.length, 0)}>
-          {res && !res.pages.length ? <div className="s-nomatch" role="status" data-testid="settings-nomatch">{tr('ws.set.nomatch')}</div> : null}
-          {NAV.map(g => {
-            const items = g.items.filter(i => !res || res.pages.includes(i.id));
-            if (!items.length) return null;
-            return (
-              <React.Fragment key={g.id}>
-                <h2 className="s-ng" id={'s-ng-' + g.id}>{tr('ws.set.g_' + g.id)}</h2>
-                <ul aria-labelledby={'s-ng-' + g.id} data-settings-group={g.id}>
-                  {items.map(i => (
-                    <li key={i.id}>
-                      <button type="button" className={'s-ni' + (i.id === page && !res ? ' on' : '')} aria-current={i.id === page && !res ? 'page' : undefined}
-                        data-testid={LEGACY_NAV[i.id] || 'settings-nav-' + i.id} title={label(i.id)} onClick={() => go(i.id)}>
-                        <Ic n={i.icon} /><span><Mk text={label(i.id)} q={q} /></span>
-                        {i.badge ? <span className="s-bd">{tr('ws.set.badge_' + i.badge)}</span> : null}
-                        {i.id === 'updates' && upd.u.dot ? <span className="s-dot-u" role="img" aria-label={tr('ws.set.upd_dot')} data-testid="settings-update-dot" /> : null}
-                      </button>
-                    </li>
-                  ))}
-                </ul>
-              </React.Fragment>
-            );
-          })}
-        </nav>
-      </aside>
-      <div className="s-main" data-testid="models-tab">
-        <div className="s-scope" data-testid="settings-scope"><b>{tr('ws.set.scope')}</b><span className="s-scope-v">{tr('ws.set.personal')}</span><span>{res ? tr('ws.set.h_search') : tr('ws.set.h_' + page)}</span></div>
-        <div className="s-scroll" id="s-main" ref={main}>
-          {res ? <div className="s-col" key="search"><Results res={res} q={q} go={go} /></div>
-            : <div className={'s-col' + (WIDE.includes(page) ? ' wide' : '')} key={page}><PageHead title={label(page)} desc={tr('ws.set.d_' + page)} /><div data-testid={'settings-p-' + page}>{body[page]}</div></div>}
+    <div className="s-win" data-testid="settings-page" data-feature="AHR33" onMouseDown={e => { if (e.target === e.currentTarget) closeSettings(); }}>
+      <div className="s-frame" role="dialog" aria-modal="false" aria-label={tr('ws.set.title')} data-testid="settings-window">
+        <header className="s-titlebar" data-testid="settings-titlebar">
+          <button type="button" className="s-nav-toggle" data-testid="settings-nav-toggle" aria-expanded={navOpen ? 'true' : 'false'} aria-controls="s-sidebar" aria-label={tr('ws.set.toggle_nav')} onClick={() => setNavOpen(o => !o)}>
+            <Ic n="menu" s={16} />
+          </button>
+          <button type="button" className="s-back" data-testid="settings-back" onClick={closeSettings}><Ic n="back" s={15} /><span>{tr('ws.set.back')}</span></button>
+          <span className="s-tb-sep" aria-hidden="true" />
+          <div className="s-tb-title">
+            <span className="s-tb-emblem" aria-hidden="true"><Ic n="sliders" s={14} /></span>
+            <span className="s-tb-app">{tr('ws.set.title')}</span>
+            <span className="s-tb-crumb" aria-hidden="true">/</span>
+            <span className="s-tb-sec">{res ? tr('ws.set.results', { q: q.trim() }) : label(page)}</span>
+          </div>
+          <span className="s-sp" />
+          <button type="button" className="s-close" data-testid="settings-close" aria-label={tr('ws.set.close_window')} title={tr('ws.set.close_window')} onClick={closeSettings}>
+            <Ic n="x" s={15} />
+          </button>
+        </header>
+        <div className="s-body">
+          {navOpen ? <div className="s-nav-scrim" aria-hidden="true" onClick={() => setNavOpen(false)} /> : null}
+          <aside id="s-sidebar" className={'s-nav' + (navOpen ? ' open' : '')} aria-label={tr('ws.set.nav')}>
+            <div className={'s-srch' + (q ? ' on' : '')} data-pin-combo="Ctrl+F">
+              <Ic n="search" s={14} />
+              <input ref={search} type="search" value={q} placeholder={tr('ws.set.search')} aria-label={tr('ws.set.search')} aria-controls="s-main" data-testid="settings-search"
+                onChange={e => setQ(e.target.value)} onKeyDown={e => { if (e.key === 'Escape' && q) { e.preventDefault(); e.stopPropagation(); setQ(''); } }} />
+              <kbd className="s-kbd" aria-hidden="true">{q ? tr('ws.set.esc') : tr('ws.set.ctrl_f')}</kbd>
+            </div>
+            <nav className="s-nlist" aria-label={tr('ws.set.nav')} data-testid="aic-nav" data-settings-pages={NAV.reduce((s, g) => s + g.items.length, 0)}>
+              {res && !res.pages.length ? <div className="s-nomatch" role="status" data-testid="settings-nomatch">{tr('ws.set.nomatch')}</div> : null}
+              {NAV.map(g => {
+                const items = g.items.filter(i => !res || res.pages.includes(i.id));
+                if (!items.length) return null;
+                return (
+                  <React.Fragment key={g.id}>
+                    <h2 className="s-ng" id={'s-ng-' + g.id}>{tr('ws.set.g_' + g.id)}</h2>
+                    <ul aria-labelledby={'s-ng-' + g.id} data-settings-group={g.id}>
+                      {items.map(i => (
+                        <li key={i.id}>
+                          <button type="button" className={'s-ni' + (i.id === page && !res ? ' on' : '')} aria-current={i.id === page && !res ? 'page' : undefined}
+                            data-testid={LEGACY_NAV[i.id] || 'settings-nav-' + i.id} title={label(i.id)} onClick={() => go(i.id)}>
+                            <Ic n={i.icon} /><span><Mk text={label(i.id)} q={q} /></span>
+                            {i.badge ? <span className="s-bd">{tr('ws.set.badge_' + i.badge)}</span> : null}
+                            {i.id === 'updates' && upd.u.dot ? <span className="s-dot-u" role="img" aria-label={tr('ws.set.upd_dot')} data-testid="settings-update-dot" /> : null}
+                          </button>
+                        </li>
+                      ))}
+                    </ul>
+                  </React.Fragment>
+                );
+              })}
+            </nav>
+          </aside>
+          <div className="s-main" data-testid="models-tab">
+            <div className="s-scope" data-testid="settings-scope"><b>{tr('ws.set.scope')}</b><span className="s-scope-v">{tr('ws.set.personal')}</span><span>{res ? tr('ws.set.h_search') : tr('ws.set.h_' + page)}</span></div>
+            <div className="s-scroll" id="s-main" ref={main}>
+              {res ? <div className="s-col" key="search"><Results res={res} q={q} go={go} /></div>
+                : <div className={'s-col' + (WIDE.includes(page) ? ' wide' : '')} key={page}><PageHead title={label(page)} desc={tr('ws.set.d_' + page)} /><div data-testid={'settings-p-' + page}>{body[page]}</div></div>}
+            </div>
+          </div>
         </div>
       </div>
     </div>

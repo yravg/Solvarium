@@ -1,4 +1,4 @@
-// Settings shell (consolidated 14 -> 9 pages, AHR30-AHR34): pure model in app/src/views/settings/model.js.
+// Settings shell (consolidated 14 -> 9 pages, AHR30-AHR34) + floating-window UX contract: pure model in app/src/views/settings/model.js.
 //   node scripts/test-settings-shell.mjs
 import fs from 'node:fs';
 import * as M from '../src/views/settings/model.js';
@@ -14,11 +14,19 @@ eq(M.NAV.map(g => g.id), ['ai_hub', 'workspace'], 'two clean groups: AI & Agents
 eq(M.NAV.map(g => g.items.length), [5, 4], 'exact 5 AI & Agents + 4 Quality & Workspace = 9 pages in both signed-in and /demo modes');
 eq(M.PAGES, ['models', 'capabilities', 'memory', 'permissions', 'developers', 'quality', 'general', 'team', 'updates'], 'nine consolidated pages in nav order');
 const settingsTabSrc = fs.readFileSync(new URL('../src/views/settings/SettingsTab.jsx', import.meta.url), 'utf8');
+const settingsCssSrc = fs.readFileSync(new URL('../src/views/settings/settings.css', import.meta.url), 'utf8');
 ok(settingsTabSrc.includes('data-settings-pages={NAV.reduce'), 'SettingsTab renders NAV unconditionally (exact 9 pages for signed-in org and /demo alike)');
 const seam = fs.readFileSync(new URL('../src/views/skilllab/index.js', import.meta.url), 'utf8');
 ok(seam.includes("SETTINGS_EVENT = '" + M.SETTINGS_OPEN + "'"), 'Settings listens to the Skill Lab seam event (' + M.SETTINGS_OPEN + ')');
 ok(M.NAV.every(g => strings.en['ws.set.g_' + g.id] && strings.id['ws.set.g_' + g.id]), 'every group has an EN and ID label');
 ok(M.PAGES.every(p => strings.en['ws.set.p_' + p] && strings.id['ws.set.p_' + p] && strings.en['ws.set.d_' + p] && strings.id['ws.set.d_' + p]), 'every page has a title and a one-line description in EN and ID');
+
+console.log('floating-window shell contract');
+ok(settingsTabSrc.includes('data-testid="settings-window"') && settingsTabSrc.includes('role="dialog"'), 'SettingsTab renders floating dialog frame (settings-window)');
+ok(settingsTabSrc.includes('data-testid="settings-titlebar"') && settingsTabSrc.includes('data-testid="settings-close"'), 'SettingsTab renders floating window titlebar and close button');
+ok(settingsTabSrc.includes('data-testid="settings-nav-toggle"') && settingsTabSrc.includes('e.target === e.currentTarget'), 'SettingsTab includes responsive nav drawer toggle and backdrop close');
+ok(['ws.set.title', 'ws.set.toggle_nav', 'ws.set.close_window'].every(k => strings.en[k] && strings.id[k]), 'floating-window header/drawer keys exist in EN and ID');
+ok(settingsCssSrc.includes('.s-frame') && settingsCssSrc.includes('.s-titlebar') && settingsCssSrc.includes('html[data-theme="dark"] .s-frame') && settingsCssSrc.includes('@media (max-width: 780px)'), 'settings.css defines floating frame, titlebar, dark-theme shadow, and mobile drawer breakpoint');
 
 console.log('route & legacy alias preservation (#tab=models and old page IDs)');
 eq(M.startPage({ tab: 'models' }), 'models', '#tab=models -> Models (F215)');

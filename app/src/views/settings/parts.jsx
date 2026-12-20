@@ -10,7 +10,7 @@ const P = {
   list: 'M3 4l1 1 2-2M3 9l1 1 2-2M8 4.5h5M8 9.5h5M3 13h.01M8 13.5h5', plug: 'M6 2v3M10 2v3M4.5 5h7v3a3.5 3.5 0 0 1-7 0zM8 11.5V14', users: 'M6 7.5a2.5 2.5 0 1 0 0-5 2.5 2.5 0 0 0 0 5ZM1.5 13.5c0-2.5 2-4 4.5-4s4.5 1.5 4.5 4M11 3a2.3 2.3 0 0 1 0 4.5M12 9.8c1.5.4 2.5 1.6 2.5 3.7',
   card: 'M2 4.5h12v8H2zM2 7.5h12M4 10.5h3', refresh: 'M13 8a5 5 0 1 1-1.6-3.7M13 2.5v3h-3', chev: 'm4 6 4 4 4-4', check: 'm3.5 8.5 3 3 6-7', x: 'm4 4 8 8M12 4l-8 8', up: 'M8 13V3M4 7l4-4 4 4', down: 'M8 3v10M4 9l4 4 4-4',
   info: 'M8 14A6 6 0 1 0 8 2a6 6 0 0 0 0 12ZM8 7.5V11M8 5h.01', drive: 'M5.5 2.5h5l4 7-2.5 4h-8l-2.5-4zM5.5 2.5l4 7h5M9.5 9.5l-2 4', file: 'M4 2h5l3 3v9H4zM9 2v3h3',
-  mcp: 'M3 8a5 5 0 0 1 10 0M5 8a3 3 0 0 1 6 0M8 8v5.5', globe: 'M8 14A6 6 0 1 0 8 2a6 6 0 0 0 0 12ZM2 8h12M8 2c2 2 2 10 0 12M8 2c-2 2-2 10 0 12', folder: 'M2 4.5h4l1.5 1.5H14v7H2z',
+  mcp: 'M3 8a5 5 0 0 1 10 0M5 8a3 3 0 0 1 6 0M8 8v5.5', globe: 'M8 14A6 6 0 1 0 8 2a6 6 0 0 0 0 12ZM2 8h12M8 2c2 2 2 10 0 12M8 2c-2 2-2 10 0 12', folder: 'M2 4.5h4l1.5 1.5H14v7H2z', menu: 'M2.5 4.5h11M2.5 8h11M2.5 11.5h11',
 };
 export const Ic = ({ n, s = 16 }) => (
   <svg className="ni" width={s} height={s} viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.4" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d={P[n]} /></svg>
