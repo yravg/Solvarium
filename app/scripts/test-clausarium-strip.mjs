@@ -200,4 +200,9 @@ test('viewTabs: activateViewTab docks win tabs (e.g. F17) in center instead of f
   assert.ok(!src.includes('wsOpen(t.target)'), 'ViewTabs.jsx must not call bare wsOpen(t.target) on click');
   assert.ok(src.includes('activateViewTab(t, { store, app })'), 'ViewTabs.jsx delegates click activation to activateViewTab');
   assert.ok(src.includes("app.wsOpen(t.target, undefined, 'float')"), 'ViewTabs.jsx preserves explicit context-menu float option');
+
+  // Same rule for direct URL boot: viewUrl.js must pass an explicit dock mode too
+  const vuSrc = fs.readFileSync(new URL('../src/state/viewUrl.js', import.meta.url), 'utf8');
+  assert.ok(vuSrc.includes('VIEW_TAB_DOCK_MODE'), 'viewUrl.js imports the shared dock mode constant');
+  assert.ok(/this\.wsOpen\(view\.right,[^;]*VIEW_TAB_DOCK_MODE\)/.test(vuSrc), 'viewUrl.js must not call bare wsOpen without an explicit dock mode');
 });

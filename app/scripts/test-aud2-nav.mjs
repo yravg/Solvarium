@@ -55,6 +55,29 @@ console.log('UI-002 mixin: apply, write, 404, demo link');
   ok(toasts.length === 1 && toasts[0].includes('NOPE-1'), 'a project the link names but this browser does not have is said, not dropped silently');
   delete globalThis.window;
 }
+console.log('R= deep link opens the right window docked, never float');
+{
+  const { viewUrlActions: A } = U;
+  globalThis.window = { location: { hash: '', pathname: '/', search: '', href: 'https://x.test/' }, history: { replaceState: () => {} }, addEventListener() {}, removeEventListener() {} };
+  const openCalls = [];
+  const self = {
+    state: { tab: 'gantt', ws: { groups: [], wins: {} } },
+    _custom: null, scenarios: [],
+    gtSet() {}, agentSessionOpen() {},
+    viewColsKey: () => 'cols',
+    wsFeature: (id) => (id === 'F17' ? { id: 'F17', name: 'Resource master table' } : null),
+    setState(s) { Object.assign(self.state, typeof s === 'function' ? s(self.state) : s); },
+    wsOpen: (...a) => openCalls.push(a),
+    wsMin: (...a) => openCalls.push(['wsMin', ...a]),
+  };
+  for (const k of Object.keys(A)) self[k] = A[k].bind(self);
+  await self.viewUrlApply({ tab: 'gantt', right: 'F17' });
+  ok(openCalls.some(c => Array.isArray(c) && c[0] === 'F17'), 'the linked F-window opens');
+  const opened = openCalls.find(c => c[0] === 'F17' && c.length === 3);
+  eq(opened, ['F17', undefined, 'dock-center'], 'a #r= link passes the shared dock mode to wsOpen');
+  ok(!openCalls.some(c => c[2] === 'float'), 'no deep link call ever asks for float mode');
+  delete globalThis.window;
+}
 console.log('A1 no tab opens another project');
 {
   const shell = readFileSync(new URL('../src/views/analysis/Shell.jsx', import.meta.url), 'utf8');
