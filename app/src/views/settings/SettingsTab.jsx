@@ -8,7 +8,7 @@ import { NAV, ROWS, AIC_SECTION_KEY, PAGE_KEY, SETTINGS_OPEN, startPage, resolve
 import { takePending } from './open.js';
 import { useUpdates } from './updates.js';
 import { Ic, Mk, PageHead } from './parts.jsx';
-import { useAiCap, QualityPage, LabPage } from './aiPages.jsx';
+import { useAiCap, QualityPage, LabPage, MemoryPage } from './aiPages.jsx';
 import { GeneralPage, OnboardPage, IntegPage, TeamPage, BillingPage } from './setupPages.jsx';
 import UpdatesPage from './UpdatesPage.jsx';
 import { F215Section } from '../../workspace/windows/F215Window.jsx';
@@ -123,22 +123,13 @@ export default function SettingsTab({ v, app }) {
     models: <F215Section tab="models" {...props} />,
     capabilities: detail && detail.showLab
       ? <LabPage {...props} />
-      : <>
-          <F215Section tab="capabilities" {...props} />
-          <div style={{ marginTop: 12 }}><IntegPage {...props} /></div>
-        </>,
-    memory: <F215Section tab="memory" {...props} />,
+      : <div className="s-stack"><F215Section tab="capabilities" {...props} /><IntegPage {...props} /></div>,
+    memory: <MemoryPage {...props} />,
     permissions: <F215Section tab="permissions" {...props} />,
     developers: <F215Section tab="developers" {...props} />,
     quality: <QualityPage {...props} />,
-    general: <>
-      <GeneralPage {...props} />
-      <div style={{ marginTop: 16 }}><OnboardPage {...props} /></div>
-    </>,
-    team: <>
-      <TeamPage {...props} />
-      <div style={{ marginTop: 16 }}><BillingPage {...props} /></div>
-    </>,
+    general: <div className="s-stack"><GeneralPage {...props} /><OnboardPage {...props} /></div>,
+    team: <div className="s-stack"><TeamPage {...props} /><BillingPage {...props} /></div>,
     updates: <UpdatesPage {...props} />,
   };
 
@@ -208,10 +199,19 @@ export default function SettingsTab({ v, app }) {
             </nav>
           </aside>
           <div className="s-main" data-testid="models-tab">
-            <div className="s-scope" data-testid="settings-scope"><b>{tr('ws.set.scope')}</b><span className="s-scope-v">{tr('ws.set.personal')}</span><span>{res ? tr('ws.set.h_search') : tr('ws.set.h_' + page)}</span></div>
             <div className="s-scroll" id="s-main" ref={main}>
-              {res ? <div className="s-col" key="search"><Results res={res} q={q} go={go} /></div>
-                : <div className={'s-col' + (WIDE.includes(page) ? ' wide' : '')} key={page}><PageHead title={label(page)} desc={tr('ws.set.d_' + page)} /><div data-testid={'settings-p-' + page}>{body[page]}</div></div>}
+              {res ? (
+                <div className="s-col" key="search">
+                  <div className="s-scope" data-testid="settings-scope" aria-label={tr('ws.set.scope')}><span className="s-scope-pills"><span className="s-scope-v">{tr('ws.set.personal')}</span></span><span className="s-scope-hint">{tr('ws.set.h_search')}</span></div>
+                  <Results res={res} q={q} go={go} />
+                </div>
+              ) : (
+                <div className={'s-col' + (WIDE.includes(page) ? ' wide' : '')} key={page}>
+                  <div className="s-scope" data-testid="settings-scope" aria-label={tr('ws.set.scope')}><span className="s-scope-pills"><span className="s-scope-v">{tr('ws.set.personal')}</span></span><span className="s-scope-hint">{tr('ws.set.h_' + page)}</span></div>
+                  <PageHead title={label(page)} desc={tr('ws.set.d_' + page)} />
+                  <div data-testid={'settings-p-' + page}>{body[page]}</div>
+                </div>
+              )}
             </div>
           </div>
         </div>

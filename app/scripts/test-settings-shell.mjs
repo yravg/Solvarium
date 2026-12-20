@@ -31,6 +31,15 @@ ok(settingsTabSrc.includes('dataset.settingsOpen') && settingsTabSrc.includes('t
 ok(['ws.set.title', 'ws.set.toggle_nav', 'ws.set.close_window', 'ws.set.search_clear', 'ws.set.search_count', 'ws.set.search_count_one'].every(k => strings.en[k] && strings.id[k]), 'floating-window header/drawer/search keys exist in EN and ID');
 ok(settingsCssSrc.includes('.s-frame') && settingsCssSrc.includes('width: min(1160px, 100% - 24px)') && settingsCssSrc.includes('position: fixed; inset: 0; z-index: 900;') && settingsCssSrc.includes('html[data-theme="dark"] .s-frame') && settingsCssSrc.includes('@media (max-width: 780px)'), 'settings.css defines fluid fixed floating frame, overlay z-order, dark-theme shadow, and mobile drawer breakpoint');
 
+console.log('round-3 design contract (D1 cards, D2 MCP list, D3 adaptive width, D4 inline scope)');
+const aiPagesSrc = fs.readFileSync(new URL('../src/views/settings/aiPages.jsx', import.meta.url), 'utf8');
+ok(settingsTabSrc.includes('<MemoryPage') && aiPagesSrc.includes('testid="settings-memory-card"') && aiPagesSrc.includes("tr('ws.set.mem_index_t')") && aiPagesSrc.split('ws.f215.chat_mem_title').length === 2, 'D1: MemoryPage renders Schedule Chat Memory heading once and uses distinct Index & export row title');
+ok(['ws.set.mem_index_t', 'ws.set.mem_index_d', 'ws.set.mem_detect_err'].every(k => strings.en[k] && strings.id[k]), 'D1/D2: new memory/MCP i18n keys exist in EN and ID');
+ok(aiPagesSrc.includes('className="s-mcp-list"') && aiPagesSrc.includes('className="s-mcp-row"') && aiPagesSrc.includes("className={'s-mcp-tile'") && aiPagesSrc.includes('className="s-mcp-path"') && aiPagesSrc.includes("const tone = hasErr ? 'warn' : a.connected ? 'ok' : a.installed ? 'info' : '';") && aiPagesSrc.includes("(a.connected ? '' : ' pri')") && aiPagesSrc.includes('s-bt sm quiet'), 'D2: MCP list uses aligned rows, app glyph tiles, mono truncated path, neutral info badge, primary Connect and quiet secondary buttons');
+ok(settingsCssSrc.includes('.s-mcp-list') && settingsCssSrc.includes('.s-mcp-row') && settingsCssSrc.includes('.s-mcp-tile') && settingsCssSrc.includes('.s-mcp-path') && settingsCssSrc.includes('.s-pl.info') && settingsCssSrc.includes('.s-bt.quiet'), 'D2: settings.css defines MCP list grid, neutral info pill, and quiet button styles');
+ok(settingsCssSrc.includes('max-width: 960px') && settingsCssSrc.includes('max-width: 1000px'), 'D3: settings.css raises .s-col adaptive width to 960px / 1000px wide');
+ok(settingsTabSrc.indexOf('className="s-scroll"') < settingsTabSrc.indexOf('data-testid="settings-scope"') && settingsTabSrc.includes('className="s-scope-pills"') && settingsTabSrc.includes('className="s-scope-hint"'), 'D4: compact inline scope row lives inside .s-col directly above page title');
+
 console.log('route & legacy alias preservation (#tab=models and old page IDs)');
 eq(M.startPage({ tab: 'models' }), 'models', '#tab=models -> Models (F215)');
 eq(['agents', 'conn', 'accounts', 'chat', 'orch', 'lab', 'integ', 'bench', 'solvers', 'ready', 'onboard', 'billing'].map(s => M.startPage({ tab: 'models', aicSection: s })),

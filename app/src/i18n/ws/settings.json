@@ -486,7 +486,10 @@
     "ws.set.d_quality": "Schedule accuracy benchmarks and deterministic CPM, levelling, and optimisation solvers.",
     "ws.set.h_quality": "Deterministic engine checks and solvers.",
     "ws.set.r_mem_external": "Use in other agents (MCP)",
-    "ws.set.rd_mem_external": "1-click MCP setup for Claude Desktop, Codex, Claude Code, Hermes, Cursor, OpenCode, and Aside."
+    "ws.set.rd_mem_external": "1-click MCP setup for Claude Desktop, Codex, Claude Code, Hermes, Cursor, OpenCode, and Aside.",
+    "ws.set.mem_index_t": "Index & export",
+    "ws.set.mem_index_d": "Rebuild the local schedule lesson index or export your chats as JSON.",
+    "ws.set.mem_detect_err": "Detection failed"
   },
   "id": {
     "ws.set.title": "Pengaturan",
@@ -975,6 +978,9 @@
     "ws.set.d_quality": "Tolok ukur akurasi jadwal dan pemecah CPM, perataan, dan optimisasi deterministik.",
     "ws.set.h_quality": "Pemeriksaan mesin deterministik dan pemecah.",
     "ws.set.r_mem_external": "Pakai di agen lain (MCP)",
-    "ws.set.rd_mem_external": "Pengaturan MCP 1-klik untuk Claude Desktop, Codex, Claude Code, Hermes, Cursor, OpenCode, dan Aside."
+    "ws.set.rd_mem_external": "Pengaturan MCP 1-klik untuk Claude Desktop, Codex, Claude Code, Hermes, Cursor, OpenCode, dan Aside.",
+    "ws.set.mem_index_t": "Indeks & ekspor",
+    "ws.set.mem_index_d": "Bangun ulang indeks pelajaran jadwal lokal atau ekspor chat Anda sebagai JSON.",
+    "ws.set.mem_detect_err": "Deteksi gagal"
   }
 }

@@ -74,12 +74,40 @@ try {
   ok(groups.join('|') === 'AI & Agents (F215)|Quality & Workspace', 'nav groups: ' + groups.join(' | '));
   ok((await page.$$('.s-nav .s-ni')).length === 9, 'nine consolidated nav items');
   ok(await page.getAttribute(tid('settings-nav-general'), 'aria-current') === 'page', '#tab=settings opens General (aria-current=page)');
-  ok(await page.isVisible(tid('settings-scope')) && /Personal/.test(await page.textContent(tid('settings-scope'))), 'scope bar shows Personal with the page hint');
+  const scopeBox = await page.evaluate(() => {
+    const col = document.querySelector('.s-col');
+    const sc = document.querySelector('[data-testid="settings-scope"]');
+    const hd = document.querySelector('.s-col .s-h');
+    if (!col || !sc || !hd) return null;
+    const sr = sc.getBoundingClientRect(), hr = hd.getBoundingClientRect();
+    return { inCol: col.contains(sc), text: sc.textContent || '', height: Math.round(sr.height), aboveTitle: sr.bottom <= hr.top + 4 };
+  });
+  ok(!!scopeBox && scopeBox.inCol && scopeBox.aboveTitle && scopeBox.height <= 36 && /Personal/.test(scopeBox.text), 'D4: compact inline scope row renders inside .s-col directly above page title (' + (scopeBox && scopeBox.height) + 'px)');
   for (const p of PAGES) {
     await open(p);
     const h = await page.textContent('.s-col .s-h');
     ok(!!h && await page.getAttribute(tid(navId(p)), 'aria-current') === 'page', 'page ' + p + ' renders: ' + h);
   }
+
+  console.log('D1/D2: Memory & External Agents card headings and aligned MCP list');
+  await open('memory');
+  const memCheck = await page.evaluate(() => {
+    const card = document.querySelector('[data-testid="settings-memory-card"]');
+    const h2 = card && card.querySelector('.s-ch h2');
+    const rowLabels = card ? [...card.querySelectorAll('.s-rt b')].map(e => e.textContent.trim()) : [];
+    const title = h2 ? h2.textContent.trim() : '';
+    const rows = [...document.querySelectorAll('[data-testid="hub-ext-agents"] .s-mcp-row')];
+    const tiles = rows.filter(r => r.querySelector('.s-mcp-tile')).length;
+    const paths = rows.filter(r => r.querySelector('.s-mcp-path')).length;
+    const warnPills = document.querySelectorAll('[data-testid="hub-ext-agents"] .s-pl.warn').length;
+    const infoPills = document.querySelectorAll('[data-testid="hub-ext-agents"] .s-pl.info').length;
+    const priBtns = document.querySelectorAll('[data-testid="hub-ext-agents"] .s-bt.pri').length;
+    const quietBtns = document.querySelectorAll('[data-testid="hub-ext-agents"] .s-bt.quiet').length;
+    return { title, repeated: !!title && rowLabels.includes(title), rowCount: rows.length, tiles, paths, warnPills, infoPills, priBtns, quietBtns };
+  });
+  ok(!!memCheck.title && !memCheck.repeated, 'D1: Memory card heading "' + memCheck.title + '" is not repeated as a row label');
+  ok(memCheck.rowCount >= 7 && memCheck.tiles === memCheck.rowCount && memCheck.paths === memCheck.rowCount && memCheck.warnPills === 0 && memCheck.infoPills >= 1 && memCheck.priBtns >= 1 && memCheck.quietBtns >= memCheck.rowCount * 2,
+    'D2: MCP list renders aligned glyph/path rows with neutral info badges (0 warn), primary Connect, and quiet Test/Copy buttons');
 
   console.log('search (Ctrl + F, clear button, results counter, Esc layering, row highlight)');
   await page.click('.s-h');
@@ -207,8 +235,8 @@ try {
   await page.keyboard.press('Escape');
   await ctx.unroute('**/api/ai/shell/me'); await ctx.unroute('**/api/ai/shell/wallet**');
 
-  console.log('document-level zero horizontal overflow (390/700/781/782), drawer geometry & mobile overlay isolation');
-  for (const [w, h] of [[782, 900], [781, 900], [700, 900], [390, 844]]) {
+  console.log('document-level zero horizontal overflow (390/700/781/782/983/1440), adaptive width, drawer geometry & mobile overlay isolation');
+  for (const [w, h] of [[1440, 900], [983, 900], [782, 900], [781, 900], [700, 900], [390, 844]]) {
     await page.setViewportSize({ width: w, height: h });
     await page.waitForTimeout(250);
     const geom = await page.evaluate(() => {
