@@ -67,14 +67,25 @@ async function run() {
     assert.equal(await page.locator('[data-testid="gantt-cs-strip"]').count(), 0, '3-metric strip hidden in Old UI');
     await page.screenshot({ path: path.join(SHOTS, 'pr2-s01-old-1440.png') });
 
-    // Switch to New UI
+    // Switch to New UI via Settings gear menu
+    if (await page.locator('[data-testid="hdr-right-toggle"].is-collapsed').count()) {
+      await page.click('[data-testid="hdr-right-toggle"]');
+    }
+    await page.click('[data-testid="settings-toggle"]');
     await page.click('[data-testid="ui-mode-new"]');
+    await page.keyboard.press('Escape');
     await page.waitForSelector('[data-testid="gantt-zone-track"]', { timeout: 5000 });
 
-    // Verify all 5 zones + Track buttons + 3-metric status strip
+    // Verify all 5 zones + Track buttons + 3-metric status strip (no duplicate "Finish: finish", real critical count)
     for (const tid of ['gantt-zone-view', 'gantt-zone-track', 'gantt-zone-highlight', 'gantt-zone-zoom', 'gantt-zone-tools', 'gantt-track-baseline', 'gantt-track-progress', 'gantt-track-lookahead', 'gantt-cs-dd', 'gantt-cs-finish', 'gantt-cs-crit']) {
       assert.equal(await page.locator(`[data-testid="${tid}"]`).isVisible(), true, `${tid} visible in New UI`);
     }
+    const stripTxt = await page.evaluate(() => ({
+      fin: document.querySelector('[data-testid="gantt-cs-finish"]')?.textContent || '',
+      crit: document.querySelector('[data-testid="gantt-cs-crit"]')?.textContent || '',
+    }));
+    assert.ok(!/Finish:\s*finish/i.test(stripTxt.fin), `No duplicate Finish word (${stripTxt.fin})`);
+    assert.ok(!/Critical:\s*0\s+of/i.test(stripTxt.crit), `Status strip shows real critical count (${stripTxt.crit})`);
 
     // Verify 0 overflow & 28px control height
     const geom = await page.evaluate(() => {

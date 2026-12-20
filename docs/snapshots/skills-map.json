@@ -1,10 +1,10 @@
 {
-  "generated": "2026-11-17",
-  "bridgeVersion": "1.6.0",
+  "generated": "2026-12-20",
+  "bridgeVersion": "1.8.0",
   "counts": {
     "skills": 26,
     "commands": 5,
-    "mcpTools": 63,
+    "mcpTools": 155,
     "bySource": {
       "claude": 14,
       "cursor": 3,
@@ -12,24 +12,55 @@
       "skedy": 7
     },
     "byNoun": {
+      "account": 3,
+      "activity": 4,
+      "assignment": 3,
+      "baseline": 9,
       "book": 2,
+      "calendar": 8,
       "catalog": 5,
+      "changes": 1,
       "changeset": 2,
       "chart": 1,
+      "code": 1,
+      "costs": 1,
       "cpa": 4,
       "dashboard": 11,
       "datasets": 1,
+      "document": 5,
+      "estimate": 1,
+      "expense": 3,
+      "export": 5,
       "ext": 3,
+      "feedback": 1,
+      "funding": 3,
       "gen": 7,
+      "globalchange": 1,
+      "import": 1,
       "inbox": 1,
+      "issue": 3,
+      "lookahead": 1,
+      "notebook": 1,
+      "paths": 1,
+      "period": 1,
       "plan": 2,
-      "project": 7,
-      "risk": 1,
+      "playbook": 2,
+      "progress": 2,
+      "project": 8,
+      "rate": 1,
+      "relationship": 3,
+      "resource": 5,
+      "risk": 6,
       "scenario": 6,
       "schedule": 6,
       "server": 1,
+      "step": 3,
+      "steptemplate": 2,
       "store": 2,
-      "templates": 1
+      "templates": 1,
+      "threshold": 4,
+      "udf": 1,
+      "wbs": 6
     }
   },
   "skills": [
@@ -42,7 +73,7 @@
       "path": ".claude/skills/card-labelling/SKILL.md",
       "description": "Use when you need a card or tracking code for a change (RS-<AREA>.<n>, ACC-<AREA>.<n>, RS-FLD, F-numbers, T-xx-yy Hub cards, HT-, W-), the next number in an area, a CHANGELOG entry, a commit footer, or a What's new tour entry.",
       "lines": 87,
-      "bytes": 4147,
+      "bytes": 4161,
       "headings": [
         {
           "level": 1,
@@ -117,7 +148,7 @@
       "path": ".claude/skills/coordinate/SKILL.md",
       "description": "Use before editing anything in this repo. Shows who holds which files, claims yours, and checks your commit does not touch another agent's work.",
       "lines": 20,
-      "bytes": 2035,
+      "bytes": 2034,
       "headings": [
         {
           "level": 1,
@@ -127,12 +158,12 @@
       "mcpHints": [],
       "slash": [
         "/coord",
-        "/handoffs",
+        "/handoff",
         "/main",
         "/index",
         "/package"
       ],
-      "excerpt": "# Coordinate with the other agents (Cursor, Claude Code, Hermes) Several agents edit this repo at once on one laptop. The live registry is shared by every worktree through `node tools/coord.mjs`. It lives in the git common dir, so it never dirties the tree and needs no commit. 1. **Look first:** `node tools/coord.mjs status`. Also read `docs/handoffs/` for the track you are on. If the main checkout shows uncommitted ",
+      "excerpt": "# Coordinate with the other agents (Cursor, Claude Code, Hermes) Several agents edit this repo at once on one laptop. The live registry is shared by every worktree through `node tools/coord.mjs`. It lives in the git common dir, so it never dirties the tree and needs no commit. 1. **Look first:** `node tools/coord.mjs status`. Also read `docs/handoff/` for the track you are on. If the main checkout shows uncommitted f",
       "playbooks": 0,
       "principles": 0,
       "references": 0,
@@ -278,7 +309,7 @@
       "path": ".claude/skills/roadmap-solvarium/SKILL.md",
       "description": "Sync this session with the Solvarium development roadmap before and after work. Reads the roadmap artifact, the Hub board, STATE.md, HANDOFF.md and the PRD coverage table, tells you what is Now, which gate is next and what the owner still owes. Also produces the Friday status brief and updates the roadmap. Use at session start, before picking work, after finishing a unit, and on Fridays.",
       "lines": 61,
-      "bytes": 3664,
+      "bytes": 3822,
       "headings": [
         {
           "level": 1,
@@ -308,6 +339,8 @@
       "mcpHints": [],
       "slash": [
         "/roadmap-solvarium",
+        "/roadmap",
+        "/solvarium-roadmap",
         "/claude",
         "/artifact",
         "/detvlbhau8rfp7d5nrk6sa",
@@ -316,11 +349,9 @@
         "/coord",
         "/requirements",
         "/planlabai",
-        "/roadmap",
-        "/friday-brief",
-        "/session-start"
+        "/friday-brief"
       ],
-      "excerpt": "# /roadmap-solvarium One roadmap, many writers (Claude Code, Hermes, Cursor, the manager agent). This skill keeps them on the same page. Plan: Now / Next / Later, six two-week sprints, four gates. Commit to Now only. Where each fact lives (do not copy it elsewhere, read it from here): | Fact | Source | |---|---| | Plan, dates, gates, owner decisions, risks | Roadmap artifact: https://claude.ai/artifact/DeTvLBHAU8RfP7",
+      "excerpt": "# /roadmap-solvarium One roadmap, many writers (Claude Code, Hermes, Cursor, the manager agent). This skill keeps them on the same page. Plan: Now / Next / Later, six two-week sprints, four gates. Commit to Now only. Where each fact lives (do not copy it elsewhere, read it from here): | Fact | Source | |---|---| | Plan, dates, gates, owner decisions, risks | `docs/roadmap/solvarium-roadmap.md` (repo copy, read by eve",
       "playbooks": 0,
       "principles": 0,
       "references": 0,
@@ -410,7 +441,7 @@
       "path": ".claude/skills/rust-standard/SKILL.md",
       "description": "Use before any work in this repo that adds or changes a feature, a Rust crate, a test gate, a card code, a commit or a release (engine-rs, JS logic, React UI). Says which sub-skill applies (card-labelling, rust-dev, rust-test-compile, feature-standard) and the rules every change keeps.",
       "lines": 71,
-      "bytes": 5559,
+      "bytes": 5601,
       "headings": [
         {
           "level": 1,
@@ -426,7 +457,7 @@
         },
         {
           "level": 2,
-          "text": "This machine"
+          "text": "The Windows desk (E:\\devSchedule)"
         },
         {
           "level": 2,
@@ -465,7 +496,7 @@
       "path": ".claude/skills/rust-test-compile/SKILL.md",
       "description": "Use when running, adding or wiring a test gate in this repo - the engine-rs gate (fmt, clippy, cargo test, cargo doc, golden --check, wasm build), golden files, gates against the owner's real exports, mismatch certificates, benchmarks and perf budgets, or a new test:* suite in CI.",
       "lines": 83,
-      "bytes": 5598,
+      "bytes": 5622,
       "headings": [
         {
           "level": 1,
@@ -536,7 +567,7 @@
       "path": ".claude/skills/sleepmode-solvamanager/SKILL.md",
       "description": "Run the Solvarium repo while the owner sleeps. The session acts for the owner within written limits: it watches every Orca session for questions, connection problems and stalls, answers them from the repo's rules, keeps each big feature's roadmap and handoff true, finishes open work without deleting any feature, and leaves one morning report. Use when the owner says \"sleep mode\", \"I need to sleep\", \"you be me\", \"answer everything for me\", or invokes /sleepmode-solvamanager.",
       "lines": 107,
-      "bytes": 8248,
+      "bytes": 8221,
       "headings": [
         {
           "level": 1,
@@ -906,8 +937,8 @@
       "sourceLabel": "Cursor skills",
       "path": ".cursor/skills/solvarium/SKILL.md",
       "description": "Call any Solvarium MCP tool (plan, schedule, catalog, gen, chart, …) or open",
-      "lines": 106,
-      "bytes": 4756,
+      "lines": 108,
+      "bytes": 4977,
       "headings": [
         {
           "level": 1,
@@ -1041,8 +1072,8 @@
       "sourceLabel": "solvarium plugin",
       "path": "plugins/solvarium/skills/solvarium/SKILL.md",
       "description": "Call any Solvarium MCP tool (plan, schedule, catalog, gen, chart, …) or open",
-      "lines": 106,
-      "bytes": 4756,
+      "lines": 108,
+      "bytes": 4977,
       "headings": [
         {
           "level": 1,
@@ -1123,8 +1154,8 @@
       "sourceLabel": "solvarium plugin",
       "path": "plugins/solvarium/skills/solvarium-mcp/SKILL.md",
       "description": "Wire and call the Solvarium bridge MCP (stdio, HTTP, toolsets, catalog). Use",
-      "lines": 55,
-      "bytes": 1877,
+      "lines": 86,
+      "bytes": 3527,
       "headings": [
         {
           "level": 1,
@@ -1141,6 +1172,10 @@
         {
           "level": 2,
           "text": "Catalog tools (product knowledge)"
+        },
+        {
+          "level": 3,
+          "text": "Left / right panes — two products"
         },
         {
           "level": 2,
@@ -1548,6 +1583,120 @@
   ],
   "mcpTools": [
     {
+      "name": "solv.account.add",
+      "since": "1.8.0",
+      "noun": "account",
+      "verb": "add"
+    },
+    {
+      "name": "solv.account.delete",
+      "since": "1.8.0",
+      "noun": "account",
+      "verb": "delete"
+    },
+    {
+      "name": "solv.account.set",
+      "since": "1.8.0",
+      "noun": "account",
+      "verb": "set"
+    },
+    {
+      "name": "solv.activity.add",
+      "since": "1.7.0",
+      "noun": "activity",
+      "verb": "add"
+    },
+    {
+      "name": "solv.activity.delete",
+      "since": "1.7.0",
+      "noun": "activity",
+      "verb": "delete"
+    },
+    {
+      "name": "solv.activity.dissolve",
+      "since": "1.7.0",
+      "noun": "activity",
+      "verb": "dissolve"
+    },
+    {
+      "name": "solv.activity.set",
+      "since": "1.7.0",
+      "noun": "activity",
+      "verb": "set"
+    },
+    {
+      "name": "solv.assignment.add",
+      "since": "1.7.0",
+      "noun": "assignment",
+      "verb": "add"
+    },
+    {
+      "name": "solv.assignment.remove",
+      "since": "1.7.0",
+      "noun": "assignment",
+      "verb": "remove"
+    },
+    {
+      "name": "solv.assignment.set",
+      "since": "1.7.0",
+      "noun": "assignment",
+      "verb": "set"
+    },
+    {
+      "name": "solv.baseline.add",
+      "since": "1.8.0",
+      "noun": "baseline",
+      "verb": "add"
+    },
+    {
+      "name": "solv.baseline.assign",
+      "since": "1.7.0",
+      "noun": "baseline",
+      "verb": "assign"
+    },
+    {
+      "name": "solv.baseline.convert",
+      "since": "1.8.0",
+      "noun": "baseline",
+      "verb": "convert"
+    },
+    {
+      "name": "solv.baseline.copy",
+      "since": "1.8.0",
+      "noun": "baseline",
+      "verb": "copy"
+    },
+    {
+      "name": "solv.baseline.delete",
+      "since": "1.8.0",
+      "noun": "baseline",
+      "verb": "delete"
+    },
+    {
+      "name": "solv.baseline.list",
+      "since": "1.7.0",
+      "noun": "baseline",
+      "verb": "list"
+    },
+    {
+      "name": "solv.baseline.restore",
+      "since": "1.8.0",
+      "noun": "baseline",
+      "verb": "restore"
+    },
+    {
+      "name": "solv.baseline.revert",
+      "since": "1.8.0",
+      "noun": "baseline",
+      "verb": "revert"
+    },
+    {
+      "name": "solv.baseline.update",
+      "since": "1.7.0",
+      "noun": "baseline",
+      "verb": "update"
+    },
+    {
       "name": "solv.book.compare",
       "since": "1.1.0",
       "noun": "book",
@@ -1558,6 +1707,54 @@
       "since": "1.1.0",
       "noun": "book",
       "verb": "inspect"
+    },
+    {
+      "name": "solv.calendar.add",
+      "since": "1.8.0",
+      "noun": "calendar",
+      "verb": "add"
+    },
+    {
+      "name": "solv.calendar.convert",
+      "since": "1.8.0",
+      "noun": "calendar",
+      "verb": "convert"
+    },
+    {
+      "name": "solv.calendar.copy",
+      "since": "1.8.0",
+      "noun": "calendar",
+      "verb": "copy"
+    },
+    {
+      "name": "solv.calendar.day",
+      "since": "1.7.0",
+      "noun": "calendar",
+      "verb": "day"
+    },
+    {
+      "name": "solv.calendar.delete",
+      "since": "1.8.0",
+      "noun": "calendar",
+      "verb": "delete"
+    },
+    {
+      "name": "solv.calendar.rename",
+      "since": "1.8.0",
+      "noun": "calendar",
+      "verb": "rename"
+    },
+    {
+      "name": "solv.calendar.set",
+      "since": "1.8.0",
+      "noun": "calendar",
+      "verb": "set"
+    },
+    {
+      "name": "solv.calendar.weekday",
+      "since": "1.7.0",
+      "noun": "calendar",
+      "verb": "weekday"
     },
     {
       "name": "solv.catalog.get",
@@ -1590,6 +1787,12 @@
       "verb": "summary"
     },
     {
+      "name": "solv.changes.apply",
+      "since": "1.8.0",
+      "noun": "changes",
+      "verb": "apply"
+    },
+    {
       "name": "solv.changeset.preview",
       "since": "1.0.0",
       "noun": "changeset",
@@ -1606,6 +1809,18 @@
       "since": "1.0.0",
       "noun": "chart",
       "verb": "items"
+    },
+    {
+      "name": "solv.code.set",
+      "since": "1.8.0",
+      "noun": "code",
+      "verb": "set"
+    },
+    {
+      "name": "solv.costs.recalculate",
+      "since": "1.8.0",
+      "noun": "costs",
+      "verb": "recalculate"
     },
     {
       "name": "solv.cpa.fragnet",
@@ -1704,6 +1919,90 @@
       "verb": "list"
     },
     {
+      "name": "solv.document.add",
+      "since": "1.8.0",
+      "noun": "document",
+      "verb": "add"
+    },
+    {
+      "name": "solv.document.delete",
+      "since": "1.8.0",
+      "noun": "document",
+      "verb": "delete"
+    },
+    {
+      "name": "solv.document.link",
+      "since": "1.8.0",
+      "noun": "document",
+      "verb": "link"
+    },
+    {
+      "name": "solv.document.set",
+      "since": "1.8.0",
+      "noun": "document",
+      "verb": "set"
+    },
+    {
+      "name": "solv.document.unlink",
+      "since": "1.8.0",
+      "noun": "document",
+      "verb": "unlink"
+    },
+    {
+      "name": "solv.estimate.topdown",
+      "since": "1.8.0",
+      "noun": "estimate",
+      "verb": "topdown"
+    },
+    {
+      "name": "solv.expense.add",
+      "since": "1.8.0",
+      "noun": "expense",
+      "verb": "add"
+    },
+    {
+      "name": "solv.expense.delete",
+      "since": "1.8.0",
+      "noun": "expense",
+      "verb": "delete"
+    },
+    {
+      "name": "solv.expense.set",
+      "since": "1.8.0",
+      "noun": "expense",
+      "verb": "set"
+    },
+    {
+      "name": "solv.export.earnedhours",
+      "since": "1.8.0",
+      "noun": "export",
+      "verb": "earnedhours"
+    },
+    {
+      "name": "solv.export.pdf",
+      "since": "1.8.0",
+      "noun": "export",
+      "verb": "pdf"
+    },
+    {
+      "name": "solv.export.scurve",
+      "since": "1.8.0",
+      "noun": "export",
+      "verb": "scurve"
+    },
+    {
+      "name": "solv.export.slv",
+      "since": "1.8.0",
+      "noun": "export",
+      "verb": "slv"
+    },
+    {
+      "name": "solv.export.xlsx",
+      "since": "1.8.0",
+      "noun": "export",
+      "verb": "xlsx"
+    },
+    {
       "name": "solv.ext.check",
       "since": "1.1.0",
       "noun": "ext",
@@ -1720,6 +2019,30 @@
       "since": "1.1.0",
       "noun": "ext",
       "verb": "test"
+    },
+    {
+      "name": "solv.feedback.set",
+      "since": "1.8.0",
+      "noun": "feedback",
+      "verb": "set"
+    },
+    {
+      "name": "solv.funding.add",
+      "since": "1.8.0",
+      "noun": "funding",
+      "verb": "add"
+    },
+    {
+      "name": "solv.funding.delete",
+      "since": "1.8.0",
+      "noun": "funding",
+      "verb": "delete"
+    },
+    {
+      "name": "solv.funding.set",
+      "since": "1.8.0",
+      "noun": "funding",
+      "verb": "set"
     },
     {
       "name": "solv.gen.enrich",
@@ -1753,21 +2076,75 @@
     },
     {
       "name": "solv.gen.learn",
-      "since": "1.3.0",
+      "since": "1.7.0",
       "noun": "gen",
       "verb": "learn"
     },
     {
       "name": "solv.gen.train",
-      "since": "1.3.0",
+      "since": "1.7.0",
       "noun": "gen",
       "verb": "train"
+    },
+    {
+      "name": "solv.globalchange.run",
+      "since": "1.7.0",
+      "noun": "globalchange",
+      "verb": "run"
+    },
+    {
+      "name": "solv.import.xlsx",
+      "since": "1.8.0",
+      "noun": "import",
+      "verb": "xlsx"
     },
     {
       "name": "solv.inbox.list",
       "since": "1.0.0",
       "noun": "inbox",
       "verb": "list"
+    },
+    {
+      "name": "solv.issue.add",
+      "since": "1.8.0",
+      "noun": "issue",
+      "verb": "add"
+    },
+    {
+      "name": "solv.issue.delete",
+      "since": "1.8.0",
+      "noun": "issue",
+      "verb": "delete"
+    },
+    {
+      "name": "solv.issue.set",
+      "since": "1.8.0",
+      "noun": "issue",
+      "verb": "set"
+    },
+    {
+      "name": "solv.lookahead.get",
+      "since": "1.8.0",
+      "noun": "lookahead",
+      "verb": "get"
+    },
+    {
+      "name": "solv.notebook.set",
+      "since": "1.8.0",
+      "noun": "notebook",
+      "verb": "set"
+    },
+    {
+      "name": "solv.paths.compute",
+      "since": "1.8.0",
+      "noun": "paths",
+      "verb": "compute"
+    },
+    {
+      "name": "solv.period.delete",
+      "since": "1.8.0",
+      "noun": "period",
+      "verb": "delete"
     },
     {
       "name": "solv.plan.solve",
@@ -1782,14 +2159,38 @@
       "verb": "stage"
     },
     {
+      "name": "solv.playbook.get",
+      "since": "1.7.0",
+      "noun": "playbook",
+      "verb": "get"
+    },
+    {
+      "name": "solv.playbook.list",
+      "since": "1.7.0",
+      "noun": "playbook",
+      "verb": "list"
+    },
+    {
+      "name": "solv.progress.applyactuals",
+      "since": "1.7.0",
+      "noun": "progress",
+      "verb": "applyactuals"
+    },
+    {
+      "name": "solv.progress.update",
+      "since": "1.7.0",
+      "noun": "progress",
+      "verb": "update"
+    },
+    {
       "name": "solv.project.call",
-      "since": "1.0.0",
+      "since": "1.7.0",
       "noun": "project",
       "verb": "call"
     },
     {
       "name": "solv.project.drop",
-      "since": "1.0.0",
+      "since": "1.7.0",
       "noun": "project",
       "verb": "drop"
     },
@@ -1824,10 +2225,100 @@
       "verb": "methods"
     },
     {
+      "name": "solv.project.set",
+      "since": "1.8.0",
+      "noun": "project",
+      "verb": "set"
+    },
+    {
+      "name": "solv.rate.set",
+      "since": "1.8.0",
+      "noun": "rate",
+      "verb": "set"
+    },
+    {
+      "name": "solv.relationship.add",
+      "since": "1.8.0",
+      "noun": "relationship",
+      "verb": "add"
+    },
+    {
+      "name": "solv.relationship.delete",
+      "since": "1.8.0",
+      "noun": "relationship",
+      "verb": "delete"
+    },
+    {
+      "name": "solv.relationship.set",
+      "since": "1.8.0",
+      "noun": "relationship",
+      "verb": "set"
+    },
+    {
+      "name": "solv.resource.add",
+      "since": "1.8.0",
+      "noun": "resource",
+      "verb": "add"
+    },
+    {
+      "name": "solv.resource.delete",
+      "since": "1.8.0",
+      "noun": "resource",
+      "verb": "delete"
+    },
+    {
+      "name": "solv.resource.limit",
+      "since": "1.8.0",
+      "noun": "resource",
+      "verb": "limit"
+    },
+    {
+      "name": "solv.resource.merge",
+      "since": "1.8.0",
+      "noun": "resource",
+      "verb": "merge"
+    },
+    {
+      "name": "solv.resource.set",
+      "since": "1.8.0",
+      "noun": "resource",
+      "verb": "set"
+    },
+    {
+      "name": "solv.risk.add",
+      "since": "1.8.0",
+      "noun": "risk",
+      "verb": "add"
+    },
+    {
+      "name": "solv.risk.assign",
+      "since": "1.8.0",
+      "noun": "risk",
+      "verb": "assign"
+    },
+    {
+      "name": "solv.risk.delete",
+      "since": "1.8.0",
+      "noun": "risk",
+      "verb": "delete"
+    },
+    {
       "name": "solv.risk.montecarlo",
       "since": "1.0.0",
       "noun": "risk",
       "verb": "montecarlo"
+    },
+    {
+      "name": "solv.risk.set",
+      "since": "1.8.0",
+      "noun": "risk",
+      "verb": "set"
+    },
+    {
+      "name": "solv.risk.unassign",
+      "since": "1.8.0",
+      "noun": "risk",
+      "verb": "unassign"
     },
     {
       "name": "solv.scenario.book",
@@ -1897,7 +2388,7 @@
     },
     {
       "name": "solv.schedule.optimize",
-      "since": "1.0.0",
+      "since": "1.7.0",
       "noun": "schedule",
       "verb": "optimize"
     },
@@ -1906,6 +2397,36 @@
       "since": "1.0.0",
       "noun": "server",
       "verb": "info"
+    },
+    {
+      "name": "solv.step.add",
+      "since": "1.7.0",
+      "noun": "step",
+      "verb": "add"
+    },
+    {
+      "name": "solv.step.delete",
+      "since": "1.7.0",
+      "noun": "step",
+      "verb": "delete"
+    },
+    {
+      "name": "solv.step.set",
+      "since": "1.7.0",
+      "noun": "step",
+      "verb": "set"
+    },
+    {
+      "name": "solv.steptemplate.add",
+      "since": "1.8.0",
+      "noun": "steptemplate",
+      "verb": "add"
+    },
+    {
+      "name": "solv.steptemplate.apply",
+      "since": "1.8.0",
+      "noun": "steptemplate",
+      "verb": "apply"
     },
     {
       "name": "solv.store.get",
@@ -1924,6 +2445,72 @@
       "since": "1.0.0",
       "noun": "templates",
       "verb": "list"
+    },
+    {
+      "name": "solv.threshold.add",
+      "since": "1.8.0",
+      "noun": "threshold",
+      "verb": "add"
+    },
+    {
+      "name": "solv.threshold.delete",
+      "since": "1.8.0",
+      "noun": "threshold",
+      "verb": "delete"
+    },
+    {
+      "name": "solv.threshold.monitor",
+      "since": "1.8.0",
+      "noun": "threshold",
+      "verb": "monitor"
+    },
+    {
+      "name": "solv.threshold.set",
+      "since": "1.8.0",
+      "noun": "threshold",
+      "verb": "set"
+    },
+    {
+      "name": "solv.udf.set",
+      "since": "1.8.0",
+      "noun": "udf",
+      "verb": "set"
+    },
+    {
+      "name": "solv.wbs.add",
+      "since": "1.8.0",
+      "noun": "wbs",
+      "verb": "add"
+    },
+    {
+      "name": "solv.wbs.ev.set",
+      "since": "1.8.0",
+      "noun": "wbs",
+      "verb": "ev.set"
+    },
+    {
+      "name": "solv.wbs.notebook.set",
+      "since": "1.8.0",
+      "noun": "wbs",
+      "verb": "notebook.set"
+    },
+    {
+      "name": "solv.wbs.rename",
+      "since": "1.8.0",
+      "noun": "wbs",
+      "verb": "rename"
+    },
+    {
+      "name": "solv.wbs.set",
+      "since": "1.8.0",
+      "noun": "wbs",
+      "verb": "set"
+    },
+    {
+      "name": "solv.wbs.shift",
+      "since": "1.8.0",
+      "noun": "wbs",
+      "verb": "shift"
     }
   ],
   "heatmap": {
@@ -2642,7 +3229,7 @@
           {
             "id": "long",
             "on": false,
-            "value": 106
+            "value": 108
           }
         ]
       },
@@ -2728,7 +3315,7 @@
           {
             "id": "long",
             "on": false,
-            "value": 106
+            "value": 108
           }
         ]
       },
@@ -2771,7 +3358,7 @@
           {
             "id": "long",
             "on": false,
-            "value": 55
+            "value": 86
           }
         ]
       },

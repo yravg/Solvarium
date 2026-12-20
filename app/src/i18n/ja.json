@@ -3267,5 +3267,10 @@
   "ws.cs.rb_plan": "プロジェクト",
   "ws.cs.rb_schedule": "工程・ガント",
   "ws.cs.rb_analyse": "品質・分析",
-  "ws.cs.rb_assist": "AI アシスタント"
+  "ws.cs.rb_assist": "AI アシスタント",
+  "ws.ui.hdr_guides": "ガイド",
+  "ws.ui.hdr_lessons": "レッスン",
+  "ws.wf.collapse": "ステージを隠す",
+  "ws.wf.expand": "ステージを表示",
+  "ws.wf.collapsed_prefix": "ステージ {num}: {label}"
 }

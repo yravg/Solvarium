@@ -67,7 +67,12 @@ async function run() {
     await page.screenshot({ path: path.join(SHOTS, 'pr3-s02-old-1440.png') });
 
     // New UI: single-row toolbar, 0 .dta-tools, P6 Progress default, 28px/32px density toggle, 3-metric strip
+    if (await page.locator('[data-testid="hdr-right-toggle"].is-collapsed').count()) {
+      await page.click('[data-testid="hdr-right-toggle"]');
+    }
+    await page.click('[data-testid="settings-toggle"]');
     await page.click('[data-testid="ui-mode-new"]');
+    await page.keyboard.press('Escape');
     await page.waitForSelector('[data-testid="data-density-toggle"]', { timeout: 5000 });
     assert.equal(await page.locator('.dta-tools').count(), 0, 'New UI collapses .dta-tools into single bar');
     assert.equal(await page.getAttribute('[data-testid="data-preset-p6"]', 'aria-checked'), 'true', 'P6 Progress preset default in New UI');

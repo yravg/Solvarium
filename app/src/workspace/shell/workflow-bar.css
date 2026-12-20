@@ -1,4 +1,3 @@
-/* S06 Option A: 7-stage Planner Workflow Bar (ol.sp-stl, CSP18 / CSP20) — CSS tokens only */
 .wf-bar-nav {
   flex: none;
   width: 100%;
@@ -7,10 +6,21 @@
   box-sizing: border-box;
 }
 
+.wf-bar-row {
+  display: flex;
+  align-items: center;
+  width: 100%;
+  padding: 4px 8px;
+  gap: 6px;
+  box-sizing: border-box;
+}
+
 ol.sp-stl {
+  flex: 1 1 auto;
+  min-width: 0;
   list-style: none;
   margin: 0;
-  padding: 4px 8px;
+  padding: 0;
   display: grid;
   grid-template-columns: repeat(7, minmax(0, 1fr));
   gap: 4px;
@@ -19,6 +29,84 @@ ol.sp-stl {
 
 ol.sp-stl li {
   min-width: 0;
+}
+
+.wf-bar-mini {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 3px 8px;
+  min-height: 28px;
+  box-sizing: border-box;
+}
+
+.wf-mini-cur {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+  padding: 2px 6px;
+  border: 1px solid transparent;
+  border-radius: var(--radius-s);
+  background: transparent;
+  color: var(--text);
+  font-family: var(--font-sans);
+  font-size: var(--fs-xs);
+  cursor: pointer;
+}
+
+.wf-mini-cur:hover {
+  background: var(--surface);
+  border-color: var(--line-2);
+}
+
+.wf-mini-lbl {
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.wf-mini-sub {
+  color: var(--muted);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.wf-fold-btn {
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  height: 24px;
+  padding: 0 8px;
+  border: 1px solid var(--line-2);
+  border-radius: var(--radius-s);
+  background: var(--surface);
+  color: var(--muted);
+  font-family: var(--font-sans);
+  font-size: var(--fs-xs);
+  font-weight: 600;
+  cursor: pointer;
+  white-space: nowrap;
+}
+
+.wf-fold-btn.icon-only {
+  width: 26px;
+  height: 36px;
+  padding: 0;
+}
+
+.wf-fold-btn:hover {
+  border-color: var(--accent);
+  color: var(--text);
+}
+
+.wf-fold-btn:focus-visible,
+.wf-mini-cur:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 1px;
 }
 
 .st-btn {
@@ -117,7 +205,6 @@ ol.sp-stl li {
   opacity: 0.92;
 }
 
-/* Mobile 390x844 (CSP20): horizontally scrollable snap strip with >= 44px touch targets and 0 page overflow */
 @media (max-width: 767px) {
   .wf-bar-nav {
     overflow-x: auto;
@@ -127,11 +214,15 @@ ol.sp-stl li {
     max-width: 100vw;
   }
 
+  .wf-bar-row {
+    width: max-content;
+    padding: 5px 8px;
+  }
+
   ol.sp-stl {
     display: flex;
     flex-wrap: nowrap;
     gap: 6px;
-    padding: 5px 8px;
     width: max-content;
   }
 
@@ -145,6 +236,11 @@ ol.sp-stl li {
     min-width: 148px;
     padding: 6px 10px;
   }
+
+  .wf-fold-btn.icon-only {
+    height: 44px;
+    width: 36px;
+  }
 }
 
 html[data-phone="1"] .wf-bar-nav {
@@ -155,11 +251,15 @@ html[data-phone="1"] .wf-bar-nav {
   max-width: 100vw;
 }
 
+html[data-phone="1"] .wf-bar-row {
+  width: max-content;
+  padding: 5px 8px;
+}
+
 html[data-phone="1"] ol.sp-stl {
   display: flex;
   flex-wrap: nowrap;
   gap: 6px;
-  padding: 5px 8px;
   width: max-content;
 }
 
@@ -172,4 +272,9 @@ html[data-phone="1"] .st-btn {
   min-height: 44px;
   min-width: 148px;
   padding: 6px 10px;
+}
+
+html[data-phone="1"] .wf-fold-btn.icon-only {
+  height: 44px;
+  width: 36px;
 }

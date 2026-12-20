@@ -3267,5 +3267,10 @@
   "ws.cs.rb_plan": "প্রকল্প",
   "ws.cs.rb_schedule": "শিডিউল ও গ্যান্ট",
   "ws.cs.rb_analyse": "মান ও বিশ্লেষণ",
-  "ws.cs.rb_assist": "AI সহায়ক"
+  "ws.cs.rb_assist": "AI সহায়ক",
+  "ws.ui.hdr_guides": "গাইড",
+  "ws.ui.hdr_lessons": "পাঠ",
+  "ws.wf.collapse": "ধাপ লুকান",
+  "ws.wf.expand": "ধাপ দেখান",
+  "ws.wf.collapsed_prefix": "ধাপ {num}: {label}"
 }

@@ -3267,5 +3267,10 @@
   "ws.cs.rb_plan": "项目",
   "ws.cs.rb_schedule": "进度与甘特图",
   "ws.cs.rb_analyse": "质量与分析",
-  "ws.cs.rb_assist": "AI 助手"
+  "ws.cs.rb_assist": "AI 助手",
+  "ws.ui.hdr_guides": "指南",
+  "ws.ui.hdr_lessons": "练习",
+  "ws.wf.collapse": "收起阶段",
+  "ws.wf.expand": "展开阶段",
+  "ws.wf.collapsed_prefix": "阶段 {num}：{label}"
 }

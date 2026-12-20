@@ -3267,5 +3267,10 @@
   "ws.cs.rb_plan": "Proyectos",
   "ws.cs.rb_schedule": "Cronograma y Gantt",
   "ws.cs.rb_analyse": "Calidad y Análisis",
-  "ws.cs.rb_assist": "Asistente IA"
+  "ws.cs.rb_assist": "Asistente IA",
+  "ws.ui.hdr_guides": "Guías",
+  "ws.ui.hdr_lessons": "Lecciones",
+  "ws.wf.collapse": "Ocultar etapas",
+  "ws.wf.expand": "Mostrar etapas",
+  "ws.wf.collapsed_prefix": "Etapa {num}: {label}"
 }

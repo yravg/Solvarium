@@ -70,7 +70,12 @@
     "ws.cs.rb_plan": "Projects",
     "ws.cs.rb_schedule": "Schedule & Gantt",
     "ws.cs.rb_analyse": "Quality & Analysis",
-    "ws.cs.rb_assist": "AI Assistant"
+    "ws.cs.rb_assist": "AI Assistant",
+    "ws.ui.hdr_guides": "Guides",
+    "ws.ui.hdr_lessons": "Lessons",
+    "ws.wf.collapse": "Hide stages",
+    "ws.wf.expand": "Show stages",
+    "ws.wf.collapsed_prefix": "Stage {num}: {label}"
   },
   "id": {
     "ws.ui.old_ui": "UI Lama",
@@ -143,6 +148,11 @@
     "ws.cs.rb_plan": "Proyek",
     "ws.cs.rb_schedule": "Jadwal & Gantt",
     "ws.cs.rb_analyse": "Kualitas & Analisis",
-    "ws.cs.rb_assist": "Asisten AI"
+    "ws.cs.rb_assist": "Asisten AI",
+    "ws.ui.hdr_guides": "Panduan",
+    "ws.ui.hdr_lessons": "Latihan",
+    "ws.wf.collapse": "Ciutkan tahap",
+    "ws.wf.expand": "Tampilkan tahap",
+    "ws.wf.collapsed_prefix": "Tahap {num}: {label}"
   }
 }

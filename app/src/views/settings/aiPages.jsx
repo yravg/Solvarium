@@ -136,7 +136,7 @@ export function MemoryPage({ api, app }) {
   const mcpConfig = React.useMemo(() => buildMcpConfigJson(origin), [origin]);
   const sessions = app && app.sessions ? app.sessions.list() : [];
 
-  const toast = (tone, text) => {
+  const showNotice = (tone, text) => {
     if (api && typeof api.toast === 'function') api.toast(text);
     setNotice({ tone, text });
   };
@@ -146,7 +146,7 @@ export function MemoryPage({ api, app }) {
     try {
       const saved = await fetchJsonSafe('/api/ai/memory', { method: 'PUT', body: JSON.stringify(patch) });
       if (saved) setMemory((prev) => ({ ...prev, enabled: saved.enabled !== false, retentionDays: Number(saved.retentionDays) || prev.retentionDays, chunkCount: Number(saved.chunkCount) || prev.chunkCount, lastRebuiltAt: saved.lastRebuiltAt || prev.lastRebuiltAt }));
-    } catch { /* demo fallback keeps local state */ }
+    } catch (e) { bestEffort('settings ai saveMemory demo fallback')(e); }
   };
 
   const rebuildMemory = async () => {
@@ -154,8 +154,8 @@ export function MemoryPage({ api, app }) {
     try {
       const r = await fetchJsonSafe('/api/ai/memory/rebuild', { method: 'POST', body: '{}' });
       if (r && r.memory) setMemory((prev) => ({ ...prev, chunkCount: Number(r.memory.chunkCount) || prev.chunkCount, lastRebuiltAt: r.memory.lastRebuiltAt || new Date().toISOString() }));
-    } catch { /* demo fallback */ } finally {
-      toast('ok', tr('ws.f215.rebuilt_toast'));
+    } catch (e) { bestEffort('settings ai rebuildMemory demo fallback')(e); } finally {
+      showNotice('ok', tr('ws.f215.rebuilt_toast'));
       setBusy((b) => ({ ...b, rebuild: false }));
     }
   };
@@ -169,7 +169,7 @@ export function MemoryPage({ api, app }) {
     setBusy((b) => ({ ...b, ['ext_' + agent.id]: true }));
     try {
       await fetchJsonSafe('/api/mcp/clients/' + encodeURIComponent(agent.id) + '/' + action, { method: 'POST', body: '{}' });
-    } catch { /* demo fallback */ } finally {
+    } catch (e) { bestEffort('settings ai toggleExtAgent demo fallback')(e); } finally {
       setExtAgents((list) => list.map((x) => (x.id === agent.id ? { ...x, connected: !agent.connected, installed: true } : x)));
       setBusy((b) => ({ ...b, ['ext_' + agent.id]: false }));
     }
@@ -179,9 +179,10 @@ export function MemoryPage({ api, app }) {
     setBusy((b) => ({ ...b, ['ext_test_' + agent.id]: true }));
     try {
       const r = await fetchJsonSafe('/api/mcp/clients/' + encodeURIComponent(agent.id) + '/test', { method: 'POST', body: '{}' });
-      toast(r.ok === false ? 'bad' : 'ok', r.detail || tr('ws.f215.ext_connected'));
-    } catch {
-      toast('ok', agent.name + ' · ' + tr('ws.f215.demo_badge'));
+      showNotice(r.ok === false ? 'bad' : 'ok', r.detail || tr('ws.f215.ext_connected'));
+    } catch (e) {
+      bestEffort('settings ai testExtAgent demo fallback')(e);
+      showNotice('ok', agent.name + ' · ' + tr('ws.f215.demo_badge'));
     } finally {
       setBusy((b) => ({ ...b, ['ext_test_' + agent.id]: false }));
     }
@@ -190,7 +191,7 @@ export function MemoryPage({ api, app }) {
   const handleCopy = async (id) => {
     await copyTextWithFallback(mcpConfig);
     setCopiedId(id);
-    toast('ok', tr('ws.f215.copied'));
+    showNotice('ok', tr('ws.f215.copied'));
     setTimeout(() => setCopiedId((c) => (c === id ? '' : c)), 1600);
   };
 

@@ -3267,5 +3267,10 @@
   "ws.cs.rb_plan": "پروجیکٹس",
   "ws.cs.rb_schedule": "شیڈول اور گینٹ",
   "ws.cs.rb_analyse": "کوالٹی اور تجزیہ",
-  "ws.cs.rb_assist": "AI اسسٹنٹ"
+  "ws.cs.rb_assist": "AI اسسٹنٹ",
+  "ws.ui.hdr_guides": "گائیڈز",
+  "ws.ui.hdr_lessons": "اسباق",
+  "ws.wf.collapse": "مراحل چھپائیں",
+  "ws.wf.expand": "مراحل دکھائیں",
+  "ws.wf.collapsed_prefix": "مرحلہ {num}: {label}"
 }

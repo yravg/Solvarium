@@ -3267,5 +3267,10 @@
   "ws.cs.rb_plan": "प्रोजेक्ट्स",
   "ws.cs.rb_schedule": "शेड्यूल और गैंट",
   "ws.cs.rb_analyse": "गुणवत्ता और विश्लेषण",
-  "ws.cs.rb_assist": "AI सहायक"
+  "ws.cs.rb_assist": "AI सहायक",
+  "ws.ui.hdr_guides": "गाइड",
+  "ws.ui.hdr_lessons": "अभ्यास",
+  "ws.wf.collapse": "चरण छिपाएँ",
+  "ws.wf.expand": "चरण दिखाएँ",
+  "ws.wf.collapsed_prefix": "चरण {num}: {label}"
 }

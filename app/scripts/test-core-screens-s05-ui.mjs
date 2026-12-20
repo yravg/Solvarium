@@ -65,8 +65,13 @@ async function run() {
     assert.equal(await page.locator('[data-testid="rpt-recent-above-fold"]').count(), 0, 'Recent exports card hidden in Old UI');
     await page.screenshot({ path: path.join(SHOTS, 'pr5-s05-old-1440.png') });
 
-    // Switch to New UI
+    // Switch to New UI via Settings menu
+    if (await page.locator('[data-testid="hdr-right-toggle"].is-collapsed').count()) {
+      await page.click('[data-testid="hdr-right-toggle"]');
+    }
+    await page.click('[data-testid="settings-toggle"]');
     await page.click('[data-testid="ui-mode-new"]');
+    await page.keyboard.press('Escape');
     await page.waitForSelector('[data-testid="rpt-recent-above-fold"]', { timeout: 5000 });
 
     // Verify Recent exports is above the fold (top < 450px on 1440x900) and inline health definition is visible

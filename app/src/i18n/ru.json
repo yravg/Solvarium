@@ -3267,5 +3267,10 @@
   "ws.cs.rb_plan": "Проекты",
   "ws.cs.rb_schedule": "График и Гантт",
   "ws.cs.rb_analyse": "Качество и Анализ",
-  "ws.cs.rb_assist": "ИИ-помощник"
+  "ws.cs.rb_assist": "ИИ-помощник",
+  "ws.ui.hdr_guides": "Гайды",
+  "ws.ui.hdr_lessons": "Уроки",
+  "ws.wf.collapse": "Скрыть этапы",
+  "ws.wf.expand": "Показать этапы",
+  "ws.wf.collapsed_prefix": "Этап {num}: {label}"
 }

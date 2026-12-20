@@ -79,8 +79,13 @@ async function run() {
     assert.equal(await page.locator('[data-testid="insp-props-new"]').count(), 0, 'New UI Inspector hidden in Old UI');
     await page.screenshot({ path: path.join(SHOTS, 'pr4-s03-old-1440.png') });
 
-    // Switch to New UI
+    // Switch to New UI via Settings menu
+    if (await page.locator('[data-testid="hdr-right-toggle"].is-collapsed').count()) {
+      await page.click('[data-testid="hdr-right-toggle"]');
+    }
+    await page.click('[data-testid="settings-toggle"]');
     await page.click('[data-testid="ui-mode-new"]');
+    await page.keyboard.press('Escape');
     await page.waitForTimeout(400);
 
     // Ensure Inspector is open and activity selected

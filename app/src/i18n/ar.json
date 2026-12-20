@@ -3267,5 +3267,10 @@
   "ws.cs.rb_plan": "المشاريع",
   "ws.cs.rb_schedule": "الجدول وجانت",
   "ws.cs.rb_analyse": "الجودة والتحليل",
-  "ws.cs.rb_assist": "مساعد الذكاء الاصطناعي"
+  "ws.cs.rb_assist": "مساعد الذكاء الاصطناعي",
+  "ws.ui.hdr_guides": "الأدلة",
+  "ws.ui.hdr_lessons": "الدروس",
+  "ws.wf.collapse": "إخفاء المراحل",
+  "ws.wf.expand": "إظهار المراحل",
+  "ws.wf.collapsed_prefix": "المرحلة {num}: {label}"
 }

@@ -180,19 +180,19 @@ function HelpMenu({ app, compact }) {
   const tourId = app && app.state && app.state.tab === 'gantt' ? 'gantt' : app && app.state && app.state.tab === 'data' ? 'data' : 'home';
   const isDemo = typeof window !== 'undefined' && (!!window.__SOLV_DEMO__ || (window.location && /^\/demo(\/|$)/.test(window.location.pathname)));
   return (
-    <div ref={root} style={{ position: 'relative', display: 'inline-flex', alignItems: 'center', gap: 4 }}>
+    <div ref={root} className="hdr-help-cluster" data-testid="hdr-help-cluster">
       {isDemo && app && app.wsOpen ? (
         <>
-          <button type="button" onClick={() => app.wsOpen('F220')} className={compact ? 'btn hdr-help-btn' : 'btn ghost'} data-testid="hdr-demo-howto" title={tr('ws.ph.gloss.open_f220')} aria-label={tr('ws.ph.gloss.open_f220')}>
-            <span className="hdr-lbl">{tr('ws.ph.menu.howto_center')}</span>
+          <button type="button" onClick={() => app.wsOpen('F220')} className={compact ? 'btn hdr-help-btn' : 'btn ghost hdr-help-btn'} data-testid="hdr-demo-howto" title={tr('ws.ph.gloss.open_f220')} aria-label={tr('ws.ph.gloss.open_f220')}>
+            <span className="hdr-lbl">{tr('ws.ui.hdr_guides')}</span>
           </button>
-          <button type="button" onClick={() => app.wsOpen('F221')} className={compact ? 'btn hdr-help-btn' : 'btn ghost'} data-testid="hdr-demo-lessons" title={tr('learn.btn_practice_lessons')} aria-label={tr('learn.btn_practice_lessons')}>
-            <span className="hdr-lbl">{tr('learn.btn_practice_lessons')} (F221)</span>
+          <button type="button" onClick={() => app.wsOpen('F221')} className={compact ? 'btn hdr-help-btn' : 'btn ghost hdr-help-btn'} data-testid="hdr-demo-lessons" title={tr('learn.btn_practice_lessons') + ' (F221)'} aria-label={tr('learn.btn_practice_lessons')}>
+            <span className="hdr-lbl">{tr('ws.ui.hdr_lessons')}</span>
           </button>
         </>
       ) : null}
-      <button ref={btn} type="button" onClick={() => setOpen(o => !o)} className={compact ? 'btn hdr-help-btn' : 'btn ghost'} data-testid="help-link" aria-haspopup="menu" aria-expanded={open ? 'true' : 'false'} title={tr('help.help_link_title')} aria-label={tr('help.help')}>
-        <G n="help" s={14} /><span className="hdr-lbl">{tr('help.help')}</span>
+      <button ref={btn} type="button" onClick={() => setOpen(o => !o)} className={compact ? 'btn icon hdr-help-btn icon-only' : 'btn icon ghost hdr-help-btn icon-only'} data-testid="help-link" aria-haspopup="menu" aria-expanded={open ? 'true' : 'false'} title={tr('help.help_link_title')} aria-label={tr('help.help')}>
+        <G n="help" s={14} />
       </button>
       {open ? (
         <div className="export-menu" role="menu" aria-label={tr('help.help')} data-testid="hdr-help-menu" style={{ width: 248 }}>
@@ -211,15 +211,14 @@ function HelpMenu({ app, compact }) {
   );
 }
 
-// T-17-01: Settings behind the avatar. Language is its first section.
 function SettingsMenu({ app, hideAi }) {
   const [open, setOpen] = useState(false);
   const root = React.useRef(null), btn = React.useRef(null);
-  React.useEffect(() => open ? dismissOn(document, (t) => !!(root.current && root.current.contains(t)), (why) => { setOpen(false); if (why === 'esc' && btn.current) btn.current.focus(); }) : undefined, [open]);
+  React.useEffect(() => open ? dismissOn(document, (t) => !!(root.current && root.current.contains(t)) || !!(t && t.closest && t.closest('[data-testid="ui-mode-feedback-pop"]')), (why) => { setOpen(false); if (why === 'esc' && btn.current) btn.current.focus(); }) : undefined, [open]);
   return (
     <div ref={root} style={{ position: 'relative' }}>
       <button type="button" ref={btn} className="btn icon" data-testid="settings-toggle" title={tr('shell.settings')} aria-label={tr('shell.settings')} aria-expanded={open ? 'true' : 'false'} onClick={() => setOpen(o => !o)}><G n="gear" s={14} /></button>
-      {open ? <div className="export-menu" data-testid="settings-panel" style={{ width: 260, maxHeight: 'calc(100vh - 70px)', overflowY: 'auto' }}><div className="menu-hd">{tr('shell.settings')}</div><button type="button" className="export-item" data-testid="settings-open-page" onClick={() => { setOpen(false); openSettings(app, 'general'); }}>{tr('ws.set.all')}</button><SaveSettings app={app} /><LangSettings /><SheetAskSetting /><LearnedExport /><AccountSettings />{hideAi ? null : <button type="button" className="export-item" data-testid="settings-aicap" onClick={() => { setOpen(false); openSettings(app, 'agents'); }}>{tr('ws.aic.nav')}</button>}{hideAi ? null : <button type="button" className="export-item" data-testid="settings-agent-access" title={tr('ws.hdr.agent_access_tip')} onClick={() => { setOpen(false); app.wsOpen('F173'); }}>{tr('ws.hdr.agent_access')}</button>}<button type="button" className="export-item" data-testid="settings-team" title={tr('team.open_tip')} onClick={() => { setOpen(false); window.location.hash = '#tab=team'; }}>{tr('team.open')}</button><button type="button" className="export-item" data-testid="settings-help" onClick={() => { setOpen(false); openHelp('help'); }}>{tr('ws.hdr.help_in_menu')}</button></div> : null}
+      {open ? <div className="export-menu" data-testid="settings-panel" style={{ width: 268, maxHeight: 'calc(100vh - 70px)', overflowY: 'auto' }}><div className="menu-hd">{tr('shell.settings')}</div><button type="button" className="export-item" data-testid="settings-open-page" onClick={() => { setOpen(false); openSettings(app, 'general'); }}>{tr('ws.set.all')}</button><UiModeToggle app={app} inMenu /><SaveSettings app={app} /><LangSettings /><SheetAskSetting /><LearnedExport /><AccountSettings />{hideAi ? null : <button type="button" className="export-item" data-testid="settings-aicap" onClick={() => { setOpen(false); openSettings(app, 'agents'); }}>{tr('ws.aic.nav')}</button>}{hideAi ? null : <button type="button" className="export-item" data-testid="settings-agent-access" title={tr('ws.hdr.agent_access_tip')} onClick={() => { setOpen(false); app.wsOpen('F173'); }}>{tr('ws.hdr.agent_access')}</button>}<button type="button" className="export-item" data-testid="settings-team" title={tr('team.open_tip')} onClick={() => { setOpen(false); window.location.hash = '#tab=team'; }}>{tr('team.open')}</button><button type="button" className="export-item" data-testid="settings-help" onClick={() => { setOpen(false); openHelp('help'); }}>{tr('ws.hdr.help_in_menu')}</button></div> : null}
     </div>
   );
 }
@@ -354,7 +353,6 @@ export default function Header({ v, pv, app }) {
             <button onClick={v.onMoreToggle} title={tr('ws.a11y.more')} aria-label={tr('ws.a11y.more')} aria-expanded={v.moreOpen ? 'true' : 'false'} data-testid="more-toggle" className={'btn ghost' + (v.moreOpen ? ' on' : '')}><G n="more" s={14} /></button>
             {v.moreOpen ? <Menu items={v.moreItems} testid="more" /> : null}
           </div>
-          <UiModeToggle app={app} />
           <ScreenFidBadge app={app} />
           <HelpMenu app={app} />
           {hideAi ? null : <ModelReadout c={v.agChat} onSetup={v.onAgOpenModels} narrow={narrow} />}
@@ -483,7 +481,6 @@ function GroupedHeader({ v, pv, app, ro, tabMap, width, narrow, hideAi, hideExpo
             <SettingsMenu app={app} hideAi={hideAi} />
           </div>
           <span className="hdr-sep" aria-hidden="true" />
-          <UiModeToggle app={app} />
           <ScreenFidBadge app={app} />
           <HelpMenu app={app} compact />
           <AccountMenu app={app} />

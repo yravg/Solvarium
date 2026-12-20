@@ -1,18 +1,18 @@
-// Pure model for the Planner Workflow Bar (S06 Option A, CSP18/CSP20).
-// Stages stay inside the current header menubar so the strip does not jump groups.
+import { bestEffort } from '../../util/safe.js';
 import { groupOf } from './headerNav.js';
+
+export const WF_COLLAPSED_KEY = 'solv.wfBarCollapsed.v1';
 
 export const WORKFLOW_STAGES = [
   { id: '01', key: 'setup', fLabel: 'F16/F03', windows: ['F16', 'F03'], tabs: ['projects', 'home'] },
-  { id: '02', key: 'build', fLabel: 'Gantt/F01', windows: ['F01', 'F15'], tabs: ['gantt'] },
+  { id: '02', key: 'build', fLabel: 'Gantt/F07', windows: ['F07', 'F01', 'F09', 'F15'], tabs: ['gantt'] },
   { id: '03', key: 'resources', fLabel: 'F17/F44', windows: ['F17', 'F44', 'F18'], tabs: ['sim'] },
   { id: '04', key: 'baseline', fLabel: 'F209', windows: ['F209', 'F05'], tabs: [] },
-  { id: '05', key: 'progress', fLabel: 'F218/F34', windows: ['F218', 'F34', 'F07', 'F210'], tabs: [] },
-  { id: '06', key: 'lookahead', fLabel: 'F218/F219', windows: ['F219', 'F11', 'F12'], tabs: ['drag', 'valid'] },
-  { id: '07', key: 'reports', fLabel: 'F116', windows: ['F116', 'F85'], tabs: ['report', 'reports', 'dash'] },
+  { id: '05', key: 'progress', fLabel: 'F218/F34', windows: ['F218', 'F34', 'F210'], tabs: [] },
+  { id: '06', key: 'lookahead', fLabel: 'F218/F219', windows: ['F219', 'F11'], tabs: ['drag', 'timecost'] },
+  { id: '07', key: 'reports', fLabel: 'F116/F47', windows: ['F116', 'F47', 'F85', 'F46', 'F12'], tabs: ['reports', 'report', 'dash', 'valid', 'assurance'] },
 ];
 
-/** Which of the 7 stages belong on each header group. Empty = hide the bar. */
 export const GROUP_STAGE_IDS = {
   home: ['01'],
   plan: ['01'],
@@ -34,18 +34,51 @@ export function workflowGroupOf(tab, group) {
   if (group) return group;
   const g = groupOf(tab);
   if (g) return g;
-  if (tab === 'report') return 'report';
+  if (tab === 'report' || tab === 'reports') return 'report';
   return 'schedule';
+}
+
+export function getWorkflowCollapsed(store) {
+  const s = store || (typeof globalThis !== 'undefined' ? globalThis.localStorage : null);
+  try {
+    return !!(s && s.getItem && s.getItem(WF_COLLAPSED_KEY) === '1');
+  } catch (e) {
+    bestEffort('workflowBar readCollapsed')(e);
+    return false;
+  }
+}
+
+export function setWorkflowCollapsed(collapsed, store) {
+  const next = !!collapsed;
+  const s = store || (typeof globalThis !== 'undefined' ? globalThis.localStorage : null);
+  try {
+    if (s && s.setItem) s.setItem(WF_COLLAPSED_KEY, next ? '1' : '0');
+  } catch (e) {
+    bestEffort('workflowBar writeCollapsed')(e);
+  }
+  return next;
 }
 
 function shortDate(raw) {
   if (!raw) return '';
   const s = String(raw).trim();
   const m = s.match(/^(\d{4})-(\d{2})-(\d{2})/);
-  if (!m) return s.slice(0, 12);
+  if (!m) {
+    const dmy = s.match(/^(\d{1,2}-[A-Za-z]{3})(?:-\d{2,4})?$/);
+    return dmy ? dmy[1] : s.slice(0, 12);
+  }
   const months = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
   const mo = months[Math.max(0, Math.min(11, Number(m[2]) - 1))];
   return `${m[3]}-${mo}`;
+}
+
+function shortDateYear(raw) {
+  if (!raw) return '';
+  const s = String(raw).trim();
+  const m = s.match(/^(\d{4})-(\d{2})-(\d{2})/);
+  if (!m) return s.slice(0, 12);
+  const months = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+  return `${m[3]}-${months[Math.max(0, Math.min(11, Number(m[2]) - 1))]}-${m[1].slice(2)}`;
 }
 
 function getActivities(project, v) {
@@ -61,8 +94,22 @@ function getResources(project) {
   return [];
 }
 
-function countCritical(acts, v) {
+export function countScheduleCritical(acts, v, app) {
   if (v && v.schedule && Array.isArray(v.schedule.critical)) return v.schedule.critical.length;
+  const bl = app && app.baseline ? app.baseline : null;
+  if (bl && bl.critical && typeof bl.critical.size === 'number') {
+    if (!acts.length) return bl.critical.size;
+    let c = 0;
+    for (const a of acts) if (a && bl.critical.has(a.id)) c++;
+    return c;
+  }
+  if (bl && bl.TF && typeof bl.TF === 'object') {
+    let c = 0;
+    for (const a of acts) {
+      if (a && !a.done && a.status !== 'Complete' && typeof bl.TF[a.id] === 'number' && bl.TF[a.id] <= 0) c++;
+    }
+    return c;
+  }
   let n = 0;
   for (const a of acts) {
     const tf = a && (a.totalFloat ?? a.tf ?? a.float);
@@ -71,15 +118,65 @@ function countCritical(acts, v) {
   return n;
 }
 
+export function computeStatusMetrics(app, v, t) {
+  const tr = typeof t === 'function' ? t : (k) => k;
+  const proj = app && app.project ? app.project : null;
+  const acts = getActivities(proj, v);
+  const total = acts.length;
+  const critical = countScheduleCritical(acts, v, app);
+  const f218DD = proj && proj.ext && proj.ext.F218 && proj.ext.F218.dataDate ? String(proj.ext.F218.dataDate) : '';
+  const strDD = f218DD
+    || (proj && typeof proj.dataDate === 'string' ? proj.dataDate : '')
+    || (proj && typeof proj.statusDate === 'string' ? proj.statusDate : '')
+    || (proj && typeof proj.startDate === 'string' ? proj.startDate : '');
+  const numDD = (!strDD && proj && typeof proj.dataDate === 'number' && app && typeof app.fmtDate === 'function')
+    ? app.fmtDate(proj.dataDate)
+    : '';
+  const rawDD = strDD || numDD || (v && v.startDate) || '';
+  const dataDate = shortDateYear(rawDD) || tr('ws.wf.not_set');
+  let finish = '';
+  if (v && Array.isArray(v.kpis)) {
+    const fk = v.kpis.find(k => k && k.key === 'finish');
+    if (fk && fk.value) finish = String(fk.value).trim();
+  }
+  if (!finish && v && v.gtFootRight) {
+    finish = String(v.gtFootRight).split(' · ')[0].replace(/^finish\s+/i, '').trim();
+  }
+  if (!finish && v && v.schedule && v.schedule.finishDate) {
+    finish = shortDateYear(v.schedule.finishDate);
+  }
+  if (!finish && proj && proj.finishDate) {
+    finish = shortDateYear(proj.finishDate);
+  }
+  if (!finish) finish = tr('ws.wf.not_set');
+  return { dataDate, finish, critical, total };
+}
+
 function countOverallocated(project, v) {
   if (v && v.schedule && Array.isArray(v.schedule.overallocated)) return v.schedule.overallocated.length;
   if (v && typeof v.overloadedCount === 'number') return v.overloadedCount;
+  if (v && Array.isArray(v.kpis)) {
+    const k = v.kpis.find(x => x && x.key === 'over');
+    if (k && k.value != null) {
+      const parsed = Number.parseInt(String(k.value), 10);
+      if (Number.isFinite(parsed)) return parsed;
+    }
+  }
   if (project && Array.isArray(project.overallocated)) return project.overallocated.length;
   return 0;
 }
 
-function baselineInfo(project) {
+function baselineInfo(project, app) {
   if (!project) return { count: 0, name: '', date: '' };
+  const f209 = project.ext && project.ext.F209 && Array.isArray(project.ext.F209.list) ? project.ext.F209.list : [];
+  if (f209.length > 0) {
+    const bl = f209[0];
+    return {
+      count: f209.length,
+      name: (bl && (bl.code || bl.name)) || 'BL-01',
+      date: shortDate(bl && (bl.savedAt || bl.date || bl.createdAt)),
+    };
+  }
   const list = Array.isArray(project.baselines) ? project.baselines : [];
   if (list.length > 0) {
     const bl = list[0];
@@ -96,27 +193,58 @@ function baselineInfo(project) {
       date: shortDate(project.baseline.savedAt || project.baseline.date),
     };
   }
+  if (app && app.changeBaseline) {
+    return { count: 1, name: 'BL-01', date: '' };
+  }
   return { count: 0, name: '', date: '' };
 }
 
-function lookaheadCount(acts, dataDate) {
+function lookaheadCount(acts, rawDD, project, app, calDays) {
   if (!acts.length) return 0;
-  const baseMs = dataDate ? Date.parse(dataDate) : Date.now();
-  if (!Number.isFinite(baseMs)) return Math.min(acts.length, 15);
-  const endMs = baseMs + 21 * 86400000;
-  let n = 0;
-  for (const a of acts) {
-    const st = a && (a.earlyStartDate || a.startDate || a.start);
-    const ms = st ? Date.parse(st) : NaN;
-    if (Number.isFinite(ms) && ms >= baseMs - 86400000 && ms <= endMs) n++;
+  const hasIsoActDates = acts.some(a => a && typeof (a.earlyStartDate || a.startDate || a.start) === 'string');
+  if (hasIsoActDates) {
+    const baseMs = rawDD ? Date.parse(rawDD) : NaN;
+    if (!Number.isFinite(baseMs)) return Math.min(acts.length, 15);
+    const endMs = baseMs + 21 * 86400000;
+    let n = 0;
+    for (const a of acts) {
+      const st = a && (a.earlyStartDate || a.startDate || a.start);
+      const ms = typeof st === 'string' ? Date.parse(st) : NaN;
+      if (Number.isFinite(ms) && ms >= baseMs - 86400000 && ms <= endMs) n++;
+    }
+    return n;
   }
-  return n;
+  const sched = (app && app.leveled && app.leveled.ok ? app.leveled : (app && app.baseline)) || null;
+  if (sched && sched.S) {
+    const ddOff = (project && typeof project.dataDate === 'number' && Number.isFinite(project.dataDate)) ? project.dataDate : 0;
+    const horizon = calDays === 7 ? 21 : 15;
+    let n = 0;
+    for (const a of acts) {
+      if (!a || a.done || a.status === 'Complete' || Number(a.pctComplete ?? a.pct ?? 0) >= 100) continue;
+      const s = sched.S[a.id];
+      const f = sched.F && sched.F[a.id] != null ? sched.F[a.id] : (Number.isFinite(s) ? s + Number(a.dur || 0) : NaN);
+      if (!Number.isFinite(s)) continue;
+      if (s <= ddOff + horizon && f >= ddOff) n++;
+    }
+    return n;
+  }
+  return 0;
 }
 
-export function activeStageFor({ tab, focusWinId, lastStage, group } = {}) {
+export function activeStageFor({ tab, focusWinId, activeViewId, lastStage, group } = {}) {
   const gid = workflowGroupOf(tab, group);
   const allowed = stageIdsForGroup(gid);
   const inGroup = (id) => !allowed.length || allowed.includes(id);
+  if (activeViewId && String(activeViewId).startsWith('tab:')) {
+    const viewTab = String(activeViewId).slice(4) || tab;
+    const byViewTab = WORKFLOW_STAGES.find(s => s.tabs.includes(viewTab) && inGroup(s.id));
+    if (byViewTab) return byViewTab.id;
+  }
+  if (activeViewId && String(activeViewId).startsWith('win:')) {
+    const winId = String(activeViewId).slice(4);
+    const byViewWin = WORKFLOW_STAGES.find(s => s.windows.includes(winId) && inGroup(s.id));
+    if (byViewWin) return byViewWin.id;
+  }
   if (focusWinId) {
     const byWin = WORKFLOW_STAGES.find(s => s.windows.includes(focusWinId) && inGroup(s.id));
     if (byWin) return byWin.id;
@@ -129,30 +257,46 @@ export function activeStageFor({ tab, focusWinId, lastStage, group } = {}) {
   return allowed[0] || '02';
 }
 
-export function buildWorkflowStages({ project, v, tab, focusWinId, lastStage, recentExportsCount = 0, t, group } = {}) {
+export function buildWorkflowStages({ project, v, app, tab, focusWinId, activeViewId, lastStage, recentExportsCount = 0, t, group, allStages = false } = {}) {
   const tr = typeof t === 'function' ? t : (k) => k;
   const gid = workflowGroupOf(tab, group);
   const allowed = stageIdsForGroup(gid);
   const acts = getActivities(project, v);
   const res = getResources(project);
-  const crit = countCritical(acts, v);
+  const crit = countScheduleCritical(acts, v, app);
   const over = countOverallocated(project, v);
-  const bl = baselineInfo(project);
+  const bl = baselineInfo(project, app);
   const pName = (project && (project.name || project.title || project.code)) || tr('ws.wf.no_project');
   const shortName = String(pName).length > 14 ? String(pName).slice(0, 13) + '…' : String(pName);
   const calDays = (project && project.workweek && Array.isArray(project.workweek)) ? project.workweek.filter(Boolean).length : 5;
-  const rawDD = (project && (project.dataDate || project.statusDate || project.startDate)) || (v && v.startDate) || '';
+  const f218DD = project && project.ext && project.ext.F218 && project.ext.F218.dataDate ? String(project.ext.F218.dataDate) : '';
+  const strDD = f218DD
+    || (project && typeof project.dataDate === 'string' ? project.dataDate : '')
+    || (project && typeof project.statusDate === 'string' ? project.statusDate : '')
+    || (project && typeof project.startDate === 'string' ? project.startDate : '');
+  const numDD = (!strDD && project && typeof project.dataDate === 'number' && app && typeof app.fmtDate === 'function')
+    ? app.fmtDate(project.dataDate)
+    : '';
+  const rawDD = strDD || numDD || (v && (v.startDate || v.startLabel)) || '';
   const ddText = shortDate(rawDD) || tr('ws.wf.not_set');
-  const la3w = lookaheadCount(acts, rawDD);
-  const activeId = activeStageFor({ tab, focusWinId, lastStage, group: gid });
+  const la3w = lookaheadCount(acts, strDD || (v && v.startDate) || '', project, app, calDays);
+  const activeId = activeStageFor({ tab, focusWinId, activeViewId, lastStage, group: gid });
+  const hasProgress = !!(
+    f218DD
+    || (project && typeof project.dataDate === 'string' && project.dataDate.trim().length > 0)
+    || (project && typeof project.dataDate === 'number' && project.dataDate > 0)
+    || (project && project.statusDate)
+    || (project && project.ext && project.ext.F218 && Array.isArray(project.ext.F218.history) && project.ext.F218.history.length > 0)
+    || acts.some(a => a && (a.done || a.status === 'Complete' || Number(a.pctComplete ?? a.pct ?? 0) > 0))
+  );
 
   const doneMap = {
     '01': !!project,
     '02': acts.length > 0,
     '03': res.length > 0,
     '04': bl.count > 0,
-    '05': !!(project && (project.dataDate || project.statusDate)),
-    '06': false,
+    '05': hasProgress,
+    '06': la3w > 0 && hasProgress,
     '07': recentExportsCount > 0,
   };
 
@@ -168,7 +312,8 @@ export function buildWorkflowStages({ project, v, tab, focusWinId, lastStage, re
     '07': tr('ws.wf.sub_reports', { count: recentExportsCount }),
   };
 
-  return WORKFLOW_STAGES.filter(st => allowed.includes(st.id)).map(st => ({
+  const list = allStages ? WORKFLOW_STAGES : WORKFLOW_STAGES.filter(st => allowed.includes(st.id));
+  return list.map(st => ({
     ...st,
     group: gid,
     label: tr('ws.wf.stage_' + st.key),
@@ -178,32 +323,58 @@ export function buildWorkflowStages({ project, v, tab, focusWinId, lastStage, re
   }));
 }
 
-export function openWorkflowStage(stageId, app, stageMemory) {
+function ensureScheduleHostTab(app) {
+  const cur = app && app.state && app.state.tab;
+  if (cur && ['home', 'projects', 'reports', 'report', 'settings', 'models'].includes(cur) && typeof app.setState === 'function') {
+    app.setState({ tab: 'gantt', tour: -1, menu: null });
+  }
+}
+
+export function openWorkflowStage(stageId, app, stageMemory, tabStore) {
   if (!app) return;
   const mem = (stageMemory && stageMemory[stageId]) || {};
+  const openWin = (fid, code, label, tone = 'slate') => {
+    ensureScheduleHostTab(app);
+    if (tabStore && typeof tabStore.openView === 'function') {
+      tabStore.openView({ id: 'win:' + fid, kind: 'win', target: fid, code, label, tone });
+    }
+    if (typeof app.wsOpen === 'function') app.wsOpen(fid);
+  };
   switch (stageId) {
     case '01':
-      if (app.wsOpen) app.wsOpen('F16');
-      else if (app.setState) app.setState({ tab: 'projects' });
+      if (typeof app.wsOpen === 'function') openWin('F16', 'F16', 'Import Wizard');
+      else if (typeof app.setState === 'function') app.setState({ tab: 'projects' });
       break;
-    case '02':
-      if (app.setState) app.setState({ tab: 'gantt' });
+    case '02': {
+      const targetTab = mem.tab === 'data' ? 'data' : 'gantt';
+      if (tabStore && typeof tabStore.openView === 'function') {
+        tabStore.openView(
+          targetTab === 'data'
+            ? { id: 'tab:data', kind: 'tab', target: 'data', code: 'ACT', label: 'Activities Table', tone: 'teal' }
+            : { id: 'tab:gantt', kind: 'tab', target: 'gantt', code: 'GNT', label: 'Activities & Gantt', tone: 'teal' },
+        );
+      }
+      if (typeof app.setState === 'function') app.setState({ tab: targetTab });
       break;
+    }
     case '03':
-      if (app.wsOpen) app.wsOpen('F17');
+      openWin('F17', 'F17', 'Resource Master');
       break;
     case '04':
-      if (app.wsOpen) app.wsOpen('F209');
+      openWin('F209', 'F209', 'Baselines Manager');
       break;
     case '05':
-      if (app.wsOpen) app.wsOpen('F218');
+      openWin('F218', 'F218', 'Progress Update');
       break;
     case '06':
-      if (app.wsOpen) app.wsOpen('F219');
+      openWin('F219', 'F219', 'Look-Ahead & Delays');
       break;
     case '07':
-      if (app.setState) app.setState({ tab: 'report' });
-      else if (app.wsOpen) app.wsOpen('F116');
+      if (tabStore && typeof tabStore.openView === 'function') {
+        tabStore.openView({ id: 'tab:reports', kind: 'tab', target: 'reports', code: 'RPT', label: 'Reports & Print', tone: 'blue' });
+      }
+      if (typeof app.setState === 'function') app.setState({ tab: 'reports' });
+      else if (typeof app.wsOpen === 'function') app.wsOpen('F116');
       break;
     default:
       break;

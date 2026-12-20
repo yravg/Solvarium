@@ -12,6 +12,7 @@ import { STEPS, ONBOARDING_EVENT, readOnboarding, tickOnboarding, skipOnboarding
 import { openHelp } from '../../help/open.js';
 import { WalletSheet, PlansSheet } from '../chat/billing/index.js';
 import AccountSettings from '../AccountSettings.jsx';
+import UiModeToggle from '../../workspace/shell/UiModeToggle.jsx';
 import { Banner, Card, Ic, Pill, Row, Seg, Toggle } from './parts.jsx';
 
 const goTab = (app, tab) => app.setState({ tab, menu: null });
@@ -34,6 +35,8 @@ export function GeneralPage({ app }) {
       <Row t={tr('ws.set.r_ge_lang')} d={tr('ws.set.rd_ge_lang')} srow='ge_lang'>
         <Seg label={tr('ws.set.r_ge_lang')} value={loc === 'id' ? 'id' : loc === 'en' ? 'en' : ''} onChange={setLocale} testid="settings-g-lang"
           items={[{ value: 'en', label: 'EN' }, { value: 'id', label: 'ID' }]} /></Row>
+      <Row t={tr('ws.ui.toggle_aria')} d={tr('ws.ui.toggle_tip')} srow='ge_uimode'>
+        <UiModeToggle app={app} /></Row>
     </Card>
     {prefs ? <Card title={tr('ws.sv.set_title')} desc={tr('ws.set.undo_d')} testid="settings-g-save">
       {num('undoSteps', 'set_undo', 'ge_undo')}
