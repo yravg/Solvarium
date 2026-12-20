@@ -100,9 +100,9 @@ input[type="text"], input[type="search"], input[type="number"], input[type="date
 .rb-row { display: flex; align-items: stretch; min-width: 0; border-bottom: 1px solid var(--line); background: var(--panel); }
 .rb-main { flex: 1 1 0; min-width: 0; }
 
-/* Ribbon: groups split by hairlines, the first command big, the others small with labels in three rows, the group name below. All toolbars = .icons. */
+/* Ribbon: lean flush groups (no trailing hairlines), the first command big, the others small with labels in three rows, the group name below. All toolbars = .icons. */
 .ribbon { min-height: 0; flex-wrap: wrap; overflow: hidden; align-items: stretch; gap: 0; padding: 3px 6px; background: var(--panel); border-bottom: 0; }
-.ribbon .tbx, .ribbon .tbx[data-style] { border: 0; border-top: 0; border-radius: 0; background: transparent; padding: 0 4px; border-right: 1px solid var(--line); }
+.ribbon .tbx, .ribbon .tbx[data-style] { border: 0; border-top: 0; border-radius: 0; background: transparent; padding: 0 4px; }
 .ribbon.icons .tbx .grip { opacity: .6; }
 .rb-scroll-wrap { position: relative; min-width: 0; }
 .rb-scroll-btn { position: absolute; top: 0; bottom: 0; z-index: 4; width: 28px; padding: 0; border: 0; display: grid; place-items: center; color: var(--text); cursor: pointer; transition: color var(--dur-fast) ease, background var(--dur-fast) ease; }

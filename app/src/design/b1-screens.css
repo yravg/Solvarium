@@ -479,13 +479,9 @@ html[data-ws-mode="p6"][data-p6-chrome="classic"] .ribbon.icons {
 html[data-ws-mode="p6"][data-p6-chrome="classic"] .ribbon.icons .tbx {
   background: transparent;
   border: 0;
-  border-right: 1px solid var(--p6c-chrome-border);
   border-radius: 0;
   box-shadow: none;
   padding: 1px 4px 1px 2px;
-}
-html[data-ws-mode="p6"][data-p6-chrome="classic"] .ribbon.icons .tbx:last-of-type {
-  border-right: 0;
 }
 html[data-ws-mode="p6"][data-p6-chrome="classic"] .gtop .gt-row .p6c-chrome-seg {
   height: 24px;

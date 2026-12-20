@@ -65,8 +65,7 @@
 .ribbon.icons .cmd .rb-drop-caret svg { width: 9px; height: 9px; }
 .ribbon.icons .cmd span, .ribbon.icons .cmd kbd { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
 .ribbon.p6-icon-strip { min-height: 32px; padding: 2px 6px; gap: 2px 4px; background: var(--surface); border-bottom: 1px solid var(--line); }
-.ribbon.p6-icon-strip .tbx { padding: 1px 4px 1px 2px; border: 0; border-right: 1px solid var(--line); border-radius: 0; background: transparent; box-shadow: none; }
-.ribbon.p6-icon-strip .tbx:last-of-type { border-right: 0; }
+.ribbon.p6-icon-strip .tbx { padding: 1px 4px 1px 2px; border: 0; border-radius: 0; background: transparent; box-shadow: none; }
 .ribbon.p6-icon-strip .rb-cmd.on, .ribbon.p6-icon-strip .rb-cmd[aria-pressed="true"], .ribbon.p6-icon-strip .rb-cmd[aria-current="page"] { background: var(--p6c-sel-bg, var(--accent-soft)); border-color: var(--p6c-sel-ring, var(--accent)); }
 .ribbon.icons .rb-undo .rb-caret { height: 26px; margin-left: 0; }
 .ribbon.icons .rb-undo .export-menu { top: 28px; }
