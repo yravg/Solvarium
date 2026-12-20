@@ -2,8 +2,9 @@
 // the app's real data (activityFacts, whyModel, logic/inspector.js, resource usage of the plan on screen). The bodies render a fragment: the pane
 // (InspectorPanel) is the mock's .pb. What the mock does not have (editors of Status, Links, Codes, UDFs, resources, note authors) comes in as `extra`
 // from InspectorBody and sits after the mock part, collapsed. The floating U04 window keeps its own detail strip (InspectorBody).
-import React, { useId, useRef, useState } from 'react';
-import { tr } from '../../i18n/index.js';
+import React, { useId, useMemo, useRef, useState } from 'react';
+import { tr, addStrings } from '../../i18n/index.js';
+import dockStrings from '../../i18n/ws/dock.json' with { type: 'json' };
 import { G } from './glyphs.jsx';
 import { activityFacts, freeFloatOf } from './inspectorFeed.js';
 import { stamp } from './bits.jsx';
@@ -12,9 +13,10 @@ import * as H from '../logic/histogram.js';
 import { listTags, tagProject } from '../logic/schedulePage.js';
 import { parseDateLoose } from '../logic/selectionOps.js';
 import ActivityComments from './ActivityComments.jsx';
-
 import { actFinishDay } from '../../util/finishDay.js';
 import { explainActivity } from '../../analysis/explain/scheduleExplain.js';
+import { computeActivityValueImpact } from '../../analysis/value/valueFunction.js';
+addStrings(dockStrings);
 export const DAY = 86400000;
 const dash = '—';
 // A card: the mock's details.g. Only the first summary icon of the mock carries `ch` (its rotate rule), so `ch` is a prop.
@@ -46,7 +48,53 @@ function useEdit(app, id) {
   return { commit, err, keys, ro: api.role() === 'viewer' };
 }
 
-export function DockProps({ app, id, extra }) {
+const fmtVbpMoney = (n) => {
+  const v = Number(n) || 0, s = v < 0 ? '-' : '', abs = Math.abs(v);
+  if (abs >= 1e6) return `${s}$${(abs / 1e6).toFixed(2)}M`;
+  if (abs >= 1e3) return `${s}$${Math.round(abs / 1e3)}k`;
+  return `${s}$${Math.round(abs)}`;
+};
+
+export function QuickVbpBody({ app, id, defaultPreview = false }) {
+  const [previewFor, setPreviewFor] = useState(defaultPreview ? id : null);
+  const p = app.project;
+  const plan = app.leveled && app.leveled.ok ? app.leveled : app.baseline;
+  const impact = useMemo(() => {
+    if (!p) return null;
+    return computeActivityValueImpact(p, plan, (p.ext && p.ext.F222) || {});
+  }, [p, plan]);
+  if (!p || !impact) return null;
+  const a = p.activities.find((x) => x.id === id);
+  const row = impact.rows.find((r) => r.id === id) || {
+    durWd: (a && a.dur) || 0, dragWd: 0, ci: 0, pDragWd: 0, valuePerDay: impact.valuePerDay, deltaV: 0, crashCost: 0, accelNetRoi: 0, bufferShareWd: 0,
+  };
+  const bufH = (Math.round(row.bufferShareWd * (Number(p.hoursPerDay) || 8) * 10) / 10).toFixed(1);
+  const dailyCrash = row.durWd > 0 ? Math.round(row.crashCost / Math.max(1, row.durWd)) : 0;
+  const showPreview = previewFor === id;
+  return (
+    <div className="dk-vbp" data-feature="SDV19">
+      <Val label={tr('ws.dk.vbp_dv')} testid="u04-vbp-dv"><b>{fmtVbpMoney(row.deltaV)}</b> <span className="dk-muted">({tr('ws.dk.vbp_formula', { pdrag: row.pDragWd, vd: fmtVbpMoney(row.valuePerDay) })})</span></Val>
+      <Val label={tr('ws.dk.vbp_ci')} testid="u04-vbp-ci">{row.ci.toFixed(2)}</Val>
+      <Val label={tr('ws.dk.vbp_buf_h')} testid="u04-vbp-buf">{tr('ws.dk.vbp_hours', { h: bufH, d: row.bufferShareWd })}</Val>
+      <div className="dk-row8">
+        <button type="button" className="dk-btn sm" data-testid="u04-propose-accel" onClick={() => setPreviewFor(id)}>{tr('ws.dk.vbp_propose')}</button>
+        {showPreview ? <button type="button" className="dk-btn sm ghost" data-testid="u04-accel-dismiss" onClick={() => setPreviewFor(null)}>{tr('ws.dk.vbp_dismiss')}</button> : null}
+      </div>
+      {showPreview ? (
+        <div className="dk-exp" data-testid="u04-accel-preview">
+          <b>{tr('ws.dk.vbp_preview_title')}</b>
+          <p className="dk-exp-line">
+            {row.durWd >= 2
+              ? tr('ws.dk.vbp_preview_body', { id, before: row.durWd, after: Math.max(1, row.durWd - 1), pdrag: row.pDragWd, crash: fmtVbpMoney(dailyCrash), roi: fmtVbpMoney(row.accelNetRoi) })
+              : tr('ws.dk.vbp_preview_min', { id, before: row.durWd })}
+          </p>
+        </div>
+      ) : null}
+    </div>
+  );
+}
+
+export function DockProps({ app, id, extra, defaultAccelPreview = false }) {
   const uid = useId(), ed = useEdit(app, id), f = activityFacts(app, id), p = app.project;
   if (!f) return <div className="dk-empty">{tr('ws.insp.gone')}</div>;
   const a = f.a, api = app.wsApi(), cals = Object.values(p.calendars || {}), cline = I.constraintLine(a, (d) => app.fmtDate(d));
@@ -96,6 +144,9 @@ export function DockProps({ app, id, extra }) {
           </div>
         </Card>
       ) : null}
+      <Card title={tr('ws.dk.vbp_title')} open testid="u04-vbp-card">
+        <QuickVbpBody app={app} id={id} defaultPreview={defaultAccelPreview} />
+      </Card>
       <Card title={tr('ws.insp.resources')} testid="insp-card-resources">
         {Object.entries(a.req || {}).map(([rid, n]) => { const r = (p.resources || []).find(x => x.id === rid); return <Val key={rid} label={r ? r.name : rid} cls={r && n > r.cap ? 'bad' : ''}>{n + ' / ' + (r ? r.cap : dash)}</Val>; })}
         {Object.keys(a.req || {}).length ? null : <span className="dk-muted">{tr('ws.insp.none')}</span>}

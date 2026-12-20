@@ -732,6 +732,11 @@ jobs:
       - run: npm run test:gantt-asgtree
       - run: npm run test:whatsnew
       - run: npm run test:whatsnew-rule
+      - run: npm run test:official-showcases
+      - name: Value function & What-If Value Studio
+        working-directory: app
+        run: npm run test:value-function && npm run test:whatif-value-studio
+      - run: npm run test:rcpsp-rl
       - run: npm run test:release-notes
       - run: npm run test:motion
       - run: npm run test:aud2-nav

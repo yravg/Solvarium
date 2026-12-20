@@ -678,6 +678,11 @@
       "hash": "9144841bdc7669ff6e705dfc8178d8d5c7a77f1291603a3745806c9e77ebcf93"
     },
     {
+      "name": "solv.sdpm.fever_status",
+      "since": "1.8.0",
+      "hash": "78e47ac4dd920b18ea0fda4197243829397568444c067a4654b8de6ba9ef561a"
+    },
+    {
       "name": "solv.server.info",
       "since": "1.0.0",
       "hash": "c342fe4057ebc1af148ccab90963f547735e910c599b62606723528746f76fab"
@@ -746,6 +751,21 @@
       "name": "solv.udf.set",
       "since": "1.8.0",
       "hash": "68e67223e0fe79db308f4a1c5cf86c8806609963f1fd7b21452107f715ecb164"
+    },
+    {
+      "name": "solv.value.evaluate",
+      "since": "1.8.0",
+      "hash": "c6832ca6f248d2179729a83898671da153319d5fd2111b0706fe5ac4d537957f"
+    },
+    {
+      "name": "solv.value.pdrag",
+      "since": "1.8.0",
+      "hash": "b7340a6e7423e3ed29539836b97c09b8d77e2001ef14837ee3b2174ea6edb0bd"
+    },
+    {
+      "name": "solv.value.whatif_rank",
+      "since": "1.8.0",
+      "hash": "50508251d01c6138f6919a4dac1652d5e5708609e8d5c162c54479b0c716d931"
     },
     {
       "name": "solv.wbs.add",

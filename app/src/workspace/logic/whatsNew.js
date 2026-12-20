@@ -21,6 +21,31 @@ const e = (id, status, title, summary, ...steps) => ({ id, status, title, summar
 const gap = (entry, text) => ({ ...entry, gap: text }); // what the entry still lacks (the board's "missing" column)
 
 export const RELEASES = [
+  { id: 'vbp-sdpm-rl-2026-12-19', date: '2026-12-19', title: 'Official Update: Value-Based Planning (F222), Option-Gated RL RCPSP & Live Showcases', entries: [
+    e('RCPSP-RL', 'new', 'Option-Gated RL RCPSP Solver (rcpsp-rl) & 144-Task RLVR Suite', 'Run deterministic LFT Serial SGS warm baseline + GRPO + DAPO Clip-Higher [0.80, 1.28] + 1-step rollout + Forward-Backward Improvement (FBI) across Rust, WASM, JS, and the native Python-to-Rust py_bridge (+0.781% mean gap across all 480 PSPLIB j30 instances, 376/480 proven optima, 86d vs 96d LFT on level-60, 207d vs 224d LFT on level-200) while keeping default AIRL bit-identical.',
+      s('F102', 'wn-rl-showcase', 'Run the live rcpsp-rl vs Greedy LFT showcase right inside What\'s New, or open F212 Engine Benchmark.'),
+      s('F212', 'bench-run-all', 'Run all engine benchmark suites in F212 to verify CPM, levelling, and WASM speedups.')),
+    e('F222', 'new', 'Value-Based Planning & 6-Stage SDPM Lifecycle Workspace (F222)', 'Track project value from Tender to Handover across a 6-stage SDPM rail with Client, Contractor, and Joint Value needles, NPV probability curve, Fever buffer-burn chart, ranked pDRAG x Vd value-critical drivers, recovery branches, and a cited Handover Dossier.',
+      s('F222', 'f222-value-gauge', 'Inspect Client, Contractor, and Joint expected value E[V] and P(Hit Target) on the Value Gauge.'),
+      s('F222', 'f222-pdrag-table', 'Rank value-critical activities by pDRAG x Vd daily value impact.'),
+      s('F222', 'f222-fever-chart', 'Check schedule buffer burn across green, amber, and red zones on the SDPM Fever Chart.')),
+    e('P6BP-VBP', 'new', 'Docked Value & pDRAG Bottom Pane & -1d Acceleration Preview', 'Inspect live Joint Value, top pDRAG x Vd drivers, and a non-mutating -1d acceleration preview directly in the Gantt docked bottom pane, or jump to F222 in one click.',
+      t('gantt', 'p6bp-value-strip', 'Open the Value & pDRAG bottom tab on the Gantt to inspect live value metrics and preview -1d acceleration.')),
+    e('SDV-WHATIF', 'improved', 'What-If Value Studio Across Scenarios (F80), Optimize (F192) & Skedy Playbooks', 'Compare scenario variants and Pareto frontiers by Expected Value E[V], dV, P(Hit Target), and Buffer %, or run the 6 offline Skedy SDPM Value Playbooks.',
+      s('F80', 'f80-optimise', 'Evaluate scenario variants and value deltas in F80 Scenarios.'),
+      s('F192', 'f192-chart', 'Compare duration, cost, and value Pareto solutions on the F192 Optimize scatter.')),
+    e('MAIN-SHOWCASE', 'new', 'Always-Visible Official Updates Badge & Live Feature Showcases on Main', 'Every official update merged and pushed to main now surfaces immediately with a top-bar Updates badge in Full and Simple modes, an auto-resurfacing Official Updates & Showcases strip on Home, and an interactive showcase deck inside F102.',
+      t('home', 'official-updates-strip', 'Try any new feature in 1 click or launch its guided spotlight tour from the Home Official Updates strip.'),
+      s('F102', 'wn-showcase-deck', 'Browse featured release showcases and run the live rcpsp-rl solver comparison inside F102.')),
+  ] },
+  { id: 'core-screens-import-glossary-2026-12-18', date: '2026-12-18', title: 'Core-Screens Workflow Bar, Clear Import Diagnostics & Scheduling Glossary', entries: [
+    e('UI-MODE-WF', 'new', 'New UI / Old UI Toggle & 7-Stage Planner Workflow Bar', 'Switch live between Old UI and the streamlined 7-stage Planner Workflow Bar (Import, Build, Schedule, Baseline, Progress, Recovery, Report) from the top header without losing your open project.',
+      t('gantt', 'ui-mode-toggle', 'Flip between Old UI and New UI in the top bar.')),
+    e('IMP-CLEAR-01', 'improved', 'Clear Import Results, Column-Mapping Preview & Plain-English Diagnostics (F16)', 'Inspect imported activity, link, resource, and calendar counts for XER, XML, XLSX, and CSV files, review plain-English error diagnostics, or map spreadsheet columns before committing an import.',
+      s('F16', 'f16-steps', 'Walk the guided Import steps and dry-run conflict summary in F16.')),
+    e('GLOSS-LVL-01', 'new', 'Cross-Tool Scheduling Glossary Drawer & Plain-Language Levelling', 'Translate industry scheduling terms side by side from any screen via the Glossary drawer, and review resource levelling deltas in plain language before applying.',
+      t('gantt', 'hdr-help-glossary', 'Open Help → Glossary from the top bar.')),
+  ] },
   { id: 'fpso-lifecycle-skedy-2026-12-20', date: '2026-12-20', title: 'FPSO Full-Lifecycle EPCIC Demo (DEMO-FPSO) & Skedy Daily/Weekly/Monthly Planner Cadences', entries: [
     e('DEMO-FPSO', 'new', 'FPSO Atlantico Sul (DEMO-FPSO) & Skedy Daily / Weekly / Monthly Planner Cadences', 'Explore a beginning-to-end 180,000 bopd Deepwater Pre-Salt FPSO EPCIC project across 6 updates (FID Baseline 0% through MPF hull, 10 topside modules, wet tow, spread mooring, SURF hook-up, commissioning, First Oil, 72h test and PAC 100%) with pre-seeded MIP 3.4/3.7 forensics, EoT/LD register, IBTrACS weather Monte Carlo, F37/P6 reports, and 1-click Skedy Daily, Weekly, and Monthly planner cadences.',
       t('projects', 'switcher', 'Open FPSO Atlantico Sul (DEMO-FPSO) from the project switcher or Demos shelf, then switch versions across Updates 1 to 6 or run Daily, Weekly, and Monthly Skedy cadences.')),

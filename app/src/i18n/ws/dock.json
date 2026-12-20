@@ -93,7 +93,18 @@
     "ws.dk.c_team": "Team comments",
     "ws.dk.con_snet": "Start no earlier than",
     "ws.dk.con_fnlt": "Finish no later than",
-    "ws.dk.con_f01": "Edit in Full properties"
+    "ws.dk.con_f01": "Edit in Full properties",
+    "ws.dk.vbp_title": "Value Impact (VBP)",
+    "ws.dk.vbp_dv": "ΔV (pDRAG × Vd)",
+    "ws.dk.vbp_formula": "{pdrag}d × {vd}/d",
+    "ws.dk.vbp_ci": "Criticality (CI)",
+    "ws.dk.vbp_buf_h": "Activity buffer",
+    "ws.dk.vbp_hours": "{h} h ({d} d)",
+    "ws.dk.vbp_propose": "Propose -1d Acceleration",
+    "ws.dk.vbp_preview_title": "Preview · non-mutating",
+    "ws.dk.vbp_preview_body": "{id}: {before}d → {after}d · pDRAG {pdrag}d · crash {crash} · net ΔV {roi}",
+    "ws.dk.vbp_preview_min": "{id} is at minimum duration ({before}d); no -1d reduction available.",
+    "ws.dk.vbp_dismiss": "Hide preview"
   },
   "id": {
     "ws.dk.close": "Tutup",
@@ -189,6 +200,17 @@
     "ws.dk.c_team": "Komentar tim",
     "ws.dk.con_snet": "Mulai tidak lebih awal dari",
     "ws.dk.con_fnlt": "Selesai tidak lebih lambat dari",
-    "ws.dk.con_f01": "Ubah di Properti lengkap"
+    "ws.dk.con_f01": "Ubah di Properti lengkap",
+    "ws.dk.vbp_title": "Dampak Nilai (VBP)",
+    "ws.dk.vbp_dv": "ΔV (pDRAG × Vd)",
+    "ws.dk.vbp_formula": "{pdrag}h × {vd}/h",
+    "ws.dk.vbp_ci": "Indeks Kekritisan (CI)",
+    "ws.dk.vbp_buf_h": "Penyangga aktivitas",
+    "ws.dk.vbp_hours": "{h} j ({d} h)",
+    "ws.dk.vbp_propose": "Usulkan Percepatan -1h",
+    "ws.dk.vbp_preview_title": "Pratinjau · tanpa mengubah jadwal",
+    "ws.dk.vbp_preview_body": "{id}: {before}h → {after}h · pDRAG {pdrag}h · biaya percepatan {crash} · ΔV bersih {roi}",
+    "ws.dk.vbp_preview_min": "{id} sudah pada durasi minimum ({before}h); pengurangan -1h tidak tersedia.",
+    "ws.dk.vbp_dismiss": "Sembunyikan pratinjau"
   }
 }

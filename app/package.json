@@ -3,10 +3,20 @@
   "private": true,
   "version": "1.3.0",
   "license": "Apache-2.0",
-  "repository": { "type": "git", "url": "https://github.com/yravg/Solvarium.git" },
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/yravg/Solvarium.git"
+  },
   "type": "module",
-  "engines": { "node": ">=22 <25" },
-  "imports": { "#agent-turns-preload": { "node": "./src/state/agentTurnsPreload.node.js", "default": "./src/state/agentTurnsPreload.web.js" } },
+  "engines": {
+    "node": ">=22 <25"
+  },
+  "imports": {
+    "#agent-turns-preload": {
+      "node": "./src/state/agentTurnsPreload.node.js",
+      "default": "./src/state/agentTurnsPreload.web.js"
+    }
+  },
   "scripts": {
     "test:coord": "node scripts/test-coord.mjs",
     "test:bridge": "node scripts/test-bridge.mjs",
@@ -788,6 +798,8 @@
     "test:help-e1-ui": "node scripts/test-help-e1-ui.mjs",
     "test:whatsnew-rule": "node scripts/test-whatsnew-rule.mjs",
     "test:whatsnew": "node scripts/test-whatsnew.mjs",
+    "test:official-showcases": "node scripts/test-official-showcases.mjs",
+    "test:rcpsp-rl": "node scripts/test-rcpsp-rl.mjs",
     "test:release-notes": "node scripts/test-release-notes.mjs",
     "test:main-bugs-ui": "node scripts/test-main-bugs-ui.mjs",
     "test:plg-manifest": "node scripts/test-plg-manifest.mjs",
@@ -872,7 +884,9 @@
     "test:help-e4-print": "node scripts/test-help-e4-print.mjs",
     "test:help-e4-export": "node scripts/test-help-e4-export.mjs",
     "test:help-e4-reports": "node scripts/test-help-e4-reports.mjs",
-    "test:help-e4-options": "node scripts/test-help-e4-options.mjs"
+    "test:help-e4-options": "node scripts/test-help-e4-options.mjs",
+    "test:value-function": "node scripts/test-value-function.mjs",
+    "test:whatif-value-studio": "node scripts/test-whatif-value-studio.mjs"
   },
   "dependencies": {
     "@yravg/extensions": "github:yravg/yravg-extensions#885266652a9901a04b71f3938ae684901c7d7268",

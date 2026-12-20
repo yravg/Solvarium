@@ -7,5 +7,6 @@ export const onWnLoad = (f) => { cbs.add(f); wnLoad(); return () => cbs.delete(f
 export const DEMO = { key: 'demo-spider-5', code: 'SP-ROAD-5' };
 export const unseenCount = (...a) => (M ? M.unseenCount(...a) : (wnLoad(), 0));
 export const recentEntries = (...a) => (M ? M.recentEntries(...a) : (wnLoad(), []));
+export const allReleases = () => (M ? M.RELEASES : (wnLoad(), []));
 export const readSeen = (...a) => (M ? M.readSeen(...a) : (wnLoad(), new Set()));
 export const markSeen = (ids) => wnLoad().then(m => m.markSeen(ids));

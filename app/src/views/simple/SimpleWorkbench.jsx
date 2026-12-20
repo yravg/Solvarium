@@ -30,6 +30,7 @@ import { realRun } from './e/realRun.js';
 import { bestEffort } from '../../util/safe.js';
 import { tr } from '../../i18n/index.js';
 import { L } from './simpleLabels.js';
+import { forkProposalToF80Scenario, applySpecialProposalPlan } from './simpleProposalOps.js';
 import * as SM from '../../workspace/logic/simpleMode.js';
 import { useMemberHidden, activeProjectId, isPartHidden } from '../../workspace/logic/memberHidden.js';
 
@@ -565,10 +566,22 @@ export default function SimpleWorkbench({ app, v }) {
         if (a) a.dur = (a.dur || 0) + plan.delta;
       });
       setUndoBanner(`${L.applied} (+${plan.delta}d ${plan.actId})`);
+    } else if (plan.kind === 'whatif_branch' || plan.kind === 'sdpm_targets') {
+      const appliedLbl = applySpecialProposalPlan(app, plan, commitProject);
+      if (!appliedLbl) return;
+      setUndoBanner(`${L.applied} (${plan.label || plan.branchId || plan.kind})`);
+    } else {
+      return;
     }
     setChatMsgs(prev => prev.map(m => m.id === msgId ? { ...m, status: 'applied' } : m));
     bump();
   }, [app, commitProject, bump]);
+
+  const handleForkWhatIf = useCallback((msgId, prop) => {
+    const entry = forkProposalToF80Scenario(app, prop, { startISO });
+    showToast(`Forked What-If (F80): ${(entry && entry.name) || (prop && prop.title) || msgId}`);
+    bump();
+  }, [app, startISO, showToast, bump]);
 
   const handleUndoProposal = useCallback((msgId) => {
     if (typeof app.undo === 'function') app.undo();
@@ -693,6 +706,7 @@ export default function SimpleWorkbench({ app, v }) {
           onSendQuestion={handleSendQuestion}
           onApplyProposal={handleApplyProposal}
           onUndoProposal={handleUndoProposal}
+          onForkWhatIf={handleForkWhatIf}
           onPreviewDiff={(plan) => { app.simpleLevelPropose(plan.res, plan.now, app.span(plan.now)); setShowNewTab(false); bump(); }}
           onOpenSources={(ids, title) => setRefsPanel({ ids, title })}
         />}
@@ -742,6 +756,7 @@ export default function SimpleWorkbench({ app, v }) {
             {showNewTab ? <SimpleNewTab onOpenKind={openKind} /> : null}
             {!showNewTab && showHome ? (
               <SimpleHomeTab
+                app={app}
                 schedule={app.schedule()}
                 snapshots={snapshots}
                 initialWizardBlueprint={wizardPreset}

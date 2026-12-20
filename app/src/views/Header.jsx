@@ -33,6 +33,7 @@ import QuickPins from '../workspace/shell/QuickPins.jsx';
 import ModeSwitch from '../workspace/shell/ModeSwitch.jsx';
 import SimpleSwitch from '../workspace/shell/SimpleSwitch.jsx';
 import UiModeToggle from '../workspace/shell/UiModeToggle.jsx';
+import { WhatsNewHeaderButton } from './WhatsNewHeaderButton.jsx';
 import { useRibbonPref } from '../workspace/logic/ribbonPref.js';
 import { FavTabStar } from '../workspace/shell/Favs.jsx';
 import { ToastStack } from '../workspace/shell/ActivityCentre.jsx';
@@ -353,6 +354,7 @@ export default function Header({ v, pv, app }) {
             <button onClick={v.onMoreToggle} title={tr('ws.a11y.more')} aria-label={tr('ws.a11y.more')} aria-expanded={v.moreOpen ? 'true' : 'false'} data-testid="more-toggle" className={'btn ghost' + (v.moreOpen ? ' on' : '')}><G n="more" s={14} /></button>
             {v.moreOpen ? <Menu items={v.moreItems} testid="more" /> : null}
           </div>
+          <WhatsNewHeaderButton app={app} />
           <ScreenFidBadge app={app} />
           <HelpMenu app={app} />
           {hideAi ? null : <ModelReadout c={v.agChat} onSetup={v.onAgOpenModels} narrow={narrow} />}
@@ -481,6 +483,7 @@ function GroupedHeader({ v, pv, app, ro, tabMap, width, narrow, hideAi, hideExpo
             <SettingsMenu app={app} hideAi={hideAi} />
           </div>
           <span className="hdr-sep" aria-hidden="true" />
+          <WhatsNewHeaderButton app={app} compact />
           <ScreenFidBadge app={app} />
           <HelpMenu app={app} compact />
           <AccountMenu app={app} />

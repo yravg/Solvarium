@@ -6,6 +6,8 @@ import { RELEASES, STATUSES, allEntries, findEntry, filterReleases, unseenCount 
 import { featureTree } from '../logic/whatsNewTree.js';
 import { tabLabelKey } from '../../ids.js';
 import { startTour, jumpTo, useSeen, markAllSeen } from '../../onboarding/UpdatesTour.jsx';
+import { APP_VERSION, APP_COMMIT } from '../../version.js';
+import { RcpspRlLiveShowcase } from '../../views/OfficialUpdatesShowcase.jsx';
 
 const KIND = { new: 'good', improved: 'info', soon: 'warn' };
 
@@ -32,6 +34,9 @@ export default function F102Window({ api, props }) {
   const tree = view === 'tree' ? featureTree(shown, featureOf) : [];
   const pageName = (p) => (p.tab ? api.t(tabLabelKey(p.tab)) : (featureOf(p.open) || {}).name || p.open);
   const pick = (x) => <input type="checkbox" checked={picked.has(x.id)} onChange={() => toggle(x.id)} onClick={e => e.stopPropagation()} aria-label={t('pick_of', { name: x.title })} data-testid={'wn-pick-' + x.id} />;
+  const topRel = RELEASES[0] || null;
+  const topPlayable = topRel ? (topRel.entries || []).filter(x => x.status !== 'soon') : [];
+  const stamp = APP_COMMIT && APP_COMMIT !== 'dev' ? `v${APP_VERSION} · ${String(APP_COMMIT).slice(0, 7)}` : `v${APP_VERSION}`;
   return (
     <div className="c7" data-testid="wn">
       <div className="c7-head">
@@ -42,6 +47,18 @@ export default function F102Window({ api, props }) {
         <Btn kind="primary" onClick={() => play(flat)} disabled={!flat.length} data-testid="wn-start">{t('start_n', { n: flat.length })}</Btn>
       </div>
       <div className="c7-main">
+        {!q && status === 'all' && topRel ? (
+          <section className="c7-sec" data-testid="wn-showcase-deck" aria-label={t('sc_badge')} style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
+            <div className="c7-row" style={{ flexWrap: 'wrap' }}>
+              <Chip kind="good" testid="wn-latest-badge">{t('sc_badge')}</Chip>
+              <b>{topRel.title}</b>
+              <span className="c7-note">{t('sc_wave_meta', { date: topRel.date, stamp })}</span>
+              <span className="c7-grow" />
+              <Btn kind="primary" onClick={() => play(topPlayable)} disabled={!topPlayable.length} data-testid="wn-tour-latest">{t('sc_walk_wave', { n: topPlayable.length })}</Btn>
+            </div>
+            <RcpspRlLiveShowcase app={api.app} />
+          </section>
+        ) : null}
         {view === 'tree' ? null : <div className="c7-note">{t('lead')}</div>}
         <div className="c7-row">
           <span className="c7-seg" role="radiogroup" aria-label={t('view')} data-testid="wn-view">

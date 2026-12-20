@@ -469,6 +469,106 @@ mod tests {
         assert_eq!(out2["verified"], true);
         assert_eq!(out2["makespan"], 6);
         assert_eq!(out2["provenOptimal"], true);
+
+        let cum_rl = serde_json::json!({
+            "resources": [{"id": "R1", "cap": 2}],
+            "activities": [
+                {"id": "T1", "dur": 3, "preds": [], "req": {"R1": 2}},
+                {"id": "T2", "dur": 3, "preds": [], "req": {"R1": 2}}
+            ],
+            "schedules": 120,
+            "seed": 12,
+            "engine": "rcpsp-rl"
+        });
+        let out3: serde_json::Value =
+            serde_json::from_str(&super::solve_rcpsp_auto(&cum_rl.to_string())).expect("json");
+        assert_eq!(out3["ok"], true);
+        assert_eq!(out3["engine"], "rcpsp-rl");
+        assert_eq!(out3["verified"], true);
+        assert_eq!(out3["makespan"], 6);
+        assert_eq!(out3["provenOptimal"], true);
+    }
+
+    #[test]
+    fn solve_rcpsp_auto_rl_on_level60_fixture_is_verified_deterministic_and_option_gated() {
+        let path = concat!(
+            env!("CARGO_MANIFEST_DIR"),
+            "/../../../app/bench/fixtures/level-60.json"
+        );
+        let base: Value =
+            serde_json::from_str(&std::fs::read_to_string(path).expect("level-60.json"))
+                .expect("JSON");
+
+        let mut auto_req = serde_json::json!({
+            "resources": base["resources"],
+            "activities": base["activities"],
+            "schedules": 150,
+            "seed": 12
+        });
+        let out_auto: Value =
+            serde_json::from_str(&super::solve_rcpsp_auto(&auto_req.to_string())).expect("json");
+        assert_eq!(out_auto["ok"], true);
+        assert_eq!(out_auto["engine"], "rcpsp-dbga");
+        assert_eq!(out_auto["verified"], true);
+
+        auto_req["engine"] = serde_json::json!("rcpsp-rl");
+        let raw_rl_1 = super::solve_rcpsp_auto(&auto_req.to_string());
+        let raw_rl_2 = super::solve_rcpsp_auto(&auto_req.to_string());
+        assert_eq!(
+            raw_rl_1, raw_rl_2,
+            "deterministic WASM JSON output for fixed seed"
+        );
+        let out_rl: Value = serde_json::from_str(&raw_rl_1).expect("json");
+        assert_eq!(out_rl["ok"], true);
+        assert_eq!(out_rl["engine"], "rcpsp-rl");
+        assert_eq!(out_rl["verified"], true);
+        let mk = out_rl["makespan"].as_i64().expect("makespan");
+        let lb = out_rl["lowerBound"].as_i64().expect("lb");
+        assert!(
+            mk >= lb && mk <= 96,
+            "level-60 rl makespan {mk} (lb {lb}, LFT 96)"
+        );
+    }
+
+    #[test]
+    #[ignore = "benchmark measurement; run with cargo test --release -p solvarium-wasm -- --ignored --nocapture"]
+    fn measure_wasm_rcpsp_rl_on_level_fixtures() {
+        use std::time::Instant;
+        for rel in ["level-60.json", "level-200.json"] {
+            let path = std::path::PathBuf::from(env!("CARGO_MANIFEST_DIR"))
+                .join("../../../app/bench/fixtures")
+                .join(rel);
+            let base: Value =
+                serde_json::from_str(&std::fs::read_to_string(&path).expect("fixture"))
+                    .expect("JSON");
+            for (engine, scheds) in [
+                ("rcpsp-rl", 1_u64),
+                ("rcpsp-rl", 400_u64),
+                ("rcpsp-rl", 1000_u64),
+                ("rcpsp-dbga", 400_u64),
+                ("rcpsp-dbga", 1000_u64),
+            ] {
+                let req = serde_json::json!({
+                    "resources": base["resources"],
+                    "activities": base["activities"],
+                    "schedules": scheds,
+                    "seed": 12,
+                    "engine": engine
+                });
+                let s = req.to_string();
+                let t0 = Instant::now();
+                let out: Value = serde_json::from_str(&super::solve_rcpsp_auto(&s)).expect("json");
+                let dt = t0.elapsed().as_secs_f64() * 1000.0;
+                println!(
+                    "WASM_LEVEL|{rel}|engine={engine}|budget={scheds}|mk={}|lb={}|cpm={}|used={}|verified={}|time_ms={dt:.3}",
+                    out["makespan"],
+                    out["lowerBound"],
+                    out["cpm"],
+                    out["schedules"],
+                    out["verified"]
+                );
+            }
+        }
     }
 }
 
@@ -665,6 +765,12 @@ pub fn solve_rcpsp_auto(input: &str) -> String {
             "requested rcpsp-dbga engine",
             solvarium_rcpsp::extract_features(&inst),
             solvarium_rcpsp::Solver::new(&inst).solve(&opts),
+        ),
+        "rcpsp-rl" => (
+            solvarium_rcpsp::EngineKind::RcpspRl,
+            "requested rcpsp-rl (GRPO + DAPO + 1-step rollout + FBI) engine",
+            solvarium_rcpsp::extract_features(&inst),
+            solvarium_rcpsp::solve_rl(&inst, &opts),
         ),
         "jsp-tabu" if solvarium_rcpsp::is_disjunctive(&inst) => (
             solvarium_rcpsp::EngineKind::JspTabu,

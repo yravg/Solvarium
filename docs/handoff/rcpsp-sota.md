@@ -59,3 +59,85 @@ All scripts are in `engine-rs/crates/solvarium-rcpsp/tools/`.
 ## Not checked
 
 See the reference doc, section 8. Also, the editor's input-router hook summarises large file reads, so this session edited files through a small Node patch helper. Every edit was confirmed with a rebuild and the tests.
+
+## rcpsp-rl + RLVR (2026-12-19)
+
+Measured on macOS Apple Silicon (`cargo 1.99.1 --release`, `wasm-bindgen 0.2.130` `wasm32-unknown-unknown`, `node v24.24.0`, `.local/rl-venv` `Python 3.11.18` with `numpy 2.4.6`, `mlx 0.33.0`, `mlx-lm 0.32.2`, plus zero-dependency system `Python 3.15.2` / `3.13.18`) on branch `feat/rcpsp-rl-engine-v2`. `rcpsp-rl` remains strictly option-gated (`engine: "rcpsp-rl"`) per ADR `0003`; default `solve_auto` (`rcpsp-dbga` / `jsp-tabu`) and `AIRL` outputs are unchanged (`npm --prefix app run test:airl-clash`: `1461 instances x 5 rules + 37 searched + 3 datasets identical`). Both Rust (`solvarium_rcpsp::solve_rl`), live browser/Node WASM (`solvarium_wasm::solve_rcpsp_auto`), and JS (`solveRcpspRlJs` in `app/src/engine/rcpspRl.js`) warm-start from deterministic LFT Serial SGS so every solve is guaranteed `makespan <= LFT`, and `solveRcpspRlJs` rejects any replay that fails `auditSchedule` (`ok: false, verified: false`). Python tools in `tools/rl/` connect directly to native Rust `solvarium-rcpsp` via `examples/py_bridge.rs` (`LOAD` + `LOAD_PDM` for `FS`/`SS`/`FF`/`SF` + `lag`), with `52/52` verified bit-exact SSGS + FBI parity against Python.
+
+### 1. Rust `--release` (`solvarium-rcpsp::solve_rl` & `solvarium-wasm::solve_rcpsp_auto`, seed = 12)
+
+Reproduce with:
+`cargo test --manifest-path engine-rs/Cargo.toml --release -p solvarium-rcpsp -p solvarium-wasm -- --ignored --nocapture`
+
+| Instance | CPM / LB | Method | Budget (used) | Makespan | Wall time | Verified (`verify()`) |
+|---|---|---|---|---|---|---|
+| `PSPLIB j301_1.sm` (`n=32, k=4`) | 38 / 43 (opt 43) | LFT Greedy SSGS | 1 (1) | 49 | 0.044 ms | `true` |
+| `PSPLIB j301_1.sm` (`n=32, k=4`) | 38 / 43 (opt 43) | `rcpsp-rl` | 400 (81) | **43** (opt) | 5.890 ms | `true` |
+| `PSPLIB j301_1.sm` (`n=32, k=4`) | 38 / 43 (opt 43) | `rcpsp-dbga` | 400 (6) | **43** (opt) | 0.121 ms | `true` |
+| `PSPLIB j301_2.sm` (`n=32, k=4`) | 42 / 47 (opt 47) | LFT Greedy SSGS | 1 (1) | 51 | 0.024 ms | `true` |
+| `PSPLIB j301_2.sm` (`n=32, k=4`) | 42 / 47 (opt 47) | `rcpsp-rl` | 400 (4) | **47** (opt) | 0.147 ms | `true` |
+| `PSPLIB j301_2.sm` (`n=32, k=4`) | 42 / 47 (opt 47) | `rcpsp-dbga` | 400 (2) | **47** (opt) | 0.031 ms | `true` |
+| `PSPLIB j305_1.sm` (`n=32, k=4`) | 41 / 47 (opt 50) | LFT Greedy SSGS | 1 (1) | 58 | 0.022 ms | `true` |
+| `PSPLIB j305_1.sm` (`n=32, k=4`) | 41 / 47 (opt 50) | `rcpsp-rl` | 400 (401) | **53** | 19.225 ms | `true` |
+| `PSPLIB j305_1.sm` (`n=32, k=4`) | 41 / 47 (opt 50) | `rcpsp-dbga` | 400 (400) | **53** | 1.746 ms | `true` |
+| `PSPLIB j3010_1.sm` (`n=32, k=4`) | 41 / 41 (opt 42) | LFT Greedy SSGS | 1 (1) | 44 | 0.023 ms | `true` |
+| `PSPLIB j3010_1.sm` (`n=32, k=4`) | 41 / 41 (opt 42) | `rcpsp-rl` | 400 (400) | **42** (opt) | 14.565 ms | `true` |
+| `PSPLIB j3010_1.sm` (`n=32, k=4`) | 41 / 41 (opt 42) | `rcpsp-dbga` | 400 (400) | **42** (opt) | 1.148 ms | `true` |
+| `PSPLIB j3021_1.sm` (`n=32, k=4`) | 60 / 76 | LFT Greedy SSGS | 1 (1) | 90 | 0.014 ms | `true` |
+| `PSPLIB j3021_1.sm` (`n=32, k=4`) | 60 / 76 | `rcpsp-rl` | 400 (401) | **85** | 10.683 ms | `true` |
+| `PSPLIB j3021_1.sm` (`n=32, k=4`) | 60 / 76 | `rcpsp-dbga` | 400 (400) | 89 | 0.953 ms | `true` |
+| `PSPLIB j30` all 480 committed `.sm` | 480 proven optima | LFT Greedy SSGS | 1 / inst | +5.405% mean gap | < 15 ms total | `true` (480/480) |
+| `PSPLIB j30` all 480 committed `.sm` | 480 proven optima | `rcpsp-rl` | 400 / inst | **+0.781% mean gap** (376/480 opt, 480/480 `<= LFT`) | 1,685.4 ms total (3.51 ms/inst) | `true` (480/480) |
+| `PSPLIB j30` all 480 committed `.sm` | 480 proven optima | `rcpsp-dbga` | 400 / inst | **+0.440% mean gap** (406/480 opt) | 160.4 ms total (0.33 ms/inst) | `true` (480/480) |
+| `level-60.json` (`n=62, k=3`, unit grid) | 35 / 83 | `rcpsp-rl` (`solve_rcpsp_auto`) | 400 (404) | **86** | 29.995 ms | `true` |
+| `level-60.json` (`n=62, k=3`, unit grid) | 35 / 83 | `rcpsp-rl` (`solve_rcpsp_auto`) | 1,000 (1,169) | **86** | 75.794 ms | `true` |
+| `level-60.json` (`n=62, k=3`, unit grid) | 35 / 83 | `rcpsp-dbga` (`solve_rcpsp_auto`) | 400 / 1,000 | **85** / **84** | 2.044 / 4.252 ms | `true` |
+| `level-200.json` (`n=202, k=3`, unit grid) | 98 / 197 | `rcpsp-rl` (`solve_rcpsp_auto`) | 400 (404) | **207** | 100.529 ms | `true` |
+| `level-200.json` (`n=202, k=3`, unit grid) | 98 / 197 | `rcpsp-rl` (`solve_rcpsp_auto`) | 1,000 (494) | **207** | 122.090 ms | `true` |
+| `level-200.json` (`n=202, k=3`, unit grid) | 98 / 197 | `rcpsp-dbga` (`solve_rcpsp_auto`) | 400 / 1,000 | **202** / **201** | 7.982 / 14.588 ms | `true` |
+
+### 2. Live `wasm32` WASM Bundle & JS Fallback (`app/scripts/test-rcpsp-rl.mjs`, Node v24.24.0, 8/8 PASS)
+
+Built `app/src/engine/wasm/pkg/solvarium_wasm_bg.wasm` via `node app/scripts/build-engine-wasm.mjs` and verified `8/8` checks in `node app/scripts/test-rcpsp-rl.mjs` covering both live `wasm32-unknown-unknown` execution (`engineApi.lastEngine === "wasm"` on `j301_1` -> `43d` opt, `level-60` -> `86d`, `level-200` -> `207d`, plus `std5` calendar delegation to `airl-opt`) and `solveRcpspRlJs` fallback (including `auditSchedule` rejection on conflicting `SNET` + `MSO` constraints).
+
+| Instance | CPM / RC LB | AIRL LFT (time) | AIRL LST (time) | `solveRcpspRlJs` (used) | JS RL time | Verified (`auditSchedule`) |
+|---|---|---|---|---|---|---|
+| `PSPLIB j301_1` (`buildJ30`) | 38 / 38 (opt 43) | 49 (1.62 ms) | 47 (0.18 ms) | **43** (402) | 57.94 ms | `true` |
+| `PSPLIB j301_2.sm` | 42 / 42 (opt 47) | 51 (0.07 ms) | 48 (0.06 ms) | **47** (402) | 51.48 ms | `true` |
+| `PSPLIB j305_1.sm` | 41 / 41 (opt 50) | 58 (0.08 ms) | 56 (0.07 ms) | **53** (401) | 36.17 ms | `true` |
+| `PSPLIB j3010_1.sm` | 41 / 41 (opt 42) | 44 (0.08 ms) | 44 (0.07 ms) | **42** (402) | 35.73 ms | `true` |
+| `PSPLIB j3021_1.sm` | 60 / 60 | 90 (0.08 ms) | 90 (0.06 ms) | **85** (404) | 31.70 ms | `true` |
+| `PSPLIB j1201_1` (`buildJ120`) | 99 / 99 | 123 (0.33 ms) | 119 (0.28 ms) | **112** (401) | 383.69 ms | `true` |
+| `level-60.json` (`all7` continuous) | 35 / 83 | 96 (0.36 ms) | 105 (0.29 ms) | **84** (402) | 143.63 ms | `true` |
+| `level-200.json` (`all7` continuous) | 98 / 197 | 224 (0.55 ms) | 225 (0.48 ms) | **208** (401) | 440.73 ms | `true` |
+
+### 3. Python + NumPy + Native Rust `py_bridge` Benchmarks (`tools/rl/level_benchmark.py` & `rcpsp_rl_solver.py`)
+
+Measured under `.local/rl-venv/bin/python` (`Python 3.11.18`, `numpy 2.4.6`, `backend=rust+numpy`, `52/52` bit-exact SSGS + PDM FBI parity between Python and Rust `py_bridge` across both `FS` lag-0 and `SS`/`FF` + `lag` schedules):
+
+| Suite / Method | `level-60` (`LB=83d`) | `level-200` (`LB=197d`) | `corridor_5` (`LB=270d`, PDM) | `meupredio` (`LB=230d`, PDM) | Feasible |
+|---|---|---|---|---|---|
+| Pillar 1: `EST` / `LFT` / `SPT` | 94d / 98d / 106d | 236d / 222d / 238d | 359d / 359d / 424d | 230d / 230d / 230d | `true` |
+| Pillar 1: `AIRL_MultiPass` (Rust FBI) | **87d** (`0.99 ms`) | **210d** (`2.96 ms`) | **359d** (`1.01 ms`) | **230d** (`0.85 ms`) | `true` |
+| Pillar 1: `SolvaOpt_Search` (Rust FBI) | **87d** (`809.66 ms`) | **210d** (`24.90 ms`) | **359d** (`34.66 ms`) | **230d** (`26.05 ms`) | `true` |
+| Pillar 1: `Rust_RCPSP_RL` (400 scheds) | **86d** (`38.78 ms`) | **207d** (`95.76 ms`) | n/a (PDM lags) | n/a (PDM lags) | `true` |
+| Pillar 1: `Rust_RCPSP_DBGA` (400 scheds) | **85d** (`1.95 ms`) | **202d** (`5.07 ms`) | n/a (PDM lags) | n/a (PDM lags) | `true` |
+| Pillar 2: `Masked_PPO` (NumPy + Rust FBI) | **86d** (`1.46 s`) | **208d** (`1.84 s`) | **359d** (`1.00 s`) | **230d** (`0.04 s`) | `true` |
+| Pillar 2: `GRPO_RCPSP` (NumPy + Rust FBI) | **86d** (`1.91 s`) | 209d (`2.18 s`) | **359d** (`1.22 s`) | **230d** (`0.03 s`) | `true` |
+| Pillar 2: `RL_Rollout_Search` (Rust SSGS) | 88d (`0.05 s`) | **208d** (`0.37 s`) | **359d** (`0.11 s`) | **230d** (`0.04 s`) | `true` |
+| Pillar 2: `Rust_GRPO_DAPO_RL` (`py_bridge`) | **86d** (`29.10 ms`) | **207d** (`97.23 ms`) | n/a (PDM lags) | n/a (PDM lags) | `true` |
+
+### 4. Pillar 3 RLVR Dataset Build, 100%-Rust Dry-Run & 200-Step CPU LoRA Dr. GRPO + DAPO Training
+
+- **Dataset build (`build_rlvr_dataset.py`)**: Verified `144` public-safe tasks regenerated cleanly in `44.48 ms` (`priority_order`: 48, `bottleneck_triage`: 24, `mcp_tool_call`: 24, `what_if_value_rank`: 24, `sdpm_lifecycle_gate`: 24) and passed `144/144` verification.
+- **Dry-run (`rlvr_grpo_trainer.py --dry-run --dataset tools/rl/rlvr_dataset.jsonl`)**: `144/144` valid JSON `priority_order` rollouts (`100%`, including `prio_corridor_5` and `prio_meupredio`) execute natively in Rust via `py_bridge`. All 4 backend combinations (`rust+numpy`, `numpy`, `rust+pure-python`, `pure-python`) produce identical rewards (`144` kept groups, `0` skipped groups, `avg_group_reward = 0.3159`, `avg_top_rollout_reward = 0.9575`, `avg_dapo_surrogate = 0.0743`, status `PASS`).
+- **200-step CPU Contextual LoRA Dr. GRPO + DAPO training (`rlvr_grpo_trainer.py --cpu-train --steps 200 --group-size 8`)**: `lora_rank = 16`, `1,600` rollouts (`802` native Rust SSGS/PDM rollouts), `159` DAPO-kept steps, `41` Dynamic-Sampling skipped zero-variance steps, greedy verifiable reward across all 144 tasks improved from **`0.3920` -> `0.9589` (`+0.5669` gain)** in `241.01 ms` (`status = PASS`).
+
+### 5. Untested / Out of Scope in This Run
+
+- **Live Metal GPU Qwen checkpoint LoRA fine-tuning (`rlvr_grpo_trainer.py` default `mlx-lm` mode)**: **UNTESTED IN HEADLESS SANDBOX** (`mlx 0.33.0`, `mlx-metal 0.33.0`, and `mlx-lm 0.32.2` are installed in `.local/rl-venv`, and `run_mlx_grpo_training` is wired with `make_sampler` + Dr. GRPO/DAPO `nn.value_and_grad`, but headless Seatbelt subshells expose no Metal GPU device `[metal::load_device] No Metal device available`; verified gradient convergence on CPU via `--cpu-train` instead).
+- **Full PSPLIB `j60`/`j90`/`j120` (480–600 instances each), RCPLIB (`RG30`, `RG300`, `CV`, `sD`), and `JSPLIB` external datasets for `rcpsp-rl`**: **UNTESTED** (external benchmark packs reside outside this worktree; only the 480 committed `j30.sm` files, embedded `j1201_1`, `level-60`, `level-200`, `corridor_5`, and `meupredio` were measured).
+- **UI dropdown exposure for `engine: "rcpsp-rl"` in `F18` / `F44` / `F192` & browser UI E2E**: **UNTESTED** (outside lane-2 file ownership).
+
+
+

@@ -1,27 +1,17 @@
-// G32 Optimize screen, pure cores over a list of scored solution records (docs/design/optimize-canvas, O-03 .. O-09). No React, no engine.
-//
-// A record is what solutionMetrics.js builds: { n, key, planId, scenarioId, scenarioName, type, calendarDays, finish (working days),
-//   endDay (UTC day number of the last working day), cost, direct, idle, utilization (0..1), critical (0..1), ms: { actId: finish day }, S: { actId: start day } }.
-//
-//   axisChoices(milestones) / axisValue(rec, key) / normalizeAxes(axes, choices)   O-03 what the two axes can show
-//   clusterNear(recs, { off, days, costPct }) / clusterLabel(cluster)              O-04 near-equal solutions as one dot
-//   filterSolutions(recs, spec) -> { match: [key], dimmed: [key] }                 O-09 limits are inclusive, a blank limit is none
-//   setFavourite(state, key) -> { favourite }                                      O-07 one per project; the same key again clears it
-//   metricsTable(recs, cols) / toCsv(table, labels)                                O-08 table of two or more, CSV
-//   compareTwo(a, b) / movedActivities(Sa, Sb, names)                              O-08 exactly two: deltas (b against a) and the activities that move
-//   solutionType(sol) / rangeSummary(recs)                                         type for the filter, range text of a scenario
-//
-// ASSUMED (the brief gives no figure): near-equal = within 1 calendar day AND 1% of the anchor's cost (the canvas example), measured against the
-// first solution of the cluster so a chain of small steps cannot drift, and only inside one plan and scenario. Solution type: crews changed ->
-// 'crew', else starts held back -> 'hold', else 'order' (the sequence alone).
-
+export const VBP_AXES = ['expectedValue', 'sdpmSuccessProb', 'totalPDrag'];
+export const COLOR_CHOICES = ['scenario', ...VBP_AXES];
 export const DEFAULT_AXES = { x: 'calendarDays', y: 'cost' };
-const X_BASE = ['calendarDays', 'workingDays', 'endDate'];
-const Y_ALL = ['cost', 'direct', 'idle'];
+const X_BASE = ['calendarDays', 'workingDays', 'endDate', ...VBP_AXES];
+const Y_ALL = ['cost', 'direct', 'idle', ...VBP_AXES];
 
-export const axisChoices = (milestones = []) => ({ x: [...X_BASE, ...milestones.map(m => 'ms:' + m.id)], y: [...Y_ALL] });
+export const axisChoices = (milestones = []) => ({
+  x: [...X_BASE, ...milestones.map(m => 'ms:' + m.id)],
+  y: [...Y_ALL],
+  color: [...COLOR_CHOICES],
+});
 
 export function axisValue(rec, key) {
+  if (!rec) return null;
   if (key === 'calendarDays') return rec.calendarDays ?? null;
   if (key === 'workingDays') return rec.finish ?? null;
   if (key === 'endDate') return rec.endDay ?? null;
@@ -29,15 +19,38 @@ export function axisValue(rec, key) {
   return Y_ALL.includes(key) ? (rec[key] ?? null) : null;
 }
 
-export const normalizeAxes = (axes, choices) => ({
-  x: axes && choices.x.includes(axes.x) ? axes.x : DEFAULT_AXES.x,
-  y: axes && choices.y.includes(axes.y) ? axes.y : DEFAULT_AXES.y,
-});
+export const axisDirection = (key) => (key === 'expectedValue' || key === 'sdpmSuccessProb' ? 1 : -1);
+
+export function paretoOptimal(recs, xKey = DEFAULT_AXES.x, yKey = DEFAULT_AXES.y) {
+  const pts = (recs || [])
+    .map(r => ({ r, x: axisValue(r, xKey), y: axisValue(r, yKey) }))
+    .filter(p => Number.isFinite(p.x) && Number.isFinite(p.y));
+  if (!pts.length) return [];
+  const dx = axisDirection(xKey), dy = axisDirection(yKey);
+  const front = pts.filter((a) => !pts.some((b) => {
+    if (b.r.key === a.r.key) return false;
+    const bx = dx * b.x, ax = dx * a.x, by = dy * b.y, ay = dy * a.y;
+    return bx >= ax && by >= ay && (bx > ax || by > ay);
+  }));
+  front.sort((a, b) => (a.x - b.x) || (dy * (b.y - a.y)) || ((a.r.n || 0) - (b.r.n || 0)));
+  return front.map(p => p.r.key);
+}
+
+export const normalizeAxes = (axes, choices) => {
+  const out = {
+    x: axes && choices.x.includes(axes.x) ? axes.x : DEFAULT_AXES.x,
+    y: axes && choices.y.includes(axes.y) ? axes.y : DEFAULT_AXES.y,
+  };
+  if (axes && Object.prototype.hasOwnProperty.call(axes, 'color')) {
+    const cols = choices.color || COLOR_CHOICES;
+    out.color = cols.includes(axes.color) ? axes.color : 'scenario';
+  }
+  return out;
+};
 
 const group = (r) => (r.planId ?? '') + '|' + r.scenarioId;
 const isNear = (anchor, r, days, costPct) => Math.abs(r.calendarDays - anchor.calendarDays) <= days && Math.abs(r.cost - anchor.cost) <= costPct * Math.abs(anchor.cost);
 
-/** clusters [{ ns, rep, members }] in the order of their first solution; off = one cluster per solution. */
 export function clusterNear(recs, { off = false, days = 1, costPct = 0.01 } = {}) {
   const out = [];
   for (const r of [...recs].sort((a, b) => a.n - b.n)) {
@@ -83,8 +96,7 @@ export function toCsv(table, labels = {}) {
   return lines.join('\n');
 }
 
-const DELTA = ['calendarDays', 'finish', 'cost', 'direct', 'idle', 'utilization', 'critical'];
-/** b against a: negative = sooner / cheaper. */
+const DELTA = ['calendarDays', 'finish', 'cost', 'direct', 'idle', 'utilization', 'critical', 'expectedValue', 'sdpmSuccessProb', 'totalPDrag'];
 export const compareTwo = (a, b) => Object.fromEntries(DELTA.filter(k => a[k] != null && b[k] != null).map(k => [k, b[k] - a[k]]));
 
 export function movedActivities(Sa, Sb, names = {}) {

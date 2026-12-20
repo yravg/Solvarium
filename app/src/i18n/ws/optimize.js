@@ -103,6 +103,18 @@ const T = [
   ['ws.opt.dot', '{name}, solution {n}: {x}, {y}', '{name}, solusi {n}: {x}, {y}'],
   ['ws.opt.no_project', 'Open a project to optimize it.', 'Buka proyek untuk mengoptimalkannya.'],
   ['ws.opt.viewer', 'Viewers can look at solutions but not apply or star them.', 'Pengamat dapat melihat solusi tetapi tidak dapat menerapkan atau memberi bintang.'],
+  ['ws.opt.ax_color', 'Colour', 'Warna'],
+  ['ws.opt.ax_scenario', 'Scenario', 'Skenario'],
+  ['ws.opt.ax_expectedValue', 'Expected Project Value E[V] ($)', 'Nilai Proyek Ekspektasi E[V] ($)'],
+  ['ws.opt.ax_sdpmSuccessProb', 'SDPM Success Probability (%)', 'Probabilitas Keberhasilan SDPM (%)'],
+  ['ws.opt.ax_totalPDrag', 'Total pDRAG (d)', 'Total pDRAG (h)'],
+  ['ws.opt.pareto', 'Pareto-optimal', 'Optimal Pareto'],
+  ['ws.opt.pareto_n', 'Pareto frontier: {n}', 'Garis depan Pareto: {n}'],
+  ['ws.opt.color_range', '{axis}: {lo} → {hi}', '{axis}: {lo} → {hi}'],
+  ['ws.opt.ov_vbp', 'E[V] {ev} · P(target) {prob}% · pDRAG {pdrag} d', 'E[V] {ev} · P(target) {prob}% · pDRAG {pdrag} h'],
+  ['ws.opt.col_ev', 'E[V]', 'E[V]'],
+  ['ws.opt.col_prob', 'P(target) %', 'P(target) %'],
+  ['ws.opt.col_pdrag', 'pDRAG (d)', 'pDRAG (h)'],
 ];
 
 addStrings({ en: Object.fromEntries(T.map(([k, e]) => [k, e])), id: Object.fromEntries(T.map(([k, , i]) => [k, i])) });

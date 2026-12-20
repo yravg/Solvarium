@@ -19,6 +19,7 @@ const fmtDay = (startISO, day) => {
 function cloneProject(p) {
   return {
     ...p,
+    ext: p.ext ? JSON.parse(JSON.stringify(p.ext)) : undefined,
     calendars: Object.fromEntries(Object.entries(p.calendars || {}).map(([k, c]) => [k, { ...c }])),
     resources: (p.resources || []).map(r => ({ ...r })),
     activities: (p.activities || []).map(a => ({ ...a, preds: (a.preds || []).map(x => ({ ...x })), req: { ...(a.req || {}) } })),
@@ -29,6 +30,7 @@ export async function runSimplePlaybook(id, { project, cpm, schedule, order, sta
   if (!project || !(project.activities || []).length) {
     return { id, ok: false, engine: 'Local Engine', title: 'No open project', summary: 'Open or import a schedule first.', changes: [] };
   }
+  const { computeProposalValueMeta } = await import('../analysis/value/valueFunction.js');
   const acts = project.activities;
   const baseCpm = cpm && cpm.ok ? cpm : schedule.cpm(project);
   const finBefore = fmtDay(startISO, finishDayOf(baseCpm.makespan));
@@ -50,15 +52,19 @@ export async function runSimplePlaybook(id, { project, cpm, schedule, order, sta
         edits.push({ actId: d.id, name: d.name, change: `Add FS predecessor ${prev.id}` });
       }
     }
+    const propProj = edits.length ? copy : project;
     const nextCpm = edits.length ? schedule.cpm(copy) : baseCpm;
     const finAfter = fmtDay(startISO, finishDayOf(nextCpm.makespan));
     const failed = health.filter(h => h.status === 'fail');
+    const valueMeta = computeProposalValueMeta(project, baseCpm, propProj, nextCpm);
     return {
       id, ok: true, engine: 'Local Engine', title: 'Check & Fix Logic',
       summary: edits.length
         ? `Found ${dangling.length} open-ended activity(ies) and ${failed.length} failing DCMA check(s). Proposed ${edits.length} safe FS logic link(s); finish stays ${finAfter}.`
         : `Logic audit clean: 0 open-ended mid-schedule activities (${failed.length} DCMA warning/fail items remain in Checks tab).`,
       metrics: { finishBefore: finBefore, finishAfter: finAfter, overBefore, overAfter: (nextCpm.overloads || []).length, affected: edits.length },
+      valueMeta,
+      forkSpec: edits.length ? { name: 'Check & Fix Logic', project: copy, plan: nextCpm, order: order || [], wasLeveled: false, valueMeta } : null,
       sources: edits.length ? edits.map(e => e.actId) : critList.slice(0, 5).map(a => a.id),
       changes: edits,
       applyPlan: edits.length ? { kind: 'logic', edits } : null,
@@ -77,12 +83,15 @@ export async function runSimplePlaybook(id, { project, cpm, schedule, order, sta
     const moved = acts.filter(a => res.S && baseCpm.S && a.id in res.S && res.S[a.id] !== baseCpm.S[a.id]);
     const finAfter = fmtDay(startISO, finishDayOf(res.makespan));
     const overAfter = (res.overloads || []).length;
+    const valueMeta = computeProposalValueMeta(project, baseCpm, project, res);
     return {
       id, ok: true, engine: 'Local Engine', title: 'Level Overloads (WASM)',
       summary: moved.length
         ? `WASM leveling resolved overloads from ${overBefore} to ${overAfter} by shifting ${moved.length} activity(ies). Finish moves ${finBefore} -> ${finAfter}.`
         : `No resource shifts needed (${overBefore} overloads).`,
       metrics: { finishBefore: finBefore, finishAfter: finAfter, overBefore, overAfter, affected: moved.length },
+      valueMeta,
+      forkSpec: moved.length ? { name: 'Level Overloads (WASM)', project: cloneProject(project), plan: res, order: res.order || order || [], wasLeveled: true, valueMeta } : null,
       sources: moved.slice(0, 6).map(a => a.id),
       changes: moved.slice(0, 8).map(a => ({ actId: a.id, name: a.name, change: `Start Day ${baseCpm.S[a.id]} -> ${res.S[a.id]}` })),
       applyPlan: moved.length ? { kind: 'level', res, now: baseCpm } : null,
@@ -105,12 +114,21 @@ export async function runSimplePlaybook(id, { project, cpm, schedule, order, sta
         }
       }
     }
+    const copy = cloneProject(project);
+    for (const e of edits) {
+      const targetAct = copy.activities.find(x => x.id === e.actId);
+      if (targetAct) targetAct.pct = e.toPct;
+    }
+    const nextCpm = edits.length ? schedule.cpm(copy) : baseCpm;
+    const valueMeta = computeProposalValueMeta(project, baseCpm, edits.length ? copy : project, nextCpm);
     return {
       id, ok: true, engine: 'Local Engine', title: 'Update Progress to Data Date',
       summary: edits.length
         ? `Proposed progress roll-up to Day ${dd} (${fmtDay(startISO, dd)}) for ${edits.length} activity(ies) behind status date.`
         : `All activities scheduled through Day ${dd} (${fmtDay(startISO, dd)}) are already up to date.`,
       metrics: { finishBefore: finBefore, finishAfter: finBefore, overBefore, overAfter: overBefore, affected: edits.length },
+      valueMeta,
+      forkSpec: edits.length ? { name: `Progress DD ${dd}`, project: copy, plan: nextCpm, order: order || [], wasLeveled: false, valueMeta } : null,
       sources: edits.slice(0, 6).map(e => e.actId),
       changes: edits.slice(0, 8),
       applyPlan: edits.length ? { kind: 'progress', edits } : null,
@@ -127,10 +145,13 @@ export async function runSimplePlaybook(id, { project, cpm, schedule, order, sta
     const nextCpm = schedule.cpm(copy);
     const finAfter = fmtDay(startISO, finishDayOf(nextCpm.makespan));
     const delta = Math.round((nextCpm.makespan || 0) - (baseCpm.makespan || 0));
+    const valueMeta = computeProposalValueMeta(project, baseCpm, copy, nextCpm);
     return {
       id, ok: true, engine: 'Local Engine', title: 'What-If Delay Impact (+10d TIA)',
       summary: `Testing +${slip}d delay on critical driver ${driver.id} (${driver.name}): Forecast finish shifts ${finBefore} -> ${finAfter} (${delta >= 0 ? '+' : ''}${delta}d net impact).`,
       metrics: { finishBefore: finBefore, finishAfter: finAfter, overBefore, overAfter: (nextCpm.overloads || []).length, affected: 1 },
+      valueMeta,
+      forkSpec: { name: `TIA +${slip}d ${driver.id}`, project: copy, plan: nextCpm, order: order || [], wasLeveled: false, valueMeta },
       sources: [driver.id, ...critList.slice(0, 4).map(a => a.id)],
       changes: [{ actId: driver.id, name: driver.name, change: `Duration ${driver.dur}d -> ${target.dur}d (+${slip}d TIA)` }],
       applyPlan: { kind: 'tia', actId: driver.id, delta: slip },
@@ -144,12 +165,14 @@ export async function runSimplePlaybook(id, { project, cpm, schedule, order, sta
       .filter(x => x.delta !== 0)
       .sort((a, b) => b.delta - a.delta);
     const maxSlip = slipped[0];
+    const valueMeta = computeProposalValueMeta(project, baseCpm, project, baseCpm);
     return {
       id, ok: true, engine: 'Local Engine', title: 'Baseline Variance Review',
       summary: slipped.length
         ? `${slipped.length} activity(ies) vary from Baseline. Largest slip: ${maxSlip.id} (${maxSlip.name}) at ${maxSlip.delta > 0 ? '+' : ''}${maxSlip.delta}d. Current finish ${finBefore}.`
         : `No baseline variance recorded yet. Click Baseline -> Set Current as Baseline in the top bar to lock a reference.`,
       metrics: { finishBefore: finBefore, finishAfter: finBefore, overBefore, overAfter: overBefore, affected: slipped.length },
+      valueMeta,
       sources: slipped.slice(0, 6).map(x => x.id),
       changes: slipped.slice(0, 8).map(x => ({ actId: x.id, name: x.name, change: `Variance ${x.delta > 0 ? '+' : ''}${x.delta}d vs BL` })),
       applyPlan: null,
@@ -158,10 +181,12 @@ export async function runSimplePlaybook(id, { project, cpm, schedule, order, sta
 
   const dcmaPass = health.filter(h => h.status === 'pass').length;
   const dcmaTotal = health.filter(h => h.no != null).length || 14;
+  const valueMeta = computeProposalValueMeta(project, baseCpm, project, baseCpm);
   return {
     id: 'pb-brief', ok: true, engine: 'Local Engine', title: 'Management Weekly Status Brief',
     summary: `${project.name || 'Schedule'}: Forecast Finish ${finBefore} (${baseCpm.makespanWd || baseCpm.makespan} wd), ${critList.length}/${acts.length} critical activities, ${overBefore} resource overload(s), DCMA-14 score ${dcmaPass}/${dcmaTotal}. Top driver: ${critList[0] ? critList[0].id + ' ' + critList[0].name : '—'}.`,
     metrics: { finishBefore: finBefore, finishAfter: finBefore, overBefore, overAfter: overBefore, affected: critList.length },
+    valueMeta,
     sources: critList.slice(0, 5).map(a => a.id),
     changes: critList.slice(0, 5).map(a => ({ actId: a.id, name: a.name, change: `Critical · TF ${baseCpm.TF ? baseCpm.TF[a.id] : 0}d` })),
     applyPlan: null,
@@ -215,11 +240,141 @@ export async function runCadencePlaybook(id, { E, project, versions, startISO = 
   };
 }
 
+export const SDPM_VALUE_PLAYBOOKS = [
+  { id: 'vbp-tender', label: 'Tender VBP Bid', desc: '3-scenario reserve & Client/Contractor E[V]', mutates: false },
+  { id: 'vbp-targets', label: 'Lock SDPM Targets', desc: 'Propose P75 target finish & Vd lock', mutates: true },
+  { id: 'vbp-fever', label: 'Fever & Value Audit', desc: 'Check buffer burn & NPV probability curve', mutates: false },
+  { id: 'vbp-pdrag', label: 'Rank Top pDRAG x Vd', desc: 'Rank activities by expected value impact', mutates: false },
+  { id: 'vbp-whatif', label: 'Maximize Value What-If', desc: 'Compare Crash vs rcpsp-rl recovery branches', mutates: true },
+  { id: 'vbp-handover', label: 'Cited Handover Dossier', desc: 'Generate cited lifecycle close-out report', mutates: false },
+];
+
+export async function runSdpmValuePlaybook(id, { project, cpm, order }) {
+  const {
+    computeSdpmLifecycleState,
+    computeProposalValueMeta,
+    lockSdpmTargets,
+  } = await import('../analysis/value/valueFunction.js');
+  if (!project || !(project.activities || []).length) {
+    return { id, ok: false, engine: 'Local Engine', title: 'No open project', summary: 'Open or import a schedule first.', changes: [] };
+  }
+  const life = computeSdpmLifecycleState(project, cpm);
+  const top = life.impact.rows[0];
+  const best = life.opt.best;
+  const noopValueMeta = computeProposalValueMeta(project, cpm, project, cpm);
+
+  if (id === 'vbp-pdrag') {
+    return {
+      id, ok: true, engine: 'Local Engine', title: 'Top pDRAG x Vd Drivers',
+      summary: top ? `Top Value-Critical activity: ${top.id} (${top.name}) with pDRAG=${top.pDragWd}d -> dV=$${Math.round(top.deltaV).toLocaleString('en-US')}.` : 'No activities ranked.',
+      valueMeta: noopValueMeta,
+      sources: life.impact.rows.slice(0, 5).map(r => r.id),
+      changes: life.impact.rows.slice(0, 5).map(r => ({ actId: r.id, name: r.name, change: `pDRAG ${r.pDragWd}d -> dV $${Math.round(r.deltaV).toLocaleString('en-US')}` })),
+      applyPlan: null,
+    };
+  }
+
+  if (id === 'vbp-targets') {
+    const locked = lockSdpmTargets(project, {}, { plan: cpm });
+    const propProj = locked.ok ? locked.project : project;
+    const targetMeta = computeProposalValueMeta(project, cpm, propProj, null);
+    return {
+      id, ok: locked.ok, engine: 'Local Engine', title: 'Lock SDPM Targets',
+      summary: locked.ok
+        ? `Proposed SDPM Target Lock: Baseline ${locked.baselineFinishWd} wd, Fixed Target ${locked.targetFinishWd} wd (${locked.provenance.baselineId}), Vd $${Math.round(life.spec.valuePerDay).toLocaleString('en-US')}/d.`
+        : `Target lock unavailable: ${locked.error || 'CPM failed'}.`,
+      valueMeta: targetMeta,
+      forkSpec: locked.ok ? {
+        name: `SDPM Target Lock (${locked.targetFinishWd} wd)`,
+        project: locked.project,
+        plan: null,
+        order: order || [],
+        wasLeveled: false,
+        valueMeta: targetMeta,
+      } : null,
+      sources: life.impact.rows.slice(0, 4).map(r => r.id),
+      changes: locked.ok ? [
+        { actId: locked.provenance.baselineId, name: 'Contract Baseline & F63 Target', change: `Baseline ${locked.baselineFinishWd} wd -> Target ${locked.targetFinishWd} wd` },
+      ] : [],
+      applyPlan: locked.ok ? {
+        kind: 'sdpm_targets',
+        label: `Lock SDPM Targets (${locked.targetFinishWd} wd)`,
+        project: locked.project,
+        baselineFinishWd: locked.baselineFinishWd,
+        targetFinishWd: locked.targetFinishWd,
+      } : null,
+    };
+  }
+
+  if (id === 'vbp-whatif') {
+    const baseBranch = life.opt.branches.find(b => b.id === 'B0_Baseline') || best;
+    const propMeta = computeProposalValueMeta(
+      baseBranch.project || project,
+      baseBranch.plan || cpm,
+      best.project || project,
+      best.plan || cpm,
+      { extraDirectCost: best.extraDirectCost }
+    );
+    return {
+      id, ok: true, engine: 'Local Engine', title: 'Maximize Value What-If',
+      summary: `Best branch ${best.label} (${best.engine}): Finish ${best.finishWd} wd, Joint V $${Math.round(best.eval.projections.joint.value).toLocaleString('en-US')} (dE[V] ${propMeta.deltaEV >= 0 ? '+' : ''}$${Math.round(propMeta.deltaEV).toLocaleString('en-US')}).`,
+      valueMeta: propMeta,
+      forkSpec: {
+        name: best.label,
+        project: cloneProject(best.project || project),
+        plan: best.plan || null,
+        order: best.order || order || [],
+        wasLeveled: best.engine !== 'cpm',
+        valueMeta: propMeta,
+      },
+      sources: best.drivers.slice(0, 5).map(d => d.id),
+      changes: life.opt.branches.map(b => ({ actId: b.id, name: b.label, change: `${b.finishWd} wd · dV ${b.diff.deltaV >= 0 ? '+' : ''}$${Math.round(b.diff.deltaV).toLocaleString('en-US')}` })),
+      applyPlan: {
+        kind: 'whatif_branch',
+        branchId: best.id,
+        label: best.label,
+        strategy: best.strategy,
+        engine: best.engine,
+        project: cloneProject(best.project || project),
+        plan: best.plan || null,
+        order: best.order || order || [],
+        crashEdit: best.crashEdit || null,
+        extraDirectCost: best.extraDirectCost || 0,
+      },
+    };
+  }
+
+  if (id === 'vbp-handover') {
+    return {
+      id, ok: true, engine: 'Local Engine', title: life.handoverDossier.title,
+      summary: life.handoverDossier.citations.map(c => `[${c.id}] ${c.text}`).join(' '),
+      valueMeta: noopValueMeta,
+      sources: life.impact.rows.slice(0, 4).map(r => r.id),
+      changes: life.handoverDossier.citations.map(c => ({ actId: `[${c.id}]`, name: c.source, change: c.text })),
+      applyPlan: null,
+    };
+  }
+
+  return {
+    id, ok: true, engine: 'Local Engine', title: 'Value & SDPM Lifecycle Check',
+    summary: `Joint V $${Math.round(life.evalNow.projections.joint.value).toLocaleString('en-US')} · ${'E[V]'} $${Math.round(life.dist.expectedV).toLocaleString('en-US')} · P(Hit Target) ${life.dist.pTarget}% · Buffer ${life.dist.bufferConsumedPct}% (${life.dist.bufferZone}).`,
+    valueMeta: noopValueMeta,
+    sources: life.impact.rows.slice(0, 5).map(r => r.id),
+    changes: life.stages.map(s => ({ actId: `S${s.num}`, name: s.label, change: `${s.badge} · ${s.summary}` })),
+    applyPlan: null,
+  };
+}
+
 export async function answerOfflineQuestion(q, ctx) {
   const lc = String(q || '').toLowerCase();
   if (/daily|day[- ]to[- ]day|48h|work[- ]?front|shorthand/.test(lc) && ctx && ctx.E) return runCadencePlaybook('cadence-daily', ctx);
   if (/weekly\s+(?:cadence|planner|scheduler|cut[- ]?off)/.test(lc) && ctx && ctx.E) return runCadencePlaybook('cadence-weekly', ctx);
   if (/monthly|eva\b|earned value|cut[- ]?off package/.test(lc) && ctx && ctx.E) return runCadencePlaybook('cadence-monthly', ctx);
+  if (/handover|closeout|entitlement|dossier/.test(lc)) return runSdpmValuePlaybook('vbp-handover', ctx);
+  if (/pdrag|drag|value.?critical/.test(lc)) return runSdpmValuePlaybook('vbp-pdrag', ctx);
+  if (/lock\s+target|sdpm\s+target|fix\s+target/.test(lc)) return runSdpmValuePlaybook('vbp-targets', ctx);
+  if (/tender|bid\s+reserve/.test(lc)) return runSdpmValuePlaybook('vbp-tender', ctx);
+  if (/npv|value|sdpm|fever|buffer|cod|rfsu/.test(lc)) return runSdpmValuePlaybook('vbp-whatif', ctx);
   if (/level|overload|resource|crew|crane/.test(lc)) return runSimplePlaybook('pb-level', ctx);
   if (/logic|dcma|dangling|check|audit|fix/.test(lc)) return runSimplePlaybook('pb-logic', ctx);
   if (/progress|status|data date|update/.test(lc)) return runSimplePlaybook('pb-prog', ctx);

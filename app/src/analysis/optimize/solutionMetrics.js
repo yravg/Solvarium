@@ -1,23 +1,14 @@
-// G32 Optimize screen: score one solution (O-06) and run the same scenarios over several plans of one project (D-10). Pure, deterministic,
-// no second solver: solutions come from agent/workflow/explore.js findSolutions and every one is replayed through plain airl(solutionProject, order).
-//
-//   metricsOf(project, res, cpm)                    -> { direct, idle, utilization, critical, ms, S }
-//   scoreSolution(project, levers, sol, meta)       -> the record solutionSet.js works on (meta: n, planId, planLabel, scenarioId, scenarioName, startDate)
-//   optimizeAcrossPlans(plans, scenarios, opts)     -> { records, errors }; plans [{ id, label, startDate, project }], scenarios [{ id, name, levers }]
-//   scoreTargeted(project, targeted, meta)          -> a record for a Targeted Optimization result ({ cuts, addedCost } from timecost/accel.js), or null
-//
-// direct / idle / utilization come from analysis/alice/costReport.js on the replayed plan (the explorer's labour pool is not a resource of the
-// project and is left out). Targeted record: the cuts are applied as duration edits (accel.js accelEdits), the cut plan is placed by the nominal solution of
-// explore.js, and its cost is that solution's cost plus the result's crash cost (addedCost; none when the result had no cost data). ASSUMED: "critical" = the share of activities with no total float in the resource-free CPM of the solution's own durations.
-import { airl, solveCPM } from '../../engine/engine.js';
+import { airl, makeOrder, solveCPM } from '../../engine/engine.js';
 import { findSolutions, solutionProject } from '../../agent/workflow/explore.js';
 import { LAB } from '../../agent/workflow/exploreDeep.js';
 import { costReport } from '../alice/costReport.js';
 import { solutionType } from './solutionSet.js';
 import { accelEdits } from '../timecost/accel.js';
+import { evaluateValueDistribution, computeActivityValueImpact } from '../value/valueFunction.js';
 
 const DAY = 86400000;
 const utcDay = (iso) => Math.round(Date.parse(iso + 'T00:00:00Z') / DAY);
+const baseRefCache = new WeakMap();
 
 export function metricsOf(project, res, cpm) {
   const rows = costReport(project, res).resources.filter(r => r.id !== LAB);
@@ -28,12 +19,59 @@ export function metricsOf(project, res, cpm) {
   return { direct, idle, utilization: held ? busy / held : 0, critical: acts.length && cpm && cpm.ok ? cpm.critical.size / acts.length : 0, ms, S };
 }
 
+function baseValueRef(project) {
+  let ref = baseRefCache.get(project);
+  if (ref) return ref;
+  const cpm = solveCPM(project);
+  const f222 = (project && project.ext && project.ext.F222) || {};
+  let baseFinish = (cpm && (cpm.makespanWd ?? cpm.makespan)) || 1;
+  let baseCost = 0;
+  if (cpm && cpm.ok) {
+    const ord = makeOrder(project, 'LST', 1, cpm);
+    const lst = airl(project, ord);
+    if (lst && lst.ok !== false) {
+      baseFinish = lst.makespanWd ?? lst.makespan ?? baseFinish;
+      const bm = metricsOf(project, lst, cpm);
+      baseCost = bm.direct + bm.idle;
+    }
+  }
+  const basePlan = { ...(cpm || {}), ok: true, makespan: baseFinish, makespanWd: baseFinish };
+  const dist = evaluateValueDistribution(project, basePlan, f222, { iterations: 80 });
+  ref = { baselineWd: dist.baselineWd, targetWd: dist.targetWd, baseCost };
+  baseRefCache.set(project, ref);
+  return ref;
+}
+
 export function scoreSolution(project, levers, sol, meta) {
-  const sp = solutionProject(project, levers, sol), res = airl(sp, sol.order), m = metricsOf(sp, res, solveCPM(sp));
+  const sp = solutionProject(project, levers, sol), res = airl(sp, sol.order), cpm = solveCPM(sp), m = metricsOf(sp, res, cpm);
   const endDay = utcDay(meta.startDate) + sol.calendarDays - 1;
+  const refProj = meta.refProject || project;
+  const ref = baseValueRef(refProj);
+  const f222 = (sp && sp.ext && sp.ext.F222) || (refProj && refProj.ext && refProj.ext.F222) || {};
+  const totalCost = (Number(sol.cost) || 0) + (Number(meta.addedCost) || 0);
+  const extraDirectCost = Math.max(0, totalCost - ref.baseCost);
+  const valSpec = { ...f222, baselineFinishWd: ref.baselineWd, targetFinishWd: ref.targetWd, extraDirectCost };
+  const planForVal = { ...res, ok: true, makespan: sol.finish, makespanWd: sol.finish, TF: (cpm && cpm.ok && cpm.TF) || {} };
+  const dist = evaluateValueDistribution(sp, planForVal, valSpec, { iterations: 80 });
+  const imp = computeActivityValueImpact(sp, planForVal, valSpec);
   return {
-    key: `${meta.planId}|${meta.scenarioId}|${meta.n}`, n: meta.n, planId: meta.planId, planLabel: meta.planLabel, scenarioId: meta.scenarioId, scenarioName: meta.scenarioName,
-    type: solutionType(sol), calendarDays: sol.calendarDays, finish: sol.finish, endDay, endDate: new Date(endDay * DAY).toISOString().slice(0, 10), cost: sol.cost, ...m, sol,
+    key: `${meta.planId}|${meta.scenarioId}|${meta.n}`,
+    n: meta.n,
+    planId: meta.planId,
+    planLabel: meta.planLabel,
+    scenarioId: meta.scenarioId,
+    scenarioName: meta.scenarioName,
+    type: solutionType(sol),
+    calendarDays: sol.calendarDays,
+    finish: sol.finish,
+    endDay,
+    endDate: new Date(endDay * DAY).toISOString().slice(0, 10),
+    cost: sol.cost,
+    expectedValue: dist.expectedV,
+    sdpmSuccessProb: dist.pTarget,
+    totalPDrag: imp.totalPDragWd,
+    ...m,
+    sol,
   };
 }
 
@@ -64,6 +102,12 @@ export function scoreTargeted(project, { cuts, addedCost }, meta) {
   const cut = { ...project, activities: project.activities.map(a => (after.has(a.id) ? { ...a, dur: after.get(a.id) } : a)) };
   const [sol] = findSolutions(cut, {}, { seed: 1, n: 1, budget: 60 });
   if (!sol) return null;
-  const r = scoreSolution(cut, {}, sol, { ...meta, scenarioId: 'targeted', scenarioName: meta.scenarioName ?? 'Targeted Optimization' });
+  const r = scoreSolution(cut, {}, sol, {
+    ...meta,
+    refProject: project,
+    addedCost: addedCost || 0,
+    scenarioId: 'targeted',
+    scenarioName: meta.scenarioName ?? 'Targeted Optimization',
+  });
   return { ...r, type: 'targeted', cost: r.cost + (addedCost || 0) };
 }

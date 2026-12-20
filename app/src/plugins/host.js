@@ -18,6 +18,7 @@ import { extOf as fieldsOf } from '../workspace/logic/userFields.js';
 import { simulate } from '../analysis/risk/mc.js';
 import { pct } from '../analysis/risk/sample.js';
 import { runHealth, dcmaHealthScore } from '../agent/dcma.js';
+import { evaluateProjectValue, evaluateValueDistribution, computeActivityValueImpact, optimizeValue, computeSdpmLifecycleState } from '../analysis/value/valueFunction.js';
 import { matchQuery } from '../agent/agent.js';
 import { TOOL_TIER } from '../agent/tiers.js';
 import { REPORTS_MENU, actOf } from '../workspace/logic/reportsMenu.js';
@@ -243,6 +244,32 @@ export function createHost(app, record, opts = {}) {
       return { iterations: n, seed, p50: wd(pct(sorted, 0.5)), p80: wd(pct(sorted, 0.8)), p90: wd(pct(sorted, 0.9)), deterministic: c.makespanWd };
     },
     'engine.dcma': () => { const p = P(), rows = runHealth(p, viewCpm()); return { score: dcmaHealthScore(rows), checks: rows.map(r => ({ id: r.id, name: r.title, pass: r.status === 'pass', value: r.metric ?? null, ids: [...(r.ids || [])] })) }; },
+    'value.evaluate': (o = {}) => {
+      const p = sched().read(), c = viewCpm(), f222 = (p.ext && p.ext.F222) || {};
+      const spec = { ...f222, ...(o && o.projection ? { projection: o.projection } : {}), ...(o && o.valuePerDay != null ? { valuePerDay: +o.valuePerDay } : {}) };
+      const dist = evaluateValueDistribution(p, c, spec, { iterations: (o && o.iterations) || 120, seed: (o && o.seed) ?? 20261218 });
+      const ev = evaluateProjectValue(p, c, { ...spec, baselineFinishWd: dist.baselineWd, targetFinishWd: dist.targetWd });
+      return { projection: ev.projection, finishWd: ev.finishWd, value: ev.value, projections: ev.projections, distribution: { expectedV: dist.expectedV, pTarget: dist.pTarget, bufferConsumedPct: dist.bufferConsumedPct, bufferZone: dist.bufferZone } };
+    },
+    'value.pdrag': (o = {}) => {
+      const p = sched().read(), c = viewCpm(), f222 = (p.ext && p.ext.F222) || {};
+      const spec = { ...f222, ...(o && o.valuePerDay != null ? { valuePerDay: +o.valuePerDay } : {}) };
+      const imp = computeActivityValueImpact(p, c, spec), hpd = Number(p.hoursPerDay) || 8;
+      const rows = imp.rows.filter(r => !(o && o.criticalOnly) || r.isValueCritical).map(r => ({ ...r, bufferHours: Math.round(r.bufferShareWd * hpd * 100) / 100 }));
+      return { valuePerDay: imp.valuePerDay, totalPDragWd: imp.totalPDragWd, totalDeltaV: imp.totalDeltaV, rows };
+    },
+    'value.whatifRank': (o = {}) => {
+      const p = sched().read(), c = viewCpm(), f222 = (p.ext && p.ext.F222) || {};
+      const spec = { ...f222, ...(o && o.seed != null ? { seed: +o.seed } : {}) };
+      const opt = optimizeValue(p, spec, { basePlan: c, schedules: (o && o.schedules) || 48 });
+      return { dryRun: !(o && o.dryRun === false), proposeOnly: true, bestId: opt.best.id, branches: opt.branches.map((b, i) => ({ rank: i + 1, id: b.id, label: b.label, finishWd: b.finishWd, jointValue: b.eval.projections.joint.value, deltaV: b.diff.deltaV, bars: b.diff.bars, drivers: b.drivers })) };
+    },
+    'sdpm.feverStatus': (o = {}) => {
+      const p = sched().read(), c = viewCpm(), f222 = (p.ext && p.ext.F222) || {};
+      const spec = { ...f222, ...(o && o.targetConfidence != null ? { targetConfidence: +o.targetConfidence } : {}) };
+      const life = computeSdpmLifecycleState(p, c, spec, { iterations: (o && o.iterations) || 120, seed: (o && o.seed) ?? 20261218 });
+      return { feverZone: life.dist.bufferZone, scopePct: life.evalNow.scopePct, bufferConsumedPct: life.dist.bufferConsumedPct, finishSuccessProb: life.dist.pTarget, expectedValue: life.dist.expectedV, feverPoints: life.feverPoints, milestones: life.milestones };
+    },
 
     'cmd.run': (name, args = [], o = {}) => {
       need(isStr(name), 'a command name'); need(Array.isArray(args), 'args is a list');

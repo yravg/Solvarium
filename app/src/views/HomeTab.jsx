@@ -35,6 +35,7 @@ import './home-cli.css';
 
 const HomeCliTerminal = React.lazy(() => import('./HomeCliTerminal.jsx')); // HOD-035 (board HM23): the terminal loads on the first switch to CLI Terminal
 const HomeThread = React.lazy(() => import('./HomeThread.jsx')); // home chat inline: the Assist message pieces load with the first thread
+const OfficialUpdatesShowcase = React.lazy(() => import('./OfficialUpdatesShowcase.jsx'));
 
 addStrings(home);
 // SolvaMods (home-hub MOD-001): the band strip and the From mods menu group load only once a mod is installed (plugins/boot.js sets app._xModsAny)
@@ -331,6 +332,7 @@ export default function HomeTab({ app, v }) {
       {thread || cli ? null : <>
         {msgs.length ? <p className="home-thr-resume"><button type="button" className="home-link" data-testid="home-thread-resume" onClick={() => setThreadOn(true)}>{tr('ws.hub.thread_resume', { n: msgs.length })}</button></p> : null}
         <HomeFirstLook app={app} />
+        <React.Suspense fallback={null}><OfficialUpdatesShowcase app={app} variant="home" onAskSkedy={(q) => { if (askRef.current) askRef.current(q); }} /></React.Suspense>
       </>}
       {down ? <p className="home-cmp-down" role="status" data-testid="home-cmp-down">{tr('ws.home.cmp_model_down', { model: v.agChat.model || v.agChat.value })}</p> : null}
       {thread || cli ? null : isDemoSandbox() ? <>

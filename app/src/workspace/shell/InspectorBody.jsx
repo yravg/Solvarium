@@ -15,7 +15,7 @@ import { DETAIL, nextDetail, codeRows, commitCode } from '../logic/inspectorDeta
 import ActivityComments from './ActivityComments.jsx'; // FEAT-21: the organisation's comments on this activity
 import AgentTab from '../../views/AgentTab.jsx';
 import DockAgent from '../../views/DockAgent.jsx';
-import { Card, DAY, DockProps, DockWhy, DockNotes, DockTags, DockExpect, DockLoading, peopleOf, cpmFacts, tagsOf } from './InspectorDock.jsx';
+import { Card, DAY, DockProps, DockWhy, DockNotes, DockTags, DockExpect, DockLoading, QuickVbpBody, peopleOf, cpmFacts, tagsOf } from './InspectorDock.jsx';
 import { DockFilters, DockDisplay } from './DockFilters.jsx';
 import { CURVE_NAMES, setCurve } from '../logic/curves.js';
 import { propsOf, applyProps, activityState } from '../logic/activityProps.js';
@@ -194,6 +194,8 @@ function Props({ app, id }) {
       {cline ? <div className="ws-ins-f" data-testid="insp-constraint"><span className="k">{tr('ws.insp.constraint')}</span><span className="v ro">{cline}</span></div> : null}
       {drv.length ? <div className="ws-ins-f" data-testid="insp-driving"><span className="k">{tr('ws.insp.driving_pred')}</span><span className="v ro">{drv.map((l, n) => <button type="button" key={l.id + ':' + n} className="aid" title={l.name} onClick={() => api.select([l.id])}>{l.id} {l.type}</button>)}</span></div> : null}
       {a.wbs ? <div className="ws-ins-f" data-testid="insp-wbs"><span className="k">{tr('ws.insp.wbs')}</span><span className="v ro">{a.wbs}</span></div> : null}
+      <div className="ws-ins-h">{tr('ws.dk.vbp_title')}</div>
+      <div data-testid="u04-vbp-card" data-feature="SDV19"><QuickVbpBody app={app} id={id} /></div>
       <div className="ws-ins-h">{tr('ws.insp.resources')}</div>
       <Res app={app} id={id} />
       <div className="ws-ins-h">{tr('ws.insp.links')}</div>
@@ -498,6 +500,13 @@ function NewUiInspectorProps({ app, id }) {
         <div className="cs-insp-sec-hd"><span>{tr('ws.cs.insp_progress')}</span></div>
         <div className="cs-insp-sec-body">
           <Status app={app} id={id} />
+        </div>
+      </div>
+
+      <div className="cs-insp-sec" data-testid="u04-vbp-card" data-feature="SDV19">
+        <div className="cs-insp-sec-hd"><span>{tr('ws.dk.vbp_title')}</span></div>
+        <div className="cs-insp-sec-body">
+          <QuickVbpBody app={app} id={id} />
         </div>
       </div>
 

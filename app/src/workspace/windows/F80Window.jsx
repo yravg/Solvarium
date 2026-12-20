@@ -21,10 +21,15 @@ import { normalizeLevers, normalizeExclusion, LEVER_KINDS } from '../logic/optSo
 import F80Methods from './F80Methods.jsx';
 import { evalTotal, critRows, resultGuards, measures } from '../logic/boardsOpt.js';
 import { runHealth, dcmaHealthScore } from '../../agent/dcma.js';
+import { evaluateProjectValue, evaluateValueDistribution, diffProjectValue, attributeValueDelta } from '../../analysis/value/valueFunction.js';
 import { addStrings } from '../../i18n/index.js';
 import boards from '../../i18n/ws/boards.json' with { type: 'json' };
+import plsStrings from '../../i18n/ws/pls.json' with { type: 'json' };
 
 addStrings(boards);
+addStrings(plsStrings);
+const fmtMoney = (n) => { const v = Number(n) || 0, s = v < 0 ? '-' : '', a = Math.abs(v); return a >= 1e6 ? `${s}$${(a / 1e6).toFixed(2)}M` : a >= 1e3 ? `${s}$${Math.round(a / 1e3)}k` : `${s}$${Math.round(a)}`; };
+const fmtSignedMoney = (n) => { const v = Number(n) || 0; return (v > 0 ? '+' : '') + fmtMoney(v); };
 const BUDGET_S = 1.5; // the run time before S13, wall clock: the result can differ between machines
 
 const when = (ms) => (ms ? new Date(ms).toISOString().slice(0, 16).replace('T', ' ') : '');
@@ -44,6 +49,8 @@ export default function F80Window({ api }) {
   const [bms, setBms] = React.useState(() => loadBookmarks());
   const [lev, setLev] = React.useState(null);
   const [busy, setBusy] = React.useState(false);
+  const [wfOpen, setWfOpen] = React.useState(true);
+  const [whyPair, setWhyPair] = React.useState({ base: '', alt: '' });
   const list = app.scenarios || [], sel = list.find(s => s.id === selId) || null;
   const live = app.project;
   const nameOf = (id) => (list.find(s => s.id === id) || {}).name || t('ws.pls.open_schedule');
@@ -162,6 +169,22 @@ export default function F80Window({ api }) {
   const cmpList = [{ name: t('ws.pls.open_schedule'), project: baseProj || live }, ...list.filter(s => chk['c:' + s.id]).map(s => ({ name: s.name, project: s.project }))];
   const rows = compareRows(cmpList, solveRow, (p) => { try { return E.computeCosts(withCal(p), planOf(p).res).total; } catch { return null; } });
   const unit = app.unit ? app.unit() : 'd';
+  const vbpBranches = list.length ? [{ id: 'open', name: t('ws.pls.open_schedule'), project: withCal(baseProj || live) }, ...list.map(s => ({ id: s.id, name: s.name, project: withCal(s.project) }))] : [];
+  const vbpAnchor = (() => {
+    if (!vbpBranches.length) return null;
+    const b0 = vbpBranches[0], r0 = planOf(b0.project).res, sp0 = app.span(r0);
+    const f222 = (live && live.ext && live.ext.F222) || {};
+    const d0 = evaluateValueDistribution(b0.project, { ...r0, ok: true, makespan: sp0, makespanWd: sp0 }, f222, { iterations: 80 });
+    return { ...f222, baselineFinishWd: d0.baselineWd, targetFinishWd: d0.targetWd };
+  })();
+  const scoreVbp = (proj, id) => {
+    const p = withCal(proj), r = planOf(p).res, sp = app.span(r);
+    const cpm = r && r.TF ? r : E.solveCPM(p);
+    const tf = r && r.TF ? r.TF : (id !== 'open' && cpm && cpm.TF ? cpm.TF : Object.fromEntries((p.activities || []).map(a => [a.id, Math.max(0, sp - (r && r.F && r.F[a.id] != null ? r.F[a.id] : sp))])));
+    const pl = { ...r, ok: true, makespan: sp, makespanWd: sp, TF: tf };
+    return { finish: sp, plan: pl, eval: evaluateProjectValue(p, pl, vbpAnchor || {}), dist: evaluateValueDistribution(p, pl, vbpAnchor || {}, { iterations: 80 }) };
+  };
+  const vbpRows = vbpBranches.map(b => ({ ...b, ...scoreVbp(b.project, b.id) }));
   // finish of every scenario on one axis, against the schedule on screen
   const openRow = solveRow(live), viz = [{ id: null, name: t('ws.pls.open_schedule'), ...openRow }, ...list.map(s => ({ id: s.id, name: s.name, ...solveRow(s.project) }))];
   const vizMax = Math.max(1, ...viz.map(v => v.makespan)), tone = (d) => (d > 0 ? '#A83F1C' : d < 0 ? '#2F6B4F' : '#6B6650');
@@ -308,11 +331,78 @@ export default function F80Window({ api }) {
             {rows.length > 1 ? (
               <Sec title={t('ws.pls.compare_title')}>
                 <table className="c4-tbl" data-testid="f80-compare">
-                  <thead><tr><th>{t('ws.pls.col_name')}</th><th>{t('ws.pls.col_finish')}</th><th>{t('ws.pls.col_delta')}</th><th>{t('ws.pls.col_cost')}</th></tr></thead>
-                  <tbody>{rows.map((r, i) => <tr key={i}><td>{r.name}</td><td>{r.finish} {unit}</td><td>{i ? (r.delta > 0 ? '+' : r.delta < 0 ? '−' : '') + Math.abs(r.delta) : ''}</td><td>{r.cost == null ? '—' : Math.round(r.cost).toLocaleString('en-GB')}</td></tr>)}</tbody>
+                  <thead><tr><th>{t('ws.pls.col_name')}</th><th>{t('ws.pls.col_finish')}</th><th>{t('ws.pls.col_delta')}</th><th>{t('ws.pls.col_cost')}</th><th>{t('ws.pls.col_ev')}</th><th>{t('ws.pls.col_dv')}</th><th>{t('ws.pls.col_ptarget')}</th><th>{t('ws.pls.col_buffer')}</th></tr></thead>
+                  <tbody>{rows.map((r, i) => {
+                    const sv = scoreVbp(cmpList[i].project, i ? 'sc' : 'open'), sv0 = scoreVbp(cmpList[0].project, 'open');
+                    return <tr key={i}><td>{r.name}</td><td>{r.finish} {unit}</td><td>{i ? (r.delta > 0 ? '+' : r.delta < 0 ? '−' : '') + Math.abs(r.delta) : ''}</td><td>{r.cost == null ? '—' : Math.round(r.cost).toLocaleString('en-GB')}</td><td>{fmtMoney(sv.dist.expectedV)}</td><td>{i ? fmtSignedMoney(sv.dist.expectedV - sv0.dist.expectedV) : '—'}</td><td>{sv.dist.pTarget + '%'}</td><td>{sv.dist.bufferConsumedPct + '%'}</td></tr>;
+                  })}</tbody>
                 </table>
               </Sec>
             ) : null}
+            {vbpRows.length >= 2 ? (() => {
+              const defBase = ticked.length === 2 ? ticked[0].id : 'open';
+              const defAlt = ticked.length === 2 ? ticked[1].id : (sel ? sel.id : vbpRows[1].id);
+              const baseRow = vbpRows.find(x => x.id === whyPair.base) || vbpRows.find(x => x.id === defBase) || vbpRows[0];
+              const altRow = vbpRows.find(x => x.id === whyPair.alt && x.id !== baseRow.id) || vbpRows.find(x => x.id === defAlt && x.id !== baseRow.id) || vbpRows.find(x => x.id !== baseRow.id) || vbpRows[1];
+              const wf = diffProjectValue(baseRow.eval, altRow.eval);
+              const wfMax = Math.max(1, ...wf.bars.map(b => Math.abs(b.delta)));
+              const drivers = attributeValueDelta(baseRow.project, baseRow.plan, altRow.plan, vbpAnchor || {});
+              return (
+                <Sec title={t('ws.pls.vbp_title', { n: vbpRows.length })} right={<Btn onClick={() => setWfOpen(o => !o)} aria-expanded={wfOpen} data-testid="f80-waterfall-toggle">{t(wfOpen ? 'ws.pls.wf_hide' : 'ws.pls.wf_show')}</Btn>}>
+                  <div data-testid="f80-value-studio" data-screen="S02" data-feature="SDV15">
+                    <table className="c4-tbl" data-testid="f80-value-table">
+                      <thead><tr><th>{t('ws.pls.col_name')}</th><th>{t('ws.pls.col_finish')}</th><th>{t('ws.pls.col_ev')}</th><th>{t('ws.pls.col_dv')}</th><th>{t('ws.pls.col_ptarget')}</th><th>{t('ws.pls.col_buffer')}</th></tr></thead>
+                      <tbody>{vbpRows.map((vr, idx) => (
+                        <tr key={vr.id} data-testid={'f80-vbp-row-' + vr.id}>
+                          <td>{vr.name}</td>
+                          <td>{vr.finish} {unit}</td>
+                          <td className="c4-mono">{fmtMoney(vr.dist.expectedV)}</td>
+                          <td className="c4-mono">{idx === 0 ? '—' : fmtSignedMoney(vr.dist.expectedV - vbpRows[0].dist.expectedV)}</td>
+                          <td className="c4-mono">{vr.dist.pTarget + '%'}</td>
+                          <td className="c4-mono">{vr.dist.bufferConsumedPct + '%'}</td>
+                        </tr>
+                      ))}</tbody>
+                    </table>
+                    <div className="c4-row" style={{ flexWrap: 'wrap', marginTop: 8 }}>
+                      <label className="c4-field">{t('ws.pls.why_base')} <select value={baseRow.id} onChange={e => setWhyPair(p => ({ ...p, base: e.target.value }))} data-testid="f80-why-base">{vbpRows.map(vr => <option key={vr.id} value={vr.id}>{vr.name}</option>)}</select></label>
+                      <label className="c4-field">{t('ws.pls.why_alt')} <select value={altRow.id} onChange={e => setWhyPair(p => ({ ...p, alt: e.target.value }))} data-testid="f80-why-alt">{vbpRows.filter(vr => vr.id !== baseRow.id).map(vr => <option key={vr.id} value={vr.id}>{vr.name}</option>)}</select></label>
+                    </div>
+                    {wfOpen ? (
+                      <div data-testid="f80-value-waterfall" style={{ marginTop: 8 }}>
+                        <div className="c4-note">{t('ws.pls.wf_head', { a: baseRow.name, b: altRow.name, dv: fmtSignedMoney(wf.deltaV) })}</div>
+                        {wf.bars.map(bar => (
+                          <div key={bar.key} data-testid={'f80-wf-bar-' + bar.key} style={{ display: 'grid', gridTemplateColumns: '180px 1fr 96px', gap: 8, alignItems: 'center', padding: '2px 0' }}>
+                            <span>{t('ws.pls.wf_' + bar.key)}</span>
+                            <span style={{ height: 10, borderRadius: 3, background: 'var(--track)', overflow: 'hidden' }}>
+                              <i style={{ display: 'block', height: '100%', width: (100 * Math.abs(bar.delta) / wfMax).toFixed(1) + '%', background: bar.delta > 0 ? 'var(--good-ink)' : bar.delta < 0 ? 'var(--bad-ink)' : 'var(--muted)' }} />
+                            </span>
+                            <span className="c4-mono" style={{ textAlign: 'right' }}>{fmtSignedMoney(bar.delta)}</span>
+                          </div>
+                        ))}
+                        <div className="c4-muted">{t('ws.pls.wf_reconciled', { base: fmtMoney(wf.baseV), sum: fmtSignedMoney(wf.sumBars), alt: fmtMoney(wf.altV) })}</div>
+                      </div>
+                    ) : null}
+                    <div data-testid="f80-why-dv" data-feature="SDV17" style={{ marginTop: 10 }}>
+                      <b>{t('ws.pls.why_title')}</b>
+                      {drivers.length ? (
+                        <table className="c4-tbl" data-testid="f80-why-table">
+                          <thead><tr><th>{t('ws.pls.why_col_act')}</th><th>{t('ws.pls.why_col_ddrag')}</th><th>{t('ws.pls.why_col_dci')}</th><th>{t('ws.pls.why_col_dpdrag')}</th><th>{t('ws.pls.why_col_dv')}</th></tr></thead>
+                          <tbody>{drivers.map(dr => (
+                            <tr key={dr.id} data-testid={'f80-why-row-' + dr.id}>
+                              <td>{dr.id} {dr.name}</td>
+                              <td className="c4-mono">{sgn(dr.deltaDragWd)}</td>
+                              <td className="c4-mono">{sgn(dr.deltaCi)}</td>
+                              <td className="c4-mono">{sgn(dr.deltaPDragWd)}</td>
+                              <td className="c4-mono">{fmtSignedMoney(dr.deltaV)}</td>
+                            </tr>
+                          ))}</tbody>
+                        </table>
+                      ) : <div className="c4-muted">{t('ws.pls.why_empty')}</div>}
+                    </div>
+                  </div>
+                </Sec>
+              );
+            })() : null}
             {two ? (
               <Sec title={t('ws.pls.two_title', { a: pair[0].name, b: pair[1].name })}>
                 <table className="c4-tbl" data-testid="f80-two-kpi">

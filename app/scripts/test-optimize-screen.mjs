@@ -17,10 +17,11 @@ const near = (a, b, m) => ok(Math.abs(a - b) < 1e-9, m + (Math.abs(a - b) < 1e-9
 console.log('axes');
 eq(DEFAULT_AXES, { x: 'calendarDays', y: 'cost' }, 'default: calendar days across, total cost up');
 const ch = axisChoices([{ id: 'M1', name: 'Handover' }]);
-eq(ch.x, ['calendarDays', 'workingDays', 'endDate', 'ms:M1'], 'horizontal choices end with one per milestone');
-eq(ch.y, ['cost', 'direct', 'idle'], 'vertical choices are the cost parts');
-const rec = { calendarDays: 63, finish: 45, endDay: 20523, cost: 418000, direct: 380000, idle: 38000, ms: { M1: 44 } };
-eq(['calendarDays', 'workingDays', 'endDate', 'ms:M1', 'cost', 'direct', 'idle'].map(k => axisValue(rec, k)), [63, 45, 20523, 44, 418000, 380000, 38000], 'axisValue reads each key');
+eq(ch.x, ['calendarDays', 'workingDays', 'endDate', 'expectedValue', 'sdpmSuccessProb', 'totalPDrag', 'ms:M1'], 'horizontal choices include VBP metrics and end with one per milestone');
+eq(ch.y, ['cost', 'direct', 'idle', 'expectedValue', 'sdpmSuccessProb', 'totalPDrag'], 'vertical choices include cost parts and VBP metrics');
+eq(ch.color, ['scenario', 'expectedValue', 'sdpmSuccessProb', 'totalPDrag'], 'colour choices include scenario and VBP metrics');
+const rec = { calendarDays: 63, finish: 45, endDay: 20523, cost: 418000, direct: 380000, idle: 38000, expectedValue: 11800000, sdpmSuccessProb: 78, totalPDrag: 9.5, ms: { M1: 44 } };
+eq(['calendarDays', 'workingDays', 'endDate', 'ms:M1', 'cost', 'direct', 'idle', 'expectedValue', 'sdpmSuccessProb', 'totalPDrag'].map(k => axisValue(rec, k)), [63, 45, 20523, 44, 418000, 380000, 38000, 11800000, 78, 9.5], 'axisValue reads each key');
 eq(axisValue(rec, 'ms:NOPE'), null, 'unknown milestone has no value');
 eq(normalizeAxes({ x: 'cost', y: 'cost' }, ch), DEFAULT_AXES, 'a cost on the horizontal axis is refused');
 eq(normalizeAxes({ x: 'ms:M1', y: 'idle' }, ch), { x: 'ms:M1', y: 'idle' }, 'a valid pair is kept');

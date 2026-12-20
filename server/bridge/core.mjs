@@ -112,7 +112,7 @@ export function auditLine(file, tool, args, status) {
 export function createBridge(tools, opts = {}) {
   const byName = new Map();
   for (const t of tools) {
-    if (!/^solv\.[a-z]+(\.[a-z]+){1,2}$/.test(t.name)) throw new Error('tool name ' + t.name + ' is not solv.<noun>.<verb>');
+    if (!/^solv\.[a-z]+(\.[a-z]+(?:_[a-z]+)*){1,2}$/.test(t.name)) throw new Error('tool name ' + t.name + ' is not solv.<noun>.<verb>');
     if (byName.has(t.name)) throw new Error('tool ' + t.name + ' registered twice');
     byName.set(t.name, t);
   }

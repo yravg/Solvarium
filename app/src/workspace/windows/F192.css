@@ -28,6 +28,9 @@
 .opt-circle.on { stroke: var(--text); stroke-width: 3; }
 .opt-circle.open { stroke: var(--accent); stroke-width: 3; }
 .opt-dot:focus-visible .opt-circle { stroke: var(--accent); stroke-width: 3; }
+.opt-pareto-line { stroke: var(--good-ink); stroke-width: 1.5; stroke-dasharray: 4 3; opacity: .75; pointer-events: none; }
+.opt-pareto-ring { fill: none; stroke: var(--good-ink); stroke-width: 2; stroke-dasharray: 3 2; pointer-events: none; }
+.opt-pareto-pill { color: var(--good-ink); background: var(--good-soft); border: 1px solid var(--good-line); border-radius: 999px; padding: 1px 7px; }
 .opt-num { fill: var(--on-accent); font-size: 12px; font-weight: 600; pointer-events: none; stroke: var(--text); stroke-opacity: .5; stroke-width: 2px; paint-order: stroke; }
 .opt-star { fill: var(--warn); font-size: 13px; pointer-events: none; }
 .opt-pop, .opt-cmp { background: var(--surface); border: 1px solid var(--line-2); border-radius: 6px; padding: 10px; box-shadow: var(--shadow-pop); }

@@ -5,6 +5,7 @@
 // cannot rebuild, a refusal (progress, constraints, LOE, ...) or any error. lastEngine / lastFallbackReason say which ran.
 // The WASM result has solveCPM's shape and key order, field for field (scripts/test-engine-wasm.mjs).
 import { solveCPM, makeCalendarWithExceptions, createOptimizer, isFastProject, airl } from './engine.js';
+import { solveRcpspRlJs } from './rcpspRl.js';
 import { spiderFloatSet, spiderSummary, spiderExportFields, wbsSummaries } from '../analysis/parity/spiderFloats.js';
 import { mainWbsCode } from '../workspace/logic/wbsCodes.js';
 
@@ -253,6 +254,10 @@ export const engineApi = {
     const airlFallback = (reason) => {
       this.lastEngine = 'js';
       this.lastFallbackReason = reason;
+      if (reqEngine === 'rcpsp-rl' && !hasCalNonWork && !hasSpecialAct) {
+        const rlOut = solveRcpspRlJs(project, { schedules, seed });
+        if (rlOut && rlOut.ok) return { ...rlOut, reason: `${rlOut.reason} (${reason})` };
+      }
       const c = solveCPM(project);
       if (!c || c.ok === false) return { ok: false, error: (c && c.error) || 'CPM failed' };
       const order = [...c.order].sort((a, b) => (c.LF[a] ?? 0) - (c.LF[b] ?? 0));

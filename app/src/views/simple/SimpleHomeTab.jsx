@@ -8,8 +8,10 @@ import {
   createPlanFromWizard,
 } from '../../data/simpleBlueprints.js';
 import { L } from './simpleLabels.js';
+import OfficialUpdatesShowcase from '../OfficialUpdatesShowcase.jsx';
 
 export default function SimpleHomeTab({
+  app,
   schedule,
   snapshots,
   initialWizardBlueprint,
@@ -73,6 +75,7 @@ export default function SimpleHomeTab({
 
   return (
     <div className="smw-scroll" data-screen="S07" data-testid="smw-home-tab" data-feature="SMW37">
+      <OfficialUpdatesShowcase app={app} variant="simple" onAskSkedy={onAskSkedy} />
       <div className="smw-card" data-feature="SMW37">
         <div className="smw-home-hd">
           <div>

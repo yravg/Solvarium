@@ -45,7 +45,7 @@ try {
     ok(committed && committed.bridgeVersion === now.bridgeVersion && committed.tools.length === now.tools.length && !drift.length, 'bridge.manifest.json matches the tools (on a change: bump since / bridgeVersion, then node server/bridge/solv.mjs manifest --write)' + (drift.length ? ' — drift: ' + drift.join(', ') : ''));
     ok(await code(() => call('solv.nope.tool', {})) === 'unknown_tool' && await code(() => call('solv.schedule.cpm', { project: 'x' })) === 'invalid_input' && await code(() => call('solv.schedule.cpm', { project: 'p-00000000' })) === 'not_found', 'errors: unknown_tool, invalid_input, not_found');
     const lines = readFileSync(log, 'utf8').trim().split('\n');
-    ok(lines.length >= 3 && lines.every(l => /^\d{4}-\d{2}-\d{2}T\S+Z solv\.[a-z]+(\.[a-z]+){1,2} [0-9a-f]{12} (ok|invalid_input|forbidden|not_found|unknown_tool|unavailable|quota_exceeded)$/.test(l)), 'audit: one line per call, <iso> <tool> <sha12> <status>');
+    ok(lines.length >= 3 && lines.every(l => /^\d{4}-\d{2}-\d{2}T\S+Z solv\.[a-z]+(\.[a-z]+(?:_[a-z]+)*){1,2} [0-9a-f]{12} (ok|invalid_input|forbidden|not_found|unknown_tool|unavailable|quota_exceeded)$/.test(l)), 'audit: one line per call, <iso> <tool> <sha12> <status>');
   }
 
   console.log('— security —');

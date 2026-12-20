@@ -11,8 +11,9 @@ import { catalogTools } from './catalog.mjs';
 import { p6CrudTools } from './p6CrudTools.mjs';
 import { changesApplyTools } from './changesApply.mjs';
 import { playbookTools } from './playbooks.mjs';
+import { valueTools } from './value.mjs';
 
-export const TOOLS = [...projectTools, ...scheduleTools, ...changeTools, ...p6CrudTools, ...changesApplyTools, ...playbookTools, ...scenarioTools, ...extensionTools, ...cpaTools, ...dashTools, ...schedgenTools, ...planTools, ...catalogTools, ...miscTools];
+export const TOOLS = [...projectTools, ...scheduleTools, ...changeTools, ...p6CrudTools, ...changesApplyTools, ...playbookTools, ...valueTools, ...scenarioTools, ...extensionTools, ...cpaTools, ...dashTools, ...schedgenTools, ...planTools, ...catalogTools, ...miscTools];
 export const solvBridge = (opts = {}) => createBridge(TOOLS, opts);
 /** The caller context from the environment: writes only with SOLV_BRIDGE_WRITE=1 (no solv.* tool writes outside the workspace yet). */
 export const localCtx = (env = process.env) => ({ write: env.SOLV_BRIDGE_WRITE === '1', remote: false });

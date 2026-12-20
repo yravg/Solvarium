@@ -2,11 +2,23 @@ import React, { useState } from 'react';
 import { SIMPLE_PLAYBOOKS, CADENCE_PLAYBOOKS } from '../../agent/simplePlaybooks.js';
 import { L } from './simpleLabels.js';
 
+const fmtSignedVal = (n, suffix = '') => {
+  const v = Number(n) || 0;
+  const rounded = Math.round(v * 100) / 100;
+  return `${rounded > 0 ? '+' : ''}${rounded}${suffix}`;
+};
+
+const fmtSignedUsd = (n) => {
+  const v = Math.round(Number(n) || 0);
+  const sign = v > 0 ? '+' : (v < 0 ? '-' : '');
+  return `${sign}$${Math.abs(v).toLocaleString('en-US')}`;
+};
+
 export default function SimpleChatPane({
   width, collapsed, onToggleCollapse, onResizeStart,
   messages, busy, holdAgent, onTakeOver, onHandBack,
   onRunPlaybook, onRunCadence, onSendQuestion, onApplyProposal, onUndoProposal,
-  onPreviewDiff, onOpenSources,
+  onForkWhatIf, onPreviewDiff, onOpenSources,
 }) {
   const [input, setInput] = useState('');
 
@@ -82,6 +94,16 @@ export default function SimpleChatPane({
                       <span>{L.lblAff} <b>{m.proposal.metrics.affected}</b></span>
                     </div>
                   ) : null}
+                  {m.proposal.valueMeta ? (
+                    <div className="smw-prop-row" data-testid="smw-value-strip" data-feature="SDV20">
+                      <span data-testid="smw-val-dfinish">{L.lblDeltaFin} <b>{fmtSignedVal(m.proposal.valueMeta.deltaFinishWd, ' wd')}</b></span>
+                      <span data-testid="smw-val-dev">{L.lblDeltaEV} <b>{fmtSignedUsd(m.proposal.valueMeta.deltaEV ?? m.proposal.valueMeta.deltaV)}</b></span>
+                      <span data-testid="smw-val-dptarget">{L.lblDeltaPTgt} <b>{fmtSignedVal(m.proposal.valueMeta.deltaPTarget, '%')}</b></span>
+                      <span data-testid="smw-val-dbuffer">{L.lblDeltaBuf} <b>{fmtSignedVal(m.proposal.valueMeta.deltaBufferPct, '%')}</b></span>
+                      <span>{L.lblPDrag} <b>{m.proposal.valueMeta.topPDrag}</b></span>
+                      <span className={'smw-pill ' + (m.proposal.valueMeta.zone === 'creation' ? 'ok' : 'acc')}>{m.proposal.valueMeta.zone}</span>
+                    </div>
+                  ) : null}
                   {m.proposal.changes && m.proposal.changes.length > 0 ? (
                     <ul className="smw-prop-list">
                       {m.proposal.changes.slice(0, 5).map((c, idx) => (
@@ -92,6 +114,9 @@ export default function SimpleChatPane({
                   <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap' }}>
                     {m.proposal.applyPlan && m.proposal.applyPlan.kind === 'level' ? (
                       <button type="button" className="smw-btn sm" data-testid="smw-prop-preview" onClick={() => onPreviewDiff(m.proposal.applyPlan)}>{L.prevDiff}</button>
+                    ) : null}
+                    {m.proposal.applyPlan && onForkWhatIf ? (
+                      <button type="button" className="smw-btn sm" data-testid="smw-prop-fork" data-feature="SDV21" onClick={() => onForkWhatIf(m.id, m.proposal)}>{L.forkWhatIf}</button>
                     ) : null}
                     {m.proposal.applyPlan && m.status !== 'applied' ? (
                       <button type="button" className="smw-btn pri sm" data-testid="smw-prop-apply" onClick={() => onApplyProposal(m.id, m.proposal.applyPlan)}>{L.apply}</button>

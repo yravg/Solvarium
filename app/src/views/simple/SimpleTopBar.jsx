@@ -7,6 +7,8 @@ import { openHelp } from '../../help/open.js';
 import { openGlossaryDrawer } from '../../help/plannerGlossaryCore.js';
 import { GUIDED_TOURS, tourTitle, tourSubtitle } from '../../onboarding/guidedTours.js';
 import { reopenPlannerWelcome, setChecklistOpen, startGuidedTour } from '../../onboarding/plannerOnboarding.js';
+import { useUnseen } from '../../onboarding/UpdatesTour.jsx';
+import OfficialUpdatesShowcase from '../OfficialUpdatesShowcase.jsx';
 
 export default function SimpleTopBar({
   app, kpis, projectName, engineLabel, snapshots,
@@ -15,6 +17,7 @@ export default function SimpleTopBar({
   onUndo, onRedo, undoCount, redoCount, onToast, onWorkflowJump, onOpenHome,
 }) {
   useLocale();
+  const unseen = useUnseen();
   const [pop, setPop] = useState(null);
   const [popPos, setPopPos] = useState({ top: 46, left: 12 });
   const [renaming, setRenaming] = useState(false);
@@ -110,6 +113,16 @@ export default function SimpleTopBar({
           </button>
           <button type="button" className="smw-btn" data-testid="smw-redo-btn" data-feature="SMW06" disabled={redoCount <= 0} onClick={onRedo} title={L.redoTip}>
             {redoCount > 0 ? `${L.redo} (${redoCount})` : L.redo}
+          </button>
+          <button
+            type="button"
+            className={'smw-btn' + (pop === 'wn' ? ' on' : '') + (unseen > 0 ? ' pri' : '')}
+            data-testid="smw-whatsnew-btn"
+            title={unseen > 0 ? tr('ws.wn.hdr_btn_tip', { n: unseen }) : tr('ws.wn.hdr_btn_tip_clean')}
+            aria-expanded={pop === 'wn' ? 'true' : 'false'}
+            onClick={(e) => togglePop('wn', e)}
+          >
+            {unseen > 0 ? `${L.whatsNewBtn} (${unseen})` : L.whatsNewBtn}
           </button>
           <button
             type="button"
@@ -238,6 +251,16 @@ export default function SimpleTopBar({
             <button type="button" className="smw-btn sm" onClick={() => { onClearBaseline(); setPop(null); onToast(L.blClearedMsg); }}>{L.clear}</button>
             <button type="button" className="smw-btn sm" style={{ marginLeft: 'auto' }} onClick={() => setPop(null)}>{L.close}</button>
           </div>
+        </div>
+      ) : null}
+
+      {pop === 'wn' ? (
+        <div
+          className="smw-pop"
+          style={{ top: popPos.top, left: Math.max(8, Math.min(window.innerWidth - 436, popPos.left)), width: 420, maxWidth: 'calc(100vw - 24px)', maxHeight: 'calc(100vh - 76px)', overflowY: 'auto' }}
+          data-testid="smw-whatsnew-pop"
+        >
+          <OfficialUpdatesShowcase app={app} variant="popover" onDone={() => setPop(null)} />
         </div>
       ) : null}
 

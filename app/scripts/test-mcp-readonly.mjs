@@ -85,7 +85,7 @@ console.log('— read-only tools do not change the workspace —');
   const junk = Buffer.from('not-a-workbook').toString('base64');
   const plan = { start: '2027-01-04', tasks: [{ id: 'A', duration: 2 }, { id: 'B', duration: 1, depends: ['A'] }] };
   const argsFor = (name) => {
-    if (name === 'solv.project.get' || name === 'solv.schedule.cpm' || name === 'solv.schedule.level' || name === 'solv.schedule.drag' || name === 'solv.schedule.health' || name === 'solv.chart.items' || name === 'solv.templates.list' || name === 'solv.gen.evaluate') return { project: imp.id };
+    if (name === 'solv.project.get' || name === 'solv.schedule.cpm' || name === 'solv.schedule.level' || name === 'solv.schedule.drag' || name === 'solv.schedule.health' || name === 'solv.chart.items' || name === 'solv.templates.list' || name === 'solv.gen.evaluate' || name === 'solv.value.evaluate' || name === 'solv.value.pdrag' || name === 'solv.sdpm.fever_status') return { project: imp.id };
     if (name === 'solv.schedule.compare') return { a: imp.id, b: imp.id };
     if (name === 'solv.risk.montecarlo') return { project: imp.id, iterations: 100, seed: 1 };
     if (name === 'solv.changeset.validate') return { project: imp.id, changes: [{ activity: act, field: 'duration', op: 'set', value: 3 }] };
