@@ -17,6 +17,7 @@ import { materialsReadable } from '../src/workspace/logic/materials.js';
 import { materialActRows, MAT_GREEN } from '../src/analysis/gantt/actSubRows.js';
 import { lockOf } from '../src/workspace/logic/editions.js';
 import { acwpPanel, PALETTE_KEYS, PALETTE_DEFAULT, spiderPresetOf, spiderSourceOf, legendSchemeOf, paletteOf, compareHex, paletteLayers, paperContrast, LOW_CONTRAST, canApplySpider, spiderKnown, applySpider, lowContrastKeys, rgbToHex } from '../src/workspace/logic/ganttPanes.js';
+import { showBarLabels, labelRowsPerCell, resolvedLabelPos, rowHeightFor } from '../src/analysis/gantt/colors.js';
 
 let n = 0; const ok = (c, m) => { assert.ok(c, m); n++; };
 const eq = (a, b, m) => { assert.deepEqual(a, b, m); n++; };
@@ -241,6 +242,27 @@ console.log('G-06 phase comments');
   ok(/disabled=\{k === 'phase' && !phases\.length\}/.test(w) && /f74-com-foot/.test(w) && /oldServerRefusal/.test(w), 'Team: phase option off without a WBS, footer, older-server sentence');
   ok(/f74-com-err/.test(w) && /f74-com-sub/.test(w) && /f74-live-note/.test(w) && /post_help/.test(w), 'Team: inline older-server alert, Comments caption, push-dropped note, Post helper');
   ok(['com_sub', 'post_help', 'live_off_note', 'live_on', 'live_off', 'none'].every(k => pl3cStr.en['ws.pl3c.' + k] && pl3cStr.id['ws.pl3c.' + k]), 'the G-06 state texts exist in English and Indonesian');
+}
+
+console.log('Labels >60 / Above / gs.highlightOver');
+{
+  ok(showBarLabels({ labelFields: ['name'] }), 'name-only labels still requested');
+  ok(showBarLabels({ labelFields: ['name'] }) === true, 'nAct is not an argument: 69-activity projects keep Name labels');
+  ok(!showBarLabels({ labelFields: [] }) && !showBarLabels({}), 'empty labelFields means no labels');
+  eq(resolvedLabelPos({ labelPos: 'above', rowsPerCell: 1 }), 'above', 'Above is not rewritten to Beside at 1 row');
+  eq(resolvedLabelPos({ labelPos: 'inside' }), 'inside', 'Inside stays Inside');
+  eq(resolvedLabelPos({ labelPos: 'beside' }), 'beside', 'Beside stays Beside');
+  eq(labelRowsPerCell({ labelPos: 'above', rowsPerCell: 1 }), 2, 'Above at 1 row-per-cell gets a second line of height');
+  eq(labelRowsPerCell({ labelPos: 'beside', rowsPerCell: 1 }), 1, 'Beside at 1 row stays 1');
+  ok(rowHeightFor(24, 2) > rowHeightFor(24, 1), 'the extra row is taller');
+  const gv = read('state/ganttView.js');
+  ok(!/nAct <= 60 \|\| gs\.rowsPerCell/.test(gv), 'ganttView no longer hides name-only labels past 60 activities');
+  ok(!/labelPos === 'above' && gs\.rowsPerCell < 2/.test(gv), 'ganttView no longer coerces Above to Beside');
+  ok(/showBarLabels\(gs\)/.test(gv) && /resolvedLabelPos\(gs\)/.test(gv) && /labelRowsPerCell\(gs\)/.test(gv), 'ganttView uses the shared label helpers');
+  const en = JSON.parse(read('i18n/en.json')), id = JSON.parse(read('i18n/id.json'));
+  ok(en['gs.highlightOver'] && en['gs.highlightOver'] !== 'gs.highlightOver', 'en gs.highlightOver is a sentence');
+  ok(id['gs.highlightOver'] && id['gs.highlightOver'] !== 'gs.highlightOver', 'id gs.highlightOver is a sentence');
+  ok(/Highlight overload/.test(en['gs.highlightOver']), 'EN names overloads');
 }
 
 console.log(n + ' checks');

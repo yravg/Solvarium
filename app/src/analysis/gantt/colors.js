@@ -98,6 +98,15 @@ export const labelText = (fields, v) => fields.map(f => fieldText(f, v)).filter(
 export const tooltipText = (fields, v) => fields.map(f => (FIELD_LABEL[f] || f) + ': ' + fieldText(f, v)).filter(l => !/: $/.test(l)).join(' · ');
 /** Row height for rows-per-cell (1-3): labels above the bar need the extra rows. */
 export const rowHeightFor = (base, rowsPerCell) => base + (Math.max(1, Math.min(3, rowsPerCell | 0)) - 1) * Math.round(base * 0.7);
+/** Draw bar labels whenever the layout asked for any field — do not hide Name-only labels past 60 activities. */
+export const showBarLabels = (gs) => Array.isArray(gs && gs.labelFields) && gs.labelFields.length > 0;
+/** Above needs a second line; bump rows-per-cell so the Labels pill is not a no-op at 1 row. */
+export const labelRowsPerCell = (gs) => {
+  const r = Math.max(1, Math.min(3, (gs && gs.rowsPerCell) | 0));
+  return (gs && gs.labelPos === 'above') ? Math.max(2, r) : r;
+};
+/** Keep Above/Inside; anything else is Beside. Never rewrite Above to Beside. */
+export const resolvedLabelPos = (gs) => (gs && (gs.labelPos === 'above' || gs.labelPos === 'inside') ? gs.labelPos : 'beside');
 /** Label anchor within the row: beside (right of bar), above (upper line), inside (bar). */
 export function labelBox(pos, x, w, rowH, barTop, barH, fs) {
   if (pos === 'above') return { left: x, top: Math.max(0, barTop - fs - 3), inside: false };

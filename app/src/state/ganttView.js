@@ -21,7 +21,7 @@ import { getPanels } from '../workspace/logic/panels.js';
 import { pauseGapsDays, pieceGapsDays, stageRows } from '../workspace/logic/interruptions.js';
 import { interruptGeometry, interruptItems, interruptionsAvailable, stageCheck } from '../analysis/gantt/interrupt.js';
 import { cancelledBar, branchCaption } from '../workspace/logic/ganttBranch.js';
-import { ruleFor, colorOf, fieldValue, groupSegments, labelText, tooltipText, rowHeightFor, labelBox } from '../analysis/gantt/colors.js';
+import { ruleFor, colorOf, fieldValue, groupSegments, labelText, tooltipText, rowHeightFor, labelBox, showBarLabels, labelRowsPerCell, resolvedLabelPos } from '../analysis/gantt/colors.js';
 import { filterActivities, groupKeyOf, blockKeys, groupVisibility, openEndSets, OPEN_LABEL } from '../analysis/gantt/filters.js';
 import { bandTree, bandLabel, bandColor, classicWbsBand, dateIntervalBandTree } from '../analysis/gantt/groupSort.js';
 import { layColumns, layCellsOf, rollCells, activityRowPx, rowChrome } from '../workspace/p6bp/layouts.js';
@@ -169,7 +169,8 @@ export const ganttViewActions = {
       const denseK = getPanels().get('header').density === 'compact' ? 0.82 : 1; // U10 density: compact rows
       const crk = critKind(); // F56: hatched / outline on critical bars
       const baseRowH = p6Classic && !gt.rowH ? 24 : activityRowPx(gt.rowH, userPref('density', 'auto'), nAct, denseK);
-      const rowH = rowHeightFor(baseRowH, gs.rowsPerCell);
+      const labelRows = labelRowsPerCell(gs);
+      const rowH = rowHeightFor(baseRowH, labelRows);
       const fsN = nAct <= 45 ? 11.5 : nAct <= 80 ? 10.5 : 9.5;
       const headerH = 46, sumH = p6Classic ? 24 : 30;
       // header tiers (SPG-03): year / quarter / month / week / day / hour, project-relative numbering optional
@@ -193,8 +194,8 @@ export const ganttViewActions = {
       const months = tiers.top, t2 = tiers.bottom, vlines = tiers.vlines.slice();
       const bands = gs.shadeNonWork ? nonWorkBands(calShade, tierWin, ppd) : [];
       const chrome = rowChrome(baseRowH), barH = p6Classic ? 11 : chrome.barH;
-      const yPad = (p6Classic ? 3 : chrome.yPad) + (gs.rowsPerCell > 1 ? rowH - baseRowH : 0);
-      const showLbl = nAct <= 60 || gs.rowsPerCell > 1 || gs.labelFields.join() !== 'name';
+      const yPad = (p6Classic ? 3 : chrome.yPad) + (labelRows > 1 ? rowH - baseRowH : 0);
+      const showLbl = showBarLabels(gs);
       const hasWbs = p.activities.some(a => a.wbs);
       const useWbs = gs.structure !== 'wbs' ? true : hasWbs && gt.wbs !== false;
       const collapsed = gt.collapsed || {}, blockOf = gs.structure === 'block' ? blockKeys(p) : null; // blockOf: site canvas blocks as row bands (G36 C-08)
@@ -294,7 +295,7 @@ export const ganttViewActions = {
           ls: bl.LS && bl.LS[a.id] !== undefined ? this.fmtDate(bl.LS[a.id]) + ' → ' + this.fmtDate(Math.max(bl.LS[a.id], bl.LF[a.id] - 1)) : '' };
         fvs.set(a.id, fv);
         const lblTxt = showLbl && placed ? labelText(gs.labelFields, fv) : '';
-        const pos = gs.labelPos === 'above' && gs.rowsPerCell < 2 ? 'beside' : gs.labelPos;
+        const pos = resolvedLabelPos(gs);
         const lb = labelBox(pos, x, w, rowH, yPad, barH, fsN - 1.5);
         const tailEnd = tail && !tail.neg ? tail.w : 0;
         const lblLeft = isMs && pos === 'beside' ? x + 9 : pos === 'beside' ? x + w + tailEnd + 7 : lb.left;

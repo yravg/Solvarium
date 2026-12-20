@@ -4162,6 +4162,7 @@
   "gs.hb.month": "Month",
   "gs.histAvail": "Availability line",
   "gs.histCentre": "Add resource-centre total",
+  "gs.highlightOver": "Highlight overloads",
   "gs.panelRes": "Workload of",
   "gs.panelResFirst": "First resource",
   "gs.pnote.cost": "cost not set up (F42)",
