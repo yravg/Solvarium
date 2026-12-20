@@ -144,7 +144,7 @@ export function solveRcpspRlJs(project, opts = {}) {
   const m = acts.length, k = resList.length;
   if (!m) return { ok: false, error: 'no activities' };
   const seed = Number.isInteger(opts.seed) ? (opts.seed >>> 0) : 12;
-  const budget = Math.min(200000, Math.max(4, Math.round(+(opts.schedules ?? 400) || 400)));
+  const budget = Math.min(200000, Math.max(1, Math.round(+(opts.schedules ?? 400) || 400)));
   const idIdx = new Map(acts.map((a, i) => [a.id, i]));
   const resIdx = new Map(resList.map((r, i) => [r.id, i]));
   const cap = Int32Array.from(resList, r => Math.max(0, r.cap | 0));
@@ -175,8 +175,12 @@ export function solveRcpspRlJs(project, opts = {}) {
       rcLb = Math.max(rcLb, Math.ceil(work / cap[r]));
     }
   }
-  const totalSucc = new Float64Array(m), rpw = new Float64Array(m);
+  const totalSucc = new Float64Array(m), rpw = new Float64Array(m), cpTail = new Float64Array(m);
+  const lfArr = Float64Array.from({ length: m }, (_, i) => cpm.LF[acts[i].id] ?? cpLb);
+  const esArr = Float64Array.from({ length: m }, (_, i) => cpm.ES[acts[i].id] ?? 0);
+  const lsArr = Float64Array.from({ length: m }, (_, i) => cpm.LS[acts[i].id] ?? 0);
   for (let i = 0; i < m; i++) {
+    cpTail[i] = Math.max(0, cpLb - lfArr[i]);
     const seen = new Uint8Array(m);
     const st = [...succs[i]];
     let cnt = 0, pw = dur[i];
@@ -216,8 +220,8 @@ export function solveRcpspRlJs(project, opts = {}) {
       }
       meanReq /= k;
     }
-    const es = cpm.ES[a.id] ?? 0, ls = cpm.LS[a.id] ?? 0, lf = cpm.LF[a.id] ?? cpLb, tf = Math.max(0, cpm.TF[a.id] ?? 0);
-    return Float64Array.of(dur[i] / maxDur, es / cpLb, ls / cpLb, lf / cpLb, Math.min(1, tf / cpLb), totalSucc[i] / maxSucc, succs[i].length / maxDsucc, rpw[i] / maxRpw, meanReq, wReq);
+    const tf = Math.max(0, cpm.TF[a.id] ?? 0);
+    return Float64Array.of(dur[i] / maxDur, esArr[i] / cpLb, lsArr[i] / cpLb, lfArr[i] / cpLb, Math.min(1, tf / cpLb), totalSucc[i] / maxSucc, succs[i].length / maxDsucc, rpw[i] / maxRpw, meanReq, wReq);
   });
   let sumDur = 2;
   for (let i = 0; i < m; i++) sumDur += dur[i];
@@ -278,32 +282,50 @@ export function solveRcpspRlJs(project, opts = {}) {
     }
     return out;
   };
-  const applyFbi = (starts, rawMk) => {
+  const orderFromStarts = (starts) => {
+    const ranks = Float64Array.from({ length: m }, (_, i) => starts[i] * 1e6 + lfArr[i] * 1e2 + i * 1e-3);
+    return topoSortByRank(ranks, false);
+  };
+  const applyFbiBounded = (starts, rawMk, maxPasses, remBudget, jitterRnd) => {
     let bestS = starts, bestMk = rawMk, extra = 0;
     const idx = Array.from({ length: m }, (_, i) => i);
     const ranks = new Int32Array(m);
-    let bestOrder = topoSortByRank(starts, false);
-    for (let it = 0; it < 2; it++) {
-      idx.sort((a, b) => (bestS[b] + dur[b]) - (bestS[a] + dur[a]));
+    let bestOrder = orderFromStarts(starts);
+    for (let it = 0; it < maxPasses; it++) {
+      if (extra + 2 > remBudget) break;
+      if (jitterRnd) {
+        const tie = Float64Array.from({ length: m }, () => jitterRnd());
+        idx.sort((a, b) => ((bestS[b] + dur[b]) - (bestS[a] + dur[a])) || (tie[a] - tie[b]));
+      } else {
+        idx.sort((a, b) => (bestS[b] + dur[b]) - (bestS[a] + dur[a]));
+      }
       idx.forEach((u, p) => { ranks[u] = p; });
       const bOrd = topoSortByRank(ranks, true);
       const bRes = decodeOrder(bOrd, true);
       extra++;
       const rStart = Int32Array.from({ length: m }, (_, i) => bRes.mk - bRes.st[i] - dur[i]);
-      idx.sort((a, b) => rStart[a] - rStart[b]);
+      if (jitterRnd) {
+        const tie = Float64Array.from({ length: m }, () => jitterRnd());
+        idx.sort((a, b) => (rStart[a] - rStart[b]) || (tie[a] - tie[b]));
+      } else {
+        idx.sort((a, b) => rStart[a] - rStart[b]);
+      }
       idx.forEach((u, p) => { ranks[u] = p; });
       const fOrd = topoSortByRank(ranks, false);
       const fRes = decodeOrder(fOrd, false);
       extra++;
-      if (fRes.mk < bestMk) { bestMk = fRes.mk; bestS = fRes.st; bestOrder = fOrd; } else break;
+      if (fRes.mk < bestMk || (jitterRnd && fRes.mk === bestMk)) {
+        bestMk = fRes.mk; bestS = fRes.st; bestOrder = fOrd;
+        if (jitterRnd) break;
+      } else break;
     }
     return { starts: bestS, mk: bestMk, order: bestOrder, extra };
   };
   const rnd = mulberry32(seed);
   const policy = makePolicy(rnd);
   const refPolicy = clonePolicy(policy);
-  const adamStep = makeAdam(0.005);
-  const rollout = (temp, greedy) => {
+  const adamStep = makeAdam(0.0055);
+  const rolloutRaw = (temp, greedy) => {
     for (let t = 0; t < sumDur; t++) for (let r = 0; r < k; r++) avail[t * k + r] = cap[r];
     const starts = new Int32Array(m), done = new Uint8Array(m);
     const rem = Int32Array.from({ length: m }, (_, i) => preds[i].length);
@@ -349,30 +371,73 @@ export function solveRcpspRlJs(project, opts = {}) {
       if (ts + d > curMk) curMk = ts + d;
       for (const sc of succs[u]) rem[sc]--;
     }
-    const fbi = applyFbi(starts, curMk);
-    return { stepsFeats, actions, oldLogps, rawMk: curMk, fbiMk: fbi.mk, fbiStarts: fbi.starts, order: fbi.mk < curMk ? fbi.order : rawOrder, used: 1 + fbi.extra };
+    return { stepsFeats, actions, oldLogps, rawMk: curMk, rawStarts: starts, rawOrder };
   };
-  const lftRanks = Float64Array.from({ length: m }, (_, i) => ((cpm.LF[acts[i].id] ?? cpLb) * 1e6) + ((cpm.ES[acts[i].id] ?? 0) * 1e3) + i);
+
+  // 1. Multi-rule warm start (LFT, LST, GRPW, MTS) + bounded FBI
+  const lftRanks = Float64Array.from({ length: m }, (_, i) => lfArr[i] * 1e6 + esArr[i] * 1e3 + i);
   const lftOrder = topoSortByRank(lftRanks, false);
   const lftRes = decodeOrder(lftOrder, false);
   let totalScheds = 1, bestAt = 1;
-  let bestMk = lftRes.mk, bestOrder = lftOrder;
-  if (totalScheds < budget && bestMk > rcLb) {
-    const g0 = rollout(1.0, true);
-    totalScheds += g0.used;
-    if (g0.fbiMk < bestMk) { bestMk = g0.fbiMk; bestOrder = g0.order; bestAt = totalScheds; }
+  let bestMk = lftRes.mk, bestOrder = lftOrder, bestStarts = lftRes.st;
+  if (totalScheds + 2 <= budget && bestMk > rcLb) {
+    const f0 = applyFbiBounded(bestStarts, bestMk, 2, budget - totalScheds, null);
+    totalScheds += f0.extra;
+    if (f0.mk < bestMk) { bestMk = f0.mk; bestOrder = f0.order; bestStarts = f0.starts; bestAt = totalScheds; }
   }
-  const groupSize = m <= 80 ? 8 : 6, maxUpdates = m <= 80 ? 18 : 12;
-  for (let upd = 0; upd < maxUpdates && totalScheds < budget && bestMk > rcLb; upd++) {
-    const temp = Math.max(0.35, 1.2 - 0.8 * (upd / Math.max(1, maxUpdates - 1)));
-    const group = [], rewards = [];
-    for (let g = 0; g < groupSize && totalScheds < budget; g++) {
-      const tr = rollout(temp, false);
-      totalScheds += tr.used;
-      rewards.push(-tr.fbiMk - 0.1 * tr.rawMk);
-      group.push(tr);
-      if (tr.fbiMk < bestMk) { bestMk = tr.fbiMk; bestOrder = tr.order; bestAt = totalScheds; }
+  if (budget >= 16 && bestMk > rcLb) {
+    const ruleArrays = [
+      Float64Array.from({ length: m }, (_, i) => lsArr[i] * 1e6 + esArr[i] * 1e3 + i),
+      Float64Array.from({ length: m }, (_, i) => -rpw[i] * 1e6 + esArr[i] * 1e3 + i),
+      Float64Array.from({ length: m }, (_, i) => -totalSucc[i] * 1e6 + esArr[i] * 1e3 + i),
+    ];
+    for (const rArr of ruleArrays) {
+      if (totalScheds >= budget || bestMk <= rcLb) break;
+      const ord = topoSortByRank(rArr, false);
+      const dec = decodeOrder(ord, false);
+      totalScheds++;
+      let mk = dec.mk, st = dec.st, o = ord;
+      if (mk <= bestMk + 4 && totalScheds + 2 <= budget) {
+        const fb = applyFbiBounded(st, mk, 2, budget - totalScheds, null);
+        totalScheds += fb.extra;
+        if (fb.mk < mk) { mk = fb.mk; st = fb.starts; o = fb.order; }
+      }
+      if (mk < bestMk) { bestMk = mk; bestStarts = st; bestOrder = o; bestAt = totalScheds; }
     }
+  }
+
+  // 2. Sample-efficient GRPO + DAPO policy search (60% of budget)
+  const rlCap = budget >= 40 ? Math.floor(budget * 0.60) : budget;
+  if (totalScheds < rlCap && bestMk > rcLb) {
+    const g0 = rolloutRaw(1.0, true);
+    totalScheds++;
+    if (g0.rawMk < bestMk) { bestMk = g0.rawMk; bestOrder = g0.rawOrder; bestStarts = g0.rawStarts; bestAt = totalScheds; }
+    if (totalScheds + 2 <= rlCap) {
+      const fb = applyFbiBounded(g0.rawStarts, g0.rawMk, 2, rlCap - totalScheds, null);
+      totalScheds += fb.extra;
+      if (fb.mk < bestMk) { bestMk = fb.mk; bestOrder = fb.order; bestStarts = fb.starts; bestAt = totalScheds; }
+    }
+  }
+  const groupSize = m <= 80 ? 8 : 6, maxUpdates = m <= 80 ? 24 : 16;
+  for (let upd = 0; upd < maxUpdates && totalScheds < rlCap && bestMk > rcLb; upd++) {
+    const temp = Math.max(0.35, 1.2 - 0.8 * (upd / Math.max(1, maxUpdates - 1)));
+    const group = [];
+    for (let g = 0; g < groupSize && totalScheds < rlCap; g++) {
+      const tr = rolloutRaw(temp, false);
+      totalScheds++;
+      if (tr.rawMk < bestMk) { bestMk = tr.rawMk; bestOrder = tr.rawOrder; bestStarts = tr.rawStarts; bestAt = totalScheds; }
+      group.push(tr);
+    }
+    const orderIx = group.map((_, i) => i).sort((a, b) => group[a].rawMk - group[b].rawMk);
+    const effMks = group.map(t => t.rawMk);
+    for (const idx of orderIx.slice(0, 2)) {
+      if (totalScheds + 2 > rlCap || bestMk <= rcLb) break;
+      const fb = applyFbiBounded(group[idx].rawStarts, group[idx].rawMk, 2, rlCap - totalScheds, null);
+      totalScheds += fb.extra;
+      effMks[idx] = fb.mk;
+      if (fb.mk < bestMk) { bestMk = fb.mk; bestOrder = fb.order; bestStarts = fb.starts; bestAt = totalScheds; }
+    }
+    const rewards = group.map((t, i) => -effMks[i] - 0.1 * t.rawMk);
     if (rewards.length >= 2) {
       const mean = rewards.reduce((s, x) => s + x, 0) / rewards.length;
       const std = Math.sqrt(rewards.reduce((s, x) => s + (x - mean) * (x - mean), 0) / rewards.length);
@@ -395,12 +460,82 @@ export function solveRcpspRlJs(project, opts = {}) {
         adamStep(policy, grads, nDec);
       }
     }
-    if (totalScheds < budget && bestMk > rcLb) {
-      const gt = rollout(1.0, true);
-      totalScheds += gt.used;
-      if (gt.fbiMk < bestMk) { bestMk = gt.fbiMk; bestOrder = gt.order; bestAt = totalScheds; }
+    if (totalScheds < rlCap && bestMk > rcLb) {
+      const gt = rolloutRaw(1.0, true);
+      totalScheds++;
+      if (gt.rawMk < bestMk) { bestMk = gt.rawMk; bestOrder = gt.rawOrder; bestStarts = gt.rawStarts; bestAt = totalScheds; }
+      if (gt.rawMk <= bestMk + 4 && totalScheds + 2 <= rlCap) {
+        const fb = applyFbiBounded(gt.rawStarts, gt.rawMk, 2, rlCap - totalScheds, null);
+        totalScheds += fb.extra;
+        if (fb.mk < bestMk) { bestMk = fb.mk; bestOrder = fb.order; bestStarts = fb.starts; bestAt = totalScheds; }
+      }
     }
   }
+
+  // 3. Post-policy Bottleneck-Pull & Bidirectional Justification Hill-Climber
+  let curS = bestStarts, curMk = bestMk, curList = [...bestOrder];
+  let stale = 0, step = 0;
+  const pos = new Int32Array(m);
+  while (totalScheds < budget && bestMk > rcLb) {
+    step++;
+    stale++;
+    if (stale >= 16) {
+      curS = bestStarts; curMk = bestMk; curList = [...bestOrder]; stale = 0;
+    }
+    if (step % 5 === 0 && totalScheds + 2 <= budget) {
+      const sh = applyFbiBounded(curS, curMk, 1, budget - totalScheds, rnd);
+      totalScheds += sh.extra;
+      if (sh.mk < bestMk) {
+        bestMk = sh.mk; bestStarts = sh.starts; bestOrder = sh.order; bestAt = totalScheds;
+        curMk = sh.mk; curS = sh.starts; curList = [...sh.order]; stale = 0;
+      } else if (sh.mk <= curMk && rnd() < 0.5) {
+        curMk = sh.mk; curS = sh.starts; curList = [...sh.order];
+      }
+      continue;
+    }
+    const delayed = [];
+    for (let idx = 0; idx < curList.length; idx++) {
+      const u = curList[idx];
+      if (dur[u] <= 0) continue;
+      let esU = 0;
+      for (const pr of preds[u]) if (curS[pr] + dur[pr] > esU) esU = curS[pr] + dur[pr];
+      const delay = curS[u] - esU;
+      if (delay > 0) delayed.push({ score: (curS[u] + dur[u] + cpTail[u]) * 4 + delay, idx });
+    }
+    const candList = [...curList];
+    for (let i = 0; i < candList.length; i++) pos[candList[i]] = i;
+    if (delayed.length) {
+      delayed.sort((a, b) => b.score - a.score);
+      const moves = 1 + ((rnd() * 2) | 0);
+      for (let mv = 0; mv < moves; mv++) {
+        const c1 = (rnd() * delayed.length) | 0, c2 = (rnd() * delayed.length) | 0;
+        const u = candList[delayed[Math.min(c1, c2)].idx];
+        const curIdx = pos[u];
+        let lo = 0;
+        for (const pr of preds[u]) if (pos[pr] + 1 > lo) lo = pos[pr] + 1;
+        if (curIdx <= lo) continue;
+        const span = curIdx - lo;
+        const tgt = rnd() < 0.55 ? lo + ((rnd() * Math.min(4, span)) | 0) : lo + ((rnd() * span) | 0);
+        for (let q = curIdx - 1; q >= tgt; q--) { candList[q + 1] = candList[q]; pos[candList[q + 1]] = q + 1; }
+        candList[tgt] = u; pos[u] = tgt;
+      }
+    }
+    const dec = decodeOrder(candList, false);
+    totalScheds++;
+    let cmk = dec.mk, cs = dec.st, cord = candList;
+    if (cmk <= curMk + 3 && totalScheds + 2 <= budget) {
+      const fb = applyFbiBounded(cs, cmk, 2, budget - totalScheds, null);
+      totalScheds += fb.extra;
+      if (fb.mk <= cmk) { cmk = fb.mk; cs = fb.starts; cord = fb.order; }
+    }
+    if (cmk < bestMk) {
+      bestMk = cmk; bestStarts = cs; bestOrder = cord; bestAt = totalScheds;
+      curMk = cmk; curS = cs; curList = [...cord]; stale = 0;
+    } else if (cmk < curMk || (cmk === curMk && rnd() < 0.45)) {
+      curMk = cmk; curS = cs; curList = [...cord];
+    }
+  }
+
   const idOrder = bestOrder.map(i => acts[i].id);
   const res = airl(project, idOrder);
   if (!res || !res.ok) return { ok: false, error: (res && res.error) || 'airl replay failed' };
@@ -419,7 +554,7 @@ export function solveRcpspRlJs(project, opts = {}) {
   return {
     ok: true,
     engine: 'rcpsp-rl',
-    reason: 'JS GRPO + DAPO + FBI policy solver (wasm fallback)',
+    reason: 'JS GRPO + DAPO + bottleneck hill-climbing solver (wasm fallback)',
     verified: true,
     makespan: res.makespan,
     lowerBound: rcLb,

@@ -139,5 +139,20 @@ Measured under `.local/rl-venv/bin/python` (`Python 3.11.18`, `numpy 2.4.6`, `ba
 - **Full PSPLIB `j60`/`j90`/`j120` (480–600 instances each), RCPLIB (`RG30`, `RG300`, `CV`, `sD`), and `JSPLIB` external datasets for `rcpsp-rl`**: **UNTESTED** (external benchmark packs reside outside this worktree; only the 480 committed `j30.sm` files, embedded `j1201_1`, `level-60`, `level-200`, `corridor_5`, and `meupredio` were measured).
 - **UI dropdown exposure for `engine: "rcpsp-rl"` in `F18` / `F44` / `F192` & browser UI E2E**: **UNTESTED** (outside lane-2 file ownership).
 
+## Hill-Climbing Wave (2026-12-20, seed = 12, Apple Silicon `--release` + live `wasm32`)
 
+All runs independently certified by `solvarium_rcpsp::verify` (`verifyFailures = 0`, `belowBestKnown = 0`, strict `schedules <= budget`) and `app/scripts/airl-clash.mjs` (`1461 instances x 5 rules + 37 searched + 3 datasets identical`).
+
+| Benchmark Set | Solver | Budget | Before (`apdCpm` / `devBestKnown`) | Hill-Climbed (`apdCpm` / `devBestKnown`) | Best-Known / Optima Hits | Verified |
+|---|---|---|---|---|---|---|
+| `JSPLIB` (88 instances, `--auto`) | `jsp-tabu` (N6 + i-TSAB) | 5,000 | 77.08% / 3.77% | **75.33% / 2.63%** (`-1.14%`) | 23/88 (21 own-bound proofs) | 88/88 (`0` fail) |
+| `JSPLIB` (88 instances, `--auto`) | `jsp-tabu` (N6 + i-TSAB) | 50,000 | 74.63% / 2.21% | **74.20% / 1.90%** (`-0.31%`) | 27/88 (`meanToBest` 14,794) | 88/88 (`0` fail) |
+| `PSPLIB j30` (480 proven optima) | `rcpsp-rl` (`solve_rl`) | 400 | n/a / +0.781% | **n/a / +0.497%** (`-36.4%` rel) | **397/480** (`+21` optima) | 480/480 (`<= 400` scheds) |
+| `PSPLIB j30` (480 proven optima) | `rcpsp-dbga` (`Solver`) | 400 | n/a / +0.440% | **n/a / +0.420%** | **409/480** (`+3` optima) | 480/480 (`0` fail) |
+| `PSPLIB j60` (480 instances) | `rcpsp-dbga` (`Solver`) | 5,000 | 11.01% / 0.43% | **10.96% / 0.39%** (`-0.05%`) | **389/480** (`+3` optima) | 480/480 (`0` fail) |
+| `PSPLIB j60` (480 instances) | `rcpsp-dbga` (`Solver`) | 50,000 | 10.67% / 0.19% | **10.63% / 0.17%** (`-0.04%`) | **425/480** (310 own-bound) | 480/480 (`0` fail) |
+| `PSPLIB j120` (600 instances) | `rcpsp-dbga` (`Solver`) | 5,000 | 32.92% / 2.51% | **32.77% / 2.42%** (`-0.15%`) | **234/600** (`+4` best-known) | 600/600 (`0` fail) |
+| `PSPLIB j120` (600 instances) | `rcpsp-dbga` (`Solver`) | 50,000 | 31.08% / 1.35% | **31.08% / 1.35%** | **253/600** (182 own-bound) | 600/600 (`0` fail) |
+| `level-60.json` (`n=62, LB=83`) | `rcpsp-rl` (WASM) | 400 / 1,000 | 86d (404) / 86d (1,169) | **85d (400) / 84d (1,000)** | matches `rcpsp-dbga` (85d / 84d) | `true` |
+| `level-200.json` (`n=202, LB=197`) | `rcpsp-rl` (WASM) | 400 / 1,000 | 207d (404) / 207d (494) | **206d (400) / 203d (1,000)** | matches `rcpsp-dbga` at 1k (203d) | `true` |
 
