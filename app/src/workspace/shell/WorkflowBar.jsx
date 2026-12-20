@@ -3,7 +3,7 @@
 import React, { useRef, useState } from 'react';
 import { tr, useLocale } from '../../i18n/index.js';
 import { useUiMode } from './useUiMode.js';
-import { buildWorkflowStages, openWorkflowStage } from '../logic/workflowBar.js';
+import { buildWorkflowStages, openWorkflowStage, workflowGroupOf } from '../logic/workflowBar.js';
 import './workflow-bar.css';
 
 export default function WorkflowBar({ app, v }) {
@@ -18,6 +18,7 @@ export default function WorkflowBar({ app, v }) {
   const ws = app && app.state ? app.state.ws : null;
   const focusWin = ws && ws.focus && ws.wins && ws.wins[ws.focus] ? ws.wins[ws.focus] : null;
   const tab = app && app.state ? app.state.tab : 'gantt';
+  const group = workflowGroupOf(tab);
   const recentExportsCount = Array.isArray(app && app.state && app.state.recentExports)
     ? app.state.recentExports.length
     : 0;
@@ -26,11 +27,14 @@ export default function WorkflowBar({ app, v }) {
     project: app && app.project,
     v,
     tab,
+    group,
     focusWinId: focusWin && focusWin.id,
     lastStage,
     recentExportsCount,
     t: tr,
   });
+
+  if (!stages.length) return null;
 
   const handleClick = (stage) => {
     // Remember current tab for the stage we are leaving
@@ -56,8 +60,8 @@ export default function WorkflowBar({ app, v }) {
   };
 
   return (
-    <nav className="wf-bar-nav" aria-label={tr('ws.wf.bar_aria')} data-testid="workflow-bar" data-screen="S06" data-feature="CSP18">
-      <ol className="sp-stl">
+    <nav className="wf-bar-nav" aria-label={tr('ws.wf.bar_aria')} data-testid="workflow-bar" data-screen="S06" data-feature="CSP18" data-group={group}>
+      <ol className="sp-stl" style={{ gridTemplateColumns: 'repeat(' + stages.length + ', minmax(0, 1fr))' }}>
         {stages.map((st, idx) => (
           <li key={st.id}>
             <button

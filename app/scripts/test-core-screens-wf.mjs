@@ -5,7 +5,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { getUiMode, setUiMode, isNewUi, UI_MODE_KEY } from '../src/workspace/logic/uiMode.js';
-import { WORKFLOW_STAGES, buildWorkflowStages, activeStageFor, openWorkflowStage } from '../src/workspace/logic/workflowBar.js';
+import { WORKFLOW_STAGES, GROUP_STAGE_IDS, buildWorkflowStages, activeStageFor, openWorkflowStage } from '../src/workspace/logic/workflowBar.js';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 let passed = 0;
@@ -41,6 +41,22 @@ test('workflowBar defines 7 numbered stages 01..07', () => {
   assert.deepEqual(WORKFLOW_STAGES.map(s => s.id), ['01', '02', '03', '04', '05', '06', '07']);
 });
 
+test('each header menubar keeps only its own workflow stages', () => {
+  assert.deepEqual(GROUP_STAGE_IDS.schedule, ['02', '03', '04', '05']);
+  assert.deepEqual(GROUP_STAGE_IDS.plan, ['01']);
+  assert.deepEqual(GROUP_STAGE_IDS.report, ['07']);
+  assert.deepEqual(GROUP_STAGE_IDS.analyse, ['06']);
+  const gantt = buildWorkflowStages({ tab: 'gantt', t: (k) => k });
+  assert.deepEqual(gantt.map(s => s.id), ['02', '03', '04', '05']);
+  assert.equal(gantt.every(s => s.group === 'schedule'), true);
+  const plan = buildWorkflowStages({ tab: 'projects', t: (k) => k });
+  assert.deepEqual(plan.map(s => s.id), ['01']);
+  const report = buildWorkflowStages({ tab: 'report', t: (k) => k });
+  assert.deepEqual(report.map(s => s.id), ['07']);
+  const agent = buildWorkflowStages({ tab: 'agent', t: (k) => k });
+  assert.deepEqual(agent, []);
+});
+
 test('buildWorkflowStages computes real live status lines from project data', () => {
   const core = JSON.parse(fs.readFileSync(path.join(ROOT, 'src/i18n/ws/coreScreens.json'), 'utf8')).en;
   const t = (k, vars = {}) => (core[k] || k).replace(/\{(\w+)\}/g, (_, n) => (vars[n] != null ? String(vars[n]) : ''));
@@ -57,23 +73,24 @@ test('buildWorkflowStages computes real live status lines from project data', ()
     baselines: [{ code: 'BL-01', savedAt: '2026-12-01' }],
   };
   const stages = buildWorkflowStages({ project, v: { overloadedCount: 1 }, tab: 'gantt', recentExportsCount: 3, t });
-  assert.equal(stages[0].sub, 'MeuPredio · 5d cal');
-  assert.equal(stages[0].done, true);
-  assert.equal(stages[1].active, true);
-  assert.equal(stages[1].sub, '3 acts · 2 crit');
-  assert.equal(stages[2].sub, '2 crews · 1 over');
-  assert.equal(stages[3].sub, 'BL-01 set 01-Dec');
-  assert.equal(stages[4].sub, 'Data date 15-Dec');
-  assert.equal(stages[5].sub, '3W: 2 tasks');
-  assert.equal(stages[6].sub, '3 exports · PDF/XER');
+  assert.deepEqual(stages.map(s => s.id), ['02', '03', '04', '05']);
+  assert.equal(stages[0].active, true);
+  assert.equal(stages[0].sub, '3 acts · 2 crit');
+  assert.equal(stages[1].sub, '2 crews · 1 over');
+  assert.equal(stages[2].sub, 'BL-01 set 01-Dec');
+  assert.equal(stages[3].sub, 'Data date 15-Dec');
+  const reports = buildWorkflowStages({ project, tab: 'report', recentExportsCount: 3, t });
+  assert.equal(reports.length, 1);
+  assert.equal(reports[0].id, '07');
+  assert.equal(reports[0].sub, '3 exports · PDF/XER');
 });
 
 test('activeStageFor maps focused F-windows and tabs to stages', () => {
   assert.equal(activeStageFor({ focusWinId: 'F209', tab: 'gantt' }), '04');
   assert.equal(activeStageFor({ focusWinId: 'F218', tab: 'gantt' }), '05');
-  assert.equal(activeStageFor({ focusWinId: 'F219', tab: 'gantt' }), '06');
+  assert.equal(activeStageFor({ focusWinId: 'F219', tab: 'gantt' }), '02');
   assert.equal(activeStageFor({ tab: 'report' }), '07');
-  assert.equal(activeStageFor({ tab: 'data' }), '02');
+  assert.equal(activeStageFor({ tab: 'data' }), '01');
 });
 
 test('openWorkflowStage opens mapped F-numbers and tabs', () => {
@@ -91,7 +108,7 @@ test('openWorkflowStage opens mapped F-numbers and tabs', () => {
   openWorkflowStage('06', app, {});
   openWorkflowStage('07', app, {});
   assert.deepEqual(opened, ['F16', 'F17', 'F209', 'F218', 'F219']);
-  assert.deepEqual(tabs, ['data', 'report']);
+  assert.deepEqual(tabs, ['gantt', 'report']);
 });
 
 test('all 12 locales have every ws.ui.* and ws.wf.* key', () => {

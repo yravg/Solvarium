@@ -87,7 +87,8 @@ async function run() {
     await page.click('[data-testid="ui-mode-new"]');
     await page.waitForSelector('[data-testid="workflow-bar"]', { timeout: 5000 });
     assert.equal(await page.getAttribute('[data-testid="ui-mode-new"]', 'aria-pressed'), 'true');
-    assert.equal(await page.locator('[data-testid^="wf-stage-"]').count(), 7, '7 workflow stages rendered');
+    assert.equal(await page.locator('[data-testid^="wf-stage-"]').count(), 4, 'Schedule menubar shows 4 in-group workflow stages');
+    assert.equal(await page.getAttribute('[data-testid="workflow-bar"]', 'data-group'), 'schedule');
 
     // Persistence across reload
     await page.reload({ waitUntil: 'networkidle' });
@@ -112,10 +113,10 @@ async function run() {
     assert.equal(geom.overflow, false, '0 horizontal overflow in New UI 1440x900');
 
     // Keyboard navigation on workflow bar
-    await page.focus('[data-testid="wf-stage-01"]');
+    await page.focus('[data-testid="wf-stage-02"]');
     await page.keyboard.press('ArrowRight');
     const focused = await page.evaluate(() => document.activeElement && document.activeElement.getAttribute('data-testid'));
-    assert.equal(focused, 'wf-stage-02', 'ArrowRight moves focus from 01 to 02');
+    assert.equal(focused, 'wf-stage-03', 'ArrowRight moves focus from 02 to 03');
 
     // Stage click opens mapped window (04 -> F209)
     await page.click('[data-testid="wf-stage-04"]');
@@ -160,7 +161,7 @@ async function run() {
     await mpage.reload({ waitUntil: 'networkidle' });
     await mpage.waitForSelector('[data-testid="workflow-bar"]', { timeout: 15000 });
     const mGeom = await mpage.evaluate(() => {
-      const btn = document.querySelector('[data-testid="wf-stage-01"]').getBoundingClientRect();
+      const btn = document.querySelector('[data-testid^="wf-stage-"]').getBoundingClientRect();
       return {
         btnHeight: Math.round(btn.height),
         overflow: document.documentElement.scrollWidth > window.innerWidth + 2,

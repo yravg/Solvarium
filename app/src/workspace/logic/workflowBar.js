@@ -1,15 +1,42 @@
-// Pure model for the 7-stage Planner Workflow Bar (S06 Option A, CSP18/CSP20).
-// Computes live status lines and completion states from the active project and schedule state.
+// Pure model for the Planner Workflow Bar (S06 Option A, CSP18/CSP20).
+// Stages stay inside the current header menubar so the strip does not jump groups.
+import { groupOf } from './headerNav.js';
 
 export const WORKFLOW_STAGES = [
   { id: '01', key: 'setup', fLabel: 'F16/F03', windows: ['F16', 'F03'], tabs: ['projects', 'home'] },
-  { id: '02', key: 'build', fLabel: 'Gantt/F01', windows: ['F01', 'F15'], tabs: ['gantt', 'data'] },
+  { id: '02', key: 'build', fLabel: 'Gantt/F01', windows: ['F01', 'F15'], tabs: ['gantt'] },
   { id: '03', key: 'resources', fLabel: 'F17/F44', windows: ['F17', 'F44', 'F18'], tabs: ['sim'] },
   { id: '04', key: 'baseline', fLabel: 'F209', windows: ['F209', 'F05'], tabs: [] },
   { id: '05', key: 'progress', fLabel: 'F218/F34', windows: ['F218', 'F34', 'F07', 'F210'], tabs: [] },
   { id: '06', key: 'lookahead', fLabel: 'F218/F219', windows: ['F219', 'F11', 'F12'], tabs: ['drag', 'valid'] },
-  { id: '07', key: 'reports', fLabel: 'F116', windows: ['F116', 'F85'], tabs: ['report', 'dash'] },
+  { id: '07', key: 'reports', fLabel: 'F116', windows: ['F116', 'F85'], tabs: ['report', 'reports', 'dash'] },
 ];
+
+/** Which of the 7 stages belong on each header group. Empty = hide the bar. */
+export const GROUP_STAGE_IDS = {
+  home: ['01'],
+  plan: ['01'],
+  schedule: ['02', '03', '04', '05'],
+  analyse: ['06'],
+  report: ['07'],
+  assist: [],
+  addins: [],
+  community: [],
+  teams: [],
+  learn: [],
+};
+
+export function stageIdsForGroup(gid) {
+  return GROUP_STAGE_IDS[gid] || [];
+}
+
+export function workflowGroupOf(tab, group) {
+  if (group) return group;
+  const g = groupOf(tab);
+  if (g) return g;
+  if (tab === 'report') return 'report';
+  return 'schedule';
+}
 
 function shortDate(raw) {
   if (!raw) return '';
@@ -86,21 +113,26 @@ function lookaheadCount(acts, dataDate) {
   return n;
 }
 
-export function activeStageFor({ tab, focusWinId, lastStage } = {}) {
+export function activeStageFor({ tab, focusWinId, lastStage, group } = {}) {
+  const gid = workflowGroupOf(tab, group);
+  const allowed = stageIdsForGroup(gid);
+  const inGroup = (id) => !allowed.length || allowed.includes(id);
   if (focusWinId) {
-    const byWin = WORKFLOW_STAGES.find(s => s.windows.includes(focusWinId));
+    const byWin = WORKFLOW_STAGES.find(s => s.windows.includes(focusWinId) && inGroup(s.id));
     if (byWin) return byWin.id;
   }
   if (tab) {
-    const byTab = WORKFLOW_STAGES.find(s => s.tabs.includes(tab));
+    const byTab = WORKFLOW_STAGES.find(s => s.tabs.includes(tab) && inGroup(s.id));
     if (byTab) return byTab.id;
   }
-  if (lastStage && WORKFLOW_STAGES.some(s => s.id === lastStage)) return lastStage;
-  return '02';
+  if (lastStage && inGroup(lastStage) && WORKFLOW_STAGES.some(s => s.id === lastStage)) return lastStage;
+  return allowed[0] || '02';
 }
 
-export function buildWorkflowStages({ project, v, tab, focusWinId, lastStage, recentExportsCount = 0, t }) {
+export function buildWorkflowStages({ project, v, tab, focusWinId, lastStage, recentExportsCount = 0, t, group } = {}) {
   const tr = typeof t === 'function' ? t : (k) => k;
+  const gid = workflowGroupOf(tab, group);
+  const allowed = stageIdsForGroup(gid);
   const acts = getActivities(project, v);
   const res = getResources(project);
   const crit = countCritical(acts, v);
@@ -112,7 +144,7 @@ export function buildWorkflowStages({ project, v, tab, focusWinId, lastStage, re
   const rawDD = (project && (project.dataDate || project.statusDate || project.startDate)) || (v && v.startDate) || '';
   const ddText = shortDate(rawDD) || tr('ws.wf.not_set');
   const la3w = lookaheadCount(acts, rawDD);
-  const activeId = activeStageFor({ tab, focusWinId, lastStage });
+  const activeId = activeStageFor({ tab, focusWinId, lastStage, group: gid });
 
   const doneMap = {
     '01': !!project,
@@ -136,8 +168,9 @@ export function buildWorkflowStages({ project, v, tab, focusWinId, lastStage, re
     '07': tr('ws.wf.sub_reports', { count: recentExportsCount }),
   };
 
-  return WORKFLOW_STAGES.map(st => ({
+  return WORKFLOW_STAGES.filter(st => allowed.includes(st.id)).map(st => ({
     ...st,
+    group: gid,
     label: tr('ws.wf.stage_' + st.key),
     sub: subs[st.id],
     active: st.id === activeId,
@@ -153,11 +186,9 @@ export function openWorkflowStage(stageId, app, stageMemory) {
       if (app.wsOpen) app.wsOpen('F16');
       else if (app.setState) app.setState({ tab: 'projects' });
       break;
-    case '02': {
-      const targetTab = mem.tab === 'data' ? 'data' : 'gantt';
-      if (app.setState) app.setState({ tab: targetTab });
+    case '02':
+      if (app.setState) app.setState({ tab: 'gantt' });
       break;
-    }
     case '03':
       if (app.wsOpen) app.wsOpen('F17');
       break;
