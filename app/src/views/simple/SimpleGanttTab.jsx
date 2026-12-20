@@ -1,7 +1,13 @@
 import React, { useMemo, useState } from 'react';
 import { isoAddDays } from '../../util/dates.js';
 import { SIMPLE_CALENDAR_PRESETS } from '../../data/simpleBlueprints.js';
+import { tr } from '../../i18n/index.js';
 import { L } from './simpleLabels.js';
+
+const SIMPLE_SCALE = [
+  ['hour', 'H'], ['day', 'D'], ['week', 'W'], ['month', 'M'],
+  ['quarter', 'Q'], ['year', 'Y'], ['whole', 'F'], ['fromDD', 'DD'],
+];
 
 const fmtDay = (startISO, d) => {
   if (d == null || !Number.isFinite(d)) return '—';
@@ -79,7 +85,7 @@ export default function SimpleGanttTab({
   }, [visible]);
 
   const span = Math.max(10, (cpm && cpm.makespan) || 60);
-  const pxPerDay = zoom === 'D' ? 14 : zoom === 'W' ? 6 : zoom === 'M' ? 3 : Math.max(2, Math.floor(520 / span));
+  const pxPerDay = zoom === 'H' ? 28 : zoom === 'D' ? 14 : zoom === 'W' ? 6 : zoom === 'M' ? 3 : zoom === 'Q' ? 1.6 : zoom === 'Y' ? 0.6 : Math.max(2, Math.floor(520 / span));
   const chartW = Math.max(460, Math.round((span + 8) * pxPerDay));
 
   const startEdit = (act, field) => {
@@ -303,6 +309,9 @@ export default function SimpleGanttTab({
 
       {ctxMenu ? (
         <div className="smw-ctx" style={{ left: ctxMenu.x, top: ctxMenu.y }} data-testid="smw-gantt-ctx">
+          {SIMPLE_SCALE.map(([k, z]) => (
+            <button key={k} type="button" data-testid={'smw-gantt-scale-' + k} onClick={() => { setZoom(z); setCtxMenu(null); }}>{(zoom === z ? '✓ ' : '') + tr('gs.z.' + k)}</button>
+          ))}
           <button type="button" onClick={() => { setShowBl(v => !v); setCtxMenu(null); }}>{(showBl ? '✓ ' : '') + L.blBars}</button>
           <button type="button" onClick={() => { setSpotlight(v => !v); setCtxMenu(null); }}>{(spotlight ? '✓ ' : '') + L.progSpot}</button>
           <button type="button" onClick={() => { setSkin(s => s === 'classic' ? 'modern' : 'classic'); setCtxMenu(null); }}>{`${L.switchSkin} (${skin === 'classic' ? L.modern : L.classic})`}</button>

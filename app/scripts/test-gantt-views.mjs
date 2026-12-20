@@ -265,4 +265,16 @@ console.log('Labels >60 / Above / gs.highlightOver');
   ok(/Highlight overload/.test(en['gs.highlightOver']), 'EN names overloads');
 }
 
+console.log('Scale menu on every Gantt');
+{
+  const tab = read('views/GanttTab.jsx');
+  const simple = read('views/simple/SimpleGanttTab.jsx');
+  ok(!/gantt-scale"[^\n]*if \(!v\.gtActMode\) return; e\.preventDefault\(\); v\.gtScaleMenuOpen/.test(tab), 'timescale header is not Activity-only');
+  ok(/data-testid="gantt-scale"[^\n]*gtScaleMenuOpen/.test(tab), 'timescale header still opens the scale menu');
+  ok(/if \(!v\.gtActMode\) \{ e\.preventDefault\(\); v\.gtScaleMenuOpen/.test(tab), 'Resource / Material chart right-click opens the scale menu');
+  ok(/gtTlMode[\s\S]{0,500}gtScaleMenuOpen/.test(tab), 'Timeline right-click opens the scale menu');
+  ok(/gt-ctx-scale-/.test(tab) && /gs\.zoom/.test(tab), 'Activity chart context menu lists the same zoom chips');
+  ok(/smw-gantt-scale-/.test(simple) && /\['hour', 'H'\]/.test(simple) && /fromDD/.test(simple), 'Simple Gantt context menu has Hour…From data date');
+}
+
 console.log(n + ' checks');

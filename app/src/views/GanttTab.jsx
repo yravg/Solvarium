@@ -607,7 +607,7 @@ export default function GanttTab({ v, ctx, app = NO_APP }) {
 
         {v.gtTlMode ? (
           <div style={{ flex: 1, minHeight: 0, display: 'flex', flexDirection: 'column' }}>
-            <div dir="ltr" style={{ flex: 1, minHeight: 0, overflow: 'auto', background: v.gtTlTheme === 'planlab' ? 'var(--surface)' : undefined }}>
+            <div dir="ltr" style={{ flex: 1, minHeight: 0, overflow: 'auto', background: v.gtTlTheme === 'planlab' ? 'var(--surface)' : undefined }} onContextMenu={(e) => { e.preventDefault(); v.gtScaleMenuOpen(e.clientX, e.clientY); }}>
               <TimelineView v={v} />
             </div>
             {v.gtTlTheme === 'planlab' && v.gtTl ? (
@@ -634,7 +634,14 @@ export default function GanttTab({ v, ctx, app = NO_APP }) {
         {v.gtColsW > v.gtTableW && !v.gtTwo ? <style>{PANE_CLIP + (v.gtTableX > 0 ? PANE_SHIFT : '')}</style> : null}
         <div ref={scRef} dir="ltr" data-testid="gantt-scroll" style={{ flex: 1, minHeight: 0, overflow: 'auto' }}>
           <div ref={contentRef} style={{ position: 'relative', width: v.gtTotalW, '--gt-tx': (v.gtTableX || 0) + 'px' }} onMouseMove={cursorMove} onMouseLeave={cursorHide}
-            onContextMenu={(e) => { if (!v.gtActMode) return; const t = e.target; if (!t || !t.closest || t.closest('[data-gt-table="1"], [data-testid="gantt-scale"]')) return; if (!t.closest('[data-gt-chart="1"], [data-testid="gantt-chart-bg"]')) return; e.preventDefault(); openChartCtx(e.clientX, e.clientY); }}
+            onContextMenu={(e) => {
+              const t = e.target;
+              if (t && t.closest && t.closest('[data-gt-table="1"], [data-testid="gantt-scale"]')) return;
+              if (!v.gtActMode) { e.preventDefault(); v.gtScaleMenuOpen(e.clientX, e.clientY); return; }
+              if (!t || !t.closest || !t.closest('[data-gt-chart="1"], [data-testid="gantt-chart-bg"]')) return;
+              e.preventDefault();
+              openChartCtx(e.clientX, e.clientY);
+            }}
             {...(v.gtActMode ? { role: 'treegrid', 'aria-label': tr('ws.gt.grid_label'), 'aria-description': tr('ws.gt.grid_hint'), 'aria-rowcount': rows.length + 2, 'aria-multiselectable': 'false', onKeyDown: gridKey } : {})}>
             {v.gtEdit ? <GanttInteract v={v} host={contentRef} onColumns={(col) => setFieldsDlg({ at: col == null ? null : String(col) })} /> : null}
             {/* the table dividers ride a zero-width sticky strip: fixed while the chart scrolls, as tall as the header and rows (not the panes under them) */}
@@ -673,7 +680,7 @@ export default function GanttTab({ v, ctx, app = NO_APP }) {
                 })}
               </TSplit>
               </div>
-              <div data-testid="gantt-scale" role={v.gtActMode ? 'columnheader' : undefined} aria-label={v.gtActMode ? 'Gantt' : undefined} onContextMenu={e => { if (!v.gtActMode) return; e.preventDefault(); v.gtScaleMenuOpen(e.clientX, e.clientY); }} style={{ width: v.gtChartW, flex: 'none', position: 'relative', overflow: 'hidden' }}>
+              <div data-testid="gantt-scale" role={v.gtActMode ? 'columnheader' : undefined} aria-label={v.gtActMode ? 'Gantt' : undefined} onContextMenu={e => { e.preventDefault(); v.gtScaleMenuOpen(e.clientX, e.clientY); }} style={{ width: v.gtChartW, flex: 'none', position: 'relative', overflow: 'hidden' }}>
                 {v.gtMonths.map(m => (
                   <div key={m.key} style={{ position: 'absolute', left: m.x, top: 0, width: m.w, height: 24, borderRight: '1px solid var(--line-2)', borderBottom: '1px solid var(--line)', display: 'flex', alignItems: 'center', paddingLeft: 7, fontFamily: mono, fontSize: 9.5, fontWeight: 600, letterSpacing: '.08em', color: 'var(--muted)', overflow: 'hidden', whiteSpace: 'nowrap', boxSizing: 'border-box' }}>{m.label}</div>
                 ))}
@@ -1062,6 +1069,13 @@ export default function GanttTab({ v, ctx, app = NO_APP }) {
       {scaleMenu}
       {chartCtx && v.gtActMode ? (
         <div className="gt-ctx-menu" role="menu" data-testid="gantt-chart-ctx-menu" data-feature="P6C-25" style={{ left: chartCtx.left, top: chartCtx.top }}>
+          <div className="gt-ctx-sec">{tr('gs.zoom')}</div>
+          {(v.gtZoomChips || []).map(z => (
+            <button key={z.key} type="button" role="menuitem" className="gt-ctx-item" data-testid={'gt-ctx-scale-' + z.key} onClick={() => { z.onClick(); setChartCtx(null); }}>
+              <span className="gt-ctx-chk">{v.gtZoomKey === z.key ? '✓' : ''}</span><span>{z.label}</span>
+            </button>
+          ))}
+          <div className="gt-ctx-sep" />
           {v.gtP6Mode && v.gtSetP6Skin ? (
             <>
               <div className="gt-ctx-sec">{tr('ws.p6c.sec_skin')}</div>
