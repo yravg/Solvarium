@@ -535,6 +535,7 @@ table[data-cr] td, table[data-cr] th { overflow: hidden; text-overflow: ellipsis
 .ribbon .tbx.drop-before { box-shadow: -3px 0 0 var(--accent); }
 .ribbon .tbx.drop-after { box-shadow: 3px 0 0 var(--accent); }
 .ribbon .tbx.dragging { opacity: .4; }
+.rb-drag-ghost { position: fixed; left: 0; top: 0; z-index: 60; pointer-events: none; display: flex; align-items: center; padding: 1px 2px; border-radius: var(--radius-s); background: var(--card); box-shadow: 0 10px 24px rgba(0, 0, 0, .25); opacity: .95; }
 .ribbon .grip { cursor: grab; width: 4px; height: 18px; align-self: center; opacity: .7; background: linear-gradient(var(--muted), var(--muted)) center / 1px 100% no-repeat; }
 .ribbon .grip:hover { opacity: 1; }
 .ribbon .tbd { width: 14px; align-self: stretch; border: 0; background: none; color: var(--muted); cursor: pointer; border-radius: 5px; display: grid; place-items: center; padding: 0; }

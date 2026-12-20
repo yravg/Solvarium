@@ -309,11 +309,27 @@ function Bars({ app, tabs, m, ctx, rp, iconOnly, special, gid, bars, extra }) {
     if (e.button !== 0) return;
     e.preventDefault();
     const box = document.querySelector('.ribbon'), me = e.currentTarget.closest('.tbx');
-    if (!box) return;
-    if (me) me.classList.add('dragging');
+    if (!box || !me) return;
+    // The toolbar itself travels with the pointer as a floating clone; the row keeps a dimmed
+    // placeholder plus the drop-before/after indicator. The clone appears past a 4px threshold so plain clicks stay clean.
+    let ghost = null, offX = 0, offY = 0;
+    const startX = e.clientX, startY = e.clientY;
     let tgt = null, after = false;
     const clear = () => box.querySelectorAll('.tbx').forEach(x => x.classList.remove('drop-before', 'drop-after'));
+    const dropGhost = () => { if (ghost) { ghost.remove(); ghost = null; } };
     const mv = (ev) => {
+      if (!ghost) {
+        if (Math.abs(ev.clientX - startX) + Math.abs(ev.clientY - startY) < 4) return;
+        const r = me.getBoundingClientRect();
+        ghost = me.cloneNode(true);
+        ghost.className = 'rb-drag-ghost';
+        ghost.removeAttribute('data-tb');
+        Object.assign(ghost.style, { position: 'fixed', left: '0px', top: '0px', width: r.width + 'px', margin: '0', zIndex: '60', pointerEvents: 'none' });
+        document.body.appendChild(ghost);
+        offX = startX - r.left; offY = startY - r.top;
+        me.classList.add('dragging');
+      }
+      ghost.style.transform = 'translate(' + (ev.clientX - offX) + 'px,' + (ev.clientY - offY) + 'px) rotate(.5deg)';
       let best = null, bd = 1e12;
       box.querySelectorAll('.tbx').forEach(x => {
         if (x.dataset.tb === id) return;
@@ -326,7 +342,7 @@ function Bars({ app, tabs, m, ctx, rp, iconOnly, special, gid, bars, extra }) {
     };
     const up = (ev) => {
       window.removeEventListener('pointermove', mv); window.removeEventListener('pointerup', up);
-      clear(); if (me) me.classList.remove('dragging');
+      dropGhost(); clear(); if (me) me.classList.remove('dragging');
       const edge = dropEdge({ x: ev.clientX, y: ev.clientY }, box.getBoundingClientRect(), window.innerWidth);
       const next = { ...edges };
       if (edge) { next[id] = edge; setRibbon({ edges: next }); return; }
