@@ -22,11 +22,14 @@ ok(M.NAV.every(g => strings.en['ws.set.g_' + g.id] && strings.id['ws.set.g_' + g
 ok(M.PAGES.every(p => strings.en['ws.set.p_' + p] && strings.id['ws.set.p_' + p] && strings.en['ws.set.d_' + p] && strings.id['ws.set.d_' + p]), 'every page has a title and a one-line description in EN and ID');
 
 console.log('floating-window shell contract');
-ok(settingsTabSrc.includes('data-testid="settings-window"') && settingsTabSrc.includes('role="dialog"'), 'SettingsTab renders floating dialog frame (settings-window)');
+ok(settingsTabSrc.includes('data-testid="settings-window"') && settingsTabSrc.includes('role="dialog"') && settingsTabSrc.includes('aria-modal="true"'), 'SettingsTab renders modal floating dialog frame (settings-window, aria-modal=true)');
 ok(settingsTabSrc.includes('data-testid="settings-titlebar"') && settingsTabSrc.includes('data-testid="settings-close"'), 'SettingsTab renders floating window titlebar and close button');
 ok(settingsTabSrc.includes('data-testid="settings-nav-toggle"') && settingsTabSrc.includes('e.target === e.currentTarget'), 'SettingsTab includes responsive nav drawer toggle and backdrop close');
-ok(['ws.set.title', 'ws.set.toggle_nav', 'ws.set.close_window'].every(k => strings.en[k] && strings.id[k]), 'floating-window header/drawer keys exist in EN and ID');
-ok(settingsCssSrc.includes('.s-frame') && settingsCssSrc.includes('.s-titlebar') && settingsCssSrc.includes('html[data-theme="dark"] .s-frame') && settingsCssSrc.includes('@media (max-width: 780px)'), 'settings.css defines floating frame, titlebar, dark-theme shadow, and mobile drawer breakpoint');
+ok(settingsTabSrc.includes('data-testid="settings-search-clear"') && settingsTabSrc.includes('data-testid="settings-search-count"'), 'SettingsTab includes search clear button and results counter');
+ok(settingsTabSrc.includes('localStorage.setItem(PAGE_KEY') && settingsTabSrc.includes('localStorage.getItem(PAGE_KEY)'), 'SettingsTab persists last visited page to localStorage while preserving sessionStorage');
+ok(settingsTabSrc.includes('dataset.settingsOpen') && settingsTabSrc.includes('tabIndex={-1}'), 'SettingsTab isolates underlying overlays and manages focus on open/close');
+ok(['ws.set.title', 'ws.set.toggle_nav', 'ws.set.close_window', 'ws.set.search_clear', 'ws.set.search_count', 'ws.set.search_count_one'].every(k => strings.en[k] && strings.id[k]), 'floating-window header/drawer/search keys exist in EN and ID');
+ok(settingsCssSrc.includes('.s-frame') && settingsCssSrc.includes('width: min(1160px, 100% - 24px)') && settingsCssSrc.includes('position: fixed; inset: 0; z-index: 900;') && settingsCssSrc.includes('html[data-theme="dark"] .s-frame') && settingsCssSrc.includes('@media (max-width: 780px)'), 'settings.css defines fluid fixed floating frame, overlay z-order, dark-theme shadow, and mobile drawer breakpoint');
 
 console.log('route & legacy alias preservation (#tab=models and old page IDs)');
 eq(M.startPage({ tab: 'models' }), 'models', '#tab=models -> Models (F215)');

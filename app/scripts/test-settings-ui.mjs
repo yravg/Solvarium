@@ -1,7 +1,8 @@
-// UI walk of the Settings floating window (AHR30-AHR34 + floating-window revamp):
-// verifies floating frame geometry/elevation, 9 consolidated pages across 2 groups, aria-current nav, Ctrl + F search + Esc clear + row highlight,
-// Back to app & close affordances restoring workspace panes, #tab=models & solv:settings-open legacy routes, Billing sheets,
-// narrow-viewport responsive drawer without horizontal overflow, and the desktop update pop-up.
+// UI walk of the Settings floating window (AHR30-AHR34 + floating-window revamp + round-1 audit fixes):
+// verifies floating frame geometry/elevation, aria-modal + focus open/restore, 9 consolidated pages across 2 groups, aria-current nav,
+// Ctrl + F search + clear button + results counter + layered Esc (clear then close even from search input),
+// Back to app & close affordances restoring workspace panes, #tab=models & solv:settings-open legacy routes, localStorage page memory,
+// Billing sheets, document-level zero horizontal overflow at 390/700/781/782, drawer geometry, mobile overlay isolation, and desktop update pop-up.
 // Needs a dev server: UI_URL (default http://127.0.0.1:33033), started with SOLV_API_URL pointing nowhere so no sign-in page shows.
 // SKIPS when nothing answers.
 //   node scripts/test-settings-ui.mjs
@@ -40,7 +41,7 @@ const dismissWelcome = async () => {
 };
 const open = async (p) => { await page.click(tid(navId(p))); await page.waitForSelector(tid('settings-p-' + p), { timeout: 10000 }); };
 try {
-  console.log('floating-window shell, nav and all 9 consolidated pages');
+  console.log('floating-window shell, dialog semantics, nav and all 9 consolidated pages');
   await page.goto(BASE + '/#tab=settings');
   await page.waitForSelector(tid('settings-page'), { timeout: 90000 });
   await page.waitForSelector(tid('settings-window'), { timeout: 10000 });
@@ -50,16 +51,23 @@ try {
     const stage = document.querySelector('[data-testid="settings-page"]');
     const win = document.querySelector('[data-testid="settings-window"]');
     if (!stage || !win) return null;
-    const sr = stage.getBoundingClientRect(), wr = win.getBoundingClientRect(), cs = getComputedStyle(win);
+    const sr = stage.getBoundingClientRect(), wr = win.getBoundingClientRect(), cs = getComputedStyle(win), scs = getComputedStyle(stage);
     return {
       role: win.getAttribute('role'),
+      ariaModal: win.getAttribute('aria-modal'),
+      tabIndex: win.getAttribute('tabindex'),
+      focusInside: win.contains(document.activeElement),
+      stagePos: scs.position,
+      stageZ: parseInt(scs.zIndex, 10) || 0,
       radius: parseFloat(cs.borderRadius) || 0,
       shadow: cs.boxShadow,
       floating: wr.width < sr.width && wr.left > sr.left,
     };
   });
-  ok(!!frameBox && frameBox.role === 'dialog' && frameBox.radius >= 12 && frameBox.shadow !== 'none' && frameBox.floating,
-    'Settings renders as a centered rounded floating window with elevation');
+  ok(!!frameBox && frameBox.role === 'dialog' && frameBox.ariaModal === 'true' && frameBox.tabIndex === '-1' && frameBox.radius >= 12 && frameBox.shadow !== 'none' && frameBox.floating,
+    'Settings renders as a centered rounded modal floating window (aria-modal=true, tabindex=-1)');
+  ok(!!frameBox && frameBox.focusInside, 'initial focus moves inside the floating settings frame on open');
+  ok(!!frameBox && frameBox.stagePos === 'fixed' && frameBox.stageZ >= 900, 'Settings stage is fixed above workspace sheets (z=' + (frameBox && frameBox.stageZ) + ')');
   ok(await page.isVisible(tid('settings-titlebar')) && await page.isVisible(tid('settings-close')), 'titlebar and close button are visible');
 
   const groups = await page.$$eval('.s-nav .s-ng', x => x.map(e => e.textContent.trim()));
@@ -73,26 +81,60 @@ try {
     ok(!!h && await page.getAttribute(tid(navId(p)), 'aria-current') === 'page', 'page ' + p + ' renders: ' + h);
   }
 
-  console.log('search (Ctrl + F, results, Esc clear, row highlight)');
+  console.log('search (Ctrl + F, clear button, results counter, Esc layering, row highlight)');
   await page.click('.s-h');
   await page.keyboard.press('Control+f');
   ok(await page.evaluate(() => document.activeElement && document.activeElement.dataset.testid) === 'settings-search', 'Ctrl + F focuses the search box');
   await page.keyboard.type('key');
   await page.waitForSelector(tid('settings-results'));
+  ok(await page.isVisible(tid('settings-search-clear')), 'visible clear (x) button appears inside search field');
+  const cntText = (await page.textContent(tid('settings-search-count')) || '').trim();
+  ok(/\d+\s+results?/.test(cntText), 'search results counter shows "' + cntText + '" under the search field');
   ok(await page.isVisible(tid('settings-hits-models')) && await page.isVisible(tid('settings-hits-team')), '"key" lists Models and Team & access');
   ok(!(await page.$(tid('settings-nav-general'))), 'the nav hides pages with no match');
   ok((await page.$$(tid('settings-results') + ' mark')).length > 0, 'the match is marked in the result rows');
+  await page.click(tid('settings-search-clear'));
+  ok(await page.inputValue(tid('settings-search')) === '' && !(await page.$(tid('settings-search-clear'))) && !(await page.$(tid('settings-search-count'))) && (await page.$$('.s-nav .s-ni')).length === 9,
+    'clicking clear (x) empties search, hides counter, and restores all 9 nav items');
   await page.fill(tid('settings-search'), 'mod');
   ok((await page.$$eval('.s-nav mark', x => x.map(e => e.textContent.toLowerCase()))).includes('mod'), 'the match is marked in the nav item');
   await page.fill(tid('settings-search'), 'zzqqxx');
   ok(await page.isVisible(tid('settings-nomatch')), '"No matching settings." for a word nothing has');
   await page.press(tid('settings-search'), 'Escape');
   ok(await page.inputValue(tid('settings-search')) === '' && (await page.$$('.s-nav .s-ni')).length === 9 && await page.isVisible(tid('settings-window')),
-    'Esc clears the search box, restores all 9 nav items, and keeps the window open');
+    '1st Esc with non-empty query clears search, restores all 9 nav items, and keeps the window open');
   await page.fill(tid('settings-search'), 'undo');
   await page.click(tid('settings-hit-ge_undo'));
   await page.waitForSelector(tid('settings-p-general'));
   ok(await page.$eval('[data-srow="ge_undo"]', e => e.classList.contains('s-hl')), 'a picked row opens its page with the row highlighted');
+
+  console.log('Esc closes window even when focus is in search input (empty query) + focus restore');
+  await page.evaluate(() => { window.location.hash = '#tab=gantt'; });
+  await page.waitForTimeout(1200);
+  await page.evaluate(() => {
+    const b = document.querySelector('header button, [data-testid="hdr-settings"], button');
+    if (b) { b.setAttribute('data-settings-invoker', '1'); b.focus(); }
+  });
+  await page.evaluate(() => { window.location.hash = '#tab=settings'; });
+  await page.waitForSelector(tid('settings-window'));
+  await page.focus(tid('settings-search'));
+  await page.fill(tid('settings-search'), 'key');
+  await page.keyboard.press('Escape');
+  ok(await page.inputValue(tid('settings-search')) === '' && await page.isVisible(tid('settings-window')), '1st Esc from focused search input clears non-empty query without closing');
+  await page.keyboard.press('Escape');
+  await page.waitForTimeout(600);
+  ok(!(await page.$(tid('settings-page'))) && /tab=gantt/.test(await page.evaluate(() => location.hash)), '2nd Esc from focused empty search input closes Settings window');
+  ok(await page.evaluate(() => document.activeElement && document.activeElement.getAttribute('data-settings-invoker') === '1'), 'closing Settings restores focus to the invoker');
+
+  console.log('localStorage persistent page memory across sessions');
+  await page.evaluate(() => { window.location.hash = '#tab=settings'; });
+  await page.waitForSelector(tid('settings-window'));
+  await open('updates');
+  ok(await page.evaluate(() => localStorage.getItem('airl.settings.page')) === 'updates', 'navigating mirrors last page into localStorage["airl.settings.page"]');
+  await page.evaluate(() => { sessionStorage.removeItem('airl.settings.page'); });
+  await page.reload();
+  await page.waitForSelector(tid('settings-window'), { timeout: 90000 });
+  ok(await page.getAttribute(tid('settings-nav-updates'), 'aria-current') === 'page', 'clearing sessionStorage and reloading still reopens remembered localStorage page (updates)');
 
   console.log('Back to app, close button, and workspace pane restoration');
   await page.evaluate(() => { window.location.hash = '#tab=gantt'; });
@@ -165,22 +207,45 @@ try {
   await page.keyboard.press('Escape');
   await ctx.unroute('**/api/ai/shell/me'); await ctx.unroute('**/api/ai/shell/wallet**');
 
-  console.log('narrow viewport responsive drawer and overflow check');
+  console.log('document-level zero horizontal overflow (390/700/781/782), drawer geometry & mobile overlay isolation');
+  for (const [w, h] of [[782, 900], [781, 900], [700, 900], [390, 844]]) {
+    await page.setViewportSize({ width: w, height: h });
+    await page.waitForTimeout(250);
+    const geom = await page.evaluate(() => {
+      const win = document.querySelector('[data-testid="settings-window"]');
+      const nav = document.querySelector('.s-nav');
+      const scr = document.querySelector('#s-main');
+      return {
+        docScroll: document.documentElement.scrollWidth,
+        winInner: window.innerWidth,
+        frameW: win ? Math.round(win.getBoundingClientRect().width) : 0,
+        frameOverflow: win ? win.scrollWidth - win.clientWidth : 0,
+        scrollOverflow: scr ? scr.scrollWidth - scr.clientWidth : 0,
+        navPos: nav ? getComputedStyle(nav).position : '',
+      };
+    });
+    ok(geom.docScroll === geom.winInner && geom.frameW <= geom.winInner && geom.frameOverflow <= 1 && geom.scrollOverflow <= 1,
+      `viewport ${w}x${h}: document.scrollWidth(${geom.docScroll}) === innerWidth(${geom.winInner}), frame=${geom.frameW}px, nav=${geom.navPos}`);
+    if (w <= 780) ok(geom.navPos === 'absolute', `viewport ${w}x${h}: .s-nav is out of flow (position: absolute)`);
+  }
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.waitForTimeout(250);
+  const mobileIsolation = await page.evaluate(() => {
+    const blocked = [...document.querySelectorAll('.wq-find, .ph-btn, .ph-tabs, .ws-layer')];
+    return blocked.every(el => getComputedStyle(el).display === 'none');
+  });
+  ok(mobileIsolation, '390x844: underlying phone bars and workspace sheets are hidden/inert while Settings is open');
+
   await page.setViewportSize({ width: 700, height: 900 });
-  await page.waitForTimeout(300);
+  await page.waitForTimeout(250);
   ok(await page.isVisible(tid('settings-nav-toggle')), 'narrow viewport shows the sidebar toggle button');
   await page.click(tid('settings-nav-toggle'));
   await page.waitForTimeout(250);
-  ok(await page.$eval('.s-nav', e => e.classList.contains('open')), 'clicking nav toggle opens the slide-over sidebar');
+  ok(await page.$eval('.s-nav', e => e.classList.contains('open')) && await page.isVisible(tid('settings-nav-scrim')),
+    'clicking nav toggle opens the slide-over sidebar with scrim behind');
   await page.click(tid('settings-nav-general'));
   await page.waitForSelector(tid('settings-p-general'));
   ok(await page.$eval('.s-nav', e => !e.classList.contains('open')), 'selecting a section closes the mobile drawer');
-  const overflow = await page.evaluate(() => {
-    const win = document.querySelector('[data-testid="settings-window"]');
-    const scr = document.querySelector('#s-main');
-    return { frame: win ? win.scrollWidth - win.clientWidth : 0, scroll: scr ? scr.scrollWidth - scr.clientWidth : 0 };
-  });
-  ok(overflow.frame <= 1 && overflow.scroll <= 1, 'no horizontal overflow inside floating window at 700px (' + JSON.stringify(overflow) + ')');
   await page.setViewportSize({ width: 1600, height: 1000 });
 
   console.log('update pop-up (CHS-290) with the desktop sidecar mocked');

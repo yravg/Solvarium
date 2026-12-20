@@ -18,8 +18,17 @@ addStrings(strings);
 
 const LEGACY_NAV = { models: 'models-tab-conn', quality: 'models-tab-bench' };
 const WIDE = ['models', 'capabilities', 'memory', 'permissions', 'developers', 'quality', 'team'];
+const OVERLAY_SEL = '.wq-find, .wq-scrim, .wq-cm, .wq-mt, .ph-btn, .ph-tabs, .ph-scrim, .ws-layer';
 const take = (k, keep) => { try { const v = sessionStorage.getItem(k); if (!keep) sessionStorage.removeItem(k); return v; } catch { return null; } };
-const remember = (p) => { try { sessionStorage.setItem(PAGE_KEY, p); } catch (e) { bestEffort('blocked storage: Settings opens on General next time')(e); } };
+const readPage = () => {
+  const s = take(PAGE_KEY, true);
+  if (s) return s;
+  try { return localStorage.getItem(PAGE_KEY); } catch { return null; }
+};
+const remember = (p) => {
+  try { sessionStorage.setItem(PAGE_KEY, p); } catch (e) { bestEffort('blocked sessionStorage: Settings page falls back to localStorage')(e); }
+  try { localStorage.setItem(PAGE_KEY, p); } catch (e) { bestEffort('blocked localStorage: Settings opens on General next time')(e); }
+};
 const backTab = () => { const l = navHistory.list(); for (let i = navHistory.index(); i >= 0; i--) { const e = l[i]; if (e && e.tab && e.tab !== 'settings' && e.tab !== 'models') return e.tab; } return 'home'; };
 
 export default function SettingsTab({ v, app }) {
@@ -27,13 +36,13 @@ export default function SettingsTab({ v, app }) {
   const ms = v.ms, chat = v.agChat, api = app.wsApi();
   const [pend] = React.useState(takePending);
   const [page, setPageRaw] = React.useState(() => {
-    const aic = take(AIC_SECTION_KEY), pg = take(PAGE_KEY, true);
+    const aic = take(AIC_SECTION_KEY), pg = readPage();
     return pend ? startPage({ tab: 'settings', page: pend.page }) : startPage({ tab: app.state.tab, aicSection: aic, page: pg });
   });
   const [detail, setDetail] = React.useState(pend || {});
   const [q, setQ] = React.useState(''), [hl, setHl] = React.useState(null);
   const [navOpen, setNavOpen] = React.useState(false);
-  const search = React.useRef(null), main = React.useRef(null), back = React.useRef(backTab());
+  const frameRef = React.useRef(null), search = React.useRef(null), main = React.useRef(null), back = React.useRef(backTab());
   const local = ms.providers.some(p => p.storedIn === 'server'), aic = useAiCap(local);
   const upd = useUpdates();
 
@@ -54,6 +63,19 @@ export default function SettingsTab({ v, app }) {
   const onOpen = React.useCallback((p, d) => go(p, null, d), [go]);
 
   React.useEffect(() => {
+    const prev = document.activeElement;
+    document.documentElement.dataset.settingsOpen = '1';
+    const hidden = [...document.querySelectorAll(OVERLAY_SEL)].filter(el => !el.inert);
+    hidden.forEach(el => { el.inert = true; });
+    if (frameRef.current) frameRef.current.focus({ preventScroll: true });
+    return () => {
+      delete document.documentElement.dataset.settingsOpen;
+      hidden.forEach(el => { el.inert = false; });
+      if (prev && prev.isConnected && typeof prev.focus === 'function') prev.focus({ preventScroll: true });
+    };
+  }, []);
+
+  React.useEffect(() => {
     const on = (e) => { const d = (e && e.detail) || {}; go(d.page, null, d); };
     window.addEventListener(SETTINGS_OPEN, on);
     return () => window.removeEventListener(SETTINGS_OPEN, on);
@@ -63,7 +85,7 @@ export default function SettingsTab({ v, app }) {
     const onKey = (e) => {
       if ((e.ctrlKey || e.metaKey) && !e.altKey && !e.shiftKey && (e.key === 'f' || e.key === 'F')) {
         e.preventDefault();
-        setNavOpen(true);
+        if (window.innerWidth <= 780) setNavOpen(true);
         if (search.current) { search.current.focus(); search.current.select(); }
       }
     };
@@ -73,11 +95,11 @@ export default function SettingsTab({ v, app }) {
 
   React.useEffect(() => {
     const onEsc = (e) => {
-      if (e.key !== 'Escape' || e.defaultPrevented || q) return;
-      const tag = e.target && e.target.tagName;
-      if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT') return;
+      if (e.key !== 'Escape' || e.defaultPrevented) return;
       if (document.querySelector('.s-dialog-scrim, [data-testid="cbill-wallet"], [role="dialog"]:not([data-testid="settings-window"])')) return;
-      if (navOpen) { setNavOpen(false); return; }
+      if (q) { e.preventDefault(); setQ(''); return; }
+      if (navOpen && window.innerWidth <= 780) { e.preventDefault(); setNavOpen(false); return; }
+      e.preventDefault();
       closeSettings();
     };
     window.addEventListener('keydown', onEsc);
@@ -94,6 +116,7 @@ export default function SettingsTab({ v, app }) {
   }, [hl, page]);
 
   const res = searchSettings(q, ROWS, tr);
+  const resCount = res ? res.hits.reduce((s, h) => s + h.rows.length, 0) : 0;
   const label = (p) => tr('ws.set.p_' + p);
   const props = { ms, chat, aic, local, app, api, go, onOpen, detail };
   const body = {
@@ -121,7 +144,7 @@ export default function SettingsTab({ v, app }) {
 
   return (
     <div className="s-win" data-testid="settings-page" data-feature="AHR33" onMouseDown={e => { if (e.target === e.currentTarget) closeSettings(); }}>
-      <div className="s-frame" role="dialog" aria-modal="false" aria-label={tr('ws.set.title')} data-testid="settings-window">
+      <div ref={frameRef} className="s-frame" role="dialog" aria-modal="true" aria-label={tr('ws.set.title')} tabIndex={-1} data-testid="settings-window">
         <header className="s-titlebar" data-testid="settings-titlebar">
           <button type="button" className="s-nav-toggle" data-testid="settings-nav-toggle" aria-expanded={navOpen ? 'true' : 'false'} aria-controls="s-sidebar" aria-label={tr('ws.set.toggle_nav')} onClick={() => setNavOpen(o => !o)}>
             <Ic n="menu" s={16} />
@@ -140,14 +163,25 @@ export default function SettingsTab({ v, app }) {
           </button>
         </header>
         <div className="s-body">
-          {navOpen ? <div className="s-nav-scrim" aria-hidden="true" onClick={() => setNavOpen(false)} /> : null}
+          {navOpen ? <div className="s-nav-scrim" data-testid="settings-nav-scrim" aria-hidden="true" onClick={() => setNavOpen(false)} /> : null}
           <aside id="s-sidebar" className={'s-nav' + (navOpen ? ' open' : '')} aria-label={tr('ws.set.nav')}>
             <div className={'s-srch' + (q ? ' on' : '')} data-pin-combo="Ctrl+F">
               <Ic n="search" s={14} />
               <input ref={search} type="search" value={q} placeholder={tr('ws.set.search')} aria-label={tr('ws.set.search')} aria-controls="s-main" data-testid="settings-search"
                 onChange={e => setQ(e.target.value)} onKeyDown={e => { if (e.key === 'Escape' && q) { e.preventDefault(); e.stopPropagation(); setQ(''); } }} />
+              {q ? (
+                <button type="button" className="s-srch-clr" data-testid="settings-search-clear" aria-label={tr('ws.set.search_clear')} title={tr('ws.set.search_clear')}
+                  onClick={() => { setQ(''); if (search.current) search.current.focus(); }}>
+                  <Ic n="x" s={12} />
+                </button>
+              ) : null}
               <kbd className="s-kbd" aria-hidden="true">{q ? tr('ws.set.esc') : tr('ws.set.ctrl_f')}</kbd>
             </div>
+            {res ? (
+              <div className="s-srch-meta" role="status" aria-live="polite" data-testid="settings-search-count">
+                {resCount === 1 ? tr('ws.set.search_count_one') : tr('ws.set.search_count', { n: resCount })}
+              </div>
+            ) : null}
             <nav className="s-nlist" aria-label={tr('ws.set.nav')} data-testid="aic-nav" data-settings-pages={NAV.reduce((s, g) => s + g.items.length, 0)}>
               {res && !res.pages.length ? <div className="s-nomatch" role="status" data-testid="settings-nomatch">{tr('ws.set.nomatch')}</div> : null}
               {NAV.map(g => {
