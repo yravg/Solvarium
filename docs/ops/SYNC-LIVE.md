@@ -2,7 +2,7 @@
 
 Edit locally. Publish `main` when that commit should be the production instance at https://solvarium.yraveragehub.io. This repo deploys through GitHub Actions (`.github/workflows/deploy.yml`), which runs `/opt/schedmate/deploy.sh` on the VPS. It does not use Coolify or `publish-live.mjs`.
 
-Invoking `/solvarium-sync-push` is the request to commit and push. Do not force-push. Do not change git config. Do not commit `deploy/local.env`, `.env`, or a key. Do not print `VPS_SSH_KEY` or passwords.
+Owner directive of 20 December 2026 (valid until 27 December 2026): agents always commit and push finished work directly once its gates pass, with no waiting for an invocation; from 28 December again only an explicit request (e.g. `/solvarium-sync-push`) starts a push. Do not force-push. Do not change git config. Do not commit `deploy/local.env`, `.env`, or a key. Do not print `VPS_SSH_KEY` or passwords.
 
 ## Daily auto-push (00:00 UTC)
 
