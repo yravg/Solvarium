@@ -94,7 +94,7 @@ export const wsWindowActions = {
   },
 
   // ---------- open / close ----------
-  // mode: 'float' (default) | 'dock-right' | 'tab' (join the group of the latest other window): the U01 Click / Ctrl+Click / Shift+Click.
+  // mode: 'float' (default) | 'dock-right' | 'dock-left' | 'dock-bottom' | 'dock-center' | 'dock-home' | 'tab' (join the group of the latest other window): the U01 Click / Ctrl+Click / Shift+Click.
   // On Home a plain open lands in the work pane, the dock zone `home` (home-hub HUB-002); 'dock-home' asks for it from any caller.
   wsOpen(id, props, mode) {
     // the window layer is a lazy chunk (bundle plan step 4): a window asked for before the list arrives is queued, and
@@ -123,13 +123,24 @@ export const wsWindowActions = {
     this.wsSet(ws0 => {
       let ws = D.openWin(ws0, f, props, this.wsHostSize());
       const g = D.groupOf(ws, key);
-      if ((mode === 'dock-right' || mode === 'dock-left' || mode === 'dock-home') && g) ws = D.dockGroup(ws, g.gid, mode.slice(5));
+      if ((mode === 'dock-right' || mode === 'dock-left' || mode === 'dock-bottom' || mode === 'dock-center' || mode === 'dock-home') && g) {
+        ws = D.dockGroup(ws, g.gid, mode.slice(5));
+      }
+      const gNow = D.groupOf(ws, key);
+      if (mode === 'float' && gNow && gNow.mode === 'dock') {
+        ws = D.floatWin(ws, key, null, this.wsHostSize());
+      }
       // the work pane shows on Home only: a window already in it, opened again from another tab, floats so it is seen
-      if (mode !== 'dock-home' && g && g.zone === 'home' && this.state && this.state.tab !== 'home') ws = D.floatWin(ws, key, null, this.wsHostSize());
-      if (mode === 'dock-home' && g) { const hg = D.groupOf(ws, key); if (hg && hg.min) ws = D.setMin(ws, hg.gid, false); } // a collapsed pane opens again
-      else if (mode === 'tab' && g) {
+      if (mode !== 'dock-home' && gNow && gNow.zone === 'home' && this.state && this.state.tab !== 'home') {
+        ws = D.floatWin(ws, key, null, this.wsHostSize());
+      }
+      if (mode === 'dock-home' && gNow) {
+        const hg = D.groupOf(ws, key);
+        if (hg && hg.min) ws = D.setMin(ws, hg.gid, false);
+      } // a collapsed pane opens again
+      else if (mode === 'tab' && gNow) {
         const other = D.visibleOrder(ws).filter(k => k !== key && ws.wins[k].id !== 'U01').pop(), tg = other && D.groupOf(ws, other);
-        if (tg && tg.gid !== g.gid) ws = D.joinGroup(ws, key, tg.gid);
+        if (tg && tg.gid !== gNow.gid) ws = D.joinGroup(ws, key, tg.gid);
       }
       return ws;
     });

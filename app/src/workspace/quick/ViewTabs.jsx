@@ -2,7 +2,7 @@ import React, { useEffect, useRef, useState, useSyncExternalStore } from 'react'
 import { tr } from '../../i18n/index.js';
 import { getQuick } from '../logic/quick.js';
 import { getTabIsolationStore } from '../logic/tabIsolation.js';
-import { filterPickerViews } from '../logic/viewTabs.js';
+import { filterPickerViews, activateViewTab } from '../logic/viewTabs.js';
 import { buildNewTabUrl, openUrlInNewTab } from '../logic/projectSwitcher.js';
 import { tabFNumber } from '../logic/tabFNumbers.js';
 
@@ -60,15 +60,7 @@ export default function ViewTabs({ app }) {
     openUrlInNewTab(url, window);
   };
 
-  const activateTab = (t) => {
-    store.openView(t);
-    if (!app) return;
-    if (t.kind === 'win' && typeof app.wsOpen === 'function') {
-      app.wsOpen(t.target);
-    } else if (typeof app.setState === 'function') {
-      app.setState({ tab: t.target, tour: -1 });
-    }
-  };
+  const activateTab = (t) => activateViewTab(t, { store, app });
 
   const handleClose = (t) => {
     if (tabs.length <= 1) return;

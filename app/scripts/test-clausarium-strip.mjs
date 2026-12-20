@@ -1,15 +1,18 @@
+import fs from 'node:fs';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 
 import {
   MAX_VIEW_TABS,
   DEFAULT_VIEW_TAB,
+  VIEW_TAB_DOCK_MODE,
   normalizeTab,
   ensureTab,
   closeTab,
   closeOtherTabs,
   closeTabsToRight,
   filterPickerViews,
+  activateViewTab,
 } from '../src/workspace/logic/viewTabs.js';
 import {
   projectKindOf,
@@ -159,4 +162,42 @@ test('compareVersion: picks pinned baseline else oldest other cutoff of active p
   assert.equal(compareTargetForProject(proj, 12, 11), 11);
   assert.equal(compareTargetForProject(proj, 12, null), 10);
   assert.equal(compareTargetForProject({ id: 2, cutoffs: [{ id: 20, cutoff_date: '2026-09-01', ver: 1 }] }, 20), null);
+});
+
+test('viewTabs: activateViewTab docks win tabs (e.g. F17) in center instead of floating, and minimizes center dock on tab switch', () => {
+  const ss = memStorage();
+  const store = createTabIsolationStore(ss);
+  const calls = [];
+  const app = {
+    state: {
+      tab: 'gantt',
+      ws: {
+        groups: [{ gid: 'g1', mode: 'dock', zone: 'center', min: false, keys: ['F17'], active: 'F17' }],
+        wins: { F17: { key: 'F17', id: 'F17' } },
+      },
+    },
+    wsOpen: (...a) => calls.push(['wsOpen', ...a]),
+    wsMin: (...a) => calls.push(['wsMin', ...a]),
+    setState: (p) => calls.push(['setState', p]),
+  };
+
+  activateViewTab({ id: 'F17', code: 'F17', label: 'Resource master table', kind: 'win', target: 'F17' }, { store, app });
+  assert.equal(store.get().activeViewId, 'F17');
+  assert.deepEqual(calls, [['wsOpen', 'F17', undefined, VIEW_TAB_DOCK_MODE]]);
+  assert.notEqual(calls[0][3], 'float', 'default vtab click must never request float mode');
+  assert.notEqual(calls[0][3], undefined, 'default vtab click must pass an explicit dock mode');
+
+  calls.length = 0;
+  activateViewTab(DEFAULT_VIEW_TAB, { store, app });
+  assert.equal(store.get().activeViewId, 'gantt');
+  assert.deepEqual(calls, [
+    ['wsMin', 'g1', true],
+    ['setState', { tab: 'gantt', tour: -1 }],
+  ]);
+
+  // Source guard: ViewTabs.jsx default click routes through activateViewTab, while context menu keeps explicit float
+  const src = fs.readFileSync(new URL('../src/workspace/quick/ViewTabs.jsx', import.meta.url), 'utf8');
+  assert.ok(!src.includes('wsOpen(t.target)'), 'ViewTabs.jsx must not call bare wsOpen(t.target) on click');
+  assert.ok(src.includes('activateViewTab(t, { store, app })'), 'ViewTabs.jsx delegates click activation to activateViewTab');
+  assert.ok(src.includes("app.wsOpen(t.target, undefined, 'float')"), 'ViewTabs.jsx preserves explicit context-menu float option');
 });

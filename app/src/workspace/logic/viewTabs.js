@@ -125,3 +125,27 @@ export function filterPickerViews(query = '', category = 'all', openIds = []) {
     .filter(v => !q || v.label.toLowerCase().includes(q) || v.code.toLowerCase().includes(q) || v.id.toLowerCase().includes(q))
     .map(v => ({ ...v, open: openSet.has(v.id) }));
 }
+
+export const VIEW_TAB_DOCK_MODE = 'dock-center';
+
+export function activateViewTab(rawTab, { store = null, app = null } = {}) {
+  const tab = normalizeTab(rawTab);
+  if (!tab) return null;
+  if (store && typeof store.openView === 'function') store.openView(tab);
+  if (!app) return tab;
+  if (tab.kind === 'win' && typeof app.wsOpen === 'function') {
+    app.wsOpen(tab.target, undefined, VIEW_TAB_DOCK_MODE);
+    return tab;
+  }
+  const ws = app.state && app.state.ws;
+  const centerGroup = ws && Array.isArray(ws.groups)
+    ? ws.groups.find(g => g && g.mode === 'dock' && g.zone === 'center' && !g.min)
+    : null;
+  if (centerGroup && typeof app.wsMin === 'function') {
+    app.wsMin(centerGroup.gid, true);
+  }
+  if (typeof app.setState === 'function') {
+    app.setState({ tab: tab.target, tour: -1 });
+  }
+  return tab;
+}

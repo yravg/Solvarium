@@ -519,6 +519,17 @@ const feat = (id, extra = {}) => defineFeature({ id, name: 'Feature ' + id, cate
   app2.setState = function (p, cb) { Object.assign(this.state, typeof p === 'function' ? p(this.state) : p); if (cb) cb(); };
   app2.wsOpen('F90', null, 'tab');
   ok(D.groupOf(app2.state.ws, 'F90').mode === 'float', 'Shift+Click with no other window just floats');
+  // ViewTabs default click docks in center (not floating); explicit float pops it out and dock-center re-docks it
+  app2.wsRegister(feat('F17', { name: 'Resource master table' }));
+  app2.wsOpen('F17', undefined, 'dock-center');
+  const g17c = D.groupOf(app2.state.ws, 'F17');
+  ok(g17c && g17c.mode === 'dock' && g17c.zone === 'center', 'wsOpen dock-center docks F17 in the main workspace instead of floating');
+  app2.wsOpen('F17', undefined, 'float');
+  const g17f = D.groupOf(app2.state.ws, 'F17');
+  ok(g17f && g17f.mode === 'float', 'wsOpen explicit float pops a center-docked window out to floating');
+  app2.wsOpen('F17', undefined, 'dock-center');
+  const g17c2 = D.groupOf(app2.state.ws, 'F17');
+  ok(g17c2 && g17c2.mode === 'dock' && g17c2.zone === 'center', 'wsOpen dock-center re-docks an already-floating window into center');
 }
 
 // ---------- canvas alignment: View menu, twelve groups of screens (SP-04-12) ----------
