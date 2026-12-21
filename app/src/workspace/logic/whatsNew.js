@@ -337,7 +337,7 @@ export const RELEASES = [
   ] },
   { id: 'p6mode-1109', date: '2026-11-09', title: 'P6 Mode menus and dialogs', entries: [
     gap(e('PM-012', 'improved', 'P6 View menu', 'The View menu works like P6: show or hide the 20 P6 toolbars, Show on Top / Bottom as one-of choices, split Columns / Filter By / Group and Sort by (caption opens the dialog, arrow the presets), Recent Projects numbered 1-4, and an optional short menu of recently used commands.',
-      t('home', null, 'Switch Mode to P6 to see the P6 menu bar.')), '24 View items stay grey where Solvarium has no equivalent.'),
+      t('home', null, 'Switch Mode to Classic Layout to see its menu bar.')), '24 View items stay grey where Solvarium has no equivalent.'),
     e('PM-015', 'improved', 'P6 Tools run Schedule and Level', 'Tools > Schedule (F9) and Level Resources (Shift+F9) now run the schedule; Close All and Reset the Toolbars ask P6\'s question first.',
       t('home', null, 'In P6 Mode press F9 to schedule.')),
     gap(e('PM-030', 'improved', 'P6 dialogs', 'Every P6 dialog item opens its Solvarium dialog; Bottom Layout Options opens Customize Activity Details, and Financial Period Templates opens the cost periods.',
@@ -461,7 +461,7 @@ export const RELEASES = [
   { id: 'mode-tab', date: '2026-11-07', title: 'Mode tab', entries: [
     e('PM-001', 'new', 'Mode tab: pick the app you work in', 'A new Mode tab after Home switches between Solvarium, Classic Layout, SPDM Layout and PlanLab, remembered per user. P6 and Spider open Open Layout and Scheduling options; PlanLab opens PlanLab parity and sets the PlanLab Gantt timeline.',
       t('planlab', null, 'Mode > PlanLab opens this screen, which still lives in the Analyse group.')),
-    e('PM-002', 'new', 'Classic Layout menu bar', 'Mode > Classic Layout swaps the ribbon tabs for the P6 menu bar: File, Edit, View, Project, Enterprise, Tools, Admin and Help with P6\'s own items, icons, shortcuts and Alt keys, plus a Solvarium menu to switch back. Items not in Solvarium yet are greyed with a tooltip; the Menus dropdown now shows an icon on every item.',
+    e('PM-002', 'new', 'Classic Layout menu bar', 'Mode > Classic Layout swaps the ribbon tabs for the classic menu bar: File, Edit, View, Project, Enterprise, Tools, Admin and Help with the classic items, icons, shortcuts and Alt keys, plus a Solvarium menu to switch back. Items not in Solvarium yet are greyed with a tooltip; the Menus dropdown now shows an icon on every item.',
       t('gantt', null, 'Open the Mode tab, pick Classic Layout, then press Alt+F.')),
     e('PM-010', 'improved', 'P6 menus run Solvarium commands', 'In P6 Mode the File, Edit, View, Project, Enterprise, Tools, Admin and Help menus now run the matching Solvarium command or screen for 123 of the 211 items; the rest stay greyed with a reason. P6 keys such as Ctrl+N, Ctrl+F, F3, F10 and Ctrl+F1 work only in P6 Mode, and the Solvarium commands they shadow stay in the bar\'s Solvarium menu.',
       t('gantt', null, 'Open the Mode tab, pick Classic Layout, then open Project > WBS.')),

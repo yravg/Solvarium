@@ -1,8 +1,8 @@
 {
   "en": {
     "ws.p6mode.not_yet": "Not in Solvarium yet",
-    "ws.p6mode.not_available": "Not available in this view (P6)",
-    "ws.p6mode.aria_bar": "P6 menu bar",
+    "ws.p6mode.not_available": "Not available in this view (Classic Layout)",
+    "ws.p6mode.aria_bar": "Classic Layout menu bar",
     "ws.p6mode.m_solvarium": "Solvarium",
     "ws.p6mode.m_mode": "Mode…",
     "ws.p6mode.back_mode": "back to the Mode tab",
@@ -28,8 +28,8 @@
   },
   "id": {
     "ws.p6mode.not_yet": "Belum ada di Solvarium",
-    "ws.p6mode.not_available": "Tidak tersedia di tampilan ini (P6)",
-    "ws.p6mode.aria_bar": "Bilah menu P6",
+    "ws.p6mode.not_available": "Tidak tersedia di tampilan ini (Classic Layout)",
+    "ws.p6mode.aria_bar": "Bilah menu Classic Layout",
     "ws.p6mode.m_solvarium": "Solvarium",
     "ws.p6mode.m_mode": "Mode…",
     "ws.p6mode.back_mode": "kembali ke tab Mode",
