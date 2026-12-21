@@ -22,6 +22,13 @@ const DOMAIN_MATERIALS = {
     { code: 'ANODE', name: 'Sacrificial Al-Zn anodes', unit: 'pcs', price: 310 },
     { code: 'MGO', name: 'Marine gas oil (MGO)', unit: 'l', price: 1.35 },
   ],
+  fpso: [
+    { code: 'DH36', name: 'AH36/DH36 Marine Hull Steel Plate', unit: 't', price: 1420 },
+    { code: 'S355', name: 'S355G10+M Primary Module Structural Steel', unit: 't', price: 2380 },
+    { code: 'SDSS', name: 'UNS S32750 Super-Duplex Process Piping', unit: 'm', price: 940 },
+    { code: 'FLEX', name: '10-Inch Sour-Service Lazy-Wave Flexible Riser', unit: 'm', price: 2650 },
+    { code: 'MGO', name: 'Low-Sulphur Marine Gas Oil (ISO 8217 DMA)', unit: 'l', price: 1.32 },
+  ],
   refinery: [
     { code: 'TUBE', name: 'Alloy radiant furnace tubes', unit: 'm', price: 890 },
     { code: 'GASK', name: 'Spiral-wound flange gaskets', unit: 'pcs', price: 75 },

@@ -61,7 +61,7 @@ eq(S.recentRows([], 3, 'x').length, 0, 'bad gallery: no fill');
 // the real gallery (store.js CATALOG, demos shelf, chosen demo first as demo.js demoFirst orders it for the default Spider choice):
 // SP-ROAD-5 first, then Riverside; j30, j120, PlanLab and road #1 to #4 are benchmark only; then the offshore, refinery and highway samples
 const gallery = demoFirst(CATALOG.filter(c => c.shelf === 'demos'), 'spider');
-eq(S.recentRows([], 5, gallery).map(r => r.id), ['demo:demo-spider-5', 'demo:demo-riv', 'demo:demo-meupredio', 'demo:sample-offshore', 'demo:sample-refinery'], 'five slots on an empty store: the real gallery fills them');
+eq(S.recentRows([], 5, gallery).map(r => r.id), ['demo:demo-spider-5', 'demo:demo-riv', 'demo:demo-meupredio', 'demo:demo-fpso', 'demo:sample-offshore'], 'five slots on an empty store: the real gallery fills them');
 
 // ---- width (HOM-080): cards 6 slots wide, 3 narrow (the last slot is New from a template); Edited drops first below 1100 px
 eq([S.cardSlots(1528), S.cardSlots(1100), S.cardSlots(1099), S.cardSlots(1024)], [6, 6, 3, 3], 'card slots: 6 from 1100 px, 3 below');

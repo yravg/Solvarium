@@ -144,10 +144,76 @@ const commands = {
     }
     out(lines.join('\n'), results);
   },
+  async cadence(mode, ...files) {
+    if (!mode || !['daily', 'weekly', 'monthly', 'all'].includes(mode) || !files.length) {
+      die('usage: skedy.mjs cadence <daily|weekly|monthly|all> <file1> [<file2> ...]');
+    }
+    files.forEach(needFile);
+    const C = (await load('src/agent/workflow/plannerCadence.js')) || unavailable('src/agent/workflow/plannerCadence.js');
+    const E = await import(pathToFileURL(path.join(APP, 'src/engine/engine.js')).href);
+    const versions = [];
+    for (const f of files) versions.push((await loadRevision(f)).rev);
+    if (mode === 'daily') {
+      const active = versions[versions.length - 1];
+      const res = await C.runDailyPlannerWork({ E, project: active.project, startDate: active.startDate });
+      if (!res.ok) die(res.error);
+      const d = res.value;
+      const lines = [
+        `DAILY PLANNER CADENCE · DD ${d.dataDateIso} · Forecast Finish ${d.forecastFinishIso}`,
+        `  48h work-fronts: ${d.lookahead48h.count} · 14d lookahead: ${d.lookahead14d.count} · OOS: ${d.hygiene.outOfSequenceIds.length}`,
+        `  ${d.hygiene.logicCheck}`,
+        `  ${d.hygiene.levelingCheck}`,
+        ...d.fieldTriage.map((t) => `  triage: ${t.summary} [${t.severity}]`),
+      ];
+      return out(lines.join('\n'), d);
+    }
+    const revs = versions.length >= 2 ? versions : [versions[0], versions[0]];
+    if (mode === 'weekly') {
+      const res = await C.runWeeklyPlannerWork({ E, versions: revs });
+      if (!res.ok) die(res.error);
+      const w = res.value;
+      const lines = [
+        `WEEKLY PLANNER CADENCE · ${w.versionLabel} (DD ${w.dataDate}) · DCMA ${w.dcmaScore}`,
+        ...w.narrative.map((n) => `  ${n}`),
+        `  3-week lookahead: ${w.lookahead3WeekCount} activities`,
+        ...w.explore.scenarios.map((s) => `  ALICE what-if [${s.name}]: best ${s.bestCalendarDays}d (${s.deltaDaysVsBase >= 0 ? '+' : ''}${s.deltaDaysVsBase}d vs base)`),
+      ];
+      return out(lines.join('\n'), w);
+    }
+    if (mode === 'monthly') {
+      const res = await runMonthlyCli(C, E, revs);
+      return out(res.lines.join('\n'), res.data);
+    }
+    const res = await C.runFullCadenceSuite({ E, versions: revs });
+    if (!res.ok) die(res.error);
+    const v = res.value;
+    const lines = [
+      `SKEDY FULL PLANNER CADENCE SUITE · ${v.project} (${v.activeVersion})`,
+      `  [Daily]   DD ${v.daily.dataDateIso} · 14d lookahead ${v.daily.lookahead14d.count} acts · ${v.daily.fieldTriage.length} field notes triaged`,
+      `  [Weekly]  Finish ${v.weekly.finish.current} (vs prev ${v.weekly.finish.movePrev} wd, vs BL ${v.weekly.finish.moveBase} wd) · ${v.weekly.explore.scenarios.length} ALICE scenarios`,
+      `  [Monthly] SPI ${v.monthly.eva.spi} · CPI ${v.monthly.eva.cpi} · P50 ${v.monthly.risk.sim.p50} / P80 ${v.monthly.risk.sim.p80} · ${v.monthly.reportsSummary.starterReportsReady} P6 reports`,
+    ];
+    return out(lines.join('\n'), v);
+  },
 };
 
+async function runMonthlyCli(C, E, revs) {
+  const res = await C.runMonthlyPlannerWork({ E, versions: revs });
+  if (!res.ok) die(res.error);
+  const { rawSim, ...cleanRisk } = res.value.risk;
+  const m = { ...res.value, risk: cleanRisk };
+  const lines = [
+    `MONTHLY CONTROLS CADENCE · ${m.versionLabel} (DD ${m.dataDate})`,
+    `  EVA: BAC $${m.eva.bac.toLocaleString('en-US')} · SPI ${m.eva.spi} · CPI ${m.eva.cpi} · EAC $${m.eva.eac.toLocaleString('en-US')} · TCPI ${m.eva.tcpi}`,
+    `  Funding F64: ${m.eva.fundingTranches.count} tranches ($${m.eva.fundingTranches.unlocked.toLocaleString('en-US')} / $${m.eva.fundingTranches.total.toLocaleString('en-US')})`,
+    `  Monte Carlo (${m.risk.sim.iterations} it): P10 ${m.risk.sim.p10} · P50 ${m.risk.sim.p50} · P80 ${m.risk.sim.p80} · P90 ${m.risk.sim.p90}`,
+    `  Reports ready: 7 F37 formal packs + ${m.reportsSummary.starterReportsReady} P6 starter reports`,
+  ];
+  return { lines, data: m };
+}
+
 if (!cmd || !commands[cmd]) {
-  say('usage: node scripts/skedy.mjs <packs|pack <id>|contract <id>|standard <id>|review <file>|update <baseline> <v2>...|scenario [id]> [--json] [--industry <id>] [--out <file under app/.probe>]');
+  say('usage: node scripts/skedy.mjs <packs|pack <id>|contract <id>|standard <id>|review <file>|update <baseline> <v2>...|scenario [id]|cadence <daily|weekly|monthly|all> <files...>> [--json] [--industry <id>] [--out <file under app/.probe>]');
   process.exit(cmd ? 1 : 0);
 }
 await commands[cmd](...rest);

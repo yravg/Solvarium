@@ -127,5 +127,19 @@ for (const folder of DEMO_FOLDERS) {
   }
 }
 
+console.log('5. FPSO Atlantico Sul full-lifecycle EPCIC demo (DEMO-FPSO: 6 updates + .slv + .xer + records)');
+{
+  const fpsoEntry = catalogEntry('demo-fpso');
+  ok(fpsoEntry && fpsoEntry.code === 'DEMO-FPSO' && fpsoEntry.shelf === 'demos', 'DEMO-FPSO registered prominently on Demos shelf');
+  const fpsoSlv = decodeSlvDocument(readFileSync(join(UPLOADS, 'solvarium-demo/fpso/fpso_epcic.slv')));
+  ok(fpsoSlv.ok && SLV_DOMAINS.every((d) => fpsoSlv.doc[d] != null), 'fpso_epcic.slv round-trips all 10 SLV1 domains');
+  const store = createStore({ E, storage: memStorage(), fetchText });
+  const row = await store.createProject({ from_template: 'demo-fpso' });
+  ok(row.cutoffs.length === 6, 'DEMO-FPSO opens with all 6 beginning-to-end EPCIC cutoffs');
+  const active = await store.loadVersion(row.cutoffs[4].id);
+  const cpm = E.solveCPM(active.project);
+  ok(cpm.ok && !!active.project.ext?.F72 && !!active.project.ext?.TLC && (active.project.ext?.F64?.tranches?.length || 0) === 8, 'DEMO-FPSO carries F72/TLC Time x Location & 8 F64 tranches');
+}
+
 console.log(`\n${pass} passed, ${fail} failed`);
 process.exit(fail ? 1 : 0);

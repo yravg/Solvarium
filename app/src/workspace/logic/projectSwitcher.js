@@ -12,7 +12,7 @@ export function projectKindOf(row) {
   return isDemoRow(row) ? 'demo' : 'real';
 }
 
-const CURATED_DEMO_KEYS = ['demo-riv', 'demo-meupredio', 'demo-spider-5'];
+const CURATED_DEMO_KEYS = ['demo-riv', 'demo-meupredio', 'demo-fpso', 'demo-spider-5'];
 
 export function groupSwitcherProjects(projRows = [], catalog = [], opts = {}) {
   const { activeProjectId = null, activeCode = null, isDevFn = null } = opts;
@@ -62,7 +62,7 @@ export function groupSwitcherProjects(projRows = [], catalog = [], opts = {}) {
       code: c.code,
       name: c.name,
       kind: 'demo',
-      versions: 1,
+      versions: Array.isArray(c.spiderUpdates) && c.spiderUpdates.length ? c.spiderUpdates.length : 1,
       dataDate: '',
       latestLabel: '',
       latestCutoffId: null,

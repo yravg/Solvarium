@@ -1,11 +1,11 @@
 import React, { useState } from 'react';
-import { SIMPLE_PLAYBOOKS } from '../../agent/simplePlaybooks.js';
+import { SIMPLE_PLAYBOOKS, CADENCE_PLAYBOOKS } from '../../agent/simplePlaybooks.js';
 import { L } from './simpleLabels.js';
 
 export default function SimpleChatPane({
   width, collapsed, onToggleCollapse, onResizeStart,
   messages, busy, holdAgent, onTakeOver, onHandBack,
-  onRunPlaybook, onSendQuestion, onApplyProposal, onUndoProposal,
+  onRunPlaybook, onRunCadence, onSendQuestion, onApplyProposal, onUndoProposal,
   onPreviewDiff, onOpenSources,
 }) {
   const [input, setInput] = useState('');
@@ -49,6 +49,24 @@ export default function SimpleChatPane({
             </button>
           ))}
         </div>
+        {onRunCadence ? (
+          <div className="smw-chat-pb" data-testid="smw-cadence-playbooks" data-feature="SMW31">
+            <small style={{ gridColumn: '1 / -1', fontWeight: 600, opacity: 0.78 }}>{L.skedyCadenceHead}</small>
+            {CADENCE_PLAYBOOKS.map((cb) => (
+              <button
+                key={cb.id}
+                type="button"
+                className="smw-pb-btn"
+                data-testid={'smw-' + cb.id}
+                disabled={busy}
+                onClick={() => onRunCadence(cb.id)}
+              >
+                <span>{cb.label}</span>
+                <small>{cb.desc}</small>
+              </button>
+            ))}
+          </div>
+        ) : null}
 
         <div className="smw-chat-log" data-testid="smw-chat-log">
           {!messages.length ? <div className="smw-msg">{L.chatEmpty}</div> : null}

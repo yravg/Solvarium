@@ -35,6 +35,14 @@ export const CATALOG = [
   { key: 'tutorial', code: 'TUT1', name: 'Tutorial · Riverside walkthrough', shelf: 'templates', industry: 'Construction', desc: 'Riverside depot with the guided tour of AIRL leveling.', dataset: 'construction', location: 'Riverside', tutorial: true },
   { key: 'demo-riv', code: 'DEMO-RIV', name: 'Riverside Depot — new build', shelf: 'demos', industry: 'Construction · civils', desc: '30 activities, 6 crews, multi-calendar, crash costs, materials (F59), cost centres (F32/F58), funding tranches (F64), Time x Location (F72), 3-point risk & TIA.', dataset: 'construction', location: 'Riverside' },
   { key: 'demo-meupredio', code: 'DEMO-MEUPREDIO', name: 'MeuPredio 2022 — multi-storey building (Enrico training)', shelf: 'demos', industry: 'Construction · buildings · .sprj', desc: 'Enrico\'s own .sprj training building (94 activities, 5 floors PAV_1..PAV_5, 9 resources, 14 materials F59, 5 cost centres F58, 8 financing tranches F64, UDFs F49, Time x Location F72).', spiderJson: 'solvarium-demo/meupredio/meupredio.json', location: 'Brazil · Training' },
+  { key: 'demo-fpso', code: 'DEMO-FPSO', name: 'FPSO Atlantico Sul — Deepwater Pre-Salt EPCIC (180k bopd, 6 updates)', shelf: 'demos', industry: 'Offshore · FPSO EPCIC · full lifecycle', desc: 'Complete beginning-to-end FPSO EPCIC lifecycle (104 activities, 10 WBS stages, 6 updates FID -> First Oil -> 72h Test & PAC, 10 topside modules 20,000t, 14 materials F59, 5 cost centres F58, 8 milestone tranches F64, Time x Location F72, MIP 3.4/3.7 Forensics, IBTrACS Monte Carlo & Skedy cadences).', spiderJson: 'solvarium-demo/fpso/fpso_epcic_1.json', cutoffDate: '2024-01-08', spiderUpdates: [
+    { ver: 1, label: 'Update 1 · FID Baseline (0%)', cutoff_date: '2024-01-08', spiderJson: 'solvarium-demo/fpso/fpso_epcic_1.json' },
+    { ver: 2, label: 'Update 2 · Eng, LLIs & Hull Keel', cutoff_date: '2024-08-05', spiderJson: 'solvarium-demo/fpso/fpso_epcic_2.json' },
+    { ver: 3, label: 'Update 3 · Hull Undock & Modules Fab', cutoff_date: '2025-04-07', spiderJson: 'solvarium-demo/fpso/fpso_epcic_3.json' },
+    { ver: 4, label: 'Update 4 · Quay Integration & Sailaway', cutoff_date: '2025-11-03', spiderJson: 'solvarium-demo/fpso/fpso_epcic_4.json' },
+    { ver: 5, label: 'Update 5 · Wet Tow, Mooring & SURF HUC', cutoff_date: '2026-04-06', spiderJson: 'solvarium-demo/fpso/fpso_epcic_5.json' },
+    { ver: 6, label: 'Update 6 · First Oil, 72h Test & PAC (100%)', cutoff_date: '2026-09-14', spiderJson: 'solvarium-demo/fpso/fpso_epcic_6.json' },
+  ], location: 'South Atlantic · 2,050m WD' },
   { key: 'demo-j30', code: 'DEMO-J30', name: 'PSPLIB j301_1', shelf: 'demos', industry: 'Benchmark · RCPSP', desc: '30 jobs, 4 renewable resources. Known optimum 43. Benchmark only: schedule and levelling, no baseline, scenarios, alerts or risks.', scope: 'benchmark', dataset: 'j30', location: 'PSPLIB' },
   { key: 'demo-j120', code: 'DEMO-J120', name: 'PSPLIB j120', shelf: 'demos', industry: 'Benchmark · RCPSP', desc: '120 jobs, 4 renewable resources. Benchmark only: schedule and levelling, no baseline, scenarios, alerts or risks.', scope: 'benchmark', dataset: 'j120', location: 'PSPLIB' },
   { key: 'demo-j12051', code: 'DEMO-PLAB', name: 'j12051_2 · PlanLab reference', shelf: 'demos', industry: 'Benchmark · AIRL reference', desc: 'PlanLab AIRL 227 d; the stored order replays to 227 d (test:engine). Benchmark only: schedule and levelling, no baseline, scenarios, alerts or risks.', scope: 'benchmark', sm: 'j12051_2.sm', location: 'PSPLIB' },
@@ -236,9 +244,12 @@ export function createStore({ E, storage, fetchText, plan = null, clock = () => 
       if (!entry.scope) {
         const { enrichDemoProject } = await import('./demoEnrich.js');
         const isMeu = entry.key === 'demo-meupredio';
-        return enrichDemoProject(project, isMeu ? 'meupredio' : 'bridge', isMeu
+        const isFpso = entry.key === 'demo-fpso';
+        return enrichDemoProject(project, isMeu ? 'meupredio' : isFpso ? 'fpso' : 'bridge', isMeu
           ? { locUnit: 'floor', stepSpan: 1, chartName: 'MeuPredio 2022 — Floors (Time x Location)' }
-          : { chartName: entry.name + ' — Time x Location' });
+          : isFpso
+            ? { chartName: 'FPSO Atlantico Sul — Modules M01..M10 & Commissioning Systems (Time x Location)', epsPath: ['Solvarium Enterprise Portfolio', 'Offshore Deepwater EPCIC', 'FPSO Atlantico Sul'] }
+            : { chartName: entry.name + ' — Time x Location' });
       }
       return project;
     }
@@ -316,9 +327,35 @@ export function createStore({ E, storage, fetchText, plan = null, clock = () => 
       const Pack = clone && entry.shelf === 'demos' && !entry.scope ? await import('./demoPack.js') : null, startDate = body.startDate || payload.startDate;
       let pack = null;
       try { pack = Pack ? Pack.demoPack(E, payload, { now: clock(), startDate: startDate || '2024-07-15' }) : null; } catch (e) { console.warn('demo pack left out:', e.message); } // a demo always opens, with or without its pack
-      const c1 = addCutoff(db, p, { label: versionLabel(1), cutoff_date: body.cutoff_date || isoToday(), ver: 1 }, pack ? pack.project : payload, startDate);
+      const firstMeta = clone && Array.isArray(entry.spiderUpdates) && entry.spiderUpdates[0] ? entry.spiderUpdates[0] : null;
+      const c1 = addCutoff(db, p, {
+        label: firstMeta ? firstMeta.label : versionLabel(1),
+        cutoff_date: body.cutoff_date || (firstMeta ? firstMeta.cutoff_date : entry.cutoffDate) || isoToday(),
+        ver: 1,
+      }, pack ? pack.project : payload, startDate);
+      const loadedVersions = [{ cutoff: c1, project: pack ? pack.project : payload, startDate }];
+      if (clone && Array.isArray(entry.spiderUpdates) && entry.spiderUpdates.length > 1) {
+        const { enrichDemoProject } = await import('./demoEnrich.js');
+        for (const u of entry.spiderUpdates.slice(1)) {
+          const uText = await fetchText(u.spiderJson);
+          const { project: uProj0 } = spiderToProject(uText, {});
+          uProj0.name = entry.name;
+          const uProj = enrichDemoProject(uProj0, entry.key === 'demo-fpso' ? 'fpso' : 'bridge', {
+            chartName: 'FPSO Atlantico Sul — Modules M01..M10 & Commissioning Systems (Time x Location)',
+            epsPath: ['Solvarium Enterprise Portfolio', 'Offshore Deepwater EPCIC', 'FPSO Atlantico Sul'],
+          });
+          const cu = addCutoff(db, p, { label: u.label, cutoff_date: u.cutoff_date, ver: u.ver }, uProj, uProj.startDate || startDate);
+          loadedVersions.push({ cutoff: cu, project: uProj, startDate: uProj.startDate || startDate });
+        }
+      }
       write(db);
       if (pack) { try { Pack.storePack(this, typeof localStorage !== 'undefined' ? localStorage : st, p, c1, pack, startDate); } catch (e) { console.warn('demo pack not stored:', e.message); } } // storage full
+      if (clone && entry.key === 'demo-fpso' && loadedVersions.length > 1) {
+        try {
+          const { seedFpsoLifecycleRecords } = await import('../demos/fpsoLifecycle.js');
+          await seedFpsoLifecycleRecords({ store: this, row: p, loadedVersions });
+        } catch (e) { console.warn('fpso lifecycle records left out:', e.message); }
+      }
       // XLG-238: the vessel workbook demo keeps its workbook with the version, as an imported vessel book does (sourceXlsx.js)
       if (clone && entry.xlg === 'vessel') {
         const X = await import('./xlgDemos.js'), { saveSourceXlsx } = await import('./sourceXlsx.js');

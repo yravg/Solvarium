@@ -21,6 +21,10 @@ const e = (id, status, title, summary, ...steps) => ({ id, status, title, summar
 const gap = (entry, text) => ({ ...entry, gap: text }); // what the entry still lacks (the board's "missing" column)
 
 export const RELEASES = [
+  { id: 'fpso-lifecycle-skedy-2026-12-20', date: '2026-12-20', title: 'FPSO Full-Lifecycle EPCIC Demo (DEMO-FPSO) & Skedy Daily/Weekly/Monthly Planner Cadences', entries: [
+    e('DEMO-FPSO', 'new', 'FPSO Atlantico Sul (DEMO-FPSO) & Skedy Daily / Weekly / Monthly Planner Cadences', 'Explore a beginning-to-end 180,000 bopd Deepwater Pre-Salt FPSO EPCIC project across 6 updates (FID Baseline 0% through MPF hull, 10 topside modules, wet tow, spread mooring, SURF hook-up, commissioning, First Oil, 72h test and PAC 100%) with pre-seeded MIP 3.4/3.7 forensics, EoT/LD register, IBTrACS weather Monte Carlo, F37/P6 reports, and 1-click Skedy Daily, Weekly, and Monthly planner cadences.',
+      t('projects', 'switcher', 'Open FPSO Atlantico Sul (DEMO-FPSO) from the project switcher or Demos shelf, then switch versions across Updates 1 to 6 or run Daily, Weekly, and Monthly Skedy cadences.')),
+  ] },
   { id: 'learn-lessons-2026-12-18', date: '2026-12-18', title: 'Hands-on Practice Lessons / Learn Mode (F221)', entries: [
     e('F221', 'new', 'Hands-on Practice Lessons (Learn Mode, F221)', 'Practice 8 short scheduling lessons (activities, FS/SS/FF + lag links, F9 CPM & float, calendars, baselines, weekly progress, 3-week look-ahead, and reports/export) on a safe throwaway sandbox copy with live auto-checking, spotlight guidance, Show me, Reset, and completion badges.',
       s('F221', 'f221', 'Open Help → Practice Lessons (F221) or click Learn by doing on the Welcome screen to start a sandboxed lesson.')),

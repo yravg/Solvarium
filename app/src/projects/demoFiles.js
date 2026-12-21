@@ -1,6 +1,7 @@
 // Clean-room Solvarium demo files, served from public/uploads/demo-files/<folder id>/ and fetched on click.
 export const DEMO_FOLDERS = [
   { id: 'solvarium-p6', name: 'Solvarium P6 (XER) Demos', files: [
+    ['solvarium-fpso-epcic.xer', 49081],
     ['solvarium-highrise-tower.xer', 42055],
     ['solvarium-highway-upgrade.xer', 25891],
     ['solvarium-hospital-fitout.xer', 24664],

@@ -168,8 +168,58 @@ export async function runSimplePlaybook(id, { project, cpm, schedule, order, sta
   };
 }
 
+export const CADENCE_PLAYBOOKS = [
+  { id: 'cadence-daily', label: 'Daily Field Planner', desc: '48h/14d work-front lookahead, vessel spread check & field shorthand triage', mutates: false },
+  { id: 'cadence-weekly', label: 'Weekly Lead Planner', desc: 'Cut-off progress roll-up, float erosion, WASM leveling & ALICE Pareto what-ifs', mutates: false },
+  { id: 'cadence-monthly', label: 'Monthly Project Controls', desc: 'EVA/Cashflow, MIP 3.4/3.7 Forensics, 1,000-iter Monte Carlo & F37/P6 report pack', mutates: false },
+];
+
+export async function runCadencePlaybook(id, { E, project, versions, startISO = '2024-01-08' }) {
+  const { runDailyPlannerWork, runWeeklyPlannerWork, runMonthlyPlannerWork } = await import('./workflow/plannerCadence.js');
+  if (id === 'cadence-daily') {
+    const res = await runDailyPlannerWork({ E, project, startDate: startISO });
+    if (!res.ok) return { id, ok: false, engine: 'Skedy Cadence', title: 'Daily Field Planner', summary: res.error, changes: [] };
+    const d = res.value;
+    return {
+      id, ok: true, engine: 'Skedy Cadence', title: `Daily Field Planner (DD ${d.dataDateIso})`,
+      summary: `${d.lookahead48h.count} work-front(s) in 48h, ${d.lookahead14d.count} in 14d lookahead; ${d.fieldTriage.length} field shorthand note(s) triaged. Forecast finish ${d.forecastFinishIso}.`,
+      sources: d.lookahead14d.activities.slice(0, 6).map(a => a.id),
+      changes: d.fieldTriage.map(t => ({ actId: t.actId || 'NOTE', name: t.actName || t.note, change: t.summary })),
+      applyPlan: null,
+    };
+  }
+  const revs = Array.isArray(versions) && versions.length >= 2
+    ? versions
+    : [{ label: 'Baseline', project, startDate: startISO }, { label: 'Current', project, startDate: startISO }];
+  if (id === 'cadence-weekly') {
+    const res = await runWeeklyPlannerWork({ E, versions: revs });
+    if (!res.ok) return { id, ok: false, engine: 'Skedy Cadence', title: 'Weekly Lead Planner', summary: res.error, changes: [] };
+    const w = res.value;
+    return {
+      id, ok: true, engine: 'Skedy Cadence', title: `Weekly Lead Planner (${w.versionLabel})`,
+      summary: `${w.narrative[0] || ''} 3-week lookahead: ${w.lookahead3WeekCount} acts · DCMA ${w.dcmaScore} · ${w.explore.scenarios.length} ALICE recovery scenarios.`,
+      sources: w.topFloatErosion.slice(0, 5).map(e => e.name),
+      changes: w.explore.scenarios.map(s => ({ actId: s.id, name: s.name, change: `Best ${s.bestCalendarDays}d (${s.deltaDaysVsBase >= 0 ? '+' : ''}${s.deltaDaysVsBase}d vs base)` })),
+      applyPlan: null,
+    };
+  }
+  const res = await runMonthlyPlannerWork({ E, versions: revs, iterations: 500 });
+  if (!res.ok) return { id, ok: false, engine: 'Skedy Cadence', title: 'Monthly Project Controls', summary: res.error, changes: [] };
+  const m = res.value;
+  return {
+    id, ok: true, engine: 'Skedy Cadence', title: `Monthly Controls & Risk (${m.versionLabel})`,
+    summary: `SPI ${m.eva.spi} · CPI ${m.eva.cpi} · BAC $${m.eva.bac.toLocaleString('en-US')} · Monte Carlo P50 ${m.risk.sim.p50 || '—'} / P80 ${m.risk.sim.p80 || '—'} · ${m.reportsSummary.starterReportsReady} P6 reports ready.`,
+    sources: (m.risk.sim.topDrivers || []).map(d => d.id),
+    changes: (m.forensics.windows || []).map(w => ({ actId: w.label, name: w.pair, change: `Finish ${w.dF >= 0 ? '+' : ''}${w.dF} wd (Actual ${w.actualPct ?? '—'}%)` })),
+    applyPlan: null,
+  };
+}
+
 export async function answerOfflineQuestion(q, ctx) {
   const lc = String(q || '').toLowerCase();
+  if (/daily|day[- ]to[- ]day|48h|work[- ]?front|shorthand/.test(lc) && ctx && ctx.E) return runCadencePlaybook('cadence-daily', ctx);
+  if (/weekly\s+(?:cadence|planner|scheduler|cut[- ]?off)/.test(lc) && ctx && ctx.E) return runCadencePlaybook('cadence-weekly', ctx);
+  if (/monthly|eva\b|earned value|cut[- ]?off package/.test(lc) && ctx && ctx.E) return runCadencePlaybook('cadence-monthly', ctx);
   if (/level|overload|resource|crew|crane/.test(lc)) return runSimplePlaybook('pb-level', ctx);
   if (/logic|dcma|dangling|check|audit|fix/.test(lc)) return runSimplePlaybook('pb-logic', ctx);
   if (/progress|status|data date|update/.test(lc)) return runSimplePlaybook('pb-prog', ctx);

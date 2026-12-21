@@ -20,7 +20,8 @@ import {
   deserializeSnapshots,
   serializeSnapshots,
 } from '../../data/simpleBlueprints.js';
-import { runSimplePlaybook, answerOfflineQuestion } from '../../agent/simplePlaybooks.js';
+import * as E from '../../engine/engine.js';
+import { runSimplePlaybook, runCadencePlaybook, answerOfflineQuestion } from '../../agent/simplePlaybooks.js';
 import { computeSimpleKpis } from '../../analysis/reports/simpleBrief.js';
 import { runHealth } from '../../agent/dcma.js';
 import { engineApi } from '../../engine/engineApi.js';
@@ -487,11 +488,24 @@ export default function SimpleWorkbench({ app, v }) {
     }
   }, [app, cpm, startISO]);
 
+  const handleRunCadence = useCallback(async (cadenceId) => {
+    setChatBusy(true);
+    try {
+      const out = await runCadencePlaybook(cadenceId, { E, project: app.project, startISO });
+      setChatMsgs(prev => [...prev, {
+        id: 'c_' + Date.now(), role: 'agent', title: out.title, text: out.summary,
+        sources: out.sources || [], proposal: out.applyPlan || (out.changes && out.changes.length) ? out : null, status: 'pending',
+      }]);
+    } finally {
+      setChatBusy(false);
+    }
+  }, [app, startISO]);
+
   const handleSendQuestion = useCallback(async (q) => {
     setChatMsgs(prev => [...prev, { id: 'u_' + Date.now(), role: 'user', text: q }]);
     setChatBusy(true);
     try {
-      const out = await answerOfflineQuestion(q, { project: app.project, cpm, schedule: app.schedule(), order: app.order, startISO });
+      const out = await answerOfflineQuestion(q, { E, project: app.project, cpm, schedule: app.schedule(), order: app.order, startISO });
       setChatMsgs(prev => [...prev, {
         id: 'a_' + Date.now(), role: 'agent', title: out.title, text: out.summary,
         sources: out.sources || [], proposal: out.applyPlan || (out.changes && out.changes.length) ? out : null, status: 'pending',
@@ -675,6 +689,7 @@ export default function SimpleWorkbench({ app, v }) {
           onTakeOver={() => app.simpleTakeOver(activeId)}
           onHandBack={() => app.simpleHandBack(activeId)}
           onRunPlaybook={handleRunPlaybook}
+          onRunCadence={handleRunCadence}
           onSendQuestion={handleSendQuestion}
           onApplyProposal={handleApplyProposal}
           onUndoProposal={handleUndoProposal}

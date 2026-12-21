@@ -92,6 +92,42 @@ for (const v of [1, 2, 3, 4, 5]) {
   }
 }
 
+// 2b. Clean-room Full-Lifecycle FPSO EPCIC series (Update 1 FID Baseline -> Update 6 First Oil & Final PAC 100%, + _opt/_exp/_pes + .slv)
+const { buildFpsoSpiderRevision, FPSO_RISK_REGISTER, FPSO_TIA_EVENTS } = await import('../src/demos/fpsoLifecycle.js');
+const FPSO_DIR = join(SP_DIR, 'fpso');
+mkdirSync(FPSO_DIR, { recursive: true });
+for (const v of [1, 2, 3, 4, 5, 6]) {
+  const res = buildFpsoSpiderRevision({ version: v, scenario: 'base' });
+  if (!res.ok) throw new Error('FPSO build failed: ' + res.error);
+  const out = join(FPSO_DIR, `fpso_epcic_${v}.json`);
+  writeFileSync(out, JSON.stringify(res.value, null, 2) + '\n', 'utf8');
+  console.log(`fpso_epcic_${v}.json`, statSync(out).size);
+  if (v === 5) {
+    for (const sc of ['opt', 'exp', 'pes']) {
+      const scRes = buildFpsoSpiderRevision({ version: 5, scenario: sc });
+      const scOut = join(FPSO_DIR, `fpso_epcic_5_${sc}.json`);
+      writeFileSync(scOut, JSON.stringify(scRes.value, null, 2) + '\n', 'utf8');
+      console.log(`fpso_epcic_5_${sc}.json`, statSync(scOut).size);
+    }
+    const { project: fpsoProj } = spiderToProject(res.value, {});
+    const enrichedFpso = enrichDemoProject(fpsoProj, 'fpso', {
+      chartName: 'FPSO Atlantico Sul — Modules M01..M10 & Commissioning Systems (Time x Location)',
+      epsPath: ['Solvarium Enterprise Portfolio', 'Offshore Deepwater EPCIC', 'FPSO Atlantico Sul'],
+    });
+    const slv = encodeSlvDocument(enrichedFpso, {
+      originFormat: 'SPIDER_JSON',
+      sourceEnvelope: { originFormat: 'SPIDER_JSON', sourceFile: 'fpso_epcic_5.json', preserved: { lifecycleUpdates: 6 } },
+      risk: { ...(enrichedFpso.risk || {}), register: FPSO_RISK_REGISTER },
+      forensics: { ...(enrichedFpso.forensics || {}), tiaEvents: FPSO_TIA_EVENTS },
+      views: { layouts: (res.value.layouts || []).map((l) => ({ code: l.Code, name: l.Name })) },
+      extensions: enrichedFpso.ext,
+    });
+    const slvOut = join(FPSO_DIR, 'fpso_epcic.slv');
+    writeFileSync(slvOut, slv.bytes);
+    console.log('fpso_epcic.slv', statSync(slvOut).size);
+  }
+}
+
 // 3. Clean-room Solvarium P6 (XER) demos
 const P6_LIST = [
   ['road', 'solvarium-highway-upgrade.xer'],
@@ -110,6 +146,18 @@ for (const [key, name] of P6_LIST) {
   writeFileSync(out, xer, 'utf8');
   sizes[name] = statSync(out).size;
   console.log(name, sizes[name]);
+}
+{
+  const fpsoV1 = buildFpsoSpiderRevision({ version: 1, scenario: 'base' });
+  const { project: fpsoP6Proj } = spiderToProject(fpsoV1.value, {});
+  const fpsoCpm = E.solveCPM(fpsoP6Proj);
+  if (!fpsoCpm.ok) throw new Error('FPSO P6 XER failed CPM');
+  const fpsoXer = projectToXER(fpsoP6Proj, fpsoCpm, { cpm: fpsoCpm, start: '2024-01-08', exportDate: '2026-12-21' });
+  const fpsoXerName = 'solvarium-fpso-epcic.xer';
+  const fpsoXerOut = join(P6_DIR, fpsoXerName);
+  writeFileSync(fpsoXerOut, fpsoXer, 'utf8');
+  sizes[fpsoXerName] = statSync(fpsoXerOut).size;
+  console.log(fpsoXerName, sizes[fpsoXerName]);
 }
 
 // Keep demoFiles.js byte sizes synchronized with generated .xer files

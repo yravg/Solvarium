@@ -1,0 +1,579 @@
+ERMHDR	19.12	2026-12-21	Project	admin	admin	AIRL	Project Management	USD
+%T	CURRTYPE
+%F	curr_id	decimal_digit_cnt	curr_symbol	decimal_symbol	digit_group_symbol	pos_curr_fmt_type	neg_curr_fmt_type	curr_type	curr_short_name	group_digit_cnt	base_exch_rate
+%R	1	2	$	.	,	#1.1	(#1.1)	US Dollar	USD	3	1
+%T	CALENDAR
+%F	clndr_id	default_flag	clndr_name	proj_id	base_clndr_id	last_chng_date	clndr_type	day_hr_cnt	week_hr_cnt	month_hr_cnt	year_hr_cnt	rsrc_private	clndr_data
+%R	101	Y	Yard & Offshore 6d x 10h Primary				CA_Base	8	48	192	2496	N	(0||CalendarData()((0||DaysOfWeek()((0||1()())(0||2()((0||0(s|08:00|f|16:00)())))(0||3()((0||0(s|08:00|f|16:00)())))(0||4()((0||0(s|08:00|f|16:00)())))(0||5()((0||0(s|08:00|f|16:00)())))(0||6()((0||0(s|08:00|f|16:00)())))(0||7()((0||0(s|08:00|f|16:00)())))))(0||Exceptions()((0||0(d|45413)())(0||1(d|45651)())(0||2(d|45778)())(0||3(d|46016)())(0||4(d|46143)())))))
+%R	102	N	Offshore 24/7 Marine & HUC (Weather Window)				CA_Base	8	56	224	2912	N	(0||CalendarData()((0||DaysOfWeek()((0||1()((0||0(s|08:00|f|16:00)())))(0||2()((0||0(s|08:00|f|16:00)())))(0||3()((0||0(s|08:00|f|16:00)())))(0||4()((0||0(s|08:00|f|16:00)())))(0||5()((0||0(s|08:00|f|16:00)())))(0||6()((0||0(s|08:00|f|16:00)())))(0||7()((0||0(s|08:00|f|16:00)())))))(0||Exceptions()((0||0(d|46191)())(0||1(d|46192)())(0||2(d|46193)())(0||3(d|46225)())(0||4(d|46226)())))))
+%R	103	N	Engineering & Procurement 5d x 8h				CA_Base	8	40	160	2080	N	(0||CalendarData()((0||DaysOfWeek()((0||1()())(0||2()((0||0(s|08:00|f|16:00)())))(0||3()((0||0(s|08:00|f|16:00)())))(0||4()((0||0(s|08:00|f|16:00)())))(0||5()((0||0(s|08:00|f|16:00)())))(0||6()((0||0(s|08:00|f|16:00)())))(0||7()())))(0||Exceptions()((0||0(d|45413)())(0||1(d|45651)())(0||2(d|45778)())(0||3(d|46016)())(0||4(d|46143)())))))
+%T	PROJECT
+%F	proj_id	proj_short_name	clndr_id	plan_start_date	plan_end_date	scd_end_date	last_recalc_date	export_flag	critical_path_type	critical_drtn_hr_cnt
+%R	1000	FPSO_ATLANTICO_SUL_—	101	2024-01-08 08:00		2025-01-22 16:00	2024-01-08 08:00	Y		
+%T	PROJWBS
+%F	wbs_id	proj_id	obs_id	seq_num	proj_node_flag	sum_data_flag	status_code	wbs_short_name	wbs_name	parent_wbs_id
+%R	2000	1000		1	Y	N	WS_Open	FPSO_ATLANTICO_SUL_—	FPSO Atlantico Sul — Deepwater Pre-Salt EPCIC (180k bopd)	
+%R	2001	1000		2	N	N	WS_Open	FPSO Atlantico Sul — Deepwater Pre-Salt EPCIC (180k bopd)	FPSO Atlantico Sul — Deepwater Pre-Salt EPCIC (180k bopd)	2000
+%R	2002	1000		3	N	N	WS_Open	1. FID, FEED Endorsement & Detailed Engineering	1. FID, FEED Endorsement & Detailed Engineering	2001
+%R	2003	1000		4	N	N	WS_Open	2. Long-Lead Equipment (LLI) & Subsea Mooring Procurement	2. Long-Lead Equipment (LLI) & Subsea Mooring Procurement	2001
+%R	2004	1000		5	N	N	WS_Open	3. MPF Hull Construction, Drydock & Marine Systems	3. MPF Hull Construction, Drydock & Marine Systems	2001
+%R	2005	1000		6	N	N	WS_Open	4. Topside Process Modules Fabrication (M01-M10, 20,000 t)	4. Topside Process Modules Fabrication (M01-M10, 20,000 t)	2001
+%R	2006	1000		7	N	N	WS_Open	M01 Inlet & HP	M01 Inlet & HP	2005
+%R	2007	1000		8	N	N	WS_Open	LP Separation (2400t)	LP Separation (2400t)	2006
+%R	2008	1000		9	N	N	WS_Open	M02 Main Gas Compression A	M02 Main Gas Compression A	2005
+%R	2009	1000		10	N	N	WS_Open	B (2850t)	B (2850t)	2008
+%R	2010	1000		11	N	N	WS_Open	M03 CO2 Membrane & Gas Dehydration (2100t)	M03 CO2 Membrane & Gas Dehydration (2100t)	2005
+%R	2011	1000		12	N	N	WS_Open	M04 Seawater Treatment & SRU (1950t)	M04 Seawater Treatment & SRU (1950t)	2005
+%R	2012	1000		13	N	N	WS_Open	M05 HP Water Injection Pumps (1800t)	M05 HP Water Injection Pumps (1800t)	2005
+%R	2013	1000		14	N	N	WS_Open	M06 Power Generation GTG 3x32MW (2300t)	M06 Power Generation GTG 3x32MW (2300t)	2005
+%R	2014	1000		15	N	N	WS_Open	M07 E-House & ICSS Central Control (1700t)	M07 E-House & ICSS Central Control (1700t)	2005
+%R	2015	1000		16	N	N	WS_Open	M08 Produced Water & Chemical Injection (1450t)	M08 Produced Water & Chemical Injection (1450t)	2005
+%R	2016	1000		17	N	N	WS_Open	M09 Flare Tower & HP	M09 Flare Tower & HP	2005
+%R	2017	1000		18	N	N	WS_Open	LP Relief (950t)	LP Relief (950t)	2016
+%R	2018	1000		19	N	N	WS_Open	M10 Central Pipe Rack & Fiscal Metering (2500t)	M10 Central Pipe Rack & Fiscal Metering (2500t)	2005
+%R	2019	1000		20	N	N	WS_Open	5. Quayside Heavy-Lift Integration & Onshore Pre-Commissioning	5. Quayside Heavy-Lift Integration & Onshore Pre-Commissioning	2001
+%R	2020	1000		21	N	N	WS_Open	6. Transoceanic Wet Tow & Integrated Transit Commissioning	6. Transoceanic Wet Tow & Integrated Transit Commissioning	2001
+%R	2021	1000		22	N	N	WS_Open	7. Pre-Laid Ultra-Deepwater Spread Mooring & SURF Readiness	7. Pre-Laid Ultra-Deepwater Spread Mooring & SURF Readiness	2001
+%R	2022	1000		23	N	N	WS_Open	8. Offshore Station-Keeping Hook-Up, Riser Pull-In & Flotel HUC	8. Offshore Station-Keeping Hook-Up, Riser Pull-In & Flotel HUC	2001
+%R	2023	1000		24	N	N	WS_Open	9. Offshore System Commissioning (S01-S08) & RFSU	9. Offshore System Commissioning (S01-S08) & RFSU	2001
+%R	2024	1000		25	N	N	WS_Open	10. First Oil, Ramp-Up, Offloading & Final Acceptance (PAC)	10. First Oil, Ramp-Up, Offloading & Final Acceptance (PAC)	2001
+%T	RSRC
+%F	rsrc_id	parent_rsrc_id	clndr_id	rsrc_seq_num	rsrc_name	rsrc_short_name	rsrc_type	active_flag	def_qty_per_hr
+%R	3001		101	1	Naval & Process Engineer	ENG	RT_Labor	Y	36
+%R	3002		101	2	Structural & Hull Steel Fitter	STR	RT_Labor	Y	48
+%R	3003		101	3	Super-Duplex Pipefitter	PIP	RT_Labor	Y	44
+%R	3004		101	4	6GR Coded Duplex Welder	WLD	RT_Labor	Y	32
+%R	3005		101	5	Marine E&I & ICSS Technician	EIT	RT_Labor	Y	40
+%R	3006		101	6	Offshore Commissioning Engineer	COM	RT_Labor	Y	22
+%R	3007		101	7	Rigging & Scaffolding Specialist	SCF	RT_Labor	Y	28
+%R	3008		101	8	3000t Heavy-Lift Sheerlegs Crane	SHL	RT_Labor	Y	1
+%R	3009		101	9	Ocean Tow & AHTS Vessel Spread	TUG	RT_Labor	Y	2
+%R	3010		101	10	Subsea Mooring & Riser PLSV / DSV	PLSV	RT_Labor	Y	1
+%R	3011		101	11	DP3 Accommodation Flotel (500 POB)	FLO	RT_Labor	Y	1
+%R	3012		101	12	OEM GTG / Compressor Specialist	VEN	RT_Labor	Y	8
+%T	RSRCRATE
+%F	rsrc_rate_id	rsrc_id	max_qty_per_hr	cost_per_qty	start_date
+%R	3501	3001	36	156.25	2024-01-08 08:00
+%R	3502	3002	48	110	2024-01-08 08:00
+%R	3503	3003	44	120	2024-01-08 08:00
+%R	3504	3004	32	142.5	2024-01-08 08:00
+%R	3505	3005	40	127.5	2024-01-08 08:00
+%R	3506	3006	22	435	2024-01-08 08:00
+%R	3507	3007	28	97.5	2024-01-08 08:00
+%R	3508	3008	1	55500	2024-01-08 08:00
+%R	3509	3009	2	42600	2024-01-08 08:00
+%R	3510	3010	1	73500	2024-01-08 08:00
+%R	3511	3011	1	38400	2024-01-08 08:00
+%R	3512	3012	8	331.25	2024-01-08 08:00
+%T	TASK
+%F	task_id	proj_id	wbs_id	clndr_id	task_code	task_name	task_type	duration_type	status_code	complete_pct_type	phys_complete_pct	target_drtn_hr_cnt	remain_drtn_hr_cnt	target_start_date	target_end_date	early_start_date	early_end_date	late_start_date	late_end_date	total_float_hr_cnt	driving_path_flag	act_start_date	act_end_date	restart_date	reend_date	cstr_type	cstr_date	cstr_type2	cstr_date2	act_work_qty	remain_work_qty	target_work_qty	act_equip_qty	remain_equip_qty	target_equip_qty
+%R	4001	1000	2002	103	ENG-NTP	FID Approval & EPCIC Notice to Proceed (NTP)	TT_Mile	DT_FixedDrtn	TK_NotStart	CP_Drtn	0	0	0			2024-01-08 08:00	2024-01-08 08:00	2024-01-08 08:00	2024-01-08 08:00	0	Y									0	0	0	0	0	0
+%R	4002	1000	2002	103	ENG-BOD	Basis of Design & Pre-Salt Fluid Assay Freeze	TT_Task	DT_FixedDrtn	TK_NotStart	CP_Drtn	0	184	184			2024-01-08 08:00	2024-02-07 16:00	2024-01-08 08:00	2024-02-07 16:00	0	Y									0	2576	2576	0	0	0
+%R	4003	1000	2002	103	ENG-PFD	Process P&IDs, Heat/Mass Balance & Relief Sizing	TT_Task	DT_FixedDrtn	TK_NotStart	CP_Drtn	0	280	280			2024-01-18 08:00	2024-03-06 16:00	2024-02-16 08:00	2024-04-04 16:00	168	N									0	5040	5040	0	0	0
+%R	4004	1000	2002	103	ENG-HZP	HAZOP, SIL-3 LOPA & Fire/Explosion Safety Case	TT_Task	DT_FixedDrtn	TK_NotStart	CP_Drtn	0	160	160			2024-03-07 08:00	2024-04-03 16:00	2024-04-05 08:00	2024-05-03 16:00	168	N									0	1920	1920	0	0	0
+%R	4005	1000	2002	103	ENG-NAV	MPF Hull Naval Architecture, Motion & Fatigue AFC	TT_Task	DT_FixedDrtn	TK_NotStart	CP_Drtn	0	304	304			2024-02-08 08:00	2024-04-01 16:00	2024-02-08 08:00	2024-04-01 16:00	0	Y									0	4864	4864	0	0	0
+%R	4006	1000	2002	103	ENG-M3D	Topside 3D PDMS Model 60%/90% Clash-Free Review	TT_Task	DT_FixedDrtn	TK_NotStart	CP_Drtn	0	344	344			2024-02-05 08:00	2024-04-03 16:00	2024-04-05 08:00	2024-06-05 16:00	352	N									0	7568	7568	0	0	0
+%R	4007	1000	2002	103	ENG-CLS	Classification Society (DNV/ABS) Plan Approval	TT_Task	DT_FixedDrtn	TK_NotStart	CP_Drtn	0	144	144			2024-04-04 08:00	2024-04-29 16:00	2024-06-11 08:00	2024-07-04 16:00	376	N									0	1152	1152	0	0	0
+%R	4008	1000	2002	103	ENG-MWS	Marine Warranty Surveyor (MWS) T&I Design Approval	TT_Task	DT_FixedDrtn	TK_NotStart	CP_Drtn	0	120	120			2024-04-30 08:00	2024-05-21 16:00	2024-07-05 08:00	2024-07-25 16:00	376	N									0	720	720	0	0	0
+%R	4009	1000	2003	101	LLI-GTG	Procure 3x32MW Aero-Derivative Gas Turbine Generators	TT_Task	DT_FixedDrtn	TK_NotStart	CP_Drtn	0	576	576			2024-02-08 08:00	2024-05-02 16:00	2024-04-04 08:00	2024-06-27 16:00	384	N									0	3456	3456	0	0	0
+%R	4010	1000	2003	101	LLI-CMP	Procure Main CO2/CH4 Centrifugal Gas Compressors	TT_Task	DT_FixedDrtn	TK_NotStart	CP_Drtn	0	624	624			2024-02-01 08:00	2024-05-02 16:00	2024-03-04 08:00	2024-06-03 16:00	216	N									0	4368	4368	0	0	0
+%R	4011	1000	2003	101	LLI-SRU	Procure Seawater Sulfate Removal & HP Injection Pumps	TT_Task	DT_FixedDrtn	TK_NotStart	CP_Drtn	0	512	512			2024-02-03 08:00	2024-04-17 16:00	2024-04-02 08:00	2024-06-16 16:00	400	N									0	2560	2560	0	0	0
+%R	4012	1000	2003	101	LLI-ICSS	Procure Integrated Control & Safety System (ICSS) & E-House Gear	TT_Task	DT_FixedDrtn	TK_NotStart	CP_Drtn	0	464	464			2024-04-04 08:00	2024-06-11 16:00	2024-05-04 08:00	2024-07-10 16:00	200	N									0	3712	3712	0	0	0
+%R	4013	1000	2003	101	LLI-BLK	Super-Duplex Piping, Actuated Valves & HV Cable Bulk Delivery	TT_Task	DT_FixedDrtn	TK_NotStart	CP_Drtn	0	384	384			2024-02-23 08:00	2024-04-18 16:00	2024-04-25 08:00	2024-06-20 16:00	424	N									0	1536	1536	0	0	0
+%R	4014	1000	2003	101	LLI-TRP	Fabricate 16 Deepwater Torpedo Piles & Polyester Mooring Lines	TT_Task	DT_FixedDrtn	TK_NotStart	CP_Drtn	0	496	496			2024-04-02 08:00	2024-06-13 16:00	2024-08-17 08:00	2024-10-28 16:00	936	N									0	7936	7936	0	0	0
+%R	4015	1000	2003	101	LLI-RSR	Manufacture Sour-Service Lazy-Wave Risers & Dynamic Umbilicals	TT_Task	DT_FixedDrtn	TK_NotStart	CP_Drtn	0	592	592			2024-02-22 08:00	2024-05-18 16:00	2024-08-19 08:00	2024-11-12 16:00	1216	N									0	3552	3552	0	0	0
+%R	4016	1000	2003	101	LLI-FAT	All Major LLI Rotating & Electrical Factory Acceptance Tests (FAT)	TT_FinMile	DT_FixedDrtn	TK_NotStart	CP_Drtn	0	0	0			2024-06-12 08:00	2024-06-12 08:00	2024-09-28 08:00	2024-09-28 08:00	744	N									0	0	0	0	0	0
+%R	4017	1000	2004	101	HUL-CUT	MPF Hull Steel Cutting & Drydock Keel Laying	TT_Task	DT_FixedDrtn	TK_NotStart	CP_Drtn	0	176	176			2024-02-29 08:00	2024-03-25 16:00	2024-02-29 08:00	2024-03-25 16:00	0	Y									0	6336	6336	0	0	0
+%R	4018	1000	2004	101	HUL-BLK	Cargo Tank Mega-Blocks & Double-Hull Erection (2.0 MMbbl)	TT_Task	DT_FixedDrtn	TK_NotStart	CP_Drtn	0	368	368			2024-03-26 08:00	2024-05-18 16:00	2024-03-26 08:00	2024-05-19 16:00	0	Y									0	18400	18400	0	0	0
+%R	4019	1000	2004	101	HUL-PRC	Riser Balcony, Spread-Mooring Chain Table & Module Stools	TT_Task	DT_FixedDrtn	TK_NotStart	CP_Drtn	0	224	224			2024-04-20 08:00	2024-05-23 16:00	2024-05-31 08:00	2024-07-02 16:00	272	N									0	7616	7616	0	0	0
+%R	4020	1000	2004	101	HUL-PIP	Cargo/Ballast/Inert-Gas Piping & Tank Epoxy Coating	TT_Task	DT_FixedDrtn	TK_NotStart	CP_Drtn	0	256	256			2024-05-20 08:00	2024-06-25 16:00	2024-05-20 08:00	2024-06-25 16:00	0	Y									0	10240	10240	0	0	0
+%R	4021	1000	2004	101	HUL-LQH	160-POB Living Quarters Block & Aluminium Helideck Erection	TT_Task	DT_FixedDrtn	TK_NotStart	CP_Drtn	0	240	240			2024-05-20 08:00	2024-06-22 16:00	2024-05-29 08:00	2024-07-02 16:00	64	N									0	8160	8160	0	0	0
+%R	4022	1000	2004	101	HUL-ERM	Engine Room Auxiliary Boilers, Firewater & Emergency Generators	TT_Task	DT_FixedDrtn	TK_NotStart	CP_Drtn	0	208	208			2024-06-03 08:00	2024-07-02 16:00	2024-06-03 08:00	2024-07-02 16:00	0	Y									0	6240	6240	0	0	0
+%R	4023	1000	2004	101	HUL-UND	Hull Drydock Float-Out, Undocking & Integration Quay Mooring	TT_FinMile	DT_FixedDrtn	TK_NotStart	CP_Drtn	0	0	0			2024-07-03 08:00	2024-07-03 08:00	2024-07-03 08:00	2024-07-03 08:00	0	Y									0	0	0	0	0	0
+%R	4024	1000	2004	101	HUL-HPC	Quayside Hull Marine Systems & Ballast Pre-Commissioning	TT_Task	DT_FixedDrtn	TK_NotStart	CP_Drtn	0	160	160			2024-07-03 08:00	2024-07-25 16:00	2024-07-03 08:00	2024-07-25 16:00	0	Y									0	3520	3520	0	0	0
+%R	4025	1000	2007	101	FAB-M01-STR	Primary Pancake & Structural Steel Erection - M01 Inlet & HP/LP Separation (2400t)	TT_Task	DT_FixedDrtn	TK_NotStart	CP_Drtn	0	144	144			2024-03-18 08:00	2024-04-06 16:00	2024-05-20 08:00	2024-06-08 16:00	424	N									0	2880	2880	0	0	0
+%R	4026	1000	2007	101	FAB-M01-PIP	Equipment Skid Set, Duplex Spools & PFP Insulation - M01 Inlet & HP/LP Separation (2400t)	TT_Task	DT_FixedDrtn	TK_NotStart	CP_Drtn	0	160	160			2024-03-27 08:00	2024-04-18 16:00	2024-05-29 08:00	2024-06-20 16:00	424	N									0	2080	2080	0	0	0
+%R	4027	1000	2007	101	FAB-M01-EIC	HV/LV Cable Trays, Junction Boxes & Instrument Hook-Up - M01 Inlet & HP/LP Separation (2400t)	TT_Task	DT_FixedDrtn	TK_NotStart	CP_Drtn	0	128	128			2024-04-03 08:00	2024-04-20 16:00	2024-06-05 08:00	2024-06-22 16:00	424	N									0	1024	1024	0	0	0
+%R	4028	1000	2007	101	FAB-M01-LDT	Hydrotest, NDT, Weighing & SPMT Quay Load-Out - M01 Inlet & HP/LP Separation (2400t)	TT_Task	DT_FixedDrtn	TK_NotStart	CP_Drtn	0	64	64			2024-04-22 08:00	2024-04-30 16:00	2024-06-26 08:00	2024-07-04 16:00	440	N									0	512	512	0	0	0
+%R	4029	1000	2009	101	FAB-M02-STR	Primary Pancake & Structural Steel Erection - M02 Main Gas Compression A/B (2850t)	TT_Task	DT_FixedDrtn	TK_NotStart	CP_Drtn	0	168	168			2024-03-23 08:00	2024-04-16 16:00	2024-05-25 08:00	2024-06-18 16:00	424	N									0	3360	3360	0	0	0
+%R	4030	1000	2009	101	FAB-M02-PIP	Equipment Skid Set, Duplex Spools & PFP Insulation - M02 Main Gas Compression A/B (2850t)	TT_Task	DT_FixedDrtn	TK_NotStart	CP_Drtn	0	184	184			2024-05-03 08:00	2024-05-29 16:00	2024-06-04 08:00	2024-06-29 16:00	216	N									0	2392	2392	0	0	0
+%R	4031	1000	2009	101	FAB-M02-EIC	HV/LV Cable Trays, Junction Boxes & Instrument Hook-Up - M02 Main Gas Compression A/B (2850t)	TT_Task	DT_FixedDrtn	TK_NotStart	CP_Drtn	0	144	144			2024-05-10 08:00	2024-05-30 16:00	2024-06-11 08:00	2024-07-01 16:00	216	N									0	1152	1152	0	0	0
+%R	4032	1000	2009	101	FAB-M02-LDT	Hydrotest, NDT, Weighing & SPMT Quay Load-Out - M02 Main Gas Compression A/B (2850t)	TT_Task	DT_FixedDrtn	TK_NotStart	CP_Drtn	0	72	72			2024-05-31 08:00	2024-06-10 16:00	2024-07-02 08:00	2024-07-11 16:00	216	N									0	576	576	0	0	0
+%R	4033	1000	2010	101	FAB-M03-STR	Primary Pancake & Structural Steel Erection - M03 CO2 Membrane & Gas Dehydration (2100t)	TT_Task	DT_FixedDrtn	TK_NotStart	CP_Drtn	0	136	136			2024-03-29 08:00	2024-04-17 16:00	2024-06-01 08:00	2024-06-20 16:00	432	N									0	2720	2720	0	0	0
+%R	4034	1000	2010	101	FAB-M03-PIP	Equipment Skid Set, Duplex Spools & PFP Insulation - M03 CO2 Membrane & Gas Dehydration (2100t)	TT_Task	DT_FixedDrtn	TK_NotStart	CP_Drtn	0	152	152			2024-05-09 08:00	2024-05-30 16:00	2024-06-11 08:00	2024-07-02 16:00	224	N									0	1976	1976	0	0	0
+%R	4035	1000	2010	101	FAB-M03-EIC	HV/LV Cable Trays, Junction Boxes & Instrument Hook-Up - M03 CO2 Membrane & Gas Dehydration (2100t)	TT_Task	DT_FixedDrtn	TK_NotStart	CP_Drtn	0	120	120			2024-05-16 08:00	2024-06-01 16:00	2024-06-18 08:00	2024-07-04 16:00	224	N									0	960	960	0	0	0
+%R	4036	1000	2010	101	FAB-M03-LDT	Hydrotest, NDT, Weighing & SPMT Quay Load-Out - M03 CO2 Membrane & Gas Dehydration (2100t)	TT_Task	DT_FixedDrtn	TK_NotStart	CP_Drtn	0	64	64			2024-06-06 08:00	2024-06-14 16:00	2024-07-08 08:00	2024-07-16 16:00	216	N									0	512	512	0	0	0
+%R	4037	1000	2011	101	FAB-M04-STR	Primary Pancake & Structural Steel Erection - M04 Seawater Treatment & SRU (1950t)	TT_Task	DT_FixedDrtn	TK_NotStart	CP_Drtn	0	136	136			2024-04-04 08:00	2024-04-23 16:00	2024-06-07 08:00	2024-06-26 16:00	432	N									0	2720	2720	0	0	0
+%R	4038	1000	2011	101	FAB-M04-PIP	Equipment Skid Set, Duplex Spools & PFP Insulation - M04 Seawater Treatment & SRU (1950t)	TT_Task	DT_FixedDrtn	TK_NotStart	CP_Drtn	0	144	144			2024-05-15 08:00	2024-06-04 16:00	2024-06-17 08:00	2024-07-06 16:00	224	N									0	1872	1872	0	0	0
+%R	4039	1000	2011	101	FAB-M04-EIC	HV/LV Cable Trays, Junction Boxes & Instrument Hook-Up - M04 Seawater Treatment & SRU (1950t)	TT_Task	DT_FixedDrtn	TK_NotStart	CP_Drtn	0	120	120			2024-05-22 08:00	2024-06-07 16:00	2024-06-24 08:00	2024-07-10 16:00	224	N									0	960	960	0	0	0
+%R	4040	1000	2011	101	FAB-M04-LDT	Hydrotest, NDT, Weighing & SPMT Quay Load-Out - M04 Seawater Treatment & SRU (1950t)	TT_Task	DT_FixedDrtn	TK_NotStart	CP_Drtn	0	56	56			2024-06-12 08:00	2024-06-19 16:00	2024-07-13 08:00	2024-07-20 16:00	216	N									0	448	448	0	0	0
+%R	4041	1000	2012	101	FAB-M05-STR	Primary Pancake & Structural Steel Erection - M05 HP Water Injection Pumps (1800t)	TT_Task	DT_FixedDrtn	TK_NotStart	CP_Drtn	0	128	128			2024-04-10 08:00	2024-04-27 16:00	2024-06-13 08:00	2024-07-01 16:00	432	N									0	2560	2560	0	0	0
+%R	4042	1000	2012	101	FAB-M05-PIP	Equipment Skid Set, Duplex Spools & PFP Insulation - M05 HP Water Injection Pumps (1800t)	TT_Task	DT_FixedDrtn	TK_NotStart	CP_Drtn	0	144	144			2024-05-21 08:00	2024-06-10 16:00	2024-06-22 08:00	2024-07-12 16:00	224	N									0	1872	1872	0	0	0
+%R	4043	1000	2012	101	FAB-M05-EIC	HV/LV Cable Trays, Junction Boxes & Instrument Hook-Up - M05 HP Water Injection Pumps (1800t)	TT_Task	DT_FixedDrtn	TK_NotStart	CP_Drtn	0	112	112			2024-05-28 08:00	2024-06-12 16:00	2024-06-29 08:00	2024-07-15 16:00	224	N									0	896	896	0	0	0
+%R	4044	1000	2012	101	FAB-M05-LDT	Hydrotest, NDT, Weighing & SPMT Quay Load-Out - M05 HP Water Injection Pumps (1800t)	TT_Task	DT_FixedDrtn	TK_NotStart	CP_Drtn	0	56	56			2024-06-18 08:00	2024-06-25 16:00	2024-07-19 08:00	2024-07-26 16:00	216	N									0	448	448	0	0	0
+%R	4045	1000	2013	101	FAB-M06-STR	Primary Pancake & Structural Steel Erection - M06 Power Generation GTG 3x32MW (2300t)	TT_Task	DT_FixedDrtn	TK_NotStart	CP_Drtn	0	152	152			2024-04-16 08:00	2024-05-08 16:00	2024-06-19 08:00	2024-07-10 16:00	432	N									0	3040	3040	0	0	0
+%R	4046	1000	2013	101	FAB-M06-PIP	Equipment Skid Set, Duplex Spools & PFP Insulation - M06 Power Generation GTG 3x32MW (2300t)	TT_Task	DT_FixedDrtn	TK_NotStart	CP_Drtn	0	176	176			2024-05-27 08:00	2024-06-20 16:00	2024-06-28 08:00	2024-07-23 16:00	224	N									0	2288	2288	0	0	0
+%R	4047	1000	2013	101	FAB-M06-EIC	HV/LV Cable Trays, Junction Boxes & Instrument Hook-Up - M06 Power Generation GTG 3x32MW (2300t)	TT_Task	DT_FixedDrtn	TK_NotStart	CP_Drtn	0	136	136			2024-06-03 08:00	2024-06-21 16:00	2024-07-05 08:00	2024-07-24 16:00	224	N									0	1088	1088	0	0	0
+%R	4048	1000	2013	101	FAB-M06-LDT	Hydrotest, NDT, Weighing & SPMT Quay Load-Out - M06 Power Generation GTG 3x32MW (2300t)	TT_Task	DT_FixedDrtn	TK_NotStart	CP_Drtn	0	72	72			2024-06-24 08:00	2024-07-03 16:00	2024-07-25 08:00	2024-08-03 16:00	216	N									0	576	576	0	0	0
+%R	4049	1000	2014	101	FAB-M07-STR	Primary Pancake & Structural Steel Erection - M07 E-House & ICSS Central Control (1700t)	TT_Task	DT_FixedDrtn	TK_NotStart	CP_Drtn	0	136	136			2024-04-22 08:00	2024-05-11 16:00	2024-06-25 08:00	2024-07-13 16:00	432	N									0	2720	2720	0	0	0
+%R	4050	1000	2014	101	FAB-M07-PIP	Equipment Skid Set, Duplex Spools & PFP Insulation - M07 E-House & ICSS Central Control (1700t)	TT_Task	DT_FixedDrtn	TK_NotStart	CP_Drtn	0	152	152			2024-06-01 08:00	2024-06-22 16:00	2024-07-04 08:00	2024-07-25 16:00	224	N									0	1976	1976	0	0	0
+%R	4051	1000	2014	101	FAB-M07-EIC	HV/LV Cable Trays, Junction Boxes & Instrument Hook-Up - M07 E-House & ICSS Central Control (1700t)	TT_Task	DT_FixedDrtn	TK_NotStart	CP_Drtn	0	120	120			2024-06-12 08:00	2024-06-28 16:00	2024-07-11 08:00	2024-07-27 16:00	200	N									0	960	960	0	0	0
+%R	4052	1000	2014	101	FAB-M07-LDT	Hydrotest, NDT, Weighing & SPMT Quay Load-Out - M07 E-House & ICSS Central Control (1700t)	TT_Task	DT_FixedDrtn	TK_NotStart	CP_Drtn	0	64	64			2024-06-29 08:00	2024-07-08 16:00	2024-07-31 08:00	2024-08-08 16:00	216	N									0	512	512	0	0	0
+%R	4053	1000	2015	101	FAB-M08-STR	Primary Pancake & Structural Steel Erection - M08 Produced Water & Chemical Injection (1450t)	TT_Task	DT_FixedDrtn	TK_NotStart	CP_Drtn	0	120	120			2024-04-27 08:00	2024-05-15 16:00	2024-07-01 08:00	2024-07-17 16:00	432	N									0	2400	2400	0	0	0
+%R	4054	1000	2015	101	FAB-M08-PIP	Equipment Skid Set, Duplex Spools & PFP Insulation - M08 Produced Water & Chemical Injection (1450t)	TT_Task	DT_FixedDrtn	TK_NotStart	CP_Drtn	0	128	128			2024-06-07 08:00	2024-06-25 16:00	2024-07-10 08:00	2024-07-27 16:00	224	N									0	1664	1664	0	0	0
+%R	4055	1000	2015	101	FAB-M08-EIC	HV/LV Cable Trays, Junction Boxes & Instrument Hook-Up - M08 Produced Water & Chemical Injection (1450t)	TT_Task	DT_FixedDrtn	TK_NotStart	CP_Drtn	0	104	104			2024-06-18 08:00	2024-07-02 16:00	2024-07-17 08:00	2024-07-31 16:00	200	N									0	832	832	0	0	0
+%R	4056	1000	2015	101	FAB-M08-LDT	Hydrotest, NDT, Weighing & SPMT Quay Load-Out - M08 Produced Water & Chemical Injection (1450t)	TT_Task	DT_FixedDrtn	TK_NotStart	CP_Drtn	0	56	56			2024-07-05 08:00	2024-07-12 16:00	2024-08-06 08:00	2024-08-13 16:00	216	N									0	448	448	0	0	0
+%R	4057	1000	2017	101	FAB-M09-STR	Primary Pancake & Structural Steel Erection - M09 Flare Tower & HP/LP Relief (950t)	TT_Task	DT_FixedDrtn	TK_NotStart	CP_Drtn	0	104	104			2024-05-04 08:00	2024-05-18 16:00	2024-07-06 08:00	2024-07-20 16:00	432	N									0	2080	2080	0	0	0
+%R	4058	1000	2017	101	FAB-M09-PIP	Equipment Skid Set, Duplex Spools & PFP Insulation - M09 Flare Tower & HP/LP Relief (950t)	TT_Task	DT_FixedDrtn	TK_NotStart	CP_Drtn	0	112	112			2024-06-13 08:00	2024-06-28 16:00	2024-07-16 08:00	2024-07-31 16:00	224	N									0	1456	1456	0	0	0
+%R	4059	1000	2017	101	FAB-M09-EIC	HV/LV Cable Trays, Junction Boxes & Instrument Hook-Up - M09 Flare Tower & HP/LP Relief (950t)	TT_Task	DT_FixedDrtn	TK_NotStart	CP_Drtn	0	96	96			2024-06-24 08:00	2024-07-06 16:00	2024-07-23 08:00	2024-08-05 16:00	200	N									0	768	768	0	0	0
+%R	4060	1000	2017	101	FAB-M09-LDT	Hydrotest, NDT, Weighing & SPMT Quay Load-Out - M09 Flare Tower & HP/LP Relief (950t)	TT_Task	DT_FixedDrtn	TK_NotStart	CP_Drtn	0	48	48			2024-07-11 08:00	2024-07-17 16:00	2024-08-12 08:00	2024-08-17 16:00	216	N									0	384	384	0	0	0
+%R	4061	1000	2018	101	FAB-M10-STR	Primary Pancake & Structural Steel Erection - M10 Central Pipe Rack & Fiscal Metering (2500t)	TT_Task	DT_FixedDrtn	TK_NotStart	CP_Drtn	0	152	152			2024-05-10 08:00	2024-05-31 16:00	2024-07-12 08:00	2024-08-02 16:00	432	N									0	3040	3040	0	0	0
+%R	4062	1000	2018	101	FAB-M10-PIP	Equipment Skid Set, Duplex Spools & PFP Insulation - M10 Central Pipe Rack & Fiscal Metering (2500t)	TT_Task	DT_FixedDrtn	TK_NotStart	CP_Drtn	0	168	168			2024-06-19 08:00	2024-07-12 16:00	2024-07-22 08:00	2024-08-14 16:00	224	N									0	2184	2184	0	0	0
+%R	4063	1000	2018	101	FAB-M10-EIC	HV/LV Cable Trays, Junction Boxes & Instrument Hook-Up - M10 Central Pipe Rack & Fiscal Metering (2500t)	TT_Task	DT_FixedDrtn	TK_NotStart	CP_Drtn	0	136	136			2024-06-29 08:00	2024-07-18 16:00	2024-07-29 08:00	2024-08-16 16:00	200	N									0	1088	1088	0	0	0
+%R	4064	1000	2018	101	FAB-M10-LDT	Hydrotest, NDT, Weighing & SPMT Quay Load-Out - M10 Central Pipe Rack & Fiscal Metering (2500t)	TT_Task	DT_FixedDrtn	TK_NotStart	CP_Drtn	0	64	64			2024-07-19 08:00	2024-07-27 16:00	2024-08-17 08:00	2024-08-26 16:00	200	N									0	512	512	0	0	0
+%R	4065	1000	2019	101	INT-MOB	Mobilise 3,000t Heavy-Lift Sheerlegs Crane at Integration Quay	TT_Task	DT_FixedDrtn	TK_NotStart	CP_Drtn	0	40	40			2024-07-26 08:00	2024-07-31 16:00	2024-07-26 08:00	2024-07-31 16:00	0	Y									0	360	360	0	0	0
+%R	4066	1000	2019	101	INT-LFT	Heavy-Lift Set-Down of Topside Modules M01-M10 & Flare Tower	TT_Task	DT_FixedDrtn	TK_NotStart	CP_Drtn	0	192	192			2024-08-01 08:00	2024-08-28 16:00	2024-08-01 08:00	2024-08-28 16:00	0	Y									0	6336	6336	0	0	0
+%R	4067	1000	2019	101	INT-WLD	Module Support Stool Structural Weld-Out & Sea-Fastening	TT_Task	DT_FixedDrtn	TK_NotStart	CP_Drtn	0	144	144			2024-08-10 08:00	2024-08-30 16:00	2024-08-22 08:00	2024-09-11 16:00	80	N									0	4320	4320	0	0	0
+%R	4068	1000	2019	101	INT-TIE	Inter-Module Process Piping Tie-In Spools & Pipe-Rack Hook-Up	TT_Task	DT_FixedDrtn	TK_NotStart	CP_Drtn	0	208	208			2024-08-17 08:00	2024-09-16 16:00	2024-08-29 08:00	2024-09-27 16:00	80	N									0	5408	5408	0	0	0
+%R	4069	1000	2019	101	INT-CAB	Main E-House HV Busduct, FO Trunk Pulling & ICSS Termination	TT_Task	DT_FixedDrtn	TK_NotStart	CP_Drtn	0	192	192			2024-08-31 08:00	2024-09-27 16:00	2024-08-31 08:00	2024-09-27 16:00	0	Y									0	3072	3072	0	0	0
+%R	4070	1000	2019	101	INT-GTG	Onshore GTG First Fire, Load-Bank Test & ICSS Cause-and-Effect	TT_Task	DT_FixedDrtn	TK_NotStart	CP_Drtn	0	128	128			2024-09-28 08:00	2024-10-16 16:00	2024-09-28 08:00	2024-10-16 16:00	0	Y									0	2816	2816	0	0	0
+%R	4071	1000	2019	101	INT-MCY	Yard Mechanical Completion & Punch-List A Clearance	TT_Task	DT_FixedDrtn	TK_NotStart	CP_Drtn	0	80	80			2024-10-17 08:00	2024-10-28 16:00	2024-10-17 08:00	2024-10-28 16:00	0	Y									0	1920	1920	0	0	0
+%R	4072	1000	2019	101	INT-SAC	MWS Final Inspection & FPSO Sailaway Certificate Endorsed	TT_FinMile	DT_FixedDrtn	TK_NotStart	CP_Drtn	0	0	0			2024-10-29 08:00	2024-10-29 08:00	2024-10-29 08:00	2024-10-29 08:00	0	Y									0	0	0	0	0	0
+%R	4073	1000	2020	102	TOW-TUG	Mobilise 3x200t-BP Ocean Tugs, Bollard Pull Test & Tow Bridle	TT_Task	DT_FixedDrtn	TK_NotStart	CP_Drtn	0	24	24			2024-10-29 08:00	2024-10-31 16:00	2024-10-29 08:00	2024-10-31 16:00	0	Y									0	192	192	0	0	0
+%R	4074	1000	2020	102	TOW-VOY	45-Day Manned Wet Tow with Integrated Transit Commissioning	TT_Task	DT_FixedDrtn	TK_NotStart	CP_Drtn	0	152	152			2024-11-01 08:00	2024-11-19 16:00	2024-11-01 08:00	2024-11-19 16:00	0	Y									0	2432	2432	0	0	0
+%R	4075	1000	2020	102	TOW-CLR	Inshore Shelter Anchorage, Customs, IBAMA/ANP & Crew Change	TT_Task	DT_FixedDrtn	TK_NotStart	CP_Drtn	0	24	24			2024-11-20 08:00	2024-11-22 16:00	2024-11-20 08:00	2024-11-22 16:00	0	Y									0	216	216	0	0	0
+%R	4076	1000	2020	102	TOW-ARR	FPSO Arrival at Deepwater Pre-Salt Field Coordinates	TT_FinMile	DT_FixedDrtn	TK_NotStart	CP_Drtn	0	0	0			2024-11-23 08:00	2024-11-23 08:00	2024-11-23 08:00	2024-11-23 08:00	0	Y									0	0	0	0	0	0
+%R	4077	1000	2021	102	MOR-ROV	2,050m Seabed Autonomous & Work-Class ROV Pre-Lay Survey	TT_Task	DT_FixedDrtn	TK_NotStart	CP_Drtn	0	24	24			2024-06-14 08:00	2024-06-16 16:00	2024-10-29 08:00	2024-10-31 16:00	1096	N									0	96	96	0	0	0
+%R	4078	1000	2021	102	MOR-MPL	Mobilise Subsea Mooring PLSV & AHTS Torpedo-Pile Spread	TT_Task	DT_FixedDrtn	TK_NotStart	CP_Drtn	0	24	24			2024-06-17 08:00	2024-06-19 16:00	2024-11-01 08:00	2024-11-03 16:00	1096	N									0	48	48	0	0	0
+%R	4079	1000	2021	102	MOR-PIL	Install 16 Torpedo Anchors & Pre-Tension Polyester Lines	TT_Task	DT_FixedDrtn	TK_NotStart	CP_Drtn	0	72	72			2024-06-20 08:00	2024-06-28 16:00	2024-11-04 08:00	2024-11-12 16:00	1096	N									0	144	144	0	0	0
+%R	4080	1000	2021	102	MOR-SRF	Pre-Lay Subsea Manifolds, Flowlines & Riser Wet-Park	TT_Task	DT_FixedDrtn	TK_NotStart	CP_Drtn	0	80	80			2024-06-29 08:00	2024-07-08 16:00	2024-11-13 08:00	2024-11-22 16:00	1096	N									0	80	80	0	0	0
+%R	4081	1000	2021	102	MOR-MRD	Pre-Laid Spread Mooring MWS Certified Ready for FPSO Arrival	TT_FinMile	DT_FixedDrtn	TK_NotStart	CP_Drtn	0	0	0			2024-07-09 08:00	2024-07-09 08:00	2024-11-23 08:00	2024-11-23 08:00	1096	N									0	0	0	0	0	0
+%R	4082	1000	2022	102	HUC-MHU	Station-Keeping Heading Control & 16-Line Chain-Jack Tensioning	TT_Task	DT_FixedDrtn	TK_NotStart	CP_Drtn	0	48	48			2024-11-23 08:00	2024-11-28 16:00	2024-11-23 08:00	2024-11-28 16:00	0	Y									0	624	624	0	0	0
+%R	4083	1000	2022	102	HUC-FLO	DP3 Accommodation Flotel Arrival & Telescopic Gangway Link	TT_Task	DT_FixedDrtn	TK_NotStart	CP_Drtn	0	16	16			2024-11-29 08:00	2024-11-30 16:00	2024-11-29 08:00	2024-11-30 16:00	0	Y									0	112	112	0	0	0
+%R	4084	1000	2022	102	HUC-PRD	Pull-In & Hang-Off 8 Production & Gas Export Lazy-Wave Risers	TT_Task	DT_FixedDrtn	TK_NotStart	CP_Drtn	0	64	64			2024-12-01 08:00	2024-12-08 16:00	2024-12-01 08:00	2024-12-08 16:00	0	Y									0	1280	1280	0	0	0
+%R	4085	1000	2022	102	HUC-INJ	Pull-In 6 Water-Injection Risers & Electro-Hydraulic Umbilicals	TT_Task	DT_FixedDrtn	TK_NotStart	CP_Drtn	0	48	48			2024-12-09 08:00	2024-12-14 16:00	2024-12-09 08:00	2024-12-14 16:00	0	Y									0	960	960	0	0	0
+%R	4086	1000	2022	102	HUC-WOW	DNV-ST-N001 South Atlantic Swell Waiting-on-Weather Allowance	TT_Task	DT_FixedDrtn	TK_NotStart	CP_Drtn	0	24	24			2024-12-15 08:00	2024-12-17 16:00	2024-12-15 08:00	2024-12-17 16:00	0	Y									0	48	48	0	0	0
+%R	4087	1000	2022	102	HUC-SLT	Riser Balcony Hard-Piping Tie-In, Subsea Hydrotest & N2/He Leak Test	TT_Task	DT_FixedDrtn	TK_NotStart	CP_Drtn	0	40	40			2024-12-18 08:00	2024-12-22 16:00	2024-12-18 08:00	2024-12-22 16:00	0	Y									0	1320	1320	0	0	0
+%R	4088	1000	2022	102	HUC-DMB	Demobilise Subsea PLSV & Ocean Tow AHTS Spread	TT_Task	DT_FixedDrtn	TK_NotStart	CP_Drtn	0	16	16			2024-12-18 08:00	2024-12-19 16:00	2025-01-21 08:00	2025-01-22 16:00	272	N									0	32	32	0	0	0
+%R	4089	1000	2022	102	HUC-MCO	Offshore Hook-Up Mechanical Completion Achieved	TT_FinMile	DT_FixedDrtn	TK_NotStart	CP_Drtn	0	0	0			2024-12-23 08:00	2024-12-23 08:00	2024-12-23 08:00	2024-12-23 08:00	0	Y									0	0	0	0	0	0
+%R	4090	1000	2023	102	COM-S01	Commission S01 Fire & Gas Detection and Integrated ESD Shutdown	TT_Task	DT_FixedDrtn	TK_NotStart	CP_Drtn	0	32	32			2024-12-03 08:00	2024-12-06 16:00	2024-12-09 08:00	2024-12-12 16:00	48	N									0	480	480	0	0	0
+%R	4091	1000	2023	102	COM-S02	Commission S02 Main GTG Dual-Fuel Switchover & 33kV Distribution	TT_Task	DT_FixedDrtn	TK_NotStart	CP_Drtn	0	32	32			2024-12-07 08:00	2024-12-10 16:00	2024-12-13 08:00	2024-12-16 16:00	48	N									0	544	544	0	0	0
+%R	4092	1000	2023	102	COM-S03	Commission S03 Instrument Air, Nitrogen Generation & Diesel Utilities	TT_Task	DT_FixedDrtn	TK_NotStart	CP_Drtn	0	24	24			2024-12-10 08:00	2024-12-12 16:00	2024-12-16 08:00	2024-12-18 16:00	48	N									0	216	216	0	0	0
+%R	4093	1000	2023	102	COM-S04	Commission S04 Seawater Lift, Cooling Medium & Firewater Ring-Main	TT_Task	DT_FixedDrtn	TK_NotStart	CP_Drtn	0	32	32			2024-12-13 08:00	2024-12-16 16:00	2024-12-19 08:00	2024-12-22 16:00	48	N									0	352	352	0	0	0
+%R	4094	1000	2023	102	COM-S05	Commission S05 HP/LP Flare Pilot Ignition & Closed-Drain Purge	TT_Task	DT_FixedDrtn	TK_NotStart	CP_Drtn	0	24	24			2024-12-23 08:00	2024-12-25 16:00	2024-12-23 08:00	2024-12-25 16:00	0	Y									0	240	240	0	0	0
+%R	4095	1000	2023	102	COM-S06	Commission S06 HP/IP/LP Crude Separation & Electrostatic Coalescers	TT_Task	DT_FixedDrtn	TK_NotStart	CP_Drtn	0	40	40			2024-12-26 08:00	2024-12-30 16:00	2024-12-26 08:00	2024-12-30 16:00	0	Y									0	520	520	0	0	0
+%R	4096	1000	2023	102	COM-S07	Commission S07 CO2 Membrane, Main Gas Compressors & Reinjection	TT_Task	DT_FixedDrtn	TK_NotStart	CP_Drtn	0	48	48			2024-12-31 08:00	2025-01-05 16:00	2024-12-31 08:00	2025-01-05 16:00	0	Y									0	816	816	0	0	0
+%R	4097	1000	2023	102	COM-S08	Commission S08 SRU Deaeration, HP Water Injection & Subsea HPU	TT_Task	DT_FixedDrtn	TK_NotStart	CP_Drtn	0	40	40			2025-01-01 08:00	2025-01-05 16:00	2025-01-01 08:00	2025-01-05 16:00	0	Y									0	560	560	0	0	0
+%R	4098	1000	2023	102	COM-RFSU	Pre-Start-Up Safety Review (PSSR), Regulatory Clearance & RFSU	TT_FinMile	DT_FixedDrtn	TK_NotStart	CP_Drtn	0	0	0			2025-01-06 08:00	2025-01-06 08:00	2025-01-06 08:00	2025-01-06 08:00	0	Y									0	0	0	0	0	0
+%R	4099	1000	2024	102	FOA-WOP	Open First Pre-Salt Producer Well, Choke Bean-Up & Live Hydrocarbon In	TT_Task	DT_FixedDrtn	TK_NotStart	CP_Drtn	0	16	16			2025-01-06 08:00	2025-01-07 16:00	2025-01-06 08:00	2025-01-07 16:00	0	Y									0	336	336	0	0	0
+%R	4100	1000	2024	102	FOA-FOIL	FIRST OIL ACHIEVED — Commercial Hydrocarbon Stabilised to Storage	TT_FinMile	DT_FixedDrtn	TK_NotStart	CP_Drtn	0	0	0			2025-01-08 08:00	2025-01-08 08:00	2025-01-08 08:00	2025-01-08 08:00	0	Y									0	0	0	0	0	0
+%R	4101	1000	2024	102	FOA-RMP	Multi-Well Ramp-Up, Gas Reinjection Commissioning & Zero-Routine-Flare	TT_Task	DT_FixedDrtn	TK_NotStart	CP_Drtn	0	56	56			2025-01-08 08:00	2025-01-14 16:00	2025-01-08 08:00	2025-01-14 16:00	0	Y									0	1008	1008	0	0	0
+%R	4102	1000	2024	102	FOA-OFL	Maiden DP Shuttle Tanker Tandem Hook-Up & 500k bbl Fiscal Offloading	TT_Task	DT_FixedDrtn	TK_NotStart	CP_Drtn	0	16	16			2025-01-18 08:00	2025-01-19 16:00	2025-01-18 08:00	2025-01-19 16:00	0	Y									0	80	80	0	0	0
+%R	4103	1000	2024	102	FOA-TST	72-Hour Full-Rate Reliability & Guarantee Test (180,000 bopd) + Flotel Demob	TT_Task	DT_FixedDrtn	TK_NotStart	CP_Drtn	0	24	24			2025-01-20 08:00	2025-01-22 16:00	2025-01-20 08:00	2025-01-22 16:00	0	Y									0	360	360	0	0	0
+%R	4104	1000	2024	102	FOA-PAC	Digital Twin As-Built Handover & Provisional Acceptance Certificate (PAC)	TT_FinMile	DT_FixedDrtn	TK_NotStart	CP_Drtn	0	0	0			2025-01-23 08:00	2025-01-23 08:00	2025-01-23 08:00	2025-01-23 08:00	0	Y									0	0	0	0	0	0
+%T	TASKPRED
+%F	task_pred_id	task_id	pred_task_id	proj_id	pred_proj_id	pred_type	lag_hr_cnt
+%R	5001	4002	4001	1000	1000	PR_FS	0
+%R	5002	4003	4002	1000	1000	PR_SS	64
+%R	5003	4004	4003	1000	1000	PR_FS	0
+%R	5004	4005	4002	1000	1000	PR_FS	0
+%R	5005	4006	4003	1000	1000	PR_SS	96
+%R	5006	4007	4005	1000	1000	PR_FS	0
+%R	5007	4007	4004	1000	1000	PR_FS	0
+%R	5008	4008	4007	1000	1000	PR_FS	0
+%R	5009	4008	4006	1000	1000	PR_FS	0
+%R	5010	4009	4002	1000	1000	PR_FS	0
+%R	5011	4010	4003	1000	1000	PR_SS	80
+%R	5012	4011	4003	1000	1000	PR_SS	96
+%R	5013	4012	4004	1000	1000	PR_FS	0
+%R	5014	4013	4006	1000	1000	PR_SS	112
+%R	5015	4014	4005	1000	1000	PR_FS	0
+%R	5016	4015	4005	1000	1000	PR_SS	80
+%R	5017	4016	4009	1000	1000	PR_FS	0
+%R	5018	4016	4010	1000	1000	PR_FS	0
+%R	5019	4016	4011	1000	1000	PR_FS	0
+%R	5020	4016	4012	1000	1000	PR_FS	0
+%R	5021	4017	4005	1000	1000	PR_SS	120
+%R	5022	4018	4017	1000	1000	PR_FS	0
+%R	5023	4019	4018	1000	1000	PR_SS	176
+%R	5024	4020	4018	1000	1000	PR_FS	0
+%R	5025	4021	4018	1000	1000	PR_FS	0
+%R	5026	4022	4020	1000	1000	PR_SS	96
+%R	5027	4023	4019	1000	1000	PR_FS	0
+%R	5028	4023	4020	1000	1000	PR_FS	0
+%R	5029	4023	4021	1000	1000	PR_FS	0
+%R	5030	4023	4022	1000	1000	PR_FS	0
+%R	5031	4024	4023	1000	1000	PR_FS	0
+%R	5032	4025	4006	1000	1000	PR_SS	144
+%R	5033	4025	4013	1000	1000	PR_SS	160
+%R	5034	4026	4025	1000	1000	PR_SS	64
+%R	5035	4027	4026	1000	1000	PR_SS	48
+%R	5036	4028	4026	1000	1000	PR_FS	0
+%R	5037	4028	4027	1000	1000	PR_FS	0
+%R	5038	4029	4025	1000	1000	PR_SS	40
+%R	5039	4030	4029	1000	1000	PR_SS	64
+%R	5040	4030	4026	1000	1000	PR_SS	40
+%R	5041	4030	4010	1000	1000	PR_FS	0
+%R	5042	4031	4030	1000	1000	PR_SS	48
+%R	5043	4031	4027	1000	1000	PR_SS	40
+%R	5044	4032	4030	1000	1000	PR_FS	0
+%R	5045	4032	4031	1000	1000	PR_FS	0
+%R	5046	4032	4028	1000	1000	PR_SS	40
+%R	5047	4033	4029	1000	1000	PR_SS	40
+%R	5048	4034	4033	1000	1000	PR_SS	64
+%R	5049	4034	4030	1000	1000	PR_SS	40
+%R	5050	4035	4034	1000	1000	PR_SS	48
+%R	5051	4035	4031	1000	1000	PR_SS	40
+%R	5052	4036	4034	1000	1000	PR_FS	0
+%R	5053	4036	4035	1000	1000	PR_FS	0
+%R	5054	4036	4032	1000	1000	PR_SS	40
+%R	5055	4037	4033	1000	1000	PR_SS	40
+%R	5056	4038	4037	1000	1000	PR_SS	64
+%R	5057	4038	4034	1000	1000	PR_SS	40
+%R	5058	4038	4011	1000	1000	PR_FS	0
+%R	5059	4039	4038	1000	1000	PR_SS	48
+%R	5060	4039	4035	1000	1000	PR_SS	40
+%R	5061	4040	4038	1000	1000	PR_FS	0
+%R	5062	4040	4039	1000	1000	PR_FS	0
+%R	5063	4040	4036	1000	1000	PR_SS	40
+%R	5064	4041	4037	1000	1000	PR_SS	40
+%R	5065	4042	4041	1000	1000	PR_SS	64
+%R	5066	4042	4038	1000	1000	PR_SS	40
+%R	5067	4042	4011	1000	1000	PR_FS	0
+%R	5068	4043	4042	1000	1000	PR_SS	48
+%R	5069	4043	4039	1000	1000	PR_SS	40
+%R	5070	4044	4042	1000	1000	PR_FS	0
+%R	5071	4044	4043	1000	1000	PR_FS	0
+%R	5072	4044	4040	1000	1000	PR_SS	40
+%R	5073	4045	4041	1000	1000	PR_SS	40
+%R	5074	4046	4045	1000	1000	PR_SS	64
+%R	5075	4046	4042	1000	1000	PR_SS	40
+%R	5076	4046	4009	1000	1000	PR_FS	0
+%R	5077	4047	4046	1000	1000	PR_SS	48
+%R	5078	4047	4043	1000	1000	PR_SS	40
+%R	5079	4048	4046	1000	1000	PR_FS	0
+%R	5080	4048	4047	1000	1000	PR_FS	0
+%R	5081	4048	4044	1000	1000	PR_SS	40
+%R	5082	4049	4045	1000	1000	PR_SS	40
+%R	5083	4050	4049	1000	1000	PR_SS	64
+%R	5084	4050	4046	1000	1000	PR_SS	40
+%R	5085	4051	4050	1000	1000	PR_SS	48
+%R	5086	4051	4047	1000	1000	PR_SS	40
+%R	5087	4051	4012	1000	1000	PR_FS	0
+%R	5088	4052	4050	1000	1000	PR_FS	0
+%R	5089	4052	4051	1000	1000	PR_FS	0
+%R	5090	4052	4048	1000	1000	PR_SS	40
+%R	5091	4053	4049	1000	1000	PR_SS	40
+%R	5092	4054	4053	1000	1000	PR_SS	64
+%R	5093	4054	4050	1000	1000	PR_SS	40
+%R	5094	4055	4054	1000	1000	PR_SS	48
+%R	5095	4055	4051	1000	1000	PR_SS	40
+%R	5096	4056	4054	1000	1000	PR_FS	0
+%R	5097	4056	4055	1000	1000	PR_FS	0
+%R	5098	4056	4052	1000	1000	PR_SS	40
+%R	5099	4057	4053	1000	1000	PR_SS	40
+%R	5100	4058	4057	1000	1000	PR_SS	64
+%R	5101	4058	4054	1000	1000	PR_SS	40
+%R	5102	4059	4058	1000	1000	PR_SS	48
+%R	5103	4059	4055	1000	1000	PR_SS	40
+%R	5104	4060	4058	1000	1000	PR_FS	0
+%R	5105	4060	4059	1000	1000	PR_FS	0
+%R	5106	4060	4056	1000	1000	PR_SS	40
+%R	5107	4061	4057	1000	1000	PR_SS	40
+%R	5108	4062	4061	1000	1000	PR_SS	64
+%R	5109	4062	4058	1000	1000	PR_SS	40
+%R	5110	4063	4062	1000	1000	PR_SS	48
+%R	5111	4063	4059	1000	1000	PR_SS	40
+%R	5112	4064	4062	1000	1000	PR_FS	0
+%R	5113	4064	4063	1000	1000	PR_FS	0
+%R	5114	4064	4060	1000	1000	PR_SS	40
+%R	5115	4065	4024	1000	1000	PR_FS	0
+%R	5116	4065	4008	1000	1000	PR_FS	0
+%R	5117	4066	4065	1000	1000	PR_FS	0
+%R	5118	4066	4028	1000	1000	PR_SS	16
+%R	5119	4066	4044	1000	1000	PR_SS	80
+%R	5120	4066	4064	1000	1000	PR_FF	16
+%R	5121	4067	4066	1000	1000	PR_SS	64
+%R	5122	4068	4067	1000	1000	PR_SS	48
+%R	5123	4069	4066	1000	1000	PR_FS	16
+%R	5124	4070	4068	1000	1000	PR_FS	0
+%R	5125	4070	4069	1000	1000	PR_FS	0
+%R	5126	4070	4016	1000	1000	PR_FS	0
+%R	5127	4071	4070	1000	1000	PR_FS	0
+%R	5128	4072	4071	1000	1000	PR_FS	0
+%R	5129	4073	4072	1000	1000	PR_FS	0
+%R	5130	4074	4073	1000	1000	PR_FS	0
+%R	5131	4075	4074	1000	1000	PR_FS	0
+%R	5132	4076	4075	1000	1000	PR_FS	0
+%R	5133	4077	4014	1000	1000	PR_FS	0
+%R	5134	4077	4008	1000	1000	PR_FS	0
+%R	5135	4078	4077	1000	1000	PR_FS	0
+%R	5136	4079	4078	1000	1000	PR_FS	0
+%R	5137	4080	4079	1000	1000	PR_FS	0
+%R	5138	4080	4015	1000	1000	PR_FS	0
+%R	5139	4081	4080	1000	1000	PR_FS	0
+%R	5140	4082	4076	1000	1000	PR_FS	0
+%R	5141	4082	4081	1000	1000	PR_FS	0
+%R	5142	4083	4082	1000	1000	PR_FS	0
+%R	5143	4084	4083	1000	1000	PR_FS	0
+%R	5144	4085	4084	1000	1000	PR_SS	64
+%R	5145	4086	4085	1000	1000	PR_FS	0
+%R	5146	4087	4086	1000	1000	PR_FS	0
+%R	5147	4088	4086	1000	1000	PR_FS	0
+%R	5148	4089	4087	1000	1000	PR_FS	0
+%R	5149	4090	4083	1000	1000	PR_FS	16
+%R	5150	4091	4090	1000	1000	PR_SS	32
+%R	5151	4092	4091	1000	1000	PR_SS	24
+%R	5152	4093	4092	1000	1000	PR_FS	0
+%R	5153	4094	4093	1000	1000	PR_FS	0
+%R	5154	4094	4089	1000	1000	PR_FS	0
+%R	5155	4095	4094	1000	1000	PR_FS	0
+%R	5156	4096	4095	1000	1000	PR_SS	40
+%R	5157	4097	4095	1000	1000	PR_SS	48
+%R	5158	4098	4095	1000	1000	PR_FS	0
+%R	5159	4098	4096	1000	1000	PR_FS	0
+%R	5160	4098	4097	1000	1000	PR_FS	0
+%R	5161	4099	4098	1000	1000	PR_FS	0
+%R	5162	4100	4099	1000	1000	PR_FS	0
+%R	5163	4101	4100	1000	1000	PR_FS	0
+%R	5164	4102	4101	1000	1000	PR_SS	80
+%R	5165	4103	4101	1000	1000	PR_FS	0
+%R	5166	4103	4102	1000	1000	PR_FS	0
+%R	5167	4104	4103	1000	1000	PR_FS	0
+%R	5168	4104	4088	1000	1000	PR_FS	0
+%T	TASKRSRC
+%F	taskrsrc_id	task_id	proj_id	rsrc_id	target_qty	remain_qty	target_qty_per_hr	remain_qty_per_hr	act_reg_qty
+%R	6001	4002	1000	3001	2576	2576	14	14	0
+%R	6002	4003	1000	3001	5040	5040	18	18	0
+%R	6003	4004	1000	3001	1920	1920	12	12	0
+%R	6004	4005	1000	3001	4864	4864	16	16	0
+%R	6005	4006	1000	3001	7568	7568	22	22	0
+%R	6006	4007	1000	3001	1152	1152	8	8	0
+%R	6007	4008	1000	3001	720	720	6	6	0
+%R	6008	4009	1000	3001	2304	2304	4	4	0
+%R	6009	4009	1000	3012	1152	1152	2	2	0
+%R	6010	4010	1000	3001	2496	2496	4	4	0
+%R	6011	4010	1000	3012	1872	1872	3	3	0
+%R	6012	4011	1000	3001	1536	1536	3	3	0
+%R	6013	4011	1000	3012	1024	1024	2	2	0
+%R	6014	4012	1000	3001	1856	1856	4	4	0
+%R	6015	4012	1000	3005	1856	1856	4	4	0
+%R	6016	4013	1000	3001	1536	1536	4	4	0
+%R	6017	4014	1000	3002	4960	4960	10	10	0
+%R	6018	4014	1000	3004	2976	2976	6	6	0
+%R	6019	4015	1000	3001	2368	2368	4	4	0
+%R	6020	4015	1000	3012	1184	1184	2	2	0
+%R	6021	4017	1000	3002	3872	3872	22	22	0
+%R	6022	4017	1000	3004	2464	2464	14	14	0
+%R	6023	4018	1000	3002	11040	11040	30	30	0
+%R	6024	4018	1000	3004	7360	7360	20	20	0
+%R	6025	4019	1000	3002	4480	4480	20	20	0
+%R	6026	4019	1000	3004	3136	3136	14	14	0
+%R	6027	4020	1000	3003	5120	5120	20	20	0
+%R	6028	4020	1000	3004	2560	2560	10	10	0
+%R	6029	4020	1000	3007	2560	2560	10	10	0
+%R	6030	4021	1000	3002	3360	3360	14	14	0
+%R	6031	4021	1000	3005	2880	2880	12	12	0
+%R	6032	4021	1000	3003	1920	1920	8	8	0
+%R	6033	4022	1000	3003	2496	2496	12	12	0
+%R	6034	4022	1000	3005	2912	2912	14	14	0
+%R	6035	4022	1000	3006	832	832	4	4	0
+%R	6036	4024	1000	3006	960	960	6	6	0
+%R	6037	4024	1000	3005	1600	1600	10	10	0
+%R	6038	4024	1000	3003	960	960	6	6	0
+%R	6039	4025	1000	3002	1728	1728	12	12	0
+%R	6040	4025	1000	3004	1152	1152	8	8	0
+%R	6041	4026	1000	3003	960	960	6	6	0
+%R	6042	4026	1000	3004	640	640	4	4	0
+%R	6043	4026	1000	3007	480	480	3	3	0
+%R	6044	4027	1000	3005	768	768	6	6	0
+%R	6045	4027	1000	3007	256	256	2	2	0
+%R	6046	4028	1000	3006	128	128	2	2	0
+%R	6047	4028	1000	3007	256	256	4	4	0
+%R	6048	4028	1000	3001	128	128	2	2	0
+%R	6049	4029	1000	3002	2016	2016	12	12	0
+%R	6050	4029	1000	3004	1344	1344	8	8	0
+%R	6051	4030	1000	3003	1104	1104	6	6	0
+%R	6052	4030	1000	3004	736	736	4	4	0
+%R	6053	4030	1000	3007	552	552	3	3	0
+%R	6054	4031	1000	3005	864	864	6	6	0
+%R	6055	4031	1000	3007	288	288	2	2	0
+%R	6056	4032	1000	3006	144	144	2	2	0
+%R	6057	4032	1000	3007	288	288	4	4	0
+%R	6058	4032	1000	3001	144	144	2	2	0
+%R	6059	4033	1000	3002	1632	1632	12	12	0
+%R	6060	4033	1000	3004	1088	1088	8	8	0
+%R	6061	4034	1000	3003	912	912	6	6	0
+%R	6062	4034	1000	3004	608	608	4	4	0
+%R	6063	4034	1000	3007	456	456	3	3	0
+%R	6064	4035	1000	3005	720	720	6	6	0
+%R	6065	4035	1000	3007	240	240	2	2	0
+%R	6066	4036	1000	3006	128	128	2	2	0
+%R	6067	4036	1000	3007	256	256	4	4	0
+%R	6068	4036	1000	3001	128	128	2	2	0
+%R	6069	4037	1000	3002	1632	1632	12	12	0
+%R	6070	4037	1000	3004	1088	1088	8	8	0
+%R	6071	4038	1000	3003	864	864	6	6	0
+%R	6072	4038	1000	3004	576	576	4	4	0
+%R	6073	4038	1000	3007	432	432	3	3	0
+%R	6074	4039	1000	3005	720	720	6	6	0
+%R	6075	4039	1000	3007	240	240	2	2	0
+%R	6076	4040	1000	3006	112	112	2	2	0
+%R	6077	4040	1000	3007	224	224	4	4	0
+%R	6078	4040	1000	3001	112	112	2	2	0
+%R	6079	4041	1000	3002	1536	1536	12	12	0
+%R	6080	4041	1000	3004	1024	1024	8	8	0
+%R	6081	4042	1000	3003	864	864	6	6	0
+%R	6082	4042	1000	3004	576	576	4	4	0
+%R	6083	4042	1000	3007	432	432	3	3	0
+%R	6084	4043	1000	3005	672	672	6	6	0
+%R	6085	4043	1000	3007	224	224	2	2	0
+%R	6086	4044	1000	3006	112	112	2	2	0
+%R	6087	4044	1000	3007	224	224	4	4	0
+%R	6088	4044	1000	3001	112	112	2	2	0
+%R	6089	4045	1000	3002	1824	1824	12	12	0
+%R	6090	4045	1000	3004	1216	1216	8	8	0
+%R	6091	4046	1000	3003	1056	1056	6	6	0
+%R	6092	4046	1000	3004	704	704	4	4	0
+%R	6093	4046	1000	3007	528	528	3	3	0
+%R	6094	4047	1000	3005	816	816	6	6	0
+%R	6095	4047	1000	3007	272	272	2	2	0
+%R	6096	4048	1000	3006	144	144	2	2	0
+%R	6097	4048	1000	3007	288	288	4	4	0
+%R	6098	4048	1000	3001	144	144	2	2	0
+%R	6099	4049	1000	3002	1632	1632	12	12	0
+%R	6100	4049	1000	3004	1088	1088	8	8	0
+%R	6101	4050	1000	3003	912	912	6	6	0
+%R	6102	4050	1000	3004	608	608	4	4	0
+%R	6103	4050	1000	3007	456	456	3	3	0
+%R	6104	4051	1000	3005	720	720	6	6	0
+%R	6105	4051	1000	3007	240	240	2	2	0
+%R	6106	4052	1000	3006	128	128	2	2	0
+%R	6107	4052	1000	3007	256	256	4	4	0
+%R	6108	4052	1000	3001	128	128	2	2	0
+%R	6109	4053	1000	3002	1440	1440	12	12	0
+%R	6110	4053	1000	3004	960	960	8	8	0
+%R	6111	4054	1000	3003	768	768	6	6	0
+%R	6112	4054	1000	3004	512	512	4	4	0
+%R	6113	4054	1000	3007	384	384	3	3	0
+%R	6114	4055	1000	3005	624	624	6	6	0
+%R	6115	4055	1000	3007	208	208	2	2	0
+%R	6116	4056	1000	3006	112	112	2	2	0
+%R	6117	4056	1000	3007	224	224	4	4	0
+%R	6118	4056	1000	3001	112	112	2	2	0
+%R	6119	4057	1000	3002	1248	1248	12	12	0
+%R	6120	4057	1000	3004	832	832	8	8	0
+%R	6121	4058	1000	3003	672	672	6	6	0
+%R	6122	4058	1000	3004	448	448	4	4	0
+%R	6123	4058	1000	3007	336	336	3	3	0
+%R	6124	4059	1000	3005	576	576	6	6	0
+%R	6125	4059	1000	3007	192	192	2	2	0
+%R	6126	4060	1000	3006	96	96	2	2	0
+%R	6127	4060	1000	3007	192	192	4	4	0
+%R	6128	4060	1000	3001	96	96	2	2	0
+%R	6129	4061	1000	3002	1824	1824	12	12	0
+%R	6130	4061	1000	3004	1216	1216	8	8	0
+%R	6131	4062	1000	3003	1008	1008	6	6	0
+%R	6132	4062	1000	3004	672	672	4	4	0
+%R	6133	4062	1000	3007	504	504	3	3	0
+%R	6134	4063	1000	3005	816	816	6	6	0
+%R	6135	4063	1000	3007	272	272	2	2	0
+%R	6136	4064	1000	3006	128	128	2	2	0
+%R	6137	4064	1000	3007	256	256	4	4	0
+%R	6138	4064	1000	3001	128	128	2	2	0
+%R	6139	4065	1000	3007	320	320	8	8	0
+%R	6140	4065	1000	3008	40	40	1	1	0
+%R	6141	4066	1000	3002	3072	3072	16	16	0
+%R	6142	4066	1000	3007	2304	2304	12	12	0
+%R	6143	4066	1000	3001	768	768	4	4	0
+%R	6144	4066	1000	3008	192	192	1	1	0
+%R	6145	4067	1000	3002	2304	2304	16	16	0
+%R	6146	4067	1000	3004	2016	2016	14	14	0
+%R	6147	4068	1000	3003	2496	2496	12	12	0
+%R	6148	4068	1000	3004	1664	1664	8	8	0
+%R	6149	4068	1000	3007	1248	1248	6	6	0
+%R	6150	4069	1000	3005	2304	2304	12	12	0
+%R	6151	4069	1000	3007	768	768	4	4	0
+%R	6152	4070	1000	3006	1024	1024	8	8	0
+%R	6153	4070	1000	3005	1280	1280	10	10	0
+%R	6154	4070	1000	3012	512	512	4	4	0
+%R	6155	4071	1000	3006	640	640	8	8	0
+%R	6156	4071	1000	3003	640	640	8	8	0
+%R	6157	4071	1000	3005	640	640	8	8	0
+%R	6158	4073	1000	3009	48	48	2	2	0
+%R	6159	4073	1000	3007	144	144	6	6	0
+%R	6160	4074	1000	3009	304	304	2	2	0
+%R	6161	4074	1000	3006	1216	1216	8	8	0
+%R	6162	4074	1000	3005	912	912	6	6	0
+%R	6163	4075	1000	3009	24	24	1	1	0
+%R	6164	4075	1000	3001	96	96	4	4	0
+%R	6165	4075	1000	3006	96	96	4	4	0
+%R	6166	4077	1000	3010	24	24	1	1	0
+%R	6167	4077	1000	3001	72	72	3	3	0
+%R	6168	4078	1000	3010	24	24	1	1	0
+%R	6169	4078	1000	3009	24	24	1	1	0
+%R	6170	4079	1000	3010	72	72	1	1	0
+%R	6171	4079	1000	3009	72	72	1	1	0
+%R	6172	4080	1000	3010	80	80	1	1	0
+%R	6173	4082	1000	3009	96	96	2	2	0
+%R	6174	4082	1000	3010	48	48	1	1	0
+%R	6175	4082	1000	3007	480	480	10	10	0
+%R	6176	4083	1000	3011	16	16	1	1	0
+%R	6177	4083	1000	3007	96	96	6	6	0
+%R	6178	4084	1000	3010	64	64	1	1	0
+%R	6179	4084	1000	3011	64	64	1	1	0
+%R	6180	4084	1000	3003	640	640	10	10	0
+%R	6181	4084	1000	3007	512	512	8	8	0
+%R	6182	4085	1000	3010	48	48	1	1	0
+%R	6183	4085	1000	3011	48	48	1	1	0
+%R	6184	4085	1000	3005	480	480	10	10	0
+%R	6185	4085	1000	3007	384	384	8	8	0
+%R	6186	4086	1000	3010	24	24	1	1	0
+%R	6187	4086	1000	3011	24	24	1	1	0
+%R	6188	4087	1000	3011	40	40	1	1	0
+%R	6189	4087	1000	3006	240	240	6	6	0
+%R	6190	4087	1000	3003	480	480	12	12	0
+%R	6191	4087	1000	3004	320	320	8	8	0
+%R	6192	4087	1000	3007	240	240	6	6	0
+%R	6193	4088	1000	3010	16	16	1	1	0
+%R	6194	4088	1000	3009	16	16	1	1	0
+%R	6195	4090	1000	3006	192	192	6	6	0
+%R	6196	4090	1000	3005	256	256	8	8	0
+%R	6197	4090	1000	3011	32	32	1	1	0
+%R	6198	4091	1000	3006	160	160	5	5	0
+%R	6199	4091	1000	3005	256	256	8	8	0
+%R	6200	4091	1000	3012	96	96	3	3	0
+%R	6201	4091	1000	3011	32	32	1	1	0
+%R	6202	4092	1000	3006	96	96	4	4	0
+%R	6203	4092	1000	3003	96	96	4	4	0
+%R	6204	4092	1000	3011	24	24	1	1	0
+%R	6205	4093	1000	3006	128	128	4	4	0
+%R	6206	4093	1000	3003	192	192	6	6	0
+%R	6207	4093	1000	3011	32	32	1	1	0
+%R	6208	4094	1000	3006	120	120	5	5	0
+%R	6209	4094	1000	3005	96	96	4	4	0
+%R	6210	4094	1000	3011	24	24	1	1	0
+%R	6211	4095	1000	3006	240	240	6	6	0
+%R	6212	4095	1000	3003	240	240	6	6	0
+%R	6213	4095	1000	3011	40	40	1	1	0
+%R	6214	4096	1000	3006	288	288	6	6	0
+%R	6215	4096	1000	3012	192	192	4	4	0
+%R	6216	4096	1000	3005	288	288	6	6	0
+%R	6217	4096	1000	3011	48	48	1	1	0
+%R	6218	4097	1000	3006	200	200	5	5	0
+%R	6219	4097	1000	3012	80	80	2	2	0
+%R	6220	4097	1000	3005	240	240	6	6	0
+%R	6221	4097	1000	3011	40	40	1	1	0
+%R	6222	4099	1000	3006	128	128	8	8	0
+%R	6223	4099	1000	3005	96	96	6	6	0
+%R	6224	4099	1000	3003	96	96	6	6	0
+%R	6225	4099	1000	3011	16	16	1	1	0
+%R	6226	4101	1000	3006	448	448	8	8	0
+%R	6227	4101	1000	3012	224	224	4	4	0
+%R	6228	4101	1000	3005	336	336	6	6	0
+%R	6229	4102	1000	3006	64	64	4	4	0
+%R	6230	4102	1000	3009	16	16	1	1	0
+%R	6231	4103	1000	3006	192	192	8	8	0
+%R	6232	4103	1000	3001	144	144	6	6	0
+%R	6233	4103	1000	3011	24	24	1	1	0
+%E

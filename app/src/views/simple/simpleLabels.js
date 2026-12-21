@@ -291,4 +291,5 @@ export const L = {
   tabProgress: 'Progress (F218)',
   tabWhatIf: 'Recovery & TIA (F219)',
   ganttDdPlus7: '+7d DD',
+  skedyCadenceHead: 'Planner Cadences (Daily · Weekly · Monthly)',
 };
