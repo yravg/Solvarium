@@ -10,6 +10,8 @@ import { reportFailure } from '../../util/safe.js';
 import { composeBar, solvariumItems, windowOf } from './bar.js';
 import { spiderKey, filterOn, NO_FILTER } from './keys.js';
 import Ask from './Ask.jsx';
+import { G } from '../shell/glyphs.jsx';
+import { itemIcon } from '../logic/ribbonMenus.js';
 import '../p6mode/p6mode.css'; // the P6 Mode bar look (one bar look for every mode)
 
 const OPEN = 'sp:';
@@ -69,7 +71,7 @@ function SpiderBar({ app, m }) {
             <button type="button" ref={el => { btns.current[i] = el; }} role="menuitem" className={'mi' + (solv ? ' solv' : '') + (on ? ' open' : '')}
               aria-haspopup="menu" aria-expanded={on ? 'true' : 'false'} tabIndex={i === stop ? 0 : -1} data-testid={'sp-menu-btn-' + g.id}
               onFocus={() => setFocus(i)} onClick={() => { setFocus(i); show(on ? null : g.id); }} onMouseEnter={() => { if (open.startsWith(OPEN) && !on) { setFocus(i); show(g.id); } }}>
-              {solv ? <i className="dot" aria-hidden="true" /> : null}{g.label}{solv ? ' ▾' : ''}
+              <G n={itemIcon({ key: 'bar:' + g.id })} s={14} />{solv ? <i className="dot" aria-hidden="true" /> : null}{g.label}{solv ? ' ▾' : ''}
             </button>
             {on ? <Pop anchor={{ current: btns.current[i] }} items={g.items} onPick={pick} onClose={close} testid={'sp-menu-' + g.id} /> : null}
           </React.Fragment>

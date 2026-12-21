@@ -112,6 +112,7 @@ ok(/tabIndex=\{i === stop \? 0 : -1\}/.test(bar) && /stop = Math\.min\(focus, me
 ok(/ArrowRight/.test(bar) && /ArrowLeft/.test(bar) && /ArrowDown/.test(bar) && /'Enter'/.test(bar) && /'Escape'/.test(bar), 'arrows, Enter and Esc work on the bar');
 ok(!/<u>/.test(bar) && !/altKey/.test(bar), 'no underlined access keys and no Alt+letter (Spider has none, S7)');
 ok(/className="p6bar spbar"/.test(bar) && /p6mode\.css/.test(bar), 'the bar wears the P6 Mode look');
+ok(/itemIcon\(\{ key: 'bar:' \+ g\.id \}\)/.test(bar) && /<G n=/.test(bar), 'each SPDM menu caption draws a Classic P6 icon');
 const popSrc = read('../src/workspace/shell/ShellBar.jsx');
 ok(/itemIcon/.test(popSrc) && /className="ico"/.test(popSrc), 'SPDM Pop draws a Classic P6 icon on every dropdown row');
 const { itemIcon } = await import('../src/workspace/logic/ribbonMenus.js');

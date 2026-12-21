@@ -19,6 +19,7 @@
 .p6bar .mi {
   display: flex;
   align-items: center;
+  gap: 5px;
   padding: 0 8px;
   position: relative;
   white-space: nowrap;
@@ -28,6 +29,7 @@
   color: var(--text);
   font: 12px/1 var(--font-sans);
 }
+.p6bar .mi svg { width: 14px; height: 14px; flex: none; }
 .p6bar .mi:hover,
 .p6bar .mi:focus-visible {
   background: var(--card-2);
