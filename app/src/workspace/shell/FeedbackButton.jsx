@@ -4,6 +4,7 @@ import { tr, addStrings, getLocale } from '../../i18n/index.js';
 import strings from '../../i18n/ws/feedback.json' with { type: 'json' };
 import { APP_VERSION } from '../../version.js';
 import { savedOrg, readAccount, pickOrg } from '../../projects/account.js';
+import { getUiMode } from '../logic/uiMode.js';
 import {
   INTENTS, LIMITS, LOCAL_KEY, buildSelector, screenOf, labelOf, themeOf, buildPayload, toMarkdown, addLocal,
 } from '../logic/feedbackCapture.js';
@@ -109,7 +110,8 @@ export default function FeedbackButton({ app }) {
 
   const fresh = () => { setText(''); setPins([]); setSt(null); };
   const send = async () => {
-    const p = buildPayload({ ...context(app), text, pins });
+    const uiTag = '[UI mode: ' + (getUiMode() === 'new' ? 'New UI' : 'Old UI') + ']';
+    const p = buildPayload({ ...context(app), text: uiTag + ' ' + text, pins });
     if (!p.ok) { setSt({ invalid: p.error }); return; }
     setSt({ sending: true });
     try {

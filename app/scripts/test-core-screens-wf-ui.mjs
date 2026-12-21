@@ -127,12 +127,13 @@ async function run() {
     await page.waitForTimeout(300);
     await page.screenshot({ path: path.join(SHOTS, 'pr1-new-1440.png') });
 
-    // Quick feedback prompt
-    await page.click('[data-testid="ui-mode-feedback"]');
-    await page.waitForSelector('[data-testid="ui-mode-feedback-pop"]', { timeout: 5000 });
-    await page.fill('[data-testid="ui-fb-note"]', 'Workflow bar is very clear');
-    await page.click('[data-testid="ui-fb-send"]');
-    await page.waitForSelector('[data-testid="ui-fb-saved"]', { timeout: 5000 });
+    // Quick feedback prompt: one Feedback button only, bottom left in the status bar (F204)
+    assert.equal(await page.locator('[data-testid="ui-mode-feedback"]').count(), 0, 'Title bar toggle carries no feedback button of its own');
+    await page.click('[data-testid="fb-button"]');
+    await page.waitForSelector('[data-testid="fb-panel"]', { timeout: 5000 });
+    await page.fill('[data-testid="fb-text"]', 'Workflow bar is very clear');
+    await page.click('[data-testid="fb-send"]');
+    await page.waitForSelector('[data-testid="fb-sent"], [data-testid="fb-local"]', { timeout: 5000 });
     const fbCount = await page.evaluate(() => JSON.parse(localStorage.getItem('airl.ws.feedback.local.v1') || '[]').length);
     assert.ok(fbCount >= 1, 'Feedback saved locally for F204');
 
