@@ -87,6 +87,7 @@ export const P6_ICONS = {
   link: bar(2, 3, 11) + bar(11, 15, 11) + L('M13 6h4v9', k, 1.6) + P('M14.5 13l2.5 3 2.5-3z', k),
   unlink: bar(2, 3, 11) + bar(11, 15, 11) + L('M13 6h4v3', k, 1.6) + cross(7, 16.5),
   undo: P('M9 3L3 9l6 6v-4h6a3.5 3.5 0 0 1 0 7h-3v3h3a6.5 6.5 0 0 0 0-13H9z', b, bd),
+  action: P('M13.5 2L5.5 13h6L9.5 22 18.5 11h-6z', y, yd),
   'fill-down': lines(3, 5, 12, k, 3, 5) + arrowD(19, 3, 18, b, bd),
   'select-all': R(3, 3, 18, 18, bl, bd, 1.5) + L('M3 9h18M3 15h18', bd, 1) + tick(17.5, 17.5, b, bd),
   spell: L('M3 11l2.5-7L8 11M3.9 8.8h3.2M10 11V4h2.5a1.7 1.7 0 0 1 0 3.5H10h3a1.8 1.8 0 0 1 0 3.5zM21 5a3 3 0 0 0-5 2.5A3 3 0 0 0 21 10', bd, 1.4) + L('M6 16l5 5L21 13', g, 2.6),

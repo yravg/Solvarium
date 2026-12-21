@@ -61,6 +61,7 @@ const allDdRows = [];
 const walkDd = (items) => items.forEach(it => { if (it.type === 'item') { allDdRows.push(it); if (it.sub) walkDd(it.sub); } });
 walkDd(dd);
 ok(allDdRows.length > 0 && allDdRows.every(r => r.icon && typeof r.icon === 'string' && P6_ICONS[r.icon.replace(/^p6:/, '')]), 'PM-026: every Menus row resolves an icon id in P6_ICONS');
+ok(dd.find(x => x.key === 'bar:action').icon === 'p6:action' && dd.find(x => x.key === 'bar:action').icon !== 'p6:undo', 'Action menu caption is the action bolt, not Undo');
 const featIcons = new Map();
 for (const r of allDdRows) {
   if (r.key && r.key.startsWith('f:')) {

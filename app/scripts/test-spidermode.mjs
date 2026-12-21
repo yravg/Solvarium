@@ -121,6 +121,7 @@ const walk = (items, acc = []) => { for (const it of items) { acc.push(it); if (
 const allSp = SB.composeBar(gAll, 'gantt-act', cctx).flatMap(g => walk(g.items)).concat(SB.solvariumItems(t));
 ok(allSp.length && allSp.every(it => P6_ICONS[itemIcon(it).replace(/^p6:/, '')]), 'every SPDM dropdown row resolves an icon in P6_ICONS');
 ok(itemIcon({ key: 'undo' }) === 'p6:undo' && itemIcon({ key: 'f:F26' }) === 'p6:global-change' && itemIcon({ key: 'sp-mode' }) === 'p6:checker', 'Undo, Bulk editing and Solvarium Mode reuse Classic icons');
+ok(itemIcon({ key: 'bar:action' }) === 'p6:action' && P6_ICONS.action && P6_ICONS.action !== P6_ICONS.undo, 'Action menubar uses its own bolt, not the Undo arrow');
 
 // ---- strings en + id
 const keys = [...new Set((bar + read('../src/workspace/spidermode/bar.js')).match(/ws\.spmode\.[a-z_0-9]+/g))];

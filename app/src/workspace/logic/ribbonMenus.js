@@ -62,7 +62,7 @@ export const KEY_TO_ICON = {
 };
 
 export const GROUP_ICON = {
-  project: 'projects', gantt: 'gantt', action: 'undo', filter: 'filter',
+  project: 'projects', gantt: 'gantt', action: 'action', filter: 'filter',
   calc: 'schedule', risk: 'risks', reports: 'reports', compare: 'tracking',
   view: 'table', window: 'tabs-h', help: 'help',
   table: 'table', diagram: 'network', dashboard: 'reports', perfinput: 'tracking',
