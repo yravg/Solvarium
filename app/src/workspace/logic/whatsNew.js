@@ -47,7 +47,7 @@ export const RELEASES = [
       t('gantt', 'hdr-help-glossary', 'Open Help → Glossary from the top bar.')),
   ] },
   { id: 'fpso-lifecycle-skedy-2026-12-20', date: '2026-12-20', title: 'FPSO Full-Lifecycle EPCIC Demo (DEMO-FPSO) & Skedy Daily/Weekly/Monthly Planner Cadences', entries: [
-    e('DEMO-FPSO', 'new', 'FPSO Atlantico Sul (DEMO-FPSO) & Skedy Daily / Weekly / Monthly Planner Cadences', 'Explore a beginning-to-end 180,000 bopd Deepwater Pre-Salt FPSO EPCIC project across 6 updates (FID Baseline 0% through MPF hull, 10 topside modules, wet tow, spread mooring, SURF hook-up, commissioning, First Oil, 72h test and PAC 100%) with pre-seeded MIP 3.4/3.7 forensics, EoT/LD register, IBTrACS weather Monte Carlo, F37/P6 reports, and 1-click Skedy Daily, Weekly, and Monthly planner cadences.',
+    e('DEMO-FPSO', 'new', 'FPSO Atlantico Sul (DEMO-FPSO) & Skedy Daily / Weekly / Monthly Planner Cadences', 'Explore a beginning-to-end 180,000 bopd Deepwater Pre-Salt FPSO EPCIC project across 6 updates (FID Baseline 0% through MPF hull, 10 topside modules, wet tow, spread mooring, SURF hook-up, commissioning, First Oil, 72h test and PAC 100%) with pre-seeded MIP 3.4/3.7 forensics, EoT/LD register, IBTrACS weather Monte Carlo, F37/Starter reports, and 1-click Skedy Daily, Weekly, and Monthly planner cadences.',
       t('projects', 'switcher', 'Open FPSO Atlantico Sul (DEMO-FPSO) from the project switcher or Demos shelf, then switch versions across Updates 1 to 6 or run Daily, Weekly, and Monthly Skedy cadences.')),
   ] },
   { id: 'learn-lessons-2026-12-18', date: '2026-12-18', title: 'Hands-on Practice Lessons / Learn Mode (F221)', entries: [
@@ -56,7 +56,7 @@ export const RELEASES = [
   ] },
   { id: 'planner-user-guide-2026-12-18', date: '2026-12-18', title: 'Task-Based Planner User Guide & In-App How-to Center (F220)', entries: [
     e('F220', 'new', 'In-App How-to Center & Task-Based Planner Guides (F220)', 'Browse and search 10 step-by-step planner guides (Getting Started, Demo, Import, Build from Scratch, F9 CPM & Float, Baselines, Weekly Progress & Look-Ahead, Recovery & TIA, Reports/Export, and P6/MS Project/Spider Glossary) inside a floating window with clickable F-number screen chips and live clean-room screenshots.',
-      s('F220', 'f220-search', 'Open Help → How-to Center (F220) to search guides by task, P6/MSP/Spider term, or F-number.')),
+      s('F220', 'f220-search', 'Open Help → How-to Center (F220) to search guides by task, glossary term, or F-number.')),
   ] },
   { id: 'simple-mode-real-work-2026-12-18', date: '2026-12-18', title: 'Simple Mode Deep Real-Work Workflows (F218, F219, Crew Mitigation & Status Pack)', entries: [
     e('F218', 'new', 'Weekly Site Progress Update & 2W/3W/6W Field Look-Ahead (F218)', 'Advance Data Date (+7d / +14d / custom), status active tasks with inline Remaining Duration & % Complete, catch out-of-sequence work, inspect slipped critical drivers, and export 2W/3W/6W look-aheads to Excel or clipboard.',

@@ -221,19 +221,19 @@ export function getRoleMeta(roleId) {
 export function roleText(role) {
   const id = (role && role.id) || 'new';
   return {
-    label: tr(`ws.ph.onb.role_${id}_label`),
-    short: tr(`ws.ph.onb.role_${id}_short`),
-    badge: tr(`ws.ph.onb.role_${id}_badge`),
-    tip: tr(`ws.ph.onb.role_${id}_tip`),
+    label: tr(`ws.ph.onb_role_${id}_label`),
+    short: tr(`ws.ph.onb_role_${id}_short`),
+    badge: tr(`ws.ph.onb_role_${id}_badge`),
+    tip: tr(`ws.ph.onb_role_${id}_tip`),
   };
 }
 
 export function stepText(step) {
   const id = step && step.id;
   return {
-    label: tr(`ws.ph.onb.step_${id}_label`),
-    detail: tr(`ws.ph.onb.step_${id}_detail`),
-    actionLabel: tr(`ws.ph.onb.step_${id}_action`),
+    label: tr(`ws.ph.onb_step_${id}_label`),
+    detail: tr(`ws.ph.onb_step_${id}_detail`),
+    actionLabel: tr(`ws.ph.onb_step_${id}_action`),
   };
 }
 

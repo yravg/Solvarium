@@ -423,7 +423,7 @@ export const SAMPLE_BUILDERS = { offshore, refinery, road, tower, hospital, data
 export const SPIDER_SAMPLES = ['refinery', 'tower', 'datacentre'];
 
 /** key -> a fresh engine project; the Spider samples carry project.spiderSource. Throws on an unknown key. */
-export function buildSample(key) {
+export function buildSample(key, opts = {}) {
   const make = SAMPLE_BUILDERS[key];
   if (!make) throw new Error('Unknown sample project: ' + key);
   const s = make();
@@ -438,5 +438,5 @@ export function buildSample(key) {
     const chart = deriveChart(project, { name: 'Harbour Viaduct, time-chainage', keys: { start: 'TC_START', finish: 'TC_FINISH' } });
     project.ext = { F72: { ...toF72(chart), series: 'res', seriesStyle: {} }, TLC: addChart({ charts: [] }, chart).lib };
   }
-  return enrichDemoProject(project, key, { chartName: s.name + ' — Time x Location', locUnit: key === 'tower' ? 'floor' : 'zone', stepSpan: key === 'tower' ? 1 : 100 });
+  return opts.enrich ? enrichDemoProject(project, key, { chartName: s.name + ' — Time x Location', locUnit: key === 'tower' ? 'floor' : 'zone', stepSpan: key === 'tower' ? 1 : 100 }) : project;
 }

@@ -26,4 +26,4 @@ Explorer: `shell-map.html`. MCP: `solv.catalog.shell` (`section=ux|navigation|fe
 | Rail | nav, cat:plan, cat:resources, cat:cost, cat:risk, cat:control, cat:compare, cat:exchange, cat:automation, cat:workspace, cat:help |
 | Nav flows | Open a main screen; Open a feature window; Open from left favourites; Toggle Navigator (left panel); Inspect selection; Toggle chrome; Calculate / level; Open Settings (Orca-pattern page) |
 
-Generated 2026-12-18.
+Generated 2026-12-21.

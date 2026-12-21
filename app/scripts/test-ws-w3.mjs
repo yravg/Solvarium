@@ -337,7 +337,7 @@ const byId = new Map(cmds.map(c => [c.id, c]));
   ok(C.stateOf(byId.get('project-window'), app).ok, 'a window-host command counts as available');
 
   // running a command
-  byId.get('cpm').run(app); ok(calls.some(c => c[0] === 'setState') && calls.some(c => c[0] === 'toast' && /CPM/.test(c[1])), 'F9 sets the CPM view and reports the finish');
+  byId.get('cpm').run(app); ok(calls.some(c => c[0] === 'setState') && calls.some(c => c[0] === 'toast' && /Schedule calculated|CPM/.test(c[1])), 'F9 sets the CPM view and reports the finish');
   byId.get('costs').run(app); ok(calls.some(c => c[0] === 'setState' && c[1].tab === 'timecost'), 'F8 opens the cost view');
   byId.get('open:F03').run(app); ok(calls.some(c => c[0] === 'open' && c[1] === 'F03'), 'a screen command opens the window');
 
@@ -437,7 +437,7 @@ const byId = new Map(cmds.map(c => [c.id, c]));
   eq(N.detectFormat('p.xml', enc('<?xml version="1.0"?><APIBusinessObjects>')).kind, 'P6XML', 'format: P6 XML');
   eq(N.detectFormat('s.json', enc('{"activities":[]}')).kind, 'SPJ', 'format: Spider JSON');
   eq(N.detectFormat('j301_1.sm', enc('jobs')).kind, 'SM', 'format: PSPLIB .sm');
-  ok(N.detectFormat('x.xer', enc('')).label === 'Primavera P6 XER', 'the label names the format');
+  ok(N.detectFormat('x.xer', enc('')).label === 'Classic Layout XER', 'the label names the format');
 
   // rows on P: A(Ph1) B(Ph1) C(Ph2) D(Ph2)
   const ord = (r) => r.project.activities.map(a => a.id + ':' + a.wbs).join(' ');

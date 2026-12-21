@@ -8,19 +8,19 @@ function fmtNum(v) {
 
 function dayWord(n) {
   const r = Math.round(n * 10) / 10;
-  return tr(r === 1 ? 'ws.ph.exp.day_one' : 'ws.ph.exp.day_many', { n: r });
+  return tr(r === 1 ? 'ws.ph.exp_day_one' : 'ws.ph.exp_day_many', { n: r });
 }
 
 function fmtDay(fmtDate, d) {
   if (d == null) return '';
   if (typeof fmtDate === 'function') return String(fmtDate(d));
-  return tr('ws.ph.exp.day_num', { d });
+  return tr('ws.ph.exp_day_num', { d });
 }
 
 function fmtDateSpan(fmtDate, startDay, endDay) {
   if (startDay == null) return '';
   if (endDay == null || endDay <= startDay) return fmtDay(fmtDate, startDay);
-  return tr('ws.ph.exp.date_span', { start: fmtDay(fmtDate, startDay), end: fmtDay(fmtDate, endDay) });
+  return tr('ws.ph.exp_date_span', { start: fmtDay(fmtDate, startDay), end: fmtDay(fmtDate, endDay) });
 }
 
 function buildResourceMap(project) {
@@ -127,10 +127,10 @@ export function explainLevelling({ project, baseline, leveled, links, fmtDate, w
       finishDelay: 0,
       baselineFinish: '',
       leveledFinish: '',
-      headline: tr('ws.ph.exp.lev_none_head'),
+      headline: tr('ws.ph.exp_lev_none_head'),
       topMoved: [],
       bottlenecks: [],
-      suggestedFix: tr('ws.ph.exp.lev_none_fix'),
+      suggestedFix: tr('ws.ph.exp_lev_none_fix'),
     };
   }
 
@@ -170,7 +170,7 @@ export function explainLevelling({ project, baseline, leveled, links, fmtDate, w
     const over = findOverallocatedResource(a, bS, bF, lS, activities, baseline, leveled, resMap);
     if (over) {
       const dates = fmtDateSpan(fmtDate, over.conflictDayStart, over.conflictDayEnd);
-      const summary = tr('ws.ph.exp.lev_reason_over', {
+      const summary = tr('ws.ph.exp_lev_reason_over', {
         days: dayWord(movedDays),
         res: over.resourceName,
         dates,
@@ -219,7 +219,7 @@ export function explainLevelling({ project, baseline, leveled, links, fmtDate, w
       const rInfo = resMap.get(resLink.resource);
       const rName = rInfo ? rInfo.name : resLink.resource;
       const dates = fmtDateSpan(fmtDate, bS, Math.max(bS, lS - 1));
-      const summary = tr('ws.ph.exp.lev_reason_wait', {
+      const summary = tr('ws.ph.exp_lev_reason_wait', {
         days: dayWord(movedDays),
         res: rName,
         dates,
@@ -242,7 +242,7 @@ export function explainLevelling({ project, baseline, leveled, links, fmtDate, w
         summary,
       });
     } else if (drivingPred) {
-      const summary = tr('ws.ph.exp.lev_reason_pred', {
+      const summary = tr('ws.ph.exp_lev_reason_pred', {
         days: dayWord(movedDays),
         id: drivingPred.id,
         name: drivingPred.name,
@@ -266,7 +266,7 @@ export function explainLevelling({ project, baseline, leveled, links, fmtDate, w
       });
     } else {
       const dates = fmtDateSpan(fmtDate, bS, Math.max(bS, lS - 1));
-      const summary = tr('ws.ph.exp.lev_reason_gen', { days: dayWord(movedDays), dates });
+      const summary = tr('ws.ph.exp_lev_reason_gen', { days: dayWord(movedDays), dates });
       movedItems.push({
         id: a.id,
         name: a.name || a.id,
@@ -305,22 +305,22 @@ export function explainLevelling({ project, baseline, leveled, links, fmtDate, w
 
   let headline = '';
   if (movedCount === 0) {
-    headline = tr('ws.ph.exp.lev_head_0', { finish: leveledFinish || baselineFinish });
+    headline = tr('ws.ph.exp_lev_head_0', { finish: leveledFinish || baselineFinish });
   } else if (finishDelay === 0) {
-    headline = tr(movedCount === 1 ? 'ws.ph.exp.lev_head_float_one' : 'ws.ph.exp.lev_head_float_many', { n: movedCount, finish: leveledFinish });
+    headline = tr(movedCount === 1 ? 'ws.ph.exp_lev_head_float_one' : 'ws.ph.exp_lev_head_float_many', { n: movedCount, finish: leveledFinish });
   } else {
-    headline = tr(movedCount === 1 ? 'ws.ph.exp.lev_head_delay_one' : 'ws.ph.exp.lev_head_delay_many', { n: movedCount, delay: dayWord(finishDelay), from: baselineFinish, to: leveledFinish });
+    headline = tr(movedCount === 1 ? 'ws.ph.exp_lev_head_delay_one' : 'ws.ph.exp_lev_head_delay_many', { n: movedCount, delay: dayWord(finishDelay), from: baselineFinish, to: leveledFinish });
   }
 
   let suggestedFix = '';
   if (movedCount === 0) {
-    suggestedFix = tr('ws.ph.exp.lev_fix_0');
+    suggestedFix = tr('ws.ph.exp_lev_fix_0');
   } else if (finishDelay === 0) {
-    suggestedFix = tr('ws.ph.exp.lev_fix_float');
+    suggestedFix = tr('ws.ph.exp_lev_fix_float');
   } else if (bottlenecks.length > 0) {
     const top = bottlenecks[0];
     const extra = Math.max(1, Math.ceil(top.peakDemand - top.limit));
-    suggestedFix = tr('ws.ph.exp.lev_fix_bottleneck', {
+    suggestedFix = tr('ws.ph.exp_lev_fix_bottleneck', {
       name: top.name,
       extra,
       limit: fmtNum(top.limit),
@@ -328,7 +328,7 @@ export function explainLevelling({ project, baseline, leveled, links, fmtDate, w
       delay: dayWord(finishDelay),
     });
   } else {
-    suggestedFix = tr('ws.ph.exp.lev_fix_gen', { delay: dayWord(finishDelay) });
+    suggestedFix = tr('ws.ph.exp_lev_fix_gen', { delay: dayWord(finishDelay) });
   }
 
   return {

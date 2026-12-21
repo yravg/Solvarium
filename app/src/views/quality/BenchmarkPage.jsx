@@ -118,7 +118,7 @@ export function BenchmarkPage({ api, onOpen }) {
           <Card title={t('jev_route')} desc={t('jev_route_d')}><Row title={t('jev_cli')} desc={t('jev_cli_d')}><code className="lq-mono">{JEV_CMD}</code></Row></Card>
         </>
       );
-  return <Page title={t('bench_title')} desc={t('bench_desc')} wide testid="quality-bench">{body}</Page>;
+  return <div data-testid="models-bench"><Page title={t('bench_title')} desc={t('bench_desc')} wide testid="quality-bench">{body}</Page></div>;
 }
 
 function ModelDetail({ t, runs, model, onBack, onRun }) {

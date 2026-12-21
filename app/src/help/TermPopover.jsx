@@ -130,7 +130,7 @@ export default function TermPopover({
               data-testid="term-popover-glossary"
               onClick={handleGlossary}
             >
-              {tr('ws.ph.whelp.glossary')}
+              {tr('ws.ph.whelp_glossary')}
             </a>
             <a
               href={`#guide-${encodeURIComponent(info.guideId)}`}
@@ -138,7 +138,7 @@ export default function TermPopover({
               data-testid="term-popover-guide"
               onClick={handleGuide}
             >
-              {tr('ws.ph.onb.guide_btn')}
+              {tr('ws.ph.onb_guide_btn')}
             </a>
           </div>
         </div>,

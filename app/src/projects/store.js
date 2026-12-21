@@ -234,7 +234,7 @@ export function createStore({ E, storage, fetchText, plan = null, clock = () => 
       }
       return p;
     }
-    if (entry.sample) return (await import('./samples.js')).buildSample(entry.sample);
+    if (entry.sample) return (await import('./samples.js')).buildSample(entry.sample, { enrich: true });
     if (entry.model) return (await import('./modelSample.js')).buildModelDemo();
     if (entry.xlg) return (await import('./xlgDemos.js')).buildXlgDemo(entry.xlg);
     if (entry.spiderJson) {

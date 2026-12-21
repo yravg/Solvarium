@@ -128,13 +128,13 @@ export default function SimpleTopBar({
             type="button"
             className={'smw-btn' + (pop === 'help' ? ' on' : '')}
             data-testid="planner-help-trigger"
-            title={tr('ws.ph.menu.help_btn_tip')}
-            aria-label={tr('ws.ph.menu.help_btn_aria')}
+            title={tr('ws.ph.menu_help_btn_tip')}
+            aria-label={tr('ws.ph.menu_help_btn_aria')}
             aria-haspopup="menu"
             aria-expanded={pop === 'help' ? 'true' : 'false'}
             onClick={(e) => togglePop('help', e)}
           >
-            {tr('ws.ph.menu.help_btn')}
+            {tr('ws.ph.menu_help_btn')}
           </button>
         </span>
       </div>
@@ -266,12 +266,12 @@ export default function SimpleTopBar({
 
       {pop === 'help' ? (
         <div className="smw-pop" style={{ top: popPos.top, left: popPos.left }} data-testid="planner-help-pop">
-          <div className="smw-pop-title">{tr('ws.ph.menu.pop_title')}</div>
+          <div className="smw-pop-title">{tr('ws.ph.menu_pop_title')}</div>
           {app && app.wsOpen ? (
             <>
               <button type="button" className="smw-pop-item" data-testid="planner-help-f220" onClick={() => { setPop(null); app.wsOpen('F220'); }}>
-                <span><b>{tr('ws.ph.menu.howto_center')}</b></span>
-                <small>{tr('ws.ph.whelp.browse_guides_tip')}</small>
+                <span><b>{tr('ws.ph.menu_howto_center')}</b></span>
+                <small>{tr('ws.ph.whelp_browse_guides_tip')}</small>
               </button>
               <button type="button" className="smw-pop-item" data-testid="planner-help-f221" onClick={() => { setPop(null); app.wsOpen('F221'); }}>
                 <span><b>{tr('learn.btn_practice_lessons')}</b></span>
@@ -280,25 +280,25 @@ export default function SimpleTopBar({
             </>
           ) : null}
           <button type="button" className="smw-pop-item" data-testid="planner-help-glossary" onClick={() => { setPop(null); openGlossaryDrawer(); }}>
-            <span><b>{tr('ws.ph.menu.glossary_item')}</b></span>
-            <small>{tr('ws.ph.menu.glossary_sub')}</small>
+            <span><b>{tr('ws.ph.menu_glossary_item')}</b></span>
+            <small>{tr('ws.ph.menu_glossary_sub')}</small>
           </button>
           <button type="button" className="smw-pop-item" data-testid="planner-help-checklist" onClick={() => { setPop(null); setChecklistOpen(true); }}>
-            <span><b>{tr('ws.ph.onb.checklist_aria')}</b></span>
-            <small>{tr('ws.ph.menu.checklist_sub')}</small>
+            <span><b>{tr('ws.ph.onb_checklist_aria')}</b></span>
+            <small>{tr('ws.ph.menu_checklist_sub')}</small>
           </button>
           <button type="button" className="smw-pop-item" data-testid="planner-help-welcome" onClick={() => { setPop(null); reopenPlannerWelcome(); }}>
-            <span><b>{tr('ws.ph.menu.welcome_role')}</b></span>
-            <small>{tr('ws.ph.menu.welcome_sub')}</small>
+            <span><b>{tr('ws.ph.menu_welcome_role')}</b></span>
+            <small>{tr('ws.ph.menu_welcome_sub')}</small>
           </button>
           {GUIDED_TOURS.map(t => (
             <button key={t.id} type="button" className="smw-pop-item" data-testid={'planner-help-tour-' + t.id} onClick={() => { setPop(null); startGuidedTour(t.id, 0); }}>
-              <span><b>{tr('ws.ph.menu.tour_prefix', { title: tourTitle(t) })}</b></span>
+              <span><b>{tr('ws.ph.menu_tour_prefix', { title: tourTitle(t) })}</b></span>
               <small>{tourSubtitle(t)}</small>
             </button>
           ))}
           <div style={{ display: 'flex', gap: 6, paddingTop: 4, borderTop: '1px solid var(--line)' }}>
-            <button type="button" className="smw-btn pri sm" onClick={() => { setPop(null); openHelp('help'); }}>{tr('ws.ph.menu.help_centre')}</button>
+            <button type="button" className="smw-btn pri sm" onClick={() => { setPop(null); openHelp('help'); }}>{tr('ws.ph.menu_help_centre')}</button>
             <button type="button" className="smw-btn sm" style={{ marginLeft: 'auto' }} onClick={() => setPop(null)}>{L.close}</button>
           </div>
         </div>

@@ -15,7 +15,7 @@ let n = 0;
 const ok = (c, m) => { assert.ok(c, m); n++; };
 const eq = (a, b, m) => { assert.deepEqual(a, b, m); n++; };
 
-const ORDER = ['general', 'status', 'resources', 'preds', 'succs', 'codes', 'discussion', 'expenses', 'feedback', 'notebook', 'relationships', 'risks', 'steps', 'summary', 'udf', 'wpdocs', 'tasks', 'cmdocs'];
+const ORDER = ['general', 'status', 'resources', 'preds', 'succs', 'codes', 'discussion', 'expenses', 'feedback', 'notebook', 'relationships', 'risks', 'steps', 'summary', 'udf', 'wpdocs', 'value', 'tasks', 'cmdocs'];
 
 eq(T.ACTIVITY.map(t => t.id), ORDER, 'eighteen tabs in the P6 Customize order');
 eq(T.ACTIVITY.filter(t => t.hidden).map(t => t.id), ['tasks', 'cmdocs'], 'Tasks and Contract Management Docs are off by default');

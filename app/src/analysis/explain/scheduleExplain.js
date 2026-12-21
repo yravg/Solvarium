@@ -22,7 +22,7 @@ const CONSTRAINT_LABELS = {
 
 function fmtLag(lag) {
   if (!lag) return '';
-  return lag > 0 ? tr('ws.ph.exp.lag_pos', { lag }) : tr('ws.ph.exp.lag_neg', { lag });
+  return lag > 0 ? tr('ws.ph.exp_lag_pos', { lag }) : tr('ws.ph.exp_lag_neg', { lag });
 }
 
 function fmtLink(type, lag) {
@@ -43,7 +43,7 @@ function parseNum(v) {
 function fmtDay(fmtDate, d) {
   if (d == null) return '';
   if (typeof fmtDate === 'function') return fmtDate(d);
-  return tr('ws.ph.exp.day_num', { d });
+  return tr('ws.ph.exp_day_num', { d });
 }
 
 export function explainConstraint({ activity, whyConstraints, fmtDate }) {
@@ -122,15 +122,15 @@ export function explainOutOfSequence({ project, activityId, fmtDate, oosRows } =
     let summary = '';
     let fix = '';
     if (r.reason === 'notFinished') {
-      summary = tr('ws.ph.exp.oos_not_finished', { succ: sName, pred: pName, link: linkTxt });
-      fix = tr('ws.ph.exp.oos_not_finished_fix', { id: r.from });
+      summary = tr('ws.ph.exp_oos_not_finished', { succ: sName, pred: pName, link: linkTxt });
+      fix = tr('ws.ph.exp_oos_not_finished_fix', { id: r.from });
     } else if (r.reason === 'notStarted') {
-      summary = tr('ws.ph.exp.oos_not_started', { succ: sName, pred: pName, link: linkTxt });
-      fix = tr('ws.ph.exp.oos_not_started_fix', { id: r.from });
+      summary = tr('ws.ph.exp_oos_not_started', { succ: sName, pred: pName, link: linkTxt });
+      fix = tr('ws.ph.exp_oos_not_started_fix', { id: r.from });
     } else {
       const allowTxt = r.allowed != null ? ` (${fmtDay(fmtDate, r.allowed)})` : '';
-      summary = tr('ws.ph.exp.oos_early', { succ: sName, pred: pName, link: linkTxt, allow: allowTxt });
-      fix = tr('ws.ph.exp.oos_early_fix', { from: r.from, to: r.to });
+      summary = tr('ws.ph.exp_oos_early', { succ: sName, pred: pName, link: linkTxt, allow: allowTxt });
+      fix = tr('ws.ph.exp_oos_early_fix', { from: r.from, to: r.to });
     }
     return { from: r.from, to: r.to, type: r.type, lag: r.lag || 0, reason: r.reason, early: r.early, summary, fix };
   });
@@ -146,53 +146,53 @@ export function explainActivity({ project, cpm, activityId, whyModel, totalFloat
   const drivingLinks = whyModel && Array.isArray(whyModel.links) ? whyModel.links.filter(l => l.drives) : [];
   const driver = drivingLinks[0] || null;
 
-  const wdays = (n) => tr(n === 1 ? 'ws.ph.exp.wday_one' : 'ws.ph.exp.wday_many', { n });
+  const wdays = (n) => tr(n === 1 ? 'ws.ph.exp_wday_one' : 'ws.ph.exp_wday_many', { n });
   let criticality = '';
   if (tfNum != null && tfNum < 0) {
     const behind = Math.abs(tfNum);
-    criticality = tr('ws.ph.exp.crit_neg', { days: wdays(behind), tf: tfNum });
+    criticality = tr('ws.ph.exp_crit_neg', { days: wdays(behind), tf: tfNum });
   } else if (isCrit) {
-    criticality = tr('ws.ph.exp.crit_zero');
+    criticality = tr('ws.ph.exp_crit_zero');
   } else if (tfNum != null) {
-    criticality = tr('ws.ph.exp.crit_pos', { days: wdays(tfNum) });
+    criticality = tr('ws.ph.exp_crit_pos', { days: wdays(tfNum) });
   } else {
-    criticality = tr('ws.ph.exp.crit_run_f9');
+    criticality = tr('ws.ph.exp_crit_run_f9');
   }
 
   let floatText = '';
   if (tfNum != null && tfNum < 0) {
-    floatText = tr('ws.ph.exp.tf_neg', { tf: tfNum, behind: Math.abs(tfNum) });
+    floatText = tr('ws.ph.exp_tf_neg', { tf: tfNum, behind: Math.abs(tfNum) });
   } else if (tfNum === 0) {
-    floatText = tr('ws.ph.exp.tf_zero');
+    floatText = tr('ws.ph.exp_tf_zero');
   } else if (tfNum != null) {
-    floatText = tr('ws.ph.exp.tf_pos', { tf: tfNum, days: wdays(tfNum) });
+    floatText = tr('ws.ph.exp_tf_pos', { tf: tfNum, days: wdays(tfNum) });
   }
 
   let freeFloatText = '';
   if (ffNum != null) {
     if (ffNum <= 0) {
-      freeFloatText = tr('ws.ph.exp.ff_zero');
+      freeFloatText = tr('ws.ph.exp_ff_zero');
     } else {
-      freeFloatText = tr('ws.ph.exp.ff_pos', { ff: ffNum, days: wdays(ffNum) });
+      freeFloatText = tr('ws.ph.exp_ff_pos', { ff: ffNum, days: wdays(ffNum) });
     }
   }
 
   let driverText = '';
   if (whyModel && whyModel.reason === 'resource' && whyModel.resource) {
     const rName = whyModel.resource.name || whyModel.resource.resource || 'resource';
-    driverText = tr('ws.ph.exp.drv_resource', { res: rName });
+    driverText = tr('ws.ph.exp_drv_resource', { res: rName });
   } else if (whyModel && whyModel.reason === 'constraint') {
-    driverText = tr('ws.ph.exp.drv_constraint');
+    driverText = tr('ws.ph.exp_drv_constraint');
   } else if (driver) {
     const linkName = LINK_NAMES[driver.type || 'FS'] || driver.type || 'FS';
     const lagPart = driver.lag ? `, ${fmtLag(driver.lag)}` : '';
-    driverText = tr('ws.ph.exp.drv_pred', { id: driver.id, name: driver.name, link: linkName, lag: lagPart });
+    driverText = tr('ws.ph.exp_drv_pred', { id: driver.id, name: driver.name, link: linkName, lag: lagPart });
   } else if ((a.status || 'NotStart') !== 'NotStart') {
-    driverText = tr('ws.ph.exp.drv_actual');
+    driverText = tr('ws.ph.exp_drv_actual');
   } else if ((a.preds || []).length === 0) {
-    driverText = tr('ws.ph.exp.drv_open');
+    driverText = tr('ws.ph.exp_drv_open');
   } else {
-    driverText = tr('ws.ph.exp.drv_start');
+    driverText = tr('ws.ph.exp_drv_start');
   }
 
   const constraints = explainConstraint({
@@ -203,12 +203,12 @@ export function explainActivity({ project, cpm, activityId, whyModel, totalFloat
   const oosWarnings = explainOutOfSequence({ project, activityId, fmtDate, oosRows });
 
   const hoverParts = [];
-  if (tfNum != null && tfNum < 0) hoverParts.push(tr('ws.ph.exp.hov_neg', { tf: tfNum }));
-  else if (isCrit) hoverParts.push(tr('ws.ph.exp.hov_crit'));
-  else if (tfNum != null) hoverParts.push(tr('ws.ph.exp.hov_tf', { tf: tfNum }) + (ffNum != null ? `, ${tr('ws.ph.exp.hov_ff', { ff: ffNum })}` : ''));
-  if (driver) hoverParts.push(tr('ws.ph.exp.hov_drv', { id: driver.id, link: fmtLink(driver.type, driver.lag) }));
-  if (constraints.length) hoverParts.push(tr('ws.ph.exp.hov_cstr', { val: constraints[0].type + (constraints[0].date ? ' ' + constraints[0].date : '') }));
-  if (oosWarnings.length) hoverParts.push(tr('ws.ph.exp.hov_oos', { n: oosWarnings.length }));
+  if (tfNum != null && tfNum < 0) hoverParts.push(tr('ws.ph.exp_hov_neg', { tf: tfNum }));
+  else if (isCrit) hoverParts.push(tr('ws.ph.exp_hov_crit'));
+  else if (tfNum != null) hoverParts.push(tr('ws.ph.exp_hov_tf', { tf: tfNum }) + (ffNum != null ? `, ${tr('ws.ph.exp_hov_ff', { ff: ffNum })}` : ''));
+  if (driver) hoverParts.push(tr('ws.ph.exp_hov_drv', { id: driver.id, link: fmtLink(driver.type, driver.lag) }));
+  if (constraints.length) hoverParts.push(tr('ws.ph.exp_hov_cstr', { val: constraints[0].type + (constraints[0].date ? ' ' + constraints[0].date : '') }));
+  if (oosWarnings.length) hoverParts.push(tr('ws.ph.exp_hov_oos', { n: oosWarnings.length }));
 
   return {
     id: activityId,
@@ -232,9 +232,9 @@ export function explainScheduleLogItem(rule, vals = {}) {
   switch (rule) {
     case 'linkCycle':
       return {
-        title: tr('ws.ph.exp.log_linkCycle_title'),
-        plain: tr('ws.ph.exp.log_linkCycle_plain', { path: v.path || 'unknown path' }),
-        fix: tr('ws.ph.exp.log_linkCycle_fix'),
+        title: tr('ws.ph.exp_log_linkCycle_title'),
+        plain: tr('ws.ph.exp_log_linkCycle_plain', { path: v.path || 'unknown path' }),
+        fix: tr('ws.ph.exp_log_linkCycle_fix'),
       };
     case 'negDuration':
       return {
@@ -292,9 +292,9 @@ export function explainScheduleLogItem(rule, vals = {}) {
       };
     case 'overload':
       return {
-        title: tr('ws.ph.exp.log_overload_title'),
-        plain: tr('ws.ph.exp.log_overload_plain', { res: v.res || '', name: v.name || '', days: v.days ?? '?', peak: v.peak ?? '?', cap: v.cap ?? '?' }),
-        fix: tr('ws.ph.exp.log_overload_fix'),
+        title: tr('ws.ph.exp_log_overload_title'),
+        plain: tr('ws.ph.exp_log_overload_plain', { res: v.res || '', name: v.name || '', days: v.days ?? '?', peak: v.peak ?? '?', cap: v.cap ?? '?' }),
+        fix: tr('ws.ph.exp_log_overload_fix'),
       };
     case 'overAssigned':
       return {
@@ -310,9 +310,9 @@ export function explainScheduleLogItem(rule, vals = {}) {
       };
     case 'negativeFloat':
       return {
-        title: tr('ws.ph.exp.log_negFloat_title'),
-        plain: tr('ws.ph.exp.log_negFloat_plain', { n: v.n ?? '?', worst: v.worst ?? '?' }),
-        fix: tr('ws.ph.exp.log_negFloat_fix'),
+        title: tr('ws.ph.exp_log_negFloat_title'),
+        plain: tr('ws.ph.exp_log_negFloat_plain', { n: v.n ?? '?', worst: v.worst ?? '?' }),
+        fix: tr('ws.ph.exp_log_negFloat_fix'),
       };
     case 'variableLoad':
       return {
@@ -347,8 +347,8 @@ export function explainScheduleLogItem(rule, vals = {}) {
     default:
       return {
         title: String(rule || 'Schedule notice'),
-        plain: v.msg || v.text || tr('ws.ph.exp.log_default_plain', { act }),
-        fix: tr('ws.ph.exp.log_default_fix'),
+        plain: v.msg || v.text || tr('ws.ph.exp_log_default_plain', { act }),
+        fix: tr('ws.ph.exp_log_default_fix'),
       };
   }
 }

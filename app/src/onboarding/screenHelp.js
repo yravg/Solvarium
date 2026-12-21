@@ -203,9 +203,9 @@ const CATEGORY_DEFAULTS = {
 export function getScreenHelp(id, feature = null) {
   const code = String(id || '').toUpperCase();
   const known = SCREEN_HELP[code];
-  const name = (feature && (feature.short || feature.name)) || code || tr('ws.ph.whelp.default_title');
+  const name = (feature && (feature.short || feature.name)) || code || tr('ws.ph.whelp_default_title');
   if (known) {
-    const sumKey = `ws.ph.sh.${code}_sum`;
+    const sumKey = `ws.ph.sh_${code}_sum`;
     const sumTr = tr(sumKey);
     return {
       id: code,
@@ -223,12 +223,12 @@ export function getScreenHelp(id, feature = null) {
   return {
     id: code,
     title: name,
-    summary: tr('ws.ph.whelp.default_summary', { name }),
-    p6: tr(`ws.ph.sh.cat_${catKey}_p6`),
+    summary: tr('ws.ph.whelp_default_summary', { name }),
+    p6: tr(`ws.ph.sh_cat_${catKey}_p6`),
     actions: [
-      tr(`ws.ph.sh.cat_${catKey}_a1`),
-      tr(`ws.ph.sh.cat_${catKey}_a2`),
-      tr(`ws.ph.sh.cat_${catKey}_a3`),
+      tr(`ws.ph.sh_cat_${catKey}_a1`),
+      tr(`ws.ph.sh_cat_${catKey}_a2`),
+      tr(`ws.ph.sh_cat_${catKey}_a3`),
     ],
     guide: def.guide,
     tourId: def.tourId,

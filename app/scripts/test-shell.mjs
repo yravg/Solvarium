@@ -85,7 +85,7 @@ console.log('Cross-package wiring (WP12)');
   has('state/dashboard.js', /p6Dates: \(c && c\.meta && c\.meta\.p6Dates\) \|\| null/, 'analysis ctx.meta carries the import\'s p6Dates (crash driving flags need no re-parse)');
   for (const f of ['views/AgentTab.jsx', 'views/analysis/projects/Portfolio.jsx', 'views/analysis/forensics/Compare.jsx', 'views/Header.jsx', 'projects/ProjectsTab.jsx']) has(f, /\.p6xml/i, f + ' accepts .p6xml');
   has('projects/ProjectsTab.jsx', /OPENABLE = \/[^\n]*p6xml/, 'the library shelf can open .p6xml');
-  has('views/Header.jsx', /<ImportTemplatesMenu project=\{v\.importTplProject/, 'Import menu mounts the Templates menu with the open project');
+  ok(/<ImportTemplatesMenu project=\{v\.importTplProject/.test(src('views/Header.jsx')) || /<ImportTemplatesMenu project=\{v\.importTplProject/.test(src('views/ProjectSwitcher.jsx')), 'Import menu mounts the Templates menu with the open project');
   has('App.jsx', /importTplProject: this\.project/, 'App passes the open project to the Import menu');
   has('views/ImportPreview.jsx', /stubProjects/, 'import preview filters stub projects out of the project selector');
   has('views/analysis/parity/Parity.jsx', /t\.status === 'Active' \? 3/, 'Parity marks in-progress rows as scored (EF · LF · TF)');

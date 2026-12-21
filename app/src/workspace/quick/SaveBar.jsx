@@ -47,7 +47,7 @@ export default function SaveBar({ app, q, a }) {
     <span className="sv" data-testid="wq-save-wrap">
       <UndoMenu app={app} strip tid="wq-undo" />
       <span className="split sv-split" style={{ position: 'relative' }}>
-        <button type="button" className="btn ghost" data-testid="wq-save" disabled={!canSave} aria-disabled={why ? 'true' : undefined} title={(why || ((a ? tr('ws.sv.save_t') : tr('ws.sv.save_new_t')) + ' · ' + line)) + ' (P6: Save Project)'} aria-label={(why || ((a ? tr('ws.sv.save_t') : tr('ws.sv.save_new_t')) + ' · ' + line)) + ' (P6: Save Project)'} onClick={save}>
+        <button type="button" className="btn ghost" data-testid="wq-save" disabled={!canSave} aria-disabled={why ? 'true' : undefined} title={(why || ((a ? tr('ws.sv.save_t') : tr('ws.sv.save_new_t')) + ' · ' + line))} aria-label={(why || ((a ? tr('ws.sv.save_t') : tr('ws.sv.save_new_t')) + ' · ' + line))} onClick={save}>
           <G n={why ? 'lock' : 'save'} s={14} /><span className="lbl">{tr('ws.sv.save')}</span>{info.unsaved ? <i className="sv-dot" data-testid="wq-save-dot" aria-hidden="true" /> : null}
         </button>
         <button type="button" className="btn ghost" data-testid="wq-save-caret" aria-haspopup="menu" title={tr('ws.sv.menu_t')} aria-label={tr('ws.sv.menu_t')} onClick={menu}><G n="chevd" s={11} /></button>

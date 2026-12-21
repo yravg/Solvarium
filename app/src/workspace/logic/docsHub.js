@@ -42,7 +42,7 @@ export const SOURCES = [
   S('RUN', 'Rebuilt workbook exercises and logs', 'recreated/', 1),
   S('RUN', 'Academic Edition 23.08.006 study', 'academy/', 1),
   S('BOOK', 'Possi, Methodology and Quality, 4th ed.', 'training/', 1),
-  S('RUN', 'Five 1km_road Spider exports', 'app/public/uploads/spider-demo', 0),
+  S('RUN', 'Five 1km_road Spider exports', 'app/public/uploads/solvarium-demo', 0),
   S('DOC', 'Spider Gantt parity PRD and map', 'docs/plans/, docs/references/', 0),
   S('OURS', 'Decisions and session history', 'HANDOFF.md, CHANGELOG.md', 0),
   S('RUN', 'Client P6 / Excel fixtures', 'AIRL_P6_DIR (outside the repo)', 1),

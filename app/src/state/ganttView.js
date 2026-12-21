@@ -55,7 +55,7 @@ import { readAssignments } from '../workspace/logic/resModel.js';
 import { barRects, overModelOf } from '../analysis/gantt/overloadBar.js';
 import { shapes as markerShapes } from '../analysis/gantt/markers.js';
 import { asgTree, asgExpenses, asgVolume, isAsgOpen, fmtAmount } from '../analysis/gantt/asgTree.js';
-import { makeColTextOf, buildActLegend, tfCellColor } from '../workspace/logic/ganttColText.js';
+import { makeColTextOf, buildActLegend, buildGanttLegend, tfCellColor } from '../workspace/logic/ganttColText.js';
 import { spotlightActivities, progressLinePoints } from '../analysis/progress/p6Progress.js';
 
 const T = (k, v) => tr('gs.' + k, v);
@@ -738,18 +738,7 @@ export const ganttViewActions = {
         },
         gtScroll: gs.zoom === 'fromDD' ? { key: 'dd' + (p.dataDate | 0) + ':' + ppd.toFixed(2), x: (p.dataDate | 0) * ppd } : range.from > 0 ? { key: 'rg' + range.from + ':' + ppd.toFixed(2), x: range.from * ppd } : null,
         gtScaleMenu: gt.scaleMenu || null, gtScaleMenuOpen: (x, y) => this.setState(s => ({ gantt: { ...(s.gantt || {}), scaleMenu: { x, y } } })), gtScaleMenuClose: () => this.setState(s => ({ gantt: { ...(s.gantt || {}), scaleMenu: null } })),
-        gtLegend: view === 'tl' ? [
-          { key: 'a', label: gt.style === 'planlab' ? tr('ws.gt.lg_activity') : tr('ws.gt.lg_act_lane'), swatch: 'width:10px; height:10px; border-radius:2px; background:' + (gt.style === 'planlab' ? '#6D5DE7' : '#3F76A6') + '; display:inline-block;' },
-          { key: 'c', label: tr('ws.gt.lg_critical'), swatch: 'width:10px; height:10px; border-radius:2px; background:' + (gt.style === 'planlab' ? '#E8636F' : '#C2410C') + '; display:inline-block;' },
-          ...(showBase ? [{ key: 'g', label: tr('ws.gt.lg_ghost'), swatch: 'width:10px; height:10px; border-radius:2px; border:1px dashed #3F76A6; background:rgba(47,83,71,.14); display:inline-block;' }] : []),
-          { key: 'm', label: tr('ws.gt.lg_finish'), swatch: 'width:12px; height:0; border-top:2px dashed #B4451F; display:inline-block;' },
-        ] : view === 'act' ? actLegend : [
-          ...(gs.resActs !== false ? [{ key: 'xa', label: tr('ws.gt.mc_act'), swatch: 'width:10px; height:10px; border-radius:2px; background:' + MG.actual + '; display:inline-block;' }, { key: 'xr', label: tr('ws.gt.mc_rem'), swatch: 'width:10px; height:10px; border-radius:2px; background:' + MG.remaining + '; display:inline-block;' }] : []),
-          ...(matx ? [{ key: 'xt', label: tr('ws.gt.mc_tot'), swatch: 'width:10px; height:10px; border-radius:2px; background:' + MG.parent + '; display:inline-block;' }] : [{ key: 'as', label: tr('ws.gt.lg_asg'), swatch: 'width:10px; height:10px; border-radius:2px; background:#5C8A72; display:inline-block;' },
-          { key: 'cr', label: tr('ws.gt.lg_critical'), swatch: 'width:10px; height:10px; border-radius:2px; background:#FFFFFF; box-shadow:inset 0 0 0 1.5px #C2410C; display:inline-block;' },
-          { key: 'ov', label: tr('ws.gt.lg_overload'), swatch: 'width:10px; height:10px; border-radius:2px; background:#C2410C; display:inline-block;' },
-          { key: 'cp', label: gs.histAvail ? 'availability' : 'capacity', swatch: 'width:12px; height:0; border-top:2px dashed #171717; display:inline-block;' },
-        ])],
+        gtLegend: buildGanttLegend({ view, gtStyle: gt.style, showBase, actLegend, gs, matx, MG }),
         gtTableW: paneW, gtColsW: tableW, gtTableX: tableX,
         gtTwo: two ? { l: paneL, r: paneR, lCols: leftCols, rCols: rightCols, xl: tableXL, setXL: (x) => { if (Math.round(x) !== tableXL) this.gtSet('tableXL', Math.round(x)); },
           onDownL: (e) => this.gtPaneDown('paneL', paneL, leftCols, e), onFitL: () => { if (!(this._gtEd && this._gtEd.autofitAll())) this.setState(s => ({ gantt: { ...(s.gantt || {}), paneL: null, tableXL: 0 } })); },

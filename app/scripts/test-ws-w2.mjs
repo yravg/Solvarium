@@ -547,7 +547,7 @@ ok(o.groups.get('obs:LAB').label === 'Laborers' && o.root.n === 30 && !o.groups.
   const missing = [];
   for (const u of files) {
     const src = readFileSync(u, 'utf8'), own = new Set();
-    for (const [, name, path] of src.matchAll(/^import (\w+) from '(\.\.\/\.\.\/i18n\/ws\/[\w.]+\.js)';/gm)) if (src.includes('addStrings(' + name + ')')) for (const k of Object.keys((await import(new URL(path, u).href)).default.en)) own.add(k);
+    for (const [, name, path] of src.matchAll(/^import (\w+) from '(\.\.\/\.\.\/i18n\/ws\/[\w.]+\.json?)'(?: with \{ type: 'json' \})?;/gm)) if (src.includes('addStrings(' + name + ')')) for (const k of Object.keys((await import(new URL(path, u).href, path.endsWith('.json') ? { with: { type: 'json' } } : undefined)).default.en)) own.add(k);
     for (const m of src.matchAll(/\b(?:tr|t)\('(ws\.[a-z0-9_]+\.[a-z0-9_]*[a-z0-9])'/g)) if (!known.has(m[1]) && !own.has(m[1])) missing.push(m[1] + ' in ' + u.pathname.split('/').pop());
   }
   eq(missing, [], 'every ws.* key used by the shell panels is defined');

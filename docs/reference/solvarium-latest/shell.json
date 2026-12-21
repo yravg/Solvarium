@@ -1,5 +1,5 @@
 {
-  "generated": "2026-12-18",
+  "generated": "2026-12-21",
   "source": {
     "note": "Built from app/src/workspace/logic/{headerNav,menuBar,ribbon,panels,rail,dock,themes}.js, registry, features.json, surface.json, and feature descriptor hotkeys. Live screenshots belong in docs/reference/solvarium-latest/.",
     "modules": [
@@ -2637,7 +2637,7 @@
         "items": [
           {
             "key": "hp:howto",
-            "label": "ws.ph.menu.howto_center",
+            "label": "ws.ph.menu_howto_center",
             "tip": null,
             "hint": null,
             "act": {
@@ -2681,7 +2681,7 @@
           },
           {
             "key": "hp:glossary",
-            "label": "ws.ph.menu.glossary_item",
+            "label": "ws.ph.menu_glossary_item",
             "tip": null,
             "hint": null,
             "act": {
@@ -9809,7 +9809,7 @@
                 "rows": [
                   {
                     "key": "hp:howto",
-                    "label": "ws.ph.menu.howto_center",
+                    "label": "ws.ph.menu_howto_center",
                     "tip": null,
                     "hint": null,
                     "act": {
@@ -9853,7 +9853,7 @@
                   },
                   {
                     "key": "hp:glossary",
-                    "label": "ws.ph.menu.glossary_item",
+                    "label": "ws.ph.menu_glossary_item",
                     "tip": null,
                     "hint": null,
                     "act": {

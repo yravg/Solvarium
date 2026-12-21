@@ -138,7 +138,7 @@ const P6_LIST = [
 ];
 const sizes = {};
 for (const [key, name] of P6_LIST) {
-  const project = buildSample(key);
+  const project = buildSample(key, { enrich: true });
   const cpm = E.solveCPM(project);
   if (!cpm.ok) throw new Error(`sample ${key} failed CPM`);
   const xer = projectToXER(project, cpm, { cpm, start: '2026-01-05', exportDate: '2026-12-17' });

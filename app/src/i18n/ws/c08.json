@@ -1011,7 +1011,8 @@
     "ws.eva.reset_label": "Reset EVA parameters",
     "ws.tip.f46_calc": "Calculate the earned value and earned schedule again from the stored versions",
     "ws.tip.f46_reset": "Back to the defaults: total cost, whole project, Performance Factor 1 / CPI",
-    "ws.tip.f05_bakstore": "Which storage the backup list shows"
+    "ws.tip.f05_bakstore": "Which storage the backup list shows",
+    "ws.tip.f34_btn_f218": "Open Weekly Progress Update & 3-Week Field Look-Ahead (F218)"
   },
   "id": {
     "ws.undo.title": "Daftar urung dan buku catatan",
@@ -2025,6 +2026,7 @@
     "ws.eva.reset_label": "Setel ulang parameter EVA",
     "ws.tip.f46_calc": "Hitung ulang nilai hasil dan jadwal hasil dari versi tersimpan",
     "ws.tip.f46_reset": "Kembali ke bawaan: total biaya, seluruh proyek, Faktor Kinerja 1 / CPI",
-    "ws.tip.f05_bakstore": "Penyimpanan mana yang ditampilkan daftar cadangan"
+    "ws.tip.f05_bakstore": "Penyimpanan mana yang ditampilkan daftar cadangan",
+    "ws.tip.f34_btn_f218": "Buka Pembaruan Progres Mingguan & Look-Ahead 3 Minggu (F218)"
   }
 }

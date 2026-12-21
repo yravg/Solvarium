@@ -63,7 +63,8 @@
     "ws.p6bp.grp_general": "General",
     "ws.p6bp.grp_link": "Relationship",
     "ws.p6bp.grp_status": "Status",
-    "ws.p6bp.grp_resource": "Resource"
+    "ws.p6bp.grp_resource": "Resource",
+    "ws.p6bp.tab_value": "Value & SDPM"
   },
   "id": {
     "ws.p6bp.panel": "Detail Aktivitas",
@@ -129,6 +130,7 @@
     "ws.p6bp.grp_general": "Umum",
     "ws.p6bp.grp_link": "Hubungan",
     "ws.p6bp.grp_status": "Status",
-    "ws.p6bp.grp_resource": "Sumber daya"
+    "ws.p6bp.grp_resource": "Sumber daya",
+    "ws.p6bp.tab_value": "Nilai & SDPM"
   }
 }

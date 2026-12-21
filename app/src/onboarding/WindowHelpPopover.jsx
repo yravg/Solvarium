@@ -52,8 +52,8 @@ export default function WindowHelpPopover({ app, featureId, feature, winKey }) {
         ref={btnRef}
         className="ws-tbtn"
         data-testid={'ws-help-' + (winKey || info.id)}
-        title={tr('ws.ph.whelp.btn_tip', { title: info.title })}
-        aria-label={tr('ws.ph.whelp.btn_aria', { title: info.title })}
+        title={tr('ws.ph.whelp_btn_tip', { title: info.title })}
+        aria-label={tr('ws.ph.whelp_btn_aria', { title: info.title })}
         aria-haspopup="dialog"
         aria-expanded={open ? 'true' : 'false'}
         onClick={toggle}
@@ -65,7 +65,7 @@ export default function WindowHelpPopover({ app, featureId, feature, winKey }) {
           ref={popRef}
           className="po-whelp-pop"
           role="dialog"
-          aria-label={tr('ws.ph.whelp.dialog_aria', { title: info.title })}
+          aria-label={tr('ws.ph.whelp_dialog_aria', { title: info.title })}
           data-testid={'ws-help-pop-' + (winKey || info.id)}
           style={{ top: pos.top, left: pos.left }}
           onPointerDown={e => e.stopPropagation()}
@@ -75,8 +75,8 @@ export default function WindowHelpPopover({ app, featureId, feature, winKey }) {
             <button
               type="button"
               className="po-iconbtn"
-              title={tr('ws.ph.whelp.close')}
-              aria-label={tr('ws.ph.whelp.close')}
+              title={tr('ws.ph.whelp_close')}
+              aria-label={tr('ws.ph.whelp_close')}
               onClick={() => setOpen(false)}
             >
               ×
@@ -84,7 +84,7 @@ export default function WindowHelpPopover({ app, featureId, feature, winKey }) {
           </div>
           <p className="po-sub">{info.summary}</p>
           <div className="po-tour-note">{info.p6}</div>
-          <div className="po-tours-hd">{tr('ws.ph.whelp.actions_hd')}</div>
+          <div className="po-tours-hd">{tr('ws.ph.whelp_actions_hd')}</div>
           <ul className="po-whelp-list">
             {info.actions.map((a, idx) => <li key={idx}>{a}</li>)}
           </ul>
@@ -93,13 +93,13 @@ export default function WindowHelpPopover({ app, featureId, feature, winKey }) {
               type="button"
               className="po-act primary"
               data-testid={'ws-help-guide-' + (winKey || info.id)}
-              title={guideTarget.kind === 'guide' ? tr('ws.ph.whelp.open_guide_tip', { title: guideTarget.title }) : tr('ws.ph.whelp.browse_guides_tip')}
+              title={guideTarget.kind === 'guide' ? tr('ws.ph.whelp_open_guide_tip', { title: guideTarget.title }) : tr('ws.ph.whelp_browse_guides_tip')}
               onClick={() => {
                 setOpen(false);
                 if (!openGuideForScreen(app, featureId)) openHelp('help', info.guide);
               }}
             >
-              {tr('ws.ph.tour.open_guide')}
+              {tr('ws.ph.tour_open_guide')}
             </button>
             <button
               type="button"
@@ -107,7 +107,7 @@ export default function WindowHelpPopover({ app, featureId, feature, winKey }) {
               data-testid={'ws-help-glossary-' + (winKey || info.id)}
               onClick={() => { setOpen(false); openGlossaryDrawer(); }}
             >
-              {tr('ws.ph.whelp.glossary')}
+              {tr('ws.ph.whelp_glossary')}
             </button>
             {info.tourId ? (
               <button
@@ -116,7 +116,7 @@ export default function WindowHelpPopover({ app, featureId, feature, winKey }) {
                 data-testid={'ws-help-tour-' + (winKey || info.id)}
                 onClick={() => { setOpen(false); startGuidedTour(info.tourId, 0); }}
               >
-                {tr('ws.ph.whelp.take_tour')}
+                {tr('ws.ph.whelp_take_tour')}
               </button>
             ) : null}
           </div>

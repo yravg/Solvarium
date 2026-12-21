@@ -115,7 +115,7 @@ export default function F220Window({ api, props }) {
 
   return (
     <div className="f220" data-testid="f220">
-      <aside className="f220-side" aria-label={tr('ws.ph.f220.side_aria')}>
+      <aside className="f220-side" aria-label={tr('ws.ph.f220_side_aria')}>
         <button
           type="button"
           className="f220-chip"
@@ -129,15 +129,15 @@ export default function F220Window({ api, props }) {
           className="f220-search"
           value={query}
           onChange={(e) => setQuery(e.target.value)}
-          placeholder={tr('ws.ph.f220.search_ph')}
-          aria-label={tr('ws.ph.f220.search_aria')}
+          placeholder={tr('ws.ph.f220_search_ph')}
+          aria-label={tr('ws.ph.f220_search_aria')}
           data-testid="f220-search"
         />
-        <div className="f220-filters" role="group" aria-label={tr('ws.ph.f220.filter_aria')}>
+        <div className="f220-filters" role="group" aria-label={tr('ws.ph.f220_filter_aria')}>
           {[
-            ['all', tr('ws.ph.f220.filter_all', { n: PLANNER_GUIDES.length })],
-            ['task', tr('ws.ph.f220.filter_task', { n: TASK_GUIDES.length })],
-            ['screen', tr('ws.ph.f220.filter_screen', { n: SECONDARY_SCREEN_GUIDES.length })],
+            ['all', tr('ws.ph.f220_filter_all', { n: PLANNER_GUIDES.length })],
+            ['task', tr('ws.ph.f220_filter_task', { n: TASK_GUIDES.length })],
+            ['screen', tr('ws.ph.f220_filter_screen', { n: SECONDARY_SCREEN_GUIDES.length })],
           ].map(([k, label]) => (
             <button
               key={k}
@@ -153,7 +153,7 @@ export default function F220Window({ api, props }) {
         </div>
         <div className="f220-meta" data-testid="f220-count">
           <span>
-            {tr('ws.ph.f220.count', { n: hits.length, total: PLANNER_GUIDES.length })}
+            {tr('ws.ph.f220_count', { n: hits.length, total: PLANNER_GUIDES.length })}
           </span>
           {query ? (
             <button
@@ -162,11 +162,11 @@ export default function F220Window({ api, props }) {
               onClick={() => setQuery('')}
               data-testid="f220-clear"
             >
-              {tr('ws.ph.f220.clear')}
+              {tr('ws.ph.f220_clear')}
             </button>
           ) : null}
         </div>
-        <div className="f220-list" role="listbox" aria-label={tr('ws.ph.f220.list_aria')}>
+        <div className="f220-list" role="listbox" aria-label={tr('ws.ph.f220_list_aria')}>
           {hits.length ? (
             hits.map((h) => (
               <button
@@ -188,7 +188,7 @@ export default function F220Window({ api, props }) {
             ))
           ) : (
             <div className="f220-empty" data-testid="f220-empty">
-              {tr('ws.ph.f220.empty', { query })}
+              {tr('ws.ph.f220_empty', { query })}
             </div>
           )}
         </div>
@@ -199,11 +199,11 @@ export default function F220Window({ api, props }) {
           <header className="f220-head">
             <div>
               <h1 className="f220-title" data-testid="f220-title">
-                {tr('ws.ph.f220.index_title')}
+                {tr('ws.ph.f220_index_title')}
               </h1>
               {fromScreen ? (
                 <p className="f220-index-note" data-testid="f220-index-note">
-                  {tr('ws.ph.f220.index_note', { screen: fromScreen })}
+                  {tr('ws.ph.f220_index_note', { screen: fromScreen })}
                 </p>
               ) : null}
             </div>
@@ -215,7 +215,7 @@ export default function F220Window({ api, props }) {
                 rel="noopener noreferrer"
                 data-testid="f220-docs-link"
               >
-                {tr('ws.ph.f220.open_portal')}
+                {tr('ws.ph.f220_open_portal')}
               </a>
             </div>
           </header>
@@ -253,7 +253,7 @@ export default function F220Window({ api, props }) {
               data-testid="f220-all-guides"
               onClick={() => setShowIndex(true)}
             >
-              {tr('ws.ph.f220.all_guides')}
+              {tr('ws.ph.f220_all_guides')}
             </button>
             <a
               className="f220-link"
@@ -262,13 +262,13 @@ export default function F220Window({ api, props }) {
               rel="noopener noreferrer"
               data-testid="f220-docs-link"
             >
-              {tr('ws.ph.f220.open_in_docs')}
+              {tr('ws.ph.f220_open_in_docs')}
             </a>
           </div>
         </header>
 
         <div className="f220-screens" data-testid="f220-screens">
-          <span className="f220-screens-lbl">{tr('ws.ph.f220.screens_lbl')}</span>
+          <span className="f220-screens-lbl">{tr('ws.ph.f220_screens_lbl')}</span>
           {active.screens.map((fid) => (
             <button
               key={fid}
@@ -276,7 +276,7 @@ export default function F220Window({ api, props }) {
               className={'f220-chip' + (fromScreen === fid ? ' hit' : '')}
               data-testid={'f220-screen-' + fid}
               onClick={() => openScreen(fid)}
-              title={tr('ws.ph.f220.open_screen', { id: fid })}
+              title={tr('ws.ph.f220_open_screen', { id: fid })}
             >
               {fid}
             </button>

@@ -117,5 +117,5 @@ export function SolversPage({ api, solver = null }) {
       </>
     );
   }
-  return <Page title={view.v === 'detail' ? t('name_' + view.id) : t('solvers_title')} desc={view.v === 'detail' ? t('role_' + view.id) : t('solvers_desc')} wide testid="quality-solvers">{body}</Page>;
+  return <div data-testid="models-solvers"><Page title={view.v === 'detail' ? t('name_' + view.id) : t('solvers_title')} desc={view.v === 'detail' ? t('role_' + view.id) : t('solvers_desc')} wide testid="quality-solvers">{body}</Page></div>;
 }

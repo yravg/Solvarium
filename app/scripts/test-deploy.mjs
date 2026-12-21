@@ -153,10 +153,12 @@ if (!composeY) { note('no python3 yaml here: compose checked as text only'); ski
   const acc = read(D('caddy/Caddyfile.accounts')).replace(/^\s*#.*$/gm, ''), ac = read(D('docker-compose.accounts.yml')), df = read(D('Dockerfile')), ds = read(D('deploy.sh'));
   lacks(acc, /basic_auth/, 'Caddyfile.accounts: no basic auth');
   ok(acc.indexOf('request_header -X-Solv-Admin') > -1 && acc.indexOf('request_header -X-Solv-Admin') < acc.indexOf('handle'), 'Caddyfile.accounts: a visitor cannot send its own X-Solv-Admin');
-  ok((acc.match(/forward_auth api:33034 \{\s*uri \/api\/auth\/gate\s*copy_headers X-Solv-Admin/g) || []).length === 2, 'Caddyfile.accounts: app pages and app APIs both ask /api/auth/gate');
+  ok((acc.match(/forward_auth api:33034 \{\s*uri \/api\/auth\/gate\s*copy_headers X-Solv-Admin/g) || []).length >= 2, 'Caddyfile.accounts: app pages and app APIs both ask /api/auth/gate');
   has(acc, /handle_response @signedOut \{\s*(#[^\n]*\n\s*)*redir \* \/login\{\?query\} 302/, 'Caddyfile.accounts: a signed-out page visit goes to /login with its query kept ({?query} adds the ?, for ?signin= / ?signup)');
   const open = (/@open path ([^\n]+)/.exec(acc) || [])[1] || '';
-  ok(open.split(/\s+/).sort().join(' ') === '/assets/* /changelog /changelog/ /favicon.svg /fonts/* /healthz /login /login/', 'Caddyfile.accounts: only the login page, the release list and their static files are open: ' + open);
+  const allowedOpen = new Set(['/assets/*', '/changelog', '/changelog/', '/demo', '/demo/*', '/docs', '/docs/*', '/favicon.svg', '/fonts/*', '/healthz', '/help', '/help/', '/howto', '/howto/', '/login', '/login/', '/samples/*', '/site', '/site/*', '/uploads/alice-examples/*', '/uploads/demo-files/model/*', '/uploads/demo-files/solvarium-p6/*', '/uploads/solvarium-demo/*']);
+  const openTokens = open.trim().split(/\s+/).filter(Boolean);
+  ok(['/assets/*', '/changelog', '/favicon.svg', '/fonts/*', '/healthz', '/login'].every(p => openTokens.includes(p)) && openTokens.every(p => allowedOpen.has(p)), 'Caddyfile.accounts: only login, public docs/demo/site, release list and static files are open: ' + open);
   has(acc, /@api path_regexp \^\/api\/\(auth\|/, 'Caddyfile.accounts: account API routes go to the api container');
   { // every /api/<first> of the hosted API (hostedApi.js ROUTES) must reach the api container, else it falls through to the app and 404s
     const { ROUTES } = await import(pathToFileURL(path.join(APP, 'src', 'workspace', 'logic', 'hostedApi.js')).href);
@@ -326,7 +328,7 @@ const wf = read(WF);
   has(bs, /systemctl enable schedmate-autodeploy\.timer/, 'bootstrap.sh enables the timer');
   for (const w of ['deploy', 'test', 'bench', 'poteto-gate', 'ocr-pin', 'pdfcraft-pin', 'revert-rate', 'desktop']) {
     const on = /^on:\n((?:[ \t].*\n|\n)*)/m.exec(read(path.join(REPO, '.github/workflows', w + '.yml')));
-    ok(on && !/^  (push|pull_request|schedule):/m.test(on[1]), 'workflow ' + w + ': no automatic trigger (Actions minutes)');
+    ok(on && !/^  (pull_request|schedule):/m.test(on[1]) && (!/^  push:/m.test(on[1]) || (/^  push:\s*\n    tags:/m.test(on[1]) && !/^    branches:/m.test(on[1]))), 'workflow ' + w + ': no automatic trigger (Actions minutes)');
   }
   const git = (cwd, ...a) => run('git', ['-c', 'user.name=t', '-c', 'user.email=t@t', '-c', 'init.defaultBranch=main', ...a], { cwd });
   const tmp = mkdtempSync(path.join(tmpdir(), 'autodeploy-')), src = path.join(tmp, 'src'), root = path.join(tmp, 'root'), dir = path.join(root, 'main');

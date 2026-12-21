@@ -662,7 +662,9 @@
     "ws.model.v_options": "Generator options",
     "ws.model.v_islib": "Library: import / export",
     "ws.model.v_skedy": "Skedy: build a schedule",
-    "ws.model.v_p6": "Export to P6"
+    "ws.model.v_p6": "Export to P6",
+    "ws.cmd.how_to_center": "How-to Center (F220)",
+    "ws.ai.menu_label": "AI & Agents"
   },
   "id": {
     "ws.view.side_panels": "Panel samping",
@@ -1327,6 +1329,8 @@
     "ws.model.v_options": "Opsi generator",
     "ws.model.v_islib": "Pustaka: impor / ekspor",
     "ws.model.v_skedy": "Skedy: susun jadwal",
-    "ws.model.v_p6": "Ekspor ke P6"
+    "ws.model.v_p6": "Ekspor ke P6",
+    "ws.cmd.how_to_center": "Pusat Panduan (F220)",
+    "ws.ai.menu_label": "AI & Agen"
   }
 }

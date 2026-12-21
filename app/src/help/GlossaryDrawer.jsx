@@ -96,20 +96,20 @@ export default function GlossaryDrawer({ app }) {
         className="gl-drawer"
         role="dialog"
         aria-modal="true"
-        aria-label={tr('ws.ph.gloss.title')}
+        aria-label={tr('ws.ph.gloss_title')}
         data-testid="glossary-drawer"
         onClick={(e) => e.stopPropagation()}
       >
         <div className="gl-head">
           <div className="gl-head-text">
-            <h2 className="gl-title">{tr('ws.ph.gloss.title')}</h2>
-            <div className="gl-sub">{tr('ws.ph.gloss.sub')}</div>
+            <h2 className="gl-title">{tr('ws.ph.gloss_title')}</h2>
+            <div className="gl-sub">{tr('ws.ph.gloss_sub')}</div>
           </div>
           <button
             type="button"
             className="gl-close"
-            aria-label={tr('ws.ph.gloss.close_aria')}
-            title={tr('ws.ph.gloss.close_tip')}
+            aria-label={tr('ws.ph.gloss_close_aria')}
+            title={tr('ws.ph.gloss_close_tip')}
             data-testid="glossary-close"
             onClick={() => setOpen(false)}
           >
@@ -125,16 +125,16 @@ export default function GlossaryDrawer({ app }) {
               className="gl-search"
               value={query}
               onChange={(e) => setQuery(e.target.value)}
-              placeholder={tr('ws.ph.gloss.search_ph')}
-              aria-label={tr('ws.ph.gloss.search_aria')}
+              placeholder={tr('ws.ph.gloss_search_ph')}
+              aria-label={tr('ws.ph.gloss_search_aria')}
               data-testid="glossary-search"
             />
             {query ? (
               <button
                 type="button"
                 className="gl-clear"
-                aria-label={tr('ws.ph.gloss.clear_aria')}
-                title={tr('ws.ph.gloss.clear_tip')}
+                aria-label={tr('ws.ph.gloss_clear_aria')}
+                title={tr('ws.ph.gloss_clear_tip')}
                 data-testid="glossary-clear"
                 onClick={() => setQuery('')}
               >
@@ -142,7 +142,7 @@ export default function GlossaryDrawer({ app }) {
               </button>
             ) : null}
           </div>
-          <div className="gl-tools" role="tablist" aria-label={tr('ws.ph.gloss.filter_aria')}>
+          <div className="gl-tools" role="tablist" aria-label={tr('ws.ph.gloss_filter_aria')}>
             {TOOL_FILTERS.map(f => (
               <button
                 key={f.id}
@@ -153,19 +153,19 @@ export default function GlossaryDrawer({ app }) {
                 data-testid={'glossary-tool-' + f.id}
                 onClick={() => setTool(f.id)}
               >
-                {f.id === 'all' ? tr('ws.ph.gloss.tool_all') : f.label}
+                {f.id === 'all' ? tr('ws.ph.gloss_tool_all') : f.label}
               </button>
             ))}
           </div>
           <div className="gl-count" data-testid="glossary-count">
-            {tr('ws.ph.gloss.count', { n: matches.length, total: GLOSSARY_ENTRIES.length })}
+            {tr('ws.ph.gloss_count', { n: matches.length, total: GLOSSARY_ENTRIES.length })}
           </div>
         </div>
 
         <div className="gl-body" data-testid="glossary-list">
           {grouped.length === 0 ? (
             <div className="gl-empty" data-testid="glossary-empty">
-              {tr('ws.ph.gloss.empty', { query })}
+              {tr('ws.ph.gloss_empty', { query })}
             </div>
           ) : (
             grouped.map(([section, items]) => (
@@ -192,7 +192,7 @@ export default function GlossaryDrawer({ app }) {
                             key={sc.id + '-' + idx}
                             type="button"
                             className="gl-screen-btn"
-                            title={tr('ws.ph.gloss.open_screen', { id: sc.id, label: sc.label })}
+                            title={tr('ws.ph.gloss_open_screen', { id: sc.id, label: sc.label })}
                             data-testid={`glossary-open-${sc.id}`}
                             onClick={() => openScreen(sc.id)}
                           >
@@ -215,14 +215,14 @@ export default function GlossaryDrawer({ app }) {
         </div>
 
         <div className="gl-foot">
-          <span>{tr('ws.ph.gloss.foot_tip')}</span>
+          <span>{tr('ws.ph.gloss_foot_tip')}</span>
           <button
             type="button"
             className="gl-foot-btn"
             data-testid="glossary-open-f220"
             onClick={() => openScreen('F220')}
           >
-            {tr('ws.ph.gloss.open_f220')}
+            {tr('ws.ph.gloss_open_f220')}
           </button>
         </div>
       </aside>

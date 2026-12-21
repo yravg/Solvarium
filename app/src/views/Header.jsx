@@ -184,7 +184,7 @@ function HelpMenu({ app, compact }) {
     <div ref={root} className="hdr-help-cluster" data-testid="hdr-help-cluster">
       {isDemo && app && app.wsOpen ? (
         <>
-          <button type="button" onClick={() => app.wsOpen('F220')} className={compact ? 'btn hdr-help-btn' : 'btn ghost hdr-help-btn'} data-testid="hdr-demo-howto" title={tr('ws.ph.gloss.open_f220')} aria-label={tr('ws.ph.gloss.open_f220')}>
+          <button type="button" onClick={() => app.wsOpen('F220')} className={compact ? 'btn hdr-help-btn' : 'btn ghost hdr-help-btn'} data-testid="hdr-demo-howto" title={tr('ws.ph.gloss_open_f220')} aria-label={tr('ws.ph.gloss_open_f220')}>
             <span className="hdr-lbl">{tr('ws.ui.hdr_guides')}</span>
           </button>
           <button type="button" onClick={() => app.wsOpen('F221')} className={compact ? 'btn hdr-help-btn' : 'btn ghost hdr-help-btn'} data-testid="hdr-demo-lessons" title={tr('learn.btn_practice_lessons') + ' (F221)'} aria-label={tr('learn.btn_practice_lessons')}>

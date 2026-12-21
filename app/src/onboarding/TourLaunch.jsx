@@ -26,13 +26,13 @@ export default function TourLaunch({ app }) {
         <button type="button" key={key} role="menuitem" className="export-item" data-testid={'tour-' + key} onClick={() => go(tab, tour)}><span className="ck" /><span className="lb">{tr(label)}</span></button>
       )) : null}
       {open ? GUIDED_TOURS.map(t => (
-        <button type="button" key={'gt-' + t.id} role="menuitem" className="export-item" data-testid={'tour-guided-' + t.id} onClick={() => { setOpen(false); app.setState({ menu: null }); startGuidedTour(t.id, 0); }}><span className="ck" /><span className="lb">{tr('ws.ph.menu.guided_prefix', { title: tourTitle(t) })}</span></button>
+        <button type="button" key={'gt-' + t.id} role="menuitem" className="export-item" data-testid={'tour-guided-' + t.id} onClick={() => { setOpen(false); app.setState({ menu: null }); startGuidedTour(t.id, 0); }}><span className="ck" /><span className="lb">{tr('ws.ph.menu_guided_prefix', { title: tourTitle(t) })}</span></button>
       )) : null}
-      <button type="button" className="export-item" data-testid="tour-start-here" title={tr('ws.ph.menu.start_here_tip')} aria-label={tr('ws.ph.menu.start_here_tip')} onClick={() => { setOpen(false); app.setState({ menu: null }); setChecklistOpen(true); }}>
-        <span className="lb">{tr('ws.ph.onb.checklist_aria')}</span>
+      <button type="button" className="export-item" data-testid="tour-start-here" title={tr('ws.ph.menu_start_here_tip')} aria-label={tr('ws.ph.menu_start_here_tip')} onClick={() => { setOpen(false); app.setState({ menu: null }); setChecklistOpen(true); }}>
+        <span className="lb">{tr('ws.ph.onb_checklist_aria')}</span>
       </button>
-      <button type="button" className="export-item" data-testid="tour-welcome-role" title={tr('ws.ph.menu.welcome_role_tip')} aria-label={tr('ws.ph.onb.choose_bg')} onClick={() => { setOpen(false); app.setState({ menu: null }); reopenPlannerWelcome(); }}>
-        <span className="lb">{tr('ws.ph.menu.welcome_role')}</span>
+      <button type="button" className="export-item" data-testid="tour-welcome-role" title={tr('ws.ph.menu_welcome_role_tip')} aria-label={tr('ws.ph.onb_choose_bg')} onClick={() => { setOpen(false); app.setState({ menu: null }); reopenPlannerWelcome(); }}>
+        <span className="lb">{tr('ws.ph.menu_welcome_role')}</span>
       </button>
       <button type="button" className="export-item" data-testid="whatsnew-tour" title={tr('ws.wn.menu_hint')} aria-label={tr('ws.wn.menu') + (unseen ? ', ' + tr('ws.wn.unseen', { n: unseen }) : '')} onClick={() => { setOpen(false); app.setState({ menu: null }); app.wsOpen('F102'); }}>
         <span className="lb">{tr('ws.wn.menu')}</span>{unseen ? <span className="ht" data-testid="whatsnew-dot">{unseen}</span> : null}

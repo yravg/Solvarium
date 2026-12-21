@@ -1,5 +1,6 @@
 import base from './en.json' with { type: 'json' };
 import ws from './ws/first.js';
+import learn from './ws/learn.json' with { type: 'json' };
 
 const vbpEn = {
   'ws.vbp.p6_empty': 'Select a single activity in the Gantt to inspect DRAG, CI, pDRAG, and Value Impact.',
@@ -98,4 +99,4 @@ const vbpEn = {
   'ws.vbp.export_dossier': 'Export Dossier (.md)',
 };
 
-export default { ...base, ...ws.en, ...vbpEn };
+export default { ...base, ...learn.en, ...ws.en, ...vbpEn };

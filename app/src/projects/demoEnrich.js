@@ -117,6 +117,14 @@ export function enrichDemoProject(project, kind = 'riverside', opts = {}) {
   const stepSpan = opts.stepSpan || (kind === 'meupredio' ? 1 : 100);
   const locValues = {};
   acts.forEach((a, idx) => {
+    if (kind === 'harbour' && !a.uf) {
+      const disc = a.wbs || a.phase || 'General';
+      const riskCls = (a.dur || 0) >= 12 ? 'HIGH' : (a.dur || 0) >= 6 ? 'MED' : 'LOW';
+      const boqRef = `BOQ-HAR-${String(idx + 1).padStart(3, '0')}`;
+      if (!a.notes) a.notes = `${disc} · ${boqRef} (${riskCls} risk)`;
+      locValues[String(a.id)] = { DISC: disc, RISK_CLS: riskCls, BOQ_REF: boqRef };
+      return;
+    }
     const existingUf = a.uf || {};
     let s = existingUf.TC_START, f = existingUf.TC_FINISH;
     if (s == null || f == null) {

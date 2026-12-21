@@ -101,7 +101,7 @@ for (const spec of INDUSTRY_SPECS) {
 
 console.log('4. All 8 sample projects & 5 clean-room P6 XER files');
 for (const key of Object.keys(SAMPLE_BUILDERS)) {
-  const p = buildSample(key);
+  const p = buildSample(key, { enrich: true });
   const cpm = E.solveCPM(p);
   const okAll = cpm.ok
     && Object.keys(p.calendars || {}).length >= 2

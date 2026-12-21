@@ -67,7 +67,7 @@ export default function F209Window({ api, props }) {
       const assigned = assignBaselineSlot(nextProj, 'project', r.baseline.id);
       if (assigned && assigned.ok) {
         nextProj = assigned.project;
-        msg = t('ws.ph.fric.f209_assigned', { id: r.baseline.id, name: r.baseline.name });
+        msg = t('ws.ph.fric_f209_assigned', { id: r.baseline.id, name: r.baseline.name });
       }
     }
     saveProject(nextProj, 'Add Baseline Copy', msg);
@@ -98,11 +98,11 @@ export default function F209Window({ api, props }) {
     if (kind === 'restore') {
       const r = restoreBaselineToProject(project, id);
       if (!r.ok) { setBanner(r.error); return; }
-      saveProject(r.project, 'Restore Baseline', t('ws.ph.fric.f209_restored', { id }));
+      saveProject(r.project, 'Restore Baseline', t('ws.ph.fric_f209_restored', { id }));
     } else if (kind === 'delete') {
       const r = deleteBaseline(project, id);
       setDiffRows(null);
-      saveProject(r.project, 'Delete Baseline', t('ws.ph.fric.f209_deleted', { id }));
+      saveProject(r.project, 'Delete Baseline', t('ws.ph.fric_f209_deleted', { id }));
     }
   };
 
@@ -177,14 +177,14 @@ export default function F209Window({ api, props }) {
         <div className="p6w2-note" role="alert" data-testid="f209-confirm">
           <span>
             {confirmAct.kind === 'delete'
-              ? t('ws.ph.fric.f209_confirm_delete', { id: confirmAct.id })
-              : t('ws.ph.fric.f209_confirm_restore', { id: confirmAct.id })}
+              ? t('ws.ph.fric_f209_confirm_delete', { id: confirmAct.id })
+              : t('ws.ph.fric_f209_confirm_restore', { id: confirmAct.id })}
           </span>
           <button type="button" className="btn sm pri" onClick={onConfirmExecute} data-testid="f209-confirm-yes">
-            {confirmAct.kind === 'delete' ? t('ws.ph.fric.confirm_delete') : t('ws.ph.fric.confirm_restore')}
+            {confirmAct.kind === 'delete' ? t('ws.ph.fric_confirm_delete') : t('ws.ph.fric_confirm_restore')}
           </button>
           <button type="button" className="btn sm" onClick={() => setConfirmAct(null)} data-testid="f209-confirm-cancel">
-            {t('ws.ph.fric.cancel')}
+            {t('ws.ph.fric_cancel')}
           </button>
         </div>
       ) : null}

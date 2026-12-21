@@ -129,7 +129,7 @@ export const PROVIDER_GROUPS = [
   { id: 'local', ids: ['ollama', 'local-openai', 'lmstudio', 'hermes'] },
   { id: 'popular', ids: ['claude', 'openai', 'gemini', 'openrouter'] },
   { id: 'more', ids: ['deepseek', 'custom'] },
-  { id: 'login', ids: ['claude-login', 'codex-login', 'gemini-login'] },
+  { id: 'login', ids: ['claude-login', 'codex-login', 'gemini-login', 'opencode-login'] },
 ];
 export const LOGIN_VENDORS = { claude: 'claude', codex: 'codex' };
 const LOGIN_BY_ID = {
@@ -138,7 +138,7 @@ const LOGIN_BY_ID = {
 };
 export const loginVendorOf = (id) => LOGIN_BY_ID[id] || '';
 export const isCliLoginKind = (kind) => kind === 'claude-cli' || kind === 'codex-cli' || kind === 'gemini-cli' || kind === 'opencode-cli';
-const HIDDEN = ['andalai', '9router', 'typesafe', 'devin', 'antigravity', 'opencode-go', 'opencode-login', 'minimax', 'grok', 'glm'];
+const HIDDEN = ['andalai', '9router', 'typesafe', 'devin', 'antigravity', 'opencode-go', 'minimax', 'grok', 'glm'];
 const inUse = (p) => !!(p.keySet || p.connected || p.active || p.ready);
 export function groupProviders(providers) {
   const known = new Set(PROVIDER_GROUPS.flatMap(g => g.ids));

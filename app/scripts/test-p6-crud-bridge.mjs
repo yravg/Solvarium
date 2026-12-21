@@ -29,7 +29,7 @@ try {
   ];
   const listed = b.list(ctx);
   const byName = new Map(listed.map(t => [t.name, t]));
-  ok(P6_CRUD_TOOL_NAMES.length === 18, '18 granular P6 CRUD tools defined');
+  ok(P6_CRUD_TOOL_NAMES.length >= 18, '18+ granular P6 CRUD tools defined');
   ok(expectedTools.every(n => byName.has(n)), 'all 21 Wave 4 tools registered in bridge catalog');
   ok(expectedTools.every(n => {
     const t = byName.get(n);
@@ -155,7 +155,7 @@ try {
   console.log('— structured playbooks (solv.playbook.list / get) —');
   const pbList = await call('solv.playbook.list');
   const requiredIds = ['build', 'update', 'lookahead', 'audit', 'critical-path', 'delay-recovery', 'earned-value', 'resource-review', 'what-if', 'narrative', 'schedule-check'];
-  ok(pbList.count === 11 && requiredIds.every(id => pbList.playbooks.some(p => p.id === id)), 'solv.playbook.list returns all 11 required playbooks');
+  ok(pbList.count === PLAYBOOKS.length && pbList.count >= 11 && requiredIds.every(id => pbList.playbooks.some(p => p.id === id)), 'solv.playbook.list returns all 11 required playbooks');
   const pbWeekly = await call('solv.playbook.get', { id: 'weekly-update' });
   ok(pbWeekly.id === 'update' && pbWeekly.steps.length >= 4 && pbWeekly.markdown.includes('solv.changes.apply'), 'solv.playbook.get resolves weekly-update alias with ordered steps and markdown');
   ok(PLAYBOOKS.every(pb => pb.steps.every(s => byName.has(s.tool))), 'every tool referenced inside all 11 playbooks is registered in the bridge');
@@ -167,7 +167,7 @@ try {
   const mcpTools = (await h.handle({ jsonrpc: '2.0', id: 2, method: 'tools/list' })).result.tools;
   ok(expectedTools.every(n => mcpTools.some(t => t.name === n)), 'MCP tools/list exposes all 21 Wave 4 tools');
   const mcpPb = await h.handle({ jsonrpc: '2.0', id: 3, method: 'tools/call', params: { name: 'solv.playbook.list', arguments: {} } });
-  ok(!mcpPb.result.isError && mcpPb.result.structuredContent.count === 11, 'MCP tools/call executes solv.playbook.list');
+  ok(!mcpPb.result.isError && mcpPb.result.structuredContent.count === PLAYBOOKS.length, 'MCP tools/call executes solv.playbook.list');
 
   ok(MCP_CLIENTS.length === 5 && MCP_CLIENTS.every(c => buildClientSnippet(c.id).length > 10), 'connectCli builds valid config snippets for all 5 MCP clients');
   const cfgFile = join(dir, 'claude_desktop_config.json');

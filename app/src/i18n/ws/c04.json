@@ -1116,7 +1116,9 @@
     "ws.perf.auto": "Recalculate automatically: always on (every edit re-solves the CPM)",
     "ws.tipfix.data_time": "Data time, time of day",
     "ws.tipfix.target_time": "Target time, time of day",
-    "ws.tipfix.crit_hours": "Hours of work in the period that make it critical"
+    "ws.tipfix.crit_hours": "Hours of work in the period that make it critical",
+    "ws.ph.exp_suggested_fix": "Suggested fix:",
+    "ws.ph.exp_oos_chip": "Out-of-seq"
   },
   "id": {
     "ws.c4.on": "Aktif",
@@ -2235,6 +2237,8 @@
     "ws.perf.auto": "Hitung ulang otomatis: selalu aktif (setiap edit menghitung ulang CPM)",
     "ws.tipfix.data_time": "Waktu data, jam",
     "ws.tipfix.target_time": "Waktu target, jam",
-    "ws.tipfix.crit_hours": "Jam kerja dalam periode yang membuatnya kritis"
+    "ws.tipfix.crit_hours": "Jam kerja dalam periode yang membuatnya kritis",
+    "ws.ph.exp_suggested_fix": "Saran perbaikan:",
+    "ws.ph.exp_oos_chip": "Luar urutan"
   }
 }

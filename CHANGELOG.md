@@ -1,3 +1,4 @@
+- **Gate & Shell Ratchets (`CSP-19`)**: Closed 16 `test:fast` ratchets on `main` across `App.jsx` (`<= 800` lines via `dragLabVals.js`), `ImportPreview` stub-project filtering, `ws` key-shape & 12-locale locked glossary parity, opt-in sample demo enrichment, `practice-lessons` command label, desktop tag-only workflow guard, and nominative cross-tool glossary product-name ratchets.
 # Changelog
 
 ## Unreleased

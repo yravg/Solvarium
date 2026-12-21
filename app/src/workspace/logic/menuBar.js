@@ -181,9 +181,9 @@ export function buildMenuBar(ctx) {
       { key: 'tile', label: t('ws.bar.tile'), act: { do: 'tile' }, ...noWin },
     ],
     help: [
-      { ...m.feature('F220'), key: 'hp:howto', badge: t('ws.bar.new'), label: t('ws.ph.menu.howto_center'), act: { do: 'open', id: 'F220' } },
+      { ...m.feature('F220'), key: 'hp:howto', badge: t('ws.bar.new'), label: t('ws.ph.menu_howto_center'), act: { do: 'open', id: 'F220' } },
       { ...m.feature('F221'), key: 'hp:learn', badge: t('ws.bar.new'), label: t('learn.menu_label'), act: { do: 'open', id: 'F221' } },
-      { key: 'hp:glossary', label: t('ws.ph.menu.glossary_item'), act: { do: 'glossary' } },
+      { key: 'hp:glossary', label: t('ws.ph.menu_glossary_item'), act: { do: 'glossary' } },
       { key: 'help', label: t('ws.bar.help'), act: { do: 'help' } },
       // A-05: Hotkeys opens F28 on its Hotkeys tab; API description, What's new and Support are tabs of the F92 Help pages window.
       { ...m.feature('F28'), key: 'hk', sep: true, badge: t('ws.bar.new'), hint: t('ws.uiam.hk_opens'), label: t('ws.uiam.hotkeys'), act: { do: 'open', id: 'F28', props: { tab: 'keys' } } },

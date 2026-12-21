@@ -240,27 +240,27 @@ const TOUR_STEP_KEYS = {
 };
 
 export function tourTitle(tour) {
-  return tour ? tr(`ws.ph.tour.${tour.id}_title`) : '';
+  return tour ? tr(`ws.ph.tour_${tour.id}_title`) : '';
 }
 
 export function tourSubtitle(tour) {
-  return tour ? tr(`ws.ph.tour.${tour.id}_sub`) : '';
+  return tour ? tr(`ws.ph.tour_${tour.id}_sub`) : '';
 }
 
 export function tourStepTitle(step) {
   const k = step && TOUR_STEP_KEYS[step.id];
-  return k ? tr(`ws.ph.tour.${k}_title`) : (step ? step.title : '');
+  return k ? tr(`ws.ph.tour_${k}_title`) : (step ? step.title : '');
 }
 
 export function tourStepBody(step) {
   const k = step && TOUR_STEP_KEYS[step.id];
-  return k ? tr(`ws.ph.tour.${k}_body`) : (step ? step.body : '');
+  return k ? tr(`ws.ph.tour_${k}_body`) : (step ? step.body : '');
 }
 
 export function roleNoteForStep(step, roleId) {
   if (!step || !step.notes) return '';
   const k = TOUR_STEP_KEYS[step.id];
   const r = step.notes[roleId] ? roleId : (step.notes.p6 ? 'p6' : 'new');
-  if (k) return tr(`ws.ph.tour.${k}_${r}`);
+  if (k) return tr(`ws.ph.tour_${k}_${r}`);
   return step.notes[r] || '';
 }

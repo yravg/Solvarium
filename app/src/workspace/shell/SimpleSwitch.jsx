@@ -23,8 +23,8 @@ export default function SimpleSwitch({ app }) {
   const on = app.simpleOn();
   return (
     <div className="seg simple-switch" role="radiogroup" aria-label={tr('ws.simple.switch')} title={tr('ws.simple.switch_tip')} data-testid="simple-switch">
-      <button type="button" role="radio" aria-checked={on} className={'pill' + (on ? ' on' : '')} data-testid="simple-switch-simple" title={tr('ws.ph.fric.simple_tip')} onClick={() => app.simpleSet(true)}>{tr('ws.simple.simple')}</button>
-      <button type="button" role="radio" aria-checked={!on} className={'pill' + (!on ? ' on' : '')} data-testid="simple-switch-full" title={tr('ws.ph.fric.full_tip')} onClick={() => app.simpleSet(false)}>{tr('ws.simple.full')}</button>
+      <button type="button" role="radio" aria-checked={on} className={'pill' + (on ? ' on' : '')} data-testid="simple-switch-simple" title={tr('ws.ph.fric_simple_tip')} onClick={() => app.simpleSet(true)}>{tr('ws.simple.simple')}</button>
+      <button type="button" role="radio" aria-checked={!on} className={'pill' + (!on ? ' on' : '')} data-testid="simple-switch-full" title={tr('ws.ph.fric_full_tip')} onClick={() => app.simpleSet(false)}>{tr('ws.simple.full')}</button>
     </div>
   );
 }

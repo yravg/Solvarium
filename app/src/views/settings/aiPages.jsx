@@ -54,6 +54,9 @@ export function useAiCap(on) {
   return { ...st, load, rescan, save, allow };
 }
 
+
+const Sel = ({ value, onChange, label, testid, children }) => <select className="s-sl" aria-label={label} data-testid={testid} value={value} onChange={onChange}>{children}</select>;
+
 function AgentRow({ a, onMention }) {
   const [open, setOpen] = React.useState(false);
   const pk = a.pack;
@@ -93,6 +96,14 @@ function AgentsPage({ ms }) {
   const agents = filterRunnableSpecialists(ms && ms.agents);
   return (
     <div data-testid="aic-agents">
+      <Card title={tr('agenttab.apply')} desc={tr('modelsetuptab.apply_explain')} testid="models-apply-card">
+        <Row t={tr('agenttab.apply')} d={tr('agenttab.apply_tip')} srow="ag_apply">
+          <Sel testid="models-apply-mode" label={tr('agenttab.apply')} value={(ms && ms.applyMode) || 'accept'} onChange={(e) => ms && ms.onApplyMode && ms.onApplyMode(e.target.value)}>
+            <option value="accept">{tr('agenttab.apply_accept')}</option>
+            <option value="auto">{tr('agenttab.apply_auto')}</option>
+          </Sel>
+        </Row>
+      </Card>
       <Card title={tr('ws.aic.team')} right={<span className="s-mu">{agents.length}</span>} desc={tr('roster.intro')} testid="models-agents">
         <div data-srow="ag_team" className="s-tb">
           <table className="s-t" aria-label={tr('roster.title')}>

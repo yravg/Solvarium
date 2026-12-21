@@ -46,10 +46,10 @@ test('PEF-04: F209 Baselines Manager confirms destructive Delete/Restore and aut
 test('PEF-05: SimpleSwitch pill buttons expose descriptive tooltips', () => {
   const sw = read('src/workspace/shell/SimpleSwitch.jsx');
   const ph = JSON.parse(read('src/i18n/ws/plannerHelp.json'));
-  assert.match(sw, /data-testid="simple-switch-simple"[^>]*title=\{tr\('ws\.ph\.fric\.simple_tip'\)\}/);
-  assert.match(sw, /data-testid="simple-switch-full"[^>]*title=\{tr\('ws\.ph\.fric\.full_tip'\)\}/);
-  assert.match(ph.en['ws.ph.fric.simple_tip'], /Ctrl\+Shift\+M/);
-  assert.match(ph.en['ws.ph.fric.full_tip'], /Ctrl\+Shift\+M/);
+  assert.match(sw, /data-testid="simple-switch-simple"[^>]*title=\{tr\('ws\.ph\.fric_simple_tip'\)\}/);
+  assert.match(sw, /data-testid="simple-switch-full"[^>]*title=\{tr\('ws\.ph\.fric_full_tip'\)\}/);
+  assert.match(ph.en['ws.ph.fric_simple_tip'], /Ctrl\+Shift\+M/);
+  assert.match(ph.en['ws.ph.fric_full_tip'], /Ctrl\+Shift\+M/);
 });
 
 test('PEF-06: Onboarding role selection syncs Primavera P6 / Spider / New workspace mode', () => {
@@ -72,7 +72,7 @@ test('PEF-08: DataTab provides P6 Progress column preset (Orig Dur, Rem Dur, % C
   assert.match(dt, /data-testid="data-preset-p6"/);
   assert.match(dt, /data-testid="data-preset-pert"/);
   assert.match(dt, /currentMode\(\) === 'p6' \? 'p6' : 'pert'/);
-  for (const key of ['ws.ph.data.col_orig_dur', 'ws.ph.data.col_rem_dur', 'ws.ph.data.col_pct_comp', 'ws.ph.data.col_act_start', 'ws.ph.data.col_act_finish', 'ws.ph.data.col_total_float']) {
+  for (const key of ['ws.ph.data_col_orig_dur', 'ws.ph.data_col_rem_dur', 'ws.ph.data_col_pct_comp', 'ws.ph.data_col_act_start', 'ws.ph.data_col_act_finish', 'ws.ph.data_col_total_float']) {
     assert.ok(dt.includes(key), `DataTab missing P6 column i18n key: ${key}`);
     assert.ok(ph.en[key], `plannerHelp.json missing English label for ${key}`);
   }

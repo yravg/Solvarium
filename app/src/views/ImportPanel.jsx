@@ -176,7 +176,7 @@ export default function ImportPanel({ s, onClose, onOpenGantt, onTryAnother, onA
           <button type="button" className="imp-btn primary" onClick={onTryAnother} data-testid="import-try-another">Try another file</button>
         ) : null}
         <button type="button" className="imp-btn" onClick={() => setLogOpen(o => !o)} aria-expanded={logOpen} data-testid="import-view-log">
-          {logOpen ? tr('ws.ph.imp.hide_log') : tr('ws.ph.imp.view_log')}
+          {logOpen ? tr('ws.ph.imp_hide_log') : tr('ws.ph.imp_view_log')}
         </button>
         {!isError && onScorecard ? (
           <button type="button" className="imp-btn" onClick={onScorecard} data-testid="import-open-scorecard">{tr('import.open_scorecard')}</button>
@@ -186,9 +186,9 @@ export default function ImportPanel({ s, onClose, onOpenGantt, onTryAnother, onA
       {logOpen ? (
         <div className="imp-log" data-testid="import-log-view">
           <div className="imp-log-bar">
-            <span className="imp-sec-title" style={{ margin: 0 }}>{tr('ws.ph.imp.log_title')}</span>
+            <span className="imp-sec-title" style={{ margin: 0 }}>{tr('ws.ph.imp_log_title')}</span>
             <span style={{ display: 'flex', gap: 6 }}>
-              <button type="button" className="imp-btn" onClick={onCopyLog} data-testid="import-log-copy">{copied ? tr('ws.ph.imp.copied') : tr('ws.ph.imp.copy')}</button>
+              <button type="button" className="imp-btn" onClick={onCopyLog} data-testid="import-log-copy">{copied ? tr('ws.ph.imp_copied') : tr('ws.ph.imp_copy')}</button>
               <button type="button" className="imp-btn" onClick={onDownloadLog} data-testid="import-log-download">Download .txt</button>
             </span>
           </div>

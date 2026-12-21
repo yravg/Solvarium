@@ -129,7 +129,7 @@ export default function F34Window({ api, props }) {
         <span className="c4-grow" />
         <label className="c4-sub" htmlFor="f34-end">{t('ws.perf.period_end')}</label>
         <input id="f34-end" type="date" value={endIso} onChange={e => setInput({ periodEnd: e.target.value })} data-testid="f34-end" style={{ font: 'inherit', padding: '3px 6px', border: '1px solid var(--line-2)', borderRadius: 5 }} />
-        <Btn onClick={() => api.open && api.open('F218')} data-testid="f34-btn-f218" title="Open Weekly Progress Update & 3-Week Field Look-Ahead (F218)">Weekly Progress (F218)</Btn>
+        <Btn onClick={() => api.open && api.open('F218')} data-testid="f34-btn-f218" title={t('ws.tip.f34_btn_f218')}>Weekly Progress (F218)</Btn>
         <Btn kind="primary" onClick={() => setDlg(true)} disabled={!per.ok} data-testid="f34-apply">{t('ws.perf.apply')}</Btn>
       </div>
       <Tabs value={tab} onChange={setTab} tabs={[{ v: 'input', label: t('ws.perf.tab_input') }, { v: 'p6', label: t('ws.w2a.tab_progress') }, { v: 'archive', label: t('ws.perf.tab_archive') }, { v: 'mat', label: t('ws.perf.tab_mat') }]} />

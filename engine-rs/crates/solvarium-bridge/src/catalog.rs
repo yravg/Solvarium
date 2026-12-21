@@ -81,9 +81,14 @@ fn is_valid_tool_name(name: &str) -> bool {
     if parts.len() < 3 || parts.len() > 4 || parts[0] != "solv" {
         return false;
     }
-    parts[1..]
-        .iter()
-        .all(|p| !p.is_empty() && p.bytes().all(|b| b.is_ascii_lowercase()))
+    if parts[1].is_empty() || !parts[1].bytes().all(|b| b.is_ascii_lowercase()) {
+        return false;
+    }
+    parts[2..].iter().all(|p| {
+        !p.is_empty()
+            && p.split('_')
+                .all(|seg| !seg.is_empty() && seg.bytes().all(|b| b.is_ascii_lowercase()))
+    })
 }
 
 /// Compute `schemaHash` matching `core.mjs::schemaHash`:

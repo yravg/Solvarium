@@ -1,3 +1,4 @@
+import { buildDragLabVals } from './views/dragLabVals.js';
 import React from 'react';
 import * as Engine from './engine/engine.js';
 import { engineApi } from './engine/engineApi.js';
@@ -502,81 +503,7 @@ export default class App extends React.Component {
       ].map((r, i) => ({ ...r, key: 'sr' + i }));
     }
 
-    // ------- drag lab -------
-    const dls = st.dragLab;
-    const dlSamples = [
-      ['fig1', 'Four activities (A–D)', 'FS + SS · the canonical example'],
-      ['reverse', 'Reverse critical path', 'FF link · negative drag'],
-      ['calendar', 'Multiple calendars', 'drag > duration via a weekend'],
-      ['dataset', 'Current dataset', p.name],
-    ].map(([value, label, title]) => ({ value, label, title, testid: 'draglab-sample-' + value }));
-    const dlModeChips = [['cpm', 'CPM drag'], ['airl', 'AIRL drag (resource-constrained)']].map(([value, label]) => ({ value, label, testid: 'draglab-mode-' + value }));
-    const dragColor = (d) => (d > 0 ? 'var(--bad-ink)' : d < 0 ? 'var(--ok-ink)' : 'var(--text)');
-    const dlIsDataset = dls.sample === 'dataset';
-    const dlP = this.dlProject();
-    const dlIsCon = dlP.defaultCal === 'wd5';
-    const dlUnit = dlIsCon ? 'wd' : 'd';
-    let dlG = { W: 900, H: 80, Hb: 60, bars: [], ghosts: [], links: [], strip: [], bands: [], base: null, shown: null };
-    if (!dlIsDataset) dlG = this.dlGeom();
-    const dlTableSrc = dlIsDataset ? this.dragTable(dls.mode) : null;
-    const dayCostD = dlP.dayCost || 0;
-    let dlRows;
-    if (dlIsDataset) {
-      dlRows = dlTableSrc.rows.map(r => {
-        const dragShown = dlIsCon ? r.dragWd : r.drag;
-        return {
-          key: r.id, id: r.id, code: r.id, name: r.name, dur: r.dur,
-          withD: (dlIsCon ? r.withWd : r.withDur) + dlUnit, withoutD: (dlIsCon ? r.withoutWd : r.withoutDur) + dlUnit,
-          drag: (dragShown > 0 ? '+' : '') + dragShown + dlUnit, dragColor: dragColor(dragShown),
-          dragCost: dragShown > 0 ? this.fmtMoney(dragShown * dayCostD) : '—',
-          float: r.float + 'd', dot: r.critical ? '#C2410C' : 'var(--line-2)', bg: 'transparent',
-          btn: 'included in table',
-        };
-      });
-    } else {
-      dlRows = dlP.activities.filter(a => a.dur > 0).map(a => {
-        const res = dls.results[a.id];
-        const zeroActive = dls.zeroed === a.id;
-        const crit = dlG.base.critical.has(a.id);
-        const dragShown = res ? res.drag : null;
-        return {
-          key: a.id, id: a.id, code: a.name, dur: a.dur,
-          withD: res ? res.withD + dlUnit : '·', withoutD: res ? res.withoutD + dlUnit : 'run to calc',
-          drag: res ? (dragShown > 0 ? '+' : '') + dragShown + dlUnit : '—',
-          dragColor: !res ? 'var(--muted)' : dragColor(dragShown),
-          dragCost: res && dragShown > 0 ? this.fmtMoney(dragShown * dayCostD) : res && dragShown < 0 ? 'accelerating hurts' : '—',
-          float: dlG.base.TF[a.id] + 'd', dot: crit ? '#C2410C' : 'var(--line-2)',
-          bg: zeroActive ? 'var(--card)' : 'transparent', zeroed: zeroActive,
-          btn: zeroActive ? '↺ restore duration' : 'Set duration to 0 → solve CPM',
-          onZero: () => this.dlZero(a.id),
-        };
-      });
-    }
-    const dlNotes = {
-      fig1: 'A(3)→B(5)→C(2) finish-to-start; B→D(4) start-to-start. Project = 10 days. Zero each activity in turn: A and B carry 3 days of drag (D’s float caps B), C carries its full 2, D — off the critical path — carries none.',
-      reverse: 'A(10) drives B(5) finish-to-finish; B drives C(10) start-to-start. Shorten B and its start moves LATER (its finish is pinned to A), dragging C with it: the project GROWS. Negative drag — a reverse critical path.',
-      calendar: 'Project starts Friday. “Lay sand” (5-day week) covers Fri + Mon, straddling the weekend; the 24/7 set runs Tue–Wed; setting works Thu. Zero the 2-day lay and the set covers Fri–Sat, works land Monday: 3 working days saved from 2 days of duration.',
-      dataset: `Removal-based drag on ${p.name}: each row re-solves the whole ${dls.mode === 'airl' ? 'AIRL leveling (same priority order)' : 'CPM network'} with that activity at zero duration. Drag cost = drag × ${this.fmtMoney(dayCostD)}/day time-related cost.`,
-    };
-    const crashable = this.memo('crashable', [p], () => p.activities.filter(a => a.crash)); // IMP-007: once per project
-    const crashA = crashable.find(a => a.id === st.crash.actId) || crashable[0] || null;
-    let crashRows = [], crashNet = '—', crashNetTone = '', crashRes = null;
-    if (crashA && dlIsDataset) {
-      crashRes = E.crashWhatIf(p, crashA.id, st.crash.cut, { mode: 'airl', order: this.order });
-      if (crashRes) {
-        const wdOf = t => (isCon ? E.wdBefore(p.calendars[p.defaultCal], t) : t);
-        crashRows = [
-          { label: tr('draglab.crash_new_levelled'), value: wdOf(crashRes.newMakespan) + unit, color: 'var(--text)' },
-          { label: tr('draglab.crash_now_vs_cpm'), value: wdOf(crashRes.baseMakespan) + unit + ' · ' + wdOf(this.baseline.makespan) + unit, color: 'var(--muted)' }, // the what-if re-levels; the status bar DUR stays the CPM without crews until levelled
-          { label: 'time saved', value: crashRes.savedWd + unit, color: crashRes.savedWd > 0 ? 'var(--ok-ink)' : 'var(--muted)' },
-          { label: 'time + LD saving', value: this.fmtMoney(crashRes.timeSaving + crashRes.penaltySaving), color: 'var(--ok-ink)' },
-          { label: 'crash cost', value: '−' + this.fmtMoney(crashRes.crashCost), color: 'var(--bad-ink)' },
-        ].map((r, i) => ({ ...r, key: 'cr' + i }));
-        crashNet = (crashRes.net >= 0 ? '+' : '') + this.fmtMoney(crashRes.net);
-        crashNetTone = crashRes.net >= 0 ? 'ok' : 'bad';
-      }
-    }
-
+    const { dlSamples, dlModeChips, dlIsDataset, dlUnit, dlG, dlTableSrc, dayCostD, dlRows, dlNotes, crashable, crashA, crashRows, crashNet, crashNetTone, crashRes } = buildDragLabVals(this, { p, st, isCon, unit });
     // ------- data tab -------
     const schedRes = this.leveled && this.leveled.ok ? this.leveled : this.baseline;
     // Spider profile: the dates of the Data tab are the Spider ones (the minute CPM, or the Spider RSC plan when one is levelled)

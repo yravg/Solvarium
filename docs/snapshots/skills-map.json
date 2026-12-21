@@ -4,7 +4,7 @@
   "counts": {
     "skills": 26,
     "commands": 5,
-    "mcpTools": 155,
+    "mcpTools": 159,
     "bySource": {
       "claude": 14,
       "cursor": 3,
@@ -53,6 +53,7 @@
       "risk": 6,
       "scenario": 6,
       "schedule": 6,
+      "sdpm": 1,
       "server": 1,
       "step": 3,
       "steptemplate": 2,
@@ -60,6 +61,7 @@
       "templates": 1,
       "threshold": 4,
       "udf": 1,
+      "value": 3,
       "wbs": 6
     }
   },
@@ -2393,6 +2395,12 @@
       "verb": "optimize"
     },
     {
+      "name": "solv.sdpm.fever_status",
+      "since": "1.8.0",
+      "noun": "sdpm",
+      "verb": "fever_status"
+    },
+    {
       "name": "solv.server.info",
       "since": "1.0.0",
       "noun": "server",
@@ -2475,6 +2483,24 @@
       "since": "1.8.0",
       "noun": "udf",
       "verb": "set"
+    },
+    {
+      "name": "solv.value.evaluate",
+      "since": "1.8.0",
+      "noun": "value",
+      "verb": "evaluate"
+    },
+    {
+      "name": "solv.value.pdrag",
+      "since": "1.8.0",
+      "noun": "value",
+      "verb": "pdrag"
+    },
+    {
+      "name": "solv.value.whatif_rank",
+      "since": "1.8.0",
+      "noun": "value",
+      "verb": "whatif_rank"
     },
     {
       "name": "solv.wbs.add",

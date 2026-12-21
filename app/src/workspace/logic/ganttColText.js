@@ -137,3 +137,20 @@ export function tfCellColor({ spColor = null, flv, mr, isCrit, critColor = '#C24
   if (flv < 0 || (mr ? mr.critical : isCrit)) return critColor;
   return '#6B6B6B';
 }
+
+export function buildGanttLegend({ view, gtStyle, showBase, actLegend, gs, matx, MG }) {
+  if (view === 'tl') return [
+    { key: 'a', label: gtStyle === 'planlab' ? tr('ws.gt.lg_activity') : tr('ws.gt.lg_act_lane'), swatch: 'width:10px; height:10px; border-radius:2px; background:' + (gtStyle === 'planlab' ? '#6D5DE7' : '#3F76A6') + '; display:inline-block;' },
+    { key: 'c', label: tr('ws.gt.lg_critical'), swatch: 'width:10px; height:10px; border-radius:2px; background:' + (gtStyle === 'planlab' ? '#E8636F' : '#C2410C') + '; display:inline-block;' },
+    ...(showBase ? [{ key: 'g', label: tr('ws.gt.lg_ghost'), swatch: 'width:10px; height:10px; border-radius:2px; border:1px dashed #3F76A6; background:rgba(47,83,71,.14); display:inline-block;' }] : []),
+    { key: 'm', label: tr('ws.gt.lg_finish'), swatch: 'width:12px; height:0; border-top:2px dashed #B4451F; display:inline-block;' },
+  ];
+  if (view === 'act') return actLegend;
+  return [
+    ...(gs.resActs !== false ? [{ key: 'xa', label: tr('ws.gt.mc_act'), swatch: 'width:10px; height:10px; border-radius:2px; background:' + MG.actual + '; display:inline-block;' }, { key: 'xr', label: tr('ws.gt.mc_rem'), swatch: 'width:10px; height:10px; border-radius:2px; background:' + MG.remaining + '; display:inline-block;' }] : []),
+    ...(matx ? [{ key: 'xt', label: tr('ws.gt.mc_tot'), swatch: 'width:10px; height:10px; border-radius:2px; background:' + MG.parent + '; display:inline-block;' }] : [{ key: 'as', label: tr('ws.gt.lg_asg'), swatch: 'width:10px; height:10px; border-radius:2px; background:#5C8A72; display:inline-block;' },
+    { key: 'cr', label: tr('ws.gt.lg_critical'), swatch: 'width:10px; height:10px; border-radius:2px; background:#FFFFFF; box-shadow:inset 0 0 0 1.5px #C2410C; display:inline-block;' },
+    { key: 'ov', label: tr('ws.gt.lg_overload'), swatch: 'width:10px; height:10px; border-radius:2px; background:#C2410C; display:inline-block;' },
+    { key: 'cp', label: gs.histAvail ? 'availability' : 'capacity', swatch: 'width:12px; height:0; border-top:2px dashed #171717; display:inline-block;' }]),
+  ];
+}

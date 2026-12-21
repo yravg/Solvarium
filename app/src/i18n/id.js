@@ -1,5 +1,6 @@
 import base from './id.json' with { type: 'json' };
 import ws from './ws/first.js';
+import learn from './ws/learn.json' with { type: 'json' };
 
 const vbpId = {
   'ws.vbp.p6_empty': 'Pilih satu aktivitas di Gantt untuk memeriksa DRAG, CI, pDRAG, dan Dampak Nilai.',
@@ -98,4 +99,4 @@ const vbpId = {
   'ws.vbp.export_dossier': 'Ekspor Berkas (.md)',
 };
 
-export default { ...base, ...ws.id, ...vbpId };
+export default { ...base, ...learn.id, ...ws.id, ...vbpId };

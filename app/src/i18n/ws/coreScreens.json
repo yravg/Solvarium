@@ -65,7 +65,7 @@
     "ws.cs.insp_resources": "4. Resources",
     "ws.cs.insp_progress": "5. Progress",
     "ws.cs.insp_rel_count": "{preds} Pred · {succs} Succ",
-    "ws.cs.insp_advanced": "Advanced: Codes ({codes}) · UDFs ({udfs}) · P6 Dates",
+    "ws.cs.insp_advanced": "Advanced: Codes ({codes}) · UDFs ({udfs}) · Imported Dates",
     "ws.cs.health_def": "Schedule Health (SolvaHealth / DCMA 14-point): automated audit of logic, float, missing predecessors, and baseline variance.",
     "ws.cs.rb_plan": "Projects",
     "ws.cs.rb_schedule": "Schedule & Gantt",
@@ -75,7 +75,8 @@
     "ws.ui.hdr_lessons": "Lessons",
     "ws.wf.collapse": "Hide stages",
     "ws.wf.expand": "Show stages",
-    "ws.wf.collapsed_prefix": "Stage {num}: {label}"
+    "ws.wf.collapsed_prefix": "Stage {num}: {label}",
+    "ws.cs.open_f34_tip": "Open Update Progress, Apply Actuals & Performance Input (F34)"
   },
   "id": {
     "ws.ui.old_ui": "UI Lama",
@@ -133,7 +134,7 @@
     "ws.cs.dd_tip": "Buka Pembaruan Progres Mingguan (F218) untuk mengubah Data Date",
     "ws.cs.finish_label": "Selesai: {date} ({count} akt)",
     "ws.cs.crit_label": "Kritis: {crit} dari {total}",
-    "ws.cs.crit_tip": "Aktifkan/matikan filter Jalur Kritis",
+    "ws.cs.crit_tip": "Aktifkan/matikan filter Critical Path",
     "ws.cs.density_28": "Baris: 28px",
     "ws.cs.density_32": "Baris: 32px",
     "ws.cs.density_tip": "Ubah tinggi baris tabel antara 28px dan 32px",
@@ -143,7 +144,7 @@
     "ws.cs.insp_resources": "4. Sumber Daya",
     "ws.cs.insp_progress": "5. Progres",
     "ws.cs.insp_rel_count": "{preds} Pred · {succs} Succ",
-    "ws.cs.insp_advanced": "Lanjutan: Kode ({codes}) · UDF ({udfs}) · Tanggal P6",
+    "ws.cs.insp_advanced": "Lanjutan: Kode ({codes}) · UDF ({udfs}) · Tanggal Impor",
     "ws.cs.health_def": "Kesehatan Jadwal (SolvaHealth / DCMA 14-poin): audit otomatis logika, float, predecessor yang hilang, dan varians baseline.",
     "ws.cs.rb_plan": "Proyek",
     "ws.cs.rb_schedule": "Jadwal & Gantt",
@@ -153,6 +154,7 @@
     "ws.ui.hdr_lessons": "Latihan",
     "ws.wf.collapse": "Ciutkan tahap",
     "ws.wf.expand": "Tampilkan tahap",
-    "ws.wf.collapsed_prefix": "Tahap {num}: {label}"
+    "ws.wf.collapsed_prefix": "Tahap {num}: {label}",
+    "ws.cs.open_f34_tip": "Buka Pembaruan Progres, Terapkan Aktual & Input Kinerja (F34)"
   }
 }

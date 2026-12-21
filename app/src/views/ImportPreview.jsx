@@ -11,7 +11,8 @@ export default function ImportPreview({ p, onPick, onRemap, onConfirm, onCancel 
   if (!p) return null;
   const { kind, name, project, meta = {}, tabular = null } = p;
   const links = project ? project.activities.reduce((n, a) => n + (a.preds ? a.preds.length : 0), 0) : 0;
-  const projects = previewProjects(meta);
+  const stubIds = new Set((meta.stubProjects || []).map(x => String(x?.id ?? x)));
+  const projects = previewProjects(meta).filter(x => !stubIds.has(String(x.id)));
   const warningItems = normalizeWarnings(meta.warnings || [], meta.diagnostics || []);
   const analysis = tabular && tabular.analysis;
   const mapping = (analysis && analysis.mapping) || null;

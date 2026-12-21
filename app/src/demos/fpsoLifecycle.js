@@ -1161,7 +1161,7 @@ export async function seedFpsoLifecycleRecords({ store, row, loadedVersions }) {
       at: cur.cutoff + 'T18:00:00Z',
       score: 96,
       cadences: ['daily', 'weekly', 'monthly'],
-      summary: `${cur.label}: Daily 14d work-front lookahead, Weekly progress/leveling/ALICE recovery explore, and Monthly EVA + MIP 3.4/3.7 Forensics + 1,000-iter Monte Carlo verified.`,
+      summary: `${cur.label}: Daily 14d work-front lookahead, Weekly progress/leveling/Pareto recovery explore, and Monthly EVA + MIP 3.4/3.7 Forensics + 1,000-iter Monte Carlo verified.`,
     }, { carry: true });
   }
 }

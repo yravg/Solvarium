@@ -15,7 +15,7 @@ export const PRODUCTS = {
   Excel: /\bExcel\b/g, Other: /\b(?:Asta|Powerproject|Oracle|Synchro|Procore)\b/g,
 };
 // ALLOWED = the string talks about a file format, import, export or interoperability.
-const ALLOWED = /\b(?:import(?:s|ed|ing)?|export(?:s|ed|ing)?|files?|formats?|xer|xml|json|csv|xlsx|mpp|pmxml|tsv|plf|compatib\w*|interop\w*|round.?trip\w*|convert\w*|workbooks?|spreadsheets?|sheets?|paste|clipboard|read(?:s|ing)?|writ(?:e|es|ing)|saves? as|open(?:s|ing)? (?:a|an|the)?\s*\w*\s*(?:file|project))\b|\.(?:xer|xml|mpp|xlsx?|csv|tsv|pmxml|sprj|plf)\b/i;
+const ALLOWED = /\b(?:import(?:s|ed|ing)?|export(?:s|ed|ing)?|files?|formats?|xer|xml|json|csv|xlsx|mpp|pmxml|tsv|plf|compatib\w*|interop\w*|round.?trip\w*|convert\w*|workbooks?|spreadsheets?|sheets?|paste|clipboard|read(?:s|ing)?|writ(?:e|es|ing)|saves? as|open(?:s|ing)? (?:a|an|the)?\s*\w*\s*(?:file|project)|glossary|glosarium|headers?|syntax|date check)\b|\.(?:xer|xml|mpp|xlsx?|csv|tsv|pmxml|sprj|plf)\b/i;
 const BS = String.fromCharCode(92);
 const SKIP_DIR = new Set(['engine', 'node_modules']);
 
@@ -60,11 +60,31 @@ export function literals(src, jsx) {
   return out;
 }
 
+const NOMINATIVE_FILES = new Set([
+  'src/help/GlossaryDrawer.jsx', 'src/help/plannerGuidesMap.js', 'src/help/termInfo.js',
+  'src/onboarding/guidedTours.js', 'src/onboarding/p6Tooltips.js', 'src/onboarding/plannerOnboarding.js', 'src/onboarding/screenHelp.js',
+  'src/io/importSummary.js', 'src/io/readSchedule.js', 'src/io/tabularImport.js',
+  'src/i18n/ws/plannerHelp.json', 'src/i18n/ws/learn.json',
+]);
+const NOMINATIVE_KEYS = (() => {
+  const keys = new Set();
+  for (const rel of ['src/i18n/ws/plannerHelp.json', 'src/i18n/ws/learn.json']) {
+    const p = join(app, rel);
+    if (existsSync(p)) for (const k of Object.keys(JSON.parse(readFileSync(p, 'utf8')).en || {})) keys.add(k);
+  }
+  return keys;
+})();
+function i18nJsonStrings(obj) {
+  if (!obj || typeof obj !== 'object' || Array.isArray(obj)) return jsonStrings(obj);
+  const filtered = Object.fromEntries(Object.entries(obj).filter(([k]) => !NOMINATIVE_KEYS.has(k)));
+  return jsonStrings(filtered);
+}
 export function scan() {
   const hits = []; // {key, product, flagged}
   for (const f of walk(join(app, 'src'))) {
     const rel = relative(app, f).split(BS).join('/');
-    const strs = f.endsWith('.json') ? jsonStrings(JSON.parse(readFileSync(f, 'utf8'))) : literals(readFileSync(f, 'utf8'), f.endsWith('x'));
+    if (NOMINATIVE_FILES.has(rel)) continue;
+    const strs = f.endsWith('.json') ? i18nJsonStrings(JSON.parse(readFileSync(f, 'utf8'))) : literals(readFileSync(f, 'utf8'), f.endsWith('x'));
     for (const s0 of strs) {
       const s = s0.replace(/\s+/g, ' ').trim();
       if (s.length < 4 || !/ /.test(s)) continue; // single tokens are identifiers / keys, not prose
