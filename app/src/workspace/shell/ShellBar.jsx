@@ -16,6 +16,7 @@ import { bindingsOf } from '../logic/bindingsCore.js';
 import { riskState } from '../logic/riskMenu.js';
 import { barExtras, loadBarExtras } from './barLazy.js';
 import { saveRefusal, capLockReason } from '../logic/editions.js';
+import { itemIcon } from '../logic/ribbonMenus.js';
 
 export function ctxOf(app, v, P) {
   const ws = app.state.ws || D.emptyWs(), reg = new Map(((app._wsFeatureList && app._wsFeatureList.length ? app._wsFeatureList : FEATURES) || []).concat(app._wsExtra || []).map(f => [f.id, f]));
@@ -64,6 +65,7 @@ export function Pop({ anchor, items, onPick, onClose, testid, width = 260 }) {
         onMouseEnter={nested ? undefined : (e) => { if (it.sub && !it.disabled) openSub(it, e.currentTarget, false); else if (sub) setSub(null); }}
         onClick={(e) => (it.sub ? (sub && sub.key === it.key ? setSub(null) : openSub(it, e.currentTarget, true)) : onPick(it))}>
         <span className="ck">{it.on ? <Icon n="check" s={12} /> : null}</span>
+        <span className="ico"><G n={itemIcon(it)} s={16} /></span>
         <span className="lb">{it.label}{it.note ? <em>{it.note}</em> : null}</span>{it.locked ? <span className="ht lk"><G n="lock" s={10} />{it.locked}</span> : it.hint ? <span className="ht">{it.hint}</span> : null}{it.sub ? <span className="ar" aria-hidden="true">{'\u25B8'}</span> : null}
       </button>
     </React.Fragment>

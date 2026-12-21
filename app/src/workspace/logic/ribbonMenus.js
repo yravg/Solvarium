@@ -45,7 +45,20 @@ export const KEY_TO_ICON = {
   'p:status': 'g-display', max: 'g-restore',
   next: 'move-right', prev: 'move-left', cascade: 'tabs-merge', tile: 'tabs-v',
   help: 'help', hk: 'g-key', 'hp:api': 'g-term', 'hp:news': 'whats-new',
-  'hp:support': 'help-online', 'hp:tour': 'g-spark'
+  'hp:support': 'help-online', 'hp:tour': 'g-spark',
+  'sp-mode': 'checker', 'sp-solv-insp': 'details', 'sp-solv-pw': 'projects',
+  'sp-solv-f49': 'assign-code', 'sp-solv-fill': 'export',
+  'sp:view': 'gantt', 'sp:layout': 'layout-open',
+  'sp:layout:load': 'import', 'sp:layout:save-file': 'export',
+  'sp:layout:save-current': 'commit', 'sp:layout:save-new': 'layout-new',
+  'sp:layout:save-existing': 'layout-open',
+  'sp:diagram:print': 'print-preview', 'sp:diagram:settings': 'sc-settings',
+  'sp:diagram:template': 'box-template', 'sp:diagram:highlight': 'find',
+  'sp:diagram:unhighlight': 'filter', 'sp:diagram:res-only': 'filter',
+  'sp:table:open': 'table', 'sp:table:stc': 'import', 'sp:table:folder': 'refdocs',
+  'sp:dashboard:open': 'reports', 'sp:perfinput:open': 'tracking',
+  'sp:perfinput:settings': 'sc-settings', 'sp:portfolio:open': 'projects',
+  'sp:document:open': 'doc-public', 'sp:document:transfer': 'export'
 };
 
 export const GROUP_ICON = {
@@ -62,6 +75,7 @@ export function itemIcon(it) {
   if (it.key && it.key.startsWith('bar:')) return 'p6:' + (GROUP_ICON[it.key.slice(4)] || 'g-spark');
   if (it.key === 'rb:feat') return 'p6:g-spark';
   if (KEY_TO_ICON[it.key]) return 'p6:' + KEY_TO_ICON[it.key];
+  if (it.act && it.act.do === 'open' && FEATURE_TO_ICON[it.act.id]) return 'p6:' + FEATURE_TO_ICON[it.act.id];
   if (it.key && it.key.startsWith('w:')) return 'p6:reports';
   if (it.icon) {
     const raw = it.icon.replace(/^p6:/, '');

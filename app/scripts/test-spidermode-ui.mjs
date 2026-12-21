@@ -46,7 +46,13 @@ try {
   await setSt({ tab: 'gantt' });
   await pg.click(T('sp-menu-btn-window'));
   ok(await pg.locator(T('sp-menu-window') + ' ' + T('bar-item-sp:view')).innerText() === 'Activity Gantt', 'Window menu heads with the active view');
-  ok(await pg.locator(T('sp-menu-window') + ' ' + T('bar-item-sp:view') + ' svg').count() === 1, 'and carries the check (SM-006)');
+  ok(await pg.locator(T('sp-menu-window') + ' ' + T('bar-item-sp:view') + ' .ck svg').count() === 1, 'and carries the check (SM-006)');
+  ok(await pg.locator(T('sp-menu-window') + ' ' + T('bar-item-sp:view') + ' .ico svg').count() === 1, 'and carries the Classic layout icon');
+  await pg.keyboard.press('Escape');
+  await pg.click(T('sp-menu-btn-action'));
+  const actionIcons = await pg.locator(T('sp-menu-action') + ' > button[role="menuitem"] .ico svg').count();
+  const actionRows = await pg.locator(T('sp-menu-action') + ' > button[role="menuitem"]').count();
+  ok(actionRows > 0 && actionIcons === actionRows, 'every Action dropdown row has a Classic P6 icon');
   await pg.keyboard.press('Escape');
   // SM-010: Gantt > Layout
   const layout = async (what) => { await pg.click(T('sp-menu-btn-gantt')); await pg.hover(T('bar-item-sp:layout')); await pg.click(T('bar-item-sp:layout:' + what)); };
