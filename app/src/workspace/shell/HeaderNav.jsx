@@ -6,7 +6,6 @@ import { tr, addStrings } from '../../i18n/index.js';
 import hx from '../../i18n/ws/headerx.json' with { type: 'json' };
 import { G } from './glyphs.jsx';
 import { engineView, engineCopy } from '../logic/headerChip.js';
-import HeaderNew from './HeaderNew.jsx';
 import { usePanels } from './adapter.js';
 import * as HN from '../logic/headerNav.js';
 import { getQuick } from '../logic/quick.js';
@@ -115,10 +114,6 @@ export function EngineChip({ app, v, variant }) { // The active AI engine, the s
       title={full} aria-label={full} onClick={open}
       style={status ? undefined : { maxWidth: 112, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{status ? full : short}</button>
   );
-}
-
-export function HeaderCluster({ app, v }) { // + New and the engine chip. The grouped header mounts this from HeaderButtons; the tab header mounts it from ShellBar.
-  return (<><HeaderNew app={app} v={v} /><EngineChip app={app} v={v} /></>);
 }
 
 export function P6ChromeSwitch({ app }) {

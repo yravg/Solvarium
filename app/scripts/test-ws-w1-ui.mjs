@@ -320,19 +320,19 @@ try {
   await pg.evaluate(() => { window.__wsApp.wsClose('F03'); window.__wsApp.wsClose('F17'); }); // Close all would also close the docked report the layout checks below need
   await openTab(pg, 'Gantt');
   // layout chip: Ctrl+Alt+S names a layout, presets, restore the last auto-save
-  ok(/Layout: Auto-saved/.test(await pg.innerText('[data-testid="ws-layout-chip"]')), 'the chip reads Layout: Auto-saved before any layout is named');
+  ok(/Layout: Auto-saved/.test(await pg.getAttribute('[data-testid="ws-layout-chip"]', 'aria-label')), 'the chip names Layout: Auto-saved before any layout is named');
   await pg.keyboard.press('Control+Alt+s');
   await pg.waitForSelector('[data-testid="ws-layout-menu"]');
   await pg.fill('[data-testid="ws-layout-name"]', 'Planning');
   await pg.click('[data-testid="ws-layout-savenew"]');
-  ok(/Layout: Planning/.test(await pg.innerText('[data-testid="ws-layout-chip"]')), 'Save as new names the layout: the chip reads Layout: Planning');
+  ok(/Layout: Planning/.test(await pg.getAttribute('[data-testid="ws-layout-chip"]', 'aria-label')), 'Save as new names the layout: the chip names Layout: Planning');
   await pg.keyboard.press('Control+Alt+s'); await pg.waitForTimeout(150);
   ok(!(await pg.locator('[data-testid="ws-layout-menu"]').count()), 'Ctrl+Alt+S with a named layout saves it without a menu');
   await pg.click('[data-testid="ws-layout-chip"]');
   ok(await pg.locator('[data-testid^="ws-preset-"]').count() === 5, 'Layout menu: five role presets');
   await pg.click('[data-testid="ws-preset-cost"]');
   await pg.waitForTimeout(300);
-  ok(await activeTab(pg) === 'SolvaCost' && /Cost controller/.test(await pg.innerText('[data-testid="ws-layout-chip"]')), 'the Cost controller preset opens SolvaCost (Time-Cost) and names the layout');
+  ok(await activeTab(pg) === 'SolvaCost' && /Cost controller/.test(await pg.getAttribute('[data-testid="ws-layout-chip"]', 'aria-label')), 'the Cost controller preset opens SolvaCost (Time-Cost) and names the layout');
   await pg.click('[data-testid="ws-layout-chip"]');
   ok(await pg.locator('[data-testid="ws-layout-restore"]').count() === 1, 'the last auto-saved layout can be restored');
   await pg.click('[data-testid="ws-layout-restore"]'); await pg.waitForTimeout(200);

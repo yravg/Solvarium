@@ -21,7 +21,7 @@ import { PANE_KEY } from './shell/InspectorPanel.jsx';
 import { ROLE_PRESETS, presetForRole } from './logic/layouts.js';
 import { Icon } from './icons.jsx';
 import { G, hueOf } from './shell/glyphs.jsx';
-import { EngineChip, HeaderCluster } from './shell/HeaderNav.jsx';
+import { EngineChip } from './shell/HeaderNav.jsx';
 import { makeApi } from './api.js';
 import { applyAppearance } from './logic/appearance.js';
 import { themeToggle } from './logic/headerChip.js';
@@ -256,12 +256,13 @@ export function LayoutChip({ app }) {
   const sync = useLayoutSync();
   const scopeTag = sync.scope === 'account' ? 'Account' : 'Browser';
   const tip = tr(sync.scope === 'account' ? 'ws.lay.chip_account' : 'ws.lay.chip_browser');
+  const name = app.wsLayoutName() || (tr('ws.lay.auto') + ' · ' + scopeTag);
+  const full = tr('ws.lay.chip', { name });
   return (
     <>
-      <button type="button" ref={lanchor} className={'ws-hbtn tchip' + (lopen ? ' open' : '')} data-testid="ws-layout-chip" data-sync-scope={sync.scope} title={tip} aria-haspopup="menu" aria-expanded={lopen ? 'true' : 'false'}
+      <button type="button" ref={lanchor} className={'ws-hbtn tchip' + (lopen ? ' open' : '')} data-testid="ws-layout-chip" data-sync-scope={sync.scope} title={tip} aria-label={full} aria-haspopup="menu" aria-expanded={lopen ? 'true' : 'false'}
         onClick={() => app.setState(s => ({ menu: s.menu === 'ws-layout' ? null : 'ws-layout', exportOpen: false, twOpen: false }))}>
-        {(() => { const name = app.wsLayoutName() || (tr('ws.lay.auto') + ' · ' + scopeTag), full = tr('ws.lay.chip', { name }), at = full.lastIndexOf(name);
-          return at > 0 ? <><span className="lay-pre">{full.slice(0, at)}</span>{full.slice(at)}</> : full; })()}
+        <G n="views" s={14} />
       </button>
       {lopen ? <LayoutMenu app={app} anchor={lanchor} /> : null}
     </>
@@ -271,12 +272,10 @@ export function LayoutChip({ app }) {
 // Left of the group tabs: one Views menu. Its first row is the Project Window (F2).
 export function HeaderButtons({ app, v }) {
   const anchor = useRef(null);
-  const grouped = usePanels().get('header').nav === 'groups';
   if (!app || !app.wsOpen) return null;
   const open = app.state.menu === 'ws-view';
   return (
     <>
-      {grouped ? <HeaderCluster app={app} v={v} /> : null}
       <button type="button" ref={anchor} className={'ws-hbtn' + (open ? ' open' : '')} data-testid="ws-view-toggle" title={tr('ws.view.pw_title')} aria-haspopup="menu" aria-expanded={open ? 'true' : 'false'}
         onClick={() => app.setState(s => ({ menu: s.menu === 'ws-view' ? null : 'ws-view', exportOpen: false, twOpen: false }))}>
         <Icon n="grid" s={14} />{tr('ws.hdr.views')}<Icon n="down" s={11} />

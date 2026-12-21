@@ -5,7 +5,7 @@ import { WS_DECK_PARTS, WS_DECK_STORAGE_KEY } from '../src/workspace/logic/wsDec
 
 const BASE = process.env.UI_URL || 'http://localhost:33033/';
 const WIDTHS = [1024, 1280, 1440];
-const KEEP = ['hdr-new', 'hdr-engine', 'rb-file', 'hdr-group-home'];
+const KEEP = ['rb-file', 'hdr-group-home'];
 const T = (id) => `[data-testid="${id}"]`;
 let pass = 0, fail = 0;
 const check = (c, name, seen) => { console.log(`${c ? 'PASS' : 'FAIL'} ${name}${seen ? ' - ' + seen : ''}`); if (c) pass++; else fail++; };
@@ -83,7 +83,7 @@ try {
     const before = await shownMap(pg, WS_DECK_PARTS);
     check(before['hdr-layouts'] && before['ws-fav-star-tab'] && before['rb-menus-btn'] && before['nav-mode'], tag + ' deck controls visible');
     const keepBefore = await shownMap(pg, KEEP);
-    check(KEEP.every((id) => keepBefore[id]), tag + ' groups, New and engine stay', JSON.stringify(keepBefore));
+    check(KEEP.every((id) => keepBefore[id]), tag + ' groups stay', JSON.stringify(keepBefore));
     const over0 = await overlaps(pg);
     check(over0.length === 0, tag + ' no overlap expanded', over0.slice(0, 4).join('; '));
     const fit0 = await fits(pg);
@@ -99,7 +99,7 @@ try {
     const hid = WS_DECK_PARTS.filter((id) => before[id] && after[id]);
     check(hid.length === 0, tag + ' deck controls hidden', hid.join(','));
     const keepAfter = await shownMap(pg, KEEP);
-    check(KEEP.every((id) => keepAfter[id]), tag + ' groups, New and engine stay collapsed', JSON.stringify(keepAfter));
+    check(KEEP.every((id) => keepAfter[id]), tag + ' groups stay collapsed', JSON.stringify(keepAfter));
     const over1 = await overlaps(pg);
     check(over1.length === 0, tag + ' no overlap collapsed', over1.slice(0, 4).join('; '));
     const fit1 = await fits(pg);

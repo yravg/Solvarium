@@ -148,7 +148,7 @@ try {
     // P1-1: Layout chip truthfully indicates Browser scope when signed out
     const chip = pg.locator(T('ws-layout-chip'));
     assert.equal(await chip.getAttribute('data-sync-scope'), 'browser');
-    assert.match(await chip.innerText(), /Layout: Auto-saved/);
+    assert.match(await chip.getAttribute('aria-label'), /Layout: Auto-saved/);
 
     // P2-7: Layout menu exposes truthful sync status + Export/Import
     await chip.click();
@@ -198,7 +198,7 @@ try {
     // Chip truthfully indicates Account scope
     const chip1 = pg1.locator(T('ws-layout-chip'));
     assert.equal(await chip1.getAttribute('data-sync-scope'), 'account');
-    assert.match(await chip1.innerText(), /Account/);
+    assert.match(await chip1.getAttribute('aria-label'), /Account/);
 
     // Flip density to compact and mode to spider, wait for remote PUT
     await pg1.click(T('hdr-layout'));

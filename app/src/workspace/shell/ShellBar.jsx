@@ -11,7 +11,6 @@ import { usePanels } from './adapter.js';
 import { runAct } from './barActions.js';
 import { getModernAiAgentsItems } from '../p6mode/actionsAiAgents.js';
 import { LayoutChip } from '../ShellChrome.jsx';
-import { HeaderCluster } from './HeaderNav.jsx';
 import * as D from '../logic/dock.js';
 import { bindingsOf } from '../logic/bindingsCore.js';
 import { riskState } from '../logic/riskMenu.js';
@@ -121,7 +120,6 @@ export default function ShellBar({ app, v }) {
   const { tb, open, tabs, toggle, pick, refs, ctx } = m;
   return (
     <div className="ws-shellbar" data-testid="ws-shellbar">
-      <HeaderCluster app={app} v={v} />
       <BarMenus app={app} m={m} />
       <div className="lay"><LayoutChip app={app} /></div>
       <div className="tbx" role="toolbar" aria-label={tr('ws.bar.tb_aria')}>
