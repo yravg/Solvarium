@@ -15,8 +15,8 @@ export const PLANNER_ROLES = [
   },
   {
     id: 'p6',
-    label: 'Primavera P6 user',
-    short: 'Primavera P6',
+    label: 'Classic Layout user',
+    short: 'Classic Layout',
     badge: 'F9 · XER · Float',
     tip: 'Maps Solvarium tools to P6 equivalents: Activities, WBS, Relationships, Total Float, Baselines, and Data Date.',
     recommendedTour: 'gantt',
@@ -31,8 +31,8 @@ export const PLANNER_ROLES = [
   },
   {
     id: 'spider',
-    label: 'Spider Project user',
-    short: 'Spider Project',
+    label: 'SPDM Layout user',
+    short: 'SPDM Layout',
     badge: 'Crews · Skills',
     tip: 'Highlights multi-resources (crews), performance input, resource-constrained levelling, and scenarios.',
     recommendedTour: 'activities',
@@ -51,7 +51,7 @@ export const START_HERE_STEPS = [
   {
     id: 'import',
     label: 'Import XER / MPP / XML',
-    detail: 'Bring in an existing Primavera P6 (.xer/.xml), MS Project (.xml), or Excel schedule.',
+    detail: 'Bring in an existing Classic Layout (.xer/.xml), MS Project (.xml), or Excel schedule.',
     actionLabel: 'Import file',
     p6Term: 'File > Import (XER/XML)',
     guideId: 'import-schedules',

@@ -581,10 +581,10 @@ export const ioActions = {
     const c = this._custom && this.project && this.project.key === 'custom' ? this._custom : null;
     return [
       { key: 'csv', label: 'CSV — activities + CPM + leveled', onClick: this.onExportCSV },
-      { key: 'xer', label: 'Primavera P6 .xer', onClick: () => this.openXerDialog() },
-      { key: 'p6xml', label: 'Primavera P6 XML (.xml)', onClick: () => this.openXerDialog(undefined, undefined, 'xml') },
+      { key: 'xer', label: 'Classic Layout .xer', onClick: () => this.openXerDialog() },
+      { key: 'p6xml', label: 'Classic Layout XML (.xml)', onClick: () => this.openXerDialog(undefined, undefined, 'xml') },
       { key: 'msp', label: 'MS Project XML (.xml)', onClick: () => this.openXerDialog(undefined, undefined, 'msp') },
-      { key: 'spj', label: 'Spider Project JSON', onClick: this.onExportSpiderJSON },
+      { key: 'spj', label: 'SPDM Layout JSON', onClick: this.onExportSpiderJSON },
       { key: 'spt', label: 'Spider tab-text (OPER + LINK .txt)', onClick: this.onExportSpiderTab },
       { key: 'xlsx', label: c && c.kind === 'XLSX' ? 'Excel Gantt (.xlsm, into the imported workbook)' : 'Excel Gantt (.xlsx, daily grid)', onClick: this.onExportXLSX },
       { key: 'sm', label: 'PSPLIB .sm', onClick: this.onExportSM },

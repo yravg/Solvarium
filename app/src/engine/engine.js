@@ -403,7 +403,7 @@ function wdAt(cal, t) {
   const h = cal.horizon + 1;
   return t > h ? cal.idxBefore[h] + (t - h) : cal.idxBefore[t];
 }
-// Float from day `from` to day `to` measured in WORKING time of the activity's own calendar (P6 / Spider Project).
+// Float from day `from` to day `to` measured in WORKING time of the activity's own calendar (P6 / SPDM Layout).
 // The grid keeps early starts unsnapped (a successor of a Friday finish has ES = Saturday while it really starts
 // Monday), so a plain `to - from` counts the weekend as float; counting working days does not.
 function floatWd(cal, from, to) { return wdAt(cal, to) - wdAt(cal, from); }
@@ -1793,7 +1793,7 @@ export function scheduleCSV(project, cpm, leveled) {
 export const milestoneKind = (a) => (a.dur > 0 ? null
   : a.msKind || ((a.preds || []).length ? 'finish' : 'start'));
 
-// Primavera P6 .xer (tab-separated). Project day 0 is mapped onto opts.start
+// Classic Layout .xer (tab-separated). Project day 0 is mapped onto opts.start
 // (ISO date or Date; default: today). opts.hoursPerDay (default 8) sets
 // day_hr_cnt and the hour scale of every duration/lag/qty; opts.cpm supplies
 // late dates + total float; activity.wbs paths ('A / B / C') become a PROJWBS

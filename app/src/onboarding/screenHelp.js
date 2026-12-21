@@ -24,7 +24,7 @@ const SCREEN_HELP = {
     tourId: 'activities',
   },
   F16: {
-    summary: 'Import schedules from Primavera P6 (.xer / .xml), MS Project (.xml), Spider Project, or Excel (.xlsx / .csv) with preview and mapping.',
+    summary: 'Import schedules from Classic Layout (.xer / .xml), MS Project (.xml), SPDM Layout, or Excel (.xlsx / .csv) with preview and mapping.',
     p6: 'P6: File > Import (XER / P6 XML)',
     actions: [
       'Drop or choose an .xer, .xml, .slv, or .xlsx schedule file',
@@ -94,7 +94,7 @@ const SCREEN_HELP = {
     p6: 'P6: Home / Welcome Workspace',
     actions: [
       'Open a clean-room demo or import an XER / MPP / XML file',
-      'Switch between Simple, Modern, and Classic P6 modes',
+      'Switch between Simple, Modern, and Classic Layout modes',
       'Jump straight into Gantt, Health Check, or Weekly Progress',
     ],
     guide: 'getting-started',

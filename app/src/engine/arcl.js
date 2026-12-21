@@ -437,8 +437,8 @@ export const REFERENCES = {
   j120512: [
     { tool: 'CPM (no resources)', mk: 92, kind: 'lower bound', src: 'PSPLIB MPM time' },
     { tool: 'Microsoft Project', mk: 286, kind: 'derived', src: '227 × 1.26 — published +26% avg vs Planlab (aggregate, not per-instance)' },
-    { tool: 'Primavera P6 leveling', mk: 275, kind: 'derived', src: '227 × 1.21 — published +21% avg vs Planlab (aggregate, not per-instance)' },
-    { tool: 'Spider Project RSC', mk: 247, kind: 'derived', src: '227 × 1.09 — published +9% avg vs Planlab (aggregate, not per-instance)' },
+    { tool: 'Classic Layout leveling', mk: 275, kind: 'derived', src: '227 × 1.21 — published +21% avg vs Planlab (aggregate, not per-instance)' },
+    { tool: 'SPDM Layout RSC', mk: 247, kind: 'derived', src: '227 × 1.09 — published +9% avg vs Planlab (aggregate, not per-instance)' },
     { tool: 'AIRL · Planlab', mk: 227, kind: 'reported', src: 'planlab.ai benchmark — thesis reference result' },
   ],
   j30: [
@@ -449,8 +449,8 @@ export const REFERENCES = {
   mfg: [{ tool: 'ARCL (thesis)', mk: 37, kind: 'reference', src: REF_NOTE }],
   aggregate: [
     { tool: 'Microsoft Project', pct: '+25.6%', src: 'avg vs Planlab across PSPLIB sets' },
-    { tool: 'Primavera P6', pct: '+21.1%', src: 'avg vs Planlab across PSPLIB sets' },
-    { tool: 'Spider Project', pct: '+9.3%', src: 'avg vs Planlab across PSPLIB sets' },
+    { tool: 'Classic Layout', pct: '+21.1%', src: 'avg vs Planlab across PSPLIB sets' },
+    { tool: 'SPDM Layout', pct: '+9.3%', src: 'avg vs Planlab across PSPLIB sets' },
   ],
 };
 

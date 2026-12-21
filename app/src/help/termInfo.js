@@ -97,8 +97,8 @@ export const TERM_INFO = {
   },
   p6_date_check: {
     title: 'P6 Date Check (Parity)',
-    meaning: 'Compares Solvarium’s calculated early/late dates and float against Primavera P6 dates stored in an imported XER/XML file.',
-    glossary: 'Primavera P6',
+    meaning: 'Compares Solvarium’s calculated early/late dates and float against Classic Layout dates stored in an imported XER/XML file.',
+    glossary: 'Classic Layout',
     guideId: 'import-p6-msp-spider',
   },
   'working days': {

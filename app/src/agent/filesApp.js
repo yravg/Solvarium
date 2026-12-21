@@ -73,7 +73,7 @@ export async function exportReply(app, msg, f) {
   try { r = await roundTrip(app, f); } catch (e) { r = { state: 'unreadable', error: (e && e.message) || String(e), rows: [], file: f.rev + '.xer', format: 'P6 .xer', ok: false, errors: [], warnings: [] }; }
   const act = app.projActive ? app.projActive() : null, how = act ? 'Accept opens the Export to P6 dialog on this version (the same check, then Download).' : 'Accept downloads the .xer.';
   const tail = exportTail(msg, r);
-  if (!r) return reply(`Proposal: export **${f.rev}** to Primavera P6 (.xer). Accept opens the Export to P6 dialog, which checks the version (strict DCMA 14) before you download it. Nothing is written before that.` + tail, {
+  if (!r) return reply(`Proposal: export **${f.rev}** to Classic Layout (.xer). Accept opens the Export to P6 dialog, which checks the version (strict DCMA 14) before you download it. Nothing is written before that.` + tail, {
     proposal: proposal({ kind: 'export_xer' }, 'Export to P6 (.xer)', 'export', '—', f.rev + '.xer') });
   const body = roundTripText(r) + '\n\n' + src('round trip through io/xer.js and io/xerExport.js roundTripCheck', f);
   if (!r.ok) return reply(body + tail + '\n\nFix what cannot be written first, then ask again. Nothing was exported.', { warn: true });

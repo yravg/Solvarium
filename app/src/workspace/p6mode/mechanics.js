@@ -7,7 +7,7 @@ import { bestEffort } from '../../util/safe.js';
 // Rows with no P6 id get a stable action key from their caption path ('Menu>Parent>Caption').
 const TOOLBAR_CAP = { 'Check Schedule': 'Schedule Check' }; // the bar is captioned differently in View > Toolbars
 export const ALIAS = {
-  'Help>About Primavera P6 Professional': 'mnuHelpAbout',
+  'Help>About Classic Layout Professional': 'mnuHelpAbout',
   'View>Reset the Toolbars': 'p6ResetToolbars',
   'View>Lock the Toolbars': 'p6LockToolbars',
   'View>Toolbars>Customize...': 'p6ToolbarsCustomize',

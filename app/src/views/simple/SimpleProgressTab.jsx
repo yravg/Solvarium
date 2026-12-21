@@ -283,7 +283,7 @@ export default function SimpleProgressTab({
               type="button"
               className="smw-btn sm"
               data-testid="f218-open-f34"
-              title="Open Primavera P6 Update Progress, Apply Actuals & Performance Input (F34)"
+              title="Open Classic Layout Update Progress, Apply Actuals & Performance Input (F34)"
               onClick={() => app && app.wsOpen && app.wsOpen('F34', { tab: 'p6' })}
             >
               P6 Update Progress (F34)

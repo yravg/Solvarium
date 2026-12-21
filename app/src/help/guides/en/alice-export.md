@@ -9,7 +9,7 @@ On **Projects**, set **Demo project** to **Riverside Depot 30** and press **Open
 
 ## Export {#steps}
 1. Open **Plan**, then **File**, then **Export**.
-2. Choose **Primavera P6 .xer** or **MS Project XML (.xml)**.
+2. Choose **Classic Layout .xer** or **MS Project XML (.xml)**.
 3. In the dialog, press **Download .xer** or **Download .xml**.
 4. For every format and the fidelity report, choose **Export dialog: every format, fidelity report…** from the same menu. The window lists **Primavera XER** and **MS Project XML**, and the button reads **Export .xer** or **Export .xml**.
 

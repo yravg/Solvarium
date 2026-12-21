@@ -1,4 +1,4 @@
-// Lossless Primavera P6 layout payload (.plf / VIEWPROP.view_data).
+// Lossless Classic Layout payload (.plf / VIEWPROP.view_data).
 // Port of the read-only spec parser plf_parse.py: paren nodes and TSLD XML,
 // byte-identical write, cp1252 or UTF-8, one trailing CRLF, optional trailing NUL.
 // Each token keeps its source spelling (so \A9 stays \A9 until that value is set).

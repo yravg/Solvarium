@@ -1,4 +1,4 @@
-// Primavera P6 XML (APIBusinessObjects) import (F04).
+// Classic Layout XML (APIBusinessObjects) import (F04).
 //
 //   parseXML(text)             -> { name, attrs, kids, text } tree (small, dependency-free)
 //   p6xmlToTables(text)        -> { px: { header, tables }, unmapped: [..] }   XER-shaped tables

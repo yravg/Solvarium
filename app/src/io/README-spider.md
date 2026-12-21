@@ -1,6 +1,6 @@
-# Spider Project JSON ↔ AIRL engine (`src/io/spider.js`)
+# SPDM Layout JSON ↔ AIRL engine (`src/io/spider.js`)
 
-Import/export for Spider Project's *ProjTabJSONExport* files. Test: `npm run test:spider`
+Import/export for SPDM Layout's *ProjTabJSONExport* files. Test: `npm run test:spider`
 (reads read-only fixtures outside the repo; missing files are skipped).
 
 ## What the real files look like (verified on 12 exports, Jun–Aug 2025)

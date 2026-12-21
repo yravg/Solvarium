@@ -1,4 +1,4 @@
-// Primavera P6 .xer import / export for the AIRL scheduling engine.
+// Classic Layout .xer import / export for the AIRL scheduling engine.
 //
 //   parseXER(text)                 -> { header, tables }          generic, lossless
 //   xerToProject(textOrParsed, o)  -> { project, meta }           engine project model
@@ -87,7 +87,7 @@ function xerDiagnosticsFallback(text) {
   }
   const diags = [];
   const hasTbl = (n) => tables.some(t => t.name === n);
-  if (!hasEnd) diags.push({ severity: 'warning', code: 'XER_MISSING_END_MARKER', table: null, rowIndex: null, message: 'XER file is missing the trailing %E end marker (file may be truncated).', repairable: true, suggestion: 'Re-export the schedule from Primavera P6 (File -> Export -> Primavera PM XER) and confirm the export completes.' });
+  if (!hasEnd) diags.push({ severity: 'warning', code: 'XER_MISSING_END_MARKER', table: null, rowIndex: null, message: 'XER file is missing the trailing %E end marker (file may be truncated).', repairable: true, suggestion: 'Re-export the schedule from Classic Layout (File -> Export -> Primavera PM XER) and confirm the export completes.' });
   if (!hasTbl('CALENDAR')) diags.push({ severity: 'warning', code: 'XER_MISSING_CALENDAR_TABLE', table: 'CALENDAR', rowIndex: null, message: 'XER file has no CALENDAR table; a default 5-day 8h/day calendar will be assumed.', repairable: false, suggestion: 'Review and assign project calendars in Calendars (F05) after import, or re-export with calendars included.' });
   for (const t of tables) {
     if (!KNOWN_XER_TABLES_JS.has(t.name)) {

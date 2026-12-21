@@ -8,9 +8,9 @@ import './glossary-drawer.css';
 
 const TOOL_FILTERS = [
   { id: 'all', label: 'All tools' },
-  { id: 'p6', label: 'Primavera P6' },
+  { id: 'p6', label: 'Classic Layout' },
   { id: 'msp', label: 'MS Project' },
-  { id: 'spider', label: 'Spider Project' },
+  { id: 'spider', label: 'SPDM Layout' },
 ];
 
 function defaultToolFromRole() {

@@ -1,4 +1,4 @@
-// F27 Glossary: the 30 terms a planner meets coming from Spider, with the Primavera P6 and MS Project word, SchedMate's own name and payload field, how sure the mapping is
+// F27 Glossary: the 30 terms a planner meets coming from Spider, with the Classic Layout and MS Project word, SchedMate's own name and payload field, how sure the mapping is
 // (evidence DOC documented / INF inferred / RUN measured, from the Spider PRD) and whether SchedMate has it yet. Pure data and helpers; the words that explain each row are
 // i18n keys ws.f27.n_<id> (English + Indonesian). Locked terms (Data Date, TF, WBS, LOE, FS ...) come from i18n/glossary.js and stay English in every locale.
 import { GLOSSARY } from '../../i18n/glossary.js';
@@ -100,7 +100,7 @@ export function constraintExamples(project, cpm) {
 export function glossaryMarkdown(rows = TERMS) {
   const cell = (x) => (x == null || x === '' ? '-' : String(x).replace(/\|/g, '/'));
   const c = counts(rows);
-  return ['# Glossary: Spider, Primavera P6, MS Project and Solvarium', '', `${c.all} terms: ${c.built} built, ${c.partial} partial, ${c.na} not available.`, '',
+  return ['# Glossary: Spider, Classic Layout, MS Project and Solvarium', '', `${c.all} terms: ${c.built} built, ${c.partial} partial, ${c.na} not available.`, '',
     '| Spider term | P6 | MSP | Solvarium | Payload field | Evidence | Status |', '|---|---|---|---|---|---|---|',
     ...rows.map(r => '| ' + [r.spider, r.p6, r.msp, r.sm || 'not available', r.field, r.ev, r.status === 'na' ? 'not available ' + r.story : r.status].map(cell).join(' | ') + ' |')].join('\n');
 }

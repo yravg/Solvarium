@@ -182,7 +182,7 @@ input[type="text"], input[type="search"], input[type="number"], input[type="date
 .fb-it:disabled { opacity: .45; }
 .fb-it kbd { flex: none; font: 400 11px/16px var(--font-sans); color: var(--muted); }
 
-/* Status bar: segmented cells as Primavera P6, the schedule readouts among them */
+/* Status bar: segmented cells as Classic Layout, the schedule readouts among them */
 .ws-status { gap: 0; padding: 0; }
 .ws-status .it { height: 100%; padding: 0 10px; border-right: 1px solid var(--line); }
 .ws-status > .sp + .it, .ws-status .xtra .it { border-right: 0; }

@@ -1,4 +1,4 @@
-// Primavera P6 XML (APIBusinessObjects) export (F03): the inverse of p6xml.js's p6xmlToTables.
+// Classic Layout XML (APIBusinessObjects) export (F03): the inverse of p6xml.js's p6xmlToTables.
 //
 //   writeP6XML(px)   px = { header, tables } (XER-shaped, from parseXER or p6xmlToTables) -> XML text
 //

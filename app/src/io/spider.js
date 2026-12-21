@@ -1,4 +1,4 @@
-// Spider Project JSON (ProjTabJSONExport) import / export for the AIRL engine.
+// SPDM Layout JSON (ProjTabJSONExport) import / export for the AIRL engine.
 //
 // Import:  spiderToProject(textOrObj, opts) -> { project, meta }
 // Export:  projectToSpiderJSON(project, res, opts) -> string

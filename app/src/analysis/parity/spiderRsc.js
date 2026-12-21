@@ -1,4 +1,4 @@
-// Spider Project resource-constrained scheduling (RSC "Advance") on the minute CPM.
+// SPDM Layout resource-constrained scheduling (RSC "Advance") on the minute CPM.
 //
 //   readSpiderResourceModel(spiderJson)          -> { resources, skills, demands, prior, alap }   what the levelling needs besides the net
 //   solveSpiderRsc(net, model, opts)             -> { ok, S, F, LS, LF, TF, start, finish, delay, assigned, links, order, priority, ... }

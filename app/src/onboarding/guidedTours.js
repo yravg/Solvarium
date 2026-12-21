@@ -22,10 +22,10 @@ export const GUIDED_TOURS = [
       },
       {
         id: 'home-mode',
-        title: 'Choose Simple, Modern, or Classic P6',
-        body: 'Toggle between Simple mode for quick updates and Full mode for complete CPM, WBS, resource levelling, and Classic P6 layouts.',
+        title: 'Choose Simple, Modern, or Classic Layout',
+        body: 'Toggle between Simple mode for quick updates and Full mode for complete CPM, WBS, resource levelling, and Classic Layout.',
         notes: {
-          p6: 'P6 equivalent: Classic P6 mode mirrors P6 menus, F9 Schedule, and bottom activity details.',
+          p6: 'P6 equivalent: Classic Layout mode mirrors P6 menus, F9 Schedule, and bottom activity details.',
           msp: 'MS Project equivalent: Simple mode feels like a streamlined Gantt workspace.',
           spider: 'Spider equivalent: Full mode exposes all Spider tables, crews, and scenarios.',
           new: 'Simple mode hides advanced buttons so you can focus on core tasks.',

@@ -50,7 +50,7 @@ export const SUITE_META = Object.freeze({
     id: 'xer',
     name: 'XER/P6 Import Parse',
     short: 'XER Parse',
-    description: 'Primavera P6 XER text parsing into normalized Solvarium project structures.',
+    description: 'Classic Layout XER text parsing into normalized Solvarium project structures.',
     cases: [
       { id: 'xer-100', label: 'XER 100 tasks', fixture: 'sample-100.xer', n: 100, seed: 9101 },
       { id: 'xer-500', label: 'XER 500 tasks', fixture: 'sample-500.xer', n: 500, seed: 9501 },

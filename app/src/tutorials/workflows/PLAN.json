@@ -589,7 +589,7 @@
     "tier": "Last 25",
     "title": "Round-trip check before handing a file back to P6",
     "persona": "planning engineer",
-    "summary": "Execute XER pre-export fidelity check to guarantee exact round-trip parity with Primavera P6.",
+    "summary": "Execute XER pre-export fidelity check to guarantee exact round-trip parity with Classic Layout.",
     "project": "construction",
     "files": [],
     "prompt": "run the round-trip check before I hand the file back to P6",

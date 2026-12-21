@@ -155,7 +155,7 @@ export const ganttViewActions = {
       const chartW = Math.max(Math.ceil(win * ppd) + 170, Math.max(0, st.gtViewW || 0));
       const tierWin = ppd > 0 ? Math.max(win, Math.ceil(chartW / ppd)) : win;
       // Spider-style split: the table pane has its own width (gantt.paneW, dragged on the divider) and scrolls its columns (gantt.tableX) apart from the chart
-      // Activity view: two table panes side by side (ID, Activity, Code | the rest), each with its own width and scroll, as in Spider Project
+      // Activity view: two table panes side by side (ID, Activity, Code | the rest), each with its own width and scroll, as in SPDM Layout
       const two = view === 'act' && !matx && !layOn;
       const leftCols = two ? eW.id + eW.name + eW.code : 0, rightCols = tableW - leftCols;
       const defCap = st.gtHostW >= 720 ? Math.max(300, Math.round(st.gtHostW * 0.40)) : 0;

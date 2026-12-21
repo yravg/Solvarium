@@ -474,7 +474,7 @@
     "tier": "Top 50",
     "title": "Send the statused update back to P6",
     "persona": "planning engineer (client database is P6)",
-    "summary": "Export statused update to Primavera P6 XER format after pre-export verification.",
+    "summary": "Export statused update to Classic Layout XER format after pre-export verification.",
     "project": "construction",
     "files": [],
     "prompt": "send this update back to P6",

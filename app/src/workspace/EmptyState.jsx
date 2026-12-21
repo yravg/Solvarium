@@ -15,7 +15,7 @@ export const ES_COPY = {
   },
   gantt: {
     title: 'No schedule bars to display',
-    body: 'Load a sample schedule or import a Primavera P6 (.xer), MS Project (.xml), or Excel file to see bars and critical path.',
+    body: 'Load a sample schedule or import a Classic Layout (.xer), MS Project (.xml), or Excel file to see bars and critical path.',
     labels: { demo: 'Open MeuPredio demo', import: 'Import XER / MPP / XML' },
   },
   progress: {

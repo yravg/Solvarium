@@ -9,7 +9,7 @@
 const COMMON = {
   baselineName: 'Baseline programme (Level 3)', baselineLevel: 3, baselineDueDays: 60, ownerReviewDays: 14, updateInterval: 'monthly',
   dataDateRule: 'month end', floatOwner: 'silent', progressMethod: 'weighted physical % by discipline', recoveryTriggerDays: 14,
-  software: 'Primavera P6', nativeFormat: 'xer',
+  software: 'Classic Layout', nativeFormat: 'xer',
 };
 // overrides per profile; an overridden key and floatOwner (always recorded per contract) are tagged form-specific
 const PROFILES = {

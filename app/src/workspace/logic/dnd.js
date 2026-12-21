@@ -12,10 +12,10 @@ export const FORMATS = {
   YRM: 'Milestonium schedule (.yrm)',
   XLSX: 'Excel workbook (.xlsx / .xlsm)',
   CSV: 'CSV table (.csv)',
-  XER: 'Primavera P6 XER',
-  P6XML: 'Primavera P6 XML',
+  XER: 'Classic Layout XER',
+  P6XML: 'Classic Layout XML',
   MSPXML: 'Microsoft Project XML',
-  SPJ: 'Spider Project JSON',
+  SPJ: 'SPDM Layout JSON',
   SM: 'PSPLIB .sm',
 };
 export function detectFormat(name, head) {
