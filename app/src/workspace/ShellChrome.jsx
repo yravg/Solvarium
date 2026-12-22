@@ -164,10 +164,10 @@ function ViewMenu({ app, v, anchor }) {
 }
 
 // Header Layout menu (U02): "Layout: <name>" chip -> saved layouts, role presets, Save current (Ctrl+Alt+S), Save as new, Reset, Restore the last auto-save.
-function LayoutMenu({ app, anchor }) {
+function LayoutMenu({ app, anchor, compact }) {
   const [pos, setPos] = useState(null), [name, setName] = useState(''), impRef = useRef(null);
   const sync = useLayoutSync();
-  useLayoutEffect(() => { const r = anchor.current && anchor.current.getBoundingClientRect(); if (r) setPos({ left: Math.min(r.left, window.innerWidth - 330), top: r.bottom + 6 }); }, []);
+  useLayoutEffect(() => { const r = anchor.current && anchor.current.getBoundingClientRect(); if (r) setPos({ left: Math.max(compact ? 8 : -Infinity, Math.min(r.left, window.innerWidth - 330)), top: r.bottom + 6 }); }, []);
   if (!pos) return null;
   const close = () => app.setState({ menu: null });
   const layouts = app.wsLayouts(), cur = app.wsLayoutName(), auto = app.wsAutoInfo(), prev = app.wsLastAuto(), role = app.wsRole(), mine = presetForRole(role);
@@ -204,7 +204,7 @@ function LayoutMenu({ app, anchor }) {
   );
   const saveNew = () => { const n = name.trim(); if (!n) return; if (app.wsSaveLayout(n)) { app.wsToast(tr('ws.lay.saved', { name: n })); setName(''); close(); } };
   return createPortal(
-    <div className="export-menu ws-layoutmenu" role="menu" data-testid="ws-layout-menu" style={{ position: 'fixed', left: pos.left, top: pos.top, right: 'auto', zIndex: 95, width: 320 }}>
+    <div className={'export-menu ws-layoutmenu' + (compact ? ' ws-deck-pop' : '')} role="menu" data-testid="ws-layout-menu" style={{ position: 'fixed', left: pos.left, top: pos.top, right: 'auto', zIndex: 95, width: 320 }}>
       <div className="menu-hd">{tr('ws.lay.g_hd')}</div>
       {gRow('auto', tr('ws.lay.g_auto'), !gl, () => gApply(''))}
       {gRow('planner', tr('ws.lay.g_planner'), gl === 'b:planner', () => gApply('b:planner'))}
@@ -251,7 +251,7 @@ function LayoutMenu({ app, anchor }) {
 }
 
 // The "Layout: <name>" chip (U02), shown in the menu bar row.
-export function LayoutChip({ app }) {
+export function LayoutChip({ app, compact }) {
   const lanchor = useRef(null), lopen = app.state.menu === 'ws-layout';
   const sync = useLayoutSync();
   const scopeTag = sync.scope === 'account' ? 'Account' : 'Browser';
@@ -264,7 +264,7 @@ export function LayoutChip({ app }) {
         onClick={() => app.setState(s => ({ menu: s.menu === 'ws-layout' ? null : 'ws-layout', exportOpen: false, twOpen: false }))}>
         <G n="views" s={14} />
       </button>
-      {lopen ? <LayoutMenu app={app} anchor={lanchor} /> : null}
+      {lopen ? <LayoutMenu app={app} anchor={lanchor} compact={compact} /> : null}
     </>
   );
 }

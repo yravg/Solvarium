@@ -35,6 +35,7 @@ import SimpleSwitch from '../workspace/shell/SimpleSwitch.jsx';
 import UiModeToggle from '../workspace/shell/UiModeToggle.jsx';
 import { WhatsNewHeaderButton } from './WhatsNewHeaderButton.jsx';
 import { useRibbonPref } from '../workspace/logic/ribbonPref.js';
+import { getUiMode, subscribeUiMode } from '../workspace/logic/uiMode.js';
 import { FavTabStar } from '../workspace/shell/Favs.jsx';
 import { ToastStack } from '../workspace/shell/ActivityCentre.jsx';
 import { usePanels } from '../workspace/shell/adapter.js';
@@ -413,6 +414,13 @@ function GroupedHeader({ v, pv, app, ro, tabMap, width, narrow, hideAi, hideExpo
     return next;
   });
   const deckOn = deckApplies(width);
+  const compactDeck = React.useSyncExternalStore(subscribeUiMode, getUiMode, () => 'old') === 'new';
+  const deck = <>
+    {deckOn ? <WsDeckToggle collapsed={deckCollapsed} onToggle={toggleDeck} /> : null}
+    {app && app.wsOpen ? <FavTabStar app={app} /> : null}
+    <RibbonMenus app={app} m={m} tabs={tabMap} />
+    <DisplayMenu app={app} tabs={tabMap} tree={tree} compact={compactDeck} />
+  </>;
   // Project tree mode: the tree is the U13 window; it opens with the mode and again each time the switch is pressed (setNavMode fires its event every time)
   React.useEffect(() => { if (!tree && app && app.wsClose) app.wsClose('U13'); }, [tree]); // back to the ribbon: the tree window goes
   const wsKey = app && app.wsProjectKey ? app.wsProjectKey() : ''; // each project brings its own saved layout (WindowHost loads it), so open the tree after that
@@ -495,18 +503,16 @@ function GroupedHeader({ v, pv, app, ro, tabMap, width, narrow, hideAi, hideExpo
         {BarComp ? (
           <div className="gt-barwrap">
             <React.Suspense fallback={null}><BarComp app={app} v={v} tabs={tabMap} m={m} /></React.Suspense>
+            {compactDeck && deckOn ? <div className="gt-tabs ws-compact-deck ws-menubar-deck" data-testid="workspace-controls" data-ws-deck-collapsed={deckCollapsed ? '1' : undefined}>{deck}</div> : null}
             <ChromeToggles where="tabs" />
           </div>
         ) : (
-          <div className="gt-tabs" data-nav="groups" data-ws-deck-collapsed={deckOn && deckCollapsed ? '1' : undefined}>
+          <div className={'gt-tabs' + (compactDeck ? ' ws-compact-deck' : '')} data-nav="groups" data-ws-deck-collapsed={deckOn && deckCollapsed ? '1' : undefined}>
           <HeaderButtons app={app} v={v} />
           {tree ? null : <FileTab app={app} m={m} tabs={tabMap} />}
           {tree ? null : <GroupTabs app={app} v={v} tabs={tabMap} />}
           <div className="spacer" />
-          {deckOn ? <WsDeckToggle collapsed={deckCollapsed} onToggle={toggleDeck} /> : null}
-          {app && app.wsOpen ? <FavTabStar app={app} /> : null}
-          <RibbonMenus app={app} m={m} tabs={tabMap} />
-          <DisplayMenu app={app} m={m} tabs={tabMap} tree={tree} />
+          {deck}
           {tree ? null : <RibbonFold />}
           <ChromeToggles where="tabs" />
         </div>

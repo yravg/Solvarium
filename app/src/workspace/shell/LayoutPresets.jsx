@@ -48,7 +48,7 @@ function remember() {
   return { nav: P.get('nav'), bottom: P.get('bottom'), insp: P.get('insp'), ribbon: readRibbon(), tab: null };
 }
 
-export default function LayoutPresets({ app, tabs }) {
+export default function LayoutPresets({ app, tabs, compact }) {
   const [cur, setCur] = React.useState(() => { try { const v = sessionStorage.getItem(KEY); return v && v !== 'presenting' ? v : 'today'; } catch (e) { return 'today'; } }); // the pill always names a layout: Today until another is picked (a reload ends Presenting: Esc needs the saved panels)
   const [open, setOpen] = React.useState(null); // { x, y } or null
   const [custom, setCustom] = React.useState(() => readCustom(store()));
@@ -319,20 +319,42 @@ export default function LayoutPresets({ app, tabs }) {
     for (const c of row.children) ro.observe(c); // the row box stays 100% wide, so a wider group tab only shows up on the child
     return () => { ro.disconnect(); cancelAnimationFrame(raf); };
   }, [curName, layWord]);
+  const menuPos = (r) => ({ x: compact ? Math.max(8, Math.min(r.right - 280, window.innerWidth - 288)) : r.left, y: r.bottom + 4 });
+  const selectMenu = (e) => {
+    if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); close(); btn.current?.focus(); return; }
+    if (e.target.matches('input') || !['ArrowUp', 'ArrowDown', 'Home', 'End'].includes(e.key)) return;
+    const rows = [...menu.current.querySelectorAll('button:not([disabled]), summary')].filter(el => el.getClientRects().length);
+    if (!rows.length) return;
+    const index = rows.indexOf(e.target);
+    const nextIndex = e.key === 'Home' ? 0 : e.key === 'End' ? rows.length - 1 : index < 0 ? 0 : (index + rows.length + (e.key === 'ArrowDown' ? 1 : -1)) % rows.length;
+    e.preventDefault(); e.stopPropagation(); rows[nextIndex].focus();
+  };
+  React.useLayoutEffect(() => {
+    if (compact && open) (menu.current?.querySelector('[aria-checked="true"]') || menu.current)?.focus();
+  }, [compact, open]);
   const order = [...LAYOUTS.map(p => p.id), ...custom.map(t => t.id)];
   const next = () => requestOpen(order[(order.indexOf(cur) + 1) % order.length]);
-  const row = (id, label, tip) => <button type="button" role="menuitem" className={'export-item' + (cur === id ? ' on' : '')} data-testid={(LAYOUTS.some(p => p.id === id) ? 'hdr-preset-' : 'hdr-layout-') + id} title={tip} onClick={() => requestOpen(id)}>{label}</button>;
+  const row = (id, label, tip) => <button type="button" role={compact ? 'menuitemradio' : 'menuitem'} aria-checked={compact ? cur === id : undefined} className={'export-item' + (cur === id ? ' on' : '')} data-testid={(LAYOUTS.some(p => p.id === id) ? 'hdr-preset-' : 'hdr-layout-') + id} title={tip} onClick={() => { requestOpen(id); if (compact) btn.current?.focus(); }}><span className="lay-label">{label}</span>{compact && cur === id ? <G n="check" s={14} /> : null}</button>;
+  const presets = LAYOUTS.map(p => <React.Fragment key={p.id}>{row(p.id, layLabel(p), layLabel(p, true))}</React.Fragment>);
+  const plfTools = <>
+    <div className="lay-note" data-testid="hdr-layout-howto">{tr('ws.p6bp11.howto')}</div>
+    <button type="button" role="menuitem" className="export-item" data-testid="hdr-layout-import" onClick={() => openPlf('import')}>{tr('ws.p6bp10.import')}</button>
+    <button type="button" role="menuitem" className="export-item" data-testid="hdr-layout-export" onClick={() => openPlf('export')}>{tr('ws.p6bp11.export')}</button>
+    <button type="button" role="menuitem" className="export-item" data-testid="hdr-layout-sample" onClick={() => openPlf('sample')}>{tr('ws.p6bp11.sample')}</button>
+    <button type="button" role="menuitem" className="export-item" data-testid="hdr-layout-save-as" onClick={() => setForm({ id: '', name: curName || '', error: '' })}>{tr('ws.p6bp11.save_as')}</button>
+  </>;
   return (
-    <div className="hdr-layouts" ref={box} role="group" aria-label={tr('ws.v3q.layouts')} data-testid="hdr-layouts">
+    <div className={'hdr-layouts' + (compact ? ' lay-compact' : '')} ref={box} role="group" aria-label={tr('ws.v3q.layouts')} data-testid="hdr-layouts">
       <input ref={fileRef} type="file" accept=".plf" hidden data-testid="hdr-layout-import-file" aria-label={tr('ws.p6bp10.import')} onChange={onFile} />
-      <span className="lay-word" data-testid="hdr-layout-word">{layWord}</span>
-      <button type="button" className="lay-cur" data-testid="hdr-layouts-next" title={tr('ws.v3q.lay_next')} onClick={next}>{curName || tr('ws.v3q.lay_none')}</button>
-      <button type="button" ref={btn} className="lay-one" data-testid="hdr-layouts-open" aria-haspopup="menu" aria-expanded={open ? 'true' : 'false'} title={tr('ws.v3q.layouts') + (curName ? ' · ' + curName : '')} aria-label={tr('ws.v3q.layouts')} onClick={() => { if (open) { close(); return; } const r = btn.current.parentNode.getBoundingClientRect(); setOpen({ x: r.left, y: r.bottom + 4 }); }}><G n="chevd" s={12} /></button>
+      {compact ? null : <><span className="lay-word" data-testid="hdr-layout-word">{layWord}</span>
+      <button type="button" className="lay-cur" data-testid="hdr-layouts-next" title={tr('ws.v3q.lay_next')} onClick={next}>{curName || tr('ws.v3q.lay_none')}</button></>}
+      <button type="button" ref={btn} className="lay-one" data-testid="hdr-layouts-open" aria-haspopup="menu" aria-expanded={open ? 'true' : 'false'} title={tr('ws.v3q.layouts') + (curName ? ' · ' + curName : '')} aria-label={tr('ws.v3q.layouts')} onClick={() => { if (open) { close(); return; } setOpen(menuPos(btn.current.parentNode.getBoundingClientRect())); }} onKeyDown={compact ? e => { if (e.key === 'ArrowDown') { e.preventDefault(); e.stopPropagation(); if (!open) setOpen(menuPos(btn.current.parentNode.getBoundingClientRect())); } } : undefined}>{compact ? <span className="lay-label">{curName || tr('ws.v3q.lay_none')}</span> : null}<G n="chevd" s={12} /></button>
       {open ? createPortal(
-        <div className="export-menu" role="menu" ref={menu} data-testid="hdr-layouts-menu" style={{ position: 'fixed', left: open.x, top: open.y, zIndex: 80, width: 240 }}>
+        <div className={'export-menu' + (compact ? ' ws-deck-pop' : '')} role="menu" aria-label={tr('ws.v3q.layouts')} tabIndex={compact ? -1 : undefined} onKeyDown={compact ? selectMenu : undefined} ref={menu} data-testid="hdr-layouts-menu" style={{ position: 'fixed', left: open.x, top: open.y, zIndex: compact ? 150 : 80, width: compact ? 280 : 240 }}>
           <div className="menu-hd">{tr('ws.p6bp11.open')}</div>
+          {compact ? presets : null}
           <button type="button" role="menuitem" className="export-item" data-testid="hdr-layout-open-dlg" onClick={() => { close(); setImpErr(''); setDlg(true); }}>{tr('ws.p6bp230.menu')}</button>
-          {LAYOUTS.map(p => <React.Fragment key={p.id}>{row(p.id, layLabel(p), layLabel(p, true))}</React.Fragment>)}
+          {compact ? null : LAYOUTS.map(p => <React.Fragment key={p.id}>{row(p.id, layLabel(p), layLabel(p, true))}</React.Fragment>)}
           {custom.length ? <div className="menu-hd">{tr('ws.v3q.lay_custom')}</div> : null}
           {custom.map(t => (
             <div key={t.id} className="lay-row">
@@ -350,12 +372,7 @@ export default function LayoutPresets({ app, tabs }) {
               {form.error ? <div className="lay-err" role="alert" data-testid="hdr-layout-error">{tr('ws.v3q.lay_err_' + form.error)}</div> : null}
             </form>
           ) : <button type="button" role="menuitem" className="export-item" data-testid="hdr-layout-save" onClick={() => setForm({ id: '', name: '', error: '' })}>{tr('ws.v3q.lay_save')}</button>}
-          <div className="menu-hd" data-testid="hdr-layout-plf">{tr('ws.p6bp11.plf_hd')} <HelpDot to="p6-layout#where" /></div>
-          <div className="lay-note" data-testid="hdr-layout-howto">{tr('ws.p6bp11.howto')}</div>
-          <button type="button" role="menuitem" className="export-item" data-testid="hdr-layout-import" onClick={() => openPlf('import')}>{tr('ws.p6bp10.import')}</button>
-          <button type="button" role="menuitem" className="export-item" data-testid="hdr-layout-export" onClick={() => openPlf('export')}>{tr('ws.p6bp11.export')}</button>
-          <button type="button" role="menuitem" className="export-item" data-testid="hdr-layout-sample" onClick={() => openPlf('sample')}>{tr('ws.p6bp11.sample')}</button>
-          <button type="button" role="menuitem" className="export-item" data-testid="hdr-layout-save-as" onClick={() => setForm({ id: '', name: curName || '', error: '' })}>{tr('ws.p6bp11.save_as')}</button>
+          {compact ? <details className="lay-advanced" data-testid="hdr-layout-plf"><summary>{tr('ws.p6bp11.plf_hd')}</summary>{plfTools}</details> : <><div className="menu-hd" data-testid="hdr-layout-plf">{tr('ws.p6bp11.plf_hd')} <HelpDot to="p6-layout#where" /></div>{plfTools}</>}
           {impErr ? <div className="lay-err" role="alert" data-testid="hdr-layout-import-error">{tr('ws.p6bp10.import_' + impErr)}</div> : null}
         </div>, document.body) : null}
       {dlg ? <React.Suspense fallback={null}><OpenLayout app={app} cur={cur} custom={custom} presets={LAYOUTS.filter(p => !p.p6).map(p => ({ id: p.id, name: layLabel(p) }))} request={requestOpen}

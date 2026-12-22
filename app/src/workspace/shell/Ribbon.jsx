@@ -183,12 +183,12 @@ export function RibbonFold() {
 
 // The seldom-changed, per-browser settings of the tab row, inline: navigation (icons), toolbar style, the working layouts pill with the window
 // layout chip on its right, the sliders button that opens the Layout popover directly, and Controls.
-export function DisplayMenu({ app, tabs, tree }) {
+export function DisplayMenu({ app, tabs, tree, compact }) {
   return (
     <div className="hdr-display">
       <NavSeg />
       {tree ? null : <RibbonStyle />}
-      {app && app.wsOpen ? <><LayoutPresets app={app} tabs={tabs} /><LayoutChip app={app} /></> : null}
+      {app && app.wsOpen ? <><LayoutPresets app={app} tabs={tabs} compact={compact} /><LayoutChip app={app} compact={compact} /></> : null}
       <RibbonControls />
     </div>
   );

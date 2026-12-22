@@ -72,6 +72,28 @@
     box-shadow: var(--shadow-pop);
   }
 }
+@media (min-width: 600px) and (max-width: 1699px) {
+  html[data-ui-mode="new"] .gtop[data-nav="groups"] .gt-row:not([data-hdr-right-collapsed]) {
+    flex-wrap: wrap;
+    height: auto;
+    min-height: var(--h-control);
+    padding-block: 4px;
+  }
+  html[data-ui-mode="new"] .gtop[data-nav="groups"] .gt-row .hdr-right-extras {
+    position: static;
+    order: 1;
+    flex: 0 0 100%;
+    flex-wrap: wrap;
+    justify-content: flex-end;
+    max-width: none;
+    padding: 4px 0 0;
+    border: 0;
+    border-block-start: 1px solid var(--line);
+    border-radius: 0;
+    background: transparent;
+    box-shadow: none;
+  }
+}
 .gtop[data-nav="groups"] .gt-row[data-hdr-right-collapsed="1"] .hdr-right-extras {
   display: none;
 }
@@ -429,3 +451,85 @@ html[data-ws-mode="p6"] .gtop .gt-row .hdr-right-extras .hdr-help-cluster .hdr-l
   justify-content: center;
 }
 
+.ws-menubar-deck.gt-tabs {
+  flex: none;
+  align-self: stretch;
+  height: auto;
+  padding-block: 0;
+  padding-inline: 4px;
+  border: 0;
+  border-inline-start: 1px solid var(--line);
+}
+.gtop .gt-tabs.ws-compact-deck .hdr-display { gap: 4px; }
+.gtop .gt-tabs.ws-compact-deck :is(.ws-deck-toggle, .ws-favstar, .rb-menus-hide, .hdr-display .ws-hbtn) {
+  inline-size: var(--h-control);
+  min-inline-size: var(--h-control);
+  padding: 0;
+  justify-content: center;
+}
+.gtop .gt-tabs.ws-compact-deck :is(.rb-menus-btn, .rb-menus-show) { padding-inline: 6px; gap: 4px; }
+.gtop .gt-tabs.ws-compact-deck .rb-menus-btn > svg:first-child { display: none; }
+.gtop .gt-tabs.ws-compact-deck .hdr-layouts.lay-compact {
+  margin: 0;
+  border-radius: var(--radius-s);
+  max-inline-size: 124px;
+}
+.gtop .gt-tabs.ws-compact-deck .lay-compact .lay-one {
+  min-width: 0;
+  gap: 4px;
+  padding: 0 6px;
+  border-radius: var(--radius-s);
+  color: var(--text);
+}
+.lay-compact .lay-label,
+.ws-deck-pop .lay-label { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.lay-compact .lay-one svg { flex: none; }
+html[data-ui-mode="new"] body .export-menu.ws-deck-pop,
+html[data-ui-mode="new"] body :is(.wq-cm[data-testid="rb-menus-menu"], .hdr-layout-pop) {
+  box-sizing: border-box;
+  max-width: calc(100vw - 16px);
+  max-height: min(70vh, calc(100dvh - 96px));
+  overflow-y: auto;
+  padding: 6px;
+  border: 1px solid var(--line-2);
+  border-radius: var(--radius-m);
+  background: var(--panel);
+  color: var(--text);
+  box-shadow: var(--shadow-pop);
+  font: var(--fs-s)/1.35 var(--font-sans);
+  scrollbar-width: thin;
+}
+html[data-ui-mode="new"] body .export-menu.ws-deck-pop .export-item,
+html[data-ui-mode="new"] .wq-cm[data-testid="rb-menus-menu"] .wq-cm-item {
+  height: auto;
+  min-height: var(--h-control);
+  padding: 4px 8px;
+  border-radius: var(--radius-s);
+  color: var(--text);
+  font-size: var(--fs-s);
+}
+.ws-deck-pop .export-item[aria-checked] { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+html[data-ui-mode="new"] body .export-menu.ws-deck-pop .export-item[aria-checked="true"],
+html[data-ui-mode="new"] body .export-menu.ws-deck-pop .export-item:hover:not(:disabled),
+html[data-ui-mode="new"] .wq-cm[data-testid="rb-menus-menu"] .wq-cm-item:is(:hover, .at):not(.off) {
+  background: var(--accent-soft);
+  color: var(--accent-ink);
+}
+html[data-ui-mode="new"] .wq-cm[data-testid="rb-menus-menu"] .wq-cm-item :is(.ck, .ico) {
+  background: transparent;
+  border: 0;
+  color: inherit;
+}
+.ws-deck-pop .export-item[aria-checked="true"] svg { flex: none; }
+.ws-deck-pop :is(button, summary):focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; }
+.ws-deck-pop :is(.menu-hd, .lay-note, .note) { padding-inline: 8px; color: var(--muted); }
+.ws-deck-pop .menu-hd:not(:first-child) { margin-top: 4px; border-top: 1px solid var(--line); }
+.ws-deck-pop [data-testid="ws-layout-sync-status"] { background: var(--card-2); color: var(--muted); }
+.ws-deck-pop .lay-advanced { margin-top: 4px; border-top: 1px solid var(--line); }
+.ws-deck-pop .lay-advanced summary {
+  padding: 6px 8px;
+  border-radius: var(--radius-s);
+  color: var(--text);
+  cursor: pointer;
+}
+.ws-deck-pop .lay-advanced summary:hover { background: var(--card-2); }
