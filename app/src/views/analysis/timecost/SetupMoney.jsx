@@ -1,3 +1,4 @@
+import { Select } from '../../../design/ui/index.jsx';
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { solveCPM, wdBetween } from '../../../engine/engine.js';
 import { demoInputs } from '../../../analysis/timecost/demo.js';
@@ -283,10 +284,10 @@ export default function SetupMoney({ ctx, left = null }) {
               </React.Fragment>
             ))}
             <div className="tr" style={{ gridTemplateColumns: ROW }}><span>{tr('timecost.indirect_end_milestone')}</span>
-              <span><select id="tc-f-indirectEndMilestone" style={inp} aria-label={tr('timecost.indirect_end_milestone')} value={draft.indirectEndMilestone || ''} onChange={e => edit(d => { d.indirectEndMilestone = e.target.value || null; d.demo = false; return d; })}>
+              <span><Select id="tc-f-indirectEndMilestone" style={inp} aria-label={tr('timecost.indirect_end_milestone')} value={draft.indirectEndMilestone || ''} onChange={e => edit(d => { d.indirectEndMilestone = e.target.value || null; d.demo = false; return d; })}>
                 <option value="">{tr('timecost.indirect_end_milestone_2')}</option>
                 {base.project.activities.filter(a => a.dur === 0 || (draft.contract || []).some(c => c.act === a.id)).map(a => <option key={a.id} value={a.id}>{a.id} {a.name}</option>)}
-              </select></span>{tagCell(draft.indirectEndMilestone)}</div>
+              </Select></span>{tagCell(draft.indirectEndMilestone)}</div>
             <div style={{ padding: '9px 14px 4px', display: 'flex', alignItems: 'center', gap: 8 }}><span className="lbl">{tr('timecost.indirect_cost_split')}</span><div style={{ flexGrow: 1 }} />
               <input id="tc-f-tdShare" type="number" min="0" max="100" style={{ ...inp, width: 54 }} value={draft.money.tdShare == null ? '' : Math.round(draft.money.tdShare * 100)} placeholder="%" aria-label={tr('timecost.indirect_cost_split')} onChange={e => edit(d => { const v = numOrNull(e.target.value); d.money.tdShare = v == null ? null : v / 100; d.demo = false; return d; })} />
               <span className="cite">{demoVals ? tr('timecost.demo_value') : 'entered'}</span></div>
@@ -337,12 +338,12 @@ export default function SetupMoney({ ctx, left = null }) {
             <React.Fragment key={i}>
               <div className="tr" data-testid={row} style={{ gridTemplateColumns: OROW, gap: 6, borderBottom: Object.keys(b).length ? 0 : undefined }}>
                 <span><input style={f('dup')} aria-label={tr('timecost.co_col_id') + ' ' + (i + 1)} value={o.optionId} onChange={e => editOpt(i, { optionId: e.target.value.trim(), label: o.label === o.optionId ? e.target.value.trim() : o.label })} data-testid={row + '-id'} /></span>
-                <span><select style={f('act')} aria-label={tr('timecost.co_col_act') + ' ' + o.optionId} value={o.act} onChange={e => editOpt(i, { act: e.target.value })} data-testid={row + '-act'}>
+                <span><Select style={f('act')} aria-label={tr('timecost.co_col_act') + ' ' + o.optionId} value={o.act} onChange={e => editOpt(i, { act: e.target.value })} data-testid={row + '-act'}>
                   {!remaining.some(a => a.id === o.act) && <option value={o.act}>{o.act || '—'}</option>}
-                  {remaining.map(a => <option key={a.id} value={a.id}>{a.id} {a.name}</option>)}</select></span>
+                  {remaining.map(a => <option key={a.id} value={a.id}>{a.id} {a.name}</option>)}</Select></span>
                 <span><input style={inp} aria-label={tr('timecost.co_col_measure') + ' ' + o.optionId} value={o.measure || ''} onChange={e => editOpt(i, { measure: e.target.value || undefined })} data-testid={row + '-measure'} /></span>
-                <span><select style={f('mode')} aria-label={tr('timecost.co_col_mode') + ' ' + o.optionId} value={o.mode} onChange={e => editOpt(i, { mode: e.target.value })} data-testid={row + '-mode'}>
-                  <option value="LINEAR">{tr('timecost.co_mode_linear')}</option><option value="STEP">{tr('timecost.co_mode_step')}</option></select></span>
+                <span><Select style={f('mode')} aria-label={tr('timecost.co_col_mode') + ' ' + o.optionId} value={o.mode} onChange={e => editOpt(i, { mode: e.target.value })} data-testid={row + '-mode'}>
+                  <option value="LINEAR">{tr('timecost.co_mode_linear')}</option><option value="STEP">{tr('timecost.co_mode_step')}</option></Select></span>
                 <span><input style={f('days')} type="number" min="1" step="1" aria-label={tr('timecost.co_col_days') + ' ' + o.optionId} value={o.daysSaved ?? ''} onChange={e => editOpt(i, { daysSaved: numOrNull(e.target.value) })} data-testid={row + '-days'} /></span>
                 <span><input style={f('cost')} type="number" min="0" step="0.1" placeholder={'‹' + tr(step ? 'timecost.co_cost_total' : 'timecost.co_cost_day') + '›'} aria-label={tr('timecost.co_col_cost') + ' ' + o.optionId}
                   value={(step ? o.totalCost : optionSlope(o)) ?? ''} onChange={e => editOpt(i, step ? { totalCost: numOrNull(e.target.value) } : { slope: numOrNull(e.target.value) })} data-testid={row + '-cost'} /></span>
@@ -356,8 +357,8 @@ export default function SetupMoney({ ctx, left = null }) {
             </React.Fragment>);
         })}
         <div style={{ display: 'flex', alignItems: 'center', gap: 8, padding: '6px 14px 8px', borderTop: '1px solid var(--line)' }}>
-          <select style={{ ...inp, width: 240 }} aria-label={tr('timecost.co_pick')} value={newOptAct} onChange={e => setNewOptAct(e.target.value)} data-testid="tc-co-pick">
-            <option value="">{tr('timecost.co_pick')}</option>{remaining.map(a => <option key={a.id} value={a.id}>{a.id} {a.name}</option>)}</select>
+          <Select style={{ ...inp, width: 240 }} aria-label={tr('timecost.co_pick')} value={newOptAct} onChange={e => setNewOptAct(e.target.value)} data-testid="tc-co-pick">
+            <option value="">{tr('timecost.co_pick')}</option>{remaining.map(a => <option key={a.id} value={a.id}>{a.id} {a.name}</option>)}</Select>
           <button className="btn sm" type="button" disabled={!newOptAct} data-testid="tc-co-add" onClick={() => edit(d => { d.crashOptions = [...(d.crashOptions || []), newCrashOption(d, newOptAct)]; d.demo = false; return d; })}>{tr('timecost.co_add')}</button>
         </div>
         <div style={{ padding: '0 14px 8px', fontSize: 10.5, color: 'var(--muted)' }}>{tr('timecost.co_note')}</div>

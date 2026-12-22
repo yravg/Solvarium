@@ -196,7 +196,7 @@ Priority = round(100 * (0.30*F + 0.30*V + 0.20*P + 0.10*A + 0.10*(6-E)) / 5)
 - Scores (1-5): F 3, V 4, P 3, A 2, E 4
 - Priority = 62
 
-### WORK-18 A Spider Project user moving over
+### WORK-18 A SPDM Layout user moving over
 - Persona: Spider Project scheduler (resource-driven, volume lags); Frequency: per user
 - Trigger: the company standardises; Spider .sprj / TSV sets must come over without loss.
 - Inputs: .sprj, Spider TSV table sets

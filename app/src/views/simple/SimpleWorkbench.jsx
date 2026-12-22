@@ -99,8 +99,16 @@ export default function SimpleWorkbench({ app, v, pv }) {
   const [focusIds, setFocusIds] = useState([]);
   const [refsPanel, setRefsPanel] = useState(null);
   const [dragging, setDragging] = useState(false);
-  const [chatMsgs, setChatMsgs] = useState([]);
-  const [chatBusy, setChatBusy] = useState(false);
+  const chatKey = JSON.stringify([projKey, app._custom?.proj?.cutoffId, app.state.customName]);
+  const [thread, setThread] = useState(() => ({ key: chatKey, messages: [], busy: false }));
+  const chatMsgs = thread.key === chatKey ? thread.messages : [];
+  const chatBusy = thread.key === chatKey && thread.busy;
+  React.useLayoutEffect(() => {
+    setThread(t => t.key === chatKey ? t : { key: chatKey, messages: [], busy: false });
+    setRefsPanel(null);
+  }, [chatKey]);
+  const setChatMsgs = useCallback(update => setThread(t => t.key === chatKey ? { ...t, messages: update(t.messages) } : t), [chatKey]);
+  const setChatBusy = useCallback(busy => setThread(t => t.key === chatKey ? { ...t, busy } : t), [chatKey]);
   const [snapshots, setSnapshots] = useState(() => loadSnapshots(projKey));
   const [undoBanner, setUndoBanner] = useState('');
   const isBlankStub = ((app.project && app.project.activities) || []).length <= 3 && !app.project?.imported && !app.project?.spiderSource;
@@ -487,7 +495,7 @@ export default function SimpleWorkbench({ app, v, pv }) {
     } finally {
       setChatBusy(false);
     }
-  }, [app, cpm, startISO]);
+  }, [app, cpm, startISO, setChatMsgs, setChatBusy]);
 
   const handleRunCadence = useCallback(async (cadenceId) => {
     setChatBusy(true);
@@ -500,7 +508,7 @@ export default function SimpleWorkbench({ app, v, pv }) {
     } finally {
       setChatBusy(false);
     }
-  }, [app, startISO]);
+  }, [app, startISO, setChatMsgs, setChatBusy]);
 
   const handleSendQuestion = useCallback(async (q) => {
     setChatMsgs(prev => [...prev, { id: 'u_' + Date.now(), role: 'user', text: q }]);
@@ -529,7 +537,7 @@ export default function SimpleWorkbench({ app, v, pv }) {
     } finally {
       setChatBusy(false);
     }
-  }, [app, cpm, startISO]);
+  }, [app, cpm, startISO, setChatMsgs, setChatBusy]);
 
   const handleAskSkedyBridge = useCallback((playbookSlash = '/status-meeting-pack', contextNote = '') => {
     const prompt = `${playbookSlash} Project: ${projectName} · DD ${kpis.ddISO} · Finish ${kpis.finishISO}${kpis.varianceDays != null ? ` (${kpis.varianceDays > 0 ? '+' : ''}${kpis.varianceDays}d vs BL)` : ''} · Critical ${kpis.critical}/${kpis.total} · Overloads ${kpis.overloads}.${contextNote ? ' ' + contextNote : ''}`;
@@ -590,7 +598,7 @@ export default function SimpleWorkbench({ app, v, pv }) {
     }
     setChatMsgs(prev => prev.map(m => m.id === msgId ? { ...m, status: 'applied' } : m));
     bump();
-  }, [app, commitProject, bump]);
+  }, [app, commitProject, bump, setChatMsgs]);
 
   const handleForkWhatIf = useCallback((msgId, prop) => {
     const entry = forkProposalToF80Scenario(app, prop, { startISO });
@@ -604,7 +612,7 @@ export default function SimpleWorkbench({ app, v, pv }) {
     setUndoBanner('');
     showToast(L.undo);
     bump();
-  }, [app, showToast, bump]);
+  }, [app, showToast, bump, setChatMsgs]);
 
   const handleResizeStart = useCallback((e) => {
     e.preventDefault();
@@ -707,7 +715,7 @@ export default function SimpleWorkbench({ app, v, pv }) {
       ) : null}
 
       <div className="smw-body">
-        {hideAi ? null : <SimpleChatPane app={app} v={v} key={projKey}
+        {hideAi ? null : <SimpleChatPane app={app} v={v} key={chatKey}
           width={chatW}
           collapsed={chatCollapsed}
           onToggleCollapse={() => setChatCollapsed(c => !c)}

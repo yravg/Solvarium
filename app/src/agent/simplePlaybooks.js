@@ -195,7 +195,7 @@ export async function runSimplePlaybook(id, { project, cpm, schedule, order, sta
 
 export const CADENCE_PLAYBOOKS = [
   { id: 'cadence-daily', label: 'Daily Field Planner', desc: '48h/14d work-front lookahead, vessel spread check & field shorthand triage', mutates: false },
-  { id: 'cadence-weekly', label: 'Weekly Lead Planner', desc: 'Cut-off progress roll-up, float erosion, WASM leveling & NSGA-II Pareto what-ifs', mutates: false },
+  { id: 'cadence-weekly', label: 'Weekly Lead Planner', desc: 'Cut-off progress roll-up, float erosion, WASM leveling & Pareto what-ifs', mutates: false },
   { id: 'cadence-monthly', label: 'Monthly Project Controls', desc: 'EVA/Cashflow, MIP 3.4/3.7 Forensics, 1,000-iter Monte Carlo & F37/Starter report pack', mutates: false },
 ];
 

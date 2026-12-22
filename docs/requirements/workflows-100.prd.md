@@ -140,7 +140,7 @@ Owner 2026-11-09: "go ahead with the next tier, push to main ... fix and resolve
 | 97 | Last 25 | 58 | CLAIMS-18 | Weather downtime risk and weather windows | marine / offshore planner | monthly (seasonal) | works | 2 4 2 3 2 |  |
 | 98 | Last 25 | 58 | UPDATE-09 | Out-of-sequence progress clean-up before resubmission | planning engineer | per update | works | 3 3 2 3 2 |  |
 | 99 | Last 25 | 56 | PLAN-11 | WBS and activity codes to the contract structure | planning engineer | per project | partly | 3 3 2 3 3 |  |
-| 100 | Last 25 | 50 | WORK-18 | A Spider Project user moving over | Spider Project scheduler (resource-driven, volume lags) | per user | partly | 2 3 3 2 4 |  |
+| 100 | Last 25 | 50 | WORK-18 | A SPDM Layout user moving over | Spider Project scheduler (resource-driven, volume lags) | per user | partly | 2 3 3 2 4 |  |
 
 ## Top 20: what breaks today and the agentic version
 

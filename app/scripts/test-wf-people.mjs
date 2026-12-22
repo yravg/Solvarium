@@ -61,7 +61,7 @@ ok(AN.routeAnswer('How do I set a baseline?') === null && AN.routeAnswer('Where 
 // ------------------------------------------------------------------ WORK-20 / 17 vocabulary on the P6 menu map
 { const r = await turn(app(), 'where is Schedule F9');
   ok(/\*\*P6 Tools > Schedule \(F9\)\*\*: here\. CPM run and F19 options\./.test(r.text) && r.opens.some(o => o.feature === 'F19'), 'P6 Schedule (F9): here, CPM run and F19 options, Open F19', r.text);
-  ok(/Mode > P6 Mode puts the P6 menu bar/.test(r.text) && /Source: the P6 25\.12 menu map/.test(r.text), 'names P6 Mode and the source', r.text); }
+  ok(/Mode > Classic Layout puts the classic menu bar/.test(r.text) && /Source: the P6 25\.12 menu map/.test(r.text), 'names Classic Layout and the source', r.text); }
 { const r = await turn(app(), 'in P6 I would do Tools > Level; where is it here?');
   ok(/\*\*P6 Tools > Level Resources \(Shift\+F9\)\*\*: partly here\. Same levelling, different shortcut; Shift\+F9 is unbound\./.test(r.text), 'Tools > Level Resources: partly, the shortcut gap said', r.text); }
 { const r = await turn(app(), 'In P6 what does Edit > Fill Down do here?');
@@ -71,7 +71,7 @@ ok(AN.routeAnswer('How do I set a baseline?') === null && AN.routeAnswer('Where 
 { const r = await turn(app(), 'what is volume lag?');
   ok(/Spider "Volume lag"/.test(r.text) && /scales with its current duration/.test(r.text) && /Solvarium has part of it/.test(r.text) && r.opens[0].feature === 'F27', 'volume lag: kept on the Spider engine, partial; opens the glossary', r.text); }
 { const r = await turn(app(), 'In Spider what is a Phase?');
-  ok(/Spider "Phase", P6 "WBS node \/ summary", MS Project "Summary task"\*\*: WBS node \(phase row\) \(field activity\.wbs\)\. Solvarium has part of it\./.test(r.text) && /Mode > Spider Mode/.test(r.text), 'Spider Phase from the glossary F27', r.text); }
+  ok(/Spider "Phase", P6 "WBS node \/ summary", MS Project "Summary task"\*\*: WBS node \(phase row\) \(field activity\.wbs\)\. Solvarium has part of it\./.test(r.text) && /Mode > SPDM Layout/.test(r.text), 'Spider Phase from the glossary F27', r.text); }
 ok(PC.p6Lookup('where is Schedule F9', MENUS)[0].path === 'Tools > Schedule ...', 'p6Lookup: the F9 row first');
 ok(PC.termLookup('what is volume lag', TERMS)[0].id === 'volume_lag' && PC.termLookup('what is volume', TERMS)[0].id === 'volume', 'termLookup: the longest term wins');
 ok(PC.vocabText('what is it?', { rows: [], terms: [], clash: CLASH }) === null, 'vocabText: nothing found gives null (the turn goes on)');

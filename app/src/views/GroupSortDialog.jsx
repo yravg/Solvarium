@@ -1,5 +1,6 @@
 // P6 "Group and Sort" dialog (Gantt Group button): Display Options, the Group By grid (WBS level 1..9: indent, to level, font and colour),
 // Group By Options and the Sort sub-dialog. Reads and writes the same `st.gantt` keys as the Rows tab (analysis/gantt/groupSort.js).
+import { Select } from '../design/ui/index.jsx';
 import React from 'react';
 import { createPortal } from 'react-dom';
 import { tr, addStrings } from '../i18n/index.js';
@@ -55,10 +56,10 @@ export default function GroupSortDialog({ app }) {
                   <React.Fragment key={i}>
                     <div className="gsd-c">{tr('ws.gsd.wbs_level', { n: i + 1 })}</div>
                     <div className="gsd-c ctr"><input type="checkbox" checked={indentOn(i + 1)} onChange={e => setIndent(i + 1, e.target.checked)} aria-label={tr('ws.gsd.c_indent') + ' ' + (i + 1)} data-testid={'gsd-indent-' + (i + 1)} /></div>
-                    <div className="gsd-c">{i ? null : <select value={d.groupToLevel || ''} onChange={e => set('groupToLevel', e.target.value ? +e.target.value : null)} aria-label={tr('ws.gsd.c_level')} data-testid="gsd-level">
-                      <option value="">{tr('ws.gsd.all')}</option>{Array.from({ length: 12 }, (_, n) => <option key={n} value={n + 1}>{n + 1}</option>)}</select>}</div>
-                    <div className="gsd-c">{i ? null : <select value={d.groupInterval || 'none'} onChange={e => set('groupInterval', e.target.value)} aria-label={tr('ws.gsd.c_interval')} data-testid="gsd-interval" data-feature="PXO48">
-                      <option value="none">{tr('ws.w3b.int_none')}</option><option value="week">{tr('ws.w3b.int_week')}</option><option value="month">{tr('ws.w3b.int_month')}</option></select>}</div>
+                    <div className="gsd-c">{i ? null : <Select value={d.groupToLevel || ''} onChange={e => set('groupToLevel', e.target.value ? +e.target.value : null)} aria-label={tr('ws.gsd.c_level')} data-testid="gsd-level">
+                      <option value="">{tr('ws.gsd.all')}</option>{Array.from({ length: 12 }, (_, n) => <option key={n} value={n + 1}>{n + 1}</option>)}</Select>}</div>
+                    <div className="gsd-c">{i ? null : <Select value={d.groupInterval || 'none'} onChange={e => set('groupInterval', e.target.value)} aria-label={tr('ws.gsd.c_interval')} data-testid="gsd-interval" data-feature="PXO48">
+                      <option value="none">{tr('ws.w3b.int_none')}</option><option value="week">{tr('ws.w3b.int_week')}</option><option value="month">{tr('ws.w3b.int_month')}</option></Select>}</div>
                     <div className="gsd-c ctr">{i ? null : <input type="checkbox" checked={!!d.groupPageBreak} onChange={e => set('groupPageBreak', e.target.checked)} aria-label={tr('ws.gsd.c_break')} data-testid="gsd-pagebreak" data-feature="PXO48" />}</div>
                     <div className="gsd-c gsd-sw" style={{ background: bg, color: ink, fontSize: SIZES[i] + 4, opacity: d.bandColors ? 1 : 0.45 }}>{SIZES[i] + ' Arial'}</div>
                   </React.Fragment>
@@ -85,8 +86,8 @@ export default function GroupSortDialog({ app }) {
           <div className="gsd-sortback"><div className="gsd gsd-sortdlg" role="dialog" aria-modal="true" aria-label={tr('ws.gsd.sort_title')} data-testid="gsd-sort-dialog">
             <div className="gsd-bar">{tr('ws.gsd.sort_title')}</div>
             <div className="gsd-sortbody">
-              <label>{tr('ws.gsd.sort_by')}<select value={d.sortKey || ''} onChange={e => set('sortKey', e.target.value || null)} data-testid="gsd-sortkey">{SORT_KEYS.map(([v, l]) => <option key={l} value={v || ''}>{tr(l)}</option>)}</select></label>
-              <label>{tr('ws.gsd.sort_dir')}<select value={d.sortDir} onChange={e => set('sortDir', e.target.value)} data-testid="gsd-sortdir"><option value="asc">{tr('gs.grp.asc')}</option><option value="desc">{tr('gs.grp.desc')}</option></select></label>
+              <label>{tr('ws.gsd.sort_by')}<Select value={d.sortKey || ''} onChange={e => set('sortKey', e.target.value || null)} data-testid="gsd-sortkey">{SORT_KEYS.map(([v, l]) => <option key={l} value={v || ''}>{tr(l)}</option>)}</Select></label>
+              <label>{tr('ws.gsd.sort_dir')}<Select value={d.sortDir} onChange={e => set('sortDir', e.target.value)} data-testid="gsd-sortdir"><option value="asc">{tr('gs.grp.asc')}</option><option value="desc">{tr('gs.grp.desc')}</option></Select></label>
               <div className="gsd-row">{btn(tr('ws.gsd.ok'), () => setSortOpen(false), 'gsd-sort-ok')}</div>
             </div>
           </div></div>

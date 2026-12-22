@@ -46,6 +46,21 @@ try {
   await page.locator('.smw-choices').getByText('Baseline Variance').click();
   await send.click();
   await page.locator('.smw-msg.user').nth(2).waitFor();
+  await page.goto(new URL('/demo#p=DEMO-RIV&v=Update+1&tab=home&mode=simple', url).href);
+  await page.getByRole('button',{name:/Riverside Depot/}).first().waitFor();
+  await button('Compare schedules').click();
+  await send.click();
+  await page.getByText(/Best checked:/).waitFor();
+  await input.fill('Riverside draft');
+  await page.goto(new URL('/demo#p=SP-ROAD-1&v=SP-ROAD-1_opt&tab=gantt&mode=simple', url).href);
+  await page.getByRole('button',{name:/Bridge Demo/}).first().waitFor();
+  assert.equal(await page.locator('.smw-msg.user').count(),0);
+  assert.equal(await input.inputValue(),'');
+  await button('Compare schedules').click();
+  await send.click();
+  await page.getByText(/Best checked:/).waitFor();
+  assert.equal(await page.locator('.smw-msg.user').count(),1);
+  console.log('PASS Riverside to Bridge: isolated draft, sources and comparison');
   assert.deepEqual(errors, []);
   console.log('PASS context, multiline, local reply, quick prompt, send');
 } finally { await browser.close(); }

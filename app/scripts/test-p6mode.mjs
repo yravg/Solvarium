@@ -54,7 +54,7 @@ for (const it of flat) {
 console.log('--- Step 3: Live captions ---');
 const helpMenu = MENUS.find(m => m.name === 'Help');
 ok(helpMenu, 'Help menu exists');
-ok(helpMenu.items.some(it => it.cap === 'About Primavera P6 Professional'), 'Help caption is "About Primavera P6 Professional"');
+ok(helpMenu.items.some(it => it.cap === 'About Classic Layout Professional'), 'Help caption is "About Classic Layout Professional"');
 ok(!helpMenu.items.some(it => it.cap === 'About...'), 'Help does not contain static "About..."');
 
 console.log('--- Step 4: Enable letters (M6 pure function) ---');
