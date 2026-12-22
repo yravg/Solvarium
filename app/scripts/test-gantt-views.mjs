@@ -18,6 +18,7 @@ import { materialActRows, MAT_GREEN } from '../src/analysis/gantt/actSubRows.js'
 import { lockOf } from '../src/workspace/logic/editions.js';
 import { acwpPanel, PALETTE_KEYS, PALETTE_DEFAULT, spiderPresetOf, spiderSourceOf, legendSchemeOf, paletteOf, compareHex, paletteLayers, paperContrast, LOW_CONTRAST, canApplySpider, spiderKnown, applySpider, lowContrastKeys, rgbToHex } from '../src/workspace/logic/ganttPanes.js';
 import { showBarLabels, labelRowsPerCell, resolvedLabelPos, rowHeightFor } from '../src/analysis/gantt/colors.js';
+import { computePaneSplit, buildActRowCells, buildActRowDiff, buildCompareOnlyRow, buildSpiderGroupSpan, makeGanttSortVal, buildAsgSubRows, buildGanttLowerPanes, buildGanttHeadCols, buildGanttOverlays, buildGanttExportModel, buildGanttSummary, buildGanttIntrModel, buildGanttSpChooser, buildGanttFooters } from '../src/workspace/logic/ganttViewModel.js';
 
 let n = 0; const ok = (c, m) => { assert.ok(c, m); n++; };
 const eq = (a, b, m) => { assert.deepEqual(a, b, m); n++; };
@@ -275,6 +276,38 @@ console.log('Scale menu on every Gantt');
   ok(/gtTlMode[\s\S]{0,500}gtScaleMenuOpen/.test(tab), 'Timeline right-click opens the scale menu');
   ok(/gt-ctx-scale-/.test(tab) && /gs\.zoom/.test(tab), 'Activity chart context menu lists the same zoom chips');
   ok(/smw-gantt-scale-/.test(simple) && /\['hour', 'H'\]/.test(simple) && /fromDD/.test(simple), 'Simple Gantt context menu has Hour…From data date');
+}
+
+console.log('Pure ganttViewModel extraction & 800-line headroom');
+{
+  const gvLines = read('state/ganttView.js').split('\n').length;
+  ok(gvLines <= 640, 'state/ganttView.js restores >160 lines of headroom under the 800-line cap (' + gvLines + ' lines)');
+  const eW = { id: 40, name: 220, code: 48, dur: 52, sd: 82, fd: 82, tf: 40, chg: 56, rname: 180, cap: 46, peak: 46, over: 52, util: 166, qty: 64, rdur: 52, cost: 72 };
+  const split = computePaneSplit({ view: 'act', matx: false, layOn: false, gtView: 'act', eW, spW: 0, mW: null, layDefs: null, tableW0: 520, gt: {}, hostW: 1200 });
+  eq([split.two, split.leftCols, split.tableW, split.paneW], [true, 308, 620, 480], 'two-pane Activity split: left = ID+Name+Code (308), total = 620, host cap = 40% of 1200 (480)');
+  const tlSplit = computePaneSplit({ view: 'tl', matx: false, layOn: false, gtView: 'tl', eW, spW: 0, mW: null, layDefs: null, tableW0: 520, gt: {}, hostW: 1200 });
+  eq([tlSplit.two, tlSplit.tableW, tlSplit.paneW], [false, 520, 520], 'Timeline mode keeps tableW0 without two-pane split');
+  const cols = buildGanttHeadCols({ view: 'act', layOn: false, layDefs: null, eW, sdv: null, floatHead: 'TF', spCols: [{ k: 'ff', key: 'sp_ff', label: 'FF', title: 'Free Float', w: 60, num: true }], p6W: null, chgOn: true, matx: false, mW: null });
+  eq(cols.map(c => c.k), ['id', 'name', 'code', 'dur', 'sd', 'fd', 'tf', 'sp_ff', 'chg'], 'Activity header columns include reserve and change columns in order');
+  eq(cols[0].key, 'hc0', 'header columns receive sequential hc keys');
+  const diff = buildActRowDiff({ a: { id: 'A1', dur: 6, codes: ['mech-long', 'CIV'] }, Sv: 2, Fv: 8, isMs: false, placed: true, gs: { showCompared: true, compareKey: 'baseline' }, revCmp: null, showBase: true, p6Classic: false, bl: { S: { A1: 1 }, F: { A1: 6 } }, ppd: 10, chgBase: { byId: { A1: { dur: 5, S: 1, F: 6 } } }, fmtChg: (d) => (d ? (d > 0 ? '+' : '−') + Math.abs(d) + 'd' : null), crash: { cuts: { A1: 1 } } });
+  eq([diff.shortCode, diff.changed, diff.change, diff.changeColor, diff.cut], ['CIV', true, '+1d', '#B4451F', 1], 'row diff picks uppercase short code, +1d warning delta and crash cut');
+  eq(diff.cmp, { x: 10, w: 50 }, 'baseline ghost bar coordinates computed on ppd');
+  const only = buildCompareOnlyRow({ o: { id: 'X9', name: 'Removed', S: 3, F: 6 }, rowH: 24, fsN: 10.5, ppd: 10, yPad: 4, barH: 12, fmtDate: (d) => 'D' + d });
+  eq([only.key, only.sd, only.fd, only.aid], ['only_X9', 'D3', 'D5', null], 'compare-only ghost row formats inclusive finish day');
+  const exp = buildGanttExportModel({ p: { name: 'Demo' }, fmtDate0: '2027-01-04', calcStamp: 'CPM', headCols: cols.slice(0, 2), gtRows: [{ isAct: true, aid: 'A1', h: 24, id: 'A1', name: 'Excavate', code: 'CIV', dur: '5wd', sd: 'D0', fd: 'D4', tf: '0wd', spCells: [] }], rowOf: (r) => r, layOn: false, rowGeo: new Map([['A1', { bar: { x: 0, w: 50, color: '#C2410C' } }]]), p6W: null, chgOn: false, spCols: [], months: [], t2: [], bands: [], vlines: [{ x: 10, color: '#eee' }], gtLinks: [], ddl: null, dlElapsed: 10, ppd: 8, actLegend: [{ label: 'Critical', swatch: 'background:#C2410C;' }], notes: [], chartW: 400, gtPanels: [] });
+  eq([exp.title, exp.rows.length, exp.deadline.x, exp.legend[0].color], ['Demo — 2027-01-04 — CPM', 1, 80, '#C2410C'], 'export model packages title, rows, deadline pixel x and parsed swatch hex');
+  const ov = buildGanttOverlays({ gs: { dataDateLine: true, showMarkers: false, annotations: [], curtains: [{ startDay: 2, endDay: 5 }], textAttachments: [{ day: 3, rowIdx: 1, text: 'Note' }], progressSpotlight: false, progressLine: false }, gt: {}, p: { dataDate: 4, activities: [] }, bl: {}, range: { from: 1, to: 20 }, ppd: 10, rowH: 24, day0: 0, tierWin: 20, rowTop: new Map(), lc: { dataDate: '#C2410C', dash: '4 2' }, fmtDate: (d) => 'D' + d });
+  eq([ov.ddl.x, ov.gtCurtains[0].x, ov.gtCurtains[0].w, ov.gtTextAttachments[0].x, ov.gtTextAttachments[0].y], [40, 10, 30, 20, 30], 'overlays shift curtains and text attachments by range.from');
+  const chooser = buildGanttSpChooser({ dgOk: true, dgLater: false, sdv: null, gs: { reserveCols: ['ff'], dragCal: 'activity' }, p6Item: [], onToggleIn: () => {}, onSet: () => {} });
+  ok(chooser && chooser.items.some(i => i.key === 'ff' && i.on) && chooser.dragCals.length === 3, 'day-grid reserve chooser exposes reserve columns and 3 drag calendars');
+  const foot = buildGanttFooters({ view: 'act', nAct: 12, tlLaneMode: 'wbs', gtTl: null, sdv: null, spU: 'h', floatHead: 'TF', chgBase: null, showBase: false, matx: false, mgr: null, p: { resources: [] }, gs: { openFilter: 'none', histAvail: false }, dd: { kind: 'cpm', makespan: 10 }, overN: 0, fmtDate: (d) => 'D' + d, md: null, calcStamp: () => 'CPM', openSets: null, gtActsLen: 12, branchText: '' });
+  ok(/12/.test(foot.gtFootLeft) && /D9/.test(foot.gtFootRight) && foot.gtCaption.length > 0, 'footers report activity count and inclusive finish date');
+  const sum = buildGanttSummary({ p: { name: 'Demo', activities: [] }, sdv: null, spU: 'h', spFmt: null, md: null, spanShown: 10, unit: 'wd', fmtDate0: 'D0', finishText: 'D9', layOn: false, layDefs: null, p6Classic: false, sumW: 100, pal: { root: '#171717' }, sumH: 30, lc: {} });
+  eq([sum.name, sum.dur, sum.sd, sum.fd, sum.h], ['Demo', '10wd', 'D0', 'D9', 30], 'project summary bar carries span, dates and height');
+  const sortFn = makeGanttSortVal({ gs: { sortKey: 'dur' }, sdv: null, spRc: null, dgOk: false, dgv: null, spU: 'h', spDrag: null, dgDrag: null, fldBy: new Map(), fld: null, dd: { S: { A1: 2 }, F: { A1: 7 } }, bl: { TF: { A1: 3 } } });
+  eq(sortFn({ id: 'A1', name: 'Excavate', dur: 5 }), 5, 'sort comparator extracts duration in day-grid mode');
+  eq([typeof buildActRowCells, typeof buildSpiderGroupSpan, typeof buildAsgSubRows, typeof buildGanttLowerPanes, typeof buildGanttIntrModel], ['function', 'function', 'function', 'function', 'function'], 'all remaining pure view-model builders exported');
 }
 
 console.log(n + ' checks');
