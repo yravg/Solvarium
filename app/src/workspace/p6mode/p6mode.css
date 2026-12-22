@@ -17,9 +17,7 @@
   flex: 1;
 }
 .p6bar .mi {
-  display: flex;
-  align-items: center;
-  gap: 5px;
+  display: inline-block;
   padding: 0 8px;
   position: relative;
   white-space: nowrap;
@@ -45,6 +43,8 @@
   text-decoration-color: var(--muted);
 }
 .p6bar .mi.solv {
+  display: flex;
+  align-items: center;
   gap: 5px;
   color: var(--accent-ink);
   font-weight: 600;
