@@ -43,7 +43,7 @@ export const FAST = [
   'test:schedgen', // T-GEN-01 SchedGen generative scheduling model (generation, learning, enrichment, bridge solv.gen.*)
   'test:whatsnew',
   'test:official-showcases', 'test:value-function', 'test:whatif-value-studio',
-  'test:rcpsp-rl',
+  'test:rcpsp-rl', 'test:solve-auto',
   'test:p6bp',
   'test:p6bp-2',
   'test:p6-alias',

@@ -24,6 +24,9 @@ pub use bounds::{Bounds, bounds};
 pub use check::{Violation, verify};
 pub use jsp::{is_disjunctive, solve_jsp};
 pub use rl::{decode_priority_order, solve_lft_greedy, solve_rl};
-pub use select::{AutoSolution, EngineKind, Features, extract_features, select_engine, solve_auto};
+pub use select::{
+    AutoSolution, EngineKind, Features, extract_features, has_resource_demand, select_engine,
+    solve_auto, solve_zero_demand,
+};
 pub use sm::{Instance, SmError, parse_rcp, parse_sm};
 pub use solve::{Solution, Solver, SolverOpts};

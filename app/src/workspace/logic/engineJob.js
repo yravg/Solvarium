@@ -10,6 +10,7 @@ import { createSolver } from '../../engine/arcl.js';
 import { loeHold, reserveLOE } from './loeLoading.js';
 import { levelWithOptions, engineOptionsOn } from './engineOptions.js';
 import { engineApi } from '../../engine/engineApi.js';
+import { hasResourceDemand, shortCircuitZeroDemand } from '../../engine/resourceDemand.js';
 import { parseXER } from '../../io/xer.js';
 import { evaluateGlobalChange } from '../../analysis/globalChange/globalChange.js';
 
@@ -21,7 +22,7 @@ export function runEngineJob(job) {
   if (job.op === 'dcma14') return engineApi.dcma14(job.input, () => ({ rows: [], counts: { pass: 0, warn: 0, fail: 0, 'n/c': 0, info: 0 }, denomNote: '' }));
   if (job.op === 'p6Cpm') return engineApi.p6Cpm(job.net, job.over || null, () => ({ ok: false, error: 'wasm p6Cpm unavailable' }));
   if (job.op === 'p6Level') return engineApi.p6Level(job.input, () => ({ ok: false, error: 'wasm p6Level unavailable' }));
-  if (job.op === 'rcpspAuto') return engineApi.rcpspAuto(job.project, job.opts || {});
+  if (job.op === 'solveAuto' || job.op === 'rcpspAuto') return engineApi.solveAuto(job.project, job.opts || {});
   const p = job.project;
   if (!p || !Array.isArray(p.activities)) throw new Error('The job needs a project.');
   if (job.op === 'cpm') return engineApi.cpm(p, job.opts || {});
@@ -58,6 +59,12 @@ const light = ({ curOrder, ...e }) => e; // a step event without the order of N 
  *  makes it on the page). ctl.stop ends the search with the best so far, ctl.pause holds it. */
 export async function runSearch(job, post, ctl = {}) {
   const p = job.project, room = reserveLOE(p, loeHold(p, E.solveCPM(p))).project;
+  if (!p.domain && !hasResourceDemand(room)) {
+    const opt = shortCircuitZeroDemand(room, job.opts), order = opt.best.order.slice();
+    post({ total: 1 });
+    post({ done: { order, res: room === p && !engineOptionsOn(p) ? opt.best.res : levelWithOptions(E, p, order, { keepOrder: true }), iter: 1, zeroDemand: true } });
+    return;
+  }
   engineApi.flag ??= !!job.wasm; // the worker has no URL flag or localStorage: the page passes its choice, an opt-out included (RS-WASM.2 / .3)
   if (engineApi.flag) await engineApi.load();
   const opt = p.domain ? createSolver(room, job.opts) : engineApi.createOptimizer(room, job.opts), total = opt.total ?? job.opts.iters;

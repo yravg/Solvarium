@@ -4,6 +4,7 @@
 // hooks.report(best) on every improvement and stop at hooks.deadline (ms epoch) or maxEvals, so a cut run returns the best so far, never a failure.
 // Pure logic, no DOM: they run inside the sandbox worker (skillWorkerCore.js) and in node tests.
 import * as E from '../../engine/engine.js';
+import { hasResourceDemand } from '../../engine/resourceDemand.js';
 import { createSolver } from '../../engine/arcl.js';
 
 // ---------------------------------------------------------------- pricing a candidate schedule from config
@@ -38,6 +39,11 @@ export function buildChangeSet(project, base, best, label) {
 export function caveatsFor(stats, project, why) {
   const out = [];
   const n = project.activities.length;
+  if (why === 'optimal') {
+    out.push('Zero resource demand: every precedence-feasible order produces the earliest-start CPM schedule (proven optimal in 1 evaluation).');
+    out.push('Costs are only those in the skill config; anything not in the config is not priced.');
+    return out;
+  }
   if (stats.evals < 20 * n) out.push(`Underconverged search: ${stats.evals} candidates for ${n} activities. Treat this as a first pass and run longer before relying on it.`);
   out.push(why === 'budget' ? 'The run stopped on its wall-clock budget; the result is the best found so far, not a proven optimum.' : why === 'evals' ? 'The run stopped at its candidate limit; the result is the best found so far, not a proven optimum.' : 'The search ended without an improvement over the first order tried.');
   if (stats.seedOnly) out.push('No order beat the starting priority rule, so the plan equals that rule.');
@@ -54,6 +60,13 @@ const stopper = (hooks, cfg, stats) => () => (hooks.deadline != null && Date.now
 
 // ---------------------------------------------------------------- airl_optimize: the project's own solver (memetic / ARCL) until the budget ends
 export function airlOptimize(project, cfg = {}, hooks = {}) {
+  if (!project.domain && !hasResourceDemand(project)) {
+    const order = E.makeOrder(project, 'LST', cfg.seed ?? 12), res = E.airl(project, order);
+    const stats = { evals: 1, improvements: 0, seedOnly: true, zeroDemand: true };
+    const out = result(project, cfg, { order, res }, stats, 'optimal', 'airl_optimize');
+    if (hooks.report) hooks.report(out);
+    return out;
+  }
   const solver = createSolver(project, { seed: cfg.seed ?? 12, objective: cfg.objective || 'time' });
   const stats = { evals: 0, improvements: 0, seedOnly: false };
   const stop = stopper(hooks, cfg, stats);
@@ -76,6 +89,12 @@ export function sequenceAnnealer(project, cfg = {}, hooks = {}) {
   const price = (order) => { const res = E.airl(project, order); return res.ok ? { order, res, score: priceSchedule(project, res, cfg).total + res.makespanWd * 1e-6 } : { order, res, score: Infinity }; };
   let cur = price(cfg.startOrder && cfg.startOrder.length === ids.length ? cfg.startOrder.slice() : E.makeOrder(project, 'LST', cfg.seed ?? 12));
   let best = cur;
+  if (!hasResourceDemand(project)) {
+    const stats = { evals: 1, improvements: 0, seedOnly: true, zeroDemand: true };
+    const out = result(project, cfg, best, stats, 'optimal', 'sequence_annealer');
+    if (hooks.report) hooks.report(out);
+    return out;
+  }
   const stats = { evals: 1, improvements: 0, seedOnly: false };
   const stop = stopper(hooks, cfg, stats);
   const T0 = Math.max(1, Math.abs(cur.score) * 0.02), t0 = Date.now(), span = hooks.deadline != null ? Math.max(1, hooks.deadline - t0) : 1;

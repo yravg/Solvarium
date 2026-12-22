@@ -800,6 +800,7 @@
     "test:whatsnew": "node scripts/test-whatsnew.mjs",
     "test:official-showcases": "node scripts/test-official-showcases.mjs",
     "test:rcpsp-rl": "node scripts/test-rcpsp-rl.mjs",
+    "test:solve-auto": "node scripts/test-solve-auto.mjs",
     "test:release-notes": "node scripts/test-release-notes.mjs",
     "test:main-bugs-ui": "node scripts/test-main-bugs-ui.mjs",
     "test:plg-manifest": "node scripts/test-plg-manifest.mjs",

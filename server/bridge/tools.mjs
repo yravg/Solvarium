@@ -3,7 +3,10 @@
 // A staged project is a record { name, format, startDate, dataDate, created, parent, note, order, project: serializeProject text }.
 import { readFileSync, existsSync } from 'node:fs';
 import { join } from 'node:path';
+import { pathToFileURL } from 'node:url';
 import * as E from '../../app/src/engine/engine.js';
+import { hasResourceDemand } from '../../app/src/engine/resourceDemand.js';
+import { engineApi } from '../../app/src/engine/engineApi.js';
 import { validateProject, issueText } from '../../app/src/engine/validate.js';
 import { readSchedule } from '../../app/src/io/readSchedule.js';
 import { projectToXER, parseXER, diffProjects } from '../../app/src/io/xer.js';
@@ -98,6 +101,18 @@ const mcpFor = (p, rec) => {
   return createMcp({ call: mcpCaller(app, { name: 'solv-bridge', readOnly: true }), readOnly: true, name: 'solv-bridge' });
 };
 const cachedMethods = (() => { let list = null; return () => (list ||= mcpFor(E.buildConstruction(), { startDate: DEFAULT_START }).tools().map(t => ({ name: t.name, description: t.description }))); })();
+let bridgeWasmReady = null;
+export function ensureBridgeWasm() {
+  if (bridgeWasmReady) return bridgeWasmReady;
+  const pkg = join(REPO, 'app/src/engine/wasm/pkg'), jsPath = join(pkg, 'solvarium_wasm.js'), wasmPath = join(pkg, 'solvarium_wasm_bg.wasm');
+  if (!existsSync(jsPath) || !existsSync(wasmPath)) return Promise.resolve(false);
+  bridgeWasmReady = import(pathToFileURL(jsPath).href).then(async (mod) => {
+    if (typeof mod.initSync === 'function') mod.initSync({ module: readFileSync(wasmPath) });
+    await engineApi.load(mod);
+    return true;
+  }).catch(() => false);
+  return bridgeWasmReady;
+}
 
 // ---- edits: structured changes or plain words, turned into the agent's edit rows and applied with applyEdits (same path as a chat proposal)
 export const CHANGE = obj({
@@ -295,7 +310,15 @@ export const scheduleTools = [
     input: obj({ project: PROJECT, iterations: int('Search steps', { minimum: 1, maximum: 50000, default: 2000 }), seed: int('Random seed', { minimum: 0, maximum: 2147483647, default: 1 }), save: bool('Store the best order on the staged project', false) }, ['project']),
     output: out({ makespan: int('best levelled makespan'), finish: date('finish'), lstMakespan: int('AIRL with the LST rule'), cpmMakespan: int('CPM lower bound'), gainDays: int('LST minus best'), replayed: { type: 'boolean' }, order: arr({ type: 'string' }), saved: { type: 'boolean' } }, ['makespan', 'order', 'replayed']),
     run(a, { ws, onProgress }) {
-      const { rec, p } = load(ws, a.project), opt = E.createOptimizer(p, { objective: 'time', seed: a.seed, iters: a.iterations });
+      const { rec, p } = load(ws, a.project);
+      if (!hasResourceDemand(p)) {
+        const cpm = plan(p, 'cpm'), order = E.makeOrder(p, 'LST', a.seed, cpm), res = E.airl(p, order);
+        if (!res || res.ok === false) fail('invalid_input', 'the schedule does not solve (' + ((res && res.error) || 'no result') + ')');
+        if (onProgress) { onProgress(0, 1, 'starting'); onProgress(1, 1, 'zero resource demand (CPM optimal)'); }
+        if (a.save) { rec.order = order; ws.save(a.project, rec); }
+        return { makespan: res.makespan, finish: finishOf(rec, res.makespan), lstMakespan: res.makespan, cpmMakespan: cpm.makespan, gainDays: 0, replayed: true, order, saved: !!a.save };
+      }
+      const opt = E.createOptimizer(p, { objective: 'time', seed: a.seed, iters: a.iterations });
       const total = a.iterations, stride = Math.max(1, Math.floor(total / 20));
       if (onProgress) onProgress(0, total, 'starting');
       for (let i = 0; i < total; i++) {
@@ -306,6 +329,72 @@ export const scheduleTools = [
       const order = [...opt.best.order], best = opt.best.res.makespan, replay = E.airl(p, order).makespan, lst = E.airl(p, E.makeOrder(p, 'LST')).makespan;
       if (a.save) { rec.order = order; ws.save(a.project, rec); }
       return { makespan: best, finish: finishOf(rec, best), lstMakespan: lst, cpmMakespan: E.solveCPM(p).makespan, gainDays: lst - best, replayed: replay === best, order, saved: !!a.save };
+    },
+  },
+  {
+    name: 'solv.schedule.solve_auto', since: '1.8.0', title: 'Auto-select solver (RCPSP / JSP / RL / AIRL)', annotations: STAGE,
+    description: 'Certificate-verified automatic solver selection across solvarium-wasm and day-grid AIRL: picks jsp-tabu on disjunctive machine schedules, rcpsp-dbga on cumulative continuous RCPSP schedules, option-gated rcpsp-rl when requested, or day-grid airl-opt when calendars/lags/constraints exist, and short-circuits zero-demand schedules in 1 evaluation. save: true stores the solved order on the staged project.',
+    input: obj({
+      project: PROJECT,
+      engine: { type: 'string', enum: ['auto', 'rcpsp-dbga', 'rcpsp-rl', 'jsp-tabu', 'airl'], default: 'auto', description: 'Solver choice: auto selects from project structure; rcpsp-rl runs the option-gated RL solver; airl forces the day-grid engine' },
+      schedules: int('Schedule evaluation budget', { minimum: 1, maximum: 200000, default: 2000 }),
+      seed: int('Random seed', { minimum: 0, maximum: 2147483647, default: 12 }),
+      save: bool('Store the solved priority order on the staged project (ignored when dryRun is true)', false),
+      dryRun: bool('Preview the solve without saving to the staged project', false),
+      limit: int('Most activities to list', { minimum: 0, maximum: 20000, default: 500 }),
+    }, ['project']),
+    output: out({
+      engine: str('rcpsp-dbga | rcpsp-rl | jsp-tabu | airl-opt'),
+      backend: str('wasm or js'),
+      reason: str('selection or short-circuit rationale'),
+      verified: { type: 'boolean' },
+      zeroDemand: { type: 'boolean' },
+      provenOptimal: { type: 'boolean' },
+      makespan: int('solved makespan in calendar days'),
+      workingDays: { type: ['integer', 'null'] },
+      cpmMakespan: int('CPM lower bound'),
+      lowerBound: int('strongest lower bound'),
+      delayDays: int('makespan minus CPM makespan'),
+      start: date('day 0'),
+      finish: date('last day of work'),
+      schedules: int('schedules evaluated'),
+      schedulesToBest: int('schedules to best solution'),
+      replayed: { type: 'boolean' },
+      saved: { type: 'boolean' },
+      features: { type: 'object' },
+      order: arr({ type: 'string' }),
+      activities: arr(out({ id: str('id'), name: str('name'), dur: int('working days'), startDay: int('start day index'), finishDay: int('finish day index'), start: date('start'), finish: date('finish'), delayDays: int('delay vs CPM early start') })),
+      total: int('activity count'),
+    }, ['engine', 'verified', 'zeroDemand', 'makespan', 'finish', 'schedules', 'order']),
+    async run(a, { ws, onProgress }) {
+      await ensureBridgeWasm();
+      const { rec, p } = load(ws, a.project), cpm = plan(p, 'cpm');
+      if (onProgress) onProgress(0, 1, 'solving');
+      const r = engineApi.solveAuto(p, { engine: a.engine, schedules: a.schedules, seed: a.seed });
+      if (!r || r.ok === false) fail('invalid_input', 'solve_auto failed (' + ((r && r.error) || 'no result') + ')');
+      const backend = engineApi.lastEngine;
+      const order = Array.isArray(r.order) && r.order.length === p.activities.length ? [...r.order] : E.makeOrder(p, 'LFT', a.seed, cpm);
+      const rep = E.airl(p, order), replayed = !!(rep && rep.ok && rep.makespan === r.makespan);
+      const cal = p.calendars && p.calendars[p.defaultCal];
+      const workingDays = cal ? E.wdBefore(cal, r.makespan) : (rep && rep.ok ? rep.makespanWd : null);
+      const saved = !!(a.save && !a.dryRun);
+      if (saved) { rec.order = order; ws.save(a.project, rec); }
+      if (onProgress) onProgress(1, 1, r.engine + ' ' + r.makespan + 'd');
+      const fin = (F, S) => dateOf(rec, Math.max(S, F - 1));
+      const rows = p.activities.map(x => {
+        const sd = r.start[x.id] ?? (rep && rep.S && rep.S[x.id]) ?? 0;
+        const fd = r.finish[x.id] ?? (rep && rep.F && rep.F[x.id]) ?? sd;
+        return { id: x.id, name: x.name, dur: x.dur, startDay: sd, finishDay: fd, start: dateOf(rec, sd), finish: fin(fd, sd), delayDays: sd - (cpm.S[x.id] ?? 0) };
+      }).sort((x, y) => x.startDay - y.startDay || (x.id < y.id ? -1 : 1));
+      return {
+        engine: r.engine, backend, reason: r.reason || '', verified: !!r.verified, zeroDemand: !!r.zeroDemand,
+        provenOptimal: !!r.provenOptimal, makespan: r.makespan, workingDays, cpmMakespan: cpm.makespan,
+        lowerBound: r.lowerBound ?? cpm.makespan, delayDays: r.makespan - cpm.makespan,
+        start: rec.startDate, finish: finishOf(rec, r.makespan),
+        schedules: r.schedules ?? 1, schedulesToBest: r.schedulesToBest ?? 1,
+        replayed, saved, features: r.features || {}, order,
+        activities: rows.slice(0, a.limit), total: rows.length,
+      };
     },
   },
   {

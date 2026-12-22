@@ -2,7 +2,9 @@
 // resource-constrained (AIRL) schedule back in one stateless call; solv.plan.stage keeps it in the workspace for the deeper solv.* tools.
 // The plan is mapped onto the engine's day grid (day 0 = plan.start, durations and lags in whole working days); nothing else is assumed.
 import { addDays, daysBetween } from '../../app/src/io/xlsxGantt.js';
-import { E, obj, out, str, int, num, bool, arr, date, ann, check, stage, summary } from './tools.mjs';
+import { engineApi } from '../../app/src/engine/engineApi.js';
+import { hasResourceDemand } from '../../app/src/engine/resourceDemand.js';
+import { E, obj, out, str, int, num, bool, arr, date, ann, check, stage, summary, ensureBridgeWasm } from './tools.mjs';
 import { fail } from './core.mjs';
 
 const ID = str('Task or resource id', { minLength: 1, maxLength: 64 });
@@ -24,6 +26,9 @@ export const PLAN_SCHEMA = obj({
   tasks: arr(TASK, 'Tasks', { minItems: 1, maxItems: 20000 }),
 }, ['start', 'tasks']);
 const OPTIONS = obj({ level: bool('Resource-constrained schedule when any task asks for a resource', true), rule: { type: 'string', enum: ['LST', 'LFT', 'SLK', 'ES', 'MTS'], default: 'LST', description: 'Priority rule for levelling' },
+  engine: { type: 'string', enum: ['auto', 'rcpsp-dbga', 'rcpsp-rl', 'jsp-tabu', 'airl'], description: 'Optional solver selector via solve_auto (omit for rule-based AIRL / options.optimize)' },
+  schedules: int('Schedule evaluation budget when options.engine is set', { minimum: 1, maximum: 200000, default: 2000 }),
+  seed: int('Random seed when options.engine is set', { minimum: 0, maximum: 2147483647, default: 12 }),
   optimize: obj({ iterations: int('Search steps', { minimum: 1, maximum: 20000, default: 1000 }), seed: int('Seed', { minimum: 0, maximum: 2147483647, default: 1 }) }) });
 
 const parseLink = (l, ids) => {
@@ -73,15 +78,37 @@ export function solvePlan(plan, o = {}) {
   return solveIn(plan, p => {
     const cpm = E.solveCPM(p);
     if (!cpm || cpm.ok === false) fail('invalid_input', 'the plan does not solve (' + ((cpm && (cpm.error || cpm.reason)) || 'no result') + ')');
-    const needs = o.level !== false && p.activities.some(a => Object.values(a.req).some(v => v > 0));
+    const needs = o.level !== false && hasResourceDemand(p);
     let lev = null, engine = null;
     if (needs) {
-      lev = E.airl(p, E.makeOrder(p, o.rule || 'LST')); engine = 'airl-' + (o.rule || 'LST');
-      if (o.optimize) {
-        const opt = E.createOptimizer(p, { objective: 'time', seed: o.optimize.seed ?? 1, iters: o.optimize.iterations ?? 1000 });
-        for (let i = 0; i < (o.optimize.iterations ?? 1000); i++) opt.step();
-        const best = E.airl(p, [...opt.best.order]); // replayed through plain AIRL: the answer is what airl(project, order) gives
-        if (best.makespan <= lev.makespan) { lev = best; engine = 'airl-optimized'; }
+      if (o.engine) {
+        const auto = engineApi.solveAuto(p, {
+          engine: o.engine,
+          schedules: o.schedules ?? (o.optimize && o.optimize.iterations) ?? 2000,
+          seed: o.seed ?? (o.optimize && o.optimize.seed) ?? 12,
+        });
+        if (!auto || auto.ok === false) fail('invalid_input', 'solve_auto failed (' + ((auto && auto.error) || 'no result') + ')');
+        const order = Array.isArray(auto.order) && auto.order.length === p.activities.length ? auto.order : E.makeOrder(p, 'LFT', o.seed ?? 12, cpm);
+        const rep = E.airl(p, order);
+        if (rep && rep.ok && rep.makespan === auto.makespan) lev = rep;
+        else {
+          const usage = {};
+          for (const r of p.resources) usage[r.id] = new Int16Array(p.horizon + 2);
+          for (const a of p.activities) {
+            const s0 = auto.start[a.id] ?? 0, f0 = auto.finish[a.id] ?? s0;
+            for (const [rid, u] of Object.entries(a.req || {})) if (u > 0 && usage[rid]) for (let t = s0; t < f0 && t < usage[rid].length; t++) usage[rid][t] += u;
+          }
+          lev = { ok: true, mode: auto.engine, S: auto.start, F: auto.finish, makespan: auto.makespan, makespanWd: E.wdBefore(p.calendars[p.defaultCal], auto.makespan), usage, overloads: [], order };
+        }
+        engine = auto.engine;
+      } else {
+        lev = E.airl(p, E.makeOrder(p, o.rule || 'LST')); engine = 'airl-' + (o.rule || 'LST');
+        if (o.optimize) {
+          const opt = E.createOptimizer(p, { objective: 'time', seed: o.optimize.seed ?? 1, iters: o.optimize.iterations ?? 1000 });
+          for (let i = 0; i < (o.optimize.iterations ?? 1000); i++) opt.step();
+          const best = E.airl(p, [...opt.best.order]); // replayed through plain AIRL: the answer is what airl(project, order) gives
+          if (best.makespan <= lev.makespan) { lev = best; engine = 'airl-optimized'; }
+        }
       }
     }
     const span = Math.max(cpm.makespan, lev ? lev.makespan : 0);
@@ -115,13 +142,16 @@ const DATED = { type: ['string', 'null'] };
 const HEAD = out({ engine: str('cpm, airl-<rule> or airl-optimized'), makespan: int('calendar days from start to finish'), workingDays: { type: ['integer', 'null'] }, start: date('start'), finish: date('finish'), delayDays: int('levelled minus CPM, calendar days') }, ['engine', 'finish']);
 export const planTools = [
   {
-    name: 'solv.plan.solve', since: '1.4.0', title: 'Schedule a portable plan (CPM + resource-constrained)', annotations: ann.RO,
-    description: 'Stateless scheduling for any app: send one JSON plan (start date, tasks with working-day durations, FS/SS/FF/SF links with lags, resources with a daily capacity, calendar and holidays, constraints) and get the CPM schedule (early / late dates, total float in working days, critical path) and, when tasks use resources, the resource-constrained schedule (AIRL by a priority rule, or optimised: deterministic for the same seed) with resource peaks and the overloads the CPM plan leaves. Nothing is stored.',
+    name: 'solv.plan.solve', since: '1.8.0', title: 'Schedule a portable plan (CPM + resource-constrained)', annotations: ann.RO,
+    description: 'Stateless scheduling for any app: send one JSON plan (start date, tasks with working-day durations, FS/SS/FF/SF links with lags, resources with a daily capacity, calendar and holidays, constraints) and get the CPM schedule (early / late dates, total float in working days, critical path) and, when tasks use resources, the resource-constrained schedule (AIRL by a priority rule, optimised, or solve_auto via options.engine: deterministic for the same seed) with resource peaks and the overloads the CPM plan leaves. Nothing is stored.',
     input: obj({ plan: PLAN_SCHEMA, options: OPTIONS }, ['plan']),
     output: out({ name: str('plan name'), cpm: HEAD, levelled: { oneOf: [HEAD, { type: 'null' }] }, critical: arr({ type: 'string' }, 'critical task ids in time order'),
       tasks: arr(out({ id: str('id'), name: str('name'), wbs: str('wbs'), duration: int('working days'), milestone: { type: 'boolean' }, start: date('early start'), finish: date('early finish'), lateStart: date('late start'), lateFinish: date('late finish'), totalFloat: { type: ['integer', 'null'] }, critical: { type: 'boolean' }, levelledStart: DATED, levelledFinish: DATED, levelDelay: int('levelled start minus early start, calendar days') })),
       resources: arr(out({ id: str('id'), name: str('name'), capacity: num('per day'), peakCpm: num('peak demand unlevelled'), peakLevelled: { type: ['number', 'null'] }, overloads: arr(out({ from: date('from'), to: date('to'), peak: num('demand') })) })) }, ['cpm', 'levelled', 'critical', 'tasks', 'resources']),
-    run: a => planAnswer(a.plan, solvePlan(a.plan, a.options || {})),
+    async run(a) {
+      if (a.options && a.options.engine) await ensureBridgeWasm();
+      return planAnswer(a.plan, solvePlan(a.plan, a.options || {}));
+    },
   },
   {
     name: 'solv.plan.stage', since: '1.4.0', title: 'Stage a portable plan', annotations: ann.STAGE,

@@ -474,8 +474,8 @@
     },
     {
       "name": "solv.plan.solve",
-      "since": "1.4.0",
-      "hash": "58bd64bbf6f3881f7a903fd2ffeda43e111961984e73d16902ce6d00f5d32a48"
+      "since": "1.8.0",
+      "hash": "88a9926fbb41c55569a2e6491d0d8313f7f7902e32c188fc214f4fb3dc31ce74"
     },
     {
       "name": "solv.plan.stage",
@@ -676,6 +676,11 @@
       "name": "solv.schedule.optimize",
       "since": "1.7.0",
       "hash": "9144841bdc7669ff6e705dfc8178d8d5c7a77f1291603a3745806c9e77ebcf93"
+    },
+    {
+      "name": "solv.schedule.solve_auto",
+      "since": "1.8.0",
+      "hash": "b9e8660a46794e1ece0179ceb7ccbcfab7ec7ee44251248bc4fb2409e14bb6ef"
     },
     {
       "name": "solv.sdpm.fever_status",

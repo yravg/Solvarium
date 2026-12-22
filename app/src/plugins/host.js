@@ -159,6 +159,21 @@ export function createHost(app, record, opts = {}) {
   };
   const reportItems = () => REPORTS_MENU.flatMap(it => (it.kind === 'submenu' ? it.children.map(c => [c, it.id]) : [[it, '']])).filter(([it]) => it.status === 'open');
 
+  const runSolveAuto = (o = {}) => {
+    const eng = (o && o.engine) || 'auto';
+    need(['auto', 'rcpsp-dbga', 'rcpsp-rl', 'jsp-tabu', 'airl'].includes(eng), 'engine is auto, rcpsp-dbga, rcpsp-rl, jsp-tabu or airl');
+    const p = sched().read();
+    const r = engineApi.solveAuto(p, { engine: eng, schedules: o && o.schedules, seed: o && o.seed });
+    need(r && r.ok !== false, (r && r.error) || 'auto solve failed');
+    return {
+      ok: true, engine: r.engine, reason: r.reason, verified: !!r.verified, zeroDemand: !!r.zeroDemand,
+      finish: r.makespan, lowerBound: r.lowerBound, cpm: r.cpm, provenOptimal: !!r.provenOptimal,
+      schedules: r.schedules, schedulesToBest: r.schedulesToBest, features: r.features,
+      order: Array.isArray(r.order) ? [...r.order] : p.activities.map(a => a.id),
+      activities: p.activities.map(a => ({ id: a.id, start: r.start[a.id], finish: r.finish[a.id] })),
+    };
+  };
+
   const IMPL = {
     'context.get': () => { const p = app.project; return { app: 'solvarium', extension: { key, version: record.manifest.version }, project: p && scopes.has('project:read') ? { key: p.key || '', name: p.name || '' } : null,
       view: (app.state && app.state.tab) || '', selection: scopes.has('project:read') ? api.selection() : [], role: api.role(), profile: app.calcProfile ? app.calcProfile() : 'day', locale: getLocale(), unit: api.unit(), args: opts.args || {} }; },
@@ -220,19 +235,8 @@ export function createHost(app, record, opts = {}) {
       need(r && r.ok !== false, 'levelling failed');
       return { ok: true, finish: r.makespan, rule, activities: p.activities.map(a => ({ id: a.id, start: r.S[a.id], finish: r.F[a.id] })) };
     },
-    'engine.solve': (o = {}) => {
-      const eng = (o && o.engine) || 'auto';
-      need(['auto', 'rcpsp-dbga', 'jsp-tabu', 'airl'].includes(eng), 'engine is auto, rcpsp-dbga, jsp-tabu or airl');
-      const p = sched().read();
-      const r = engineApi.rcpspAuto(p, { engine: eng, schedules: o && o.schedules, seed: o && o.seed });
-      need(r && r.ok !== false, (r && r.error) || 'auto solve failed');
-      return {
-        ok: true, engine: r.engine, reason: r.reason, verified: !!r.verified,
-        finish: r.makespan, lowerBound: r.lowerBound, cpm: r.cpm, provenOptimal: !!r.provenOptimal,
-        schedules: r.schedules, schedulesToBest: r.schedulesToBest, features: r.features,
-        activities: p.activities.map(a => ({ id: a.id, start: r.start[a.id], finish: r.finish[a.id] })),
-      };
-    },
+    'engine.solve': (o = {}) => runSolveAuto(o),
+    'engine.solveAuto': (o = {}) => runSolveAuto(o),
     'engine.drag': (ids) => { const t = sched().drag('cpm'), want = ids ? new Set(ids) : null; return ((t && t.rows) || []).filter(r => !want || want.has(r.id)).map(r => ({ id: r.id, name: r.name || '', drag: r.drag })); },
     'engine.risk': (o = {}) => {
       const n = Math.min(5000, Math.max(50, Math.round(+(o && o.iterations) || 500))), seed = Number.isInteger(o && o.seed) ? o.seed : 1;

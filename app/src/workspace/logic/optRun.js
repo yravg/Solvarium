@@ -169,7 +169,7 @@ export function chatOptimise(app, iters, wait = (f) => setTimeout(f, 250)) {
       if (app.state.anim.phase === 'searching') return wait(poll);
       if (iters) app.setState({ tweaks: prev }); // only this run uses N
       const evals = opt.iter || 0, after = app.span(app.leveled), u = app.unit();
-      const caveats = caveatsFor({ evals, seedOnly: after === before }, app.project, 'evals').slice(0, -1); // the last one is about priced configs
+      const caveats = caveatsFor({ evals, seedOnly: after === before }, app.project, opt && opt.zeroDemand ? 'optimal' : 'evals').slice(0, -1); // the last one is about priced configs
       app.agentPush({ role: 'agent', mode: 'rules', chips: [], text: [`Optimisation finished: ${before} -> ${after} ${u} after ${evals} candidates. The best schedule is applied; Undo restores the plan before.`, '', 'Reading the run, caveats:', ...caveats.map(c => '- ' + c)].join('\n') });
     };
     wait(poll);

@@ -481,12 +481,36 @@ mod tests {
             "engine": "rcpsp-rl"
         });
         let out3: serde_json::Value =
-            serde_json::from_str(&super::solve_rcpsp_auto(&cum_rl.to_string())).expect("json");
+            serde_json::from_str(&super::solve_auto(&cum_rl.to_string())).expect("json");
         assert_eq!(out3["ok"], true);
         assert_eq!(out3["engine"], "rcpsp-rl");
         assert_eq!(out3["verified"], true);
         assert_eq!(out3["makespan"], 6);
         assert_eq!(out3["provenOptimal"], true);
+        assert_eq!(out3["zeroDemand"], false);
+        assert_eq!(out3["order"].as_array().map(Vec::len), Some(2));
+
+        let zero = serde_json::json!({
+            "resources": [{"id": "R1", "cap": 4}],
+            "activities": [
+                {"id": "A", "dur": 4, "preds": [], "req": {"R1": 0}},
+                {"id": "B", "dur": 6, "preds": [], "req": {}},
+                {"id": "C", "dur": 3, "preds": [{"id": "A"}, {"id": "B"}], "req": {}}
+            ],
+            "schedules": 50000,
+            "seed": 12
+        });
+        let out_zero: serde_json::Value =
+            serde_json::from_str(&super::solve_auto(&zero.to_string())).expect("json");
+        assert_eq!(out_zero["ok"], true);
+        assert_eq!(out_zero["zeroDemand"], true);
+        assert_eq!(out_zero["verified"], true);
+        assert_eq!(out_zero["provenOptimal"], true);
+        assert_eq!(out_zero["makespan"], 9);
+        assert_eq!(out_zero["cpm"], 9);
+        assert_eq!(out_zero["schedules"], 1);
+        assert_eq!(out_zero["schedulesToBest"], 1);
+        assert_eq!(out_zero["order"], serde_json::json!(["A", "B", "C"]));
     }
 
     #[test]
@@ -599,8 +623,19 @@ pub fn xlg(name: &str, input: &str) -> String {
         .to_string()
 }
 
+/// Auto-selecting single-mode RCPSP / disjunctive JSP solver (`solvarium_rcpsp::solve_auto`) with
+/// O(V + E) zero-demand CPM short-circuit, option-gated `rcpsp-rl`, and independent `verify` certificate.
+#[wasm_bindgen]
+pub fn solve_auto(input: &str) -> String {
+    solve_auto_json(input)
+}
+
 #[wasm_bindgen]
 pub fn solve_rcpsp_auto(input: &str) -> String {
+    solve_auto_json(input)
+}
+
+fn solve_auto_json(input: &str) -> String {
     let parsed = match serde_json::from_str::<Value>(input) {
         Ok(v) => v,
         Err(e) => return refuse(format!("bad rcpsp input ({e})")).to_string(),
@@ -758,33 +793,67 @@ pub fn solve_rcpsp_auto(input: &str) -> String {
         .get("engine")
         .and_then(Value::as_str)
         .unwrap_or("auto");
+    let zero_demand = !solvarium_rcpsp::has_resource_demand(&inst);
 
-    let (engine_kind, reason, features, sol) = match req_engine {
-        "rcpsp-dbga" => (
-            solvarium_rcpsp::EngineKind::RcpspDbga,
-            "requested rcpsp-dbga engine",
+    let (engine_kind, reason, features, sol) = if zero_demand {
+        let kind = match req_engine {
+            "rcpsp-rl" => solvarium_rcpsp::EngineKind::RcpspRl,
+            "jsp-tabu" => solvarium_rcpsp::EngineKind::JspTabu,
+            _ => solvarium_rcpsp::EngineKind::RcpspDbga,
+        };
+        (
+            kind,
+            "zero resource demand (CPM earliest-start schedule is proven optimal)",
             solvarium_rcpsp::extract_features(&inst),
-            solvarium_rcpsp::Solver::new(&inst).solve(&opts),
-        ),
-        "rcpsp-rl" => (
-            solvarium_rcpsp::EngineKind::RcpspRl,
-            "requested rcpsp-rl (GRPO + DAPO + 1-step rollout + FBI) engine",
-            solvarium_rcpsp::extract_features(&inst),
-            solvarium_rcpsp::solve_rl(&inst, &opts),
-        ),
-        "jsp-tabu" if solvarium_rcpsp::is_disjunctive(&inst) => (
-            solvarium_rcpsp::EngineKind::JspTabu,
-            "requested jsp-tabu engine",
-            solvarium_rcpsp::extract_features(&inst),
-            solvarium_rcpsp::solve_jsp(&inst, &opts),
-        ),
-        _ => {
-            let a = solvarium_rcpsp::solve_auto(&inst, &opts);
-            (a.engine, a.reason, a.features, a.solution)
+            solvarium_rcpsp::solve_zero_demand(&inst),
+        )
+    } else {
+        match req_engine {
+            "rcpsp-dbga" => (
+                solvarium_rcpsp::EngineKind::RcpspDbga,
+                "requested rcpsp-dbga engine",
+                solvarium_rcpsp::extract_features(&inst),
+                solvarium_rcpsp::Solver::new(&inst).solve(&opts),
+            ),
+            "rcpsp-rl" => (
+                solvarium_rcpsp::EngineKind::RcpspRl,
+                "requested rcpsp-rl (GRPO + DAPO + 1-step rollout + FBI) engine",
+                solvarium_rcpsp::extract_features(&inst),
+                solvarium_rcpsp::solve_rl(&inst, &opts),
+            ),
+            "jsp-tabu" if solvarium_rcpsp::is_disjunctive(&inst) => (
+                solvarium_rcpsp::EngineKind::JspTabu,
+                "requested jsp-tabu engine",
+                solvarium_rcpsp::extract_features(&inst),
+                solvarium_rcpsp::solve_jsp(&inst, &opts),
+            ),
+            _ => {
+                let a = solvarium_rcpsp::solve_auto(&inst, &opts);
+                (a.engine, a.reason, a.features, a.solution)
+            }
         }
     };
 
     let verified = solvarium_rcpsp::verify(&inst, &sol.start) == Ok(sol.makespan);
+    let mut topo_deg: Vec<usize> = inst.pred.iter().map(Vec::len).collect();
+    let mut heap = std::collections::BinaryHeap::with_capacity(n);
+    for (i, &d) in topo_deg.iter().enumerate() {
+        if d == 0 {
+            heap.push(std::cmp::Reverse((sol.start[i], i)));
+        }
+    }
+    let mut order_ids = Vec::with_capacity(m);
+    while let Some(std::cmp::Reverse((_, u))) = heap.pop() {
+        if u >= 1 && u <= m {
+            order_ids.push(json!(act_ids[u - 1]));
+        }
+        for &v in &inst.succ[u] {
+            topo_deg[v] -= 1;
+            if topo_deg[v] == 0 {
+                heap.push(std::cmp::Reverse((sol.start[v], v)));
+            }
+        }
+    }
     let mut start_map = serde_json::Map::with_capacity(m);
     let mut finish_map = serde_json::Map::with_capacity(m);
     for (i, id) in act_ids.iter().enumerate() {
@@ -798,6 +867,7 @@ pub fn solve_rcpsp_auto(input: &str) -> String {
         "engine": engine_kind.as_str(),
         "reason": reason,
         "verified": verified,
+        "zeroDemand": zero_demand,
         "makespan": sol.makespan,
         "lowerBound": b.best,
         "cpm": b.cpm,
@@ -812,6 +882,7 @@ pub fn solve_rcpsp_auto(input: &str) -> String {
             "unitCapShare": features.unit_cap_share,
             "disjunctive": features.disjunctive,
         },
+        "order": Value::Array(order_ids),
         "start": Value::Object(start_map),
         "finish": Value::Object(finish_map),
     })

@@ -737,6 +737,7 @@ jobs:
         working-directory: app
         run: npm run test:value-function && npm run test:whatif-value-studio
       - run: npm run test:rcpsp-rl
+      - run: npm run test:solve-auto
       - run: npm run test:release-notes
       - run: npm run test:motion
       - run: npm run test:aud2-nav

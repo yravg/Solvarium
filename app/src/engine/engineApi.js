@@ -5,6 +5,7 @@
 // cannot rebuild, a refusal (progress, constraints, LOE, ...) or any error. lastEngine / lastFallbackReason say which ran.
 // The WASM result has solveCPM's shape and key order, field for field (scripts/test-engine-wasm.mjs).
 import { solveCPM, makeCalendarWithExceptions, createOptimizer, isFastProject, airl } from './engine.js';
+import { hasResourceDemand, shortCircuitZeroDemand } from './resourceDemand.js';
 import { solveRcpspRlJs } from './rcpspRl.js';
 import { spiderFloatSet, spiderSummary, spiderExportFields, wbsSummaries } from '../analysis/parity/spiderFloats.js';
 import { mainWbsCode } from '../workspace/logic/wbsCodes.js';
@@ -222,6 +223,10 @@ export const engineApi = {
   // RS-WASM.2: createOptimizer (engine.js) with the same flag: a fast-path time search (isFastProject, not a domain dataset) steps in Rust
   // (SearchRun), draw for draw the JS fast optimizer; anything else, or a Rust refusal / error, is E.createOptimizer as before
   createOptimizer(project, opts = {}, jsCreate = createOptimizer) { // jsCreate: the page's engine (app.E), so its tests can count it
+    if (opts.shortCircuitZeroDemand && !project.domain && !hasResourceDemand(project)) {
+      this.lastEngine = 'js'; this.lastFallbackReason = 'zero resource demand';
+      return shortCircuitZeroDemand(project, opts);
+    }
     const js = (why) => { this.lastEngine = 'js'; this.lastFallbackReason = why; return jsCreate(project, opts); };
     if (!this.enabled()) return js(null);
     if (!wasm) { this.load(); return js(loadError ? `wasm load failed: ${loadError}` : 'wasm still loading'); }
@@ -238,47 +243,69 @@ export const engineApi = {
     this.lastEngine = 'wasm'; this.lastFallbackReason = null;
     return wasmOptimizer(project, run);
   },
-  rcpspAuto(project, opts = {}) {
+  solveAuto(project, opts = {}) {
     const schedules = Math.min(200000, Math.max(1, Math.round(+(opts.schedules ?? 2000) || 2000)));
     const seed = Number.isInteger(opts.seed) ? (opts.seed >>> 0) : 12;
     const reqEngine = opts.engine || 'auto';
+    const zero = !hasResourceDemand(project);
     const usedCals = new Set((project.activities || []).map(a => a.cal || project.defaultCal).filter(Boolean));
     const hasCalNonWork = [...usedCals].some(cid => {
       const c = project.calendars && project.calendars[cid];
       return c && ((Array.isArray(c.week) && c.week.some(w => !w)) || (c.exceptions && c.exceptions.length > 0));
     });
     const hasSpecialAct = (project.activities || []).some(a =>
-      a.cstr || a.cstr2 || (a.status && a.status !== 'Not Started') || (a.kind && a.kind !== 'Task') ||
+      a.cstr || a.cstr2 || (a.status && a.status !== 'NotStart' && a.status !== 'Not Started') ||
+      (a.kind && a.kind !== 'Task' && a.kind !== 'task') ||
       (a.preds || []).some(l => (l.type && l.type !== 'FS') || (l.lag && l.lag !== 0))
     );
     const airlFallback = (reason) => {
       this.lastEngine = 'js';
       this.lastFallbackReason = reason;
-      if (reqEngine === 'rcpsp-rl' && !hasCalNonWork && !hasSpecialAct) {
+      if (!zero && reqEngine === 'rcpsp-rl' && !hasCalNonWork && !hasSpecialAct) {
         const rlOut = solveRcpspRlJs(project, { schedules, seed });
-        if (rlOut && rlOut.ok) return { ...rlOut, reason: `${rlOut.reason} (${reason})` };
+        if (rlOut && rlOut.ok) return { ...rlOut, zeroDemand: false, reason: `${rlOut.reason} (${reason})` };
       }
       const c = solveCPM(project);
       if (!c || c.ok === false) return { ok: false, error: (c && c.error) || 'CPM failed' };
-      const order = [...c.order].sort((a, b) => (c.LF[a] ?? 0) - (c.LF[b] ?? 0));
-      const r = airl(project, order);
+      let bestOrder = [...c.order].sort((a, b) => (c.LF[a] ?? 0) - (c.LF[b] ?? 0));
+      let bestRes = airl(project, bestOrder);
+      if (!bestRes || bestRes.ok === false) return { ok: false, error: (bestRes && bestRes.error) || 'AIRL failed' };
+      let used = 1, toBest = 1;
+      if (!zero && schedules > 1 && bestRes.makespan > c.makespan) {
+        try {
+          const budget = Math.min(schedules, 20000);
+          const opt = createOptimizer(project, { objective: 'time', seed, iters: budget });
+          const lim = Math.min(budget - 1, opt.total || (budget - 1));
+          if (opt.best && opt.best.res && opt.best.res.ok && opt.best.res.makespan < bestRes.makespan) {
+            bestRes = opt.best.res; bestOrder = opt.best.order.slice(); toBest = 1;
+          }
+          for (let i = 0; i < lim && bestRes.makespan > c.makespan; i++) {
+            opt.step(); used++;
+            if (opt.best.res.ok && opt.best.res.makespan < bestRes.makespan) {
+              bestRes = opt.best.res; bestOrder = opt.best.order.slice(); toBest = used;
+            }
+          }
+        } catch (_e) { bestOrder = bestOrder.slice(); }
+      }
       const start = {}, finish = {};
       for (const a of project.activities || []) {
-        start[a.id] = r.S[a.id];
-        finish[a.id] = r.F[a.id];
+        start[a.id] = bestRes.S[a.id];
+        finish[a.id] = bestRes.F[a.id];
       }
       return {
-        ok: true, engine: 'airl-opt', reason, verified: true,
-        makespan: r.makespan, lowerBound: c.makespan, cpm: c.makespan,
-        provenOptimal: r.makespan === c.makespan, schedules: 1, schedulesToBest: 1,
+        ok: true, engine: 'airl-opt', reason: zero ? 'zero resource demand (CPM earliest-start schedule is proven optimal)' : reason,
+        verified: true, zeroDemand: zero,
+        makespan: bestRes.makespan, lowerBound: c.makespan, cpm: c.makespan,
+        provenOptimal: bestRes.makespan === c.makespan, schedules: used, schedulesToBest: toBest,
         features: { n: (project.activities || []).length, k: (project.resources || []).length, disjunctive: false },
-        start, finish,
+        order: bestOrder, start, finish,
       };
     };
     if (reqEngine === 'airl') return airlFallback('requested day-grid airl engine');
     if (hasCalNonWork || hasSpecialAct) return airlFallback('calendars, lags, constraints, or progress present (day-grid engine)');
     if (!this.enabled()) return airlFallback('wasm engine disabled by flag');
-    if (!wasm || typeof wasm.solve_rcpsp_auto !== 'function') {
+    const wasmFn = wasm && (typeof wasm.solve_auto === 'function' ? wasm.solve_auto : typeof wasm.solve_rcpsp_auto === 'function' ? wasm.solve_rcpsp_auto : null);
+    if (!wasmFn) {
       this.load();
       return airlFallback(loadError ? `wasm load failed: ${loadError}` : 'wasm still loading');
     }
@@ -288,15 +315,22 @@ export const engineApi = {
         activities: (project.activities || []).map(a => ({ id: a.id, dur: a.dur, preds: a.preds || [], req: a.req || {} })),
         schedules, seed, engine: reqEngine,
       };
-      const out = JSON.parse(wasm.solve_rcpsp_auto(JSON.stringify(payload)));
+      const out = JSON.parse(wasmFn(JSON.stringify(payload)));
       if (!out || !out.ok || out.unsupported) return airlFallback((out && out.error) || 'wasm rcpsp declined');
+      if (!zero && reqEngine === 'rcpsp-rl' && out.engine !== 'rcpsp-rl') return airlFallback('wasm missing rcpsp-rl');
       this.lastEngine = 'wasm';
       this.lastFallbackReason = null;
+      if (out.zeroDemand === undefined) out.zeroDemand = zero;
+      if (!Array.isArray(out.order)) {
+        const c = solveCPM(project);
+        out.order = c && c.ok ? [...c.order].sort((a, b) => (out.start[a] - out.start[b]) || 0) : (project.activities || []).map(a => a.id);
+      }
       return out;
     } catch (e) {
       return airlFallback(`wasm error: ${e.message || e}`);
     }
   },
+  rcpspAuto(project, opts = {}) { return this.solveAuto(project, opts); },
   p6Cpm(net, over, jsSolve) {
     const o = (net && net.options) || {};
     const fall = (why) => {

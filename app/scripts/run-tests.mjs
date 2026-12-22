@@ -35,7 +35,7 @@ const RULES = [
   ['agent', /^(agent|autoresearch|generative|whatif-review|objective|scn-unlimited)|-(agent|wire)$/],
   ['analysis', /^(analysis-|cleanse|pl-analysis|uncertainty|timelapse|tia$|curves|lookahead|baselines|report-health|portfolio)|-(risk|tia)$/],
   ['io', /^(xer|xml|spider|xlsx|scenario-xlsx|import-dispatch|synth-fixtures|finish-date|fonts|progress-attach|pl7-)|-io$/],
-  ['engine', /^(engine|cpm-|arcl|crash|accel|halfstep|logic-gen|contract|history|network|schedule-builder|timeline|project-setup|level-now|progress$|projects$|revision-diff)|-engine$/],
+  ['engine', /^(engine|cpm-|arcl|crash|accel|halfstep|logic-gen|contract|history|network|schedule-builder|timeline|project-setup|level-now|progress$|projects$|revision-diff|rcpsp-rl$|solve-auto$)|-engine$/],
 ];
 // Exceptions to the rules above, by stem.
 export const OVERRIDE = {

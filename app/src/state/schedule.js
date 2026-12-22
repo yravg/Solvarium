@@ -12,6 +12,7 @@ import { levelWithOptions, engineOptionsOn } from '../workspace/logic/engineOpti
 import { levelAroundLOE, loeHold, reserveLOE, cpmWithLOE } from '../workspace/logic/loeLoading.js';
 import { dayGridPlan } from '../workspace/logic/dayGridCalc.js';
 import { engineApi } from '../engine/engineApi.js';
+import { hasResourceDemand, shortCircuitZeroDemand } from '../engine/resourceDemand.js';
 import { cpmWithCalc, calcEngineOptions } from '../workspace/logic/calcEngine.js';
 import { p6LevelProject } from '../workspace/logic/p6LiveEngine.js';
 import { calcState } from '../workspace/logic/calcState.js';
@@ -177,6 +178,17 @@ export const scheduleActions = {
     // ENG-017: the search levels against the capacity the loaded level-of-effort demand leaves free (the project itself when there is none)
     const room = big ? this.project : reserveLOE(this.project, loeHold(this.project, this.E.solveCPM(this.project))).project;
     this._optLoe = room !== this.project;
+    if (!big && !this.project.domain && !hasResourceDemand(room)) {
+      try { this._opt = shortCircuitZeroDemand(room, optOpts); }
+      catch (e) { this._opt = null; return this.toastUndo('Cannot optimize: ' + e.message, 15000); }
+      this._optTarget = 1; this._optAccRate = 100; this._optBestSpan = this._opt.best.res.makespan;
+      const v0 = this.state.objective === 'cost' ? this._opt.best.score : this.span(this._opt.best.res);
+      this.conv = [{ i: 1, v: v0, b: v0 }];
+      this.log = [{ txt: 'zero resource demand · CPM schedule is optimal', ok: true, best: true }];
+      this._critCache = null;
+      this.completeSearch();
+      return;
+    }
     if (big) { const opt = this._opt = { remote: true, iter: 0, cur: { res: this.curSchedule() } }; import('../workspace/logic/engineJob.js').then(m => m.searchAsync(this, opt, optOpts)); }
     else {
       try { this._opt = this.project.domain ? ARCL.createSolver(room, optOpts) : engineApi.createOptimizer(room, optOpts, this.E.createOptimizer); } // domain datasets (surgery/mfg) route to ARCL; classic RCPSP keeps the AIRL optimizer (Rust by default, ?engine=js opts out; RS-WASM.2 / .3)

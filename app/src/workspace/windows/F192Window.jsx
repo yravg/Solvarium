@@ -2,6 +2,7 @@ import React from 'react';
 import '../../i18n/ws/optimize.js';
 import './F192.css';
 import { tr } from '../../i18n/index.js';
+import { hasResourceDemand } from '../../engine/resourceDemand.js';
 import { Segmented, Select, Input, EmptyState } from '../../design/ui';
 import { isDemoGalleryProject } from '../../projects/store.js';
 import { planWhatIfs, whatIfFromText, savedPlan } from '../../agent/workflow/explore.js';
@@ -39,7 +40,7 @@ export default function F192Window({ api }) {
   const tgt = (api.app.state.an.timecost || {}).targeted || null;
 
   if (!project) return <div className="opt" data-testid="f192"><p>{t('no_project')}</p></div>;
-  const startDate = api.app.state.startDate, cpm = api.cpm(), cpmOk = !!(cpm && cpm.ok), noRes = !project.resources.length;
+  const startDate = api.app.state.startDate, cpm = api.cpm(), cpmOk = !!(cpm && cpm.ok), noRes = !hasResourceDemand(project);
   const openPlanId = active ? active.cutoff.id : 'open';
   const planList = vers.length > 1 ? vers.map(v => ({ id: v.id, label: v.label, startDate: v.startDate, project: v.project })) : [{ id: 'open', label: project.name || t('current'), startDate, project }];
   const selected = planSel || [openPlanId];
