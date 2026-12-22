@@ -121,11 +121,12 @@ export function EngineChip({ app, v, variant }) { // The active AI engine, the s
 export function P6ChromeSwitch({ app }) {
   const P = usePanels(), hdrP = P.get('header') || {};
   const p6On = hdrP.mode === 'p6' && !(app && app.state && app.state.simple && app.state.simple.on);
+  // Hooks first, always: useUiMode must run before any conditional early return below.
+  const newUi = useUiMode() === 'new';
   if (!p6On) return null;
   const chromeClassic = (hdrP.p6Chrome || hdrP.p6Skin || 'classic') !== 'modern';
   // New UI only, so the Old UI pixels stay untouched: the caption plus the adjacent Old UI / New UI switch
   // make "what does each pair change" unambiguous, while Old UI keeps its bare segment and the Settings route.
-  const newUi = useUiMode() === 'new';
   if (!newUi) return (
     <span className="p6c-chrome-seg" role="group" aria-label={tr('ws.p6c.sec_chrome')} data-testid="rb-p6-chrome-switch" data-feature="P6R-07">
       <button type="button" className={'gtab' + (chromeClassic ? ' on' : '')} data-testid="rb-p6-chrome-classic" aria-pressed={chromeClassic ? 'true' : 'false'} title={tr('ws.p6c.chrome_classic')} onClick={() => P.patch('header', { p6Chrome: 'classic' })}>{tr('ws.p6c.classic')}</button>
