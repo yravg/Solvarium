@@ -41,9 +41,9 @@ export async function openRemoteStorage({ org, fetchImpl = globalThis.fetch, bas
   const url = (kind, id) => `${base}/api/orgs/${encodeURIComponent(org)}/records/${kind}${id ? '/' + encodeURIComponent(id) : ''}`;
   const call = (u, init = {}) => fetchImpl(u, { credentials: 'include', ...init, headers: { 'content-type': 'application/json', ...(init.headers || {}) } });
   const recordOf = (k) => recordFor(k, user);
-  const cache = new Map(), stamps = new Map(), synced = new Map(); // stamps, synced: the updatedAt and the text each record was last read or written at (COL-001)
+  const cache = new Map(), stamps = new Map(), synced = new Map(), writers = new Map(); // stamps, synced: the updatedAt and the text each record was last read or written at; writers: the user id that wrote the copy we know (COL-001)
   const unavailable = (r) => Object.assign(new Error('Organisation storage unavailable (HTTP ' + r.status + ')'), { status: r.status });
-  const take = (k, rec) => { if (k && typeof rec.data === 'string') { cache.set(k, rec.data); stamps.set(k, rec.updatedAt); synced.set(k, rec.data); } };
+  const take = (k, rec) => { if (k && typeof rec.data === 'string') { cache.set(k, rec.data); stamps.set(k, rec.updatedAt); synced.set(k, rec.data); writers.set(k, rec.updatedBy ?? null); } };
   for (const kind of KINDS) {
     const r = await call(url(kind));
     if (!r.ok) throw unavailable(r);
@@ -63,6 +63,8 @@ export async function openRemoteStorage({ org, fetchImpl = globalThis.fetch, bas
   // (merge3.js), and the merge is saved; takeNotice() says what was merged. A field both changed is not saved: the cache
   // takes their record, the write waits in `open` and the refusal (code 'conflict') lists the fields for resolve(key, picks).
   // A record that cannot be merged (not JSON, created twice, two new ids in the index) is refused whole, as before.
+  // One account is not two colleagues: when the newer version of the record carries this same user id (another tab or
+  // device of yours saved first) there is nobody to protect, so the merge is skipped and your newer save goes on top.
   // home-hub SES-009: the chat session list is written on its revision too; on 409 the two lists merge by id (agent/sessions.js
   // mergeSessionLists), so two devices never drop each other's sessions. Pointers and lessons stay last-write-wins.
   // `quiet`: the caller reads conflicts() itself, no refusal is queued.
@@ -72,8 +74,10 @@ export async function openRemoteStorage({ org, fetchImpl = globalThis.fetch, bas
     const put = async () => { // → the response when it is not a merge matter, else nothing
       for (let n = 0, text = data, note = null; n < 4; n++) { // ponytail: 4 tries; a colleague saving faster than that leaves an error and the write unsaved
         const theirs = synced.get(key);
+        // The writers map is refreshed from every 409 body and ack below, so this sees who holds the record right now.
+        const own = user != null && user !== '' && writers.get(key) === user && kind !== 'session';
         if (prior !== theirs && theirs !== undefined && kind === 'session') text = mergeSessionText(prior, data, theirs); // SES-009: by id, never refused
-        else if (prior !== theirs && theirs !== undefined) {
+        else if (prior !== theirs && theirs !== undefined && !own) {
           const m = prior === undefined ? null : (await import('./merge3.js')).mergeText(prior, data, theirs, picks);
           if (!m || m.conflicts.some(c => !c.path || (id === 'index' && c.path === 'seq'))) {
             open.delete(key); errors.push(name + ': HTTP 409');
@@ -87,9 +91,10 @@ export async function openRemoteStorage({ org, fetchImpl = globalThis.fetch, bas
         }
         const r = await call(url(kind, id), { method, body: JSON.stringify({ data: text, base: stamps.get(key) || '' }) });
         const cur = r.status === 409 && (await r.json().catch(() => ({}))).current;
-        if (cur) { synced.set(key, cur.data); stamps.set(key, cur.updatedAt); continue; }
+        if (cur) { synced.set(key, cur.data); stamps.set(key, cur.updatedAt); writers.set(key, cur.updatedBy ?? null); continue; }
         if (!r.ok) return r;
-        stamps.set(key, (await r.json()).updatedAt); synced.set(key, text); open.delete(key);
+        const ack = await r.json();
+        stamps.set(key, ack.updatedAt); synced.set(key, text); writers.set(key, ack.updatedBy ?? user); open.delete(key);
         if (cache.get(key) === data || cache.get(key) === theirs) cache.set(key, text);
         if (note) notices.push(note);
         return;
@@ -119,7 +124,7 @@ export async function openRemoteStorage({ org, fetchImpl = globalThis.fetch, bas
     pull: (k, at) => (chain = chain.then(async () => {
       if (at && stamps.get(k) === at) return;
       const r = await call(url(...recordOf(k)) + '?optional=1'), rec = r.ok ? await r.json() : null;
-      if (rec && typeof rec.data === 'string') { if (cache.get(k) === synced.get(k)) cache.set(k, rec.data); synced.set(k, rec.data); stamps.set(k, rec.updatedAt); } // a write still on its way keeps its text
+      if (rec && typeof rec.data === 'string') { if (cache.get(k) === synced.get(k)) cache.set(k, rec.data); synced.set(k, rec.data); stamps.set(k, rec.updatedAt); writers.set(k, rec.updatedBy ?? null); } // a write still on its way keeps its text
     }).catch(() => {})),
     /** Resolves when every write so far has reached the server. */
     flush: () => chain,

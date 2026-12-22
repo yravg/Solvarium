@@ -107,6 +107,23 @@ try {
   ok(d1.errors.length + d2.errors.length === 0 && JSON.stringify(after) === JSON.stringify([demo.code, 'D1', 'D2'].sort()), 'two devices of one user still merge on the server (' + after.join(', ') + ')');
   ok((await call('PUT', `/api/orgs/${orgA}/records/session/all`, { data: '[]' }, ed)).status === 200 && (await call('GET', `/api/orgs/${orgA}/records/session/all`, null, ana)).status === 200, 'the legacy session/all keeps today\'s behaviour for old builds');
 
+  console.log('one account, two tabs: your own newer save is not "someone else"');
+  const t1 = await openRemoteStorage({ org: orgA, fetchImpl: as(ana), user: anaId }); // opened first, so it does not know of later writes yet
+  const t2 = await openRemoteStorage({ org: orgA, fetchImpl: as(ana), user: anaId });
+  t2.setItem('airl.projects.v1.r.77', '{"by":"tab2"}'); await t2.flush();
+  t1.setItem('airl.projects.v1.r.77', '{"by":"tab1"}'); await t1.flush(); // its revision is stale by now: this used to bounce
+  ok(t1.errors.length === 0 && t2.errors.length === 0, 'neither tab of one account is bounced off a record its own account moved' + (t1.errors[0] ? ': ' + t1.errors[0] : ''));
+  ok(JSON.parse((await call('GET', `/api/orgs/${orgA}/records/scenario/77`, null, ana)).body.data).by === 'tab1', 'the later save of the same account goes on top (last write wins between one user\'s tabs)');
+  ok(JSON.parse(t1.getItem('airl.projects.v1.r.77')).by === 'tab1', 'the writing tab reads its own newer text back');
+
+  console.log('a different member is still a colleague: their version is kept');
+  const t3 = await openRemoteStorage({ org: orgA, fetchImpl: as(ed), user: edId });
+  const t4 = await openRemoteStorage({ org: orgA, fetchImpl: as(ana), user: anaId }); // opened before ed writes r.78
+  t3.setItem('airl.projects.v1.r.78', '{"by":"ed"}'); await t3.flush();
+  t4.setItem('airl.projects.v1.r.78', '{"by":"ana"}'); await t4.flush();
+  ok(t3.errors.length === 0 && t4.errors.length > 0, 'a write on a stale revision against another member\'s record is refused');
+  ok(JSON.parse((await call('GET', `/api/orgs/${orgA}/records/scenario/78`, null, ana)).body.data).by === 'ed', 'the colleague\'s version is kept');
+
   console.log('storage choice (T-10-06)');
   const loc = { getItem: () => null, setItem() {}, removeItem() {} };
   const emb = await chooseStorage({ embed: true, local: loc, fetchImpl: () => { throw new Error('no network in the single file'); } });
