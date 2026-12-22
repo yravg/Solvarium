@@ -9,15 +9,19 @@ import { GUIDED_TOURS, tourTitle, tourSubtitle } from '../../onboarding/guidedTo
 import { reopenPlannerWelcome, setChecklistOpen, startGuidedTour } from '../../onboarding/plannerOnboarding.js';
 import { useUnseen } from '../../onboarding/UpdatesTour.jsx';
 import OfficialUpdatesShowcase from '../OfficialUpdatesShowcase.jsx';
+import { ProjectHeaderActions } from '../ProjectSwitcher.jsx';
+import { activeProjectId, isPartHidden, useMemberHidden } from '../../workspace/logic/memberHidden.js';
 
 export default function SimpleTopBar({
-  app, kpis, projectName, engineLabel, snapshots,
+  app, pv, kpis, projectName, engineLabel, snapshots,
   onLoadDemo, onImportFile, onNewProject, onRenameProject,
   onSaveSnapshot, onRestoreSnapshot, onSetBaseline, onClearBaseline,
   onUndo, onRedo, undoCount, redoCount, onToast, onWorkflowJump, onOpenHome,
 }) {
   useLocale();
   const unseen = useUnseen();
+  const hidden = useMemberHidden();
+  const hideExport = isPartHidden('export', activeProjectId(app), hidden);
   const [pop, setPop] = useState(null);
   const [popPos, setPopPos] = useState({ top: 46, left: 12 });
   const [renaming, setRenaming] = useState(false);
@@ -60,6 +64,8 @@ export default function SimpleTopBar({
         >
           {`${projectName} · DD ${kpis.ddISO} ▾`}
         </button>
+
+        <ProjectHeaderActions pv={pv} hideExport={hideExport} compact />
 
         <div className="smw-seg" role="group" aria-label={L.modeAria} data-testid="simple-switch">
           <button type="button" className="on" data-testid="simple-switch-simple" data-feature="SMW36" aria-pressed="true" onClick={() => app.simpleSet(true)}>{L.simple}</button>

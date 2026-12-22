@@ -7,7 +7,7 @@ import { LangSettings } from './LangPick.jsx';
 import { SheetAskSetting, LearnedExport } from './SheetPick.jsx';
 import AccountSettings from './AccountSettings.jsx';
 import AccountMenu from './AccountMenu.jsx';
-import ProjectSwitcher from './ProjectSwitcher.jsx';
+import ProjectSwitcher, { ProjectHeaderActions } from './ProjectSwitcher.jsx';
 import HelpDot from '../help/HelpDot.jsx';
 import { openHelp } from '../help/open.js';
 import { openGlossaryDrawer } from '../help/plannerGlossaryCore.js';
@@ -87,7 +87,7 @@ function HdrRightToggle({ collapsed, onToggle }) {
   useLocale();
   const p = hdrRightToggleProps(collapsed);
   return (
-    <button type="button" className={'btn icon hdr-right-toggle' + (collapsed ? ' is-collapsed on' : '')} data-testid="hdr-right-toggle"
+    <button type="button" className={'btn icon hdr-right-toggle' + (collapsed ? ' is-collapsed on' : '')} data-testid="hdr-right-toggle" aria-controls="hdr-right-extras"
       aria-expanded={p.ariaExpanded ? 'true' : 'false'} aria-label={tr(p.labelKey)} title={tr(p.titleKey)} onClick={onToggle}>
       <G n={collapsed ? 'chevl' : 'chevr'} s={12} />
     </button>
@@ -313,6 +313,7 @@ export default function Header({ v, pv, app }) {
           <BrandLogo id="sv-g-hdr" />
           <div className="vrule" />
           <ProjectSwitcher v={v} pv={pv} app={app} pillLabel={v.switchLabel} />
+          <ProjectHeaderActions pv={pv} hideExport={hideExport} />
           <ModeSwitch app={app} tabs={tabMap} /><SimpleSwitch app={app} />
           <P6ChromeSwitch app={app} />
           {app && app.wsOpen ? <LayoutMenu app={app} iconOnly kpiVisible={v.kpiVisible} /> : null}
@@ -441,6 +442,7 @@ function GroupedHeader({ v, pv, app, ro, tabMap, width, narrow, hideAi, hideExpo
         <div className="gt-row" data-tauri-drag-region data-hdr-right-collapsed={rightCollapsed ? '1' : undefined}>
           <BrandLogo id="sv-g-hdr" />
           <ProjectSwitcher v={v} pv={pv} app={app} pillLabel={projPill(v.switchLabel, app)} />
+          <ProjectHeaderActions pv={pv} hideExport={hideExport} />
           <ModeSwitch app={app} tabs={tabMap} /><SimpleSwitch app={app} />
           {app && app.wsOpen ? <BackNav app={app} tid="wq-nav" /> : null}
           {app && app.wsOpen ? <QuickPins app={app} v={v} tabs={tabMap} layoutKey={`${rightCollapsed ? 1 : 0}:${curMode ? curMode.id : ''}:${P.get('header').p6Chrome || ''}`} /> : null}
@@ -455,7 +457,7 @@ function GroupedHeader({ v, pv, app, ro, tabMap, width, narrow, hideAi, hideExpo
             {hm ? createPortal(<ContextMenu menu={hm} onClose={() => setHm(null)} />, document.body) : null}
           </div>
           <HdrRightToggle collapsed={rightCollapsed} onToggle={toggleRight} />
-          <div className="hdr-right-extras" data-testid="hdr-right-extras">
+          <div className="hdr-right-extras" id="hdr-right-extras" data-testid="hdr-right-extras">
             <div style={{ position: 'relative', display: 'flex', gap: 6, alignItems: 'center' }}>
               {v.optimizeShown === false ? null : <button type="button" onClick={hmOpen('optimize', [{ type: 'head', title: optLabel }, { type: 'item', key: 'opt', testid: 'hdr-menu-optimize-run', label: tr('ws.a11y.opt_run'), hint: tr('ws.kpi.optimize_tip'), disabled: ro, run: v.onOptimize }, { type: 'item', key: 'set', testid: 'hdr-menu-search-settings', label: tr('ws.a11y.search_settings'), run: v.onTwToggle }])} className={'btn' + (nextOpt ? ' next' : '')} data-testid="optimize" disabled={ro} aria-haspopup="menu" aria-expanded={hm && hm.kind === 'optimize' ? 'true' : 'false'} title={viewOnlyTitle(ro, 'optimize') || (nextOpt ? v.optimizeLabel + ': ' + tr('ws.rb.next_step') + ' · ' : '') + tr('ws.kpi.optimize_tip')}>{optLabel}<span className="caret-ic" data-testid="optimize-caret"><G n="chevd" s={12} /></span></button>}
               <button onClick={v.onTwToggle} title={(nextAsk ? nk.action.label + ' · ' : '') + tr('ws.a11y.search_settings_tip')} aria-label={tr('ws.a11y.search_settings')} aria-expanded={v.twOpen ? 'true' : 'false'} data-testid="search-settings" className={'btn icon' + (v.twOpen ? ' on' : '') + (nextAsk ? ' next-narrow' : '')}><G n="sliders" s={14} /></button>
@@ -481,11 +483,11 @@ function GroupedHeader({ v, pv, app, ro, tabMap, width, narrow, hideAi, hideExpo
             <span className="hdr-sep" aria-hidden="true" />
             {hideAi ? null : <ModelReadout c={v.agChat} onSetup={v.onAgOpenModels} short narrow={narrow} />}
             <SettingsMenu app={app} hideAi={hideAi} />
+            <span className="hdr-sep" aria-hidden="true" />
+            <WhatsNewHeaderButton app={app} compact />
+            <ScreenFidBadge app={app} />
+            <HelpMenu app={app} compact />
           </div>
-          <span className="hdr-sep" aria-hidden="true" />
-          <WhatsNewHeaderButton app={app} compact />
-          <ScreenFidBadge app={app} />
-          <HelpMenu app={app} compact />
           <AccountMenu app={app} />
           <ChromeToggles where="row" />
           <WinControls />

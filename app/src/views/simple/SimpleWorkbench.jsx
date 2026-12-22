@@ -76,7 +76,7 @@ function cloneProj(p) {
   };
 }
 
-export default function SimpleWorkbench({ app, v }) {
+export default function SimpleWorkbench({ app, v, pv }) {
   useSimpleKey(app);
   const projKey = typeof app.wsProjectKey === 'function' ? app.wsProjectKey() : (app.state.datasetKey || 'open');
   const prefsKey = 'solvarium.smw.v1:' + projKey;
@@ -660,6 +660,7 @@ export default function SimpleWorkbench({ app, v }) {
     >
       <SimpleTopBar
         app={app}
+        pv={pv}
         kpis={kpis}
         projectName={projectName}
         engineLabel={engineLabel}

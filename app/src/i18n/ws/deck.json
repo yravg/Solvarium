@@ -6,8 +6,8 @@
     "ws.deck.expand_tip": "Expand workspace controls (layouts, favourites, shortcuts, menus)",
     "ws.deck.hdr_collapse": "Collapse toolbar tools",
     "ws.deck.hdr_expand": "Show toolbar tools",
-    "ws.deck.hdr_collapse_tip": "Hide right toolbar tools (Optimize, Share, Export, Model, Settings)",
-    "ws.deck.hdr_expand_tip": "Show right toolbar tools (Optimize, Share, Export, Model, Settings)"
+    "ws.deck.hdr_collapse_tip": "Hide right toolbar tools (Optimize, Share, Export, Model, Settings, Updates and Help)",
+    "ws.deck.hdr_expand_tip": "Show right toolbar tools (Optimize, Share, Export, Model, Settings, Updates and Help)"
   },
   "id": {
     "ws.deck.collapse": "Ciutkan kontrol ruang kerja",
@@ -16,7 +16,7 @@
     "ws.deck.expand_tip": "Bentangkan kontrol ruang kerja (tata letak, favorit, pintasan, menu)",
     "ws.deck.hdr_collapse": "Ciutkan alat bilah atas",
     "ws.deck.hdr_expand": "Tampilkan alat bilah atas",
-    "ws.deck.hdr_collapse_tip": "Sembunyikan alat kanan bilah atas (Optimasi, Bagikan, Ekspor, Model, Setelan)",
-    "ws.deck.hdr_expand_tip": "Tampilkan alat kanan bilah atas (Optimasi, Bagikan, Ekspor, Model, Setelan)"
+    "ws.deck.hdr_collapse_tip": "Sembunyikan alat kanan bilah atas (Optimasi, Bagikan, Ekspor, Model, Setelan, Pembaruan dan Bantuan)",
+    "ws.deck.hdr_expand_tip": "Tampilkan alat kanan bilah atas (Optimasi, Bagikan, Ekspor, Model, Setelan, Pembaruan dan Bantuan)"
   }
 }

@@ -690,8 +690,9 @@ export default class App extends React.Component {
     if (this.state.tab === 'mobile') return <React.Suspense fallback={null}><MobileDigest app={this} /></React.Suspense>; // FEAT-10: phone digest, no desktop shell
     const v = this.renderVals();
     const pv = this.projApi ? this.projVals() : null;
+    const projectExport = this.state.xerDlg ? <ExportP6Dialog {...this.state.xerDlg} onSelect={this.xerSelect} onFormat={this.xerFormat} onCheck={this.xerRoundTrip} onCancel={() => this.setState({ xerDlg: null })} onExport={this.xerDownload} /> : null;
     if (this.state.simple && this.state.simple.on && this.simpleSampleRO()) return <><React.Suspense fallback={<div className="ws-loading" data-testid="tab-loading"><Skeleton lines={6} label={tr('shell.tab_loading')} /></div>}><SimpleSample app={this} v={v} /></React.Suspense><PlannerOnboardingHost app={this} /><GlossaryDrawer app={this} /><LearnLessonHost app={this} /></>;
-    if (this.state.simple && this.state.simple.on) return <><React.Suspense fallback={<div className="ws-loading" data-testid="tab-loading"><Skeleton lines={6} label={tr('shell.tab_loading')} /></div>}><SimpleReal app={this} v={v} /></React.Suspense><PlannerOnboardingHost app={this} /><GlossaryDrawer app={this} /><LearnLessonHost app={this} /></>;
+    if (this.state.simple && this.state.simple.on) return <><React.Suspense fallback={<div className="ws-loading" data-testid="tab-loading"><Skeleton lines={6} label={tr('shell.tab_loading')} /></div>}><SimpleReal app={this} v={v} pv={pv} /></React.Suspense>{pv ? <ProjectsDialogs pv={pv} /> : null}{projectExport}<PlannerOnboardingHost app={this} /><GlossaryDrawer app={this} /><LearnLessonHost app={this} /></>;
     return (
       <div className="app-root" data-calc-stale={calcState.get().failed ? '1' : undefined} onDragOver={this.onDragOver} onDragLeave={this.onDragLeave} onDrop={this.onDrop} style={{ height: '100vh', minWidth: 1024, display: 'flex', flexDirection: 'column', overflow: 'clip', background: 'var(--card)', color: 'var(--text)', fontFamily: "var(--font-sans)", position: 'relative' }}>
         {v.dropOver && this.state.tab !== 'home' ? <div className="drop-overlay"><div className="drop-overlay-box">⬆ Drop schedule file<div className="drop-overlay-sub">.xer · P6 / MS Project .xml · Spider .json · .xlsx / .xlsm · .csv · PSPLIB .sm</div></div></div> : null}
@@ -750,7 +751,7 @@ export default class App extends React.Component {
         </React.Suspense>
         {pv ? <ProjectsDialogs pv={pv} /> : null}
         <PhoneShell app={this} />
-        {this.state.xerDlg ? <ExportP6Dialog {...this.state.xerDlg} onSelect={this.xerSelect} onFormat={this.xerFormat} onCheck={this.xerRoundTrip} onCancel={() => this.setState({ xerDlg: null })} onExport={this.xerDownload} /> : null}
+        {projectExport}
       </div>
     );
   }

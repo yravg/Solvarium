@@ -49,6 +49,21 @@ function popNewTab(projectCode, versionLabel, tab = 'gantt') {
   return openUrlInNewTab(url, window);
 }
 
+export function ProjectHeaderActions({ pv, hideExport, compact }) {
+  const ro = useViewOnly();
+  const p = pv?.activeProject, c = pv?.activeCutoff;
+  if (!p || !c) return null;
+  const propsLabel = tr('ws.pj.pill_props'), saveLabel = tr('ws.pj.save_in_place'), exportLabel = tr('export.p6_title');
+  const cls = compact ? 'smw-btn cps-action' : 'btn icon cps-action';
+  return (
+    <span className="cps-project-actions" data-testid="project-header-actions">
+      <button type="button" className={cls} data-testid="project-header-props" aria-label={propsLabel} title={propsLabel} onClick={() => pv.setProps(true)}><G n="note" s={14} /></button>
+      <button type="button" className={cls} data-testid="project-header-save" aria-label={saveLabel} title={viewOnlyTitle(ro, 'save-version') || saveLabel} disabled={ro} onClick={() => pv.saveVersion(c.id)}><G n="save" s={14} /></button>
+      {hideExport ? null : <button type="button" className={cls} data-testid="project-header-export" aria-label={exportLabel} title={exportLabel} onClick={() => pv.exportXer(c.id, p.id)}><G n="dl" s={14} /></button>}
+    </span>
+  );
+}
+
 export function VersionDropdown({ pv, app }) {
   const ro = useViewOnly();
   const [open, setOpen] = useState(false);
