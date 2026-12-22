@@ -21,7 +21,9 @@ const dateIn = { ...S.input, width: 128 };
 export default function F57Window({ api, props }) {
   const bump = useLive(api);
   const t = api.t, p = api.project(), app = api.app;
+  const embedded = !!(props && props.embedded); // shown inside F17 instead of as its own floating window: no title bar then
   const [tab, setTab] = React.useState((props && props.tab) || 'avail');
+  React.useEffect(() => { if (props && props.tab) setTab(props.tab); }, [props && props.tab]); // an embedding host that switches sub-views: follow it
   const R = React.useMemo(() => RM.readResources(p), [p]);
   const [rid, setRid] = React.useState((props && props.id) || (R[0] && R[0].id) || '');
   const [msg, setMsg] = React.useState(null);
@@ -33,8 +35,10 @@ export default function F57Window({ api, props }) {
   const ctx = { api, p, t, R, res, U, day0, save, err, bump, setMsg, app };
   const items = [{ id: 'avail', label: t('ws.f57.tab_avail') }, { id: 'prod', label: t('ws.f57.tab_prod') }, { id: 'overtime', label: t('ws.f57.tab_overtime') }, { id: 'production', label: t('ws.f57.tab_production') }];
   return (
-    <div style={S.root} data-testid="f57-root">
-      <div style={S.bar}><span style={S.title}>{t('ws.f57.title')}</span><span style={S.sub}>{t('ws.f57.sub')}</span></div>
+    <div style={S.root} data-testid="f57-root" data-embedded={embedded ? '1' : undefined}>
+      {!embedded ? (
+        <div style={S.bar}><span style={S.title}>{t('ws.f57.title')}</span><span style={S.sub}>{t('ws.f57.sub')}</span></div>
+      ) : null}
       <div style={{ ...S.bar, padding: '5px 14px' }}><Tabs items={items} value={tab} onChange={setTab} testid="f57-tab" /></div>
       {msg ? <div style={{ ...(msg.tone === 'bad' ? S.bad : S.warn), margin: '8px 14px 0' }} data-testid="f57-msg">{msg.text}</div> : null}
       <div style={{ flex: 1, minHeight: 0, display: 'flex', gap: 12, padding: '10px 14px' }}>

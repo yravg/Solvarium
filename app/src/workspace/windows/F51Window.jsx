@@ -14,7 +14,9 @@ import { keyActivate } from '../../util/keyActivate.js';
 export default function F51Window({ api, props }) {
   const bump = useLive(api);
   const t = api.t, p = api.project();
+  const embedded = !!(props && props.embedded); // shown inside F17 instead of as its own floating window: no title bar then
   const [tab, setTab] = React.useState((props && props.tab) || 'crews');
+  React.useEffect(() => { if (props && props.tab) setTab(props.tab); }, [props && props.tab]); // an embedding host that switches sub-views: follow it
   const [msg, setMsg] = React.useState(null);
   const crews = React.useMemo(() => CR.readCrews(p), [p]);
   const skills = React.useMemo(() => CR.readSkills(p), [p]);
@@ -28,13 +30,15 @@ export default function F51Window({ api, props }) {
   const err = (e) => setMsg({ tone: 'bad', text: t('ws.f51.err_' + String(e).replace(/[A-Z]/g, c => '_' + c.toLowerCase()).replace(/-/g, '_')) });
   const ctx = { api, p, t, crews, skills, save, err, bump, setMsg };
   return (
-    <div style={S.root} data-testid="f51-root">
-      <div style={S.bar}>
-        <span style={S.title}>{t('ws.f51.title')}</span>
-        <span style={S.sub} data-testid="f51-counts">{t('ws.f51.counts', { c: crews.length, s: skills.length, m: participants, t: teamActs })}</span>
-        <span style={{ flex: 1 }} />
-        <Pill tone={RM.srcOf(p) ? 'ok' : undefined} title={RM.srcOf(p) ? t('ws.f51.src_spider_tip') : t('ws.f51.src_day_tip')} testid="f51-source">{RM.srcOf(p) ? t('ws.f51.src_spider') : t('ws.f51.src_day')}</Pill>
-      </div>
+    <div style={S.root} data-testid="f51-root" data-embedded={embedded ? '1' : undefined}>
+      {!embedded ? (
+        <div style={S.bar}>
+          <span style={S.title}>{t('ws.f51.title')}</span>
+          <span style={S.sub} data-testid="f51-counts">{t('ws.f51.counts', { c: crews.length, s: skills.length, m: participants, t: teamActs })}</span>
+          <span style={{ flex: 1 }} />
+          <Pill tone={RM.srcOf(p) ? 'ok' : undefined} title={RM.srcOf(p) ? t('ws.f51.src_spider_tip') : t('ws.f51.src_day_tip')} testid="f51-source">{RM.srcOf(p) ? t('ws.f51.src_spider') : t('ws.f51.src_day')}</Pill>
+        </div>
+      ) : null}
       <div style={{ ...S.bar, padding: '5px 14px' }}><Tabs items={items} value={tab} onChange={setTab} testid="f51-tab" /></div>
       {msg ? <div style={{ ...(msg.tone === 'bad' ? S.bad : S.warn), margin: '8px 14px 0' }} data-testid="f51-msg">{msg.text}</div> : null}
       <div style={{ flex: 1, minHeight: 0, display: 'flex', padding: '10px 14px', gap: 12 }}>

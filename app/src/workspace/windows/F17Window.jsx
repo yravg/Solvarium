@@ -1,7 +1,7 @@
 // F17 Resource master table and resource properties. The resources table of the plan on screen (Spider shot 38), a properties panel (type, calendar,
 // decimal quantity, cost per hour per component, flags use in scheduling / peak / aggregate with their effect previewed, notify), resource centres with
-// simple-sum limits and a histogram against the limit, and the Resources sub-view menu (multi-resources, skills, periods, overtime, production open
-// their own windows). Data model and numbers: workspace/logic/resMaster.js, resModel.js, loading.js.
+// simple-sum limits and a histogram against the limit, and the sub-view tabs below (multi-resources, skills, periods, overtime, production open the
+// window's own panes here, embedded). Data model and numbers: workspace/logic/resMaster.js, resModel.js, loading.js.
 import React from 'react';
 import { tr } from '../../i18n/index.js';
 import { askFirst } from '../../util/userPrefs.js';
@@ -20,6 +20,8 @@ import { tableToXlsx, tableToCsv } from '../logic/tableExport.js';
 import { download as saveFile, XLSX_MIME } from '../../analysis/quality/xlsx.js';
 import { S, mono, useLive, Btn, Pill, Tabs, NumCell, TextCell, Check, Sel, n0, n1, n2, saveProject } from './c05ui.jsx';
 import NotCalculated from './NotCalculated.jsx';
+import F51Window from './F51Window.jsx';
+import F57Window from './F57Window.jsx';
 
 const DAY = 86400000;
 const COLW = { code: '52px', name: 'minmax(110px,1fr)', pool: '58px', type: '78px', flags: '52px', qty: '56px', cost: '88px', dur: '66px', workers: '64px', vol_rem: '84px', vol_act: '76px', days_act: '64px', start: '78px', finish: '78px', num_plan: '70px', num_fact: '70px', wl_avail: '96px', deficit: '84px' };
@@ -93,17 +95,12 @@ export default function F17Window({ api, props }) {
   const totCell = (k, i) => (k === 'code' ? t('ws.f17.total') : k === 'qty' ? n2(tot.qty) : k === 'cost' ? cur + n0(tot.cost) : k === 'vol_rem' ? n0(tot.vol) + ' h' : k === 'vol_act' ? n0(tot.act) + ' h'
     : k === 'start' ? (isFinite(first) ? df(first) : '—') : k === 'finish' ? (isFinite(last) ? df(last) : '—') : '');
   const subs = [
-    { id: 'resources', label: t('ws.f17.sub_resources'), count: table.length }, { id: 'multi', label: t('ws.f17.sub_multi') + ' ↗' }, { id: 'skills', label: t('ws.f17.sub_skills') + ' ↗' },
-    { id: 'centres', label: t('ws.f17.sub_centres'), count: MST.readCentres(p).length }, { id: 'periods', label: t('ws.f17.sub_periods') + ' ↗' }, { id: 'overtime', label: t('ws.f17.sub_overtime') + ' ↗' }, { id: 'production', label: t('ws.f17.sub_production') + ' ↗' },
+    { id: 'resources', label: t('ws.f17.sub_resources'), count: table.length }, { id: 'multi', label: t('ws.f17.sub_multi') }, { id: 'skills', label: t('ws.f17.sub_skills') },
+    { id: 'centres', label: t('ws.f17.sub_centres'), count: MST.readCentres(p).length }, { id: 'periods', label: t('ws.f17.sub_periods') }, { id: 'overtime', label: t('ws.f17.sub_overtime') }, { id: 'production', label: t('ws.f17.sub_production') },
   ];
-  const goSub = (id) => {
-    if (id === 'multi') return api.open('F51', { tab: 'crews' });
-    if (id === 'skills') return api.open('F51', { tab: 'skills' });
-    if (id === 'periods') return api.open('F57', { tab: 'avail', id: sel });
-    if (id === 'overtime') return api.open('F57', { tab: 'overtime', id: sel });
-    if (id === 'production') return api.open('F57', { tab: 'production', id: sel });
-    setTab(id);
-  };
+  // every sub-view opens here, in this window: F51 panes for multi/skills, F57 panes for periods/overtime/production
+  const goSub = (id) => setTab(id);
+  const EMB51 = { multi: 'crews', skills: 'skills' }, EMB57 = { periods: 'avail', overtime: 'overtime', production: 'production' };
   const apply = (rid, patch, label) => {
     const r = MST.setResource(api.project(), rid, patch);
     if (r.error) { setMsg({ tone: 'bad', text: t('ws.f17.err_' + r.error) }); return false; }
@@ -174,6 +171,12 @@ export default function F17Window({ api, props }) {
         </div>
       ) : null}
       {tab === 'centres' ? <Centres {...{ api, p, t, R, A, bk: bookingsOf(A.rows), plan, uU, uL, bump, setMsg, df, day0, app }} /> : null}
+      {(EMB51[tab] || EMB57[tab]) ? (
+        <div data-testid="f17-embedded" style={{ display: 'flex', flexDirection: 'column', flex: 1, minHeight: 0 }}>
+          {EMB51[tab] ? <F51Window api={api} props={{ tab: EMB51[tab], embedded: true, id: sel }} /> : null}
+          {EMB57[tab] ? <F57Window api={api} props={{ tab: EMB57[tab], embedded: true, id: sel }} /> : null}
+        </div>
+      ) : null}
     </div>
   );
 }

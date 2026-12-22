@@ -36,7 +36,9 @@ const file = (name, spj) => ({ name, mimeType: 'application/json', buffer: Buffe
 
 const browser = await chromium.launch();
 const ctx = await browser.newContext({ viewport: { width: 1560, height: 940 }, acceptDownloads: true });
-await ctx.addInitScript(() => { try { localStorage.setItem('schedmate.onboarding.local', JSON.stringify({ done: {}, demo: false, skipped: true, finishedAt: null })); } catch { /* none */ } });
+await ctx.addInitScript(() => { try { localStorage.setItem('schedmate.onboarding.local', JSON.stringify({ done: {}, demo: false, skipped: true, finishedAt: null })); } catch { /* none */ }
+  // the current Welcome/checklist lives under solv.plannerOnboarding.v1: pick a role and dismiss it, or the modal eats every click
+  try { localStorage.setItem('solv.plannerOnboarding.v1', JSON.stringify({ role: 'spider', welcomeDismissed: true, checklistOpen: false, checklistMinimized: false, done: {}, toursDone: {} })); } catch { /* none */ } });
 const pg = await ctx.newPage();
 const errors = [];
 pg.on('pageerror', e => errors.push(e.message));
@@ -188,11 +190,19 @@ await pg.click('[data-testid="f17-remove"]'); await pg.waitForTimeout(400);
 ok(!(await pg.isVisible('[data-testid="f17-row-SUR"]')), 'an unused resource is removed');
 await pg.click('[data-testid="f17-add"]'); await pg.fill('[data-testid="f17-add-code"]', 'LAB'); await pg.fill('[data-testid="f17-add-name"]', 'x'); await pg.click('[data-testid="f17-add-go"]');
 ok(/already exists/.test(await text('[data-testid="f17-msg"]')), 'a duplicate code is refused');
-// sub-view menu: the other windows open from here
+// sub-view tabs: every sub-view opens right here in this window, no floating window is spawned
 await pg.evaluate(() => { window.__opened = []; window.__wsApp.wsOpen = (id, props) => window.__opened.push([id, props]); });
-await pg.click('[data-testid="f17-sub-skills"]'); await pg.click('[data-testid="f17-sub-multi"]'); await pg.click('[data-testid="f17-sub-periods"]'); await pg.click('[data-testid="f17-sub-overtime"]'); await pg.click('[data-testid="f17-sub-production"]');
-const opened = await pg.evaluate(() => window.__opened.map(x => x[0] + ':' + (x[1] && x[1].tab)));
-ok(opened.join() === 'F51:skills,F51:crews,F57:avail,F57:overtime,F57:production', 'Skills / Multi-resources / Periods / Overtime / Production open their windows: ' + opened.join());
+for (const [sub, win, tab] of [['multi', 'f51', 'crews'], ['skills', 'f51', 'skills'], ['periods', 'f57', 'avail'], ['overtime', 'f57', 'overtime'], ['production', 'f57', 'production']]) {
+  await pg.click('[data-testid="f17-sub-' + sub + '"]');
+  await pg.waitForSelector('[data-testid="f17-embedded"]');
+  await pg.waitForSelector(`[data-testid="${win}-tab-${tab}"][aria-selected="true"]`, { timeout: 5000 }); // the embedded pane follows the host tab
+  const shownRoot = await pg.getAttribute(`[data-testid="${win}-root"]`, 'data-embedded');
+  ok(shownRoot === '1', `${sub} opens inside F17 on its own panel, no second window`);
+}
+await pg.click('[data-testid="f17-sub-resources"]');
+ok((await pg.$('[data-testid="f17-embedded"]')) === null, 'back on the resources table: the embedded pane goes away');
+const spawned = await pg.evaluate(() => window.__opened.length);
+ok(spawned === 0, 'no sub-view click opened a second window');
 // centres
 await pg.click('[data-testid="f17-sub-centres"]');
 await pg.click('[data-testid="f17-centre-new"]');
