@@ -7,10 +7,14 @@ const stats = (pill) => pill.evaluate((button) => {
   const label = button.querySelector('[data-testid="switcher-name"]');
   const caret = button.querySelector(':scope > svg').getBoundingClientRect();
   const box = button.getBoundingClientRect();
+  const measure = document.createElement('canvas').getContext('2d');
+  measure.font = getComputedStyle(label).font;
+  const prefixWidth = measure.measureText([...label.textContent].slice(0, 10).join('') + '…').width;
   return {
     width: box.width,
     label: label.textContent,
     labelWidth: label.clientWidth,
+    prefixWidth,
     contentWidth: label.scrollWidth,
     ellipsis: getComputedStyle(label).textOverflow,
     caretVisible: caret.width >= 12 && caret.left >= box.left && caret.right <= box.right,
@@ -41,12 +45,13 @@ try {
     await pill.click();
     await page.getByTestId('switch-row-DEMO-MEUPREDIO').getByRole('menuitem').click();
     const long = await project('DEMO-MEUPREDIO');
-    assert.equal(short.width, 180);
+    assert.equal(short.width, 192);
     assert.equal(long.width, short.width);
     assert.equal(short.label, 'SP-ROAD-5');
     assert.ok(short.contentWidth <= short.labelWidth, JSON.stringify(short));
     assert.equal(long.label, 'DEMO-MEUPREDIO');
     assert.ok(long.contentWidth > long.labelWidth && long.ellipsis === 'ellipsis', JSON.stringify(long));
+    assert.ok(long.labelWidth >= long.prefixWidth, JSON.stringify(long));
     assert.ok(long.caretVisible && short.caretVisible);
     assert.match(long.title, /DEMO-MEUPREDIO.*Update 1/);
     assert.equal(long.accessibleName, long.title);
@@ -62,7 +67,7 @@ try {
     }
     await page.setViewportSize({ width: 1024, height: 768 });
     const compact = await stats(pill);
-    assert.ok(compact.width <= 180 && compact.labelWidth >= 20 && compact.caretVisible, JSON.stringify(compact));
+    assert.ok(compact.width <= 192 && compact.labelWidth >= 20 && compact.caretVisible, JSON.stringify(compact));
     await pill.click();
     await page.getByTestId('switch-menu').waitFor();
     console.log(`PASS ${ui}: both projects use ${short.width}px; long label ellipsizes; menu and version picker available`);

@@ -170,10 +170,12 @@
 .gtop[data-nav="groups"] .gt-row:has(> .hdr-quick.none) > .cps-switcher-box:has(.cps-ver-wrap) {
   min-width: 174px;
 }
-.gtop .cps-switcher-box .pill.switcher {
+.gtop[data-nav] .gt-row > .cps-switcher-box > .pill.switcher {
   display: inline-flex;
   flex: 0 1 auto;
-  width: 180px;
+  width: 192px;
+  column-gap: 4px;
+  padding-inline: 6px;
   min-width: 0;
   overflow: hidden;
 }
