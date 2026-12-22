@@ -345,6 +345,8 @@ export default function ProjectSwitcher({ v, pv, app, pillLabel }) {
   };
 
   const versions = activeProject ? sortVersions(activeProject.cutoffs) : [];
+  const showVersionPicker = !!pv?.activeCutoff;
+  const projectLabel = (showVersionPicker && activeProject?.code) || pillLabel;
   const dt = getDocTabs(app && app.wsUser ? app.wsUser() : 'local');
   const cmpTarget = activeProject && activeCutoff ? compareTargetForProject(activeProject, activeCutoff.id, dt.baselineOf(activeProject.id, activeCutoff.id)) : null;
 
@@ -370,12 +372,12 @@ export default function ProjectSwitcher({ v, pv, app, pillLabel }) {
         data-testid="switcher"
       >
         <span className={'cps-pill-ico ' + kind}><KindIcon kind={kind} /></span>
-        <span className="hdr-proj" data-testid="switcher-name">{pillLabel}</span>
+        <span className="hdr-proj" data-testid="switcher-name">{projectLabel}</span>
         {kind === 'demo' ? <span className="cps-pill-tag demo" data-testid="switcher-kind-badge">{tr('ws.cps.badge_demo')}</span> : null}
         <G n="chevd" s={12} />
       </button>
 
-      {pv && pv.activeCutoff ? <VersionDropdown pv={pv} app={app} /> : null}
+      {showVersionPicker ? <VersionDropdown pv={pv} app={app} /> : null}
 
       {ctxOpen && pv ? (
         <>
