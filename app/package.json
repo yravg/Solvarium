@@ -114,6 +114,7 @@
     "test:rust-bridge-parity": "node scripts/test-rust-bridge-parity.mjs",
     "test:server-rs-data": "node --no-warnings scripts/gen-server-rs-data.mjs --check",
     "test:server-rs": "node --no-warnings scripts/test-server-rs.mjs",
+    "test:bridge-rs": "node --no-warnings scripts/test-bridge-rs.mjs",
     "test:engine-wasm": "node scripts/test-engine-wasm.mjs",
     "test:deploy-wasm-csp": "node scripts/test-deploy-wasm-csp.mjs",
     "test:desktop-config": "node scripts/test-desktop-config.mjs",

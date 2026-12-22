@@ -70,10 +70,81 @@ pub struct RegistryValidation {
     pub errors: Vec<String>,
 }
 
+/// Committed `bridge.manifest.json` embedded at compile time from the repository root.
+pub const COMMITTED_MANIFEST_JSON: &str = include_str!("../../../../bridge.manifest.json");
+
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub struct ManifestDrift {
+    pub kind: String,
+    pub tool: String,
+    pub detail: String,
+}
+
 #[derive(Debug, Default, Clone)]
 pub struct CatalogRegistry {
     by_name: HashMap<String, ToolDef>,
     ordered_names: Vec<String>,
+}
+
+fn is_sha256_hex(s: &str) -> bool {
+    s.len() == 64 && s.bytes().all(|b| matches!(b, b'0'..=b'9' | b'a'..=b'f'))
+}
+
+/// Parse and validate a `bridge.manifest.json` document against bridge naming, version, and hash invariants.
+pub fn parse_manifest_json(raw: &str) -> BridgeResult<BridgeManifest> {
+    let mf: BridgeManifest = serde_json::from_str(raw)
+        .map_err(|e| BridgeError::invalid_input(format!("invalid bridge manifest JSON: {e}")))?;
+    if mf.app != APP {
+        return Err(BridgeError::invalid_input(format!(
+            "expected manifest app='{APP}', got '{}'",
+            mf.app
+        )));
+    }
+    if mf.bridge_version != BRIDGE_VERSION {
+        return Err(BridgeError::invalid_input(format!(
+            "expected manifest bridgeVersion='{BRIDGE_VERSION}', got '{}'",
+            mf.bridge_version
+        )));
+    }
+    if mf.tools.is_empty() {
+        return Err(BridgeError::invalid_input("manifest tools list is empty"));
+    }
+    let mut prev: Option<&str> = None;
+    for entry in &mf.tools {
+        if !is_valid_tool_name(&entry.name) {
+            return Err(BridgeError::invalid_input(format!(
+                "manifest tool name {} is not solv.<noun>.<verb>",
+                entry.name
+            )));
+        }
+        if let Some(p) = prev
+            && entry.name.as_str() <= p
+        {
+            return Err(BridgeError::invalid_input(format!(
+                "manifest tools not strictly sorted at {} after {p}",
+                entry.name
+            )));
+        }
+        if entry.since.trim().is_empty() {
+            return Err(BridgeError::invalid_input(format!(
+                "manifest tool {} missing since version",
+                entry.name
+            )));
+        }
+        if !is_sha256_hex(&entry.hash) {
+            return Err(BridgeError::invalid_input(format!(
+                "manifest tool {} has invalid sha256 hash '{}'",
+                entry.name, entry.hash
+            )));
+        }
+        prev = Some(entry.name.as_str());
+    }
+    Ok(mf)
+}
+
+/// Return the parsed and validated compile-time committed `bridge.manifest.json`.
+pub fn committed_manifest() -> BridgeResult<BridgeManifest> {
+    parse_manifest_json(COMMITTED_MANIFEST_JSON)
 }
 
 fn is_valid_tool_name(name: &str) -> bool {
@@ -172,6 +243,102 @@ impl CatalogRegistry {
             bridge_version: BRIDGE_VERSION.to_string(),
             tools,
         }
+    }
+
+    /// Compute structured drift entries against an expected `BridgeManifest` (empty when 100% synced).
+    pub fn diff_manifest(&self, expected: &BridgeManifest) -> Vec<ManifestDrift> {
+        let actual = self.manifest();
+        let mut drift = Vec::new();
+        if actual.app != expected.app {
+            drift.push(ManifestDrift {
+                kind: "app_mismatch".to_string(),
+                tool: "*".to_string(),
+                detail: format!("expected app '{}', got '{}'", expected.app, actual.app),
+            });
+        }
+        if actual.bridge_version != expected.bridge_version {
+            drift.push(ManifestDrift {
+                kind: "version_mismatch".to_string(),
+                tool: "*".to_string(),
+                detail: format!(
+                    "expected bridgeVersion '{}', got '{}'",
+                    expected.bridge_version, actual.bridge_version
+                ),
+            });
+        }
+        let exp_tools = &expected.tools;
+        let act_tools = &actual.tools;
+        let exp_map: BTreeMap<&str, &ManifestToolEntry> =
+            exp_tools.iter().map(|e| (e.name.as_str(), e)).collect();
+        let act_map: BTreeMap<&str, &ManifestToolEntry> =
+            act_tools.iter().map(|e| (e.name.as_str(), e)).collect();
+
+        for (name, exp_entry) in &exp_map {
+            match act_map.get(name) {
+                None => drift.push(ManifestDrift {
+                    kind: "missing_tool".to_string(),
+                    tool: (*name).to_string(),
+                    detail: format!("missing tool {name} (since {})", exp_entry.since),
+                }),
+                Some(act_entry) => {
+                    if act_entry.since != exp_entry.since {
+                        drift.push(ManifestDrift {
+                            kind: "since_mismatch".to_string(),
+                            tool: (*name).to_string(),
+                            detail: format!(
+                                "expected since '{}', got '{}'",
+                                exp_entry.since, act_entry.since
+                            ),
+                        });
+                    }
+                    if act_entry.hash != exp_entry.hash {
+                        drift.push(ManifestDrift {
+                            kind: "hash_mismatch".to_string(),
+                            tool: (*name).to_string(),
+                            detail: format!(
+                                "expected hash '{}', got '{}'",
+                                exp_entry.hash, act_entry.hash
+                            ),
+                        });
+                    }
+                }
+            }
+        }
+        for (name, act_entry) in &act_map {
+            if !exp_map.contains_key(name) {
+                drift.push(ManifestDrift {
+                    kind: "extra_tool".to_string(),
+                    tool: (*name).to_string(),
+                    detail: format!(
+                        "unlisted tool {name} (since {}) not in manifest",
+                        act_entry.since
+                    ),
+                });
+            }
+        }
+        drift
+    }
+
+    /// Verify that this catalog matches `expected` with zero tool, version, or schema-hash drift.
+    pub fn verify_manifest(&self, expected: &BridgeManifest) -> BridgeResult<()> {
+        let drift = self.diff_manifest(expected);
+        if drift.is_empty() {
+            return Ok(());
+        }
+        let first = &drift[0];
+        Err(BridgeError::invalid_input(format!(
+            "catalog manifest drift ({} issue(s); first: {} on {}: {})",
+            drift.len(),
+            first.kind,
+            first.tool,
+            first.detail
+        )))
+    }
+
+    /// Verify that this catalog matches the embedded `bridge.manifest.json` (`1.8.0`).
+    pub fn verify_committed_manifest(&self) -> BridgeResult<()> {
+        let expected = committed_manifest()?;
+        self.verify_manifest(&expected)
     }
 
     /// Validate arguments against a registered tool's `input` schema (stripping `confirm_token` first).

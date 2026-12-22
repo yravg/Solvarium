@@ -6,7 +6,9 @@ use std::time::Instant;
 
 use serde::Deserialize;
 use serde_json::{Value, json};
-use solvarium_bridge::catalog::{CatalogRegistry, ToolDef, validate_registry_json};
+use solvarium_bridge::catalog::{
+    CatalogRegistry, ToolDef, committed_manifest, validate_registry_json,
+};
 use solvarium_bridge::confirm::ConfirmStore;
 use solvarium_bridge::crud::{ChangesetRequest, apply_changeset_batch};
 use solvarium_bridge::envelope::{decode_slv_container, encode_slv_container};
@@ -28,6 +30,22 @@ fn handle_command(
     match cmd {
         "ping" => (json!({ "ok": true, "version": BRIDGE_VERSION }), false),
         "quit" => (json!({ "ok": true, "bye": true }), true),
+        "catalog_manifest" => match committed_manifest() {
+            Ok(mf) => {
+                let drift = catalog.as_ref().map(|reg| reg.diff_manifest(&mf));
+                (
+                    json!({
+                        "ok": true,
+                        "toolCount": mf.tools.len(),
+                        "manifest": mf,
+                        "loadedMatch": drift.as_ref().map(Vec::is_empty),
+                        "drift": drift,
+                    }),
+                    false,
+                )
+            }
+            Err(e) => (err_json(&e), false),
+        },
         "catalog_load" => {
             let tools_val = req.get("tools").cloned().unwrap_or_else(|| json!([]));
             let tools: Vec<ToolDef> = match serde_json::from_value(tools_val) {
@@ -35,16 +53,24 @@ fn handle_command(
                 Err(e) => return (err_json(&BridgeError::invalid_input(e.to_string())), false),
             };
             let registry_check = req.get("registry").map(validate_registry_json);
+            let committed = match committed_manifest() {
+                Ok(mf) => mf,
+                Err(e) => return (err_json(&e), false),
+            };
             match CatalogRegistry::from_tools(tools) {
                 Ok(reg) => {
                     let count = reg.len();
                     let manifest = reg.manifest();
+                    let drift = reg.diff_manifest(&committed);
                     *catalog = Some(reg);
                     (
                         json!({
                             "ok": true,
                             "toolCount": count,
                             "manifest": manifest,
+                            "committedToolCount": committed.tools.len(),
+                            "committedMatch": drift.is_empty(),
+                            "committedDrift": drift,
                             "registry": registry_check,
                         }),
                         false,

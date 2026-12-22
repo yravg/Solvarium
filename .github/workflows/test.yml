@@ -139,6 +139,7 @@ jobs:
       # RS-SVC.2: the Rust API (engine-rs/crates/solvarium-server) and the Node API side by side on SQLite: same answers, route table, shared migrations
       - run: npm run test:server-rs-data
       - run: npm run test:server-rs
+      - run: npm run test:bridge-rs
       # HOD P1 (OD-Q1): the CLI terminal sidecar (solvarium-cli-pty) built, then the local proxy + hosted 501 guard + end to end against /bin/cat
       - run: cargo build --release --locked --manifest-path ../engine-rs/Cargo.toml -p solvarium-cli-pty && npm run test:cli-pty
       # RS-WASM.1: the Rust CPM built to WASM against solveCPM; wasm-bindgen release binary at the crate's exact version (engine-rs/crates/solvarium-wasm/Cargo.toml)

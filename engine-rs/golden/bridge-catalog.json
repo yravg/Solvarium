@@ -1,7 +1,7 @@
 {
   "app": "solvarium",
   "bridgeVersion": "1.8.0",
-  "totalTools": 155,
+  "totalTools": 160,
   "sampleTools": [
     {
       "name": "solv.activity.set",
@@ -982,6 +982,823 @@
           "controls"
         ]
       }
+    },
+    {
+      "name": "solv.plan.solve",
+      "since": "1.8.0",
+      "title": "Schedule a portable plan (CPM + resource-constrained)",
+      "description": "Stateless scheduling for any app: send one JSON plan (start date, tasks with working-day durations, FS/SS/FF/SF links with lags, resources with a daily capacity, calendar and holidays, constraints) and get the CPM schedule (early / late dates, total float in working days, critical path) and, when tasks use resources, the resource-constrained schedule (AIRL by a priority rule, optimised, or solve_auto via options.engine: deterministic for the same seed) with resource peaks and the overloads the CPM plan leaves. Nothing is stored.",
+      "annotations": {
+        "readOnlyHint": true,
+        "destructiveHint": false,
+        "idempotentHint": true,
+        "openWorldHint": false
+      },
+      "input": {
+        "type": "object",
+        "properties": {
+          "plan": {
+            "type": "object",
+            "properties": {
+              "name": {
+                "type": "string",
+                "description": "Plan name",
+                "maxLength": 200
+              },
+              "start": {
+                "type": "string",
+                "description": "Day 0: the first possible working day",
+                "format": "date",
+                "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+              },
+              "calendar": {
+                "type": "object",
+                "properties": {
+                  "workweek": {
+                    "type": "array",
+                    "items": {
+                      "type": "integer",
+                      "enum": [
+                        0,
+                        1
+                      ]
+                    },
+                    "description": "Working days Monday..Sunday, 1 = works",
+                    "minItems": 7,
+                    "maxItems": 7
+                  },
+                  "holidays": {
+                    "type": "array",
+                    "items": {
+                      "type": "string",
+                      "description": "date",
+                      "format": "date",
+                      "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+                    },
+                    "description": "ISO dates",
+                    "maxItems": 2000
+                  },
+                  "workdays": {
+                    "type": "array",
+                    "items": {
+                      "type": "string",
+                      "description": "date",
+                      "format": "date",
+                      "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+                    },
+                    "description": "Extra working dates (a Saturday shift)",
+                    "maxItems": 2000
+                  }
+                },
+                "required": [],
+                "additionalProperties": false
+              },
+              "calendars": {
+                "type": "object",
+                "description": "More calendars by id, for tasks that name one",
+                "additionalProperties": {
+                  "type": "object",
+                  "properties": {
+                    "workweek": {
+                      "type": "array",
+                      "items": {
+                        "type": "integer",
+                        "enum": [
+                          0,
+                          1
+                        ]
+                      },
+                      "description": "Working days Monday..Sunday, 1 = works",
+                      "minItems": 7,
+                      "maxItems": 7
+                    },
+                    "holidays": {
+                      "type": "array",
+                      "items": {
+                        "type": "string",
+                        "description": "date",
+                        "format": "date",
+                        "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+                      },
+                      "description": "ISO dates",
+                      "maxItems": 2000
+                    },
+                    "workdays": {
+                      "type": "array",
+                      "items": {
+                        "type": "string",
+                        "description": "date",
+                        "format": "date",
+                        "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+                      },
+                      "description": "Extra working dates (a Saturday shift)",
+                      "maxItems": 2000
+                    }
+                  },
+                  "required": [],
+                  "additionalProperties": false
+                }
+              },
+              "resources": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "properties": {
+                    "id": {
+                      "type": "string",
+                      "description": "Task or resource id",
+                      "minLength": 1,
+                      "maxLength": 64
+                    },
+                    "name": {
+                      "type": "string",
+                      "description": "Name",
+                      "maxLength": 200
+                    },
+                    "capacity": {
+                      "type": "number",
+                      "description": "Units available per day",
+                      "minimum": 0,
+                      "maximum": 1000000
+                    },
+                    "costPerDay": {
+                      "type": "number",
+                      "description": "Cost per unit-day",
+                      "minimum": 0
+                    }
+                  },
+                  "required": [
+                    "id",
+                    "capacity"
+                  ],
+                  "additionalProperties": false
+                },
+                "description": "Renewable resources",
+                "maxItems": 2000
+              },
+              "tasks": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "properties": {
+                    "id": {
+                      "type": "string",
+                      "description": "Task or resource id",
+                      "minLength": 1,
+                      "maxLength": 64
+                    },
+                    "name": {
+                      "type": "string",
+                      "description": "Name",
+                      "maxLength": 200
+                    },
+                    "duration": {
+                      "type": "integer",
+                      "description": "Working days (0 = milestone)",
+                      "minimum": 0,
+                      "maximum": 3650
+                    },
+                    "wbs": {
+                      "type": "string",
+                      "description": "WBS / group",
+                      "maxLength": 200
+                    },
+                    "depends": {
+                      "type": "array",
+                      "items": {
+                        "oneOf": [
+                          {
+                            "type": "string",
+                            "description": "\"A\" (finish-to-start), \"A:SS\", \"A:FF+2\", \"A:+3\" (FS lag 3) or \"A:SS-1\"",
+                            "minLength": 1,
+                            "maxLength": 80
+                          },
+                          {
+                            "type": "object",
+                            "properties": {
+                              "on": {
+                                "type": "string",
+                                "description": "Task or resource id",
+                                "minLength": 1,
+                                "maxLength": 64
+                              },
+                              "type": {
+                                "type": "string",
+                                "enum": [
+                                  "FS",
+                                  "SS",
+                                  "FF",
+                                  "SF"
+                                ],
+                                "default": "FS"
+                              },
+                              "lag": {
+                                "type": "integer",
+                                "description": "Lag in working days (negative = lead)",
+                                "minimum": -3650,
+                                "maximum": 3650,
+                                "default": 0
+                              }
+                            },
+                            "required": [
+                              "on"
+                            ],
+                            "additionalProperties": false
+                          }
+                        ]
+                      },
+                      "description": "Predecessors",
+                      "maxItems": 500
+                    },
+                    "resources": {
+                      "type": "object",
+                      "description": "Units per day by resource id, like { \"CRANE\": 1 }",
+                      "additionalProperties": {
+                        "type": "number",
+                        "minimum": 0,
+                        "maximum": 1000000
+                      }
+                    },
+                    "calendar": {
+                      "type": "string",
+                      "description": "Calendar id from plan.calendars (default: plan.calendar)",
+                      "maxLength": 64
+                    },
+                    "constraint": {
+                      "type": "object",
+                      "properties": {
+                        "type": {
+                          "type": "string",
+                          "enum": [
+                            "SNET",
+                            "SNLT",
+                            "FNET",
+                            "FNLT",
+                            "SO",
+                            "FO",
+                            "MSO",
+                            "MFO",
+                            "ALAP"
+                          ]
+                        },
+                        "date": {
+                          "type": "string",
+                          "description": "Constraint date",
+                          "format": "date",
+                          "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+                        }
+                      },
+                      "required": [
+                        "type",
+                        "date"
+                      ],
+                      "additionalProperties": false
+                    }
+                  },
+                  "required": [
+                    "id",
+                    "duration"
+                  ],
+                  "additionalProperties": false
+                },
+                "description": "Tasks",
+                "minItems": 1,
+                "maxItems": 20000
+              }
+            },
+            "required": [
+              "start",
+              "tasks"
+            ],
+            "additionalProperties": false
+          },
+          "options": {
+            "type": "object",
+            "properties": {
+              "level": {
+                "type": "boolean",
+                "description": "Resource-constrained schedule when any task asks for a resource",
+                "default": true
+              },
+              "rule": {
+                "type": "string",
+                "enum": [
+                  "LST",
+                  "LFT",
+                  "SLK",
+                  "ES",
+                  "MTS"
+                ],
+                "default": "LST",
+                "description": "Priority rule for levelling"
+              },
+              "engine": {
+                "type": "string",
+                "enum": [
+                  "auto",
+                  "rcpsp-dbga",
+                  "rcpsp-rl",
+                  "jsp-tabu",
+                  "airl"
+                ],
+                "description": "Optional solver selector via solve_auto (omit for rule-based AIRL / options.optimize)"
+              },
+              "schedules": {
+                "type": "integer",
+                "description": "Schedule evaluation budget when options.engine is set",
+                "minimum": 1,
+                "maximum": 200000,
+                "default": 2000
+              },
+              "seed": {
+                "type": "integer",
+                "description": "Random seed when options.engine is set",
+                "minimum": 0,
+                "maximum": 2147483647,
+                "default": 12
+              },
+              "optimize": {
+                "type": "object",
+                "properties": {
+                  "iterations": {
+                    "type": "integer",
+                    "description": "Search steps",
+                    "minimum": 1,
+                    "maximum": 20000,
+                    "default": 1000
+                  },
+                  "seed": {
+                    "type": "integer",
+                    "description": "Seed",
+                    "minimum": 0,
+                    "maximum": 2147483647,
+                    "default": 1
+                  }
+                },
+                "required": [],
+                "additionalProperties": false
+              }
+            },
+            "required": [],
+            "additionalProperties": false
+          }
+        },
+        "required": [
+          "plan"
+        ],
+        "additionalProperties": false
+      },
+      "output": {
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string",
+            "description": "plan name"
+          },
+          "cpm": {
+            "type": "object",
+            "properties": {
+              "engine": {
+                "type": "string",
+                "description": "cpm, airl-<rule> or airl-optimized"
+              },
+              "makespan": {
+                "type": "integer",
+                "description": "calendar days from start to finish"
+              },
+              "workingDays": {
+                "type": [
+                  "integer",
+                  "null"
+                ]
+              },
+              "start": {
+                "type": "string",
+                "description": "start",
+                "format": "date",
+                "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+              },
+              "finish": {
+                "type": "string",
+                "description": "finish",
+                "format": "date",
+                "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+              },
+              "delayDays": {
+                "type": "integer",
+                "description": "levelled minus CPM, calendar days"
+              }
+            },
+            "required": [
+              "engine",
+              "finish"
+            ]
+          },
+          "levelled": {
+            "oneOf": [
+              {
+                "type": "object",
+                "properties": {
+                  "engine": {
+                    "type": "string",
+                    "description": "cpm, airl-<rule> or airl-optimized"
+                  },
+                  "makespan": {
+                    "type": "integer",
+                    "description": "calendar days from start to finish"
+                  },
+                  "workingDays": {
+                    "type": [
+                      "integer",
+                      "null"
+                    ]
+                  },
+                  "start": {
+                    "type": "string",
+                    "description": "start",
+                    "format": "date",
+                    "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+                  },
+                  "finish": {
+                    "type": "string",
+                    "description": "finish",
+                    "format": "date",
+                    "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+                  },
+                  "delayDays": {
+                    "type": "integer",
+                    "description": "levelled minus CPM, calendar days"
+                  }
+                },
+                "required": [
+                  "engine",
+                  "finish"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "critical": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "critical task ids in time order"
+          },
+          "tasks": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "id": {
+                  "type": "string",
+                  "description": "id"
+                },
+                "name": {
+                  "type": "string",
+                  "description": "name"
+                },
+                "wbs": {
+                  "type": "string",
+                  "description": "wbs"
+                },
+                "duration": {
+                  "type": "integer",
+                  "description": "working days"
+                },
+                "milestone": {
+                  "type": "boolean"
+                },
+                "start": {
+                  "type": "string",
+                  "description": "early start",
+                  "format": "date",
+                  "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+                },
+                "finish": {
+                  "type": "string",
+                  "description": "early finish",
+                  "format": "date",
+                  "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+                },
+                "lateStart": {
+                  "type": "string",
+                  "description": "late start",
+                  "format": "date",
+                  "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+                },
+                "lateFinish": {
+                  "type": "string",
+                  "description": "late finish",
+                  "format": "date",
+                  "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+                },
+                "totalFloat": {
+                  "type": [
+                    "integer",
+                    "null"
+                  ]
+                },
+                "critical": {
+                  "type": "boolean"
+                },
+                "levelledStart": {
+                  "type": [
+                    "string",
+                    "null"
+                  ]
+                },
+                "levelledFinish": {
+                  "type": [
+                    "string",
+                    "null"
+                  ]
+                },
+                "levelDelay": {
+                  "type": "integer",
+                  "description": "levelled start minus early start, calendar days"
+                }
+              },
+              "required": []
+            }
+          },
+          "resources": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "id": {
+                  "type": "string",
+                  "description": "id"
+                },
+                "name": {
+                  "type": "string",
+                  "description": "name"
+                },
+                "capacity": {
+                  "type": "number",
+                  "description": "per day"
+                },
+                "peakCpm": {
+                  "type": "number",
+                  "description": "peak demand unlevelled"
+                },
+                "peakLevelled": {
+                  "type": [
+                    "number",
+                    "null"
+                  ]
+                },
+                "overloads": {
+                  "type": "array",
+                  "items": {
+                    "type": "object",
+                    "properties": {
+                      "from": {
+                        "type": "string",
+                        "description": "from",
+                        "format": "date",
+                        "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+                      },
+                      "to": {
+                        "type": "string",
+                        "description": "to",
+                        "format": "date",
+                        "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+                      },
+                      "peak": {
+                        "type": "number",
+                        "description": "demand"
+                      }
+                    },
+                    "required": []
+                  }
+                }
+              },
+              "required": []
+            }
+          }
+        },
+        "required": [
+          "cpm",
+          "levelled",
+          "critical",
+          "tasks",
+          "resources"
+        ]
+      }
+    },
+    {
+      "name": "solv.schedule.solve_auto",
+      "since": "1.8.0",
+      "title": "Auto-select solver (RCPSP / JSP / RL / AIRL)",
+      "description": "Certificate-verified automatic solver selection across solvarium-wasm and day-grid AIRL: picks jsp-tabu on disjunctive machine schedules, rcpsp-dbga on cumulative continuous RCPSP schedules, option-gated rcpsp-rl when requested, or day-grid airl-opt when calendars/lags/constraints exist, and short-circuits zero-demand schedules in 1 evaluation. save: true stores the solved order on the staged project.",
+      "annotations": {
+        "readOnlyHint": false,
+        "destructiveHint": false,
+        "idempotentHint": false,
+        "openWorldHint": false
+      },
+      "input": {
+        "type": "object",
+        "properties": {
+          "project": {
+            "type": "string",
+            "description": "Staged project id (from solv.project.import or solv.project.list), like p-1a2b3c4d",
+            "pattern": "^p-[0-9a-f]{8}$"
+          },
+          "engine": {
+            "type": "string",
+            "enum": [
+              "auto",
+              "rcpsp-dbga",
+              "rcpsp-rl",
+              "jsp-tabu",
+              "airl"
+            ],
+            "default": "auto",
+            "description": "Solver choice: auto selects from project structure; rcpsp-rl runs the option-gated RL solver; airl forces the day-grid engine"
+          },
+          "schedules": {
+            "type": "integer",
+            "description": "Schedule evaluation budget",
+            "minimum": 1,
+            "maximum": 200000,
+            "default": 2000
+          },
+          "seed": {
+            "type": "integer",
+            "description": "Random seed",
+            "minimum": 0,
+            "maximum": 2147483647,
+            "default": 12
+          },
+          "save": {
+            "type": "boolean",
+            "description": "Store the solved priority order on the staged project (ignored when dryRun is true)",
+            "default": false
+          },
+          "dryRun": {
+            "type": "boolean",
+            "description": "Preview the solve without saving to the staged project",
+            "default": false
+          },
+          "limit": {
+            "type": "integer",
+            "description": "Most activities to list",
+            "minimum": 0,
+            "maximum": 20000,
+            "default": 500
+          }
+        },
+        "required": [
+          "project"
+        ],
+        "additionalProperties": false
+      },
+      "output": {
+        "type": "object",
+        "properties": {
+          "engine": {
+            "type": "string",
+            "description": "rcpsp-dbga | rcpsp-rl | jsp-tabu | airl-opt"
+          },
+          "backend": {
+            "type": "string",
+            "description": "wasm or js"
+          },
+          "reason": {
+            "type": "string",
+            "description": "selection or short-circuit rationale"
+          },
+          "verified": {
+            "type": "boolean"
+          },
+          "zeroDemand": {
+            "type": "boolean"
+          },
+          "provenOptimal": {
+            "type": "boolean"
+          },
+          "makespan": {
+            "type": "integer",
+            "description": "solved makespan in calendar days"
+          },
+          "workingDays": {
+            "type": [
+              "integer",
+              "null"
+            ]
+          },
+          "cpmMakespan": {
+            "type": "integer",
+            "description": "CPM lower bound"
+          },
+          "lowerBound": {
+            "type": "integer",
+            "description": "strongest lower bound"
+          },
+          "delayDays": {
+            "type": "integer",
+            "description": "makespan minus CPM makespan"
+          },
+          "start": {
+            "type": "string",
+            "description": "day 0",
+            "format": "date",
+            "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+          },
+          "finish": {
+            "type": "string",
+            "description": "last day of work",
+            "format": "date",
+            "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+          },
+          "schedules": {
+            "type": "integer",
+            "description": "schedules evaluated"
+          },
+          "schedulesToBest": {
+            "type": "integer",
+            "description": "schedules to best solution"
+          },
+          "replayed": {
+            "type": "boolean"
+          },
+          "saved": {
+            "type": "boolean"
+          },
+          "features": {
+            "type": "object"
+          },
+          "order": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "activities": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "id": {
+                  "type": "string",
+                  "description": "id"
+                },
+                "name": {
+                  "type": "string",
+                  "description": "name"
+                },
+                "dur": {
+                  "type": "integer",
+                  "description": "working days"
+                },
+                "startDay": {
+                  "type": "integer",
+                  "description": "start day index"
+                },
+                "finishDay": {
+                  "type": "integer",
+                  "description": "finish day index"
+                },
+                "start": {
+                  "type": "string",
+                  "description": "start",
+                  "format": "date",
+                  "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+                },
+                "finish": {
+                  "type": "string",
+                  "description": "finish",
+                  "format": "date",
+                  "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+                },
+                "delayDays": {
+                  "type": "integer",
+                  "description": "delay vs CPM early start"
+                }
+              },
+              "required": []
+            }
+          },
+          "total": {
+            "type": "integer",
+            "description": "activity count"
+          }
+        },
+        "required": [
+          "engine",
+          "verified",
+          "zeroDemand",
+          "makespan",
+          "finish",
+          "schedules",
+          "order"
+        ]
+      }
     }
   ],
   "sampleManifest": [
@@ -1006,6 +1823,11 @@
       "hash": "9ea0a6421a834e0c5cc507b6a59c794350e6a62ade47860f865d8504cbdb4cc4"
     },
     {
+      "name": "solv.plan.solve",
+      "since": "1.8.0",
+      "hash": "88a9926fbb41c55569a2e6491d0d8313f7f7902e32c188fc214f4fb3dc31ce74"
+    },
+    {
       "name": "solv.relationship.add",
       "since": "1.8.0",
       "hash": "ce968ceee8bc32c8ef0639238a6953c06e274ecbc2fccbe9d13291a0cbbf914e"
@@ -1014,6 +1836,11 @@
       "name": "solv.scenario.rank",
       "since": "1.0.0",
       "hash": "3543cbe734561f7c6294a879ef339a779593fed20fc76e25e01c831cccbabccc"
+    },
+    {
+      "name": "solv.schedule.solve_auto",
+      "since": "1.8.0",
+      "hash": "b9e8660a46794e1ece0179ceb7ccbcfab7ec7ee44251248bc4fb2409e14bb6ef"
     }
   ],
   "confirmVector": {

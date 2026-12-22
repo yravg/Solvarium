@@ -48,6 +48,7 @@ export const OVERRIDE = {
   'system-one': 'agent',
   'signin-ticket': 'server',
   'server-pg': 'server',       // prints a notice and passes without DATABASE_URL
+  'bridge-rs': 'server',       // Rust solvarium-bridge HTTP/stdio/catalog parity against server/bridge/ (SKIP without cargo)
 };
 // Suites that must not overlap another suite: run one at a time after the parallel phase.
 //   autoresearch     rewrites autoresearch/train.mjs (imported by src/agent/agent.js) for a moment

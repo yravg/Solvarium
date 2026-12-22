@@ -7,7 +7,8 @@ use std::process::{Command, Stdio};
 
 use serde_json::{Value, json};
 use solvarium_bridge::catalog::{
-    CatalogRegistry, ToolDef, region_of, validate_registry_json, validate_schema,
+    CatalogRegistry, ToolDef, committed_manifest, parse_manifest_json, region_of,
+    validate_registry_json, validate_schema,
 };
 use solvarium_bridge::confirm::{ConfirmStore, args_hash};
 use solvarium_bridge::crud::{BatchOp, ChangesetRequest, apply_changeset_batch};
@@ -39,10 +40,12 @@ fn read_golden(name: &str) -> Value {
 #[test]
 fn catalog_manifest_hashes_match_js_golden() {
     let golden = read_golden("bridge-catalog.json");
+    assert_eq!(golden["bridgeVersion"], json!("1.8.0"));
+    assert_eq!(golden["totalTools"], json!(160));
     let tools: Vec<ToolDef> =
         serde_json::from_value(golden["sampleTools"].clone()).expect("parse sampleTools");
     let reg = CatalogRegistry::from_tools(tools).expect("register tools");
-    assert_eq!(reg.len(), 6);
+    assert_eq!(reg.len(), 8);
 
     let mf = reg.manifest();
     let expected = golden["sampleManifest"].as_array().expect("sampleManifest");
@@ -57,6 +60,90 @@ fn catalog_manifest_hashes_match_js_golden() {
             got.name
         );
     }
+
+    // Verify solv.schedule.solve_auto schema defaults & refusals match server/bridge/tools.mjs 1.8.0
+    let solve_auto_checked = reg
+        .validate_call(
+            "solv.schedule.solve_auto",
+            &json!({ "project": "p-12345678" }),
+        )
+        .expect("valid solve_auto call");
+    assert_eq!(solve_auto_checked["project"], json!("p-12345678"));
+    assert_eq!(solve_auto_checked["engine"], json!("auto"));
+    assert_eq!(solve_auto_checked["schedules"], json!(5000));
+    assert_eq!(solve_auto_checked["seed"], json!(1));
+    assert_eq!(solve_auto_checked["limit"], json!(200));
+
+    let bad_engine = reg
+        .validate_call(
+            "solv.schedule.solve_auto",
+            &json!({ "project": "p-12345678", "engine": "invalid-solver" }),
+        )
+        .unwrap_err();
+    assert_eq!(bad_engine.code, "invalid_input");
+
+    let bad_scheds = reg
+        .validate_call(
+            "solv.schedule.solve_auto",
+            &json!({ "project": "p-12345678", "schedules": 0 }),
+        )
+        .unwrap_err();
+    assert_eq!(bad_scheds.code, "invalid_input");
+}
+
+#[test]
+fn committed_manifest_tracks_bridge_1_8_0_and_detects_drift() {
+    let mf = committed_manifest().expect("committed bridge.manifest.json 1.8.0 valid");
+    assert_eq!(mf.app, "solvarium");
+    assert_eq!(mf.bridge_version, "1.8.0");
+    assert_eq!(mf.tools.len(), 160);
+
+    let disk_path = repo_root().join("bridge.manifest.json");
+    let disk_raw = std::fs::read_to_string(&disk_path).expect("bridge.manifest.json readable");
+    let disk_mf = parse_manifest_json(&disk_raw).expect("disk manifest valid");
+    assert_eq!(mf, disk_mf);
+
+    let solve_auto = mf
+        .tools
+        .iter()
+        .find(|t| t.name == "solv.schedule.solve_auto")
+        .expect("solv.schedule.solve_auto in committed manifest");
+    assert_eq!(solve_auto.since, "1.8.0");
+    assert_eq!(
+        solve_auto.hash,
+        "b9e8660a46794e1ece0179ceb7ccbcfab7ec7ee44251248bc4fb2409e14bb6ef"
+    );
+
+    let plan_solve = mf
+        .tools
+        .iter()
+        .find(|t| t.name == "solv.plan.solve")
+        .expect("solv.plan.solve in committed manifest");
+    assert_eq!(plan_solve.since, "1.8.0");
+    assert_eq!(
+        plan_solve.hash,
+        "88a9926fbb41c55569a2e6491d0d8313f7f7902e32c188fc214f4fb3dc31ce74"
+    );
+
+    // Drift detection on sample registry vs full 160-tool manifest and mutated hash
+    let golden = read_golden("bridge-catalog.json");
+    let tools: Vec<ToolDef> =
+        serde_json::from_value(golden["sampleTools"].clone()).expect("parse sampleTools");
+    let sample_reg = CatalogRegistry::from_tools(tools).expect("register sample tools");
+    let sample_mf = sample_reg.manifest();
+    sample_reg
+        .verify_manifest(&sample_mf)
+        .expect("exact manifest passes verify_manifest");
+
+    let mut mutated_mf = sample_mf.clone();
+    mutated_mf.tools[0].hash = "0".repeat(64);
+    let err = sample_reg.verify_manifest(&mutated_mf).unwrap_err();
+    assert_eq!(err.code, "invalid_input");
+    assert!(err.message.contains("hash_mismatch"));
+
+    let full_err = sample_reg.verify_committed_manifest().unwrap_err();
+    assert_eq!(full_err.code, "invalid_input");
+    assert!(full_err.message.contains("missing_tool"));
 }
 
 #[test]
@@ -342,14 +429,19 @@ fn stdio_protocol_binary_handles_persistent_session() {
     {
         let stdin = child.stdin.as_mut().expect("stdin");
         writeln!(stdin, r#"{{"cmd":"ping"}}"#).unwrap();
+        writeln!(stdin, r#"{{"cmd":"catalog_manifest"}}"#).unwrap();
         writeln!(stdin, r#"{{"cmd":"quit"}}"#).unwrap();
     }
     let out = child.wait_with_output().expect("wait");
     assert!(out.status.success());
     let stdout = String::from_utf8(out.stdout).expect("utf8");
     let lines: Vec<&str> = stdout.lines().collect();
-    assert_eq!(lines.len(), 2);
+    assert_eq!(lines.len(), 3);
     let pong: Value = serde_json::from_str(lines[0]).unwrap();
     assert_eq!(pong["ok"], json!(true));
     assert_eq!(pong["version"], json!("1.8.0"));
+    let cat: Value = serde_json::from_str(lines[1]).unwrap();
+    assert_eq!(cat["ok"], json!(true));
+    assert_eq!(cat["toolCount"], json!(160));
+    assert_eq!(cat["manifest"]["bridgeVersion"], json!("1.8.0"));
 }

@@ -380,6 +380,8 @@ impl KeyStore {
     }
 }
 
+type WorkerReply = (Option<String>, bool, Vec<String>);
+
 struct NodeWorker {
     _child: Child,
     stdin: ChildStdin,
@@ -405,6 +407,7 @@ const bridge = solvBridge({ ws: workspace(wsRoot) });
 const keys = keyStore(keysFile);
 const tenants = new Map();
 let localHandler = null;
+let activeNotes = null;
 const rl = createInterface({ input: process.stdin, crlfDelay: Infinity });
 for await (const line of rl) {
   if (!line.trim()) continue;
@@ -412,9 +415,16 @@ for await (const line of rl) {
   try { req = JSON.parse(line); } catch { process.stdout.write(JSON.stringify({ ok: false, error: 'bad worker json' }) + '\n'); continue; }
   try {
     if (req.mode === 'stdio') {
-      if (!localHandler) localHandler = createMcpHandler(bridge, localCtx());
+      if (!localHandler) {
+        localHandler = createMcpHandler(bridge, localCtx(), {
+          notify: m => { if (activeNotes && m) activeNotes.push(JSON.stringify(m)); },
+        });
+      }
+      activeNotes = [];
       const ans = await localHandler.handle(req.msg);
-      process.stdout.write(JSON.stringify({ ok: true, answerJson: ans == null ? null : JSON.stringify(ans) }) + '\n');
+      const notifications = activeNotes;
+      activeNotes = null;
+      process.stdout.write(JSON.stringify({ ok: true, notifications, answerJson: ans == null ? null : JSON.stringify(ans) }) + '\n');
     } else {
       const kid = req.keyId;
       if (!tenants.has(kid)) tenants.set(kid, workspace(join(bridge.ws.root, 'tenants', kid)));
@@ -424,6 +434,7 @@ for await (const line of rl) {
       process.stdout.write(JSON.stringify({ ok: true, answerJson: ans == null ? null : JSON.stringify(ans), knownTool }) + '\n');
     }
   } catch (e) {
+    activeNotes = null;
     process.stdout.write(JSON.stringify({ ok: false, error: String((e && e.message) || e) }) + '\n');
   }
 }
@@ -453,7 +464,7 @@ for await (const line of rl) {
         })
     }
 
-    async fn call(&mut self, payload: &Value) -> Result<(Option<String>, bool), String> {
+    async fn call(&mut self, payload: &Value) -> Result<WorkerReply, String> {
         let line = serde_json::to_string(payload).map_err(|e| e.to_string())?;
         self.stdin
             .write_all(format!("{line}\n").as_bytes())
@@ -485,7 +496,17 @@ for await (const line of rl) {
             .get("knownTool")
             .and_then(Value::as_bool)
             .unwrap_or(false);
-        Ok((ans, known))
+        let notes = resp
+            .get("notifications")
+            .and_then(Value::as_array)
+            .map(|arr| {
+                arr.iter()
+                    .filter_map(Value::as_str)
+                    .map(String::from)
+                    .collect()
+            })
+            .unwrap_or_default();
+        Ok((ans, known, notes))
     }
 }
 
@@ -892,7 +913,9 @@ async fn handle_http(
         .get("method")
         .and_then(Value::as_str)
         .map(|s| s.chars().take(64).collect::<String>());
-    let req_tool = if rpc_method.as_deref() == Some("tools/call") {
+    let has_tool_call = rpc_method.as_deref() == Some("tools/call")
+        && msg.get("params").is_some_and(|p| !p.is_null());
+    let req_tool = if has_tool_call {
         msg.get("params")
             .and_then(|p| p.get("name"))
             .and_then(Value::as_str)
@@ -912,8 +935,9 @@ async fn handle_http(
         w.call(&worker_req).await
     };
     let elapsed_secs = t0.elapsed().as_secs_f64();
+    let mut log_tool: Option<String> = None;
     let (resp, status_code, tool_status) = match result {
-        Ok((None, _)) => (
+        Ok((None, _, _)) => (
             Response::builder()
                 .status(StatusCode::ACCEPTED)
                 .header("x-request-id", &rid)
@@ -922,11 +946,27 @@ async fn handle_http(
             202u16,
             None,
         ),
-        Ok((Some(ans_json), known_tool)) => {
-            let t_stat = if req_tool.is_some() {
+        Ok((Some(ans_json), known_tool, _)) => {
+            let t_stat = if has_tool_call {
+                let label = if known_tool {
+                    req_tool.clone().unwrap_or_else(|| "unknown".into())
+                } else {
+                    "unknown".into()
+                };
                 let parsed = serde_json::from_str::<Value>(&ans_json).ok();
+                let rpc_code = parsed
+                    .as_ref()
+                    .and_then(|v| v.get("error"))
+                    .and_then(|e| e.get("code"))
+                    .and_then(Value::as_i64);
                 let s = match parsed.as_ref().and_then(|v| v.get("result")) {
-                    None => "rpc_error".to_string(),
+                    None => {
+                        if label == "unknown" && rpc_code == Some(-32602) {
+                            "unknown_tool".to_string()
+                        } else {
+                            "rpc_error".to_string()
+                        }
+                    }
                     Some(r) if r.get("isError").and_then(Value::as_bool) == Some(true) => {
                         let txt = r
                             .get("content")
@@ -946,16 +986,12 @@ async fn handle_http(
                     }
                     Some(_) => "ok".to_string(),
                 };
-                let label = if known_tool {
-                    req_tool.clone().unwrap_or_else(|| "unknown".into())
-                } else {
-                    "unknown".into()
-                };
                 if let Ok(mut map) = st.stats.lock() {
-                    let e = map.entry((label, s.clone())).or_insert((0, 0.0));
+                    let e = map.entry((label.clone(), s.clone())).or_insert((0, 0.0));
                     e.0 += 1;
                     e.1 += elapsed_secs;
                 }
+                log_tool = Some(label);
                 Some(s)
             } else {
                 None
@@ -985,7 +1021,7 @@ async fn handle_http(
         "path": path,
         "key": key.id,
         "rpc": rpc_method,
-        "tool": req_tool,
+        "tool": log_tool,
         "status": tool_status.map(Value::String).unwrap_or_else(|| json!(status_code)),
         "ms": elapsed_secs * 1000.0,
     });
@@ -1058,14 +1094,20 @@ pub async fn serve_stdio() -> Result<(), String> {
                 continue;
             }
         };
-        let (ans, _) = worker.call(&json!({ "mode": "stdio", "msg": msg })).await?;
+        let (ans, _, notes) = worker.call(&json!({ "mode": "stdio", "msg": msg })).await?;
+        for note in notes {
+            stdout
+                .write_all(format!("{note}\n").as_bytes())
+                .await
+                .map_err(|e| e.to_string())?;
+        }
         if let Some(a) = ans {
             stdout
                 .write_all(format!("{a}\n").as_bytes())
                 .await
                 .map_err(|e| e.to_string())?;
-            stdout.flush().await.map_err(|e| e.to_string())?;
         }
+        stdout.flush().await.map_err(|e| e.to_string())?;
     }
     Ok(())
 }

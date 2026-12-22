@@ -1,8 +1,9 @@
-// Item #140 (Wave 2C): Parity & Warm Steady-State Speed Gate for `solvarium-bridge` (Rust Native vs JS `server/bridge/`).
+// Item #140 (Wave 2C + bridge 1.8.0 sync): Parity & Warm Steady-State Speed Gate for `solvarium-bridge` (Rust Native vs JS `server/bridge/`).
 // Clean-room synthetic fixtures only (0 client schedules, 0 external demo files).
 import { spawn, spawnSync } from 'node:child_process';
 import { existsSync, readFileSync } from 'node:fs';
-import { dirname, join } from 'node:path';
+import { homedir } from 'node:os';
+import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { createInterface } from 'node:readline';
 import { performance } from 'node:perf_hooks';
@@ -20,15 +21,22 @@ import { encodeSlvContainer, decodeSlvContainer } from '../../server/bridge/slvE
 const here = dirname(fileURLToPath(import.meta.url));
 const repoRoot = join(here, '..', '..');
 const engineRs = join(repoRoot, 'engine-rs');
+const cargoExe = process.platform === 'win32' ? 'cargo.exe' : 'cargo';
+const homeCargo = join(homedir(), '.cargo', 'bin', cargoExe);
+const cargo = spawnSync('cargo', ['--version']).status === 0 ? 'cargo' : existsSync(homeCargo) ? homeCargo : null;
+const targetDir = resolve(process.env.CARGO_TARGET_DIR || join(engineRs, 'target'));
 const bridgeBin = join(
-  engineRs,
-  'target',
+  targetDir,
   'release',
   process.platform === 'win32' ? 'solvarium-bridge-cli.exe' : 'solvarium-bridge-cli',
 );
 
-if (!existsSync(bridgeBin)) {
-  const b = spawnSync('cargo', ['build', '--release', '-p', 'solvarium-bridge'], {
+if (!cargo) {
+  console.log('SKIP  test-rust-bridge-parity: no cargo on PATH or in ~/.cargo/bin (install Rust with rustup)');
+  process.exit(0);
+}
+{
+  const b = spawnSync(cargo, ['build', '--release', '--quiet', '-p', 'solvarium-bridge'], {
     cwd: engineRs,
     encoding: 'utf8',
   });
@@ -206,9 +214,25 @@ try {
   });
   const registryDoc = JSON.parse(readFileSync(join(repoRoot, 'server', 'bridge', 'registry.json'), 'utf8'));
 
+  const embedded = await rust.send({ cmd: 'catalog_manifest' });
+  assert(
+    embedded.ok === true &&
+      embedded.toolCount === 160 &&
+      embedded.manifest.bridgeVersion === '1.8.0' &&
+      embedded.manifest.tools.some(t => t.name === 'solv.schedule.solve_auto' && t.since === '1.8.0'),
+    'rust catalog_manifest embeds bridge.manifest.json 1.8.0 (160 tools incl. solv.schedule.solve_auto)',
+  );
+
   const loaded = await rust.send({ cmd: 'catalog_load', tools: toolDefs, registry: registryDoc });
   assert(loaded.ok === true, 'rust catalog_load ok');
-  assert(loaded.toolCount === jsManifest.tools.length, `tool count matches (${loaded.toolCount} vs ${jsManifest.tools.length})`);
+  assert(
+    jsManifest.bridgeVersion === '1.8.0' && loaded.toolCount === 160 && loaded.toolCount === jsManifest.tools.length,
+    `tool count matches 1.8.0 160-tool catalog (${loaded.toolCount} vs ${jsManifest.tools.length})`,
+  );
+  assert(
+    loaded.committedMatch === true && Array.isArray(loaded.committedDrift) && loaded.committedDrift.length === 0,
+    'loaded live JS catalog has zero drift against embedded bridge.manifest.json 1.8.0',
+  );
   assert(loaded.registry && loaded.registry.ok === true, 'registry.json validates cleanly in Rust');
 
   let hashMismatches = 0;
@@ -240,8 +264,13 @@ try {
     }
     return { tool: t.name, args };
   });
-  // Add explicit invalid-input edge cases
+  // Add explicit 1.8.0 solve_auto / plan.solve + invalid-input edge cases
   sampleCalls.push(
+    { tool: 'solv.schedule.solve_auto', args: { project: 'p-12345678', engine: 'rcpsp-rl', schedules: 600, seed: 12, limit: 5 } },
+    { tool: 'solv.schedule.solve_auto', args: { project: 'p-12345678', engine: 'invalid-engine' } },
+    { tool: 'solv.schedule.solve_auto', args: { project: 'p-12345678', schedules: 0 } },
+    { tool: 'solv.plan.solve', args: { plan: { tasks: [{ id: 'A', duration: 2 }] }, options: { engine: 'auto', schedules: 400, seed: 12 } } },
+    { tool: 'solv.plan.solve', args: { plan: { tasks: [{ id: 'A', duration: 2 }] }, options: { engine: 'unknown' } } },
     { tool: 'solv.activity.set', args: { project: 'bad-id', activity: 'A001' } },
     { tool: 'solv.activity.add', args: { project: 'p-12345678', id: 'A1', name: 'X', extraField: 99 } },
     { tool: 'solv.catalog.search', args: { status: 'invalid_status' } },

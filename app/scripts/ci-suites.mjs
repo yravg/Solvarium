@@ -223,6 +223,7 @@ export const FAST = [
   'test:optimize-screen', // G32 Optimize screen cores: axes, clustering, filter, favourite, table + CSV, compare, metrics, several plans
   'test:server-rs-data',
   'test:server-rs', // RS-SVC.2 Rust API vs the Node API side by side: pipeline answers, route table, shared migrations (SKIP without cargo)
+  'test:bridge-rs', // RS-SVC.14 / RS-WASM.6 Rust solvarium-bridge + solvarium-bridge-cli vs Node bridge 1.8.0 (160 tools incl. solv.schedule.solve_auto; SKIP without cargo)
 ];
 
 const ANALYSIS = 'runs inside test:analysis (scripts/test-analysis.mjs globs test-analysis-*.mjs) in the e2e job';
