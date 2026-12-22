@@ -295,6 +295,7 @@ function ParityChip({ v }) {
 }
 
 export default function Header({ v, pv, app }) {
+  const openTree = () => { if (app && app.wsOpen) app.wsOpen('U13'); }; // the logo lockup opens the Project tree window
   const grouped = usePanels().get('header').nav === 'groups';
   const width = useHeaderWidth();
   const narrow = modelChipNarrow(width);
@@ -311,7 +312,7 @@ export default function Header({ v, pv, app }) {
       <ToastStack app={app} v={v} />
       <div className="gt-island">
         <div className="gt-row">
-          <BrandLogo id="sv-g-hdr" />
+          <BrandLogo id="sv-g-hdr" onOpen={openTree} />
           <div className="vrule" />
           <ProjectSwitcher v={v} pv={pv} app={app} pillLabel={v.switchLabel} />
           <ProjectHeaderActions pv={pv} hideExport={hideExport} />
@@ -440,6 +441,7 @@ function GroupedHeader({ v, pv, app, ro, tabMap, width, narrow, hideAi, hideExpo
     v.domainBadge ? <span key="domain" className="tag" title={v.domainBadge.sub} style={{ background: v.domainBadge.bg, color: v.domainBadge.color, borderColor: 'transparent' }}>{v.domainBadge.icon} {v.domainBadge.label}</span> : null,
     v.importError ? <div key="imperr" style={{ fontFamily: 'var(--font-mono)', fontSize: 10, color: 'var(--bad-ink)', maxWidth: 230, lineHeight: 1.35 }}>{v.importError}</div> : null,
   ].filter(Boolean);
+  const openTree = () => { if (app && app.wsOpen) app.wsOpen('U13'); };
   return (
     <div className="gtop" data-nav="groups" onClickCapture={(e) => { // Ctrl+click on the project pill or the Projects button opens the Projects and documents window
       if (pv && (e.ctrlKey || e.metaKey) && e.target.closest('[data-testid="switcher"],[data-testid="hdr-home"]')) { e.preventDefault(); e.stopPropagation(); pv.setNav(true); }
@@ -448,7 +450,7 @@ function GroupedHeader({ v, pv, app, ro, tabMap, width, narrow, hideAi, hideExpo
       <ToastStack app={app} v={v} />
       <div className="gt-island">
         <div className="gt-row" data-tauri-drag-region data-hdr-right-collapsed={rightCollapsed ? '1' : undefined}>
-          <BrandLogo id="sv-g-hdr" />
+          <BrandLogo id="sv-g-hdr" onOpen={openTree} />
           <ProjectSwitcher v={v} pv={pv} app={app} pillLabel={projPill(v.switchLabel, app)} />
           <ProjectHeaderActions pv={pv} hideExport={hideExport} />
           <ModeSwitch app={app} tabs={tabMap} /><SimpleSwitch app={app} />

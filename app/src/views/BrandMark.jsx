@@ -14,10 +14,14 @@ export function BrandMark({ size = 28, id = 'sv-g' }) {
   );
 }
 
-/** Header lockup: mark + wordmark; the tagline shows as a tooltip so the 56 px header row keeps its height. */
-export function BrandLogo({ id }) {
+// Header lockup: mark + wordmark; the tagline shows as a tooltip so the 56 px header row keeps its height.
+// With onOpen the whole lockup is a button that opens the given window (the header wires it to the Project tree).
+export function BrandLogo({ id, onOpen }) {
+  const act = typeof onOpen === 'function';
+  const key = (e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); onOpen(e); } };
   return (
-    <div className="logo" data-testid="brand-logo" title="Solvarium · Scheduling & Planning Intelligence">
+    <div className={'logo' + (act ? ' act' : '')} data-testid="brand-logo" title="Solvarium · Scheduling & Planning Intelligence"
+      onClick={act ? onOpen : undefined} onKeyDown={act ? key : undefined} role={act ? 'button' : undefined} tabIndex={act ? 0 : undefined}>
       <BrandMark size={28} id={id} /><span className="wordmark">Solvarium</span>
     </div>
   );
