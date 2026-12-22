@@ -50,7 +50,7 @@ export const PACK_INFO = {
   "chars": 4126,
   "sections": [
    "Identity",
-   "What SPDM Layout is",
+   "What SDPM Layout is",
    "Spider JSON export (as read by Solvarium)",
    "Mapping into Solvarium",
    "Parity rules (SolvaSpider)",
@@ -63,7 +63,7 @@ export const PACK_INFO = {
    "Spider JSON import notes (src/io/README-spider.md)",
    "Solvarium engine suite naming map (docs/brand/solvarium-engine-suite.md)",
    "Engine benchmark reference (docs/references/engine-benchmark.md)",
-   "Practitioner summary of SPDM Layout features (profile knowledge base, PlanLab / Spider / P6 digest)"
+   "Practitioner summary of SDPM Layout features (profile knowledge base, PlanLab / Spider / P6 digest)"
   ]
  },
  "timecostcurve": {

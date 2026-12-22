@@ -132,7 +132,7 @@ export function vocabText(msg, { rows = [], terms = [], clash = [] } = {}) {
   }
   if (!out.length) return null;
   const p6 = rows.length || P6.test(msg), sp = SPIDER.test(msg);
-  out.push('', (p6 ? 'Mode > Classic Layout puts the classic menu bar and shortcuts on top of Solvarium. ' : '') + (sp ? 'Mode > SPDM Layout puts the SPDM windows and menus on top. ' : '')
+  out.push('', (p6 ? 'Mode > Classic Layout puts the classic menu bar and shortcuts on top of Solvarium. ' : '') + (sp ? 'Mode > SDPM Layout puts the SDPM windows and menus on top. ' : '')
     + 'Source: ' + [rows.length && 'the P6 25.12 menu map (workspace/p6mode/menu.js)', terms.some(t => !EXTRA_TERMS.includes(t)) && 'the term glossary (F27)', terms.some(t => EXTRA_TERMS.includes(t)) && 'Skedy\'s term list (agent/peopleChat.js EXTRA_TERMS, each place checked in the app)'].filter(Boolean).join(' and ') + '.');
   return { text: out.join('\n'), opens: [...opens].map(feature => ({ feature })) };
 }

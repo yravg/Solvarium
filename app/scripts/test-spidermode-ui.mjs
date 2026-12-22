@@ -30,7 +30,7 @@ try {
   const first = await btns();
   ok(first.at(-1) === 'solvarium' && first.includes('calc') && first.includes('window') && first.includes('help'), 'menus then Solvarium: ' + first.join(' '));
   const capIcons = await pg.$$eval(T('sp-bar') + ' > button[role="menuitem"]', l => l.map(b => b.querySelectorAll('svg').length));
-  ok(capIcons.length && capIcons.every(n => n >= 1), 'every SPDM menu caption has a Classic P6 icon');
+  ok(capIcons.length && capIcons.every(n => n >= 1), 'every SDPM menu caption has a Classic P6 icon');
   await pg.click(T('sp-menu-btn-calc'));
   ok(await pg.locator(T('sp-menu-calc')).isVisible(), 'a menu opens on click');
   ok(await pg.locator(T('sp-menu-calc') + ' [data-testid="bar-item-calc:cpm"]').count() === 1, 'Calculation holds Spider\'s CPM command (F9)');

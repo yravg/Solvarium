@@ -98,7 +98,7 @@ export function icsPreview(ctx, resId, { from, to, sched = null, days = 14 } = {
 
 /**
  * Activity-based iCalendar export: one VCALENDAR with one VEVENT per activity (start → finish as a calendar event).
- * This is the counterpart of SPDM Layout's iCalendar export (PRODID:-//SPDM Layout//iCalendar//EN).
+ * This is the counterpart of SDPM Layout's iCalendar export (PRODID:-//SDPM Layout//iCalendar//EN).
  *
  * ctx = { project, startISO, cpm?, res?, spiderAnalysis? }
  * opts = { from, to, tz, sched, prodid }
@@ -114,13 +114,13 @@ export function activityIcs(ctx, { from, to, tz = '', sched = null, prodid = 'so
   const f = from ? Date.parse(from + 'T00:00:00Z') : -Infinity;
   const t = to ? Date.parse(to + 'T00:00:00Z') + DAY : Infinity;
   const sa = project.spiderSource && ctx.spiderAnalysis && ctx.spiderAnalysis.ok && !ctx.spiderAnalysis.stale && ctx.spiderAnalysis.byCode ? ctx.spiderAnalysis : null; // a stale or failed Spider view falls back to the day grid
-  const pid = prodid === 'spider' ? '-//SPDM Layout//iCalendar//EN'
+  const pid = prodid === 'spider' ? '-//SDPM Layout//iCalendar//EN'
     : prodid === 'solvarium' || !prodid ? '-//Solvarium//Activity schedule//EN'
     : String(prodid);
   const calName = project.name || 'Project schedule';
   const L = ['BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:' + pid, 'CALSCALE:GREGORIAN', 'METHOD:PUBLISH',
     'X-WR-CALNAME:' + esc(calName),
-    'X-WR-CALDESC:' + esc('Activity schedule' + (tz ? ', times in ' + tz : ', floating local times') + '. Source: ' + (project.spiderSource ? 'SPDM Layout' : 'Solvarium'))];
+    'X-WR-CALDESC:' + esc('Activity schedule' + (tz ? ', times in ' + tz : ', floating local times') + '. Source: ' + (project.spiderSource ? 'SDPM Layout' : 'Solvarium'))];
   if (tz) L.push('X-WR-TIMEZONE:' + esc(tz));
   let n = 0;
   for (const a of project.activities || []) {

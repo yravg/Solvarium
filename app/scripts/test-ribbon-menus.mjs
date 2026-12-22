@@ -25,7 +25,7 @@ ok(["e.key === 'ArrowRight' && it && it.sub", "e.key === 'ArrowLeft' && menu.nes
 ok(cm.includes('opener.current') && cm.includes('back.focus('), 'closing gives focus back to the opener (T-17-14 QA-16)');
 ok(cm.includes("data-testid={menu.testid || 'wq-cm'}") && cm.includes("const close = onClose || (() => getQuick().closeMenu())"), 'the quick-access context menus keep their test id and close path');
 const pop = src('workspace/shell/ShellBar.jsx');
-ok(pop.includes('itemIcon') && pop.includes('className="ico"'), 'SPDM / shell Pop draws the same P6 icon set as Classic Menus');
+ok(pop.includes('itemIcon') && pop.includes('className="ico"'), 'SDPM / shell Pop draws the same P6 icon set as Classic Menus');
 
 const { buildMenuBar, GROUP_IDS } = await import('../src/workspace/logic/menuBar.js');
 const { menusDropdown } = await import('../src/workspace/logic/ribbonMenus.js');

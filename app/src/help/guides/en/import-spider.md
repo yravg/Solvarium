@@ -1,8 +1,8 @@
-# Import an SPDM Layout schedule
+# Import an SDPM Layout schedule
 keywords: spider, spider project, json, tab text, import, road
 
-## Export from SPDM Layout {#export}
-In SPDM Layout, export the project as JSON, or as tab-separated text. Both formats carry activities, durations, links and resources.
+## Export from SDPM Layout {#export}
+In SDPM Layout, export the project as JSON, or as tab-separated text. Both formats carry activities, durations, links and resources.
 
 ## Open the file {#open}
 Drop the `.json` or text file on the app window, or choose **⋯ > Import file…**. The import panel shows the kind "SPJ" with the counts of what was read.
@@ -10,7 +10,7 @@ Drop the `.json` or text file on the app window, or choose **⋯ > Import file�
 ## What to check {#check}
 - Link types and lags come across as FS, SS, FF and SF with lags in days.
 - Resources keep their names and capacities, so AIRL leveling can use them straight away.
-- The Projects tab has five 1 km road demos from SPDM Layout to try the format first.
+- The Projects tab has five 1 km road demos from SDPM Layout to try the format first.
 
 ## Levelling and what it counts {#level}
 The caret next to **Level · AIRL** offers Spider's resource-constrained scheduling (Spider RSC). The resource usage and the over-capacity count include the members of a crew and the member of each skill pool that Spider's rule picked.

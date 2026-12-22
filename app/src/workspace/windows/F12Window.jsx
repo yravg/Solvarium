@@ -255,7 +255,7 @@ export default function F12Window({ api, props }) {
               <>
                 <div className="c7-note">{t('f12_ics_n')}</div>
                 <div className="c7-row"><label className="c7-lab">{t('f12_ics_scope')}<select value={o.scope} onChange={e => setO({ scope: e.target.value })} data-testid="f12-ics-scope"><option value="resources">{t('f12_ics_scope_res')}</option><option value="activities">{t('f12_ics_scope_act')}</option></select></label>
-                  {o.scope === 'activities' ? <label className="c7-lab">{t('f12_ics_prodid')}<select value={o.prodid} onChange={e => setO({ prodid: e.target.value })} data-testid="f12-ics-prodid"><option value="solvarium">Solvarium</option><option value="spider">SPDM Layout</option></select></label> : null}</div>
+                  {o.scope === 'activities' ? <label className="c7-lab">{t('f12_ics_prodid')}<select value={o.prodid} onChange={e => setO({ prodid: e.target.value })} data-testid="f12-ics-prodid"><option value="solvarium">Solvarium</option><option value="spider">SDPM Layout</option></select></label> : null}</div>
                 {o.scope === 'activities' ? null : <div className="c7-row" data-testid="f12-ics-res">{res.map(r => <label key={r.id} className="c7-check"><input type="checkbox" checked={pick.includes(r.id)} onChange={e => setO({ resources: e.target.checked ? [...pick, r.id] : pick.filter(x => x !== r.id) })} data-testid={'f12-ics-' + r.id} />{r.id} {r.name}</label>)}</div>}
                 <div className="c7-row">
                   <label className="c7-lab">{t('f12_from')}<input type="date" value={o.from || ctx.startISO} onChange={e => setO({ from: e.target.value })} data-testid="f12-ics-from" /></label>

@@ -94,7 +94,7 @@ export const TEST_SUITES = ['test:engine', 'test:agent', 'test:xer', 'test:spide
 const R = (id, title, help, test, planned) => ({ id, title, help, test, planned: !!planned });
 export const REQUIREMENTS = [
   R('R-IMP-01', 'Import a P6 XER file', 'help/import-xer', 'test:xer'),
-  R('R-IMP-02', 'Import an SPDM Layout JSON file', 'help/import-spider', 'test:spider'),
+  R('R-IMP-02', 'Import an SDPM Layout JSON file', 'help/import-spider', 'test:spider'),
   R('R-IMP-03', 'Import an Excel schedule', 'help/import-excel', 'test:xlsx'),
   R('R-LVL-01', 'Level resources with the AIRL search', 'help/airl-search', 'test:engine'),
   R('R-QA-01', 'DCMA schedule health checks', 'help/dcma', 'test:agent'),

@@ -299,7 +299,7 @@ function analyzeJson(A, file, bytes, dec, opts) {
     sp = {}; for (const [table, key] of Object.entries(TABLE_JSON)) { const v = obj[table]; if (table === 'proj') sp.project = Array.isArray(v) ? v[0] || {} : v || {}; else if (Array.isArray(v)) sp[key] = v; }
     A.kind = 'JSONT';
   } else A.kind = 'SPJ';
-  if (!sp || !Array.isArray(sp.activities)) throw new Error('JSON has no "activities" array (expected an SPDM Layout export, or tables as arrays with an "oper" array)');
+  if (!sp || !Array.isArray(sp.activities)) throw new Error('JSON has no "activities" array (expected an SDPM Layout export, or tables as arrays with an "oper" array)');
   A.label = FORMAT_LABEL[A.kind];
   const { project, meta } = spiderToProject(sp, {});
   A.findings = spiderFindings(sp); A.grid = readerGrid(A.kind, { sp });

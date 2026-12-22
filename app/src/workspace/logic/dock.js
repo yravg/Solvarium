@@ -85,7 +85,7 @@ const inRect = (p, r) => p.x >= r.x && p.x <= r.x + r.w && p.y >= r.y && p.y <= 
 // What a drop at pointer p would do: { kind: 'dock', zone } | { kind: 'tab', gid } | { kind: 'max' } | { kind: 'half', side }
 // | { kind: 'quarter', corner } | { kind: 'float' }, with the preview rect drawn while dragging.
 // opts: { host, titles: [{ gid, rect }] (title bars / tab strips of other groups), self: gid being dragged, dock: sizes,
-// edges: false = no edge-band snaps (halves, quarters, maximise, bottom dock): the mouse drag floats freely like SPDM Layout }
+// edges: false = no edge-band snaps (halves, quarters, maximise, bottom dock): the mouse drag floats freely like SDPM Layout }
 export function dropTarget(p, { host, titles = [], self = null, dock = DOCK_DEFAULT, edges = true }) {
   for (const h of dockHints(host)) {
     if (Math.hypot(p.x - h.x, p.y - h.y) <= HINT_R) return { kind: 'dock', zone: h.zone, preview: zonePreview(h.zone, host, dock) };

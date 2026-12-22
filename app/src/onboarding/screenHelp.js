@@ -24,7 +24,7 @@ const SCREEN_HELP = {
     tourId: 'activities',
   },
   F16: {
-    summary: 'Import schedules from Classic Layout (.xer / .xml), MS Project (.xml), SPDM Layout, or Excel (.xlsx / .csv) with preview and mapping.',
+    summary: 'Import schedules from Classic Layout (.xer / .xml), MS Project (.xml), SDPM Layout, or Excel (.xlsx / .csv) with preview and mapping.',
     p6: 'P6: File > Import (XER / P6 XML)',
     actions: [
       'Drop or choose an .xer, .xml, .slv, or .xlsx schedule file',

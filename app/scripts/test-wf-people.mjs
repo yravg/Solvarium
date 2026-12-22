@@ -71,7 +71,7 @@ ok(AN.routeAnswer('How do I set a baseline?') === null && AN.routeAnswer('Where 
 { const r = await turn(app(), 'what is volume lag?');
   ok(/Spider "Volume lag"/.test(r.text) && /scales with its current duration/.test(r.text) && /Solvarium has part of it/.test(r.text) && r.opens[0].feature === 'F27', 'volume lag: kept on the Spider engine, partial; opens the glossary', r.text); }
 { const r = await turn(app(), 'In Spider what is a Phase?');
-  ok(/Spider "Phase", P6 "WBS node \/ summary", MS Project "Summary task"\*\*: WBS node \(phase row\) \(field activity\.wbs\)\. Solvarium has part of it\./.test(r.text) && /Mode > SPDM Layout/.test(r.text), 'Spider Phase from the glossary F27', r.text); }
+  ok(/Spider "Phase", P6 "WBS node \/ summary", MS Project "Summary task"\*\*: WBS node \(phase row\) \(field activity\.wbs\)\. Solvarium has part of it\./.test(r.text) && /Mode > SDPM Layout/.test(r.text), 'Spider Phase from the glossary F27', r.text); }
 ok(PC.p6Lookup('where is Schedule F9', MENUS)[0].path === 'Tools > Schedule ...', 'p6Lookup: the F9 row first');
 ok(PC.termLookup('what is volume lag', TERMS)[0].id === 'volume_lag' && PC.termLookup('what is volume', TERMS)[0].id === 'volume', 'termLookup: the longest term wins');
 ok(PC.vocabText('what is it?', { rows: [], terms: [], clash: CLASH }) === null, 'vocabText: nothing found gives null (the turn goes on)');

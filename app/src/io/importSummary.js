@@ -3,7 +3,7 @@
 
 const WARNING_FIX_RULES = [
   [/missing the trailing %E|missing trailing %E|fewer columns than its %F/i, 'Re-export from Classic Layout (File -> Export -> Primavera PM XER) and wait for the export to finish cleanly.'],
-  [/declared \d+ record\(s\) but segmented|end of the last record not located|announces \d+ records/i, 'The Spider .sprj file may be truncated; re-save the project in SPDM Layout and re-import.'],
+  [/declared \d+ record\(s\) but segmented|end of the last record not located|announces \d+ records/i, 'The Spider .sprj file may be truncated; re-save the project in SDPM Layout and re-import.'],
   [/not valid UTF-8|decoded using|unrecognized character\(s\) replaced/i, 'Check activity and WBS names with accents or non-Latin characters; re-export as UTF-8 if any names look garbled.'],
   [/no CALENDAR table|not in CALENDAR table|no readable working-time data|missing calendar|no <Calendar>|no calendars: assumed|No calendars table \(kind 116\)|calendar .* not in file/i, 'Open Calendars (F05) or Activity Inspector to assign the intended working calendar.'],
   [/Unknown table|unknown field\(s\)|preserved verbatim|preserved on round-trip/i, 'No action needed: extra source tables and fields are preserved verbatim on round-trip export.'],
@@ -12,7 +12,7 @@ const WARNING_FIX_RULES = [
   [/not mapped:.*relationship type|Unsupported P6 XML relationship type/i, 'Review relationship type in Activity Inspector -> Predecessors.'],
   [/double link|f_UseInSched=No|volume lag/i, 'Review the affected Spider relationship in Activity Inspector -> Predecessors and verify lag units.'],
   [/variable load/i, 'Review resource allocation in Resources (F06) or enable Spider variable-load options if needed.'],
-  [/stale export/i, 'Run Schedule (F9) to recalculate dates from the current data date, or re-export from SPDM Layout after calculating.'],
+  [/stale export/i, 'Run Schedule (F9) to recalculate dates from the current data date, or re-export from SDPM Layout after calculating.'],
   [/non-blank week|part-day boundary|unsupported repeat unit/i, 'Open Calendars (F05) to verify holiday and shift exceptions.'],
   [/wbsObjects:/i, 'Review the WBS hierarchy in the Activity Table or WBS view to confirm activity grouping.'],
   [/Spider view layouts/i, 'No action needed: schedule data is intact; configure columns and bars in Solvarium Gantt.'],
@@ -266,7 +266,7 @@ export function buildImportErrorSummary(name, rawMessage, opts = {}) {
   let headline = 'Could not import this file';
   let problem = detail;
   let whatToDo = [
-    'Open the file in Classic Layout, Microsoft Project, SPDM Layout, or Excel to confirm it is valid.',
+    'Open the file in Classic Layout, Microsoft Project, SDPM Layout, or Excel to confirm it is valid.',
     'Re-export it as .xer, P6 .xml, MS Project .xml, .sprj, .slv, .xlsx, or .csv and try again.',
   ];
 
@@ -295,15 +295,15 @@ export function buildImportErrorSummary(name, rawMessage, opts = {}) {
     headline = `Unsupported file type${ext ? ' (' + ext + ')' : ''}`;
     problem = detail;
     whatToDo = [
-      'Supported schedule formats: Classic Layout (.xer, .xml), MS Project (.xml), SPDM Layout (.sprj, .json), Solvarium (.slv), Excel (.xlsx), and CSV (.csv).',
+      'Supported schedule formats: Classic Layout (.xer, .xml), MS Project (.xml), SDPM Layout (.sprj, .json), Solvarium (.slv), Excel (.xlsx), and CSV (.csv).',
       'If this is a PDF, Word doc, or email, attach it in Home chat as a reference document instead.',
     ];
   } else if (/spider \.sprj not read/i.test(low)) {
     headline = 'Spider .sprj file is incomplete or unreadable';
     problem = detail;
     whatToDo = [
-      'Open the project in SPDM Layout and re-save the .sprj file (confirm the save finishes completely).',
-      'Alternatively, export the schedule from SPDM Layout as JSON and import the .json file here.',
+      'Open the project in SDPM Layout and re-save the .sprj file (confirm the save finishes completely).',
+      'Alternatively, export the schedule from SDPM Layout as JSON and import the .json file here.',
     ];
   } else if (/p6 xml has no <project>/i.test(low)) {
     headline = 'P6 XML file has no project data';
@@ -317,8 +317,8 @@ export function buildImportErrorSummary(name, rawMessage, opts = {}) {
     problem = detail;
     whatToDo = ext === '.sprj'
       ? [
-          'Check that the file is a native SPDM Layout binary (.sprj) and was not renamed from another format.',
-          'Re-save the project in SPDM Layout, or export as Spider JSON (.json) and import that instead.',
+          'Check that the file is a native SDPM Layout binary (.sprj) and was not renamed from another format.',
+          'Re-save the project in SDPM Layout, or export as Spider JSON (.json) and import that instead.',
         ]
       : (ext === '.xml' || ext === '.p6xml')
         ? [
@@ -340,7 +340,7 @@ export function buildImportErrorSummary(name, rawMessage, opts = {}) {
     headline = 'JSON file could not be read as a schedule';
     problem = detail;
     whatToDo = [
-      'Verify the file is a valid SPDM Layout JSON or Milestonium (.yrm) export.',
+      'Verify the file is a valid SDPM Layout JSON or Milestonium (.yrm) export.',
       'Re-export the file and ensure it was not truncated during download.',
     ];
   } else if ((ext === '.xlsx' || ext === '.xlsm') && /not an \.xlsx|not an excel|zip|corrupt|invalid|end of central|truncated/.test(low)) {

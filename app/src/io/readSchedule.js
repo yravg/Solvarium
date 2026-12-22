@@ -119,7 +119,7 @@ function sprjDiagnosticsFallback(j) {
       diags.push({
         severity: 'warning', code: 'SPRJ_COUNT_MISMATCH', table: t.key || `kind_${t.kind}`,
         message: `Table ${t.key || `kind_${t.kind}`} declared ${t.n} record(s) but segmented ${t.records}.`,
-        suggestion: 'The .sprj file may be truncated; re-save the project in SPDM Layout and re-import.',
+        suggestion: 'The .sprj file may be truncated; re-save the project in SDPM Layout and re-import.',
       });
     }
   }
@@ -128,7 +128,7 @@ function sprjDiagnosticsFallback(j) {
       diags.push({
         severity: 'warning', code: 'SPRJ_LAST_RECORD_TRUNCATED', table: null,
         message: w,
-        suggestion: 'Check the last item\'s links or assignments in Gantt and re-save in SPDM Layout if incomplete.',
+        suggestion: 'Check the last item\'s links or assignments in Gantt and re-save in SDPM Layout if incomplete.',
       });
     }
   }
@@ -172,7 +172,7 @@ const READERS = {
     const text = new TextDecoder('utf-8').decode(bytes);
     let obj; try { obj = JSON.parse(text); } catch (e) { throw new Error(tr('parity.import_json_malformed', { detail: e.message })); }
     if (isYrmObject(obj)) return ['YRM', yrmToProject(obj, { name: opts.name || '', today: opts.today || localToday() }), {}];
-    if (!obj || !Array.isArray(obj.activities)) throw new Error('JSON has no "activities" array (expected an SPDM Layout export)');
+    if (!obj || !Array.isArray(obj.activities)) throw new Error('JSON has no "activities" array (expected an SDPM Layout export)');
     return ['SPJ', spiderToProject(obj, {}), {}];
   },
 };

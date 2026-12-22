@@ -1,11 +1,11 @@
-// Monte Carlo benchmark (F45): compares a run of mc.js with the export of a reference tool, SPDM Layout (main)
+// Monte Carlo benchmark (F45): compares a run of mc.js with the export of a reference tool, SDPM Layout (main)
 // or Primavera Risk Analysis (additional), on P50 / P80 / P90 finish, probability of the contract and LD dates,
 // the finish S-curve, criticality index and tornado rank, and times a 5,000-activity run. Nothing here changes the run or the project. The reference file is data the user
 // supplies: CSV or JSON with one row per activity, P-dates as ISO, dd/mm/yyyy or an engine finish day index.
 import { percentiles, ssiTornado, wdAt } from './sensitivity.js';
 import { simulate } from './mc.js';
 
-export const TOOLS = { spider: 'SPDM Layout', pra: 'Primavera Risk Analysis' };
+export const TOOLS = { spider: 'SDPM Layout', pra: 'Primavera Risk Analysis' };
 // A check passes inside its band, warns inside the band but past WARN_AT of it, and fails outside it.
 export const TOLERANCE = { finishWd: 1, probPts: 2, curvePts: 2, ciPts: 3, rank: 1, topRank: 10 };
 // Tornado rank is only compared like with like. SchedMate ranks activities on SSI (criticality × σ activity ÷ σ project)
@@ -187,7 +187,7 @@ export function benchmarkMd(b, { title = 'Monte Carlo benchmark', reference = ''
 
 // ---------- synthetic reference ----------
 // A reference made from our own run with small fixed offsets, for the demo and the tests. It is NOT an export of
-// SPDM Layout or Primavera Risk Analysis and the UI labels it so. bump: { id: pts } moves one criticality further;
+// SDPM Layout or Primavera Risk Analysis and the UI labels it so. bump: { id: pts } moves one criticality further;
 // curveGap: pts the reference S-curve sits above ours (the first tracked activity, one point per calendar day).
 const isoOf = (startDate, t) => new Date(ymd(startDate) + (t - 1) * DAY).toISOString().slice(0, 10);
 export function syntheticReference(res, project, startDate, { tool = 'spider', bump = {}, p90Days = 1, top = 8, curveGap = 1 } = {}) {

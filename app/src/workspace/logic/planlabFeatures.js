@@ -257,7 +257,7 @@ export const FEATURES = [
   ex('un-interruptible', 'engine', 'ENG-016', 'Un-interruptible activities across holidays', 'Aktivitas tak terputus melewati hari libur', W('F69'), [L + 'interruptions.js']),
   ex('loe-loading', 'engine', 'ENG-017', 'Resource-loaded level-of-effort activities', 'Aktivitas usaha berkelanjutan berbeban sumber daya', W('F14'), [L + 'loeLoading.js']),
   ex('airl-generator', 'engine', 'ENG-020', 'AIRL serial generator with simulated annealing and restarts', 'Generator serial AIRL dengan simulated annealing dan mulai ulang', T('sim'), ['src/engine/engine.js', 'src/engine/arcl.js'], 'test:arcl'),
-  ex('spider-parity', 'engine', 'ENG-024', 'SPDM Layout parity on the minute CPM', 'Kesetaraan SPDM Layout pada CPM menit', W('F33'), ['src/analysis/parity/spiderRsc.js', 'src/analysis/parity/spiderFloats.js'], 'test:spider-golden'),
+  ex('spider-parity', 'engine', 'ENG-024', 'SDPM Layout parity on the minute CPM', 'Kesetaraan SDPM Layout pada CPM menit', W('F33'), ['src/analysis/parity/spiderRsc.js', 'src/analysis/parity/spiderFloats.js'], 'test:spider-golden'),
   ex('benchmark-gate', 'engine', 'OPT-021', 'Regression gate: a worse benchmark fails CI', 'Gerbang regresi: tolok ukur lebih buruk menggagalkan CI', W('F25'), ['scripts/bench-optim.mjs', L + 'perfMonitor.js'], 'test:perf-budget'),
   ex('anytime-cancel', 'engine', 'NFR-005', 'Optimisation is anytime; cancel returns the best so far', 'Optimasi bersifat kapan saja; batal mengembalikan yang terbaik', T('gantt'), [L + 'optAsync.js', L + 'engineJob.js']),
   pa('ui-never-blocks', 'engine', 'NFR-003', 'The page never blocks during CPM, optimisation or QSRA', 'Halaman tidak pernah macet saat CPM, optimasi atau QSRA', T('gantt'), [L + 'offPage.js', L + 'offPageJobs.js'],

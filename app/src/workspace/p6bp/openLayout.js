@@ -8,7 +8,7 @@ import { parsePlf, findNode, getPair, setPair, writePlfBytes } from '../../io/pl
 import { plfFromLayout } from '../../io/plfLayout.js';
 import { bestEffort } from '../../util/safe.js';
 
-/** Grouped by the app a layout comes from (owner, 2026-11-07): Solvarium (the presets, `presets` = [{ id, name }]), SPDM Layout
+/** Grouped by the app a layout comes from (owner, 2026-11-07): Solvarium (the presets, `presets` = [{ id, name }]), SDPM Layout
  *  (the project's Spider Modes, `spider` = [{ code, name }], ids 'm:<code>'; shown empty), Classic Layout (the 31 Global layouts),
  *  User (the saved templates), Project (only when there are any and the per-user option allows it). */
 export function layoutGroups({ presets = [], spider = [], custom = [], project = [], showProject = true } = {}) {
@@ -119,7 +119,7 @@ const p6Rec = (name, reason) => {
   return { group: 'p6', id: e.id, name: e.name, reason };
 };
 
-/** Which group + layout fits the open project (P6BP-233): SPDM Layout when the file carries Modes,
+/** Which group + layout fits the open project (P6BP-233): SDPM Layout when the file carries Modes,
  *  a P6 layout picked from the data of an XER / P6 XML import, else the Planner preset.
  *  -> { group, id, name, reason, n? } (reason is a ws.p6bp232.r_* key). Pure. */
 export function recommendLayout(project, source = '') {

@@ -6,7 +6,7 @@
 // cross-reference blob follow what the decoder reads (link -> activities, assignment -> activity / resource / input rows, cost and material
 // sub tables, crews, pools, centres, structures, calendars). A table the model has no array for is copied; an empty array drops the table.
 // Gate (scripts/test-industry-demos.mjs): decode(encode(x)) equals x for every generated file, and decode(encode(decode(f))) equals decode(f) for
-// Spider's own 1km road files. ASSUMED, not provable here: that SPDM Layout itself opens the result (its format has no public specification;
+// Spider's own 1km road files. ASSUMED, not provable here: that SDPM Layout itself opens the result (its format has no public specification;
 // the bytes the decoder does not read are copied from the template, a cross-reference blob the decoder does not read follows the layout seen in
 // the template, e.g. an activity's [0, preds, succs, assignments, inputs, -1, team, 0]).
 import { sprjLayout, KIND_KEY, REPEAT_KIND, STRUCT_FIRST, STRUCT_ROOT, parseTime } from './sprj.js';

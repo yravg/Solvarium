@@ -15,7 +15,7 @@ export const FORMATS = {
   XER: 'Classic Layout XER',
   P6XML: 'Classic Layout XML',
   MSPXML: 'Microsoft Project XML',
-  SPJ: 'SPDM Layout JSON',
+  SPJ: 'SDPM Layout JSON',
   SM: 'PSPLIB .sm',
 };
 export function detectFormat(name, head) {

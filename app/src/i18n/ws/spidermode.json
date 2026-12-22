@@ -1,6 +1,6 @@
 {
   "en": {
-    "ws.spmode.aria_bar": "SPDM Layout menu bar",
+    "ws.spmode.aria_bar": "SDPM Layout menu bar",
     "ws.spmode.m_solvarium": "Solvarium",
     "ws.spmode.m_mode": "Mode…",
     "ws.spmode.back_mode": "back to the Mode tab",
@@ -9,7 +9,7 @@
     "ws.spmode.m_pw": "Project Window",
     "ws.spmode.m_f49": "User fields and formulas",
     "ws.spmode.m_fill": "Fill down",
-    "ws.spmode.p_title": "SPDM Layout",
+    "ws.spmode.p_title": "SDPM Layout",
     "ws.spmode.p_filter": "Cancel previous filter?",
     "ws.spmode.yes": "Yes",
     "ws.spmode.no": "No",
@@ -26,7 +26,7 @@
     "ws.spmode.pick_prompt": "Code of the layout to replace ({list})"
   },
   "id": {
-    "ws.spmode.aria_bar": "Bilah menu SPDM Layout",
+    "ws.spmode.aria_bar": "Bilah menu SDPM Layout",
     "ws.spmode.m_solvarium": "Solvarium",
     "ws.spmode.m_mode": "Mode…",
     "ws.spmode.back_mode": "kembali ke tab Mode",
@@ -35,7 +35,7 @@
     "ws.spmode.m_pw": "Jendela Proyek",
     "ws.spmode.m_f49": "Isian pengguna dan rumus",
     "ws.spmode.m_fill": "Isi ke bawah",
-    "ws.spmode.p_title": "SPDM Layout",
+    "ws.spmode.p_title": "SDPM Layout",
     "ws.spmode.p_filter": "Batalkan filter sebelumnya?",
     "ws.spmode.yes": "Ya",
     "ws.spmode.no": "Tidak",

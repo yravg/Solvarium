@@ -1,5 +1,5 @@
 // Style toolbars: the toolbar sets of the programs the owner works with, each button wired to the SchedMate screen / command that does the same job.
-// Four families, named on the ribbon: "P6 style" (the 20 toolbars of logic/p6Toolbars.js), "SP style" (SPDM Layout), "Fuse style" (Deltek Acumen Fuse), "AIRL style" (our own).
+// Four families, named on the ribbon: "P6 style" (the 20 toolbars of logic/p6Toolbars.js), "SP style" (SDPM Layout), "Fuse style" (Deltek Acumen Fuse), "AIRL style" (our own).
 // Pure data; Ribbon.jsx draws it like every other toolbar (item = ribbon.js item). SP, Fuse and AIRL button and program names are product names, not translated.
 import { canOpen } from '../registry.js';
 import { lockOf } from './editions.js';
@@ -8,7 +8,7 @@ import { canonGroup } from './headerNav.js';
 
 export const STYLES = [
   { id: 'p6', label: 'P6 style', tip: 'P6-style toolbars' },
-  { id: 'sp', label: 'SP style', tip: 'Toolbars as SPDM Layout' },
+  { id: 'sp', label: 'SP style', tip: 'Toolbars as SDPM Layout' },
   { id: 'fuse', label: 'Fuse style', tip: 'Toolbars as Deltek Acumen Fuse' },
   { id: 'airl', label: 'AIRL style', tip: 'Solvarium AIRL toolbars' },
 ];

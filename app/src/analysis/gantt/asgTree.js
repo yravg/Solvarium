@@ -1,4 +1,4 @@
-// The assignment rows under an activity of the Activity Gantt (owner ask, SPDM Layout's Activity window): crew -> its resources, skill pool -> the
+// The assignment rows under an activity of the Activity Gantt (owner ask, SDPM Layout's Activity window): crew -> its resources, skill pool -> the
 // member it picked, then the resources assigned straight to the activity. Pure and read-only: it reads project.spiderSource (or the day grid demands) through
 // workspace/logic/resModel.js readAssignments and changes nothing.
 //

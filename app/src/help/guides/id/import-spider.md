@@ -1,8 +1,8 @@
-# Impor jadwal SPDM Layout
+# Impor jadwal SDPM Layout
 keywords: spider, spider project, json, teks tab, impor, import, jalan
 
-## Ekspor dari SPDM Layout {#export}
-Di SPDM Layout, ekspor proyek sebagai JSON, atau sebagai teks yang dipisah tab. Kedua format membawa aktivitas, durasi, tautan dan sumber daya.
+## Ekspor dari SDPM Layout {#export}
+Di SDPM Layout, ekspor proyek sebagai JSON, atau sebagai teks yang dipisah tab. Kedua format membawa aktivitas, durasi, tautan dan sumber daya.
 
 ## Buka file {#open}
 Jatuhkan file `.json` atau teks pada jendela aplikasi, atau pilih **⋯ > Import file…**. Panel impor menampilkan jenis "SPJ" dengan jumlah data yang terbaca.
@@ -10,7 +10,7 @@ Jatuhkan file `.json` atau teks pada jendela aplikasi, atau pilih **⋯ > Import
 ## Yang perlu dicek {#check}
 - Jenis tautan dan lag terbawa sebagai FS, SS, FF dan SF dengan lag dalam hari.
 - Sumber daya tetap memakai nama dan kapasitasnya, jadi leveling AIRL bisa langsung memakainya.
-- Tab Projects punya lima demo jalan 1 km dari SPDM Layout untuk mencoba format ini lebih dulu.
+- Tab Projects punya lima demo jalan 1 km dari SDPM Layout untuk mencoba format ini lebih dulu.
 
 ## Leveling dan yang dihitungnya {#level}
 Tanda panah di samping **Level · AIRL** menawarkan penjadwalan berkendala sumber daya milik Spider (Spider RSC). Penggunaan sumber daya dan jumlah kelebihan kapasitas sudah mencakup anggota kru dan anggota kelompok keahlian yang dipilih aturan Spider.

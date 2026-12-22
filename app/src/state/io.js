@@ -584,7 +584,7 @@ export const ioActions = {
       { key: 'xer', label: 'Classic Layout .xer', onClick: () => this.openXerDialog() },
       { key: 'p6xml', label: 'Classic Layout XML (.xml)', onClick: () => this.openXerDialog(undefined, undefined, 'xml') },
       { key: 'msp', label: 'MS Project XML (.xml)', onClick: () => this.openXerDialog(undefined, undefined, 'msp') },
-      { key: 'spj', label: 'SPDM Layout JSON', onClick: this.onExportSpiderJSON },
+      { key: 'spj', label: 'SDPM Layout JSON', onClick: this.onExportSpiderJSON },
       { key: 'spt', label: 'Spider tab-text (OPER + LINK .txt)', onClick: this.onExportSpiderTab },
       { key: 'xlsx', label: c && c.kind === 'XLSX' ? 'Excel Gantt (.xlsm, into the imported workbook)' : 'Excel Gantt (.xlsx, daily grid)', onClick: this.onExportXLSX },
       { key: 'sm', label: 'PSPLIB .sm', onClick: this.onExportSM },

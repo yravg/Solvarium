@@ -10,7 +10,7 @@ const TOOL_FILTERS = [
   { id: 'all', label: 'All tools' },
   { id: 'p6', label: 'Classic Layout' },
   { id: 'msp', label: 'MS Project' },
-  { id: 'spider', label: 'SPDM Layout' },
+  { id: 'spider', label: 'SDPM Layout' },
 ];
 
 function defaultToolFromRole() {

@@ -33,7 +33,7 @@ export function checkPreconditions(net, res = null) {
   // a not-started activity whose stored early start is before the data date means the file was not rescheduled
   const early = ns.filter(t => t.p6 && t.p6.ES != null && net.cals[t.cal].idx(t.p6.ES) < net.cals[t.cal].idx(dd));
   const undated = ns.filter(t => !t.p6 || t.p6.ES == null || t.p6.EF == null);
-  // P6 writes late dates and float on every scheduled activity; a file without any (SPDM Layout
+  // P6 writes late dates and float on every scheduled activity; a file without any (SDPM Layout
   // writes XER 5.0 this way) was not scheduled by P6, so there is nothing to score it against
   const noLate = ns.length > 0 && !ns.some(t => t.p6 && (t.p6.LS != null || t.p6.LF != null || t.p6.TFh != null));
   // P6 leaves the float of a completed activity blank and writes it on every unfinished one. An in-progress activity without it was complete

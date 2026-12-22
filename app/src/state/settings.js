@@ -101,7 +101,7 @@ export const settingsActions = {
     if (this._parityCache && this._parityCache.key === key) return this._parityCache.val;
     let src = null, label = '';
     if (m.p6Dates) { src = {}; for (const [id, d] of Object.entries(m.p6Dates)) if (d.ESd != null) src[id] = { s: d.ESd, f: d.EFd, raw: d.ES ? String(d.ES).slice(0, 10) : '' }; label = 'Classic Layout (early dates in file)'; }
-    else if (m.spiderDates) { src = {}; for (const [id, d] of Object.entries(m.spiderDates)) if (d.startDay != null && !d.synthetic) src[id] = { s: d.startDay, f: d.finDay, raw: d.start ? String(d.start).slice(0, 10) : '' }; label = 'SPDM Layout (Start/Fin in file)'; }
+    else if (m.spiderDates) { src = {}; for (const [id, d] of Object.entries(m.spiderDates)) if (d.startDay != null && !d.synthetic) src[id] = { s: d.startDay, f: d.finDay, raw: d.start ? String(d.start).slice(0, 10) : '' }; label = 'SDPM Layout (Start/Fin in file)'; }
     else if (m.asPlanned) { const d0 = m.day0; src = {}; for (const [id, d] of Object.entries(m.asPlanned)) if (d.offset != null) src[id] = { s: d.offset, f: d.offset + Math.max(0, Math.round((new Date(d.end + 'T00:00:00Z') - new Date(d.start + 'T00:00:00Z')) / 86400000)) + 1, raw: d.start }; label = 'Excel Gantt (as-planned bars)'; }
     if (!src) { this._parityCache = { key, val: null }; return null; }
     const cpm = this.baseline;

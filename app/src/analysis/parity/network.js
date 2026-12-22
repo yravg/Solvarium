@@ -198,7 +198,7 @@ export function networkFromProject(project, startDate, { unit = 60000 } = {}) {
   };
 }
 
-// SPDM Layout export (ProjTabJSONExport) -> net for solveTimeCpm with net.options.profile = 'spider'.
+// SDPM Layout export (ProjTabJSONExport) -> net for solveTimeCpm with net.options.profile = 'spider'.
 // Reproduces what Spider's CPM works on (SPIDER_ALGO notes, section 1):
 //  * calendars keep their intra-day shifts (`days`), exceptions with repeat, blank / part-day weeks (io/spider.js readSpiderCalendarModel);
 //  * the calendar of an activity is its EFFECTIVE calendar: its own calendar AND the calendar of every assigned resource (a resource

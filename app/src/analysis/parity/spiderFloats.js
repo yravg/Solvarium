@@ -1,4 +1,4 @@
-// The SPDM Layout float set of an activity, from its early / late dates (analysis/parity/timeCpm.js, profile 'spider').
+// The SDPM Layout float set of an activity, from its early / late dates (analysis/parity/timeCpm.js, profile 'spider').
 //
 //   spiderFloatSet(net, base)       -> { rows, finish }   one row per task (null when it has no dates)
 //   spiderExportFields(row)         -> the same numbers under the field names of Spider's ProjTabJSONExport

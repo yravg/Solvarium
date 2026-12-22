@@ -273,8 +273,8 @@ export const RELEASES = [
       t('home', 'home-cmp-text', 'Press Focus on an open Home chat. The type box starts shorter; drag the bottom edge if you need more room.')),
   ] },
   { id: 'industry-demos', date: '2026-11-11', title: 'Industry demo projects', entries: [
-    gap(e('T-DEMO-01', 'new', 'Eight industry demo projects in Spider format', 'Projects > Demos has a folder per industry (office tower, bridge, offshore hook-up, refinery turnaround, solar farm, pipeline, mine, hospital fit-out). Each has five progress updates with actuals and costs, plus optimistic, expected and pessimistic files, so earned value, the update trend and the three-scenario Monte Carlo work as they do on the 1km road demo. The files are written by Solvarium; nobody has opened them in SPDM Layout yet.',
-      t('projects', 'demo-folders', 'Open Demos and pick an industry folder. Open any .005 file, or download it as .sprj.')), 'Not checked in SPDM Layout itself; user-field enumerations, scripts and triggers are not in the files (the .sprj reader has no tables for them)'),
+    gap(e('T-DEMO-01', 'new', 'Eight industry demo projects in Spider format', 'Projects > Demos has a folder per industry (office tower, bridge, offshore hook-up, refinery turnaround, solar farm, pipeline, mine, hospital fit-out). Each has five progress updates with actuals and costs, plus optimistic, expected and pessimistic files, so earned value, the update trend and the three-scenario Monte Carlo work as they do on the 1km road demo. The files are written by Solvarium; nobody has opened them in SDPM Layout yet.',
+      t('projects', 'demo-folders', 'Open Demos and pick an industry folder. Open any .005 file, or download it as .sprj.')), 'Not checked in SDPM Layout itself; user-field enumerations, scripts and triggers are not in the files (the .sprj reader has no tables for them)'),
   ] },
   { id: 'schedgen-1111', date: '2026-11-11', title: 'Generative scheduling (SchedGen)', entries: [
     gap(e('T-GEN-01', 'new', 'Generate realistic schedules', 'Ask the chat to generate a realistic schedule for a building, bridge, road, offshore hook-up, turnaround, solar farm, pipeline, mine or hospital fit-out: you get WBS by zone, quantities, crews, costs, calendar, logic, a baseline, five progress versions and three risk scenarios, checked by the engine and DCMA. Say make this schedule realistic to get a proposal that fills what an imported P6 or Excel list is missing; nothing you entered is overwritten.',
@@ -357,11 +357,11 @@ export const RELEASES = [
       t('home', null, 'Drop an activity list and press Import.')),
   ] },
   { id: 'spidermode-1109', date: '2026-11-09', title: 'Spider Mode', entries: [
-    gap(e('SM-001', 'new', 'Spider Mode', 'Pick SPDM Layout on the Mode tab and Spider\'s menus take the tab row; the Solvarium menu at the end leads back. The bar follows your view: the Gantt, Table, Dashboard, diagram and Main window each show their own Spider menus, and the Window menu marks the active one.',
-      t('home', null, 'Open the Mode tab and pick SPDM Layout.')), 'Menu data comes from the repo\'s Spider sources until the full Spider menu capture is on this machine; pop-up menus come later.'),
+    gap(e('SM-001', 'new', 'Spider Mode', 'Pick SDPM Layout on the Mode tab and Spider\'s menus take the tab row; the Solvarium menu at the end leads back. The bar follows your view: the Gantt, Table, Dashboard, diagram and Main window each show their own Spider menus, and the Window menu marks the active one.',
+      t('home', null, 'Open the Mode tab and pick SDPM Layout.')), 'Menu data comes from the repo\'s Spider sources until the full Spider menu capture is on this machine; pop-up menus come later.'),
     e('SM-010', 'new', 'Spider layout files', 'Gantt > Layout loads and saves .scnf files and saves layouts to the project as current, new or existing; a layout loaded from Spider saves back byte for byte.',
       t('gantt', null, 'In Spider Mode open Gantt > Layout.')),
-    e('SM-005', 'new', 'Spider keys', 'In Spider Mode Alt+I, F2, Alt+R, Ctrl+D and Alt+X work as in SPDM Layout; the Solvarium menu keeps the commands they replace, and Alt+F asks \'Cancel previous filter?\'.',
+    e('SM-005', 'new', 'Spider keys', 'In Spider Mode Alt+I, F2, Alt+R, Ctrl+D and Alt+X work as in SDPM Layout; the Solvarium menu keeps the commands they replace, and Alt+F asks \'Cancel previous filter?\'.',
       t('gantt', null, 'Press F2 in Spider Mode to edit a cell.')),
   ] },
   { id: 'p6mode-1109', date: '2026-11-09', title: 'P6 Mode menus and dialogs', entries: [
@@ -488,7 +488,7 @@ export const RELEASES = [
       t('gantt', 'hdr-layouts-open', 'Open the layout menu, pick Open Layout..., and the suggestion sits in the dialog header and bottom right.')),
   ] },
   { id: 'mode-tab', date: '2026-11-07', title: 'Mode tab', entries: [
-    e('PM-001', 'new', 'Mode tab: pick the app you work in', 'A new Mode tab after Home switches between Solvarium, Classic Layout, SPDM Layout and PlanLab, remembered per user. P6 and Spider open Open Layout and Scheduling options; PlanLab opens PlanLab parity and sets the PlanLab Gantt timeline.',
+    e('PM-001', 'new', 'Mode tab: pick the app you work in', 'A new Mode tab after Home switches between Solvarium, Classic Layout, SDPM Layout and PlanLab, remembered per user. P6 and Spider open Open Layout and Scheduling options; PlanLab opens PlanLab parity and sets the PlanLab Gantt timeline.',
       t('planlab', null, 'Mode > PlanLab opens this screen, which still lives in the Analyse group.')),
     e('PM-002', 'new', 'Classic Layout menu bar', 'Mode > Classic Layout swaps the ribbon tabs for the classic menu bar: File, Edit, View, Project, Enterprise, Tools, Admin and Help with the classic items, icons, shortcuts and Alt keys, plus a Solvarium menu to switch back. Items not in Solvarium yet are greyed with a tooltip; the Menus dropdown now shows an icon on every item.',
       t('gantt', null, 'Open the Mode tab, pick Classic Layout, then press Alt+F.')),
@@ -508,7 +508,7 @@ export const RELEASES = [
       t('gantt', 'hdr-layouts-open', 'Import and Export are in this menu, under P6 layout file, and the same two commands are in File.')),
   ] },
   { id: 'p6bp-230', date: '2026-11-07', title: 'Open Layout', entries: [
-    e('P6BP-230', 'new', 'Open Layout dialog with the 31 P6 layouts', 'Open a layout from one list grouped by where it comes from: Solvarium, SPDM Layout, Classic Layout (all 31 layouts P6 ships), your own and the project\'s. Open, Apply, Delete, Import, Export and Help work as in P6.',
+    e('P6BP-230', 'new', 'Open Layout dialog with the 31 P6 layouts', 'Open a layout from one list grouped by where it comes from: Solvarium, SDPM Layout, Classic Layout (all 31 layouts P6 ships), your own and the project\'s. Open, Apply, Delete, Import, Export and Help work as in P6.',
       t('gantt', 'hdr-layouts-open', 'Open the layout menu and pick Open Layout...')),
   ] },
   { id: 'p6bp-fix3', date: '2026-11-07', title: 'P6 row height', entries: [
@@ -626,7 +626,7 @@ export const RELEASES = [
       s('F175', 'cm-drive-links', 'Open a post with a Google Sheets link.')),
   ] },
   { id: 'gantt-11', date: '2026-11-04', title: 'Gantt', entries: [
-    e('F07', 'new', 'Two table panes beside the chart', 'Like SPDM Layout, the table is two panes beside the chart: ID, Activity and Code on the left, the other columns on the right. Drag the divider in the middle or the one beside the chart to size each pane; the columns keep their widths and each pane scrolls on its own. Double-click a divider to show every column of its pane.',
+    e('F07', 'new', 'Two table panes beside the chart', 'Like SDPM Layout, the table is two panes beside the chart: ID, Activity and Code on the left, the other columns on the right. Drag the divider in the middle or the one beside the chart to size each pane; the columns keep their widths and each pane scrolls on its own. Double-click a divider to show every column of its pane.',
       t('gantt', 'gantt-splitter', 'Drag this divider to size the table pane.')),
   ] },
   { id: 'dash-11', date: '2026-11-04', title: 'Dashboard', entries: [
@@ -826,7 +826,7 @@ export const RELEASES = [
     e('b1-dock', 'new', 'Tabbed right dock, Activity tab and key tips', 'The right dock opens Properties, Agent and Why as tabs in one column; Panes keeps side by side. Select an activity and an Activity tab appears. Press Alt for key tips on every tab and command.',
       t('gantt', null, 'Select a bar: the Activity tab appears after Add-ins.'),
       t('gantt', null, 'Press Alt, then a letter, then a code.')),
-    e('left-favs', 'new', 'Favourites like SPDM Layout', 'The left side now starts as coloured icons under the Navigator tab. A click expands the feature in the left panel, and templates fit the work you do. Quick is back on the title row with its own templates.',
+    e('left-favs', 'new', 'Favourites like SDPM Layout', 'The left side now starts as coloured icons under the Navigator tab. A click expands the feature in the left panel, and templates fit the work you do. Quick is back on the title row with its own templates.',
       t('gantt', 'ws-favs', 'Hover an icon for its name. Click it to expand it in the left panel.'),
       t('gantt', 'ws-fav-tpl', 'Pick a template here. Customise renames, reorders and saves your own.'),
       t('gantt', 'hdr-quick-tpl', 'Quick favourites have templates too.')),
@@ -1095,7 +1095,7 @@ export const RELEASES = [
   { id: 'w7', date: '2026-10-14', title: 'Wave 7: the Spider look and the guided tour', entries: [
     e('W7-TOUR', 'new', 'Guided tour of the updates', 'This window: every update recorded with a New, Improved or Soon chip, searchable, and a tour that walks it on the 1km road #5 demo.',
       s('F102', 'wn-start', 'Start tour walks every update in order; Play on a row walks just that one.')),
-    e('W7-TREE', 'new', 'Project window with Spider-style icons', 'The main window gets SPDM Layout launcher icons, grouped as in the Spider project window, and drops the word Spider from the tree.',
+    e('W7-TREE', 'new', 'Project window with Spider-style icons', 'The main window gets SDPM Layout launcher icons, grouped as in the Spider project window, and drops the word Spider from the tree.',
       s('U01', null, 'The Project Window: Spider-style groups with an icon per launcher.')),
     e('W7-GANTT', 'new', 'Expand materials, resources and activities in the Gantt', 'Material and resource Gantt rows expand to the activities that use them; the activity Gantt rows expand to crew and resources.',
       t('gantt', 'gantt-asg-show', 'Show assignments under activities: every activity row opens to its crew and resources; Resource and Material Gantt rows open to their activities.')),

@@ -112,14 +112,14 @@ ok(/tabIndex=\{i === stop \? 0 : -1\}/.test(bar) && /stop = Math\.min\(focus, me
 ok(/ArrowRight/.test(bar) && /ArrowLeft/.test(bar) && /ArrowDown/.test(bar) && /'Enter'/.test(bar) && /'Escape'/.test(bar), 'arrows, Enter and Esc work on the bar');
 ok(!/<u>/.test(bar) && !/altKey/.test(bar), 'no underlined access keys and no Alt+letter (Spider has none, S7)');
 ok(/className="p6bar spbar"/.test(bar) && /p6mode\.css/.test(bar), 'the bar wears the P6 Mode look');
-ok(/itemIcon\(\{ key: 'bar:' \+ g\.id \}\)/.test(bar) && /<G n=/.test(bar), 'each SPDM menu caption draws a Classic P6 icon');
+ok(/itemIcon\(\{ key: 'bar:' \+ g\.id \}\)/.test(bar) && /<G n=/.test(bar), 'each SDPM menu caption draws a Classic P6 icon');
 const popSrc = read('../src/workspace/shell/ShellBar.jsx');
-ok(/itemIcon/.test(popSrc) && /className="ico"/.test(popSrc), 'SPDM Pop draws a Classic P6 icon on every dropdown row');
+ok(/itemIcon/.test(popSrc) && /className="ico"/.test(popSrc), 'SDPM Pop draws a Classic P6 icon on every dropdown row');
 const { itemIcon } = await import('../src/workspace/logic/ribbonMenus.js');
 const { P6_ICONS } = await import('../src/workspace/logic/p6Icons.js');
 const walk = (items, acc = []) => { for (const it of items) { acc.push(it); if (it.sub) walk(it.sub, acc); } return acc; };
 const allSp = SB.composeBar(gAll, 'gantt-act', cctx).flatMap(g => walk(g.items)).concat(SB.solvariumItems(t));
-ok(allSp.length && allSp.every(it => P6_ICONS[itemIcon(it).replace(/^p6:/, '')]), 'every SPDM dropdown row resolves an icon in P6_ICONS');
+ok(allSp.length && allSp.every(it => P6_ICONS[itemIcon(it).replace(/^p6:/, '')]), 'every SDPM dropdown row resolves an icon in P6_ICONS');
 ok(itemIcon({ key: 'undo' }) === 'p6:undo' && itemIcon({ key: 'f:F26' }) === 'p6:global-change' && itemIcon({ key: 'sp-mode' }) === 'p6:checker', 'Undo, Bulk editing and Solvarium Mode reuse Classic icons');
 ok(itemIcon({ key: 'bar:action' }) === 'p6:action' && P6_ICONS.action && P6_ICONS.action !== P6_ICONS.undo, 'Action menubar uses its own bolt, not the Undo arrow');
 

@@ -7,7 +7,7 @@ export function reviewPrompt(project, links) {
   const name = new Map(project.activities.map(a => [a.id, a.name]));
   const lines = links.slice(0, 400).map(l => `${l.from}>${l.to} ${l.type} [${l.rule}, ${Math.round(l.confidence * 100)}%] ${name.get(l.from)} -> ${name.get(l.to)}`);
   return {
-    system: 'You review schedule logic generated from resource sharing and dates, in the style of P6 / SPDM Layout CPM. Remove links that are technically wrong (e.g. unrelated trades chained only by a shared crew when a different order is clear from the names). Add missing finish-to-start links only when the work sequence is obvious. Reply with JSON only: {"remove":["A>B"],"add":[{"from":"A","to":"B","type":"FS","reason":"..."}]}',
+    system: 'You review schedule logic generated from resource sharing and dates, in the style of P6 / SDPM Layout CPM. Remove links that are technically wrong (e.g. unrelated trades chained only by a shared crew when a different order is clear from the names). Add missing finish-to-start links only when the work sequence is obvious. Reply with JSON only: {"remove":["A>B"],"add":[{"from":"A","to":"B","type":"FS","reason":"..."}]}',
     user: `Activities: ${project.activities.length}. Candidate links (from>to type [rule, confidence] names):\n${lines.join('\n')}`,
   };
 }

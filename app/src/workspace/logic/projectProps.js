@@ -90,7 +90,7 @@ export function rebandRegister(register, classes) {
   return out;
 }
 
-// New project starter templates (owner request, 2026-10-05: "like FinMat / SPDM Layout"): a few built-in starting
+// New project starter templates (owner request, 2026-10-05: "like FinMat / SDPM Layout"): a few built-in starting
 // points shown in the New project step 1 "Start from" picker, next to Blank. Each builds its own activities/resources on
 // the calendars newProjectPayload already makes; `blank` keeps exactly the old one-root-phase-milestone behaviour.
 export const NEW_PROJECT_TEMPLATES = [

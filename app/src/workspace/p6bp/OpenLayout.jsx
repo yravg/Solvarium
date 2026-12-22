@@ -1,4 +1,4 @@
-// Open Layout dialog (P6BP-230, board PB22): one list grouped by the app a layout comes from (Solvarium, SPDM Layout, Classic Layout),
+// Open Layout dialog (P6BP-230, board PB22): one list grouped by the app a layout comes from (Solvarium, SDPM Layout, Classic Layout),
 // then User and Project; Open / Cancel / Apply / Delete / Import... / Export... / Help. LayoutPresets owns applying, the save prompt
 // (P6BP-305), import and export; this file only picks. Lazy: loaded when the dialog first opens.
 // P6BP-232..238: copy Spider layouts from another project, the suggestion in the header, the Project group option,

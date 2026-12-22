@@ -1,7 +1,7 @@
-// The Spider script command catalogue as data: the 364 commands of SPDM Layout v26.10.034 (PRD Appendix B), in the Appendix order, as [name, signature, effect text].
+// The Spider script command catalogue as data: the 364 commands of SDPM Layout v26.10.034 (PRD Appendix B), in the Appendix order, as [name, signature, effect text].
 // Generated once from the Appendix B text; data only (no logic). PROJDELETEGROUPS appears twice (an overloaded name in the binary). Family, group, status and policy are derived in cmdRegistry.js.
 export const ROWS = [
-  ["CLOSE", "", "close SPDM Layout"],
+  ["CLOSE", "", "close SDPM Layout"],
   ["CLOSEALL", "SAVE : save", "close all; save - Y/N - save projects and documents."],
   ["CREATEDOCJSON", "filename", "create a new document from JSON-file; filename - text - file name"],
   ["CREATEDOCNEW", "code, ver, storage", "create new document; code - document code, ver - document version, storage - storage name"],
@@ -335,7 +335,7 @@ export const ROWS = [
   ["PROJTABDELETEOBJECTS", "code1, ... , codeN, tab", "delete objects from a project table; codeI - object code; tab - project table."],
   ["PROJTABDELETEOBJECTSALL", "tab", "delete all objects from a project table; tab - project table."],
   ["PROJTABDELETEOBJECTSFILTERED", "tab", "delete all visible objects from a project table; tab - project table."],
-  ["PROJTABDOCCOPY", "tab", "copy project table as SPDM Layout document; tab - project table."],
+  ["PROJTABDOCCOPY", "tab", "copy project table as SDPM Layout document; tab - project table."],
   ["PROJTABEXCELEXPORT", "tab", "export a project table to Excel; tab - project table."],
   ["PROJTABFILEEXPORT", "tab", "export a project table to text file; tab - project table."],
   ["PROJTABHIDECOLUMNS", "code1, ..., codeN, tab", "hide columns in project table; codeI - field code; tab - table code."],

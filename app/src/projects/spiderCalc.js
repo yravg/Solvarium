@@ -9,7 +9,7 @@
 //   saveSpiderCalc(store, cid, rec) / loadSpiderCalc(store, cid)
 //
 // day    = the SchedMate day grid (engine.js, integer working days, AIRL levelling): what every project without a Spider or P6 source uses
-// spider = SPDM Layout semantics on the minute engine (analysis/parity, profile 'spider'): dates to the second, effective calendars, super / flex reserves
+// spider = SDPM Layout semantics on the minute engine (analysis/parity, profile 'spider'): dates to the second, effective calendars, super / flex reserves
 // p6     = Primavera semantics on the minute engine with the file's own scheduling options (analysis/parity, XER parity)
 // The record: { id: 'calc', profile, level: { on, field, direction, variant } }; `level.on` = the Spider RSC plan is the displayed plan.
 import { normalizeLevelOptions } from '../analysis/parity/spiderLevel.js';

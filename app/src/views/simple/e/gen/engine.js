@@ -109,7 +109,7 @@ sv:{name:'Solvarium',W:1600,H:1000,top:255,rail:25,rr:25,st:24,
  off:[0,0,30,40,0,120],
  nodes:[
   {id:'XER',st:0,k:'source',l:'P6 import (.xer)',s:'Riverside baseline, 30 activities',why:'Baseline programme imported from P6.'},
-  {id:'SPRJ',st:0,k:'source',l:'Spider .sprj',s:'Same project, for parity',why:'SPDM Layout file kept beside the import so results can be compared.'},
+  {id:'SPRJ',st:0,k:'source',l:'Spider .sprj',s:'Same project, for parity',why:'SDPM Layout file kept beside the import so results can be compared.'},
   {id:'UPD',st:0,k:'source',l:'Progress update',s:'Data date 15-Jul-24',why:'Actuals and remaining durations for this period.'},
   {id:'RES',st:0,k:'source',l:'Resource pool',s:'Crews, plant, rates',why:'Feeds levelling and cost loading.'},
   {id:'CAL',st:1,k:'rule',l:'Work calendar',s:'5 days a week',why:'Working days that every duration counts in.'},

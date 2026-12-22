@@ -113,7 +113,7 @@ export default function F27Window({ api, props }) {
 
       <Sec title={t('ws.f27.ident')} right={<span className="c4-muted">SP-00-05 · SP-AD-01</span>} testid="f27-ident">
         <p style={{ margin: 0, fontSize: 12.5, lineHeight: 1.5 }}>{t('ws.f27.ident_text')}</p>
-        <div className="c10-filters" style={{ marginTop: 6 }}><Chip kind="na">SPDM Layout JSON</Chip><Chip kind="na">Spider tab-text</Chip><Chip kind="na">glossary</Chip></div>
+        <div className="c10-filters" style={{ marginTop: 6 }}><Chip kind="na">SDPM Layout JSON</Chip><Chip kind="na">Spider tab-text</Chip><Chip kind="na">glossary</Chip></div>
         <div className="c4-muted" style={{ marginTop: 6 }}>{t('ws.f27.ident_lang')}</div>
       </Sec>
       </div>

@@ -19,7 +19,7 @@ Resource-constrained project scheduling: activities with durations, precedence, 
 
 ## Schedule quality and P6 / Spider facts
 DCMA 14-point: open ends, leads, lags, FS share, hard constraints, high float, negative float, high duration, invalid dates, resources, missed tasks, critical path test, CPLI, BEI. P6 critical path can be Total Float <= x or Longest Path; out-of-sequence handling (Retained Logic, Progress Override, Actual Dates) changes forecast dates, so always ask for the setting. P6 Update Progress copies frozen planned dates, which is why auto-progress must derive, never cache, and never overwrite entered actuals.
-SPDM Layout: quantity and productivity based durations, skill scheduling, Resource Critical Path, three-scenario risk. Reproduce Spider exactly through SolvaSpider; Spider "Optimization Plus" results (file names ending -N) are a search, compare them to SolvaOpt, not to the RSC dispatcher.
+SDPM Layout: quantity and productivity based durations, skill scheduling, Resource Critical Path, three-scenario risk. Reproduce Spider exactly through SolvaSpider; Spider "Optimization Plus" results (file names ending -N) are a search, compare them to SolvaOpt, not to the RSC dispatcher.
 
 ## Forensic delay and EOT (method names)
 AACE RP 29R-03 method implementation protocols: as-planned vs as-built, contemporaneous windows, time impact analysis on an impacted baseline, collapsed as-built. SCL Delay and Disruption Protocol core principles: concurrency, pacing, float ownership, notice. Always name the method and its assumptions, flag concurrency and notice risk, treat weather downtime separately from other causes.

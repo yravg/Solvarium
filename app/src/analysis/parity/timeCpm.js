@@ -781,7 +781,7 @@ export function longestPath(net, res) {
 }
 
 // ---------------------------------------------------------------------------------------------------------------------------
-// SPDM Layout semantics (net.options.profile === 'spider'). Every moment is an absolute instant; an activity is measured in
+// SDPM Layout semantics (net.options.profile === 'spider'). Every moment is an absolute instant; an activity is measured in
 // working time W of its own EFFECTIVE calendar (its calendar AND its resources' calendars, built by networkFromSpider):
 //   idx(t) = working units before t;  startAt(w) = latest instant with W = w (rolls to the NEXT shift start);
 //   finishAt(w) = earliest instant with W = w (stays at the END of a shift).

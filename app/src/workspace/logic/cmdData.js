@@ -114,7 +114,7 @@ export const COMMANDS = [
   ['view', 'PROJTABDELETEOBJECTS', 'code1, ... , codeN, tab', 'delete objects from a project table; codeI - object code; tab - project table.'],
   ['view', 'PROJTABDELETEOBJECTSALL', 'tab', 'delete all objects from a project table; tab - project table.'],
   ['view', 'PROJTABDELETEOBJECTSFILTERED', 'tab', 'delete all visible objects from a project table; tab - project table.'],
-  ['view', 'PROJTABDOCCOPY', 'tab', 'copy project table as SPDM Layout document; tab - project table.'],
+  ['view', 'PROJTABDOCCOPY', 'tab', 'copy project table as SDPM Layout document; tab - project table.'],
   ['export', 'PROJTABEXCELEXPORT', 'tab', 'export a project table to Excel; tab - project table.'],
   ['export', 'PROJTABFILEEXPORT', 'tab', 'export a project table to text file; tab - project table.'],
   ['view', 'PROJTABHIDECOLUMNS', 'code1, ..., codeN, tab', 'hide columns in project table; codeI - field code; tab - table code.'],

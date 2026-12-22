@@ -1,4 +1,4 @@
-// F35 command registry (SP-AB-01, SP-15-06, SP-AB-19): every script command of SPDM Layout (the 364 rows of PRD Appendix B, cmdAll.js) as data with a name,
+// F35 command registry (SP-AB-01, SP-15-06, SP-AB-19): every script command of SDPM Layout (the 364 rows of PRD Appendix B, cmdAll.js) as data with a name,
 // family, functional group, parameter schema, effect text, script status and role policy; plus the SchedMate extension commands (prefix SM_), which close
 // the GUI-only gaps and carry what an Agent proposal needs. Pure.
 //

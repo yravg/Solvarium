@@ -17,8 +17,8 @@
     "ws.ph.onb_role_msp_short": "MS Project",
     "ws.ph.onb_role_msp_badge": "MPP/XML · Slack",
     "ws.ph.onb_role_msp_tip": "Maps Solvarium tools to MS Project terms: Task Sheet, Gantt Chart, Predecessors, Slack, and Status Date.",
-    "ws.ph.onb_role_spider_label": "SPDM Layout user",
-    "ws.ph.onb_role_spider_short": "SPDM Layout",
+    "ws.ph.onb_role_spider_label": "SDPM Layout user",
+    "ws.ph.onb_role_spider_short": "SDPM Layout",
     "ws.ph.onb_role_spider_badge": "Crews · Skills",
     "ws.ph.onb_role_spider_tip": "Highlights multi-resources (crews), performance input, resource-constrained levelling, and scenarios.",
     "ws.ph.onb_checklist_title": "Start here",
@@ -365,7 +365,7 @@
     "ws.ph.imp_log_title": "Import log",
     "ws.ph.imp_copied": "Copied",
     "ws.ph.imp_copy": "Copy",
-    "ws.ph.sh_f16_sum": "Import schedules from Classic Layout (.xer / .xml), MS Project (.xml), SPDM Layout, or Excel (.xlsx / .csv) with preview and mapping."
+    "ws.ph.sh_f16_sum": "Import schedules from Classic Layout (.xer / .xml), MS Project (.xml), SDPM Layout, or Excel (.xlsx / .csv) with preview and mapping."
   },
   "id": {
     "ws.ph.onb_welcome_title": "Selamat datang di Solvarium",
@@ -385,8 +385,8 @@
     "ws.ph.onb_role_msp_short": "MS Project",
     "ws.ph.onb_role_msp_badge": "MPP/XML · Slack",
     "ws.ph.onb_role_msp_tip": "Memetakan alat Solvarium ke istilah MS Project: Task Sheet, Gantt Chart, Predecessors, Slack, dan Status Date.",
-    "ws.ph.onb_role_spider_label": "Penggunan SPDM Layout",
-    "ws.ph.onb_role_spider_short": "SPDM Layout",
+    "ws.ph.onb_role_spider_label": "Penggunan SDPM Layout",
+    "ws.ph.onb_role_spider_short": "SDPM Layout",
     "ws.ph.onb_role_spider_badge": "Kru · Keahlian",
     "ws.ph.onb_role_spider_tip": "Menyoroti multi-sumber daya (kru), input kinerja, levelling berbasis sumber daya, dan skenario.",
     "ws.ph.onb_checklist_title": "Mulai di sini",
@@ -733,6 +733,6 @@
     "ws.ph.imp_log_title": "Log impor",
     "ws.ph.imp_copied": "Tersalin",
     "ws.ph.imp_copy": "Salin",
-    "ws.ph.sh_f16_sum": "Impor jadwal dari Classic Layout (.xer / .xml), MS Project (.xml), SPDM Layout, atau Excel (.xlsx / .csv) lengkap dengan pratinjau."
+    "ws.ph.sh_f16_sum": "Impor jadwal dari Classic Layout (.xer / .xml), MS Project (.xml), SDPM Layout, atau Excel (.xlsx / .csv) lengkap dengan pratinjau."
   }
 }

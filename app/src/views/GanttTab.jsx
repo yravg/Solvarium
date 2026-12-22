@@ -65,7 +65,7 @@ const VIRT_ROWS = 400, HEAD_H = 76; // sticky scale (46) + project summary row (
 
 const NO_APP = { state: {} }; // the static render of the test suites passes no app
 // Spider-style table pane: clip the columns at the pane width, shift them by --gt-tx (the pane's own scrollbar)
-// Two table panes (SPDM Layout): the first n cells go in the left pane, the rest in the right pane; each clips and scrolls on its own
+// Two table panes (SDPM Layout): the first n cells go in the left pane, the rest in the right pane; each clips and scrolls on its own
 function LaySpans({ v, cells, fs, ink }) {
   return (v.gtHeadCols || []).map((c, i) => (
     <span key={c.key} data-testid={'gt-cell-' + c.k} style={{ width: c.w, flex: 'none', padding: '0 6px', textAlign: c.just === 'flex-end' ? 'end' : (c.just === 'center' ? 'center' : 'start'), fontFamily: c.k === 'name' ? undefined : mono, fontSize: fs || 11, fontWeight: c.k === 'id' ? 600 : 400, color: ink || 'var(--text)', boxSizing: 'border-box', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{(cells || [])[i] ?? ''}</span>

@@ -403,7 +403,7 @@ function wdAt(cal, t) {
   const h = cal.horizon + 1;
   return t > h ? cal.idxBefore[h] + (t - h) : cal.idxBefore[t];
 }
-// Float from day `from` to day `to` measured in WORKING time of the activity's own calendar (P6 / SPDM Layout).
+// Float from day `from` to day `to` measured in WORKING time of the activity's own calendar (P6 / SDPM Layout).
 // The grid keeps early starts unsnapped (a successor of a Friday finish has ES = Saturday while it really starts
 // Monday), so a plain `to - from` counts the weekend as float; counting working days does not.
 function floatWd(cal, from, to) { return wdAt(cal, to) - wdAt(cal, from); }

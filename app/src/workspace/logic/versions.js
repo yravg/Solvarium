@@ -101,7 +101,7 @@ export function containerOf({ code, name, ver, label, cutoff_date, startDate, pr
   return { format: FORMAT, kind: KIND, code, name, ver, label, cutoff_date, startDate: startDate || null, notes, journal, tsv, project: serializeProject(project) };
 }
 export const serializeContainer = (c) => JSON.stringify(c);
-export const ROUTES = ['XER (Classic Layout)', 'Excel (.xlsx)', 'SPDM Layout JSON'];
+export const ROUTES = ['XER (Classic Layout)', 'Excel (.xlsx)', 'SDPM Layout JSON'];
 // text -> container; throws an Error with .code 'notcontainer' | 'newer' | 'bad'
 export function readContainer(text) {
   let c;

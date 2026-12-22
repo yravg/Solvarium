@@ -35,7 +35,7 @@ export function resolveItem(k) {
   return { type: 'win', id: k, props: null, icon: FEATURE_TI[k] || null, lk: '' };
 }
 
-// The launcher strip of the SPDM Layout main window, top to bottom. ASSUMED: order read from the owner's screenshot, names follow the project tree.
+// The launcher strip of the SDPM Layout main window, top to bottom. ASSUMED: order read from the owner's screenshot, names follow the project tree.
 export const SPIDER_STRIP = ['tab:gantt', 'tab:data', 'lk:rgantt', 'lk:mgantt', 'lk:res', 'lk:crews', 'lk:mat', 'lk:ccomp', 'lk:cal', 'lk:rperiods', 'lk:wbs', 'lk:links', 'lk:assign', 'lk:pinput', 'lk:parch', 'tab:timecost', 'lk:ccent', 'lk:eva', 'lk:filters', 'lk:layouts'];
 const T = (id, use, s) => ({ id, use, items: s.split(' ') });
 export const LEFT_TEMPLATES = Object.freeze([

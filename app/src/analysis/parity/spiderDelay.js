@@ -4,7 +4,7 @@
 //   linkDelayText(rawLink, pred, projCal) -> 'Activity "Act A" (Code: A); Type: Finish-Start;  Calendar: 1;  Lag: 1 days;  Strict'
 //
 // The reason is the link whose required start (the lag-shifted anchor, minus the duration for FF / SF) lands exactly on the activity's early start in its working
-// time; a start held by the data date or a constraint alone has none. Probes CPM01 .. CPM44 (SPDM Layout Academy 23.08): the text of FS / SS / FF links, negative and hour lags,
+// time; a start held by the data date or a constraint alone has none. Probes CPM01 .. CPM44 (SDPM Layout Academy 23.08): the text of FS / SS / FF links, negative and hour lags,
 // a lag in another calendar, Strict, a double lag, a volume lag; a link that does not bind (CPM04 SF, CPM06 SS -1 d) gives an empty field; a link at the data date counts (CPM22 WORK); a link out of the automatic 00Str milestone (an ordinary milestone of the network) names it ('Activity "Start" (Code: 00Str)', Thesis ALICE).
 // ASSUMED (no probe): several links binding at the same instant -> the LAST link of the table (CPM25 shows the second of two); a hammock reports its finish-side driver (CPM22 H);
 // a started activity reads its remaining work like the forward pass does; a volume link with no link calendar prints a blank calendar (probe CPM10 / CPM34, whose link had none).

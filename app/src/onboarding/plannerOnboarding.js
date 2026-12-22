@@ -31,8 +31,8 @@ export const PLANNER_ROLES = [
   },
   {
     id: 'spider',
-    label: 'SPDM Layout user',
-    short: 'SPDM Layout',
+    label: 'SDPM Layout user',
+    short: 'SDPM Layout',
     badge: 'Crews · Skills',
     tip: 'Highlights multi-resources (crews), performance input, resource-constrained levelling, and scenarios.',
     recommendedTour: 'activities',
