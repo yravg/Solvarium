@@ -156,3 +156,17 @@
 .mode-pop { top: 40px; width: 548px; max-width: calc(100vw - 32px); padding: 10px; }
 .mode-pop .mode-opt { flex: 1 1 240px; max-width: none; }
 .hdr-mode .hdr-lbl { max-width: 120px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+
+/* Classic skin covers the title row too (owner feedback, 22-Dec-2026): the palette remaps onto the --p6c tokens, every control draws with the flat 2 px P6 corners, and the on-state is the classic blue chip the skin pickers already use, so the bar speaks one blocky language top to bottom. */
+html[data-ws-mode="p6"][data-p6-chrome="classic"] .gtop { --sv-hdr-outer-r: 2px; --sv-hdr-inner-r: 2px; }
+html[data-ws-mode="p6"][data-p6-chrome="classic"] .gtop .gt-row { --card: var(--p6c-chrome-surface); --card-2: var(--p6c-chrome-bar); --line: var(--p6c-chrome-hi); --line-2: var(--p6c-chrome-border); }
+html[data-ws-mode="p6"][data-p6-chrome="classic"] .gtop .gt-row button, html[data-ws-mode="p6"][data-p6-chrome="classic"] .gtop .gt-row select, html[data-ws-mode="p6"][data-p6-chrome="classic"] .gtop .gt-row input { border-radius: 2px; }
+html[data-ws-mode="p6"][data-p6-chrome="classic"] .gtop .gt-row .btn, html[data-ws-mode="p6"][data-p6-chrome="classic"] .gtop .gt-row .pill, html[data-ws-mode="p6"][data-p6-chrome="classic"] .gtop .gt-row .tag, html[data-ws-mode="p6"][data-p6-chrome="classic"] .gtop .gt-row .seg, html[data-ws-mode="p6"][data-p6-chrome="classic"] .gtop .gt-row .ui-sw, html[data-ws-mode="p6"][data-p6-chrome="classic"] .gtop .gt-row .lang-toggle, html[data-ws-mode="p6"][data-p6-chrome="classic"] .gtop .gt-row .p6c-chrome-seg, html[data-ws-mode="p6"][data-p6-chrome="classic"] .gtop .gt-row .mode-chip, html[data-ws-mode="p6"][data-p6-chrome="classic"] .gtop .gt-row .hdr-search, html[data-ws-mode="p6"][data-p6-chrome="classic"] .gtop .gt-row .hdr-layout { border-radius: 2px; }
+html[data-ws-mode="p6"][data-p6-chrome="classic"] .gtop .gt-row .pill.switcher { border-radius: 2px; }
+html[data-ws-mode="p6"][data-p6-chrome="classic"] .gtop .gt-row .seg .pill, html[data-ws-mode="p6"][data-p6-chrome="classic"] .gtop .gt-row .ui-sw-b, html[data-ws-mode="p6"][data-p6-chrome="classic"] .gtop .gt-row .p6c-chrome-seg > button { border-radius: 2px; }
+html[data-ws-mode="p6"][data-p6-chrome="classic"] .gtop .gt-row .split .btn:first-child { border-radius: 2px 0 0 2px; }
+html[data-ws-mode="p6"][data-p6-chrome="classic"] .gtop .gt-row .split .btn.caret { border-radius: 0 2px 2px 0; }
+html[data-ws-mode="p6"][data-p6-chrome="classic"] .gtop .gt-row .split .btn:first-child:dir(rtl) { border-radius: 0 2px 2px 0; }
+html[data-ws-mode="p6"][data-p6-chrome="classic"] .gtop .gt-row .split .btn.caret:dir(rtl) { border-radius: 2px 0 0 2px; }
+html[data-ws-mode="p6"][data-p6-chrome="classic"] .gtop .gt-row .btn.on, html[data-ws-mode="p6"][data-p6-chrome="classic"] .gtop .gt-row .seg .pill.on, html[data-ws-mode="p6"][data-p6-chrome="classic"] .gtop .gt-row .pill.on, html[data-ws-mode="p6"][data-p6-chrome="classic"] .gtop .gt-row .ui-sw-b.on, html[data-ws-mode="p6"][data-p6-chrome="classic"] .gtop .gt-row .p6c-chrome-seg > button.gtab.on { background: var(--p6c-chrome-hover-bg); border-color: var(--p6c-chrome-hover-bg); color: var(--p6c-chrome-hover-ink); }
+html[data-ws-mode="p6"][data-p6-chrome="classic"] .gtop .gt-row .mode-chip { background: var(--p6c-chrome-hover-bg); color: var(--p6c-chrome-hover-ink); }

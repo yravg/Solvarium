@@ -43,7 +43,7 @@ export function WhatsNewHeaderButton({ app, compact }) {
             minWidth: 17,
             height: 16,
             paddingInline: 4,
-            borderRadius: 999,
+            borderRadius: 'var(--sv-hdr-inner-r, 4px)',
             background: 'var(--accent)',
             color: 'var(--on-accent, var(--panel))',
             fontFamily: 'var(--font-mono)',
