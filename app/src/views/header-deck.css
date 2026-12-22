@@ -208,6 +208,14 @@
   flex: none;
 }
 .cps-pill-ico.demo { color: var(--warn-ink); }
+.gtop .cps-switcher-box .pill.switcher .cps-pill-ico,
+.gtop .cps-switcher-box .pill.switcher .cps-pill-tag {
+  color: inherit;
+}
+.gtop .cps-switcher-box .pill.switcher .cps-pill-tag {
+  background: transparent;
+  border: 1px solid currentColor;
+}
 .cps-pill-tag {
   font-family: var(--font-mono);
   font-size: var(--fs-2xs, 10px);
