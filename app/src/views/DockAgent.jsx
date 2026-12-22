@@ -35,7 +35,7 @@ function Prop({ m, v, onDecide }) {
               : <span className="dk-muted">{p.status === 'accepted' ? tr('agenttab.accept') : tr('agenttab.reject')}</span>}
         </div>
       </div>
-      <div className="dk-live mx"><ProposalCard p={p} onDecide={onDecide} onFocus={v.onAgMatchFocus} bare /></div>
+      <div className="dk-live mx"><ProposalCard p={p} onDecide={onDecide} onFocus={v.onAgMatchFocus} onForkWhatIf={v.onAgentForkWhatIf} bare /></div>
     </>
   );
 }

@@ -106,7 +106,7 @@ export const agentChatActions = {
     const out = {
       agentVisible: st.tab === 'agent', modelsVisible: st.tab === 'models',
       agMsgs: [], agBusy: ag.busy, agExamples: [], agUpdates: [],
-      onAgentSend: this.agentSend, onAgentStop: this.agentStop, onAgentDecide: this.agentDecide, onAgentCard: this.agentAnswerCard, onAgentOpenOutput: this.agentOpenOutput, onAgentDownload: this.downloadText,
+      onAgentSend: this.agentSend, onAgentStop: this.agentStop, onAgentDecide: this.agentDecide, onAgentForkWhatIf: (t) => (this.forkAgentProposalWhatIf ? this.forkAgentProposalWhatIf(t) : null), onAgentCard: this.agentAnswerCard, onAgentOpenOutput: this.agentOpenOutput, onAgentDownload: this.downloadText,
       agChat: (() => {
         const cfg = ag.model || readModelConfig({ getItem: () => null });
         const prov = activeProvider(cfg), PROVIDER_PRESETS = this.modelPresets();
@@ -250,6 +250,9 @@ export const agentChatActions = {
         matches: m.proposal.matches || m.matches || [],
         scenarioName: m.proposal.scenarioName || null,
         impact: m.proposal.impact || null,
+        valueMeta: m.proposal.valueMeta || null,
+        forkedScenarioId: m.proposal.forkedScenarioId || null,
+        forkedScenarioName: m.proposal.forkedScenarioName || null,
         // Exclude warning rows from edit count (PlanLab polish)
         editCount: m.proposal.structural
           ? (m.proposal.rows || []).filter(r => r.field !== 'warning').length

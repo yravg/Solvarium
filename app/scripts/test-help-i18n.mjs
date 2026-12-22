@@ -20,9 +20,12 @@ const here = path.dirname(fileURLToPath(import.meta.url));
 const SRC = path.join(here, '../src');
 const plannerHelp = JSON.parse(fs.readFileSync(path.join(SRC, 'i18n/ws/plannerHelp.json'), 'utf8'));
 const learnHelp = JSON.parse(fs.readFileSync(path.join(SRC, 'i18n/ws/learn.json'), 'utf8'));
-const keys = [...Object.keys(plannerHelp.en), ...Object.keys(learnHelp.en)];
+const vbpHelp = JSON.parse(fs.readFileSync(path.join(SRC, 'i18n/ws/vbp.json'), 'utf8'));
+const p6bp4 = JSON.parse(fs.readFileSync(path.join(SRC, 'i18n/ws/p6bp4.json'), 'utf8'));
+const p6bp4VbpKeys = Object.keys(p6bp4.en).filter((k) => k.startsWith('ws.p6bp4.vbp_'));
+const keys = [...Object.keys(plannerHelp.en), ...Object.keys(learnHelp.en), ...Object.keys(vbpHelp.en), ...p6bp4VbpKeys];
 const slots = (s) => (String(s).match(/\{\w+\}/g) || []).sort().join(',');
-const RAW_KEY_RE = /\b(?:ws\.(?:ph|dc|bench|wm|calc|insp|sb|bar|simple)|learn)\.[a-z0-9_.]+\b/i;
+const RAW_KEY_RE = /\b(?:ws\.(?:ph|dc|bench|wm|calc|insp|sb|bar|simple|vbp)|learn)\.[a-z0-9_.]+\b/i;
 const UNFILLED_SLOT_RE = /\{[a-zA-Z_]\w*\}/;
 
 let pass = 0;
@@ -69,8 +72,8 @@ function walk(dir) {
       walk(p);
     } else if (/\.(jsx?|mjs)$/.test(ent.name)) {
       const txt = fs.readFileSync(p, 'utf8');
-      for (const m of txt.matchAll(/['"]((?:ws\.ph|learn)\.[a-z0-9_.]+)['"]/g)) {
-        usedKeys.add(m[1]);
+      for (const m of txt.matchAll(/['"]((?:ws\.ph|ws\.vbp|learn)\.[a-z0-9_.]+)['"]/g)) {
+        if (!m[1].endsWith('.') && !m[1].endsWith('_')) usedKeys.add(m[1]);
       }
     }
   }

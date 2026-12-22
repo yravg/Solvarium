@@ -4,6 +4,7 @@ import { simulate } from '../risk/mc.js';
 import { targetRows, fixTargets, criticalSchedule, trendPoint, clampProb } from '../../workspace/logic/riskTargets.js';
 import { scenOf } from '../../workspace/logic/riskScenarios.js';
 import { addBaselineCopy, assignBaselineSlot } from '../baselines/baselines.js';
+import { computeForensicDelaySplit, buildHandoverDossier } from './handoverDelay.js';
 
 const round2 = (n) => Math.round((Number(n) || 0) * 100) / 100;
 const round3 = (n) => Math.round((Number(n) || 0) * 1000) / 1000;
@@ -487,9 +488,9 @@ export function evaluateValueDistribution(project, planInput, specOverrides = {}
   };
 }
 
-export function attributeValueDelta(project, basePlan, altPlan, specOverrides = {}) {
+export function attributeValueDelta(project, basePlan, altPlan, specOverrides = {}, altProject = null) {
   const baseImp = computeActivityValueImpact(project, basePlan, specOverrides);
-  const altImp = computeActivityValueImpact(project, altPlan, specOverrides);
+  const altImp = computeActivityValueImpact(altProject || project, altPlan, specOverrides);
   const altById = Object.fromEntries(altImp.rows.map((r) => [r.id, r]));
   return baseImp.rows
     .map((b) => {
@@ -539,7 +540,7 @@ export function optimizeValue(project, specOverrides = {}, opts = {}) {
     branches.push({
       id: 'B1_CrashTopPDrag', label: `Accelerate ${topDriver.id} (-${maxCut}d)`, strategy: 'crash_pdrag', engine: hasRes ? 'airl' : 'cpm',
       verified: !!(feas1.plan.ok && feas1.audit.ok), audit: feas1.audit, finishWd: e1.finishWd, extraDirectCost: crashSpend,
-      eval: e1, diff: diffProjectValue(baseRefEval, e1), drivers: attributeValueDelta(normProj, baseFeas.plan, feas1.plan, refSpec),
+      eval: e1, diff: diffProjectValue(baseRefEval, e1), drivers: attributeValueDelta(normProj, baseFeas.plan, feas1.plan, refSpec, crashedProj),
       project: crashedProj, plan: feas1.plan, order: feas1.order, crashEdit: { actId: topDriver.id, cut: maxCut, extraDirectCost: crashSpend },
     });
   }
@@ -764,17 +765,9 @@ export function computeSdpmLifecycleState(project, planInput, specOverrides = {}
     });
 
   const feverPoints = buildFeverPoints(project, evalNow, dist, spec, opts);
-  const handoverDossier = {
-    title: `Value & SDPM Handover Dossier — ${(project && project.name) || 'Project'}`,
-    citations: [
-      { id: 1, source: 'cpm', text: `Forecast finish ${evalNow.finishWd} wd vs baseline ${dist.baselineWd} wd and fixed target ${dist.targetWd} wd.` },
-      { id: 2, source: 'valueFunction', text: `Joint Project Value ${evalNow.projections.joint.value} (Client NPV ${evalNow.projections.client.npv}; Contractor Margin ${evalNow.projections.contractor.margin}).` },
-      { id: 3, source: 'riskTargets', text: `SDPM Success Probability P(T <= Target) = ${dist.pTarget}%, Buffer Consumed = ${dist.bufferConsumedPct}% (${dist.bufferZone}).` },
-      { id: 4, source: 'bl', text: `Baseline variance ${round2(evalNow.finishWd - dist.baselineWd)} wd; top Value-Critical driver: ${impact.rows[0] ? `${impact.rows[0].id} (${impact.rows[0].name}) pDRAG=${impact.rows[0].pDragWd}d, dV=$${impact.rows[0].deltaV}` : 'None'}.` },
-      { id: 5, source: 'contract', text: `Capped LD Exposure $${evalNow.projections.contractor.ldExposure}, Early Bonus $${evalNow.projections.contractor.earlyBonus}, Optimal Recovery ${opt.best.id} (dV=$${opt.best.diff.deltaV}).` },
-    ],
-  };
-  handoverDossier.handoverDraft = [`# ${handoverDossier.title}`, ...handoverDossier.citations.map((c) => `- [${c.id}] (${c.source}) ${c.text}`)].join('\n');
+  const delaySplit = computeForensicDelaySplit(project, evalNow, dist, spec, opts);
+  const evaluateAt = (wd) => evaluateProjectValue(normProj, { ...plan, ok: true, makespan: wd, makespanWd: wd }, { ...spec, baselineFinishWd: dist.baselineWd, targetFinishWd: delaySplit.effectiveTargetWd });
+  const handoverDossier = buildHandoverDossier({ project, evalNow, dist, impact, opt, feverPoints, delaySplit, evaluateAt });
 
   const isLocked = Boolean((project && project.ext && project.ext.F222 && (project.ext.F222.provenance || project.ext.F222.targetFinishWd != null)) || (project && project.ext && project.ext.F63 && project.ext.F63.fixed));
   const hasUncertainty = Boolean(mcCfg || hasThreeScenarios(normProj) || evalNow.scopePct >= 100);
@@ -782,16 +775,18 @@ export function computeSdpmLifecycleState(project, planInput, specOverrides = {}
   const s2Badge = isLocked ? 'locked' : 'watch';
   const s4Badge = !opt.audit.ok ? 'over' : (opt.best && opt.best.diff.deltaV > 0 ? 'ok' : 'watch');
   const s5Badge = milestones.some((m) => m.gateStatus === 'Blocked') ? 'over' : (milestones.length === 0 || milestones.some((m) => m.gateStatus === 'Watch') ? 'watch' : 'ok');
-  const s6Badge = !plan.ok || evalNow.lateWd > 0 || milestones.some((m) => m.gateStatus === 'Blocked') ? 'over' : (isLocked && !spec.isAssumed && evalNow.scopePct >= 100 ? 'ok' : 'watch');
+  const s6Badge = !plan.ok || delaySplit.adjustedLateWd > 0 || milestones.some((m) => m.gateStatus === 'Blocked') ? 'over' : (isLocked && !spec.isAssumed && evalNow.scopePct >= 100 ? 'ok' : 'watch');
 
   const stages = [
-    { id: 's1_tender', num: 1, label: '1. Tender & Bid', badge: s1Badge, summary: `Reserve ${dist.recommendedReserveWd} wd @ ${Math.round(spec.targetConfidence * 100)}%` },
-    { id: 's2_baseline', num: 2, label: '2. Baseline Lock', badge: s2Badge, summary: `Target ${dist.targetWd} wd · Vd $${spec.valuePerDay}/d` },
-    { id: 's3_fever', num: 3, label: '3. Fever & NPV', badge: dist.bufferZone, summary: `Buf ${dist.bufferConsumedPct}% · P(Hit) ${dist.pTarget}%` },
-    { id: 's4_recovery', num: 4, label: '4. What-If & RL', badge: s4Badge, summary: `${opt.branches.length} branches · Best ${opt.best ? opt.best.id : '—'}` },
-    { id: 's5_rfsu', num: 5, label: '5. COD / RFSU', badge: s5Badge, summary: `${milestones.length} turnover gate(s)` },
-    { id: 's6_handover', num: 6, label: '6. Handover', badge: s6Badge, summary: `${handoverDossier.citations.length} cited records` },
+    { id: 's1_tender', num: 1, labelKey: 'ws.vbp.stage_s1', label: '1. Tender & Bid', badge: s1Badge, summary: `Reserve ${dist.recommendedReserveWd} wd @ ${Math.round(spec.targetConfidence * 100)}%` },
+    { id: 's2_baseline', num: 2, labelKey: 'ws.vbp.stage_s2', label: '2. Baseline Lock', badge: s2Badge, summary: `Target ${dist.targetWd} wd · Vd $${spec.valuePerDay}/d` },
+    { id: 's3_fever', num: 3, labelKey: 'ws.vbp.stage_s3', label: '3. Fever & NPV', badge: dist.bufferZone, summary: `Buf ${dist.bufferConsumedPct}% · P(Hit) ${dist.pTarget}%` },
+    { id: 's4_recovery', num: 4, labelKey: 'ws.vbp.stage_s4', label: '4. What-If & RL', badge: s4Badge, summary: `${opt.branches.length} branches · Best ${opt.best ? opt.best.id : '—'}` },
+    { id: 's5_rfsu', num: 5, labelKey: 'ws.vbp.stage_s5', label: '5. COD / RFSU', badge: s5Badge, summary: `${milestones.length} turnover gate(s)` },
+    { id: 's6_handover', num: 6, labelKey: 'ws.vbp.stage_s6', label: '6. Handover', badge: s6Badge, summary: `${handoverDossier.citations.length} cited records` },
   ];
 
-  return { spec, evalNow, dist, impact, opt, milestones, feverPoints, handoverDossier, stages };
+  return { spec, evalNow, dist, impact, opt, milestones, feverPoints, delaySplit, handoverDossier, stages };
 }
+
+export { computeForensicDelaySplit } from './handoverDelay.js';

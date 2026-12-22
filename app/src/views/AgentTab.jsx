@@ -8,6 +8,7 @@ import { templateGroups } from '../agent/templates.js';
 import { InlineHashes, PillLabels, AgentAvatar, Markdown, ProcessingSteps, StepsFold, MatchRows } from './AgentBits.jsx';
 import MentionInput from './MentionInput.jsx';
 import BrainView from './BrainView.jsx';
+import ProposalValueStrip from './ProposalValueStrip.jsx';
 const ScheduleBuilder = React.lazy(() => import('./ScheduleBuilder.jsx')); // loads with its two language tables when the planner opens it
 import AuditLogView from './AuditLogView.jsx';
 import LazyBoundary from './LazyBoundary.jsx';
@@ -126,7 +127,7 @@ function DashProposal({ p, onDecide, bare }) {
 }
 
 /** PlanLab-style proposal: collapsible "✓ N Edits proposed ▾" row, impact line, edits table, Accept/Reject + Scenario footer. */
-export function ProposalCard({ p, onDecide, onFocus, bare, flat }) { // bare: the dock shows Accept / Reject in the mock's Proposal box, this is the rest; flat: the Agent page look
+export function ProposalCard({ p, onDecide, onFocus, onForkWhatIf, bare, flat }) { // bare: the dock shows Accept / Reject in the mock's Proposal box, this is the rest; flat: the Agent page look
   const [open, setOpen] = useState(!!flat);
   const [rationale, setRationale] = useState('');
   const pending = p.status === 'pending';
@@ -171,6 +172,7 @@ export function ProposalCard({ p, onDecide, onFocus, bare, flat }) { // bare: th
           </div>
         ) : null}
         {pending && p.impact && p.impact.kpi ? <ImpactTable impact={p.impact} flat /> : null}
+        {p.valueMeta ? <ProposalValueStrip p={p} onForkWhatIf={onForkWhatIf} flat bare={!!bare} /> : null}
         <div className="ag-prop-foot" style={{ flexWrap: 'wrap' }}>
           {rationaleField}
           {pending && !p.expired && viewOnly ? <span className="tag" data-testid="agent-view-only" title={tr('roles.viewer_tip')}>{tr('roles.view_only')}</span> : pending && !p.expired && p.planOnly ? <span className="tag" data-testid="agent-plan-only" title={tr('agenttab.plan_only_tip')}>{tr('agenttab.plan_only')}</span> : pending && !p.expired ? (
@@ -223,6 +225,7 @@ export function ProposalCard({ p, onDecide, onFocus, bare, flat }) { // bare: th
         </div>
       ) : null}
       {pending && p.impact && p.impact.kpi ? <ImpactTable impact={p.impact} /> : null}
+      {p.valueMeta ? <ProposalValueStrip p={p} onForkWhatIf={onForkWhatIf} flat={false} bare={!!bare} /> : null}
       <div style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: 8, padding: '6px 10px', borderTop: '1px solid var(--line)' }}>
         {rationaleField}
         {pending && !p.expired && viewOnly ? <span className="tag" data-testid="agent-view-only" title={tr('roles.viewer_tip')}>{tr('roles.view_only')}</span> : pending && !p.expired && p.planOnly ? <span className="tag" data-testid="agent-plan-only" title={tr('agenttab.plan_only_tip')}>{tr('agenttab.plan_only')}</span> : pending && !p.expired ? (
@@ -540,7 +543,7 @@ export default function AgentTab({ v, compact = false, act = null, app = null })
                 <ProcessingSteps steps={m.steps} compact />
                 <Markdown text={m.text} nums={m.nums} onNum={v.onAgNum} />
                 <MatchRows groups={m.matchGroups} onFocus={v.onAgMatchFocus} />
-                {m.proposal ? <ProposalCard p={m.proposal} onDecide={v.onAgentDecide} onFocus={v.onAgMatchFocus} /> : null}
+                {m.proposal ? <ProposalCard p={m.proposal} onDecide={v.onAgentDecide} onFocus={v.onAgMatchFocus} onForkWhatIf={v.onAgentForkWhatIf} /> : null}
                 <LazyBoundary name="Cards"><AgentCards m={m} v={v} /></LazyBoundary>
                 {m.scenarioLine ? (
                   <div style={{ marginTop: 8, fontSize: 12 }}>
@@ -705,7 +708,7 @@ export default function AgentTab({ v, compact = false, act = null, app = null })
                   <StepsFold steps={m.steps} />
                   <div className="ag-body"><Markdown text={m.text} nums={m.nums} onNum={v.onAgNum} /></div>
                   <MatchRows groups={m.matchGroups} onFocus={v.onAgMatchFocus} flat />
-                  {m.proposal ? <ProposalCard p={m.proposal} onDecide={v.onAgentDecide} onFocus={v.onAgMatchFocus} flat /> : null}
+                  {m.proposal ? <ProposalCard p={m.proposal} onDecide={v.onAgentDecide} onFocus={v.onAgMatchFocus} onForkWhatIf={v.onAgentForkWhatIf} flat /> : null}
                   <LazyBoundary name="Cards"><AgentCards m={m} v={v} /></LazyBoundary>
                   {m.scenarioLine ? <div className="ag-scenario-line"><span className="ag-meta">{tr('agenttab.created_scenario')}{' '}</span><b>{m.scenarioLine}</b></div> : null}
                   <div className="ag-foot"><Thumbs msgKey={m.key} vote={m.feedback} onFeedback={v.onAgentFeedback} flat /><RefChips refs={m.refs} /></div>

@@ -14,8 +14,12 @@ import {
   lockSdpmTargets,
   computeProposalValueMeta,
   computeSdpmLifecycleState,
+  computeForensicDelaySplit,
 } from '../src/analysis/value/valueFunction.js';
+import * as E from '../src/engine/engine.js';
 import { buildConstruction, solveCPM, computeDragTable, auditSchedule } from '../src/engine/engine.js';
+import * as Agent from '../src/agent/agent.js';
+import { scenarioActions } from '../src/state/scenarios.js';
 import { encodeSlvDocument, decodeSlvDocument } from '../src/io/slvFormat.js';
 import { spiderToProject } from '../src/io/spider.js';
 import { a20Project } from '../src/workspace/logic/riskScenarios.js';
@@ -447,8 +451,8 @@ checks += 2;
   assert.equal(readyCloseout.stages[5].badge, 'ok', 'Stage 6 badge becomes ok when locked, grounded, 100% done, and 0 slip');
   assert.deepEqual(
     readyCloseout.handoverDossier.citations.map((c) => c.source),
-    ['cpm', 'valueFunction', 'riskTargets', 'bl', 'contract'],
-    'Handover citations carry exact 5 PRD sources'
+    ['cpm', 'valueFunction', 'riskTargets', 'bl', 'contract', 'forensics'],
+    'Handover citations carry exact 6 cited engine & forensic sources'
   );
 
   const mem = new Map();
@@ -504,4 +508,257 @@ checks += 2;
   checks += 9;
 }
 
-console.log(`PASS test-value-function.mjs: all ${checks} assertions passed (ext.F222 + SLV1, grounded F73/F189, real DRAG & mc.js CI, auditSchedule optimizeValue, 5-point Corridor fever, Stage 2 lock + Undo, SDV-20/21 F80 fork, SDV-12/14, invNorm 1.645 & A20 23.05/4.05).`);
+// Item L: SDV-13 Hand-computed Stage 6 Lifecycle Value Attribution & F112/F113 Forensic Delay Split
+{
+  const cal7 = E.makeCalendar('all7', '7-day', [1, 1, 1, 1, 1, 1, 1], 0, 120);
+  const revBl = {
+    name: 'Handover Forensic Test',
+    startDate: '2026-01-05',
+    dataDate: 0,
+    defaultCal: 'all7',
+    calendars: { all7: cal7 },
+    dayCost: 5000,
+    penaltyPerDay: 10000,
+    activities: [
+      { id: 'A1', name: 'Foundation Civil', dur: 10, cal: 'all7', preds: [], cost: 200000 },
+      { id: 'A2', name: 'Topside Mechanical', dur: 10, cal: 'all7', preds: [{ id: 'A1', type: 'FS', lag: 0 }], cost: 300000 },
+      { id: 'M_PAC', name: 'Final Handover Milestone', dur: 0, cal: 'all7', preds: [{ id: 'A2', type: 'FS', lag: 0 }], cost: 0 },
+    ],
+    ext: {
+      F73: { pay: { contract: 900000 }, comps: [{ code: 'INV', rate: 8 }] },
+      F189: { agreement: { form: 'FIDIC', contractPrice: 900000 }, ld: { delayRate: 10000, rateUnit: 'day', cap: 200000 } },
+      F222: { valuePerDay: 40000, baselineFinishWd: 20, targetFinishWd: 20 },
+    },
+  };
+  const revClose = {
+    ...revBl,
+    dataDate: 28,
+    activities: [
+      { ...revBl.activities[0], dur: 14, origDur: 10, status: 'Complete', pct: 100, actStart: 0, actFinish: 14 },
+      { ...revBl.activities[1], dur: 14, origDur: 10, status: 'Complete', pct: 100, actStart: 14, actFinish: 28 },
+      { ...revBl.activities[2], dur: 0, status: 'Complete', pct: 100, actStart: 28, actFinish: 28 },
+    ],
+  };
+  const tiaEvents = [
+    {
+      id: 'EV-01',
+      title: 'Employer Free-Issue Valve Late Delivery',
+      date: '2026-01-06',
+      tag: 'employer',
+      fragnet: {
+        acts: [{ id: 'F_EMP', name: 'Valve Hold', dur: 4, cal: 'all7' }],
+        links: [],
+        ties: [
+          { from: 'A1', to: 'F_EMP', type: 'FS', lag: 0 },
+          { from: 'F_EMP', to: 'A2', type: 'FS', lag: 0 },
+        ],
+      },
+    },
+    {
+      id: 'EV-02',
+      title: 'Cyclone Port Closure',
+      date: '2026-01-12',
+      tag: 'neutral',
+      fragnet: {
+        acts: [{ id: 'F_WX', name: 'Port Closure', dur: 2, cal: 'all7' }],
+        links: [],
+        ties: [
+          { from: 'A2', to: 'F_WX', type: 'FS', lag: 0 },
+          { from: 'F_WX', to: 'M_PAC', type: 'FS', lag: 0 },
+        ],
+      },
+    },
+  ];
+  const eotRegister = {
+    milestones: [
+      {
+        id: 'MS-1',
+        name: 'PAC Handover',
+        act: 'M_PAC',
+        contract: '2026-01-25',
+        claims: [
+          { ev: 'EV-01', claimed: 4, awarded: 4, notice: 'N-01', status: 'in time' },
+          { ev: 'EV-02', claimed: 2, awarded: 2, notice: 'N-02', status: 'in time' },
+        ],
+      },
+    ],
+  };
+  const closeLife = computeSdpmLifecycleState(
+    revClose,
+    null,
+    { valuePerDay: 40000, baselineFinishWd: 20, targetFinishWd: 20 },
+    {
+      versions: [
+        { label: 'BL', startDate: '2026-01-05', cutoffDate: '2026-01-05', project: revBl },
+        { label: 'PAC', startDate: '2026-01-05', cutoffDate: '2026-02-02', project: revClose },
+      ],
+      tiaEvents,
+      eotRegister,
+      seed: 42,
+      iterations: 60,
+    }
+  );
+  const ds = closeLife.delaySplit;
+  assert.equal(ds.hasForensicData, true, 'Forensic data detected from F112 versions + F113 TIA + F18 EoT');
+  assert.equal(ds.asBuilt.completionWd, 8, 'F112 asPlannedAsBuilt measures 8 wd gross completion slip (20 -> 28 wd)');
+  assert.equal(ds.grossDelayWd, 8, 'Gross delay equals 8 wd');
+  assert.equal(ds.excusableCompensableWd, 4, 'F113 employer TIA event yields 4 wd excusable compensable delay');
+  assert.equal(ds.excusableNonCompensableWd, 2, 'F113 neutral TIA event yields 2 wd excusable non-compensable delay');
+  assert.equal(ds.excusableWd, 6, 'Total excusable EoT equals 6 wd');
+  assert.equal(ds.nonExcusableWd, 2, 'Residual contractor non-excusable delay equals 2 wd');
+  assert.equal(ds.reconciled, true, 'Excusable (6) + Non-Excusable (2) reconciles to Gross Delay (8)');
+  assert.equal(ds.effectiveTargetWd, 26, 'EoT-adjusted target shifts from 20 wd to 26 wd');
+  assert.equal(ds.grossLdExposure, 80000, 'Unadjusted LD exposure is 8 wd * $10k/d = $80k');
+  assert.equal(ds.adjustedLdExposure, 20000, 'Net LD after 6 wd EoT is 2 wd * $10k/d = $20k');
+  assert.equal(ds.ldReliefUsd, 60000, 'LD relief from excusable EoT is $60k');
+  assert.equal(ds.prolongationRecoveryUsd, 20000, 'Prolongation recovery on 4 wd compensable delay at $5k/d is $20k');
+  assert.equal(ds.totalEntitlementUsd, 80000, 'Total contractor entitlement relief is $80k ($60k LD relief + $20k prolongation)');
+  assert.equal(closeLife.handoverDossier.lifecycleBridge.length, 3, 'Stage 6 emits 3-stage lifecycle value attribution bridge');
+  assert.equal(closeLife.handoverDossier.citations.length, 6, 'Handover dossier emits 6 cited records');
+  check(closeLife.handoverDossier.handoverDraft.includes('[6] (forensics)'), 'Exported handoverDraft Markdown cites [6] (forensics)');
+
+  // Concurrency check: concurrent employer delay relieves LD (excusable non-compensable) without prolongation money
+  const concSplit = computeForensicDelaySplit(
+    revClose,
+    closeLife.evalNow,
+    closeLife.dist,
+    closeLife.spec,
+    { tiaEvents: [{ id: 'EV-C', title: 'Concurrent Employer Hold', date: '2026-01-10', tag: 'employer', concurrent: true, impactWd: 3 }] }
+  );
+  assert.equal(concSplit.excusableCompensableWd, 0, 'Concurrent employer delay grants 0 compensable prolongation days');
+  assert.equal(concSplit.concurrentWd, 3, 'Concurrent employer delay tracks 3 wd concurrent');
+  assert.equal(concSplit.excusableNonCompensableWd, 3, 'Concurrent employer delay grants 3 wd excusable non-compensable EoT');
+  assert.equal(concSplit.prolongationRecoveryUsd, 0, 'Concurrent delay yields $0 prolongation recovery');
+  checks += 21;
+}
+
+// Item M: SDV-20 & SDV-21 Full-Mode AgentTab attachProposalImpact valueMeta + forkAgentProposalWhatIf
+{
+  const riv = buildConstruction();
+  const baseCpm = solveCPM(riv);
+  const firstAct = riv.activities.find((a) => a.dur >= 4) || riv.activities[0];
+  const editRes = Agent.resolveEditIntent(riv, `Add 5 days to #${firstAct.id}`);
+  check(editRes.ok && editRes.proposal, 'Full-mode Agent.resolveEditIntent builds a T1 duration edit proposal');
+
+  let savedCount = 0;
+  const fullHost = {
+    E,
+    project: cloneSimpleProject(riv),
+    baseline: baseCpm,
+    leveled: null,
+    order: (baseCpm.order || []).slice(),
+    orderRule: 'LST',
+    scenarios: [],
+    activeScenarioId: null,
+    changeBaseline: null,
+    state: { startDate: '2026-06-15', scenRev: 0, agent: { msgs: [] } },
+    unit: () => 'd',
+    span: (res) => (res && (res.makespanWd ?? res.makespan)) || 0,
+    fmtDate: (d) => `D${d}`,
+    schedule: () => ({
+      cpm: (p) => solveCPM(p),
+      costs: () => ({ total: 100000 }),
+      order: (p, r) => E.makeOrder(p, r),
+      level: (ord, p) => E.airl(p, ord),
+    }),
+    cloneProject: scenarioActions.cloneProject,
+    computeFullProposalValueMeta: scenarioActions.computeFullProposalValueMeta,
+    attachProposalImpact: scenarioActions.attachProposalImpact,
+    forkAgentProposalWhatIf: scenarioActions.forkAgentProposalWhatIf,
+    saveScenarios() { savedCount++; },
+    setState(fn) { this.state = typeof fn === 'function' ? fn(this.state) : { ...this.state, ...fn }; },
+    pushUpdate() {},
+  };
+
+  const attached = fullHost.attachProposalImpact(editRes.proposal);
+  check(attached && attached.impact && attached.valueMeta, 'Full-mode attachProposalImpact attaches deterministic valueMeta alongside impact');
+  check(Number.isFinite(attached.valueMeta.deltaFinishWd) && Number.isFinite(attached.valueMeta.deltaEV), 'Full-mode valueMeta carries finite deltaFinishWd & deltaEV');
+  check(Number.isFinite(attached.valueMeta.deltaPTarget) && Number.isFinite(attached.valueMeta.deltaBufferPct), 'Full-mode valueMeta carries finite deltaPTarget & deltaBufferPct');
+  check(typeof attached.valueMeta.topPDrag === 'string' && attached.valueMeta.topPDrag.length > 0, 'Full-mode valueMeta carries topPDrag string');
+
+  const beforeSnap = JSON.stringify(fullHost.project.activities);
+  fullHost.state.agent.msgs = [{ t: 1700001, role: 'agent', proposal: attached }];
+  const forked = fullHost.forkAgentProposalWhatIf(1700001);
+  check(forked && forked.id.startsWith('sc'), 'Full-mode forkAgentProposalWhatIf creates a real F80 scenario');
+  assert.equal(fullHost.scenarios.length, 1, 'Full-mode forkAgentProposalWhatIf appends scenario to host.scenarios');
+  assert.equal(savedCount, 1, 'Full-mode forkAgentProposalWhatIf persists scenarios');
+  assert.equal(JSON.stringify(fullHost.project.activities), beforeSnap, 'Full-mode forkAgentProposalWhatIf does not mutate active schedule');
+  assert.equal(forked.valueEval.expectedV, attached.valueMeta.afterEV, 'Forked F80 scenario preserves exact proposal E[V]');
+  assert.equal(fullHost.state.agent.msgs[0].proposal.forkedScenarioId, forked.id, 'Proposal message records forkedScenarioId for UI badge');
+  checks += 11;
+}
+
+// Item N: SSR UI render verification of F222Window Stage 6 & Full-Mode ProposalValueStrip across en, id, ar, ja
+{
+  const path = await import('node:path');
+  const { pathToFileURL, fileURLToPath } = await import('node:url');
+  const { build } = await import('esbuild');
+  const here = path.dirname(fileURLToPath(import.meta.url));
+  const tmp = fs.mkdtempSync(path.join(here, '../node_modules/.f222-ssr-'));
+  const entry = path.join(tmp, 'entry.jsx');
+  const out = path.join(tmp, 'bundle.mjs');
+  const fwd = (rel) => JSON.stringify(path.join(here, rel).split('\\').join('/'));
+  fs.writeFileSync(
+    entry,
+    `export { default as F222Window } from ${fwd('../src/workspace/windows/F222Window.jsx')};\n` +
+    `export { default as ProposalValueStrip } from ${fwd('../src/views/ProposalValueStrip.jsx')};\n` +
+    `export { setLocale, loadTable, LOADERS } from ${fwd('../src/i18n/index.js')};\n` +
+    `export { createElement } from 'react';\n` +
+    `export { renderToStaticMarkup } from 'react-dom/server';\n`
+  );
+  await build({
+    entryPoints: [entry],
+    bundle: true,
+    format: 'esm',
+    platform: 'node',
+    outfile: out,
+    jsx: 'automatic',
+    loader: { '.js': 'jsx' },
+    external: ['react', 'react/*', 'react-dom', 'react-dom/*'],
+    logLevel: 'error',
+  });
+  const UI = await import(pathToFileURL(out).href);
+  fs.rmSync(tmp, { recursive: true, force: true });
+
+  const ssrProj = {
+    ...solarProject,
+    ext: { F222: { valuePerDay: 250000, baselineFinishWd: 10, targetFinishWd: 12 } },
+  };
+  const ssrCpm = resolvePlan(ssrProj, null);
+  const ssrApi = {
+    project: () => ssrProj,
+    cpm: () => ssrCpm,
+    role: () => 'editor',
+    ext: (k) => (ssrProj.ext && ssrProj.ext[k]) || null,
+    prefs: () => ({ get: () => 's6_handover', set: () => {} }),
+    app: { downloadText: () => {} },
+  };
+
+  for (const code of ['en', 'id', 'ar', 'ja']) {
+    if (UI.LOADERS[code]) await UI.loadTable(code, UI.LOADERS[code]);
+    UI.setLocale(code);
+    const html6 = UI.renderToStaticMarkup(UI.createElement(UI.F222Window, { api: ssrApi, props: { stage: 's6_handover' } }));
+    check(html6.includes('data-testid="f222-panel-s6_handover"'), `${code}: Stage 6 panel renders`);
+    check(html6.includes('data-testid="f222-lifecycle-bridge"'), `${code}: Lifecycle Value Bridge table renders`);
+    check(html6.includes('data-testid="f222-delay-split-table"'), `${code}: F112/F113 Delay Split table renders`);
+    check(html6.includes('data-testid="f222-cite-6"'), `${code}: [6] forensics citation row renders`);
+    check(!/\bws\.vbp\.[a-z0-9_]+\b/i.test(html6), `${code}: F222Window Stage 6 has 0 raw ws.vbp.* keys`);
+
+    const stripHtml = UI.renderToStaticMarkup(UI.createElement(UI.ProposalValueStrip, {
+      p: {
+        t: 99,
+        status: 'pending',
+        valueMeta: { deltaFinishWd: -2, deltaEV: 420000, deltaV: 420000, deltaPTarget: 8.5, deltaBufferPct: -15, topPDrag: 'A (7d)', zone: 'creation' },
+      },
+      onForkWhatIf: () => {},
+      flat: true,
+      bare: false,
+    }));
+    check(stripHtml.includes('data-testid="agent-value-strip"') && stripHtml.includes('data-feature="SDV20"'), `${code}: ProposalValueStrip renders SDV20 strip`);
+    check(stripHtml.includes('data-testid="agent-fork-whatif"') && stripHtml.includes('data-feature="SDV21"'), `${code}: ProposalValueStrip renders SDV21 Fork as What-If button`);
+    check(!/\bws\.vbp\.[a-z0-9_]+\b/i.test(stripHtml), `${code}: ProposalValueStrip has 0 raw ws.vbp.* keys`);
+  }
+  UI.setLocale('en');
+}
+
+console.log(`PASS test-value-function.mjs: all ${checks} assertions passed (ext.F222 + SLV1, grounded F73/F189, real DRAG & mc.js CI, auditSchedule optimizeValue, 5-point Corridor fever, Stage 2 lock + Undo, SDV-13 F112/F113 delay split & lifecycle bridge, SDV-20/21 Simple + Full-Mode AgentTab value strip & F80 fork, 12-locale SSR, SDV-12/14, invNorm 1.645 & A20 23.05/4.05).`);

@@ -4,6 +4,8 @@ import { Chip, Btn, Sec, Kpi, Tabs } from './c07kit.jsx';
 import { tr, useLocale } from '../../i18n/index.js';
 import { createAuditLog } from '../../projects/auditLog.js';
 import { solveRcpspRlJs } from '../../engine/rcpspRl.js';
+import { loadEvents } from '../../analysis/forensics/tia.js';
+import { loadRegister } from '../../analysis/forensics/eot.js';
 import {
   SOLAR_VBP_GOLDEN,
   computeSdpmLifecycleState,
@@ -146,10 +148,20 @@ export default function F222Window({ api, props }) {
       try {
         const list = [];
         for (const c of cuts) {
-          const verProj = active.cutoff && active.cutoff.id === c.id
-            ? project
-            : (await app.projApi.loadVersion(c.id)).project;
-          if (verProj) list.push({ label: c.label, period: c.label, project: verProj });
+          const loaded = active.cutoff && active.cutoff.id === c.id
+            ? { project, startDate: project.startDate }
+            : await app.projApi.loadVersion(c.id);
+          const verProj = loaded && loaded.project;
+          if (verProj) {
+            list.push({
+              id: c.id,
+              label: c.label,
+              period: c.label,
+              cutoffDate: c.cutoff_date,
+              startDate: loaded.startDate || verProj.startDate || project.startDate,
+              project: verProj,
+            });
+          }
         }
         if (!cancelled) setVersions(list.length > 1 ? list : null);
       } catch {
@@ -188,6 +200,28 @@ export default function F222Window({ api, props }) {
     return solveRcpspRlJs(normProj, { seed: 20261218, schedules: 96 });
   }, [project]);
 
+  const forensicData = useMemo(() => {
+    const active = app && typeof app.projActive === 'function' ? app.projActive() : null;
+    const cid = active && active.cutoff ? active.cutoff.id : null;
+    const canLoad = Boolean(cid && app && app.projApi && typeof app.projApi.loadRecords === 'function');
+    let tiaEvents = [];
+    let eotRegister = null;
+    if (canLoad) {
+      try { tiaEvents = app.projApi.loadRecords(cid, 'tia-event') || []; } catch { tiaEvents = []; }
+      try {
+        const ms = app.projApi.loadRecords(cid, 'contract-milestone') || [];
+        if (ms.length > 0) eotRegister = { milestones: ms };
+      } catch { eotRegister = null; }
+    }
+    if (!tiaEvents.length) {
+      try { tiaEvents = loadEvents(projKey) || []; } catch { tiaEvents = []; }
+    }
+    if (!eotRegister) {
+      try { eotRegister = loadRegister(projKey, project, project.startDate); } catch { eotRegister = null; }
+    }
+    return { tiaEvents, eotRegister };
+  }, [app, project, projKey]);
+
   const parsedVd = Number.isFinite(Number(valuePerDay)) ? Math.max(0, Number(valuePerDay)) : 0;
   const parsedConf = Math.max(0.5, Math.min(0.95, (Number(confidence) || 75) / 100));
 
@@ -204,9 +238,11 @@ export default function F222Window({ api, props }) {
       {
         rlOut,
         ...(versions ? { versions } : {}),
+        ...(forensicData.tiaEvents.length ? { tiaEvents: forensicData.tiaEvents } : {}),
+        ...(forensicData.eotRegister ? { eotRegister: forensicData.eotRegister } : {}),
       }
     ),
-    [project, cpm, savedExt, projection, parsedVd, parsedConf, rlOut, versions]
+    [project, cpm, savedExt, projection, parsedVd, parsedConf, rlOut, versions, forensicData]
   );
 
   const activeBranch = life.opt.branches.find((b) => b.id === selectedBranchId) || life.opt.best;
@@ -280,7 +316,7 @@ export default function F222Window({ api, props }) {
       </div>
 
       <Tabs
-        tabs={life.stages.map((s) => [s.id, `${s.label} (${s.badge})`])}
+        tabs={life.stages.map((s) => [s.id, `${t(s.labelKey || 'ws.vbp.stage_s1')} (${t('ws.vbp.badge_' + s.badge)})`])}
         value={stage}
         onChange={handleStageChange}
         testid="f222-stage-rail"
@@ -589,8 +625,123 @@ export default function F222Window({ api, props }) {
 
         {stage === 's6_handover' ? (
           <div data-testid="f222-panel-s6_handover" data-feature="SDV13">
+            <Sec title={t('ws.vbp.sec_lifecycle_bridge')} testid="f222-sec-lifecycle">
+              <div className="c7-kpis" style={{ marginBottom: 8 }}>
+                <Kpi label={t('ws.vbp.kpi_tender_ev0')} value={fmtMoney(life.handoverDossier.lifecycle.tenderEV0)} testid="f222-kpi-tender-ev0" />
+                <Kpi label={t('ws.vbp.kpi_locked_bl_v')} value={fmtMoney(life.handoverDossier.lifecycle.lockedBaselineV)} testid="f222-kpi-locked-v" />
+                <Kpi label={t('ws.vbp.kpi_final_v')} value={fmtMoney(life.handoverDossier.lifecycle.finalV)} testid="f222-kpi-final-v" />
+                <Kpi label={t('ws.vbp.kpi_net_life_dv')} value={fmtSigned(life.handoverDossier.lifecycle.netLifecycleDeltaV)} testid="f222-kpi-life-dv" />
+                <Kpi label={t('ws.vbp.kpi_entitlement')} value={fmtMoney(life.delaySplit.totalEntitlementUsd)} testid="f222-kpi-entitlement" />
+              </div>
+              <table className="c7-tbl" data-testid="f222-lifecycle-bridge">
+                <thead>
+                  <tr>
+                    <th>{t('ws.vbp.col_stage')}</th>
+                    <th>{t('ws.vbp.col_finish_wd')}</th>
+                    <th>{t('ws.vbp.col_client_npv')}</th>
+                    <th>{t('ws.vbp.col_contractor_m')}</th>
+                    <th>{t('ws.vbp.col_joint_v')}</th>
+                    <th>{t('ws.vbp.col_cite')}</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {life.handoverDossier.lifecycleBridge.map((row) => (
+                    <tr key={row.stage} data-testid={'f222-bridge-' + row.stage}>
+                      <td><b>{t(row.labelKey)}</b></td>
+                      <td className="c7-mono">{row.finishWd}</td>
+                      <td className="c7-mono">{fmtMoney(row.clientNpv)}</td>
+                      <td className="c7-mono">{fmtMoney(row.contractorMargin)}</td>
+                      <td className="c7-mono"><b>{fmtMoney(row.jointValue)}</b></td>
+                      <td className="c7-mono">{row.cite}</td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </Sec>
+
             <Sec
-              title={life.handoverDossier.title}
+              title={t('ws.vbp.sec_delay_split')}
+              testid="f222-sec-delay-split"
+              right={(
+                <div className="c7-row" style={{ gap: 6 }}>
+                  <Btn onClick={() => api.open && api.open('F112')} data-testid="f222-open-f112">{t('ws.vbp.open_f112')}</Btn>
+                  <Btn onClick={() => api.open && api.open('F113')} data-testid="f222-open-f113">{t('ws.vbp.open_f113')}</Btn>
+                </div>
+              )}
+            >
+              <div className="c7-mono" style={{ marginBottom: 8 }} data-testid="f222-eot-summary">
+                {t('ws.vbp.eot_summary', {
+                  f112: life.delaySplit.methods.f112,
+                  f113: life.delaySplit.methods.f113,
+                  claimed: life.delaySplit.eotClaimedWd,
+                  awarded: life.delaySplit.eotAwardedWd,
+                  tgt: life.delaySplit.effectiveTargetWd,
+                })}
+              </div>
+              <table className="c7-tbl" data-testid="f222-delay-split-table">
+                <thead>
+                  <tr>
+                    <th>{t('ws.vbp.col_delay_cat')}</th>
+                    <th>{t('ws.vbp.col_days_wd')}</th>
+                    <th>{t('ws.vbp.col_fin_impact')}</th>
+                    <th>{t('ws.vbp.col_method')}</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  <tr data-testid="f222-delay-gross">
+                    <td><b>{t('ws.vbp.delay_gross')}</b></td>
+                    <td className="c7-mono"><b>{life.delaySplit.grossDelayWd}</b></td>
+                    <td className="c7-mono">{fmtMoney(-life.delaySplit.grossLdExposure)}</td>
+                    <td className="c7-mono">{life.delaySplit.methods.f112}</td>
+                  </tr>
+                  <tr data-testid="f222-delay-exc-comp">
+                    <td>{t('ws.vbp.delay_exc_comp')}</td>
+                    <td className="c7-mono">{life.delaySplit.excusableCompensableWd}</td>
+                    <td className="c7-mono">{fmtSigned(life.delaySplit.prolongationRecoveryUsd)}</td>
+                    <td className="c7-mono">{life.delaySplit.methods.f113}</td>
+                  </tr>
+                  <tr data-testid="f222-delay-exc-noncomp">
+                    <td>{t('ws.vbp.delay_exc_noncomp', { conc: life.delaySplit.concurrentWd })}</td>
+                    <td className="c7-mono">{life.delaySplit.excusableNonCompensableWd}</td>
+                    <td className="c7-mono">{fmtSigned(life.delaySplit.ldReliefUsd)}</td>
+                    <td className="c7-mono">{life.delaySplit.methods.window}</td>
+                  </tr>
+                  <tr data-testid="f222-delay-nonexc">
+                    <td>{t('ws.vbp.delay_nonexc')}</td>
+                    <td className="c7-mono">{life.delaySplit.nonExcusableWd}</td>
+                    <td className="c7-mono">{fmtMoney(-life.delaySplit.adjustedLdExposure)}</td>
+                    <td className="c7-mono">{life.delaySplit.methods.eot}</td>
+                  </tr>
+                </tbody>
+              </table>
+              {life.delaySplit.tiaRows.length > 0 ? (
+                <table className="c7-tbl" style={{ marginTop: 8 }} data-testid="f222-tia-events-table">
+                  <thead>
+                    <tr>
+                      <th>{t('ws.vbp.col_id')}</th>
+                      <th>{t('ws.vbp.col_event')}</th>
+                      <th>{t('ws.vbp.col_party')}</th>
+                      <th>{t('ws.vbp.col_window')}</th>
+                      <th>{t('ws.vbp.col_impact_wd')}</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {life.delaySplit.tiaRows.map((ev) => (
+                      <tr key={ev.id} data-testid={'f222-tia-row-' + ev.id}>
+                        <td className="c7-mono">{ev.id}</td>
+                        <td>{ev.title}</td>
+                        <td><Chip kind={ev.party === 'employer' ? 'ok' : (ev.party === 'neutral' ? 'info' : 'warn')}>{t('ws.vbp.party_' + ev.party)}</Chip></td>
+                        <td className="c7-mono">{ev.windowLabel}</td>
+                        <td className="c7-mono"><b>{ev.impactWd}</b></td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              ) : null}
+            </Sec>
+
+            <Sec
+              title={t('ws.vbp.sec_dossier_title', { name: projName })}
               testid="f222-sec-handover"
               right={app && typeof app.downloadText === 'function' ? (
                 <Btn onClick={onExportDossier} data-testid="f222-export-dossier">{t('ws.vbp.export_dossier')}</Btn>

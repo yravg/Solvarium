@@ -8,10 +8,25 @@ import { loopBlock } from '../analysis/quality/integrity.js';
 import { logAudit } from '../projects/auditLog.js';
 import { scenarioLimit } from '../util/userPrefs.js';
 import { keepList, persistList } from '../workspace/logic/scenarioStore.js';
+import { scenarioMeta } from '../workspace/logic/scenarioOps.js';
 import { stripCarry, pickCarry } from '../workspace/logic/carry.js';
 import { finishDayOf } from '../util/finishDay.js';
 import { commitEdit } from './commit.js';
 import { tr } from '../i18n/index.js';
+import {
+  computeProposalValueMeta,
+  evaluateProjectValue,
+  evaluateValueDistribution,
+  resolvePlan,
+} from '../analysis/value/valueFunction.js';
+
+function buildEditedProposalProject(baseProj, proposal) {
+  if (!baseProj || !proposal) return null;
+  if (proposal.project) return proposal.project;
+  if (proposal.structural) return Agent.applyStructural(baseProj, proposal.structural);
+  if (Array.isArray(proposal.edits) && proposal.edits.length > 0) return Agent.applyEdits(baseProj, proposal.edits);
+  return null;
+}
 
 export { pruneScenarios } from '../workspace/logic/scenarioStore.js'; // FEAT-28: one rule for the cap and the storage quota
 
@@ -73,14 +88,35 @@ export const scenarioActions = {
       criticalIds: [...crit],
     };
   },
+  computeFullProposalValueMeta(proposal, afterOverridePlan = null) {
+    if (!proposal || proposal.dash || proposal.action || !this.project) return null;
+    const acts = this.project.activities || [];
+    if (!acts.length || acts.length >= 500) return null;
+    const edited = buildEditedProposalProject(this.project, proposal);
+    if (!edited || !Array.isArray(edited.activities)) return null;
+    const totalDur = edited.activities.reduce((s, a) => s + Math.max(0, Number(a.dur) || 0), 0);
+    const horizon = Math.max(this.project.horizon || 0, Math.ceil(totalDur * 1.6) + 20);
+    const propProj = { ...edited, horizon, calendars: this.project.calendars };
+    try {
+      const S = this.schedule ? this.schedule() : null;
+      const basePlan = (this.leveled && this.leveled.ok && this.leveled.mode !== 'spider-rsc') ? this.leveled : ((this.baseline && this.baseline.ok) ? this.baseline : (S ? S.cpm(this.project) : null));
+      const propPlan = afterOverridePlan || (S ? S.cpm(propProj) : null);
+      return computeProposalValueMeta(this.project, basePlan, propProj, propPlan);
+    } catch {
+      return null;
+    }
+  },
   attachProposalImpact(proposal) {
     if (!proposal || !this.project || !this.E) return proposal;
     const spImpact = this.spiderProposalImpact ? this.spiderProposalImpact(proposal) : null; // a Spider project: before / after from the Spider engine (state/spider.js)
     if (spImpact === 'later') return proposal; // NFR-003: a large Spider RSC plan: the impact arrives from the worker through patchProposalImpact
-    if (spImpact) return { ...proposal, impact: spImpact };
+    if (spImpact) {
+      const spVm = proposal.valueMeta || this.computeFullProposalValueMeta(proposal);
+      return { ...proposal, impact: spImpact, ...(spVm ? { valueMeta: spVm } : {}) };
+    }
     const unit = this.unit();
     // UX-17: cost and resource overload (resource-days above capacity) beside the finish, in the card's mini table
-    const measure = (sched, proj) => { let cost = null; try { cost = Math.round(this.schedule().costs(proj, sched).total); } catch { /* no cost model */ }
+    const measure = (sched, proj) => { let cost = null; try { cost = Math.round(this.schedule().costs(proj, sched).total); } catch { cost = null; }
       let over = 0; for (const r of proj.resources || []) { const u = sched.usage && sched.usage[r.id]; if (u) for (let t = 0; t <= sched.makespan && t < u.length; t++) if (u[t] > r.cap) over++; } return { cost, over }; };
     const impact = Agent.estimateProposalImpact(
       this.project, proposal, (proj) => this.schedule().cpm(proj), (res) => this.span(res), measure,
@@ -93,10 +129,95 @@ export const scenarioActions = {
     const lev = this.leveled && this.leveled.ok && this.leveled.mode !== 'spider-rsc' && this.project.activities.length < 2000 ? this.leveled : null;
     if (lev) {
       const S = this.schedule(), n = this.project.activities.length;
-      const lv = Agent.estimateProposalImpact(this.project, proposal, (proj) => (proj === this.project ? lev : S.level(proj.activities.length === n && (this.order || []).length === n ? this.order : S.order(proj, 'LST'), proj)), (res) => this.span(res), measure);
-      if (lv) return { ...proposal, impact: { ...lv, finishLabel: this.fmtDate(finishDayOf(lv.makespanAfter)), unit, plan: 'AIRL', cpm: { before: impact.before, after: impact.after, delta: impact.delta } } };
+      let levAfter = null;
+      const lv = Agent.estimateProposalImpact(this.project, proposal, (proj) => {
+        if (proj === this.project) return lev;
+        levAfter = S.level(proj.activities.length === n && (this.order || []).length === n ? this.order : S.order(proj, 'LST'), proj);
+        return levAfter;
+      }, (res) => this.span(res), measure);
+      if (lv) {
+        const vmLev = proposal.valueMeta || this.computeFullProposalValueMeta(proposal, levAfter);
+        return { ...proposal, impact: { ...lv, finishLabel: this.fmtDate(finishDayOf(lv.makespanAfter)), unit, plan: 'AIRL', cpm: { before: impact.before, after: impact.after, delta: impact.delta } }, ...(vmLev ? { valueMeta: vmLev } : {}) };
+      }
     }
-    return { ...proposal, impact };
+    const valueMeta = proposal.valueMeta || this.computeFullProposalValueMeta(proposal);
+    return { ...proposal, impact, ...(valueMeta ? { valueMeta } : {}) };
+  },
+  forkAgentProposalWhatIf(msgT) {
+    if (!this.project) return null;
+    const msgs = (this.state && this.state.agent && this.state.agent.msgs) || [];
+    const idx = msgs.findIndex((m) => m && m.proposal && (m.t === msgT || m.proposal.id === msgT));
+    if (idx < 0) return null;
+    const proposal = msgs[idx].proposal;
+    if (proposal.dash || proposal.action) return null;
+    const baseCopy = this.cloneProject(this.project);
+    const edited = buildEditedProposalProject(baseCopy, proposal);
+    if (!edited) return null;
+    const totalDur = (edited.activities || []).reduce((s, a) => s + Math.max(0, Number(a.dur) || 0), 0);
+    const horizon = Math.max(this.project.horizon || 0, Math.ceil(totalDur * 1.6) + 20);
+    const forkedProject = { ...this.cloneProject(edited), horizon, calendars: this.project.calendars };
+    const S = this.schedule ? this.schedule() : null;
+    const solvedPlan = (S && typeof S.cpm === 'function') ? S.cpm(forkedProject) : resolvePlan(forkedProject, null);
+    const list = Array.isArray(this.scenarios) ? this.scenarios : [];
+    const startISO = (this.state && this.state.startDate) || this.project.startDate || '2026-06-15';
+    const rawName = proposal.scenarioName || proposal.summary || 'What-If Fork';
+    const meta = scenarioMeta(list, {
+      name: String(rawName).slice(0, 64),
+      creator: 'agent',
+      dataDate: startISO,
+      parent: this.activeScenarioId || null,
+    });
+    const evNow = evaluateProjectValue(forkedProject, solvedPlan);
+    const dist = (forkedProject.activities || []).length < 500
+      ? evaluateValueDistribution(forkedProject, solvedPlan, {}, { iterations: 120 })
+      : null;
+    const vm = proposal.valueMeta || null;
+    const entry = {
+      ...meta,
+      prompt: proposal.summary || rawName,
+      note: proposal.summary || '',
+      project: forkedProject,
+      base: this.cloneProject(this.project).activities,
+      order: ((solvedPlan && solvedPlan.order) || this.order || []).slice(),
+      orderRule: this.orderRule || 'LST',
+      changeBaseline: this.changeBaseline || null,
+      wasLeveled: false,
+      res: solvedPlan,
+      valueEval: {
+        expectedV: vm && Number.isFinite(vm.afterEV) ? vm.afterEV : (dist ? dist.expectedV : evNow.projections.joint.value),
+        value: evNow.projections.joint.value,
+        finishWd: evNow.finishWd,
+        pTarget: vm && Number.isFinite(vm.afterPTarget) ? vm.afterPTarget : (dist ? dist.pTarget : 100),
+        bufferPct: vm && Number.isFinite(vm.bufferPct) ? vm.bufferPct : (dist ? dist.bufferConsumedPct : 0),
+      },
+    };
+    this.scenarios = [...list, entry];
+    if (typeof this.saveScenarios === 'function') this.saveScenarios();
+    if (typeof this.setState === 'function') {
+      this.setState((s) => {
+        const curMsgs = (s && s.agent && Array.isArray(s.agent.msgs)) ? s.agent.msgs.slice() : [];
+        const hit = curMsgs.findIndex((m) => m && m.proposal && (m.t === msgT || m.proposal.id === msgT));
+        if (hit >= 0) {
+          curMsgs[hit] = {
+            ...curMsgs[hit],
+            proposal: {
+              ...curMsgs[hit].proposal,
+              forkedScenarioId: entry.id,
+              forkedScenarioName: entry.name,
+            },
+          };
+        }
+        return {
+          ...(s || {}),
+          scenRev: ((s && s.scenRev) || 0) + 1,
+          ...(s && s.agent ? { agent: { ...s.agent, msgs: curMsgs } } : {}),
+        };
+      });
+    }
+    if (typeof this.pushUpdate === 'function') {
+      try { this.pushUpdate('data', tr('ws.vbp.fork_update_title'), entry.name); } catch { void 0; }
+    }
+    return entry;
   },
   /** the impact line of a pending proposal, when it was made off the page (state/spider.js spiderProposalImpact). The worker may answer before the
    *  reply is on the thread (agentReply holds it for the step animation): then the line waits here and agentPush puts it on the message. */
