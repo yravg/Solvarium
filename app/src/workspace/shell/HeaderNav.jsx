@@ -15,6 +15,7 @@ import { tabLabelKey } from '../../ids.js';
 import { useRibbonPref, setRibbon } from '../logic/ribbonPref.js';
 import { maintainOn } from '../logic/ribbon.js';
 import ToolbarList from './ToolbarList.jsx';
+import UiModeToggle from './UiModeToggle.jsx';
 
 addStrings(hx);
 
@@ -121,10 +122,16 @@ export function P6ChromeSwitch({ app }) {
   const p6On = hdrP.mode === 'p6' && !(app && app.state && app.state.simple && app.state.simple.on);
   if (!p6On) return null;
   const chromeClassic = (hdrP.p6Chrome || hdrP.p6Skin || 'classic') !== 'modern';
+  // The skin pick and the interface-version pick used to read as one control; the caption plus the
+  // adjacent Old UI / New UI switch keep "what does each pair change" unambiguous in the title bar.
   return (
-    <span className="p6c-chrome-seg" role="group" aria-label={tr('ws.p6c.sec_chrome')} data-testid="rb-p6-chrome-switch" data-feature="P6R-07">
-      <button type="button" className={'gtab' + (chromeClassic ? ' on' : '')} data-testid="rb-p6-chrome-classic" aria-pressed={chromeClassic ? 'true' : 'false'} title={tr('ws.p6c.chrome_classic')} onClick={() => P.patch('header', { p6Chrome: 'classic' })}>{tr('ws.p6c.classic')}</button>
-      <button type="button" className={'gtab' + (!chromeClassic ? ' on' : '')} data-testid="rb-p6-chrome-modern" aria-pressed={!chromeClassic ? 'true' : 'false'} title={tr('ws.p6c.chrome_modern')} onClick={() => P.patch('header', { p6Chrome: 'modern' })}>{tr('ws.p6c.modern_short')}</button>
+    <span className="p6c-style-pair">
+      <span className="p6c-chrome-seg" role="group" aria-label={tr('ws.p6c.sec_chrome')} data-testid="rb-p6-chrome-switch" data-feature="P6R-07">
+        <span className="p6c-seg-cap" aria-hidden="true">{tr('ws.p6c.seg_cap')}</span>
+        <button type="button" className={'gtab' + (chromeClassic ? ' on' : '')} data-testid="rb-p6-chrome-classic" aria-pressed={chromeClassic ? 'true' : 'false'} title={tr('ws.p6c.chrome_classic')} onClick={() => P.patch('header', { p6Chrome: 'classic' })}>{tr('ws.p6c.classic')}</button>
+        <button type="button" className={'gtab' + (!chromeClassic ? ' on' : '')} data-testid="rb-p6-chrome-modern" aria-pressed={!chromeClassic ? 'true' : 'false'} title={tr('ws.p6c.chrome_modern')} onClick={() => P.patch('header', { p6Chrome: 'modern' })}>{tr('ws.p6c.modern_short')}</button>
+      </span>
+      <UiModeToggle app={app} />
     </span>
   );
 }

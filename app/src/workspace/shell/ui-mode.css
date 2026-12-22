@@ -60,6 +60,36 @@
   color: var(--on-accent);
 }
 
+/* Title-bar pairing: the interface-version switch sits directly beside the ribbon skin segment so the two
+   pickers can never be mistaken for one another (caption on the skin side, "Old UI / New UI" words here). */
+.p6c-style-pair {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  flex: none;
+}
+
+.p6c-chrome-seg > .p6c-seg-cap {
+  padding: 0 3px 0 5px;
+  font-size: var(--fs-xs);
+  font-weight: 600;
+  color: var(--muted);
+  white-space: nowrap;
+  text-transform: uppercase;
+  letter-spacing: 0.03em;
+}
+
+html[data-ws-mode="p6"][data-p6-chrome="classic"] .p6c-style-pair .ui-sw {
+  background: transparent;
+  border-color: var(--line-2);
+  color: inherit;
+}
+
+html[data-ws-mode="p6"][data-p6-chrome="classic"] .p6c-style-pair .ui-sw-b.on {
+  background: var(--p6c-chrome-hover-bg);
+  color: var(--p6c-chrome-hover-ink);
+}
+
 /* Mobile 390px: keep toggle compact and accessible inside PhoneShell header */
 html[data-phone="1"] .ui-sw {
   padding: 2px 3px;
