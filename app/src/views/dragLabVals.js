@@ -75,5 +75,5 @@ export function buildDragLabVals(app, { p, st, isCon, unit }) {
         crashNetTone = crashRes.net >= 0 ? 'ok' : 'bad';
       }
     }
-  return { dlSamples, dlModeChips, dlIsDataset, dlUnit, dlG, dlTableSrc, dayCostD, dlRows, dlNotes, crashable, crashA, crashRows, crashNet, crashNetTone, crashRes };
+  return { dls, dlP, dlIsCon, dlSamples, dlModeChips, dlIsDataset, dlUnit, dlG, dlTableSrc, dayCostD, dlRows, dlNotes, crashable, crashA, crashRows, crashNet, crashNetTone, crashRes };
 }

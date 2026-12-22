@@ -503,7 +503,7 @@ export default class App extends React.Component {
       ].map((r, i) => ({ ...r, key: 'sr' + i }));
     }
 
-    const { dlSamples, dlModeChips, dlIsDataset, dlUnit, dlG, dlTableSrc, dayCostD, dlRows, dlNotes, crashable, crashA, crashRows, crashNet, crashNetTone, crashRes } = buildDragLabVals(this, { p, st, isCon, unit });
+    const { dls, dlP, dlIsCon, dlSamples, dlModeChips, dlIsDataset, dlUnit, dlG, dlTableSrc, dayCostD, dlRows, dlNotes, crashable, crashA, crashRows, crashNet, crashNetTone, crashRes } = buildDragLabVals(this, { p, st, isCon, unit });
     // ------- data tab -------
     const schedRes = this.leveled && this.leveled.ok ? this.leveled : this.baseline;
     // Spider profile: the dates of the Data tab are the Spider ones (the minute CPM, or the Spider RSC plan when one is levelled)
