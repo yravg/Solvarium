@@ -1,4 +1,4 @@
-// Playwright UI verification for PR2: S01 Gantt grouped labelled toolbar zones + Track + docked selection bar + S04 3-metric status strip
+// S01 compact Gantt toolbar and Track menu with the S04 status strip.
 // Tests both Old UI and New UI at 1440x900 and 390x844, asserting 0 errors, 0 overlap, 0 overflow, and saving screenshot pairs.
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
@@ -8,8 +8,9 @@ import { fileURLToPath } from 'node:url';
 import { chromium } from 'playwright';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
-const SHOTS = path.resolve(ROOT, '..', 'docs/qa/core-screens-shots');
-fs.mkdirSync(SHOTS, { recursive: true });
+const SHOTS = process.env.GANTT_PROOF_DIR;
+if (SHOTS) fs.mkdirSync(SHOTS, { recursive: true });
+const shot = async (locator, file) => { if (SHOTS) await locator.screenshot({ path: path.join(SHOTS, file), animations: 'disabled' }); };
 
 async function startPreview() {
   const port = 4270 + Math.floor(Math.random() * 200);
@@ -29,43 +30,34 @@ async function startPreview() {
   throw new Error('vite preview did not start in time');
 }
 
-async function dismissWelcome(page) {
-  await page.evaluate(() => {
-    try {
-      const raw = JSON.parse(localStorage.getItem('solv.plannerOnboarding.v1') || '{}');
-      raw.welcomeDismissed = true;
-      raw.checklistOpen = false;
-      localStorage.setItem('solv.plannerOnboarding.v1', JSON.stringify(raw));
-    } catch { /* ignore */ }
-  });
-  const skipBtn = page.locator('[data-testid="planner-welcome-dismiss"]');
-  if (await skipBtn.isVisible().catch(() => false)) {
-    await skipBtn.click().catch(() => {});
-    await page.waitForTimeout(200);
-  }
+async function demo(page, base, mode) {
+  await page.addInitScript(uiMode => {
+    localStorage.setItem('solv.uiMode.v1', uiMode);
+    localStorage.setItem('solv.plannerOnboarding.v1', JSON.stringify({ role: 'p6', welcomeDismissed: true, checklistOpen: false }));
+  }, mode);
+  await page.goto(new URL('/demo#tab=gantt&mode=p6', base).href);
 }
 
 async function run() {
-  const srv = await startPreview();
+  const srv = process.env.UI_URL ? { url: new URL('/', process.env.UI_URL).href, close() {} } : await startPreview();
   const browser = await chromium.launch({ headless: true });
   try {
     const ctx = await browser.newContext({ viewport: { width: 1440, height: 900 } });
     const page = await ctx.newPage();
+    page.setDefaultTimeout(10000);
     const errors = [];
     page.on('pageerror', e => errors.push('pageerror: ' + e.message));
     page.on('console', m => {
       if (m.type() === 'error' && !/favicon|401|net::ERR_/.test(m.text())) errors.push('console: ' + m.text());
     });
 
-    await page.goto(srv.url + 'demo#tab=gantt', { waitUntil: 'domcontentloaded' });
-    await dismissWelcome(page);
-    await page.goto(srv.url + 'demo#tab=gantt', { waitUntil: 'networkidle' });
+    await demo(page, srv.url, 'old');
     await page.waitForSelector('[data-testid="gantt-toolbar"]', { timeout: 15000 });
 
     // Old UI: zones and status strip must NOT appear
     assert.equal(await page.locator('[data-testid="gantt-zone-track"]').count(), 0, 'Track zone hidden in Old UI');
     assert.equal(await page.locator('[data-testid="gantt-cs-strip"]').count(), 0, '3-metric strip hidden in Old UI');
-    await page.screenshot({ path: path.join(SHOTS, 'pr2-s01-old-1440.png') });
+    await shot(page.getByTestId('gantt-toolbar'), 'gantt-toolbar-old.png');
 
     // Switch to New UI via Settings gear menu
     if (await page.locator('[data-testid="hdr-right-toggle"].is-collapsed').count()) {
@@ -76,10 +68,24 @@ async function run() {
     await page.keyboard.press('Escape');
     await page.waitForSelector('[data-testid="gantt-zone-track"]', { timeout: 5000 });
 
-    // Verify all 5 zones + Track buttons + 3-metric status strip (no duplicate "Finish: finish", real critical count)
-    for (const tid of ['gantt-zone-view', 'gantt-zone-track', 'gantt-zone-highlight', 'gantt-zone-zoom', 'gantt-zone-tools', 'gantt-track-baseline', 'gantt-track-progress', 'gantt-track-lookahead', 'gantt-cs-dd', 'gantt-cs-finish', 'gantt-cs-crit']) {
-      assert.equal(await page.locator(`[data-testid="${tid}"]`).isVisible(), true, `${tid} visible in New UI`);
+    const toolbar = page.getByTestId('gantt-toolbar');
+    await page.locator('[data-screen="F07"] [role="row"] [data-gt-table][data-aid]').first().waitFor();
+    assert.ok(await page.locator('[data-screen="F07"] [data-testid^="gt-bar-"]').evaluateAll(bars => bars.some(bar => bar.getBoundingClientRect().width > 2)), 'rendered activity bar has width');
+    for (const tid of ['gantt-modes', 'gantt-view-lens', 'gantt-zoom-select', 'gantt-zoom-chip', 'gantt-p6-theme-btn', 'gantt-cs-dd', 'gantt-cs-finish', 'gantt-cs-crit']) {
+      assert.equal(await page.getByTestId(tid).isVisible(), true, tid + ' visible in New UI');
     }
+    assert.equal(await toolbar.locator('.cs-zlbl').count(), 0, 'no visible zone headings');
+    assert.equal(await toolbar.getByTestId('gantt-p6-skin').count(), 0, 'skin picker stays in the title bar in New UI');
+    await shot(toolbar, 'gantt-toolbar-new.png');
+    const track = page.getByTestId('gantt-zone-track');
+    await track.focus();
+    await page.keyboard.press('Enter');
+    const menu = page.getByTestId('gantt-track-menu');
+    await menu.waitFor();
+    for (const id of ['baseline', 'progress', 'lookahead']) assert.ok(await menu.getByTestId('gantt-track-' + id).isVisible());
+    await page.keyboard.press('Escape');
+    await menu.waitFor({ state: 'hidden' });
+    assert.equal(await track.evaluate(el => el === document.activeElement), true, 'Escape restores Track focus');
     const stripTxt = await page.evaluate(() => ({
       fin: document.querySelector('[data-testid="gantt-cs-finish"]')?.textContent || '',
       crit: document.querySelector('[data-testid="gantt-cs-crit"]')?.textContent || '',
@@ -87,16 +93,9 @@ async function run() {
     assert.ok(!/Finish:\s*finish/i.test(stripTxt.fin), `No duplicate Finish word (${stripTxt.fin})`);
     assert.ok(!/Critical:\s*0\s+of/i.test(stripTxt.crit), `Status strip shows real critical count (${stripTxt.crit})`);
 
-    // Verify 0 overflow & 28px control height
-    const geom = await page.evaluate(() => {
-      const btn = document.querySelector('[data-testid="gantt-track-progress"]').getBoundingClientRect();
-      return {
-        btnH: Math.round(btn.height),
-        overflow: document.documentElement.scrollWidth > window.innerWidth + 2,
-      };
-    });
-    assert.ok(geom.btnH >= 26 && geom.btnH <= 30, `Track button height ~28px (got ${geom.btnH}px)`);
-    assert.equal(geom.overflow, false, '0 overflow at 1440x900');
+    assert.equal(await toolbar.evaluate(el => getComputedStyle(el).flexWrap), 'nowrap', 'one toolbar row');
+    assert.equal(await toolbar.evaluate(el => el.scrollWidth <= el.clientWidth + 2), true, '1440px toolbar fits');
+    assert.equal(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 2), true, 'no page overflow at 1440px');
 
     // Click Critical chip in 3-metric status strip
     await page.click('[data-testid="gantt-cs-crit"]');
@@ -109,7 +108,7 @@ async function run() {
     await page.waitForTimeout(400);
     const hasF218 = await page.evaluate(() => !!document.querySelector('[data-testid*="f218"], [data-help="F218"]'));
     assert.equal(hasF218, true, 'Data Date chip opens F218 Weekly Progress');
-    await page.screenshot({ path: path.join(SHOTS, 'pr2-s01-new-1440.png') });
+    await page.keyboard.press('Escape');
     assert.equal(errors.length, 0, '0 desktop errors: ' + errors.join('; '));
     await ctx.close();
 
@@ -118,18 +117,14 @@ async function run() {
     const mpage = await mctx.newPage();
     const merrors = [];
     mpage.on('pageerror', e => merrors.push('pageerror: ' + e.message));
-    await mpage.goto(srv.url + 'demo#tab=gantt', { waitUntil: 'domcontentloaded' });
-    await dismissWelcome(mpage);
-    await mpage.evaluate(() => localStorage.setItem('solv.uiMode.v1', 'new'));
-    await mpage.goto(srv.url + 'demo#tab=gantt', { waitUntil: 'networkidle' });
+    await demo(mpage, srv.url, 'new');
     await mpage.waitForTimeout(500);
     const mOverflow = await mpage.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth + 2);
     assert.equal(mOverflow, true, '0 horizontal overflow on mobile 390x844');
-    await mpage.screenshot({ path: path.join(SHOTS, 'pr2-s01-new-390.png') });
     assert.equal(merrors.length, 0, '0 mobile errors: ' + merrors.join('; '));
     await mctx.close();
 
-    console.log('PASS  PR2 S01 Gantt + S04 Status Strip Playwright verified (1440x900 & 390x844, 0 errors, 0 overflow)');
+    console.log('PASS  Compact Gantt toolbar, Track menu and status strip verified (1440x900 & 390x844, 0 errors, 0 overflow)');
   } finally {
     await browser.close();
     srv.close();

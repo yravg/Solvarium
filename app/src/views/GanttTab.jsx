@@ -21,6 +21,7 @@ import { Select, Input, Tabs, StatusPill } from '../design/ui';
 import './GanttTab.css';
 import PhoneGanttList from './PhoneGanttList.jsx';
 import CoreStatusStrip from './CoreStatusStrip.jsx';
+import ContextMenu from '../workspace/quick/ContextMenu.jsx';
 import { useUiMode } from '../workspace/shell/useUiMode.js';
 import { getQuick } from '../workspace/logic/quick.js';
 import { normalizeSettings } from '../analysis/gantt/settings.js';
@@ -392,67 +393,19 @@ export default function GanttTab({ v, ctx, app = NO_APP }) {
   const asgTint = (t) => 'color-mix(in srgb, var(' + (t === 'pool' ? '--ok' : '--warn') + ') 15%, var(--panel))'; // W7: crew / resource rows light yellow, skill pools light green
   const tg =(id, on, label, title, onClick) => <button type="button" className={'btn' + (on ? ' on' : '')} aria-pressed={on ? 'true' : 'false'} data-testid={'wq-tg-' + id} title={title} onClick={onClick}>{label}</button>;
   const selRows = newUi ? rows.filter(r => !r.isGroup && !r.isAsg && (r.selected || (selId != null && r.aid === selId))) : [];
-  const tool = newUi ? (
-        <div className="gt-toolbar tool cs-gantt-zones" data-testid="gantt-toolbar" data-screen="S01" data-feature="CSP01" aria-label={v.gtCaption}>
-          {v.gtFocus && v.gtFocus.back ? (
-            <button type="button" className="btn" onClick={v.gtFocus.back.onClick} data-testid="gantt-back-chip">
-              <span aria-hidden="true">←</span> {v.gtFocus.back.label}
-            </button>
-          ) : null}
-          {v.gtFocus ? (
-            <button type="button" className="btn" onClick={v.gtFocus.onClear} data-testid="gantt-focus-chip" title={tr('gantttab.clear_the_filter_and_show_every_activity')}>{tr('gantttab.filter', { v0: v.gtFocus.label || tr('gantttab.selection'), v1: v.gtFocus.n ? (v.gtFocus.n !== v.gtFocus.of ? tr('gantttab.n_of_activities', { n: v.gtFocus.n, of: v.gtFocus.of }) : tr('gantttab.n_activities', { n: v.gtFocus.n })) : tr('gantttab.none_of_ids_are_in_this_project', { of: v.gtFocus.of }) })}{' '}<span aria-hidden="true">✕</span>
-            </button>
-          ) : null}
-          <div className="cs-zone" data-testid="gantt-zone-view" data-feature="CSP01">
-            <span className="cs-zlbl">{tr('ws.cs.zone_view')}</span>
-            <div className="seg" data-testid="gantt-modes">
-              {v.gtModeChips.map(mc => <button key={mc.key} type="button" className={mc.on ? 'on' : ''} data-testid={'gantt-mode-' + mc.key} onClick={mc.onClick} title={mc.reason || mc.label} aria-label={mc.label} aria-pressed={!!mc.on} disabled={!!mc.off}>{MODE_IC[mc.key] ? <G n={MODE_IC[mc.key]} s={14} /> : null}{!inFocus ? <span className="lbl">{mc.label}</span> : null}{mc.lock ? <G n="lock" s={11} /> : null}</button>)}
-            </div>
-            {v.gtActMode && v.gtLayoutPick ? <GanttViewLens v={v} app={app} /> : null}
-          </div>
-          {v.gtActMode ? (
-            <div className="cs-zone" data-testid="gantt-zone-track" data-feature="CSP15">
-              <span className="cs-zlbl">{tr('ws.cs.zone_track')}</span>
-              <button type="button" className="btn" data-testid="gantt-track-baseline" data-feature="CSP15" title={tr('ws.cs.baseline_tip')} onClick={() => app && app.wsOpen && app.wsOpen('F209')}>{tr('ws.cs.baseline')}</button>
-              <button type="button" className="btn cs-btn-pri" data-testid="gantt-track-progress" data-feature="CSP15" title={tr('ws.cs.update_progress_tip')} onClick={() => app && app.wsOpen && app.wsOpen('F218')}>{tr('ws.cs.update_progress')}</button>
-              <button type="button" className="btn" data-testid="gantt-track-lookahead" data-feature="CSP15" title={tr('ws.cs.lookahead_tip')} onClick={() => app && app.wsOpen && app.wsOpen('F218')}>{tr('ws.cs.lookahead')}</button>
-            </div>
-          ) : null}
-          {v.gtActMode ? (
-            <div className="cs-zone" data-testid="gantt-zone-highlight" data-feature="CSP01">
-              <span className="cs-zlbl">{tr('ws.cs.zone_highlight')}</span>
-              <WsEmbed app={app} kind="filters" mode="gantt" />
-              {v.gtLayoutPick ? (
-                <span className="split" data-testid="gantt-crit-split">
-                  <button type="button" className={'btn main' + (critPathOn ? ' on' : '')} data-testid="gantt-crit-path" aria-pressed={critPathOn} title={tr('ws.rvux.crit_path_title')} aria-label={tr('ws.rvux.crit_path')} onClick={() => (critPathOn ? v.gtLayoutReset() : v.gtLayoutPick('b:critical'))}><G n="route" s={14} /></button>
-                  <button type="button" className={'btn chev' + (critPathOn ? ' on' : '')} data-testid="gantt-crit-menu" aria-haspopup="menu" aria-label={tr('ws.rvux.crit_path_more')} title={tr('ws.rvux.crit_path_more')} onClick={critMenu}><G n="chevd" s={11} /></button>
-                </span>
-              ) : null}
-            </div>
-          ) : null}
-          <div className="cs-zone" data-testid="gantt-zone-zoom" data-feature="CSP01">
-            <span className="cs-zlbl">{tr('ws.cs.zone_zoom')}</span>
-            <button type="button" className="btn" data-testid="gantt-zoom-select" aria-haspopup="menu" aria-label={tr('ws.rvux.timescale')} title={tr('ws.rvux.timescale')} onClick={zoomMenu}>{(v.gtZoomChips.find(z => z.key === v.gtZoomKey) || { label: tr('ws.rvux.timescale') }).label}<G n="chevd" s={11} /></button>
-            {zoomSteps.length ? (
-              <span data-testid="gantt-zoom-chip" style={{ display: 'inline-flex', alignItems: 'center', gap: 6, height: 28, padding: '0 8px', border: '1px solid var(--line-2)', borderRadius: 'var(--radius-m)' }}>
-                <button type="button" className="btn-link" data-testid="gantt-zoom-out" aria-label={tr('ws.f39.zoom_out')} title={tr('ws.f39.zoom_out')} disabled={zoomIdx >= zoomSteps.length - 1} onClick={() => zoomTo(zoomIdx + 1)} style={{ border: 0, background: 'none', width: 24, height: 24, cursor: 'pointer', fontWeight: 600, color: 'inherit' }}>−</button>
-                <input type="range" min={0} max={zoomSteps.length - 1} step={1} value={zoomSteps.length - 1 - zoomIdx} aria-label={tr('ws.rvux.timescale')} aria-valuetext={zoomSteps[zoomIdx].label} onChange={e => zoomTo(zoomSteps.length - 1 - Number(e.target.value))} style={{ width: 72, accentColor: 'var(--accent)' }} />
-                <button type="button" className="btn-link" data-testid="gantt-zoom-in" aria-label={tr('ws.f39.zoom_in')} title={tr('ws.f39.zoom_in')} disabled={zoomIdx <= 0} onClick={() => zoomTo(zoomIdx - 1)} style={{ border: 0, background: 'none', width: 24, height: 24, cursor: 'pointer', fontWeight: 600, color: 'inherit' }}>+</button>
-              </span>
-            ) : null}
-          </div>
-          <div className="cs-zone" data-testid="gantt-zone-tools" data-feature="CSP01">
-            <span className="cs-zlbl">{tr('ws.cs.zone_tools')}</span>
-            {ctx && v.gtActMode ? <button type="button" className={'btn' + (playOpen || playing ? ' on' : '')} data-testid="gantt-play-strip" aria-expanded={playOpen || playing} aria-label={tr('ws.rvux.playback')} title={tr('ws.rvux.playback_title')} onClick={() => setPlayOpen(o => !(o || playing))}><G n={playing ? 'pause' : 'play'} s={12} /><G n={playOpen || playing ? 'chevu' : 'chevd'} s={11} /></button> : null}
-            {ctx && v.gtActMode ? <button type="button" className={'btn' + (critOn ? ' on' : '')} data-testid="gantt-crit-toggle" aria-pressed={critWant} onClick={() => ctx.setAn('risk', { ganttColor: critWant ? null : 'crit' })} title={tr('gantt.crit_toggle_title')} aria-label={tr('gantt.crit_toggle')}><G n="alert" s={14} /></button> : null}
-            <ResXTools v={v} />
-            {v.gtActMode ? <DiagramsMenu v={v} /> : null}
-            {v.gtActMode && v.gtAsg ? <button type="button" className={'btn' + (v.gtAsg.on ? ' on' : '')} data-testid="gantt-asg-show" aria-pressed={v.gtAsg.on ? 'true' : 'false'} title={tr('ws.gt.asg_show_t')} aria-label={tr('ws.gt.asg_show_t')} onClick={() => v.gtAsgShow(!v.gtAsg.on)}><G n="users" s={14} /></button> : null}
-            {v.gtActMode && !inFocus && app.wsFeature && app.wsFeature('F108') ? <button type="button" className="btn" data-testid="gt-formulas" title={tr('ws.e2.fm_tb_tip')} aria-label={tr('ws.e2.fm_title')} onClick={() => app.wsOpen('F108', { ids: v.gtRows.filter(r => r.isAct).map(r => r.aid) })}><G n="calc" s={14} /><span className="lbl">{tr('ws.e2.fm_title')}</span></button> : null}
-          </div>
-        </div>
-  ) : (
-        <div className="gt-toolbar tool" data-testid="gantt-toolbar" aria-label={v.gtCaption}>
+  const [trackOpen, setTrackOpen] = React.useState(null);
+  const trackMenu = (e) => {
+    if (trackOpen) { setTrackOpen(null); return; }
+    const r = e.currentTarget.getBoundingClientRect();
+    const items = [
+      ['baseline', 'ws.cs.baseline', 'F209'],
+      ['progress', 'ws.cs.update_progress', 'F218'],
+      ['lookahead', 'ws.cs.lookahead', 'F218'],
+    ].map(([key, label, screen]) => ({ type: 'item', key, label: tr(label), testid: 'gantt-track-' + key, run: () => app.wsOpen(screen) }));
+    setTrackOpen({ x: r.left, y: r.bottom + 4, title: tr('ws.cs.zone_track'), testid: 'gantt-track-menu', anchor: e.currentTarget, items });
+  };
+  const tool = (
+        <div className="gt-toolbar tool" data-testid="gantt-toolbar" data-screen={newUi ? 'S01' : undefined} data-feature={newUi ? 'CSP01' : undefined} aria-label={v.gtCaption}>
           {v.gtFocus && v.gtFocus.back ? (
             <button type="button" className="btn" onClick={v.gtFocus.back.onClick} data-testid="gantt-back-chip">
               <span aria-hidden="true">←</span> {v.gtFocus.back.label}
@@ -500,13 +453,17 @@ export default function GanttTab({ v, ctx, app = NO_APP }) {
           ) : null}
           {v.gtActMode && !inFocus && app.wsFeature && app.wsFeature('F108') ? GSEP : null}
           {v.gtActMode && !inFocus && app.wsFeature && app.wsFeature('F108') ? <button type="button" className="btn" data-testid="gt-formulas" title={tr('ws.e2.fm_tb_tip')} aria-label={tr('ws.e2.fm_title')} onClick={() => app.wsOpen('F108', { ids: v.gtRows.filter(r => r.isAct).map(r => r.aid) })}><G n="calc" s={14} /><span className="lbl">{tr('ws.e2.fm_title')}</span></button> : null}
+          {newUi && v.gtActMode && app.wsOpen ? <>
+            <button type="button" className="btn" data-testid="gantt-zone-track" data-feature="CSP15" aria-haspopup="menu" aria-expanded={!!trackOpen} onClick={trackMenu} onKeyDown={e => { if (e.key === 'ArrowDown' && !trackOpen) { e.preventDefault(); trackMenu(e); } }}>{tr('ws.cs.zone_track')}<G n="chevd" s={11} /></button>
+            {trackOpen ? createPortal(<ContextMenu menu={trackOpen} onClose={() => setTrackOpen(null)} />, document.body) : null}
+          </> : null}
           {v.gtP6Mode && v.gtActMode && v.gtSetP6Skin ? (
             <>
               {GSEP}
-              <div className="seg" role="group" data-testid="gantt-p6-skin" data-feature="P6C-20" aria-label={tr('ws.p6c.skin_aria')}>
+              {newUi ? null : <div className="seg" role="group" data-testid="gantt-p6-skin" data-feature="P6C-20" aria-label={tr('ws.p6c.skin_aria')}>
                 <button type="button" className={v.gtP6Classic ? 'on' : ''} data-testid="gantt-p6-skin-classic" data-feature="P6C-20" title={tr('ws.p6c.classic_full')} aria-label={tr('ws.p6c.classic_full')} aria-pressed={v.gtP6Classic ? 'true' : 'false'} onClick={() => v.gtSetP6Skin('classic')}>{tr('ws.p6c.classic')}</button>
                 <button type="button" className={!v.gtP6Classic ? 'on' : ''} data-testid="gantt-p6-skin-modern" data-feature="P6C-20" title={tr('ws.p6c.modern')} aria-label={tr('ws.p6c.modern')} aria-pressed={!v.gtP6Classic ? 'true' : 'false'} onClick={() => v.gtSetP6Skin('modern')}>{tr('ws.p6c.modern_short')}</button>
-              </div>
+              </div>}
               <button type="button" className={'btn' + (visPop ? ' on' : '')} data-testid="gantt-p6-theme-btn" data-feature="P6C-27" title={((v.gtThemePresets || []).find(t => t.id === v.gtGanttTheme) || { label: tr('ws.p6c.theme') }).label} aria-haspopup="dialog" aria-expanded={visPop ? 'true' : 'false'} onClick={(e) => { if (visPop) { setVisPop(null); return; } const r = e.currentTarget.getBoundingClientRect(); openVisPop(r.left, r.bottom + 4); }}><span className="gt-ctx-sw" data-sw={v.gtGanttTheme || 'p6-default'} />{((v.gtThemePresets || []).find(t => t.id === v.gtGanttTheme) || { shortLabel: tr('ws.p6c.theme') }).shortLabel} ▾</button>
             </>
           ) : null}
