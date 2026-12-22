@@ -1,0 +1,51 @@
+import assert from 'node:assert/strict';
+import { chromium } from 'playwright';
+const url = new URL('/demo?mode=simple', process.env.BASE_URL);
+assert.equal(url.hostname, '127.0.0.1');
+const browser = await chromium.launch();
+try {
+  const page = await browser.newPage({ viewport: { width: 1520, height: 939 } });
+  const errors = [];
+  page.on('pageerror', e => errors.push(e.message));
+  page.setDefaultTimeout(6000);
+  await page.goto(url.href);
+  const button = name => page.getByRole('button', { name, exact: true });
+  await button('Skip welcome for now').click();
+  await button('Compare schedules').click();
+  await page.getByTestId('smw-chat-send').click();
+  await page.getByText(/Best checked:/).waitFor();
+  assert.equal(await page.getByTestId('smw-prop-apply').count(),0);
+  await button('Minimize Start here checklist').click();
+  const input = page.getByTestId('smw-chat-input');
+  const send = page.getByTestId('smw-chat-send');
+  assert(await send.isDisabled());
+  for (const [width, height] of [[1440,900],[1280,800],[1920,1080],[1520,939]]) {
+    await page.setViewportSize({width,height});
+    await button('Local Engine').click();
+    const query = page.getByPlaceholder('Search models');
+    await query.fill('xyz-no-match');
+    await page.getByText('No matches', {exact:true}).waitFor();
+    await query.press('Escape');
+    assert(await input.evaluate(el => el === document.activeElement));
+    assert(await page.locator('.smw-tools').evaluate(el => el.scrollWidth <= el.clientWidth + 1 && el.getBoundingClientRect().bottom <= innerHeight && document.documentElement.scrollWidth <= innerWidth + 2));
+    assert.match(await page.getByTestId('smw-health-finish').innerText(), /\d{4}-\d\d-\d\d/);
+    console.log('PASS',width,height);
+  }
+  await input.pressSequentially('@');
+  await button('A2 First activity').click();
+  assert.equal(await input.inputValue(), '#A2 ');
+  await input.press('Shift+Enter');
+  await input.pressSequentially('baseline');
+  assert.equal(await input.inputValue(), '#A2 \nbaseline');
+  await input.press('Enter');
+  await page.locator('.smw-chat-log .smw-msg[data-testid^=smw-msg-a_] ').waitFor();
+  assert.match(await page.locator('.smw-chat-log .smw-msg[data-testid^=smw-msg-a_] ').innerText(), /A2 First activity.*Full schedule:/);
+  assert.equal(await input.inputValue(), '');
+  assert.equal(await page.locator('.smw-msg.user').count(),2);
+  await button('Add a prompt').click();
+  await page.locator('.smw-choices').getByText('Baseline Variance').click();
+  await send.click();
+  await page.locator('.smw-msg.user').nth(2).waitFor();
+  assert.deepEqual(errors, []);
+  console.log('PASS context, multiline, local reply, quick prompt, send');
+} finally { await browser.close(); }

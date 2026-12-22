@@ -1,0 +1,15 @@
+import assert from 'node:assert/strict';
+import { buildJ30, makeOrder } from '../src/engine/engine.js';
+import { compareSchedules } from '../src/agent/skedyCompare.js';
+const project = buildJ30(), order = makeOrder(project,'LFT'), before = JSON.stringify(project);
+const result = compareSchedules(project,order);
+console.log(result.summary);
+assert(result.ok);
+assert.equal(result.ranked.find(x=>x.label==='Learned priority').days,52);
+assert(result.ranked[0].days <= 49);
+assert.equal(JSON.stringify(project),before);
+assert.equal(result.applyPlan,undefined);
+assert(!compareSchedules({...project,activities:Array(151).fill(project.activities[0])},order).ok);
+assert(!compareSchedules({...project,resources:[]},order).ok);
+assert(!compareSchedules({...project,dataDate:1},order).ranked?.some(r=>r.label.includes('RL')));
+console.log('PASS: learned ordering, baseline guard, no edits, limits, missing resources, data date');

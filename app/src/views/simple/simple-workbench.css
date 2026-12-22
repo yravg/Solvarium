@@ -149,3 +149,29 @@ button.smw-wf-card small { color: var(--muted); font-size: var(--fs-xs); line-he
   .smw-gantt-chart { min-width: 0; min-height: 220px; }
   .smw-cmp-kpis, .smw-grid2, .smw-grid3, .smw-grid4 { min-width: 0; grid-template-columns: 1fr; }
 }
+.smw-chat-foot { position: relative; overflow: visible; margin: 8px; padding: 8px; border: 1px solid var(--line-2); border-radius: 15px; background: var(--card); color: var(--muted); }
+.smw-chat-foot:focus-within { border-color: var(--accent); }
+.smw-chat-foot .smw-chat-in { padding: 3px 4px; min-height: 34px; max-height: 108px; border: none; background: transparent; outline: none; line-height: 1.45; }
+.smw-chat-foot button { display: inline-flex; align-items: center; justify-content: center; gap: 4px; color: inherit; background: transparent; border: 0; font: inherit; cursor: pointer; }
+.smw-chat-foot button:hover:not(:disabled), .smw-chat-foot button[aria-expanded=true] { background: var(--accent-soft); color: var(--accent-ink); }
+.smw-chat-foot button:focus-visible { outline: 2px solid var(--accent); }
+.smw-tools { display: flex; align-items: center; gap: 3px; }
+.smw-tools button, .smw-tools > span { display: inline-flex; justify-content: center; align-items: center; padding: 0; height: 28px; width: 28px; border-radius: 50%; flex: none; }
+.smw-tools .smw-engine { margin-left: auto; flex: 0 1 auto; width: auto; min-width: 0; padding: 0 5px; border-radius: 14px; }
+.smw-engine span, .smw-chat-hd .smw-pill { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.smw-tools svg, .smw-choices svg { flex: none; }
+.smw-tools .smw-submit { background: var(--text); color: var(--surface); }
+.smw-tools button:disabled { opacity: .45; cursor: default; }
+.smw-choices { position: absolute; bottom: calc(100% + 6px); left: 0; right: 0; padding: 6px; border-radius: 12px; border: 1px solid var(--line-2); background: var(--surface); color: var(--text); box-shadow: var(--shadow-pop); max-height: 42vh; overflow: auto; z-index: 3; }
+.smw-choices input, .smw-choices button { width: 100%; justify-content: space-between; text-align: left; padding: 8px; border-radius: var(--radius-m); overflow-wrap: anywhere; }
+.smw-choices input { position: sticky; top: 0; color: inherit; background: var(--surface); border: 1px solid var(--line); font: inherit; }
+.smw-choices small { display: block; padding: 8px; }
+.smw-chat-pb { flex-shrink: 1; overflow-y: auto; }
+.smw-chat-log { min-height: 84px; }
+.smw-chat-log > * { flex-shrink: 0; }
+.smw-msg.user { white-space: pre-wrap; }
+
+.smw-chat-log .smw-compare { align-self: flex-start; border-radius: 14px; padding-inline: 10px; }
+@media (min-width: 768px) {
+  body:has(.smw-chat:not(.collapsed)) .po-dock { left: auto; right: 16px; }
+}

@@ -21,7 +21,7 @@ import {
   serializeSnapshots,
 } from '../../data/simpleBlueprints.js';
 import * as E from '../../engine/engine.js';
-import { runSimplePlaybook, runCadencePlaybook, answerOfflineQuestion } from '../../agent/simplePlaybooks.js';
+import { SIMPLE_PLAYBOOKS, runSimplePlaybook, runCadencePlaybook, answerOfflineQuestion } from '../../agent/simplePlaybooks.js';
 import { computeSimpleKpis } from '../../analysis/reports/simpleBrief.js';
 import { runHealth } from '../../agent/dcma.js';
 import { engineApi } from '../../engine/engineApi.js';
@@ -506,10 +506,25 @@ export default function SimpleWorkbench({ app, v, pv }) {
     setChatMsgs(prev => [...prev, { id: 'u_' + Date.now(), role: 'user', text: q }]);
     setChatBusy(true);
     try {
-      const out = await answerOfflineQuestion(q, { E, project: app.project, cpm, schedule: app.schedule(), order: app.order, startISO });
+      if (/^(?:\/compare|compare schedules)[.!?]?$/i.test(q)) {
+        const project = app.project, order = app.order;
+        const { compareSchedules } = await import('../../agent/skedyCompare.js');
+        if (project !== app.project || order !== app.order) return;
+        const result = compareSchedules(project, order);
+        setChatMsgs(prev => [...prev, { id: 'cmp_' + Date.now(), role: 'agent', title: L.comparePlans, text: result.summary, sources: result.sources }]);
+        return;
+      }
+      const tokens = new Set(q.split(/\s+/));
+      const refs = q.includes('#') ? app.project.activities.filter(a => tokens.has('#' + a.id)) : [];
+      for (const a of refs) tokens.delete('#' + a.id);
+      const question = refs.length ? [...tokens].join(' ').trim() : q;
+      const ctx = { E, project: app.project, cpm, schedule: app.schedule(), order: app.order, startISO };
+      const prompt = SIMPLE_PLAYBOOKS.find(pb => pb.label === question);
+      const out = !question ? { title: L.context, summary: '' } : prompt ? await runSimplePlaybook(prompt.id, ctx) : await answerOfflineQuestion(question, ctx);
+      const facts = refs.map(a => a.id + ' ' + a.name + ' · ' + a.dur + app.unit() + ' · ' + (a.pct ?? 0) + '%').join(' · ');
       setChatMsgs(prev => [...prev, {
-        id: 'a_' + Date.now(), role: 'agent', title: out.title, text: out.summary,
-        sources: out.sources || [], proposal: out.applyPlan || (out.changes && out.changes.length) ? out : null, status: 'pending',
+        id: 'a_' + Date.now(), role: 'agent', title: out.title, text: facts ? facts + (question ? L.scheduleSummary + out.summary : '') : out.summary,
+        sources: [...new Set([...refs.map(a => a.id), ...(out.sources || [])])], proposal: out.applyPlan || (out.changes && out.changes.length) ? out : null, status: 'pending',
       }]);
     } finally {
       setChatBusy(false);
@@ -692,7 +707,7 @@ export default function SimpleWorkbench({ app, v, pv }) {
       ) : null}
 
       <div className="smw-body">
-        {hideAi ? null : <SimpleChatPane
+        {hideAi ? null : <SimpleChatPane app={app} v={v} key={projKey}
           width={chatW}
           collapsed={chatCollapsed}
           onToggleCollapse={() => setChatCollapsed(c => !c)}
