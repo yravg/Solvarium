@@ -1,6 +1,6 @@
-// The title bar used to show two look-alike pickers: the ribbon skin segment ("Classic / Modern") and,
-// buried in Settings, the interface-version switch ("Old UI / New UI"). This gate locks the disambiguation:
-// the skin segment carries a visible caption, and the interface-version toggle is mounted right beside it.
+// The title bar shows two look-alike pickers: the ribbon skin segment ("Classic / Modern") and the
+// interface-version switch ("Old UI / New UI"). This gate locks the pairing: the skin segment carries a visible
+// caption, the interface-version toggle is mounted right beside it, and both show in BOTH interface versions.
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import path from 'node:path';
@@ -56,4 +56,11 @@ test('ui-mode.css styles the caption and the paired layout', () => {
   assert.match(css, /\.p6c-seg-cap/);
 });
 
-console.log(`test-skin-ui-caption: ${passed}/4 passed`);
+test('the pairing renders the same way in both interface versions', () => {
+  // feedback 22-Dec-2026: "why do the old and new UI toggles appear inconsistently? now in old UI nothing shows"
+  assert.doesNotMatch(headerNav, /if \(!newUi\) return/, 'the Old UI branch must not drop the interface-version toggle');
+  assert.equal((headerNav.match(/useUiMode/g) || []).length, 0, 'the header must not read the interface version to decide what it shows');
+  assert.equal((headerNav.match(/<UiModeToggle/g) || []).length, 1, 'one toggle mount, shown in both interface versions');
+});
+
+console.log(`test-skin-ui-caption: ${passed}/5 passed`);
