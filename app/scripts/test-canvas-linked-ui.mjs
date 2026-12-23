@@ -1,0 +1,35 @@
+import { chromium } from 'playwright';
+import assert from 'node:assert/strict';
+const base=new URL(process.env.UI_URL);
+assert.ok(['127.0.0.1','localhost'].includes(base.hostname));
+const browser=await chromium.launch(),errors=[];
+const pg=await browser.newPage({viewport:{width:1440,height:900}});
+pg.setDefaultTimeout(7000);
+pg.on('pageerror',e=>{console.log(e.message);errors.push(e.message);});
+await pg.route('**/api/**',r=>r.abort());
+const t=id=>pg.getByTestId(id),shot=async name=>{if(process.env.SHOTS_DIR)await pg.screenshot({path:process.env.SHOTS_DIR+'/desk-'+base.port+'-'+name+'.png'});};
+try {
+ await pg.addInitScript(()=>localStorage.setItem('solv.plannerOnboarding.v1',JSON.stringify({welcomeDismissed:true,checklistOpen:false,checklistMinimized:true})));
+ await pg.goto(new URL('/demo',base).href);await pg.waitForFunction(()=>window.__wsApp?.projApi);
+ const before=await pg.evaluate(async()=>{const a=window.__wsApp,row=await a.projApi.createProject({from_template:'demo-fpso'});await a.projLoad();await a.projOpen(row,row.cutoffs[2].id);a.simpleSet(true);return JSON.stringify(a.project.activities);});
+ await t('desk-tab-canvas').click();await t('canvas-live2').waitFor();
+ await t('plus-live1').click();await t('linked-input').waitFor();
+ assert.match(await t('linked-composer').innerText(),/Delay \+5 wd/);await shot('composer');
+ await t('linked-input').fill('Order lifting gear');await t('linked-queue').click();
+ const linked=pg.locator('.pd-node.is-linked');await linked.first().waitFor();
+ await linked.first().getByText('Open task').click();await t('linked-run').click();await pg.getByRole('alert').filter({hasText:'schedule action'}).waitFor();
+ await t('linked-input').fill('Recover 2 days');await t('linked-run').click();await linked.first().getByText('Recovery -2 wd').waitFor();
+ assert.equal(await pg.locator('path[data-parent="live1"]').count(),1);
+ const dates=await pg.locator('.pd-node strong').allTextContents();console.log(dates);assert.ok(dates[3]>dates[0] && dates[3]<dates[1]);
+ await shot('child');await linked.first().locator('.ct-plus').click();await t('linked-composer').getByText('Show critical activities').click();await t('linked-run').click();
+ await linked.nth(1).getByText('Critical activities',{exact:true}).waitFor();assert.equal(await linked.nth(1).locator('strong').textContent(),dates[3]);await shot('nested');
+ await linked.first().getByText('Print / PDF').click();await t('packet-print').waitFor();await pg.locator('.scenario-preview iframe').contentFrame().locator('.active').getByText('Parent finish').waitFor();await t('packet-close').click();
+ await t('desk-tab-compare').click();await t('scenario-board').waitFor();await t('desk-tab-canvas').click();await linked.nth(1).waitFor();
+ assert.equal(await linked.first().locator('strong').innerText(),dates[3]);
+ await pg.setViewportSize({width:390,height:844});await t('plus-live0').click();await t('linked-input').waitFor();await shot('mobile');
+ assert.ok(await t('linked-composer').evaluate(e=>e.scrollWidth<=e.clientWidth+1));await pg.keyboard.press('Escape');await t('linked-composer').waitFor({state:'detached'});
+ await t('plus-live0').click();await t('linked-input').fill('Review milestones');await t('linked-input').press('Control+Enter');
+ await linked.last().getByText('Milestone review',{exact:true}).waitFor();
+ const rect=await linked.last().boundingBox();assert.ok(rect.width>190 && rect.x>0 && rect.x+rect.width<=390 && rect.y>=0 && rect.y+rect.height<=844);await shot('mobile-result');
+ assert.equal(await pg.evaluate(()=>JSON.stringify(window.__wsApp.project.activities)),before);assert.deepEqual(errors,[]);console.log('PASS linked tasks, parent dates, nested Skedy run, print, return, mobile and no edits');
+} catch(e){await shot('linked-failed');throw e;} finally {await browser.close();}

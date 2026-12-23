@@ -43,6 +43,6 @@ function Preview({html,close}) {
 }
 export default function ScenarioPrintPreview({result,testId}) {
   const [html,setHtml]=useState(null);
-  const open=()=>{try{setHtml(packetHtml(result));}catch{setHtml('');}};
+  const open=()=>{try{setHtml(packetHtml(typeof result==='function'?result():result));}catch{setHtml('');}};
   return <><button className="smw-btn sp-open" data-testid={testId} onClick={open} title={labels.title}><Printer/>{printLabel}</button>{html!==null && <Preview html={html} close={()=>setHtml(null)}/>}</>;
 }

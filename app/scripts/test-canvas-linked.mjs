@@ -1,0 +1,17 @@
+import assert from 'node:assert/strict';
+import { datasets } from '../src/engine/engine.js';
+import { compare,remaining } from '../src/projects/demoRisk.js';
+import { runLinkedTask,restoreTasks,taskRecord } from '../src/views/simple/canvasTask.js';
+const project=datasets.construction(),start='2024-07-15';
+const [base,parent]=compare(project,start,'Compare 6 days delay vs 2 days recovery');
+const before=structuredClone(parent),child=runLinkedTask(parent,'Recover 2 days',start);
+const days=r=>remaining(r.project.activities.find(a=>a.id===parent.driver));
+assert.equal(days(child),days(base)+4);assert.deepEqual(parent,before);
+const next=runLinkedTask(child,'Delay by 3 days',start);
+assert.equal(days(next),days(base)+7);assert.equal(next.target,base.target);
+const tasks=[taskRecord('b','a','Recover 2 days',child,0,1),taskRecord('c','b','Delay by 3 days',next,0,2)];
+const copy=restoreTasks(JSON.parse(JSON.stringify(tasks)),[{id:'a',r:parent}]);
+assert.deepEqual(copy[1].r.project,next.project);assert.equal(copy[0].r.end,child.end);
+for(const q of ['Review finish risk','Show critical activities','Review milestones'])assert.ok(runLinkedTask(copy[1].r,q,start).detail);
+for(const q of ['Delay 0 days','Recover 366 days','Delay #UNKNOWN by 2 days','Email somebody','Delay 1.2 days'])assert.throws(()=>runLinkedTask(parent,q,start));
+console.log('PASS inherited schedule, nested edits, preserved target, review tools, restoration and invalid inputs');

@@ -60,16 +60,17 @@ export default function DemoScenarios({app,request,close,ask,canvas,scope,toggle
   },[app,request,project,start,q]);
   const first=state?.cards?.[0], driver=state?.cards?.[1], source=first?.source;
   const fork = r => {
-    if (project!==app.project || saved[r.title]) return;
-    const entry=forkProposalToF80Scenario(app,{title:r.title+' · '+r.driver,summary:q,forkSpec:{project:r.project}},{startISO:start});
-    save(prev=>({...prev,[r.title]:app.loadScenarios().some(x=>x.id===entry?.id)?'Saved to F80':'Session only'}));
+    const key=r.taskId||r.title;
+    if (project!==app.project || saved[key]) return;
+    const entry=forkProposalToF80Scenario(app,{title:(r.taskLabel||r.title)+' · '+r.driver,summary:r.taskBody||q,forkSpec:{project:r.project}},{startISO:start});
+    save(prev=>({...prev,[key]:app.loadScenarios().some(x=>x.id===entry?.id)?'Saved to F80':'Session only'}));
   };
   const report = () => {
     const data={...state,method,prompt:q,start,cards:state.cards.map(({project:ignored,...r})=>r)};
     const link=document.createElement('a'); link.href=URL.createObjectURL(new Blob([JSON.stringify(data,null,2)],{type:'application/json'})); link.download='Skedy-comparison.json'; link.click(); setTimeout(()=>URL.revokeObjectURL(link.href),1000);
   };
-  const print = testId => <ScenarioPrintPreview result={{...state,start,method}} testId={testId}/>;
-  if (canvas && first) return <ScenarioCanvas print={print} scope={scope} result={state} fork={fork} saved={saved} toggle={toggle} ask={ask} prompt={q}/>;
+  const print = (testId,pair) => <ScenarioPrintPreview result={()=>({...state,start,method,linked:!!pair,cards:pair?pair.map(r=>({...assess(r.project,start,r.target),...r})):state.cards})} testId={testId}/>;
+  if (canvas && first) return <ScenarioCanvas startDate={start} print={print} scope={scope} result={state} fork={fork} saved={saved} toggle={toggle} ask={ask} prompt={q}/>;
   return <section className="sk-board" aria-label={L.board} data-testid="scenario-board">
     <header><b>{L.heading}</b><button className="smw-btn" onClick={close}>{L.back}</button></header>
     <RunTrace steps={steps} complete={!!first} failed={!!state?.error}/>
