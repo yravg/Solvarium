@@ -84,7 +84,7 @@ const paneCount = (shown) => (shown.some(k => typeof k !== 'string') ? tr('ws.pa
  *  Diagrams menu), the pane count and Place in dashboard (every pane shown). Shown while panes show or a Mode can load some; else the toolbar's Diagrams adds the first. */
 export function PaneStrip({ v, app }) {
   const d = v.gtDiagrams; if (!d) return null;
-  const lays = (app.gtLayouts ? app.gtLayouts() : []).filter(l => l.settings.panels.length), modes = modesOf(app.project).filter(m => m.panes.length);
+  const lays = (app.gtLayouts ? app.gtLayouts() : []).filter(l => l.settings.panels.length), modes = modesOf(app.project).filter(m => m.panes.length || app.project?.ext?.SPMODES?.trainingVersion);
   const cur = (app.state.gantt || {}).layoutId || '', pick = (id) => (id.startsWith('m:') ? app.gtApplyMode(id.slice(2)) : app.gtApplyLayout(id)), shown = d.on ? d.panes : [];
   if (!shown.length && !lays.length && !modes.length) return null;
   return (

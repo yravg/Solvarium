@@ -10,6 +10,7 @@
 //   airl.projects.v1.p.<cid>   serialized payload of one version { project, startDate }
 //   airl.projects.v1.session   { project_id, cutoff_id }
 
+import { packText, unpackText } from './sourceXer.js';
 import { spiderToProject, migrateSpiderSource } from '../io/spider.js';
 import { createFolderRow, renameFolderRow, deleteFolderRow, moveProjectRow, grantProject, shareFolderRows, folderViews } from './folders.js';
 import { FREE_PLAN, decide, planStatus } from '../analysis/reports/plan.js';
@@ -217,10 +218,17 @@ export function createStore({ E, storage, fetchText, plan = null, clock = () => 
     if (Object.keys(kept).length) st.setItem(rkey(to), JSON.stringify(kept));
   };
   const hashOfPayload = (raw) => { try { const r = JSON.parse(raw); return r && r.project && Array.isArray(r.project.activities) ? projectHash(r.project) : null; } catch { return null; } };
-  const putPayload = (cid, project, startDate) => st.setItem(pkey(cid), JSON.stringify({ schema: PAYLOAD_SCHEMA, project: serializeProject(project), startDate: startDate || null }));
+  const getPayload = cid => {
+    const raw = st.getItem(pkey(cid));
+    return raw?.startsWith('demo-z64:') ? unpackText(raw.slice(9)) : raw;
+  };
+  const putPayload = (cid, project, startDate, demo = false) => {
+    const raw = JSON.stringify({ schema: PAYLOAD_SCHEMA, project: serializeProject(project), startDate: startDate || null });
+    st.setItem(pkey(cid), demo && !storage && raw.length > 100000 ? 'demo-z64:' + packText(raw) : raw);
+  };
   const addCutoff = (db, p, { label, cutoff_date, notes, ver }, project, startDate) => {
     const c = { id: ++db.seq, project_id: p.id, label, cutoff_date, ver, notes: notes || '', activity_count: project.activities.length };
-    putPayload(c.id, project, startDate);
+    putPayload(c.id, project, startDate, p.kind === 'demo');
     p.cutoffs.push(c);
     return c;
   };
@@ -276,7 +284,7 @@ export function createStore({ E, storage, fetchText, plan = null, clock = () => 
       const versions = []; let err = null;
       for (const c of [...row.cutoffs].sort((a, b) => a.cutoff_date.localeCompare(b.cutoff_date)).slice(-TREND_MAX)) {
         try {
-          const raw0 = JSON.parse(st.getItem(pkey(c.id)) || 'null'); if (!raw0) throw new Error('version ' + c.label + ' has no data');
+          const raw0 = JSON.parse(getPayload(c.id) || 'null'); if (!raw0) throw new Error('version ' + c.label + ' has no data');
           const raw = readPayload(raw0);
           versions.push({ cutoff: c, project: reviveProject(E, raw.project), startDate: raw.startDate });
         } catch (e) { err = e.message; }
@@ -448,14 +456,14 @@ export function createStore({ E, storage, fetchText, plan = null, clock = () => 
       const date = body.cutoff_date || nextPeriod(latest.cutoff_date > src.cutoff_date ? latest.cutoff_date : src.cutoff_date);
       if (!validIso(date)) fail('Date must be yyyy-mm-dd');
       if (p.cutoffs.some(x => x.cutoff_date === date)) fail('A version already exists for ' + date);
-      const base = body.project ? null : JSON.parse(st.getItem(pkey(src.id)) || 'null');
+      const base = body.project ? null : JSON.parse(getPayload(src.id) || 'null');
       if (!body.project && !base) fail('Source version has no data');
-      const c = { id: ++db.seq, project_id: p.id, label: body.label || versionLabel(ver), cutoff_date: date, ver, notes: body.notes || '', from: { id: src.id, label: src.label }, fromHash: hashOfPayload(st.getItem(pkey(src.id))), // WS-003: the version this one was cloned from, and its logic hash then (the Outdated column)
+      const c = { id: ++db.seq, project_id: p.id, label: body.label || versionLabel(ver), cutoff_date: date, ver, notes: body.notes || '', from: { id: src.id, label: src.label }, fromHash: hashOfPayload(getPayload(src.id)), // WS-003: the version this one was cloned from, and its logic hash then (the Outdated column)
         activity_count: body.project ? body.project.activities.length : src.activity_count };
       p.cutoffs.push(c); p.updated_at = now();
       try {
-        if (body.project) putPayload(c.id, body.project, body.startDate);
-        else { const { migrated, ...b } = readPayload(base); st.setItem(pkey(c.id), JSON.stringify(b)); } // a v2 payload is copied as v3
+        if (body.project) putPayload(c.id, body.project, body.startDate, p.kind === 'demo');
+        else { const { migrated, ...b } = readPayload(base); st.setItem(pkey(c.id), p.kind === 'demo' && !migrated ? st.getItem(pkey(src.id)) : JSON.stringify(b)); } // a v2 payload is copied as v3
         copyRecs(src.id, c.id, true);
         write(db);
       } catch (e) { // storage full (or blocked): roll back every key this version wrote; the index was never written
@@ -478,7 +486,7 @@ export function createStore({ E, storage, fetchText, plan = null, clock = () => 
       if (body.notes !== undefined) c.notes = String(body.notes);
       if (body.project) {
         try {
-          putPayload(c.id, body.project, body.startDate);
+          putPayload(c.id, body.project, body.startDate, p.kind === 'demo');
           c.activity_count = body.project.activities.length;
         } catch (e) {
           fail('Storage is full: ' + c.label + ' was not saved. Delete old versions or export a project, then try again. (' + (e && e.name || 'error') + ')');
@@ -499,7 +507,7 @@ export function createStore({ E, storage, fetchText, plan = null, clock = () => 
     // saves = the audit rows. Idempotent; the stored date is kept in `redated.from`; a read-only project is left alone. -> the changes made
     async redateImports(saves) {
       const db = read(), dataDateOf = (cid) => {
-        try { const raw = readPayload(JSON.parse(st.getItem(pkey(cid)) || 'null')), pj = typeof raw.project === 'string' ? JSON.parse(raw.project) : raw.project, d = pj && pj.dataDate;
+        try { const raw = readPayload(JSON.parse(getPayload(cid) || 'null')), pj = typeof raw.project === 'string' ? JSON.parse(raw.project) : raw.project, d = pj && pj.dataDate;
           return Number.isInteger(d) && d > 0 && /^\d{4}-\d{2}-\d{2}/.test(String(raw.startDate || '')) ? addDays(String(raw.startDate).slice(0, 10), d) : null; } catch (e) { bestEffort('re-date: an unreadable version payload is left alone')(e); return null; } };
       const fixes = importRedates(db.projects, { dataDateOf, saves }).filter(f => { const p = find(db, f.projectId); return !p.archived_at && !readOnlyRow(db, p); });
       for (const f of fixes) { const [, c] = findCut(db, f.cid); c.redated = { from: f.from, at: now(), rule: 'first version of an import: the data date, not the save date' }; c.cutoff_date = f.to; }
@@ -507,10 +515,16 @@ export function createStore({ E, storage, fetchText, plan = null, clock = () => 
       return fixes;
     },
     async loadVersion(cid) {
-      const raw0 = JSON.parse(st.getItem(pkey(cid)) || 'null');
+      const raw0 = JSON.parse(getPayload(cid) || 'null');
       if (!raw0) fail('Version has no data');
       const raw = readPayload(raw0);
-      return { project: reviveProject(E, raw.project), startDate: raw.startDate };
+      let project = reviveProject(E, raw.project);
+      const row = read().projects.find(p => p.kind === 'demo' && p.cutoffs.some(c => c.id === cid));
+      if (row && !project.ext?.SPMODES?.trainingVersion) {
+        const { trainingDemo } = await import('./demoTraining.js');
+        project = trainingDemo(project, row.industry?.includes('Offshore') ? 'offshore' : 'riverside', raw.startDate);
+      }
+      return { project, startDate: raw.startDate };
     },
     // GET /api/cutoffs/:a/compare/:b (T-30-08) → { diff } (forensic change list, diffRevisions shape) or { error }.
     // Read-only: loads both payloads and never writes. settings = diff field settings (shown / compared).

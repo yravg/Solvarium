@@ -24,6 +24,13 @@ export const ganttViewHelpers = {
   gtCostPlan(p, bl) {
     let priced = null;
     try { priced = pricedOrRated(p, priceProject(p, bl, inputsFor(this._tcBase || { project: p, day0: this.state.startDate, projectId: 'project', rev: 'current', demo: false, cid: null }), null).per); } catch { priced = null; }
+    if (p.ext?.SPMODES?.trainingVersion && !Object.keys(priced || {}).length) {
+      priced = Object.create(null);
+      for (const e of p.ext.F32?.entries || []) {
+        if (e.kind !== 'activity' || !(e.fix > 0) || p.ext.F32.components.some(c => c.id === e.comp && c.funding)) continue;
+        priced[e.obj] = { fixed: (priced[e.obj]?.fixed || 0) + e.fix / 1000 };
+      }
+    }
     return priced && Object.keys(priced).length > 0 ? priced : null;
   },
   /** F07 splitter double-click: the name column that shows the longest activity name, so the table is the sum of its fitted columns (saved with the layout) */

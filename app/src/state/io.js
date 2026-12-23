@@ -150,6 +150,11 @@ export const ioActions = {
       }
       if (read.kind === 'SM') return this.importSM(read.text, name, opts);
       let { kind, project, meta, xerText } = read;
+      if (opts?.trainingDemo && project) {
+        const { trainingDemo } = await import('../projects/demoTraining.js');
+        const domain = ['offshore', 'refinery', 'tower', 'road', 'hospital', 'fpso'].find(k => name.toLowerCase().includes(k));
+        project = trainingDemo(project, domain || 'riverside', project.startDate || meta.startDate);
+      }
       let tabular = null;
       if (opts && opts.preview && !opts.asRef && kind === 'XLSX' && read.layout !== 'gantt' && read.layout !== 'universal' && read.layout !== 'recipes') {
         try {

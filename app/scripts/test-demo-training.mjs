@@ -1,0 +1,73 @@
+import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
+import { CATALOG, createStore } from '../src/projects/store.js';
+import { trainingDemo } from '../src/projects/demoTraining.js';
+import { DEMO_FOLDERS } from '../src/projects/demoFiles.js';
+import { INDUSTRY_SPECS, industryFiles } from '../src/demos/industry/catalog.js';
+import { industryDemoBytes } from '../src/demos/industry/browser.js';
+import { readSchedule } from '../src/io/readSchedule.js';
+import { importModes } from '../src/io/spiderModes.js';
+import { modesOf, modeSettings, descPaneResult } from '../src/dashboard/panes.js';
+import { fieldColumns } from '../src/workspace/logic/spiderFieldList.js';
+import { ganttViewHelpers } from '../src/state/ganttViewHelpers.js';
+import * as E from '../src/engine/engine.js';
+const bytes = f => readFileSync(new URL('../public/uploads/' + f, import.meta.url));
+const reference = importModes(JSON.parse(bytes('solvarium-demo/meupredio/meupredio.json')).layouts).modes;
+assert.equal(reference.length, 32);
+let checked = 0, applied = 0, charts = 0;
+const gaps = new Map();
+function check(p, label, startIso = '2024-07-15') {
+  const modes = modesOf(p), cpm = E.solveCPM(p);
+  assert.ok(cpm.ok && cpm.makespan > 0, label);
+  assert.equal(new Set(modes.map(m => m.code)).size, modes.length);
+  assert.equal(trainingDemo(p), p);
+  for (const key of ['F32','F49','F58','F59','F64','F72','TLC']) assert.ok(p.ext[key], label + ' ' + key);
+  const priced = ganttViewHelpers.gtCostPlan.call({ state: { startDate: startIso } }, p, cpm);
+  const fields = new Set();
+  for (const ref of reference) {
+    const m = modes.find(x => x.name === ref.name);
+    assert.ok(m, label + ' ' + ref.code);
+    const patch = modeSettings(m);
+    assert.equal(patch.layoutId, 'm:' + m.code);
+    assert.equal(patch.panels.length, ref.panes.length);
+    assert.ok(patch.fieldCols.length, label + ' ' + m.code);
+    for (const col of patch.fieldCols) fields.add(col);
+    for (const {desc} of patch.panels) {
+      const r = descPaneResult(p, cpm, desc, { priced, startIso });
+      if (!r.series.some(s => s.pts.some(pt => Number.isFinite(pt.v)))) {
+        const key = desc.query.source + ':' + r.note;
+        if (!gaps.has(key)) gaps.set(key, new Set());
+        gaps.get(key).add(label.split('.')[0]);
+      }
+      charts++;
+    }
+    applied++;
+  }
+  const known = new Set(fieldColumns(p, [...fields], {cpm}).cols.map(r => r.id));
+  for (const m of modes.filter(x => reference.some(r => r.name === x.name))) assert.ok(modeSettings(m).fieldCols.some(id => known.has(id)), label + ' ' + m.name);
+  checked++;
+}
+for (const entry of CATALOG.filter(e => e.shelf === 'demos' || e.tutorial)) {
+  const db = new Map(), store = createStore({ E, storage: { getItem:k=>db.get(k), setItem:(k,v)=>db.set(k,v), removeItem:k=>db.delete(k) }, fetchText:async f=>bytes(f).toString() });
+  const row = await store.createProject({ from_template: entry.key });
+  for (const c of row.cutoffs) {
+    const before = [...db], v = await store.loadVersion(c.id);
+    assert.deepEqual([...db], before);
+    check(v.project, entry.key, v.startDate || undefined);
+  }
+  if (entry.key === 'demo-riv') {
+    const real = await store.createProject({ project: E.datasets.construction() });
+    assert.ok(!(await store.loadVersion(real.cutoffs[0].id)).project.ext?.SPMODES);
+  }
+}
+function file(b, name, domain) {
+  const {project, meta} = readSchedule(b.buffer.slice(b.byteOffset, b.byteOffset + b.byteLength), name, {});
+  const start = project.startDate || meta.startDate, before = E.solveCPM(project);
+  const demo = trainingDemo(project, domain, start);
+  assert.deepEqual(E.solveCPM(demo).S, before.S);
+  check(demo, name, start);
+}
+for (const folder of DEMO_FOLDERS) for (const [name] of folder.files) file(bytes('demo-files/' + folder.id + '/' + name), name, 'offshore');
+for (const spec of INDUSTRY_SPECS) for (const {name} of industryFiles(spec)) file(await industryDemoBytes(name), name, spec.id);
+console.log({checked, applied, charts}, [...gaps].map(([k,v])=>[k,[...v].slice(0,12)]));
+assert.equal(gaps.size, 0);

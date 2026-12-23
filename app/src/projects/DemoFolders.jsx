@@ -28,7 +28,7 @@ export function DemoFolders({ pv, needle }) {
   const open = async (f, toProject) => {
     if (busy) return;
     setBusy(f.id);
-    try { await pv.openLibraryFile(f.generated ? { ...f, file: await industryDemoBytes(f.name) } : f, toProject); } catch (e) { if (pv.onError) pv.onError(e); } finally { setBusy(null); }
+    try { await pv.openLibraryFile({ ...f, trainingDemo: true, ...(f.generated ? { file: await industryDemoBytes(f.name) } : {}) }, toProject); } catch (e) { if (pv.onError) pv.onError(e); } finally { setBusy(null); }
   };
   const download = async (f) => {
     if (busy) return;

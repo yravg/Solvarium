@@ -145,10 +145,10 @@ export const spiderActions = {
     if (!this.spiderOn() || !dd || dd.crashed) return null;
     const a = this.project.spiderSource ? spiderAnalysis(this.project) : null;
     if (!a || !a.ok) return null;
-    if (dd.kind === 'cpm') return { a, run: null, kind: 'cpm' };
+    if (dd.kind === 'cpm') return a.project ? { a, run: null, kind: 'cpm' } : null;
     if (dd.kind === 'airl' && this.state.anim.phase !== 'placing' && this.state.anim.phase !== 'searching') {
       const run = this.spiderRunOf(this.leveled);
-      if (run && this.leveled === dd.res) return { a, run, kind: 'rsc' };
+      if (run?.summary && this.leveled === dd.res) return { a, run, kind: 'rsc' };
     }
     return null;
   },
