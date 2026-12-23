@@ -17,3 +17,14 @@
 .sk-grid article:first-child { border-color:var(--accent); }
 .sk-grid article h2 { font-variant-numeric:tabular-nums; }
 .sk-grid article > progress { width:100%; }
+.sk-trace,.sk-impact header { display:flex; flex-wrap:wrap; gap:6px 12px; align-items:center; }
+.sk-trace { padding-block:10px; font-size:12px; font-variant-numeric:tabular-nums; }
+.sk-trace span { border-left:2px solid var(--accent); padding-inline-start:6px; }
+.sk-impact { border-block:1px solid var(--line); padding-block:12px; font-variant-numeric:tabular-nums; }
+.sk-impact .sk-scroll { max-height:340px; }
+.sk-impact thead th { position:sticky; top:0; background:var(--card); }
+.sk-impact tbody th { white-space:normal; min-width:180px; font-weight:500; }
+.sk-impact small { display:block; color:var(--accent); font-weight:700; }
+.sk-impact small::before { content:'◆ '; }
+.sk-impact [data-shift=late] { color:var(--danger,var(--text)); }
+.sk-impact [data-shift=early] { color:var(--ok,var(--accent)); }

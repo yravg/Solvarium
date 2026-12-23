@@ -44,3 +44,5 @@ export function inbox(project,health,msgs) {
   for(const h of health) if(h.status==='fail'||h.status==='warn') rows.push({id:'check:'+h.id,title:h.title,detail:h.text || h.message,kind:'Schedule check',to:'checks'});
   return rows;
 }
+
+export const reviewLabels={pending:'Skedy · Calculating',done:'Skedy · Run complete',failed:'Skedy · Run stopped',heading:'Milestone impact',only:'Changed only',full:'Open full Gantt',name:'Milestone',tf:'Total float (wd)',days:'Movement in calendar days vs current CPM',empty:'No milestone dates move.',moved:'moved'};

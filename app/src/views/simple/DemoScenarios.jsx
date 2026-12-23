@@ -1,9 +1,11 @@
 import { scenarioLabels as L } from './simpleLabels.js';
+import { appStateFor } from '../../workspace/logic/simpleMode.js';
 import React, { useEffect, useState } from 'react';
 import ScenarioCanvas from './ScenarioCanvas.jsx';
-import { assess, compare } from '../../projects/demoRisk.js';
+import { assess, compareSteps } from '../../projects/demoRisk.js';
 import { projectRevisions } from '../../analysis/forensics/revisions.js';
 import { forkProposalToF80Scenario } from './simpleProposalOps.js';
+import { RunTrace, MilestoneReview } from './RunReview.jsx';
 import './demo-scenarios.css';
 
 const pct = r => r.probability == null ? (r.done===r.total?'Closed':'Not simulated') : (r.probability*100).toFixed(1)+'%';
@@ -21,24 +23,35 @@ function NativeTrends({trends}) {
 }
 export default function DemoScenarios({app,request,close,ask,canvas,scope,toggle}) {
   const [state,set] = useState(null), [saved,save] = useState({});
+  const [steps,log] = useState([]);
   const {q,project} = request;
   const start = app.state.startDate || project.startDate;
   useEffect(()=>{
     let alive=true;
-    set(null); save({});
+    set(null); save({}); log([]);
     async function run() {
       const a = app.projActive?.();
       const {revs,unreadable} = a && a.project.cutoffs.length>1 && a.project.cutoffs.length<=24 ? await projectRevisions(app.projApi,a.project,a.cutoff.id,{project,startDate:start},start) : {revs:[],unreadable:[]};
       if (!alive || project!==app.project) return;
       const rows = revs.slice(0,revs.findIndex(r=>r.cid===a.cutoff.id)+1);
       const history=[];
+      const record=async text=>{
+        log(list=>[...list,text]);
+        await new Promise(resolve=>requestAnimationFrame(()=>setTimeout(resolve,0)));
+      };
+      await record(project.activities.length+' activities');
       for (const r of rows) {
         if (!alive) return;
         const result=assess(r.project,r.startDate,history[0]?.end);
         history.push({...result,label:r.label,date:r.project.dataDate==null ? r.cutoff : result.dataDate,cid:r.cid});
-        await new Promise(resolve=>setTimeout(resolve,0));
+        await record((r.project.dataDate==null?r.cutoff:result.dataDate)+' → '+result.end);
       }
-      const cards=compare(project,start,q,history[0]?.end);
+      const cards=[];
+      for(const card of compareSteps(project,start,q,history[0]?.end)) {
+        if(!alive || project!==app.project) return;
+        cards.push(card);
+        await record(card.title+' · '+card.end+(card.run?' · 250 trials':''));
+      }
       if (alive) set({cards,history,unreadable,name:a?.project.name || project.name,version:a?.cutoff.label});
     }
     run().catch(e=>{if(alive)set({error:e.message});});
@@ -57,6 +70,7 @@ export default function DemoScenarios({app,request,close,ask,canvas,scope,toggle
   if (canvas && first) return <ScenarioCanvas scope={scope} result={state} fork={fork} saved={saved} toggle={toggle} ask={ask} prompt={q}/>;
   return <section className="sk-board" aria-label={L.board} data-testid="scenario-board">
     <header><b>{L.heading}</b><button className="smw-btn" onClick={close}>{L.back}</button></header>
+    <RunTrace steps={steps} complete={!!first} failed={!!state?.error}/>
     {!first ? <p>{state?.error || L.check}</p> : <>
       <h2>{state.name}</h2><p>{state.version ? state.version+' · ' : ''}{first.done}/{first.total}{L.complete}{cost(first)}{L.target}{first.target}{L.baseline}</p>
       <div className="sk-grid">{state.cards.map((r,i)=><article key={r.title} data-testid="scenario-card">
@@ -66,6 +80,7 @@ export default function DemoScenarios({app,request,close,ask,canvas,scope,toggle
         {i>0 && <button className="smw-btn" disabled={!!saved[r.title]} onClick={()=>fork(r)}>{saved[r.title] || L.fork}</button>}
       </article>)}</div>
       <p>{driver?`Changed only #${driver.driver} · ${driver.name}. Each option starts from the current schedule.`:L.closed}</p>
+      <MilestoneReview key={q} cards={state.cards} open={()=>{close();app.simpleSet(false);app.setState(s=>appStateFor('gantt',s.gantt));}}/>
       <p><b>{L.review}{first.review.action}</b>{' / '}{first.review.reason}{L.experimental}</p>
       {driver && <button className="smw-btn" onClick={()=>ask(`Compare scenarios #${driver.driver} 10 days delay vs 5 days recovery`)}>{L.stress}</button>}{' '}
       <button className="smw-btn" onClick={report}>{L.exportRun}</button>

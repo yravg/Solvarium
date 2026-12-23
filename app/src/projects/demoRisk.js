@@ -1,6 +1,6 @@
 import { solveCPM } from '../engine/engine.js';
 import { simulate } from '../analysis/risk/mc.js';
-import { finishDayOf } from '../util/finishDay.js';
+import { actStartDay, finishDayOf } from '../util/finishDay.js';
 import { isoOf } from '../workspace/logic/projectProps.js';
 import { nextReview } from '../agent/plannerPolicy.js';
 
@@ -20,7 +20,8 @@ export function assess(project, start, target) {
   const costs = archive.flatMap(p=>p.rows || []).map(r=>r.actualCost).filter(Number.isFinite);
   const actual = costs.length ? costs.reduce((s,v)=>s+v,0) : null;
   const done = project.activities.filter(a=>a.status==='Complete').length;
-  const result = { source:project.ext?.spiderRiskHistory, dataDate:isoOf(project.dataDate ?? 0,start), end, actual, periods:archive.length, done, total:project.activities.length, target:target || end, day:plan.makespan };
+  const milestones = project.activities.filter(a=>a.dur===0 && a.kind!=='LOE' && Number.isFinite(plan.S[a.id])).map(a=>({id:a.id,name:a.name,day:actStartDay(a,plan.S[a.id]),date:isoOf(actStartDay(a,plan.S[a.id]),start),status:a.status,float:plan.TF[a.id]}));
+  const result = { milestones, source:project.ext?.spiderRiskHistory, dataDate:isoOf(project.dataDate ?? 0,start), end, actual, periods:archive.length, done, total:project.activities.length, target:target || end, day:plan.makespan };
   if (Object.keys(inputs).length && tracked.length <= 600 && project.activities.length <= 1200) {
     const run = simulate(project,{inputs,tracked},{iterations:250,seed:7123});
     if (!run.ok) throw Error('Simulation unavailable: '+run.error);
@@ -33,19 +34,20 @@ export function assess(project, start, target) {
   result.review = nextReview(project,plan,result.probability,actual==null && done>0);
   return result;
 }
-export function compare(project,start,q,target) {
+export function compare(...args) { return [...compareSteps(...args)]; }
+export function* compareSteps(project,start,q,target) {
   if (project.activities.length>1200) throw Error('Use the full risk workspace for more than 1,200 activities.');
   const plan = solveCPM(project);
   if (!plan.ok || !start) throw Error('Check the schedule and start date.');
-  const id = q.match(/#([^\s,;]+)/)?.[1];
+  const id = q.match(/#([^\s,;]+)/)?.[1]?.replace(/[.:?!]+$/, '');
   const eligible = project.activities.filter(a=>remaining(a)>0 && (!id || String(a.id)===id));
   const driver = eligible.sort((a,b)=>plan.TF[a.id]-plan.TF[b.id] || remaining(b)-remaining(a))[0];
   const now = assess(project,start,target);
-  const cards = [{title:'Current CPM',project,...now}];
   if (id && !driver) throw Error('Choose an unfinished activity by #ID.');
-  if (!driver) return cards;
+  yield {title:'Current CPM',project,...now};
+  if (!driver) return;
   const days = (verb,fallback) => {
-    const m = q.match(new RegExp(`(\\d+)\\s*(?:days?|d)\\s*${verb}|${verb}\\s*(?:by\\s*)?(\\d+)`,'i'));
+    const m = q.match(new RegExp(`(\\d+)\\s*(?:working\\s+days?|days?|wd|d)\\s*${verb}|${verb}\\s*(?:by\\s*)?(\\d+)`,'i'));
     const n = m ? Number(m[1] || m[2]) : fallback;
     if (n<1 || n>365) throw Error('Use 1 to 365 working days.');
     return n;
@@ -55,7 +57,6 @@ export function compare(project,start,q,target) {
     if (!delta || (title==='Recovery' && delta>0)) continue;
     const field = driver.status==='Active' ? 'remain' : 'dur';
     const p = {...project,activities:project.activities.map(a=>a!==driver?a:{...a,[field]:remaining(a)+delta})};
-    cards.push({title:`${title} ${delta>0?'+':''}${delta} wd`, driver:driver.id, name:driver.name, project:p,...assess(p,start,now.target)});
+    yield {title:`${title} ${delta>0?'+':''}${delta} wd`, driver:driver.id, name:driver.name, project:p,...assess(p,start,now.target)};
   }
-  return cards;
 }

@@ -37,9 +37,12 @@ try {
  await t('scenario-board').waitFor();
  await t('scenario-board').locator('article').first().waitFor().catch(async e=>{console.error(await t('scenario-board').innerText());throw e;});
  if(key==='sample-software')assert.deepEqual(await page.evaluate(()=>window.testSends),['What is my status?']);
- const count=await t('scenario-card').count();console.log(count,await t('scenario-board').locator('tbody tr').count(),(await t('scenario-board').innerText()).slice(0,380));
+ const count=await t('scenario-card').count();console.log(count,await t('scenario-board').locator(':scope > .sk-scroll tbody tr').count(),(await t('scenario-board').innerText()).slice(0,380));
  assert.ok(count>=2,key); assert.equal(await t('scenario-board').locator('article progress').count(),count);
- if(key==='demo-fpso') {assert.equal(count,3);assert.equal(await t('scenario-board').locator('tbody tr').count(),3);}
+ if(key==='demo-fpso') {assert.equal(count,3);assert.match(await t('run-trace').innerText(),/Run complete/);
+ const impact=t('milestone-impact');const all=await impact.locator('tbody tr').count();assert.ok(all>1);
+ await impact.getByRole('checkbox').check();const moved=await impact.locator('tbody tr').count();assert.ok(moved>0&&moved<all);
+ assert.ok(await impact.locator('[data-shift=late]').count()>0);assert.ok(await impact.locator('[data-shift=early]').count()>0);assert.equal(await t('scenario-board').locator(':scope > .sk-scroll tbody tr').count(),3);}
  if(process.env.SHOTS_DIR && ['demo-fpso','demo-riv'].includes(key))await page.screenshot({path:process.env.SHOTS_DIR+'/'+key+'.png'});
  const download=page.waitForEvent('download');await t('scenario-board').getByText('Export run JSON').click();
  const evidence=JSON.parse((await (await import('node:fs/promises')).readFile(await (await download).path(),'utf8')));
@@ -47,12 +50,12 @@ try {
  await t('scenario-board').getByText('Save as scenario').first().click();
  await t('scenario-board').getByText('Saved to F80').waitFor();
  assert.deepEqual(await page.evaluate(()=>{const a=window.__wsApp;return [a.loadScenarios().length,JSON.stringify(a.project.activities),a.loadScenarios().at(-1).id===a.scenarios.at(-1).id,document.documentElement.scrollWidth<=innerWidth+2];}),[prior[0]+1,prior[1],true,true]);
- await t('scenario-board').getByText('Test +10 / −5 working days').click(); await t('scenario-board').getByText('Delay +10 wd').waitFor();
+ await t('scenario-board').getByText('Test +10 / −5 working days').click(); await t('scenario-card').getByText('Delay +10 wd').waitFor();
  await t('scenario-board').getByText('Back to work area').click(); await t('scenario-board').waitFor({state:'detached'});
  }
  await page.evaluate(async()=>{const a=window.__wsApp,p=await a.projApi.createProject({from_template:'demo-fpso'});await a.projLoad();await a.projOpen(p,p.cutoffs[5].id);a.simpleSet(true);});
  await t('scenario-prompt').click();await t('smw-chat-send').click();await t('scenario-board').getByText('Closed',{exact:true}).first().waitFor();
- assert.equal(await t('scenario-board').locator('tbody tr').count(),6);
+ assert.equal(await t('scenario-board').locator(':scope > .sk-scroll tbody tr').count(),6);
  assert.match(await t('scenario-board').innerText(),/Review closeout/);
  assert.equal(await t('scenario-card').count(),1);
  assert.equal(await t('scenario-board').getByText('Save as scenario').count(),0);

@@ -30,12 +30,17 @@ try {
  await t('desk-chat').click();await t('smw-chat-collapsed').waitFor();await t('canvas-live0').waitFor();
  await t('desk-tab-compare').click();await t('scenario-board').waitFor();assert.equal(await t('scenario-card').count(),3);
  await t('desk-tab-canvas').click();assert.equal(await pg.getByRole('textbox',{name:'Decision note'}).inputValue(),'Validate crew availability before recovery');
- await t('desk-chat').click();await t('smw-chat-input').fill('Compare scenarios: 8 days delay vs 4 days recovery');await t('smw-chat-send').click();await t('scenario-board').getByText('Delay +8 wd').waitFor();
+ await t('desk-chat').click();await t('smw-chat-input').fill('Compare scenarios: 8 days delay vs 4 days recovery');await t('smw-chat-send').click();await t('scenario-card').getByText('Delay +8 wd').waitFor();
  await t('smw-chat-input').fill('Open canvas');await t('smw-chat-send').click();await t('canvas-live1').getByText('Delay +8 wd').waitFor();await pg.getByText('Remove snapshot',{exact:true}).waitFor();
  await t('desk-rail-gantt').click();await pg.waitForFunction(()=>window.__wsApp.state.simple.active==='gantt');await t('canvas-viewport').waitFor({state:'detached'});
  assert.equal(await pg.evaluate(()=>JSON.stringify(window.__wsApp.project.activities)),before);
  await pg.evaluate(async()=>{const a=window.__wsApp,row=a.projActive().project;await a.projOpen(row,row.cutoffs[1].id);});
  await t('desk-tab-canvas').click();await t('canvas-live0').waitFor();assert.equal(await pg.getByRole('textbox',{name:'Decision note'}).count(),0);
  for(const width of [1280,1024,390]){await pg.setViewportSize({width,height:840});if(width===390)await t('smw-chat-collapsed').waitFor({state:'attached'});console.log(width,await pg.evaluate(()=>[document.documentElement.scrollWidth,...['.app-root','.smw-root','.smw-body','.smw-main','.pd-viewport'].map(s=>document.querySelector(s)?.offsetWidth)]));assert.ok(await pg.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+2));if(width===390)await pg.waitForFunction(()=>document.querySelector('[data-testid=canvas-live0]').getBoundingClientRect().width>145 && document.querySelector('[data-testid=canvas-live1]').getBoundingClientRect().y>document.querySelector('[data-testid=canvas-live0]').getBoundingClientRect().y);await shot(String(width));}
+ await pg.setViewportSize({width:1440,height:900});await t('desk-tab-compare').click();
+ await t('milestone-impact').getByRole('button',{name:'Open full Gantt'}).click();
+ await pg.locator('[data-testid^="gt-bar-"]:visible').first().waitFor();
+ assert.ok(await pg.locator('[data-testid^="gt-bar-"]:visible').count()>20);
+ assert.ok(await t('gt-ms-FOA-FOIL').isVisible());
  assert.deepEqual(errors,[]); console.log('PASS navigation, planner flows, branches and layout');
 } catch(e){await shot('failed');throw e;} finally {await browser.close();}
