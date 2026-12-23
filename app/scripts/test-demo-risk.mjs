@@ -10,6 +10,10 @@ const cards=run(); assert.deepEqual(cards,run()); assert.equal(JSON.stringify(p)
 assert.equal(cards[1].title,'Delay +6 wd');assert.equal(cards[2].title,'Recovery -2 wd');
 assert.ok(cards.every(c=>c.p80>=c.p50 && c.probability>=0 && c.probability<=1));
 assert.equal(actualCostSeries({ext:{F34:{archive:[{finish:'2020-01-02',rows:[{actualCost:85}]}]}}},'2020-02-01')[0].v,85);
+const plan=E.solveCPM(p);
+const closed={...p,activities:p.activities.map(a=>({...a,status:'Complete',actStart:plan.S[a.id],actFinish:plan.F[a.id]}))};
+const done=compare(closed,'2024-07-15','Compare scenarios');
+assert.equal(done.length,1);assert.equal(done[0].probability,undefined);assert.equal(done[0].review.action,'Review closeout');
 const dir=process.env.SPRJ_DIR;
 if(dir){let files=0,points=0,observed=0,trials=0;
 for(const name of fs.readdirSync(dir).filter(n=>/^1km.*\.sprj$/i.test(n))){

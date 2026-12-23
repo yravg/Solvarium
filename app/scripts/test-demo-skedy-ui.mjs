@@ -53,6 +53,7 @@ try {
  await page.evaluate(async()=>{const a=window.__wsApp,p=await a.projApi.createProject({from_template:'demo-fpso'});await a.projLoad();await a.projOpen(p,p.cutoffs[5].id);a.simpleSet(true);});
  await t('scenario-prompt').click();await t('smw-chat-send').click();await t('scenario-board').getByText('Closed',{exact:true}).first().waitFor();
  assert.equal(await t('scenario-board').locator('tbody tr').count(),6);
+ assert.match(await t('scenario-board').innerText(),/Review closeout/);
  assert.equal(await t('scenario-card').count(),1);
  assert.equal(await t('scenario-board').getByText('Save as scenario').count(),0);
  await t('scenario-board').getByText('Open update').first().click();await t('scenario-board').waitFor({state:'detached'});

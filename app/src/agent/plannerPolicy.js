@@ -2,6 +2,8 @@ import policy from './plannerWeights.json' with { type: 'json' };
 
 export function nextReview(project, plan, probability, costMissing) {
   const acts = project.activities, n = Math.max(1, acts.length);
+  if (acts.length && acts.every(a=>a.status==='Complete' || a.actFinish!=null)) return { action:'Review closeout', reason:'Reconcile final actual costs, milestone acceptance and remaining handover records' };
+  if (probability==null) return { action:'Review inputs', reason:'No finish simulation available. Check remaining durations and the risk setup' };
   const open = Math.max(0, acts.filter(a => !a.preds?.length).length - 1);
   const stale = acts.filter(a => a.status !== 'Complete' && a.status !== 'Active' && plan.S[a.id] < project.dataDate).length;
   const pressure = new Map();
@@ -16,7 +18,7 @@ export function nextReview(project, plan, probability, costMissing) {
       sum += Number(qty); excess = Math.max(excess, (sum-r.cap)/Math.max(1,r.cap));
     }
   }
-  const x = [open*10/n, stale*10/n, excess, probability == null ? 0 : 1-probability, costMissing ? .8 : 0].map(v=>Math.min(1,v));
+  const x = [open*10/n, stale*10/n, excess, 1-probability, costMissing ? .8 : 0].map(v=>Math.min(1,v));
   x.push(1, Math.max(...x));
   const scores = policy.weights.map(w=>w.reduce((s,v,i)=>s+v*x[i],0));
   const i = scores.indexOf(Math.max(...scores));
