@@ -182,6 +182,24 @@ export default function PlannerOnboardingHost({ app }) {
   };
   const roleMetaTx = roleText(roleMeta);
   const showWelcome = shouldShowWelcome(state) && !suppressDeepLink;
+  const welcome = React.useRef(null);
+  React.useLayoutEffect(() => {
+    const dialog = welcome.current;
+    if (!showWelcome || !dialog) return;
+    const backdrop = dialog.parentElement;
+    const contain = event => {
+      if (!dialog.isConnected || backdrop.contains(event.target)) return;
+      event.preventDefault();
+      event.stopImmediatePropagation();
+      if (!dialog.contains(document.activeElement)) dialog.querySelector('button')?.focus({ preventScroll: true });
+    };
+    window.addEventListener('click', contain, true);
+    window.addEventListener('focusin', contain, true);
+    return () => {
+      window.removeEventListener('click', contain, true);
+      window.removeEventListener('focusin', contain, true);
+    };
+  }, [showWelcome]);
   const showChecklist = !showWelcome && !suppressDeepLink && state.checklistOpen && !state.checklistMinimized;
   const tourCardPos = cardPositionFor(spot);
 
@@ -189,7 +207,7 @@ export default function PlannerOnboardingHost({ app }) {
     <>
       {showWelcome ? (
         <div className="po-welcome-backdrop" role="presentation" onClick={(e) => { if (e.target === e.currentTarget) dismissPlannerWelcome(); }}>
-          <aside className="po-welcome-modal" role="dialog" aria-modal="true" aria-label={tr('ws.ph.onb_welcome_title')} data-testid="planner-welcome">
+          <aside ref={welcome} className="po-welcome-modal" role="dialog" aria-modal="true" aria-label={tr('ws.ph.onb_welcome_title')} data-testid="planner-welcome">
             <div className="po-head">
               <h2 className="po-title">{tr('ws.ph.onb_welcome_title')}</h2>
               <span className="po-badge">{tr('ws.ph.onb_welcome_badge')}</span>

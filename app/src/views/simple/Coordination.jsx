@@ -26,12 +26,13 @@ export default function Coordination({app,intent,close}){
   const master=app.project,start=app.state.startDate||master.startDate;
   const [text,write]=useState(''),[files,setFiles]=useState([]),[hold,protect]=useState(true),[state,set]=useState(null),[events,log]=useState([]),[tab,show]=useState('chart'),[error,fail]=useState(''),[busy,working]=useState(false),[ok,approve]=useState(false),[saved,save]=useState(false);
   const [wide,expand]=useState(false),[options,offer]=useState([]),[choice,choose]=useState(0),[form,toggle]=useState(false);
-  const controller=useRef(null),serial=useRef(0),picker=useRef(null);
+  const revision=useRef(null),controller=useRef(null),serial=useRef(0),picker=useRef(null);
   const invalidate=()=>{serial.current++;controller.current?.abort();offer([]);choose(0);working(false);approve(false);save(false);fail('');set(null);log([]);};
   async function run(resolve=false,change=null){
     invalidate();working(true);controller.current=new AbortController();const signal=controller.current.signal;const id=serial.current,stale=()=>id!==serial.current||app.project!==master;
     const step=async event=>{if(stale())return;log(xs=>[...xs.filter(x=>x.name!==event.name),event]);await new Promise(r=>setTimeout(r,0));};
     try{
+      revision.current=JSON.stringify(master);
       const updates=text.trim()?parseUpdates(text):[],exceptions=[];
       if(files.length>12||files.reduce((s,f)=>s+f.size,0)>25000000)throw Error('Limit: 12 files, 25 MB total');
       for(const f of files){
@@ -40,6 +41,7 @@ export default function Coordination({app,intent,close}){
         else {const parsed=readSchedule(await f.arrayBuffer(),f.name,{});const x=scheduleUpdates(master,parsed.project,f.name);updates.push(...x.rows);exceptions.push(...x.exceptions);}
       }
       if(change){
+        if(updates.some(u=>u.actual||u.addFS))throw Error('Edit progress and links in the source submission.');
         if(updates.some(u=>String(u.id)===String(change.id)&&u.source!==L.planner))throw Error(`${change.id}: edit the source submission instead`);
         const rows=updates.filter(u=>u.source===L.planner&&String(u.id)!==String(change.id));
         if(/[\n,\t"]/.test(String(change.id)))throw Error('Unsupported CSV identifier');
@@ -58,8 +60,9 @@ export default function Coordination({app,intent,close}){
     }catch(e){if(!stale()){controller.current.abort();fail(e.message);}}finally{if(!stale())working(false);}
   }
   useEffect(()=>{if(/contractor/i.test(intent.q))toggle(true);run(/^(resolve|test)\b/i.test(intent.q));return ()=>{serial.current++;controller.current?.abort();};},[master,start,intent]);
-  const r=state,changed=r && (r.links.length||r.changes.some(x=>x.days!==x.from));
-  const store=()=>{if(!ok||saved||!changed||master!==app.project)return;
+  const r=state,changed=r && (r.links.length||r.changes.some(x=>x.days!==x.from||x.actual||x.addFS));
+  const store=()=>{if(!ok||saved||!changed||r.exceptions.length||master!==app.project)return;
+    if(revision.current!==JSON.stringify(master)||start!==(app.state.startDate||master.startDate)){invalidate();fail('Master changed. Review updates again.');return;}
     try{const entry=forkProposalToF80Scenario(app,{title:`${L.title} · ${r.hold?L.fixed:L.flex} · ${r.ends[2]}`,summary:events.map(e=>e.text).join('\n'),forkSpec:{project:r.project}},{startISO:start});if(!entry?.id||!app.loadScenarios().some(x=>x.id===entry.id))throw Error(L.error);offer(list=>list.map((v,i)=>i===choice?{...v,stored:true}:v));save(true);}catch(e){fail(e.message);}};
   const download=()=>{const {project:ignored,...record}=r;const link=document.createElement('a');link.download='Coordination.json';link.href=URL.createObjectURL(new Blob([JSON.stringify({name:master.name,start,events,alternatives:options.map(x=>({hold:x.hold,worker:!!x.worker,finish:x.ends[2],overlaps:x.after.length,links:x.links})),assumption:L.warn,...record},null,2)],{type:'application/json'}));link.click();setTimeout(()=>URL.revokeObjectURL(link.href),1000);};
   const reject=r?.checks.filter(x=>x.status==='fail')||[];
@@ -76,11 +79,11 @@ export default function Coordination({app,intent,close}){
     {options.length===2&&<div className="co-options">{options.map((o,i)=>{const delta=Math.round((Date.parse(o.ends[2])-Date.parse(o.ends[1]))/86400000);return <button key={i} className="smw-btn" aria-pressed={choice===i} onClick={()=>{if(i===choice)return;choose(i);set(o);log(o.trace);approve(false);save(!!o.stored);fail('');}}><b>{o.hold?L.fixed:L.flex}</b><span>{o.ends[2]+' · '+(delta>0?'+':'')+delta+' '+L.diff}</span><span>{L.conflicts+' '+o.before.length+' → '+o.after.length+' · '+o.trials+' '+L.trials}</span></button>;})}</div>}
     {r&&<><div className="co-stats">{[[L.original,r.ends[0]],[L.submitted,r.ends[1]],[L.proposed,r.ends[2]],[L.conflicts,`${r.before.length} → ${r.after.length}`],[L.reason,r.exceptions.length]].map(([k,v])=><div key={k}>{k}<b>{v}</b></div>)}</div>
       <p>{L.warn}</p><div className="pd-actions">{['chart','conflicts','review'].map(k=><button className="smw-btn" key={k} aria-pressed={k===tab} onClick={()=>{expand(false);show(k);}}>{L[k]}</button>)}{tab==='chart'&&<button className="smw-btn" onClick={()=>expand(!wide)}>{wide?L.shrink:L.fit}</button>}<button className="smw-btn" onClick={download}>{L.export}</button></div>
-      {changed>0&&<div className="pd-actions"><label><input type="checkbox" checked={ok} onChange={e=>approve(e.target.checked)}/>{L.confirm}</label><button className="smw-btn" disabled={!ok||saved} onClick={store}>{saved?L.saved:L.save}</button></div>}
+      {changed>0&&<div className="pd-actions"><label><input type="checkbox" disabled={!!r.exceptions.length} checked={ok} onChange={e=>approve(e.target.checked)}/>{L.confirm}</label><button className="smw-btn" disabled={!ok||saved||!!r.exceptions.length} onClick={store}>{saved?L.saved:L.save}</button></div>}
       {tab==='chart'&&<Chart result={r} start={start} edit={(x,days)=>run(false,{id:x.id,days,source:L.planner,contractor:L.planner})}/>}
       {tab==='conflicts'&&<><h3>{L.logic+' · '+r.links.length}</h3>{r.links.map(x=><p key={JSON.stringify(x)}>{`${x.pred} → ${x.succ}`}</p>)}{r.resolve&&!r.links.length&&r.before.length>0&&<p>{L.safe}</p>}
         <h3>{L.conflicts+' · '+r.after.length}</h3><div className="co-scroll">{r.after.map(x=><p key={JSON.stringify(x)}>{`${x.band} · ${x.a} / ${x.b} · ${isoOf(x.start,start)} → ${isoOf(x.end-1,start)}`}</p>)}</div></>}
-      {tab==='review'&&<><h3>{L.review+' · '+r.changes.length}</h3>{r.changes.map(x=><p key={x.id}>{`${x.source} / ${x.contractor} · ${x.id} ${x.name} · ${x.from} → ${x.days} wd`}</p>)}
+      {tab==='review'&&<><h3>{L.review+' · '+r.changes.length}</h3>{r.changes.map(x=><p key={x.id}>{`${x.source} / ${x.contractor} · ${x.id} ${x.name} · ${x.from} → ${x.days} wd${x.actual?" · Actual start "+x.actual+" · Remaining days":""}${x.addFS?" · Add FS from "+x.addFS:""}`}</p>)}
         <details open={!!r.exceptions.length}><summary>{L.reason+' · '+r.exceptions.length}</summary>{r.exceptions.map((s,i)=><p key={i}>{s}</p>)}</details>
         <div className="co-scroll"><table><thead><tr>{[L.target,L.original,L.submitted,L.proposed].map(k=><th key={k}>{k}</th>)}</tr></thead><tbody>{r.milestones.map(m=><tr key={m.id}><th>{m.id+' · '+m.name}</th>{m.dates.map((d,i)=><td key={i}>{d}</td>)}</tr>)}</tbody></table></div>
         <h3>{`${L.failed} · ${r.originalChecks.fail} → ${r.submittedChecks.fail} → ${reject.length}`}</h3>{reject.map(x=><p key={x.id}>{x.title+' · '+x.message}</p>)}</>}

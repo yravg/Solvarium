@@ -115,7 +115,7 @@ const bar = extract((state) => {
 });
 
 const menuIds = extract((state) =>
-  ["export-toggle", "hdr-group-plan", "hdr-group-schedule", "more-toggle", "hdr-mode"].filter(
+  ["planner-welcome-dismiss", "export-toggle", "hdr-group-plan", "hdr-group-schedule", "more-toggle", "hdr-mode"].filter(
     (id) => !!state.document.querySelector("[data-testid='" + id + "']"),
   ),
 );

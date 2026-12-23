@@ -37,7 +37,8 @@ async function runViewport(browser, name, viewport) {
   const afterReloadProg = await page.textContent('[data-testid="planner-checklist-progress"]');
   assert.ok(afterReloadProg.includes('2 of 6 done'), `${name}: checklist did not persist after reload: ${afterReloadProg}`);
   const roleBadge = await page.textContent('[data-testid="planner-role-badge"]');
-  assert.ok(roleBadge.includes('Primavera P6'), `${name}: role did not persist: ${roleBadge}`);
+  assert.equal(await page.evaluate(() => JSON.parse(localStorage.getItem('solv.plannerOnboarding.v1')).role), 'p6');
+  assert.equal(roleBadge.trim(), 'Classic Layout', `${name}: role did not persist: ${roleBadge}`);
 
   await page.click('[data-testid="planner-tour-launch-gantt"]');
   await page.waitForSelector('[data-testid="guided-tour-card"]', { timeout: 10000 });

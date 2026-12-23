@@ -1,3 +1,4 @@
+import {checkReply} from '../agent/checkReply.js';
 // Agent chat: examples, send, analysis questions, proposals from analysis screens, accept/reject decisions and the Agent tab's values. Mixed into App (T-08-01).
 import { detectAnalysisIntent } from '../agent/analysisIntents.js';
 import * as Agent from '../agent/agent.js';
@@ -125,12 +126,13 @@ export const agentChatTurns = {
         step('llm', 'Asking ' + prov.name, prov.model); try {
           const tag = this.agentProjectTag();
           const lessons = this.lessons ? this.lessons.forNodes(chipNodeIds(tag.project, Agent.collectChips(p, msg))).slice(-5) : [];
+          const startAtAsk=this.state.startDate;
           const grounding = buildGrounding({ project: p, message: msg, projectCode: tag.project, brain: this._brain, lessons, memory: (turn.mem || []).map(memoryLine), trainVersion: LIVE_TRAIN_VERSION, cpm: this.agentCpm(), xTools: this._xTools, catalogue: cat ? cat.lines : '' });
           // NFR-007: the text shows while the model writes it (at most one paint per 60 ms); JSON meant for the rules is not shown
           let said = '', due = 0;
           const onDelta = (t) => {
             if (!said) step('write', 'Writing the answer'); said += t;
-            if (turn.stopped || /^\s*[{[`]/.test(said) || Date.now() < due) return;
+            if (/\p{N}/u.test(said) || turn.stopped || /^\s*[{[`]/.test(said) || Date.now() < due) return;
             due = Date.now() + 60;
             this.setState(s => ({ agent: { ...s.agent, stream: said } }));
           };
@@ -154,6 +156,9 @@ export const agentChatTurns = {
               const w = await import('../workspace/logic/chatWire.js').then(m => m.chatIntentScenario(this, gi, msg), () => null);
               if (w) { await reply({ ...w, mode: modeTag }); return; }
             }
+            if(p!==this.project || startAtAsk!==this.state.startDate){await reply({role:'agent',text:'The schedule changed. Ask again for current figures.',warn:true,mode:modeTag});return;}
+            const warning=checkReply(out.text,p,this.agentCpm(),startAtAsk);
+            if(warning){await reply({role:'agent',text:warning,warn:true,chips:[],mode:modeTag});return;}
             await reply(cat ? (await import('../agent/catalogue.js')).modelAnswer(this._catalogue, cat, out.text, modeTag) /* HUB-022: unknown feature -> offline answer */ : { role: 'agent', text: out.text, chips: grounding.chips, mode: modeTag, opens: [...new Set(out.text.match(/\bF\d{2,3}\b/g) || [])].map(feature => ({ feature })) }); // HUB-024: a feature the model names gets its Open chip (Home opens it in the work pane)
             return;
           }

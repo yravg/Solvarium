@@ -24,12 +24,22 @@ export function installModalFocus(doc = typeof document !== 'undefined' ? docume
   if (!doc || doc.__modalFocus) return null;
   const opener = new WeakMap(), open = new Set();
   let lastFocus = null;
-  const onFocusIn = (e) => { if (!e.target.closest || !e.target.closest(DIALOG)) lastFocus = e.target; };
+  const onFocusIn = (e) => {
+    const owner = e.target.closest?.(DIALOG);
+    const top = topModal();
+    if (top && !top.contains(e.target) && !(owner && isModal(owner) && !open.has(owner))) {
+      focusIn(top);
+      return;
+    }
+    if (!owner) lastFocus = e.target;
+  };
   const topModal = () => { let top = null; for (const d of open) if (d.isConnected && isModal(d)) top = d; return top; };
   const focusIn = (d) => {
     if (!isModal(d)) return;
-    const go = () => { if (!d.isConnected || !isModal(d) || d.contains(doc.activeElement)) return; const f = focusablesIn(d); (f[0] || (d.tabIndex >= 0 || d.hasAttribute('tabindex') ? d : null) || { focus() {} }).focus(); };
-    (doc.defaultView && doc.defaultView.requestAnimationFrame ? doc.defaultView.requestAnimationFrame(go) : go());
+    if (d !== topModal() || d.contains(doc.activeElement) || !visible(d)) return;
+    const first = focusablesIn(d)[0];
+    if (!first && !d.hasAttribute('tabindex')) d.tabIndex = -1;
+    (first || d).focus({ preventScroll: true });
   };
   const added = (d) => {
     if (open.has(d)) return;
@@ -52,6 +62,8 @@ export function installModalFocus(doc = typeof document !== 'undefined' ? docume
       m.addedNodes.forEach(n => scan(n, added));
     }
     for (const d of [...open]) if (!d.isConnected) removed(d);
+    const top = topModal();
+    if (top && !top.contains(doc.activeElement)) focusIn(top);
   });
   const onKey = (e) => {
     if (e.key !== 'Tab' || e.defaultPrevented) return;

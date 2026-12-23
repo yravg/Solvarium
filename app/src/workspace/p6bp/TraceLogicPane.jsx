@@ -47,12 +47,12 @@ export default function TraceLogicPane({ app }) {
       {trace.pred2.length ? (
         <div className="p6w3-trace-col">
           <div className="p6w3-mono">{tr('ws.w3b.trace_up', { n: trace.pred2.length })}</div>
-          {trace.pred2.slice(0, 6).map((n) => <TraceCard key={n.id} node={n} selected={false} onSelect={pick} />)}
+          {trace.pred2.slice(0, 6).map((n, i) => <TraceCard key={JSON.stringify([n.id, n.relType, n.lag, i])} node={n} selected={false} onSelect={pick} />)}
         </div>
       ) : null}
       <div className="p6w3-trace-col">
         <div className="p6w3-mono">{tr('ws.w3b.trace_pred', { n: trace.preds.length })}</div>
-        {trace.preds.length ? trace.preds.map((n) => <TraceCard key={n.id} node={n} selected={false} onSelect={pick} />) : <span className="p6w3-pill">{tr('ws.w3b.none')}</span>}
+        {trace.preds.length ? trace.preds.map((n, i) => <TraceCard key={JSON.stringify([n.id, n.relType, n.lag, i])} node={n} selected={false} onSelect={pick} />) : <span className="p6w3-pill">{tr('ws.w3b.none')}</span>}
       </div>
       <div className="p6w3-trace-col">
         <div className="p6w3-mono">{tr('ws.w3b.trace_sel')}</div>
@@ -60,12 +60,12 @@ export default function TraceLogicPane({ app }) {
       </div>
       <div className="p6w3-trace-col">
         <div className="p6w3-mono">{tr('ws.w3b.trace_succ', { n: trace.succs.length })}</div>
-        {trace.succs.length ? trace.succs.map((n) => <TraceCard key={n.id} node={n} selected={false} onSelect={pick} />) : <span className="p6w3-pill">{tr('ws.w3b.none')}</span>}
+        {trace.succs.length ? trace.succs.map((n, i) => <TraceCard key={JSON.stringify([n.id, n.relType, n.lag, i])} node={n} selected={false} onSelect={pick} />) : <span className="p6w3-pill">{tr('ws.w3b.none')}</span>}
       </div>
       {trace.succ2.length ? (
         <div className="p6w3-trace-col">
           <div className="p6w3-mono">{tr('ws.w3b.trace_down', { n: trace.succ2.length })}</div>
-          {trace.succ2.slice(0, 6).map((n) => <TraceCard key={n.id} node={n} selected={false} onSelect={pick} />)}
+          {trace.succ2.slice(0, 6).map((n, i) => <TraceCard key={JSON.stringify([n.id, n.relType, n.lag, i])} node={n} selected={false} onSelect={pick} />)}
         </div>
       ) : null}
     </div>

@@ -2,7 +2,7 @@ import { solveCPM } from '../engine/engine.js';
 import { deriveChart } from '../analysis/tlchart/derive.js';
 import { actStartDay } from '../util/finishDay.js';
 import { runHealth, dcmaCounts, dcmaCoreFindings } from '../agent/dcma.js';
-import { isoOf } from '../workspace/logic/projectProps.js';
+import { isoOf, dayOf } from '../workspace/logic/projectProps.js';
 import { finish } from './demoRisk.js';
 
 const key=id=>String(id).trim();
@@ -15,11 +15,12 @@ export function parseUpdates(text,source='Planner') {
   if(!lines.length) throw Error(`${source}: empty update`);
   const cells=s=>s.split(/[,\t]/).map(x=>x.trim().replace(/^"([^"]*)"$/,'$1'));
   const names=cells(lines[0]).map(x=>x.toLowerCase());
-  if(!/^(id|activity id)$/.test(names[0]) || !['days','remaining','remaining days'].includes(names[1]) || names.length>3 || (names[2] && names[2]!=='contractor'))throw Error(`${source}: use ID,Days,Contractor`);
+  const extended=names.join()==='id,days,contractor,actualstart,addfs';
+  if(!extended && (!/^(id|activity id)$/.test(names[0]) || !['days','remaining','remaining days'].includes(names[1]) || names.length>3 || (names[2] && names[2]!=='contractor')))throw Error(`${source}: use ID,Days,Contractor`);
   if(lines.length===1)throw Error(`${source}: no rows`);
   return lines.slice(1).map((s,i)=>{
     const row=cells(s);if(row.length!==names.length || !row[0] || !/^\d+$/.test(row[1]))throw Error(`${source}: check row ${i+2}`);
-    return {id:row[0],days:Number(row[1]),source,contractor:row[2]||source};
+    return {id:row[0],days:Number(row[1]),source,contractor:row[2]||source,...(extended?{actual:row[3],addFS:row[4]}:{})};
   });
 }
 export function scheduleUpdates(master,incoming,source){
@@ -27,15 +28,18 @@ export function scheduleUpdates(master,incoming,source){
   const rows=[],exceptions=[];
   if(!incoming?.activities?.length)throw Error(`${source}: no activities`);
   const logic=a=>JSON.stringify((a.preds||[]).map(p=>JSON.stringify([key(p.id),p.type||'FS',p.lag||0])).sort());
+  const seen=new Set();
   for(const a of incoming.activities){
+    if(seen.has(key(a.id)))throw Error(source+': duplicate submission '+a.id);
+    seen.add(key(a.id));
     const b=byId.get(key(a.id));
-    const reason=!b?'unknown ID':a.name!==b.name?'name mismatch':a.status!==b.status || (a.actStart??null)!==(b.actStart??null) || (a.actFinish??null)!==(b.actFinish??null)?'progress differs':logic(a)!==logic(b)?'logic differs':a.cal!==b.cal?'calendar differs':null;
+    const reason=!b?'unknown ID':a.name!==b.name?'name mismatch':a.status!==b.status || (a.actStart??null)!==(b.actStart??null) || (a.actFinish??null)!==(b.actFinish??null)?'progress differs '+JSON.stringify([b.status,b.actStart,b.actFinish])+' → '+JSON.stringify([a.status,a.actStart,a.actFinish]):logic(a)!==logic(b)?'logic differs '+logic(b)+' → '+logic(a):a.cal!==b.cal?'calendar differs':null;
     if(reason){exceptions.push(`${source} · ${a.id}: ${reason}`);continue;}
     if(duration(a)!==duration(b))rows.push({source,contractor:source,id:a.id,days:duration(a)});
   }
   return {rows,exceptions};
 }
-export function consolidate(master,rows){
+export function consolidate(master,rows,start=master.startDate){
   const byId=new Map(master.activities.map(a=>[key(a.id),a]));
   if(byId.size!==master.activities.length)throw Error('Duplicate activity IDs in master');
   const patch=new Map(),changes=[];
@@ -44,9 +48,23 @@ export function consolidate(master,rows){
     if(!a || locked(a))throw Error(`${r.source}: ${r.id} is unknown or protected`);
     if(!Number.isInteger(r.days)||r.days<1||r.days>3650)throw Error(`${r.id}: expected 1 to 3650 working days`);
     if(patch.has(a.id))throw Error(`${r.id}: duplicate submission from ${patch.get(a.id).source} and ${r.source}`);
-    patch.set(a.id,r);changes.push({...r,id:a.id,name:a.name,from:duration(a),field:field(a)});
+    const next={...a};
+    if(r.actual){
+      const d=dayOf(r.actual,start);
+      if(active(a)||r.addFS||!/^\d{4}-\d{2}-\d{2}$/.test(r.actual)||!Number.isInteger(d)||d<0||isoOf(d,start)!==r.actual||!Number.isInteger(master.dataDate)||d>=master.dataDate)throw Error(r.id+': expected a new actual start before the master data date');
+      Object.assign(next,{status:'Active',actStart:d});
+    }
+    if(r.addFS){
+      const pred=byId.get(key(r.addFS));
+      if(!pred||pred===a||active(a)||(a.preds||[]).some(p=>key(p.id)===key(pred.id)))throw Error(r.id+': invalid or existing predecessor');
+      next.preds=[...(a.preds||[]),{id:pred.id,type:'FS',lag:0}];
+    }
+    next[field(next)]=r.days;
+    patch.set(a.id,{source:r.source,next});changes.push({...r,id:a.id,name:a.name,from:duration(a),field:field(next)});
   }
-  return {changes,project:{...master,activities:master.activities.map(a=>patch.has(a.id)?{...a,[field(a)]:patch.get(a.id).days}:a)}};
+  const project={...master,activities:master.activities.map(a=>patch.get(a.id)?.next??a)};
+  if(rows.some(r=>r.addFS||r.actual))solve(project);
+  return {changes,project};
 }
 function solve(project){const cp=solveCPM(project);if(!cp.ok)throw Error(cp.error||'Invalid network');return cp;}
 export function locations(p){
@@ -82,7 +100,7 @@ const marks=p=>p.activities.filter(a=>a.dur===0 && a.kind!=='LOE');
 export async function coordinate(master,start,updates=[],opts={}){
   if(!start||!master.activities.length||master.activities.length>1200)throw Error('Use a dated network of 1 to 1,200 activities');
   const progress=async(name,text)=>{if(opts.cancel?.())throw Error('Cancelled');await opts.onStep?.({name,text});};
-  const original=solve(master),{project,changes}=consolidate(master,updates);
+  const original=solve(master),{project,changes}=consolidate(master,updates,start);
   await progress('Schedule editor',`${updates.length} submitted · ${changes.filter(r=>r.from!==r.days).length} duration changes`);
   const map=locations(project),initial=score(project,map),milestones=marks(project);
   const health=(p,c)=>dcmaCoreFindings(runHealth(p,c));

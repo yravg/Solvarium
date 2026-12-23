@@ -10,6 +10,7 @@ const appDir = join(dirname(fileURLToPath(import.meta.url)), '..');
 const long = process.argv.includes('--long');
 const limit = long ? '5m' : '45s';
 const base = process.env.UI_URL || 'http://127.0.0.1:33033';
+const grid = new URL('/demo#tab=data', base).href;
 const outDir = join(appDir, 'bombadil', 'out');
 const regressions = join(appDir, 'bombadil', 'regressions');
 mkdirSync(outDir, { recursive: true });
@@ -35,24 +36,26 @@ function bombadil(args) {
   return spawnSync('npx', ['bombadil', ...args], { cwd: appDir, encoding: 'utf8', stdio: 'inherit' });
 }
 
+const entry = spawnSync(process.execPath, ['scripts/test-property-entry.mjs'], { cwd: appDir, env: { ...process.env, UI_URL: base }, stdio: 'inherit' });
+if (entry.status !== 0) stop(1);
 let failed = 0;
 for (const name of readdirSync(regressions)) {
   if (!name.endsWith('.trace')) continue;
   console.log('reproduce ' + name);
-  const r = bombadil(['browser', 'test', '--headless', '--no-sandbox', '--reproduce', join(regressions, name), base, 'bombadil/specification.ts']);
+  const r = bombadil(['browser', 'test', '--headless', '--no-sandbox', '--reproduce', join(regressions, name), grid, 'bombadil/specification.ts']);
   if (r.status !== 0) failed++;
 }
 
 for (const name of readdirSync(join(appDir, 'bombadil', 'scripted'))) {
   if (!name.endsWith('.ts')) continue;
   console.log('scripted ' + name);
-  const r = bombadil(['browser', 'test', '--headless', '--no-sandbox', '--exit-on-violation', '--time-limit', '50s', '--output-path', join(outDir, name.replace(/\.ts$/, '.trace')), '--output-path-overwrite', base, 'bombadil/scripted/' + name]);
+  const r = bombadil(['browser', 'test', '--headless', '--no-sandbox', '--exit-on-violation', '--time-limit', '50s', '--output-path', join(outDir, name.replace(/\.ts$/, '.trace')), '--output-path-overwrite', grid, 'bombadil/scripted/' + name]);
   if (r.status !== 0) failed++;
 }
 
 const trace = join(outDir, 'last.trace');
-console.log('bombadil ' + limit + ' ' + base);
-const run = bombadil(['browser', 'test', '--headless', '--no-sandbox', '--exit-on-violation', '--time-limit', limit, '--output-path', trace, '--output-path-overwrite', base, 'bombadil/specification.ts']);
+console.log('bombadil ' + limit + ' ' + grid);
+const run = bombadil(['browser', 'test', '--headless', '--no-sandbox', '--exit-on-violation', '--time-limit', limit, '--output-path', trace, '--output-path-overwrite', grid, 'bombadil/specification.ts']);
 if (run.status !== 0) {
   failed++;
   try {
@@ -60,7 +63,7 @@ if (run.status !== 0) {
       const dest = join(regressions, 'fail-' + Date.now() + '.trace');
       copyFileSync(trace, dest);
       console.error('saved failing trace ' + dest);
-      console.error('reproduce: npx bombadil browser test --headless --no-sandbox --reproduce ' + dest + ' ' + base + ' bombadil/specification.ts');
+      console.error('reproduce: npx bombadil browser test --headless --no-sandbox --reproduce ' + dest + ' ' + grid + ' bombadil/specification.ts');
     }
   } catch (e) { console.error('no trace to save: ' + (e && e.message)); }
 }

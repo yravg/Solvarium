@@ -18,6 +18,12 @@ try{
  await panel.getByText(/Add submissions/).click();await button('Reset').click();const input=panel.locator('input[type=file]');const file=(name,body)=>({name,mimeType:'text/csv',buffer:Buffer.from('ID,Days,Contractor\n'+body)});
  const u=file('utils.csv','M030,20,Utilities'),c=file('civil.csv','S1E,11,Civil');
  await input.setInputFiles([u,file('bad.csv','M030,19,Other')]);await button('Review updates').click();await panel.getByRole('alert').getByText(/duplicate submission/).or(panel.getByRole('alert').filter({hasText:/duplicate submission/})).first().waitFor();assert.equal(await button('Save separate scenario').count(),0);
+ const link={...c,buffer:Buffer.from('ID,Days,Contractor,ActualStart,AddFS\nS1E,11,Civil,,M020')};
+ await input.setInputFiles([u,link]);await button('Review updates').click();await panel.getByText(/Add FS from M020/).waitFor();
+ assert.ok(await button('Save separate scenario').isDisabled());await panel.getByLabel(/I reviewed/).check();
+ const count=await p.evaluate(()=>{const a=window.__wsApp;a.project.activities[0].name+=' stale';return a.loadScenarios().length;});
+ await button('Save separate scenario').click();await panel.getByText(/Master changed/).waitFor();
+ assert.equal(await p.evaluate(()=>{const a=window.__wsApp;a.project.activities[0].name=a.project.activities[0].name.slice(0,-6);return a.loadScenarios().length;}),count);
  await input.setInputFiles([u,c]);await button('Review updates').click();await panel.getByText(/utils.csv \/ Utilities/).waitFor();await panel.getByText(/civil.csv \/ Civil/).waitFor();assert.equal(await panel.locator('tbody tr').count(),2);await shot('review');
  await button('Test new sequence').click();await button('Stop').click();assert.equal(await button('Save separate scenario').count(),0);
  await button('Test new sequence').click();await panel.getByText('12 → 1',{exact:true}).waitFor();assert.ok(await button('Save separate scenario').isDisabled());assert.ok(await panel.locator('.co-team strong').count()>=5);await shot('resolved');

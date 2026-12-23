@@ -27,6 +27,8 @@ const STEPS: Array<(document: Document, win: Window) => Promise<boolean>> = [
 
 const scriptStep = registerCustomAction("scriptStep", async (document, win) => {
   const w = win as Scripted;
+  const welcome = document.querySelector('[data-testid="planner-welcome-dismiss"]');
+  if (welcome instanceof HTMLButtonElement) { welcome.click(); return; }
   const k = w.__step || 0;
   if (k >= STEPS.length || !hostOf(win)) return;
   if (await STEPS[k](document, win)) w.__step = k + 1;

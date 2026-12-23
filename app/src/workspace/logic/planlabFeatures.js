@@ -124,7 +124,8 @@ export const FEATURES = [
   ex('crew-edits', 'agent', 'BLK-001', 'Crew edits from chat through the same Accept path', 'Ubah regu dari obrolan lewat jalur Terima yang sama', T('agent'), [A + 'agent.js', L + 'crews.js'], 'test:agent-crew'),
   pa('routine-triggers', 'agent', 'ENG-004', 'Start a stage by button, chat or an event', 'Mulai tahap lewat tombol, obrolan atau peristiwa', W('F86'), [L + 'routines.js', 'src/analysis/progress/pulls.js'],
     'Buttons and chat start every stage; no host fires email-in, schedule-update or cadence triggers.', 'Tombol dan obrolan memulai semua tahap; belum ada host yang memicu email masuk, pembaruan jadwal atau jadwal berkala.'),
-  mi('reply-crosscheck', 'agent', 'G6.2', 'Cross-check numbers in a model reply against the engine', 'Periksa silang angka dalam jawaban model terhadap mesin', 'M', 2, 'A model can state a date in prose that the engine never produced; buyers ask how that is caught.', 'Model bisa menyebut tanggal dalam teks yang tidak pernah dihasilkan mesin; pembeli bertanya bagaimana itu ditangkap.'),
+  pa('reply-crosscheck', 'agent', 'G6.2', 'Cross-check numbers in a model reply against the engine', 'Periksa silang angka dalam jawaban model terhadap mesin', T('agent'), [A + 'checkReply.js', 'src/state/agentChatTurns.js', 'scripts/test-check-reply-ui.mjs'],
+    'Standard Skedy prose checks explicit CPM finish, count and activity metrics. Free-form quantities and other model paths are not fully covered.', 'Skedy memeriksa tanggal selesai CPM, jumlah dan metrik aktivitas tertentu. Angka bebas dan jalur model lain belum sepenuhnya tercakup.'),
   mi('chat-edit-pools', 'agent', 'G1.3', 'Chat edits for skill pools, teams and periods', 'Ubah kumpulan keahlian, tim dan periode lewat obrolan', 'M', 1, 'Crew edits work from chat; pools, teams and resource periods still need the window.', 'Ubah regu sudah bisa lewat obrolan; kumpulan keahlian, tim dan periode sumber daya masih lewat jendela.'),
 
   // ---- scenarios, what-ifs, comparison
@@ -262,7 +263,8 @@ export const FEATURES = [
   ex('anytime-cancel', 'engine', 'NFR-005', 'Optimisation is anytime; cancel returns the best so far', 'Optimasi bersifat kapan saja; batal mengembalikan yang terbaik', T('gantt'), [L + 'optAsync.js', L + 'engineJob.js']),
   pa('ui-never-blocks', 'engine', 'NFR-003', 'The page never blocks during CPM, optimisation or QSRA', 'Halaman tidak pernah macet saat CPM, optimasi atau QSRA', T('gantt'), [L + 'offPage.js', L + 'offPageJobs.js'],
     'Level, Optimise, Monte Carlo and Drag leave the page from 2,000 activities; Spider levelling and domain variants still run on it.', 'Level, Optimasi, Monte Carlo dan Drag keluar dari halaman mulai 2.000 aktivitas; perataan Spider dan varian domain masih berjalan di halaman.', 'test:pl6-worker'),
-  mi('load-test', 'engine', 'G9.2', 'Measured multi-user load test', 'Uji beban multi-pengguna terukur', 'M', 2, 'Buyers ask how many people can edit at once; there is no measured answer.', 'Pembeli bertanya berapa orang dapat menyunting sekaligus; belum ada jawaban terukur.'),
+  pa('load-test', 'engine', 'G9.2', 'Measured multi-user load test', 'Uji beban multi-pengguna terukur', W('F212'), ['scripts/test-portfolio-load.mjs', '../docs/qa/portfolio-load.md'],
+    'Separate local test: eight users, two tenants and 2,000 project records. Not production capacity or simultaneous edits to one schedule.', 'Uji lokal terpisah: delapan pengguna, dua organisasi dan 2.000 data proyek. Bukan kapasitas produksi atau penyuntingan serentak satu jadwal.'),
   mi('server-portfolio', 'engine', 'G9.2', 'Server-side portfolio roll-up across thousands of projects', 'Rangkuman portofolio di server untuk ribuan proyek', 'L', 2, 'The portfolio reads member projects in the browser; a large estate needs the roll-up on the server.', 'Portofolio membaca proyek anggota di peramban; kumpulan besar butuh rangkuman di server.'),
 
   // ---- security and operations

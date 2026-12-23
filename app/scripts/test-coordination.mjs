@@ -21,3 +21,12 @@ for(const k of ['road','datacentre','harbour','hospital','offshore','tower','ref
  const r=await coordinate(sample,sample.startDate||start,[],{resolve:true});assert.ok(r.trials<=96);assert.ok(r.after.length<=r.before.length);assert.ok(r.milestones.every(m=>m.dates[2]<=m.dates[1]));assert.equal(JSON.stringify(sample),before);
  console.log(k,r.rows.length,r.before.length,r.after.length,r.links.length,r.ends[2]);
 }
+const dated={...p,dataDate:30},stamp=JSON.stringify(dated);
+const update=(line,name='changes.csv')=>parseUpdates('ID,Days,Contractor,ActualStart,AddFS\n'+line,name);
+const started=update('M030,7,Utility,2024-07-25,','utility.csv'),added=update('S1E,11,Civil,,M020','civil.csv');
+const merged=await coordinate(dated,start,[...started,...added]);
+const task=id=>merged.project.activities.find(x=>x.id===id);
+assert.equal(task('M030').actStart,10);assert.equal(task('M030').remain,7);assert.equal(task('M030').dur,10);
+assert.deepEqual(task('S1E').preds.at(-1),{id:'M020',type:'FS',lag:0});
+for(const line of ['M030,7,x,2024-07-32,','M030,7,x,2024-09-01,','M030,7,x,2024-07-25,M020','M030,7,x,,M030','M030,7,x,,M020','M030,7,x,,missing','M020,7,x,,M030'])assert.throws(()=>consolidate(dated,update(line),start),line);
+assert.throws(()=>consolidate(active,started,start));assert.equal(JSON.stringify(dated),stamp);

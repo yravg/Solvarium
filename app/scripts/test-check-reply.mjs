@@ -1,0 +1,11 @@
+import assert from 'node:assert/strict';
+import {checkReply} from '../src/agent/checkReply.js';
+import {solveCPM} from '../src/engine/engine.js';
+import {buildSample} from '../src/projects/samples.js';
+import {finish} from '../src/projects/demoRisk.js';
+const p=buildSample('road',{enrich:true}),c=solveCPM(p),start='2024-07-15';
+const good=`CPM finish day ${c.makespan}. Project finishes on ${finish(start,c.makespan)}.`;
+for(const s of [good,`M030 ES ${c.ES.M030}; M030 EF ${c.EF.M030}; M030 TF ${c.TF.M030}`,`${p.activities.length} activities`,'M030 duration 10 wd','Open F218','Review the roof'])assert.equal(checkReply(s,p,c,start),null,s);
+for(const s of [good+' Cost 10',good+'\nM030 duration 11 wd','M030 ES '+c.EF.M030,'X123 TF 0','Project finishes on 2030-02-31','CPM finish day -1','M030 ES 1.99','Finish ０１/１２/９９','Float ١٥','Project finish day '+(c.makespan+1)])assert.match(checkReply(s,p,c,start),/could not verify/,s);
+for(const stale of [null,{...c,ok:false},{...c,head:'minutes'}])assert.ok(checkReply(good,p,stale,start));
+console.log('PASS real CPM, activity binding, mixed claims, unsupported profiles and dates');
