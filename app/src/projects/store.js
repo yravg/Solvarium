@@ -352,7 +352,7 @@ export function createStore({ E, storage, fetchText, plan = null, clock = () => 
             chartName: 'FPSO Atlantico Sul — Modules M01..M10 & Commissioning Systems (Time x Location)',
             epsPath: ['Solvarium Enterprise Portfolio', 'Offshore Deepwater EPCIC', 'FPSO Atlantico Sul'],
           });
-          const cu = addCutoff(db, p, { label: u.label, cutoff_date: u.cutoff_date, ver: u.ver }, uProj, uProj.startDate || startDate);
+          const cu = addCutoff(db, p, { label: u.label, cutoff_date: entry.key === 'demo-fpso' && uProj.startDate && Number.isFinite(uProj.dataDate) ? addDays(uProj.startDate, uProj.dataDate) : u.cutoff_date, ver: u.ver }, uProj, uProj.startDate || startDate);
           loadedVersions.push({ cutoff: cu, project: uProj, startDate: uProj.startDate || startDate });
         }
       }

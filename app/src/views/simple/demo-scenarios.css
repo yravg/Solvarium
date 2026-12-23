@@ -1,0 +1,21 @@
+.smw-main:has(> .sk-board) { position: relative; }
+.smw-main:has(> .sk-board) > :not(.sk-board) { display: none; }
+.sk-board { padding: 18px; overflow: auto; min-height: 0; color: var(--text); line-height: 1.5; }
+.sk-board header { display:flex; justify-content:space-between; gap:8px; align-items:center; }
+.sk-board h2, .sk-board h3 { margin: 12px 0 4px; }
+.sk-grid { display:grid; grid-template-columns:repeat(auto-fit,minmax(min(210px,100%),1fr)); gap:12px; }
+.sk-grid article { padding:14px; background:var(--card); border:1px solid var(--line); border-radius:var(--radius-m); }
+.sk-board progress { accent-color:var(--accent); max-width:100%; height:10px; }
+.sk-scroll { overflow:auto; }
+.sk-board table { width:100%; text-align:left; white-space:nowrap; border-collapse:collapse; }
+.sk-board th,.sk-board td { padding:6px; border-bottom:1px solid var(--line); }
+.sk-board td progress { width:72px; }
+.sk-echo { padding:8px; overflow:auto; max-height:90px; overflow-wrap:anywhere; background:var(--surface); }
+.sk-board caption { text-align:left; font-weight:600; padding:6px; }
+.sk-reading { display:flex; align-items:center; gap:6px; font-variant-numeric:tabular-nums; }
+.sk-reading progress { flex:1; min-width:24px; }
+.sk-board details { margin-top:14px; }
+.sk-board summary { font-weight:600; cursor:pointer; }
+.sk-grid article:first-child { border-color:var(--accent); }
+.sk-grid article h2 { font-variant-numeric:tabular-nums; }
+.sk-grid article > progress { width:100%; }

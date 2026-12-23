@@ -197,7 +197,7 @@ export function scoreBroad(c, got) {
 /** Rule-path answer for a broad case: generative kinds go through Agent.resolveWhatIf when the agent exports it. */
 export function broadRulesAnswer(project, c) {
   if (isGenerative(c)) {
-    const fn = Agent.resolveWhatIf;
+    const fn = Reflect.get(Agent, 'resolveWhatIf');
     if (typeof fn !== 'function') return null;
     const r = fn(project, c.q);
     return r && r.kind && r.kind !== 'unknown' ? r : null;

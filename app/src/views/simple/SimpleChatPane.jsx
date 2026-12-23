@@ -9,6 +9,8 @@ const icons = {
   mic: 'M9 6a3 3 0 0 1 6 0v5a3 3 0 0 1-6 0z M5 10v1a7 7 0 0 0 14 0v-1 M12 18v3',
   send: 'M12 20V4M5 11l7-7 7 7', stop: 'M6 6h12v12H6z', check: 'M4 12l5 5L20 6', open: 'M6 18L18 6M7 6h11v11',
 };
+import { scenarioLabels } from './simpleLabels.js';
+const DemoScenarios = React.lazy(() => import('./DemoScenarios.jsx'));
 const Icon = ({ name }) => <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d={icons[name]} /></svg>;
 
 const fmtSignedVal = (n, suffix = '') => {
@@ -60,6 +62,7 @@ export default function SimpleChatPane({
   React.useEffect(() => () => { const r = speech.current; speech.current = null; r?.abort(); }, [collapsed]);
   const close = () => { setMenu(''); box.current?.focus(); };
   const toggle = key => { setError(''); setFilter(''); setMenu(menu === key ? '' : key); };
+  const [request, setRequest] = useState(null);
   const dictate = () => {
     if (speech.current) { speech.current.stop(); return; }
     setError(''); close();
@@ -96,7 +99,13 @@ export default function SimpleChatPane({
     );
   }
 
-  const submit = async () => {
+  const submit = () => {
+    const q = input.trim();
+    if (locked || !q) return;
+    if (!/^(?:\/scenarios?\b|(?:compare|show|seed|create|run|generate|test|build)\b.*\b(?:scenarios?|alternatives|probability trends?|monte carlo)\b)/i.test(q)) return normalSubmit();
+    close(); setRequest({ q, project:app.project }); setInput('');
+  };
+  const normalSubmit = async () => {
     const q = input.trim();
     if (!q || locked) return;
     close(); setPending(true); setError('');
@@ -258,6 +267,8 @@ export default function SimpleChatPane({
               <button type="button" className="smw-submit" aria-label={L.send} title={L.send} data-testid="smw-chat-send" disabled={locked || !input.trim()} onClick={submit}><Icon name="send" /></button>}
           </div>
         </div>
+        <button type="button" className="smw-btn sm" disabled={locked} data-testid="scenario-prompt" onClick={()=>{ setInput('Compare scenarios: 5 days delay vs 3 days recovery'); box.current?.focus(); }}>{scenarioLabels.compare}</button>
+        {request && request.project===app.project && <React.Suspense fallback={null}><DemoScenarios app={app} request={request} anchor={foot} close={()=>setRequest(null)} ask={q=>setRequest({q,project:app.project})} /></React.Suspense>}
       </aside>
       <div className="smw-splitter" data-testid="smw-chat-splitter" data-feature="SMW34" onMouseDown={onResizeStart} title={L.resizeTip} />
     </>

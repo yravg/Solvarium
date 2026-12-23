@@ -273,7 +273,7 @@ function readArchive(project, startIso) {
     if (t == null) { bad++; continue; }
     const cs = p.rows.map(f => (f && +f.actualCost) || 0);
     rows += cs.filter(c => c > 0).length;
-    if (t >= 0) per.push({ t, c: cs.reduce((s, c) => s + c, 0) });
+    per.push({ t: Math.max(0, t), c: cs.reduce((s, c) => s + c, 0) });
   }
   per.sort((x, y) => x.t - y.t);
   return { per, bad, rows };

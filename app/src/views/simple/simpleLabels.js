@@ -307,3 +307,32 @@ export const L = {
   skedyCadenceHead: 'Planner Cadences (Daily · Weekly · Monthly)',
   whatsNewBtn: "What's New",
 };
+
+export const scenarioLabels = {
+  series: 'Series',
+  samples: ' Monte Carlo samples · Planned duration (days) · P50 ',
+  "board": "Scenario comparison",
+  "heading": "Skedy / Scenario comparison",
+  "back": "Back to work area",
+  "check": "Checking cutoffs and running simulations…",
+  "complete": " complete · Actual cost: ",
+  "baseline": " (first available CPM finish)",
+  "chance": " · on time",
+  "noForecast": "No forecast available",
+  "fork": "Save as scenario",
+  "closed": "No remaining work to vary. Open an earlier update to test alternatives.",
+  "review": "Suggested review · ",
+  "experimental": " · Experimental policy",
+  "stress": "Test +10 / −5 working days",
+  "exportRun": "Export run JSON",
+  "history": "Success probability by schedule data date",
+  "missing": "Unavailable: ",
+  "echo": "Skedy · See comparison in the main pane",
+  "running": "Running local comparison…",
+  "compare": "Compare scenarios",
+  "source": "Source evidence · Spider",
+  "trends": "Native success probability trends",
+  "open": "Open update",
+  "date": "Data date",
+  "target": " · Target: "
+};

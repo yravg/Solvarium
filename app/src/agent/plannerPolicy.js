@@ -1,0 +1,24 @@
+import policy from './plannerWeights.json' with { type: 'json' };
+
+export function nextReview(project, plan, probability, costMissing) {
+  const acts = project.activities, n = Math.max(1, acts.length);
+  const open = Math.max(0, acts.filter(a => !a.preds?.length).length - 1);
+  const stale = acts.filter(a => a.status !== 'Complete' && a.status !== 'Active' && plan.S[a.id] < project.dataDate).length;
+  const pressure = new Map();
+  for (const a of acts) if (a.status !== 'Complete') for (const [id, qty] of Object.entries(a.req || {})) {
+    const events = pressure.get(id) || [];
+    events.push([plan.S[a.id], qty], [plan.F[a.id], -qty]); pressure.set(id, events);
+  }
+  let excess = 0;
+  for (const r of project.resources || []) {
+    let sum = 0;
+    for (const [,qty] of (pressure.get(r.id) || []).sort((a,b)=>a[0]-b[0] || a[1]-b[1])) {
+      sum += Number(qty); excess = Math.max(excess, (sum-r.cap)/Math.max(1,r.cap));
+    }
+  }
+  const x = [open*10/n, stale*10/n, excess, probability == null ? 0 : 1-probability, costMissing ? .8 : 0].map(v=>Math.min(1,v));
+  x.push(1, Math.max(...x));
+  const scores = policy.weights.map(w=>w.reduce((s,v,i)=>s+v*x[i],0));
+  const i = scores.indexOf(Math.max(...scores));
+  return { action:policy.actions[i], reason:[`${open} extra open starts`,`${stale} unstarted activities before cutoff`,`${Math.round(excess*100)}% peak excess on CPM spans`, 'Check low finish confidence against the target', 'Progress recorded without archived cost', 'Summarise risks, owners and next decisions'][i] };
+}

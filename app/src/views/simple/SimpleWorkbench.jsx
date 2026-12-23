@@ -52,6 +52,12 @@ const TAB_LABELS = {
   new: 'New tab',
 };
 
+import SprjLogin from '../SprjLogin.jsx';
+function SimpleImportLogin({v}) {
+  const [needed, setNeeded] = useState(false);
+  React.useLayoutEffect(() => { setNeeded(!document.querySelector('[data-testid="sprj-login"]')); }, []);
+  return needed ? <SprjLogin p={v.sprjLogin} onLogin={v.onSprjLogin} onCancel={v.onSprjLoginCancel} /> : null;
+}
 const SNAPS_KEY = 'solvarium.smw.snaps.v1:all';
 
 function loadSnapshots(projKey) {
@@ -705,6 +711,7 @@ export default function SimpleWorkbench({ app, v, pv }) {
         onOpenHome={() => { setShowNewTab(false); setShowHome(true); }}
       />
 
+      {v.sprjLogin && <SimpleImportLogin v={v} />}
       {toast ? <div className="smw-banner" data-testid="smw-toast">{toast}</div> : null}
       {undoBanner ? (
         <div className="smw-banner" data-testid="smw-undo-banner">

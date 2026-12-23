@@ -69,6 +69,10 @@ function members(sp, contKey, groupCols, groups) {
 
 export function spiderModelExt(sp, project) {
   const ext = {}, warnings = [], imported = [], used = new Set();
+  if (rowsOf(sp,'monteCarlo').length || Array.isArray(sp._sprj?.trends)) {
+    const samples = rowsOf(sp,'monteCarlo').filter(r=>r.DurPlanD!=null && r.DurPlanD!=='').map(r=>Number(r.DurPlanD)).filter(Number.isFinite).sort((a,b)=>a-b);
+    ext.spiderRiskHistory = { trends:Array.isArray(sp._sprj?.trends) ? sp._sprj.trends.filter(r=>typeof r?.code==='string' && Array.isArray(r.points) && r.points.every(p=>typeof p?.date==='string' && Number.isFinite(p.value))) : [], trials:samples.length, p50:samples[Math.ceil(samples.length*.5)-1], p80:samples[Math.ceil(samples.length*.8)-1] };
+  }
   const present = (k) => rowsOf(sp, k).length > 0;
   const mark = (...ks) => { for (const k of ks) if (present(k)) used.add(k); };
   const acts = new Set((project.activities || []).map(a => String(a.id)));
