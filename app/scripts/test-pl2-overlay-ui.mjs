@@ -10,6 +10,7 @@ const tid = (id) => '[data-testid="' + id + '"]';
 const browser = await chromium.launch();
 const ctx = await browser.newContext({ viewport: { width: 1500, height: 1000 } });
 const pg = await ctx.newPage();
+await pg.addInitScript(() => localStorage.setItem("solv.plannerOnboarding.v1", JSON.stringify({welcomeDismissed:true,checklistOpen:false,checklistMinimized:true})));
 const errors = [];
 pg.on('pageerror', e => errors.push(e.stack || e.message));
 pg.setDefaultTimeout(20000);
@@ -33,6 +34,8 @@ try {
     return { top: box.scrollTop, left: box.scrollLeft, w: svg.getAttribute('width'), h: svg.getAttribute('height'), same: box.__mark === 1,
       bars: [...box.querySelectorAll('[data-tl-bar]')].map(g => g.getAttribute('data-tl-bar') + ':' + [...g.querySelectorAll('rect')].map(r => r.getAttribute('y') + '/' + r.getAttribute('height')).join(',')).join(' ') };
   });
+  const pane=async k=>{const b=pg.getByTestId('f76-pane-btn-'+k);if(await b.isVisible())await b.click();};
+  await pane('tl');
   const h0 = (await geo()).h;
   await pg.click(tid('f76-tl-in'));
   await pg.waitForFunction((h) => document.querySelector('[data-testid="f76-tl-box"] svg').getAttribute('height') !== h, h0);
@@ -52,6 +55,7 @@ try {
 
   // ---- REC-021: hover links dot and card both ways; a click on the dot selects the recommendation
   // a recommendation whose dot is not under another one (two candidates with the same days and cost share a point)
+  await pane('recs');
   await pg.locator(tid('f76-chart')).scrollIntoViewIfNeeded();
   const recId = await pg.evaluate(() => { const st = window.__wsApp.project.ext.F76, a = st.alerts[st.alerts.length - 1];
     return a.recs.filter(r => r.status === 'ready').map(r => r.id).find(id => { const d = document.querySelector('[data-testid="f76-dot-' + id + '"]'), b = d.getBoundingClientRect(); return document.elementFromPoint(b.x + b.width / 2, b.y + b.height / 2) === d; }); });
@@ -72,6 +76,7 @@ try {
   ok(await outlined() && await dot.getAttribute('r') === '8' && await pg.locator(tid('f76-ov-recommendation')).isEnabled(), 'REC-021 / TLC-030 clicking the dot selects that recommendation: card and dot stay marked, Recommendation is enabled');
 
   // ---- TLC-030 / 031: the selected recommendation on the timeline, still the same view
+  await pane('tl');
   const g3 = await pick('recommendation');
   const days = await pg.evaluate((id) => { const st = window.__wsApp.project.ext.F76; return Math.round(st.alerts[st.alerts.length - 1].recs.find(r => r.id === id).metrics.days); }, recId);
   ok(g3.same && g3.top === 140 && g3.h === g1.h && new RegExp('Recommendation · ' + days + ' days').test(await pg.locator(tid('f76-tl-note')).innerText()), 'TLC-031 Recommendation drawn in the same view; its days equal the card (' + days + ')', await pg.locator(tid('f76-tl-note')).innerText());
@@ -79,6 +84,7 @@ try {
   ok(g4.bars === g1.bars && g4.top === 140, 'TLC-031 back to Baseline: the first blocks again, scroll kept');
 
   // ---- REC-031: Open in new tab = the scenario in a second browser tab, this tab keeps the live schedule
+  await pane('recs');
   const candId = await cardOf.getAttribute('data-testid').then(x => x.slice(8));
   await pg.click(tid('f76-menu-' + candId));
   ok((await pg.locator(tid('f76-menu-list-' + candId) + ' [role="menuitem"]').allInnerTexts()).join('|') === 'Open|Open in new tab|Compare|Accept…|Copy as scenario', 'REC-031 the menu: Open, Open in new tab, Compare, Accept…, Copy as scenario', (await pg.locator(tid('f76-menu-list-' + candId) + ' [role="menuitem"]').allInnerTexts()).join('|'));
@@ -91,8 +97,8 @@ try {
   await tab2.close();
 
   // ---- ALR-019: the open alert count on the left rail of the app (Risk slot), gone when the alert is dismissed
-  await pg.goto(BASE); await pg.waitForSelector(tid('ws-status'), { timeout: 30000 });
-  await pg.click(tid('switcher')); await pg.click(tid('switch-construction')); await pg.waitForTimeout(500);
+  await pg.goto(BASE + '/demo'); await pg.waitForSelector(tid('ws-status'), { timeout: 30000 });
+  await pg.evaluate(()=>window.__wsApp.initDataset('construction',false)); await pg.waitForTimeout(500);
   const skip = pg.locator('button:text-is("Skip onboarding")');
   if (await skip.count()) await skip.first().click().catch(() => {});
   if (!(await pg.locator(tid('ws-rail-cat-risk')).count())) await pg.click(tid('ws-rail-all'));

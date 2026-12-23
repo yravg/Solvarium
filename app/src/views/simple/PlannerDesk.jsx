@@ -3,11 +3,13 @@ import { createPortal } from 'react-dom';
 import { text as T, paths, flows, inbox } from './plannerDesk.js';
 import './planner-desk.css';
 
+const Coordination=React.lazy(()=>import('./Coordination.jsx'));
 const Comparison = React.lazy(()=>import('./DemoScenarios.jsx'));
 function Icon({name}) {
   return <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinejoin="round" strokeLinecap="round" aria-hidden="true"><path d={paths[name]}/></svg>;
 }
 export default function PlannerDesk({api,app,scope,active,openKind,picker,hideAi,hideRep,hideRes,health,msgs,busy,chatCollapsed,setChatCollapsed,play}) {
+  const [intent,route]=useState(null);
   const mount=useRef(null), [host,setHost]=useState(null), [panel,show]=useState(''), [request,ask]=useState(null);
   const [seen,mark]=useState([]), [reviewed,filter]=useState(false);
   const project=app.project;
@@ -23,6 +25,7 @@ export default function PlannerDesk({api,app,scope,active,openKind,picker,hideAi
     if(key!=='chat' && window.matchMedia('(max-width:768px)').matches)setChatCollapsed(true);
     if(key==='chat'){setChatCollapsed(false);show('');return;}
     if(key==='work'){show('');return;}
+    if(key==='coord'){route({q:q||''});show('coord');return;}
     if(key==='canvas'||key==='compare') {
       if(q || !request || request.project!==project) ask({q:q || T.prompt,project});
       show(key);return;
@@ -34,7 +37,7 @@ export default function PlannerDesk({api,app,scope,active,openKind,picker,hideAi
   const main=host?.querySelector('.smw-main');
   if(!main) return <span hidden ref={mount}/>;
   const queue=inbox(project,health,hideAi?[]:msgs), pending=queue.filter(r=>!seen.includes(r.id));
-  const keys=['work','inbox','workflows','canvas','compare','gantt',...(hideRep?[]:['reports'])];
+  const keys=['work','inbox','workflows','coord','canvas','compare','gantt',...(hideRep?[]:['reports'])];
   const selected=panel || (['gantt','reports'].includes(active)?active:'work');
   const nav=(key,rail)=> <button type="button" key={key} data-testid={'desk-'+(rail?'rail-':'tab-')+key} aria-current={selected===key?'page':undefined} onClick={()=>open(key)}>
     {rail && <Icon name={key}/>}<span>{T[key]}</span>{key==='inbox' && pending.length>0 && <small>{pending.length}</small>}
@@ -52,7 +55,8 @@ export default function PlannerDesk({api,app,scope,active,openKind,picker,hideAi
     {createPortal(<><nav className="pd-tabs" aria-label={T.tabs}>{keys.map(k=>nav(k,false))}</nav>
       {panel && <div className="pd-content" data-testid={'desk-view-'+panel}>
         {comparing && request?.project===project && <React.Suspense fallback={<p>{T.compare}</p>}><Comparison app={app} request={request} scope={scope} canvas={panel==='canvas'} toggle={()=>open('compare')} close={()=>show('')} ask={q=>open(panel,q)}/></React.Suspense>}
-        {!comparing && <section className="pd-page">
+        {panel==='coord' && <React.Suspense fallback={<p>{T.coord}</p>}><Coordination app={app} intent={intent} close={()=>show('')}/></React.Suspense>}
+        {!comparing && panel!=='coord' && <section className="pd-page">
           <header><h2>{T[panel]}</h2><button className="smw-btn" onClick={()=>show('')}>{T.back}</button></header>
           <p>{project?.name}</p>
           {panel==='inbox'? <>

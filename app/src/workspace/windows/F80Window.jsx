@@ -3,6 +3,7 @@
 // from. Review edits = changeSet(base, scenario) grouped by activity with a per-item accept (merge into the parent) and undo (inside the scenario).
 // Pure logic: workspace/logic/scenarioOps.js, derived.js, viewState.js, finishShift.js. The schedule is written only through api.commit.
 import React from 'react';
+import PairTimeline from './PairTimeline.jsx';
 import { tr } from '../../i18n/index.js';
 import { useAppRev, showInGantt, Btn, Chip, Sec, Tabs } from './c04kit.jsx';
 import { scenarioMeta, changeSet, groupByActivity, applyItems, compareRows, planEngine, keyDates, scenarioBook } from '../logic/scenarioOps.js';
@@ -405,6 +406,7 @@ export default function F80Window({ api }) {
             })() : null}
             {two ? (
               <Sec title={t('ws.pls.two_title', { a: pair[0].name, b: pair[1].name })}>
+                <PairTimeline key={JSON.stringify(pair.map(s=>s.id))} pair={pair} plans={r2} start={app.state.startDate}/>
                 <table className="c4-tbl" data-testid="f80-two-kpi">
                   <thead><tr><th>{t('ws.pls.eval_item')}</th><th>{pair[0].name}</th><th>{pair[1].name}</th><th>{t('ws.pls.eval_change')}</th></tr></thead>
                   <tbody>{two.kpi.map(k => <tr key={k.key} data-testid={'f80-two-' + k.key}><td>{t('ws.pls.kpi_' + k.key)}</td><td>{k.a == null ? '—' : Math.round(k.a * 100) / 100}</td><td>{k.b == null ? '—' : Math.round(k.b * 100) / 100}</td><td>{sgn(k.delta)}</td></tr>)}</tbody>

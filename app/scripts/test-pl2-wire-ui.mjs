@@ -11,6 +11,7 @@ const errors = [];
 const ctx = await browser.newContext({ viewport: { width: 1500, height: 1000 } });
 await ctx.addInitScript(() => { try { localStorage.setItem('schedmate.onboarding.local', JSON.stringify({ done: {}, demo: false, skipped: true, finishedAt: null })); } catch { /* none */ } });
 const pg = await ctx.newPage();
+await pg.addInitScript(() => localStorage.setItem("solv.plannerOnboarding.v1", JSON.stringify({welcomeDismissed:true,checklistOpen:false,checklistMinimized:true})));
 pg.on('pageerror', e => errors.push(e.message));
 pg.on('console', m => { if (m.type() === 'error' && !/ERR_CERT|Failed to load resource|favicon/i.test(m.text())) errors.push(m.text().slice(0, 200)); });
 const open = async (f, sel) => { await pg.goto(BASE + '/ws-harness.html?f=' + f); await pg.waitForSelector(sel, { timeout: 30000 }); await pg.waitForTimeout(500); };
@@ -35,6 +36,14 @@ ok((await pg.$$('[data-testid=f80-list] tbody tr')).length === 2, 'the scenarios
 console.log('CMP-001 compare any two schedules in F80');
 await click('[data-testid=f80-cmp-' + sc[0].id + ']'); await click('[data-testid=f80-cmp-' + sc[1].id + ']');
 await pg.waitForSelector('[data-testid=f80-two-kpi]', { timeout: 10000 });
+const overlay=pg.getByTestId('pair-timeline');await overlay.locator('summary').click();
+const visibleRows=await overlay.locator('tbody tr').count();
+ok(visibleRows===30 && await overlay.locator('[data-kind=milestone]').count()>=4,'two scenario paths with milestone diamonds');
+const geometry=await overlay.locator('tbody tr').evaluateAll(rows=>rows.map(row=>Array.from(row.querySelectorAll('[data-kind=task]'),b=>b.style.left+'/'+b.style.width)));
+ok(geometry.some(([a,b])=>a&&b&&a!==b),'scenario geometry differs on the same axis');
+await overlay.getByRole('checkbox').check();ok(await overlay.locator('tbody tr').count()>0 && await overlay.locator('tbody tr').count()<visibleRows,'changed-only overlay');
+if(process.env.SHOTS_DIR) await overlay.screenshot({path:process.env.SHOTS_DIR+'/scenario-pair.png'});
+await overlay.locator('summary').click();
 const kpi = await pg.evaluate(() => [...document.querySelectorAll('[data-testid=f80-two-kpi] tbody tr')].map(tr => [...tr.children].map(td => td.textContent)));
 ok(kpi.length === 3 && /Finish/.test(kpi[0][0]) && /Cost/.test(kpi[1][0]) && /Effort/.test(kpi[2][0]), 'CMP-001: KPI diff shows finish, cost and effort');
 ok(/^\+\d/.test(kpi[0][3]) && /^\+\d/.test(kpi[2][3]) && Number(kpi[2][2]) > Number(kpi[2][1]), 'the 40% scenario is later and takes more effort than the 10% one (' + kpi[0][3] + ' days, ' + kpi[2][3] + ' resource-days)');
@@ -88,6 +97,7 @@ const svg = tl.skillRun ? await pg.evaluate((md) => { const m = /\(data:image\/s
 ok(svg.startsWith('<svg') && svg.includes(charts[0].name), 'TLC-010: the report of the reply embeds the chart as SVG');
 
 console.log('SCN-002 scenario switcher in the breadcrumb');
+await pg.evaluate(()=>window.__wsApp.setState({tab:"gantt"}));
 await pg.waitForSelector('[data-testid=wq-bc-scenario]', { timeout: 10000 });
 await click('[data-testid=wq-bc-scenario]'); await pg.waitForSelector('[data-testid=wq-cm]');
 ok((await pg.$$('[data-testid=wq-cm] [role=menuitem]')).length === 3 && (await text('[data-testid=wq-cm-title]')) === 'Schedule', 'SCN-002: the breadcrumb lists the scenarios in the schedule menu');

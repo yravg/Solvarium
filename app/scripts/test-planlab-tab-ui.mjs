@@ -22,6 +22,7 @@ const ctx = await browser.newContext({ viewport: { width: 1280, height: 900 } })
 await ctx.addInitScript(() => { try { localStorage.setItem('schedmate.onboarding.local', JSON.stringify({ done: {}, demo: false, skipped: true, finishedAt: null })); } catch { /* none */ } });
 await ctx.route('**/api/auth/me', r => r.fulfill({ status: 404, body: '' }));
 const pg = await ctx.newPage();
+await pg.addInitScript(() => localStorage.setItem("solv.plannerOnboarding.v1", JSON.stringify({welcomeDismissed:true,checklistOpen:false,checklistMinimized:true})));
 await pg.addLocatorHandler(pg.locator('[data-testid="login-gate"]'), () => pg.click('[data-testid="login-submit"]'));   // E-05: the Spider import lists an Admin user, the gate asks again on every project switch
 const errors = [];
 pg.on('pageerror', e => errors.push(e.message));

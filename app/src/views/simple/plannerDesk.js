@@ -2,7 +2,7 @@ import { OPEN } from '../../alerts/store.js';
 import { current, nextStep } from '../../analysis/review/workflow.js';
 
 export const text = {
-  work:'Work area', inbox:'Inbox', workflows:'Workflows', canvas:'Canvas', compare:'Scenarios', gantt:'Gantt', reports:'Reports',
+  coord:'Coordinate', work:'Work area', inbox:'Inbox', workflows:'Workflows', canvas:'Canvas', compare:'Scenarios', gantt:'Gantt', reports:'Reports',
   rail:'Planner navigation', tabs:'Planner tabs', actions:'Open items', reviewed:'Reviewed', mark:'Mark reviewed', restore:'Reopen',
   none:'No items in this view.', prompt:'Compare scenarios: 5 days delay vs 3 days recovery', summary:'Local comparison in the main pane',
   review:'Review', chat:'Chat', run:'Run in chat', launch:'Open', fit:'Fit', note:'Add note', remove:'Remove note', label:'Decision note',
@@ -13,6 +13,7 @@ export const text = {
   explanation:'Reviewed hides an item here only. It does not close an issue or approve a change.',
 };
 export const paths = {
+  coord:'M3 3v18h18M6 15l5-6 4 3 6-8M6 7l5 6 5 3 5-4',
   inbox:'M3 13 7 4h10l4 9v7H3z M3 13h5l2 3h4l2-3h5',
   workflows:'M3 3h7v6H3z M14 15h7v6h-7z M6 9v9h8 M17 3v7m-3-3 3 3 3-3',
   canvas:'M3 4h8v7H3z M15 3h6v11h-6z M5 15h6v6H5z M15 18h6',
@@ -21,6 +22,7 @@ export const paths = {
   work:'M3 4h18v16H3z M3 9h18 M9 9v11',chat:'M3 4h18v13H9l-5 4v-4H3z M8 9h8m-8 4h5',
 };
 export const flows = [
+  ['coord','Coordinate contractors','Check submissions, map work by location and test alternatives for shared work fronts.'],
   ['checks','Check schedule logic','Review missing links, constraints and float before updating.'],
   ['progress','Update progress','Record this period’s work and check the data date.'],
   ['res','Review crew demand','Find resource conflicts before committing a recovery plan.'],
@@ -46,3 +48,4 @@ export function inbox(project,health,msgs) {
 }
 
 export const reviewLabels={pending:'Skedy · Calculating',done:'Skedy · Run complete',failed:'Skedy · Run stopped',heading:'Milestone impact',only:'Changed only',full:'Open full Gantt',name:'Milestone',tf:'Total float (wd)',days:'Movement in calendar days vs current CPM',empty:'No milestone dates move.',moved:'moved'};
+export const coordText={planner:'Planner',flex:'Allow dates to move',fixed:'Protect dates',compare:'Compare both sequences',diff:'calendar days vs submission',team:'Specialist results',fit:'Expand chart',shrink:'Show controls',title:'Skedy · Contractor coordination',explain:'Local specialist tools · Preview only. Durations in working days. Actuals, master calendars and existing links stay intact.',files:'Add submissions',hint:'CSV: ID,Days,Contractor. XER, XML and SPRJ: matching duration changes only. Review any differences before saving. Use remaining days for active tasks.',input:'Duration updates',check:'Review updates',solve:'Test new sequence',hold:'Protect submitted finish and milestones',save:'Save separate scenario',saved:'Saved to F80',back:'Back',export:'Download decision record',clear:'Reset',chart:'Time × location',conflicts:'Overlaps',review:'Changes',trace:'Team activity',all:'All locations',original:'Master',submitted:'Submitted',proposed:'Proposed',warn:'Potential conflicts assume exclusive access for the full activity span. Confirm actual work fronts and crew availability. Search is limited to 96 trials, not a proof of optimality.',missing:'Unmapped activities',empty:'No located unfinished work. Supply location fields or use numbered zones, halls or segments.',logic:'Proposed finish-to-start links',reason:'Review exceptions',failed:'Failed checks',target:'Milestone',read:'Reading submissions',confirm:'I reviewed the changes, exceptions and outstanding conflicts',safe:'No improvement found under these limits.',running:'Working',finish:'Finish',mapped:'Mapped',trials:'Trials',activities:'Activities',days:'Working days',filter:'Filter by activity or location',before:'Before',after:'After',error:'Could not save. Check scenario storage.',stop:'Stop',legend:'Thin line: master · Solid bar: proposed · Striped: potential overlap',scope:'Full schedule · before resource levelling',exclusions:'Completed work, summaries and milestones are excluded from the map.',loading:'Running local schedule checks',duration:'Edit duration',apply:'Update preview'};

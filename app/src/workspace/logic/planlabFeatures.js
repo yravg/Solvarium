@@ -72,7 +72,7 @@ export const FEATURES = [
     'Excel and CSV in and out work; SharePoint, Slack and Teams are not connected.', 'Excel dan CSV masuk dan keluar berfungsi; SharePoint, Slack dan Teams belum terhubung.'),
   ex('rest-api-read', 'io', 'INT-003', 'Public read-only REST API and personal tokens', 'REST API publik hanya-baca dan token pribadi', W('F30'), [L + 'tokenApi.js', '../server/publicApi.mjs'], 'test:plan-api'),
   ex('mpp-reader', 'io', 'IMP-004', 'Read Microsoft Project .mpp files', 'Baca berkas .mpp Microsoft Project', W('F16'), ['src/io/mpp.js', 'vendor/tsmpp/parse-mpp.js'], 'test:mpp'),
-  mi('msp-xml-export', 'io', 'IMP-004', 'Write Microsoft Project XML', 'Tulis XML Microsoft Project', 'M', 2, 'Round trip to Project is read-only today; teams that finish in Project cannot take the schedule back.', 'Bolak-balik ke Project baru bisa dibaca; tim yang menyelesaikan di Project tidak bisa membawa jadwal kembali.'),
+  ex('msp-xml-export', 'io', 'IMP-004', 'Write Microsoft Project XML', 'Tulis XML Microsoft Project', W('F12'), ['src/io/mspxml.js','src/io/xerExport.js','src/state/io.js'], 'test:msp-fields'),
   mi('opc-live-sync', 'io', 'IMP-005', 'Live Oracle Primavera Cloud sync with inherited permissions', 'Sinkronisasi langsung Oracle Primavera Cloud dengan izin turunan', 'L', 2, 'OPC users cannot pull or push without exporting a file.', 'Pengguna OPC tidak bisa menarik atau mengirim tanpa mengekspor berkas.'),
   mi('opc-risk-import', 'io', 'RSK-003', 'Import the OPC risk register with the schedule', 'Impor register risiko OPC bersama jadwal', 'M', 1, 'Risk teams re-key a register that already lives in OPC.', 'Tim risiko mengetik ulang register yang sudah ada di OPC.'),
   mi('rest-write-api', 'io', 'INT-003', 'REST write endpoints with change-set review', 'Endpoint REST tulis dengan tinjauan set perubahan', 'L', 2, 'Other tools cannot post a change; the API only reads.', 'Alat lain tidak bisa mengirim perubahan; API hanya membaca.'),
@@ -106,7 +106,7 @@ export const FEATURES = [
   pa('time-location-editor', 'gantt', 'TLC-006', 'Chart editor: drag to edit, add decoupled activities', 'Editor bagan: seret untuk ubah, tambah aktivitas terlepas', W('F72'), [L + 'lobEdit.js'],
     'Locations and write-back are editable in tables; drag editing on the chart is not built.', 'Lokasi dan tulis-balik dapat diubah di tabel; penyuntingan seret pada bagan belum dibuat.'),
   ex('chart-export', 'gantt', 'TLC-010', 'Download the chart and embed it in reports', 'Unduh bagan dan sematkan dalam laporan', W('F72'), [G + 'svgExport.js', 'src/analysis/reports/charts.js']),
-  mi('compare-overlay', 'gantt', 'REC-034', 'Overlay two scenarios on one timeline', 'Tumpuk dua skenario pada satu garis waktu', 'M', 2, 'Reviewers compare scenarios by flipping between them; no source shows the overlay, so it needs a design first.', 'Peninjau membandingkan skenario dengan berpindah-pindah; belum ada sumber untuk tampilan tumpuk, jadi perlu desain dulu.'),
+  ex('compare-overlay', 'gantt', 'REC-034', 'Overlay two scenarios on one timeline', 'Tumpuk dua skenario pada satu garis waktu', W('F80'), ['src/workspace/windows/PairTimeline.jsx','src/workspace/logic/pairTimeline.js','scripts/test-pl2-wire-ui.mjs']),
 
   // ---- AI assistant
   ex('chat-panel', 'agent', 'AST-001', 'Agent panel with threads and examples from the open schedule', 'Panel agen dengan utas dan contoh dari jadwal yang terbuka', T('agent'), [V + 'AgentTab.jsx', A + 'sessions.js'], 'test:agent-sessions'),
@@ -279,7 +279,7 @@ export const FEATURES = [
   mi('data-residency', 'sec', 'SEC-005', 'Region choice and data residency (EU, UK, US)', 'Pilihan wilayah dan residensi data (UE, Inggris, AS)', 'L', 2, 'Regulated clients ask where the data lives; there is one deployment region.', 'Klien teregulasi bertanya di mana data berada; hanya ada satu wilayah penyebaran.'),
   mi('certifications', 'sec', 'SEC-009', 'ISO 27001, Cyber Essentials Plus and SOC 2 readiness', 'Kesiapan ISO 27001, Cyber Essentials Plus dan SOC 2', 'L', 2, 'Large buyers need a certificate before they sign; this is audit work more than code.', 'Pembeli besar butuh sertifikat sebelum menandatangani; ini kerja audit lebih dari kode.'),
   mi('uptime-sla', 'sec', 'NFR-006', 'Uptime SLA, monitor and status page', 'SLA waktu aktif, pemantau dan halaman status', 'M', 2, 'No availability promise or public status page backs the SaaS.', 'Tidak ada janji ketersediaan atau halaman status publik untuk SaaS.'),
-  mi('migration-playbook', 'sec', 'G10.2', 'P6 migration playbook, user manual and support route', 'Panduan migrasi P6, buku panduan pengguna dan jalur dukungan', 'M', 2, 'Implementation is scored on how a team moves off P6; the docs are engineering notes.', 'Implementasi dinilai dari cara tim pindah dari P6; dokumennya catatan rekayasa.'),
+  ex('migration-playbook', 'sec', 'G10.2', 'P6 migration playbook, user manual and support route', 'Panduan migrasi P6, manual pengguna dan jalur dukungan', W('F220'), ['../docs/user-guide/12-import-schedules.md','src/help/plannerGuidesMap.js','src/workspace/features/F204.js']),
 ];
 
 const COUNT_KEYS = ['existing', 'partial', 'missing', 'added'];

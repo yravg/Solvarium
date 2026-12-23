@@ -9,6 +9,7 @@ const browser = await chromium.launch();
 const ctx = await browser.newContext({ viewport: { width: 1400, height: 900 }, acceptDownloads: true });
 await ctx.addInitScript(() => { try { localStorage.setItem('schedmate.onboarding.local', JSON.stringify({ done: {}, demo: false, skipped: true, finishedAt: null })); } catch { /* none */ } });
 const pg = await ctx.newPage();
+await pg.addInitScript(() => localStorage.setItem("solv.plannerOnboarding.v1", JSON.stringify({welcomeDismissed:true,checklistOpen:false,checklistMinimized:true})));
 const errors = [];
 pg.on('pageerror', e => errors.push(e.message));
 pg.on('console', m => { if (m.type() === 'error' && !/ERR_CERT_AUTHORITY_INVALID|Failed to load resource/i.test(m.text())) errors.push(m.text().slice(0, 200)); });
@@ -79,14 +80,8 @@ try {
   ok(order.join() === 'Ground,R2,Supply,R1,none,R3,ALL' && /No type/i.test(await text('f66-grp-none')), 'by type: a header per type, the risks without a type after them, all risks removed last', order.join());
 
   console.log('QSRA agent report in the chat (QSR-013)');
-  await pg.goto(BASE);
-  // the App class instance, through the React fiber of the root (as scripts/test-pl2-agent-ui.mjs)
-  await pg.waitForFunction(() => {
-    const root = document.getElementById('root'), k = root && Object.keys(root).find(x => x.startsWith('__reactContainer$'));
-    let f = k && root[k]; const seen = [];
-    while (f) { if (f.stateNode && f.stateNode.agentAnalysis) { window.__app = f.stateNode; return f.stateNode.state.ready; } f = f.child || (seen.push(f), f.sibling) || null; }
-    return false;
-  }, null, { timeout: 60000 });
+  await pg.goto(BASE + '/ws-harness.html?f=F80');
+  await pg.waitForFunction(() => { window.__app=window.__wsApp; return window.__app?.state.ready; }, null, { timeout: 30000 });
   await pg.evaluate(() => window.__app.initDataset('j30', false));
   await pg.waitForFunction(() => window.__app.state.ready && window.__app.state.datasetKey === 'j30' && window.__app.project, null, { timeout: 60000 });
   await pg.evaluate(() => { const p = window.__app.project, inputs = {}; for (const a of p.activities) if (a.dur > 0) inputs[a.id] = { o: a.dur, ml: a.dur, p: a.dur + 3, dist: 'tri' }; return new Promise(res => window.__app.setState(s => ({ an: { ...s.an, risk: { ...(s.an.risk || {}), inputs, iterations: 1000 } } }), res)); });

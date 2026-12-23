@@ -739,7 +739,7 @@ export default function SimpleWorkbench({ app, v, pv }) {
           onHandBack={() => app.simpleHandBack(activeId)}
           onRunPlaybook={handleRunPlaybook}
           onRunCadence={handleRunCadence}
-          onSendQuestion={(q,view)=>view ? desk.current?.open(view,q) : handleSendQuestion(q)}
+          onSendQuestion={(q,view)=>!view && /^(?:\/coordinate\b|(?:open|check|resolve|find|show|make|build|review|coordinate|draw|test|integrate)\b.*\b(?:clashes|time[ -]location|contractor updates|contractor submissions|site conflicts|coordination)\b)/i.test(q) ? desk.current?.open('coord',q) : view ? desk.current?.open(view,q) : handleSendQuestion(q)}
           onApplyProposal={handleApplyProposal}
           onUndoProposal={handleUndoProposal}
           onForkWhatIf={handleForkWhatIf}

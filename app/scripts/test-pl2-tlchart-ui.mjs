@@ -12,6 +12,7 @@ const tid = (id) => '[data-testid="' + id + '"]';
 const browser = await chromium.launch();
 const ctx = await browser.newContext({ viewport: { width: 1500, height: 1000 }, acceptDownloads: true });
 const pg = await ctx.newPage();
+await pg.addInitScript(() => localStorage.setItem("solv.plannerOnboarding.v1", JSON.stringify({welcomeDismissed:true,checklistOpen:false,checklistMinimized:true})));
 const errors = [], dialogs = [];
 pg.on('pageerror', e => errors.push(e.stack || e.message));
 pg.on('dialog', d => { dialogs.push(d.message()); d.dismiss().catch(() => {}); });
