@@ -53,6 +53,7 @@ const TAB_LABELS = {
 };
 
 import SprjLogin from '../SprjLogin.jsx';
+import PlannerDesk from './PlannerDesk.jsx';
 function SimpleImportLogin({v}) {
   const [needed, setNeeded] = useState(false);
   React.useLayoutEffect(() => { setNeeded(!document.querySelector('[data-testid="sprj-login"]')); }, []);
@@ -620,6 +621,7 @@ export default function SimpleWorkbench({ app, v, pv }) {
     bump();
   }, [app, showToast, bump, setChatMsgs]);
 
+  const desk = useRef(null);
   const handleResizeStart = useCallback((e) => {
     e.preventDefault();
     const startX = e.clientX;
@@ -711,6 +713,9 @@ export default function SimpleWorkbench({ app, v, pv }) {
         onOpenHome={() => { setShowNewTab(false); setShowHome(true); }}
       />
 
+      <PlannerDesk key={chatKey} api={desk} app={app} scope={chatKey} active={showHome?'home':activeId} openKind={openKind} picker={showNewTab}
+        hideAi={hideAi} hideRep={hideRep} hideRes={hideRes} health={health} msgs={chatMsgs} busy={chatBusy || v.agBusy}
+        chatCollapsed={chatCollapsed} setChatCollapsed={setChatCollapsed} play={handleRunPlaybook} />
       {v.sprjLogin && <SimpleImportLogin v={v} />}
       {toast ? <div className="smw-banner" data-testid="smw-toast">{toast}</div> : null}
       {undoBanner ? (
@@ -734,7 +739,7 @@ export default function SimpleWorkbench({ app, v, pv }) {
           onHandBack={() => app.simpleHandBack(activeId)}
           onRunPlaybook={handleRunPlaybook}
           onRunCadence={handleRunCadence}
-          onSendQuestion={handleSendQuestion}
+          onSendQuestion={(q,view)=>view ? desk.current?.open(view,q) : handleSendQuestion(q)}
           onApplyProposal={handleApplyProposal}
           onUndoProposal={handleUndoProposal}
           onForkWhatIf={handleForkWhatIf}

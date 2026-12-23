@@ -1,6 +1,4 @@
-.smw-main:has(> .sk-board) { position: relative; }
-.smw-main:has(> .sk-board) > :not(.sk-board) { display: none; }
-.sk-board { padding: 18px; overflow: auto; min-height: 0; color: var(--text); line-height: 1.5; }
+.sk-board { flex:1; padding: 18px; overflow: auto; min-height: 0; color: var(--text); line-height: 1.5; }
 .sk-board header { display:flex; justify-content:space-between; gap:8px; align-items:center; }
 .sk-board h2, .sk-board h3 { margin: 12px 0 4px; }
 .sk-grid { display:grid; grid-template-columns:repeat(auto-fit,minmax(min(210px,100%),1fr)); gap:12px; }

@@ -1,0 +1,41 @@
+import { chromium } from 'playwright';
+import assert from 'node:assert/strict';
+const base=new URL(process.env.UI_URL);
+assert.ok(['127.0.0.1','localhost'].includes(base.hostname));
+const browser=await chromium.launch(),errors=[];
+const pg=await browser.newPage({viewport:{width:1440,height:900}});
+pg.setDefaultTimeout(7000);
+pg.on('pageerror',e=>{console.log(e.message);errors.push(e.message);});
+await pg.route('**/api/**',r=>r.abort());
+const t=id=>pg.getByTestId(id),shot=async name=>{if(process.env.SHOTS_DIR)await pg.screenshot({path:process.env.SHOTS_DIR+'/desk-'+base.port+'-'+name+'.png'});};
+const drag=async(x,y,dx,dy)=>{await pg.mouse.move(x,y);await pg.mouse.down();await pg.mouse.move(x+dx,y+dy,{steps:7});await pg.mouse.up();};
+try {
+ await pg.addInitScript(()=>localStorage.setItem('solv.plannerOnboarding.v1',JSON.stringify({welcomeDismissed:true,checklistOpen:false,checklistMinimized:true})));
+ await pg.goto(new URL('/demo',base).href);await pg.waitForFunction(()=>window.__wsApp?.projApi);
+ const before=await pg.evaluate(async()=>{const a=window.__wsApp,row=await a.projApi.createProject({from_template:'demo-fpso'});await a.projLoad();await a.projOpen(row,row.cutoffs[2].id);a.simpleSet(true);return JSON.stringify(a.project.activities);});
+ for (const id of ['rail-inbox','rail-workflows','tab-canvas','tab-compare'])await t('desk-'+id).waitFor();
+ await t('smw-chat-input').fill('Open my inbox');await t('smw-chat-send').click();await t('desk-view-inbox').waitFor();
+ await t('desk-rail-inbox').click();await t('desk-item').first().waitFor();
+ const count=await t('desk-item').count();console.log('Inbox',count);
+ await shot('inbox');await pg.getByText('Mark reviewed',{exact:true}).first().click();assert.equal(await t('desk-item').count(),count-1);
+ await pg.getByRole('button',{name:'Reviewed (1)',exact:true}).click();await pg.getByText('Reopen',{exact:true}).click();
+ await t('desk-tab-workflows').click();await t('desk-flow-pb-brief').click();await pg.waitForFunction(()=>document.querySelector('[data-testid=smw-chat-pane]').innerText.includes('Management Weekly Status Brief') && document.querySelector('[data-testid=smw-chat-pane]').innerText.includes('2025-01-18'));assert.equal(Number(await t('desk-rail-inbox').locator('small').textContent()),count);await shot('flows');
+ await t('desk-flow-canvas').click();await t('canvas-live2').waitFor();await shot('canvas');
+ const rect=await t('canvas-viewport').boundingBox(),start=await t('canvas-live0').boundingBox();
+ await drag(rect.x+30,rect.y+30,43,38);const moved=await t('canvas-live0').boundingBox();assert.ok(Math.abs(moved.x-start.x-43)<2);
+ const head=await t('drag-live0').boundingBox();await drag(head.x+30,head.y+12,50,-24);assert.ok(Math.abs((await t('canvas-live0').boundingBox()).x-moved.x-50)<2);
+ await pg.getByRole('button',{name:'Zoom in',exact:true}).click();assert.ok((await t('canvas-live0').boundingBox()).width>start.width);
+ await t('canvas-fit').click();await t('canvas-live1').getByText('Pin result').click();await pg.getByText('Snapshot',{exact:true}).last().waitFor();
+ await t('canvas-note').click();await pg.getByRole('textbox',{name:'Decision note'}).fill('Validate crew availability before recovery');
+ await t('desk-chat').click();await t('smw-chat-collapsed').waitFor();await t('canvas-live0').waitFor();
+ await t('desk-tab-compare').click();await t('scenario-board').waitFor();assert.equal(await t('scenario-card').count(),3);
+ await t('desk-tab-canvas').click();assert.equal(await pg.getByRole('textbox',{name:'Decision note'}).inputValue(),'Validate crew availability before recovery');
+ await t('desk-chat').click();await t('smw-chat-input').fill('Compare scenarios: 8 days delay vs 4 days recovery');await t('smw-chat-send').click();await t('scenario-board').getByText('Delay +8 wd').waitFor();
+ await t('smw-chat-input').fill('Open canvas');await t('smw-chat-send').click();await t('canvas-live1').getByText('Delay +8 wd').waitFor();await pg.getByText('Remove snapshot',{exact:true}).waitFor();
+ await t('desk-rail-gantt').click();await pg.waitForFunction(()=>window.__wsApp.state.simple.active==='gantt');await t('canvas-viewport').waitFor({state:'detached'});
+ assert.equal(await pg.evaluate(()=>JSON.stringify(window.__wsApp.project.activities)),before);
+ await pg.evaluate(async()=>{const a=window.__wsApp,row=a.projActive().project;await a.projOpen(row,row.cutoffs[1].id);});
+ await t('desk-tab-canvas').click();await t('canvas-live0').waitFor();assert.equal(await pg.getByRole('textbox',{name:'Decision note'}).count(),0);
+ for(const width of [1280,1024,390]){await pg.setViewportSize({width,height:840});if(width===390)await t('smw-chat-collapsed').waitFor({state:'attached'});console.log(width,await pg.evaluate(()=>[document.documentElement.scrollWidth,...['.app-root','.smw-root','.smw-body','.smw-main','.pd-viewport'].map(s=>document.querySelector(s)?.offsetWidth)]));assert.ok(await pg.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+2));if(width===390)await pg.waitForFunction(()=>document.querySelector('[data-testid=canvas-live0]').getBoundingClientRect().width>145 && document.querySelector('[data-testid=canvas-live1]').getBoundingClientRect().y>document.querySelector('[data-testid=canvas-live0]').getBoundingClientRect().y);await shot(String(width));}
+ assert.deepEqual(errors,[]); console.log('PASS navigation, planner flows, branches and layout');
+} catch(e){await shot('failed');throw e;} finally {await browser.close();}

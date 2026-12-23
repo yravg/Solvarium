@@ -1,6 +1,6 @@
 import { scenarioLabels as L } from './simpleLabels.js';
 import React, { useEffect, useState } from 'react';
-import { createPortal } from 'react-dom';
+import ScenarioCanvas from './ScenarioCanvas.jsx';
 import { assess, compare } from '../../projects/demoRisk.js';
 import { projectRevisions } from '../../analysis/forensics/revisions.js';
 import { forkProposalToF80Scenario } from './simpleProposalOps.js';
@@ -19,9 +19,8 @@ function NativeTrends({trends}) {
     })}</tr>)}</tbody>
   </table></div>;
 }
-export default function DemoScenarios({app,request,anchor,close,ask}) {
+export default function DemoScenarios({app,request,close,ask,canvas,scope,toggle}) {
   const [state,set] = useState(null), [saved,save] = useState({});
-  const root = anchor.current?.closest('.smw-body')?.querySelector('.smw-main');
   const {q,project} = request;
   const start = app.state.startDate || project.startDate;
   useEffect(()=>{
@@ -45,7 +44,6 @@ export default function DemoScenarios({app,request,anchor,close,ask}) {
     run().catch(e=>{if(alive)set({error:e.message});});
     return ()=>{alive=false;};
   },[app,request,project,start,q]);
-  if (!root) return null;
   const first=state?.cards?.[0], driver=state?.cards?.[1], source=first?.source;
   const fork = r => {
     if (project!==app.project || saved[r.title]) return;
@@ -56,7 +54,8 @@ export default function DemoScenarios({app,request,anchor,close,ask}) {
     const data={...state,method,prompt:q,start,cards:state.cards.map(({project:ignored,...r})=>r)};
     const link=document.createElement('a'); link.href=URL.createObjectURL(new Blob([JSON.stringify(data,null,2)],{type:'application/json'})); link.download='Skedy-comparison.json'; link.click(); setTimeout(()=>URL.revokeObjectURL(link.href),1000);
   };
-  return <><div className="sk-echo">{q}<br/><b>{state?.error || (first?L.echo:L.running)}</b></div>{createPortal(<section className="sk-board" aria-label={L.board} data-testid="scenario-board">
+  if (canvas && first) return <ScenarioCanvas scope={scope} result={state} fork={fork} saved={saved} toggle={toggle} ask={ask} prompt={q}/>;
+  return <section className="sk-board" aria-label={L.board} data-testid="scenario-board">
     <header><b>{L.heading}</b><button className="smw-btn" onClick={close}>{L.back}</button></header>
     {!first ? <p>{state?.error || L.check}</p> : <>
       <h2>{state.name}</h2><p>{state.version ? state.version+' · ' : ''}{first.done}/{first.total}{L.complete}{cost(first)}{L.target}{first.target}{L.baseline}</p>
@@ -77,5 +76,5 @@ export default function DemoScenarios({app,request,anchor,close,ask}) {
       {state.unreadable.length>0 && <p>{L.missing}{state.unreadable.join(', ')}</p>}
       <p>{method}</p>
     </>}
-  </section>,root)}</>;
+  </section>;
 }
