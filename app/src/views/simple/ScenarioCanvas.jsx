@@ -13,7 +13,7 @@ function load(key) {
 }
 const probability=r=>r.probability==null?(r.done===r.total?T.closed:T.missing):(r.probability*100).toFixed(1)+'%';
 function position(i,n) {return {x:i*(width+gap),y:i===0 && n>1?44:0};}
-export default function ScenarioCanvas({scope,result,fork,saved,toggle,ask,prompt}) {
+export default function ScenarioCanvas({print,scope,result,fork,saved,toggle,ask,prompt}) {
   const [narrow,compact]=useState(()=>window.matchMedia('(max-width:720px)').matches);
   const key='solv.plannerCanvas.v1:'+scope;
   const [board,set]=useState(()=>load(key)),[failed,fail]=useState(false);
@@ -75,7 +75,7 @@ export default function ScenarioCanvas({scope,result,fork,saved,toggle,ask,promp
   function remove(id){const positions={...board.positions};delete positions[id];update({positions,extra:board.extra.filter(n=>n.id!==id)});}
   const driver=cards[1]?.driver;
   return <section className="pd-canvas" aria-label={T.canvasLabel}>
-    <div className="pd-tools"><b>{T.canvas}</b><button onClick={()=>add()} data-testid="canvas-note">{T.note}</button><button onClick={toggle}>{T.details}</button>
+    <div className="pd-tools"><b>{T.canvas}</b><button onClick={()=>add()} data-testid="canvas-note">{T.note}</button><button onClick={toggle}>{T.details}</button>{print('canvas-print')}
       {driver && <button onClick={()=>ask(`Compare scenarios #${driver} 10 days delay vs 5 days recovery`)}>{T.refine}</button>}
       <span className="pd-space"/><button aria-label={T.zoomOut} onClick={()=>zoom(.8)}>−</button><output>{Math.round(view.z*100)}%</output><button aria-label={T.zoomIn} onClick={()=>zoom(1.25)}>+</button><button onClick={fit} data-testid="canvas-fit">{T.fit}</button>
     </div>

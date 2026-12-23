@@ -1,0 +1,51 @@
+import { chromium } from 'playwright';
+import assert from 'node:assert/strict';
+import { pdfToText } from '../src/io/pdfText.js';
+const base=new URL(process.env.UI_URL);
+assert.ok(['127.0.0.1','localhost'].includes(base.hostname));
+const browser=await chromium.launch();
+try {
+  const pg=await browser.newPage({viewport:{width:1600,height:960}}), errors=[];
+  pg.on('pageerror',e=>errors.push(e.message));
+  await pg.route('**/api/**',r=>r.abort());
+  await pg.addInitScript(()=>localStorage.setItem('solv.plannerOnboarding.v1',JSON.stringify({welcomeDismissed:true,checklistOpen:false,checklistMinimized:true})));
+  await pg.goto(new URL('/demo',base).href);
+  await pg.waitForFunction(()=>window.__wsApp?.projApi);
+  const before=await pg.evaluate(async()=>{
+    const a=window.__wsApp,row=await a.projApi.createProject({from_template:'demo-fpso'});
+    await a.projLoad();await a.projOpen(row,row.cutoffs[2].id);a.simpleSet(true);
+    return JSON.stringify(a.project.activities);
+  });
+  const t=id=>pg.getByTestId(id);
+  await t('desk-tab-workflows').click();await t('desk-flow-canvas').click();await t('canvas-live2').waitFor();
+  if(process.env.SHOTS_DIR)await pg.screenshot({path:process.env.SHOTS_DIR+'/scenario-canvas.png'});
+  const capture=async id=>{
+    await t(id).click();
+    await pg.waitForFunction(()=>Array.from(document.querySelectorAll('iframe')).some(f=>f.contentDocument?.querySelector('.sgp')));
+    const frame=pg.locator('.scenario-preview iframe');
+    await frame.contentFrame().locator('.sheet.active').waitFor();
+    const source=await frame.getAttribute('srcdoc');
+    if(process.env.SHOTS_DIR)await pg.screenshot({path:process.env.SHOTS_DIR+'/preview.png'});
+    await t('packet-next').click();await frame.contentFrame().locator('.active .register').waitFor();
+    await pg.locator('.scenario-preview select').selectOption({index:6});
+    await frame.contentFrame().locator('.active .sgp').waitFor();
+    if(process.env.SHOTS_DIR)await pg.screenshot({path:process.env.SHOTS_DIR+'/gantt.png'});
+    await frame.evaluate(f=>{f.contentWindow.print=()=>{f.dataset.printed='yes';};});
+    await t('packet-print').click();assert.equal(await frame.getAttribute('data-printed'),'yes');
+    await t('packet-close').click();await frame.waitFor({state:'detached'});
+    return source;
+  };
+  const html=await capture('canvas-print');
+  const preview=await browser.newPage();await preview.emulateMedia({media:'print'});await preview.setContent(html);
+  const count=await preview.locator('.sheet').count();
+  assert.ok(count>=4);assert.equal(await preview.locator('.sgp-plot .sgp-row').count(),2*JSON.parse(before).length);
+  assert.ok(await preview.locator('.sgp-bar').count()>20);
+  const pdf=await preview.pdf({preferCSSPageSize:true,printBackground:true,path:process.env.PRINT_FILE});
+  const {pages,text}=await pdfToText(new Uint8Array(pdf));
+  console.log('Sheets',count,'PDF pages',pages,'activities',JSON.parse(before).length);
+  assert.equal(pages,count);assert.match(text,/FOA-FOIL/);assert.match(text,/Delay/);assert.match(text,/Recovery/);
+  await t('desk-tab-compare').click();await pg.waitForFunction(()=>!Array.from(document.querySelectorAll('iframe')).some(f=>f.contentDocument?.querySelector('.sgp')));
+  assert.equal(await capture('compare-print'),html);
+  assert.equal(await pg.evaluate(()=>JSON.stringify(window.__wsApp.project.activities)),before);
+  assert.deepEqual(errors,[]);console.log('PASS both scenario print actions, full rows, charts, page count and unchanged schedule');
+} finally {await browser.close();}

@@ -1,3 +1,4 @@
+import ScenarioPrintPreview from './ScenarioPrintPreview.jsx';
 import { scenarioLabels as L } from './simpleLabels.js';
 import { appStateFor } from '../../workspace/logic/simpleMode.js';
 import React, { useEffect, useState } from 'react';
@@ -67,7 +68,8 @@ export default function DemoScenarios({app,request,close,ask,canvas,scope,toggle
     const data={...state,method,prompt:q,start,cards:state.cards.map(({project:ignored,...r})=>r)};
     const link=document.createElement('a'); link.href=URL.createObjectURL(new Blob([JSON.stringify(data,null,2)],{type:'application/json'})); link.download='Skedy-comparison.json'; link.click(); setTimeout(()=>URL.revokeObjectURL(link.href),1000);
   };
-  if (canvas && first) return <ScenarioCanvas scope={scope} result={state} fork={fork} saved={saved} toggle={toggle} ask={ask} prompt={q}/>;
+  const print = testId => <ScenarioPrintPreview result={{...state,start,method}} testId={testId}/>;
+  if (canvas && first) return <ScenarioCanvas print={print} scope={scope} result={state} fork={fork} saved={saved} toggle={toggle} ask={ask} prompt={q}/>;
   return <section className="sk-board" aria-label={L.board} data-testid="scenario-board">
     <header><b>{L.heading}</b><button className="smw-btn" onClick={close}>{L.back}</button></header>
     <RunTrace steps={steps} complete={!!first} failed={!!state?.error}/>
@@ -83,7 +85,7 @@ export default function DemoScenarios({app,request,close,ask,canvas,scope,toggle
       <MilestoneReview key={q} cards={state.cards} open={()=>{close();app.simpleSet(false);app.setState(s=>appStateFor('gantt',s.gantt));}}/>
       <p><b>{L.review}{first.review.action}</b>{' / '}{first.review.reason}{L.experimental}</p>
       {driver && <button className="smw-btn" onClick={()=>ask(`Compare scenarios #${driver.driver} 10 days delay vs 5 days recovery`)}>{L.stress}</button>}{' '}
-      <button className="smw-btn" onClick={report}>{L.exportRun}</button>
+      {print('compare-print')}{' '}<button className="smw-btn" onClick={report}>{L.exportRun}</button>
       {source?.trials>0 && <details open><summary>{L.source}</summary><p>{source.trials.toLocaleString('en-US')+L.samples+source.p50.toFixed(2)+' / P80 '+source.p80.toFixed(2)}</p>
         {source.trends.length>0 && <NativeTrends trends={source.trends}/>}
       </details>}
