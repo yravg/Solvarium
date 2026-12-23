@@ -27,7 +27,7 @@ export const signed = (n, unit = '') => (n == null ? '' : (n > 0 ? '+' : n < 0 ?
 // The report rows. plan = { label, finish, span, unit, over, critical, activities }, cpmSpan = the logic-bound duration (CPM),
 // runs = withDeltas(run history), problems = { error, warn }. tone: 'good' | 'bad' | 'warn' | null.
 export function reportModel({ plan, cpmSpan, runs, problems, stamp }) {
-  const d = runs && runs[0] ? runs[0].spanDelta : null;
+  const d = plan && runs && runs[0] ? runs[0].spanDelta : null;
   const vsCpm = plan && cpmSpan != null ? round1(plan.span - cpmSpan) : null;
   return {
     stamp: stamp || '',

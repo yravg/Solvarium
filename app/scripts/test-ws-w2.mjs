@@ -270,6 +270,7 @@ ok(o.groups.get('obs:LAB').label === 'Laborers' && o.root.n === 30 && !o.groups.
   ok(row('vs_prev').value === RP.signed(lev.makespanWd - cpm.makespanWd, 'wd') && row('vs_prev').tone === (lev.makespanWd > cpm.makespanWd ? 'bad' : 'good'), 'report: change against the previous run, bad when longer');
   ok(row('vs_cpm').value === row('vs_prev').value && row('overload').tone === 'good' && row('problems').value === '2 / 5' && row('problems').tone === 'bad', 'report: against the CPM bound, no overload, 2 errors / 5 warnings');
   ok(RP.reportModel({ plan: null, cpmSpan: null, runs: [], problems: null }).rows.find(r => r.key === 'vs_prev').none, 'no previous run: nothing to compare');
+  ok(RP.reportModel({ plan: null, runs: d }).rows.find(r => r.key === 'vs_prev').none, 'no current plan: retain history without comparing a stale duration');
   // EVA tab = the F46 computation: A1 to A3 complete at data date 40 -> earned value is their budget, hand computed (units x rate x duration)
   const done = { ...proj, dataDate: 40, activities: proj.activities.map(a => (['A1', 'A2', 'A3'].includes(a.id) ? { ...a, status: 'Complete', p6: { phys: 100 } } : a)) };
   const ev = evaCompute({ project: done, startDate: '2024-07-15' });
