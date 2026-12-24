@@ -2,7 +2,7 @@
 .scenario-preview[open] { display:flex; flex-direction:column; }
 .scenario-preview::backdrop { background:color-mix(in srgb,var(--text) 42%,transparent); }
 .scenario-preview iframe { width:100%; min-height:0; flex:1; border:0; border-block:1px solid var(--line-2); }
-.scenario-preview .sp-toolbar { display:flex; align-items:center; justify-content:center; flex-wrap:wrap; gap:8px; padding:10px 16px; font-size:14px; }
+.scenario-preview .sp-toolbar { display:flex; align-items:center; justify-content:center; flex-wrap:wrap; gap:8px; padding:10px 16px; font-size:var(--fs-ml); }
 .scenario-preview .sp-toolbar>div { display:flex; gap:12px; align-items:baseline; margin-right:auto; }
 .scenario-preview small { color:var(--muted); }
 .scenario-preview select { min-height:32px; width:min(310px,46vw); color:var(--text); background:var(--card); border:1px solid var(--line-2); border-radius:var(--radius-m); padding:0 8px; font:inherit; font-variant-numeric:tabular-nums; }

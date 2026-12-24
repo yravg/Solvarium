@@ -91,11 +91,10 @@ const PANE_CLIP = '[data-testid="gantt-scroll"] [data-gt-table]{overflow:hidden}
 const PANE_SHIFT = '[data-testid="gantt-scroll"] [data-gt-table]>*{transform:translateX(calc(var(--gt-tx,0px) * -1))}';
 
 export default function GanttTab({ v, ctx, app = NO_APP }) {
-  const cellInk = color => {
-    if (!v.gtP6Mode || !v.gtActMode) return aaInk(color);
-    if (['#404040', '#636363', '#6B6B6B', '#0F2342'].includes(color)) return 'var(--gt-chart-ink)';
-    if (color === '#C2410C') return 'var(--bad-ink)';
-    const ink = aaInk(color);
+  const cellInk = ink => {
+    if (!v.gtP6Mode || !v.gtActMode) return ink;
+    if (['#404040', '#636363', '#6B6B6B', '#0F2342'].includes(ink)) return 'var(--gt-chart-ink)';
+    if (ink === '#C2410C') return 'var(--bad-ink)';
     return v.gtGanttTheme === 'dark-slate' && /^#[0-9a-f]{6}$/i.test(ink) ? 'color-mix(in srgb, ' + ink + ' 52%, var(--gt-chart-ink))' : ink;
   };
   useWsStrings(); // the Gantt menus, panes and column chooser read feature-window strings (lazy chunk)
@@ -718,7 +717,7 @@ export default function GanttTab({ v, ctx, app = NO_APP }) {
                       <span style={{ width: v.gtFdW || 82, flex: 'none', padding: '0 6px', textAlign: 'end', fontFamily: mono, fontSize: 9.5, color: r.band ? r.band.ink : 'var(--text-2)' }}>{r.fd}</span>
                       <span style={{ width: v.gtTfW || 40, flex: 'none' }} />
                       {(v.gtSpCols || []).map(c => <span key={c.key} style={{ width: c.w, flex: 'none' }} />)}{(v.gtP6Cols || []).map(c => <span key={c.key} style={{ width: c.w, flex: 'none' }} />)}
-                      {chgW ? <span style={{ width: chgW, flex: 'none', padding: '0 6px', textAlign: 'end', fontFamily: mono, fontSize: 9.5, color: cellInk(r.changeColor || 'var(--dim)') }}>{r.change || '—'}</span> : null}
+                      {chgW ? <span style={{ width: chgW, flex: 'none', padding: '0 6px', textAlign: 'end', fontFamily: mono, fontSize: 9.5, color: cellInk(aaInk(r.changeColor || 'var(--dim)')) }}>{r.change || '—'}</span> : null}
                       </>}
                     </TSplit>
                     </div>
@@ -777,8 +776,8 @@ export default function GanttTab({ v, ctx, app = NO_APP }) {
                     <div role="gridcell" className={'hv-rowcell' + (revealFlash && r.aid === revealFlash.id ? ' gt-flash' : '')} dir={td} data-gt-table="1" data-testid={r.aid ? 'gt-row-' + r.aid : undefined} data-aid={r.aid || undefined} style={{ position: v.gtStick === false ? 'relative' : 'sticky', left: 0, zIndex: 20, width: v.gtTableW, flex: 'none', display: 'flex', alignItems: 'center', background: v.gtP6Mode ? (r.aid ? 'var(--schedule-row)' : 'var(--gt-weekend)') : r.tblBg, borderRight: '2px solid var(--line-2)', borderBottom: '1px solid var(--card)' }}>
                     <TSplit v={v} n={3}>
                       {v.gtLayOn ? <LaySpans v={v} cells={r.layCells} fs={r.fs} /> : <>
-                      <span data-ckey="id" style={{ width: v.gtIdW || 40, flex: 'none', textAlign: 'center', fontFamily: mono, fontSize: r.fs, fontWeight: 600, color: cellInk(r.idColor) }}>{r.id}</span>
-                      <span data-ckey="name" title={typeof r.name === 'string' ? r.name : undefined} style={{ width: v.gtNameW, flex: 'none', padding: '0 6px', paddingInlineStart: 6 + (r.lvl || 0) * 12, boxSizing: 'border-box', fontSize: r.fs, color: cellInk(r.nameColor || 'var(--text-2)'), whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
+                      <span data-ckey="id" style={{ width: v.gtIdW || 40, flex: 'none', textAlign: 'center', fontFamily: mono, fontSize: r.fs, fontWeight: 600, color: cellInk(aaInk(r.idColor)) }}>{r.id}</span>
+                      <span data-ckey="name" title={typeof r.name === 'string' ? r.name : undefined} style={{ width: v.gtNameW, flex: 'none', padding: '0 6px', paddingInlineStart: 6 + (r.lvl || 0) * 12, boxSizing: 'border-box', fontSize: r.fs, color: cellInk(aaInk(r.nameColor || 'var(--text-2)')), whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
                         {r.hasAsg ? <button type="button" className="gt-asg" data-testid={'gt-asg-' + r.aid} aria-expanded={r.asgOpen} title={tr('ws.f07.asg_toggle')} aria-label={tr('ws.f07.asg_toggle')} onClick={e => { e.stopPropagation(); r.onAsgToggle(); }}
                           >{r.asgPlus ? (r.asgOpen ? '−' : '+') : r.asgOpen ? '▾' : '▸'}</button> : null}{r.actMark ? <ActMark m={r.actMark} aid={r.aid} /> : null}{r.name}</span>
                       <span title={r.codeTitle || ''} style={{ width: v.gtCodeW || 48, flex: 'none', padding: '0 4px', textAlign: 'center', boxSizing: 'border-box' }}>
@@ -789,14 +788,14 @@ export default function GanttTab({ v, ctx, app = NO_APP }) {
                       <span data-testid="gt-cell-dur" className={chg && chg.cells[r.aid] && chg.cells[r.aid].dur ? 'gt-flash' : undefined} style={{ width: v.gtDurW || 52, flex: 'none', padding: '0 6px', textAlign: 'end', fontFamily: mono, fontSize: r.fs, color: 'var(--muted)', boxSizing: 'border-box' }}>{r.dur}</span>
                       <span data-testid="gt-cell-sd" className={chg && chg.cells[r.aid] && chg.cells[r.aid].sd ? 'gt-flash' : undefined} style={{ width: v.gtSdW || 82, flex: 'none', padding: '0 6px', textAlign: 'end', fontFamily: mono, fontSize: r.fs, color: 'var(--text-2)', boxSizing: 'border-box' }}>{r.sd}</span>
                       <span data-testid="gt-cell-fd" className={chg && chg.cells[r.aid] && chg.cells[r.aid].fd ? 'gt-flash' : undefined} style={{ width: v.gtFdW || 82, flex: 'none', padding: '0 6px', textAlign: 'end', fontFamily: mono, fontSize: r.fs, color: 'var(--text-2)', boxSizing: 'border-box' }}>{r.fd}</span>
-                      <span data-testid="gt-cell-tf" className={chg && chg.cells[r.aid] && chg.cells[r.aid].tf ? 'gt-flash' : undefined} style={{ width: v.gtTfW || 40, flex: 'none', padding: '0 6px', textAlign: 'end', fontFamily: mono, fontSize: r.fs, color: cellInk(r.tfColor), boxSizing: 'border-box' }}>{r.tf}</span>
+                      <span data-testid="gt-cell-tf" className={chg && chg.cells[r.aid] && chg.cells[r.aid].tf ? 'gt-flash' : undefined} style={{ width: v.gtTfW || 40, flex: 'none', padding: '0 6px', textAlign: 'end', fontFamily: mono, fontSize: r.fs, color: cellInk(aaInk(r.tfColor)), boxSizing: 'border-box' }}>{r.tf}</span>
                       {(v.gtSpCols || []).map((c, i) => { const cell = (r.spCells || [])[i]; return (
-                        <span key={c.key} data-testid={'gt-cell-' + c.k} title={cell ? cell.text : ''} style={{ width: c.w, flex: 'none', padding: '0 6px', textAlign: c.num ? 'end' : 'start', fontFamily: mono, fontSize: r.fs, color: cellInk(cell ? cell.color : 'var(--dim)'), boxSizing: 'border-box', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{cell ? cell.text : ''}</span>
+                        <span key={c.key} data-testid={'gt-cell-' + c.k} title={cell ? cell.text : ''} style={{ width: c.w, flex: 'none', padding: '0 6px', textAlign: c.num ? 'end' : 'start', fontFamily: mono, fontSize: r.fs, color: cellInk(aaInk(cell ? cell.color : 'var(--dim)')), boxSizing: 'border-box', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{cell ? cell.text : ''}</span>
                       ); })}
                       {(v.gtP6Cols || []).map((c, i) => { const cell = (r.p6Cells || [])[i]; return (
-                        <span key={c.key} data-testid={'gt-cell-' + c.key} data-differs={cell && cell.differs ? '1' : undefined} title={cell ? cell.title || cell.text : ''} style={{ width: c.w, flex: 'none', padding: '0 6px', textAlign: 'end', fontFamily: mono, fontSize: r.fs, color: cellInk(cell && cell.color ? cell.color : 'var(--text-2)'), fontWeight: cell && cell.differs ? 700 : 400, background: cell && cell.differs ? 'var(--warn-soft)' : undefined, boxSizing: 'border-box', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{cell ? cell.text : ''}</span>
+                        <span key={c.key} data-testid={'gt-cell-' + c.key} data-differs={cell && cell.differs ? '1' : undefined} title={cell ? cell.title || cell.text : ''} style={{ width: c.w, flex: 'none', padding: '0 6px', textAlign: 'end', fontFamily: mono, fontSize: r.fs, color: cellInk(aaInk(cell && cell.color ? cell.color : 'var(--text-2)')), fontWeight: cell && cell.differs ? 700 : 400, background: cell && cell.differs ? 'var(--warn-soft)' : undefined, boxSizing: 'border-box', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{cell ? cell.text : ''}</span>
                       ); })}
-                      {chgW ? <span style={{ width: chgW, flex: 'none', padding: '0 6px', textAlign: 'end', fontFamily: mono, fontSize: r.fs, fontWeight: r.change && r.change !== '—' ? 700 : 400, color: cellInk(r.changeColor || 'var(--muted)'), boxSizing: 'border-box' }}>{r.change || '—'}</span> : null}
+                      {chgW ? <span style={{ width: chgW, flex: 'none', padding: '0 6px', textAlign: 'end', fontFamily: mono, fontSize: r.fs, fontWeight: r.change && r.change !== '—' ? 700 : 400, color: cellInk(aaInk(r.changeColor || 'var(--muted)')), boxSizing: 'border-box' }}>{r.change || '—'}</span> : null}
                       </>}
                     </TSplit>
                     </div>

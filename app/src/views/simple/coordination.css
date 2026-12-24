@@ -7,7 +7,7 @@
 .co-team,.co-stats { display:grid; grid-template-columns:repeat(auto-fit,minmax(min(135px,100%),1fr)); gap:8px; margin-block:12px; }
 .co-team div,.co-stats div { padding:9px; background:var(--card); border:1px solid var(--line); border-radius:var(--radius-m); }
 .co-team strong,.co-stats b { display:block; margin-bottom:4px; color:var(--accent); }
-.co-stats b { font-size:17px; margin:6px 0 0; }
+.co-stats b { font-size:var(--fs-xl); margin:6px 0 0; }
 .co-scroll { overflow:auto; max-height:510px; }
 .co-axis,.co-lane { display:grid; grid-template-columns:218px 1fr; width:100%; min-width:700px; padding:6px; text-align:left; background:var(--card); color:var(--text); font:inherit; border:0; border-bottom:1px solid var(--line); }
 .co-lane { cursor:pointer; }
