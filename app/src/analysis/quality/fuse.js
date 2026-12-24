@@ -64,17 +64,24 @@ export function fuseRowsFromXer(xer, { baseline = null, projId = null } = {}) {
   const { p, tasks, hpd, codes } = R;
   R.shifts = {};
   const ids = new Set(tasks.map(x => x.task_id));
-  const np = {}, ns = {}, nxp = {}, nxs = {}, nfs = {}, nsf = {}, lags = {}, leads = {};
+  const np = {}, ns = {}, nxp = {}, nxs = {}, lags = {}, leads = {}, minLag = {}, maxLag = {};
+  const byType = () => ({ PR_FS: {}, PR_SF: {}, PR_SS: {}, PR_FF: {} });
+  const incoming = byType(), outgoing = byType();
   const inc = (o, k) => { o[k] = (o[k] || 0) + 1; };
   for (const l of R.preds) {
     const a = l.pred_task_id, b = l.task_id, inA = ids.has(a), inB = ids.has(b);
     if (inB) {
       if (inA) inc(np, b); else inc(nxp, b);
-      if (l.pred_type === 'PR_FS') inc(nfs, b); else if (l.pred_type === 'PR_SF') inc(nsf, b);
+      if (Object.hasOwn(incoming, l.pred_type)) inc(incoming[l.pred_type], b);
       const lag = num(l.lag_hr_cnt);
+      minLag[b] = Math.min(minLag[b] ?? lag, lag);
+      maxLag[b] = Math.max(maxLag[b] ?? lag, lag);
       if (lag > 0) inc(lags, b); else if (lag < 0) inc(leads, b); // ASSUMED: a link's lag / lead counts on its successor (Fuse "Number of Lags" per activity)
     }
-    if (inA) { if (inB) inc(ns, a); else inc(nxs, a); }
+    if (inA) {
+      if (inB) inc(ns, a); else inc(nxs, a);
+      if (Object.hasOwn(outgoing, l.pred_type)) inc(outgoing[l.pred_type], a);
+    }
   }
   const tnow = dn(p.last_recalc_date);
   const critHrs = num(p.critical_drtn_hr_cnt), longest = p.critical_path_type === 'CT_DrivPath';
@@ -102,7 +109,11 @@ export function fuseRowsFromXer(xer, { baseline = null, projId = null } = {}) {
       critical: status !== 'Complete' && (longest ? x.driving_path_flag === 'Y' : tfHr <= critHrs),
       numberofpredecessors: np[x.task_id] || 0, numberofsuccessors: ns[x.task_id] || 0,
       numberofexternalpredecessors: nxp[x.task_id] || 0, numberofexternalsuccessors: nxs[x.task_id] || 0,
-      numberoffspredecessors: nfs[x.task_id] || 0, numberofsfpredecessors: nsf[x.task_id] || 0,
+      numberoffspredecessors: incoming.PR_FS[x.task_id] || 0, numberoffssuccessors: outgoing.PR_FS[x.task_id] || 0,
+      numberofsfpredecessors: incoming.PR_SF[x.task_id] || 0, numberofsfsuccessors: outgoing.PR_SF[x.task_id] || 0,
+      numberofsspredecessors: incoming.PR_SS[x.task_id] || 0, numberofsssuccessors: outgoing.PR_SS[x.task_id] || 0,
+      numberofffpredecessors: incoming.PR_FF[x.task_id] || 0, numberofffsuccessors: outgoing.PR_FF[x.task_id] || 0,
+      minimumlag: (minLag[x.task_id] ?? 0) / h, maximumlag: (maxLag[x.task_id] ?? 0) / h,
       numberoflags: lags[x.task_id] || 0, numberofleads: leads[x.task_id] || 0,
       activityconstraint: CSTR[x.cstr_type] || null,
       baselinestart: null, baselinefinish: null, baselineduration: null, baselinecost: null, baselinework: null,
