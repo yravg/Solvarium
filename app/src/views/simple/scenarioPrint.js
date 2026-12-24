@@ -1,3 +1,4 @@
+import { scenarioSkinCss } from '../../analysis/printLab/skin.js';
 import { printModel } from './scenarioPrintModel.js';
 import { ganttPages } from './scenarioGanttPrint.js';
 
@@ -28,5 +29,5 @@ export function packetHtml(result) {
   const charts=ganttPages(model);
   const per=Math.ceil(charts.length/Math.max(1,cards.length-1));
   charts.forEach((chart,i)=>{labels.push((cards[1+Math.floor(i/per)]||base).title+' · Gantt '+(i%per+1)+' / '+per);pages.push(chart);});
-  return `<!doctype html><html lang="en"><head><meta charset="utf-8"><title>${esc(name)} | Scenario review</title><style>${css}</style></head><body>${pages.map((content,i)=>`<div class="sheet" data-label="${esc(labels[i]).replaceAll('"','&quot;')}">${content}<div class="folio"><b>SOLVARIUM &nbsp; / &nbsp; SCENARIO REVIEW</b><span>${esc(version)} &nbsp; · &nbsp; ${i+1} / ${pages.length}</span></div></div>`).join('')}</body></html>`;
+  return `<!doctype html><html lang="en"><head><meta charset="utf-8"><title>${esc(name)} | Scenario review</title><style>${css}${scenarioSkinCss(result.theme,result.skin)}</style></head><body>${pages.map((content,i)=>`<div class="sheet" data-label="${esc(labels[i]).replaceAll('"','&quot;')}">${content}<div class="folio"><b>SOLVARIUM &nbsp; / &nbsp; SCENARIO REVIEW</b><span>${esc(version)} &nbsp; · &nbsp; ${i+1} / ${pages.length}</span></div></div>`).join('')}</body></html>`;
 }

@@ -1,3 +1,4 @@
+import { scheduleSkin } from '../../analysis/printLab/skin.js';
 // F47 print preview, the content: the day-grid CPM as the model analysis/gantt/svgExport.js draws (table columns, month and week scale, bars, milestones,
 // legend), the page plan of printSetup.js, and one SVG per page. The SVG export is the renderer, so the preview geometry is the export geometry: the table
 // repeats on every page, the chart is cut into columns, the legend sits on the last page.
@@ -10,9 +11,11 @@ import { wbsLevel, isoOfDay } from './reportGrid.js';
 
 const ROW_H = 20, HEAD_H = 46, LEGEND_H = 22, COLS = [{ label: 'ID', w: 60 }, { label: 'Activity', w: 220 }, { label: 'Dur', w: 40, just: 'flex-end' }];
 const MON = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
-const CRIT = '#C2410C', BAR = '#171717', MS = '#171717';
 
-export function ganttModel(project, cpm, { day0, title = '', ppd = 6, extra = [], ids = null, right = [], panels = [] } = {}) {
+
+export function ganttModel(project, cpm, { theme, skin, day0, title = '', ppd = 6, extra = [], ids = null, right = [], panels = [] } = {}) {
+  const style = theme ? scheduleSkin(theme,skin) : null;
+  const CRIT = style?.critical || '#C2410C', BAR = style?.normal || '#171717', MS = style?.milestone || '#171717';
   const cols = extra.length ? [...COLS, ...extra] : COLS, pad = extra.map(() => ''), rpad = right.map(() => '');
   const days = Math.max(1, Math.ceil(cpm.makespan || 0)), tf = (a) => Math.round((cpm.TF && cpm.TF[a.id]) || 0);
   const groups = [];
@@ -37,7 +40,7 @@ export function ganttModel(project, cpm, { day0, title = '', ppd = 6, extra = []
   }
   for (let d = 0; d < days; d += 7) bottom.push({ label: String(+isoOfDay(day0 + d).slice(8, 10)), x: d * ppd, w: Math.min(7, days - d) * ppd, bg: 'transparent' });
   return {
-    title, cols, rows, ...(right.length ? { rightCols: right.map(({ label, w, just }) => ({ label, w, just })) } : {}), ...(panels.length ? { panels } : {}), top: top.map(({ label, x, w }) => ({ label, x, w })), bottom, chartW: days * ppd, headH: HEAD_H,
+    ...(style ? {theme,skin} : {}), title, cols, rows, ...(right.length ? { rightCols: right.map(({ label, w, just }) => ({ label, w, just })) } : {}), ...(panels.length ? { panels } : {}), top: top.map(({ label, x, w }) => ({ label, x, w })), bottom, chartW: days * ppd, headH: HEAD_H,
     legend: [{ label: 'Critical', color: CRIT }, { label: 'Activity', color: BAR }, { label: 'Milestone', color: MS }],
   };
 }

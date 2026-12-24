@@ -845,6 +845,7 @@ export default function SimpleWorkbench({ app, v, pv }) {
             ) : null}
             {!showNewTab && !showHome && activeTab.kind === 'reports' ? (
               <SimpleReportsTab
+                scheduleStyle={app.state.gantt}
                 project={project}
                 cpm={cpm}
                 health={health}

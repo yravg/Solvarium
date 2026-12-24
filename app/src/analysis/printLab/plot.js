@@ -1,10 +1,11 @@
-const navy = '#142e46', teal = '#00786e', red = '#bb3546', rule = '#c7d4dc', grey = '#64788c';
+import { scheduleSkin } from './skin.js';
+const navy='var(--ink)', teal='var(--normal)', red='var(--critical)', rule='var(--grid)', grey='var(--link)';
 const dayMs = 86400000;
 const day = v => v ? Math.floor(Date.parse(String(v).slice(0, 10)) / dayMs) : NaN;
 const iso = d => new Date(d * dayMs).toISOString().slice(0, 10);
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
 const n = v => Math.round(v * 1000) / 1000;
-const rect = (x, y, w, h, color, kind = '') => `<rect x="${n(x)}" y="${n(y)}" width="${n(w)}" height="${n(h)}" fill="${color}"${kind ? ` data-kind="${kind}"` : ''}/>`;
+const rect = (x, y, w, h, color, kind = '') => `<rect x="${n(x)}" y="${n(y)}" width="${n(w)}" height="${n(h)}" fill="${color}"${kind==='critical'||kind==='activity'?' style="rx:var(--radius);ry:var(--radius)"':''}${kind ? ` data-kind="${kind}"` : ''}/>`;
 const path = (d, color = rule, width = .18, extra = '') => `<path d="${d}" stroke="${color}" stroke-width="${width}" fill="none" ${extra}/>`;
 const line = (x, y, x2, y2, color, width, extra) => path(`M${n(x)} ${n(y)}L${n(x2)} ${n(y2)}`, color, width, extra);
 const diamond = (x, y, r, fill) => `<polygon data-kind="milestone" points="${n(x-r)},${n(y)} ${n(x)},${n(y-r)} ${n(x+r)},${n(y)} ${n(x)},${n(y+r)}" fill="${fill}"/>`;
@@ -140,7 +141,7 @@ function axis(o, a, b, x, left, top, bottom, f) {
   const w = o.width-left, px = w/(b-a);
   const unit = o.scale && o.scale !== 'auto' ? o.scale : px >= 1.8*f ? 'day' : px*7 >= 3.7*f ? 'week' : px*30 >= 2.5*f ? 'month' : 'quarter';
   const tiers = [['day','week'].includes(unit) ? 'month' : 'year', unit];
-  let out = rect(left, 0, w, top, navy) + rect(left, top/2, w, top/2, '#e6eff3');
+  let out = rect(left, 0, w, top, 'var(--header)','axis-header') + rect(left, top/2, w, top/2, 'var(--minor)');
   tiers.forEach((kind, i) => {
     const span = { day:1, week:7, month:30, quarter:91, year:365 }[kind];
     const min = f * (kind === 'week' ? 3.7 : kind === 'day' ? 1.7 : i ? 2.5 : 5);
@@ -149,17 +150,17 @@ function axis(o, a, b, x, left, top, bottom, f) {
     for (const c of cells) {
       const l = x(c.left), r = x(c.right), cy = (i+.5)*top/2;
       const label = !i && kind === 'month' ? `${c.label} ${c.year}` : c.label;
-      if (r-l >= min*.62) out += text(label, (l+r)/2, cy, f*.9, r-l-.6, i ? navy : '#fff', true, 'middle');
+      if (r-l >= min*.62) out += text(label, (l+r)/2, cy, f*.9, r-l-.6, i ? navy : 'var(--headInk)', true, 'middle');
       if (l > left) {
-        out += line(l, i*top/2, l, (i+1)*top/2, i ? '#adbfca' : '#668092');
-        if (i && o.grid) out += line(l, top, l, bottom, '#dce5ea');
+        out += line(l, i*top/2, l, (i+1)*top/2, 'var(--edge)');
+        if (i && o.grid) out += line(l, top, l, bottom, rule);
       }
     }
   });
   return out;
 }
 function legend(o, f) {
-  const entries = [['Activity',teal], ...(o.critical ? [['Critical',red]] : []), ['Milestone',navy], ...(o.progress ? [['Progress',navy]] : []), ...(o.baseline ? [['Baseline',grey]] : []), ...(o.links ? [['Logic',grey]] : []), ...(o.dataLine ? [['Data date','#aa5900']] : [])];
+  const entries = [['Activity',teal], ...(o.critical ? [['Critical',red]] : []), ['Milestone',navy], ...(o.progress ? [['Progress','var(--actual)']] : []), ...(o.baseline ? [['Baseline','var(--baseline)']] : []), ...(o.links ? [['Logic',grey]] : []), ...(o.dataLine ? [['Data date','var(--accent)']] : [])];
   let x = 1, y = 0, html = '';
   const h = f*1.65;
   for (const [key, fill] of entries) {
@@ -199,7 +200,7 @@ function gantt(ctx, o, body, left, top, bottom, [a,b], f) {
     const cy = y+h/2-(o.baseline ? .55 : 0);
     if (o.baseline) {
       const bs = day(row.baseStart), be = day(row.baseFinish)+1;
-      if (be > a && bs < b && be > bs) bars += rect(clip(bs),cy+1.7,clip(be)-clip(bs),.7,grey,'baseline');
+      if (be > a && bs < b && be > bs) bars += rect(clip(bs),cy+1.7,clip(be)-clip(bs),.7,'var(--baseline)','baseline');
     }
     const s = day(row.start || row.finish), e = row.milestone ? s+1 : day(row.finish || row.start)+1;
     if (!(s < b && e > a && e > s)) continue;
@@ -213,7 +214,7 @@ function gantt(ctx, o, body, left, top, bottom, [a,b], f) {
       bars += rect(x1,cy-1.18,x2-x1,2.36,fill,row.critical && o.critical ? 'critical' : 'activity');
       const pct = Math.max(0,Math.min(100, parseFloat(row.values?.pct ?? row.activity?.pct) || 0));
       const done = clip(s+(e-s)*pct/100);
-      if (o.progress && done > x1) bars += rect(x1,cy-.5,done-x1,1,navy,'progress');
+      if (o.progress && done > x1) bars += rect(x1,cy-.5,done-x1,1,'var(--actual)','progress');
     }
     points.push({ row, x1, x2, y:cy, top:y, bottom:y+h });
     if (o.labels) {
@@ -225,27 +226,30 @@ function gantt(ctx, o, body, left, top, bottom, [a,b], f) {
         const lines = wrap(label,space,size), value = lines.length > 1 ? lines[0]+'…' : label;
         bars += text(value,after >= before ? x2+gap : x1-gap,cy,size,space,navy,false,after >= before ? 'start' : 'end');
       } else if (!row.milestone) {
-        bars += text(String(row.id), (x1+x2)/2,cy,1.95,x2-x1-1,'#fff',true,'middle');
+        bars += text(String(row.id), (x1+x2)/2,cy,1.95,x2-x1-1,'var(--barInk)',true,'middle');
       }
     }
   }
   if (o.links) out += logic(points,left,right);
   const dd = day(ctx.dataDate);
-  if (o.dataLine && dd >= a && dd < b) bars += line(x(dd),top,x(dd),bottom,'#aa5900',.48,'data-kind="data-date" stroke-dasharray="1.5 .8"');
+  if (o.dataLine && dd >= a && dd < b) bars += line(x(dd),top,x(dd),bottom,'var(--accent)',.48,'data-kind="data-date" stroke-dasharray="1.5 .8"');
   return out + bars;
 }
 function sheet(ctx,o,batch,body,span,top,bottom,f,key) {
   const { cols,tw,chart } = batch, w = o.width, h = o.height;
-  let html = rect(0,0,w,h,'#fff') + rect(0,0,tw,top,navy);
+  const style=scheduleSkin(o.theme,o.skin);
+  const vars=Object.entries(style).filter(([k])=>k!=='id'&&k!=='skin').map(([k,v])=>'--'+k+':'+v+(k==='radius'?'px':'')).join(';');
+  let html = rect(0,0,w,h,'var(--paper)','paper') + rect(0,0,tw,top,'var(--header)','table-header');
+  if(style.skin==='modern')body.forEach(({row,y,h:rh},i)=>{if(row&&i%2)html+=rect(0,y,w,rh,'var(--stripe)','stripe');});
   for (const c of cols) {
-    c.heading.forEach((s,i) => { html += text(s,c.x+1,top/2+(i-(c.heading.length-1)/2)*f*1.16,f,c.w-2,'#fff',true); });
-    if (c.x) html += line(c.x,0,c.x,top,'#607a8c');
+    c.heading.forEach((s,i) => { html += text(s,c.x+1,top/2+(i-(c.heading.length-1)/2)*f*1.16,f,c.w-2,'var(--headInk)',true); });
+    if (c.x) html += line(c.x,0,c.x,top,'var(--edge)');
   }
   if (chart) html += gantt(ctx,o,body,tw,top,bottom,span,f);
   if (!body.length) html += text('No activities',2,top+4,f,w-4,grey);
   for (const { group, count, y,h:rh,row,cells } of body) {
     if (group) {
-      html += rect(0,y,w,rh,'#dbeae9','group') + rect(0,y,1,rh,teal) + text(`${group}  (${count})`,2,y+rh/2,f,w-4,navy,true);
+      html += rect(0,y,w,rh,'var(--band)','group') + rect(0,y,1,rh,teal) + text(`${group}  (${count})`,2,y+rh/2,f,w-4,navy,true);
       continue;
     }
     html += `<g data-activity="${esc(row.id)}">`;
@@ -258,10 +262,10 @@ function sheet(ctx,o,batch,body,span,top,bottom,f,key) {
     if (o.grid) html += line(0,y+rh,w,y+rh);
     html += '</g>';
   }
-  if (chart && tw) html += line(tw,0,tw,bottom,'#90a7b4',.3);
+  if (chart && tw) html += line(tw,0,tw,bottom,'var(--edge)',.3);
   if (chart) html += line(0,bottom,w,bottom) + key.html;
-  html += path(`M.1 .1H${n(w-.1)}V${n(h-.1)}H.1Z`,'#94a8b5',.2);
-  return `<svg xmlns="http://www.w3.org/2000/svg" class="print-lab-plot" width="${w}mm" height="${h}mm" viewBox="0 0 ${w} ${h}" style="display:block;box-sizing:border-box;width:${w}mm;height:${h}mm;overflow:hidden;font-family:Arial,sans-serif;print-color-adjust:exact">${html}</svg>`;
+  html += path(`M.1 .1H${n(w-.1)}V${n(h-.1)}H.1Z`,'var(--edge)',.2);
+  return `<svg xmlns="http://www.w3.org/2000/svg" class="print-lab-plot" data-theme="${style.id}" data-skin="${style.skin}" width="${w}mm" height="${h}mm" viewBox="0 0 ${w} ${h}" style="${vars};display:block;box-sizing:border-box;width:${w}mm;height:${h}mm;overflow:hidden;font-family:Arial,sans-serif;print-color-adjust:exact">${html}</svg>`;
 }
 export function plotPages(ctx, o) {
   const f = Math.min(12,Math.max(7,o.font || 9))*25.4/72;

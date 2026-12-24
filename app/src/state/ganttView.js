@@ -535,7 +535,7 @@ export const ganttViewActions = {
         gtHasChangeBaseline: !!chgBase,
         gtSetBaseline: this.setChangeBaselineNow,
         gtSum: gtSumObj,
-        gtExportSvg: () => { const pages = ganttSvgPages(buildModel(), gs.pageSize); pages.forEach((svg, i) => download(fileBase + '-gantt' + (pages.length > 1 ? '-p' + (i + 1) : '') + '.svg', svg, 'image/svg+xml')); },
+        gtExportSvg: () => { const pages = ganttSvgPages({ ...buildModel(), ...(p6Mode ? { theme: themeId, skin: p6Skin } : {}) }, gs.pageSize); pages.forEach((svg, i) => download(fileBase + '-gantt' + (pages.length > 1 ? '-p' + (i + 1) : '') + '.svg', svg, 'image/svg+xml')); },
         gtExportCsv: () => { const m = buildModel(); download(fileBase + '-gantt.csv', '# ' + m.title + '\r\n' + toCsv(m.cols, m.rows), 'text/csv'); },
         gtExportXlsx: () => { const m = buildModel(); download(fileBase + '-gantt.xlsx', writeXlsx(ganttXlsxSheets(m, this.calcStamp())), XLSX_MIME); },
         gtBuildModel: buildModel, gtCpmSource: T(md ? 'cpmSrc.min' : 'cpmSrc.day'), gtHasBac: hasBac, ...this.ganttPanelVals(gt, { hasBac, hasWbs, p }),

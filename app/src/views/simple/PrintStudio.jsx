@@ -1,3 +1,5 @@
+import {paletteChoices,scheduleSkin} from '../../analysis/printLab/skin.js';
+import {getPanels} from '../../workspace/logic/panels.js';
 import React,{useState,useMemo,useRef,useLayoutEffect,useEffect} from 'react';
 import {createPortal} from 'react-dom';
 import {groups,library,defaults,formats,studioContext,dimensions,renderStudio,pageRange,standard} from '../../analysis/printLab/studio.js';
@@ -9,7 +11,25 @@ const profiles=()=>{try{const v=JSON.parse(localStorage.getItem(storage));return
 const tabs=[L.template,L.paper,L.content,L.data,L.format];
 const pageModes={all:'Every sheet',first:'First only',last:'Last only',none:'None'};
 const presets={Standard:standard,Progress:['id','name','status','pct','actualStart','actualFinish','remain','baseStart','baseFinish','finishVar'],Logic:['id','name','preds','succs','constraint','constraintDate','calendar','tf'],Resources:['id','name','resources','units','qty','unit','cost','actualCost'],Dates:['id','name','es','ef','ls','lf','tf','ff']};
-function Settings({o,change,ctx,tab,pick}){
+function Appearance({o,change,inherit}){
+  const selected=scheduleSkin(o.theme,o.skin);
+  return <div className="ps-appearance">
+    <h3>{'Gantt & activity table'}</h3>
+    <div className="ps-skins">{['classic','modern'].map(k=><button key={k} aria-pressed={o.skin===k} data-testid={'studio-skin-'+k} onClick={()=>change({skin:k})}>{k==='classic'?'Classic':'Modern'}</button>)}</div>
+    <div className="ps-palettes">{paletteChoices.map(([key,label])=>{
+      const p=scheduleSkin(key,o.skin);
+      return <button key={key} data-testid={'studio-theme-'+key} title={label} aria-label={label} aria-pressed={key===selected.id} onClick={()=>change({theme:key})}>
+        <svg width="100%" height="32" viewBox="0 0 64 36" preserveAspectRatio="none" aria-hidden="true">
+          <rect width="64" height="36" fill={p.paper}/><rect width="64" height="8" fill={p.header}/><rect y="8" width="64" height="6" fill={p.band}/>
+          <path d="M24 0V36M0 24H64" stroke={p.grid}/><path d="M3 19H18M3 30H14" stroke={p.ink} strokeWidth="2"/>
+          <rect x="28" y="17" width="18" height="4" rx={p.radius} fill={p.normal}/><rect x="42" y="28" width="17" height="4" rx={p.radius} fill={p.critical}/>
+        </svg>
+      </button>;
+    })}</div>
+    <div className="ps-current"><span>{paletteChoices.find(([id])=>id===selected.id)[1]}</span><button onClick={()=>change(inherit)} data-testid="studio-match-view">{'Match view'}</button></div>
+  </div>;
+}
+function Settings({o,change,ctx,tab,pick,inherit}){
   const [search,find]=useState(''),[fields,seek]=useState(''),[fileError,setError]=useState('');
   const input=(label,key,type='text',attrs={})=><label key={key}>{label}<input type={type} data-testid={'studio-'+key} value={o[key]} onBlur={e=>{if(type==='number'&&(e.target.value===''||+e.target.value<attrs.min))change({[key]:attrs.min});}} onChange={e=>change({[key]:type==='number'?(e.target.value===''?'':Math.min(attrs.max,Number(e.target.value))):e.target.value})} {...attrs}/></label>;
   const select=(label,key,choices)=><label key={key}>{label}<select aria-label={label} data-testid={'studio-'+key} value={o[key]} onChange={e=>change({[key]:e.target.value})}>{Object.entries(choices).map(([k,v])=><option key={k} value={k}>{v}</option>)}</select></label>;
@@ -23,6 +43,7 @@ function Settings({o,change,ctx,tab,pick}){
     const reader=new FileReader();reader.onload=()=>{setError('');change({logo:reader.result});};reader.readAsDataURL(file);
   };
   if(tab===L.template)return <>
+    {library.find(t=>t.id===o.ids[0])?.mode&&<Appearance {...{o,change,inherit}}/>}
     {ctx.cards?.length>0&&select(L.scenario,'scenario',Object.fromEntries(ctx.cards.map((c,i)=>[i,c.title])))}
     <input type="search" placeholder="Find a report or layout" aria-label="Find a report or layout" value={search} onChange={e=>find(e.target.value)}/>
     <div className="ps-wrap"><button onClick={()=>pick(groups[1][1].map(t=>t.id))}>{L.allDeep}</button><button onClick={()=>pick(groups[2][1].map(t=>t.id))}>{L.allGeneral}</button></div>
@@ -36,6 +57,7 @@ function Settings({o,change,ctx,tab,pick}){
     {!library.some(t=>(t.title+' '+(t.description||'')).toLowerCase().includes(search.toLowerCase()))&&<p>{L.noResults}</p>}
   </>;
   if(tab===L.paper)return <>
+    {library.find(t=>t.id===o.ids[0])?.mode&&<Appearance {...{o,change,inherit}}/>}
     <div className="ps-grid">{select('Paper','paper',Object.fromEntries(Object.keys(formats).map(k=>[k,k])))}{select('Orientation','orientation',{landscape:'Landscape',portrait:'Portrait'})}</div>
     <h3>{'Margins · mm'}</h3><div className="ps-grid">{['top','right','bottom','left'].map(k=>input(k[0].toUpperCase()+k.slice(1),k,'number',{min:0,max:50}))}</div>
     {input('Text size · pt','font','number',{min:7,max:12})}
@@ -70,7 +92,12 @@ function Settings({o,change,ctx,tab,pick}){
 }
 function Studio({source,close,initial}){
   const dialog=useRef(null),frame=useRef(null);
-  const defaultSetup=()=>({...defaults,...source.setup,filter:source.visible?'visible':'all',ids:[initial==='general'?groups[2][1][0].id:'combined'],scenario:source.cards?.length>1?1:0});
+  const inherit=useMemo(()=>{
+    const hdr=getPanels().get('header');
+    const style=scheduleSkin(source.theme||hdr.ganttTheme,source.skin||hdr.p6Skin);
+    return {theme:style.id,skin:style.skin};
+  },[source]);
+  const defaultSetup=()=>({...defaults,...source.setup,...inherit,filter:source.visible?'visible':'all',ids:[initial==='general'?groups[2][1][0].id:'combined'],scenario:source.cards?.length>1?1:0});
   const [o,set]=useState(defaultSetup),[tab,show]=useState(L.template),[pages,assign]=useState([]),[error,fail]=useState(''),[index,go]=useState(0),[zoom,magnify]=useState(0),[range,limit]=useState(''),[busy,wait]=useState(true);
   const [saved,store]=useState(profiles),[preset,name]=useState(''),[message,notify]=useState(''),[compact,fold]=useState(false);
   const ctx=useMemo(()=>{try{return studioContext(source,+o.scenario);}catch(e){return {error:e.message};}},[source,o.scenario]);
@@ -104,14 +131,14 @@ function Studio({source,close,initial}){
     const resize=()=>doc.documentElement.style.setProperty('--fit',String(zoom||Math.max(.05,Math.min((el.clientWidth-30)/w,(el.clientHeight-30)/h)*25.4/96)));
     resize();el.contentWindow.scrollTo(0,0);const observer=new ResizeObserver(resize);observer.observe(el);return ()=>observer.disconnect();
   },[pages,index,zoom,rangeList]);
-  const load=e=>{const p=saved.find(s=>s.name===e.target.value);name(e.target.value);if(p){change({...defaults,...p.settings,scenario:o.scenario});show(L.template);}};
+  const load=e=>{const p=saved.find(s=>s.name===e.target.value);name(e.target.value);if(p){change({...defaults,...inherit,...p.settings,scenario:o.scenario});show(L.template);}};
   return createPortal(<dialog ref={dialog} className="ps-dialog" data-testid="print-studio" aria-label={L.title} onCancel={close} onClick={e=>e.stopPropagation()} onKeyDown={e=>{e.stopPropagation();if((e.ctrlKey||e.metaKey)&&e.key==='p'){e.preventDefault();dialog.current.querySelector('[data-testid=studio-print]').click();}}}>
     <header><div><b>{L.title}</b><small>{ctx.name}</small></div><button className="ps-fold" onClick={()=>fold(!compact)}>{compact?L.setup:L.go}</button>
       <button className="ps-primary" data-testid="studio-print" disabled={busy||!rangeList.length||!!error} onClick={()=>frame.current.contentWindow.print()}>{L.print+' · '+rangeList.length}</button><button onClick={close} data-testid="studio-close">{L.close}</button></header>
     <div className={'ps-body'+(compact?' ps-compact':'')}>
       <aside><div className="ps-presets"><select aria-label={L.load} value={saved.some(v=>v.name===preset)?preset:''} onChange={load}><option value="">{L.load}</option>{saved.map(v=><option key={v.name}>{v.name}</option>)}</select><button onClick={()=>{set(defaultSetup());name('');limit('');show(L.template);notify('');wait(true);}}>{L.reset}</button></div>
         <nav>{tabs.map(t=><button key={t} aria-pressed={tab===t} disabled={(!schedule&&[L.data,L.content].includes(t))||(current?.mode==='chart'&&t===L.data)} onClick={()=>show(t)}>{t}</button>)}</nav>
-        <div className="ps-settings" key={tab}>{!ctx.error&&<Settings {...{ctx,o,tab,change,pick}}/>}</div>
+        <div className="ps-settings" key={tab}>{!ctx.error&&<Settings {...{ctx,o,tab,change,pick,inherit}}/>}</div>
         <div className="ps-save"><input placeholder={L.name} aria-label={L.name} value={preset} maxLength={50} onChange={e=>name(e.target.value)}/><button onClick={()=>save(false)}>{L.save}</button>{saved.some(v=>v.name===preset)&&<button onClick={()=>save(true)}>{L.remove}</button>}{message&&<small role="status">{message}</small>}</div>
       </aside>
       <section className="ps-preview"><div className="ps-meta"><div><b>{o.ids.length>1?L.pack+' · '+o.ids.length:current?.title}</b><small>{o.ids.length>1?pages[index]?.report.title:current?.description||[ctx.version,ctx.dataDate].filter(Boolean).join(' · ')}</small></div><span>{o.paper+' · '+o.orientation}</span></div>

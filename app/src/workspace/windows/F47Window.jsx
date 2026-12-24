@@ -1,3 +1,4 @@
+import { getPanels as schedulePanels } from '../logic/panels.js';
 import PrintStudio from '../../views/simple/PrintStudio.jsx';
 // F47 Report templates, period grids, print preview and page setup. The designer (object, fields, grouping, totals, period grid, measure), the 2D field x period
 // pivot, schedule statistics and the resource overload report, the print preview (paper, margins, fit to N pages, header / footer tokens, repeated header row and
@@ -155,7 +156,9 @@ export default function F47Window({ api, props }) {
   const norm = PS.normalizeSetup(setup);
   const layoutList = tab === 'print' ? layoutsOf(api) : [], savedFilters = savedOf(proj);
   const view = React.useMemo(() => (ready ? printView(proj, cpm, { layout: norm.layout, filter: norm.filter }, { layouts: layoutList, day0, E: api.engine() }) : null), [ready, proj, cpm, day0, norm.layout, norm.filter, layoutList.length]); // eslint-disable-line react-hooks/exhaustive-deps
-  const model = React.useMemo(() => (ready ? PM.ganttModel(proj, cpm, { day0, title: projName, ppd: view.ppd, extra: view.extra, ids: view.ids, right: view.right }) : null), [ready, proj, cpm, day0, projName, view]);
+  const theme=api.app?.state?.gantt?.ganttTheme||schedulePanels().get('header').ganttTheme;
+  const skin=api.app?.state?.gantt?.p6Skin||schedulePanels().get('header').p6Skin;
+  const model = React.useMemo(() => (ready ? PM.ganttModel(proj, cpm, { theme, skin, day0, title: projName, ppd: view.ppd, extra: view.extra, ids: view.ids, right: view.right }) : null), [ready, proj, cpm, day0, projName, view, theme, skin]);
   const pl = model ? PM.plan(model, norm) : null;
   const pi = pl ? Math.min(pageIdx, pl.count - 1) : 0;
   const ctx = { project: projName, date: today(), datadate: RG.isoOfDay(day0) };
@@ -579,7 +582,7 @@ export default function F47Window({ api, props }) {
   return (
     <div className="c4" data-testid="f47" data-screen="F47" {...winTip('F47')} onContextMenu={onCtx(api)}>
       <div className="c4-head">
-        <PrintStudio testId="studio-f47" source={()=>({project:proj,cpm,name:projName,version:active?.cutoff?.label,startISO:RG.isoOfDay(day0),visible:view?.ids?[...view.ids]:null,setup:{paper:norm.paper,orientation:norm.orientation,...norm.margins,logo:norm.logo,wide:norm.fit.mode==='pages'?Math.min(12,norm.fit.n):1}})}/><span className="c4-title">{t('ws.f47.title')}</span><span className="c4-sub">{t('ws.f47.sub')}</span>
+        <PrintStudio testId="studio-f47" source={()=>({theme,skin,project:proj,cpm,name:projName,version:active?.cutoff?.label,startISO:RG.isoOfDay(day0),visible:view?.ids?[...view.ids]:null,setup:{paper:norm.paper,orientation:norm.orientation,...norm.margins,logo:norm.logo,wide:norm.fit.mode==='pages'?Math.min(12,norm.fit.n):1}})}/><span className="c4-title">{t('ws.f47.title')}</span><span className="c4-sub">{t('ws.f47.sub')}</span>
         <span className="c4-grow" />
         <Btn disabled={!ready} tip={t('ws.p6w3a.f47_scurve_xlsx')} data-feature="PXO07" data-testid="f47-export-scurve" onClick={() => { const x = exportSCurveXlsx(proj, cpm, { day0Ms: day0 * DAY }); download(x.name, x.bytes, XLSX); }}>{t('ws.p6w3a.f47_scurve_xlsx')}</Btn>
         <Btn disabled={!ready} tip={t('ws.p6w3a.f47_eh_xlsx')} data-feature="PXO07" data-testid="f47-export-earned-hours" onClick={() => { const x = exportEarnedHoursXlsx(proj, cpm, { day0Ms: day0 * DAY }); download(x.name, x.bytes, XLSX); }}>{t('ws.p6w3a.f47_eh_xlsx')}</Btn>

@@ -1,0 +1,77 @@
+html[data-gantt-theme] .native-schedule {
+  --schedule-row: var(--gt-chart-bg);
+  --schedule-date: var(--gt-dd-line);
+  --schedule-selected: color-mix(in srgb, var(--gt-dd-line) 21%, var(--gt-chart-bg));
+  --schedule-hover: color-mix(in srgb, var(--gt-dd-line) 8%, var(--gt-chart-bg));
+  --schedule-band: color-mix(in srgb, var(--gt-dd-line) 23%, var(--gt-hdr-bg));
+  --card: var(--gt-chart-bg);
+  --card-2: var(--gt-weekend);
+  --surface: var(--gt-chart-bg);
+  --panel: var(--gt-chart-bg);
+  --text: var(--gt-chart-ink);
+  --text-2: var(--gt-chart-ink);
+  --ink: var(--gt-chart-ink);
+  --muted: color-mix(in srgb, var(--gt-chart-ink) 86%, var(--gt-chart-bg));
+  --dim: var(--muted);
+  --line: var(--gt-grid-line);
+  --line-2: var(--gt-grid-line);
+  --track: var(--schedule-selected);
+  --bad-ink: var(--gt-bar-crit);
+  --p6c-hdr-bg: var(--gt-hdr-bg);
+  --p6c-hdr-ink: var(--gt-hdr-ink);
+  --p6c-hdr-lo: var(--gt-hdr-lo);
+  --p6c-hdr-hi: var(--gt-chart-bg);
+  --p6c-grid-line: var(--gt-grid-line);
+  --p6c-splitter: var(--gt-hdr-lo);
+  --p6c-wbs-dark-border: var(--gt-hdr-lo);
+  color-scheme: light;
+  color: var(--text);
+  background: var(--surface);
+  font-variant-numeric: tabular-nums;
+}
+html[data-gantt-theme="dark-slate"] .native-schedule {
+  color-scheme: dark;
+  --bad-ink: color-mix(in srgb, var(--gt-bar-crit) 70%, var(--gt-chart-ink));
+  --warn-soft: color-mix(in srgb, var(--gt-bar-bl-fill) 13%, var(--gt-chart-bg));
+  --on-accent: var(--gt-chart-bg);
+  --schedule-band: color-mix(in srgb, var(--gt-dd-line) 16%, var(--gt-hdr-bg));
+}
+html[data-gantt-theme] .dta-main [data-testid="data-scroll"],
+html[data-gantt-theme] .native-schedule [data-testid="gantt-chart-bg"] { background: var(--gt-chart-bg); }
+html[data-gantt-theme] .native-schedule.p6w3-pane { --accent: var(--gt-bar-rem); }
+html[data-gantt-theme] .native-schedule :is([aria-rowindex="1"] > [data-gt-table], [role="columnheader"], th, .schedule-dock-head, [data-testid="gantt-scale"]) {
+  background: var(--gt-hdr-bg) !important;
+  color: var(--gt-hdr-ink) !important;
+  border-color: var(--gt-hdr-lo) !important;
+}
+html[data-gantt-theme] .native-schedule [aria-selected="true"],
+html[data-gantt-theme] .native-schedule tr:is([data-selected="true"], :focus-within) {
+  --schedule-row: var(--schedule-selected);
+  --schedule-tint: color-mix(in srgb, var(--gt-dd-line) 21%, transparent);
+}
+html[data-gantt-theme] .native-schedule [aria-selected="true"] > [data-gt-table],
+html[data-gantt-theme] .native-schedule tr:is([data-selected="true"], :focus-within) > td:first-child,
+html[data-gantt-theme] .native-schedule div[data-selected="true"] {
+  box-shadow: inset 3px 0 var(--gt-dd-line);
+}
+html[data-gantt-theme] .native-schedule [aria-selected="false"]:hover,
+html[data-gantt-theme] .native-schedule tr:not([data-selected]):not(:focus-within):hover { --schedule-row: var(--schedule-hover); }
+html[data-gantt-theme] .native-schedule .hv-rowcell[data-aid]:hover { background: var(--schedule-row) !important; }
+html[data-gantt-theme] .native-schedule [data-gt-table] { border-bottom-color: var(--gt-grid-line) !important; }
+html[data-gantt-theme] .native-schedule [data-testid="gt-sum-lbl"] { color: var(--gt-chart-ink) !important; }
+html[data-gantt-theme] .native-schedule [data-wbs-lvl="2"] { --schedule-band: var(--gt-hdr-bg); }
+html[data-gantt-theme] .native-schedule [data-wbs-lvl]:not([data-wbs-lvl="1"], [data-wbs-lvl="2"]) { --schedule-band: var(--gt-weekend); }
+html[data-gantt-theme] .native-schedule [data-testid="gt-sum-row"] { --schedule-band: color-mix(in srgb, var(--gt-dd-line) 32%, var(--gt-chart-bg)); }
+html[data-gantt-theme]:not([data-gantt-theme="p6-default"]) .native-schedule :is([data-wbs-lvl], [data-testid="gt-sum-row"]) {
+  & > [data-gt-table] { background: var(--schedule-band) !important; }
+  & > [data-gt-table] span:not(.p6c-tree) { color: var(--gt-hdr-ink) !important; }
+  & > [data-gt-chart] { background: color-mix(in srgb, var(--schedule-band) 68%, transparent) !important; }
+}
+html[data-gantt-theme] .native-schedule div[data-selected] { border-bottom: 1px solid var(--line); box-sizing: border-box; }
+html[data-gantt-theme] :is(.dta-sheet, .p6w3-pane).native-schedule {
+  & td { background: var(--schedule-row); border-color: var(--line); color: var(--text); }
+  & td.dta-ro { color: var(--muted); }
+  & :is(input:not([type="checkbox"]), select) { color: var(--text); background: var(--schedule-row); }
+  & :is(input, select):focus-visible { outline: 2px solid var(--gt-dd-line); outline-offset: -2px; }
+}
+html[data-gantt-theme] .ws-host[data-p6-skin="classic"] .native-schedule :is(td, th) { border-inline-end: 1px solid var(--line); }

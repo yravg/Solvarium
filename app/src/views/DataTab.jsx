@@ -1,3 +1,5 @@
+import './nativeScheduleTheme.css';
+import { selectedIds } from '../workspace/shell/adapter.js';
 import Rail from './Rail.jsx';
 import React from 'react';
 import { useUncertainty, UncHead, UncCols, UncCells, UncBar } from './DataUncertainty.jsx';
@@ -81,6 +83,7 @@ export default function DataTab({ v, ctx, app }) {
   const [density, setDensity] = React.useState('compact');
   const [critOnly, setCritOnly] = React.useState(false);
   const colPreset = presetPick || (newUi ? 'p6' : (readPlannerOnboarding().role === 'msp' ? 'p6' : (currentMode() === 'p6' ? 'p6' : 'pert')));
+  const selected = new Set(selectedIds(app || {}).map(String));
   const isP6Cols = colPreset === 'p6';
   const rawActs = (ctx && ctx.project && ctx.project.activities) || (app && app.project && app.project.activities) || [];
   const actById = React.useMemo(() => new Map(rawActs.map(x => [x.id, x])), [rawActs]);
@@ -136,7 +139,7 @@ export default function DataTab({ v, ctx, app }) {
           ) : null}
           {u && u.empty ? <div data-testid="unc-empty" className="dta-note">{tr('data.unc_empty')}</div> : null}
           {v.dReadonly ? <div className="dta-note">{v.dReadonlyNote}</div> : null}
-          <Table label={sent(tr('datatab.activities'))} sheet testid="data-scroll" className="dta-sheet" data-density={newUi ? density : undefined} style={{ minWidth: minW }}>
+          <Table label={sent(tr('datatab.activities'))} sheet testid="data-scroll" className="dta-sheet native-schedule" data-density={newUi ? density : undefined} style={{ minWidth: minW }}>
             <colgroup>
               <col style={{ width: ID_W }} /><col /><col style={{ width: DUR_W }} />
               {isP6Cols ? (
@@ -180,7 +183,7 @@ export default function DataTab({ v, ctx, app }) {
               {v.dEditable ? sortRows(v.dActs.filter(shown), wsSort).map(a => {
                 const pm = isP6Cols ? p6MetaOf(actById.get(a.id), tasksMap[a.id], startIso) : null;
                 return (
-                <tr key={a.id}>
+                <tr key={a.id} data-selected={selected.has(String(a.id)) || undefined}>
                   <td className="dta-id">{a.id}</td>
                   <td><input key={a.nameKey} className="dta-ci" aria-label={tr('ws.data.col_name') + ' ' + a.id} title={a.name} defaultValue={a.name} onBlur={a.onName} /></td>
                   <td><input key={a.durKey} className="dta-ci r" aria-label={tr('ws.data.col_dur') + ' ' + a.id} defaultValue={a.dur} onBlur={a.onDur} data-testid={'dur-' + a.id} /></td>
@@ -224,7 +227,7 @@ export default function DataTab({ v, ctx, app }) {
               {v.dReadonly ? sortRows(v.dActsRo.filter(shown), wsSort).map(a => {
                 const pm = isP6Cols ? p6MetaOf(actById.get(a.id), tasksMap[a.id], startIso) : null;
                 return (
-                <tr key={a.id}>
+                <tr key={a.id} data-selected={selected.has(String(a.id)) || undefined}>
                   <td className="dta-id" title={a.id}>{a.id}</td>
                   <td className="dta-tx" title={a.name}>{a.name}</td>
                   <td className="dta-ro num">{a.dur}</td>

@@ -1,8 +1,10 @@
 import PrintStudio from './PrintStudio.jsx';
-import React, { useMemo, useState } from 'react';
+import React, { useMemo, useRef, useState, useSyncExternalStore } from 'react';
 import { isoAddDays } from '../../util/dates.js';
 import { SIMPLE_CALENDAR_PRESETS } from '../../data/simpleBlueprints.js';
 import { tr } from '../../i18n/index.js';
+import { getPanels } from '../../workspace/logic/panels.js';
+import { GANTT_THEME_PRESETS, ganttThemeOf } from '../../workspace/logic/ganttPanes.js';
 import { L } from './simpleLabels.js';
 
 const SIMPLE_SCALE = [
@@ -25,8 +27,24 @@ export default function SimpleGanttTab({
   const [zoom, setZoom] = useState('W');
   const [showBl, setShowBl] = useState(true);
   const [spotlight, setSpotlight] = useState(false);
-  const [skin, setSkin] = useState('classic');
-  const [theme, setTheme] = useState('p6-default');
+  const panels = getPanels();
+  useSyncExternalStore(panels.subscribe, panels.version);
+  const header = panels.get('header');
+  const gantt = app.state?.gantt || {};
+  const skin = (gantt.p6Skin || header.p6Skin) === 'modern' ? 'modern' : 'classic';
+  const preset = ganttThemeOf(gantt.ganttTheme || header.ganttTheme);
+  const theme = preset.id;
+  const applyStyle = patch => {
+    panels.patch('header', patch);
+    app.setState?.(s => ({ gantt: { ...s.gantt, ...patch } }));
+    setCtxMenu(null);
+  };
+  const setSkin = next => applyStyle({ p6Skin: next, p6Chrome: next });
+  const tableRef = useRef(null);
+  const chartRef = useRef(null);
+  const syncScroll = target => e => {
+    if (target.current && target.current.scrollTop !== e.currentTarget.scrollTop) target.current.scrollTop = e.currentTarget.scrollTop;
+  };
   const [stylePop, setStylePop] = useState(false);
   const [ctxMenu, setCtxMenu] = useState(null);
   const [selectedIds, setSelectedIds] = useState([]);
@@ -133,7 +151,7 @@ export default function SimpleGanttTab({
   return (
     <div className="smw-view" data-screen="S02" data-testid="smw-gantt-tab" onClick={() => { if (ctxMenu) setCtxMenu(null); }}>
       <div className="smw-bar">
-        <PrintStudio testId="studio-gantt" source={()=>({project,cpm,startISO,visible:visible.map(a=>a.id),selected:selectedIds,version:app.projActive?.()?.cutoff?.label})}/>
+        <PrintStudio testId="studio-gantt" source={()=>({project,cpm,startISO,theme,skin,visible:visible.map(a=>a.id),selected:selectedIds,version:app.projActive?.()?.cutoff?.label})}/>
         <button type="button" className="smw-btn sm" data-testid="smw-add-act" data-feature="SMW07" onClick={() => onAddActivity(selectedIds[0])}>{L.addAct}</button>
         <button type="button" className="smw-btn sm" data-testid="smw-add-mile" data-feature="SMW07" onClick={() => onAddMilestone(selectedIds[0])}>{L.addMile}</button>
         <button type="button" className="smw-btn sm" data-testid="smw-add-wbs" data-feature="SMW07" onClick={onAddWbs}>{L.addWbs}</button>
@@ -158,21 +176,23 @@ export default function SimpleGanttTab({
           ))}
         </select>
         <span style={{ marginLeft: 'auto', display: 'inline-flex', gap: 4 }}>
-          <button type="button" className={'smw-btn sm' + (stylePop ? ' on' : '')} data-testid="smw-style-btn" data-feature="SMW12" onClick={() => setStylePop(v => !v)}>
-            {`${L.stylePrefix} ${skin === 'classic' ? L.classic : L.modern} · ${theme} ▾`}
+          <button type="button" className={'smw-btn sm' + (stylePop ? ' on' : '')} data-testid="smw-style-btn" data-feature="SMW12" aria-expanded={stylePop} onClick={() => setStylePop(v => !v)}>
+            {`${L.stylePrefix} ${skin === 'classic' ? L.classic : L.modern} · ${preset.shortLabel} ▾`}
           </button>
         </span>
       </div>
 
       {stylePop ? (
         <div className="smw-bar" data-testid="smw-style-bar" data-feature="SMW12">
-          <div className="smw-seg">
-            <button type="button" className={skin === 'classic' ? 'on' : ''} onClick={() => { setSkin('classic'); if (app.setState) app.setState(s => ({ gantt: { ...(s.gantt || {}), p6Skin: 'classic' } })); }}>{L.classic}</button>
-            <button type="button" className={skin === 'modern' ? 'on' : ''} onClick={() => { setSkin('modern'); if (app.setState) app.setState(s => ({ gantt: { ...(s.gantt || {}), p6Skin: 'modern' } })); }}>{L.modern}</button>
+          <strong>{L.stylePrefix}</strong>
+          <div className="smw-seg" role="group" aria-label={L.skinLabel}>
+            {['classic', 'modern'].map(k => (
+              <button key={k} type="button" aria-pressed={skin === k} className={skin === k ? 'on' : ''} onClick={() => setSkin(k)}>{L[k]}</button>
+            ))}
           </div>
-          {L.themes.map(([k, lbl]) => (
-            <button key={k} type="button" className={'smw-btn sm' + (theme === k ? ' on' : '')} onClick={() => { setTheme(k); if (app.setState) app.setState(s => ({ gantt: { ...(s.gantt || {}), ganttTheme: k } })); onToast(`${L.themePrefix} ${lbl}`); }}>
-              {lbl}
+          {GANTT_THEME_PRESETS.map(({ id, label }) => (
+            <button key={id} type="button" data-gantt-theme={id} aria-pressed={theme === id} className={'smw-btn sm smw-theme' + (theme === id ? ' on' : '')} onClick={() => { applyStyle({ ganttTheme: id }); onToast(`${L.themePrefix} ${label}`); }}>
+              {label}
             </button>
           ))}
         </div>
@@ -198,19 +218,24 @@ export default function SimpleGanttTab({
         </span>
       </div>
 
-      <div className="smw-gantt-split" data-feature="SMW08">
-        <div className="smw-gantt-tbl">
+      <div className="smw-gantt-split" data-feature="SMW08" data-gantt-theme={theme} data-skin={skin}
+        onContextMenu={e => {
+          if (e.target.closest('input')) return;
+          e.preventDefault();
+          setCtxMenu({ x: Math.max(0, Math.min(window.innerWidth - 240, e.clientX)), y: Math.max(0, Math.min(window.innerHeight - 440, e.clientY)) });
+        }}>
+        <div className="smw-gantt-tbl" ref={tableRef} onScroll={syncScroll(chartRef)}>
           <table className="smw-tbl smw-gantt-fixed">
             <thead>
               <tr>
-                <th style={{ width: 56 }}>{L.colId}</th>
+                <th style={{ width: 68 }}>{L.colId}</th>
                 <th>{L.colName}</th>
                 <th style={{ width: 44 }}>{L.colDur}</th>
-                <th style={{ width: 42 }}>{L.colPct}</th>
+                <th style={{ width: 58 }}>{L.colPct}</th>
                 <th style={{ width: 96 }}>{L.colStart}</th>
                 <th style={{ width: 96 }}>{L.colFinish}</th>
-                <th style={{ width: 42 }}>{L.colTf}</th>
-                <th style={{ width: 64 }}>{L.colPreds}</th>
+                <th style={{ width: 50 }}>{L.colTf}</th>
+                <th style={{ width: 74 }}>{L.colPreds}</th>
               </tr>
             </thead>
             <tbody>
@@ -244,7 +269,7 @@ export default function SimpleGanttTab({
                 return (
                   <tr
                     key={a.id}
-                    className={(isFocus ? 'focus' : isSel ? 'sel' : '')}
+                    className={isSel ? 'sel' : isFocus ? 'focus' : ''}
                     data-testid={'smw-row-' + a.id}
                     onClick={(e) => toggleSelect(a.id, e)}
                   >
@@ -266,10 +291,7 @@ export default function SimpleGanttTab({
         <div
           className="smw-gantt-chart"
           data-testid="smw-gantt-canvas"
-          onContextMenu={(e) => {
-            e.preventDefault();
-            setCtxMenu({ x: Math.min(window.innerWidth - 220, e.clientX), y: Math.min(window.innerHeight - 200, e.clientY) });
-          }}
+          ref={chartRef} onScroll={syncScroll(tableRef)}
         >
           <div style={{ width: chartW, position: 'relative', minHeight: '100%' }}>
             <div className="smw-g-head">
@@ -291,11 +313,11 @@ export default function SimpleGanttTab({
               const pct = Math.max(0, Math.min(100, Number(a.pct || 0)));
               const isMile = a.milestone || (a.dur || 0) === 0;
               return (
-                <div key={a.id} className="smw-g-row" title={`${a.id} ${a.name} (${fmtDay(startISO, s)} -> ${fmtDay(startISO, f)}, TF ${tf}d)`}>
+                <div key={a.id} className={'smw-g-row' + (selectedIds.includes(a.id) ? ' sel' : focusIds?.includes(a.id) ? ' focus' : '')} onClick={e => toggleSelect(a.id, e)} title={`${a.id} ${a.name} (${fmtDay(startISO, s)} -> ${fmtDay(startISO, f)}, TF ${tf}d)`}>
                   {isMile ? (
                     <div className="smw-g-mile" style={{ left }} />
                   ) : (
-                    <div className={'smw-g-bar' + (tf <= 0 ? ' crit' : skin === 'modern' ? ' modern' : '')} style={{ left, width: w }}>
+                    <div className={'smw-g-bar' + (tf <= 0 ? ' crit' : '')} style={{ left, width: w }}>
                       {pct > 0 ? <div className="smw-g-act" style={{ width: pct + '%' }} /> : null}
                     </div>
                   )}
@@ -311,12 +333,13 @@ export default function SimpleGanttTab({
 
       {ctxMenu ? (
         <div className="smw-ctx" style={{ left: ctxMenu.x, top: ctxMenu.y }} data-testid="smw-gantt-ctx">
+          <button type="button" onClick={() => { setStylePop(true); setCtxMenu(null); }}>{L.stylePrefix} {preset.shortLabel}</button>
           {SIMPLE_SCALE.map(([k, z]) => (
             <button key={k} type="button" data-testid={'smw-gantt-scale-' + k} onClick={() => { setZoom(z); setCtxMenu(null); }}>{(zoom === z ? '✓ ' : '') + tr('gs.z.' + k)}</button>
           ))}
           <button type="button" onClick={() => { setShowBl(v => !v); setCtxMenu(null); }}>{(showBl ? '✓ ' : '') + L.blBars}</button>
           <button type="button" onClick={() => { setSpotlight(v => !v); setCtxMenu(null); }}>{(spotlight ? '✓ ' : '') + L.progSpot}</button>
-          <button type="button" onClick={() => { setSkin(s => s === 'classic' ? 'modern' : 'classic'); setCtxMenu(null); }}>{`${L.switchSkin} (${skin === 'classic' ? L.modern : L.classic})`}</button>
+          <button type="button" onClick={() => { setSkin(skin === 'classic' ? 'modern' : 'classic'); }}>{`${L.switchSkin} (${skin === 'classic' ? L.modern : L.classic})`}</button>
           <button type="button" onClick={() => { onScheduleF9(); setCtxMenu(null); }}>{L.schedF9Wasm}</button>
         </div>
       ) : null}

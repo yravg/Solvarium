@@ -1,3 +1,4 @@
+import './nativeScheduleTheme.css';
 import WsEmbed from '../workspace/components/WsEmbed.jsx';
 import React from 'react';
 import { createPortal } from 'react-dom';
@@ -90,6 +91,13 @@ const PANE_CLIP = '[data-testid="gantt-scroll"] [data-gt-table]{overflow:hidden}
 const PANE_SHIFT = '[data-testid="gantt-scroll"] [data-gt-table]>*{transform:translateX(calc(var(--gt-tx,0px) * -1))}';
 
 export default function GanttTab({ v, ctx, app = NO_APP }) {
+  const cellInk = color => {
+    if (!v.gtP6Mode || !v.gtActMode) return aaInk(color);
+    if (['#404040', '#636363', '#6B6B6B', '#0F2342'].includes(color)) return 'var(--gt-chart-ink)';
+    if (color === '#C2410C') return 'var(--bad-ink)';
+    const ink = aaInk(color);
+    return v.gtGanttTheme === 'dark-slate' && /^#[0-9a-f]{6}$/i.test(ink) ? 'color-mix(in srgb, ' + ink + ' 52%, var(--gt-chart-ink))' : ink;
+  };
   useWsStrings(); // the Gantt menus, panes and column chooser read feature-window strings (lazy chunk)
   // follow the Time–Cost playback line: keep it in view as it moves
   const scRef = React.useRef(null), contentRef = React.useRef(null);
@@ -464,7 +472,7 @@ export default function GanttTab({ v, ctx, app = NO_APP }) {
                 <button type="button" className={v.gtP6Classic ? 'on' : ''} data-testid="gantt-p6-skin-classic" data-feature="P6C-20" title={tr('ws.p6c.classic_full')} aria-label={tr('ws.p6c.classic_full')} aria-pressed={v.gtP6Classic ? 'true' : 'false'} onClick={() => v.gtSetP6Skin('classic')}>{tr('ws.p6c.classic')}</button>
                 <button type="button" className={!v.gtP6Classic ? 'on' : ''} data-testid="gantt-p6-skin-modern" data-feature="P6C-20" title={tr('ws.p6c.modern')} aria-label={tr('ws.p6c.modern')} aria-pressed={!v.gtP6Classic ? 'true' : 'false'} onClick={() => v.gtSetP6Skin('modern')}>{tr('ws.p6c.modern_short')}</button>
               </div>}
-              <button type="button" className={'btn' + (visPop ? ' on' : '')} data-testid="gantt-p6-theme-btn" data-feature="P6C-27" title={((v.gtThemePresets || []).find(t => t.id === v.gtGanttTheme) || { label: tr('ws.p6c.theme') }).label} aria-haspopup="dialog" aria-expanded={visPop ? 'true' : 'false'} onClick={(e) => { if (visPop) { setVisPop(null); return; } const r = e.currentTarget.getBoundingClientRect(); openVisPop(r.left, r.bottom + 4); }}><span className="gt-ctx-sw" data-sw={v.gtGanttTheme || 'p6-default'} />{((v.gtThemePresets || []).find(t => t.id === v.gtGanttTheme) || { shortLabel: tr('ws.p6c.theme') }).shortLabel} ▾</button>
+              <button type="button" className={'btn' + (visPop ? ' on' : '')} data-testid="gantt-p6-theme-btn" data-feature="P6C-27" aria-label={tr('ws.p6c.sec_theme')} title={tr('ws.p6c.sec_theme') + ': ' + ((v.gtThemePresets || []).find(t => t.id === v.gtGanttTheme) || { label: tr('ws.p6c.theme') }).label} aria-haspopup="dialog" aria-expanded={visPop ? 'true' : 'false'} onClick={(e) => { if (visPop) { setVisPop(null); return; } const r = e.currentTarget.getBoundingClientRect(); openVisPop(r.left, r.bottom + 4); }}><span className="gt-ctx-sw" data-sw={v.gtGanttTheme || 'p6-default'} />{((v.gtThemePresets || []).find(t => t.id === v.gtGanttTheme) || { shortLabel: tr('ws.p6c.theme') }).shortLabel} ▾</button>
             </>
           ) : null}
         </div>
@@ -589,7 +597,7 @@ export default function GanttTab({ v, ctx, app = NO_APP }) {
         ) : null}
         {showProgressLine ? <div data-testid="gt-progress-line" role="status" style={{ padding: '2px 8px', background: 'var(--track)', borderBottom: '1px solid var(--accent)', color: 'var(--text)', flex: 'none' }}>{tr('ws.w3b.prog_line_active', { d: Number((app.project && app.project.dataDate) || 0) })}</div> : null}
         {v.gtColsW > v.gtTableW && !v.gtTwo ? <style>{PANE_CLIP + (v.gtTableX > 0 ? PANE_SHIFT : '')}</style> : null}
-        <div ref={scRef} dir="ltr" data-testid="gantt-scroll" style={{ flex: 1, minHeight: 0, overflow: 'auto' }}>
+        <div ref={scRef} className={v.gtP6Mode && v.gtActMode ? 'native-schedule' : undefined} dir="ltr" data-testid="gantt-scroll" style={{ flex: 1, minHeight: 0, overflow: 'auto' }}>
           <div ref={contentRef} style={{ position: 'relative', width: v.gtTotalW, '--gt-tx': (v.gtTableX || 0) + 'px' }} onMouseMove={cursorMove} onMouseLeave={cursorHide}
             onContextMenu={(e) => {
               const t = e.target;
@@ -615,7 +623,7 @@ export default function GanttTab({ v, ctx, app = NO_APP }) {
                 <div key={b.key} style={{ position: 'absolute', left: b.x, top: 0, bottom: 0, width: b.w, background: v.gtThemeActive ? 'var(--gt-weekend)' : 'var(--card-2)' }} />
               ))}
               {v.gtVLines.map(vl => (
-                <div key={vl.key} style={{ position: 'absolute', left: vl.x, top: 0, bottom: 0, width: 1, background: vl.color }} />
+                <div key={vl.key} style={{ position: 'absolute', left: vl.x, top: 0, bottom: 0, width: 1, background: v.gtP6Mode && v.gtActMode ? 'var(--gt-grid-line)' : vl.color }} />
               ))}
               {(v.gtMarkers || []).map(mk => (
                 <div key={mk.key} data-testid="gantt-marker" title={mk.name} style={{ position: 'absolute', left: mk.x, top: 0, bottom: 0, width: mk.bar ? mk.w : 0, opacity: mk.bar ? 0.55 : 0.9, ...mk.style }} />
@@ -710,7 +718,7 @@ export default function GanttTab({ v, ctx, app = NO_APP }) {
                       <span style={{ width: v.gtFdW || 82, flex: 'none', padding: '0 6px', textAlign: 'end', fontFamily: mono, fontSize: 9.5, color: r.band ? r.band.ink : 'var(--text-2)' }}>{r.fd}</span>
                       <span style={{ width: v.gtTfW || 40, flex: 'none' }} />
                       {(v.gtSpCols || []).map(c => <span key={c.key} style={{ width: c.w, flex: 'none' }} />)}{(v.gtP6Cols || []).map(c => <span key={c.key} style={{ width: c.w, flex: 'none' }} />)}
-                      {chgW ? <span style={{ width: chgW, flex: 'none', padding: '0 6px', textAlign: 'end', fontFamily: mono, fontSize: 9.5, color: aaInk(r.changeColor || 'var(--dim)') }}>{r.change || '—'}</span> : null}
+                      {chgW ? <span style={{ width: chgW, flex: 'none', padding: '0 6px', textAlign: 'end', fontFamily: mono, fontSize: 9.5, color: cellInk(r.changeColor || 'var(--dim)') }}>{r.change || '—'}</span> : null}
                       </>}
                     </TSplit>
                     </div>
@@ -766,11 +774,11 @@ export default function GanttTab({ v, ctx, app = NO_APP }) {
                 ) : (
                   // taste-ignore U02 treegrid row stays a div with role=row
                   <div key={r.key} {...rowA11y(r, k)} data-rowkey={r.key} data-ws-found={qFindSet && r.aid && qFindSet.has(r.aid) ? '1' : undefined} data-ws-find-cur={qFindCur && r.aid === qFindCur ? '1' : undefined} onClick={r.onClick} style={{ display: 'flex', width: v.gtTotalW, height: r.h, cursor: 'pointer' }}>
-                    <div role="gridcell" className={'hv-rowcell' + (revealFlash && r.aid === revealFlash.id ? ' gt-flash' : '')} dir={td} data-gt-table="1" data-testid={r.aid ? 'gt-row-' + r.aid : undefined} data-aid={r.aid || undefined} style={{ position: v.gtStick === false ? 'relative' : 'sticky', left: 0, zIndex: 20, width: v.gtTableW, flex: 'none', display: 'flex', alignItems: 'center', background: r.tblBg, borderRight: '2px solid var(--line-2)', borderBottom: '1px solid var(--card)' }}>
+                    <div role="gridcell" className={'hv-rowcell' + (revealFlash && r.aid === revealFlash.id ? ' gt-flash' : '')} dir={td} data-gt-table="1" data-testid={r.aid ? 'gt-row-' + r.aid : undefined} data-aid={r.aid || undefined} style={{ position: v.gtStick === false ? 'relative' : 'sticky', left: 0, zIndex: 20, width: v.gtTableW, flex: 'none', display: 'flex', alignItems: 'center', background: v.gtP6Mode ? (r.aid ? 'var(--schedule-row)' : 'var(--gt-weekend)') : r.tblBg, borderRight: '2px solid var(--line-2)', borderBottom: '1px solid var(--card)' }}>
                     <TSplit v={v} n={3}>
                       {v.gtLayOn ? <LaySpans v={v} cells={r.layCells} fs={r.fs} /> : <>
-                      <span data-ckey="id" style={{ width: v.gtIdW || 40, flex: 'none', textAlign: 'center', fontFamily: mono, fontSize: r.fs, fontWeight: 600, color: aaInk(r.idColor) }}>{r.id}</span>
-                      <span data-ckey="name" title={typeof r.name === 'string' ? r.name : undefined} style={{ width: v.gtNameW, flex: 'none', padding: '0 6px', paddingInlineStart: 6 + (r.lvl || 0) * 12, boxSizing: 'border-box', fontSize: r.fs, color: aaInk(r.nameColor || 'var(--text-2)'), whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
+                      <span data-ckey="id" style={{ width: v.gtIdW || 40, flex: 'none', textAlign: 'center', fontFamily: mono, fontSize: r.fs, fontWeight: 600, color: cellInk(r.idColor) }}>{r.id}</span>
+                      <span data-ckey="name" title={typeof r.name === 'string' ? r.name : undefined} style={{ width: v.gtNameW, flex: 'none', padding: '0 6px', paddingInlineStart: 6 + (r.lvl || 0) * 12, boxSizing: 'border-box', fontSize: r.fs, color: cellInk(r.nameColor || 'var(--text-2)'), whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
                         {r.hasAsg ? <button type="button" className="gt-asg" data-testid={'gt-asg-' + r.aid} aria-expanded={r.asgOpen} title={tr('ws.f07.asg_toggle')} aria-label={tr('ws.f07.asg_toggle')} onClick={e => { e.stopPropagation(); r.onAsgToggle(); }}
                           >{r.asgPlus ? (r.asgOpen ? '−' : '+') : r.asgOpen ? '▾' : '▸'}</button> : null}{r.actMark ? <ActMark m={r.actMark} aid={r.aid} /> : null}{r.name}</span>
                       <span title={r.codeTitle || ''} style={{ width: v.gtCodeW || 48, flex: 'none', padding: '0 4px', textAlign: 'center', boxSizing: 'border-box' }}>
@@ -781,18 +789,18 @@ export default function GanttTab({ v, ctx, app = NO_APP }) {
                       <span data-testid="gt-cell-dur" className={chg && chg.cells[r.aid] && chg.cells[r.aid].dur ? 'gt-flash' : undefined} style={{ width: v.gtDurW || 52, flex: 'none', padding: '0 6px', textAlign: 'end', fontFamily: mono, fontSize: r.fs, color: 'var(--muted)', boxSizing: 'border-box' }}>{r.dur}</span>
                       <span data-testid="gt-cell-sd" className={chg && chg.cells[r.aid] && chg.cells[r.aid].sd ? 'gt-flash' : undefined} style={{ width: v.gtSdW || 82, flex: 'none', padding: '0 6px', textAlign: 'end', fontFamily: mono, fontSize: r.fs, color: 'var(--text-2)', boxSizing: 'border-box' }}>{r.sd}</span>
                       <span data-testid="gt-cell-fd" className={chg && chg.cells[r.aid] && chg.cells[r.aid].fd ? 'gt-flash' : undefined} style={{ width: v.gtFdW || 82, flex: 'none', padding: '0 6px', textAlign: 'end', fontFamily: mono, fontSize: r.fs, color: 'var(--text-2)', boxSizing: 'border-box' }}>{r.fd}</span>
-                      <span data-testid="gt-cell-tf" className={chg && chg.cells[r.aid] && chg.cells[r.aid].tf ? 'gt-flash' : undefined} style={{ width: v.gtTfW || 40, flex: 'none', padding: '0 6px', textAlign: 'end', fontFamily: mono, fontSize: r.fs, color: aaInk(r.tfColor), boxSizing: 'border-box' }}>{r.tf}</span>
+                      <span data-testid="gt-cell-tf" className={chg && chg.cells[r.aid] && chg.cells[r.aid].tf ? 'gt-flash' : undefined} style={{ width: v.gtTfW || 40, flex: 'none', padding: '0 6px', textAlign: 'end', fontFamily: mono, fontSize: r.fs, color: cellInk(r.tfColor), boxSizing: 'border-box' }}>{r.tf}</span>
                       {(v.gtSpCols || []).map((c, i) => { const cell = (r.spCells || [])[i]; return (
-                        <span key={c.key} data-testid={'gt-cell-' + c.k} title={cell ? cell.text : ''} style={{ width: c.w, flex: 'none', padding: '0 6px', textAlign: c.num ? 'end' : 'start', fontFamily: mono, fontSize: r.fs, color: aaInk(cell ? cell.color : 'var(--dim)'), boxSizing: 'border-box', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{cell ? cell.text : ''}</span>
+                        <span key={c.key} data-testid={'gt-cell-' + c.k} title={cell ? cell.text : ''} style={{ width: c.w, flex: 'none', padding: '0 6px', textAlign: c.num ? 'end' : 'start', fontFamily: mono, fontSize: r.fs, color: cellInk(cell ? cell.color : 'var(--dim)'), boxSizing: 'border-box', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{cell ? cell.text : ''}</span>
                       ); })}
                       {(v.gtP6Cols || []).map((c, i) => { const cell = (r.p6Cells || [])[i]; return (
-                        <span key={c.key} data-testid={'gt-cell-' + c.key} data-differs={cell && cell.differs ? '1' : undefined} title={cell ? cell.title || cell.text : ''} style={{ width: c.w, flex: 'none', padding: '0 6px', textAlign: 'end', fontFamily: mono, fontSize: r.fs, color: aaInk(cell && cell.color ? cell.color : 'var(--text-2)'), fontWeight: cell && cell.differs ? 700 : 400, background: cell && cell.differs ? 'var(--warn-soft)' : undefined, boxSizing: 'border-box', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{cell ? cell.text : ''}</span>
+                        <span key={c.key} data-testid={'gt-cell-' + c.key} data-differs={cell && cell.differs ? '1' : undefined} title={cell ? cell.title || cell.text : ''} style={{ width: c.w, flex: 'none', padding: '0 6px', textAlign: 'end', fontFamily: mono, fontSize: r.fs, color: cellInk(cell && cell.color ? cell.color : 'var(--text-2)'), fontWeight: cell && cell.differs ? 700 : 400, background: cell && cell.differs ? 'var(--warn-soft)' : undefined, boxSizing: 'border-box', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{cell ? cell.text : ''}</span>
                       ); })}
-                      {chgW ? <span style={{ width: chgW, flex: 'none', padding: '0 6px', textAlign: 'end', fontFamily: mono, fontSize: r.fs, fontWeight: r.change && r.change !== '—' ? 700 : 400, color: aaInk(r.changeColor || 'var(--muted)'), boxSizing: 'border-box' }}>{r.change || '—'}</span> : null}
+                      {chgW ? <span style={{ width: chgW, flex: 'none', padding: '0 6px', textAlign: 'end', fontFamily: mono, fontSize: r.fs, fontWeight: r.change && r.change !== '—' ? 700 : 400, color: cellInk(r.changeColor || 'var(--muted)'), boxSizing: 'border-box' }}>{r.change || '—'}</span> : null}
                       </>}
                     </TSplit>
                     </div>
-                    <div role="gridcell" data-gt-chart="1" aria-label={r.tip} data-aid={r.aid || undefined} data-wbs={r.wbs || undefined} style={{ width: v.gtChartW, flex: 'none', position: 'relative', borderBottom: '1px solid var(--line-2)', background: r.chartBg }}>
+                    <div role="gridcell" data-gt-chart="1" aria-label={r.tip} data-aid={r.aid || undefined} data-wbs={r.wbs || undefined} style={{ width: v.gtChartW, flex: 'none', position: 'relative', borderBottom: '1px solid var(--line-2)', background: v.gtP6Mode && r.aid ? 'var(--schedule-tint, transparent)' : r.chartBg }}>
                       {chg && chg.ghosts[r.aid] ? <div className="gt-ghostbar" data-testid={'gt-ghost-' + r.aid} style={{ position: 'absolute', left: chg.ghosts[r.aid].S * v.gtPpd, top: r.barTop, width: Math.max(2, (chg.ghosts[r.aid].F - chg.ghosts[r.aid].S) * v.gtPpd), height: r.barH, boxSizing: 'border-box' }} /> : null}
                       <div style={sx(r.alapStyle)} />
                       <div style={sx(r.floatStyle)} />

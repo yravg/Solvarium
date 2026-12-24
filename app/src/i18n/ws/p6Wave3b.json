@@ -128,19 +128,19 @@
     "ws.w3b.st_ok": "OK",
     "ws.w3b.st_warn": "Warning",
     "ws.w3b.st_err": "Error",
-    "ws.p6c.skin_aria": "Table and Gantt Style",
+    "ws.p6c.skin_aria": "Style: Gantt + Activity Table",
     "ws.p6c.classic": "Classic",
     "ws.p6c.classic_full": "Classic Schedule",
     "ws.p6c.modern": "Modern Solvarium",
     "ws.p6c.modern_short": "Modern",
     "ws.p6c.theme": "Theme",
-    "ws.p6c.sec_skin": "Skin",
+    "ws.p6c.sec_skin": "Style",
     "ws.p6c.sec_chrome": "Chrome / Ribbon Style",
     "ws.p6c.seg_cap": "Skin",
     "ws.p6c.chrome_classic": "Classic .xer",
     "ws.p6c.chrome_modern": "Modern Solvarium",
     "ws.p6c.chrome_short": "Chrome",
-    "ws.p6c.sec_theme": "Gantt Theme",
+    "ws.p6c.sec_theme": "Theme: Gantt + Activity Table",
     "ws.p6c.sec_details": "Chart Details",
     "ws.p6c.opt_baseline": "Baseline bars",
     "ws.p6c.opt_links": "Logic arrows",
@@ -152,7 +152,7 @@
     "ws.p6c.opt_linenums": "Row Line Numbers",
     "ws.p6c.opt_bar_details": "Bars & Chart Details...",
     "ws.p6c.sec_layouts": "Scheduling Layouts",
-    "ws.p6c.visual_title": "Visual Template & Layout Switcher",
+    "ws.p6c.visual_title": "Gantt + Activity Table · Style / Theme",
     "ws.p6c.open_save_layout": "Save / Open Layout...",
     "ws.w3b.prog_line_active": "Progress Line active (Data Date: Day {d})",
     "ws.w3b.split_view": "Split View",
@@ -300,19 +300,19 @@
     "ws.w3b.st_ok": "OK",
     "ws.w3b.st_warn": "Warning",
     "ws.w3b.st_err": "Error",
-    "ws.p6c.skin_aria": "Table and Gantt Style",
+    "ws.p6c.skin_aria": "Gaya: Gantt + Tabel Aktivitas",
     "ws.p6c.classic": "Classic",
     "ws.p6c.classic_full": "Classic Schedule",
     "ws.p6c.modern": "Modern Solvarium",
     "ws.p6c.modern_short": "Modern",
-    "ws.p6c.theme": "Theme",
-    "ws.p6c.sec_skin": "Skin",
+    "ws.p6c.theme": "Tema",
+    "ws.p6c.sec_skin": "Gaya",
     "ws.p6c.sec_chrome": "Chrome / Ribbon Style",
     "ws.p6c.seg_cap": "Tampilan",
     "ws.p6c.chrome_classic": "Classic .xer",
     "ws.p6c.chrome_modern": "Modern Solvarium",
     "ws.p6c.chrome_short": "Chrome",
-    "ws.p6c.sec_theme": "Gantt Theme",
+    "ws.p6c.sec_theme": "Tema: Gantt + Tabel Aktivitas",
     "ws.p6c.sec_details": "Chart Details",
     "ws.p6c.opt_baseline": "Baseline bars",
     "ws.p6c.opt_links": "Logic arrows",
@@ -324,7 +324,7 @@
     "ws.p6c.opt_linenums": "Row Line Numbers",
     "ws.p6c.opt_bar_details": "Bars & Chart Details...",
     "ws.p6c.sec_layouts": "Scheduling Layouts",
-    "ws.p6c.visual_title": "Visual Template & Layout Switcher",
+    "ws.p6c.visual_title": "Gantt + Tabel Aktivitas · Gaya / Tema",
     "ws.p6c.open_save_layout": "Save / Open Layout...",
     "ws.w3b.prog_line_active": "Garis Progres aktif (Tanggal Data: Hari {d})",
     "ws.w3b.split_view": "Tampilan Terpisah",
@@ -342,5 +342,75 @@
     "ws.w3b.not_started": "Belum Dimulai",
     "ws.w3b.col_dur_d": "Dur (h)",
     "ws.w3b.col_status": "Status"
+  },
+  "zh-CN": {
+    "ws.p6c.skin_aria": "样式: Gantt + 活动表",
+    "ws.p6c.sec_theme": "主题: Gantt + 活动表",
+    "ws.p6c.visual_title": "Gantt + 活动表 · 样式 / 主题",
+    "ws.p6c.theme": "主题",
+    "ws.p6c.sec_skin": "样式"
+  },
+  "ja": {
+    "ws.p6c.skin_aria": "スタイル: Gantt + アクティビティ表",
+    "ws.p6c.sec_theme": "テーマ: Gantt + アクティビティ表",
+    "ws.p6c.visual_title": "Gantt + アクティビティ表 · スタイル / テーマ",
+    "ws.p6c.theme": "テーマ",
+    "ws.p6c.sec_skin": "スタイル"
+  },
+  "hi": {
+    "ws.p6c.skin_aria": "शैली: Gantt + गतिविधि तालिका",
+    "ws.p6c.sec_theme": "थीम: Gantt + गतिविधि तालिका",
+    "ws.p6c.visual_title": "Gantt + गतिविधि तालिका · शैली / थीम",
+    "ws.p6c.theme": "थीम",
+    "ws.p6c.sec_skin": "शैली"
+  },
+  "es": {
+    "ws.p6c.skin_aria": "Estilo: Gantt + Tabla de actividades",
+    "ws.p6c.sec_theme": "Tema: Gantt + Tabla de actividades",
+    "ws.p6c.visual_title": "Gantt + Tabla de actividades · Estilo / Tema",
+    "ws.p6c.theme": "Tema",
+    "ws.p6c.sec_skin": "Estilo"
+  },
+  "ar": {
+    "ws.p6c.skin_aria": "النمط: Gantt + جدول الأنشطة",
+    "ws.p6c.sec_theme": "السمة: Gantt + جدول الأنشطة",
+    "ws.p6c.visual_title": "Gantt + جدول الأنشطة · النمط / السمة",
+    "ws.p6c.theme": "السمة",
+    "ws.p6c.sec_skin": "النمط"
+  },
+  "fr": {
+    "ws.p6c.skin_aria": "Style: Gantt + Tableau des activités",
+    "ws.p6c.sec_theme": "Thème: Gantt + Tableau des activités",
+    "ws.p6c.visual_title": "Gantt + Tableau des activités · Style / Thème",
+    "ws.p6c.theme": "Thème",
+    "ws.p6c.sec_skin": "Style"
+  },
+  "bn": {
+    "ws.p6c.skin_aria": "শৈলী: Gantt + কার্যকলাপ সারণি",
+    "ws.p6c.sec_theme": "থিম: Gantt + কার্যকলাপ সারণি",
+    "ws.p6c.visual_title": "Gantt + কার্যকলাপ সারণি · শৈলী / থিম",
+    "ws.p6c.theme": "থিম",
+    "ws.p6c.sec_skin": "শৈলী"
+  },
+  "pt": {
+    "ws.p6c.skin_aria": "Estilo: Gantt + Tabela de atividades",
+    "ws.p6c.sec_theme": "Tema: Gantt + Tabela de atividades",
+    "ws.p6c.visual_title": "Gantt + Tabela de atividades · Estilo / Tema",
+    "ws.p6c.theme": "Tema",
+    "ws.p6c.sec_skin": "Estilo"
+  },
+  "ru": {
+    "ws.p6c.skin_aria": "Стиль: Gantt + Таблица работ",
+    "ws.p6c.sec_theme": "Тема: Gantt + Таблица работ",
+    "ws.p6c.visual_title": "Gantt + Таблица работ · Стиль / Тема",
+    "ws.p6c.theme": "Тема",
+    "ws.p6c.sec_skin": "Стиль"
+  },
+  "ur": {
+    "ws.p6c.skin_aria": "انداز: Gantt + سرگرمیوں کا جدول",
+    "ws.p6c.sec_theme": "تھیم: Gantt + سرگرمیوں کا جدول",
+    "ws.p6c.visual_title": "Gantt + سرگرمیوں کا جدول · انداز / تھیم",
+    "ws.p6c.theme": "تھیم",
+    "ws.p6c.sec_skin": "انداز"
   }
 }

@@ -1,3 +1,4 @@
+import '../../views/nativeScheduleTheme.css';
 import React, { useState, useMemo } from 'react';
 import { selectedIds } from '../shell/adapter.js';
 import { tr, addStrings } from '../../i18n/index.js';
@@ -42,7 +43,7 @@ export default function ActivityTablePane({ app, title }) {
   };
 
   return (
-    <div className="p6w3-pane" data-testid="p6bp-table-pane" style={{ display: 'flex', flexDirection: 'column', height: '100%', minWidth: 0, overflow: 'hidden', background: 'var(--surface)' }}>
+    <div className="p6w3-pane native-schedule" data-testid="p6bp-table-pane" style={{ display: 'flex', flexDirection: 'column', height: '100%', minWidth: 0, overflow: 'hidden', background: 'var(--surface)' }}>
       <div style={{ display: 'flex', alignItems: 'center', gap: 8, padding: '4px 8px', borderBottom: '1px solid var(--line)', flexWrap: 'wrap' }}>
         <strong style={{ color: 'var(--text)' }}>{heading}</strong>
         <input
@@ -88,6 +89,7 @@ export default function ActivityTablePane({ app, title }) {
               return (
                 <tr
                   key={a.id}
+                  data-selected={isSel || undefined}
                   data-testid={'p6bp-table-row-' + a.id}
                   onClick={() => api && api.select && api.select([String(a.id)])}
                   style={{ background: isSel ? 'var(--track)' : undefined }}

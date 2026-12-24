@@ -1,3 +1,4 @@
+import '../../views/nativeScheduleTheme.css';
 import React, { useState, useMemo } from 'react';
 import { selectedIds } from '../shell/adapter.js';
 
@@ -32,7 +33,7 @@ export default function GanttDockPane({ app }) {
   const dataDate = Number(project.dataDate || 0);
 
   return (
-    <div className="p6w3-pane" data-testid="p6bp-gantt-pane" style={{ display: 'flex', flexDirection: 'column', height: '100%', minWidth: 0, overflow: 'hidden', background: 'var(--surface)' }}>
+    <div className="p6w3-pane native-schedule" data-testid="p6bp-gantt-pane" style={{ display: 'flex', flexDirection: 'column', height: '100%', minWidth: 0, overflow: 'hidden', background: 'var(--surface)' }}>
       <div style={{ display: 'flex', alignItems: 'center', gap: 8, padding: '4px 8px', borderBottom: '1px solid var(--line)' }}>
         <strong style={{ color: 'var(--text)' }}>Bottom Gantt Chart</strong>
         <input
@@ -50,10 +51,11 @@ export default function GanttDockPane({ app }) {
       </div>
       <div style={{ flex: 1, minHeight: 0, overflow: 'auto', display: 'flex' }}>
         <div style={{ width: 150, flex: 'none', borderRight: '1px solid var(--line)' }}>
-          <div style={{ height: 20, padding: '2px 6px', borderBottom: '1px solid var(--line)', color: 'var(--muted)' }}>Activity</div>
+          <div className="schedule-dock-head" style={{ height: 20, padding: '2px 6px', borderBottom: '1px solid var(--line)', color: 'var(--muted)' }}>Activity</div>
           {rows.map((a) => (
             <div
               key={a.id}
+              data-selected={sel.includes(String(a.id))}
               onClick={() => api && api.select && api.select([String(a.id)])}
               style={{ height: rowH, padding: '2px 6px', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap', cursor: 'pointer', background: sel.includes(String(a.id)) ? 'var(--track)' : undefined, color: 'var(--text)' }}
             >
@@ -64,7 +66,7 @@ export default function GanttDockPane({ app }) {
         </div>
         <div style={{ flex: 1, minWidth: 0, overflowX: 'auto' }}>
           <svg width={chartW} height={chartH} role="img" aria-label="Bottom dock Gantt chart" data-testid="p6bp-gantt-svg">
-            <line x1={dataDate * pxPerDay} y1={0} x2={dataDate * pxPerDay} y2={chartH} stroke="var(--accent)" strokeWidth="1.5" strokeDasharray="3 2" />
+            <line x1={dataDate * pxPerDay} y1={0} x2={dataDate * pxPerDay} y2={chartH} stroke="var(--schedule-date, var(--accent))" strokeWidth="1.5" strokeDasharray="3 2" />
             {rows.map((a, i) => {
               const s = Number((cpm.ES && cpm.ES[a.id]) ?? (cpm.S && cpm.S[a.id]) ?? 0);
               const d = Math.max(1, Number(a.dur || 0));
