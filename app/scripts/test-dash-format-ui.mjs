@@ -12,7 +12,7 @@ let fails = 0;
 const ok = (c, m) => { console.log((c ? '  ✓ ' : '  ✗ ') + m); if (!c) fails++; };
 const browser = await chromium.launch();
 const ctx = await browser.newContext({ viewport: { width: 1528, height: 1000 } });
-await ctx.addInitScript(() => { try { localStorage.setItem('schedmate.onboarding.local', JSON.stringify({ done: {}, demo: false, skipped: true, finishedAt: null })); } catch { /* none */ } });
+await ctx.addInitScript(() => { try { localStorage.setItem('solv.plannerOnboarding.v1', JSON.stringify({ welcomeDismissed: true, checklistOpen: false, checklistMinimized: true })); } catch { /* none */ } });
 // root cause of the F03/F05 flake: other sessions edit src while this runs on the shared :33033 dev server, Vite's HMR socket
 // then full-reloads the page mid-test (state gone, clicks time out). No socket = no reload; same as test-gantt-views-ui.
 await ctx.routeWebSocket(/.*/, () => {});

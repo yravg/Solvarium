@@ -157,7 +157,7 @@ function Series({ desc, res, size, fmtT, dataDay, onMark, sel, yCol, lk }) {
   const range = (two) => { // the data span of one axis: lines by value, columns stacked
     let max = 0, min = 0;
     res.series.forEach((s, i) => { if (on2(i) === two && !isCol(i)) for (const v of vals[i].values()) { max = Math.max(max, v); min = Math.min(min, v); } });
-    ts.forEach(t => { let up = 0; res.series.forEach((s, i) => { if (on2(i) === two && isCol(i)) { const v = vals[i].get(t) || 0; if (v > 0) up += v; else min = Math.min(min, v); } }); max = Math.max(max, up); });
+    ts.forEach(t => { let up = 0, down = 0; res.series.forEach((s, i) => { if (on2(i) === two && isCol(i)) { const v = vals[i].get(t) || 0; if (v > 0) up += v; else down += v; } }); max = Math.max(max, up); min = Math.min(min, down); });
     return [min, max];
   };
   const s1 = scaleOf(...range(false), ya), s2 = has2 ? scaleOf(...range(true), y2a) : null;
@@ -202,12 +202,14 @@ function Series({ desc, res, size, fmtT, dataDay, onMark, sel, yCol, lk }) {
         {xa.title ? <text className="at" x={(L + w - R) / 2} y={h - lgB - 3} textAnchor="middle">{xa.title}</text> : null}
         {ts.map((t, k) => (k % every === 0 ? <g key={t}>{xa.grid ? <line className="gx" x1={x(k) + pw / 2} x2={x(k) + pw / 2} y1={T} y2={h - B} /> : null}<text className="tx" x={x(k) + pw / 2} y={h - B + fs.tx + 4} textAnchor="middle">{tLab(t)}</text></g> : null))}
         {band ? <path className="band" d={'M' + band.map(p => p[0].toFixed(1) + ' ' + p[1].toFixed(1)).join('L') + 'Z'} /> : null}
-        {colsOn.map((grp, g) => { const yy = yS(grp[0]), sc = scS(grp[0]); return ts.map((t, k) => { let base = 0; return grp.map(i => {
-          const s = res.series[i], v = vals[i].get(t) || 0; if (!v) return null; const y0 = v >= 0 ? yy(base + v) : yy(0), hh = Math.abs(yy(base + v) - yy(base)); if (v > 0) base += v;
+        {colsOn.map((grp, g) => { const yy = yS(grp[0]), sc = scS(grp[0]); return ts.map((t, k) => { let up = 0, down = 0; return grp.map(i => {
+          const s = res.series[i], v = vals[i].get(t) || 0; if (!v) return null;
+          const base = v > 0 ? up : down, end = base + v, y0 = yy(Math.max(base, end)), hh = Math.abs(yy(end) - yy(base));
+          if (v > 0) up = end; else down = end;
           const vs = s.pts.map(p => p.v), fill = ruleColor(fmt, v, Math.min(...vs), Math.max(...vs)) || looks[i].color, lb = labelled ? lab.get(t) : null;
           return <g key={t + ':' + i}>
             <rect className={'col' + (sel != null && labelled && lb !== sel ? ' dim' : '')} x={x(k) + pw * 0.14 + g * gw} y={y0} width={Math.max(0.5, gw - 1)} height={Math.max(0.5, hh)} style={{ fill }}><title>{(labelled ? lb : fmtT(t)) + ' · ' + s.name + ': ' + num(v) + ruleNote(fmt, v)}</title></rect>
-            {clip(i, base) ? <text className="clip" x={x(k) + pw * 0.14 + g * gw + gw / 2} y={T - 2} textAnchor="middle">▲</text> : null}
+            {clip(i, end) ? <text className="clip" x={x(k) + pw * 0.14 + g * gw + gw / 2} y={end > sc.max ? T - 2 : h - B + 10} textAnchor="middle">{end > sc.max ? '▲' : '▼'}</text> : null}
             {looks[i].labels && (looks[i].labelPos !== 'end' || k === n - 1) && (k % every === 0 || k === n - 1) ? <text className="vl" x={x(k) + pw * 0.14 + g * gw + gw / 2} y={looks[i].labelPos === 'inside' ? y0 + fs.bar + 1 : y0 - 3} textAnchor="middle">{num(v)}</text> : null}
           </g>;
         }); }); })}

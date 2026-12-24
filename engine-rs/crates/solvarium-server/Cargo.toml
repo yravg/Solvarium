@@ -42,8 +42,8 @@ ed25519-dalek = { version = "3", default-features = false }
 jiff = { version = "0.2", default-features = false, features = ["std", "tzdb-bundle-always"] }
 ring = "0.17"
 # EXT-009: shared People & Access / Feedback rules, pinned (docs/handoff/shared-access-feedback.md); private repo, fetched with the git CLI (.cargo/config.toml)
-yravg-access-core = { git = "https://github.com/yravg/yravg-extensions", rev = "885266652a9901a04b71f3938ae684901c7d7268" }
-yravg-feedback-core = { git = "https://github.com/yravg/yravg-extensions", rev = "885266652a9901a04b71f3938ae684901c7d7268" }
+yravg-access-core = { git = "https://github.com/yravg/yravg-extensions", rev = "57b593e47a400cb61397abd3e38972c7908b597b" }
+yravg-feedback-core = { git = "https://github.com/yravg/yravg-extensions", rev = "57b593e47a400cb61397abd3e38972c7908b597b" }
 solvarium-airl = { path = "../solvarium-airl" }
 solvarium-core = { path = "../solvarium-core" }
 solvarium-cpm = { path = "../solvarium-cpm" }

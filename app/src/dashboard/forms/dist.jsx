@@ -27,7 +27,7 @@ export function Distribution({ desc, res, size, onMark }) {
   const look = lookOf(desc, s, 1, 'column'), cumC = lookOf(desc, { name: tr('ws.wc.db_f_cum') }, 2).color;
   const lg = legend(desc, [{ name: s.name, color: look.color, kind: 'col' }, { name: tr('ws.wc.db_f_cum'), color: cumC, kind: 'line' }], w, h, fs);
   const T = lg.top + fs.tick + 4, B = lg.bottom + fs.tx + 8, sc = yScale(desc, 0, Math.max(...bins.map(b => b.mass), 1) * 1.05, T, h - B);
-  const L = gutter(sc, fs), R = lg.right + textW('100%', fs.tick) + 8, bw = (w - L - R) / Math.max(1, bins.length), yc = (c) => h - B - ((h - B - T) * c) / 100;
+  const L = gutter(sc, fs), R = lg.right + textW('100%', fs.tick) + 12, bw = (w - L - R) / Math.max(1, bins.length), yc = (c) => h - B - ((h - B - T) * c) / 100;
   const cum = [[L, yc(0)], ...bins.map((b, i) => [L + (i + 1) * bw, yc(b.cum)])], every = Math.max(1, Math.ceil((bins.length * fs.tx * 4.5) / (w - L - R)));
   const label = head(desc) + tr('ws.wc.db_fa_dist', { s: s.name, n: bins.length }) + '; ' + marks.map(m => 'P' + m.P + ' ' + (pv ? valOf(desc, m.v) : m.v)).join(', ');
   return (

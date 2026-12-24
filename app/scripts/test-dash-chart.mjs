@@ -86,4 +86,14 @@ const pie = draw({ ...RK, form: 'pie' }, { series: { Superstructure: { color: '#
 ok(/style="fill:#7C3AED"/.test(pie) && count(pie, /role="button"/g) === 6, 'pie: a slice colour by its label, every slice a button');
 ok(!/<ul/.test(draw({ ...RK, form: 'pie' }, { legend: { position: 'hidden' } })), 'pie legend hidden');
 
+
+const signed = (format = {}) => draw(BAN, {}, {
+  desc: { ...BAN, form: 'stacked', options: { decimals: 0 }, format },
+  res: { ...evaluateWidget(normalizeDescription(BAN).value, DEFAULT_FILTERS, env), series: [5, -3, -4, 0].map((v, i) => ({ name: 'S' + i, pts: [{ t: 0, v }] })) },
+});
+const bars = [...signed().matchAll(/<rect class="col"[^>]* y="([^"]+)"[^>]* height="([^"]+)"/g)].map(([, y, h]) => [+y, +h]);
+ok(bars.length === 3, 'zero contributes no column');
+ok(bars.slice(1).every(([y], i) => Math.abs(y - bars[i][0] - bars[i][1]) < 1e-6), 'negative segments stack below zero without overlap');
+ok(Math.abs(bars[2][1] / bars[1][1] - 4 / 3) < 1e-6, 'auto scale includes the entire negative stack');
+ok(/class="clip"[^>]*>▼/.test(signed({ axes: { y: { min: -5, max: 6, step: 1 } } })), 'lower bound clips the cumulative negative stack downward');
 console.log(`test:dash-chart ${n} passed`);

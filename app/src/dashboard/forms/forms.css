@@ -41,7 +41,7 @@
 .dfs-chips .chip.bad em { color: var(--danger-ink); } .dfs-chips .chip.warn em { color: var(--warn-ink); } .dfs-chips .chip.ok em { color: var(--ok-ink); }
 .dfs-chips .more { font-size: max(11px, var(--lab)); color: var(--ink-dim); align-self: center; }
 .dfs-spt { table-layout: auto; }
-.dfs-spt th, .dfs-spt td { font-size: max(11px, var(--tbl-fs)); padding-block: 1px; vertical-align: middle; }
+.dshb-tbl.dfs-spt th, .dshb-tbl.dfs-spt td { padding-inline: 5px; font-size: max(11px, var(--tbl-fs)); padding-block: 1px; vertical-align: middle; }
 .dfs-spt svg { display: block; }
 .dfs-kspark .kp small { font-size: max(11px, var(--lab)); color: var(--ink-dim); }
 .dfs-kspark .kp small.up::first-letter, .dfs-kspark .kp small.dn::first-letter { color: var(--ink); }

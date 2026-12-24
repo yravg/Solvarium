@@ -57,7 +57,7 @@ const ready = async () => {
 async function fresh({ rules = false } = {}) {
   if (ctx) await ctx.close();
   ctx = await browser.newContext({ viewport: { width: 1500, height: 1000 }, acceptDownloads: true });
-  await ctx.addInitScript(() => { try { localStorage.setItem('schedmate.onboarding.local', JSON.stringify({ done: {}, demo: false, skipped: true, finishedAt: null })); } catch { /* blocked storage */ } });
+  await ctx.addInitScript(() => { try { localStorage.setItem('solv.plannerOnboarding.v1', JSON.stringify({ welcomeDismissed: true, checklistOpen: false, checklistMinimized: true })); } catch { /* blocked storage */ } });
   await ctx.grantPermissions(['clipboard-read', 'clipboard-write'], { origin: BASE }).catch(() => {});
   await ctx.route('**/api/community/**', async (route) => {
     const req = route.request(), u = new URL(req.url());
