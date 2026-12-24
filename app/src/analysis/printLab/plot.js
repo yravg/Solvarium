@@ -39,7 +39,11 @@ function tables(ctx, o, f) {
   }
   const dict = new Map(ctx.columns.map(c => [c.key, c]));
   const selected = [...new Set(o.columns?.length ? o.columns : ['id', 'name'])];
-  const cols = selected.map(k => dict.get(k)).filter(Boolean);
+  const cols = selected.map(k => dict.get(k)).filter(Boolean).map(c => {
+    if (o.widths?.[c.key]) return c;
+    if (c.key === 'wbs' && o.group === 'wbs') return { ...c, width: 19 };
+    return c;
+  });
   if (!cols.length) cols.push(...ctx.columns.slice(0, 2));
   const batches = [];
   let rest = cols;
@@ -61,9 +65,31 @@ function tables(ctx, o, f) {
       tw += part.at(-1).w;
       rest = rest.slice(1);
     }
+    const name = part.find(c => c.key === 'name');
+    if (chart && name && !o.widths?.name) {
+      const extra = Math.min(limit - tw, Math.max(0, 105 - name.w));
+      for (const c of part) if (c.x > name.x) c.x += extra;
+      name.w += extra; tw += extra;
+    }
     if (tw && !chart) {
       const ratio = width / tw;
       for (const c of part) { c.x *= ratio; c.w *= ratio; }
+      if (!part.some(c => o.widths?.[c.key])) {
+        const demand = part.map(c => {
+          const lengths = ctx.rows.slice(0,200).map(r => measure(r.values?.[c.key] ?? r[c.key] ?? '', f)).sort((a,b) => a-b);
+          const typical = lengths[Math.floor(lengths.length * .85)] || 0;
+          const heading = Math.max(...c.label.split(/\s+/).map(word => measure(word, f * 1.05))) + 2.2;
+          return Math.max(c.w * .72, Math.min(c.w * 2, Math.max(heading, typical + 2.6)));
+        });
+        const spare = part.reduce((a,c,i) => a + Math.max(0,c.w-demand[i]),0);
+        const need = part.reduce((a,c,i) => a + Math.max(0,demand[i]-c.w),0);
+        let x = 0;
+        part.forEach((c,i) => {
+          const delta = demand[i]-c.w;
+          c.w += delta * Math.min(spare,need) / ((delta > 0 ? need : spare) || 1);
+          c.x = x; x += c.w;
+        });
+      }
       tw = width;
     }
     batches.push({ cols: part, tw, chart });
@@ -81,22 +107,29 @@ function groups(rows, key) {
   return [...map];
 }
 function paginate(grouped, cols, o, top, bottom, f) {
-  const pages = [], leading = f * 1.22, minH = Math.max(5.6, leading + 1.6);
+  const pages = [], leading = f * 1.16, pad = 1.15, minH = Math.max(o.baseline ? 5.2 : 4.8, leading + pad);
   let body = [], y = top;
   function flush() { if (body.length) pages.push(body); body = []; y = top; }
-  for (const [group, rows] of grouped) {
+  for (const [index, [group, rows]] of grouped.entries()) {
+    const ref = o.group === 'wbs' && group ? 'W' + String(index + 1).padStart(2, '0') : '';
+    const heading = group ? wrap((ref ? ref + '  ·  ' : '') + group + ' (' + rows.length + ')', o.width - 5, f * 1.05) : [];
+    const band = group ? Math.max(minH, heading.length * leading + pad) : 0;
+    if (band + minH > bottom - top) throw Error('Group heading is too tall. Increase paper size or turn off grouping.');
     if (o.breakGroup && group) flush();
     let needBand = !!group;
     for (const row of rows) {
-      const cells = cols.map(c => wrap(row.values?.[c.key] ?? row[c.key] ?? '', c.w - 2.2, f));
+      const cells = cols.map(c => {
+        const value = row.values?.[c.key] ?? row[c.key] ?? '';
+        const redundant = ref && value === group && (c.key === 'wbs' || /\bwbs\b/i.test(c.label)) && measure(value, f) > c.w - 2.2;
+        return wrap(redundant ? ref : value, c.w - 2.2, f);
+      });
       const count = Math.max(1, ...cells.map(a => a.length));
-      const band = group ? minH : 0;
-      const capacity = Math.max(1, Math.floor((bottom - top - band - 1.6) / leading));
+      const capacity = Math.max(1, Math.floor((bottom - top - band - pad) / leading));
       for (let offset = 0; offset < count; offset += capacity) {
-        const h = Math.max(minH, Math.min(capacity, count - offset) * leading + 1.6);
+        const h = Math.max(minH, Math.min(capacity, count - offset) * leading + pad);
         if (y + h + (needBand ? band : 0) > bottom) { flush(); needBand = !!group; }
         if (needBand) {
-          body.push({ group, y, h: band, count: rows.length }); y += band; needBand = false;
+          body.push({ group, heading, y, h: band }); y += band; needBand = false;
         }
         body.push({ row, y, h, cells: cells.map((a,i) => offset && cols[i].key === 'id' && a.length <= capacity ? a : a.slice(offset, offset + capacity)) });
         y += h;
@@ -247,9 +280,10 @@ function sheet(ctx,o,batch,body,span,top,bottom,f,key) {
   }
   if (chart) html += gantt(ctx,o,body,tw,top,bottom,span,f);
   if (!body.length) html += text('No activities',2,top+4,f,w-4,grey);
-  for (const { group, count, y,h:rh,row,cells } of body) {
+  for (const { group, heading, y,h:rh,row,cells } of body) {
     if (group) {
-      html += rect(0,y,w,rh,'var(--band)','group') + rect(0,y,1,rh,teal) + text(`${group}  (${count})`,2,y+rh/2,f,w-4,navy,true);
+      html += rect(0,y,w,rh,'var(--band)','group') + rect(0,y,1,rh,teal);
+      heading.forEach((s,j) => { html += text(s,2,y+rh/2+(j-(heading.length-1)/2)*f*1.16,f,w-4,navy,true); });
       continue;
     }
     html += `<g data-activity="${esc(row.id)}">`;
@@ -257,7 +291,7 @@ function sheet(ctx,o,batch,body,span,top,bottom,f,key) {
       if (o.grid && c.x) html += line(c.x,y,c.x,y+rh);
       const align = /^(tf|ff|dur|pct|cost|remaining|float)$/i.test(c.key);
       const color = o.critical && row.critical && c.key === 'id' ? red : navy;
-      cells[i].forEach((s,j) => { html += text(s,c.x+(align ? c.w-1 : 1),y+rh/2+(j-(cells[i].length-1)/2)*f*1.22,f,c.w-2,color,c.key === 'id',align ? 'end' : 'start'); });
+      cells[i].forEach((s,j) => { html += text(s,c.x+(align ? c.w-1 : 1),y+rh/2+(j-(cells[i].length-1)/2)*f*1.16,f,c.w-2,color,c.key === 'id',align ? 'end' : 'start'); });
     });
     if (o.grid) html += line(0,y+rh,w,y+rh);
     html += '</g>';

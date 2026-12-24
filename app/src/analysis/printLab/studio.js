@@ -62,11 +62,12 @@ function substitute(text,ctx,i,total){
   const tokens={project:ctx.name,version:ctx.version,datadate:ctx.dataDate,start:ctx.startISO,date:new Date().toLocaleDateString('en-CA'),page:i,pages:total};
   return esc(text.replace(/\{(\w+)\}/g,(all,k)=>Object.hasOwn(tokens,k)?tokens[k]:all));
 }
-function style(o,d){return `@page{size:${d.w}mm ${d.h}mm;margin:0}*{box-sizing:border-box}html,body{padding:0;margin:0;background:white;color:#142e46;font:${o.font}pt/1.32 Arial,sans-serif;font-variant-numeric:tabular-nums;print-color-adjust:exact;-webkit-print-color-adjust:exact}
+function style(o,d){return `:root{--pl-ink:#142e46;--pl-muted:#36556a;--pl-tint:#edf5f4;--pl-preview:#d4dce3;--pl-rule:#a0b4c1;--pl-accent:#00786e;--pl-foot:#718b9a;--pl-note:#375568;--pl-grid:#cbd7df;--pl-head:#18394f;--pl-stripe:#f0f5f7;--pl-frame:#c6d7dc;--pl-track:#edf3f6;--pl-shadow:#142e4630;--pl-negative:#9c4325}
+@page{size:${d.w}mm ${d.h}mm;margin:0}*{box-sizing:border-box}html,body{padding:0;margin:0;background:white;color:var(--pl-ink);font:${o.font}pt/1.32 Arial,sans-serif;font-variant-numeric:tabular-nums;print-color-adjust:exact;-webkit-print-color-adjust:exact}
 .pl-page{background:white;width:${d.w-.45}mm;height:${d.h-.45}mm;padding:${o.top}mm ${o.right}mm ${o.bottom}mm ${o.left}mm;break-after:page}.pl-page:last-child{break-after:auto}.pl-content{width:${d.width}mm;height:${d.height}mm;display:flow-root}
-.pl-head,.pl-foot{display:flex;align-items:center;gap:4mm;width:${d.width}mm;line-height:1.2}.pl-head{height:18mm;margin-bottom:3mm;border-block:1px solid #a0b4c1;border-top:1mm solid #00786e}.pl-head img{max-width:25mm;max-height:13mm;object-fit:contain}.pl-head b{font-size:12pt;display:block}.pl-head small{font-size:8pt;display:block;margin-top:1mm;color:#36556a}.pl-head>div:first-of-type,.pl-foot>span:first-child{flex:1;min-width:0;overflow-wrap:anywhere}.pl-head>div:last-child{text-align:right;font-size:8.5pt;max-width:38%}.pl-foot{border-top:.4mm solid #718b9a;margin-top:3mm;height:10mm;font-size:8pt}.pl-foot b{white-space:nowrap}.pl-foot span{overflow-wrap:anywhere}.pl-tag{font-size:8pt;color:#00786e;text-transform:uppercase;letter-spacing:1px;font-weight:bold}
-.pl-metrics{display:grid;grid-template-columns:repeat(auto-fit,minmax(30mm,1fr));gap:3mm;margin:1mm 0 4mm}.pl-metrics div{padding:3mm;background:#edf5f4;border-left:.8mm solid #00786e;overflow-wrap:anywhere}.pl-metrics strong{display:block;font-size:1.35em;margin-top:1mm}.pl-note{color:#375568;margin:0 0 4mm;overflow-wrap:anywhere}.pl-content h2{font-size:1.17em;margin:0;padding:2.5mm 0 1.6mm;color:#142e46}.pl-content table{width:100%;border-collapse:collapse;table-layout:fixed;margin:0 0 2.5mm}.pl-content td,.pl-content th{padding:1.7mm 2mm;overflow-wrap:anywhere;text-align:left;vertical-align:top;border:${o.grid?'.2mm solid #cbd7df':'0'}}.pl-content th{background:#18394f;color:white;font-weight:bold}.pl-content tr:nth-child(even){background:#f0f5f7}.pl-content td:first-child{font-weight:600}.pl-bars{padding:2mm 3mm 3mm;border:.25mm solid #c6d7dc;margin:0 0 3mm}.pl-bar{display:grid;grid-template-columns:30% 1fr 18%;align-items:center;gap:3mm;min-height:6mm;overflow-wrap:anywhere}.pl-bar i{display:block;border-top:2.7mm solid #00786e}.pl-bar b{text-align:right}.pl-bar>div{background:#edf3f6}
-@media screen{html.ready{background:#d4dce3}html.ready body{padding:14px;background:transparent}html.ready .pl-page{display:none;zoom:var(--fit,1);box-shadow:0 2px 12px #142e4630;margin:auto}html.ready .pl-page.active{display:block}}
+.pl-head,.pl-foot{display:flex;align-items:center;gap:4mm;width:${d.width}mm;line-height:1.2}.pl-head{height:18mm;margin-bottom:3mm;border-block:1px solid var(--pl-rule);border-top:1mm solid var(--pl-accent)}.pl-head img{max-width:25mm;max-height:13mm;object-fit:contain}.pl-head b{font-size:12pt;display:block}.pl-head small{font-size:8pt;display:block;margin-top:1mm;color:var(--pl-muted)}.pl-head>div:first-of-type,.pl-foot>span:first-child{flex:1;min-width:0;overflow-wrap:anywhere}.pl-head>div:last-child{text-align:right;font-size:8.5pt;max-width:38%}.pl-foot{border-top:.4mm solid var(--pl-foot);margin-top:3mm;height:10mm;font-size:8pt}.pl-foot b{white-space:nowrap}.pl-foot span{overflow-wrap:anywhere}.pl-tag{font-size:8pt;color:var(--pl-accent);text-transform:uppercase;letter-spacing:1px;font-weight:bold}
+.pl-metrics{display:grid;grid-template-columns:repeat(auto-fit,minmax(30mm,1fr));gap:2mm;margin:0 0 2mm}.pl-metrics div{padding:1.6mm 2mm;background:var(--pl-tint);border-left:.8mm solid var(--pl-accent);overflow-wrap:anywhere}.pl-metrics strong{display:block;font-size:1.2em;margin-top:.5mm}.pl-note{color:var(--pl-note);margin:0 0 2mm;overflow-wrap:anywhere}.pl-content h2{font-size:1.06em;line-height:1.16;margin:0;padding:1.4mm 0 1mm;overflow-wrap:anywhere;color:var(--pl-ink)}.pl-content table{font:inherit;color:inherit;font-variant-numeric:tabular-nums;width:100%;border-collapse:collapse;table-layout:fixed;margin:0 0 1.2mm}.pl-content td,.pl-content th{line-height:1.16;padding:.73mm 1.45mm;overflow-wrap:anywhere;text-align:left;vertical-align:top;border:${o.grid?'.2mm solid var(--pl-grid)':'0'}}.pl-content th{background:var(--pl-head);color:white;font-weight:bold}.pl-content tr:nth-child(even){background:var(--pl-stripe)}.pl-content td:first-child{font-weight:600}.pl-bars{padding:0 2mm 1.5mm;border:.25mm solid var(--pl-frame);margin:0 0 1.5mm}.pl-bar{display:grid;grid-template-columns:44% 1fr 12%;align-items:center;gap:3mm;min-height:5mm;line-height:1.15;overflow-wrap:anywhere}.pl-bar i{display:block;border-top:2.7mm solid var(--pl-accent)}.pl-bar b{text-align:right}.pl-bar>div{background:var(--pl-track)}
+@media screen{html.ready{background:var(--pl-preview)}html.ready body{padding:14px;background:transparent}html.ready .pl-page{display:none;zoom:var(--fit,1);box-shadow:0 2px 12px var(--pl-shadow);margin:auto}html.ready .pl-page.active{display:block}}
 @media print{.pl-page.excluded{display:none}.pl-page.last{break-after:auto}}`;}
 export function renderStudio(doc,ctx,options){
   const d=dimensions(options),o={...options,...d};
@@ -82,7 +83,13 @@ export function renderStudio(doc,ctx,options){
     pages.push({el,label,report});return body;
   }
   const overflow=el=>el.scrollHeight>el.clientHeight+1||el.scrollWidth>el.clientWidth+1;
+  const packages = new Set(ctx.rows.map(r=>r.activity?.wbs).filter(Boolean));
+  const roots = new Set([...packages].map(path=>String(path).split(' / ')[0]));
+  const root = roots.size===1 && packages.size>1 ? [...roots][0] : '';
+  const prefix = root + ' / ';
   function reportPages(data){
+    const short = value => root && packages.has(value) && value.startsWith(prefix) ? value.slice(prefix.length) : value;
+    const useRoot = root && (data.chart?.bars?.some(([v])=>short(v)!==v) || data.sections.some(s=>s.title.startsWith(prefix)||s.headers.some(h=>/\bWBS\b/i.test(h))));
     page(report.title);
     const add=html=>{
       const el=doc.createElement('div');el.innerHTML=html;body.append(el);
@@ -90,25 +97,32 @@ export function renderStudio(doc,ctx,options){
     };
     if(data.metrics?.length)add(`<div class="pl-metrics">${data.metrics.map(([a,b])=>`<div>${esc(a)}<strong>${esc(b)}</strong></div>`).join('')}</div>`);
     if(data.note)add(`<div class="pl-note">${esc(data.note)}</div>`);
+    if(useRoot)add(`<div class="pl-note"><b>WBS root:</b> ${esc(root)}</div>`);
     if(data.chart?.bars?.length){
       const vals=data.chart.bars.filter(([,v])=>Number.isFinite(v)),peak=vals.reduce((v,[,n])=>Math.max(v,Math.abs(n)),0)||1;
-      for(let i=0;i<vals.length;i+=10)add(`<div class="pl-bars"><h2>${esc(data.chart.title)}</h2>${vals.slice(i,i+10).map(([label,n])=>`<div class="pl-bar"><span>${esc(label)}</span><div><i style="width:${100*Math.abs(n)/peak}%;${n<0?'border-color:#9c4325':''}"></i></div><b>${esc(n.toLocaleString('en-US',{maximumFractionDigits:3}))}</b></div>`).join('')}</div>`);
+      for(let i=0;i<vals.length;i+=10)add(`<div class="pl-bars"><h2>${esc(data.chart.title)}</h2>${vals.slice(i,i+10).map(([label,n])=>`<div class="pl-bar"><span>${esc(short(label))}</span><div><i style="width:${100*Math.abs(n)/peak}%;${n<0?'border-color:var(--pl-negative)':''}"></i></div><b>${esc(n.toLocaleString('en-US',{maximumFractionDigits:3}))}</b></div>`).join('')}</div>`);
     }
     for(const section of data.sections){
-      const {headers,rows,title,empty}=section;
+      const {headers,empty}=section;
+      const title = useRoot && section.title.startsWith(prefix) ? section.title.slice(prefix.length) : section.title;
+      const rows = useRoot ? section.rows.map(row=>row.map((v,j)=>/\bWBS\b/i.test(headers[j]) ? short(v) : v)) : section.rows;
       if(!rows.length){add(`<h2>${esc(title)}</h2><div class="pl-note">${esc(empty||'No matching records.')}</div>`);continue;}
-      const weights=headers.map((h,j)=>Math.max(8,Math.min(35,Math.max(String(h).length,...rows.slice(0,60).map(r=>String(r[j]??'').length)))));
+      const weights=headers.map((h,j)=>rows.reduce((width,r)=>Math.min(40, Math.max(width,String(r[j]??'').length)),Math.max(8,String(h).length)));
       const total=weights.reduce((a,b)=>a+b,0);
-      const table=`<table><colgroup>${weights.map(w=>`<col style="width:${w/total*100}%">`).join('')}</colgroup><thead><tr>${headers.map(v=>`<th>${esc(v)}</th>`).join('')}</tr></thead><tbody></tbody></table>`;
+      const numeric=headers.map((_,j)=>rows.some(r=>typeof r[j]==='number')&&rows.every(r=>r[j]==null||typeof r[j]==='number'));
+      const align=j=>numeric[j]?' style="text-align:right"':'';
+      const table=`<table><colgroup>${weights.map(w=>`<col style="width:${w/total*100}%">`).join('')}</colgroup><thead><tr>${headers.map((v,j)=>`<th${align(j)}>${esc(v)}</th>`).join('')}</tr></thead><tbody></tbody></table>`;
       let offset=0;
       while(offset<rows.length){
         const block=doc.createElement('div');block.innerHTML=`<h2>${esc(title)}${offset?' · continued':''}</h2>${table}`;body.append(block);
         const tbody=block.querySelector('tbody');
         const count=Math.min(rows.length-offset,Math.ceil(d.height/3)+1);
-        tbody.innerHTML=rows.slice(offset,offset+count).map(row=>`<tr>${row.map(v=>`<td>${esc(v)}</td>`).join('')}</tr>`).join('');
+        tbody.innerHTML=rows.slice(offset,offset+count).map(row=>`<tr>${row.map((v,j)=>`<td${align(j)}>${esc(v)}</td>`).join('')}</tr>`).join('');
         const end=body.getBoundingClientRect().bottom-10;
         const trs=[...tbody.rows];let keep=trs.findIndex(tr=>tr.getBoundingClientRect().bottom>end);
         if(keep===-1)keep=trs.length;
+        if(keep===1&&rows.length-offset>1&&body.childElementCount>1)keep=0;
+        if(keep>2&&rows.length-offset-keep===1)keep--;
         if(!keep&&body.childElementCount===1)throw Error(`A row in ${title} is taller than the sheet. Use larger paper or smaller text.`);
         if(!keep)block.remove();else for(let j=keep;j<trs.length;j++)trs[j].remove();
         offset+=keep;
