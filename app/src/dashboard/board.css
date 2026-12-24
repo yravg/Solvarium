@@ -1,3 +1,5 @@
+@import "@yravg/extensions/charts.css";
+@import "./chart-system.css";
 /* DSH step 2 Board v2 (Board.jsx, Chart.jsx). Look: docs/design/dash-canvas/project/dash.css (D01, D13). Inside .dsh (views/dashboard.css: a size container).
    DFS-021: every rule reads the style tokens of styles.js (set inline on .dshb, .dshb-present, .dshb-print and on a tile with its own style). Classic = today. */
 .dshb { flex: 1 0 auto; display: flex; flex-direction: column; gap: 10px; padding: 10px 16px 16px; --acc: var(--accent); background: var(--canvas); color: var(--ink); font-family: var(--font); font-size: var(--fs); line-height: var(--lh); }

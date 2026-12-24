@@ -1,0 +1,37 @@
+.dshb-ch .dshb-guide { pointer-events: none; }
+.dshb-ch .dshb-guide .hv {
+  stroke: var(--yc-accent, var(--accent)); stroke-width: 1.5; stroke-dasharray: 4 3;
+  vector-effect: non-scaling-stroke;
+}
+.dshb-ch .dshb-guide circle {
+  r: 4px; stroke: var(--yc-surface, var(--surface)); stroke-width: 2;
+}
+.dshb-plot .dshb-ch .dshb-hit[role=group]:focus-visible { outline: 1px solid var(--yc-accent, var(--accent)); outline-offset: 2px; }
+.dshb-inspection { position: absolute; inset: 0; pointer-events: none; z-index: 6; }
+.dshb-inspection .dshb-tip {
+  --available: max(var(--anchor), 100% - var(--anchor));
+  --tip-width: min(clamp(11rem, var(--available) - 18px, 18rem), 100% - 8px);
+  --start: calc(var(--anchor) + 14px);
+  box-sizing: border-box; min-width: 0; width: var(--tip-width); max-width: none;
+  left: clamp(4px, var(--start), calc(100% - var(--tip-width) - 4px));
+  --top: min(var(--offset), 13%);
+  top: var(--top); max-height: calc(100% - var(--top) - 4px); overflow: hidden auto; scrollbar-width: thin;
+  padding: 8px 11px; gap: 4px; font: 500 max(var(--tick), .75rem)/1.35 var(--font);
+  color: var(--yc-ink, var(--ink)); background: var(--yc-surface, var(--surface));
+  border: 1px solid var(--yc-grid, var(--line-strong)); border-radius: 9px;
+  box-shadow: 0 4px 16px color-mix(in srgb, var(--yc-ink, var(--ink)) 14%, transparent);
+}
+.dshb-inspection .dshb-tip[data-side=left] { --start: calc(var(--anchor) - var(--tip-width) - 14px); }
+.dshb-inspection .dshb-tip b {
+  flex: none; padding-bottom: 5px; border-bottom: 1px solid var(--yc-grid, var(--line));
+  color: var(--yc-accent, var(--accent)); overflow-wrap: anywhere;
+}
+.dshb-inspection .dshb-tip span { flex: none; gap: 7px; }
+.dshb-inspection .dshb-tip i { border-radius: 50%; }
+.dshb-inspection .dshb-tip strong {
+  color: var(--yc-muted, var(--ink-dim)); font-weight: 500; overflow: hidden; text-overflow: ellipsis;
+}
+.dshb-inspection .dshb-tip em { white-space: normal; overflow-wrap: anywhere; font-weight: 700; }
+@media print { .dshb-inspection, .dshb-guide { display: none; } }
+
+.dshb-inspection .dshb-tip[data-scroll] { pointer-events: auto; overscroll-behavior: contain; }

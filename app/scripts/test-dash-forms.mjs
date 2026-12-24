@@ -62,7 +62,8 @@ console.log('each drawing in 13 styles x light / dark: own drawing, inside the t
     if (/NaN|undefined|Infinity/.test(html)) bad.push(at + ': NaN / undefined in the markup ' + (html.match(/.{30}(NaN|undefined|Infinity).{20}/) || [''])[0]);
     for (const m of html.matchAll(/<svg\b([^>]*)>([\s\S]*?)<\/svg>/g)) {
       const a = m[1], w = px((a.match(/width="([\d.]+)"/) || [])[1]), h = px((a.match(/height="([\d.]+)"/) || [])[1]);
-      if (!/role="img"/.test(a) || !/aria-label="[^"]{6,}"/.test(a)) bad.push(at + ': svg without role img / values summary');
+      const interactive = /data-form="(scurve|flow|availability|probtrend|trigger)"/.test(a);
+      if (!(interactive ? /role="group"/.test(a) && /tabindex="0"/.test(m[2]) : /role="img"/.test(a)) || !/aria-label="[^"]{6,}"/.test(a)) bad.push(at + ': svg without expected role, navigation or values summary');
       if (w > size.w + 0.5 || h > size.h + 0.5) bad.push(at + ': svg ' + w + 'x' + h + ' larger than its box ' + size.w + 'x' + size.h);
       for (const k of m[2].matchAll(/\b(x|x1|x2|cx|y|y1|y2|cy)="(-?[\d.]+)"/g)) { const v = +k[2], lim = k[1].includes('x') ? w : h; if (v < -1 || v > lim + 1) { bad.push(at + ': ' + k[1] + '=' + v + ' outside 0..' + lim); break; } }
       for (const t of m[2].matchAll(/<text\b([^>]*)>/g)) { const c = ((t[1].match(/class="([^"]*)"/) || [])[1] || '').split(' '); if (!c.some(x => FLOORED.has(x))) { bad.push(at + ': text without a floored class ' + t[1]); break; } }

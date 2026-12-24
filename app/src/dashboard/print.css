@@ -1,0 +1,82 @@
+@media screen {
+  .dshb-print {
+    display: block;
+    position: fixed;
+    inset: 0 auto auto 0;
+    visibility: hidden;
+    pointer-events: none;
+    width: 400mm;
+    height: 0;
+    overflow: hidden;
+  }
+}
+
+@page dshb {
+  @bottom-right { content: counter(page) ' / ' counter(pages); font: 9pt sans-serif; }
+}
+
+@media print {
+  html:has(body.dshb-printing), body.dshb-printing {
+    page: dshb;
+    display: block;
+    height: auto;
+    overflow: visible;
+    background: none;
+  }
+  body.dshb-printing :has(.dshb-print) { display: contents !important; }
+  body.dshb-printing :has(.dshb-print) > :not(.dshb-print, :has(.dshb-print)),
+  body.dshb-printing > :not(.dshb-print, :has(.dshb-print)) { display: none !important; }
+  body.dshb-printing .dshb-print { position: static; }
+}
+
+.dshb-print .dshb-ppage {
+  display: block;
+  box-sizing: border-box;
+  padding: 5mm;
+  box-decoration-break: clone;
+  background: var(--canvas);
+  color: var(--ink);
+  font: var(--fs)/var(--lh) var(--font);
+  break-after: auto;
+}
+.dshb-print .dshb-ppage + .dshb-ppage { break-before: page; }
+.dshb-print .dshb-band {
+  border-block-end: 2px solid var(--accent);
+  padding-block-end: 3mm;
+  margin-block-end: 4mm;
+  break-after: avoid;
+  break-inside: avoid;
+  overflow-wrap: anywhere;
+}
+.dshb-print .dshb-band h2 { flex: 1 1 100%; font-size: 18pt; line-height: 1.2; }
+.dshb-print .dshb-band .dd { font-weight: 600; font-size: 11pt; color: var(--ink); background: var(--track); }
+.dshb-print .dshb-band :is(.tag, .fchip) { height: auto; padding: 4px 8px; font-size: 10pt; white-space: normal; }
+.dshb-print .dshb-grid { grid-template-columns: repeat(12, minmax(0, 1fr)); grid-auto-rows: auto; gap: 4mm; }
+.dshb-print .dshb-tile {
+  grid-column: span round(up, var(--w), 6);
+  grid-row: auto;
+  height: auto;
+  min-width: 0;
+  break-inside: avoid;
+}
+.dshb-print .dshb-tile:has(.dshb-kstrip) { grid-column: span clamp(3, var(--w), 12); }
+.dshb-print .dshb-tile:not(.bare) .th {
+  height: auto;
+  padding: 8px 12px;
+  font-size: max(11pt, var(--hd-fs));
+  flex-wrap: wrap;
+  break-after: avoid;
+}
+.dshb-print .dshb-tile .th strong,
+.dshb-print .dshb-note.one,
+.dshb-print .dshb-kstrip.tight .kp span,
+.dshb-print .dshb-tbl :is(th, td) { overflow: visible; white-space: normal; overflow-wrap: anywhere; }
+.dshb-print .dshb-tile :is(.tm, .dshb-id) { display: none; }
+.dshb-print .dshb-tile :is(.tb, .dshb-chart, .dshb-plot) { overflow: visible; flex: 1 0 auto; }
+.dshb-print .dshb-plot { height: clamp(92mm, var(--hpx), 98mm); }
+.dshb-print .dshb-plot:has(.dshb-kstrip, .dshb-notes, .dshb-tbl, .dshb-note) { height: auto; overflow-wrap: anywhere; }
+.dshb-print .dshb-tile:has(.dshb-tbl) { grid-column: 1 / -1; break-inside: auto; }
+.dshb-print .dshb-tile:has(.dshb-notes) { break-inside: auto; }
+.dshb-print .dshb-tbl tr { break-inside: avoid; }
+.dshb-print .dshb-tile * { animation: none !important; transition: none !important; }
+.dshb-print .dshb-ch text { stroke: none !important; }

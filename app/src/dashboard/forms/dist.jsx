@@ -1,4 +1,5 @@
 import React from 'react';
+import './distribution.css';
 import { tr } from '../../i18n/index.js';
 import { ruleColor } from '../format.js';
 import { fontsOf, lookOf, valOf, yScale, YAxis, gutter, legend, Svg, head, pathOf, clip, textW } from './kit.jsx';
@@ -12,35 +13,111 @@ function binsOf(s) {
   const pts = s.pts.filter(p => p.v != null), pv = pts.length > 1 && pts.every(p => /^P\d+$/.test(String(p.label || '')));
   if (pv) { // percentile curve: interval [v(k-1), v(k)] holds (t(k) - t(k-1)) % of the runs
     const q = pts.slice().sort((a, b) => a.t - b.t); let prev = 0;
-    const bins = q.map((p, k) => { const b = { label: String(p.v), mass: p.t - prev, cum: p.t, val: p.v }; prev = p.t; return b; });
-    const at = (P) => { const k = bins.findIndex(b => b.cum >= P); return k < 0 ? bins.length - 0.5 : k + 1 - (bins[k].cum - P) / (bins[k].mass || 1); };
-    return { bins, pv: true, marks: [50, 80].map(P => ({ P, x: at(P), v: (q.find(p => p.t >= P) || q[q.length - 1]).v })) };
+    const bins = q.map(p => { const b = { label: String(p.v), mass: p.t - prev, cum: p.t, val: p.v }; prev = p.t; return b; });
+    return { bins, pv: true, marks: percentiles(bins) };
   }
   const tot = pts.reduce((a, p) => a + Math.max(0, p.v), 0) || 1; let run = 0;
-  const bins = pts.map(p => { run += Math.max(0, p.v); return { label: p.label ?? String(p.t), mass: p.v, cum: (100 * run) / tot }; });
-  const at = (P) => { const k = bins.findIndex(b => b.cum >= P); if (k < 0) return bins.length; const c0 = k ? bins[k - 1].cum : 0; return k + (P - c0) / ((bins[k].cum - c0) || 1); };
-  return { bins, pv: false, marks: [50, 80].map(P => ({ P, x: at(P), v: bins[Math.min(bins.length - 1, Math.floor(at(P)))].label })) };
+  const bins = pts.map(p => { const mass = Math.max(0, p.v); run += mass; return { label: p.label ?? String(p.t), mass, cum: (100 * run) / tot }; });
+  return { bins, pv: false, marks: percentiles(bins) };
+}
+
+function percentiles(bins) {
+  return [50, 80].flatMap(P => {
+    const i = bins.findIndex(b => b.cum >= P);
+    if (i < 0) return [];
+    const prev = i ? bins[i - 1].cum : 0;
+    return [{ P, x: i + (P - prev) / (bins[i].cum - prev), v: bins[i].val ?? bins[i].label }];
+  });
+}
+
+const bound = (x, lo, hi) => Math.max(lo, Math.min(hi, x));
+const span = (text, em) => Array.from(String(text)).reduce((n, ch) => n + em * (/[MW%…]|[^\x00-\x7f]/.test(ch) ? 1.1 : 0.7), 0);
+function fit(text, width, em) {
+  if (span(text, em) <= width) return String(text);
+  let out = '';
+  for (const ch of String(text)) {
+    if (span(out + ch + '…', em) > width) break;
+    out += ch;
+  }
+  return out + '…';
+}
+
+function callouts(marks, start, end, em) {
+  if (!marks.length) return [];
+  const gap = 6, max = (end - start - gap * (marks.length + 1)) / marks.length;
+  const tags = marks.map(m => {
+    const clipped = fit(m.value, max - 4.4 * em, em);
+    const value = clipped === '…' ? '' : clipped;
+    return { ...m, value, width: Math.min(max, (value ? 4.4 : 3.8) * em + span(value, em)) };
+  });
+  let left = start + gap, right = end - tags.reduce((w, t) => w + t.width + gap, 0);
+  for (const tag of tags) {
+    tag.left = bound(tag.x - tag.width / 2, left, right);
+    left = tag.left + tag.width + gap;
+    right += tag.width + gap;
+  }
+  return tags;
+}
+
+function SymbolMark({ P, x, y, r }) {
+  return P === 50 ? <circle cx={x} cy={y} r={r} /> : <path d={pathOf([[x, y - r], [x + r, y], [x, y + r], [x - r, y]]) + 'Z'} />;
 }
 
 export function Distribution({ desc, res, size, onMark }) {
   const w = Math.max(160, size.w), h = Math.max(90, size.h), fs = fontsOf(size), s = res.series[0], { bins, pv, marks } = binsOf(s);
-  const look = lookOf(desc, s, 1, 'column'), cumC = lookOf(desc, { name: tr('ws.wc.db_f_cum') }, 2).color;
-  const lg = legend(desc, [{ name: s.name, color: look.color, kind: 'col' }, { name: tr('ws.wc.db_f_cum'), color: cumC, kind: 'line' }], w, h, fs);
-  const T = lg.top + fs.tick + 4, B = lg.bottom + fs.tx + 8, sc = yScale(desc, 0, Math.max(...bins.map(b => b.mass), 1) * 1.05, T, h - B);
-  const L = gutter(sc, fs), R = lg.right + textW('100%', fs.tick) + 12, bw = (w - L - R) / Math.max(1, bins.length), yc = (c) => h - B - ((h - B - T) * c) / 100;
-  const cum = [[L, yc(0)], ...bins.map((b, i) => [L + (i + 1) * bw, yc(b.cum)])], every = Math.max(1, Math.ceil((bins.length * fs.tx * 4.5) / (w - L - R)));
-  const label = head(desc) + tr('ws.wc.db_fa_dist', { s: s.name, n: bins.length }) + '; ' + marks.map(m => 'P' + m.P + ' ' + (pv ? valOf(desc, m.v) : m.v)).join(', ');
+  const look = lookOf(desc, s, 1, 'column'), name = tr('ws.wc.db_f_cum'), cumC = lookOf(desc, { name }, 2).color;
+  const right = desc.format?.legend?.position === 'right';
+  const limit = (right ? w * 0.38 : w / 2) - fs.lg * 1.6 - 8;
+  const lg = legend(desc, [{ name: fit(s.name, limit, fs.lg), color: look.color, kind: 'col' }, { name: fit(name, limit, fs.lg), color: cumC, kind: 'line' }], w, h, fs);
+  const em = fs.bar, tagH = em * 1.85, tagY = lg.top + 2, end = w - lg.right;
+  const T = tagY + (marks.length ? tagH : 0) + fs.tick, bottom = h - lg.bottom - fs.tx - 9;
+  const sc = yScale(desc, 0, Math.max(...bins.map(b => b.mass), 1) * 1.05, T, bottom);
+  const title = sc.title ? fit(sc.title, Math.max(fs.tick, end - em * 13), fs.tick) : '';
+  const L = gutter(sc, fs), R = lg.right + textW('100%', fs.tick) + 12, plot = Math.max(1, w - L - R);
+  const bw = plot / Math.max(1, bins.length), yc = c => bottom - (bottom - T) * c / 100;
+  const cum = [[L, bottom], ...bins.map((b, i) => [L + (i + 1) * bw, yc(b.cum)])];
+  const ticks = Math.max(1, Math.floor((bottom - T) / (fs.tick * 1.45)));
+  const step = Math.max(1, Math.ceil((sc.ticks.length - 1) / ticks));
+  const every = Math.max(1, Math.ceil(fs.tx * 5 / bw)), gap = Math.min(bw * 0.16, 3);
+  const points = marks.map(m => {
+    const value = pv ? valOf(desc, m.v) : m.v;
+    return { ...m, value, x: L + m.x * bw, label: 'P' + m.P + ' ' + value };
+  });
+  const label = [head(desc) + tr('ws.wc.db_fa_dist', { s: s.name, n: bins.length }), ...points.map(m => m.label)].join('; ');
   return (
-    <Svg form="distribution" w={w} h={h} label={label}>
-      <YAxis sc={sc} L={L} R={R} w={w} fs={fs} />
-      {[0, 25, 50, 75, 100].map(c => <text key={c} className="tk" x={w - R + 4} y={yc(c) + fs.tick * 0.35}>{c}%</text>)}
-      <line className="base" x1={L} x2={w - R} y1={h - B} y2={h - B} />
-      {bins.map((b, i) => <g key={i} className="dshb-hit" onClick={() => onMark({ label: b.label })}>
-        <rect className="bar" x={L + i * bw + 1} y={sc.y(b.mass)} width={Math.max(0.5, bw - 2)} height={Math.max(0.5, h - B - sc.y(b.mass))} style={{ fill: ruleColor(desc.format, b.mass, sc.min, sc.max) || look.color }}><title>{`${b.label}: ${valOf(desc, b.mass)}${pv ? ' %' : ''} · ${Math.round(b.cum)} %`}</title></rect>
-        {i % every === 0 ? <text className="tx" x={L + i * bw + bw / 2} y={h - lg.bottom - 4} textAnchor="middle">{clip(pv ? valOf(desc, b.val) : b.label, Math.max(3, Math.floor((bw * every) / (fs.tx * 0.6))))}</text> : null}</g>)}
-      <path className="ln" d={pathOf(cum)} style={{ stroke: cumC }} />
-      {marks.map(m => { const x = L + m.x * bw; return <g key={m.P}><line className="ref" x1={x} x2={x} y1={T} y2={h - B} />
-        <text className="dl" x={Math.min(x + 3, w - R - textW('P80 0000', fs.bar))} y={T + (m.P === 50 ? fs.bar : fs.bar * 2.2)}>P{m.P} {clip(pv ? valOf(desc, m.v) : m.v, 8)}</text></g>; })}
+    <Svg form="distribution" className="dist" w={w} h={h} label={label}>
+      {title && <text className="tk" x={2} y={tagY + tagH / 2 + fs.tick * 0.35}>{title}</text>}
+      <YAxis sc={{ ...sc, title: '', ticks: sc.ticks.filter((_, i) => !(i % step)) }} L={L} R={R} w={w} fs={fs} />
+      {(ticks >= 4 ? [0, 25, 50, 75, 100] : ticks >= 2 ? [0, 50, 100] : [0, 100]).map(c => <text key={c} className="tk" x={w - R + 4} y={yc(c) + fs.tick * 0.35}>{c}%</text>)}
+      <line className="base" x1={L} x2={w - R} y1={bottom} y2={bottom} />
+      {bins.map((b, i) => {
+        const y = bound(sc.y(b.mass), T, bottom), x = L + i * bw;
+        const tip = b.label + ': ' + valOf(desc, b.mass) + (pv ? ' %' : '') + ' · ' + Math.round(b.cum) + ' %';
+        const select = e => onMark({ label: b.label }, e);
+        const tx = i % every ? '' : fit(pv ? valOf(desc, b.val) : b.label, Math.min(plot, bw * every) - 6, fs.tx);
+        const half = span(tx, fs.tx) / 2 + 2;
+        return <g key={i} className="dshb-hit" role="button" tabIndex={0} aria-label={tip} onClick={select}
+          onKeyDown={e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); select(e); } }}>
+          <rect className="bar" x={x + gap / 2} y={y} width={bw - gap} height={bottom - y} style={{ fill: ruleColor(desc.format, b.mass, sc.min, sc.max) || look.color }}><title>{tip}</title></rect>
+          {tx ? <text className="tx" x={bound(x + bw / 2, half, end - half)} y={h - lg.bottom - 4} textAnchor="middle">{tx}</text> : null}
+        </g>;
+      })}
+      <g className="dist-guides">{points.map(m => <line key={m.P} x1={m.x} x2={m.x} y1={T} y2={bottom} />)}</g>
+      <path className="ln dist-halo" d={pathOf(cum)} />
+      <path className="ln dist-cdf" d={pathOf(cum)} style={{ stroke: cumC }} />
+      {callouts(points, span(title, fs.tick), end, em).map(m => {
+        const mid = m.left + m.width / 2, cy = tagY + tagH / 2;
+        return <g className="dist-mark" key={m.P} data-percentile={m.P}>
+          <title>{m.label}</title>
+          <path className="dist-leader" d={pathOf([[bound(m.x, m.left + 6, m.left + m.width - 6), tagY + tagH], [m.x, T]])} />
+          <g className="dist-point"><SymbolMark P={m.P} x={m.x} y={yc(m.P)} r={Math.min(em * 0.42, (bottom - T) * 0.11)} /></g>
+          <g className="dist-tag">
+            <rect x={m.left} y={tagY} width={m.width} height={tagH} />
+            <SymbolMark P={m.P} x={m.left + em * 0.85} y={cy} r={em * 0.32} />
+            <text className="dl" x={mid + em * 0.5} y={cy + em * 0.35} textAnchor="middle">P{m.P}{m.value && <tspan dx={em * 0.5}>{m.value}</tspan>}</text>
+          </g>
+        </g>;
+      })}
       {lg.el}
     </Svg>);
 }

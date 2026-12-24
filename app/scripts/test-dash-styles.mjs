@@ -38,15 +38,15 @@ console.log('token table');
   ok(S.tokensOf({ name: 'A2' })['--sh'] === 'none' && S.tokensOf({ name: 'A2' })['--fs'] === '13px', 'DFS-020: Ledger is 13 px with no shadow');
 }
 
-console.log('Classic (sol, light) is today');
+console.log('Classic chart contract');
 {
   const t = S.tokensOf(S.DEFAULT_STYLE);
   eq(S.DEFAULT_STYLE, { name: 'classic', skin: 'sol', mode: 'light' }, 'the default look (lead decision, PRD 9 Q1 open)');
   eq([t['--accent'], t['--line'], t['--line-strong'], t['--surface'], t['--ink'], t['--muted']], ['#0A7473', '#EBEBEB', '#D4D4D4', '#fff', '#171717', '#636363'], 'today\'s page colours (styles.css :root, board.css)');
-  eq([t['--c1'], t['--c2'], t['--c3'], t['--c4'], t['--c5'], t['--c6'], t['--c7'], t['--c8']], ['#0A7473', '#7FB9B7', '#1E3A8A', '#D97706', '#7C3AED', '#A3A3A3', '#16A34A', '#B4793A'], 'today\'s chart palette (Chart.jsx PAL)');
-  eq([t['--g-c'], t['--tick-c'], t['--ch-ink'], t['--band'], t['--sd']], ['#E5E5E5', '#737373', '#262626', '#C9E2E0', '#DC2626'], 'today\'s chart ink (Chart.jsx C)');
-  eq([t['--row'], t['--gap'], t['--hd-h'], t['--pad'], t['--r'], t['--bd'], t['--sh']], ['52px', '8px', '30px', '8px 10px', '6px', '1px solid var(--line-strong)', 'none'], 'today\'s density (board.css)');
-  eq([t['--tick'], t['--tick-x'], t['--lg'], t['--bar-fs'], t['--bar-vfs'], t['--gauge-fs'], t['--lw']], ['9.5px', '8.5px', '9px', '10px', '9.5px', '17px', '2px'], 'today\'s chart text sizes and line width');
+  eq([t['--c1'], t['--c2'], t['--c3'], t['--c4'], t['--c5'], t['--c6'], t['--c7'], t['--c8']], ['#087570', '#487FAE', '#4347AA', '#AE600E', '#834FA3', '#586A80', '#347B44', '#B54060'], 'shared chart palette (Chart.jsx PAL)');
+  eq([t['--g-c'], t['--tick-c'], t['--ch-ink'], t['--band'], t['--sd']], ['#E6EDF3', '#50657B', '#172B40', 'var(--c2)', '#AE3246'], 'shared chart ink (Chart.jsx C)');
+  eq([t['--row'], t['--gap'], t['--hd-h'], t['--pad'], t['--r'], t['--bd'], t['--sh']], ['52px', '8px', '32px', '6px 12px 10px', '10px', '1px solid var(--yc-frame)', 'var(--yc-shadow)'], 'today\'s density (board.css)');
+  eq([t['--tick'], t['--tick-x'], t['--lg'], t['--bar-fs'], t['--bar-vfs'], t['--gauge-fs'], t['--lw']], ['11px', '11px', '11.5px', '11px', '11px', '19px', '2px'], 'shared chart text sizes and line width');
   eq(S.densityOf(S.DEFAULT_STYLE), { row: 52, gap: 8 }, 'the grid pitch stays 60 px');
 }
 
@@ -59,10 +59,10 @@ console.log('normalizeStyle');
   eq(S.styleLabel('A2'), 'A2 Ledger', 'label'); eq(S.styleLabel('classic'), 'Classic', 'Classic label');
 }
 
-console.log('DFS-023 floors: text >= 11 px in the 12 uiux styles, contrast >= 4.5 : 1 in every look');
+console.log('DFS-023 floors: text >= 11 px in all styles, contrast >= 4.5 : 1 in every look');
 {
   const SIZES = ['--fs', '--hd-fs', '--num', '--lab', '--tbl-fs', '--xs', '--xxs', '--tick', '--tick-x', '--lg', '--bar-fs', '--bar-vfs', '--gauge-fs'];
-  for (const L of LOOKS.filter(l => l.name !== 'classic')) {
+  for (const L of LOOKS) {
     const t = S.tokensOf(L), small = SIZES.filter(k => !(parseFloat(t[k]) >= 11));
     ok(!small.length, L.name + '/' + L.skin + '/' + L.mode + ': no text under 11 px' + (small.length ? ' (' + small.map(k => k + ' ' + t[k]).join(', ') + ')' : ''));
   }
@@ -205,8 +205,7 @@ console.log('readable colours: a fixed series colour (query, template, user) tha
   const src2 = src('../src/dashboard/query.js') + src('../src/analysis/gantt/resource.js'), fixed = [...new Set(src2.match(/'#[0-9A-Fa-f]{6}'/g).map(x => x.slice(1, -1)))];
   for (const tp of TEMPLATES) for (const w of tp.widgets) { const o = w.options || {}; Object.values(o.colors || {}).forEach(c => fixed.push(c)); Object.values((w.format && w.format.series) || {}).forEach(s => s.color && fixed.push(s.color)); }
   ok(fixed.includes('#171717'), 'the cost curve colour of the Gantt panel (#171717, the dark-mode Early line) is in the set (' + fixed.length + ' colours)');
-  ok(fixed.every(c => S.readableColour(c, S.DEFAULT_STYLE) === c), 'Classic today (Solvarium, light): every colour as stored, unchanged');
-  for (const L of S.STYLE_IDS.flatMap(name => ['light', 'dark'].map(mode => ({ name, skin: 'sol', mode }))).filter(L => !(L.name === 'classic' && L.mode === 'light'))) {
+  for (const L of S.STYLE_IDS.flatMap(name => ['light', 'dark'].map(mode => ({ name, skin: 'sol', mode })))) {
     const t = S.tokensOf(L), bad = fixed.filter(c => contrast(S.readableColour(c, L), '--surface', t) < 3);
     ok(!bad.length, L.name + '/' + L.mode + ': every fixed series colour reads at 3 : 1 on the tile' + (bad.length ? ' (' + bad.join(', ') + ')' : ''));
     ok(fixed.filter(c => contrast(c, '--surface', t) >= 3).every(c => S.readableColour(c, L) === c), L.name + '/' + L.mode + ': a colour that reads is kept as stored');

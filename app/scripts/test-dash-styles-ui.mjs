@@ -85,7 +85,7 @@ try {
   console.log('Classic: today\'s look');
   const cl = await pg.evaluate(() => { const t = document.querySelector('[data-testid="dash-grid"] .dshb-ch .tk'), g = document.querySelector('[data-testid="dash-grid"] .dshb-ch .g'), s = document.querySelector('[data-testid="dash-grid"] section.dshb-tile');
     return { tick: t && getComputedStyle(t).fontSize, grid: g && getComputedStyle(g).stroke, r: getComputedStyle(s).borderTopLeftRadius, bd: getComputedStyle(s).borderTopColor, bg: getComputedStyle(document.querySelector('[data-testid="dash-board"]')).backgroundColor }; });
-  ok(cl.tick === '9.5px' && cl.grid === 'rgb(229, 229, 229)' && cl.r === '6px' && cl.bd === 'rgb(212, 212, 212)' && cl.bg === 'rgb(255, 255, 255)', 'Classic draws as today: 9.5 px ticks, #E5E5E5 grid, radius 6, #D4D4D4 frame, white page (' + JSON.stringify(cl) + ')');
+  ok(cl.tick === '11px' && cl.grid === 'rgb(230, 237, 243)' && cl.r === '10px' && cl.bd === 'rgb(216, 226, 235)' && cl.bg === 'rgb(255, 255, 255)', 'Classic: 11 px ticks, cool grid, 10 px radius and subtle frame (' + JSON.stringify(cl) + ')');
   const P0 = await pitch(); ok(P0 === 60, 'Classic grid pitch 60 px (' + P0 + ')');
   const rows = await pg.$$eval('[data-testid="dash-compose-bar"] > *', els => new Set(els.filter(e => e.offsetParent && !e.hidden).map(e => Math.round(e.getBoundingClientRect().top + e.getBoundingClientRect().height / 2))).size);
   ok(rows === 1, 'the page toolbar stays one row at 1528 px with Style on it (' + rows + ')');
@@ -287,15 +287,14 @@ try {
   console.log('every style: floors over the page and its details (light; dark for A4 and B6), and the F08 shots');
   await pg.emulateMedia({ reducedMotion: 'no-preference' });
   await pg.setViewportSize({ width: 1528, height: 1500 });
-  for (const [s, m] of [...['classic', 'A1', 'A2', 'A3', 'A4', 'A5', 'A6', 'B1', 'B2', 'B3', 'B4', 'B5', 'B6'].map(x => [x, 'light']), ['A4', 'dark'], ['B6', 'dark']]) {
+  for (const [s, m] of [...['classic', 'A1', 'A2', 'A3', 'A4', 'A5', 'A6', 'B1', 'B2', 'B3', 'B4', 'B5', 'B6'].map(x => [x, 'light']), ['classic', 'dark'], ['A4', 'dark'], ['B6', 'dark']]) {
     await pick('name-' + s); await pick('mode-' + m); await close(); await pg.mouse.move(2, 2); await pg.waitForTimeout(1300); // no hover tooltip; the A1 draw-in ends before the shot
     const cut = await clipped(); ok(!cut.length, s + ' ' + m + ': no KPI number clipped' + (cut.length ? ' (' + cut.join(' | ') + ')' : ''));
     const kb = await pg.evaluate(() => { const t = [...document.querySelectorAll('[data-testid="dash-grid"] section.dshb-tile')].find(x => x.querySelector('.dshb-note')), k = t && t.querySelector('.dshb-kstrip'), nt = t && t.querySelector('.dshb-note');
       return t && { bare: t.classList.contains('bare'), head: getComputedStyle(t.querySelector('.th strong')).display !== 'none', lab: k.querySelector('.kp span').textContent, desc: k.getAttribute('aria-describedby') === nt.id && !!nt.id, tip: nt.title === nt.textContent, one: getComputedStyle(nt).whiteSpace === 'nowrap' }; });
     ok(kb && (s === 'classic' ? !kb.bare && kb.head && !kb.desc : kb.bare && !kb.head && kb.lab.includes(' · ') && kb.desc && kb.tip && kb.one),
       s + ' ' + m + (s === 'classic' ? ': the KPI tile keeps its header' : ': a KPI tile has no header strip, its title in the card, the note one line with its full text in a tooltip and aria-describedby') + ' (' + JSON.stringify(kb) + ')');
-    const ln = await lines(); if (s !== 'classic') ok(ln.low >= 3, s + ' ' + m + ': every series line reads at ' + ln.low.toFixed(2) + ' : 1 (>= 3; ' + ln.at + ')');
-    if (s === 'classic') continue; // Classic keeps today's 9.5 px ticks (its floors are DFS-023's uiux floors)
+    const ln = await lines(); ok(ln.low >= 3, s + ' ' + m + ': every series line reads at ' + ln.low.toFixed(2) + ' : 1 (>= 3; ' + ln.at + ')');
     const f = await measure(); ok(f.min >= 11 && f.low >= 4.5, s + ' ' + m + ': smallest text ' + f.min + ' px, lowest contrast ' + f.low.toFixed(2) + ' : 1' + (f.min < 11 || f.low < 4.5 ? ' (' + f.at + ' / ' + f.lowAt + ')' : ''));
     if (SHOT) await pg.locator('[data-testid="dash-board"]').screenshot({ path: join(SHOT, 'dfs-F08-' + s + (m === 'dark' ? '-dark' : '') + '.png') });
   }

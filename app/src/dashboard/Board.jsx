@@ -29,6 +29,7 @@ import { loadStyleFonts } from './styleFonts.js';
 import { FORM_DRAW } from './forms/index.js';
 import { tileVars } from './format.js';
 import './board.css';
+import './print.css';
 
 // DSH step 7 (canvas D12): a code tile runs the add-in's window in its sandboxed frame (the host, guard and SDK load with the first tile)
 const ExtFrame = React.lazy(() => import('../workspace/windows/ExtFrame.jsx'));
@@ -155,7 +156,7 @@ function LedgerChips({ w, res }) {
     {keys ? <Keys items={[['←', ''], ['→', tr('ws.wc.dfp_k_point')], [tr('ws.wc.dfp_key_esc'), tr('ws.wc.dfp_k_clear')]]} /> : null}</>;
 }
 
-function Tile({ w, res, b, edit, onKey, onGrip, onCorner, onRemove, onDrop, onMark, onEdit, preview, mark, look, pitch, onStyle, sel, onSwitch, onXf, onPainter, paint, painted, n, slug }) { // mark: canvas D11 ghost of an open agent proposal
+function Tile({ print, w, res, b, edit, onKey, onGrip, onCorner, onRemove, onDrop, onMark, onEdit, preview, mark, look, pitch, onStyle, sel, onSwitch, onXf, onPainter, paint, painted, n, slug }) { // mark: canvas D11 ghost of an open agent proposal
   const [menu, setMenu] = React.useState(false), [values, setValues] = React.useState(false), [styles, setStyles] = React.useState(false), [forms, setForms] = React.useState(false), ref = React.useRef(null);
   const own = w.options.style, eff = own ? { ...look, name: own } : look; // DFS-020: a tile override draws in its own style on the page skin and mode
   const L = preview || w.layout, title = w.title || w.id, svg = () => ref.current && ref.current.querySelector('svg.dshb-ch');
@@ -192,7 +193,7 @@ function Tile({ w, res, b, edit, onKey, onGrip, onCorner, onRemove, onDrop, onMa
       </div> : null}
       {st ? <CodeTile w={w} b={b} st={st} title={title} onRemove={onDrop} /> : <div className="tb">{values
         ? <ValuesTable res={res} fmtT={b.fmtT} decimals={w.options.decimals} testid={'dash-table-' + w.id} onRow={onMark} />
-        : <Chart desc={w} res={res} fmtT={b.fmtT} fmtD={b.fmtD} dataDay={b.dataDay} onMark={onMark} look={lookKey(eff)} day0={b.ctx && b.ctx.day0} sel={sel} caption={bare ? title : undefined} />}</div>}
+        : <Chart print={print} desc={w} res={res} fmtT={b.fmtT} fmtD={b.fmtD} dataDay={b.dataDay} onMark={onMark} look={lookKey(eff)} day0={b.ctx && b.ctx.day0} sel={sel} caption={bare ? title : undefined} />}</div>}
       {paint ? <button type="button" className={'dshb-paintbtn' + (paint.src === w.id ? ' src' : '')} disabled={paint.src === w.id} data-testid={'dash-paint-' + w.id} onClick={paint.on}>
         {paint.src === w.id ? tr('ws.wc.dff_painter_src') : paint.src ? tr('ws.wc.dff_paint_this', { t: title }) : tr('ws.wc.dff_copy_from', { t: title })}</button> : null}
       {edit ? <span className="dshb-corner" aria-label={tr('ws.wc.db_resize', { t: title })} role="separator" onPointerDown={onCorner} /> : null}
@@ -203,7 +204,7 @@ function Tile({ w, res, b, edit, onKey, onGrip, onCorner, onRemove, onDrop, onMa
 // ---------------------------------------------------------------- the 12-column grid of one page
 // DFS-008: cross = the clicked mark's filter of the other tiles (board.js crossOf; on screen only, the viewer too); forms = a viewer's Switch chart
 // (on screen only); painter = { src, keep } of the format painter (DFS-009); ctl = the page detail's board actions (PageDetails.jsx), the main board only
-function Grid({ page: pg0, b, edit, onPage, onEditWidget, ro = true, testid = 'dash-grid', marks, look, cross, setCross, forms, setForms, painter, setPainter, ctl, bar }) { // bar: the cross-filter bar, under the page detail
+function Grid({ print, page: pg0, b, edit, onPage, onEditWidget, ro = true, testid = 'dash-grid', marks, look, cross, setCross, forms, setForms, painter, setPainter, ctl, bar }) { // bar: the cross-filter bar, under the page detail
   const ref = React.useRef(null), [drag, setDrag] = React.useState(null), [painted, setPainted] = React.useState(null), lk = look || normalizeStyle(pg0.style), pitch = pitchOf(lk), ROW_H = pitch.rowH;
   const page = forms && Object.keys(forms).length ? { ...pg0, widgets: pg0.widgets.map(w => (forms[w.id] ? { ...w, form: forms[w.id] } : w)) } : pg0;
   const res = React.useMemo(() => Object.fromEntries(page.widgets.map(w => { if (w.form === ADDIN) return [w.id, null];
@@ -243,7 +244,7 @@ function Grid({ page: pg0, b, edit, onPage, onEditWidget, ro = true, testid = 'd
   const slug = slugOf(page.title), margin = ctl && directionOf(lk.name) === 'editorial';
   const grid = (
     <div ref={ref} className="dshb-grid" data-testid={testid}>
-      {order.map((w, i) => <Tile key={w.id} w={w} res={res[w.id]} b={b} edit={edit} mark={marks && marks[w.id]} look={lk} pitch={pitch} n={i + 1} slug={slug}
+      {order.map((w, i) => <Tile print={print} key={w.id} w={w} res={res[w.id]} b={b} edit={edit} mark={marks && marks[w.id]} look={lk} pitch={pitch} n={i + 1} slug={slug}
         sel={cross && cross.from === w.id ? cross.label : null} paint={paintOf(w)} painted={painted && painted.includes(w.id)}
         onSwitch={setCross && !marks && w.form !== ADDIN ? (f) => (ro ? setForms({ ...forms, [w.id]: f }) : onPage(B.setForm(pg0, w.id, f), tr('ws.wc.dff_switched', { t: w.title || w.id, f: tr('ws.wc.dff_fm_' + f) }))) : null}
         onXf={edit ? (on) => onPage(B.setWidget(pg0, w.id, { ...w, format: { ...(w.format || {}), interact: { crossFilter: on } } }), tr('ws.wc.dff_xf_short')) : null}
@@ -571,7 +572,7 @@ export default function Board({ b, c, page, setPage, overview }) {
       {present ? <Present b={b} pages={presentPages} mode={ro && cur ? myMode[cur.id] : null} start={Math.max(0, presentPages.findIndex(p => p.id === page))} onLeave={() => setPresent(false)} /> : null}
       {printing ? (
         <div className="dshb-print" aria-hidden="true">
-          {(printing.scope === 'all' ? presentPages : [cur]).filter(Boolean).map(pg => <div key={pg.id} className="dshb-ppage" style={tokensOf(printLook(pg))}><TitleBand b={b} page={pg} chips /><Grid page={pg} b={b} edit={false} onPage={() => {}} testid={'dash-print-' + pg.id} look={printLook(pg)} /></div>)}
+          {(printing.scope === 'all' ? presentPages : [cur]).filter(Boolean).map(pg => <div key={pg.id} className="dshb-ppage" style={tokensOf(printLook(pg))}><TitleBand b={b} page={pg} chips /><Grid print page={pg} b={b} edit={false} onPage={() => {}} testid={'dash-print-' + pg.id} look={printLook(pg)} /></div>)}
         </div>) : null}
     </>);
 }

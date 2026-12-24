@@ -1,4 +1,5 @@
 import React from 'react';
+import Inspection from '../Inspection.jsx';
 import { tr } from '../../i18n/index.js';
 import { ruleColor } from '../format.js';
 import { fontsOf, lookOf, valOf, yScale, YAxis, gutter, legend, Svg, summary, head, xBands, XLabels, ddX, pathOf, stepPath, clip, textW } from './kit.jsx';
@@ -26,10 +27,23 @@ function Plot({ form, desc, res, size, fmtT, dataDay, onMark, cols = [], lines =
   const sc = sc0, xb = xBands(res.series, L, w - R), y = sc.y, half = (xb.pw * 0.72) / 2, dd = ddX(xb, dataDay);
   const lab = labelled ? (t) => xb.lab.get(t) : fmtT || ((t) => t);
   const tip = (t, name, v) => lab(t) + ' · ' + name + ': ' + valOf(desc, v);
-  const colRects = []; for (const t of xb.ts) { const base = {}; for (const c of cols) { const v = c.vals.get(t); if (!v) continue; const k = c.stack + (v < 0 ? '-' : '+'), b0 = base[k] || 0, b1 = b0 + v; base[k] = b1;
-    const rc = ruleColor(fmt, v, sc.min, sc.max); colRects.push(<rect key={c.name + t} className="bar" x={xb.x(t) - half} y={Math.min(y(b0), y(b1))} width={Math.max(0.5, half * 2 - 1)} height={Math.max(0.5, Math.abs(y(b1) - y(b0)))} style={{ fill: rc || c.color }}><title>{tip(t, c.name, v)}</title></rect>); } }
+  const colRects = [], endpoints = new Map(cols.map(c => [c, new Map()])); for (const t of xb.ts) { const base = {}; for (const c of cols) { const v = c.vals.get(t); if (!v) continue; const k = c.stack + (v < 0 ? '-' : '+'), b0 = base[k] || 0, b1 = b0 + v; base[k] = b1;
+    const rc = ruleColor(fmt, v, sc.min, sc.max); endpoints.get(c).set(t, { y: y(b1), color: rc || c.color }); colRects.push(<rect key={c.name + t} className="bar" x={xb.x(t) - half} y={Math.min(y(b0), y(b1))} width={Math.max(0.5, half * 2 - 1)} height={Math.max(0.5, Math.abs(y(b1) - y(b0)))} style={{ fill: rc || c.color }}><title>{tip(t, c.name, v)}</title></rect>); } }
+  const dateLabel = tr('ws.wc.db_data_date_line'), before = dd + dateLabel.length * fs.tx * .65 + 6 > w - lg.right;
+  const inspect = k => {
+    const t = xb.ts[k];
+    return { label: lab(t), rows: [...cols, ...lines].map(s => {
+      const v = s.vals.get(t);
+      return { name: s.name, text: v == null ? '−' : valOf(desc, v) + yUnit, color: s.color, y: v == null ? null : y(v), ...endpoints.get(s)?.get(t) };
+    }) };
+  };
+  const activate = (k, e) => {
+    const t = xb.ts[k];
+    if (t != null) onMark(labelled ? { label: xb.lab.get(t) } : { t0: t, t1: xb.ts[k + 1] ?? t + (xb.ts[1] - xb.ts[0] || 1) }, e);
+  };
   return (
-    <Svg form={form} w={w} h={h} label={label || summary(desc, res.series)}>
+    <Inspection form={form} w={w} h={h} summary={label || summary(desc, res.series)} title={desc.title || form}
+      L={L} T={T} B={B} pw={xb.pw} n={xb.ts.length} inspect={inspect} activate={activate}>
       {zone ? <rect className={'zone ' + (zone.cls || '')} x={L} width={w - R - L} y={zone.above != null ? T : y(Math.min(0, zone.below))} height={Math.max(0, zone.above != null ? y(zone.above) - T : h - B - y(Math.min(0, zone.below)))} /> : null}
       <YAxis sc={sc} L={L} R={R} w={w} fs={fs} unit={yUnit} />
       <line className="base" x1={L} x2={w - R} y1={y(Math.max(sc.min, 0))} y2={y(Math.max(sc.min, 0))} />
@@ -43,15 +57,13 @@ function Plot({ form, desc, res, size, fmtT, dataDay, onMark, cols = [], lines =
           {l.markers ? P.map((p, k) => <circle key={k} className="mk" cx={p[0]} cy={p[1]} r={Math.max(2.5, fs.tick * 0.28)} style={{ fill: l.color }} />) : null}
           {l.labels ? P.map((p, k) => (k % Math.max(1, Math.ceil(P.length / 8)) === 0 || k === P.length - 1 ? <text key={'v' + k} className="dl" x={p[0]} y={p[1] - 5} textAnchor="middle">{valOf(desc, l.vals.get(xb.ts.filter(t => l.vals.has(t))[k]))}</text> : null)) : null}
           {l.endLabel ? <text className="dl" x={P[P.length - 1][0] + 4} y={P[P.length - 1][1] + fs.bar * 0.35}>{clip(valOf(desc, l.vals.get(xb.ts.filter(t => l.vals.has(t)).pop())), 7)}</text> : null}
-          {xb.ts.filter(t => l.vals.has(t)).map(t => <circle key={'h' + t} cx={xb.x(t)} cy={y(l.vals.get(t))} r={Math.max(3, xb.pw / 3)} fill="transparent"><title>{tip(t, l.name, l.vals.get(t))}</title></circle>)}
         </g>; })}
       {refs.map((r, i) => <g key={'r' + i}><line className={'ref ' + (r.cls || '')} x1={L} x2={w - R} y1={y(r.v)} y2={y(r.v)} />
         <text className={'dl ' + (r.cls || '')} x={L + 4} y={y(r.v) - 4}>{clip(r.label, Math.floor((w - L - R) / (fs.bar * 0.6)))}</text></g>)}
-      {dd != null ? <g><line className="dd" x1={dd} x2={dd} y1={T} y2={h - B} /><text className="ddt" x={Math.min(dd + 3, w - R - textW(tr('ws.wc.db_data_date_line'), fs.tx))} y={T + fs.tx}>{tr('ws.wc.db_data_date_line')}</text></g> : null}
+      {dd != null ? <g><line className="dd" x1={dd} x2={dd} y1={T} y2={h - B} /><text className="ddt" textAnchor={before ? 'end' : 'start'} x={dd + (before ? -5 : 5)} y={T + fs.tx}>{dateLabel}</text></g> : null}
       {extra ? extra({ xb, y, fs, L, R, T, B, w, h }) : null}
       {lg.el}
-      {xb.ts.map((t, k) => <rect key={'k' + t} className="dshb-hit" x={L + k * xb.pw} y={T} width={xb.pw} height={Math.max(0, h - T - B)} fill="transparent" onClick={() => onMark(labelled ? { label: xb.lab.get(t) } : { t0: t, t1: xb.ts[k + 1] ?? t + (xb.ts[1] - xb.ts[0] || 1) })} />)}
-    </Svg>);
+    </Inspection>);
 }
 
 const asLine = (desc, s, i, extra = {}) => { const l = lookOf(desc, s, i, 'line'); return { name: s.name, vals: vmap(s), color: l.color, type: l.type === 'column' ? 'line' : l.type, width: l.width, markers: l.markers, labels: l.labels, dash: s.dash, ...extra }; };
@@ -86,9 +98,11 @@ export function Availability(p) {
 }
 /** probability trend: 0-100 % with markers and the last value; options.thresholds[0] (or a Format rule) is the required level */
 export function Probtrend(p) {
-  const { desc, res } = p, need = (desc.options.thresholds || [])[0] || (desc.format && (desc.format.rules || [])[0]);
+  const { res } = p, axes = p.desc.format?.axes;
+  const desc = axes?.y?.number === 'pct' ? { ...p.desc, format: { ...p.desc.format, axes: { ...axes, y: { ...axes.y, number: 'auto' } } } } : p.desc;
+  const need = (desc.options.thresholds || [])[0] || (desc.format && (desc.format.rules || [])[0]);
   const lines = res.series.map((s, i) => ({ ...asLine(desc, s, i), markers: true, endLabel: true }));
-  return <Plot {...p} form="probtrend" fixed={{ min: 0, max: 100 }} yUnit="%" lines={lines} labelled={res.series.some(s => s.pts.some(q => q.label != null))}
+  return <Plot {...p} desc={desc} form="probtrend" fixed={{ min: 0, max: 100 }} yUnit="%" lines={lines} labelled={res.series.some(s => s.pts.some(q => q.label != null))}
     refs={need ? [{ v: need.at, label: tr('ws.wc.db_f_required', { v: valOf(desc, need.at) + ' %' }), cls: 'warn' }] : []} />;
 }
 /** trigger: a value over time against its trigger level (options.thresholds[0] or a Format rule); the zone above is shaded, the first crossing marked */

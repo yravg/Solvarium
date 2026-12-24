@@ -891,7 +891,7 @@
     "test:whatif-value-studio": "node scripts/test-whatif-value-studio.mjs"
   },
   "dependencies": {
-    "@yravg/extensions": "github:yravg/yravg-extensions#57b593e47a400cb61397abd3e38972c7908b597b",
+    "@yravg/extensions": "github:yravg/yravg-extensions#70580ba51641dbd440ee5254eeecaea5c38bcd6e",
     "fflate": "^0.8.3",
     "pg": "^8.23.1",
     "react": "^18.3.1",

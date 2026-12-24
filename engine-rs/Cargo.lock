@@ -2514,7 +2514,7 @@ dependencies = [
 [[package]]
 name = "yravg-access-core"
 version = "0.1.0"
-source = "git+https://github.com/yravg/yravg-extensions?rev=57b593e47a400cb61397abd3e38972c7908b597b#57b593e47a400cb61397abd3e38972c7908b597b"
+source = "git+https://github.com/yravg/yravg-extensions?rev=70580ba51641dbd440ee5254eeecaea5c38bcd6e#70580ba51641dbd440ee5254eeecaea5c38bcd6e"
 dependencies = [
  "serde_json",
 ]
@@ -2522,7 +2522,7 @@ dependencies = [
 [[package]]
 name = "yravg-feedback-core"
 version = "0.1.0"
-source = "git+https://github.com/yravg/yravg-extensions?rev=57b593e47a400cb61397abd3e38972c7908b597b#57b593e47a400cb61397abd3e38972c7908b597b"
+source = "git+https://github.com/yravg/yravg-extensions?rev=70580ba51641dbd440ee5254eeecaea5c38bcd6e#70580ba51641dbd440ee5254eeecaea5c38bcd6e"
 dependencies = [
  "serde_json",
 ]

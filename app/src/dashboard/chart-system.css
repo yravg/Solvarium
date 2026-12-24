@@ -1,0 +1,30 @@
+.dshb-tile { --yc-surface: var(--surface); }
+.dshb-tile[data-dstyle=classic] > .th { padding-inline: 12px 6px; color: var(--yc-ink); }
+.dshb-tile[data-dstyle=classic] .th strong { font-variant-numeric: tabular-nums; }
+.dshb-tile[data-dstyle=classic] .dshb-id { color: var(--yc-muted); font-size: var(--xs); }
+.dshb-tile[data-dstyle=classic] .dshb-ch .lg { font-weight: 550; }
+.dshb-chart .dshb-ch :is(.g, .gx) { vector-effect: non-scaling-stroke; stroke-width: min(1px, var(--g-w)); }
+.dshb-chart .dshb-ch .dd { stroke-dasharray: 4 3; }
+.dshb-chart .dshb-ch :is(.ddt, .dl, .at) { paint-order: stroke fill; stroke: var(--yc-surface); stroke-width: 3px; stroke-linejoin: round; }
+.dshb-chart .dshb-ch .ddt { font-weight: 550; }
+.dshb-chart .dshb-ch .lg { letter-spacing: -.008em; }
+.dshb-chart .dshb-ch .tk, .dshb-chart .dshb-ch .tx { font-variant-numeric: tabular-nums; }
+.dshb-chart .dshb-ch .vl { font-weight: 550; }
+.dshb-chart .dshb-ch .mk { paint-order: stroke fill; }
+.dshb-tile[data-dstyle=classic] .dshb-ch .sl { stroke-width: var(--lw); }
+.dshb-tile[data-dstyle=classic] .dshb-ch .ring-t { stroke: var(--yc-grid); }
+@media (prefers-reduced-motion: no-preference) and (hover: hover) {
+  .dshb-tile[data-dstyle=classic]:not(.sel):not(.moving) { transition: border-color var(--mo-d) var(--mo-e), box-shadow var(--mo-d) var(--mo-e); }
+  .dshb-tile[data-dstyle=classic]:not(.sel):not(.moving):focus-within { outline: 2px solid var(--yc-accent); outline-offset: 1px; }
+  .dshb-chart .dshb-hit { transition: filter var(--mo-d) var(--mo-e); }
+  .dshb-chart .dshb-hit:hover { filter: saturate(1.25); }
+}
+.dshb-tile[data-dstyle=classic]:has(.dshb-kstrip) .tb { padding: 2px 12px 7px; }
+.dshb-tile[data-dstyle=classic] .dshb-kstrip:not(.tight) .kp { border: 0; background: transparent; padding: 0; gap: 2px; }
+.dshb-tile[data-dstyle=classic] .dshb-kstrip:not(.tight) .kp b { line-height: 1.1; font-weight: 650; font-variant-numeric: tabular-nums; }
+.dshb-tile[data-dstyle=classic] .dshb-kstrip.tight .kp { border: 0; border-radius: var(--btn-r); background: color-mix(in srgb, var(--yc-muted) 7%, var(--surface)); }
+.dshb-tile[data-dstyle=classic] .dshb-kstrip .kp span { color: var(--yc-muted); font-weight: 500; }
+.dshb-tile[data-dstyle=classic] .dshb-pie li { color: var(--yc-ink); font-weight: 550; }
+.dshb-tile[data-dstyle=classic] .dshb-pie li span { font-variant-numeric: tabular-nums; color: var(--yc-muted); }
+.dshb-tile[data-dstyle=classic] .dshb-note { color: var(--yc-muted); }
+.dshb-tile[data-dstyle=classic] .dshb-ch .base { stroke: var(--yc-frame); }

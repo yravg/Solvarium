@@ -1,0 +1,62 @@
+.dshb-tbl.dfs-spt, .dshb-kstrip.dfs-kspark {
+  color: var(--yc-ink, var(--ink));
+  font-variant-numeric: tabular-nums lining-nums;
+}
+.dshb-ch.dfs.dfs-trend { width: 100%; }
+.dshb-ch.dfs.dfs-trend .ln { stroke-linecap: round; stroke-linejoin: round; }
+.dshb-ch.dfs.dfs-trend .mk { stroke: var(--yc-surface, var(--surface)); stroke-width: 1.5; }
+.dshb-tbl.dfs-spt { table-layout: fixed; flex: none; }
+.dshb-tbl.dfs-spt tr > :is(th,td) {
+  height: var(--dense-row);
+  padding: 0 4px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  border-color: var(--yc-grid, var(--line));
+}
+.dfs-spt thead th:first-child { width: 31%; }
+.dfs-spt thead th:nth-child(2) { width: 24%; }
+.dfs-spt thead th:nth-child(3) { width: 19%; }
+.dshb-tbl.dfs-spt thead th {
+  color: var(--yc-muted, var(--muted));
+  background: color-mix(in srgb, var(--yc-ink, var(--ink)) 4%, transparent);
+  font-weight: 600;
+}
+.dfs-spt .dshb-rowbtn {
+  display: block;
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-weight: 550;
+  text-decoration: none;
+}
+.dfs-spt .dshb-rowbtn:is(:hover,:focus-visible) { text-decoration: underline; outline-offset: -2px; }
+.dfs-spt tbody tr:is(:hover,:focus-within) { background: color-mix(in srgb, var(--yc-accent, var(--c1)) 7%, transparent); }
+.dfs-spt tbody .num:last-child { font-weight: 700; }
+.dfs-spt.dfs-stacked, .dfs-stacked :is(thead,tbody) { display: block; }
+.dfs-spt.dfs-stacked tr { display: grid; grid-template-columns: 40% 20% 10% 30%; }
+.dfs-spt.dfs-stacked tr > :is(th,td) { display: flex; align-items: center; width: auto; min-width: 0; }
+.dfs-spt.dfs-stacked tr > :nth-child(-n+2) { grid-column: span 2; border-bottom: 0; }
+.dfs-spt.dfs-stacked tr > .num { height: 21px; justify-content: end; }
+.dfs-spt.dfs-stacked tr > :nth-child(4) { grid-column: span 2; }
+.dfs-spt.dfs-stacked tr > .dshb-note { grid-column: 1 / -1; }
+.dshb-kstrip.dfs-kspark { grid-template-columns: repeat(var(--n), minmax(0, 1fr)); gap: min(10px, var(--gap)); }
+.dshb-kstrip.dfs-kspark .kp { padding: 10px; gap: 4px; }
+.dfs-kspark .kp :is(span,em,small) {
+  font-size: max(11px, var(--lab));
+  line-height: 1.2;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  color: var(--yc-muted, var(--muted));
+}
+.dshb-kstrip.dfs-kspark .kp b {
+  line-height: 1.1;
+  font-variant-numeric: tabular-nums lining-nums;
+  font-size: max(11px, min(clamp(24px, var(--num), 34px), calc(100cqi / (var(--nch) * .65))));
+}
+.dfs-change { display: flex; align-items: baseline; justify-content: space-between; gap: 4px; }
+.dfs-kspark .kp .dfs-change small { color: var(--yc-ink, var(--ink)); font-weight: 600; }
+.dfs-kspark .kp .dfs-trend { margin: auto 0 0; }
+.dfs-kspark.dfs-short .kp { padding: 3px 5px; gap: 1px; }
+.dfs-kspark.dfs-short .kp b { font-size: min(17px, 14cqi); }

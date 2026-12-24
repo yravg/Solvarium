@@ -1,4 +1,5 @@
 import React from 'react';
+import { legendRows } from '@yravg/extensions/charts';
 import { tr } from '../../i18n/index.js';
 import { seriesLook, fmtNumber, axisRange } from '../format.js';
 
@@ -6,7 +7,7 @@ import { seriesLook, fmtNumber, axisRange } from '../format.js';
 // literal; marks carry the .dshb-ch classes (board.css) and the forms.css classes, colours are var(--c1..c8) or style tokens, and every
 // Format block option (format.js) is read here: series colour / type / width / markers / labels, axes, legend, sort / top N, rules.
 
-/** DFS-023: no drawn text under 11 px in any style; Classic's ticks (9.5 px) are raised in these drawings (forms.css does the same in CSS) */
+/** Match the 11 px floor even when the parent supplies a smaller box font. */
 const FLOOR = 11;
 export const fontsOf = (size) => { const f = (size && size.fs) || {}, m = (k) => Math.max(FLOOR, f[k] || FLOOR); return { tick: m('tick'), tx: m('tx'), lg: m('lg'), bar: m('bar') }; };
 export const textW = (s, fs) => String(s).length * fs * 0.6;
@@ -38,12 +39,12 @@ export function yScale(desc, lo, hi, top, bottom, axis = 'y', { zero = true } = 
 /** grid lines and tick labels at the left (or right for y2) of the plot */
 export function YAxis({ sc, L, R, w, fs, right = false, unit = '' }) {
   return <g>{sc.ticks.map(v => <g key={v}>
-    {sc.grid && !right ? <line className="g" x1={L} x2={w - R} y1={sc.y(v)} y2={sc.y(v)} /> : null}
-    <text className="tk" x={right ? w - R + 4 : L - 4} y={sc.y(v) + fs.tick * 0.35} textAnchor={right ? 'start' : 'end'}>{fmtNumber(v, sc.number, sc.dec)}{unit}</text></g>)}
+    {sc.grid && !right ? <line data-yc-grid="" className="g" x1={L} x2={w - R} y1={sc.y(v)} y2={sc.y(v)} /> : null}
+    <text data-yc-axis="" className="tk" x={right ? w - R + 4 : L - 4} y={sc.y(v) + fs.tick * 0.35} textAnchor={right ? 'start' : 'end'}>{fmtNumber(v, sc.number, sc.dec)}{unit}</text></g>)}
     {sc.title ? <text className="tk" x={right ? w - 2 : 2} y={fs.tick} textAnchor={right ? 'end' : 'start'}>{clip(sc.title, 18)}</text> : null}</g>;
 }
 /** the left gutter that fits the longest tick label */
-export const gutter = (sc, fs, unit = '') => Math.ceil(Math.max(28, ...sc.ticks.map(v => textW(fmtNumber(v, sc.number, sc.dec) + unit, fs.tick))) + 8);
+export const gutter = (sc, fs, unit = '') => Math.ceil(Math.max(28, ...sc.ticks.map(v => textW(fmtNumber(v, sc.number, sc.dec) + unit, fs.tick))) + (unit ? 12 : 8));
 
 /** legend items [{ name, color, kind: line | dash | col | dot | band }] laid out at top / bottom / right (Format legend; hidden = none).
  *  The swatch shape differs per kind, so a series is not told by colour alone. -> { el, top, bottom, right } (the space it takes) */
@@ -56,13 +57,12 @@ export function legend(desc, items, w, h, fs) {
   const step = (it) => fs.lg * 1.6 + textW(clip(it.name, 24), fs.lg);
   if (pos === 'right') {
     const rw = Math.min(w * 0.38, Math.max(...items.map(step)) + 6), lh = fs.lg * 1.45;
-    return { right: rw, top: 0, bottom: 0, el: <g>{items.slice(0, Math.max(1, Math.floor((h - 4) / lh))).map((it, i) => { const x = w - rw + 4, y = 4 + (i + 1) * lh - 3; return <g key={i}>{sw(it, x, y)}<text className="lg" x={x + fs.lg * 1.25} y={y}>{clip(it.name, Math.floor((rw - fs.lg * 1.6) / (fs.lg * 0.6)))}</text></g>; })}</g> };
+    return { right: rw, top: 0, bottom: 0, el: <g>{items.slice(0, Math.max(1, Math.floor((h - 4) / lh))).map((it, i) => { const x = w - rw + 4, y = 4 + (i + 1) * lh - 3; return <g key={i}>{sw(it, x, y)}<text data-yc-legend="" className="lg" x={x + fs.lg * 1.25} y={y}>{clip(it.name, Math.floor((rw - fs.lg * 1.6) / (fs.lg * 0.6)))}</text></g>; })}</g> };
   }
-  const lh = fs.lg * 1.5, rows = []; let x = 4, row = 0;
-  for (const it of items) { const s = step(it); if (x + s > w && x > 4) { x = 4; row++; } if (row > 1) break; rows.push({ it, x, row }); x += s + 6; }
+  const lh = fs.lg * 1.5, rows = legendRows(items.map(it => it.name), w, fs.lg);
   const H = (Math.max(0, ...rows.map(r => r.row)) + 1) * lh + 2, y0 = pos === 'bottom' ? h - H : 0;
   return { [pos === 'bottom' ? 'bottom' : 'top']: H, [pos === 'bottom' ? 'top' : 'bottom']: 0, right: 0,
-    el: <g>{rows.map((r, i) => { const y = y0 + (r.row + 1) * lh - 3; return <g key={i}>{sw(r.it, r.x, y)}<text className="lg" x={r.x + fs.lg * 1.25} y={y}>{clip(r.it.name, 24)}</text></g>; })}</g> };
+    el: <g>{rows.map((r, i) => { const y = y0 + (r.row + 1) * lh - 3; return <g key={i}>{sw(items[r.index], r.x, y)}<text className="lg" x={r.x + fs.lg * 1.25} y={y}>{r.text}</text></g>; })}</g> };
 }
 
 /** the root svg of a form: role img and the values summary as its accessible name; data-form marks an own drawing (not the generic fallback) */
@@ -71,7 +71,7 @@ export const Svg = ({ form, w, h, label, children, className = '' }) => (
 export const head = (desc) => (desc.title ? desc.title + ': ' : '');
 /** "Title: A 1, 2 … 9 (last 9); B …" — the summary of a few series for aria-label */
 export const summary = (desc, series, f = (s) => { const v = s.pts.map(p => p.v).filter(x => x != null); return v.length ? tr('ws.wc.db_fa_series', { s: s.name, lo: valOf(desc, Math.min(...v)), hi: valOf(desc, Math.max(...v)), v: valOf(desc, v[v.length - 1]) }) : tr('ws.wc.db_fa_novalues', { s: s.name }); }) =>
-  head(desc) + series.slice(0, 8).map(f).join('; ');
+  head(desc) + series.map(f).join('; ');
 
 /** x positions of the union of t over the series: [L, w-R] split in equal bands (one per t) */
 export function xBands(series, L, right) {

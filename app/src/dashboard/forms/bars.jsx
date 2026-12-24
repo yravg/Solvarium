@@ -50,7 +50,7 @@ export function Progress({ desc, res, size, onMark }) {
         <g key={i} className="dshb-hit" onClick={() => onMark({ label: r.label })}>
           <text className="lb" x={2} y={y + rh * 0.6}>{clip(r.label, Math.floor((lw - 6) / (fs.bar * 0.6)))}</text>
           <rect className="track bar" x={lw} y={y + rh * 0.25} width={tw} height={rh * 0.5} />
-          <rect className={'bar' + (rag ? ' rag-' + TONE[rag] : '')} x={lw} y={y + rh * 0.25} width={Math.max(0.5, (tw * pct(r.value)) / 100)} height={rh * 0.5} style={{ fill: ruleColor(desc.format, r.value, 0, 100) || look.color }}><title>{`${r.label}: ${valOf(desc, r.value)} %`}</title></rect>
+          <rect className={'bar' + (rag ? ' rag-' + TONE[rag] : '')} x={lw} y={y + rh * 0.25} width={Math.max(0, (tw * pct(r.value)) / 100)} height={rh * 0.5} style={{ fill: ruleColor(desc.format, r.value, 0, 100) || look.color }}><title>{`${r.label}: ${valOf(desc, r.value)} %`}</title></rect>
           <text className="vl" x={w - 2} y={y + rh * 0.6} textAnchor="end">{valOf(desc, r.value)} %</text>
         </g>); })}
       <More n={more} x={2} y={Math.min(h - 3, rows.length * rh + fs.tick)} fs={fs} />

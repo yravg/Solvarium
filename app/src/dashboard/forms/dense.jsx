@@ -2,7 +2,8 @@ import React from 'react';
 import { tr } from '../../i18n/index.js';
 import { sortTop, ruleColor } from '../format.js';
 import { ragOf } from '../board.js';
-import { fontsOf, lookOf, valOf, Svg, head, Spark, clip, textW, xBands, XLabels } from './kit.jsx';
+import { fontsOf, lookOf, valOf, Svg, head, pathOf, clip, textW, xBands, XLabels } from './kit.jsx';
+import './dense-detail.css';
 
 // DFS-031 dense forms (canvas F13): heatmap (one row per series x one column per period; Format scale3 / rules colour a cell, else a diverging
 // accent / danger mix; the value is written in the cell when it fits; a missing value is a blank cell, not zero), small multiples (one mini
@@ -13,9 +14,9 @@ import { fontsOf, lookOf, valOf, Svg, head, Spark, clip, textW, xBands, XLabels 
 const TONE = { green: 'ok', amber: 'warn', red: 'bad' };
 const vals = (s) => s.pts.map(p => p.v).filter(v => v != null);
 const total = (s) => vals(s).reduce((a, v) => a + v, 0);
-function rowsOf(desc, series, fit) {
+function rowsOf(desc, series, fit, withNote = Math.max(1, fit - 1)) {
   const fmt = desc.format || {}, r = sortTop(series.map(s => ({ label: s.name, value: total(s), s })), fmt).filter(x => !x.other).map(x => x.s);
-  return r.length > fit ? { rows: r.slice(0, Math.max(1, fit - 1)), more: r.length - Math.max(1, fit - 1) } : { rows: r, more: 0 };
+  return r.length > fit ? { rows: r.slice(0, withNote), more: r.length - withNote } : { rows: r, more: 0 };
 }
 
 export function Heatmap({ desc, res, size, fmtT, onMark }) {
@@ -60,35 +61,67 @@ export function Smallmultiples({ desc, res, size, onMark }) {
     </Svg>);
 }
 
-/** HTML: a row per series; the sparkline is an svg of its own (role img, values in its name) */
-export function Sparktable({ desc, res, size, onMark }) {
-  const fs = fontsOf(size), rh = Math.max(fs.bar * 2.5, 27), fit = Math.max(1, Math.floor(Math.max(40, size.h) / rh) - 1), { rows, more } = rowsOf(desc, res.series, fit); // shortcut: row height estimated from the text size, not measured; test:dash-forms-ui checks every style
-  const sw = Math.max(40, Math.min(120, Math.max(160, size.w) * 0.28)), fmt = desc.format || {}, u = res.unit ? ' ' + res.unit : '';
+function Trend({ pts, w, h, look, label }) {
+  const values = pts.map(p => p.v).filter(v => v != null), lo = Math.min(...values), hi = Math.max(...values);
+  const points = pts.flatMap(({ v }, i) => v == null ? [] : [[
+    pts.length === 1 ? w / 2 : 6 + (w - 12) * i / (pts.length - 1),
+    lo === hi ? h / 2 : h - 5 - (h - 10) * (v - lo) / (hi - lo),
+  ]]);
+  const first = points[0], last = points.at(-1), line = pathOf(points);
+  return <svg className="dshb-ch dfs spark dfs-trend" width={w} height={h} viewBox={`0 0 ${w} ${h}`} preserveAspectRatio="none" role="img" aria-label={label} style={{ color: look.color }}>
+    <title>{label}</title>
+    {points.length > 1 ? <>
+      <path style={{ fill: "currentColor" }} opacity=".09" d={`${line}L${last[0]} ${h - 1}H${first[0]}Z`} />
+      <path className="ln" d={line} vectorEffect="non-scaling-stroke" style={{ stroke: "currentColor", strokeWidth: look.width }} />
+      {look.markers ? points.slice(0, -1).map(([x, y], i) => <circle key={i} cx={x} cy={y} r={2} style={{ fill: "currentColor" }} />) : null}
+    </> : null}
+    {last ? <circle className="mk" cx={last[0]} cy={last[1]} r={3.5} style={{ fill: "currentColor" }} /> : null}
+  </svg>;
+}
+
+export function Sparktable({ print, desc, res, size, onMark }) {
+  const fs = fontsOf(size), compact = size.w < 340, rh = Math.ceil(Math.max(fs.bar * 2.5, 27)), row = compact ? rh + 21 : rh;
+  const fit = Math.max(1, Math.floor((size.h - row - 1) / row));
+  const withNote = Math.max(1, Math.floor((size.h - row - rh - 1) / row));
+  const { rows, more } = rowsOf(desc, res.series, print ? res.series.length : fit, withNote);
+  const headers = [tr('ws.wc.db_f_item'), tr('ws.wc.db_f_trend'), tr('ws.wc.db_f_total'), tr('ws.wc.db_f_peak'), tr('ws.wc.db_f_last')];
+  const sw = Math.max(24, Math.round(size.w * (compact ? .4 : .24))), fmt = desc.format || {}, u = res.unit ? ' ' + res.unit : '';
   return (
-    <table className="dshb-tbl dfs-spt" data-form="sparktable" aria-label={head(desc) + tr('ws.wc.db_fa_rows', { n: rows.length })}>
-      <thead><tr><th scope="col">{tr('ws.wc.db_f_item')}</th><th scope="col">{tr('ws.wc.db_f_trend')}</th><th scope="col" className="num">{tr('ws.wc.db_f_total')}</th><th scope="col" className="num">{tr('ws.wc.db_f_peak')}</th><th scope="col" className="num">{tr('ws.wc.db_f_last')}</th></tr></thead>
-      <tbody>{rows.map((s, i) => { const v = vals(s), last = v[v.length - 1], rc = ruleColor(fmt, last, Math.min(...v), Math.max(...v)), l = lookOf(desc, s, i);
-        return <tr key={s.name}><th scope="row"><button type="button" className="dshb-rowbtn" onClick={() => onMark({ label: s.name })}>{clip(s.name, 28)}</button></th>
-          <td><Spark pts={s.pts} w={sw} h={Math.round(rh * 0.8)} color={l.color} mark label={s.name + ': ' + v.map(x => valOf(desc, x)).join(', ')} /></td>
-          <td className="num">{valOf(desc, total(s))}{u}</td><td className="num">{valOf(desc, Math.max(...v))}</td>
-          <td className="num" style={rc ? { color: rc, fontWeight: 600 } : undefined}>{valOf(desc, last)}</td></tr>; })}
+    <table className={'dshb-tbl dfs-spt' + (compact ? ' dfs-stacked' : '')} data-form="sparktable" aria-label={head(desc) + tr('ws.wc.db_fa_rows', { n: rows.length })} style={{ '--dense-row': `${rh}px` }}>
+      <thead><tr>{headers.map((text, i) => <th key={i} title={text} scope="col" className={i >= 2 ? 'num' : undefined}>{text}</th>)}</tr></thead>
+      <tbody>{rows.map((s, i) => {
+        const v = vals(s), last = v.at(-1), rc = ruleColor(fmt, last, Math.min(...v), Math.max(...v)), l = lookOf(desc, s, i);
+        const label = v.length ? s.name + ': ' + v.map(x => valOf(desc, x)).join(', ') : tr('ws.wc.db_fa_novalues', { s: s.name });
+        return <tr key={s.name}>
+          <th scope="row"><button type="button" className="dshb-rowbtn" title={s.name} onClick={() => onMark({ label: s.name })}>{s.name}</button></th>
+          <td><Trend pts={s.pts} w={sw} h={rh - 4} look={l} label={label} /></td>
+          {[valOf(desc, total(s)) + u, v.length ? valOf(desc, Math.max(...v)) : '−', v.length ? valOf(desc, last) : '−'].map((text, j) =>
+            <td key={j} className="num" title={text} style={j === 2 && rc ? { color: rc } : undefined}>{text}</td>)}
+        </tr>;
+      })}
         {more ? <tr><td colSpan={5} className="dshb-note">{tr('ws.wc.db_f_more', { n: more })}</td></tr> : null}</tbody>
     </table>);
 }
 
-/** HTML: KPI cards with the value at the data date (else the last), the change on the period before (▲ / ▼ and the sign), a sparkline and the status word */
 export function Kpispark({ desc, res, size, fmtT, dataDay }) {
   const fs = fontsOf(size), n = Math.max(1, Math.min(res.series.length, Math.floor(Math.max(120, size.w) / (fs.bar * 11)))), th = desc.options.thresholds, unit = desc.options.units || res.unit || '';
+  const h = Math.round(Math.max(20, Math.min(62, size.h * .32, size.h - 104)));
   return (
-    <div className="dshb-kstrip dfs-kspark" data-form="kpispark" style={{ '--n': n }}>
+    <div className={'dshb-kstrip dfs-kspark' + (size.h < 125 ? ' dfs-short' : '')} data-form="kpispark" style={{ '--n': n }}>
       {res.series.slice(0, n).map((s, i) => {
-        const pts = s.pts.filter(p => p.v != null), k = dataDay != null && pts.some(p => p.t <= dataDay) ? pts.filter(p => p.t <= dataDay).length - 1 : pts.length - 1, v = pts[k] ? pts[k].v : null, d = k > 0 ? v - pts[k - 1].v : null;
+        const pts = s.pts.filter(p => p.v != null), past = dataDay == null ? pts : pts.filter(p => p.t <= dataDay), trend = past.length ? past : pts;
+        const v = trend.at(-1)?.v ?? null, d = trend.length > 1 ? v - trend.at(-2).v : null;
         const r = v == null || !th ? null : ragOf(v, th), rc = ruleColor(desc.format, v), l = lookOf(desc, s, i);
+        const value = valOf(desc, v) + (unit ? ' ' + unit : ''), label = `${s.name} ${tr('ws.wc.db_f_trend')}: ` + trend.map(p => (fmtT ? fmtT(p.t) + ' ' : '') + valOf(desc, p.v)).join(', ');
         return <div key={s.name} className={'kp' + (r ? ' ' + TONE[r] : '')}>
-          <span>{s.name}</span><b style={rc ? { color: rc } : undefined}>{valOf(desc, v)}{unit === '%' ? ' %' : unit ? ' ' + unit : ''}</b>
-          {d != null ? <small className={d > 0 ? 'up' : d < 0 ? 'dn' : ''}>{d > 0 ? '▲ +' : d < 0 ? '▼ −' : '■ '}{valOf(desc, Math.abs(d))}</small> : null}
-          <Spark pts={pts.slice(0, k + 1)} w={Math.max(60, Math.floor(Math.max(120, size.w) / n) - 24)} h={Math.round(fs.bar * 2.2)} color={l.color} mark label={s.name + ' trend: ' + pts.slice(0, k + 1).map(p => (fmtT ? fmtT(p.t) + ' ' : '') + valOf(desc, p.v)).join(', ')} />
-          {r ? <em>{tr('ws.wc.db_rag_' + r)}</em> : null}</div>;
+          <span title={s.name}>{s.name}</span>
+          <b title={value} style={{ '--nch': value.length, color: rc || undefined }}>{value}</b>
+          <div className="dfs-change">
+            {d != null ? <small className={d > 0 ? 'up' : d < 0 ? 'dn' : ''}>{d > 0 ? '▲ +' : d < 0 ? '▼ −' : '■ '}{valOf(desc, Math.abs(d))}</small> : null}
+            {r ? <em>{tr('ws.wc.db_rag_' + r)}</em> : null}
+          </div>
+          <Trend pts={trend} w={Math.max(60, Math.floor(size.w / n) - 24)} h={h} look={l} label={label} />
+        </div>;
       })}
     </div>);
 }

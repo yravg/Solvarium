@@ -5,7 +5,7 @@
 // and src/own/components/kpi-chart.tsx / .t1-.t11.tsx, as distilled in docs/design/dfs-canvas/styles.css (4 Nov 2026). Pure, no DOM.
 // Floors (DFS-023): every text size of the 12 uiux styles is at least 11 px (the canvas drew 10 px ticks in A1, A2, A4: raised to 11).
 // Contrast floor 4.5:1 for text in every look: the neutral / blu light ink-dim is #666666 (uiux #737373 is 4.24:1 on their track wells).
-// Classic (sol, light) is today's board value for value; it is the default until the owner picks A1 or B1 (PRD 9 Q1).
+import { chartTokens } from '@yravg/extensions/charts';
 
 export const STYLES = [
   { id: 'classic', name: 'Classic', file: 'today' },
@@ -82,18 +82,16 @@ const SKIN_DARK = {
 const CLASSIC = {
   '--font': "'Inter', 'Segoe UI', -apple-system, BlinkMacSystemFont, system-ui, sans-serif", '--mono': 'ui-monospace, Consolas, monospace',
   '--fs': '12px', '--lh': '16px', '--r': '6px', '--pad': '8px 10px', '--hd-h': '30px', '--hd-fs': '12.5px', '--num': '17px', '--num-lh': '22px', '--kpad': '6px 10px', '--kr': '6px', '--kl': '4px',
-  '--tr-h': '24px', '--xs': '10px', '--xxs': '9.5px', '--dr': '4px',
-  '--tick': '9.5px', '--tick-x': '8.5px', '--lg': '9px', '--bar-fs': '10px', '--bar-vfs': '9.5px', '--gauge-fs': '17px', '--band-o': '.7',
-  '--c4': '#D97706', '--c5': '#7C3AED', '--c6': '#A3A3A3', '--c7': '#16A34A', '--c8': '#B4793A',
+  '--tr-h': '24px', '--dr': '4px',
+  '--xs': '11px', '--xxs': '11px', '--gauge-fs': '19px', '--band-o': '.14',
 };
-// Classic on the Solvarium skin in light: the exact colours of today (styles.css :root and board.css), so an existing board does not change
+
 const CLASSIC_TODAY = {
   '--accent': '#0A7473', '--accent-2': '#085F5E', '--accent-soft': 'rgba(10, 116, 115, .10)', '--sel': '#EEF7F6',
   '--ok': '#16A34A', '--warn': '#D97706', '--danger': '#DC2626', '--ok-ink': '#166534', '--warn-ink': '#92400E', '--danger-ink': '#B91C1C',
   '--ok-soft': '#ECF8F0', '--warn-soft': '#FEF3C7', '--danger-soft': '#FDECEC', '--danger-line': '#F5C2C2',
   '--canvas': '#fff', '--surface': '#fff', '--line': '#EBEBEB', '--line-strong': '#D4D4D4', '--track': '#F2F2F2', '--well': '#F6F7F8',
   '--ink': '#171717', '--ink-2': '#404040', '--ink-dim': '#636363', '--ink-faint': '#A3A3A3', '--text': '#171717', '--muted': '#636363', '--card': '#F5F5F5', '--card-2': '#EDEDED',
-  '--c1': '#0A7473', '--c2': '#7FB9B7', '--c3': '#1E3A8A', '--band': '#C9E2E0', '--g-c': '#E5E5E5', '--tick-c': '#737373', '--ch-ink': '#262626', '--sd': '#DC2626', '--pie-gap': '#fff',
 };
 // Ledger rows 34 px (canvas F10 drew 36): 60 / 38 px pitch = 1.58x rows, so DFS-023 holds with whole tiles on a real 1528 px screen
 const DENSE = { '--fs': '13px', '--lh': '1.3', '--num-lh': '1.1', '--row': '34px', '--gap': '4px', '--r': '6px', '--bd': '1px solid var(--line)', '--pad': '4px 6px', '--hd-h': '24px', '--hd-fs': '12px', '--num': '20px', '--num-ls': '-.01em',
@@ -131,8 +129,24 @@ const STYLE_DARK = { B1: { '--sh': '0 0 0 .5px rgba(255, 255, 255, .08)', '--g-c
 /** look (untrusted) -> the CSS custom properties of that look (a React style object; every value resolves on the element it is set on) */
 export function tokensOf(look) {
   const { name, skin, mode } = normalizeStyle(look), dark = mode === 'dark';
-  return { ...DERIVED, ...BASE, ...SKIN[skin], ...(dark ? { ...DARK, ...SKIN_DARK[skin] } : {}), ...STYLE[name], ...(dark ? STYLE_DARK[name] || {} : {}),
-    ...(name === 'classic' && skin === 'sol' && !dark ? CLASSIC_TODAY : {}) };
+  const yc = chartTokens(mode), classic = name === 'classic';
+  const t = { ...yc, ...DERIVED, ...BASE, ...SKIN[skin], ...(dark ? { ...DARK, ...SKIN_DARK[skin] } : {}), ...STYLE[name], ...(dark ? STYLE_DARK[name] || {} : {}),
+    ...(classic && skin === 'sol' && !dark ? CLASSIC_TODAY : {}) };
+  if (skin === 'sol') {
+    for (let i = 1; i <= 8; i++) t['--c' + i] = yc['--yc-series-' + i];
+    t['--ch-ink'] = yc['--yc-ink']; t['--tick-c'] = yc['--yc-muted']; t['--sd'] = yc['--yc-alert'];
+  } else {
+    t['--yc-ink'] = t['--ink']; t['--yc-muted'] = t['--ink-dim']; t['--yc-accent'] = t['--accent'];
+    t['--yc-frame'] = t['--line']; t['--yc-grid'] = t['--line']; t['--yc-alert'] = t['--danger-ink'];
+  }
+  t['--yc-surface'] = t['--surface'];
+  if (classic) Object.assign(t, {
+    '--r': yc['--yc-radius'], '--bd': '1px solid var(--yc-frame)', '--sh': 'var(--yc-shadow)',
+    '--hd-h': '32px', '--hd-bd': '0', '--hd-fs': '13px', '--hd-w': '650', '--hd-ls': '-.01em', '--pad': '6px 12px 10px',
+    '--tick': yc['--yc-tick'], '--tick-x': yc['--yc-tick'], '--lg': yc['--yc-legend'], '--g-c': t['--yc-grid'],
+    '--cap': 'round', '--join': 'round', '--lw': yc['--yc-stroke'], '--num': '20px', '--num-ls': '-.02em',
+  });
+  return t;
 }
 // the web fonts a look draws with that the app does not carry by default (perf.config.mjs uiFonts 'system'): self-hosted in public/fonts, loaded on
 // demand (styleFonts.js). JetBrains Mono (--mono) and the Editorial serif are not shipped: uiux names them, the system stacks draw them (ui-monospace, Georgia)
@@ -171,7 +185,6 @@ const readCache = new Map();
 export function readableColour(c, look, bg) {
   if (typeof c !== 'string' || !/^(#|rgb)/i.test(c.trim())) return c;
   const L = normalizeStyle(look), key = c + '|' + L.name + L.skin + L.mode + '|' + (bg || '');
-  if (L.name === 'classic' && L.skin === 'sol' && L.mode === 'light' && !bg) return c; // Classic today draws exactly as before (its PV grey #A3A3A3 is 2.5 : 1 and stays)
   if (readCache.has(key)) return readCache.get(key);
   let out = c;
   try {

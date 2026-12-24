@@ -1,9 +1,12 @@
 import React from 'react';
+import Inspection from './Inspection.jsx';
 import { tr } from '../i18n/index.js';
 import { tableOf, ragOf } from './board.js';
 import { pictureOk } from '../workspace/logic/dashboardCompose.js';
 import { tokensOf, DEFAULT_STYLE, groupB, readableColour } from './styles.js';
 import { FORM_DRAW } from './forms/index.js';
+import { legendRows } from '@yravg/extensions/charts';
+import { summary } from './forms/kit.jsx';
 import { seriesLook, ruleColor, ruleHit, ruleText, fmtNumber, axisRange, dateLabel, shapeLabelled } from './format.js';
 
 // DSH step 2: one renderer for every form evaluateQuery returns that the board needs (PRD 6.1). Draws the result it is given; it never
@@ -145,7 +148,6 @@ function scaleOf(lo, hi, a) {
 /** time series (and labelled columns): kit.mjs ts() — columns stack, dashed series are lines (capacity), banana fills between its two curves.
  *  Format: per series colour / type (line, column, area) / width / markers / labels and the second axis; axes, legend position, rules. */
 function Series({ desc, res, size, fmtT, dataDay, onMark, sel, yCol, lk }) {
-  const [hk, setHk] = React.useState(null), tipId = React.useId();
   const fmt = desc.format || {}, ax = fmt.axes || {}, ya = ax.y || {}, xa = ax.x || {}, y2a = ax.y2 || {}, num = numOf(desc);
   const h = Math.max(90, size.h), form = desc.form, d = desc.options.decimals;
   const ts = [...new Set(res.series.flatMap(s => s.pts.map(p => p.t)))].sort((a, b) => a - b), n = ts.length;
@@ -166,7 +168,10 @@ function Series({ desc, res, size, fmtT, dataDay, onMark, sel, yCol, lk }) {
   const cw = yCol ? Math.ceil(Math.max(...s1.ticks.map(v => yt(v).length)) * fs.tick * 0.62) + 10 : 0, w = Math.max(160, size.w - cw);
   const lgW = leg === 'right' ? Math.min(w * 0.3, 18 + Math.max(...res.series.map(s => s.name.length)) * fs.lg * 0.58) : 0;
   const L = (yCol ? 6 : Math.max(38, Math.round(fs.tick * 4))) + (ya.title ? Math.round(fs.tick * 1.8) : 0), R = 8 + lgW + (has2 ? Math.max(34, Math.round(fs.tick * 3.6)) + (y2a.title ? Math.round(fs.tick * 1.8) : 0) : 0);
-  const T = leg === 'top' ? Math.max(22, Math.round(fs.lg + 13)) : Math.round(fs.tick + 6), lgB = leg === 'bottom' ? Math.round(fs.lg + 10) : 0;
+  const labels = res.series.map(s => s.name), rightSide = leg === 'right';
+  const keys = rightSide ? labels.map((name, i) => ({ text: legendRows([name], lgW, fs.lg, 1)[0]?.text || '…', index: i, row: i, x: 4 })).slice(0, Math.max(1, Math.floor((h - 32) / (fs.lg + 7)))) : legendRows(labels, w - L, fs.lg, h < 130 ? 1 : 2);
+  const extra = rightSide ? 0 : (keys.at(-1)?.row || 0) * (fs.lg + 5);
+  const T = leg === 'top' ? extra + Math.max(22, Math.round(fs.lg + 13)) : Math.round(fs.tick + 6), lgB = leg === 'bottom' ? extra + Math.round(fs.lg + 10) : 0;
   const B = Math.max(18, Math.round(fs.tx + 9.5)) + (xa.title ? Math.round(fs.tx * 1.8) : 0) + lgB, pw = (w - L - R) / n;
   const yOf = (sc) => (v) => T + ((h - T - B) * (sc.max - Math.max(sc.min, Math.min(sc.max, v)))) / (sc.max - sc.min);
   const y1 = yOf(s1), y2 = s2 ? yOf(s2) : y1, yS = (i) => (on2(i) ? y2 : y1), scS = (i) => (on2(i) ? s2 : s1);
@@ -180,21 +185,31 @@ function Series({ desc, res, size, fmtT, dataDay, onMark, sel, yCol, lk }) {
   const ddIdx = !labelled && dataDay > ts[0] && dataDay <= ts[n - 1] + step ? ts.filter(t => t <= dataDay).length - 1 + (dataDay - ts.filter(t => t <= dataDay).pop()) / step : null;
   const clip = (i, v) => scS(i).fixed && (v > scS(i).max || v < scS(i).min);
   const markOf = (k) => (labelled ? { label: lab.get(ts[k]) } : { t0: ts[k], t1: ts[k + 1] ?? ts[k] + step, text: fmtT(ts[k]) });
-  const tipRows = (k) => res.series.map((s, i) => [s.name, vals[i].has(ts[k]) ? num(vals[i].get(ts[k])) : '—', looks[i].color]);
-  const key = (e) => { // the keyboard path: arrows move between periods, Enter filters (Shift+Enter drills down), Esc leaves the point
-    const m = { ArrowRight: 1, ArrowDown: 1, ArrowLeft: -1, ArrowUp: -1 }[e.key];
-    if (m) { e.preventDefault(); setHk(k => Math.max(0, Math.min(n - 1, (k ?? -1) + m))); } else if ((e.key === 'Enter' || e.key === ' ') && hk != null) { e.preventDefault(); onMark(markOf(hk), e); } else if (e.key === 'Home' || e.key === 'End') { e.preventDefault(); setHk(e.key === 'Home' ? 0 : n - 1); }
-  };
-  const lgItems = res.series.map((s, i) => ({ name: s.name, color: looks[i].color, col: isCol(i) }));
-  let lx = L;
-  const legend = leg === 'hidden' ? null : lgItems.map((it, i) => {
-    const at = leg === 'right' ? [w - lgW + 4, T + 4 + i * (fs.lg + 7)] : leg === 'bottom' ? [lx, h - 5] : [lx, T - 8];
-    if (leg !== 'right') lx += 18 + it.name.length * fs.lg * 0.58;
-    return <g key={'lg' + i}><rect x={at[0]} y={it.col ? at[1] - 8 : at[1] - 5} width="9" height={it.col ? 9 : 3} style={{ fill: it.color }} /><text className="lg" x={+at[0].toFixed(1) + 12} y={at[1]}>{it.name}</text></g>;
+  const bars = res.series.map((s, i) => {
+    if (!isCol(i)) return null;
+    const vs = s.pts.map(p => p.v);
+    return { low: Math.min(...vs), high: Math.max(...vs), points: new Map() };
   });
-  const gw = (pw * 0.72) / colsOn.length;
-  const svg = (
-      <svg className="dshb-ch" width={w} height={h} viewBox={`0 0 ${w} ${h}`} role="img" aria-label={desc.title + ': ' + res.series.map(s => s.name).join(', ')}>
+  const inspect = k => ({
+    label: labelled ? lab.get(ts[k]) ?? ts[k] : fmtT(ts[k]),
+    rows: res.series.map((s, i) => {
+      const v = vals[i].get(ts[k]), bar = bars[i]?.points.get(k);
+      const text = v == null ? '—' : on2(i) && y2a.number && y2a.number !== 'auto' ? fmtNumber(v, y2a.number, d ?? 0) : on2(i) ? fmtV(v, d) : num(v);
+      return { name: s.name, text, color: looks[i].color, y: v == null || isCol(i) ? null : yS(i)(v), ...bar };
+    }),
+  });
+  const dateX = ddIdx == null ? null : x(ddIdx) + pw / 2, dateText = tr('ws.wc.db_data_date_line');
+  const beforeDate = dateX + dateText.length * fs.tx * .65 + 6 > w - R;
+  const lgItems = res.series.map((s, i) => ({ name: s.name, color: looks[i].color, col: isCol(i) }));
+  const legend = leg === 'hidden' ? null : keys.map(({ index: i, row, x: offset, text }) => {
+    const it = lgItems[i], gap = row * (fs.lg + 5);
+    const at = rightSide ? [w - lgW + offset, T + 4 + i * (fs.lg + 7)] : [L + offset, leg === 'bottom' ? h - 5 - extra + gap : T - 8 - extra + gap];
+    return <g key={'lg' + i}><title>{it.name}</title><rect x={at[0]} y={it.col ? at[1] - 8 : at[1] - 5} width="9" height={it.col ? 9 : 3} style={{ fill: it.color }} /><text className="lg" x={+at[0].toFixed(1) + 12} y={at[1]}>{text}</text></g>;
+  });
+  const gw = (pw * 0.72) / Math.max(1, colsOn.length);
+  const axis = yCol ? <div className="dshb-yax" aria-hidden="true" style={{ width: cw, height: h }}>{s1.ticks.map((v, k) => <span key={k} style={{ top: y1(v) }}>{yt(v)}</span>)}</div> : null;
+  return (
+      <Inspection summary={summary(desc, res.series)} axis={axis} w={w} h={h} cw={cw} L={L} T={T} B={B} pw={pw} n={n} title={desc.title || ''} inspect={inspect} activate={(k, e) => onMark(markOf(k), e)}>
         {s1.ticks.map((v, k) => <g key={k}>{ya.grid === false ? null : <line className="g" x1={L} x2={w - R} y1={y1(v)} y2={y1(v)} />}{yCol ? null : <text className="tk" x={L - 4} y={y1(v) + 3} textAnchor="end">{yt(v)}</text>}</g>)}
         {s2 ? s2.ticks.map((v, k) => <text key={'r' + k} className="tk2" x={xr} y={y2(v) + 3}>{y2a.number && y2a.number !== 'auto' ? fmtNumber(v, y2a.number, 0) : fmtV(v, v && Math.abs(v) < 10 ? 1 : 0)}</text>) : null}
         {ya.title ? <text className="at" x={fs.tick + 1} y={(T + h - B) / 2} textAnchor="middle" transform={`rotate(-90 ${fs.tick + 1} ${(T + h - B) / 2})`}>{ya.title}</text> : null}
@@ -206,7 +221,8 @@ function Series({ desc, res, size, fmtT, dataDay, onMark, sel, yCol, lk }) {
           const s = res.series[i], v = vals[i].get(t) || 0; if (!v) return null;
           const base = v > 0 ? up : down, end = base + v, y0 = yy(Math.max(base, end)), hh = Math.abs(yy(end) - yy(base));
           if (v > 0) up = end; else down = end;
-          const vs = s.pts.map(p => p.v), fill = ruleColor(fmt, v, Math.min(...vs), Math.max(...vs)) || looks[i].color, lb = labelled ? lab.get(t) : null;
+          const fill = ruleColor(fmt, v, bars[i].low, bars[i].high) || looks[i].color, lb = labelled ? lab.get(t) : null;
+          bars[i].points.set(k, { x: x(k) + pw * 0.14 + g * gw + Math.max(0.5, gw - 1) / 2, y: yy(end), color: fill });
           return <g key={t + ':' + i}>
             <rect className={'col' + (sel != null && labelled && lb !== sel ? ' dim' : '')} x={x(k) + pw * 0.14 + g * gw} y={y0} width={Math.max(0.5, gw - 1)} height={Math.max(0.5, hh)} style={{ fill }}><title>{(labelled ? lb : fmtT(t)) + ' · ' + s.name + ': ' + num(v) + ruleNote(fmt, v)}</title></rect>
             {clip(i, end) ? <text className="clip" x={x(k) + pw * 0.14 + g * gw + gw / 2} y={end > sc.max ? T - 2 : h - B + 10} textAnchor="middle">{end > sc.max ? '▲' : '▼'}</text> : null}
@@ -222,27 +238,15 @@ function Series({ desc, res, size, fmtT, dataDay, onMark, sel, yCol, lk }) {
             {pts.filter(p => clip(i, p[2])).map(p => <text key={'c' + p[3]} className="clip" x={p[0]} y={p[1] + (p[2] > scS(i).max ? -3 : 10)} textAnchor="middle">{p[2] > scS(i).max ? '▲' : '▼'}</text>)}
             {lbl.map(p => <text key={'v' + p[3]} className="vl" x={p[0]} y={lk.labelPos === 'below' ? p[1] + fs.bar + 3 : p[1] - 5} textAnchor={lk.labelPos === 'end' ? 'end' : 'middle'}>{num(p[2])}</text>)}
           </g>; })}
-        {ddIdx != null ? <g><line className="dd" x1={x(ddIdx) + pw / 2} x2={x(ddIdx) + pw / 2} y1={T} y2={h - B} /><text className="ddt" x={x(ddIdx) + pw / 2 + 3} y={T + fs.tx + 0.5}>{tr('ws.wc.db_data_date_line')}</text></g> : null}
+        {dateX != null ? <g><line className="dd" x1={dateX} x2={dateX} y1={T} y2={h - B} /><text className="ddt" textAnchor={beforeDate ? 'end' : 'start'} x={dateX + (beforeDate ? -5 : 5)} y={T + fs.tx + 0.5}>{dateText}</text></g> : null}
         {legend}
-        {hk != null ? <line className="hv" x1={x(hk) + pw / 2} x2={x(hk) + pw / 2} y1={T} y2={h - B} /> : null}
-        <g className="dshb-hit" tabIndex={0} role="group" aria-label={tr('ws.wc.dff_keys', { t: desc.title || '' })} aria-describedby={hk != null ? tipId : undefined}
-          onKeyDown={key} onFocus={() => setHk(k => k ?? 0)} onBlur={() => setHk(null)} onPointerLeave={() => setHk(null)}>
-          {ts.map((t, k) => <rect key={'h' + t} x={x(k)} y={T} width={pw} height={h - T - B} fill="transparent" onPointerEnter={() => setHk(k)} onClick={(e) => onMark(markOf(k), e)} />)}
-        </g>
-      </svg>);
-  return (
-    <>
-      {yCol ? <div className="dshb-yrow"><div className="dshb-yax" aria-hidden="true" style={{ width: cw, height: h }}>{s1.ticks.map((v, k) => <span key={k} style={{ top: y1(v) }}>{yt(v)}</span>)}</div>{svg}</div> : svg}
-      {hk != null ? <div className="dshb-tip" id={tipId} role="tooltip" style={{ left: cw + Math.min(x(hk) + pw / 2 + 8, w - 150), top: T }}>
-        <b>{tLab(ts[hk])}</b>{tipRows(hk).map(([nm, v, c]) => <span key={nm}><i style={{ background: c }} />{nm} <em>{v}</em></span>)}
-      </div> : null}
-    </>);
+      </Inspection>);
 }
 
 /** desc: a normalized description; res: evaluateQuery(...); fmtT: day -> short label; fmtD: day -> date; dataDay: the data date on the day grid;
  *  look: the tile's style key (name / mode), so the chart measures its text sizes again after a style switch; day0: day 0 in UTC ms (date formats);
  *  sel: the label this tile is cross-filtered on (the other marks dim); box: a fixed size (server render) */
-export default function Chart({ desc, res: raw, fmtT: fT0, fmtD, dataDay, onMark, look, day0, sel, box, caption }) {
+export default function Chart({ print, desc, res: raw, fmtT: fT0, fmtD, dataDay, onMark, look, day0, sel, box, caption }) {
   const ref = React.useRef(null), size = useSize(ref, look, box), mark = onMark || (() => {}), fmt = desc.format || {};
   const [name, skin, mode] = String(look || '').split('/'), lk = { name, skin, mode }; // look = 'name/skin/mode' (Board.jsx lookKey); unknown parts: Classic
   const res = shapeLabelled(raw, fmt, tr('ws.wc.dff_other')); // DFS-006: sort and top N for every labelled form
@@ -257,12 +261,12 @@ export default function Chart({ desc, res: raw, fmtT: fT0, fmtD, dataDay, onMark
   else if (desc.form === 'stepper') body = <Stepper res={res} fmtD={fmtD} onMark={mark} />;
   else if (desc.form === 'table') body = <ValuesTable res={res} fmtT={fmtT} decimals={desc.options.decimals} />;
   else if (size.w === 0) body = null; // measured on the next frame
-  else if (FORM_DRAW[desc.form]) { const Form = FORM_DRAW[desc.form]; body = <Form desc={desc} res={res} size={size} fmtT={fmtT} fmtD={fmtD} dataDay={dataDay} onMark={mark} />; } // DFS-030 / 031: forms/*.jsx
+  else if (FORM_DRAW[desc.form]) { const Form = FORM_DRAW[desc.form]; body = <Form print={print} desc={desc} res={res} size={size} fmtT={fmtT} fmtD={fmtD} dataDay={dataDay} onMark={mark} />; } // DFS-030 / 031: forms/*.jsx
   else if (desc.form === 'pie') body = <Pie desc={desc} res={res} size={size} onMark={mark} sel={sel} lk={lk} />;
   else if (desc.form === 'ranked') body = <HBars desc={desc} res={res} size={size} onMark={mark} sel={sel} lk={lk} />;
   else body = <Series desc={desc} res={res} size={size} fmtT={fmtT} dataDay={dataDay} onMark={mark} sel={sel} yCol={groupB(lk.name)} lk={lk} />;
   return (
-    <div className={'dshb-chart' + (tt.subtitle || tt.footnote ? ' titled' : '')}>
+    <div data-yc-plot="" className={'dshb-chart' + (tt.subtitle || tt.footnote ? ' titled' : '')}>
       {tt.subtitle ? <p className="dshb-sub" style={{ textAlign: tt.align || undefined }}>{tt.subtitle}</p> : null}
       <div ref={ref} className="dshb-plot">{body}</div>
       {!empty && res.note ? <p className={'dshb-note' + (bare ? ' one' : '')} id={bare ? noteId : undefined} title={bare ? res.note : undefined}>{res.note}</p> : null}

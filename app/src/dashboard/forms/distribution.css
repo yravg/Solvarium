@@ -1,0 +1,31 @@
+.dshb-ch.dist {
+  --dist-paper: var(--yc-surface, var(--surface));
+  --dist-ink: var(--yc-ink, var(--ch-ink));
+  --dist-line: var(--yc-grid, var(--g-c));
+  --dist-accent: var(--yc-accent, var(--c3));
+  font-variant-numeric: tabular-nums;
+  direction: ltr;
+}
+.dshb-ch.dist .g { stroke: var(--dist-line); }
+.dshb-ch.dist :is(.tx, .tk) { fill: var(--yc-muted, var(--tick-c)); }
+.dshb-ch.dist .bar { opacity: .94; }
+.dshb-ch.dist .dshb-hit:is(:hover, :focus-visible) .bar { opacity: 1; }
+.dshb-ch.dist :is(.dist-guides, .dist-point, .dist-leader, .ln) { pointer-events: none; }
+.dshb-ch.dist .dist-guides, .dshb-ch.dist .dist-leader {
+  stroke: var(--dist-ink);
+  stroke-width: var(--g-w);
+  opacity: .65;
+}
+.dshb-ch.dist .dist-guides { stroke-dasharray: 3 3; }
+.dshb-ch.dist .dist-halo { stroke: var(--dist-paper); stroke-width: calc(var(--lw) * 2.5); }
+.dshb-ch.dist .dist-cdf { stroke-width: calc(var(--lw) * 1.15); }
+.dshb-ch.dist .dist-point { fill: var(--dist-ink); stroke: var(--dist-paper); stroke-width: var(--lw); }
+.dshb-ch.dist .dist-tag { fill: var(--dist-ink); }
+.dshb-ch.dist .dist-tag rect {
+  fill: color-mix(in srgb, var(--dist-accent) 7%, var(--dist-paper));
+  stroke: color-mix(in srgb, var(--dist-accent) 23%, var(--dist-line));
+  stroke-width: var(--g-w);
+  rx: var(--btn-r);
+}
+.dshb-ch.dist .dist-tag .dl { fill: var(--dist-ink); font-weight: 700; font-size: max(11px, var(--bar-fs)); }
+.dshb-ch.dist .dist-tag tspan { font-weight: 500; }
