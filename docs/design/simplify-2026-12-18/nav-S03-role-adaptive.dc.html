@@ -1,0 +1,292 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>S03 · Role-Adaptive Workspace Shell & Visual Capabilities Index — Solvarium Navigation Spec-to-Canvas</title>
+<style>
+:root {
+  --ink: #171717; --ink-2: #0A0A0A; --on-ink: #FAFAFA; --ink-muted: #B3B3B3;
+  --panel: #F8F8F8; --card: #F5F5F5; --card-2: #EDEDED; --track: #E5E5E5;
+  --line: #EBEBEB; --line-2: #DEDEDE; --surface: #FFFFFF; --canvas-bg: #ECEFF3;
+  --accent: #0A7473; --accent-2: #085F5E; --accent-soft: rgba(10,116,115,.10); --accent-ring: rgba(10,116,115,.25); --on-accent: #FFFFFF;
+  --text: #171717; --text-2: #404040; --muted: #636363; --dim: #6B6B6B;
+  --ok-ink: #166534; --warn-ink: #854D0E; --bad-ink: #B91C1C;
+  --ok-soft: #ECF8F0; --ok-line: #BBE3C8; --warn-soft: #FDF6E3; --warn-line: #EFD9A0;
+  --navy: #14263C; --navy-ink: #F8FAFC; --notes-bg: #F1F5F9;
+  --new-outline: #CA8A04; --part-outline: #B45309; --warn-edge: #F59E0B;
+  --tag-new-bg: #FEF08A; --tag-new-ink: #713F12;
+  --tag-part-bg: #FDE68A; --tag-part-ink: #78350F;
+  --ctx-bg: #EFF6FF; --ctx-line: #BFDBFE; --ctx-ink: #1E3A8A;
+  --shadow-board: 0 6px 20px rgba(0,0,0,.07);
+  --shadow-cmd: 0 8px 24px rgba(10,116,115,.14);
+  --shadow-rec: 0 6px 20px rgba(22,101,52,.08);
+  --font-sans: 'Inter', 'Segoe UI', -apple-system, BlinkMacSystemFont, system-ui, sans-serif;
+  --font-code: ui-monospace, 'Cascadia Mono', Menlo, Consolas, monospace;
+}
+* { box-sizing: border-box; }
+body { margin: 0; background: var(--canvas-bg); color: var(--text); font: 13px/1.45 var(--font-sans); }
+.board { width: 1640px; margin: 20px auto; padding: 24px 28px 28px; background: var(--panel); border: 1px solid var(--line-2); border-radius: 12px; }
+.b-head { display: flex; justify-content: space-between; align-items: flex-start; gap: 20px; margin-bottom: 18px; }
+.eyebrow { display: flex; align-items: center; gap: 8px; font: 600 12px/1 var(--font-code); color: var(--muted); margin-bottom: 6px; }
+.tier { background: var(--accent); color: var(--on-accent); padding: 3px 8px; border-radius: 99px; font-size: 12px; letter-spacing: .04em; }
+.tier.rec { background: var(--ok-ink); }
+.b-head h1 { margin: 0 0 6px; font-size: 32px; line-height: 1.15; font-weight: 600; color: var(--ink); }
+.meta { font-size: 13px; color: var(--text-2); margin: 2px 0; }
+.rec-banner { margin-top: 8px; padding: 8px 12px; background: var(--ok-soft); border: 1px solid var(--ok-line); border-left: 4px solid var(--ok-ink); border-radius: 6px; color: var(--ok-ink); font-size: 13px; }
+.vw { display: inline-flex; gap: 4px; padding: 4px; background: var(--surface); border: 1px solid var(--line-2); border-radius: 8px; flex-wrap: wrap; }
+.vw button { border: 0; background: transparent; color: var(--text-2); padding: 6px 11px; border-radius: 6px; font: 500 12.5px/1 var(--font-sans); cursor: pointer; }
+.vw button.on, .vw button[aria-pressed="true"] { background: var(--accent); color: var(--on-accent); font-weight: 600; }
+.b-grid { display: grid; grid-template-columns: 1140px 388px; gap: 24px; align-items: start; }
+.win { width: 1140px; background: var(--surface); border: 1px solid var(--line-2); border-radius: 10px; overflow: hidden; box-shadow: var(--shadow-board); position: relative; }
+.state-pane { display: none; }
+.state-pane.on { display: block; }
+.shot-full { width: 100%; display: block; }
+.chrome-strip { width: 100%; display: block; border-bottom: 1px solid var(--line); }
+.chrome-status { width: 100%; display: block; border-top: 1px solid var(--line); }
+.new { outline: 2px solid var(--new-outline); outline-offset: 2px; border-radius: 6px; position: relative; }
+.part { outline: 2px dashed var(--part-outline); outline-offset: 2px; border-radius: 6px; position: relative; }
+.newtag { display: inline-block; background: var(--tag-new-bg); color: var(--tag-new-ink); font: 700 12px/1 var(--font-code); padding: 2px 6px; border-radius: 4px; margin-left: 6px; vertical-align: middle; }
+.parttag { display: inline-block; background: var(--tag-part-bg); color: var(--tag-part-ink); font: 700 12px/1 var(--font-code); padding: 2px 6px; border-radius: 4px; margin-left: 6px; vertical-align: middle; }
+.latertag { display: inline-block; background: var(--card-2); color: var(--muted); font: 700 12px/1 var(--font-code); padding: 2px 6px; border-radius: 4px; margin-left: 6px; }
+.notes-row { display: flex; flex-wrap: wrap; gap: 10px; padding: 12px 14px; background: var(--notes-bg); border-top: 1px solid var(--line-2); }
+.note { background: var(--navy); color: var(--navy-ink); padding: 9px 11px; border-radius: 7px; font-size: 12px; line-height: 1.4; max-width: 290px; flex: 1 1 250px; }
+.note.pn { border-left: 4px solid var(--warn-edge); }
+.aside { width: 388px; display: flex; flex-direction: column; gap: 12px; }
+.acard { background: var(--surface); border: 1px solid var(--line-2); border-radius: 8px; padding: 13px 14px; }
+.acard h2 { margin: 0 0 8px; font-size: 13px; text-transform: uppercase; letter-spacing: .04em; color: var(--muted); }
+.acard ul { margin: 0; padding-left: 16px; }
+.acard li { margin: 4px 0; font-size: 12.5px; color: var(--text-2); }
+.acard ul.states { list-style: none; padding-left: 0; margin: 0; }
+.states li { padding: 6px 8px; background: var(--panel); border: 1px solid var(--line); border-radius: 6px; margin-bottom: 6px; font-size: 12px; }
+.motion-tbl { width: 100%; border-collapse: collapse; font-size: 12px; }
+.motion-tbl td { padding: 4px 0; border-bottom: 1px solid var(--line); vertical-align: top; }
+.motion-tbl td:first-child { font-weight: 600; width: 38%; color: var(--text); }
+.story { padding: 7px 0; border-bottom: 1px solid var(--line); font-size: 12.5px; }
+.story:last-child { border-bottom: 0; }
+.sid { font: 700 12px/1 var(--font-code); color: var(--accent); margin-right: 6px; }
+.src { font: 500 12px/1 var(--font-code); color: var(--muted); margin-right: 6px; }
+.stat { display: inline-block; font: 700 12px/1 var(--font-sans); padding: 2px 6px; border-radius: 4px; margin-right: 6px; }
+.stat.built { background: var(--ok-soft); color: var(--ok-ink); }
+.stat.partial { background: var(--warn-soft); color: var(--warn-ink); }
+.stat.new { background: var(--tag-new-bg); color: var(--tag-new-ink); }
+.gap { margin-top: 3px; font-size: 12px; color: var(--warn-ink); background: var(--warn-soft); padding: 4px 7px; border-radius: 4px; }
+.s-bar2 { display: flex; align-items: center; gap: 6px; padding: 6px 12px; background: var(--surface); border-bottom: 1px solid var(--line-2); flex-wrap: wrap; }
+.s-bar2.alt { background: var(--panel); gap: 8px; }
+.s-bar2.wide { gap: 10px; }
+.s-spacer { flex: 1; }
+.s-tab { border: 0; background: transparent; color: var(--text-2); padding: 6px 10px; border-radius: 6px; font: 500 12.5px/1 var(--font-sans); cursor: pointer; }
+.s-tab.on { color: var(--accent); font-weight: 600; background: var(--accent-soft); }
+.s-btn { border: 1px solid var(--line-2); background: var(--surface); color: var(--text); padding: 5px 10px; border-radius: 6px; font: 500 12px/1 var(--font-sans); cursor: pointer; }
+.s-btn.pri { background: var(--accent); color: var(--on-accent); border-color: var(--accent); font-weight: 600; }
+.s-chip { display: inline-flex; align-items: center; gap: 5px; padding: 4px 10px; border-radius: 99px; background: var(--ok-soft); color: var(--ok-ink); border: 1px solid var(--ok-line); font: 600 12px/1 var(--font-sans); cursor: pointer; }
+.s-ctx { display: flex; align-items: center; gap: 8px; padding: 6px 12px; background: var(--ctx-bg); border-bottom: 1px solid var(--ctx-line); color: var(--ctx-ink); font-size: 12px; flex-wrap: wrap; }
+.s-shell { display: flex; min-height: 470px; }
+.s-rail { width: 58px; background: var(--panel); border-right: 1px solid var(--line-2); display: flex; flex-direction: column; align-items: center; gap: 6px; padding: 10px 4px; }
+.s-rail button { width: 48px; padding: 5px 2px; border: 1px solid transparent; border-radius: 6px; background: transparent; color: var(--text-2); font: 600 12px/1.1 var(--font-sans); cursor: pointer; text-align: center; }
+.s-rail button.on { background: var(--accent-soft); color: var(--accent); border-color: var(--accent-ring); }
+.s-rail button.all20 { margin-top: auto; border-top: 1px solid var(--line-2); padding-top: 6px; color: var(--accent); }
+.s-rail .parttag { margin: 2px 0 0; }
+.s-main-img { flex: 1; overflow: hidden; }
+.s-body { flex: 1; padding: 16px 20px; background: var(--surface); }
+.s-hero { text-align: center; margin: 6px 0 12px; }
+.s-hero-sub { font-size: 12px; color: var(--muted); font-weight: 600; text-transform: uppercase; letter-spacing: .05em; }
+.s-hero-title { font-size: 20px; font-weight: 600; color: var(--ink); margin-top: 2px; }
+.s-cmd-wrap { max-width: 680px; margin: 0 auto 14px; }
+.s-cmd { display: flex; align-items: center; gap: 8px; border: 2px solid var(--accent); border-radius: 8px; padding: 9px 14px; background: var(--surface); }
+.s-cmd.active { max-width: 680px; margin: 0 auto 12px; box-shadow: var(--shadow-cmd); }
+.s-cmd-text { flex: 1; color: var(--muted); font-size: 13px; text-align: left; }
+.s-cmd-text.typed { color: var(--ink); font-weight: 600; }
+.s-kbd { font: 600 12px/1 var(--font-code); background: var(--card); border: 1px solid var(--line-2); padding: 2px 6px; border-radius: 4px; color: var(--text-2); }
+.s-roles { display: flex; justify-content: center; gap: 6px; margin-bottom: 14px; padding: 4px; align-items: center; }
+.s-sec { padding: 10px; }
+.s-sec.mt { margin-top: 12px; }
+.s-sec-hd { display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px; }
+.s-sec-lbl { font-size: 12px; text-transform: uppercase; color: var(--muted); font-weight: 700; }
+.s-sec-big { font-size: 15px; font-weight: 700; color: var(--ink); }
+.s-cards { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; }
+.s-card { text-align: left; border: 1px solid var(--line-2); background: var(--panel); border-radius: 8px; padding: 12px; cursor: pointer; }
+.s-card b { display: block; font-size: 13.5px; color: var(--ink); margin-bottom: 3px; }
+.s-card span { display: block; font-size: 12px; color: var(--muted); }
+.s-dir { display: grid; grid-template-columns: repeat(5, 1fr); gap: 8px; margin-top: 8px; }
+.s-dir-item { border: 1px solid var(--line-2); border-radius: 6px; padding: 8px 9px; background: var(--surface); text-align: left; cursor: pointer; }
+.s-dir-item b { display: block; font-size: 12px; color: var(--ink); }
+.s-dir-item small { display: block; font-size: 12px; color: var(--muted); margin-top: 2px; }
+.s-res-box { max-width: 680px; margin: 0 auto; border: 1px solid var(--line-2); border-radius: 8px; overflow: hidden; }
+.s-res-hd { padding: 8px 12px; background: var(--panel); font: 600 12px/1 var(--font-code); color: var(--muted); }
+.s-res-row { padding: 10px 12px; border-top: 1px solid var(--line); display: flex; justify-content: space-between; align-items: center; }
+.s-res-row.hi { background: var(--accent-soft); }
+.s-res-sub { font-size: 12px; color: var(--muted); }
+.s-ribbon { display: flex; gap: 14px; padding: 8px 12px; background: var(--panel); border-bottom: 1px solid var(--line-2); flex-wrap: wrap; }
+.s-ribbon.light { background: var(--surface); }
+.s-cluster { border-right: 1px solid var(--line-2); padding-right: 12px; }
+.s-cluster:last-child { border-right: 0; }
+.s-cl-lbl { font: 600 12px/1 var(--font-code); text-transform: uppercase; color: var(--muted); margin-bottom: 5px; }
+.s-cl-btns { display: flex; gap: 6px; flex-wrap: wrap; }
+.s-badge-new { background: var(--accent-soft); color: var(--accent); font: 700 12px/1 var(--font-code); padding: 2px 5px; border-radius: 4px; margin-left: 4px; }
+.s-next-wrap { display: inline-flex; align-items: center; gap: 6px; padding: 2px 4px; }
+.s-explain { padding: 18px 20px; background: var(--panel); font-size: 13px; color: var(--text-2); }
+.s-code-lbl { font: 600 12px/1 var(--font-code); color: var(--muted); }
+.s-cap-foot { margin-top: 12px; }
+.back-link { display: inline-block; margin-bottom: 10px; font-size: 12.5px; color: var(--accent); text-decoration: none; font-weight: 600; }
+.back-link:hover { text-decoration: underline; }
+</style>
+</head>
+<body>
+<div class="board" data-screen="S03">
+  <a class="back-link" href="nav-index.html">&larr; All Navigation Options (Cover &amp; Comparison)</a>
+  <div class="b-head">
+    <div>
+      <div class="eyebrow"><span class="tier">OPTION C</span><span>S03 · NAVIGATION SIMPLIFICATION · ROLE-ADAPTIVE SHELL + CAPABILITIES INDEX</span></div>
+      <h1>Role-Adaptive Workspace Shell & Visual Capabilities Index</h1>
+      <div class="meta"><b>Extends:</b> ModeSwitch.jsx + p6mode/Bar.jsx + panels.js (header.mode)</div>
+      <div class="meta"><b>Lives in:</b> Top bar Mode/Role switch, app/src/workspace/shell/ModeSwitch.jsx, app/src/workspace/p6mode/Bar.jsx</div>
+      
+    </div>
+    <div class="vw" role="group" aria-label="Board states">
+      <button type="button" data-state="before" class="" aria-pressed="false">Before (Today)</button><button type="button" data-state="p6-role" class="on" aria-pressed="true">After: P6 Role</button><button type="button" data-state="new-role" class="" aria-pressed="false">After: New Planner</button><button type="button" data-state="find-advanced" class="" aria-pressed="false">After: Capabilities Index</button>
+    </div>
+  </div>
+
+  <div class="b-grid">
+    <div class="win">
+      
+    <div class="state-pane" data-pane="before">
+      <img class="shot-full" src="nav-before-desktop-gantt-1440.png" alt="Before Gantt 1440x900" />
+    </div>
+    <div class="state-pane on" data-pane="p6-role">
+      <img class="chrome-strip" src="nav-chrome-top1.png" alt="Real Solvarium top bar" />
+      <div class="part" data-feature="NAV09">
+        <div class="s-bar2">
+          <button type="button" class="s-tab" data-does="Open P6 File menu" data-feature="NAV09">File</button>
+          <button type="button" class="s-tab" data-does="Open P6 Enterprise / Projects EPS" data-feature="NAV09">Projects (EPS)</button>
+          <button type="button" class="s-tab on" data-does="Open P6 Activities & Gantt" data-feature="NAV09">Activities &amp; Gantt</button>
+          <button type="button" class="s-tab" data-does="Open P6 Resources & Assignments" data-feature="NAV09">Resources</button>
+          <button type="button" class="s-tab" data-does="Open P6 Baselines & Tracking" data-feature="NAV09">Baselines &amp; Tracking</button>
+          <button type="button" class="s-tab" data-does="Open P6 Reports" data-feature="NAV09">Reports</button>
+          <span class="parttag">PARTIAL</span>
+          <span class="s-spacer"></span>
+          <button type="button" class="s-btn" data-does="Open Visual All Capabilities Index Drawer" data-feature="NAV11">All Capabilities (209)</button>
+        </div>
+      </div>
+      <div class="new" data-feature="NAV10">
+        <div class="s-bar2 alt">
+          <span class="s-code-lbl">ALSO IN SOLVARIUM (BEYOND P6):</span>
+          <button type="button" class="s-chip" data-does="Run SolvaLevel AIRL resource levelling" data-feature="NAV10">NEW · SolvaLevel AIRL</button>
+          <button type="button" class="s-btn" data-does="Run DCMA 14-Point Check F85" data-feature="NAV10">DCMA 14-Point (F85)</button>
+          <button type="button" class="s-btn" data-does="Open Monte Carlo P50/P80 F66" data-feature="NAV10">Monte Carlo Risk (F66)</button>
+          <button type="button" class="s-btn" data-does="Open Skedy Schedule Chat F217" data-feature="NAV10">Ask Skedy AI (F217)</button>
+          <span class="newtag">NEW</span>
+        </div>
+      </div>
+      <img class="shot-full" src="nav-chrome-gantt-body.png" alt="Real Solvarium Gantt body" />
+      <img class="chrome-status" src="nav-chrome-status.png" alt="Real Solvarium status bar" />
+    </div>
+    <div class="state-pane" data-pane="new-role">
+      <img class="chrome-strip" src="nav-chrome-top1.png" alt="Real Solvarium top bar" />
+      <div class="part" data-feature="NAV12">
+        <div class="s-bar2 wide">
+          <button type="button" class="s-tab" data-does="Step 1: Open or Import Schedule" data-feature="NAV12">1. Pick Project</button>
+          <button type="button" class="s-tab on" data-does="Step 2: Check Gantt & Critical Path" data-feature="NAV12">2. Check Schedule</button>
+          <button type="button" class="s-tab" data-does="Step 3: Update Progress" data-feature="NAV12">3. Update Progress</button>
+          <button type="button" class="s-tab" data-does="Step 4: Share Report" data-feature="NAV12">4. Share Report</button>
+          <button type="button" class="s-tab" data-does="Step 5: How-to Center F220" data-feature="NAV12">5. Learn &amp; Glossary</button>
+          <span class="parttag">PARTIAL</span>
+          <span class="s-spacer"></span>
+          <button type="button" class="s-btn" data-does="Open Visual All Capabilities Index Drawer" data-feature="NAV11">All Capabilities (209)</button>
+        </div>
+      </div>
+      <img class="shot-full" src="nav-chrome-gantt-body.png" alt="Real Solvarium Gantt body" />
+      <img class="chrome-status" src="nav-chrome-status.png" alt="Real Solvarium status bar" />
+    </div>
+    <div class="state-pane" data-pane="find-advanced">
+      <img class="chrome-strip" src="nav-chrome-top1.png" alt="Real Solvarium top bar" />
+      <div class="s-body">
+        <div class="new s-sec" data-feature="NAV11">
+          <div class="s-sec-hd">
+            <strong class="s-sec-big">All Solvarium Capabilities — Grouped by Planner Job (Not a Flat "More" Menu)</strong>
+            <span class="newtag">NEW</span>
+          </div>
+          <div class="s-cards">
+            <div class="s-card"><b>Schedule &amp; CPM</b><span>Activity Gantt, WBS (F55), Relationships (F15), Calendars (F03), Global Change (F211)</span></div>
+            <div class="s-card"><b>Resources &amp; Cost</b><span>Resources (F17), Crews (F51), Loading Histogram (F14), Cost Centres (F58), Time-Cost</span></div>
+            <div class="s-card"><b>Progress &amp; Baselines</b><span>Weekly Progress (F218), Baselines (F209), Performance Input (F34), EVA (F46)</span></div>
+            <div class="s-card"><b>Quality &amp; Risk</b><span>DCMA 14-Point (F85), Monte Carlo (F66), Tornado (F98), Critical Path Drag (F06)</span></div>
+            <div class="s-card"><b>Forensic &amp; Delay</b><span>Compare Versions (F36), TIA Delay Analysis, Recovery Lab (F219), Logbook (F31)</span></div>
+            <div class="s-card"><b>AI, Add-ins &amp; Help</b><span>Skedy Chat (F217), Playbooks (F206), MCP (F173), How-to Center (F220), Glossary</span></div>
+          </div>
+          <div class="s-cap-foot">
+            <button type="button" class="s-btn pri" data-does="Open Ctrl+K search from Capabilities Index" data-feature="NAV11">Filter all 209 screens (Ctrl+K)</button>
+          </div>
+        </div>
+      </div>
+      <img class="chrome-status" src="nav-chrome-status.png" alt="Real Solvarium status bar" />
+    </div>
+  
+      <div class="notes-row">
+        
+    <div class="note"><b>Pick your role (P6 / MS Project / Spider / New)</b>: swaps the entire top navigation bar immediately and saves the preference per user in panels.js.</div>
+    <div class="note"><b>Inline "Also in Solvarium" strip</b>: surfaces Solvarium's differentiators (AIRL Levelling, DCMA 14-Point, Monte Carlo, Skedy) right inside P6/MSP roles so advanced tools are actively discovered.</div>
+    <div class="note pn"><b>Exists:</b> ModeSwitch.jsx supports Solvarium / P6 / Spider / PlanLab. · <b>Missing:</b> MS Project and New Planner role presets plus inline "Also in Solvarium" discovery strip.</div>
+    <div class="note pn"><b>Exists:</b> panels.js stores header.mode per user. · <b>Missing:</b> Binding onboarding role selection directly to the shell preset.</div>
+  
+      </div>
+    </div>
+
+    <aside class="aside">
+      <section class="acard">
+        <h2>What it must show</h2>
+        <ul><li>Before screenshot of real live Gantt (202 visible controls).</li><li>Role-adaptive top navigation presets for P6, MS Project, Spider, and New Planner.</li><li>Inline "Also in Solvarium" discovery pills so advanced features are promoted, never buried.</li><li>Visual job-grouped "All Capabilities (209)" index drawer replacing any flat "More" dropdown.</li><li>Higher maintenance surface (4 distinct top-bar presets to keep synced vs 1 unified shell in Option B).</li></ul>
+      </section>
+      <section class="acard">
+        <h2>Motion</h2>
+        <table class="motion-tbl"><tr><td>Role preset swap</td><td>Cross-fade top bar, 150 ms ease</td></tr><tr><td>Capabilities drawer</td><td>Slide down from header, 160 ms ease-out</td></tr><tr><td>Reduce Motion</td><td>Instant swap, 0 ms</td></tr></table>
+      </section>
+      <section class="acard">
+        <h2>Stories</h2>
+        
+          <div class="story">
+            <span class="sid">NAV09</span><span class="src">Spec</span><span class="stat partial">Partial</span>Role-adaptive top shell (P6 / MSP / Spider / New presets).
+            <div class="gap">Exists: ModeSwitch.jsx + p6mode/Bar.jsx. Missing: MS Project & New Planner presets.</div>
+          </div>
+          <div class="story">
+            <span class="sid">NAV10</span><span class="src">Spec</span><span class="stat new">New</span>Inline "Also in Solvarium" discovery pills highlighting advanced tools in context.
+            
+          </div>
+          <div class="story">
+            <span class="sid">NAV11</span><span class="src">Spec</span><span class="stat new">New</span>Visual "All Capabilities" job-grouped index drawer (replaces flat "More" menu).
+            
+          </div>
+          <div class="story">
+            <span class="sid">NAV12</span><span class="src">Spec</span><span class="stat partial">Partial</span>Persistent per-user shell preference bound to onboarding role.
+            <div class="gap">Exists: panels.js header.mode. Missing: automatic role-preset binding.</div>
+          </div>
+      </section>
+      <section class="acard">
+        <h2>Where it lives</h2>
+        <ul><li>app/src/workspace/shell/ModeSwitch.jsx (role/mode switcher)</li><li>app/src/workspace/p6mode/Bar.jsx (P6 menu bar)</li><li>app/src/workspace/logic/panels.js (per-user shell preference)</li></ul>
+      </section>
+      <section class="acard">
+        <h2>States</h2>
+        <ul class="states">
+          <li class="state" data-state="before"><b>Before (Today)</b> · <b>Entry:</b> Open Solvarium demo on Activity Gantt. · <b>Data:</b> demo-meupredio -> Default Solvarium mode with 10 groups + Mode dropdown.</li><li class="state" data-state="p6-role"><b>After: P6 Role</b> · <b>Entry:</b> Pick "Primavera P6" in the top-bar role switcher. · <b>Data:</b> demo-meupredio -> P6-familiar top bar + inline "Also in Solvarium" discovery pills.</li><li class="state" data-state="new-role"><b>After: New Planner</b> · <b>Entry:</b> Pick "New to Scheduling" in the top-bar role switcher. · <b>Data:</b> demo-meupredio -> 5-step guided horizontal bar (1.Plan -> 2.Schedule -> 3.Track -> 4.Report -> 5.Learn).</li><li class="state" data-state="find-advanced"><b>After: Capabilities Index</b> · <b>Entry:</b> Click "All Capabilities" button in the top bar. · <b>Data:</b> workspace/registry.js -> Job-grouped visual index of all 209 F-numbers (not a flat More menu).</li>
+        </ul>
+      </section>
+    </aside>
+  </div>
+</div>
+
+<script>
+(function(){
+  const board = document.querySelector('.board');
+  const btns = [...board.querySelectorAll('.vw button[data-state]')];
+  const panes = [...board.querySelectorAll('.state-pane[data-pane]')];
+  function show(id) {
+    btns.forEach(b => { const on = b.dataset.state === id; b.classList.toggle('on', on); b.setAttribute('aria-pressed', on ? 'true' : 'false'); });
+    panes.forEach(p => p.classList.toggle('on', p.dataset.pane === id));
+  }
+  btns.forEach(b => b.addEventListener('click', () => show(b.dataset.state)));
+})();
+</script>
+</body>
+</html>

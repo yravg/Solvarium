@@ -1,0 +1,305 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>S01 · Task-Based Home & Search-First Command Bar — Solvarium Navigation Spec-to-Canvas</title>
+<style>
+:root {
+  --ink: #171717; --ink-2: #0A0A0A; --on-ink: #FAFAFA; --ink-muted: #B3B3B3;
+  --panel: #F8F8F8; --card: #F5F5F5; --card-2: #EDEDED; --track: #E5E5E5;
+  --line: #EBEBEB; --line-2: #DEDEDE; --surface: #FFFFFF; --canvas-bg: #ECEFF3;
+  --accent: #0A7473; --accent-2: #085F5E; --accent-soft: rgba(10,116,115,.10); --accent-ring: rgba(10,116,115,.25); --on-accent: #FFFFFF;
+  --text: #171717; --text-2: #404040; --muted: #636363; --dim: #6B6B6B;
+  --ok-ink: #166534; --warn-ink: #854D0E; --bad-ink: #B91C1C;
+  --ok-soft: #ECF8F0; --ok-line: #BBE3C8; --warn-soft: #FDF6E3; --warn-line: #EFD9A0;
+  --navy: #14263C; --navy-ink: #F8FAFC; --notes-bg: #F1F5F9;
+  --new-outline: #CA8A04; --part-outline: #B45309; --warn-edge: #F59E0B;
+  --tag-new-bg: #FEF08A; --tag-new-ink: #713F12;
+  --tag-part-bg: #FDE68A; --tag-part-ink: #78350F;
+  --ctx-bg: #EFF6FF; --ctx-line: #BFDBFE; --ctx-ink: #1E3A8A;
+  --shadow-board: 0 6px 20px rgba(0,0,0,.07);
+  --shadow-cmd: 0 8px 24px rgba(10,116,115,.14);
+  --shadow-rec: 0 6px 20px rgba(22,101,52,.08);
+  --font-sans: 'Inter', 'Segoe UI', -apple-system, BlinkMacSystemFont, system-ui, sans-serif;
+  --font-code: ui-monospace, 'Cascadia Mono', Menlo, Consolas, monospace;
+}
+* { box-sizing: border-box; }
+body { margin: 0; background: var(--canvas-bg); color: var(--text); font: 13px/1.45 var(--font-sans); }
+.board { width: 1640px; margin: 20px auto; padding: 24px 28px 28px; background: var(--panel); border: 1px solid var(--line-2); border-radius: 12px; }
+.b-head { display: flex; justify-content: space-between; align-items: flex-start; gap: 20px; margin-bottom: 18px; }
+.eyebrow { display: flex; align-items: center; gap: 8px; font: 600 12px/1 var(--font-code); color: var(--muted); margin-bottom: 6px; }
+.tier { background: var(--accent); color: var(--on-accent); padding: 3px 8px; border-radius: 99px; font-size: 12px; letter-spacing: .04em; }
+.tier.rec { background: var(--ok-ink); }
+.b-head h1 { margin: 0 0 6px; font-size: 32px; line-height: 1.15; font-weight: 600; color: var(--ink); }
+.meta { font-size: 13px; color: var(--text-2); margin: 2px 0; }
+.rec-banner { margin-top: 8px; padding: 8px 12px; background: var(--ok-soft); border: 1px solid var(--ok-line); border-left: 4px solid var(--ok-ink); border-radius: 6px; color: var(--ok-ink); font-size: 13px; }
+.vw { display: inline-flex; gap: 4px; padding: 4px; background: var(--surface); border: 1px solid var(--line-2); border-radius: 8px; flex-wrap: wrap; }
+.vw button { border: 0; background: transparent; color: var(--text-2); padding: 6px 11px; border-radius: 6px; font: 500 12.5px/1 var(--font-sans); cursor: pointer; }
+.vw button.on, .vw button[aria-pressed="true"] { background: var(--accent); color: var(--on-accent); font-weight: 600; }
+.b-grid { display: grid; grid-template-columns: 1140px 388px; gap: 24px; align-items: start; }
+.win { width: 1140px; background: var(--surface); border: 1px solid var(--line-2); border-radius: 10px; overflow: hidden; box-shadow: var(--shadow-board); position: relative; }
+.state-pane { display: none; }
+.state-pane.on { display: block; }
+.shot-full { width: 100%; display: block; }
+.chrome-strip { width: 100%; display: block; border-bottom: 1px solid var(--line); }
+.chrome-status { width: 100%; display: block; border-top: 1px solid var(--line); }
+.new { outline: 2px solid var(--new-outline); outline-offset: 2px; border-radius: 6px; position: relative; }
+.part { outline: 2px dashed var(--part-outline); outline-offset: 2px; border-radius: 6px; position: relative; }
+.newtag { display: inline-block; background: var(--tag-new-bg); color: var(--tag-new-ink); font: 700 12px/1 var(--font-code); padding: 2px 6px; border-radius: 4px; margin-left: 6px; vertical-align: middle; }
+.parttag { display: inline-block; background: var(--tag-part-bg); color: var(--tag-part-ink); font: 700 12px/1 var(--font-code); padding: 2px 6px; border-radius: 4px; margin-left: 6px; vertical-align: middle; }
+.latertag { display: inline-block; background: var(--card-2); color: var(--muted); font: 700 12px/1 var(--font-code); padding: 2px 6px; border-radius: 4px; margin-left: 6px; }
+.notes-row { display: flex; flex-wrap: wrap; gap: 10px; padding: 12px 14px; background: var(--notes-bg); border-top: 1px solid var(--line-2); }
+.note { background: var(--navy); color: var(--navy-ink); padding: 9px 11px; border-radius: 7px; font-size: 12px; line-height: 1.4; max-width: 290px; flex: 1 1 250px; }
+.note.pn { border-left: 4px solid var(--warn-edge); }
+.aside { width: 388px; display: flex; flex-direction: column; gap: 12px; }
+.acard { background: var(--surface); border: 1px solid var(--line-2); border-radius: 8px; padding: 13px 14px; }
+.acard h2 { margin: 0 0 8px; font-size: 13px; text-transform: uppercase; letter-spacing: .04em; color: var(--muted); }
+.acard ul { margin: 0; padding-left: 16px; }
+.acard li { margin: 4px 0; font-size: 12.5px; color: var(--text-2); }
+.acard ul.states { list-style: none; padding-left: 0; margin: 0; }
+.states li { padding: 6px 8px; background: var(--panel); border: 1px solid var(--line); border-radius: 6px; margin-bottom: 6px; font-size: 12px; }
+.motion-tbl { width: 100%; border-collapse: collapse; font-size: 12px; }
+.motion-tbl td { padding: 4px 0; border-bottom: 1px solid var(--line); vertical-align: top; }
+.motion-tbl td:first-child { font-weight: 600; width: 38%; color: var(--text); }
+.story { padding: 7px 0; border-bottom: 1px solid var(--line); font-size: 12.5px; }
+.story:last-child { border-bottom: 0; }
+.sid { font: 700 12px/1 var(--font-code); color: var(--accent); margin-right: 6px; }
+.src { font: 500 12px/1 var(--font-code); color: var(--muted); margin-right: 6px; }
+.stat { display: inline-block; font: 700 12px/1 var(--font-sans); padding: 2px 6px; border-radius: 4px; margin-right: 6px; }
+.stat.built { background: var(--ok-soft); color: var(--ok-ink); }
+.stat.partial { background: var(--warn-soft); color: var(--warn-ink); }
+.stat.new { background: var(--tag-new-bg); color: var(--tag-new-ink); }
+.gap { margin-top: 3px; font-size: 12px; color: var(--warn-ink); background: var(--warn-soft); padding: 4px 7px; border-radius: 4px; }
+.s-bar2 { display: flex; align-items: center; gap: 6px; padding: 6px 12px; background: var(--surface); border-bottom: 1px solid var(--line-2); flex-wrap: wrap; }
+.s-bar2.alt { background: var(--panel); gap: 8px; }
+.s-bar2.wide { gap: 10px; }
+.s-spacer { flex: 1; }
+.s-tab { border: 0; background: transparent; color: var(--text-2); padding: 6px 10px; border-radius: 6px; font: 500 12.5px/1 var(--font-sans); cursor: pointer; }
+.s-tab.on { color: var(--accent); font-weight: 600; background: var(--accent-soft); }
+.s-btn { border: 1px solid var(--line-2); background: var(--surface); color: var(--text); padding: 5px 10px; border-radius: 6px; font: 500 12px/1 var(--font-sans); cursor: pointer; }
+.s-btn.pri { background: var(--accent); color: var(--on-accent); border-color: var(--accent); font-weight: 600; }
+.s-chip { display: inline-flex; align-items: center; gap: 5px; padding: 4px 10px; border-radius: 99px; background: var(--ok-soft); color: var(--ok-ink); border: 1px solid var(--ok-line); font: 600 12px/1 var(--font-sans); cursor: pointer; }
+.s-ctx { display: flex; align-items: center; gap: 8px; padding: 6px 12px; background: var(--ctx-bg); border-bottom: 1px solid var(--ctx-line); color: var(--ctx-ink); font-size: 12px; flex-wrap: wrap; }
+.s-shell { display: flex; min-height: 470px; }
+.s-rail { width: 58px; background: var(--panel); border-right: 1px solid var(--line-2); display: flex; flex-direction: column; align-items: center; gap: 6px; padding: 10px 4px; }
+.s-rail button { width: 48px; padding: 5px 2px; border: 1px solid transparent; border-radius: 6px; background: transparent; color: var(--text-2); font: 600 12px/1.1 var(--font-sans); cursor: pointer; text-align: center; }
+.s-rail button.on { background: var(--accent-soft); color: var(--accent); border-color: var(--accent-ring); }
+.s-rail button.all20 { margin-top: auto; border-top: 1px solid var(--line-2); padding-top: 6px; color: var(--accent); }
+.s-rail .parttag { margin: 2px 0 0; }
+.s-main-img { flex: 1; overflow: hidden; }
+.s-body { flex: 1; padding: 16px 20px; background: var(--surface); }
+.s-hero { text-align: center; margin: 6px 0 12px; }
+.s-hero-sub { font-size: 12px; color: var(--muted); font-weight: 600; text-transform: uppercase; letter-spacing: .05em; }
+.s-hero-title { font-size: 20px; font-weight: 600; color: var(--ink); margin-top: 2px; }
+.s-cmd-wrap { max-width: 680px; margin: 0 auto 14px; }
+.s-cmd { display: flex; align-items: center; gap: 8px; border: 2px solid var(--accent); border-radius: 8px; padding: 9px 14px; background: var(--surface); }
+.s-cmd.active { max-width: 680px; margin: 0 auto 12px; box-shadow: var(--shadow-cmd); }
+.s-cmd-text { flex: 1; color: var(--muted); font-size: 13px; text-align: left; }
+.s-cmd-text.typed { color: var(--ink); font-weight: 600; }
+.s-kbd { font: 600 12px/1 var(--font-code); background: var(--card); border: 1px solid var(--line-2); padding: 2px 6px; border-radius: 4px; color: var(--text-2); }
+.s-roles { display: flex; justify-content: center; gap: 6px; margin-bottom: 14px; padding: 4px; align-items: center; }
+.s-sec { padding: 10px; }
+.s-sec.mt { margin-top: 12px; }
+.s-sec-hd { display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px; }
+.s-sec-lbl { font-size: 12px; text-transform: uppercase; color: var(--muted); font-weight: 700; }
+.s-sec-big { font-size: 15px; font-weight: 700; color: var(--ink); }
+.s-cards { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; }
+.s-card { text-align: left; border: 1px solid var(--line-2); background: var(--panel); border-radius: 8px; padding: 12px; cursor: pointer; }
+.s-card b { display: block; font-size: 13.5px; color: var(--ink); margin-bottom: 3px; }
+.s-card span { display: block; font-size: 12px; color: var(--muted); }
+.s-dir { display: grid; grid-template-columns: repeat(5, 1fr); gap: 8px; margin-top: 8px; }
+.s-dir-item { border: 1px solid var(--line-2); border-radius: 6px; padding: 8px 9px; background: var(--surface); text-align: left; cursor: pointer; }
+.s-dir-item b { display: block; font-size: 12px; color: var(--ink); }
+.s-dir-item small { display: block; font-size: 12px; color: var(--muted); margin-top: 2px; }
+.s-res-box { max-width: 680px; margin: 0 auto; border: 1px solid var(--line-2); border-radius: 8px; overflow: hidden; }
+.s-res-hd { padding: 8px 12px; background: var(--panel); font: 600 12px/1 var(--font-code); color: var(--muted); }
+.s-res-row { padding: 10px 12px; border-top: 1px solid var(--line); display: flex; justify-content: space-between; align-items: center; }
+.s-res-row.hi { background: var(--accent-soft); }
+.s-res-sub { font-size: 12px; color: var(--muted); }
+.s-ribbon { display: flex; gap: 14px; padding: 8px 12px; background: var(--panel); border-bottom: 1px solid var(--line-2); flex-wrap: wrap; }
+.s-ribbon.light { background: var(--surface); }
+.s-cluster { border-right: 1px solid var(--line-2); padding-right: 12px; }
+.s-cluster:last-child { border-right: 0; }
+.s-cl-lbl { font: 600 12px/1 var(--font-code); text-transform: uppercase; color: var(--muted); margin-bottom: 5px; }
+.s-cl-btns { display: flex; gap: 6px; flex-wrap: wrap; }
+.s-badge-new { background: var(--accent-soft); color: var(--accent); font: 700 12px/1 var(--font-code); padding: 2px 5px; border-radius: 4px; margin-left: 4px; }
+.s-next-wrap { display: inline-flex; align-items: center; gap: 6px; padding: 2px 4px; }
+.s-explain { padding: 18px 20px; background: var(--panel); font-size: 13px; color: var(--text-2); }
+.s-code-lbl { font: 600 12px/1 var(--font-code); color: var(--muted); }
+.s-cap-foot { margin-top: 12px; }
+.back-link { display: inline-block; margin-bottom: 10px; font-size: 12.5px; color: var(--accent); text-decoration: none; font-weight: 600; }
+.back-link:hover { text-decoration: underline; }
+</style>
+</head>
+<body>
+<div class="board" data-screen="S01">
+  <a class="back-link" href="nav-index.html">&larr; All Navigation Options (Cover &amp; Comparison)</a>
+  <div class="b-head">
+    <div>
+      <div class="eyebrow"><span class="tier">OPTION A</span><span>S01 · NAVIGATION SIMPLIFICATION · TASK HOME + SEARCH-FIRST</span></div>
+      <h1>Task-Based Home & Search-First Command Bar</h1>
+      <div class="meta"><b>Extends:</b> HomeTab (Home landing) + HeaderNav SearchButton (Palette.jsx)</div>
+      <div class="meta"><b>Lives in:</b> Home tab (#tab=home), top bar Search (Ctrl+K), app/src/views/HomeTab.jsx + app/src/workspace/quick/Palette.jsx</div>
+      
+    </div>
+    <div class="vw" role="group" aria-label="Board states">
+      <button type="button" data-state="before" class="" aria-pressed="false">Before (Today)</button><button type="button" data-state="first-load" class="on" aria-pressed="true">After: First Load</button><button type="button" data-state="find-advanced" class="" aria-pressed="false">After: Find Advanced</button>
+    </div>
+  </div>
+
+  <div class="b-grid">
+    <div class="win">
+      
+    <div class="state-pane" data-pane="before">
+      <img class="shot-full" src="nav-before-desktop-home-1440.png" alt="Before Home 1440x900" />
+    </div>
+    <div class="state-pane on" data-pane="first-load">
+      <img class="chrome-strip" src="nav-chrome-top1.png" alt="Real Solvarium top bar" />
+      <div class="s-body">
+        <div class="s-hero">
+          <div class="s-hero-sub">MeuPredio 2022 · Primavera P6 terminology active</div>
+          <div class="s-hero-title">What are you working on today?</div>
+        </div>
+        <div class="part s-cmd-wrap" data-feature="NAV02">
+          <div class="s-cmd">
+            <span class="s-cmd-text">Search any screen, P6 command, or F-number (e.g. "F9 Schedule", "DCMA", "Monte Carlo", "F66")...</span>
+            <button type="button" class="s-btn pri" data-does="Open global command palette with P6/MSP/Spider synonym search" data-feature="NAV02">Search <span class="s-kbd">Ctrl+K</span></button>
+            <span class="parttag">PARTIAL</span>
+          </div>
+        </div>
+        <div class="part s-roles" data-feature="NAV03">
+          <button type="button" class="s-btn pri" data-does="Apply Primavera P6 terminology and task card order" data-feature="NAV03">Primavera P6</button>
+          <button type="button" class="s-btn" data-does="Apply MS Project terminology and task card order" data-feature="NAV03">MS Project</button>
+          <button type="button" class="s-btn" data-does="Apply Spider Project terminology and task card order" data-feature="NAV03">Spider Project</button>
+          <button type="button" class="s-btn" data-does="Apply Plain English beginner task card order" data-feature="NAV03">New to Scheduling</button>
+          <span class="parttag">PARTIAL</span>
+        </div>
+        <div class="new s-sec" data-feature="NAV01">
+          <div class="s-sec-hd">
+            <strong class="s-sec-lbl">Daily Planner Jobs (Role: Primavera P6)</strong>
+            <span class="newtag">NEW</span>
+          </div>
+          <div class="s-cards">
+            <button type="button" class="s-card" data-does="Open Projects EPS and import XER/MPP/SPRJ" data-feature="NAV01"><b>1. Open or Import Project</b><span>Projects (EPS) · XER, MS Project XML, Spider</span></button>
+            <button type="button" class="s-card" data-does="Open Activity Gantt and Critical Path view" data-feature="NAV01"><b>2. View Gantt &amp; Critical Path</b><span>Activities + Gantt · Schedule (F9)</span></button>
+            <button type="button" class="s-card" data-does="Open Weekly Progress Update F218" data-feature="NAV01"><b>3. Update Weekly Progress</b><span>Data Date, % complete, 3-week look-ahead</span></button>
+            <button type="button" class="s-card" data-does="Open Resource Levelling and Crew Overloads" data-feature="NAV01"><b>4. Level Crews &amp; Resources</b><span>Resolve over-allocations with SolvaLevel AIRL</span></button>
+            <button type="button" class="s-card" data-does="Open Baselines F209 and Variance Compare" data-feature="NAV01"><b>5. Compare Baselines &amp; Delays</b><span>Baseline variance, TIA forensic delay check</span></button>
+            <button type="button" class="s-card" data-does="Open Executive Status Pack and S-Curve Reports" data-feature="NAV01"><b>6. Export Status Report</b><span>1-page RAG pack, S-curve, Excel look-ahead</span></button>
+          </div>
+        </div>
+        <div class="new s-sec mt" data-feature="NAV04">
+          <div class="s-sec-hd">
+            <strong class="s-sec-lbl">All 10 Solvarium Areas (Visible Directory — Zero Hidden "More" Menu)</strong>
+            <span class="newtag">NEW</span>
+          </div>
+          <div class="s-dir">
+            <button type="button" class="s-dir-item" data-does="Jump to Projects & WBS area (fixes S6 Plan mismatch)" data-feature="NAV04"><b>Projects &amp; WBS</b><small>Projects, WBS, Activities, Contract</small></button>
+            <button type="button" class="s-dir-item" data-does="Jump to Gantt & Schedule area (fixes S6)" data-feature="NAV04"><b>Gantt &amp; Schedule</b><small>Gantt, Baselines, Progress, Levelling</small></button>
+            <button type="button" class="s-dir-item" data-does="Jump to Quality & Risk area (replaces undefined SolvaHealth, S6)" data-feature="NAV04"><b>Quality &amp; Risk <span class="s-badge-new">SUGGESTED</span></b><small>DCMA Quality, Risk P50/P80, Forensics</small></button>
+            <button type="button" class="s-dir-item" data-does="Jump to Reports & Recent Exports area (fixes S5 above-the-fold)" data-feature="NAV04"><b>Reports &amp; Exports</b><small>Recent Exports (top), PDF, Look-Ahead</small></button>
+            <button type="button" class="s-dir-item" data-does="Jump to AI Assistant area (replaces cryptic Assist, S6)" data-feature="NAV04"><b>AI Assistant <span class="s-badge-new">NEW</span></b><small>Skedy Chat, Playbooks, Models</small></button>
+            <button type="button" class="s-dir-item" data-does="Jump to Add-ins store F171" data-feature="NAV04"><b>Add-ins</b><small>MCP clients, Extensions</small></button>
+            <button type="button" class="s-dir-item" data-does="Jump to Community F174" data-feature="NAV04"><b>Community</b><small>Shared templates &amp; guides</small></button>
+            <button type="button" class="s-dir-item" data-does="Jump to Teams chat" data-feature="NAV04"><b>Teams</b><small>Project review threads</small></button>
+            <button type="button" class="s-dir-item" data-does="Jump to Learn & How-to F220" data-feature="NAV04"><b>Learn &amp; Help</b><small>F220 How-to, Glossary, Tours</small></button>
+            <button type="button" class="s-dir-item" data-does="Open full F-number index in palette" data-feature="NAV04"><b>All F-Numbers</b><small>209 permanent screens</small></button>
+          </div>
+        </div>
+      </div>
+      <img class="chrome-status" src="nav-chrome-status.png" alt="Real Solvarium status bar" />
+    </div>
+    <div class="state-pane" data-pane="find-advanced">
+      <img class="chrome-strip" src="nav-chrome-top1.png" alt="Real Solvarium top bar" />
+      <div class="s-body">
+        <div class="s-cmd active">
+          <span class="s-cmd-text typed">monte carlo</span>
+          <span class="s-kbd">Esc</span>
+        </div>
+        <div class="s-res-box">
+          <div class="s-res-hd">MATCHING ADVANCED FEATURES (INSTANT JUMP — NO "MORE" MENU)</div>
+          <div class="s-res-row hi">
+            <div><b>F66 · Monte Carlo Schedule Risk (P50 / P80)</b><div class="s-res-sub">Area: Analyse &gt; Risk · P6 Equivalent: Primavera Risk Analysis (PRA)</div></div>
+            <button type="button" class="s-btn pri" data-does="Open F66 Monte Carlo Risk window from command bar" data-feature="NAV02">Open F66</button>
+          </div>
+          <div class="s-res-row">
+            <div><b>F98 · Risk Results &amp; Tornado Sensitivity</b><div class="s-res-sub">Area: Analyse &gt; Risk · Tornado drivers &amp; S-curve probability</div></div>
+            <button type="button" class="s-btn" data-does="Open F98 Risk Results from command bar" data-feature="NAV02">Open F98</button>
+          </div>
+          <div class="s-res-row">
+            <div><b>F85 · DCMA 14-Point Schedule Quality Check</b><div class="s-res-sub">Suggested next before running risk · Area: Analyse &gt; Assurance</div></div>
+            <button type="button" class="s-btn" data-does="Open F85 DCMA 14-Point Check from command bar" data-feature="NAV02">Open F85</button>
+          </div>
+        </div>
+      </div>
+      <img class="chrome-status" src="nav-chrome-status.png" alt="Real Solvarium status bar" />
+    </div>
+  
+      <div class="notes-row">
+        
+    <div class="note"><b>Type a P6, MSP, or Spider term</b> in the centered Command Bar: matches any of the 209 F-numbers and 23 screens with P6/MSP/Spider aliases in &lt;50 ms.</div>
+    <div class="note"><b>Switch role pill (P6 / MSP / Spider / New)</b>: reorders the 6 task cards and updates subtitles in place without deleting any area from the 10-area directory below.</div>
+    <div class="note pn"><b>Exists:</b> Top-right Search button in HeaderNav.jsx opens Palette.jsx (Ctrl+K). · <b>Missing:</b> Centered Home Command Bar with P6/MSP/Spider synonym hints and visible 10-area directory.</div>
+    <div class="note pn"><b>Exists:</b> Role selector in plannerOnboarding.js stores user background. · <b>Missing:</b> Live role switcher pills on Home that tailor task cards.</div>
+  
+      </div>
+    </div>
+
+    <aside class="aside">
+      <section class="acard">
+        <h2>What it must show</h2>
+        <ul><li>Before screenshot of real live Home (148 visible controls) via Before/After toggle.</li><li>Centered Search-First Command Bar (Ctrl+K) accepting plain English, P6/MSP/Spider terms, and F-numbers.</li><li>6 daily planner task cards replacing the cluttered AI-only landing prompt.</li><li>Visible 10-area capability directory directly below task cards — zero features hidden in a "More" dropdown.</li><li>Inline Suggested and NEW badges highlighting high-value advanced tools (DCMA, Risk, Skedy).</li><li>Does not simplify Gantt/Activities chrome once the planner leaves Home (trade-off vs Option B).</li></ul>
+      </section>
+      <section class="acard">
+        <h2>Motion</h2>
+        <table class="motion-tbl"><tr><td>Command Bar focus</td><td>Border ring accent + live filter list, 120 ms ease-out</td></tr><tr><td>Role pill switch</td><td>Task card labels cross-fade, 140 ms ease</td></tr><tr><td>Reduce Motion</td><td>Instant swap, 0 ms transitions</td></tr></table>
+      </section>
+      <section class="acard">
+        <h2>Stories</h2>
+        
+          <div class="story">
+            <span class="sid">NAV01</span><span class="src">Spec</span><span class="stat new">New</span>Task-based Home landing with 6 daily planner job cards.
+            
+          </div>
+          <div class="story">
+            <span class="sid">NAV02</span><span class="src">Spec</span><span class="stat partial">Partial</span>Centered Search-First Command Bar matching P6/MSP/Spider terms & F-numbers.
+            <div class="gap">Exists: SearchButton in HeaderNav.jsx + Palette.jsx. Missing: prominent Home Command Bar and P6 synonym subtitle.</div>
+          </div>
+          <div class="story">
+            <span class="sid">NAV03</span><span class="src">Spec</span><span class="stat partial">Partial</span>Smart role defaults (P6/MSP/Spider/New) tailoring task cards.
+            <div class="gap">Exists: plannerOnboarding.js role store. Missing: Home task-card adaptation and inline role switcher.</div>
+          </div>
+          <div class="story">
+            <span class="sid">NAV04</span><span class="src">Spec</span><span class="stat new">New</span>Visible 10-area capability directory with NEW & Suggested badges (no "More" menu).
+            
+          </div>
+      </section>
+      <section class="acard">
+        <h2>Where it lives</h2>
+        <ul><li>app/src/views/HomeTab.jsx (Home landing body)</li><li>app/src/workspace/quick/Palette.jsx (Ctrl+K search index)</li><li>app/src/onboarding/plannerOnboarding.js (role store)</li></ul>
+      </section>
+      <section class="acard">
+        <h2>States</h2>
+        <ul class="states">
+          <li class="state" data-state="before"><b>Before (Today)</b> · <b>Entry:</b> Open Solvarium demo on Home tab. · <b>Data:</b> demo-meupredio -> 3-activity default / 148 visible controls.</li><li class="state" data-state="first-load"><b>After: First Load</b> · <b>Entry:</b> Open Solvarium on Home tab (task-based landing). · <b>Data:</b> demo-meupredio -> 6 daily task cards + visible 10-area directory.</li><li class="state" data-state="find-advanced"><b>After: Find Advanced</b> · <b>Entry:</b> Click centered Command Bar or type "Monte Carlo" / "DCMA". · <b>Data:</b> workspace/registry.js -> F66 Monte Carlo, F85 DCMA, F211 Global Change.</li>
+        </ul>
+      </section>
+    </aside>
+  </div>
+</div>
+
+<script>
+(function(){
+  const board = document.querySelector('.board');
+  const btns = [...board.querySelectorAll('.vw button[data-state]')];
+  const panes = [...board.querySelectorAll('.state-pane[data-pane]')];
+  function show(id) {
+    btns.forEach(b => { const on = b.dataset.state === id; b.classList.toggle('on', on); b.setAttribute('aria-pressed', on ? 'true' : 'false'); });
+    panes.forEach(p => p.classList.toggle('on', p.dataset.pane === id));
+  }
+  btns.forEach(b => b.addEventListener('click', () => show(b.dataset.state)));
+})();
+</script>
+</body>
+</html>
