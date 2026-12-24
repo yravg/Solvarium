@@ -1,3 +1,4 @@
+import { tr, useLocale } from '../../i18n/index.js';
 import React,{useState,useRef,useEffect} from 'react';
 import {searchBranch} from '../../projects/coordinateTeam.js';
 import {parseUpdates,scheduleUpdates} from '../../projects/coordination.js';
@@ -23,6 +24,7 @@ function Chart({result:r,start,edit}){
     <p>{L.exclusions}</p><details><summary>{L.missing+' · '+r.excluded.length}</summary>{r.excluded.join(', ')}</details></div>;
 }
 export default function Coordination({app,intent,close}){
+  useLocale();
   const master=app.project,start=app.state.startDate||master.startDate;
   const [text,write]=useState(''),[files,setFiles]=useState([]),[hold,protect]=useState(true),[state,set]=useState(null),[events,log]=useState([]),[tab,show]=useState('chart'),[error,fail]=useState(''),[busy,working]=useState(false),[ok,approve]=useState(false),[saved,save]=useState(false);
   const [wide,expand]=useState(false),[options,offer]=useState([]),[choice,choose]=useState(0),[form,toggle]=useState(false);
@@ -83,7 +85,7 @@ export default function Coordination({app,intent,close}){
       {tab==='chart'&&<Chart result={r} start={start} edit={(x,days)=>run(false,{id:x.id,days,source:L.planner,contractor:L.planner})}/>}
       {tab==='conflicts'&&<><h3>{L.logic+' · '+r.links.length}</h3>{r.links.map(x=><p key={JSON.stringify(x)}>{`${x.pred} → ${x.succ}`}</p>)}{r.resolve&&!r.links.length&&r.before.length>0&&<p>{L.safe}</p>}
         <h3>{L.conflicts+' · '+r.after.length}</h3><div className="co-scroll">{r.after.map(x=><p key={JSON.stringify(x)}>{`${x.band} · ${x.a} / ${x.b} · ${isoOf(x.start,start)} → ${isoOf(x.end-1,start)}`}</p>)}</div></>}
-      {tab==='review'&&<><h3>{L.review+' · '+r.changes.length}</h3>{r.changes.map(x=><p key={x.id}>{`${x.source} / ${x.contractor} · ${x.id} ${x.name} · ${x.from} → ${x.days} wd${x.actual?" · Actual start "+x.actual+" · Remaining days":""}${x.addFS?" · Add FS from "+x.addFS:""}`}</p>)}
+      {tab==='review'&&<><h3>{L.review+' · '+r.changes.length}</h3>{r.changes.map(x=><p key={x.id}>{`${x.source} / ${x.contractor} · ${x.id} ${x.name} · ${x.from} → ${x.days} wd${x.actual?' · '+tr('ws.studio.actual',{date:x.actual}):""}${x.addFS?' · '+tr('ws.studio.link',{id:x.addFS}):""}`}</p>)}
         <details open={!!r.exceptions.length}><summary>{L.reason+' · '+r.exceptions.length}</summary>{r.exceptions.map((s,i)=><p key={i}>{s}</p>)}</details>
         <div className="co-scroll"><table><thead><tr>{[L.target,L.original,L.submitted,L.proposed].map(k=><th key={k}>{k}</th>)}</tr></thead><tbody>{r.milestones.map(m=><tr key={m.id}><th>{m.id+' · '+m.name}</th>{m.dates.map((d,i)=><td key={i}>{d}</td>)}</tr>)}</tbody></table></div>
         <h3>{`${L.failed} · ${r.originalChecks.fail} → ${r.submittedChecks.fail} → ${reject.length}`}</h3>{reject.map(x=><p key={x.id}>{x.title+' · '+x.message}</p>)}</>}

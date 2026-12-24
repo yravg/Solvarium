@@ -46,5 +46,6 @@ import cps from './cps.json' with { type: 'json' };
 import plannerHelp from './plannerHelp.json' with { type: 'json' };
 import coreScreens from './coreScreens.json' with { type: 'json' };
 import vbp from './vbp.json' with { type: 'json' };
-const ALL = [bimshell, favs, pjhome, devfolder, w1, w2, c04sb, pl4g, a11y, rvux, ui6, p6d, v3nav, v3quick, dock, undosave, uiaMenu, edshell, whatsnew, viewback, comshell, p6bars, p6bp, p6bp4, p6bp7, p6bp162, p6bp13b, p6bpfix2, sched, ugg, resmat, panes, wc, dfsfmt, e2, fuse, plgshell, modetab, p6mode, spidermode, wfver, cps, plannerHelp, coreScreens, vbp];
+import printStudio from './printStudio.json' with { type: 'json' };
+const ALL = [printStudio, bimshell, favs, pjhome, devfolder, w1, w2, c04sb, pl4g, a11y, rvux, ui6, p6d, v3nav, v3quick, dock, undosave, uiaMenu, edshell, whatsnew, viewback, comshell, p6bars, p6bp, p6bp4, p6bp7, p6bp162, p6bp13b, p6bpfix2, sched, ugg, resmat, panes, wc, dfsfmt, e2, fuse, plgshell, modetab, p6mode, spidermode, wfver, cps, plannerHelp, coreScreens, vbp];
 export default { en: Object.assign({}, ...ALL.map(m => m.en)), id: Object.assign({}, ...ALL.map(m => m.id)) };

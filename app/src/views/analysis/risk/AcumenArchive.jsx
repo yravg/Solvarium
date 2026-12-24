@@ -1,3 +1,4 @@
+import { Select } from '../../../design/ui';
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { tr } from '../../../i18n/index.js';
@@ -35,7 +36,7 @@ export default function AcumenArchive({ archive, xer, close, apply }) {
   return createPortal(<dialog ref={dialog} aria-label={archive.name} onCancel={close} data-testid="acu-archive" style={{ color: 'var(--text)', background: 'var(--panel)', border: '1px solid var(--line)', borderRadius: 8, width: 'min(920px, 94vw)', maxHeight: '88vh', padding: 16 }}>
     <div style={{ display: 'grid', gap: 12, fontSize: 12 }}>
       <div style={line}><b style={{ flex: 1, overflowWrap: 'anywhere' }}>{archive.name}</b><button type="button" className="btn sm" onClick={close}>{tr('ws.dk.close')}</button></div>
-      {p && <select aria-label={tr('ws.fuse.col_project')} value={index} onChange={e => { select(+e.target.value); showEvents(false); filter(''); turn(0); }}>{archive.projects.map((v, i) => <option key={i} value={i}>{v.name}</option>)}</select>}
+      {p && <Select aria-label={tr('ws.fuse.col_project')} value={index} onChange={e => { select(+e.target.value); showEvents(false); filter(''); turn(0); }}>{archive.projects.map((v, i) => <option key={i} value={i}>{v.name}</option>)}</Select>}
       <div style={line} data-testid="acu-archive-counts"><b>{tr('ws.acr.g_activities')}: {p ? p.rows.length : archive.activities}</b><span>{tr('ws.acr.iterations')}: {p ? p.iterations : archive.iterations}</span>
         {p && <><span>{tr('ws.fuse.views')}: {archive.groups.length}</span><span>{tr('ws.acr.v_register')}: {p.register?.events.length || 0}</span><span>{tr('ws.acr.tab_mappings')}: {p.register?.links.length || 0}</span><span>{tr('ws.acr.t_uncertainty')}: {p.unc?.rows.length || 0}</span></>}
       </div>
