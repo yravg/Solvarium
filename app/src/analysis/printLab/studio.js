@@ -1,3 +1,9 @@
+import { visualTemplates } from './visualReports.js';
+import { fuseTemplates } from './fuseReports.js';
+import { riskTemplates } from './riskReports.js';
+import { planlabTemplates } from './planlabReports.js';
+import { trendTemplates } from './trendReports.js';
+import { visualPlot } from './visualPlot.js';
 import { deepTemplates } from './deep.js';
 import { generalTemplates } from './general.js';
 import { printContext } from './context.js';
@@ -16,7 +22,8 @@ export const layouts=[
   ['milestones','Milestone chart','both',['id','name','finish','tf']],
   ['lookahead','Three-week look-ahead','both',['id','name','status','start','finish','pct']],
 ].map(([id,title,mode,columns])=>({id,title,mode,columns}));
-export const groups=[['Schedule',layouts],['Deep analysis',deepTemplates],['General & dashboards',generalTemplates]];
+export const groups=[['Schedule',layouts],['Deep analysis',deepTemplates],['General & dashboards',generalTemplates],
+  ['Acumen Fuse style',fuseTemplates],['Acumen Risk style',riskTemplates],['PlanLab AI style',planlabTemplates],['Dashboard V2',visualTemplates],['Update trends',trendTemplates]];
 export const library=groups.flatMap(([group,items])=>items.map(item=>({...item,group})));
 export const defaults={skin:'classic',theme:'p6-default',paper:'A3',orientation:'landscape',top:10,right:10,bottom:10,left:10,wide:1,scaling:'percent',percent:100,tall:4,from:'',to:'',scale:'auto',font:9,grid:true,group:'wbs',breakGroup:false,baseline:true,progress:true,links:false,critical:true,labels:false,dataLine:true,filter:'all',query:'',sort:'source',columns:standard,widths:{},title:'',revision:'',checked:'',approved:'',header:'{project}',footer:'{version}',logo:'',headerOn:'all',footerOn:'all',ids:['combined'],scenario:0};
 export const escapeText=v=>String(v??'').replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;').replaceAll('"','&quot;');
@@ -29,7 +36,7 @@ export function studioContext(source,index=0){
   if(!cpm?.S||!cpm?.F||cpm.ok===false)throw Error('Resolve the scheduling errors before printing.');
   const baseline=index>0&&cards[0]?{project:cards[0].project,cpm:solveCPM(cards[0].project),startISO}:source.baseline;
   const ctx=printContext({project,cpm,startISO,cards,baseline,name:source.name||project.name||'Schedule',version:[source.version,card?.title].filter(Boolean).join(' · ')});
-  return {...ctx,visible:source.visible,selected:source.selected,reference:baseline&&index>0?cards[0].title:''};
+  return {...ctx,risk:card?.risk||(!card||project===cards[0]?.project?source.risk:undefined),revisions:source.revisions,omitted:source.omitted,visible:source.visible,selected:source.selected,reference:baseline&&index>0?cards[0].title:''};
 }
 export function dimensions(o){
   const [a,b]=formats[o.paper]||formats.A3;
@@ -67,6 +74,7 @@ function style(o,d){return `:root{--pl-ink:#142e46;--pl-muted:#36556a;--pl-tint:
 .pl-page{background:white;width:${d.w-.45}mm;height:${d.h-.45}mm;padding:${o.top}mm ${o.right}mm ${o.bottom}mm ${o.left}mm;break-after:page}.pl-page:last-child{break-after:auto}.pl-content{width:${d.width}mm;height:${d.height}mm;display:flow-root}
 .pl-head,.pl-foot{display:flex;align-items:center;gap:4mm;width:${d.width}mm;line-height:1.2}.pl-head{height:18mm;margin-bottom:3mm;border-block:1px solid var(--pl-rule);border-top:1mm solid var(--pl-accent)}.pl-head img{max-width:25mm;max-height:13mm;object-fit:contain}.pl-head b{font-size:12pt;display:block}.pl-head small{font-size:8pt;display:block;margin-top:1mm;color:var(--pl-muted)}.pl-head>div:first-of-type,.pl-foot>span:first-child{flex:1;min-width:0;overflow-wrap:anywhere}.pl-head>div:last-child{text-align:right;font-size:8.5pt;max-width:38%}.pl-foot{border-top:.4mm solid var(--pl-foot);margin-top:3mm;height:10mm;font-size:8pt}.pl-foot b{white-space:nowrap}.pl-foot span{overflow-wrap:anywhere}.pl-tag{font-size:8pt;color:var(--pl-accent);text-transform:uppercase;letter-spacing:1px;font-weight:bold}
 .pl-metrics{display:grid;grid-template-columns:repeat(auto-fit,minmax(30mm,1fr));gap:2mm;margin:0 0 2mm}.pl-metrics div{padding:1.6mm 2mm;background:var(--pl-tint);border-left:.8mm solid var(--pl-accent);overflow-wrap:anywhere}.pl-metrics strong{display:block;font-size:1.2em;margin-top:.5mm}.pl-note{color:var(--pl-note);margin:0 0 2mm;overflow-wrap:anywhere}.pl-content h2{font-size:1.06em;line-height:1.16;margin:0;padding:1.4mm 0 1mm;overflow-wrap:anywhere;color:var(--pl-ink)}.pl-content table{font:inherit;color:inherit;font-variant-numeric:tabular-nums;width:100%;border-collapse:collapse;table-layout:fixed;margin:0 0 1.2mm}.pl-content td,.pl-content th{line-height:1.16;padding:.73mm 1.45mm;overflow-wrap:anywhere;text-align:left;vertical-align:top;border:${o.grid?'.2mm solid var(--pl-grid)':'0'}}.pl-content th{background:var(--pl-head);color:white;font-weight:bold}.pl-content tr:nth-child(even){background:var(--pl-stripe)}.pl-content td:first-child{font-weight:600}.pl-bars{padding:0 2mm 1.5mm;border:.25mm solid var(--pl-frame);margin:0 0 1.5mm}.pl-bar{display:grid;grid-template-columns:44% 1fr 12%;align-items:center;gap:3mm;min-height:5mm;line-height:1.15;overflow-wrap:anywhere}.pl-bar i{display:block;border-top:2.7mm solid var(--pl-accent)}.pl-bar b{text-align:right}.pl-bar>div{background:var(--pl-track)}
+.pl-visual{border-block:.25mm solid var(--pl-grid);margin-bottom:2mm;break-inside:avoid}.pl-keys{display:flex;gap:2mm 5mm;flex-wrap:wrap}.pl-keys span{border-left:1.5mm solid;padding-left:1.5mm;overflow-wrap:anywhere;max-width:100%}
 @media screen{html.ready{background:var(--pl-preview)}html.ready body{padding:14px;background:transparent}html.ready .pl-page{display:none;zoom:var(--fit,1);box-shadow:0 2px 12px var(--pl-shadow);margin:auto}html.ready .pl-page.active{display:block}}
 @media print{.pl-page.excluded{display:none}.pl-page.last{break-after:auto}}`;}
 export function renderStudio(doc,ctx,options){
@@ -98,6 +106,7 @@ export function renderStudio(doc,ctx,options){
     if(data.metrics?.length)add(`<div class="pl-metrics">${data.metrics.map(([a,b])=>`<div>${esc(a)}<strong>${esc(b)}</strong></div>`).join('')}</div>`);
     if(data.note)add(`<div class="pl-note">${esc(data.note)}</div>`);
     if(useRoot)add(`<div class="pl-note"><b>WBS root:</b> ${esc(root)}</div>`);
+    if(data.plot){const svg=visualPlot(data.plot,d.width,d.height,o.font);if(svg)add(svg);}
     if(data.chart?.bars?.length){
       const vals=data.chart.bars.filter(([,v])=>Number.isFinite(v)),peak=vals.reduce((v,[,n])=>Math.max(v,Math.abs(n)),0)||1;
       for(let i=0;i<vals.length;i+=10)add(`<div class="pl-bars"><h2>${esc(data.chart.title)}</h2>${vals.slice(i,i+10).map(([label,n])=>`<div class="pl-bar"><span>${esc(short(label))}</span><div><i style="width:${100*Math.abs(n)/peak}%;${n<0?'border-color:var(--pl-negative)':''}"></i></div><b>${esc(n.toLocaleString('en-US',{maximumFractionDigits:3}))}</b></div>`).join('')}</div>`);

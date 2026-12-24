@@ -582,7 +582,7 @@ export default function F47Window({ api, props }) {
   return (
     <div className="c4" data-testid="f47" data-screen="F47" {...winTip('F47')} onContextMenu={onCtx(api)}>
       <div className="c4-head">
-        <PrintStudio testId="studio-f47" source={()=>({theme,skin,project:proj,cpm,name:projName,version:active?.cutoff?.label,startISO:RG.isoOfDay(day0),visible:view?.ids?[...view.ids]:null,setup:{paper:norm.paper,orientation:norm.orientation,...norm.margins,logo:norm.logo,wide:norm.fit.mode==='pages'?Math.min(12,norm.fit.n):1}})}/><span className="c4-title">{t('ws.f47.title')}</span><span className="c4-sub">{t('ws.f47.sub')}</span>
+        <PrintStudio testId="studio-f47" source={()=>({app:api.app,theme,skin,project:proj,cpm,name:projName,version:active?.cutoff?.label,startISO:RG.isoOfDay(day0),visible:view?.ids?[...view.ids]:null,setup:{paper:norm.paper,orientation:norm.orientation,...norm.margins,logo:norm.logo,wide:norm.fit.mode==='pages'?Math.min(12,norm.fit.n):1}})}/><span className="c4-title">{t('ws.f47.title')}</span><span className="c4-sub">{t('ws.f47.sub')}</span>
         <span className="c4-grow" />
         <Btn disabled={!ready} tip={t('ws.p6w3a.f47_scurve_xlsx')} data-feature="PXO07" data-testid="f47-export-scurve" onClick={() => { const x = exportSCurveXlsx(proj, cpm, { day0Ms: day0 * DAY }); download(x.name, x.bytes, XLSX); }}>{t('ws.p6w3a.f47_scurve_xlsx')}</Btn>
         <Btn disabled={!ready} tip={t('ws.p6w3a.f47_eh_xlsx')} data-feature="PXO07" data-testid="f47-export-earned-hours" onClick={() => { const x = exportEarnedHoursXlsx(proj, cpm, { day0Ms: day0 * DAY }); download(x.name, x.bytes, XLSX); }}>{t('ws.p6w3a.f47_eh_xlsx')}</Btn>

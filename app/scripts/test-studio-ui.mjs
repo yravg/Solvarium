@@ -27,7 +27,7 @@ try{
   const before=await pg.evaluate(async()=>{const a=window.__wsApp,row=await a.projApi.createProject({from_template:'demo-fpso'});await a.projLoad();await a.projOpen(row,row.cutoffs[2].id);a.simpleSet(true);return JSON.stringify(a.project.activities);});
   await t('desk-tab-gantt').click();await t('studio-gantt').click();await loaded();
   const frame=t('studio-frame').contentFrame();
-  const layouts=await dialog.locator('[data-testid^=template-]').evaluateAll(els=>els.map(e=>e.dataset.testid.slice(9)).filter(k=>!k.startsWith('deep-')&&!k.startsWith('general-')));
+  const layouts=await dialog.locator('[data-testid^=template-]').evaluateAll(els=>els.map(e=>e.dataset.testid.slice(9)).filter(k=>!k.includes('-')));
   assert.ok(layouts.length>=8);
   for(const k of layouts){await t('template-'+k).click();await loaded();const n=await frame.locator('[data-activity]').count();console.log(k,n);assert.ok(n>0);if(k==='combined')assert.equal(n,JSON.parse(before).length);if(k==='register')await save('FPSO-Activity-Register');}
   await t('template-combined').click();await loaded();await btn('Schedule').click();await t('studio-links').check();await t('studio-wide').fill('2');await loaded();assert.equal(await frame.locator('[data-activity]').count(),JSON.parse(before).length*2);

@@ -1,0 +1,123 @@
+import { computeCosts, solveCPM } from '../../engine/engine.js';
+import { decisionWindow, decisionDelay } from '../../workspace/logic/decisionDelay.js';
+import { reportingAge } from '../../workspace/logic/reportingAge.js';
+import { rankScenarios } from '../../workspace/logic/scenarioRank.js';
+import { shiftAdvisor } from '../../workspace/logic/shiftAdvisor.js';
+import { mobilisation } from '../optimize/objective.js';
+import { finishDayOf } from '../../util/finishDay.js';
+import { isoOf } from '../../workspace/logic/projectProps.js';
+import { nextReview } from '../../agent/plannerPolicy.js';
+
+const template = (id,title,description,build) => ({id:'planlab-'+id,title,description,build});
+const na = 'Not available';
+const num = Number.isFinite;
+const money = n => num(n) ? n.toLocaleString('en-US',{maximumFractionDigits:2}) : na;
+const date = (c,d) => num(d) ? isoOf(d,c.startISO) : na;
+const end = (c,t) => date(c,finishDayOf(t));
+const table = (title,headers,rows,empty) => ({title,headers,rows:rows.map(row=>row.map(v=>v==null||v===''||typeof v==='number'&&!num(v)?na:v)),empty});
+const pack = (metrics,note,...sections) => ({metrics:Object.entries(metrics),note,sections});
+const scope = c => c.project.currency || 'project units';
+const priced = p => !!(p.dayCost || p.penaltyPerDay || p.resources?.some(r=>r.rate>0));
+const windows = c => decisionWindow(c.project,{solve:()=>c.cpm}).filter(a=>num(a.floatWd));
+const owner = a => a.responsible || a.owner || 'Unassigned';
+const scenario = c => c.cards?.find(card=>card.project===c.project);
+function brief(c) {
+  const card=scenario(c), p=c.project, open=windows(c), critical=open.filter(a=>a.critical);
+  const review=card?.review || nextReview(p,c.cpm,card?.probability,card?.actual==null&&card?.done>0);
+  const byId=new Map(c.rows.map(r=>[r.id,r]));
+  const sources=(c.cards||[]).filter(a=>a.review);
+  return pack({'Forecast finish':end(c,c.cpm.makespan),'Open tasks':open.length,'Critical tasks':critical.length,'Negative float':open.filter(a=>a.floatWd<0).length},
+    `Skedy local decision policy. ${card?.review?'Recommendations from the scenario canvas.':'No scenario review attached. The policy uses the open schedule without simulated finish confidence.'} Review with the named owners before changing the plan.`,
+    table('Recommended next step',['Action','Basis','Review scope'],[[review.action,review.reason,card?.title||c.name]]),
+    table('Priority work · ten lowest float values',['ID','Activity','Owner','Finish','Float (wd)','Planner check'],open.slice(0,10).map(a=>{
+      const r=byId.get(a.id);return [a.id,a.name,owner(r.activity),r.finish,a.floatWd,a.floatWd<0?'Test recovery against the deadline':a.critical?'Confirm readiness and handoff':'Confirm remaining float'];
+    }),'No open tasks with calculated float.'),
+    table('Canvas review log',['Board','Changed activity','Action','Evidence'],sources.map(a=>[a.title,a.driver||'Reference',a.review.action,a.review.reason]),'Open Print Studio from the scenario canvas to include board recommendations.'));
+}
+function delays(c) {
+  const pending=new Set(c.rows.filter(r=>r.activity.actStart==null&&r.activity.status!=='Active').map(r=>r.id));
+  const list=windows(c).filter(a=>pending.has(a.id)), limit=c.rows.length>3000?0:c.rows.length>500?3:10;
+  const trials=list.slice(0,limit).map(a=>{
+    const results=[1,5,10].map(days=>decisionDelay(c.project,a.id,days));
+    const mid=results[1];
+    return [a.id,a.name,date(c,a.ls),a.floatWd,...results.map(r=>r.ok?r.dFinishWd:'Not solved'),mid.ok&&priced(c.project)?money(mid.dCost):na];
+  });
+  return pack({'Pending tasks':list.length,'Tested':trials.length,'Finish slips at +5 wd':trials.filter(r=>r[5]>0).length},
+    `Lowest float first. Each delay is tested independently by shifting incoming ties or a start constraint. Columns show project finish movement in working days, not cumulative impact. The five-day cost change includes time, idle and penalty costs in ${scope(c)}; unpriced plans show no cost.`,
+    table('Decision sensitivity',['ID','Activity','Latest start','Float (wd)','+1 wd','+5 wd','+10 wd','Cost change at +5'],trials,limit?'No pending tasks to delay.':'Run individual decisions in PlanLab for schedules above 3,000 activities.'));
+}
+function freshness(c) {
+  const cut=c.project.dataDate;
+  if(!Number.isInteger(cut)||cut<0)return pack({'Data date':'Not set'},'Set a data date before evaluating progress age.',table('Status evidence',['ID','Activity'],[],'No dated update supplied.'));
+  const activities=new Map(c.project.activities.map(a=>[a.id,a]));
+  const a=reportingAge(c.project,{today:cut,staleDays:7,solve:()=>c.cpm});
+  return pack({'Review date':date(c,cut),'Running':a.active.length,'Over 7 days old':a.staleCount,'Missing starts':a.missing.length},
+    'Measured at the schedule data date, not today. A running task without its own progress date inherits the cutoff. Missing starts use the current CPM start, not a contractual baseline.',
+    table('Running work · oldest updates first',['ID','Activity','Status as of','Age (days)','Source','Follow-up'],a.active.map(r=>[r.id,r.name,date(c,r.asOf),r.age,activities.get(r.id)?.progDate==null?'Cutoff fallback':'Activity update',r.stale?'Request update':'Within threshold']),'No active tasks.'),
+    table('Unreported starts',['ID','Activity','Planned start','Days overdue'],a.missing.map(r=>[r.id,r.name,date(c,r.plannedStart),r.lateBy]),'No missing starts detected.'));
+}
+function choices(c) {
+  const cards=c.cards?.filter(a=>a.project?.activities?.length)||[];
+  if(cards.length<2)return pack({'Comparison':'Not run'},'Open the scenario canvas and choose Print Studio after comparing at least two boards.',table('Scenario ranking',['Board','Finish'],[],'A single plan cannot establish a preferred alternative.'));
+  const costed=cards.every(a=>priced(a.project))&&new Set(cards.map(a=>a.project.currency)).size===1;
+  const models=cards.map(a=>({name:a.title,project:a.project}));
+  const solved=new Map(models.map(a=>[a.project,solveCPM(a.project)]));
+  if([...solved.values()].some(r=>!r.ok))throw Error('Resolve the scenario CPM errors before ranking boards.');
+  const ranked=rankScenarios(models,p=>solved.get(p),costed?(p,res)=>computeCosts(p,res).total:null);
+  return pack({'Boards':cards.length,'First ranked':ranked[0].name,'Reference':cards[0].title,'Best finish':end(c,Math.min(...ranked.map(a=>a.finish)))},
+    `Lower scores rank first. ${costed?'Finish and time, idle and penalty costs each carry equal weight after range normalization. Costs in '+scope(c)+'.':'Finish only: no comparable cost basis across all boards.'} Deltas use the first board. No resource levelling or acceleration premium is included.`,
+    table('Decision matrix',['Rank','Board','CPM finish','Change (calendar days)','Modelled cost','Cost change','Score'],ranked.map(a=>[a.rank,a.name,end(c,a.finish),a.delta,money(a.cost),a.base?'Reference':money(a.costDelta),+a.score.toFixed(3)])),
+    table('Canvas uncertainty · 250 trials, seed 7123, independent triangular durations at 85 / 100 / 130%',['Board','Driver','Target','P50','P80','On target'],cards.filter(a=>a.run&&num(a.probability)).map(a=>[a.title,a.driver||'Reference',a.target,a.p50,a.p80,(a.probability*100).toFixed(1)+'%']),'No simulated canvas runs attached.'));
+}
+function shifts(c) {
+  const p=c.project, eligible=p.activities.filter(a=>c.cpm.critical?.has(a.id)&&a.dur>=2&&a.actStart==null&&a.status!=='Complete');
+  const skip=eligible.length>100||c.rows.length>1500;
+  const res=skip?null:shiftAdvisor(p,{factor:2,premium:.5,limit:12});
+  const rows=res?.rows||[],rates=new Map(p.resources.map(r=>[r.id,r.rate])),acts=new Map(p.activities.map(a=>[a.id,a]));
+  const costs=rows.map(a=>{const ids=Object.keys(acts.get(a.id).req||{});return ids.length>0&&ids.every(id=>rates.get(id)>0);});
+  return pack({'Productivity assumption':'2×','Shift premium':'50%','Options shown':rows.length,'Largest gain (wd)':rows.length?Math.max(...rows.map(a=>a.gainWd)):na},
+    `Single-activity screens only. Durations round up. Savings reflect time and penalties; premiums require resource rates. Values in ${scope(c)}. Confirm crew availability and fatigue limits. Gains cannot be added together.`,
+    table('Critical work · options that improve finish',['ID','Activity','Current (wd)','Test (wd)','Gain (wd)','Premium','Saving','Net'],rows.map((a,i)=>[a.id,a.name,a.dur,a.newDur,a.gainWd,costs[i]?money(a.extraCost):na,p.dayCost||p.penaltyPerDay?money(a.saving):na,costs[i]&&(p.dayCost||p.penaltyPerDay)?money(a.net):na]),skip?'Use the shift advisor directly above 100 critical candidates or 1,500 activities.':'No eligible shift change improved the forecast.'));
+}
+function crews(c) {
+  const p=c.project, plan=c.cpm, mob=mobilisation(p,plan,5), costs=computeCosts(p,plan);
+  const rows=p.resources.map(r=>{const v=costs.idleByRes[r.id];return [r.id,r.name||r.id,r.cap,v.peak,mob.byRes[r.id],v.idleUnitDays,r.rate>0?money(v.cost):na,v.peak>r.cap?'Resolve overload':mob.byRes[r.id]>1?'Review return dates':'Monitor'];}).filter(a=>a[3]>0).sort((a,b)=>b[4]-a[4]||b[5]-a[5]);
+  return pack({'Resources in use':rows.length,'Mobilisations':mob.events,'Repeat visits':mob.events-rows.length,'Above capacity':rows.filter(a=>a[3]>a[2]).length},
+    `CPM demand before levelling. Each return after more than five idle calendar days counts as another mobilisation. Idle unit-days compare working-day demand with peak deployment between first and last use. Values in ${scope(c)}.`,
+    table('Deployment and continuity',['Resource','Name','Capacity','Peak','Visits','Idle unit-days','Idle cost','Action'],rows,'No assigned resource demand.'));
+}
+function comparisonPlot(id,report) {
+  const rows=report.sections[0].rows;
+  if(!rows.length)return;
+  const specs={
+    'planlab-delay':['Finish impact of waiting','working days',[['One day',4],['Five days',5],['Ten days',6]]],
+    'planlab-shift':['Project finish improvement','working days',[['Gain',4]]],
+    'planlab-crews':['Crew demand versus availability','units',[['Capacity',2],['Peak demand',3]]],
+    'planlab-rank':['Finish movement by rank','calendar days',[['Change from reference',3]]],
+  };
+  const spec=specs[id];
+  if(!spec)return;
+  const [title,unit,fields]=spec, shown=rows.slice(0,16);
+  const labels=shown.map(r=>id==='planlab-rank'?'Rank '+r[0]:String(r[0]));
+  if(labels.some(k=>k.length>14))return;
+  report.plot={kind:'bar',title:title+(rows.length>16?' · first 16':''),unit,labels,
+    series:fields.map(([name,i])=>({name,values:shown.map(r=>num(r[i])?r[i]:null)}))};
+}
+const cache=new WeakMap();
+export const planlabTemplates=[
+  template('brief','Skedy decision brief','Local planner recommendations, owner checks and canvas evidence.',brief),
+  template('delay','Cost of waiting','Stress-test one, five and ten working days of delay.',delays),
+  template('age','Progress freshness','Identify late reports and unconfirmed starts at the cutoff.',freshness),
+  template('rank','Scenario decision matrix','Rank canvas alternatives by finish and comparable cost.',choices),
+  template('shift','Extra-shift recovery','Compare individual critical activities and shift premiums.',shifts),
+  template('crews','Crew continuity and idle cost','Review deployment interruptions, peak demand and idle exposure.',crews),
+].map(t=>({...t,build:c=>{
+  if(!cache.has(c))cache.set(c,new Map());
+  const results=cache.get(c);
+  if(!results.has(t.id)){
+    const result=t.build(c);
+    comparisonPlot(t.id,result);
+    results.set(t.id,result);
+  }
+  return results.get(t.id);
+}}));

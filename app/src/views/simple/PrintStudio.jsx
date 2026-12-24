@@ -1,3 +1,4 @@
+import {printSources} from '../../analysis/printLab/printSources.js';
 import {paletteChoices,scheduleSkin} from '../../analysis/printLab/skin.js';
 import {getPanels} from '../../workspace/logic/panels.js';
 import React,{useState,useMemo,useRef,useLayoutEffect,useEffect} from 'react';
@@ -42,19 +43,25 @@ function Settings({o,change,ctx,tab,pick,inherit}){
     if(!['image/png','image/jpeg'].includes(file.type)||file.size>350000)return setError('Use a PNG or JPEG up to 350 KB.');
     const reader=new FileReader();reader.onload=()=>{setError('');change({logo:reader.result});};reader.readAsDataURL(file);
   };
+  const matches=t=>(t.title+' '+(t.description||'')+' '+t.group).toLowerCase().includes(search.trim().toLowerCase());
   if(tab===L.template)return <>
     {library.find(t=>t.id===o.ids[0])?.mode&&<Appearance {...{o,change,inherit}}/>}
     {ctx.cards?.length>0&&select(L.scenario,'scenario',Object.fromEntries(ctx.cards.map((c,i)=>[i,c.title])))}
     <input type="search" placeholder="Find a report or layout" aria-label="Find a report or layout" value={search} onChange={e=>find(e.target.value)}/>
     <div className="ps-wrap"><button onClick={()=>pick(groups[1][1].map(t=>t.id))}>{L.allDeep}</button><button onClick={()=>pick(groups[2][1].map(t=>t.id))}>{L.allGeneral}</button></div>
+    <h3>{'Specialist packs'}<span>{groups.slice(3).reduce((n,g)=>n+g[1].length,0)}</span></h3>
+    <div className="ps-books">{groups.slice(3).map(([title,items])=>{
+      const key=items[0].id.split('-')[0];
+      return <button key={key} data-testid={'studio-pack-'+key} aria-pressed={o.ids.length===items.length&&items.every(t=>o.ids.includes(t.id))} onClick={()=>pick(items.map(t=>t.id))}><span>{title.replace(' style','')}</span><b>{items.length}</b></button>;
+    })}<button data-testid="studio-specialists" onClick={()=>pick(groups.slice(3).flatMap(g=>g[1].map(t=>t.id)))}>{'All specialist reports'}</button></div>
     {groups.map(([title,items])=>{
-      const list=items.filter(t=>(t.title+' '+(t.description||'')).toLowerCase().includes(search.toLowerCase()));
+      const list=items.filter(t=>matches({...t,group:title}));
       return list.length?<div key={title}><h3>{title}<span>{list.length}</span></h3>{list.map(t=><div key={t.id} className="ps-choice" data-on={o.ids.includes(t.id)}>
         <button data-testid={'template-'+t.id} title={t.description||t.title} onClick={()=>pick([t.id])}>{t.title}</button>
         {t.build&&<input type="checkbox" title={L.add} aria-label={L.add+' · '+t.title} checked={o.ids.includes(t.id)} onChange={()=>{const ids=o.ids.filter(k=>library.find(v=>v.id===k)?.build);if(!ids.includes(t.id))pick([...ids,t.id]);else if(ids.length>1)pick(ids.filter(k=>k!==t.id));}}/>}
       </div>)}</div>:null;
     })}
-    {!library.some(t=>(t.title+' '+(t.description||'')).toLowerCase().includes(search.toLowerCase()))&&<p>{L.noResults}</p>}
+    {!library.some(matches)&&<p>{L.noResults}</p>}
   </>;
   if(tab===L.paper)return <>
     {library.find(t=>t.id===o.ids[0])?.mode&&<Appearance {...{o,change,inherit}}/>}
@@ -113,13 +120,20 @@ function Studio({source,close,initial}){
   };
   useLayoutEffect(()=>{const el=dialog.current;el.showModal();return ()=>el.close();},[]);
   useEffect(()=>{
-    const timer=setTimeout(()=>{
+    let cancelled=false;
+    const timer=setTimeout(async()=>{
       try{
         if(ctx.error)throw Error(ctx.error);
         if(['top','right','bottom','left','font','percent','wide','tall'].some(k=>o[k]==='')||o.font<7||o.percent<50||o.wide<1||o.tall<1)throw Error('Enter a value within the print setting limits.');
+        if(o.ids.some(id=>id.startsWith('trend-'))&&source.loadHistory&&!ctx.revisions){
+          const history=await source.loadHistory();
+          if(cancelled)return;
+          Object.assign(ctx,history);
+        }
+        if(o.ids.some(id=>id.startsWith('risk-'))&&source.riskFor&&!ctx.risk&&(!ctx.cards?.length||ctx.project===ctx.cards[0]?.project))ctx.risk=source.riskFor();
         const result=renderStudio(frame.current.contentDocument,ctx,o);assign(result);go(0);fail('');
-      }catch(e){assign([]);fail(e.message||L.error);}finally{wait(false);}
-    },110);return ()=>clearTimeout(timer);
+      }catch(e){if(!cancelled){assign([]);fail(e.message||L.error);}}finally{if(!cancelled)wait(false);}
+    },110);return ()=>{cancelled=true;clearTimeout(timer);};
   },[ctx,o]);
   useLayoutEffect(()=>{
     if(!pages.length)return;
@@ -152,5 +166,5 @@ function Studio({source,close,initial}){
 }
 export default function PrintStudio({source,initial,testId='open-print-studio'}){
   const [active,open]=useState(null);
-  return <><button type="button" className="smw-btn sm ps-launch" data-testid={testId} onClick={()=>{try{open(typeof source==='function'?source():source);}catch{open({});}}}>{L.title}</button>{active&&<Studio source={active} initial={initial} close={()=>open(null)}/>}</>;
+  return <><button type="button" className="smw-btn sm ps-launch" data-testid={testId} onClick={()=>{try{open(printSources(typeof source==='function'?source():source));}catch{open({});}}}>{L.title}</button>{active&&<Studio source={active} initial={initial} close={()=>open(null)}/>}</>;
 }
