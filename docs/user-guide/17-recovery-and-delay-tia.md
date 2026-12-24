@@ -1,35 +1,27 @@
 # Recovery and Delay Analysis (TIA)
 
-## Goal
+## Goal: Can we recover time, and what if delivery slips?
 
-Test schedule recovery options (crashing, fast-tracking, extended calendars, crew levelling) in a safe sandbox without mutating your live schedule, and run Time Impact Analysis (TIA) to quantify the exact critical-path delay of a Change Order or Delay Event.
+At the 12 June review, pump handover is forecast for **30 June** against a **26 June** commitment. The crew proposes overtime. The supplier also warns that delivery could take two extra days. Test these questions separately against the same weekly update so you can explain each result.
 
 <img src="images/guide-08-recovery-and-delay-tia.webp" alt="What-If Recovery & Delay Impact (F219) showing Recovery Lab and Delay Impact (TIA) tabs with Discard and Apply to Schedule">
 
-## Step-by-step
+## Test one day of overtime
 
-### Part A — Fast Schedule Recovery (`F219 Recovery Lab`)
+1. In **F219 → Recovery Lab**, select pump installation as the **Target Activity**. This example assumes installation is still ahead and takes more than one day.
+2. Set **Crash days** to 1 and enable **Crash Duration** only. Compare **Current Finish** with **What-If Finish**. Check **Crew Peak** and **Est. Cost Delta** against available labour and actual overtime rates.
+3. Record the result and choose **Discard** before testing the supplier warning. **Apply to Schedule** changes the working plan. Use it only for an agreed change.
 
-1. Open **`What-If Recovery & Delay Impact (F219)`** via **`Ctrl+K` → `F219`** (or **`Workflows ▾` → What-If Recovery** in Simple Mode).
-2. Stay on the **`Recovery Lab`** tab. All changes run inside an isolated Rust/WASM CPM sandbox — your real schedule stays untouched until you apply.
-3. Toggle any combination of the four recovery levers and watch the live finish-date delta and cost impact update immediately:
-   - **Crash critical activities:** shorten remaining durations on selected critical tasks (with crash-cost impact).
-   - **Fast-track logic:** overlap sequential critical activities (`FS` → `SS` with lead/lag).
-   - **Calendar shift:** move critical tasks to a 6-day (`Mon-Sat 10 h`) or `24 h x 7` calendar.
-   - **Level crew:** run resource levelling to eliminate crew overloads while minimising finish slip.
-4. Click **`Apply to Schedule`** to commit the winning recovery scenario (with full Undo support), or click **`Discard`** to throw away the sandbox test.
+A shorter installation may leave the project finish unchanged if another chain of work finishes later. Do not promise an earlier pump handover from the project finish alone.
 
-### Part B — Delay Impact / Time Impact Analysis (`F219` & `F113`)
+## Test the delivery warning
 
-1. Inside **`F219`**, switch to the **`Delay Impact (TIA)`** tab for a quick Change Order / Variation Order impact check:
-   - Name the delay event (e.g., `VO-04 Late Equipment Delivery`), set its duration and impacted successor activity, and measure the exact unimpacted vs impacted milestone variance.
-2. For formal forensic EOT claims (SCL Protocol / AACE 29R-03 windows analysis), open **`TIA wizard (F113)`** (`Ctrl+K` → `F113` or **`Menus → Comparison → TIA wizard`**):
-   - Click **`Build or edit a fragnet`** to insert the multi-activity delay fragnet and tie it into the contemporaneous schedule before the delay occurred.
-   - Click **`Run TIA`** to compute impacted dates, critical-path shift, and net Extension of Time (EOT) per milestone.
-3. Use **`F112 As-planned vs as-built`** to compare planned, impacted, and actual windows side by side.
+In **Delay Impact (TIA)**, enter event **DEL-01**, description **Late pump delivery**, duration **2** days. Select only pump installation under **Impacted Activities**. Choose **FS** (finish-to-start) and zero lag: installation must wait for the event to finish.
+
+Compare **Pre-Event** and **Post-Event** for pump handover in the milestone table, then check **Project Finish Impact** separately. If handover moves from 30 June to 2 July, the event adds two calendar days in this scenario. The four days already forecast late are not part of that impact.
+
+Use **Copy for Excel** to retain the comparison. Leave **Keep Event in Schedule** alone while delivery is unconfirmed. This test models a dependency; it does not establish responsibility or entitlement to an extension of time.
 
 ## Common problems
 
-- **My delay event shows 0 days of project finish impact.** The delayed activity has enough Total Float to absorb the delay without pushing the contract completion milestone. Check the impacted activity's **Total Float** before and after running TIA.
-- **I want to compare multiple recovery scenarios side by side.** Open **`F80 Scenarios`** or **`F153 Scenario compare`** to keep several what-if variants saved at once.
-- **I applied a recovery scenario and want to revert it.** Press **`Ctrl+Z`** (Undo) or restore your pre-recovery snapshot from **`F05 Storage, Save-as`**.
+**The project finish does not move.** Check the pump handover row first. Another work package may drive project completion even if pump installation slips. Confirm the event is linked to installation, not to an unrelated task.

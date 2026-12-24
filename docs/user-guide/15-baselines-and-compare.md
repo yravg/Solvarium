@@ -1,27 +1,23 @@
 # Set and Compare Baselines
 
-## Goal
+## Goal: Which date did we agree to meet?
 
-Freeze an approved Baseline snapshot (Initial, Current, Primary, Secondary, or Tertiary), assign it for Gantt variance bars and Earned Value (EVM), and run a full diff against a baseline or previous schedule version.
+In this example, the approved plan calls for pump handover on **26 June**. The crew must finish the foundation, install the pump and run a test before handover. At the 12 June review, the planner needs two comparisons: how far the forecast has moved since 5 June, and how far it now sits from the approved date.
 
 <img src="images/guide-06-baselines-and-compare.webp" alt="Baselines Manager (F209) with Add Baseline, Convert Project, Assign, and Update Baseline Diff controls">
 
-## Step-by-step
+## Check the reference before entering progress
 
-1. Open **`Baselines Manager (F209)`** via **`Menus → Project → Baselines Manager`** or **`Ctrl+K` → `F209`** (in Simple Mode, click **`Baseline ▾`** in the toolbar).
-2. On the **`Maintain & Assign`** tab:
-   - Enter a **Baseline name** (for example, `BL-00 Contract Baseline`) and pick the **Baseline type** (e.g., `Initial Planning`, `Customer Sign-Off`, `Current`).
-   - Click **`+ Add Baseline`** to snapshot the current schedule as a baseline, or click **`Convert Project`** to attach another open project as a baseline.
-   - Assign your baseline to **Project Baseline**, **Primary**, **Secondary**, or **Tertiary** slots, and choose the **EVM baseline target**.
-3. To update an existing baseline with selective changes from the current schedule (for example, approved Variation Orders only), click **`Update Baseline...`** and review the **`Update Baseline Diff`** tab before committing.
-4. To restore a baseline into a standalone editable project, select it and click **`Restore`**. You can also export a baseline directly via **`Export .slv`**, **`Export XER`**, **`Export XML`**, or **`Export JSON`**.
-5. To inspect every added, deleted, and changed activity, relationship, date, cost, or resource between your current schedule and the baseline, open **`Comparison (F36)`** (`Menus → Comparison → Baseline` or **`Ctrl+K` → `F36`**):
-   - Choose **`Baseline`**, **`Another project`**, or **`Previous version`**.
-   - Filter by **`All`**, **`Added`**, **`Deleted`**, or **`Changed`**, or toggle categories (`Activities`, `Relationships`, `Calendars`, `Inputs`, `Outputs`, `Costs`, `Materials`).
-   - Click **`Keep result`** to store the variance snapshot, or **`Re-create variance trends`** to plot finish-date slippage over time.
+1. Open **Baselines Manager (F209)**. If the approved plan already exists, check its name and the **Project Baseline** assignment. Do not replace it with last week's forecast.
+2. If you are setting up the reference for the first time, open the approved schedule and verify the handover date. Enter a name such as **BL-00 Pump installation** and choose **+ Add Baseline**. This copies the current schedule. If you only have the latest update, obtain the approved version first.
+3. Check that **Project Baseline** points to BL-00. Keep a separate record of the 5 June forecast. For this example, it showed handover on 29 June.
+
+## Compare after the weekly update
+
+In **Comparison (F36)**, choose **Baseline** and select the project slot if several are available. Use **Changed** to review the foundation, installation and handover dates. If a row is missing, check **All** and the fields selected for comparison before concluding that nothing moved.
+
+Suppose the new forecast is **30 June**. That is **four calendar days late** against 26 June, but only **one calendar day later this week** against 29 June. Report both figures. Updating BL-00 to match the forecast would hide the original commitment.
 
 ## Common problems
 
-- **Baseline bars are not visible on the Gantt chart.** Ensure a baseline is assigned to the **Primary** slot in **`F209 Baselines Manager`**, then enable baseline bar display in the Gantt view options.
-- **I accidentally overwrote my working schedule when testing.** Baselines are immutable snapshots; click **`Restore`** in **`F209`** to recover the baseline as a separate project, or use **`F05 Storage, Save-as`** to roll back to an earlier version.
-- **Comparison (`F36`) shows zero differences right after creating a baseline.** That is expected — the baseline matches the current schedule until you edit durations, logic, or progress and press **`F9`**.
+**The variance is zero after a delay.** Check whether the comparison uses the current forecast as its reference. Select the agreed BL-00 snapshot and verify its handover date is 26 June.

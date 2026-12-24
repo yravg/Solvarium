@@ -1,27 +1,25 @@
 # Solvarium User Guide
 
-Welcome to **Solvarium** — a fast, local-first enterprise project scheduling and project controls workbench powered by **Rust + WebAssembly** and running right in your browser.
+Use Solvarium to check a contractor’s schedule, explain a slipping finish date and prepare the next site meeting. Start with a demo if you don’t have a file ready.
 
-No Docker, no Node.js, no Rust toolchain, and no cloud account are required to use Solvarium.
+## What do you need to decide?
 
-```mermaid
-flowchart LR
-    A["1. Start Solvarium<br/>(/demo or 1-click installer)"] --> B["2. Open a Project<br/>(Clean-room Demo or Import)"]
-    B --> C["3. Pick Your Mode<br/>(Simple · Modern · Classic P6)"]
-    C --> D["4. Schedule & Level<br/>(F9 CPM · SolvaLevel · SolvaOpt)"]
-    D --> E["5. Check Quality & Risk<br/>(DCMA 14 · Monte Carlo · TIA)"]
-    E --> F["6. Export Anywhere<br/>(.slv · .xer · .sprj · .xlsx · PDF)"]
-```
+- **Is Solvarium a fit for our team?** [Run a handover review on a sample project](08-evaluate-solvarium.md) or [open the browser demo](https://solvarium.yraveragehub.io/demo).
+- **Can we use the file we received?** [Check supported formats](03-formats-slv-p6-spider-msp.md), then [verify the import](12-import-schedules.md).
+- **What changed this week?** [Compare the baseline](15-baselines-and-compare.md), [update progress](16-weekly-progress-lookahead.md) and [prepare a report](18-reports-and-export.md).
+- **Can we recover the delay?** [Trace the critical path](14-schedule-f9-critical-path.md) and [test a recovery plan](17-recovery-and-delay-tia.md).
+- **Where will project data go?** [Review privacy and storage](06-faq.md) before choosing [how to run Solvarium](01-install-and-start.md).
 
 ## Chapters
 
 1. **[Install & Start](01-install-and-start.md)** — Try instantly at `/demo`, install on Windows 10/11 (`Solvarium-Setup.exe`, portable ZIP, or PowerShell), macOS (`Solvarium-Mac.dmg`), Linux (`install.sh`), or optional Docker.
 2. **[First Project & Workspace Modes](02-first-project-and-modes.md)** — Launch built-in clean-room demos (*Riverside Depot*, *Solvarium Bridge #5*) and switch between **Simple Mode**, **Modern**, and **Classic P6**.
-3. **[File Formats: `.slv`, P6, Spider & MS Project](03-formats-slv-p6-spider-msp.md)** — Import and export `.slv`, Primavera P6 `.xer` / XML, Spider Project `.sprj`, MS Project XML, and Excel workbooks without losing source fidelity.
+3. **[File Formats: `.slv`, P6, Spider & MS Project](03-formats-slv-p6-spider-msp.md)** — Check what transfers between Solvarium, Primavera P6, Spider Project, MS Project and Excel.
 4. **[Scheduling, Leveling, Baselines & Analysis](04-scheduling-leveling-analysis.md)** — Run F9 CPM, level resources with SolvaLevel & SolvaOpt, manage Baselines (`F209`), check DCMA 14-point health (`F85`), run Monte Carlo risk (`F66`), and perform forensic TIA.
-5. **[Benchmarks, CLI & Automation](05-benchmarks-and-cli.md)** — Run live `1k` / `10k` / `35k` schedule benchmarks (`F212`) and automate workflows with 156 `solv.*` CLI/MCP tools (`F173`).
+5. **[Benchmarks, CLI & Automation](05-benchmarks-and-cli.md)** — Run live `1k` / `10k` / `35k` schedule benchmarks (`F212`) and automate workflows with `solv.*` CLI/MCP tools (`F173`).
 6. **[FAQ & Privacy](06-faq.md)** — How the browser-launcher works, where your data lives, licensing (Apache-2.0 + `LICENSE-BRAND.md`), and clean-room demo boundaries.
 7. **[Solver Plugins & Python Benchmarks](07-solver-plugins-python-benchmarks.md)** — Inject custom Python, HTTP, or Browser JS/WASM solvers (`solvarium.solver.v1`), verify feasibility with Solvarium's Rust verifier, and benchmark head-to-head in `F212`.
+8. **[Evaluate Solvarium](08-evaluate-solvarium.md)**: Take a two-day delay from the Gantt chart to a handover decision.
 
 ## Planner Task Guides (Step-by-Step)
 

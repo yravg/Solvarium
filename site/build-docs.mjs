@@ -8,6 +8,7 @@
 import { mkdirSync, readFileSync, writeFileSync, copyFileSync, readdirSync, existsSync, rmSync } from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { checkDocs } from './check-docs.mjs';
 import { SECONDARY_SCREEN_GUIDES } from '../app/src/help/plannerGuidesMap.js';
 
 const HERE = path.dirname(fileURLToPath(import.meta.url));
@@ -24,22 +25,24 @@ const OUT_DIR = outIdx >= 0 && args[outIdx + 1]
   : path.join(HERE, 'docs-dist');
 
 const CHAPTERS = [
-  { md: 'README.md', slug: 'index.html', navTitle: 'Overview', short: 'Start here' },
+  { md: 'README.md', slug: 'index.html', navTitle: 'Overview', short: 'Choose a planning task' },
+  { md: '08-evaluate-solvarium.md', slug: '08-evaluate-solvarium.html', navTitle: 'Evaluate Solvarium', short: 'Try a handover review with demo data' },
   { md: '01-install-and-start.md', slug: '01-install-and-start.html', navTitle: '1. Install & Start', short: 'Windows, Mac, Linux, /demo' },
   { md: '02-first-project-and-modes.md', slug: '02-first-project-and-modes.html', navTitle: '2. First Project & Modes', short: 'Simple, Modern, Classic P6' },
   { md: '03-formats-slv-p6-spider-msp.md', slug: '03-formats-slv-p6-spider-msp.html', navTitle: '3. File Formats', short: '.slv, XER, Spider, MSP, Excel' },
   { md: '04-scheduling-leveling-analysis.md', slug: '04-scheduling-leveling-analysis.html', navTitle: '4. Scheduling & Analysis', short: 'F9 CPM, Leveling, DCMA, Risk' },
-  { md: '05-benchmarks-and-cli.md', slug: '05-benchmarks-and-cli.html', navTitle: '5. Benchmarks & CLI', short: 'F212 ScaleArena, 156 solv.* tools' },
-  { md: '06-faq.md', slug: '06-faq.html', navTitle: '6. FAQ & Privacy', short: 'Offline-first, licensing, demos' },
+  { md: '05-benchmarks-and-cli.md', slug: '05-benchmarks-and-cli.html', navTitle: '5. Benchmarks & CLI', short: 'F212 ScaleArena, CLI and MCP tools' },
+  { md: '06-faq.md', slug: '06-faq.html', navTitle: '6. FAQ & Privacy', short: 'Storage, AI, backups and licensing' },
+  { md: '07-solver-plugins-python-benchmarks.md', slug: '07-solver-plugins-python-benchmarks.html', navTitle: '7. Solver Plugins', short: 'Python, HTTP and browser benchmarks' },
   { md: '10-getting-started.md', slug: '10-getting-started.html', navTitle: 'Getting Started', short: 'Modes, menus, Ctrl+K, F-numbers', group: 'tasks' },
   { md: '11-open-demo-project.md', slug: '11-open-demo-project.html', navTitle: 'Open Demo Project', short: 'F11 Demos, Riverside Depot, MeuPredio', group: 'tasks' },
-  { md: '12-import-schedules.md', slug: '12-import-schedules.html', navTitle: 'Import Schedules', short: 'F16 XER, P6 XML, MSP, Spider .sprj', group: 'tasks' },
+  { md: '12-import-schedules.md', slug: '12-import-schedules.html', navTitle: 'Import Schedules', short: 'F16 import checks and P6 trial', group: 'tasks' },
   { md: '13-build-schedule-from-scratch.md', slug: '13-build-schedule-from-scratch.html', navTitle: 'Build from Scratch', short: 'F21 WBS, F01, F03 Calendars, F17', group: 'tasks' },
   { md: '14-schedule-f9-critical-path.md', slug: '14-schedule-f9-critical-path.html', navTitle: 'Schedule (F9) & Float', short: 'Critical path, F06 Drag, F53 Why?', group: 'tasks' },
   { md: '15-baselines-and-compare.md', slug: '15-baselines-and-compare.html', navTitle: 'Baselines & Compare', short: 'F209 Baselines Manager, F36 Diff', group: 'tasks' },
   { md: '16-weekly-progress-lookahead.md', slug: '16-weekly-progress-lookahead.html', navTitle: 'Progress & Look-Ahead', short: 'F218 Data Date, 2W/3W/6W Excel', group: 'tasks' },
   { md: '17-recovery-and-delay-tia.md', slug: '17-recovery-and-delay-tia.html', navTitle: 'Recovery & Delay (TIA)', short: 'F219 Recovery Lab, F113 TIA Wizard', group: 'tasks' },
-  { md: '18-reports-and-export.md', slug: '18-reports-and-export.html', navTitle: 'Reports & Export', short: 'F12 Export, F47 SolvaReport, S-Curve', group: 'tasks' },
+  { md: '18-reports-and-export.md', slug: '18-reports-and-export.html', navTitle: 'Reports & Export', short: 'F12 exports and F47 reports', group: 'tasks' },
   { md: '19-planner-glossary.md', slug: '19-planner-glossary.html', navTitle: 'Planner Glossary', short: 'P6 / MSP / Spider → F-Numbers', group: 'tasks' },
   ...SECONDARY_SCREEN_GUIDES.map((g) => ({
     md: g.file,
@@ -878,7 +881,7 @@ export function buildDocs(outDir = OUT_DIR) {
       title: ch.navTitle,
       section: ch.short,
       url,
-      text: md.replace(/[#`*_\[\]()]/g, ' ').slice(0, 1200),
+      text: md.replace(/[#`*_\[\]()]/g, ' '),
     });
     for (const h of headings) {
       searchIndex.push({
@@ -889,6 +892,7 @@ export function buildDocs(outDir = OUT_DIR) {
       });
     }
   }
+  checkDocs(GUIDE_DIR, outDir, CHAPTERS, searchIndex);
   writeFileSync(path.join(outDir, 'search-index.json'), JSON.stringify(searchIndex));
   return { pages: CHAPTERS.length, images: images.length + guideImages, outDir };
 }

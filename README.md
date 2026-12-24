@@ -2,9 +2,9 @@
 
 <h1 align="center">Solvarium</h1>
 
-<h3 align="center">Enterprise project scheduling, CPM &amp; resource leveling in your browser — powered by Rust + WebAssembly</h3>
+<h3 align="center">See what changed in the schedule and whether handover is still on track.</h3>
 
-<p align="center">Schedule, level, risk-test, and round-trip Primavera P6 (<code>.xer</code> / XML), Spider Project (<code>.sprj</code>), MS Project, Excel, and native <code>.slv</code> schedules locally on your own computer. Zero Docker, zero Node.js, zero Rust, and zero account required.</p>
+<p align="center">Open a project in your browser, trace the critical path, test a different crew plan and share a look-ahead with the site team. <a href="docs/user-guide/08-evaluate-solvarium.md">Try a two-day delay on a demo project</a> before using a client schedule.</p>
 
 <p align="center">
   <a href="https://solvarium.yraveragehub.io/demo"><img src="https://img.shields.io/badge/Try_in_Browser-0EA5A4?style=for-the-badge&logo=googlechrome&logoColor=white" height="36" alt="Try in Browser"></a>
@@ -47,43 +47,45 @@
 
 ### Built for planners: Classic P6, Modern & Simple Mode
 
-Switch freely between **Classic P6 Mode** (familiar P6 ribbon, bottom Activity Details panes, Trace Logic, Usage Profile/Spreadsheet, `F9` schedule), **Modern Mode** (dockable/floating permanent windows `F01`–`F214` with favourites and deep links), and **Simple Mode** (clean Pipeline `F207` and Now vs Levelled `F208` views for managers and owners) — all over the exact same schedule.
+Use **Classic P6** to trace logic and inspect activity details, **Modern** to dock related views side by side, or **Simple** to show a manager how resource limits affect the finish. Switching views keeps the same schedule.
 
 <p align="center"><img src="docs/brand/readme/modes-p6-modern-simple.webp" width="880" alt="Solvarium workspace modes for planners and project managers"></p>
 
-### Universal `.slv` format + lossless P6, Spider & MS Project interchange
+### Check a contractor’s file before you issue an update
 
-Import and export Primavera P6 (`.xer`, P6 XML), Spider Project (`.sprj`, JSON, TSV), Microsoft Project (XML, `.mpp`), Excel Gantt workbooks (`.xlsx`, `.xlsm`), and Solvarium's native 10-domain `.slv` (`SLV1`) format. Untouched source tables are preserved inside a lossless `SourceEnvelope`, with Conflict Policy controls and one-click Undo Last Import.
+Keep the original schedule and save a working copy in Solvarium’s native `.slv` format. Review [format support](docs/user-guide/03-formats-slv-p6-spider-msp.md) for P6, Spider Project, Microsoft Project and Excel. Preserving source records does not guarantee that every field or calculated date will match after conversion.
 
 <p align="center"><img src="docs/brand/readme/formats-import-export.webp" width="880" alt="Solvarium Projects gallery, clean-room demos, and multi-format import/export"></p>
 
-### Minute-level Rust + WebAssembly speed (`1k` / `10k` / `35k` benchmarks)
+### How fast will your team get an answer?
 
-Every CPM forward/backward pass, Critical Path Drag calculation, **SolvaLevel (AIRL)** leveling run, and **SolvaOpt** RCPSP optimization runs natively in compiled Rust WebAssembly inside your browser. Open **Benchmark (`F212`)** to measure `1k`, `10k`, and `35k` activity schedules and 6-format interchange live on your own machine.
+Open **Benchmark (F212)** to test schedules with 1,000, 10,000 and 35,000 activities on your own hardware. Compare calculation and resource levelling times separately. Then repeat with a representative project: a dense network of dependencies can behave differently from a demo with the same activity count.
 
 <p align="center"><img src="docs/brand/readme/benchmark-f212.webp" width="880" alt="Solvarium F212 Benchmark tab showing live Rust WebAssembly schedule timings"></p>
 
 ### DCMA 14-point health, Monte Carlo risk & forensic delay analysis
 
-Audit schedule quality in one click with **SolvaHealth (`F85`)** (full DCMA 14-point checks with drill-down and DOCX export), quantify completion uncertainty with **SolvaRisk (`F66`)** (Monte Carlo duration/cost simulation), and compare period updates with forensic Time Impact Analysis (TIA) and Baselines Manager (`F209`).
+Use **SolvaHealth (F85)** to investigate missing logic before relying on a forecast. Run a Monte Carlo simulation in **SolvaRisk (F66)** to see how uncertainty affects completion. For the weekly review, [compare the approved date with the current forecast](docs/user-guide/15-baselines-and-compare.md) and [test a possible delay separately](docs/user-guide/17-recovery-and-delay-tia.md).
 
 <p align="center"><img src="docs/brand/readme/analysis-dcma-montecarlo.webp" width="880" alt="Solvarium DCMA 14-point schedule health analysis"></p>
 
-### How it runs locally (Zero Docker, 100% private)
+### How the local launcher works
+
+The hosted demo uses a different setup. [Review data storage and optional connections](docs/user-guide/06-faq.md) before using confidential files.
 
 ```mermaid
 flowchart LR
-    U["You double-click Solvarium<br/>(or open /demo)"] --> L["Native Rust Launcher<br/>127.0.0.1:33033"]
+    U["You double-click the local launcher"] --> L["Native Rust Launcher<br/>127.0.0.1:33033"]
     L --> B["Your Browser<br/>React UI + Rust WASM Engine"]
-    B --> I["Import / Export<br/>.slv · .xer · .sprj · XML · .xlsx"]
-    B --> D["Local User Data<br/>Never leaves your PC"]
+    B --> I["Import / Export<br/>.slv · .xer · Spider tables · XML · .xlsx"]
+    B --> D["Local User Data<br/>Local project storage"]
 ```
 
 <table>
 <tr>
 <td align="center" width="25%"><h3>Zero Docker</h3>Native Rust binary + WASM, no runtime to install</td>
-<td align="center" width="25%"><h3>100% Local</h3>Your schedules stay on your own computer</td>
-<td align="center" width="25%"><h3>156 Tools</h3><code>solv.*</code> CLI &amp; MCP bridge across 18 domains</td>
+<td align="center" width="25%"><h3>Local option</h3>Run the launcher on your computer</td>
+<td align="center" width="25%"><h3>Automation</h3><code>solv.*</code> CLI &amp; MCP bridge across 18 domains</td>
 <td align="center" width="25%"><h3>Apache-2.0</h3>Free and open-source scheduling engine</td>
 </tr>
 </table>
@@ -148,10 +150,12 @@ Read the full step-by-step **[Solvarium User Guide](docs/user-guide/README.md)**
 
 1. [Install & Start](docs/user-guide/01-install-and-start.md) — `/demo`, Windows 10/11, macOS, Linux, and optional Docker
 2. [First Project & Workspace Modes](docs/user-guide/02-first-project-and-modes.md) — Built-in clean-room demos, Simple Mode, Modern, and Classic P6
-3. [File Formats: `.slv`, P6, Spider & MS Project](docs/user-guide/03-formats-slv-p6-spider-msp.md) — Lossless interchange and conflict policy
+3. [File Formats: `.slv`, P6, Spider & MS Project](docs/user-guide/03-formats-slv-p6-spider-msp.md) — Format limits and exchange checks
 4. [Scheduling, Leveling, Baselines & Analysis](docs/user-guide/04-scheduling-leveling-analysis.md) — F9 CPM, SolvaLevel/SolvaOpt, Baselines, DCMA 14, Monte Carlo, TIA
-5. [Benchmarks, CLI & Automation](docs/user-guide/05-benchmarks-and-cli.md) — F212 live benchmarks and 156 `solv.*` CLI/MCP tools
-6. [FAQ & Privacy](docs/user-guide/06-faq.md) — Local-first storage, SmartScreen/Gatekeeper notes, licensing, and clean-room demos
+5. [Benchmarks, CLI & Automation](docs/user-guide/05-benchmarks-and-cli.md) — F212 live benchmarks and `solv.*` CLI/MCP tools
+6. [FAQ & Privacy](docs/user-guide/06-faq.md): storage, backups and optional connections
+7. [Solver plugins](docs/user-guide/07-solver-plugins-python-benchmarks.md): compare your solver with the built-in engine
+8. [Evaluate Solvarium](docs/user-guide/08-evaluate-solvarium.md): a planner, site lead and IT reviewer’s pilot checklist
 
 ---
 
@@ -159,13 +163,13 @@ Read the full step-by-step **[Solvarium User Guide](docs/user-guide/README.md)**
 
 | Area | Details |
 |---|---|
-| **Universal Native Format** | `.slv` (`SLV1` Spider-superset 10-domain model with lossless `SourceEnvelope` preservation) |
-| **Primavera P6** | Lossless `.xer` and P6 XML import/export, minute-level P6 CPM & leveling, Baselines Manager (`F209`), Curves & Financial Periods (`F210`), Global Change (`F211`), Enterprise Shared Dictionaries (`F213`), EPS & Multi-Project Workspace (`F214`), Classic P6 & Modern UI modes |
-| **Spider Project** | `.sprj` binary layout parser/writer, Spider JSON & relational TSV import/export, resource-constrained scheduling (RSC), crews/skills/materials/cost centers |
-| **MS Project & Interchange** | MS Project XML/MPP import, Excel Gantt workbooks (`.xlsx` / `.xlsm`), Milestonium (`.yrm`), JSON, and CSV |
+| **Universal Native Format** | `.slv` (`SLV1` model with a `SourceEnvelope` for retained source records) |
+| **Primavera P6** | `.xer` and P6 XML import/export, minute-level P6 CPM & leveling, Baselines Manager (`F209`), Curves & Financial Periods (`F210`), Global Change (`F211`), Enterprise Shared Dictionaries (`F213`), EPS & Multi-Project Workspace (`F214`), Classic P6 & Modern UI modes |
+| **Spider Project** | `.sprj` reader, Spider JSON & relational TSV import/export, resource-constrained scheduling (RSC), crews/skills/materials/cost centers |
+| **MS Project & Interchange** | MS Project XML, Excel Gantt workbooks (`.xlsx` / `.xlsm`), Milestonium (`.yrm`), JSON, and CSV |
 | **Scheduling & Optimization** | CPM (FS/SS/FF/SF + lags + multi-calendar), Critical Path Drag, **SolvaLevel** (AIRL), **SolvaOpt** (metaheuristic RCPSP), and `1k`/`10k`/`35k` activity benchmarks (`F212`) |
 | **Risk, Health & Forensics** | Monte Carlo duration/cost simulation (`F66`), DCMA 14-point schedule quality checks (`F85`), forensic period diff & Time Impact Analysis (TIA), Earned Value Analysis (EVA) |
-| **Automation & Desktop** | 156 `solv.*` CLI/MCP bridge tools (`F173`), local-first Projects workspace, zero-Docker native Rust server (`solvarium-server`), and Tauri 2 desktop shell (`solvarium-desktop`) |
+| **Automation & Desktop** | `solv.*` CLI/MCP bridge tools (`F173`), local-first Projects workspace, zero-Docker native Rust server (`solvarium-server`), and Tauri 2 desktop shell (`solvarium-desktop`) |
 
 ---
 
