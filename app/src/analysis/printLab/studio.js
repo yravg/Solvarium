@@ -23,7 +23,7 @@ export const layouts=[
   ['lookahead','Three-week look-ahead','both',['id','name','status','start','finish','pct']],
 ].map(([id,title,mode,columns])=>({id,title,mode,columns}));
 export const groups=[['Schedule',layouts],['Deep analysis',deepTemplates],['General & dashboards',generalTemplates],
-  ['Acumen Fuse style',fuseTemplates],['Acumen Risk style',riskTemplates],['PlanLab AI style',planlabTemplates],['Dashboard V2',visualTemplates],['Update trends',trendTemplates]];
+  ['Quality checks',fuseTemplates],['Risk analysis',riskTemplates],['Decision analysis',planlabTemplates],['Dashboard V2',visualTemplates],['Update trends',trendTemplates]];
 export const library=groups.flatMap(([group,items])=>items.map(item=>({...item,group})));
 export const defaults={skin:'classic',theme:'p6-default',paper:'A3',orientation:'landscape',top:10,right:10,bottom:10,left:10,wide:1,scaling:'percent',percent:100,tall:4,from:'',to:'',scale:'auto',font:9,grid:true,group:'wbs',breakGroup:false,baseline:true,progress:true,links:false,critical:true,labels:false,dataLine:true,filter:'all',query:'',sort:'source',columns:standard,widths:{},title:'',revision:'',checked:'',approved:'',header:'{project}',footer:'{version}',logo:'',headerOn:'all',footerOn:'all',ids:['combined'],scenario:0};
 export const escapeText=v=>String(v??'').replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;').replaceAll('"','&quot;');

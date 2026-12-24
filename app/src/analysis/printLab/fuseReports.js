@@ -93,15 +93,15 @@ const report = (id, title, description, names, build) => ({
 });
 
 export const fuseTemplates = [
-  report('quality', 'Fuse schedule quality', 'Nine library checks and activities with overlapping exceptions.', all,
+  report('quality', 'Schedule quality', 'Nine library checks and activities with overlapping exceptions.', all,
     ({ rows, score, flags, count }) => ({
-      metrics: [['Activities', rows.length], ['Fuse score', pct(score)], ['Flagged', flags.size], ['Critical', count(critical)]],
+      metrics: [['Activities', rows.length], ['Quality score', pct(score)], ['Flagged', flags.size], ['Critical', count(critical)]],
       note: 'Score is the share of records clear of weighted checks. Criticality and link density are informational. Detail flags durations above 10% of the project date span.',
       sections: [table('Most checks triggered (up to 15)', ['ID', 'Activity', 'Checks', 'Findings'], rows.filter(r => flags.has(r.id))
         .sort((a, b) => flags.get(b.id).length - flags.get(a.id).length).slice(0, 15)
         .map(r => [r.id, r.name, flags.get(r.id).length, flags.get(r.id).join(', ')]))],
     })),
-  report('logic', 'Fuse logic continuity', 'Open ends, network density and converging handoffs.', [missing, density, merge],
+  report('logic', 'Logic continuity', 'Open ends, network density and converging handoffs.', [missing, density, merge],
     ({ rows, flags, count }) => ({
       metrics: [['Missing logic', count(missing)], ['Links per activity', fuseFormat('{0:F2}', count(density))], ['Merge hotspots', count(merge)]],
       note: 'Check the intended start and finish before adding links. A merge hotspot has more than two predecessors.',
@@ -110,17 +110,17 @@ export const fuseTemplates = [
         [!r.preds.length && 'No predecessor', !r.numberofsuccessors && 'No successor', r.preds.length > 2 && 'Merge'].filter(Boolean).join('; '),
       ]))],
     })),
-  report('offsets', 'Fuse leads and lags', 'Trace positive and negative offsets to individual predecessor links.', [leads, lags],
+  report('offsets', 'Leads and lags', 'Trace positive and negative offsets to individual predecessor links.', [leads, lags],
     ({ rows, flags, count }) => {
       const links = rows.filter(r => flags.has(r.id)).flatMap(r => r.preds.filter(p => p.lag > 0 || p.lag < 0)
         .map(p => [p.id, r.id, r.name, text(p.type) || 'FS', p.lag > 0 ? `+${p.lag}` : String(p.lag), p.lag < 0 ? 'Overlap' : 'Wait']));
       return {
         metrics: [['With leads', count(leads)], ['With lags', count(lags)], ['Affected activities', flags.size], ['Offset links', links.length]],
-        note: 'Fuse counts successors once per check. A successor can carry both a lead and a lag. The register lists each link.',
+        note: 'Each check counts a successor only once. A successor can carry both a lead and a lag. The register lists each link.',
         sections: [table('Offset register', ['From', 'To', 'Successor', 'Type', 'Offset (d)', 'Review'], links)],
       };
     }),
-  report('pressure', 'Fuse date pressure', 'Hard dates, negative float and critical work still to deliver.', [hard, negative, critical],
+  report('pressure', 'Date pressure', 'Hard dates, negative float and critical work still to deliver.', [hard, negative, critical],
     ({ rows, ids, count }) => {
       const affected = ids(hard, negative, critical), urgent = ids(critical);
       return {
@@ -131,7 +131,7 @@ export const fuseTemplates = [
           .map(r => [r.id, r.name, r.activitystatus, r.totalfloat ?? 'N/A', urgent.has(r.id) ? 'Yes' : 'No', r.activityconstraint?.replace(/([a-z])([A-Z])/g, '$1 $2') || 'None']))],
       };
     }),
-  report('wbs', 'Fuse WBS review', 'Compare work packages and identify the most frequent issue in each.', all,
+  report('wbs', 'WBS review', 'Compare work packages and identify the most frequent issue in each.', all,
     ({ rows, flags, score }, data) => {
       const packages = fuseRibbons(rows, 'wbs').map(group => {
         const local = evaluate({ ...data, rows: group.rows }, all);
@@ -141,7 +141,7 @@ export const fuseTemplates = [
       return {
         metrics: [['Packages', packages.length], ['With findings', packages.filter(p => p[3]).length], ['Flagged activities', flags.size], ['Project score', pct(score)]],
         note: 'Each WBS ribbon retains cross-package ties. Scores count records clear of weighted checks. The checks below cover the whole schedule.',
-        sections: [table('Packages by flagged activity count', ['WBS', 'Activities', 'Fuse score', 'Flagged', 'Top finding'], packages)],
+        sections: [table('Packages by flagged activity count', ['WBS', 'Activities', 'Quality score', 'Flagged', 'Top finding'], packages)],
       };
     }),
 ];

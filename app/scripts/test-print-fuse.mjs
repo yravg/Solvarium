@@ -34,14 +34,14 @@ const project = buildEpciTiDemo(), cpm = solveCPM(project);
 assert.ok(cpm.ok);
 const demo = run(printContext({ project, cpm, startISO: '2026-01-05' }));
 assert.equal(demo.quality.checks.length, 9);
-assert.equal(demo.quality.metrics['Fuse score'], '62%');
+assert.equal(demo.quality.metrics['Quality score'], '62%');
 assert.equal(demo.quality.metrics.Flagged, 16);
 assert.equal(demo.logic.metrics['Links per activity'], '2.48');
 assert.equal(demo.offsets.metrics['With lags'], 11);
 assert.equal(demo.offsets.rows.length, 12);
 assert.equal(demo.pressure.metrics.Critical, 26);
 assert.equal(demo.wbs.rows.reduce((n, r) => n + r[1], 0), project.activities.length);
-assert.equal(demo.wbs.metrics['Project score'], demo.quality.metrics['Fuse score']);
+assert.equal(demo.wbs.metrics['Project score'], demo.quality.metrics['Quality score']);
 
 const rows = ['A', 'B', 'C', 'D', 'E'].map((id, i) => ({
   id, name: `Task ${id}`, start: `2026-01-0${i + 1}`, finish: `2026-02-0${i + 1}`,
@@ -60,13 +60,13 @@ assert.equal(sample.logic.metrics['Merge hotspots'], 1);
 assert.deepEqual(sample.offsets.metrics, { 'With leads': 1, 'With lags': 1, 'Affected activities': 1, 'Offset links': 3 });
 assert.deepEqual(sample.offsets.rows[0], ['A', 'D', 'Task D', 'SS', '-2', 'Overlap']);
 assert.deepEqual(sample.pressure.rows, [['D', 'Task D', 'Planned', -2, 'Yes', 'Mandatory Finish']]);
-assert.equal(sample.quality.metrics['Fuse score'], '40%');
+assert.equal(sample.quality.metrics['Quality score'], '40%');
 assert.deepEqual(sample.wbs.rows.map(r => r.slice(0, 4)), [['West', 2, '0%', 2], ['East', 3, '67%', 1]]);
 const empty = run({ rows: [] });
-assert.equal(empty.quality.metrics['Fuse score'], 'N/A');
+assert.equal(empty.quality.metrics['Quality score'], 'N/A');
 assert.equal(empty.wbs.rows.length, 0);
 const partial = run({ rows: [{ ...rows[1], start: '', tf: null }] });
-assert.equal(partial.quality.metrics['Fuse score'], 'N/A');
+assert.equal(partial.quality.metrics['Quality score'], 'N/A');
 assert.equal(partial.pressure.metrics['Negative float'], 'N/A');
 assert.equal(partial.logic.metrics['Missing logic'], 'N/A');
 console.log('PASS: 5 Fuse reports, solved EPCI demo, exceptions, WBS scores, missing inputs and immutability');

@@ -44,7 +44,7 @@ function delays(c) {
   });
   return pack({'Pending tasks':list.length,'Tested':trials.length,'Finish slips at +5 wd':trials.filter(r=>r[5]>0).length},
     `Lowest float first. Each delay is tested independently by shifting incoming ties or a start constraint. Columns show project finish movement in working days, not cumulative impact. The five-day cost change includes time, idle and penalty costs in ${scope(c)}; unpriced plans show no cost.`,
-    table('Decision sensitivity',['ID','Activity','Latest start','Float (wd)','+1 wd','+5 wd','+10 wd','Cost change at +5'],trials,limit?'No pending tasks to delay.':'Run individual decisions in PlanLab for schedules above 3,000 activities.'));
+    table('Decision sensitivity',['ID','Activity','Latest start','Float (wd)','+1 wd','+5 wd','+10 wd','Cost change at +5'],trials,limit?'No pending tasks to delay.':'Run one decision at a time for schedules above 3,000 activities.'));
 }
 function freshness(c) {
   const cut=c.project.dataDate;

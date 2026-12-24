@@ -281,7 +281,7 @@ export const FEATURES = [
   mi('data-residency', 'sec', 'SEC-005', 'Region choice and data residency (EU, UK, US)', 'Pilihan wilayah dan residensi data (UE, Inggris, AS)', 'L', 2, 'Regulated clients ask where the data lives; there is one deployment region.', 'Klien teregulasi bertanya di mana data berada; hanya ada satu wilayah penyebaran.'),
   mi('certifications', 'sec', 'SEC-009', 'ISO 27001, Cyber Essentials Plus and SOC 2 readiness', 'Kesiapan ISO 27001, Cyber Essentials Plus dan SOC 2', 'L', 2, 'Large buyers need a certificate before they sign; this is audit work more than code.', 'Pembeli besar butuh sertifikat sebelum menandatangani; ini kerja audit lebih dari kode.'),
   mi('uptime-sla', 'sec', 'NFR-006', 'Uptime SLA, monitor and status page', 'SLA waktu aktif, pemantau dan halaman status', 'M', 2, 'No availability promise or public status page backs the SaaS.', 'Tidak ada janji ketersediaan atau halaman status publik untuk SaaS.'),
-  ex('migration-playbook', 'sec', 'G10.2', 'P6 migration playbook, user manual and support route', 'Panduan migrasi P6, manual pengguna dan jalur dukungan', W('F220'), ['../docs/user-guide/12-import-schedules.md','src/help/plannerGuidesMap.js','src/workspace/features/F204.js']),
+  ex('migration-playbook', 'sec', 'G10.2', 'P6 migration playbook (XER/XML), user manual and support route', 'Panduan migrasi P6 (XER/XML), manual pengguna dan jalur dukungan', W('F220'), ['../docs/user-guide/12-import-schedules.md','src/help/plannerGuidesMap.js','src/workspace/features/F204.js']),
 ];
 
 const COUNT_KEYS = ['existing', 'partial', 'missing', 'added'];

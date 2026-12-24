@@ -324,7 +324,7 @@ export const scenarioLabels = {
   "echo": "Skedy · See comparison in the main pane",
   "running": "Running local comparison…",
   "compare": "Compare scenarios",
-  "source": "Source evidence · Spider",
+  "source": "Source evidence · Spider Project (.sprj)",
   "trends": "Native success probability trends",
   "open": "Open update",
   "date": "Data date",
