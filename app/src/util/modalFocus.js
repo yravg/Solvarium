@@ -41,6 +41,13 @@ export function installModalFocus(doc = typeof document !== 'undefined' ? docume
     if (!first && !d.hasAttribute('tabindex')) d.tabIndex = -1;
     (first || d).focus({ preventScroll: true });
   };
+  const onFocusOut = (e) => {
+    if (!topModal()?.contains(e.target)) return;
+    queueMicrotask(() => {
+      const top = topModal();
+      if (top && !top.contains(doc.activeElement)) focusIn(top);
+    });
+  };
   const added = (d) => {
     if (open.has(d)) return;
     open.add(d);
@@ -77,9 +84,10 @@ export function installModalFocus(doc = typeof document !== 'undefined' ? docume
   };
   mo.observe(doc.body, { childList: true, subtree: true, attributes: true, attributeFilter: ['role', 'aria-modal'] });
   doc.querySelectorAll(DIALOG).forEach(added);
+  doc.addEventListener('focusout', onFocusOut, true);
   doc.addEventListener('focusin', onFocusIn, true);
   doc.addEventListener('keydown', onKey, true);
-  const off = () => { mo.disconnect(); doc.removeEventListener('focusin', onFocusIn, true); doc.removeEventListener('keydown', onKey, true); delete doc.__modalFocus; };
+  const off = () => { mo.disconnect(); doc.removeEventListener('focusout', onFocusOut, true); doc.removeEventListener('focusin', onFocusIn, true); doc.removeEventListener('keydown', onKey, true); delete doc.__modalFocus; };
   doc.__modalFocus = { off, open };
   return off;
 }

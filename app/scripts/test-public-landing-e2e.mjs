@@ -297,7 +297,10 @@ async function run() {
         // P1: trusted click on a DIFFERENT demo (SP-ROAD-1) under returning multi-session storage opens cleanly
         await page.locator('[data-testid="home-demo-row-demo-spider-1"] button').click();
         await page.waitForFunction(() => location.hash.includes('p=SP-ROAD-1'), { timeout: 25000 });
-        ok(true, 'P1: trusted click on SP-ROAD-1 under returning storage opens cleanly', await page.evaluate(() => location.hash));
+        const bridgeRows = page.locator('[data-testid="gantt-scroll"] [data-gt-table][data-aid]');
+        const bridgeBars = page.locator('[data-testid^="gt-bar-"]:visible');
+        await bridgeBars.first().waitFor({ timeout: 15000 });
+        ok(await bridgeRows.count() > 0 && await bridgeBars.count() > 0 && !await page.getByTestId('gantt-empty').count(), 'P1: SP-ROAD-1 renders activities and bars under returning storage', await page.evaluate(() => location.hash));
 
         // P1: revisit #2 -> trusted click on DEMO-RIV again after pressing F9 on blank draft still opens cleanly
         await page.goto(base + '/demo', { waitUntil: 'networkidle' });

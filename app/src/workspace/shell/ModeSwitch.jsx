@@ -55,7 +55,10 @@ export default function ModeSwitch({ app, tabs }) {
   const open = !!(app && app.state && app.state.menu === MODE_MENU);
   const opts = modeOptions(), cur = opts.find(o => o.on) || opts[0];
   if (!app || !app.setState || !cur) return null;
-  const toggle = () => btn.current?.getClientRects().length && app.setState(s => ({ menu: s.menu === MODE_MENU ? null : MODE_MENU, exportOpen: false, twOpen: false }));
+  const toggle = () => {
+    if (!btn.current?.getClientRects().length || (!open && btn.current.ownerDocument.querySelector('[aria-modal="true"]'))) return;
+    app.setState(s => ({ menu: s.menu === MODE_MENU ? null : MODE_MENU, exportOpen: false, twOpen: false }));
+  };
   const esc = (e) => { if (e.key === 'Escape') { e.stopPropagation(); app.setState({ menu: null }); if (btn.current) btn.current.focus(); } };
   const other = cur.id !== DEFAULT_MODE; // the old Mode chip: a mode other than the default is marked in the button itself
   return (

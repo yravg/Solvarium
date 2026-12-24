@@ -328,6 +328,7 @@ export default function HomeTab({ app, v }) {
       </>}
       {thread && !cli ? <React.Suspense fallback={null}><HomeThread v={v} app={app} /></React.Suspense> : null}
       {desk.local && (cli || termRun) ? <React.Suspense fallback={null}><div hidden={!cli}><HomeCliTerminal app={app} scheduleName={ctx ? ctx.name : ''} initialCli={cliPick} onRunning={setTermRun} onToChat={() => setMode('chat')} /></div></React.Suspense> : null}
+      {!thread && !cli && isDemoSandbox() && iv.recent ? <HomeLowerStrip app={app} v={v} open={open} ask={(q) => { if (askRef.current) askRef.current(q); }} onReview={() => setThreadOn(true)} /> : null}
       <HomeComposer app={app} v={down ? { ...v, agChat: { ...v.agChat, value: 'rules' } } : v} top={<HomeImport app={app} v={v} slot={iv.slot} />} onSent={() => setThreadOn(true)} onOpenCli={openCliTerm} askRef={askRef} open={ctx} />
       {thread || cli ? null : <>
         {msgs.length ? <p className="home-thr-resume"><button type="button" className="home-link" data-testid="home-thread-resume" onClick={() => setThreadOn(true)}>{tr('ws.hub.thread_resume', { n: msgs.length })}</button></p> : null}
@@ -335,19 +336,15 @@ export default function HomeTab({ app, v }) {
         <React.Suspense fallback={null}><OfficialUpdatesShowcase app={app} variant="home" onAskSkedy={(q) => { if (askRef.current) askRef.current(q); }} /></React.Suspense>
       </>}
       {down ? <p className="home-cmp-down" role="status" data-testid="home-cmp-down">{tr('ws.home.cmp_model_down', { model: v.agChat.model || v.agChat.value })}</p> : null}
-      {thread || cli ? null : isDemoSandbox() ? <>
-        {iv.recent ? <HomeLowerStrip app={app} v={v} open={open} ask={(q) => { if (askRef.current) askRef.current(q); }} onReview={() => setThreadOn(true)} /> : null}
+      {thread || cli ? null : <>
         <HomeDrop app={app} v={v} />
         <HomeStarts app={app} v={v} open={open} />
-      </> : <>
-        <HomeDrop app={app} v={v} />
-        <HomeStarts app={app} v={v} open={open} />
-        {iv.recent ? <HomeLowerStrip app={app} v={v} open={open} ask={(q) => { if (askRef.current) askRef.current(q); }} onReview={() => setThreadOn(true)} /> : null}
+        {!isDemoSandbox() && iv.recent ? <HomeLowerStrip app={app} v={v} open={open} ask={(q) => { if (askRef.current) askRef.current(q); }} onReview={() => setThreadOn(true)} /> : null}
       </>}
     </div>
   );
   return (
-    <div className="home" data-testid="home-page" ref={pageRef}>
+    <div className="home" data-demo-home={isDemoSandbox() ? "1" : undefined} data-testid="home-page" ref={pageRef}>
       <MenuBar app={app} v={v} on={on} setOn={setOn} side={side} toggleSide={() => setSideSaved(!side)} toggleRef={toggleRef} hist={showHist} toggleHist={toggleHist} histRef={histRef} width={pageW} hasProject={open} thread={thread} />
       <div className="home-body">
         {side ? <SideMenu app={app} v={v} close={close} onNewChat={leave} /> : null}

@@ -30,7 +30,7 @@ export function pendingProposals(msgs) {
     .reverse();
 }
 
-export function demoRows(catalog, limit = 6) {
+export function demoRows(catalog, limit = Infinity) {
   const list = Array.isArray(catalog) ? catalog : [];
   const demos = list.filter(c => c && c.shelf === 'demos'), templates = list.filter(c => c && c.shelf === 'templates');
   return [...demos.slice(0, limit), ...templates.slice(0, limit)].map(c => ({ key: c.key, code: c.code || '', name: c.name || c.key, shelf: c.shelf, desc: c.desc || '' }));

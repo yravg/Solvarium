@@ -41,6 +41,8 @@ try {
   await id('planner-welcome-dismiss').click();
   await id('hdr-mode').click();
   await focused('mode-pop');
+  await id('mode-pop').evaluate(el => el.ownerDocument.activeElement.blur());
+  await focused('mode-pop');
   await id('hdr-mode').evaluate(el => el.focus());
   await focused('mode-pop');
   await p.keyboard.press('Escape');

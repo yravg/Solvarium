@@ -1,5 +1,6 @@
 import React, { useEffect, useState } from 'react';
 import { tr, useLocale } from '../i18n/index.js';
+import { isDemoSandbox } from '../projects/account.js';
 import { openDemoProject } from '../projects/demo.js';
 import {
   PLANNER_ROLES,
@@ -200,13 +201,17 @@ export default function PlannerOnboardingHost({ app }) {
       window.removeEventListener('focusin', contain, true);
     };
   }, [showWelcome]);
+  const dismissWelcome = () => {
+    dismissPlannerWelcome();
+    if (isDemoSandbox()) setChecklistOpen(false);
+  };
   const showChecklist = !showWelcome && !suppressDeepLink && state.checklistOpen && !state.checklistMinimized;
   const tourCardPos = cardPositionFor(spot);
 
   return (
     <>
       {showWelcome ? (
-        <div className="po-welcome-backdrop" role="presentation" onClick={(e) => { if (e.target === e.currentTarget) dismissPlannerWelcome(); }}>
+        <div className="po-welcome-backdrop" role="presentation" onClick={(e) => { if (e.target === e.currentTarget) dismissWelcome(); }}>
           <aside ref={welcome} className="po-welcome-modal" role="dialog" aria-modal="true" aria-label={tr('ws.ph.onb_welcome_title')} data-testid="planner-welcome">
             <div className="po-head">
               <h2 className="po-title">{tr('ws.ph.onb_welcome_title')}</h2>
@@ -217,7 +222,7 @@ export default function PlannerOnboardingHost({ app }) {
                 data-testid="planner-welcome-dismiss"
                 title={tr('ws.ph.onb_welcome_dismiss')}
                 aria-label={tr('ws.ph.onb_welcome_dismiss')}
-                onClick={() => dismissPlannerWelcome()}
+                onClick={dismissWelcome}
               >
                 ×
               </button>
