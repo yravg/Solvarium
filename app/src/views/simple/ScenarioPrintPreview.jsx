@@ -1,3 +1,4 @@
+import PrintStudio from './PrintStudio.jsx';
 import React, { useLayoutEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { packetHtml, printLabel } from './scenarioPrint.js';
@@ -7,7 +8,7 @@ const labels = {title:'Scenario print preview', format:'A3 landscape', print:'Pr
 function Printer() {
   return <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinejoin="round" aria-hidden="true"><path d="M6 8V3h12v5M6 18H3V8h18v10h-3M6 14h12v7H6zM16 11h2"/></svg>;
 }
-function Preview({html,close}) {
+function Preview({html,close,result}) {
   const dialog=useRef(null),frame=useRef(null);
   const [pages,setPages]=useState([]),[index,select]=useState(0),[fit,setFit]=useState(true);
   useLayoutEffect(()=>{
@@ -28,11 +29,12 @@ function Preview({html,close}) {
     return ()=>observer.disconnect();
   },[pages,index,fit]);
   return createPortal(<dialog ref={dialog} className="scenario-preview" aria-label={labels.title} onCancel={close} onKeyDown={e=>{
+    if(e.target.closest?.('.ps-dialog'))return;
     if(e.key==='ArrowLeft' && index>0) select(index-1);
     if(e.key==='ArrowRight' && index+1<pages.length) select(index+1);
   }}>
     <div className="sp-toolbar"><div><b>{labels.title}</b><small>{labels.format}</small></div>
-      <button className="smw-btn pri" data-testid="packet-print" disabled={!pages.length} onClick={()=>frame.current.contentWindow.print()}><Printer/>{labels.print}</button>
+      <PrintStudio source={result} testId="open-scenario-studio"/><button className="smw-btn pri" data-testid="packet-print" disabled={!pages.length} onClick={()=>frame.current.contentWindow.print()}><Printer/>{labels.print}</button>
       <button className="smw-btn" data-testid="packet-close" onClick={close}>{labels.close}</button></div>
     {html?<iframe ref={frame} title={labels.title} srcDoc={html} onLoad={()=>setPages([...frame.current.contentDocument.querySelectorAll('.sheet')])}/>:<p role="alert">{labels.error}</p>}
     <div className="sp-toolbar"><button className="smw-btn" disabled={!index} aria-label={labels.back} onClick={()=>select(index-1)}>‹</button>
@@ -44,5 +46,5 @@ function Preview({html,close}) {
 export default function ScenarioPrintPreview({result,testId}) {
   const [html,setHtml]=useState(null);
   const open=()=>{try{setHtml(packetHtml(typeof result==='function'?result():result));}catch{setHtml('');}};
-  return <><button className="smw-btn sp-open" data-testid={testId} onClick={open} title={labels.title}><Printer/>{printLabel}</button>{html!==null && <Preview html={html} close={()=>setHtml(null)}/>}</>;
+  return <><button className="smw-btn sp-open" data-testid={testId} onClick={open} title={labels.title}><Printer/>{printLabel}</button>{html!==null && <Preview result={result} html={html} close={()=>setHtml(null)}/>}</>;
 }

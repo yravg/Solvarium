@@ -1,0 +1,270 @@
+import { actFinishDay, isFinishMilestone } from '../../util/finishDay.js';
+import { solveCPM, wdBetween } from '../../engine/engine.js';
+import { calcEngineOptions } from '../../workspace/logic/calcEngine.js';
+import { drivingSet } from '../timecost/crash.js';
+import { findLoops } from '../quality/integrity.js';
+import { scheduleOf, HARD } from '../quality/schedule.js';
+import { runDcma14 } from '../quality/dcma14.js';
+import { outOfSequence } from '../forensics/oos.js';
+import { mostLikely, checkRange } from '../risk/uncertainty.js';
+
+const num = Number.isFinite;
+const cell = v => num(v) ? Math.round(v * 1000) / 1000 : v == null || v === '' || typeof v === 'number' ? 'n/a' : String(v);
+const section = (title, headers, rows, empty = 'No matching records.') => ({ title, headers, rows: rows.map(row => row.map(cell)), empty });
+const report = (metrics, note, ...sections) => ({ metrics: Object.entries(metrics).map(([k, v]) => [k, cell(v)]), note, sections });
+const template = (key, title, description, build) => ({ id: `deep-${key}`, title, description, build });
+const live = r => r.activity.status !== 'Complete' && !['LOE', 'WBS'].includes(r.activity.kind);
+const lowFirst = (a, b) => (a.tf ?? Infinity) - (b.tf ?? Infinity);
+const day = (c, index) => {
+  if (!num(index)) return null;
+  const ms = Date.parse(c.startISO) + index * 86400000;
+  return num(ms) ? new Date(ms).toISOString().slice(0, 10) : `Day ${index}`;
+};
+const cutoff = c => c.project.dataDate ?? c.cpm?.dataDate ?? (num(Date.parse(c.dataDate)) ? (Date.parse(c.dataDate) - Date.parse(c.startISO)) / 86400000 : null);
+const validGrid = ({ project: p, cpm }) => cpm?.ok && cpm.ES && cpm.EF && cpm.LS && cpm.TF && cpm.critical?.has && p.calendars?.[p.defaultCal]?.idxBefore;
+const unavailable = reason => report({ Result: 'Unavailable' }, reason, section('Inputs required', ['Reason'], [[reason]]));
+const isVolume = p => p.spider?.lagType === 'Volume' || /volume/i.test(p.spider?.lagUnit || '');
+const volumeLinks = c => c.rows.some(r => r.activity.preds?.some(isVolume));
+const gridOnly = c => validGrid(c) && !c.cpm.spiderView && !c.cpm.minuteView && !volumeLinks(c);
+const byID = c => new Map(c.rows.map(r => [r.id, r]));
+const linksOf = r => r.activity.preds || [];
+
+function driving(c) {
+  if (!gridOnly(c) || c.rows.some(r => typeof r.id !== 'string' || r.id.includes('|'))) return unavailable('Requires day-grid CPM with time lags and simple text IDs.');
+  const path = drivingSet(c.project, c.cpm);
+  const pool = c.rows.filter(live).sort((a, b) => c.cpm.ES[a.id] - c.cpm.ES[b.id]);
+  const on = pool.filter(r => path.has(r.id)), off = pool.filter(r => !path.has(r.id) && r.critical);
+  const detail = r => [r.id, r.name, r.start, r.finish, r.tf, r.critical ? 'Yes' : 'No'];
+  const cols = ['ID', 'Activity', 'Start', 'Finish', 'TF', 'Critical'];
+  return report({ Driving: on.length, 'Flagged off path': off.length, 'Unflagged drivers': on.filter(r => !r.critical).length },
+    'Trace tight start and finish events backwards from every latest live finish using the day-grid driving network. Parallel branches are included. The critical flag may use a different float threshold.',
+    section('Finish-driving activities in early-start order', cols, on.map(detail)), section('Critical flags outside the trace', cols, off.map(detail)));
+}
+
+function floats(c) {
+  const pool = c.rows.filter(live), known = pool.filter(r => num(r.tf)).sort(lowFirst);
+  const near = known.filter(r => r.tf <= 10);
+  return report({ 'Negative TF': near.filter(r => r.tf < 0).length, 'Zero TF': near.filter(r => !r.tf).length, 'Positive to 10': near.filter(r => r.tf > 0).length, 'Unknown TF': pool.length - known.length },
+    'Incomplete work only. Total float (TF) protects completion; free float (FF) protects the next handoff. Screens show TF minus an independent working-day slip, not a CPM re-solve or cumulative delay.',
+    section('Buffer exhaustion by independent slip', ['Slip (wd)', 'Positive TF consumed', 'New negative TF', 'Known FF exceeded'], [1, 3, 5, 10].map(d => [d, ...[r => r.tf > 0 && r.tf <= d, r => r.tf >= 0 && r.tf < d, r => num(r.ff) && r.ff < d].map(f => known.filter(f).length)])),
+    section('At risk within 10 working days', ['ID', 'Activity', 'TF', 'FF', 'TF after 5', 'Finish'], near.map(r => [r.id, r.name, r.tf, r.ff, r.tf - 5, r.finish])));
+}
+
+function logic(c) {
+  const by = byID(c), incoming = new Set(), outgoing = new Set(), bad = [];
+  for (const r of c.rows) {
+    const seen = new Set();
+    for (const p of linksOf(r)) {
+      const key = JSON.stringify([p.id, p.type || 'FS', p.lag ?? 0]);
+      if (!by.has(p.id) || seen.has(key)) bad.push([p.id, r.id, p.type || 'FS', p.lag ?? 0, by.has(p.id) ? 'Repeated ID/type/lag' : 'Unknown predecessor']);
+      else { incoming.add(r.id); outgoing.add(p.id); }
+      seen.add(key);
+    }
+  }
+  const ends = c.rows.filter(r => !incoming.has(r.id) || !outgoing.has(r.id)), loops = findLoops(c.project);
+  return report({ Sources: by.size - incoming.size, Sinks: by.size - outgoing.size, 'Cyclic groups': loops.length, 'Link issues': bad.length },
+    'Counts all known endpoints, including legitimate project boundaries. Tarjan groups identify cycles independently of CPM. Check external dependencies and milestones before adding links.',
+    section('Boundary review', ['ID', 'Name', 'Missing side', 'Type'], ends.map(r => [r.id, r.name, !incoming.has(r.id) && !outgoing.has(r.id) ? 'Both' : incoming.has(r.id) ? 'Successor' : 'Predecessor', r.milestone ? 'Milestone' : r.activity.kind || 'Task'])),
+    section('Cyclic dependencies', ['Group', 'Member', 'Activity'], loops.flatMap((ids, i) => ids.map(id => [i + 1, id, by.get(id)?.name]))),
+    section('Relationship exceptions', ['From', 'To', 'Type', 'Lag', 'Check'], bad));
+}
+
+function lags(c) {
+  const by = byID(c), stats = new Map(), rows = [];
+  let lead = 0, long = 0, volume = 0;
+  for (const r of c.rows.filter(live)) for (const p of linksOf(r)) {
+    const type = p.type || 'FS', lag = p.lag ?? 0, vol = isVolume(p);
+    const n = stats.get(type) || [0, 0, 0, 0, 0];
+    n[0]++; n[vol ? 4 : lag < 0 ? 1 : lag > 0 ? 3 : 2]++; stats.set(type, n);
+    if (vol) volume++; else if (lag < 0) lead++; else if (lag > 5) long++;
+    if (lag || type !== 'FS' || vol) rows.push([p.id, r.id, type, lag, vol ? 'Volume' : lag < 0 ? 'Lead' : lag > 5 ? 'Long lag' : lag ? 'Wait' : 'Non-FS', by.get(p.id)?.activity.cal || (by.has(p.id) ? c.project.defaultCal : null), r.tf]);
+  }
+  return report({ Leads: lead, 'Over 5 wd': long, 'Volume links': volume, 'To review': rows.length },
+    'All links into unfinished work. Review leads for overlap, waits over five working days for explicit activities and non-FS ties for event coverage. Volume values are raw and excluded from day thresholds.',
+    section('Relationship mix', ['Type', 'Links', 'Lead', 'Zero', 'Wait', 'Volume'], [...stats].map(([t, n]) => [t, ...n])),
+    section('Nonstandard handoffs', ['From', 'To', 'Type', 'Lag', 'Review', 'Pred. calendar', 'To TF'], rows));
+}
+
+function health(c) {
+  if (!validGrid(c)) return unavailable('The 14 checks require a solved schedule and working calendars.');
+  const s = scheduleOf(c.project, c.cpm), a = runDcma14(s, {}, gridOnly(c) ? {} : { cpt: null });
+  return report({ Passed: a.counts.pass, Warning: a.counts.warn, Failed: a.counts.fail, 'Not calculated': a.counts['n/c'] },
+    `${a.set.text}. ${a.denomNote}. The delay insertion test requires a day-grid time network. Informational and unavailable checks are not passes.`,
+    section('DCMA 14-point screening', ['No.', 'Check', 'Value', 'Limit', 'Result', 'Basis'], a.rows.map(r => [r.no, r.name, r.fmt, r.thr, r.result, r.over])),
+    section('Records behind the checks', ['No.', 'ID', 'Activity', 'Status'], a.rows.flatMap(r => r.ids.map(id => [r.no, id, s.byId.get(id)?.name, s.byId.get(id)?.status]))));
+}
+
+function constraints(c) {
+  const rows = [], conflicts = c.cpm?.violations || [];
+  for (const r of c.rows.filter(live)) for (const [i, v] of [r.activity.cstr, r.activity.cstr2].entries()) {
+    if (!v?.type) continue;
+    const actual = v.type.includes('F') ? c.cpm?.EF?.[r.id] : c.cpm?.ES?.[r.id];
+    const diff = num(actual) && num(v.day) && v.type !== 'ALAP' ? actual - v.day : null;
+    const miss = diff == null ? null : ['SNET', 'FNET'].includes(v.type) ? Math.max(0, -diff) : ['SNLT', 'FNLT'].includes(v.type) ? Math.max(0, diff) : Math.abs(diff);
+    rows.push([r.id, i + 1, v.type, HARD.has(v.type) ? 'Hard' : 'Other', day(c, v.day), miss, r.tf]);
+  }
+  return report({ Slots: rows.length, Hard: rows.filter(r => r[3] === 'Hard').length, 'Date misses': rows.filter(r => r[5] > 0).length, 'Logic conflicts': conflicts.length },
+    'Both slots on unfinished work. Miss is calendar days outside the permitted start or exclusive finish bound, absolute for fixed dates. ALAP has no date test. Mandatory overrides can meet a date yet violate logic.',
+    section('Constraint compliance', ['ID', 'Slot', 'Rule', 'Class', 'Bound', 'Miss (d)', 'TF'], rows),
+    section('Solver conflict evidence', ['ID', 'Rule', 'Forced', 'Logic permits'], conflicts.map(v => [v.id, v.type, day(c, v.day), day(c, v.logic)])));
+}
+
+function overload(c) {
+  const { cpm, project } = c;
+  if (!cpm?.usage || !project.resources?.length) return unavailable('A CPM demand histogram and resource capacities are required.');
+  const runs = [], summary = [];
+  for (const r of project.resources) {
+    const u = cpm.usage[r.id];
+    if (!u || !num(r.cap)) { summary.push([r.id, r.name, r.cap, null, null, null]); continue; }
+    let days = 0, peak = 0, total = 0, start = null, max = 0, excess = 0;
+    for (let t = 0; t <= u.length; t++) {
+      const demand = u[t] ?? 0;
+      peak = Math.max(peak, demand);
+      if (t < u.length && demand > r.cap) {
+        start ??= t; max = Math.max(max, demand); days++; excess += demand - r.cap;
+      } else if (start != null) {
+        runs.push([r.id, day(c, start), day(c, t - 1), max, max - r.cap, excess]);
+        total += excess; start = null; max = excess = 0;
+      }
+    }
+    summary.push([r.id, r.name, r.cap, peak, days, total]);
+  }
+  return report({ Resources: summary.length, Overloaded: summary.filter(r => r[4] > 0).length, Windows: runs.length, 'Missing data': summary.filter(r => r[4] == null).length },
+    'CPM daily usage versus nominal capacity, not time-varying limits. Excess unit-days sum positive daily gaps for each resource separately. Runs end on the last overloaded day, inclusive.',
+    section('Capacity check', ['ID', 'Resource', 'Capacity', 'Peak', 'Days over', 'Excess unit-days'], summary),
+    section('Continuous overload windows', ['Resource', 'From', 'Through', 'Peak', 'Peak gap', 'Unit-days'], runs));
+}
+
+function progress(c) {
+  const dd = cutoff(c), issues = [], pool = c.rows.filter(r => !['LOE', 'WBS'].includes(r.activity.kind));
+  for (const { id, activity: a } of pool) {
+    const s = a.actStart, f = a.actFinish, status = a.status || 'NotStart';
+    const flag = reason => issues.push([id, status, day(c, s), day(c, f), a.remain, reason]);
+    if (num(dd) && (s > dd || f > dd)) flag('Actual beyond cutoff');
+    if (num(s) && num(f) && f < s) flag('Finish before start');
+    if (status === 'NotStart' && (num(s) || num(f))) flag('Actual on unstarted work');
+    if (status !== 'NotStart' && !num(s) && a.dur > 0) flag('Missing actual start');
+    if (status === 'Active' && num(f)) flag('Active with actual finish');
+    if (status === 'Active' && !(a.remain > 0) && a.dur > 0) flag('Missing or nonpositive remaining');
+    if (status === 'Complete' && !num(f)) flag('Missing actual finish');
+    if (status === 'Complete' && a.remain > 0) flag('Complete with work remaining');
+  }
+  return report({ Cutoff: day(c, dd), Checked: pool.length, Affected: new Set(issues.map(x => x[0])).size, Findings: issues.length },
+    'Tests recorded status against actuals and remaining duration, not inferred progress. Finish is exclusive. No future-date check without a numeric data date. One task can fail several tests.',
+    section('Status reconciliation', ['ID', 'Status', 'Actual start', 'Finish boundary', 'Rem. wd', 'Finding'], issues));
+}
+
+function sequence(c) {
+  if (!num(cutoff(c)) || !c.project.calendars?.[c.project.defaultCal] || volumeLinks(c)) return unavailable('Requires a data date, working calendars and time-based relationships.');
+  const list = outOfSequence({ ...c.project, dataDate: cutoff(c) });
+  return report({ 'At cutoff': day(c, cutoff(c)), Links: list.length, Successors: new Set(list.map(r => r.to)).size, 'Early events': list.filter(r => r.reason === 'early').length },
+    'Compare actual FS, SS, FF and SF events at cutoff using predecessor working-day lags. Undated status supports only the missing-event check. Leads with open predecessors need review. Finish events are exclusive.',
+    section('Progress ahead of logic', ['From', 'To', 'Tie', 'Lag', 'Required event', 'Actual event', 'Early wd'], list.map(r => [r.from, r.to, r.type, r.lag, r.reason === 'early' ? day(c, r.allowed) : r.reason === 'notStarted' ? 'Start pending' : 'Finish pending', day(c, r.actual), r.early])));
+}
+
+function baseline(c) {
+  const rows = [], missing = [], dd = cutoff(c);
+  let due = 0, achieved = 0;
+  for (const r of c.rows) {
+    const a = r.activity;
+    if (['LOE', 'WBS'].includes(a.kind)) continue;
+    const base = r.baseFinish ?? day(c, actFinishDay(a, a.blFinish));
+    if (!num(Date.parse(base))) { missing.push([r.id, r.name]); continue; }
+    const done = a.status === 'Complete', f = done ? a.actFinish : c.cpm?.F?.[r.id] ?? c.cpm?.EF?.[r.id];
+    const current = done ? day(c, actFinishDay(a, f)) : r.finish || day(c, actFinishDay(a, f));
+    const delta = (Date.parse(current) - Date.parse(base)) / 86400000;
+    const boundary = (Date.parse(base) - Date.parse(c.startISO)) / 86400000 + (a.dur > 0 || isFinishMilestone(a) ? 1 : 0);
+    const dueNow = num(dd) && boundary <= dd;
+    if (dueNow) { due++; if (done && num(f) && f <= dd) achieved++; }
+    rows.push([r.id, r.name, base, current, done ? 'Actual' : 'Forecast', delta, dueNow ? 'Yes' : num(dd) ? 'No' : null]);
+  }
+  return report({ Matched: rows.length, 'No baseline': missing.length, 'Late finishes': rows.filter(r => r[5] > 0).length, 'Verified due completions': due ? `${achieved}/${due}` : null },
+    'Positive variance = actual or forecast displayed finish minus selected baseline finish in calendar days. Due means baseline finish by cutoff. Verified completions require complete status and a dated finish by cutoff.',
+    section('Finish displacement, largest delay first', ['ID', 'Name', 'Baseline', 'Current', 'Basis', 'Delta d', 'Due'], rows.sort((a, b) => (b[5] ?? -Infinity) - (a[5] ?? -Infinity))),
+    section('No baseline finish', ['ID', 'Activity'], missing));
+}
+
+function sensitivity(c) {
+  if (!gridOnly(c)) return unavailable('Requires a day-grid time network for duration perturbations.');
+  const pool = c.rows.filter(r => live(r) && (r.activity.status || 'NotStart') === 'NotStart' && r.activity.dur > 0 && num(r.tf)).sort(lowFirst);
+  const opts = calcEngineOptions(c.project).opts, base = solveCPM(c.project, opts);
+  if (!base.ok) return unavailable('Base CPM did not solve.');
+  const rows = pool.slice(0, 12).map(r => {
+    const dur = r.activity.dur;
+    const test = solveCPM(c.project, { ...opts, durOverride: { [r.id]: dur + 5 } });
+    return [r.id, r.name, r.tf, dur, test.ok ? test.EF[r.id] - base.EF[r.id] : null, test.ok ? test.makespan - base.makespan : null];
+  });
+  return report({ Eligible: pool.length, Tested: rows.length, 'Finish moved later': rows.filter(r => r[5] > 0).length, Unsolved: rows.filter(r => r[5] == null).length },
+    'First 12 unstarted tasks by lowest known TF, ties in project order. Add five working days to one duration at a time. Compare against a fresh day-grid CPM with saved calculation options, without levelling. Shifts are calendar days and not additive.',
+    section('Isolated delay response', ['ID', 'Task', 'TF', 'Base wd', 'Task shift d', 'Project shift d'], rows));
+}
+
+function merges(c) {
+  const by = byID(c), rows = [], details = [];
+  for (const r of c.rows.filter(live)) {
+    const incoming = [...new Set(linksOf(r).map(p => p.id))].map(id => by.get(id)).filter(x => x && live(x)).sort(lowFirst);
+    if (incoming.length < 2) continue;
+    const tight = incoming.filter(x => num(x.tf) && x.tf <= 5).length;
+    rows.push([r.id, r.name, incoming.length, tight, incoming.filter(x => !num(x.tf)).length, r.tf]);
+    for (const x of incoming) details.push([r.id, x.id, x.name, x.finish, x.tf, x.ff]);
+  }
+  return report({ Merges: rows.length, 'Multiple tight inputs': rows.filter(r => r[3] >= 2).length, 'Input pairs': details.length },
+    'Merge = two or more distinct unfinished predecessors. Tight = predecessor TF at most five working days. All event types count once per pair. This screens convergence exposure, not probability or proof of simultaneous driving.',
+    section('Convergence points', ['To', 'Name', 'Inputs', 'Tight', 'Unknown TF', 'To TF'], rows.sort((a, b) => b[3] - a[3])),
+    section('Incoming branches', ['To', 'From', 'Predecessor', 'Finish', 'TF', 'FF'], details));
+}
+
+function calendars(c) {
+  if (!gridOnly(c)) return unavailable('Requires solved day-grid dates and indexed working calendars.');
+  const rows = [], by = byID(c), cross = [];
+  const key = r => r.activity.cal || c.project.defaultCal;
+  for (const r of c.rows.filter(live)) {
+    const cal = c.project.calendars[key(r)], s = c.cpm.RS?.[r.id] ?? c.cpm.ES[r.id], f = c.cpm.EF[r.id];
+    if (r.activity.dur > 0) {
+      const ok = cal?.idxBefore && Number.isInteger(s) && Number.isInteger(f) && s >= 0 && f >= s && f < cal.idxBefore.length;
+      const wd = ok ? wdBetween(cal, s, f) : null;
+      rows.push([r.id, key(r), ok ? f - s : null, wd, ok ? f - s - wd : null, mostLikely(r.activity), ok ? wd - mostLikely(r.activity) : null]);
+    }
+    for (const p of linksOf(r)) {
+      const x = by.get(p.id);
+      if (x && key(x) !== key(r)) cross.push([p.id, key(x), r.id, key(r), p.type || 'FS', p.lag ?? 0]);
+    }
+  }
+  return report({ Tasks: rows.length, 'Cross-calendar ties': cross.length, 'Work span mismatch': rows.filter(r => num(r[6]) && r[6] !== 0).length, 'Not measured': rows.filter(r => r[6] == null).length },
+    'Count working days on each task calendar from remaining start to exclusive finish. Off days = elapsed minus working. Delta = working span minus remaining duration. Interruptions and constraints can explain differences; differing calendar IDs may share shifts.',
+    section('Calendar span reconciliation', ['ID', 'Calendar', 'Elapsed', 'Working', 'Off', 'Rem. wd', 'Delta'], rows),
+    section('Calendar boundaries', ['From', 'Calendar A', 'To', 'Calendar B', 'Tie', 'Lag'], cross));
+}
+
+function uncertainty(c) {
+  const p = c.project, inputs = { ...p.risk?.inputs, ...p.ext?.F24?.inputs, ...p.ext?.F31?.inputs };
+  const rows = [], gaps = [];
+  for (const r of c.rows.filter(live).sort(lowFirst)) {
+    const a = r.activity, rem = mostLikely(a);
+    if (!(rem > 0)) continue;
+    const v = inputs[r.id], issue = v ? checkRange(r.id, v) : 'No saved range';
+    if (issue) gaps.push([r.id, r.name, rem, r.tf, r.critical ? 'Yes' : 'No', issue]);
+    else rows.push([r.id, v.o, v.ml, v.p, rem, r.tf, num(r.tf) ? v.p - rem - r.tf : null]);
+  }
+  return report({ Valid: rows.length, Gaps: gaps.length, 'Critical gaps': gaps.filter(r => r[4] === 'Yes').length, 'Beyond float': rows.filter(r => r[6] > 0).length },
+    'Saved duration inputs only (F31 over F24 over project risk). Require 0 ≤ optimistic ≤ most likely ≤ pessimistic. Margin = pessimistic minus current remaining days minus TF; positive exceeds buffer. Not a simulation or completion probability.',
+    section('Pessimistic duration stress', ['ID', 'Opt.', 'Likely', 'Pess.', 'Rem. wd', 'TF', 'Margin'], rows),
+    section('Unquantified work and invalid ranges', ['ID', 'Activity', 'Rem. wd', 'TF', 'Critical', 'Reason'], gaps));
+}
+
+export const deepTemplates = [
+  template('driving', 'Finish-driving network', 'Trace tight event chains and reconcile them with critical flags.', driving),
+  template('float', 'Float exhaustion', 'Test near-critical work against four independent slips.', floats),
+  template('logic', 'Network integrity', 'Locate cycles, disconnected ends and suspect ties.', logic),
+  template('lags', 'Lead and lag audit', 'Identify overlap assumptions, long waits and non-FS ties.', lags),
+  template('health', 'DCMA 14-point assessment', 'Review thresholds, denominators and affected records.', health),
+  template('constraints', 'Constraint compliance', 'Check both date rules and mandatory overrides against logic.', constraints),
+  template('overload', 'Capacity shortfalls', 'Quantify consecutive overloads and excess unit-days.', overload),
+  template('progress', 'Status integrity', 'Reconcile actual dates, remaining work and cutoff.', progress),
+  template('sequence', 'Out-of-sequence events', 'Test reported progress against predecessor events and lags.', sequence),
+  template('baseline', 'Baseline finish displacement', 'Separate realised delay from forecast slippage and coverage gaps.', baseline),
+  template('sensitivity', 'CPM delay sensitivity', 'Re-solve isolated five-day duration shocks.', sensitivity),
+  template('merges', 'Merge-point exposure', 'Find converging branches with little float.', merges),
+  template('calendars', 'Calendar reconciliation', 'Explain nonworking spans and cross-calendar interfaces.', calendars),
+  template('risk', 'Duration uncertainty coverage', 'Compare saved three-point ranges with float protection.', uncertainty),
+];

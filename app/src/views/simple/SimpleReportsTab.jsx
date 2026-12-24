@@ -1,3 +1,4 @@
+import PrintStudio from './PrintStudio.jsx';
 import React, { useMemo, useState } from 'react';
 import {
   computeStatusPack, buildStatusPackTsv, buildLookaheadRows, buildExecutiveBriefHtml,
@@ -176,6 +177,7 @@ export default function SimpleReportsTab({
       <div style={{ display: 'flex', gap: 14, alignItems: 'flex-start', flexWrap: 'wrap' }}>
         <div className="smw-card" style={{ width: 260, flex: 'none' }} data-feature="SMW19">
           <b>{L.repTpls}</b>
+          <PrintStudio testId="studio-reports" initial="general" source={{project,cpm,startISO}}/>
           <button type="button" className={'smw-pop-item' + (tpl === 'brief' ? ' on' : '')} data-testid="smw-rep-brief" data-feature="SMW61" onClick={() => setTpl('brief')}>
             <b>{L.statusPackTitle}</b><small>{L.execBriefDesc}</small>
           </button>

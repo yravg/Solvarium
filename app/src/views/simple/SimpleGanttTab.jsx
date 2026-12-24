@@ -1,3 +1,4 @@
+import PrintStudio from './PrintStudio.jsx';
 import React, { useMemo, useState } from 'react';
 import { isoAddDays } from '../../util/dates.js';
 import { SIMPLE_CALENDAR_PRESETS } from '../../data/simpleBlueprints.js';
@@ -132,6 +133,7 @@ export default function SimpleGanttTab({
   return (
     <div className="smw-view" data-screen="S02" data-testid="smw-gantt-tab" onClick={() => { if (ctxMenu) setCtxMenu(null); }}>
       <div className="smw-bar">
+        <PrintStudio testId="studio-gantt" source={()=>({project,cpm,startISO,visible:visible.map(a=>a.id),selected:selectedIds,version:app.projActive?.()?.cutoff?.label})}/>
         <button type="button" className="smw-btn sm" data-testid="smw-add-act" data-feature="SMW07" onClick={() => onAddActivity(selectedIds[0])}>{L.addAct}</button>
         <button type="button" className="smw-btn sm" data-testid="smw-add-mile" data-feature="SMW07" onClick={() => onAddMilestone(selectedIds[0])}>{L.addMile}</button>
         <button type="button" className="smw-btn sm" data-testid="smw-add-wbs" data-feature="SMW07" onClick={onAddWbs}>{L.addWbs}</button>

@@ -1,3 +1,4 @@
+import PrintStudio from '../../views/simple/PrintStudio.jsx';
 // F47 Report templates, period grids, print preview and page setup. The designer (object, fields, grouping, totals, period grid, measure), the 2D field x period
 // pivot, schedule statistics and the resource overload report, the print preview (paper, margins, fit to N pages, header / footer tokens, repeated header row and
 // time scale, legend on the last page) on the geometry of the SVG export, and the templates stored with the project (project.ext.F47, per project or per recipient).
@@ -578,7 +579,7 @@ export default function F47Window({ api, props }) {
   return (
     <div className="c4" data-testid="f47" data-screen="F47" {...winTip('F47')} onContextMenu={onCtx(api)}>
       <div className="c4-head">
-        <span className="c4-title">{t('ws.f47.title')}</span><span className="c4-sub">{t('ws.f47.sub')}</span>
+        <PrintStudio testId="studio-f47" source={()=>({project:proj,cpm,name:projName,version:active?.cutoff?.label,startISO:RG.isoOfDay(day0),visible:view?.ids?[...view.ids]:null,setup:{paper:norm.paper,orientation:norm.orientation,...norm.margins,logo:norm.logo,wide:norm.fit.mode==='pages'?Math.min(12,norm.fit.n):1}})}/><span className="c4-title">{t('ws.f47.title')}</span><span className="c4-sub">{t('ws.f47.sub')}</span>
         <span className="c4-grow" />
         <Btn disabled={!ready} tip={t('ws.p6w3a.f47_scurve_xlsx')} data-feature="PXO07" data-testid="f47-export-scurve" onClick={() => { const x = exportSCurveXlsx(proj, cpm, { day0Ms: day0 * DAY }); download(x.name, x.bytes, XLSX); }}>{t('ws.p6w3a.f47_scurve_xlsx')}</Btn>
         <Btn disabled={!ready} tip={t('ws.p6w3a.f47_eh_xlsx')} data-feature="PXO07" data-testid="f47-export-earned-hours" onClick={() => { const x = exportEarnedHoursXlsx(proj, cpm, { day0Ms: day0 * DAY }); download(x.name, x.bytes, XLSX); }}>{t('ws.p6w3a.f47_eh_xlsx')}</Btn>

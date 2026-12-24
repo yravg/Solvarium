@@ -1,0 +1,129 @@
+import React,{useState,useMemo,useRef,useLayoutEffect,useEffect} from 'react';
+import {createPortal} from 'react-dom';
+import {groups,library,defaults,formats,studioContext,dimensions,renderStudio,pageRange,standard} from '../../analysis/printLab/studio.js';
+import './printStudio.css';
+
+const L={title:'Print Studio',print:'Print / Save PDF',close:'Close',paper:'Page setup',data:'Columns',content:'Schedule',format:'Title block',save:'Save preset',reset:'Reset',load:'Saved presets',remove:'Delete',fit:'Fit page',prev:'Previous sheet',next:'Next sheet',scope:'Print scope',all:'All fields',clear:'Clear',select:'Template',name:'Preset name',range:'Sheets',add:'Add to pack',pack:'Report pack',done:'Done',loading:'Preparing sheets…',error:'Unable to read the schedule.',logo:'Company logo · PNG / JPEG',noLogo:'Remove logo',template:'Templates',empty:'No matching fields',saved:'Saved on this device',search:'Search fields',prevField:'Move up',nextField:'Move down',width:'Width in mm',go:'Preview',setup:'Settings',file:'Profile',standard:'Standard',filter:'Activity filter',selection:'Selected columns',resetWidth:'Reset widths',details:'Report contents',noResults:'No templates found',noData:'No baseline dates available',zoom:'Zoom',scenario:'Scenario',allDeep:'All deep analyses',allGeneral:'All general reports'};
+const storage='solv.printStudio.presets.v1';
+const profiles=()=>{try{const v=JSON.parse(localStorage.getItem(storage));return Array.isArray(v)?v:[];}catch{return [];}};
+const tabs=[L.template,L.paper,L.content,L.data,L.format];
+const pageModes={all:'Every sheet',first:'First only',last:'Last only',none:'None'};
+const presets={Standard:standard,Progress:['id','name','status','pct','actualStart','actualFinish','remain','baseStart','baseFinish','finishVar'],Logic:['id','name','preds','succs','constraint','constraintDate','calendar','tf'],Resources:['id','name','resources','units','qty','unit','cost','actualCost'],Dates:['id','name','es','ef','ls','lf','tf','ff']};
+function Settings({o,change,ctx,tab,pick}){
+  const [search,find]=useState(''),[fields,seek]=useState(''),[fileError,setError]=useState('');
+  const input=(label,key,type='text',attrs={})=><label key={key}>{label}<input type={type} data-testid={'studio-'+key} value={o[key]} onBlur={e=>{if(type==='number'&&(e.target.value===''||+e.target.value<attrs.min))change({[key]:attrs.min});}} onChange={e=>change({[key]:type==='number'?(e.target.value===''?'':Math.min(attrs.max,Number(e.target.value))):e.target.value})} {...attrs}/></label>;
+  const select=(label,key,choices)=><label key={key}>{label}<select aria-label={label} data-testid={'studio-'+key} value={o[key]} onChange={e=>change({[key]:e.target.value})}>{Object.entries(choices).map(([k,v])=><option key={k} value={k}>{v}</option>)}</select></label>;
+  const toggle=(label,key)=><label key={key} className="ps-toggle"><input type="checkbox" data-testid={'studio-'+key} checked={o[key]} onChange={()=>change({[key]:!o[key]})}/>{label}</label>;
+  const buttons=(map,fn)=><div className="ps-wrap">{Object.entries(map).map(([label,value])=><button key={label} onClick={()=>fn(value)}>{label}</button>)}</div>;
+  const available=ctx.columns,selected=o.columns.map(k=>available.find(c=>c.key===k)).filter(Boolean);
+  const move=(i,k)=>{const cols=selected.map(c=>c.key);[cols[i],cols[k]]=[cols[k],cols[i]];change({columns:cols});};
+  const addLogo=e=>{
+    const file=e.target.files?.[0];if(!file)return;
+    if(!['image/png','image/jpeg'].includes(file.type)||file.size>350000)return setError('Use a PNG or JPEG up to 350 KB.');
+    const reader=new FileReader();reader.onload=()=>{setError('');change({logo:reader.result});};reader.readAsDataURL(file);
+  };
+  if(tab===L.template)return <>
+    {ctx.cards?.length>0&&select(L.scenario,'scenario',Object.fromEntries(ctx.cards.map((c,i)=>[i,c.title])))}
+    <input type="search" placeholder="Find a report or layout" aria-label="Find a report or layout" value={search} onChange={e=>find(e.target.value)}/>
+    <div className="ps-wrap"><button onClick={()=>pick(groups[1][1].map(t=>t.id))}>{L.allDeep}</button><button onClick={()=>pick(groups[2][1].map(t=>t.id))}>{L.allGeneral}</button></div>
+    {groups.map(([title,items])=>{
+      const list=items.filter(t=>(t.title+' '+(t.description||'')).toLowerCase().includes(search.toLowerCase()));
+      return list.length?<div key={title}><h3>{title}<span>{list.length}</span></h3>{list.map(t=><div key={t.id} className="ps-choice" data-on={o.ids.includes(t.id)}>
+        <button data-testid={'template-'+t.id} title={t.description||t.title} onClick={()=>pick([t.id])}>{t.title}</button>
+        {t.build&&<input type="checkbox" title={L.add} aria-label={L.add+' · '+t.title} checked={o.ids.includes(t.id)} onChange={()=>{const ids=o.ids.filter(k=>library.find(v=>v.id===k)?.build);if(!ids.includes(t.id))pick([...ids,t.id]);else if(ids.length>1)pick(ids.filter(k=>k!==t.id));}}/>}
+      </div>)}</div>:null;
+    })}
+    {!library.some(t=>(t.title+' '+(t.description||'')).toLowerCase().includes(search.toLowerCase()))&&<p>{L.noResults}</p>}
+  </>;
+  if(tab===L.paper)return <>
+    <div className="ps-grid">{select('Paper','paper',Object.fromEntries(Object.keys(formats).map(k=>[k,k])))}{select('Orientation','orientation',{landscape:'Landscape',portrait:'Portrait'})}</div>
+    <h3>{'Margins · mm'}</h3><div className="ps-grid">{['top','right','bottom','left'].map(k=>input(k[0].toUpperCase()+k.slice(1),k,'number',{min:0,max:50}))}</div>
+    {input('Text size · pt','font','number',{min:7,max:12})}
+    {library.find(t=>t.id===o.ids[0])?.mode&&<>{select('Schedule scaling','scaling',{percent:'Adjust to percentage',fit:'Fit to sheets down'})}
+    {o.scaling==='fit'?input('Maximum sheets down per column set','tall','number',{min:1,max:1000}):input('Scale · %','percent','number',{min:50,max:150})}</>}{toggle('Print grid lines','grid')}
+    <p>{'For an exact-size PDF use the same paper and orientation, 100% scale, no browser headers or extra margins.'}</p>
+  </>;
+  if(tab===L.format)return <>
+    {input('Report title override','title','text',{maxLength:90})}{input('Header','header','text',{maxLength:160})}{select('Show header','headerOn',pageModes)}
+    {input('Footer','footer','text',{maxLength:160})}{select('Show footer','footerOn',pageModes)}
+    <p>{'{project} · {version} · {start} · {datadate} · {date} · {page} · {pages}'}</p>
+    {input('Revision','revision','text',{maxLength:18})}{input('Checked by','checked','text',{maxLength:40})}{input('Approved by','approved','text',{maxLength:40})}
+    <label>{L.logo}<input type="file" accept="image/png,image/jpeg" onChange={addLogo}/></label>{fileError&&<p role="alert">{fileError}</p>}{o.logo&&<button onClick={()=>change({logo:''})}>{L.noLogo}</button>}
+  </>;
+  if(tab===L.content)return <>
+    {select(L.filter,'filter',{all:'All activities',...(ctx.visible?{visible:`Current view (${ctx.visible.length})`}:{}),...(ctx.selected?.length?{selected:`Selection (${ctx.selected.length})`}:{}),critical:'Critical only',open:'Unfinished',milestones:'Milestones only',lookahead:'21 days from data date',window:'Intersect timescale range'})}
+    {input('ID, activity or WBS contains','query')}
+    <div className="ps-grid">{select('Group by','group',{none:'None',wbs:'WBS',calendar:'Calendar',status:'Status'})}{select('Sort by','sort',{source:'Source order',id:'ID',name:'Activity',start:'Start',finish:'Finish',tf:'Total float'})}</div>
+    {o.group!=='none'&&toggle('New page per group','breakGroup')}
+    {o.ids[0]!=='register'&&o.ids[0]!=='logic'&&<><h3>{'Timescale'}</h3><div className="ps-grid">{input('Start','from','date')}{input('Finish','to','date')}</div>
+      <div className="ps-grid">{select('Interval','scale',{auto:'Automatic',day:'Day',week:'Week',month:'Month',quarter:'Quarter'})}{input('Sheets wide','wide','number',{min:1,max:12})}</div>
+      <h3>{'Chart layers'}</h3>{[['Critical activities','critical'],['Progress','progress'],['Data date','dataLine'],['Relationships','links'],['Bar labels','labels']].map(([label,key])=>toggle(label,key))}
+      {ctx.rows.some(r=>r.baseFinish)?toggle(ctx.reference?'Compare with '+ctx.reference:'Baseline bars','baseline'):<p>{L.noData}</p>}
+    </>}
+  </>;
+  return <>{buttons({...presets,[L.all]:available.map(c=>c.key),[L.clear]:[]},keys=>change({columns:keys.filter(k=>available.some(c=>c.key===k))}))}
+    <h3>{L.selection}<span>{selected.length+' / '+available.length}</span></h3>
+    {selected.map((c,i)=><div key={c.key} className="ps-column"><span title={c.label}>{c.label}</span><input type="number" title={L.width} aria-label={L.width+' '+c.label} min="9" max="150" value={o.widths[c.key]??c.width} onBlur={e=>{if(+e.target.value<9)change({widths:{...o.widths,[c.key]:9}});}} onChange={e=>change({widths:{...o.widths,[c.key]:e.target.value===''?'':Math.min(150,+e.target.value)}})}/><button aria-label={L.prevField+' '+c.label} disabled={!i} onClick={()=>move(i,i-1)}>↑</button><button aria-label={L.nextField+' '+c.label} disabled={i===selected.length-1} onClick={()=>move(i,i+1)}>↓</button><button aria-label={'Remove '+c.label} onClick={()=>change({columns:o.columns.filter(k=>k!==c.key)})}>×</button></div>)}
+    <button onClick={()=>change({widths:{}})}>{L.resetWidth}</button><input type="search" aria-label={L.search} placeholder={L.search} value={fields} onChange={e=>seek(e.target.value)}/>
+    {available.filter(c=>!o.columns.includes(c.key)&&(c.group+' '+c.label).toLowerCase().includes(fields.toLowerCase())).map(c=><button className="ps-add" key={c.key} onClick={()=>change({columns:[...o.columns,c.key]})}>{'+ '+c.label}<small>{c.group}</small></button>)}
+  </>;
+}
+function Studio({source,close,initial}){
+  const dialog=useRef(null),frame=useRef(null);
+  const defaultSetup=()=>({...defaults,...source.setup,filter:source.visible?'visible':'all',ids:[initial==='general'?groups[2][1][0].id:'combined'],scenario:source.cards?.length>1?1:0});
+  const [o,set]=useState(defaultSetup),[tab,show]=useState(L.template),[pages,assign]=useState([]),[error,fail]=useState(''),[index,go]=useState(0),[zoom,magnify]=useState(0),[range,limit]=useState(''),[busy,wait]=useState(true);
+  const [saved,store]=useState(profiles),[preset,name]=useState(''),[message,notify]=useState(''),[compact,fold]=useState(false);
+  const ctx=useMemo(()=>{try{return studioContext(source,+o.scenario);}catch(e){return {error:e.message};}},[source,o.scenario]);
+  const current=library.find(t=>t.id===o.ids[0]),schedule=!!current?.mode;
+  const change=patch=>{set(prev=>({...prev,...patch}));wait(true);notify('');limit('');};
+  const pick=ids=>{const t=library.find(r=>r.id===ids[0]);change(t.mode?{ids,columns:t.columns,filter:['critical','milestones','lookahead'].includes(t.id)?t.id:source.visible?'visible':'all',labels:t.mode==='chart',baseline:true}:{ids});};
+  const rangeList=useMemo(()=>pageRange(range,pages.length),[range,pages]);
+  const save=remove=>{
+    const key=preset.trim();if(!key)return notify('Enter a preset name.');
+    const next=saved.filter(v=>v.name!==key);
+    if(!remove)next.push({name:key,settings:{...o,scenario:0}});
+    try{localStorage.setItem(storage,JSON.stringify(next));store(next);notify(remove?'Preset deleted.':L.saved);if(remove)name('');}catch{notify('Preset could not be stored. Check available browser storage.');}
+  };
+  useLayoutEffect(()=>{const el=dialog.current;el.showModal();return ()=>el.close();},[]);
+  useEffect(()=>{
+    const timer=setTimeout(()=>{
+      try{
+        if(ctx.error)throw Error(ctx.error);
+        if(['top','right','bottom','left','font','percent','wide','tall'].some(k=>o[k]==='')||o.font<7||o.percent<50||o.wide<1||o.tall<1)throw Error('Enter a value within the print setting limits.');
+        const result=renderStudio(frame.current.contentDocument,ctx,o);assign(result);go(0);fail('');
+      }catch(e){assign([]);fail(e.message||L.error);}finally{wait(false);}
+    },110);return ()=>clearTimeout(timer);
+  },[ctx,o]);
+  useLayoutEffect(()=>{
+    if(!pages.length)return;
+    const el=frame.current,doc=el.contentDocument,{w,h}=dimensions(o);
+    const included=new Set(rangeList);
+    for(const [i,p] of pages.entries()){
+      p.el.classList.toggle('active',i===index);p.el.classList.toggle('excluded',!included.has(i+1));p.el.classList.toggle('last',rangeList.at(-1)===i+1);
+    }
+    const resize=()=>doc.documentElement.style.setProperty('--fit',String(zoom||Math.max(.05,Math.min((el.clientWidth-30)/w,(el.clientHeight-30)/h)*25.4/96)));
+    resize();el.contentWindow.scrollTo(0,0);const observer=new ResizeObserver(resize);observer.observe(el);return ()=>observer.disconnect();
+  },[pages,index,zoom,rangeList]);
+  const load=e=>{const p=saved.find(s=>s.name===e.target.value);name(e.target.value);if(p){change({...defaults,...p.settings,scenario:o.scenario});show(L.template);}};
+  return createPortal(<dialog ref={dialog} className="ps-dialog" data-testid="print-studio" aria-label={L.title} onCancel={close} onClick={e=>e.stopPropagation()} onKeyDown={e=>{e.stopPropagation();if((e.ctrlKey||e.metaKey)&&e.key==='p'){e.preventDefault();dialog.current.querySelector('[data-testid=studio-print]').click();}}}>
+    <header><div><b>{L.title}</b><small>{ctx.name}</small></div><button className="ps-fold" onClick={()=>fold(!compact)}>{compact?L.setup:L.go}</button>
+      <button className="ps-primary" data-testid="studio-print" disabled={busy||!rangeList.length||!!error} onClick={()=>frame.current.contentWindow.print()}>{L.print+' · '+rangeList.length}</button><button onClick={close} data-testid="studio-close">{L.close}</button></header>
+    <div className={'ps-body'+(compact?' ps-compact':'')}>
+      <aside><div className="ps-presets"><select aria-label={L.load} value={saved.some(v=>v.name===preset)?preset:''} onChange={load}><option value="">{L.load}</option>{saved.map(v=><option key={v.name}>{v.name}</option>)}</select><button onClick={()=>{set(defaultSetup());name('');limit('');show(L.template);notify('');wait(true);}}>{L.reset}</button></div>
+        <nav>{tabs.map(t=><button key={t} aria-pressed={tab===t} disabled={(!schedule&&[L.data,L.content].includes(t))||(current?.mode==='chart'&&t===L.data)} onClick={()=>show(t)}>{t}</button>)}</nav>
+        <div className="ps-settings" key={tab}>{!ctx.error&&<Settings {...{ctx,o,tab,change,pick}}/>}</div>
+        <div className="ps-save"><input placeholder={L.name} aria-label={L.name} value={preset} maxLength={50} onChange={e=>name(e.target.value)}/><button onClick={()=>save(false)}>{L.save}</button>{saved.some(v=>v.name===preset)&&<button onClick={()=>save(true)}>{L.remove}</button>}{message&&<small role="status">{message}</small>}</div>
+      </aside>
+      <section className="ps-preview"><div className="ps-meta"><div><b>{o.ids.length>1?L.pack+' · '+o.ids.length:current?.title}</b><small>{o.ids.length>1?pages[index]?.report.title:current?.description||[ctx.version,ctx.dataDate].filter(Boolean).join(' · ')}</small></div><span>{o.paper+' · '+o.orientation}</span></div>
+        <div className="ps-stage"><iframe ref={frame} title={L.go} data-testid="studio-frame" style={{visibility:error?'hidden':'visible'}}/>{(error||busy)&&<div className="ps-warning" role={busy?'status':'alert'}>{busy?L.loading:error}</div>}</div>
+        <footer><button aria-label={L.prev} disabled={!index} onClick={()=>go(index-1)}>‹</button><select data-testid="studio-sheet" aria-label={L.range} value={index} onChange={e=>go(+e.target.value)}>{pages.map((p,i)=><option value={i} key={i}>{`${i+1} / ${pages.length} · ${p.label}`}</option>)}</select><button aria-label={L.next} disabled={index>=pages.length-1} onClick={()=>go(index+1)}>›</button>
+          <select aria-label={L.zoom} value={zoom} onChange={e=>magnify(+e.target.value)}>{[0,.5,.75,1,1.25,1.5,2].map(n=><option value={n} key={n}>{n?100*n+'%':L.fit}</option>)}</select>
+          <label>{L.range}<input placeholder="1-3, 5" aria-label="Print range" data-testid="studio-range" value={range} aria-invalid={!!range&&!rangeList.length} onChange={e=>limit(e.target.value)}/></label></footer>
+      </section>
+    </div>
+  </dialog>,document.body);
+}
+export default function PrintStudio({source,initial,testId='open-print-studio'}){
+  const [active,open]=useState(null);
+  return <><button type="button" className="smw-btn sm ps-launch" data-testid={testId} onClick={()=>{try{open(typeof source==='function'?source():source);}catch{open({});}}}>{L.title}</button>{active&&<Studio source={active} initial={initial} close={()=>open(null)}/>}</>;
+}
