@@ -41,7 +41,11 @@
     "ws.fuse.def_fl_stored": "as P6 stored them in the file (P6 parity not passed)",
     "ws.fuse.def_fl_minute": "from the P6 minute CPM (P6 parity passed)",
     "ws.fuse.def_fl_day": "from the Solvarium day grid (the P6 profile is not in use)",
-    "ws.fuse.open_dcma": "Fuse DCMA 14 Point"
+    "ws.fuse.open_dcma": "Fuse DCMA 14 Point",
+    "ws.fuse.archive": "Saved finish dates, not a new run. Only triangular duration inputs and supported event mappings transfer. Input issues: {n}. Unmatched XER IDs: {m}. Incomplete sets are read-only.",
+    "ws.fuse.replace": "Replace",
+    "ws.fuse.sidecar": "Activity indices start at 0. No IDs are stored in this file. Driving relationship records: {n}.",
+    "ws.fuse.one": "Choose one workbook or results file at a time, or one file per input type."
   },
   "id": {
     "ws.fuse.title": "Ribbon Analyzer",
@@ -85,6 +89,10 @@
     "ws.fuse.def_fl_stored": "seperti yang disimpan P6 di berkas (paritas P6 tidak lolos)",
     "ws.fuse.def_fl_minute": "dari CPM menit P6 (paritas P6 lolos)",
     "ws.fuse.def_fl_day": "dari grid hari Solvarium (profil P6 tidak dipakai)",
-    "ws.fuse.open_dcma": "Fuse DCMA 14 Point"
+    "ws.fuse.open_dcma": "Fuse DCMA 14 Point",
+    "ws.fuse.archive": "Tanggal selesai tersimpan, bukan simulasi baru. Hanya durasi segitiga dan pemetaan risiko yang didukung yang dipindahkan. Masalah input: {n}. ID XER tidak cocok: {m}. Data tidak lengkap hanya dapat dibaca.",
+    "ws.fuse.replace": "Ganti",
+    "ws.fuse.sidecar": "Indeks aktivitas mulai dari 0. Berkas ini tidak menyimpan ID. Jumlah relasi penggerak: {n}.",
+    "ws.fuse.one": "Pilih satu buku kerja atau berkas hasil, atau satu berkas per jenis input."
   }
 }

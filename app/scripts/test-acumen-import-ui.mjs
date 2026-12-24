@@ -1,0 +1,51 @@
+import { chromium } from 'playwright';
+import assert from 'node:assert/strict';
+import { gzipSync } from 'node:zlib';
+const u = (v, n) => { const b = Buffer.alloc(n); b.writeUIntLE(v, 0, n); return b; };
+const field = (key, val) => Buffer.concat([u(key.length * 2, 3), Buffer.from(key, 'utf16le'), val]);
+const str = (v, id) => Buffer.concat([u(2, 1), u(id, 4), u(v.length * 2, 3), Buffer.from(v, 'utf16le')]);
+const obj = (name, id, ...items) => Buffer.concat([u(34, 1), u(id, 4), u(2, 1), u(100 + id, 4), u(name.length, 3), Buffer.from(name), u(items.length, 2), ...items]);
+const list = (id, item) => Buffer.concat([u(2, 1), u(id, 4), u(1, 1), u(1, 4), item]);
+const activity = obj('Acumen.Fuse.Business.Activity', 4, field('Id', str('A100', 5)), field('Description', str('Design review', 6)), field('Wbs', Buffer.alloc(18)));
+const project = obj('Acumen.Fuse.Business.Project', 2, field('ActivityList', list(3, activity)), field('OriginalName', str('Assurance example', 7)));
+const afw = gzipSync(Buffer.concat([u(2, 1), u(1, 4), u(1, 2), field('Projects', list(8, project))]));
+const side = Buffer.alloc(73);
+for (const [i, v] of [[0,3],[12,44],[24,57],[36,65],[44,1],[56,1],[57,1],[65,1]]) side.writeUInt32LE(v,i);
+const file = (name, buffer) => ({ name, buffer, mimeType: 'application/octet-stream' });
+const base = process.env.UI_URL || 'http://127.0.0.1:33678';
+if (process.env.ACUMEN_SAMPLE && !['localhost','127.0.0.1'].includes(new URL(base).hostname)) throw new Error('Use local fixtures only');
+const browser = await chromium.launch();
+const pg = await browser.newPage({ viewport: { width: 1440, height: 900 } });
+const errors = [];
+pg.setDefaultTimeout(10000);
+pg.on('pageerror', e => errors.push(e.message));
+const t = id => pg.getByTestId(id);
+try {
+  if (process.env.ACUMEN_SAMPLE) await pg.route('**/*', route => new URL(route.request().url()).origin === new URL(base).origin ? route.continue() : route.abort());
+  await pg.goto(new URL('/demo',base).href);
+  await t('hdr-group-analyse').waitFor({timeout:45000});
+  await t("planner-welcome-dismiss").click({ timeout: 8000 });
+  await t('hdr-group-analyse').click({timeout:8000}); await t('rb-guided').click();
+  await t('fuse-sub:risk:acumen').click();
+  await t('acr-import').setInputFiles(file('example.afw', afw));
+  await t('acu-archive').waitFor({timeout:10000});
+  assert.match(await t('acu-archive').innerText(), /Design review/);
+  if (process.env.ACU_SHOT) await t('acu-archive').screenshot({path:process.env.ACU_SHOT});
+  await pg.keyboard.press('Escape');
+  await t('acr-import').setInputFiles(file('example.riskoutputs', side));
+  await t('acu-archive').waitFor(); assert.match(await t('acu-archive').innerText(), /100.00%/);
+  await pg.keyboard.press('Escape');
+  if (process.env.ACUMEN_SAMPLE) {
+    await t('acr-import').setInputFiles(process.env.ACUMEN_SAMPLE); await t('acu-archive').waitFor({timeout:60000});
+    assert.match(await t('acu-archive-counts').innerText(), /4104/); assert.match(await t('acu-archive-counts').innerText(), /1000/);
+    assert.equal(await t('acu-archive').locator('tbody tr').count(),50);
+    if (process.env.ACU_COUNTS) await t("acu-archive-counts").screenshot({path:process.env.ACU_COUNTS});
+    await t('acu-archive').getByRole('button',{name:'Risk Register',exact:true}).click();
+    assert.equal(await t('acu-archive').locator('tbody tr').count(),26);
+    assert(await t('acu-apply-register').isDisabled());
+    await pg.keyboard.press('Escape');
+    await t('fuse-sub:assurance:fuse').click(); await t('fuse-workbook').setInputFiles(process.env.ACUMEN_SAMPLE);
+    await pg.waitForFunction(()=>document.querySelector('[data-testid="fuse-msg"]')?.textContent.includes('53 metric groups'),null,{timeout:60000});
+  }
+  assert.deepEqual(errors, []); console.log('Native workbook and sidecar UI passed');
+} catch(e) { console.error((await pg.locator('body').innerText()).slice(0,300),errors); throw e; } finally { await browser.close(); }

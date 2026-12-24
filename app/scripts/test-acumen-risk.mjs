@@ -443,7 +443,7 @@ const DAY = 86400000;
     for (let it = 0; it < 4; it++) for (const [a, c] of [[0, 1], [1, 0], [2, 1], [3, 1]]) recs.push(...le(it, 4), ...le(a, 4), c);
     const s1 = cat(le(16, 4), recs), s2 = cat(le(4, 4), ...Array.from({ length: 4 }, () => cat(le(1, 4), le(0, 4), le(1440, 4))));
     const o2 = 44 + s1.length, o3 = o2 + s2.length;
-    writeFileSync(join(dir, 'run.riskoutputs'), new Uint8Array(cat(le(3, 4), le(0, 8), le(44, 8), le(0, 4), le(o2, 8), le(0, 4), le(o3, 8), s1, s2, le(4, 4), le(0, 8))));
+    writeFileSync(join(dir, 'run.riskoutputs'), new Uint8Array(cat(le(3, 4), le(0, 8), le(44, 8), le(0, 4), le(o2, 8), le(0, 4), le(o3, 8), s1, s2, le(4, 4), le(0, 8), le(0, 8))));
     writeFileSync(join(dir, 'ok.docx'), makeDocx(24));
     writeFileSync(join(dir, 'drv-off.docx'), makeDocx(99));
     writeFileSync(join(dir, 'det-bad.docx'), makeDocx(24, '4/12/2025'));

@@ -154,7 +154,7 @@ export function readAfwTree(b) {
     return { name: utf16.decode(b.subarray(p + 3, p + 3 + L)), at: p + 3 + L };
   };
   // what may start right after the last member of an object (its size cannot be checked against a next header)
-  const follows = (q) => q >= b.length || [0x22, 2, 4, 1, 0x40, 0x42].includes(b[q]) || (b[q] === 0x20 && [2, 4].includes(b[q + 1])) || (zeroNext && b[q] === 0) || (b[q + 1] === 0 && b[q] > 0 && header(q + 2));
+  const follows = (q) => q === b.length || [0x22, 2, 4, 1, 0x40, 0x42].includes(b[q]) || (b[q] === 0x20 && [2, 4].includes(b[q + 1])) || (zeroNext && b[q] === 0) || (b[q + 1] === 0 && b[q] > 0 && header(q + 2));
   const typeSpec = (p) => {
     if (b[p] === 2) { const n = U24(p + 5), s = latin1.decode(b.subarray(p + 8, p + 8 + n)); types.set(U32(p + 1), s); return [s, p + 8 + n]; }
     if (b[p] === 4) { const s = types.get(U32(p + 1)); if (s == null) throw err(p, 'unknown type ref'); return [s, p + 5]; }
@@ -176,7 +176,7 @@ export function readAfwTree(b) {
     const t = b[p];
     if (t === 1) { V = null; return p + 1; }
     if (t === 2 && b[p + 5] === 1 && (U24(p + 5) & 1)) { // ASSUMED: 02 id, flag 01, u32 n = an untyped array (tagged items, or raw items of one size)
-      const n = U32(p + 6), arr = []; let q = p + 10;
+      const n = U32(p + 6), arr = []; if (n > b.length - p || n > 5000000) throw err(p, 'array size'); let q = p + 10;
       if (n && ![1, 2, 4, 0x22, 0x40, 0x42].includes(b[q])) {
         for (const z of [1, 4, 8, 2, 16, 17, 9, 5, 13]) if (header(q + n * z) || follows(q + n * z)) { for (let i = 0; i < n; i++) arr.push(raw(q + i * z, z)); V = arr; return q + n * z; }
         throw err(q, 'raw array');
@@ -198,6 +198,10 @@ export function readAfwTree(b) {
     return null;
   }
   function elem(p, ty) {
+    if (ty === 'Acumen.Fuse.Business.VirtualProject' && b[p] === 2 && header(p + 7)) {
+      const o = { $t: ty }; objs.set(U32(p + 1), o);
+      const q = members(p + 7, u16(p + 5), ty, o); V = o; return q;
+    }
     if (PRIM[ty] != null) { const L = PRIM[ty]; V = ty === 'System.DateTime' ? ticks(p) : ty === 'System.Guid' ? hex(p, 16) : raw(p, L); return p + L; }
     if (/^System\.Collections\.Generic\.KeyValuePair`2/.test(ty)) {
       if (b[p] !== 0) throw err(p, 'key / value marker');
@@ -210,7 +214,7 @@ export function readAfwTree(b) {
     const id = U32(p + 1), [ty, q0] = typeSpec(p + 5), tn = bareType(ty); let q = q0;
     if (b[q] === 2 && !header(q + 2) && b[q + 5] === 0 && (U32(q + 6) === 0 || [2, 4].includes(b[q + 10]))) { // ISerializable
       const n = U32(q + 6), o = { $t: tn }; q += 10;
-      for (let i = 0; i < n; i++) { q = tagged(q); const k = V; q = tagged(q); o[k] = V; }
+      for (let i = 0; i < n; i++) { q = tagged(q); const k = V; q = tagged(q); if (typeof k !== 'string' || k === '__proto__' || q == null) throw err(p, 'invalid key'); o[k] = V; }
       objs.set(id, o); V = o; return q;
     }
     const isArr = tn.endsWith('[]');
@@ -221,6 +225,7 @@ export function readAfwTree(b) {
         for (let i = 0; i < n; i++) { q = elem(q + marker(ga[0]), ga[0]); const k = V, z = zeroNext; zeroNext = !!marker(ga[0]); q = elem(q + marker(ga[1]), ga[1]); zeroNext = z; out.push([k, V]); }
       } else {
         let n; if (/^System\.Collections\.Generic\.(List|SortedSet)`1/.test(tn) || isArr) { n = U32(q + 1); q += 5; } else { n = U32(q); q += 4; }
+        if (n > b.length - q || n > 5000000) throw err(q, 'collection size');
         const et = isArr ? tn.slice(0, -2) : ga[0], m = marker(et);
         for (let i = 0; i < n; i++) { q = b[q] === 0x40 ? tagged(q) : elem(q + m, et); out.push(V); }
       }
@@ -244,10 +249,16 @@ export function readAfwTree(b) {
     V = o; return q;
   }
   function members(q, cnt, cls, o) {
-    for (let m = 0; m < cnt; m++) { const h = header(q); if (!h) throw err(q, `member ${m + 1} of ${cnt} of ${cls}`); q = value(h.at, cls + '.' + h.name, m === cnt - 1); o[h.name] = V; }
+    for (let m = 0; m < cnt; m++) { const h = header(q); if (!h) throw err(q, `member ${m + 1} of ${cnt} of ${cls}`); q = value(h.at, cls + '.' + h.name, m === cnt - 1); if (h.name === '__proto__') throw err(q, 'invalid member'); o[h.name] = V; }
     return q;
   }
   function value(p, key, last) {
+    if (key === 'Acumen.Fuse.Business.Activity.Wbs' || key === 'Acumen.Fuse.Business.VirtualActivity.Wbs' || key === 'Acumen.Fuse.Business.AcumenActivity.Wbs') {
+      if (b[p] === 1) { V = null; return p + 1; }
+      if (b[p] !== 0 || b[p + 1] !== 0 || p + 18 > b.length) throw err(p, 'invalid nullable Guid for ' + key);
+      V = raw(p, 18); return p + 18;
+    }
+    if (/\.(UseUncertainty|IsEnabled|IsMitigating|UseAbsoluteMapping)$/.test(key) && (b[p] === 0 || b[p] === 1) && (header(p + 1) || last)) { V = b[p] === 1; return p + 1; }
     const k = kinds.get(key);
     if (k === 'tag') { const q = tagged(p); if (q == null) throw err(p, 'tag expected for ' + key); return q; }
     if (typeof k === 'number') {
@@ -257,6 +268,10 @@ export function readAfwTree(b) {
     const t = b[p];
     if ([1, 2, 4, 0x20, 0x22, 0x40, 0x42].includes(t)) {
       try { const q = tagged(p); if (q != null && (header(q) || (last && (follows(q) || (t !== 1 && t !== 4))))) { if (t !== 1 && t !== 4) kinds.set(key, 'tag'); return q; } } catch (e) { if (t === 0x22 || t === 0x42) throw e; }
+    }
+    if (last) for (const L of RAW) {
+      const q = p + L;
+      if (b[q] === 0x22 && b[q + 5] === 4 && types.has(U32(q + 6)) && u16(q + 10) && header(q + 12)) { kinds.set(key, L); V = raw(p, L); return q; }
     }
     for (const L of RAW) if (header(p + L) || (last && follows(p + L))) { kinds.set(key, L); V = raw(p, L); return p + L; }
     throw err(p, 'cannot size ' + key);
@@ -272,8 +287,12 @@ export function readAfwTree(b) {
 // the Finish / Start histograms ([ms since 1970, iterations]), the Duration (hours) and TotalFloat histograms, the criticality
 // counts (events: [[event id, iterations]]) and the duration contributions (sums over the iterations, minutes).
 export function readAcumenRiskResults(b) {
-  const { root, objs } = readAfwTree(b);
-  const P = root.Projects && root.Projects[0];
+  return storedRisk(readAfwTree(b), 0);
+}
+
+export function storedRisk({ root, objs }, index) {
+  const entry = root.Projects?.[index];
+  const P = entry?.ref != null ? objs.get(entry.ref) : entry;
   if (!P) throw new Error('readAcumenRiskResults: no project');
   const deref = (v) => (v && v.ref != null ? objs.get(v.ref) : v);
   const parts = (t) => t && { events: (t.Events || []).map(([e, v]) => { const o = deref(e); return [o ? o.Id ?? o.Name ?? null : null, v]; }), logic: t.Logic ?? 0, uncertainty: t.Uncertainty ?? 0 };
@@ -310,27 +329,32 @@ function riskRegister(RR, deref) {
 //   section 2: u32 iterations, per iteration u32 m and m x (u32 relationship index, int32 minutes): the critical driving
 //              relationships of that iteration with the change of the predecessor's own duration (sampled - deterministic)
 //   section 3: u32 iterations, then 4 bytes per iteration (zeros in every file seen; not read)
-export function readRiskOutputs(b) {
+export function readRiskOutputs(b, { summary = false } = {}) {
   if (!(b instanceof Uint8Array) || b.length < 48) throw new Error('readRiskOutputs: bytes expected');
   const dv = new DataView(b.buffer, b.byteOffset, b.byteLength);
   const off = (p) => Number(dv.getBigUint64(p, true));
-  const s1 = off(12), s2 = off(24);
+  const s1 = off(12), s2 = off(24), s3 = off(36);
+  if (dv.getUint32(0, true) !== 3 || s1 !== 44 || s2 < s1 + 4 || s3 < s2 + 4 || s3 + 4 > b.length) throw new Error('Unsupported or invalid riskoutputs header');
   if (s1 + 4 > b.length || s2 + 4 > b.length) throw new Error('readRiskOutputs: bad section offsets');
   const N = dv.getUint32(s2, true), count = dv.getUint32(s1, true), n = N ? count / N : 0;
-  if (!Number.isInteger(n) || s1 + 4 + 9 * count > b.length) throw new Error('readRiskOutputs: section 1 is not iterations x activities');
-  const critical = new Uint8Array(count); // [iteration * activities + activity]
+  if (!n || n > 500000 || N > 100000 || !Number.isInteger(n) || s1 + 4 + 9 * count !== s2 || dv.getUint32(s3, true) !== N || s3 + 4 + 4 * N !== b.length) throw new Error('readRiskOutputs: section 1 is not iterations x activities');
+  const critical = new Uint8Array(count).fill(2); // [iteration * activities + activity]
   for (let r = 0; r < count; r++) {
     const p = s1 + 4 + 9 * r, it = dv.getUint32(p, true), a = dv.getUint32(p + 4, true);
-    if (it >= N || a >= n) throw new Error('readRiskOutputs: section 1 record out of range');
+    if (it >= N || a >= n || b[p + 8] > 1 || critical[it * n + a] !== 2) throw new Error('readRiskOutputs: section 1 record out of range');
     critical[it * n + a] = b[p + 8];
   }
-  const driving = [];
+  const driving = []; let records = 0;
   let p = s2 + 4;
   for (let i = 0; i < N; i++) {
-    const m = dv.getUint32(p, true), mp = new Map(); p += 4;
-    if (p + 8 * m > b.length) throw new Error('readRiskOutputs: section 2 is cut short');
+    const m = dv.getUint32(p, true); p += 4;
+    records += m;
+    if (p + 8 * m > s3) throw new Error('readRiskOutputs: section 2 is cut short');
+    if (summary) { p += 8 * m; continue; }
+    const mp = new Map();
     for (let k = 0; k < m; k++, p += 8) mp.set(dv.getUint32(p, true), dv.getInt32(p + 4, true));
     driving.push(mp);
   }
-  return { version: dv.getUint32(0, true), iterations: N, activities: n, critical, driving };
+  if (p !== s3) throw new Error('Invalid driving section length');
+  return { version: dv.getUint32(0, true), iterations: N, activities: n, critical, driving, records };
 }

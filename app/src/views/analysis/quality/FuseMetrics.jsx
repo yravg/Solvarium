@@ -1,7 +1,7 @@
 import React, { useMemo, useState } from 'react';
 import './quality.css';
 import { parseXER, decodeXERBytes } from '../../../io/xer.js';
-import { readAfwMetrics } from '../../../io/afw.js';
+import { openAcumen } from '../../../io/acumenClient.js';
 import { fuseRowsFromXer, fuseRibbons, evalMetric, evalMetrics, fuseScore, fusePhases, phaseRows, fuseFormat, fieldKey, FUSE_LIBRARY, pickProj } from '../../../analysis/quality/fuse.js';
 import { tr } from '../../../i18n/index.js';
 import { engineApi } from '../../../engine/engineApi.js';
@@ -30,11 +30,6 @@ const scoreInk = (v) => (v == null ? 'var(--muted)' : bandInk(scoreBg(v)));
 const pct = (v) => (v == null ? tr('ws.fuse.na') : Math.round(100 * v) + '%');
 const BCOLS = '90px minmax(0, 2fr) minmax(0, 1fr) 110px 120px 80px'; // Acumen's default Activity Browser columns, then Total Float
 
-async function inflate(file) {
-  const b = new Uint8Array(await file.arrayBuffer());
-  if (b[0] !== 0x1f || b[1] !== 0x8b) return b;
-  return new Uint8Array(await new Response(new Blob([b]).stream().pipeThrough(new DecompressionStream('gzip'))).arrayBuffer());
-}
 
 export default function FuseMetrics({ ctx }) {
   const bag = (ctx.an && ctx.an.fuse) || {};
@@ -61,6 +56,21 @@ export default function FuseMetrics({ ctx }) {
     return { ms, ph, cells, score: ph.map((p, k) => fuseScore(ms, cells[k], phaseRows(phRibbon.rows, p))) };
   }, [phRibbon, view, data]);
 
+  const onWorkbook = async (e) => {
+    const f = e.target.files && e.target.files[0]; e.target.value = '';
+    if (!f) return;
+    try {
+      setMsg(f.name + '…');
+      const { groups: g } = await openAcumen(f, 'metrics');
+      const previous = (bag.groups || []).filter(x => x.sourceFile !== f.name);
+      setPick(null);
+      set({ groups: [...previous, ...g.map(x => ({ ...x, sourceFile: f.name }))], view: FUSE_LIBRARY.length + previous.length });
+      setMsg(tr('ws.fuse.workbook_added', { n: g.length, name: f.name }));
+    } catch (err) { setMsg(tr('ws.fuse.read_fail', { name: f.name, why: err.message })); }
+  };
+  const workbookButton = (<label className="btn ghost sm">{tr('ws.fuse.workbook')}
+            <input type="file" accept=".afw,.aft,.xml" data-testid="fuse-workbook" onChange={onWorkbook} style={{ display: 'none' }} />
+          </label>);
   const readErr = assureReadError(ctx, 'fuse-read-error');
   if (readErr) return readErr;
   if (!data || !data.rows.length) {
@@ -70,6 +80,13 @@ export default function FuseMetrics({ ctx }) {
       <div className="anq"><div className="panel" data-testid="fuse-empty" style={{ padding: 14, fontSize: 12, color: 'var(--muted)', display: 'flex', flexDirection: 'column', gap: 8, alignItems: 'flex-start' }}>
         <b style={{ color: 'var(--text)', fontSize: 13 }}>{tr('ws.fuse.title')}</b>
         <span>{tr('ws.fuse.no_xer')}</span>
+        <div>{workbookButton}</div>
+        {msg && <span role="status" data-testid="fuse-msg">{msg}</span>}
+        {bag.groups?.length > 0 && <details><summary>{tr('ws.fuse.views')} ({bag.groups.length})</summary>
+          {bag.groups.map((group, i) => <details key={i}><summary>{group.name} ({group.metrics.length})</summary>
+            {group.metrics.map((m, j) => <div key={j}><b>{m.name}</b> · {m.description} {m.thresholds.map(t => t.description).filter(Boolean).join(' · ')}</div>)}
+          </details>)}
+        </details>}
         <div style={{ display: 'flex', gap: 6 }}>
           <button className="btn primary sm" type="button" data-testid="fuse-empty-import" onClick={importAnother}>{tr('quality.sc_import_another')}</button>
           <button className="btn ghost sm" type="button" data-testid="fuse-empty-projects" onClick={() => ctx.go && ctx.go('projects')}>{tr('quality.sc_open_projects')}</button>
@@ -85,15 +102,6 @@ export default function FuseMetrics({ ctx }) {
     const f = e.target.files && e.target.files[0]; e.target.value = '';
     if (!f) return;
     try { set({ baseline: { name: f.name, xer: parseXER(decodeXERBytes(new Uint8Array(await f.arrayBuffer()))) } }); setMsg(null); } catch (err) { setMsg(tr('ws.fuse.read_fail', { name: f.name, why: err.message })); }
-  };
-  const onWorkbook = async (e) => {
-    const f = e.target.files && e.target.files[0]; e.target.value = '';
-    if (!f) return;
-    try {
-      const g = readAfwMetrics(await inflate(f)).groups.filter(x => x.name && x.metrics.length);
-      set({ groups: [...(bag.groups || []), ...g], view: FUSE_LIBRARY.length + (bag.groups || []).length });
-      setMsg(tr('ws.fuse.workbook_added', { n: g.length, name: f.name }));
-    } catch (err) { setMsg(tr('ws.fuse.read_fail', { name: f.name, why: err.message })); }
   };
   const sel = pick && ribbons[pick.ribbon] && view.metrics[pick.metric] ? { rb: ribbons[pick.ribbon], m: view.metrics[pick.metric], r: grid[pick.ribbon][pick.metric] } : null;
   const selRows = sel ? (() => { const ids = new Set(sel.r.ids); return sel.rb.rows.filter(r => ids.has(r.id)); })() : [];
@@ -118,9 +126,7 @@ export default function FuseMetrics({ ctx }) {
             <input type="file" accept=".xer" data-testid="fuse-baseline" onChange={onBaseline} style={{ display: 'none' }} />
           </label>
           {bag.baseline ? <button type="button" className="btn ghost sm" data-testid="fuse-baseline-clear" onClick={() => set({ baseline: null })}>{tr('ws.fuse.baseline_clear')}</button> : null}
-          <label className="btn ghost sm">{tr('ws.fuse.workbook')}
-            <input type="file" accept=".afw" data-testid="fuse-workbook" onChange={onWorkbook} style={{ display: 'none' }} />
-          </label>
+          {workbookButton}
         </div>
         {msg ? <div role="status" data-testid="fuse-msg" style={{ padding: '4px 14px', fontSize: 11.5, color: 'var(--muted)' }}>{msg}</div> : null}
         <div style={{ overflow: 'auto', maxHeight: 420 }}>

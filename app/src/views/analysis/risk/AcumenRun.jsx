@@ -1,5 +1,6 @@
 import React, { useEffect, useState } from 'react';
-import { readBook, readActivityUncertainty, readRiskRegister, parseUncertaintyTemplate, parseEventTemplate, sniffAcumen } from '../../../io/acumenRisk.js';
+import { openAcumen } from '../../../io/acumenClient.js';
+import AcumenArchive from './AcumenArchive.jsx';
 import { acumenKey, loadAcumen, saveAcumen, runAcumen, ACUMEN_FILES } from '../../../analysis/risk/acumenState.js';
 import AcumenWorkspace, { day } from './AcumenViews.jsx';
 import { tr } from '../../../i18n/index.js';
@@ -30,23 +31,32 @@ function useAcumen(ctx) {
   };
   const [busy, setBusy] = useState(false);
   const xer = ctx.source && ctx.source.xer;
+  const [archive, preview] = useState(null);
   const load = async e => {
     const files = [...(e.target.files || [])]; e.target.value = '';
+    if (busy || !files.length) return;
     const next = {};
-    for (const f of files) {
-      try {
-        const buf = new Uint8Array(await f.arrayBuffer()), kind = sniffAcumen(buf);
-        if (kind === 'uncertaintytemplate') next.utpl = { name: f.name, ...parseUncertaintyTemplate(buf) };
-        else if (kind === 'eventtemplate') next.matrix = { name: f.name, tpl: parseEventTemplate(buf) };
-        else if (kind === 'xlsx') {
-          const book = readBook(buf);
-          if (book.Events && book.Links) next.register = { name: f.name, ...readRiskRegister(book) };
-          else next.unc = { name: f.name, rows: readActivityUncertainty(book) };
-        } else throw new Error(tr('risk.acu_unknown_file'));
-      } catch (err) { ctx.toast(tr('risk.acu_refused', { file: f.name, error: err.message })); }
-    }
-    if (Object.keys(next).length) set({ ...next, result: null });
+    let file;
+    setBusy(true);
+    try {
+      for (file of files) {
+        const item = await openAcumen(file);
+        if (!item.files) {
+          if (files.length !== 1) throw new Error(tr('ws.fuse.one'));
+          preview({ ...item, key }); return;
+        }
+        if (Object.keys(item.files).some(k => k in next)) throw new Error(tr('ws.fuse.one'));
+        Object.assign(next, item.files);
+      }
+      set({ ...next, result: null });
+    } catch (err) { ctx.toast(tr('risk.acu_refused', { file: file.name, error: err.message })); }
+    finally { setBusy(false); }
   };
+  const panel = archive?.key === key && <AcumenArchive archive={archive} xer={xer} close={() => preview(null)} apply={(p, kind) => {
+    const patch = kind === 'unc' ? { utplPick: '' } : { matrix: null };
+    set({ ...patch, [kind]: { name: archive.name, ...p[kind] }, result: null });
+    preview(null);
+  }} />;
   const canRun = !!xer && !!(A.unc || A.register || A.utplPick);
   const run = () => {
     setBusy(true);
@@ -60,13 +70,13 @@ function useAcumen(ctx) {
       setBusy(false);
     }, 0);
   };
-  return { A, set, xer, load, canRun, run, busy, live: live && live.result === A.result ? live : null };
+  return { A, set, xer, load, canRun, run, busy, panel, live: live && live.result === A.result ? live : null };
 }
 
 const Files = ({ A }) => (
   <span className="mono" data-testid="risk-acumen-files">{[A.unc && tr('risk.acu_f_unc', { file: A.unc.name, n: A.unc.rows.filter(r => r.shape).length }), A.register && tr('risk.acu_f_reg', { file: A.register.name, n: A.register.events.length, k: A.register.links.length }),
     A.utpl && tr('risk.acu_f_utpl', { file: A.utpl.name, n: A.utpl.items.length }), A.matrix && tr('risk.acu_f_matrix', { file: A.matrix.name })].filter(Boolean).join(' · ') || tr('risk.acu_none')}</span>);
-const ImportBtn = ({ load, testid }) => <label className="btn cream sm rk-file" style={{ cursor: 'pointer' }}>{tr('risk.acu_import')}<input className="sr-only" type="file" multiple accept=".xlsx,.uncertaintytemplate,.eventtemplate" data-testid={testid} onChange={load} /></label>;
+const ImportBtn = ({ load, testid }) => <label className="btn cream sm rk-file" style={{ cursor: 'pointer' }}>{tr('risk.acu_import')}<input className="sr-only" type="file" multiple accept=".afw,.riskoutputs,.xlsx,.uncertaintytemplate,.eventtemplate,.zip" data-testid={testid} onChange={load} /></label>;
 const Track = ({ A, set }) => <label style={{ display: 'flex', gap: 4, alignItems: 'center' }}><span className="lbl">{tr('risk.acu_key_acts')}</span><input className="cell mono" style={{ flexGrow: 1, minWidth: 0 }} data-testid="risk-acumen-track" value={A.track || ''} placeholder={tr('risk.acu_key_hint')} onChange={e => set({ track: e.target.value })} /></label>;
 
 // Risk > Acumen Risk: Acumen's S3 // Risk tab (the Fuse strip's S3 step and the Fuse ribbon's Acumen Risk buttons open it).
@@ -79,16 +89,16 @@ export function AcumenTab({ ctx }) {
     if (h.canRun && !h.busy) h.run();
     else if (!h.canRun) ctx.toast(tr(h.xer ? 'ws.acr.run_needs_files' : 'risk.acu_needs_xer'));
   }, [A.runReq]); // eslint-disable-line react-hooks/exhaustive-deps
-  return <AcumenWorkspace {...h} toast={ctx.toast} files={<><Files A={A} /><Track A={A} set={h.set} /></>} importBtn={<ImportBtn load={h.load} testid="acr-import" />} />;
+  return <AcumenWorkspace {...h} toast={ctx.toast} files={<>{h.panel}<Files A={A} /><Track A={A} set={h.set} /></>} importBtn={<ImportBtn load={h.load} testid="acr-import" />} />;
 }
 
 export default function AcumenRun({ ctx }) {
-  const { A, set, xer, load, canRun, run, busy } = useAcumen(ctx);
+  const { A, set, xer, load, canRun, run, busy, panel } = useAcumen(ctx);
   const R = A.result;
   return (
     <Fold testid="risk-acumen" title={tr('risk.acu_title')} meta={tr('risk.acu_cap')} actions={<ImportBtn load={load} testid="risk-acumen-import" />}>
       <div style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
-        <Files A={A} />
+        {panel}<Files A={A} />
         <Track A={A} set={set} />
         <div style={{ display: 'flex', gap: 8, alignItems: 'center', flexWrap: 'wrap' }}>
           <button type="button" className="btn ink sm" data-testid="risk-acumen-run" disabled={!canRun || busy} onClick={run}>{busy ? tr('risk.acu_running') : tr('risk.acu_run')}</button>
