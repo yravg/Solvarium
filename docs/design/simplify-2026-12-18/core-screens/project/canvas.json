@@ -1,0 +1,73 @@
+{
+  "version": 3,
+  "title": "Solvarium — Core Planner Screens + Workflow Bar (Round 2, 2026-12-18)",
+  "launch": {
+    "view": "canvas"
+  },
+  "order": [
+    "Main.dc.html",
+    "S06-planner-workflow-bar.dc.html",
+    "S01-gantt-toolbar-and-status.dc.html",
+    "S02-data-table-and-toolbar.dc.html",
+    "S03-activity-inspector.dc.html",
+    "S04-unified-status-and-mobile.dc.html",
+    "S05-report-and-ribbon-clarity.dc.html"
+  ],
+  "boards": {
+    "Main.dc.html": {
+      "x": 0,
+      "y": 0,
+      "w": 1640,
+      "h": 760,
+      "title": "Cover & Option Comparison"
+    },
+    "S06-planner-workflow-bar.dc.html": {
+      "x": 0,
+      "y": 880,
+      "w": 1640,
+      "h": 1320,
+      "title": "S06 Planner Workflow Bar (01..07)",
+      "is_interactive": true
+    },
+    "S01-gantt-toolbar-and-status.dc.html": {
+      "x": 1720,
+      "y": 880,
+      "w": 1640,
+      "h": 1320,
+      "title": "S01 Gantt Toolbar & Status",
+      "is_interactive": true
+    },
+    "S02-data-table-and-toolbar.dc.html": {
+      "x": 3440,
+      "y": 880,
+      "w": 1640,
+      "h": 1260,
+      "title": "S02 Activity Table (Data Tab)",
+      "is_interactive": true
+    },
+    "S03-activity-inspector.dc.html": {
+      "x": 5160,
+      "y": 880,
+      "w": 1640,
+      "h": 1320,
+      "title": "S03 Activity Inspector",
+      "is_interactive": true
+    },
+    "S04-unified-status-and-mobile.dc.html": {
+      "x": 0,
+      "y": 2320,
+      "w": 1640,
+      "h": 1180,
+      "title": "S04 Status Bar & Mobile",
+      "is_interactive": true
+    },
+    "S05-report-and-ribbon-clarity.dc.html": {
+      "x": 1720,
+      "y": 2320,
+      "w": 1640,
+      "h": 1180,
+      "title": "S05 Report Fold (S5) & Menubar Clarity (S6)",
+      "is_interactive": true
+    }
+  }
+}
