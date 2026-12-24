@@ -11,7 +11,7 @@ async function unpack(bytes) {
   let size = 0;
   for await (const chunk of stream) {
     size += chunk.length;
-    if (size > limit) throw new Error('Acumen: 256 MiB');
+    if (size > limit) throw new Error('File exceeds 256 MiB');
     chunks.push(chunk);
   }
   const out = new Uint8Array(size);
@@ -78,7 +78,7 @@ export function projectImport(tree, index) {
 }
 
 export async function importAcumen(name, bytes, mode = 'risk') {
-  if (!bytes.length || bytes.length > limit) throw new Error('Acumen: 1 B – 256 MiB');
+  if (!bytes.length || bytes.length > limit) throw new Error('Choose a nonempty file of at most 256 MiB');
   if (/\.riskoutputs$/i.test(name)) {
     const { iterations, activities, critical: flags, records } = readRiskOutputs(bytes, { summary: true });
     const critical = new Uint32Array(activities);
@@ -93,10 +93,10 @@ export async function importAcumen(name, bytes, mode = 'risk') {
     return { name, ...readMetricXml(new TextDecoder(encoding, { fatal: true }).decode(b)) };
   }
   if (/\.(afw|aft)$/i.test(name) || mode === 'metrics') {
-    if (b[0] !== 2 || b.length < 10) throw new Error('Unsupported Acumen binary format');
+    if (b[0] !== 2 || b.length < 10) throw new Error('Unsupported workbook encoding');
     const groups = readAfwMetrics(b).groups.filter(g => g.name && g.metrics.length);
     if (mode === 'metrics') {
-      if (!groups.length) throw new Error('No readable Acumen metrics');
+      if (!groups.length) throw new Error('No readable metric groups');
       return { name, groups };
     }
     const tree = readAfwTree(b);
@@ -118,7 +118,7 @@ export async function importAcumen(name, bytes, mode = 'risk') {
     const files = {};
     for (const [path, content] of entries) {
       const item = await importAcumen(path.split('/').pop(), content);
-      if (Object.keys(item.files).some(k => k in files)) throw new Error('Duplicate Acumen templates');
+      if (Object.keys(item.files).some(k => k in files)) throw new Error('Duplicate risk templates');
       Object.assign(files, item.files);
     }
     return { files };
@@ -145,5 +145,5 @@ export async function importAcumen(name, bytes, mode = 'risk') {
     if (!rows.length) throw new Error('Empty activity uncertainty export');
     return { files: { unc: { name, rows } } };
   }
-  throw new Error('Unsupported Acumen file');
+  throw new Error('Unsupported risk input file');
 }
