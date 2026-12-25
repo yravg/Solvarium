@@ -32,5 +32,10 @@ const source=Buffer.from(projectToGanttWorkbook(project,solveCPM(project),{day0}
   if(process.env.REVIEW_PROOF)await guest.screenshot({path:process.env.REVIEW_PROOF+'/viewer.png'});
   await button('Revoke').click();await button('Confirm revoke').click();await links.locator('section div').nth(1).waitFor({state:'detached'});await guest.reload();await guest.getByText('Presentation unavailable').waitFor();
   await button('Revoke').click();await button('Confirm revoke').click();await links.locator('section').waitFor({state:'detached'});
+  await links.locator('summary').click();
+  await p.route('**/api/auth/config',route=>route.fulfill({json:{mail:false,google:false}}));
+  await links.locator('summary').click();await links.locator('select').waitFor();
+  await links.locator('select').selectOption('company');await links.getByText(/verification is off/).waitFor();
+  assert.ok(await button('Create link').isDisabled());assert.equal(await links.locator('select').inputValue(),'company');
   console.log('PASS: isolated creator, slide-only payload, company gate, public read, navigation, mobile, revoke');
 }finally{await browser.close();}

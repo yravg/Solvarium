@@ -37,7 +37,14 @@ async function load(){
   try{
     const response=await fetch('/api/review-links/'+id,{cache:'no-store'});
     if([401,403].includes(response.status)){
-      el('h1').textContent='Verify your work email';form.hidden=false;form.reset();
+      el('h1').textContent='Verify your work email';
+      const providers=await fetch('/api/auth/config',{cache:'no-store'}).then(r=>r.json());
+      if(!providers.mail){
+        form.hidden=true;statusLine.textContent=providers.google?'Sign in with your company Google account, then reopen this link.':'Work email verification is off on this server. Contact the sender.';
+        if(providers.google){const login=document.createElement('a');login.href='/login';login.target='_blank';login.rel='noopener noreferrer';login.textContent='Open sign-in';el('article').append(login);}
+        return;
+      }
+      form.hidden=false;form.reset();
       statusLine.textContent=response.status===401?'Sign in with an email from the company chosen by the sender.':'This session does not have access. Verify an address at the allowed company.';return;
     }
     if(!response.ok)return unavailable();show(await response.json());
