@@ -50,16 +50,36 @@ async function load(){
     if(!response.ok)return unavailable();show(await response.json());
   }catch{unavailable();}
 }
-function step(sent){email.readOnly=sent;code.parentElement.hidden=code.disabled=reset.hidden=!sent;submit.textContent=sent?'Sign in and view':'Send sign-in code';}
+const resend=el('#resend');
+let expiry,busy=false;
+function step(sent){
+  clearTimeout(expiry);code.value='';email.readOnly=sent;
+  code.parentElement.hidden=code.disabled=reset.hidden=resend.hidden=!sent;
+  submit.textContent=sent?'Sign in and view':'Send sign-in code';
+  if(sent)expiry=setTimeout(()=>{
+    if(!busy&&stage.hidden){code.value='';statusLine.textContent='Your code has expired. Select Send a new code to continue.';}
+  },15*60000);
+}
 form.onreset=()=>{step(false);statusLine.textContent='Use your company email address.';};
-form.onsubmit=async e=>{
-  e.preventDefault();const sending=code.disabled;submit.disabled=reset.disabled=true;
+async function authenticate(sending){
+  if(busy)return;
+  busy=submit.disabled=reset.disabled=resend.disabled=true;
+  const address=email.value.trim();email.readOnly=true;
+  statusLine.textContent=sending?'Sending a code…':'Checking your code…';
   try{
-    const r=await fetch('/api/auth/'+(sending?'link':'code'),{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({email:email.value.trim(),...(!sending&&{code:code.value})})});
-    if(!r.ok)throw new Error();
-    if(sending){step(true);statusLine.textContent='Check your inbox for a sign-in code. Enter it here.';code.focus();}
-    else await load();
-  }catch{statusLine.textContent=sending?'Could not request a code. Check the address or try later.':'Sign-in failed. Check the code or request a new one.';}
-  finally{submit.disabled=reset.disabled=false;}
-};
+    const r=await fetch('/api/auth/'+(sending?'link':'code'),{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({email:address,...(!sending&&{code:code.value})})});
+    if(r.status===429){statusLine.textContent='Too many attempts. Wait a few minutes before trying again.';return;}
+    if(!r.ok){
+      if(!sending&&[400,401,403].includes(r.status)){
+        code.value='';code.focus();statusLine.textContent='Invalid or expired code. Check the latest email or select Send a new code.';return;
+      }
+      throw new Error();
+    }
+    if(sending){step(true);statusLine.textContent='Check your inbox. Use the newest code within 15 minutes.';code.focus();}
+    else{clearTimeout(expiry);await load();}
+  }catch{statusLine.textContent=sending?'Could not send a code. Check the address and try again.':'Could not verify the code. Try again.';}
+  finally{email.readOnly=!code.disabled;busy=submit.disabled=reset.disabled=resend.disabled=false;}
+}
+form.onsubmit=e=>{e.preventDefault();authenticate(code.disabled);};
+resend.onclick=()=>authenticate(true);
 window.onhashchange=()=>location.reload();window.onpageshow=e=>{if(e.persisted)location.reload();};load();
