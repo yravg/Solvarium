@@ -31,3 +31,14 @@ button.sd-launch:disabled,.sd-dialog button:disabled { opacity:.48; cursor:defau
 .sd-downloads button { flex:1; }
 .rk button.sd-launch { height:24px; padding:0 8px; font-size:var(--fs-s); }
 @media(max-width:800px){ .sd-content { grid-template-columns:100%; } .sd-dialog aside,.sd-heading,.sd-preview { padding:14px; } .sd-dialog aside { gap:9px; border-inline-start:0; border-top:1px solid var(--line); } }
+.sd-stylehead,.sd-stylehead label { display:flex; align-items:center; gap:6px; flex-wrap:wrap; }
+.sd-stylehead { justify-content:space-between; }
+.sd-stylehead label { cursor:pointer; color:var(--muted); font-size:var(--fs-s); }
+.sd-stylehead input { accent-color:var(--accent); margin:0; }
+.sd-styles { display:grid; grid-template-columns:repeat(5,minmax(0,1fr)); gap:8px; margin-block:9px 17px; }
+.sd-dialog .sd-styles button { display:flex; align-items:center; gap:6px; padding:6px; font-size:var(--fs-s); border-radius:var(--radius-m); }
+.sd-styles button[aria-pressed=true] { outline:2px solid var(--accent); outline-offset:-2px; background:var(--accent-soft); color:var(--accent-ink); }
+.sd-styles button svg { width:42%; max-width:68px; border-radius:var(--radius-s); }
+.sd-dialog aside[aria-busy=true] { pointer-events:none; opacity:.6; }
+@media(max-width:1050px){ .sd-dialog .sd-styles button { flex-direction:column; padding:5px 1px; gap:4px; } .sd-styles button svg { width:88%; } }
+@media(max-width:520px){ .sd-styles { gap:4px; } .sd-dialog .sd-styles button { font-size:var(--fs-xs); white-space:normal; overflow-wrap:anywhere; } }

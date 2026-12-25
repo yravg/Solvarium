@@ -1,0 +1,368 @@
+{
+  "version": "planner-review/1",
+  "title": "Installation sequence by work area",
+  "source": "Training example   /   Revision 02   /   Synthetic dates, not approved",
+  "template": "modern",
+  "rows": [
+    {
+      "id": "Z1-010",
+      "name": "Mobilise survey crew",
+      "start": "2028-03-01",
+      "end": "2028-03-07",
+      "old": {
+        "start": "2028-03-01",
+        "end": "2028-03-07"
+      }
+    },
+    {
+      "id": "Z1-020",
+      "name": "Map seabed corridor",
+      "start": "2028-03-05",
+      "end": "2028-03-10",
+      "old": {
+        "start": "2028-03-03",
+        "end": "2028-03-08"
+      }
+    },
+    {
+      "id": "Z1-030",
+      "name": "Approve access window",
+      "start": "2028-03-04",
+      "end": "2028-03-07",
+      "old": {
+        "start": "2028-03-05",
+        "end": "2028-03-08"
+      }
+    },
+    {
+      "id": "Z1-040",
+      "name": "Position support vessel",
+      "start": "2028-03-07",
+      "end": "2028-03-09",
+      "old": {
+        "start": "2028-03-07",
+        "end": "2028-03-09"
+      }
+    },
+    {
+      "id": "Z1-050",
+      "name": "Set temporary anchors",
+      "start": "2028-03-10",
+      "end": "2028-03-12",
+      "old": {
+        "start": "2028-03-09",
+        "end": "2028-03-11"
+      }
+    },
+    {
+      "id": "Z1-060",
+      "name": "Install spool section",
+      "start": "2028-03-09",
+      "end": "2028-03-14",
+      "old": {
+        "start": "2028-03-11",
+        "end": "2028-03-16"
+      }
+    },
+    {
+      "id": "Z1-070",
+      "name": "Complete flange tie-in",
+      "start": "2028-03-13",
+      "end": "2028-03-17",
+      "old": {
+        "start": "2028-03-13",
+        "end": "2028-03-17"
+      }
+    },
+    {
+      "id": "Z1-080",
+      "name": "Pressure test",
+      "start": "2028-03-18",
+      "end": "2028-03-20",
+      "old": {
+        "start": "2028-03-15",
+        "end": "2028-03-17"
+      }
+    },
+    {
+      "id": "Z1-090",
+      "name": "Backfill crossing",
+      "start": "2028-03-18",
+      "end": "2028-03-23",
+      "old": {
+        "start": "2028-03-17",
+        "end": "2028-03-22"
+      }
+    },
+    {
+      "id": "Z1-100",
+      "name": "Recover anchors",
+      "start": "2028-03-18",
+      "end": "2028-03-21",
+      "old": {
+        "start": "2028-03-19",
+        "end": "2028-03-22"
+      }
+    },
+    {
+      "id": "Z1-110",
+      "name": "Final survey",
+      "start": "2028-03-21",
+      "end": "2028-03-23",
+      "old": {
+        "start": "2028-03-21",
+        "end": "2028-03-23"
+      }
+    },
+    {
+      "id": "Z1-120",
+      "name": "Release work area",
+      "start": "2028-03-23",
+      "end": "2028-03-24",
+      "old": {
+        "start": "2028-03-23",
+        "end": "2028-03-24"
+      }
+    },
+    {
+      "id": "Z2-010",
+      "name": "Mobilise survey crew",
+      "start": "2028-03-25",
+      "end": "2028-03-31",
+      "old": {
+        "start": "2028-03-25",
+        "end": "2028-03-31"
+      }
+    },
+    {
+      "id": "Z2-020",
+      "name": "Map seabed corridor",
+      "start": "2028-03-29",
+      "end": "2028-04-03",
+      "old": {
+        "start": "2028-03-27",
+        "end": "2028-04-01"
+      }
+    },
+    {
+      "id": "Z2-030",
+      "name": "Approve access window",
+      "start": "2028-03-28",
+      "end": "2028-03-31",
+      "old": {
+        "start": "2028-03-29",
+        "end": "2028-04-01"
+      }
+    },
+    {
+      "id": "Z2-040",
+      "name": "Position support vessel",
+      "start": "2028-03-31",
+      "end": "2028-04-02",
+      "old": {
+        "start": "2028-03-31",
+        "end": "2028-04-02"
+      }
+    },
+    {
+      "id": "Z2-050",
+      "name": "Set temporary anchors",
+      "start": "2028-04-03",
+      "end": "2028-04-05",
+      "old": {
+        "start": "2028-04-02",
+        "end": "2028-04-04"
+      }
+    },
+    {
+      "id": "Z2-060",
+      "name": "Install spool section",
+      "start": "2028-04-02",
+      "end": "2028-04-07",
+      "old": {
+        "start": "2028-04-04",
+        "end": "2028-04-09"
+      }
+    },
+    {
+      "id": "Z2-070",
+      "name": "Complete flange tie-in",
+      "start": "2028-04-06",
+      "end": "2028-04-10",
+      "old": {
+        "start": "2028-04-06",
+        "end": "2028-04-10"
+      }
+    },
+    {
+      "id": "Z2-080",
+      "name": "Pressure test",
+      "start": "2028-04-11",
+      "end": "2028-04-13",
+      "old": {
+        "start": "2028-04-08",
+        "end": "2028-04-10"
+      }
+    },
+    {
+      "id": "Z2-090",
+      "name": "Backfill crossing",
+      "start": "2028-04-11",
+      "end": "2028-04-16",
+      "old": {
+        "start": "2028-04-10",
+        "end": "2028-04-15"
+      }
+    },
+    {
+      "id": "Z2-100",
+      "name": "Recover anchors",
+      "start": "2028-04-11",
+      "end": "2028-04-14",
+      "old": {
+        "start": "2028-04-12",
+        "end": "2028-04-15"
+      }
+    },
+    {
+      "id": "Z2-110",
+      "name": "Final survey",
+      "start": "2028-04-14",
+      "end": "2028-04-16",
+      "old": {
+        "start": "2028-04-14",
+        "end": "2028-04-16"
+      }
+    },
+    {
+      "id": "Z2-120",
+      "name": "Release work area",
+      "start": "2028-04-16",
+      "end": "2028-04-17",
+      "old": {
+        "start": "2028-04-16",
+        "end": "2028-04-17"
+      }
+    },
+    {
+      "id": "Z3-010",
+      "name": "Mobilise survey crew",
+      "start": "2028-04-18",
+      "end": "2028-04-24",
+      "old": {
+        "start": "2028-04-18",
+        "end": "2028-04-24"
+      }
+    },
+    {
+      "id": "Z3-020",
+      "name": "Map seabed corridor",
+      "start": "2028-04-22",
+      "end": "2028-04-27",
+      "old": {
+        "start": "2028-04-20",
+        "end": "2028-04-25"
+      }
+    },
+    {
+      "id": "Z3-030",
+      "name": "Approve access window",
+      "start": "2028-04-21",
+      "end": "2028-04-24",
+      "old": {
+        "start": "2028-04-22",
+        "end": "2028-04-25"
+      }
+    },
+    {
+      "id": "Z3-040",
+      "name": "Position support vessel",
+      "start": "2028-04-24",
+      "end": "2028-04-26",
+      "old": {
+        "start": "2028-04-24",
+        "end": "2028-04-26"
+      }
+    },
+    {
+      "id": "Z3-050",
+      "name": "Set temporary anchors",
+      "start": "2028-04-27",
+      "end": "2028-04-29",
+      "old": {
+        "start": "2028-04-26",
+        "end": "2028-04-28"
+      }
+    },
+    {
+      "id": "Z3-060",
+      "name": "Install spool section",
+      "start": "2028-04-26",
+      "end": "2028-05-01",
+      "old": {
+        "start": "2028-04-28",
+        "end": "2028-05-03"
+      }
+    },
+    {
+      "id": "Z3-070",
+      "name": "Complete flange tie-in",
+      "start": "2028-04-30",
+      "end": "2028-05-04",
+      "old": {
+        "start": "2028-04-30",
+        "end": "2028-05-04"
+      }
+    },
+    {
+      "id": "Z3-080",
+      "name": "Pressure test",
+      "start": "2028-05-05",
+      "end": "2028-05-07",
+      "old": {
+        "start": "2028-05-02",
+        "end": "2028-05-04"
+      }
+    },
+    {
+      "id": "Z3-090",
+      "name": "Backfill crossing",
+      "start": "2028-05-05",
+      "end": "2028-05-10",
+      "old": {
+        "start": "2028-05-04",
+        "end": "2028-05-09"
+      }
+    },
+    {
+      "id": "Z3-100",
+      "name": "Recover anchors",
+      "start": "2028-05-05",
+      "end": "2028-05-08",
+      "old": {
+        "start": "2028-05-06",
+        "end": "2028-05-09"
+      }
+    },
+    {
+      "id": "Z3-110",
+      "name": "Final survey",
+      "start": "2028-05-08",
+      "end": "2028-05-10",
+      "old": {
+        "start": "2028-05-08",
+        "end": "2028-05-10"
+      }
+    },
+    {
+      "id": "Z3-120",
+      "name": "Release work area",
+      "start": "2028-05-10",
+      "end": "2028-05-11",
+      "old": {
+        "start": "2028-05-10",
+        "end": "2028-05-11"
+      }
+    }
+  ]
+}

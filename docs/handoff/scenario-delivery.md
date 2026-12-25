@@ -30,3 +30,11 @@ The hosted viewer at `/review.html#<id>` reads only slide drawing items and titl
 QA: use Node 24, `node app/scripts/test-review-links-node.mjs` and `cargo test -p solvarium-server --lib` under engine-rs. For the browser test, run the Node script with `--serve 33994` (isolated in-memory fixture only), point Vite's SOLV_API_URL at that fixture, then run `REVIEW_FIXTURE=http://127.0.0.1:<vite-port> node app/scripts/test-review-links-ui.mjs`.
 
 The sharing control checks `/api/auth/config` before creation. If neither mail nor Google sign-in is enabled, work links are unavailable; the selection never falls back to public. On Google-only hosts, sign in first and reopen the original link.
+
+### Presentation styles
+
+In Presentation, select Original, Classic (formal), Modern (briefings), Minimal (low ink) or Midnight (dark rooms). “Remember on this browser” is opt-in for new decks. Replay always starts in the recorded style. Changing a replay creates a separate copy. Only the selected appearance travels with the published slides. Recipients can switch styles locally and choose “As shared” to reset.
+
+`app/public/assets/reviewThemes.js` maps drawing roles for the app and public reader. The optional pack template is checksummed but is not a schedule input. Keep the Original path byte-compatible. Run `test:scenario-delivery`, the built-app `scripts/test-scenario-delivery-ui.mjs` and the isolated `scripts/test-review-links-ui.mjs` when changing it.
+
+For the versioned token contract, agent prompt, JSON fixture and deterministic report/slide generator, see [Planner review v1](../design/planner-review/README.md). The A3 register and tokens are private downloads, not part of the link payload. Older archives without `layout` use the legacy renderer.

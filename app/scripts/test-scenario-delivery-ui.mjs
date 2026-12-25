@@ -41,9 +41,17 @@ try{
   assert.equal(await wi('delta').innerText(),'−8 d');await p.getByLabel('Case name',{exact:true}).fill('Survey mobilisation 港');
   await wi('pin').click();await wi('present').click();await wi('ack').check();await wi('present').click();await sd('verified').waitFor();
   assert.match(await sd('slide').textContent(),/Survey mobilisation 港/);await shot('preview');
+  const originalText=await sd('slide').textContent();
+  await p.getByLabel('Remember on this browser').check();
+  for(const id of ['classic','minimal','midnight','original','modern']){
+    const button=sd('theme-'+id);await button.focus();await p.keyboard.press('Enter');await p.locator('.sd-dialog aside[aria-busy="false"]').waitFor();
+    assert.ok(await button.evaluate(b=>b===document.activeElement&&getComputedStyle(b).outlineStyle!=='none'));
+    assert.equal(await sd('theme-'+id).getAttribute('aria-pressed'),'true');assert.equal(await sd('slide').textContent(),originalText);
+    assert.equal(await p.evaluate(()=>localStorage.getItem('solv.presentation.template.v1')),id);await shot(id);
+  }
   const bytes=await save(sd('pack')),parts=safeUnzip(bytes);
-  for(const [key,path] of [['html','review.html'],['pdf','review.pdf'],['txt','brief.txt']])assert.ok((await save(sd(key))).equals(Buffer.from(parts[path])),path);
-  const saved=JSON.parse(strFromU8(parts['case.json']));assert.ok(Object.keys(saved.glyphs).length>0);
+  for(const [key,path] of [['html','review.html'],['pdf','review.pdf'],['txt','brief.txt'],['report','schedule.html'],['tokens','design-tokens.json']])assert.ok((await save(sd(key))).equals(Buffer.from(parts[path])),path);
+  const saved=JSON.parse(strFromU8(parts['case.json']));assert.equal(saved.template,'modern');assert.ok(Object.keys(saved.glyphs).length>0);
   assert.ok(Buffer.from(saved.input.lab.workbook,'base64').equals(source));
   assert.ok(bytes.equals(Buffer.from((await rebuildPack(bytes)).bytes)),'browser to node');
   const pages=await p.locator('.sd-nav option').count();assert.ok(pages>=7);

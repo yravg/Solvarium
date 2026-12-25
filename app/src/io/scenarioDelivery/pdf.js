@@ -9,18 +9,19 @@ function raster(t){
   need(typeof document!=='undefined','Create the first copy in the browser to capture these characters.');
   const canvas=document.createElement('canvas'),ctx=canvas.getContext('2d',{willReadFrequently:true});
   const w=Math.ceil(t.max*2),h=Math.ceil(t.size*3);canvas.width=w;canvas.height=h;
-  ctx.font=`${t.font==='bold'?'bold ':''}${2*t.size}px ${t.font==='mono'?'monospace':'Arial, sans-serif'}`;
+  ctx.font=`${t.font==='bold'||t.font==='serif'?'bold ':''}${2*t.size}px ${t.font==='mono'?'monospace':t.font==='serif'?'Times New Roman,serif':'Arial, sans-serif'}`;
   ctx.fillText(t.v,0,Math.round(2.15*t.size),w);
   const pixels=ctx.getImageData(0,0,w,h).data,stride=Math.ceil(w/8),bits=new Uint8Array(stride*h);
   for(let y=0;y<h;y++)for(let x=0;x<w;x++)if(pixels[4*(y*w+x)+3]>91)bits[y*stride+(x>>3)]|=128>>(x%8);
   return btoa(strFromU8(bits,true));
 }
 export function reviewPdf(pages,saved){
-  const objs=[],glyphs={},fonts={normal:'F1',bold:'F2',mono:'F3'};
+  const objs=[],glyphs={},fonts={normal:'F1',bold:'F2',mono:'F3',serif:'F4'};
+  const classic=pages[0]?.template==='classic';
   const add=body=>objs.push(body);
   const stream=(head,body)=>`<< ${head} /Length ${body.length} >>\nstream\n${body}\nendstream`;
   add('<< /Type /Catalog /Pages 2 0 R >>');add('');
-  for(const font of ['Helvetica','Helvetica-Bold','Courier'])add(`<< /Type /Font /Subtype /Type1 /Encoding /WinAnsiEncoding /BaseFont /${font} >>`);
+  for(const font of ['Helvetica','Helvetica-Bold','Courier',...(classic?['Times-Bold']:[])])add(`<< /Type /Font /Subtype /Type1 /Encoding /WinAnsiEncoding /BaseFont /${font} >>`);
   const kids=[];
   for(const page of pages){
     const cmd=['q 0.75 0 0 0.75 0 0 cm'],images=[];
@@ -45,7 +46,7 @@ export function reviewPdf(pages,saved){
       }
     }
     cmd.push('Q');const content=add(stream('',cmd.join('\n')));
-    kids.push(add(`<< /Type /Page /Parent 2 0 R /MediaBox [0 0 1080 607.5] /Resources << /Font << /F1 3 0 R /F2 4 0 R /F3 5 0 R >> /XObject << ${images.join(' ')} >> >> /Contents ${content} 0 R >>`));
+    kids.push(add(`<< /Type /Page /Parent 2 0 R /MediaBox [0 0 1080 607.5] /Resources << /Font << /F1 3 0 R /F2 4 0 R /F3 5 0 R${classic?' /F4 6 0 R':''} >> /XObject << ${images.join(' ')} >> >> /Contents ${content} 0 R >>`));
   }
   objs[1]=`<< /Type /Pages /Count ${kids.length} /Kids [${kids.map(k=>k+' 0 R').join(' ')}] >>`;
   let data='%PDF-1.4\n',offsets='0000000000 65535 f \n';

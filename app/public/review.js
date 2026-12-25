@@ -10,16 +10,23 @@ function svgNode(tag,attrs){
 }
 function show({pages,title}){
   if(!Array.isArray(pages)||!pages.length)return unavailable();
-  let index=0;
+  let index=0,stylePage;
+  const picker=el('#style');
+  if(picker)import('/assets/reviewThemes.js').then(module=>{
+    stylePage=module.stylePage;
+    for(const t of module.templates.slice(1))picker.add(new Option(t.name,t.id));
+    picker.parentElement.hidden=false;
+    picker.onchange=()=>slide(index);
+  }).catch(()=>{picker.parentElement.hidden=true;});
   function slide(i){
-    index=Math.max(0,Math.min(i,pages.length-1));const page=pages[index];
+    index=Math.max(0,Math.min(i,pages.length-1));const page=stylePage&&picker.value!=='original'?stylePage(pages[index],picker.value,index):pages[index];
     const svg=svgNode('svg',{viewBox:'0 0 1440 810',role:'img','aria-label':page.title});
     for(const item of page.items){
       const {k,col,x,y,w,h,X,Y,size,font,v}=item,color=/^#[a-f0-9]{6}$/i.test(col)?col:'#102F3D';
       if(k==='box')svg.append(svgNode('rect',{x:number(x),y:number(y),width:number(w),height:number(h),fill:color}));
       if(k==='line')svg.append(svgNode('line',{x1:number(x),y1:number(y),x2:number(X),y2:number(Y),stroke:color,'stroke-width':number(w),'stroke-linecap':'round'}));
       if(k==='text'){
-        const node=svgNode('text',{x:number(x),y:number(y),fill:color,'font-size':number(size),'font-weight':font==='bold'?700:400,'font-family':font==='mono'?'Courier New,monospace':'Arial,sans-serif'});
+        const node=svgNode('text',{x:number(x),y:number(y),fill:color,'font-size':number(size),'font-weight':font==='bold'||font==='serif'?700:400,'font-family':font==='mono'?'Courier New,monospace':font==='serif'?'Times New Roman,serif':'Arial,sans-serif'});
         node.textContent=v;svg.append(node);
       }
     }
@@ -30,7 +37,7 @@ function show({pages,title}){
   el('#back').onclick=()=>slide(index-1);el('#next').onclick=()=>slide(index+1);
   el('#full').hidden=!document.fullscreenEnabled;el('#full').onclick=()=>document.fullscreenElement?document.exitFullscreen():stage.requestFullscreen();
   document.onfullscreenchange=()=>{el('#full').textContent=document.fullscreenElement?'Exit full screen':'Full screen';};
-  document.onkeydown=e=>{if(e.key==='ArrowRight')slide(index+1);if(e.key==='ArrowLeft')slide(index-1);};
+  document.onkeydown=e=>{if(e.target===picker)return;if(e.key==='ArrowRight')slide(index+1);if(e.key==='ArrowLeft')slide(index-1);};
 }
 async function load(){
   if(!/^[a-f0-9]{64}$/.test(id))return unavailable();

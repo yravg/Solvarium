@@ -1,3 +1,4 @@
+import { chart } from './plannerChart.js';
 import { addDays, daysBetween } from '../xlsxGantt.js';
 
 const dark={paper:'#0C2C39',ink:'#F7F9F5',muted:'#B7CED1',line:'#345866',green:'#7DE4C5',rust:'#FFB88F',soft:'#193E4C'};
@@ -211,14 +212,21 @@ function close(pages,m,id){
   }
   small(78,672,'REPLAY ID    /    '+id.slice(0,24).toUpperCase(),1000,c.green);
 }
-export function pagesFor(m,id){
-  const pages=[];cover(pages,m);ledger(pages,m);watched(pages,m);
+export function pagesFor(m,id,template){
+  const pages=[];if(!template)cover(pages,m);else pages.push(null);ledger(pages,m);watched(pages,m);
   for(const [i,x] of m.plans.entries()){
     const n=m.position??i;
-    riskPage(pages,x,n);movement(pages,m,x,n);curve(pages,m,x,n);detail(pages,m,x,n);basis(pages,m,x,n);
+    riskPage(pages,x,n);if(!template)movement(pages,m,x,n);else pages.push({plan:x,position:n});curve(pages,m,x,n);detail(pages,m,x,n);basis(pages,m,x,n);
   }
   close(pages,m,id);
   for(const [i,p] of pages.entries()){
+    if(template&&(!p||p.plan)){
+      const a=p?.plan||m.plans[0],solo=m.plans.length===1;
+      const rows=p?[...a.changed,...a.rows.filter(r=>!r.moved)]:[...a.rows].sort((u,v)=>u.start<v.start?-1:u.start>v.start?1:0);
+      const summary=p?undefined:[['REFERENCE',day(m.base.finish)],['CASE FINISH',day(a.finish)],['FINISH SHIFT',signed(a.delta),a.delta>0?'loss':a.delta<0?'gain':'ink'],['MOVED',a.changed.length],['ACTIVITIES',a.rows.length]];
+      pages[i]=chart({section:p?caseTag(p.position,a):'SOLVARIUM   /   '+(solo?'SCHEDULE REVIEW':'FIRST OF '+m.plans.length+' OPTIONS')+'   /   '+a.engine.toUpperCase(),title:p?(a.changed.length?'Largest finish shifts first':'Activity dates against reference'):a.name,source:m.title+'   /   '+id.slice(0,12)+'   /   Model dates, not approval',rows,summary,cover:!p,template,number:i+1,count:pages.length});
+      continue;
+    }
     const col=(p.night?dark:light).muted;
     p.items.push({k:'text',x:78,y:776,v:fit(m.title+'   /   '+id.slice(0,12),17,1110,'mono'),size:17,col,font:'mono',max:1110,group:0},{k:'text',x:1260,y:776,v:pad(i+1)+' / '+pad(pages.length),size:17,col,font:'mono',max:104,group:0});
   }

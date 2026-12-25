@@ -24,6 +24,8 @@ export const RELEASES = [
   { id: 'review-links', date: '2026-12-25', title: 'Share a scenario presentation', entries: [
     e('review-links-hosted', 'new', 'Share slides without the source files', 'Make a seven-day link for anyone or require a verified work email from one company. Revoke access at any time.',
       s('F80', null, 'Open Presentation, then Share presentation. Choose who can view the slides before creating the link.')),
+    e('review-templates', 'new', 'Choose a presentation style', 'Preview Classic, Modern, Minimal or Midnight before exporting. On shared links, readers can switch styles without changing the original.',
+      s('F80', null, 'Open Presentation for a saved scenario. Choose a style above the preview, then share or download it.')),
   ] },
   { id: 'whatif-file-2026-12-25', date: '2026-12-25', title: 'What-if lab and live GridCraft trials', entries: [
     e('T-25-01', 'new', 'Watch scenario trials in GridCraft', 'Test releases, durations and links on private copies. Follow up to three live cursors, compare results, and save a verified daily Gantt in its original Excel layout.',

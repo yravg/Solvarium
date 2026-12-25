@@ -89,3 +89,34 @@ assert.ok(strFromU8(pack.files['02/brief.txt']).includes('02/  Alternative B'));
 assert.ok(pack.pages.some(p=>p.title.includes('watched activity finish')));
 const three=await buildPack(examples[2]);assert.ok(three.files['03/review.pdf'] && three.files['02/review.html']);
 console.log('PASS: time-cost cuts and prices, changed cost refusal, watched date summary and all three risk cases');
+const {restylePack}=await import('../src/io/scenarioDelivery/pack.js');
+const themes=['classic','modern','minimal','midnight'];
+const content=deck=>deck.pages.map(p=>p.items.filter(v=>v.k==='text').map(v=>v.v));
+const seen=new Set();
+for(const template of themes){
+  const themed=await restylePack(three,template);
+  assert.equal(themed.id,three.id);assert.equal(themed.template,template);assert.deepEqual(content(themed),content(three));
+  assert.equal(themed.brief,three.brief);eq(themed.files['dates.xlsx'],three.files['dates.xlsx']);
+  assert.ok(!Buffer.from(themed.files['03/review.pdf']).equals(Buffer.from(three.files['03/review.pdf'])));
+  assert.ok(strFromU8(themed.files['01/review.html']).includes(themed.pages[0].items[0].col));
+  eq(themed.bytes,(await rebuildPack(themed.bytes)).bytes);seen.add(themed.pages[0].items[0].col);
+  if(template==='classic')assert.match(strFromU8(themed.files['review.pdf']),/Times-Bold/);
+}
+assert.equal(seen.size,4);eq(out.bytes,(await restylePack(await restylePack(out,'classic'),'original')).bytes);
+await assert.rejects(restylePack(out,'__proto__'),/Unsupported/);
+console.log('PASS: four additional styles, stable content, per-case output and exact replay');
+const {scheduleRows,chart,reportHtml}=await import('../src/io/scenarioDelivery/plannerChart.js');
+const {design,stylePage}=await import('../public/assets/reviewThemes.js');
+const sampleRows=Array.from({length:25},(_,i)=>({id:'Test'+i,name:'Row <'+i+'>',start:'2028-02-29',end:'2028-02-29'}));
+assert.throws(()=>scheduleRows([{...sampleRows[0],end:'2027-02-29'}]),/Invalid/);
+assert.throws(()=>scheduleRows([sampleRows[0],sampleRows[0]]),/duplicate/);
+for(const n of [1,24,25]){
+  const html=reportHtml([{name:'A',rows:sampleRows.slice(0,n)}],'classic','Source');
+  assert.equal(html.match(/<section>/g).length,Math.ceil(n/24));assert.equal(html.match(/<td>Test/g).length,n);assert.doesNotMatch(html,/Row </);
+}
+const plotted=chart({title:'One day',rows:sampleRows,section:'Schedule',source:'Test',template:'modern'});
+assert.equal(plotted.lines.length,12);assert.equal(plotted.items.filter(t=>t.v==='29 Feb 28').length,25);
+assert.equal(stylePage(plotted,'midnight').items[0].col,'#091728');
+assert.equal(JSON.parse(strFromU8(out.files['design-tokens.json'])).version,design.version);
+assert.match(strFromU8(out.files['schedule.html']),/A3 landscape/);
+console.log('PASS: versioned tokens, dense slide, dates, A3 pagination and escaped register');

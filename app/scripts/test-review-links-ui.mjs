@@ -36,6 +36,11 @@ const source=Buffer.from(projectToGanttWorkbook(project,solveCPM(project),{day0}
   await fresh.click();await guest.getByText(/newest code/).waitFor();assert.equal(count,2);assert.equal(await input.inputValue(),'');assert.equal(await guest.locator('svg').count(),0);
   await fresh.click();await guest.getByText(/Too many attempts/).waitFor();await guest.getByText('Change email').click();assert.ok(await fresh.isHidden());assert.ok(await guest.getByLabel('Work email').isEditable());
   await links.locator('select').selectOption('anyone');const url=await create();await guest.goto(url);await guest.locator('svg text').first().waitFor();await guest.getByText('Next').click();assert.match(await guest.locator('output').innerText(),/^2 /);
+  const picker=guest.getByLabel('Presentation style'),before=await guest.locator('svg').textContent(),asShared=await guest.locator('svg').innerHTML();
+  for(const t of ['classic','modern','minimal','midnight','original']){
+    await picker.selectOption(t);assert.equal(await guest.locator('svg').textContent(),before);assert.match(await guest.locator('output').innerText(),/^2 /);
+    assert.equal((await guest.locator('svg').innerHTML())===asShared,t==='original');
+  }
   assert.ok(await guest.evaluate(()=>document.body.scrollWidth<=innerWidth));await guest.setViewportSize({width:1440,height:900});
   if(process.env.REVIEW_PROOF)await guest.screenshot({path:process.env.REVIEW_PROOF+'/viewer.png'});
   await button('Revoke').click();await button('Confirm revoke').click();await links.locator('section div').nth(1).waitFor({state:'detached'});await guest.reload();await guest.getByText('Presentation unavailable').waitFor();

@@ -1,3 +1,4 @@
+import { reportHtml } from './plannerChart.js';
 import { strFromU8, strToU8, zipSync } from 'fflate';
 import { safeUnzip } from '../safeZip.js';
 import { addDays } from '../xlsxGantt.js';
@@ -6,6 +7,7 @@ import { encodeSlvDocument, decodeSlvDocument } from '../slvFormat.js';
 import { projectToXER, parseXER } from '../xer.js';
 import { writeXlsx } from '../../analysis/quality/xlsx.js';
 import { compareGrid, need, record, replay, solve, stable, version } from './model.js';
+import { stylePage, templateFor, design } from '../../../public/assets/reviewThemes.js';
 import { pagesFor, briefFor } from './pages.js';
 import { presentation } from './presentation.js';
 import { reviewPdf } from './pdf.js';
@@ -54,7 +56,10 @@ function register({base,plans,notes,day0,target,deadline}){
   }
   return writeXlsx([table('Comparison',summary),table('Activity dates',rows),table('Basis and checks',checks)]);
 }
-async function render(input,glyphs){
+async function render(input,glyphs,template='original',layout=design.version){
+  need(layout===design.version||layout===null,'Unsupported layout version.');
+  need(templateFor(template),'Unsupported presentation template.');
+  const slides=(m,key)=>pagesFor(m,key,layout?template:null).map((p,i)=>p.template?p:stylePage(p,template,i));
   const model=await replay(input),{plans,src,day0}=model;
   const id=await digest(stable(input)),files={},lab=input.lab;
   const source=lab?.workbook?Uint8Array.from(atob(lab.workbook),c=>c.charCodeAt(0)):null;
@@ -74,26 +79,31 @@ async function render(input,glyphs){
   const captured={};
   if(plans.length>1)for(const [i,plan] of plans.entries()){
     const dir=String(i+1).padStart(2,'0')+'/';
-    const single={...model,position:i,plans:[plan]},deck=pagesFor(single,id),text=briefFor(single,deck,id);
+    const single={...model,position:i,plans:[plan]},deck=slides(single,id),text=briefFor(single,deck,id);
     const copy=reviewPdf(deck,glyphs);
     Object.assign(captured,copy.glyphs);
     add(dir+'review.html',presentation(deck,model.title,text));add(dir+'review.pdf',copy.bytes);add(dir+'brief.txt',text);
   }
-  const pages=pagesFor(model,id),brief=briefFor(model,pages,id);
+  const pages=slides(model,id),brief=briefFor(model,pages,id);
   const pdf=reviewPdf(pages,glyphs);
   const html=presentation(pages,model.title,brief);
   add('review.html',html);add('review.pdf',pdf.bytes);add('brief.txt',brief);add('dates.xlsx',register(model));
+  if(layout){
+    add('schedule.html',reportHtml(plans,template,model.title+'   /   '+id.slice(0,12)+'   /   Model dates, not approval'));
+    add('design-tokens.json',JSON.stringify(design,null,2));
+  }
   const expected=await hashFiles(files);
-  const payload={input,glyphs:{...captured,...pdf.glyphs},expected};
+  const payload={input,...(layout?{layout}:{}),...(template==='original'?{}:{template}),glyphs:{...captured,...pdf.glyphs},expected};
   const checksum=await digest(stable(payload));
   add('case.json',stable({...payload,checksum}));
   need(files['case.json'].length<=maxBytes,'The saved inputs exceed the replay limit. Select fewer cases.');
   add('manifest.json',JSON.stringify({version,id,algorithm:'SHA-256',files:{...expected,'case.json':{bytes:files['case.json'].length,sha256:await digest(files['case.json'])}}},null,2));
   const bytes=zip(files);
   need(bytes.length<=maxBytes,'The ZIP exceeds the replay limit. Select fewer cases.');
-  return {id,bytes,files,html,brief,pages,model,source};
+  return {id,bytes,files,html,brief,pages,model,source,template};
 }
-export const buildPack=spec=>render(record(spec));
+export const buildPack=spec=>render(record(spec),undefined,spec.template);
+export const restylePack=(result,template)=>render(result.model.input,undefined,template);
 export async function rebuildPack(value){
   const bytes=value instanceof Uint8Array?value:new Uint8Array(value);
   need(bytes.length>0 && bytes.length<=maxBytes,'Select a valid case.json or scenario ZIP up to 96 MB.');
@@ -105,7 +115,7 @@ export async function rebuildPack(value){
   need(saved?.input?.version===version,'Use a supported Solvarium case.json or scenario ZIP.');
   const {checksum,...payload}=saved;
   need(checksum===await digest(stable(payload)),'Saved inputs changed. Check the original case.');
-  const out=await render(saved.input,saved.glyphs);
+  const out=await render(saved.input,saved.glyphs,saved.template,saved.layout??null);
   need(await digest(raw)===await digest(out.files['case.json']),'A calculation or output changed. This build does not match the saved case.');
   if(archive)need(await digest(bytes)===await digest(out.bytes),'Package bytes changed. Rebuild from a trusted case.json instead.');
   return out;
