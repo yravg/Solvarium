@@ -156,8 +156,9 @@ if (!composeY) { note('no python3 yaml here: compose checked as text only'); ski
   ok((acc.match(/forward_auth api:33034 \{\s*uri \/api\/auth\/gate\s*copy_headers X-Solv-Admin/g) || []).length >= 2, 'Caddyfile.accounts: app pages and app APIs both ask /api/auth/gate');
   has(acc, /handle_response @signedOut \{\s*(#[^\n]*\n\s*)*redir \* \/login\{\?query\} 302/, 'Caddyfile.accounts: a signed-out page visit goes to /login with its query kept ({?query} adds the ?, for ?signin= / ?signup)');
   const open = (/@open path ([^\n]+)/.exec(acc) || [])[1] || '';
-  const allowedOpen = new Set(['/assets/*', '/changelog', '/changelog/', '/demo', '/demo/*', '/docs', '/docs/*', '/favicon.svg', '/fonts/*', '/healthz', '/help', '/help/', '/howto', '/howto/', '/login', '/login/', '/samples/*', '/site', '/site/*', '/uploads/alice-examples/*', '/uploads/demo-files/model/*', '/uploads/demo-files/solvarium-p6/*', '/uploads/solvarium-demo/*']);
+  const allowedOpen = new Set(['/review.html', '/review.js', '/review.css', '/assets/*', '/changelog', '/changelog/', '/demo', '/demo/*', '/docs', '/docs/*', '/favicon.svg', '/fonts/*', '/healthz', '/help', '/help/', '/howto', '/howto/', '/login', '/login/', '/samples/*', '/site', '/site/*', '/uploads/alice-examples/*', '/uploads/demo-files/model/*', '/uploads/demo-files/solvarium-p6/*', '/uploads/solvarium-demo/*']);
   const openTokens = open.trim().split(/\s+/).filter(Boolean);
+  ok(['/review.html','/review.js','/review.css'].every(p=>openTokens.includes(p)) && acc.includes('|review-links|'), 'public presentation shell and protected review API routes');
   ok(['/assets/*', '/changelog', '/favicon.svg', '/fonts/*', '/healthz', '/login'].every(p => openTokens.includes(p)) && openTokens.every(p => allowedOpen.has(p)), 'Caddyfile.accounts: only login, public docs/demo/site, release list and static files are open: ' + open);
   has(acc, /@api path_regexp \^\/api\/\(auth\|/, 'Caddyfile.accounts: account API routes go to the api container');
   { // every /api/<first> of the hosted API (hostedApi.js ROUTES) must reach the api container, else it falls through to the app and 404s

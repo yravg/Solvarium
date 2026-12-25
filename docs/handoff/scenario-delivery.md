@@ -20,3 +20,11 @@
 ## Verification
 
 Node 24 in `app`: run `npm run test:scenario-delivery`, then `npm run build` and `npm run test:scenario-delivery-ui`. The latter uses only built assets and a synthetic daily Gantt. It checks the standalone downloads against the ZIP, cross-runtime replay with captured lettering, tamper refusal, resume, five screen sizes, annotated notes, printed page count and zero external requests. Set `WHATIF_PROOF` to an existing scratch directory for screenshots. For F80 use `UI_URL` pointing to a local dev server and `npm run test:ws-pls-ui`. Keep project inputs and generated packs outside Git.
+
+## Hosted slide links
+
+Presentation > Share presentation defaults to the signed-in user's editable work domain. Enter a company domain (not a full address), or deliberately choose Anyone with the link. The audience does not bypass network restrictions: a tailnet URL still requires tailnet access. For external use, run the accounts stack on public HTTPS with outbound mail and the intended registration policy. Never publish the replay ZIP or a workbook as a substitute. The owner can copy or revoke their links under My active links. Expiry is seven days. Revocation stops new reads, not copies already saved by recipients.
+
+The hosted viewer at `/review.html#<id>` reads only slide drawing items and titles; notes, inputs and attachments are excluded by the publisher. Check the visible content before publishing. The API validates access on every read. An exact work domain requires a session verified by email code, sign-in link or explicitly verified Google email, not a password alone. Migration 050 is shared by both servers. Limits: 100 slides, 2 MiB per presentation, 50 active links per owner, 128 MiB total. The offline viewer does not publish.
+
+QA: use Node 24, `node app/scripts/test-review-links-node.mjs` and `cargo test -p solvarium-server --lib` under engine-rs. For the browser test, run the Node script with `--serve 33994` (isolated in-memory fixture only), point Vite's SOLV_API_URL at that fixture, then run `REVIEW_FIXTURE=http://127.0.0.1:<vite-port> node app/scripts/test-review-links-ui.mjs`.

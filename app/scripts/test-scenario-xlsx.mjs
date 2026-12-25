@@ -2,7 +2,7 @@
 // one Gantt sheet each in the source format, plus Summary and Changes. Synthetic cases always run; the client workbook / XER checks SKIP without the files.
 // Usage: node scripts/test-scenario-xlsx.mjs
 import { existsSync, readFileSync } from 'node:fs';
-import { unzipSync, strFromU8 } from 'fflate';
+import { unzipSync, strFromU8, strToU8, zipSync } from 'fflate';
 import * as E from '../src/engine/engine.js';
 import { readGanttWorkbook, ganttToProject, projectToGanttWorkbook, scenariosToGanttWorkbook, listWorkbookSheets, addDays } from '../src/io/xlsxGantt.js';
 import { bookTables, planEngine, keyDates, impactTable, scopeTable, weatherPairs, scenarioBook } from '../src/workspace/logic/scenarioOps.js';
@@ -47,6 +47,11 @@ const vessel = () => ({ key: 'custom', name: 'Synthetic offshore campaign', unit
 
 console.log('— fresh scenario book —');
 {
+  const sample = vessel(), book = pkgOf(projectToGanttWorkbook(sample, E.solveCPM(sample), { day0: DAY0 }));
+  book['xl/styles.xml'] = strToU8(strFromU8(book['xl/styles.xml']).replaceAll('patternType="solid"', 'patternType="lightUp"'));
+  const sheetPart = "xl/worksheets/sheet1.xml"; book[sheetPart] = strToU8(strFromU8(book[sheetPart]).replace(/<mergeCells[^>]*>[\s\S]*?<\/mergeCells>/g, ""));
+  const hatch = readGanttWorkbook(zipSync(book)).rows.flatMap(r => r.spans).find(s => s.label === 'Jacket A install');
+  ok(hatch?.days === 10 && !hatch.merged, 'unmerged hatched activity retains all its days');
   const base = vessel(), fast = clone(base), late = clone(base);
   fast.activities[1].dur = 7; late.activities[3].preds[0].lag = 9;
   const list = [['Open schedule', base], ['Fast jacket', fast], ['DSV late: 9 d wait / standby [rev]', late], ['Fast jacket', fast]].map(([name, project]) => ({ name, project, res: E.solveCPM(project), base: base.activities }));

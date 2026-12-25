@@ -1,0 +1,58 @@
+'use strict';
+const el=s=>document.querySelector(s),form=el('form'),[email,code,submit,reset]=form.elements;
+const id=location.hash.slice(1),statusLine=el('[role=status]'),stage=el('section'),screenBox=el('#screen');
+const unavailable=()=>{el('h1').textContent='Presentation unavailable';statusLine.textContent='This link may have expired or been revoked. Ask the sender for a new link.';form.hidden=true;};
+const number=n=>Number.isFinite(n)?n:0;
+function svgNode(tag,attrs){
+  const node=document.createElementNS('http://www.w3.org/2000/svg',tag);
+  for(const [key,val] of Object.entries(attrs))node.setAttribute(key,String(val));
+  return node;
+}
+function show({pages,title}){
+  if(!Array.isArray(pages)||!pages.length)return unavailable();
+  let index=0;
+  function slide(i){
+    index=Math.max(0,Math.min(i,pages.length-1));const page=pages[index];
+    const svg=svgNode('svg',{viewBox:'0 0 1440 810',role:'img','aria-label':page.title});
+    for(const item of page.items){
+      const {k,col,x,y,w,h,X,Y,size,font,v}=item,color=/^#[a-f0-9]{6}$/i.test(col)?col:'#102F3D';
+      if(k==='box')svg.append(svgNode('rect',{x:number(x),y:number(y),width:number(w),height:number(h),fill:color}));
+      if(k==='line')svg.append(svgNode('line',{x1:number(x),y1:number(y),x2:number(X),y2:number(Y),stroke:color,'stroke-width':number(w),'stroke-linecap':'round'}));
+      if(k==='text'){
+        const node=svgNode('text',{x:number(x),y:number(y),fill:color,'font-size':number(size),'font-weight':font==='bold'?700:400,'font-family':font==='mono'?'Courier New,monospace':'Arial,sans-serif'});
+        node.textContent=v;svg.append(node);
+      }
+    }
+    screenBox.replaceChildren(svg);screenBox.scrollLeft=0;el('output').textContent=(index+1)+' / '+pages.length;
+    el('#back').disabled=index===0;el('#next').disabled=index===pages.length-1;
+  }
+  slide(0);el('article').hidden=true;stage.hidden=false;el('h2').textContent=title;
+  el('#back').onclick=()=>slide(index-1);el('#next').onclick=()=>slide(index+1);
+  el('#full').hidden=!document.fullscreenEnabled;el('#full').onclick=()=>document.fullscreenElement?document.exitFullscreen():stage.requestFullscreen();
+  document.onfullscreenchange=()=>{el('#full').textContent=document.fullscreenElement?'Exit full screen':'Full screen';};
+  document.onkeydown=e=>{if(e.key==='ArrowRight')slide(index+1);if(e.key==='ArrowLeft')slide(index-1);};
+}
+async function load(){
+  if(!/^[a-f0-9]{64}$/.test(id))return unavailable();
+  try{
+    const response=await fetch('/api/review-links/'+id,{cache:'no-store'});
+    if([401,403].includes(response.status)){
+      el('h1').textContent='Verify your work email';form.hidden=false;form.reset();
+      statusLine.textContent=response.status===401?'Sign in with an email from the company chosen by the sender.':'This session does not have access. Verify an address at the allowed company.';return;
+    }
+    if(!response.ok)return unavailable();show(await response.json());
+  }catch{unavailable();}
+}
+function step(sent){email.readOnly=sent;code.parentElement.hidden=code.disabled=reset.hidden=!sent;submit.textContent=sent?'Sign in and view':'Send sign-in code';}
+form.onreset=()=>{step(false);statusLine.textContent='Use your company email address.';};
+form.onsubmit=async e=>{
+  e.preventDefault();const sending=code.disabled;submit.disabled=reset.disabled=true;
+  try{
+    const r=await fetch('/api/auth/'+(sending?'link':'code'),{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({email:email.value.trim(),...(!sending&&{code:code.value})})});
+    if(!r.ok)throw new Error();
+    if(sending){step(true);statusLine.textContent='Check your inbox for a sign-in code. Enter it here.';code.focus();}
+    else await load();
+  }catch{statusLine.textContent=sending?'Could not request a code. Check the address or try later.':'Sign-in failed. Check the code or request a new one.';}
+  finally{submit.disabled=reset.disabled=false;}
+};
+window.onhashchange=()=>location.reload();window.onpageshow=e=>{if(e.persisted)location.reload();};load();

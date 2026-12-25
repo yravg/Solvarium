@@ -21,6 +21,10 @@ const e = (id, status, title, summary, ...steps) => ({ id, status, title, summar
 const gap = (entry, text) => ({ ...entry, gap: text }); // what the entry still lacks (the board's "missing" column)
 
 export const RELEASES = [
+  { id: 'review-links', date: '2026-12-25', title: 'Share a scenario presentation', entries: [
+    e('review-links-hosted', 'new', 'Share slides without the source files', 'Make a seven-day link for anyone or require a verified work email from one company. Revoke access at any time.',
+      s('F80', null, 'Open Presentation, then Share presentation. Choose who can view the slides before creating the link.')),
+  ] },
   { id: 'whatif-file-2026-12-25', date: '2026-12-25', title: 'What-if lab and live GridCraft trials', entries: [
     e('T-25-01', 'new', 'Watch scenario trials in GridCraft', 'Test releases, durations and links on private copies. Follow up to three live cursors, compare results, and save a verified daily Gantt in its original Excel layout.',
       s('F80', 'whatif-open', 'Open the What-if lab, choose an activity and select Live agents.'),

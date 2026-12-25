@@ -5,7 +5,7 @@
 
 use crate::auth::{self, AuditRow, AuthError, Session, User};
 use crate::pipeline::{App, Ctx, Fail, Reply};
-use crate::routes::Port;
+use crate::routes::{Port, reviewlinks};
 use crate::session::COOKIE;
 use crate::{crypto, google, js, migrate};
 use serde_json::{Value, json};
@@ -213,7 +213,12 @@ async fn google_callback(app: &App, ctx: &Ctx) -> Result<Reply, Fail> {
         .sign_in_with_email(&app.db, claims.get("email"), name)
         .await
     {
-        Ok(s) => Ok(redirect("/".into(), ctx, &[cookie_of(&s.session, ctx)])),
+        Ok(s) => {
+            if claims.get("email_verified").and_then(Value::as_bool) == Some(true) {
+                reviewlinks::verify(app, &s).await?;
+            }
+            Ok(redirect("/".into(), ctx, &[cookie_of(&s.session, ctx)]))
+        }
         Err(AuthError::Http(..)) => Ok(back("signup", ctx)),
         Err(e) => Err(e.into()),
     }
@@ -293,14 +298,16 @@ pub(crate) async fn answer(app: &App, port: Port, ctx: &Ctx, m: &[String]) -> Re
         ])),
         Port::AuthLink => json_reply(a.request_link(db, field(b, "email")?).await?),
         Port::AuthSignin => {
-            let s = a.sign_in(db, field(b, "token")?, field(b, "name")?).await;
-            signed_in(app, ctx, s).await?
+            let s = a.sign_in(db, field(b, "token")?, field(b, "name")?).await?;
+            reviewlinks::verify(app, &s).await?;
+            signed_in(app, ctx, Ok(s)).await?
         }
         Port::AuthCode => {
             let s = a
                 .sign_in_with_code(db, field(b, "email")?, field(b, "code")?, field(b, "name")?)
-                .await;
-            signed_in(app, ctx, s).await?
+                .await?;
+            reviewlinks::verify(app, &s).await?;
+            signed_in(app, ctx, Ok(s)).await?
         }
         Port::GoogleStart => google_start(app, ctx)?,
         Port::GoogleCallback => google_callback(app, ctx).await?,
@@ -418,6 +425,7 @@ pub(crate) async fn answer(app: &App, port: Port, ctx: &Ctx, m: &[String]) -> Re
         | Port::HookDelete => crate::publicapi::answer(app, port, ctx, m).await?,
         Port::Folders(op) => crate::routes::folders::answer(app, op, ctx, m).await?,
         Port::Share => crate::routes::share::answer(app, ctx, m).await?,
+        Port::ReviewLink(op) => reviewlinks::answer(app, op, ctx, m).await?,
         Port::ClientLink(op) => crate::routes::clientlink::answer(app, op, ctx, m).await?,
         Port::Ext(op) => crate::routes::extensions::answer(app, op, ctx, m).await?,
         Port::Store(op) => crate::routes::publicstore::answer(app, op, ctx, m).await?,

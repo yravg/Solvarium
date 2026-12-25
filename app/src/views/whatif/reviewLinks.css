@@ -1,0 +1,6 @@
+.sd-links { border-block:1px solid var(--line); padding:10px 0; font-size:var(--fs-s); overflow-wrap:anywhere; }
+.sd-links :is(select,input),.sd-links>button { width:100%; box-sizing:border-box; margin-block:8px; }
+.sd-links input { display:block; background:var(--surface); color:var(--text); font:inherit; padding:7px; border-radius:var(--radius-m); border:1px solid var(--line-2); }
+.sd-links section { max-height:190px; overflow:auto; }
+.sd-links section div { border-top:1px solid var(--line); padding:8px 0; }
+.sd-links section button { margin:6px 4px 0 0; }

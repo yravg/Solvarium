@@ -3,6 +3,7 @@ import { createPortal } from 'react-dom';
 import { downloadFile } from '../../util/download.js';
 import { deliveryLabels } from './deliveryLabels.js';
 import './delivery.css';
+import ReviewLinks from './ReviewLinks.jsx';
 
 const mime={html:'text/html;charset=utf-8',pdf:'application/pdf',txt:'text/plain;charset=utf-8',zip:'application/zip'};
 const stem=s=>String(s).replace(/[\\/:*?"<>|\x00-\x1f]/g,'-').replace(/^\.+/,'').trim().slice(0,92) || 'Solvarium';
@@ -25,6 +26,7 @@ function Review({result,replay,resume,close}){
       <aside><small>{`${model.plans.length} ${model.plans.length===1?L.single:L.cases} · ${pages.length} ${L.slides}`}</small><h3>{model.plans.length===1?one.name:model.base.name}</h3>
         <div className="sd-list">{model.plans.map((v,i)=><div key={i}><span>{model.plans.length>1?String(i+1).padStart(2,'0')+' / '+v.name:v.engine}</span><b>{v.finish}</b></div>)}</div>
         {!!warnings && <p className="sd-warning">{`${L.checks}: ${warnings}. ${L.draft}`}</p>}
+        <ReviewLinks title={model.title} pages={pages}/>
         <div className="sd-downloads">{[['review.html',L.html],['review.pdf',L.pdf],['brief.txt',L.brief]].map(([k,label])=><button type="button" key={k} data-testid={'sd-'+k.split('.').pop()} onClick={()=>save(k)}>{label}</button>)}</div>
         <button type="button" className="sd-primary" data-testid="sd-pack" onClick={()=>save()}>{L.pack}</button><p>{L.formats}</p>
         <p>{L.private}{result.source?' '+L.original:''}</p><small title={result.id}>{L.id+'  '+result.id.slice(0,16)}</small>

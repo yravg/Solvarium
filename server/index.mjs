@@ -40,6 +40,7 @@ import { createPublicApi } from './publicApi.mjs';
 import { createTenantHost, tenantRoutes } from './tenantHost.mjs';
 import { createTriggers, triggerRoutes } from './triggers.mjs';
 import { createShare, shareRoutes } from './share.mjs';import { createClientLink, clientLinkRoutes } from './clientLink.mjs';
+import { createReviewLinks, reviewLinkRoutes } from './reviewLinks.mjs';
 import { createExtensions, extensionRoutes } from './extensions.mjs';
 import { createPublicStore, publicStoreRoutes, verifiedKey } from './publicStore.mjs';
 import { createConnectors, connectorRoutes } from './connectors.mjs';
@@ -112,6 +113,7 @@ export function createApp({ db, mailer = memoryMailer(), now, appUrl, ai: aiOpts
   const account = createAccount({ db, auth, now, admins: projectAdmins });
   const share = createShare({ db, auth, audit: null, mailer, now, appUrl });
   const clientLink = createClientLink({ auth, now, appUrl: siteUrl || appUrl });
+  const reviewLinks = createReviewLinks({ db, auth, now });
   const usage = createUsage({ db, auth, now, operators, backupDir });
   const audit = createAudit({ db, auth, now, publish: collab.publish });
   share.audit = audit;
@@ -150,12 +152,14 @@ export function createApp({ db, mailer = memoryMailer(), now, appUrl, ai: aiOpts
     ['POST', /^\/api\/auth\/link$/, async ({ body }) => auth.requestLink(body.email)],
     ['POST', /^\/api\/auth\/signin$/, async ({ body, res }) => {
       const { session, user } = await auth.signIn(body.token, body.name);
+      await reviewLinks.verify(session, user);
       res.setHeader('set-cookie', cookieOf(session, res));
       return sessionPayload(user);
     }],
     // the 6-digit code from the same e-mail (login-page step 6): the default way in
     ['POST', /^\/api\/auth\/code$/, async ({ body, res }) => {
       const { session, user } = await auth.signInWithCode(body.email, body.code, body.name);
+      await reviewLinks.verify(session, user);
       res.setHeader('set-cookie', cookieOf(session, res));
       return sessionPayload(user);
     }],
@@ -195,6 +199,7 @@ export function createApp({ db, mailer = memoryMailer(), now, appUrl, ai: aiOpts
       if (!claims || claims.aud !== googleClientId || claims.exp * 1000 < Date.now() || claims.email_verified === false) return back('token');
       try {
         const { session, user } = await auth.signInWithEmail(claims.email, claims.name || '');
+        if (claims.email_verified === true) await reviewLinks.verify(session, user);
         res.writeHead(302, { location: '/', 'set-cookie': [clear, cookieOf(session, res)], ...securityHeaders() });
         res.end();
       } catch (e) { if (e instanceof HttpError) return back('signup'); throw e; }
@@ -260,6 +265,7 @@ export function createApp({ db, mailer = memoryMailer(), now, appUrl, ai: aiOpts
     ...publicStoreRoutes(publicStore), // PLG-060: /api/store authors, submissions, review queue, listings, ratings; org install and update notices
     ...shareRoutes(share), // HCK-007: share a report summary with members of the organisation by mail
     ...clientLinkRoutes(clientLink), // G8.1: sign-in-free /r/:token page and comment thread
+    ...reviewLinkRoutes(reviewLinks),
     ['GET', /^\/api\/ops\/security$/, ({ req, user }) => { usage.operator(user); return { posture: posture(env, req) }; }, true],
     ...collabRoutes(collab), // COL-004 / COL-006: comments, feed, access requests, presence
     ...challengeRoutes(challenge), // COM-010: /api/challenge boards and entries

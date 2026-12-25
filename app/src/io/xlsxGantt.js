@@ -278,8 +278,8 @@ export function readGanttWorkbook(input, opts = {}) {
   const warnings = [];
   const dateOfCol = c => serialToIso(hdr.startSerial + (c - hdr.startCol));
   const colOfDate = {}; for (let c = hdr.startCol; c <= hdr.endCol; c++) colOfDate[dateOfCol(c)] = c;
-  const fillOf = cell => { const f = styles.fills[styles.xfFill[cell.s] ?? 0]; return f && f.pattern === 'solid' ? f : null; };
-  const fillKey = cell => { const f = fillOf(cell); return f ? (f.rgb || 'theme' + JSON.stringify(f.theme)) : ''; };
+  const fillOf = cell => { const f = styles.fills[styles.xfFill[cell.s] ?? 0]; return f?.rgb ? f : null; };
+  const fillKey = cell => { const f = fillOf(cell); return f ? (f.pattern === 'solid' ? f.rgb : 'pattern:' + styles.xfFill[cell.s]) : ''; };
   const isBg = f => !f || !f.rgb || f.rgb === 'FFFFFF' || (f.theme && f.theme.theme === 0 && !f.theme.tint);
   const mergeStart = new Map(), inMerge = new Set();
   for (const m of merges) {

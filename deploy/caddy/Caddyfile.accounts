@@ -14,7 +14,7 @@
 	request_header -X-Solv-Admin
 	request_header -X-Solv-Library
 
-	@api path_regexp ^/api/(auth|orgs|v1|triggers|challenge|ops|ai|mcp/clients|chat|openapi\.json|licence|webhooks|tenant|store|community|alerts|feedback|invites|recreate|extensions|client-link|skills|admin|page-agent)(/|$)
+	@api path_regexp ^/api/(auth|orgs|v1|triggers|challenge|ops|ai|mcp/clients|chat|openapi\.json|licence|webhooks|tenant|store|community|alerts|feedback|invites|recreate|extensions|client-link|review-links|skills|admin|page-agent)(/|$)
 	handle @api {
 		reverse_proxy api:33034 {
 			lb_try_duration 20s
@@ -31,7 +31,7 @@
 		}
 	}
 
-	@open path /site /site/* /docs /docs/* /help /help/ /howto /howto/ /demo /demo/* /login /login/ /changelog /changelog/ /assets/* /fonts/* /favicon.svg /healthz /uploads/solvarium-demo/* /uploads/demo-files/solvarium-p6/* /uploads/demo-files/model/* /uploads/alice-examples/* /samples/*
+	@open path /review.html /review.css /review.js /site /site/* /docs /docs/* /help /help/ /howto /howto/ /demo /demo/* /login /login/ /changelog /changelog/ /assets/* /fonts/* /favicon.svg /healthz /uploads/solvarium-demo/* /uploads/demo-files/solvarium-p6/* /uploads/demo-files/model/* /uploads/alice-examples/* /samples/*
 	handle @open {
 		reverse_proxy app:33033 {
 			lb_try_duration 20s

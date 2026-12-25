@@ -24,6 +24,7 @@ pub mod pdf;
 pub mod plugins;
 pub mod publicstore;
 pub mod records;
+pub mod reviewlinks;
 pub mod scripts;
 pub mod share;
 pub mod skills;
@@ -263,6 +264,7 @@ pub enum Port {
     LocalOnly,
     /// client review links (`server/clientLink.mjs`, slice 8)
     ClientLink(clientlink::Op),
+    ReviewLink(reviewlinks::Op),
     /// the org extension store, policy and kill list (`server/extensions.mjs`, slice 8)
     Ext(extensions::Op),
     /// the public extension store (`server/publicStore.mjs`, slice 8)
@@ -351,7 +353,7 @@ pub enum Port {
 
 /// method, pattern source, signed in, Rust handler
 #[rustfmt::skip]
-pub const NODE_ROUTES: [(&str, &str, bool, Option<Port>); 228] = [
+pub const NODE_ROUTES: [(&str, &str, bool, Option<Port>); 232] = [
     ("GET", r#"^\/health$"#, false, Some(Port::Health)),
     ("POST", r#"^\/api\/auth\/link$"#, false, Some(Port::AuthLink)),
     ("POST", r#"^\/api\/auth\/signin$"#, false, Some(Port::AuthSignin)),
@@ -491,6 +493,10 @@ pub const NODE_ROUTES: [(&str, &str, bool, Option<Port>); 228] = [
     ("GET", r#"^\/api\/client-link\/([A-Za-z0-9]+)\/comments$"#, false, Some(Port::ClientLink(clientlink::Op::List))),
     ("POST", r#"^\/api\/client-link\/([A-Za-z0-9]+)\/comments$"#, false, Some(Port::ClientLink(clientlink::Op::Comment))),
     ("GET", r#"^\/r\/([A-Za-z0-9]+)$"#, false, Some(Port::ClientLink(clientlink::Op::Page))),
+    ("POST", r#"^\/api\/orgs\/([\w-]+)\/review-links$"#, true, Some(Port::ReviewLink(reviewlinks::Op::Create))),
+    ("GET", r#"^\/api\/orgs\/([\w-]+)\/review-links$"#, true, Some(Port::ReviewLink(reviewlinks::Op::List))),
+    ("DELETE", r#"^\/api\/orgs\/([\w-]+)\/review-links\/([a-f0-9]{64})$"#, true, Some(Port::ReviewLink(reviewlinks::Op::Revoke))),
+    ("GET", r#"^\/api\/review-links\/([a-f0-9]{64})$"#, false, Some(Port::ReviewLink(reviewlinks::Op::Read))),
     ("GET", r#"^\/api\/ops\/security$"#, true, Some(Port::OpsSecurity)),
     ("GET", r#"^\/api\/orgs\/([\w-]+)\/comments$"#, true, Some(Port::Comments)),
     ("POST", r#"^\/api\/orgs\/([\w-]+)\/comments$"#, true, Some(Port::CommentAdd)),
@@ -866,10 +872,10 @@ mod tests {
     use super::*;
 
     #[test]
-    fn every_pattern_compiles_and_all_228_are_ported() {
+    fn every_pattern_compiles_and_all_232_are_ported() {
         let r = compile().unwrap();
-        assert_eq!(r.len(), 228);
-        assert_eq!(r.iter().filter(|x| x.port.is_some()).count(), 228);
+        assert_eq!(r.len(), 232);
+        assert_eq!(r.iter().filter(|x| x.port.is_some()).count(), 232);
         let set_role = r.iter().find(|x| x.port == Some(Port::SetRole)).unwrap();
         assert_eq!(
             set_role.captures("/api/orgs/7/members/u-1"),
