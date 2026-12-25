@@ -1,3 +1,4 @@
+import { readDiveCycle } from '../../workspace/logic/diveCycle.js';
 import LiftCycle from './LiftCycle.jsx';
 import { readLiftCycle } from '../../workspace/logic/liftCycle.js';
 import React,{ useState } from 'react';
@@ -45,7 +46,7 @@ export function CheckList({src,run,ack,confirm}) {
   return <div className="wi-page wi-review" data-testid="wi-audit"><section><h2>{L.engine}</h2><dl>{checks.map(([key,v])=><div key={key}><dt>{key}</dt><dd>{v}</dd></div>)}</dl><p>{L.help}</p><p>{L.scope}</p></section>
     <section>{[[L.conflicts,run.blockers],[L.dateRisk,src.mismatches],[L.assumptions,[...src.notes,...run.warnings]]].map(([title,items])=>items.length>0 && <div key={title}><h2>{title} · {items.length}</h2><ul>{items.slice(0,50).map((m,i)=><li key={i}>{m}</li>)}</ul>{items.length>50 && <p>{L.visible} 50 / {items.length}</p>}</div>)}
       {run.blockers.length || src.mismatches.length ? <p className="wi-error">{L.protect}</p> : <><h2>{L.clear}</h2><label className="wi-check"><input data-testid="wi-ack" type="checkbox" checked={ack} onChange={e=>confirm(e.target.checked)}/>{L.confirmReview}</label></>}
-    </section>{src.layout==='gantt' && <LiftCycle model={readLiftCycle(run.rows)}/>}</div>;
+    </section>{src.layout==='gantt' && <LiftCycle dive={readDiveCycle(run.rows)} model={readLiftCycle(run.rows)}/>}</div>;
 }
 
 export function Cases({src,run,cases,restore,remove,edits,target,deadline,present,bulk}) {

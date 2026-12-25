@@ -1,9 +1,10 @@
+import DiveCycle from './DiveCycle.jsx';
 import React,{useState} from 'react';
 import {solveLiftCycle} from '../../workspace/logic/liftCycle.js';
 import './liftCycle.css';
 
 import {L} from './liftLabels.js';
-export default function LiftCycle({model,initial={}}){
+export default function LiftCycle({model,dive,initial={}}){
   const [opts,set]=useState(initial);
   if(!model)return null;
   if(model.error)return <section className="lc-panel"><h2>{L.title}</h2><p>{model.error}</p></section>;
@@ -21,5 +22,6 @@ export default function LiftCycle({model,initial={}}){
     <div className="wi-wide"><table>{head([L.site,L.barge,L.mc,L.source,L.trial,L.driver,L.mob])}<tbody>{trial.results.map(t=>t.loads.map((l,i)=><tr key={l.id}><td>{t.site}{i?' · '+L.transfer:''}</td><td>{t.barge}</td><td><input type="date" aria-label={`${L.mc} ${t.site} ${i+1}`} value={l.mc} onChange={e=>change({mc:{...mc,[l.id]:e.target.value}})}/></td><td>{l.source}</td><td><b>{l.start}</b></td><td>{l.driver}</td><td>{!i&&t.mob||'·'}</td></tr>))}</tbody></table></div>
     <h3>{L.output}</h3><div className="wi-wide"><table>{head([L.site,L.arrival,L.ready,L.lift,L.hydro,L.idle,L.wait])}<tbody>{trial.results.map(t=><tr key={t.id}>{[t.site,t.arrival,t.ready,t.lift,t.held+L.d,t.idle+L.d,t.bargeWait+L.d].map((v,i)=><td key={i}>{v}</td>)}</tr>)}</tbody></table></div>
     <h3>{L.check}</h3>{hasHold&&<p>{L.hold}</p>}<p>{L.confirm}</p><details><summary>{L.method}</summary><p>{L.basis} {L.days}</p></details>
+    <DiveCycle model={dive} lift={trial}/>
   </section>;
 }

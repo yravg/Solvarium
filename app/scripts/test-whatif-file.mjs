@@ -45,3 +45,14 @@ assert.throws(()=>solveLiftCycle(cycle,{delay:-1}));assert.throws(()=>solveLiftC
 assert.equal(readLiftCycle([...campaign.slice(0,-1),bar('Cargo Barge #1','Infield',12,2)]).issues.length,1);
 assert.ok(readLiftCycle(campaign.slice(0,-1)).error);assert.equal(readLiftCycle([]),null);
 assert.equal(solveLiftCycle(cycle,{handover:{[cycle.trips[1].id]:'2030-01-13'}}).end,'2030-01-17');
+const {readDiveCycle,solveDiveCycle,surveyRegister}=await import('../src/workspace/logic/diveCycle.js');
+const sub=[...lane('PLB',[['A to B',1,1],['Laydown head',2,1]]),...lane('DSV',[['A-B PL FCG',4,1],['A-B PL Hydro Test',5,1],['Transfer Spool',6,1],['Metrology AB-A-01',7,1],['As-Built Survey A-B',8,1],['Standby (spool fabrication)',9,1],['Tie-in AB-A-01 Spool',10,1],['Outward Clearance',11,1]]),bar('HLV','A TS',1,2),bar('Barge Tie-In Spool','Transfer Spool',6,1),bar('Spool Fabrication','Fabricate AB-A-01',7,3)];
+const diving=readDiveCycle(sub),lifts={results:[{site:'A',finish:'2030-01-02'}]},trial=solveDiveCycle(diving,lifts);
+assert.equal(diving.issues.length,1);assert.equal(trial.tie,'2030-01-10');assert.equal(trial.survey,'2030-01-11');assert.equal(trial.clearance,'2030-01-12');
+assert.equal(solveDiveCycle(diving,lifts,{extra:2,afterMeasure:true}).tie,'2030-01-13');
+assert.equal(solveDiveCycle(diving,lifts,{cleanup:1,review:4,holdReview:true}).clearance,'2030-01-16');
+assert.equal(solveDiveCycle(diving,lifts,{revisit:true}).work.filter(r=>r.k==='partial').length,1);
+const lateDive=solveDiveCycle(diving,lifts,{postLay:{'A-B':'2030-01-07'}});assert.equal(lateDive.records[0].flood,'2030-01-08');assert.ok(lateDive.gates.some(s=>s.includes('Rebook')));
+const proof={'A-B':{post:'2030-01-03',accepted:'2030-01-10',approval:'ref',rov:'ref',video:'ref',cp:'ref'}};
+assert.ok(surveyRegister(trial,proof)[0].missing.length);proof['A-B'].accepted='2030-01-11';assert.equal(surveyRegister(trial,proof)[0].missing.length,0);assert.match(surveyRegister(trial,proof)[0].status,/verify independently/);
+assert.ok(readDiveCycle(sub.slice(0,-1)).error);assert.throws(()=>solveDiveCycle(diving,lifts,{extra:-1}));assert.ok(readDiveCycle(sub.filter(x=>!x.a.name.startsWith('As-Built'))).error);
