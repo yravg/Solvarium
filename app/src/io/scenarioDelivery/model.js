@@ -74,7 +74,7 @@ export function solve(p,s,day0){
     need(Array.isArray(s.order) && s.order.length===p.activities.length && new Set(s.order).size===p.activities.length,'Missing priority order.');
     r=airl(p,s.order);
   }else if(s.mode==='spider'){
-    const run=runSpiderLevel(p,s.level || {});need(run.ok,'Spider could not reproduce this plan.');
+    const run=runSpiderLevel(p,s.level || {});need(run.ok,'Resource leveling could not reproduce this plan.');
     r=levelledForApp(p,run,{day0:Date.parse(day0)});
   }else need(s.mode==='cpm','Unsupported calculation profile.');
   need(r.ok && r.makespan<p.horizon,'The plan could not be replayed within its calendar.');
@@ -87,7 +87,7 @@ export function compareGrid(p,r,s) {
   if(s.options?.starts)need(p.activities.every(a=>s.options.starts[a.id]===r.S[a.id]),'The selected activity placements changed. Recalculate the solution.');
   if(s.expectedFinish!=null)need(s.expectedFinish===r.makespan,'The selected solution changed. Run it again.');
 }
-const kind={cpm:'CPM',early:'CPM early dates',airl:'AIRL',spider:'Spider RSC'};
+const kind={cpm:'CPM',early:'CPM early dates',airl:'AIRL',spider:'Resource-constrained'};
 const byMagnitude=(a,b)=>Math.abs(b.delta)-Math.abs(a.delta) || Math.abs(b.startDelta)-Math.abs(a.startDelta);
 function result(s,p,day0,labRun,base){
   const {res:r,cpm,findings,links}=solve(p,s,day0);

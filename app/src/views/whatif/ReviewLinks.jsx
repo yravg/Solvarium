@@ -1,3 +1,4 @@
+import { Select } from '../../design/ui/index.jsx';
 import React, {useState} from 'react';
 import {authConfig, pickOrg, savedOrg, readAccount} from '../../projects/account.js';
 import './reviewLinks.css';
@@ -38,7 +39,7 @@ export default function ReviewLinks({title,pages}){
   function revoke(id){act(async()=>{await request(path+'/'+id,'DELETE');setLinks(links.filter(x=>x.id!==id));});}
   return <details className="sd-links" onToggle={toggle}><summary>{text.share}</summary>
     {open&&path&&<><p>{text.scope}</p>{/\.ts\.net$|^localhost$|^127\./.test(location.hostname)&&<p className="sd-warning">{text.desk}</p>}
-      <select aria-label={text.share} value={company?'company':'anyone'} onChange={e=>{setCompany(e.target.value==='company');setAddress('');setMessage('');}} disabled={busy}><option value="company">{text.company}</option><option value="anyone">{text.anyone}</option></select>
+      <Select aria-label={text.share} value={company?'company':'anyone'} onChange={e=>{setCompany(e.target.value==='company');setAddress('');setMessage('');}} disabled={busy}><option value="company">{text.company}</option><option value="anyone">{text.anyone}</option></Select>
       {company?<label>{text.domain}<input value={domain} onChange={e=>{setDomain(e.target.value);setAddress('');setMessage('');}} disabled={busy} autoComplete="off"/></label>:<p className="sd-warning">{text.warning}</p>}
       {company&&<button type="button" disabled={busy||!valid} onClick={remember}>{text.remember}</button>}
       {company&&!config.mail&&<p className="sd-warning">{config.google?text.google:text.unavailable}</p>}

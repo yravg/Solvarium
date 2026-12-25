@@ -1,3 +1,4 @@
+import { Select } from '../../design/ui/index.jsx';
 import React, { useRef, useState, useEffect } from 'react';
 import { createPortal } from 'react-dom';
 import { downloadFile } from '../../util/download.js';
@@ -20,7 +21,7 @@ function Review({result,replay,resume,close}){
   return <><div className="sd-heading"><div><small role="status" data-testid="sd-verified">{replay?L.match:L.ready}</small><h2>{model.title}</h2></div><button type="button" onClick={close} data-testid="sd-close">{L.cancel}</button></div>
     <div className="sd-content"><div className="sd-preview"><svg role="img" aria-label={p.title} viewBox="0 0 1440 810" data-testid="sd-slide">{p.items.map(viewItem)}</svg>
       <div className="sd-nav"><button type="button" disabled={!index} onClick={()=>go(index-1)} aria-label={L.prev}>{'‹'}</button>
-        <select aria-label={L.list} value={index} onChange={e=>go(Number(e.target.value))}>{pages.map((a,i)=><option key={i} value={i}>{`${i+1}. ${a.title}`}</option>)}</select>
+        <Select aria-label={L.list} value={index} onChange={e=>go(Number(e.target.value))}>{pages.map((a,i)=><option key={i} value={i}>{`${i+1}. ${a.title}`}</option>)}</Select>
         <span>{`${index+1} / ${pages.length}`}</span><button type="button" aria-label={L.next} onClick={()=>go(index+1)}>{'›'}</button></div>
       <details><summary>{L.notes}</summary><p>{p.note}</p></details></div>
       <aside><small>{`${model.plans.length} ${model.plans.length===1?L.single:L.cases} · ${pages.length} ${L.slides}`}</small><h3>{model.plans.length===1?one.name:model.base.name}</h3>

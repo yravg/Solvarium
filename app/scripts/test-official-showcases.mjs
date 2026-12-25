@@ -8,7 +8,7 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { RELEASES, findEntry } from '../src/workspace/logic/whatsNew.js';
+import { RELEASES as current, findEntry } from '../src/workspace/logic/whatsNew.js';
 import {
   RCPSP_RL_SHOWCASE_CASES,
   SHOWCASE_DISMISS_KEY,
@@ -31,6 +31,10 @@ function check(cond, msg) {
 }
 
 // 1. Release wave registry coverage
+const RELEASES = current.slice(current.findIndex(r => r.id === 'vbp-sdpm-rl-2026-12-19'));
+const latest = buildShowcaseDigest({ releases: current, seen: new Set(), dismissedSig: '' });
+check(latest.visible && latest.latestRelease.id === current[0].id && latest.cards[0].id === current[0].entries[0].id, 'latest feature heads the live showcase');
+check(waveSignature(current,new Set()).startsWith([current[0].id,current[0].date,current[0].entries[0].id].join('|')), 'latest wave signature tracks the current release');
 check(Array.isArray(RELEASES) && RELEASES.length >= 2, 'RELEASES has top December 2026 official waves');
 check(RELEASES[0].id === 'vbp-sdpm-rl-2026-12-19' && RELEASES[0].date === '2026-12-19', 'top wave is vbp-sdpm-rl-2026-12-19 (2026-12-19)');
 check(RELEASES[1].id === 'core-screens-import-glossary-2026-12-18' && RELEASES[1].date === '2026-12-18', 'second wave is core-screens-import-glossary-2026-12-18 (2026-12-18)');
@@ -168,7 +172,7 @@ check(readText('app/src/workspace/windows/F102Window.jsx').includes('wn-showcase
 
 const serverReleases = JSON.parse(readText('engine-rs/crates/solvarium-server/data/releases.json'));
 const serverRelList = Array.isArray(serverReleases) ? serverReleases : serverReleases.releases;
-check(Array.isArray(serverRelList) && serverRelList[0] && serverRelList[0].id === 'vbp-sdpm-rl-2026-12-19', 'Rust server data/releases.json is synced with top wave vbp-sdpm-rl-2026-12-19');
+check(Array.isArray(serverRelList) && serverRelList[0] && serverRelList[0].id === current[0].id && serverRelList.some(r => r.id === RELEASES[0].id), 'Rust server data/releases.json is synced with latest and historical waves');
 check(readText('app/release-notes/v1.3.0.md').includes('Official Updates & Live Feature Showcases on main.'), 'app/release-notes/v1.3.0.md documents Official Updates & Live Feature Showcases');
 check(readText('CHANGELOG.md').includes('MAIN-SHOWCASE'), 'CHANGELOG.md records MAIN-SHOWCASE under Unreleased');
 

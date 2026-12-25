@@ -93,6 +93,7 @@ jobs:
       - run: npm run test:xlg-bookhealth
       - run: npm run test:xlg-dsvbook-xlsx
       - run: npm run test:scenario-xlsx
+      - run: npm run test:scenario-delivery
       - run: npm run test:progress
       - run: npm run test:skedy-updates
       - run: npm run test:projects
@@ -786,6 +787,7 @@ jobs:
       # pre-mortem C1/C6: the built dist/ loads in a real browser and opens the demo project (the 9 Nov 2026 failure class)
       - run: npx playwright install --with-deps chromium
       - run: npm run test:built-app-smoke
+      - run: npm run test:scenario-delivery-ui
       # T-62-01: the single-file build stays under its tested size budget (reuses the dist/ just built)
       # T-08-11: the web entry stays under its tested initial-JS budget (dist/ just built)
       - run: npm run test:perf-budget
