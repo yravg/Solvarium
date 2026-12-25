@@ -1,0 +1,66 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+  <key>CFBundleName</key><string>Solvarium What-If</string>
+  <key>CFBundleDisplayName</key><string>Solvarium What-If</string>
+  <key>CFBundleExecutable</key><string>Solvarium What-If</string>
+  <key>CFBundleIconFile</key><string>Solvarium.icns</string>
+  <key>CFBundleIdentifier</key><string>io.yraveragehub.solvarium.whatif</string>
+  <key>CFBundlePackageType</key><string>APPL</string>
+  <key>CFBundleInfoDictionaryVersion</key><string>6.0</string>
+  <key>CFBundleShortVersionString</key><string>1.0.0</string>
+  <key>CFBundleVersion</key><string>1</string>
+  <key>LSMinimumSystemVersion</key><string>13.0</string>
+  <key>LSUIElement</key><true/>
+  <key>CFBundleDocumentTypes</key>
+  <array>
+    <dict>
+      <key>CFBundleTypeName</key><string>Workbook or schedule</string>
+      <key>CFBundleTypeRole</key><string>Viewer</string>
+      <key>LSHandlerRank</key><string>Alternate</string>
+      <key>CFBundleTypeExtensions</key>
+      <array><string>xlsx</string><string>xlsm</string><string>xer</string><string>slv</string><string>csv</string><string>xml</string><string>p6xml</string></array>
+      <key>LSItemContentTypes</key>
+      <array>
+        <string>org.openxmlformats.spreadsheetml.sheet</string>
+        <string>com.microsoft.excel.xlsm</string>
+        <string>org.openxmlformats.spreadsheetml.sheet.macroenabled.12</string>
+        <string>public.comma-separated-values-text</string>
+        <string>public.xml</string>
+        <string>io.yraveragehub.solvarium.xer</string>
+        <string>io.yraveragehub.solvarium.slv</string>
+        <string>io.yraveragehub.solvarium.p6xml</string>
+      </array>
+    </dict>
+  </array>
+  <key>UTImportedTypeDeclarations</key>
+  <array>
+    <dict>
+      <key>UTTypeIdentifier</key><string>org.openxmlformats.spreadsheetml.sheet</string>
+      <key>UTTypeConformsTo</key><array><string>public.spreadsheet</string><string>public.data</string></array>
+      <key>UTTypeTagSpecification</key><dict><key>public.filename-extension</key><array><string>xlsx</string></array></dict>
+    </dict>
+    <dict>
+      <key>UTTypeIdentifier</key><string>com.microsoft.excel.xlsm</string>
+      <key>UTTypeConformsTo</key><array><string>public.spreadsheet</string><string>public.data</string></array>
+      <key>UTTypeTagSpecification</key><dict><key>public.filename-extension</key><array><string>xlsm</string></array></dict>
+    </dict>
+    <dict>
+      <key>UTTypeIdentifier</key><string>io.yraveragehub.solvarium.xer</string>
+      <key>UTTypeConformsTo</key><array><string>public.plain-text</string></array>
+      <key>UTTypeTagSpecification</key><dict><key>public.filename-extension</key><array><string>xer</string></array></dict>
+    </dict>
+    <dict>
+      <key>UTTypeIdentifier</key><string>io.yraveragehub.solvarium.slv</string>
+      <key>UTTypeConformsTo</key><array><string>public.data</string></array>
+      <key>UTTypeTagSpecification</key><dict><key>public.filename-extension</key><array><string>slv</string></array></dict>
+    </dict>
+    <dict>
+      <key>UTTypeIdentifier</key><string>io.yraveragehub.solvarium.p6xml</string>
+      <key>UTTypeConformsTo</key><array><string>public.xml</string></array>
+      <key>UTTypeTagSpecification</key><dict><key>public.filename-extension</key><array><string>p6xml</string></array></dict>
+    </dict>
+  </array>
+</dict>
+</plist>

@@ -290,3 +290,7 @@ A post every day, built in a Sunday batch by an agent team (strategist, builders
 - Verified: test:fast 702/703 on Node 26 (engine-rs RND golden needs Node 24), test:engine-rs all green on Node 24, cargo test --release --workspace 251/251, clippy -D warnings, cargo doc, server-rs 1449/1449, bridge-rs 21/21, design tokens, typecheck, rules, dead, bench:gate, build.
 - Owner decision (same day): pin Node 24 (.nvmrc, app engines >=22 <25); the golden check skips on another Node and the generator refuses. Rebased on main 7fbf67e04: EXT-009 added 7 shared access routes missing from OpenAPI ROUTES and a cargo doc link error, both fixed here. Rebased again on bfa14159f (#38 Simple mode): simple-mode-e moved to the ui-browser group, ws-w2 header defaults, shell map regenerated. test:fast on Node 24: 707/707.
 - Open: ws-c01 timing flake under load.
+
+## 2026-12-25 · Private file scenarios and live GridCraft agents
+
+[What-if lab handoff](docs/handoff/whatif-file.md): F80, F182, original-layout Excel verification, independent live trials and the [desktop openers](installer/whatif/README.md).

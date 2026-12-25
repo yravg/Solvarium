@@ -208,4 +208,7 @@ console.log('FEAT-03 weather downtime reads the hindcast workability by start mo
 }
 
 console.log(`\n${n - fails} / ${n} checks OK`);
+await import('./test-whatif-file.mjs');
+await import('./test-whatif-template.mjs');
+await import('./test-whatif-agents.mjs');
 process.exit(fails ? 1 : 0);

@@ -1,0 +1,24 @@
+[package]
+name = "solv-whatif"
+version = "1.0.0"
+edition = "2024"
+publish = false
+
+[dependencies]
+getrandom = "0.4"
+http-body-util = "0.1"
+hyper = { version = "1", features = ["http1", "server"] }
+hyper-util = { version = "0.1", features = ["tokio"] }
+percent-encoding = "2"
+subtle = "2.6"
+tokio = { version = "1", features = ["net", "rt", "sync", "time"] }
+
+[target.'cfg(unix)'.dependencies]
+libc = "0.2"
+
+[target.'cfg(windows)'.dependencies]
+windows-sys = { version = "0.61", features = ["Win32_UI_Shell", "Win32_UI_WindowsAndMessaging"] }
+
+[profile.release]
+strip = true
+panic = "abort"

@@ -51,7 +51,9 @@ const account = () => readAccount({ embed: !!window.__AIRL_EMBED__ || demoRoute 
 // the late shell strings (menus, Gantt panes, dialogs) load beside the account check; screens redraw when they arrive
 const openApp = () => { loadShellStrings().catch(e => console.warn('shell strings: ' + e.message)); return demoRoute ? root.render(<App />) : account().then(a => (a.state === 'signed-out' ? location.replace('/login' + location.search) : root.render(<App />))); };
 const openLogin = () => account().then(a => (a.state === 'signed-in' ? location.replace('/') : import('./landing/LoginPage.jsx').then(m => root.render(<m.default />))));
-if (dragRoute) import('./landing/DragPage.jsx').then(m => root.render(<m.default />));
+if (new URLSearchParams(location.search).get('whatif') === '1') {
+  import('./views/whatif/WhatIfLab.jsx').then(m => root.render(<m.default />));
+} else if (dragRoute) import('./landing/DragPage.jsx').then(m => root.render(<m.default />));
 else if (loginRoute) openLogin();
 else if (changelogRoute) import('./help/ChangelogPage.jsx').then(m => root.render(<m.default />));
 else if (landing) root.render(<Landing />);

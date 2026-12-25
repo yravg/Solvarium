@@ -182,6 +182,8 @@ function hydrateSlvDoc(doc, engine) {
     project: proj,
     meta: {
       format: 'SLV1',
+      ...(typeof proj.startDate === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(proj.startDate) &&
+        Number.isFinite(Date.parse(proj.startDate)) && new Date(proj.startDate).toISOString().slice(0, 10) === proj.startDate ? { day0: proj.startDate } : {}),
       name: proj.name || 'Schedule',
       domains: SLV_DOMAINS.filter((d) => doc[d] != null),
       originFormat: proj.sourceEnvelope.originFormat || 'SLV',

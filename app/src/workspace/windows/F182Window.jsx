@@ -1,3 +1,4 @@
+import WhatIfButton from '../../views/whatif/WhatIfButton.jsx';
 // F182 GridCraft: upstream GridCraft in a same-origin frame (?host=parent), talking through the postMessage bridge (logic/gridcraftBridge.js).
 // A workbook arrives as props { name, bytes, token } (F115 "Edit in GridCraft", F127 "Open in GridCraft") or from the picker. GridCraft's save never
 // edits anything: it becomes a pending change with a cell diff, accepted or rejected here, with undo of the last accept. The accepted workbook
@@ -108,7 +109,7 @@ export default function F182Window({ api, props }) {
 
   const root = { display: 'flex', flexDirection: 'column', gap: 6, height: '100%', minHeight: 0, padding: 8, boxSizing: 'border-box', fontSize: 12 };
   if (build === 'checking') return <div className="c4" data-testid="f182" data-help="F182" role="status" style={{ padding: 16 }}>{t('ws.gridcraft.checking')}</div>;
-  if (build === 'missing') return <div className="c4" data-testid="f182" data-help="F182" role="alert" style={{ padding: 16 }}><span data-testid="f182-missing">{t('ws.gridcraft.missing')}</span></div>;
+  if (build === 'missing') return <div className="c4" data-testid="f182" data-help="F182" role="alert" style={{ padding: 16 }}><WhatIfButton book={base} disabled={!!p || dirty}/><span data-testid="f182-missing">{t('ws.gridcraft.missing')}</span></div>;
 
   const cell = { border: '1px solid var(--line)', padding: '1px 5px', textAlign: 'left', verticalAlign: 'top', maxWidth: 220, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' };
   const show = (v) => v || <span style={muted}>{t('ws.gridcraft.empty')}</span>;
@@ -116,7 +117,7 @@ export default function F182Window({ api, props }) {
     <div className="c4" data-testid="f182" data-help="F182" style={root}>
       <div style={{ display: 'flex', gap: 8, alignItems: 'center', flexWrap: 'wrap' }}>
         <FilePick accept=".xlsx,.xlsm" label={t('ws.gridcraft.open')} title={t('ws.gridcraft.open_tip')} onFiles={pick} testid="f182-open" />
-        <span data-testid="f182-book" style={muted}>{base ? t('ws.gridcraft.book', { name: base.name }) : ''}</span>
+        <WhatIfButton book={base} disabled={!base || !!p || dirty}/><span data-testid="f182-book" style={muted}>{base ? t('ws.gridcraft.book', { name: base.name }) : ''}</span>
         {dirty ? <span role="status" data-testid="f182-dirty" style={{ color: 'var(--muted)' }}>{t('ws.gridcraft.dirty')}</span> : null}
         <span style={{ ...muted, marginLeft: 'auto' }}>{t('ws.gridcraft.version', { commit })}</span>
       </div>

@@ -1,0 +1,150 @@
+import React, { useEffect, useRef, useState } from 'react';
+import { Select } from '../../design/ui/index.jsx';
+import { readSchedule } from '../../io/readSchedule.js';
+import { listWorkbookSheets } from '../../io/xlsxGantt.js';
+import { engineApi } from '../../engine/engineApi.js';
+import { buildConstruction } from '../../engine/engine.js';
+import { guardUpload, sizeProblem } from '../../io/uploadGuard.js';
+import { studySource } from '../../workspace/logic/whatIfFile.js';
+import * as G from '../../workspace/logic/gridcraftBridge.js';
+import { labels } from './labels.js';
+import Study from './Study.jsx';
+import './whatif.css';
+
+const types = '.xlsx,.xlsm,.xer,.slv,.csv,.xml,.p6xml';
+const excel = name => /\.xls[mx]$/i.test(name);
+async function fromDesktop() {
+  const token = new URLSearchParams(window.location.hash.slice(1)).get('open');
+  if (!token) return null;
+  history.replaceState(null,'',location.pathname + location.search);
+  if (location.hostname !== '127.0.0.1' || !/^[a-f0-9]{32,128}$/.test(token)) throw new Error(labels().expired);
+  const r = await fetch('/__solv_open',{method:'POST',referrerPolicy:'same-origin',credentials:'omit',redirect:'error',cache:'no-store',headers:{'X-Solvarium-Open':token}});
+  if (!r.ok) throw new Error(labels().expired);
+  const name = decodeURIComponent(r.headers.get('X-Solvarium-Name') || '');
+  if (!name || /[\\/]/.test(name) || sizeProblem(Number(r.headers.get('content-length')))) throw new Error(labels().fileError);
+  return new File([await r.blob()],name);
+}
+
+function Sheet({book, show, accept, mark, agents}) {
+  const L = labels(), frame = useRef(null);
+  const [status,set] = useState('checking'), [pending,propose] = useState(null), [error,fail] = useState('');
+  const send = () => {
+    const copy = book.bytes.slice();
+    frame.current.contentWindow.postMessage(G.openMessage(book.name,copy),location.origin,[copy.buffer]);
+  };
+  useEffect(() => {
+    let live = true;
+    const timeout = setTimeout(()=>{ if(live) fail(L.gridFail); },30000);
+    const receive = e => {
+      if (!G.trusted(e,frame.current?.contentWindow,location.origin)) return;
+      const m = G.parse(e.data);
+      if (!m) return;
+      if (m.type === 'ready') { clearTimeout(timeout); fail(''); set('ready'); send(); }
+      if (m.type === 'failed') { clearTimeout(timeout); fail(m.error || L.gridFail); }
+      if (m.type === 'dirty' && m.dirty) mark(true);
+      if (m.type === 'save') {
+        try {
+          const bad=guardUpload(m.bytes,m.name); if(bad) throw new Error(bad);
+          const diff = G.diffBooks(book.bytes,m.bytes);
+          propose(diff.total ? {diff,bytes:m.bytes,name:m.name} : null);
+          mark(diff.total > 0); fail('');
+        } catch (err) { fail(err.message); }
+      }
+    };
+    window.addEventListener('message',receive);
+    fetch('/gridcraft/gridcraft.build.json',{cache:'no-store'}).then(r=>r.ok?r.json():null).then(stamp=>{
+      if (!live) return;
+      if (stamp?.app === 'gridcraft' && /^[a-f0-9]{40}$/.test(stamp.commit)) set('loading');
+      else { clearTimeout(timeout); fail(L.noGrid); }
+    }).catch(()=>{ if(live) { clearTimeout(timeout); fail(L.noGrid); } });
+    return ()=>{ live=false; clearTimeout(timeout); window.removeEventListener('message',receive); };
+  },[book]);
+  return <div className="wi-book" hidden={!show}>
+    <div className="wi-line"><b>{L.book}</b><span>{L.gridBlurb}</span>{agents && <button disabled={!!pending} onClick={agents}>{L.agents}</button>}</div>
+    {error ? <p role="alert">{error}</p> : status !== 'ready' && <p role="status">{L.gridWait}</p>}
+    {status !== 'checking' && <iframe title={L.grid} ref={frame} data-testid="wi-frame" data-ready={status} src="/gridcraft/index.html?host=parent" referrerPolicy="same-origin"/>}
+    {pending && <div className="wi-pending"><div className="wi-line"><b>{L.gridPending} · {pending.diff.total}</b>
+      <button onClick={()=>{propose(null); mark(false); send();}}>{L.discard}</button><button className="wi-primary" onClick={()=>accept(pending)}>{L.useCopy}</button></div>
+      <table><thead><tr>{[L.sheet,L.ref,L.old,L.next].map(s=><th key={s}>{s}</th>)}</tr></thead><tbody>{pending.diff.changes.map(c=><tr key={c.sheet+':'+c.ref}><td>{c.sheet}</td><td>{c.ref}</td><td>{c.was}</td><td>{c.now}</td></tr>)}</tbody></table></div>}
+  </div>;
+}
+
+export default function WhatIfLab({ app, book, close, exit }) {
+  const L = labels(), input = useRef(), ticket = useRef(0), changes = useRef(false), dirty = useRef(false);
+  const [session,update] = useState(null), [view,see] = useState('edit'), [busy,wait] = useState(false), [error,fail] = useState('');
+  const [grid,loadGrid] = useState(false);
+  const canLeave = () => !(changes.current || dirty.current) || window.confirm(L.confirm);
+  const leave = () => { if (canLeave()) close(); };
+  if (exit) exit.current = leave;
+  const changeView = k => { if (k==='grid') loadGrid(true); see(k); };
+  const open = async (file,sheet,live,initial=false) => {
+    if (!initial && !canLeave()) return;
+    const id = ++ticket.current;
+    wait(true); fail('');
+    try {
+      await engineApi.load();
+      let src, fileBook, sheets = [], name, note = '';
+      if (live) {
+        name=live.project.name || L.schedule;
+        src=studySource({project:live.project,meta:{day0:live.day0}});
+      } else {
+        if (!file || !types.split(',').some(ext=>file.name.toLowerCase().endsWith(ext))) throw new Error(L.fileError);
+        name = file.name;
+        const big = sizeProblem(file.size ?? file.bytes?.length);
+        if (big) throw new Error(big);
+        const bytes = typeof file.arrayBuffer === 'function' ? new Uint8Array(await file.arrayBuffer()) : new Uint8Array(file.bytes);
+        const problem = guardUpload(bytes,name);
+        if (problem) throw new Error(problem);
+        if (excel(name)) {
+          sheets = listWorkbookSheets(bytes);
+          fileBook = {name,bytes};
+        }
+        try {
+          const read = readSchedule(bytes,name,{sheet});
+          if (sheet && read.meta.sheetName !== sheet) throw new Error(L.gridOnly);
+          src = studySource(read);
+        } catch(e) {
+          if (!fileBook || session || sheet) throw e;
+          note = L.gridOnly+' '+e.message;
+        }
+      }
+      if (id !== ticket.current) return;
+      dirty.current = false; changes.current = false;
+      update({id,src,book:fileBook,sheets,name,live,note});
+      see(src ? (fileBook && src.layout==='gantt' ? 'layout' : 'edit') : 'grid'); loadGrid(!!fileBook && !src);
+    } catch(e) { if (ticket.current===id) fail(e.message); }
+    finally { if (id===ticket.current) wait(false); }
+  };
+  useEffect(()=>{
+    const before = e => { if(changes.current || dirty.current) {e.preventDefault(); e.returnValue='';} };
+    window.addEventListener('beforeunload',before);
+    if (book) open(book,null,null,true);
+    else if (app) open(null,null,{project:app.project,day0:app.state.startDate || app.project.startDate,app},true);
+    else {
+      document.title=L.product+' · '+L.lab;
+      fromDesktop().then(f=>{if(f && !ticket.current) open(f,null,null,true);}).catch(e=>fail(e.message));
+    }
+    return ()=>{ticket.current++;window.removeEventListener('beforeunload',before);};
+  },[]);
+  const sample = () => open(null,null,{ project:buildConstruction(),day0:'2027-01-04' });
+  const src=session?.src;
+  const show = k => <button key={k} className="wi-tab" disabled={!src && k!=='grid'} data-testid={'wi-'+k} aria-pressed={view===k} onClick={()=>changeView(k)}>{L[k]}</button>;
+  return <main className="wi-lab" data-screen="S09" data-feature="F80" data-testid="wi-lab" onDragOver={e=>e.preventDefault()} onDrop={e=>{e.preventDefault(); if(e.dataTransfer.files.length===1) open(e.dataTransfer.files[0]);else fail(L.fileError);}}>
+    <div className="wi-top"><div className="wi-brand"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" aria-hidden="true"><rect x="0" y="0" width="24" height="24" rx="6" fill="currentColor"/><path d="M5 7h9M9 12h10M5 17h7" stroke="var(--on-accent)" strokeWidth="2.4" strokeLinecap="round"/></svg><strong>{L.product}</strong><span>/</span>{L.lab}</div>
+      <span className="wi-filename" title={session?.name}>{session?.name}</span>
+      <span className="wi-safe">{L.private}</span><input hidden type="file" data-testid="wi-file" ref={input} accept={types} onChange={e=>{const f=e.target.files[0];e.target.value='';if(f) open(f);}}/>
+      <button disabled={busy} onClick={()=>input.current.click()}>{L.open}</button>{close && <button onClick={leave}>{L.close}</button>}
+    </div>
+    {busy && <div className="wi-alert" role="status">{L.reading}</div>}
+    {error && <div className="wi-alert wi-error" role="alert">{error}<button onClick={()=>fail('')}>{L.close}</button></div>}
+    {!session && !busy && <div className="wi-welcome"><div className="wi-drawing" aria-hidden="true">{[0,1,2,3].map(i=><i key={i}/>)}</div><h1>{L.landing}</h1><p>{L.drop}</p><div className="wi-line"><button className="wi-primary" onClick={()=>input.current.click()}>{L.choose}</button><button onClick={sample}>{L.example}</button></div><small>{L.formats}</small></div>}
+    {session && <><nav className="wi-nav" aria-label={L.lab}>{[...(src?.layout==='gantt' && session.book ? ['layout']:[]),'edit','agents','compare','waits','checks',...(session.book?['grid']:[])].map(show)}
+      {session.sheets.length > 0 && <label>{L.sheet}<Select data-testid="wi-sheet" value={src?.meta.sheetName || ''} onChange={e=>open(session.book,e.target.value)}>
+        {!src?.meta.sheetName && <option value="" disabled>{L.choose}</option>}{session.sheets.map(s=><option value={s.name} key={s.name}>{s.name}{s.hidden?' ('+L.hidden+')':''}</option>)}
+      </Select></label>}
+    </nav>{session.note && <div className="wi-alert" role="status">{session.note}</div>}
+    {src && <Study key={session.id} src={src} book={session.book} view={view} see={changeView} live={session.live} mark={changes} name={session.name}/>}
+    {grid && session.book && <Sheet key={'book'+session.id} book={session.book} show={view==='grid'} agents={src?()=>changeView('agents'):null} mark={v=>{dirty.current=v;}} accept={p=>open(p,src?.meta.sheetName)}/>}
+    </>}
+  </main>;
+}

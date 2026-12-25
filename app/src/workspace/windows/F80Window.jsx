@@ -1,3 +1,4 @@
+import WhatIfButton from '../../views/whatif/WhatIfButton.jsx';
 // F80 Scenarios, derived schedules and bookmarks (PlanLab parity: SCN-001..005, WS-008, WS-009, GNT-022 chip, UI-002 link).
 // Scenarios are the app's own named forks (state/scenarios.js): a scenario keeps its edited project and `base`, the activities it was forked
 // from. Review edits = changeSet(base, scenario) grouped by activity with a per-item accept (merge into the parent) and undo (inside the scenario).
@@ -216,7 +217,7 @@ export default function F80Window({ api }) {
         <span className="c4-title">{t('ws.pls.title')}</span>
         <span className="c4-sub">{t('ws.pls.sub')}</span>
         <span className="c4-grow" />
-        {shift ? <Chip kind={shift.tone === 'late' ? 'bad' : shift.tone === 'early' ? 'good' : ''} testid="f80-shift" title={t('ws.pls.shift_tip')}>{t('ws.pls.finish_shift')} {shift.label}</Chip> : null}
+        <WhatIfButton app={app}/>{shift ? <Chip kind={shift.tone === 'late' ? 'bad' : shift.tone === 'early' ? 'good' : ''} testid="f80-shift" title={t('ws.pls.shift_tip')}>{t('ws.pls.finish_shift')} {shift.label}</Chip> : null}
       </div>
       <Tabs value={tab} onChange={setTab} tabs={[{ v: 'scn', label: t('ws.pls.tab_scn') }, { v: 'lev', label: t('ws.pls.tab_lev') }, { v: 'mth', label: t('ws.pls.tab_mth') }, { v: 'derived', label: t('ws.pls.tab_derived') }, { v: 'bm', label: t('ws.pls.tab_bm') }]} />
       <div className="c4-body">

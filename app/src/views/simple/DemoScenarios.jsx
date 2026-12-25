@@ -1,3 +1,4 @@
+import WhatIfButton from '../whatif/WhatIfButton.jsx';
 import { getPanels } from '../../workspace/logic/panels.js';
 import ScenarioPrintPreview from './ScenarioPrintPreview.jsx';
 import { scenarioLabels as L } from './simpleLabels.js';
@@ -73,7 +74,7 @@ export default function DemoScenarios({app,request,close,ask,canvas,scope,toggle
   const print = (testId,pair) => <ScenarioPrintPreview result={()=>({...state,app,start,method,theme:app.state.gantt?.ganttTheme||getPanels().get('header').ganttTheme,skin:app.state.gantt?.p6Skin||getPanels().get('header').p6Skin,linked:!!pair,cards:pair?pair.map(r=>({...assess(r.project,start,r.target),...r})):state.cards})} testId={testId}/>;
   if (canvas && first) return <ScenarioCanvas startDate={start} print={print} scope={scope} result={state} fork={fork} saved={saved} toggle={toggle} ask={ask} prompt={q}/>;
   return <section className="sk-board" aria-label={L.board} data-testid="scenario-board">
-    <header><b>{L.heading}</b><button className="smw-btn" onClick={close}>{L.back}</button></header>
+    <header><b>{L.heading}</b><WhatIfButton app={app}/><button className="smw-btn" onClick={close}>{L.back}</button></header>
     <RunTrace steps={steps} complete={!!first} failed={!!state?.error}/>
     {!first ? <p>{state?.error || L.check}</p> : <>
       <h2>{state.name}</h2><p>{state.version ? state.version+' · ' : ''}{first.done}/{first.total}{L.complete}{cost(first)}{L.target}{first.target}{L.baseline}</p>
