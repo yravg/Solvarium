@@ -830,7 +830,7 @@ function writeProjCost(px, project, codeOfTaskId) {
 }
 
 export function writeBackXER(xer, project, opts = {}) {
-  const px = typeof xer === 'string' ? parseXER(xer) : xer;
+  const px = typeof xer === 'string' ? (opts.portable ? parseXERJs(xer) : parseXER(xer)) : xer;
   const src = opts.source ? (typeof opts.source === 'string' ? parseXER(opts.source) : opts.source) : null;
   const S = (n) => (src && src.tables[n] && src.tables[n].rows) || [];
   const T = (n) => px.tables[n] || (px.tables[n] = { fields: [], rows: [] });
@@ -1324,7 +1324,7 @@ export function writeBackXER(xer, project, opts = {}) {
       if (TR) for (const row of TR.rows) clear(row);
     }
   }
-  return writeXER(px);
+  return opts.portable ? writeXERJs(px) : writeXER(px);
 }
 
 // ------------------------------------------------------------ round trip

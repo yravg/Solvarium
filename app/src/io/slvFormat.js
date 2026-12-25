@@ -17,7 +17,6 @@ export const SLV_DOMAINS = [
   'dictionaries',
 ];
 
-const ZIP_MTIME = new Date(2000, 0, 1);
 const clone = (v) => JSON.parse(JSON.stringify(v == null ? null : v));
 
 function bytesToBase64(u8) {
@@ -94,9 +93,9 @@ export function buildSlvDocument(project, extra = {}) {
   };
 }
 
-export function encodeSlvDocument(project, extra = {}) {
+export function encodeSlvDocument(project, extra = {}, { portable = false } = {}) {
   const doc = buildSlvDocument(project, extra);
-  const wasmOut = engineApi.slvEncode(doc, () => null);
+  const wasmOut = !portable && engineApi.slvEncode(doc, () => null);
   if (wasmOut && wasmOut.ok && (wasmOut.bytes || wasmOut.bytesBase64)) {
     const bytes = wasmOut.bytes instanceof Uint8Array
       ? wasmOut.bytes
@@ -107,6 +106,7 @@ export function encodeSlvDocument(project, extra = {}) {
       return { ok: true, bytes, doc, engine: engineApi.lastEngine || 'wasm' };
     }
   }
+  const ZIP_MTIME = new Date(2000, 0, 1);
   const files = {};
   const manifest = {
     format: 'SLV1',

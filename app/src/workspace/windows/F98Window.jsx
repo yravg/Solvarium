@@ -1,3 +1,5 @@
+import Delivery from '../../views/whatif/Delivery.jsx';
+import { threeSpec } from '../../views/whatif/deliverySources.js';
 // F98 Risk results (board S-04): the four dialogs reached from the Risk menu - Set project values from Monte Carlo, Import three scenarios, Export three
 // scenarios (a JSON file in the import format) and Delete risk results. Logic in logic/riskResults.js; every write saves a version first and is one
 // api.commit (one Undo step). Opened with props { dlg: 'setvalues' | 'import' | 'export' | 'delete', only?: 'mc' | 'impact' }.
@@ -173,6 +175,7 @@ function ExportScen({ api, t, project, startIso }) {
       <div className="c7-note" data-testid="rr-ex-note">{t('ex_note')}</div>
       {msg ? <Note kind="good" id="rr-msg">{msg}</Note> : null}
       <Foot t={t} api={api}>
+        <Delivery test="rr-present" make={()=>threeSpec(project,startIso,{opt:t('slot_opt'),exp:t('slot_exp'),pes:t('slot_pes')})}/>
         <Btn kind="primary" onClick={go} data-testid="rr-ex-go">{t('ex_btn')}</Btn>
       </Foot>
     </div>

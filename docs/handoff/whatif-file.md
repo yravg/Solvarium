@@ -7,6 +7,7 @@
 3. **Live agents** starts one to three concurrent local scheduling jobs. Add/remove a pane, set its activity and change one duration or existing link lag. Continuous FS links also allow a release date. Click **Run trials**. A release changes that link, not the calendar or any other controlling link. To test a combination, preview a result, then start another trial based on that working copy. Large books above 8 MB or models above 4,000 rows run one job at a time.
 4. **Pause** holds subsequent actions; an in-flight editor command may complete. **Stop** or leaving the tab discards the temporary frames. Each log records actual cell references, inputs and outcomes. Use **Preview this case** for an undoable change, or **Keep & compare** to retain successful options in this session without changing the working model. A stopped case is never promoted. The GridCraft editor uses the pinned shared build, never remote control of the system mouse.
 5. Review **Checks**. Schedule copies with conflicts or source mismatches cannot be exported. Confirm assumptions before saving. **Save original format** is for a verified daily grid; **Compare .xlsx** is a new comparison report, not a reproduction of the source. Save the native schedule to retain changed logic and assignments. A saved workbook is a date grid, not a logic database.
+6. Choose **Presentation** for any trial or compare kept cases. Save the private pack, then use **Rebuild pack** with its unaltered ZIP or `case.json`. See [scenario delivery](scenario-delivery.md).
 
 ## Safety and fidelity
 

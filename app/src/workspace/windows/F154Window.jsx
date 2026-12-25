@@ -1,3 +1,5 @@
+import Delivery from '../../views/whatif/Delivery.jsx';
+import { fromEntries } from '../../views/whatif/deliverySources.js';
 // F154 Scenario book export (XLG-234, board 14, a dialog in the add-in): the workbook with one sheet per scenario that the chat exports
 // (logic/chatWire.js chatBook: with a linked vessel workbook each scenario is a Gantt copy in its format plus its own milestone sheet, the table
 // sheets after them). Shows the sheet structure in tab order, per scenario its finish against the open schedule and the milestone formulas
@@ -47,6 +49,7 @@ export default function F154Window({ api }) {
     <div className="c4-row" style={{ flexWrap: 'wrap' }}>
       <Btn onClick={() => api.open('F153', { cmd: 'compare' })} data-testid="f154-compare">{t('ws.xlgvessel.compare_title')}</Btn>
       <span className="c4-grow" />
+      <Delivery test="f154-present" count={entries.length-1} make={()=>fromEntries(app,entries)}/>
       <Btn kind="primary" onClick={() => downloadBytes(api, name, out.buf, out.template ? 'application/vnd.ms-excel.sheet.macroEnabled.12' : 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet')} data-testid="f154-download">{t('ws.xlgvessel.download', { name })}</Btn>
     </div>
   </>);

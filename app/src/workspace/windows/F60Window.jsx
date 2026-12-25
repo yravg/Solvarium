@@ -2,6 +2,8 @@
 // Clear, Select), the duration editor with activities that exist only in some versions, side-by-side results with the goal summary and buffers,
 // Save as scenario (CODE_opt / CODE_exp / CODE_pes saved versions), and Synchronize actual data. Every number is the engine CPM (riskScenarios.js).
 import React from 'react';
+import Delivery from '../../views/whatif/Delivery.jsx';
+import { threeSpec } from '../../views/whatif/deliverySources.js';
 import { tr } from '../../i18n/index.js';
 import { WHICH, scenOf, setDur, addActivity, removeActivity, setCodes, setVersions, variantProject, threeVersions, onlyIn, orderIssues, syncActuals } from '../logic/riskScenarios.js';
 import { scenarioVersionPlan, bindVersion, generateFromFactors, generateFromBooks, bookPreview, previewActivity, booksOf, withBooks, resolveBooks, linkedScenarios, syncVersionsPlan, syncVersions, goalSummary } from '../logic/riskVersions.js';
@@ -125,6 +127,7 @@ export default function F60Window({ api }) {
       <div className="c4-head">
         <span className="c4-title">{t('ws.scn.title')}</span>
         <span className="c4-sub">{t('ws.scn.sub')}</span><span className="c4-grow" />
+        <Delivery test="f60-present" make={()=>threeSpec(project,app.day0ISO(),Object.fromEntries(WHICH.map(w=>[w,t('ws.scn.w_'+w)])))}/>
         <Btn onClick={() => setMenu(m => !m)} data-testid="f60-menu">{t('ws.scn.menu')}</Btn>
         <Btn kind="primary" onClick={saveAs} disabled={ro} data-testid="f60-saveas">{t('ws.scn.save_as')}</Btn>
       </div>

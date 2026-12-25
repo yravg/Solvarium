@@ -1,3 +1,5 @@
+import Delivery from '../../views/whatif/Delivery.jsx';
+import { savedPlans } from '../../views/whatif/deliverySources.js';
 import WhatIfButton from '../../views/whatif/WhatIfButton.jsx';
 // F80 Scenarios, derived schedules and bookmarks (PlanLab parity: SCN-001..005, WS-008, WS-009, GNT-022 chip, UI-002 link).
 // Scenarios are the app's own named forks (state/scenarios.js): a scenario keeps its edited project and `base`, the activities it was forked
@@ -127,6 +129,8 @@ export default function F80Window({ api }) {
   // format of the imported workbook (or the daily grid), with Impact summary (key dates against their contract dates, LD exposure), Scope and key dates,
   // Summary and Changes. Dates are the plan of the chosen engine (planOf).
   const bookList = () => { const act = list.find(s => s.id === app.activeScenarioId), tick = list.filter(s => chk['c:' + s.id]); return { act, rest: (tick.length ? tick : list).filter(s => s !== act) }; };
+  const toPresent = list.filter(s => chk['c:' + s.id]);
+  const present = toPresent.length ? toPresent : list;
   const exportBook = () => {
     const { act, rest } = bookList();
     const carry = (s) => ({ id: s.id, variantOf: s.variantOf, variant: s.variant, simop: s.simop || '', note: s.note || s.prompt || '' }); // the book fields any creator may set (state/scenarios.js)
@@ -233,6 +237,7 @@ export default function F80Window({ api }) {
                 <label className="c4-field" {...api.tip(t('ws.opt.runtime_tip'))}>{t('ws.opt.runtime')} <input type="number" min="0.5" max="60" step="0.5" value={budget} onChange={e => setBudget(e.target.value)} style={{ width: 64 }} data-testid="f80-runtime" /></label>
                 <Btn onClick={optimise} disabled={busy} aria-busy={busy} data-testid="f80-optimise" {...api.tip(t('ws.pls.opt_tip'))}>{t('ws.pls.opt_btn')}</Btn>
                 {app.activeScenarioId && app._scenarioBase ? <Btn onClick={() => { app.restoreBase(); bump(); }} data-testid="f80-base" {...api.tip(t('ws.pls.base_tip'))}>{t('ws.pls.base_btn')}</Btn> : null}
+                <Delivery primary test="f80-present" count={present.length} disabled={!present.length || !!memo.pending.size} make={()=>savedPlans(app,present,planOf)}/>
                 <Btn disabled={!list.length} onClick={exportBook} data-testid="f80-book" {...api.tip(t('ws.pls.book_tip'))}>{t('ws.pls.book_btn', { n: bookList().rest.length + 1 })}</Btn>
               </div>
               <div className="c4-row">
@@ -256,6 +261,7 @@ export default function F80Window({ api }) {
                         <td>{s.dataDate || when(s.createdAt)}</td>
                         <td>{solveRow(s.project).makespan} {unit}</td>
                         <td>
+                          <Delivery test={'f80-present-'+s.id} disabled={!!memo.pending.size} make={()=>savedPlans(app,[s],planOf)}/>
                           <Btn onClick={() => app.restoreScenario(s.id)} data-testid={'f80-switch-' + s.id} {...api.tip(t('ws.pls.switch_tip'))}>{t('ws.pls.switch')}</Btn>
                           <label className="c4-check" {...api.tip(t('ws.pls.pin_tip'))}><input type="checkbox" checked={!!s.pinned} onChange={e => setField(s, 'pinned', e.target.checked)} data-testid={'f80-pin-' + s.id} />{t('ws.pls.pin')}</label>
                           <label className="c4-check"><input type="checkbox" checked={!!chk['c:' + s.id]} onChange={e => setChk(c => ({ ...c, ['c:' + s.id]: e.target.checked }))} data-testid={'f80-cmp-' + s.id} />{t('ws.pls.compare')}</label>

@@ -191,14 +191,7 @@ export function branchProblem(project, branches) {
   const b = project && branchProblems(project, (branches || []).filter(x => ids.has(x.after) && +x.prob > 0))[0];
   return b ? tr('risk.branch_' + b.code.replace('-', '_'), { id: b.id, at: b.at }) : null;
 }
-export function startRun(ctx, mode) {
-  const st = riskState(ctx);
-  if (!ctx.project) { ctx.toast(tr('risk.open_a_project_to_run_the_simulation')); return; }
-  const blk = runBlock(ctx.project);
-  const why = (blk && blockText(blk)) || matrixProblem(st.groups) || branchProblem(ctx.project, st.branches);
-  if (why) { ctx.toast(why); return; }
-  const scen = !Object.keys(st.inputs).length && !(ctx.an.risk || {}).scenTried ? scenarioFiles(ctx) : null;
-  if (scen) { loadScenarioInputs(ctx, scen).then(() => startRun(ctx, mode)); return; } // review F58: Spider's _opt / _exp / _pes files are the three-point inputs
+function simulationInputs(ctx,st,mode) {
   const cfg = buildCfg(st, mode, ctx.project, ctx.cpm);
   const month0 = dayDate(ctx.startDate, 0).getUTCMonth();
   // per-operation weather (US-WW01): each operation with its own Hs / Tp limits and alpha, month read at the iteration's own start
@@ -207,6 +200,24 @@ export function startRun(ctx, mode) {
   if (cfg.weather) cfg.weather = { ...cfg.weather, day0Month: month0 };
   // T-45-07: every iteration also runs the hour-resolution CPM, on the P6 file's own calendars once parity passed
   const opts = { iterations: st.iterations, seed: st.seed, rc: st.rc, spiderRsc: st.rc && !!ctx.project.spiderSource, order: ctx.order, spiderLevel: ctx.spiderLevel, hours: true, startDate: ctx.startDate, xer: ctx.parity.state === 'passed' && ctx.source && ctx.source.xer ? ctx.source.xer : null };
+  return {cfg,opts,wxPer};
+}
+export function sameRiskVersion(ctx,s){
+  return !!ctx.project && (!s.cid || s.cid===openCid(ctx)) && (!s.rev || ctx.meta.rev===s.rev) && (!s.sched || s.sched===scheduleSig(ctx.project));
+}
+export function savedRiskInputs(ctx,s){
+  const {cfg,opts}=simulationInputs(ctx,s.state,s.mode);
+  return {kind:'monteCarlo',cfg,opts,tracked:s.tracked,curve:s.curve,costCurve:s.costCurve || null};
+}
+export function startRun(ctx, mode) {
+  const st = riskState(ctx);
+  if (!ctx.project) { ctx.toast(tr('risk.open_a_project_to_run_the_simulation')); return; }
+  const blk = runBlock(ctx.project);
+  const why = (blk && blockText(blk)) || matrixProblem(st.groups) || branchProblem(ctx.project, st.branches);
+  if (why) { ctx.toast(why); return; }
+  const scen = !Object.keys(st.inputs).length && !(ctx.an.risk || {}).scenTried ? scenarioFiles(ctx) : null;
+  if (scen) { loadScenarioInputs(ctx, scen).then(() => startRun(ctx, mode)); return; } // review F58: Spider's _opt / _exp / _pes files are the three-point inputs
+  const {cfg,opts,wxPer}=simulationInputs(ctx,st,mode);
   const stamp = { iterations: st.iterations, seed: st.seed, mode, rc: st.rc, parity: ctx.parity.state, rev: ctx.meta.rev, cid: openCid(ctx), sched: scheduleSig(ctx.project), cost: costSig(st.cost), at: new Date().toISOString(), weatherSource: wxPer && wxPer.source ? { ...wxPer.source, perOperation: Object.keys(wxPer.perAct).length } : null, weatherRefused: cfg.weather ? null : tr('risk.no_hindcast_dataset'), contract: st.contract, costDemo: !!(st.cost && st.cost.demoValue), sampled: { plan: st.rc ? 'levelled' : 'cpm', engine: 'AIRL day grid', dataDate: dayDate(ctx.startDate, ctx.project.dataDate | 0).toISOString().slice(0, 10), detail: sampledDetail(ctx, st) } };
   const key = mode === 'post' ? 'resultPost' : 'result';
   // keep the analyst data that produced the run, so demo defaults become explicit state
@@ -423,7 +434,7 @@ export function scenarioOf(ctx, name, note = '') {
   const wx = res.weather ? res.weather.claim.slice().sort((a, b) => a - b) : null;
   return {
     id: 'S' + Date.now().toString(36), name, note: String(note || '').trim(), at: new Date().toISOString(), project: (ctx.project && ctx.project.name) || ctx.meta.name, rev: ctx.meta.rev, cid: openCid(ctx), dataDate: ctx.meta.dataDate, seed: res.seed, iterations: res.iterations,
-    mode: (res.stamp && res.stamp.mode) || st.mode, parity: res.stamp && res.stamp.parity, tracked: res.tracked[0],
+    mode: (res.stamp && res.stamp.mode) || st.mode, parity: res.stamp && res.stamp.parity, tracked: res.tracked[0], sched: res.stamp?.sched || scheduleSig(ctx.project),
     p: { 10: q(0.1), 50: q(0.5), 80: q(0.8), 90: q(0.9) }, cost: c ? { 50: cq(0.5), 80: cq(0.8), 90: cq(0.9) } : null,
     ldP80: ld != null ? Math.max(0, q(0.8) - 1 - ld) : null, weatherP80: wx ? wx[Math.ceil(0.8 * wx.length) - 1] : null,
     curve: Array.from({ length: 21 }, (_, i) => q(Math.max(0.001, i / 20))),

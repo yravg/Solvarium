@@ -9,6 +9,7 @@ import { studySource } from '../../workspace/logic/whatIfFile.js';
 import * as G from '../../workspace/logic/gridcraftBridge.js';
 import { labels } from './labels.js';
 import Study from './Study.jsx';
+import Delivery from './Delivery.jsx';
 import './whatif.css';
 
 const types = '.xlsx,.xlsm,.xer,.slv,.csv,.xml,.p6xml';
@@ -73,11 +74,22 @@ export default function WhatIfLab({ app, book, close, exit }) {
   const L = labels(), input = useRef(), ticket = useRef(0), changes = useRef(false), dirty = useRef(false);
   const [session,update] = useState(null), [view,see] = useState('edit'), [busy,wait] = useState(false), [error,fail] = useState('');
   const [grid,loadGrid] = useState(false);
+  const [rebuild,request]=useState(null);
   const canLeave = () => !(changes.current || dirty.current) || window.confirm(L.confirm);
   const leave = () => { if (canLeave()) close(); };
   if (exit) exit.current = leave;
   const changeView = k => { if (k==='grid') loadGrid(true); see(k); };
+  const resume = result=>{
+    if(!canLeave())return false;
+    const {src,plans,title,target,deadline,input}=result.model;
+    const fileBook=result.source?{name:title+'.'+input.lab.ext,bytes:result.source}:null;
+    const restored=plans.map(p=>({name:p.name,edits:p.s.edits,run:p.labRun,spare:p.s.spare || {},reviewed:true}));
+    dirty.current=false;changes.current=false;
+    update({id:++ticket.current,src,book:fileBook,sheets:fileBook?listWorkbookSheets(fileBook.bytes):[],name:fileBook?.name || title,restored:{cases:restored,target,deadline}});
+    fail('');see(fileBook?'layout':'edit');loadGrid(false);return true;
+  };
   const open = async (file,sheet,live,initial=false) => {
+    if(file && /\.(zip|json)$/i.test(file.name)){request({file});return;}
     if (!initial && !canLeave()) return;
     const id = ++ticket.current;
     wait(true); fail('');
@@ -132,7 +144,8 @@ export default function WhatIfLab({ app, book, close, exit }) {
   return <main className="wi-lab" data-screen="S09" data-feature="F80" data-testid="wi-lab" onDragOver={e=>e.preventDefault()} onDrop={e=>{e.preventDefault(); if(e.dataTransfer.files.length===1) open(e.dataTransfer.files[0]);else fail(L.fileError);}}>
     <div className="wi-top"><div className="wi-brand"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" aria-hidden="true"><rect x="0" y="0" width="24" height="24" rx="6" fill="currentColor"/><path d="M5 7h9M9 12h10M5 17h7" stroke="var(--on-accent)" strokeWidth="2.4" strokeLinecap="round"/></svg><strong>{L.product}</strong><span>/</span>{L.lab}</div>
       <span className="wi-filename" title={session?.name}>{session?.name}</span>
-      <span className="wi-safe">{L.private}</span><input hidden type="file" data-testid="wi-file" ref={input} accept={types} onChange={e=>{const f=e.target.files[0];e.target.value='';if(f) open(f);}}/>
+      <span className="wi-safe">{L.private}</span><input hidden type="file" data-testid="wi-file" ref={input} accept={types+',.zip,.json'} onChange={e=>{const f=e.target.files[0];e.target.value='';if(f) open(f);}}/>
+      <Delivery again test="wi-rebuild" disabled={busy} request={rebuild} resume={resume}/>
       <button disabled={busy} onClick={()=>input.current.click()}>{L.open}</button>{close && <button onClick={leave}>{L.close}</button>}
     </div>
     {busy && <div className="wi-alert" role="status">{L.reading}</div>}
@@ -143,7 +156,7 @@ export default function WhatIfLab({ app, book, close, exit }) {
         {!src?.meta.sheetName && <option value="" disabled>{L.choose}</option>}{session.sheets.map(s=><option value={s.name} key={s.name}>{s.name}{s.hidden?' ('+L.hidden+')':''}</option>)}
       </Select></label>}
     </nav>{session.note && <div className="wi-alert" role="status">{session.note}</div>}
-    {src && <Study key={session.id} src={src} book={session.book} view={view} see={changeView} live={session.live} mark={changes} name={session.name}/>}
+    {src && <Study key={session.id} restored={session.restored} src={src} book={session.book} view={view} see={changeView} live={session.live} mark={changes} name={session.name}/>}
     {grid && session.book && <Sheet key={'book'+session.id} book={session.book} show={view==='grid'} agents={src?()=>changeView('agents'):null} mark={v=>{dirty.current=v;}} accept={p=>open(p,src?.meta.sheetName)}/>}
     </>}
   </main>;

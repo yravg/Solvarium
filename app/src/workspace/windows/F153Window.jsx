@@ -1,3 +1,5 @@
+import Delivery from '../../views/whatif/Delivery.jsx';
+import { fromEntries } from '../../views/whatif/deliverySources.js';
 // F153 Scenario compare (XLG-234, board 13; also Excel Data > What-If): the open schedule and every scenario side by side on their CPM dates,
 // deltas against the pinned baseline (logic/xlgVessel.js compareScenarios: finish, sequence breaks, vessel days, platforms behind CD), SIMOPS
 // windows and the finish per platform when the field has coordinates. Pin as baseline (per user), Make it the plan (app.restoreScenario, the
@@ -44,6 +46,7 @@ export default function F153Window({ api }) {
     <div className="c4" data-testid="f153" data-help="F153">
       <div className="c4-head"><span className="c4-title">{t('ws.xlgvessel.compare_title')}</span><span className="c4-grow" />
         <Btn onClick={() => api.open('F152', { cmd: 'chat' })} data-testid="f153-chat">{t('ws.xlgvessel.new_chat')}</Btn>
+        <Delivery test="f153-present" disabled={!list.length} make={()=>fromEntries(app,data.entries,bi)}/>
         <Btn kind="primary" disabled={!list.length} onClick={() => api.open('F154', { cmd: 'book' })} data-testid="f153-write">{t('ws.xlgvessel.write_book')}</Btn></div>
       <div className="c4-body">
         {!list.length ? <div className="c4-note" role="status" data-testid="f153-empty">{t('ws.xlgvessel.compare_none')}</div> : null}

@@ -46,14 +46,14 @@ export function CheckList({src,run,ack,confirm}) {
     </section></div>;
 }
 
-export function Cases({src,run,cases,restore,remove,edits,target,deadline}) {
+export function Cases({src,run,cases,restore,remove,edits,target,deadline,present,bulk}) {
   const L=labels();
   const list=[{name:L.original,run:src.base,edits:[]},{name:L.current,run,edits},...cases];
-  return <section className="wi-page" data-testid="wi-cases"><h2>{L.pinned} · {cases.length}</h2><p>{cases.length ? L.sourceNote : L.noCases}</p>
+  return <section className="wi-page" data-testid="wi-cases"><h2>{L.pinned} · {cases.length}</h2><p>{cases.length ? L.sourceNote : L.noCases}</p>{bulk}
     <div className="wi-wide"><table><thead><tr>{[L.scenario,L.finish,L.delta,target || L.watch,L.margin,L.moved,L.conflicts,L.changes,''].map((v,i)=><th key={i}>{v}</th>)}</tr></thead>
       <tbody>{list.map(({name,run:f,edits:ops},i)=>{
         const focus=f.index.get(target)?.end;
-        return <tr key={i} data-best={i===1}><td><b>{name}</b></td><td>{pretty(f.finish,true)}</td><td>{signed(f.delta)}</td><td>{pretty(focus,true)}</td><td>{deadline?signed(daysBetween(focus || f.finish,deadline)):'·'}</td><td>{f.changed}</td><td>{f.blockers.length}</td><td>{ops.map((e,j)=><div key={j}>{describeEdit(e)}</div>)}</td><td>{i>=2 && <div className="wi-line"><button onClick={()=>restore(ops)}>{L.restore}</button><button onClick={()=>remove(i-2)}>{L.removeCase}</button></div>}</td></tr>;
+        return <tr key={i} data-best={i===1}><td><b>{name}</b></td><td>{pretty(f.finish,true)}</td><td>{signed(f.delta)}</td><td>{pretty(focus,true)}</td><td>{deadline?signed(daysBetween(focus || f.finish,deadline)):'·'}</td><td>{f.changed}</td><td>{f.blockers.length}</td><td>{ops.map((e,j)=><div key={j}>{describeEdit(e)}</div>)}</td><td>{i>=2 && <div className="wi-line">{present(cases[i-2],i-2)}<button onClick={()=>restore(cases[i-2])}>{L.restore}</button><button onClick={()=>remove(i-2)}>{L.removeCase}</button></div>}</td></tr>;
       })}</tbody></table></div></section>;
 }
 

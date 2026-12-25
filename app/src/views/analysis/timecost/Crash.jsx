@@ -8,6 +8,7 @@ import { SetInSetup } from './SetupMoney.jsx';
 import Acceleration from './Acceleration.jsx';
 import { NetworkPreview } from './Network.jsx';
 import Compare from './Compare.jsx';
+import Delivery from '../../whatif/Delivery.jsx';
 import { tr } from '../../../i18n/index.js';
 import { rowsCsv, download } from '../../../analysis/forensics/xlsx.js';
 import { KpiBand, KpiTile, StatusPill, Table, Th, Tabs, Input } from '../../../design/ui';
@@ -118,6 +119,10 @@ export default function Crash({ ctx }) {
         <div className="tc-acts">
           <button className="btn primary sm" type="button" onClick={openSave} data-testid="tc-save-scenario">{tr('timecost.save_as_scenario')}</button>
           <button className="btn sm" type="button" disabled={now.step === 0 || !!ctx.isDemo || !ctx.proposeEdits} title={ctx.isDemo ? tr('timecost.demo_read_only') : now.step === 0 ? tr('timecost.take_a_step_first') : ctx.proposeEdits ? tr('timecost.send_to_review_title') : tr('timecost.crash_proposal_unavailable')} onClick={sendReview} data-testid="tc-send-review">{tr('timecost.send_to_review')}</button>
+          {scenarios.length>0 && <Delivery test="tc-present" count={scenarios.length} disabled={blocked} make={async()=>{
+            const {crashSpec}=await import('../../../io/scenarioDelivery/cost.js');
+            return crashSpec(mo,scenarios,tr('timecost.normal'));
+          }}/>}
           {scenarios.length > 0 && <button className="btn sm" type="button" onClick={() => setScOpen(o => !o)}>{tr('timecost.scenarios', { length: scenarios.length })}</button>}
           {naming != null && (
             <div className="panel tc-pop" role="dialog" aria-label={tr('timecost.save_as_scenario')} data-testid="tc-save-dialog">

@@ -1,3 +1,5 @@
+import Delivery from '../../views/whatif/Delivery.jsx';
+import { savedPlans } from '../../views/whatif/deliverySources.js';
 // F152 Scenarios from chat (XLG-234, board 12): the add-in's chat task pane for what-ifs. A request ("Compare: A vs B", "what if ...") goes
 // through the chat skills (logic/chatWire.js chatWire: one scenario per what-if, the comparison table, a question when a name does not resolve);
 // the thread keeps the replies with their time. Scenarios in this book lists every scenario with a box: Compare selected opens F153, Write
@@ -56,6 +58,7 @@ export default function F152Window({ api }) {
               <span>{s.name}<span className="c4-note"> · {s.creator === 'agent' ? t('ws.xlgvessel.from_chat') : t('ws.xlgvessel.by_hand')}</span></span></label>))}
           <div className="c4-row" style={{ flexWrap: 'wrap' }}>
             <Btn disabled={!list.length} onClick={() => api.open('F153', { cmd: 'compare' })} data-testid="f152-compare">{t('ws.xlgvessel.compare_sel', { n: ids.length || list.length })}</Btn>
+            <Delivery test="f152-present" count={ids.length || list.length} disabled={!list.length || busy} make={()=>savedPlans(app,ids.length?list.filter(s=>picked.has(s.id)):list)}/>
             <Btn disabled={!ids.length} onClick={write} data-testid="f152-write">{t('ws.xlgvessel.write_sel', { n: ids.length })}</Btn>
           </div>
         </Sec>

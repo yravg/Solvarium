@@ -1,3 +1,5 @@
+import Delivery from '../../views/whatif/Delivery.jsx';
+import { optimizedSpec } from '../../views/whatif/deliverySources.js';
 import React from 'react';
 import '../../i18n/ws/optimize.js';
 import './F192.css';
@@ -180,6 +182,7 @@ export default function F192Window({ api }) {
       {analyze && byKey.get(analyze) ? (() => { const r = byKey.get(analyze), mine = (r.planId === openPlanId || r.planId === 'open') && r.type !== 'targeted'; return (
         <section className="opt-cmp" data-testid="f192-analyze" aria-label={t('analyze_title', { n: r.n })}>
           <header className="opt-pop-h"><b>{t('analyze_title', { n: r.n })}</b><span className="opt-row">
+            <Delivery test="f192-present" make={()=>optimizedSpec(r,planList,scen,tgt)}/>
             <Btn kind="primary" disabled={!canWrite || !mine} onClick={() => apply(r)} data-testid="f192-apply">{t('apply')}</Btn><Btn onClick={() => setAnalyze(null)}>{t('close')}</Btn></span></header>
           <p className="opt-muted">{mine ? t('analyze_note') : r.type === 'targeted' ? t('apply_targeted') : t('apply_other')}</p>
           <div className="opt-scroll"><table className="c4-tbl"><thead><tr><th>{t('col_act')}</th><th>{t('col_start')}</th><th>{t('col_end')}</th></tr></thead>

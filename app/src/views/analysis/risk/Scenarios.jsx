@@ -1,5 +1,7 @@
 import React, { useState, useEffect } from 'react';
-import { RiskStyle, RunBar, riskState, currentResult, fmtFinish, loadScenarios, saveScenario, scenarioKey, download } from './common.jsx';
+import Delivery from '../../whatif/Delivery.jsx';
+import { deliveryLabels } from '../../whatif/deliveryLabels.js';
+import { RiskStyle, savedRiskInputs, sameRiskVersion, RunBar, riskState, currentResult, fmtFinish, loadScenarios, saveScenario, scenarioKey, download } from './common.jsx';
 import { renameScenario, deleteScenario, SCENARIO_CAP, scenariosCsv, scenariosMd, compareRows, compareTsv, revisionRemoved, costOverlay } from '../../../analysis/risk/scenarios.js';
 import { wdBefore } from '../../../engine/engine.js';
 import { records } from '../../../analysis/timecost/model.js';
@@ -11,7 +13,7 @@ import { Select } from '../../../design/ui';
 // comparison table. Reopening a scenario restores its inputs and seed, so a re-run gives the same P-values.
 // No artboard yet: built from the Results panel vocabulary.
 const COLORS = ['#171717', '#C13E24', '#C08A1E', '#2F6B4F', '#636363', '#9A6E12'];
-const TB = { gridTemplateColumns: '14px minmax(0, 1fr) 56px 44px 58px repeat(3, 84px) repeat(3, 44px) 54px 54px 144px', gap: 8 };
+const TB = { gridTemplateColumns: '14px minmax(0, 1fr) 56px 44px 58px repeat(3, 84px) repeat(3, 44px) 54px 54px 264px', gap: 8 };
 
 export default function Scenarios({ ctx }) {
   const st = riskState(ctx);
@@ -90,7 +92,10 @@ export default function Scenarios({ ctx }) {
               {[10, 50, 80, 90].map(q => <span key={q} style={q === 80 ? { fontWeight: 700 } : {}}>{d(s.p[q])}{q > 10 ? delta(dd[q]) : null}</span>)}
               {[50, 80, 90].map(q => <span key={q}>{s.cost ? Math.round(s.cost[q]) : '—'}</span>)}
               <span>{s.ldP80 == null ? '—' : s.ldP80 + ' d'}</span><span>{s.weatherP80 == null ? '—' : s.weatherP80 + ' wd'}</span>
-              <span style={{ display: 'flex', gap: 4 }}><button type="button" className="btn cream sm" onClick={() => reopen(s)}>{tr('risk.reopen')}</button><button type="button" className="btn cream ghost sm" aria-label={tr('risk.rename_scenario', { name: s.name })} title={tr('risk.rename_scenario', { name: s.name })} onClick={() => setEditing({ id: s.id, name: s.name })}>✎</button><button type="button" className="btn cream ghost sm" aria-label={tr('risk.delete', { name: s.name })} onClick={() => remove(s.id)}>×</button></span>
+              <span style={{ display: 'flex', gap: 4 }}><Delivery test={'risk-present-'+s.id} make={()=>{
+                if(!sameRiskVersion(ctx,s))throw new Error(deliveryLabels().riskFail);
+                return {title:ctx.project.name || ctx.meta.name,day0:ctx.startDate,base:{name:deliveryLabels().reference,project:ctx.project},cases:[{name:s.name,note:s.note,project:ctx.project,risk:savedRiskInputs(ctx,s)}]};
+              }}/><button type="button" className="btn cream sm" onClick={() => reopen(s)}>{tr('risk.reopen')}</button><button type="button" className="btn cream ghost sm" aria-label={tr('risk.rename_scenario', { name: s.name })} title={tr('risk.rename_scenario', { name: s.name })} onClick={() => setEditing({ id: s.id, name: s.name })}>✎</button><button type="button" className="btn cream ghost sm" aria-label={tr('risk.delete', { name: s.name })} onClick={() => remove(s.id)}>×</button></span>
             </div>)}
           </div>
         </>}

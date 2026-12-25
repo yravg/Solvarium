@@ -1,3 +1,5 @@
+import Delivery from '../whatif/Delivery.jsx';
+import { fromEntries } from '../whatif/deliverySources.js';
 import React from 'react';
 import { tr, addStrings } from '../../i18n/index.js';
 import simpleStrings from '../../i18n/ws/simple.json' with { type: 'json' };
@@ -82,6 +84,7 @@ export default function SimpleCompare({ app, onDone = null }) {
           </div>
         </div>
         <div className="smw-cmp-actions">
+          <Delivery test="simple-level-present" disabled={stale} make={()=>fromEntries(app,[{name:tr('ws.simple.now'),project:app.project,res:level.now},{name:tr('ws.simple.levelled'),project:app.project,res:level.res}])}/>
           <button
             type="button"
             className="smw-btn"

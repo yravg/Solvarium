@@ -1,3 +1,5 @@
+import Delivery from '../views/whatif/Delivery.jsx';
+import { solutionSpec } from '../views/whatif/deliverySources.js';
 // Explore scenarios in the Development run panel (C6), laid out like ALICE's Explore Scenarios page: a scatter of solutions per scenario (calendar days
 // against cost, Plot / Hide chips, a Pareto line each) on the left; on the right the editor of the selected scenario (Name, Describe, Reset, Find
 // Solutions, Saturate, tabs LABOR / EQUIPMENT / MATERIALS / RATES, Set Workforce Limit, # Available and $/Crew/Hr per crew). Compare Solutions puts two
@@ -157,6 +159,7 @@ function Compare({ ex, series, picks, onApply, busy }) {
         <dt>{tr('ws.dv.ex_cmp_cost')}</dt><dd>{money(X.sol.cost)}</dd><dt>{tr('ws.dv.ex_cmp_peak')}</dt><dd>{det.peak}</dd></dl>
       <Hist hist={det.hist} max={hmax} label={tr('ws.dv.ex_cmp_hist') + ': ' + X.name} />
       <Btn data-testid={'ex-apply-' + tid.slice(-1)} disabled={busy} onClick={() => onApply(p)}>{tr('ws.dv.ex_apply')}</Btn>
+      <Delivery test={'ex-present-'+tid.slice(-1)} make={()=>solutionSpec(ex.project,ex.startDate || ex.project.startDate,[{name:X.name,levers:X.s.levers,sol:X.sol}],{name:X===B?A.name:B.name,levers:(X===B?A:B).s.levers,sol:(X===B?A:B).sol})}/>
       <Btn data-testid={'ex-export-' + tid.slice(-1)} onClick={() => exportP6(ex, X.s.levers, X.sol)}>{tr('ws.dv.ex_export_p6')}</Btn>
     </div>
   );
@@ -265,7 +268,7 @@ export function Explore({ row, pv, onSaved }) {
                 <span className="dv-swatch" aria-hidden="true" style={{ background: !s.hidden && si ? colorOf(si) : 'transparent', borderColor: colorOf(si) }} /> {labelOf(s)}</button>))}</div>
             <Scatter series={series.map(s => ({ ...s, name: labelOf(s) }))} hot={hot} pick={cmp ? null : pick} picks={picks} onPick={onPick} onHot={setHot} />
             <div className="project-meta" role="status" aria-live="polite" data-testid="ex-hot">{hsol ? `${labelOf(hs)}: ${tr('ws.dv.ex_finish', { wd: hsol.finish, cd: hsol.calendarDays })} · ${tr('ws.dv.ex_cost', { cost: money(hsol.cost) })} · ${tr('ws.dv.ex_peak', { n: hsol.peak })}` : cmp ? tr('ws.dv.ex_cmp_hint') : ''}</div>
-            {sol && !cmp ? <div className="ex-pick"><div className="project-meta" role="status" data-testid="ex-pick">{labelOf(sels)}: {tr('ws.dv.ex_finish', { wd: sol.finish, cd: sol.calendarDays })} · {tr('ws.dv.ex_cost', { cost: money(sol.cost) })} · {tr('ws.dv.ex_peak', { n: sol.peak })} · {tr('ws.dv.ex_delta', { cd: sg(d.calendarDays), cost: sg(Math.round(d.cost)) })}</div><Btn data-testid="ex-apply" disabled={busy} onClick={() => apply(pick)}>{tr('ws.dv.ex_apply')}</Btn><Btn data-testid="ex-export-p6" onClick={() => exportP6(ex, sels.levers, sol)}>{tr('ws.dv.ex_export_p6')}</Btn></div>
+            {sol && !cmp ? <div className="ex-pick"><div className="project-meta" role="status" data-testid="ex-pick">{labelOf(sels)}: {tr('ws.dv.ex_finish', { wd: sol.finish, cd: sol.calendarDays })} · {tr('ws.dv.ex_cost', { cost: money(sol.cost) })} · {tr('ws.dv.ex_peak', { n: sol.peak })} · {tr('ws.dv.ex_delta', { cd: sg(d.calendarDays), cost: sg(Math.round(d.cost)) })}</div><Btn data-testid="ex-apply" disabled={busy} onClick={() => apply(pick)}>{tr('ws.dv.ex_apply')}</Btn><Delivery test="ex-present" make={()=>solutionSpec(ex.project,ex.startDate || ex.project.startDate,[{name:labelOf(sels),levers:sels.levers,sol}],{name:labelOf(series[0]),levers:series[0].levers,sol:base})}/><Btn data-testid="ex-export-p6" onClick={() => exportP6(ex, sels.levers, sol)}>{tr('ws.dv.ex_export_p6')}</Btn></div>
               : !cmp ? <div className="project-meta">{tr('ws.dv.ex_pickhint')}</div> : null}
           </div>
           <div className="ex-right">

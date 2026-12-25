@@ -265,6 +265,8 @@
     "test:xlg-plv": "node scripts/test-xlg-plv.mjs",
     "test:xlg-bookhealth": "node scripts/test-xlg-bookhealth.mjs",
     "test:xlg-dsvbook-xlsx": "node scripts/test-xlg-dsvbook-xlsx.mjs",
+    "test:scenario-delivery": "node scripts/test-scenario-delivery.mjs",
+    "test:scenario-delivery-ui": "node scripts/test-scenario-delivery-ui.mjs",
     "test:scenario-xlsx": "node scripts/test-scenario-xlsx.mjs",
     "test:xlsx-templates": "node scripts/test-xlsx-templates.mjs",
     "test:xlg-reports": "node scripts/test-xlg-reports.mjs",

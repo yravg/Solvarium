@@ -1,3 +1,5 @@
+import Delivery from '../whatif/Delivery.jsx';
+import { boardSpec } from '../whatif/deliverySources.js';
 import WhatIfButton from '../whatif/WhatIfButton.jsx';
 import { getPanels } from '../../workspace/logic/panels.js';
 import ScenarioPrintPreview from './ScenarioPrintPreview.jsx';
@@ -71,7 +73,7 @@ export default function DemoScenarios({app,request,close,ask,canvas,scope,toggle
     const data={...state,method,prompt:q,start,cards:state.cards.map(({project:ignored,...r})=>r)};
     const link=document.createElement('a'); link.href=URL.createObjectURL(new Blob([JSON.stringify(data,null,2)],{type:'application/json'})); link.download='Skedy-comparison.json'; link.click(); setTimeout(()=>URL.revokeObjectURL(link.href),1000);
   };
-  const print = (testId,pair) => <ScenarioPrintPreview result={()=>({...state,app,start,method,theme:app.state.gantt?.ganttTheme||getPanels().get('header').ganttTheme,skin:app.state.gantt?.p6Skin||getPanels().get('header').p6Skin,linked:!!pair,cards:pair?pair.map(r=>({...assess(r.project,start,r.target),...r})):state.cards})} testId={testId}/>;
+  const print = (testId,pair) => <><Delivery test={testId+'-present'} make={()=>boardSpec(state.name,start,pair || state.cards)}/><ScenarioPrintPreview result={()=>({...state,app,start,method,theme:app.state.gantt?.ganttTheme||getPanels().get('header').ganttTheme,skin:app.state.gantt?.p6Skin||getPanels().get('header').p6Skin,linked:!!pair,cards:pair?pair.map(r=>({...assess(r.project,start,r.target),...r})):state.cards})} testId={testId}/></>;
   if (canvas && first) return <ScenarioCanvas startDate={start} print={print} scope={scope} result={state} fork={fork} saved={saved} toggle={toggle} ask={ask} prompt={q}/>;
   return <section className="sk-board" aria-label={L.board} data-testid="scenario-board">
     <header><b>{L.heading}</b><WhatIfButton app={app}/><button className="smw-btn" onClick={close}>{L.back}</button></header>

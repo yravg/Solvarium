@@ -25,6 +25,9 @@ export const RELEASES = [
     e('T-25-01', 'new', 'Watch scenario trials in GridCraft', 'Test releases, durations and links on private copies. Follow up to three live cursors, compare results, and save a verified daily Gantt in its original Excel layout.',
       s('F80', 'whatif-open', 'Open the What-if lab, choose an activity and select Live agents.'),
       s('F182', 'whatif-open', 'With a workbook open and no pending edits, start a separate What-if lab.')),
+    e('T-25-02', 'new', 'Present and replay a scenario', 'Open Presentation for an offline slide deck, PDF and brief. Save the private pack to keep the schedule inputs and verified outputs together. Rebuild pack checks every file against the saved case.',
+      s('F80', 'f80-present', 'Create or select a scenario, then open Presentation. Save the full pack to repeat the run.'),
+      s('F80', 'whatif-open', 'In What-if lab choose Rebuild pack and select a ZIP or case.json.')),
   ] },
   { id: 'vbp-sdpm-rl-2026-12-19', date: '2026-12-19', title: 'Official Update: Value-Based Planning (F222), Option-Gated RL RCPSP & Live Showcases', entries: [
     e('RCPSP-RL', 'new', 'Option-Gated RL RCPSP Solver (rcpsp-rl) & 144-Task RLVR Suite', 'Run deterministic LFT Serial SGS warm baseline + GRPO + DAPO Clip-Higher [0.80, 1.28] + 1-step rollout + Forward-Backward Improvement (FBI) across Rust, WASM, JS, and the native Python-to-Rust py_bridge (+0.781% mean gap across all 480 PSPLIB j30 instances, 376/480 proven optima, 86d vs 96d LFT on level-60, 207d vs 224d LFT on level-200) while keeping default AIRL bit-identical.',

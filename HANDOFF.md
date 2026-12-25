@@ -294,3 +294,7 @@ A post every day, built in a Sunday batch by an agent team (strategist, builders
 ## 2026-12-25 · Private file scenarios and live GridCraft agents
 
 [What-if lab handoff](docs/handoff/whatif-file.md): F80, F182, original-layout Excel verification, independent live trials and the [desktop openers](installer/whatif/README.md).
+
+## 2026-12-25 · Scenario presentations and replay
+
+[Scenario delivery](docs/handoff/scenario-delivery.md) covers the common Presentation action, reproducible files, version and privacy boundaries, and the offline acceptance test.

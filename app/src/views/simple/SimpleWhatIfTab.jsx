@@ -1,3 +1,5 @@
+import Delivery from '../whatif/Delivery.jsx';
+import { simplePlan } from '../whatif/deliverySources.js';
 // F219 What-If Recovery Lab & Simple Change Order / Delay Impact TIA (SMW51..SMW57, Screen S09).
 import React, { useMemo, useState, useCallback, useEffect } from 'react';
 import { addStrings, tr, useLocale } from '../../i18n/index.js';
@@ -448,6 +450,7 @@ export default function SimpleWhatIfTab({
                     : tr('ws.f219.verdict_neutral')}
                 </span>
                 <div className="smw-wf-grp">
+                  <Delivery test="smw-recovery-present" disabled={!recovery?.ok || !anyLever} make={()=>simplePlan(project,baseCpm,startISO,recovery,{targetId,crashDays,overlapLag,shiftCalendar,levers})}/>
                   <button
                     type="button"
                     className="smw-btn"
@@ -590,6 +593,7 @@ export default function SimpleWhatIfTab({
               <div className="smw-wf-row">
                 <b>{tr('ws.f219.ms_table_title')}</b>
                 <div className="smw-wf-grp">
+                  <Delivery test="smw-tia-present" disabled={!tia?.ok} make={()=>simplePlan(project,baseCpm,startISO,tia,{evId,evName,evDur,evType,evLag,evTargets})}/>
                   <button
                     type="button"
                     className="smw-btn sm"
