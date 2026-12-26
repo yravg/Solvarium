@@ -1,40 +1,103 @@
 // "Upload local projects" on the Projects tab (T-10-05). Shown only when signed in to the SchedMate API with an
 // organisation you can write to; the single file, the dev server and signed-out use never see it.
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { tr } from '../i18n/index.js';
 import { uploadLocalProjects, recordsApi } from './uploadLocal.js';
-import { readAccount } from './account.js';
+import { readAccount, pickOrg, savedOrg } from './account.js';
+import { canEdit } from './role.js';
 
 export default function UploadLocal() {
   const [org, setOrg] = useState(null);
   const [busy, setBusy] = useState(false);
   const [sum, setSum] = useState(null);
+  const [error, setError] = useState('');
+  const wrapRef = useRef(null);
+  const btnRef = useRef(null);
   useEffect(() => {
     let live = true;
     readAccount()
-      .then(({ me }) => { const o = me && me.user && (me.orgs || []).find(x => x.role !== 'viewer'); if (live && o) setOrg(o); })
+      .then(({ me }) => {
+        const o = me && me.user ? pickOrg(me, savedOrg(localStorage)) : null;
+        if (live && o && canEdit(o.role)) setOrg(o);
+      })
       .catch(() => {});
     return () => { live = false; };
   }, []);
+  useEffect(() => {
+    if (!sum) return undefined;
+    const onKey = (e) => {
+      if (e.key === 'Escape') {
+        e.stopPropagation();
+        setSum(null);
+        setError('');
+        btnRef.current?.focus();
+      }
+    };
+    const onDown = (e) => {
+      if (wrapRef.current && !wrapRef.current.contains(e.target)) {
+        setSum(null);
+        setError('');
+      }
+    };
+    document.addEventListener('keydown', onKey);
+    document.addEventListener('pointerdown', onDown);
+    return () => {
+      document.removeEventListener('keydown', onKey);
+      document.removeEventListener('pointerdown', onDown);
+    };
+  }, [sum]);
   if (!org) return null;
 
+  const close = () => { setSum(null); setError(''); btnRef.current?.focus(); };
   const run = async () => {
     setBusy(true);
-    try { setSum(await uploadLocalProjects(localStorage, recordsApi(org.id))); } finally { setBusy(false); }
+    setError('');
+    try { setSum(await uploadLocalProjects(localStorage, recordsApi(org.id))); }
+    catch (e) { setError((e && e.message) || String(e)); setSum({ copied: [], skipped: [], updates: 0 }); }
+    finally { setBusy(false); }
   };
   const reason = (s) => s.reason === 'refused' ? tr('upload.skip_refused', { detail: s.detail }) : tr('upload.skip_' + s.reason);
   return (
-    <span style={{ position: 'relative' }}>
-      <button className="dc-btn ghost" onClick={run} disabled={busy} data-testid="upload-local" title={tr('upload.title', { org: org.name })}>{busy ? tr('upload.running') : tr('upload.button')}</button>
+    <span className="pj-upload" ref={wrapRef}>
+      <button ref={btnRef} type="button" className="dc-btn ghost" onClick={run} disabled={busy} aria-expanded={!!sum} aria-haspopup="dialog" data-testid="upload-local" title={tr('upload.title', { org: org.name })}>{busy ? tr('upload.running') : tr('upload.button')}</button>
       {sum ? (
-        <div className="export-menu" role="dialog" aria-label={tr('upload.summary')} data-testid="upload-summary" style={{ width: 360, padding: '8px 10px', whiteSpace: 'normal' }}>
-          <div className="menu-hd">{tr('upload.summary')} · {org.name}</div>
-          <div style={{ fontSize: 12, fontWeight: 600, margin: '4px 0' }}>{tr('upload.copied', { n: sum.copied.length })}</div>
-          {sum.copied.map(c => <div key={c.code} data-testid={'upload-copied-' + c.code} style={{ fontSize: 11.5 }}>{c.code} · {c.name}: {tr('upload.counts', { versions: c.versions, scenarios: c.scenarios, sessions: c.sessions, lessons: c.lessons })}</div>)}
-          {sum.skipped.length ? <div style={{ fontSize: 12, fontWeight: 600, margin: '8px 0 4px' }}>{tr('upload.skipped', { n: sum.skipped.length })}</div> : null}
-          {sum.skipped.map(s => <div key={s.code} data-testid={'upload-skipped-' + s.code} style={{ fontSize: 11.5 }}>{s.code} · {s.name}: {reason(s)}</div>)}
-          <div style={{ fontSize: 11, color: 'var(--ink-muted)', marginTop: 6 }}>{tr('upload.updates', { n: sum.updates })} {tr('upload.local_kept')}</div>
-          <button className="dc-btn ghost" style={{ marginTop: 6 }} onClick={() => setSum(null)}>{tr('upload.close')}</button>
+        <div className="export-menu pj-upload-pop" role="dialog" aria-label={tr('upload.summary')} data-testid="upload-summary">
+          <div className="pj-upload-hd">
+            <div className="menu-hd">{tr('upload.summary')} · {org.name}</div>
+          </div>
+          <div className="pj-upload-body">
+            {error ? <div className="error" role="alert">{error}</div> : null}
+            <div className="pj-upload-sec">
+              <div className={sum.copied.length ? 'pj-upload-sec-hd is-ok' : 'pj-upload-sec-hd'}>{tr('upload.copied', { n: sum.copied.length })}</div>
+              {sum.copied.length ? (
+                <ul className="pj-upload-list">
+                  {sum.copied.map((c, i) => (
+                    <li key={c.code || i} data-testid={'upload-copied-' + c.code} className="pj-upload-item">
+                      <div className="pj-upload-item-hd"><span className="pj-upload-code">{c.code}</span><span className="pj-upload-name" title={c.name}>{c.name}</span></div>
+                      <div className="pj-upload-item-meta">{tr('upload.counts', { versions: c.versions, scenarios: c.scenarios, sessions: c.sessions, lessons: c.lessons })}</div>
+                    </li>
+                  ))}
+                </ul>
+              ) : null}
+            </div>
+            {sum.skipped.length ? (
+              <div className="pj-upload-sec">
+                <div className="pj-upload-sec-hd">{tr('upload.skipped', { n: sum.skipped.length })}</div>
+                <ul className="pj-upload-list">
+                  {sum.skipped.map((s, i) => (
+                    <li key={s.code || i} data-testid={'upload-skipped-' + s.code} className="pj-upload-item">
+                      <div className="pj-upload-item-hd"><span className="pj-upload-code">{s.code}</span><span className="pj-upload-name" title={s.name}>{s.name}</span></div>
+                      <div className="pj-upload-item-meta">{reason(s)}</div>
+                    </li>
+                  ))}
+                </ul>
+              </div>
+            ) : null}
+          </div>
+          <div className="pj-upload-ft">
+            <div className="pj-upload-note">{sum.updates > 0 ? tr('upload.updates', { n: sum.updates }) + ' ' : ''}{tr('upload.local_kept')}</div>
+            <button type="button" className="dc-btn compact ghost" onClick={close}>{tr('upload.close')}</button>
+          </div>
         </div>
       ) : null}
     </span>
