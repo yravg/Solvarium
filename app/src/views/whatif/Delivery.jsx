@@ -64,7 +64,7 @@ function Review({result:initial,replay,resume,close}){
         {replay && resume && model.src && <button type="button" data-testid="sd-resume" onClick={()=>{if(resume(result)!==false)close();}}>{L.resume}</button>}
       </aside></div></>;
 }
-export default function Delivery({make,test='scenario-delivery',disabled=false,review,again=false,resume,request,primary=false,count,label}){
+export default function Delivery({make,test='scenario-delivery',disabled=false,review,again=false,resume,request,openArchive,primary=false,count,label}){
   const L=deliveryLabels(),modal=useRef(null),input=useRef(null),seq=useRef(0);
   const [state,set]=useState(null);
   const close=()=>{++seq.current;modal.current?.close();set(null);};
@@ -76,7 +76,14 @@ export default function Delivery({make,test='scenario-delivery',disabled=false,r
       if(file && file.size>maxBytes)throw new Error(L.wrong);
       const spec=file?null:await make();
       if(token!==seq.current)return;
-      const result=file?await rebuildPack(await file.arrayBuffer()):await buildPack({...spec,template:spec.template||preferred()});
+      const bytes=file?await file.arrayBuffer():null;
+      if(token!==seq.current)return;
+      if(file && /\.zip$/i.test(file.name) && openArchive && openArchive(new Uint8Array(bytes),file.name)){
+        if(token===seq.current)close();
+        return;
+      }
+      if(token!==seq.current)return;
+      const result=file?await rebuildPack(bytes):await buildPack({...spec,template:spec.template||preferred()});
       if(token===seq.current)set({result});
     }catch(e){if(token===seq.current)set({error:e.message || L.error});}
   }

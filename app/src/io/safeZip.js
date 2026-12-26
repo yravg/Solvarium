@@ -10,6 +10,12 @@ export const MAX_ENTRY_MB = 128;            // one part, unpacked
 export const MAX_RATIO = 100;               // unpacked / packed, checked once the package passes 32 MB
 const MB = 1024 * 1024;
 
+export function zipNames(bytes) {
+  const names = [];
+  unzipSync(bytes, { filter: f => { names.push(f.name); return false; }});
+  return names;
+}
+
 /** unzipSync with a decompressed-size cap. Throws a user-facing Error (err.code = 'zip_bomb') before inflating. */
 export function safeUnzip(bytes, opts = {}) {
   const u8 = bytes instanceof Uint8Array ? bytes : new Uint8Array(bytes);

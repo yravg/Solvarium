@@ -30,6 +30,9 @@
 .wi-lab .wi-nav .wi-tab:is([aria-pressed=true],:hover) { border-bottom-color:var(--accent); color:var(--accent-ink); background:transparent; }
 .wi-nav label { margin-inline-start:auto; display:flex; align-items:center; gap:10px; color:var(--muted); }
 .wi-nav select { width:202px; }
+.wi-archive { flex:none; padding:8px 12px; border-bottom:1px solid var(--line-2); }
+.wi-archive label { display:flex; align-items:center; gap:10px; color:var(--muted); }
+.wi-archive select { min-width:0; max-width:min(64vw,480px); }
 .wi-stage,.wi-book { display:flex; flex-direction:column; flex:1; min-height:0; }
 .wi-stats { display:grid; grid-template-columns:repeat(6,minmax(0,1fr)); flex:none; padding:17px 0; border-bottom:1px solid var(--line-2); }
 .wi-stats>div { min-width:0; padding-inline:22px; border-inline-end:1px solid var(--line); }

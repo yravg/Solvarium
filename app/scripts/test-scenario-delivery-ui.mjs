@@ -2,7 +2,8 @@ import assert from 'node:assert/strict';
 import { chromium } from 'playwright';
 import { existsSync,readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
-import { strFromU8 } from 'fflate';
+import { strFromU8, strToU8, zipSync } from 'fflate';
+import { projectToXER } from '../src/io/xer.js';
 import { safeUnzip } from '../src/io/safeZip.js';
 import { makeCalendar,solveCPM } from '../src/engine/engine.js';
 import { projectToGanttWorkbook } from '../src/io/xlsxGantt.js';
@@ -35,7 +36,31 @@ try{
   });
   const wi=k=>p.getByTestId('wi-'+k),sd=k=>p.getByTestId('sd-'+k);
   const save=async button=>{const [dl]=await Promise.all([p.waitForEvent('download'),button.click()]);return readFileSync(await dl.path());};
-  await p.goto(origin+'/?whatif=1');await wi('file').setInputFiles(file('Marine rehearsal.xlsx',source));
+  await p.goto(origin+'/?whatif=1');
+  const xer=(suffix,day)=>{
+    const plan={...project,name:suffix,startDate:day,activities:activities.map(a=>({...a,name:a.name+' '+suffix}))};
+    return strToU8(projectToXER(plan,solveCPM(plan),{start:day}));
+  };
+  const bundle=Buffer.from(zipSync({'Broken.xer':strToU8('not an XER'),'Reference/Plan.xer':xer('Reference','2028-02-25'),'Option/Plan.XER':xer('Option','2029-02-25')}));
+  for(const picker of [wi('file'),sd('input')]){
+    await picker.setInputFiles(file('Alternatives.zip',bundle));
+    await wi('xer-schedule').waitFor();
+    assert.deepEqual(await wi('xer-schedule').locator('option').allTextContents(),['Broken.xer','Reference/Plan.xer','Option/Plan.XER']);
+    await wi('row-T0-0').getByText('Mobilisation Reference',{exact:true}).waitFor();
+    await wi('lab').getByText(/2028-02-25/).waitFor();
+    await wi('xer-schedule').selectOption('Option/Plan.XER');
+    await wi('row-T0-0').getByText('Mobilisation Option',{exact:true}).waitFor();
+    await wi('lab').getByText(/2029-02-25/).waitFor();
+    assert.doesNotMatch(await wi('row-T0-0').innerText(),/Reference/);
+    await shot('xer-schedules');
+    await p.setViewportSize({width:390,height:844});
+    assert.ok(await wi('xer-schedule').evaluate(v=>v.getBoundingClientRect().right<=innerWidth));
+    await p.setViewportSize({width:1440,height:900});
+    await wi('xer-schedule').selectOption('Broken.xer');
+    await p.getByRole('alert').filter({hasText:/^Broken\.xer: (?!Broken\.xer:)/}).waitFor();
+    assert.equal(await wi('xer-schedule').inputValue(),'Option/Plan.XER');
+  }
+  await wi('file').setInputFiles(file('Marine rehearsal.xlsx',source));
   await wi('layout').waitFor();await wi('edit').click();await wi('row-VESSEL-SURVEY-01').click();await wi('watch').click();
   await wi('mode-logic').click();await wi('release').fill('2028-03-24');await wi('apply').click();
   assert.equal(await wi('delta').innerText(),'−8 d');await p.getByLabel('Case name',{exact:true}).fill('Survey mobilisation 港');
@@ -80,5 +105,5 @@ try{
   const annotated=await save(p.locator('#save'));await p.goto('about:blank');await p.setContent(annotated.toString());await p.selectOption('#pick','1');await p.click('#notes');
   assert.equal(await p.locator('#read').innerText(),'Local speaker notes <sample>');await p.click('#dismiss');assert.match((await save(p.locator('#brief'))).toString(),/Local speaker notes <sample>/);
   const printed=await p.pdf({preferCSSPageSize:true,printBackground:true});assert.equal((printed.toString('latin1').match(/\/Type\s*\/Page\b/g)||[]).length,pages);
-  assert.deepEqual(outside,[]);assert.deepEqual(errors,[]);console.log('PASS: '+pages+' slides at five sizes, print, edited notes, workbook source, browser/Node replay, tamper refusal, resume and no external traffic');
+  assert.deepEqual(outside,[]);assert.deepEqual(errors,[]);console.log('PASS: '+pages+' slides at five sizes, separate ZIP schedules, print, edited notes, workbook source, browser/Node replay, tamper refusal, resume and no external traffic');
 }finally{await browser.close();}

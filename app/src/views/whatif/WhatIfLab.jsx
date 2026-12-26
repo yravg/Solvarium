@@ -1,6 +1,7 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { Select } from '../../design/ui/index.jsx';
 import { readSchedule } from '../../io/readSchedule.js';
+import { readXerArchive } from '../../io/xerArchive.js';
 import { listWorkbookSheets } from '../../io/xlsxGantt.js';
 import { engineApi } from '../../engine/engineApi.js';
 import { buildConstruction } from '../../engine/engine.js';
@@ -88,7 +89,7 @@ export default function WhatIfLab({ app, book, close, exit }) {
     update({id:++ticket.current,src,book:fileBook,sheets:fileBook?listWorkbookSheets(fileBook.bytes):[],name:fileBook?.name || title,restored:{cases:restored,target,deadline}});
     fail('');see(fileBook?'layout':'edit');loadGrid(false);return true;
   };
-  const open = async (file,sheet,live,initial=false) => {
+  const open = async (file,sheet,live,initial=false,archive=null) => {
     if(file && /\.(zip|json)$/i.test(file.name)){request({file});return;}
     if (!initial && !canLeave()) return;
     const id = ++ticket.current;
@@ -99,6 +100,17 @@ export default function WhatIfLab({ app, book, close, exit }) {
       if (live) {
         name=live.project.name || L.schedule;
         src=studySource({project:live.project,meta:{day0:live.day0}});
+      } else if (archive) {
+        const rejected = [];
+        for (const entry of file ? [file] : archive.files) {
+          try {
+            src = studySource(readSchedule(entry.bytes,entry.name));
+            name = entry.name;
+            break;
+          } catch (e) { rejected.push(entry.name+': '+e.message); }
+        }
+        if (!src) throw new Error(rejected[0]);
+        note = rejected.join(' · ');
       } else {
         if (!file || !types.split(',').some(ext=>file.name.toLowerCase().endsWith(ext))) throw new Error(L.fileError);
         name = file.name;
@@ -122,10 +134,16 @@ export default function WhatIfLab({ app, book, close, exit }) {
       }
       if (id !== ticket.current) return;
       dirty.current = false; changes.current = false;
-      update({id,src,book:fileBook,sheets,name,live,note});
+      update({id,src,book:fileBook,sheets,name,live,note,archive});
       see(src ? (fileBook && src.layout==='gantt' ? 'layout' : 'edit') : 'grid'); loadGrid(!!fileBook && !src);
     } catch(e) { if (ticket.current===id) fail(e.message); }
     finally { if (id===ticket.current) wait(false); }
+  };
+  const openArchive = (bytes,name) => {
+    const files = readXerArchive(bytes);
+    if (!files) return false;
+    open(null,null,null,false,{name,files});
+    return true;
   };
   useEffect(()=>{
     const before = e => { if(changes.current || dirty.current) {e.preventDefault(); e.returnValue='';} };
@@ -143,15 +161,18 @@ export default function WhatIfLab({ app, book, close, exit }) {
   const show = k => <button key={k} className="wi-tab" disabled={!src && k!=='grid'} data-testid={'wi-'+k} aria-pressed={view===k} onClick={()=>changeView(k)}>{L[k]}</button>;
   return <main className="wi-lab" data-screen="S09" data-feature="F80" data-testid="wi-lab" onDragOver={e=>e.preventDefault()} onDrop={e=>{e.preventDefault(); if(e.dataTransfer.files.length===1) open(e.dataTransfer.files[0]);else fail(L.fileError);}}>
     <div className="wi-top"><div className="wi-brand"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" aria-hidden="true"><rect x="0" y="0" width="24" height="24" rx="6" fill="currentColor"/><path d="M5 7h9M9 12h10M5 17h7" stroke="var(--on-accent)" strokeWidth="2.4" strokeLinecap="round"/></svg><strong>{L.product}</strong><span>/</span>{L.lab}</div>
-      <span className="wi-filename" title={session?.name}>{session?.name}</span>
+      <span className="wi-filename" title={session?.archive?.name ?? session?.name}>{session?.archive?.name ?? session?.name}</span>
       <span className="wi-safe">{L.private}</span><input hidden type="file" data-testid="wi-file" ref={input} accept={types+',.zip,.json'} onChange={e=>{const f=e.target.files[0];e.target.value='';if(f) open(f);}}/>
-      <Delivery again test="wi-rebuild" disabled={busy} request={rebuild} resume={resume}/>
+      <Delivery again test="wi-rebuild" disabled={busy} request={rebuild} resume={resume} openArchive={openArchive}/>
       <button disabled={busy} onClick={()=>input.current.click()}>{L.open}</button>{close && <button onClick={leave}>{L.close}</button>}
     </div>
     {busy && <div className="wi-alert" role="status">{L.reading}</div>}
     {error && <div className="wi-alert wi-error" role="alert">{error}<button onClick={()=>fail('')}>{L.close}</button></div>}
     {!session && !busy && <div className="wi-welcome"><div className="wi-drawing" aria-hidden="true">{[0,1,2,3].map(i=><i key={i}/>)}</div><h1>{L.landing}</h1><p>{L.drop}</p><div className="wi-line"><button className="wi-primary" onClick={()=>input.current.click()}>{L.choose}</button><button onClick={sample}>{L.example}</button></div><small>{L.formats}</small></div>}
-    {session && <><nav className="wi-nav" aria-label={L.lab}>{[...(src?.layout==='gantt' && session.book ? ['layout']:[]),'edit','agents','compare','waits','checks',...(session.book?['grid']:[])].map(show)}
+    {session && <>{session.archive && <div className="wi-archive"><label>{L.archiveSchedule} <Select data-testid="wi-xer-schedule" disabled={busy} value={session.name} onChange={e=>{
+      const file=session.archive.files.find(f=>f.name===e.target.value);
+      if (file) open(file,null,null,false,session.archive);
+    }}>{session.archive.files.map(f=><option key={f.name} value={f.name}>{f.name}</option>)}</Select></label></div>}<nav className="wi-nav" aria-label={L.lab}>{[...(src?.layout==='gantt' && session.book ? ['layout']:[]),'edit','agents','compare','waits','checks',...(session.book?['grid']:[])].map(show)}
       {session.sheets.length > 0 && <label>{L.sheet}<Select data-testid="wi-sheet" value={src?.meta.sheetName || ''} onChange={e=>open(session.book,e.target.value)}>
         {!src?.meta.sheetName && <option value="" disabled>{L.choose}</option>}{session.sheets.map(s=><option value={s.name} key={s.name}>{s.name}{s.hidden?' ('+L.hidden+')':''}</option>)}
       </Select></label>}
