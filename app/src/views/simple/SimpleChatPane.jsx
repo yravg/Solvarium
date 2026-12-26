@@ -55,8 +55,13 @@ export default function SimpleChatPane({
   React.useEffect(() => {
     if (!menu) return undefined;
     const away = e => { if (!foot.current?.contains(e.target)) setMenu(''); };
+    const esc = e => { if (e.key === 'Escape') { e.stopPropagation(); setMenu(''); box.current?.focus(); } };
     document.addEventListener('pointerdown', away);
-    return () => document.removeEventListener('pointerdown', away);
+    document.addEventListener('keydown', esc);
+    return () => {
+      document.removeEventListener('pointerdown', away);
+      document.removeEventListener('keydown', esc);
+    };
   }, [menu]);
   React.useEffect(() => () => { const r = speech.current; speech.current = null; r?.abort(); }, [collapsed]);
   const close = () => { setMenu(''); box.current?.focus(); };
@@ -241,18 +246,18 @@ export default function SimpleChatPane({
           if (e.key === 'Escape' && menu) { e.stopPropagation(); close(); }
         }} onBlur={e => { if (e.relatedTarget && !e.currentTarget.contains(e.relatedTarget)) setMenu(''); }}>
           {menu && <div className="smw-choices" role="group" aria-label={L[menu]} key={menu}>
-            {menu !== 'tools' && <input autoFocus type="search" aria-label={menu === 'models' ? L.models : L.searchActs} placeholder={menu === 'models' ? L.models : L.searchActs} value={filter} onChange={e => setFilter(e.target.value)} onKeyDown={e => {
-              if (e.key === 'Enter' && !e.nativeEvent.isComposing) { e.preventDefault(); e.currentTarget.nextElementSibling?.click(); }
-            }} />}
+            {menu !== 'tools' && <div className="smw-choices-search"><input autoFocus type="search" aria-label={menu === 'models' ? L.models : L.searchActs} placeholder={menu === 'models' ? L.models : L.searchActs} value={filter} onChange={e => setFilter(e.target.value)} onKeyDown={e => {
+              if (e.key === 'Enter' && !e.nativeEvent.isComposing) { e.preventDefault(); e.currentTarget.closest('.smw-choices')?.querySelector('button')?.click(); }
+            }} /></div>}
             {menu === 'tools' && !provider && !input.trim() && <button type="button" data-testid="smw-compare-prompt" onClick={() => insert(L.comparePlans)}>{L.comparePlans}</button>}
             {menu === 'tools' && SIMPLE_PLAYBOOKS.map(pb => <button type="button" key={pb.id} onClick={() => insert(pb.label)}>{pb.label}</button>)}
             {acts.map(a => <button type="button" key={a.id} onClick={() => insert('#' + a.id)}>{a.id} {a.name}</button>)}
             {rows.map(o => <button type="button" key={o.id} aria-pressed={provider === o.id} onClick={() => choose(o.id)}>{o.label}{provider === o.id && <Icon name="check" />}</button>)}
             {menu !== 'tools' && !acts.length && !rows.length && <small>{L.emptyResults}</small>}
-            {menu === 'models' && <>
+            {menu === 'models' && <div className="smw-choices-sep">
               <button type="button" onClick={() => full('home')}>{L.fullChat}<Icon name="open" /></button>
               <button type="button" onClick={() => full('models')}>{L.manage}<Icon name="open" /></button>
-            </>}
+            </div>}
           </div>}
           {error && <small role="alert">{error}</small>}
           <textarea ref={box} rows={1} className="smw-chat-in" aria-label={L.askAria} placeholder={L.askPh} data-testid="smw-chat-input" value={input}
@@ -267,7 +272,7 @@ export default function SimpleChatPane({
               <button type="button" className="smw-submit" aria-label={L.send} title={L.send} data-testid="smw-chat-send" disabled={locked || !input.trim()} onClick={submit}><Icon name="send" /></button>}
           </div>
         </div>
-        <button type="button" className="smw-btn sm" disabled={locked} data-testid="scenario-prompt" onClick={()=>{ setInput('Compare scenarios: 5 days delay vs 3 days recovery'); box.current?.focus(); }}>{scenarioLabels.compare}</button>
+        <button type="button" className="smw-btn sm smw-scen-btn" disabled={locked} data-testid="scenario-prompt" onClick={()=>{ setInput('Compare scenarios: 5 days delay vs 3 days recovery'); box.current?.focus(); }}>{scenarioLabels.compare}</button>
       </aside>
       <div className="smw-splitter" data-testid="smw-chat-splitter" data-feature="SMW34" onMouseDown={onResizeStart} title={L.resizeTip} />
     </>

@@ -24,6 +24,8 @@ input:focus, select:focus { outline: 2px solid var(--accent); outline-offset: -1
 .btn { border: 0; box-shadow: 0 0 0 .5px rgba(0,0,0,.14), 0 1px 1px rgba(0,0,0,.04); }
 .btn.on { background: var(--accent-soft); color: var(--accent-ink); box-shadow: none; }
 .btn.ghost { box-shadow: none; }
+.btn.ghost.on, .btn.ghost[aria-pressed="true"] { background: var(--accent-soft); color: var(--accent-ink); box-shadow: inset 0 0 0 1px var(--accent); font-weight: 600; }
+.btn.ghost.on:hover:not(:disabled), .btn.ghost[aria-pressed="true"]:hover:not(:disabled) { background: var(--accent-soft); color: var(--accent-ink); }
 .gt-row .btn.primary { background: var(--accent); color: var(--on-accent); box-shadow: none; }
 .gt-row .btn.primary:hover:not(:disabled) { background: var(--accent-2); }
 .gt-row .btn { color: var(--text); }
@@ -183,7 +185,8 @@ input[type="text"], input[type="search"], input[type="number"], input[type="date
 
 /* Status bar: segmented cells as Classic Layout, the schedule readouts among them */
 .ws-status { gap: 0; padding: 0; }
-.ws-status .it { height: 100%; padding: 0 10px; border-right: 1px solid var(--line); }
+.ws-status .it, .ws-status button.it { display: inline-flex; align-items: center; gap: 5px; height: 100%; padding: 0 10px; border-right: 1px solid var(--line); }
+.ws-status button.it.sb-icon-btn { padding: 0 7px; }
 .ws-status > .sp + .it, .ws-status .xtra .it { border-right: 0; }
 .ws-status .kpis.kpis-chips { flex: none; justify-content: flex-start; gap: 0; margin: 0; height: 100%; font: inherit; }
 .ws-status .kpis-chips .kc { height: 100%; padding: 0 10px; align-items: center; border-right: 1px solid var(--line); border-radius: 0; color: inherit; }

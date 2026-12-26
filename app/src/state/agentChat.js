@@ -339,7 +339,7 @@ export const agentChatActions = {
     out.onAgView = (view) => this.setState(s => ({ agent: { ...s.agent, view } }));
     out.agGrants = ag.grants.map(code => ({ code, onRemove: () => this.setState(s => ({ agent: { ...s.agent, grants: s.agent.grants.filter(c => c !== code), brainRev: s.agent.brainRev + 1 } })) }));
     out.agGrantOptions = st.projRows.map(p => p.code).filter(c => c !== tag.project && !ag.grants.includes(c));
-    out.onAgGrantAdd = (e) => { const code = e.target.value; if (!code) return; this.setState(s => ({ agent: { ...s.agent, grants: [...s.agent.grants, code], brainRev: s.agent.brainRev + 1 } })); e.target.value = ''; };
+    out.onAgGrantAdd = (e) => { const code = e.target.value; if (!code) return; this.setState(s => (s.agent.grants.includes(code) ? null : { agent: { ...s.agent, grants: [...s.agent.grants, code], brainRev: s.agent.brainRev + 1 } })); e.target.value = ''; };
     const focus = ag.focus && this._brain && this._brain.nodes.some(n => n.id === ag.focus) ? ag.focus : 'p:' + tag.project;
     out.agGraph = this._brain ? (() => { const g = localGraph(this._brain, focus, 1); return { nodes: g.nodes.map(n => ({ ...n, focus: n.id === focus })), edges: g.edges }; })() : null;
     out.onAgFocus = (id) => this.setState(s => ({ agent: { ...s.agent, focus: id } }));
