@@ -1,21 +1,41 @@
-import React, { useEffect, useMemo, useRef, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
+import type { ReactElement } from 'react';
 import { createPortal } from 'react-dom';
 import { tr, useLocale } from '../i18n/index.js';
-import { GLOSSARY_ENTRIES, GLOSSARY_DRAWER_EVENT } from './plannerGlossaryData.js';
+import { GLOSSARY_ENTRIES, GLOSSARY_DRAWER_EVENT } from './plannerGlossaryData.ts';
+import type { GlossaryEntry } from './plannerGlossaryData.ts';
 import { searchGlossary } from './plannerGlossaryCore.js';
 import { readPlannerOnboarding } from '../onboarding/plannerOnboarding.js';
 import './glossary-drawer.css';
 
-const TOOL_FILTERS = [
+export type GlossaryToolFilter = 'all' | 'p6' | 'msp' | 'spider';
+
+interface GlossaryDrawerEventDetail {
+  open?: boolean;
+  query?: string;
+  tool?: GlossaryToolFilter;
+}
+
+export interface GlossaryDrawerApp {
+  state?: { simple?: { on?: boolean; [key: string]: unknown } };
+  setState?: (updater: (s: { simple?: { on?: boolean; [key: string]: unknown } }) => Record<string, unknown>) => void;
+  wsOpen?: (screenId: string) => void;
+}
+
+export interface GlossaryDrawerProps {
+  app?: GlossaryDrawerApp | null;
+}
+
+const TOOL_FILTERS: ReadonlyArray<{ id: GlossaryToolFilter; label: string }> = [
   { id: 'all', label: 'All tools' },
   { id: 'p6', label: 'Classic Layout' },
   { id: 'msp', label: 'MS Project' },
   { id: 'spider', label: 'SDPM Layout' },
 ];
 
-function defaultToolFromRole() {
+function defaultToolFromRole(): GlossaryToolFilter {
   try {
-    const role = readPlannerOnboarding().role;
+    const role = (readPlannerOnboarding() as { role?: string }).role;
     if (role === 'p6' || role === 'msp' || role === 'spider') return role;
   } catch {
     /* ignore */
@@ -23,16 +43,16 @@ function defaultToolFromRole() {
   return 'all';
 }
 
-export default function GlossaryDrawer({ app }) {
+export default function GlossaryDrawer({ app }: GlossaryDrawerProps): ReactElement | null {
   useLocale();
   const [open, setOpen] = useState(false);
   const [query, setQuery] = useState('');
-  const [tool, setTool] = useState('all');
-  const inputRef = useRef(null);
+  const [tool, setTool] = useState<GlossaryToolFilter>('all');
+  const inputRef = useRef<HTMLInputElement>(null);
 
   useEffect(() => {
-    const onEvent = (e) => {
-      const d = (e && e.detail) || {};
+    const onEvent = (e: Event): void => {
+      const d = ((e as CustomEvent<GlossaryDrawerEventDetail>) && (e as CustomEvent<GlossaryDrawerEventDetail>).detail) || {};
       if (d.open === false) {
         setOpen(false);
         return;
@@ -53,7 +73,7 @@ export default function GlossaryDrawer({ app }) {
         inputRef.current.select();
       }
     }, 30);
-    const onKey = (e) => {
+    const onKey = (e: KeyboardEvent): void => {
       if (e.key === 'Escape') {
         e.stopPropagation();
         setOpen(false);
@@ -66,23 +86,27 @@ export default function GlossaryDrawer({ app }) {
     };
   }, [open]);
 
-  const matches = useMemo(() => searchGlossary(GLOSSARY_ENTRIES, { query, tool }), [query, tool]);
+  const matches = useMemo(() => searchGlossary(GLOSSARY_ENTRIES, { query, tool }) as GlossaryEntry[], [query, tool]);
 
   const grouped = useMemo(() => {
-    const map = new Map();
+    const map = new Map<string, GlossaryEntry[]>();
     for (const item of matches) {
-      if (!map.has(item.section)) map.set(item.section, []);
-      map.get(item.section).push(item);
+      let bucket = map.get(item.section);
+      if (!bucket) {
+        bucket = [];
+        map.set(item.section, bucket);
+      }
+      bucket.push(item);
     }
     return [...map.entries()];
   }, [matches]);
 
   if (!open) return null;
 
-  const openScreen = (screenId) => {
+  const openScreen = (screenId: string): void => {
     if (!app || !screenId) return;
     if (app.state && app.state.simple && app.state.simple.on && typeof app.setState === 'function') {
-      app.setState(s => ({ simple: { ...(s.simple || {}), on: false } }));
+      app.setState((s) => ({ simple: { ...(s.simple || {}), on: false } }));
     }
     if (typeof app.wsOpen === 'function') {
       app.wsOpen(screenId);
@@ -143,7 +167,7 @@ export default function GlossaryDrawer({ app }) {
             ) : null}
           </div>
           <div className="gl-tools" role="tablist" aria-label={tr('ws.ph.gloss_filter_aria')}>
-            {TOOL_FILTERS.map(f => (
+            {TOOL_FILTERS.map((f) => (
               <button
                 key={f.id}
                 type="button"
@@ -171,7 +195,7 @@ export default function GlossaryDrawer({ app }) {
             grouped.map(([section, items]) => (
               <section key={section} className="gl-sec">
                 <h3 className="gl-sec-title">{section}</h3>
-                {items.map(item => (
+                {items.map((item) => (
                   <article key={item.id} className="gl-card" data-testid={'glossary-item-' + item.id}>
                     <div className="gl-concept">{item.concept}</div>
                     <div className="gl-terms">
@@ -204,7 +228,7 @@ export default function GlossaryDrawer({ app }) {
                             {sc.id ? <span className="gl-screen-id">{sc.id}</span> : null}
                             <span>{sc.label}</span>
                           </span>
-                        )
+                        ),
                       )}
                     </div>
                   </article>

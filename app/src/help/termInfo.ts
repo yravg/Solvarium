@@ -1,4 +1,19 @@
-export const TERM_INFO = {
+export interface TermInfoEntry {
+  title: string;
+  meaning: string;
+  glossary: string;
+  guideId: string;
+}
+
+export interface ResolveTermInfoInput {
+  term?: string;
+  title?: string;
+  meaning?: string;
+  glossary?: string;
+  guideId?: string;
+}
+
+export const TERM_INFO: Record<string, TermInfoEntry> = {
   'total float': {
     title: 'Total Float (TF)',
     meaning: 'Working days an activity can slip before it delays the project finish date. Activities with 0d float are on the critical path.',
@@ -109,15 +124,25 @@ export const TERM_INFO = {
   },
 };
 
-export function resolveTermInfo({ term = '', title = '', meaning = '', glossary = '', guideId = '' } = {}) {
+export function resolveTermInfo({
+  term = '',
+  title = '',
+  meaning = '',
+  glossary = '',
+  guideId = '',
+}: ResolveTermInfoInput = {}): TermInfoEntry {
   const key = String(term || glossary || title || '').trim().toLowerCase().replace(/\s+/g, ' ');
-  const hit = TERM_INFO[key]
-    || TERM_INFO[key.replace(/\s+/g, '_')]
-    || Object.entries(TERM_INFO).find(([k]) => key && (key.includes(k) || k.includes(key)))?.[1]
-    || null;
+  const hit =
+    TERM_INFO[key] ||
+    TERM_INFO[key.replace(/\s+/g, '_')] ||
+    Object.entries(TERM_INFO).find(([k]) => Boolean(key && (key.includes(k) || k.includes(key))))?.[1] ||
+    null;
   return {
     title: title || (hit && hit.title) || term || 'Planner term',
-    meaning: meaning || (hit && hit.meaning) || 'Open the Glossary for the P6, MS Project, and Spider equivalent, or read the step-by-step Guide.',
+    meaning:
+      meaning ||
+      (hit && hit.meaning) ||
+      'Open the Glossary for the P6, MS Project, and Spider equivalent, or read the step-by-step Guide.',
     glossary: glossary || (hit && hit.glossary) || term || title || '',
     guideId: guideId || (hit && hit.guideId) || 'getting-started',
   };

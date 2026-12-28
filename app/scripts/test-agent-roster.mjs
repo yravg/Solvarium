@@ -167,7 +167,7 @@ ok(R.splitProposeLine('plain answer').propose === null, 'splitProposeLine: no pr
 const ac = (read('src/state/agentChat.js') + read('src/state/agentChatTurns.js'));
 ok(ac.includes("from '../agent/rosterChat.js'") || ac.includes("import('../agent/rosterChat.js')"), 'agentChat routes @ messages through rosterChat');
 ok(/stripAgentMentions|routeMention/.test(ac), 'agentChat strips the pills before rule parsing');
-const ms = read('src/views/settings/aiPages.jsx');
+const ms = read('src/views/settings/aiPages.tsx');
 ok(ms.includes('testid="models-agents"') && ms.includes('Last refreshed') === false && ms.includes('onMention'), 'Settings › Agents (was the Models tab): Agents card with a Mention in chat button');
 
 console.log(`\n${pass} passed, ${fail} failed`);

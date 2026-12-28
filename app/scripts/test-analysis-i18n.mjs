@@ -9,7 +9,7 @@ import { parse } from '@babel/parser';
 import _traverse from '@babel/traverse';
 import en from '../src/i18n/en.js';
 import wsShell from '../src/i18n/ws/index.js';
-import wsLazy from '../src/i18n/ws/lazy.js';
+import wsLazy from '../src/i18n/ws/lazy.ts';
 import id from '../src/i18n/id.js';
 import { GLOSSARY, glossaryGuard, guardTranslation } from '../src/i18n/glossary.js';
 import { fmt, localeFromNavigator, LOCALES, translationCoverage, loadTable } from '../src/i18n/index.js';

@@ -29,11 +29,11 @@ import Footer from './views/Footer.jsx';
 
 import { Skeleton } from './design/ui/index.jsx';
 import { SpiderStale, SpiderDragBar, P6Unchecked } from './views/SpiderBits.jsx';
-const HelpHost = React.lazy(() => import('./help/HelpHost.jsx')); // bundle plan step 4: the help overlay is its own chunk
-const UpdatePopup = React.lazy(() => import('./views/settings/UpdatePopup.jsx')); // CH14: update available pop-up (desktop app) and the web Reload banner
+const HelpHost = React.lazy(() => import('./help/HelpHost.tsx')); // bundle plan step 4: the help overlay is its own chunk
+const UpdatePopup = React.lazy(() => import('./views/settings/UpdatePopup.tsx')); // CH14: update available pop-up (desktop app) and the web Reload banner
 import UpdatesTour from './onboarding/UpdatesTour.jsx';
 import PlannerOnboardingHost from './onboarding/PlannerOnboardingHost.jsx';
-import GlossaryDrawer from './help/GlossaryDrawer.jsx';
+import GlossaryDrawer from './help/GlossaryDrawer.tsx';
 import LearnLessonHost from './learn/LearnLessonHost.jsx';
 import { openHelp } from './help/open.js';
 import ImportPanel from './views/ImportPanel.jsx';

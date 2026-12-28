@@ -19,7 +19,7 @@ process.on('exit', () => rmSync(tmp, { recursive: true, force: true }));
 // Vite's ?raw import → esbuild text loader.
 const raw = rawPlugin; // ?raw imports as text, as Vite does (lib-esbuild-raw.mjs)
 // Vite's import.meta.glob (the workspace registry the header now reaches) → an empty module map under node.
-const glob = { name: 'glob', setup(b) { b.onLoad({ filter: /\.jsx?$/ }, a => { const t = readFileSync(a.path, 'utf8'); return t.includes('import.meta.glob(') ? { contents: t.replace(/import\.meta\.glob\(/g, '((..._a) => ({}))('), loader: a.path.endsWith('x') ? 'jsx' : 'js' } : undefined; }); } };
+const glob = { name: 'glob', setup(b) { b.onLoad({ filter: /\.(jsx?|tsx?)$/ }, a => { const t = readFileSync(a.path, 'utf8'); if (!t.includes('import.meta.glob')) return undefined; const loader = a.path.endsWith('.tsx') ? 'tsx' : a.path.endsWith('.ts') ? 'ts' : a.path.endsWith('.jsx') ? 'jsx' : 'js'; return { contents: t.replace(/import\.meta\.glob(?:<[^>]*>)?\(/g, '((..._a) => ({}))('), loader }; }); } };
 // Bundle one .jsx view (React from node_modules) and server-render it.
 async function render(file, props, name = 'default') {
   const out = join(tmp, file.replace(/\W/g, '_') + '.mjs');
@@ -42,8 +42,8 @@ console.log('release notes (T-16-04)');
   ok(!whatsNewDue('1.1.0', s), 'same version: no notice');
   ok(whatsNewDue('1.2.0', s) && !whatsNewDue('1.2.0', s), 'after a version bump the notice shows once');
   ok(!whatsNewDue('9', { getItem() { throw new Error('blocked'); } }), 'blocked storage never shows the notice');
-  const html = await render('src/help/ReleaseNotes.jsx', { releases: rel, version: pkg.version });
-  ok((await render('src/help/HelpHost.jsx', { tab: 'dash' })) === '', 'the help overlay bundles with the release notes inlined and stays closed until opened');
+  const html = await render('src/help/ReleaseNotes.tsx', { releases: rel, version: pkg.version });
+  ok((await render('src/help/HelpHost.tsx', { tab: 'dash' })) === '', 'the help overlay bundles with the release notes inlined and stays closed until opened');
   ok(html.includes('data-testid="release-' + pkg.version + '"') && html.includes(latest.date), 'the view lists ' + pkg.version + ' with its date');
 }
 
@@ -64,7 +64,7 @@ console.log('help centre guides (T-16-01)');
   ok(searchGuides(en, 'zzz nothing').length === 0 && searchGuides(en, '').length === GUIDE_IDS.length, 'no match lists nothing; an empty search lists every guide');
   ok(top('leveling') === 'airl-search' && searchGuides(idg, 'kesehatan')[0].guide.id === 'dcma', 'Indonesian search works on Indonesian text');
   ok(guideForTab('valid') === 'dcma' && guideForTab('agent') === 'agent-templates' && guideForTab('projects') === 'import-xer' && guideForTab('reports') === null, 'a tab opens its matching guide');
-  const html = await render('src/help/HelpTab.jsx', { guides: en, guide: 'airl-search', section: 'search' });
+  const html = await render('src/help/HelpTab.tsx', { guides: en, guide: 'airl-search', section: 'search' });
   ok(html.includes('data-testid="help-open-airl-search"') && html.includes('data-section="search"') && (html.match(/data-testid="help-guide-/g) || []).length === GUIDE_IDS.length, 'the help centre opens a guide directly and lists every guide in its index');
 }
 
@@ -87,7 +87,7 @@ console.log('help links (T-16-02)');
 
 console.log('support request (T-16-03)');
 {
-  const sp = await import('../src/help/support.js');
+  const sp = await import('../src/help/support.ts');
   const ref = sp.reference(Date.UTC(2026, 8, 30, 5), () => 0.5);
   ok(/^SM-2609\d\d-[0-9A-Z]{4}$/.test(ref), 'reference number ' + ref);
   const d = sp.diagnostics({ version: '1.1.0', locale: 'id', tab: 'valid', userAgent: 'UA', project: { activities: 30, resources: 6, calendars: 2 } });
@@ -105,9 +105,9 @@ console.log('support request (T-16-03)');
   const store = mem(); await sp.localOutbox(store)({ ref: 'R1' });
   ok(JSON.parse(store.getItem(sp.OUTBOX_KEY))[0].ref === 'R1', 'the default transport keeps the request in the local outbox');
   ok(sp.SEVERITIES.every(s => s.hours > 0) && sp.SEVERITIES[0].hours < sp.SEVERITIES[3].hours, 'each severity has a response target, blockers first');
-  const html = await render('src/help/SupportForm.jsx', { version: '1.1.0', locale: 'en', tab: 'valid', online: true });
+  const html = await render('src/help/SupportForm.tsx', { version: '1.1.0', locale: 'en', tab: 'valid', online: true });
   ok(html.includes('data-testid="support-target"') && html.includes('data-testid="support-diag-preview"') && html.includes('app: Solvarium 1.1.0') && html.includes('data-testid="support-draft"'), 'the form shows the response target, the full diagnostics preview and the DRAFT note before sending');
-  const off = await render('src/help/SupportForm.jsx', { version: '1.1.0', locale: 'en', tab: 'valid', online: false });
+  const off = await render('src/help/SupportForm.tsx', { version: '1.1.0', locale: 'en', tab: 'valid', online: false });
   ok(off !== html, 'offline the send button switches to email');
 }
 
@@ -135,25 +135,25 @@ console.log('pricing and billing screens (T-13-02)');
   await idrPay.checkout({ tier: 'pro', email: 'a@b.c', termsVersion: 'terms@0.2-draft', country: 'ID' });
   const bIdr = await render('src/billing/BillingViews.jsx', { provider: idrPay }, 'Billing');
   ok(bIdr.includes('399,000 IDR') && bIdr.includes('data-testid="billing-provider"') && bIdr.includes('IDR through sandbox') && bIdr.includes('paid · sandbox'), 'Billing lists the invoice in IDR with its provider and the subscription\'s currency');
-  const host = readFileSync(join(here, '../src/help/HelpHost.jsx'), 'utf8');
+  const host = readFileSync(join(here, '../src/help/HelpHost.tsx'), 'utf8');
   ok(host.includes("['pricing', 'billing.pricing']") && host.includes("['billing', 'billing.billing']"), 'Pricing and Billing open in the help overlay');
 }
 
 console.log('legal pages (T-13-05)');
 {
-  const { LEGAL_IDS, loadLegal, acceptance } = await import('../src/help/legal.js');
+  const { LEGAL_IDS, loadLegal, acceptance } = await import('../src/help/legal.ts');
   const read = (loc) => Object.fromEntries(LEGAL_IDS.map(id => [id, readFileSync(join(here, '../src/help/legal', loc, id + '.md'), 'utf8')]));
   const sources = { en: read('en'), id: read('id') };
   const en = loadLegal(sources, 'en'), idl = loadLegal(sources, 'id');
   ok(en.length === 3 && en.every(d => d.version && /^\d{4}-\d{2}-\d{2}$/.test(d.effective) && d.draft && d.sections[0].id === 'draft'), 'Terms, Privacy and Licence each carry a version, an effective date and a DRAFT notice first');
   ok(idl.every((d, i) => d.title !== en[i].title && d.version === en[i].version && d.sections.map(s => s.id).join() === en[i].sections.map(s => s.id).join()), 'Indonesian texts match the English sections and share their version');
   ok(acceptance(en) === 'terms@0.2-draft privacy@0.2-draft licence@0.2-draft', 'checkout records the accepted versions: ' + acceptance(en));
-  const lv = await render('src/help/LegalView.jsx', { docs: en, doc: 'privacy' });
+  const lv = await render('src/help/LegalView.tsx', { docs: en, doc: 'privacy' });
   ok(lv.includes('data-testid="legal-privacy"') && lv.includes('data-testid="legal-draft"') && lv.includes('0.2-draft') && lv.includes('2026-10-03'), 'the legal page shows the version, effective date and DRAFT tag');
   const { sandboxProvider } = await import('../src/billing/checkout.js');
   const pr = await render('src/billing/BillingViews.jsx', { provider: sandboxProvider({ storage: mem() }), legal: en }, 'Pricing');
   ok(!pr.includes('checkout-accept'), 'Pricing hides the acceptance box until Upgrade is pressed');
-  const host = readFileSync(join(here, '../src/help/HelpHost.jsx'), 'utf8'), bv = readFileSync(join(here, '../src/billing/BillingViews.jsx'), 'utf8');
+  const host = readFileSync(join(here, '../src/help/HelpHost.tsx'), 'utf8'), bv = readFileSync(join(here, '../src/billing/BillingViews.jsx'), 'utf8');
   ok(/key === 'Escape'[^;]*setOpen\(null\)/.test(host), 'Esc closes the modal help overlay (QA w4: it had no keyboard exit and blocked the menus behind it)');
   ok(host.includes("['legal', 'legal.legal']") && /data-testid="checkout-pay" disabled=\{!agreed/.test(bv) && bv.includes("'checkout-legal-' + d.id"), 'legal pages open from the overlay and from checkout, and Pay waits for acceptance');
 }

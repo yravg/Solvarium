@@ -61,7 +61,7 @@ export function literals(src, jsx) {
 }
 
 const NOMINATIVE_FILES = new Set([
-  'src/help/GlossaryDrawer.jsx', 'src/help/plannerGuidesMap.js', 'src/help/termInfo.js',
+  'src/help/GlossaryDrawer.tsx', 'src/help/plannerGuidesMap.js', 'src/help/termInfo.ts',
   'src/onboarding/guidedTours.js', 'src/onboarding/p6Tooltips.js', 'src/onboarding/plannerOnboarding.js', 'src/onboarding/screenHelp.js',
   'src/io/importSummary.js', 'src/io/readSchedule.js', 'src/io/tabularImport.js',
   'src/i18n/ws/plannerHelp.json', 'src/i18n/ws/learn.json',
