@@ -21,7 +21,7 @@ import { auditUser, logAudit } from './auditLog.js';
 import { projectHash } from '../workspace/logic/refBooks.js';
 import { PAYLOAD_SCHEMA, readPayload } from './schema.ts';
 import { STORAGE_KEYS } from '../ids.js';
-import { load as loadStorages, defaultId as defaultStorage } from './storages.js';
+import { load as loadStorages, defaultId as defaultStorage } from './storages.ts';
 import { importRedates } from './redate.ts';
 import { bestEffort } from '../util/safe.js';
 import { normalizeSharedDicts, migrateProjectToShared, restoreSharedBackup, deleteSharedItem } from './sharedDicts.js';
@@ -521,7 +521,7 @@ export function createStore({ E, storage, fetchText, plan = null, clock = () => 
       let project = reviveProject(E, raw.project);
       const row = read().projects.find(p => p.kind === 'demo' && p.cutoffs.some(c => c.id === cid));
       if (row && !project.ext?.SPMODES?.trainingVersion) {
-        const { trainingDemo } = await import('./demoTraining.js');
+        const { trainingDemo } = await import('./demoTraining.ts');
         project = trainingDemo(project, row.industry?.includes('Offshore') ? 'offshore' : 'riverside', raw.startDate);
       }
       return { project, startDate: raw.startDate };

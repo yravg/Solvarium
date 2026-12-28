@@ -21,7 +21,7 @@ import { evaluate } from '../src/workspace/logic/costFormula.js';
 import { trendOverUpdates } from '../src/analysis/reports/controlKpis.ts';
 import { revisionFromRead } from '../src/analysis/forensics/rev.js';
 import { spiderParity } from '../src/analysis/parity/spiderParity.js';
-import KNOW from '../src/io/sprjKnowledge.js';
+import KNOW from '../src/io/sprjKnowledge.ts';
 import * as E from '../src/engine/engine.js';
 
 let fail = 0, pass = 0;

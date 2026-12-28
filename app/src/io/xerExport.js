@@ -8,7 +8,7 @@ import { projectToXER, parseXER, writeXER, xerToProject, diffProjects } from './
 import { checkExport } from './xerCheck.js';
 import { addUserFields } from './xerUdf.js';
 import { planFor, applyPlan, planDiffs, planLosses } from './xerPlan.js';
-import { loadSpiderCalc } from '../projects/spiderCalc.js';
+import { loadSpiderCalc } from '../projects/spiderCalc.ts';
 import { writeP6XML } from './p6xmlWrite.ts';
 import { p6xmlToProject, isP6XML } from './p6xml.js';
 import { writeMSPXML, mspxmlToProject, isMSPXML } from './mspxml.js';

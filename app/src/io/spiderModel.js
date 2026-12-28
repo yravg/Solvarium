@@ -3,7 +3,7 @@
 // Calculated columns (Plan, Total, Pes, Exp, Opt) are never imported: the app computes them. Only INPUT columns are read.
 import { seedModel } from '../workspace/logic/costModel.js';
 import { emptyMaterials } from '../workspace/logic/materials.js';
-import { spiderOrg, spiderProgramme } from './spiderOrg.js';
+import { spiderOrg, spiderProgramme } from './spiderOrg.ts';
 import { emptyFunding } from '../workspace/logic/finance.js';
 import { mainWbsCode } from '../workspace/logic/wbsCodes.js';
 import { importModes } from './spiderModes.ts';
@@ -38,7 +38,7 @@ const PARK = [
 ];
 const why = (k) => (PARK.find(([re]) => re.test(k)) || [null, 'no window reads it yet; kept in the carried file for a lossless re-export'])[1];
 
-import KNOW from './sprjKnowledge.js';
+import KNOW from './sprjKnowledge.ts';
 export const SPIDER_IMPORT_MAP = Object.fromEntries(KNOW.keys.map(k => [k,
   SCHEDULE.includes(k) ? { status: 'schedule', target: 'schedule import (project, activities, links, resources, calendars)' }
     : IMPORTED[k] ? { status: 'imported', target: IMPORTED[k] } : { status: 'parked', why: why(k) }]));

@@ -1,4 +1,4 @@
-import { coordinate } from './coordination.js';
+import { coordinate } from './coordination.ts';
 
 export interface SearchBranchOptions {
   hold: unknown;

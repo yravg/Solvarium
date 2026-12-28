@@ -16,7 +16,7 @@ import { hasResourceDemand, shortCircuitZeroDemand } from '../engine/resourceDem
 import { cpmWithCalc, calcEngineOptions } from '../workspace/logic/calcEngine.js';
 import { p6LevelProject } from '../workspace/logic/p6LiveEngine.js';
 import { calcState } from '../workspace/logic/calcState.js';
-import { runWhenSettled } from './selfTestTiming.js';
+import { runWhenSettled } from './selfTestTiming.ts';
 import { buildRecordedDisplayData, getProjectCalcProfile, hasRecordedDates } from '../views/calcProfileTypes.ts';
 
 export const scheduleActions = {

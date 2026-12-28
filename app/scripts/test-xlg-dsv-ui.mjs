@@ -13,7 +13,7 @@ import { dsvBook } from './xlg-dsv-synth.mjs';
 import { writeBookXlsx, writeFolderXlsx } from './xlg-dsv-xlsx.mjs';
 import { dsvFolder } from './xlg-dsv-synth.mjs';
 import { ganttModel, regModel, healthModel } from '../src/workspace/logic/dsvStore.js';
-import { readDsvBook } from '../src/io/xlsxDsvBook.js';
+import { readDsvBook } from '../src/io/xlsxDsvBook.ts';
 import { readTemplate } from '../src/analysis/xlg/bookHealth.js';
 import { dayCheck } from '../src/analysis/xlg/dsvLog.js';
 

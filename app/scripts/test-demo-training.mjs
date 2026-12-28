@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { CATALOG, createStore } from '../src/projects/store.js';
-import { trainingDemo } from '../src/projects/demoTraining.js';
+import { trainingDemo } from '../src/projects/demoTraining.ts';
 import { DEMO_FOLDERS } from '../src/projects/demoFiles.ts';
 import { INDUSTRY_SPECS, industryFiles } from '../src/demos/industry/catalog.js';
 import { industryDemoBytes } from '../src/demos/industry/browser.js';
@@ -9,7 +9,7 @@ import { readSchedule } from '../src/io/readSchedule.js';
 import { importModes } from '../src/io/spiderModes.ts';
 import { modesOf, modeSettings, descPaneResult } from '../src/dashboard/panes.js';
 import { fieldColumns } from '../src/workspace/logic/spiderFieldList.js';
-import { ganttViewHelpers } from '../src/state/ganttViewHelpers.js';
+import { ganttViewHelpers } from '../src/state/ganttViewHelpers.ts';
 import * as E from '../src/engine/engine.js';
 const bytes = f => readFileSync(new URL('../public/uploads/' + f, import.meta.url));
 const reference = importModes(JSON.parse(bytes('solvarium-demo/meupredio/meupredio.json')).layouts).modes;

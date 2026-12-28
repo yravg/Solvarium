@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import {checkReply} from '../src/agent/checkReply.js';
 import {solveCPM} from '../src/engine/engine.js';
 import {buildSample} from '../src/projects/samples.js';
-import {finish} from '../src/projects/demoRisk.js';
+import {finish} from '../src/projects/demoRisk.ts';
 const p=buildSample('road',{enrich:true}),c=solveCPM(p),start='2024-07-15';
 const good=`CPM finish day ${c.makespan}. Project finishes on ${finish(start,c.makespan)}.`;
 for(const s of [good,`M030 ES ${c.ES.M030}; M030 EF ${c.EF.M030}; M030 TF ${c.TF.M030}`,`${p.activities.length} activities`,'M030 duration 10 wd','Open F218','Review the roof'])assert.equal(checkReply(s,p,c,start),null,s);

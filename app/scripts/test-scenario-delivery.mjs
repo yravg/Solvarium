@@ -32,7 +32,7 @@ const {readSchedule}=await import('../src/io/readSchedule.js');
 const {projectToGanttWorkbook,readGanttWorkbook}=await import('../src/io/xlsxGantt.js');
 const {boardSpec,threeSpec,simplePlan,solutionSpec,fromEntries}=await import('../src/views/whatif/deliverySources.js');
 const {runRecoveryLab,runSimpleTia}=await import('../src/workspace/logic/simpleWhatIf.js');
-const {compare}=await import('../src/projects/demoRisk.js');
+const {compare}=await import('../src/projects/demoRisk.ts');
 const {findSolutions}=await import('../src/agent/workflow/explore.js');
 const {simulate}=await import('../src/analysis/risk/mc.js');
 const zones=['Asia/Jakarta','America/Los_Angeles','Pacific/Kiritimati'],env=process.env.TZ;
@@ -106,7 +106,7 @@ for(const template of themes){
 assert.equal(seen.size,4);eq(out.bytes,(await restylePack(await restylePack(out,'classic'),'original')).bytes);
 await assert.rejects(restylePack(out,'__proto__'),/Unsupported/);
 console.log('PASS: four additional styles, stable content, per-case output and exact replay');
-const {scheduleRows,chart,reportHtml}=await import('../src/io/scenarioDelivery/plannerChart.js');
+const {scheduleRows,chart,reportHtml}=await import('../src/io/scenarioDelivery/plannerChart.ts');
 const {design,stylePage}=await import('../public/assets/reviewThemes.js');
 const sampleRows=Array.from({length:25},(_,i)=>({id:'Test'+i,name:'Row <'+i+'>',start:'2028-02-29',end:'2028-02-29'}));
 assert.throws(()=>scheduleRows([{...sampleRows[0],end:'2027-02-29'}]),/Invalid/);

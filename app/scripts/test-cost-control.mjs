@@ -10,7 +10,7 @@
 import assert from 'node:assert/strict';
 import * as Eng from '../src/engine/engine.js';
 import { writeXlsx } from '../src/analysis/quality/xlsx.js';
-import { readDsvBook } from '../src/io/xlsxDsvBook.js';
+import { readDsvBook } from '../src/io/xlsxDsvBook.ts';
 import { refFromBook } from '../src/workspace/logic/chatRefs.js';
 import { controlIntent, moneyIn, parseVariation, eacMethods, monthlySpend } from '../src/agent/costControl.js';
 import { costControlTurn } from '../src/agent/costControlChat.js';

@@ -9,7 +9,7 @@ import { DASH_TOOLS } from '../src/agent/intents.js';
 import { runDashTool, dashHash } from '../src/dashboard/tools.js';
 import { normalizeDashArgs } from '../src/agent/dashChat.js';
 import { dashEvalBoard } from '../src/agent/evalset.js';
-import { ganttViewHelpers } from '../src/state/ganttViewHelpers.js';
+import { ganttViewHelpers } from '../src/state/ganttViewHelpers.ts';
 import { baseOf } from '../src/analysis/timecost/model.js';
 import { serializeProject } from '../src/projects/store.js';
 import { registerWebMcp } from '../src/plugins/webmcp.js';

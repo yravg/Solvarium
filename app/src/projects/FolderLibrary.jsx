@@ -9,7 +9,7 @@ import { FOLDER_CSS } from '../../vendor/yravg-a1/screens/folder';
 import { FILES_CSS } from '../../vendor/yravg-a1/screens/files';
 import { Btn, Tagged, attrs, stop } from './a1.jsx';
 import './projects-home.css';
-import { pickPath, addFolder } from './StorageBar.jsx';
+import { pickPath, addFolder } from './StorageBar.tsx';
 import { fmtDate } from './store.js';
 import { LIB_CATS, OPENABLE, fmtSize, useFolderLibrary } from './ProjectsTab.jsx';
 import { TOP, pickedLibrary, entriesFromInput, entriesFromHandle } from './libraryCats.ts';

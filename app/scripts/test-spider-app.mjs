@@ -15,7 +15,7 @@ import { spiderAnalysis } from '../src/analysis/parity/api.js';
 import { runSpiderLevel, runSpiderRscDrag, levelledForApp, normalizeLevelOptions, previousVersionOf, LEVEL_FIELDS } from '../src/analysis/parity/spiderLevel.js';
 import { spiderParity, spiderParityRsc } from '../src/analysis/parity/spiderParity.js';
 import { SPIDER_COLS, SPIDER_COL_KEYS, spiderCell, spiderSortValue, sortCodes, fmtFloatValue } from '../src/analysis/gantt/spiderCols.js';
-import { availableProfiles, defaultProfile, effectiveProfile, normalizeCalc, saveSpiderCalc, loadSpiderCalc, SPIDER_CALC_KIND } from '../src/projects/spiderCalc.js';
+import { availableProfiles, defaultProfile, effectiveProfile, normalizeCalc, saveSpiderCalc, loadSpiderCalc, SPIDER_CALC_KIND } from '../src/projects/spiderCalc.ts';
 import { createStore, serializeProject, reviveProject } from '../src/projects/store.js';
 import * as E from '../src/engine/engine.js';
 import { BASE, act, link, build, sd, iso } from './spider-synth.mjs';

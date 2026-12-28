@@ -1,4 +1,4 @@
-import { chart } from './plannerChart.js';
+import { chart } from './plannerChart.ts';
 import { addDays, daysBetween } from '../xlsxGantt.js';
 
 const dark={paper:'#0C2C39',ink:'#F7F9F5',muted:'#B7CED1',line:'#345866',green:'#7DE4C5',rust:'#FFB88F',soft:'#193E4C'};

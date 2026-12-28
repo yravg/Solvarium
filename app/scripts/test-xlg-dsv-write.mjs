@@ -4,7 +4,7 @@
 // Usage: node scripts/test-xlg-dsv-write.mjs
 import { unzipSync, zipSync, strFromU8, strToU8 } from 'fflate';
 import { patchXlsx, bookToXlsx, logRowsOp } from '../src/io/xlsxPatch.js';
-import { readDsvBook } from '../src/io/xlsxDsvBook.js';
+import { readDsvBook } from '../src/io/xlsxDsvBook.ts';
 import { readTemplate, bookHealth } from '../src/analysis/xlg/bookHealth.js';
 import { dayCheck } from '../src/analysis/xlg/dsvLog.js';
 import * as M from '../src/workspace/logic/dsvStore.js';

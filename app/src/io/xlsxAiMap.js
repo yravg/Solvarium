@@ -4,7 +4,7 @@
 import { strFromU8 } from 'fflate';
 import { safeUnzip } from './safeZip.js';
 import { toU8, listSheets, parseSharedStrings, parseSheet, sheetCandidates } from './xlsxGantt.js';
-import { applyTemplate, headerFingerprint, normHeader, BUILTIN_TEMPLATES } from './xlsxTemplates.js';
+import { applyTemplate, headerFingerprint, normHeader, BUILTIN_TEMPLATES } from './xlsxTemplates.ts';
 import { bestEffort } from '../util/safe.js';
 
 const FIELDS = ['id', 'name', 'duration', 'start', 'finish', 'float', 'progress'];

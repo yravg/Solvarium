@@ -1,7 +1,7 @@
 import { strFromU8, strToU8, zipSync } from 'fflate';
 import { safeUnzip } from './safeZip.js';
 import { idxToCol, colToIdx, xml, readGanttWorkbook, listSheets } from './xlsxGantt.js';
-import { parseDefinedNames, patchWorkbookXml, remapNames } from './xlsxNames.js';
+import { parseDefinedNames, patchWorkbookXml, remapNames } from './xlsxNames.ts';
 
 const need = (ok,msg) => { if (!ok) throw new Error(msg); };
 const cellRef = (row,col) => idxToCol(col) + row;
