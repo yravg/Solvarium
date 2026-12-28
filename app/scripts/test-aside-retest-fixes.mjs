@@ -53,7 +53,7 @@ check('N1: TermPopover provides accessible hover/focus popover with Glossary and
 check('N2: UnsavedBanner, ParityBanner, and SugCard separate text from buttons and explain Parity in plain words', () => {
   const ub = readFileSync(resolve(root, 'app/src/workspace/quick/UnsavedBanner.jsx'), 'utf8');
   assert.match(ub, /\.\{' '\}<\/span>/);
-  const sh = readFileSync(resolve(root, 'app/src/views/analysis/Shell.jsx'), 'utf8');
+  const sh = readFileSync(resolve(root, 'app/src/views/analysis/Shell.tsx'), 'utf8');
   assert.match(sh, /whiteSpace:\s*'normal'/);
   assert.match(sh, /overflowWrap:\s*'break-word'/);
   const en = JSON.parse(readFileSync(resolve(root, 'app/src/i18n/en.json'), 'utf8'));

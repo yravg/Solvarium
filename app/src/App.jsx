@@ -44,7 +44,7 @@ import SprjLogin from './views/SprjLogin.jsx';
 import ImportPreview from './views/ImportPreview.jsx';
 import ExportP6Dialog from './views/ExportP6Dialog.jsx';
 import { ProjectsDialogs } from './projects/ProjectsTab.jsx';
-import AnalysisShell from './views/analysis/Shell.jsx';
+import AnalysisShell from './views/analysis/Shell.tsx';
 import { LazyBody } from './workspace/shell/LazyBody.jsx';
 import { ANALYSIS_TABS } from './analysis/context.js';
 import { MAIN_TABS, LAB_TABS } from './workspace/logic/headerNav.js';

@@ -80,7 +80,7 @@ console.log('R= deep link opens the right window docked, never float');
 }
 console.log('A1 no tab opens another project');
 {
-  const shell = readFileSync(new URL('../src/views/analysis/Shell.jsx', import.meta.url), 'utf8');
+  const shell = readFileSync(new URL('../src/views/analysis/Shell.tsx', import.meta.url), 'utf8');
   ok(!/useEffect\([^)]*openDemo\(\)/.test(shell) && !/SEEDED_TABS/.test(shell), 'the analysis shell never opens a project by itself (wave 8 cold-start seed removed)');
 }
 console.log('A6 leaving Risk closes Monte Carlo');

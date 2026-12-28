@@ -1,5 +1,6 @@
 import { Select } from '../../../design/ui/index.jsx';
 import React, { useEffect, useMemo, useRef, useState } from 'react';
+import type { ChangeEvent, CSSProperties, ReactElement, ReactNode } from 'react';
 import { solveCPM, wdBetween } from '../../../engine/engine.js';
 import { demoInputs } from '../../../analysis/timecost/demo.js';
 import { emptyInputs, readTemplate, applyTemplate, priceProject, templateSheets, validateSetup, newCrashOption, patchCrashOption, optionSlope, crashOptionIssues, setupCompleteness, SETUP_SCHEMA, ldRows, setLd, ldRefMissing, ldMissingParts, ldCurves, ldStartOn } from '../../../analysis/timecost/costs.js';
@@ -10,11 +11,39 @@ import { projectKey } from '../forensics/useRevisions.js';
 import { tr } from '../../../i18n/index.js';
 import { validateCrashInputs } from '../../../crash/validate.js';
 
+export interface SetInSetupProps {
+  ctx: Record<string, any>;
+  field: string;
+  label?: string;
+}
+
+interface LdSeriesRow {
+  id: string;
+  values: number[];
+  cap: number | null;
+  capDay: number | null;
+  rate: number;
+}
+
+interface LdChartModel {
+  days: number;
+  combined: number[];
+  series: LdSeriesRow[];
+  rowsLeftOut: string[];
+}
+
+export interface SetupMoneyProps {
+  ctx: Record<string, any>;
+  left?: ReactNode;
+}
+
+const UiSelect = Select as (props: Record<string, any>) => ReactElement;
+
 // Projects · Setup, contract + money half (Setup.dc.html sections B, C, D and the demo banner). F42.
 // Values live in the open version's Projects-store record (costs sidecar when opened outside the store); every save writes audit rows (field, old, new, role, time).
 
 /** "‹set in project setup›" link: opens Projects · Setup with the named field focused. */
-export function SetInSetup({ ctx, field, label }) {
+export function SetInSetup({ ctx, field, label }: SetInSetupProps): ReactElement {
   return (
     <button type="button" className="mono" data-testid="set-in-setup" onClick={() => { ctx.setAn('timecost', { focus: field }); ctx.go('projects', 'setup'); }}
       style={{ border: 0, background: 'none', padding: 0, cursor: 'pointer', color: 'var(--warn-ink)', fontSize: 'inherit', textDecoration: 'underline dotted' }}>
@@ -25,7 +54,7 @@ export function SetInSetup({ ctx, field, label }) {
 
 /** T-37-11 · Land on a setup field: scroll it to the middle, focus it, and highlight it for a few seconds.
  *  Returns the element, or null when this screen has no such field. */
-export function revealField(field, doc = typeof document !== 'undefined' ? document : null, ms = 2500) {
+export function revealField(field: string, doc: Document | null = typeof document !== 'undefined' ? document : null, ms = 2500): HTMLElement | null {
   const el = doc && field ? doc.getElementById('tc-f-' + field) : null;
   if (!el) return null;
   if (el.scrollIntoView) el.scrollIntoView({ block: 'center' });
@@ -36,33 +65,34 @@ export function revealField(field, doc = typeof document !== 'undefined' ? docum
   return el;
 }
 
-const MONEY = [
+const MONEY: Array<[string, string, string]> = [
   ['vesselDayRate', 'Vessel day rate', 'vessel day rate'], ['indirectRateWeek', 'Indirect rate · per week', 'indirect rate'],
   ['weatherAllowance', 'Weather allowance', 'weather allowance'],
 ];
-const numOrNull = (s) => (s === '' || s == null || !isFinite(+s) ? null : +s);
+const numOrNull = (s: string | number | null | undefined): number | null => (s === '' || s == null || !isFinite(+s) ? null : +s);
 const ROW = 'minmax(0, 1fr) 130px 72px';
 const CROW = '50px minmax(0, 1fr) 118px 110px 118px 200px';
 const LROW = '50px minmax(0, 1fr) 92px 84px 150px 150px 62px 52px 84px';
 const LD_COLORS = ['#2F6B4F', '#C08A1E', '#C2410C', '#636363'];
-const kfmt = (v) => (Math.round(v * 10) / 10).toLocaleString('en-GB');
+const kfmt = (v: number): string => (Math.round(v * 10) / 10).toLocaleString('en-GB');
 const OROW = '46px 74px minmax(0, 1fr) 72px 52px 74px 64px 48px minmax(0, 1fr) 22px';
-const SROW ='50px minmax(0, 1fr) 60px 70px 96px 118px';
-const inp = { width: '100%', height: 20, boxSizing: 'border-box', border: '1px solid var(--line)', borderRadius: 4, background: 'var(--card)', color: 'var(--text)', font: '10.5px var(--font-mono)', padding: '0 6px' };
+const SROW = '50px minmax(0, 1fr) 60px 70px 96px 118px';
+const inp: CSSProperties = { width: '100%', height: 20, boxSizing: 'border-box', border: '1px solid var(--line)', borderRadius: 4, background: 'var(--card)', color: 'var(--text)', fontFamily: 'var(--font-mono)', fontSize: 10.5, padding: '0 6px' };
 
 /** Delay against cost: LD money per referenced row and combined, each row capped at its own cap (ldCurves). */
-function LdChart({ c }) {
+function LdChart({ c }: { c: LdChartModel }): ReactElement {
   const X0 = 46, X1 = 444, Y0 = 176, Y1 = 20, max = Math.max(...c.combined) || 1;
-  const x = d => X0 + (X1 - X0) * d / c.days, y = v => Y0 - (Y0 - Y1) * v / max;
-  const pts = vals => vals.map((v, d) => x(d).toFixed(1) + ',' + y(v).toFixed(1)).join(' ');
+  const x = (d: number): number => X0 + (X1 - X0) * d / c.days;
+  const y = (v: number): number => Y0 - (Y0 - Y1) * v / max;
+  const pts = (vals: number[]): string => vals.map((v, d) => x(d).toFixed(1) + ',' + y(v).toFixed(1)).join(' ');
   return (
     <div style={{ padding: '6px 12px 8px 6px' }}>
-      <svg viewBox="0 0 470 208" width="100%" style={{ display: 'block', maxHeight: 260, fontFamily: "var(--font-mono)" }}>
+      <svg viewBox="0 0 470 208" width="100%" style={{ display: 'block', maxHeight: 260, fontFamily: 'var(--font-mono)' }}>
         {[0, 1, 2, 3, 4, 5].map(i => <g key={i}><line x1={X0} y1={y(max * i / 5)} x2={X1} y2={y(max * i / 5)} stroke={i ? 'var(--card-2)' : 'var(--line-2)'} />{i ? <text x="40" y={y(max * i / 5) + 3} fontSize="9" fill="var(--dim)" textAnchor="end">{kfmt(max * i / 5)}</text> : null}</g>)}
         {c.series.map((r, i) => <g key={r.id}>
           <polyline points={pts(r.values)} fill="none" stroke={LD_COLORS[i % LD_COLORS.length]} strokeWidth="1.5" strokeDasharray={r.cap != null ? '5 3' : undefined} />
-          {r.capDay != null && r.capDay <= c.days ? <circle cx={x(r.capDay)} cy={y(r.cap)} r="3.5" fill="var(--panel)" stroke={LD_COLORS[i % LD_COLORS.length]} strokeWidth="1.5" /> : null}
-          <text x={X1} y={y(r.values[c.days]) - 4} fontSize="9" fill={LD_COLORS[i % LD_COLORS.length]} textAnchor="end" data-testid={'tc-ld-chart-label-' + r.id}>{r.capDay != null && r.capDay <= c.days ? tr('timecost.ld_cap_reached', { id: r.id, cap: kfmt(r.cap), day: Math.round(r.capDay * 10) / 10 }) : tr('timecost.ld_cap_not_reached', { id: r.id, rate: kfmt(r.rate), cap: r.cap != null ? kfmt(r.cap) : '—' })}</text>
+          {r.capDay != null && r.capDay <= c.days && r.cap != null ? <circle cx={x(r.capDay)} cy={y(r.cap)} r="3.5" fill="var(--panel)" stroke={LD_COLORS[i % LD_COLORS.length]} strokeWidth="1.5" /> : null}
+          <text x={X1} y={y(r.values[c.days]) - 4} fontSize="9" fill={LD_COLORS[i % LD_COLORS.length]} textAnchor="end" data-testid={'tc-ld-chart-label-' + r.id}>{r.capDay != null && r.capDay <= c.days && r.cap != null ? tr('timecost.ld_cap_reached', { id: r.id, cap: kfmt(r.cap), day: Math.round(r.capDay * 10) / 10 }) : tr('timecost.ld_cap_not_reached', { id: r.id, rate: kfmt(r.rate), cap: r.cap != null ? kfmt(r.cap) : '—' })}</text>
         </g>)}
         <polyline points={pts(c.combined)} fill="none" stroke="var(--ink)" strokeWidth="2.4" />
         {Array.from({ length: Math.floor(c.days / 5) + 1 }, (_, i) => <text key={i} x={x(i * 5)} y="192" fontSize="9" fill="var(--dim)" textAnchor="middle">{i * 5}</text>)}
@@ -78,14 +108,14 @@ function LdChart({ c }) {
 }
 
 // `left` = panel A (time units), stacked over D in the left column; B over C on the right.
-export default function SetupMoney({ ctx, left = null }) {
+export default function SetupMoney({ ctx, left = null }: SetupMoneyProps): ReactElement {
   const base = baseOf(ctx);
   const key = base.projectId + '|' + base.rev;
-  const [draft, setDraft] = useState(() => inputsFor(base));
+  const [draft, setDraft] = useState<Record<string, any>>(() => inputsFor(base));
   const [role, setRole] = useState('Planner');
-  const [note, setNote] = useState(null);
+  const [note, setNote] = useState<string | null>(null);
   const [dirty, setDirty] = useState(false);
-  const [preview, setPreview] = useState(null); // T-37-09: register import waiting for Apply
+  const [preview, setPreview] = useState<Record<string, any> | null>(null); // T-37-09: register import waiting for Apply
   const [newLd, setNewLd] = useState('');
   const loaded = useRef(key);
   useEffect(() => { if (loaded.current !== key) { loaded.current = key; setDraft(inputsFor(base)); setDirty(false); } }, [key]); // eslint-disable-line react-hooks/exhaustive-deps
@@ -94,38 +124,38 @@ export default function SetupMoney({ ctx, left = null }) {
 
   const cpm = useMemo(() => solveCPM(base.project), [base.project]);
   const check = useMemo(() => validateCrashInputs(base.project, draft), [base.project, draft]);
-  const optBad = useMemo(() => crashOptionIssues(draft, base.project), [base.project, draft]);
+  const optBad = useMemo<Record<number, Record<string, boolean>>>(() => crashOptionIssues(draft, base.project) as Record<number, Record<string, boolean>>, [base.project, draft]);
   const [newOptAct, setNewOptAct] = useState('');
-  const bad = useMemo(() => validateSetup(draft), [draft]); // T-37-05: field -> rule broken; Save waits until empty
+  const bad = useMemo<Record<string, string>>(() => validateSetup(draft) as Record<string, string>, [draft]); // T-37-05: field -> rule broken; Save waits until empty
   const done = useMemo(() => setupCompleteness(draft), [draft]);
-  const errRow = (k, label) => (bad[k] ? <div className="tr" data-testid="tc-field-error" style={{ gridTemplateColumns: '1fr', padding: '2px 14px', fontSize: 11, color: 'var(--bad-ink)', borderBottom: 0 }}><span>{tr('timecost.v_' + bad[k], { field: label })}</span></div> : null);
+  const errRow = (k: string, label: string): ReactElement | null => (bad[k] ? <div className="tr" data-testid="tc-field-error" style={{ gridTemplateColumns: '1fr', padding: '2px 14px', fontSize: 11, color: 'var(--bad-ink)', borderBottom: 0 }}><span>{tr('timecost.v_' + bad[k], { field: label })}</span></div> : null);
   const price = useMemo(() => (cpm.ok ? priceProject(base.project, cpm, draft, null) : null), [base.project, cpm, draft]);
-  const edit = (fn) => { setDraft(d => fn(structuredClone(d))); setDirty(true); };
+  const edit = (fn: (d: Record<string, any>) => Record<string, any>): void => { setDraft(d => fn(structuredClone(d))); setDirty(true); };
   const demoVals = draft.demo;
   const cal = useMemo(() => contractCalendar(base.project, base.day0), [base.project, base.day0]);
-  const ld = ldRows(draft), noRef = ldRefMissing(draft), curves = useMemo(() => ldCurves(draft), [draft]);
-  const ldAudit = (draft.audit || []).filter(r => /LD/.test(r.field || r.text || '')).slice(0, 4);
-  const editOpt = (i, patch) => edit(d => { d.crashOptions[i] = patchCrashOption(d.crashOptions[i], patch); d.demo = false; return d; });
-  const editLd = (key, patch) => edit(d => ({ ...setLd(d, key, patch), demo: false }));
-  const tagCell = (v) => <span><span className="cite">{demoVals ? tr('timecost.demo_value') : v == null ? 'empty' : 'entered'}</span></span>;
+  const ld: Array<Record<string, any>> = ldRows(draft), noRef: unknown[] = ldRefMissing(draft), curves = useMemo<LdChartModel | null>(() => ldCurves(draft), [draft]);
+  const ldAudit = ((draft.audit || []) as Array<{ field?: string; text?: string; when?: string; role?: string }>).filter(r => /LD/.test(r.field || r.text || '')).slice(0, 4);
+  const editOpt = (i: number, patch: Record<string, unknown>): void => edit(d => { d.crashOptions[i] = patchCrashOption(d.crashOptions[i], patch); d.demo = false; return d; });
+  const editLd = (ldKey: string, patch: Record<string, unknown>): void => edit(d => ({ ...setLd(d, ldKey, patch), demo: false }));
+  const tagCell = (v: unknown): ReactElement => <span><span className="cite">{demoVals ? tr('timecost.demo_value') : v == null ? 'empty' : 'entered'}</span></span>;
 
-  const getMoney = (f) => (f.startsWith('sec:') ? draft.money.sectional?.[f.slice(4)] : draft.money[f]);
-  const setMoney = (f, s) => edit(d => {
+  const getMoney = (f: string): string | number | null | undefined => (f.startsWith('sec:') ? draft.money.sectional?.[f.slice(4)] : draft.money[f]);
+  const setMoney = (f: string, s: string): void => edit(d => {
     const v = f === 'weatherAllowance' ? (s || null) : numOrNull(s);
     if (f.startsWith('sec:')) d.money.sectional = { ...(d.money.sectional || {}), [f.slice(4)]: v }; else d.money[f] = v;
     d.demo = false; return d;
   });
-  const save = () => {
-    let saved;
-    try { saved = saveSetup(base, draft, { role, note }); } catch (e) { ctx.toast && ctx.toast(e.code === 'library_required' ? tr('timecost.library_required') : e.message); return; }
+  const save = (): void => {
+    let saved: Record<string, any>;
+    try { saved = saveSetup(base, draft, { role, note }); } catch (e) { const err = e as Error & { code?: string }; ctx.toast && ctx.toast(err.code === 'library_required' ? tr('timecost.library_required') : err.message); return; }
     setDraft(saved); setDirty(false); setNote(null);
     ctx.toast && ctx.toast(tr('timecost.setup_saved_audit_rows', { v0: saved.audit.length - (draft.audit || []).length }));
   };
-  const review = () => {
-    try { setDraft(markSetupReviewed(base, role)); } catch (e) { ctx.toast && ctx.toast(e.code === 'library_required' ? tr('timecost.library_required') : e.message); return; }
+  const review = (): void => {
+    try { setDraft(markSetupReviewed(base, role)); } catch (e) { const err = e as Error & { code?: string }; ctx.toast && ctx.toast(err.code === 'library_required' ? tr('timecost.library_required') : err.message); return; }
     ctx.toast && ctx.toast(tr('timecost.marked_reviewed', { by: role }));
   };
-  const onFile = async (e) => {
+  const onFile = async (e: ChangeEvent<HTMLInputElement>): Promise<void> => {
     const f = e.target.files && e.target.files[0]; e.target.value = '';
     if (!f) return;
     try {
@@ -134,22 +164,22 @@ export default function SetupMoney({ ctx, left = null }) {
       setDraft({ ...r.inputs, demo: false }); setDirty(true);
       setNote(tr('timecost.imported_cost_template_rates_spreads', { Rates: n.Rates, Spreads: n.Spreads, LumpSums: n.LumpSums, WBSEstimate: n.WBSEstimate, Crash_Options: n.Crash_Options }));
       ctx.toast && ctx.toast(r.errors.length ? tr('timecost.template_rows_refused', { length: r.errors.length, v1: r.errors[0] }) : tr('timecost.cost_template_read_review_and_save'));
-    } catch (err) { ctx.toast && ctx.toast(tr('timecost.not_a_cost_template', { message: err.message })); }
+    } catch (err) { ctx.toast && ctx.toast(tr('timecost.not_a_cost_template', { message: (err as Error).message })); }
   };
-  const fileRef = useRef(null);
+  const fileRef = useRef<HTMLInputElement | null>(null);
 
   // contract dates + forecast of the main milestone
-  const main = (draft.contract || []).find(c => c.main);
+  const main = ((draft.contract || []) as Array<Record<string, any>>).find(c => c.main);
   const defCal = base.project.calendars[base.project.defaultCal];
-  let foot = null;
+  let foot: ReactElement | null = null;
   if (main && main.act && cpm.ok && cpm.F[main.act] != null) {
-    const F = cpm.F[main.act], ld = dateIdx(base.day0, main.ldDate) + 1;
-    const late = F > ld ? wdBetween(defCal, ld, F) : -wdBetween(defCal, F, ld);
+    const F = cpm.F[main.act], ldIdx = (dateIdx(base.day0, main.ldDate) ?? 0) + 1;
+    const late = F > ldIdx ? wdBetween(defCal, ldIdx, F) : -wdBetween(defCal, F, ldIdx);
     foot = <span>{tr('timecost.deterministic', { rev: base.rev, id: main.id })}{' '}<b className="mono" style={{ fontSize: 11, color: 'var(--text)' }}>{idxDate(base.day0, F, { finish: true })}</b>{' '}{tr('timecost.the_ld_date', { v0: late > 0 ? tr('timecost.wd_past', { late }) : late === 0 ? 'on' : tr('timecost.wd_before', { v0: -late }) })}</span>;
   }
 
-  const pct = draft.crashLimitPct ?? 20;
-  const remaining = base.project.activities.filter(a => a.status !== 'Complete' && a.kind !== 'LOE' && (a.status === 'Active' ? a.remain : a.dur) > 0);
+  const pct: number = draft.crashLimitPct ?? 20;
+  const remaining: Array<Record<string, any>> = base.project.activities.filter((a: Record<string, any>) => a.status !== 'Complete' && a.kind !== 'LOE' && (a.status === 'Active' ? a.remain : a.dur) > 0);
   const cov = price && price.coverage;
 
   return (
@@ -164,8 +194,8 @@ export default function SetupMoney({ ctx, left = null }) {
           : <button className="btn ghost sm" type="button" onClick={() => { setDraft({ ...emptyInputs(), audit: draft.audit }); setDirty(true); setNote(tr('timecost.cleared_all_inputs')); }}>{tr('timecost.clear')}</button>}
         <button className="btn sm" type="button" onClick={() => {
           if (base.demo) { edit(d => { d.contract = demoInputs().contract; return d; }); setNote(tr('timecost.imported_m040_m050_m060_eot_4_wd')); return; }
-          const F = (cpm && cpm.F) || {}, fin = Object.keys(F).reduce((a, k) => (a == null || F[k] > F[a] ? k : a), null);
-          let rows = [];
+          const F = (cpm && cpm.F) || {}, fin = Object.keys(F).reduce<string | null>((a, k) => (a == null || F[k] > F[a] ? k : a), null);
+          let rows: unknown[] = [];
           try { rows = contractRowsFromRegister(loadRegister(projectKey(ctx), ctx.project, ctx.startDate), fin); } catch { /* unreadable register: same as empty */ }
           if (rows.length) setPreview(contractImportPreview(draft.contract, rows));
           else ctx.toast && ctx.toast(tr('timecost.the_contract_register_has_no_rows_yet'));
@@ -174,7 +204,7 @@ export default function SetupMoney({ ctx, left = null }) {
           onClick={() => download('cost-crash-template' + (base.name ? '-' + base.name : '') + '.xlsx', writeXlsx(templateSheets(draft, base.project)), 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet')}>{tr('timecost.download_template')}</button>
         <button className="btn sm" type="button" onClick={() => fileRef.current && fileRef.current.click()} data-testid="tc-import-template">{tr('timecost.cost_template')}</button>
         <input ref={fileRef} type="file" accept=".xlsx" style={{ display: 'none' }} onChange={onFile} />
-        <span className={'tag ' + (done.filled === done.total ? 'ok' : 'warn')} data-testid="tc-completeness" title={done.missing.length ? tr('timecost.setup_missing', { v0: SETUP_SCHEMA.filter(f => done.missing.includes(f.key)).map(f => f.label + ' (' + f.unit + ')').join(', ') }) : undefined}><span className="dot" />{tr('timecost.setup_complete', { filled: done.filled, total: done.total })}</span>
+        <span className={'tag ' + (done.filled === done.total ? 'ok' : 'warn')} data-testid="tc-completeness" title={done.missing.length ? tr('timecost.setup_missing', { v0: (SETUP_SCHEMA as Array<{ key: string; label: string; unit: string }>).filter(f => done.missing.includes(f.key)).map(f => f.label + ' (' + f.unit + ')').join(', ') }) : undefined}><span className="dot" />{tr('timecost.setup_complete', { filled: done.filled, total: done.total })}</span>
         <button className="btn primary sm" type="button" onClick={save} disabled={!dirty || Object.keys(bad).length > 0 || Object.keys(optBad).length > 0} data-testid="tc-save">{tr('timecost.save')}</button>
         {preview && <div data-testid="tc-import-preview" style={{ flexBasis: '100%', display: 'flex', flexDirection: 'column', gap: 4, borderTop: '1px solid var(--line)', paddingTop: 6 }}>
           <div style={{ display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
@@ -183,12 +213,12 @@ export default function SetupMoney({ ctx, left = null }) {
             <div style={{ flexGrow: 1 }} />
             <button className="btn ghost sm" type="button" onClick={() => setPreview(null)} data-testid="tc-import-cancel">{tr('timecost.cancel')}</button>
             <button className="btn primary sm" type="button" data-testid="tc-import-apply" disabled={!preview.counts.new && !preview.counts.changed && !preview.counts.removed} onClick={() => {
-              const rows = preview.rows.filter(r => r.status !== 'removed').map(r => r.row);
+              const rows = (preview.rows as Array<{ status: string; row: Record<string, any> }>).filter(r => r.status !== 'removed').map(r => r.row);
               edit(d => { d.contract = rows; return d; }); setPreview(null);
               setNote(tr('timecost.imported_from_the_contract_register', { v0: rows.map(r => r.id).join(' · ') }));
             }}>{tr('timecost.apply_import')}</button>
           </div>
-          {preview.rows.map(r => <div key={r.status + r.id} className="tr" style={{ gridTemplateColumns: '84px 50px minmax(0, 1fr) minmax(0, 1.4fr)', fontSize: 11 }}>
+          {(preview.rows as Array<{ status: string; id: string; row: Record<string, any>; was: Record<string, any>; fields: string[] }>).map(r => <div key={r.status + r.id} className="tr" style={{ gridTemplateColumns: '84px 50px minmax(0, 1fr) minmax(0, 1.4fr)', fontSize: 11 }}>
             <span><span className="cite" style={{ color: r.status === 'new' ? 'var(--ok-ink)' : r.status === 'changed' ? 'var(--bad-ink)' : r.status === 'removed' ? 'var(--bad)' : 'var(--muted)' }}>{tr('timecost.import_' + r.status)}</span></span>
             <span className="m">{r.id}</span><span title={r.row.name}>{r.row.name}</span>
             <span className="m" style={{ color: 'var(--muted)' }}>{r.status === 'changed' ? r.fields.map(f => f + ': ' + String(r.was[f] ?? 'n/a') + ' > ' + String(r.row[f] ?? 'n/a')).join(' · ') : ''}</span>
@@ -201,15 +231,15 @@ export default function SetupMoney({ ctx, left = null }) {
         <div className="ph"><span className="lbl">{tr('timecost.b_contract_dates')}</span><span className="cap">{tr('timecost.from_the_contract_eot_register_read')}</span><div style={{ flexGrow: 1 }} /><span className="cite">{tr('timecost.register', { rev: base.rev })}</span></div>
         <div className="tr h" style={{ gridTemplateColumns: CROW }}><span>ID</span><span>{tr('timecost.milestone')}</span><span>{tr('timecost.contract_date_2')}</span><span>EoT</span><span>{tr('timecost.ld_date')}</span><span>{tr('timecost.note')}</span></div>
         {(draft.contract || []).length === 0 && <div className="tr" style={{ gridTemplateColumns: '1fr', borderBottom: 0 }}><span className="cap">{tr('timecost.no_contract_dates_import_them_from_the')}</span></div>}
-        {(draft.contract || []).map((c, i, arr) => (
+        {((draft.contract || []) as Array<Record<string, any>>).map((c, i, arr) => (
           <div key={c.id} className="tr" style={{ gridTemplateColumns: CROW, borderBottom: i === arr.length - 1 ? 0 : undefined }}>
             <span className="m">{c.id}</span>
             {c.main ? <b style={{ fontSize: 11.5 }}>{c.name}</b> : <span>{c.name}</span>}
-            <span className="m" style={c.contractDate ? null : { color: 'var(--muted)' }}>{c.contractDate ? isoDate(c.contractDate) + ' 17:00' : 'n/a'}</span>
+            <span className="m" style={c.contractDate ? undefined : { color: 'var(--muted)' }}>{c.contractDate ? isoDate(c.contractDate) + ' 17:00' : 'n/a'}</span>
             {c.timeBarred ? <span><span className="res fail">{tr('timecost.time_barred')}</span></span>
               : <span className="m" style={{ color: c.eotWd ? 'var(--ok-ink)' : 'var(--muted)' }}>{c.eotWd ? tr('timecost.wd_awarded', { eotWd: c.eotWd }) : 'none'}</span>}
             {c.main ? <b className="m" style={{ color: 'var(--bad-ink)' }}>{isoDate(c.ldDate)} 17:00</b>
-              : <span className="m" style={c.ldDate ? null : { color: 'var(--muted)' }}>{c.ldDate ? isoDate(c.ldDate) + ' 17:00' : tr('timecost.no_change')}</span>}
+              : <span className="m" style={c.ldDate ? undefined : { color: 'var(--muted)' }}>{c.ldDate ? isoDate(c.ldDate) + ' 17:00' : tr('timecost.no_change')}</span>}
             <span>{c.note}</span>
           </div>
         ))}
@@ -224,8 +254,8 @@ export default function SetupMoney({ ctx, left = null }) {
         <div className="tr h" style={{ gridTemplateColumns: LROW }}><span>ID</span><span>{tr('timecost.milestone')}</span><span>{tr('timecost.ld_hd_rate')}</span><span>{tr('timecost.ld_hd_cap')}</span><span>{tr('timecost.ld_col_start')}</span><span>{tr('timecost.ld_col_exhibit')}</span><span>{tr('timecost.ld_col_clause')}</span><span>{tr('timecost.ld_col_page')}</span><span>{tr('timecost.ld_col_source')}</span></div>
         {ld.map(r => {
           const bk = r.whole ? 'money.ldRate' : 'sec:' + r.id, fid = r.whole ? 'ldRate' : 'sec:' + r.id, ck = r.whole ? 'money.ldCap' : 'seccap:' + r.id, cid = r.whole ? 'ldCap' : 'seccap:' + r.id, ref = r.ref || {};
-          const isDraft = r.status === 'draft', miss = ldMissingParts(r.ref);
-          const cell = (f) => <input style={isDraft && !(ref[f] || '').trim() ? { ...inp, borderColor: 'var(--bad)' } : inp} aria-label={tr('timecost.ld_col_' + f) + ' ' + r.id} data-testid={'tc-ld-' + f + '-' + r.id} value={ref[f] ?? ''} onChange={e => editLd(r.key, { [f]: e.target.value })} />;
+          const isDraft = r.status === 'draft', miss: string[] = ldMissingParts(r.ref);
+          const cell = (f: string): ReactElement => <input style={isDraft && !(ref[f] || '').trim() ? { ...inp, borderColor: 'var(--bad)' } : inp} aria-label={tr('timecost.ld_col_' + f) + ' ' + r.id} data-testid={'tc-ld-' + f + '-' + r.id} value={ref[f] ?? ''} onChange={e => editLd(r.key, { [f]: e.target.value })} />;
           return (
             <React.Fragment key={r.key}>
               <div className="tr" data-testid={'tc-ld-row-' + r.id} style={{ gridTemplateColumns: LROW, borderBottom: bad[bk] || bad[ck] || isDraft ? 0 : undefined, ...(isDraft ? { background: 'var(--bad-soft)' } : null) }}>
@@ -234,9 +264,9 @@ export default function SetupMoney({ ctx, left = null }) {
                 <span><input id={'tc-f-' + cid} style={bad[ck] ? { ...inp, borderColor: 'var(--bad)' } : inp} type="number" step="0.1" min="0" placeholder={'‹' + tr('timecost.ld_col_cap') + '›'} aria-label={tr('timecost.ld_col_cap') + ' ' + r.id} data-testid={'tc-ld-cap-' + r.id} value={r.cap ?? ''} onChange={e => editLd(r.key, { cap: numOrNull(e.target.value) })} /></span>
                 <span style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
                   <input style={{ ...inp, width: 36 }} type="number" step="1" min="0" placeholder="0" aria-label={tr('timecost.ld_col_start') + ' ' + r.id} data-testid={'tc-ld-start-' + r.id} value={r.start || ''} onChange={e => editLd(r.key, { start: e.target.value })} />
-                  <span className="m" data-testid={'tc-ld-starts-' + r.id} style={r.ldDate ? null : { color: 'var(--muted)' }}>{r.ldDate ? isoDate(ldStartOn(r, cal)) + ' 17:00' : '—'}</span></span>
+                  <span className="m" data-testid={'tc-ld-starts-' + r.id} style={r.ldDate ? undefined : { color: 'var(--muted)' }}>{r.ldDate ? isoDate(ldStartOn(r, cal)) + ' 17:00' : '—'}</span></span>
                 <span>{cell('exhibit')}</span><span>{cell('clause')}</span><span>{cell('page')}</span>
-                <span><span className="cite" data-testid={'tc-ld-source-' + r.id} style={r.source === 'manual' ? { background: 'var(--warn-soft)', borderColor: 'var(--warn-line)', color: 'var(--warn-ink)' } : null}>{r.source === 'demo' ? tr('timecost.demo_value') : r.source === 'manual' ? tr('timecost.ld_manual') : '—'}</span></span>
+                <span><span className="cite" data-testid={'tc-ld-source-' + r.id} style={r.source === 'manual' ? { background: 'var(--warn-soft)', borderColor: 'var(--warn-line)', color: 'var(--warn-ink)' } : undefined}>{r.source === 'demo' ? tr('timecost.demo_value') : r.source === 'manual' ? tr('timecost.ld_manual') : '—'}</span></span>
               </div>
               {errRow(bk, tr('timecost.ld_col_rate') + (r.whole ? '' : ' ' + r.id))}
               {errRow(ck, tr('timecost.ld_col_cap') + (r.whole ? '' : ' ' + r.id))}
@@ -284,16 +314,16 @@ export default function SetupMoney({ ctx, left = null }) {
               </React.Fragment>
             ))}
             <div className="tr" style={{ gridTemplateColumns: ROW }}><span>{tr('timecost.indirect_end_milestone')}</span>
-              <span><Select id="tc-f-indirectEndMilestone" style={inp} aria-label={tr('timecost.indirect_end_milestone')} value={draft.indirectEndMilestone || ''} onChange={e => edit(d => { d.indirectEndMilestone = e.target.value || null; d.demo = false; return d; })}>
+              <span><UiSelect id="tc-f-indirectEndMilestone" style={inp} aria-label={tr('timecost.indirect_end_milestone')} value={draft.indirectEndMilestone || ''} onChange={(e: ChangeEvent<HTMLSelectElement>) => edit(d => { d.indirectEndMilestone = e.target.value || null; d.demo = false; return d; })}>
                 <option value="">{tr('timecost.indirect_end_milestone_2')}</option>
-                {base.project.activities.filter(a => a.dur === 0 || (draft.contract || []).some(c => c.act === a.id)).map(a => <option key={a.id} value={a.id}>{a.id} {a.name}</option>)}
-              </Select></span>{tagCell(draft.indirectEndMilestone)}</div>
+                {(base.project.activities as Array<{ id: string; name: string; dur: number }>).filter(a => a.dur === 0 || (draft.contract || []).some((c: { act?: string }) => c.act === a.id)).map(a => <option key={a.id} value={a.id}>{a.id} {a.name}</option>)}
+              </UiSelect></span>{tagCell(draft.indirectEndMilestone)}</div>
             <div style={{ padding: '9px 14px 4px', display: 'flex', alignItems: 'center', gap: 8 }}><span className="lbl">{tr('timecost.indirect_cost_split')}</span><div style={{ flexGrow: 1 }} />
               <input id="tc-f-tdShare" type="number" min="0" max="100" style={{ ...inp, width: 54 }} value={draft.money.tdShare == null ? '' : Math.round(draft.money.tdShare * 100)} placeholder="%" aria-label={tr('timecost.indirect_cost_split')} onChange={e => edit(d => { const v = numOrNull(e.target.value); d.money.tdShare = v == null ? null : v / 100; d.demo = false; return d; })} />
               <span className="cite">{demoVals ? tr('timecost.demo_value') : 'entered'}</span></div>
             {errRow('money.tdShare', tr('timecost.indirect_cost_split') + ' %')}
             {draft.money.tdShare != null && !bad['money.tdShare'] ? (
-              <div style={{ display: 'flex', height: 18, margin: '0 14px', borderRadius: 4, overflow: 'hidden', fontFamily: "var(--font-mono)", fontSize: 9.5 }}>
+              <div style={{ display: 'flex', height: 18, margin: '0 14px', borderRadius: 4, overflow: 'hidden', fontFamily: 'var(--font-mono)', fontSize: 9.5 }}>
                 <div style={{ width: draft.money.tdShare * 100 + '%', background: 'var(--ink)', color: 'var(--on-ink)', display: 'flex', alignItems: 'center', paddingLeft: 7, whiteSpace: 'nowrap' }}>{tr('timecost.time_dependent', { v0: Math.round(draft.money.tdShare * 100) })}</div>
                 <div style={{ flexGrow: 1, background: 'var(--card-2)', color: 'var(--muted)', display: 'flex', alignItems: 'center', paddingLeft: 7, border: '1px solid var(--line)', whiteSpace: 'nowrap' }}>{tr('timecost.fixed', { v0: 100 - Math.round(draft.money.tdShare * 100) })}</div>
               </div>) : <div className="cap mono" style={{ margin: '0 14px', fontSize: 10.5 }}>{tr('timecost.set_in_project_setup_2')}</div>}
@@ -312,7 +342,7 @@ export default function SetupMoney({ ctx, left = null }) {
                 return (
                   <div key={a.id} className="tr" style={{ gridTemplateColumns: SROW }}>
                     <span className="m">{a.id}</span><span>{a.name}</span><span className="n">{rem}d</span>
-                    <span className="n" style={max ? null : { color: 'var(--muted)' }}>{max ? max + 'd' : 'none'}</span>
+                    <span className="n" style={max ? undefined : { color: 'var(--muted)' }}>{max ? max + 'd' : 'none'}</span>
                     <span><input style={inp} type="number" min="0" step="0.1" aria-label={tr('timecost.normal_cost') + ' ' + a.id} value={nc ?? ''}
                       onChange={e => edit(d => { d.activities = d.activities || {}; d.activities[a.id] = { ...(d.activities[a.id] || {}), normal: numOrNull(e.target.value) }; d.demo = false; return d; })} /></span>
                     <span><input style={inp} type="number" step="0.1" placeholder={max ? tr('timecost.slope_2', { id: a.id }) : tr('timecost.not_crashable')} aria-label={tr('timecost.cost_slope_day') + ' ' + a.id} disabled={!max} value={s ?? ''}
@@ -320,7 +350,7 @@ export default function SetupMoney({ ctx, left = null }) {
                   </div>);
               })}
             </div>
-            {[...check.errors.map(m => [m, 'var(--bad-ink)']), ...check.warnings.map(m => [m, 'var(--warn-ink)'])].map(([m, col], i) => (
+            {[...check.errors.map((m: { msg: string }) => [m, 'var(--bad-ink)'] as const), ...check.warnings.map((m: { msg: string }) => [m, 'var(--warn-ink)'] as const)].map(([m, col], i) => (
               <div key={i} data-testid="tc-crash-check" style={{ padding: '3px 14px', fontSize: 11, color: col }}>{m.msg}</div>))}
             <div style={{ padding: '6px 14px 8px', fontSize: 10.5, color: 'var(--muted)' }}>{tr('timecost.only_remaining_activities_are', { v0: (draft.crashOptions || []).length ? tr('timecost.crash_options_from_the_template', { length: draft.crashOptions.length }) : '' })}</div>
           </div>
@@ -332,18 +362,18 @@ export default function SetupMoney({ ctx, left = null }) {
           <span className="cite">{(draft.crashOptions || []).length}</span></div>
         <div className="tr h" style={{ gridTemplateColumns: OROW, gap: 6 }}><span>{tr('timecost.co_col_id')}</span><span>{tr('timecost.co_col_act')}</span><span>{tr('timecost.co_col_measure')}</span><span>{tr('timecost.co_col_mode')}</span><span>{tr('timecost.co_col_days')}</span><span>{tr('timecost.co_col_cost')}</span><span>{tr('timecost.co_col_group')}</span><span>{tr('timecost.co_col_floor')}</span><span>{tr('timecost.co_col_risk')}</span><span /></div>
         {(draft.crashOptions || []).length === 0 && <div className="tr" style={{ gridTemplateColumns: '1fr', borderBottom: 0 }}><span className="cap" data-testid="tc-co-empty">{tr('timecost.co_empty')}</span></div>}
-        {(draft.crashOptions || []).map((o, i) => {
-          const b = optBad[i] || {}, f = (k) => (b[k] ? { ...inp, borderColor: 'var(--bad-ink)' } : inp), step = o.mode === 'STEP', row = 'tc-co-' + i;
+        {((draft.crashOptions || []) as Array<Record<string, any>>).map((o, i) => {
+          const b = optBad[i] || {}, f = (k: string): CSSProperties => (b[k] ? { ...inp, borderColor: 'var(--bad-ink)' } : inp), step = o.mode === 'STEP', row = 'tc-co-' + i;
           return (
             <React.Fragment key={i}>
               <div className="tr" data-testid={row} style={{ gridTemplateColumns: OROW, gap: 6, borderBottom: Object.keys(b).length ? 0 : undefined }}>
                 <span><input style={f('dup')} aria-label={tr('timecost.co_col_id') + ' ' + (i + 1)} value={o.optionId} onChange={e => editOpt(i, { optionId: e.target.value.trim(), label: o.label === o.optionId ? e.target.value.trim() : o.label })} data-testid={row + '-id'} /></span>
-                <span><Select style={f('act')} aria-label={tr('timecost.co_col_act') + ' ' + o.optionId} value={o.act} onChange={e => editOpt(i, { act: e.target.value })} data-testid={row + '-act'}>
+                <span><UiSelect style={f('act')} aria-label={tr('timecost.co_col_act') + ' ' + o.optionId} value={o.act} onChange={(e: ChangeEvent<HTMLSelectElement>) => editOpt(i, { act: e.target.value })} data-testid={row + '-act'}>
                   {!remaining.some(a => a.id === o.act) && <option value={o.act}>{o.act || '—'}</option>}
-                  {remaining.map(a => <option key={a.id} value={a.id}>{a.id} {a.name}</option>)}</Select></span>
+                  {remaining.map(a => <option key={a.id} value={a.id}>{a.id} {a.name}</option>)}</UiSelect></span>
                 <span><input style={inp} aria-label={tr('timecost.co_col_measure') + ' ' + o.optionId} value={o.measure || ''} onChange={e => editOpt(i, { measure: e.target.value || undefined })} data-testid={row + '-measure'} /></span>
-                <span><Select style={f('mode')} aria-label={tr('timecost.co_col_mode') + ' ' + o.optionId} value={o.mode} onChange={e => editOpt(i, { mode: e.target.value })} data-testid={row + '-mode'}>
-                  <option value="LINEAR">{tr('timecost.co_mode_linear')}</option><option value="STEP">{tr('timecost.co_mode_step')}</option></Select></span>
+                <span><UiSelect style={f('mode')} aria-label={tr('timecost.co_col_mode') + ' ' + o.optionId} value={o.mode} onChange={(e: ChangeEvent<HTMLSelectElement>) => editOpt(i, { mode: e.target.value })} data-testid={row + '-mode'}>
+                  <option value="LINEAR">{tr('timecost.co_mode_linear')}</option><option value="STEP">{tr('timecost.co_mode_step')}</option></UiSelect></span>
                 <span><input style={f('days')} type="number" min="1" step="1" aria-label={tr('timecost.co_col_days') + ' ' + o.optionId} value={o.daysSaved ?? ''} onChange={e => editOpt(i, { daysSaved: numOrNull(e.target.value) })} data-testid={row + '-days'} /></span>
                 <span><input style={f('cost')} type="number" min="0" step="0.1" placeholder={'‹' + tr(step ? 'timecost.co_cost_total' : 'timecost.co_cost_day') + '›'} aria-label={tr('timecost.co_col_cost') + ' ' + o.optionId}
                   value={(step ? o.totalCost : optionSlope(o)) ?? ''} onChange={e => editOpt(i, step ? { totalCost: numOrNull(e.target.value) } : { slope: numOrNull(e.target.value) })} data-testid={row + '-cost'} /></span>
@@ -357,8 +387,8 @@ export default function SetupMoney({ ctx, left = null }) {
             </React.Fragment>);
         })}
         <div style={{ display: 'flex', alignItems: 'center', gap: 8, padding: '6px 14px 8px', borderTop: '1px solid var(--line)' }}>
-          <Select style={{ ...inp, width: 240 }} aria-label={tr('timecost.co_pick')} value={newOptAct} onChange={e => setNewOptAct(e.target.value)} data-testid="tc-co-pick">
-            <option value="">{tr('timecost.co_pick')}</option>{remaining.map(a => <option key={a.id} value={a.id}>{a.id} {a.name}</option>)}</Select>
+          <UiSelect style={{ ...inp, width: 240 }} aria-label={tr('timecost.co_pick')} value={newOptAct} onChange={(e: ChangeEvent<HTMLSelectElement>) => setNewOptAct(e.target.value)} data-testid="tc-co-pick">
+            <option value="">{tr('timecost.co_pick')}</option>{remaining.map(a => <option key={a.id} value={a.id}>{a.id} {a.name}</option>)}</UiSelect>
           <button className="btn sm" type="button" disabled={!newOptAct} data-testid="tc-co-add" onClick={() => edit(d => { d.crashOptions = [...(d.crashOptions || []), newCrashOption(d, newOptAct)]; d.demo = false; return d; })}>{tr('timecost.co_add')}</button>
         </div>
         <div style={{ padding: '0 14px 8px', fontSize: 10.5, color: 'var(--muted)' }}>{tr('timecost.co_note')}</div>
@@ -380,7 +410,7 @@ export default function SetupMoney({ ctx, left = null }) {
         </div>
         <div className="tr h" style={{ gridTemplateColumns: '104px 104px minmax(0, 1fr)' }}><span>{tr('timecost.when')}</span><span>{tr('timecost.role')}</span><span>{tr('timecost.change')}</span></div>
         <div style={{ maxHeight: 150, overflow: 'auto' }}>
-          {(draft.audit || []).map((r, i) => <div key={i} className="tr" style={{ gridTemplateColumns: '104px 104px minmax(0, 1fr)' }}><span className="m">{fmtWhen(r.when)}</span><span>{r.role === 'Contract engineer' ? tr('timecost.contract_eng') : r.role}</span><span title={r.text}>{r.text}</span></div>)}
+          {((draft.audit || []) as Array<{ when?: string; role?: string; text?: string }>).map((r, i) => <div key={i} className="tr" style={{ gridTemplateColumns: '104px 104px minmax(0, 1fr)' }}><span className="m">{fmtWhen(r.when)}</span><span>{r.role === 'Contract engineer' ? tr('timecost.contract_eng') : r.role}</span><span title={r.text}>{r.text}</span></div>)}
         </div>
         <div style={{ padding: '6px 14px 8px', fontSize: 11, color: 'var(--muted)' }}>{dirty ? tr('timecost.unsaved_changes_save_writes_one_audit', { role }) : tr('timecost.every_save_writes_one_audit_line_field')}</div>
       </div>
@@ -388,4 +418,4 @@ export default function SetupMoney({ ctx, left = null }) {
     </div>
   );
 }
-const fmtWhen = (w) => (w ? w.slice(8, 10) + '/' + w.slice(5, 7) + '/' + w.slice(0, 4) + ' ' + w.slice(11, 16) : '—');
+const fmtWhen = (w?: string): string => (w ? w.slice(8, 10) + '/' + w.slice(5, 7) + '/' + w.slice(0, 4) + ' ' + w.slice(11, 16) : '—');

@@ -276,8 +276,8 @@ const here = dirname(fileURLToPath(import.meta.url));
 const tmp = mkdtempSync(join(here, '../node_modules/.an-quality-'));
 const entry = join(tmp, 'entry.jsx');
 const fwd = f => JSON.stringify(join(here, f).split(String.fromCharCode(92)).join('/'));
-writeFileSync(entry, `export { default as Q } from ${fwd('../src/views/analysis/quality/index.js')};
-export { WriteConfirm } from ${fwd('../src/views/analysis/quality/Cleanse.jsx')};
+writeFileSync(entry, `export { default as Q } from ${fwd('../src/views/analysis/quality/index.ts')};
+export { WriteConfirm } from ${fwd('../src/views/analysis/quality/Cleanse.tsx')};
 export { exportState } from ${fwd('../src/views/analysis/quality/Quality.jsx')};
 export { default as DcmaDrill, itemValue } from ${fwd('../src/views/DcmaDrill.jsx')};
 export { default as ImportPanel } from ${fwd('../src/views/ImportPanel.jsx')};
@@ -444,8 +444,8 @@ if (sec('F10 scorecard', 'scorecard')) {
   ok(sc.floatBins.every(b => b.ids.length === b.n) && sc.wbs.every(w => w.ids.length === w.flags) && sc.cards.every(k => k.ids.every(id => sc.acts[id])) && sc.wbs.every(w => w.ids.every(id => sc.acts[id][1] === w.name)), 'T-28-03: every card, WBS row and float bar lists its offending activities by name');
   ok(r.includes('data-testid="scorecard-how-toggle"') && (r.match(/data-testid="wbs-row-/g) || []).length === sc.wbs.length && (r.match(/data-testid="float-bar"/g) || []).length === 7, 'T-28-03: rows and bars clickable, "How is this scored?" toggle shown');
   {
-    const src = readFileSync(new URL('../src/views/analysis/quality/Scorecard.jsx', import.meta.url), 'utf8');
-    ok(/const toGantt = id => \{ if \(ctx\.showInGantt\) ctx\.showInGantt\(\[id\], id\); \}/.test(src) && /data-testid="offending-act"[^\n]*onClick=\{\(\) => toGantt\(id\)\}/.test(src), 'T-28-10: an activity in a scorecard list opens selected in the Gantt tab (back chip returns to the scorecard)');
+    const src = readFileSync(new URL('../src/views/analysis/quality/Scorecard.tsx', import.meta.url), 'utf8');
+    ok(/const toGantt = \(?id(?::\s*string)?\)?(?::\s*void)? => \{ if \(ctx\.showInGantt\) ctx\.showInGantt\(\[id\], id\); \}/.test(src) && /data-testid="offending-act"[^\n]*onClick=\{\(\) => toGantt\(id\)\}/.test(src), 'T-28-10: an activity in a scorecard list opens selected in the Gantt tab (back chip returns to the scorecard)');
   }
 }
   {
@@ -582,7 +582,7 @@ if (sec('F19 cleanse', 'cleanse')) {
     const P = api.loadRecords(nv.id, CLEANSE_KINDS.proposal), L = api.loadRecords(nv.id, CLEANSE_KINDS.log);
     ok(P.length === r.props.length && P.filter(x => x.status === 'accepted').length === 2 && P.filter(x => x.status === 'rejected').length === 1 && P.every(x => x.rule && x.change && x.source.key === src.key), 'T-39-04: every proposal stored with rule, change, status and source fingerprint');
     ok(L.length === ap.log.length && L.every((x, i) => x.id === i + 1 && x.proposal && x.act && x.before && x.after && x.at) && api.loadRecords(pr.cutoffs[0].id, CLEANSE_KINDS.log).length === 0, 'T-39-04: change log stored on the draft version only, source version untouched');
-    const csrc = readFileSync(new URL('../src/views/analysis/quality/Cleanse.jsx', import.meta.url), 'utf8');
+    const csrc = readFileSync(new URL('../src/views/analysis/quality/Cleanse.tsx', import.meta.url), 'utf8');
     ok(csrc.includes('saveCleanseRecords(ctx.store.api, nv.id, cleanseRecords(list, decisions, applied,'), 'T-39-04: Write revision stores the records on the new version');
   }
   ok(all.log.length === r.props.length && all.log.every(l => l.pid && l.before && l.after), 'change log: one line per applied proposal');

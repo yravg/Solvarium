@@ -1,25 +1,80 @@
-import React from 'react';
+import type { ReactElement } from 'react';
 import { RiskStyle, RunBar, RunStamp, riskState, currentResult, pctS, fmtFinish } from './common.jsx';
 import { PathsPanel, pathThresholds } from './Results.jsx';
 import { nearCritical, mergeBias, heuristic, wdAt, ciColor, CI_GRADIENT, NEAR_CRITICAL_TOP } from '../../../analysis/risk/sensitivity.js';
 import { tr } from '../../../i18n/index.js';
 
+interface RiskActivity {
+  id: string;
+  name: string;
+  status?: string;
+  kind?: string;
+}
+
+interface PathThresholds {
+  nc: number;
+  hidden: number;
+  gap: number;
+  q: string;
+}
+
+interface HeuristicRow {
+  wbs: string;
+  minTF: number;
+  share: number;
+  score: number;
+}
+
+interface NearCriticalRow {
+  id: string;
+  name?: string;
+  tf: number;
+  ci: number;
+}
+
+interface MergeBiasRow {
+  id: string;
+  name?: string;
+  det: number;
+  p80: number;
+  gap: number;
+}
+
+interface RiskPathsResult {
+  det: { ES: Record<string, number>; EF: Record<string, number> };
+  crit: Record<string, number>;
+  projSdWd: number;
+  paths: unknown[];
+  rc?: boolean;
+  finish: number[][];
+  iterations: number;
+}
+
+interface RiskPathsCtx {
+  project?: { activities: RiskActivity[] } | null;
+  cpm?: Record<string, unknown> | null;
+  isDemo?: boolean;
+  startDate: string;
+  setAn: (area: string, patch: Record<string, unknown>) => void;
+  [key: string]: unknown;
+}
+
 // Risk · probabilistic critical paths (F28): criticality Gantt, near-critical list, merge bias,
 // optional resource-constrained run. Before a run only the WBS "criticality heuristic" is shown.
 
-function Gantt({ ctx, res }) {
+function Gantt({ ctx, res }: { ctx: RiskPathsCtx; res: RiskPathsResult | null }): ReactElement | null {
   const P = ctx.project;
   if (!P || !res) return null;
   const acts = P.activities.filter(a => a.status !== 'Complete' && a.kind !== 'LOE' && res.det.ES[a.id] != null)
     .sort((a, b) => res.det.ES[a.id] - res.det.ES[b.id] || a.id.localeCompare(b.id));
   const lo = Math.min(...acts.map(a => res.det.ES[a.id])), hi = Math.max(...acts.map(a => res.det.EF[a.id])) + 1;
-  const W = 1340, X = t => 150 + (t - lo) / Math.max(1, hi - lo) * (W - 200), rh = 14;
+  const W = 1340, X = (t: number): number => 150 + (t - lo) / Math.max(1, hi - lo) * (W - 200), rh = 14;
   return (
     <div className="panel" style={{ display: 'flex', flexDirection: 'column', minHeight: 0, overflow: 'hidden' }} data-testid="risk-ci-gantt">
       <div className="hd"><span className="lbl">{tr('risk.criticality_gantt')}</span><span className="cap">{tr('risk.deterministic_bars_coloured_by')}</span><div style={{ flexGrow: 1 }} />
         <span className="mono" data-testid="risk-ci-legend" style={{ fontSize: 11, display: 'inline-flex', alignItems: 'center', gap: 4 }}>0%<i style={{ width: 70, height: 8, borderRadius: 2, background: CI_GRADIENT, display: 'inline-block' }} />100%</span></div>
       <div style={{ overflow: 'auto', padding: '4px 10px 8px 10px' }}>
-        <svg viewBox={`0 0 ${W} ${acts.length * rh + 6}`} width="100%" style={{ display: 'block', fontFamily: "var(--font-mono)" }}>
+        <svg viewBox={`0 0 ${W} ${acts.length * rh + 6}`} width="100%" style={{ display: 'block', fontFamily: 'var(--font-mono)' }}>
           {acts.map((a, i) => {
             const ci = res.crit[a.id] || 0, y = 3 + i * rh, ms = res.det.EF[a.id] === res.det.ES[a.id];
             return <g key={a.id}><title>{`${a.id} ${a.name} · CI ${pctS(ci)}`}</title>
@@ -35,9 +90,9 @@ function Gantt({ ctx, res }) {
 }
 
 // Threshold and filter controls for the near-critical, driving-path and merge-bias tables.
-function Thresholds({ ctx, thr }) {
-  const set = patch => ctx.setAn('risk', { thr: { ...thr, ...patch } });
-  const num = (k, label, unit, max) => <label className="mono" style={{ display: 'inline-flex', alignItems: 'center', gap: 4 }}>{label}
+function Thresholds({ ctx, thr }: { ctx: RiskPathsCtx; thr: PathThresholds }): ReactElement {
+  const set = (patch: Partial<PathThresholds>): void => ctx.setAn('risk', { thr: { ...thr, ...patch } });
+  const num = (k: 'nc' | 'hidden' | 'gap', label: string, unit: string, max: number): ReactElement => <label className="mono" style={{ display: 'inline-flex', alignItems: 'center', gap: 4 }}>{label}
     <input className="cell mono" style={{ width: 40 }} type="number" min="0" max={max} aria-label={label} value={thr[k]} onChange={e => set({ [k]: Math.min(max, Math.max(0, +e.target.value || 0)) })} />{unit}</label>;
   return (
     <div className="panel" style={{ display: 'flex', gap: 10, alignItems: 'center', flexWrap: 'wrap', padding: '8px 14px', fontSize: 11 }} data-testid="risk-thresholds">
@@ -48,9 +103,9 @@ function Thresholds({ ctx, thr }) {
   );
 }
 
-function Side({ ctx, st, res }) {
+function Side({ ctx, res }: { ctx: RiskPathsCtx; st: Record<string, unknown>; res: RiskPathsResult | null }): ReactElement {
   if (!res) {
-    const h = heuristic(ctx.project, ctx.cpm);
+    const h = heuristic(ctx.project, ctx.cpm) as HeuristicRow[];
     return (
       <div className="panel" style={{ display: 'flex', flexDirection: 'column', minHeight: 0, overflow: 'hidden' }} data-testid="risk-heuristic">
         <div className="hd"><span className="lbl">{tr('risk.criticality_heuristic')}</span><span className="cap">{tr('risk.per_wbs_chain_before_a_run')}</span><div style={{ flexGrow: 1 }} /><span className="tag warn sm">{tr('risk.heuristic_not_an_index')}</span></div>
@@ -62,8 +117,11 @@ function Side({ ctx, st, res }) {
       </div>
     );
   }
-  const thr = pathThresholds(ctx), q = thr.q.trim().toLowerCase(), hit = m => !q || (m.id + ' ' + (m.name || '')).toLowerCase().includes(q);
-  const nc = nearCritical(res, Infinity, thr.nc / 100).filter(hit).slice(0, NEAR_CRITICAL_TOP), mb = mergeBias(res, Infinity, thr.gap).filter(hit).slice(0, 6);
+  const thr = pathThresholds(ctx) as PathThresholds;
+  const q = thr.q.trim().toLowerCase();
+  const hit = (m: { id: string; name?: string }): boolean => !q || (m.id + ' ' + (m.name || '')).toLowerCase().includes(q);
+  const nc = (nearCritical(res, Infinity, thr.nc / 100) as NearCriticalRow[]).filter(hit).slice(0, NEAR_CRITICAL_TOP);
+  const mb = (mergeBias(res, Infinity, thr.gap) as MergeBiasRow[]).filter(hit).slice(0, 6);
   return (
     <div style={{ display: 'flex', flexDirection: 'column', gap: 10, minHeight: 0 }}>
       <Thresholds ctx={ctx} thr={thr} />
@@ -85,8 +143,9 @@ function Side({ ctx, st, res }) {
   );
 }
 
-export default function Paths({ ctx }) {
-  const st = riskState(ctx), res = currentResult(ctx, st);
+export default function Paths({ ctx }: { ctx: RiskPathsCtx }): ReactElement {
+  const st = riskState(ctx);
+  const res = currentResult(ctx, st) as RiskPathsResult | null;
   const rcToggle = <label className="mono" style={{ fontSize: 11, color: 'var(--text-2)', display: 'inline-flex', alignItems: 'center', gap: 5 }} title={tr('risk.each_iteration_places_work_with_airl')}>
     <input type="checkbox" checked={st.rc} onChange={e => ctx.setAn('risk', { rc: e.target.checked })} />{tr('risk.resource_constrained')}</label>;
   return (

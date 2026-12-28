@@ -8,7 +8,7 @@ import { ldDays, ldSummary, ldHistogram, LD_BINS, weatherSummary, parseHindcast,
 import { baseOf, records, inputsFor, saveSetup, crashContract } from '../../../analysis/timecost/model.js';
 import { appStore } from '../../../projects/appStore.ts';
 import { spreadDaysByRevision } from '../../../analysis/forensics/spread.ts';
-import { useCrash } from '../timecost/useCrash.js';
+import { useCrash } from '../timecost/useCrash.ts';
 import { loadAccelPlans } from '../../../analysis/timecost/accel.ts';
 import { DEMO_LD, DEMO_STANDBY, DEMO_WEATHER, DEMO_RUN, DEMO_ACCEL } from '../../../analysis/risk/demo.ts';
 import { tr } from '../../../i18n/index.js';

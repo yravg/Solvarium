@@ -1,9 +1,30 @@
-import React, { useMemo, useState } from 'react';
+import { useMemo, useState } from 'react';
+import type { ChangeEvent, ReactElement } from 'react';
 import { curveFor, defaultBasis, BASES, tick, PERIOD, loadPlayPrefs, savePlayPrefs } from '../../../analysis/timecost/playback.ts';
+import type { PlaySpeed, SCurveBasis } from '../../../analysis/timecost/playback.ts';
 import { idxDate, k } from '../../../analysis/timecost/model.js';
-import { usePlaySource } from './usePlaySource.js';
+import { usePlaySource } from './usePlaySource.ts';
+import type { CrashHookResult } from './useCrash.ts';
 import { tr } from '../../../i18n/index.js';
 import { Select } from '../../../design/ui';
+
+export interface PlaybackNet {
+  proj: { dataDate?: number; activities?: unknown[] };
+  t0: number;
+  t1: number;
+  PX: number;
+}
+
+export interface PlaybackProps {
+  ctx: Record<string, any>;
+  C: CrashHookResult;
+  net: PlaybackNet;
+}
+
+interface CurveRow {
+  t: number;
+  v: number | null;
+}
 
 // Time-lapse playback + S-curve strip (F23). The playback day lives in ctx.an.timecost.playT, which the
 // network above reads for its date line and bar fill, so the strip's cursor and that line always match.
@@ -14,48 +35,48 @@ import { Select } from '../../../design/ui';
 // schedule moved onto this grid. The demo keeps the normal-duration run as its baseline; no saved version →
 // the plan alone with a plain note, never an empty or invented curve. Playing the baseline itself greys the crash state instead.
 // ponytail: cost per activity is the normal-duration price spread over the crashed span; add crash cost per day when asked.
-const RED = '#C2410C', INK = '#171717', MUTED = '#6B6B6B';
-const SPEEDS = [[1, 900], [2, 450], [4, 220]];
+const RED = '#C2410C', INK = '#171717';
+const SPEEDS: Array<[PlaySpeed, number]> = [[1, 900], [2, 450], [4, 220]];
 
-export const playDay = (ctx, net) => {
+export const playDay = (ctx: Record<string, any>, net: { t0: number; t1: number }): number | null => {
   const t = ctx.an.timecost && ctx.an.timecost.playT;
   return t == null ? null : Math.max(net.t0, Math.min(net.t1, t));
 };
 
-const reducedMotion = () => { try { return !!(globalThis.matchMedia && globalThis.matchMedia('(prefers-reduced-motion: reduce)').matches); } catch { return false; } };
+const reducedMotion = (): boolean => { try { return !!(globalThis.matchMedia && globalThis.matchMedia('(prefers-reduced-motion: reduce)').matches); } catch { return false; } };
 
 // The clock itself runs in App (playClock) so playback keeps going, and the main Gantt follows it, on other tabs.
-export default function Playback({ ctx, C, net }) {
+export default function Playback({ ctx, C, net }: PlaybackProps): ReactElement {
   const tc = ctx.an.timecost || {};
-  const reduced = tc.reducedMotion ?? reducedMotion();
-  const playing = !!tc.playing && !reduced, speed = tc.playSpeed || loadPlayPrefs().speed;
-  const DD = net.proj.dataDate | 0, { t0, t1 } = net;
+  const reduced: boolean = tc.reducedMotion ?? reducedMotion();
+  const playing = !!tc.playing && !reduced, speed: number = tc.playSpeed || loadPlayPrefs().speed;
+  const DD = (net.proj.dataDate ?? 0) | 0, { t0, t1 } = net;
   const t = playDay(ctx, net) ?? DD;
-  const [pick, setMode] = useState(null);
-  const set = (v) => ctx.setAn('timecost', { playT: v });
-  const setPlaying = (on) => ctx.setAn('timecost', { playing: on, playEnd: t1, playMs: SPEEDS.find(s => s[0] === speed)[1], playDay0: C.mo.day0 });
-  const setSpeed = (s) => { savePlayPrefs({ speed: s }); ctx.setAn('timecost', { playSpeed: s, playMs: SPEEDS.find(x => x[0] === s)[1] }); };
+  const [pick, setMode] = useState<SCurveBasis | null>(null);
+  const set = (v: number): void => ctx.setAn('timecost', { playT: v });
+  const setPlaying = (on: boolean): void => ctx.setAn('timecost', { playing: on, playEnd: t1, playMs: SPEEDS.find(s => s[0] === speed)![1], playDay0: C.mo.day0 });
+  const setSpeed = (s: PlaySpeed): void => { savePlayPrefs({ speed: s }); ctx.setAn('timecost', { playSpeed: s, playMs: SPEEDS.find(x => x[0] === s)![1] }); };
 
-  const PS = usePlaySource(ctx, C.mo, { cur: { project: C.cur.m.p, res: C.cur.m.res, label: tr('timecost.src_crash', { step: C.cur.log.length - 1 }) }, hist0: C.hist[0] });
+  const PS = usePlaySource(ctx, C.mo, { cur: { project: C.cur.m.p, res: C.cur.m.res, label: tr('timecost.src_crash', { step: C.cur.log.length - 1 }) }, hist0: C.hist[0] as any });
   const src = PS.src, ref = PS.ref;
   const per = C.mo.price ? C.mo.price.per : null;
   // cost first when anything is priced, else labour-hours, else the activity count, until the viewer picks one
-  const mode = pick || defaultBasis(per, src ? src.project : C.cur.m.p);
+  const mode: SCurveBasis = pick || defaultBasis(per, src ? src.project : C.cur.m.p);
   const empty = !net.proj.activities || !net.proj.activities.length;
-  const cur = useMemo(() => (empty || !src ? [] : curveFor(mode, src.project, src.res, per, t0, t1)), [src, per, t0, t1, mode, empty]);
-  const base = useMemo(() => {
+  const cur = useMemo<CurveRow[]>(() => (empty || !src ? [] : curveFor(mode, src.project, src.res, per, t0, t1)), [src, per, t0, t1, mode, empty]);
+  const base = useMemo<CurveRow[] | null>(() => {
     if (empty || !ref) return null;
     try { return curveFor(mode, ref.project, ref.res, per, t0, t1); } catch { return null; }
   }, [ref, per, t0, t1, mode, empty]);
-  const has = cur[0] && cur[0].v != null;
+  const has = !!(cur[0] && cur[0].v != null);
   const hasBase = !!(has && base && base[0] && base[0].v != null);
   const W = Math.round((t1 - t0 + 2) * net.PX + 40), H = 92, TOP = 8, BOT = 18;
-  const x = (d) => 20 + (d - t0) * net.PX;
-  const vmax = Math.max(1, ...cur.map(r => r.v || 0), ...(hasBase ? base.map(r => r.v || 0) : []));
-  const y = (v) => H - BOT - (v / vmax) * (H - BOT - TOP);
-  const line = (rows) => rows.map((r, i) => (i ? 'L' : 'M') + x(r.t).toFixed(1) + ',' + y(r.v).toFixed(1)).join(' ');
-  const at = (rows) => { const r = rows && rows.find(q => q.t === t); return r ? r.v : null; };
-  const fmtV = v => (v == null ? '—' : mode === 'hours' ? Math.round(v).toLocaleString('en-GB') + ' h' : mode === 'count' ? String(Math.round(v)) : k(v));
+  const x = (d: number): number => 20 + (d - t0) * net.PX;
+  const vmax = Math.max(1, ...cur.map(r => r.v || 0), ...(hasBase && base ? base.map(r => r.v || 0) : []));
+  const y = (v: number): number => H - BOT - (v / vmax) * (H - BOT - TOP);
+  const line = (rows: CurveRow[]): string => rows.map((r, i) => (i ? 'L' : 'M') + x(r.t).toFixed(1) + ',' + y(r.v ?? 0).toFixed(1)).join(' ');
+  const at = (rows: CurveRow[] | null): number | null => { const r = rows && rows.find(q => q.t === t); return r ? r.v : null; };
+  const fmtV = (v: number | null): string => (v == null ? '—' : mode === 'hours' ? Math.round(v).toLocaleString('en-GB') + ' h' : mode === 'count' ? String(Math.round(v)) : k(v));
   const date = idxDate(C.mo.day0, t, { time: false });
   const baseLabel = ref ? (PS.refIsBaseline ? ref.label : tr('timecost.ref_crash')) : '';
 
@@ -81,14 +102,14 @@ export default function Playback({ ctx, C, net }) {
         <span style={{ color: playing ? 'var(--bad-ink)' : 'var(--text)' }} data-testid="tc-play-date">{date}</span>
         <span className="cap" data-testid={reduced ? 'tc-play-reduced' : undefined}>{reduced ? tr('timecost.play_reduced_motion') : tr('timecost.one_week_per_tick')}</span>
         <div className="seg" data-testid="tc-curve-mode">{BASES.map(m => <button key={m} type="button" className={'pill' + (mode === m ? ' on' : '')} onClick={() => setMode(m)}>{tr('timecost.curve_' + m)}</button>)}</div>
-        <Select aria-label={tr('timecost.play_source')} title={tr('timecost.play_source_title')} data-testid="tc-play-source" value={PS.sel} onChange={e => PS.set(e.target.value)} options={PS.options.map(o => ({ value: o.key, label: o.label }))} />
+        <Select aria-label={tr('timecost.play_source')} title={tr('timecost.play_source_title')} data-testid="tc-play-source" value={PS.sel} onChange={(e: ChangeEvent<HTMLSelectElement>) => PS.set(e.target.value)} options={PS.options.map(o => ({ value: o.key, label: o.label }))} />
         <span className="tc-sp" />
         <span className="tc-note" data-testid="tc-play-values">{has ? (hasBase ? tr('timecost.planned_baseline_of', { v0: fmtV(at(cur)), v1: fmtV(at(base)), v2: fmtV(cur[cur.length - 1].v) }) + ' · Δ ' + fmtV((at(cur) ?? 0) - (at(base) ?? 0)) : tr('timecost.planned_of', { v0: fmtV(at(cur)), v1: fmtV(cur[cur.length - 1].v) })) : ''}</span>
       </div>
       {note ? <div className="cap" style={{ padding: '4px 12px' }} data-testid="tc-play-note">{note}</div> : null}
       {has ? <div style={{ overflowX: 'auto', padding: '0 8px 6px' }}>
-        <svg width={W} height={H} style={{ display: 'block', fontFamily: "var(--font-mono)" }} data-testid="tc-scurve">
-          {hasBase && <path d={line(base)} fill="none" stroke="var(--line-2)" strokeWidth="1.5" data-curve="baseline" />}
+        <svg width={W} height={H} style={{ display: 'block', fontFamily: 'var(--font-mono)' }} data-testid="tc-scurve">
+          {hasBase && base && <path d={line(base)} fill="none" stroke="var(--line-2)" strokeWidth="1.5" data-curve="baseline" />}
           <path d={line(cur)} fill="none" stroke={INK} strokeWidth="2" data-curve="planned" />
           <line x1={x(DD)} y1={TOP} x2={x(DD)} y2={H - BOT} stroke={RED} strokeDasharray="3 3" />
           <line x1={x(t)} y1={TOP - 4} x2={x(t)} y2={H - BOT} stroke={RED} strokeWidth="1.5" data-cursor={t} />

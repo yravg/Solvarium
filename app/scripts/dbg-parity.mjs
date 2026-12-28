@@ -520,7 +520,7 @@ console.log('parity stamp on exports (F01/F02)');
   ok(/parity not checked$/.test(stampLine()), 'a rejected file reads as not checked');
   const src = (f) => readFileSync(new URL(f, import.meta.url), 'utf8');
   ok(['../src/analysis/forensics/xlsx.js', '../src/analysis/quality/xlsx.js', '../src/views/analysis/risk/common.jsx'].every(f => /downloadFile\(name, \w+, \w+\)/.test(src(f))) && /stamp \? stamped\(name, data\)/.test(src('../src/util/download.js')), 'every analysis download helper stamps its text (through util/download.js)');
-  ok(/setExportStamp\(ctx\.meta, ctx\.parity\)/.test(src('../src/views/analysis/Shell.jsx')), 'the analysis shell publishes the open revision to the stamp');
+  ok(/setExportStamp\(ctx\.meta, ctx\.parity\)/.test(src('../src/views/analysis/Shell.tsx')), 'the analysis shell publishes the open revision to the stamp');
 }
 
 console.log('P6 fixtures (' + (existsSync(P6_DIR) ? 'AIRL_P6_DIR' : 'AIRL_P6_DIR missing, skipped') + ')');

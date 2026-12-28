@@ -41,7 +41,7 @@ console.log('WBS bands (T-43-02)');
   const inside = (id, b) => lane[id] >= b.lane0 && lane[id] < b.lane0 + b.lanes;
   ok(g.bands.length === 2 && inside('A', b1) && inside('C', b1) && inside('B', b2) && inside('D', b2) && b2.lane0 === b1.lane0 + b1.lanes, 'each WBS code owns a contiguous block of lanes, in start order');
   ok(aon(p, r).bands.length === 0 && g.links.length === aon(p, r).links.length, 'bands off: no bands, same links');
-  const src = (await import('fs')).readFileSync(new URL('../src/views/analysis/timecost/Network.jsx', import.meta.url), 'utf8');
+  const src = (await import('fs')).readFileSync(new URL('../src/views/analysis/timecost/Network.tsx', import.meta.url), 'utf8');
   ok(/data-testid="tc-wbs-bands"/.test(src) && /data-testid="tc-date-scale"/.test(src) && /data-testid="tc-net-wbs"/.test(src), 'Network tab draws WBS bands, a date scale strip and a WBS toggle');
 }
 
@@ -54,7 +54,7 @@ console.log('zoom, Fit, search and Trace (T-43-04)');
   ok(findAct(p.activities, 'b').id === 'B' && findAct(p.activities, 'slab').id === 'C' && findAct(p.activities, 'zzz') === null && findAct(p.activities, ' ') === null, 'search: exact ID, then ID or name text; no hit gives null');
   ok(zoomStep(1, 1) === 1.25 && zoomStep(1, -1) === 0.8 && zoomStep(4, 1) === 4 && zoomStep(0.25, -1) === 0.25, 'zoom steps stay between 25% and 400%');
   ok(fitZoom(1040, 100, 20) === 0.5 && fitZoom(100000, 10, 20) === 4, 'Fit shows the whole span in the box width');
-  const src = (await import('fs')).readFileSync(new URL('../src/views/analysis/timecost/Network.jsx', import.meta.url), 'utf8');
+  const src = (await import('fs')).readFileSync(new URL('../src/views/analysis/timecost/Network.tsx', import.meta.url), 'utf8');
   ok(['tc-net-search', 'tc-zoom-in', 'tc-zoom-out', 'tc-zoom-fit', 'tc-net-trace'].every(id => src.includes('data-testid="' + id + '"')) && /netZoom/.test(src), 'Network toolbar has search, zoom −/+, Fit and Trace; zoom kept in the shared view state');
 }
 
@@ -71,7 +71,7 @@ console.log('windowed rendering and critical-only (T-43-10)');
   const bp = mk(big), br = solve(bp), g = aon(bp, br, null, 2), LANE = 44, PX = 12;
   const drawn = g.nodes.filter(n => boxInView(20 + n.x0 * PX, 20 + n.x1 * PX, 28 + n.lane * LANE, 28 + n.lane * LANE + 20, { l: 0, t: 0, w: 1400, h: 700 })).length;
   ok(g.nodes.length > WINDOW_AT && drawn < g.nodes.length / 4, 'a 2,000-activity drawing draws ' + drawn + ' nodes in a 1400×700 window');
-  const src = (await import('fs')).readFileSync(new URL('../src/views/analysis/timecost/Network.jsx', import.meta.url), 'utf8');
+  const src = (await import('fs')).readFileSync(new URL('../src/views/analysis/timecost/Network.tsx', import.meta.url), 'utf8');
   ok(/data-testid="tc-net-crit"/.test(src) && /onScroll=\{readView\}/.test(src) && /flushSync\(\(\) => setFull\(true\)\)/.test(src), 'Network tab: critical-only toggle, scroll-driven window, export draws everything');
 }
 

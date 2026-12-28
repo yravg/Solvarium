@@ -12,7 +12,7 @@ import { tr, addStrings } from '../../../i18n/index.js';
 import RISK_UI from '../../../i18n/ws/riskui.json' with { type: 'json' };
 import { baseOf, records } from '../../../analysis/timecost/model.js';
 import { checkMatrix } from '../../../analysis/risk/correlate.ts';
-import { SetInSetup } from '../timecost/SetupMoney.jsx';
+import { SetInSetup } from '../timecost/SetupMoney.tsx';
 import { downloadFile } from '../../../util/download.js';
 import { inputsKey, riskState, buildCfg, wxReadStore, scheduleSig, saveInputs } from '../../../analysis/risk/runState.js';
 import { siblingNames, loadSiblingInputs } from '../../../analysis/risk/scenarioSiblings.ts';
