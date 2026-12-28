@@ -9,8 +9,8 @@
 import { draftIntent } from '../analysis/drafts/drafts.js';
 import { sourceLine } from './answers.js';
 import { dmy } from '../analysis/forensics/rev.js';
-import { MEASURES, ruleText } from '../analysis/reports/controlKpis.js';
-import { parseCreditRule } from '../analysis/progress/credit.js';
+import { MEASURES, ruleText } from '../analysis/reports/controlKpis.ts';
+import { parseCreditRule } from '../analysis/progress/credit.ts';
 import { progressPct } from '../analysis/gantt/progress.js';
 import { disciplineOf } from './progressChat.js';
 

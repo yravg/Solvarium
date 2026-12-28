@@ -10,7 +10,7 @@ import { fileURLToPath, pathToFileURL } from 'node:url';
 import * as E from '../src/engine/engine.js';
 import { xerToProject, projectToXER, parseXER } from '../src/io/xer.js';
 import { mkXer, DAY24 } from './wp2-fixtures.mjs';
-import { p6Of, p6DatesOn, hasP6Dates, fmtP6, p6Delta, p6Day, p6ProjectFinish, p6View } from '../src/analysis/p6dates/p6dates.js';
+import { p6Of, p6DatesOn, hasP6Dates, fmtP6, p6Delta, p6Day, p6ProjectFinish, p6View } from '../src/analysis/p6dates/p6dates.ts';
 import { normalizeSettings } from '../src/analysis/gantt/settings.js';
 import { tr, setLocale, loadTable } from '../src/i18n/index.js';
 await loadTable('id'); // the Indonesian table loads on demand (bundle plan step 2)

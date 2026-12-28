@@ -6,8 +6,8 @@ import { Table, Th, EmptyState, Section, StatusPill } from '../../design/ui/inde
 import * as S from '../logic/skillGroups.js';
 import * as store from '../../views/chat/skillStore.js';
 import { useSkillStore, exportOwn } from '../../views/chat/SkillMenu.jsx';
-import { copyTextWithFallback, fetchJsonSafe, PLAYBOOKS_DIR } from './f215Model.js';
-import { FALLBACK_PLAYBOOKS } from './f217Model.js';
+import { copyTextWithFallback, fetchJsonSafe, PLAYBOOKS_DIR } from './f215Model.ts';
+import { FALLBACK_PLAYBOOKS } from './f217Model.ts';
 addStrings(strings);
 addStrings(f217Strings);
 

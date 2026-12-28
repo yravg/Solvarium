@@ -1,5 +1,5 @@
 import { riskState } from '../risk/runState.js';
-import { projectRevisions } from '../forensics/revisions.js';
+import { projectRevisions } from '../forensics/revisions.ts';
 
 export function printSources(source){
   const {app,...data}=source;

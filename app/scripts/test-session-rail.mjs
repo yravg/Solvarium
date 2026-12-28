@@ -6,7 +6,7 @@ import { fileURLToPath } from 'node:url';
 import * as R from '../src/workspace/logic/sessionRail.js';
 import { createSessions, mergeSessionLists, mergeSessionText } from '../src/agent/sessions.js';
 import { openRemoteStorage } from '../src/projects/remoteStorage.js';
-import { createJobs } from '../src/workspace/shell/jobStore.js';
+import { createJobs } from '../src/workspace/shell/jobStore.ts';
 import { runningJobs } from '../src/workspace/logic/activity.js';
 import { buildGrounding, chatHistory } from '../src/agent/models.js';
 import rail from '../src/i18n/ws/rail.json' with { type: 'json' };

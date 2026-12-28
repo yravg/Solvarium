@@ -81,7 +81,7 @@ const fwd = (p) => JSON.stringify(join(here, p).split(String.fromCharCode(92)).j
 writeFileSync(join(tmp, 'entry.jsx'), `export { REGISTRY, loadAllAreas, default as Shell } from ${fwd('../src/views/analysis/Shell.jsx')};
 export { setLocale, getLocale, loadTable, loadError, TABLES, LOADERS, isDraft, isFallback, tr, isRtl, translationCoverage as liveCoverage } from ${fwd('../src/i18n/index.js')};
 export { default as Coverage } from ${fwd('../src/views/TranslationCoverage.jsx')};
-export { LangPick, LangSettings } from ${fwd('../src/views/LangPick.jsx')};
+export { LangPick, LangSettings } from ${fwd('../src/views/LangPick.tsx')};
 export { renderToString } from 'react-dom/server';
 export { createElement } from 'react';`);
 const out = join(tmp, 'bundle.mjs');

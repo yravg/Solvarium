@@ -127,7 +127,7 @@ console.log('D6 Weather windows in the Risk menu');
   const menu = MB.buildMenuBar({ t: (k) => k, features: new Map(), nameOf: (id) => id, role: 'planner', windows: [], tab: 'gantt' });
   const it = menu.find(g => g.id === 'risk').items.find(i => i.act && i.act.sub === 'weather');
   ok(it && it.act.tab === 'risk', 'Risk menu has a Weather windows entry');
-  const { runAct } = await import('../src/workspace/shell/barActions.js');
+  const { runAct } = await import('../src/workspace/shell/barActions.ts');
   const app = { state: { tab: 'gantt', sub: { risk: 'inputs' } }, setState(s) { const p = typeof s === 'function' ? s(app.state) : s; app.state = { ...app.state, ...p }; } };
   runAct(app, it.act);
   eq([app.state.tab, app.state.sub.risk], ['risk', 'weather'], 'and it opens Risk on that sub-tab');

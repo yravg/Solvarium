@@ -1,7 +1,7 @@
 // Timeline layout self-tests (pure math, no DOM): node scripts/test-timeline.mjs
 import { appSource } from './appSource.mjs';
 import * as E from '../src/engine/engine.js';
-import { layoutTimeline, barsOverlap, TL } from '../src/views/timelineLayout.js';
+import { layoutTimeline, barsOverlap, TL } from '../src/views/timelineLayout.ts';
 
 let fails = 0, n = 0;
 const ok = (cond, msg) => { n++; if (!cond) { fails++; console.log('  FAIL ' + msg); } else console.log('  ok   ' + msg); };

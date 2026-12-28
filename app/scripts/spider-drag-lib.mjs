@@ -13,7 +13,7 @@ const here = dirname(fileURLToPath(import.meta.url));
 export function nodeDragWorkers() {
   const dir = mkdtempSync(join(tmpdir(), 'spider-drag-worker-')), file = join(dir, 'worker.mjs');
   writeFileSync(file, `import { parentPort } from 'node:worker_threads';
-import { makeDragHandler } from ${JSON.stringify(pathToFileURL(join(here, '../src/analysis/parity/rscDragCore.js')).href)};
+import { makeDragHandler } from ${JSON.stringify(pathToFileURL(join(here, '../src/analysis/parity/rscDragCore.ts')).href)};
 const handle = makeDragHandler((m) => parentPort.postMessage(m));
 parentPort.on('message', (m) => (m === '__stop' ? process.exit(0) : handle(m)));
 `);

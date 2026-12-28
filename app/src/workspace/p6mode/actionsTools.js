@@ -1,7 +1,7 @@
 // P6 Mode Tools menu actions: P6 item id (or mechanics.js alias) -> (app) => void (docs/roadmap/p6-mode.md, wave M5).
 // Schedule (F9) and Level Resources (Shift+F9) run the engine through the app's calculation path (barActions 'calc' -> F10Window
 // shellCalc): the version's F19 profile, the viewer guard, and the F19 / F18 options first when "show before" is set (PRD PM-015).
-import { runAct } from '../shell/barActions.js';
+import { runAct } from '../shell/barActions.ts';
 
 const open = (app, id, props) => { if (app && app.wsOpen) app.wsOpen(id, props); else if (app) runAct(app, { do: 'open', id }); };
 const calc = (cmd) => (app) => (app && app.project ? runAct(app, { do: 'calc', cmd }) : null);

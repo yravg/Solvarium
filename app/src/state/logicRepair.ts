@@ -1,7 +1,7 @@
 // AI logic repair (T-23-13): detect a schedule with no usable logic, generate P6/Spider-style links, preview, then Save or retry.
 import { detectNoLogic, applyLogic, scoreLogic } from '../analysis/logic/generate.js';
-import { runRepair } from '../analysis/logic/review.js';
-import { datesFromProject } from '../analysis/logic/dates.js';
+import { runRepair } from '../analysis/logic/review.ts';
+import { datesFromProject } from '../analysis/logic/dates.ts';
 import { activeProvider, providerReady } from '../agent/models.js';
 import { commitEdit } from './commit.ts';
 

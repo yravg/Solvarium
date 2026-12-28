@@ -13,7 +13,7 @@ import GlossaryHint from '../../help/GlossaryHint.jsx';
 import { formatDurationDays } from '../../util/durationFormat.ts';
 import { glossaryTermForColumn } from '../../help/plannerGlossaryCore.js';
 import css from './f06.css?inline';
-import { injectCss } from './injectCss.js';
+import { injectCss } from './injectCss.ts';
 
 injectCss('f06', css);
 

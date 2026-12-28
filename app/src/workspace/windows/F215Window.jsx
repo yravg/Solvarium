@@ -5,7 +5,7 @@ import { bestEffort } from '../../util/safe.js';
 import { addStrings, tr, useLocale } from '../../i18n/index.js';
 import f215Strings from '../../i18n/ws/f215.json' with { type: 'json' };
 import { pageAgentOn, setPageAgentOn } from '../../agent/pageAgent.js';
-import { injectCss } from './injectCss.js';
+import { injectCss } from './injectCss.ts';
 import f215Css from './f215.css?inline';
 import McpSafetyPanel from '../../views/mcp/McpSafetyPanel.tsx';
 import {
@@ -27,7 +27,7 @@ import {
   copyTextWithFallback,
   fetchJsonSafe,
   buildModelChoices,
-} from './f215Model.js';
+} from './f215Model.ts';
 
 injectCss('f215', f215Css);
 addStrings(f215Strings);

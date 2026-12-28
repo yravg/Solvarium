@@ -354,8 +354,8 @@ import * as X from '../src/workspace/logic/eva.js';
 // View menu groups (common finding) and the global Ctrl+M
 {
   const V = await import('../src/workspace/logic/viewMenu.js');
-  await import('../src/workspace/shell/viewSectionsRes.js');
-  const { matchPanelKey } = await import('../src/workspace/shell/keys.js');
+  await import('../src/workspace/shell/viewSectionsRes.ts');
+  const { matchPanelKey } = await import('../src/workspace/shell/keys.ts');
   const { normalizeSettings } = await import('../src/analysis/gantt/settings.js');
   const opened = []; let flag = false;
   const app = { state: { tab: 'dash', gantt: { showMaterials: false }, ws: { wins: {}, groups: [], panels: {} } }, wsOpen: (id) => opened.push(id), wsFeatureName: (id) => 'N:' + id, gtSet: (k, v) => { flag = [k, v]; } };

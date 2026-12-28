@@ -8,7 +8,7 @@ import { join } from 'node:path';
 import { tmpdir } from 'node:os';
 import { createHash } from 'node:crypto';
 import * as E from '../src/engine/engine.js';
-import { validateProject } from '../src/engine/validate.js';
+import { validateProject } from '../src/engine/validate.ts';
 import { runHealth } from '../src/agent/dcma.js';
 import { DEFAULT_SCHEME } from '../src/analysis/quality/metrics.js';
 import { spiderToProject } from '../src/io/spider.js';

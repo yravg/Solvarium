@@ -4,7 +4,7 @@ import { tr } from '../i18n/index.js';
 import { G } from '../workspace/shell/glyphs.jsx';
 import { LOGIN_PRESET } from '../agent/models.js';
 import { cliPickRows } from '../workspace/logic/homeCli.js';
-import { useAbove } from './chat/ModelPicker.jsx';
+import { useAbove } from './chat/ModelPicker.tsx';
 import { useDesk, deskJson, mcpOn, setMcpOn, copyText } from './homeDesk.js';
 
 export function LocalCliSection({ clis, agChat, onSetup, onOpenCli, close }) {

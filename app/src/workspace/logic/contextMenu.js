@@ -1,7 +1,7 @@
 // Uniform context menus (U06 SP-UX-06-02): every table, bar and panel menu is a list of groups in the same order (Edit, Clipboard,
 // Logic and resources, View), and every item shows the shortcut the command registry gives it. The component (quick/ContextMenu.jsx)
 // is shared: any screen opens a menu with
-//     import { openContextMenu } from '../quick/menuApi.js';   openContextMenu({ x, y, title, groups: [...] })
+//     import { openContextMenu } from '../quick/menuApi.ts';   openContextMenu({ x, y, title, groups: [...] })
 // where a group is { id, title, items: [ 'command-id' | { key, label, hint?, disabled?, reason?, danger?, onClick } ] }.
 // A string item is looked up in the registry: label, shortcut hint, disabled + reason (viewer role, nothing selected ...) and the
 // handler all come from there. Pure: node tests build menus on a stub app.

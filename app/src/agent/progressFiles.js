@@ -20,7 +20,7 @@ import { progressFromGrid } from './progressAttach.js';
 import { sheetKind } from './fileRole.js';
 import { dateOf } from './contextRead.js';
 import { dmy } from '../analysis/forensics/rev.js';
-import { rowPct, qtyPct } from '../analysis/progress/credit.js';
+import { rowPct, qtyPct } from '../analysis/progress/credit.ts';
 import { disciplineOf, photoTurn } from './progressChat.js';
 
 const rowsOf = (s) => (s && (s.rows || s.grid)) || [];

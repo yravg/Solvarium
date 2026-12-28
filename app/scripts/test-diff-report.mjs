@@ -3,7 +3,7 @@ import { readFileSync } from 'fs';
 import * as E from '../src/engine/engine.js';
 import { ok, done } from './forensics-fixture.mjs';
 import { diffRevisions } from '../src/analysis/forensics/diff.js';
-import { diffReport } from '../src/analysis/forensics/diffReport.js';
+import { diffReport } from '../src/analysis/forensics/diffReport.ts';
 
 const cal = () => E.makeCalendar('Cal', 'Cal', [1, 1, 1, 1, 1, 1, 1], 0, 80);
 const proj = (activities) => ({

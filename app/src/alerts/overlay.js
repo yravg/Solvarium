@@ -5,7 +5,7 @@
 import { applySpec } from './disruption.js';
 import { scenarioOf } from './recommend.js';
 import { placeOrder } from './metrics.js';
-import { layoutTimeline } from '../views/timelineLayout.js';
+import { layoutTimeline } from '../views/timelineLayout.ts';
 import { offPage, BIG } from '../workspace/logic/offPage.js';
 export { BIG };
 

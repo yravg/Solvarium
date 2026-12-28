@@ -1,5 +1,5 @@
 import { solveCPM, airl, makeCalendar, makeOrder, auditSchedule } from '../../engine/engine.js';
-import { validateProject, issueText } from '../../engine/validate.js';
+import { validateProject, issueText } from '../../engine/validate.ts';
 import { actStartDay, actFinishDay, finishDayOf } from '../../util/finishDay.js';
 import { addDays, daysBetween } from '../xlsxGantt.js';
 import { studySource, forecast, describeEdit } from '../../workspace/logic/whatIfFile.js';

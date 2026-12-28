@@ -59,7 +59,7 @@ eq(H.OLDER_PREVIEW, 5, 'Older preview is 5');
   eq(H.olderFold(many, { expanded: true }), { items: many, more: 0 }, 'expanded Older fold shows every row');
   eq(H.olderFold(many.slice(0, 3)), { items: many.slice(0, 3), more: 0 }, 'under the cap: no more button');
 }
-ok(src('views/chat/ChatList.jsx').includes('home-side-older-more') && src('views/chat/ChatList.jsx').includes('olderFold'), 'ChatList wires Older "…" to olderFold');
+ok(src('views/chat/ChatList.tsx').includes('home-side-older-more') && src('views/chat/ChatList.tsx').includes('olderFold'), 'ChatList wires Older "…" to olderFold');
 eq(chat.en['ws.chat.g_older_more'], 'Show more older chats', 'Older "…" aria-label');
 
 // ---- CHS-003: the session store renames (kept over later saves) and archives
@@ -231,14 +231,14 @@ eq(chat.en['ws.chat.m_restore'], 'Restore', 'T-CHROME-06: Restore in the row men
 // ---- source checks: the composer mounts the seams; schedule edits stay on the Assist path
 const cmp = src('views/HomeComposer.jsx'), thr = src('views/HomeThread.jsx'), tab = src('views/HomeTab.jsx');
 ok(/from '\.\/chat\/billing\/index\.js'/.test(cmp) && ['BillingSwitch', 'BalanceChip', 'KeyChip', 'GateCard', 'LowBalanceBanner', 'OutOfCredits'].every(x => cmp.includes('<' + x)), 'the composer mounts the billing seams');
-ok(/from '\.\/chat\/agent\/index\.js'/.test(thr) && thr.includes('<AgentRun'), 'the thread mounts AgentRun');
+ok(/from '\.\/chat\/agent\/index\.ts'/.test(thr) && thr.includes('<AgentRun'), 'the thread mounts AgentRun');
 ok(tab.includes('<SetupBox') && src('views/HomeHistoryPane.jsx').includes('<ChatList'), 'the side menu mounts the setup box and the History pane mounts the chat list');
-ok(src('views/chat/ChatList.jsx').includes('home-chat-m-restore') && src('views/chat/ChatList.jsx').includes("defaultOpen={g.key !== 'archived'}"), 'Archived group starts closed; Restore is on the row menu');
+ok(src('views/chat/ChatList.tsx').includes('home-chat-m-restore') && src('views/chat/ChatList.tsx').includes("defaultOpen={g.key !== 'archived'}"), 'Archived group starts closed; Restore is on the row menu');
 ok(src('views/AgentTab.jsx').includes('hist-snip') && (src('state/agentChat.js') + src('state/agentChatTurns.js')).includes('lastTurnSnippet'), 'Assist history rows show the last turn');
 ok(/-webkit-line-clamp: 2/.test(src('views/chat/chat.css')) && /-webkit-line-clamp: 2/.test(src('views/agent-page.css')), 'Home and Assist last-turn previews wrap to two lines');
 ok(/\.hc-row \.home-sr \.hc-snip/.test(src('views/chat/chat.css')), 'Home snippet nowrap from .home-sr span does not win');
 const code = (t) => t.replace(/\/\*[\s\S]*?\*\//g, '').replace(/(^|[^:'"])\/\/.*$/gm, '$1');
-ok(cmp.includes('v.onAgentSend(') && !/resolveEditIntent|normalizeArgs|wsCommit|\.commit\(/.test(code(cmp)) && !/resolveEditIntent|normalizeArgs|wsCommit/.test(code(src('views/chat/CompareColumns.jsx'))), 'Auto and offline turns go through v.onAgentSend (normalizeArgs then resolveEditIntent inside); the view never edits');
+ok(cmp.includes('v.onAgentSend(') && !/resolveEditIntent|normalizeArgs|wsCommit|\.commit\(/.test(code(cmp)) && !/resolveEditIntent|normalizeArgs|wsCommit/.test(code(src('views/chat/CompareColumns.tsx'))), 'Auto and offline turns go through v.onAgentSend (normalizeArgs then resolveEditIntent inside); the view never edits');
 
 console.log(`\n${n - fails}/${n} passed`);
 process.exit(fails ? 1 : 0);

@@ -6,7 +6,7 @@ import { ldDate, registerTotals, validateRegister, claimStatus, wdBetweenIso, ca
 import { writeXlsx, download, rowsCsv, rowsMd } from '../../../analysis/forensics/xlsx.js';
 import { dmy, dm, fin, wdDiff, finishIso, milestoneIds, dataDateIso, finishActivity } from '../../../analysis/forensics/rev.js';
 import { loadEvents } from '../../../analysis/forensics/tia.js';
-import { EOT_REGISTER, TIA_EVENT } from '../../../analysis/forensics/demo.js';
+import { EOT_REGISTER, TIA_EVENT } from '../../../analysis/forensics/demo.ts';
 import { tr } from '../../../i18n/index.js';
 import { confirmDialog } from '../../../util/appDialog.ts';
 import { Input, Select, StatusPill, Table, Th } from '../../../design/ui';

@@ -21,7 +21,7 @@ import { spiderSummary } from './spiderFloats.js';
 import { spiderFileLimits } from './spiderLimits.js';
 import { readSpiderResourceModel, solveSpiderRsc, bestOfDispatchVariants, PRIORITY_FIELDS, rscDrag, capacityAt, hammockBooking, HAMMOCK_MODES, calOfRun } from './spiderRsc.js';
 import { spiderOptimize } from './spiderOptimize.js';
-import { dragMap } from './rscDragCore.js';
+import { dragMap } from './rscDragCore.ts';
 import { wdBefore } from '../../engine/engine.js';
 
 export const LEVEL_FIELDS = PRIORITY_FIELDS.filter(f => !/^exported|^durPlan$/.test(f)); // the other fields are for reproducing a file (o.allowExported)

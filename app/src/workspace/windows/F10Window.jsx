@@ -10,7 +10,7 @@ import { normalizeCalcOptions, normalizeRcsOptions } from '../logic/calcOptions.
 import { startLevel } from '../logic/levelRun.js';
 import { calcState } from '../logic/calcState.js';
 import { dayGridPlan } from '../logic/dayGridCalc.js';
-import { jobs } from '../shell/jobStore.js';
+import { jobs } from '../shell/jobStore.ts';
 import { useAppRev, showInGantt, Chip, Btn, Sec, Check, Bar, signed, money, runKey } from './c04kit.jsx';
 import AskButton from '../../community/AskButton.jsx';
 import { explainScheduleLogItem, explainOutOfSequence } from '../../analysis/explain/scheduleExplain.js';

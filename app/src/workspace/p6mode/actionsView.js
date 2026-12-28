@@ -1,6 +1,6 @@
 // P6 Mode View menu actions: P6 item id (or mechanics.js alias) -> (app) => void (docs/roadmap/p6-mode.md, waves M3).
 // Every action runs an existing Solvarium command; a View row with no Solvarium equivalent has no entry and stays grey.
-import { runAct } from '../shell/barActions.js';
+import { runAct } from '../shell/barActions.ts';
 import { getPanels } from '../logic/panels.js';
 import { readRibbon, setRibbon } from '../logic/ribbonPref.js';
 import { P6_BARS } from '../logic/p6Toolbars.js';

@@ -1,8 +1,8 @@
 // What the activity centre and its bell read from the App: running jobs, notifications. Main-bundle module (the bell badge needs them always).
 import { overloadDays } from './adapter.js';
-import { problemsOf } from './problemsFeed.js';
+import { problemsOf } from './problemsFeed.ts';
 import * as AC from '../logic/activity.js';
-import { jobs } from './jobStore.js';
+import { jobs } from './jobStore.ts';
 import * as PB from '../logic/problems.js';
 
 export function runningOf(app) {

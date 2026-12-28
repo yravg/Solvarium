@@ -7,7 +7,7 @@ import { tr } from '../i18n/index.js';
 import { ROLES, setRole, roleFromMe } from '../projects/role.js';
 import { bestEffort } from '../util/safe.js';
 import { confirmDialog } from '../util/appDialog.ts';
-import './adminStrings.js';
+import './adminStrings.ts';
 
 const getJson = async (url, opts) => {
   const r = await fetch(url, { credentials: 'same-origin', ...opts });

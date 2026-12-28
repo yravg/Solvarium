@@ -1,7 +1,7 @@
 import React, { useEffect, useState } from 'react';
 import { openAcumen } from '../../../io/acumenClient.js';
 import AcumenArchive from './AcumenArchive.jsx';
-import { acumenKey, loadAcumen, saveAcumen, runAcumen, ACUMEN_FILES } from '../../../analysis/risk/acumenState.js';
+import { acumenKey, loadAcumen, saveAcumen, runAcumen, ACUMEN_FILES } from '../../../analysis/risk/acumenState.ts';
 import AcumenWorkspace, { day } from './AcumenViews.jsx';
 import { tr } from '../../../i18n/index.js';
 import { Fold } from '../../../design/ui';

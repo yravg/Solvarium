@@ -43,7 +43,7 @@ await calcRun('p6RecalcCosts');
 eq(ACTIONS.mnuToolsScheduling({ state: {} }), null, 'Schedule with no project does nothing');
 eq(ACTIONS.mnuToolsScheduling({ project: {}, state: {}, wsRole: () => 'viewer' }), null, 'a viewer cannot schedule (the calc guard)');
 eq(ACTIONS.mnuToolsScheduling(null), null, 'Schedule guards a missing app');
-const ba = readFileSync(new URL('../src/workspace/shell/barActions.js', import.meta.url), 'utf8');
+const ba = readFileSync(new URL('../src/workspace/shell/barActions.ts', import.meta.url), 'utf8');
 ok(/case 'calc':[^\n]*\n[^\n]*shellCalc\(app\.wsApi\(\), act\.cmd/.test(ba), "barActions 'calc' goes through F10Window shellCalc");
 const toolsSrc = readFileSync(new URL('../src/workspace/p6mode/actionsTools.js', import.meta.url), 'utf8');
 ok(!/engine/.test(toolsSrc.replace(/\/\/[^\n]*/g, '')), 'actionsTools never imports the engine');

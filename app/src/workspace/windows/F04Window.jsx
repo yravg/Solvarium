@@ -9,7 +9,7 @@ import { solve, fmtWhen } from '../logic/c02common.js';
 import * as LK from '../logic/links.js';
 import { Root, Strip, Panel, Seg, Btn, Note, Tag, Field, Table, Check, inp, lbl, mono } from './c02ui.jsx';
 import css from './f04.css?inline';
-import { injectCss } from './injectCss.js';
+import { injectCss } from './injectCss.ts';
 
 injectCss('f04', css);
 

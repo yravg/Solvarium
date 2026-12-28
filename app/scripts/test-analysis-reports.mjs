@@ -3,7 +3,7 @@
 import * as E from '../src/engine/engine.js';
 import { createStore } from '../src/projects/store.js';
 import { weekStart, nextReset, planStatus, fmtDmy } from '../src/analysis/reports/plan.js';
-import { generateDemoInputs, inputsFor, inputLabel, DEMO_TAG, SETUP_TAG } from '../src/analysis/reports/demoInputs.js';
+import { generateDemoInputs, inputsFor, inputLabel, DEMO_TAG, SETUP_TAG } from '../src/analysis/reports/demoInputs.ts';
 import { RIVERSIDE } from '../src/analysis/demo/riverside.js';
 import { portfolioRow, scoreSubmission, deficiencyCsv, proposalsFromCsv, applyProposals, returnTemplateCsv, pctOf, sortRows } from '../src/analysis/reports/portfolio.js';
 import { runHealth } from '../src/agent/dcma.js';

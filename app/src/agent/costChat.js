@@ -23,7 +23,7 @@ async function basisOf(app, deps) {
   let revs = deps.revs;
   if (!revs) {
     try {
-      const { loadRevisions } = await import('../analysis/forensics/revisions.js'), c = app._custom, tag = app.agentProjectTag ? app.agentProjectTag() : {};
+      const { loadRevisions } = await import('../analysis/forensics/revisions.ts'), c = app._custom, tag = app.agentProjectTag ? app.agentProjectTag() : {};
       revs = (await loadRevisions({ E: app.E, project: app.project, meta: { rev: (c && c.proj && c.proj.label) || tag.version || 'open schedule', name: (c && c.name) || app.project.name || '' }, startDate: app.state.startDate })).filter(r => !r.tia);
     } catch (e) { bestEffort('cost report: saved versions')(e); revs = []; }
   }

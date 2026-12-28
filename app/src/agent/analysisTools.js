@@ -6,10 +6,10 @@
 import { crashLeastCost, trace } from '../analysis/reports/pack.js';
 import { dcmaCounts, dcmaCoreFindings } from './dcma.js';
 import { isoAdd, dmy } from '../analysis/reports/portfolio.js';
-import { MONTHLY, TIA_FOOT, EOT_REGISTER } from '../analysis/forensics/demo.js';
-import { DEMO_SSI, DEMO_PROPOSED } from '../analysis/risk/demo.js';
+import { MONTHLY, TIA_FOOT, EOT_REGISTER } from '../analysis/forensics/demo.ts';
+import { DEMO_SSI, DEMO_PROPOSED } from '../analysis/risk/demo.ts';
 import { registerTotals } from '../analysis/forensics/eot.js';
-import { MODULES } from '../analysis/reports/collect.js';
+import { MODULES } from '../analysis/reports/collect.ts';
 import { diffRevisions, CAT_LABEL } from '../analysis/forensics/diff.js';
 import { runGuards, guardFindings } from '../analysis/quality/integrity.js';
 import { proposeCleanse, applyProposals } from '../analysis/quality/cleanse.js';

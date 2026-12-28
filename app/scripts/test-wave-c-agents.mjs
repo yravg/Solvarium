@@ -6,7 +6,7 @@ import {
   isDoctorPass,
   filterRunnableSpecialists,
   PERSONAL_BOT_IDS,
-} from '../src/workspace/windows/f215Model.js';
+} from '../src/workspace/windows/f215Model.ts';
 import {
   parseMarkdownBlocks,
   tableToTsv,
@@ -16,7 +16,7 @@ import {
   parseSseChunk,
   estimateTokens,
   formatTokenCount,
-} from '../src/workspace/windows/f217Model.js';
+} from '../src/workspace/windows/f217Model.ts';
 import { AI_AGENTS_ITEMS, getModernAiAgentsItems } from '../src/workspace/p6mode/actionsAiAgents.js';
 
 // 1. F215 provider normalization supports both Rust object map and array

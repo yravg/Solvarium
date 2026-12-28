@@ -12,7 +12,7 @@ import * as AD from '../logic/apiDoc.js';
 import { copyText } from './c10kit.jsx';
 import { usePref } from './c12kit.jsx';
 import { download } from './c07kit.jsx';
-import { injectCss } from './injectCss.js';
+import { injectCss } from './injectCss.ts';
 import css from './w3win.css?inline';
 
 injectCss('w3win', css);

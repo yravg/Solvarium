@@ -9,7 +9,7 @@ import * as AT from '../src/workspace/logic/activityTypes.js';
 import { checkWarnings, WARNING_RULES } from '../src/workspace/logic/calcReport.js';
 import { spiderF19Options } from '../src/analysis/parity/api.js';
 import { normalizeCalcOptions } from '../src/workspace/logic/calcOptions.js';
-import { spiderDelayReasons } from '../src/analysis/parity/spiderDelay.js';
+import { spiderDelayReasons } from '../src/analysis/parity/spiderDelay.ts';
 import { spiderExportFields } from '../src/analysis/parity/spiderFloats.js';
 
 let fails = 0, passes = 0;

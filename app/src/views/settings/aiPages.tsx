@@ -32,7 +32,7 @@ import {
   copyTextWithFallback,
   fetchJsonSafe,
   filterRunnableSpecialists,
-} from '../../workspace/windows/f215Model.js';
+} from '../../workspace/windows/f215Model.ts';
 import { bestEffort } from '../../util/safe.js';
 import paStrings from '../../i18n/ws/pageagent.json' with { type: 'json' };
 import f215Strings from '../../i18n/ws/f215.json' with { type: 'json' };
@@ -89,6 +89,7 @@ interface SpecialistAgent {
   memoryText: string;
   examples: string[];
   pack?: SpecialistPack | null;
+  [key: string]: unknown;
 }
 
 interface ExternalAgent {
@@ -226,7 +227,7 @@ interface AgentsPageMs {
 }
 
 export function AgentsPage({ ms }: { ms?: AgentsPageMs | null }): ReactElement {
-  const agents = filterRunnableSpecialists(ms && ms.agents) as SpecialistAgent[];
+  const agents = filterRunnableSpecialists(ms?.agents) as SpecialistAgent[];
   return (
     <div data-testid="aic-agents">
       <Card title={tr('agenttab.apply')} desc={tr('modelsetuptab.apply_explain')} testid="models-apply-card">

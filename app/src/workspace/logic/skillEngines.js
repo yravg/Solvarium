@@ -4,8 +4,8 @@
 // hooks.report(best) on every improvement and stop at hooks.deadline (ms epoch) or maxEvals, so a cut run returns the best so far, never a failure.
 // Pure logic, no DOM: they run inside the sandbox worker (skillWorkerCore.js) and in node tests.
 import * as E from '../../engine/engine.js';
-import { hasResourceDemand } from '../../engine/resourceDemand.js';
-import { createSolver } from '../../engine/arcl.js';
+import { hasResourceDemand } from '../../engine/resourceDemand.ts';
+import { createSolver } from '../../engine/arcl.ts';
 
 // ---------------------------------------------------------------- pricing a candidate schedule from config
 // cfg: { runningCostPerDay, softCaps: { RES: { cap, perUnitDay } }, hire: [{ label, ids, ratePerDay }], deadlineWd, delayPerDay }

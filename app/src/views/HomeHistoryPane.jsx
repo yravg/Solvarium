@@ -2,7 +2,7 @@ import React from 'react';
 import { tr } from '../i18n/index.js';
 import { G } from '../workspace/shell/glyphs.jsx';
 import { Select } from '../design/ui/index.jsx';
-import ChatList from './chat/ChatList.jsx';
+import ChatList from './chat/ChatList.tsx';
 
 export default function HomeHistoryPane({ app, v, defaultOpen, onToggleDefault, onClose, onChat, onNewChat }) {
   const projs = app.state.projRows || [];

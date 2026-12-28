@@ -3,7 +3,7 @@
 // arclPlace ≡ airl on plain projects, domain datasets feasible, auto-detect,
 // MTS priority rule, and createSolver exposing the createOptimizer shape.
 import * as E from '../src/engine/engine.js';
-import * as A from '../src/engine/arcl.js';
+import * as A from '../src/engine/arcl.ts';
 
 let fail = 0;
 const chk = (cond, msg) => { if (!cond) fail++; console.log(`${cond ? 'PASS' : 'FAIL'}  ${msg}`); };

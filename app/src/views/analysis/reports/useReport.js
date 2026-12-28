@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useState } from 'react';
 import { facts, simFacts, narrative, traced, stamp } from '../../../analysis/reports/pack.js';
-import { collectFindings } from '../../../analysis/reports/collect.js';
-import { ldContext } from '../../../analysis/reports/ldShare.js';
+import { collectFindings } from '../../../analysis/reports/collect.ts';
+import { ldContext } from '../../../analysis/reports/ldShare.ts';
 import { detCost } from '../../../analysis/risk/jcl.ts';
 import { registerStore } from '../../../analysis/risk/register.js';
 import { ratesStore } from '../../../analysis/risk/exposure.ts';

@@ -7,7 +7,7 @@ import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { askFirst, spiderOpt } from '../../util/userPrefs.ts';
 import { promptDialog } from '../../util/appDialog.ts';
 import { tr } from '../../i18n/index.js';
-import { useC01Css } from '../components/c01css.js';
+import { useC01Css } from '../components/c01css.ts';
 import { useBus, bus } from '../components/useBus.js';
 import SelectorBar from '../components/SelectorBar.jsx';
 import { CATALOGUE, CAT_VIEWS, OLD_VIEWS, PRO_VIEWS, RAW_EDIT, viewDef, rawDoc, rawEditable, catTag } from '../logic/tableViews.js';

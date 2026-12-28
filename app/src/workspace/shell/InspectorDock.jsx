@@ -6,7 +6,7 @@ import React, { useId, useMemo, useRef, useState } from 'react';
 import { tr, addStrings } from '../../i18n/index.js';
 import dockStrings from '../../i18n/ws/dock.json' with { type: 'json' };
 import { G } from './glyphs.jsx';
-import { activityFacts, freeFloatOf } from './inspectorFeed.js';
+import { activityFacts, freeFloatOf } from './inspectorFeed.ts';
 import { stamp } from './bits.jsx';
 import * as I from '../logic/inspector.js';
 import * as H from '../logic/histogram.js';

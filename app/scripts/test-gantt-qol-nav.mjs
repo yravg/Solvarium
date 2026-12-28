@@ -4,7 +4,7 @@ import { expandAncestorsPatch, revealActivity } from '../src/workspace/logic/app
 import { findMatches, findMatchDetails } from '../src/workspace/logic/selectionOps.js';
 import { buildCommands, searchPalette } from '../src/workspace/logic/commands.js';
 import { anchoredZoomScroll, revealScrollPos, dataDateScrollPos } from '../src/workspace/logic/motion.js';
-import { runAct } from '../src/workspace/shell/barActions.js';
+import { runAct } from '../src/workspace/shell/barActions.ts';
 
 let passed = 0;
 let failed = 0;

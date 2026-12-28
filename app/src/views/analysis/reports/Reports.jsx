@@ -8,19 +8,19 @@ import { PACKS, buildReport, facts, trace as traceOf, svgOf, demoPackInputs } fr
 import { windowList } from '../../../analysis/forensics/windows.js';
 import { loadRevisions } from '../forensics/useRevisions.js';
 import { sourceBlock, recentExports, buildPack } from '../../../analysis/reports/manifest.js';
-import { HALFSTEP_KIND } from '../../../analysis/forensics/halfStep.js';
+import { HALFSTEP_KIND } from '../../../analysis/forensics/halfStep.ts';
 import { proposalExpired, answerAnalysis } from '../../../agent/analysisTools.js';
 import { scheduleApi } from '../../../agent/scheduleApi.js';
 import { latestCutoff } from '../../../projects/store.js';
-import { narrativeStore, narrativeRecord, toNarrative, narrativeBanners } from '../../../analysis/reports/narrativeStore.js';
-import { LAYOUT_IDS, COLUMNS, COLUMN_LABEL, PAPERS, loadLayout, saveLayout, normalizeLayout } from '../../../analysis/reports/layout.js';
+import { narrativeStore, narrativeRecord, toNarrative, narrativeBanners } from '../../../analysis/reports/narrativeStore.ts';
+import { LAYOUT_IDS, COLUMNS, COLUMN_LABEL, PAPERS, loadLayout, saveLayout, normalizeLayout } from '../../../analysis/reports/layout.ts';
 import { fmtDmyHm } from '../../../analysis/reports/plan.js';
 import { crashSlopes } from '../../../analysis/timecost/model.js';
 import { readRegister } from '../../../analysis/forensics/eot.js';
-import { rewriteNarrative } from '../../../analysis/reports/rewrite.js';
+import { rewriteNarrative } from '../../../analysis/reports/rewrite.ts';
 import { resolveTemplate, templateStore, templateOf, GENERIC_TEMPLATE } from '../../../analysis/reports/cover.js';
-import { auditReport } from '../../../analysis/reports/audit.js';
-import { fmtLd } from '../../../analysis/reports/ldShare.js';
+import { auditReport } from '../../../analysis/reports/audit.ts';
+import { fmtLd } from '../../../analysis/reports/ldShare.ts';
 import { tr } from '../../../i18n/index.js';
 import { useUiMode } from '../../../workspace/shell/useUiMode.js';
 import { fileStem } from '../../../util/fileStem.js';
@@ -643,8 +643,8 @@ export default function Reports({ ctx }) {
         <PackPanel ctx={ctx} R={R} />
         <div className="rp-col rp-center-col">
           {!newUi ? (
-            <div className="rp-center-tabs" role="tablist" aria-label="Report center view">
-              <button type="button" role="tab" aria-selected={centerTab === 'preview'} className={'rp-center-tab' + (centerTab === 'preview' ? ' on' : '')} data-testid="rpt-tab-live-preview" onClick={() => setCenterTab('preview')}>Live PDF Preview</button>
+            <div className="rp-center-tabs" role="tablist" aria-label={tr('reports.center_view')}>
+              <button type="button" role="tab" aria-selected={centerTab === 'preview'} className={'rp-center-tab' + (centerTab === 'preview' ? ' on' : '')} data-testid="rpt-tab-live-preview" onClick={() => setCenterTab('preview')}>{tr('reports.live_pdf_preview')}</button>
               <button type="button" role="tab" aria-selected={centerTab === 'narrative'} className={'rp-center-tab' + (centerTab === 'narrative' ? ' on' : '')} data-testid="rpt-tab-narrative" onClick={() => setCenterTab('narrative')}>{tr('reports.draft_narrative')}</button>
             </div>
           ) : null}

@@ -7,7 +7,7 @@
 import * as E from '../app/src/engine/engine.js';
 import { reviveProject } from '../app/src/projects/store.js';
 import { runEngineJob, wire } from '../app/src/workspace/logic/engineJob.js';
-import { validateProject, issueText } from '../app/src/engine/validate.js';
+import { validateProject, issueText } from '../app/src/engine/validate.ts';
 import { HttpError } from './auth.mjs';
 
 const MAX_ACTIVITIES = 20000, RULES = ['LST', 'LFT', 'SLK', 'ES', 'MTS'];

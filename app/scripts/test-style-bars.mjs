@@ -2,7 +2,7 @@
 import assert from 'node:assert/strict';
 import { styleBars, styleOf, STYLES } from '../src/workspace/logic/styleBars.js';
 import { fuseStrip } from '../src/workspace/logic/ribbon.js';
-import { runAct } from '../src/workspace/shell/barActions.js';
+import { runAct } from '../src/workspace/shell/barActions.ts';
 const ctx = { t: (k) => k, features: new Map(), nameOf: (id) => id, role: 'planner', tab: 'gantt', sub: {} };
 // ADR 0009 / NAV-004: no Fuse tab; the Fuse style toolbars show while Guided review is on (ctx.guided), on top of the open group's own
 const fuseOnly = (bars) => bars.filter(b => b.style === 'fuse');

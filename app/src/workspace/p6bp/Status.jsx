@@ -2,7 +2,7 @@ import React, { useId, useState } from 'react';
 import { tr, addStrings } from '../../i18n/index.js';
 import strings from '../../i18n/ws/p6bp2.json' with { type: 'json' };
 import { selectedIds } from '../shell/adapter.js';
-import { activityFacts, freeFloatOf } from '../shell/inspectorFeed.js';
+import { activityFacts, freeFloatOf } from '../shell/inspectorFeed.ts';
 import * as G from './generalStatus.js';
 
 addStrings(strings);

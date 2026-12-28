@@ -13,7 +13,7 @@ import { logAudit, createAuditLog } from '../projects/auditLog.js';
 import { bestEffort } from '../util/safe.js';
 import { saveRefusal } from '../workspace/logic/editions.js';
 import { recordSpreadDays } from '../analysis/forensics/spread.ts';
-import { validateProject, issueText } from '../engine/validate.js';
+import { validateProject, issueText } from '../engine/validate.ts';
 import { getTabIsolationStore } from '../workspace/logic/tabIsolation.ts';
 
 // 'yyyy-mm-dd' from an ISO date or date-time ('2025-02-03T08:00'), else null

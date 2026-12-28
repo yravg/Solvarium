@@ -2,7 +2,7 @@ import { fmtDate as fmtMoment } from '../../../analysis/parity/units.js';
 import React from 'react';
 import { RiskStyle, RunBar, ConvTile, riskCaption, riskTags, isStale, storedRun, riskState, currentResult, fmtFinish, dayIndex, pctS, download, downloadPng, LOW_ITERATIONS } from './common.jsx';
 import { percentiles, probBy, detRank, histogram, ssiTornado, crucialityTornado, costTornado, pathTable, mergeBias, PLEVELS, wdAt, confidenceResults, confidenceMd, magnitudeColor, CI_GRADIENT, TOP_CHOICES, topOf } from '../../../analysis/risk/sensitivity.js';
-import { DEMO_CONF, DEMO_EVENTS, DEMO_SSI, DEMO_PATHS, DEMO_RUN } from '../../../analysis/risk/demo.js';
+import { DEMO_CONF, DEMO_EVENTS, DEMO_SSI, DEMO_PATHS, DEMO_RUN } from '../../../analysis/risk/demo.ts';
 import { tr } from '../../../i18n/index.js';
 import { EmptyState, KpiBand, KpiTile, Meter, Section, Segmented, Select, StatusPill, Table, Th } from '../../../design/ui';
 

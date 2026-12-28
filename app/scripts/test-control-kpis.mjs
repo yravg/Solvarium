@@ -4,7 +4,7 @@
 import assert from 'node:assert/strict';
 import { fileURLToPath } from 'node:url';
 import * as E from '../src/engine/engine.js';
-import * as K from '../src/analysis/reports/controlKpis.js';
+import * as K from '../src/analysis/reports/controlKpis.ts';
 import { draftFacts } from '../src/analysis/drafts/facts.js';
 
 let n = 0;

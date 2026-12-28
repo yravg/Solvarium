@@ -4,7 +4,7 @@
 import React from 'react';
 import { createRoot } from 'react-dom/client';
 import '../src/styles.css';
-import { AgentRun, AutonomyDial, agentRunProps } from '../src/views/chat/agent/index.js';
+import { AgentRun, AutonomyDial, agentRunProps } from '../src/views/chat/agent/index.ts';
 
 const calls = window.__calls = [];
 const user = { key: 1, role: 'user', text: 'Add 20% to the duration of all #Piling activities' };

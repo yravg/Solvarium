@@ -1,7 +1,7 @@
 // Project shell chrome (F02): the header's Project Window button and View menu, the status bar, and a left rail stub that shows the
 // rail pins (logic/pins.js) and their drop slot. W2 owns the real left rail; until it lands this stub keeps the pin contract visible.
 import { readEdition, capOf, capState, capHint, countOf, capLockReason } from './logic/editions.js';
-import { PLAYBOOKS_DIR } from './windows/f215Model.js';
+import { PLAYBOOKS_DIR } from './windows/f215Model.ts';
 import { readLicence, statusLine } from './logic/licenceStore.js';
 import { LoginItem, LoginUsers } from './shell/LoginGate.jsx';
 import React, { useLayoutEffect, useRef, useState, useSyncExternalStore } from 'react';
@@ -16,7 +16,7 @@ import { getPins } from './logic/pins.js';
 import { getPanels, INSP_PANES, INSP_KEYS, togglePane } from './logic/panels.js';
 import { setRibbon, useRibbonPref } from './logic/ribbonPref.js';
 import { useLayoutSync, exportLayoutJson, importLayoutJson } from './logic/layoutPrefsSync.js';
-import { toggleNav, toggleBottom } from './shell/keys.js';
+import { toggleNav, toggleBottom } from './shell/keys.ts';
 import { PANE_KEY } from './shell/InspectorPanel.jsx';
 import { ROLE_PRESETS, presetForRole } from './logic/layouts.js';
 import { Icon } from './icons.jsx';
@@ -31,7 +31,7 @@ import { ActivityBell } from './shell/ActivityCentre.jsx';
 import CalcIndicator from './shell/CalcIndicator.jsx';
 import { useBus } from './components/useBus.js';
 import { usePanels } from './shell/adapter.js';
-import { runAct } from './shell/barActions.js';
+import { runAct } from './shell/barActions.ts';
 import { KpiChips, kpiFive, MetaBar } from './shell/Ribbon.jsx';
 import TourLaunch from '../onboarding/TourLaunch.jsx';
 import { bestEffort } from '../util/safe.js';

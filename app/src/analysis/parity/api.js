@@ -19,7 +19,7 @@ import { networkFromXer, networkFromProject, networkFromSpider } from './network
 import { solveTimeCpm } from './timeCpm.js';
 import { makeSpiderSolver } from './spiderDrag.js';
 import { engineApi } from '../../engine/engineApi.js';
-import { spiderDelayReasons } from './spiderDelay.js';
+import { spiderDelayReasons } from './spiderDelay.ts';
 import { spiderFingerprint, spiderResourceFingerprint } from '../../io/spider.js';
 import { runParity } from './parity.js';
 import { RESOLUTIONS } from './units.js';

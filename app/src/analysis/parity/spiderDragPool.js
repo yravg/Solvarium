@@ -9,7 +9,7 @@
 // activities cost 0.7 / 4.4 / 29 s on one thread, so a screen must not run it in one go.
 import { networkFromSpider } from './network.js';
 import { readSpiderResourceModel, rscDragPrepare, rscDragOne } from './spiderRsc.js';
-import { dragMap } from './rscDragCore.js';
+import { dragMap } from './rscDragCore.ts';
 import { runSpiderLevel, levelOptions, dragOptionsOf } from './spiderLevel.js';
 export { dragOptionsOf };
 

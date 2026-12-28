@@ -53,7 +53,7 @@ assert.equal(p6IconOf({ spec: 'calc:cpm', key: 'sp:schedule:calculate' }), p6Ico
 assert.equal(p6IconOf({ key: 'nothing' }), undefined);
 
 // every enabled button runs a real action; a disabled one says why and has no action to run
-const src = fs.readFileSync(new URL('../src/workspace/shell/barActions.js', import.meta.url), 'utf8');
+const src = fs.readFileSync(new URL('../src/workspace/shell/barActions.ts', import.meta.url), 'utf8');
 const cmds = new Map(buildCommands({ app: { state: {} }, features: [], views: [], role: 'admin' }).map(c => [c.id, c]));
 const TABS = ['projects', 'dash', 'data', 'gantt', 'sim', 'timecost', 'assurance', 'forensics', 'drag', 'valid', 'risk', 'agent', 'models', 'how', 'reports', 'planlab'];
 const real = (a, m) => {

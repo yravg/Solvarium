@@ -8,7 +8,7 @@ import { keyOf, REASONS, groupOf, pickOf, liveCheck, SPLIT, RECENT_MAX, prefsOf,
 import { setMode, MODE_MENU } from '../logic/modes.js';
 import { getPanels } from '../logic/panels.js';
 import { tr } from '../../i18n/index.js';
-import { runAct } from '../shell/barActions.js';
+import { runAct } from '../shell/barActions.ts';
 import { sideSchedules } from '../logic/homeMenu.js';
 import { readRibbon, setRibbon } from '../logic/ribbonPref.js';
 import { hasImportRollback, undoLastImport } from '../../io/slvUndoImport.js';

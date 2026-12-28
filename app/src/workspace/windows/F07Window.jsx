@@ -8,7 +8,7 @@ import { addStrings } from '../../i18n/index.js';
 import strings from '../../i18n/ws/ugw.json' with { type: 'json' };
 import { Seg, Field, NumInput, Badge, Section, WinFrame, C, mono, inputStyle, thStyle, tdStyle, useAppRev, isViewer } from './c03ui.jsx';
 import css from './f07.css?inline';
-import { injectCss } from './injectCss.js';
+import { injectCss } from './injectCss.ts';
 
 injectCss('f07', css);
 

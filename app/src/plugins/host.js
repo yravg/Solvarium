@@ -320,7 +320,7 @@ export function createHost(app, record, opts = {}) {
     'reports.list': () => reportItems().map(([it, group]) => ({ id: it.id, name: tr(it.labelKey), group })),
     'reports.run': async (id) => {
       const hit = reportItems().find(([it]) => it.id === id) || fail('NOT_FOUND', 'no report ' + id);
-      const { runAct } = await import('../workspace/shell/barActions.js');
+      const { runAct } = await import('../workspace/shell/barActions.ts');
       runAct(app, actOf(hit[0])); return true;
     },
     'reports.addLayout': (def) => {

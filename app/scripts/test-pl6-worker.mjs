@@ -16,7 +16,7 @@ import { recoveryByOptimiser } from '../src/analysis/forensics/recovery.js';
 import { optimiseScenario } from '../src/workspace/logic/optRun.js';
 import { draftFragnet } from '../src/agent/analysisLive.js';
 import { spiderAnalysis } from '../src/analysis/parity/api.js';
-import { createSolver } from '../src/engine/arcl.js';
+import { createSolver } from '../src/engine/arcl.ts';
 import { LAZY } from '../src/analysis/gantt/rowWindow.js';
 import { loadKit } from './agent-harness.mjs';
 import { workspaceActions } from '../src/state/workspace.js';
@@ -55,12 +55,16 @@ globalThis.Worker = CountedWorker;
 
 // the page's own levellings, counted inside the engine modules of the page bundle
 const page = globalThis.__page = { rsc: 0, airl: 0, solver: 0, drag: 0 };
-const COUNT = [[/analysis[\\/]parity[\\/]spiderRsc\.js$/, 'solveSpiderRsc', 'rsc'], [/engine[\\/]engine\.js$/, 'airl', 'airl'], [/engine[\\/]arcl\.js$/, 'createSolver', 'solver'], [/analysis[\\/]parity[\\/]spiderDrag\.js$/, 'computeSpiderDrag', 'drag']];
+const COUNT = [[/analysis[\\/]parity[\\/]spiderRsc\.js$/, 'solveSpiderRsc', 'rsc'], [/engine[\\/]engine\.js$/, 'airl', 'airl'], [/engine[\\/]arcl\.ts$/, 'createSolver', 'solver'], [/analysis[\\/]parity[\\/]spiderDrag\.js$/, 'computeSpiderDrag', 'drag']];
 const counting = { name: 'count-page-levellings', setup(b) {
   for (const [filter, fn, key] of COUNT) b.onLoad({ filter }, (a) => {
     const src = readFileSync(a.path, 'utf8'), head = 'export function ' + fn + '(';
     assert.ok(src.includes(head), fn + ' is still an exported function of ' + a.path);
-    return { contents: src.replace(head, `export function ${fn}(...a) { globalThis.__page.${key}++; return ${fn}$0(...a); }\nfunction ${fn}$0(`), loader: 'js' };
+    const isTs = a.path.endsWith('.ts');
+    const wrapper = isTs
+      ? `export function ${fn}(...a: any[]) { (globalThis as any).__page.${key}++; return ${fn}$0(...a); }\nfunction ${fn}$0(`
+      : `export function ${fn}(...a) { globalThis.__page.${key}++; return ${fn}$0(...a); }\nfunction ${fn}$0(`;
+    return { contents: src.replace(head, wrapper), loader: isTs ? 'ts' : 'js' };
   });
 } };
 // the analysis modules of the page come from the same counted bundle

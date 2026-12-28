@@ -5,7 +5,7 @@
 // cannot rebuild, a refusal (progress, constraints, LOE, ...) or any error. lastEngine / lastFallbackReason say which ran.
 // The WASM result has solveCPM's shape and key order, field for field (scripts/test-engine-wasm.mjs).
 import { solveCPM, makeCalendarWithExceptions, createOptimizer, isFastProject, airl } from './engine.js';
-import { hasResourceDemand, shortCircuitZeroDemand } from './resourceDemand.js';
+import { hasResourceDemand, shortCircuitZeroDemand } from './resourceDemand.ts';
 import { solveRcpspRlJs } from './rcpspRl.js';
 import { spiderFloatSet, spiderSummary, spiderExportFields, wbsSummaries } from '../analysis/parity/spiderFloats.js';
 import { mainWbsCode } from '../workspace/logic/wbsCodes.js';

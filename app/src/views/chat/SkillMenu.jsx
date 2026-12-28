@@ -7,7 +7,7 @@ import { openFeature } from '../../workspace/open.js';
 import * as S from '../../workspace/logic/skillGroups.js';
 import * as store from './skillStore.js';
 import { bestEffort } from '../../util/safe.js';
-import { useAbove } from './ModelPicker.jsx';
+import { useAbove } from './ModelPicker.tsx';
 import './skills.css';
 addStrings(strings);
 

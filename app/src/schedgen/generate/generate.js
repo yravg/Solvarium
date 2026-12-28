@@ -16,7 +16,7 @@ import { buildNetwork, tightenFloat } from './network.js';
 import { buildCalendar } from './calendar.js';
 import { progressVersions, threePoint, scenarioProjects } from './progress.js';
 import { solveCPM, findCycle } from '../../engine/engine.js';
-import { validateProject, issueText } from '../../engine/validate.js';
+import { validateProject, issueText } from '../../engine/validate.ts';
 
 const ISO = /^\d{4}-\d{2}-\d{2}$/;
 const CAL = { '5x8': [[1, 1, 1, 1, 1, 0, 0], 8], '6x10': [[1, 1, 1, 1, 1, 1, 0], 10], '7x12': [[1, 1, 1, 1, 1, 1, 1], 12], '5x10': [[1, 1, 1, 1, 1, 0, 0], 10], '6x8': [[1, 1, 1, 1, 1, 1, 0], 8] };
