@@ -7,9 +7,9 @@ import { dsvBookFor, writeIntoBook } from '../src/workspace/logic/dsvStore.js';
 import { statusUpdate } from '../src/analysis/progress/status.js';
 import { makeCalendar } from '../src/engine/engine.js';
 import { hpdFor } from '../src/workspace/logic/activityTypes.js';
-import { readDsvBook } from '../src/io/xlsxDsvBook.js';
-import { readTemplate } from '../src/analysis/xlg/bookHealth.js';
-import { bookInputs } from '../src/analysis/xlg/dsvBookInputs.js';
+import { readDsvBook } from '../src/io/xlsxDsvBook.ts';
+import { readTemplate } from '../src/analysis/xlg/bookHealth.ts';
+import { bookInputs } from '../src/analysis/xlg/dsvBookInputs.ts';
 
 let pass = 0, fail = 0;
 const ok = (c, m) => { if (c) { pass++; console.log('PASS  ' + m); } else { fail++; console.log('FAIL  ' + m); } };

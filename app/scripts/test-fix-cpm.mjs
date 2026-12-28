@@ -10,7 +10,7 @@ import { checkWarnings, WARNING_RULES } from '../src/workspace/logic/calcReport.
 import { spiderF19Options } from '../src/analysis/parity/api.js';
 import { normalizeCalcOptions } from '../src/workspace/logic/calcOptions.js';
 import { spiderDelayReasons } from '../src/analysis/parity/spiderDelay.ts';
-import { spiderExportFields } from '../src/analysis/parity/spiderFloats.js';
+import { spiderExportFields } from '../src/analysis/parity/spiderFloats.ts';
 
 let fails = 0, passes = 0;
 const ok = (c, m) => { console.log((c ? '  ✓ ' : '  ✗ ') + m); c ? passes++ : fails++; };

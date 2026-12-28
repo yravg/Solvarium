@@ -8,13 +8,13 @@ import { alignCutoff, timescale, pairLegacyRows, printPlan } from '../../analysi
 import { liftRegister, liftKpis } from '../../analysis/xlg/hlvLifts.js';
 import { tick, counts, delays, stepPlan, rollup, importRemainingWorks } from '../../analysis/xlg/hlvHookup.js';
 import { shiftHours, moveCut, checkMain, bargeScenario, vesselPool, fuelPlan } from '../../analysis/xlg/hlvSimops.js';
-import { vesselTime, wbsRows, weightedProgress, hlvTiles } from '../../analysis/xlg/hlvDash.js';
+import { vesselTime, wbsRows, weightedProgress, hlvTiles } from '../../analysis/xlg/hlvDash.ts';
 import { changeLog, checkIssue } from '../../analysis/xlg/fieldIssue.js';
-import { plvBook, kpRows, setKp, rollingRate, scenarios, startGates, arTicks, kpStrip } from '../../analysis/xlg/plvKp.js';
+import { plvBook, kpRows, setKp, rollingRate, scenarios, startGates, arTicks, kpStrip } from '../../analysis/xlg/plvKp.ts';
 import { layLog, closeOut, dayRate, lineQty } from '../../analysis/xlg/plvLayLog.js';
 import { tallyRows, cargo, pipeOnBoard, mom } from '../../analysis/xlg/plvTally.js';
-import { crossingRegister, arLog, headBox, handover } from '../../analysis/xlg/plvCross.js';
-import { kmWeights, sCurve, forecastHistory, vesselTimePlv, plvTiles, signOff } from '../../analysis/xlg/plvDash.js';
+import { crossingRegister, arLog, headBox, handover } from '../../analysis/xlg/plvCross.ts';
+import { kmWeights, sCurve, forecastHistory, vesselTimePlv, plvTiles, signOff } from '../../analysis/xlg/plvDash.ts';
 import * as H from '../../analysis/xlg/hlvSample.js';
 import * as P from '../../analysis/xlg/plvSample.js';
 

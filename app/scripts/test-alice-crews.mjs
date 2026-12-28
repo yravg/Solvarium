@@ -1,7 +1,7 @@
 // ALICE "trickle down" (N6 / G4, docs/roadmap/alice-parity.md): start every crew unlimited (= the CPM finish), then lower each crew type to the
 // fewest units that still meets the target finish. ALICE leaves this to the user; minCrews does it. Usage: npm run test:alice
 import * as E from '../src/engine/engine.js';
-import { minCrews } from '../src/analysis/alice/crews.js';
+import { minCrews } from '../src/analysis/alice/crews.ts';
 
 let n = 0, fails = 0;
 const ok = (c, m) => { n++; if (!c) { fails++; console.log('  FAIL ' + m); } else console.log('  ok   ' + m); };

@@ -31,7 +31,7 @@ import { switchState } from './switches.js';
 import { fieldCalcCols } from '../../plugins/engineList.js';
 import { evaCompute, evaActivities } from './eva.js';
 import { managerTexts, messageCounts } from './ganttExtraCols.js';
-import { spiderExportFields } from '../../analysis/parity/spiderFloats.js';
+import { spiderExportFields } from '../../analysis/parity/spiderFloats.ts';
 import { setUserField, setRole, gridEditDenied, gridHidden, ROLES as USER_ROLES } from './access.js';
 import { analyseProject, activityCashFlows, activityFinance, normalizeInvestment } from './financeCommands.js';
 import { percentiles, probBy } from '../../analysis/risk/sensitivity.js';

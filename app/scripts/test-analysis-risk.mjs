@@ -849,7 +849,7 @@ console.log('WP5 risk register generators, rows, tornado and paths');
     ok(Object.keys(index).length > 20 && (ph.match(/data-testid="crit-nc-/g) || []).length === 20, `Gantt criticality panel lists 20 near-critical activities (${(ph.match(/data-testid="crit-nc-/g) || []).length} of ${Object.keys(index).length})`);
     const pths = txt(M.renderToString(M.createElement(M.RISK.paths, { ctx: { ...mkCtx('paths', { risk: { result: real } }, P) } })));
     ok(pths.includes('data-testid="risk-ci-legend"') && !pths.includes('10–30%') && !pths.includes('≥ 60%'), 'Paths mini-Gantt legend is the 0 % → 100 % gradient, not four buckets');
-    const src2 = ['views/analysis/risk/Results.jsx', 'views/analysis/risk/Paths.jsx', 'views/GanttCrit.jsx', 'views/analysis/risk/Register.jsx'].map(f => readFileSync(new URL('../src/' + f, import.meta.url), 'utf8')).join('\n');
+    const src2 = ['views/analysis/risk/Results.jsx', 'views/analysis/risk/Paths.tsx', 'views/GanttCrit.jsx', 'views/analysis/risk/Register.jsx'].map(f => readFileSync(new URL('../src/' + f, import.meta.url), 'utf8')).join('\n');
     ok(!/ganttByIndex/.test(src2), 'the dead ganttByIndex flag is gone');
     const W = { name: 'w', key: 'w', horizon: 60, defaultCal: 'wd5', calendars: datasets.construction().calendars, resources: [], activities: [
       { id: 'S', name: 'S', dur: 0, preds: [], req: {}, cal: 'wd5', wbs: 'P / Alpha / Design' },

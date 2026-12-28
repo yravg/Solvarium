@@ -1,7 +1,7 @@
 // RS-XLG.1..3 and .7 (EDATE) golden cases of the Excel Gantt Studio cores for engine-rs/golden/xlg.json (gen-engine-golden.mjs):
 // sequence.js (phaseOf, platformOf, sequenceCheck), xlsxNames.js (remapNames) and xlsxNtp.js (evalNtp). Synthetic only, never client data.
 import { phaseOf, platformOf, sequenceCheck, DEFAULT_RULES } from '../src/analysis/xlg/sequence.js';
-import { remapNames } from '../src/io/xlsxNames.js';
+import { remapNames } from '../src/io/xlsxNames.ts';
 import { evalNtp } from '../src/io/xlsxNtp.js';
 
 function rng(seed) { let s = seed >>> 0; return () => { s = (Math.imul(s, 1664525) + 1013904223) >>> 0; return s / 4294967296; }; }

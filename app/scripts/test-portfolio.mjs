@@ -82,9 +82,9 @@ console.log('Portfolio tab (server render)');
   const { makeAnalysisContext } = await import('../src/analysis/context.js');
   const here = dirname(fileURLToPath(import.meta.url));
   const tmp = mkdtempSync(join(here, '../node_modules/.pf-'));
-  const src = JSON.stringify(join(here, '../src/views/analysis/projects/Portfolio.jsx').split(String.fromCharCode(92)).join('/'));
+  const src = JSON.stringify(join(here, '../src/views/analysis/projects/Portfolio.tsx').split(String.fromCharCode(92)).join('/'));
   const agent = JSON.stringify(join(here, '../src/views/analysis/reports/Agent.jsx').split(String.fromCharCode(92)).join('/'));
-  writeFileSync(join(tmp, 'entry.jsx'), `export { default as Portfolio } from ${src};\nexport { default as Agent } from ${agent};\nexport { default as GateEditor } from ${src.replace('Portfolio.jsx', 'GateEditor.jsx')};\nexport { default as Deficiencies } from ${src.replace('Portfolio.jsx', 'Deficiencies.jsx')};\nexport { renderToString } from 'react-dom/server';\nexport { createElement } from 'react';`);
+  writeFileSync(join(tmp, 'entry.jsx'), `export { default as Portfolio } from ${src};\nexport { default as Agent } from ${agent};\nexport { default as GateEditor } from ${src.replace('Portfolio.tsx', 'GateEditor.tsx')};\nexport { default as Deficiencies } from ${src.replace('Portfolio.tsx', 'Deficiencies.tsx')};\nexport { renderToString } from 'react-dom/server';\nexport { createElement } from 'react';`);
   await build({ entryPoints: [join(tmp, 'entry.jsx')], bundle: true, format: 'esm', platform: 'node', outfile: join(tmp, 'b.mjs'), jsx: 'automatic', loader: { '.js': 'jsx' }, external: ['react', 'react/*', 'react-dom', 'react-dom/*', 'fflate'], logLevel: 'error' });
   const M = await import(pathToFileURL(join(tmp, 'b.mjs')).href);
   rmSync(tmp, { recursive: true, force: true });
@@ -214,7 +214,7 @@ console.log('US-PD01 top risks, days to next milestone, click-through to the sco
   ok(!real.startsWith('THROW') && /<b[^>]*>2<\/b>/.test(cell) && /\/ 3/.test(cell.replace(/<!-- -->/g, '')), 'real row: 2 top risks of 3 open, from the register store' + (real.startsWith('THROW') ? ' · ' + real : ''));
   ok(/portfolio-days-to-next/.test(real), 'real row: days to next milestone shown');
   // click-through: the handler goes through ctx.go('assurance', 'scorecard') after opening the project
-  const src = (await import('node:fs')).readFileSync(new URL('../src/views/analysis/projects/Portfolio.jsx', import.meta.url), 'utf8');
+  const src = (await import('node:fs')).readFileSync(new URL('../src/views/analysis/projects/Portfolio.tsx', import.meta.url), 'utf8');
   ok(/where === 'scorecard'\) ctx\.go\('assurance', 'scorecard'\)/.test(src) && /onScore: \(\) => openAt\(r\.projectId, 'scorecard'\)/.test(src) && /e\.stopPropagation\(\); r\.onScore/.test(src), 'the score opens the project at Assurance › Scorecard (the row itself still opens the Gantt)');
 }
 

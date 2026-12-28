@@ -8,7 +8,7 @@ import {
   runSlvFormatsSuite,
   runSlvScaleSuite,
   runSlvSuite,
-} from './slvBenchSuites.js';
+} from './slvBenchSuites.ts';
 
 export {
   SLV_SUITE_IDS,

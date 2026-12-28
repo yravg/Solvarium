@@ -106,7 +106,7 @@ section('AGT-001 the chat agent reaches the engine and the open plan only throug
   const bad = [];
   for (const f of CODE) read('../src/' + f).split('\n').forEach((ln, i) => { if (!/^\s*(\/\/|\*)/.test(ln) && (SOLVE.test(own(ln)) || WRITE.test(ln))) bad.push(f + ':' + (i + 1)); });
   ok(!bad.length, `${CODE.length} files of the chat agent: no direct engine solve, no direct write of the plan`, bad.join(' '));
-  const impact = /attachProposalImpact\(proposal\) \{[\s\S]*?\n  \},/.exec(read('../src/state/scenarios.js'))[0];
+  const impact = /attachProposalImpact\(proposal\) \{[\s\S]*?\n  \},/.exec(read('../src/state/scenarios.ts'))[0];
   ok(/this\.schedule\(\)\.cpm\(proj\)/.test(impact) && !SOLVE.test(own(impact)), 'the impact of a proposal is solved through the API too');
   ok(SK.validateChangeSet === SA.validateChangeSet && same(Object.keys(SK.SCHEDULE_API).filter(k => !(k in SA.CHAT_SCHEDULE_API)), ['airl']),
     'one change-set rule for the chat and the skills sandbox; the chat API has read, cpm, propose and commit like the sandbox (level replaces airl)');

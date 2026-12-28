@@ -46,14 +46,14 @@ check('N1: TermPopover provides accessible hover/focus popover with Glossary and
   assert.match(val, /TermPopover/);
   const gen = readFileSync(resolve(root, 'app/src/workspace/p6bp/General.jsx'), 'utf8');
   assert.match(gen, /TermPopover/);
-  const pb = readFileSync(resolve(root, 'app/src/projects/ParityBadge.jsx'), 'utf8');
+  const pb = readFileSync(resolve(root, 'app/src/projects/ParityBadge.tsx'), 'utf8');
   assert.match(pb, /TermPopover/);
 });
 
 check('N2: UnsavedBanner, ParityBanner, and SugCard separate text from buttons and explain Parity in plain words', () => {
   const ub = readFileSync(resolve(root, 'app/src/workspace/quick/UnsavedBanner.jsx'), 'utf8');
   assert.match(ub, /\.\{' '\}<\/span>/);
-  const sh = readFileSync(resolve(root, 'app/src/views/analysis/Shell.jsx'), 'utf8');
+  const sh = readFileSync(resolve(root, 'app/src/views/analysis/Shell.tsx'), 'utf8');
   assert.match(sh, /whiteSpace:\s*'normal'/);
   assert.match(sh, /overflowWrap:\s*'break-word'/);
   const en = JSON.parse(readFileSync(resolve(root, 'app/src/i18n/en.json'), 'utf8'));

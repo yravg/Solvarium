@@ -1,5 +1,5 @@
 import React, { useState, useRef, useLayoutEffect, useEffect, useMemo } from 'react';
-import { computeSimpleKpis } from '../../analysis/reports/simpleBrief.js';
+import { computeSimpleKpis } from '../../analysis/reports/simpleBrief.ts';
 import {
   WF_TEXT as W,
   WORKERS,

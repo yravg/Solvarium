@@ -24,6 +24,6 @@ r = persistList([], { key: 'k', write: roomFor(1e9) });
 ok(r.ok && r.kept === 0, 'empty list writes fine');
 r = persistList(mk(300), { key: 'k', write: roomFor(1e9), serialize: (l) => JSON.stringify(l) });
 ok(r.kept === 300, '300 scenarios are stored when the browser has room');
-const st = await import('node:fs').then(f => f.readFileSync(new URL('../src/state/scenarios.js', import.meta.url), 'utf8'));
+const st = await import('node:fs').then(f => f.readFileSync(new URL('../src/state/scenarios.ts', import.meta.url), 'utf8'));
 ok(st.includes('persistList') && st.includes('keepList') && !st.includes('Math.min(50, userPref'), 'saveScenarios goes through the store (no hard 50 cap)');
 console.log('scn-unlimited: ' + n + ' checks passed');

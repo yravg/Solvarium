@@ -1,4 +1,4 @@
-import { reportHtml } from './plannerChart.js';
+import { reportHtml } from './plannerChart.ts';
 import { strFromU8, strToU8, zipSync } from 'fflate';
 import { safeUnzip } from '../safeZip.js';
 import { addDays } from '../xlsxGantt.js';
@@ -9,7 +9,7 @@ import { writeXlsx } from '../../analysis/quality/xlsx.js';
 import { compareGrid, need, record, replay, solve, stable, version } from './model.js';
 import { stylePage, templateFor, design } from '../../../public/assets/reviewThemes.js';
 import { pagesFor, briefFor } from './pages.js';
-import { presentation } from './presentation.js';
+import { presentation } from './presentation.ts';
 import { reviewPdf } from './pdf.js';
 
 const zip=files=>zipSync(files,{level:5,mtime:new Date(2000,0,1)});

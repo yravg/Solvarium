@@ -18,7 +18,7 @@ import * as LK from '../src/workspace/logic/links.js';
 import * as ST from '../src/workspace/logic/structures.js';
 import * as SW from '../src/workspace/logic/switches.js';
 import * as NW from '../src/analysis/parity/network.js';
-import * as RSC from '../src/analysis/parity/spiderRsc.js';
+import * as RSC from '../src/analysis/parity/spiderRsc.ts';
 import * as IN from '../src/workspace/logic/interruptions.js';
 
 let fails = 0, passes = 0;

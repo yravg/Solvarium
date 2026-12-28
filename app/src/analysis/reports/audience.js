@@ -8,8 +8,8 @@
 //   statement   { text, cite, status, ids }: cite = "<module> · <revision>" exactly as the cited narrative of pack.js writes it; ids = the activities it rests on
 // Every statement carries its basis: `uncited(report)` lists the ones that do not (none, by test), `basisTarget(line)` says where the basis opens.
 import { dmy, isoAdd } from './portfolio.js';
-import { distributionSvg } from './charts.js';
-import { trackDecisions } from './distribution.js';
+import { distributionSvg } from './charts.ts';
+import { trackDecisions } from './distribution.ts';
 import { printPage, printTable, escHtml } from '../forensics/print.js';
 import { ganttModel, plan as pagePlan, renderPage } from '../../workspace/logic/printModel.js';
 import { DEFAULT_SETUP, normalizeSetup } from '../../workspace/logic/printSetup.js';

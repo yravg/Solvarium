@@ -14,8 +14,8 @@
 // Usage: npm run test:spider-rsc
 import { existsSync, readFileSync, writeFileSync } from 'node:fs';
 import * as NW from '../src/analysis/parity/network.js';
-import * as RSC from '../src/analysis/parity/spiderRsc.js';
-import { spiderOptimize, verifySpiderSchedule } from '../src/analysis/parity/spiderOptimize.js';
+import * as RSC from '../src/analysis/parity/spiderRsc.ts';
+import { spiderOptimize, verifySpiderSchedule } from '../src/analysis/parity/spiderOptimize.ts';
 import * as SP from '../src/io/spider.js';
 import * as PER from '../src/workspace/logic/periods.js';
 import * as E from '../src/engine/engine.js';

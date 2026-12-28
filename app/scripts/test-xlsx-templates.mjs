@@ -2,7 +2,7 @@
 import { existsSync, readFileSync } from 'node:fs';
 import { writeXlsx } from '../src/analysis/quality/xlsx.js';
 import { taskSheetToProject, listWorkbookSheets } from '../src/io/xlsxGantt.js';
-import { importWithTemplates, cellSerial } from '../src/io/xlsxTemplates.js';
+import { importWithTemplates, cellSerial } from '../src/io/xlsxTemplates.ts';
 import { readSchedule } from '../src/io/readSchedule.js';
 let pass = 0, fail = 0;
 const ok = (c, m) => { c ? pass++ : fail++; console.log((c ? 'PASS  ' : 'FAIL  ') + m); };

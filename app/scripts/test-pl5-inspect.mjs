@@ -41,7 +41,7 @@ const here = dirname(fileURLToPath(import.meta.url)), tmp = mkdtempSync(join(her
 process.on('exit', () => rmSync(tmp, { recursive: true, force: true }));
 const src = (p) => JSON.stringify(join(here, p).replace(/\\/g, '/'));
 writeFileSync(join(tmp, 'body.jsx'), `import React from 'react'; import { renderToStaticMarkup } from 'react-dom/server'; import W from ${src('../src/workspace/shell/InspectorBody.jsx')};
-export { workspaceActions } from ${src('../src/state/workspace.js')};
+export { workspaceActions } from ${src('../src/state/workspace.ts')};
 export { whyActions } from ${src('../src/state/whyView.js')};
 export { makeApi } from ${src('../src/workspace/api.js')};
 export const render = (app, detail, tab = 'props') => renderToStaticMarkup(React.createElement(W, { app, tab, detail }));`);

@@ -16,7 +16,7 @@ import { benchSpiderFile } from './spider-bench-synth.mjs';
 import { networkFromSpider } from '../src/analysis/parity/network.js';
 import { solveTimeCpm, solveTimeCpmFrom } from '../src/analysis/parity/timeCpm.js';
 import { commitEdit } from '../src/state/commit.ts';
-import { readSpiderResourceModel, solveSpiderRsc } from '../src/analysis/parity/spiderRsc.js';
+import { readSpiderResourceModel, solveSpiderRsc } from '../src/analysis/parity/spiderRsc.ts';
 
 let fails = 0;
 const ok = (c, m) => { console.log((c ? '  ✓ ' : '  ✗ ') + m); if (!c) fails++; };

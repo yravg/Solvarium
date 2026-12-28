@@ -367,7 +367,7 @@ const withDates = (spec, net, res, tweak = {}) => ({
   ok(off.state === 'failed' && off.mismatches === 1 && off.cmp.mismatches[0].field === 'LS' && off.cmp.mismatches[0].deltaUnits === -60, 'one late start moved by 1 h: 1 mismatch, Δ −60 min');
   ok(typeof optionInPlay(off.net, off.cmp.mismatches[0]) === 'string', 'the mismatch names an option in play');
   const offX = xer(withDates(base, n0, r0, { C: { late_start_date: '2024-10-16 14:00' } }));
-  const { parityWhy } = await import('../src/state/settings.js');
+  const { parityWhy } = await import('../src/state/settings.ts');
   const why = parityWhy(runParity(offX), offX);
   ok(why.lines.join('|') === 'Late start differs from P6 by 1 h on 1 activities' && why.acts.map(a => a.code).join() === 'C', 'T-18-12: "Parity not passed" lists the reason per field and names the activities');
   ok(parityWhy({ state: 'rejected', reason: 'Exported without scheduling' }, null).lines[0] === 'Exported without scheduling', 'T-18-12: a rejected file gives its reason');
@@ -520,7 +520,7 @@ console.log('parity stamp on exports (F01/F02)');
   ok(/parity not checked$/.test(stampLine()), 'a rejected file reads as not checked');
   const src = (f) => readFileSync(new URL(f, import.meta.url), 'utf8');
   ok(['../src/analysis/forensics/xlsx.js', '../src/analysis/quality/xlsx.js', '../src/views/analysis/risk/common.jsx'].every(f => /downloadFile\(name, \w+, \w+\)/.test(src(f))) && /stamp \? stamped\(name, data\)/.test(src('../src/util/download.js')), 'every analysis download helper stamps its text (through util/download.js)');
-  ok(/setExportStamp\(ctx\.meta, ctx\.parity\)/.test(src('../src/views/analysis/Shell.jsx')), 'the analysis shell publishes the open revision to the stamp');
+  ok(/setExportStamp\(ctx\.meta, ctx\.parity\)/.test(src('../src/views/analysis/Shell.tsx')), 'the analysis shell publishes the open revision to the stamp');
 }
 
 console.log('P6 fixtures (' + (existsSync(P6_DIR) ? 'AIRL_P6_DIR' : 'AIRL_P6_DIR missing, skipped') + ')');

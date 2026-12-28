@@ -4,7 +4,7 @@ import { simulate } from '../risk/mc.js';
 import { targetRows, fixTargets, criticalSchedule, trendPoint, clampProb } from '../../workspace/logic/riskTargets.js';
 import { scenOf } from '../../workspace/logic/riskScenarios.js';
 import { addBaselineCopy, assignBaselineSlot } from '../baselines/baselines.js';
-import { computeForensicDelaySplit, buildHandoverDossier } from './handoverDelay.js';
+import { computeForensicDelaySplit, buildHandoverDossier } from './handoverDelay.ts';
 
 const round2 = (n) => Math.round((Number(n) || 0) * 100) / 100;
 const round3 = (n) => Math.round((Number(n) || 0) * 1000) / 1000;
@@ -789,4 +789,4 @@ export function computeSdpmLifecycleState(project, planInput, specOverrides = {}
   return { spec, evalNow, dist, impact, opt, milestones, feverPoints, delaySplit, handoverDossier, stages };
 }
 
-export { computeForensicDelaySplit } from './handoverDelay.js';
+export { computeForensicDelaySplit } from './handoverDelay.ts';

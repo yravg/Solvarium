@@ -1,7 +1,7 @@
 // ALICE cost report (G13, docs/roadmap/alice-parity.md): per resource and per kind (crew, equipment, crane, material), direct vs idle
 // cost and the utilization ratio, from one AIRL result. Idle must equal engine.computeCosts so the two never disagree. Usage: npm run test:alice
 import * as E from '../src/engine/engine.js';
-import { costReport } from '../src/analysis/alice/costReport.js';
+import { costReport } from '../src/analysis/alice/costReport.ts';
 
 let n = 0, fails = 0;
 const ok = (c, m) => { n++; if (!c) { fails++; console.log('  FAIL ' + m); } else console.log('  ok   ' + m); };

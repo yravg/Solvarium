@@ -56,12 +56,12 @@ type PlvCrossingRow = {
   kpDesign: number;
   kpLaid: number;
   joint: number;
-  asset: string;
-  protection: string;
-  sub: string;
+  asset?: string;
+  protection?: string;
+  sub?: string;
   sepLaid: number;
   sepDesign: number;
-  day: number;
+  day?: number;
   status: string;
 };
 
@@ -69,7 +69,7 @@ type PlvArRow = {
   id: string;
   line: string;
   joint: number;
-  reason: string;
+  reason?: string;
   abandon: number;
   recover: number;
   hours: number;
@@ -81,13 +81,13 @@ type PlvArRow = {
 type PlvHeadRow = {
   line: string;
   end: string;
-  at: string;
-  iface: string;
+  at?: string | number;
+  iface?: string;
   along: number;
   across: number;
   inBox: boolean;
   outside: number;
-  coa: string;
+  coa?: string;
 };
 
 type PlvDelivRow = { name: string; status: string; due?: number | null };
@@ -179,7 +179,7 @@ export default function F125Window({ api, props }: F125WindowProps) {
         {tab === 'cross' ? (<>
           <Sec title={t('ws.fieldbook.crossings')} testid="f125-cross">
             <Tbl testid="f125-cross-tbl" rows={md.crossings.rows} rowKey={(c) => c.id} cols={[{ k: 'id', label: t('ws.fieldbook.id') }, { k: 'line', label: t('ws.fieldbook.line') }, { k: 'kpDesign', label: t('ws.fieldbook.kp_design'), num: true, f: (c) => c.kpDesign.toFixed(3) }, { k: 'kpLaid', label: t('ws.fieldbook.kp_laid'), num: true, f: (c) => <span title={t('ws.fieldbook.kp_from_joint', { j: c.joint })}>{c.kpLaid.toFixed(3)}</span> },
-              { k: 'asset', label: t('ws.fieldbook.asset') }, { k: 'protection', label: t('ws.fieldbook.protection') }, { k: 'sub', label: t('ws.fieldbook.subcode') }, { k: 'sep', label: t('ws.fieldbook.sep_mm'), num: true, f: (c) => `${c.sepLaid} / ${c.sepDesign}` }, { k: 'd', label: t('ws.fieldbook.date'), f: (c) => fmtDay(c.day * DAY) },
+              { k: 'asset', label: t('ws.fieldbook.asset') }, { k: 'protection', label: t('ws.fieldbook.protection') }, { k: 'sub', label: t('ws.fieldbook.subcode') }, { k: 'sep', label: t('ws.fieldbook.sep_mm'), num: true, f: (c) => `${c.sepLaid} / ${c.sepDesign}` }, { k: 'd', label: t('ws.fieldbook.date'), f: (c) => (c.day != null ? fmtDay(c.day * DAY) : '') },
               { k: 'status', label: t('ws.fieldbook.status'), f: (c) => (c.status === 'closed' ? t('ws.fieldbook.closed_st') : <Chip kind="bad" testid={'f125-ncr-' + c.id}>{c.status}</Chip>) }]} />
           </Sec>
           <Sec title={t('ws.fieldbook.ar_log', { n: md.ar.events, h: md.ar.hours, w: md.ar.weather, c: md.ar.client, o: md.ar.own })} testid="f125-ar">

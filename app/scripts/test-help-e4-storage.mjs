@@ -1,7 +1,7 @@
 // Help wave E4, round 2 / storages (Spider help: Storage, Storage properties, Projects and documents window). Hand-computed. Usage: node scripts/test-help-e4-storage.mjs
 import fs from 'node:fs';
 import * as E from '../src/engine/engine.js';
-import * as S from '../src/projects/storages.js';
+import * as S from '../src/projects/storages.ts';
 import { createStore } from '../src/projects/store.js';
 
 let fails = 0;

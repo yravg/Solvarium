@@ -2,11 +2,11 @@
 // a card's "Done when" number of canvas row 9 (boards 41-45), hand-computed in the comments.
 import { toMin, DAY, fmtDay, fmt } from '../src/analysis/xlg/fieldTime.js';
 import { reissue } from '../src/analysis/xlg/fieldIssue.js';
-import { plvBook, kpRows, setKp, layDays, rollingRate, scenarios, startGates, arTicks, kpStrip } from '../src/analysis/xlg/plvKp.js';
+import { plvBook, kpRows, setKp, layDays, rollingRate, scenarios, startGates, arTicks, kpStrip } from '../src/analysis/xlg/plvKp.ts';
 import { layLog, closeOut, repairList, dayRate, postShift, lineQty } from '../src/analysis/xlg/plvLayLog.js';
 import { tallyRows, heatSearch, cargo, pipeOnBoard, mom } from '../src/analysis/xlg/plvTally.js';
-import { crossingRegister, arLog, headBox, handover } from '../src/analysis/xlg/plvCross.js';
-import { kmWeights, sCurve, progressAt, forecastHistory, vesselTimePlv, plvTiles, signOff } from '../src/analysis/xlg/plvDash.js';
+import { crossingRegister, arLog, headBox, handover } from '../src/analysis/xlg/plvCross.ts';
+import { kmWeights, sCurve, progressAt, forecastHistory, vesselTimePlv, plvTiles, signOff } from '../src/analysis/xlg/plvDash.ts';
 import * as S from '../src/analysis/xlg/plvSample.js';
 
 let pass = 0, fail = 0;

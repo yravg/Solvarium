@@ -17,7 +17,7 @@ import {
 } from '../src/util/appDialog.ts';
 import * as UP from '../src/util/userPrefs.ts';
 import { canRemove } from '../src/workspace/logic/team.js';
-import { teamActions } from '../src/state/team.js';
+import { teamActions } from '../src/state/team.ts';
 
 const APP = path.join(path.dirname(fileURLToPath(import.meta.url)), '..');
 const SRC = path.join(APP, 'src');

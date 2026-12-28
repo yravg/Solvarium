@@ -1,6 +1,6 @@
 import Rail from './Rail.jsx';
 import React from 'react';
-import ParityBadge from '../projects/ParityBadge.jsx';
+import ParityBadge from '../projects/ParityBadge.tsx';
 import { Select, Segmented, Table, Th, Section } from '../design/ui';
 import { tr } from '../i18n/index.js';
 import { bestEffort } from '../util/safe.js';

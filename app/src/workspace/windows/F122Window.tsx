@@ -38,7 +38,7 @@ interface HlvModel {
   files: HlvFileRow[];
   acts: HlvActRow[];
   print: { pages: unknown[]; cols: number; paper: string; repeatRows: string | number; collapsed: number; signOff: string[] };
-  tiles: { id: string; value: string | number; sub?: string; source: { sheet: string; rows: number } }[];
+  tiles: { id: string; value: string | number; sub?: string; source: { sheet: string; rows: string | number } }[];
   time: { rows: HlvTimeRow[] };
   wbs: { overall: number; plan: number; spi: number; rows: HlvWbsRow[] };
   log: HlvLogRow[];

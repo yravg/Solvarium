@@ -1,4 +1,4 @@
-import {coordinate} from './coordination.js';
+import {coordinate} from './coordination.ts';
 self.onmessage=async({data:{project,start,updates,hold,resolve}})=>{
   try{
     const result=await coordinate(project,start,updates,{hold,resolve,onStep:step=>self.postMessage({step})});

@@ -4,7 +4,7 @@
 // with detail { buf, sheet }, so a caller can map its columns (AI mapping, the wizard's column mapper). Callers branch on the code, never
 // on the message. PSPLIB .sm text is returned as { kind: 'SM', text } for the caller's own loader.
 import { decodeXERBytesWithInfo, xerToProject, writeXER } from './xer.js';
-import { applyW4Import } from './p6Memo.js';
+import { applyW4Import } from './p6Memo.ts';
 import { p6xmlToProject } from './p6xml.js';
 import { mspxmlToProject, isMSPXML } from './mspxml.js';
 import { mppToProject, isOleCompound } from './mpp.js';
@@ -13,9 +13,9 @@ import { guardUpload } from './uploadGuard.js';
 import { spiderToProject } from './spider.js';
 import { isSprj, sprjToSpiderJSON } from './sprj.js';
 import { readGanttWorkbook, ganttToProject, taskSheetToProject, csvToWorkbook } from './xlsxGantt.js';
-import { importWithTemplates } from './xlsxTemplates.js';
+import { importWithTemplates } from './xlsxTemplates.ts';
 import { listFromWorkbook } from './activityList.js';
-import { IMPORT_CODES, isImportError } from './importError.js';
+import { IMPORT_CODES, isImportError } from './importError.ts';
 import { tr } from '../i18n/index.js';
 import { isRecipeMatrix, parseRecipeMatrix, recipeProject, recipeWorkbook, csvRows } from '../analysis/alice/recipeMatrix.js';
 import { isSlvBytes, decodeSlvDocument } from './slvFormat.js';

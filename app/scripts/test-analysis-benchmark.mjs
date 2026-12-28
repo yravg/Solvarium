@@ -110,7 +110,7 @@ console.log('screen');
   const { build } = await import('esbuild'), { mkdtempSync, rmSync, writeFileSync } = await import('node:fs'), { join, dirname } = await import('node:path'), { fileURLToPath, pathToFileURL } = await import('node:url');
   const { makeAnalysisContext, AREAS } = await import('../src/analysis/context.js'), { solveCPM } = await import('../src/engine/engine.js');
   const here = dirname(fileURLToPath(import.meta.url)), tmp = mkdtempSync(join(here, '../node_modules/.an-bm-'));
-  writeFileSync(join(tmp, 'entry.jsx'), `export { default as Benchmark } from ${JSON.stringify(join(here, '../src/views/analysis/risk/Benchmark.jsx').split(String.fromCharCode(92)).join('/'))};
+  writeFileSync(join(tmp, 'entry.jsx'), `export { default as Benchmark } from ${JSON.stringify(join(here, '../src/views/analysis/risk/Benchmark.tsx').split(String.fromCharCode(92)).join('/'))};
 export { renderToString } from 'react-dom/server';
 export { createElement } from 'react';`);
   let M;
@@ -154,7 +154,7 @@ export { createElement } from 'react';`);
   h = html();
   ok(/data-testid="bench-seconds"[^>]*>21\.4 s/.test(h) && /467 it\/s · 8 workers/.test(h.replace(/<!-- -->/g, '')) || /8 workers/.test(h), 'run-time card names the workers of the pool');
   // the timing run goes through startSimulation (the Risk screens' worker pool) at the 10,000-iteration floor, not one bare worker at 5,000
-  const src = readFileSync(new URL('../src/views/analysis/risk/Benchmark.jsx', import.meta.url), 'utf8'), pool = await import('../src/analysis/risk/mcPool.js');
+  const src = readFileSync(new URL('../src/views/analysis/risk/Benchmark.tsx', import.meta.url), 'utf8'), pool = await import('../src/analysis/risk/mcPool.js');
   ok(/startSimulation\(/.test(src) && !/new Worker\(/.test(src) && !/mc\.worker/.test(src) && /BENCH_ITERATIONS = LOW_ITERATIONS/.test(src) && pool.LOW_ITERATIONS === 10000 && /startTiming\(ctx, BENCH_ITERATIONS, 60\)/.test(src) && !/startTiming\(ctx, 5000/.test(src), 'the run-time card starts startSimulation with LOW_ITERATIONS (10,000), not a bare 5,000-iteration worker');
 }
 

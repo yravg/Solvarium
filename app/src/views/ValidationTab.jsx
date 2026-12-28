@@ -1,9 +1,9 @@
 import { tr } from '../i18n/index.js';
 import React from 'react';
-import ParityBadge from '../projects/ParityBadge.jsx';
+import ParityBadge from '../projects/ParityBadge.tsx';
 import DcmaDrill from './DcmaDrill.jsx';
 import TranslationCoverage from './TranslationCoverage.jsx';
-import Benchmark from './analysis/quality/Benchmark.jsx';
+import Benchmark from './analysis/quality/Benchmark.tsx';
 import HelpDot from '../help/HelpDot.jsx';
 import { openGlossaryDrawer } from '../help/plannerGlossaryCore.js';
 import TermPopover from '../help/TermPopover.jsx';
@@ -13,7 +13,7 @@ import RailRow from './RailRow.jsx';
 import { KpiBand, KpiTile, Meter, Select, Skeleton, StatusPill, Table, Th } from '../design/ui';
 import { dcmaCounts, scoreTone } from '../agent/dcma.js';
 import './validation.css';
-import './analysis/quality/resourceLevelStrings.js';
+import './analysis/quality/resourceLevelStrings.ts';
 
 const TONE = { PASS: 'ok', WARN: 'warn', FAIL: 'bad' };
 const word = mark => (mark === 'N/A' ? mark : mark[0] + mark.slice(1).toLowerCase());

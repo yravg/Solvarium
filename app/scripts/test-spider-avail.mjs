@@ -10,8 +10,8 @@
 //
 // Usage: node scripts/test-spider-avail.mjs
 import * as NW from '../src/analysis/parity/network.js';
-import * as RSC from '../src/analysis/parity/spiderRsc.js';
-import { verifySpiderSchedule } from '../src/analysis/parity/spiderOptimize.js';
+import * as RSC from '../src/analysis/parity/spiderRsc.ts';
+import { verifySpiderSchedule } from '../src/analysis/parity/spiderOptimize.ts';
 import { runSpiderLevel, levelledForApp } from '../src/analysis/parity/spiderLevel.js';
 import * as SP from '../src/io/spider.js';
 import * as PER from '../src/workspace/logic/periods.js';

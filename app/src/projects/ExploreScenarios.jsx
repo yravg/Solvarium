@@ -7,7 +7,7 @@ import { solutionSpec } from '../views/whatif/deliverySources.js';
 import React, { useEffect, useRef, useState } from 'react';
 import { Btn } from './a1.jsx';
 import { getLocale, tr } from '../i18n/index.js';
-import { exploreRun, exploreApply } from './devFolder.js';
+import { exploreRun, exploreApply } from './devFolder.ts';
 import { solutionStream, compareSolutions, solutionDetail, solutionProject, otFactor } from '../agent/workflow/explore.js';
 import { openFeature } from '../workspace/open.js';
 import './g46Strings.ts';

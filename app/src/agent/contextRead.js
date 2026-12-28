@@ -134,7 +134,7 @@ export async function readDocument(bytes, name = '', opts = {}) {
       const { pdfToText } = await import('../io/pdfText.js');
       const r = await pdfToText(u8, { maxChars: DOC_MAX_CHARS, ocr: opts.ocr }); text = r.text; pages = r.pages; truncated = r.truncated; ocr = r.ocr || null;
     } else if (ext === 'docx') {
-      const { readDocx } = await import('../io/fieldDocx.js');
+      const { readDocx } = await import('../io/fieldDocx.ts');
       text = docxText(readDocx(u8));
     } else {
       if (!isText(u8)) return { ok: false, reason: `${name} is not a text file.` };

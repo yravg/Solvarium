@@ -7,7 +7,7 @@ import * as A from '../src/agent/agent.js';
 import * as CR from '../src/workspace/logic/crews.js';
 import * as SP from '../src/io/spider.js';
 import { build, act } from './spider-synth.mjs';
-import { readSpiderResourceModel } from '../src/analysis/parity/spiderRsc.js';
+import { readSpiderResourceModel } from '../src/analysis/parity/spiderRsc.ts';
 
 let fails = 0;
 const ok = (c, m, got) => { console.log((c ? '  ✓ ' : '  ✗ ') + m + (!c && got !== undefined ? '  → ' + got : '')); if (!c) fails++; };

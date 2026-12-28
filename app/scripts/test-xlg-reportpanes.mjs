@@ -4,7 +4,7 @@
 import assert from 'node:assert/strict';
 import { readFileSync, readdirSync } from 'node:fs';
 import * as E from '../src/engine/engine.js';
-import { healthModel } from '../src/analysis/xlg/reportModel.js';
+import { healthModel } from '../src/analysis/xlg/reportModel.ts';
 import { pptxParts } from '../src/io/pptxWrite.ts';
 import { viewOfCmd, withSections, pagesOf, slidesOf, offReason } from '../src/workspace/logic/xlgReport.js';
 import { WRITERS, GROUPS, writerOf, exportRuns, lastRuns, sizeText } from '../src/workspace/logic/exportCenter.js';

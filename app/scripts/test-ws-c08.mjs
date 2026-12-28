@@ -45,7 +45,7 @@ console.log('F31 undo list and logbook');
 
 {
   const { mixin } = await import('../src/state/mixin.ts');
-  const { workspaceActions } = await import('../src/state/workspace.js');
+  const { workspaceActions } = await import('../src/state/workspace.ts');
   const { historyActions } = await import('../src/state/history.js');
   const { scheduleActions } = await import('../src/state/schedule.js');
   const { createAuditLog } = await import('../src/projects/auditLog.js');

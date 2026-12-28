@@ -17,12 +17,12 @@ import * as API from '../src/analysis/parity/api.js';
 import * as SP from '../src/io/spider.js';
 import * as E from '../src/engine/engine.js';
 import { createStore } from '../src/projects/store.js';
-import { scenarioActions } from '../src/state/scenarios.js';
+import { scenarioActions } from '../src/state/scenarios.ts';
 import { build, act, link, sd, iso } from './spider-synth.mjs';
 import { spiderFloatFixture, SPIDER_FLOAT_KEYS, SPIDER_LEVELLED_KEYS, SPIDER_LEVELLED_GENDEP_KEYS } from './fixtures.mjs';
 
 const SPF_CACHE = {}; let spfErr = null;
-try { SPF_CACHE.m = await import('../src/analysis/parity/spiderFloats.js'); } catch (e) { spfErr = e; }
+try { SPF_CACHE.m = await import('../src/analysis/parity/spiderFloats.ts'); } catch (e) { spfErr = e; }
 function SPF() { if (!SPF_CACHE.m) throw new Error('analysis/parity/spiderFloats.js is missing: ' + (spfErr && spfErr.message)); return SPF_CACHE.m; }
 
 let fails = 0, passes = 0;

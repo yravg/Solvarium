@@ -2,7 +2,7 @@
 // spool status from the Gantt, the gasket rule and computed tie-in counts, removal events, the name-variant merge, the chain and lift check,
 // the Punch List and certificates, the Mech. Connector fragnet and the leftover deliverables sheet.
 import { spoolStatus, gasketOf, register, tieInCounts, removalLog, mergeVariants, spoolChain, liftCheck, punchSummary, closePunch, certificates,
-  fragnet, deliverables, archiveSheet } from '../src/analysis/xlg/dsvRegisters.js';
+  fragnet, deliverables, archiveSheet } from '../src/analysis/xlg/dsvRegisters.ts';
 import { tmin, fmtMin } from '../src/analysis/xlg/dsvTime.js';
 import { dsvSteps, dsvSpools, SPOOL_MENTIONS, PUNCH, CERTIFICATES, FRAGNET, dsvDeliverables } from './xlg-dsv-synth.mjs';
 

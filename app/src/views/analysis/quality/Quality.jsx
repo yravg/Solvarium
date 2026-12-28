@@ -15,7 +15,7 @@ import { PRESETS, presetScheme } from '../../../analysis/quality/metrics.js';
 import { coverage } from '../../../analysis/risk/uncertainty.js';
 import { riskState } from '../risk/common.jsx';
 import { sourceKey } from '../../../analysis/quality/cleanse.js';
-import FloatDiagnostics from './FloatDiagnostics.jsx';
+import FloatDiagnostics from './FloatDiagnostics.tsx';
 import { keyActivate } from '../../../util/keyActivate.js';
 import { fileStem } from '../../../util/fileStem.js';
 

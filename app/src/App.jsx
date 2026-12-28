@@ -44,7 +44,7 @@ import SprjLogin from './views/SprjLogin.jsx';
 import ImportPreview from './views/ImportPreview.jsx';
 import ExportP6Dialog from './views/ExportP6Dialog.jsx';
 import { ProjectsDialogs } from './projects/ProjectsTab.jsx';
-import AnalysisShell from './views/analysis/Shell.jsx';
+import AnalysisShell from './views/analysis/Shell.tsx';
 import { LazyBody } from './workspace/shell/LazyBody.jsx';
 import { ANALYSIS_TABS } from './analysis/context.js';
 import { MAIN_TABS, LAB_TABS } from './workspace/logic/headerNav.js';
@@ -53,7 +53,7 @@ import { calcState, staleNote } from './workspace/logic/calcState.js';
 import { tabLabelKey } from './ids.js';
 import { visibleTab, checksName } from './workspace/logic/tenantConfig.js';
 import { chooseStorage } from './projects/remoteStorage.js';
-import { openPlanApi } from './projects/planApi.js';
+import { openPlanApi } from './projects/planApi.ts';
 import { bindLayoutSync } from './workspace/logic/layoutPrefsSync.js';
 import { analysisDates } from './analysis/parity/api.js';
 import { fmtDate as fmtMoment } from './analysis/parity/units.js';
@@ -78,25 +78,25 @@ import * as updateEffects from './state/didUpdate.ts'; // not a mixin group: the
 import { mixin } from './state/mixin.ts';
 import { validViewActions } from './state/validView.js';
 import { ganttViewActions } from './state/ganttView.js';
-import { ganttLayoutActions } from './state/ganttLayouts.js';
+import { ganttLayoutActions } from './state/ganttLayouts.ts';
 import { ioActions } from './state/io.js';
 import { projectActions } from './state/projects.js';
 import { scheduleActions } from './state/schedule.js';
-import { dataTabActions } from './state/dataTab.js';
+import { dataTabActions } from './state/dataTab.ts';
 import { dragLabActions } from './state/dragLab.js';
-import { howActions } from './state/how.js';
-import { scenarioActions } from './state/scenarios.js';
+import { howActions } from './state/how.ts';
+import { scenarioActions } from './state/scenarios.ts';
 import { agentActions } from './state/agent.js';
 import { agentChatActions } from './state/agentChat.js';
-import { settingsActions } from './state/settings.js';
-import { dashboardActions } from './state/dashboard.js';
+import { settingsActions } from './state/settings.ts';
+import { dashboardActions } from './state/dashboard.ts';
 import { spiderActions } from './state/spider.js';
-import { workspaceActions } from './state/workspace.js';
+import { workspaceActions } from './state/workspace.ts';
 import { historyActions } from './state/history.js';
 import { viewUrlActions } from './state/viewUrl.js';
-import { teamActions } from './state/team.js';
+import { teamActions } from './state/team.ts';
 import { wsWindowActions, wsInitial } from './state/wsWindows.js';
-import { simpleActions, simpleBoot, simpleSampleBoot } from './state/simple.js';
+import { simpleActions, simpleBoot, simpleSampleBoot } from './state/simple.ts';
 const SimpleReal = React.lazy(() => import('./views/simple/e/SimpleReal.jsx')); // Simple mode on a project: board E with the project's own cards, Skedy's chat and Run (stage 2); Full stays this file's render
 const SimpleSample = React.lazy(() => import('./views/simple/e/SimpleSample.jsx'));
 const WindowHost = React.lazy(() => import('./workspace/WindowHost.jsx')); // bundle plan step 4: the window layer, rail and panels are their own chunk
@@ -235,7 +235,7 @@ export default class App extends React.Component {
       if (b.failed) reportFailure(this, tr('ws.act.store_failed'), b.reason);
       if (b.mode === 'remote') {
         this.sessions = createSessions(b.storage); bindLayoutSync(b.storage, { preserveMode: this._bootView && this._bootView.mode }); this.setState(s => ({ agent: { ...s.agent, sessRev: s.agent.sessRev + 1, sessionId: s.agent.sessionId && this.sessions.get(s.agent.sessionId) ? s.agent.sessionId : null } }));
-        openPlanApi({ org: b.storage.org }).catch(() => null).then(planApi => { this.projApi = createStore({ E: Engine, fetchText, storage: b.storage, planApi }); useRecordStore(this.projApi); reopen().finally(() => this.viewUrlOnStorageReady()); import('./projects/live.js').then(m => { this._live = m.startLive(this, b.storage); }); });
+        openPlanApi({ org: b.storage.org }).catch(() => null).then(planApi => { this.projApi = createStore({ E: Engine, fetchText, storage: b.storage, planApi }); useRecordStore(this.projApi); reopen().finally(() => this.viewUrlOnStorageReady()); import('./projects/live.ts').then(m => { this._live = m.startLive(this, b.storage); }); });
       } else { bindLayoutSync(null); this.viewUrlOnStorageReady(); }
     });
     window.addEventListener('keydown', this.onProjEsc);

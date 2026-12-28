@@ -4,8 +4,8 @@
 //   loadArea(area)   promise of that table; loadAllAreas() loads every area (node tests render them all)
 export const REGISTRY = {};
 const IMPORTS = {
-  parity: () => import('./parity/index.js'), quality: () => import('./quality/index.js'), forensics: () => import('./forensics/index.js'),
-  timecost: () => import('./timecost/index.js'), risk: () => import('./risk/index.js'), reports: () => import('./reports/index.js'), projects: () => import('./projects/index.js'),
+  parity: () => import('./parity/index.js'), quality: () => import('./quality/index.ts'), forensics: () => import('./forensics/index.js'),
+  timecost: () => import('./timecost/index.ts'), risk: () => import('./risk/index.js'), reports: () => import('./reports/index.js'), projects: () => import('./projects/index.ts'),
 };
 const pending = {};
 export function loadArea(area) {

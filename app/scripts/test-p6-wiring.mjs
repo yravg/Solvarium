@@ -60,8 +60,8 @@ ok(runParity(xerPass).state === 'passed', 'fixture: the XER written back from th
 ok(runParity(xerFail).state === 'failed', 'fixture: one wrong late date fails the parity');
 
 const src = (f) => JSON.stringify(fileURLToPath(new URL('../src/state/' + f, import.meta.url)).replace(/\\/g, '/'));
-const K = await loadKit({ extra: `export { settingsActions } from ${src('settings.js')};
-export { dashboardActions } from ${src('dashboard.js')};
+const K = await loadKit({ extra: `export { settingsActions } from ${src('settings.ts')};
+export { dashboardActions } from ${src('dashboard.ts')};
 export { qualityModel } from ${src('../views/analysis/quality/Quality.jsx')};
 ` });
 

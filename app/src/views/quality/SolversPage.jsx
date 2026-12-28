@@ -5,7 +5,7 @@
 import React, { useMemo, useState } from 'react';
 import { Page, Card, Pill, Btn, Table, Banner, Empty, fmtTime, lsStore } from '../skilllab/kit.jsx';
 import { useT, demoProject } from '../skilllab/state.js';
-import { SOLVERS, solverTools, OPT_SETTINGS, ALGORITHMS, ITERS_MIN, ITERS_MAX, DEFAULT_SEED, solverBenchRows, runSolvers, SOLVER_RUNS_KEY, readRuns, writeRuns, appendRun } from '../../analysis/quality/pages.js';
+import { SOLVERS, solverTools, OPT_SETTINGS, ALGORITHMS, ITERS_MIN, ITERS_MAX, DEFAULT_SEED, solverBenchRows, runSolvers, SOLVER_RUNS_KEY, readRuns, writeRuns, appendRun } from '../../analysis/quality/pages.ts';
 import { solverCheck, readSolverCheck, writeSolverCheck } from './checks.js';
 import { Kpi } from './BenchmarkPage.jsx';
 import * as E from '../../engine/engine.js';

@@ -15,7 +15,7 @@
 // to the day-grid F18b engine option (engineOptions.js previousOrder: activities the version lacks are placed by their early start).
 import { levelWithOptions, snapshotVersion } from './engineOptions.js';
 import { runSpiderLevel, previousVersionOf } from '../../analysis/parity/spiderLevel.js';
-import { loadSpiderCalc } from '../../projects/spiderCalc.js';
+import { loadSpiderCalc } from '../../projects/spiderCalc.ts';
 import { readSchedule } from '../../io/readSchedule.js';
 
 export const otherVersions = (app) => {
