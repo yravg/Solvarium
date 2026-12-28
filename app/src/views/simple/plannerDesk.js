@@ -2,7 +2,7 @@ import { OPEN } from '../../alerts/store.js';
 import { current, nextStep } from '../../analysis/review/workflow.js';
 
 export const text = {
-  coord:'Coordinate', work:'Work area', inbox:'Inbox', workflows:'Workflows', canvas:'Canvas', compare:'Scenarios', gantt:'Gantt', reports:'Reports',
+  coord:'Coordinate', work:'Work area', inbox:'Inbox', workflows:'Workflows', drive:'Drive', canvas:'Canvas', compare:'Scenarios', gantt:'Gantt', reports:'Reports',
   rail:'Planner navigation', tabs:'Planner tabs', actions:'Open items', reviewed:'Reviewed', mark:'Mark reviewed', restore:'Reopen',
   none:'No items in this view.', prompt:'Compare scenarios: 5 days delay vs 3 days recovery', summary:'Local comparison in the main pane',
   review:'Review', chat:'Chat', run:'Run in chat', launch:'Open', fit:'Fit', note:'Add note', remove:'Remove note', label:'Decision note',
@@ -16,6 +16,7 @@ export const paths = {
   coord:'M3 3v18h18M6 15l5-6 4 3 6-8M6 7l5 6 5 3 5-4',
   inbox:'M3 13 7 4h10l4 9v7H3z M3 13h5l2 3h4l2-3h5',
   workflows:'M3 3h7v6H3z M14 15h7v6h-7z M6 9v9h8 M17 3v7m-3-3 3 3 3-3',
+  drive:'M4 6a2 2 0 0 1 2-2h4l2 2h6a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2z M9 13h6 M12 10v6',
   canvas:'M3 4h8v7H3z M15 3h6v11h-6z M5 15h6v6H5z M15 18h6',
   compare:'M5 21V3m0 7h9l4-4m-4 0h4v4M5 14h9l4 4m-4 0h4v-4',
   gantt:'M3 3v18h18 M7 6h9M10 11h10M7 16h6', reports:'M5 3h10l4 4v14H5z M9 16v-3m3 3V8m3 8v-5',
