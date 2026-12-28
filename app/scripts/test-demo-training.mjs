@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { CATALOG, createStore } from '../src/projects/store.js';
 import { trainingDemo } from '../src/projects/demoTraining.js';
-import { DEMO_FOLDERS } from '../src/projects/demoFiles.js';
+import { DEMO_FOLDERS } from '../src/projects/demoFiles.ts';
 import { INDUSTRY_SPECS, industryFiles } from '../src/demos/industry/catalog.js';
 import { industryDemoBytes } from '../src/demos/industry/browser.js';
 import { readSchedule } from '../src/io/readSchedule.js';

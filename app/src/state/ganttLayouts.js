@@ -8,7 +8,7 @@ import { loadRevisions } from '../views/analysis/forensics/useRevisions.js';
 import * as E from '../engine/engine.js';
 import { dateIdx } from '../analysis/timecost/model.js';
 import { tr } from '../i18n/index.js';
-import { promptDialog } from '../util/appDialog.js';
+import { promptDialog } from '../util/appDialog.ts';
 import { signalsOf } from '../workspace/logic/signals.js';
 import { DEFAULT_SETTINGS, normalizeSettings } from '../analysis/gantt/settings.js';
 import { makeLayout, saveLayout, listLayouts, deleteLayout, exportLayout, importLayout, publishLayout, renameShared, retireShared, copyToUser, unsupportedSettings } from '../analysis/gantt/layouts.js';

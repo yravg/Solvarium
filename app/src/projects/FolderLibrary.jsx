@@ -12,7 +12,7 @@ import './projects-home.css';
 import { pickPath, addFolder } from './StorageBar.jsx';
 import { fmtDate } from './store.js';
 import { LIB_CATS, OPENABLE, fmtSize, useFolderLibrary } from './ProjectsTab.jsx';
-import { TOP, pickedLibrary, entriesFromInput, entriesFromHandle } from './libraryCats.js';
+import { TOP, pickedLibrary, entriesFromInput, entriesFromHandle } from './libraryCats.ts';
 import { tr } from '../i18n/index.js';
 import { bestEffort } from '../util/safe.js';
 import { openFeature } from '../workspace/open.js';

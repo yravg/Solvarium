@@ -4,7 +4,7 @@
 // crew, an assignment hierarchy (team > multi-resource > skill > resource) and where-used lists complete it. Logic and numbers: workspace/logic/crews.js.
 import React from 'react';
 import { tr } from '../../i18n/index.js';
-import { askFirst } from '../../util/userPrefs.js';
+import { askFirst } from '../../util/userPrefs.ts';
 import * as RM from '../logic/resModel.js';
 import * as CR from '../logic/crews.js';
 import { planContext } from '../logic/plan.js';

@@ -145,7 +145,7 @@ section('F08 requirement ids, metrics, licences');
 }
 // ============================================================================================================ F38 schema version in saved payloads (SP-05-03, SP-AE-01)
 import { createStore } from '../src/projects/store.js';
-import { PAYLOAD_SCHEMA, schemaOf, readPayload } from '../src/projects/schema.js';
+import { PAYLOAD_SCHEMA, schemaOf, readPayload } from '../src/projects/schema.ts';
 section('F38 saved versions carry the schema version (v3), checked on load; v2 payloads migrate');
 {
   const mem = () => { const m = new Map(); return { getItem: k => (m.has(k) ? m.get(k) : null), setItem: (k, v) => m.set(k, String(v)), removeItem: k => m.delete(k), _m: m }; };

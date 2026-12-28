@@ -8,7 +8,7 @@
 // record = the installed record of plugins/localRegistry.js ({ key, version, manifest }). The bridge (PLG-020) and Dev Tools (PLG-023) call
 // `call` with the messages of the frame / worker; tests call it on a stub app. Reads see copies; every write goes through api.commit or
 // api.setExt (one undo step, refused for a viewer), so an extension can never touch the plan any other way. engine.js is only read.
-import { confirmDialog, promptFieldsDialog } from '../util/appDialog.js';
+import { confirmDialog, promptFieldsDialog } from '../util/appDialog.ts';
 import { makeApi } from '../workspace/api.js';
 import { engineApi } from '../engine/engineApi.js';
 import { scheduleApi, validateChangeSet } from '../agent/scheduleApi.js';

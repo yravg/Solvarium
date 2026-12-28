@@ -1,7 +1,7 @@
 // Project folder strings (G42). en.js and id.js stay untouched; the home list adds these when it loads.
 import { addStrings } from '../i18n/index.js';
 
-export const folderStrings = {
+export const folderStrings: Record<'en' | 'id', Record<string, string>> = {
   en: {
     'pf.new': 'New folder',
     'pf.none_hint': 'No folders yet.',

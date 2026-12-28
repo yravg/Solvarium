@@ -7,7 +7,7 @@ import { LIBRARY, CATEGORIES, PRESETS, presetScheme, defOf, evaluate, runScheme,
 import './aliceStrings.js';
 import { maturity } from '../../../analysis/quality/scorecard.js';
 import { useRevisions } from '../forensics/useRevisions.js';
-import { confirmDialog } from '../../../util/appDialog.js';
+import { confirmDialog } from '../../../util/appDialog.ts';
 import { download, writeXlsx, XLSX_MIME } from '../../../analysis/quality/xlsx.js';
 import { cellActs, actsCsv } from '../../../analysis/quality/ribbon.js';
 import { healthInput } from '../../../agent/dcma.js';

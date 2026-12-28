@@ -3,7 +3,7 @@
 // sent, a security card, chat threads that are off by default, the audit log and the commands that stay disabled until their contract exists).
 // The organisation lives in ext.F74.org of the project (api.setExt), so it travels with every saved version. All rules are in logic/access.js.
 import React from 'react';
-import { spiderOpt } from '../../util/userPrefs.js';
+import { spiderOpt } from '../../util/userPrefs.ts';
 import { tr } from '../../i18n/index.js';
 import F74UserList from './F74UserList.jsx';
 import { createSession, logLine } from '../logic/cmdSession.js';

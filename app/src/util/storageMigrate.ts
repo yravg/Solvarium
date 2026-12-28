@@ -8,11 +8,52 @@ const BAK_INDEX_KEY = 'airl.projects.v1.bak';
 const BAK_PREFIX = 'airl.projects.v1.bak.';
 const AUTO_PREFIX = 'airl.ws.F05.auto.';
 
-function defaultStorage() {
+export interface StorageLike {
+  length: number;
+  key(index: number): string | null;
+  getItem(key: string): string | null;
+  setItem(key: string, value: string): void;
+  removeItem(key: string): void;
+}
+
+export interface PruneBackupOptions {
+  maxBytes?: number;
+  maxAutoKeys?: number;
+}
+
+export interface PruneBackupResult {
+  removedBackups: number;
+  removedAutos: number;
+  removedOrphans: number;
+}
+
+export interface MigrateStorageResult {
+  migrated: number;
+  deleted: number;
+  pruned?: PruneBackupResult;
+  skipped: boolean;
+}
+
+interface BackupIndexItem {
+  id: string | number;
+  at?: number;
+  bytes?: number;
+  [key: string]: unknown;
+}
+
+interface BackupIndex {
+  items: BackupIndexItem[];
+  [key: string]: unknown;
+}
+
+function defaultStorage(): StorageLike | null {
   return typeof localStorage !== 'undefined' ? localStorage : null;
 }
 
-export function pruneLocalBackupBudget(storage = defaultStorage(), { maxBytes = BACKUP_BUDGET_BYTES, maxAutoKeys = AUTO_SAVE_MAX_KEYS } = {}) {
+export function pruneLocalBackupBudget(
+  storage: StorageLike | null = defaultStorage(),
+  { maxBytes = BACKUP_BUDGET_BYTES, maxAutoKeys = AUTO_SAVE_MAX_KEYS }: PruneBackupOptions = {},
+): PruneBackupResult {
   if (!storage || typeof storage.length !== 'number' || typeof storage.key !== 'function') {
     return { removedBackups: 0, removedAutos: 0, removedOrphans: 0 };
   }
@@ -23,14 +64,14 @@ export function pruneLocalBackupBudget(storage = defaultStorage(), { maxBytes = 
   try {
     // 1. Prune airl.projects.v1.bak.* by total byte budget (keep newest; never touch airl.projects.v1.p.*)
     const rawIdx = storage.getItem(BAK_INDEX_KEY);
-    let idx = null;
+    let idx: BackupIndex | null = null;
     if (rawIdx) {
-      try { idx = JSON.parse(rawIdx); } catch { idx = null; }
+      try { idx = JSON.parse(rawIdx) as BackupIndex; } catch { idx = null; }
     }
     if (idx && Array.isArray(idx.items)) {
-      const sorted = [...idx.items].sort((a, b) => (b.at || 0) - (a.at || 0) || (b.id || 0) - (a.id || 0));
-      const keep = [];
-      const drop = [];
+      const sorted = [...idx.items].sort((a, b) => (b.at || 0) - (a.at || 0) || (Number(b.id) || 0) - (Number(a.id) || 0));
+      const keep: BackupIndexItem[] = [];
+      const drop: BackupIndexItem[] = [];
       let total = 0;
       for (const it of sorted) {
         const key = BAK_PREFIX + it.id;
@@ -53,7 +94,7 @@ export function pruneLocalBackupBudget(storage = defaultStorage(), { maxBytes = 
         }
       }
       const keepIds = new Set(keep.map(x => String(x.id)));
-      const allKeys = [];
+      const allKeys: string[] = [];
       for (let i = 0; i < storage.length; i++) {
         const k = storage.key(i);
         if (k) allKeys.push(k);
@@ -72,7 +113,7 @@ export function pruneLocalBackupBudget(storage = defaultStorage(), { maxBytes = 
     }
 
     // 2. Prune stale airl.ws.F05.auto.* keys (keep newest maxAutoKeys within budget; never delete the newest active one)
-    const autoEntries = [];
+    const autoEntries: Array<{ key: string; at: number; edits: number; bytes: number }> = [];
     for (let i = 0; i < storage.length; i++) {
       const k = storage.key(i);
       if (!k || !k.startsWith(AUTO_PREFIX) || k.endsWith('.tmp')) continue;
@@ -80,7 +121,7 @@ export function pruneLocalBackupBudget(storage = defaultStorage(), { maxBytes = 
       let at = 0;
       let edits = 0;
       try {
-        const parsed = JSON.parse(val || 'null');
+        const parsed = JSON.parse(val || 'null') as { at?: number; edits?: number } | null;
         at = (parsed && parsed.at) || 0;
         edits = (parsed && parsed.edits) || 0;
       } catch (e) { bestEffort('parse autosave metadata')(e); }
@@ -112,12 +153,12 @@ export function pruneLocalBackupBudget(storage = defaultStorage(), { maxBytes = 
   return { removedBackups, removedAutos, removedOrphans };
 }
 
-export function migrateSchedmateStorage(storage = defaultStorage()) {
+export function migrateSchedmateStorage(storage: StorageLike | null = defaultStorage()): MigrateStorageResult {
   if (!storage || typeof storage.length !== 'number' || typeof storage.key !== 'function') {
     return { migrated: 0, deleted: 0, skipped: true };
   }
   try {
-    const keys = [];
+    const keys: string[] = [];
     for (let i = 0; i < storage.length; i++) {
       const k = storage.key(i);
       if (k && k.startsWith('schedmate.')) keys.push(k);
@@ -147,7 +188,11 @@ export function migrateSchedmateStorage(storage = defaultStorage()) {
   }
 }
 
-export function readSolvKey(newKey, oldKey, storage = defaultStorage()) {
+export function readSolvKey(
+  newKey: string,
+  oldKey?: string | null,
+  storage: Partial<StorageLike> | null = defaultStorage(),
+): string | null {
   if (!storage || typeof storage.getItem !== 'function') return null;
   try {
     const cur = storage.getItem(newKey);
@@ -161,7 +206,7 @@ export function readSolvKey(newKey, oldKey, storage = defaultStorage()) {
     const legacy = storage.getItem(oldKey);
     if (legacy != null) {
       try {
-        storage.setItem(newKey, legacy);
+        storage.setItem?.(newKey, legacy);
         if (storage.getItem(newKey) != null && typeof storage.removeItem === 'function') {
           storage.removeItem(oldKey);
         }
@@ -173,7 +218,11 @@ export function readSolvKey(newKey, oldKey, storage = defaultStorage()) {
   }
 }
 
-export function writeSolvKey(newKey, value, storage = defaultStorage()) {
+export function writeSolvKey(
+  newKey: string,
+  value: unknown,
+  storage: Partial<StorageLike> | null = defaultStorage(),
+): void {
   if (!storage || typeof storage.setItem !== 'function') return;
   try {
     storage.setItem(newKey, String(value));

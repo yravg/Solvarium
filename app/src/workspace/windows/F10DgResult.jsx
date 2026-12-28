@@ -5,7 +5,7 @@ import { dayGridPlan } from '../logic/dayGridCalc.js';
 import { dgResultModel } from '../logic/dgResult.js';
 import { effectiveReview } from '../logic/critThreshold.js';
 import { showInGantt, Chip, Btn, Sec, Tabs, signed } from './c04kit.jsx';
-import { formatDurationDays } from '../../util/durationFormat.js';
+import { formatDurationDays } from '../../util/durationFormat.ts';
 
 const CAP = 200; // rows drawn; Show in Gantt still selects every activity
 

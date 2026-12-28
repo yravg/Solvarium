@@ -1,8 +1,8 @@
 // Shell helpers: predecessor text, P6 date format, next-step picker. Usage: npm run test:shell
 import { parsePredText, describeLinks } from '../src/util/preds.js';
 import { fmtDayP6, pickNextAction } from '../src/util/shell.js';
-import { onChunkError, shouldReload, GUARD_MS } from '../src/util/chunkReload.js';
-import { dismissOn } from '../src/util/dismiss.js';
+import { onChunkError, shouldReload, GUARD_MS } from '../src/util/chunkReload.ts';
+import { dismissOn } from '../src/util/dismiss.ts';
 
 let fails = 0;
 const ok = (c, m) => { console.log((c ? '  ✓ ' : '  ✗ ') + m); if (!c) fails++; };

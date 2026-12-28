@@ -1,7 +1,7 @@
 // Contract tab · Agreement (CT-07): form picker with what the library knows about it, parties, price, dates, exhibit index. Writes only the agreement and
 // exhibits of project.ext.F189 through ctx.save (one undo snapshot per Save); LD rates stay in the Milestones section / Project setup.
 import React from 'react';
-import { confirmDialog } from '../../../util/appDialog.js';
+import { confirmDialog } from '../../../util/appDialog.ts';
 import { EmptyState, Field, Input, Select, StatusPill, Table } from '../../../design/ui';
 import { addStrings } from '../../../i18n/index.js';
 import S from '../../../i18n/ws/contractAgreement.json' with { type: 'json' };

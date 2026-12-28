@@ -3,7 +3,7 @@
 // Moving an effect to the action that causes it (the review's end state) is then one entry deleted here; see docs/plans/architecture-refactor.md.
 import { loopBlock } from '../analysis/quality/integrity.js';
 import { lsWrite, UPDATES_KEY } from './shared.ts';
-import { rememberTab } from '../util/userPrefs.js';
+import { rememberTab } from '../util/userPrefs.ts';
 import { firstLookCheck } from '../agent/firstLookOn.js';
 
 export interface DidUpdateEntry {

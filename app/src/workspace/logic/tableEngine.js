@@ -15,7 +15,7 @@ import { applyProps, propsOf, activityState, dphOf } from './activityProps.js';
 import { cloneProject, workDaysBetween } from './projectEdit.js';
 import { extOf, setUserValue, coerce, normColor, display as ufDisplay } from './userFields.js';
 import { typeColor, typeOf } from './signals.js';
-import { spiderOpt } from '../../util/userPrefs.js';
+import { spiderOpt } from '../../util/userPrefs.ts';
 import { paletteOf } from './ganttPanes.js';
 import { pathChain, levelOf, groupKeyOf, blockKeys, wbsLabel, sortWbsPaths } from '../../analysis/gantt/filters.js';
 import { drivingPreds } from '../../analysis/forensics/windows.js';

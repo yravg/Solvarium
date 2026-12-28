@@ -124,7 +124,7 @@ const writeLibrarySchedule = (rootIdx, rawName, buf) => {
   return { ok: true, path: full, rel: clean, backedUp, size: buf.length };
 };
 
-import { categorize } from './src/projects/libraryCats.js';
+import { categorize } from './src/projects/libraryCats.ts';
 export { categorize };
 
 async function walk(root, dir, out) {

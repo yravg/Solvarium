@@ -1,6 +1,6 @@
 import { tr, useLocale } from '../../i18n/index.js';
 import React,{useState,useRef,useEffect} from 'react';
-import {searchBranch} from '../../projects/coordinateTeam.js';
+import {searchBranch} from '../../projects/coordinateTeam.ts';
 import {parseUpdates,scheduleUpdates} from '../../projects/coordination.js';
 import {readSchedule} from '../../io/readSchedule.js';
 import {isoOf} from '../../workspace/logic/projectProps.js';

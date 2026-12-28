@@ -1,6 +1,6 @@
 import Rail from './Rail.jsx';
 import React from 'react';
-import sx from '../util/sx.js';
+import sx from '../util/sx.ts';
 import { tr } from '../i18n/index.js';
 import { KpiBand, KpiTile, StatusPill } from '../design/ui';
 import './SimulateTab.css';

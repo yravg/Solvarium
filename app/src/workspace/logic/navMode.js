@@ -5,7 +5,7 @@
 // and a project that fails to open stays in the list with its reason.
 import { useEffect, useState } from 'react';
 import { bestEffort } from '../../util/safe.js';
-import { readSolvKey } from '../../util/storageMigrate.js';
+import { readSolvKey } from '../../util/storageMigrate.ts';
 
 export const MODES = ['ribbon', 'tree'];
 const KEY = 'solv.navmode', OLD_KEY = 'schedmate.navmode', EVT = 'schedmate:navmode';

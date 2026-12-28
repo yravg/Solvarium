@@ -4,8 +4,8 @@
 // Del delete rows, Ctrl+W autofit); multi-column sort (Then by), fill / propagate / series and change values / replace in a column on every view
 // (activities, links, resources, calendars, assignments, materials, cost components, cost centres). Edits collect in a draft and "Apply & re-solve" commits them as ONE api.commit (one undo step).
 import React, { useEffect, useMemo, useRef, useState } from 'react';
-import { askFirst, spiderOpt } from '../../util/userPrefs.js';
-import { promptDialog } from '../../util/appDialog.js';
+import { askFirst, spiderOpt } from '../../util/userPrefs.ts';
+import { promptDialog } from '../../util/appDialog.ts';
 import { tr } from '../../i18n/index.js';
 import { useC01Css } from '../components/c01css.js';
 import { useBus, bus } from '../components/useBus.js';

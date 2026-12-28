@@ -6,7 +6,7 @@ import React, { useEffect, useState } from 'react';
 import { tr } from '../i18n/index.js';
 import { ROLES, setRole, roleFromMe } from '../projects/role.js';
 import { bestEffort } from '../util/safe.js';
-import { confirmDialog } from '../util/appDialog.js';
+import { confirmDialog } from '../util/appDialog.ts';
 import './adminStrings.js';
 
 const getJson = async (url, opts) => {

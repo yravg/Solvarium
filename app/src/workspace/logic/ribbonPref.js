@@ -1,7 +1,7 @@
 // Excel-style ribbon display: collapsed (tabs + menus only) and the Menus block hidden to the right. Per-browser, persisted; `peek` = temporary open while collapsed.
 import { useEffect, useState } from 'react';
 import { bestEffort } from '../../util/safe.js';
-import { readSolvKey } from '../../util/storageMigrate.js';
+import { readSolvKey } from '../../util/storageMigrate.ts';
 
 const KEY = 'solv.ribbon', OLD_KEY = 'schedmate.ribbon', EVT = 'schedmate:ribbon';
 const store = () => { try { return typeof localStorage !== 'undefined' ? localStorage : null; } catch { return null; } };

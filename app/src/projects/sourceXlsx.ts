@@ -4,13 +4,27 @@
 // later versions: they still write back into that workbook. Size-guarded like the XER: a book above the cap is not kept (the version
 // opens as a plain project, as before).
 //   record kind 'source-xlsx', id 'xlsx': { id, v: 1, data (base64), bytes, name, sheet, linked, at }
-import { b64, unb64, MAX_PACKED_CHARS } from './sourceXer.js';
+import { b64, unb64, MAX_PACKED_CHARS } from './sourceXer.ts';
+
+export interface SaveSourceXlsxOptions {
+  name?: string | null;
+  sheet?: string | null;
+  linked?: boolean;
+  maxChars?: number;
+}
+
+export interface LoadedSourceXlsx {
+  buf: ArrayBuffer;
+  name: string | null;
+  sheet: string | null;
+  linked: boolean;
+}
 
 export const SOURCE_XLSX_KIND = 'source-xlsx';
 const ID = 'xlsx';
 
 /** keep `buf` (the .xlsx / .xlsm bytes) with version `cid`. opts: name, sheet (the Gantt sheet read), linked (vessel handoffs linked) -> true when kept. Never throws. */
-export function saveSourceXlsx(store, cid, buf, { name, sheet, linked, maxChars = MAX_PACKED_CHARS } = {}) {
+export function saveSourceXlsx(store: any, cid: string | number, buf: ArrayBufferLike, { name, sheet, linked, maxChars = MAX_PACKED_CHARS }: SaveSourceXlsxOptions = {}): boolean {
   try {
     const data = b64(new Uint8Array(buf));
     if (data.length > maxChars) return false;
@@ -20,11 +34,11 @@ export function saveSourceXlsx(store, cid, buf, { name, sheet, linked, maxChars 
 }
 
 /** -> { buf: ArrayBuffer, name, sheet, linked } or null when version `cid` keeps no workbook */
-export function loadSourceXlsx(store, cid) {
+export function loadSourceXlsx(store: any, cid: string | number): LoadedSourceXlsx | null {
   try {
-    const row = store.loadRecords(cid, SOURCE_XLSX_KIND).find((r) => r.id === ID);
+    const row = store.loadRecords(cid, SOURCE_XLSX_KIND).find((r: any) => r.id === ID);
     if (!row) return null;
     const u8 = unb64(row.data);
-    return { buf: u8.buffer.slice(u8.byteOffset, u8.byteOffset + u8.byteLength), name: row.name, sheet: row.sheet, linked: !!row.linked };
+    return { buf: u8.buffer.slice(u8.byteOffset, u8.byteOffset + u8.byteLength) as ArrayBuffer, name: row.name, sheet: row.sheet, linked: !!row.linked };
   } catch { return null; }
 }

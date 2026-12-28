@@ -38,7 +38,7 @@ export function saveLayout(layout, storage = typeof localStorage !== 'undefined'
   storage.setItem(LAYOUT_KEY, JSON.stringify(normalizeLayout(layout)));
 }
 
-import { escapeHtml as esc } from '../../util/html.js'; // QA-08: the shared escaper
+import { escapeHtml as esc } from '../../util/html.ts'; // QA-08: the shared escaper
 
 // Rows of the activity table: group rows (one per WBS path) and activity rows, both in WBS then start order.
 export function scheduleRows(project, cpm, startDate, { groupBy = 'wbs' } = {}) {

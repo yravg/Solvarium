@@ -10,7 +10,7 @@ import { csvRows, parseRecipeMatrix, recipeProject } from '../analysis/alice/rec
 import { ifcElements } from '../analysis/alice/ifcModel.js';
 import { readIfc } from '../workspace/logic/ifcBind.js';
 import { guessMapping, scopeFromRows, zoneSetsFrom, createRelations } from '../analysis/gen/boq.js';
-import { MODEL_SAMPLES as MODEL_FILES } from './demoFiles.js';
+import { MODEL_SAMPLES as MODEL_FILES } from './demoFiles.ts';
 
 export const MODEL_DEMO_NAME = 'Model demo building';
 

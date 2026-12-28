@@ -2,7 +2,7 @@
 // One per-browser flag, switched from the header Layout menu; components re-render through the change event.
 import { useEffect, useState } from 'react';
 import { bestEffort } from '../../util/safe.js';
-import { readSolvKey } from '../../util/storageMigrate.js';
+import { readSolvKey } from '../../util/storageMigrate.ts';
 
 const KEY = 'solv.fuseStrip', OLD_KEY = 'schedmate.fuseStrip', EVT = 'schedmate:fusestrip';
 const store = () => { try { return typeof localStorage !== 'undefined' ? localStorage : null; } catch { return null; } };

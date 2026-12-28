@@ -5,7 +5,7 @@
 import React from 'react';
 import { tr } from '../../i18n/index.js';
 import { parseScript, macroSources, deleteConfirmed, fmtScriptDate } from '../logic/cmdScript.js';
-import { userPref } from '../../util/userPrefs.js';
+import { userPref } from '../../util/userPrefs.ts';
 import { entryOf } from '../logic/cmdRegistry.js';
 import { createSession, logLine } from '../logic/cmdSession.js';
 import { parityOf, cliLine } from '../logic/cmdCli.js';

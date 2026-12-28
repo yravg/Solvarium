@@ -18,7 +18,7 @@
 //   method     complex | simple factor (1 + r)^-t  |  1 / (1 + r t)
 //
 // A solver never returns a made-up number: every result carries a status and, when it has no value, `rate` / `at` is null.
-import { exp, log } from '../../util/fdlibm.js';
+import { exp, log } from '../../util/fdlibm.ts';
 export const PER_YEAR = { month: 12, quarter: 4, year: 1 };
 // RS-FLD.4: a pow every platform and the Rust port (solvarium-fields js.rs) compute bit for bit: squaring, else fdlibm exp(y log x).
 export function dpow(x, y) {

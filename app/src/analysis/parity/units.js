@@ -2,7 +2,7 @@
 // display switch d · h:mm · h:mm:ss (h:mm default). Display never recalculates.
 export const RESOLUTIONS = { hour: 3600000, minute: 60000, second: 1000 };
 export const DISPLAYS = ['d', 'h:mm', 'h:mm:ss'];
-import { spiderOpt, dateFmt } from '../../util/userPrefs.js';
+import { spiderOpt, dateFmt } from '../../util/userPrefs.ts';
 import { dateWithOptions, timeWithOptions } from '../../workspace/logic/wsSpiderOptions.js';
 // display: the Workspace option 'Date-time format' of new projects (Date only / to minutes / to seconds) decides what a project without its own choice shows
 export const DEFAULT_UNITS = { resolution: 'minute', get display() { const v = spiderOpt('newDateFmt', 'h:mm'); return DISPLAYS.includes(v) ? v : 'h:mm'; } };

@@ -1,7 +1,7 @@
 // Seeded samplers for schedule risk (F24). Every sampler maps a uniform u in (0,1) to a value
 // through the inverse CDF, so correlation (correlate.js) can drive them with correlated uniforms.
 import { mulberry32 } from '../../engine/engine.js';
-import { exp, log } from '../../util/fdlibm.js';
+import { exp, log } from '../../util/fdlibm.ts';
 
 // ASSUMED: Spider's curve shapes are unpublished (PRD G-05; probe pack: cpm_v2_check montecarlo.txt holds 10000 whole-project samples but no per-activity O / ML / P
 // inputs, the linked _opt / _pes projects are not in the pack). These four models are this app's own selectable choices, none is claimed to be Spider's. W-45.

@@ -15,7 +15,7 @@ import {
 } from './f173Data.js';
 import { DEFAULT_EXTERNAL_AGENTS, buildMcpConfigJson } from './f215Model.js';
 import { allows } from '../../plugins/policy.js';
-import { confirmDialog } from '../../util/appDialog.js';
+import { confirmDialog } from '../../util/appDialog.ts';
 import { loadPolicy, devicePolicy, onPolicy } from '../../plugins/orgStore.js';
 import { approveTab, stopTab, approvedTabs, onRelay } from '../../plugins/mcpRelay.js';
 import { extTools } from '../../plugins/agentTools.js';

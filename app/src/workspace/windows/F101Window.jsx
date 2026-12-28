@@ -4,7 +4,7 @@ import React from 'react';
 import { Chip, Btn, Sec, Check, Callout, lead, useRev } from './c07kit.jsx';
 import { copyText } from './c11kit.jsx';
 import * as P from '../logic/projectMenu.js';
-import { confirmDialog } from '../../util/appDialog.js';
+import { confirmDialog } from '../../util/appDialog.ts';
 
 const Note = ({ kind = 'info', id, children }) => (kind === 'good'
   ? <div className="c7-sec good" role="status" data-testid={id}>{children}</div>

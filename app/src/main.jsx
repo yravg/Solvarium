@@ -10,12 +10,12 @@ import './design/ui/ui.css';
 import './motion.css';
 import './tutorials/stage/kit/motion/WorkflowScenarios.css';
 import { registerFonts } from './i18n/fonts.js';
-import { installColResize } from './util/colResize.js';
-import { installModalFocus } from './util/modalFocus.js';
+import { installColResize } from './util/colResize.ts';
+import { installModalFocus } from './util/modalFocus.ts';
 import { installAppDialogHost } from './views/AppDialogHost.jsx';
-import { installMotion } from './util/motion.js';
-import { installChunkReload } from './util/chunkReload.js';
-import { migrateSchedmateStorage } from './util/storageMigrate.js';
+import { installMotion } from './util/motion.ts';
+import { installChunkReload } from './util/chunkReload.ts';
+import { migrateSchedmateStorage } from './util/storageMigrate.ts';
 import { loadShellStrings } from './workspace/strings.js';
 import './workspace/spidermode/Bar.jsx'; // registers the Spider Mode menu bar with the Mode switch (logic/modes.js registerMenuBar)
 

@@ -12,7 +12,7 @@ import { downloadFile } from '../../util/download.js';
 import { BIM_RIBBON, APP_MENU, DOCKS, VIEW_TABS, VIEW_TOOLS, cleanLayout, DEFAULT_LAYOUT, LAYOUT_KIND } from '../logic/bimRibbon.js';
 import { MAX_BYTES } from '../logic/ifcBind.js';
 import { openIfc as openInWorker, LICENCE } from '../../bim/ifcClient.js';
-import { demoFile, sampleEvent, MODEL_SAMPLES } from '../../projects/demoFiles.js';
+import { demoFile, sampleEvent, MODEL_SAMPLES } from '../../projects/demoFiles.ts';
 import SampleChoice from './SampleChoice.jsx';
 import { VIEWS, RENDER_MODES, SEL_MODES, combineSel } from '../../bim/scene3d.js';
 import Bim3dView, { ROTATE_TYPES } from './Bim3dView.jsx';

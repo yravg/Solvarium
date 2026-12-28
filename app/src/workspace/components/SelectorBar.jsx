@@ -8,7 +8,7 @@ import { bus } from '../logic/viewBus.js';
 import { DEFAULT_COLS } from '../logic/tableEngine.js';
 import * as LA from './layoutActions.js';
 import { formatToolbarTip } from '../../onboarding/p6Tooltips.js';
-import { promptDialog } from '../../util/appDialog.js';
+import { promptDialog } from '../../util/appDialog.ts';
 
 const tableOf = { act: 'activities', res: 'assignments', mat: null };
 
