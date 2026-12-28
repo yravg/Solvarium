@@ -6,7 +6,7 @@ import { activeScheme } from '../analysis/quality/schemeStore.ts';
 import { dcmaSummary, runHealth, schemeLabel } from '../agent/dcma.js';
 import { loopBlock } from '../analysis/quality/integrity.js';
 import { logAudit } from '../projects/auditLog.js';
-import { scenarioLimit } from '../util/userPrefs.js';
+import { scenarioLimit } from '../util/userPrefs.ts';
 import { keepList, persistList } from '../workspace/logic/scenarioStore.js';
 import { scenarioMeta } from '../workspace/logic/scenarioOps.js';
 import { stripCarry, pickCarry } from '../workspace/logic/carry.js';

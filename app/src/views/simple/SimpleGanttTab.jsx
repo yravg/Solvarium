@@ -5,7 +5,9 @@ import { SIMPLE_CALENDAR_PRESETS } from '../../data/simpleBlueprints.js';
 import { tr } from '../../i18n/index.js';
 import { getPanels } from '../../workspace/logic/panels.js';
 import { GANTT_THEME_PRESETS, ganttThemeOf } from '../../workspace/logic/ganttPanes.js';
-import { L } from './simpleLabels.js';
+import { L } from './simpleLabels.ts';
+import { SPLIT_UI_LABELS, getActivitySegments, hasSplitSegments } from '../gantt/taskSplit.ts';
+import '../gantt/task-split.css';
 
 const SIMPLE_SCALE = [
   ['hour', 'H'], ['day', 'D'], ['week', 'W'], ['month', 'M'],
@@ -21,6 +23,7 @@ export default function SimpleGanttTab({
   app, project, cpm, startISO, focusIds, onScheduleF9,
   onAddActivity, onAddMilestone, onAddWbs, onEditActivity,
   onLinkSelected, onUnlinkSelected, onChangeCalendar, onAdvanceDataDate, onToast,
+  onSplitActivity, onJoinActivity, onOpenFloatPaths, activeFloatPathNo, floatPathIds,
 }) {
   const [search, setSearch] = useState('');
   const [filter, setFilter] = useState('all');
@@ -157,6 +160,15 @@ export default function SimpleGanttTab({
         <button type="button" className="smw-btn sm" data-testid="smw-add-wbs" data-feature="SMW07" onClick={onAddWbs}>{L.addWbs}</button>
         <button type="button" className="smw-btn sm" data-testid="smw-link-btn" data-feature="SMW09" disabled={selectedIds.length < 2} onClick={() => onLinkSelected(selectedIds)}>{`${L.link} (${selectedIds.length})`}</button>
         <button type="button" className="smw-btn sm" data-testid="smw-unlink-btn" data-feature="SMW09" disabled={selectedIds.length < 2} onClick={() => onUnlinkSelected(selectedIds)}>{L.unlink}</button>
+        {typeof onSplitActivity === 'function' ? (
+          <button type="button" className="smw-btn sm" data-testid="smw-split-btn" disabled={!selectedAct || selectedAct.milestone || Number(selectedAct.dur || 0) < 2} onClick={() => selectedAct && onSplitActivity(selectedAct.id)}>{SPLIT_UI_LABELS.splitBtn}</button>
+        ) : null}
+        {typeof onJoinActivity === 'function' && selectedAct && hasSplitSegments(selectedAct) ? (
+          <button type="button" className="smw-btn sm" data-testid="smw-join-btn" onClick={() => onJoinActivity(selectedAct.id)}>{SPLIT_UI_LABELS.joinBtn}</button>
+        ) : null}
+        {typeof onOpenFloatPaths === 'function' ? (
+          <button type="button" className={'smw-btn sm' + (activeFloatPathNo ? ' on' : '')} data-testid="smw-float-paths-btn" onClick={onOpenFloatPaths}>{SPLIT_UI_LABELS.floatPathsBtn}</button>
+        ) : null}
         <button type="button" className="smw-btn pri sm" data-testid="smw-f9-btn" data-feature="SMW11" onClick={onScheduleF9}>{L.schedF9}</button>
         {typeof onAdvanceDataDate === 'function' ? (
           <button type="button" className="smw-btn sm" data-testid="smw-gantt-dd-plus7" data-feature="SMW44" onClick={() => onAdvanceDataDate(7)}>{L.ganttDdPlus7}</button>
@@ -312,10 +324,31 @@ export default function SimpleGanttTab({
               const w = Math.max(6, Math.round(Math.max(1, f - s + 1) * pxPerDay));
               const pct = Math.max(0, Math.min(100, Number(a.pct || 0)));
               const isMile = a.milestone || (a.dur || 0) === 0;
+              const segInfo = !isMile && hasSplitSegments(a) ? getActivitySegments(a, s, f + 1) : null;
+              const onFloatPath = activeFloatPathNo && Array.isArray(floatPathIds) && floatPathIds.includes(a.id) ? String(activeFloatPathNo) : undefined;
               return (
-                <div key={a.id} className={'smw-g-row' + (selectedIds.includes(a.id) ? ' sel' : focusIds?.includes(a.id) ? ' focus' : '')} onClick={e => toggleSelect(a.id, e)} title={`${a.id} ${a.name} (${fmtDay(startISO, s)} -> ${fmtDay(startISO, f)}, TF ${tf}d)`}>
+                <div key={a.id} className={'smw-g-row' + (selectedIds.includes(a.id) ? ' sel' : focusIds?.includes(a.id) ? ' focus' : '')} data-testid={'smw-grow-' + a.id} data-float-path={onFloatPath} data-split-segments={segInfo ? String(segInfo.segments.length) : undefined} onClick={e => toggleSelect(a.id, e)} title={`${a.id} ${a.name} (${fmtDay(startISO, s)} -> ${fmtDay(startISO, f)}, TF ${tf}d)`}>
                   {isMile ? (
                     <div className="smw-g-mile" style={{ left }} />
+                  ) : segInfo ? (
+                    <div className="smw-g-split-wrap" data-testid={'smw-split-bar-' + a.id}>
+                      {segInfo.segments.map((seg, sIdx) => (
+                        <div
+                          key={sIdx}
+                          className={'smw-g-split-seg' + (tf <= 0 ? ' crit' : '')}
+                          data-testid={'smw-split-seg-' + a.id + '-' + sIdx}
+                          style={{ left: Math.round(seg.start * pxPerDay), width: Math.max(6, Math.round(Math.max(1, seg.finish - seg.start) * pxPerDay)) }}
+                        />
+                      ))}
+                      {segInfo.gaps.map((g) => (
+                        <div
+                          key={g.index}
+                          className="smw-g-split-gap"
+                          data-testid={'smw-split-gap-' + a.id + '-' + g.index}
+                          style={{ left: Math.round(g.from * pxPerDay), width: Math.max(4, Math.round(g.widthDays * pxPerDay)) }}
+                        />
+                      ))}
+                    </div>
                   ) : (
                     <div className={'smw-g-bar' + (tf <= 0 ? ' crit' : '')} style={{ left, width: w }}>
                       {pct > 0 ? <div className="smw-g-act" style={{ width: pct + '%' }} /> : null}

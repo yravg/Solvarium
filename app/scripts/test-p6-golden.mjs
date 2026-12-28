@@ -19,7 +19,7 @@ import { solveTimeCpm, longestPath } from '../src/analysis/parity/timeCpm.js';
 import { checkPreconditions } from '../src/analysis/parity/parity.js';
 import { p6Certificates } from '../src/analysis/parity/certify.js';
 import { P6_DIR } from './fixtures.mjs';
-import { categorize } from '../src/projects/libraryCats.js';
+import { categorize } from '../src/projects/libraryCats.ts';
 import { engineApi } from '../src/engine/engineApi.js';
 
 const argv = process.argv.slice(2), verbose = argv.includes('-v'), useJs = argv.includes('--js');

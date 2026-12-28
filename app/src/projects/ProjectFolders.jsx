@@ -4,7 +4,7 @@ import { tr } from '../i18n/index.js';
 import { fmtDate } from './store.js';
 import { useRole } from './role.js';
 import { readAccount, pickOrg, savedOrg } from './account.js';
-import './folderStrings.js';
+import './folderStrings.ts';
 
 const holds = (f, p) => String(p.folder_id) === String(f.id) || (f.projectIds || []).map(String).includes(String(p.id));
 const when = (iso) => fmtDate(String(iso || '').slice(0, 10));

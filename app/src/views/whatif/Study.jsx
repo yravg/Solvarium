@@ -6,12 +6,12 @@ import { downloadFile } from '../../util/download.js';
 import { describeEdit, forecast, reviewBook, scenarioBytes } from '../../workspace/logic/whatIfFile.js';
 import { createScenarioEntry, loadWhatIfLabState, saveWhatIfLabState } from '../simple/scenarioStore.ts';
 import { bestEffort } from '../../util/safe.js';
-import { labels, pretty, signed } from './labels.js';
+import { labels, pretty, signed } from './labels.ts';
 import { ActivityGrid, Cases, CheckList, Idle } from './Review.jsx';
 import Inspector from './Inspector.jsx';
 import Delivery from './Delivery.jsx';
 import { deliveryLabels } from './deliveryLabels.js';
-import { confirmDialog } from '../../util/appDialog.js';
+import { confirmDialog } from '../../util/appDialog.ts';
 import Original from './Original.jsx';
 import { templateCopy } from '../../io/whatIfTemplate.js';
 

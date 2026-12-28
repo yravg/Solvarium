@@ -6,7 +6,7 @@
 import React from 'react';
 import { useAppRev, Btn, downloadBytes, printHtml } from './c08kit.jsx';
 import { build, toHtml } from '../logic/reportFormats.js';
-import { toPptx, PPTX_MIME } from '../../io/pptxWrite.js';
+import { toPptx, PPTX_MIME } from '../../io/pptxWrite.ts';
 import { logExport } from '../../util/download.js';
 import { TYPES, viewOfCmd, offReason, reportModelFor, withSections, pagesOf, slidesOf, reportBase } from '../logic/xlgReport.js';
 import { addStrings } from '../../i18n/index.js';

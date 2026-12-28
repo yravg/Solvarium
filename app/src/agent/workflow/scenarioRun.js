@@ -23,7 +23,7 @@
 import * as E from '../../engine/engine.js';
 import { scheduleApi } from '../scheduleApi.js';
 import { checkSpec, generate, packOf } from '../scheduleBuilder.js';
-import { plannerReview } from '../plannerChecks.js';
+import { plannerReview } from '../plannerChecks.ts';
 import { resolveEditIntent, applyEdits, crashAdvice, compressionCandidates } from '../agent.js';
 import { runHealth, dcmaSummary } from '../dcma.js';
 import { industryScheme } from '../industryScheme.js';

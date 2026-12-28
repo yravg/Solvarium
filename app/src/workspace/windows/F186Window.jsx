@@ -8,7 +8,7 @@ import './genBoard.css'; // the IFC part follows the is-canvas board typography
 import { tr, addStrings, useLocale } from '../../i18n/index.js';
 import strings from '../../i18n/ws/gen.json' with { type: 'json' };
 import { Sec, Btn, Chip, Check, Kpi, useAppRev } from './c04kit.jsx';
-import { sampleEvent } from '../../projects/demoFiles.js';
+import { sampleEvent } from '../../projects/demoFiles.ts';
 import SampleChoice from './SampleChoice.jsx';
 import { boqRows, guessMapping, mappingKey, scopeFromRows, zoneSetsFrom, createRelations } from '../../analysis/gen/boq.js';
 import { ifcClasses, scopeFromIfc } from '../../analysis/gen/period.js';

@@ -10,19 +10,19 @@
 //   airl.projects.v1.p.<cid>   serialized payload of one version { project, startDate }
 //   airl.projects.v1.session   { project_id, cutoff_id }
 
-import { packText, unpackText } from './sourceXer.js';
+import { packText, unpackText } from './sourceXer.ts';
 import { spiderToProject, migrateSpiderSource } from '../io/spider.js';
-import { createFolderRow, renameFolderRow, deleteFolderRow, moveProjectRow, grantProject, shareFolderRows, folderViews } from './folders.js';
+import { createFolderRow, renameFolderRow, deleteFolderRow, moveProjectRow, grantProject, shareFolderRows, folderViews } from './folders.ts';
 import { FREE_PLAN, decide, planStatus } from '../analysis/reports/plan.js';
 import { portfolioRow } from '../analysis/reports/portfolio.js';
 import { SNAPSHOT_FIELDS, TREND_MAX, failedSnapshot } from '../portfolio/schema.js';
 import { diffRevisions } from '../analysis/forensics/diff.js';
 import { auditUser, logAudit } from './auditLog.js';
 import { projectHash } from '../workspace/logic/refBooks.js';
-import { PAYLOAD_SCHEMA, readPayload } from './schema.js';
+import { PAYLOAD_SCHEMA, readPayload } from './schema.ts';
 import { STORAGE_KEYS } from '../ids.js';
 import { load as loadStorages, defaultId as defaultStorage } from './storages.js';
-import { importRedates } from './redate.js';
+import { importRedates } from './redate.ts';
 import { bestEffort } from '../util/safe.js';
 import { normalizeSharedDicts, migrateProjectToShared, restoreSharedBackup, deleteSharedItem } from './sharedDicts.js';
 import { normalizeEpsState } from './eps.js';
@@ -332,7 +332,7 @@ export function createStore({ E, storage, fetchText, plan = null, clock = () => 
       };
       db.projects.push(p);
       // canvas boards step 3: a demo without a stated limit opens with its baseline, scenarios, alerts and risks (projects/demoPack.js)
-      const Pack = clone && entry.shelf === 'demos' && !entry.scope ? await import('./demoPack.js') : null, startDate = body.startDate || payload.startDate;
+      const Pack = clone && entry.shelf === 'demos' && !entry.scope ? await import('./demoPack.ts') : null, startDate = body.startDate || payload.startDate;
       let pack = null;
       try { pack = Pack ? Pack.demoPack(E, payload, { now: clock(), startDate: startDate || '2024-07-15' }) : null; } catch (e) { console.warn('demo pack left out:', e.message); } // a demo always opens, with or without its pack
       const firstMeta = clone && Array.isArray(entry.spiderUpdates) && entry.spiderUpdates[0] ? entry.spiderUpdates[0] : null;
@@ -366,7 +366,7 @@ export function createStore({ E, storage, fetchText, plan = null, clock = () => 
       }
       // XLG-238: the vessel workbook demo keeps its workbook with the version, as an imported vessel book does (sourceXlsx.js)
       if (clone && entry.xlg === 'vessel') {
-        const X = await import('./xlgDemos.js'), { saveSourceXlsx } = await import('./sourceXlsx.js');
+        const X = await import('./xlgDemos.js'), { saveSourceXlsx } = await import('./sourceXlsx.ts');
         saveSourceXlsx(this, c1.id, X.vesselBook(), { name: X.VESSEL_FILE, sheet: X.VESSEL_SHEET });
       }
       await settle();

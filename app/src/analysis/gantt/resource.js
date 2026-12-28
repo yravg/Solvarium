@@ -1,5 +1,5 @@
 // Resource Gantt roll-up, histogram modes, and diagram-strip series (SPG-26..29 / F52). Pure.
-import { evaColor } from '../../util/userPrefs.js';
+import { evaColor } from '../../util/userPrefs.ts';
 import { sCurve } from '../timecost/playback.ts';
 
 /** Department rows: resources grouped by type (P6 rsrc_type) with quantity, duration and cost roll-ups. */

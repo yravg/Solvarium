@@ -2,7 +2,7 @@ import React, { useState } from 'react';
 import { Select } from '../../design/ui/index.jsx';
 import { addDays, daysBetween } from '../../io/xlsxGantt.js';
 import { trialSeries } from '../../workspace/logic/whatIfFile.js';
-import { labels, signed, pretty } from './labels.js';
+import { labels, signed, pretty } from './labels.ts';
 
 const number = value => value === '' ? NaN : Number(value);
 function Trials({src,edits,edit,target,apply,currentValue}) {

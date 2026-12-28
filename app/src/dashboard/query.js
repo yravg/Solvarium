@@ -24,7 +24,7 @@ import { runHealth, dcmaCounts, dcmaCoreFindings, floatHistogram } from '../agen
 import { lastMcRun } from '../workspace/logic/resultsStats.js';
 import { progressPct } from '../analysis/gantt/progress.js';
 import { elementData } from '../workspace/logic/dashboardCompose.js';
-import { evaColor } from '../util/userPrefs.js';
+import { evaColor } from '../util/userPrefs.ts';
 import { normalizeQuery } from './describe.js';
 
 const NOTE = {

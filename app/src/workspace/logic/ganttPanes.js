@@ -12,7 +12,7 @@
 //   dcmaCounts(project, cpm)                     -> { noPred, noSucc } the same open-end counts as the Validation tab
 import { drivingLinkSet } from '../../analysis/gantt/layers.js';
 import { openEndSets } from '../../analysis/gantt/filters.js';
-import { userPref, evaColor } from '../../util/userPrefs.js';
+import { userPref, evaColor } from '../../util/userPrefs.ts';
 import { threeVersions, scenOf } from './riskScenarios.js';
 import { costPanel, evaPanel } from '../../analysis/gantt/resource.js';
 import { spiderEvaPanel } from '../../analysis/gantt/spiderPanes.js';

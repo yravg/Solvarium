@@ -415,7 +415,7 @@ export function accelSummary({ cal, day0, main, money, normal, now }: { cal: any
  * Every other line is copied byte for byte. → { text, patched, check, log: [{ id, name, oldRem, newRem, measure, cost }] }
  */
 export function patchXER(text: string, cuts: Record<string, number>, { rev = null, notes = {} }: { rev?: string | null; notes?: Record<string, { measure?: string | null; cost?: number | null }> } = {}): { text: string; patched: number; check: { ok: boolean; problems: string[] }; log: PatchXerLogRow[] } {
-  const { project, meta } = xerToProject(text);
+  const { project, meta }: { project: any; meta: any } = xerToProject(text);
   const taskOf = new Map<string, string>(Object.entries(meta.taskIdMap as Record<string, string>).map(([t, id]) => [id, t]));
   const byTask = new Map<string, { hrs: number; active: boolean; row: PatchXerLogRow; proj: string | null; task?: string }>(), log: PatchXerLogRow[] = [];
   for (const a of project.activities) {

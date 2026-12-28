@@ -3,8 +3,8 @@
 import { editActivity } from '../logic/inspector.js';
 import { isoOfDay, dayOfIso } from '../logic/projectEdit.js';
 import { wbsCodes, wbsPaths } from '../logic/wbsCodes.js';
-import { ACTIVITY_TYPES, DUR_TYPES, PCT_TYPES } from '../../io/p6TaskFields.js';
-import { applyP6Aliases } from '../../io/p6Alias.js';
+import { ACTIVITY_TYPES, DUR_TYPES, PCT_TYPES } from '../../io/p6TaskFields.ts';
+import { applyP6Aliases } from '../../io/p6Alias.ts';
 
 // Same nine codes as CSTR_ENGINE in io/xer.js. test-p6bp-2 fails when the two maps differ.
 export const CSTR_P6 = {

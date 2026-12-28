@@ -3,7 +3,7 @@
 import * as E from '../src/engine/engine.js';
 import * as A from '../src/agent/agent.js';
 import * as ML from '../src/agent/models.js';
-import * as S1 from '../src/agent/systemOne.js';
+import * as S1 from '../src/agent/systemOne.ts';
 import * as J from '../src/agent/jevEdit.js';
 import * as MS from '../modelsetup.mjs';
 

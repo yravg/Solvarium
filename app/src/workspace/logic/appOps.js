@@ -2,7 +2,7 @@
 // (api.commit -> app.wsCommit), explain a refusal in a toast. The App instance is duck-typed so node tests pass a stub.
 import { actFinishDay } from '../../util/finishDay.js';
 import { tr } from '../../i18n/index.js';
-import { askFirst, spiderOpt } from '../../util/userPrefs.js';
+import { askFirst, spiderOpt } from '../../util/userPrefs.ts';
 import { getRole, canEdit, trialExpired } from '../../projects/role.js';
 import * as S from './selectionOps.js';
 import { drivingPath } from './logicReview.js';

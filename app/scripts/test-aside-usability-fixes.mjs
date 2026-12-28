@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { resolve, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { migrateSchedmateStorage, readSolvKey, writeSolvKey, MIGRATED_FLAG } from '../src/util/storageMigrate.js';
+import { migrateSchedmateStorage, readSolvKey, writeSolvKey, MIGRATED_FLAG } from '../src/util/storageMigrate.ts';
 import { expandDurationUnit, formatFinishDate, formatCpmToast } from '../src/workspace/logic/commands.js';
 import { addStrings } from '../src/i18n/index.js';
 import w3ui from '../src/i18n/ws/w3ui.json' with { type: 'json' };

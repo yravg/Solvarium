@@ -9,7 +9,7 @@
 import * as E from '../src/engine/engine.js';
 import { scheduleApi } from '../src/agent/scheduleApi.js';
 import { checkSpec } from '../src/agent/scheduleBuilder.js';
-import { scoreBuild } from '../src/agent/builderScore.js';
+import { scoreBuild } from '../src/agent/builderScore.ts';
 import { scoreAllBriefs } from './lib-builder-ratchet.mjs';
 
 const TODAY = '2026-11-02';

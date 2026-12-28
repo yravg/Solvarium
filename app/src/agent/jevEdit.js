@@ -4,7 +4,7 @@
 // null = fall through to the chat model / rules (rules already know it, no number, low confidence, none_of_these, an error).
 import { resolveEditIntent } from './agent.js';
 import { normalizeArgs } from './models.js';
-import { choiceQ, noulQ } from './systemOne.js';
+import { choiceQ, noulQ } from './systemOne.ts';
 
 export const MIN_CONF = 0.7;
 const NONE = 'none_of_these';

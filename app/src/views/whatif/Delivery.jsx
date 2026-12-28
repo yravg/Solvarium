@@ -5,7 +5,7 @@ import { createPortal } from 'react-dom';
 import { downloadFile } from '../../util/download.js';
 import { deliveryLabels } from './deliveryLabels.js';
 import './delivery.css';
-import ReviewLinks from './ReviewLinks.jsx';
+import ReviewLinks from './ReviewLinks.tsx';
 
 const mime={json:'application/json',html:'text/html;charset=utf-8',pdf:'application/pdf',txt:'text/plain;charset=utf-8',zip:'application/zip'};
 const stem=s=>String(s).replace(/[\\/:*?"<>|\x00-\x1f]/g,'-').replace(/^\.+/,'').trim().slice(0,92) || 'Solvarium';

@@ -3,7 +3,7 @@
 // AIRL_SPIDER_MODES_FILE (absolute path, .json export or .sprj) or key 'spider-modes-sample' in scripts/fixtures.local.json under AIRL_P6_DIR; SKIPs without it.
 // Modes are asserted by Mode number only, never by client names.
 import { readFileSync, existsSync } from 'node:fs';
-import { importModes } from '../src/io/spiderModes.js';
+import { importModes } from '../src/io/spiderModes.ts';
 import { spiderModelExt } from '../src/io/spiderModel.js';
 import { clientFixture } from './fixtures.mjs';
 

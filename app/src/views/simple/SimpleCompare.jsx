@@ -6,7 +6,7 @@ import simpleStrings from '../../i18n/ws/simple.json' with { type: 'json' };
 import { compareRows } from '../../workspace/logic/simpleMode.js';
 import { evaluateProjectValue, evaluateValueDistribution, diffProjectValue, attributeValueDelta } from '../../analysis/value/valueFunction.js';
 import { isoAddDays } from '../../util/dates.js';
-import { L } from './simpleLabels.js';
+import { L } from './simpleLabels.ts';
 
 addStrings(simpleStrings);
 const LIMIT = 40;

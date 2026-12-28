@@ -4,7 +4,7 @@
 // window's own panes here, embedded). Data model and numbers: workspace/logic/resMaster.js, resModel.js, loading.js.
 import React from 'react';
 import { tr } from '../../i18n/index.js';
-import { askFirst } from '../../util/userPrefs.js';
+import { askFirst } from '../../util/userPrefs.ts';
 import { pressable } from '../logic/gridA11y.js';
 import * as RM from '../logic/resModel.js';
 import * as MST from '../logic/resMaster.js';

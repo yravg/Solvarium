@@ -12,7 +12,7 @@
 import { versionLabel, nextPeriod, serializeProject, reviveProject, isDemoGalleryProject, latestCutoff } from '../../projects/store.js';
 import { projectToSpiderTabText } from '../../io/spider.js';
 import { bestEffort } from '../../util/safe.js';
-import { BACKUP_BUDGET_BYTES, pruneLocalBackupBudget } from '../../util/storageMigrate.js';
+import { BACKUP_BUDGET_BYTES, pruneLocalBackupBudget } from '../../util/storageMigrate.ts';
 import { saveRefusal } from './editions.js';
 
 export const FORMAT = 1;

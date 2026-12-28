@@ -14,7 +14,9 @@ import { bestEffort } from '../../util/safe.js';
 import { getQuick } from '../logic/quick.js';
 import { p6OwnsEvent } from '../p6mode/keys.js';
 import { spiderOwnsEvent } from '../spidermode/keys.js';
-import { buildCommands, stateOf } from '../logic/commands.js';
+import { buildCommands, searchPalette, stateOf } from '../logic/commands.js';
+import { splitActivityAt, joinActivitySegments, updateProjectActivitySplit } from '../../views/gantt/taskSplit.ts';
+import { getPanels } from '../logic/panels.js';
 import * as K from '../logic/keys.js';
 import { navHistory, Z } from './QuickAccess.jsx';
 import { takeSnap, sameSnap, changeKinds } from '../logic/viewSnap.js';
@@ -35,6 +37,8 @@ import { tooltipIndex, TOOLTIP_ALIASES } from '../logic/discover.js';
 
 // The overlays and layers are lazy chunks (the single-file build is a lite edition): the eager part is the key dispatcher, the tooltip layer and the stores.
 const Palette = React.lazy(() => import('./Palette.jsx'));
+const CommandPalette = React.lazy(() => import('../../commands/CommandPalette.tsx'));
+const USE_LEGACY_PALETTE = typeof location !== 'undefined' && /[?&]palette=legacy\b/.test(location.search || '');
 const ShortcutOverlay = React.lazy(() => import('./ShortcutOverlay.jsx'));
 const GoTo = React.lazy(() => import('./GoTo.jsx'));
 const FindBar = React.lazy(() => import('./FindBar.jsx'));
@@ -258,6 +262,46 @@ export default function QuickAccess({ app, v }) {
     b.title = tip ? base + ' · ' + tr('ws.dc.tip_' + tip.id, { key: tip.key ? K.formatCombo(tip.key) : '' }) : base;
   });
 
+  useEffect(() => {
+    const onFloatPaths = () => {
+      const a = appRef.current;
+      if (!a || !a.state || !a.state.ready) return;
+      const P = getPanels();
+      const insp = P.get('insp');
+      const nextPanes = insp.panes.includes('why') ? insp.panes : [...insp.panes, 'why'];
+      P.patchView('insp', a.state.tab || 'gantt', { tab: 'why' });
+      P.patch('insp', { open: true, folded: false, panes: nextPanes, fold: (insp.fold || []).filter(x => x !== 'why') });
+    };
+    const onSplitOrJoin = (kind) => (e) => {
+      const a = appRef.current;
+      if (!a || !a.project || !a.wsApi) return;
+      const api = a.wsApi();
+      if (api.role && api.role() === 'viewer') return;
+      const ids = O.selIds(a);
+      const id = (e && e.detail && e.detail.id) || ids[0] || (a.project.activities && a.project.activities[0] && a.project.activities[0].id);
+      if (!id) return;
+      const act = (a.project.activities || []).find(x => x.id === id);
+      if (!act) return;
+      const dd = a.displayData ? a.displayData() : null;
+      const schedStart = dd && dd.S && dd.S[id] != null ? dd.S[id] : 0;
+      const schedFinish = dd && dd.F && dd.F[id] != null ? dd.F[id] : undefined;
+      const res = kind === 'split' ? splitActivityAt(act, { gapDays: 2, schedStart, schedFinish }) : joinActivitySegments(act);
+      if (!res.ok) { if (a.toastNote) a.toastNote(res.error); return; }
+      const nextProj = updateProjectActivitySplit(a.project, id, () => res.activity);
+      api.commit(nextProj, (kind === 'split' ? 'Split ' : 'Join ') + id);
+    };
+    const onSplit = onSplitOrJoin('split');
+    const onJoin = onSplitOrJoin('join');
+    window.addEventListener('ops-open-float-paths', onFloatPaths);
+    window.addEventListener('ops-split-task', onSplit);
+    window.addEventListener('ops-join-task', onJoin);
+    return () => {
+      window.removeEventListener('ops-open-float-paths', onFloatPaths);
+      window.removeEventListener('ops-split-task', onSplit);
+      window.removeEventListener('ops-join-task', onJoin);
+    };
+  }, []);
+
   if (!ready) return null;
   const prefs = app.wsApi().prefs('U06');
   const showStrip = prefs.get('strip', true) !== false;
@@ -269,7 +313,7 @@ export default function QuickAccess({ app, v }) {
         <Z><ViewTabs app={app} /></Z>
         {showStrip ? <Z><QuickStrip app={app} history={history} rev={app.state.editRev} tip={tip} /></Z> : null}
       </div>}{/* HOM-002: no document row on Home */}
-      {qs.open === 'palette' && cmds ? <LazyBoundary name="palette"><Palette cmds={cmds} app={app} keymap={keymap} platform={platform} onClose={onClose} /></LazyBoundary> : null}
+      {qs.open === 'palette' && cmds ? <LazyBoundary name="palette">{USE_LEGACY_PALETTE ? <Palette cmds={cmds} app={app} keymap={keymap} platform={platform} onClose={onClose} /> : <CommandPalette cmds={cmds} app={app} mode="full" keymap={keymap} platform={platform} stateOf={stateOf} effectiveKeys={K.effectiveKeys} formatCombo={K.formatCombo} searchLegacy={searchPalette} onClose={onClose} />}</LazyBoundary> : null}
       {qs.open === 'overlay' && cmds ? <LazyBoundary name="shortcuts"><ShortcutOverlay cmds={cmds} keymap={keymap} platform={platform} app={app} onClose={onClose} /></LazyBoundary> : null}
       {qs.open === 'goto' ? <LazyBoundary name="go to"><GoTo app={app} history={history} onClose={onClose} /></LazyBoundary> : null}
       {qs.open === 'help' ? <LazyBoundary name="help"><HelpCard ctx={qs.helpCtx || {}} app={app} onClose={onClose} /></LazyBoundary> : null}

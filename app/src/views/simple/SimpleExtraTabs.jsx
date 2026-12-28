@@ -1,7 +1,7 @@
 import React, { useMemo, useState } from 'react';
 import { computeSimpleKpis } from '../../analysis/reports/simpleBrief.js';
 import { isoAddDays } from '../../util/dates.js';
-import { L } from './simpleLabels.js';
+import { L } from './simpleLabels.ts';
 
 const fmtDay = (startISO, d) => {
   if (d == null || !Number.isFinite(d)) return '—';

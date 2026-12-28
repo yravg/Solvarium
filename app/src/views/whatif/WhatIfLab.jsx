@@ -1,15 +1,15 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { Select } from '../../design/ui/index.jsx';
 import { readSchedule } from '../../io/readSchedule.js';
-import { readXerArchive } from '../../io/xerArchive.js';
+import { readXerArchive } from '../../io/xerArchive.ts';
 import { listWorkbookSheets } from '../../io/xlsxGantt.js';
 import { engineApi } from '../../engine/engineApi.js';
 import { buildConstruction } from '../../engine/engine.js';
 import { guardUpload, sizeProblem } from '../../io/uploadGuard.js';
 import { studySource } from '../../workspace/logic/whatIfFile.js';
 import * as G from '../../workspace/logic/gridcraftBridge.js';
-import { labels } from './labels.js';
-import { confirmDialog } from '../../util/appDialog.js';
+import { labels } from './labels.ts';
+import { confirmDialog } from '../../util/appDialog.ts';
 import Study from './Study.jsx';
 import Delivery from './Delivery.jsx';
 import './whatif.css';

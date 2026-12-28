@@ -275,7 +275,7 @@ export function trace(project, meta, F, sim, id) {
 }
 
 // ---------- exports ----------
-import { escapeHtml as esc } from '../../util/html.js'; // QA-08: the shared escaper
+import { escapeHtml as esc } from '../../util/html.ts'; // QA-08: the shared escaper
 const demoMark = (st) => (st.demo ? ' · ' + DEMO_TAG : '');
 const footerText = (st) => `${st.rev} · DD ${st.dataDate} · parity ${st.parity}${st.calc ? ' · ' + st.calc : ''} · ${st.version} · generated ${st.generated}${st.author ? ' · by ' + st.author : ''}${st.demo ? ' · ' + DEMO_TAG : ''}`;
 const footerHtml = (st) => `<footer>${esc(footerText(st))}</footer>`;

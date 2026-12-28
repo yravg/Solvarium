@@ -29,8 +29,8 @@ import { boardData } from '../../workspace/logic/simpleData.js';
 import { realRun } from './e/realRun.js';
 import { bestEffort } from '../../util/safe.js';
 import { tr } from '../../i18n/index.js';
-import { L } from './simpleLabels.js';
-import { forkProposalToF80Scenario, applySpecialProposalPlan } from './simpleProposalOps.js';
+import { L } from './simpleLabels.ts';
+import { forkProposalToF80Scenario, applySpecialProposalPlan } from './simpleProposalOps.ts';
 import * as SM from '../../workspace/logic/simpleMode.js';
 import { useMemberHidden, activeProjectId, isPartHidden } from '../../workspace/logic/memberHidden.js';
 
@@ -53,8 +53,11 @@ const TAB_LABELS = {
 };
 
 import SprjLogin from '../SprjLogin.jsx';
-import PlannerDesk from './PlannerDesk.jsx';
+import PlannerDesk from './PlannerDesk.tsx';
 import { useSimpleCollab } from './useSimpleCollab.ts';
+import { splitActivityAt, joinActivitySegments, SPLIT_UI_LABELS } from '../gantt/taskSplit.ts';
+const CommandPalette = React.lazy(() => import('../../commands/CommandPalette.tsx'));
+const FloatPathsPanel = React.lazy(() => import('../analysis/FloatPathsPanel.tsx'));
 function SimpleImportLogin({v}) {
   const [needed, setNeeded] = useState(false);
   React.useLayoutEffect(() => { setNeeded(!document.querySelector('[data-testid="sprj-login"]')); }, []);
@@ -80,7 +83,12 @@ function cloneProj(p) {
     ...p,
     calendars: Object.fromEntries(Object.entries(p.calendars || {}).map(([k, c]) => [k, { ...c }])),
     resources: (p.resources || []).map(r => ({ ...r })),
-    activities: (p.activities || []).map(a => ({ ...a, preds: (a.preds || []).map(x => ({ ...x })), req: { ...(a.req || {}) } })),
+    activities: (p.activities || []).map(a => ({
+      ...a,
+      preds: (a.preds || []).map(x => ({ ...x })),
+      req: { ...(a.req || {}) },
+      ...(Array.isArray(a.segments) ? { segments: a.segments.map(s => ({ ...s })) } : {}),
+    })),
   };
 }
 
@@ -106,6 +114,9 @@ export default function SimpleWorkbench({ app, v, pv }) {
   const [pinnedTabs, setPinnedTabs] = useState(() => Array.isArray(saved.pinned) ? saved.pinned : ['gantt']);
   const [focusIds, setFocusIds] = useState([]);
   const [refsPanel, setRefsPanel] = useState(null);
+  const [cmdOpen, setCmdOpen] = useState(false);
+  const [showFloatPaths, setShowFloatPaths] = useState(false);
+  const [floatPathHl, setFloatPathHl] = useState({ pathNo: null, ids: [] });
   const [dragging, setDragging] = useState(false);
   const chatKey = JSON.stringify([projKey, app._custom?.proj?.cutoffId, app.state.customName]);
   const [thread, setThread] = useState(() => ({ key: chatKey, messages: [], busy: false }));
@@ -431,6 +442,74 @@ export default function SimpleWorkbench({ app, v, pv }) {
     });
     showToast(ids.join(' '));
   }, [commitProject, showToast]);
+
+  const handleSplitActivity = useCallback((actId) => {
+    if (!app.project || !actId) return;
+    const target = (app.project.activities || []).find(a => a.id === actId);
+    if (!target) return;
+    const s = cpm && cpm.S && cpm.S[actId] != null ? cpm.S[actId] : 0;
+    const f = cpm && cpm.F && cpm.F[actId] != null ? cpm.F[actId] + 1 : undefined;
+    const res = splitActivityAt(target, { gapDays: 2, schedStart: s, schedFinish: f });
+    if (!res.ok) { showToast(res.error); return; }
+    commitProject(`Split ${actId}`, (p) => {
+      const idx = p.activities.findIndex(a => a.id === actId);
+      if (idx >= 0) p.activities[idx] = res.activity;
+    });
+    showToast(`${actId} (${res.segments.length})`);
+  }, [app.project, cpm, commitProject, showToast]);
+
+  const handleJoinActivity = useCallback((actId) => {
+    if (!app.project || !actId) return;
+    const target = (app.project.activities || []).find(a => a.id === actId);
+    if (!target) return;
+    const res = joinActivitySegments(target);
+    if (!res.ok) { showToast(res.error); return; }
+    commitProject(`Join ${actId}`, (p) => {
+      const idx = p.activities.findIndex(a => a.id === actId);
+      if (idx >= 0) p.activities[idx] = res.activity;
+    });
+    showToast(actId);
+  }, [app.project, commitProject, showToast]);
+
+  useEffect(() => {
+    const onKey = (e) => {
+      if ((e.metaKey || e.ctrlKey) && !e.altKey && (e.key === 'k' || e.key === 'K')) {
+        e.preventDefault();
+        e.stopPropagation();
+        setCmdOpen((v) => !v);
+      }
+    };
+    const onOpenFp = () => {
+      setShowNewTab(false);
+      setShowHome(false);
+      app.simpleOpen('gantt', 'command-palette');
+      setShowFloatPaths(true);
+    };
+    const onSplitEvt = (e) => {
+      const id = (e && e.detail && e.detail.id) || (project && project.activities && project.activities[0] && project.activities[0].id);
+      if (id) handleSplitActivity(id);
+    };
+    const onJoinEvt = (e) => {
+      const id = (e && e.detail && e.detail.id) || (project && project.activities && project.activities.find(a => Array.isArray(a.segments) && a.segments.length >= 2)?.id);
+      if (id) handleJoinActivity(id);
+    };
+    const onBp = (e) => {
+      const id = e && e.detail && e.detail.id;
+      if (id) handleLoadDemo(id);
+    };
+    window.addEventListener('keydown', onKey, true);
+    window.addEventListener('ops-open-float-paths', onOpenFp);
+    window.addEventListener('ops-split-task', onSplitEvt);
+    window.addEventListener('ops-join-task', onJoinEvt);
+    window.addEventListener('ops-load-blueprint', onBp);
+    return () => {
+      window.removeEventListener('keydown', onKey, true);
+      window.removeEventListener('ops-open-float-paths', onOpenFp);
+      window.removeEventListener('ops-split-task', onSplitEvt);
+      window.removeEventListener('ops-join-task', onJoinEvt);
+      window.removeEventListener('ops-load-blueprint', onBp);
+    };
+  }, [app, project, handleSplitActivity, handleJoinActivity, handleLoadDemo]);
 
   const handleUpdateCap = useCallback((resId, cap) => {
     commitProject(`Update capacity ${resId}`, (p) => {
@@ -785,6 +864,14 @@ export default function SimpleWorkbench({ app, v, pv }) {
               <button
                 type="button"
                 className="smw-btn sm"
+                data-testid="smw-cmd-palette-btn"
+                onClick={() => setCmdOpen(true)}
+              >
+                {SPLIT_UI_LABELS.cmdPaletteBtn}
+              </button>
+              <button
+                type="button"
+                className="smw-btn sm"
                 data-testid="smw-pin-tab"
                 onClick={() => setPinnedTabs(p => p.includes(activeId) ? p.filter(x => x !== activeId) : [...p, activeId])}
               >
@@ -813,23 +900,46 @@ export default function SimpleWorkbench({ app, v, pv }) {
               />
             ) : null}
             {!showNewTab && !showHome && activeTab.kind === 'gantt' ? (
-              <SimpleGanttTab
-                app={app}
-                project={project}
-                cpm={cpm}
-                startISO={startISO}
-                focusIds={focusIds}
-                onScheduleF9={handleScheduleF9}
-                onAddActivity={handleAddActivity}
-                onAddMilestone={handleAddMilestone}
-                onAddWbs={handleAddWbs}
-                onEditActivity={handleEditActivity}
-                onLinkSelected={handleLinkSelected}
-                onUnlinkSelected={handleUnlinkSelected}
-                onChangeCalendar={handleChangeCalendar}
-                onAdvanceDataDate={handleAdvanceDataDate}
-                onToast={showToast}
-              />
+              <>
+                {showFloatPaths ? (
+                  <div style={{ padding: '6px 10px 0' }} data-testid="smw-float-paths-drawer">
+                    <React.Suspense fallback={null}>
+                      <FloatPathsPanel
+                        project={project}
+                        cpm={cpm}
+                        activePathNo={floatPathHl.pathNo}
+                        onHighlightPath={(ids, pathNo) => {
+                          setFloatPathHl({ pathNo, ids });
+                          setFocusIds(ids);
+                        }}
+                        onSelectActivity={(aid) => setFocusIds([aid])}
+                      />
+                    </React.Suspense>
+                  </div>
+                ) : null}
+                <SimpleGanttTab
+                  app={app}
+                  project={project}
+                  cpm={cpm}
+                  startISO={startISO}
+                  focusIds={focusIds}
+                  onScheduleF9={handleScheduleF9}
+                  onAddActivity={handleAddActivity}
+                  onAddMilestone={handleAddMilestone}
+                  onAddWbs={handleAddWbs}
+                  onEditActivity={handleEditActivity}
+                  onLinkSelected={handleLinkSelected}
+                  onUnlinkSelected={handleUnlinkSelected}
+                  onChangeCalendar={handleChangeCalendar}
+                  onAdvanceDataDate={handleAdvanceDataDate}
+                  onSplitActivity={handleSplitActivity}
+                  onJoinActivity={handleJoinActivity}
+                  onOpenFloatPaths={() => setShowFloatPaths(v => !v)}
+                  activeFloatPathNo={floatPathHl.pathNo}
+                  floatPathIds={floatPathHl.ids}
+                  onToast={showToast}
+                />
+              </>
             ) : null}
             {!showNewTab && !showHome && activeTab.kind === 'res' ? (
               <SimpleResourcesTab
@@ -938,6 +1048,11 @@ export default function SimpleWorkbench({ app, v, pv }) {
         ) : null}
       </div>
 
+      {cmdOpen ? (
+        <React.Suspense fallback={null}>
+          <CommandPalette app={app} mode="simple" onClose={() => setCmdOpen(false)} />
+        </React.Suspense>
+      ) : null}
       {dragging ? <div className="smw-drop" data-testid="smw-drop-overlay">{L.dropText}</div> : null}
       {app.state && app.state.ws && Object.keys(app.state.ws.wins || {}).length > 0 ? <React.Suspense fallback={null}><WindowHost app={app} /></React.Suspense> : null}
       <div className="smw-status"><StatusBar app={app} v={v} /></div>

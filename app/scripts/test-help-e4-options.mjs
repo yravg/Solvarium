@@ -5,8 +5,8 @@ import * as CN from '../src/workspace/logic/columnNames.js';
 import * as SO from '../src/workspace/logic/wsSpiderOptions.js';
 import '../src/i18n/ws/register.js';
 import { tr, setTextFilter, setLocale } from '../src/i18n/index.js';
-import * as UP from '../src/util/userPrefs.js';
-import { setDialogHandler } from '../src/util/appDialog.js';
+import * as UP from '../src/util/userPrefs.ts';
+import { setDialogHandler } from '../src/util/appDialog.ts';
 import { fmtDate, DEFAULT_UNITS } from '../src/analysis/parity/units.js';
 import { fmtDay } from '../src/i18n/format.js';
 import { readdirSync, readFileSync, statSync } from 'node:fs';
@@ -115,7 +115,7 @@ eq([UP.lastTab('p1'), UP.lastTab('p2')], ['gantt', 'dash'], 'last screen is kept
 setDialogHandler(null);
 
 console.log('every option has a reader or a reason');
-const walk = (d) => readdirSync(d).flatMap(n => { const p = join(d, n); return statSync(p).isDirectory() ? walk(p) : /\.(js|jsx)$/.test(n) ? [p] : []; });
+const walk = (d) => readdirSync(d).flatMap(n => { const p = join(d, n); return statSync(p).isDirectory() ? walk(p) : /\.(js|jsx|ts|tsx)$/.test(n) ? [p] : []; });
 const src = walk('src').filter(p => !/wsSpiderOptions\.js$|F40Spider\.jsx$|e4\.js$/.test(p)).map(p => readFileSync(p, 'utf8')).join('\n');
 for (const k of SO.KEYS) {
   const via = SO.OPTS[k].via;

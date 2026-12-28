@@ -17,7 +17,7 @@ import { downloadFile } from '../../../util/download.js';
 import { inputsKey, riskState, buildCfg, wxReadStore, scheduleSig, saveInputs } from '../../../analysis/risk/runState.js';
 import { siblingNames, loadSiblingInputs } from '../../../analysis/risk/scenarioSiblings.js';
 import { SPIDER_RSC_MAX } from '../../../analysis/risk/spiderSampler.ts';
-import { DEMO_FOLDERS, demoFileUrl } from '../../../projects/demoFiles.js';
+import { DEMO_FOLDERS, demoFileUrl } from '../../../projects/demoFiles.ts';
 import { parseIndustryFile } from '../../../demos/industry/catalog.js';
 export { setupMoney, setupInputs, regStore, modelStore, inputsKey, savedInputs, saveInputs, riskState, templateInputs, generatedCost, pricedCost, terminalOf, trackedFor, buildCfg, wxReadStore, scheduleSig } from '../../../analysis/risk/runState.js'; // the run state lives there (CODE-09)
 

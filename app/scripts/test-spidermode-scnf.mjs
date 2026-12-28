@@ -4,7 +4,7 @@
 import assert from 'node:assert/strict';
 import { readFileSync, existsSync } from 'node:fs';
 import { join } from 'node:path';
-import { decodeScnf, readScnf, writeScnf, ganttOfSettings, MAX_BYTES } from '../src/io/scnf.js';
+import { decodeScnf, readScnf, writeScnf, ganttOfSettings, MAX_BYTES } from '../src/io/scnf.ts';
 import { modeSettings } from '../src/dashboard/panes.js';
 import * as L from '../src/workspace/spidermode/layout.js';
 import { composeBar } from '../src/workspace/spidermode/bar.js';

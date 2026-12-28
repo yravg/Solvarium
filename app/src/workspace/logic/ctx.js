@@ -10,7 +10,7 @@ export const isoToDay = (startIso, iso) => Math.round((isoToMs(iso) - isoToMs(st
 export const validIso = (s) => typeof s === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(s) && msToIso(isoToMs(s)) === s;
 
 // money rounding and the amount formatter live in util/money.js (CODE-17); re-exported for the c06 cluster
-import { r2, fmtMoney } from '../../util/money.js';
+import { r2, fmtMoney } from '../../util/money.ts';
 export { r2, fmtMoney };
 export const num = (x, d = 0) => { const n = typeof x === 'string' ? parseFloat(x.replace(/,/g, '')) : +x; return isFinite(n) ? n : d; };
 

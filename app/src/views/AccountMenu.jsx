@@ -3,7 +3,7 @@
 // Opening an email link (/?signin=<token>) shows the finish-sign-in screen. Where there is no API (the
 // single-file build, the dev server, offline) nothing renders, so the app works exactly as without accounts.
 import React, { useEffect, useRef, useState } from 'react';
-import { dismissOn } from '../util/dismiss.js';
+import { dismissOn } from '../util/dismiss.ts';
 import { tr } from '../i18n/index.js';
 import { readAccount, pickOrg, savedOrg, saveOrg, requestLink, signIn, signOut, createOrg, signUp, login, linkToken, initials } from '../projects/account.js';
 import { useTrial } from '../projects/role.js';

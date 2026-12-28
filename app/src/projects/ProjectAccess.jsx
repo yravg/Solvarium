@@ -5,7 +5,7 @@ import React, { useState, useEffect } from 'react';
 import { createPortal } from 'react-dom';
 import { readAccount, pickOrg, savedOrg } from './account.js';
 import { tr } from '../i18n/index.js';
-import './g46Strings.js';
+import './g46Strings.ts';
 
 const call = async (url, method = 'GET', body) => {
   const r = await fetch(url, { method, credentials: 'same-origin', ...(body == null ? {} : { headers: { 'content-type': 'application/json' }, body: JSON.stringify(body) }) });

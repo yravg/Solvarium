@@ -1,6 +1,6 @@
 // Scheduling agent: model setup and test, the accuracy benchmark, replies, chat sessions, forks, the knowledge network and query answering. Mixed into App (T-08-01).
 import * as Agent from '../agent/agent.js';
-import { confirmDialog } from '../util/appDialog.js';
+import { confirmDialog } from '../util/appDialog.ts';
 import { MODES_SAMPLE } from '../agent/samples/modesSample.js';
 import { buildAssuranceNarrative, dcmaHealthScore, runHealth } from '../agent/dcma.js';
 import { buildBrain, chipNodeIds, refsFor } from '../agent/brain.js';

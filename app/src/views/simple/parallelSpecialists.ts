@@ -4,7 +4,7 @@ import { runHealth } from '../../agent/dcma.js';
 import { computeSimpleKpis } from '../../analysis/reports/simpleBrief.js';
 import { finishDayOf } from '../../util/finishDay.js';
 import { isoAddDays } from '../../util/dates.js';
-import { cloneSimpleProject } from './simpleProposalOps.js';
+import { cloneSimpleProject } from './simpleProposalOps.ts';
 import { buildFullDiffRows } from './chatBlockStore.ts';
 import type {
   ActivityDiffRow,

@@ -10,7 +10,7 @@ import fs from 'node:fs';
 import * as E from '../src/engine/engine.js';
 import * as ARCL from '../src/engine/arcl.js';
 import * as M from '../src/agent/memory/index.js';
-import { tokenize, projectClass, classSim, gainOf, guessOp } from '../src/agent/memory/similarity.js';
+import { tokenize, projectClass, classSim, gainOf, guessOp } from '../src/agent/memory/similarity.ts';
 import { SEED } from '../src/agent/memory/seed.js';
 
 let fail = 0;
@@ -311,11 +311,11 @@ console.log('no network, no client data');
   Object.assign(globalThis, { fetch: saved.fetch, XMLHttpRequest: saved.XHR, WebSocket: saved.WS });
   check('no network: no fetch / XHR / WebSocket during record, recall, best, import, export', calls.length === 0, calls);
   const dir = new URL('../src/agent/memory/', import.meta.url);
-  const files = fs.readdirSync(dir).filter(f => f.endsWith('.js'));
+  const files = fs.readdirSync(dir).filter(f => /\.(js|ts)$/.test(f));
   const src = files.map(f => fs.readFileSync(new URL(f, dir), 'utf8').split(/\r?\n/).filter(l => !/^\s*\/\//.test(l)).join('\n')).join('\n');
   check('no network: the sources never name fetch / XMLHttpRequest / WebSocket / sendBeacon / import()', !/\b(fetch|XMLHttpRequest|WebSocket|sendBeacon|EventSource)\b|\bimport\s*\(/.test(src));
   const imports = [...src.matchAll(/from\s+'([^']+)'/g)].map(x => x[1]);
-  check('layering: the memory modules import only each other (pure, light)', imports.every(i => /^\.\/[\w]+\.js$/.test(i)), imports.filter(i => !/^\.\/[\w]+\.js$/.test(i)));
+  check('layering: the memory modules import only each other (pure, light)', imports.every(i => /^\.\/[\w]+\.(js|ts)$/.test(i)), imports.filter(i => !/^\.\/[\w]+\.(js|ts)$/.test(i)));
 }
 
 console.log(fail ? `\n${fail} FAILED` : '\nall passed');

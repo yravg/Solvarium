@@ -4,7 +4,7 @@ import { buildConstruction, airl, solveCPM, makeOrder } from '../src/engine/engi
 import { studySource, forecast } from '../src/workspace/logic/whatIfFile.js';
 import { decodeSlvDocument } from '../src/io/slvFormat.js';
 import { safeUnzip } from '../src/io/safeZip.js';
-import { readXerArchive } from '../src/io/xerArchive.js';
+import { readXerArchive } from '../src/io/xerArchive.ts';
 import { buildPack, rebuildPack } from '../src/io/scenarioDelivery/pack.js';
 const day0='2027-01-04', project=buildConstruction(), a=project.activities.find(x=>x.dur>1);
 const src=studySource({project,meta:{day0}});

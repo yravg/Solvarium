@@ -8,7 +8,7 @@ import PrintStudio from '../../views/simple/PrintStudio.jsx';
 import React from 'react';
 import * as RG from '../logic/reportGrid.js';
 import * as SPO from '../logic/wsSpiderOptions.js';
-import { spiderOpt } from '../../util/userPrefs.js';
+import { spiderOpt } from '../../util/userPrefs.ts';
 import * as RS from '../logic/reportStats.js';
 import * as PS from '../logic/printSetup.js';
 import * as PM from '../logic/printModel.js';
@@ -35,7 +35,7 @@ import { statsOf, spiderOf } from '../logic/resultsStats.js';
 import { printHtml } from './c08kit.jsx';
 import * as RF from '../logic/reportFormats.js';
 import { exportSCurveXlsx, exportEarnedHoursXlsx } from '../../io/scurveXlsx.js';
-import { parseRptText } from '../../io/rptImport.js';
+import { parseRptText } from '../../io/rptImport.ts';
 import { STARTER_REPORTS, runStarterReport, runBatchReports } from '../../analysis/reports/p6StarterReports.js';
 
 const DAY = 86400000, XLSX = 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet';

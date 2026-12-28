@@ -19,7 +19,7 @@ import deckStrings from '../i18n/ws/deck.json' with { type: 'json' };
 import './header-deck.css';
 import { readWsDeckCollapsed, writeWsDeckCollapsed, wsDeckToggleProps, deckApplies, modelChipNarrow, readHdrRightCollapsed, writeHdrRightCollapsed, hdrRightToggleProps } from '../workspace/logic/wsDeck.ts';
 import { formatModelChipLabel } from '../workspace/logic/headerChip.js';
-import { dismissOn } from '../util/dismiss.js';
+import { dismissOn } from '../util/dismiss.ts';
 import { G } from '../workspace/shell/glyphs.jsx';
 import { modelLabel } from '../agent/models.js';
 import { ProfileChip, ProfileChoice, SpiderLevelMenu, VarLoadChip } from './SpiderBits.jsx';

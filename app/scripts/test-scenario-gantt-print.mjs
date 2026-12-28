@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import { ganttPages } from '../src/views/simple/scenarioGanttPrint.js';
+import { ganttPages } from '../src/views/simple/scenarioGanttPrint.ts';
 
 const row = {id:'A1', name:'Install', start:'2024-02-28', finish:'2024-02-29', critical:true};
 const base = {title:'Original', rows:[row, {...row, id:'A2', name:'Sign off', milestone:true, start:row.finish}]};

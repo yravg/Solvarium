@@ -4,8 +4,8 @@
 // so the tests are deterministic); seed = merge the best-practice pack (seed.js) into the index (not persisted, not counted, never evicted).
 // ONE normaliser (`normalize`) validates every record that enters: from recordOutcome, from storage, from an import, from a lesson.
 // Docs: docs/superpowers/specs/2026-10-12-agent-memory-design.md.
-import { projectClass, tokenize, guessOp, TYPES, SIZES, CALS, ENGINES, OUTCOMES, KPI_KEYS } from './similarity.js';
-import { createIndex, derive, view, withScore, keepScore } from './recall.js';
+import { projectClass, tokenize, guessOp, TYPES, SIZES, CALS, ENGINES, OUTCOMES, KPI_KEYS } from './similarity.ts';
+import { createIndex, derive, view, withScore, keepScore } from './recall.ts';
 import { SEED } from './seed.js';
 
 const KEY = 'airl.agent.memory.v1';

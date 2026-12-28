@@ -6,7 +6,7 @@
 import * as E from '../src/engine/engine.js';
 import { scheduleApi } from '../src/agent/scheduleApi.js';
 import { checkSpec } from '../src/agent/scheduleBuilder.js';
-import { plannerReview } from '../src/agent/plannerChecks.js';
+import { plannerReview } from '../src/agent/plannerChecks.ts';
 import { INDUSTRY_PACKS, packById, detectIndustry, industryProfile } from '../src/agent/industry/index.js';
 import { CONTRACTS, CONTRACT_FAMILIES, contractById } from '../src/agent/industry/contracts.js';
 import { STANDARDS, standardById } from '../src/agent/industry/standards.js';

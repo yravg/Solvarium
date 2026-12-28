@@ -3,7 +3,7 @@
 import { readFileSync, readdirSync } from 'node:fs';
 import { csvCell, csvText } from '../src/util/csv.js';
 import { isoOfMs, isoOfDay, isoAddDays, utcOfIso, DAY_MS } from '../src/util/dates.js';
-import { r2, fmtMoney, centsText } from '../src/util/money.js';
+import { r2, fmtMoney, centsText } from '../src/util/money.ts';
 import { downloadFile } from '../src/util/download.js';
 import { fmtMoney as ctxMoney, r2 as ctxR2 } from '../src/workspace/logic/ctx.js';
 import { addDays as storeAddDays } from '../src/projects/store.js';

@@ -42,7 +42,7 @@ import { ganttMaterials, materialsReadable } from '../workspace/logic/materials.
 import { lockOf } from '../workspace/logic/editions.js';
 import { makeCtx as matCtx } from '../workspace/logic/ctx.js';
 import { signalsOf, typeColor, ganttLine, lineCss, typeOf } from '../workspace/logic/signals.js';
-import { userPref, critKind, critCss, evaColor } from '../util/userPrefs.js';
+import { userPref, critKind, critCss, evaColor } from '../util/userPrefs.ts';
 import { GANTT_THEME_PRESETS, ganttThemeOf, SCHEDULING_LAYOUT_PRESETS, schedulingLayoutOf, p6ThemeContext, phaseTextOf, isHammock, linkFilter, asgRows, statusLine, dcmaCounts, evaPane, acwpPanel, scenarioTrendPanel, probTrendPanel, mcTrendPanel, materialPanel, userFieldPanel, cashFlowPanel } from '../workspace/logic/ganttPanes.js';
 import { computeTable } from '../workspace/logic/userFields.js';
 import { SPIDER_COLS, ASG_COL_DEFS, CHOOSABLE_COLS, LEVEL_ONLY_COLS, spiderCell, fmtFloatValue, sortCodes } from '../analysis/gantt/spiderCols.js';

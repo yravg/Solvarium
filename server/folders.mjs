@@ -2,7 +2,7 @@
 // An editor moves only a project they own. A viewer reads. Sharing a folder calls the per-project grant for every project in it.
 import { randomBytes } from 'node:crypto';
 import { HttpError } from './auth.mjs';
-import { folderName } from '../app/src/projects/folders.js';
+import { folderName } from '../app/src/projects/folders.ts';
 
 const OPEN = ['demo', 'catalog'];
 const parse = (d) => { if (typeof d === 'string') { try { return JSON.parse(d); } catch { return null; } } return d && typeof d === 'object' ? d : null; };

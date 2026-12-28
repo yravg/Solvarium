@@ -3,7 +3,7 @@
 import React, { useState } from 'react';
 import { createPortal } from 'react-dom';
 import { tr } from '../i18n/index.js';
-import { confirmDialog } from '../util/appDialog.js';
+import { confirmDialog } from '../util/appDialog.ts';
 import * as S from './storages.js';
 
 const t = (k, p) => tr('ws.e4.' + k, p);

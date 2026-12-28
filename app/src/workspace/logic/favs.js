@@ -3,7 +3,7 @@
 import { useSyncExternalStore } from 'react';
 import { SPIDER_GROUPS, projectLaunchers } from './navMode.js';
 import { bestEffort } from '../../util/safe.js';
-import { readSolvKey } from '../../util/storageMigrate.js';
+import { readSolvKey } from '../../util/storageMigrate.ts';
 
 const KEY = 'solv.favs', OLD_KEY = 'schedmate.favs';
 const store = () => { try { return typeof localStorage !== 'undefined' ? localStorage : null; } catch { return null; } };
