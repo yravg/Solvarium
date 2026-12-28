@@ -5,10 +5,11 @@ import './planner-desk.css';
 
 const Coordination=React.lazy(()=>import('./Coordination.jsx'));
 const Comparison = React.lazy(()=>import('./DemoScenarios.jsx'));
+const PlannerWorkflows = React.lazy(()=>import('./PlannerWorkflows.jsx'));
 function Icon({name}) {
   return <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinejoin="round" strokeLinecap="round" aria-hidden="true"><path d={paths[name]}/></svg>;
 }
-export default function PlannerDesk({api,app,scope,active,openKind,picker,hideAi,hideRep,hideRes,health,msgs,busy,chatCollapsed,setChatCollapsed,play}) {
+export default function PlannerDesk({api,app,scope,active,openKind,picker,hideAi,hideRep,hideRes,health,kpis,msgs,busy,chatCollapsed,setChatCollapsed,play,cadence}) {
   const [intent,route]=useState(null);
   const mount=useRef(null), [host,setHost]=useState(null), [panel,show]=useState(''), [request,ask]=useState(null);
   const [seen,mark]=useState([]), [reviewed,filter]=useState(false);
@@ -56,18 +57,14 @@ export default function PlannerDesk({api,app,scope,active,openKind,picker,hideAi
       {panel && <div className="pd-content" data-testid={'desk-view-'+panel}>
         {comparing && request?.project===project && <React.Suspense fallback={<p>{T.compare}</p>}><Comparison app={app} request={request} scope={scope} canvas={panel==='canvas'} toggle={()=>open('compare')} close={()=>show('')} ask={q=>open(panel,q)}/></React.Suspense>}
         {panel==='coord' && <React.Suspense fallback={<p>{T.coord}</p>}><Coordination app={app} intent={intent} close={()=>show('')}/></React.Suspense>}
-        {!comparing && panel!=='coord' && <section className="pd-page">
+        {panel==='workflows' && <React.Suspense fallback={<p>{T.workflows}</p>}><PlannerWorkflows scope={scope} project={project} kpis={kpis} health={health} hideAi={hideAi} hideRep={hideRep} hideRes={hideRes} busy={busy} onOpenStep={open} onRunPlaybook={play} onRunCadence={cadence} onBack={()=>show('')} onRevealChat={()=>setChatCollapsed(false)}/></React.Suspense>}
+        {!comparing && panel!=='coord' && panel!=='workflows' && <section className="pd-page">
           <header><h2>{T[panel]}</h2><button className="smw-btn" onClick={()=>show('')}>{T.back}</button></header>
           <p>{project?.name}</p>
-          {panel==='inbox'? <>
-            <div className="pd-actions"><button className="smw-btn" aria-pressed={!reviewed} onClick={()=>filter(false)}>{T.actions} ({pending.length})</button><button className="smw-btn" aria-pressed={reviewed} onClick={()=>filter(true)}>{T.reviewed} ({queue.length-pending.length})</button></div>
-            <p>{T.explanation}</p>
-            {queue.filter(r=>seen.includes(r.id)===reviewed).map(r=><article key={r.id} data-testid="desk-item"><div><small>{r.kind}</small><h3>{r.title}</h3><p>{r.detail}</p></div><div className="pd-actions"><button className="smw-btn" onClick={()=>review(r)}>{T.review}</button><button className="smw-btn" onClick={()=>mark(v=>reviewed?v.filter(k=>k!==r.id):[...v,r.id])}>{reviewed?T.restore:T.mark}</button></div></article>)}
-            {(reviewed?pending.length===queue.length:!pending.length) && <p>{T.none}</p>}
-          </> : <div className="pd-flows">{flows.filter(([id])=>!(hideRep&&id==='reports'||hideRes&&id==='res'||hideAi&&id.startsWith('pb-'))).map(([id,title,hint],i)=>{
-            const isChat=id.startsWith('pb-');
-            return <article key={id}><small>{String(i+1).padStart(2,'0')}</small><h3>{title}</h3><p>{hint}</p><button className="smw-btn" data-testid={'desk-flow-'+id} disabled={isChat&&busy} onClick={()=>{if(isChat){setChatCollapsed(false);play(id);}else open(id);}}>{isChat?T.run:T.launch}</button></article>;
-          })}</div>}
+          <div className="pd-actions"><button className="smw-btn" aria-pressed={!reviewed} onClick={()=>filter(false)}>{T.actions} ({pending.length})</button><button className="smw-btn" aria-pressed={reviewed} onClick={()=>filter(true)}>{T.reviewed} ({queue.length-pending.length})</button></div>
+          <p>{T.explanation}</p>
+          {queue.filter(r=>seen.includes(r.id)===reviewed).map(r=><article key={r.id} data-testid="desk-item"><div><small>{r.kind}</small><h3>{r.title}</h3><p>{r.detail}</p></div><div className="pd-actions"><button className="smw-btn" onClick={()=>review(r)}>{T.review}</button><button className="smw-btn" onClick={()=>mark(v=>reviewed?v.filter(k=>k!==r.id):[...v,r.id])}>{reviewed?T.restore:T.mark}</button></div></article>)}
+          {(reviewed?pending.length===queue.length:!pending.length) && <p>{T.none}</p>}
         </section>}
       </div>}
     </>,main)}

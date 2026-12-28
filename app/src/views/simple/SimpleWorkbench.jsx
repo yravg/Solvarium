@@ -499,6 +499,7 @@ export default function SimpleWorkbench({ app, v, pv }) {
         id: 'm_' + Date.now(), role: 'agent', title: out.title, text: out.summary,
         sources: out.sources || [], proposal: out.applyPlan || (out.changes && out.changes.length) ? out : null, status: 'pending',
       }]);
+      return out;
     } finally {
       setChatBusy(false);
     }
@@ -512,6 +513,7 @@ export default function SimpleWorkbench({ app, v, pv }) {
         id: 'c_' + Date.now(), role: 'agent', title: out.title, text: out.summary,
         sources: out.sources || [], proposal: out.applyPlan || (out.changes && out.changes.length) ? out : null, status: 'pending',
       }]);
+      return out;
     } finally {
       setChatBusy(false);
     }
@@ -714,8 +716,8 @@ export default function SimpleWorkbench({ app, v, pv }) {
       />
 
       <PlannerDesk key={chatKey} api={desk} app={app} scope={chatKey} active={showHome?'home':activeId} openKind={openKind} picker={showNewTab}
-        hideAi={hideAi} hideRep={hideRep} hideRes={hideRes} health={health} msgs={chatMsgs} busy={chatBusy || v.agBusy}
-        chatCollapsed={chatCollapsed} setChatCollapsed={setChatCollapsed} play={handleRunPlaybook} />
+        hideAi={hideAi} hideRep={hideRep} hideRes={hideRes} health={health} kpis={kpis} msgs={chatMsgs} busy={chatBusy || v.agBusy}
+        chatCollapsed={chatCollapsed} setChatCollapsed={setChatCollapsed} play={handleRunPlaybook} cadence={handleRunCadence} />
       {v.sprjLogin && <SimpleImportLogin v={v} />}
       {toast ? <div className="smw-banner" data-testid="smw-toast">{toast}</div> : null}
       {undoBanner ? (
