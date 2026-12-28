@@ -64,6 +64,8 @@ await pg.evaluate(() => window.__wsApp.undo());
 ok(await pg.waitForFunction((pre) => JSON.stringify(window.__wsApp.project) === pre, preCmd, { timeout: 10000 }).then(() => true, () => false), 'one Undo on the app restores the project byte for byte');
 
 await pg.click(sel('f171-un-' + KEY));
+await pg.waitForSelector(sel('app-dialog-confirm'));
+await pg.click(sel('app-dialog-confirm'));
 await pg.waitForSelector(sel('f171-empty'), { timeout: 20000 });
 ok(/uninstalled/i.test(await pg.innerText(sel('f171-msg'))), 'Uninstall removes it');
 ok(await pg.waitForFunction((id) => !(window.__wsApp.wsFeatures() || []).some(f => f.id === id), CMD, { timeout: 10000 }).then(() => true, () => false), 'and its command leaves the palette registry');

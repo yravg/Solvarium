@@ -95,9 +95,9 @@ function Crews({ api, p, t, crews, skills, save, err, bump, setMsg, initial }) {
     if (r.error) return err(r.error);
     if (save(r.project, t('ws.f51.crew_added'))) setSel('CREW' + k);
   };
-  const remove = () => {
+  const remove = async () => {
     const r = CR.removeCrew(api.project(), crew.code);
-    if (r.error === 'in-use') { if (!askFirst('warnUsed', true, t('ws.f51.remove_confirm', { n: r.n }))) return; const y = CR.removeCrew(api.project(), crew.code, { withAssignments: true }); save(y.project, t('ws.f51.crew_removed')); setSel(null); return; }
+    if (r.error === 'in-use') { if (!(await askFirst('warnUsed', true, t('ws.f51.remove_confirm', { n: r.n }), { title: t('ws.f51.remove'), confirmLabel: t('ws.f51.remove'), tone: 'danger', testid: 'f51-remove-crew' }))) return; const y = CR.removeCrew(api.project(), crew.code, { withAssignments: true }); save(y.project, t('ws.f51.crew_removed')); setSel(null); return; }
     if (r.error) return err(r.error);
     save(r.project, t('ws.f51.crew_removed')); setSel(null);
   };

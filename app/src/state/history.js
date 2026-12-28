@@ -10,7 +10,7 @@ import * as P from '../workspace/logic/savePrefs.js';
 import { createAuditLog, auditUser } from '../projects/auditLog.js';
 import { LAZY } from '../analysis/gantt/rowWindow.js';
 import { tr } from '../i18n/index.js';
-import { askFirst } from '../util/userPrefs.js';
+import { askFirst, spiderOpt } from '../util/userPrefs.js';
 import { recordOutcome as memRecord } from '../agent/memory/index.js';
 import { bestEffort } from '../util/safe.js';
 import { isDemoSandbox } from '../projects/account.js';
@@ -231,9 +231,10 @@ export const historyActions = {
     window.addEventListener('keydown', (e) => {
       if (!this.state || !this.state.ready || editable(e.target)) return;
       const k = e.key.toLowerCase(), mod = e.ctrlKey || e.metaKey;
-      if (mod && !e.altKey && k === 'z' && !e.shiftKey) { if (this._undo) { e.preventDefault(); if (askFirst('askUndo', false, tr('ws.e4.ask_undo'))) this.undo(); } }
+      const doUndo = () => { if (!spiderOpt('askUndo', false)) this.undo(); else askFirst('askUndo', false, tr('ws.e4.ask_undo'), { title: tr('ws.dlg.undo_title'), confirmLabel: tr('ws.dlg.undo_confirm'), tone: 'primary', testid: 'history-undo' }).then((yes) => { if (yes) this.undo(); }); };
+      if (mod && !e.altKey && k === 'z' && !e.shiftKey) { if (this._undo) { e.preventDefault(); doUndo(); } }
       else if ((mod && !e.altKey && (k === 'y' || (k === 'z' && e.shiftKey)))) { if (this.histInfo().canRedo) { e.preventDefault(); this.redo(); } }
-      else if (e.altKey && !mod && k === 'backspace') { if (this._undo) { e.preventDefault(); if (askFirst('askUndo', false, tr('ws.e4.ask_undo'))) this.undo(); } }
+      else if (e.altKey && !mod && k === 'backspace') { if (this._undo) { e.preventDefault(); doUndo(); } }
     });
     window.addEventListener('beforeunload', () => { this.histFlush(); this.histAutosave(); });
   },

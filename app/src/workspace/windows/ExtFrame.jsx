@@ -10,6 +10,7 @@ import { createHost } from '../../plugins/host.js';
 import { guardHost } from '../../plugins/guard.js';
 import { createBridge, withDownloadConsent, channelToken } from '../../plugins/bridge.js';
 import { getLocale } from '../../i18n/index.js';
+import { confirmDialog } from '../../util/appDialog.js';
 
 const THEME_TOKENS = ['--ink', '--panel', '--card', '--line', '--accent', '--on-accent', '--text', '--muted', '--ok', '--warn', '--bad', '--font-sans', '--font-mono'];
 // shortcut: a file:// page (the single-file build) has no frame page and no CSP, so it keeps srcdoc (wrapDoc: the same wrapper inline); a static host without x-frame.html shows a blank frame
@@ -33,7 +34,7 @@ export default function ExtFrame({ api, app, rec, ext, name, args, gen = 0, onCa
       if (cb.current.onCall) cb.current.onCall({ at: Date.now(), method: msg && msg.method, args: msg && msg.args, ok: a.ok, code: a.ok ? null : a.error.code, ms: Math.round(performance.now() - t0) });
       return a;
     };
-    const call = withDownloadConsent(logged, { gesture, confirm: async (file) => globalThis.confirm(api.t('ws.plg.download_confirm', { ext: name, name: file })) });
+    const call = withDownloadConsent(logged, { gesture, confirm: async (file) => confirmDialog({ title: api.t('ws.dlg.download_title'), message: api.t('ws.plg.download_confirm', { ext: name, name: file }), confirmLabel: api.t('ws.dlg.download_confirm'), tone: 'primary', testid: 'plg-download' }) });
     const b = createBridge({ call, key: ext.key, component: ext.window, token, onCrash: (why) => cb.current.onCrash && cb.current.onCrash(why),
       init: () => ({ key: ext.key, version: ext.version, scopes: [...(rec.manifest.scopes || [])], theme: themeOf(), locale: getLocale(), role: api.role(), context: host.methods['context.get']() }) });
     const onMsg = (e) => { if (!ref.current) return; if (e.source === ref.current.contentWindow && e.data && e.data.solNav) { if (cb.current.onDead) cb.current.onDead(); return; } b.accept(e, ref.current.contentWindow); }; // solNav: the wrapper saw the extension navigate (runtime.js FRAME_WRAP_JS)

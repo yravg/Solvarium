@@ -6,6 +6,8 @@ import { Sec, Btn } from './c08kit.jsx';
 import { connectors } from '../../plugins/storePublic.js';
 import { orgStore } from '../../plugins/orgStore.js';
 import { getRole } from '../../projects/role.js';
+import { tr } from '../../i18n/index.js';
+import { confirmDialog } from '../../util/appDialog.js';
 
 const BLANK = { name: '', baseUrl: '', header: 'authorization', secret: '' };
 const err = (r) => (r.body && r.body.error) || (r.status === 0 ? 'offline' : String(r.status));
@@ -26,7 +28,7 @@ export default function F172Connectors({ k }) {
     if (r.status === 200) { setForm(BLANK); load(); }
   };
   const remove = async (name) => {
-    if (!window.confirm(k('cx_remove_q', { name }))) return;
+    if (!(await confirmDialog({ title: tr('ws.dlg.remove_title'), message: k('cx_remove_q', { name }), confirmLabel: tr('ws.dlg.remove'), tone: 'danger', testid: 'f172-cx-remove' }))) return;
     const r = await cx.remove(name);
     setMsg(r.status === 200 ? k('cx_removed', { name }) : k('cx_failed', { error: err(r) }));
     load();

@@ -7,6 +7,7 @@ import { LIBRARY, CATEGORIES, PRESETS, presetScheme, defOf, evaluate, runScheme,
 import './aliceStrings.js';
 import { maturity } from '../../../analysis/quality/scorecard.js';
 import { useRevisions } from '../forensics/useRevisions.js';
+import { confirmDialog } from '../../../util/appDialog.js';
 import { download, writeXlsx, XLSX_MIME } from '../../../analysis/quality/xlsx.js';
 import { cellActs, actsCsv } from '../../../analysis/quality/ribbon.js';
 import { healthInput } from '../../../agent/dcma.js';
@@ -210,11 +211,10 @@ export default function Metrics({ ctx }) {
     const r = duplicateSet(lib, cur.id); keep(attachSet(r.lib, pKey, r.id));
     ctx.toast(tr('quality.set_saved', { name: r.lib.sets.find(x => x.id === r.id).name }));
   };
-  const delSet = () => {
+  const delSet = async () => {
     if (ctx.isDemo) return demoToast();
     if (!cur) return;
-    // taste-ignore U07 native confirm kept per handoff 2026-11-11
-    if (typeof window !== 'undefined' && window.confirm && !window.confirm(tr('quality.set_delete_confirm', { name: cur.name }))) return;
+    if (!(await confirmDialog({ title: tr('ws.dlg.delete_title'), message: tr('quality.set_delete_confirm', { name: cur.name }), confirmLabel: tr('ws.dlg.delete'), tone: 'danger', testid: 'quality-set-delete' }))) return;
     keep(deleteSet(lib, cur.id)); ctx.toast(tr('quality.set_deleted', { name: cur.name }));
   };
 

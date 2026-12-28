@@ -8,6 +8,7 @@
 // record = the installed record of plugins/localRegistry.js ({ key, version, manifest }). The bridge (PLG-020) and Dev Tools (PLG-023) call
 // `call` with the messages of the frame / worker; tests call it on a stub app. Reads see copies; every write goes through api.commit or
 // api.setExt (one undo step, refused for a viewer), so an extension can never touch the plan any other way. engine.js is only read.
+import { confirmDialog, promptFieldsDialog } from '../util/appDialog.js';
 import { makeApi } from '../workspace/api.js';
 import { engineApi } from '../engine/engineApi.js';
 import { scheduleApi, validateChangeSet } from '../agent/scheduleApi.js';
@@ -342,13 +343,11 @@ export function createHost(app, record, opts = {}) {
     'storage.collection': collection,
 
     'ui.toast': (text) => { need(typeof text === 'string', 'a toast is text'); api.toast(record.manifest.name + ': ' + text.slice(0, 200)); return true; },
-    'ui.confirm': async (text) => { need(typeof text === 'string', 'a question is text'); return !!(await (opts.confirm || ((t) => globalThis.confirm(t)))(record.manifest.name + ': ' + text)); },
+    'ui.confirm': async (text) => { need(typeof text === 'string', 'a question is text'); return !!(await (opts.confirm || ((t) => confirmDialog({ title: record.manifest.name, message: t, tone: 'primary', testid: 'plg-confirm' })))(opts.confirm ? record.manifest.name + ': ' + text : text)); },
     'ui.prompt': async (o) => {
       need(o && isStr(o.title) && Array.isArray(o.fields) && o.fields.length > 0 && o.fields.every(f => f && isStr(f.key) && isStr(f.label)), 'a prompt is { title, fields: [{ key, label }] }');
       if (opts.prompt) return opts.prompt(o);
-      const out = {}; // without a dialog host: one browser prompt per field
-      for (const f of o.fields) { const v = globalThis.prompt(o.title + ': ' + f.label, f.value == null ? '' : String(f.value)); if (v == null) return null; out[f.key] = f.type === 'number' ? Number(v) : v; }
-      return out;
+      return promptFieldsDialog({ title: o.title, fields: o.fields, testid: 'plg-prompt' });
     },
     'ui.openWindow': (id, props) => openOwn(id, props),
     'ui.openPanel': (id, props) => openOwn(id, props, 'dock-right'),

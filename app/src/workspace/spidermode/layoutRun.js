@@ -46,17 +46,17 @@ function saveCurrent(app) {
   if (write(app, r.value, tr('ws.spmode.saved', { name: code }))) say(app, 'saved', { name: code });
 }
 
-function saveNew(app) {
-  const name = app.gtNamePrompt(tr('ws.spmode.name_prompt'), 'Layout');
+async function saveNew(app) {
+  const name = await app.gtNamePrompt(tr('ws.spmode.name_prompt'), 'Layout');
   if (!name || !String(name).trim()) return;
   const c = addMode(app.project, name, settingsOf(app));
   if (c.copied.length && write(app, c.value, tr('ws.spmode.saved', { name }))) { app.setState(s => ({ gantt: { ...(s.gantt || {}), layoutId: 'm:' + c.copied[0].code } })); say(app, 'saved', { name }); }
 }
 
-function saveExisting(app) {
+async function saveExisting(app) {
   const rows = spiderModesOf(app.project);
   if (!rows.length) { say(app, 'no_layouts'); return; }
-  const cur = currentModeCode(app.state.gantt), code = app.gtNamePrompt(tr('ws.spmode.pick_prompt', { list: rows.map(r => r.code).join(', ') }), cur || rows[0].code);
+  const cur = currentModeCode(app.state.gantt), code = await app.gtNamePrompt(tr('ws.spmode.pick_prompt', { list: rows.map(r => r.code).join(', ') }), cur || rows[0].code);
   if (!code) return;
   const r = overwriteMode(app.project, String(code).trim(), settingsOf(app));
   if (!r) { say(app, 'not_found'); return; }

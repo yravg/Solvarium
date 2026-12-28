@@ -89,6 +89,8 @@ await pg.waitForSelector(PANE + ' ' + T('agent-composer'));
 ok(await count(T('agent-dock-history-list')) === 0 && await thread().count() === 1, 'New starts an empty chat (only the hello bubble) and closes the list');
 await pg.click(hist);
 await pg.click(T('agent-dock-history-list') + ' .hist-x >> nth=0');
+await pg.waitForSelector(T('app-dialog-confirm'));
+await pg.click(T('app-dialog-confirm'));
 await pg.waitForFunction(() => document.querySelectorAll('[data-testid="agent-dock-history-list"] .hist-row').length === 1);
 ok(true, 'the cross deletes a chat (after the confirmation)');
 await pg.screenshot({ path: join(process.env.TEMP || tmpdir(), 'agent-dock-history.png') });

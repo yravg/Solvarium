@@ -1,0 +1,107 @@
+.app-dlg-scrim {
+  position: fixed;
+  inset: 0;
+  z-index: 20000;
+  background: color-mix(in srgb, var(--text) 38%, transparent);
+  display: grid;
+  place-items: center;
+  padding: 16px;
+}
+
+.app-dlg {
+  width: min(440px, calc(100vw - 32px));
+  max-height: calc(100vh - 32px);
+  overflow: auto;
+  background: var(--surface);
+  border: 1px solid var(--line-2);
+  border-radius: var(--radius-xl);
+  padding: 18px 20px 16px;
+  color: var(--text);
+  box-shadow: var(--shadow-win-focus);
+  font-family: var(--font-sans);
+  box-sizing: border-box;
+}
+
+.app-dlg-title {
+  margin: 0 0 8px;
+  font-size: var(--fs-l);
+  font-weight: 700;
+  color: var(--text);
+  line-height: 1.3;
+}
+
+.app-dlg-body {
+  margin: 0 0 12px;
+  font-size: var(--fs-m);
+  color: var(--text-2);
+  line-height: 1.45;
+  white-space: pre-wrap;
+  word-break: break-word;
+}
+
+.app-dlg-detail {
+  margin: 0 0 12px;
+  font-size: var(--fs-xs);
+  color: var(--muted);
+  line-height: 1.4;
+}
+
+.app-dlg-fields {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  margin: 0 0 14px;
+}
+
+.app-dlg-field {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  font-size: var(--fs-s);
+  color: var(--text-2);
+  font-weight: 600;
+}
+
+.app-dlg-input {
+  width: 100%;
+  box-sizing: border-box;
+  height: var(--h-tab);
+  padding: 4px 10px;
+  border: 1px solid var(--line-2);
+  border-radius: var(--radius-m);
+  background: var(--panel);
+  color: var(--text);
+  font-family: var(--font-sans);
+  font-size: var(--fs-m);
+}
+
+.app-dlg-input:focus {
+  outline: 2px solid var(--accent);
+  outline-offset: -1px;
+  background: var(--surface);
+}
+
+.app-dlg-acts {
+  display: flex;
+  justify-content: flex-end;
+  gap: 8px;
+  margin-top: 14px;
+  flex-wrap: wrap;
+}
+
+.app-dlg-btn-danger {
+  background: var(--bad);
+  border-color: var(--bad);
+  color: var(--on-accent);
+  font-weight: 700;
+}
+
+.app-dlg-btn-danger:hover:not(:disabled) {
+  background: var(--bad-ink);
+  border-color: var(--bad-ink);
+}
+
+.app-dlg-btn-danger:focus-visible {
+  outline: 2px solid var(--bad);
+  outline-offset: 2px;
+}

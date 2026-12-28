@@ -8,6 +8,7 @@ import { bus } from '../logic/viewBus.js';
 import { DEFAULT_COLS } from '../logic/tableEngine.js';
 import * as LA from './layoutActions.js';
 import { formatToolbarTip } from '../../onboarding/p6Tooltips.js';
+import { promptDialog } from '../../util/appDialog.js';
 
 const tableOf = { act: 'activities', res: 'assignments', mat: null };
 
@@ -40,8 +41,8 @@ export default function SelectorBar({ api, compact, inline, tableView, onTableVi
   const zi = scaleIndex(gs.zoom);
   const setZoom = (i) => { const z = SCALE[Math.max(0, Math.min(SCALE.length - 1, i))]; if (app.gtSetZoom) app.gtSetZoom(z.id); };
   const phase = currentPhase(project, api.cpm(), api.selection()[0], api.app.actMap && api.app.actMap());
-  const run = (fn) => { try { const r = fn(); setMenu(false); return r; } catch (e) { msg(e.message); setMenu(false); return null; } };
-  const ask = (q, d) => { try { return window.prompt(q, d); } catch { return d; } };
+  const run = async (fn) => { try { const r = await fn(); setMenu(false); return r; } catch (e) { msg(e.message); setMenu(false); return null; } };
+  const ask = (q, d) => promptDialog({ title: api.t('ws.dlg.layout_name_title'), message: q, defaultValue: d, confirmLabel: api.t('ws.dlg.save'), testid: 'f20-name' });
   const admin = LA.isAdmin(api);
   const box = (label, node, testid) => (<div className="c01-sel" data-testid={testid}><span className="c01-lbl">{label}</span>{node}</div>);
   const moved = compact && !tableView; // object view, structure and level live in the Navigator on the Gantt
@@ -60,14 +61,14 @@ export default function SelectorBar({ api, compact, inline, tableView, onTableVi
           {menu ? <div className="c01-menu" role="menu" style={{ top: 34, right: 0, minWidth: 280 }} onMouseLeave={() => setMenu(false)} data-testid="f20-menu">
             <div className="c01-muted" style={{ padding: '4px 9px' }}>{cur ? T('owner', { o: cur.owner }) : T('current_view')}</div>
             <button type="button" disabled={!cur || cur.builtin || cur.scope !== 'user'} data-testid="f20-save-current" onClick={() => run(() => { LA.saveAs(api, { mode: 'current' }); msg(T('saved')); })}>{T('save_current')}<kbd>Ctrl+S</kbd></button>
-            <button type="button" data-testid="f20-save-new" onClick={() => run(() => { const n = ask(T('name_prompt'), cur ? cur.name + ' (copy)' : 'My layout'); if (n) { LA.saveAs(api, { mode: 'new', name: n }); msg(T('saved')); } })}>{T('save_new')}</button>
+            <button type="button" data-testid="f20-save-new" onClick={() => run(async () => { const n = await ask(T('name_prompt'), cur ? cur.name + ' (copy)' : 'My layout'); if (n) { LA.saveAs(api, { mode: 'new', name: n }); msg(T('saved')); } })}>{T('save_new')}</button>
             {ls.filter(l => !l.builtin && l.scope === 'user' && l.owner === LA.scopeOf(api).user && l.id !== curId).map(l => <button type="button" key={l.id} onClick={() => run(() => { LA.saveAs(api, { mode: 'existing', targetId: l.id }); msg(T('saved')); })}>{T('save_existing', { n: l.name })}</button>)}
             <hr />
             <button type="button" onClick={() => { setMenu(false); fileRef.current && fileRef.current.click(); }}>{T('load_file')}</button>
             <button type="button" data-testid="f20-save-file" onClick={() => run(() => { LA.toFile(api, curId); msg(T('file_saved')); })}>{T('save_file')}<kbd>.json</kbd></button>
             <hr />
-            <button type="button" disabled={!cur || cur.builtin || (cur.scope === 'project' && !admin)} data-testid="f20-rename" onClick={() => run(() => { const n = ask(T('name_prompt'), cur.name); if (n) { LA.rename(api, cur.id, n); msg(T('renamed')); } })}>{T('rename')}<kbd>F2</kbd></button>
-            <button type="button" disabled={!admin} title={admin ? '' : T('admin_only')} data-testid="f20-publish" onClick={() => run(() => { const n = ask(T('name_prompt'), cur ? cur.name : 'Team layout'); if (n) { LA.saveAs(api, { scope: 'project', name: n }); msg(T('published')); } })}>{T('publish')}</button>
+            <button type="button" disabled={!cur || cur.builtin || (cur.scope === 'project' && !admin)} data-testid="f20-rename" onClick={() => run(async () => { const n = await ask(T('name_prompt'), cur.name); if (n) { LA.rename(api, cur.id, n); msg(T('renamed')); } })}>{T('rename')}<kbd>F2</kbd></button>
+            <button type="button" disabled={!admin} title={admin ? '' : T('admin_only')} data-testid="f20-publish" onClick={() => run(async () => { const n = await ask(T('name_prompt'), cur ? cur.name : 'Team layout'); if (n) { LA.saveAs(api, { scope: 'project', name: n }); msg(T('published')); } })}>{T('publish')}</button>
             {onManage ? <><hr /><button type="button" onClick={() => { setMenu(false); onManage(); }}>{T('manage')}</button></> : null}
           </div> : null}
           <input ref={fileRef} type="file" accept=".json,application/json" style={{ display: 'none' }} data-testid="f20-file" onChange={e => { const f = e.target.files && e.target.files[0]; if (f) f.text().then(t => { try { LA.fromFile(api, t); msg(T('file_loaded')); } catch (er) { msg(er.message); } }); e.target.value = ''; }} />

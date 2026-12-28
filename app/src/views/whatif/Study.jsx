@@ -10,6 +10,7 @@ import { ActivityGrid, Cases, CheckList, Idle } from './Review.jsx';
 import Inspector from './Inspector.jsx';
 import Delivery from './Delivery.jsx';
 import { deliveryLabels } from './deliveryLabels.js';
+import { confirmDialog } from '../../util/appDialog.js';
 import Original from './Original.jsx';
 import { templateCopy } from '../../io/whatIfTemplate.js';
 
@@ -106,7 +107,7 @@ export default function Study({src,book,view,see,live,mark,name,restored}) {
     </div>
     <div className="wi-status"><button data-testid="wi-check-summary" data-state={state} onClick={()=>see('checks')}>{status}{blocked?' · '+blocked:''}</button>
       <span>{src.matched+src.mismatches.length+src.unchecked.length ? `${src.matched} / ${src.matched+src.mismatches.length+src.unchecked.length} ${L.matched}` : L.noDate}</span><span>{run.audit.checkedLinks} {L.links}</span>
-      <div className="wi-history"><button disabled={!edits.length} data-testid="wi-undo" onClick={undo}>{L.undo}</button><button data-testid="wi-redo" disabled={!future.length} onClick={redo}>{L.redo}</button><button disabled={!edits.length} onClick={()=>{if(window.confirm(L.resetNotice)){mapRow({});update([]);}}}>{L.reset}</button></div>
+      <div className="wi-history"><button disabled={!edits.length} data-testid="wi-undo" onClick={undo}>{L.undo}</button><button data-testid="wi-redo" disabled={!future.length} onClick={redo}>{L.redo}</button><button disabled={!edits.length} data-testid="wi-reset" onClick={async ()=>{if(await confirmDialog({ title: L.reset, message: L.resetNotice, confirmLabel: L.reset, tone: 'danger', testid: 'wi-reset' })){mapRow({});update([]);}}}>{L.reset}</button></div>
     </div>
     {error && <div role="alert" className="wi-alert wi-error">{error}<button onClick={()=>fail('')}>{L.close}</button></div>}
     {blocked>0 && view!=='checks' && <div className="wi-alert wi-error" role="alert">{run.blockers[0] || src.mismatches[0]}<button onClick={()=>see('checks')}>{L.checks}</button></div>}

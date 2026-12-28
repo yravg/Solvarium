@@ -19,6 +19,7 @@ import ugw from '../../i18n/ws/ugw.json' with { type: 'json' };
 import { Seg, Field, NumInput, Badge, Section, WinFrame, inputStyle, C, mono, useAppRev, useViewer, thStyle, tdStyle } from './c03ui.jsx';
 import boards from '../../i18n/ws/boards.json' with { type: 'json' };
 import { keyActivate } from '../../util/keyActivate.js';
+import { confirmDialog, promptDialog } from '../../util/appDialog.js';
 
 const fmtN = (v) => String(Math.round(v * 100) / 100).replace(/\B(?=(\d{3})+(?!\d))/g, ',');
 const DAY = 86400000;
@@ -146,8 +147,8 @@ export default function F72Window({ api, props }) {
   const layouts = layoutsOf(latest()), layoutId = latest().layoutId || '';
   const pickLayout = (id) => { const p = applyLayout(latest(), id); if (p) save(p, t('ws.f72.layout_open', { name: layouts.find(l => l.id === id).name })); };
   const saveLayout = () => { const name = layoutName.trim() || t('ws.f72.layout_manual_name', { at: new Date().toLocaleString() }); save(snapshotLayout(latest(), name, 'manual'), t('ws.f72.layout_save')); setLayoutName(''); };
-  const renameCur = () => { const l = layouts.find(x => x.id === layoutId); const name = l && window.prompt(t('ws.f72.layout_name_q'), l.name); if (name != null && name.trim()) save({ ...renameLayout(latest(), layoutId, name), layoutId }, t('ws.f72.layout_rename')); };
-  const deleteCur = () => { const l = layouts.find(x => x.id === layoutId); if (l && window.confirm(t('ws.f72.layout_delete_q', { name: l.name }))) save(removeLayout(latest(), layoutId), t('ws.f72.layout_delete')); };
+  const renameCur = async () => { const l = layouts.find(x => x.id === layoutId); const name = l && (await promptDialog({ title: t('ws.dlg.layout_name_title'), message: t('ws.f72.layout_name_q'), defaultValue: l.name, confirmLabel: t('ws.dlg.save'), testid: 'f72-layout-rename' })); if (name != null && name.trim()) save({ ...renameLayout(latest(), layoutId, name), layoutId }, t('ws.f72.layout_rename')); };
+  const deleteCur = async () => { const l = layouts.find(x => x.id === layoutId); if (l && (await confirmDialog({ title: t('ws.f72.layout_delete'), message: t('ws.f72.layout_delete_q', { name: l.name }), confirmLabel: t('ws.dlg.delete'), tone: 'danger', testid: 'f72-layout-delete' }))) save(removeLayout(latest(), layoutId), t('ws.f72.layout_delete')); };
 
   // 2D zones
   const zones = setup.zones;

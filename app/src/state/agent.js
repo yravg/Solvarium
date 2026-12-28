@@ -1,5 +1,6 @@
 // Scheduling agent: model setup and test, the accuracy benchmark, replies, chat sessions, forks, the knowledge network and query answering. Mixed into App (T-08-01).
 import * as Agent from '../agent/agent.js';
+import { confirmDialog } from '../util/appDialog.js';
 import { MODES_SAMPLE } from '../agent/samples/modesSample.js';
 import { buildAssuranceNarrative, dcmaHealthScore, runHealth } from '../agent/dcma.js';
 import { buildBrain, chipNodeIds, refsFor } from '../agent/brain.js';
@@ -160,9 +161,10 @@ export const agentActions = {
     this.setState(st => ({ agent: { ...st.agent, sessRev: st.agent.sessRev + 1 } }));
   },
   agentSessionNew() { return (!this.state.agent.busy && this.setState(s => ({ homeRefs: [], homeCompare: null, agent: { ...s.agent, msgs: [], sessionId: null, preset: null, draft: '', draftRev: s.agent.draftRev + 1, draftRefs: [] } }))); },
-  agentSessionDelete(id) {
+  async agentSessionDelete(id) {
     if (this.state.agent.busy && this.state.agent.sessionId === id) return;
-    if (typeof window !== 'undefined' && !window.confirm('Delete this chat?')) return;
+    if (!(await confirmDialog({ title: tr('ws.dlg.delete_chat_title'), message: tr('ws.dlg.delete_chat_msg'), confirmLabel: tr('ws.dlg.delete'), tone: 'danger', testid: 'agent-chat-delete' }))) return;
+    if (this.state.agent.busy && this.state.agent.sessionId === id) return;
     this.sessions.remove(id);
     this.setState(s => ({ agent: { ...s.agent, sessRev: s.agent.sessRev + 1, ...(s.agent.sessionId === id ? { msgs: [], sessionId: null, preset: null } : {}) } }));
   },

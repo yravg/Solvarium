@@ -4,6 +4,7 @@ import React from 'react';
 import { Chip, Btn, Sec, Check, Callout, lead, useRev } from './c07kit.jsx';
 import { copyText } from './c11kit.jsx';
 import * as P from '../logic/projectMenu.js';
+import { confirmDialog } from '../../util/appDialog.js';
 
 const Note = ({ kind = 'info', id, children }) => (kind === 'good'
   ? <div className="c7-sec good" role="status" data-testid={id}>{children}</div>
@@ -87,8 +88,8 @@ function Books({ api, t, close }) {
   const [want, setWant] = React.useState(P.BOOK_KINDS), [mode, setMode] = React.useState('keep'), [made, setMade] = React.useState('');
   const plan = P.bookPlan(project, books, { want, mode }), have = plan.items.filter(i => i.exists);
   const why = viewer ? t('off_viewer') : !want.length ? t('off_none') : plan.none ? t('off_both') : '';
-  const go = () => {
-    if (plan.lost && !window.confirm(t('confirm_replace', { names: plan.todo.filter(c => have.some(i => i.code === c)).join(', '), n: plan.lost }))) return; // Replace empties a book that holds norms: ask first
+  const go = async () => {
+    if (plan.lost && !(await confirmDialog({ title: t('replace'), message: t('confirm_replace', { names: plan.todo.filter(c => have.some(i => i.code === c)).join(', '), n: plan.lost }), confirmLabel: t('replace'), tone: 'danger', testid: 'f101-replace' }))) return; // Replace empties a book that holds norms: ask first
     pf.set('books', P.applyBooks(books, plan)); api.app.setState(s => ({ editRev: (s.editRev | 0) + 1 })); setMade(t('made', { n: plan.todo.length, names: plan.todo.join(', ') }));
     api.toast(t('made', { n: plan.todo.length, names: plan.todo.join(', ') }));
   };

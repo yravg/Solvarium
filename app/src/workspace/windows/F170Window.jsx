@@ -10,6 +10,7 @@ import { stubApp } from '../../plugins/testKit.js';
 import { allows } from '../../plugins/policy.js';
 import { loadPolicy, devicePolicy, onPolicy, orgStore } from '../../plugins/orgStore.js';
 import { sharedRegistry } from '../../plugins/extBoot.js';
+import { confirmDialog, promptDialog } from '../../util/appDialog.js';
 import { addStrings } from '../../i18n/index.js';
 import strings from '../../i18n/ws/plgdev.json' with { type: 'json' };
 import { Btn, Callout, Chip, Row, Lab, copyText } from './c11kit.jsx';
@@ -51,8 +52,8 @@ export default function F170Window({ api, props }) {
   }, [api]);
   const [sandbox, setSandbox] = React.useState(cloneOpen);
   const resetSandbox = (src = source) => { setSandbox(cloneOpen(src)); setGen(g => g + 1); push({ kind: 'info', text: t('sandbox_reset_done') }); };
-  const pickSource = (src) => {
-    if (src === 'live' && !window.confirm(t('live_q'))) return;
+  const pickSource = async (src) => {
+    if (src === 'live' && !(await confirmDialog({ title: api.t('ws.dlg.live_title'), message: t('live_q'), confirmLabel: api.t('ws.dlg.live_confirm'), tone: 'danger', testid: 'f170-live' }))) return;
     setSource(src); resetSandbox(src); push({ kind: 'info', text: t('source_set', { source: t('src_' + src) }) });
   };
   const [company, setCompany] = React.useState([]);
@@ -77,9 +78,9 @@ export default function F170Window({ api, props }) {
       D.saveCopy(st, c, form.from ? t('label_from', { version: c.base }) : t('label_new')); setCopies(D.listCopies(st)); setForm(null); choose(c.manifest.key);
     } catch (e) { setForm(f => ({ ...f, err: String(e.message || e) })); }
   };
-  const remove = () => { if (!copy || !window.confirm(t('remove_q', { name: copy.manifest.name }))) return; D.removeCopy(st, copy.manifest.key); const l = D.listCopies(st); setCopies(l); if (l[0]) choose(l[0].manifest.key); else { setKey(''); setCopy(null); setSaved(null); setOpen([]); setFile(''); } };
-  const add = (kind) => {
-    const id = window.prompt(t('add_id_q', { kind: t('kind_' + kind.replace('-', '_')) }), ''); if (id == null) return;
+  const remove = async () => { if (!copy || !(await confirmDialog({ title: api.t('ws.dlg.delete_title'), message: t('remove_q', { name: copy.manifest.name }), confirmLabel: api.t('ws.dlg.delete'), tone: 'danger', testid: 'f170-remove' }))) return; D.removeCopy(st, copy.manifest.key); const l = D.listCopies(st); setCopies(l); if (l[0]) choose(l[0].manifest.key); else { setKey(''); setCopy(null); setSaved(null); setOpen([]); setFile(''); } };
+  const add = async (kind) => {
+    const id = await promptDialog({ title: api.t('ws.dlg.add_item_title'), message: t('add_id_q', { kind: t('kind_' + kind.replace('-', '_')) }), defaultValue: '', confirmLabel: api.t('ws.dlg.confirm'), testid: 'f170-add' }); if (id == null) return;
     try { const before = new Set(Object.keys(copy.files)), next = D.addItem(copy, kind, id.trim().replace(/[^a-z0-9-]/gi, '').toLowerCase() || undefined); adopt(next, t('label_add', { kind: t('kind_' + kind.replace('-', '_')) })); const nf = Object.keys(next.files).find(p => !before.has(p)); if (nf) openFile(nf); } catch (e) { api.toast(String(e.message || e)); }
   };
   const openFile = (p) => { setOpen(o => (o.includes(p) ? o : [...o, p])); setFile(p); };

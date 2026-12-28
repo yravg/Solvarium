@@ -40,8 +40,11 @@ await runFlow('gantt', async (pg, ok0) => {
   ok(d1 && d2 && d1 !== d2, 'switching to P6 style redraws the arrows');
 
   // layout: save, change, reload, style is kept
-  await pg.evaluate(() => { window.prompt = () => 'E2E layout'; });
   await pg.click('[data-testid="gantt-layout-savenew"]');
+  await pg.waitForSelector('[data-testid="app-dialog-input"]');
+  await pg.fill('[data-testid="app-dialog-input"]', 'E2E layout');
+  await pg.click('[data-testid="app-dialog-confirm"]');
+  await pg.waitForSelector('[data-testid="app-dialog"]', { state: 'detached' });
   const opts = await pg.locator('[data-testid="gantt-layout-select"] option').allInnerTexts();
   ok(opts.some(o => /E2E layout/.test(o)) && opts.filter(o => /Planner|Critical|Progress update|Resource loading|Baseline/.test(o)).length === 10, 'saved layout listed beside the ten built-ins (owner added the critical path views 2026-10-10)');
   await pg.click('[data-testid="gantt-opt-linkStyle-spider"]');

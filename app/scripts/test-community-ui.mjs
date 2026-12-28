@@ -113,7 +113,9 @@ async function boot({ who = null, width = 1500, height = 1000 }) {
   await pg.waitForFunction(() => /4 replies/.test(document.querySelector('[data-testid="cm-replies-h"]').textContent));
   ok((await get('/posts/' + I.p1)).comments.some(c => /Same on the day grid here\./.test(c.body)), 'Post reply reaches the server');
   await pg.click(sel('cm-report'));
-  await pg.waitForFunction(() => true);
+  await pg.waitForSelector(sel('app-dialog-input'));
+  await pg.fill(sel('app-dialog-input'), 'Same question as an older post');
+  await pg.click(sel('app-dialog-confirm'));
   await pg.waitForTimeout(300);
   ok((await get('/mod/reports', 'u-st')).reports.some(r => String(r.postId) === I.p1 && /older post/.test(r.reason)), 'Report sends the reason');
 

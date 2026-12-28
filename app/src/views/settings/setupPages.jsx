@@ -10,6 +10,7 @@ import { loadLearned, exportLearned } from '../../io/xlsxAiMap.js';
 import { googleConfig } from '../../io/google/drive.js';
 import { STEPS, ONBOARDING_EVENT, readOnboarding, tickOnboarding, skipOnboarding, restartOnboarding, onboardingProgress } from '../../onboarding/checklist.js';
 import { openHelp } from '../../help/open.js';
+import { confirmDialog } from '../../util/appDialog.js';
 import { WalletSheet, PlansSheet } from '../chat/billing/index.js';
 import AccountSettings from '../AccountSettings.jsx';
 import UiModeToggle from '../../workspace/shell/UiModeToggle.jsx';
@@ -108,7 +109,7 @@ export function OnboardPage({ app }) {
     </div>
     <Card title={tr('ws.set.c_ob_show')} testid="settings-ob-show">
       <Row t={tr('ws.set.r_ob_reset')} d={tr('ws.set.rd_ob_reset')} srow='ob_reset'>
-        {s.skipped || s.finishedAt ? <button type="button" className="s-bt" data-testid="settings-ob-restart" onClick={() => { if (window.confirm(tr('ws.set.ob_restart_q'))) setS(restartOnboarding({ user })); }}>{tr('ws.set.ob_restart')}</button>
+        {s.skipped || s.finishedAt ? <button type="button" className="s-bt" data-testid="settings-ob-restart" onClick={async () => { if (await confirmDialog({ title: tr('ws.set.ob_restart'), message: tr('ws.set.ob_restart_q'), confirmLabel: tr('ws.set.ob_restart'), tone: 'danger', testid: 'settings-ob-restart' })) setS(restartOnboarding({ user })); }}>{tr('ws.set.ob_restart')}</button>
           : <button type="button" className="s-bt" data-testid="settings-ob-hide" onClick={() => setS(skipOnboarding({ user }))}>{tr('ws.set.ob_hide')}</button>}
       </Row>
     </Card>

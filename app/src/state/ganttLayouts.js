@@ -8,6 +8,7 @@ import { loadRevisions } from '../views/analysis/forensics/useRevisions.js';
 import * as E from '../engine/engine.js';
 import { dateIdx } from '../analysis/timecost/model.js';
 import { tr } from '../i18n/index.js';
+import { promptDialog } from '../util/appDialog.js';
 import { signalsOf } from '../workspace/logic/signals.js';
 import { DEFAULT_SETTINGS, normalizeSettings } from '../analysis/gantt/settings.js';
 import { makeLayout, saveLayout, listLayouts, deleteLayout, exportLayout, importLayout, publishLayout, renameShared, retireShared, copyToUser, unsupportedSettings } from '../analysis/gantt/layouts.js';
@@ -108,12 +109,12 @@ export const ganttLayoutActions = {
     if (gone.length) this.gtToast(T('notSupported', { list: gone.join(', ') }));
   },
   gtResetSettings() { this.setState(s => ({ gantt: { ...(s.gantt || {}), ...DEFAULT_SETTINGS, layoutId: null, panel: (s.gantt || {}).panel } })); },
-  gtSaveLayout(asNew) {
+  async gtSaveLayout(asNew) {
     const g = this.state.gantt || {}, layouts = this.gtLayouts(), cur = layouts.find(l => l.id === g.layoutId);
     try {
       let base = cur && !cur.builtin && cur.scope === 'user' && cur.owner === this.gtUser() && !asNew ? cur : null;
       if (!base) {
-        const name = this.gtNamePrompt(T('namePrompt'), cur ? cur.name + ' (copy)' : 'My layout'); if (!name) return;
+        const name = await this.gtNamePrompt(T('namePrompt'), cur ? cur.name + ' (copy)' : 'My layout'); if (!name) return;
         base = makeLayout({ name, settings: {}, owner: this.gtUser(), project: this.gtProjectKey() });
       }
       const rec = saveLayout(localStorage, { ...base, settings: this.gtSettingsNow() }, { role: this.gtRole() });
@@ -125,16 +126,16 @@ export const ganttLayoutActions = {
     if (deleteLayout(localStorage, id, this.gtUser())) this.setState(s => ({ gantt: { ...(s.gantt || {}), layoutId: null }, gtRev: (s.gtRev || 0) + 1 }));
   },
   // F54: admin publishes / renames / retires shared layouts; users copy one to edit
-  gtPublish() {
+  async gtPublish() {
     try {
-      const name = this.gtNamePrompt(T('namePrompt'), 'Team layout'); if (!name) return;
+      const name = await this.gtNamePrompt(T('namePrompt'), 'Team layout'); if (!name) return;
       const rec = publishLayout(localStorage, { name, settings: this.gtSettingsNow(), owner: this.gtUser(), project: this.gtProjectKey() }, { role: this.gtRole() });
       this.setState(s => ({ gantt: { ...(s.gantt || {}), layoutId: rec.id }, gtRev: (s.gtRev || 0) + 1 }));
     } catch (e) { this.gtToast(e.message); }
   },
-  gtRenameShared() {
+  async gtRenameShared() {
     const id = (this.state.gantt || {}).layoutId, cur = this.gtLayouts().find(l => l.id === id); if (!cur || cur.scope !== 'project' || cur.builtin) return;
-    try { const name = this.gtNamePrompt(T('namePrompt'), cur.name); if (!name) return; renameShared(localStorage, id, name, { role: this.gtRole() }); this.gtBump(); } catch (e) { this.gtToast(e.message); }
+    try { const name = await this.gtNamePrompt(T('namePrompt'), cur.name); if (!name) return; renameShared(localStorage, id, name, { role: this.gtRole() }); this.gtBump(); } catch (e) { this.gtToast(e.message); }
   },
   gtRetireShared() {
     const id = (this.state.gantt || {}).layoutId; if (!id) return;
@@ -165,7 +166,7 @@ export const ganttLayoutActions = {
   },
   gtRemoveNote(id) { this.gtSet('annotations', removeAnnotation(normalizeSettings(this.state.gantt || {}).annotations, id)); },
   gtDataDateIso() { const d = new Date(this.startUTC() + ((this.project && this.project.dataDate) | 0) * 86400000); return d.toISOString().slice(0, 10); },
-  gtNamePrompt(msg, def) { try { return (typeof window !== 'undefined' && window.prompt(msg, def)) || null; } catch { return def; } },
+  async gtNamePrompt(msg, def) { const v = await promptDialog({ title: tr('ws.dlg.layout_name_title'), message: msg, defaultValue: def, confirmLabel: tr('ws.dlg.save'), testid: 'gantt-layout-name' }); return v && v.trim() ? v.trim() : null; },
   gtToast(m) { try { this.toastUndo ? this.toastUndo(m) : this.setState({ toast: m }); } catch { /* ignore */ } },
 
   // The panel is described as data (tabs -> sections -> controls); GanttTab renders it generically.

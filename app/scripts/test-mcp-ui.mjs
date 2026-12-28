@@ -41,6 +41,8 @@ try {
   let r = await mcp(token, rpc(1, 'tools/call', { name: 'sol_cpm_current', arguments: {} }));
   ok(r.body && r.body.result && r.body.result.isError, 'before Allow the call fails (no tab)');
   await pg.click(sel('f173-allow-' + id));
+  await pg.waitForSelector(sel('app-dialog-confirm'));
+  await pg.click(sel('app-dialog-confirm'));
   await pg.waitForSelector(sel('f173-stop-' + id), { timeout: 10000 });
   r = await mcp(token, rpc(2, 'initialize', { protocolVersion: '2025-06-18' }));
   ok(r.status === 200 && r.body.result.serverInfo.name === 'solvarium', 'initialize');
@@ -86,6 +88,8 @@ try {
   await pg.evaluate(async () => { const { sharedRegistry } = await import('/src/plugins/extBoot.js'); await sharedRegistry().uninstall('acme.lookahead-tool'); });
 
   await pg.click(sel('f173-revoke-' + id));
+  await pg.waitForSelector(sel('app-dialog-confirm'));
+  await pg.click(sel('app-dialog-confirm'));
   await pg.waitForFunction((i) => !document.querySelector('[data-testid="f173-revoke-' + i + '"]'), id, { timeout: 10000 });
   ok((await mcp(token, rpc(8, 'ping'))).status === 401, 'after Revoke the token gets 401');
   ok(!errors.length, 'no page error: ' + errors.join(' | '));

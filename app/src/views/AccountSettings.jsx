@@ -6,6 +6,7 @@ import React, { useEffect, useState } from 'react';
 import { tr } from '../i18n/index.js';
 import { ROLES, setRole, roleFromMe } from '../projects/role.js';
 import { bestEffort } from '../util/safe.js';
+import { confirmDialog } from '../util/appDialog.js';
 import './adminStrings.js';
 
 const getJson = async (url, opts) => {
@@ -97,7 +98,7 @@ export default function AccountSettings() {
     } catch { setMsg(tr('account.export_failed')); }
   };
   const remove = async (org, m) => {
-    if (!window.confirm(tr('account.delete_confirm', { email: m.email, org: org.name }))) return;
+    if (!(await confirmDialog({ title: tr('ws.dlg.remove_title'), message: tr('account.delete_confirm', { email: m.email, org: org.name }), confirmLabel: tr('ws.dlg.remove'), tone: 'danger', testid: 'account-member-delete' }))) return;
     try { await getJson(`/api/orgs/${org.id}/members/${m.id}`, { method: 'DELETE' }); setMsg(tr('account.deleted', { email: m.email })); loadMembers(org); }
     catch (e) { setMsg(e.message); }
   };

@@ -20,6 +20,7 @@ import { PLACEMENTS } from '../../plugins/manifest.js';
 import { PROVIDER_PRESETS, providerFor, providerReady, isDecisionProvider } from '../../agent/models.js';
 import { Btn, Callout, Chip, Row, Lab, Tabs, Sec, download } from './c11kit.jsx';
 import ExtFrame from './ExtFrame.jsx';
+import { confirmDialog } from '../../util/appDialog.js';
 import { orgStore } from '../../plugins/orgStore.js';
 
 const PANES = ['preview', 'console', 'bridge', 'try', 'kit', 'ai', 'placements', 'history', 'version'];
@@ -37,7 +38,7 @@ function CompanyUpload({ t, ver }) {
     setSt(r.status === 200 || r.status === 201 ? { up: true, text: t('ver_uploaded', { version: v }) } : { kind: 'bad', text: err(r) });
   };
   const deploy = async () => {
-    if (!window.confirm(t('ver_deploy_q', { key, version: v }))) return;
+    if (!(await confirmDialog({ title: t('ver_deploy'), message: t('ver_deploy_q', { key, version: v }), confirmLabel: t('ver_deploy'), tone: 'primary', testid: 'f170-deploy' }))) return;
     const r = await store.deploy(key, v, true);
     setSt(r.status === 200 ? { up: true, done: true, text: t('ver_deployed', { version: v }) } : { up: true, kind: 'bad', text: err(r) });
   };

@@ -889,6 +889,8 @@
     "test:help-e4-export": "node scripts/test-help-e4-export.mjs",
     "test:help-e4-reports": "node scripts/test-help-e4-reports.mjs",
     "test:help-e4-options": "node scripts/test-help-e4-options.mjs",
+    "test:app-dialog": "node scripts/test-app-dialog.mjs",
+    "test:app-dialog-ui": "node scripts/test-app-dialog-ui.mjs",
     "test:value-function": "node scripts/test-value-function.mjs",
     "test:whatif-value-studio": "node scripts/test-whatif-value-studio.mjs"
   },

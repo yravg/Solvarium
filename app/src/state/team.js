@@ -3,6 +3,7 @@
 // shared knowledge list of the organisation. Rules live in workspace/logic/team.js. Without an API (the dev server, the single-file
 // build, signed out) the tab shows you as the one owner of a local organisation on the Free plan, so the seat limit is visible at once.
 import { tr } from '../i18n/index.js';
+import { confirmDialog } from '../util/appDialog.js';
 import '../views/adminStrings.js';
 import { readAccount, pickOrg, savedOrg } from '../projects/account.js';
 import { ROLES } from '../projects/role.js';
@@ -55,13 +56,13 @@ export const teamActions = {
     if (t.source !== 'api') return Promise.resolve(done());
     return post(`/api/orgs/${t.org.id}/invites`, 'POST', { email: e, role: r }).then(done).catch(err => { this.teamSet({ msg: { kind: 'error', text: netText(err) } }); return false; });
   },
-  teamRemove(member) {
+  async teamRemove(member) {
     const t = this.teamState();
     const d = canRemove({ role: t.role, me: t.me, target: member, members: t.members });
-    if (!d.ok) { this.teamSet({ msg: { kind: 'error', reason: d.reason, text: tr('team.remove_' + d.reason) } }); return Promise.resolve(false); }
-    if (typeof window !== 'undefined' && window.confirm && !window.confirm(tr('team.remove_confirm', { email: member.email }))) return Promise.resolve(false);
+    if (!d.ok) { this.teamSet({ msg: { kind: 'error', reason: d.reason, text: tr('team.remove_' + d.reason) } }); return false; }
+    if (!(await confirmDialog({ title: tr('ws.dlg.remove_title'), message: tr('team.remove_confirm', { email: member.email }), confirmLabel: tr('ws.dlg.remove'), tone: 'danger', testid: 'team-remove' }))) return false;
     const done = () => { this.teamSet(s => ({ members: s.members.filter(m => m.id !== member.id), msg: { kind: 'ok', text: tr('team.removed', { email: member.email }) } })); return true; };
-    if (t.source !== 'api') return Promise.resolve(done());
+    if (t.source !== 'api') return done();
     return getJson(`/api/orgs/${t.org.id}/members/${member.id}`, { method: 'DELETE' }).then(done).catch(err => { this.teamSet({ msg: { kind: 'error', text: netText(err) } }); return false; });
   },
   teamResend(email) {
