@@ -1,9 +1,9 @@
 // F20 Selector bar and saved layouts: the full selector bar (drives the Gantt and every table) and the layout manager (name, owner, scope,
 // project, last used; load, rename, duplicate, save to file, publish to the project for admins, delete) with what the selected layout stores.
 import React, { useEffect, useState } from 'react';
-import { useC01Css } from '../components/c01css.js';
+import { useC01Css } from '../components/c01css.ts';
 import SelectorBar from '../components/SelectorBar.jsx';
-import * as LA from '../components/layoutActions.js';
+import * as LA from '../components/layoutActions.ts';
 import { managerRows, layoutContents } from '../logic/selectorBar.js';
 import { keyActivate } from '../../util/keyActivate.js';
 import { promptDialog } from '../../util/appDialog.ts';

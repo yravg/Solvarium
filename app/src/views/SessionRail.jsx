@@ -9,7 +9,7 @@ import rail from '../i18n/ws/rail.json' with { type: 'json' };
 import { G } from '../workspace/shell/glyphs.jsx';
 import * as R from '../workspace/logic/sessionRail.js';
 import { runningOf, cancelJob } from '../workspace/shell/activityFeed.js';
-import { jobs } from '../workspace/shell/jobStore.js';
+import { jobs } from '../workspace/shell/jobStore.ts';
 import { UNDOABLE } from '../workspace/logic/activity.js';
 import { buildGrounding, chatHistory, activeProvider, providerFor, providerReady, PROVIDER_PRESETS } from '../agent/models.js';
 import { bestEffort } from '../util/safe.js';

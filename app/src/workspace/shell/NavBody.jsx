@@ -179,7 +179,7 @@ function Views({ app, filter, onApplied }) {
   // "Save current view": the Gantt settings now (and the table state of every view) as a new layout of the user, through the F20 layout actions
   const save = () => {
     setErr('');
-    import('../components/layoutActions.js').then(LA => {
+    import('../components/layoutActions.ts').then(LA => {
       const api = app.wsApi(), rec = LA.saveAs(api, { mode: 'new', name: N.nextViewName(LA.layouts(api).map(l => l.name), name) });
       setName(''); app.setState(s => ({ gtRev: (s.gtRev || 0) + 1 })); if (rec && onApplied) onApplied({ kind: 'view', id: rec.id, label: rec.name });
     }).catch(e => setErr(String((e && e.message) || e)));

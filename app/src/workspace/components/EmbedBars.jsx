@@ -3,7 +3,7 @@ import React, { useEffect } from 'react';
 import { bus } from '../logic/viewBus.js';
 import SelectorBar from './SelectorBar.jsx';
 import FilterSortMenu from './FilterSortMenu.jsx';
-import { useC01Css } from './c01css.js';
+import { useC01Css } from './c01css.ts';
 
 export default function EmbedBars({ app, kind, mode, tableView, inline }) {
   useC01Css();

@@ -6,7 +6,7 @@
 import React from 'react';
 import { tr, addStrings, useLocale, setLocale, getLocale } from '../i18n/index.js';
 import { buildCommands } from '../workspace/logic/commands.js';
-import { runAct } from '../workspace/shell/barActions.js';
+import { runAct } from '../workspace/shell/barActions.ts';
 import * as H from '../workspace/logic/homeMenu.js';
 import { latestCutoff } from '../projects/store.js';
 import { readAccount, isDemoSandbox } from '../projects/account.js';

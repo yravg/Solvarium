@@ -106,7 +106,7 @@ eq(thr, 'F52', 'Project > Thresholds opens Signals & indicators (F52), as the to
 console.log('--- Owner alignment 2026-11-09: menu and toolbar run the same command (P6 opens the same dialog from both) ---');
 const { styleBars } = await import('../src/workspace/logic/styleBars.js');
 const { tr } = await import('../src/i18n/index.js');
-const { runAct } = await import('../src/workspace/shell/barActions.js');
+const { runAct } = await import('../src/workspace/shell/barActions.ts');
 const { bindAskLevel, levelsOf } = await import('../src/workspace/p6mode/collapseTo.js');
 const feats = new Map(['F21', 'F74', 'F57', 'F17', 'F210'].map(id => [id, { id, name: id }]));
 const tbItems = styleBars('plan', { t: tr, features: feats, nameOf: (id) => id, role: 'admin', tab: 'gantt', sub: {}, focusKey: 'x', fillCell: true }, {}, true).filter(b => b.style === 'p6').flatMap(b => b.c.items);
@@ -135,7 +135,7 @@ for (const [path, label] of [['View>Launch>Private Documents...', 'Private Docum
 // 3. Collapse To...: menu and toolbar both ask the level, OK collapses to the chosen one, Cancel does nothing
 const ctTb = tbItems.find(i => i.label === tr('ws.p6.collapse_to_dlg'));
 eq(ctTb.act, { do: 'collapse-to' }, 'toolbar Collapse To... asks (barActions collapse-to)');
-ok(readFileSync(new URL('../src/workspace/shell/barActions.js', import.meta.url), 'utf8').includes("case 'collapse-to'"), 'barActions knows collapse-to');
+ok(readFileSync(new URL('../src/workspace/shell/barActions.ts', import.meta.url), 'utf8').includes("case 'collapse-to'"), 'barActions knows collapse-to');
 const keys = ['Site', 'Site / Civil', 'Site / Civil / Piles', 'Plant', 'Plant / Pumps']; // group keys = WBS paths
 const { levelOf } = await import('../src/analysis/gantt/filters.js');
 const depth = Math.max(...keys.map(levelOf));

@@ -49,7 +49,7 @@ import SaveSettings from './SaveSettings.jsx';
 import { openSettings } from './settings/open.js';
 import ViewerBanner, { EditionBanner, useViewOnly, viewOnlyTitle } from '../workspace/shell/ViewerBanner.jsx';
 import LoginGate from '../workspace/shell/LoginGate.jsx';
-import WinControls from '../workspace/shell/WinControls.jsx';
+import WinControls from '../workspace/shell/WinControls.tsx';
 import TrialExpired from './TrialBits.jsx';
 const ResumeAsk = React.lazy(() => import('./ResumeAsk.jsx')); // the start-up prompt: its chunk (and the Home strings it adds) loads only when the prompt shows
 const ResumeAskIfAny = ({ app }) => (app && app.state && app.state.resumeAsk ? <React.Suspense fallback={null}><ResumeAsk app={app} /></React.Suspense> : null);

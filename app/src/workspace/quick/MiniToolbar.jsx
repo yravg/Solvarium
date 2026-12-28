@@ -6,7 +6,7 @@ import { tr } from '../../i18n/index.js';
 import * as O from '../logic/appOps.js';
 import { assignPreview } from '../logic/selectionOps.js';
 import { getQuick } from '../logic/quick.js';
-import { rowsRect, clampPos } from './rowDom.js';
+import { rowsRect, clampPos } from './rowDom.ts';
 import { G } from '../shell/glyphs.jsx';
 
 export default function MiniToolbar({ app, ids }) {

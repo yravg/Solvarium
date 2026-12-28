@@ -9,7 +9,7 @@ import { styleBars } from '../src/workspace/logic/styleBars.js';
 import { resolveTab } from '../src/state/viewUrl.js';
 import * as P from '../src/workspace/logic/panels.js';
 import { placedAt } from '../src/plugins/commands.js';
-import { runAct } from '../src/workspace/shell/barActions.js';
+import { runAct } from '../src/workspace/shell/barActions.ts';
 import { loadFeatures } from './lib-workspace.mjs';
 
 let n = 0;

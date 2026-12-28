@@ -6,11 +6,11 @@
 //   serve(post)        the message handler of the worker files
 //   wire(result)       the result as plain JSON (Sets and typed arrays as arrays): the answer of POST /api/orgs/:org/engine/run (server/engine.mjs)
 import * as E from '../../engine/engine.js';
-import { createSolver } from '../../engine/arcl.js';
+import { createSolver } from '../../engine/arcl.ts';
 import { loeHold, reserveLOE } from './loeLoading.js';
 import { levelWithOptions, engineOptionsOn } from './engineOptions.js';
 import { engineApi } from '../../engine/engineApi.js';
-import { hasResourceDemand, shortCircuitZeroDemand } from '../../engine/resourceDemand.js';
+import { hasResourceDemand, shortCircuitZeroDemand } from '../../engine/resourceDemand.ts';
 import { parseXER } from '../../io/xer.js';
 import { evaluateGlobalChange } from '../../analysis/globalChange/globalChange.js';
 

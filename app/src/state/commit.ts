@@ -4,7 +4,7 @@
 //   -> view reset (CPM display, editRev / convRev bumped) -> parity marked stale -> a Spider RSC plan levelled again -> updates feed
 // Returns { ok, cpm, project } or { ok: false, error } (then nothing has changed).
 
-import { validateProject, issueText, newIssues } from '../engine/validate.js';
+import { validateProject, issueText, newIssues } from '../engine/validate.ts';
 import { incrementalOf } from '../workspace/logic/calcState.js';
 import { cpmWithCalc } from '../workspace/logic/calcEngine.js';
 import { tr } from '../i18n/index.js';

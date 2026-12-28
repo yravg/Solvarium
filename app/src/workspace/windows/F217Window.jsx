@@ -4,7 +4,7 @@ import { addStrings, tr, useLocale } from '../../i18n/index.js';
 import { bestEffort } from '../../util/safe.js';
 import f217Strings from '../../i18n/ws/f217.json' with { type: 'json' };
 import { bus } from '../logic/viewBus.js';
-import { injectCss } from './injectCss.js';
+import { injectCss } from './injectCss.ts';
 import f217Css from './f217.css?inline';
 import {
   DEFAULT_HUB_PROVIDERS,
@@ -12,7 +12,7 @@ import {
   copyTextWithFallback,
   fetchJsonSafe,
   filterRunnableSpecialists,
-} from './f215Model.js';
+} from './f215Model.ts';
 import {
   FALLBACK_PLAYBOOKS,
   estimateTokens,
@@ -24,7 +24,7 @@ import {
   inferDryRunOps,
   normalizeProjectForRustCpm,
   parseSseChunk,
-} from './f217Model.js';
+} from './f217Model.ts';
 
 injectCss('f217', f217Css);
 addStrings(f217Strings);

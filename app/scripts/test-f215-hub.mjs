@@ -4,7 +4,7 @@ import fs from 'node:fs';
 import F215 from '../src/workspace/features/F215.js';
 import { CATALOG } from '../src/workspace/catalog.js';
 import f215Strings from '../src/i18n/ws/f215.json' with { type: 'json' };
-import * as H from '../src/workspace/windows/f215Model.js';
+import * as H from '../src/workspace/windows/f215Model.ts';
 
 let fails = 0, n = 0;
 const ok = (c, m) => { n++; if (!c) { fails++; console.log('  ✗ ' + m); } else console.log('  ✓ ' + m); };

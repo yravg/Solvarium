@@ -1,5 +1,5 @@
 // P6 Mode Edit menu actions: P6 item id -> (app) => void (docs/roadmap/p6-mode.md, wave M2).
-import { runAct } from '../shell/barActions.js';
+import { runAct } from '../shell/barActions.ts';
 import { bus } from '../logic/viewBus.js';
 
 const open = (id) => (app) => runAct(app, { do: 'open', id });

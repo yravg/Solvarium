@@ -1,7 +1,7 @@
 // View > Collapse To... (P6 TfrmCollapseTo), the menu row and the P6 Display toolbar button alike: ask the level of the open structure
 // (default: the level shown now, else the deepest), OK collapses the Gantt to it through the Alt+N command, Cancel changes nothing.
 // The dialog is p6mode/CollapseToDialog.jsx; a test binds its own asker (bindAskLevel) instead.
-import { runAct } from '../shell/barActions.js';
+import { runAct } from '../shell/barActions.ts';
 import { lensModel } from '../../analysis/gantt/viewLens.js';
 import { normalizeSettings } from '../../analysis/gantt/settings.js';
 

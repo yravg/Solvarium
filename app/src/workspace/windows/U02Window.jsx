@@ -4,7 +4,7 @@ import React, { useState } from 'react';
 import * as D from '../logic/dock.js';
 import { Icon } from '../icons.jsx';
 import css from './w1win.css?inline';
-import { injectCss } from './injectCss.js';
+import { injectCss } from './injectCss.ts';
 
 injectCss('w1win', css);
 

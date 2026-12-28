@@ -16,7 +16,7 @@
 //     testid="F01" t={api.t}>                 // children = the current page's body
 //   </PropertyDialog>
 import React, { useEffect, useRef } from 'react';
-import { useC01Css } from './c01css.js';
+import { useC01Css } from './c01css.ts';
 
 const tt = (t, k, d) => { if (!t) return d; const s = t(k); return s === k ? d : s; };
 

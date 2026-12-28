@@ -1,5 +1,5 @@
 // P6 Mode Project menu actions: P6 item id -> (app) => void (docs/roadmap/p6-mode.md, wave M4).
-import { runAct } from '../shell/barActions.js';
+import { runAct } from '../shell/barActions.ts';
 
 export default {
   mnuProjectActivities: (app) => { if (app && app.wsOpen) app.wsOpen('F07'); },

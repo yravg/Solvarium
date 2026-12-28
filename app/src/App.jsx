@@ -3,7 +3,7 @@ import React from 'react';
 import * as Engine from './engine/engine.js';
 import { engineApi } from './engine/engineApi.js';
 import { trendSelfTests } from './analysis/forensics/selftest.js';
-import * as ARCL from './engine/arcl.js';
+import * as ARCL from './engine/arcl.ts';
 import { readModelConfig, activeProvider, providerReady, openModelStore, browserStore } from './agent/models.js';
 import { readLiveTrainOn } from './agent/trainMeta.js';
 import { createSessions } from './agent/sessions.js';

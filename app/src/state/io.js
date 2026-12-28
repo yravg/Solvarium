@@ -1,5 +1,5 @@
 // Import (.sm / .xer / P6 and MS Project XML / Spider / Excel) and every export of the open schedule. Mixed into App (T-08-01).
-import { jobs as wsJobs } from '../workspace/shell/jobStore.js';
+import { jobs as wsJobs } from '../workspace/shell/jobStore.ts';
 import { tr as trWs } from '../i18n/index.js';
 import { writeBackXER, markSoftLinks, parseXER, xerWithDataDate } from '../io/xer.js';
 import { exportVersionXER, exportVersionP6XML, exportVersionMSP, roundTripCheck, xerToP6XML } from '../io/xerExport.js';
@@ -25,7 +25,7 @@ import { extractTabularSource, analyzeTabularGrid, buildTabularProject } from '.
 import { isSprj, sprjAccess } from '../io/sprj.js';
 import { IMPORT_CODES, isImportError } from '../io/importError.js';
 import { bestEffort } from '../util/safe.js';
-import { validateProject, issueLines } from '../engine/validate.js';
+import { validateProject, issueLines } from '../engine/validate.ts';
 import { downloadFile } from '../util/download.js';
 import { normalizeWarnings, buildSkippedAndChanged, buildImportLogText, buildImportErrorSummary } from '../io/importSummary.js';
 import { attachRecordedDates } from '../views/calcProfileTypes.ts';

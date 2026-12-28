@@ -727,7 +727,7 @@ try {
   ok((await pg.locator(T('nav-recent') + ' .ws-nav-rc').allInnerTexts()).some(x => /Planning view/.test(x)), 'U03: a saved view you applied or saved shows in Recent');
 
   // ---- U11: job with progress toast and Cancel, error Details and Retry, stack fold, proposal buttons, footer ----
-  await app(async () => { const m = await import('/src/workspace/shell/jobStore.js'); window.__jobs = m.jobs; window.__cancelled = 0; m.jobs.start({ id: 't-level', kind: 'level', label: 'Variant 2 of 8', cancel: () => { window.__cancelled++; } }); m.jobs.update('t-level', { pct: 25 }); });
+  await app(async () => { const m = await import('/src/workspace/shell/jobStore.ts'); window.__jobs = m.jobs; window.__cancelled = 0; m.jobs.start({ id: 't-level', kind: 'level', label: 'Variant 2 of 8', cancel: () => { window.__cancelled++; } }); m.jobs.update('t-level', { pct: 25 }); });
   await pg.waitForTimeout(150);
   ok(await pg.locator(T('toast-progress')).count() === 0, 'U11: no progress toast before 300 ms');
   await pg.waitForSelector(T('toast-progress'), { timeout: 3000 });

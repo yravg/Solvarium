@@ -3,7 +3,7 @@
 // command names (or scrolls to its section, or narrows the extractor), and nothing is wider than the frame (wide tables scroll inside it).
 // Usage: node node_modules/vite/bin/vite.js --port 3341 --strictPort &  UI_URL=http://localhost:3341 node scripts/test-xlg-hostview-ui.mjs
 import { chromium } from 'playwright';
-import { COMMANDS, menuItem } from '../src/workspace/xlhost/ribbon.js';
+import { COMMANDS, menuItem } from '../src/workspace/xlhost/ribbon.ts';
 
 const BASE = process.env.UI_URL || 'http://localhost:3341';
 let fails = 0;

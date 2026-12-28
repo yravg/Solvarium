@@ -2,9 +2,9 @@
 import React from 'react';
 import { addStrings, tr, useLocale } from '../../i18n/index.js';
 import f216Strings from '../../i18n/ws/f216.json' with { type: 'json' };
-import { injectCss } from './injectCss.js';
+import { injectCss } from './injectCss.ts';
 import f216Css from './f216.css?inline';
-import { copyTextWithFallback, isDoctorPass } from './f215Model.js';
+import { copyTextWithFallback, isDoctorPass } from './f215Model.ts';
 
 injectCss('f216', f216Css);
 addStrings(f216Strings);

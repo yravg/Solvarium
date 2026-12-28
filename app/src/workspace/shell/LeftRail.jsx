@@ -9,7 +9,7 @@ import cssRight from './shell-right.css?inline';
 import cssBottom from './shell-bottom.css?inline';
 import cssTop from './shell-top.css?inline';
 import cssCommon from './shell-common.css?inline';
-import { injectCss } from '../windows/injectCss.js';
+import { injectCss } from '../windows/injectCss.ts';
 import { tr } from '../../i18n/index.js';
 import { CATEGORIES } from '../registry.js';
 import { getPins } from '../logic/pins.js';
@@ -18,10 +18,10 @@ import { G } from './glyphs.jsx';
 import NavPanel from './NavPanel.jsx';
 import { usePanels, overloadDays, unsavedEdits } from './adapter.js';
 import { getPanels } from '../logic/panels.js';
-import { problemCounts } from './problemsFeed.js';
-import { toggleNav, toggleBottom, useShellKeys } from './keys.js';
-import './viewSections.js';
-import './viewSectionsRes.js';
+import { problemCounts } from './problemsFeed.ts';
+import { toggleNav, toggleBottom, useShellKeys } from './keys.ts';
+import './viewSections.ts';
+import './viewSectionsRes.ts';
 import { FavIcons, FavPane, FavToast } from './Favs.jsx';
 
 // the shell styles ride inside the app script (gzipped there) instead of the uncompressed stylesheet of the single-file build

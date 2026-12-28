@@ -7,7 +7,7 @@
 import React, { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { getQuick } from '../logic/quick.js';
 import { stepMenu } from '../logic/contextMenu.js';
-import { clampPos } from './rowDom.js';
+import { clampPos } from './rowDom.ts';
 import { G } from '../shell/glyphs.jsx';
 import './quick.css'; // T-02-08: the ribbon's Menus dropdown renders it outside QuickCore, so it brings its own styles
 

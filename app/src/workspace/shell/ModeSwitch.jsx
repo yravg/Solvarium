@@ -6,7 +6,7 @@ import { tr } from '../../i18n/index.js';
 import { G } from './glyphs.jsx';
 import { getPanels } from '../logic/panels.js';
 import { DEFAULT_MODE, MODE_MENU, setMode, modeOptions } from '../logic/modes.js';
-import { runAct } from './barActions.js';
+import { runAct } from './barActions.ts';
 
 function ModeBar({ app, tabs }) {
   const opts = modeOptions(), cur = opts.find(o => o.on) || opts[0];

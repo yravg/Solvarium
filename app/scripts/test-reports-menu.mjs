@@ -37,7 +37,7 @@ ok(all.every(({ i }) => i.kind === 'item' || i.kind === 'submenu') && all.every(
 ok(all.every(({ i }) => ['R1', 'R2', 'R3', 'R4'].includes(i.track) && Array.isArray(i.req) && i.req.length > 0 && i.req.every(r => /^[A-Z]{2,5}-\d{3}$/.test(r))), 'every entry names its track (R1-R4) and the Spider PRD ids it covers');
 ok(all.every(({ i }) => i.kind === 'item' || (i.children && i.children.length) || i.status === 'soon'), 'a submenu either lists children or is soon');
 
-const runActSrc = src('workspace/shell/barActions.js');
+const runActSrc = src('workspace/shell/barActions.ts');
 const doKinds = new Set([...runActSrc.matchAll(/case '([a-z-]+)'/g)].map(m => m[1]));
 const opens = all.filter(({ i }) => i.status === 'open' && i.kind === 'item');
 ok(opens.length >= 10, opens.length + ' entries open an existing SchedMate window or command');

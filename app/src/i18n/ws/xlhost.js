@@ -1,6 +1,6 @@
 // Strings of the Solvarium for Excel add-in host (F144, XLG-231): English source + Indonesian, [en, id] pairs. The ribbon labels come
 // from the registry (workspace/xlhost/ribbon.js), so a command and its label cannot drift.
-import { TABS, keyOf } from '../../workspace/xlhost/ribbon.js';
+import { TABS, keyOf } from '../../workspace/xlhost/ribbon.ts';
 
 const S = {
   'ws.xlh.brand': ['Solvarium for Excel', 'Solvarium untuk Excel'],

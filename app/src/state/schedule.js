@@ -1,5 +1,5 @@
 // Dataset and schedule state: load a dataset or import, level, optimize, reset, one-step undo, the animation loop and the display helpers. Mixed into App (T-08-01).
-import * as ARCL from '../engine/arcl.js';
+import * as ARCL from '../engine/arcl.ts';
 import { breakLoops, loopBlock } from '../analysis/quality/integrity.js';
 import { fmtNum } from '../i18n/format.js';
 import { moneyShort, dayText } from '../util/projFmt.js';
@@ -12,7 +12,7 @@ import { levelWithOptions, engineOptionsOn } from '../workspace/logic/engineOpti
 import { levelAroundLOE, loeHold, reserveLOE, cpmWithLOE } from '../workspace/logic/loeLoading.js';
 import { dayGridPlan } from '../workspace/logic/dayGridCalc.js';
 import { engineApi } from '../engine/engineApi.js';
-import { hasResourceDemand, shortCircuitZeroDemand } from '../engine/resourceDemand.js';
+import { hasResourceDemand, shortCircuitZeroDemand } from '../engine/resourceDemand.ts';
 import { cpmWithCalc, calcEngineOptions } from '../workspace/logic/calcEngine.js';
 import { p6LevelProject } from '../workspace/logic/p6LiveEngine.js';
 import { calcState } from '../workspace/logic/calcState.js';

@@ -5,7 +5,7 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { Worker } from 'node:worker_threads';
 import * as E from '../src/engine/engine.js';
-import * as ARCL from '../src/engine/arcl.js';
+import * as ARCL from '../src/engine/arcl.ts';
 import * as A from '../src/agent/agent.js';
 import * as O from '../src/workspace/logic/optRun.js';
 import { acceptInto } from '../src/agent/wording.js';
@@ -205,7 +205,7 @@ console.log('OPT-005 / ENG-021 levers and the annealer, ENG-022 modules');
   eq(ARCL.arclPlace(plain, o).S, E.airl(j30, o).S, 'no constraint module = the AIRL core verbatim');
   const win = { ...j30, domain: { timeWindows: { [j30.activities[5].id]: { release: 30 } } } };
   ok(ARCL.arclPlace(win, o).S[j30.activities[5].id] >= 30, 'an access-window module changes the placement with no other change');
-  ok(['timeWindows', 'urgency', 'skills', 'setupTimes'].every(k => src('engine/arcl.js').includes(k)), 'the constraint modules ARCL carries');
+  ok(['timeWindows', 'urgency', 'skills', 'setupTimes'].every(k => src('engine/arcl.ts').includes(k)), 'the constraint modules ARCL carries');
 }
 
 console.log('ENG-023 parallel restarts, ENG-012 worker = main thread');

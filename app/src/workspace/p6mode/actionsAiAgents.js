@@ -1,5 +1,5 @@
 // Shared AI Agents top menu (7 items, AHR21, AHR22, AHR29) for both Classic/P6 Mode and Modern Mode.
-import { buildMcpConfigJson, copyTextWithFallback } from '../windows/f215Model.js';
+import { buildMcpConfigJson, copyTextWithFallback } from '../windows/f215Model.ts';
 
 export const AI_AGENTS_ITEMS = [
   { id: 'mnuAiConnect', testid: 'ai-menu-connect', label: 'Connect AI Agents...', hint: 'F173', feature: 'AHR23' },

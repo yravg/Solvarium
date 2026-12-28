@@ -1,4 +1,38 @@
-export const F173_CLIENTS = Object.freeze([
+export interface F173Client {
+  readonly id: string;
+  readonly name: string;
+  readonly path: string;
+  readonly format: 'json' | 'toml';
+  readonly transport: 'stdio' | 'http';
+}
+
+export interface BatchOpItem {
+  readonly op: string;
+  readonly target: string;
+  readonly preview?: string;
+  readonly meta?: string;
+  readonly params?: Record<string, unknown>;
+}
+
+export interface F173Playbook {
+  readonly id: string;
+  readonly title: string;
+  readonly category: string;
+  readonly summary: string;
+  readonly steps: ReadonlyArray<string>;
+}
+
+export interface P6CrudCoverageRow {
+  readonly tool: string;
+  readonly uiAction: string;
+  readonly group: string;
+}
+
+export type BatchValidationResult =
+  | { ok: true; count: number }
+  | { ok: false; error: string; failedIndex: number };
+
+export const F173_CLIENTS: ReadonlyArray<F173Client> = Object.freeze([
   { id: 'claude-desktop', name: 'Claude Desktop', path: '~/.config/claude_desktop_config.json', format: 'json', transport: 'stdio' },
   { id: 'claude-code', name: 'Claude Code CLI', path: '~/.claude.json', format: 'json', transport: 'stdio' },
   { id: 'codex', name: 'Codex', path: '~/.codex/config.toml', format: 'toml', transport: 'stdio' },
@@ -6,9 +40,9 @@ export const F173_CLIENTS = Object.freeze([
   { id: 'custom', name: 'Custom MCP', path: './mcp.json', format: 'json', transport: 'http' },
 ]);
 
-export function buildF173ClientConfig(clientId, origin) {
+export function buildF173ClientConfig(clientId: string, origin?: string): string {
   const base = (origin || 'http://127.0.0.1:55190').replace(/\/$/, '');
-  const client = F173_CLIENTS.find(c => c.id === clientId) || F173_CLIENTS[0];
+  const client = F173_CLIENTS.find((c) => c.id === clientId) || F173_CLIENTS[0];
   if (client.format === 'toml') {
     return [
       '[mcp_servers.solvarium]',
@@ -37,18 +71,18 @@ export function buildF173ClientConfig(clientId, origin) {
   }, null, 2);
 }
 
-export function buildBackupCommand(client) {
+export function buildBackupCommand(client: Pick<F173Client, 'path'>): string {
   return 'cp ' + client.path + ' ' + client.path + '.bak.$(date +%Y%m%d-%H%M%S)';
 }
 
-export const SAMPLE_BATCH_OPS = Object.freeze([
+export const SAMPLE_BATCH_OPS: ReadonlyArray<BatchOpItem> = Object.freeze([
   { op: 'progress.update', target: 'MT-1020', preview: 'remDur: 8d -> 6d, pct: 56% -> 67%', meta: 'weekly-update-u14', params: { activity: 'MT-1020', remDur: 6, pctComplete: 67 } },
   { op: 'assignment.set', target: 'MT-1050 / WELD-NIGHT', preview: 'curve: TRAP, lag: 0.5d, rate_source: override', meta: 'night-shift-plan', params: { activity: 'MT-1050', resource: 'WELD-NIGHT', curve: 'TRAP', lag: 0.5, rateSource: 'override' } },
   { op: 'baseline.update', target: 'MRTI-BL01', preview: 'add: 1, mod: 2, del: 0', meta: 'bl01-sync', params: { baselineId: 'MRTI-BL01', addNew: true, deleteRemoved: false } },
   { op: 'globalchange.run', target: 'Shift Night Calendar', preview: '3 updated, 1 warning', meta: 'gc-batch-04', params: { name: 'Shift Night Calendar', then: [{ field: 'cal', op: 'set', value: 'night8' }] } },
 ]);
 
-export const F173_PLAYBOOKS = Object.freeze([
+export const F173_PLAYBOOKS: ReadonlyArray<F173Playbook> = Object.freeze([
   { id: 'build', title: 'Build Schedule from Scope', category: 'planning', summary: 'Stage seed schedule -> Configure calendars -> Batch-add activities -> F9 -> Assign Project Baseline', steps: ['solv.project.import', 'solv.calendar.weekday', 'solv.changes.apply', 'solv.schedule.cpm', 'solv.baseline.assign'] },
   { id: 'update', title: 'Weekly / Period Progress Update', category: 'tracking', summary: 'Advance Data Date -> Update Progress -> Apply Actuals -> F9 -> Diff', steps: ['solv.project.get', 'solv.changes.apply', 'solv.changes.apply', 'solv.progress.applyactuals', 'solv.schedule.cpm'] },
   { id: 'lookahead', title: '3-Week / 6-Week Lookahead', category: 'execution', summary: 'Compute early dates -> Extract rolling window -> Check crew bottlenecks', steps: ['solv.schedule.cpm', 'solv.project.get', 'solv.schedule.level'] },
@@ -62,7 +96,7 @@ export const F173_PLAYBOOKS = Object.freeze([
   { id: 'schedule-check', title: 'Pre-Submission Schedule Check', category: 'quality', summary: 'DCMA check -> Global Change dry-run hygiene -> Baseline check -> Export XER', steps: ['solv.schedule.health', 'solv.globalchange.run', 'solv.baseline.list', 'solv.project.export'] },
 ]);
 
-export const P6_CRUD_COVERAGE_ROWS = Object.freeze([
+export const P6_CRUD_COVERAGE_ROWS: ReadonlyArray<P6CrudCoverageRow> = Object.freeze([
   { tool: 'solv.activity.set', uiAction: 'Activity Details > Edit Fields', group: 'Activity' },
   { tool: 'solv.activity.add', uiAction: 'Edit > Add Activity', group: 'Activity' },
   { tool: 'solv.activity.delete', uiAction: 'Edit > Delete Activity', group: 'Activity' },
@@ -86,8 +120,8 @@ export const P6_CRUD_COVERAGE_ROWS = Object.freeze([
   { tool: 'solv.playbook.get', uiAction: 'F173 > Playbook Recipe View', group: 'Playbooks' },
 ]);
 
-export function validateBatchOps(ops) {
-  const allowed = new Set(P6_CRUD_COVERAGE_ROWS.map(r => r.tool.replace(/^solv\./, '')));
+export function validateBatchOps(ops: ReadonlyArray<Partial<BatchOpItem>> | null | undefined): BatchValidationResult {
+  const allowed = new Set(P6_CRUD_COVERAGE_ROWS.map((r) => r.tool.replace(/^solv\./, '')));
   if (!Array.isArray(ops) || !ops.length) return { ok: false, error: 'Batch requires at least one operation', failedIndex: 0 };
   for (let i = 0; i < ops.length; i++) {
     const o = ops[i];
@@ -101,7 +135,7 @@ export function validateBatchOps(ops) {
   return { ok: true, count: ops.length };
 }
 
-export async function copyWithFallback(text) {
+export async function copyWithFallback(text: string): Promise<boolean> {
   try {
     if (navigator.clipboard && navigator.clipboard.writeText) {
       await navigator.clipboard.writeText(text);

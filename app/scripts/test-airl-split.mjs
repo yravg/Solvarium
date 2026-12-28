@@ -3,7 +3,7 @@
 // (ext.F69.options, else the Spider source schedmate.interruptions) 'allow' | 'restrict'.
 // Expected values are hand-computed (see each block). Flag-off / option-off runs must be byte-identical to a project without the fields.
 import * as E from '../src/engine/engine.js';
-import * as A from '../src/engine/arcl.js';
+import * as A from '../src/engine/arcl.ts';
 import * as IN from '../src/workspace/logic/interruptions.js';
 import * as LD from '../src/workspace/logic/loading.js';
 import * as RG from '../src/workspace/logic/reportGrid.js';

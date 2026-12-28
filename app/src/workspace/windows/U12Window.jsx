@@ -11,7 +11,7 @@ import { parseChangelog } from '../../help/releases.js';
 import { openHelp } from '../../help/open.js';
 import changelog from '../../../../CHANGELOG.md?raw';
 import EmptyState from '../EmptyState.jsx';
-import { injectCss } from './injectCss.js';
+import { injectCss } from './injectCss.ts';
 import css from './w3win.css?inline';
 
 injectCss('w3win', css);

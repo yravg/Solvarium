@@ -15,7 +15,7 @@ import { packCpm, unpackCpm, cpmBigAsync } from '../src/workspace/logic/cpmBig.j
 import { currentPhase } from '../src/workspace/logic/selectorBar.js';
 import { runHealth } from '../src/agent/dcma.js';
 import { DEFAULT_SCHEME } from '../src/analysis/quality/metrics.js';
-import { problemsOf } from '../src/workspace/shell/problemsFeed.js';
+import { problemsOf } from '../src/workspace/shell/problemsFeed.ts';
 import { buildProblems } from '../src/workspace/logic/problems.js';
 import { historyActions } from '../src/state/history.js';
 import { withDeadline } from './lib-deadline.mjs';

@@ -5,9 +5,9 @@ import { tr } from '../../i18n/index.js';
 import { G } from './glyphs.jsx';
 import { selectedIds, criticalIds, overloadDays, usePanels } from './adapter.js';
 import { useBus } from '../components/useBus.js';
-import { problemsOf } from './problemsFeed.js';
-import { activityFacts, freeFloatOf } from './inspectorFeed.js';
-import { planFacts } from './runs.js';
+import { problemsOf } from './problemsFeed.ts';
+import { activityFacts, freeFloatOf } from './inspectorFeed.ts';
+import { planFacts } from './runs.ts';
 import { Chips, stamp } from './bits.jsx';
 
 const hhmm = (ms) => (ms ? stamp(ms).slice(11) : '');

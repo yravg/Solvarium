@@ -10,7 +10,7 @@ import * as O from '../logic/appOps.js';
 import { navGo } from '../logic/viewNav.ts';
 import { summary } from '../logic/viewSnap.js';
 import { sumDuration } from '../logic/selectionOps.js';
-import { injectCss } from './injectCss.js';
+import { injectCss } from './injectCss.ts';
 import css from './w3win.css?inline';
 
 injectCss('w3win', css);

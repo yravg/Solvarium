@@ -4,7 +4,7 @@ import { tr } from '../../i18n/index.js';
 import BottomBody from '../shell/BottomBody.jsx';
 import ClassicBody from '../shell/ClassicBody.jsx';
 import PanelSwitch from '../shell/PanelSwitch.jsx';
-import { useRuns } from '../shell/runs.js';
+import { useRuns } from '../shell/runs.ts';
 import { usePanels, projectKey } from '../shell/adapter.js';
 import { BOTTOM_TABS, projectPanel } from '../logic/panels.js';
 import { tabKey } from '../p6bp/tabs.js';

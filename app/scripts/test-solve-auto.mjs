@@ -5,7 +5,7 @@ import os from 'node:os';
 import path from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import * as E from '../src/engine/engine.js';
-import { hasResourceDemand, shortCircuitZeroDemand } from '../src/engine/resourceDemand.js';
+import { hasResourceDemand, shortCircuitZeroDemand } from '../src/engine/resourceDemand.ts';
 import { engineApi } from '../src/engine/engineApi.js';
 import { runEngineJob, runSearch } from '../src/workspace/logic/engineJob.js';
 import { airlOptimize, sequenceAnnealer } from '../src/workspace/logic/skillEngines.js';

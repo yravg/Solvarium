@@ -9,7 +9,7 @@ import {
 } from '../../learn/learnStore.js';
 import { launchLearnLesson } from '../../learn/LearnLessonHost.jsx';
 import { lt } from '../../learn/learnI18n.js';
-import { injectCss } from './injectCss.js';
+import { injectCss } from './injectCss.ts';
 import css from './f221.css?inline';
 
 injectCss('f221', css);

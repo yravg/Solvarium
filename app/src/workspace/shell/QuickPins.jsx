@@ -8,7 +8,7 @@ import { ICONS } from '../logic/ribbon.js';
 import { useRibbonPref, setRibbon, MAX_PINS } from '../logic/ribbonPref.js';
 import { DEFAULT_PINS, PIN_LOOK, PIN_COMBOS, pinCatalog, hotkeyOf, togglePin, movePin } from '../logic/quickPins.js';
 import { useBar } from './ShellBar.jsx';
-import { itemClick } from './barActions.js';
+import { itemClick } from './barActions.ts';
 import * as K from '../logic/keys.js';
 import { p6OwnsEvent } from '../p6mode/keys.js';
 import ContextMenu from '../quick/LazyContextMenu.jsx';

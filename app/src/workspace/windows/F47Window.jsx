@@ -13,7 +13,7 @@ import * as RS from '../logic/reportStats.js';
 import * as PS from '../logic/printSetup.js';
 import * as PM from '../logic/printModel.js';
 import { printView } from '../logic/printView.js';
-import { layouts as layoutsOf } from '../components/layoutActions.js';
+import { layouts as layoutsOf } from '../components/layoutActions.ts';
 import { savedOf } from '../logic/filterBuilder.js';
 import * as RT from '../logic/reportTemplates.js';
 import * as RV from '../logic/reportVariance.js';

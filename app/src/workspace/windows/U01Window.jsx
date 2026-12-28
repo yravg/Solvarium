@@ -7,13 +7,13 @@ import * as P from '../logic/projectWindow.js';
 import { getPins } from '../logic/pins.js';
 import { ROLES } from '../registry.js';
 import { unsavedEdits } from '../shell/adapter.js';
-import { problemsOf } from '../shell/problemsFeed.js';
+import { problemsOf } from '../shell/problemsFeed.ts';
 import * as PB from '../logic/problems.js';
 import { Icon } from '../icons.jsx';
 import { TI } from '../shell/treeIcons.jsx';
 import { SideNav, Segmented } from '../../design/ui';
 import css from './w1win.css?inline';
-import { injectCss } from './injectCss.js';
+import { injectCss } from './injectCss.ts';
 
 injectCss('w1win', css);
 
