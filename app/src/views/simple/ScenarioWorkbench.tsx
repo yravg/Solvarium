@@ -1,6 +1,6 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import { tr } from '../../i18n/index.js';
-import { confirmDialog } from '../../util/appDialog.js';
+import { confirmDialog } from '../../util/appDialog.ts';
 import { fmtDayISO, solveSimpleCpm } from '../../workspace/logic/simpleProgress.js';
 import { finishDayOf } from '../../util/finishDay.js';
 import {

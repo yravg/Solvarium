@@ -52,6 +52,7 @@ const walk = (d) => readdirSync(d).flatMap(n => { const p = join(d, n); return s
 const CODE = /\.(m?js|jsx)$/;
 const ANY_CODE = /\.(m?js|jsx|ts|tsx)$/;
 const srcFiles = walk(SRC).filter(f => CODE.test(f));
+const allSrcCodeFiles = walk(SRC).filter(f => ANY_CODE.test(f));
 
 function resolveSpec(from, spec) {
   if (!spec.startsWith('.')) return null;
@@ -94,7 +95,7 @@ export function unreachable() {
 
 export function unusedExports() {
   const corpusFiles = [
-    ...walk(SRC).filter(f => ANY_CODE.test(f)),
+    ...allSrcCodeFiles,
     ...walk(join(APP, 'scripts')).filter(f => ANY_CODE.test(f)),
     ...(existsSync(join(APP, 'autoresearch')) ? walk(join(APP, 'autoresearch')).filter(f => ANY_CODE.test(f)) : []),
     ...(existsSync(join(APP, '..', 'server')) ? walk(join(APP, '..', 'server')).filter(f => ANY_CODE.test(f) && !f.includes('node_modules')) : []),

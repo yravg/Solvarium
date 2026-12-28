@@ -15,7 +15,7 @@ import { routeAnswer } from '../src/agent/answers.js';
 import { buildDraft } from '../src/agent/draftChat.js';
 import { scheduleApi } from '../src/agent/scheduleApi.js';
 import { historyActions } from '../src/state/history.js';
-import * as H from '../src/workspace/logic/undoHistory.js';
+import * as H from '../src/workspace/logic/undoHistory.ts';
 
 const mem = new Map(); // a browser storage for the event library of the demo
 globalThis.localStorage = { getItem: (k) => (mem.has(k) ? mem.get(k) : null), setItem: (k, v) => { mem.set(k, String(v)); }, removeItem: (k) => { mem.delete(k); }, key: (i) => [...mem.keys()][i] ?? null, get length() { return mem.size; }, clear: () => mem.clear() };

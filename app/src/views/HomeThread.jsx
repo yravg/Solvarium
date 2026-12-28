@@ -26,7 +26,7 @@ export default function HomeThread({ v, app }) { // app: the server answers (cha
   const msgs = v.agMsgs, last = msgs[msgs.length - 1];
   const tail = !v.agBusy && last && last.role === 'agent' && !(last.raw && last.raw.compare) ? last : null;
   const prevRun = React.useRef(null);
-  // Undo only for the newest accepted proposal while the newest undo step is still that Accept (state/commit.js labels it Accept or Auto-apply);
+  // Undo only for the newest accepted proposal while the newest undo step is still that Accept (state/commit.ts labels it Accept or Auto-apply);
   // any later edit hides it, so Undo never takes back something else
   const lastAcc = [...msgs].reverse().find(x => x.role === 'agent' && x.proposal && x.proposal.status === 'accepted');
   const undoFor = (m) => {

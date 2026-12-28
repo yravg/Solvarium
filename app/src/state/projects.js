@@ -3,18 +3,18 @@ import { tr as trWs } from '../i18n/index.js';
 import { CATALOG, isTutorial, latestCutoff, blankProject } from '../projects/store.js';
 import { openDemoProject, openBenchmark } from '../projects/demo.js';
 import { activeProvider, providerReady } from '../agent/models.js';
-import { saveScheduleModel } from '../projects/p6schedule.js';
-import { saveSourceXer, loadSourceXer } from '../projects/sourceXer.js';
-import { saveSourceXlsx, loadSourceXlsx } from '../projects/sourceXlsx.js';
+import { saveScheduleModel } from '../projects/p6schedule.ts';
+import { saveSourceXer, loadSourceXer } from '../projects/sourceXer.ts';
+import { saveSourceXlsx, loadSourceXlsx } from '../projects/sourceXlsx.ts';
 import { readSchedule } from '../io/readSchedule.js';
-import { findParent, idsOf, newSchedmateId } from '../projects/parentMatch.js';
-import { startTab, spiderOpt, lastTab } from '../util/userPrefs.js';
+import { findParent, idsOf, newSchedmateId } from '../projects/parentMatch.ts';
+import { startTab, spiderOpt, lastTab } from '../util/userPrefs.ts';
 import { logAudit, createAuditLog } from '../projects/auditLog.js';
 import { bestEffort } from '../util/safe.js';
 import { saveRefusal } from '../workspace/logic/editions.js';
 import { recordSpreadDays } from '../analysis/forensics/spread.js';
 import { validateProject, issueText } from '../engine/validate.js';
-import { getTabIsolationStore } from '../workspace/logic/tabIsolation.js';
+import { getTabIsolationStore } from '../workspace/logic/tabIsolation.ts';
 
 // 'yyyy-mm-dd' from an ISO date or date-time ('2025-02-03T08:00'), else null
 const isoDay = (v) => (/^\d{4}-\d{2}-\d{2}/.test(String(v || '')) ? String(v).slice(0, 10) : null);

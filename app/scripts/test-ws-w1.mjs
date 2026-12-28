@@ -16,7 +16,7 @@ import { wsWindowActions, wsInitial } from '../src/state/wsWindows.js';
 import w1 from '../src/i18n/ws/w1.json' with { type: 'json' };
 import { loadFeatures } from './lib-workspace.mjs';
 import { tr } from '../src/i18n/index.js';
-import * as UN from '../src/workspace/logic/unsaved.js';
+import * as UN from '../src/workspace/logic/unsaved.ts';
 import * as MB from '../src/workspace/logic/menuBar.js';
 
 let n = 0;
@@ -534,7 +534,7 @@ const feat = (id, extra = {}) => defineFeature({ id, name: 'Feature ' + id, cate
 
 // ---------- canvas alignment: View menu, twelve groups of screens (SP-04-12) ----------
 {
-  const VG = await import('../src/workspace/logic/viewGroups.js'); // importing it registers the groups: kept out of the earlier View menu checks
+  const VG = await import('../src/workspace/logic/viewGroups.ts'); // importing it registers the groups: kept out of the earlier View menu checks
   eq(VG.VIEW_GROUPS.map(g => g.id), ['diagrams', 'activities', 'resources', 'cost', 'materials', 'assignments', 'calendars', 'performance', 'group', 'risk', 'other', 'structures'], 'twelve groups');
   ok(VG.LEAF_COUNT >= 50, 'about sixty leaves (' + VG.LEAF_COUNT + ')');
   const calls = [];

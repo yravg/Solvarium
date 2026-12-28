@@ -21,8 +21,8 @@ import { runPeriod } from '../analysis/forensics/monthly.js';
 import { tickOnboarding } from '../onboarding/checklist.js';
 import { TIER_LABEL, toolGate } from '../agent/tiers.js';
 import { tr } from '../i18n/index.js';
-import { growCalendars } from './shared.js';
-import { commitEdit } from './commit.js';
+import { growCalendars } from './shared.ts';
+import { commitEdit } from './commit.ts';
 import { collectFindings } from '../analysis/reports/collect.js';
 import { readRegister } from '../analysis/forensics/eot.js';
 import { WANTS_GENERATIVE } from '../workspace/logic/generativeGate.js';
@@ -383,7 +383,7 @@ export const agentChatTurns = {
     const auditChanges = diffProjects(this.project, proj);
     const hadSpiderPlan = !!this.spiderRunOf(this.leveled);
     const preEdit = this.cloneProject(this.project).activities; // the scenario's base for Review edits / merge (workspace F80)
-    // the one commit path (state/commit.js); AGT-001: the plan is written through S.commit, the Spider source follows the edit (io/spiderEdit.js). The re-level, view, toast and feed are the Accept's own (below); a structural accept rebuilds the order LST in a second commit, as before.
+    // the one commit path (state/commit.ts); AGT-001: the plan is written through S.commit, the Spider source follows the edit (io/spiderEdit.js). The re-level, view, toast and feed are the Accept's own (below); a structural accept rebuilds the order LST in a second commit, as before.
     const write = ({ order, orderRule, ...edit }) => { S.commit(cs, edit, by); if (order) S.commit(cs, { order, orderRule }, by); };
     const done = commitEdit(this, 'Accept', proj, { cpm, undo: auto ? 'Auto-apply' : 'Accept', order: prop.structural ? S.order(proj, 'LST') : null, write, toast: false, relevel: false, view: false, parity: false, update: false });
     if (done && done.ok === false) { // D2: commitEdit refuses edits that add an error (NaN, negative, duplicate id ...) before anything moves

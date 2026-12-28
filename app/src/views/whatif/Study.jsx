@@ -11,7 +11,7 @@ import { ActivityGrid, Cases, CheckList, Idle } from './Review.jsx';
 import Inspector from './Inspector.jsx';
 import Delivery from './Delivery.jsx';
 import { deliveryLabels } from './deliveryLabels.js';
-import { confirmDialog } from '../../util/appDialog.js';
+import { confirmDialog } from '../../util/appDialog.ts';
 import Original from './Original.jsx';
 import { templateCopy } from '../../io/whatIfTemplate.js';
 

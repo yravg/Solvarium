@@ -66,7 +66,7 @@ console.log('demo pack: every demo shows every feature unless its description st
   const { baselineOf } = await import('../src/workspace/logic/versions.js');
   const { tagProject } = await import('../src/workspace/logic/schedulePage.js');
   const { validateRisk } = await import('../src/analysis/risk/register.js');
-  const { scenarioKeyOf } = await import('../src/projects/demoPack.js');
+  const { scenarioKeyOf } = await import('../src/projects/demoPack.ts');
   const kv = mem(), packApi = createStore({ E, storage: kv, fetchText: async (n) => fs.readFileSync('public/uploads/' + n, 'utf8') });
   for (const e of CATALOG.filter(c => c.shelf === 'demos')) {
     if (e.key === 'demo-spider-5') continue; // the 9 MB file, checked in the UI run

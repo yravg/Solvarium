@@ -1,10 +1,10 @@
 {
-  "generated": "2026-12-20",
+  "generated": "2026-12-28",
   "bridgeVersion": "1.8.0",
   "counts": {
     "skills": 26,
     "commands": 5,
-    "mcpTools": 159,
+    "mcpTools": 160,
     "bySource": {
       "claude": 14,
       "cursor": 3,
@@ -52,7 +52,7 @@
       "resource": 5,
       "risk": 6,
       "scenario": 6,
-      "schedule": 6,
+      "schedule": 7,
       "sdpm": 1,
       "server": 1,
       "step": 3,
@@ -2150,7 +2150,7 @@
     },
     {
       "name": "solv.plan.solve",
-      "since": "1.4.0",
+      "since": "1.8.0",
       "noun": "plan",
       "verb": "solve"
     },
@@ -2393,6 +2393,12 @@
       "since": "1.7.0",
       "noun": "schedule",
       "verb": "optimize"
+    },
+    {
+      "name": "solv.schedule.solve_auto",
+      "since": "1.8.0",
+      "noun": "schedule",
+      "verb": "solve_auto"
     },
     {
       "name": "solv.sdpm.fever_status",

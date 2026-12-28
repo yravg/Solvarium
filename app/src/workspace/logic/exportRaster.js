@@ -10,7 +10,7 @@ import { zipSync } from 'fflate';
 import { ganttSvgPages } from '../../analysis/gantt/svgExport.js';
 import { DEFAULT_SETUP, normalizeSetup, pageSizePx, printable, expandTokens } from './printSetup.js';
 import { plan, renderPage } from './printModel.js';
-import { escapeHtml as esc } from '../../util/html.js';
+import { escapeHtml as esc } from '../../util/html.ts';
 
 export const RASTER_MAX_SIDE = 16384, RASTER_MAX_PX = 1.2e8; // canvas limits of the browsers (Chrome 16384 a side, about 268 MP); 120 MP keeps memory sane
 const MMPX = 96 / 25.4, PT = 0.75; // 96 dpi px -> PDF points

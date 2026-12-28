@@ -7,7 +7,7 @@
 // days, 70 % target = 23.046 d). It then gives 69.7 % at 23.0 d and 81.3 % at 25.0 d against Spider's 71.6 % and 80 %. The published
 // points are mutually inconsistent (70 % at 23.046 d but 71.6 % at 23.0 d), so no non-decreasing curve reproduces all three.
 // Pure functions, no state, no randomness.
-import { exp, log } from '../../util/fdlibm.js';
+import { exp, log } from '../../util/fdlibm.ts';
 
 export const MODELS = ['spider', 'tri', 'pert', 'uniform'];
 export const MODEL_LABELS = { spider: 'Spider-calibrated', tri: 'Triangle', pert: 'PERT-beta', uniform: 'Uniform', lognormal: 'Lognormal' };

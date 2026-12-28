@@ -26,7 +26,7 @@ export function mentionsIn(text, members) {
 }
 
 // one merge for the server and the editor (the editor's save merges with it: app/src/projects/merge3.js)
-export { mergeEdits } from '../app/src/projects/merge3.js';
+export { mergeEdits } from '../app/src/projects/merge3.ts';
 
 export function createCollab({ db, auth, now = () => Date.now(), pingMs = PING_MS }) {
   const iso = () => new Date(now()).toISOString();

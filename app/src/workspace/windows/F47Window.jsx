@@ -8,7 +8,7 @@ import PrintStudio from '../../views/simple/PrintStudio.jsx';
 import React from 'react';
 import * as RG from '../logic/reportGrid.js';
 import * as SPO from '../logic/wsSpiderOptions.js';
-import { spiderOpt } from '../../util/userPrefs.js';
+import { spiderOpt } from '../../util/userPrefs.ts';
 import * as RS from '../logic/reportStats.js';
 import * as PS from '../logic/printSetup.js';
 import * as PM from '../logic/printModel.js';

@@ -7,6 +7,7 @@ import {
   useRef,
   useState,
   type ComponentPropsWithRef,
+  type MutableRefObject,
   type SyntheticEvent,
   type ReactNode,
 } from "react";
@@ -99,7 +100,7 @@ export function Button({
         ref={(el) => {
           inner.current = el;
           if (typeof ref === "function") ref(el);
-          else if (ref) ref.current = el;
+          else if (ref) (ref as MutableRefObject<HTMLButtonElement | null>).current = el;
         }}
         disabled={disabled}
         aria-busy={loading || undefined}

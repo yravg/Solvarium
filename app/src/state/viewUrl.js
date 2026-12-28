@@ -1,17 +1,17 @@
-// UI-002 view state in the URL hash (workspace/logic/viewState.js does the encoding). Mixed into App.
+// UI-002 view state in the URL hash (workspace/logic/viewState.ts does the encoding). Mixed into App.
 // Written (pushState for a new screen, replaceState for any other change: viewState.js urlStep) and read at start and on hashchange: main tab, open project + version, active scenario,
 // left view (which Gantt table: resources, timeline, materials; activities is the default and stays out), right view (the workspace window in
 // front), sort and columns of the Gantt table, the open agent thread, the wiki page open in the knowledge base (F87).
 // Every value of a link passes a validator before it is used: normalizeSettings (gtSet), the feature registry, the session and wiki stores.
-import { encodeView, decodeView, shareUrl, urlStep } from '../workspace/logic/viewState.js';
+import { encodeView, decodeView, shareUrl, urlStep } from '../workspace/logic/viewState.ts';
 import { DEFAULT_MODE, MODE_IDS, currentMode, setMode } from '../workspace/logic/modes.js';
 import { reportFailure } from '../util/safe.js';
 import { tr } from '../i18n/index.js';
 import { CATALOG } from '../projects/store.js';
 import { openDemoProject } from '../projects/demo.js';
-import { buildNewTabUrl, openUrlInNewTab } from '../workspace/logic/projectSwitcher.js';
-import { getTabIsolationStore } from '../workspace/logic/tabIsolation.js';
-import { VIEW_TAB_DOCK_MODE } from '../workspace/logic/viewTabs.js';
+import { buildNewTabUrl, openUrlInNewTab } from '../workspace/logic/projectSwitcher.ts';
+import { getTabIsolationStore } from '../workspace/logic/tabIsolation.ts';
+import { VIEW_TAB_DOCK_MODE } from '../workspace/logic/viewTabs.ts';
 
 export const TABS = ['home', 'projects', 'dash', 'gantt', 'data', 'agent', 'models', 'settings', 'team', 'sim', 'how', 'drag', 'valid', 'assurance', 'forensics', 'risk', 'timecost', 'reports', 'planlab', 'benchmark', 'contract', 'addins', 'community', 'tutorials', 'teamchat', 'mobile']; // mobile: the phone digest (FEAT-10, views/MobileDigest.jsx); settings: the Settings page (chat-shell CH07-CH14; #tab=models opens it on AI Provider Accounts); team: Settings > Team (T-13-04), reached by link and menu, not a ribbon tab; teamchat: the Teams group (ADR 0010), never the Settings > Team route
 

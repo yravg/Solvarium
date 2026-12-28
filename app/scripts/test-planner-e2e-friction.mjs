@@ -79,8 +79,8 @@ test('PEF-08: DataTab provides P6 Progress column preset (Orig Dur, Rem Dur, % C
 });
 
 test('PEF-09: viewState decodeView handles ?r=209 query deep-links as well as #r=F209 hash', () => {
-  const vs = read('src/workspace/logic/viewState.js');
-  assert.match(vs, /export function decodeView\(hash, search = ''\)/);
+  const vs = read('src/workspace/logic/viewState.ts');
+  assert.match(vs, /export function decodeView\(hash(?::[^,)]+)?,\s*search\s*=\s*''\)/);
   assert.match(vs, /normRight/);
 });
 

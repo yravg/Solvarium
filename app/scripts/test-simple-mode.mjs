@@ -5,7 +5,7 @@ import { sanitize as sanitizePanels, DEFAULTS } from '../src/workspace/logic/pan
 import { simpleActions, simpleSampleBoot } from '../src/state/simple.js';
 import { ganttEditActions } from '../src/state/ganttEdit.js';
 import { workspaceActions } from '../src/state/workspace.js';
-import { mixin } from '../src/state/mixin.js';
+import { mixin } from '../src/state/mixin.ts';
 
 let pass = 0, fail = 0;
 const ok = (c, m, seen) => { console.log((c ? 'PASS  ' : 'FAIL  ') + m + (c || seen === undefined ? '' : ' - got ' + JSON.stringify(seen))); if (c) pass++; else fail++; };

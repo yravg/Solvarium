@@ -7,7 +7,7 @@ import * as K from '../logic/keys.js';
 import { getQuick } from '../logic/quick.js';
 import { navHistory } from '../quick/QuickAccess.jsx';
 import * as O from '../logic/appOps.js';
-import { navGo } from '../logic/viewNav.js';
+import { navGo } from '../logic/viewNav.ts';
 import { summary } from '../logic/viewSnap.js';
 import { sumDuration } from '../logic/selectionOps.js';
 import { injectCss } from './injectCss.js';
@@ -23,7 +23,7 @@ function detail(h) {
   const d = new Date(h.last || h.at), s = summary(h.snap);
   const bits = [two(d.getHours()) + ':' + two(d.getMinutes())];
   if (s) { if (s.view) bits.push(s.view + (s.zoom ? ' ' + s.zoom : '')); if (s.collapsed) bits.push(tr('ws.bk.sum_collapsed', { n: s.collapsed })); if (s.windows) bits.push(tr('ws.bk.sum_windows', { n: s.windows })); if (s.scrolled) bits.push(tr('ws.bk.sum_scrolled')); }
-  return bits.join(' · ');
+  return bits.join(' ï¿½ ');
 }
 
 export default function U06Window({ api }) {
@@ -68,7 +68,7 @@ export default function U06Window({ api }) {
             {hist.length === 0 ? <p className="note">{tr('ws.q.win_nohist')}</p> : (
               <table data-testid="u06-history"><tbody>
                 {hist.slice().reverse().slice(0, 12).map(h => (
-                  <tr key={h.i}><td><button type="button" className="btn sm" data-testid={'u06-hist-' + h.i} onClick={() => go(h.i)}>{h.label}</button></td><td className="note">{h.now ? tr('ws.q.hist_now') + ' · ' : ''}{detail(h)}</td></tr>
+                  <tr key={h.i}><td><button type="button" className="btn sm" data-testid={'u06-hist-' + h.i} onClick={() => go(h.i)}>{h.label}</button></td><td className="note">{h.now ? tr('ws.q.hist_now') + ' ï¿½ ' : ''}{detail(h)}</td></tr>
                 ))}
               </tbody></table>
             )}

@@ -5,7 +5,7 @@
 // { id }, or { listing: key } from a store listing's Discussion tab (the thread whose post names the listing).
 import React from 'react';
 import { driveLinksIn } from '../../community/drive.js';
-import { promptDialog } from '../../util/appDialog.js';
+import { promptDialog } from '../../util/appDialog.ts';
 import { useT, useCommunity, errText, Icon, Avatar, StatusChip, ModeBanner, ReactionBar, useCmLook, lookProps } from './CommunityKit.jsx';
 import { PACK_ICON, ck, THUMB_ICON, SAME_ICON, hueOf } from '../../community/channels.js';
 import { relAge, statusOf, canAnswer, threadOf, relatedOf, threadForListing, encodeState, sandboxResult } from '../../community/model.js';

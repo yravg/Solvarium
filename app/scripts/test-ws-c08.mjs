@@ -12,7 +12,7 @@ const mem = () => { const m = new Map(); return { getItem: k => (m.has(k) ? m.ge
 // ============================================================ F31 undo list and logbook
 console.log('F31 undo list and logbook');
 {
-  const H = await import('../src/workspace/logic/undoHistory.js');
+  const H = await import('../src/workspace/logic/undoHistory.ts');
   const h = H.createHistory(3);
   let live = 'S0'; const cap = () => live;
   const edit = (label, from) => { H.push(h, { label, snap: from }); };
@@ -34,7 +34,7 @@ console.log('F31 undo list and logbook');
   ok(H.moveTo(h, h.cursor, cap) === null && H.moveTo(h, 9, cap) === null, 'no-op and out-of-range moves return null');
 }
 {
-  const { changesBetween } = await import('../src/workspace/logic/undoHistory.js');
+  const { changesBetween } = await import('../src/workspace/logic/undoHistory.ts');
   const p0 = E.buildConstruction(), a4 = p0.activities.find(a => a.id === 'A4');
   const p1 = { ...p0, activities: p0.activities.map(a => (a.id === 'A4' ? { ...a, dur: a.dur + 2, name: 'Bulk excavation' } : a)) };
   eq(changesBetween(p0, p1).map(c => [c.obj, c.field, c.before, c.after]), [['A4', 'name', a4.name, 'Bulk excavation'], ['A4', 'duration', String(a4.dur), String(a4.dur + 2)]], 'logbook: object, field, before, after');
@@ -44,7 +44,7 @@ console.log('F31 undo list and logbook');
 }
 
 {
-  const { mixin } = await import('../src/state/mixin.js');
+  const { mixin } = await import('../src/state/mixin.ts');
   const { workspaceActions } = await import('../src/state/workspace.js');
   const { historyActions } = await import('../src/state/history.js');
   const { scheduleActions } = await import('../src/state/schedule.js');

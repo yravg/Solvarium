@@ -1,6 +1,6 @@
 // Store lookups of the open project for the forensic and risk analyses (CODE-09): pure, no React. Moved verbatim from
 // views/analysis/forensics/useRevisions.js (which re-exports them) so domain code and the chat agent reach them without the view tree.
-import { appStore } from '../../projects/appStore.js';
+import { appStore } from '../../projects/appStore.ts';
 import { tiaStore } from './tia.js';
 
 // TIA events (with delay party tags) and analyses of the open project: records of the open store version

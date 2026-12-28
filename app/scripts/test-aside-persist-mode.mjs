@@ -4,7 +4,7 @@ import { recordFor } from '../src/projects/remoteStorage.js';
 import { normalizeRibbon, readRibbon, setRibbon } from '../src/workspace/logic/ribbonPref.js';
 import { migrateV3Frame } from '../src/workspace/logic/v3frame.js';
 import { createPanels } from '../src/workspace/logic/panels.js';
-import { encodeView, decodeView } from '../src/workspace/logic/viewState.js';
+import { encodeView, decodeView } from '../src/workspace/logic/viewState.ts';
 import {
   LAYOUT_PREFS_VERSION,
   snapshotLayoutPrefs,

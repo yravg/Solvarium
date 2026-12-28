@@ -2,7 +2,7 @@
 // Default is 'old'; preference persists per user in localStorage['solv.uiMode.v1'].
 import React from 'react';
 import { tr, useLocale } from '../../i18n/index.js';
-import { setUiMode } from '../logic/uiMode.js';
+import { setUiMode } from '../logic/uiMode.ts';
 import { useUiMode } from './useUiMode.js';
 import './ui-mode.css';
 

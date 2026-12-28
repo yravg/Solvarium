@@ -20,6 +20,9 @@ import { DockFilters, DockDisplay } from './DockFilters.jsx';
 import { CURVE_NAMES, setCurve } from '../logic/curves.js';
 import { propsOf, applyProps, activityState } from '../logic/activityProps.js';
 import { userFieldRows, setUserValue } from '../logic/userFields.js';
+import FloatPathsPanel from '../../views/analysis/FloatPathsPanel.tsx';
+import TaskSplitSection from '../../views/gantt/TaskSplitSection.tsx';
+import { SPLIT_UI_LABELS } from '../../views/gantt/taskSplit.ts';
 
 // One editable field: commits on blur / Enter, Esc puts the old value back; a refused value shows its reason and changes nothing.
 function Edit({ app, id, field, value, label, type = 'text', suffix, testid, options, hint, over }) {
@@ -196,6 +199,15 @@ function Props({ app, id }) {
       {a.wbs ? <div className="ws-ins-f" data-testid="insp-wbs"><span className="k">{tr('ws.insp.wbs')}</span><span className="v ro">{a.wbs}</span></div> : null}
       <div className="ws-ins-h">{tr('ws.dk.vbp_title')}</div>
       <div data-testid="u04-vbp-card" data-feature="SDV19"><QuickVbpBody app={app} id={id} /></div>
+      <div className="ws-ins-h">{SPLIT_UI_LABELS.splitSectionTitle}</div>
+      <TaskSplitSection
+        project={p}
+        activityId={id}
+        schedStart={app.displayData && app.displayData().S ? app.displayData().S[id] : 0}
+        schedFinish={app.displayData && app.displayData().F ? app.displayData().F[id] : undefined}
+        readOnly={api.role() === 'viewer'}
+        onCommitProject={(nextProj, label) => api.commit(nextProj, label)}
+      />
       <div className="ws-ins-h">{tr('ws.insp.resources')}</div>
       <Res app={app} id={id} />
       <div className="ws-ins-h">{tr('ws.insp.links')}</div>
@@ -260,6 +272,13 @@ function Why({ app, id }) {
       <div className="ws-ins-h">{tr('ws.insp.resource_wait')}</div>
       {r && r.blockers && r.blockers.length ? <button type="button" className="row" onClick={() => api.select([r.blockers[0].id])}>{tr('ws.insp.waited', { by: r.blockers.map(b => b.id).slice(0, 3).join(', '), res: r.name || r.resource, d: m.placedLaterWd || '?' })}</button> : <div className="ws-ins-note">{tr('ws.insp.no_wait')}</div>}
       <div className="ws-ins-note">{tr('ws.insp.why_plan', { plan: m.planLabel })}{app.whyOpen ? <button type="button" className="btn sm ghost" data-testid="insp-why-full" onClick={() => app.whyOpen(id, 'start')}>{tr('ws.insp.why_full')}</button> : null}</div>
+      <FloatPathsPanel
+        project={app.project}
+        cpm={app.leveled && app.leveled.ok ? app.leveled : app.baseline}
+        compact
+        onHighlightPath={(ids) => { if (ids.length) api.select(ids); }}
+        onSelectActivity={(aid) => api.select([aid])}
+      />
     </div>
   );
 }
@@ -510,6 +529,20 @@ function NewUiInspectorProps({ app, id }) {
         </div>
       </div>
 
+      <div className="cs-insp-sec" data-testid="insp-card-split">
+        <div className="cs-insp-sec-hd"><span>{SPLIT_UI_LABELS.splitSectionTitle}</span></div>
+        <div className="cs-insp-sec-body">
+          <TaskSplitSection
+            project={p}
+            activityId={id}
+            schedStart={app.displayData && app.displayData().S ? app.displayData().S[id] : 0}
+            schedFinish={app.displayData && app.displayData().F ? app.displayData().F[id] : undefined}
+            readOnly={api.role() === 'viewer'}
+            onCommitProject={(nextProj, label) => api.commit(nextProj, label)}
+          />
+        </div>
+      </div>
+
       <div className="cs-insp-sec" data-testid="insp-sec-advanced" data-feature="CSP11">
         <button
           type="button"
@@ -552,6 +585,20 @@ export default function InspectorBody({ app, v, tab, shownId, detail, primary = 
   if (docked && tab === 'display') return <DockDisplay app={app} />;
   if (tab === 'agent') return v ? (docked ? <DockAgent v={v} app={app} act={selAct(app, shownId)} sampleId={(app.project.activities[13] || {}).id} /> : <AgentTab v={v} compact act={selAct(app, shownId)} />) : null;
   const ids = selectedIds(app), id = shownId || ids[0] || null;
+  if (docked && tab === 'why' && ((ids.length > 1 && !shownId) || !id || !app.project.activities.some(x => x.id === id))) {
+    return (
+      <>
+        <FloatPathsPanel
+          project={app.project}
+          cpm={app.leveled && app.leveled.ok ? app.leveled : app.baseline}
+          compact
+          onHighlightPath={(hids) => { if (hids.length) app.wsApi().select(hids); }}
+          onSelectActivity={(aid) => app.wsApi().select([aid])}
+        />
+        <DockEmpty app={app} tab={tab} ids={shownId ? [] : ids} />
+      </>
+    );
+  }
   if (docked && ((ids.length > 1 && !shownId) || !id || !app.project.activities.some(x => x.id === id))) return <DockEmpty app={app} tab={tab} ids={shownId ? [] : ids} />;
   if (ids.length > 1 && !shownId) return <div className="ws-ins-multi" data-testid="insp-multi"><b>{tr('ws.insp.many', { n: ids.length })}</b>{ids.slice(0, 40).map(x => { const a = app.project.activities.find(y => y.id === x); return <button type="button" className="row" key={x} onClick={() => app.wsApi().select([x])}><b className="aid">{x}</b> {a ? a.name : ''}</button>; })}</div>;
   if (!id || !app.project || !app.project.activities.some(a => a.id === id)) return <Empty app={app} />;

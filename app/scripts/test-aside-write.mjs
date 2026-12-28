@@ -3,7 +3,7 @@
 import * as Engine from '../src/engine/engine.js';
 import { createStore } from '../src/projects/store.js';
 import { projectActions } from '../src/state/projects.js';
-import { useAppStore, appStore } from '../src/projects/appStore.js';
+import { useAppStore, appStore } from '../src/projects/appStore.ts';
 import { loadRevisions, defaultPair, cache } from '../src/analysis/forensics/revisions.js';
 import { records } from '../src/analysis/timecost/model.js';
 import { saveStatusLine as statusLine } from '../src/workspace/logic/saveStatus.js';

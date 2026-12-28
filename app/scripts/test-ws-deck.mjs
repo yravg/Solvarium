@@ -8,7 +8,7 @@ import {
   wsDeckToggleProps,
   deckApplies,
   modelChipNarrow,
-} from '../src/workspace/logic/wsDeck.js';
+} from '../src/workspace/logic/wsDeck.ts';
 import deck from '../src/i18n/ws/deck.json' with { type: 'json' };
 
 function memStorage() {

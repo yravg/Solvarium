@@ -219,7 +219,7 @@ export function lobScene(model, { width = 960, height = 560, scrub = null, title
   return { kind: 'lob', width, height, plot, rects, lines, texts, marks, legend, X, Y };
 }
 
-import { escapeHtml as esc } from '../../util/html.js'; // QA-08: the shared escaper
+import { escapeHtml as esc } from '../../util/html.ts'; // QA-08: the shared escaper
 /** the SVG text of a chart scene (export) */
 export function lobSvg(scene) {
   const o = ['<svg xmlns="http://www.w3.org/2000/svg" width="' + scene.width + '" height="' + scene.height + '" viewBox="0 0 ' + scene.width + ' ' + scene.height + '" font-family="\'IBM Plex Mono\', monospace">', '<rect width="' + scene.width + '" height="' + scene.height + '" fill="#FFFFFF"/>'];

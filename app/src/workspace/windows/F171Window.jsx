@@ -9,7 +9,7 @@
 // the Coming add-ins with Follow (never a dead Install), the Build group (Dev Tools, Build with AI, Company rules) and the installed meter.
 import React from 'react';
 import { getLocale, addStrings, tr } from '../../i18n/index.js';
-import { confirmDialog } from '../../util/appDialog.js';
+import { confirmDialog } from '../../util/appDialog.ts';
 import strings from '../../i18n/ws/plgstore.json' with { type: 'json' };
 import researchStrings from '../../i18n/ws/research.json' with { type: 'json' };
 import modStrings from '../../i18n/ws/mods.json' with { type: 'json' };

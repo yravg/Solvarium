@@ -2,9 +2,9 @@
 // it (or, for a step that was undone, redoes up to it); "Open Undo table" opens the full list and logbook (F31). The timeline is state/history.js.
 import React from 'react';
 import { tr } from '../i18n/index.js';
-import { askFirst, spiderOpt } from '../util/userPrefs.js';
+import { askFirst, spiderOpt } from '../util/userPrefs.ts';
 import { G } from '../workspace/shell/glyphs.jsx';
-import { menuRows } from '../workspace/logic/undoHistory.js';
+import { menuRows } from '../workspace/logic/undoHistory.ts';
 
 const hhmm = (ms) => { const d = new Date(ms); return String(d.getHours()).padStart(2, '0') + ':' + String(d.getMinutes()).padStart(2, '0'); };
 

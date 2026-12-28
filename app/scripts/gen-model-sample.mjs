@@ -3,7 +3,7 @@
 import { writeFileSync, mkdirSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { modelIfc, recipesCsv, boqCsv, elements } from '../src/projects/modelSample.js';
-import { MODEL_SAMPLES as MODEL_FILES } from '../src/projects/demoFiles.js';
+import { MODEL_SAMPLES as MODEL_FILES } from '../src/projects/demoFiles.ts';
 
 export const DIR = fileURLToPath(new URL('../public/uploads/demo-files/model/', import.meta.url));
 

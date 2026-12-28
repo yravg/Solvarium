@@ -10,7 +10,7 @@ import { effectiveReview, applyReview } from '../logic/critThreshold.js';
 import { Seg, Field, NumInput, Badge, Section, WinFrame, thStyle, tdStyle, C, mono, useAppRev, startDateOf, isViewer } from './c03ui.jsx';
 import LevellingSummaryCard from './LevellingSummaryCard.jsx';
 import GlossaryHint from '../../help/GlossaryHint.jsx';
-import { formatDurationDays } from '../../util/durationFormat.js';
+import { formatDurationDays } from '../../util/durationFormat.ts';
 import { glossaryTermForColumn } from '../../help/plannerGlossaryCore.js';
 import css from './f06.css?inline';
 import { injectCss } from './injectCss.js';

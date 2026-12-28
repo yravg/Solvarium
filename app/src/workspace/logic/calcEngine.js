@@ -1,4 +1,4 @@
-// Audit v2 D1: the calculation options of the day-grid CPM. Pure; small enough for the main chunk (state/schedule.js, state/commit.js).
+// Audit v2 D1: the calculation options of the day-grid CPM. Pure; small enough for the main chunk (state/schedule.js, state/commit.ts).
 //
 // State key (saved with every version, P6's own vocabulary from io/schedOptions.js readSchedOptions):
 //   project.ext.F19.p6.progress      'Retained logic' (default) | 'Progress override' | 'Actual dates'

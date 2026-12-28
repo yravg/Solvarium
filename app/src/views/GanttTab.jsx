@@ -4,7 +4,7 @@ import React from 'react';
 import { createPortal } from 'react-dom';
 import LazyBoundary from './LazyBoundary.jsx';
 const WhyPanel = React.lazy(() => import('./WhyPanel.jsx')); // F53: loads when a date is first explained
-import sx from '../util/sx.js';
+import sx from '../util/sx.ts';
 import { bus } from '../workspace/logic/viewBus.js';
 import TimelineView from './TimelineView.jsx';
 // T-08-11: the criticality colour mode (GanttCrit.jsx pulls the Risk screens) loads the first time it is switched on

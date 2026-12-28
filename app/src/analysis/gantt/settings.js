@@ -1,6 +1,6 @@
 // Every Gantt display setting a layout saves (F47-F53). One table so a layout reproduces the view exactly.
 // Defaults follow the owner decisions of 2026-09-30: Spider link arrows, physical % progress fill.
-import { userDefaults } from '../../util/userPrefs.js';
+import { userDefaults } from '../../util/userPrefs.ts';
 import { normalizeDescription } from '../../dashboard/describe.js';
 export const LINK_STYLES = ['spider', 'p6'];
 export const P6_SKINS = ['classic', 'modern'];

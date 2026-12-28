@@ -7,7 +7,7 @@ import { readFileSync } from 'node:fs';
 import '../src/i18n/ws/register.js';
 import * as E from '../src/engine/engine.js';
 import * as AC from '../src/workspace/logic/access.js';
-import * as H from '../src/workspace/logic/undoHistory.js';
+import * as H from '../src/workspace/logic/undoHistory.ts';
 import { airlOptimize, sequenceAnnealer } from '../src/workspace/logic/skillEngines.js';
 import { leverAnnealer } from '../src/workspace/logic/optRun.js';
 import { ROUTES } from '../src/workspace/logic/hostedApi.js';
@@ -160,7 +160,7 @@ console.log('COL-002 roles viewer, editor, approver; scope project, package (WBS
 // ---------------------------------------------------------------- COL-003
 console.log('COL-003 change history: user, time, source, undo');
 {
-  const { mixin } = await import('../src/state/mixin.js');
+  const { mixin } = await import('../src/state/mixin.ts');
   const { workspaceActions } = await import('../src/state/workspace.js');
   const { historyActions } = await import('../src/state/history.js');
   const { scheduleActions } = await import('../src/state/schedule.js');
@@ -186,7 +186,7 @@ console.log('COL-003 change history: user, time, source, undo');
   eq(rows.map(r => r.kind), ['edit', 'alert', 'import', 'accept', 'edit'], 'every step carries its source: user edit, agent (Accept), import, alert');
   ok(rows.every(r => r.user === 'ana@example.com' && r.at > 0), 'and the user and the time');
   // eb4affcf (CODE-03) moved the Accept snapshot into the one commit path: agentChat passes undo 'Accept' to commitEdit, which calls app.snapUndo(opts.undo)
-  ok(H.KINDS.includes('alert') && /app\.snapUndo\(t\('ws\.alr\.open'\), 'alert'\)/.test(src('workspace/windows/F76Window.jsx')) && /commitEdit\(this, 'Accept', [^\n]*undo: auto \? 'Auto-apply' : 'Accept'/.test((src('state/agentChat.js') + src('state/agentChatTurns.js'))) && src('state/commit.js').includes('app.snapUndo(opts.undo || label)'), 'the alert window and the agent Accept record those sources');
+  ok(H.KINDS.includes('alert') && /app\.snapUndo\(t\('ws\.alr\.open'\), 'alert'\)/.test(src('workspace/windows/F76Window.jsx')) && /commitEdit\(this, 'Accept', [^\n]*undo: auto \? 'Auto-apply' : 'Accept'/.test((src('state/agentChat.js') + src('state/agentChatTurns.js'))) && src('state/commit.ts').includes('app.snapUndo(opts.undo || label)'), 'the alert window and the agent Accept record those sources');
   const audit = createAuditLog().list('RIV').filter(r => r.action === 'edit');
   ok(audit.length >= 4 && audit.every(r => r.user === 'ana@example.com' && r.at), 'each step is a row of the append-only audit log with user and time');
   ok(app.histLogbook().some(r => r.obj === 'A4' && r.field === 'duration' && r.before === String(d4) && r.after === String(d4 + 2)), 'the logbook lists the field change (before, after)');

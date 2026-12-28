@@ -10,7 +10,7 @@ import { createHost } from '../../plugins/host.js';
 import { guardHost } from '../../plugins/guard.js';
 import { createBridge, withDownloadConsent, channelToken } from '../../plugins/bridge.js';
 import { getLocale } from '../../i18n/index.js';
-import { confirmDialog } from '../../util/appDialog.js';
+import { confirmDialog } from '../../util/appDialog.ts';
 
 const THEME_TOKENS = ['--ink', '--panel', '--card', '--line', '--accent', '--on-accent', '--text', '--muted', '--ok', '--warn', '--bad', '--font-sans', '--font-mono'];
 // shortcut: a file:// page (the single-file build) has no frame page and no CSP, so it keeps srcdoc (wrapDoc: the same wrapper inline); a static host without x-frame.html shows a blank frame

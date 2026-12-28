@@ -18,7 +18,7 @@ import { PRESETS } from './presets.js';
 import { canOpen } from '../registry.js';
 import { lockOf } from './editions.js';
 import { getDocTabs, compareTarget, openBeside } from './docTabs.js';
-import { compareTargetForProject } from './compareVersion.js';
+import { compareTargetForProject } from './compareVersion.ts';
 import { applyBuiltin } from './presetOps.js';
 import { withAliases } from './paletteAliases.js';
 import { NA_TEXT, PLAT, ROW_REASON, kid } from './rowTexts.js';

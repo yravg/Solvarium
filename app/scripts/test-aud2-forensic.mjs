@@ -4,7 +4,7 @@
 import * as E from '../src/engine/engine.js';
 import { outOfSequence, oosSummary } from '../src/analysis/forensics/oos.js';
 import { asPlannedAsBuilt, asBuiltMd } from '../src/analysis/forensics/asBuilt.js';
-import { solveFrom } from '../src/state/commit.js';
+import { solveFrom } from '../src/state/commit.ts';
 import { calcPanelRows, latestActual, readCalcOptions, commitCalcOption } from '../src/analysis/forensics/calcPanel.js';
 import * as TIA from '../src/analysis/forensics/tia.js';
 

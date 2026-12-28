@@ -20,7 +20,7 @@ import { PLACEMENTS } from '../../plugins/manifest.js';
 import { PROVIDER_PRESETS, providerFor, providerReady, isDecisionProvider } from '../../agent/models.js';
 import { Btn, Callout, Chip, Row, Lab, Tabs, Sec, download } from './c11kit.jsx';
 import ExtFrame from './ExtFrame.jsx';
-import { confirmDialog } from '../../util/appDialog.js';
+import { confirmDialog } from '../../util/appDialog.ts';
 import { orgStore } from '../../plugins/orgStore.js';
 
 const PANES = ['preview', 'console', 'bridge', 'try', 'kit', 'ai', 'placements', 'history', 'version'];

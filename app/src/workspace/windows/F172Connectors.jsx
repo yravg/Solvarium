@@ -7,7 +7,7 @@ import { connectors } from '../../plugins/storePublic.js';
 import { orgStore } from '../../plugins/orgStore.js';
 import { getRole } from '../../projects/role.js';
 import { tr } from '../../i18n/index.js';
-import { confirmDialog } from '../../util/appDialog.js';
+import { confirmDialog } from '../../util/appDialog.ts';
 
 const BLANK = { name: '', baseUrl: '', header: 'authorization', secret: '' };
 const err = (r) => (r.body && r.body.error) || (r.status === 0 ? 'offline' : String(r.status));

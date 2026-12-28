@@ -6,7 +6,7 @@ import { fileURLToPath } from 'node:url';
 import { chromium } from 'playwright';
 import * as E from '../src/engine/engine.js';
 import { serializeProject } from '../src/projects/store.js';
-import { PAYLOAD_SCHEMA } from '../src/projects/schema.js';
+import { PAYLOAD_SCHEMA } from '../src/projects/schema.ts';
 
 const here = path.dirname(fileURLToPath(import.meta.url));
 const DIST = path.resolve(here, '../dist');

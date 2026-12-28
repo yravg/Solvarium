@@ -1,7 +1,7 @@
 // One-shot layout so an existing browser opens the four-panel frame (labelled ribbon, navigator, activity details, properties + agent).
 // A later close or ribbon choice sticks, because the flag is written once.
 import { normalizeRibbon } from './ribbonPref.js';
-import { readSolvKey } from '../../util/storageMigrate.js';
+import { readSolvKey } from '../../util/storageMigrate.ts';
 const FRAME = 'airl.ws.frame';
 const RIBBON = 'solv.ribbon';
 const OLD_RIBBON = 'schedmate.ribbon';

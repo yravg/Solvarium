@@ -9,7 +9,7 @@ import { tr, addStrings, useLocale } from '../../i18n/index.js';
 import strings from '../../i18n/ws/alice.json' with { type: 'json' };
 import { Sec, Btn, Chip, Check, Tabs, useAppRev } from './c04kit.jsx';
 import { readSchedule } from '../../io/readSchedule.js';
-import { sampleEvent } from '../../projects/demoFiles.js';
+import { sampleEvent } from '../../projects/demoFiles.ts';
 import SampleChoice from './SampleChoice.jsx';
 import { parseRecipeMatrix, recipeWorkbook, csvRows, exportRecipeMatrix, slug } from '../../analysis/alice/recipeMatrix.js';
 import { amountProblems } from '../../analysis/alice/formula.js';

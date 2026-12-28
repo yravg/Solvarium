@@ -2,9 +2,9 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { resolve, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { formatDurationDays, formatDurationProse, DURATION_COL_HEADER } from '../src/util/durationFormat.js';
-import { migrateSchedmateStorage, pruneLocalBackupBudget, BACKUP_BUDGET_BYTES } from '../src/util/storageMigrate.js';
-import { resolveBootTarget } from '../src/workspace/logic/tabIsolation.js';
+import { formatDurationDays, formatDurationProse, DURATION_COL_HEADER } from '../src/util/durationFormat.ts';
+import { migrateSchedmateStorage, pruneLocalBackupBudget, BACKUP_BUDGET_BYTES } from '../src/util/storageMigrate.ts';
+import { resolveBootTarget } from '../src/workspace/logic/tabIsolation.ts';
 
 const here = dirname(fileURLToPath(import.meta.url));
 const root = resolve(here, '..', '..');

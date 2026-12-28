@@ -1,5 +1,5 @@
 // Skedy's first look, the light half: the ONE on / off setting every toggle reads and writes (Home menu bar, Assist header, the dock), and the
-// open-schedule check App.componentDidUpdate calls (state/didUpdate.js). Kept apart from agent/firstLook.js so the shell never loads the agent for it:
+// open-schedule check App.componentDidUpdate calls (state/didUpdate.ts). Kept apart from agent/firstLook.js so the shell never loads the agent for it:
 // the heavy half is imported only when a schedule opens with the setting on.
 //
 //   readFirstLookOn(storage)          -> bool   true when nothing is stored, the value is unreadable or the store is blocked (default ON)

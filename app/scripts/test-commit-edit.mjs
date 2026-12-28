@@ -1,9 +1,9 @@
-// CODE-03: one commit path. state/commit.js commitEdit(app, label, project, opts) is the sequence every schedule editor runs
+// CODE-03: one commit path. state/commit.ts commitEdit(app, label, project, opts) is the sequence every schedule editor runs
 // (solve, undo snapshot, toast, Spider source follows, plan written, caches cleared, view reset, parity stale, re-level, updates feed).
 // The five editors (Data Apply, workspace wsCommit, AI logic Save, agent Accept, scenario restore) call it; their own steps ride in opts.
 import { readFileSync } from 'node:fs';
 import * as E from '../src/engine/engine.js';
-import { commitEdit, CLEARED_ON_EDIT } from '../src/state/commit.js';
+import { commitEdit, CLEARED_ON_EDIT } from '../src/state/commit.ts';
 
 let fails = 0, n = 0;
 const ok = (c, m) => { n++; if (!c) fails++; console.log((c ? '  ok   ' : '  FAIL ') + m); };
@@ -73,7 +73,7 @@ console.log('commitEdit: a schedule that cannot be solved changes nothing');
 console.log('the five editors call it; none keeps its own copy of the reset');
 {
   const body = (file, name) => { const t = src(file), i = t.indexOf('  ' + name + '('); if (i < 0) return ''; const j = t.indexOf('\n  },', i); return t.slice(i, j); };
-  const paths = [['state/dataTab.js', 'applyDraft'], ['state/workspace.js', 'wsCommit'], ['state/workspace.js', 'wsCommitBig'], ['state/logicRepair.js', 'logicSave'], ['state/agentChatTurns.js', 'agentDecide'], ['state/scenarios.js', 'restoreScenario']];
+  const paths = [['state/dataTab.js', 'applyDraft'], ['state/workspace.js', 'wsCommit'], ['state/workspace.js', 'wsCommitBig'], ['state/logicRepair.ts', 'logicSave'], ['state/agentChatTurns.js', 'agentDecide'], ['state/scenarios.js', 'restoreScenario']];
   for (const [f, fn] of paths) {
     const b = body(f, fn);
     ok(b && /\bcommitEdit\(this, /.test(b), f + ' ' + fn + ' calls commitEdit');

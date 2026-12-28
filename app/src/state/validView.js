@@ -1,5 +1,5 @@
 // Validation tab values: self-tests, benchmarks, audit, method notes, integrity guards and the metric-set health rows, computed for renderVals. Mixed into App (T-08-01).
-import { S } from './shared.js';
+import { S } from './shared.ts';
 import { tr } from '../i18n/index.js';
 import { pointResults } from '../plugins/engineList.js';
 import { buildHealthReportMd, dcmaCounts, dcmaHealthScore, healthItemsCsv, schemeLabel } from '../agent/dcma.js';

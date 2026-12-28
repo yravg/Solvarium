@@ -5,7 +5,7 @@ import { parityFor } from './parity/api.js';
 import { spiderParityState } from './parity/spiderParity.js';
 import { DEMO_INPUTS, inputsFor } from './reports/demoInputs.js';
 import { loadDemoInputs } from './reports/demoStore.js';
-import { loadSourceXer } from '../projects/sourceXer.js';
+import { loadSourceXer } from '../projects/sourceXer.ts';
 
 // T-22-10 / T-22-03: the demo inputs every analysis screen reads (ctx.demoInputs).
 // Demo: the rows stored on the open version in the Projects store, else the seeded generator.

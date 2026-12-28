@@ -14,7 +14,7 @@ import * as RM from '../src/workspace/logic/resModel.js';
 import * as PR from '../src/workspace/logic/periods.js';
 import * as TE from '../src/workspace/logic/tableEngine.js';
 import * as CB from '../src/workspace/logic/calendarBook.js';
-import * as UH from '../src/workspace/logic/undoHistory.js';
+import * as UH from '../src/workspace/logic/undoHistory.ts';
 import * as SP from '../src/io/spider.js';
 import { spiderModelExt } from '../src/io/spiderModel.js';
 import { build, act } from './spider-synth.mjs';

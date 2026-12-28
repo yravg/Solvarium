@@ -1,6 +1,6 @@
 // Gantt tab values: the P6-style activity table, timeline geometry, links, bands and filters, computed for renderVals. Mixed into App (T-08-01).
 // Spider parity (F47-F53): every display option comes from st.gantt through analysis/gantt/settings.js, so a saved layout reproduces the view.
-import { S } from './shared.js';
+import { S } from './shared.ts';
 import { dayMonth, monthShort } from '../i18n/format.js';
 import { exportTimelinePng } from '../views/TimelineView.jsx';
 import { getLocale, tr } from '../i18n/index.js';
@@ -42,7 +42,7 @@ import { ganttMaterials, materialsReadable } from '../workspace/logic/materials.
 import { lockOf } from '../workspace/logic/editions.js';
 import { makeCtx as matCtx } from '../workspace/logic/ctx.js';
 import { signalsOf, typeColor, ganttLine, lineCss, typeOf } from '../workspace/logic/signals.js';
-import { userPref, critKind, critCss, evaColor } from '../util/userPrefs.js';
+import { userPref, critKind, critCss, evaColor } from '../util/userPrefs.ts';
 import { GANTT_THEME_PRESETS, ganttThemeOf, SCHEDULING_LAYOUT_PRESETS, schedulingLayoutOf, p6ThemeContext, phaseTextOf, isHammock, linkFilter, asgRows, statusLine, dcmaCounts, evaPane, acwpPanel, scenarioTrendPanel, probTrendPanel, mcTrendPanel, materialPanel, userFieldPanel, cashFlowPanel } from '../workspace/logic/ganttPanes.js';
 import { computeTable } from '../workspace/logic/userFields.js';
 import { SPIDER_COLS, ASG_COL_DEFS, CHOOSABLE_COLS, LEVEL_ONLY_COLS, spiderCell, fmtFloatValue, sortCodes } from '../analysis/gantt/spiderCols.js';

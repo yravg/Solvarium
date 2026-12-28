@@ -38,7 +38,7 @@ import LearnLessonHost from './learn/LearnLessonHost.jsx';
 import { openHelp } from './help/open.js';
 import ImportPanel from './views/ImportPanel.jsx';
 import LogicRepair from './views/LogicRepair.jsx';
-import logicActions from './state/logicRepair.js';
+import logicActions from './state/logicRepair.ts';
 import SheetPick from './views/SheetPick.jsx';
 import SprjLogin from './views/SprjLogin.jsx';
 import ImportPreview from './views/ImportPreview.jsx';
@@ -60,8 +60,8 @@ import { fmtDate as fmtMoment } from './analysis/parity/units.js';
 import { baseOf as tcBaseOf, useRecordStore, activeCrash, shiftDay, idxDate as tcDate, k as tcK } from './analysis/timecost/model.js';
 import { createStore } from './projects/store.js';
 import { startMode, resumeChoice } from './workspace/logic/startOpen.js';
-import { decodeView } from './workspace/logic/viewState.js';
-import { resolveBootTarget, getTabIsolationStore } from './workspace/logic/tabIsolation.js';
+import { decodeView } from './workspace/logic/viewState.ts';
+import { resolveBootTarget, getTabIsolationStore } from './workspace/logic/tabIsolation.ts';
 import { STORAGE_KEYS } from './ids.js';
 import { tr, onLocale } from './i18n/index.js';
 import { parseNum, fmtDay } from './i18n/format.js';
@@ -73,9 +73,9 @@ import { projectBac, moneyFull, spiderKpiUnits, calcHelp } from './util/projFmt.
 import { spiderContractValue } from './analysis/gantt/spiderPanes.js';
 import { normalizeSettings } from './analysis/gantt/settings.js';
 import { demoEntry, openDemoProject } from './projects/demo.js';
-import { S, TW_DEFAULTS, readUpdates, contractError, DS_LABEL } from './state/shared.js';
-import * as updateEffects from './state/didUpdate.js'; // not a mixin group: the named effects of componentDidUpdate
-import { mixin } from './state/mixin.js';
+import { S, TW_DEFAULTS, readUpdates, contractError, DS_LABEL } from './state/shared.ts';
+import * as updateEffects from './state/didUpdate.ts'; // not a mixin group: the named effects of componentDidUpdate
+import { mixin } from './state/mixin.ts';
 import { validViewActions } from './state/validView.js';
 import { ganttViewActions } from './state/ganttView.js';
 import { ganttLayoutActions } from './state/ganttLayouts.js';
@@ -104,13 +104,14 @@ import { StatusBar } from './workspace/ShellChrome.jsx';
 import ShellBar from './workspace/shell/ShellBar.jsx';
 import WorkflowBar from './workspace/shell/WorkflowBar.jsx';
 import { ganttEditActions } from './state/ganttEdit.js';
-import { ganttMotionActions } from './state/ganttMotion.js';
+import { ganttMotionActions } from './state/ganttMotion.ts';
 import { reportFailure, bestEffort } from './util/safe.js';
-import { signalsActions } from './state/signalsView.js';
+import { signalsActions } from './state/signalsView.ts';
 import { whyActions } from './state/whyView.js';
 import QuickAccess from './workspace/quick/QuickAccess.jsx';
-import { p6DatesActions } from './state/p6Dates.js';
-import { scriptHookActions } from './state/scriptHookActions.js'; // wave D (help-wave-D)
+import GanttSplitOverlay from './views/gantt/GanttSplitOverlay.tsx';
+import { p6DatesActions } from './state/p6Dates.ts';
+import { scriptHookActions } from './state/scriptHookActions.ts'; // wave D (help-wave-D)
 import { setContextSource } from './chat/runs.js';
 import { chatContext } from './chat/digest.js';
 
@@ -245,7 +246,7 @@ export default class App extends React.Component {
     if (this.modelStore && this.modelStore.usage) this.modelStore.usage().then(aiUsage => this.setState(s => ({ agent: { ...s.agent, aiUsage } }))).catch(bestEffort('AI usage counter: no API in this build'));
   }
   componentDidUpdate(prevProps, prevState) {
-    updateEffects.runDidUpdate(this, prevState); // the named effects of an update, in order (state/didUpdate.js, CODE-20)
+    updateEffects.runDidUpdate(this, prevState); // the named effects of an update, in order (state/didUpdate.ts, CODE-20)
   }
   // A preset is a task: it starts its own chat so the history title carries the preset name.
   startPreset(pr, extra) {
@@ -732,7 +733,7 @@ export default class App extends React.Component {
           {v.teamVisible ? <TeamTab v={v} /> : null}
           {v.howVisible ? <HowTab v={v} /> : null}
           {v.ganttVisible ? (() => { const pn = this.panesNow(); return (
-            <div style={{ display: 'flex', height: '100%', minHeight: 0 }}>{pn.left ? <div style={{ flex: '1 1 68%', minWidth: 0, overflow: 'hidden', position: 'relative' }}><button type="button" className="pane-x" data-testid="pane-close-left" title="Close grid + Gantt" aria-label="Close grid + Gantt" onClick={() => this.panesSet('left', false)}>×</button><GanttTab v={v} ctx={this.analysisCtx(v)} app={this} /></div> : <button type="button" className="rail-stub" data-testid="pane-open-left" title="Open grid + Gantt" onClick={() => this.panesSet('left', true)} style={{ width: 28, flex: 'none' }}><span>›</span><span className="rail-stub-lbl">GANTT</span></button>}</div>); })() : null}
+            <div style={{ display: 'flex', height: '100%', minHeight: 0 }}><GanttSplitOverlay activities={this.project && this.project.activities} rev={this.state.editRev} />{pn.left ? <div style={{ flex: '1 1 68%', minWidth: 0, overflow: 'hidden', position: 'relative' }}><button type="button" className="pane-x" data-testid="pane-close-left" title="Close grid + Gantt" aria-label="Close grid + Gantt" onClick={() => this.panesSet('left', false)}>×</button><GanttTab v={v} ctx={this.analysisCtx(v)} app={this} /></div> : <button type="button" className="rail-stub" data-testid="pane-open-left" title="Open grid + Gantt" onClick={() => this.panesSet('left', true)} style={{ width: 28, flex: 'none' }}><span>›</span><span className="rail-stub-lbl">GANTT</span></button>}</div>); })() : null}
           {v.dragVisible ? <DragLabTab v={v} /> : null}
           {v.dataVisible ? <DataTab v={v} ctx={this.analysisCtx(v)} app={this} /> : null}
           {v.validVisible ? <ValidationTab v={v} ctx={this.analysisCtx(v)} /> : null}

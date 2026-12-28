@@ -4,7 +4,7 @@ import { solveCPM } from '../../engine/engine.js';
 import { DEMO, demoInputs, isoToUtc, isRoadDemo, roadDemoInputs } from './demo.js';
 import { loadInputs, saveInputs, emptyInputs, priceProject, ldReferenced, ldExposure } from './costs.js';
 import { createStore } from '../../projects/store.js';
-import { appStoreSet, useAppStore } from '../../projects/appStore.js';
+import { appStoreSet, useAppStore } from '../../projects/appStore.ts';
 import { contractSelector, ldDate, calOf, withNoticeDefault } from '../forensics/eot.js';
 import { optionsFor, cutsAtStep } from './crash.js';
 import { xerToProject } from '../../io/xer.js';

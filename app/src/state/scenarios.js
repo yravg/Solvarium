@@ -1,17 +1,17 @@
 // Updates feed, scenarios and change baseline persistence (per project + version), and schedule health from the active metric set. Mixed into App (T-08-01).
 import * as Agent from '../agent/agent.js';
 import { cpmWithCalc } from '../workspace/logic/calcEngine.js';
-import { DS_LABEL, lsRead } from './shared.js';
+import { DS_LABEL, lsRead } from './shared.ts';
 import { activeScheme } from '../analysis/quality/schemeStore.js';
 import { dcmaSummary, runHealth, schemeLabel } from '../agent/dcma.js';
 import { loopBlock } from '../analysis/quality/integrity.js';
 import { logAudit } from '../projects/auditLog.js';
-import { scenarioLimit } from '../util/userPrefs.js';
+import { scenarioLimit } from '../util/userPrefs.ts';
 import { keepList, persistList } from '../workspace/logic/scenarioStore.js';
 import { scenarioMeta } from '../workspace/logic/scenarioOps.js';
 import { stripCarry, pickCarry } from '../workspace/logic/carry.js';
 import { finishDayOf } from '../util/finishDay.js';
-import { commitEdit } from './commit.js';
+import { commitEdit } from './commit.ts';
 import { tr } from '../i18n/index.js';
 import {
   computeProposalValueMeta,
@@ -250,7 +250,7 @@ export const scenarioActions = {
       const h = proj.horizon, E = this.E;
       proj.calendars = { wd5: E.makeCalendar('wd5', '5-day week', [1, 1, 1, 1, 1, 0, 0], sc.day0, h), all7: E.makeCalendar('all7', '24/7', [1, 1, 1, 1, 1, 1, 1], sc.day0, h) };
     }
-    // the one commit path (state/commit.js): no undo step, the scenario's own order, no re-level, as before
+    // the one commit path (state/commit.ts): no undo step, the scenario's own order, no re-level, as before
     const r = commitEdit(this, 'Scenario restored', proj, {
       undo: false, sync: false, toast: false, relevel: false, order: (sc.order || []).slice(), orderRule: sc.orderRule || 'LST',
       view: (s) => ({ scenRev: (s.scenRev || 0) + 1 }), parity: 'scenario restored',

@@ -1,7 +1,7 @@
 // Revisions of the open project (no React): every saved version of the session project, oldest first, with the working state
 // standing in for the open version. Moved out of views/analysis/forensics/useRevisions.js so agent/ modules can read it (layering).
 // → [{ key, label, cutoff, file, project, startDate }] with .unreadable; cache keyed by project object and the open cutoff id.
-import { appStore } from '../../projects/appStore.js';
+import { appStore } from '../../projects/appStore.ts';
 import { tr } from '../../i18n/index.js';
 import { bestEffort } from '../../util/safe.js';
 

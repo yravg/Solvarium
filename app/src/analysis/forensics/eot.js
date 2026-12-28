@@ -6,7 +6,7 @@
 // register = { milestones: [{ id, name, act (schedule activity id | ''), contract ('YYYY-MM-DD'), ld ('sectional LD' …), rfd?, location?, wellhead?, loadout? ('YYYY-MM-DD'; the scenario book),
 //   claims: [{ ev, claimed (wd), awarded (wd | null = pending), notice, noticeDays?, limitDays?, status? }] }] }
 
-import { appStore } from '../../projects/appStore.js';
+import { appStore } from '../../projects/appStore.ts';
 import { isoOfMs } from '../../util/dates.js'; // CODE-17
 
 const DAY = 86400000;
