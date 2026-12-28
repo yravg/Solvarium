@@ -55,8 +55,8 @@ for (const file of walk(SRC)) {
 }
 ok(nativeHits.length === 0, 'zero window/globalThis confirm/prompt/alert calls remain in app/src' + (nativeHits.length ? ' (' + nativeHits.join(', ') + ')' : ''));
 
-const projectsTab = fs.readFileSync(path.join(SRC, 'projects', 'ProjectsTab.jsx'), 'utf8');
-ok(/function DeleteConfirm\(\{ pv \}\)/.test(projectsTab) && /code\.trim\(\)\.toUpperCase\(\) === p\.code/.test(projectsTab), 'typed project DeleteConfirm flow remains intact');
+const projectsTab = fs.readFileSync(path.join(SRC, 'projects', 'ProjectsTab.tsx'), 'utf8');
+ok(/function DeleteConfirm\(\{ pv \}(?:: [^)]+)?\)/.test(projectsTab) && /code\.trim\(\)\.toUpperCase\(\) === p\.code/.test(projectsTab), 'typed project DeleteConfirm flow remains intact');
 const unsavedPrompt = fs.readFileSync(path.join(SRC, 'workspace', 'shell', 'UnsavedPrompt.jsx'), 'utf8');
 ok(/role="alertdialog"/.test(unsavedPrompt) && /ws-unsaved-cancel/.test(unsavedPrompt), 'UnsavedPrompt version confirmation flow remains intact');
 

@@ -33,7 +33,7 @@ try {
 console.log('user-visible paths report their failure');
 const has = (f, s, m) => ok(src(f).includes(s), m);
 has('App.jsx', "reopen().catch(e => reportFailure(this, tr('ws.act.failed_reopen'), e))", 'App: reopening the last project');
-has('state/viewUrl.js', "reportFailure(this, tr('ws.act.failed_link'), e)", 'viewUrl: restoring a shared link');
+has('state/viewUrl.ts', "reportFailure(this, tr('ws.act.failed_link'), e)", 'viewUrl: restoring a shared link');
 has('state/dataTab.ts', "reportFailure(this, tr('ws.act.failed_dataset', { name: key + '.sm' }), e)", 'dataTab: loading a j120 instance');
 ok(!/console\.warn\('j120 load failed'/.test(src('state/dataTab.ts')), 'dataTab: the parse failure is reported, not only logged');
 has('state/ganttLayouts.ts', "reportFailure(this, tr('ws.act.failed_revisions'), e)", 'ganttLayouts: stored revisions for compare / trend');

@@ -12,7 +12,7 @@ import * as SP from '../src/io/spider.js';
 import { BASE, act, link, build, sd, iso } from './spider-synth.mjs';
 import * as CALC from '../src/workspace/logic/assignCalc.js';
 import * as RM from '../src/workspace/logic/resModel.js';
-import { syncSpiderSource } from '../src/io/spiderEdit.js';
+import { syncSpiderSource } from '../src/io/spiderEdit.ts';
 import { spiderAnalysis } from '../src/analysis/parity/api.js';
 import { readSpiderResourceModel } from '../src/analysis/parity/spiderRsc.ts';
 import { resizePreview, variableRows } from '../src/workspace/logic/resize.js';

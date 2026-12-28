@@ -73,7 +73,7 @@ console.log('commitEdit: a schedule that cannot be solved changes nothing');
 console.log('the five editors call it; none keeps its own copy of the reset');
 {
   const body = (file, name) => { const t = src(file), i = t.indexOf('  ' + name + '('); if (i < 0) return ''; const j = t.indexOf('\n  },', i); return t.slice(i, j); };
-  const paths = [['state/dataTab.ts', 'applyDraft'], ['state/workspace.ts', 'wsCommit'], ['state/workspace.ts', 'wsCommitBig'], ['state/logicRepair.ts', 'logicSave'], ['state/agentChatTurns.js', 'agentDecide'], ['state/scenarios.ts', 'restoreScenario']];
+  const paths = [['state/dataTab.ts', 'applyDraft'], ['state/workspace.ts', 'wsCommit'], ['state/workspace.ts', 'wsCommitBig'], ['state/logicRepair.ts', 'logicSave'], ['state/agentChatTurns.ts', 'agentDecide'], ['state/scenarios.ts', 'restoreScenario']];
   for (const [f, fn] of paths) {
     const b = body(f, fn);
     ok(b && /\bcommitEdit\(this, /.test(b), f + ' ' + fn + ' calls commitEdit');

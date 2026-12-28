@@ -4,7 +4,7 @@ import { readFileSync } from 'node:fs';
 import { readSchedule, readWorkbook, detectFormat } from '../src/io/readSchedule.js';
 import { ImportError, IMPORT_CODES, isImportError } from '../src/io/importError.ts';
 import { buildImportTemplate } from '../src/io/importTemplates.js';
-import { isYrmBytes, isYrmObject, projectToYrm, yrmToProject } from '../src/io/yrmFormat.js';
+import { isYrmBytes, isYrmObject, projectToYrm, yrmToProject } from '../src/io/yrmFormat.ts';
 import { solveCPM } from '../src/engine/engine.js';
 import * as N from '../src/workspace/logic/dnd.js';
 import { sniff } from '../src/workspace/logic/importWizard.js';

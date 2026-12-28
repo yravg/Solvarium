@@ -1,7 +1,7 @@
 // XLG-105..108 PDFcraft extract (src/io/fieldPdf.js), board 47. Synthetic PDFs built here (scripts/xlg-field-synth.mjs pdf): the Kestrel
 // DPR-052 page 1 as positional words, DPR-073 signed three times without "_Signed" in its name, DPR-001_Comment with 6 client comments,
 // image-only scans. The signatures are real byte ranges with a SHA-256 messageDigest, so a changed byte breaks them.
-import { probeLayer, readSignatures, readPdf, anchorMap, crossCheck, grade, ocrPlan } from '../src/io/fieldPdf.js';
+import { probeLayer, readSignatures, readPdf, anchorMap, crossCheck, grade, ocrPlan } from '../src/io/fieldPdf.ts';
 import { pdf } from './xlg-field-synth.mjs';
 
 let pass = 0, fail = 0;

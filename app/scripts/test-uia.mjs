@@ -437,7 +437,7 @@ await t('A-05 Help menu entries and the Help pages data', async () => {
   eq(HP.PAGES, ['hotkeys', 'api', 'news', 'support'], 'four pages'); eq([HP.pageOf('news'), HP.pageOf('zzz'), HP.pageOf(undefined)], ['news', 'hotkeys', 'hotkeys'], 'an unknown page falls back to Hotkeys');
   const cmds = C.buildCommands({ app: {}, features: [], views: [], role: 'planner' }), byId = new Map(cmds.map(c => [c.id, c]));
   for (const r of HP.HOTKEYS) r.cmds.forEach((c, i) => ok(((byId.get(c) || { keys: [] }).keys).some(x => K.sameCombo(x, r.keys[i])), 'short list: ' + r.keys[i] + ' is a default key of ' + c));
-  ok(/k === 'y'/.test(read('../src/state/history.js')), 'short list: Ctrl+Y (redo) is handled by the history keydown');
+  ok(/k === 'y'/.test(read('../src/state/history.ts')), 'short list: Ctrl+Y (redo) is handled by the history keydown');
   eq(HP.apiRows(id => id !== 'F70').map(r => [r.win, r.ok]), [['F30', true], ['F70', false], ['F38', true]], 'API rows: each links to its window and goes off when it is missing');
   eq(HP.apiRows(() => true)[2].props, { section: 'schema' }, 'the schema row opens the Documentation hub on the schema');
   eq(HP.topSection(read('../../CHANGELOG.md')), 'Unreleased', 'the highlights read the first changelog section');

@@ -5,7 +5,7 @@
 import { existsSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { spiderModelExt, SPIDER_IMPORT_MAP } from '../src/io/spiderModel.js';
+import { spiderModelExt, SPIDER_IMPORT_MAP } from '../src/io/spiderModel.ts';
 import * as PF from '../src/workspace/logic/portfolio.js';
 import * as AC from '../src/workspace/logic/access.js';
 import * as SP from '../src/io/spider.js';

@@ -3,7 +3,7 @@ import { makeCalendar, solveCPM } from '../src/engine/engine.js';
 import { projectToGanttWorkbook } from '../src/io/xlsxGantt.js';
 import { readSchedule } from '../src/io/readSchedule.js';
 import { studySource, forecast } from '../src/workspace/logic/whatIfFile.js';
-import { templateCopy } from '../src/io/whatIfTemplate.js';
+import { templateCopy } from '../src/io/whatIfTemplate.ts';
 import { planTrial, trialFields, sourceCells, readBack, trialResult } from '../src/views/whatif/agentTasks.ts';
 const day0='2028-02-25', horizon=180, cal='W';
 const task=(id,from,lag,req)=>({id,name:'Work '+id,dur:from?5:0,req,cal,preds:from?[{id:from,type:'FS',lag}]:[]});

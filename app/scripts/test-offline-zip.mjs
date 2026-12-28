@@ -3,7 +3,7 @@
 // When dist/ exists it also inlines the real build. Usage: npm run test:offline-zip
 import { readFileSync, existsSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
-import { offlineIndexHtml } from '../src/io/offlineHtml.js';
+import { offlineIndexHtml } from '../src/io/offlineHtml.ts';
 
 let fails = 0;
 const ok = (c, m) => { console.log((c ? '  ✓ ' : '  ✗ ') + m); if (!c) fails++; };

@@ -2,12 +2,12 @@ import { mkdirSync, readFileSync, writeFileSync, statSync, existsSync } from 'no
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import * as E from '../src/engine/engine.js';
-import { buildSample } from '../src/projects/samples.js';
+import { buildSample } from '../src/projects/samples.ts';
 import { projectToXER } from '../src/io/xer.js';
 import { sprjToSpiderJSON } from '../src/io/sprj.js';
 import { spiderToProject } from '../src/io/spider.js';
 import { encodeSlvDocument } from '../src/io/slvFormat.js';
-import { enrichDemoProject } from '../src/projects/demoEnrich.js';
+import { enrichDemoProject } from '../src/projects/demoEnrich.ts';
 import { buildIndustryProject } from '../src/demos/industry/build.js';
 import bridge from '../src/demos/industry/specs/bridge.js';
 

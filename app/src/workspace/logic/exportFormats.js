@@ -7,12 +7,12 @@
 import { zipSync, strToU8 } from 'fflate';
 import { safeUnzip } from '../../io/safeZip.js';
 import { projectToXER, parseXER, writeXER, xerToProject, keepLevelledDates } from '../../io/xer.js';
-import { p6xmlToProject } from '../../io/p6xml.js';
-import { writeMSPXML, mspxmlToProject } from '../../io/mspxml.js';
-import { xerToP6XML } from '../../io/xerExport.js';
-import { checkExport } from '../../io/xerCheck.js';
+import { p6xmlToProject } from '../../io/p6xml.ts';
+import { writeMSPXML, mspxmlToProject } from '../../io/mspxml.ts';
+import { xerToP6XML } from '../../io/xerExport.ts';
+import { checkExport } from '../../io/xerCheck.ts';
 import { projectToSpiderJSON, spiderToProject, diffProjects } from '../../io/spider.js';
-import { projectToYrm, yrmToProject } from '../../io/yrmFormat.js';
+import { projectToYrm, yrmToProject } from '../../io/yrmFormat.ts';
 import { spiderFromSource } from '../../io/spiderCarry.js';
 import { projectToGanttWorkbook } from '../../io/xlsxGantt.js';
 import { ganttSvgPages } from '../../analysis/gantt/svgExport.ts';

@@ -334,7 +334,7 @@ const hash = (p) => JSON.stringify(p.activities);
     const s = readFileSync(new URL('../' + f, import.meta.url), 'utf8');
     ok(!/modHost|jsCommand|skillSandbox|runMod|runSkill|changes\.propose|wsCommit|innerHTML/.test(s.replace(/^\/\/.*$/gm, '')), f + ': never runs a draft, never writes');
   }
-  const agentChat = readFileSync(new URL('../src/state/agentChat.js', import.meta.url), 'utf8') + readFileSync(new URL('../src/state/agentChatTurns.js', import.meta.url), 'utf8');
+  const agentChat = readFileSync(new URL('../src/state/agentChat.ts', import.meta.url), 'utf8') + readFileSync(new URL('../src/state/agentChatTurns.ts', import.meta.url), 'utf8');
   ok(agentChat.split('\n').length <= 1600 && /import\('\.\.\/plugins\/makeModChat\.js'\)/.test(agentChat), 'agentChat loads the make-a-mod turn on demand, within the 1600-line cap of the chat pair');
 }
 

@@ -2,7 +2,7 @@
 import fs from 'node:fs';
 import { CSTR_ENGINE, parseP6Date, parseXER, xerToProject, writeBackXER } from '../src/io/xer.js';
 import { fieldsFromRow, taskPatch, ACTIVITY_TYPES, DUR_TYPES, PCT_TYPES } from '../src/io/p6TaskFields.ts';
-import { p6xmlToTables } from '../src/io/p6xml.js';
+import { p6xmlToTables } from '../src/io/p6xml.ts';
 import { writeP6XML } from '../src/io/p6xmlWrite.ts';
 import { progressPct } from '../src/analysis/gantt/progress.ts';
 import { activityState } from '../src/workspace/logic/activityProps.js';

@@ -2,7 +2,7 @@
 import * as ARCL from '../engine/arcl.ts';
 import { breakLoops, loopBlock } from '../analysis/quality/integrity.js';
 import { fmtNum } from '../i18n/format.js';
-import { moneyShort, dayText } from '../util/projFmt.js';
+import { moneyShort, dayText } from '../util/projFmt.ts';
 import { tickOnboarding } from '../onboarding/checklist.js';
 import { trendSelfTests } from '../analysis/forensics/selftest.js';
 import { shiftDay } from '../analysis/timecost/model.js';

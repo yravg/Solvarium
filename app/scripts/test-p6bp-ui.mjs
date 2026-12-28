@@ -3,7 +3,7 @@
 import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { chromium } from 'playwright';
-import { parsePlf } from '../src/io/plf.js';
+import { parsePlf } from '../src/io/plf.ts';
 import { openTab } from './nav-lib.mjs';
 
 const BASE = process.env.UI_URL || 'http://localhost:33100';

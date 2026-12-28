@@ -46,7 +46,7 @@ const g = PB.viewerHtml({ project: P, cpm, res: null, startISO: '2024-07-15', st
 ok(!g.includes('id="digest"') && /<section id="gantt">/.test(g), 'Gantt-only page unchanged');
 
 // in-app phone view
-ok(src('state/viewUrl.js').includes("'mobile'"), '/#tab=mobile is an accepted tab');
+ok(src('state/viewUrl.ts').includes("'mobile'"), '/#tab=mobile is an accepted tab');
 const app = src('App.jsx');
 ok(app.includes("import('./views/MobileDigest.jsx')") && app.includes("this.state.tab === 'mobile'"), 'App renders the lazy phone view instead of the desktop shell');
 const mv = src('views/MobileDigest.jsx');

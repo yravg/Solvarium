@@ -5,11 +5,11 @@ import assert from 'node:assert/strict';
 
 import { engineApi } from '../src/engine/engineApi.js';
 import { parseXER, writeXER } from '../src/io/xer.js';
-import { parseXML, p6xmlToTables } from '../src/io/p6xml.js';
+import { parseXML, p6xmlToTables } from '../src/io/p6xml.ts';
 import { writeP6XML } from '../src/io/p6xmlWrite.ts';
-import { mspxmlToTables, writeMSPXML } from '../src/io/mspxml.js';
+import { mspxmlToTables, writeMSPXML } from '../src/io/mspxml.ts';
 import { sprjToSpiderJSON, sprjLayout } from '../src/io/sprj.js';
-import { encodeSprj } from '../src/io/sprjWrite.js';
+import { encodeSprj } from '../src/io/sprjWrite.ts';
 
 const HERE = dirname(fileURLToPath(import.meta.url));
 const PKG = join(HERE, '..', 'src', 'engine', 'wasm', 'pkg', 'solvarium_wasm.js');

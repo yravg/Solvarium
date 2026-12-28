@@ -5,7 +5,7 @@
 // Carries calendars (weekly shifts and holiday exceptions), scheduling options, WBS, activities with
 // status, actuals, remaining dates and constraints, relationships and resource assignments, so
 // p6xmlToTables(writeP6XML(px)) gives the same schedule back.
-import { P6_TYPE, P6_STATUS, P6_REL, P6_CSTR, P6_LAGCAL, P6_FLOAT, DOW } from './p6xml.js';
+import { P6_TYPE, P6_STATUS, P6_REL, P6_CSTR, P6_LAGCAL, P6_FLOAT, DOW } from './p6xml.ts';
 import { durXml, pctXml } from './p6TaskFields.ts';
 
 export type ShiftInterval = [start: string, finish: string];

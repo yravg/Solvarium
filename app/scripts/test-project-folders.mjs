@@ -153,7 +153,7 @@ console.log('server routes');
   } finally { srv.closeAllConnections(); await new Promise(r => srv.close(r)); await db.close(); }
 }
 
-const ui = new URL('../src/projects/ProjectFolders.jsx', import.meta.url);
+const ui = new URL('../src/projects/ProjectFolders.tsx', import.meta.url);
 if (fs.existsSync(ui)) {
   const src = fs.readFileSync(ui, 'utf8');
   const css = fs.readFileSync(new URL('../src/projects/projects-home.css', import.meta.url), 'utf8');

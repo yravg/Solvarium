@@ -16,7 +16,7 @@ globalThis.setTimeout = (f, ms, ...a) => realTimeout(f, Math.min(ms || 0, 1), ..
 const MEM = fileURLToPath(new URL('../src/agent/memory/index.js', import.meta.url)).split('\\').join('/'); // the kit bundles its own copy of the memory singleton: read the counts from that copy
 const { makeApp, E, MEMORY, mixin, historyActions, memFor } = await loadKit({ extra: `export * as MEMORY from ${JSON.stringify(MEM)};
 export { memFor } from ${JSON.stringify(MEM.replace('memory/index.js', 'memoryChat.js'))};
-export { historyActions } from ${JSON.stringify(MEM.replace('agent/memory/index.js', 'state/history.js'))};` });
+export { historyActions } from ${JSON.stringify(MEM.replace('agent/memory/index.js', 'state/history.ts'))};` });
 const { memoryStats, resetMemory } = MEMORY;
 const mk = () => {
   resetMemory(); store.clear();

@@ -10,7 +10,7 @@ import * as FN from '../src/workspace/logic/finance.js';
 import * as K from '../src/workspace/logic/financeCommands.js';
 import * as E from '../src/engine/engine.js';
 import * as C from '../src/workspace/logic/costModel.js';
-import { spiderModelExt } from '../src/io/spiderModel.js';
+import { spiderModelExt } from '../src/io/spiderModel.ts';
 import { createSession } from '../src/workspace/logic/cmdSession.js';
 import { entryOf } from '../src/workspace/logic/cmdRegistry.js';
 import { SPIDER_DIR } from './fixtures.mjs';

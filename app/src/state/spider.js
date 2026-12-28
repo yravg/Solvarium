@@ -15,7 +15,7 @@ import { spiderParity, spiderParityRsc, PARITY_FIELDS } from '../analysis/parity
 import { runSpiderLevel, levelledForApp, cpmForApp, LEVEL_FIELDS, rscCriticalPathTest } from '../analysis/parity/spiderLevel.js';
 import { startRscDrag, levelAsync } from '../analysis/parity/spiderDragPool.js';
 import { BIG } from '../workspace/logic/offPage.js';
-import { syncSpiderSource, EDIT_KINDS } from '../io/spiderEdit.js';
+import { syncSpiderSource, EDIT_KINDS } from '../io/spiderEdit.ts';
 import * as Agent from '../agent/agent.js';
 import { spiderAgentView, spiderFacts, spiderImpact } from '../agent/spiderAnswers.js';
 import { varLoadMode } from '../workspace/logic/varLoad.js';

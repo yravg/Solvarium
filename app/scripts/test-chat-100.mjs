@@ -53,9 +53,9 @@ const PRD_INFO = prdOf(PRD);
 
 // the state groups App.jsx mixes in (App.jsx: `mixin(this, ...)`), so the chat sees the same methods the app does
 const MIXINS = [['ioActions', 'io.js'], ['projectActions', 'projects.js'], ['dataTabActions', 'dataTab.ts'], ['howActions', 'how.ts'], ['settingsActions', 'settings.ts'],
-  ['dashboardActions', 'dashboard.ts'], ['workspaceActions', 'workspace.ts'], ['wsWindowActions', 'wsWindows.js'], ['ganttEditActions', 'ganttEdit.js'], ['ganttMotionActions', 'ganttMotion.ts'],
-  ['signalsActions', 'signalsView.ts'], ['whyActions', 'whyView.js'], ['ganttViewActions', 'ganttView.js'], ['ganttViewHelpers', 'ganttViewHelpers.ts'], ['ganttLayoutActions', 'ganttLayouts.ts'],
-  ['validViewActions', 'validView.js'], ['logicActions', 'logicRepair.ts'], ['historyActions', 'history.js'], ['viewUrlActions', 'viewUrl.js'], ['teamActions', 'team.ts'], ['p6DatesActions', 'p6Dates.ts'], ['scriptHookActions', 'scriptHookActions.ts']];
+  ['dashboardActions', 'dashboard.ts'], ['workspaceActions', 'workspace.ts'], ['wsWindowActions', 'wsWindows.ts'], ['ganttEditActions', 'ganttEdit.js'], ['ganttMotionActions', 'ganttMotion.ts'],
+  ['signalsActions', 'signalsView.ts'], ['whyActions', 'whyView.ts'], ['ganttViewActions', 'ganttView.js'], ['ganttViewHelpers', 'ganttViewHelpers.ts'], ['ganttLayoutActions', 'ganttLayouts.ts'],
+  ['validViewActions', 'validView.ts'], ['logicActions', 'logicRepair.ts'], ['historyActions', 'history.ts'], ['viewUrlActions', 'viewUrl.ts'], ['teamActions', 'team.ts'], ['p6DatesActions', 'p6Dates.ts'], ['scriptHookActions', 'scriptHookActions.ts']];
 const kit = await loadKit({ extra: MIXINS.map(([n, f]) => `export { ${n === 'logicActions' ? 'default as ' : ''}${n} } from ${JSON.stringify(fileURLToPath(new URL('../src/state/' + f, import.meta.url)))};`).join('\n') }); // logicRepair.js has a default export
 const { E } = kit;
 const FEATURES = (await loadFeatures()).map(x => x.d); // WindowHost.jsx sets the screen list in the browser; the catalogue answers from it

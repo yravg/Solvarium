@@ -64,7 +64,7 @@ const css = read('src/views/home-page.css');
 ok(/max-width: 1099px\)[^}]*\.home-drop \.ui-dzc/.test(css.replace(/\n/g, ' ')), 'HOM-080: no Dropzone below 1100 px');
 ok(/prefers-reduced-motion: reduce/.test(css), 'HOM-073: the Home highlight does not animate under reduced motion');
 ok(!/#[0-9a-fA-F]{3,8}\b/.test(css), 'home-page.css holds no hex colour (tokens only)');
-ok(/\.sprj/.test(read('src/views/Header.jsx')) && /\.sprj/.test(read('src/projects/ProjectsTab.jsx')), 'HOM-021: the Open file pickers accept .sprj too');
+ok(/\.sprj/.test(read('src/views/Header.jsx')) && /\.sprj/.test(read('src/projects/ProjectsTab.tsx')), 'HOM-021: the Open file pickers accept .sprj too');
 
 // ---- drop + ask: several files in one drop or pick (planBatch) — the schedule imports, table files become chat references
 eq(D.planBatch([]), { schedule: null, refs: [], compare: null, left: [] }, 'no file: nothing to do');
@@ -104,7 +104,7 @@ eq(D.planBatch(null), { schedule: null, refs: [], compare: null, left: [] }, 'ba
 }
 // ---- wiring: Send imports a waiting file first; Home imports are saved as a new schedule; no task table on Home = a reference
 {
-  const cmp = read('src/views/HomeComposer.jsx'), io = read('src/state/io.js'), dz = read('src/views/HomeDrop.jsx'), ag = (read('src/state/agentChat.js') + read('src/state/agentChatTurns.js'));
+  const cmp = read('src/views/HomeComposer.jsx'), io = read('src/state/io.js'), dz = read('src/views/HomeDrop.jsx'), ag = (read('src/state/agentChat.ts') + read('src/state/agentChatTurns.ts'));
   ok(/if \(v\.importPreview && v\.onPreviewConfirm\) \{ v\.onPreviewConfirm\(\); app\.setState\(s => s, \(\) => \(app\.projAfterFiling \? app\.projAfterFiling\(\(\) => ask\(typed\)\) : ask\(typed\)\)\); return; \}/.test(cmp), 'Send with an import check open: import first, then ask once it is filed (WF-T01: after the parent prompt when one opens)');
 ok(/if \(this\.state\.projUi\.parentFor\) this\._afterParent = fn; else fn\(\);/.test(read('src/state/projects.js')) && /if \(after\) after\(\);/.test(read('src/state/projects.js')), 'the held question runs after the parent prompt is answered, whatever the choice');
   ok(cmp.includes("v.onAgentSend(t, 'planner', { refs, ") && !cmp.includes('refsBlock(refs)'), 'the references go with the question (rules / local model); a server turn gets them once, in its context (chat/digest.js)');

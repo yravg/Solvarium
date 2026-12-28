@@ -13,7 +13,7 @@ import Delivery from './Delivery.jsx';
 import { deliveryLabels } from './deliveryLabels.js';
 import { confirmDialog } from '../../util/appDialog.ts';
 import Original from './Original.jsx';
-import { templateCopy } from '../../io/whatIfTemplate.js';
+import { templateCopy } from '../../io/whatIfTemplate.ts';
 
 const LiveAgents=lazy(()=>import('./LiveAgents.jsx'));
 

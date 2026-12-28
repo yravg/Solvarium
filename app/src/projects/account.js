@@ -1,7 +1,7 @@
 // Account shell (T-10-02): sign-in state, the chosen organisation and the account calls the header menu makes
 // against the SchedMate API (server/index.mjs). Sign-in is an email link (D2); the link lands on /?signin=<token>.
 // No API here (the single-file build, the dev server, offline): state 'none', so the app shows no sign-in at all.
-import { isStandaloneServer } from '../util/serverCaps.js';
+import { isStandaloneServer } from '../util/serverCaps.ts';
 
 export const ORG_KEY = 'airl.org.v1';
 const AUTH_TTL_MS = 5000;

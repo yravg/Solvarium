@@ -17,7 +17,7 @@ import { createStore } from '../src/projects/store.js';
 import { BENCH, benchValues, entryOf, pct, quartilesOf, quartile, positionAll, narrative, scoreBands, loadLibrary, saveLibrary, demoLibrary, inSet, verdict, MIN_SET, exportLibrary, importLibrary, sameEntry, addOrReplace, retag } from '../src/analysis/quality/benchmark.js';
 import { loadSchemes, saveSchemes, createSet, updateSet, duplicateSet, deleteSet, attachSet, attachedSet, exportSet, importSet, STORE_KEY as SCHEME_STORE } from '../src/analysis/quality/schemeStore.ts';
 import { HEADLINE, DEFAULT_WEIGHTS, maturity, compositeOf, buildScorecard, headerScore } from '../src/analysis/quality/scorecard.ts';
-import { precheck, xmlProblem, noActivities } from '../src/io/importCheck.js';
+import { precheck, xmlProblem, noActivities } from '../src/io/importCheck.ts';
 import { longLags, sortDrill, cpliMissing } from '../src/analysis/quality/dcma14.ts';
 import { STANDARDS, PRESETS, STARTER_NOTE } from '../src/analysis/quality/metrics.js';
 import { groupCards, PRD_GROUPS, xerVersionOf, scorecardMarkdown } from '../src/analysis/quality/scorecard.ts';

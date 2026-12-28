@@ -15,10 +15,10 @@ export async function loadKit({ plugins = [], extra = '' } = {}) { // plugins: e
   writeFileSync(entry, `export * as E from ${fwd('../src/engine/engine.js')};
 export { mixin } from ${fwd('../src/state/mixin.ts')};
 export { scheduleActions } from ${fwd('../src/state/schedule.js')};
-export { dragLabActions } from ${fwd('../src/state/dragLab.js')};
+export { dragLabActions } from ${fwd('../src/state/dragLab.ts')};
 export { scenarioActions } from ${fwd('../src/state/scenarios.ts')};
 export { agentActions } from ${fwd('../src/state/agent.js')};
-export { agentChatActions } from ${fwd('../src/state/agentChat.js')};
+export { agentChatActions } from ${fwd('../src/state/agentChat.ts')};
 export { spiderActions } from ${fwd('../src/state/spider.js')};
 ` + extra);
   try { await build({ entryPoints: [entry], bundle: true, format: 'esm', platform: 'node', outfile: out, plugins, jsx: 'automatic', external: ['react', 'react-dom'], logLevel: 'silent', loader: { '.md': 'text' }, define: { __SM_VERSION__: '"test"', __SM_COMMIT__: '"test"' } }); }

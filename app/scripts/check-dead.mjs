@@ -25,7 +25,6 @@ export const KEEP = {
   'src/community/statusSync.js': 'COM-005 status from the board and the whatsNew registry; server/community.mjs runs it, test-community-status holds it',
   'src/agent/knowledge/sanitize.js': 'T-04-06 knowledge-pack deny list; Node-side, used by scripts/build-agent-knowledge.mjs and test-agent-roster (the page only reads the finished packs)',
   'src/agent/liveTrain.js': 'Node-only pack versioning (node:fs), used by scripts/train-apply.mjs',
-  'src/io/xlsxCdBook.js': 'XLG-174 CD book import; pure reader landed before its Contract add-in screens (test-xlg-cd)',
   'src/i18n/fontFaces.eager.js': 'eager twin of fontFaces.lazy.js: perf.config.mjs aliases it in (single-file build, a loader not in lazyModules)',
   'src/views/analysis/areas.eager.js': 'eager twin of areas.lazy.js (perf.config.mjs alias)',
   'src/views/tabs.eager.js': 'eager twin of tabs.lazy.js (perf.config.mjs alias)',
@@ -35,7 +34,6 @@ export const KEEP = {
   'src/schedgen/learn/ingest.js': 'T-GEN-01 SchedGen corpus reader (any format -> features input); Node-side training and the bridge (scripts/lib-schedgen.mjs)',
   'src/agent/samples/builderBriefs.js': 'SKA S5 golden builder briefs (synthetic); scripts/test-builder-accuracy.mjs and lib-builder-ratchet hold it',
   'src/demos/industry/index.js': 'Node-side industry demo .sprj builder; browser uses demos/industry/browser.js (clean-room JSON), Node scripts/test-industry-demos.mjs holds index.js',
-  'src/io/sprjWrite.js': 'Node-side .sprj binary encoder used by server/bridge/schedgen.mjs, scripts/test-industry-demos.mjs, and scripts/test-rsf-w2a-parsers.mjs',
 };
 // Dead exports kept on purpose ('<file>:<name>').
 export const KEEP_EXPORTS = new Set([

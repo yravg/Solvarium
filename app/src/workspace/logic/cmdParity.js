@@ -17,7 +17,7 @@ import { scenOf, finishTriples } from './riskScenarios.js';
 import { targetRows, probOfValue, DEFAULT_PROB } from './riskTargets.js';
 import { simulate } from '../../analysis/risk/mc.js';
 import { revisions, trendObjects, trendTable, varianceTable } from './trendTable.js';
-import { syncSpiderSource } from '../../io/spiderEdit.js';
+import { syncSpiderSource } from '../../io/spiderEdit.ts';
 import { reviveProject } from '../../projects/store.js';
 import { isoAddDays } from '../../util/dates.js';
 

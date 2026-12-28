@@ -7,7 +7,7 @@ import { fmtMin } from '../src/analysis/xlg/dsvTime.js';
 import { dsvChain, chainSheet, dsvFolder, CUTOFFS, RENAMES, CAMPAIGN_START } from './xlg-dsv-synth.mjs';
 import { writeFolderXlsx } from './xlg-dsv-xlsx.mjs';
 import { holdFolder, revModel, dropBook } from '../src/workspace/logic/dsvStore.js';
-import { bookToXlsx } from '../src/io/xlsxPatch.js';
+import { bookToXlsx } from '../src/io/xlsxPatch.ts';
 
 let pass = 0, fail = 0;
 const ok = (cond, msg) => { if (cond) { pass++; console.log('PASS  ' + msg); } else { fail++; console.log('FAIL  ' + msg); } };

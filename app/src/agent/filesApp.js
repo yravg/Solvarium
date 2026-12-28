@@ -42,7 +42,7 @@ export async function filesReply(app, key, msg, f) {
 const counts = (p) => { const A = p.activities.filter(a => a.kind !== 'WBS'); return { acts: A.length, links: A.reduce((s, a) => s + (a.preds || []).length, 0), actuals: A.filter(a => a.actStart != null).length, complete: A.filter(a => a.status === 'Complete').length, active: A.filter(a => a.status === 'Active').length, cals: Object.keys(p.calendars || {}).length }; };
 const finishIso = (E, p, day0) => { try { const c = E.solveCPM(p); return c && c.ok ? isoOf(finishDayOf(c.makespan), day0) : ''; } catch (e) { bestEffort('chat round trip: CPM')(e); return ''; } };
 async function roundTrip(app, f) {
-  const [{ roundTripCheck, exportVersionXER, provenance }, { xerToProject }, { checkExport }, { preExportDcma }] = await Promise.all([import('../io/xerExport.js'), import('../io/xer.js'), import('../io/xerCheck.js'), import('../analysis/quality/preExport.js')]);
+  const [{ roundTripCheck, exportVersionXER, provenance }, { xerToProject }, { checkExport }, { preExportDcma }] = await Promise.all([import('../io/xerExport.ts'), import('../io/xer.js'), import('../io/xerCheck.ts'), import('../analysis/quality/preExport.js')]);
   const act = app.projActive ? app.projActive() : null, E = app.E;
   let s, text, check, rt, changed = null, changedFrom = '', file;
   if (act && act.cutoff && app.projApi) { // a saved version: the very file the Export to P6 dialog writes (state/io.js xerSelect)

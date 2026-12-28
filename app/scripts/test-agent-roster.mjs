@@ -164,7 +164,7 @@ ok(a5.mode.endsWith(':pack') && /no model is connected/.test(a5.text), 'model fa
 ok(R.splitProposeLine('plain answer').propose === null, 'splitProposeLine: no proposal');
 
 // ---- wiring (source level; browser smoke is separate)
-const ac = (read('src/state/agentChat.js') + read('src/state/agentChatTurns.js'));
+const ac = (read('src/state/agentChat.ts') + read('src/state/agentChatTurns.ts'));
 ok(ac.includes("from '../agent/rosterChat.js'") || ac.includes("import('../agent/rosterChat.js')"), 'agentChat routes @ messages through rosterChat');
 ok(/stripAgentMentions|routeMention/.test(ac), 'agentChat strips the pills before rule parsing');
 const ms = read('src/views/settings/aiPages.tsx');

@@ -4,13 +4,13 @@ import {
   extractTabularSource,
   analyzeTabularGrid,
   buildTabularProject,
-} from '../src/io/tabularImport.js';
+} from '../src/io/tabularImport.ts';
 import {
   normalizeWarnings,
   buildSkippedAndChanged,
   buildImportLogText,
   buildImportErrorSummary,
-} from '../src/io/importSummary.js';
+} from '../src/io/importSummary.ts';
 
 let passed = 0;
 function test(name, fn) {

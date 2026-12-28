@@ -19,7 +19,7 @@ import * as E from '../src/engine/engine.js';
 import { spiderToProject } from '../src/io/spider.js';
 import { decodeSlvDocument, SLV_DOMAINS } from '../src/io/slvFormat.js';
 import { readSchedule } from '../src/io/readSchedule.js';
-import { projectToYrm, yrmToProject } from '../src/io/yrmFormat.js';
+import { projectToYrm, yrmToProject } from '../src/io/yrmFormat.ts';
 import { createStore, catalogEntry } from '../src/projects/store.js';
 import { FPSO_SPEC, FPSO_UPDATES, buildFpsoSpiderRevision } from '../src/demos/fpsoLifecycle.js';
 import {

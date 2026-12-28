@@ -9,7 +9,7 @@ import {
   buildSkippedAndChanged,
   buildImportLogText,
   buildImportErrorSummary,
-} from '../src/io/importSummary.js';
+} from '../src/io/importSummary.ts';
 
 let passed = 0;
 function test(name, fn) {

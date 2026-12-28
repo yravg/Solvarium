@@ -158,7 +158,7 @@ console.log('IMP-005 OPC contract and stub');
 }
 console.log('UI-002 App mixin');
 {
-  const { viewUrlActions: U } = await import('../src/state/viewUrl.js');
+  const { viewUrlActions: U } = await import('../src/state/viewUrl.ts');
   const calls = []; globalThis.window = { location: { hash: '', pathname: '/', search: '', href: 'https://x.test/#a' }, history: { replaceState: (a, b, u) => { calls.push(u); } }, addEventListener() {}, removeEventListener() {} };
   const self = { state: { tab: 'gantt' }, _custom: { proj: { code: 'P1', label: 'Update 2' } }, activeScenarioId: 'sc9', scenarios: [{ id: 'sc9' }], restoreScenario(id) { calls.push('restore ' + id); }, setState(s) { calls.push(['set', s.tab]); } };
   for (const k of Object.keys(U)) self[k] = U[k].bind(self);

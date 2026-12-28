@@ -3,7 +3,7 @@
 // the F119 / F120 / F121 windows offer, read back through io/xlsxDsvBook.js readDsvBook and the cores.
 // Usage: node scripts/test-xlg-dsv-write.mjs
 import { unzipSync, zipSync, strFromU8, strToU8 } from 'fflate';
-import { patchXlsx, bookToXlsx, logRowsOp } from '../src/io/xlsxPatch.js';
+import { patchXlsx, bookToXlsx, logRowsOp } from '../src/io/xlsxPatch.ts';
 import { readDsvBook } from '../src/io/xlsxDsvBook.ts';
 import { readTemplate, bookHealth } from '../src/analysis/xlg/bookHealth.ts';
 import { dayCheck } from '../src/analysis/xlg/dsvLog.ts';

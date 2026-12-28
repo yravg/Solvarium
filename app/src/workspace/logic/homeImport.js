@@ -23,7 +23,7 @@
 //       (state/agentChat.js marks the reply that falls back to the rules after a provider error)
 // Refusals: nothing throws; missing input gives the empty answer.
 
-import { mappingText } from '../../io/activityList.js';
+import { mappingText } from '../../io/activityList.ts';
 
 export const FORMATS = ['.xer', '.xml', '.p6xml', '.json', '.sprj', '.xlsx', '.xlsm', '.csv', '.sm'];
 

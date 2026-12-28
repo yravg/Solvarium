@@ -2,7 +2,7 @@
 // public/uploads/demo-files/model/. Usage (from app/): node scripts/gen-model-sample.mjs   test:demo-files checks the committed files equal this.
 import { writeFileSync, mkdirSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
-import { modelIfc, recipesCsv, boqCsv, elements } from '../src/projects/modelSample.js';
+import { modelIfc, recipesCsv, boqCsv, elements } from '../src/projects/modelSample.ts';
 import { MODEL_SAMPLES as MODEL_FILES } from '../src/projects/demoFiles.ts';
 
 export const DIR = fileURLToPath(new URL('../public/uploads/demo-files/model/', import.meta.url));

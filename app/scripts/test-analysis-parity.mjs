@@ -16,13 +16,13 @@ import { fmtWork, fmtDate } from '../src/analysis/parity/units.js';
 import { decodeXERBytes, xerToProject, projectToXER, parseXER } from '../src/io/xer.js';
 import { P6_DIR } from './fixtures.mjs';
 import { writeXER } from '../src/io/xer.js';
-import { p6xmlToProject, p6xmlToTables } from '../src/io/p6xml.js';
+import { p6xmlToProject, p6xmlToTables } from '../src/io/p6xml.ts';
 import { writeP6XML } from '../src/io/p6xmlWrite.ts';
-import { mspxmlToProject, isMSPXML, writeMSPXML } from '../src/io/mspxml.js';
+import { mspxmlToProject, isMSPXML, writeMSPXML } from '../src/io/mspxml.ts';
 import { readSchedule } from '../src/io/readSchedule.js';
 import { guardUpload } from '../src/io/uploadGuard.js';
 import { mkXer, DAY24 as WP2_DAY24, DAY5 as WP2_DAY5 } from './wp2-fixtures.mjs';
-import { precheck, xmlProblem, noActivities } from '../src/io/importCheck.js';
+import { precheck, xmlProblem, noActivities } from '../src/io/importCheck.ts';
 import * as E from '../src/engine/engine.js';
 import { createStore } from '../src/projects/store.js';
 
@@ -103,7 +103,7 @@ async function xmlSection() {
     const back = await api.loadVersion(v2.id), first = await api.loadVersion(pr.cutoffs[0].id);
     ok(pr.cutoffs[0].activity_count === 4 && first.project.activities.map(a => a.id).join() === 'A10,A20,A30,M99', 'T-21-11: a P6 XML import saves as a new project');
     ok(v2.ver === 2 && v2.activity_count === 4 && back.project.activities.map(a => a.id).join() === '1.1,1.2,1.3,2' && E.solveCPM(back.project).makespan === E.solveCPM(mp).makespan, 'T-21-11: an MS Project XML import saves as the next version and solves the same');
-    const tsrc = readFileSync(new URL('../src/projects/ProjectsTab.jsx', import.meta.url), 'utf8'), asrc = appSource();
+    const tsrc = readFileSync(new URL('../src/projects/ProjectsTab.tsx', import.meta.url), 'utf8'), asrc = appSource();
     ok(/accept="[^"]*\.xml[^"]*" onChange=\{pv\.onProjFile\}/.test(tsrc) && tsrc.includes('pv.importVersionClick(sel.cutoff.id)') && asrc.includes('cid ? { toVersion: cid } : { toProject: true }') && asrc.includes('if (opts && opts.toVersion) this.projVersionFromImport(opts.toVersion, project, meta);'), 'T-21-11: the Projects Import picker takes .xml; Import as version routes the file to the selected project');
   }
 {
@@ -160,7 +160,7 @@ async function xmlSection() {
     ok(rs.kind === 'P6XML' && rs.project.activities.length === 4, 'WP2: a .p6xml file opens as P6 XML (' + rs.project.activities.length + ' activities)');
     ok(precheck(enc2(p6xml()), 'plan.p6xml') === null && guardUpload(enc2(p6xml()), 'plan.p6xml') === null, 'WP2: import check and upload guard accept .p6xml');
     ok(/cannot open \.p6xml/.test(guardUpload(enc2('ERMHDR\t19.12'), 'plan.p6xml') || '') === false && !!guardUpload(enc2('ERMHDR\t19.12'), 'plan.p6xml'), 'WP2: a .p6xml that is not XML is refused by signature');
-    const hsrc = readFileSync(new URL('../src/views/Header.jsx', import.meta.url), 'utf8'), psrc = readFileSync(new URL('../src/projects/ProjectsTab.jsx', import.meta.url), 'utf8');
+    const hsrc = readFileSync(new URL('../src/views/Header.jsx', import.meta.url), 'utf8'), psrc = readFileSync(new URL('../src/projects/ProjectsTab.tsx', import.meta.url), 'utf8');
     ok(/accept="[^"]*\.p6xml[^"]*"[^>]*data-testid="import-input"/.test(hsrc) && /accept="[^"]*\.p6xml[^"]*" onChange=\{pv\.onProjFile\}/.test(psrc), 'WP2: both file pickers (Header, Projects) list .p6xml');
 
     const sameSchedule = (a, b, label) => {
@@ -205,7 +205,7 @@ async function xmlSection() {
     ok(JSON.stringify(r2.warnings.map(w => [w.code, w.ids.join()]).sort()) === JSON.stringify([['msp-constraint', 'A'], ['msp-ext-links', 'B'], ['msp-loe', 'L']]), 'WP2: LOE, Start On and inter-project links are listed as warnings with their activity IDs');
     ok(!/<Task>(?:(?!<\/Task>).)*<UID>4001<\/UID>(?:(?!<\/Task>).)*<Summary>1/.test(msp) && (msp.match(/<Summary>1<\/Summary>/g) || []).length === 1, 'WP2: only the project summary task is a summary when the file has no WBS nodes below the project');
     // the same XML, read as the dialog does
-    const { roundTripCheck } = await import('../src/io/xerExport.js');
+    const { roundTripCheck } = await import('../src/io/xerExport.ts');
     ok(roundTripCheck(orig.project, msp).state !== 'unreadable', 'WP2: the export round-trip check can read MSP XML back');
     const dlg = readFileSync(new URL('../src/views/ExportP6Dialog.jsx', import.meta.url), 'utf8'), io = readFileSync(new URL('../src/state/io.js', import.meta.url), 'utf8');
     ok(/<option value="msp">\{tr\('export\.format_msp'\)\}<\/option>/.test(dlg) && /fmt === 'msp' \? exportVersionMSP/.test(io), 'WP2: Export to P6 dialog offers MS Project XML and the app routes it to exportVersionMSP');

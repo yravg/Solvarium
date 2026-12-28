@@ -5,7 +5,7 @@
 //     punch: { no: { evidence, by, at } }, health: { id: { fixed } | { ignore: reason } }, swl }
 // A section the imported book cannot feed (no table found) shows the sample and says so (`src: 'sample'`). Pure apart from the held book.
 import { readDsvBook } from '../../io/xlsxDsvBook.ts';
-import { patchXlsx, bookToXlsx, logRowsOp } from '../../io/xlsxPatch.js';
+import { patchXlsx, bookToXlsx, logRowsOp } from '../../io/xlsxPatch.ts';
 import { readTemplate, bookHealth, fixOps, decide, reportSheet } from '../../analysis/xlg/bookHealth.ts';
 import { bookInputs } from '../../analysis/xlg/dsvBookInputs.ts';
 import { openView, timescale, dataDateCheck, printSetup, decodeRows, summaryPct, formulaLinks } from '../../analysis/xlg/dsvGantt.js';

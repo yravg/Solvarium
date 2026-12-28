@@ -26,7 +26,7 @@ import { classifyQuery } from './templates.js';
 import { chipNodeIds, localGraph } from './brain.js';
 import { bestEffort } from '../util/safe.js';
 import { isDemoSandbox } from '../projects/account.js';
-import { isStandaloneServer } from '../util/serverCaps.js';
+import { isStandaloneServer } from '../util/serverCaps.ts';
 import { askSystemOne, noulQ } from './systemOne.ts';
 
 export const MODELS_LS_KEY = 'airl.agent.models.v1';

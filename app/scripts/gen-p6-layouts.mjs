@@ -5,7 +5,7 @@
 // CI has no corpus: the generated file is committed and this script is not run there.
 import { existsSync, readdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
-import { parsePlf } from '../src/io/plf.js';
+import { parsePlf } from '../src/io/plf.ts';
 import { layoutFromPlf, layoutPatchFromPlf } from '../src/io/plfLayout.js';
 
 const DEFAULT = 'G:\\My Drive\\(00) yravergework\\devSchedule\\PrimaveraP6\\docs\\p6-layout\\corpus';
