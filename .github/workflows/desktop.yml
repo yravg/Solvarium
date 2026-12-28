@@ -71,7 +71,7 @@ jobs:
             sidecar: solvarium-server-x86_64-pc-windows-msvc.exe
           - os: macos-15
             platform: macos-aarch64
-            bundles: dmg
+            bundles: app,dmg
             sidecar: solvarium-server-aarch64-apple-darwin
           - os: ubuntu-22.04
             platform: linux-x86_64

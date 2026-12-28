@@ -56,6 +56,7 @@ Use **Classic P6** to trace logic and inspect activity details, **Modern** to do
 - **Warp-style Blueprint Workflows (Simple Mode):** Orchestrate recurring weekly cycles, clash-resolution loops, and controls reviews on an interactive Blueprint canvas with nested stage containers, forward/skip/rework transitions, Human Gates (Approve / Rework), inline Edit & YAML (`</>`) views, Run Timeline, and Skedy stage handoff.
 - **What-If Lab & Marine Sequencing:** Drop a ZIP archive of Primavera P6 `.xer` schedules straight into the What-If Lab to keep each XER as a separate schedule input with verified scenario-pack replay; sequence offshore diving work around lift releases, check lift readiness against cargo returns and dated handovers, and track survey evidence.
 - **Reproducible Presentation Themes & Dense Planner Gantt Reports:** Export paginated, print-ready A3/A4 dense Gantt packs and offline slide-only presentations across reproducible presentation themes with hatched Gantt durations and full comparison overlays.
+- **Accessible Desktop-Grade Polish:** Every confirmation and prompt across the app uses accessible, keyboard-friendly app-owned modals (zero native browser `confirm`/`prompt` popups), with responsive desktop/mobile header layouts tested at `1440×900` and `390×844`.
 
 ### Check a contractor’s file before you issue an update
 

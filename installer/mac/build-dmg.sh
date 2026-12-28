@@ -53,6 +53,10 @@ cp "$ICON_SRC" "${APP_BUNDLE}/Contents/Resources/Solvarium.icns"
 cp "$SERVER_BIN" "${APP_BUNDLE}/Contents/Resources/bin/solvarium-server"
 chmod +x "${APP_BUNDLE}/Contents/Resources/bin/solvarium-server"
 cp -R "${DIST_DIR}/." "${APP_BUNDLE}/Contents/Resources/dist/"
+if [ -f "${ROOT_DIR}/site/docs-dist/index.html" ]; then
+  mkdir -p "${APP_BUNDLE}/Contents/Resources/docs"
+  cp -R "${ROOT_DIR}/site/docs-dist/." "${APP_BUNDLE}/Contents/Resources/docs/"
+fi
 cp "${ROOT_DIR}/installer/unix/solvarium-ctl.sh" "${APP_BUNDLE}/Contents/Resources/solvarium-ctl.sh"
 chmod +x "${APP_BUNDLE}/Contents/Resources/solvarium-ctl.sh"
 printf '%s\n' "$VERSION" > "${APP_BUNDLE}/Contents/Resources/VERSION"
