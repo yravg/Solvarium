@@ -4,23 +4,26 @@ import { computeSimpleKpis } from '../../analysis/reports/simpleBrief.js';
 import { runSimplePlaybook, runCadencePlaybook } from '../../agent/simplePlaybooks.js';
 import {
   WF_TEXT as W,
+  WORKERS,
   WORKFLOW_BLUEPRINTS,
-  NODE_W,
-  NODE_H,
-  evaluateWorkflow,
-  buildLocalStepCheck,
+  applyBlueprintOverrides,
+  evaluateLiveSignals,
+  serializeBlueprintYaml,
+  edgePathD,
   formatRunCount,
-  edgePath,
+  createRunRecord,
+  applyGateDecision,
 } from './plannerWorkflows.js';
 
-const limit = z => Math.min(2, Math.max(0.28, z));
+const limit = z => Math.min(1.8, Math.max(0.38, z));
 
-function loadLayout(key) {
+function loadStore(key, fb) {
   try {
     const raw = JSON.parse(sessionStorage.getItem(key));
-    if (raw && typeof raw === 'object' && raw.positions && typeof raw.positions === 'object') return raw;
-  } catch { /* ignore storage errors */ }
-  return { positions: {}, view: null };
+    return raw && typeof raw === 'object' ? raw : fb;
+  } catch {
+    return fb;
+  }
 }
 
 export default function PlannerWorkflows({
@@ -45,449 +48,691 @@ export default function PlannerWorkflows({
     return app?.schedule ? app.schedule().cpm(project) : { ok: false, S: {}, F: {}, TF: {}, makespan: 0, overloads: [] };
   }, [app, project, app?.baseline, app?.leveled]);
   const kpis = useMemo(() => computeSimpleKpis(project, cpm, health, startISO), [project, cpm, health, startISO]);
+  const liveSignals = useMemo(() => evaluateLiveSignals({ project, kpis, health }), [project, kpis, health]);
+
+  const storeKey = `solv.warpWorkflows.v1:${scope}`;
+  const [saved, setSaved] = useState(() => loadStore(storeKey, { overrides: {}, runs: [] }));
   const [bpId, setBpId] = useState('weekly');
-  const [viewMode, setViewMode] = useState(() => (typeof window !== 'undefined' && window.matchMedia('(max-width:720px)').matches ? 'list' : 'canvas'));
-  const [selectedId, setSelectedId] = useState('coord');
-  const [inspectorOpen, setInspectorOpen] = useState(true);
-  const [runs, setRuns] = useState({});
+  const [selectedStage, setSelectedStage] = useState(null);
+  const [selectedTrans, setSelectedTrans] = useState(null);
+  const [rightTab, setRightTab] = useState('overview');
+  const [editMode, setEditMode] = useState(false);
+  const [yamlOpen, setYamlOpen] = useState(false);
+  const [minimapOpen, setMinimapOpen] = useState(false);
+  const [filter, setFilter] = useState('all');
   const [running, setRunning] = useState(false);
   const [activeRunId, setActiveRunId] = useState('');
-  const [runProgress, setRunProgress] = useState({ done: 0, total: 0 });
-  const [lastBatchAt, setLastBatchAt] = useState('');
-  const [stopped, setStopped] = useState(false);
-  const stopRef = useRef(false);
+  const [view, setView] = useState({ x: 40, y: 24, z: 0.85 });
 
-  const storageKey = `solv.plannerWorkflows.v1:${scope}:${bpId}`;
-  const [layout, setLayout] = useState(() => loadLayout(storageKey));
   const viewport = useRef(null);
   const drag = useRef(null);
   const needFit = useRef(true);
 
   useEffect(() => {
-    setLayout(loadLayout(storageKey));
+    const next = loadStore(storeKey, { overrides: {}, runs: [] });
+    setSaved(next);
+    setActiveRunId(next.runs[0]?.id || '');
+    setSelectedStage(null);
+    setSelectedTrans(null);
+    setRightTab('overview');
     needFit.current = true;
-  }, [storageKey]);
+  }, [storeKey]);
 
-  useEffect(() => {
-    const mq = window.matchMedia('(max-width:720px)');
-    const onChange = () => { if (mq.matches) { setViewMode('list'); setInspectorOpen(false); } };
-    mq.addEventListener('change', onChange);
-    return () => mq.removeEventListener('change', onChange);
-  }, []);
+  useLayoutEffect(() => {
+    try { sessionStorage.setItem(storeKey, JSON.stringify(saved)); } catch { /* ignore */ }
+  }, [saved, storeKey]);
 
-  const model = useMemo(() => evaluateWorkflow({
-    blueprintId: bpId, project, kpis, health, runs, activeRunId, stopped, hideAi, hideRep, hideRes,
-  }), [bpId, project, kpis, health, runs, activeRunId, stopped, hideAi, hideRep, hideRes]);
+  const bp = useMemo(
+    () => applyBlueprintOverrides(bpId, saved.overrides, { hideAi, hideRep, hideRes }),
+    [bpId, saved.overrides, hideAi, hideRep, hideRes],
+  );
+  const stageMap = useMemo(() => Object.fromEntries(bp.stages.map(s => [s.id, s])), [bp.stages]);
+  const bpRuns = useMemo(() => saved.runs.filter(r => r.bpId === bp.id), [saved.runs, bp.id]);
+  const activeRun = useMemo(() => bpRuns.find(r => r.id === activeRunId) || bpRuns[0] || null, [bpRuns, activeRunId]);
+  const pendingRuns = useMemo(() => bpRuns.filter(r => r.status === 'waiting_human'), [bpRuns]);
+  const visitedStages = useMemo(() => new Set(activeRun ? activeRun.timeline.map(t => t.stage) : []), [activeRun]);
+  const yamlText = useMemo(() => (yamlOpen ? serializeBlueprintYaml(bp) : ''), [yamlOpen, bp]);
 
-  const positioned = useMemo(() => model.steps.map(s => ({
-    ...s,
-    pos: layout.positions[s.id] || s.defaultPos,
-  })), [model.steps, layout.positions]);
+  const stageRunCount = id => bpRuns.filter(r => r.timeline.some(t => t.stage === id)).length;
+  const waitingAtStage = id => bpRuns.find(r => r.status === 'waiting_human' && r.currentStage === id);
 
-  const byId = useMemo(() => Object.fromEntries(positioned.map(s => [s.id, s])), [positioned]);
-  const selected = byId[selectedId] || positioned[0] || null;
-
-  useEffect(() => {
-    if (selected && selected.id !== selectedId) setSelectedId(selected.id);
-  }, [selected, selectedId]);
-
-  const view = layout.view || { x: 20, y: 20, z: 0.92 };
-  const patchLayout = patch => setLayout(prev => ({ ...prev, ...patch }));
-
-  const fit = () => {
+  const fitCanvas = () => {
     const el = viewport.current;
-    if (!el || !positioned.length || !el.clientWidth || !el.clientHeight) return;
-    const minX = Math.min(...positioned.map(n => n.pos.x));
-    const minY = Math.min(...positioned.map(n => n.pos.y));
-    const maxX = Math.max(...positioned.map(n => n.pos.x)) + NODE_W;
-    const maxY = Math.max(...positioned.map(n => n.pos.y)) + NODE_H;
-    const w = Math.max(1, maxX - minX);
-    const h = Math.max(1, maxY - minY);
-    const z = limit(Math.min(1, (el.clientWidth - 48) / w, (el.clientHeight - 48) / h));
-    patchLayout({ view: { z, x: (el.clientWidth - w * z) / 2 - minX * z, y: (el.clientHeight - h * z) / 2 - minY * z } });
+    if (!el || !el.clientWidth || !el.clientHeight || !bp.stages.length) return;
+    const minX = 24;
+    const minY = 12;
+    const maxX = 520;
+    const maxY = Math.max(...bp.stages.map(s => s.y)) + 84;
+    const w = maxX - minX;
+    const h = maxY - minY;
+    const z = limit(Math.min(1.02, (el.clientWidth - 48) / w, (el.clientHeight - 68) / h));
+    setView({ z, x: (el.clientWidth - w * z) / 2 - minX * z, y: Math.max(48, (el.clientHeight - h * z) / 2 - minY * z) });
   };
 
   useLayoutEffect(() => {
-    if (viewMode !== 'canvas') return;
-    if (!layout.view || needFit.current) {
+    if (needFit.current) {
       needFit.current = false;
-      fit();
+      fitCanvas();
     }
-  }, [viewMode, bpId, positioned.length]);
+  }, [bpId, bp.stages.length]);
 
-  useLayoutEffect(() => {
-    if (!drag.current) {
-      try { sessionStorage.setItem(storageKey, JSON.stringify(layout)); } catch { /* ignore */ }
-    }
-  }, [layout, storageKey]);
-
-  const zoom = (factor, cx, cy) => {
+  const zoomBy = (factor, cx, cy) => {
     const el = viewport.current;
     if (!el) return;
     const x = cx ?? el.clientWidth / 2;
     const y = cy ?? el.clientHeight / 2;
-    const z = limit(view.z * factor);
-    patchLayout({ view: { z, x: x - (x - view.x) * z / view.z, y: y - (y - view.y) * z / view.z } });
+    setView(v => {
+      const z = limit(v.z * factor);
+      return { z, x: x - (x - v.x) * z / v.z, y: y - (y - v.y) * z / v.z };
+    });
   };
 
   useLayoutEffect(() => {
     const el = viewport.current;
-    if (!el || viewMode !== 'canvas') return undefined;
+    if (!el) return undefined;
     const onWheel = e => {
+      if (yamlOpen) return;
       e.preventDefault();
       const b = el.getBoundingClientRect();
-      zoom(Math.exp(-e.deltaY * 0.0016), e.clientX - b.left, e.clientY - b.top);
+      zoomBy(Math.exp(-e.deltaY * 0.0015), e.clientX - b.left, e.clientY - b.top);
     };
     el.addEventListener('wheel', onWheel, { passive: false });
     return () => el.removeEventListener('wheel', onWheel);
-  }, [view, viewMode]);
+  }, [yamlOpen]);
 
-  const startDrag = (e, node) => {
-    if (e.button !== 0 || drag.current) return;
+  const startPan = e => {
+    if (e.button !== 0 || yamlOpen) return;
+    if (e.target.closest('.pw-stage, .pw-float-tl, .pw-float-tc, .pw-float-br, .pw-minimap')) return;
     e.preventDefault();
-    e.stopPropagation();
     viewport.current?.setPointerCapture(e.pointerId);
-    drag.current = { id: e.pointerId, sx: e.clientX, sy: e.clientY, view, node };
+    drag.current = { id: e.pointerId, sx: e.clientX, sy: e.clientY, vx: view.x, vy: view.y };
   };
 
-  const moveDrag = e => {
+  const movePan = e => {
     const d = drag.current;
     if (!d || d.id !== e.pointerId) return;
-    const dx = e.clientX - d.sx;
-    const dy = e.clientY - d.sy;
-    if (d.node) {
-      patchLayout({
-        positions: {
-          ...layout.positions,
-          [d.node.id]: { x: d.node.pos.x + dx / d.view.z, y: d.node.pos.y + dy / d.view.z },
-        },
-      });
-    } else {
-      patchLayout({ view: { ...d.view, x: d.view.x + dx, y: d.view.y + dy } });
-    }
+    setView(v => ({ ...v, x: d.vx + (e.clientX - d.sx), y: d.vy + (e.clientY - d.sy) }));
   };
 
-  const endDrag = e => {
-    if (drag.current?.id === e.pointerId) {
-      drag.current = null;
-      patchLayout({});
-    }
+  const endPan = e => {
+    if (drag.current?.id === e.pointerId) drag.current = null;
   };
 
-  const recordRun = (stepId, out) => {
-    const at = new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
-    setRuns(prev => ({
+  const selectStage = id => {
+    setSelectedStage(id);
+    setSelectedTrans(null);
+    setRightTab(id ? 'config' : 'overview');
+  };
+
+  const updateStage = (stageId, field, value) => {
+    setSaved(prev => ({
       ...prev,
-      [stepId]: {
-        count: (prev[stepId]?.count || 0) + 1,
-        at,
-        ok: out?.ok !== false,
-        title: out?.title || stepId,
-        summary: out?.summary || '',
-        sources: Array.isArray(out?.sources) ? out.sources.slice(0, 6) : [],
+      overrides: {
+        ...prev.overrides,
+        [bpId]: {
+          ...(prev.overrides[bpId] || {}),
+          [stageId]: {
+            ...((prev.overrides[bpId] || {})[stageId] || {}),
+            [field]: value,
+          },
+        },
       },
     }));
   };
 
-  const executeAutoStep = async (step, { openChat = false } = {}) => {
-    setSelectedId(step.id);
-    setActiveRunId(step.id);
-    try {
-      let out = null;
-      if (step.chatPlaybook) {
-        if (openChat) {
-          if (onRevealChat) onRevealChat();
-          if (onRunPlaybook) await onRunPlaybook(step.id);
-        }
-        out = await runSimplePlaybook(step.id, { project, cpm, schedule: app.schedule(), order: app.order, startISO });
-      } else if (step.cadence) {
-        out = await runCadencePlaybook(step.id, { E, project, startISO });
-      } else {
-        out = buildLocalStepCheck(step.id, { project, kpis, health });
-      }
-      if (out) recordRun(step.id, out);
-      return out;
-    } finally {
-      setActiveRunId(curr => (curr === step.id ? '' : curr));
-    }
+  const resetOverrides = () => {
+    setSaved(prev => {
+      const nextOv = { ...prev.overrides };
+      delete nextOv[bpId];
+      return { ...prev, overrides: nextOv };
+    });
   };
 
-  const handlePrimaryAction = async step => {
-    setSelectedId(step.id);
-    if (step.chatPlaybook || step.cadence) {
-      await executeAutoStep(step, { openChat: true });
+  const handleStageQuickOpen = async (e, stage) => {
+    e.stopPropagation();
+    if (stage.chatPlaybook) {
+      if (onRevealChat) onRevealChat();
+      if (onRunPlaybook) await onRunPlaybook(stage.chatPlaybook);
       return;
     }
-    onOpenStep(step.id);
+    if (stage.openTarget) onOpenStep(stage.openTarget);
   };
 
-  const handleRunAll = async () => {
-    const autoSteps = positioned.filter(s => s.mode === 'auto');
-    if (!autoSteps.length || running) return;
-    stopRef.current = false;
-    setStopped(false);
+  const handleAskSkedyStage = async stage => {
+    if (onRevealChat) onRevealChat();
+    if (stage.chatPlaybook && onRunPlaybook) {
+      await onRunPlaybook(stage.chatPlaybook);
+      return;
+    }
+    const prompt = `${stage.label} (${project?.name || ''}, DD ${kpis?.ddISO || ''}, Finish ${kpis?.finishISO || ''}): ${stage.prompt}`;
+    const chat = app?.agentVals ? app.agentVals(app.state, false)?.agChat : null;
+    if (chat && chat.value && chat.value !== 'rules' && typeof app?.agentSend === 'function') {
+      await app.agentSend(prompt);
+      return;
+    }
+    if (onRunPlaybook) await onRunPlaybook(stage.openTarget === 'checks' ? 'pb-logic' : stage.openTarget === 'res' ? 'pb-level' : stage.openTarget === 'canvas' ? 'pb-bl' : 'pb-brief');
+  };
+
+  const handleNewRun = async () => {
+    if (running || busy) return;
     setRunning(true);
-    setRunProgress({ done: 0, total: autoSteps.length });
-    let completed = 0;
     try {
-      for (const step of autoSteps) {
-        if (stopRef.current) {
-          setStopped(true);
-          break;
-        }
-        await executeAutoStep(step, { openChat: false });
-        completed += 1;
-        setRunProgress({ done: completed, total: autoSteps.length });
-      }
-      if (!stopRef.current) {
-        setLastBatchAt(new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }));
-      }
+      const ctx = { project, cpm, schedule: app.schedule(), order: app.order, startISO };
+      const blOut = !hideAi ? await runSimplePlaybook('pb-bl', ctx) : null;
+      const briefOut = !hideAi && bp.id === 'weekly' ? await runSimplePlaybook('pb-brief', ctx) : null;
+      const monthlyOut = !hideAi && bp.id === 'monthly' ? await runCadencePlaybook('cadence-monthly', { E, project, startISO }) : null;
+      const record = createRunRecord({
+        bp,
+        runNumber: bpRuns.length + 1,
+        project,
+        kpis,
+        health,
+        blOut,
+        briefOut,
+        monthlyOut,
+      });
+      setSaved(prev => ({ ...prev, runs: [record, ...prev.runs].slice(0, 20) }));
+      setActiveRunId(record.id);
+      setSelectedStage(null);
+      setRightTab('runs');
     } finally {
       setRunning(false);
-      setActiveRunId('');
     }
   };
 
-  const handleStop = () => {
-    stopRef.current = true;
-    setStopped(true);
+  const handleGateDecision = async (run, action) => {
+    setRunning(true);
+    try {
+      const ctx = { project, cpm, schedule: app.schedule(), order: app.order, startISO };
+      const briefOut = action === 'approve_review' && !hideAi ? await runSimplePlaybook('pb-brief', ctx) : null;
+      const blOut = action === 'rework_recovery' && !hideAi ? await runSimplePlaybook('pb-bl', ctx) : null;
+      const updated = applyGateDecision(run, action, { bp, kpis, briefOut, blOut });
+      setSaved(prev => ({ ...prev, runs: prev.runs.map(r => (r.id === run.id ? updated : r)) }));
+      setActiveRunId(updated.id);
+    } finally {
+      setRunning(false);
+    }
   };
 
-  const resetLayout = () => {
-    needFit.current = true;
-    patchLayout({ positions: {}, view: null });
+  const openPendingGate = () => {
+    if (!pendingRuns.length) return;
+    setActiveRunId(pendingRuns[0].id);
+    setSelectedStage(null);
+    setRightTab('runs');
   };
 
-  const varTxt = kpis?.varianceDays == null
-    ? ''
-    : ` (${kpis.varianceDays > 0 ? '+' : ''}${kpis.varianceDays}d ${W.vsBl})`;
-
-  const renderNodeCard = (step, isCanvas) => {
-    const isSel = selected?.id === step.id;
-    const isChat = !!(step.chatPlaybook || step.cadence);
-    const cls = [
-      isCanvas ? 'pd-node pw-node' : 'pw-list-item',
-      `is-${step.status}`,
-      isSel ? 'is-selected' : '',
-    ].filter(Boolean).join(' ');
-
-    return (
-      <article
-        key={step.id}
-        data-testid={'wf-node-' + step.id}
-        data-status={step.status}
-        className={cls}
-        style={isCanvas ? { left: step.pos.x, top: step.pos.y, width: NODE_W, minHeight: NODE_H } : undefined}
-        onPointerDown={isCanvas ? e => e.stopPropagation() : undefined}
-        onClick={() => setSelectedId(step.id)}
-      >
-        <header
-          data-testid={'wf-drag-' + step.id}
-          onPointerDown={isCanvas ? e => startDrag(e, step) : undefined}
-        >
-          <span className="pw-idx">{String(step.index).padStart(2, '0')}</span>
-          <b className="pw-node-title">{step.title}</b>
-          <span className={'pw-pill is-' + step.status} data-testid={'wf-status-' + step.id}>{step.statusLabel}</span>
-        </header>
-        <div className="pw-orch">{step.orchestrator}</div>
-        <div className="pw-metric" data-testid={'wf-metric-' + step.id}>{step.metric}</div>
-        <p className="pw-hint">{step.run?.summary || step.hint}</p>
-        <div className="pw-node-foot">
-          <span className="pw-runs" data-testid={'wf-runs-' + step.id}>{formatRunCount(step.runCount)}</span>
-          <div className="pd-actions">
-            {step.mode === 'auto' && !isChat && (
-              <button
-                type="button"
-                className="smw-btn"
-                data-testid={'wf-check-' + step.id}
-                disabled={running || busy}
-                onClick={e => { e.stopPropagation(); executeAutoStep(step); }}
-              >
-                {W.runStepAction}
-              </button>
-            )}
-            <button
-              type="button"
-              className="smw-btn"
-              data-testid={'desk-flow-' + step.id}
-              disabled={isChat && (busy || running)}
-              onClick={e => { e.stopPropagation(); handlePrimaryAction(step); }}
-            >
-              {isChat ? W.runChatAction : W.openAction}
-            </button>
-          </div>
-        </div>
-      </article>
-    );
-  };
+  const selStageObj = selectedStage ? stageMap[selectedStage] : null;
+  const topStages = bp.stages.filter(s => !s.parent);
 
   return (
-    <section className="pd-canvas pw-root" aria-label={W.title}>
-      <div className="pd-tools pw-tools">
-        <b>{W.title}</b>
+    <section className="pd-canvas pw-root" aria-label={W.workflows}>
+      <div className="pd-tools pw-head">
+        <div className="pw-crumb">
+          <span className="pw-crumb-proj">{project?.name || ''}</span>
+          <span className="pw-crumb-sep">/</span>
+          <b>{W.title}</b>
+          <span className="pw-ver">{bp.version}</span>
+        </div>
         <select
           className="pw-select"
           aria-label={W.blueprintLabel}
           data-testid="wf-blueprint-select"
           value={bpId}
           disabled={running}
-          onChange={e => setBpId(e.target.value)}
+          onChange={e => {
+            setBpId(e.target.value);
+            setSelectedStage(null);
+            setSelectedTrans(null);
+            setRightTab('overview');
+            needFit.current = true;
+          }}
         >
-          {WORKFLOW_BLUEPRINTS.map(bp => (
-            <option key={bp.id} value={bp.id}>{bp.label}</option>
+          {WORKFLOW_BLUEPRINTS.map(item => (
+            <option key={item.id} value={item.id}>{item.label}</option>
           ))}
         </select>
-        {running ? (
-          <button type="button" className="pw-btn-stop" data-testid="wf-stop" onClick={handleStop}>
-            {W.stop} ({runProgress.done}/{runProgress.total})
-          </button>
-        ) : (
-          <button type="button" className="pw-btn-run" data-testid="wf-run-all" disabled={busy} onClick={handleRunAll}>
-            {W.runAll}
-          </button>
-        )}
-        <div className="pw-seg" role="group" aria-label={W.blueprintLabel}>
-          <button type="button" aria-pressed={viewMode === 'canvas'} data-testid="wf-view-canvas" onClick={() => setViewMode('canvas')}>{W.viewCanvas}</button>
-          <button type="button" aria-pressed={viewMode === 'list'} data-testid="wf-view-list" onClick={() => setViewMode('list')}>{W.viewList}</button>
-        </div>
         <span className="pd-space" />
-        {viewMode === 'canvas' && (
-          <>
-            <button type="button" aria-label={W.zoomOut} onClick={() => zoom(0.84)}>−</button>
-            <output>{Math.round(view.z * 100)}%</output>
-            <button type="button" aria-label={W.zoomIn} onClick={() => zoom(1.2)}>+</button>
-            <button type="button" data-testid="wf-fit" onClick={fit}>{W.fit}</button>
-            <button type="button" data-testid="wf-reset" onClick={resetLayout}>{W.resetLayout}</button>
-          </>
-        )}
-        <button type="button" aria-pressed={inspectorOpen} data-testid="wf-toggle-inspector" onClick={() => setInspectorOpen(v => !v)}>{W.inspector}</button>
+        <button
+          type="button"
+          className={editMode ? 'pw-btn-on' : ''}
+          aria-pressed={editMode}
+          data-testid="wf-edit-toggle"
+          onClick={() => {
+            const next = !editMode;
+            setEditMode(next);
+            if (next && !selectedStage && bp.stages[1]) selectStage(bp.stages[1].id);
+          }}
+        >
+          {editMode ? W.doneEdit : W.edit}
+        </button>
+        <button
+          type="button"
+          className="pw-btn-run"
+          data-testid="wf-run-all"
+          disabled={running || busy}
+          onClick={handleNewRun}
+        >
+          {running ? W.running : W.newRun}
+        </button>
         <button type="button" onClick={onBack}>{W.back}</button>
       </div>
 
-      <div className="pw-summary" data-testid="wf-summary">
-        <span className="pw-proj">{project?.name || ''}</span>
-        <span className="pw-kpi">{W.dataDate} <b>{kpis?.ddISO || '—'}</b></span>
-        <span className="pw-kpi">{W.finish} <b>{kpis?.finishISO || '—'}</b>{varTxt}</span>
-        <span className={'pw-pill ' + (model.counts.attention ? 'is-attention' : 'is-done')}>
-          {model.counts.attention ? `${model.counts.attention} ${W.attentionCount}` : W.allClear}
-        </span>
-        <span className="pw-kpi">{model.counts.done} {W.doneCount} · {model.counts.ready} {W.readyCount}</span>
-        {lastBatchAt && <span className="pw-kpi" data-testid="wf-last-run">{W.runsSummaryPrefix} {lastBatchAt}</span>}
-        {stopped && !running && <span className="pw-pill is-stopped">{W.stopped}</span>}
-      </div>
+      {pendingRuns.length > 0 && (
+        <div className="pw-gate-banner" data-testid="wf-gate-banner">
+          <span className="pw-gate-dot" />
+          <span>
+            <b>{pendingRuns.length === 1 ? W.reviewBannerSingle : `${pendingRuns.length} ${W.reviewBannerMany}`}</b>
+            {' — '}{pendingRuns[0].title}{' '}{W.pausedAt}{' '}<b>{pendingRuns[0].currentStage}</b>
+          </span>
+          <span className="pd-space" />
+          <button type="button" className="pw-btn-warn" data-testid="wf-review-gate" onClick={openPendingGate}>{W.reviewDecision}</button>
+        </div>
+      )}
 
-      <div className="pw-body">
-        {viewMode === 'canvas' ? (
-          <div
-            ref={viewport}
-            className="pd-viewport pw-viewport"
-            tabIndex={0}
-            data-testid="wf-canvas-viewport"
-            aria-label={W.canvasAria}
-            style={{
-              backgroundPosition: `${view.x}px ${view.y}px`,
-              backgroundSize: `${Math.max(10, 24 * view.z)}px ${Math.max(10, 24 * view.z)}px`,
-            }}
-            onPointerDown={e => startDrag(e, null)}
-            onPointerMove={moveDrag}
-            onPointerUp={endDrag}
-            onPointerCancel={endDrag}
-            onLostPointerCapture={endDrag}
-            onKeyDown={e => {
-              if (e.target !== e.currentTarget) return;
-              const dir = { ArrowRight: [-50, 0], ArrowLeft: [50, 0], ArrowUp: [0, 50], ArrowDown: [0, -50] }[e.key];
-              if (dir) { e.preventDefault(); patchLayout({ view: { ...view, x: view.x + dir[0], y: view.y + dir[1] } }); }
-              if (e.key === '+' || e.key === '=') zoom(1.2);
-              if (e.key === '-') zoom(0.84);
-              if (e.key === '0') fit();
-              if (e.key === 'Escape' && running) handleStop();
-            }}
-          >
-            <div className="pd-plane" style={{ transform: `translate(${view.x}px,${view.y}px) scale(${view.z})` }} data-testid="wf-canvas-plane">
-              <svg className="pd-links pw-edges" width="1" height="1" aria-hidden="true">
-                <defs>
-                  <marker id="pw-arrow" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
-                    <path d="M 0 1 L 10 5 L 0 9 z" className="pw-arrow-head" />
-                  </marker>
-                </defs>
-                {model.edges.map(([fromId, toId]) => {
-                  const a = byId[fromId];
-                  const b = byId[toId];
-                  if (!a || !b) return null;
-                  const hi = selected && (selected.id === fromId || selected.id === toId);
-                  return (
-                    <path
-                      key={fromId + '-' + toId}
-                      className={hi ? 'pw-edge is-active' : 'pw-edge'}
-                      markerEnd="url(#pw-arrow)"
-                      d={edgePath(a.pos, b.pos)}
-                    />
-                  );
-                })}
+      <div className="pw-split">
+        <div
+          ref={viewport}
+          className="pd-viewport pw-viewport"
+          tabIndex={0}
+          data-testid="wf-canvas-viewport"
+          aria-label={W.canvasAria}
+          style={{
+            backgroundPosition: `${view.x}px ${view.y}px`,
+            backgroundSize: `${Math.max(12, 22 * view.z)}px ${Math.max(12, 22 * view.z)}px`,
+          }}
+          onPointerDown={startPan}
+          onPointerMove={movePan}
+          onPointerUp={endPan}
+          onPointerCancel={endPan}
+          onLostPointerCapture={endPan}
+          onKeyDown={e => {
+            if (e.target !== e.currentTarget) return;
+            const dir = { ArrowRight: [-50, 0], ArrowLeft: [50, 0], ArrowUp: [0, 50], ArrowDown: [0, -50] }[e.key];
+            if (dir) { e.preventDefault(); setView(v => ({ ...v, x: v.x + dir[0], y: v.y + dir[1] })); }
+            if (e.key === '+' || e.key === '=') zoomBy(1.18);
+            if (e.key === '-') zoomBy(0.85);
+            if (e.key === '0') fitCanvas();
+          }}
+        >
+          <div className="pw-float-tl">
+            <button type="button" className={minimapOpen ? 'pw-ico-on' : ''} data-testid="wf-minimap-toggle" onClick={() => setMinimapOpen(v => !v)}>
+              {W.minimap}
+            </button>
+          </div>
+
+          {minimapOpen && (
+            <div className="pw-minimap" data-testid="wf-minimap">
+              <svg viewBox="0 0 560 920" aria-hidden="true">
+                {bp.groups.map(g => <rect key={g.id} x={g.x} y={g.y} width={g.w} height={g.h} rx="8" className="pw-mm-group" />)}
+                {bp.stages.map(s => (
+                  <rect
+                    key={s.id}
+                    x={s.x}
+                    y={s.y}
+                    width={s.w}
+                    height="48"
+                    rx="6"
+                    className={selectedStage === s.id ? 'pw-mm-node is-sel' : waitingAtStage(s.id) ? 'pw-mm-node is-gate' : 'pw-mm-node'}
+                  />
+                ))}
               </svg>
-              {positioned.map(step => renderNodeCard(step, true))}
             </div>
-          </div>
-        ) : (
-          <div className="pw-list" data-testid="wf-list-view">
-            <p className="pw-bp-desc">{model.blueprint.summary}</p>
-            <div className="pd-flows">
-              {positioned.map(step => renderNodeCard(step, false))}
-            </div>
-          </div>
-        )}
+          )}
 
-        {inspectorOpen && selected && (
-          <aside className="pw-inspector" data-testid="wf-inspector" aria-label={W.inspector}>
-            <div className="pw-insp-hd">
-              <span className="pw-idx">{W.stepOf} {String(selected.index).padStart(2, '0')}</span>
-              <span className={'pw-pill is-' + selected.status}>{selected.statusLabel}</span>
-              <button type="button" className="pw-insp-close" aria-label={W.close} onClick={() => setInspectorOpen(false)}>×</button>
+          <div className="pw-float-tc">
+            <button type="button" className={filter === 'all' ? 'pw-ico-on' : ''} onClick={() => setFilter('all')}>{W.filterAll}</button>
+            <button type="button" className={filter === 'gates' ? 'pw-ico-on' : ''} onClick={() => setFilter('gates')}>{W.filterGates}</button>
+            <button type="button" className={filter === 'rework' ? 'pw-ico-on' : ''} onClick={() => setFilter('rework')}>{W.filterRework}</button>
+            <button type="button" className={yamlOpen ? 'pw-ico-on' : ''} data-testid="wf-yaml-toggle" onClick={() => setYamlOpen(v => !v)}>{W.yamlToggle}</button>
+          </div>
+
+          <div className="pw-float-br">
+            <button type="button" aria-label={W.zoomOut} onClick={() => zoomBy(0.85)}>−</button>
+            <output>{Math.round(view.z * 100)}%</output>
+            <button type="button" aria-label={W.zoomIn} onClick={() => zoomBy(1.18)}>+</button>
+            <button type="button" data-testid="wf-fit" onClick={fitCanvas}>{W.fit}</button>
+          </div>
+
+          <div className="pd-plane" style={{ transform: `translate(${view.x}px,${view.y}px) scale(${view.z})` }} data-testid="wf-canvas-plane">
+            <svg className="pd-links pw-edges" width="1" height="1" aria-hidden="true">
+              <defs>
+                <marker id="pw-arr" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto"><path d="M0 1L10 5L0 9z" className="pw-arr-base" /></marker>
+                <marker id="pw-arr-hi" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto"><path d="M0 1L10 5L0 9z" className="pw-arr-hi" /></marker>
+                <marker id="pw-arr-rw" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto"><path d="M0 1L10 5L0 9z" className="pw-arr-rw" /></marker>
+              </defs>
+              {bp.transitions.map(t => {
+                const hi = selectedTrans === t.id || (selectedStage && (t.from === selectedStage || t.to === selectedStage));
+                const dim = (filter === 'rework' && !t.rework) || (filter === 'gates' && !stageMap[t.to]?.humanGate);
+                const trav = !t.rework && visitedStages.has(t.from) && visitedStages.has(t.to);
+                const cls = ['pw-edge', t.rework ? 'is-rework' : '', hi ? 'is-active' : '', trav ? 'is-traversed' : '', dim ? 'is-dim' : ''].filter(Boolean).join(' ');
+                const mk = t.rework ? 'url(#pw-arr-rw)' : hi ? 'url(#pw-arr-hi)' : 'url(#pw-arr)';
+                return <path key={t.id} className={cls} markerEnd={mk} d={edgePathD(t, stageMap)} />;
+              })}
+            </svg>
+
+            {bp.groups.map(g => (
+              <div key={g.id} className="pw-group" style={{ left: g.x, top: g.y, width: g.w, height: g.h }}>
+                <div className="pw-group-hd" onClick={() => selectStage(null)}>
+                  <span>{g.label}</span>
+                  <span className="pw-group-meta">{g.nestedLabel}</span>
+                </div>
+                <div className="pw-group-ft">{W.orchestratedBy} {g.worker}</div>
+              </div>
+            ))}
+
+            {bp.stages.map(s => {
+              const cnt = stageRunCount(s.id);
+              const waiting = waitingAtStage(s.id);
+              const isSel = selectedStage === s.id;
+              const dim = (filter === 'gates' && !s.humanGate) || (filter === 'rework' && !bp.transitions.some(t => t.rework && (t.from === s.id || t.to === s.id)));
+              const cls = [
+                'pw-stage',
+                s.type === 'terminal' ? 'is-terminal' : '',
+                isSel ? 'is-sel' : '',
+                waiting ? 'is-gate' : visitedStages.has(s.id) ? 'is-done' : '',
+                dim ? 'is-dim' : '',
+              ].filter(Boolean).join(' ');
+              const live = liveSignals[s.id] || s.desc;
+              return (
+                <div
+                  key={s.id}
+                  data-testid={'wf-node-' + s.id}
+                  className={cls}
+                  style={{ left: s.x, top: s.y, width: s.w }}
+                  onClick={e => { e.stopPropagation(); selectStage(s.id); }}
+                >
+                  <div className="pw-stage-row">
+                    <span className={'pw-stage-ico ' + (s.humanGate ? 'is-gate' : '')}>{s.icon}</span>
+                    <span className="pw-stage-name">{s.label}</span>
+                    <span className="pw-stage-runs" data-testid={'wf-runs-' + s.id}>
+                      {waiting ? <span className="pw-pip is-gate" /> : cnt > 0 ? <span className="pw-pip is-done" /> : null}
+                      {formatRunCount(cnt)}
+                    </span>
+                    {s.legacyId && (
+                      <button
+                        type="button"
+                        className="pw-quick-open"
+                        data-testid={'desk-flow-' + s.legacyId}
+                        title={s.chatPlaybook ? W.runInChat : `${W.openToolPrefix} ${s.tool}`}
+                        aria-label={s.chatPlaybook ? `${W.runInChat}: ${s.label}` : `${W.openToolPrefix} ${s.tool}`}
+                        onClick={e => handleStageQuickOpen(e, s)}
+                      >
+                        ↗
+                      </button>
+                    )}
+                  </div>
+                  <div className="pw-stage-sub">
+                    <span>{s.worker}</span>
+                    {' · '}
+                    <span className="pw-stage-live" data-testid={'wf-metric-' + s.id}>{live}</span>
+                  </div>
+                </div>
+              );
+            })}
+          </div>
+
+          {yamlOpen && (
+            <div className="pw-yaml-pane" data-testid="wf-yaml-pane">
+              <div className="pw-yaml-card">
+                <div className="pw-yaml-hd">
+                  <span>{W.yamlTitle}</span>
+                  <span>{editMode ? W.yamlEditing : W.yamlReadOnly}</span>
+                </div>
+                <pre data-testid="wf-yaml-code">{yamlText}</pre>
+              </div>
             </div>
-            <h3>{selected.title}</h3>
-            <div className="pw-orch">{selected.orchestrator}</div>
-            <p className="pw-insp-desc">{selected.hint}</p>
-            <div className="pw-insp-box">
-              <div className="pw-metric">{selected.metric}</div>
-              <div className="pw-scope">{selected.mode === 'auto' ? W.scopeAuto : W.scopeInteractive}</div>
-            </div>
-            <div className="pw-insp-actions">
-              {selected.mode === 'auto' && !(selected.chatPlaybook || selected.cadence) && (
-                <button type="button" className="smw-btn" disabled={running || busy} onClick={() => executeAutoStep(selected)}>
-                  {W.runStepAction}
+          )}
+        </div>
+
+        <aside className="pw-rpanel" data-testid="wf-rpanel">
+          <div className="pw-rp-tabs">
+            {selStageObj ? (
+              <>
+                <button type="button" className={rightTab === 'config' ? 'is-on' : ''} data-testid="wf-tab-config" onClick={() => setRightTab('config')}>{W.tabConfig}</button>
+                <button type="button" className={rightTab === 'runs' ? 'is-on' : ''} data-testid="wf-tab-runs" onClick={() => setRightTab('runs')}>
+                  {W.tabRuns} <span className={'pw-cnt ' + (pendingRuns.length ? 'is-warn' : '')}>{stageRunCount(selStageObj.id)}</span>
                 </button>
-              )}
-              <button
-                type="button"
-                className="smw-btn"
-                disabled={(selected.chatPlaybook || selected.cadence) && (busy || running)}
-                onClick={() => handlePrimaryAction(selected)}
-              >
-                {selected.chatPlaybook || selected.cadence ? W.runChatAction : W.openAction}
-              </button>
-            </div>
-            <div className="pw-insp-out" data-testid="wf-inspector-output">
-              <div className="pw-insp-label">{W.lastOutput} {selected.run?.at ? `· ${selected.run.at}` : ''}</div>
-              {selected.run?.summary ? (
-                <>
-                  <p>{selected.run.summary}</p>
-                  {selected.run.sources?.length > 0 && (
-                    <div className="pw-sources">
-                      <span>{W.sourcesLabel}:</span>
-                      {selected.run.sources.map(id => <code key={id}>{id}</code>)}
+              </>
+            ) : (
+              <>
+                <button type="button" className={rightTab === 'overview' ? 'is-on' : ''} data-testid="wf-tab-overview" onClick={() => setRightTab('overview')}>{W.tabOverview}</button>
+                <button type="button" className={rightTab === 'runs' ? 'is-on' : ''} data-testid="wf-tab-runs" onClick={() => setRightTab('runs')}>
+                  {W.tabRuns} <span className={'pw-cnt ' + (pendingRuns.length ? 'is-warn' : '')}>{bpRuns.length}</span>
+                </button>
+              </>
+            )}
+          </div>
+
+          <div className="pw-rp-body">
+            {!selStageObj && rightTab === 'overview' && (
+              <>
+                <div>
+                  <div className="pw-sec-hd"><span>{W.stagesHeading}</span><span>{bp.stages.length}</span></div>
+                  {topStages.map(s => (
+                    <React.Fragment key={s.id}>
+                      <div className="pw-tree-item" onClick={() => selectStage(s.id)}>
+                        <span>{s.icon}</span><span>{s.label}</span><span className="pw-tree-r">{formatRunCount(stageRunCount(s.id))}</span>
+                      </div>
+                      {(s.id === 'contractor-sync' || (bp.id !== 'weekly' && s.id === 'start')) && bp.groups.map(g => (
+                        <React.Fragment key={g.id}>
+                          <div className="pw-tree-item is-group"><span>{g.label}</span><span className="pw-tree-r">{g.nestedLabel}</span></div>
+                          {bp.stages.filter(ns => ns.parent === g.id).map(ns => (
+                            <div key={ns.id} className="pw-tree-item is-indent" onClick={() => selectStage(ns.id)}>
+                              <span>{ns.icon}</span><span>{ns.label}</span>
+                              <span className="pw-tree-r">{ns.humanGate ? W.gateBadge : formatRunCount(stageRunCount(ns.id))}</span>
+                            </div>
+                          ))}
+                        </React.Fragment>
+                      ))}
+                    </React.Fragment>
+                  ))}
+                </div>
+
+                <div>
+                  <div className="pw-sec-hd"><span>{W.transitionsHeading}</span><span>{bp.transitions.length}</span></div>
+                  {bp.transitions.map(t => (
+                    <div
+                      key={t.id}
+                      className={'pw-trans-item ' + (selectedTrans === t.id ? 'is-sel' : '')}
+                      onClick={() => setSelectedTrans(curr => (curr === t.id ? null : t.id))}
+                    >
+                      <span>↗</span><span>{t.from} → {t.to}</span>
+                      {t.rework && <span className="pw-rw-badge">{W.reworkBadge}</span>}
                     </div>
+                  ))}
+                </div>
+              </>
+            )}
+
+            {selStageObj && rightTab === 'config' && (
+              <div className="pw-cfg" data-testid="wf-stage-config">
+                <button type="button" className="pw-back-link" onClick={() => selectStage(null)}>← {selStageObj.parent || W.tabOverview}</button>
+                <h3 className="pw-cfg-title"><span>{selStageObj.icon}</span> {selStageObj.label}</h3>
+                <p className="pw-cfg-desc">{selStageObj.desc}</p>
+                <div className="pw-live-box">
+                  <b>{W.liveSignalLabel}:</b> {liveSignals[selStageObj.id] || ''}
+                </div>
+                <div className="pw-cfg-block">
+                  <div className="pw-cfg-label">{W.workerLabel}</div>
+                  {editMode ? (
+                    <select
+                      className="pw-cfg-val"
+                      data-testid="wf-edit-worker"
+                      value={selStageObj.worker}
+                      onChange={e => updateStage(selStageObj.id, 'worker', e.target.value)}
+                    >
+                      {WORKERS.map(w => <option key={w} value={w}>{w}</option>)}
+                    </select>
+                  ) : (
+                    <div className="pw-cfg-val">{selStageObj.worker}</div>
                   )}
-                </>
-              ) : (
-                <p className="pw-muted">{W.noOutputYet}</p>
-              )}
-            </div>
-          </aside>
-        )}
+                </div>
+                <div className="pw-cfg-block">
+                  <div className="pw-cfg-label">{W.promptLabel}</div>
+                  {editMode ? (
+                    <textarea
+                      className="pw-cfg-prompt"
+                      data-testid="wf-edit-prompt"
+                      rows={4}
+                      value={selStageObj.prompt}
+                      onChange={e => updateStage(selStageObj.id, 'prompt', e.target.value)}
+                    />
+                  ) : (
+                    <div className="pw-cfg-prompt">{selStageObj.prompt}</div>
+                  )}
+                </div>
+                <div className="pw-cfg-block">
+                  <div className="pw-cfg-label">{W.humanGateLabel}</div>
+                  <label className="pw-toggle-row">
+                    <span>{W.humanGateDesc}</span>
+                    <input
+                      type="checkbox"
+                      data-testid="wf-edit-gate"
+                      checked={Boolean(selStageObj.humanGate)}
+                      disabled={!editMode}
+                      onChange={e => updateStage(selStageObj.id, 'humanGate', e.target.checked)}
+                    />
+                  </label>
+                </div>
+                <div className="pw-cfg-block">
+                  <div className="pw-cfg-label">{W.transitionsHeading} ({bp.transitions.filter(t => t.from === selStageObj.id).length})</div>
+                  {bp.transitions.filter(t => t.from === selStageObj.id).length ? (
+                    bp.transitions.filter(t => t.from === selStageObj.id).map(t => (
+                      <div key={t.id} className="pw-trans-wrap">
+                        <div className="pw-trans-item" onClick={() => setSelectedTrans(t.id)}>
+                          <span>↗</span><span>{t.from} → {t.to}</span>
+                          {t.rework && <span className="pw-rw-badge">{W.reworkBadge}</span>}
+                        </div>
+                        <div className="pw-trans-rule">{t.rule}</div>
+                      </div>
+                    ))
+                  ) : (
+                    <div className="pw-cfg-desc">{W.terminalStage}</div>
+                  )}
+                </div>
+                <div className="pw-cfg-block">
+                  <div className="pw-cfg-label">{W.contractLabel}</div>
+                  <div className="pw-cfg-prompt">
+                    <div><b>{W.inPrefix}</b> {selStageObj.inputs}</div>
+                    <div><b>{W.outPrefix}</b> {selStageObj.outputs}</div>
+                  </div>
+                </div>
+                <div className="pw-cfg-actions">
+                  {selStageObj.openTarget && (
+                    <button type="button" onClick={e => handleStageQuickOpen(e, selStageObj)}>
+                      {selStageObj.chatPlaybook ? W.runInChat : `${W.openToolPrefix} ${selStageObj.tool} ↗`}
+                    </button>
+                  )}
+                  {!hideAi && (
+                    <button type="button" data-testid="wf-ask-skedy" disabled={busy} onClick={() => handleAskSkedyStage(selStageObj)}>
+                      {W.askSkedyBtn}
+                    </button>
+                  )}
+                  {editMode && saved.overrides[bpId] && (
+                    <button type="button" onClick={resetOverrides}>{W.resetBlueprint}</button>
+                  )}
+                </div>
+              </div>
+            )}
+
+            {rightTab === 'runs' && (
+              <div className="pw-runs-pane" data-testid="wf-runs-pane">
+                {bpRuns.length === 0 ? (
+                  <p className="pw-cfg-desc">{W.noRunsYet}</p>
+                ) : (
+                  <>
+                    {bpRuns.map(r => (
+                      <div
+                        key={r.id}
+                        data-testid="wf-run-card"
+                        className={'pw-run-card ' + (activeRun?.id === r.id ? 'is-sel' : '')}
+                        onClick={() => setActiveRunId(r.id)}
+                      >
+                        <div className="pw-run-top">
+                          <span>{r.title}</span>
+                          <span className={'pw-pill ' + (r.status === 'completed' ? 'is-done' : 'is-attention')}>
+                            {r.status === 'completed' ? W.statusCompleted : W.statusNeedsReview}
+                          </span>
+                        </div>
+                        <div className="pw-tl-meta">
+                          {r.startedAt} · {r.duration} · {W.stageLabel}: <b>{r.currentStage}</b>
+                          {r.reworkCount > 0 ? ` · ${r.reworkCount} ${W.reworkCountLabel}` : ''}
+                        </div>
+                      </div>
+                    ))}
+
+                    {activeRun && activeRun.status === 'waiting_human' && (
+                      <div className="pw-gate-card" data-testid="wf-gate-card">
+                        <h4>✋ {W.humanGateLabel} · {activeRun.currentStage}</h4>
+                        {activeRun.currentStage === 'planner-review' && (
+                          <>
+                            <button type="button" className="pw-choice is-rec" data-testid="wf-gate-approve" disabled={running} onClick={() => handleGateDecision(activeRun, 'approve_review')}>
+                              <b>{W.gateApproveReview}</b>
+                              <small>{W.gateApproveReviewHint}</small>
+                            </button>
+                            <button type="button" className="pw-choice" data-testid="wf-gate-rework" disabled={running} onClick={() => handleGateDecision(activeRun, 'rework_recovery')}>
+                              <b>{W.gateReworkRecovery}</b>
+                              <small>{W.gateReworkRecoveryHint}</small>
+                            </button>
+                            <button type="button" className="pw-choice" disabled={running} onClick={() => handleGateDecision(activeRun, 'rework_logic')}>
+                              <b>{W.gateReworkLogic}</b>
+                              <small>{W.gateReworkLogicHint}</small>
+                            </button>
+                          </>
+                        )}
+                        {activeRun.currentStage === 'publish-gate' && (
+                          <button type="button" className="pw-choice is-rec" data-testid="wf-gate-publish" disabled={running} onClick={() => handleGateDecision(activeRun, 'approve_publish')}>
+                            <b>{W.gateApprovePublish}</b>
+                            <small>{W.gateApprovePublishHint}</small>
+                          </button>
+                        )}
+                        {activeRun.currentStage === 'coord-gate' && (
+                          <>
+                            <button type="button" className="pw-choice is-rec" data-testid="wf-gate-approve" disabled={running} onClick={() => handleGateDecision(activeRun, 'approve_coord')}>
+                              <b>{W.gateApproveCoord}</b>
+                              <small>{W.gateApproveCoordHint}</small>
+                            </button>
+                            <button type="button" className="pw-choice" data-testid="wf-gate-rework" disabled={running} onClick={() => handleGateDecision(activeRun, 'rework_coord')}>
+                              <b>{W.gateReworkCoord}</b>
+                              <small>{W.gateReworkCoordHint}</small>
+                            </button>
+                          </>
+                        )}
+                      </div>
+                    )}
+
+                    {activeRun && (
+                      <>
+                        <div className="pw-sec-hd"><span>{W.timelineHeading}</span><span>{activeRun.timeline.length} {W.stepsUnit}</span></div>
+                        <div className="pw-timeline" data-testid="wf-timeline">
+                          {activeRun.timeline.map((step, idx) => (
+                            <div key={step.stage + '-' + idx} className="pw-tl-step">
+                              <span className={'pw-tl-dot is-' + step.status} />
+                              <div className="pw-tl-title"><span>{step.stage}</span><span className="pw-tl-meta">{step.dur}</span></div>
+                              <div className="pw-tl-meta">{step.worker}</div>
+                              <div className="pw-tl-out">{step.out}</div>
+                            </div>
+                          ))}
+                        </div>
+                        <div className="pw-sec-hd"><span>{W.artifactsHeading}</span><span>{activeRun.artifacts.length}</span></div>
+                        {activeRun.artifacts.map((a, idx) => (
+                          <div key={a.name + idx} className="pw-artifact">
+                            <span>{a.name}</span>
+                            <span className="pw-pill is-running">{a.kind}</span>
+                          </div>
+                        ))}
+                      </>
+                    )}
+                  </>
+                )}
+              </div>
+            )}
+          </div>
+        </aside>
       </div>
 
       <footer>
-        <span>{W.readOnlyFooter} · <b>{model.blueprint.label}</b></span>
+        <span>{W.footerNote} · <b>{bp.label}</b></span>
       </footer>
     </section>
   );
