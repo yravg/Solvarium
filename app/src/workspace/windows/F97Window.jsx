@@ -2,7 +2,7 @@
 // there is one (POST /api/licence/check), else on this device (logic/licenceKey.js verifyLicence); only a verdict that is ok can be activated.
 // The licence is a switch on this device, not access control (licenceStore.js header says why).
 import React from 'react';
-import { useAppRev, Chip, Btn, Sec, copyText, readFile } from './c10kit.jsx';
+import { useAppRev, Chip, Btn, Sec, copyText, readFile } from './c10kit.tsx';
 import { readEdition, writeEdition, lockedFlags, EXPIRY, GRACE_DAYS } from '../logic/editions.js';
 import { machineId, checkLicence, readLicence, licenceState, activate, removeLicence, requestFile, FALLBACK_EDITION } from '../logic/licenceStore.js';
 import { G } from '../shell/glyphs.jsx';

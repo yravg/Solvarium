@@ -5,7 +5,7 @@ import React from 'react';
 import { FREE_PLAN, planStatus as realStatus, fmtDmyHm } from '../../analysis/reports/plan.js';
 import { catalogue, tierTable, ACADEMIC, capStatement, projectRows, downgradePreview, padRows, ERROR_CODES, httpFor, importCheck, archivesFromRows, capWhatIf, VIEWER, EDITION_MATRIX, EDITIONS, DECISIONS, auditRows } from '../logic/plansView.js';
 import { EDITIONS as EDS, readEdition, writeEdition, editionHeld, featureOn } from '../logic/editions.js';
-import { useAppRev, Chip, Btn, Sec, Kpi, Tabs, Radio, copyText, winTip, onCtx, tipProps } from './c10kit.jsx';
+import { useAppRev, Chip, Btn, Sec, Kpi, Tabs, Radio, copyText, winTip, onCtx, tipProps } from './c10kit.tsx';
 
 const CAPS = [{ v: 'none', label: 'ws.f37.wi_c_none' }, { v: '40', label: '40' }, { v: '200', label: '200' }];
 const Mark = ({ on }) => <span className={on ? 'c10-ok' : 'c4-muted'}>{on ? '✓' : '–'}</span>;

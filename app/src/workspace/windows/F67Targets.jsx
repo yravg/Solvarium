@@ -7,7 +7,7 @@ import { Btn, Chip, Sec } from './c08kit.jsx';
 import { bestEffort } from '../../util/safe.js';
 import * as X from '../../io/transportClient.js';
 import { readEffective } from '../logic/editions.js';
-import { useXfer, whyOff, xferError, SecretField, hasSecret, asciiName } from './xfer.jsx';
+import { useXfer, whyOff, xferError, SecretField, hasSecret, asciiName } from './xfer.tsx';
 
 const TYPES = [['ftp', 'FTP'], ['ftps', 'FTPS'], ['sftp', 'SFTP'], ['cloud', 'tg_t_cloud']];
 const PORT = { ftp: 21, ftps: 990, sftp: 22 };

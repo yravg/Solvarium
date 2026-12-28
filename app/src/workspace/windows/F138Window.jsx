@@ -4,7 +4,7 @@
 // fixes, resolved against the installed core (an unresolved one blocks Apply), and the evidence stamp of a CD. Tests: the vectors of the chain.
 import React from 'react';
 import { Tabs, Sec, Kpi, Btn, Chip } from './c04kit.jsx';
-import { useRules, keyOf, labelOf, StdPick, UserPick, Table, muted } from './F137kit.jsx';
+import { useRules, keyOf, labelOf, StdPick, UserPick, Table, muted } from './F137kit.tsx';
 import { effectiveRules, effectiveBindings, SECTIONS, validate, editRule, canSave, canEdit, runTests, chainTests, ruleState } from '../../analysis/xlg/rulesStd.js';
 import { resolveBindings, fmtDay } from '../../analysis/xlg/rulesApply.js';
 import { applyNow } from '../logic/xlgRules.js';

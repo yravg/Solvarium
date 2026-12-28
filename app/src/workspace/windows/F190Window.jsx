@@ -12,7 +12,7 @@ import { Badge, Summary, DropIn, Thinking, Review, Result } from './newschedule/
 import './newschedule/ns.css';
 addStrings(S);
 
-const seam = () => import('./newschedule/seam.js');
+const seam = () => import('./newschedule/seam.ts');
 
 export default function F190Window({ api, props }) {
   const t = api.t;

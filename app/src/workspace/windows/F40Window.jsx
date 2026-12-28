@@ -8,9 +8,9 @@ import * as WS from '../logic/wsSettings.js';
 import { fmtFloatValue } from '../../analysis/gantt/spiderCols.js';
 import { applyAppearance } from '../logic/appearance.js';
 import { normalizeSettings } from '../../analysis/gantt/settings.js';
-import Startup from './F40Startup.jsx';
+import Startup from './F40Startup.tsx';
 import Spider from './F40Spider.jsx';
-import { useAppRev, Chip, Btn, Sec, Check, Radio, Tabs, Num, Sel, usePref, tp } from './c12kit.jsx';
+import { useAppRev, Chip, Btn, Sec, Check, Radio, Tabs, Num, Sel, usePref, tp } from './c12kit.tsx';
 
 const mono = { fontFamily: 'var(--font-mono, monospace)', fontSize: 11 };
 

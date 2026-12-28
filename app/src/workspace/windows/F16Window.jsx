@@ -11,7 +11,7 @@ import F16Msp, { MSP_DEFAULTS, mspOpts } from './F16Msp.jsx';
 import F16Xer from './F16Xer.jsx';
 import * as MM from '../logic/mspMatch.js';
 import * as XS from '../logic/xerSync.js';
-import { tipProps } from './c10kit.jsx';
+import { tipProps } from './c10kit.tsx';
 import { useViewer } from './c03ui.jsx';
 import { useT, Chip, Btn, Sec, Check, Kpi, Findings, DropZone, download } from './c07kit.jsx';
 import { bestEffort } from '../../util/safe.js';

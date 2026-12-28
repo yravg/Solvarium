@@ -6,7 +6,7 @@ import WhatIfButton from '../../views/whatif/WhatIfButton.jsx';
 // from. Review edits = changeSet(base, scenario) grouped by activity with a per-item accept (merge into the parent) and undo (inside the scenario).
 // Pure logic: workspace/logic/scenarioOps.js, derived.js, viewState.js, finishShift.js. The schedule is written only through api.commit.
 import React from 'react';
-import PairTimeline from './PairTimeline.jsx';
+import PairTimeline from './PairTimeline.tsx';
 import { tr } from '../../i18n/index.js';
 import { useAppRev, showInGantt, Btn, Chip, Sec, Tabs } from './c04kit.jsx';
 import { scenarioMeta, changeSet, groupByActivity, applyItems, compareRows, planEngine, keyDates, scenarioBook } from '../logic/scenarioOps.js';

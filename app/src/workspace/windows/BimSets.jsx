@@ -5,7 +5,7 @@
 import React from 'react';
 import { tr } from '../../i18n/index.js';
 import { G } from '../shell/glyphs.jsx';
-import { Dialog } from './imexKit.jsx';
+import { Dialog } from './imexKit.tsx';
 import { rows as flatRows, dot } from '../../bim/explorer.js';
 import { RULE_MODES, SET_FIELDS, SET_OPS, ruleIds, setTree } from '../../bim/sets.js';
 

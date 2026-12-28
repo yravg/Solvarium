@@ -4,7 +4,7 @@
 // (seeded Monte Carlo, LD at the P-level that counts, a draft cap left out and flagged). Run many: one standard over several sources.
 import React from 'react';
 import { Sec, Kpi, Btn, Chip } from './c04kit.jsx';
-import { useRules, keyOf, labelOf, StdPick, Table, muted } from './F137kit.jsx';
+import { useRules, keyOf, labelOf, StdPick, Table, muted } from './F137kit.tsx';
 import { effectiveRules } from '../../analysis/xlg/rulesStd.js';
 import { fmtDay, unapply, riskRun, ldTotal } from '../../analysis/xlg/rulesApply.js';
 import { previewApply, applyNow, runMany } from '../logic/xlgRules.js';

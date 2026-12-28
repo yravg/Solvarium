@@ -13,7 +13,7 @@ import { runResearch, planExperiments } from '../logic/researchLoop.js';
 import { runHealth, dcmaSummary } from '../../agent/dcma.js';
 import { auditOrg } from '../../projects/auditLog.js';
 import { orgRequest, collabClient } from '../logic/collab.js';
-import F86Lab from './F86Lab.jsx';
+import F86Lab from './F86Lab.tsx';
 import { summaryOf } from '../logic/boardsSkills.js';
 import { openCount, emptyState } from '../../alerts/store.js';
 import { RISK_KIND } from '../../analysis/risk/register.js';

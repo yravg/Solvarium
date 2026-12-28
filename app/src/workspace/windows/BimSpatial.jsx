@@ -4,7 +4,7 @@
 import React from 'react';
 import { tr } from '../../i18n/index.js';
 import { G } from '../shell/glyphs.jsx';
-import { Dialog } from './imexKit.jsx';
+import { Dialog } from './imexKit.tsx';
 import { nextStoreyGuid } from '../../bim/spatial.js';
 
 const Row = ({ label, children }) => <label className="bim-fr"><span>{label}</span>{children}</label>;

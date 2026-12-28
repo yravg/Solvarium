@@ -4,7 +4,7 @@
 import React from 'react';
 import { TABLES, LOADERS, loadTable } from '../../i18n/index.js';
 import * as R from '../logic/transReview.js';
-import { Chip, Btn, Sel, saveText } from './c12kit.jsx';
+import { Chip, Btn, Sel, saveText } from './c12kit.tsx';
 
 const PAGE = 120, MAX_CSV = 3e6;   // a CSV over 3 MB is not a review file
 const GLYPH = { draft: '⚠ ', accepted: '✓ ', edited: '✎ ', flagged: '⚑ ', error: '✕ ' };   // mock A-03: every status chip carries its glyph
