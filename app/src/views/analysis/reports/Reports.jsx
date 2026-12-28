@@ -1,4 +1,4 @@
-import React, { useEffect, useId, useRef, useState } from 'react';
+import React, { useEffect, useId, useMemo, useRef, useState } from 'react';
 import { Head, Ref, Cite, download } from './bits.jsx';
 import { Select, Input, Table, Th, Section, Fold, KpiBand, KpiTile, StatusPill } from '../../../design/ui/index.jsx';
 import './reports.css';
@@ -25,6 +25,7 @@ import { tr } from '../../../i18n/index.js';
 import { useUiMode } from '../../../workspace/shell/useUiMode.js';
 import { fileStem } from '../../../util/fileStem.js';
 import SiteProgressSheetModal from '../../SiteProgressSheetModal.tsx';
+import LiveReportPreview from './LiveReportPreview.tsx';
 
 // Reports · Reports (Reports.dc.html, F37–F39): report pack, draft narrative, activity trace, agent.
 const DEMO_NAR = {
@@ -567,14 +568,88 @@ function RecentExportsCard() {
   );
 }
 
+function LivePackPreviewCol({ ctx, R }) {
+  const b = bag(ctx);
+  const pick = b.pack || 'exec';
+  const L = b.layout || loadLayout();
+  const tplApi = R.real && R.cid && ctx.store && ctx.store.api && ctx.store.api.loadRecords ? templateStore(ctx.store.api, R.cid) : null;
+  const tpl = resolveTemplate(tplApi ? tplApi.list() : [], b.recipient);
+  const packMeta = PACKS.find(p => p.key === pick) || PACKS[0];
+  const need = needOf(pick, R);
+
+  const built = useMemo(() => {
+    if (need) return { html: '', reason: need, project: null, cpm: null, startISO: ctx.startDate || '2026-06-15', name: packMeta.name };
+    if (pick === 'workbook') {
+      const proj = R.real ? ctx.project : ctx.E.datasets.construction();
+      const cpm = R.real ? (R.F && R.F.cpm) || ctx.cpm : ctx.E.solveCPM(proj);
+      return { html: '', reason: null, project: proj, cpm, startISO: R.real ? (R.meta && R.meta.startDate) || ctx.startDate : '2024-07-01', name: packMeta.name };
+    }
+    const buildInputs = () => {
+      if (!R.real) {
+        const project = ctx.E.datasets.construction();
+        const meta = { name: 'Riverside · 30', rev: 'rev 07', dataDate: '15/10/2024 08:00', startDate: '2024-07-01' };
+        const X = demoPackInputs(ctx.E, project, meta.startDate);
+        return { project, meta, ...X, nar: DEMO_NAR, rows: DEMO_ROWS, st: R.st, layout: L, logo: b.logo, base: 'demo', template: b.cover === false ? null : tpl, recipient: b.recipient, block: (ids) => sourceBlock({ projectCode: 'RIV30', meta, parity: { state: 'passed' }, activityIds: ids }) };
+      }
+      const newest = (kind) => { try { return ctx.store.api.loadRecords(R.cid, kind).sort((x, y) => String(x.at).localeCompare(String(y.at))).pop() || null; } catch { return null; } };
+      return {
+        project: ctx.project, meta: R.meta, F: R.F, sim: R.sim, nar: draftNar(b, R), rows: R.rows, st: R.st, recipient: b.recipient, logo: b.logo, layout: L, template: b.cover === false ? null : tpl, register: R.register, thresholds: R.thresholds,
+        base: fileStem(ctx.meta.name) + '-' + String(ctx.meta.rev).replace(/\W+/g, ''),
+        block: (ids) => sourceBlock({ projectCode: R.row && R.row.code, meta: R.meta, parity: ctx.parity, activityIds: ids }),
+        ldDrafts: draftsOf(ctx), halfStep: R.cid ? newest(HALFSTEP_KIND) : null, tia: R.cid ? newest('tia-analysis') : null, windows: null,
+        eot: R.cid ? (() => { try { return readRegister(ctx.store.api, R.cid); } catch { return null; } })() : null,
+      };
+    };
+    const inp = buildInputs();
+    const res = buildReport(pick, inp);
+    const cpm = (inp.F && inp.F.cpm) || ctx.cpm || null;
+    if (!res.ok) return { html: '', reason: res.code || R.error || 'Report unavailable', project: inp.project, cpm, startISO: inp.meta.startDate, name: packMeta.name };
+    return { html: res.type === 'text/html' ? res.data : '', reason: null, project: inp.project, cpm, startISO: inp.meta.startDate, name: packMeta.name };
+  }, [pick, need, R.real, R.cid, R.F, R.sim, R.meta, R.rows, b.recipient, b.logo, b.cover, b.tplRev, L, ctx.project, ctx.cpm, ctx.startDate, packMeta.name]);
+
+  const previewCtx = useMemo(() => (built.project ? {
+    projectName: (R.real ? ctx.meta && ctx.meta.name : 'Riverside · 30') || built.name,
+    revision: R.real ? ctx.meta && ctx.meta.rev : 'rev 07',
+    dataDate: R.st && R.st.dataDate,
+    startISO: built.startISO,
+    activities: built.project.activities || [],
+    cpm: built.cpm,
+  } : null), [built.project, built.cpm, built.startISO, built.name, R.real, R.st, ctx.meta]);
+
+  return (
+    <LiveReportPreview
+      reportTitle={built.name}
+      html={built.html}
+      context={previewCtx}
+      initialPaper={L.paper && /^A4/i.test(L.paper) ? 'A4' : 'A3'}
+      initialOrientation={L.paper && /portrait/i.test(L.paper) ? 'portrait' : 'landscape'}
+      onPaperChange={(paper, orientation) => {
+        const pair = `${paper} ${orientation}`;
+        if (PAPERS.includes(pair)) ctx.setAn('reports', { layout: normalizeLayout({ ...L, paper: pair }) });
+      }}
+      testidPrefix="rpt-live-preview"
+      unavailableReason={built.reason}
+    />
+  );
+}
+
 export default function Reports({ ctx }) {
   const R = useReport(ctx);
   const newUi = useUiMode() === 'new';
+  const [centerTab, setCenterTab] = useState('preview');
   return (
     <div className="rp">
-      <div className={newUi ? 'rp-g cs-rpt-grid' : 'rp-g'} data-testid="reports" data-screen={newUi ? 'S05' : undefined}>
+      <div className={newUi ? 'rp-g cs-rpt-grid rp-with-preview' : 'rp-g rp-with-preview'} data-testid="reports" data-screen={newUi ? 'S05' : undefined}>
         <PackPanel ctx={ctx} R={R} />
-        {!newUi ? <NarrativePanel ctx={ctx} R={R} /> : null}
+        <div className="rp-col rp-center-col">
+          {!newUi ? (
+            <div className="rp-center-tabs" role="tablist" aria-label="Report center view">
+              <button type="button" role="tab" aria-selected={centerTab === 'preview'} className={'rp-center-tab' + (centerTab === 'preview' ? ' on' : '')} data-testid="rpt-tab-live-preview" onClick={() => setCenterTab('preview')}>Live PDF Preview</button>
+              <button type="button" role="tab" aria-selected={centerTab === 'narrative'} className={'rp-center-tab' + (centerTab === 'narrative' ? ' on' : '')} data-testid="rpt-tab-narrative" onClick={() => setCenterTab('narrative')}>{tr('reports.draft_narrative')}</button>
+            </div>
+          ) : null}
+          {newUi || centerTab === 'preview' ? <LivePackPreviewCol ctx={ctx} R={R} /> : <NarrativePanel ctx={ctx} R={R} />}
+        </div>
         <div className="rp-col rp-side">
           {newUi ? <RecentExportsCard /> : null}
           {newUi ? <NarrativePanel ctx={ctx} R={R} /> : null}

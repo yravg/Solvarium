@@ -1,0 +1,225 @@
+.lrp-root {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  min-height: 0;
+  height: 100%;
+  background: var(--surface);
+  color: var(--text);
+  font-family: var(--font-sans);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-m);
+  overflow: hidden;
+  box-sizing: border-box;
+}
+
+.lrp-toolbar {
+  flex: none;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 8px;
+  padding: 6px 10px;
+  border-bottom: 1px solid var(--line);
+  background: var(--card);
+}
+
+.lrp-toolbar-sub {
+  flex: none;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 10px;
+  padding: 5px 10px;
+  border-bottom: 1px solid var(--line);
+  background: var(--surface);
+  font-size: 11px;
+  color: var(--text-2);
+}
+
+.lrp-group {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  min-width: 0;
+}
+
+.lrp-lbl {
+  font-size: 11px;
+  color: var(--muted);
+  white-space: nowrap;
+}
+
+.lrp-seg {
+  display: inline-flex;
+  border: 1px solid var(--line-2);
+  border-radius: var(--radius-s);
+  overflow: hidden;
+  background: var(--surface);
+}
+
+.lrp-seg-btn {
+  border: 0;
+  border-inline-end: 1px solid var(--line);
+  background: transparent;
+  color: var(--text-2);
+  font-family: var(--font-sans);
+  font-size: 11px;
+  font-weight: 500;
+  line-height: 1;
+  padding: 5px 7px;
+  cursor: pointer;
+  white-space: nowrap;
+}
+
+.lrp-seg-btn:last-child {
+  border-inline-end: 0;
+}
+
+.lrp-seg-btn:hover {
+  background: var(--card);
+  color: var(--text);
+}
+
+.lrp-seg-btn[aria-pressed='true'] {
+  background: var(--accent);
+  color: var(--on-accent);
+  font-weight: 600;
+}
+
+.lrp-btn {
+  border: 1px solid var(--line-2);
+  border-radius: var(--radius-s);
+  background: var(--surface);
+  color: var(--text);
+  font-family: var(--font-sans);
+  font-size: 11px;
+  font-weight: 500;
+  line-height: 1;
+  padding: 5px 8px;
+  cursor: pointer;
+  white-space: nowrap;
+}
+
+.lrp-btn:hover:not(:disabled) {
+  background: var(--panel);
+}
+
+.lrp-btn:disabled {
+  opacity: 0.45;
+  cursor: default;
+}
+
+.lrp-btn.on {
+  border-color: var(--accent);
+  background: var(--accent-soft);
+  color: var(--accent-ink);
+  font-weight: 600;
+}
+
+.lrp-btn.pri {
+  border-color: var(--accent);
+  background: var(--accent);
+  color: var(--on-accent);
+  font-weight: 600;
+}
+
+.lrp-select,
+.lrp-date {
+  height: 24px;
+  padding: 0 6px;
+  border: 1px solid var(--line-2);
+  border-radius: var(--radius-s);
+  background: var(--surface);
+  color: var(--text);
+  font-family: var(--font-sans);
+  font-size: 11px;
+  max-width: 132px;
+  box-sizing: border-box;
+}
+
+.lrp-check {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  cursor: pointer;
+  white-space: nowrap;
+}
+
+.lrp-check input {
+  margin: 0;
+  accent-color: var(--accent);
+}
+
+.lrp-spacer {
+  flex: 1 1 8px;
+  min-width: 0;
+}
+
+.lrp-meta-strip {
+  flex: none;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px 10px;
+  padding: 4px 10px;
+  border-bottom: 1px solid var(--line);
+  background: var(--card);
+  font-size: 11px;
+  color: var(--muted);
+}
+
+.lrp-stage {
+  flex: 1 1 auto;
+  min-height: 280px;
+  overflow: auto;
+  display: flex;
+  justify-content: center;
+  align-items: flex-start;
+  padding: 12px;
+  background: var(--panel);
+  box-sizing: border-box;
+}
+
+.lrp-sheet-outer {
+  position: relative;
+  flex: none;
+  box-sizing: border-box;
+  border: 1px solid var(--line-2);
+  border-radius: var(--radius-s);
+  box-shadow: var(--shadow-win-focus);
+  background: var(--surface);
+  overflow: hidden;
+}
+
+.lrp-sheet-iframe {
+  display: block;
+  border: 0;
+  transform-origin: top left;
+  background: var(--surface);
+}
+
+.lrp-empty {
+  padding: 24px 16px;
+  text-align: center;
+  font-size: 12px;
+  color: var(--muted);
+}
+
+@media (max-width: 767px) {
+  .lrp-toolbar,
+  .lrp-toolbar-sub,
+  .lrp-meta-strip {
+    padding: 6px 8px;
+  }
+
+  .lrp-stage {
+    padding: 8px;
+    min-height: 240px;
+  }
+
+  .lrp-date {
+    max-width: 112px;
+  }
+}
