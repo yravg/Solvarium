@@ -57,6 +57,13 @@
   flex: none;
 }
 @media (min-width: 600px) and (max-width: 1699px) {
+  .gtop[data-nav="tabs"] .gt-row {
+    flex-wrap: wrap;
+    height: auto;
+    min-height: var(--h-control);
+    padding-block: 4px;
+    gap: 5px;
+  }
   .gtop[data-nav="groups"] .gt-row:not([data-hdr-right-collapsed]) {
     flex-wrap: wrap;
     height: auto;
@@ -181,6 +188,10 @@
 }
 .gtop[data-nav="groups"] .gt-row:has(> .hdr-quick.none) > .cps-switcher-box:has(.cps-ver-wrap) {
   min-width: 174px;
+}
+html[data-phone="1"] .gtop[data-nav] .gt-row:has(> .hdr-quick.none) > .cps-switcher-box {
+  flex: none;
+  min-width: 112px;
 }
 .gtop[data-nav] .gt-row > .cps-switcher-box > .pill.switcher {
   display: inline-flex;

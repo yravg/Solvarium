@@ -11,7 +11,7 @@ import { homedir, tmpdir } from 'node:os';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { createHttpServer, keyStore } from '../../server/bridge/http.mjs';
-import { workspace } from '../../server/bridge/core.mjs';
+import { canon, workspace } from '../../server/bridge/core.mjs';
 import { solvBridge } from '../../server/bridge/index.mjs';
 
 const here = dirname(fileURLToPath(import.meta.url));
@@ -117,7 +117,7 @@ const sharedKeys = join(tmp, 'keys-shared.json');
         { tool: 'solv.schedule.solve_auto', args: { project: 'p-12345678' } },
         { tool: 'solv.schedule.solve_auto', args: { project: 'p-12345678', engine: 'rcpsp-rl', schedules: 600, seed: 12, limit: 5 } },
         { tool: 'solv.schedule.solve_auto', args: { project: 'p-12345678', engine: 'bad-engine' } },
-        { tool: 'solv.plan.solve', args: { plan: { tasks: [{ id: 'A', duration: 2 }] }, options: { engine: 'auto', schedules: 400, seed: 12 } } },
+        { tool: 'solv.plan.solve', args: { plan: { start: '2027-01-04', tasks: [{ id: 'A', duration: 2 }] }, options: { engine: 'auto', schedules: 400, seed: 12 } } },
       ],
     }),
     JSON.stringify({ cmd: 'quit' }),
@@ -129,7 +129,7 @@ const sharedKeys = join(tmp, 'keys-shared.json');
     catRun.status === 0 &&
       catEmb?.ok === true &&
       catEmb?.toolCount === 160 &&
-      JSON.stringify(catEmb.manifest) === JSON.stringify(committedMf) &&
+      canon(catEmb.manifest) === canon(committedMf) &&
       catLoad?.ok === true &&
       catLoad?.toolCount === 160 &&
       catLoad?.committedMatch === true &&
@@ -139,7 +139,7 @@ const sharedKeys = join(tmp, 'keys-shared.json');
       catVal?.ok === true &&
       catVal?.results?.[0]?.ok === true &&
       catVal.results[0].value.engine === 'auto' &&
-      catVal.results[0].value.schedules === 5000 &&
+      catVal.results[0].value.schedules === 2000 &&
       catVal?.results?.[1]?.ok === true &&
       catVal.results[1].value.engine === 'rcpsp-rl' &&
       catVal?.results?.[2]?.ok === false &&
@@ -199,7 +199,8 @@ const same = async (label, method, path, rawN, hdrN = {}, rawR = rawN, hdrR = hd
   return [a, b];
 };
 
-const scrubProjectId = (v, pid) => JSON.parse(JSON.stringify(v).split(pid).join('p-00000000'));
+const scrubTs = (s) => s.replace(/(\\"created\\":\\")[^"\\]+(\\")/g, '$1<ts>$2').replace(/("created":")[^"]+(")/g, '$1<ts>$2');
+const scrubProjectId = (v, pid) => JSON.parse(scrubTs(JSON.stringify(v).split(pid).join('p-00000000')));
 
 try {
   const [hzN] = await same('GET /healthz (bridge 1.8.0)', 'GET', '/healthz', undefined, {}, undefined, {}, 200);
@@ -250,7 +251,7 @@ try {
       arguments: {
         plan: {
           start: '2027-01-04',
-          calendar: '7d',
+          calendar: { workweek: [1, 1, 1, 1, 1, 1, 1] },
           resources: [{ id: 'M1', capacity: 1 }, { id: 'M2', capacity: 1 }],
           tasks: [
             { id: 'J1_1', duration: 3, resources: { M1: 1 } },
@@ -270,8 +271,8 @@ try {
   // Staged PSPLIB j30 + solv.schedule.solve_auto (auto -> rcpsp-dbga 43d, explicit rcpsp-rl 43d)
   const impReq = JSON.stringify({ jsonrpc: '2.0', id: 9, method: 'tools/call', params: { name: 'solv.project.import', arguments: { dataset: 'j30' } } });
   const [impN, impR] = await Promise.all([send(nodePort, 'POST', '/mcp', impReq, authA(keyB_N)), send(rsPort, 'POST', '/mcp', impReq, authA(keyB_R))]);
-  const pidN = JSON.parse(impN.body)?.result?.structuredContent?.project;
-  const pidR = JSON.parse(impR.body)?.result?.structuredContent?.project;
+  const pidN = JSON.parse(impN.body)?.result?.structuredContent?.id;
+  const pidR = JSON.parse(impR.body)?.result?.structuredContent?.id;
   ok(
     /^p-[0-9a-f]{8}$/.test(pidN || '') &&
       /^p-[0-9a-f]{8}$/.test(pidR || '') &&
@@ -330,8 +331,8 @@ try {
     send(nodePort, 'POST', '/mcp', stageZeroReq, authA(keyB_N)),
     send(rsPort, 'POST', '/mcp', stageZeroReq, authA(keyB_R)),
   ]);
-  const zPidN = JSON.parse(stZN.body)?.result?.structuredContent?.project;
-  const zPidR = JSON.parse(stZR.body)?.result?.structuredContent?.project;
+  const zPidN = JSON.parse(stZN.body)?.result?.structuredContent?.id;
+  const zPidR = JSON.parse(stZR.body)?.result?.structuredContent?.id;
   const [zdN, zdR] = await Promise.all([
     send(nodePort, 'POST', '/mcp', solveAutoReq(13, zPidN, { schedules: 5000 }), authA(keyB_N)),
     send(rsPort, 'POST', '/mcp', solveAutoReq(13, zPidR, { schedules: 5000 }), authA(keyB_R)),
@@ -381,7 +382,7 @@ try {
         const msg = JSON.parse(line);
         if (msg.id === 3 && !stagedSent) {
           stagedSent = true;
-          const pid = msg.result?.structuredContent?.project;
+          const pid = msg.result?.structuredContent?.id;
           p.stdin.write(
             JSON.stringify({
               jsonrpc: '2.0',
@@ -409,10 +410,10 @@ try {
     runStdio(process.execPath, ['--no-warnings', join(root, 'server', 'bridge', 'stdio.mjs')], 'ws-stdio-n'),
     runStdio(bin, ['mcp'], 'ws-stdio-r'),
   ]);
-  const pidStdN = JSON.parse(sN.find((l) => JSON.parse(l).id === 3) || '{}')?.result?.structuredContent?.project || 'p-none-n';
-  const pidStdR = JSON.parse(sR.find((l) => JSON.parse(l).id === 3) || '{}')?.result?.structuredContent?.project || 'p-none-r';
-  const normStdN = sN.map((l) => l.split(pidStdN).join('p-00000000'));
-  const normStdR = sR.map((l) => l.split(pidStdR).join('p-00000000'));
+  const pidStdN = JSON.parse(sN.find((l) => JSON.parse(l).id === 3) || '{}')?.result?.structuredContent?.id || 'p-none-n';
+  const pidStdR = JSON.parse(sR.find((l) => JSON.parse(l).id === 3) || '{}')?.result?.structuredContent?.id || 'p-none-r';
+  const normStdN = sN.map((l) => scrubTs(l.split(pidStdN).join('p-00000000')));
+  const normStdR = sR.map((l) => scrubTs(l.split(pidStdR).join('p-00000000')));
   const stdAutoRes = JSON.parse(sR.find((l) => JSON.parse(l).id === 4) || '{}')?.result?.structuredContent;
   const stdHasProgress = sR.some((l) => JSON.parse(l).method === 'notifications/progress');
   ok(

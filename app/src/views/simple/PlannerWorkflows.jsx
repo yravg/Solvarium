@@ -1,5 +1,6 @@
 import React, { useState, useRef, useLayoutEffect, useEffect, useMemo } from 'react';
 import * as E from '../../engine/engine.js';
+import { bestEffort } from '../../util/safe.js';
 import { computeSimpleKpis } from '../../analysis/reports/simpleBrief.js';
 import { runSimplePlaybook, runCadencePlaybook } from '../../agent/simplePlaybooks.js';
 import {
@@ -79,7 +80,7 @@ export default function PlannerWorkflows({
   }, [storeKey]);
 
   useLayoutEffect(() => {
-    try { sessionStorage.setItem(storeKey, JSON.stringify(saved)); } catch { /* ignore */ }
+    try { sessionStorage.setItem(storeKey, JSON.stringify(saved)); } catch (err) { bestEffort('planner workflows session save')(err); }
   }, [saved, storeKey]);
 
   const bp = useMemo(

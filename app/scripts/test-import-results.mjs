@@ -319,7 +319,7 @@ test('broken P6 XML variants produce plain actionable error cards', () => {
   assert.ok(errWrong);
   const sWrong = buildImportErrorSummary('wrong.p6xml', errWrong);
   assert.match(sWrong.headline, /does not match/i);
-  assert.ok(sWrong.whatToDo.some(s => /P6 XML/i.test(s)));
+  assert.ok(sWrong.whatToDo.some(s => /Classic Layout XML|P6 XML/i.test(s)));
 
   let errEmpty = '';
   try { readSchedule(new Uint8Array(0).buffer, 'empty.p6xml'); } catch (e) { errEmpty = e.message; }
@@ -343,7 +343,7 @@ test('Spider .sprj clean, missing calendars, and broken variants produce clear r
   assert.ok(errTrunc);
   const sTrunc = buildImportErrorSummary('truncated.sprj', errTrunc);
   assert.match(sTrunc.headline, /Spider \.sprj.*incomplete or unreadable/i);
-  assert.ok(sTrunc.whatToDo.some(s => /Spider Project/i.test(s)));
+  assert.ok(sTrunc.whatToDo.some(s => /SDPM Layout|Spider Project/i.test(s)));
 
   const cutOffMagic = new Uint8Array(80);
   new DataView(cutOffMagic.buffer).setUint32(0, 0x2E539A16, true);

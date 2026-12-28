@@ -23,6 +23,8 @@ export function checkReply(text,project,cpm,start){
       const value=duration?facts.get(m[1]).dur:cpm[field]?.[m[1]];
       if((duration || !m[4]) && value===Number(m[3]))continue;
     }
+    m=/^#?([\w.-]+)\b[^0-9]*?\btakes (\d+) (?:working )?days(?: and has (-?\d+) (?:working )?days of (?:total )?float)?$/i.exec(line);
+    if(m && facts.has(m[1]) && facts.get(m[1]).dur===Number(m[2]) && (m[3]===undefined || cpm.TF?.[m[1]]===Number(m[3])))continue;
     return blocked+' Engine: CPM finish day '+cpm.makespan+(finish?' ('+finish+')':'')+'.';
   }
   return null;

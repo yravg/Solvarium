@@ -28,7 +28,7 @@ export function basisOf(s) {
   const t = norm(s || '');
   return !t ? null : /cruciality/.test(t) ? 'cruciality' : /ssi|sensitivity index/.test(t) ? 'ssi' : /critical/.test(t) ? 'criticality' : /correl/.test(t) ? 'correlation' : t;
 }
-function toolOf(s) { const t = norm(s || ''); return /spider/.test(t) ? 'spider' : /primavera|pra|risk analysis/.test(t) ? 'pra' : null; }
+function toolOf(s) { const t = norm(s || ''); return /spider|sdpm/.test(t) ? 'spider' : /primavera|pra|risk analysis/.test(t) ? 'pra' : null; }
 
 // text: file contents; JSON when it starts with { or [. → { ok, tool, meta, rows: [{ id, p50, p80, p90, ci, rank }], curve } | { ok: false, error }.
 // A row that carries only `date` and `probability` is a point of that activity's finish S-curve (cumulative share

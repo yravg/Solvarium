@@ -88,7 +88,7 @@ export function reviewLinkRoutes(api) {
   return [
     ['POST', /^\/api\/orgs\/([\w-]+)\/review-links$/, api.create, true],
     ['GET', /^\/api\/orgs\/([\w-]+)\/review-links$/, api.list, true],
-    ['DELETE', /^\/api\/orgs\/([\w-]+)\/review-links\/([a-f0-9]{64})$/, api.revoke, true],
+    ['DELETE', /^\/api\/orgs\/([\w-]+)\/review-links\/([\w-]+)$/, api.revoke, true],
     ['GET', /^\/api\/review-links\/([a-f0-9]{64})$/, api.read, false],
   ];
 }

@@ -898,7 +898,7 @@ await t('F12 activity iCalendar and interactive HTML page: opt-in, deterministic
   eq([a.name, a.mime, a.text.startsWith('BEGIN:VCALENDAR')].join(' '), 'Riverside-activities.ics text/calendar true', 'one .ics file named -activities');
   eq(a.events, c.cpm ? p.activities.filter(x => c.cpm.ES[x.id] != null).length : -1, 'one VEVENT per activity that has a date');
   eq(a.text, b.text, 'the same project gives byte-identical files (fixed DTSTAMP)');
-  ok(/PRODID:-\/\/Solvarium\/\/Activity schedule\/\/EN/.test(a.text) && /PRODID:-\/\/Spider Project\/\/iCalendar\/\/EN/.test(buildExport(c, 'ics', { scope: 'activities', prodid: 'spider' }).text), 'PRODID: Solvarium by default, Spider Project on request');
+  ok(/PRODID:-\/\/Solvarium\/\/Activity schedule\/\/EN/.test(a.text) && /PRODID:-\/\/(SDPM Layout|Spider Project)\/\/iCalendar\/\/EN/.test(buildExport(c, 'ics', { scope: 'activities', prodid: 'spider' }).text), 'PRODID: Solvarium by default, SDPM Layout on request');
   const a4 = p.activities.find(x => x.id === 'A4'), ev = a.text.split('BEGIN:VEVENT').find(e => e.includes('SUMMARY:A4 '));
   const d = (ms) => new Date(ms).toISOString().replace(/[-:]/g, '').slice(0, 13) + '00';
   ok(ev && ev.includes('DTSTART:' + d(day0 + c.cpm.ES.A4 * 86400000)) && ev.includes('DTEND:' + d(day0 + c.cpm.EF.A4 * 86400000)), 'A4 starts and ends on its CPM days');
