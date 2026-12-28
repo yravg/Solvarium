@@ -317,7 +317,7 @@ function compareP6(project, meta, cpm, legacy = null) {
 {
   const { DEMO, demoInputs } = await import('../src/analysis/timecost/demo.js');
   const { crashModel } = await import('../src/analysis/timecost/crash.js');
-  const { accelPlan, planCuts, patchXER } = await import('../src/analysis/timecost/accel.js');
+  const { accelPlan, planCuts, patchXER } = await import('../src/analysis/timecost/accel.ts');
   const { diffProjects } = await import('../src/io/xer.js');
   const P = DEMO.project, m = crashModel(P, demoInputs(), { normalDirect: null, coverage: 'none' });
   const st = m.step(m.step(m.start()));

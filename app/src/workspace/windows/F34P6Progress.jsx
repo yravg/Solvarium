@@ -7,7 +7,7 @@ import {
   previewApplyActuals,
   applyActuals,
   recalculateAssignmentCosts,
-} from '../../analysis/progress/p6Progress.js';
+} from '../../analysis/progress/p6Progress.ts';
 import './p6Wave2a.css';
 
 addStrings(w2a);

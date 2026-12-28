@@ -1,7 +1,7 @@
 // OPT-004 objective builder + OPT-001 strict mode (src/analysis/optimize/objective.js)
 import { readFileSync } from 'node:fs';
 import * as E from '../src/engine/engine.js';
-import { buildObjective, optimizeObjective, normalizeSpec, mobilisation } from '../src/analysis/optimize/objective.js';
+import { buildObjective, optimizeObjective, normalizeSpec, mobilisation } from '../src/analysis/optimize/objective.ts';
 let pass = 0, fail = 0;
 const ok = (c, m) => { if (c) pass++; else { fail++; console.log('  FAIL ' + m); } };
 const j = E.buildFromSMText(readFileSync(new URL('../public/uploads/j30.sm/j301_1.sm', import.meta.url), 'utf8'), 'j301_1');

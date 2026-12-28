@@ -9,9 +9,19 @@
 // generated nets with progress, constraints, all four link types, lags and every lag-calendar / progress option.
 // It returns null when the net cannot be solved (a loop in the logic), in which case the caller keeps solveTimeCpm.
 
-const TYPE = { task: 0, start: 1, finish: 2, loe: 3, wbs: 4 };
-const STATUS = { NotStart: 0, Active: 1, Complete: 2 };
-const nz = (v, dd) => (v == null ? dd : v);
+export interface HourKernel {
+  begin: () => void;
+  set: (i: number, units: number, asTask?: boolean) => void;
+  finish: () => number;
+  ef: (i: number) => number;
+  drv: (i: number) => number;
+  drvType: (i: number) => number;
+  drvs: (i: number) => number[];
+}
+
+const TYPE: Record<string, number> = { task: 0, start: 1, finish: 2, loe: 3, wbs: 4 };
+const STATUS: Record<string, number> = { NotStart: 0, Active: 1, Complete: 2 };
+const nz = (v: number | null | undefined, dd: number): number => (v == null ? dd : v);
 
 /**
  * hourKernelFor(net) → { begin(), set(i, units, asTask), finish(), ef(i) } | null.
@@ -21,28 +31,28 @@ const nz = (v, dd) => (v == null ? dd : v);
  * and drv(i) the predecessor whose link set its early start / finish (-1: the data date, a constraint or progress did), so a
  * caller can walk the iteration's driving path back from any task; drvType(i) is that link's type (0 FS, 1 SS, 2 FF, 3 SF, -1 none).
  */
-export function hourKernelFor(net) {
+export function hourKernelFor(net: any): HourKernel | null {
   const P = net._prep;
   if (!P || !P.order) return null;
-  const { tasks, cals } = net, o = net.options || {}, n = tasks.length, dd = net.dataDate;
+  const { tasks, cals } = net, o = net.options || {}, n: number = tasks.length, dd: number = net.dataDate;
   const extStart = o.outer === 'SD_Start' || o.outer === 'SD_Both';
   const typ = new Uint8Array(n), st = new Uint8Array(n), baseDur = new Float64Array(n), dur = new Float64Array(n);
   const aStart = new Float64Array(n), aEnd = new Float64Array(n), extES = new Float64Array(n), hasCstr = new Uint8Array(n), dateCstr = new Uint8Array(n);
-  const calOf = tasks.map(t => cals[t.cal]);
-  const cs = tasks.map(t => (t.cstr || []).map(k => ({ type: k.type, t: k.t })));
-  tasks.forEach((t, i) => {
+  const calOf: any[] = tasks.map((t: any) => cals[t.cal]);
+  const cs: Array<Array<{ type: string; t: number }>> = tasks.map((t: any) => (t.cstr || []).map((k: any) => ({ type: k.type, t: k.t })));
+  tasks.forEach((t: any, i: number) => {
     typ[i] = TYPE[t.type] ?? 0; st[i] = STATUS[t.status] ?? 0; baseDur[i] = t.dur; dur[i] = t.dur;
     aStart[i] = t.actStart ?? NaN; aEnd[i] = t.actEnd ?? NaN; extES[i] = t.extES ?? NaN; hasCstr[i] = (t.cstr || []).length ? 1 : 0;
-    dateCstr[i] = (t.cstr || []).some(q => /^CS_(MSOA|MSO|MEOA|MEO|MANDSTART|MANDFIN)$/.test(q.type)) ? 1 : 0;
+    dateCstr[i] = (t.cstr || []).some((q: any) => /^CS_(MSOA|MSO|MEOA|MEO|MANDSTART|MANDFIN)$/.test(q.type)) ? 1 : 0;
   });
   // links into each task, in the order solveTimeCpm walks them, with the lag calendar and "progress override" switch resolved
   const pS = new Int32Array(n + 1);
   for (let i = 0; i < n; i++) pS[i + 1] = pS[i] + P.pred[i].length;
-  const m = pS[n], pFrom = new Int32Array(m), pType = new Uint8Array(m), pLag = new Float64Array(m), pOff = new Uint8Array(m), pCal = new Array(m);
+  const m = pS[n], pFrom = new Int32Array(m), pType = new Uint8Array(m), pLag = new Float64Array(m), pOff = new Uint8Array(m), pCal: any[] = new Array(m);
   let maxIn = 0;
   for (let i = 0; i < n; i++) {
     maxIn = Math.max(maxIn, P.pred[i].length);
-    P.pred[i].forEach((l, k) => {
+    P.pred[i].forEach((l: any, k: number) => {
       const q = pS[i] + k;
       pFrom[q] = l.from; pType[q] = l.type === 'FS' ? 0 : l.type === 'SS' ? 1 : l.type === 'FF' ? 2 : 3; pLag[q] = l.lag;
       pCal[q] = o.lagCal === 'rcal_Successor' ? calOf[i] : o.lagCal === 'rcal_24hr' ? cals[o.cal24] || calOf[i]
@@ -54,10 +64,10 @@ export function hourKernelFor(net) {
   const ES = new Float64Array(n), EF = new Float64Array(n), RS = new Float64Array(n), pushed = new Uint8Array(n), DRV = new Int32Array(n), DTY = new Int8Array(n);
   const dS = new Int32Array(n), dN = new Int32Array(n), dFrom = new Int32Array(m), dTyp = new Int8Array(m);
   const cStart = new Uint8Array(maxIn), cM = new Float64Array(maxIn), cP = new Int32Array(maxIn), cT = new Uint8Array(maxIn), cR = new Float64Array(maxIn);
-  const touched = [], typed = [];
+  const touched: number[] = [], typed: number[] = [];
 
   // the lag/date a predecessor link hands to the successor, as solveTimeCpm's inner `at`
-  function at(q, p, v, act, startSide, isDone) {
+  function at(q: number, p: number, v: number, act: number | null, startSide: boolean, isDone: boolean): number {
     const lc = pCal[q];
     const active = st[p] === 1 && startSide;
     const rs = active ? RS[p] : null;
@@ -68,9 +78,9 @@ export function hourKernelFor(net) {
     if (lag) v = lc.add(v, lag, lag < 0);
     return rs != null ? Math.max(v, rs) : v;
   }
-  const actOf = (a) => (a !== a ? null : a); // NaN → null (task has no actual date)
+  const actOf = (a: number): number | null => (a !== a ? null : a); // NaN → null (task has no actual date)
 
-  function finish() {
+  function finish(): number {
     ES.fill(NaN); EF.fill(NaN); RS.fill(NaN); pushed.fill(0); DRV.fill(-1); DTY.fill(-1); dN.fill(0);
     let dPos = 0;
     for (let r = 0; r < n; r++) {
@@ -81,7 +91,7 @@ export function hourKernelFor(net) {
       const nIn = pS[i + 1] - pS[i];
       if (isDone && (o.override || !nIn)) { ES[i] = as; EF[i] = ae ?? as; continue; }
       const c = calOf[i], d = isDone ? 0 : dur[i];
-      let es = isDone ? -Infinity : c.snapStart(dd), efMin = null, nc = 0;
+      let es = isDone ? -Infinity : c.snapStart(dd), efMin: number | null = null, nc = 0;
       for (let q = pS[i]; q < pS[i + 1]; q++) {
         const p = pFrom[q];
         if (pOff[q] || (isDone && st[p] === 2 && !pushed[p])) continue;
@@ -157,11 +167,11 @@ export function hourKernelFor(net) {
 
   return {
     begin() { for (const i of touched) dur[i] = baseDur[i]; for (const i of typed) typ[i] = TYPE[tasks[i].type] ?? 0; touched.length = 0; typed.length = 0; },
-    set(i, units, asTask) { dur[i] = units; touched.push(i); if (asTask) { typ[i] = 0; typed.push(i); } },
+    set(i: number, units: number, asTask?: boolean) { dur[i] = units; touched.push(i); if (asTask) { typ[i] = 0; typed.push(i); } },
     finish,
-    ef: i => EF[i],
-    drv: i => DRV[i],
-    drvType: i => DTY[i],
-    drvs: i => { const out = [], s = dS[i], e = s + dN[i]; for (let q = s; q < e; q++) out.push(dFrom[q], dTyp[q]); return out; },
+    ef: (i: number) => EF[i],
+    drv: (i: number) => DRV[i],
+    drvType: (i: number) => DTY[i],
+    drvs: (i: number) => { const out: number[] = [], s = dS[i], e = s + dN[i]; for (let q = s; q < e; q++) out.push(dFrom[q], dTyp[q]); return out; },
   };
 }

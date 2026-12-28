@@ -18,12 +18,12 @@
 // Hour resolution (opts.hours, the app always sets it, T-45-07): the same draws on the hour grid, see hourEvery().
 import { solveCPM, airl, airlCritical, makeOrder, makeCalendar } from '../../engine/engine.js';
 import { blockRng, inverse, sample, pct, checkOmlp, normal, normCdf } from './sample.js';
-import { groupIndex } from './correlate.js';
-import { buildKernel, buildCsr } from './cpmKernel.js';
+import { groupIndex } from './correlate.ts';
+import { buildKernel, buildCsr } from './cpmKernel.ts';
 import { networkFromXer, networkFromProject } from '../parity/network.js';
 import { solveTimeCpm } from '../parity/timeCpm.js';
-import { hourKernelFor } from './hourKernel.js';
-import { spiderSamplerFor } from './spiderSampler.js';
+import { hourKernelFor } from './hourKernel.ts';
+import { spiderSamplerFor } from './spiderSampler.ts';
 
 const isDone = a => a.status === 'Complete';
 const isLOE = a => a.kind === 'LOE';

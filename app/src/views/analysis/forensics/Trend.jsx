@@ -2,7 +2,7 @@ import React, { useMemo, useState } from 'react';
 import './forensics.css';
 import { usePrepped, projectKey } from './useRevisions.js';
 import { fxCaption, showInGantt } from './Compare.jsx';
-import { trendSeries, trendMd, FLOAT_BANDS, sCurveLegend, usdM, SPIT_TREND, SPIT_PMR } from '../../../analysis/forensics/trend.js';
+import { trendSeries, trendMd, FLOAT_BANDS, sCurveLegend, usdM, SPIT_TREND, SPIT_PMR } from '../../../analysis/forensics/trend.ts';
 import { MIP_WINDOW } from '../../../analysis/forensics/windows.js';
 import { loadRegister, contractSelector } from '../../../analysis/forensics/eot.js';
 import { finishActivity, dm, dmy, sgn } from '../../../analysis/forensics/rev.js';

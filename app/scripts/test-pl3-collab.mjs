@@ -17,7 +17,7 @@ import { orgRequest, collabClient, targetOf, threads, workflowOf, workflowId } f
 import { approvalError } from '../src/workspace/logic/approve.js';
 import { memFs } from '../src/workspace/logic/cmdSession.js';
 import { spiderJsonToTables } from '../src/workspace/logic/spiderTsv.js';
-import { addTenantCheck, emptyTenantLib, tenantChecks } from '../src/analysis/quality/customChecks.js';
+import { addTenantCheck, emptyTenantLib, tenantChecks } from '../src/analysis/quality/customChecks.ts';
 import { makeApi } from '../src/workspace/api.js';
 import pl3c from '../src/i18n/ws/pl3c.json' with { type: 'json' };
 import { build, act, link } from './spider-synth.mjs';

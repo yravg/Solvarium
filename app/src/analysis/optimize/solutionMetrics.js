@@ -3,7 +3,7 @@ import { findSolutions, solutionProject } from '../../agent/workflow/explore.js'
 import { LAB } from '../../agent/workflow/exploreDeep.js';
 import { costReport } from '../alice/costReport.js';
 import { solutionType } from './solutionSet.js';
-import { accelEdits } from '../timecost/accel.js';
+import { accelEdits } from '../timecost/accel.ts';
 import { evaluateValueDistribution, computeActivityValueImpact } from '../value/valueFunction.js';
 
 const DAY = 86400000;

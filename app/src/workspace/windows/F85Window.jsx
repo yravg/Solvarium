@@ -7,7 +7,7 @@ import { useAppRev, Btn, Chip, Sec, Tabs, Kpi, showInGantt, downloadBytes, print
 import { bus, useBus } from '../components/useBus.js';
 import * as H from '../logic/healthView.js';
 import { runHealth, dcmaHealthScore, schemeLabel } from '../../agent/dcma.js';
-import { addTenantCheck, removeTenantCheck, tenantChecks, emptyTenantLib, reviewFlags, explainFlags, flagKey, runChecksAll } from '../../analysis/quality/customChecks.js';
+import { addTenantCheck, removeTenantCheck, tenantChecks, emptyTenantLib, reviewFlags, explainFlags, flagKey, runChecksAll } from '../../analysis/quality/customChecks.ts';
 import { applyEdits } from '../../agent/agent.js';
 import { build } from '../logic/reportFormats.js';
 import { addStrings } from '../../i18n/index.js';

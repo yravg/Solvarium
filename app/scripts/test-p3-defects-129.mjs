@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import * as E from '../src/engine/engine.js';
 import { runHealth } from '../src/agent/dcma.js';
-import { runDcma14 } from '../src/analysis/quality/dcma14.js';
+import { runDcma14 } from '../src/analysis/quality/dcma14.ts';
 import { scheduleOf } from '../src/analysis/quality/schedule.js';
 import { preExportDcma } from '../src/analysis/quality/preExport.js';
 import { dashboardActions } from '../src/state/dashboard.js';

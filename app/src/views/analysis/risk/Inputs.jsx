@@ -4,7 +4,7 @@ import { checkOmlp, DISTS, pct } from '../../../analysis/risk/sample.js';
 import { TEMPLATES, applyTemplate, coverage } from '../../../analysis/risk/uncertainty.js';
 import { tr } from '../../../i18n/index.js';
 import { FilterChips, Fold, Section, Select, StatusPill, Table, Th } from '../../../design/ui';
-import { spearman, checkMatrix } from '../../../analysis/risk/correlate.js';
+import { spearman, checkMatrix } from '../../../analysis/risk/correlate.ts';
 import { uncertaintyToWorkbook, readUncertaintyWorkbook } from '../../../io/xlsxGantt.js';
 import { XLSX_MIME } from '../../../analysis/quality/xlsx.js';
 import AcumenRun from './AcumenRun.jsx';

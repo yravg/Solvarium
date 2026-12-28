@@ -861,7 +861,7 @@ const p = E.buildConstruction();
   check('analysis: quality answer cites DCMA', /DCMA · rev 01/.test(AT.answerAnalysis('quality score', env).meta));
   // T-28-11: 'health score' answers from the scorecard composite, cited with version and data date; the Markdown report carries both
   {
-    const SC = await import('../src/analysis/quality/scorecard.js');
+    const SC = await import('../src/analysis/quality/scorecard.ts');
     const { scheduleOf } = await import('../src/analysis/quality/schedule.js');
     const sc = SC.buildScorecard(scheduleOf(p, E.solveCPM(p)), { meta, startDate: meta.startDate });
     const h = AT.answerAnalysis('What is the health score?', { ...env, sc });
@@ -1033,7 +1033,7 @@ const p = E.buildConstruction();
 // 9b. DCMA 14-point to specification (Assurance > Quality): the construction dataset as the fixture
 {
   const { scheduleOf } = await import('../src/analysis/quality/schedule.js');
-  const { runDcma14, dcmaMarkdown, DEFAULT_THRESHOLDS } = await import('../src/analysis/quality/dcma14.js');
+  const { runDcma14, dcmaMarkdown, DEFAULT_THRESHOLDS } = await import('../src/analysis/quality/dcma14.ts');
   const s = scheduleOf(p, E.solveCPM(p));
   const res = runDcma14(s);
   const names = ['Logic', 'Leads', 'Lags', 'Relationship types', 'Hard constraints', 'High float', 'Negative float', 'High duration', 'Invalid dates', 'Resources', 'Missed tasks', 'Critical path test', 'CPLI', 'BEI'];

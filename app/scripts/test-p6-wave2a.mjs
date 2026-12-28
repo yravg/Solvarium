@@ -20,13 +20,13 @@ import {
   recalculateAssignmentCosts,
   spotlightActivities,
   progressLinePoints,
-} from '../src/analysis/progress/p6Progress.js';
+} from '../src/analysis/progress/p6Progress.ts';
 import {
   readFinancialPeriods,
   addFinancialPeriod,
   storePeriodPerformance,
   topDownEstimate,
-} from '../src/analysis/progress/financialPeriods.js';
+} from '../src/analysis/progress/financialPeriods.ts';
 import {
   P6_CURVE_PRESETS,
   prorateCurve21,

@@ -7,7 +7,7 @@ import { readAssets, assetCounts, installLocal, uninstallLocal, installProject, 
 import { ASSET_KINDS, validateManifest } from '../src/plugins/manifest.js';
 import { serializeProject } from '../src/projects/store.js';
 import { listLayouts } from '../src/analysis/gantt/layouts.js';
-import { loadSchemes, activeScheme } from '../src/analysis/quality/schemeStore.js';
+import { loadSchemes, activeScheme } from '../src/analysis/quality/schemeStore.ts';
 import { listTemplates } from '../src/workspace/logic/templateLib.js';
 import { loadWiki } from '../src/workspace/logic/wiki.js';
 import { wbsPaths } from '../src/workspace/logic/wbsCodes.js';

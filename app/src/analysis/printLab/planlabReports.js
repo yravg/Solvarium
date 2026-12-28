@@ -3,7 +3,7 @@ import { decisionWindow, decisionDelay } from '../../workspace/logic/decisionDel
 import { reportingAge } from '../../workspace/logic/reportingAge.js';
 import { rankScenarios } from '../../workspace/logic/scenarioRank.js';
 import { shiftAdvisor } from '../../workspace/logic/shiftAdvisor.js';
-import { mobilisation } from '../optimize/objective.js';
+import { mobilisation } from '../optimize/objective.ts';
 import { finishDayOf } from '../../util/finishDay.js';
 import { isoOf } from '../../workspace/logic/projectProps.js';
 import { nextReview } from '../../agent/plannerPolicy.js';

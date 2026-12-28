@@ -1,6 +1,6 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { flushSync } from 'react-dom';
-import { aon, aoa, diagramAON, diagramAOA, DG, loadNetView, saveNetView, svgFile, traceSet, findAct, zoomStep, fitZoom, WINDOW_AT, boxInView, criticalOnly } from '../../../analysis/timecost/network.js';
+import { aon, aoa, diagramAON, diagramAOA, DG, loadNetView, saveNetView, svgFile, traceSet, findAct, zoomStep, fitZoom, WINDOW_AT, boxInView, criticalOnly } from '../../../analysis/timecost/network.ts';
 import { projectKey } from '../forensics/useRevisions.js';
 import { download } from '../../../analysis/forensics/xlsx.js';
 import { drivingNet } from '../../../analysis/timecost/crash.js';
@@ -8,7 +8,7 @@ import { idxDate } from '../../../analysis/timecost/model.js';
 import { useCrash } from './useCrash.js';
 import Playback, { playDay } from './Playback.jsx';
 import { usePlaySource } from './usePlaySource.js';
-import { progressAt } from '../../../analysis/timecost/playback.js';
+import { progressAt } from '../../../analysis/timecost/playback.ts';
 import { tr } from '../../../i18n/index.js';
 import { loopBlock } from '../../../analysis/quality/integrity.js';
 import { DiagramGraph, NodeCard } from './NetworkDiagram.jsx';

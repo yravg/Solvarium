@@ -4,7 +4,7 @@ import * as E from '../src/engine/engine.js';
 import { unzipSync, strFromU8 } from 'fflate';
 import { facts, traced, narrative, stamp, buildReport, metricWorkbook, PACKS, simFacts } from '../src/analysis/reports/pack.js';
 import { CATEGORIES as METRIC_CATEGORIES } from '../src/analysis/quality/metrics.js';
-import { runDcma14 } from '../src/analysis/quality/dcma14.js';
+import { runDcma14 } from '../src/analysis/quality/dcma14.ts';
 import { scheduleOf } from '../src/analysis/quality/schedule.js';
 import { GENERIC_TEMPLATE, resolveTemplate, templateStore, templateOf, checkTemplate, withCover } from '../src/analysis/reports/cover.js';
 import { createStore } from '../src/projects/store.js';

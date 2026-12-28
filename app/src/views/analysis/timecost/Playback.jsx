@@ -1,5 +1,5 @@
 import React, { useMemo, useState } from 'react';
-import { curveFor, defaultBasis, BASES, tick, PERIOD, loadPlayPrefs, savePlayPrefs } from '../../../analysis/timecost/playback.js';
+import { curveFor, defaultBasis, BASES, tick, PERIOD, loadPlayPrefs, savePlayPrefs } from '../../../analysis/timecost/playback.ts';
 import { idxDate, k } from '../../../analysis/timecost/model.js';
 import { usePlaySource } from './usePlaySource.js';
 import { tr } from '../../../i18n/index.js';

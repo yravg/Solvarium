@@ -3,7 +3,7 @@
 // Usage: node scripts/test-pl4-gantt.mjs
 import assert from 'node:assert/strict';
 import * as E from '../src/engine/engine.js';
-import { stressProject } from '../src/analysis/risk/benchmark.js';
+import { stressProject } from '../src/analysis/risk/benchmark.ts';
 import { scheduleOf } from '../src/analysis/quality/schedule.js';
 import { rowsOf } from '../src/analysis/quality/metrics.js';
 import { rawPlugin } from './lib-esbuild-raw.mjs';

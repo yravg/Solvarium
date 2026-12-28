@@ -4,8 +4,8 @@
 // The wording is built here from saved numbers; rewrite.js may only re-word it, never change a figure.
 import { RESULT_KIND, staleReason } from '../risk/sensitivity.js';
 import { HALFSTEP_KIND } from '../forensics/halfStep.js';
-import { SNAPSHOT_KIND } from '../forensics/trend.js';
-import { milestoneGrid } from '../forensics/history.js';
+import { SNAPSHOT_KIND } from '../forensics/trend.ts';
+import { milestoneGrid } from '../forensics/history.ts';
 import { CLEANSE_KINDS } from '../quality/cleanse.js';
 import { benchValues, positionAll, narrative as benchNarrative, MIN_SET } from '../quality/benchmark.js';
 import { registerTotals, ldDate, calOf, withNoticeDefault } from '../forensics/eot.js';

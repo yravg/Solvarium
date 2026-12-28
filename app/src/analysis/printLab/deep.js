@@ -4,7 +4,7 @@ import { calcEngineOptions } from '../../workspace/logic/calcEngine.js';
 import { drivingSet } from '../timecost/crash.js';
 import { findLoops } from '../quality/integrity.js';
 import { scheduleOf, HARD } from '../quality/schedule.js';
-import { runDcma14 } from '../quality/dcma14.js';
+import { runDcma14 } from '../quality/dcma14.ts';
 import { outOfSequence } from '../forensics/oos.js';
 import { mostLikely, checkRange } from '../risk/uncertainty.js';
 

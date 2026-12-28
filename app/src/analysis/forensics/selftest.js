@@ -4,7 +4,7 @@
 import * as E from '../../engine/engine.js';
 import { RIVERSIDE } from '../demo/riverside.js';
 import { cloneProject, prep } from './rev.js';
-import { trendSeries } from './trend.js';
+import { trendSeries } from './trend.ts';
 
 function fixture() {
   const H = 320, cal = (id, week) => E.makeCalendar(id, id, week, 0, H);

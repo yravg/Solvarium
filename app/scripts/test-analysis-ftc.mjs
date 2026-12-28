@@ -64,7 +64,7 @@ const riv = () => ({ key: 'riverside', name: 'Riverside', unit: 'd', horizon: 32
   resources: [], activities: RIVERSIDE.activities.map(a => ({ id: a.id, name: a.name, wbs: a.wbs, dur: a.dur, cal: a.cal, preds: a.preds.map(p => ({ ...p })), req: {} })), dataDate: 0 });
 const rv = (label, project) => ({ label, project, startDate: '2024-07-15', options: { retainedLogic: true } });
 const edit = (p, fn) => { const q = RV.cloneProject(p); fn(q, id => q.activities.find(a => a.id === id)); return q; };
-const TR = await import('../src/analysis/forensics/trend.js');
+const TR = await import('../src/analysis/forensics/trend.ts');
 const b0 = riv(), R1 = rv('rev 01', b0);
 const R2 = rv('rev 02', edit(b0, (q, A) => { A('A1200').dur += 12; }));
 

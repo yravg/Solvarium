@@ -4,7 +4,7 @@ import { crashModel, optionsFor } from '../src/analysis/timecost/crash.js';
 import { priceProject, applyTemplate, emptyInputs } from '../src/analysis/timecost/costs.js';
 import { DEMO, demoInputs } from '../src/analysis/timecost/demo.js';
 import { parseXER, xerToProject, projectToXER, diffProjects } from '../src/io/xer.js';
-import { accelCandidates, seedPicks, rulePicks, cutsAtStep, leastCostCuts, priceCuts, crashSideTable, patchXER, accXerName, accelPlan, planCuts, ACCEL_MEMO_TYPE, stepSizes, snapPicks, editorCuts, accelSequence, changeLog, withRowOptions, noteLine, targetedOptimize, goalRows, accelGroups } from '../src/analysis/timecost/accel.js';
+import { accelCandidates, seedPicks, rulePicks, cutsAtStep, leastCostCuts, priceCuts, crashSideTable, patchXER, accXerName, accelPlan, planCuts, ACCEL_MEMO_TYPE, stepSizes, snapPicks, editorCuts, accelSequence, changeLog, withRowOptions, noteLine, targetedOptimize, goalRows, accelGroups } from '../src/analysis/timecost/accel.ts';
 
 let fails = 0;
 const ok = (c, m) => { console.log((c ? '  ✓ ' : '  ✗ ') + m); if (!c) fails++; };

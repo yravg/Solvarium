@@ -5,12 +5,12 @@
 import os from 'node:os';
 import { datasets, solveCPM, makeCalendar } from '../src/engine/engine.js';
 import { simulate, simulateSteps, createRunner, prepare, BLOCK, hourEvery, streamFingerprint, HOUR_FULL_BUDGET, HOUR_KERNEL_BUDGET } from '../src/analysis/risk/mc.js';
-import { buildKernel } from '../src/analysis/risk/cpmKernel.js';
+import { buildKernel } from '../src/analysis/risk/cpmKernel.ts';
 import { percentiles } from '../src/analysis/risk/sensitivity.js';
 import { blockSeed } from '../src/analysis/risk/sample.js';
 import { runFingerprint } from '../src/analysis/risk/fingerprint.js';
 import { startSimulation, DEFAULT_ITERATIONS, MIN_ITERATIONS, MAX_ITERATIONS, LOW_ITERATIONS, clampIterations, iterationAdvice, estimateSeconds } from '../src/analysis/risk/mcPool.js';
-import { stressProject, triInputs } from '../src/analysis/risk/benchmark.js';
+import { stressProject, triInputs } from '../src/analysis/risk/benchmark.ts';
 import { randomProject, randomCfg, plainResult, firstDiff, kernelEqualsEngine, nodeWorkers, rngf } from './mc-lib.mjs';
 
 let fails = 0;
@@ -147,7 +147,7 @@ console.log('what the kernel does not model falls back to solveCPM, and says so'
   ok(rc.ok && rc.rc && rc.engine === 'solveCPM' && /resource-constrained/.test(rc.engineWhy), 'resource-constrained iterations (opts.rc) → AIRL through the engine · ' + rc.engineWhy); }
 
 console.log('hour-resolution CPM: forward-only kernel = solveTimeCpm, and the cost rule');
-{ const { networkFromProject } = await import('../src/analysis/parity/network.js'), { solveTimeCpm } = await import('../src/analysis/parity/timeCpm.js'), { hourKernelFor } = await import('../src/analysis/risk/hourKernel.js');
+{ const { networkFromProject } = await import('../src/analysis/parity/network.js'), { solveTimeCpm } = await import('../src/analysis/parity/timeCpm.js'), { hourKernelFor } = await import('../src/analysis/risk/hourKernel.ts');
   const H = 3600000, DAY = 86400000;
   let bad = 0, tot = 0;
   for (let sd = 1; sd <= 60; sd++) {

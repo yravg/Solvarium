@@ -4,7 +4,7 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { rowTops, rowWindowVar } from '../src/analysis/gantt/rowWindow.js';
 import * as E from '../src/engine/engine.js';
-import { stressProject } from '../src/analysis/risk/benchmark.js';
+import { stressProject } from '../src/analysis/risk/benchmark.ts';
 
 let n = 0; const ok = (c, m) => { assert.ok(c, m); n++; };
 const eq = (a, b, m) => { assert.deepEqual(a, b, m); n++; };

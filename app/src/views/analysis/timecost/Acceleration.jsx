@@ -1,5 +1,5 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
-import { accelPlan, planCuts, accelSummary, patchXER, ACCEL_PCT, ACCEL_STEPS, accelPlanRecord, saveAccelPlan, acceptAccelPlan, accelEdits, accelCandidates, candidateCaps, editorCuts, seedPicks, rulePicks, snapPicks, stepSizes, accelSequence, changeLog, withRowOptions, noteLine, leastCostCuts, priceCuts, accXerName, PLACEHOLDER_WD, targetedOptimize, goalRows, accelGroups } from '../../../analysis/timecost/accel.js';
+import { accelPlan, planCuts, accelSummary, patchXER, ACCEL_PCT, ACCEL_STEPS, accelPlanRecord, saveAccelPlan, acceptAccelPlan, accelEdits, accelCandidates, candidateCaps, editorCuts, seedPicks, rulePicks, snapPicks, stepSizes, accelSequence, changeLog, withRowOptions, noteLine, leastCostCuts, priceCuts, accXerName, PLACEHOLDER_WD, targetedOptimize, goalRows, accelGroups } from '../../../analysis/timecost/accel.ts';
 import { crashModel } from '../../../analysis/timecost/crash.js';
 import { k, baseOf, saveSetup, idxDate, dateIdx, isoDate } from '../../../analysis/timecost/model.js';
 import { appStore } from '../../../projects/appStore.js';

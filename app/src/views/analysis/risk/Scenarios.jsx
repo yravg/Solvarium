@@ -2,7 +2,7 @@ import React, { useState, useEffect } from 'react';
 import Delivery from '../../whatif/Delivery.jsx';
 import { deliveryLabels } from '../../whatif/deliveryLabels.js';
 import { RiskStyle, savedRiskInputs, sameRiskVersion, RunBar, riskState, currentResult, fmtFinish, loadScenarios, saveScenario, scenarioKey, download } from './common.jsx';
-import { renameScenario, deleteScenario, SCENARIO_CAP, scenariosCsv, scenariosMd, compareRows, compareTsv, revisionRemoved, costOverlay } from '../../../analysis/risk/scenarios.js';
+import { renameScenario, deleteScenario, SCENARIO_CAP, scenariosCsv, scenariosMd, compareRows, compareTsv, revisionRemoved, costOverlay } from '../../../analysis/risk/scenarios.ts';
 import { wdBefore } from '../../../engine/engine.js';
 import { records } from '../../../analysis/timecost/model.js';
 import { riskCaption, riskTags } from './Results.jsx';

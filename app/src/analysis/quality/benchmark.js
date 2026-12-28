@@ -1,7 +1,7 @@
 // F33 local benchmarking library: nine derived metric values per library revision (no activities, logic,
 // dates or names kept), tagged by sector and contractor; a revision is positioned against the set's quartiles.
-import { runDcma14 } from './dcma14.js';
-import { compositeOf, DEFAULT_WEIGHTS } from './scorecard.js';
+import { runDcma14 } from './dcma14.ts';
+import { compositeOf, DEFAULT_WEIGHTS } from './scorecard.ts';
 import { runScheme } from './metrics.js';
 
 export const STORE_KEY = 'schedmate.benchmark.v1';

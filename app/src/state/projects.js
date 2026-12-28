@@ -12,7 +12,7 @@ import { startTab, spiderOpt, lastTab } from '../util/userPrefs.js';
 import { logAudit, createAuditLog } from '../projects/auditLog.js';
 import { bestEffort } from '../util/safe.js';
 import { saveRefusal } from '../workspace/logic/editions.js';
-import { recordSpreadDays } from '../analysis/forensics/spread.js';
+import { recordSpreadDays } from '../analysis/forensics/spread.ts';
 import { validateProject, issueText } from '../engine/validate.js';
 import { getTabIsolationStore } from '../workspace/logic/tabIsolation.ts';
 

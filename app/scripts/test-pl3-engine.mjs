@@ -4,7 +4,7 @@
 // Dates are hand-computed in the comments. Usage: npm run test:pl3-engine
 import assert from 'node:assert/strict';
 import * as E from '../src/engine/engine.js';
-import { kernelBlocker } from '../src/analysis/risk/cpmKernel.js';
+import { kernelBlocker } from '../src/analysis/risk/cpmKernel.ts';
 import { loeLoading, levelAroundLOE, reserveLOE } from '../src/workspace/logic/loeLoading.js';
 import { optimiseScenario } from '../src/workspace/logic/optRun.js';
 

@@ -18,7 +18,7 @@
 import { fmt } from '../../i18n/index.js';
 import { diffRevisions } from './diff.js';
 import { rowsMd } from './xlsx.js';
-import { REPORT_TEXT } from './diffReportStrings.js';
+import { REPORT_TEXT } from './diffReportStrings.ts';
 
 const LIMIT = 10;
 const num = (v) => (typeof v === 'number' && Number.isFinite(v) ? v : null);

@@ -1,7 +1,7 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import { reducedNow, stepFor } from '../workspace/logic/motion.js';
 import { shiftDay, idxDate, k, baseOf, inputsFor, activeCrash } from '../analysis/timecost/model.js';
-import { curveFor, defaultBasis, BASES, shiftRes } from '../analysis/timecost/playback.js';
+import { curveFor, defaultBasis, BASES, shiftRes } from '../analysis/timecost/playback.ts';
 import { priceProject, pricedOrRated } from '../analysis/timecost/costs.js';
 import { usePlaySource } from './analysis/timecost/usePlaySource.js';
 import { tr } from '../i18n/index.js';

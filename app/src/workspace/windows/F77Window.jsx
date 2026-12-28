@@ -8,7 +8,7 @@ import { dayToIso, fmtDate } from '../logic/ctx.js';
 import { readEffective } from '../logic/editions.js';
 import { addStrings } from '../../i18n/index.js';
 import w2a from '../../i18n/ws/p6Wave2a.json' with { type: 'json' };
-import { readFinancialPeriods } from '../../analysis/progress/financialPeriods.js';
+import { readFinancialPeriods } from '../../analysis/progress/financialPeriods.ts';
 addStrings(w2a);
 import { useSchedule, useExt, Btn, Chip, Tabs, Seg, Err, money0, download, csvOf, ticks, kfmt } from './c06kit.jsx';
 

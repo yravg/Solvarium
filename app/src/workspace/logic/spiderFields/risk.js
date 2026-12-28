@@ -12,7 +12,7 @@
 // RS-FLD.10: riskInput gathers the JSON-only facts (threeScenarioFacts, the run's finishes of the tracked activity, the Monte Carlo input, the per-iteration
 // NPV / IRR); riskRows holds the rules and is the reference: engine-rs solvarium-fields risk.rs is the same rules, engineApi.fieldsRisk runs one or the other
 // over a block of activities, every cell reads that batch.
-import { threeScenarioFacts, scenarioMap } from '../../../analysis/risk/threeScenarios.js';
+import { threeScenarioFacts, scenarioMap } from '../../../analysis/risk/threeScenarios.ts';
 import { probBy } from '../../../analysis/risk/sensitivity.js';
 import { inverse } from '../../../analysis/risk/sample.js';
 import { MODELS } from '../riskCurves.js';
