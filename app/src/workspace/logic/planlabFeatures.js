@@ -45,7 +45,7 @@ export const FEATURES = [
   ex('grid-keyboard', 'nav', 'GNT-019', 'Keyboard: arrows, Enter, Esc, Ctrl+Z', 'Papan ketik: panah, Enter, Esc, Ctrl+Z', T('gantt'), [L + 'gridNav.js', L + 'keys.js']),
 
   // ---- projects, versions, baselines
-  pa('workspace-home', 'projects', 'WS-002', 'Workspace home with sections', 'Beranda ruang kerja dengan bagian-bagian', W('F89'), ['src/workspace/windows/F89Window.jsx', L + 'projectWindow.js'],
+  pa('workspace-home', 'projects', 'WS-002', 'Workspace home with sections', 'Beranda ruang kerja dengan bagian-bagian', W('F89'), ['src/workspace/windows/F89Window.tsx', L + 'projectWindow.js'],
     'Sections can be hidden per user; hiding them per tenant is not wired.', 'Bagian dapat disembunyikan per pengguna; per tenant belum terhubung.'),
   pa('project-page', 'projects', 'WS-003', 'Project page with the schedules table and the clone tree', 'Halaman proyek dengan tabel jadwal dan pohon klon', T('projects'), ['src/projects/ProjectsTab.jsx', 'src/projects/store.js'],
     'Versions and clones list in one table; the columns are fixed, not chosen per tenant.', 'Versi dan klon tampil dalam satu tabel; kolom tetap, tidak dipilih per tenant.', 'test:projects'),
@@ -187,7 +187,7 @@ export const FEATURES = [
     'Parsing and the injection defence are tested; a live mailbox needs a mail host.', 'Penguraian dan pertahanan injeksi teruji; kotak surat langsung butuh host email.', 'test:inbound-alert'),
   pa('alert-delivery', 'alerts', 'ALR-017', 'Delivery in-app, by email, Slack and Teams', 'Pengiriman dalam aplikasi, email, Slack dan Teams', W('F76'), ['src/alerts/notify.js'],
     'In-app and email notices exist; Slack and Teams are not connected.', 'Pemberitahuan dalam aplikasi dan email ada; Slack dan Teams belum terhubung.'),
-  ex('alert-ack', 'alerts', 'ALR-018', 'Acknowledgement tracking and alert history', 'Pelacakan pengakuan dan riwayat peringatan', W('F76'), ['src/alerts/store.js', 'src/workspace/windows/F76Timeline.jsx']),
+  ex('alert-ack', 'alerts', 'ALR-018', 'Acknowledgement tracking and alert history', 'Pelacakan pengakuan dan riwayat peringatan', W('F76'), ['src/alerts/store.js', 'src/workspace/windows/F76Timeline.tsx']),
   ex('recommendations', 'alerts', 'REC-001', 'Candidate recovery scenarios ranked per criterion', 'Skenario pemulihan kandidat diperingkat per kriteria', W('F76'), ['src/alerts/recommend.js', 'src/alerts/chart.js'], 'test:alerts'),
   ex('recommendation-accept', 'alerts', 'REC-032', 'Accept a recommendation as one undoable change', 'Terima rekomendasi sebagai satu perubahan yang bisa diurung', W('F76'), ['src/alerts/recommend.js', 'src/alerts/overlay.js']),
 

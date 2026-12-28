@@ -7,7 +7,7 @@ import { benchSynthetic, benchOpenProject, benchHouseA, benchPsplib, goalMeter, 
 import { replayJ12051 } from '../logic/levelResults.js';
 import { calcCommand } from './F10Window.jsx';
 import { spiderToProject } from '../../io/spider.js';
-import { useAppRev, useJ227, j227Sources, Chip, Btn, Sec, signed } from './c04kit.jsx';
+import { useAppRev, useJ227, j227Sources, Chip, Btn, Sec, signed } from './c04kit.tsx';
 
 const lc = (s) => String(s).toLowerCase();
 const RCS = ['standard', 'advanced', 'optimization', 'optimizationplus'];

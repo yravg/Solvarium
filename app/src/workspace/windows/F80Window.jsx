@@ -8,7 +8,7 @@ import WhatIfButton from '../../views/whatif/WhatIfButton.jsx';
 import React from 'react';
 import PairTimeline from './PairTimeline.tsx';
 import { tr } from '../../i18n/index.js';
-import { useAppRev, showInGantt, Btn, Chip, Sec, Tabs } from './c04kit.jsx';
+import { useAppRev, showInGantt, Btn, Chip, Sec, Tabs } from './c04kit.tsx';
 import { scenarioMeta, changeSet, groupByActivity, applyItems, compareRows, planEngine, keyDates, scenarioBook } from '../logic/scenarioOps.js';
 import { scenariosToGanttWorkbook, addDays } from '../../io/xlsxGantt.js';
 import { planFor, PLAN_NAME as planName } from '../logic/scenarioPlan.js';

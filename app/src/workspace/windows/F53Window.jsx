@@ -6,7 +6,7 @@ import { tr } from '../../i18n/index.js';
 import WhyPanel from '../../views/WhyPanel.jsx';
 import { reasonText, workingIntervals } from '../logic/whyTrace.js';
 import { normalizeSettings } from '../../analysis/gantt/settings.js';
-import { Seg, Badge, Section, WinFrame, inputStyle, C, mono, useAppRev, thStyle, tdStyle } from './c03ui.jsx';
+import { Seg, Badge, Section, WinFrame, inputStyle, C, mono, useAppRev, thStyle, tdStyle } from './c03ui.tsx';
 import { keyActivate } from '../../util/keyActivate.js';
 
 const REASONS = ['resource', 'limit', 'link', 'constraint', 'empty'];

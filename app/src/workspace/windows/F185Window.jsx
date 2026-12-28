@@ -7,7 +7,7 @@
 import React from 'react';
 import { tr, addStrings, useLocale } from '../../i18n/index.js';
 import strings from '../../i18n/ws/alice.json' with { type: 'json' };
-import { Sec, Btn, Chip, Check, Tabs, useAppRev } from './c04kit.jsx';
+import { Sec, Btn, Chip, Check, Tabs, useAppRev } from './c04kit.tsx';
 import { readSchedule } from '../../io/readSchedule.js';
 import { sampleEvent } from '../../projects/demoFiles.ts';
 import SampleChoice from './SampleChoice.tsx';
@@ -22,7 +22,7 @@ import { rateDurations } from '../../analysis/alice/rateDur.js';
 import { crewLike } from '../logic/generate.js';
 import { writeXlsx, download, XLSX_MIME } from '../../analysis/quality/xlsx.js';
 import F185WhatIf from './F185WhatIf.jsx';
-import F185Zones from './F185Zones.jsx';
+import F185Zones from './F185Zones.tsx';
 
 addStrings(strings);
 

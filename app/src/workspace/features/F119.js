@@ -5,5 +5,5 @@ export default defineFeature({
   id: 'F119', name: 'DSV logbook and charter', category: 'control',
   keywords: ['dsv', 'logbook', 'charter', 'standby', 'breakdown', 'day rate', 'claim', 'grey area', '24 h', 'offshore', 'log harian'],
   stories: ['XLG-32', 'XLG-33', 'XLG-34', 'XLG-35', 'XLG-36', 'XLG-37', 'XLG-38', 'XLG-39'], size: { w: 1200, h: 760 },
-  load: () => import('../windows/F119Window.jsx'),
+  load: () => import('../windows/F119Window.tsx'),
 });

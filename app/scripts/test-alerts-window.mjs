@@ -24,7 +24,7 @@ const css = { name: 'css', setup(b) { b.onLoad({ filter: /\.css$/ }, () => ({ co
 const glob = { name: 'glob', setup(b) { b.onLoad({ filter: /\.jsx?$/ }, a => { const t = readFileSync(a.path, 'utf8'); return t.includes('import.meta.glob(') ? { contents: t.replace(/import\.meta\.glob\([^)]*\)/g, '({})'), loader: 'jsx' } : null; }); } };
 const entry = join(tmp, 'entry.jsx');
 writeFileSync(entry, `import React from 'react'; import { renderToStaticMarkup } from 'react-dom/server'; import W from ${JSON.stringify(join(here, '../src/workspace/windows/F76Window.jsx').replace(/\\/g, '/'))};
-import { OverlayChart } from ${JSON.stringify(join(here, '../src/workspace/windows/F76Timeline.jsx').replace(/\\/g, '/'))};
+import { OverlayChart } from ${JSON.stringify(join(here, '../src/workspace/windows/F76Timeline.tsx').replace(/\\/g, '/'))};
 export default (api, props) => renderToStaticMarkup(React.createElement(W, { api, props }));
 export const chart = (p) => renderToStaticMarkup(React.createElement(OverlayChart, p));`);
 const out = join(tmp, 'out.mjs');
@@ -35,7 +35,7 @@ const stubApp = (project, role = 'planner') => ({ project, E, state: { role, sta
 const html = (project, role, props) => render(makeApi(stubApp(project, role)), props);
 
 // ---- strings: every key the window uses exists in English and Indonesian; the two tables carry the same keys
-const src = ['F76Window', 'F76Timeline'].map(f => readFileSync(join(here, '../src/workspace/windows/' + f + '.jsx'), 'utf8')).join(' ');
+const src = ['F76Window.jsx', 'F76Timeline.tsx'].map(f => readFileSync(join(here, '../src/workspace/windows/' + f), 'utf8')).join(' ');
 const used = new Set([...src.matchAll(/ws\.alr\.[a-z_0-9]+/g)].map(m => m[0]));
 const dyn = [];
 for (const k of ['needs_input', 'open', 'acknowledged', 'resolved', 'dismissed', 'acknowledge', 'dismiss', 'resolve', 'reopen']) dyn.push('ws.alr.status_' + k);

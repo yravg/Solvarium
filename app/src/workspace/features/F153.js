@@ -5,5 +5,5 @@ export default defineFeature({
   id: 'F153', name: 'Scenario compare', category: 'compare',
   keywords: ['scenario', 'compare', 'what if', 'what-if', 'baseline', 'delta', 'bandingkan', 'skenario'],
   stories: ['XLG-234'], size: { w: 980, h: 700 },
-  load: () => import('../windows/F153Window.jsx'),
+  load: () => import('../windows/F153Window.tsx'),
 });

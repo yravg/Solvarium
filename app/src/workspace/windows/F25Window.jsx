@@ -11,7 +11,7 @@ import { runSpiderLevel } from '../../analysis/parity/spiderLevel.js';
 import { defaultDragWorkers, levelAsync } from '../../analysis/parity/spiderDragPool.js';
 import { startSimulation } from '../../analysis/risk/mcPool.js';
 import { triInputs } from '../../analysis/risk/benchmark.ts';
-import { useAppRev, Chip, Btn, Sec, Kpi, Bar, runKey } from './c04kit.jsx';
+import { useAppRev, Chip, Btn, Sec, Kpi, Bar, runKey } from './c04kit.tsx';
 
 let lastBench = {}; // results survive closing the window (page session)
 const kb = (b) => (b == null ? '—' : b > 1048576 ? (b / 1048576).toFixed(2) + ' MB' : (b / 1024).toFixed(1) + ' KB');

@@ -12,7 +12,7 @@ import { loadRegister, contractCalendar } from '../../../analysis/forensics/eot.
 import { prep, dmy } from '../../../analysis/forensics/rev.js';
 import { projectKey } from '../../../analysis/forensics/stores.js';
 import { loadRevisions } from '../../../views/analysis/forensics/useRevisions.js';
-import { useAppRev } from '../c04kit.jsx';
+import { useAppRev } from '../c04kit.tsx';
 addStrings(S);
 
 const TONE = { 'on time': 'ok', late: 'warn', capped: 'bad', 'no forecast': 'none' };

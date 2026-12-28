@@ -4,7 +4,7 @@
 // Solvarium Report sheet, the template import report, and the leftover deliverables register or archive.
 // Numbers: workspace/logic/dsvStore.js regModel / healthModel over analysis/xlg/dsvRegisters.js and bookHealth.js.
 import React from 'react';
-import { Sec, Kpi, Chip, Btn, Tabs, Radio } from './c04kit.jsx';
+import { Sec, Kpi, Chip, Btn, Tabs, Radio } from './c04kit.tsx';
 import { useDsv, BookBar, DsvEmpty, Msg, SrcNote, Tbl, WriteBtn, fm, hh, n1 } from './dsvkit.tsx';
 import { regModel, healthModel } from '../logic/dsvStore.js';
 import { writeXlsx, download } from '../../analysis/quality/xlsx.js';

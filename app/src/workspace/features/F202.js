@@ -4,5 +4,5 @@ export default defineFeature({
   id: 'F202', name: 'Files', category: 'workspace',
   keywords: ['files', 'folder', 'folders', 'granted', 'browse', 'local', 'berkas', 'folder'],
   stories: ['HOD-021'], size: { w: 720, h: 640 }, minRole: 'viewer',
-  load: () => import('../windows/F202Window.jsx'),
+  load: () => import('../windows/F202Window.tsx'),
 });

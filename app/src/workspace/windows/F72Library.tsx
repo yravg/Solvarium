@@ -4,7 +4,7 @@
 import React, { useState } from 'react';
 import type { ChangeEvent, CSSProperties, ReactElement } from 'react';
 import { parseGeometry, deriveChart, libraryOf, addChart, removeChart, renameChart, toF72, writeBackUdfs } from '../../analysis/tlchart/derive.js';
-import { Section as RawSection, Badge as RawBadge, C, thStyle, tdStyle, inputStyle } from './c03ui.jsx';
+import { Section as RawSection, Badge as RawBadge, C, thStyle, tdStyle, inputStyle } from './c03ui.tsx';
 
 const Section = RawSection as unknown as (props: Record<string, unknown>) => ReactElement | null;
 const Badge = RawBadge as unknown as (props: Record<string, unknown>) => ReactElement | null;
