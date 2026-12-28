@@ -47,7 +47,7 @@ section('Wave 2 finding: the F66 post-mitigation pass runs in the worker pool, n
 
 section('Wave 2 finding: "% after mitigation" can be cleared on a stored risk');
 {
-  const kit = read('../src/workspace/windows/c09kit.jsx');
+  const kit = read('../src/workspace/windows/c09kit.tsx');
   ok(/nullable/.test(kit) && /nullable && v\.trim\(\) === ''/.test(kit), 'the number field has a nullable mode: an empty field is a value (none), not a typing error');
   ok(/testid=\{'f66-ev-post-' \+ e\.id\}/.test(win) && /nullable/.test(win.split("'f66-ev-post-' + e.id")[0].slice(-400)), 'every stored risk has its own editable, clearable "% after mitigation" field');
   const cleared = MS.buildCfg(withSetup({ events: evs.map(e => ({ ...e, postProb: null })) }));

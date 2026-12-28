@@ -5,7 +5,7 @@
 // Numbers: workspace/logic/dsvStore.js dashModel over analysis/xlg/dsvDash.js (the sample book: one imported book has no cut-off history).
 import React from 'react';
 import { Sec, Kpi, Chip, Btn, Tabs, Radio } from './c04kit.jsx';
-import { useDsv, BookBar, DsvEmpty, Msg, SrcNote, Tbl, WriteBtn, fm, hh, n1 } from './dsvkit.jsx';
+import { useDsv, BookBar, DsvEmpty, Msg, SrcNote, Tbl, WriteBtn, fm, hh, n1 } from './dsvkit.tsx';
 import { dashModel } from '../logic/dsvStore.js';
 import { writeXlsx, download } from '../../analysis/quality/xlsx.js';
 import { useHostView } from '../logic/hostView.js';

@@ -3,7 +3,7 @@
 // sorted by impact (fieldReview); a decision needs a reason, keeps both values and adds to the audit trail. Source files are never edited.
 import React from 'react';
 import { useAppRev } from './c08kit.jsx';
-import { ROOT, muted, Tabs, Table, FilePick, Btn, Err, Note } from './fieldkit.jsx';
+import { ROOT, muted, Tabs, Table, FilePick, Btn, Err, Note } from './fieldkit.tsx';
 import { inbox, records, CLASSES } from '../../analysis/xlg/fieldInbox.js';
 import { reviewQueue, openBy, decide, downstream, recordValue } from '../../analysis/xlg/fieldReview.js';
 import { vesselFolders, fieldData } from '../logic/fieldView.js';

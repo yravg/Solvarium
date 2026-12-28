@@ -3,7 +3,7 @@
 // line length and campaign order, productive vs downtime by cause, repair rate per line, the DSV event histogram and Pareto, the HLV activity x
 // location matrix. Every panel carries its basis chip. Read-only over the demo library (rateDemo.js).
 import React from 'react';
-import { ROOT, PANE, GRID2, Tabs, Kpis, Kpi, Sec, Table, Basis, BASIS, HBars, Lines, Cols, muted, useAppRev } from './F140Kit.jsx';
+import { ROOT, PANE, GRID2, Tabs, Kpis, Kpi, Sec, Table, Basis, BASIS, HBars, Lines, Cols, muted, useAppRev } from './F140Kit.tsx';
 import { seriesCurve, learning, powerFit } from '../../analysis/xlg/rateProfile.js';
 import { lineTable, sCurve, pearson, downtimeSplit, repairRates, histogram, pareto, matrix } from '../../analysis/xlg/rateCurves.js';
 import { kestrelSeries, KESTREL_LINE_TABLE, KESTREL_DOWNTIME, DOWNTIME_CAUSES, petrelEvents, EVENT_BINS, ALBATROSS_MATRIX } from '../../analysis/xlg/rateDemo.js';

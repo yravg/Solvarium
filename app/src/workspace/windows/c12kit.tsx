@@ -1,7 +1,7 @@
 // Shared bits of the c12 windows (F40 F48 F50 F56): the c09 / c04 kit, a tooltip + context-menu attribute helper and a per-user stored value.
 import React, { useMemo, useState, useCallback } from 'react';
 import { tr } from '../../i18n/index.js';
-export * from './c09kit.jsx';
+export * from './c09kit.tsx';
 
 export interface C12PrefStore {
   get: <T>(key: string, def: T) => T;

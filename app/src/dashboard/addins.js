@@ -7,7 +7,7 @@
 //   tileState(desc, { recordOf, refused }) -> { state: 'run', key, rec, ext } | { state: 'missing' | 'loading', key } | { state: 'stopped', key, code, reason }
 //        recordOf = plugins/runtime.js (the started records), refused = app._xRefused (plugins/boot.js: key -> the policy / kill-list refusal)
 //   sharePost(page, { name, consent, title, body }) -> { ok, post, template } | { ok: false, error }   the Showcase post of a page (DSH-042)
-// A code tile runs in the add-in's own sandboxed frame (workspace/windows/ExtFrame.jsx) on the same guard and host as its windows: nothing new
+// A code tile runs in the add-in's own sandboxed frame (workspace/windows/ExtFrame.tsx) on the same guard and host as its windows: nothing new
 // reaches data, and a refused or missing add-in never runs.
 import { saveAsTemplate, exportTemplateFile, importTemplateFile } from './templates.js';
 import { ADDIN, TILE_PLACEMENTS } from './describe.js';

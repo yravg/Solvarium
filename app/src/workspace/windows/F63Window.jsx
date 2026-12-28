@@ -4,8 +4,8 @@ import React from 'react';
 import { bufferTable, bufferState, criticalSchedule, fixTargets, trendPoint, recreateTrends, DEFAULT_PROB, clampProb } from '../logic/riskTargets.js';
 import { finishTriples } from '../logic/riskScenarios.js';
 import { MODEL_LABELS } from '../logic/riskCurves.js';
-import { useAppRev, Chip, Btn, Sec, Tabs, Radio, Bar, money } from './c09kit.jsx';
-import { Num, Lines, saveText, saveXlsx } from './c09kit.jsx';
+import { useAppRev, Chip, Btn, Sec, Tabs, Radio, Bar, money } from './c09kit.tsx';
+import { Num, Lines, saveText, saveXlsx } from './c09kit.tsx';
 
 const f2 = (x) => (x == null || !Number.isFinite(x) ? '—' : (Math.round(x * 100) / 100).toLocaleString('en-GB', { minimumFractionDigits: 2, maximumFractionDigits: 2 }));
 const COLS = ['key', 'kind', 'finishTarget', 'finishBuffer', 'finishRemaining', 'finishConsumed', 'finishState', 'costTarget', 'costBuffer', 'costRemaining', 'costConsumed', 'costState', 'model', 'prob'];

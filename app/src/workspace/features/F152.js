@@ -5,5 +5,5 @@ export default defineFeature({
   id: 'F152', name: 'Scenarios from chat', category: 'compare',
   keywords: ['scenario', 'what if', 'what-if', 'chat', 'compare', 'skenario', 'obrolan'],
   stories: ['XLG-234'], size: { w: 560, h: 720 },
-  load: () => import('../windows/F152Window.jsx'),
+  load: () => import('../windows/F152Window.tsx'),
 });

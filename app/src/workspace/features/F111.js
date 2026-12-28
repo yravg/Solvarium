@@ -5,5 +5,5 @@ export default defineFeature({
   id: 'F111', name: 'Out-of-sequence progress', category: 'control',
   keywords: ['out-of-sequence', 'out of sequence', 'oos', 'progress', 'actual dates', 'logic violation', 'retained logic', 'di luar urutan'],
   stories: ['AUD2-D2'], size: { w: 820, h: 560 },
-  load: () => import('../windows/F111Window.jsx'),
+  load: () => import('../windows/F111Window.tsx'),
 });

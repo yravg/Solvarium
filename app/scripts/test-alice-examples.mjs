@@ -59,14 +59,14 @@ export function checkCodeLoadPath(ok) {
   const text = readFileSync(sample, 'latin1'), imp = X.xerToProject(text, {});
   const t = codeTypes({ ...imp.project, ext: { F16: xerUserData(X.parseXER(text), imp.meta.taskIdMap) } }).find(c => c.type === 'Trade');
   ok(t && t.values.length >= 2, 'W04 sample imports with a Trade code type holding two or more values');
-  const panel = readFileSync(join(root, 'src/workspace/windows/F11Window.jsx'), 'utf8').includes('<CodeLoad ') && existsSync(join(root, 'src/workspace/windows/F11CodeLoad.jsx'));
+  const panel = readFileSync(join(root, 'src/workspace/windows/F11Window.jsx'), 'utf8').includes('<CodeLoad ') && existsSync(join(root, 'src/workspace/windows/F11CodeLoad.tsx'));
   ok(panel, 'W04 the Assignments window mounts the Load by code panel');
   for (const lang of ['en', 'id']) {
     const md = readFileSync(join(root, 'src/help/guides', lang, 'alice-cash-resources.md'), 'utf8');
     ok(md.includes('{#code-load}') && md.includes('sample-resource-by-code.xer'), 'W04 ' + lang + ' guide has the code-load section naming the sample');
   }
   // W19: the Area density tab is mounted in Resource loading, and the guide's numbers are what the sample gives on its CPM schedule
-  ok(readFileSync(join(root, 'src/workspace/windows/F14Window.jsx'), 'utf8').includes('<AreaTab ') && existsSync(join(root, 'src/workspace/windows/F14AreaTab.jsx')), 'W19 Resource loading mounts the Area density tab');
+  ok(readFileSync(join(root, 'src/workspace/windows/F14Window.jsx'), 'utf8').includes('<AreaTab ') && existsSync(join(root, 'src/workspace/windows/F14AreaTab.tsx')), 'W19 Resource loading mounts the Area density tab');
   const p = { ...imp.project, ext: { F16: xerUserData(X.parseXER(text), imp.meta.taskIdMap) } }, c = E.solveCPM(p);
   const d = areaDensity(p, { S: c.S, F: c.F }, { limit: 15 }), by = (n) => d.areas.find(r => r.area === n);
   ok(d.source === 'code' && by('North') && by('South'), 'W19 sample areas come from the Area code');

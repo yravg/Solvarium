@@ -397,7 +397,7 @@ await t('A-04 hotkey scheme: Solvarium (default, today) / Spider; keys remappabl
 });
 
 await t('A-04 the dialog and the sheet are wired and their strings exist in en and id', () => {
-  const win = read('../src/workspace/windows/F13Window.jsx'), txt = read('../src/workspace/windows/F13Text.jsx'), f28 = read('../src/workspace/windows/F28Window.jsx');
+  const win = read('../src/workspace/windows/F13Window.jsx'), txt = read('../src/workspace/windows/F13Text.tsx'), f28 = read('../src/workspace/windows/F28Window.jsx');
   for (const [re, m] of [[/F13Text/, 'F13 mounts the text tab'], [/\['text', api\.t\('ws\.uia\.a4_tab'\)\]/, 'F13 lists the tab'], [/tab === 'text'/, 'F13 renders it']]) ok(re.test(win), m);
   for (const [re, m] of [[/api\.commit\(res\.project/, 'import is one commit, one undo step'], [/api\.role\(\) === 'viewer'/, 'a viewer cannot import'], [/role="alert"/, 'refused lines are an alert'], [/role="status"/, 'the ready count is a live status'], [/aria-describedby=\{why/, 'the Import button names its reason'], [/aria-hidden="true">✕/, 'the icon is hidden from the reader, the reason is text']]) ok(re.test(txt), m);
   for (const [re, m] of [[/closeBinding\(cmds, km, f50\)/, 'the option reads the F50 language keys'], [/km\.set\('close-project', \[CLOSE_KEY\]\)/, 'Bind writes a keymap binding'], [/disabled=\{!!cf\}/, 'Bind is off while a key conflict exists'], [/role="alert" id="f28-x-why"/, 'the conflict is an alert']]) ok(re.test(f28), m);
