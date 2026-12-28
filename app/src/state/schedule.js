@@ -17,6 +17,7 @@ import { cpmWithCalc, calcEngineOptions } from '../workspace/logic/calcEngine.js
 import { p6LevelProject } from '../workspace/logic/p6LiveEngine.js';
 import { calcState } from '../workspace/logic/calcState.js';
 import { runWhenSettled } from './selfTestTiming.js';
+import { buildRecordedDisplayData, getProjectCalcProfile, hasRecordedDates } from '../views/calcProfileTypes.ts';
 
 export const scheduleActions = {
   // ---------- dataset / schedule state ----------
@@ -396,6 +397,9 @@ export const scheduleActions = {
     }
     const lev = display === 'airl' && this.leveled, r = lev || cpmWithLOE(this.project, this.baseline); // ENG-017: the CPM histogram counts loaded level of effort
     const out = { S: r.S, F: r.F, makespan: r.makespan, usage: r.usage, overloads: r.overloads, kind: lev ? 'airl' : 'cpm', partial: null, res: r };
+    if (out.kind === 'cpm' && getProjectCalcProfile(this.project).dateMode === 'recorded' && hasRecordedDates(this.project)) {
+      return buildRecordedDisplayData(this.project, out);
+    }
     // Spider profile: the bars follow the Spider minute CPM (day index of its early dates), the table reads the minute dates themselves
     if (out.kind === 'cpm' && this.spiderOn()) {
       const sd = this.spiderDisplay({ kind: 'cpm' }), d = sd && this.spiderCpmDays(sd.a);
@@ -426,6 +430,19 @@ export const scheduleActions = {
       return this._critCache;
     }
     return new Set();
+  },
+  applyCalcProfileUpdate(nextProject, label = 'Calculation profile', opts = {}) {
+    if (!nextProject) return;
+    if (typeof this.snapUndo === 'function') this.snapUndo(label);
+    this.project = nextProject;
+    if (opts.recalc !== false) {
+      const solved = cpmWithCalc(this.project, (p, o) => engineApi.cpm(p, o));
+      if (solved && solved.ok !== false) this.baseline = solved;
+      this.leveled = null;
+      this._critCache = null;
+    }
+    this.setState(s => ({ calcRev: (s.calcRev || 0) + 1, editRev: (s.editRev || 0) + 1 }));
+    if (typeof this.toastUndo === 'function') this.toastUndo(label, 2800);
   },
   // The removal-based drag table of the Drag Lab (and the agent's drag facts): one CPM or AIRL pass per activity, cached per schedule.
   // NFR-003: from 2,000 activities the passes run in the offPage worker (job dragTable) and the first call returns a stand-in

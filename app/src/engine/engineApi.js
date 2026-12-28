@@ -1070,6 +1070,18 @@ export const engineApi = {
   ioXmlProblem(xmlText, jsFallback = null) {
     return this.ioCall('io_xml_problem', [String(xmlText || '')], jsFallback);
   },
+  ifc43Export(input, jsFallback = null) {
+    return this.ioCall('io_ifc43_export', [JSON.stringify(input || {})], jsFallback);
+  },
+  ifc43Parse(ifcText, jsFallback = null) {
+    return this.ioCall('io_ifc43_parse', [String(ifcText || '')], jsFallback);
+  },
+  p6ProfileDefaults(profileId = 'solvarium', jsFallback = null) {
+    return this.ioCall('p6_profile_defaults', [String(profileId || 'solvarium')], jsFallback);
+  },
+  p6SolveWithProfile(input, profileCfg, jsFallback = null) {
+    return this.ioCall('p6_solve_with_profile', [JSON.stringify(input || {}), JSON.stringify(profileCfg || {})], jsFallback);
+  },
   schedgenGenerate(spec = {}, jsFallback = null) {
     return this.ioCall('schedgen_generate', [JSON.stringify(spec || {})], jsFallback);
   },

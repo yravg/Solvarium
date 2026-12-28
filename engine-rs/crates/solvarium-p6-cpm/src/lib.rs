@@ -1,6 +1,7 @@
 //! Minute-level P6 work calendars, full CPM solver, and multiple float paths.
 
 pub mod analysis;
+pub mod calc_profile;
 pub mod calendar;
 pub mod cost_rates;
 pub mod cpm;
@@ -14,6 +15,10 @@ pub use analysis::{
     BaselineDiffOpts, BaselineDiffResult, BaselineSnapAct, GcEvalInput, GcEvalResult,
     curve_weights, evaluate_global_change, preview_update_baseline, prorate_curve_21,
     resolve_relative_day, spread_resource_curve,
+};
+pub use calc_profile::{
+    CalcProfileConfig, CalcProfileId, DateDisplayMode, apply_profile_to_options, parse_profile_id,
+    profile_defaults, solve_with_profile,
 };
 
 pub use calendar::{DAY_MS, DEFAULT_UNIT_MS, MIN_MS, Shift, WorkCalendar};

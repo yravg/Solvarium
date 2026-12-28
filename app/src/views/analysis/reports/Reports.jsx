@@ -24,6 +24,7 @@ import { fmtLd } from '../../../analysis/reports/ldShare.js';
 import { tr } from '../../../i18n/index.js';
 import { useUiMode } from '../../../workspace/shell/useUiMode.js';
 import { fileStem } from '../../../util/fileStem.js';
+import SiteProgressSheetModal from '../../SiteProgressSheetModal.tsx';
 
 // Reports · Reports (Reports.dc.html, F37–F39): report pack, draft narrative, activity trace, agent.
 const DEMO_NAR = {
@@ -248,6 +249,7 @@ function PackPanel({ ctx, R }) {
     <div className="rp-col" data-screen={newUi ? 'S05' : undefined}>
       <Section title={tr('reports.report_pack')} meta={tr('reports.pick_one')} actions={<StatusPill tone={st.parityOk ? 'ok' : 'warn'}>{tr('reports.parity_2', { v0: st.parityOk ? 'passed' : tr('reports.not_passed') })}</StatusPill>}>
         {newUi ? <div className="cs-health-def" data-testid="rpt-health-def" data-feature="CSP17" style={{ margin: '0 0 8px' }}>{tr('ws.cs.health_def')}</div> : null}
+        {ctx && ctx.project ? <div className="rp-pad"><SiteProgressSheetModal app={ctx.app || ctx} project={ctx.project} cpm={ctx.cpm} startISO={ctx.startDate} onToast={ctx.toast} testidPrefix="rpt-progress-xlsx" /></div> : null}
         <div className="rp-pad"><Row label={tr('reports.revision')}>
           <Select data-testid="pack-revision" value={R.real ? R.cid || '' : DEMO_REVS[DEMO_REVS.length - 1]} onChange={e => (R.real && R.row ? ctx.store.open(R.row, e.target.value) : ctx.toast(tr('reports.demo_revision')))}
             options={R.real ? (R.cuts || []).map(c => ({ value: c.id, label: c.label + ' · ' + c.cutoff_date })) : DEMO_REVS} />

@@ -5,11 +5,16 @@
 //! - Format detection & import precheck/XML validation (`import_check`)
 
 pub mod date;
+pub mod ifc43;
 pub mod import_check;
 pub mod mspxml;
 pub mod tabular;
 pub mod yrm;
 
+pub use ifc43::{
+    IfcCalendarDef, IfcPred, IfcReadResult, IfcScheduleInput, IfcTaskRecord, IfcWriteResult,
+    parse_ifc43_schedule, write_ifc43_schedule,
+};
 pub use import_check::{
     FormatDetection, ImportCheckDiagnostic, detect_format, no_activities, precheck, xml_problem,
 };
