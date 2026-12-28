@@ -4,7 +4,7 @@
 // claim sheet as .xlsx. Numbers: workspace/logic/dsvStore.js logModel over analysis/xlg/dsvLog.js.
 import React from 'react';
 import { Sec, Kpi, Chip, Btn, Tabs, Radio } from './c04kit.jsx';
-import { useDsv, BookBar, DsvEmpty, Msg, SrcNote, Tbl, WriteBtn, fm, hh, n0 } from './dsvkit.jsx';
+import { useDsv, BookBar, DsvEmpty, Msg, SrcNote, Tbl, WriteBtn, fm, hh, n0 } from './dsvkit.tsx';
 import { logModel, logFixOp } from '../logic/dsvStore.js';
 import { writeXlsx, download } from '../../analysis/quality/xlsx.js';
 import { useHostView } from '../logic/hostView.js';

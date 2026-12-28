@@ -28,7 +28,7 @@ export function commandDescriptors(record, { taken = new Set() } = {}) {
       keywords: [m.key, m.name, c.id, 'extension', 'command', 'script'], hotkey: hk && !taken.has(canon(hk)) ? hk : null, size: { w: 620, h: 480 },
       icon: c.icon || m.icon || null, placements: pl.map(p => ({ ...p })),
       ext: { pack: m.key, version: m.version, command: c.id, kind: c.kind, file: c.file, author: (m.author && m.author.name) || '', verified: !!(m.author && m.author.verified) },
-      load: () => import('../workspace/windows/XCommandWindow.jsx'),
+      load: () => import('../workspace/windows/XCommandWindow.tsx'),
     };
   });
 }

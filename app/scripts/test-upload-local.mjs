@@ -2,7 +2,7 @@
 // records API over HTTP, and the summary names what was copied and what was skipped. Throwaway in-memory
 // database and in-memory storage. Usage: npm run test:upload-local
 import { createServer } from 'node:http';
-import { localBundle, uploadLocalProjects, recordsApi } from '../src/projects/uploadLocal.js';
+import { localBundle, uploadLocalProjects, recordsApi } from '../src/projects/uploadLocal.ts';
 import { openDb } from '../../server/db/migrate.mjs';
 import { createApp } from '../../server/index.mjs';
 import { memoryMailer } from '../../server/auth.mjs';

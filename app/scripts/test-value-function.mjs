@@ -19,7 +19,7 @@ import {
 import * as E from '../src/engine/engine.js';
 import { buildConstruction, solveCPM, computeDragTable, auditSchedule } from '../src/engine/engine.js';
 import * as Agent from '../src/agent/agent.js';
-import { scenarioActions } from '../src/state/scenarios.js';
+import { scenarioActions } from '../src/state/scenarios.ts';
 import { encodeSlvDocument, decodeSlvDocument } from '../src/io/slvFormat.js';
 import { spiderToProject } from '../src/io/spider.js';
 import { a20Project } from '../src/workspace/logic/riskScenarios.js';

@@ -5,7 +5,7 @@ import React from 'react';
 import { analyze, loadImport, restoreAppState } from '../logic/importWizard.js';
 import { projectToTsv, readTsvSet, diffTables, tsvZip, tsvEffective } from '../logic/spiderTsv.js';
 import { SPIDER_TABLES, MAPPED, IGNORED, MINIMAL_SET } from '../logic/spiderSchema.js';
-import F13Text from './F13Text.jsx';
+import F13Text from './F13Text.tsx';
 import { useT, useRev, Chip, Btn, Sec, Check, Kpi, Tabs, Findings, DropZone, download } from './c07kit.jsx';
 
 export default function F13Window({ api, props }) {

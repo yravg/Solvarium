@@ -106,7 +106,7 @@ console.log('playback strip wiring and states (T-44-05, T-44-10)');
   const here = dirname(fileURLToPath(import.meta.url));
   const tmp = mkdtempSync(join(here, '../node_modules/.tl-'));
   const f = x => JSON.stringify(join(here, x).split(String.fromCharCode(92)).join('/'));
-  writeFileSync(join(tmp, 'entry.jsx'), `export { default as TC } from ${f('../src/views/analysis/timecost/index.js')};
+  writeFileSync(join(tmp, 'entry.jsx'), `export { default as TC } from ${f('../src/views/analysis/timecost/index.ts')};
 export { makeAnalysisContext } from ${f('../src/analysis/context.js')};
 export { primeRevisions } from ${f('../src/views/analysis/forensics/useRevisions.js')};
 export * as MODEL from ${f('../src/analysis/timecost/model.js')};

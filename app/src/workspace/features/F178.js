@@ -5,5 +5,5 @@ export default defineFeature({
   id: 'F178', name: 'Solver challenge', category: 'help',
   keywords: ['solver challenge', 'leaderboard', 'priority rule', 'psplib', 'j30', 'j120', 'benchmark', 'tantangan', 'papan peringkat'],
   stories: ['COM-010'], size: { w: 860, h: 620 }, minRole: 'viewer',
-  load: () => import('../windows/F178Window.jsx'),
+  load: () => import('../windows/F178Window.tsx'),
 });

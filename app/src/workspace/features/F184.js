@@ -6,5 +6,5 @@ export default defineFeature({
   id: 'F184', name: 'Mods', category: 'automation',
   keywords: ['mods', 'mod', 'solvamods', 'solvamod', 'safe mode', 'band', 'slash', 'extension', 'mode aman'],
   stories: ['MOD-005', 'MOD-006', 'MOD-008'], size: { w: 560, h: 620 },
-  load: () => import('../windows/F184Window.jsx'),
+  load: () => import('../windows/F184Window.tsx'),
 });

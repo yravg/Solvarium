@@ -35,7 +35,7 @@ import { outOfSequence } from '../analysis/forensics/oos.js';
 import { explainActivity } from '../analysis/explain/scheduleExplain.js';
 import { elementCounts } from '../bim/counts.js';
 import { fieldColumns } from '../workspace/logic/spiderFieldList.js';
-import { ganttViewHelpers } from './ganttViewHelpers.js';
+import { ganttViewHelpers } from './ganttViewHelpers.ts';
 import { writeXlsx, download, XLSX_MIME } from '../analysis/quality/xlsx.js';
 import { daygridAnalysis } from '../workspace/logic/reserveView.js';
 import { ganttMaterials, materialsReadable } from '../workspace/logic/materials.js';

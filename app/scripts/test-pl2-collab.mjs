@@ -161,7 +161,7 @@ console.log('COL-002 roles viewer, editor, approver; scope project, package (WBS
 console.log('COL-003 change history: user, time, source, undo');
 {
   const { mixin } = await import('../src/state/mixin.ts');
-  const { workspaceActions } = await import('../src/state/workspace.js');
+  const { workspaceActions } = await import('../src/state/workspace.ts');
   const { historyActions } = await import('../src/state/history.js');
   const { scheduleActions } = await import('../src/state/schedule.js');
   const { createAuditLog, setAuditContext } = await import('../src/projects/auditLog.js');

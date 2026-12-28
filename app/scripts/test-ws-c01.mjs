@@ -137,7 +137,7 @@ eq(applyProps(P0, 'A4', f0, ctx).changed, [], 'an untouched form changes nothing
 }
 
 { // SP-05-53: the Data tab's Apply writes only the cells that changed; every other activity and calendar field rides along
-  const { dataTabActions } = await import('../src/state/dataTab.js');
+  const { dataTabActions } = await import('../src/state/dataTab.ts');
   const rich = applyProps(P0, 'A4', { ...f0, shortName: 'EXC-A', priority: '500', volume: '6400', volUnit: 'm3', color: '#C2410C', notes: 'n', scalable: true, snet: '2024-07-29' }, ctx).project;
   const holiday = { ...rich, calendars: { ...rich.calendars, wd5: E.makeCalendar('wd5', '5-day week', [1, 1, 1, 1, 1, 0, 0], 0, rich.horizon, { nonWorkDays: [24] }) } };
   const app = { E, project: holiday, state: { draft: null, anim: {}, dragLab: {}, editRev: 0, convRev: 0, datasetKey: 'construction' }, _undo: { before: 0 },

@@ -1,4 +1,4 @@
-import { assess, remaining } from '../../projects/demoRisk.js';
+import { assess, remaining } from '../../projects/demoRisk.ts';
 import { solveCPM } from '../../engine/engine.js';
 import type { ScheduleActivity, ScheduleProject } from './scenarioTypes.ts';
 

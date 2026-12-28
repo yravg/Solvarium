@@ -6,5 +6,5 @@ export default defineFeature({
   id: 'F196', name: 'Period map', category: 'plan',
   keywords: ['period map', '4d', 'zone', 'month', 'week', 'status', 'task report', 'generator', 'intelligent scheduling', 'peta periode', 'zona'],
   stories: ['SOLIS-064', 'SOLIS-065'], size: { w: 980, h: 680 },
-  load: () => import('../windows/F196Window.jsx'),
+  load: () => import('../windows/F196Window.tsx'),
 });

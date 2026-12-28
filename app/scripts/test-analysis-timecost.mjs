@@ -251,8 +251,8 @@ const here = dirname(fileURLToPath(import.meta.url));
 const tmp = mkdtempSync(join(here, '../node_modules/.an-tc-'));
 const entry = join(tmp, 'entry.jsx');
 const p = (f) => JSON.stringify(join(here, f).split(String.fromCharCode(92)).join('/'));
-writeFileSync(entry, `export { default as SetupMoney } from ${p('../src/views/analysis/timecost/SetupMoney.jsx')};
-export { default as TC } from ${p('../src/views/analysis/timecost/index.js')};
+writeFileSync(entry, `export { default as SetupMoney } from ${p('../src/views/analysis/timecost/SetupMoney.tsx')};
+export { default as TC } from ${p('../src/views/analysis/timecost/index.ts')};
 export { makeAnalysisContext } from ${p('../src/analysis/context.js')};
 export { renderToString } from 'react-dom/server';
 export { createElement } from 'react';`);
@@ -524,7 +524,7 @@ console.log('WP6 setup refusal, coverage, deadline, series, candidate grid and c
   ok(!row || (row.pinned && !row.eligible), 'an ALAP activity on the path is listed as left out (pinned) — the grid then offers Add back');
 }
 {
-  const src = (await import('fs')).readFileSync(new URL('../src/views/analysis/timecost/Crash.jsx', import.meta.url), 'utf8');
+  const src = (await import('fs')).readFileSync(new URL('../src/views/analysis/timecost/Crash.tsx', import.meta.url), 'utf8');
   ok(/data-testid=\{'tc-addback-' \+ c\.id\}/.test(src) && /C\.toggleAddBack\(c\.id\)/.test(src) && /!c\.eligible && <button/.test(src), 'Crash candidate grid has the add-back control on every left-out row');
   ok(/keyActivate\(\(\) => onPick && onPick\(r\.step\)\)/.test(src), 'step log rows activate on Enter and Space');
 }

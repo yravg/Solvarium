@@ -8,7 +8,7 @@
 // the open schedule, red once its due passes the activity start; Show on the Gantt selects that row.
 import React from 'react';
 import { useAppRev } from './c08kit.jsx';
-import { ROOT, muted, Tabs, Table, FilePick, Paste, Btn, Err, Note } from './fieldkit.jsx';
+import { ROOT, muted, Tabs, Table, FilePick, Paste, Btn, Err, Note } from './fieldkit.tsx';
 import { readPobSheets } from '../../io/fieldXlsx.js';
 import { pobRoster, pobCapacity, certChecks, pobForecast } from '../../analysis/xlg/fieldPob.js';
 import { actionRegister, onGantt, momsOf } from '../../analysis/xlg/fieldActions.js';

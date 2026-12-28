@@ -4,7 +4,7 @@ import { runSimplePlaybook, runCadencePlaybook } from '../../agent/simplePlayboo
 import { activeProvider, callModel, isDecisionProvider, providerReady, readModelConfig } from '../../agent/models.js';
 import { runRecoveryLab } from '../../workspace/logic/simpleWhatIf.js';
 import { buildPeriodUpdateQueue, detectOutOfSequence } from '../../workspace/logic/simpleProgress.js';
-import { conflicts, coordinate, locations } from '../../projects/coordination.js';
+import { conflicts, coordinate, locations } from '../../projects/coordination.ts';
 import { finishDayOf } from '../../util/finishDay.js';
 import { isoAddDays } from '../../util/dates.js';
 import { bestEffort } from '../../util/safe.js';

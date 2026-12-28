@@ -22,7 +22,7 @@ import BimProps from './BimProps.jsx';
 import BimSelInfo from './BimSelInfo.tsx';
 import BimLevelMap from './BimLevelMap.tsx';
 import BimSchedule from './BimSchedule.jsx';
-import BimMilestones from './BimMilestones.jsx';
+import BimMilestones from './BimMilestones.tsx';
 import BimAnimation from './BimAnimation.tsx';
 import { playState } from '../../views/GanttPlay.jsx';
 import { statesAt, overlayAt } from '../../bim/fourd.js';

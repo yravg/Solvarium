@@ -13,7 +13,7 @@ import { dueFromText } from '../../analysis/xlg/fieldActions.js';
 import { textDate } from '../../analysis/xlg/fieldUtil.js';
 import { probeLayer, readSignatures, readPdf, ocrPlan, ocrScan } from '../../io/fieldPdf.js';
 import { openWorkbook, profileFor, PROFILES, mapTemplate, readCoded, runningTotals } from '../../io/fieldXlsx.js';
-import { readDocx, momFromDocx } from '../../io/fieldDocx.js';
+import { readDocx, momFromDocx } from '../../io/fieldDocx.ts';
 
 /** the field data kept on the project (ext F126): findings, decisions by id, extracts (summaries and MOM actions; never source bytes) */
 export const fieldData = (api) => ({ findings: [], decided: {}, extracts: [], ...(api.ext('F126') || {}) });

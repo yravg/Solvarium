@@ -9,7 +9,8 @@ import assert from 'node:assert/strict';
 import { Worker as NodeWorker } from 'node:worker_threads';
 import { readFileSync } from 'node:fs';
 import { loadKit } from './agent-harness.mjs';
-import { workspaceActions } from '../src/state/workspace.js';
+import { workspaceActions } from '../src/state/workspace.ts';
+import { ganttViewHelpers } from '../src/state/ganttViewHelpers.ts';
 import { LAZY } from '../src/analysis/gantt/rowWindow.ts';
 import { packCpm, unpackCpm, cpmBigAsync } from '../src/workspace/logic/cpmBig.js';
 import { currentPhase } from '../src/workspace/logic/selectorBar.js';
@@ -80,7 +81,7 @@ console.log('IMP-007 under the threshold the commit is synchronous');
   eq([r.ok, r.pending, spawned - s0, a.page, a.baseline === r.cpm, r.cpm, a.order], [true, undefined, 0, 1, true, E.solveCPM(e), E.makeOrder(e, 'LST')], 'no worker, one solve on the page, the result is there when the call returns');
   const loop = dur(a.project, 'A0', 2); loop.activities[0] = { ...loop.activities[0], preds: [{ id: 'A2', type: 'FS', lag: 0 }] };
   eq([a.wsCommit(loop, 'Loop').ok, a.project === e], [false, true], 'an edit that cannot be solved changes nothing');
-  ok(/if \(edited\.activities\.length > LAZY\.rows && edited\.activities\.length <= LAZY\.worker && typeof Worker !== 'undefined'\) return this\.wsCommitBig\(edited, label\);/.test(src('state/workspace.js')), 'the worker path is taken only above LAZY.rows');
+  ok(/if \(edited\.activities\.length > LAZY\.rows && edited\.activities\.length <= LAZY\.worker && typeof Worker !== 'undefined'\) return this\.wsCommitBig\(edited, label\);/.test(src('state/workspace.ts')), 'the worker path is taken only above LAZY.rows');
 }
 
 console.log('IMP-007 above the threshold the CPM leaves the page');
@@ -126,8 +127,7 @@ console.log('IMP-007 above the threshold the CPM leaves the page');
 
 console.log('IMP-007 values kept per project, not per render');
 {
-  const gvSrc = src('state/ganttViewHelpers.js'), cut = gvSrc.slice(gvSrc.indexOf('  memo(key, deps, fn) {'), gvSrc.indexOf('  /** The cost plan')); // the methods as written (the module itself imports JSX)
-  const app = new Function('return {' + cut + '}')(); app.project = net(50);
+  const app = { memo: ganttViewHelpers.memo, memoCpm: ganttViewHelpers.memoCpm, actMap: ganttViewHelpers.actMap, project: net(50) };
   let built = 0; const f = () => ++built;
   eq([app.memo('k', [app.project, 1], f), app.memo('k', [app.project, 1], f), app.memo('k', [app.project, 2], f), built], [1, 1, 2, 2], 'memo: built once per set of identical inputs');
   const m = app.actMap(); ok(m === app.actMap() && m.get('A7') === app.project.activities[7], 'actMap: one id -> activity Map per project');

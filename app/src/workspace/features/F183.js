@@ -5,5 +5,5 @@ export default defineFeature({
   id: 'F183', name: 'Agent team', category: 'automation',
   keywords: ['skedy', 'agent', 'agents', 'team', 'specialist', 'roster', 'tim', 'agen', 'spesialis'],
   stories: ['S24'], size: { w: 980, h: 640 },
-  load: () => import('../windows/F183Window.jsx'),
+  load: () => import('../windows/F183Window.tsx'),
 });

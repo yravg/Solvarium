@@ -6,5 +6,5 @@ export default defineFeature({
   id: 'F88', name: 'Workspace panes', category: 'workspace',
   keywords: ['panes', 'split view', 'right pane', 'view chooser', 'close pane', 'time-location', 'evaluation', 'summary', 'progress', 'poap', 'map', 'combined'],
   stories: ['UI-003'], size: { w: 420, h: 460 },
-  load: () => import('../windows/F88Window.jsx'),
+  load: () => import('../windows/F88Window.tsx'),
 });

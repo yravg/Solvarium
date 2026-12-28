@@ -24,7 +24,7 @@ import { strFromU8 } from 'fflate';
 import { safeUnzip } from '../../io/safeZip.js';
 import { toU8, listSheets, parseSharedStrings, readGanttWorkbook, projectToGanttWorkbook, isoToSerial, serialToIso, colToIdx, idxToCol } from '../../io/xlsxGantt.js';
 import { dateStyles, cellText } from './xlgView.js';
-import { parseDefinedNames } from '../../io/xlsxNames.js';
+import { parseDefinedNames } from '../../io/xlsxNames.ts';
 import { ntpSheetCells } from '../../io/xlsxNtp.js';
 import { ripplePreview, writebackDiff } from '../../analysis/xlg/xlgBook.js';
 import { vesselRows } from './xlgSync.js';

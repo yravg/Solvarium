@@ -2,7 +2,7 @@ import React, { useEffect, useRef, useState } from 'react';
 import { tr } from '../i18n/index.js';
 import { CATALOG, fmtDate } from '../projects/store.js';
 import { openDemoProject } from '../projects/demo.js';
-import { isDev } from '../projects/devFolder.js';
+import { isDev } from '../projects/devFolder.ts';
 import { groupSwitcherProjects, projectKindOf, buildNewTabUrl, openUrlInNewTab } from '../workspace/logic/projectSwitcher.ts';
 import { compareTargetForProject, openBeside } from '../workspace/logic/compareVersion.ts';
 import { getDocTabs } from '../workspace/logic/docTabs.js';

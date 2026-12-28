@@ -153,9 +153,9 @@ console.log('eval cases (PRD 7.5)');
 
 console.log('chat: proposal card, nothing before Accept, Discard, Accept + one named undo step');
 {
-  const kit = await loadKit({ extra: `export { dashboardActions } from ${JSON.stringify(new URL('../src/state/dashboard.js', import.meta.url).pathname.replace(/^\/([A-Za-z]:)/, '$1'))};
-export { ganttViewHelpers } from ${JSON.stringify(new URL('../src/state/ganttViewHelpers.js', import.meta.url).pathname.replace(/^\/([A-Za-z]:)/, '$1'))};
-export { workspaceActions } from ${JSON.stringify(new URL('../src/state/workspace.js', import.meta.url).pathname.replace(/^\/([A-Za-z]:)/, '$1'))};
+  const kit = await loadKit({ extra: `export { dashboardActions } from ${JSON.stringify(new URL('../src/state/dashboard.ts', import.meta.url).pathname.replace(/^\/([A-Za-z]:)/, '$1'))};
+export { ganttViewHelpers } from ${JSON.stringify(new URL('../src/state/ganttViewHelpers.ts', import.meta.url).pathname.replace(/^\/([A-Za-z]:)/, '$1'))};
+export { workspaceActions } from ${JSON.stringify(new URL('../src/state/workspace.ts', import.meta.url).pathname.replace(/^\/([A-Za-z]:)/, '$1'))};
 ` });
   const app = kit.makeApp(kit.E.datasets.construction(), { startDate: '2024-07-15' });
   kit.mixin(app, kit.ganttViewHelpers, kit.dashboardActions);

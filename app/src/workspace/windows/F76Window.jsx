@@ -2,8 +2,8 @@
 // against the baseline, then a portfolio of recovery recommendations measured against do-nothing, ranked, tiered and named, with a cost / days chart.
 // Everything computes in this window through src/alerts (pure logic on the trusted engine); Accept merges one change set as ONE undoable commit.
 import React from 'react';
-import { useAppRev, Chip, Btn, Sec, Tabs, Check } from './c09kit.jsx';
-import { Num, Sel, Txt } from './c09kit.jsx';
+import { useAppRev, Chip, Btn, Sec, Tabs, Check } from './c09kit.tsx';
+import { Num, Sel, Txt } from './c09kit.tsx';
 import { auditUser, auditOrg } from '../../projects/auditLog.js';
 import * as M from '../../alerts/metrics.js';
 import * as S from '../../alerts/store.js';

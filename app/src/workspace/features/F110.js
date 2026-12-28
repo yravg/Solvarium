@@ -5,5 +5,5 @@ export default defineFeature({
   id: 'F110', name: 'Calculation options', category: 'plan',
   keywords: ['calculation options', 'retained logic', 'progress override', 'actual dates', 'longest path', 'total float', 'critical path', 'data date', 'schedoptions', 'p6 options', 'opsi perhitungan'],
   stories: ['AUD2-D1'], size: { w: 820, h: 520 },
-  load: () => import('../windows/F110Window.jsx'),
+  load: () => import('../windows/F110Window.tsx'),
 });

@@ -8,7 +8,7 @@ import { readFileSync, mkdtempSync, rmSync } from 'node:fs';
 import { join, dirname, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { initialJs } from '../autoresearch-perf/prepare.mjs';
-import { runWhenSettled } from '../src/state/selfTestTiming.js';
+import { runWhenSettled } from '../src/state/selfTestTiming.ts';
 import { immutableAssets } from '../perf.config.mjs';
 
 // Measured 886 KB gzip (2,667 KB raw) when this budget was set (5 Oct 2026; origin/main had 1,448 KB). Budget = measured + about 7 %.

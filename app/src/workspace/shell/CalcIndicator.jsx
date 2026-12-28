@@ -3,7 +3,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { tr } from '../../i18n/index.js';
 import { calcState, indicatorModel, incrementalOf } from '../logic/calcState.js';
-import { autoRecalcOf } from '../../state/workspace.js';
+import { autoRecalcOf } from '../../state/workspace.ts';
 import { openGlossaryDrawer } from '../../help/plannerGlossaryCore.js';
 import { openGuideById } from '../../help/plannerGuidesMap.js';
 import TermPopover from '../../help/TermPopover.jsx';

@@ -1,7 +1,7 @@
 import {actStartDay} from '../src/util/finishDay.js';
 import {readSchedule} from '../src/io/readSchedule.js';
 import {actualCostSeries} from '../src/workspace/logic/ganttPanes.js';
-import {compare} from '../src/projects/demoRisk.js';
+import {compare} from '../src/projects/demoRisk.ts';
 import * as E from '../src/engine/engine.js';
 import fs from 'node:fs';
 import assert from 'node:assert/strict';
