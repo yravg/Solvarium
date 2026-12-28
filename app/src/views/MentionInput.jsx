@@ -13,6 +13,7 @@ const KIND_COLORS = { wbs: '#7D5BA6', resource: '#3E7CB1', activity: '#2F6B4F', 
 const mono = "var(--font-mono)";
 
 import { pillText, parseSegments, trailingQuery, applyPick, pillLabels, pillLabel, atQuery, atCandidates, applyAtPick, splitAtMentions, atText } from '../agent/mentions.js';
+import { richAtQuery, applyRichAtPick, splitRichAtMentions } from './simple/richContextPills.ts';
 import { tr } from '../i18n/index.js';
 export { pillText, parseSegments, trailingQuery };
 
@@ -31,7 +32,8 @@ function serialize(root) {
   return out.replace(/ /g, ' ');
 }
 
-function renderInto(el, value, labels) {
+function renderInto(el, value, labels, opts = {}) {
+  const { richAt = false, extraAtIds = [], classifyHash = null } = opts;
   el.innerHTML = '';
   for (const seg of parseSegments(value)) {
     if (seg.type === 'mention') {
@@ -39,17 +41,20 @@ function renderInto(el, value, labels) {
       pill.className = 'mention-pill';
       pill.contentEditable = 'false';
       pill.dataset.mention = seg.value;
+      if (typeof classifyHash === 'function') pill.dataset.pillKind = classifyHash(seg.value);
       const shown = pillLabel(seg.value, labels);
       pill.textContent = '#' + shown;
       if (shown !== seg.value) pill.title = seg.value; // a WBS picked by its code path reads as its name
       el.appendChild(pill);
     } else {
-      for (const part of splitAtMentions(seg.value)) {
-        if (part.type === 'agent') { // @handle of a roster agent: an atomic pill like a # mention
+      const parts = richAt ? splitRichAtMentions(seg.value, extraAtIds) : splitAtMentions(seg.value);
+      for (const part of parts) {
+        if (part.type === 'agent') { // @handle of a roster agent or rich context ref: an atomic pill like a # mention
           const pill = document.createElement('span');
           pill.className = 'mention-pill agent-pill';
           pill.contentEditable = 'false';
           pill.dataset.agent = part.value;
+          pill.dataset.pillKind = part.pillKind || 'specialist';
           pill.textContent = '@' + part.value;
           el.appendChild(pill);
           continue;
@@ -85,21 +90,22 @@ const COLS = [
 ];
 const PER_COL = 8;
 
-export function HashPicker({ groups, frag, active, onPick, onHover, bottom = 58 }) {
+export function HashPicker({ groups, frag, active, onPick, onHover, bottom = 58, cols = COLS }) {
   const f = (frag || '').toLowerCase().trim();
+  const activeCols = cols && cols.length ? cols : COLS;
   let flatIdx = 0;
   return (
-    <div role="listbox" className="mention-popup" style={{ position: 'absolute', left: 8, right: 8, bottom, display: 'grid', gridTemplateColumns: '1fr 1fr 1fr', background: 'var(--surface)', border: '1px solid var(--line-2)', borderRadius: 8, boxShadow: '0 12px 40px rgba(20,40,32,.22)', zIndex: 30, maxHeight: 280, overflow: 'hidden', minWidth: 0 }}>
-      {COLS.map(col => {
+    <div role="listbox" className="mention-popup" data-testid="agent-hash-picker" style={{ position: 'absolute', left: 8, right: 8, bottom, display: 'grid', gridTemplateColumns: `repeat(${activeCols.length}, minmax(0, 1fr))`, background: 'var(--surface)', border: '1px solid var(--line-2)', borderRadius: 8, boxShadow: '0 12px 40px rgba(20,40,32,.22)', zIndex: 30, maxHeight: 280, overflow: 'hidden', minWidth: 0 }}>
+      {activeCols.map((col, colIdx) => {
         const list = (groups[col.key] || []).filter(en => !f || en.label.toLowerCase().includes(f) || en.insert.toLowerCase().includes(f)).slice(0, PER_COL);
         return (
-          <div key={col.key} style={{ borderRight: col.key !== 'code' ? '1px solid #EBEBEB' : 'none', minHeight: 120, maxHeight: 280, overflowY: 'auto' }}>
+          <div key={col.key} style={{ borderRight: colIdx < activeCols.length - 1 ? '1px solid var(--line)' : 'none', minHeight: 120, maxHeight: 280, overflowY: 'auto' }}>
             <div style={{ padding: '8px 10px', fontFamily: mono, fontSize: 10, fontWeight: 700, letterSpacing: '.08em', color: 'var(--muted)', borderBottom: '1px solid var(--line)', display: 'flex', alignItems: 'center', gap: 6 }}><KindIcon kind={col.key} />{col.title}</div>
             {list.length === 0 ? <div style={{ padding: 10, fontSize: 11, color: '#A3A3A3' }}>No matches</div> : list.map(en => {
               const idx = flatIdx++;
               const on = idx === active;
               return (
-                <button key={en.key} type="button" role="option" aria-selected={on} data-idx={idx}
+                <button key={en.key} type="button" role="option" aria-selected={on} data-idx={idx} data-hash-kind={en.kind}
                   onMouseDown={(e) => { e.preventDefault(); onPick(en); }}
                   onMouseEnter={() => onHover && onHover(idx)}
                   style={{ display: 'block', width: '100%', textAlign: 'left', padding: '6px 10px', border: 'none', background: on ? 'var(--card)' : 'transparent', cursor: 'pointer', fontSize: 12, color: 'var(--text)' }}>
@@ -115,17 +121,17 @@ export function HashPicker({ groups, frag, active, onPick, onHover, bottom = 58 
   );
 }
 
-/** '@' picker: roster agents (agent/roster.js), one column list. */
+/** '@' picker: roster agents (agent/roster.js) plus optional rich context items (@scenario, @run). */
 export function AtPicker({ list, active, onPick, onHover, bottom = 58 }) {
   return (
     <div role="listbox" className="mention-popup at-popup" data-testid="agent-at-picker" style={{ position: 'absolute', left: 8, right: 8, bottom, background: 'var(--surface)', border: '1px solid var(--line-2)', borderRadius: 8, boxShadow: '0 12px 40px rgba(20,40,32,.22)', zIndex: 30, maxHeight: 280, overflowY: 'auto', minWidth: 0 }}>
       <div style={{ padding: '8px 10px', fontFamily: mono, fontSize: 10, fontWeight: 700, letterSpacing: '.08em', color: 'var(--muted)', borderBottom: '1px solid var(--line)' }}>{tr('roster.picker_title')}</div>
-      {list.length === 0 ? <div style={{ padding: 10, fontSize: 11, color: '#A3A3A3' }}>{tr('roster.no_match')}</div> : list.map((a, idx) => (
-        <button key={a.id} type="button" role="option" aria-selected={idx === active} data-idx={idx} data-handle={a.id}
+      {list.length === 0 ? <div style={{ padding: 10, fontSize: 11, color: 'var(--muted)' }}>{tr('roster.no_match')}</div> : list.map((a, idx) => (
+        <button key={a.id} type="button" role="option" aria-selected={idx === active} data-idx={idx} data-handle={a.id} data-pill-kind={a.pillKind || 'specialist'}
           onMouseDown={(e) => { e.preventDefault(); onPick(a); }} onMouseEnter={() => onHover && onHover(idx)}
-          style={{ display: 'block', width: '100%', textAlign: 'left', padding: '6px 10px', border: 'none', background: idx === active ? '#F3ECDC' : 'transparent', cursor: 'pointer', fontSize: 12, color: '#171717' }}>
-          <span style={{ color: '#3E7CB1', fontWeight: 600 }}>@{a.id}</span> <span style={{ color: 'var(--muted)' }}>{a.name}</span>
-          <span style={{ display: 'block', fontSize: 10, color: '#6B6B6B', marginTop: 1 }}>{a.domain}{a.kind === 'app' ? ' · ' + tr('roster.in_app') : ' · ' + tr('roster.hermes_only')}</span>
+          style={{ display: 'block', width: '100%', textAlign: 'left', padding: '6px 10px', border: 'none', background: idx === active ? 'var(--card)' : 'transparent', cursor: 'pointer', fontSize: 12, color: 'var(--text)' }}>
+          <span style={{ color: 'var(--accent-ink)', fontWeight: 600 }}>@{a.id}</span> <span style={{ color: 'var(--muted)' }}>{a.name}</span>
+          <span style={{ display: 'block', fontSize: 10, color: 'var(--muted)', marginTop: 1 }}>{a.domain}{' · '}{a.badge || tr('roster.in_app')}</span>
         </button>
       ))}
     </div>
@@ -133,16 +139,20 @@ export function AtPicker({ list, active, onPick, onHover, bottom = 58 }) {
 }
 
 /** Flat, column-ordered list that mirrors HashPicker's visual order. */
-export function pickerList(groups, frag) {
+export function pickerList(groups, frag, cols = COLS) {
   const f = (frag || '').toLowerCase().trim();
+  const activeCols = cols && cols.length ? cols : COLS;
   const out = [];
-  for (const col of COLS) {
+  for (const col of activeCols) {
     for (const en of (groups[col.key] || []).filter(en => !f || en.label.toLowerCase().includes(f) || en.insert.toLowerCase().includes(f)).slice(0, PER_COL)) out.push(en);
   }
   return out;
 }
 
-export default function MentionInput({ value, onChange, onSubmit, disabled, placeholder, groups, compact, inputRef, pickerBottom, dock }) {
+export default function MentionInput({
+  value, onChange, onSubmit, disabled, placeholder, groups, compact, inputRef, pickerBottom, dock,
+  testId = 'agent-input', ariaLabel, hashCols, richAt = false, extraAtItems = null, classifyHash = null,
+}) {
   const editorRef = useRef(null);
   const composing = useRef(false);
   const [frag, setFrag] = useState(null);   // null = picker closed
@@ -150,18 +160,25 @@ export default function MentionInput({ value, onChange, onSubmit, disabled, plac
   const [atFrag, setAtFrag] = useState(null); // '@' picker: null = closed
   const [atActive, setAtActive] = useState(0);
   const labelId = useId();
+  const extraIdsKey = Array.isArray(extraAtItems) ? extraAtItems.map(x => x.id).join('|') : '';
 
   useLayoutEffect(() => {
     const el = editorRef.current;
     if (!el || composing.current) return;
     if (serialize(el) === value) return;
     const focused = document.activeElement === el;
-    renderInto(el, value || '', pillLabels(groups && groups.wbs));
+    const extraAtIds = Array.isArray(extraAtItems) ? extraAtItems.map(x => x.id) : [];
+    renderInto(el, value || '', pillLabels(groups && groups.wbs), { richAt, extraAtIds, classifyHash });
     if (focused) caretToEnd(el);
-  }, [value]);
+  }, [value, richAt, extraIdsKey]);
 
   useEffect(() => {
-    if (inputRef) inputRef.current = { focus: () => { editorRef.current?.focus(); if (editorRef.current) caretToEnd(editorRef.current); } };
+    if (inputRef) {
+      inputRef.current = {
+        focus: () => { editorRef.current?.focus(); if (editorRef.current) caretToEnd(editorRef.current); },
+        el: () => editorRef.current,
+      };
+    }
   }, [inputRef]);
 
   useEffect(() => {
@@ -172,13 +189,13 @@ export default function MentionInput({ value, onChange, onSubmit, disabled, plac
   }, [value]);
 
   useEffect(() => {
-    const q = atQuery(value);
+    const q = richAt ? richAtQuery(value) : atQuery(value);
     setAtFrag(q);
     setAtActive(0);
-  }, [value]);
+  }, [value, richAt]);
 
   const emit = () => { const el = editorRef.current; if (el) onChange(serialize(el)); };
-  const list = frag != null ? pickerList(groups || {}, frag) : [];
+  const list = frag != null ? pickerList(groups || {}, frag, hashCols) : [];
   const open = frag != null && (list.length > 0 || frag === '');
 
   const pick = (en) => {
@@ -189,11 +206,21 @@ export default function MentionInput({ value, onChange, onSubmit, disabled, plac
     requestAnimationFrame(() => { const el = editorRef.current; if (el) { el.focus(); caretToEnd(el); } });
   };
 
-  const atList = atFrag != null ? atCandidates(atFrag) : [];
+  const atList = atFrag != null
+    ? (richAt && Array.isArray(extraAtItems)
+      ? [
+          ...atCandidates(atFrag),
+          ...extraAtItems.filter(it => {
+            const f = String(atFrag || '').toLowerCase().trim();
+            return !f || it.id.toLowerCase().includes(f) || String(it.name || '').toLowerCase().includes(f) || String(it.domain || '').toLowerCase().includes(f);
+          }),
+        ]
+      : atCandidates(atFrag))
+    : [];
   const atOpen = atFrag != null;
   const pickAt = (a) => {
     const cur = editorRef.current ? serialize(editorRef.current) : value;
-    onChange(applyAtPick(cur, a.id));
+    onChange(richAt ? applyRichAtPick(cur, a.id) : applyAtPick(cur, a.id));
     setAtFrag(null);
     requestAnimationFrame(() => { const el = editorRef.current; if (el) { el.focus(); caretToEnd(el); } });
   };
@@ -217,13 +244,13 @@ export default function MentionInput({ value, onChange, onSubmit, disabled, plac
   return (
     <div style={{ position: 'relative', flex: 1, minWidth: 0 }}>
       {atOpen && !open ? <AtPicker list={atList} active={atActive} onPick={pickAt} onHover={setAtActive} bottom={pickerBottom != null ? pickerBottom : '100%'} /> : null}
-      {open ? <HashPicker groups={groups || {}} frag={frag} active={active} onPick={pick} onHover={setActive} bottom={pickerBottom != null ? pickerBottom : '100%'} /> : null}
+      {open ? <HashPicker groups={groups || {}} frag={frag} active={active} onPick={pick} onHover={setActive} bottom={pickerBottom != null ? pickerBottom : '100%'} cols={hashCols} /> : null}
       {!value ? <div className="mention-placeholder" style={{ position: 'absolute', left: compact ? 10 : 12, top: compact ? (dock ? 7 : 6) : 9, right: compact ? 10 : 12, fontSize: 12, color: 'var(--muted)', pointerEvents: 'none', lineHeight: 1.35, overflow: 'hidden', whiteSpace: 'nowrap', textOverflow: 'ellipsis' }}>{placeholder}</div> : null}
-      <label id={labelId} className="sr-only">{tr('ws.dk.ag_label')}</label>
+      <label id={labelId} className="sr-only">{ariaLabel || tr('ws.dk.ag_label')}</label>
       <div
         ref={editorRef}
         className={'mention-editor' + (disabled ? ' disabled' : '')}
-        data-testid="agent-input"
+        data-testid={testId}
         contentEditable={!disabled}
         role="textbox"
         aria-multiline="true"
@@ -236,7 +263,7 @@ export default function MentionInput({ value, onChange, onSubmit, disabled, plac
         onCompositionStart={() => { composing.current = true; }}
         onCompositionEnd={() => { composing.current = false; emit(); }}
         onPaste={(ev) => { ev.preventDefault(); document.execCommand('insertText', false, ev.clipboardData.getData('text/plain')); }}
-        style={{ minHeight: compact ? 30 : 46, maxHeight: 140, overflowY: 'auto', fontSize: 12, lineHeight: 1.35, padding: compact ? (dock ? '6px 9px' : '5px 9px') : '9px 12px', borderRadius: compact ? 9 : 8, border: '1px solid var(--line-2)', background: compact ? '#fff' : 'var(--surface)', color: 'var(--text)', outline: 'none', whiteSpace: 'pre-wrap', wordBreak: 'break-word' }}
+        style={{ minHeight: compact ? 30 : 46, maxHeight: 140, overflowY: 'auto', fontSize: 12, lineHeight: 1.35, padding: compact ? (dock ? '6px 9px' : '5px 9px') : '9px 12px', borderRadius: compact ? 9 : 8, border: '1px solid var(--line-2)', background: compact ? 'var(--surface)' : 'var(--surface)', color: 'var(--text)', outline: 'none', whiteSpace: 'pre-wrap', wordBreak: 'break-word' }}
       />
     </div>
   );

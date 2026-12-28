@@ -300,6 +300,23 @@ export const L = {
   ganttDdPlus7: '+7d DD',
   skedyCadenceHead: 'Planner Cadences (Daily · Weekly · Monthly)',
   whatsNewBtn: "What's New",
+  warpAskPh: 'Ask Skedy… type # for activity/WBS/resource or @ for specialist/scenario/run',
+  warpParallelBtn: 'Parallel: @risk-analyst + @optimiser',
+  warpParallelPrompt: '@risk-analyst @optimiser assess schedule risks and level resource overloads',
+  warpClearThread: 'Clear',
+  warpThreadSaved: 'Thread saved',
+  warpColActivity: 'Activity',
+  warpColWbs: 'WBS',
+  warpColResource: 'Resource',
+  warpComparePrompt: 'Compare scenarios: 5 days delay vs 3 days recovery',
+  warpStepSnap: 'Snapshot baseline schedule',
+  warpStepCloneMany: 'Clone schedule snapshots',
+  warpStepCloneOne: 'Clone schedule snapshot',
+  warpStepDispatch: 'Dispatch specialists concurrently',
+  warpStepRunMany: 'Run specialists concurrently',
+  warpStepUnified: 'Build unified diff review',
+  warpStepResolve: 'Resolve context pills',
+  warpStepLocal: 'Run local analysis',
 };
 
 export const scenarioLabels = {
