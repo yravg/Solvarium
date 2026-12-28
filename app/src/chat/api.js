@@ -1,5 +1,5 @@
 import { bestEffort } from '../util/safe.js';
-import { isStandaloneServer } from '../util/serverCaps.js';
+import { isStandaloneServer } from '../util/serverCaps.ts';
 // The only client of /api/ai/shell/* (docs/architecture/chat-contract.md). Every call resolves to
 // { ok: true, data } or { ok: false, gate?, offline?, status? }; it never throws. offline = no server,
 // signed out (401 without a gate body) or 404: the UI then keeps the local-first agent path.

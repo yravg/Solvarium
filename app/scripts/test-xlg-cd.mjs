@@ -9,7 +9,7 @@ import { evalNtp, ntpSheetCells } from '../src/io/xlsxNtp.js';
 import { safeUnzip } from '../src/io/safeZip.js';
 import { toU8, listSheets, parseSharedStrings } from '../src/io/xlsxGantt.js';
 import { clientFixture } from './fixtures.mjs';
-import { readCdBook } from '../src/io/xlsxCdBook.js';
+import { readCdBook } from '../src/io/xlsxCdBook.ts';
 
 let pass = 0, fail = 0;
 const ok = (cond, msg) => { if (cond) { pass++; console.log('PASS  ' + msg); } else { fail++; console.log('FAIL  ' + msg); } };

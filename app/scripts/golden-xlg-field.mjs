@@ -4,7 +4,7 @@
 import { dayNo, isoOf, clock, span, momentIso, atMoment, h2, r1 } from '../src/analysis/xlg/fieldUtil.js';
 import { mapCause, downtimeEvents, downtimeSummary } from '../src/analysis/xlg/fieldDowntime.js';
 import { mwsChain, passagePlans, handover, gateWarnings, lookahead } from '../src/analysis/xlg/fieldGates.js';
-import { inkOf, ocrPlan } from '../src/io/fieldPdf.js';
+import { inkOf, ocrPlan } from '../src/io/fieldPdf.ts';
 
 function rng(seed) { let s = seed >>> 0; return () => { s = (Math.imul(s, 1664525) + 1013904223) >>> 0; return s / 4294967296; }; }
 const ex = (f) => { try { return { out: f() }; } catch (e) { return { error: e.message }; } };

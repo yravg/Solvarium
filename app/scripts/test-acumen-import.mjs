@@ -3,7 +3,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { gzipSync } from 'node:zlib';
 import { readRiskOutputs, readAfwTree } from '../src/io/afw.js';
-import { importAcumen, quantile, projectImport } from '../src/io/acumenImport.js';
+import { importAcumen, quantile, projectImport } from '../src/io/acumenImport.ts';
 const side = Buffer.alloc(73);
 for (const [i, v] of [[0,3],[12,44],[24,57],[36,65],[44,1],[56,1],[57,1],[65,1]]) side.writeUInt32LE(v,i);
 assert.equal(quantile([[300,1],[100,2],[200,1]],.5),100);

@@ -13,7 +13,7 @@ import { computeSpiderDrag } from '../src/analysis/parity/spiderDrag.js';
 import { spiderCell } from '../src/analysis/gantt/spiderCols.js';
 import { fmtDate as fmtMoment } from '../src/analysis/parity/units.js';
 import { runHealth } from '../src/agent/dcma.js';
-import { syncSpiderSource } from '../src/io/spiderEdit.js';
+import { syncSpiderSource } from '../src/io/spiderEdit.ts';
 import { loadKit } from './agent-harness.mjs';
 import { build, act, link } from './spider-synth.mjs';
 

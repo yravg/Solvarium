@@ -4,7 +4,7 @@
 // Runs inside npm run test:demo-files. Usage: node scripts/test-model-samples.mjs
 import { readFileSync } from 'node:fs';
 import { DIR } from './gen-model-sample.mjs';
-import { modelIfc, recipesCsv, boqCsv, elements, buildModelDemo, MODEL_DEMO_NAME } from '../src/projects/modelSample.js';
+import { modelIfc, recipesCsv, boqCsv, elements, buildModelDemo, MODEL_DEMO_NAME } from '../src/projects/modelSample.ts';
 import { MODEL_SAMPLES as FILES } from '../src/projects/demoFiles.ts';
 import { CATALOG, serializeProject } from '../src/projects/store.js';
 import { readIfc } from '../src/workspace/logic/ifcBind.js';

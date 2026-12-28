@@ -5,7 +5,7 @@ let T: AgentTurnsMap | null = null;
 let P: Promise<AgentTurnsMap> | null = null;
 
 export const loadTurns = (): Promise<AgentTurnsMap> =>
-  P || (P = import('./agentChatTurns.js').then(m => (T = m.agentChatTurns as AgentTurnsMap)));
+  P || (P = import('./agentChatTurns.ts').then(m => (T = m.agentChatTurns as AgentTurnsMap)));
 
 export const fwd = (n: string) =>
   function (this: any, ...a: any[]): any {

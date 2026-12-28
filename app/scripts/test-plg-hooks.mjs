@@ -7,7 +7,7 @@ import { hooksOf, hookTier, hookRoutine, createHookRunner, fireHooks, cadenceHoo
 import { validateManifest } from '../src/plugins/manifest.js';
 import { openRegistry, memoryBackend } from '../src/plugins/localRegistry.js';
 import { bootExtensions } from '../src/plugins/boot.js';
-import { wsWindowActions } from '../src/state/wsWindows.js';
+import { wsWindowActions } from '../src/state/wsWindows.ts';
 
 let pass = 0, fail = 0;
 const ok = (c, m) => { if (c) pass++; else { fail++; console.log('FAIL  ' + m); } };

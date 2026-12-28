@@ -25,7 +25,7 @@ process.on('exit', () => rmSync(tmp, { recursive: true, force: true }));
 const src = (p) => JSON.stringify(join(here, p).replace(/\\/g, '/'));
 writeFileSync(join(tmp, 'body.jsx'), `import React from 'react'; import { renderToStaticMarkup } from 'react-dom/server'; import W from ${src('../src/workspace/shell/InspectorBody.jsx')};
 export { workspaceActions } from ${src('../src/state/workspace.ts')};
-export { whyActions } from ${src('../src/state/whyView.js')};
+export { whyActions } from ${src('../src/state/whyView.ts')};
 export { makeApi } from ${src('../src/workspace/api.js')};
 export { setRole } from ${src('../src/projects/role.js')};
 export * as I from ${src('../src/workspace/logic/inspector.js')};

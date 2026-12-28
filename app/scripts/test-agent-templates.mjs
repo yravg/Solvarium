@@ -12,7 +12,7 @@ import * as A from '../src/agent/agent.js';
 import * as T from '../src/agent/templates.js';
 import { PACK_TEMPLATES, PACK_CATEGORIES, fillTemplate, packStarters } from '../src/agent/templatePack.js';
 import { createStore, isDemoGalleryProject } from '../src/projects/store.js';
-import { SAMPLE_BUILDERS, SPIDER_SAMPLES, buildSample } from '../src/projects/samples.js';
+import { SAMPLE_BUILDERS, SPIDER_SAMPLES, buildSample } from '../src/projects/samples.ts';
 import { spiderToProject } from '../src/io/spider.js';
 import { spiderAnalysis } from '../src/analysis/parity/api.js';
 import { runSpiderLevel } from '../src/analysis/parity/spiderLevel.js';
@@ -29,7 +29,7 @@ const api = createStore({ E, storage: mem(), fetchText: async (n) => fs.readFile
 console.log('samples: seven synthetic project types in the Projects catalog');
 ok(KEYS.length === 8, 'eight sample builders: ' + KEYS.join(', '));
 ok(SPIDER_SAMPLES.length >= 2 && SPIDER_SAMPLES.every(k => KEYS.includes(k)), 'at least two carry a Spider source: ' + SPIDER_SAMPLES.join(', '));
-const sampleSrc = fs.readFileSync(new URL('../src/projects/samples.js', import.meta.url), 'utf8');
+const sampleSrc = fs.readFileSync(new URL('../src/projects/samples.ts', import.meta.url), 'utf8');
 ok(!/OneDrive|AIRL_SPIDER_DIR|AIRL_P6_DIR|fixtures\.local|readFileSync/.test(sampleSrc), 'samples.js never reads a file or an owner folder');
 const linkTypes = new Set(); let lagged = 0;
 const sampleProjects = {};
@@ -168,7 +168,7 @@ for (const [label, k, spider] of [['AIRL levelled offshore', 'offshore', false],
 { // wiring: the Agent tab and the dock fill the template prompts from the open project (v.agProject), not with {placeholders}
   const src = (p) => fs.readFileSync(new URL('../src/' + p, import.meta.url), 'utf8'), card = '<TemplatesCard compact';
   const has = (p, a) => src(p).split('\n').some(l => l.includes(card) && l.includes(a));
-  ok((src('state/agentChat.js') + src('state/agentChatTurns.js')).includes('out.agProject = this.project') && src('views/AgentTab.jsx').includes('templateGroups(project)') && has('views/AgentTab.jsx', 'project={v.agProject}') && has('views/DockAgent.jsx', 'project={v.agProject}'), 'wiring: both template cards get the open project');
+  ok((src('state/agentChat.ts') + src('state/agentChatTurns.ts')).includes('out.agProject = this.project') && src('views/AgentTab.jsx').includes('templateGroups(project)') && has('views/AgentTab.jsx', 'project={v.agProject}') && has('views/DockAgent.jsx', 'project={v.agProject}'), 'wiring: both template cards get the open project');
 }
 globalThis.setTimeout = realSet;
 

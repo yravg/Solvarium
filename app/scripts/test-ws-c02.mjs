@@ -8,7 +8,7 @@ import * as E from '../src/engine/engine.js';
 import * as GB from '../src/workspace/logic/ganttBranch.js';
 import * as SP from '../src/io/spider.js';
 import { spiderAnalysis } from '../src/analysis/parity/api.js';
-import { syncSpiderSource } from '../src/io/spiderEdit.js';
+import { syncSpiderSource } from '../src/io/spiderEdit.ts';
 import { serializeProject, reviveProject } from '../src/projects/store.js';
 import { build, act, link, sd, iso } from './spider-synth.mjs';
 import * as CB from '../src/workspace/logic/calendarBook.js';

@@ -10,7 +10,7 @@ import { engineApi } from '../../app/src/engine/engineApi.js';
 import { validateProject, issueText } from '../../app/src/engine/validate.ts';
 import { readSchedule } from '../../app/src/io/readSchedule.js';
 import { projectToXER, parseXER, diffProjects } from '../../app/src/io/xer.js';
-import { writeMSPXML } from '../../app/src/io/mspxml.js';
+import { writeMSPXML } from '../../app/src/io/mspxml.ts';
 import { projectToGanttWorkbook, addDays, daysBetween } from '../../app/src/io/xlsxGantt.js';
 import { serializeProject, reviveProject } from '../../app/src/projects/store.js';
 import { applyEdits, resolveEditIntent } from '../../app/src/agent/agent.js';

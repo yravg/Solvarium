@@ -25,7 +25,7 @@ export async function pdfToText(bytes, opts = {}) {
     out += block;
   }
   if (!out.trim()) { // a scan: OCR in this browser (io/fieldPdf.js ocrText; opts.ocr is the tests' stand-in), else the refusal with its reason
-    const ocr = opts.ocr || (typeof document !== 'undefined' ? async (b) => (await import('./fieldPdf.js')).ocrText(b, { maxChars }) : null);
+    const ocr = opts.ocr || (typeof document !== 'undefined' ? async (b) => (await import('./fieldPdf.ts')).ocrText(b, { maxChars }) : null);
     if (!ocr) throw new Error('the PDF has no text layer (a scan; OCR runs in the browser only)');
     try { return await ocr(u8); } catch (e) { throw new Error('the PDF has no text layer and OCR did not read it: ' + ((e && e.message) || e)); }
   }

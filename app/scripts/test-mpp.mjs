@@ -1,7 +1,7 @@
 // IMP-004: Microsoft Project .mpp reader — mapper and guard.
 import assert from 'node:assert/strict';
 import * as E from '../src/engine/engine.js';
-import { mppDataToProject, isOleCompound, mppToProject } from '../src/io/mpp.js';
+import { mppDataToProject, isOleCompound, mppToProject } from '../src/io/mpp.ts';
 import { guardUpload, UPLOAD_EXTS } from '../src/io/uploadGuard.js';
 import { detectFormat } from '../src/io/readSchedule.js';
 

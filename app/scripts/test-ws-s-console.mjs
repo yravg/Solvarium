@@ -237,7 +237,7 @@ await t('S-03 bindings: bound menu items and the key / event hooks', async () =>
   ok(item(bar, 'risk', 'bind:q3').label === 'Risk pack' && item(bar, 'risk', 'bind:q3').act.do === 'binding' && item(bar, 'risk', 'bind:q3').act.menu === 'risk', 'a bound item runs the binding action with its menu and label');
   ok(item(buildMenuBar({ ...base, role: 'viewer', bound }), 'risk', 'bind:q3').disabled === true, 'a viewer sees a bound item off, with the reason');
   eq(buildMenuBar(base).map(g => g.items.length), buildMenuBar({ ...base, bound: [] }).map(g => g.items.length), 'no bound items: the menu bar is unchanged');
-  const { wsWindowActions: W } = await import('../src/state/wsWindows.js');
+  const { wsWindowActions: W } = await import('../src/state/wsWindows.ts');
   const app = { project: { ext: { F71: { bindings: [{ id: 'k', trigger: 'key', arg: 'Ctrl+Alt+K', enabled: true }, { id: 'off', trigger: 'key', arg: 'Ctrl+Alt+L', enabled: false }] } }, activities: [] }, state: { ws: null }, calls: [], wsBind(ev) { this.calls.push(ev); } };
   let stopped = 0;
   const key = (k, mods = {}) => W.wsBindKey.call(app, { key: k, ctrlKey: true, altKey: true, preventDefault() { stopped++; }, ...mods });

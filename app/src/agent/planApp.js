@@ -15,7 +15,7 @@ import { runHealth, dcmaSummary, dcmaHealthScore, schemeLabel } from './dcma.js'
 import { proposeCleanse, applyProposals } from '../analysis/quality/cleanse.js';
 import { sourceLine } from './answers.js';
 import { calendarPlan, calendarAsk, pathReview, pathReviewText, uncoded, codeMatch, boqRows, boqPlan, templateAsk, templateName, crewAsk, newschedWording, PLAN_ROUTES } from './planChat.js';
-import { listAsk } from '../io/activityList.js';
+import { listAsk } from '../io/activityList.ts';
 import { usage } from '../analysis/gen/levelRange.js';
 import { isoOf } from '../workspace/logic/projectProps.js';
 import { finishDayOf } from '../util/finishDay.js';

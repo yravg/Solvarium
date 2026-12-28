@@ -7,7 +7,7 @@ import { genNames, lobByZone, lookahead, lookaheadRows, bulkSet, withGenCodes, b
 import { extOf } from '../src/workspace/logic/userFields.js';
 import { solveCPM } from '../src/engine/engine.js';
 import { projectToXER, parseXER, xerToProject } from '../src/io/xer.js';
-import { addUserFields } from '../src/io/xerUdf.js';
+import { addUserFields } from '../src/io/xerUdf.ts';
 import { xerUserData } from '../src/workspace/logic/importWizard.js';
 
 export async function run() {

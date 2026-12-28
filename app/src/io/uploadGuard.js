@@ -1,7 +1,7 @@
 // Upload guard (T-12-03): size, extension and file-signature checks before any reader parses a file.
 // Pure (no DOM), so the browser import and a server upload endpoint share it. Returns a message or null.
 import { tr } from '../i18n/index.js';
-import { precheck } from './importCheck.js';
+import { precheck } from './importCheck.ts';
 import { isSprj } from './sprj.js';
 
 // Largest local fixture measured 30 Sep 2026: an 11.2 MB .xlsx Gantt; P6 .xer fixtures are 2-3 MB.

@@ -3,7 +3,7 @@
 import * as E from '../src/engine/engine.js';
 import * as TX from '../src/workspace/logic/tableExport.js';
 import { buildExport, DEFAULT_OPTIONS } from '../src/workspace/logic/exportFormats.js';
-import { mspxmlToTables } from '../src/io/mspxml.js';
+import { mspxmlToTables } from '../src/io/mspxml.ts';
 
 let fails = 0;
 const ok = (c, m) => { console.log((c ? '  ok   ' : '  FAIL ') + m); if (!c) fails++; };

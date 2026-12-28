@@ -26,7 +26,7 @@ export function searchBranch(
     const close = (): void => { worker?.terminate(); signal.removeEventListener('abort', abort); };
     const abort = (): void => { close(); fail(Error('Cancelled')); };
     try {
-      worker = new Worker(new URL('./coordination.worker.js', import.meta.url), { type: 'module', name: 'Schedule coordination' });
+      worker = new Worker(new URL('./coordination.worker.ts', import.meta.url), { type: 'module', name: 'Schedule coordination' });
       signal.addEventListener('abort', abort, { once: true });
       worker.onmessage = ({ data }: MessageEvent<{ step?: unknown; error?: string; result?: SearchBranchResult }>) => {
         if (data.step) { onStep(data.step); return; }

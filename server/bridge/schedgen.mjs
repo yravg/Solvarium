@@ -102,7 +102,7 @@ export const schedgenTools = [
         // (catalog.js DEMO_TEMPLATE, calendar exceptions from DEMO_DONOR); tables the reader has no layout for (scripts, triggers, filters,
         // markers, risks) stay in the Spider JSON export only
         const [w, { DEMO_TEMPLATE, DEMO_DONOR }, { readFileSync, existsSync }, { officialDemoDir }] = await Promise.all([
-          import('../../app/src/io/sprjWrite.js'), import('../../app/src/demos/industry/catalog.js'), import('node:fs'), import('../../app/scripts/fixtures.mjs'),
+          import('../../app/src/io/sprjWrite.ts'), import('../../app/src/demos/industry/catalog.js'), import('node:fs'), import('../../app/scripts/fixtures.mjs'),
         ]);
         const dir = officialDemoDir('spider/sprj');
         const at = (f) => {

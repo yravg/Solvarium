@@ -5,7 +5,7 @@
 // The hand-built noise check below is the CI guard for that rule. The probe pack has no .sprj with a noisy dictionary: the real-file regression only shows with AIRL_SPRJ_DIR on the owner's folder that holds one.
 import { existsSync, readFileSync, readdirSync, statSync } from 'node:fs';
 import { join } from 'node:path';
-import { spiderModelExt, SPIDER_IMPORT_MAP } from '../src/io/spiderModel.js';
+import { spiderModelExt, SPIDER_IMPORT_MAP } from '../src/io/spiderModel.ts';
 import { sprjToSpiderJSON } from '../src/io/sprj.js';
 import { spiderToProject } from '../src/io/spider.js';
 

@@ -3,7 +3,7 @@
 //  - financing instalment = an activitiesCosts row whose Fix is NEGATIVE on a cost component (money in); the PRD names "8 FINANCING instalments of -514,574".
 //    The component becomes a funding component (F32 funding: true) and each such row one F64 tranche linked to its activity, dated from the activity's Start.
 //  - Time x Location = a `layouts` row (Code, Name, Source) whose Name says time x location / time-location / LOB; only its code and name are kept (F72).
-import { spiderModelExt, SPIDER_IMPORT_MAP } from '../src/io/spiderModel.js';
+import { spiderModelExt, SPIDER_IMPORT_MAP } from '../src/io/spiderModel.ts';
 import * as FN from '../src/workspace/logic/finance.js';
 
 let fail = 0;

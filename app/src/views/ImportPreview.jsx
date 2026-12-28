@@ -1,8 +1,8 @@
 import React from 'react';
 import { tr } from '../i18n/index.js';
 import { previewProjects } from '../workspace/logic/homeImport.js';
-import { TABULAR_FIELDS } from '../io/tabularImport.js';
-import { normalizeWarnings } from '../io/importSummary.js';
+import { TABULAR_FIELDS } from '../io/tabularImport.ts';
+import { normalizeWarnings } from '../io/importSummary.ts';
 
 // Import preview (T-21-01 / T-21-10): a picked or dropped schedule file is read first and shown here with the format
 // Solvarium detected, its counts, the project inside a multi-project XER, column mapping for Excel/CSV, and the

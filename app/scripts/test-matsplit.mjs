@@ -6,7 +6,7 @@ import * as E from '../src/engine/engine.js';
 import { makeCtx } from '../src/workspace/logic/ctx.js';
 import * as M from '../src/workspace/logic/materials.js';
 import { materialGantt } from '../src/analysis/gantt/expandRows.ts';
-import { spiderModelExt } from '../src/io/spiderModel.js';
+import { spiderModelExt } from '../src/io/spiderModel.ts';
 
 let n = 0; const near = (a, b, m) => { assert.ok(Math.abs(a - b) < 1e-6, m + ' expected ' + b + ' got ' + a); n++; };
 const p = E.buildConstruction(), cpm = E.solveCPM(p); p.dataDate = 10;

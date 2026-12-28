@@ -269,7 +269,7 @@ console.log('Part I-03: import from text');
 console.log('Part I-04: MSP UID key, WBS to code, re-import summary');
 {
   const M = await import('../src/workspace/logic/mspMatch.js');
-  const { mspxmlToProject } = await import('../src/io/mspxml.js');
+  const { mspxmlToProject } = await import('../src/io/mspxml.ts');
   const { mspUserData } = await import('../src/workspace/logic/importWizard.js');
   const task = (uid, name, wbs, lvl, sum, pred) => '<Task><UID>' + uid + '</UID><ID>' + uid + '</ID><Name>' + name + '</Name><Type>0</Type><IsNull>0</IsNull><WBS>' + wbs + '</WBS><OutlineNumber>' + wbs + '</OutlineNumber><OutlineLevel>' + lvl + '</OutlineLevel><Summary>' + sum + '</Summary>'
     + (sum ? '' : '<Duration>PT40H0M0S</Duration>') + (pred ? '<PredecessorLink><PredecessorUID>' + pred + '</PredecessorUID><Type>1</Type><LinkLag>0</LinkLag><LagFormat>7</LagFormat></PredecessorLink>' : '') + '</Task>';

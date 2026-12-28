@@ -246,7 +246,7 @@ console.log('AGT-001 all agent code reaches the engine and the plan through the 
   // the own source of every agent module, comments and quoted strings taken out; no list of exceptions
   const dir = new URL('../src/', import.meta.url), text = (f) => readFileSync(new URL(f, dir), 'utf8');
   const strip = (t, keep) => t.replace(/\/\*[\s\S]*?\*\/|\/\/[^\n]*|'(?:\\.|[^'\\\n])*'|"(?:\\.|[^"\\\n])*"/g, (m) => (m[0] === '/' ? '' : keep ? m : "''"));
-  const files = [...readdirSync(new URL('agent/', dir), { recursive: true }).map(f => 'agent/' + String(f).replace(/\\/g, '/')).filter(f => f.endsWith('.js') && f !== 'agent/scheduleApi.js'), 'state/agent.js', 'state/agentChat.js'];
+  const files = [...readdirSync(new URL('agent/', dir), { recursive: true }).map(f => 'agent/' + String(f).replace(/\\/g, '/')).filter(f => f.endsWith('.js') && f !== 'agent/scheduleApi.js'), 'state/agent.js', 'state/agentChat.ts'];
   const members = Object.keys(CHAT_SCHEDULE_API).join('|'), viaApi = new RegExp('\\b(S|schedule(\\(\\))?)\\.(' + members + ')\\(', 'g');
   const ENGINE = /(^|\/)engine\/|engineJob|loeLoading|optRun|levelRun|parity\/(spiderRsc|spiderLevel|timeCpm|rscDragCore)|\.worker/;
   const CALL = /(?<![\w$])(solveCPM|airl|arclPlace|makeOrder|makeCalendar|createOptimizer|computeCosts|computeDragTable|crashWhatIf|dragTable|levelPlan|levelPlanAsync|levelAroundLOE|levelAsync|runLevel|runOptimize|spiderLevelRun|runSpiderLevel|solveSpiderRsc|solveTimeCpm)\s*\(/;

@@ -1,5 +1,5 @@
 import layouts from './demoLayouts.json' with { type: 'json' };
-import { enrichDemoProject } from './demoEnrich.js';
+import { enrichDemoProject } from './demoEnrich.ts';
 import { solveCPM } from '../engine/engine.js';
 
 export interface DemoLayoutPaneSpec {

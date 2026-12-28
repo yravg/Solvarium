@@ -3,7 +3,7 @@
 import assert from 'node:assert/strict';
 import { readFileSync, readdirSync, existsSync } from 'node:fs';
 import { join } from 'node:path';
-import { parsePlf, getPair, findNode } from '../src/io/plf.js';
+import { parsePlf, getPair, findNode } from '../src/io/plf.ts';
 import { layoutFromPlf, layoutPatchFromPlf, plfFromLayout, barSettingsFromPlf, timescaleSettingsFromPlf } from '../src/io/plfLayout.js';
 import { normalizeSettings, BAR_KINDS, TS_UNITS } from '../src/analysis/gantt/settings.js';
 import { buildTiers } from '../src/analysis/gantt/timescale.ts';

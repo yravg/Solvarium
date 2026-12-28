@@ -22,7 +22,7 @@ import { loadFixtures, loadWasmForBench } from './bench-engine.mjs';
 import { TAB, TABS, tabLabelKey } from '../src/ids.js';
 import * as HN from '../src/workspace/logic/headerNav.js';
 import { PAGE_TABS } from '../src/workspace/logic/focusTabs.js';
-import { resolveTab } from '../src/state/viewUrl.js';
+import { resolveTab } from '../src/state/viewUrl.ts';
 import { CATALOG } from '../src/workspace/catalog.js';
 
 const appDir = join(dirname(fileURLToPath(import.meta.url)), '..');

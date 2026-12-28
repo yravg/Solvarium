@@ -15,10 +15,10 @@ import { fmtWork, fmtDate } from '../src/analysis/parity/units.js';
 import { decodeXERBytes, xerToProject, projectToXER, parseXER } from '../src/io/xer.js';
 import { P6_DIR } from './fixtures.mjs';
 import { writeXER } from '../src/io/xer.js';
-import { p6xmlToProject, p6xmlToTables } from '../src/io/p6xml.js';
+import { p6xmlToProject, p6xmlToTables } from '../src/io/p6xml.ts';
 import { writeP6XML } from '../src/io/p6xmlWrite.ts';
-import { mspxmlToProject, isMSPXML } from '../src/io/mspxml.js';
-import { precheck, xmlProblem, noActivities } from '../src/io/importCheck.js';
+import { mspxmlToProject, isMSPXML } from '../src/io/mspxml.ts';
+import { precheck, xmlProblem, noActivities } from '../src/io/importCheck.ts';
 import * as E from '../src/engine/engine.js';
 import { createStore } from '../src/projects/store.js';
 
@@ -99,7 +99,7 @@ async function xmlSection() {
     const back = await api.loadVersion(v2.id), first = await api.loadVersion(pr.cutoffs[0].id);
     ok(pr.cutoffs[0].activity_count === 4 && first.project.activities.map(a => a.id).join() === 'A10,A20,A30,M99', 'T-21-11: a P6 XML import saves as a new project');
     ok(v2.ver === 2 && v2.activity_count === 4 && back.project.activities.map(a => a.id).join() === '1.1,1.2,1.3,2' && E.solveCPM(back.project).makespan === E.solveCPM(mp).makespan, 'T-21-11: an MS Project XML import saves as the next version and solves the same');
-    const tsrc = readFileSync(new URL('../src/projects/ProjectsTab.jsx', import.meta.url), 'utf8'), asrc = appSource();
+    const tsrc = readFileSync(new URL('../src/projects/ProjectsTab.tsx', import.meta.url), 'utf8'), asrc = appSource();
     ok(/accept="[^"]*\.xml[^"]*" onChange=\{pv\.onProjFile\}/.test(tsrc) && tsrc.includes('pv.importVersionClick(sel.cutoff.id)') && asrc.includes('cid ? { toVersion: cid } : { toProject: true }') && asrc.includes('if (opts && opts.toVersion) this.projVersionFromImport(opts.toVersion, project, meta);'), 'T-21-11: the Projects Import picker takes .xml; Import as version routes the file to the selected project');
   }
 {

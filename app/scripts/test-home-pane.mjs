@@ -106,7 +106,7 @@ ok(Object.values(hub.id).every(s => typeof s === 'string' && s.trim()), 'no empt
 
 // ---- an open that comes before the lazy WindowHost hands over the feature list waits for it, then runs (seen in test:plg-install-ui)
 {
-  const { wsWindowActions: A } = await import('../src/state/wsWindows.js');
+  const { wsWindowActions: A } = await import('../src/state/wsWindows.ts');
   const opened = [], app = { ...A, state: { ws: D.emptyWs(), tab: 'gantt' }, setState() {}, wsToast(t) { opened.push('toast ' + t); } };
   app.wsOpen = function (id, props, mode) { if (!this._wsFeatureList && !this.wsFeature(id)) return A.wsOpen.call(this, id, props, mode); opened.push(id); return { ok: true }; };
   const hadWin = 'window' in globalThis; if (!hadWin) globalThis.window = {}; // the queue is a browser-only path
@@ -118,7 +118,7 @@ ok(Object.values(hub.id).every(s => typeof s === 'string' && s.trim()), 'no empt
 }
 
 // ---- wiring (light source checks; the browser smoke drives the rest)
-const wsw = src('state/wsWindows.js'), host2 = src('workspace/WindowHost.jsx');
+const wsw = src('state/wsWindows.ts'), host2 = src('workspace/WindowHost.jsx');
 ok(/paneRoute\(/.test(wsw), 'wsOpen asks paneRoute where an open lands');
 ok(/'home'/.test(host2) && /ws-dock-home/.test(host2), 'WindowHost renders the home zone');
 ok(/state\.tab === 'home'/.test(host2), 'the pane renders on Home only');

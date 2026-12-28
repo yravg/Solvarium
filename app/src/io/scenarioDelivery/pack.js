@@ -2,7 +2,7 @@ import { reportHtml } from './plannerChart.ts';
 import { strFromU8, strToU8, zipSync } from 'fflate';
 import { safeUnzip } from '../safeZip.js';
 import { addDays } from '../xlsxGantt.js';
-import { templateCopy } from '../whatIfTemplate.js';
+import { templateCopy } from '../whatIfTemplate.ts';
 import { encodeSlvDocument, decodeSlvDocument } from '../slvFormat.js';
 import { projectToXER, parseXER } from '../xer.js';
 import { writeXlsx } from '../../analysis/quality/xlsx.js';

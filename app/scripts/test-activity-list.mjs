@@ -1,7 +1,7 @@
 // WF-T09: an Excel / CSV activity list (ID, name, duration, predecessors; no dates) becomes a schedule, offline.
 // Hand-computed cases on synthetic lists only. Usage (from app/): node scripts/test-activity-list.mjs
 import { readFileSync } from 'node:fs';
-import { mapListHeader, readActivityList, listAsk, listReply } from '../src/io/activityList.js';
+import { mapListHeader, readActivityList, listAsk, listReply } from '../src/io/activityList.ts';
 import { readSchedule, readWorkbook } from '../src/io/readSchedule.js';
 import { writeXlsx } from '../src/analysis/quality/xlsx.js';
 import { IMPORT_CODES, isImportError } from '../src/io/importError.ts';

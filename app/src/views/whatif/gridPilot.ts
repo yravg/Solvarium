@@ -1,6 +1,6 @@
 import { openMessage, trusted, parse } from '../../workspace/logic/gridcraftBridge.js';
 import { writeXlsx } from '../../analysis/quality/xlsx.js';
-import { templateCopy } from '../../io/whatIfTemplate.js';
+import { templateCopy } from '../../io/whatIfTemplate.ts';
 import { readBack, sourceCells, trialResult } from './agentTasks.ts';
 import type { CellReadBackPayload, PlannedTrial, TrialEditOp, TrialForecastRun, TrialResultOutput, TrialSourceModel } from './agentTasks.ts';
 import type { AgentLabelDict } from './agentLabels.ts';

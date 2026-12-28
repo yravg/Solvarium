@@ -15,7 +15,7 @@ const decoration='<conditionalFormatting sqref="C9:J9"><cfRule type="expression"
 pkg[sheet]=strToU8(strFromU8(pkg[sheet]).replace('</worksheet>',decoration+'</worksheet>').replace('</sheetData>','<row r="11" ht="22"><c r="B11" s="1"><f>SUM(1,2)</f><v>3</v></c></row><row r="12" hidden="1"/><row r="13" hidden="1"/></sheetData>'));
 pkg['xl/media/image1.png']=new Uint8Array([61,60,59]);
 const original=zipSync(pkg), before=original.slice(), src=studySource(readSchedule(original,'example.xlsx'));
-const {templateCopy}=await import('../src/io/whatIfTemplate.js');
+const {templateCopy}=await import('../src/io/whatIfTemplate.ts');
 assert.deepEqual(templateCopy(original,src,src.base).bytes,before);
 const r=src.base.rows.find(r=>r.a.dur), release={kind:'link',id:r.id,from:'START',type:'FS',lag:6};
 const option=forecast(src,[release]);const result=templateCopy(original,src,option);const after=safeUnzip(result.bytes);

@@ -6,7 +6,7 @@
 // A Mode's Source is XML: <Project><GantAct> (columns, filter, scale) with <Diags><Diag> panes; each pane's series are <Graph><Source> and
 // <SubGraph><Source> lines "P <Kind>:<code>,Field:..,Name:..,Color:..,<flag>:Y". Pane description shape: app/src/dashboard/describe.js.
 // The file is untrusted: nothing throws, unmapped kinds / owner types / style bits are kept in query.raw and reported (DSH-M03).
-import { parseXML, kid, kidsOf, txt, findAll } from './p6xml.js';
+import { parseXML, kid, kidsOf, txt, findAll } from './p6xml.ts';
 
 export interface SpiderLayoutRow {
   Code?: string | number | null;

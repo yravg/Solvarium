@@ -8,7 +8,7 @@ import { preExportDcma } from '../src/analysis/quality/preExport.js';
 import { dashboardActions } from '../src/state/dashboard.ts';
 import { facts, narrative } from '../src/analysis/reports/pack.js';
 import { xerToProject } from '../src/io/xer.js';
-import { planFor, applyPlan } from '../src/io/xerPlan.js';
+import { planFor, applyPlan } from '../src/io/xerPlan.ts';
 import { ioActions } from '../src/state/io.js';
 import { runDidUpdate } from '../src/state/didUpdate.ts';
 

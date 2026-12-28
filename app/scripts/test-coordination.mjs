@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import {buildSample} from '../src/projects/samples.js';
+import {buildSample} from '../src/projects/samples.ts';
 import {solveCPM} from '../src/engine/engine.js';
 import {coordinate,consolidate,parseUpdates,scheduleUpdates,locations,conflicts} from '../src/projects/coordination.ts';
 const p=buildSample('road',{enrich:true}),start='2024-07-15',base=JSON.stringify(p);

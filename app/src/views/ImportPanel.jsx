@@ -3,7 +3,7 @@ import { tr } from '../i18n/index.js';
 import { bestEffort } from '../util/safe.js';
 import HelpDot from '../help/HelpDot.jsx';
 import { IMPORT_TEMPLATES, downloadImportTemplate } from '../io/importTemplates.js';
-import { buildImportLogText, normalizeWarnings } from '../io/importSummary.js';
+import { buildImportLogText, normalizeWarnings } from '../io/importSummary.ts';
 import { downloadFile } from '../util/download.js';
 
 const GUIDE = { SPJ: 'import-spider', XLSX: 'import-excel', CSV: 'import-excel' };
