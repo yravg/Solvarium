@@ -1,8 +1,5 @@
 import React, { useState, useRef, useLayoutEffect, useEffect, useMemo } from 'react';
-import * as E from '../../engine/engine.js';
-import { bestEffort } from '../../util/safe.js';
 import { computeSimpleKpis } from '../../analysis/reports/simpleBrief.js';
-import { runSimplePlaybook, runCadencePlaybook } from '../../agent/simplePlaybooks.js';
 import {
   WF_TEXT as W,
   WORKERS,
@@ -12,19 +9,50 @@ import {
   serializeBlueprintYaml,
   edgePathD,
   formatRunCount,
-  createRunRecord,
-  applyGateDecision,
 } from './plannerWorkflows.js';
+import {
+  runBlueprint,
+  resumeBlueprintFromGate,
+  retryBlueprintStage,
+} from './workflowRunner.ts';
+import {
+  loadLocalWorkflowStore,
+  loadWorkflowStore,
+  persistWorkflowStore,
+  resolveActiveOrg,
+} from './workflowStore.ts';
+import WorkflowGateCard from './WorkflowGateCard.tsx';
 
 const limit = z => Math.min(1.8, Math.max(0.38, z));
 
-function loadStore(key, fb) {
-  try {
-    const raw = JSON.parse(sessionStorage.getItem(key));
-    return raw && typeof raw === 'object' ? raw : fb;
-  } catch {
-    return fb;
-  }
+function runStatusLabel(status) {
+  if (status === 'completed') return W.statusCompleted;
+  if (status === 'waiting_human') return W.statusNeedsReview;
+  if (status === 'rejected') return W.statusRejected;
+  if (status === 'failed') return W.statusFailed;
+  return W.statusRunning;
+}
+
+function runStatusClass(status) {
+  if (status === 'completed') return 'is-done';
+  if (status === 'waiting_human') return 'is-attention';
+  if (status === 'rejected' || status === 'failed') return 'is-failed';
+  return 'is-running';
+}
+
+function syncStatusLabel(sync) {
+  if (sync === 'synced') return W.syncOrg;
+  if (sync === 'saving') return W.syncSaving;
+  if (sync === 'offline') return W.syncOffline;
+  return W.syncLocal;
+}
+
+function metricChipsOf(metrics) {
+  if (!metrics || typeof metrics !== 'object') return [];
+  return Object.entries(metrics)
+    .filter(([k, v]) => v !== null && v !== '' && k !== 'worker' && k !== 'playbook')
+    .slice(0, 5)
+    .map(([k, v]) => ({ key: k, value: typeof v === 'boolean' ? (v ? 'yes' : 'no') : String(v) }));
 }
 
 export default function PlannerWorkflows({
@@ -51,8 +79,9 @@ export default function PlannerWorkflows({
   const kpis = useMemo(() => computeSimpleKpis(project, cpm, health, startISO), [project, cpm, health, startISO]);
   const liveSignals = useMemo(() => evaluateLiveSignals({ project, kpis, health }), [project, kpis, health]);
 
-  const storeKey = `solv.warpWorkflows.v1:${scope}`;
-  const [saved, setSaved] = useState(() => loadStore(storeKey, { overrides: {}, runs: [] }));
+  const activeOrg = resolveActiveOrg(app);
+  const [saved, setSaved] = useState(() => loadLocalWorkflowStore(scope));
+  const [syncStatus, setSyncStatus] = useState(activeOrg != null ? 'synced' : 'local');
   const [bpId, setBpId] = useState('weekly');
   const [selectedStage, setSelectedStage] = useState(null);
   const [selectedTrans, setSelectedTrans] = useState(null);
@@ -68,20 +97,37 @@ export default function PlannerWorkflows({
   const viewport = useRef(null);
   const drag = useRef(null);
   const needFit = useRef(true);
+  const savedRef = useRef(saved);
+  savedRef.current = saved;
 
   useEffect(() => {
-    const next = loadStore(storeKey, { overrides: {}, runs: [] });
-    setSaved(next);
-    setActiveRunId(next.runs[0]?.id || '');
+    let alive = true;
+    const local = loadLocalWorkflowStore(scope);
+    setSaved(local);
+    setActiveRunId(local.runs[0]?.id || '');
     setSelectedStage(null);
     setSelectedTrans(null);
     setRightTab('overview');
     needFit.current = true;
-  }, [storeKey]);
+    loadWorkflowStore({ scope, org: activeOrg }).then(({ state, sync }) => {
+      if (!alive) return;
+      setSaved(state);
+      setSyncStatus(sync);
+      setActiveRunId(prev => prev || state.runs[0]?.id || '');
+    });
+    return () => { alive = false; };
+  }, [scope, activeOrg]);
 
-  useLayoutEffect(() => {
-    try { sessionStorage.setItem(storeKey, JSON.stringify(saved)); } catch (err) { bestEffort('planner workflows session save')(err); }
-  }, [saved, storeKey]);
+  const commitStore = updater => {
+    const prev = savedRef.current;
+    const next = typeof updater === 'function' ? updater(prev) : updater;
+    savedRef.current = next;
+    setSaved(next);
+    if (activeOrg != null) setSyncStatus('saving');
+    persistWorkflowStore(next, { scope, org: activeOrg }).then(({ sync }) => {
+      setSyncStatus(sync);
+    });
+  };
 
   const bp = useMemo(
     () => applyBlueprintOverrides(bpId, saved.overrides, { hideAi, hideRep, hideRes }),
@@ -166,7 +212,7 @@ export default function PlannerWorkflows({
   };
 
   const updateStage = (stageId, field, value) => {
-    setSaved(prev => ({
+    commitStore(prev => ({
       ...prev,
       overrides: {
         ...prev.overrides,
@@ -182,7 +228,7 @@ export default function PlannerWorkflows({
   };
 
   const resetOverrides = () => {
-    setSaved(prev => {
+    commitStore(prev => {
       const nextOv = { ...prev.overrides };
       delete nextOv[bpId];
       return { ...prev, overrides: nextOv };
@@ -214,42 +260,85 @@ export default function PlannerWorkflows({
     if (onRunPlaybook) await onRunPlaybook(stage.openTarget === 'checks' ? 'pb-logic' : stage.openTarget === 'res' ? 'pb-level' : stage.openTarget === 'canvas' ? 'pb-bl' : 'pb-brief');
   };
 
+  const buildExecCtx = () => ({
+    project,
+    cpm,
+    kpis,
+    health,
+    schedule: app?.schedule ? app.schedule() : null,
+    order: app?.order,
+    startISO,
+    hideAi,
+    modelConfig: app?.state?.agent?.model || null,
+  });
+
+  const upsertLiveRun = (snapshot, persist) => {
+    const updater = prev => {
+      const exists = prev.runs.some(r => r.id === snapshot.id);
+      const runs = exists
+        ? prev.runs.map(r => (r.id === snapshot.id ? snapshot : r))
+        : [snapshot, ...prev.runs].slice(0, 20);
+      return { ...prev, runs };
+    };
+    if (persist) {
+      commitStore(updater);
+    } else {
+      setSaved(prev => {
+        const next = updater(prev);
+        savedRef.current = next;
+        return next;
+      });
+    }
+    setActiveRunId(snapshot.id);
+  };
+
   const handleNewRun = async () => {
     if (running || busy) return;
     setRunning(true);
+    setSelectedStage(null);
+    setRightTab('runs');
     try {
-      const ctx = { project, cpm, schedule: app.schedule(), order: app.order, startISO };
-      const blOut = !hideAi ? await runSimplePlaybook('pb-bl', ctx) : null;
-      const briefOut = !hideAi && bp.id === 'weekly' ? await runSimplePlaybook('pb-brief', ctx) : null;
-      const monthlyOut = !hideAi && bp.id === 'monthly' ? await runCadencePlaybook('cadence-monthly', { E, project, startISO }) : null;
-      const record = createRunRecord({
+      const finalRun = await runBlueprint({
         bp,
         runNumber: bpRuns.length + 1,
-        project,
-        kpis,
-        health,
-        blOut,
-        briefOut,
-        monthlyOut,
+        ctx: buildExecCtx(),
+        hooks: { onUpdate: snap => upsertLiveRun(snap, false) },
       });
-      setSaved(prev => ({ ...prev, runs: [record, ...prev.runs].slice(0, 20) }));
-      setActiveRunId(record.id);
-      setSelectedStage(null);
-      setRightTab('runs');
+      upsertLiveRun(finalRun, true);
     } finally {
       setRunning(false);
     }
   };
 
-  const handleGateDecision = async (run, action) => {
+  const handleGateDecision = async (run, decision) => {
+    if (running) return;
     setRunning(true);
     try {
-      const ctx = { project, cpm, schedule: app.schedule(), order: app.order, startISO };
-      const briefOut = action === 'approve_review' && !hideAi ? await runSimplePlaybook('pb-brief', ctx) : null;
-      const blOut = action === 'rework_recovery' && !hideAi ? await runSimplePlaybook('pb-bl', ctx) : null;
-      const updated = applyGateDecision(run, action, { bp, kpis, briefOut, blOut });
-      setSaved(prev => ({ ...prev, runs: prev.runs.map(r => (r.id === run.id ? updated : r)) }));
-      setActiveRunId(updated.id);
+      const updated = await resumeBlueprintFromGate({
+        run,
+        decision,
+        bp,
+        ctx: buildExecCtx(),
+        hooks: { onUpdate: snap => upsertLiveRun(snap, false) },
+      });
+      upsertLiveRun(updated, true);
+    } finally {
+      setRunning(false);
+    }
+  };
+
+  const handleRetryStage = async (run, stageId) => {
+    if (running) return;
+    setRunning(true);
+    try {
+      const updated = await retryBlueprintStage({
+        run,
+        stageId,
+        bp,
+        ctx: buildExecCtx(),
+        hooks: { onUpdate: snap => upsertLiveRun(snap, false) },
+      });
+      upsertLiveRun(updated, true);
     } finally {
       setRunning(false);
     }
@@ -424,13 +513,15 @@ export default function PlannerWorkflows({
             {bp.stages.map(s => {
               const cnt = stageRunCount(s.id);
               const waiting = waitingAtStage(s.id);
+              const isRunningNow = activeRun?.status === 'running' && activeRun.currentStage === s.id;
+              const isFailedNow = activeRun?.status === 'failed' && activeRun.currentStage === s.id;
               const isSel = selectedStage === s.id;
               const dim = (filter === 'gates' && !s.humanGate) || (filter === 'rework' && !bp.transitions.some(t => t.rework && (t.from === s.id || t.to === s.id)));
               const cls = [
                 'pw-stage',
                 s.type === 'terminal' ? 'is-terminal' : '',
                 isSel ? 'is-sel' : '',
-                waiting ? 'is-gate' : visitedStages.has(s.id) ? 'is-done' : '',
+                isRunningNow ? 'is-running' : isFailedNow ? 'is-failed' : waiting ? 'is-gate' : visitedStages.has(s.id) ? 'is-done' : '',
                 dim ? 'is-dim' : '',
               ].filter(Boolean).join(' ');
               const live = liveSignals[s.id] || s.desc;
@@ -446,7 +537,7 @@ export default function PlannerWorkflows({
                     <span className={'pw-stage-ico ' + (s.humanGate ? 'is-gate' : '')}>{s.icon}</span>
                     <span className="pw-stage-name">{s.label}</span>
                     <span className="pw-stage-runs" data-testid={'wf-runs-' + s.id}>
-                      {waiting ? <span className="pw-pip is-gate" /> : cnt > 0 ? <span className="pw-pip is-done" /> : null}
+                      {isRunningNow ? <span className="pw-pip is-running" /> : isFailedNow ? <span className="pw-pip is-failed" /> : waiting ? <span className="pw-pip is-gate" /> : cnt > 0 ? <span className="pw-pip is-done" /> : null}
                       {formatRunCount(cnt)}
                     </span>
                     {s.legacyId && (
@@ -651,8 +742,8 @@ export default function PlannerWorkflows({
                       >
                         <div className="pw-run-top">
                           <span>{r.title}</span>
-                          <span className={'pw-pill ' + (r.status === 'completed' ? 'is-done' : 'is-attention')}>
-                            {r.status === 'completed' ? W.statusCompleted : W.statusNeedsReview}
+                          <span className={'pw-pill ' + runStatusClass(r.status)}>
+                            {runStatusLabel(r.status)}
                           </span>
                         </div>
                         <div className="pw-tl-meta">
@@ -663,57 +754,56 @@ export default function PlannerWorkflows({
                     ))}
 
                     {activeRun && activeRun.status === 'waiting_human' && (
-                      <div className="pw-gate-card" data-testid="wf-gate-card">
-                        <h4>✋ {W.humanGateLabel} · {activeRun.currentStage}</h4>
-                        {activeRun.currentStage === 'planner-review' && (
-                          <>
-                            <button type="button" className="pw-choice is-rec" data-testid="wf-gate-approve" disabled={running} onClick={() => handleGateDecision(activeRun, 'approve_review')}>
-                              <b>{W.gateApproveReview}</b>
-                              <small>{W.gateApproveReviewHint}</small>
-                            </button>
-                            <button type="button" className="pw-choice" data-testid="wf-gate-rework" disabled={running} onClick={() => handleGateDecision(activeRun, 'rework_recovery')}>
-                              <b>{W.gateReworkRecovery}</b>
-                              <small>{W.gateReworkRecoveryHint}</small>
-                            </button>
-                            <button type="button" className="pw-choice" disabled={running} onClick={() => handleGateDecision(activeRun, 'rework_logic')}>
-                              <b>{W.gateReworkLogic}</b>
-                              <small>{W.gateReworkLogicHint}</small>
-                            </button>
-                          </>
-                        )}
-                        {activeRun.currentStage === 'publish-gate' && (
-                          <button type="button" className="pw-choice is-rec" data-testid="wf-gate-publish" disabled={running} onClick={() => handleGateDecision(activeRun, 'approve_publish')}>
-                            <b>{W.gateApprovePublish}</b>
-                            <small>{W.gateApprovePublishHint}</small>
-                          </button>
-                        )}
-                        {activeRun.currentStage === 'coord-gate' && (
-                          <>
-                            <button type="button" className="pw-choice is-rec" data-testid="wf-gate-approve" disabled={running} onClick={() => handleGateDecision(activeRun, 'approve_coord')}>
-                              <b>{W.gateApproveCoord}</b>
-                              <small>{W.gateApproveCoordHint}</small>
-                            </button>
-                            <button type="button" className="pw-choice" data-testid="wf-gate-rework" disabled={running} onClick={() => handleGateDecision(activeRun, 'rework_coord')}>
-                              <b>{W.gateReworkCoord}</b>
-                              <small>{W.gateReworkCoordHint}</small>
-                            </button>
-                          </>
-                        )}
-                      </div>
+                      <WorkflowGateCard
+                        bp={bp}
+                        run={activeRun}
+                        running={running}
+                        onDecide={decision => handleGateDecision(activeRun, decision)}
+                      />
                     )}
 
                     {activeRun && (
                       <>
                         <div className="pw-sec-hd"><span>{W.timelineHeading}</span><span>{activeRun.timeline.length} {W.stepsUnit}</span></div>
                         <div className="pw-timeline" data-testid="wf-timeline">
-                          {activeRun.timeline.map((step, idx) => (
-                            <div key={step.stage + '-' + idx} className="pw-tl-step">
-                              <span className={'pw-tl-dot is-' + step.status} />
-                              <div className="pw-tl-title"><span>{step.stage}</span><span className="pw-tl-meta">{step.dur}</span></div>
-                              <div className="pw-tl-meta">{step.worker}</div>
-                              <div className="pw-tl-out">{step.out}</div>
-                            </div>
-                          ))}
+                          {activeRun.timeline.map((step, idx) => {
+                            const chips = metricChipsOf(step.metrics);
+                            return (
+                              <div key={step.id || (step.stage + '-' + idx)} className="pw-tl-step" data-testid={'wf-tl-' + step.stage}>
+                                <span className={'pw-tl-dot is-' + step.status} />
+                                <div className="pw-tl-title">
+                                  <span>{step.stageLabel || step.stage}</span>
+                                  <span className="pw-tl-meta">{step.dur}</span>
+                                </div>
+                                <div className="pw-tl-meta">
+                                  <span>{step.worker}</span>
+                                  {step.engine && <span className="pw-tl-engine">{step.engine}</span>}
+                                </div>
+                                <div className="pw-tl-out">{step.out}</div>
+                                {chips.length > 0 && (
+                                  <div className="pw-tl-metrics">
+                                    {chips.map(c => (
+                                      <span key={c.key} className="pw-metric-chip">{c.key}: {c.value}</span>
+                                    ))}
+                                  </div>
+                                )}
+                                {step.note && <div className="pw-tl-note">{step.note}</div>}
+                                {step.status === 'failed' && activeRun.status === 'failed' && (
+                                  <div className="pw-tl-actions">
+                                    <button
+                                      type="button"
+                                      className="pw-btn-warn"
+                                      data-testid="wf-retry-stage"
+                                      disabled={running}
+                                      onClick={() => handleRetryStage(activeRun, step.stage)}
+                                    >
+                                      {W.retryStage}
+                                    </button>
+                                  </div>
+                                )}
+                              </div>
+                            );
+                          })}
                         </div>
                         <div className="pw-sec-hd"><span>{W.artifactsHeading}</span><span>{activeRun.artifacts.length}</span></div>
                         {activeRun.artifacts.map((a, idx) => (
@@ -734,6 +824,7 @@ export default function PlannerWorkflows({
 
       <footer>
         <span>{W.footerNote} · <b>{bp.label}</b></span>
+        <span className="pw-sync-badge" data-testid="wf-sync-status">{syncStatusLabel(syncStatus)}</span>
       </footer>
     </section>
   );

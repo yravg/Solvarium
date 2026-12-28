@@ -44,6 +44,8 @@ export const WF_TEXT = {
   statusCompleted: 'Completed',
   statusNeedsReview: 'Needs review',
   statusRunning: 'Running',
+  statusRejected: 'Rejected',
+  statusFailed: 'Failed',
   reviewDecision: 'Review decision',
   reviewBannerSingle: '1 run requires planner review',
   reviewBannerMany: 'runs require planner review',
@@ -52,24 +54,27 @@ export const WF_TEXT = {
   artifactsHeading: 'Artifacts',
   stepsUnit: 'steps',
   noRunsYet: 'No runs recorded yet. Click + New run to run this blueprint on the open schedule.',
-  gateApproveReview: '(Recommended) Approve F80 recovery & draft Weekly Brief',
-  gateApproveReviewHint: 'Exits weekly-cycle → routes to executive-brief',
-  gateReworkRecovery: 'Request rework — re-test recovery options',
-  gateReworkRecoveryHint: 'Follows rework loop: planner-review → scenario-recovery',
-  gateReworkLogic: 'Send back to logic-audit to fix open ends',
-  gateReworkLogicHint: 'Follows rework loop: planner-review → logic-audit',
   gateApprovePublish: '(Recommended) Approve & mark report pack issued',
-  gateApprovePublishHint: 'Routes publish-gate → End and archives artifacts',
-  gateApproveCoord: '(Recommended) Approve coordination option & save F80',
-  gateApproveCoordHint: 'Master schedule remains unchanged',
-  gateReworkCoord: 'Request rework — adjust overlap constraints',
-  gateReworkCoordHint: 'Follows rework loop: coord-signoff → solve-sequence',
+  gateApproveDynamic: '(Recommended) Approve & advance',
+  gateAdvancesTo: 'Routes to',
+  gateCompletesRun: 'Completes run & archives artifacts',
+  gateReworkDynamic: 'Request rework',
+  gateReworkTargetLabel: 'Re-execute stage',
+  gateRejectDynamic: 'Reject & halt run',
+  gateRejectHint: 'Stops run at this gate; master schedule stays untouched',
+  gateNoteLabel: 'Reviewer note (optional)',
+  gateNotePlaceholder: 'Add sign-off context or rework instructions for re-execution…',
+  retryStage: 'Retry stage',
+  syncLocal: 'Saved locally (persists across reloads)',
+  syncOrg: 'Synced to organisation workspace',
+  syncSaving: 'Saving…',
+  syncOffline: 'Saved locally (org offline)',
   canvasAria: 'Workflow blueprint canvas',
   orchestratedBy: 'Orchestrated by',
   terminalStage: 'Terminal stage',
   reworkCountLabel: 'rework',
   stageLabel: 'Stage',
-  footerNote: 'Blueprint edits and run history stay in this browser tab. Automated checks never mutate master activities.',
+  footerNote: 'Automated checks never mutate master activities.',
   resetBlueprint: 'Reset blueprint',
   viewCanvas: 'Blueprint',
   viewList: 'Sequence',
@@ -436,273 +441,4 @@ export function edgePathD(t, stageMap) {
 export function formatRunCount(n) {
   if (!n) return WF_TEXT.runsZero;
   return n === 1 ? WF_TEXT.runOne : `${n} ${WF_TEXT.runsMany}`;
-}
-
-export function createRunRecord({ bp, runNumber, project, kpis, health, blOut, briefOut, monthlyOut }) {
-  const at = new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
-  const issues = (health || []).filter(h => h && (h.status === 'fail' || h.status === 'warn'));
-  const over = kpis?.overloads ?? 0;
-  const ddISO = kpis?.ddISO || '—';
-  const finISO = kpis?.finishISO || '—';
-  const dcma = `DCMA ${kpis?.dcmaPass ?? 0}/${kpis?.dcmaTotal ?? 14}`;
-  const stageMap = Object.fromEntries(bp.stages.map(s => [s.id, s]));
-
-  if (bp.id === 'coordination') {
-    const gate = stageMap['coord-gate'];
-    const timeline = [
-      { stage: 'map-fronts', worker: stageMap['map-fronts']?.worker || '@solvarium/coord-worker', dur: '0.6s', status: 'done', out: `Scanned ${(project?.activities || []).length} activities for location bands and shared work fronts.` },
-      { stage: 'solve-seq', worker: stageMap['solve-seq']?.worker || '@solvarium/coord-worker', dur: '1.1s', status: 'done', out: 'Prepared protected vs flexible search options (master schedule untouched).' },
-    ];
-    if (gate?.humanGate) {
-      timeline.push({ stage: 'coord-gate', worker: gate.worker, dur: 'Waiting', status: 'gate', out: 'Paused at Human Gate: confirm sequence before saving separate F80 scenario.' });
-      return {
-        id: 'run-' + Date.now(),
-        title: `${bp.label} #${String(runNumber).padStart(2, '0')} · DD ${ddISO}`,
-        bpId: bp.id, status: 'waiting_human', currentStage: 'coord-gate',
-        startedAt: at, duration: '1.7s (paused)', reworkCount: 0,
-        artifacts: [{ name: `Coordination preview (${finISO})`, kind: 'Coord' }],
-        timeline,
-      };
-    }
-    timeline.push({ stage: 'end', worker: '@solvarium/foreman', dur: '0.1s', status: 'done', out: 'Coordination run complete.' });
-    return {
-      id: 'run-' + Date.now(),
-      title: `${bp.label} #${String(runNumber).padStart(2, '0')} · DD ${ddISO}`,
-      bpId: bp.id, status: 'completed', currentStage: 'end',
-      startedAt: at, duration: '1.8s', reworkCount: 0,
-      artifacts: [{ name: `Coordination preview (${finISO})`, kind: 'Coord' }],
-      timeline,
-    };
-  }
-
-  if (bp.id === 'monthly') {
-    const timeline = [
-      { stage: 'logic-audit', worker: stageMap['logic-audit']?.worker || '@solvarium/dcma-auditor', dur: '0.5s', status: 'done', out: `${dcma}. ${issues.length} check(s) flagged.` },
-      { stage: 'progress-update', worker: stageMap['progress-update']?.worker || '@solvarium/progress-worker', dur: '0.4s', status: 'done', out: `Data Date ${ddISO} · ${Math.round(kpis?.avgPct || 0)}% avg progress.` },
-    ];
-    if (stageMap['baseline-var']) {
-      timeline.push({ stage: 'baseline-var', worker: stageMap['baseline-var'].worker, dur: '0.7s', status: 'done', out: blOut?.summary || `Forecast finish ${finISO}.`, sources: blOut?.sources || [] });
-    }
-    if (stageMap['monthly-risk']) {
-      timeline.push({ stage: 'monthly-risk', worker: stageMap['monthly-risk'].worker, dur: '1.2s', status: 'done', out: monthlyOut?.summary || `Monthly EVA & risk computed for ${finISO}.`, sources: monthlyOut?.sources || [] });
-    }
-    const gate = stageMap['publish-gate'];
-    const artifacts = [
-      { name: `DCMA Audit (${dcma})`, kind: 'Check' },
-      { name: `Monthly Controls & Risk (${ddISO})`, kind: 'Controls' },
-    ];
-    if (gate?.humanGate) {
-      timeline.push({ stage: 'publish-gate', worker: gate.worker, dur: 'Waiting', status: 'gate', out: 'Paused at Human Gate: Project Manager sign-off before monthly pack release.' });
-      return {
-        id: 'run-' + Date.now(),
-        title: `${bp.label} #${String(runNumber).padStart(2, '0')} · DD ${ddISO}`,
-        bpId: bp.id, status: 'waiting_human', currentStage: 'publish-gate',
-        startedAt: at, duration: '2.8s (paused)', reworkCount: 0,
-        artifacts, timeline,
-      };
-    }
-    timeline.push({ stage: 'end', worker: '@solvarium/foreman', dur: '0.1s', status: 'done', out: 'Monthly controls run complete.' });
-    return {
-      id: 'run-' + Date.now(),
-      title: `${bp.label} #${String(runNumber).padStart(2, '0')} · DD ${ddISO}`,
-      bpId: bp.id, status: 'completed', currentStage: 'end',
-      startedAt: at, duration: '2.9s', reworkCount: 0,
-      artifacts, timeline,
-    };
-  }
-
-  const timeline = [
-    { stage: 'contractor-sync', worker: stageMap['contractor-sync']?.worker || '@solvarium/coord-worker', dur: '0.4s', status: 'done', out: `Verified ${(project?.activities || []).length} master activities; no unreviewed external edits applied.` },
-    { stage: 'logic-audit', worker: stageMap['logic-audit']?.worker || '@solvarium/dcma-auditor', dur: '0.7s', status: 'done', out: `${dcma}. ${issues.length} warning/fail check(s) flagged — no blocking cycle.` },
-    { stage: 'progress-update', worker: stageMap['progress-update']?.worker || '@solvarium/progress-worker', dur: '0.5s', status: 'done', out: `Data Date ${ddISO} confirmed · ${kpis?.critical ?? 0}/${kpis?.total ?? 0} critical.` },
-  ];
-  const artifacts = [{ name: `DCMA Audit (${dcma})`, kind: 'Check' }];
-  if (stageMap['crew-leveling']) {
-    const routeNote = over > 0 ? `${over} crew overload(s) → routed to scenario-recovery.` : '0 crew overloads → skipped recovery directly to planner-review.';
-    timeline.push({ stage: 'crew-leveling', worker: stageMap['crew-leveling'].worker, dur: '0.6s', status: 'done', out: routeNote });
-  }
-  if ((over > 0 || (kpis?.varianceDays ?? 0) > 0) && stageMap['scenario-recovery']) {
-    timeline.push({
-      stage: 'scenario-recovery',
-      worker: stageMap['scenario-recovery'].worker,
-      dur: '0.9s',
-      status: 'done',
-      out: blOut?.summary || `Forecast finish ${finISO}. Recovery candidates ready on Canvas (master unchanged).`,
-      sources: blOut?.sources || [],
-    });
-    artifacts.push({ name: `Recovery & Variance (${finISO})`, kind: 'Scenario' });
-  }
-  const reviewGate = stageMap['planner-review'];
-  if (reviewGate?.humanGate) {
-    timeline.push({
-      stage: 'planner-review',
-      worker: reviewGate.worker,
-      dur: 'Waiting',
-      status: 'gate',
-      out: `Paused at Human Gate: ${issues.length} check(s) & ${over} overload(s) awaiting Lead Planner disposition.`,
-    });
-    return {
-      id: 'run-' + Date.now(),
-      title: `Weekly Update #${String(runNumber).padStart(2, '0')} · DD ${ddISO}`,
-      bpId: bp.id, status: 'waiting_human', currentStage: 'planner-review',
-      startedAt: at, duration: '3.1s (paused)', reworkCount: 0,
-      artifacts, timeline,
-    };
-  }
-  if (stageMap['executive-brief']) {
-    timeline.push({
-      stage: 'executive-brief',
-      worker: stageMap['executive-brief'].worker,
-      dur: '0.8s',
-      status: 'done',
-      out: briefOut?.summary || `Management Weekly Status Brief drafted for ${finISO}.`,
-      sources: briefOut?.sources || [],
-    });
-    artifacts.push({ name: `Management Weekly Brief (${ddISO})`, kind: 'Brief' });
-  }
-  timeline.push({ stage: 'end', worker: '@solvarium/foreman', dur: '0.1s', status: 'done', out: 'Weekly update run complete.' });
-  return {
-    id: 'run-' + Date.now(),
-    title: `Weekly Update #${String(runNumber).padStart(2, '0')} · DD ${ddISO}`,
-    bpId: bp.id, status: 'completed', currentStage: 'end',
-    startedAt: at, duration: '4.0s', reworkCount: 0,
-    artifacts, timeline,
-  };
-}
-
-export function applyGateDecision(run, action, { bp, kpis, briefOut, blOut }) {
-  const next = {
-    ...run,
-    artifacts: [...run.artifacts],
-    timeline: run.timeline.map(t => ({ ...t })),
-  };
-  const last = next.timeline[next.timeline.length - 1];
-  const stageMap = Object.fromEntries(bp.stages.map(s => [s.id, s]));
-  const ddISO = kpis?.ddISO || '—';
-  const finISO = kpis?.finishISO || '—';
-
-  if (action === 'approve_review') {
-    last.status = 'done';
-    last.dur = 'Approved';
-    last.out = 'Lead Planner approved cycle outputs → routed to executive-brief.';
-    if (stageMap['executive-brief']) {
-      next.timeline.push({
-        stage: 'executive-brief',
-        worker: stageMap['executive-brief'].worker,
-        dur: '0.9s',
-        status: 'done',
-        out: briefOut?.summary || `Drafted Management Weekly Status Brief (${finISO}).`,
-        sources: briefOut?.sources || [],
-      });
-      next.artifacts.push({ name: `Management Weekly Brief (${ddISO})`, kind: 'Brief' });
-    }
-    if (stageMap['publish-gate']?.humanGate) {
-      next.timeline.push({
-        stage: 'publish-gate',
-        worker: stageMap['publish-gate'].worker,
-        dur: 'Waiting',
-        status: 'gate',
-        out: 'Paused at Project Manager release gate before marking report pack issued.',
-      });
-      next.currentStage = 'publish-gate';
-      next.status = 'waiting_human';
-    } else {
-      next.timeline.push({ stage: 'end', worker: '@solvarium/foreman', dur: '0.1s', status: 'done', out: 'Run completed.' });
-      next.currentStage = 'end';
-      next.status = 'completed';
-    }
-    return next;
-  }
-
-  if (action === 'rework_recovery') {
-    last.status = 'rework';
-    last.dur = 'Rework';
-    last.out = 'Lead Planner requested rework → routed back to scenario-recovery.';
-    next.reworkCount += 1;
-    next.timeline.push(
-      {
-        stage: 'scenario-recovery',
-        worker: stageMap['scenario-recovery']?.worker || '@skedy/recovery-planner',
-        dur: '1.1s',
-        status: 'done',
-        out: `Rework pass #${next.reworkCount}: ${blOut?.summary || `Re-evaluated recovery candidates for ${finISO} (master unchanged).`}`,
-        sources: blOut?.sources || [],
-      },
-      {
-        stage: 'planner-review',
-        worker: stageMap['planner-review']?.worker || 'Human (Lead Planner)',
-        dur: 'Waiting',
-        status: 'gate',
-        out: `Returned to Human Gate after rework pass #${next.reworkCount}.`,
-      },
-    );
-    next.artifacts.push({ name: `Recovery Rework #${next.reworkCount} (${finISO})`, kind: 'Scenario' });
-    next.currentStage = 'planner-review';
-    next.status = 'waiting_human';
-    return next;
-  }
-
-  if (action === 'rework_logic') {
-    last.status = 'rework';
-    last.dur = 'Rework';
-    last.out = 'Lead Planner routed back to logic-audit to resolve open ends / lags.';
-    next.reworkCount += 1;
-    next.timeline.push(
-      {
-        stage: 'logic-audit',
-        worker: stageMap['logic-audit']?.worker || '@solvarium/dcma-auditor',
-        dur: '0.6s',
-        status: 'done',
-        out: `Rework pass #${next.reworkCount}: DCMA ${kpis?.dcmaPass ?? 0}/${kpis?.dcmaTotal ?? 14} re-audited.`,
-      },
-      {
-        stage: 'planner-review',
-        worker: stageMap['planner-review']?.worker || 'Human (Lead Planner)',
-        dur: 'Waiting',
-        status: 'gate',
-        out: `Returned to Human Gate after logic rework #${next.reworkCount}.`,
-      },
-    );
-    next.currentStage = 'planner-review';
-    next.status = 'waiting_human';
-    return next;
-  }
-
-  if (action === 'approve_publish') {
-    last.status = 'done';
-    last.dur = 'Approved';
-    last.out = 'Project Manager approved release → routed to End.';
-    next.timeline.push({ stage: 'end', worker: '@solvarium/foreman', dur: '0.1s', status: 'done', out: 'Run completed. Artifacts archived.' });
-    next.artifacts.push({ name: `Report Pack (${ddISO})`, kind: 'Reports' });
-    next.currentStage = 'end';
-    next.status = 'completed';
-    return next;
-  }
-
-  if (action === 'approve_coord') {
-    last.status = 'done';
-    last.dur = 'Approved';
-    last.out = 'Lead Planner approved coordination sequence → routed to End.';
-    next.timeline.push({ stage: 'end', worker: '@solvarium/foreman', dur: '0.1s', status: 'done', out: 'Coordination run complete.' });
-    next.artifacts.push({ name: `F80 Coordination Fork (${ddISO})`, kind: 'Scenario' });
-    next.currentStage = 'end';
-    next.status = 'completed';
-    return next;
-  }
-
-  if (action === 'rework_coord') {
-    last.status = 'rework';
-    last.dur = 'Rework';
-    last.out = 'Lead Planner requested rework → routed back to solve-sequence.';
-    next.reworkCount += 1;
-    next.timeline.push(
-      { stage: 'solve-seq', worker: stageMap['solve-seq']?.worker || '@solvarium/coord-worker', dur: '1.0s', status: 'done', out: `Rework pass #${next.reworkCount}: re-ran protected vs flexible overlap search.` },
-      { stage: 'coord-gate', worker: stageMap['coord-gate']?.worker || 'Human (Lead Planner)', dur: 'Waiting', status: 'gate', out: `Returned to coord-signoff after rework #${next.reworkCount}.` },
-    );
-    next.currentStage = 'coord-gate';
-    next.status = 'waiting_human';
-    return next;
-  }
-
-  return next;
 }

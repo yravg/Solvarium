@@ -97,6 +97,7 @@ export function collabClient(request, org) {
     takeTriggers: (ids) => go('POST', at() + '/triggers/take', { ids }, (b) => ({ taken: b.taken })),
     streamUrl: (project) => at() + '/stream' + q({ project }),
     revision: (kind, id) => go('GET', at() + '/records/' + kind + '/' + encodeURIComponent(id), null, (b) => ({ updatedAt: b.updatedAt, updatedBy: b.updatedBy })),
+    loadWorkflow: (id) => go('GET', at() + '/records/setting/' + wfId(id) + '?optional=1', null, (b) => ({ data: b.missing ? null : b.data, updatedAt: b.updatedAt || null })),
     saveWorkflow: (id, wf) => go('PUT', at() + '/records/setting/' + wfId(id), { data: wf }, (b) => ({ updatedAt: b.updatedAt })),
     runWorkflow: (id, dryRun) => go('POST', at() + '/workflows/' + encodeURIComponent(id) + '/run', { dryRun: !!dryRun }, (b) => ({ report: b })),
     /** -> { ok, lib (null when the organisation has none yet), base } */
