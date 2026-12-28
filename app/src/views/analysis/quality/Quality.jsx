@@ -13,7 +13,7 @@ import { activeScheme } from '../../../analysis/quality/schemeStore.ts';
 import { healthInput } from '../../../agent/dcma.js';
 import { PRESETS, presetScheme } from '../../../analysis/quality/metrics.js';
 import { coverage } from '../../../analysis/risk/uncertainty.js';
-import { riskState } from '../risk/common.jsx';
+import { riskState } from '../risk/common.tsx';
 import { sourceKey } from '../../../analysis/quality/cleanse.js';
 import FloatDiagnostics from './FloatDiagnostics.tsx';
 import { keyActivate } from '../../../util/keyActivate.js';

@@ -58,7 +58,7 @@ ok(dashDark !== dashLight && /^#[0-3]/i.test(dashDark), 'dashboard dark mode aut
 const keep = (file) => read(file).includes(KEEP_COLOURS);
 ok(keep('workspace/windows/F116Window.jsx'), 'F116 report preview keeps authored colours');
 ok(keep('workspace/windows/F198Window.jsx'), 'F198 draft preview keeps authored colours');
-ok(keep('views/analysis/reports/Reports.jsx'), 'Reports print preview keeps authored colours');
+ok(keep('views/analysis/reports/Reports.tsx'), 'Reports print preview keeps authored colours');
 ok(keep('workspace/windows/Bim3dView.jsx'), 'BIM 3D canvas keeps model colours');
 ok(keep('workspace/windows/F12Ifc3d.jsx'), 'IFC 3D canvas keeps model colours');
 ok(!keep('workspace/windows/F203Window.jsx'), 'F203 web preview follows the page filter');

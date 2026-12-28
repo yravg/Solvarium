@@ -6,7 +6,7 @@ import { crashModel } from '../../../analysis/timecost/crash.js';
 import { priceProject, ldAvoided, ldExposure, delayCost, ldRefOf } from '../../../analysis/timecost/costs.js';
 import { useCrash } from './useCrash.ts';
 import { SetInSetup } from './SetupMoney.tsx';
-import Acceleration from './Acceleration.jsx';
+import Acceleration from './Acceleration.tsx';
 import { NetworkPreview } from './Network.tsx';
 import Compare from './Compare.tsx';
 import Delivery from '../../whatif/Delivery.jsx';

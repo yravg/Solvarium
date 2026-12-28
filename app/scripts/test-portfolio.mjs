@@ -83,7 +83,7 @@ console.log('Portfolio tab (server render)');
   const here = dirname(fileURLToPath(import.meta.url));
   const tmp = mkdtempSync(join(here, '../node_modules/.pf-'));
   const src = JSON.stringify(join(here, '../src/views/analysis/projects/Portfolio.tsx').split(String.fromCharCode(92)).join('/'));
-  const agent = JSON.stringify(join(here, '../src/views/analysis/reports/Agent.jsx').split(String.fromCharCode(92)).join('/'));
+  const agent = JSON.stringify(join(here, '../src/views/analysis/reports/Agent.tsx').split(String.fromCharCode(92)).join('/'));
   writeFileSync(join(tmp, 'entry.jsx'), `export { default as Portfolio } from ${src};\nexport { default as Agent } from ${agent};\nexport { default as GateEditor } from ${src.replace('Portfolio.tsx', 'GateEditor.tsx')};\nexport { default as Deficiencies } from ${src.replace('Portfolio.tsx', 'Deficiencies.tsx')};\nexport { renderToString } from 'react-dom/server';\nexport { createElement } from 'react';`);
   await build({ entryPoints: [join(tmp, 'entry.jsx')], bundle: true, format: 'esm', platform: 'node', outfile: join(tmp, 'b.mjs'), jsx: 'automatic', loader: { '.js': 'jsx' }, external: ['react', 'react/*', 'react-dom', 'react-dom/*', 'fflate'], logLevel: 'error' });
   const M = await import(pathToFileURL(join(tmp, 'b.mjs')).href);

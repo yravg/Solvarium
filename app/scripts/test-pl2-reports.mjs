@@ -135,7 +135,7 @@ section('TIA-007 supporting narrative and exhibits exported as a TIA pack');
   const iN = pack.indexOf('<h2>Narrative</h2>'), iD = pack.indexOf('<h2>Days of impact per window</h2>'), iC = pack.indexOf('<h2>Completion before / after insertion</h2>');
   ok(iN > 0 && iN < iD && iD < iC && pack.includes('AACE 29R-03 MIP 3.7'), 'the pack holds the method note, the narrative, then the two exhibits');
   ok(pack.includes(`<td>${good.finish.before}</td><td>${good.finish.after}</td><td class="n">+${good.finish.days}</td>`) && pack.includes('A1300 (wd)'), 'exhibits: days per window at each milestone, completion before and after insertion');
-  ok(/download\('tia-pack\.html', tiaPackHtml\(r, title\), 'text\/html'\)/.test(read('../src/views/analysis/forensics/Tia.jsx')), 'the TIA screen exports that pack as a file');
+  ok(/download\('tia-pack\.html', tiaPackHtml\(r, title\), 'text\/html'\)/.test(read('../src/views/analysis/forensics/Tia.tsx')), 'the TIA screen exports that pack as a file');
 }
 
 section('AGT-004 background runs tray and notifications');

@@ -52,7 +52,7 @@ export const OFFLINE = [
   { id: 'signin', optional: true, state: 'falls-back', evidence: [{ file: 'src/projects/account.js', has: '/api/auth/me' }] },
   { id: 'sync', optional: true, state: 'open', evidence: [{ file: 'src/projects/remoteStorage.js', has: '/records/' }] },
   { id: 'ai', optional: true, state: 'falls-back', evidence: [{ file: 'src/agent/models.js', has: 'providerReady' }] },
-  { id: 'pdf', optional: true, state: 'falls-back', evidence: [{ file: 'src/views/analysis/reports/Reports.jsx', has: 'pdf_fallback' }] },
+  { id: 'pdf', optional: true, state: 'falls-back', evidence: [{ file: 'src/views/analysis/reports/Reports.tsx', has: 'pdf_fallback' }] },
 ];
 
 // Platform support. ci = the workflow runs on it: the determinism job (ubuntu, windows, macos; test:determinism-x) and, on Linux, every suite.

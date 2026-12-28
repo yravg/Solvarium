@@ -1,6 +1,6 @@
 import type { ReactElement } from 'react';
 import { useCrash } from './useCrash.ts';
-import Acceleration from './Acceleration.jsx';
+import Acceleration from './Acceleration.tsx';
 
 const AccelView = Acceleration as (props: { ctx: Record<string, any>; C: ReturnType<typeof useCrash>; full?: boolean }) => ReactElement;
 

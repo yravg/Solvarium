@@ -1,5 +1,5 @@
 import type { CSSProperties, ReactElement, ReactNode } from 'react';
-import { Tag } from '../reports/bits.jsx';
+import { Tag } from '../reports/bits.tsx';
 import { tr } from '../../../i18n/index.js';
 
 export interface DeficiencyItem {

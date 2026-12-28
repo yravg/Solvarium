@@ -177,7 +177,7 @@ section('RSK-002: risks created and updated from documents, every estimate with 
   const body = ans.text.map(x => (typeof x === 'string' ? x : x.b)).join('');
   ok(ans.risks.rows.filter(r => r.origin === 'document').length === 3 && ans.risks.questions.length === 3 && /2 from documents/.test(body) && /1 register update/.test(body) && /Risk review rev B, line 4/.test(body) && /Questions \(3\)/.test(body)
     && !plain.risks.rows.some(r => r.origin === 'document') && !/document/.test(plain.text.map(x => (typeof x === 'string' ? x : x.b)).join('')), 'the agent\'s "Identify risks" lists the document risks, the update and the questions; without documents the answer is unchanged', body.slice(0, 300));
-  const tools = read('../src/agent/analysisTools.js'), regv = read('../src/views/analysis/risk/Register.jsx');
+  const tools = read('../src/agent/analysisTools.js'), regv = read('../src/views/analysis/risk/Register.tsx');
   ok(/facts: env\.facts \|\| kbFacts\(\)/.test(tools) && /docRisks\(kbFacts\(\)/.test(regv) && /applyDocRisks\(st\.register, \[p\]/.test(regv), 'wiring: the agent and the Register read the knowledge-base documents; Accept on the Register goes through applyDocRisks');
 }
 
