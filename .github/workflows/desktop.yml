@@ -133,7 +133,7 @@ jobs:
           $file = Join-Path $env:RUNNER_TEMP 'sign.conf.json'
           Set-Content -Path $file -Value $conf -Encoding utf8
           "TAURI_SIGN_ARGS=--config $file" >> $env:GITHUB_ENV
-      - name: macOS signing and notarization (skipped without APPLE_CERTIFICATE)
+      - name: macOS signing and notarization (ad-hoc without APPLE_CERTIFICATE)
         if: runner.os == 'macOS'
         env:
           APPLE_CERTIFICATE: ${{ secrets.APPLE_CERTIFICATE }}
@@ -143,7 +143,11 @@ jobs:
           APPLE_PASSWORD: ${{ secrets.APPLE_PASSWORD }}
           APPLE_TEAM_ID: ${{ secrets.APPLE_TEAM_ID }}
         run: |
-          if [ -z "$APPLE_CERTIFICATE" ]; then echo "::notice::macOS signing skipped: no APPLE_CERTIFICATE secret"; exit 0; fi
+          if [ -z "$APPLE_CERTIFICATE" ]; then
+            echo "::notice::macOS Developer ID signing skipped (no APPLE_CERTIFICATE secret); using ad-hoc signature"
+            echo "APPLE_SIGNING_IDENTITY=-" >> "$GITHUB_ENV"
+            exit 0
+          fi
           for v in APPLE_CERTIFICATE APPLE_CERTIFICATE_PASSWORD APPLE_SIGNING_IDENTITY APPLE_ID APPLE_PASSWORD APPLE_TEAM_ID; do
             if [ -n "${!v}" ]; then { echo "$v<<__END__"; echo "${!v}"; echo "__END__"; } >> "$GITHUB_ENV"; fi
           done
@@ -155,6 +159,11 @@ jobs:
           SOLVARIUM_UPDATE_PUBKEY: ${{ vars.SOLVARIUM_UPDATE_PUBKEY }}
           APPIMAGE_EXTRACT_AND_RUN: "1"
         run: npx -y "@tauri-apps/cli@$TAURI_CLI" build --bundles ${{ matrix.bundles }} $TAURI_SIGN_ARGS
+      - name: macOS desktop app end to end (bundle metadata, codesign, launch, WASM/UI, quit)
+        if: runner.os == 'macOS'
+        run: |
+          (cd app && npx playwright install chromium)
+          node installer/mac/test-desktop-app.mjs --app engine-rs/crates/solvarium-desktop/target/release/bundle/macos/Solvarium.app
       - name: Installed app end to end (silent install, local API, signed update, quit, uninstall)
         if: runner.os == 'Windows'
         working-directory: app

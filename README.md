@@ -47,9 +47,15 @@
 
 ### Built for planners: Classic P6, Modern & Simple Mode
 
-Use **Classic P6** to trace logic and inspect activity details, **Modern** to dock related views side by side, or **Simple** to show a manager how resource limits affect the finish. Switching views keeps the same schedule.
+Use **Classic P6** to trace logic and inspect activity details, **Modern** to dock related views side by side, or **Simple** to show a manager how resource limits affect the finish. Switching views keeps the same schedule. Switch between **Old UI** and **New UI** in Settings to try the redesigned core planner screens (`S01` Gantt toolbar & docked selection bar, `S02` dense Data table with P6/PERT presets, `S03` 5-section Activity Inspector, `S04` shared Data Date / Finish / Critical status strip, `S05` two-column Reports with `Recent exports`, and the 7-stage Planner Workflow Bar).
 
 <p align="center"><img src="docs/brand/readme/modes-p6-modern-simple.webp" width="880" alt="Solvarium workspace modes for planners and project managers"></p>
+
+### Blueprint Workflows, What-If Lab & Reproducible Gantt Reports
+
+- **Warp-style Blueprint Workflows (Simple Mode):** Orchestrate recurring weekly cycles, clash-resolution loops, and controls reviews on an interactive Blueprint canvas with nested stage containers, forward/skip/rework transitions, Human Gates (Approve / Rework), inline Edit & YAML (`</>`) views, Run Timeline, and Skedy stage handoff.
+- **What-If Lab & Marine Sequencing:** Drop a ZIP archive of Primavera P6 `.xer` schedules straight into the What-If Lab to keep each XER as a separate schedule input with verified scenario-pack replay; sequence offshore diving work around lift releases, check lift readiness against cargo returns and dated handovers, and track survey evidence.
+- **Reproducible Presentation Themes & Dense Planner Gantt Reports:** Export paginated, print-ready A3/A4 dense Gantt packs and offline slide-only presentations across reproducible presentation themes with hatched Gantt durations and full comparison overlays.
 
 ### Check a contractor’s file before you issue an update
 
@@ -114,9 +120,14 @@ Want to try Solvarium without installing anything? Open **[solvarium.yraveragehu
 
 ### macOS (Apple Silicon)
 
-- **Native Desktop App (Standalone Window):** Download **[Solvarium-Desktop-Mac.dmg](https://github.com/yravg/Solvarium/releases/latest/download/Solvarium-Desktop-Mac.dmg)** and drag **Solvarium.app** to **Applications**.
+- **Native Desktop App (`Solvarium.app` — Recommended Standalone Window):** Download **[Solvarium-Desktop-Mac.dmg](https://github.com/yravg/Solvarium/releases/latest/download/Solvarium-Desktop-Mac.dmg)** and drag **Solvarium.app** to **Applications**. Launches a dedicated Tauri 2 desktop window backed by the bundled native Rust `solvarium-server` sidecar, WebAssembly engine, and offline `/docs/` user guide — no browser tab or manual terminal server required.
+  > **First-run Gatekeeper note:** Community builds are ad-hoc signed rather than Apple-notarized. Right-click **Solvarium.app → Open → Open** once (or verify against `SHA256SUMS-desktop.txt`).
+- **Build & Install `Solvarium.app` from Source (Developers):**
+  ```sh
+  bash installer/mac/build-desktop-app.sh --install
+  node installer/mac/test-desktop-app.mjs --app /Applications/Solvarium.app
+  ```
 - **Browser-Launcher DMG:** Download **[Solvarium-Mac.dmg](https://github.com/yravg/Solvarium/releases/latest/download/Solvarium-Mac.dmg)**, drag **Solvarium.app** to **Applications**, and launch in your default browser.
-  > **First-run Gatekeeper note:** Right-click **Solvarium.app → Open → Open** once (community builds are ad-hoc signed).
 - **Terminal One-Liner:**
   ```sh
   curl -fsSL https://raw.githubusercontent.com/yravg/Solvarium/main/install.sh | sh
@@ -169,7 +180,7 @@ Read the full step-by-step **[Solvarium User Guide](docs/user-guide/README.md)**
 | **MS Project & Interchange** | MS Project XML, Excel Gantt workbooks (`.xlsx` / `.xlsm`), Milestonium (`.yrm`), JSON, and CSV |
 | **Scheduling & Optimization** | CPM (FS/SS/FF/SF + lags + multi-calendar), Critical Path Drag, **SolvaLevel** (AIRL), **SolvaOpt** (metaheuristic RCPSP), and `1k`/`10k`/`35k` activity benchmarks (`F212`) |
 | **Risk, Health & Forensics** | Monte Carlo duration/cost simulation (`F66`), DCMA 14-point schedule quality checks (`F85`), forensic period diff & Time Impact Analysis (TIA), Earned Value Analysis (EVA) |
-| **Automation & Desktop** | `solv.*` CLI/MCP bridge tools (`F173`), local-first Projects workspace, zero-Docker native Rust server (`solvarium-server`), and Tauri 2 desktop shell (`solvarium-desktop`) |
+| **Automation & Desktop** | `solv.*` CLI/MCP bridge tools (`F173`), local-first Projects workspace with folders & safe local upload, Warp-style Blueprint Workflows, zero-Docker native Rust server (`solvarium-server`), and dedicated Tauri 2 desktop apps (`Solvarium.app`, Windows NSIS/MSI, Linux AppImage/deb) |
 
 ---
 
