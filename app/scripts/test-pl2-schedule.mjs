@@ -237,8 +237,8 @@ console.log('F84 window (server-rendered against the real engine)');
   const { runHealth, dcmaHealthScore } = await import('../src/agent/dcma.js');
   const { presetScheme, DEFAULT_SCHEME, PRESETS, DCMA_MAP } = await import('../src/analysis/quality/metrics.js');
   const { scheduleOf } = await import('../src/analysis/quality/schedule.js');
-  const { runDcma14, drillRows } = await import('../src/analysis/quality/dcma14.js');
-  const { addTenantCheck, emptyTenantLib } = await import('../src/analysis/quality/customChecks.js');
+  const { runDcma14, drillRows } = await import('../src/analysis/quality/dcma14.ts');
+  const { addTenantCheck, emptyTenantLib } = await import('../src/analysis/quality/customChecks.ts');
   const RF = await import('../src/workspace/logic/reportFormats.js');
   const { unzipSync, strFromU8 } = await import('fflate');
   const cal = E.makeCalendar('wd5', 'Std', [1, 1, 1, 1, 1, 0, 0], 0, 800);
@@ -379,7 +379,7 @@ console.log('F84 window (server-rendered against the real engine)');
 
 // ------------------------------------------------------------------------------------------------ Non-functional (PRD section 30)
 {
-  const B = await import('../src/analysis/risk/benchmark.js');
+  const B = await import('../src/analysis/risk/benchmark.ts');
   const timed = (f) => { const t0 = performance.now(), r = f(); return [performance.now() - t0, r]; };
 
   console.log('NFR-002 reschedule 400 activities under 1 s');

@@ -4,7 +4,7 @@
 import { scheduleOf } from '../../analysis/quality/schedule.js';
 import { evaluate, libraryByCode, DEFAULT_SCHEME } from '../../analysis/quality/metrics.js';
 import { findLoops } from '../../analysis/quality/integrity.js';
-import { schemeWithTenant } from '../../analysis/quality/customChecks.js';
+import { schemeWithTenant } from '../../analysis/quality/customChecks.ts';
 import { diffRevisions, chipOf, CHIPS } from '../../analysis/forensics/diff.js';
 import { reportFromRows } from './reportFormats.js';
 

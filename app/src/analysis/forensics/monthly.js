@@ -15,7 +15,7 @@
 // TF is in working days on each activity's own calendar (hours per day of that calendar).
 import { prep, dayIso, dataDateIso, startIso, finishIso, tfWd, wdDiff, isLOE, isDone, optionsOf, optionsEqual, finishActivity, mileKind, addDaysIso, daysBetweenIso, SPIT_PMR } from './rev.js';
 import { scheduleOf } from '../quality/schedule.js';
-import { buildScorecard } from '../quality/scorecard.js';
+import { buildScorecard } from '../quality/scorecard.ts';
 
 export const NEAR = 30;
 export const MIP_MONTHLY = 'MIP 3.3';

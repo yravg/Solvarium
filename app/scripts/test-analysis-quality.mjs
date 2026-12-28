@@ -5,7 +5,7 @@ import { unzipSync, strFromU8 } from 'fflate';
 import { scheduleOf } from '../src/analysis/quality/schedule.js';
 import { runGuards, findLoops, findOutOfSequence } from '../src/analysis/quality/integrity.js';
 import { outOfSequence } from '../src/analysis/forensics/oos.js';
-import { runDcma14, constraintMap, drillRows, dcmaReportHtml, dcmaMarkdown, dcmaReportCsv, drillCsv, THRESHOLD_SET, DEFAULT_THRESHOLDS, THRESHOLD_ROWS, gaoRef, gaoTip, thresholdSetText } from '../src/analysis/quality/dcma14.js';
+import { runDcma14, constraintMap, drillRows, dcmaReportHtml, dcmaMarkdown, dcmaReportCsv, drillCsv, THRESHOLD_SET, DEFAULT_THRESHOLDS, THRESHOLD_ROWS, gaoRef, gaoTip, thresholdSetText } from '../src/analysis/quality/dcma14.ts';
 import { writeXlsx } from '../src/analysis/quality/xlsx.js';
 import { LIBRARY, CATEGORIES, validateDef, validateFields, SCHEME_FORMAT, evaluate, libraryByCode, DCMA_MAP, presetScheme, exportScheme, importScheme, runScheme, composite, compile, schemeMarkdown } from '../src/analysis/quality/metrics.js';
 import { failingFirst, versionDelta, defOf } from '../src/analysis/quality/metrics.js';
@@ -15,14 +15,14 @@ import { buildRibbon, axisBlock, cellActs, actsCsv, ribbonOrder, ribbonCsv, ribb
 import { proposeCleanse, applyProposals, scoreProject, cleanseRecords, saveCleanseRecords, CLEANSE_KINDS, sourceKey } from '../src/analysis/quality/cleanse.js';
 import { createStore } from '../src/projects/store.js';
 import { BENCH, benchValues, entryOf, pct, quartilesOf, quartile, positionAll, narrative, scoreBands, loadLibrary, saveLibrary, demoLibrary, inSet, verdict, MIN_SET, exportLibrary, importLibrary, sameEntry, addOrReplace, retag } from '../src/analysis/quality/benchmark.js';
-import { loadSchemes, saveSchemes, createSet, updateSet, duplicateSet, deleteSet, attachSet, attachedSet, exportSet, importSet, STORE_KEY as SCHEME_STORE } from '../src/analysis/quality/schemeStore.js';
-import { HEADLINE, DEFAULT_WEIGHTS, maturity, compositeOf, buildScorecard, headerScore } from '../src/analysis/quality/scorecard.js';
+import { loadSchemes, saveSchemes, createSet, updateSet, duplicateSet, deleteSet, attachSet, attachedSet, exportSet, importSet, STORE_KEY as SCHEME_STORE } from '../src/analysis/quality/schemeStore.ts';
+import { HEADLINE, DEFAULT_WEIGHTS, maturity, compositeOf, buildScorecard, headerScore } from '../src/analysis/quality/scorecard.ts';
 import { precheck, xmlProblem, noActivities } from '../src/io/importCheck.js';
-import { longLags, sortDrill, cpliMissing } from '../src/analysis/quality/dcma14.js';
+import { longLags, sortDrill, cpliMissing } from '../src/analysis/quality/dcma14.ts';
 import { STANDARDS, PRESETS, STARTER_NOTE } from '../src/analysis/quality/metrics.js';
-import { groupCards, PRD_GROUPS, xerVersionOf, scorecardMarkdown } from '../src/analysis/quality/scorecard.js';
+import { groupCards, PRD_GROUPS, xerVersionOf, scorecardMarkdown } from '../src/analysis/quality/scorecard.ts';
 import { negativeFloatGroups, constraintFloat, NEG_GROUPS } from '../src/analysis/quality/floatDiag.js';
-import { scoreTrend, sparkline } from '../src/analysis/quality/trend.js';
+import { scoreTrend, sparkline } from '../src/analysis/quality/trend.ts';
 import { floatGradientRule, presetRule, colorOf, legendOf, ruleFor, FLOAT_GRADIENT } from '../src/analysis/gantt/colors.js';
 import { portfolioRow } from '../src/analysis/reports/portfolio.js';
 import * as E from '../src/engine/engine.js';
@@ -129,7 +129,7 @@ if (sec('F06 DCMA 14-point', 'dcma')) {
   }
   {
     const { createStore } = await import('../src/projects/store.js');
-    const { loadAssurance, saveAssurance, DCMA_SCHEME } = await import('../src/analysis/quality/dcma14.js');
+    const { loadAssurance, saveAssurance, DCMA_SCHEME } = await import('../src/analysis/quality/dcma14.ts');
     const m = new Map(), mem = { getItem: k => (m.has(k) ? m.get(k) : null), setItem: (k, v) => m.set(k, String(v)), removeItem: k => m.delete(k) };
     const api = createStore({ E, storage: mem, fetchText: async n => readFileSync('public/uploads/' + n, 'utf8') });
     const pa = await api.createProject({ from_template: 'demo-j30' }), pb = await api.createProject({ from_template: 'demo-j30' });

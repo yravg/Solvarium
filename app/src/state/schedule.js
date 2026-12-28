@@ -6,7 +6,7 @@ import { moneyShort, dayText } from '../util/projFmt.js';
 import { tickOnboarding } from '../onboarding/checklist.js';
 import { trendSelfTests } from '../analysis/forensics/selftest.js';
 import { shiftDay } from '../analysis/timecost/model.js';
-import { shiftRes } from '../analysis/timecost/playback.js';
+import { shiftRes } from '../analysis/timecost/playback.ts';
 import { thresholdCritical } from '../workspace/logic/critThreshold.js';
 import { levelWithOptions, engineOptionsOn } from '../workspace/logic/engineOptions.js';
 import { levelAroundLOE, loeHold, reserveLOE, cpmWithLOE } from '../workspace/logic/loeLoading.js';

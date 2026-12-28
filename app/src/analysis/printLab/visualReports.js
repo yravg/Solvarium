@@ -1,6 +1,6 @@
 import { evaluateQuery } from '../../dashboard/query.js';
 import { progressPct, activityBac } from '../gantt/progress.js';
-import { sCurve } from '../timecost/playback.js';
+import { sCurve } from '../timecost/playback.ts';
 import { actFinishDay } from '../../util/finishDay.js';
 
 const day = 86400000;

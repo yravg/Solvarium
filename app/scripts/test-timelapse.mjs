@@ -6,7 +6,7 @@ import { mkdtempSync, writeFileSync, rmSync } from 'fs';
 import { join, dirname } from 'path';
 import { fileURLToPath, pathToFileURL } from 'url';
 import { datasets, solveCPM } from '../src/engine/engine.js';
-import { progressAt, sCurve, hoursCurve, pickBaseline, shiftRes, baselineCurves, countCurve, defaultBasis, curveFor, resolvePlaySource, BASES } from '../src/analysis/timecost/playback.js';
+import { progressAt, sCurve, hoursCurve, pickBaseline, shiftRes, baselineCurves, countCurve, defaultBasis, curveFor, resolvePlaySource, BASES } from '../src/analysis/timecost/playback.ts';
 
 let fails = 0;
 const ok = (c, m) => { console.log((c ? '  ✓ ' : '  ✗ ') + m); if (!c) fails++; };

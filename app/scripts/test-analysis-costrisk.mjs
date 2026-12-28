@@ -7,7 +7,7 @@ import { fileURLToPath, pathToFileURL } from 'url';
 import { datasets, solveCPM } from '../src/engine/engine.js';
 import { simulate } from '../src/analysis/risk/mc.js';
 import { percentiles } from '../src/analysis/risk/sensitivity.js';
-import { detCost, costSummary, jcl, scatterSample } from '../src/analysis/risk/jcl.js';
+import { detCost, costSummary, jcl, scatterSample } from '../src/analysis/risk/jcl.ts';
 import { makeAnalysisContext } from '../src/analysis/context.js';
 import { priceProject, xerCostRows } from '../src/analysis/timecost/costs.js';
 import { projectToXER } from '../src/io/xer.js';

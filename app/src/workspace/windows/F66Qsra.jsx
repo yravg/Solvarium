@@ -4,7 +4,7 @@
 // curve is the same run in post-mitigation mode (each risk's probability after mitigation), same inputs and seed: view.post, from the worker pool.
 // Removal influence (QSR-006): one row per risk, per risk type with two risks or more and All Threats, pre and post, each a pool run, drawn as it lands.
 import React from 'react';
-import { detectShape, shapeText, tailAnalysis, removalPlan, removalRun, overlayFor, cdfChart, groupRemoval, ZOOMS, GROUPINGS } from '../../analysis/risk/qsra.js';
+import { detectShape, shapeText, tailAnalysis, removalPlan, removalRun, overlayFor, cdfChart, groupRemoval, ZOOMS, GROUPINGS } from '../../analysis/risk/qsra.ts';
 import { runPayload } from '../logic/mcSetup.js';
 import { addStrings } from '../../i18n/index.js';
 import strings from '../../i18n/ws/pl2r.json' with { type: 'json' };

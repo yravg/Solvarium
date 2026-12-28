@@ -6,7 +6,7 @@ import assert from 'node:assert/strict';
 import { engineApi } from '../src/engine/engineApi.js';
 import * as E from '../src/engine/engine.js';
 import { scheduleOf } from '../src/analysis/quality/schedule.js';
-import { runDcma14 } from '../src/analysis/quality/dcma14.js';
+import { runDcma14 } from '../src/analysis/quality/dcma14.ts';
 import { addBaselineCopy, previewUpdateBaseline } from '../src/analysis/baselines/baselines.js';
 import { evaluateGlobalChange, DEFAULT_GC_SPECS } from '../src/analysis/globalChange/globalChange.js';
 import { curveWeights, prorateCurve21 } from '../src/workspace/logic/curves.js';

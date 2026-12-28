@@ -8,18 +8,54 @@
 // activeDays = distinct calendar days covered by the vessel's spans (the same count the importer matches to the sheet's
 // own total counter); counterDays = that counter when the sheet had one.
 const DAY = 86400000;
-const dayNo = (iso) => Math.round(Date.parse(iso + 'T00:00:00Z') / DAY);
+const dayNo = (iso: string): number => Math.round(Date.parse(iso + 'T00:00:00Z') / DAY);
 
 export const SPREAD_KIND = 'spread-days';
 
+export interface SpreadVesselRow {
+  rid: string;
+  vessel: string;
+  activeDays: number;
+  counterDays: number | null;
+  spans: number;
+  first: string;
+  last: string;
+}
+
+export interface SpreadRecord {
+  id: number;
+  v: number;
+  label: string;
+  vessels: SpreadVesselRow[];
+  totalVesselDays: number;
+}
+
+export interface SpreadRevisionEntry {
+  cid: string | number;
+  label: string;
+  cutoff: string | null;
+  has: boolean;
+  vessels: SpreadVesselRow[];
+  totalVesselDays: number | null;
+}
+
+export interface SpreadDaysByRevisionResult {
+  revisions: SpreadRevisionEntry[];
+  matrix: {
+    vessels: string[];
+    revisions: string[];
+    rows: Array<{ vessel: string; days: Array<number | null> }>;
+  };
+}
+
 // project/meta as returned by readSchedule for an XLSX vessel Gantt → vessel rows (empty for any other import)
-export function spreadFromImport(project, meta) {
-  const planned = (meta && meta.asPlanned) || {};
-  const out = [];
+export function spreadFromImport(project: any, meta: any): SpreadVesselRow[] {
+  const planned: Record<string, any> = (meta && meta.asPlanned) || {};
+  const out: SpreadVesselRow[] = [];
   for (const r of (project && project.resources) || []) {
     const spans = Object.values(planned).filter(p => p && p.vessel === r.id && p.start && p.end);
     if (!spans.length) continue;
-    const days = new Set();
+    const days = new Set<number>();
     for (const s of spans) for (let d = dayNo(s.start); d <= dayNo(s.end); d++) days.add(d);
     const all = [...days].sort((a, b) => a - b);
     out.push({ rid: r.id, vessel: r.name || r.id, activeDays: days.size, counterDays: r.totalDays ?? null, spans: spans.length,
@@ -28,11 +64,11 @@ export function spreadFromImport(project, meta) {
   return out;
 }
 
-export const spreadRecord = (label, vessels) => ({ id: 1, v: 1, label: label || '', vessels, totalVesselDays: vessels.reduce((s, x) => s + x.activeDays, 0) });
+export const spreadRecord = (label: string | null | undefined, vessels: SpreadVesselRow[]): SpreadRecord => ({ id: 1, v: 1, label: label || '', vessels, totalVesselDays: vessels.reduce((s, x) => s + x.activeDays, 0) });
 
 // Call at import, once the version exists. store = Projects store (sync record calls). → the stored record, or null when
 // the import has no vessel rows (not an offshore Excel Gantt), or when the version cannot be written (read-only / full).
-export function recordSpreadDays(store, cid, project, meta, label) {
+export function recordSpreadDays(store: any, cid: string | number, project: any, meta: any, label?: string): SpreadRecord | null {
   const vessels = spreadFromImport(project, meta);
   if (!vessels.length) return null;
   try { return store.saveRecord(cid, SPREAD_KIND, spreadRecord(label, vessels)); } catch { return null; }
@@ -41,11 +77,11 @@ export function recordSpreadDays(store, cid, project, meta, label) {
 // Spread days of each revision, oldest first. versions = the project's cutoffs ({ id, label, cutoff_date }) or bare ids.
 // → { revisions: [{ cid, label, cutoff, has, vessels, totalVesselDays }]  (has = false: no spread recorded for that version),
 //     matrix: { vessels: [name], revisions: [label], rows: [{ vessel, days: [n | null] }] } }  (null = no record for that version)
-export function spreadDaysByRevision(store, versions) {
+export function spreadDaysByRevision(store: any, versions: Array<any> | null | undefined): SpreadDaysByRevisionResult {
   const list = (versions || []).map(v => (typeof v === 'object' ? v : { id: v })).slice()
     .sort((a, b) => String(a.cutoff_date || '').localeCompare(String(b.cutoff_date || '')) || (a.ver || 0) - (b.ver || 0));
-  const revs = list.map(v => {
-    const rec = store.loadRecords(v.id, SPREAD_KIND).find(x => x.v === 1) || null;
+  const revs: SpreadRevisionEntry[] = list.map(v => {
+    const rec: SpreadRecord | null = store.loadRecords(v.id, SPREAD_KIND).find((x: any) => x.v === 1) || null;
     return { cid: v.id, label: v.label || String(v.id), cutoff: v.cutoff_date || null, has: !!rec, vessels: rec ? rec.vessels : [], totalVesselDays: rec ? rec.totalVesselDays : null };
   });
   const names = [...new Set(revs.flatMap(r => r.vessels.map(x => x.vessel)))];

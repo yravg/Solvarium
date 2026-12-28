@@ -2,7 +2,7 @@
 // before/after values, read from the append-only log in projects/auditLog.js. Read-only: no edit or delete.
 import React, { useEffect, useState } from 'react';
 import { createAuditLog, auditCsv } from '../projects/auditLog.js';
-import { policyOf, isPast } from '../analysis/retention.js';
+import { policyOf, isPast } from '../analysis/retention.ts';
 import { syncRetention } from '../analysis/retentionSync.js';
 import { OFFLINE_BUILD } from '../analysis/context.js';
 import { tr } from '../i18n/index.js';

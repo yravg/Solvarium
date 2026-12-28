@@ -2,7 +2,7 @@
 import * as Agent from '../agent/agent.js';
 import { cpmWithCalc } from '../workspace/logic/calcEngine.js';
 import { DS_LABEL, lsRead } from './shared.ts';
-import { activeScheme } from '../analysis/quality/schemeStore.js';
+import { activeScheme } from '../analysis/quality/schemeStore.ts';
 import { dcmaSummary, runHealth, schemeLabel } from '../agent/dcma.js';
 import { loopBlock } from '../analysis/quality/integrity.js';
 import { logAudit } from '../projects/auditLog.js';

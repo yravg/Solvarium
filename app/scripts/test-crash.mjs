@@ -105,7 +105,7 @@ console.log('crash options editor (US-CC02): patching, checks, audit, template r
 {
   const C = await import('../src/analysis/timecost/costs.js');
   const { writeXlsx } = await import('../src/analysis/forensics/xlsx.js');
-  const { crashSideTable } = await import('../src/analysis/timecost/accel.js');
+  const { crashSideTable } = await import('../src/analysis/timecost/accel.ts');
   const p = mk([['A', 5, []], ['B', 4, ['A']], ['E', 0, ['B']]]);
   let o = C.newCrashOption({ crashOptions: [] }, 'B');
   ok(o.optionId === 'O1' && o.act === 'B' && o.mode === 'LINEAR' && o.daysSaved === 1 && o.totalCost == null && o.minRem === 1, 'a new option is LINEAR, 1 wd, no cost yet, floor 1 wd, id O1');
@@ -248,7 +248,7 @@ console.log('AIRL engine untouched');
 console.log('T-42-04 / T-42-07 acceleration records and accept');
 {
   const E = await import('../src/engine/engine.js');
-  const AC = await import('../src/analysis/timecost/accel.js');
+  const AC = await import('../src/analysis/timecost/accel.ts');
   const { createStore, serializeProject } = await import('../src/projects/store.js');
   const { createLessons } = await import('../src/agent/brain.js');
   const m = new Map(), storage = { getItem: k => (m.has(k) ? m.get(k) : null), setItem: (k, v) => m.set(k, String(v)), removeItem: k => m.delete(k) };

@@ -12,7 +12,7 @@ import * as TIA from '../src/analysis/forensics/tia.js';
 import * as AC from '../src/workspace/logic/activity.js';
 import { scenarioNameFrom } from '../src/agent/wording.js';
 import { riverside, rev, edit } from './forensics-fixture.mjs';
-import * as Q from '../src/analysis/risk/qsra.js';
+import * as Q from '../src/analysis/risk/qsra.ts';
 import * as MS from '../src/workspace/logic/mcSetup.js';
 import * as L from '../src/agent/analysisLive.js';
 import { detectAnalysisIntent } from '../src/agent/analysisTools.js';

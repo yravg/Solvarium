@@ -2,7 +2,9 @@
 // and the report body reads this table directly (Bahasa Indonesia works before id.js loads).
 import { addStrings } from '../../i18n/index.js';
 
-export const REPORT_TEXT = {
+export type DiffReportTextTable = Record<string, string>;
+
+export const REPORT_TEXT: Record<'en' | 'id', DiffReportTextTable> = {
   en: {
     title: 'Schedule difference report',
     none: 'No differences',

@@ -8,7 +8,7 @@ import { solveCPM } from '../src/engine/engine.js';
 import { DEMO, demoInputs } from '../src/analysis/timecost/demo.js';
 import { priceProject } from '../src/analysis/timecost/costs.js';
 import { crashModel } from '../src/analysis/timecost/crash.js';
-import { accelCandidates, editorCuts, seedPicks, accelPlan, ACCEL_PCT } from '../src/analysis/timecost/accel.js';
+import { accelCandidates, editorCuts, seedPicks, accelPlan, ACCEL_PCT } from '../src/analysis/timecost/accel.ts';
 
 let fails = 0;
 const ok = (c, m) => { console.log((c ? '  ✓ ' : '  ✗ ') + m); if (!c) fails++; };

@@ -10,9 +10,9 @@ import { runHealth } from '../src/agent/dcma.js';
 import { readFileSync } from 'node:fs';
 import { VERSION, stamp, facts, traced, narrative, trace, execHtml, dcmaMd, workbook, simFacts, riskHtml, crashLeastCost } from '../src/analysis/reports/pack.js';
 import { unzipSync, strFromU8 } from 'fflate';
-import { policyOf, setPolicy, expiresAt, isPast, retentionSummary, policyText, DEFAULT_YEARS } from '../src/analysis/retention.js';
+import { policyOf, setPolicy, expiresAt, isPast, retentionSummary, policyText, DEFAULT_YEARS } from '../src/analysis/retention.ts';
 import { createAuditLog, WARN_BYTES } from '../src/projects/auditLog.js';
-import * as retention from '../src/analysis/retention.js';
+import * as retention from '../src/analysis/retention.ts';
 
 let fails = 0;
 const ok = (c, m) => { console.log((c ? '  ✓ ' : '  ✗ ') + m); if (!c) fails++; };

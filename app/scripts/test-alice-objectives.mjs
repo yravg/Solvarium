@@ -1,7 +1,7 @@
 // ALICE ranked objectives (G10, docs/roadmap/alice-parity.md; "Optimization Objectives" page): objectives are ticked and dragged into an order,
 // compared one after the other (lexicographic), not summed. spec.rank holds the order; the weighted spec without rank is unchanged. Usage: npm run test:alice
 import * as E from '../src/engine/engine.js';
-import { optimizeObjective, buildObjective, ALICE_PRESETS, compareScores } from '../src/analysis/optimize/objective.js';
+import { optimizeObjective, buildObjective, ALICE_PRESETS, compareScores } from '../src/analysis/optimize/objective.ts';
 
 let n = 0, fails = 0;
 const ok = (c, m) => { n++; if (!c) { fails++; console.log('  FAIL ' + m); } else console.log('  ok   ' + m); };

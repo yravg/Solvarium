@@ -79,7 +79,7 @@ async function runOnce(ext, cmd, project, o) {
 // Loaded only for such a pack, so Dev Tools does not carry them otherwise.
 const DATA_KINDS = ['calendars', 'checks'];
 async function runData(ext, kind, project, E) {
-  const [A, S, D] = await Promise.all([import('./assets.js'), import('../analysis/quality/schemeStore.js'), import('../agent/dcma.js')]);
+  const [A, S, D] = await Promise.all([import('./assets.js'), import('../analysis/quality/schemeStore.ts'), import('../agent/dcma.js')]);
   const record = { key: ext.manifest.key, version: ext.manifest.version, enabled: true, manifest: ext.manifest, files: ext.files };
   const bad = (error) => ({ out: { ok: false, status: 'error', error }, hash: '' });
   const { errors } = A.readAssets(record);

@@ -11,7 +11,7 @@ import { solveCPM } from '../src/engine/engine.js';
 import * as E from '../src/engine/engine.js';
 import { runBench, BENCHES } from '../src/workspace/logic/perfMonitor.js';
 import { prepare } from '../src/analysis/risk/mc.js';
-import { buildKernel } from '../src/analysis/risk/cpmKernel.js';
+import { buildKernel } from '../src/analysis/risk/cpmKernel.ts';
 import { benchSpiderFile } from './spider-bench-synth.mjs';
 import { networkFromSpider } from '../src/analysis/parity/network.js';
 import { solveTimeCpm, solveTimeCpmFrom } from '../src/analysis/parity/timeCpm.js';

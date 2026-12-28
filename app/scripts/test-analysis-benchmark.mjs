@@ -5,7 +5,7 @@
 import { readFileSync } from 'fs';
 import { datasets } from '../src/engine/engine.js';
 import { simulate } from '../src/analysis/risk/mc.js';
-import { parseReference, compare, compatibility, benchmarkMd, syntheticReference, referenceCsv, timeRun, stressProject, triInputs, refCdf, basisOf, TOLERANCE } from '../src/analysis/risk/benchmark.js';
+import { parseReference, compare, compatibility, benchmarkMd, syntheticReference, referenceCsv, timeRun, stressProject, triInputs, refCdf, basisOf, TOLERANCE } from '../src/analysis/risk/benchmark.ts';
 
 let fails = 0;
 const ok = (c, m) => { console.log((c ? '  ✓ ' : '  ✗ ') + m); if (!c) fails++; };

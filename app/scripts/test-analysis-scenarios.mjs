@@ -2,7 +2,7 @@
 // differences against a baseline, plus an unchanged schedule. Usage: npm run test:scenarios
 import * as E from '../src/engine/engine.js';
 import { simulate } from '../src/analysis/risk/mc.js';
-import * as S from '../src/analysis/risk/scenarios.js';
+import * as S from '../src/analysis/risk/scenarios.ts';
 
 let fails = 0;
 const ok = (c, m) => { console.log((c ? '  ✓ ' : '  ✗ ') + m); if (!c) fails++; };

@@ -7,8 +7,36 @@
 
 export const PERIOD = 7; // one tick = one week
 
+export interface CurvePoint {
+  t: number;
+  v: number | null;
+}
+
+export interface ActivityCostPiece {
+  td?: number;
+  fixed?: number;
+}
+
+export interface BaselineRef {
+  label: string;
+  cid: string | number;
+  project: any;
+  startDate?: string;
+}
+
+export type PlaySpeed = 1 | 2 | 4;
+export type SCurveBasis = 'cost' | 'hours' | 'count';
+
+export interface PlaySourceResolved {
+  key: string;
+  label: string;
+  project: any;
+  res: any;
+  scenario?: boolean;
+}
+
 /** Planned fraction complete of activity a at day t under schedule res. */
-export function progressAt(a, res, t) {
+export function progressAt(a: any, res: any, t: number): number {
   if (a.status === 'Complete') return 1;
   const s = res.S[a.id], f = res.F[a.id];
   if (s == null || f == null) return 0; // not in this schedule (another source's activity list)
@@ -21,9 +49,9 @@ export function progressAt(a, res, t) {
  * Cumulative planned cost at each day t0..t1: every activity's cost (td + fixed) spread evenly over its
  * remaining span [max(S, dataDate), F). Returns [{t, v}]; v is null when nothing is priced.
  */
-export function sCurve(project, res, per, t0, t1) {
+export function sCurve(project: any, res: any, per: Record<string, ActivityCostPiece> | null | undefined, t0: number, t1: number): CurvePoint[] {
   const DD = project.dataDate | 0;
-  const daily = new Map();
+  const daily = new Map<number, number>();
   let any = false;
   for (const a of project.activities) {
     const c = per && per[a.id]; if (!c) continue;
@@ -32,7 +60,7 @@ export function sCurve(project, res, per, t0, t1) {
     const s = Math.max(DD, res.S[a.id]), f = Math.max(s + 1, res.F[a.id]);
     for (let t = s; t < f; t++) daily.set(t, (daily.get(t) || 0) + cost / (f - s));
   }
-  const out = [];
+  const out: CurvePoint[] = [];
   let v = 0;
   for (let t = t0; t <= t1; t++) { v += daily.get(t - 1) || 0; out.push({ t, v: any ? v : null }); }
   return out;
@@ -43,11 +71,11 @@ export function sCurve(project, res, per, t0, t1) {
  * duration, spread evenly over [max(S, dataDate), F). v is null when no activity has a resource demand.
  * ponytail: every resource in `req` counts as labour (plant included); filter by resource id if a split is asked for.
  */
-export function hoursCurve(project, res, t0, t1, hpd = 8) {
-  const per = {};
+export function hoursCurve(project: any, res: any, t0: number, t1: number, hpd = 8): CurvePoint[] {
+  const per: Record<string, ActivityCostPiece> = {};
   for (const a of project.activities) {
     if (a.status === 'Complete') continue;
-    const units = Object.values(a.req || {}).reduce((s, u) => s + (+u || 0), 0);
+    const units = Object.values(a.req || {}).reduce((s: number, u: unknown) => s + (+(u as number) || 0), 0);
     const d = a.status === 'Active' ? (a.remain ?? a.dur) : a.dur;
     if (units > 0 && d > 0) per[a.id] = { td: units * hpd * d };
   }
@@ -59,36 +87,36 @@ export function hoursCurve(project, res, t0, t1, hpd = 8) {
  * revs: loadRevisions() output, oldest first ({ key, cid, label, project, startDate }); openCid: the open version.
  * → { label, cid, project, startDate } or null (no other saved version: the strip says so, it never invents one).
  */
-export function pickBaseline(revs, openCid) {
+export function pickBaseline(revs: any[] | null | undefined, openCid: string | number | null | undefined): BaselineRef | null {
   const r = (revs || []).find(x => x.cid && x.cid !== openCid && x.key !== 'open' && x.project && x.project.activities && x.project.activities.length);
   return r ? { label: r.label, cid: r.cid, project: r.project, startDate: r.startDate } : null;
 }
 
 /** A schedule result moved by `shift` days (baseline grid → current grid), for sCurve / hoursCurve. */
-export const shiftRes = (res, shift) => {
+export const shiftRes = (res: any, shift: number): any => {
   if (!shift) return res;
-  const mv = m => Object.fromEntries(Object.entries(m).map(([k, v]) => [k, v + shift]));
+  const mv = (m: Record<string, number>): Record<string, number> => Object.fromEntries(Object.entries(m).map(([k, v]) => [k, v + shift]));
   return { ...res, S: mv(res.S), F: mv(res.F) };
 };
 
 /** Baseline cost and labour-hours curves on the current grid; res = the baseline's own schedule (solveCPM). */
-export function baselineCurves(project, res, per, shift, t0, t1) {
+export function baselineCurves(project: any, res: any, per: Record<string, ActivityCostPiece> | null | undefined, shift: number, t0: number, t1: number): { cost: CurvePoint[]; hours: CurvePoint[] } {
   const p = { ...project, dataDate: (project.dataDate | 0) + shift }, r = shiftRes(res, shift);
   return { cost: sCurve(p, r, per, t0, t1), hours: hoursCurve(p, r, t0, t1) };
 }
 
 /** Next playback day: one period (or the Gantt bar's chosen step) on, clamped to the end. */
-export const tick = (t, t1, step = PERIOD) => Math.min(t1, t + step);
+export const tick = (t: number, t1: number, step = PERIOD): number => Math.min(t1, t + step);
 
 // Saved playback preferences (T-44-06): the chosen speed survives a reload. Per viewer, in localStorage;
 // an unreadable or blocked store falls back to the defaults and a refused write changes nothing.
 export const PLAY_PREFS_KEY = 'airl.playback.v1';
-export const PLAY_SPEEDS = [1, 2, 4];
-const ls = () => { try { return globalThis.localStorage || null; } catch { return null; } };
-export function loadPlayPrefs(store = ls()) {
+export const PLAY_SPEEDS: PlaySpeed[] = [1, 2, 4];
+const ls = (): Storage | null => { try { return globalThis.localStorage || null; } catch { return null; } };
+export function loadPlayPrefs(store: any = ls()): { speed: PlaySpeed } {
   try { const p = JSON.parse(store.getItem(PLAY_PREFS_KEY)) || {}; return { speed: PLAY_SPEEDS.includes(p.speed) ? p.speed : 1 }; } catch { return { speed: 1 }; }
 }
-export function savePlayPrefs(patch, store = ls()) {
+export function savePlayPrefs(patch: Partial<{ speed: PlaySpeed }>, store: any = ls()): boolean {
   try { store.setItem(PLAY_PREFS_KEY, JSON.stringify({ ...loadPlayPrefs(store), ...patch })); return true; } catch { return false; }
 }
 
@@ -96,22 +124,22 @@ export function savePlayPrefs(patch, store = ls()) {
  * Cumulative number of activities finished at each day t0..t1 (the US-ES01 count basis: LOE excluded, an activity counts from the
  * day after its finish day). v is null when the project has no activities.
  */
-export function countCurve(project, res, t0, t1) {
-  const fin = project.activities.filter(a => a.kind !== 'LOE' && res.F[a.id] != null).map(a => res.F[a.id]);
-  const out = [];
+export function countCurve(project: any, res: any, t0: number, t1: number): CurvePoint[] {
+  const fin: number[] = project.activities.filter((a: any) => a.kind !== 'LOE' && res.F[a.id] != null).map((a: any) => res.F[a.id]);
+  const out: CurvePoint[] = [];
   for (let t = t0; t <= t1; t++) out.push({ t, v: fin.length ? fin.filter(f => f <= t).length : null });
   return out;
 }
 
 // ---- S-curve basis (US-CC06): cumulative planned direct cost, else labour-hours, else activity count when nothing is costed.
-export const BASES = ['cost', 'hours', 'count'];
-const priced = (per) => !!per && Object.values(per).some(c => c && ((c.td || 0) + (c.fixed || 0)) > 0);
-export function defaultBasis(per, project) {
+export const BASES: SCurveBasis[] = ['cost', 'hours', 'count'];
+const priced = (per: Record<string, ActivityCostPiece> | null | undefined): boolean => !!per && Object.values(per).some(c => c && ((c.td || 0) + (c.fixed || 0)) > 0);
+export function defaultBasis(per: Record<string, ActivityCostPiece> | null | undefined, project: any): SCurveBasis {
   if (priced(per)) return 'cost';
-  const demand = (project.activities || []).some(a => a.status !== 'Complete' && Object.values(a.req || {}).some(u => +u > 0));
+  const demand = (project.activities || []).some((a: any) => a.status !== 'Complete' && Object.values(a.req || {}).some((u: unknown) => +(u as number) > 0));
   return demand ? 'hours' : 'count';
 }
-export function curveFor(basis, project, res, per, t0, t1) {
+export function curveFor(basis: SCurveBasis, project: any, res: any, per: Record<string, ActivityCostPiece> | null | undefined, t0: number, t1: number): CurvePoint[] {
   return basis === 'hours' ? hoursCurve(project, res, t0, t1) : basis === 'count' ? countCurve(project, res, t0, t1) : sCurve(project, res, per, t0, t1);
 }
 
@@ -122,16 +150,16 @@ export function curveFor(basis, project, res, per, t0, t1) {
 //   'sc:<id>'   a saved crash scenario, replayed on its own inputs
 // env = { crash, current, baseline, scenarios } where each is { project, res, label } on this day grid (null = not available);
 // scenarios = [{ id, name, project, res }]. An unknown or unavailable choice falls back to `fallback`.
-export function resolvePlaySource(sel, env, fallback = 'crash') {
-  const hit = (k) => {
+export function resolvePlaySource(sel: string | null | undefined, env: Record<string, any>, fallback = 'crash'): PlaySourceResolved | null {
+  const hit = (k: string | null | undefined): PlaySourceResolved | null => {
     if (k === 'crash' || k === 'current' || k === 'baseline') { const e = env[k]; return e && e.project && e.res ? { key: k, label: e.label || k, project: e.project, res: e.res } : null; }
-    const m = /^sc:(.+)$/.exec(k || ''), sc = m && (env.scenarios || []).find(x => String(x.id) === m[1]);
-    return sc && sc.project && sc.res ? { key: k, label: sc.name, project: sc.project, res: sc.res, scenario: true } : null;
+    const m = /^sc:(.+)$/.exec(k || ''), sc = m && (env.scenarios || []).find((x: any) => String(x.id) === m[1]);
+    return sc && sc.project && sc.res ? { key: k!, label: sc.name, project: sc.project, res: sc.res, scenario: true } : null;
   };
   return hit(sel) || hit(fallback) || hit('current');
 }
 /** The baseline / stored schedule as a source on this grid: its own CPM moved by the start-date difference. solve = solveCPM. */
-export function gridSource(project, startDate, day0, solve, dayDiff, label) {
+export function gridSource(project: any, startDate: string | null | undefined, day0: string | null | undefined, solve: (p: any) => any, dayDiff: (a: string, b: string) => number, label?: string): { project: any; res: any; shift: number; label?: string } {
   const shift = startDate && day0 ? dayDiff(day0, startDate) : 0;
   return { project: { ...project, dataDate: (project.dataDate | 0) + shift }, res: shiftRes(solve(project), shift), shift, label };
 }

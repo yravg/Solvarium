@@ -4,7 +4,7 @@ import RailRow from '../../RailRow.jsx';
 import { BENCHMARK } from '../../../analysis/quality/demo.js';
 import { scheduleOf } from '../../../analysis/quality/schedule.js';
 import { runGuards } from '../../../analysis/quality/integrity.js';
-import { maturity } from '../../../analysis/quality/scorecard.js';
+import { maturity } from '../../../analysis/quality/scorecard.ts';
 import { schemeOf } from './Metrics.jsx';
 import { BENCH, SECTORS, CONTRACTORS, THIN, QLABEL, benchValues, entryOf, positionAll, MIN_SET, inSet, fmtV, fmtQ, narrative, scoreBands, loadLibrary, saveLibrary, benchMarkdown, demoLibrary, exportLibrary, importLibrary, sameEntry, addOrReplace, retag } from '../../../analysis/quality/benchmark.js';
 import { OFFLINE_BUILD } from '../../../analysis/context.js';

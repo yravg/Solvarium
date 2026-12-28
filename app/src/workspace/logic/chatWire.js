@@ -23,7 +23,7 @@ import { tr } from '../../i18n/index.js';
 import { finishDayOf } from '../../util/finishDay.js';
 import { scenarioEngine, planFor, planForAsync, PLAN_NAME } from './scenarioPlan.js';
 import { BIG } from './offPage.js';
-import { weatherStore, wxPerAct } from '../../analysis/risk/weather.js';
+import { weatherStore, wxPerAct } from '../../analysis/risk/weather.ts';
 import { records } from '../../analysis/timecost/model.js';
 import { WANTS_GENERATIVE } from './generativeGate.js';
 import { mcWhatIfAsync } from './mcWhatIf.js';

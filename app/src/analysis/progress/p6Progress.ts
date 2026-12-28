@@ -1,9 +1,50 @@
-const num = (v) => (Number.isFinite(+v) ? +v : 0);
+const num = (v: unknown): number => (Number.isFinite(+(v as number)) ? +(v as number) : 0);
 
-export function previewUpdateProgress(project, { newDataDate, scopeIds = null, honourExpectedFinish = true } = {}) {
+export interface ProgressChangeRow {
+  id: string;
+  name: string;
+  oldStatus: string;
+  newStatus: string;
+  actualStart: number;
+  actualFinish: number | null;
+  oldRem: number;
+  newRem: number;
+  newPct: number;
+}
+
+export interface PreviewUpdateProgressOptions {
+  newDataDate?: number;
+  scopeIds?: string[] | null;
+  honourExpectedFinish?: boolean;
+}
+
+export interface ActualsUpdatedRow {
+  actId: string;
+  index: number;
+  rsrc: string;
+  actualUnits: number;
+  actualCost: number;
+  remainingUnits: number;
+}
+
+export interface ActualsSkippedRow {
+  actId: string;
+  index: number;
+  rsrc: string;
+  reason: string;
+}
+
+export interface ProgressLinePoint {
+  id: string;
+  rowIndex: number;
+  xDay: number;
+  aheadBehindDays: number;
+}
+
+export function previewUpdateProgress(project: any, { newDataDate, scopeIds = null, honourExpectedFinish = true }: PreviewUpdateProgressOptions = {}): { targetDd: number; changes: ProgressChangeRow[] } {
   const targetDd = num(newDataDate ?? ((project.dataDate | 0) + 5));
   const scope = Array.isArray(scopeIds) && scopeIds.length ? new Set(scopeIds) : null;
-  const changes = [];
+  const changes: ProgressChangeRow[] = [];
   for (const a of project.activities || []) {
     if (scope && !scope.has(a.id)) continue;
     const dur = Math.max(0, num(a.dur));
@@ -38,10 +79,10 @@ export function previewUpdateProgress(project, { newDataDate, scopeIds = null, h
   return { targetDd, changes };
 }
 
-export function applyUpdateProgress(project, opts = {}) {
+export function applyUpdateProgress(project: any, opts: PreviewUpdateProgressOptions = {}): { project: any; preview: { targetDd: number; changes: ProgressChangeRow[] } } {
   const preview = previewUpdateProgress(project, opts);
   const byId = new Map(preview.changes.map((c) => [c.id, c]));
-  const activities = (project.activities || []).map((a) => {
+  const activities = (project.activities || []).map((a: any) => {
     const c = byId.get(a.id);
     if (!c) return a;
     return {
@@ -57,14 +98,14 @@ export function applyUpdateProgress(project, opts = {}) {
   return { project: { ...project, dataDate: preview.targetDd, activities }, preview };
 }
 
-export function previewApplyActuals(project, { newDataDate } = {}) {
+export function previewApplyActuals(project: any, { newDataDate }: { newDataDate?: number } = {}): { dataDate: number; updated: ActualsUpdatedRow[]; skipped: ActualsSkippedRow[] } {
   const dd = num(newDataDate ?? project.dataDate);
-  const updated = [];
-  const skipped = [];
-  const rsrcRates = new Map((project.resources || []).map((r) => [r.id, num(r.rate || r.costPerUnit || 100)]));
+  const updated: ActualsUpdatedRow[] = [];
+  const skipped: ActualsSkippedRow[] = [];
+  const rsrcRates = new Map<string, number>((project.resources || []).map((r: any) => [r.id, num(r.rate || r.costPerUnit || 100)]));
   for (const a of project.activities || []) {
     const pct = a.status === 'Complete' || a.done ? 100 : num(a.pctComplete);
-    const asgs = Array.isArray(a.asg) ? a.asg : [];
+    const asgs: any[] = Array.isArray(a.asg) ? a.asg : [];
     asgs.forEach((g, idx) => {
       const auto = g.autoComputeActuals !== undefined ? !!g.autoComputeActuals : a.autoComputeActuals !== false;
       const budgeted = num(g.budgeted || (num(g.unitsPerDay || 1) * num(a.dur || 1)));
@@ -82,13 +123,13 @@ export function previewApplyActuals(project, { newDataDate } = {}) {
   return { dataDate: dd, updated, skipped };
 }
 
-export function applyActuals(project, opts = {}) {
+export function applyActuals(project: any, opts: { newDataDate?: number } = {}): { project: any; preview: { dataDate: number; updated: ActualsUpdatedRow[]; skipped: ActualsSkippedRow[] } } {
   const preview = previewApplyActuals(project, opts);
   const byKey = new Map(preview.updated.map((u) => [`${u.actId}:${u.index}`, u]));
-  const activities = (project.activities || []).map((a) => {
+  const activities = (project.activities || []).map((a: any) => {
     if (!Array.isArray(a.asg) || !a.asg.length) return a;
     let actCostSum = 0;
-    const asg = a.asg.map((g, idx) => {
+    const asg = a.asg.map((g: any, idx: number) => {
       const hit = byKey.get(`${a.id}:${idx}`);
       if (!hit) { actCostSum += num(g.actualCost); return g; }
       actCostSum += hit.actualCost;
@@ -99,14 +140,14 @@ export function applyActuals(project, opts = {}) {
   return { project: { ...project, activities }, preview };
 }
 
-export function recalculateAssignmentCosts(project, { activeOnly = false, syncOvertime = true } = {}) {
-  const rsrcRates = new Map((project.resources || []).map((r) => [r.id, num(r.rate || r.costPerUnit || 100)]));
-  const roleRates = new Map((project.roles || []).map((r) => [String(r.id), num(r.rate || 95)]));
+export function recalculateAssignmentCosts(project: any, { activeOnly = false, syncOvertime = true }: { activeOnly?: boolean; syncOvertime?: boolean } = {}): { project: any; count: number } {
+  const rsrcRates = new Map<string, number>((project.resources || []).map((r: any) => [r.id, num(r.rate || r.costPerUnit || 100)]));
+  const roleRates = new Map<string, number>((project.roles || []).map((r: any) => [String(r.id), num(r.rate || 95)]));
   let count = 0;
-  const activities = (project.activities || []).map((a) => {
+  const activities = (project.activities || []).map((a: any) => {
     if (activeOnly && a.status === 'Complete') return a;
     if (!Array.isArray(a.asg) || !a.asg.length) return a;
-    const asg = a.asg.map((g) => {
+    const asg = a.asg.map((g: any) => {
       count++;
       const rate = g.rateSource === 'override' && num(g.overrideRate) > 0
         ? num(g.overrideRate)
@@ -130,10 +171,10 @@ export function recalculateAssignmentCosts(project, { activeOnly = false, syncOv
   return { project: { ...project, activities }, count };
 }
 
-export function spotlightActivities(project, cpm, { startDay, endDay } = {}) {
+export function spotlightActivities(project: any, cpm: any, { startDay, endDay }: { startDay?: number; endDay?: number } = {}): { startDay: number; endDay: number; ids: string[] } {
   const s0 = num(startDay ?? project.dataDate);
   const s1 = num(endDay ?? (s0 + 5));
-  const ids = [];
+  const ids: string[] = [];
   for (const a of project.activities || []) {
     const es = num((cpm && cpm.ES && cpm.ES[a.id]) ?? a.es ?? a.start);
     const ef = num((cpm && cpm.EF && cpm.EF[a.id]) ?? a.ef ?? a.finish ?? (es + num(a.dur)));
@@ -142,7 +183,7 @@ export function spotlightActivities(project, cpm, { startDay, endDay } = {}) {
   return { startDay: s0, endDay: s1, ids };
 }
 
-export function progressLinePoints(activities, cpm, dataDateDay) {
+export function progressLinePoints(activities: any[] | null | undefined, cpm: any, dataDateDay: number): ProgressLinePoint[] {
   const dd = num(dataDateDay);
   return (activities || []).map((a, rowIndex) => {
     const es = num((cpm && cpm.ES && cpm.ES[a.id]) ?? a.es ?? a.start);

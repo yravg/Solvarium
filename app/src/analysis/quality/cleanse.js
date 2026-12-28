@@ -3,7 +3,7 @@
 // with a change log, and DCMA-14 plus the scheme composite are re-run before and after.
 import { solveCPM } from '../../engine/engine.js';
 import { scheduleOf, dayFmt, HARD } from './schedule.js';
-import { runDcma14 } from './dcma14.js';
+import { runDcma14 } from './dcma14.ts';
 import { runScheme } from './metrics.js';
 import { contractMilestones } from '../forensics/windows.js';
 import { findRedundant, findReverse } from './integrity.js';

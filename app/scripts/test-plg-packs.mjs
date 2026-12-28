@@ -12,7 +12,7 @@ import { readSolx } from '../src/plugins/solx.js';
 import { installLocal, uninstallLocal, installProject, uninstallProject, assetCounts } from '../src/plugins/assets.js';
 import { dryRun } from '../src/plugins/cmdRun.js';
 import { commandDescriptors, placedAt } from '../src/plugins/commands.js';
-import { activeScheme } from '../src/analysis/quality/schemeStore.js';
+import { activeScheme } from '../src/analysis/quality/schemeStore.ts';
 import { runHealth } from '../src/agent/dcma.js';
 import { listLayouts } from '../src/analysis/gantt/layouts.js';
 import { buildPacks, indexOf, OUT } from './build-extensions.mjs';

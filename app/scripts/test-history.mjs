@@ -2,7 +2,7 @@
 import { ok, done, riverside, rev, edit } from './forensics-fixture.mjs';
 import { prep, finishIso, tfWd, wdDiff, milestoneIds } from '../src/analysis/forensics/rev.js';
 import { serializeProject } from '../src/projects/store.js';
-import { milestoneGrid, finishMovements, snapshotMatrix, SNAP_FIELDS, NEAR_WD, gridRows, movementRows, matrixRows, historyMd, MIP_HISTORY } from '../src/analysis/forensics/history.js';
+import { milestoneGrid, finishMovements, snapshotMatrix, SNAP_FIELDS, NEAR_WD, gridRows, movementRows, matrixRows, historyMd, MIP_HISTORY } from '../src/analysis/forensics/history.ts';
 
 const base = riverside();
 const v2 = edit(base, (q, A) => { A('A1200').dur = 14; A('A1220').preds[0].lag = 3; A('A1250').cstr = { type: 'SNET', day: 40 }; });

@@ -1,7 +1,7 @@
 import React, { useMemo, useState, useEffect } from 'react';
 import { setExportStamp, setCalcStamp } from '../../analysis/parity/stamp.js';
-import { headerScore } from '../../analysis/quality/scorecard.js';
-import { activeScheme } from '../../analysis/quality/schemeStore.js';
+import { headerScore } from '../../analysis/quality/scorecard.ts';
+import { activeScheme } from '../../analysis/quality/schemeStore.ts';
 import { healthInput } from '../../agent/dcma.js';
 import { AREAS, ANALYSIS_TABS } from '../../analysis/context.js';
 import { REGISTRY, loadArea, loadAllAreas } from './areas.lazy.js';

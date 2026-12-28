@@ -15,8 +15,36 @@ import { p6Options } from '../../workspace/logic/calcOptions.js';
 import { calcEngineOptions, setCalcEngineOptions } from '../../workspace/logic/calcEngine.js';
 import { isoAddDays } from '../../util/dates.js';
 
+export interface CalcOptionsSnapshot {
+  profile: string;
+  file: any;
+  engine: any;
+  whatIf: Record<string, unknown> | null;
+  dataDate: number | null;
+  startDate: string | null;
+  latestActual: number | null;
+}
+
+export interface CalcPanelRow {
+  key: string;
+  kind?: 'bool';
+  value: unknown;
+  raw?: unknown;
+  source: string;
+  honoured: string;
+  why: string;
+  edit?: string | null;
+  latest?: string | null;
+}
+
+export interface CalcPanelRowsResult {
+  rows: CalcPanelRow[];
+  whatIf: Record<string, unknown> | null | undefined;
+  profile: string;
+}
+
 /** the adapter: everything the panel shows, from the app instance. */
-export function readCalcOptions(app) {
+export function readCalcOptions(app: any): CalcOptionsSnapshot {
   const p = app.project || null, xer = app._custom && p && p.key === 'custom' ? app._custom.xer : null;
   const file = xer ? p6Options(xer) : null; // io/schedOptions.js readSchedOptions on the file: { present, rows, opts } or null
   // eslint-disable-next-line no-unused-vars
@@ -29,8 +57,8 @@ export function readCalcOptions(app) {
 }
 
 // the latest actual start / finish day of the project (finish exclusive -> its last working day is F - 1), null without actuals
-export function latestActual(p) {
-  let m = null;
+export function latestActual(p: any): number | null {
+  let m: number | null = null;
   for (const a of p.activities || []) {
     if (a.actStart != null) m = Math.max(m ?? -Infinity, a.actStart);
     if (a.actFinish != null) m = Math.max(m ?? -Infinity, a.actFinish > (a.actStart ?? a.actFinish) ? a.actFinish - 1 : a.actFinish);
@@ -39,12 +67,12 @@ export function latestActual(p) {
 }
 
 /** the panel's edit: one option onto the record, committed as one undo step (re-solved through cpmWithCalc). */
-export const commitCalcOption = (app, patch, label) => app.wsCommit(setCalcEngineOptions(app.project, patch), label);
+export const commitCalcOption = (app: any, patch: Record<string, unknown>, label?: string): unknown => app.wsCommit(setCalcEngineOptions(app.project, patch), label);
 
-export const critLabel = (type, h = 0) => (type === 'CT_DrivPath' ? 'Longest path' : 'Total float <= ' + h + 'h');
+export const critLabel = (type: string, h = 0): string => (type === 'CT_DrivPath' ? 'Longest path' : 'Total float <= ' + h + 'h');
 
 // honoured: 'yes' the CPM on screen uses it, 'no' shown only (the reason says what does happen), 'na' does not apply to this engine
-export function calcPanelRows(s) {
+export function calcPanelRows(s: CalcOptionsSnapshot): CalcPanelRowsResult {
   const o = (s.file && s.file.opts) || null, prof = s.profile, day = prof !== 'p6' && prof !== 'spider';
   const fileSrc = o ? (s.file.present ? 'file' : 'fileDefault') : 'default';
   // the day grid solves with calcEngineOptions (record, else file, else default); the P6 minute CPM reads the file itself
@@ -55,9 +83,9 @@ export function calcPanelRows(s) {
     multiPath: s.engine && typeof s.engine.multiPath === 'boolean' ? s.engine.multiPath : !!(o && o.multiPath),
     source: (s.engine && s.engine.source) || fileSrc,
   };
-  const src = e.source, progress = e.progress, crit = e.criticalType, critH = o ? o.criticalHours : 0;
+  const src: string = e.source, progress: string = e.progress, crit: string = e.criticalType, critH: number = o ? o.criticalHours : 0;
   const useExp = !!e.useExpectEnd, multi = !!e.multiPath;
-  const rows = [];
+  const rows: CalcPanelRow[] = [];
   const prog = prof === 'spider' ? ['na', 'spider'] : prof === 'p6' ? ['yes', 'p6']
     : progress === 'Retained logic' ? ['yes', 'dayRetained'] : progress === 'Progress override' ? ['yes', 'dayOverride'] : ['no', 'dayActual'];
   rows.push({ key: 'progress', value: progress, source: src, honoured: prog[0], why: prog[1], edit: prof !== 'spider' ? 'progress' : null });

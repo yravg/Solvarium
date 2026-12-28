@@ -11,7 +11,7 @@
 //   createMissing(curProject, cmpSide)   the compared project's activities (and resources) and reference books (calendars, cost components, materials, sets, centres, user fields) that the current one lacks, flagged, as a new project
 //   resultRecord / withResult / dropResult   results kept on the project (ext.F36.results[kind]), deletable per kind
 //   planFinishes(o)             CPM against levelled / optimised: finish dates and the difference in days
-import { TABLE_CATS } from '../../analysis/forensics/diffTables.js';
+import { TABLE_CATS } from '../../analysis/forensics/diffTables.ts';
 import { diffRevisions, defaultFieldSettings, matchActivities, CATS, CAT_LABEL, CHIPS, FIELDS } from '../../analysis/forensics/diff.js';
 import { prep, finishActivity, finishIso, startIso, dayIso, daysBetweenIso, wdDiff } from '../../analysis/forensics/rev.js';
 import { finishDayOf } from '../../util/finishDay.js';

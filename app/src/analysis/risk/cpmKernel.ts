@@ -16,17 +16,44 @@
 //   calendar, an unknown link type, a precedence loop. Resource-levelled iterations (opts.rc) never use it.
 import { topoOrder } from '../../engine/engine.js';
 
-const LINK = { FS: 0, SS: 1, FF: 2, SF: 3 };
-const CT = { SNET: 1, SO: 2, FNET: 3, FO: 4, MSO: 5, MFO: 6, SNLT: 7, FNLT: 8 };
-const STATUS = { NotStart: 0, Active: 1, Complete: 2 };
+export interface CsrGraph {
+  pS: Int32Array;
+  pA: Int32Array;
+  pT: Int8Array;
+  pL: Int32Array;
+  at: Map<string, number>;
+}
 
-const cstrOf = a => { const out = []; if (a.cstr && a.cstr.type) out.push(a.cstr); if (a.cstr2 && a.cstr2.type) out.push(a.cstr2); return out; };
-const calKey = (project, a) => a.cal || project.defaultCal;
-const isInt = v => Number.isInteger(v);
+export interface CpmKernelOk {
+  ok: true;
+  solve: (D: Int32Array, REM: Int32Array) => void;
+  update: (D: Int32Array, REM: Int32Array, changed: Iterable<number>) => { fwd: number; bwd: number };
+  ES: Int32Array;
+  EF: Int32Array;
+  S: Int32Array;
+  F: Int32Array;
+  LS: Int32Array;
+  LF: Int32Array;
+  RLS: Int32Array;
+  crit: Uint8Array;
+  n: number;
+  order: Int32Array;
+  readonly makespan: number;
+}
+
+export type CpmKernelResult = CpmKernelOk | { ok: false; reason: string };
+
+const LINK: Record<string, number> = { FS: 0, SS: 1, FF: 2, SF: 3 };
+const CT: Record<string, number> = { SNET: 1, SO: 2, FNET: 3, FO: 4, MSO: 5, MFO: 6, SNLT: 7, FNLT: 8 };
+const STATUS: Record<string, number> = { NotStart: 0, Active: 1, Complete: 2 };
+
+const cstrOf = (a: any): any[] => { const out: any[] = []; if (a.cstr && a.cstr.type) out.push(a.cstr); if (a.cstr2 && a.cstr2.type) out.push(a.cstr2); return out; };
+const calKey = (project: any, a: any): string => a.cal || project.defaultCal;
+const isInt = (v: unknown): boolean => Number.isInteger(v);
 
 // Why the kernel cannot reproduce solveCPM on this project, or '' when it can.
-export function kernelBlocker(project) {
-  const cals = project.calendars || {}, ids = new Set(project.activities.map(a => a.id));
+export function kernelBlocker(project: any): string {
+  const cals = project.calendars || {}, ids = new Set<string>(project.activities.map((a: any) => a.id));
   for (const a of project.activities) {
     if (a.kind === 'LOE') return 'level-of-effort activity ' + a.id;
     if (a.intr && a.intr.continuous) return 'continuous (un-interruptible) activity ' + a.id;
@@ -42,8 +69,8 @@ export function kernelBlocker(project) {
 
 // Predecessor links in CSR form by activity index (links to unknown activities dropped, as the engine skips them).
 // pT: 0 FS, 1 SS, 2 FF, 3 SF, -1 anything else (the driving-path walk only asks "SS or SF").
-export function buildCsr(project) {
-  const acts = project.activities, n = acts.length, at = new Map(acts.map((a, i) => [a.id, i]));
+export function buildCsr(project: any): CsrGraph {
+  const acts: any[] = project.activities, n = acts.length, at = new Map<string, number>(acts.map((a, i) => [a.id, i]));
   const pS = new Int32Array(n + 1);
   let m = 0;
   for (let i = 0; i < n; i++) { pS[i] = m; for (const p of acts[i].preds || []) if (at.has(p.id)) m++; }
@@ -52,7 +79,7 @@ export function buildCsr(project) {
   m = 0;
   for (let i = 0; i < n; i++) for (const p of acts[i].preds || []) {
     if (!at.has(p.id)) continue;
-    pA[m] = at.get(p.id); pT[m] = (p.type || 'FS') in LINK ? LINK[p.type || 'FS'] : -1; pL[m] = p.lag || 0; m++;
+    pA[m] = at.get(p.id)!; pT[m] = (p.type || 'FS') in LINK ? LINK[p.type || 'FS'] : -1; pL[m] = p.lag || 0; m++;
   }
   return { pS, pA, pT, pL, at };
 }
@@ -65,14 +92,14 @@ export function buildCsr(project) {
  * ES / EF / S / F hold the engine's dates and crit[i] is 1 for a critical, unfinished activity.
  * update(D, REM, changed) re-solves after an edit of those activities' durations from the edited nodes only (SCH-014, below); LS / LF / RLS / makespan are read the same way.
  */
-export function buildKernel(project) {
+export function buildKernel(project: any): CpmKernelResult {
   const why = kernelBlocker(project);
   if (why) return { ok: false, reason: why };
-  const acts = project.activities, n = acts.length;
-  const orderIds = topoOrder(acts);
+  const acts: any[] = project.activities, n = acts.length;
+  const orderIds: string[] | null = topoOrder(acts);
   if (!orderIds) return { ok: false, reason: 'precedence loop' };
   const { pS, pA, pT, pL, at } = buildCsr(project);
-  const ord = Int32Array.from(orderIds, id => at.get(id));
+  const ord = Int32Array.from(orderIds, id => at.get(id)!);
   const DD = project.dataDate | 0;
 
   // calendars: the engine's tables as typed arrays
@@ -82,11 +109,11 @@ export function buildKernel(project) {
   const IB = keys.map(k => Int32Array.from(project.calendars[k].idxBefore));
   const HZ = Int32Array.from(keys.map(k => project.calendars[k].horizon));
   const cal = new Int32Array(n), status = new Uint8Array(n), s0 = new Int32Array(n), hasFin = new Uint8Array(n), actFin = new Int32Array(n);
-  const cOff = new Int32Array(n + 1), cTypeL = [], cDayL = [];
+  const cOff = new Int32Array(n + 1), cTypeL: number[] = [], cDayL: number[] = [];
   let anyCstr = false;
   for (let i = 0; i < n; i++) {
     const a = acts[i];
-    cal[i] = ck.get(calKey(project, a)); status[i] = STATUS[a.status || 'NotStart'];
+    cal[i] = ck.get(calKey(project, a))!; status[i] = STATUS[a.status || 'NotStart'];
     s0[i] = a.actStart ?? DD; if (a.actFinish != null) { hasFin[i] = 1; actFin[i] = a.actFinish; }
     cOff[i] = cTypeL.length;
     for (const c of cstrOf(a)) { cTypeL.push(CT[c.type] || 0); cDayL.push(c.day | 0); anyCstr = true; }
@@ -103,17 +130,17 @@ export function buildKernel(project) {
   for (let i = 0; i < n; i++) for (let k = pS[i]; k < pS[i + 1]; k++) if (status[i] !== 2) { const q = fill[pA[k]]++; sA[q] = i; sT[q] = pT[k]; sL[q] = pL[k]; }
 
   // ---- calendar arithmetic (engine.js addWork / snapStart / minStartForFinish / maxStartForFinish / advanceWork)
-  const addWork = (c, s, d) => {
+  const addWork = (c: number, s: number, d: number): number => {
     if (d <= 0) return s;
     const h = HZ[c], i = FI[c][s < 0 ? 0 : s > h ? h : s], k = i + d - 1, wl = WL[c];
     return k >= wl.length ? h + 1 : wl[k] + 1;
   };
-  const snapStart = (c, s, d) => {
+  const snapStart = (c: number, s: number, d: number): number => {
     if (d <= 0) return s;
     const h = HZ[c], i = FI[c][s < 0 ? 0 : s > h ? h : s], wl = WL[c];
     return i < wl.length ? wl[i] : h + 1;
   };
-  const minStartForFinish = (c, X, d) => {
+  const minStartForFinish = (c: number, X: number, d: number): number => {
     if (d <= 0) return X;
     const wl = WL[c];
     let lo = 0, hi = wl.length - 1, j = -1;
@@ -122,7 +149,7 @@ export function buildKernel(project) {
     const i = j - d + 1;
     return wl[i < 0 ? 0 : i];
   };
-  const maxStartForFinish = (c, F, d) => {
+  const maxStartForFinish = (c: number, F: number, d: number): number => {
     if (d <= 0) return F;
     const wl = WL[c];
     let lo = 0, hi = wl.length - 1, j = -1;
@@ -130,7 +157,7 @@ export function buildKernel(project) {
     if (j < 0 || j - d + 1 < 0) return -1;
     return wl[j - d + 1];
   };
-  const advanceWork = (c, t, lag) => {
+  const advanceWork = (c: number, t: number, lag: number): number => {
     if (!lag) return t;
     const h = HZ[c];
     if (lag > 0) {
@@ -141,7 +168,7 @@ export function buildKernel(project) {
     return k < 0 ? 0 : WL[c][k];
   };
   // backward-pass twins that extrapolate below day 0 one working day per day (engine.js advanceWorkBack / addWorkBack, QA-10)
-  const advanceWorkNeg = (c, t, lag) => {
+  const advanceWorkNeg = (c: number, t: number, lag: number): number => {
     if (!lag) return t;
     if (t >= 0 && lag > 0) return advanceWork(c, t, lag);
     const h = HZ[c], wl = WL[c], i = t < 0 ? t : IB[c][t > h + 1 ? h + 1 : t];
@@ -149,22 +176,22 @@ export function buildKernel(project) {
     const k = i + lag;
     return k < 0 ? k : wl[k];
   };
-  const addWorkNeg = (c, s, d) => {
+  const addWorkNeg = (c: number, s: number, d: number): number => {
     if (d <= 0 || s >= 0) return addWork(c, s, d);
     const k = s + d - 1, wl = WL[c];
     return k < 0 ? k + 1 : k >= wl.length ? HZ[c] + 1 : wl[k] + 1;
   };
   const advanceWorkBack = allowNeg ? advanceWorkNeg : advanceWork, addWorkBack = allowNeg ? addWorkNeg : addWork;
   // working days of calendar c before day t (engine.js wdAt): float and the critical flag are measured in working time
-  const wdAt = (c, t) => { if (t < 0) return t; const h = HZ[c] + 1; return t > h ? IB[c][h] + (t - h) : IB[c][t]; };
-  const lsFromLf = (c, lf, d) => { if (d <= 0) return lf; const r = maxStartForFinish(c, lf, d); return r < 0 ? lf - d : r; };
+  const wdAt = (c: number, t: number): number => { if (t < 0) return t; const h = HZ[c] + 1; return t > h ? IB[c][h] + (t - h) : IB[c][t]; };
+  const lsFromLf = (c: number, lf: number, d: number): number => { if (d <= 0) return lf; const r = maxStartForFinish(c, lf, d); return r < 0 ? lf - d : r; };
 
   const ES = new Int32Array(n), EF = new Int32Array(n), S = new Int32Array(n), F = new Int32Array(n), crit = new Uint8Array(n);
   const RS = new Int32Array(n), REMD = new Int32Array(n), LS = new Int32Array(n), LF = new Int32Array(n), RLS = new Int32Array(n);
 
   let makespan = 0;
   // one activity of the forward pass: reads the early dates of its predecessors, writes its own (SCH-014: update() calls it for the nodes an edit reaches)
-  function fwd(i, D, REM) {
+  function fwd(i: number, D: Int32Array, REM: Int32Array): void {
     {
       const st = status[i], c = cal[i], d = D[i];
       if (st === 2) { // frozen at actuals
@@ -178,7 +205,7 @@ export function buildKernel(project) {
       let logic = 0;
       for (let k = pS[i], e = pS[i + 1]; k < e; k++) {
         const p = pA[k], t = pT[k], lag = pL[k], cp = cal[p];
-        let v;
+        let v: number;
         if (t === 0) v = advanceWork(cp, EF[p], lag);
         else if (t === 1) v = advanceWork(cp, ES[p], lag);
         else if (t === 2) v = minStartForFinish(c, advanceWork(cp, EF[p], lag), rem);
@@ -207,7 +234,7 @@ export function buildKernel(project) {
     }
   }
   // one activity of the backward pass: reads the late dates of its successors and the makespan, writes its own
-  function bwd(i, D) {
+  function bwd(i: number, D: Int32Array): void {
     {
       const st = status[i];
       if (st === 2) { crit[i] = 0; return; }
@@ -241,7 +268,7 @@ export function buildKernel(project) {
       crit[i] = wdAt(c, ls) - wdAt(c, ES[i]) <= 0 ? 1 : 0;
     }
   }
-  function solve(D, REM) {
+  function solve(D: Int32Array, REM: Int32Array): void {
     makespan = 0;
     for (let q = 0; q < n; q++) { const i = ord[q]; fwd(i, D, REM); if (EF[i] > makespan) makespan = EF[i]; }
     for (let q = n - 1; q >= 0; q--) bwd(ord[q], D);
@@ -255,15 +282,15 @@ export function buildKernel(project) {
   // one incremental forward walk plus one full backward walk. Returns { fwd, bwd }: the nodes recomputed.
   const pos = new Int32Array(n); for (let q = 0; q < n; q++) pos[ord[q]] = q;
   const heap = new Int32Array(n), queued = new Uint8Array(n); let hn = 0; // min-heap of topological positions (backward: n-1-position); each node is queued once
-  const push = (key, i) => { if (queued[i]) return; queued[i] = 1; let c = hn++; while (c > 0) { const p = (c - 1) >> 1; if (heap[p] <= key) break; heap[c] = heap[p]; c = p; } heap[c] = key; };
-  const pop = () => {
+  const push = (key: number, i: number): void => { if (queued[i]) return; queued[i] = 1; let c = hn++; while (c > 0) { const p = (c - 1) >> 1; if (heap[p] <= key) break; heap[c] = heap[p]; c = p; } heap[c] = key; };
+  const pop = (): number => {
     const top = heap[0], last = heap[--hn]; let c = 0;
     for (;;) { let k = 2 * c + 1; if (k >= hn) break; if (k + 1 < hn && heap[k + 1] < heap[k]) k++; if (heap[k] >= last) break; heap[c] = heap[k]; c = k; }
     heap[c] = last; return top;
   };
-  function update(D, REM, changed) {
+  function update(D: Int32Array, REM: Int32Array, changed: Iterable<number>): { fwd: number; bwd: number } {
     let nf = 0, nb = 0;
-    const touched = [];
+    const touched: number[] = [];
     for (const i of changed) push(pos[i], i);
     while (hn) {
       const i = ord[pop()]; queued[i] = 0;
