@@ -2,6 +2,7 @@ import React, { useMemo, useState } from 'react';
 import { commentStamp } from '../../workspace/logic/collab.js';
 import { buildInboxItems, inboxStats } from './simpleCollabStore.ts';
 import type { InboxItem } from './simpleCollabStore.ts';
+import type { WatchdogLogEntry } from './triggerTypes.ts';
 import type { SimpleCollabController } from './useSimpleCollab.ts';
 import CollabPresenceBar from './CollabPresenceBar.tsx';
 import './collab-simple.css';
@@ -10,6 +11,7 @@ export interface CollabInboxProps {
   project: Record<string, any> | null | undefined;
   health: Array<Record<string, any>>;
   msgs: Array<Record<string, any>>;
+  watchdogs?: WatchdogLogEntry[];
   collab: SimpleCollabController;
   onBack: () => void;
   onReviewItem: (item: InboxItem) => void;
@@ -22,6 +24,7 @@ export default function CollabInbox({
   project,
   health,
   msgs,
+  watchdogs = [],
   collab,
   onBack,
   onReviewItem,
@@ -31,8 +34,8 @@ export default function CollabInbox({
   const [category, setCategory] = useState<CategoryFilter>('all');
 
   const items = useMemo(
-    () => buildInboxItems({ project, health, msgs, feed: collab.feed }),
-    [project, health, msgs, collab.feed]
+    () => buildInboxItems({ project, health, msgs, feed: collab.feed, watchdogs }),
+    [project, health, msgs, collab.feed, watchdogs]
   );
   const stats = useMemo(() => inboxStats(items, collab.acks), [items, collab.acks]);
 
@@ -41,7 +44,7 @@ export default function CollabInbox({
     if (showReviewed || category === 'all') return base;
     if (category === 'mentions') return base.filter((r) => !!r.mentionsYou);
     if (category === 'approvals') return base.filter((r) => !!r.approvable);
-    return base.filter((r) => r.kind === 'Issue' || r.kind === 'Schedule check');
+    return base.filter((r) => r.kind === 'Issue' || r.kind === 'Schedule check' || r.kind === 'Watchdog');
   }, [showReviewed, category, stats]);
 
   const handleApprove = async (item: InboxItem) => {

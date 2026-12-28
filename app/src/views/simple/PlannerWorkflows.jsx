@@ -22,6 +22,18 @@ import {
   resolveActiveOrg,
 } from './workflowStore.ts';
 import WorkflowGateCard from './WorkflowGateCard.tsx';
+import WorkflowTriggerPanel from './WorkflowTriggerPanel.tsx';
+import {
+  evaluateWatchdogRule,
+  formatTriggerSummary,
+} from './triggerTypes.ts';
+import {
+  loadLocalTriggerStore,
+  loadTriggerStore,
+  persistTriggerStore,
+  pollOrgTriggerEvents,
+} from './triggerStore.ts';
+import { bestEffort } from '../../util/safe.js';
 
 const limit = z => Math.min(1.8, Math.max(0.38, z));
 
@@ -66,6 +78,8 @@ export default function PlannerWorkflows({
   busy,
   onOpenStep,
   onRunPlaybook,
+  onOpenDrive,
+  driveLaunch,
   onBack,
   onRevealChat,
 }) {
@@ -82,6 +96,8 @@ export default function PlannerWorkflows({
   const activeOrg = resolveActiveOrg(app);
   const [saved, setSaved] = useState(() => loadLocalWorkflowStore(scope));
   const [syncStatus, setSyncStatus] = useState(activeOrg != null ? 'synced' : 'local');
+  const [triggerStore, setTriggerStore] = useState(() => loadLocalTriggerStore(scope));
+  const [triggerSync, setTriggerSync] = useState(activeOrg != null ? 'synced' : 'local');
   const [bpId, setBpId] = useState('weekly');
   const [selectedStage, setSelectedStage] = useState(null);
   const [selectedTrans, setSelectedTrans] = useState(null);
@@ -99,11 +115,16 @@ export default function PlannerWorkflows({
   const needFit = useRef(true);
   const savedRef = useRef(saved);
   savedRef.current = saved;
+  const triggerRef = useRef(triggerStore);
+  triggerRef.current = triggerStore;
+  const lastLaunchSeq = useRef(0);
 
   useEffect(() => {
     let alive = true;
     const local = loadLocalWorkflowStore(scope);
+    const localTrg = loadLocalTriggerStore(scope);
     setSaved(local);
+    setTriggerStore(localTrg);
     setActiveRunId(local.runs[0]?.id || '');
     setSelectedStage(null);
     setSelectedTrans(null);
@@ -114,6 +135,11 @@ export default function PlannerWorkflows({
       setSaved(state);
       setSyncStatus(sync);
       setActiveRunId(prev => prev || state.runs[0]?.id || '');
+    });
+    loadTriggerStore({ scope, org: activeOrg }).then(({ state, sync }) => {
+      if (!alive) return;
+      setTriggerStore(state);
+      setTriggerSync(sync);
     });
     return () => { alive = false; };
   }, [scope, activeOrg]);
@@ -126,6 +152,17 @@ export default function PlannerWorkflows({
     if (activeOrg != null) setSyncStatus('saving');
     persistWorkflowStore(next, { scope, org: activeOrg }).then(({ sync }) => {
       setSyncStatus(sync);
+    });
+  };
+
+  const commitTriggerStore = updater => {
+    const prev = triggerRef.current;
+    const next = typeof updater === 'function' ? updater(prev) : updater;
+    triggerRef.current = next;
+    setTriggerStore(next);
+    if (activeOrg != null) setTriggerSync('saving');
+    persistTriggerStore(next, { scope, org: activeOrg }).then(({ sync }) => {
+      setTriggerSync(sync);
     });
   };
 
@@ -351,6 +388,143 @@ export default function PlannerWorkflows({
     setRightTab('runs');
   };
 
+  const executeTriggeredRule = async (rule, mode = 'test', eventDetail = '') => {
+    if (running || busy || !rule) return;
+    const targetBp = rule.bpId === bp.id
+      ? bp
+      : applyBlueprintOverrides(rule.bpId, savedRef.current.overrides, { hideAi, hideRep, hideRes });
+    const existingForBp = savedRef.current.runs.filter(r => r.bpId === targetBp.id).length;
+    setRunning(true);
+    try {
+      const evalRes = rule.kind === 'watchdog'
+        ? evaluateWatchdogRule(rule, { project, cpm, kpis, health })
+        : null;
+      const finalRun = await runBlueprint({
+        bp: targetBp,
+        runNumber: existingForBp + 1,
+        ctx: buildExecCtx(),
+        hooks: { onUpdate: snap => upsertLiveRun(snap, false) },
+      });
+      upsertLiveRun(finalRun, true);
+      const nowIso = new Date().toISOString();
+      const lastStep = finalRun.timeline[finalRun.timeline.length - 1];
+      const entry = {
+        id: 'wd_' + Date.now().toString(36) + '_' + Math.random().toString(36).slice(2, 6),
+        triggerId: rule.id,
+        triggerLabel: rule.label || formatTriggerSummary(rule),
+        triggerKind: rule.kind,
+        bpId: targetBp.id,
+        bpLabel: targetBp.label,
+        runId: finalRun.id,
+        runStatus: runStatusLabel(finalRun.status),
+        mode,
+        breached: evalRes ? evalRes.triggered : true,
+        summary: evalRes
+          ? `Watchdog (${evalRes.detail}) -> ${finalRun.title} (${runStatusLabel(finalRun.status)})`
+          : `${formatTriggerSummary(rule)} -> ${finalRun.title} (${runStatusLabel(finalRun.status)})`,
+        detail: eventDetail || (lastStep ? `${lastStep.stageLabel}: ${lastStep.out}` : finalRun.currentStage),
+        at: nowIso,
+      };
+      commitTriggerStore(prev => ({
+        ...prev,
+        rules: prev.rules.map(r => (r.id === rule.id ? { ...r, lastFiredAt: nowIso, lastRunId: finalRun.id } : r)),
+        logs: [entry, ...prev.logs].slice(0, 30),
+      }));
+    } finally {
+      setRunning(false);
+    }
+  };
+
+  const handleAddTriggerRule = rule => {
+    commitTriggerStore(prev => ({ ...prev, rules: [rule, ...prev.rules] }));
+  };
+
+  const handleToggleTriggerRule = (ruleId, enabled) => {
+    commitTriggerStore(prev => ({
+      ...prev,
+      rules: prev.rules.map(r => (r.id === ruleId ? { ...r, enabled } : r)),
+    }));
+  };
+
+  const handleDeleteTriggerRule = ruleId => {
+    commitTriggerStore(prev => ({
+      ...prev,
+      rules: prev.rules.filter(r => r.id !== ruleId),
+    }));
+  };
+
+  const handlePollOrgTriggers = async () => {
+    if (activeOrg == null) return;
+    const lastRuns = {};
+    for (const r of triggerRef.current.rules) {
+      if (r.lastFiredAt) {
+        const ms = Date.parse(r.lastFiredAt);
+        if (Number.isFinite(ms)) lastRuns['bp-trigger:' + r.id] = ms;
+      }
+    }
+    const polled = await pollOrgTriggerEvents({
+      org: activeOrg,
+      rules: triggerRef.current.rules,
+      lastRuns,
+    });
+    if (!polled.ok || !polled.matchedRules.length) return;
+    for (const rule of polled.matchedRules) {
+      await executeTriggeredRule(rule, rule.kind === 'cadence' ? 'cadence' : 'event', `Org event trigger (${polled.events.length} event(s))`);
+    }
+  };
+
+  useEffect(() => {
+    if (!driveLaunch || !driveLaunch.seq || driveLaunch.seq === lastLaunchSeq.current) return;
+    lastLaunchSeq.current = driveLaunch.seq;
+    if (driveLaunch.bpId && WORKFLOW_BLUEPRINTS.some(b => b.id === driveLaunch.bpId)) {
+      setBpId(driveLaunch.bpId);
+      setSelectedStage(null);
+      setSelectedTrans(null);
+      setRightTab('runs');
+      needFit.current = true;
+      const targetBp = applyBlueprintOverrides(driveLaunch.bpId, savedRef.current.overrides, { hideAi, hideRep, hideRes });
+      if (driveLaunch.runNow && !running && !busy) {
+        setRunning(true);
+        runBlueprint({
+          bp: targetBp,
+          runNumber: savedRef.current.runs.filter(r => r.bpId === targetBp.id).length + 1,
+          ctx: buildExecCtx(),
+          hooks: { onUpdate: snap => upsertLiveRun(snap, false) },
+        })
+          .then(finalRun => {
+            upsertLiveRun(finalRun, true);
+          })
+          .catch(bestEffort('drive blueprint launch'))
+          .finally(() => setRunning(false));
+      }
+    }
+  }, [driveLaunch]);
+
+  useEffect(() => {
+    const onSchedEvent = ev => {
+      const detail = ev && ev.detail ? ev.detail : null;
+      if (!detail || !detail.kind) return;
+      const rules = triggerRef.current.rules.filter(r => r.enabled && r.bpId === bp.id);
+      const matched = rules.find(r => {
+        if (detail.kind === 'import' && r.kind === 'import') {
+          const fmt = String(detail.format || '').toLowerCase();
+          return !fmt || !r.formats || r.formats.includes(fmt);
+        }
+        return detail.kind === 'schedule-update' && r.kind === 'schedule-update';
+      });
+      if (matched) {
+        executeTriggeredRule(matched, 'event', detail.label || detail.kind).catch(bestEffort('schedule event trigger'));
+      }
+    };
+    window.addEventListener('solv:schedule-event', onSchedEvent);
+    return () => window.removeEventListener('solv:schedule-event', onSchedEvent);
+  }, [bp.id]);
+
+  const bpTriggerCount = useMemo(
+    () => triggerStore.rules.filter(r => r.bpId === bp.id && r.enabled).length,
+    [triggerStore.rules, bp.id],
+  );
+
   const selStageObj = selectedStage ? stageMap[selectedStage] : null;
   const topStages = bp.stages.filter(s => !s.parent);
 
@@ -382,6 +556,15 @@ export default function PlannerWorkflows({
           ))}
         </select>
         <span className="pd-space" />
+        {onOpenDrive && (
+          <button
+            type="button"
+            data-testid="wf-open-drive"
+            onClick={onOpenDrive}
+          >
+            {W.driveBtn}
+          </button>
+        )}
         <button
           type="button"
           className={editMode ? 'pw-btn-on' : ''}
@@ -584,12 +767,18 @@ export default function PlannerWorkflows({
                 <button type="button" className={rightTab === 'runs' ? 'is-on' : ''} data-testid="wf-tab-runs" onClick={() => setRightTab('runs')}>
                   {W.tabRuns} <span className={'pw-cnt ' + (pendingRuns.length ? 'is-warn' : '')}>{stageRunCount(selStageObj.id)}</span>
                 </button>
+                <button type="button" className={rightTab === 'triggers' ? 'is-on' : ''} data-testid="wf-tab-triggers" onClick={() => setRightTab('triggers')}>
+                  {W.tabTriggers} <span className="pw-cnt">{bpTriggerCount}</span>
+                </button>
               </>
             ) : (
               <>
                 <button type="button" className={rightTab === 'overview' ? 'is-on' : ''} data-testid="wf-tab-overview" onClick={() => setRightTab('overview')}>{W.tabOverview}</button>
                 <button type="button" className={rightTab === 'runs' ? 'is-on' : ''} data-testid="wf-tab-runs" onClick={() => setRightTab('runs')}>
                   {W.tabRuns} <span className={'pw-cnt ' + (pendingRuns.length ? 'is-warn' : '')}>{bpRuns.length}</span>
+                </button>
+                <button type="button" className={rightTab === 'triggers' ? 'is-on' : ''} data-testid="wf-tab-triggers" onClick={() => setRightTab('triggers')}>
+                  {W.tabTriggers} <span className="pw-cnt">{bpTriggerCount}</span>
                 </button>
               </>
             )}
@@ -725,6 +914,33 @@ export default function PlannerWorkflows({
                   )}
                 </div>
               </div>
+            )}
+
+            {rightTab === 'triggers' && (
+              <WorkflowTriggerPanel
+                bpId={bp.id}
+                bpLabel={bp.label}
+                org={activeOrg}
+                syncStatus={triggerSync}
+                rules={triggerStore.rules}
+                logs={triggerStore.logs}
+                project={project}
+                cpm={cpm}
+                kpis={kpis}
+                health={health}
+                running={running || busy}
+                onAddRule={handleAddTriggerRule}
+                onToggleRule={handleToggleTriggerRule}
+                onDeleteRule={handleDeleteTriggerRule}
+                onTestTrigger={rule => executeTriggeredRule(rule, 'test')}
+                onPollOrgTriggers={activeOrg != null ? handlePollOrgTriggers : undefined}
+                onOpenRun={runId => {
+                  setActiveRunId(runId);
+                  setSelectedStage(null);
+                  setRightTab('runs');
+                }}
+                onOpenInbox={() => onOpenStep && onOpenStep('inbox')}
+              />
             )}
 
             {rightTab === 'runs' && (

@@ -2,6 +2,8 @@ import { OPEN } from '../../alerts/store.js';
 import { current, nextStep } from '../../analysis/review/workflow.js';
 import { targetOf } from '../../workspace/logic/collab.js';
 
+import type { WatchdogLogEntry } from './triggerTypes.ts';
+
 export interface PresenceMember {
   userId: string | number;
   name: string;
@@ -65,6 +67,7 @@ export type InboxItemKind =
   | 'Review'
   | 'Skedy'
   | 'Schedule check'
+  | 'Watchdog'
   | 'Comment'
   | 'Activity';
 
@@ -335,9 +338,10 @@ export interface BuildInboxInput {
   health: Array<Record<string, any>> | null | undefined;
   msgs: Array<Record<string, any>> | null | undefined;
   feed?: FeedItem[] | null;
+  watchdogs?: WatchdogLogEntry[] | null;
 }
 
-export function buildInboxItems({ project, health, msgs, feed = [] }: BuildInboxInput): InboxItem[] {
+export function buildInboxItems({ project, health, msgs, feed = [], watchdogs = [] }: BuildInboxInput): InboxItem[] {
   const rows: InboxItem[] = [];
   const seenIds = new Set<string>();
   const push = (item: InboxItem) => {
@@ -412,6 +416,19 @@ export function buildInboxItems({ project, health, msgs, feed = [] }: BuildInbox
     }
   }
 
+  for (const w of Array.isArray(watchdogs) ? watchdogs : []) {
+    if (!w || !w.id) continue;
+    push({
+      id: 'watchdog:' + w.id,
+      kind: 'Watchdog',
+      title: `${w.bpLabel || w.bpId} · ${w.triggerLabel || w.triggerKind}`,
+      detail: [w.summary, w.detail].filter(Boolean).join(' — '),
+      to: 'workflows',
+      at: w.at,
+      source: 'local',
+    });
+  }
+
   for (const h of Array.isArray(health) ? health : []) {
     if (h && (h.status === 'fail' || h.status === 'warn')) {
       push({
@@ -461,7 +478,9 @@ export function inboxStats(items: InboxItem[], acks: Record<string, InboxAckReco
   const reviewed = items.filter((item) => !!acks[item.id]);
   const mentions = open.filter((item) => !!item.mentionsYou);
   const approvals = open.filter((item) => !!item.approvable);
-  const alertsAndChecks = open.filter((item) => item.kind === 'Issue' || item.kind === 'Schedule check');
+  const alertsAndChecks = open.filter(
+    (item) => item.kind === 'Issue' || item.kind === 'Schedule check' || item.kind === 'Watchdog'
+  );
   return {
     total: items.length,
     openCount: open.length,

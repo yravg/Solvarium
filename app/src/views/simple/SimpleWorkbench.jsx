@@ -175,6 +175,7 @@ export default function SimpleWorkbench({ app, v, pv }) {
     if (typeof app.wsCommit === 'function') {
       const r = app.wsCommit(edited, label);
       bump();
+      try { window.dispatchEvent(new CustomEvent('solv:schedule-event', { detail: { kind: 'schedule-update', label } })); } catch (e) { bestEffort('schedule update trigger event')(e); }
       return r;
     }
     if (typeof app.snapUndo === 'function') app.snapUndo(label);
@@ -183,6 +184,7 @@ export default function SimpleWorkbench({ app, v, pv }) {
     app.leveled = null;
     app.forceUpdate();
     bump();
+    try { window.dispatchEvent(new CustomEvent('solv:schedule-event', { detail: { kind: 'schedule-update', label } })); } catch (e) { bestEffort('schedule update trigger event')(e); }
     return app.baseline;
   }, [app, bump]);
 
@@ -211,6 +213,8 @@ export default function SimpleWorkbench({ app, v, pv }) {
       app.simpleSet(true);
       showToast(file.name);
       bump();
+      const ext = String(file.name || '').split('.').pop()?.toLowerCase() || '';
+      try { window.dispatchEvent(new CustomEvent('solv:schedule-event', { detail: { kind: 'import', format: ext, label: file.name } })); } catch (e) { bestEffort('import trigger event')(e); }
     }
   }, [app, showToast, bump]);
 
@@ -718,7 +722,7 @@ export default function SimpleWorkbench({ app, v, pv }) {
 
       <PlannerDesk key={chatKey} api={desk} app={app} scope={chatKey} active={showHome?'home':activeId} openKind={openKind} picker={showNewTab}
         hideAi={hideAi} hideRep={hideRep} hideRes={hideRes} health={health} msgs={chatMsgs} busy={chatBusy || v.agBusy}
-        chatCollapsed={chatCollapsed} setChatCollapsed={setChatCollapsed} play={handleRunPlaybook}
+        chatCollapsed={chatCollapsed} setChatCollapsed={setChatCollapsed} play={handleRunPlaybook} onRunDrivePrompt={handleSendQuestion}
         collab={collab} onApplyProposal={handleApplyProposal} />
       {v.sprjLogin && <SimpleImportLogin v={v} />}
       {toast ? <div className="smw-banner" data-testid="smw-toast">{toast}</div> : null}

@@ -23,6 +23,8 @@ export const WF_TEXT = {
   tabOverview: 'Overview',
   tabConfig: 'Config',
   tabRuns: 'Runs',
+  tabTriggers: 'Triggers',
+  driveBtn: 'Drive',
   stagesHeading: 'Stages',
   transitionsHeading: 'Transitions',
   reworkBadge: 'Rework',
