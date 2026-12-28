@@ -9,7 +9,7 @@ const PlannerWorkflows = React.lazy(()=>import('./PlannerWorkflows.jsx'));
 function Icon({name}) {
   return <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinejoin="round" strokeLinecap="round" aria-hidden="true"><path d={paths[name]}/></svg>;
 }
-export default function PlannerDesk({api,app,scope,active,openKind,picker,hideAi,hideRep,hideRes,health,kpis,msgs,busy,chatCollapsed,setChatCollapsed,play,cadence}) {
+export default function PlannerDesk({api,app,scope,active,openKind,picker,hideAi,hideRep,hideRes,health,msgs,busy,chatCollapsed,setChatCollapsed,play}) {
   const [intent,route]=useState(null);
   const mount=useRef(null), [host,setHost]=useState(null), [panel,show]=useState(''), [request,ask]=useState(null);
   const [seen,mark]=useState([]), [reviewed,filter]=useState(false);
@@ -57,7 +57,7 @@ export default function PlannerDesk({api,app,scope,active,openKind,picker,hideAi
       {panel && <div className="pd-content" data-testid={'desk-view-'+panel}>
         {comparing && request?.project===project && <React.Suspense fallback={<p>{T.compare}</p>}><Comparison app={app} request={request} scope={scope} canvas={panel==='canvas'} toggle={()=>open('compare')} close={()=>show('')} ask={q=>open(panel,q)}/></React.Suspense>}
         {panel==='coord' && <React.Suspense fallback={<p>{T.coord}</p>}><Coordination app={app} intent={intent} close={()=>show('')}/></React.Suspense>}
-        {panel==='workflows' && <React.Suspense fallback={<p>{T.workflows}</p>}><PlannerWorkflows scope={scope} project={project} kpis={kpis} health={health} hideAi={hideAi} hideRep={hideRep} hideRes={hideRes} busy={busy} onOpenStep={open} onRunPlaybook={play} onRunCadence={cadence} onBack={()=>show('')} onRevealChat={()=>setChatCollapsed(false)}/></React.Suspense>}
+        {panel==='workflows' && <React.Suspense fallback={<p>{T.workflows}</p>}><PlannerWorkflows app={app} scope={scope} project={project} health={health} hideAi={hideAi} hideRep={hideRep} hideRes={hideRes} busy={busy} onOpenStep={open} onRunPlaybook={play} onBack={()=>show('')} onRevealChat={()=>setChatCollapsed(false)}/></React.Suspense>}
         {!comparing && panel!=='coord' && panel!=='workflows' && <section className="pd-page">
           <header><h2>{T[panel]}</h2><button className="smw-btn" onClick={()=>show('')}>{T.back}</button></header>
           <p>{project?.name}</p>

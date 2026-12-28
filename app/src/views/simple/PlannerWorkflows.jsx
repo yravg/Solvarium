@@ -1,4 +1,7 @@
 import React, { useState, useRef, useLayoutEffect, useEffect, useMemo } from 'react';
+import * as E from '../../engine/engine.js';
+import { computeSimpleKpis } from '../../analysis/reports/simpleBrief.js';
+import { runSimplePlaybook, runCadencePlaybook } from '../../agent/simplePlaybooks.js';
 import {
   WF_TEXT as W,
   WORKFLOW_BLUEPRINTS,
@@ -21,9 +24,9 @@ function loadLayout(key) {
 }
 
 export default function PlannerWorkflows({
+  app,
   scope,
   project,
-  kpis,
   health,
   hideAi,
   hideRep,
@@ -31,10 +34,17 @@ export default function PlannerWorkflows({
   busy,
   onOpenStep,
   onRunPlaybook,
-  onRunCadence,
   onBack,
   onRevealChat,
 }) {
+  const startISO = app?.state?.startDate || '2026-06-15';
+  const cpm = useMemo(() => {
+    if (!project || !(project.activities || []).length) return { ok: false, S: {}, F: {}, TF: {}, makespan: 0, overloads: [] };
+    if (app?.leveled && app.leveled.ok) return app.leveled;
+    if (app?.baseline && app.baseline.ok && app.baseline.S && app.baseline.TF) return app.baseline;
+    return app?.schedule ? app.schedule().cpm(project) : { ok: false, S: {}, F: {}, TF: {}, makespan: 0, overloads: [] };
+  }, [app, project, app?.baseline, app?.leveled]);
+  const kpis = useMemo(() => computeSimpleKpis(project, cpm, health, startISO), [project, cpm, health, startISO]);
   const [bpId, setBpId] = useState('weekly');
   const [viewMode, setViewMode] = useState(() => (typeof window !== 'undefined' && window.matchMedia('(max-width:720px)').matches ? 'list' : 'canvas'));
   const [selectedId, setSelectedId] = useState('coord');
@@ -184,12 +194,14 @@ export default function PlannerWorkflows({
     setActiveRunId(step.id);
     try {
       let out = null;
-      if (step.chatPlaybook && onRunPlaybook) {
-        if (openChat && onRevealChat) onRevealChat();
-        out = await onRunPlaybook(step.id);
-      } else if (step.cadence && onRunCadence) {
-        if (openChat && onRevealChat) onRevealChat();
-        out = await onRunCadence(step.id);
+      if (step.chatPlaybook) {
+        if (openChat) {
+          if (onRevealChat) onRevealChat();
+          if (onRunPlaybook) await onRunPlaybook(step.id);
+        }
+        out = await runSimplePlaybook(step.id, { project, cpm, schedule: app.schedule(), order: app.order, startISO });
+      } else if (step.cadence) {
+        out = await runCadencePlaybook(step.id, { E, project, startISO });
       } else {
         out = buildLocalStepCheck(step.id, { project, kpis, health });
       }
