@@ -9,8 +9,10 @@ import React, { useEffect, useState } from 'react';
 import ScenarioCanvas from './ScenarioCanvas.jsx';
 import { assess, compareSteps } from '../../projects/demoRisk.js';
 import { projectRevisions } from '../../analysis/forensics/revisions.js';
-import { forkProposalToF80Scenario } from './simpleProposalOps.js';
+import { createScenarioEntry, hydrateScenarios } from './scenarioStore.ts';
+import ScenarioWorkbench from './ScenarioWorkbench.tsx';
 import { RunTrace, MilestoneReview } from './RunReview.jsx';
+import { tr } from '../../i18n/index.js';
 import './demo-scenarios.css';
 
 const pct = r => r.probability == null ? (r.done===r.total?'Closed':'Not simulated') : (r.probability*100).toFixed(1)+'%';
@@ -29,8 +31,13 @@ function NativeTrends({trends}) {
 export default function DemoScenarios({app,request,close,ask,canvas,scope,toggle}) {
   const [state,set] = useState(null), [saved,save] = useState({});
   const [steps,log] = useState([]);
+  const [showSaved,setShowSaved] = useState(false);
+  const [compareIds,setCompareIds] = useState([]);
+  const [savedRev,setSavedRev] = useState(0);
   const {q,project} = request;
   const start = app.state.startDate || project.startDate;
+  const savedList = hydrateScenarios(app);
+  void savedRev;
   useEffect(()=>{
     let alive=true;
     set(null); save({}); log([]);
@@ -66,17 +73,19 @@ export default function DemoScenarios({app,request,close,ask,canvas,scope,toggle
   const fork = r => {
     const key=r.taskId||r.title;
     if (project!==app.project || saved[key]) return;
-    const entry=forkProposalToF80Scenario(app,{title:(r.taskLabel||r.title)+' · '+r.driver,summary:r.taskBody||q,forkSpec:{project:r.project}},{startISO:start});
-    save(prev=>({...prev,[key]:app.loadScenarios().some(x=>x.id===entry?.id)?'Saved to F80':'Session only'}));
+    const entry=createScenarioEntry(app,{name:(r.taskLabel||r.title)+' · '+r.driver,note:r.taskBody||q,prompt:q,project:r.project,source:canvas?'canvas':'demo_scenarios',creator:'agent',startISO:start});
+    setSavedRev(x=>x+1);
+    save(prev=>({...prev,[key]:entry && hydrateScenarios(app).some(x=>x.id===entry.id)?'Saved to F80':'Session only'}));
   };
   const report = () => {
     const data={...state,method,prompt:q,start,cards:state.cards.map(({project:ignored,...r})=>r)};
     const link=document.createElement('a'); link.href=URL.createObjectURL(new Blob([JSON.stringify(data,null,2)],{type:'application/json'})); link.download='Skedy-comparison.json'; link.click(); setTimeout(()=>URL.revokeObjectURL(link.href),1000);
   };
   const print = (testId,pair) => <><Delivery test={testId+'-present'} make={()=>boardSpec(state.name,start,pair || state.cards)}/><ScenarioPrintPreview result={()=>({...state,app,start,method,theme:app.state.gantt?.ganttTheme||getPanels().get('header').ganttTheme,skin:app.state.gantt?.p6Skin||getPanels().get('header').p6Skin,linked:!!pair,cards:pair?pair.map(r=>({...assess(r.project,start,r.target),...r})):state.cards})} testId={testId}/></>;
-  if (canvas && first) return <ScenarioCanvas startDate={start} print={print} scope={scope} result={state} fork={fork} saved={saved} toggle={toggle} ask={ask} prompt={q}/>;
+  if (canvas && first) return <ScenarioCanvas app={app} startDate={start} print={print} scope={scope} result={state} fork={fork} saved={saved} toggle={toggle} ask={ask} prompt={q}/>;
   return <section className="sk-board" aria-label={L.board} data-testid="scenario-board">
-    <header><b>{L.heading}</b><WhatIfButton app={app}/><button className="smw-btn" onClick={close}>{L.back}</button></header>
+    <header><b>{L.heading}</b><button type="button" className="smw-btn" data-testid="demo-saved-scenarios-btn" onClick={()=>setShowSaved(v=>!v)}>{tr('ws.f219.tab_scenarios',{n:savedList.length})}</button><WhatIfButton app={app}/><button className="smw-btn" onClick={close}>{L.back}</button></header>
+    {showSaved ? <ScenarioWorkbench app={app} project={project} startISO={start} selectedForCompare={compareIds} onToggleCompare={id=>setCompareIds(p=>p.includes(id)?p.filter(x=>x!==id):p.length<4?[...p,id]:p)} onOpenMatrix={()=>{setShowSaved(false);close();if(app.simpleOpen)app.simpleOpen('whatif','user');}} onToast={m=>{if(app.toast)app.toast(m);}} onChanged={()=>setSavedRev(x=>x+1)}/> : null}
     <RunTrace steps={steps} complete={!!first} failed={!!state?.error}/>
     {!first ? <p>{state?.error || L.check}</p> : <>
       <h2>{state.name}</h2><p>{state.version ? state.version+' · ' : ''}{first.done}/{first.total}{L.complete}{cost(first)}{L.target}{first.target}{L.baseline}</p>

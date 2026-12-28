@@ -1,10 +1,11 @@
-import React, { lazy, Suspense, useMemo, useState } from 'react';
+import React, { lazy, Suspense, useEffect, useMemo, useState } from 'react';
 import { daysBetween } from '../../io/xlsxGantt.js';
 import { SLV_MIME } from '../../io/slvFormat.js';
 import { XLSX_MIME } from '../../analysis/quality/xlsx.js';
 import { downloadFile } from '../../util/download.js';
 import { describeEdit, forecast, reviewBook, scenarioBytes } from '../../workspace/logic/whatIfFile.js';
-import { forkProposalToF80Scenario } from '../simple/simpleProposalOps.js';
+import { createScenarioEntry, loadWhatIfLabState, saveWhatIfLabState } from '../simple/scenarioStore.ts';
+import { bestEffort } from '../../util/safe.js';
 import { labels, pretty, signed } from './labels.js';
 import { ActivityGrid, Cases, CheckList, Idle } from './Review.jsx';
 import Inspector from './Inspector.jsx';
@@ -18,15 +19,35 @@ const LiveAgents=lazy(()=>import('./LiveAgents.jsx'));
 
 export default function Study({src,book,view,see,live,mark,name,restored}) {
   const L=labels(), base=src.base;
+  const persisted=useMemo(()=>{
+    if(restored) return null;
+    const raw=loadWhatIfLabState(live?.app,name);
+    const hydratedCases=(raw.cases || []).map(c=>{
+      try { return {name:c.name,edits:c.edits || [],run:forecast(src,c.edits || []),spare:c.spare || {},reviewed:!!c.reviewed}; }
+      catch(e) { bestEffort('hydrate persisted whatif case')(e); return null; }
+    }).filter(Boolean);
+    let activeRun=base, activeEdits=[];
+    if(raw.edits && raw.edits.length){
+      try { activeRun=forecast(src,raw.edits); activeEdits=raw.edits; }
+      catch(e) { bestEffort('hydrate persisted whatif edits')(e); }
+    }
+    return {cases:hydratedCases,edits:activeEdits,run:activeRun,target:raw.target || '',deadline:raw.deadline || '',spare:raw.spare || {}};
+  },[restored,live?.app,name,src,base]);
   const saved=restored?.cases?.[0], D=deliveryLabels();
-  const [model,set]=useState({edits:saved?.edits || [],run:saved?.run || base,future:[]});
+  const [model,set]=useState(()=>({edits:saved?.edits || persisted?.edits || [],run:saved?.run || persisted?.run || base,future:[]}));
   const [selected,pick]=useState((base.rows.find(r=>r.a.dur && !r.locked) || base.rows[0]).id);
-  const [target,watch]=useState(restored?.target || ''), [deadline,limit]=useState(restored?.deadline || ''), [resource,filter]=useState('');
-  const [cases,keep]=useState(restored?.cases || []), [label,rename]=useState(saved?.name || ''), [ack,confirm]=useState(false);
+  const [target,watch]=useState(restored?.target || persisted?.target || ''), [deadline,limit]=useState(restored?.deadline || persisted?.deadline || ''), [resource,filter]=useState('');
+  const [cases,keep]=useState(restored?.cases || persisted?.cases || []), [label,rename]=useState(saved?.name || ''), [ack,confirm]=useState(false);
   const [error,fail]=useState(''), [note,report]=useState('');
   const {edits,run,future}=model;
   const canPlace=!!book && src.layout==='gantt';
-  const [spare,mapRow]=useState(saved?.spare || {});
+  const [spare,mapRow]=useState(saved?.spare || persisted?.spare || {});
+  useEffect(()=>{
+    saveWhatIfLabState(live?.app,name,{
+      cases:cases.map(c=>({name:c.name,edits:c.edits,spare:c.spare || {},reviewed:!!c.reviewed})),
+      edits,target,deadline,spare,
+    });
+  },[live?.app,name,cases,edits,target,deadline,spare]);
   const copy=useMemo(()=>{
     if(!canPlace) return null;
     try {return templateCopy(book.bytes,src,run,spare);}catch(e){return {error:e.message};}
@@ -53,7 +74,11 @@ export default function Study({src,book,view,see,live,mark,name,restored}) {
   const pin=()=>attempt(()=>{
     if (cases.length>=12) throw new Error(L.maxCases);
     if(cases.some(c=>c.name.toLowerCase()===nameOf.toLowerCase())) throw new Error(L.duplicate);
-    keep([...cases,{name:nameOf,edits,run,spare,reviewed:ready}]);rename('');markDirty();report(`${L.archived}: ${nameOf}`);
+    keep([...cases,{name:nameOf,edits,run,spare,reviewed:ready}]);rename('');markDirty();
+    if(live?.app){
+      createScenarioEntry(live.app,{name:nameOf,project:run.project,note:edits.map(describeEdit).join('; '),source:'whatif_lab',pinned:true,startISO:live.day0});
+    }
+    report(`${L.archived}: ${nameOf}`);
   });
   const keepTrials = trials => attempt(()=>{
     if (cases.length+trials.length>12) throw new Error(L.maxCases);
@@ -85,7 +110,7 @@ export default function Study({src,book,view,see,live,mark,name,restored}) {
   const fork=()=>attempt(()=>{
     const {app,project,day0}=live;
     if(app.project!==project || JSON.stringify(app.project.activities)!==JSON.stringify(base.project.activities) || JSON.stringify(app.project.resources)!==JSON.stringify(base.project.resources) || (app.state.startDate || project.startDate)!==day0) throw new Error(L.stale);
-    const entry=forkProposalToF80Scenario(app,{title:nameOf,summary:edits.map(describeEdit).join('; '),forkSpec:{project:run.project}},{startISO:day0});
+    const entry=createScenarioEntry(app,{name:nameOf,note:edits.map(describeEdit).join('; '),project:run.project,source:'whatif_lab',startISO:day0});
     if(!entry) throw new Error(L.stale);
     report(app.loadScenarios().some(c=>c.id===entry.id)?L.saved:L.session);
   });
