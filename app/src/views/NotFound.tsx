@@ -1,8 +1,18 @@
-import React from 'react';
+import type { ReactElement } from 'react';
 import { tr } from '../i18n/index.js';
 
-// AUD2-A3 (decision #10): a link or hash naming no screen lands here, one page listing the screens, never the Gantt with a banner.
-export default function NotFound({ name, tabs }) {
+export interface NotFoundTab {
+  key: string;
+  label: string;
+  onClick: () => void;
+}
+
+export interface NotFoundProps {
+  name?: string | null;
+  tabs: NotFoundTab[];
+}
+
+export default function NotFound({ name, tabs }: NotFoundProps): ReactElement {
   return (
     <div role="main" data-testid="screen-404" style={{ maxWidth: 640, margin: '48px auto', padding: '0 16px' }}>
       <h2 style={{ fontSize: 18, margin: '0 0 8px' }}>{tr('ws.rvux.nf_title', { tab: name || '' })}</h2>

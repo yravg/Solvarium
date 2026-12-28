@@ -2,7 +2,7 @@
 // pack table and Xendit method rule, low balance, mode switch rules (CHS-062), gate-card mapping for every contract code,
 // the onboarding state machine and its per-user storage, the five setup items and three milestones. Pure, no browser.
 // Usage: node scripts/test-chat-billing.mjs
-import * as L from '../src/views/chat/billing/logic.js';
+import * as L from '../src/views/chat/billing/logic.ts';
 import { STEPS, SETUP, MILESTONES, readOnboarding, tickOnboarding, tickChecklist, setupProgress, saveOnboardingFlow, onboardingFlowDue, hideSetup, ackAllSet, skipOnboarding } from '../src/onboarding/checklist.js';
 import { PLANS, priceFor } from '../src/billing/plans.js';
 import strings from '../src/i18n/ws/chatbill.json' with { type: 'json' };

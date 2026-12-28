@@ -1,6 +1,13 @@
 // Solvarium mark (docs/brand/solvarium-brand.html): three staggered Gantt bars, a link, one result node.
 // Display only: the app id, storage keys and file names keep their old names (docs/brand/README-rebrand.md).
-export function BrandMark({ size = 28, id = 'sv-g' }) {
+import type { KeyboardEvent, MouseEvent, ReactElement } from 'react';
+
+export interface BrandMarkProps {
+  size?: number;
+  id?: string;
+}
+
+export function BrandMark({ size = 28, id = 'sv-g' }: BrandMarkProps): ReactElement {
   return (
     <svg className="brand-mark" width={size} height={size} viewBox="0 0 64 64" role="img" aria-label="Solvarium" data-testid="brand-mark">
       <defs><linearGradient id={id} x1="0" y1="0" x2="1" y2="1"><stop offset="0" stopColor="#0ea5a4" /><stop offset="1" stopColor="#171717" /></linearGradient></defs>
@@ -14,11 +21,19 @@ export function BrandMark({ size = 28, id = 'sv-g' }) {
   );
 }
 
-// Header lockup: mark + wordmark; the tagline shows as a tooltip so the 56 px header row keeps its height.
-// With onOpen the whole lockup is a button that opens the given window (the header wires it to the Project tree).
-export function BrandLogo({ id, onOpen }) {
+export interface BrandLogoProps {
+  id?: string;
+  onOpen?: (e: MouseEvent<HTMLDivElement> | KeyboardEvent<HTMLDivElement>) => void;
+}
+
+export function BrandLogo({ id, onOpen }: BrandLogoProps): ReactElement {
   const act = typeof onOpen === 'function';
-  const key = (e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); onOpen(e); } };
+  const key = (e: KeyboardEvent<HTMLDivElement>): void => {
+    if (e.key === 'Enter' || e.key === ' ') {
+      e.preventDefault();
+      if (onOpen) onOpen(e);
+    }
+  };
   return (
     <div className={'logo' + (act ? ' act' : '')} data-testid="brand-logo" title="Solvarium · Scheduling & Planning Intelligence"
       onClick={act ? onOpen : undefined} onKeyDown={act ? key : undefined} role={act ? 'button' : undefined} tabIndex={act ? 0 : undefined}>

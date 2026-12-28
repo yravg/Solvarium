@@ -1,29 +1,36 @@
 // Credits wallet sheet and its states (CH04): wallet, organisation, top-up (pending / paid / failed), usage and plans.
 // Numbers come only from the server (chat/api.js); offline or signed out the sheet says so and shows none.
 // Credits appear only after GET topup reports paid (polling); the browser return of the payment page is never trusted (CHS-057).
-import React from 'react';
+import { Fragment, useCallback, useEffect, useState } from 'react';
+import type { ReactElement } from 'react';
 import { getWallet, postTopup, getTopup, getUsage, getUsageRuns, usageCsvUrl } from '../../../chat/api.js';
 import { getLocale } from '../../../i18n/index.js';
-import { tr, useLocale, Sheet, useMe, refreshMe, useSignIn } from './base.jsx';
-import { PACKS, packOf, METHODS, methodsFor, fixMethod, formatRp, formatPackCredits, formatCredits, walletOf, split, PLAN_ORDER, PLAN_LINES, planPrice } from './logic.js';
+import { tr, useLocale, Sheet, useMe, refreshMe, useSignIn } from './base.tsx';
+import { PACKS, packOf, METHODS, methodsFor, fixMethod, formatRp, formatPackCredits, formatCredits, walletOf, split, PLAN_ORDER, PLAN_LINES, planPrice } from './logic.ts';
+import type { BillingMe, PaymentMethod, PlanTier, WalletScope } from './logic.ts';
 import { bestEffort } from '../../../util/safe.js';
 
 const POLL_MS = 2000;
-const pad = (n) => String(n).padStart(2, '0');
-function when(iso, now = Date.now()) {
+const pad = (n: number): string => String(n).padStart(2, '0');
+function when(iso: string, now = Date.now()): string {
   const d = new Date(iso);
-  if (isNaN(d)) return '';
+  if (isNaN(d.getTime())) return '';
   const t = pad(d.getHours()) + ':' + pad(d.getMinutes());
-  const day0 = new Date(now); day0.setHours(0, 0, 0, 0);
+  const day0 = new Date(now);
+  day0.setHours(0, 0, 0, 0);
   if (d >= day0) return tr('ws.cbill.today_at', { t });
-  if (d >= day0 - 86400000) return tr('ws.cbill.yesterday_at', { t });
+  if (d.getTime() >= day0.getTime() - 86400000) return tr('ws.cbill.yesterday_at', { t });
   return d.toLocaleDateString(getLocale() === 'id' ? 'id-ID' : 'en-GB', { weekday: 'short', day: 'numeric', month: 'short' }) + ', ' + t;
 }
-const signed = (n) => (n > 0 ? '+' + formatCredits(n) : formatCredits(n));
-const tok = (n) => (n >= 1000 ? (n / 1000).toFixed(1).replace(/\.0$/, '') + 'k' : String(n || 0));
-const days = (iso) => { if (!iso) return null; const ms = new Date(iso) - Date.now(); return isNaN(ms) ? null : Math.max(0, Math.ceil(ms / 86400000)); };
+const signed = (n: number): string => (n > 0 ? '+' + formatCredits(n) : formatCredits(n));
+const tok = (n?: number): string => (n && n >= 1000 ? (n / 1000).toFixed(1).replace(/\.0$/, '') + 'k' : String(n || 0));
+const days = (iso?: string | null): number | null => {
+  if (!iso) return null;
+  const ms = new Date(iso).getTime() - Date.now();
+  return isNaN(ms) ? null : Math.max(0, Math.ceil(ms / 86400000));
+};
 
-function Offline({ onSignIn: given }) {
+function Offline({ onSignIn: given }: { onSignIn?: () => void }): ReactElement {
   const own = useSignIn();
   const onSignIn = given || own;
   return (
@@ -34,17 +41,29 @@ function Offline({ onSignIn: given }) {
     </div>
   );
 }
-const Loading = () => <p className="c-small" aria-busy="true">{tr('ws.cbill.loading')}</p>;
+const Loading = (): ReactElement => <p className="c-small" aria-busy="true">{tr('ws.cbill.loading')}</p>;
 
-// ---------------------------------------------------------------- wallet
-function WalletBody({ me, scope, setScope, onPlans }) {
-  const [rows, setRows] = React.useState(null);
-  const [fail, setFail] = React.useState(false);
-  const [n, setN] = React.useState(0);
-  React.useEffect(() => {
+interface LedgerRow {
+  note?: string;
+  kind?: string;
+  model?: string;
+  at: string;
+  credits: number;
+}
+
+function WalletBody({ me, scope, setScope, onPlans }: { me: BillingMe; scope: WalletScope; setScope: (s: WalletScope) => void; onPlans: () => void }): ReactElement {
+  const [rows, setRows] = useState<LedgerRow[] | null>(null);
+  const [fail, setFail] = useState(false);
+  const [n, setN] = useState(0);
+  useEffect(() => {
     let live = true;
-    setRows(null); setFail(false);
-    getWallet(scope).then(r => { if (!live) return; if (r.ok && r.data) setRows(Array.isArray(r.data.rows) ? r.data.rows.slice(0, 10) : []); else setFail(true); });
+    setRows(null);
+    setFail(false);
+    getWallet(scope).then((r: { ok?: boolean; data?: { rows?: LedgerRow[] } }) => {
+      if (!live) return;
+      if (r.ok && r.data) setRows(Array.isArray(r.data.rows) ? r.data.rows.slice(0, 10) : []);
+      else setFail(true);
+    });
     return () => { live = false; };
   }, [scope, n]);
   const org = scope === 'org';
@@ -52,7 +71,7 @@ function WalletBody({ me, scope, setScope, onPlans }) {
   const sp = split(w);
   const left = days(w.starterExpiresAt);
   return <>
-    {me.balance.org ? (
+    {me.balance && me.balance.org ? (
       <div className="c-seg" role="group" aria-label={tr('ws.cbill.wallet')} data-testid="cbill-scope">
         <button type="button" aria-pressed={!org} onClick={() => setScope('personal')}>{tr('ws.cbill.personal')}</button>
         <button type="button" aria-pressed={org} onClick={() => setScope('org')} data-testid="cbill-scope-org">{tr('ws.cbill.organisation')}</button>
@@ -82,44 +101,57 @@ function WalletBody({ me, scope, setScope, onPlans }) {
   </>;
 }
 
-// ---------------------------------------------------------------- top-up
-function TopUpView({ scope, onClose, onBack, onPaid }) {
+export interface PaidOrderInfo {
+  orderId: string;
+  credits: number;
+}
+
+type TopUpPhase = 'pick' | 'pending' | 'paid' | 'failed' | 'expired';
+
+function TopUpView({ scope, onClose, onBack, onPaid }: { scope: WalletScope; onClose?: () => void; onBack?: () => void; onPaid?: (info: PaidOrderInfo) => void }): ReactElement {
   useLocale();
   const { me } = useMe();
-  const [phase, setPhase] = React.useState('pick'); // pick | pending | paid | failed | expired
-  const [pack, setPack] = React.useState('p50');
-  const [method, setMethod] = React.useState('qris');
-  const [order, setOrder] = React.useState(null);
-  const [credits, setCredits] = React.useState(0);
-  const [err, setErr] = React.useState('');
-  const [busy, setBusy] = React.useState(false);
-  const p = packOf(pack);
-  const pickPack = (id) => { setPack(id); setMethod(m => fixMethod(id, m)); };
+  const [phase, setPhase] = useState<TopUpPhase>('pick');
+  const [pack, setPack] = useState('p50');
+  const [method, setMethod] = useState<PaymentMethod>('qris');
+  const [order, setOrder] = useState<{ orderId: string; invoiceUrl: string } | null>(null);
+  const [credits, setCredits] = useState(0);
+  const [err, setErr] = useState('');
+  const [busy, setBusy] = useState(false);
+  const p = packOf(pack)!;
+  const pickPack = (id: string): void => { setPack(id); setMethod(m => fixMethod(id, m)); };
 
-  const check = React.useCallback(async () => {
+  const check = useCallback(async () => {
     if (!order) return;
-    const r = await getTopup(order.orderId);
+    const r = await getTopup(order.orderId) as { ok?: boolean; data?: { status?: string; credits?: number } };
     if (!r.ok || !r.data) return;
-    if (r.data.status === 'paid') { await refreshMe(); setCredits(r.data.credits || 0); setPhase('paid'); if (onPaid) onPaid({ orderId: order.orderId, credits: r.data.credits || 0 }); }
-    else if (r.data.status === 'failed' || r.data.status === 'expired') setPhase(r.data.status);
-  }, [order]);
-  React.useEffect(() => {
+    if (r.data.status === 'paid') {
+      await refreshMe();
+      setCredits(r.data.credits || 0);
+      setPhase('paid');
+      if (onPaid) onPaid({ orderId: order.orderId, credits: r.data.credits || 0 });
+    } else if (r.data.status === 'failed' || r.data.status === 'expired') {
+      setPhase(r.data.status);
+    }
+  }, [order, onPaid]);
+  useEffect(() => {
     if (phase !== 'pending') return undefined;
     const id = setInterval(check, POLL_MS);
     return () => clearInterval(id);
   }, [phase, check]);
 
-  async function pay() {
+  async function pay(): Promise<void> {
     if (busy) return;
-    setBusy(true); setErr('');
-    let tab = null;
-    try { tab = window.open('about:blank', '_blank'); } catch { tab = null; } // opened inside the click so a popup blocker lets it through
-    const r = await postTopup({ pack, scope, method });
+    setBusy(true);
+    setErr('');
+    let tab: Window | null = null;
+    try { tab = window.open('about:blank', '_blank'); } catch { tab = null; }
+    const r = await postTopup({ pack, scope, method }) as { ok?: boolean; data?: { orderId?: string; invoiceUrl?: string }; gate?: { message?: string } };
     setBusy(false);
-    const url = r.ok && r.data && r.data.invoiceUrl;
-    if (!r.ok || !r.data || !r.data.orderId || !/^https:\/\//.test(url || '')) {
+    const url = (r.ok && r.data && r.data.invoiceUrl) || '';
+    if (!r.ok || !r.data || !r.data.orderId || !/^https:\/\//.test(url)) {
       if (tab) tab.close();
-      setErr(r.gate ? r.gate.message : tr('ws.cbill.start_failed'));
+      setErr((r.gate && r.gate.message) || tr('ws.cbill.start_failed'));
       return;
     }
     if (tab) { try { tab.opener = null; tab.location.href = url; } catch (e) { bestEffort('the link in the pending state still opens it')(e); } }
@@ -127,7 +159,7 @@ function TopUpView({ scope, onClose, onBack, onPaid }) {
     setPhase('pending');
   }
 
-  if (phase === 'pending') return (
+  if (phase === 'pending' && order) return (
     <Sheet title={tr('ws.cbill.topup_title')} onClose={onClose} testid="cbill-topup"
       foot={<><button type="button" className="bg" onClick={() => setPhase('pick')}>{tr('ws.cbill.cancel')}</button><span className="sp" />
         <button type="button" className="lnk" onClick={check} data-testid="cbill-check">{tr('ws.cbill.check_again')}</button></>}>
@@ -168,7 +200,7 @@ function TopUpView({ scope, onClose, onBack, onPaid }) {
           <button key={x.id} type="button" className={'c-pack' + (x.id === pack ? ' on' : '')} role="radio" aria-checked={x.id === pack} onClick={() => pickPack(x.id)} data-testid={'cbill-pack-' + x.id}>
             {x.id === pack ? <span className="ck" aria-hidden="true">✓</span> : null}
             <span className="k">{x.code}</span><span className="c">{formatPackCredits(x.credits)}</span><span className="p">{formatRp(x.rp)}</span>
-            <span className="o">{x.bonus ? tr('ws.cbill.bonus', { n: x.bonus }) : ' '}</span>
+            <span className="o">{x.bonus ? tr('ws.cbill.bonus', { n: x.bonus }) : '\u00a0'}</span>
           </button>))}
       </div>
       <div className="c-fld"><span className="lb" id="cbill-pay-lb">{tr('ws.cbill.pay_with')}</span></div>
@@ -184,15 +216,15 @@ function TopUpView({ scope, onClose, onBack, onPaid }) {
     </Sheet>);
 }
 
-// ---------------------------------------------------------------- plans
-function PlansView({ me, onClose, onBack, onUpgrade }) {
+function PlansView({ me, onClose, onBack, onUpgrade }: { me: BillingMe | null; onClose?: () => void; onBack?: () => void; onUpgrade?: (tier: PlanTier) => void }): ReactElement {
   useLocale();
   const cur = me && me.plan;
-  const rank = PLAN_ORDER.indexOf(cur);
+  const rank = cur ? PLAN_ORDER.indexOf(cur as PlanTier) : -1;
   return (
     <Sheet title={tr('ws.cbill.plans')} onClose={onClose} onBack={onBack} testid="cbill-plans" foot={<small>{tr('ws.cbill.pl_foot')}</small>}>
       {PLAN_ORDER.map((tier, i) => {
-        const nm = tr('ws.cbill.plan_' + tier), on = tier === cur;
+        const nm = tr('ws.cbill.plan_' + tier);
+        const on = tier === cur;
         return (
           <div key={tier} className={'c-pl' + (on ? ' cur' : '')} role="group" aria-label={tr('ws.cbill.plan_aria', { name: nm })} data-testid={'cbill-plan-' + tier}>
             <div className="h"><b>{nm}</b>{on ? <em>{tr('ws.cbill.current_plan')}</em> : null}
@@ -207,35 +239,72 @@ function PlansView({ me, onClose, onBack, onUpgrade }) {
     </Sheet>);
 }
 
-// ---------------------------------------------------------------- usage
-const RING = ['#0A7473', '#3F9E9C', '#8CC5C3', '#C5E0DF']; // board CH04 by-model ring
-function Ring({ rows }) {
-  const total = rows.reduce((a, r) => a + r.credits, 0) || 1, C = 2 * Math.PI * 30;
+const RING = ['#0A7473', '#3F9E9C', '#8CC5C3', '#C5E0DF'];
+
+interface UsageCreditRow {
+  credits: number;
+  model?: string;
+  member?: string;
+  source?: string;
+}
+
+interface UsageData {
+  failed?: boolean;
+  tiles?: { credits?: number; messages?: number; compares?: number };
+  perDay?: Array<{ day: string; credits: number }>;
+  byModel?: UsageCreditRow[];
+  byMember?: UsageCreditRow[];
+  bySource?: UsageCreditRow[];
+}
+
+interface UsageRunRow {
+  at: string;
+  model: string;
+  inTok?: number;
+  outTok?: number;
+  credits?: number;
+  steps?: Array<{ name: string; model?: string; tokens?: number; credits?: number }>;
+}
+
+function Ring({ rows }: { rows: UsageCreditRow[] }): ReactElement {
+  const total = rows.reduce((a, r) => a + r.credits, 0) || 1;
+  const C = 2 * Math.PI * 30;
   let o = 0;
   return <svg width="84" height="84" viewBox="0 0 84 84" role="img" aria-label={tr('ws.cbill.u_by_model')} style={{ flex: 'none' }}>{rows.map((r, i) => {
-    const l = C * r.credits / total, el = <circle key={i} cx="42" cy="42" r="30" fill="none" stroke={RING[i] || RING[3]} strokeWidth="12" strokeDasharray={l.toFixed(1) + ' ' + (C - l).toFixed(1)} strokeDashoffset={(-o).toFixed(1)} transform="rotate(-90 42 42)" />;
-    o += l; return el;
+    const l = C * r.credits / total;
+    const el = <circle key={i} cx="42" cy="42" r="30" fill="none" stroke={RING[i] || RING[3]} strokeWidth="12" strokeDasharray={l.toFixed(1) + ' ' + (C - l).toFixed(1)} strokeDashoffset={(-o).toFixed(1)} transform="rotate(-90 42 42)" />;
+    o += l;
+    return el;
   })}</svg>;
 }
-const hbars = (rows, label) => { const max = Math.max(1, ...rows.map(r => r.credits)); return <div className="us-hb">{rows.map((r, i) => <div key={i}><span>{label(r)}</span><i><s style={{ width: Math.round(r.credits / max * 100) + '%' }} /></i><em>{formatCredits(r.credits)}</em></div>)}</div>; };
-function UsageView({ me, scope, onClose, onBack }) {
+
+const hbars = <T extends { credits: number }>(rows: T[], label: (r: T) => string): ReactElement => {
+  const max = Math.max(1, ...rows.map(r => r.credits));
+  return <div className="us-hb">{rows.map((r, i) => <div key={i}><span>{label(r)}</span><i><s style={{ width: Math.round(r.credits / max * 100) + '%' }} /></i><em>{formatCredits(r.credits)}</em></div>)}</div>;
+};
+
+function UsageView({ me, scope, onClose, onBack }: { me: BillingMe; scope: WalletScope; onClose?: () => void; onBack?: () => void }): ReactElement {
   useLocale();
-  const [period, setPeriod] = React.useState('30');
-  const [u, setU] = React.useState(null);
-  const [runs, setRuns] = React.useState(null);
-  const [open, setOpen] = React.useState(-1);
-  React.useEffect(() => {
+  const [period, setPeriod] = useState('30');
+  const [u, setU] = useState<UsageData | null>(null);
+  const [runs, setRuns] = useState<UsageRunRow[] | null>(null);
+  const [open, setOpen] = useState(-1);
+  useEffect(() => {
     let live = true;
-    setU(null); setRuns(null); setOpen(-1);
-    getUsage(period, scope).then(r => { if (live) setU(r.ok && r.data ? r.data : { failed: true }); });
-    getUsageRuns(period).then(r => { if (live) setRuns(r.ok && Array.isArray(r.data) ? r.data : []); });
+    setU(null);
+    setRuns(null);
+    setOpen(-1);
+    getUsage(period, scope).then((r: { ok?: boolean; data?: UsageData }) => { if (live) setU(r.ok && r.data ? r.data : { failed: true }); });
+    getUsageRuns(period).then((r: { ok?: boolean; data?: unknown }) => { if (live) setRuns(r.ok && Array.isArray(r.data) ? (r.data as UsageRunRow[]) : []); });
     return () => { live = false; };
   }, [period, scope]);
   const w = walletOf(me, scope);
   const t = (u && u.tiles) || {};
-  const per = (u && u.perDay) || [], maxD = Math.max(1, ...per.map(d => d.credits));
+  const per = (u && u.perDay) || [];
+  const maxD = Math.max(1, ...per.map(d => d.credits));
   const byModel = ((u && u.byModel) || []).slice().sort((a, b) => b.credits - a.credits).slice(0, 4);
-  const byMember = (u && u.byMember) || [], bySource = (u && u.bySource) || [];
+  const byMember = (u && u.byMember) || [];
+  const bySource = (u && u.bySource) || [];
   return (
     <Sheet title={tr('ws.cbill.usage')} onClose={onClose} onBack={onBack} wide testid="cbill-usage">
       <div className="us">
@@ -264,41 +333,50 @@ function UsageView({ me, scope, onClose, onBack }) {
                 : <p className="c-small">{tr('ws.cbill.u_none')}</p>}</div>
           </div>
           <div className="us-g two">
-            {byMember.length ? <div className="us-p"><h3>{tr('ws.cbill.u_by_member')}</h3>{hbars(byMember, r => r.member)}</div> : null}
+            {byMember.length ? <div className="us-p"><h3>{tr('ws.cbill.u_by_member')}</h3>{hbars(byMember, r => r.member || '')}</div> : null}
             <div className="us-p"><h3>{tr('ws.cbill.u_by_source')}</h3>{bySource.length ? hbars(bySource, r => tr('ws.cbill.src_' + r.source)) : <p className="c-small">{tr('ws.cbill.u_none')}</p>}</div>
           </div>
         </>}
         <div className="us-p"><h3>{tr('ws.cbill.u_recent')} <em>{tr('ws.cbill.u_recent_sub')}</em></h3>
           {!runs ? <Loading /> : !runs.length ? <p className="c-small">{tr('ws.cbill.u_none')}</p> :
             <table className="us-t" data-testid="cbill-runs"><thead><tr><th>{tr('ws.cbill.c_when')}</th><th>{tr('ws.cbill.c_model')}</th><th style={{ textAlign: 'right' }}>{tr('ws.cbill.c_tokens')}</th><th style={{ textAlign: 'right' }}>{tr('ws.cbill.c_credits')}</th></tr></thead>
-              <tbody>{runs.map((r, i) => <React.Fragment key={i}>
+              <tbody>{runs.map((r, i) => <Fragment key={i}>
                 <tr className={open === i ? 'x' : undefined}><td><button type="button" className="tw" aria-expanded={open === i} title={tr('ws.cbill.open_trace')} onClick={() => setOpen(open === i ? -1 : i)} data-testid={'cbill-run-' + i}>{open === i ? '▾ ' : '▸ '}{when(r.at)}</button></td>
                   <td>{r.model}</td><td className="n">{tok(r.inTok)} / {tok(r.outTok)}</td><td className="n">{formatCredits(r.credits || 0)}</td></tr>
                 {open === i ? <tr className="tr"><td colSpan={4} data-testid="cbill-trace"><b>{tr('ws.cbill.trace')}</b> · {tr('ws.cbill.trace_steps', { n: (r.steps || []).length })}
-                  {(r.steps || []).map((s, j) => <React.Fragment key={j}><br /><code>{(j + 1) + ' ' + s.name}</code> {s.model || ''} ({tok(s.tokens)}, {formatCredits(s.credits || 0)})</React.Fragment>)}</td></tr> : null}
-              </React.Fragment>)}</tbody></table>}
+                  {(r.steps || []).map((s, j) => <Fragment key={j}><br /><code>{(j + 1) + ' ' + s.name}</code> {s.model || ''} ({tok(s.tokens)}, {formatCredits(s.credits || 0)})</Fragment>)}</td></tr> : null}
+              </Fragment>)}</tbody></table>}
         </div>
         <div className="us-f">{tr('ws.cbill.u_foot')}</div>
       </div>
     </Sheet>);
 }
 
-// ---------------------------------------------------------------- exports
-/**
- * The credits sheet. view: 'wallet' | 'topup' | 'plans' | 'usage' (the state it opens on; Back returns to the wallet).
- * orgRole: the user's role in the organisation; 'viewer' hides Top up on the organisation wallet.
- */
-export function WalletSheet({ api, me, view = 'wallet', orgRole, onClose, onSignIn, onUpgrade, onPaid }) {
+export type WalletSheetView = 'wallet' | 'topup' | 'plans' | 'usage';
+
+export interface WalletSheetProps {
+  api?: unknown;
+  me?: BillingMe | null;
+  view?: WalletSheetView;
+  orgRole?: string;
+  onClose?: () => void;
+  onSignIn?: () => void;
+  onUpgrade?: (tier: PlanTier) => void;
+  onPaid?: (info: PaidOrderInfo) => void;
+}
+
+export function WalletSheet({ me, view = 'wallet', orgRole, onClose, onSignIn, onUpgrade, onPaid }: WalletSheetProps): ReactElement | null {
   useLocale();
   const { status, me: m } = useMe(me);
-  const [v, setV] = React.useState(view);
-  const [scope, setScope] = React.useState(m && m.wallet === 'org' && m.balance && m.balance.org ? 'org' : 'personal');
-  const toWallet = () => setV('wallet');
+  const [v, setV] = useState<WalletSheetView>(view);
+  const [scope, setScope] = useState<WalletScope>(m && m.wallet === 'org' && m.balance && m.balance.org ? 'org' : 'personal');
+  const toWallet = (): void => setV('wallet');
   if (v === 'plans') return <PlansView me={m} onClose={onClose} onBack={toWallet} onUpgrade={onUpgrade} />;
   if (status !== 'ready' || !m) return <Sheet title={tr('ws.cbill.credits')} onClose={onClose} testid="cbill-wallet">{status === 'loading' ? <Loading /> : <Offline onSignIn={onSignIn} />}</Sheet>;
   if (v === 'topup') return <TopUpView scope={scope} onClose={onClose} onBack={toWallet} onPaid={onPaid} />;
   if (v === 'usage') return <UsageView me={m} scope={scope} onClose={onClose} onBack={toWallet} />;
-  const org = scope === 'org', canTop = !(org && orgRole === 'viewer');
+  const org = scope === 'org';
+  const canTop = !(org && orgRole === 'viewer');
   return (
     <Sheet title={tr('ws.cbill.credits')} onClose={onClose} testid="cbill-wallet"
       foot={<>{canTop ? <button type="button" className="bt" onClick={() => setV('topup')} data-testid="cbill-topup-btn">{tr('ws.cbill.top_up')}</button> : null}
@@ -308,16 +386,32 @@ export function WalletSheet({ api, me, view = 'wallet', orgRole, onClose, onSign
     </Sheet>);
 }
 
-/** The top-up sheet on its own (from the low-balance banner or the out-of-credits card). scope: 'personal' | 'org'. */
-export function TopUpSheet({ api, me, scope, onClose, onBack, onSignIn, onPaid }) {
+export interface TopUpSheetProps {
+  api?: unknown;
+  me?: BillingMe | null;
+  scope?: WalletScope;
+  onClose?: () => void;
+  onBack?: () => void;
+  onSignIn?: () => void;
+  onPaid?: (info: PaidOrderInfo) => void;
+}
+
+export function TopUpSheet({ me, scope, onClose, onBack, onSignIn, onPaid }: TopUpSheetProps): ReactElement | null {
   useLocale();
   const { status, me: m } = useMe(me);
   if (status !== 'ready' || !m) return <Sheet title={tr('ws.cbill.topup_title')} onClose={onClose} testid="cbill-topup">{status === 'loading' ? <Loading /> : <Offline onSignIn={onSignIn} />}</Sheet>;
   return <TopUpView scope={scope || (m.wallet === 'org' && m.balance && m.balance.org ? 'org' : 'personal')} onClose={onClose} onBack={onBack} onPaid={onPaid} />;
 }
 
-/** The plans state on its own (compare_limit card, Settings > Billing). Plan facts show offline too; Upgrade needs onUpgrade and a session. */
-export function PlansSheet({ api, me, onClose, onBack, onUpgrade }) {
+export interface PlansSheetProps {
+  api?: unknown;
+  me?: BillingMe | null;
+  onClose?: () => void;
+  onBack?: () => void;
+  onUpgrade?: (tier: PlanTier) => void;
+}
+
+export function PlansSheet({ me, onClose, onBack, onUpgrade }: PlansSheetProps): ReactElement {
   const { me: m } = useMe(me);
   return <PlansView me={m} onClose={onClose} onBack={onBack} onUpgrade={onUpgrade} />;
 }

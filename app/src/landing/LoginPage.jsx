@@ -1,8 +1,8 @@
 import React, { useEffect, useState } from 'react';
-import { BrandMark } from '../views/BrandMark.jsx';
+import { BrandMark } from '../views/BrandMark.tsx';
 import { tr, useLocale } from '../i18n/index.js';
 import { passwordAcceptable } from '../../../server/passwordRule.mjs';
-import '../views/adminStrings.js';
+import '../views/adminStrings.ts';
 import { requestLink, signIn, signUp, login, verifyCode, linkToken, saveOrg, authConfig, googleUrl, requestPasswordReset, setPassword } from '../projects/account.js';
 import { Button } from '../components/ui/button';
 import './login.css';

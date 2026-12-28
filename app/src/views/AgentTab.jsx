@@ -23,7 +23,7 @@ import { canEdit, useRole } from '../projects/role.js';
 import { sendControl, lastTurn, turnOutcome, failReason, retryPrompt } from '../workspace/logic/homeComposer.js';
 import { bestEffort } from '../util/safe.js';
 import { keyActivate } from '../util/keyActivate.js';
-import { FirstLookToggle } from './HomeFirstLook.jsx';
+import { FirstLookToggle } from './HomeFirstLook.tsx';
 import { getQuick } from '../workspace/logic/quick.js';
 addStrings(chatStrings);
 

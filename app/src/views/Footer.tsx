@@ -1,6 +1,26 @@
-import React from 'react';
+import type { ReactElement } from 'react';
 
-export default function Footer({ v }) {
+export interface FooterSpeedChip {
+  key: string;
+  label: string;
+  on?: boolean;
+  onClick: () => void;
+}
+
+export interface FooterProps {
+  v: {
+    onPlayPause: () => void;
+    playLabel: string;
+    onStepOnce: () => void;
+    speedChips: FooterSpeedChip[];
+    phaseText: string;
+    progressPct: number;
+    onSkipPhase: () => void;
+    onRestartTour: () => void;
+  };
+}
+
+export default function Footer({ v }: FooterProps): ReactElement {
   return (
     <div className="gbot">
       <button onClick={v.onPlayPause} className="btn ink" style={{ width: 92 }}>{v.playLabel}</button>

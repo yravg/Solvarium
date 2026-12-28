@@ -1,18 +1,32 @@
-import React, { useSyncExternalStore } from 'react'; // read-only one-column Gantt for a phone (owner: read and approve only). Desktop renders nothing.
+import { useSyncExternalStore } from 'react';
+import type { ReactElement } from 'react';
 import { tr } from '../i18n/index.js';
 import { ganttPhoneModel } from '../workspace/logic/phoneCards.js';
 
-const subscribe = (cb) => {
+interface PhoneGanttItem {
+  id: string;
+  name: string;
+  start: string;
+  finish: string;
+  critical: boolean;
+  bar?: { left: number; width: number } | null;
+}
+
+export interface PhoneGanttListProps {
+  rows: unknown[];
+}
+
+const subscribe = (cb: () => void): (() => void) => {
   const mo = new MutationObserver(cb);
   mo.observe(document.documentElement, { attributes: true, attributeFilter: ['data-phone'] });
   return () => mo.disconnect();
 };
-const phoneNow = () => document.documentElement.dataset.phone === '1';
+const phoneNow = (): boolean => document.documentElement.dataset.phone === '1';
 
-export default function PhoneGanttList({ rows }) {
+export default function PhoneGanttList({ rows }: PhoneGanttListProps): ReactElement | null {
   const phone = useSyncExternalStore(subscribe, phoneNow, () => false);
   if (!phone) return null;
-  const model = ganttPhoneModel(rows);
+  const model = ganttPhoneModel(rows) as { items: PhoneGanttItem[] };
   return (
     <div className="ph-gantt" data-testid="phone-gantt" role="list" aria-readonly="true" aria-label={tr('ws.gt.grid_label')}>
       {model.items.map((it) => (

@@ -1,7 +1,8 @@
 // Spider "Select fields" window of the Activity Gantt (Columns... in the table menu, the ribbon's Columns): groups of fields on the left (All standard
 // and its eight groups, then the project's own objects), the fields of the group with their Spider code, sort by code or name, find, Show / Hide,
 // and the Expenditure type, Comparison and Risk analysis frames. Writes `gantt.fieldCols` (logic/spiderFieldList.js reads it for the table).
-import React from 'react';
+import { useEffect, useMemo, useState } from 'react';
+import type { ChangeEvent, Dispatch, KeyboardEvent as ReactKeyboardEvent, MouseEvent as ReactMouseEvent, ReactElement, SetStateAction } from 'react';
 import { createPortal } from 'react-dom';
 import { tr } from '../i18n/index.js';
 import { normalizeSettings } from '../analysis/gantt/settings.js';
@@ -9,76 +10,132 @@ import { catalog } from '../workspace/logic/tableEngine.js';
 import { removeField } from '../workspace/logic/userFields.js';
 import { TREE, STANDARD, selectFieldRows, listFor, fieldSource, hasCmp, expModsOf, hasRisk, columnIds } from '../workspace/logic/spiderFieldList.js';
 
-const EXP = ['remaining', 'actual', 'cumulative', 'fixed', 'perHour', 'perVolume', 'profile'];
-const CMPS = ['current', 'baseline', 'compared', 'difference'];
-const RISK = ['critical', 'target', 'prob3', 'probMC', 'mc'];
+const EXP = ['remaining', 'actual', 'cumulative', 'fixed', 'perHour', 'perVolume', 'profile'] as const;
+const CMPS = ['current', 'baseline', 'compared', 'difference'] as const;
+const RISK = ['critical', 'target', 'prob3', 'probMC', 'mc'] as const;
 
-export default function GanttSelectFields({ app, at, onClose }) {
+interface SelectFieldRow {
+  code: string;
+  name: string;
+  group: string;
+  src: string;
+  field?: { name?: string; uf?: { code: string } };
+}
+
+export interface GanttSelectFieldsProps {
+  app: {
+    project?: { ext?: { F49?: unknown }; [key: string]: unknown } | null;
+    state: { gantt?: Record<string, unknown> };
+    gtSet: (key: string, value: string[]) => void;
+    wsApi?: () => { setExt: (fid: string, data: unknown, msg: string) => { ok?: boolean; error?: string } | null };
+    wsOpen?: (fid: string) => void;
+  };
+  at?: string | null;
+  onClose: () => void;
+}
+
+export default function GanttSelectFields({ app, at, onClose }: GanttSelectFieldsProps): ReactElement {
   const p = app.project;
-  const rows = React.useMemo(() => (p ? selectFieldRows(catalog('activities', p, { invest: true })).map(r => ({ ...r, src: fieldSource(r, p) })) : []), [p]);
-  const [node, setNode] = React.useState('all');
-  const [open, setOpen] = React.useState(true);
-  const [by, setBy] = React.useState('name');
-  const [find, setFind] = React.useState('');
-  const [sel, setSel] = React.useState(() => new Set());
-  const [anchor, setAnchor] = React.useState(null);
-  const [cmp, setCmp] = React.useState(() => new Set(['current']));
-  const [exp, setExp] = React.useState(() => new Set(['cumulative']));
-  const [risk, setRisk] = React.useState(() => new Set());
-  const [delAsk, setDelAsk] = React.useState(false);
-  const [msg, setMsg] = React.useState('');
-  const [alt, setAlt] = React.useState(false);
-  const [help, setHelp] = React.useState(false);
-  const list = listFor(rows, { node, find, by });
-  const shown = normalizeSettings(app.state.gantt || {}).fieldCols;
+  const rows = useMemo<SelectFieldRow[]>(() => (
+    p ? (selectFieldRows(catalog('activities', p, { invest: true })) as SelectFieldRow[]).map(r => ({ ...r, src: fieldSource(r, p) as string })) : []
+  ), [p]);
+  const [node, setNode] = useState('all');
+  const [open, setOpen] = useState(true);
+  const [by, setBy] = useState<'name' | 'code'>('name');
+  const [find, setFind] = useState('');
+  const [sel, setSel] = useState<Set<string>>(() => new Set());
+  const [anchor, setAnchor] = useState<number | null>(null);
+  const [cmp, setCmp] = useState<Set<string>>(() => new Set(['current']));
+  const [exp, setExp] = useState<Set<string>>(() => new Set(['cumulative']));
+  const [risk, setRisk] = useState<Set<string>>(() => new Set());
+  const [delAsk, setDelAsk] = useState(false);
+  const [msg, setMsg] = useState('');
+  const [alt, setAlt] = useState(false);
+  const [help, setHelp] = useState(false);
+  const list = listFor(rows, { node, find, by }) as SelectFieldRow[];
+  const shown = (normalizeSettings(app.state.gantt || {}) as { fieldCols: string[] }).fieldCols;
   const shownCodes = new Set(shown.map(id => id.split('|')[0]));
   const picked = rows.filter(r => sel.has(r.code));
 
-  const show = () => {
-    const ids = columnIds(picked, { cmp: CMPS.filter(k => cmp.has(k)), exp: EXP.filter(k => exp.has(k)), risk: RISK.filter(k => risk.has(k)) });
+  const show = (): void => {
+    const buildColumnIds = columnIds as (p: SelectFieldRow[], o: { cmp: string[]; exp: string[]; risk: string[] }) => string[];
+    const ids = buildColumnIds(picked, { cmp: CMPS.filter(k => cmp.has(k)), exp: EXP.filter(k => exp.has(k)), risk: RISK.filter(k => risk.has(k)) });
     const add = ids.filter(id => !shown.includes(id));
     if (!add.length) return;
-    const atId = typeof at === 'string' && at.startsWith('sp_f:') ? at.slice(5) : null, i = atId ? shown.indexOf(atId) : -1;
-    app.gtSet('fieldCols', i < 0 ? [...shown, ...add] : [...shown.slice(0, i), ...add, ...shown.slice(i)]); // Spider: to the left of the column the menu was opened on
+    const atId = typeof at === 'string' && at.startsWith('sp_f:') ? at.slice(5) : null;
+    const i = atId ? shown.indexOf(atId) : -1;
+    app.gtSet('fieldCols', i < 0 ? [...shown, ...add] : [...shown.slice(0, i), ...add, ...shown.slice(i)]);
   };
-  // Delete (Spider: user defined fields only): a second click confirms; the field, its values and its columns go, with an undo snapshot (api.setExt)
   const delRows = picked.filter(r => r.group === 'user' && r.field && r.field.uf);
-  const del = () => {
+  const del = (): void => {
     if (!delAsk) { setDelAsk(true); return; }
     setDelAsk(false);
-    let q = p; for (const r of delRows) q = removeField(q, r.field.uf.code);
-    const res = app.wsApi ? app.wsApi().setExt('F49', q.ext.F49, tr('ws.gsf.deleted', { n: delRows.length })) : { ok: false };
+    let q = p;
+    for (const r of delRows) q = removeField(q, r.field!.uf!.code) as typeof p;
+    const res = app.wsApi && q && q.ext ? app.wsApi().setExt('F49', q.ext.F49, tr('ws.gsf.deleted', { n: delRows.length })) : { ok: false };
     if (!res || !res.ok) { setMsg((res && res.error) || tr('ws.gsf.not_saved')); return; }
     const codes = new Set(delRows.map(r => r.code));
     app.gtSet('fieldCols', shown.filter(id => !codes.has(id.split('|')[0])));
-    setSel(new Set()); setMsg(tr('ws.gsf.deleted', { n: delRows.length }));
+    setSel(new Set());
+    setMsg(tr('ws.gsf.deleted', { n: delRows.length }));
   };
-  const hide = () => { const codes = new Set(picked.map(r => r.code)); app.gtSet('fieldCols', shown.filter(id => !codes.has(id.split('|')[0]))); };
-  const pick = (e, r, i) => {
-    if (e.shiftKey && anchor != null) { const [a, b] = [Math.min(anchor, i), Math.max(anchor, i)]; setSel(new Set(list.slice(a, b + 1).map(x => x.code))); return; }
-    setAnchor(i); setDelAsk(false);
-    setSel(s => { if (!(e.ctrlKey || e.metaKey)) return new Set([r.code]); const n = new Set(s); n.has(r.code) ? n.delete(r.code) : n.add(r.code); return n; });
+  const hide = (): void => {
+    const codes = new Set(picked.map(r => r.code));
+    app.gtSet('fieldCols', shown.filter(id => !codes.has(id.split('|')[0])));
   };
-  const onListKey = (e) => {
+  const pick = (e: ReactMouseEvent<HTMLDivElement>, r: SelectFieldRow, i: number): void => {
+    if (e.shiftKey && anchor != null) {
+      const [a, b] = [Math.min(anchor, i), Math.max(anchor, i)];
+      setSel(new Set(list.slice(a, b + 1).map(x => x.code)));
+      return;
+    }
+    setAnchor(i);
+    setDelAsk(false);
+    setSel(s => {
+      if (!(e.ctrlKey || e.metaKey)) return new Set([r.code]);
+      const n = new Set(s);
+      if (n.has(r.code)) n.delete(r.code);
+      else n.add(r.code);
+      return n;
+    });
+  };
+  const onListKey = (e: ReactKeyboardEvent<HTMLDivElement>): void => {
     if (e.key === 'Enter') { e.preventDefault(); show(); return; }
     if (e.key !== 'ArrowDown' && e.key !== 'ArrowUp') return;
     e.preventDefault();
     const i = Math.max(-1, Math.min(list.length - 1, (anchor == null ? -1 : anchor) + (e.key === 'ArrowDown' ? 1 : -1)));
-    if (i >= 0) { setAnchor(i); setSel(new Set([list[i].code])); const el = document.querySelector('[data-testid="gsf-row-' + CSS.escape(list[i].code) + '"]'); if (el) el.scrollIntoView({ block: 'nearest' }); }
+    if (i >= 0) {
+      setAnchor(i);
+      setSel(new Set([list[i].code]));
+      const el = document.querySelector('[data-testid="gsf-row-' + CSS.escape(list[i].code) + '"]');
+      if (el) el.scrollIntoView({ block: 'nearest' });
+    }
   };
-  React.useEffect(() => { const h = (e) => { if (e.key === 'Escape') onClose(); }; document.addEventListener('keydown', h); return () => document.removeEventListener('keydown', h); }, [onClose]);
+  useEffect(() => {
+    const h = (e: KeyboardEvent): void => { if (e.key === 'Escape') onClose(); };
+    document.addEventListener('keydown', h);
+    return () => document.removeEventListener('keydown', h);
+  }, [onClose]);
 
-  const canCmp = picked.length ? picked.some(hasCmp) : true;
-  const expOk = new Set(picked.flatMap(expModsOf)), canExp = expOk.size > 0, canRisk = picked.some(hasRisk);
-  const tick = (set) => (k) => (e) => set(s => { const n = new Set(s); e.target.checked ? n.add(k) : n.delete(k); return n; });
+  const canCmp = picked.length ? picked.some(r => Boolean(hasCmp(r))) : true;
+  const expOk = new Set(picked.flatMap(r => expModsOf(r) as string[]));
+  const canExp = expOk.size > 0;
+  const canRisk = picked.some(r => Boolean(hasRisk(r)));
+  const tick = (set: Dispatch<SetStateAction<Set<string>>>) => (k: string) => (e: ChangeEvent<HTMLInputElement>): void =>
+    set(s => {
+      const n = new Set(s);
+      if (e.target.checked) n.add(k);
+      else n.delete(k);
+      return n;
+    });
   const isUser = node === 'user';
-  const grp = (g, child) => (
+  const grp = (g: string, child?: boolean): ReactElement => (
     <button key={g} type="button" role="treeitem" aria-selected={node === g} className={'gsf-node' + (child ? ' child' : '') + (node === g ? ' on' : '')} data-testid={'gsf-group-' + g}
       onClick={() => { setNode(g); setSel(new Set()); setAnchor(null); setDelAsk(false); }}>{tr('ws.gsf.g_' + g)}</button>
   );
   return createPortal(
     <div className="gsf-back" data-testid="gantt-select-fields" onMouseDown={e => { if (e.target === e.currentTarget) onClose(); }}>
-      <style>{CSS}</style>
+      <style>{SHEET_CSS}</style>
       <div className="gsf" role="dialog" aria-modal="true" aria-label={tr('ws.gsf.title')}>
         <div className="gsf-bar">{tr('ws.gsf.title')}<button type="button" className="gsf-x" aria-label={tr('ws.gsf.close')} onClick={onClose}>×</button></div>
         <div className="gsf-body">
@@ -88,8 +145,8 @@ export default function GanttSelectFields({ app, at, onClose }) {
               <div className="gsf-rowtree">
                 <button type="button" className="gsf-tog" aria-expanded={open} aria-label={tr('ws.gsf.g_all')} onClick={() => setOpen(o => !o)}>{open ? '⊟' : '⊞'}</button>{grp('all')}
               </div>
-              {open ? STANDARD.map(g => grp(g, true)) : null}
-              {TREE.slice(STANDARD.length + 1).map(g => grp(g))}
+              {open ? (STANDARD as string[]).map(g => grp(g, true)) : null}
+              {(TREE as string[]).slice(STANDARD.length + 1).map(g => grp(g))}
             </div>
           </div>
           <div className="gsf-mid">
@@ -111,7 +168,7 @@ export default function GanttSelectFields({ app, at, onClose }) {
               <button type="button" className="gsf-btn" disabled={!picked.length} onClick={show} data-testid="gsf-show">{tr('ws.gsf.show')}</button>
               <button type="button" className="gsf-btn" disabled={!picked.some(r => shownCodes.has(r.code))} onClick={hide} data-testid="gsf-hide">{tr('ws.gsf.hide')}</button>
               <button type="button" className={'gsf-btn' + (delAsk ? ' warn' : '')} disabled={!delRows.length} title={delRows.length ? undefined : tr('ws.gsf.delete_na')} onClick={del} data-testid="gsf-delete">{delAsk ? tr('ws.gsf.delete_confirm', { n: delRows.length }) : tr('ws.gsf.delete')}</button>
-              <button type="button" className="gsf-btn" disabled={!isUser || !app.wsOpen} title={tr('ws.gsf.create_t')} onClick={() => { app.wsOpen('F49'); onClose(); }} data-testid="gsf-create">{tr('ws.gsf.create')}</button>
+              <button type="button" className="gsf-btn" disabled={!isUser || !app.wsOpen} title={tr('ws.gsf.create_t')} onClick={() => { if (app.wsOpen) app.wsOpen('F49'); onClose(); }} data-testid="gsf-create">{tr('ws.gsf.create')}</button>
             </div>
             <div className="gsf-note" role="status">{msg || tr('ws.gsf.count', { n: list.length, s: shown.length })}</div>
           </div>
@@ -132,14 +189,14 @@ export default function GanttSelectFields({ app, at, onClose }) {
         <div className="gsf-foot">
           <button type="button" className="gsf-btn wide" onClick={() => { show(); onClose(); }} data-testid="gsf-show-close">{tr('ws.gsf.show_close')}</button>
           <button type="button" className="gsf-btn" onClick={onClose} data-testid="gsf-close">{tr('ws.gsf.close')}</button>
-          <label className="gsf-alt"><input type="checkbox" checked={alt} onChange={e => setAlt(e.target.checked)} data-testid="gsf-alt" />{tr('ws.gsf.alt_names')}</label>
+          <label className="gsf-alt"><input type="checkbox" checked={alt} onChange={e => setAlt(!!e.target.checked)} data-testid="gsf-alt" />{tr('ws.gsf.alt_names')}</label>
           <button type="button" className="gsf-btn gsf-helpbtn" aria-expanded={help} onClick={() => setHelp(h => !h)} data-testid="gsf-help">{tr('ws.gsf.help')}</button>
         </div>
       </div>
     </div>, document.body);
 }
 
-const CSS = `
+const SHEET_CSS = `
 .gsf-back{position:fixed;inset:0;z-index:9000;background:color-mix(in srgb, var(--ink) 45%, transparent);display:flex;align-items:center;justify-content:center}
 .gsf{width:min(1000px,96vw);max-height:94vh;display:flex;flex-direction:column;background:var(--panel);border:1px solid var(--line-2);border-radius:10px;box-shadow:var(--shadow-pop);font:13px/1.35 var(--font-sans);color:var(--text)}
 .gsf-bar{display:flex;align-items:center;gap:8px;padding:10px 14px;background:var(--ink);color:var(--on-ink-2);font-size:15px;font-weight:600;border-radius:10px 10px 0 0}

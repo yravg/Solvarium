@@ -20,7 +20,7 @@ addStrings(w3b);
 import { G } from '../workspace/shell/glyphs.jsx';
 import { Select, Input, Tabs, StatusPill } from '../design/ui';
 import './GanttTab.css';
-import PhoneGanttList from './PhoneGanttList.jsx';
+import PhoneGanttList from './PhoneGanttList.tsx';
 import CoreStatusStrip from './CoreStatusStrip.jsx';
 import CalcProfileBar from './CalcProfileBar.tsx';
 import ContextMenu from '../workspace/quick/ContextMenu.jsx';
@@ -43,8 +43,8 @@ import GanttInteract from './GanttInteract.jsx';
 import GanttColChooser from './GanttColChooser.jsx';
 import GroupSortDialog from './GroupSortDialog.jsx';
 import EditDialogs from '../workspace/p6mode/EditDialogs.jsx';
-const GanttSelectFields = React.lazy(() => import('./GanttSelectFields.jsx')); // the Select fields pane loads when it opens (bundle plan step 5)
-import GanttViewLens from './GanttViewLens.jsx';
+const GanttSelectFields = React.lazy(() => import('./GanttSelectFields.tsx')); // the Select fields pane loads when it opens (bundle plan step 5)
+import GanttViewLens from './GanttViewLens.tsx';
 import { DiagramsMenu, DiagramPanes, PaneStrip } from './GanttDiagrams.jsx';
 import RemainingGrid from '../workspace/p6bp/RemainingGrid.jsx'; // P6BP-162 date grid
 import ActivityTablePane from '../workspace/p6bp/ActivityTablePane.jsx';

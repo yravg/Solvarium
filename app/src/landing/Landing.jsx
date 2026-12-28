@@ -1,4 +1,4 @@
-import { BrandMark } from '../views/BrandMark.jsx';
+import { BrandMark } from '../views/BrandMark.tsx';
 import React, { useEffect, useRef, useState } from 'react';
 import * as Engine from '../engine/engine.js';
 import { tr, useLocale } from '../i18n/index.js';

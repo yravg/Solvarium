@@ -1,20 +1,22 @@
 // Agent run in the chat thread (boards CH18 agent run, CH19 steering and approvals, CH20 answers and changes). Thin view over the pure
-// run model (./runModel.js) and transitions (./steering.js): every click becomes a command handed to onSteer / onApprove / onReject, and
-// the host maps it to a handler the app already has (steering.js agentRunProps). Nothing here writes the schedule.
+// run model (./runModel.ts) and transitions (./steering.ts): every click becomes a command handed to onSteer / onApprove / onReject, and
+// the host maps it to a handler the app already has (steering.ts agentRunProps). Nothing here writes the schedule.
+import { Fragment, useCallback, useEffect, useState } from 'react';
+import type { ButtonHTMLAttributes, CSSProperties, Dispatch, KeyboardEvent, ReactElement, SetStateAction } from 'react';
 import { bestEffort } from '../../../util/safe.js';
-import React from 'react';
 import { tr, addStrings, useLocale } from '../../../i18n/index.js';
 import strings from '../../../i18n/ws/agentrun.json' with { type: 'json' };
 import { AgentAvatar, Markdown } from '../../AgentBits.jsx';
 import { AUTO_APPLY_MAX } from '../../../agent/autoApply.js';
 import { formatAgentTime } from '../../../agent/steps.js';
-import { headerOf, traceOf, approvalRows, impactLevel, changeSummary, dialRows, DIAL_STOPS, fmtSec } from './runModel.js';
-import { queueNote, removeNote, markNow, markSent, nextNote, pending, decide, keyCommand } from './steering.js';
+import { headerOf, traceOf, approvalRows, impactLevel, changeSummary, dialRows, DIAL_STOPS, fmtSec } from './runModel.ts';
+import type { AgentProposal, AgentRunModel, AgentStepState, AgentToolTier, ChangeSummaryRow } from './runModel.ts';
+import { queueNote, removeNote, markNow, markSent, nextNote, pending, decide, keyCommand } from './steering.ts';
+import type { DecisionCommand, QueuedNote, SteerCommand } from './steering.ts';
 import './agentRun.css';
 
 addStrings(strings);
 
-// glyphs of the boards (24 grid, stroke 1.7); static markup, never user text
 const P = {
   check: '<path d="M5 12.5l4.5 4.5L19 7"/>', x: '<path d="M6 6l12 12M18 6L6 18"/>', chev: '<path d="M6 9l6 6 6-6"/>',
   spark: '<path d="M12 3v4M12 17v4M3 12h4M17 12h4M6 6l2.5 2.5M15.5 15.5L18 18M18 6l-2.5 2.5M8.5 15.5L6 18"/>', play: '<path d="M7 5l11 7-11 7z"/>',
@@ -24,27 +26,49 @@ const P = {
   edit: '<path d="M4 20h4L19 9l-4-4L4 16z"/>', undo: '<path d="M9 7L4 12l5 5M4 12h9a6 6 0 0 1 0 12"/>', bolt: '<path d="M13 3L5 14h6l-1 7 8-11h-6z"/>',
   thumb: '<path d="M8 11v8H4v-8zM8 11l4-7c2 0 3 1 3 3l-.5 3H19a1 1 0 0 1 1 1.2l-1.3 6A2 2 0 0 1 16.8 19H8"/>', table: '<rect x="4" y="5" width="16" height="14" rx="2"/><path d="M4 10h16M10 10v9"/>',
   file: '<path d="M5 4h9l5 5v11H5z"/>',
-};
-const G = ({ n, s = 14, cls, style }) => <svg className={cls} style={style} width={s} height={s} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" dangerouslySetInnerHTML={{ __html: P[n] }} />;
-const Spin = ({ s = 12 }) => <G n="spin" s={s} cls="agr-spin" />;
-const TIER_ICON = { T0: 'read', T1: 'edit', T2: 'check', T3: 'send' };
-const secs = (ms) => tr('ws.agr.secs', { s: fmtSec(ms) });
-const Tier = ({ t }) => <span className={'agr-tier t' + String(t).slice(1)}>{t} {tr('ws.agr.tier_' + t)}</span>;
-const Btn = ({ label, ico, kb, pri, sm, ...rest }) => (
+} as const;
+
+type GlyphName = keyof typeof P;
+
+const G = ({ n, s = 14, cls, style }: { n: GlyphName; s?: number; cls?: string; style?: CSSProperties }): ReactElement => (
+  <svg className={cls} style={style} width={s} height={s} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" dangerouslySetInnerHTML={{ __html: P[n] }} />
+);
+const Spin = ({ s = 12 }: { s?: number }): ReactElement => <G n="spin" s={s} cls="agr-spin" />;
+const TIER_ICON: Record<string, GlyphName> = { T0: 'read', T1: 'edit', T2: 'check', T3: 'send' };
+const secs = (ms: number | null | undefined): string => tr('ws.agr.secs', { s: fmtSec(ms) });
+const Tier = ({ t }: { t: AgentToolTier }): ReactElement => <span className={'agr-tier t' + String(t).slice(1)}>{t} {tr('ws.agr.tier_' + t)}</span>;
+
+interface BtnProps extends ButtonHTMLAttributes<HTMLButtonElement> {
+  label: string;
+  ico?: GlyphName;
+  kb?: string;
+  pri?: boolean;
+  sm?: boolean;
+}
+
+const Btn = ({ label, ico, kb, pri, sm, ...rest }: BtnProps): ReactElement => (
   <button type="button" className={'agr-btn' + (pri ? ' pri' : '') + (sm ? ' agr-sm' : '')} {...rest}>{ico ? <G n={ico} s={13} /> : null}{label}{kb ? <kbd>{kb}</kbd> : null}</button>
 );
-const Status = ({ k }) => (
-  <span className={'agr-st ' + ({ running: 'run', done: 'ok', failed: 'bad', stopped: 'bad' }[k] || '')}>
+
+const STATUS_CLASS: Record<string, string> = { running: 'run', done: 'ok', failed: 'bad', stopped: 'bad' };
+const Status = ({ k }: { k: AgentStepState }): ReactElement => (
+  <span className={'agr-st ' + (STATUS_CLASS[k] || '')}>
     {k === 'running' ? <Spin /> : <G n={k === 'done' ? 'check' : 'x'} s={12} />}{tr('ws.agr.st_' + k)}
   </span>
 );
-const copyText = (text) => {
+
+const copyText = (text: string): Promise<boolean> => {
   const s = String(text || '');
-  const fallback = () => {
+  const fallback = (): boolean => {
     try {
       const ta = document.createElement('textarea');
-      ta.value = s; ta.setAttribute('readonly', ''); ta.style.cssText = 'position:fixed;opacity:0;pointer-events:none';
-      document.body.appendChild(ta); ta.select(); const ok = document.execCommand('copy'); document.body.removeChild(ta);
+      ta.value = s;
+      ta.setAttribute('readonly', '');
+      ta.style.cssText = 'position:fixed;opacity:0;pointer-events:none';
+      document.body.appendChild(ta);
+      ta.select();
+      const ok = document.execCommand('copy');
+      document.body.removeChild(ta);
       return ok;
     } catch { return false; }
   };
@@ -54,9 +78,12 @@ const copyText = (text) => {
   return Promise.resolve(fallback());
 };
 
-// ---------------------------------------------------------------- CH18 plan and steps (CHS-500, 501, 502, 508)
-function PlanCard({ run, steer, onKey }) {
-  const steps = run.steps, n = steps.length, mode = run.phase;
+const STEP_CLS: Record<AgentStepState, string> = { pending: 'pend', running: 'run', done: 'done', failed: 'fail', stopped: 'fail' };
+
+function PlanCard({ run, steer, onKey }: { run: AgentRunModel; steer: (cmd: SteerCommand) => void; onKey: (e: KeyboardEvent<HTMLElement>) => void }): ReactElement {
+  const steps = run.steps;
+  const n = steps.length;
+  const mode = run.phase;
   const cur = steps.findIndex(s => s.state === 'running' || s.state === 'failed' || s.state === 'stopped');
   const at = cur < 0 ? n : cur + 1;
   const bad = mode === 'failed' || mode === 'stopped';
@@ -69,7 +96,7 @@ function PlanCard({ run, steer, onKey }) {
       {run.question ? <div className="agr-pt">{run.question}</div> : null}
       <ol className="agr-pl" data-testid={mode === 'running' ? 'ag-steps-live' : undefined}>
         {steps.map((s, i) => {
-          const cls = { pending: 'pend', running: 'run', done: 'done', failed: 'fail', stopped: 'fail' }[s.state];
+          const cls = STEP_CLS[s.state];
           const mark = s.state === 'done' ? <G n="check" s={13} cls="ck" /> : s.state === 'running' ? <Spin s={13} /> : s.state === 'pending' ? i + 1 : <G n="x" s={13} />;
           const as = s.state === 'done' ? <span className="as adn">{secs(s.ms)}</span>
             : s.state === 'running' || s.state === 'failed' || s.state === 'stopped' ? <span className="as"><Status k={s.state} /></span>
@@ -105,9 +132,8 @@ function PlanCard({ run, steer, onKey }) {
   );
 }
 
-// ---------------------------------------------------------------- CH18 thinking (CHS-503): the steps that ran, folded to "Thought for"
-function ThinkFold({ run }) {
-  const [open, setOpen] = React.useState(false);
+function ThinkFold({ run }: { run: AgentRunModel }): ReactElement | null {
+  const [open, setOpen] = useState(false);
   if (!run.steps.length) return null;
   return (
     <section className="agr-card agr-th" aria-label={tr('ws.agr.thinking')}>
@@ -132,13 +158,15 @@ function ThinkFold({ run }) {
   );
 }
 
-// ---------------------------------------------------------------- CH18 tool call card (CHS-504) and trace (CHS-507)
-function ToolCard({ run }) {
-  const [open, setOpen] = React.useState(false), [copied, setCopied] = React.useState('');
-  const t = run.tool, p = run.proposal;
+function ToolCard({ run }: { run: AgentRunModel }): ReactElement | null {
+  const [open, setOpen] = useState(false);
+  const [copied, setCopied] = useState('');
+  const t = run.tool;
+  const p = run.proposal;
+  if (!t) return null;
   const input = JSON.stringify({ request: run.question }, null, 2);
   const output = JSON.stringify(p ? { proposal: String(p.t), changes: p.editCount, applied: false } : { reply: String((run.answer && run.answer.text) || '').slice(0, 160) }, null, 2);
-  const cp = (which, text) => copyText(text).then(okd => setCopied(okd ? which : ''));
+  const cp = (which: string, text: string): Promise<void> => copyText(text).then(okd => setCopied(okd ? which : ''));
   return (
     <section className="agr-card agr-tg" aria-label={tr('ws.agr.tool_calls')} data-testid="agr-tool">
       <div className="gh"><span className="stk"><span className="agr-ic"><G n={TIER_ICON[t.tier] || 'read'} s={12} /></span></span>{tr('ws.agr.n_tool_calls', { n: 1 })}<span className="atm">{'· ' + secs(run.elapsedMs)}</span></div>
@@ -161,10 +189,11 @@ function ToolCard({ run }) {
   );
 }
 
-function Trace({ run }) {
-  const [sel, setSel] = React.useState(-1);
+function Trace({ run }: { run: AgentRunModel }): ReactElement {
+  const [sel, setSel] = useState(-1);
   const { spans, totalMs, ticks } = traceOf(run);
-  const end = ticks[ticks.length - 1] || 1, pct = (ms) => (ms / end * 100) + '%';
+  const end = ticks[ticks.length - 1] || 1;
+  const pct = (ms: number): string => (ms / end * 100) + '%';
   const s = spans[sel];
   return (
     <section className="agr-card agr-wf" aria-label={tr('ws.agr.trace')} data-testid="agr-trace" style={s ? { paddingBottom: 230 } : undefined}>
@@ -194,10 +223,12 @@ function Trace({ run }) {
   );
 }
 
-// ---------------------------------------------------------------- CH20 answer (CHS-515, 516, 517)
-function AnswerCard({ run, steer, compact }) {
-  const [lit, setLit] = React.useState(0), [copied, setCopied] = React.useState(false);
-  const streaming = run.phase === 'running', a = run.answer, src = run.sources;
+function AnswerCard({ run, steer, compact }: { run: AgentRunModel; steer: (cmd: SteerCommand) => void; compact?: boolean }): ReactElement {
+  const [lit, setLit] = useState(0);
+  const [copied, setCopied] = useState(false);
+  const streaming = run.phase === 'running';
+  const a = run.answer;
+  const src = run.sources;
   const text = streaming ? run.stream : a ? a.text : '';
   const model = a ? (a.mode === 'rules' || !a.mode ? tr('ws.agr.rules') : String(a.mode).replace(/^llm:/, '')) : '';
   const L = src[lit - 1];
@@ -207,7 +238,7 @@ function AnswerCard({ run, steer, compact }) {
         {!compact && run.scope.length ? <div className="agr-sc">{run.scope.map((c, i) => <div key={c.key} className="c" style={{ animationDelay: i * 80 + 'ms' }}><span className="s">{tr('ws.agr.sc_' + c.key)}<em>{c.count}</em></span><b>{c.label}</b></div>)}</div> : null}
         {!compact || streaming ? <div className="agr-lbl">{streaming ? <><Spin /><span className="agr-live">{tr('ws.agr.reading')}</span></> : <><G n="check" s={12} />{src.length ? tr(src.length === 1 ? 'ws.agr.answered_1' : 'ws.agr.answered_n', { n: src.length }) : tr('ws.agr.answered')}</>}</div> : null}
         <div className="agr-tx" aria-live={streaming ? 'polite' : undefined}>
-          <Markdown text={text} nums={streaming ? null : a && a.nums} onNum={run.can.source ? (num) => steer({ kind: 'source', num }) : undefined} />
+          <Markdown text={text} nums={streaming ? null : a && a.nums} onNum={run.can.source ? (num: never) => steer({ kind: 'source', num }) : undefined} />
           {streaming ? <span className="agr-cr" /> : null}
         </div>
         {!streaming && src.length ? (
@@ -244,10 +275,14 @@ function AnswerCard({ run, steer, compact }) {
   );
 }
 
-// ---------------------------------------------------------------- CH20 change summary (CHS-518) and inline diff (CHS-519, 521)
-function ChangeSummary({ p }) {
+function ChangeSummary({ p }: { p: AgentProposal }): ReactElement {
   const rows = changeSummary(p);
-  const val = (r) => r.key === 'size' ? tr('ws.agr.n_changes', { c: r.changes, a: r.activities }) : r.before != null ? tr('ws.agr.from_to', { a: r.before, b: r.after }) + (r.delta ? ' (' + r.delta + ')' : '') : String(r.after);
+  const val = (r: ChangeSummaryRow): string =>
+    r.key === 'size'
+      ? tr('ws.agr.n_changes', { c: r.changes, a: r.activities })
+      : r.before != null
+        ? tr('ws.agr.from_to', { a: r.before, b: r.after }) + (r.delta ? ' (' + r.delta + ')' : '')
+        : String(r.after);
   return (
     <section className="agr-card agr-cs" aria-label={tr('ws.agr.cs_title')} data-testid="agr-summary">
       <div className="ahd"><G n="table" />{tr('ws.agr.cs_title')}</div>
@@ -261,8 +296,11 @@ function ChangeSummary({ p }) {
 }
 
 const DIFF_MAX = 12;
-function InlineDiff({ run, steer }) {
-  const p = run.proposal, applied = p.status === 'accepted', edits = p.edits || [];
+function InlineDiff({ run, steer }: { run: AgentRunModel; steer: (cmd: SteerCommand) => void }): ReactElement | null {
+  const p = run.proposal;
+  if (!p) return null;
+  const applied = p.status === 'accepted';
+  const edits = p.edits || [];
   const acts = new Set(edits.map(e => e.activityId || e.name)).size;
   const undo = decide(run, 'undo');
   return (
@@ -270,7 +308,8 @@ function InlineDiff({ run, steer }) {
       <div className="agr-df"><div className="alb"><G n="edit" s={12} />{tr('ws.agr.diff_hint')}</div>
         <table className="agr-dt"><thead><tr><th>{tr('ws.agr.col_activity')}</th><th>{tr('ws.agr.col_field')}</th><th>{tr('ws.agr.col_change')}</th></tr></thead>
           <tbody>{edits.slice(0, DIFF_MAX).map((e, i) => {
-            const id = e.activityId || '', nm = String(e.name || '').startsWith(id + ' ') ? String(e.name).slice(id.length + 1) : e.name || id;
+            const id = e.activityId || '';
+            const nm = String(e.name || '').startsWith(id + ' ') ? String(e.name).slice(id.length + 1) : e.name || id;
             return (<tr key={e.key || i}><td>{id ? <span className="id">{id}</span> : null}{nm}</td><td>{e.field}</td>
               <td><span className={'agr-chg' + (applied ? ' acc' : '')}><del aria-label={tr('ws.agr.was', { v: String(e.before) })}>{String(e.before)}</del><ins>{String(e.after)}</ins></span></td></tr>);
           })}
@@ -282,20 +321,32 @@ function InlineDiff({ run, steer }) {
   );
 }
 
-// ---------------------------------------------------------------- CH19 approval (CHS-511) and resolved row (CHS-512)
-function Approval({ run, steer, onApprove, onReject, onKey }) {
-  const p = run.proposal, rows = approvalRows(p), lvl = impactLevel(p);
-  const acc = decide(run, 'accept'), rej = decide(run, 'reject'), more = (p.edits || []).length - rows.length;
+interface ApprovalProps {
+  run: AgentRunModel;
+  steer: (cmd: SteerCommand) => void;
+  onApprove?: (cmd: DecisionCommand) => void;
+  onReject?: (cmd: DecisionCommand) => void;
+  onKey: (e: KeyboardEvent<HTMLElement>) => void;
+}
+
+function Approval({ run, steer, onApprove, onReject, onKey }: ApprovalProps): ReactElement | null {
+  const p = run.proposal;
+  const [rationale, setRationale] = useState('');
+  if (!p) return null;
+  const rows = approvalRows(p);
+  const lvl = impactLevel(p);
+  const acc = decide(run, 'accept');
+  const rej = decide(run, 'reject');
+  const more = (p.edits || []).length - rows.length;
   const auto = run.autonomy === 'auto';
-  const [rationale, setRationale] = React.useState('');
-  const accept = () => acc && onApprove && onApprove({ ...acc, rationale: rationale.trim() || undefined });
+  const accept = (): void => { if (acc && onApprove) onApprove({ ...acc, rationale: rationale.trim() || undefined }); };
   return (
     <section className="agr-card agr-ap" aria-label={tr('ws.agr.approval')} data-testid="agr-approval" tabIndex={0} onKeyDown={onKey}>
       <div className="ahd"><span className="agr-ic" style={{ width: 28, height: 28 }}><G n="edit" /></span>
         <div className="att"><h3>{tr('ws.agr.ap_title')}</h3><p>{tr('ws.agr.ap_sub', { summary: String(p.summary || '').replace(/[.\s]+$/, '') })}</p></div>
         <span className={'agr-risk' + (lvl === 'medium' ? '' : ' ' + lvl)}><i />{tr('ws.agr.lvl_' + lvl)}</span></div>
       {rows.length ? <div className="pv"><div className="agr-dl">{rows.map(r => (
-        <React.Fragment key={r.key}><span className="adk">{r.label + (r.field ? ', ' + r.field : '')}</span><span className="adv">{tr('ws.agr.from_to', { a: r.before, b: r.after })}</span><span className={'adm' + (r.dir === 'up' ? ' up' : r.dir === 'dn' ? ' dn' : '')}>{r.delta || ''}</span></React.Fragment>
+        <Fragment key={r.key}><span className="adk">{r.label + (r.field ? ', ' + r.field : '')}</span><span className="adv">{tr('ws.agr.from_to', { a: r.before, b: r.after })}</span><span className={'adm' + (r.dir === 'up' ? ' up' : r.dir === 'dn' ? ' dn' : '')}>{r.delta || ''}</span></Fragment>
       ))}{more > 0 ? <><span className="adk">{tr('ws.agr.more_rows', { n: more })}</span><span /><span /></> : null}</div></div> : null}
       {p.planOnly ? <div className="al">{tr('ws.agr.plan_only')}</div> : p.expired ? <div className="al">{tr('ws.agr.expired')}</div> : p.held ? <div className="al">{tr('ws.agr.held', { why: p.held })}</div> : null}
       {acc ? (
@@ -303,7 +354,7 @@ function Approval({ run, steer, onApprove, onReject, onKey }) {
           <span style={{ display: 'block', marginBottom: 2 }}>{tr('ws.agr.rationale')}</span>
           <input type="text" value={rationale} maxLength={500} data-testid="agent-rationale" placeholder={tr('ws.agr.rationale_ph')}
             onChange={(e) => setRationale(e.target.value)}
-            style={{ width: '100%', boxSizing: 'border-box', font: 'inherit', padding: '4px 8px', border: '1px solid var(--line)', borderRadius: 4 }} />
+            style={{ width: '100%', boxSizing: 'border-box', fontFamily: 'inherit', fontSize: 'inherit', padding: '4px 8px', border: '1px solid var(--line)', borderRadius: 4 }} />
         </label>
       ) : null}
       {run.can.autonomy && !p.planOnly ? (
@@ -319,17 +370,24 @@ function Approval({ run, steer, onApprove, onReject, onKey }) {
     </section>
   );
 }
-const Rejected = ({ p }) => (
+
+const Rejected = ({ p }: { p: AgentProposal }): ReactElement => (
   <section className="agr-card agr-ap" aria-label={tr('ws.agr.rejected')} data-testid="agr-resolved">
     <div className="agr-res no"><span className="mkr"><G n="x" s={12} /></span><span className="rtx">{tr('ws.agr.rejected') + ' '}<span>{tr('ws.agr.nothing_changed')}</span></span><span className="atm">{p.summary}</span></div>
   </section>
 );
 
-// ---------------------------------------------------------------- CH19 notes while the agent works (CHS-509)
-function Steering({ notes, setNotes, run, steer }) {
-  const [text, setText] = React.useState('');
+interface SteeringProps {
+  notes: QueuedNote[];
+  setNotes: Dispatch<SetStateAction<QueuedNote[]>>;
+  run: AgentRunModel;
+  steer: (cmd: SteerCommand) => void;
+}
+
+function Steering({ notes, setNotes, run, steer }: SteeringProps): ReactElement {
+  const [text, setText] = useState('');
   const open = pending(notes);
-  const add = () => { if (!text.trim()) return; setNotes(q => queueNote(q, text, 'n' + Date.now())); setText(''); };
+  const add = (): void => { if (!text.trim()) return; setNotes(q => queueNote(q, text, 'n' + Date.now())); setText(''); };
   return (
     <section className="agr-card" aria-label={tr('ws.agr.steering')} data-testid="agr-steer">
       {open.length ? (
@@ -345,7 +403,7 @@ function Steering({ notes, setNotes, run, steer }) {
       <div className="agr-cp" style={{ marginTop: open.length ? 0 : 12 }}>
         <div className={'fl' + (text ? ' ty' : '')}>
           <input type="text" value={text} aria-label={tr('ws.agr.note_label')} placeholder={tr('ws.agr.note_ph')} data-testid="agr-note-input" maxLength={2000}
-            style={{ flex: 1, minWidth: 0, border: 0, outline: 0, background: 'transparent', font: 'inherit', color: 'inherit', height: 38 }}
+            style={{ flex: 1, minWidth: 0, border: 0, outline: 0, background: 'transparent', fontFamily: 'inherit', fontSize: 'inherit', color: 'inherit', height: 38 }}
             onChange={e => setText(e.target.value)} onKeyDown={e => { if (e.key === 'Enter') { e.preventDefault(); add(); } else if (e.key === 'Escape') setText(''); }} />
           <button type="button" className={'sd' + (text.trim() ? '' : ' off')} aria-label={tr('ws.agr.note_send')} disabled={!text.trim()} data-testid="agr-note-send" onClick={add}><G n="send" s={13} /></button>
         </div>
@@ -355,11 +413,16 @@ function Steering({ notes, setNotes, run, steer }) {
   );
 }
 
-// ---------------------------------------------------------------- CH19 autonomy dial (CHS-514); the composer menu mounts it
-export function AutonomyDial({ run, onSteer }) {
+export interface AutonomyDialProps {
+  run?: AgentRunModel | null;
+  onSteer?: (cmd: SteerCommand) => void;
+}
+
+export function AutonomyDial({ run, onSteer }: AutonomyDialProps): ReactElement {
   useLocale();
-  const value = run ? run.autonomy : 'accept', can = (run && run.can) || {};
-  const ok = (s) => (s === 'ask' ? !!can.askFirst : !!can.autonomy);
+  const value = run ? run.autonomy : 'accept';
+  const can = (run && run.can) || {};
+  const ok = (s: string): boolean => (s === 'ask' ? !!can.askFirst : !!can.autonomy);
   const rows = dialRows(value);
   return (
     <div className="agr"><section className="agr-card agr-ad" aria-label={tr('ws.agr.autonomy')} data-testid="agr-dial">
@@ -373,7 +436,7 @@ export function AutonomyDial({ run, onSteer }) {
       </div>
       <div className="gh">{tr('ws.agr.may')}<em>{tr('ws.agr.n_groups', { n: rows.length })}</em></div>
       {rows.map(r => (
-        <div key={r.key} className="rw"><span className="agr-ic"><G n={r.rule === 'blocked' ? 'x' : TIER_ICON[r.tier]} s={12} /></span>
+        <div key={r.key} className="rw"><span className="agr-ic"><G n={r.rule === 'blocked' ? 'x' : (TIER_ICON[r.tier] || 'read')} s={12} /></span>
           <div className="anm"><b>{r.tools.join(', ')} <Tier t={r.tier} /></b><span>{tr('ws.agr.g_' + r.key)}</span></div>
           <span className={'agr-rk' + (r.rule === 'asks' || r.rule === 'auto' ? ' r' : r.rule === 'always' || r.rule === 'blocked' ? ' d' : '')}>{tr('ws.agr.r_' + r.rule, { n: AUTO_APPLY_MAX })}</span></div>
       ))}
@@ -381,28 +444,40 @@ export function AutonomyDial({ run, onSteer }) {
   );
 }
 
-// ---------------------------------------------------------------- the run
-export default function AgentRun({ run, api, onSteer, onApprove, onReject, compact = false }) {
+export interface AgentRunProps {
+  run: AgentRunModel | null;
+  api?: unknown;
+  onSteer?: (cmd: SteerCommand) => void;
+  onApprove?: (cmd: DecisionCommand) => void;
+  onReject?: (cmd: DecisionCommand) => void;
+  compact?: boolean;
+}
+
+export default function AgentRun({ run, onSteer, onApprove, onReject, compact = false }: AgentRunProps): ReactElement | null {
   useLocale();
-  const [notes, setNotes] = React.useState([]);
-  const [trace, setTrace] = React.useState(false);
-  const [details, setDetails] = React.useState(false);
-  const steer = React.useCallback((c) => { if (c && onSteer) onSteer(c); }, [onSteer]);
+  const [notes, setNotes] = useState<QueuedNote[]>([]);
+  const [trace, setTrace] = useState(false);
+  const [details, setDetails] = useState(false);
+  const steer = useCallback((c: SteerCommand) => { if (c && onSteer) onSteer(c); }, [onSteer]);
   const phase = run ? run.phase : null;
-  // CHS-509: a queued note lands when the run is no longer running (the next turn); Apply now stopped it first
-  React.useEffect(() => {
+  useEffect(() => {
     if (!run || !run.can.followUp) return;
     const n = nextNote(notes, phase);
     if (n) { setNotes(q => markSent(q, n.id)); steer({ kind: 'send', text: n.text }); }
   }, [phase, notes]); // eslint-disable-line react-hooks/exhaustive-deps
   if (!run) return null;
-  const onKey = (e) => {
-    if (e.target !== e.currentTarget) return; // a focused button keeps its own Enter; the card's keys work when the card has the focus
-    const c = keyCommand(run, e.key); if (!c) return;
+  const onKey = (e: KeyboardEvent<HTMLElement>): void => {
+    if (e.target !== e.currentTarget) return;
+    const c = keyCommand(run, e.key);
+    if (!c) return;
     e.preventDefault();
-    if (c.kind === 'accept') { if (onApprove) onApprove(c); } else if (c.kind === 'reject') { if (onReject) onReject(c); } else steer(c);
+    if (c.kind === 'accept') { if (onApprove) onApprove(c); }
+    else if (c.kind === 'reject') { if (onReject) onReject(c); }
+    else if (c.kind === 'run' || c.kind === 'cancel') steer(c);
+    else if (c.kind === 'undo') steer({ kind: 'undo', t: c.t });
   };
-  const head = headerOf(run), p = run.proposal;
+  const head = headerOf(run);
+  const p = run.proposal;
   const cur = run.steps.findIndex(s => s.state === 'running');
   const live = phase === 'running' && cur >= 0 ? tr('ws.agr.live_step', { i: cur + 1, n: run.steps.length, label: run.steps[cur].label }) : tr('ws.agr.h_' + head);
   const finished = phase === 'done' || phase === 'waiting';

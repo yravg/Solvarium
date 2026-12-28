@@ -3,42 +3,90 @@
 // the key-mode filter. Up / Down move, Enter picks, Esc or a click outside closes and gives the focus back to the chip.
 // Offline the rows are today's model setup (homeChat.localModels): a pick sets the chat provider exactly as the Models tab does.
 // The rules live in chat/homeChat.js; the choice in useChatShell.js (setPick), shared with the compare columns.
-import React from 'react';
+import { useEffect, useLayoutEffect, useRef, useState } from 'react';
+import type { CSSProperties, KeyboardEvent, ReactElement, ReactNode, RefObject } from 'react';
 import { tr } from '../../i18n/index.js';
-import { G } from '../../workspace/shell/glyphs.jsx';
+import { G as RawG } from '../../workspace/shell/glyphs.jsx';
 import * as H from '../../chat/homeChat.js';
-import { setPick } from './useChatShell.js';
-import { markOf } from './marks.js';
+import { setPick } from './useChatShell.ts';
+import type { ChatBillingMode, ChatByokState, ChatModelInfo, ChatPickState } from './useChatShell.ts';
+import { markOf } from './marks.ts';
+import type { VendorMarkRow } from './marks.ts';
 
-const Eye = () => <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z" /><circle cx="12" cy="12" r="3" /></svg>;
-const Cols = () => <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><rect x="3" y="4" width="7" height="16" rx="1.5" /><rect x="14" y="4" width="7" height="16" rx="1.5" /></svg>;
+const G = RawG as (p: { n: string; s?: number; cls?: string; style?: CSSProperties }) => ReactElement;
+const getPickerRows = H.pickerRows as (models: ChatModelInfo[], opts: Record<string, unknown>) => ChatModelInfo[];
+const getModelChip = H.modelChip as unknown as (pick: ChatPickState, models: ChatModelInfo[]) => { kind: 'multi' | 'one' | 'auto'; n?: number; name?: string; vendor?: string };
 
-// Decision 7: the list opens above its chip. It is fixed to the chip's place so the page scroller never clips it (it may cover the Home menu
-// bar, never the Start-from cards); it never runs past the top of the Home page: when the room above is short, the list inside shortens and scrolls.
-export function useAbove(open, anchor, width) {
-  const [style, setStyle] = React.useState(null);
-  React.useLayoutEffect(() => {
+const Eye = (): ReactElement => (
+  <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+    <path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z" /><circle cx="12" cy="12" r="3" />
+  </svg>
+);
+
+const Cols = (): ReactElement => (
+  <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+    <rect x="3" y="4" width="7" height="16" rx="1.5" /><rect x="14" y="4" width="7" height="16" rx="1.5" />
+  </svg>
+);
+
+export function useAbove(open: boolean, anchor: RefObject<HTMLElement | null>, width: number): CSSProperties | null {
+  const [style, setStyle] = useState<CSSProperties | null>(null);
+  useLayoutEffect(() => {
     if (!open) { setStyle(null); return undefined; }
-    const place = () => {
+    const place = (): void => {
       const el = anchor.current; if (!el) return;
-      const r = el.getBoundingClientRect(), w = Math.min(width, window.innerWidth - 32);
-      const home = el.closest('.home'), top = home ? home.getBoundingClientRect().top : 0; // the Home page's top: the app's title and tab rows stay clear
-      setStyle({ position: 'fixed', left: Math.max(16, Math.min(r.left, window.innerWidth - w - 16)), bottom: window.innerHeight - r.top + 6, top: 'auto', maxHeight: Math.max(160, r.top - top - 14) });
+      const r = el.getBoundingClientRect();
+      const w = Math.min(width, window.innerWidth - 32);
+      const home = el.closest('.home');
+      const top = home ? home.getBoundingClientRect().top : 0;
+      setStyle({
+        position: 'fixed',
+        left: Math.max(16, Math.min(r.left, window.innerWidth - w - 16)),
+        bottom: window.innerHeight - r.top + 6,
+        top: 'auto',
+        maxHeight: Math.max(160, r.top - top - 14),
+      });
     };
     place();
-    window.addEventListener('resize', place); window.addEventListener('scroll', place, true);
-    return () => { window.removeEventListener('resize', place); window.removeEventListener('scroll', place, true); };
+    window.addEventListener('resize', place);
+    window.addEventListener('scroll', place, true);
+    return () => {
+      window.removeEventListener('resize', place);
+      window.removeEventListener('scroll', place, true);
+    };
   }, [open, anchor, width]);
   return style;
 }
 
-export function VendorMark({ row, big }) {
-  const m = markOf(row), cls = 'hc-mk' + (big ? ' l' : '');
-  if (m.url) return <span className={cls + ' v' + (m.auto ? ' sv' : '')} role="img" aria-label={row.auto ? tr('ws.chat.chip_auto') : (row.vendor || row.name)}><img src={m.url} alt="" /></span>;
+export interface VendorMarkProps {
+  row: VendorMarkRow;
+  big?: boolean;
+}
+
+export function VendorMark({ row, big }: VendorMarkProps): ReactElement {
+  const m = markOf(row);
+  const cls = 'hc-mk' + (big ? ' l' : '');
+  if (m.url) {
+    return (
+      <span className={cls + ' v' + (m.auto ? ' sv' : '')} role="img" aria-label={row.auto ? tr('ws.chat.chip_auto') : (row.vendor || row.name)}>
+        <img src={m.url} alt="" />
+      </span>
+    );
+  }
   return <span className={cls} aria-hidden="true">{m.letter}</span>;
 }
 
-function Row({ r, id, compare, picked, act, onPick, onHover }) {
+interface PickerRowProps {
+  r: ChatModelInfo;
+  id: string;
+  compare: boolean;
+  picked: boolean;
+  act: boolean;
+  onPick: (row: ChatModelInfo) => void;
+  onHover: () => void;
+}
+
+function Row({ r, id, compare, picked, act, onPick, onHover }: PickerRowProps): ReactElement {
   const name = r.auto ? tr('ws.chat.chip_auto') : r.name;
   return (
     <div id={id} role="option" aria-selected={picked} className={'hc-r' + (picked ? ' sel' : '') + (act ? ' act' : '') + (r.locked ? ' lock' : '')}
@@ -54,7 +102,7 @@ function Row({ r, id, compare, picked, act, onPick, onHover }) {
         </span>
         <span className="hc-sub">
           {r.auto ? tr('ws.chat.pk_auto_sub') : r.local ? tr('ws.chat.pk_local') : null}
-          {r.cost != null ? <span className="hc-bar" role="img" aria-label={tr('ws.chat.pk_cost', { n: r.cost })}>{[1, 2, 3].map(i => <i key={i} className={i <= r.cost ? 'f' : undefined} />)}</span> : null}
+          {r.cost != null ? <span className="hc-bar" role="img" aria-label={tr('ws.chat.pk_cost', { n: r.cost })}>{[1, 2, 3].map(i => <i key={i} className={i <= r.cost! ? 'f' : undefined} />)}</span> : null}
           {r.vision ? <span className="hc-vis"><Eye />{tr('ws.chat.pk_vision')}</span> : null}
         </span>
       </div>
@@ -62,46 +110,81 @@ function Row({ r, id, compare, picked, act, onPick, onHover }) {
   );
 }
 
-// props: models (server list online, localModels offline), online, mode 'credits' | 'byok', byok (GET me), max (compareMax), pick (useChatShell),
-// onLocal(row) offline pick, onSetup() opens Models, onPlans() / onKey() the lock card's buttons
-export default function ModelPicker({ models, online, mode, byok, max, pick, onLocal, onSetup, onPlans, onKey, extra }) {
-  const [open, setOpen] = React.useState(false), [q, setQ] = React.useState(''), [act, setAct] = React.useState(0);
-  const [blocked, setBlocked] = React.useState(false), [lock, setLock] = React.useState(null);
-  const wrap = React.useRef(null), chip = React.useRef(null), input = React.useRef(null);
-  const rows = H.pickerRows(models, { query: q, compare: pick.compare, mode, byok });
-  const ch = H.modelChip(pick, models);
+export interface ModelPickerProps {
+  models: ChatModelInfo[];
+  online?: boolean;
+  mode: ChatBillingMode;
+  byok?: ChatByokState | null;
+  max: number;
+  pick: ChatPickState;
+  onLocal?: (row: ChatModelInfo) => void;
+  onSetup?: () => void;
+  onPlans?: () => void;
+  onKey?: () => void;
+  extra?: (close: (focus?: boolean) => void) => ReactNode;
+}
+
+export default function ModelPicker({ models, online, mode, byok, max, pick, onLocal, onSetup, onPlans, onKey, extra }: ModelPickerProps): ReactElement {
+  const [open, setOpen] = useState(false);
+  const [q, setQ] = useState('');
+  const [act, setAct] = useState(0);
+  const [blocked, setBlocked] = useState(false);
+  const [lock, setLock] = useState<ChatModelInfo | null>(null);
+  const wrap = useRef<HTMLSpanElement | null>(null);
+  const chip = useRef<HTMLButtonElement | null>(null);
+  const input = useRef<HTMLInputElement | null>(null);
+  const rows = getPickerRows(models, { query: q, compare: pick.compare, mode, byok });
+  const ch = getModelChip(pick, models);
   const above = useAbove(open, chip, 470);
-  const close = (focus = true) => { setOpen(false); setQ(''); setLock(null); setBlocked(false); if (focus && chip.current) chip.current.focus(); };
-  React.useEffect(() => { if (open && input.current) input.current.focus({ preventScroll: true }); }, [open]);
-  React.useEffect(() => { setAct(0); }, [q, pick.compare]);
-  React.useEffect(() => {
-    if (!open) return undefined;
-    const out = (e) => { if (wrap.current && !wrap.current.contains(e.target)) close(false); };
-    document.addEventListener('mousedown', out); return () => document.removeEventListener('mousedown', out);
-  }, [open]); // eslint-disable-line react-hooks/exhaustive-deps
-  const choose = (r) => {
-    if (!r) return;
-    if (r.locked) { setLock(r); return; } // CHS-027: a locked row never selects
+  const close = (focus = true): void => {
+    setOpen(false);
+    setQ('');
     setLock(null);
-    if (pick.compare) { const c = H.compareToggle(pick.sel, r.id, max); setBlocked(c.blocked); if (!c.blocked) setPick({ sel: c.sel }); return; }
+    setBlocked(false);
+    if (focus && chip.current) chip.current.focus();
+  };
+  useEffect(() => { if (open && input.current) input.current.focus({ preventScroll: true }); }, [open]);
+  useEffect(() => { setAct(0); }, [q, pick.compare]);
+  useEffect(() => {
+    if (!open) return undefined;
+    const out = (e: MouseEvent): void => {
+      if (wrap.current && !wrap.current.contains(e.target as Node)) close(false);
+    };
+    document.addEventListener('mousedown', out);
+    return () => document.removeEventListener('mousedown', out);
+  }, [open]); // eslint-disable-line react-hooks/exhaustive-deps
+  const choose = (r?: ChatModelInfo): void => {
+    if (!r) return;
+    if (r.locked) { setLock(r); return; }
+    setLock(null);
+    if (pick.compare) {
+      const c = H.compareToggle(pick.sel, r.id, max) as { blocked: boolean; sel: string[] };
+      setBlocked(c.blocked);
+      if (!c.blocked) setPick({ sel: c.sel });
+      return;
+    }
     setPick({ model: r.id, last: r.id });
     if (r.local && onLocal) onLocal(r);
-    setTimeout(() => close(), 80); // the highlight moves at once, the list closes after 80 ms (CH02 motion)
+    setTimeout(() => close(), 80);
   };
-  const flip = () => {
-    setLock(null); setBlocked(false);
-    if (pick.compare) { setPick(p => ({ compare: false, model: p.last || 'auto' })); return; } // CHS-026
-    setPick(p => ({ compare: true, sel: H.compareStart(H.pickerRows(models, { compare: true, mode, byok }), p.model) }));
+  const flip = (): void => {
+    setLock(null);
+    setBlocked(false);
+    if (pick.compare) { setPick(p => ({ compare: false, model: p.last || 'auto' })); return; }
+    setPick(p => ({ compare: true, sel: H.compareStart(getPickerRows(models, { compare: true, mode, byok }), p.model) as string[] }));
   };
-  const keys = (e) => {
+  const keys = (e: KeyboardEvent<HTMLSpanElement>): void => {
     if (e.key === 'Escape') { e.stopPropagation(); e.preventDefault(); close(); return; }
     if (!rows.length) return;
     if (e.key === 'ArrowDown') { e.preventDefault(); setAct(i => (i + 1) % rows.length); }
     else if (e.key === 'ArrowUp') { e.preventDefault(); setAct(i => (i - 1 + rows.length) % rows.length); }
-    else if (e.key === 'Enter' && e.target === input.current) { e.preventDefault(); choose(rows[Math.min(act, rows.length - 1)]); }
+    else if (e.key === 'Enter' && (e.target as unknown) === input.current) { e.preventDefault(); choose(rows[Math.min(act, rows.length - 1)]); }
   };
-  React.useEffect(() => { const el = wrap.current && wrap.current.querySelector('.hc-r.act'); if (el && el.scrollIntoView) el.scrollIntoView({ block: 'nearest' }); }, [act]);
-  const picked = (r) => (pick.compare ? pick.sel.includes(r.id) : (pick.model || 'auto') === r.id);
+  useEffect(() => {
+    const el = wrap.current && wrap.current.querySelector('.hc-r.act');
+    if (el && el.scrollIntoView) el.scrollIntoView({ block: 'nearest' });
+  }, [act]);
+  const picked = (r: ChatModelInfo): boolean => (pick.compare ? pick.sel.includes(r.id) : (pick.model || 'auto') === r.id);
   const offCompare = pick.compare && !online;
   const label = ch.kind === 'multi' ? tr('ws.chat.chip_multi', { n: ch.n }) : ch.kind === 'one' ? ch.name : tr('ws.chat.chip_auto');
   return (

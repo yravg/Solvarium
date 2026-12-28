@@ -4,7 +4,7 @@
 // build, signed out) the tab shows you as the one owner of a local organisation on the Free plan, so the seat limit is visible at once.
 import { tr } from '../i18n/index.js';
 import { confirmDialog } from '../util/appDialog.ts';
-import '../views/adminStrings.js';
+import '../views/adminStrings.ts';
 import { readAccount, pickOrg, savedOrg } from '../projects/account.js';
 import { ROLES } from '../projects/role.js';
 import { bestEffort } from '../util/safe.js';

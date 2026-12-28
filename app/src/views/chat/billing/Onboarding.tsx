@@ -1,15 +1,17 @@
 // First-run onboarding, one question per screen (CH06, CHS-070..079). Full screen, skippable at every step; shown once to a new
 // user (onboarding/checklist.js onboardingFlowDue), never to a returning one; `open` reopens it (the "!" box, Settings).
 // Answers are saved per user; Q4 sets the wallet (personal / organisation), Q5 the billing mode (own key opens the key sheet).
-import React from 'react';
+import { Fragment, useEffect, useRef, useState } from 'react';
+import type { CSSProperties, ReactElement, ReactNode } from 'react';
 import { getModels, putMe } from '../../../chat/api.js';
 import { readOnboarding, onboardingFlowDue, saveOnboardingFlow, tickChecklist } from '../../../onboarding/checklist.js';
-import { tr, useLocale, Ic, useTrap, useMe, refreshMe } from './base.jsx';
-import { OB_STEPS, OB_OPTIONS, obStart, obReduce, obStepId, obResult } from './logic.js';
-import { KeySheet } from './KeySheet.jsx';
+import { tr, useLocale, Ic, useTrap, useMe, refreshMe } from './base.tsx';
+import { OB_STEPS, OB_OPTIONS, obStart, obReduce, obStepId, obResult } from './logic.ts';
+import type { BillingMe, ObOptionKey, ObStepName, OnboardingAnswers, OnboardingEvent, OnboardingResult } from './logic.ts';
+import { KeySheet } from './KeySheet.tsx';
+import type { ModelStoreLike } from './KeySheet.tsx';
 
-// Row glyphs from the CH06 board (24-unit strokes).
-const OI = {
+const OI: Record<string, ReactElement> = {
   planner: <path d="M8 6h10M6 12h9M11 18h7" />,
   pm: <><rect x="3" y="7" width="18" height="13" rx="2" /><path d="M9 7V5a2 2 0 0 1 2-2h2a2 2 0 0 1 2 2v2M3 13h18" /></>,
   engineer: <path d="M3 18h18M5 18a7 7 0 0 1 14 0M10 11V6h4v5" />,
@@ -37,14 +39,35 @@ const OI = {
   auto: <path d="M12 3l2 5 5 2-5 2-2 5-2-5-5-2 5-2z" />,
   model: <><rect x="6" y="6" width="12" height="12" rx="2" /><path d="M9 2v4M15 2v4M9 18v4M15 18v4M2 9h4M2 15h4M18 9h4M18 15h4" /></>,
 };
-const G = ({ n, s = 18 }) => <svg width={s} height={s} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">{OI[n]}</svg>;
-const EXT = { p6: '.xer', msp: '.mpp', excel: '.xlsx', spider: '.spp', asta: '.pp', powerbi: '.pbix' };
-const MULTI = { tools: true, help: true };
-const KEY_MASK = 'sk-' + '\u2022'.repeat(12); // a masked key, never a real one
-const REC = { pay: 'credits', model: 'auto' };
-const LAB = { fontSize: 12, fontWeight: 600, letterSpacing: '.06em', textTransform: 'uppercase', color: 'var(--muted)' };
 
-function Row({ opt, on, multi, rec, onPick, label, sub, icon }) {
+const G = ({ n, s = 18 }: { n: string; s?: number }): ReactElement => (
+  <svg width={s} height={s} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">{OI[n]}</svg>
+);
+
+const EXT: Record<string, string> = { p6: '.xer', msp: '.mpp', excel: '.xlsx', spider: '.spp', asta: '.pp', powerbi: '.pbix' };
+const MULTI: Partial<Record<ObStepName, true>> = { tools: true, help: true };
+const KEY_MASK = 'sk-' + '\u2022'.repeat(12);
+const REC: Partial<Record<ObStepName, string>> = { pay: 'credits', model: 'auto' };
+const LAB: CSSProperties = { fontSize: 12, fontWeight: 600, letterSpacing: '.06em', textTransform: 'uppercase', color: 'var(--muted)' };
+
+interface ObModelItem {
+  id: string;
+  name: string;
+  vendor: string;
+}
+
+interface RowProps {
+  opt: string;
+  on: boolean;
+  multi: boolean;
+  rec: boolean;
+  onPick: () => void;
+  label: string;
+  sub: string;
+  icon: string;
+}
+
+function Row({ opt, on, multi, rec, onPick, label, sub, icon }: RowProps): ReactElement {
   return (
     <button type="button" className={'ob-o' + (on ? ' on' : '')} onClick={onPick} data-testid={'ob-opt-' + opt}
       {...(multi ? { role: 'checkbox', 'aria-checked': on } : { 'aria-pressed': on })}>
@@ -56,10 +79,9 @@ function Row({ opt, on, multi, rec, onPick, label, sub, icon }) {
   );
 }
 
-// Decorative stage on the right (aria-hidden): it only reacts to the answers, it never asks.
-function Stage({ step, a, models, initial }) {
-  const k = (style, cls, kids) => <div className={'ob2-k' + (cls ? ' ' + cls : '')} style={style}>{kids}</div>;
-  let body = null;
+function Stage({ step, a, models, initial }: { step: ObStepName; a: OnboardingAnswers; models: ObModelItem[]; initial: string }): ReactElement {
+  const k = (style: CSSProperties, cls: string, kids: ReactNode): ReactElement => <div className={'ob2-k' + (cls ? ' ' + cls : '')} style={style}>{kids}</div>;
+  let body: ReactNode = null;
   if (step === 'welcome') body = <>
     {k({ left: 40, top: 40, width: 320, '--r': '-4deg', '--d': '0ms' }, '', <><span className="lab">{tr('ws.cbill.st_ask')}</span>
       <div className="msg me"><span>{tr('ws.cbill.st_ask_q')}</span></div><div className="msg ai"><span className="av">S</span><span>{tr('ws.cbill.st_ask_a')}</span></div></>)}
@@ -101,65 +123,79 @@ function Stage({ step, a, models, initial }) {
   </>;
   if (step === 'model') body = <>
     {k({ left: 20, top: 60, width: 200, '--r': '-3deg', '--d': '0ms' }, '', <><span className="lab">{tr('ws.cbill.st_request')}</span><h4 style={{ marginTop: 4 }}>{tr('ws.cbill.st_request_q')}</h4></>)}
-    {[{ id: 'auto', name: tr('ws.cbill.o_model_auto'), vendor: tr('ws.cbill.o_model_auto_d') }, ...models].slice(0, 4).map((m, i) => <React.Fragment key={m.id}>{k({ left: 330, top: 20 + i * 92, width: 300, '--d': 200 + i * 80 + 'ms', padding: '11px 14px' }, a.model === m.id ? 'pick' : 'dim',
-      <><div style={{ display: 'flex', justifyContent: 'space-between', gap: 6, alignItems: 'center' }}><h4>{m.name}</h4>{a.model === m.id ? <span className="tag">{tr('ws.cbill.st_picked')}</span> : null}</div><small>{m.vendor}</small></>)}</React.Fragment>)}
+    {[{ id: 'auto', name: tr('ws.cbill.o_model_auto'), vendor: tr('ws.cbill.o_model_auto_d') }, ...models].slice(0, 4).map((m, i) => <Fragment key={m.id}>{k({ left: 330, top: 20 + i * 92, width: 300, '--d': 200 + i * 80 + 'ms', padding: '11px 14px' }, a.model === m.id ? 'pick' : 'dim',
+      <><div style={{ display: 'flex', justifyContent: 'space-between', gap: 6, alignItems: 'center' }}><h4>{m.name}</h4>{a.model === m.id ? <span className="tag">{tr('ws.cbill.st_picked')}</span> : null}</div><small>{m.vendor}</small></>)}</Fragment>)}
     {k({ left: 120, top: 400, width: 440, '--d': '520ms', display: 'flex', gap: 10, alignItems: 'center' }, '', <><span className="avl sm">S</span><span style={{ fontSize: 12 }}>{tr('ws.cbill.st_auto_note')}</span></>)}
   </>;
   return <div className="ob-r" aria-hidden="true"><div className="ob2-sc"><div className="ob2-c" key={step}>{body}</div></div><div className="ob2-sk" /></div>;
 }
 
-/**
- * user: the per-user storage key (the signed-in email, or nothing for this computer). isNew: false keeps it shut for a returning
- * account whose progress lives elsewhere. open: reopen on purpose. onDone({ answers, skipped, wallet, mode, starts }).
- */
-export function Onboarding({ api, user, me, isNew, open = false, store, onDone, onSignIn }) {
+export interface OnboardingProps {
+  api?: unknown;
+  user?: string;
+  me?: BillingMe | null;
+  isNew?: boolean;
+  open?: boolean;
+  store?: ModelStoreLike | null;
+  onDone?: (result: OnboardingResult) => void;
+  onSignIn?: () => void;
+}
+
+export function Onboarding({ api, user, me, isNew, open = false, store, onDone, onSignIn }: OnboardingProps): ReactElement | null {
   useLocale();
-  const [shown, setShown] = React.useState(() => open || (isNew !== false && onboardingFlowDue(readOnboarding(user))));
-  const [s, setS] = React.useState(() => obStart((readOnboarding(user).flow || {}).answers || {}));
-  const [models, setModels] = React.useState([]);
+  const [shown, setShown] = useState<boolean>(() => open || (isNew !== false && onboardingFlowDue(readOnboarding(user))));
+  const [s, setS] = useState(() => obStart(((readOnboarding(user) as { flow?: { answers?: Partial<OnboardingAnswers> } }).flow || {}).answers || {}));
+  const [models, setModels] = useState<ObModelItem[]>([]);
   const { status, me: m } = useMe(me);
-  const ref = React.useRef(null);
-  const dispatch = (ev) => setS(x => obReduce(x, ev));
+  const ref = useRef<HTMLDivElement | null>(null);
+  const dispatch = (ev: OnboardingEvent): void => setS(x => obReduce(x, ev));
   useTrap(ref, shown, () => dispatch({ type: 'skip' }));
-  React.useEffect(() => { if (open) setShown(true); }, [open]);
-  React.useEffect(() => { // a new question: focus its heading so the question is read and Tab starts from it
-    const h = shown && s.step && ref.current && ref.current.querySelector('.ob-h');
+  useEffect(() => { if (open) setShown(true); }, [open]);
+  useEffect(() => {
+    const h = shown && s.step && ref.current && ref.current.querySelector<HTMLElement>('.ob-h');
     if (h) h.focus({ preventScroll: true });
   }, [s.step, shown]);
-  React.useEffect(() => {
+  useEffect(() => {
     if (!shown || status !== 'ready') return undefined;
     let live = true;
-    getModels('credits').then(r => { if (live && r.ok && Array.isArray(r.data)) setModels(r.data.filter(x => !x.locked).slice(0, 3).map(x => ({ id: x.id, name: x.name, vendor: x.vendor }))); });
+    getModels('credits').then((r: { ok?: boolean; data?: Array<{ id: string; name: string; vendor?: string; locked?: boolean }> }) => {
+      if (live && r.ok && Array.isArray(r.data)) {
+        setModels(r.data.filter(x => !x.locked).slice(0, 3).map(x => ({ id: x.id, name: x.name, vendor: x.vendor || '' })));
+      }
+    });
     return () => { live = false; };
   }, [shown, status]);
-  React.useEffect(() => {
+  useEffect(() => {
     if (!s.done || !shown) return;
     const r = obResult(s);
-    saveOnboardingFlow(r.answers, { user, skipped: r.skipped });
-    tickChecklist('model', { user }); // credits need no setup; a key was ticked when it was saved (CH08)
+    (saveOnboardingFlow as (ans: OnboardingAnswers, o?: { user?: string; skipped?: boolean }) => unknown)(r.answers, { user, skipped: r.skipped });
+    (tickChecklist as (k: string, o?: { user?: string }) => unknown)('model', { user });
     if (status === 'ready') {
       const patch = { mode: r.mode, ...(m && m.balance && m.balance.org ? { wallet: r.wallet } : {}) };
-      putMe(patch).then(x => { if (x.ok) refreshMe(); });
+      putMe(patch).then((x: { ok?: boolean }) => { if (x.ok) refreshMe(); });
     }
     setShown(false);
     if (onDone) onDone(r);
-  }, [s.done]);
+  }, [s.done]); // eslint-disable-line react-hooks/exhaustive-deps
   if (!shown) return null;
 
-  const step = obStepId(s), a = s.answers, n = s.step;
+  const step = obStepId(s);
+  const a = s.answers;
+  const n = s.step;
   const initial = String(user || 'S').trim().charAt(0).toUpperCase() || 'S';
   const later = <p className="ob-n">{tr(step === 'welcome' ? 'ws.cbill.ob_n0' : 'ws.cbill.ob_n')} <b>{tr('ws.cbill.ob_where')}</b>.</p>;
-  let main;
-  if (step === 'welcome') main = <>
-    <span className="ob-ey">{tr('ws.cbill.ob_eyebrow')}</span>
-    <h2 className="ob-h">{tr('ws.cbill.ob_h')}</h2>
-    <p className="ob-s">{tr('ws.cbill.ob_s')}</p>
-    <div className="ob-go"><button type="button" className="bt" onClick={() => dispatch({ type: 'next' })} data-autofocus="" data-testid="ob-start">{tr('ws.cbill.ob_setup')}</button>
-      <button type="button" className="bg2" onClick={() => dispatch({ type: 'skip' })} data-testid="ob-skip-welcome">{tr('ws.cbill.ob_skip')}</button></div>
-    {later}
-  </>;
-  else {
-    const opts = step === 'model' ? ['auto', ...models.map(x => x.id)] : OB_OPTIONS[step];
+  let main: ReactElement;
+  if (step === 'welcome') {
+    main = <>
+      <span className="ob-ey">{tr('ws.cbill.ob_eyebrow')}</span>
+      <h2 className="ob-h">{tr('ws.cbill.ob_h')}</h2>
+      <p className="ob-s">{tr('ws.cbill.ob_s')}</p>
+      <div className="ob-go"><button type="button" className="bt" onClick={() => dispatch({ type: 'next' })} data-autofocus="" data-testid="ob-start">{tr('ws.cbill.ob_setup')}</button>
+        <button type="button" className="bg2" onClick={() => dispatch({ type: 'skip' })} data-testid="ob-skip-welcome">{tr('ws.cbill.ob_skip')}</button></div>
+      {later}
+    </>;
+  } else {
+    const opts = step === 'model' ? ['auto', ...models.map(x => x.id)] : OB_OPTIONS[step as ObOptionKey];
     const multi = !!MULTI[step];
     main = <>
       <span className="ob-ey"><span className="ob-pg" aria-hidden="true" style={{ '--n': n }}><i /></span>{tr('ws.cbill.ob_step', { n, total: OB_STEPS.length - 1 })}</span>
@@ -167,13 +203,13 @@ export function Onboarding({ api, user, me, isNew, open = false, store, onDone, 
       <p className="ob-s">{tr('ws.cbill.q_' + step + '_s')}</p>
       <div className="ob-list" role="group" aria-label={tr('ws.cbill.q_' + step)}>
         {opts.map(o => {
-          const on = step === 'model' ? a.model === o : multi ? a[step].includes(o) : a[step] === o;
+          const on = step === 'model' ? a.model === o : multi ? (a[step as 'tools' | 'help'] as string[]).includes(o) : a[step as 'role' | 'team' | 'pay'] === o;
           const mm = step === 'model' && o !== 'auto' ? models.find(x => x.id === o) : null;
           return <Row key={o} opt={o} on={on} multi={multi} rec={REC[step] === o}
             icon={step === 'model' ? (o === 'auto' ? 'auto' : 'model') : o}
             label={mm ? mm.name : tr(step === 'model' ? 'ws.cbill.o_model_auto' : 'ws.cbill.o_' + step + '_' + o)}
             sub={mm ? mm.vendor : tr(step === 'model' ? 'ws.cbill.o_model_auto_d' : 'ws.cbill.o_' + step + '_' + o + '_d')}
-            onPick={() => dispatch({ type: 'pick', key: step, value: o })} />;
+            onPick={() => dispatch({ type: 'pick', key: step as ObOptionKey | 'model', value: o })} />;
         })}
       </div>
       {multi ? <div className="ob-go"><button type="button" className="bt" onClick={() => dispatch({ type: 'next' })} data-testid="ob-continue">{tr('ws.cbill.continue')}</button></div> : null}
