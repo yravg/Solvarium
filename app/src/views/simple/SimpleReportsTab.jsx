@@ -9,6 +9,8 @@ import { writeXlsx, download, XLSX_MIME } from '../../analysis/quality/xlsx.js';
 import { xerToP6XML } from '../../io/xerExport.js';
 import { bestEffort } from '../../util/safe.js';
 import { L } from './simpleLabels.js';
+import { downloadIfc43Schedule, IFC43_FORMAT_META } from '../../io/ifc43Adapter.ts';
+import SiteProgressSheetModal from '../SiteProgressSheetModal.tsx';
 import './simple-workflows.css';
 
 function saveTextFile(name, mime, text) {
@@ -166,6 +168,15 @@ export default function SimpleReportsTab({
     onToast(`${slug}-activities.csv`);
   };
 
+  const exportIfc = () => {
+    try {
+      const res = downloadIfc43Schedule(project, cpm, { startISO, filename: `${slug}.ifc` });
+      onToast(`${slug}.ifc (${res.taskCount})`);
+    } catch (e) {
+      onToast(String((e && e.message) || e));
+    }
+  };
+
   const copyShareLink = async () => {
     await copyTextWithFallback(window.location.href);
     onToast(L.copyLink);
@@ -193,7 +204,9 @@ export default function SimpleReportsTab({
             <b>{L.schedExports}</b>
             <button type="button" className="smw-btn sm" data-testid="smw-export-xer" onClick={exportXer}>{L.expXer}</button>
             <button type="button" className="smw-btn sm" data-testid="smw-export-xml" onClick={exportXml}>{L.expXml}</button>
+            <button type="button" className="smw-btn sm" data-testid="smw-export-ifc" onClick={exportIfc}>{IFC43_FORMAT_META.label}</button>
             <button type="button" className="smw-btn sm" data-testid="smw-export-csv" onClick={exportCsv}>{L.expCsv}</button>
+            <SiteProgressSheetModal app={app} project={project} cpm={cpm} startISO={startISO} onToast={onToast} testidPrefix="smw-progress-xlsx" />
           </div>
 
           <div style={{ borderTop: '1px solid var(--line)', paddingTop: 8, display: 'flex', flexDirection: 'column', gap: 6 }} data-feature="SMW24">

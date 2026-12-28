@@ -3,10 +3,10 @@
 use serde::Deserialize;
 use serde_json::json;
 use solvarium_io::{
-    ActivityListOpts, MspPx, MspWriteOpts, TabularAnalyzeOpts, UniversalSheets, YrmReadOpts,
-    YrmWriteInput, analyze_tabular_grid, detect_format, normalize_universal_sheets,
-    parse_mspxml_tables, precheck, project_to_yrm, read_csv_activity_list, write_mspxml,
-    xml_problem, yrm_to_project,
+    ActivityListOpts, IfcScheduleInput, MspPx, MspWriteOpts, TabularAnalyzeOpts, UniversalSheets,
+    YrmReadOpts, YrmWriteInput, analyze_tabular_grid, detect_format, normalize_universal_sheets,
+    parse_ifc43_schedule, parse_mspxml_tables, precheck, project_to_yrm, read_csv_activity_list,
+    write_ifc43_schedule, write_mspxml, xml_problem, yrm_to_project,
 };
 use solvarium_schedgen::{GenProject, GenSpecInput, evaluate_project, generate_project};
 use wasm_bindgen::prelude::wasm_bindgen;
@@ -201,6 +201,47 @@ pub fn io_precheck(bytes: &[u8], name: &str) -> String {
 #[wasm_bindgen]
 pub fn io_xml_problem(text: &str) -> String {
     let res = xml_problem(text);
+    serde_json::to_string(&res).unwrap_or_else(|e| err_json(format!("serialize error ({e})")))
+}
+
+/// Export a Solvarium schedule JSON to an IFC 4.3 (`IFC4X3_ADD2`) STEP `.ifc` file.
+#[wasm_bindgen]
+pub fn io_ifc43_export(input_json: &str) -> String {
+    let input: IfcScheduleInput = match serde_json::from_str(input_json) {
+        Ok(i) => i,
+        Err(e) => return err_json(format!("bad IFC 4.3 export input JSON ({e})")),
+    };
+    let res = write_ifc43_schedule(&input);
+    serde_json::to_string(&res).unwrap_or_else(|e| err_json(format!("serialize error ({e})")))
+}
+
+/// Parse an IFC 4.3 (`IFC4X3_ADD2`) STEP `.ifc` file into a Solvarium schedule JSON.
+#[wasm_bindgen]
+pub fn io_ifc43_parse(ifc_text: &str) -> String {
+    let res = parse_ifc43_schedule(ifc_text);
+    serde_json::to_string(&res).unwrap_or_else(|e| err_json(format!("serialize error ({e})")))
+}
+
+/// Return canonical defaults for a Calculation Profile (`solvarium` | `p6` | `msp`).
+#[wasm_bindgen]
+pub fn p6_profile_defaults(profile_id: &str) -> String {
+    let id = solvarium_p6_cpm::parse_profile_id(profile_id);
+    let cfg = solvarium_p6_cpm::profile_defaults(id);
+    serde_json::to_string(&cfg).unwrap_or_else(|e| err_json(format!("serialize error ({e})")))
+}
+
+/// Solve a minute-level `P6NetInput` JSON under a specific `CalcProfileConfig` JSON.
+#[wasm_bindgen]
+pub fn p6_solve_with_profile(input_json: &str, profile_json: &str) -> String {
+    let input: solvarium_p6_cpm::P6NetInput = match serde_json::from_str(input_json) {
+        Ok(i) => i,
+        Err(e) => return err_json(format!("bad P6NetInput JSON ({e})")),
+    };
+    let cfg: solvarium_p6_cpm::CalcProfileConfig = match serde_json::from_str(profile_json) {
+        Ok(c) => c,
+        Err(e) => return err_json(format!("bad CalcProfileConfig JSON ({e})")),
+    };
+    let res = solvarium_p6_cpm::solve_with_profile(&input, &cfg);
     serde_json::to_string(&res).unwrap_or_else(|e| err_json(format!("serialize error ({e})")))
 }
 

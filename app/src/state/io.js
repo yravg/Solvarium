@@ -28,6 +28,7 @@ import { bestEffort } from '../util/safe.js';
 import { validateProject, issueLines } from '../engine/validate.js';
 import { downloadFile } from '../util/download.js';
 import { normalizeWarnings, buildSkippedAndChanged, buildImportLogText, buildImportErrorSummary } from '../io/importSummary.js';
+import { attachRecordedDates } from '../views/calcProfileTypes.ts';
 
 export function importedProjectName(project, meta, filename) {
   const root = String((project && project.wbsRootName) || '').trim();
@@ -229,6 +230,8 @@ export const ioActions = {
   },
   finishImport(kind, name, project, meta, raw, opts) {
     if (kind === 'XER' && project && project.wbsRootName) project.name = importedProjectName(project, meta, name);
+    const day0Init = meta && meta.day0 && /^\d{4}-\d{2}-\d{2}$/.test(String(meta.day0).slice(0, 10)) ? String(meta.day0).slice(0, 10) : (this.state && this.state.startDate) || '2024-07-15';
+    project = attachRecordedDates(project, meta, day0Init, kind);
     this.setCustom(kind, name, project, meta, raw);
     tickOnboarding('import');
     logAudit('import', { subject: name, message: kind + ' · ' + project.activities.length + ' activities', kind, activities: project.activities.length, mode: opts && opts.toVersion ? 'version' : opts && opts.toProject ? 'project' : 'open' });

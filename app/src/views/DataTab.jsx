@@ -15,6 +15,7 @@ import { getPanels } from '../workspace/logic/panels.js';
 import { fmtDayISO } from '../workspace/logic/simpleProgress.js';
 import { Select, Table, Th } from '../design/ui';
 import CoreStatusStrip from './CoreStatusStrip.jsx';
+import CalcProfileBar from './CalcProfileBar.tsx';
 import { useUiMode } from '../workspace/shell/useUiMode.js';
 import './datatab.css';
 
@@ -125,6 +126,7 @@ export default function DataTab({ v, ctx, app }) {
         <button type="button" onClick={v.onApply} data-testid="data-apply" className="btn primary" disabled={viewOnly}>{tr('datatab.apply_re_solve')}</button>
       </div>
       {v.dHasErrors ? <div className="dta-errors" role="alert">{v.dErrors.map(e => <div key={e.key}>{e.msg}</div>)}</div> : null}
+      {app && app.project ? <CalcProfileBar app={app} testidPrefix="data-calc" /> : null}
       <fieldset disabled={viewOnly} data-testid="data-fieldset" title={viewOnly ? tr('roles.viewer_tip') : undefined} className="dta-body">
         <ProjectPanel v={v} />
         <div className="dta-main" data-testid="data-main" data-density={newUi ? density : undefined}>

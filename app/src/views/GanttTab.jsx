@@ -22,6 +22,7 @@ import { Select, Input, Tabs, StatusPill } from '../design/ui';
 import './GanttTab.css';
 import PhoneGanttList from './PhoneGanttList.jsx';
 import CoreStatusStrip from './CoreStatusStrip.jsx';
+import CalcProfileBar from './CalcProfileBar.tsx';
 import ContextMenu from '../workspace/quick/ContextMenu.jsx';
 import { useUiMode } from '../workspace/shell/useUiMode.js';
 import { getQuick } from '../workspace/logic/quick.js';
@@ -555,6 +556,7 @@ export default function GanttTab({ v, ctx, app = NO_APP }) {
       {optsOpen ? createPortal(<div className="gt-opts-pop" role="dialog" data-testid="gantt-opts-pop" aria-label={tr('ws.rb.c_gtopts')} style={optsPos()}>{opts}</div>, document.body) : null}
       {v.gtActMode ? <PaneStrip v={v} app={app} /> : null}
       <div style={{ flex: 1, minHeight: 0, background: 'var(--panel)', border: '1px solid var(--line)', borderRadius: 8, display: 'flex', flexDirection: 'column', overflow: 'hidden' }}>
+        {v.gtActMode && app && app.project ? <CalcProfileBar app={app} testidPrefix="gantt-calc" /> : null}
         {ctx && v.gtActMode && (playOpen || playing) ? <PlayBar ctx={ctx} /> : null}
         {v.gtMatInfo && v.gtMatInfo.kind === 'error' ? (
           <div role="alert" data-testid="gantt-mat-error" style={{ flex: 'none', display: 'flex', alignItems: 'flex-start', gap: 10, margin: '6px 14px', padding: '8px 12px', border: '1px solid var(--bad)', borderRadius: 8, background: 'var(--bad-soft)', color: 'var(--bad-ink)', fontSize: 11 }}>
