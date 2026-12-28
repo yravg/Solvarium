@@ -7,7 +7,7 @@ import { G } from '../workspace/shell/glyphs.jsx';
 import { bus, useBus } from '../workspace/components/useBus.js';
 import { hasAgentHistory, runInsights } from '../agent/insights.js';
 import { setFirstLookOn } from '../agent/firstLookOn.js';
-import { useFirstLookOn } from './HomeFirstLook.jsx';
+import { useFirstLookOn } from './HomeFirstLook.tsx';
 
 let flying = false; // one run at a time, also when React runs an effect twice
 export async function runDockInsights(app, auto) {

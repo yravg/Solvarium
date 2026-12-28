@@ -5,7 +5,7 @@ import { dayMonth, monthShort } from '../i18n/format.js';
 import { exportTimelinePng } from '../views/TimelineView.jsx';
 import { getLocale, tr } from '../i18n/index.js';
 import { actionMarker } from '../analysis/xlg/fieldActions.js';
-import { layoutTimeline } from '../views/timelineLayout.js';
+import { layoutTimeline } from '../views/timelineLayout.ts';
 import { linkPath } from '../analysis/gantt/linkPath.js';
 import { ganttLinkPaint } from '../workspace/logic/logicReview.js';
 import { LAZY, lastOnly } from '../analysis/gantt/rowWindow.js';

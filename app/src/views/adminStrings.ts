@@ -1,7 +1,7 @@
 // G43 admin strings. en.js and id.js are claimed elsewhere, so this screen adds its own en + id rows.
 import { addStrings } from '../i18n/index.js';
 
-addStrings({
+const ADMIN_STRINGS: Record<'en' | 'id', Record<string, string>> = {
   en: {
     'admin.password_label': 'Password',
     'admin.password_rule': 'At least 10 characters, using three of lowercase, uppercase, a digit and a symbol. Or a passphrase of 16 or more characters.',
@@ -82,4 +82,6 @@ addStrings({
     'admin.sso_test_ok': 'Discovery berhasil untuk {issuer}.',
     'admin.sso_test_fail': 'Discovery tidak berhasil.',
   },
-});
+};
+
+addStrings(ADMIN_STRINGS);

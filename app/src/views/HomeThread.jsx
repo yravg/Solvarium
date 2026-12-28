@@ -8,8 +8,8 @@ import { pillLabels } from '../agent/mentions.js';
 import { InlineHashes, PillLabels, AgentAvatar, MatchRows } from './AgentBits.jsx';
 import LazyBoundary from './LazyBoundary.jsx';
 import { ProposalCard, RefChips, MsgTools } from './AgentTab.jsx';
-import CompareColumns from './chat/CompareColumns.jsx';
-import { AgentRun, agentRunProps } from './chat/agent/index.js';
+import CompareColumns from './chat/CompareColumns.tsx';
+import { AgentRun, agentRunProps } from './chat/agent/index.ts';
 import { makeApi } from '../workspace/api.js';
 
 const AgentCards = React.lazy(() => import('./AgentCards.jsx'));

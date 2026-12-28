@@ -1,9 +1,9 @@
-import { BrandLogo } from './BrandMark.jsx';
+import { BrandLogo } from './BrandMark.tsx';
 import ParityBadge from '../projects/ParityBadge.jsx';
 import React, { useState, useEffect } from 'react';
 import { createPortal } from 'react-dom';
 import ContextMenu from '../workspace/quick/LazyContextMenu.jsx';
-import { LangSettings } from './LangPick.jsx';
+import { LangSettings } from './LangPick.tsx';
 import { SheetAskSetting, LearnedExport } from './SheetPick.jsx';
 import AccountSettings from './AccountSettings.jsx';
 import AccountMenu from './AccountMenu.jsx';

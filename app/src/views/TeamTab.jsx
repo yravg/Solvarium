@@ -1,7 +1,7 @@
 import React from 'react';
 import { tr } from '../i18n/index.js';
 import { Input, Meter, Select, Skeleton, Table, Th } from '../design/ui/index.jsx';
-import './adminStrings.js';
+import './adminStrings.ts';
 import './team-page.css';
 
 // Team tab (Hub T-13-04): the members of the organisation with their role, invites by email held to the seats of the plan

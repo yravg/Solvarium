@@ -1,4 +1,4 @@
-import { buildDragLabVals } from './views/dragLabVals.js';
+import { buildDragLabVals } from './views/dragLabVals.ts';
 import React from 'react';
 import * as Engine from './engine/engine.js';
 import { engineApi } from './engine/engineApi.js';
@@ -11,7 +11,7 @@ import { PRESETS, fillPreset } from './agent/presets.js';
 import { createLessons, chipNodeIds } from './agent/brain.js';
 import Header from './views/Header.jsx';
 import PhoneShell from './workspace/phone/PhoneShell.jsx'; // phone shell below 600 px (html[data-phone]); desktop renders as before
-import NotFound from './views/NotFound.jsx';
+import NotFound from './views/NotFound.tsx';
 import { SettingsTab, AgentTab, AgentDrawer, TeamTab, SimulateTab, HowTab, DragLabTab, DataTab, ValidationTab, DashboardTab, ProjectsHome } from './views/tabs.lazy.js'; // T-08-11: lazy per tab (perf.config.mjs)
 const F90Window = React.lazy(() => import('./workspace/windows/F90Window.jsx'));
 const F212Window = React.lazy(() => import('./workspace/windows/F212Window.jsx'));
@@ -25,7 +25,7 @@ const loadHome = () => import('./views/HomeTab.jsx');
 const HomeTab = React.lazy(loadHome); // Home tab (docs/requirements/home-tab.prd.md), the first screen
 import KpiStrip from './views/KpiStrip.jsx';
 const GanttTab = React.lazy(() => import('./views/GanttTab.jsx')); // the Gantt is not the first screen (Home is): its own chunk like the other tabs
-import Footer from './views/Footer.jsx';
+import Footer from './views/Footer.tsx';
 
 import { Skeleton } from './design/ui/index.jsx';
 import { SpiderStale, SpiderDragBar, P6Unchecked } from './views/SpiderBits.jsx';

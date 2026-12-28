@@ -1,11 +1,20 @@
 // Composer billing row pieces (CH04, CH05): balance chip, key chip and the "Use Solvarium credits | Use my API key" switch.
-import React from 'react';
+import { useState } from 'react';
+import type { ReactElement } from 'react';
 import { putMe } from '../../../chat/api.js';
-import { tr, useLocale, Ic, useMe, refreshMe } from './base.jsx';
-import { walletOf, balanceTone, formatCredits, keyChipText, keyChipTone, switchMode } from './logic.js';
-import { KeySheet } from './KeySheet.jsx';
+import { tr, useLocale, Ic, useMe, refreshMe } from './base.tsx';
+import { walletOf, balanceTone, formatCredits, keyChipText, keyChipTone, switchMode } from './logic.ts';
+import type { BillingMe, BillingMode, ByokInfo } from './logic.ts';
+import { KeySheet } from './KeySheet.tsx';
+import type { ModelStoreLike } from './KeySheet.tsx';
 
-export function BalanceChip({ api, me, onOpen }) {
+export interface BalanceChipProps {
+  api?: unknown;
+  me?: BillingMe | null;
+  onOpen?: () => void;
+}
+
+export function BalanceChip({ me, onOpen }: BalanceChipProps): ReactElement {
   useLocale();
   const { status, me: m } = useMe(me);
   const w = walletOf(m);
@@ -21,9 +30,16 @@ export function BalanceChip({ api, me, onOpen }) {
   );
 }
 
-const keyWord = (w) => (w === 'unset' ? tr('ws.cbill.key_unset') : w === 'invalid' ? tr('ws.cbill.key_invalid') : w === 'connected' ? tr('ws.cbill.key_connected') : w);
-/** byok: { status, provider, hint } from GET me (or the host's local model setup); falls back to me.byok. */
-export function KeyChip({ api, byok, me, onOpen }) {
+const keyWord = (w: string): string => (w === 'unset' ? tr('ws.cbill.key_unset') : w === 'invalid' ? tr('ws.cbill.key_invalid') : w === 'connected' ? tr('ws.cbill.key_connected') : w);
+
+export interface KeyChipProps {
+  api?: unknown;
+  byok?: ByokInfo | null;
+  me?: BillingMe | null;
+  onOpen?: () => void;
+}
+
+export function KeyChip({ byok, me, onOpen }: KeyChipProps): ReactElement {
   useLocale();
   const { me: m } = useMe(byok !== undefined ? null : me);
   const b = byok !== undefined ? byok : (m && m.byok) || null;
@@ -37,22 +53,29 @@ export function KeyChip({ api, byok, me, onOpen }) {
   );
 }
 
-/**
- * mode: 'credits' | 'byok' (controlled by the host; defaults to me.mode). onChange(mode) after the rules of CHS-062 allow it.
- * With no key the key sheet opens (onNeedKey, or the sheet here) and the mode stays until a key passes its test.
- */
-export function BillingSwitch({ api, me, mode, streaming = false, byok, store, onChange, onNeedKey }) {
+export interface BillingSwitchProps {
+  api?: unknown;
+  me?: BillingMe | null;
+  mode?: BillingMode | string;
+  streaming?: boolean;
+  byok?: ByokInfo | null;
+  store?: ModelStoreLike | null;
+  onChange?: (mode: BillingMode) => void;
+  onNeedKey?: () => void;
+}
+
+export function BillingSwitch({ api, me, mode, streaming = false, byok, store, onChange, onNeedKey }: BillingSwitchProps): ReactElement {
   useLocale();
   const { status, me: m } = useMe(me);
-  const cur = mode || (m && m.mode) || 'credits';
+  const cur: BillingMode = (mode || (m && m.mode) || 'credits') === 'byok' ? 'byok' : 'credits';
   const b = byok !== undefined ? byok : (m && m.byok) || null;
-  const [sheet, setSheet] = React.useState(false);
-  const apply = (next) => {
+  const [sheet, setSheet] = useState(false);
+  const apply = (next: BillingMode): void => {
     if (next === cur) return;
     if (onChange) onChange(next);
-    if (status === 'ready') putMe({ mode: next }).then(r => { if (r.ok) refreshMe(); });
+    if (status === 'ready') putMe({ mode: next }).then((r: { ok?: boolean }) => { if (r.ok) refreshMe(); });
   };
-  const pick = (target) => {
+  const pick = (target: BillingMode): void => {
     const r = switchMode(target, { current: cur, streaming, byok: b });
     if (r.locked) return;
     if (r.openKeySheet) { if (onNeedKey) onNeedKey(); else setSheet(true); return; }

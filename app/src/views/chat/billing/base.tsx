@@ -1,17 +1,18 @@
 // Shared pieces of the chat billing UI: strings, glyphs, the GET me cache and the sheet dialog (focus trap, Esc, focus return).
-import React from 'react';
+import { useEffect, useId, useRef, useState } from 'react';
+import type { ReactElement, ReactNode, RefObject } from 'react';
 import { createPortal } from 'react-dom';
 import { tr, addStrings, useLocale } from '../../../i18n/index.js';
 import strings from '../../../i18n/ws/chatbill.json' with { type: 'json' };
 import { getMe } from '../../../chat/api.js';
 import { readAccount } from '../../../projects/account.js';
 import { bestEffort } from '../../../util/safe.js';
+import type { BillingMe } from './logic.ts';
 import './billing.css';
 
 addStrings(strings);
 export { tr, useLocale };
 
-// Board glyphs (docs/design/chat-shell-canvas/chat-ui.mjs G): 24-unit strokes.
 const P = {
   coin: <><circle cx="12" cy="12" r="8" /><path d="M12 8v8M9.5 10h4a1.5 1.5 0 0 1 0 3h-3a1.5 1.5 0 0 0 0 3H15" /></>,
   key: <><circle cx="8" cy="15" r="4" /><path d="M11 12l8-8M16 7l3 3" /></>,
@@ -20,26 +21,40 @@ const P = {
   back: <path d="M15 6l-6 6 6 6" />,
   chevr: <path d="M9 6l6 6-6 6" />,
   globe: <><circle cx="12" cy="12" r="8" /><path d="M4 12h16M12 4c3 3 3 13 0 16M12 4c-3 3-3 13 0 16" /></>,
-};
-export function Ic({ n, s = 14, w = 1.8 }) {
+} as const;
+
+export type BillingIconName = keyof typeof P;
+
+export function Ic({ n, s = 14, w = 1.8 }: { n: BillingIconName; s?: number; w?: number }): ReactElement {
   return <svg width={s} height={s} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={w} strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" style={{ flex: 'none' }}>{P[n]}</svg>;
 }
 
-// ---------------------------------------------------------------- GET me, shared by every component on the page
-// status: 'loading' | 'ready' | 'offline' (no server, signed out or 404: the local-first path, no numbers shown).
-let cache = { status: 'loading', me: null };
-let inflight = null;
-const subs = new Set();
-const publish = (c) => { cache = c; subs.forEach(f => f(c)); return c; };
-export function refreshMe() {
-  if (!inflight) inflight = getMe().then(r => publish(r.ok && r.data ? { status: 'ready', me: r.data } : { status: 'offline', me: null }), () => publish({ status: 'offline', me: null })).finally(() => { inflight = null; });
+export interface MeCacheState {
+  status: 'loading' | 'ready' | 'offline';
+  me: BillingMe | null;
+}
+
+let cache: MeCacheState = { status: 'loading', me: null };
+let inflight: Promise<MeCacheState> | null = null;
+const subs = new Set<(c: MeCacheState) => void>();
+const publish = (c: MeCacheState): MeCacheState => { cache = c; subs.forEach(f => f(c)); return c; };
+
+export function refreshMe(): Promise<MeCacheState> {
+  if (!inflight) {
+    inflight = getMe()
+      .then(
+        (r: { ok?: boolean; data?: BillingMe }) => publish(r.ok && r.data ? { status: 'ready', me: r.data } : { status: 'offline', me: null }),
+        () => publish({ status: 'offline', me: null }),
+      )
+      .finally(() => { inflight = null; });
+  }
   return inflight;
 }
-/** A component's view of me: the host's `me` prop when given (null = offline), else the shared fetch. */
-export function useMe(meProp) {
+
+export function useMe(meProp?: BillingMe | null): MeCacheState {
   const own = meProp === undefined;
-  const [c, setC] = React.useState(cache);
-  React.useEffect(() => {
+  const [c, setC] = useState<MeCacheState>(cache);
+  useEffect(() => {
     if (!own) return undefined;
     subs.add(setC);
     if (cache.status === 'loading') refreshMe(); else setC(cache);
@@ -49,49 +64,60 @@ export function useMe(meProp) {
   return c;
 }
 
-/** Sign in from a credits sheet: asks the accounts API when the sheet opens (the page may have loaded while the API was down, which hides
- *  every other sign-in), and gives a handler that goes to /login only when the visitor is signed out; null with no API or when signed in. */
-export function useSignIn() {
-  const [state, setState] = React.useState(null);
-  React.useEffect(() => {
+export function useSignIn(): (() => void) | null {
+  const [state, setState] = useState<string | null>(null);
+  useEffect(() => {
     let live = true;
-    readAccount().then(a => { if (live) setState(a.state); }, bestEffort('credits sheet: account state unknown, no sign-in button'));
+    readAccount().then((a: { state: string }) => { if (live) setState(a.state); }, bestEffort('credits sheet: account state unknown, no sign-in button'));
     return () => { live = false; };
   }, []);
   return state === 'signed-out' ? () => window.location.assign('/login' + window.location.search) : null;
 }
 
-// ---------------------------------------------------------------- dialogs
 const FOCUSABLE = 'button:not([disabled]), [href], input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])';
-/** Focus trap for a modal: first focus inside, Tab cycles, Esc calls onEsc, focus returns to the opener on close. */
-export function useTrap(ref, open, onEsc) {
-  const escRef = React.useRef(onEsc);
+
+export function useTrap(ref: RefObject<HTMLElement | null>, open: boolean, onEsc?: () => void): void {
+  const escRef = useRef(onEsc);
   escRef.current = onEsc;
-  React.useEffect(() => {
+  useEffect(() => {
     if (!open) return undefined;
-    const back = typeof document !== 'undefined' ? document.activeElement : null;
+    const back = typeof document !== 'undefined' ? (document.activeElement as HTMLElement | null) : null;
     const host = ref.current;
     if (!host) return undefined;
-    const first = host.querySelector('[data-autofocus]') || host.querySelector(FOCUSABLE);
+    const first = host.querySelector<HTMLElement>('[data-autofocus]') || host.querySelector<HTMLElement>(FOCUSABLE);
     (first || host).focus();
-    const onKey = (e) => {
+    const onKey = (e: KeyboardEvent): void => {
       if (e.key === 'Escape') { e.stopPropagation(); if (escRef.current) escRef.current(); return; }
       if (e.key !== 'Tab') return;
-      const f = [...host.querySelectorAll(FOCUSABLE)].filter(x => x.getClientRects().length);
+      const f = Array.from(host.querySelectorAll<HTMLElement>(FOCUSABLE)).filter(x => x.getClientRects().length);
       if (!f.length) { e.preventDefault(); return; }
-      const a = f[0], z = f[f.length - 1];
+      const a = f[0];
+      const z = f[f.length - 1];
       if (e.shiftKey && (document.activeElement === a || document.activeElement === host)) { e.preventDefault(); z.focus(); }
       else if (!e.shiftKey && document.activeElement === z) { e.preventDefault(); a.focus(); }
     };
     host.addEventListener('keydown', onKey);
-    return () => { host.removeEventListener('keydown', onKey); if (back && back.focus && document.contains(back)) back.focus(); };
-  }, [open]);
+    return () => {
+      host.removeEventListener('keydown', onKey);
+      if (back && back.focus && document.contains(back)) back.focus();
+    };
+  }, [open, ref]);
 }
 
-/** Right-hand sheet over a 24 % scrim (boards CH04, CH05). onBack shows the back arrow (Back to wallet). */
-export function Sheet({ title, onClose, onBack, backLabel, foot, wide = false, testid, children }) {
-  const ref = React.useRef(null);
-  const id = React.useId();
+export interface SheetProps {
+  title: string;
+  onClose?: () => void;
+  onBack?: () => void;
+  backLabel?: string;
+  foot?: ReactNode;
+  wide?: boolean;
+  testid?: string;
+  children?: ReactNode;
+}
+
+export function Sheet({ title, onClose, onBack, backLabel, foot, wide = false, testid, children }: SheetProps): ReactElement | null {
+  const ref = useRef<HTMLDivElement | null>(null);
+  const id = useId();
   useTrap(ref, true, onClose);
   if (typeof document === 'undefined') return null;
   return createPortal(
@@ -107,5 +133,6 @@ export function Sheet({ title, onClose, onBack, backLabel, foot, wide = false, t
         {foot ? <div className="c-shf">{foot}</div> : null}
       </div>
     </div>,
-    document.body);
+    document.body,
+  );
 }

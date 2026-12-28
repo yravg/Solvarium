@@ -2,8 +2,8 @@
 // transitions (views/chat/agent/steering.js). Inputs are the shapes state/agentChat.js agentVals really gives (agMsgs, agBusy,
 // agBusySteps, agStream); every expected value is worked out by hand in the comment beside it.
 //   node scripts/test-agent-run.mjs
-import { runFromAgentState, headerOf, fmtSec, scopeOf, traceOf, axisTicks, citationsOf, toolOf, approvalRows, impactLevel, changeSummary, dialRows, DIAL_GROUPS } from '../src/views/chat/agent/runModel.js';
-import { queueNote, removeNote, markNow, markSent, nextNote, pending, decide, keyCommand, agentRunProps, NOTE_MAX } from '../src/views/chat/agent/steering.js';
+import { runFromAgentState, headerOf, fmtSec, scopeOf, traceOf, axisTicks, citationsOf, toolOf, approvalRows, impactLevel, changeSummary, dialRows, DIAL_GROUPS } from '../src/views/chat/agent/runModel.ts';
+import { queueNote, removeNote, markNow, markSent, nextNote, pending, decide, keyCommand, agentRunProps, NOTE_MAX } from '../src/views/chat/agent/steering.ts';
 import { TOOL_TIER } from '../src/agent/tiers.js';
 import { AUTO_APPLY_MAX } from '../src/agent/autoApply.js';
 import strings from '../src/i18n/ws/agentrun.json' with { type: 'json' };

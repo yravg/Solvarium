@@ -1,25 +1,31 @@
 // Cards above the composer (CH04, CH05): server gate cards, the low-balance banner and the out-of-credits card.
-import React from 'react';
-import { tr, useLocale, useMe } from './base.jsx';
-import { gateView, walletOf, isLow, isOut } from './logic.js';
+import { useEffect } from 'react';
+import type { ReactElement } from 'react';
+import { tr, useLocale, useMe } from './base.tsx';
+import { gateView, walletOf, isLow, isOut } from './logic.ts';
+import type { BillingMe, BillingMode, GateCtaAction, GateInput } from './logic.ts';
 
 const TOAST_MS = 8000;
-/**
- * gate: the server's Gate JSON { code, message, cta }. The message shows as sent; the one button comes from cta
- * (onAction(action, gate) with action 'topup' | 'byok' | 'plans' | 'fixkey' | 'retry' | 'credits-once'). model_not_in_provider is a toast
- * that leaves after 8 s (onDismiss).
- */
-export function GateCard({ api, gate, onAction, onDismiss }) {
+
+export interface GateCardProps {
+  api?: unknown;
+  gate: GateInput | null | undefined;
+  onAction?: (action: GateCtaAction, gate: GateInput | null | undefined) => void;
+  onDismiss?: () => void;
+}
+
+export function GateCard({ gate, onAction, onDismiss }: GateCardProps): ReactElement | null {
   useLocale();
   const v = gateView(gate);
   const toast = !!(v && v.toast);
-  React.useEffect(() => {
+  useEffect(() => {
     if (!toast || !onDismiss) return undefined;
     const id = setTimeout(onDismiss, TOAST_MS);
     return () => clearTimeout(id);
-  }, [toast, gate]);
+  }, [toast, gate, onDismiss]);
   if (!v) return null;
-  const btn = v.cta ? <button type="button" className={toast ? undefined : 'bt'} onClick={() => onAction && onAction(v.cta.action, gate)} data-testid="cbill-gate-cta">{v.cta.label || tr(v.cta.labelKey)}</button> : null;
+  const cta = v.cta;
+  const btn = cta ? <button type="button" className={toast ? undefined : 'bt'} onClick={() => onAction && onAction(cta.action, gate)} data-testid="cbill-gate-cta">{cta.label || tr(cta.labelKey)}</button> : null;
   if (toast) return <div className="cbill"><div className="c-toast" role="status" data-testid="cbill-gate" data-code={v.code}>{v.message}{btn}</div></div>;
   return (
     <div className="cbill" data-testid="cbill-gate" data-code={v.code}>
@@ -32,11 +38,19 @@ export function GateCard({ api, gate, onAction, onDismiss }) {
   );
 }
 
-/** Low balance (1 to 9 credits) in credits mode only, never with a key (CHS-054). mode defaults to me.mode. */
-export function LowBalanceBanner({ api, me, mode, onTopUp, onUseKey }) {
+export interface CreditNoticeProps {
+  api?: unknown;
+  me?: BillingMe | null;
+  mode?: BillingMode | string;
+  onTopUp?: () => void;
+  onUseKey?: () => void;
+}
+
+export function LowBalanceBanner({ me, mode, onTopUp, onUseKey }: CreditNoticeProps): ReactElement | null {
   useLocale();
   const { me: m } = useMe(me);
-  const w = walletOf(m), md = mode || (m && m.mode) || 'credits';
+  const w = walletOf(m);
+  const md = mode || (m && m.mode) || 'credits';
   if (!w || !isLow(w.balance, md)) return null;
   return (
     <div className="cbill" data-testid="cbill-low">
@@ -48,11 +62,11 @@ export function LowBalanceBanner({ api, me, mode, onTopUp, onUseKey }) {
   );
 }
 
-/** At 0 credits in credits mode: Send is off (the host reads canSend), the draft stays, Top up and Use my API key (CHS-055). */
-export function OutOfCredits({ api, me, mode, onTopUp, onUseKey }) {
+export function OutOfCredits({ me, mode, onTopUp, onUseKey }: CreditNoticeProps): ReactElement | null {
   useLocale();
   const { me: m } = useMe(me);
-  const w = walletOf(m), md = mode || (m && m.mode) || 'credits';
+  const w = walletOf(m);
+  const md = mode || (m && m.mode) || 'credits';
   if (!w || !isOut(w.balance, md)) return null;
   return (
     <div className="cbill" data-testid="cbill-out">
