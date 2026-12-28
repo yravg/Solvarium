@@ -6,7 +6,7 @@ import { createPortal } from 'react-dom';
 import { readEffective, bannerText, refusalText, capState, lockedTools } from '../logic/editions.js';
 import { G } from './glyphs.jsx';
 import { viewerWho, getSession, subscribe as subSession } from '../logic/loginGate.js';
-import { isViewOnly, viewerBanner, leaveViewer, subscribe } from '../logic/viewerMode.js';
+import { isViewOnly, viewerBanner, leaveViewer, subscribe } from '../logic/viewerMode.ts';
 import { nextTrialBannerSnooze, trialBannerSnoozed, readTrialBannerSnooze, writeTrialBannerSnooze } from '../logic/trial.js';
 
 /** true while the app is read-only; re-renders on a role change and on View as / Back */

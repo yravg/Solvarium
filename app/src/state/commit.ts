@@ -10,11 +10,60 @@ import { cpmWithCalc } from '../workspace/logic/calcEngine.js';
 import { tr } from '../i18n/index.js';
 import { editRefusal, noteCapRefusal } from '../workspace/logic/editions.js'; // W-58: the edition's cap / Free Viewer rule, off unless an edition is chosen
 
+export interface ClearedOnEdit {
+  _opt: null;
+  conv: unknown[];
+  log: unknown[];
+  _dragCache: Record<string, unknown>;
+  _critCache: null;
+  _bk: null;
+  _draft: null;
+}
+
+export interface EditedViewPatch {
+  display: 'cpm';
+  anim: Record<string, unknown>;
+  draftErrors: unknown[];
+  draft: null;
+  editRev: number;
+  selection: null;
+  lastMove: null;
+  dragLab: Record<string, unknown>;
+  convRev: number;
+}
+
+export interface CommitPlan {
+  project: any;
+  leveled: null;
+  levelEvents: null;
+  baseline?: any;
+  order?: unknown;
+  orderRule?: string;
+}
+
+export interface CommitEditOpts {
+  cpm?: any;
+  undo?: string | false;
+  sync?: boolean;
+  order?: string | unknown[] | null;
+  orderRule?: string;
+  write?: (plan: CommitPlan) => void;
+  toast?: string | ((cpm: any, before: unknown) => string) | false;
+  relevel?: boolean;
+  parity?: string | false;
+  update?: [string, string, string] | ((cpm: any) => [string, string, string]) | false;
+  view?: Record<string, unknown> | ((s: any) => Record<string, unknown>) | false;
+}
+
+export type CommitEditResult =
+  | { ok: true; cpm: any; project: any }
+  | { ok: false; error: string };
+
 /** Fields of the App that every edit drops: derived caches and the Data tab working draft (a fresh object per call: the caches are mutated in place elsewhere). */
-export const CLEARED_ON_EDIT = () => ({ _opt: null, conv: [], log: [], _dragCache: {}, _critCache: null, _bk: null, _draft: null });
+export const CLEARED_ON_EDIT = (): ClearedOnEdit => ({ _opt: null, conv: [], log: [], _dragCache: {}, _critCache: null, _bk: null, _draft: null });
 
 /** The view after an edit: back to the CPM, animation idle, selection / draft / Drag Lab results cleared, revisions bumped. */
-export const editedView = (s) => ({
+export const editedView = (s: { anim: Record<string, unknown>; editRev: number; dragLab: Record<string, unknown>; convRev: number }): EditedViewPatch => ({
   display: 'cpm', anim: { ...s.anim, phase: 'idle', playing: false, cursor: 0 },
   draftErrors: [], draft: null, editRev: s.editRev + 1, selection: null, lastMove: null,
   dragLab: { ...s.dragLab, zeroed: null, results: {} }, convRev: s.convRev + 1,
@@ -23,11 +72,12 @@ export const editedView = (s) => ({
 // SCH-014: the edit is solved from the schedule on screen (engine.js solveCPMFrom: the dirty set, byte-identical to a full solve), a full solve when the engine has none
 // L-12: the project's Incremental CPM option (ext.F23.incremental, default on); off = every edit solves in full
 // audit v2 D1: with the project's calculation options (calcEngine.js; none set = the same solve as before)
-export const solveFrom = (E, base, project) => cpmWithCalc(project, (p, o) => (E.solveCPMFrom && base && incrementalOf(p) ? E.solveCPMFrom(base, p, o) : E.solveCPM(p, o)));
+export const solveFrom = (E: any, base: any, project: any): any =>
+  cpmWithCalc(project, (p: any, o: any) => (E.solveCPMFrom && base && incrementalOf(p) ? E.solveCPMFrom(base, p, o) : E.solveCPM(p, o)));
 // the validation of a project this path already checked (without the horizon warning, which needs a CPM): the next edit compares with it instead of validating the open project again
-const checked = new WeakMap();
-const validatedBefore = (p) => { let v = checked.get(p); if (!v) { v = validateProject(p); checked.set(p, v); } return v; };
-const call = (v, ...a) => (typeof v === 'function' ? v(...a) : v);
+const checked = new WeakMap<object, any>();
+const validatedBefore = (p: object): any => { let v = checked.get(p); if (!v) { v = validateProject(p); checked.set(p, v); } return v; };
+const call = <T>(v: T | ((...a: any[]) => T), ...a: any[]): T => (typeof v === 'function' ? (v as (...args: any[]) => T)(...a) : v);
 
 /**
  * app: the App (or a stub with the same members). project: the edited project. label: the edit's name.
@@ -45,7 +95,7 @@ const call = (v, ...a) => (typeof v === 'function' ? v(...a) : v);
  *   update   [kind, title, detail] or (cpm) => that; false = none (default ['data', label, 'N activities'])
  *   view     extra state patch or (s) => patch merged into editedView; false = no setState (the caller sets the view itself)
  */
-export function commitEdit(app, label, project, opts = {}) {
+export function commitEdit(app: any, label: string, project: any, opts: CommitEditOpts = {}): CommitEditResult {
   if (!app || !project) return { ok: false, error: 'no project' };
   const why = editRefusal(app.project, project);
   if (why) { noteCapRefusal(app, app.project, why); return { ok: false, error: why }; }
@@ -57,7 +107,7 @@ export function commitEdit(app, label, project, opts = {}) {
   const check = validateProject(project, { cpm: cpm || undefined }), was = app.project ? validatedBefore(app.project) : null;
   const added = newIssues(was, check);
   if (added.length) return { ok: false, error: issueText(added, 3, added.length) };
-  const warned = newIssues(was, check, 'warnings').filter(w => w.code === 'horizon' || w.code === 'link-unknown');
+  const warned = newIssues(was, check, 'warnings').filter((w: { code: string }) => w.code === 'horizon' || w.code === 'link-unknown');
   const caution = warned.length ? ' · ' + issueText(warned, 1) : '';
   if (opts.undo !== false) app.snapUndo(opts.undo || label);
   const wd = project.defaultCal === 'wd5';
@@ -68,8 +118,8 @@ export function commitEdit(app, label, project, opts = {}) {
     const before = app._undo ? app._undo.before : '';
     app.toastUndo((opts.toast ? call(opts.toast, cpm, before) : label + ' · ' + before + ' → ' + (wd ? cpm.makespanWd : cpm.makespan) + ' ' + (wd ? 'working days' : 'calendar days')) + caution + dropped);
   }
-  const plan = { project: opts.sync === false ? project : app.spiderSyncEdit(project), leveled: null, levelEvents: null };
-  const warnings = check.warnings.filter(w => w.code !== 'horizon'), plain = { ...check, warnings, nWarnings: check.nWarnings - (check.warnings.length - warnings.length) };
+  const plan: CommitPlan = { project: opts.sync === false ? project : app.spiderSyncEdit(project), leveled: null, levelEvents: null };
+  const warnings = check.warnings.filter((w: { code: string }) => w.code !== 'horizon'), plain = { ...check, warnings, nWarnings: check.nWarnings - (check.warnings.length - warnings.length) };
   checked.set(project, plain); if (plan.project && plan.project !== project) checked.set(plan.project, plain); // (validation reads no Spider source field)
   if (cpm) plan.baseline = cpm;
   const order = opts.order === undefined ? 'LST' : opts.order;
@@ -78,7 +128,7 @@ export function commitEdit(app, label, project, opts = {}) {
   if (opts.write) opts.write(plan); else Object.assign(app, plan);
   Object.assign(app, CLEARED_ON_EDIT());
   app.stopLoop();
-  if (opts.view !== false) app.setState(s => ({ ...editedView(s), ...(opts.view ? call(opts.view, s) : {}) }));
+  if (opts.view !== false) app.setState((s: any) => ({ ...editedView(s), ...(opts.view ? call(opts.view, s) : {}) }));
   if (opts.parity !== false) app.parityStale(opts.parity || label + ' applied');
   if (opts.relevel !== false && hadSpiderPlan && app.spiderOn()) app.spiderLevelRun({}, { silent: true });
   if (opts.update !== false) app.pushUpdate(...(opts.update ? call(opts.update, cpm) : ['data', label, project.activities.length + ' activities']));

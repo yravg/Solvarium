@@ -1,6 +1,64 @@
-import { shareUrl } from './viewState.js';
+import { shareUrl } from './viewState.ts';
+import type { ViewState } from './viewState.ts';
 
-export function isDemoRow(row) {
+export type ProjectKind = 'demo' | 'real';
+
+export interface ProjectRowCutoff {
+  id: string;
+  cutoff_date?: string | null;
+  ver?: number | null;
+  label?: string | null;
+}
+
+export interface ProjectRowLike {
+  id: string | number;
+  code?: string | null;
+  name?: string | null;
+  kind?: string | null;
+  shelf?: string | null;
+  cutoffs?: ProjectRowCutoff[];
+  [key: string]: unknown;
+}
+
+export interface CatalogEntryLike {
+  key: string;
+  code: string;
+  name: string;
+  shelf?: string | null;
+  spiderUpdates?: unknown[];
+  [key: string]: unknown;
+}
+
+export interface SwitcherProjectItem {
+  id: string | number | null;
+  key: string;
+  code: string;
+  name: string;
+  kind: ProjectKind;
+  versions: number;
+  dataDate: string;
+  latestLabel: string;
+  latestCutoffId: string | null;
+  active: boolean;
+  row: ProjectRowLike | null;
+  catalogEntry: CatalogEntryLike | null;
+}
+
+export interface GroupSwitcherOptions {
+  activeProjectId?: string | number | null;
+  activeCode?: string | null;
+  isDevFn?: ((row: ProjectRowLike) => boolean) | null;
+}
+
+export interface NewTabUrlParams {
+  project?: string | null;
+  version?: string | null;
+  tab?: string | null;
+  right?: string | null;
+  mode?: string | null;
+}
+
+export function isDemoRow(row: ProjectRowLike | null | undefined): boolean {
   if (!row) return false;
   if (row.kind === 'demo' || row.shelf === 'demos') return true;
   const code = String(row.code || '');
@@ -8,19 +66,23 @@ export function isDemoRow(row) {
   return code === 'DEMO' || /^DEMO-/i.test(code) || /^TUT/i.test(code) || /tutorial/i.test(name);
 }
 
-export function projectKindOf(row) {
+export function projectKindOf(row: ProjectRowLike | null | undefined): ProjectKind {
   return isDemoRow(row) ? 'demo' : 'real';
 }
 
-const CURATED_DEMO_KEYS = ['demo-riv', 'demo-meupredio', 'demo-fpso', 'demo-spider-5'];
+const CURATED_DEMO_KEYS = ['demo-riv', 'demo-meupredio', 'demo-fpso', 'demo-spider-5'] as const;
 
-export function groupSwitcherProjects(projRows = [], catalog = [], opts = {}) {
+export function groupSwitcherProjects(
+  projRows: ProjectRowLike[] = [],
+  catalog: CatalogEntryLike[] = [],
+  opts: GroupSwitcherOptions = {},
+): { real: SwitcherProjectItem[]; demo: SwitcherProjectItem[] } {
   const { activeProjectId = null, activeCode = null, isDevFn = null } = opts;
   const rows = Array.isArray(projRows) ? projRows : [];
   const cat = Array.isArray(catalog) ? catalog : [];
-  const seenCodes = new Set();
-  const real = [];
-  const demo = [];
+  const seenCodes = new Set<string>();
+  const real: SwitcherProjectItem[] = [];
+  const demo: SwitcherProjectItem[] = [];
 
   for (const r of rows) {
     if (!r || (typeof isDevFn === 'function' && isDevFn(r))) continue;
@@ -31,7 +93,7 @@ export function groupSwitcherProjects(projRows = [], catalog = [], opts = {}) {
     const latest = cutoffs.length
       ? [...cutoffs].sort((a, b) => String(b.cutoff_date || '').localeCompare(String(a.cutoff_date || '')) || (b.ver || 0) - (a.ver || 0))[0]
       : null;
-    const item = {
+    const item: SwitcherProjectItem = {
       id: r.id,
       key: 'p' + r.id,
       code: r.code || '',
@@ -51,7 +113,7 @@ export function groupSwitcherProjects(projRows = [], catalog = [], opts = {}) {
   }
 
   for (const key of CURATED_DEMO_KEYS) {
-    const c = cat.find(e => e && e.key === key && e.shelf === 'demos');
+    const c = cat.find((e) => e && e.key === key && e.shelf === 'demos');
     if (!c) continue;
     const up = String(c.code || '').toUpperCase();
     if (seenCodes.has(up)) continue;
@@ -75,8 +137,8 @@ export function groupSwitcherProjects(projRows = [], catalog = [], opts = {}) {
   return { real, demo };
 }
 
-export function buildNewTabUrl(baseHref, { project = null, version = null, tab = 'gantt', right = null, mode = null } = {}) {
-  const view = {};
+export function buildNewTabUrl(baseHref: string, { project = null, version = null, tab = 'gantt', right = null, mode = null }: NewTabUrlParams = {}): string {
+  const view: ViewState = {};
   if (project) view.project = project;
   if (version) view.version = version;
   if (tab) view.tab = tab;
@@ -85,7 +147,7 @@ export function buildNewTabUrl(baseHref, { project = null, version = null, tab =
   return shareUrl(baseHref || '', view);
 }
 
-export function openUrlInNewTab(url, win = typeof window !== 'undefined' ? window : null) {
+export function openUrlInNewTab(url: string, win: { open?: (u: string, target: string, features: string) => unknown } | null = typeof window !== 'undefined' ? window : null): boolean {
   if (!url || !win || typeof win.open !== 'function') return false;
   try {
     win.open(url, '_blank', 'noopener');

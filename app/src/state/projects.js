@@ -14,7 +14,7 @@ import { bestEffort } from '../util/safe.js';
 import { saveRefusal } from '../workspace/logic/editions.js';
 import { recordSpreadDays } from '../analysis/forensics/spread.js';
 import { validateProject, issueText } from '../engine/validate.js';
-import { getTabIsolationStore } from '../workspace/logic/tabIsolation.js';
+import { getTabIsolationStore } from '../workspace/logic/tabIsolation.ts';
 
 // 'yyyy-mm-dd' from an ISO date or date-time ('2025-02-03T08:00'), else null
 const isoDay = (v) => (/^\d{4}-\d{2}-\d{2}/.test(String(v || '')) ? String(v).slice(0, 10) : null);

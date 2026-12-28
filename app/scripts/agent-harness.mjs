@@ -13,7 +13,7 @@ export async function loadKit({ plugins = [], extra = '' } = {}) { // plugins: e
   // the bundle goes inside the app so it resolves react
   const dir = mkdtempSync(join(here, '../node_modules/.agentkit-')), entry = join(dir, 'entry.mjs'), out = join(dir, 'kit.mjs');
   writeFileSync(entry, `export * as E from ${fwd('../src/engine/engine.js')};
-export { mixin } from ${fwd('../src/state/mixin.js')};
+export { mixin } from ${fwd('../src/state/mixin.ts')};
 export { scheduleActions } from ${fwd('../src/state/schedule.js')};
 export { dragLabActions } from ${fwd('../src/state/dragLab.js')};
 export { scenarioActions } from ${fwd('../src/state/scenarios.js')};

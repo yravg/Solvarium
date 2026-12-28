@@ -19,7 +19,7 @@ import { levelWithOptions } from '../src/workspace/logic/engineOptions.js';
 import { calcEngineOptions, setCalcEngineOptions, cpmWithCalc } from '../src/workspace/logic/calcEngine.js';
 import { normalizeCalcOptions } from '../src/workspace/logic/calcOptions.js';
 import { drivingSet } from '../src/analysis/timecost/crash.js';
-import { solveFrom } from '../src/state/commit.js';
+import { solveFrom } from '../src/state/commit.ts';
 import { cpmBigAsync, serveBig } from '../src/workspace/logic/cpmBig.js';
 import { runSpiderLevel, levelledForApp } from '../src/analysis/parity/spiderLevel.js';
 import { checkDataDate, isComplete } from '../src/analysis/progress/dataDate.js';

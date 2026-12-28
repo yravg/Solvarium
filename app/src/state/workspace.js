@@ -1,11 +1,11 @@
-// Workspace actions mixed into App (state/mixin.js): the single commit path features use, and the project-attached feature data.
+// Workspace actions mixed into App (state/mixin.ts): the single commit path features use, and the project-attached feature data.
 // Window state (open windows, docking, panels) is added by the workspace shell; the contract features rely on is workspace/api.js.
 
 import { tr } from '../i18n/index.js';
 import { calcState } from '../workspace/logic/calcState.js';
 import { LAZY } from '../analysis/gantt/rowWindow.js';
 import * as RV from '../workspace/logic/rightViews.js';
-import { commitEdit, solveFrom } from './commit.js';
+import { commitEdit, solveFrom } from './commit.ts';
 import { editRefusal, noteCapRefusal } from '../workspace/logic/editions.js';
 import { autoRun } from '../workspace/logic/formulaTable.js';
 
@@ -42,7 +42,7 @@ export const workspaceActions = {
     const auto = autoRecalcOf(edited);
     if (auto) this._calcSnap = null; else if (!this._calcSnap) this._calcSnap = { project: this.project, cpm: this.baseline };
     calcState.edited({ autoRecalc: auto, ms, n: edited.activities.length, mode: cpm.incremental ? 'incremental' : 'full', touched: cpm.touched });
-    const r = commitEdit(this, label, edited, { cpm }); // the one commit path (state/commit.js)
+    const r = commitEdit(this, label, edited, { cpm }); // the one commit path (state/commit.ts)
     if (r.ok && !this._fmBusy && this.project.ext && this.project.ext.F108) this.runAutoFormulas('sched', cpm);
     return r.ok ? { ok: true, cpm } : { ok: false, error: r.error };
   },

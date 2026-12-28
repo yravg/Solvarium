@@ -15,7 +15,7 @@ import * as AC from '../logic/access.js';
 import * as XC from '../logic/exportCrypt.js';
 import * as LG from '../logic/loginGate.js';
 import UserPhases from './F74Phases.jsx';
-import * as VM from '../logic/viewerMode.js';
+import * as VM from '../logic/viewerMode.ts';
 import { useViewOnly } from '../shell/ViewerBanner.jsx';
 import { Groups, Team } from './F74Team.jsx';
 import { Fld, Notices } from './F74Notices.jsx';

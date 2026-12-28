@@ -1,6 +1,6 @@
-// CODE-20: App.componentDidUpdate is a named, ordered list of effects (state/didUpdate.js). Each effect fires on its own trigger only.
+// CODE-20: App.componentDidUpdate is a named, ordered list of effects (state/didUpdate.ts). Each effect fires on its own trigger only.
 import { readFileSync } from 'node:fs';
-import { DID_UPDATE, runDidUpdate } from '../src/state/didUpdate.js';
+import { DID_UPDATE, runDidUpdate } from '../src/state/didUpdate.ts';
 
 let fails = 0, n = 0;
 const ok = (c, m) => { n++; if (!c) fails++; console.log((c ? '  ok   ' : '  FAIL ') + m); };

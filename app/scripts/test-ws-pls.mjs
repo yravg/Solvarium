@@ -43,7 +43,7 @@ console.log('SCN scenario ops');
 }
 console.log('UI-002 view state, WS-009 bookmarks');
 {
-  const V = await import('../src/workspace/logic/viewState.js');
+  const V = await import('../src/workspace/logic/viewState.ts');
   const view = { tab: 'gantt', scenario: 'sc1', cols: ['name', 'dur'], sort: 'start:asc', wiki: 'a b&c' };
   const h = V.encodeView(view);
   eq(V.decodeView(h), view, 'UI-002: a view survives the URL round trip, incl. a value with & and spaces');
@@ -171,7 +171,7 @@ console.log('UI-002 App mixin');
   calls.length = 0; await self.viewUrlApply({ tab: '<x>', scenario: 'nope' }); eq(calls, [['set', 'notfound']], 'an unknown tab opens the 404 screen and an unknown scenario restores nothing');
   ok(toasts.length === 0, 'no toast, so nothing stacks'); delete self.toastUndo;
   // left / right view, sort, columns, thread, wiki page
-  const { normalizeSettings } = await import('../src/analysis/gantt/settings.js'), V = await import('../src/workspace/logic/viewState.js');
+  const { normalizeSettings } = await import('../src/analysis/gantt/settings.js'), V = await import('../src/workspace/logic/viewState.ts');
   Object.assign(self, { gtSet(k, v) { const g = self.state.gantt || {}; self.state.gantt = { ...g, [k]: normalizeSettings({ ...g, [k]: v })[k] }; }, agentSessionOpen(id) { if (id === 's1') self.state.agent = { sessionId: id }; },
     wsFeature: (id) => (['F87', 'F36'].includes(id) ? { id } : null), wsOpen(id) { calls.push(['open', id]); self.state.ws = { focus: 'k', wins: { k: { id } } }; } });
   const link = V.decodeView('#tab=gantt&l=res&r=F87&sort=tf%3Adesc&cols=ff%2Cdrag%2Cbogus&th=s1&wiki=pg7');

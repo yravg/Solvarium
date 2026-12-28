@@ -2,30 +2,37 @@
 // Default is 'old' so existing users see 100% unchanged Old UI until they opt into New UI.
 import { bestEffort } from '../../util/safe.js';
 
+export type UiMode = 'old' | 'new';
+
+export interface StorageLike {
+  getItem?: (key: string) => string | null;
+  setItem?: (key: string, value: string) => void;
+}
+
 export const UI_MODE_KEY = 'solv.uiMode.v1';
 export const UI_MODE_EVENT = 'solvarium:uimode';
 
-const VALID = new Set(['old', 'new']);
-const listeners = new Set();
-let cachedMode = null;
+const VALID = new Set<string>(['old', 'new']);
+const listeners = new Set<() => void>();
+let cachedMode: UiMode | null = null;
 
-function readStorage(store) {
+function readStorage(store?: StorageLike | null): UiMode {
   try {
     const s = store || (typeof localStorage !== 'undefined' ? localStorage : null);
     const raw = s && s.getItem ? s.getItem(UI_MODE_KEY) : null;
-    return VALID.has(raw) ? raw : 'old';
+    return raw && VALID.has(raw) ? (raw as UiMode) : 'old';
   } catch (e) {
     bestEffort('uiMode read storage')(e);
     return 'old';
   }
 }
 
-export function applyUiModeAttr(mode) {
+export function applyUiModeAttr(mode: string): void {
   if (typeof document === 'undefined' || !document.documentElement) return;
   document.documentElement.dataset.uiMode = VALID.has(mode) ? mode : 'old';
 }
 
-export function getUiMode(store) {
+export function getUiMode(store?: StorageLike | null): UiMode {
   if (store) return readStorage(store);
   if (cachedMode === null) {
     cachedMode = readStorage();
@@ -34,12 +41,12 @@ export function getUiMode(store) {
   return cachedMode;
 }
 
-export function isNewUi(store) {
+export function isNewUi(store?: StorageLike | null): boolean {
   return getUiMode(store) === 'new';
 }
 
-export function setUiMode(next, store) {
-  const mode = VALID.has(next) ? next : 'old';
+export function setUiMode(next: string, store?: StorageLike | null): UiMode {
+  const mode: UiMode = VALID.has(next) ? (next as UiMode) : 'old';
   if (!store) cachedMode = mode;
   try {
     const s = store || (typeof localStorage !== 'undefined' ? localStorage : null);
@@ -61,9 +68,9 @@ export function setUiMode(next, store) {
   return mode;
 }
 
-export function subscribeUiMode(cb) {
+export function subscribeUiMode(cb: () => void): () => void {
   listeners.add(cb);
-  const onStorage = (e) => {
+  const onStorage = (e: StorageEvent): void => {
     if (e && e.key && e.key !== UI_MODE_KEY) return;
     cachedMode = readStorage();
     applyUiModeAttr(cachedMode);

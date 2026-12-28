@@ -7,7 +7,7 @@ import * as V from '../logic/versions.js';
 import * as S from '../logic/schedulePage.js';
 import { fmtDate, nextPeriod, latestCutoff, reviveProject } from '../../projects/store.js';
 import { createAuditLog, auditUser } from '../../projects/auditLog.js';
-import { loadBookmarks } from '../logic/viewState.js';
+import { loadBookmarks } from '../logic/viewState.ts';
 import { projectHash } from '../logic/refBooks.js';
 import { addStrings } from '../../i18n/index.js';
 import ui6 from '../../i18n/ws/ui6.json' with { type: 'json' };

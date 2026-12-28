@@ -126,7 +126,7 @@ try {
   ok(W.allEntries().every(x => ids.has(areaOf(x, of))), 'every recorded update lands on a header group');
   const n = (rs) => rs.reduce((c, r) => c + r.entries.length, 0);
   eq(featureTree(W.RELEASES, of).flatMap(r => r.areas.flatMap(a => a.entries)).length, n(W.RELEASES), 'the tree drops no update');
-  const { DID_UPDATE } = await import('../src/state/didUpdate.js');
+  const { DID_UPDATE } = await import('../src/state/didUpdate.ts');
   const open = [], app = { state: { ribbonGrp: { g: 'new' } }, wsOpen: (...a) => open.push(a), wsSet: () => {} }, fx = DID_UPDATE.find(e => e.id === 'newTab');
   fx.run(app, { ribbonGrp: { g: 'plan' } }); fx.run(app, { ribbonGrp: { g: 'new' } });
   eq(open, [['F102', { view: 'tree' }, 'dock-left']], 'clicking New opens the tree once, docked beside the page');

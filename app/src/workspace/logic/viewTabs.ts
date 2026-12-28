@@ -1,6 +1,39 @@
 export const MAX_VIEW_TABS = 14;
 
-export const VIEW_CATALOG = [
+export type ViewTabKind = 'tab' | 'win';
+
+export interface ViewTabMeta {
+  id: string;
+  code: string;
+  label: string;
+  tone: string;
+  kind: ViewTabKind;
+  target: string;
+  cat: string;
+}
+
+export interface PickerViewTabMeta extends ViewTabMeta {
+  open: boolean;
+}
+
+export type RawViewTabInput = string | Partial<ViewTabMeta> | null | undefined;
+
+export interface CloseTabResult {
+  tabs: ViewTabMeta[];
+  activeId: string | null;
+}
+
+export interface ActivateViewTabOptions {
+  store?: { openView?: (tab: ViewTabMeta) => unknown } | null;
+  app?: {
+    wsOpen?: (target: string, props?: unknown, mode?: string) => void;
+    wsMin?: (gid: string, min: boolean) => void;
+    setState?: (patch: Record<string, unknown>) => void;
+    state?: { ws?: { groups?: Array<{ gid: string; mode?: string; zone?: string; min?: boolean } | null> } };
+  } | null;
+}
+
+export const VIEW_CATALOG: ViewTabMeta[] = [
   { id: 'gantt', code: 'GNT', label: 'Activities & Gantt', tone: 'plan', kind: 'tab', target: 'gantt', cat: 'views' },
   { id: 'data', code: 'DAT', label: 'Data Grid', tone: 'plan', kind: 'tab', target: 'data', cat: 'views' },
   { id: 'F19', code: 'WBS', label: 'WBS Hierarchy', tone: 'plan', kind: 'win', target: 'F19', cat: 'views' },
@@ -21,11 +54,11 @@ export const VIEW_CATALOG = [
   { id: 'F24', code: 'F24', label: 'Resources', tone: 'cost', kind: 'win', target: 'F24', cat: 'views' },
 ];
 
-const BY_ID = new Map(VIEW_CATALOG.map(v => [v.id, v]));
+const BY_ID = new Map<string, ViewTabMeta>(VIEW_CATALOG.map((v) => [v.id, v]));
 
-export const DEFAULT_VIEW_TAB = VIEW_CATALOG[0];
+export const DEFAULT_VIEW_TAB: ViewTabMeta = VIEW_CATALOG[0];
 
-export function tabMetaFor(id, fallbackLabel = '') {
+export function tabMetaFor(id: string | null | undefined, fallbackLabel = ''): ViewTabMeta {
   if (!id) return { ...DEFAULT_VIEW_TAB };
   const hit = BY_ID.get(id);
   if (hit) return { ...hit };
@@ -52,7 +85,7 @@ export function tabMetaFor(id, fallbackLabel = '') {
   };
 }
 
-export function normalizeTab(raw) {
+export function normalizeTab(raw: RawViewTabInput): ViewTabMeta | null {
   if (!raw) return null;
   if (typeof raw === 'string') return tabMetaFor(raw);
   if (typeof raw !== 'object' || !raw.id) return null;
@@ -68,32 +101,32 @@ export function normalizeTab(raw) {
   };
 }
 
-export function ensureTab(tabs, rawTab, activeId = null, max = MAX_VIEW_TABS) {
+export function ensureTab(tabs: RawViewTabInput[] | null | undefined, rawTab: RawViewTabInput, activeId: string | null = null, max = MAX_VIEW_TABS): ViewTabMeta[] {
   const tab = normalizeTab(rawTab);
-  const list = Array.isArray(tabs) ? tabs.map(normalizeTab).filter(Boolean) : [];
+  const list = Array.isArray(tabs) ? tabs.map(normalizeTab).filter((t): t is ViewTabMeta => Boolean(t)) : [];
   if (!tab) return list.length ? list : [{ ...DEFAULT_VIEW_TAB }];
-  const idx = list.findIndex(t => t.id === tab.id);
+  const idx = list.findIndex((t) => t.id === tab.id);
   if (idx >= 0) {
     return list.map((t, i) => (i === idx ? { ...t, ...tab } : t));
   }
   const next = [...list, tab];
   while (next.length > max) {
-    const dropIdx = next.findIndex(t => t.id !== tab.id && t.id !== activeId);
+    const dropIdx = next.findIndex((t) => t.id !== tab.id && t.id !== activeId);
     next.splice(dropIdx < 0 ? 0 : dropIdx, 1);
   }
   return next;
 }
 
-export function closeTab(tabs, activeId, id) {
-  const list = Array.isArray(tabs) ? tabs.map(normalizeTab).filter(Boolean) : [];
+export function closeTab(tabs: RawViewTabInput[] | null | undefined, activeId: string | null, id: string): CloseTabResult {
+  const list = Array.isArray(tabs) ? tabs.map(normalizeTab).filter((t): t is ViewTabMeta => Boolean(t)) : [];
   if (list.length <= 1) {
     const only = list[0] || { ...DEFAULT_VIEW_TAB };
     return { tabs: [only], activeId: only.id };
   }
-  const idx = list.findIndex(t => t.id === id);
+  const idx = list.findIndex((t) => t.id === id);
   if (idx < 0) return { tabs: list, activeId: activeId || list[0].id };
-  const next = list.filter(t => t.id !== id);
-  let nextActive = activeId;
+  const next = list.filter((t) => t.id !== id);
+  let nextActive: string | null = activeId;
   if (activeId === id) {
     const pick = next[idx] || next[idx - 1] || next[0];
     nextActive = pick ? pick.id : null;
@@ -101,34 +134,34 @@ export function closeTab(tabs, activeId, id) {
   return { tabs: next, activeId: nextActive };
 }
 
-export function closeOtherTabs(tabs, id) {
-  const list = Array.isArray(tabs) ? tabs.map(normalizeTab).filter(Boolean) : [];
-  const hit = list.find(t => t.id === id);
+export function closeOtherTabs(tabs: RawViewTabInput[] | null | undefined, id: string): CloseTabResult {
+  const list = Array.isArray(tabs) ? tabs.map(normalizeTab).filter((t): t is ViewTabMeta => Boolean(t)) : [];
+  const hit = list.find((t) => t.id === id);
   if (!hit) return { tabs: list.length ? [list[0]] : [{ ...DEFAULT_VIEW_TAB }], activeId: (list[0] || DEFAULT_VIEW_TAB).id };
   return { tabs: [hit], activeId: hit.id };
 }
 
-export function closeTabsToRight(tabs, activeId, id) {
-  const list = Array.isArray(tabs) ? tabs.map(normalizeTab).filter(Boolean) : [];
-  const idx = list.findIndex(t => t.id === id);
+export function closeTabsToRight(tabs: RawViewTabInput[] | null | undefined, activeId: string | null, id: string): CloseTabResult {
+  const list = Array.isArray(tabs) ? tabs.map(normalizeTab).filter((t): t is ViewTabMeta => Boolean(t)) : [];
+  const idx = list.findIndex((t) => t.id === id);
   if (idx < 0) return { tabs: list, activeId };
   const next = list.slice(0, idx + 1);
-  const stillActive = next.some(t => t.id === activeId);
+  const stillActive = next.some((t) => t.id === activeId);
   return { tabs: next, activeId: stillActive ? activeId : id };
 }
 
-export function filterPickerViews(query = '', category = 'all', openIds = []) {
+export function filterPickerViews(query = '', category = 'all', openIds: string[] = []): PickerViewTabMeta[] {
   const q = String(query || '').trim().toLowerCase();
   const openSet = new Set(Array.isArray(openIds) ? openIds : []);
   return VIEW_CATALOG
-    .filter(v => (category === 'all' || v.cat === category))
-    .filter(v => !q || v.label.toLowerCase().includes(q) || v.code.toLowerCase().includes(q) || v.id.toLowerCase().includes(q))
-    .map(v => ({ ...v, open: openSet.has(v.id) }));
+    .filter((v) => (category === 'all' || v.cat === category))
+    .filter((v) => !q || v.label.toLowerCase().includes(q) || v.code.toLowerCase().includes(q) || v.id.toLowerCase().includes(q))
+    .map((v) => ({ ...v, open: openSet.has(v.id) }));
 }
 
 export const VIEW_TAB_DOCK_MODE = 'dock-center';
 
-export function activateViewTab(rawTab, { store = null, app = null } = {}) {
+export function activateViewTab(rawTab: RawViewTabInput, { store = null, app = null }: ActivateViewTabOptions = {}): ViewTabMeta | null {
   const tab = normalizeTab(rawTab);
   if (!tab) return null;
   if (store && typeof store.openView === 'function') store.openView(tab);
@@ -139,7 +172,7 @@ export function activateViewTab(rawTab, { store = null, app = null } = {}) {
   }
   const ws = app.state && app.state.ws;
   const centerGroup = ws && Array.isArray(ws.groups)
-    ? ws.groups.find(g => g && g.mode === 'dock' && g.zone === 'center' && !g.min)
+    ? ws.groups.find((g) => g && g.mode === 'dock' && g.zone === 'center' && !g.min)
     : null;
   if (centerGroup && typeof app.wsMin === 'function') {
     app.wsMin(centerGroup.gid, true);

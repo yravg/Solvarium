@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { getUiMode, setUiMode, isNewUi, UI_MODE_KEY } from '../src/workspace/logic/uiMode.js';
+import { getUiMode, setUiMode, isNewUi, UI_MODE_KEY } from '../src/workspace/logic/uiMode.ts';
 import {
   WORKFLOW_STAGES,
   GROUP_STAGE_IDS,

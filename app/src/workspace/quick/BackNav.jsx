@@ -7,7 +7,7 @@ import { tr } from '../../i18n/index.js';
 import { G } from '../shell/glyphs.jsx';
 import { getQuick } from '../logic/quick.js';
 import { navHistory } from './QuickAccess.jsx';
-import { navStep, navGo } from '../logic/viewNav.js';
+import { navStep, navGo } from '../logic/viewNav.ts';
 
 const LONG_MS = 500, LIST = 10;
 const two = (n) => String(n).padStart(2, '0');

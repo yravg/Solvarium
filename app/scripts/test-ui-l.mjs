@@ -12,7 +12,7 @@ import c01 from '../src/i18n/ws/c01.json' with { type: 'json' };
 import sb from '../src/i18n/ws/c04sb.json' with { type: 'json' };
 import { incrementalOf, createCalcState, indicatorModel } from '../src/workspace/logic/calcState.js';
 import { normalizeProps } from '../src/workspace/logic/projectProps.js';
-import { solveFrom } from '../src/state/commit.js';
+import { solveFrom } from '../src/state/commit.ts';
 import { dgResultModel } from '../src/workspace/logic/dgResult.js';
 import { versionsOfCode, findCutoff, matchStats, resolvePrevious } from '../src/workspace/logic/prevVersion.js';
 import { createStore } from '../src/projects/store.js';

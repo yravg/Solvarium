@@ -6,7 +6,7 @@ import React from 'react';
 import { tr } from '../../i18n/index.js';
 import { limitStrip, dcmaBands, timeUnits, portfolioView, rebandTable, normalizeProps, dayOf, isoOf, deadlineWdOf, finishDayOfWd, floatRows, criticalCount, thresholdCounts, rebandRegister, RISK_CLASSES, newProjectPayload, checkProjectCode, portfolioPending, NEW_PROJECT_TEMPLATES } from '../logic/projectProps.js';
 import { useAppRev, Chip, Btn, Sec, Check, Radio, Tabs, signed } from './c04kit.jsx';
-import { normDepth } from '../logic/undoHistory.js';
+import { normDepth } from '../logic/undoHistory.ts';
 
 export default function F23Window({ api, props }) {
   const t = api.t, app = api.app;

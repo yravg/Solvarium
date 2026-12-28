@@ -1,5 +1,5 @@
 // F39 Motion and feedback: the motion layer of the Gantt in one place. The behaviours themselves are in the Gantt (views/GanttTab.jsx,
-// views/GanttPlay.jsx, state/ganttMotion.js, workspace/logic/motion.js); this window holds the reduced-motion switch, tries every behaviour,
+// views/GanttPlay.jsx, state/ganttMotion.ts, workspace/logic/motion.js); this window holds the reduced-motion switch, tries every behaviour,
 // and shows the timings. Reduced motion stops the flash, the ghost, the row slide and auto-play; the CHANGE column and manual scrub stay.
 import React from 'react';
 import { tr } from '../../i18n/index.js';

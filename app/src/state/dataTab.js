@@ -1,6 +1,6 @@
 // Guided tour, the Data tab editor (draft, validation, apply) and the j30/j120 benchmarks. Mixed into App (T-08-01).
-import { contractError, growCalendars } from './shared.js';
-import { commitEdit } from './commit.js';
+import { contractError, growCalendars } from './shared.ts';
+import { commitEdit } from './commit.ts';
 import { dataCrashError as crashError } from '../crash/validate.js';
 import { parseNum } from '../i18n/format.js';
 import { parsePredText } from '../util/preds.js';
@@ -147,7 +147,7 @@ export const dataTabActions = {
       calendars: growCalendars(E, p.calendars, horizon, day0, acts.some(a => a.cal === 'wd5' || a.cal === 'all7')),
     };
     if (errors.length) { this.setState({ draftErrors: errors }); return; }
-    // the one commit path (state/commit.js): undo, Spider source follows, LST order, caches and view reset, a Spider plan levelled again
+    // the one commit path (state/commit.ts): undo, Spider source follows, LST order, caches and view reset, a Spider plan levelled again
     const r = commitEdit(this, 'Apply', proj, {
       toast: (cpm, before) => 'Data applied · ' + before + ' → ' + this.span(cpm) + ' ' + this.unit(),
       parity: 'data edits applied',

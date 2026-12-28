@@ -36,7 +36,7 @@ const L = 'src/workspace/logic/', A = 'src/agent/', R = 'src/analysis/risk/', G 
 export const FEATURES = [
   // ---- navigation and layout
   ex('app-shell', 'nav', 'UI-001', 'Left rail, breadcrumb and grouped tabs', 'Rel kiri, breadcrumb dan tab berkelompok', T('projects'), [V + 'Header.jsx', V + 'Rail.jsx', L + 'headerNav.js'], 'test:ws-w2'),
-  ex('view-state-url', 'nav', 'UI-002', 'Every view state in the URL and in bookmarks', 'Setiap status tampilan ada di URL dan bookmark', T('gantt'), ['src/state/viewUrl.js', L + 'viewState.js']),
+  ex('view-state-url', 'nav', 'UI-002', 'Every view state in the URL and in bookmarks', 'Setiap status tampilan ada di URL dan bookmark', T('gantt'), ['src/state/viewUrl.js', L + 'viewState.ts']),
   pa('split-view', 'nav', 'UI-003', 'Split view: grid and Gantt left, a selectable view right', 'Tampilan terbagi: tabel dan Gantt di kiri, tampilan pilihan di kanan', T('gantt'), [L + 'rightViews.js', L + 'ganttPanes.js'],
     'The right pane lists the screens that exist; PlanLab keeps one chart pinned beside the grid by default.', 'Panel kanan memuat layar yang ada; PlanLab menyematkan satu grafik di samping tabel secara bawaan.'),
   pa('tenant-tabs', 'nav', 'UI-004', 'Tab set configurable per tenant', 'Kumpulan tab dapat diatur per tenant', W('F37'), [L + 'tenantConfig.js', L + 'plansView.js'],
@@ -53,7 +53,7 @@ export const FEATURES = [
   ex('set-baseline', 'projects', 'WS-006', 'Baseline from any schedule or tag', 'Baseline dari jadwal atau tag mana pun', T('projects'), [L + 'versions.js', L + 'versionBring.js'], 'test:projects'),
   ex('save-as-tag', 'projects', 'WS-007', 'Save as a named tag', 'Simpan sebagai tag bernama', T('projects'), [L + 'versions.js', 'src/projects/store.js']),
   ex('derived-schedules', 'projects', 'WS-008', 'Derived schedules and the outdated flag', 'Jadwal turunan dan penanda kedaluwarsa', W('F80'), [L + 'derived.js', 'src/workspace/windows/F80Window.jsx']),
-  ex('bookmarks', 'projects', 'WS-009', 'Bookmarks that save the full view state', 'Bookmark yang menyimpan seluruh status tampilan', W('F80'), [L + 'viewState.js', L + 'quickPins.js']),
+  ex('bookmarks', 'projects', 'WS-009', 'Bookmarks that save the full view state', 'Bookmark yang menyimpan seluruh status tampilan', W('F80'), [L + 'viewState.ts', L + 'quickPins.js']),
   ex('editors-stamp', 'projects', 'WS-010', 'Who edited a schedule and when', 'Siapa yang mengubah jadwal dan kapan', T('projects'), ['src/projects/auditLog.js', L + 'history.js']),
 
   // ---- import, export, connectors
@@ -132,7 +132,7 @@ export const FEATURES = [
   ex('target-resolution', 'scn', 'BLK-001', 'Bulk edit by name, WBS, code or # chip with match counts', 'Ubah massal menurut nama, WBS, kode atau chip # dengan jumlah cocok', T('agent'), [A + 'agent.js', L + 'bulkEdit.js'], 'test:agent'),
   ex('insert-between', 'scn', 'BLK-004', 'Insert between A and B and rewire the logic', 'Sisipkan di antara A dan B dan sambung ulang logika', T('agent'), [A + 'agent.js', L + 'links.js'], 'test:agent'),
   ex('what-if-scenario', 'scn', 'BLK-005', 'A what-if creates its own scenario', 'What-if membuat skenarionya sendiri', W('F80'), [L + 'chatWire.js', L + 'generative.js'], 'test:generative'),
-  ex('one-undo', 'scn', 'BLK-007', 'Every bulk edit is one transaction with one undo', 'Setiap ubah massal satu transaksi dengan satu urung', W('F31'), [L + 'undoHistory.js', L + 'history.js'], 'test:save-undo'),
+  ex('one-undo', 'scn', 'BLK-007', 'Every bulk edit is one transaction with one undo', 'Setiap ubah massal satu transaksi dengan satu urung', W('F31'), [L + 'undoHistory.ts', L + 'history.js'], 'test:save-undo'),
   ex('many-scenarios', 'scn', 'SCN-001', 'Any number of scenarios with a comparison table', 'Skenario tanpa batas dengan tabel perbandingan', W('F80'), [L + 'scenarioStore.js', L + 'scenarioOps.js'], 'test:scenarios'),
   ex('review-edits', 'scn', 'SCN-004', 'Review every change in a scenario against its parent', 'Tinjau setiap perubahan skenario terhadap induknya', W('F80'), [L + 'scenarioOps.js', L + 'scenarioPlan.js']),
   ex('scenario-merge', 'scn', 'SCN-005', 'Merge a chosen scenario back into the parent', 'Gabungkan skenario terpilih kembali ke induk', W('F80'), [L + 'scenarioOps.js']),
@@ -218,7 +218,7 @@ export const FEATURES = [
   ex('progress-parser', 'progress', 'PRG-001', 'Progress from pasted tables, Excel or free text', 'Progres dari tabel tempel, Excel atau teks bebas', W('F67'), ['src/analysis/progress/status.js', A + 'progressAttach.js'], 'test:progress'),
   ex('statusing-modes', 'progress', 'PRG-003', 'Statusing modes Full, Auto and Partial with per-activity dates', 'Mode status Penuh, Otomatis dan Parsial dengan tanggal per aktivitas', W('F67'), ['src/analysis/progress/status.js'], 'test:progress'),
   ex('status-conflicts', 'progress', 'PRG-005', 'Conflicting rows refused and listed, never overwritten', 'Baris bertentangan ditolak dan didaftar, tidak ditimpa', W('F67'), ['src/analysis/progress/status.js', L + 'measure.js'], 'test:progress'),
-  ex('status-preview-undo', 'progress', 'PRG-006', 'Preview as a diff, commit as one undoable step', 'Pratinjau sebagai selisih, simpan sebagai satu langkah yang bisa diurung', W('F67'), ['src/analysis/progress/status.js', L + 'undoHistory.js']),
+  ex('status-preview-undo', 'progress', 'PRG-006', 'Preview as a diff, commit as one undoable step', 'Pratinjau sebagai selisih, simpan sebagai satu langkah yang bisa diurung', W('F67'), ['src/analysis/progress/status.js', L + 'undoHistory.ts']),
   ex('report-templates', 'progress', 'RPT-001', 'Report templates per audience', 'Templat laporan per audiens', T('reports'), [L + 'reportTemplates.js', 'src/analysis/reports/audience.js'], 'test:reports'),
   ex('report-visuals', 'progress', 'RPT-003', 'Visuals embedded from live views', 'Visual disematkan dari tampilan langsung', T('reports'), ['src/analysis/reports/charts.js', 'src/analysis/reports/pack.js']),
   pa('report-distribution', 'progress', 'RPT-004', 'Review, approve and distribute on a cadence', 'Tinjau, setujui dan distribusikan secara berkala', T('reports'), ['src/analysis/reports/distribution.js'],

@@ -15,7 +15,7 @@ import { buildKernel } from '../src/analysis/risk/cpmKernel.js';
 import { benchSpiderFile } from './spider-bench-synth.mjs';
 import { networkFromSpider } from '../src/analysis/parity/network.js';
 import { solveTimeCpm, solveTimeCpmFrom } from '../src/analysis/parity/timeCpm.js';
-import { commitEdit } from '../src/state/commit.js';
+import { commitEdit } from '../src/state/commit.ts';
 import { readSpiderResourceModel, solveSpiderRsc } from '../src/analysis/parity/spiderRsc.js';
 
 let fails = 0;

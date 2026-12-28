@@ -1,5 +1,5 @@
 // Search settings (the Tweaks panel) and the P6 / source-tool parity badge and values. Mixed into App (T-08-01).
-import { S } from './shared.js';
+import { S } from './shared.ts';
 import { analysisDates, parityFor } from '../analysis/parity/api.js';
 import { DEFAULT_UNITS, DISPLAYS, fmtDate as fmtMoment, fmtWork } from '../analysis/parity/units.js';
 import { tr } from '../i18n/index.js';

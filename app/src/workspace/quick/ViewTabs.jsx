@@ -1,10 +1,10 @@
 import React, { useEffect, useRef, useState, useSyncExternalStore } from 'react';
 import { tr } from '../../i18n/index.js';
 import { getQuick } from '../logic/quick.js';
-import { getTabIsolationStore } from '../logic/tabIsolation.js';
-import { filterPickerViews, activateViewTab } from '../logic/viewTabs.js';
-import { buildNewTabUrl, openUrlInNewTab } from '../logic/projectSwitcher.js';
-import { tabFNumber } from '../logic/tabFNumbers.js';
+import { getTabIsolationStore } from '../logic/tabIsolation.ts';
+import { filterPickerViews, activateViewTab } from '../logic/viewTabs.ts';
+import { buildNewTabUrl, openUrlInNewTab } from '../logic/projectSwitcher.ts';
+import { tabFNumber } from '../logic/tabFNumbers.ts';
 
 const frontWin = (ws) => {
   const w = ws && ws.focus && ws.wins && ws.wins[ws.focus];

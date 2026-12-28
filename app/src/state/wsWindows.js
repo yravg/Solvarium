@@ -9,7 +9,7 @@
 import * as D from '../workspace/logic/dock.js';
 import * as L from '../workspace/logic/layouts.js';
 import * as SH from '../workspace/logic/shell.js';
-import * as UN from '../workspace/logic/unsaved.js';
+import * as UN from '../workspace/logic/unsaved.ts';
 import { pushRecent, RECENT_MAX } from '../workspace/logic/projectWindow.js';
 import { spiderOpt } from '../util/userPrefs.js';
 import { canOpen, runtimeFeatures } from '../workspace/registry.js';

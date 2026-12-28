@@ -85,7 +85,7 @@ console.log('A1 no tab opens another project');
 }
 console.log('A6 leaving Risk closes Monte Carlo');
 {
-  const { DID_UPDATE } = await import('../src/state/didUpdate.js');
+  const { DID_UPDATE } = await import('../src/state/didUpdate.ts');
   const e = DID_UPDATE.find(x => x.id === 'riskMcClose');
   ok(e, 'a didUpdate effect closes it');
   const closed = [], app = { state: { tab: 'gantt' }, wsKeyOf: (id) => (id === 'F66' ? 'k1' : null), wsClose: (id) => closed.push(id) };
