@@ -16,6 +16,8 @@
   "include": [
     "bombadil/**/*.ts",
     "src/views/simple/**/*.ts",
-    "src/views/simple/**/*.tsx"
+    "src/views/simple/**/*.tsx",
+    "src/workspace/nav/**/*.ts",
+    "src/workspace/nav/**/*.tsx"
   ]
 }
