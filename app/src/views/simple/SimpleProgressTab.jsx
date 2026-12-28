@@ -18,7 +18,7 @@ import {
   buildLookaheadPrintHtml,
   copyTextWithFallback,
 } from '../../workspace/logic/simpleProgress.js';
-import { L } from './simpleLabels.js';
+import { L } from './simpleLabels.ts';
 import SiteProgressSheetModal from '../SiteProgressSheetModal.tsx';
 import './simple-workbench.css';
 import './simple-workflows.css';

@@ -16,7 +16,7 @@ import {
   tiaToTsv,
   buildTiaSummaryHtml,
 } from '../../workspace/logic/simpleWhatIf.js';
-import { L } from './simpleLabels.js';
+import { L } from './simpleLabels.ts';
 import ScenarioWorkbench from './ScenarioWorkbench.tsx';
 import ScenarioMatrix from './ScenarioMatrix.tsx';
 import { createScenarioEntry, hydrateScenarios } from './scenarioStore.ts';

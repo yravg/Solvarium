@@ -1,6 +1,6 @@
 import React, { lazy, Suspense, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
-import { labels } from './labels.js';
+import { labels } from './labels.ts';
 const Lab = lazy(() => import('./WhatIfLab.jsx'));
 
 export default function WhatIfButton({ app, book, disabled }) {

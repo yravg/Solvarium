@@ -1,7 +1,7 @@
 import { orgRequest } from '../../workspace/logic/collab.js';
 import { bestEffort } from '../../util/safe.js';
 import { BUILTIN_DRIVE_PLAYBOOKS } from './driveCatalog.ts';
-import { WORKFLOW_BLUEPRINTS } from './plannerWorkflows.js';
+import { WORKFLOW_BLUEPRINTS } from './plannerWorkflows.ts';
 import type {
   DriveItem,
   DriveItemKind,

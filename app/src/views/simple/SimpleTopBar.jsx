@@ -2,7 +2,7 @@ import React, { useEffect, useRef, useState } from 'react';
 import { tr, useLocale } from '../../i18n/index.js';
 import { SIMPLE_DEMOS } from '../../data/demoEpciTi.js';
 import { SIMPLE_BLUEPRINTS, SIMPLE_WORKFLOWS } from '../../data/simpleBlueprints.js';
-import { L } from './simpleLabels.js';
+import { L } from './simpleLabels.ts';
 import { openHelp } from '../../help/open.js';
 import { openGlossaryDrawer } from '../../help/plannerGlossaryCore.js';
 import { GUIDED_TOURS, tourTitle, tourSubtitle } from '../../onboarding/guidedTours.js';

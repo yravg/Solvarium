@@ -1,4 +1,296 @@
-export const L = {
+export type NewTabItem = readonly [string, string, string];
+
+export interface SimpleLabels {
+  [key: string]: string | NewTabItem[] | Record<number, string> | Record<string, string>;
+  brand: string;
+  modeAria: string;
+  simple: string;
+  full: string;
+  imp: string;
+  newProj: string;
+  snap: string;
+  bl: string;
+  blActive: string;
+  undo: string;
+  redo: string;
+  undoTip: string;
+  redoTip: string;
+  finish: string;
+  critical: string;
+  overloads: string;
+  dd: string;
+  switchTitle: string;
+  sampleName: string;
+  sampleTag: string;
+  sampleDesc: string;
+  savedSnaps: string;
+  actsWord: string;
+  renameAria: string;
+  save: string;
+  rename: string;
+  yourProj: string;
+  close: string;
+  blCompTitle: string;
+  blActiveFin: string;
+  blNotSet: string;
+  setBl: string;
+  clear: string;
+  blSavedMsg: string;
+  blClearedMsg: string;
+  addAct: string;
+  addMile: string;
+  addWbs: string;
+  link: string;
+  unlink: string;
+  schedF9: string;
+  spot: string;
+  stylePrefix: string;
+  skinLabel: string;
+  classic: string;
+  modern: string;
+  themePrefix: string;
+  searchAria: string;
+  searchPh: string;
+  colId: string;
+  colName: string;
+  colDur: string;
+  colPct: string;
+  colStart: string;
+  colFinish: string;
+  colTf: string;
+  colPreds: string;
+  blBars: string;
+  progSpot: string;
+  switchSkin: string;
+  schedF9Wasm: string;
+  resHead: string;
+  levelWasm: string;
+  totRes: string;
+  activePools: string;
+  overPools: string;
+  exceedLim: string;
+  peakLim: string;
+  none: string;
+  resLoaded: string;
+  across: string;
+  noRes: string;
+  withinLim: string;
+  clickHist: string;
+  resLimits: string;
+  assignAria: string;
+  unitsAria: string;
+  assign: string;
+  repTpls: string;
+  execBrief: string;
+  execBriefDesc: string;
+  laTitle: string;
+  laDesc: string;
+  scTitle: string;
+  scDesc: string;
+  schedExports: string;
+  expXer: string;
+  expXml: string;
+  expCsv: string;
+  shareOff: string;
+  dlOffHtml: string;
+  copyLink: string;
+  dlHtml: string;
+  printPdf: string;
+  fcstFinish: string;
+  critPath: string;
+  actNeeded: string;
+  clearLbl: string;
+  dcma14: string;
+  critDriver: string;
+  dlXlsx: string;
+  printPdfShort: string;
+  colWbs: string;
+  colRes: string;
+  noLaActs: string;
+  scWbTitle: string;
+  dlScXlsx: string;
+  bacLbl: string;
+  bacSub: string;
+  evLbl: string;
+  pvLbl: string;
+  dcmaTip: string;
+  critRatio: string;
+  spiCpi: string;
+  dcmaOver: string;
+  tfDist: string;
+  keyMiles: string;
+  noMiles: string;
+  tlHead: string;
+  dataActs: string;
+  dataLinks: string;
+  dataRes: string;
+  dataCals: string;
+  filterDataAria: string;
+  filterDataPh: string;
+  colDurEdit: string;
+  colPctEdit: string;
+  colPred: string;
+  colSucc: string;
+  colType: string;
+  colLag: string;
+  colMaxU: string;
+  colRate: string;
+  colCalId: string;
+  colWdWk: string;
+  newTabHead: string;
+  expandChat: string;
+  skedyTitle: string;
+  comparePlans: string;
+  tools: string;
+  context: string;
+  models: string;
+  manage: string;
+  dictation: string;
+  stop: string;
+  noVoice: string;
+  scheduleSummary: string;
+  approvalRequired: string;
+  connectError: string;
+  failed: string;
+  searchActs: string;
+  emptyResults: string;
+  fullChat: string;
+  localEng: string;
+  collapseChat: string;
+  chatEmpty: string;
+  lblFinish: string;
+  lblOver: string;
+  lblAff: string;
+  lblDeltaFin: string;
+  lblDeltaEV: string;
+  lblDeltaPTgt: string;
+  lblDeltaBuf: string;
+  lblDeltaV: string;
+  lblPDrag: string;
+  forkWhatIf: string;
+  prevDiff: string;
+  apply: string;
+  applied: string;
+  sources: string;
+  takeOver: string;
+  handBack: string;
+  askAria: string;
+  askPh: string;
+  askBefore: string;
+  send: string;
+  resizeTip: string;
+  openTabTip: string;
+  pin: string;
+  unpin: string;
+  openFull: string;
+  loadingPipe: string;
+  dismiss: string;
+  dropText: string;
+  wasmBadge: string;
+  cpmBadge: string;
+  newTabItems: NewTabItem[];
+  cmpColId: string;
+  cmpColName: string;
+  cmpColNow: string;
+  cmpColLev: string;
+  cmpColShift: string;
+  cmpColBars: string;
+  dcmaTitles: Record<number, string>;
+  dcmaSlugTitles: Record<string, string>;
+  homeTab: string;
+  wfBtn: string;
+  wfMenuTitle: string;
+  wfOpenHome: string;
+  homeHeroTitle: string;
+  homeHeroSub: string;
+  planFromScratch: string;
+  askSkedyQuick: string;
+  bpSectionTitle: string;
+  bpCleanBadge: string;
+  bpChallenge: string;
+  bpOpen: string;
+  bpCustomize: string;
+  bpPhasesWord: string;
+  wizTitle: string;
+  wizClose: string;
+  wizSource: string;
+  wizScratchOpt: string;
+  wizProjName: string;
+  wizStart: string;
+  wizTarget: string;
+  wizDefaultCal: string;
+  wizCalHint: string;
+  wizPreview: string;
+  wizPhaseCals: string;
+  wizCrewCaps: string;
+  wizVerifyLock: string;
+  wizCancel: string;
+  wizOnTarget: string;
+  wizCritLbl: string;
+  wizOverLbl: string;
+  wizLockedMsg: string;
+  snapTitle: string;
+  snapEmpty: string;
+  snapSaveNow: string;
+  snapRestore: string;
+  snapRestoredMsg: string;
+  calAria: string;
+  calPrefix: string;
+  calUpdatedMsg: string;
+  crewAlertLabel: string;
+  crewNoAlert: string;
+  crewMitCompare: string;
+  crewOptA: string;
+  crewOptB: string;
+  crewPreviewBtn: string;
+  crewApplyLevel: string;
+  crewDiscardLevel: string;
+  crewUndoLast: string;
+  crewOpenDiff: string;
+  crewAppliedMsg: string;
+  crewLeveledMsg: string;
+  statusPackTitle: string;
+  statusCopyExcel: string;
+  statusCopiedMsg: string;
+  statusTopRisks: string;
+  statusNoRisks: string;
+  statusMilestones: string;
+  statusLa3w: string;
+  statusSCurve: string;
+  statusPlanned: string;
+  statusEarned: string;
+  colMilestone: string;
+  colBaseline: string;
+  colForecast: string;
+  colVar: string;
+  askSkedyF217: string;
+  openPlaybooksF206: string;
+  skedyBridgeHint: string;
+  tabProgress: string;
+  tabWhatIf: string;
+  ganttDdPlus7: string;
+  skedyCadenceHead: string;
+  whatsNewBtn: string;
+  warpAskPh: string;
+  warpParallelBtn: string;
+  warpParallelPrompt: string;
+  warpClearThread: string;
+  warpThreadSaved: string;
+  warpColActivity: string;
+  warpColWbs: string;
+  warpColResource: string;
+  warpComparePrompt: string;
+  warpStepSnap: string;
+  warpStepCloneMany: string;
+  warpStepCloneOne: string;
+  warpStepDispatch: string;
+  warpStepRunMany: string;
+  warpStepUnified: string;
+  warpStepResolve: string;
+  warpStepLocal: string;
+}
+
+export const L: SimpleLabels = {
   brand: 'Solvarium',
   modeAria: 'Workspace mode',
   simple: 'Simple',
@@ -322,28 +614,28 @@ export const L = {
 export const scenarioLabels = {
   series: 'Series',
   samples: ' Monte Carlo samples · Planned duration (days) · P50 ',
-  "board": "Scenario comparison",
-  "heading": "Skedy / Scenario comparison",
-  "back": "Back to work area",
-  "check": "Checking cutoffs and running simulations…",
-  "complete": " complete · Actual cost: ",
-  "baseline": " (first available CPM finish)",
-  "chance": " · on time",
-  "noForecast": "No forecast available",
-  "fork": "Save as scenario",
-  "closed": "No remaining work to vary. Open an earlier update to test alternatives.",
-  "review": "Suggested review · ",
-  "experimental": " · Experimental policy",
-  "stress": "Test +10 / −5 working days",
-  "exportRun": "Export run JSON",
-  "history": "Success probability by schedule data date",
-  "missing": "Unavailable: ",
-  "echo": "Skedy · See comparison in the main pane",
-  "running": "Running local comparison…",
-  "compare": "Compare scenarios",
-  "source": "Source evidence · Spider Project (.sprj)",
-  "trends": "Native success probability trends",
-  "open": "Open update",
-  "date": "Data date",
-  "target": " · Target: "
+  board: 'Scenario comparison',
+  heading: 'Skedy / Scenario comparison',
+  back: 'Back to work area',
+  check: 'Checking cutoffs and running simulations…',
+  complete: ' complete · Actual cost: ',
+  baseline: ' (first available CPM finish)',
+  chance: ' · on time',
+  noForecast: 'No forecast available',
+  fork: 'Save as scenario',
+  closed: 'No remaining work to vary. Open an earlier update to test alternatives.',
+  review: 'Suggested review · ',
+  experimental: ' · Experimental policy',
+  stress: 'Test +10 / −5 working days',
+  exportRun: 'Export run JSON',
+  history: 'Success probability by schedule data date',
+  missing: 'Unavailable: ',
+  echo: 'Skedy · See comparison in the main pane',
+  running: 'Running local comparison…',
+  compare: 'Compare scenarios',
+  source: 'Source evidence · Spider Project (.sprj)',
+  trends: 'Native success probability trends',
+  open: 'Open update',
+  date: 'Data date',
+  target: ' · Target: ',
 };

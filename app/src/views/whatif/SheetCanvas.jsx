@@ -5,7 +5,7 @@ import { applyTint, idxToCol, listSheets, parseSharedStrings, parseSheet, readGa
 import { getLocale } from '../../i18n/index.js';
 import './sheetcanvas.css';
 
-import { en, id } from './sheetLabels.js';
+import { en, id } from './sheetLabels.ts';
 const glyph = {minus:'−',plus:'+'};
 const cap = (n,lo,hi) => Math.max(lo,Math.min(hi,n));
 const on = s => s === '1' || s === 'true';

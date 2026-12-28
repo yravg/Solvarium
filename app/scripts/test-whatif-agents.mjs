@@ -4,7 +4,7 @@ import { projectToGanttWorkbook } from '../src/io/xlsxGantt.js';
 import { readSchedule } from '../src/io/readSchedule.js';
 import { studySource, forecast } from '../src/workspace/logic/whatIfFile.js';
 import { templateCopy } from '../src/io/whatIfTemplate.js';
-import { planTrial, trialFields, sourceCells, readBack, trialResult } from '../src/views/whatif/agentTasks.js';
+import { planTrial, trialFields, sourceCells, readBack, trialResult } from '../src/views/whatif/agentTasks.ts';
 const day0='2028-02-25', horizon=180, cal='W';
 const task=(id,from,lag,req)=>({id,name:'Work '+id,dur:from?5:0,req,cal,preds:from?[{id:from,type:'FS',lag}]:[]});
 const project={name:'Offshore',startDate:day0,horizon,defaultCal:cal,calendars:{W:makeCalendar(cal,'Continuous',[1,1,1,1,1,1,1],4,horizon)},resources:['A','B'].map(id=>({id,name:id,cap:1,rate:0})),activities:[task('START',null,0,{}),task('A1','START',0,{A:1}),task('B1','START',12,{B:1}),task('B2','B1',0,{B:1})]};
