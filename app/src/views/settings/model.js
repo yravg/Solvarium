@@ -165,7 +165,21 @@ export function updateDecision({ current = {}, desktop = null, health = null, di
   const d = desktop;
   if (d && d.enabled && d.latest && SHOWN.includes(d.state) && newer(d.latest.version, d.current || current.version)) {
     const version = d.latest.version;
-    return { kind: 'desktop', state: d.state, version, from: d.current || current.version, error: d.error || null, popup: dismissed !== version || STICKY.includes(d.state), banner: false, dot: true };
+    return {
+      kind: 'desktop',
+      state: d.state,
+      version,
+      from: d.current || current.version,
+      error: d.error || null,
+      mode: d.mode || (d.canInstall === false ? 'manifest' : 'signed'),
+      canInstall: d.canInstall !== false && d.mode !== 'manifest',
+      downloadUrl: d.latest.download_url || null,
+      releaseNotesUrl: d.latest.release_notes_url || null,
+      assetName: d.latest.asset_name || null,
+      popup: dismissed !== version || STICKY.includes(d.state),
+      banner: false,
+      dot: true,
+    };
   }
   const h = health, live = (c) => typeof c === 'string' && c && c !== 'dev';
   if (h && live(h.commit) && live(current.commit) && current.version !== 'dev' && h.commit !== current.commit) {

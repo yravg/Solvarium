@@ -2,6 +2,7 @@
 //   node scripts/test-settings-shell.mjs
 import fs from 'node:fs';
 import * as M from '../src/views/settings/model.js';
+import * as DM from '../src/views/settings/desktopManifest.ts';
 import strings from '../src/i18n/ws/settings.json' with { type: 'json' };
 
 let fails = 0, n = 0;
@@ -92,6 +93,27 @@ eq(M.updateDecision({ current: cur, desktop: D('available'), dismissed: '1.3.0' 
 const web = M.updateDecision({ current: cur, health: { version: '1.2.1', commit: 'bbb2222' } });
 eq([web.kind, web.banner, web.dot], ['web', true, true], 'web build change shows reload banner');
 eq(M.newer('1.10.0', '1.9.9'), true, 'semver numeric comparison');
+const mf = M.updateDecision({
+  current: cur,
+  desktop: {
+    enabled: true,
+    mode: 'manifest',
+    canInstall: false,
+    state: 'available',
+    current: '1.4.0',
+    latest: {
+      version: '1.5.0',
+      download_url: 'https://github.com/yravg/Solvarium/releases/download/v1.5.0/Solvarium-Desktop-1.5.0-mac-universal.dmg',
+      release_notes_url: 'https://github.com/yravg/Solvarium/releases/tag/v1.5.0',
+      asset_name: 'Solvarium-Desktop-1.5.0-mac-universal.dmg',
+    },
+  },
+});
+eq([mf.kind, mf.mode, mf.canInstall, mf.popup], ['desktop', 'manifest', false, true], 'manifest mode update shows popup with link action');
+const mfAct = DM.desktopPrimaryAction(mf);
+eq(mfAct?.kind, 'link', 'manifest mode primary action is safe external download link');
+eq(DM.safeExternalUpdateUrl('javascript:alert(1)'), null, 'unsafe update URL rejected');
+eq(DM.desktopUpdateStatus({ checkedAt: 1, desktop: { enabled: true, mode: 'manifest', state: 'offline', latest: null } }, { kind: 'none' }, () => '12:00').key, 'ws.set.upd_offline', 'offline manifest check reports offline status instead of up to date');
 
 console.log(`\n${n - fails}/${n} passed`);
 process.exit(fails ? 1 : 0);

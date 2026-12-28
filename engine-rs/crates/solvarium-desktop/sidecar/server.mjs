@@ -37,7 +37,7 @@ async function main() {
   process.umask(0o077);
   const server = await createApp({
     dist: process.env.SCHEDMATE_DIST_DIR, dataDir, libraryDir: libraryDirFrom(dataDir),
-    desktopApi: updateApi({ dataDir, current: process.env.SOLVARIUM_APP_VERSION || '', feed: process.env.SOLVARIUM_UPDATE_FEED || '', pubkey: process.env.SOLVARIUM_UPDATE_PUBKEY || '' }),
+    desktopApi: updateApi({ dataDir, current: process.env.SOLVARIUM_APP_VERSION || '', feed: process.env.SOLVARIUM_UPDATE_FEED || '', pubkey: process.env.SOLVARIUM_UPDATE_PUBKEY || '', manifest: process.env.SOLVARIUM_UPDATE_MANIFEST || '' }),
     hostPattern: new RegExp(`^(127\\.0\\.0\\.1|localhost|\\[::1\\]):${port}$`, 'i'),
     modules: { 'modelsetup.mjs': modelsetup, 'storagetargets.mjs': storagetargets, 'webviewer.mjs': webviewer, 'library.mjs': library, 'buildinfo.mjs': { buildInfo: () => BUILD } },
   });

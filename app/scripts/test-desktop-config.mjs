@@ -30,9 +30,13 @@ ok(/exclude\s*=\s*\[[^\]]*"crates\/solvarium-desktop"/.test(ws) && !/members\s*=
 // RS-DESK.2 / OPS Pack 2: local server sidecar + dedicated Rust desktop MCP server binary (`solvarium-mcp`).
 ok(JSON.stringify(conf.bundle?.externalBin) === '["binaries/solvarium-server","binaries/solvarium-mcp"]', 'externalBin ships solvarium-server and solvarium-mcp: ' + JSON.stringify(conf.bundle?.externalBin));
 const sidecarBuild = readFileSync(crate + 'sidecar/build.mjs', 'utf8');
-ok(sidecarBuild.includes("'solvarium-mcp'"), 'sidecar/build.mjs builds and stages solvarium-mcp');
+ok(sidecarBuild.includes("'solvarium-mcp'") && sidecarBuild.includes('universal-apple-darwin') && sidecarBuild.includes('lipo'), 'sidecar/build.mjs builds and stages solvarium-mcp and universal-apple-darwin via lipo');
 const macBuild = readFileSync(resolve(crate, '../../../installer/mac/build-desktop-app.sh'), 'utf8');
-ok(macBuild.includes('solvarium-mcp'), 'installer/mac/build-desktop-app.sh verifies bundled solvarium-mcp');
+ok(macBuild.includes('solvarium-mcp') && macBuild.includes('--universal') && macBuild.includes('lipo -archs'), 'installer/mac/build-desktop-app.sh supports --universal and verifies bundled solvarium-mcp');
+const macTest = readFileSync(resolve(crate, '../../../installer/mac/test-desktop-app.mjs'), 'utf8');
+ok(macTest.includes('solvarium-mcp') && macTest.includes('--help') && macTest.includes("'initialize'") && macTest.includes('/api/desktop/update'), 'installer/mac/test-desktop-app.mjs verifies bundled solvarium-mcp (--help + MCP initialize) and /api/desktop/update');
+const desktopWf = readFileSync(resolve(crate, '../../../.github/workflows/desktop.yml'), 'utf8');
+ok(desktopWf.includes('universal-apple-darwin') && desktopWf.includes('mcp_sidecar') && desktopWf.includes('SOLVARIUM_UPDATE_MANIFEST') && desktopWf.includes('desktop-latest.json'), '.github/workflows/desktop.yml builds universal macOS, verifies solvarium-mcp on all platforms, and wires desktop-latest.json');
 ok(resolve(crate, Object.keys(conf.bundle?.resources ?? {})[0] ?? '') === fileURLToPath(new URL('../dist', import.meta.url)) && Object.values(conf.bundle?.resources ?? {})[0] === 'dist/', 'resources ship app/dist as dist/ for the sidecar');
 const caps = existsSync(crate + 'capabilities') ? readdirSync(crate + 'capabilities').map(f => readFileSync(crate + 'capabilities/' + f, 'utf8')).join('\n') : '';
 ok(!/shell:|process:/.test(caps + JSON.stringify(conf.app?.security ?? {})) && !conf.plugins?.shell, 'no capability lets the page start processes (the sidecar starts from Rust only)');
@@ -41,7 +45,7 @@ ok(/\.env\("HOST", "127\.0\.0\.1"\)/.test(rs) && /TcpListener::bind\(\("127\.0\.
 ok(/\.env\("SCHEDMATE_DATA_DIR", &data\)/.test(rs) && /app_data_dir\(\)/.test(rs), 'main.rs: SCHEDMATE_DATA_DIR is the app data dir');
 ok(/stdin\(Stdio::piped\(\)\)/.test(rs) && /RunEvent::Exit/.test(rs) && /\.kill\(\)/.test(rs), 'main.rs: sidecar killed on exit and tied to the stdin pipe');
 ok(/format!\("http:\/\/127\.0\.0\.1:\{port\}\/"\)/.test(rs) && /healthy\(port\)/.test(rs), 'main.rs: window moves to the sidecar only after /healthz');
-ok(/option_env!\("SOLVARIUM_UPDATE_FEED"\)/.test(rs) && /option_env!\("SOLVARIUM_UPDATE_PUBKEY"\)/.test(rs) && /EXIT_FOR_INSTALL: i32 = 75/.test(rs), 'main.rs: feed and release key baked in at build time, quits on the updater exit code 75');
+ok(/option_env!\("SOLVARIUM_UPDATE_FEED"\)/.test(rs) && /option_env!\("SOLVARIUM_UPDATE_PUBKEY"\)/.test(rs) && /SOLVARIUM_UPDATE_MANIFEST/.test(rs) && /desktop-latest\.json/.test(rs) && /EXIT_FOR_INSTALL: i32 = 75/.test(rs), 'main.rs: signed feed + desktop-latest.json manifest wired at build time, quits on updater exit code 75');
 ok(/#\[cfg\(test\)\]/.test(rs), 'main.rs has unit tests (cargo test in desktop.yml)');
 const side = readFileSync(crate + 'sidecar/server.mjs', 'utf8');
 ok(/'127\.0\.0\.1', '::1', 'localhost'\]\.includes\(host\)/.test(side) && /hostPattern/.test(side), 'sidecar: loopback bind only and a Host check');

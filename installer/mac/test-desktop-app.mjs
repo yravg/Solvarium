@@ -2,10 +2,10 @@
 /**
  * End-to-end verification for the native macOS Tauri 2 Solvarium.app bundle.
  * Usage:
- *   node installer/mac/test-desktop-app.mjs [--app /Applications/Solvarium.app] [--no-browser]
+ *   node installer/mac/test-desktop-app.mjs [--app /Applications/Solvarium.app] [--universal] [--no-browser]
  */
 import assert from 'node:assert/strict';
-import { execFileSync, spawn } from 'node:child_process';
+import { execFileSync, spawn, spawnSync } from 'node:child_process';
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
@@ -15,10 +15,11 @@ const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const repoRoot = path.resolve(__dirname, '../..');
 
 function parseArgs(argv) {
-  const out = { app: '/Applications/Solvarium.app', noBrowser: false };
+  const out = { app: '/Applications/Solvarium.app', noBrowser: false, universal: false };
   for (let i = 0; i < argv.length; i++) {
     if (argv[i] === '--app') out.app = path.resolve(argv[++i]);
     else if (argv[i] === '--no-browser') out.noBrowser = true;
+    else if (argv[i] === '--universal') out.universal = true;
   }
   return out;
 }
@@ -96,14 +97,44 @@ async function main() {
   const plist = path.join(contents, 'Info.plist');
   const mainExe = path.join(contents, 'MacOS', 'solvarium-desktop');
   const sidecarExe = path.join(contents, 'MacOS', 'solvarium-server');
+  const mcpExe = path.join(contents, 'MacOS', 'solvarium-mcp');
   const iconFile = path.join(contents, 'Resources', 'icon.icns');
   const distDir = path.join(contents, 'Resources', 'dist');
   const docsDir = path.join(contents, 'Resources', 'docs');
 
-  for (const p of [plist, mainExe, sidecarExe, iconFile, path.join(distDir, 'index.html'), path.join(docsDir, 'index.html')]) {
+  for (const p of [plist, mainExe, sidecarExe, mcpExe, iconFile, path.join(distDir, 'index.html'), path.join(docsDir, 'index.html')]) {
     assert.ok(fs.existsSync(p), `Missing bundle file: ${p}`);
   }
   assert.ok(fs.statSync(iconFile).size > 10_000, 'icon.icns unexpectedly small');
+
+  const archSummary = {};
+  for (const [label, binPath] of [['solvarium-desktop', mainExe], ['solvarium-server', sidecarExe], ['solvarium-mcp', mcpExe]]) {
+    const archs = execFileSync('lipo', ['-archs', binPath], { encoding: 'utf8' }).trim().split(/\s+/).filter(Boolean);
+    archSummary[label] = archs;
+    if (opts.universal) {
+      assert.ok(archs.includes('arm64') && archs.includes('x86_64'), `${label} is not universal (arm64 + x86_64): ${archs.join(' ')}`);
+    }
+  }
+  console.log(`[desktop-mac] Mach-O archs OK: ${JSON.stringify(archSummary)}`);
+
+  // 1b. Verify bundled solvarium-mcp executes --help, --version, and MCP initialize/tools/list cleanly
+  const mcpHelp = spawnSync(mcpExe, ['--help'], { encoding: 'utf8' });
+  assert.equal(mcpHelp.status, 0, `solvarium-mcp --help failed (${mcpHelp.status}): ${mcpHelp.stderr}`);
+  assert.ok(mcpHelp.stdout.includes('solvarium-mcp') && mcpHelp.stdout.includes('--mode'), 'solvarium-mcp --help missing usage text');
+  const mcpVer = spawnSync(mcpExe, ['--version'], { encoding: 'utf8' });
+  assert.equal(mcpVer.status, 0, `solvarium-mcp --version failed (${mcpVer.status}): ${mcpVer.stderr}`);
+  assert.ok(mcpVer.stdout.includes('solvarium-mcp'), `Unexpected --version output: ${mcpVer.stdout}`);
+  const rpcInput = [
+    JSON.stringify({ jsonrpc: '2.0', id: 1, method: 'initialize', params: {} }),
+    JSON.stringify({ jsonrpc: '2.0', id: 2, method: 'tools/list', params: {} }),
+  ].join('\n') + '\n';
+  const mcpRpc = spawnSync(mcpExe, ['--mode', 'read-only'], { input: rpcInput, encoding: 'utf8', timeout: 10000 });
+  assert.equal(mcpRpc.status, 0, `solvarium-mcp stdio failed (${mcpRpc.status}): ${mcpRpc.stderr}`);
+  const rpcLines = mcpRpc.stdout.trim().split('\n').filter(Boolean).map((l) => JSON.parse(l));
+  assert.equal(rpcLines.length, 2, `Expected 2 JSON-RPC responses from solvarium-mcp, got ${rpcLines.length}`);
+  assert.equal(rpcLines[0].result?.serverInfo?.name, 'solvarium-mcp', 'MCP initialize serverInfo mismatch');
+  assert.ok(Array.isArray(rpcLines[1].result?.tools) && rpcLines[1].result.tools.length >= 7, 'MCP tools/list missing core tools');
+  console.log(`[desktop-mac] bundled solvarium-mcp OK: --help=0 --version="${mcpVer.stdout.trim()}" initialize=${rpcLines[0].result.protocolVersion} tools=${rpcLines[1].result.tools.length}`);
 
   const meta = {
     name: plistVal(plist, 'CFBundleName'),
@@ -159,6 +190,15 @@ async function main() {
 
     const apiRes = await fetch(`${baseUrl}/api/model-setup`);
     assert.equal(apiRes.status, 200, `GET /api/model-setup returned ${apiRes.status}`);
+
+    const updRes = await fetch(`${baseUrl}/api/desktop/update`);
+    assert.equal(updRes.status, 200, `GET /api/desktop/update returned ${updRes.status}`);
+    const updJson = await updRes.json();
+    assert.equal(updJson.enabled, true, `Expected desktop manifest updater enabled: ${JSON.stringify(updJson)}`);
+    assert.equal(updJson.mode, 'manifest', `Expected manifest updater mode: ${JSON.stringify(updJson)}`);
+    assert.equal(updJson.current, meta.shortVersion, `Updater current version mismatch: ${JSON.stringify(updJson)}`);
+    assert.ok(['current', 'available', 'offline'].includes(updJson.state), `Unexpected updater state: ${JSON.stringify(updJson)}`);
+    console.log(`[desktop-mac] /api/desktop/update OK: mode=${updJson.mode} state=${updJson.state} current=${updJson.current}`);
 
     const wasmName = fs.readdirSync(path.join(distDir, 'assets')).find((f) => f.endsWith('.wasm'));
     assert.ok(wasmName, 'Missing .wasm asset in Resources/dist/assets');

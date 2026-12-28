@@ -41,8 +41,9 @@ let feedServer = null, app = null;
 try {
   // install
   execFileSync(installer, ['/S', '/D=' + dir], { stdio: 'inherit' });
-  const exe = existsSync(dir) && readdirSync(dir).find(f => /\.exe$/i.test(f) && !/^(uninstall|solvarium-server)/i.test(f));
-  ok(!!exe && existsSync(path.join(dir, 'solvarium-server.exe')) && existsSync(path.join(dir, 'dist', 'index.html')), 'silent install: app, sidecar and dist in ' + dir + ': ' + (existsSync(dir) ? readdirSync(dir).join(', ') : 'missing'));
+  const exe = existsSync(dir) && readdirSync(dir).find(f => /\.exe$/i.test(f) && !/^(uninstall|solvarium-server|solvarium-mcp)/i.test(f));
+  ok(!!exe && existsSync(path.join(dir, 'solvarium-server.exe')) && existsSync(path.join(dir, 'solvarium-mcp.exe')) && existsSync(path.join(dir, 'dist', 'index.html')), 'silent install: app, solvarium-server, solvarium-mcp and dist in ' + dir + ': ' + (existsSync(dir) ? readdirSync(dir).join(', ') : 'missing'));
+  ok(existsSync(path.join(dir, 'solvarium-mcp.exe')) && /solvarium-mcp/.test(execFileSync(path.join(dir, 'solvarium-mcp.exe'), ['--help'], { encoding: 'utf8' })), 'installed solvarium-mcp.exe responds to --help');
   ok(!!exe && statSync(path.join(dir, exe)).size < 40 * 1048576, 'dist ships once: the main exe embeds only the start page (' + (exe ? (statSync(path.join(dir, exe)).size / 1048576).toFixed(1) : '?') + ' MB)');
   ok(regHas(), 'uninstall entry registered');
 
