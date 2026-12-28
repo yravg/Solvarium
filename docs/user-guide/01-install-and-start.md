@@ -63,10 +63,21 @@ solvarium uninstall  # Remove Solvarium (keeps local project data by default)
 
 ## macOS (Apple Silicon)
 
-### A. Native Desktop App (`Solvarium-Desktop-Mac.dmg`)
+### A. Native Desktop App (`Solvarium.app` via `Solvarium-Desktop-Mac.dmg` — Recommended)
 
 1. Download **[Solvarium-Desktop-Mac.dmg](https://github.com/yravg/Solvarium/releases/latest/download/Solvarium-Desktop-Mac.dmg)**.
-2. Open the DMG and drag **Solvarium.app** into **Applications** to run Solvarium in its own standalone macOS window.
+2. Open the DMG and drag **Solvarium.app** into **Applications** to run Solvarium in its own dedicated Tauri 2 macOS window (backed by the bundled native Rust `solvarium-server` sidecar, WebAssembly engine, and offline `/docs/` user guide — no manual terminal server required).
+3. Launch **Solvarium** from Applications or Spotlight.
+   > **First-run macOS Gatekeeper note:** Because community releases are ad-hoc signed rather than Apple-notarized, macOS may say *"Solvarium cannot be opened because the developer cannot be verified"*. Right-click (or Control-click) **Solvarium.app** → **Open** → **Open** once (or in **System Settings → Privacy & Security**, click **Open Anyway**). Checksums are published in `SHA256SUMS-desktop.txt`.
+
+To build and install `Solvarium.app` locally from source (requires Node 24, Rust 1.99+, `wasm-bindgen-cli 0.2.130`, and `tauri-cli`):
+
+```sh
+bash installer/mac/build-desktop-app.sh --install
+node installer/mac/test-desktop-app.mjs --app /Applications/Solvarium.app
+```
+
+App data and `server.log` for the native desktop app live in `~/Library/Application Support/com.solvarium.desktop`.
 
 ### B. Browser-Launcher DMG (`Solvarium-Mac.dmg`)
 

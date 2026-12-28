@@ -31,14 +31,11 @@ Linux bundles are `deb` and `AppImage`, built unsigned on ubuntu-22.04 by `.gith
 toolchain (`rustup override set stable-x86_64-pc-windows-msvc` in the checkout; the GNU one does not build it), VS 2022 Build Tools
 with the C++ workload, WebView2 (part of Windows 11) and the Tauri CLI (`cargo install tauri-cli --version "^2" --locked`).
 
-- Build: `node node_modules/vite/bin/vite.js build` (or `npm run build`) in `app/`, then the sidecar
-  (`node engine-rs/crates/solvarium-desktop/sidecar/build.mjs`: Node SEA, needs npx for postject; tauri-build stops without it), then `cargo tauri build` in
-  `engine-rs/crates/solvarium-desktop/`. Output: `target/release/solvarium-desktop.exe` and the unsigned installers under
-  `target/release/bundle/` (`nsis/`, `msi/`). macOS (`dmg`) comes from the same config on a Mac.
+- Build: `node scripts/build-engine-wasm.mjs && npm run build` in `app/` (which also generates `site/docs-dist/` via `postbuild`), then the native Rust sidecar (`node engine-rs/crates/solvarium-desktop/sidecar/build.mjs`), then `cargo tauri build` in `engine-rs/crates/solvarium-desktop/`. Output: `target/release/solvarium-desktop[.exe]` and installers under `target/release/bundle/` (`nsis/`, `msi/`, `macos/Solvarium.app`, `dmg/`, `deb/`, `appimage/`). On macOS, `bash installer/mac/build-desktop-app.sh --install` automates the full build, ad-hoc Hardened Runtime signing, and `/Applications/Solvarium.app` install, and `node installer/mac/test-desktop-app.mjs --app /Applications/Solvarium.app` runs end-to-end verification.
 - Run against the dev server: `npm run dev` in `app/` (port 33033), then `cargo tauri dev` in the crate.
-- Local API (RS-DESK.2): the window runs on the `solvarium-server` sidecar = `deploy/serve.mjs` on 127.0.0.1 (port kept in
-  `%APPDATA%/com.solvarium.desktop/server-port`, log `server.log` there); keys stay in that data dir. Project folders: put
-  `library.json` (`{ "folders": ["C:/..."] }`) there. Without the sidecar the window keeps the bundled build and no `/api` (static-build behaviour).
+- Local API (RS-DESK.2 / RSF-22): the window runs on the native Rust `solvarium-server` sidecar on `127.0.0.1` (port kept in
+  `%APPDATA%/com.solvarium.desktop/server-port` on Windows or `~/Library/Application Support/com.solvarium.desktop/server-port` on macOS, log `server.log` there), serving `dist/` and offline `docs/` from the app's resources; keys stay in that data dir. Project folders: put
+  `library.json` (`{ "folders": ["..."] }`) there. Without the sidecar the window keeps the bundled start page.
 - Updates (RS-DESK.3, signed since RS-DESK.4): build with `SOLVARIUM_UPDATE_FEED=https://<server>/v1/apps/release_info` and
   `SOLVARIUM_UPDATE_PUBKEY=<release public key>`; the app then offers a newer `solvarium` release from that feed (DEPLOY.md section 10) only
   when its entry carries the release key's signature, downloads and checks the Windows installer (size + SHA-256), and on "Close and install"
@@ -71,7 +68,7 @@ with the C++ workload, WebView2 (part of Windows 11) and the Tauri CLI (`cargo i
 | `solvarium-rule-priority` | PLG-062: a `priority.rule` engine extension in Rust (work content first, key `-(dur x units)`), the twin of the JS sample `RULES.workFirst`; built for `wasm32-unknown-unknown` with a scalar ABI and no imports, fuel-metered by the host (`app/src/plugins/wasmRule.js`); fixture `app/scripts/plg-fixtures/rule-priority.wasm` | PLG-062 |
 | `solvarium-cli` | `solvarium rng <seed> [count]`, `solvarium check cpm` / `check floats` (JSON on stdin; the independent check `test:rust-check`) | RS-CLI.2 |
 | `solvarium-server` | Rust port of the Node API (`server/`), slice 0: request pipeline of `server/index.mjs`, SQLite layer with the shared `server/db/migrations`, GET /health and GET /api/auth/config; other routes 501 until their slice (docs/roadmap/rust-server.md); `npm run api:rs`, parity gate `npm run test:server-rs` | RS-SVC.2 (slice 0) |
-| `solvarium-desktop` | Tauri 2 shell around `app/dist` (outside the workspace), local API sidecar `deploy/serve.mjs` as a Node SEA, updater | RS-DESK.4 (signed updates, CI build; code signing needs the certificates) |
+| `solvarium-desktop` | Tauri 2 shell around `app/dist` and offline `docs/` (outside the workspace), native Rust `solvarium-server` sidecar, signed updater | RS-DESK.4 / RSF-22 (CI builds & E2E for Windows + macOS + Linux; ad-hoc macOS signing without Apple cert) |
 
 The memetic search (RS-OPT.3) runs in `solvarium-wasm` too (RS-WASM.2). The Docker image and CI build the package before `vite build` (RS-WASM.3). Planned: `solvarium-wasm` grows with the crates; the legacy
 annealing search (`createLegacyOptimizer`) stays in JavaScript while it calls `Math.pow`. Constraints, LOE, splits, ARCL modules and Spider stay in JavaScript.

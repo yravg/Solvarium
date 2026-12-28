@@ -71,7 +71,7 @@ input:focus, select:focus { outline: 2px solid var(--accent); outline-offset: -1
 .wc { width: 44px; border: 0; background: transparent; color: var(--text-2); display: grid; place-items: center; cursor: default; }
 .wc:hover { background: rgba(0,0,0,.055); }
 .wc.x:hover { background: var(--bad); color: var(--on-accent); }
-&[data-os="mac"] .gtop .gt-row { padding-left: 78px; }
+&[data-os="mac"] .gtop .gt-row, &[data-os="mac"] .smw-top { padding-left: 78px; }
 .ws-title { background: var(--surface); color: var(--text); border-bottom: 1px solid var(--line); }
 .ws-win:not(.focused) .ws-title { background: var(--panel); }
 

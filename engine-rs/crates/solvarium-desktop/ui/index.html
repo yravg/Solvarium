@@ -22,7 +22,7 @@
   setTimeout(function () {
     var mac = /Mac/.test(navigator.platform);
     document.getElementById('msg').innerHTML = 'Solvarium could not start its local server. Restart the app; if it happens again, send us the file <code>server.log</code> from <code>' +
-      (mac ? '~/Library/Application Support/com.solvarium.desktop' : '%APPDATA%\com.solvarium.desktop') + '</code>.';
+      (mac ? '~/Library/Application Support/com.solvarium.desktop' : '%APPDATA%\\com.solvarium.desktop') + '</code>.';
   }, 25000);
 </script>
 </html>
