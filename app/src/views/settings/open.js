@@ -1,5 +1,5 @@
 // Open Settings on a page from anywhere; resolves legacy page aliases cleanly.
-import { PAGE_KEY, SETTINGS_OPEN, resolvePage } from './model.js';
+import { PAGE_KEY, SETTINGS_OPEN, resolvePage } from './model.ts';
 import { bestEffort } from '../../util/safe.js';
 
 let pending = null;

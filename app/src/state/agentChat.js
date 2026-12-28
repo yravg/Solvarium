@@ -5,7 +5,7 @@ import AR_BEST from '../../autoresearch/best.json'; // autoresearch best score, 
 import { LIVE_TRAIN_VERSION, writeLiveTrainOn } from '../agent/trainMeta.js';
 import { PRESETS, buildPrompt } from '../agent/presets.js';
 import { PROVIDER_PRESETS, LOGIN_PRESET, activeProvider, providerFor, providerReady, readModelConfig, isDecisionProvider } from '../agent/models.js';
-import { loginVendorOf } from '../views/settings/model.js';
+import { loginVendorOf } from '../views/settings/model.ts';
 import { runModelLogin, runModelLogout } from '../agent/modelLogin.js';
 import { agoLabel, historySections, providerOf } from '../agent/sessions.js';
 import { lastTurnSnippet } from '../chat/homeChat.js';

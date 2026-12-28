@@ -1,10 +1,11 @@
 // Feature-window strings (clusters c01..c12): loaded the first time a feature window opens (workspace/strings.js), not in the main bundle.
+import type { WsLocaleBundle } from './c06.ts';
 import c01 from './c01.json' with { type: 'json' };
 import c02 from './c02.json' with { type: 'json' };
 import c03 from './c03.json' with { type: 'json' };
 import c04 from './c04.json' with { type: 'json' };
 import c05 from './c05.json' with { type: 'json' };
-import c06 from './c06.js';
+import c06 from './c06.ts';
 import c07 from './c07.json' with { type: 'json' };
 import c08 from './c08.json' with { type: 'json' };
 import c09 from './c09.json' with { type: 'json' };
@@ -29,5 +30,15 @@ import fieldbook from './fieldbook.json' with { type: 'json' };
 import xlgdsv from './xlgdsv.json' with { type: 'json' };
 import plg from './plg.json' with { type: 'json' };
 import com from './com.json' with { type: 'json' };
-const ALL = [w3, pls, alerts, kb, pl2s, w66, grp002, finui, uia, imex, e8, fx2, xlgmap, xlgcd, fieldbook, xlgdsv, plg, com, c01, c02, c03, c04, c05, c06, c07, c08, c09, c10, c11, c12];
-export default { en: Object.assign({}, ...ALL.map(m => m.en)), id: Object.assign({}, ...ALL.map(m => m.id)) };
+
+const ALL: readonly WsLocaleBundle[] = [
+  w3 as WsLocaleBundle, pls, alerts, kb, pl2s, w66, grp002, finui, uia, imex, e8, fx2, xlgmap, xlgcd, fieldbook,
+  xlgdsv, plg, com, c01, c02, c03, c04, c05, c06, c07, c08, c09, c10, c11, c12,
+];
+
+const bundle: WsLocaleBundle = {
+  en: Object.assign({}, ...ALL.map((m) => m.en)) as Record<string, string>,
+  id: Object.assign({}, ...ALL.map((m) => m.id)) as Record<string, string>,
+};
+
+export default bundle;

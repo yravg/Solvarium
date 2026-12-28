@@ -3,7 +3,7 @@
 // tabs.eager.js (the same names, bundled into the entry chunk).
 import { lazy } from 'react';
 
-export const SettingsTab = lazy(() => import('./settings/SettingsTab.jsx')); // the Settings page; it absorbed the Models tab (chat-shell CH07-CH14)
+export const SettingsTab = lazy(() => import('./settings/SettingsTab.tsx')); // the Settings page; it absorbed the Models tab (chat-shell CH07-CH14)
 export const AgentTab = lazy(() => import('./AgentTab.jsx')); // the Agent pane, rendered only while it is open
 export const AgentDrawer = lazy(() => import('./AgentDrawer.jsx')); // the Skedy button and chat drawer
 export const TeamTab = lazy(() => import('./TeamTab.jsx'));

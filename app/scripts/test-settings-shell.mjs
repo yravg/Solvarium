@@ -1,7 +1,7 @@
 // Settings shell (consolidated 14 -> 9 pages, AHR30-AHR34) + floating-window UX contract: pure model in app/src/views/settings/model.js.
 //   node scripts/test-settings-shell.mjs
 import fs from 'node:fs';
-import * as M from '../src/views/settings/model.js';
+import * as M from '../src/views/settings/model.ts';
 import * as DM from '../src/views/settings/desktopManifest.ts';
 import strings from '../src/i18n/ws/settings.json' with { type: 'json' };
 
@@ -14,7 +14,7 @@ console.log('nav model (AHR33: 14 -> 9 consolidated pages)');
 eq(M.NAV.map(g => g.id), ['ai_hub', 'workspace'], 'two clean groups: AI & Agents (F215) + Quality & Workspace');
 eq(M.NAV.map(g => g.items.length), [5, 4], 'exact 5 AI & Agents + 4 Quality & Workspace = 9 pages in both signed-in and /demo modes');
 eq(M.PAGES, ['models', 'capabilities', 'memory', 'permissions', 'developers', 'quality', 'general', 'team', 'updates'], 'nine consolidated pages in nav order');
-const settingsTabSrc = fs.readFileSync(new URL('../src/views/settings/SettingsTab.jsx', import.meta.url), 'utf8');
+const settingsTabSrc = fs.readFileSync(new URL('../src/views/settings/SettingsTab.tsx', import.meta.url), 'utf8');
 const settingsCssSrc = fs.readFileSync(new URL('../src/views/settings/settings.css', import.meta.url), 'utf8');
 ok(settingsTabSrc.includes('data-settings-pages={NAV.reduce'), 'SettingsTab renders NAV unconditionally (exact 9 pages for signed-in org and /demo alike)');
 const seam = fs.readFileSync(new URL('../src/views/skilllab/index.js', import.meta.url), 'utf8');
@@ -33,7 +33,7 @@ ok(['ws.set.title', 'ws.set.toggle_nav', 'ws.set.close_window', 'ws.set.search_c
 ok(settingsCssSrc.includes('.s-frame') && settingsCssSrc.includes('width: min(1160px, 100% - 24px)') && settingsCssSrc.includes('position: fixed; inset: 0; z-index: 900;') && settingsCssSrc.includes('html[data-theme="dark"] .s-frame') && settingsCssSrc.includes('@media (max-width: 780px)'), 'settings.css defines fluid fixed floating frame, overlay z-order, dark-theme shadow, and mobile drawer breakpoint');
 
 console.log('round-3 design contract (D1 cards, D2 MCP list, D3 adaptive width, D4 inline scope)');
-const aiPagesSrc = fs.readFileSync(new URL('../src/views/settings/aiPages.jsx', import.meta.url), 'utf8');
+const aiPagesSrc = fs.readFileSync(new URL('../src/views/settings/aiPages.tsx', import.meta.url), 'utf8');
 ok(settingsTabSrc.includes('<MemoryPage') && aiPagesSrc.includes('testid="settings-memory-card"') && aiPagesSrc.includes("tr('ws.set.mem_index_t')") && aiPagesSrc.split('ws.f215.chat_mem_title').length === 2, 'D1: MemoryPage renders Schedule Chat Memory heading once and uses distinct Index & export row title');
 ok(['ws.set.mem_index_t', 'ws.set.mem_index_d', 'ws.set.mem_detect_err'].every(k => strings.en[k] && strings.id[k]), 'D1/D2: new memory/MCP i18n keys exist in EN and ID');
 ok(aiPagesSrc.includes('className="s-mcp-list"') && aiPagesSrc.includes('className="s-mcp-row"') && aiPagesSrc.includes("className={'s-mcp-tile'") && aiPagesSrc.includes('className="s-mcp-path"') && aiPagesSrc.includes("const tone = hasErr ? 'warn' : a.connected ? 'ok' : a.installed ? 'info' : '';") && aiPagesSrc.includes("(a.connected ? '' : ' pri')") && aiPagesSrc.includes('s-bt sm quiet'), 'D2: MCP list uses aligned rows, app glyph tiles, mono truncated path, neutral info badge, primary Connect and quiet secondary buttons');

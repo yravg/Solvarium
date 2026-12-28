@@ -13,7 +13,7 @@ import S from '../src/i18n/ws/catalogue.json' with { type: 'json' };
 import { loadFeatures } from './lib-workspace.mjs';
 import * as P from '../src/workspace/logic/homePane.js';
 import ws from '../src/i18n/ws/index.js';
-import lazy from '../src/i18n/ws/lazy.js';
+import lazy from '../src/i18n/ws/lazy.ts';
 const WS = { en: { ...ws.en, ...lazy.en }, id: { ...ws.id, ...lazy.id } }; // every ws.* string table, as catalogueApp gathers them for ID
 const paneWs = (id) => (id ? { wins: { k1: { key: 'k1', id: 'F09' }, k2: { key: 'k2', id } }, groups: [{ gid: 'g1', mode: 'dock', zone: 'home', keys: ['k1', 'k2'], active: 'k2' }] } : { wins: {}, groups: [] });
 

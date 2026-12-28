@@ -1,6 +1,7 @@
 // Shell strings the first paint draws (header, tabs, rail, ribbon, inspector, status bar, Home, quick bar, the Gantt and its panes)
 // and the ones exports stamp (engine rules): bundled with the app.
 // The rest of the shell strings (menus, window dialogs, undo prompts) are in ./late.js and load right after start (workspace/strings.js).
+import type { WsLocaleBundle } from './c06.ts';
 import w1 from './w1.json' with { type: 'json' };
 import w2 from './w2.json' with { type: 'json' };
 import c04sb from './c04sb.json' with { type: 'json' };
@@ -48,5 +49,17 @@ import coreScreens from './coreScreens.json' with { type: 'json' };
 import vbp from './vbp.json' with { type: 'json' };
 import printStudio from './printStudio.json' with { type: 'json' };
 import appDialog from './appDialog.json' with { type: 'json' };
-const ALL = [appDialog, printStudio, bimshell, favs, pjhome, devfolder, w1, w2, c04sb, pl4g, a11y, rvux, ui6, p6d, v3nav, v3quick, dock, undosave, uiaMenu, edshell, whatsnew, viewback, comshell, p6bars, p6bp, p6bp4, p6bp7, p6bp162, p6bp13b, p6bpfix2, sched, ugg, resmat, panes, wc, dfsfmt, e2, fuse, plgshell, modetab, p6mode, spidermode, wfver, cps, plannerHelp, coreScreens, vbp];
-export default { en: Object.assign({}, ...ALL.map(m => m.en)), id: Object.assign({}, ...ALL.map(m => m.id)) };
+
+const ALL: readonly WsLocaleBundle[] = [
+  appDialog, printStudio, bimshell, favs, pjhome, devfolder, w1, w2, c04sb, pl4g, a11y, rvux, ui6, p6d, v3nav,
+  v3quick, dock, undosave, uiaMenu, edshell, whatsnew, viewback, comshell, p6bars as WsLocaleBundle, p6bp, p6bp4,
+  p6bp7, p6bp162, p6bp13b, p6bpfix2, sched, ugg, resmat, panes, wc, dfsfmt, e2, fuse, plgshell, modetab, p6mode,
+  spidermode, wfver, cps, plannerHelp, coreScreens, vbp,
+];
+
+const bundle: WsLocaleBundle = {
+  en: Object.assign({}, ...ALL.map((m) => m.en)) as Record<string, string>,
+  id: Object.assign({}, ...ALL.map((m) => m.id)) as Record<string, string>,
+};
+
+export default bundle;

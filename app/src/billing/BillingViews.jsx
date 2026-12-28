@@ -2,7 +2,7 @@ import React, { useEffect, useState } from 'react';
 import { tr } from '../i18n/index.js';
 import { PLANS, priceFor, formatMoney, currencyForCountry, normCountry } from './plans.js';
 import { billing, tierOf, PLAN_EVENT } from './checkout.js';
-import { acceptance } from '../help/legal.js';
+import { acceptance } from '../help/legal.ts';
 import { openHostedBilling } from './hosted.js';
 
 // Pricing and Billing (T-13-02), shown in the help overlay. Checkout runs on the sandbox provider:

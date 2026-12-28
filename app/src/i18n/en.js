@@ -1,5 +1,5 @@
 import base from './en.json' with { type: 'json' };
-import ws from './ws/first.js';
+import ws from './ws/first.ts';
 import learn from './ws/learn.json' with { type: 'json' };
 
 export default { ...base, ...learn.en, ...ws.en };

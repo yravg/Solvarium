@@ -7,7 +7,7 @@ import { tmpdir } from 'node:os';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import * as E from '../src/engine/engine.js';
 import { tr, setLocale, addStrings } from '../src/i18n/index.js';
-import '../src/i18n/ws/first.js';
+import '../src/i18n/ws/first.ts';
 import plsStrings from '../src/i18n/ws/pls.json' with { type: 'json' };
 import boardsStrings from '../src/i18n/ws/boards.json' with { type: 'json' };
 addStrings(plsStrings);

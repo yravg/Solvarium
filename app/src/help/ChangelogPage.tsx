@@ -1,11 +1,11 @@
-import React from 'react';
+import type { ReactElement } from 'react';
 import { tr } from '../i18n/index.js';
 import { APP_VERSION } from '../version.js';
-import ReleaseNotes from './ReleaseNotes.jsx';
-import { RELEASES } from './notes.js';
+import ReleaseNotes from './ReleaseNotes.tsx';
+import { RELEASES } from './notes.ts';
 
 // /changelog: the release list as a page, open without a sign-in, like the login page.
-export default function ChangelogPage() {
+export default function ChangelogPage(): ReactElement {
   return (
     <div className="rn-page" data-testid="changelog-page">
       <main>
