@@ -68,6 +68,34 @@ try {
   const B = (await call('POST', '/api/orgs', { name: 'Org B' }, bo)).body.id;
   const viewer = await uploadLocalProjects(local, recordsApi(B, authed(vi)));
   ok(viewer.copied.length === 0 && viewer.skipped.some(s => s.reason === 'refused'), 'an upload the server refuses is listed as refused, with the server\'s reason');
+
+  const C = (await call('POST', '/api/orgs', { name: 'Org C' }, ana)).body.id;
+  const demoOnly = storage({
+    'airl.projects.v1': { seq: 2, projects: [
+      { id: 1, code: 'DEMO-RIV', name: 'Riverside Depot — new build copy', kind: 'demo', cutoffs: [{ id: 1, label: 'Update 1', cutoff_date: '2026-09-01', ver: 1 }] },
+      { id: 2, code: 'SP-ROAD-5', name: 'Demo and benchmark: 1km road #5 copy', kind: 'demo', cutoffs: [{ id: 2, label: 'Update 1', cutoff_date: '2026-09-01', ver: 1 }] },
+    ] },
+    'airl.updates.v1': Array.from({ length: 60 }, (_, i) => ({ t: i + 1, kind: 'calc', title: 'Update ' + i })),
+  });
+  const demoOnlyRes = await uploadLocalProjects(demoOnly, recordsApi(C, authed(ana)));
+  ok(demoOnlyRes.copied.length === 0 && demoOnlyRes.skipped.length === 2 && demoOnlyRes.updates === 0, 'when 0 projects are copied (only unmodified demos), 0 updates feed entries are copied');
+
+  const dupAndEdited = storage({
+    'airl.projects.v1': { seq: 4, projects: [
+      { id: 1, code: 'DEMO-RIV-2', name: 'Riverside Depot — new build copy copy', kind: 'my', cutoffs: [{ id: 1, label: 'Update 1', cutoff_date: '2026-09-01', ver: 1 }] },
+      { id: 2, code: 'SP-ROAD-5', name: 'Demo and benchmark: 1km road #5 copy', kind: 'demo', cutoffs: [{ id: 2, label: 'Update 1', cutoff_date: '2026-09-01', ver: 1 }, { id: 3, label: 'Update 2', cutoff_date: '2026-09-08', ver: 2 }] },
+      { id: 3, code: 'DEMO-J30', name: 'PSPLIB j301_1 copy', kind: 'demo', cutoffs: [{ id: 4, label: 'Update 1', cutoff_date: '2026-09-01', ver: 1 }] },
+    ] },
+    'airl.projects.v1.p.1': { project: { activities: act(3) }, startDate: '2026-09-01' },
+    'airl.projects.v1.p.2': { project: { activities: act(4) }, startDate: '2026-09-01' },
+    'airl.projects.v1.p.3': { project: { activities: act(5) }, startDate: '2026-09-08' },
+  });
+  let sawOptional = false;
+  const spyFetch = (u, opts) => { if (String(u).includes('?optional=1')) sawOptional = true; return authed(ana)(u, opts); };
+  const dupRes = await uploadLocalProjects(dupAndEdited, recordsApi(C, spyFetch));
+  ok(dupRes.copied.map(c => c.code).sort().join() === 'DEMO-RIV-2,SP-ROAD-5', 'duplicated demo (kind my) and multi-version edited demo are copied, not skipped');
+  ok(dupRes.skipped.map(s => s.code + ':' + s.reason).join() === 'DEMO-J30:demo', 'unmodified single-version gallery demo is still skipped');
+  ok(sawOptional, 'recordsApi.exists uses ?optional=1 to avoid 404 console spam');
 } finally { srv.closeAllConnections(); await new Promise(r => srv.close(r)); }
 
 console.log(fails ? '\n✗ ' + fails + ' failed' : '\n✓ upload suite passed');

@@ -159,6 +159,7 @@ if (fs.existsSync(ui)) {
   const css = fs.readFileSync(new URL('../src/projects/projects-home.css', import.meta.url), 'utf8');
   ok(src.includes("tr('pf.new')") && src.includes("tr('pf.empty')") && src.includes('pf-name') && /title=\{[^}]*name/.test(src), 'no folders hint, empty folder, long names keep a title');
   ok(src.includes('is-drop') && src.includes('<select') && src.includes('disabled') && src.includes('role="alert"'), 'drop highlight, keyboard Move to, disabled actions, readable error');
+  ok(src.includes('hasFolders ? <MoveTo') && src.includes("role === 'editor' ? tr('pf.editor_move')") && src.includes('contains(e.relatedTarget)'), 'MoveTo hidden without folders, editor-only tooltip, dragleave child guard');
   ok(/text-overflow:\s*ellipsis/.test(css) && css.includes('.pf-name'), 'long names use an ellipsis');
   const { folderStrings } = await import('../src/projects/folderStrings.js');
   const keys = Object.keys(folderStrings.en);
