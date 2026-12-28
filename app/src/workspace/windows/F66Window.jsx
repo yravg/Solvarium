@@ -10,9 +10,9 @@ import { detectBuffers, zeroBuffers } from '../../analysis/risk/qsra.ts';
 import F66Qsra from './F66Qsra.jsx';
 import F66Dist from './F66Dist.jsx';
 import F66Spider from './F66Spider.jsx';
-import { useAppRev, showInGantt, Chip, Btn, Sec, Kpi, Check, Radio, Tabs, Bar, money } from './c09kit.jsx';
+import { useAppRev, showInGantt, Chip, Btn, Sec, Kpi, Check, Radio, Tabs, Bar, money } from './c09kit.tsx';
 import './c08.css';   // the blue .c8-banner.info box of the empty Distribution state
-import { Num, Sel, Txt, saveText, HBars } from './c09kit.jsx';
+import { Num, Sel, Txt, saveText, HBars } from './c09kit.tsx';
 import { addStrings } from '../../i18n/index.js';
 import strings from '../../i18n/ws/pl3k.json' with { type: 'json' };
 import RISK_UI from '../../i18n/ws/riskui.json' with { type: 'json' };

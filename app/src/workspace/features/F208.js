@@ -4,5 +4,5 @@ export default defineFeature({
   id: 'F208', name: 'Now vs Levelled', category: 'compare',
   keywords: ['level', 'levelled', 'leveled', 'levelling', 'proposal', 'compare', 'simple', 'apply', 'reject', 'diratakan', 'usulan'],
   stories: ['SIMPLE-03'], size: { w: 980, h: 640 }, minRole: 'viewer',
-  load: () => import('../windows/F208Window.jsx'),
+  load: () => import('../windows/F208Window.tsx'),
 });

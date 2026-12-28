@@ -32,7 +32,7 @@ import './board.css';
 import './print.css';
 
 // DSH step 7 (canvas D12): a code tile runs the add-in's window in its sandboxed frame (the host, guard and SDK load with the first tile)
-const ExtFrame = React.lazy(() => import('../workspace/windows/ExtFrame.jsx'));
+const ExtFrame = React.lazy(() => import('../workspace/windows/ExtFrame.tsx'));
 const store = () => { try { return typeof localStorage === 'undefined' ? null : localStorage; } catch { return null; } };
 const SRC_CLASS = { 'By Solvarium': 'sol', 'By Spider Mode': 'spd', 'By your company': 'co', 'By Community': '' }; // D02 / D12 source badges
 const srcBadge = (s) => (s ? <span className={'srcb ' + (SRC_CLASS[s] || '')}>{s}</span> : null);

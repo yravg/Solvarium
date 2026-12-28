@@ -15,11 +15,11 @@ import NotFound from './views/NotFound.tsx';
 import { SettingsTab, AgentTab, AgentDrawer, TeamTab, SimulateTab, HowTab, DragLabTab, DataTab, ValidationTab, DashboardTab, ProjectsHome } from './views/tabs.lazy.js'; // T-08-11: lazy per tab (perf.config.mjs)
 const F90Window = React.lazy(() => import('./workspace/windows/F90Window.jsx'));
 const F212Window = React.lazy(() => import('./workspace/windows/F212Window.jsx'));
-const F189Window = React.lazy(() => import('./workspace/windows/F189Window.jsx')); // Contract tab (docs/requirements/contract-tab.prd.md)
+const F189Window = React.lazy(() => import('./workspace/windows/F189Window.tsx')); // Contract tab (docs/requirements/contract-tab.prd.md)
 const F171Window = React.lazy(() => import('./workspace/windows/F171Window.jsx')); // CPA CP01: the Add-ins tab's page is the Store
 const F201Window = React.lazy(() => import('./workspace/windows/F201Window.jsx')); // F201: the Tutorials tab
 const F174Window = React.lazy(() => import('./workspace/windows/F174Window.jsx')); // CPA CP06: the Community tab // PlanLab parity tab (F90), lazy like the other tabs
-const TeamChatWindow = React.lazy(() => import('./workspace/windows/TeamChatWindow.jsx')); // ADR 0010: the Teams group's empty page
+const TeamChatWindow = React.lazy(() => import('./workspace/windows/TeamChatWindow.tsx')); // ADR 0010: the Teams group's empty page
 const MobileDigest = React.lazy(() => import('./views/MobileDigest.jsx')); // FEAT-10 /#tab=mobile
 const loadHome = () => import('./views/HomeTab.jsx');
 const HomeTab = React.lazy(loadHome); // Home tab (docs/requirements/home-tab.prd.md), the first screen

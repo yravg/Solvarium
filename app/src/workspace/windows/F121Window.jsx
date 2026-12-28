@@ -5,7 +5,7 @@
 // Numbers: workspace/logic/dsvStore.js regModel / healthModel over analysis/xlg/dsvRegisters.js and bookHealth.js.
 import React from 'react';
 import { Sec, Kpi, Chip, Btn, Tabs, Radio } from './c04kit.jsx';
-import { useDsv, BookBar, DsvEmpty, Msg, SrcNote, Tbl, WriteBtn, fm, hh, n1 } from './dsvkit.jsx';
+import { useDsv, BookBar, DsvEmpty, Msg, SrcNote, Tbl, WriteBtn, fm, hh, n1 } from './dsvkit.tsx';
 import { regModel, healthModel } from '../logic/dsvStore.js';
 import { writeXlsx, download } from '../../analysis/quality/xlsx.js';
 import { useHostView } from '../logic/hostView.js';

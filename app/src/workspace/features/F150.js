@@ -6,5 +6,5 @@ export default defineFeature({
   id: 'F150', name: 'Trace: precedents and dependents of a milestone formula', category: 'compare',
   keywords: ['excel', 'trace', 'precedents', 'dependents', 'evaluate', 'formula', 'lacak'],
   stories: ['XLG-233'], size: { w: 640, h: 640 },
-  load: () => import('../windows/F150Window.jsx'),
+  load: () => import('../windows/F150Window.tsx'),
 });

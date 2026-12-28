@@ -102,7 +102,7 @@ const rec = (manifest = MANIFEST(), files = FILES()) => ({ key: manifest.key, ve
   ok(normalizeResult({ proposal: { label: 'x', edits: [{}] } }).kind === 'proposal' && normalizeResult({ proposal: {} }).kind === 'error', 'proposal result');
   ok(viewText(v.view).includes('ID | Dur') && viewText(v.view).includes('[Critical]'), 'viewText');
   // source check: no mod HTML on the page
-  const files = ['src/plugins/viewTree.js', 'src/plugins/modsCore.js', 'src/plugins/modHost.js', 'src/workspace/windows/ModPanelWindow.jsx', 'src/workspace/windows/F184Window.jsx',
+  const files = ['src/plugins/viewTree.js', 'src/plugins/modsCore.js', 'src/plugins/modHost.js', 'src/workspace/windows/ModPanelWindow.tsx', 'src/workspace/windows/F184Window.tsx',
     ...readdirSync(new URL('../src/views/mods/', import.meta.url)).filter(f => f.endsWith('.jsx')).map(f => 'src/views/mods/' + f)];
   for (const f of files) { const s = readFileSync(new URL('../' + f, import.meta.url), 'utf8'); ok(!/innerHTML|dangerouslySetInnerHTML|insertAdjacentHTML|document\.write/.test(s), f + ': no HTML from mods'); }
 }
@@ -343,7 +343,7 @@ const hash = (p) => JSON.stringify(p.activities);
   const en = Object.keys(mods.en).sort().join(), id = Object.keys(mods.id).sort().join();
   ok(en === id, 'ws.mods: the same keys in EN and ID');
   const used = new Set();
-  for (const f of ['src/views/mods/ModSlots.jsx', 'src/workspace/windows/ModPanelWindow.jsx', 'src/workspace/windows/F184Window.jsx', 'src/plugins/modsCore.js', 'src/plugins/makeMod.js', 'src/plugins/makeModChat.js', 'src/views/mods/ModDraft.jsx']) {
+  for (const f of ['src/views/mods/ModSlots.jsx', 'src/workspace/windows/ModPanelWindow.tsx', 'src/workspace/windows/F184Window.tsx', 'src/plugins/modsCore.js', 'src/plugins/makeMod.js', 'src/plugins/makeModChat.js', 'src/views/mods/ModDraft.jsx']) {
     for (const m of readFileSync(new URL('../' + f, import.meta.url), 'utf8').matchAll(/'(ws\.mods\.[a-z_]*[a-z])'/g)) used.add(m[1]);
   }
   const missing = [...used].filter(k => !(k in mods.en));

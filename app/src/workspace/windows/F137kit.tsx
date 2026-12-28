@@ -5,7 +5,7 @@ import { addStrings } from '../../i18n/index.js';
 import xlgrules from '../../i18n/ws/xlgrules.json' with { type: 'json' };
 import { loadState, saveState, libraryOf, coreOf, USERS, TENANT } from '../logic/xlgRulesStore.js';
 import { listFor } from '../../analysis/xlg/rulesStd.js';
-export { Table, muted } from './fieldkit.jsx';
+export { Table, muted } from './fieldkit.tsx';
 addStrings(xlgrules);
 
 const EV = 'solvarium-xlg-rules';

@@ -8,5 +8,5 @@ export default defineFeature({
   stories: ['SMW-44', 'SMW-45', 'SMW-46', 'SMW-47', 'SMW-48', 'SMW-49', 'SMW-50'],
   size: { w: 1040, h: 680 },
   minRole: 'viewer',
-  load: () => import('../windows/F218Window.jsx'),
+  load: () => import('../windows/F218Window.tsx'),
 });

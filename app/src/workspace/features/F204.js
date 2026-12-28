@@ -4,5 +4,5 @@ export default defineFeature({
   id: 'F204', name: 'Feedback', category: 'help',
   keywords: ['feedback', 'inbox', 'bug', 'report', 'note', 'pin', 'masukan', 'catatan'],
   stories: ['F307'], size: { w: 900, h: 620 }, minRole: 'viewer',
-  load: () => import('../windows/F204Window.jsx'),
+  load: () => import('../windows/F204Window.tsx'),
 });

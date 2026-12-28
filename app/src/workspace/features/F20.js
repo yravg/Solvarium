@@ -7,5 +7,5 @@ export default defineFeature({
   hotkey: 'Ctrl+Shift+L',
   stories: ['SP-11-04', 'SP-17-24', 'SP-12-07', 'SP-05-30', 'SP-18-05'],
   size: { w: 1100, h: 600 }, minRole: 'viewer',
-  load: () => import('../windows/F20Window.jsx'),
+  load: () => import('../windows/F20Window.tsx'),
 });

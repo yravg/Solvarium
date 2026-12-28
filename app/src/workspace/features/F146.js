@@ -6,5 +6,5 @@ export default defineFeature({
   id: 'F146', name: 'Write back: preview the cells Solvarium writes, save the workbook', category: 'compare',
   keywords: ['excel', 'xlsm', 'write back', 'save', 'diff', 'names', 'ntp', 'tulis'],
   stories: ['XLG-233'], size: { w: 760, h: 680 },
-  load: () => import('../windows/F146Window.jsx'),
+  load: () => import('../windows/F146Window.tsx'),
 });

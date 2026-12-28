@@ -7,5 +7,5 @@ export default defineFeature({
   keywords: ['inspector', 'properties', 'selection', 'quick edit', 'why', 'notes', 'loading', 'right panel', 'context'],
   stories: ['SP-UX-04-01', 'SP-UX-04-02', 'SP-UX-04-03', 'SP-UX-04-04', 'SP-UX-04-05', 'SP-UX-04-06'],
   size: { w: 380, h: 560 }, icon: 'rows',
-  load: () => import('../windows/U04Window.jsx'),
+  load: () => import('../windows/U04Window.tsx'),
 });

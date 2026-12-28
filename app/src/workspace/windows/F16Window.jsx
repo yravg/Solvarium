@@ -8,7 +8,7 @@ import { excelGrid, setHeaderTarget } from '../logic/importMapping.js';
 import { tieOpenEnds, repairProject } from '../logic/importRepair.js';
 import F16Text from './F16Text.jsx';
 import F16Msp, { MSP_DEFAULTS, mspOpts } from './F16Msp.jsx';
-import F16Xer from './F16Xer.jsx';
+import F16Xer from './F16Xer.tsx';
 import * as MM from '../logic/mspMatch.js';
 import * as XS from '../logic/xerSync.js';
 import { tipProps } from './c10kit.tsx';
