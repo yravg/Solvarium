@@ -5,6 +5,7 @@
 // { id }, or { listing: key } from a store listing's Discussion tab (the thread whose post names the listing).
 import React from 'react';
 import { driveLinksIn } from '../../community/drive.js';
+import { promptDialog } from '../../util/appDialog.js';
 import { useT, useCommunity, errText, Icon, Avatar, StatusChip, ModeBanner, ReactionBar, useCmLook, lookProps } from './CommunityKit.jsx';
 import { PACK_ICON, ck, THUMB_ICON, SAME_ICON, hueOf } from '../../community/channels.js';
 import { relAge, statusOf, canAnswer, threadOf, relatedOf, threadForListing, encodeState, sandboxResult } from '../../community/model.js';
@@ -138,8 +139,8 @@ export default function F175Window({ api, props }) {
     const url = api.app && api.app.viewShareUrl ? api.app.viewShareUrl() : String(globalThis.location && globalThis.location.href);
     Promise.resolve(globalThis.navigator && navigator.clipboard ? navigator.clipboard.writeText(url) : null).then(() => api.toast(t('link_copied')), () => api.toast(url));
   };
-  const report = () => {
-    const why = globalThis.prompt ? globalThis.prompt(t('report_prompt')) : null;
+  const report = async () => {
+    const why = await promptDialog({ title: api.t('ws.dlg.report_title'), message: t('report_prompt'), confirmLabel: api.t('ws.dlg.report_confirm'), testid: 'f175-report' });
     if (why && why.trim()) client.report(post.id, why.trim().slice(0, 500)).then(() => api.toast(t('reported')), fail);
   };
   const sandboxGo = async () => {

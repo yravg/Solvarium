@@ -1,6 +1,7 @@
 // Contract tab · Agreement (CT-07): form picker with what the library knows about it, parties, price, dates, exhibit index. Writes only the agreement and
 // exhibits of project.ext.F189 through ctx.save (one undo snapshot per Save); LD rates stay in the Milestones section / Project setup.
 import React from 'react';
+import { confirmDialog } from '../../../util/appDialog.js';
 import { EmptyState, Field, Input, Select, StatusPill, Table } from '../../../design/ui';
 import { addStrings } from '../../../i18n/index.js';
 import S from '../../../i18n/ws/contractAgreement.json' with { type: 'json' };
@@ -68,7 +69,7 @@ function AgreementForm({ ctx }) {
   const text = (key, label, extra) => <Field label={label} error={err1('agreement.' + key)}><Input value={a[key] ?? ''} onChange={(e) => setA(key, e.target.value)} aria-label={label} invalid={!!bad('agreement.' + key)} {...extra} /></Field>;
   const pickForm = (id) => setD((s) => ({ ...s, agreement: { ...s.agreement, form: id, edition: (formFor(id) || {}).edition || s.agreement.edition || '' } }));
   const save = () => { if (run(ctx, { ...ct01, agreement: d.agreement, exhibits: d.exhibits }, k('save_label'), setErr)) ctx.api.toast(k('saved')); };
-  const remove = () => { if (window.confirm(k('remove_confirm'))) run(ctx, null, k('remove_label'), setErr); };
+  const remove = async () => { if (await confirmDialog({ title: k('remove_label'), message: k('remove_confirm'), confirmLabel: k('remove'), tone: 'danger', testid: 'ct-agreement-remove' })) run(ctx, null, k('remove_label'), setErr); };
   const clause = f && f.ld.clauseRef, clauseVerify = f && f.verify.includes('ld.clauseRef');
   return (
     <fieldset disabled={readOnly} style={{ border: 0, margin: 0, padding: 0, minWidth: 0 }} data-testid="ct-agreement">

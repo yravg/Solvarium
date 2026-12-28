@@ -61,7 +61,7 @@ function Review({result:initial,replay,resume,close}){
         {files['schedule.html']&&<div className="sd-downloads"><button type="button" data-testid="sd-report" onClick={()=>save('schedule.html')}>{L.report}</button><button type="button" data-testid="sd-tokens" onClick={()=>save('design-tokens.json')}>{L.tokens}</button></div>}
         <button type="button" className="sd-primary" data-testid="sd-pack" onClick={()=>save()}>{L.pack}</button><p>{L.formats}</p>
         <p>{L.private}{result.source?' '+L.original:''}</p><small title={result.id}>{L.id+'  '+result.id.slice(0,16)}</small>
-        {replay && resume && model.src && <button type="button" data-testid="sd-resume" onClick={()=>{if(resume(result)!==false)close();}}>{L.resume}</button>}
+        {replay && resume && model.src && <button type="button" data-testid="sd-resume" onClick={async ()=>{if((await resume(result))!==false)close();}}>{L.resume}</button>}
       </aside></div></>;
 }
 export default function Delivery({make,test='scenario-delivery',disabled=false,review,again=false,resume,request,openArchive,primary=false,count,label}){

@@ -1,6 +1,7 @@
 // Per-user workplace settings (F40 Workplace settings), stored by the F40 window in api.prefs('F40') as airl.ws.F40.<key> (JSON).
 // The eager code that honours them (Gantt palette and row height, float decimals, scenario backups) reads them here; an absent or unreadable
 // value gives the caller's default, so nothing changes until the user sets one.
+import { confirmDialog } from './appDialog.js';
 export const userPref = (key, def) => {
   try { const r = localStorage.getItem('airl.ws.F40.' + key); return r == null ? def : JSON.parse(r); } catch { return def; }
 };
@@ -36,9 +37,9 @@ export const spiderOpt = (k, def) => { const o = userPref('spider', null); retur
 /** column names page: the user's renamed [Remaining] ... tokens ({} = all default) */
 export const columnNames = () => { const o = userPref('colNames', null); return o && typeof o === 'object' ? o : {}; };
 /** Ask before an action when a Workspace option (Primary page) says so. Without a browser confirm (node, tests) the action goes ahead. */
-export const askFirst = (k, def, msg) => {
-  if (!spiderOpt(k, def)) return true;
-  try { return typeof window === 'undefined' || typeof window.confirm !== 'function' || window.confirm(msg); } catch { return true; }
+export const askFirst = (k, def, msg, opts) => {
+  if (!spiderOpt(k, def)) return Promise.resolve(true);
+  return confirmDialog({ message: msg, ...(opts || {}) });
 };
 /** The Additional page date and time settings, or null when "Use these date and time settings" is off (every date keeps the program's own look). */
 export const dateFmt = () => (spiderOpt('dateCustom', false) === true

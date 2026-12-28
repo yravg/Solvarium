@@ -2,7 +2,7 @@
 // (api.commit -> app.wsCommit), explain a refusal in a toast. The App instance is duck-typed so node tests pass a stub.
 import { actFinishDay } from '../../util/finishDay.js';
 import { tr } from '../../i18n/index.js';
-import { askFirst } from '../../util/userPrefs.js';
+import { askFirst, spiderOpt } from '../../util/userPrefs.js';
 import { getRole, canEdit, trialExpired } from '../../projects/role.js';
 import * as S from './selectionOps.js';
 import { drivingPath } from './logicReview.js';
@@ -102,8 +102,10 @@ export function deleteRows(app) {
   const hit = app.project ? ids.filter(id => app.project.activities.some(a => a.id === id)).length : 0;
   const will = Math.min(hit, Math.max(0, have - 1));
   if (!will) { app.toastUndo(tr('ws.op.delete', { n: ids.length }) + ': ' + tr('ws.op.note_last')); return false; }
-  if (!askFirst('confirmDelete', false, tr('ws.e4.ask_delete', { n: will }))) return false;
-  return runOp(app, tr('ws.op.delete', { n: will }), p => S.removeSelected(p, ids)).ok;
+  const exec = () => runOp(app, tr('ws.op.delete', { n: will }), p => S.removeSelected(p, ids)).ok;
+  if (!spiderOpt('confirmDelete', false)) return exec();
+  askFirst('confirmDelete', false, tr('ws.e4.ask_delete', { n: will }), { title: tr('ws.dlg.delete_title'), confirmLabel: tr('ws.dlg.delete'), tone: 'danger', testid: 'op-delete-rows' }).then((yes) => { if (yes) exec(); });
+  return true;
 }
 // The keyboard alternative of a row drag: the selected rows one row up (-1) or down (+1).
 export function moveRowsBy(app, dir) { const ids = selIds(app); return runOp(app, tr('ws.dnd.move_label'), p => stepRows(p, ids, dir), { keep: ids }).ok; }

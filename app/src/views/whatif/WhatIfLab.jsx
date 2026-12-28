@@ -9,6 +9,7 @@ import { guardUpload, sizeProblem } from '../../io/uploadGuard.js';
 import { studySource } from '../../workspace/logic/whatIfFile.js';
 import * as G from '../../workspace/logic/gridcraftBridge.js';
 import { labels } from './labels.js';
+import { confirmDialog } from '../../util/appDialog.js';
 import Study from './Study.jsx';
 import Delivery from './Delivery.jsx';
 import './whatif.css';
@@ -76,12 +77,12 @@ export default function WhatIfLab({ app, book, close, exit }) {
   const [session,update] = useState(null), [view,see] = useState('edit'), [busy,wait] = useState(false), [error,fail] = useState('');
   const [grid,loadGrid] = useState(false);
   const [rebuild,request]=useState(null);
-  const canLeave = () => !(changes.current || dirty.current) || window.confirm(L.confirm);
-  const leave = () => { if (canLeave()) close(); };
+  const canLeave = async () => !(changes.current || dirty.current) || confirmDialog({ title: L.discard, message: L.confirm, confirmLabel: L.discard, tone: 'danger', testid: 'wi-leave' });
+  const leave = async () => { if (await canLeave()) close(); };
   if (exit) exit.current = leave;
   const changeView = k => { if (k==='grid') loadGrid(true); see(k); };
-  const resume = result=>{
-    if(!canLeave())return false;
+  const resume = async result=>{
+    if(!(await canLeave()))return false;
     const {src,plans,title,target,deadline,input}=result.model;
     const fileBook=result.source?{name:title+'.'+input.lab.ext,bytes:result.source}:null;
     const restored=plans.map(p=>({name:p.name,edits:p.s.edits,run:p.labRun,spare:p.s.spare || {},reviewed:true}));
@@ -91,7 +92,7 @@ export default function WhatIfLab({ app, book, close, exit }) {
   };
   const open = async (file,sheet,live,initial=false,archive=null) => {
     if(file && /\.(zip|json)$/i.test(file.name)){request({file});return;}
-    if (!initial && !canLeave()) return;
+    if (!initial && !(await canLeave())) return;
     const id = ++ticket.current;
     wait(true); fail('');
     try {

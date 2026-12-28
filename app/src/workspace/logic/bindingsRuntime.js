@@ -9,6 +9,7 @@
 // ASSUMED: a "before" trigger fires when the action starts and does not hold it back (the calculation / the baseline save go on at once); a binding never fires on the
 // Bindings window itself (F71) so a proposal that opens it cannot raise the next event.
 import { addStrings } from '../../i18n/index.js';
+import { confirmDialog } from '../../util/appDialog.js';
 import sbind from '../../i18n/ws/sbind.json' with { type: 'json' };
 import { bindingsOf, rank, createGuard, fire } from './bindingsCore.js';
 import { runProposal } from './scriptBindings.js';
@@ -59,9 +60,9 @@ function runOne(api, b, ev) {
   if (!r.changed) { api.toast(t('ws.s3.rt_nochange', { n: name })); return { exit: r.exit, changed: 0 }; }
   const p = { id: b.id, name, script: r.script.name, trigger: b.trigger, rows: r.rows, after: r.after, audit: r.audit, base: api.project(), at: Date.now() };
   if (b.mode === 'ask') {
-    const yes = typeof window !== 'undefined' && window.confirm(t('ws.s3.rt_ask', { n: name, s: p.script, k: r.rows.length }));
-    if (yes) applyProposal(api, p); else api.toast(t('ws.s3.rt_declined', { n: name }));
-    return { exit: r.exit, changed: r.rows.length, applied: !!yes };
+    confirmDialog({ title: t('ws.dlg.binding_title'), message: t('ws.s3.rt_ask', { n: name, s: p.script, k: r.rows.length }), confirmLabel: t('ws.dlg.binding_confirm'), tone: 'primary', testid: 'binding-ask' })
+      .then((yes) => { if (yes) applyProposal(api, p); else api.toast(t('ws.s3.rt_declined', { n: name })); });
+    return { exit: r.exit, changed: r.rows.length, asked: true };
   }
   // proposal (and silent, which validate() allows only for read-only scripts and so never gets here with changes): wait for Accept in the Bindings tab
   const i = pending.findIndex(x => x.id === b.id); if (i >= 0) pending.splice(i, 1);

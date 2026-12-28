@@ -8,6 +8,7 @@ import { dmy, dm, fin, wdDiff, finishIso, milestoneIds, dataDateIso, finishActiv
 import { loadEvents } from '../../../analysis/forensics/tia.js';
 import { EOT_REGISTER, TIA_EVENT } from '../../../analysis/forensics/demo.js';
 import { tr } from '../../../i18n/index.js';
+import { confirmDialog } from '../../../util/appDialog.js';
 import { Input, Select, StatusPill, Table, Th } from '../../../design/ui';
 import DateInput from './DateInput.jsx';
 
@@ -138,7 +139,7 @@ export default function EotRegister({ ctx }) {
   const issues = demo ? [] : validateRegister(reg);
   const bad = (i, j, f) => issues.some(v => v.m === i && v.c === j && v.field === f);
   const msgs = (i, j) => { const l = issues.filter(v => v.m === i && v.c === j); return l.length ? <tr><td colSpan={EDIT_COLS.length} role="alert" data-testid="fx-eot-invalid" className="fx-err">{l.map(v => tr('forensics.v_' + v.code, { field: tr('forensics.vf_' + v.field) })).join(' · ')}</td></tr> : null; };
-  const removeMs = (i) => { const m = reg.milestones[i]; if ((m.claims || []).length && !window.confirm(tr('forensics.confirm_remove_milestone', { id: m.id || '—', n: m.claims.length }))) return; save({ ...reg, governing: reg.governing === m.id ? undefined : reg.governing, milestones: reg.milestones.filter((_, k) => k !== i) }); };
+  const removeMs = async (i) => { const m = reg.milestones[i]; if ((m.claims || []).length && !(await confirmDialog({ title: tr('ws.dlg.remove_title'), message: tr('forensics.confirm_remove_milestone', { id: m.id || '—', n: m.claims.length }), confirmLabel: tr('ws.dlg.remove'), tone: 'danger', testid: 'eot-ms-remove' }))) return; save({ ...reg, governing: reg.governing === m.id ? undefined : reg.governing, milestones: reg.milestones.filter((_, k) => k !== i) }); };
   const autoGov = contractSelector({ ...reg, governing: undefined }, last ? finishActivity(last) : null).milestone;
   if (!demo && loading) return <div className="fx fx-b1"><div className="panel fx-pad"><span className="cap">{tr('forensics.loading_revisions')}</span></div></div>;
   return (

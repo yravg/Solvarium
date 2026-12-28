@@ -15,6 +15,7 @@ import {
 } from './f173Data.js';
 import { DEFAULT_EXTERNAL_AGENTS, buildMcpConfigJson } from './f215Model.js';
 import { allows } from '../../plugins/policy.js';
+import { confirmDialog } from '../../util/appDialog.js';
 import { loadPolicy, devicePolicy, onPolicy } from '../../plugins/orgStore.js';
 import { approveTab, stopTab, approvedTabs, onRelay } from '../../plugins/mcpRelay.js';
 import { extTools } from '../../plugins/agentTools.js';
@@ -87,12 +88,12 @@ export default function F173Window({ api }) {
     } catch (e) { setErr(t('failed', { error: e.message })); }
   };
   const revoke = async (c) => {
-    if (!window.confirm(t('revoke_q', { name: c.name }))) return;
+    if (!(await confirmDialog({ title: t('revoke'), message: t('revoke_q', { name: c.name }), confirmLabel: t('revoke'), tone: 'danger', testid: 'f173-revoke' }))) return;
     stopTab(c.id);
     try { await fetch('/api/mcp/connections/' + encodeURIComponent(c.id), { method: 'DELETE' }).then(json); } catch (e) { setErr(t('failed', { error: e.message })); }
     refresh();
   };
-  const allow = (c) => { if (window.confirm(t('allow_q', { name: c.name }))) approveTab(api.app, { id: c.id, name: c.name, readOnly: c.readOnly || viewer }); };
+  const allow = async (c) => { if (await confirmDialog({ title: t('allow'), message: t('allow_q', { name: c.name }), confirmLabel: t('allow'), tone: 'primary', testid: 'f173-allow' })) approveTab(api.app, { id: c.id, name: c.name, readOnly: c.readOnly || viewer }); };
 
   const toggleClient = async (client) => {
     const action = client.connected ? 'disconnect' : 'connect';

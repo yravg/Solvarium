@@ -6,6 +6,7 @@ import SelectorBar from '../components/SelectorBar.jsx';
 import * as LA from '../components/layoutActions.js';
 import { managerRows, layoutContents } from '../logic/selectorBar.js';
 import { keyActivate } from '../../util/keyActivate.js';
+import { promptDialog } from '../../util/appDialog.js';
 
 export default function F20Window({ api, close }) {
   useC01Css();
@@ -20,12 +21,12 @@ export default function F20Window({ api, close }) {
   const rows = managerRows(all, api.prefs('F20').get('lastUsed', {}), sc.user);
   const sel = all.find(l => l.id === (selId || LA.currentId(api))) || null;
   const selRow = sel ? rows.find(r => r.id === sel.id) : null;
-  const ask = (q, d) => { try { return window.prompt(q, d); } catch { return d; } };
+  const ask = (q, d) => promptDialog({ title: api.t('ws.dlg.layout_name_title'), message: q, defaultValue: d, confirmLabel: api.t('ws.dlg.save'), testid: 'f20-name' });
   const run = (fn, ok) => { try { fn(); if (ok) setMsg(ok); } catch (e) { setMsg(e.message); } };
   const when = (ms) => (ms ? new Date(ms).toLocaleString('en-GB', { day: '2-digit', month: 'short', hour: '2-digit', minute: '2-digit' }) : '—');
   const onKey = (e) => {
     if ((e.ctrlKey || e.metaKey) && (e.key === 's' || e.key === 'S')) { e.preventDefault(); run(() => LA.saveAs(api, { mode: 'current' }), T('saved')); }
-    else if (e.key === 'F2' && sel && !sel.builtin) { e.preventDefault(); const n = ask(T('name_prompt'), sel.name); if (n) run(() => LA.rename(api, sel.id, n), T('renamed')); }
+    else if (e.key === 'F2' && sel && !sel.builtin) { e.preventDefault(); ask(T('name_prompt'), sel.name).then((n) => { if (n) run(() => LA.rename(api, sel.id, n), T('renamed')); }); }
     else if (e.altKey && /^[1-9]$/.test(e.key) && api.app && api.app.gtSet) { e.preventDefault(); api.app.gtSet('expandLevel', +e.key); }
   };
   return (
@@ -47,7 +48,7 @@ export default function F20Window({ api, close }) {
           <div className="c01-row">{layoutContents(sel.settings).map((c, i) => <span key={i} className="c01-chip">{c.label}</span>)}</div>
           <div className="c01-row" style={{ marginTop: 10 }}>
             <button type="button" className="btn sm ink" data-testid="f20-load" onClick={() => run(() => LA.applyLayout(api, sel.id), T('loaded'))}>{T('load')}</button>
-            <button type="button" className="btn sm" disabled={sel.builtin || (sel.scope === 'project' && !admin) || (sel.scope === 'user' && !selRow.mine)} data-testid="f20-row-rename" onClick={() => { const n = ask(T('name_prompt'), sel.name); if (n) run(() => LA.rename(api, sel.id, n), T('renamed')); }}>{T('rename')}</button>
+            <button type="button" className="btn sm" disabled={sel.builtin || (sel.scope === 'project' && !admin) || (sel.scope === 'user' && !selRow.mine)} data-testid="f20-row-rename" onClick={async () => { const n = await ask(T('name_prompt'), sel.name); if (n) run(() => LA.rename(api, sel.id, n), T('renamed')); }}>{T('rename')}</button>
             <button type="button" className="btn sm" data-testid="f20-duplicate" onClick={() => run(() => { const r = LA.duplicate(api, sel.id); setSelId(r && r.id); }, T('duplicated'))}>{T('duplicate')}</button>
             <button type="button" className="btn sm" onClick={() => run(() => LA.toFile(api, sel.id), T('file_saved'))}>{T('save_file')}</button>
             <button type="button" className="btn sm" disabled={!admin || sel.scope === 'project'} title={admin ? '' : T('admin_only')} data-testid="f20-row-publish" onClick={() => run(() => LA.publish(api, sel.id), T('published'))}>{T('publish')}</button>

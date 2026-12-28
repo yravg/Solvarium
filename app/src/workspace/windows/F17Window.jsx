@@ -241,9 +241,9 @@ function Properties({ api, p, t, r, row, plan, apply, setMsg, bump, app, cur, on
     if (x) { setD(s => ({ ...s })); }
   };
   const saveRelevel = () => { const x = apply(r.id, patch, t('ws.f17.edit_label')); if (x && x.hadAirl && !(app.leveled)) { app.runLevel(false); bump(); } };
-  const remove = () => {
+  const remove = async () => {
     const x = MST.removeResource(api.project(), r.id);
-    if (x.error === 'in-use') { if (!askFirst('warnUsed', true, t('ws.f17.remove_confirm', { n: x.n }))) return; const y = MST.removeResource(api.project(), r.id, { withAssignments: true }); saveProject(api, api.project(), y.project, t('ws.f17.remove_label')); bump(); onRemoved(); return; }
+    if (x.error === 'in-use') { if (!(await askFirst('warnUsed', true, t('ws.f17.remove_confirm', { n: x.n }), { title: t('ws.f17.remove'), confirmLabel: t('ws.f17.remove'), tone: 'danger', testid: 'f17-remove-res' }))) return; const y = MST.removeResource(api.project(), r.id, { withAssignments: true }); saveProject(api, api.project(), y.project, t('ws.f17.remove_label')); bump(); onRemoved(); return; }
     if (x.error) return setMsg({ tone: 'bad', text: t('ws.f17.err_' + x.error) });
     saveProject(api, api.project(), x.project, t('ws.f17.remove_label')); bump(); onRemoved();
   };

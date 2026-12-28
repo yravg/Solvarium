@@ -5,6 +5,7 @@
 // (activities, links, resources, calendars, assignments, materials, cost components, cost centres). Edits collect in a draft and "Apply & re-solve" commits them as ONE api.commit (one undo step).
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { askFirst, spiderOpt } from '../../util/userPrefs.js';
+import { promptDialog } from '../../util/appDialog.js';
 import { tr } from '../../i18n/index.js';
 import { useC01Css } from '../components/c01css.js';
 import { useBus, bus } from '../components/useBus.js';
@@ -203,7 +204,7 @@ export default function F09Window({ api, props }) {
     else if (k === 'Enter' || k === 'F2') { e.preventDefault(); const g = rows[cur.r]; if (g && g.kind === 'group') toggleGroup(g.path); else startEdit(cur.r, cur.c); }
     else if (k === 'Escape') { setCellErr(null); setMenu(null); setFillMenu(false); }
     else if (k === 'Insert' && view === 'activities' && !ro) { e.preventDefault(); const row = rowAt(cur.r); const r = insertRow(project, row ? row.id : null); put(r.project, 1, T('inserted', { id: r.id })); if (spiderOpt('openProps', false)) api.open('F01', { id: r.id }); }
-    else if (k === 'Delete' && view === 'activities' && !ro) { e.preventDefault(); const ids = selIds(); if (!ids.length) return; if (!askFirst('confirmDelete', false, api.t('ws.e4.ask_delete', { n: ids.length }))) return; const r = deleteRows(project, ids); put(r.project, 1, T('deleted', { ids: ids.join(', ') })); setSel({ ids: [], anchor: null }); }
+    else if (k === 'Delete' && view === 'activities' && !ro) { e.preventDefault(); const ids = selIds(); if (!ids.length) return; const runDel = () => { const r = deleteRows(api.project(), ids); put(r.project, 1, T('deleted', { ids: ids.join(', ') })); setSel({ ids: [], anchor: null }); }; if (!spiderOpt('confirmDelete', false)) runDel(); else askFirst('confirmDelete', false, api.t('ws.e4.ask_delete', { n: ids.length }), { title: tr('ws.dlg.delete_title'), confirmLabel: tr('ws.dlg.delete'), tone: 'danger', testid: 'f09-delete-rows' }).then((yes) => { if (yes) runDel(); }); }
     else if (ctl && (k === 'w' || k === 'W')) { e.preventDefault(); if (e.shiftKey) autofitAll(); else autofitCol(cur.c); }
     else if (ctl && (k === 'a' || k === 'A')) { e.preventDefault(); setSel({ ids: rows.filter(x => x.kind === 'row').map(x => x.row.id), anchor: 0 }); }
     else if (ctl && e.shiftKey && (k === 'c' || k === 'C')) { e.preventDefault(); const st = statsNow(); if (st && st.sum != null) { copyText(String(st.sum)); setMsg(T('copied_total', { v: st.sum })); } }
@@ -338,7 +339,7 @@ export default function F09Window({ api, props }) {
           {fillMenu ? <div className="c01-menu" style={{ top: 30, left: 0 }} onMouseLeave={() => setFillMenu(false)}>
             <button type="button" onClick={() => { setFillMenu(false); fillSel(); }}>{T('m_fill')}<kbd>Ctrl+D</kbd></button>
             <button type="button" onClick={() => { setFillMenu(false); bulk(propagateDown(view, project, selIds(), curCol.key, ctx), T('filled')); }}>{T('m_propagate')}</button>
-            <button type="button" data-testid="f09-distribute" onClick={() => { setFillMenu(false); const tot = window.prompt(T('distribute_prompt'), st && st.sum != null ? String(st.sum) : ''); if (tot != null) bulk(distribute(view, project, selIds(), curCol.key, tot, ctx), T('filled')); }}>{T('m_distribute')}<kbd>Alt+D</kbd></button>
+            <button type="button" data-testid="f09-distribute" onClick={async () => { setFillMenu(false); const tot = await promptDialog({ title: tr('ws.dlg.distribute_title'), message: T('distribute_prompt'), defaultValue: st && st.sum != null ? String(st.sum) : '', confirmLabel: tr('ws.dlg.confirm'), testid: 'f09-distribute' }); if (tot != null) bulk(distribute(view, project, selIds(), curCol.key, tot, ctx), T('filled')); }}>{T('m_distribute')}<kbd>Alt+D</kbd></button>
             <button type="button" onClick={() => { setFillMenu(false); bulk(dragFill(view, project, selIds(), curCol.key, 1, 'increment', ctx), T('filled')); }}>{T('m_series')}</button>
           </div> : null}</span>
         <button type="button" className="btn sm" onClick={() => openFind('replace')}>{T('search')}</button>

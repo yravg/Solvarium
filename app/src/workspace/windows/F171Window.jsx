@@ -9,6 +9,7 @@
 // the Coming add-ins with Follow (never a dead Install), the Build group (Dev Tools, Build with AI, Company rules) and the installed meter.
 import React from 'react';
 import { getLocale, addStrings, tr } from '../../i18n/index.js';
+import { confirmDialog } from '../../util/appDialog.js';
 import strings from '../../i18n/ws/plgstore.json' with { type: 'json' };
 import researchStrings from '../../i18n/ws/research.json' with { type: 'json' };
 import modStrings from '../../i18n/ws/mods.json' with { type: 'json' };
@@ -112,7 +113,7 @@ export default function F171Window({ api, props }) {
     } finally { setBusy(false); }
   };
   const doUninstall = async (c) => {
-    if (!window.confirm(t('st_uninstall_q', { name: c.name }))) return;
+    if (!(await confirmDialog({ title: t('st_uninstall'), message: t('st_uninstall_q', { name: c.name }), confirmLabel: t('st_uninstall'), tone: 'danger', testid: 'f171-uninstall' }))) return;
     if (mine === c.key) setMine(null);
     setBusy(true);
     try { const r = await uninstallPackage(ctx(), c.key); setMsg(r.errors ? { kind: 'bad', text: r.errors.join('; ') } : { kind: r.kept.length ? 'warn' : 'info', text: [t('st_done_uninstall', { name: c.name }), ...r.kept].join(' ') }); } finally { setBusy(false); }

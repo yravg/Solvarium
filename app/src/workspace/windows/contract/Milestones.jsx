@@ -15,6 +15,7 @@ import { projectKey } from '../../../analysis/forensics/stores.js';
 import { ldSheetRows } from '../../../analysis/contract/sheet.js';
 import { csvText } from '../../../util/csv.js';
 import { downloadFile } from '../../../util/download.js';
+import { confirmDialog } from '../../../util/appDialog.js';
 addStrings(S);
 
 const note = { font: '400 11px/15px var(--font-sans)', color: 'var(--muted)' };
@@ -89,7 +90,7 @@ function Editor({ ctx, row, rows, setup, onDone, readOnly }) {
         <button type="button" className="btn primary" disabled={blocked} data-testid="ct-ms-save" onClick={save}>{k('save')}</button>
         <button type="button" className="btn" data-testid="ct-ms-cancel" onClick={onDone}>{k('cancel')}</button>
         {!isNew && ctx.ct01 && ctx.ct01.milestones.some((m) => m.id === row.id) && (
-          <button type="button" className="btn" disabled={readOnly} title={k('remove_tip')} data-testid="ct-ms-remove" onClick={() => { if (window.confirm(k('remove_confirm', { id: row.id }))) { ctx.save({ ...ctx.ct01, milestones: ctx.ct01.milestones.filter((m) => m.id !== row.id) }, k('remove_label')); onDone(); } }}>{k('remove')}</button>
+          <button type="button" className="btn" disabled={readOnly} title={k('remove_tip')} data-testid="ct-ms-remove" onClick={async () => { if (await confirmDialog({ title: k('remove_label'), message: k('remove_confirm', { id: row.id }), confirmLabel: k('remove'), tone: 'danger', testid: 'ct-ms-remove' })) { ctx.save({ ...ctx.ct01, milestones: ctx.ct01.milestones.filter((m) => m.id !== row.id) }, k('remove_label')); onDone(); } }}>{k('remove')}</button>
         )}
       </div>
       {err && <div role="alert" style={{ ...note, color: 'var(--bad-ink)' }} data-testid="ct-ms-error">{err}</div>}

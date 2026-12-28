@@ -3,6 +3,7 @@
 import React, { useState } from 'react';
 import { createPortal } from 'react-dom';
 import { tr } from '../i18n/index.js';
+import { confirmDialog } from '../util/appDialog.js';
 import * as S from './storages.js';
 
 const t = (k, p) => tr('ws.e4.' + k, p);
@@ -113,8 +114,8 @@ export function StorageTools({ rec, setRec, storage, setStorage, showHidden, set
       {btn('down', t('st_down'), () => cur && apply(S.moveStorage(rec, id, 'down')), !cur)}
       {btn('right', t('st_right'), () => cur && apply(S.moveStorage(rec, id, 'right')), !cur)}
       {btn('left', t('st_left'), () => cur && apply(S.moveStorage(rec, id, 'left')), !cur)}
-      {showHidden ? btn('delete', t('st_delete'), () => {
-        if (!cur || typeof window === 'undefined' || (window.confirm && !window.confirm(t('st_delete_ask', { name: cur.name })))) return;
+      {showHidden ? btn('delete', t('st_delete'), async () => {
+        if (!cur || !(await confirmDialog({ title: t('st_delete'), message: t('st_delete_ask', { name: cur.name }), confirmLabel: t('st_delete'), tone: 'danger', testid: 'storage-delete' }))) return;
         apply(S.deleteStorage(rec, id), () => setStorage('my'));
       }, !cur || !cur.hidden) : null}
       <label className="c4-muted" style={{ fontSize: 12 }}><input type="checkbox" checked={showHidden} onChange={(e) => setShowHidden(e.target.checked)} data-testid="storage-show-hidden" /> {t('st_show_hidden')}</label>

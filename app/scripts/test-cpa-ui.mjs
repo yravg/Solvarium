@@ -120,7 +120,7 @@ ok(await pg.locator('.ws-page ' + sel('f171-open-in-' + FK)).count() === 1 && aw
 
 // ---------- uninstall both: the project is as before ----------
 await pg.evaluate(() => window.__wsApp.wsOpen('F171', { nav: 'installed' }));
-for (const k of [FK, PK]) { await pg.waitForSelector(sel('f171-un-' + k), { timeout: 20000 }); await pg.click(sel('f171-un-' + k)); await pg.waitForTimeout(800); }
+for (const k of [FK, PK]) { await pg.waitForSelector(sel('f171-un-' + k), { timeout: 20000 }); await pg.click(sel('f171-un-' + k)); await pg.waitForSelector(sel('app-dialog-confirm')); await pg.click(sel('app-dialog-confirm')); await pg.waitForTimeout(800); }
 await pg.waitForSelector(sel('f171-empty'), { timeout: 20000 }).catch(() => {});
 ok(await proj() === before, 'after uninstall the project is byte-identical');
 // ---------- step 5 pages: Add-ins Store (CP01), Community tab (CP06), Settings > Agent access (CP08) ----------
