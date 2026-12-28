@@ -25,7 +25,7 @@
 import { airl, makeOrder, computeCosts, createOptimizer, mulberry32, solveCPM } from '../../engine/engine.js';
 import { whatIf } from '../../analysis/alice/whatIf.js';
 import { saturateCaps } from '../../analysis/saturateLock.js';
-import { costReport } from '../../analysis/alice/costReport.js';
+import { costReport } from '../../analysis/alice/costReport.ts';
 import { LAB, MAX_CREW, NOMINAL, GANG_RATE_DAY, addGangs, withCrews, crewHist, peakCrews } from './exploreDeep.js';
 
 // shortcut: synthetic day rates by kind (currency units / day), not real prices; replace with the project's own rates when it has them.

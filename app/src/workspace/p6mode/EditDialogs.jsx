@@ -13,7 +13,7 @@ import {
   nextAutoResourceId,
   createActivityFromWizard,
   createResourceFromWizard,
-} from '../../analysis/p6edit/p6EditOps.js';
+} from '../../analysis/p6edit/p6EditOps.ts';
 import '../windows/p6Wave3b.css';
 
 addStrings(w3b);

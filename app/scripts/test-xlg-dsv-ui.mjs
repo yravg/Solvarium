@@ -14,8 +14,8 @@ import { writeBookXlsx, writeFolderXlsx } from './xlg-dsv-xlsx.mjs';
 import { dsvFolder } from './xlg-dsv-synth.mjs';
 import { ganttModel, regModel, healthModel } from '../src/workspace/logic/dsvStore.js';
 import { readDsvBook } from '../src/io/xlsxDsvBook.js';
-import { readTemplate } from '../src/analysis/xlg/bookHealth.js';
-import { dayCheck } from '../src/analysis/xlg/dsvLog.js';
+import { readTemplate } from '../src/analysis/xlg/bookHealth.ts';
+import { dayCheck } from '../src/analysis/xlg/dsvLog.ts';
 
 const BASE = process.env.UI_URL || 'http://localhost:33041';
 let fails = 0;

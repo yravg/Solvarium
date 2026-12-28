@@ -3,11 +3,11 @@
 // Kestrel book of plvSample.js (the calls of test-xlg-plv.mjs), edges, every refusal and seeded synthetic calls (seed 4243). Synthetic
 // names only.
 import { toMin, DAY } from '../src/analysis/xlg/fieldTime.js';
-import * as PK from '../src/analysis/xlg/plvKp.js';
+import * as PK from '../src/analysis/xlg/plvKp.ts';
 import * as PL from '../src/analysis/xlg/plvLayLog.js';
 import * as PT from '../src/analysis/xlg/plvTally.js';
-import * as PC from '../src/analysis/xlg/plvCross.js';
-import * as PD from '../src/analysis/xlg/plvDash.js';
+import * as PC from '../src/analysis/xlg/plvCross.ts';
+import * as PD from '../src/analysis/xlg/plvDash.ts';
 import * as S from '../src/analysis/xlg/plvSample.js';
 
 const FNS = { ...PK, ...PL, ...PT, ...PC, ...PD };

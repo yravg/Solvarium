@@ -5,7 +5,7 @@ import { DEFAULT_LAYOUT, normalizeLayout, loadLayout, saveLayout, scheduleRows }
 import * as E from '../src/engine/engine.js';
 import { unzipSync, strFromU8 } from 'fflate';
 import { facts, traced, narrative, stamp, execHtml, riskHtml, dcmaHtml, dcmaIds, forensicHtml, forensicIds, simFacts, buildReport, demoPackInputs, schedOptionFlags, optionFlagsHtml } from '../src/analysis/reports/pack.js';
-import { distributionSvg, costDistributionSvg, tornadoSvg, cumulativePoints } from '../src/analysis/reports/charts.js';
+import { distributionSvg, costDistributionSvg, tornadoSvg, cumulativePoints } from '../src/analysis/reports/charts.ts';
 
 let fails = 0;
 const ok = (c, m) => { console.log((c ? '  ✓ ' : '  ✗ ') + m); if (!c) fails++; };

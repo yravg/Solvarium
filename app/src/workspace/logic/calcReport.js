@@ -15,7 +15,7 @@ import { computeCosts } from '../../engine/engine.js';
 import { parseSpiderJSON, spiderVariableLoad } from '../../io/spider.js';
 import { varLoadMode } from './varLoad.js';
 import { readSkills, whereUsed } from './crews.js';
-import { readSpiderResourceModel } from '../../analysis/parity/spiderRsc.js';
+import { readSpiderResourceModel } from '../../analysis/parity/spiderRsc.ts';
 import { dphOf, volumeOf, workloadOf } from './activityTypes.js';
 
 export const ABORT_RULES = ['negDuration', 'negVolume', 'negProductivity', 'prodNoProductivity', 'hammockNoFinish', 'teamCalendar', 'skillNoProductivity', 'linkCycle', 'prevVersionMissing', 'portfolioNoPortfolio'];

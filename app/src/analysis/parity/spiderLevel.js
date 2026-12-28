@@ -17,10 +17,10 @@
 // the same source and options give the same run.
 import { networkFromSpider } from './network.js';
 import { solveTimeCpm } from './timeCpm.js';
-import { spiderSummary } from './spiderFloats.js';
-import { spiderFileLimits } from './spiderLimits.js';
-import { readSpiderResourceModel, solveSpiderRsc, bestOfDispatchVariants, PRIORITY_FIELDS, rscDrag, capacityAt, hammockBooking, HAMMOCK_MODES, calOfRun } from './spiderRsc.js';
-import { spiderOptimize } from './spiderOptimize.js';
+import { spiderSummary } from './spiderFloats.ts';
+import { spiderFileLimits } from './spiderLimits.ts';
+import { readSpiderResourceModel, solveSpiderRsc, bestOfDispatchVariants, PRIORITY_FIELDS, rscDrag, capacityAt, hammockBooking, HAMMOCK_MODES, calOfRun } from './spiderRsc.ts';
+import { spiderOptimize } from './spiderOptimize.ts';
 import { dragMap } from './rscDragCore.ts';
 import { wdBefore } from '../../engine/engine.js';
 

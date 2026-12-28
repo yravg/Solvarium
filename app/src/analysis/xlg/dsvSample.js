@@ -2,7 +2,7 @@
 // SL-01..05), Operator B, Contractor A. Every number a card's "Done when" names is built in here on purpose, so a core that reads it must
 // find exactly that number. Synthetic only; the owner's real book never enters the repo.
 import { tmin } from './dsvTime.js';
-import { sheetStats } from './dsvRevisions.js';
+import { sheetStats } from './dsvRevisions.ts';
 
 const H = 60;
 export const CAMPAIGN_START = tmin('2025-10-12 06:00');

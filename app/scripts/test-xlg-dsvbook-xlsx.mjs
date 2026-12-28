@@ -3,12 +3,12 @@
 // date styles (1900 and 1904), hidden sheets, names, links, pivots, CF, validations, shapes and charts all come through; the trust-boundary
 // checks refuse what is not a workbook and never read a personal-data sheet; dsvBookInputs.js turns the file into the core inputs by header.
 import { readDsvBook, shiftFormula } from '../src/io/xlsxDsvBook.js';
-import { readTemplate, bookHealth } from '../src/analysis/xlg/bookHealth.js';
+import { readTemplate, bookHealth } from '../src/analysis/xlg/bookHealth.ts';
 import { MAX_UPLOAD_BYTES } from '../src/io/uploadGuard.js';
 import { tmin } from '../src/analysis/xlg/dsvTime.js';
-import { bookInputs } from '../src/analysis/xlg/dsvBookInputs.js';
+import { bookInputs } from '../src/analysis/xlg/dsvBookInputs.ts';
 import { decodeRows } from '../src/analysis/xlg/dsvGantt.js';
-import { deriveLog } from '../src/analysis/xlg/dsvLog.js';
+import { deriveLog } from '../src/analysis/xlg/dsvLog.ts';
 import { dsvBook, dsvSteps, dsvSpools, dsvLog, dsvChain, chainSheet, DATA_DATE, PUNCH, SPOOL_MENTIONS } from './xlg-dsv-synth.mjs';
 import { writeBookXlsx } from './xlg-dsv-xlsx.mjs';
 import { holdBook, dropBook, heldBook, sheetDataDate, ganttModel, logModel, regModel, healthModel, revModel } from '../src/workspace/logic/dsvStore.js';

@@ -9,7 +9,7 @@
 //     ext.F51.contrib remembers what each crew added to each activity so a crew edit changes exactly that part.
 //   * data no engine reads (skill type By Quantity / By Productivity, productivity per member, team parameters) lives in ext.F51 in every case.
 import { srcOf, extOf, withExt, readResources, readAssignments, rollup, hoursPerDay, activityHours, volumeOf, num, str, round6, parseKey } from './resModel.js';
-import { parseContentCodes } from '../../analysis/parity/spiderRsc.js';
+import { parseContentCodes } from '../../analysis/parity/spiderRsc.ts';
 import { spiderFingerprint, spiderResourceFingerprint } from '../../io/spider.js';
 
 const clone = (x) => JSON.parse(JSON.stringify(x));

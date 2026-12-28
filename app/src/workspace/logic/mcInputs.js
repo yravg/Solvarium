@@ -1,7 +1,7 @@
 // F66 Monte Carlo setup reader: the stored setup (ext.F66) normalised and the three-point inputs per activity. mcSetup.js re-exports it;
 // its own module so the Spider risk fields (spiderFields/risk.js, in the Gantt table engine) do not pull the simulation into the entry (bundle plan step 5).
 import { expandTemplate } from '../../analysis/risk/uncertainty.js';
-import { clampIterations, DEFAULT_ITERATIONS } from '../../analysis/risk/mcLimits.js';
+import { clampIterations, DEFAULT_ITERATIONS } from '../../analysis/risk/mcLimits.ts';
 import { finishTriples } from './riskScenarios.js';
 
 export const MODES = ['sched', 'rcs', 'none'];

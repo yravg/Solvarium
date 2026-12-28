@@ -14,7 +14,7 @@ import { fileURLToPath } from 'node:url';
 import * as E from '../src/engine/engine.js';
 import { spiderToProject, reduceSpiderSource } from '../src/io/spider.js';
 import { spiderAnalysis } from '../src/analysis/parity/api.js';
-import { spiderFloatSet } from '../src/analysis/parity/spiderFloats.js';
+import { spiderFloatSet } from '../src/analysis/parity/spiderFloats.ts';
 import { computeSpiderDrag } from '../src/analysis/parity/spiderDrag.js';
 import { runSpiderLevel, runSpiderRscDrag } from '../src/analysis/parity/spiderLevel.js';
 import { floatNetInput, floatBaseInput } from '../src/engine/engineApi.js';

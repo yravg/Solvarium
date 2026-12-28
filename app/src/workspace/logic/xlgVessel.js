@@ -21,7 +21,7 @@
 //                                            platform, 'permit' when the lift vessel (vessel of the first jacket act) is in it, else 'notify'
 //                                            (OIM notice 14 days ahead: due = from - 14); marks[key] = { status, checks } the planner set wins
 import { phaseOf, platformOf } from '../../analysis/xlg/sequence.js';
-import { vesselModel } from '../../analysis/xlg/reportModel.js';
+import { vesselModel } from '../../analysis/xlg/reportModel.ts';
 import { sequenceOf } from './xlgSync.js';
 import { vesselTracks } from '../../analysis/xlg/tracks.js';
 import { tracksInput } from './xlgMap.js';
