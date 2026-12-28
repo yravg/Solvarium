@@ -11,12 +11,13 @@ import { useUnseen } from '../../onboarding/UpdatesTour.jsx';
 import OfficialUpdatesShowcase from '../OfficialUpdatesShowcase.jsx';
 import { ProjectHeaderActions } from '../ProjectSwitcher.jsx';
 import { activeProjectId, isPartHidden, useMemberHidden } from '../../workspace/logic/memberHidden.js';
+import CollabPresenceBar from './CollabPresenceBar.tsx';
 
 export default function SimpleTopBar({
   app, pv, kpis, projectName, engineLabel, snapshots,
   onLoadDemo, onImportFile, onNewProject, onRenameProject,
   onSaveSnapshot, onRestoreSnapshot, onSetBaseline, onClearBaseline,
-  onUndo, onRedo, undoCount, redoCount, onToast, onWorkflowJump, onOpenHome,
+  onUndo, onRedo, undoCount, redoCount, onToast, onWorkflowJump, onOpenHome, collab,
 }) {
   useLocale();
   const unseen = useUnseen();
@@ -112,6 +113,8 @@ export default function SimpleTopBar({
         >
           {`${L.bl} ${kpis.blFinishISO !== '—' ? L.blActive : ''} ▾`}
         </button>
+
+        <CollabPresenceBar collab={collab} compact />
 
         <span style={{ marginLeft: 'auto', display: 'inline-flex', gap: 4 }}>
           <button type="button" className="smw-btn" data-testid="smw-undo-btn" data-feature="SMW06" disabled={undoCount <= 0} onClick={onUndo} title={L.undoTip}>

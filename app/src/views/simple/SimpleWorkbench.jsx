@@ -54,6 +54,7 @@ const TAB_LABELS = {
 
 import SprjLogin from '../SprjLogin.jsx';
 import PlannerDesk from './PlannerDesk.jsx';
+import { useSimpleCollab } from './useSimpleCollab.ts';
 function SimpleImportLogin({v}) {
   const [needed, setNeeded] = useState(false);
   React.useLayoutEffect(() => { setNeeded(!document.querySelector('[data-testid="sprj-login"]')); }, []);
@@ -622,6 +623,7 @@ export default function SimpleWorkbench({ app, v, pv }) {
   }, [app, showToast, bump, setChatMsgs]);
 
   const desk = useRef(null);
+  const collab = useSimpleCollab({ app });
   const handleResizeStart = useCallback((e) => {
     e.preventDefault();
     const startX = e.clientX;
@@ -711,11 +713,13 @@ export default function SimpleWorkbench({ app, v, pv }) {
         onToast={showToast}
         onWorkflowJump={handleWorkflowJump}
         onOpenHome={() => { setShowNewTab(false); setShowHome(true); }}
+        collab={collab}
       />
 
       <PlannerDesk key={chatKey} api={desk} app={app} scope={chatKey} active={showHome?'home':activeId} openKind={openKind} picker={showNewTab}
         hideAi={hideAi} hideRep={hideRep} hideRes={hideRes} health={health} msgs={chatMsgs} busy={chatBusy || v.agBusy}
-        chatCollapsed={chatCollapsed} setChatCollapsed={setChatCollapsed} play={handleRunPlaybook} />
+        chatCollapsed={chatCollapsed} setChatCollapsed={setChatCollapsed} play={handleRunPlaybook}
+        collab={collab} onApplyProposal={handleApplyProposal} />
       {v.sprjLogin && <SimpleImportLogin v={v} />}
       {toast ? <div className="smw-banner" data-testid="smw-toast">{toast}</div> : null}
       {undoBanner ? (
