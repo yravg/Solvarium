@@ -1,0 +1,258 @@
+import assert from 'node:assert/strict';
+import path from 'node:path';
+import { spawn } from 'node:child_process';
+import { fileURLToPath } from 'node:url';
+import { chromium } from 'playwright';
+
+const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
+const BASE_URL = process.env.SOLV_URL || '';
+
+async function startPreview() {
+  const port = 4390 + Math.floor(Math.random() * 180);
+  const proc = spawn('npx', ['vite', 'preview', '--host', '127.0.0.1', '--port', String(port), '--strictPort'], {
+    cwd: ROOT,
+    stdio: ['ignore', 'pipe', 'pipe'],
+  });
+  const url = `http://127.0.0.1:${port}/`;
+  for (let i = 0; i < 60; i++) {
+    try {
+      const r = await fetch(url);
+      if (r.ok) return { url, close: () => proc.kill('SIGTERM') };
+    } catch { /* wait */ }
+    await new Promise((r) => setTimeout(r, 250));
+  }
+  proc.kill('SIGTERM');
+  throw new Error('vite preview did not start in time');
+}
+
+async function dismissWelcome(page) {
+  await page.evaluate(() => {
+    try {
+      localStorage.setItem(
+        'solv.plannerOnboarding.v1',
+        JSON.stringify({ role: 'p6', welcomeDone: true, welcomeSeen: true, welcomeDismissed: true, dismissed: true, checklistOpen: false }),
+      );
+    } catch { /* ignore */ }
+  });
+  const closeBtn = page.locator('[data-testid="planner-welcome-dismiss"], .po-welcome-backdrop button').last();
+  if (await closeBtn.isVisible().catch(() => false)) {
+    await closeBtn.click().catch(() => {});
+    await page.waitForTimeout(150);
+  }
+}
+
+async function openSettingsMenu(page) {
+  if (await page.locator('[data-testid="hdr-right-toggle"].is-collapsed').count()) {
+    await page.click('[data-testid="hdr-right-toggle"]');
+    await page.waitForTimeout(150);
+  }
+  if (!(await page.locator('[data-testid="settings-panel"]').count())) {
+    await page.click('[data-testid="settings-toggle"]');
+    await page.waitForSelector('[data-testid="settings-panel"]', { timeout: 5000 });
+  }
+}
+
+async function run() {
+  const srv = BASE_URL ? { url: BASE_URL, close: () => {} } : await startPreview();
+  const browser = await chromium.launch({ headless: true });
+  try {
+    const ctx = await browser.newContext({ viewport: { width: 1440, height: 900 } });
+    const page = await ctx.newPage();
+    page.setDefaultTimeout(12000);
+    const errors = [];
+    page.on('pageerror', (e) => errors.push('pageerror: ' + e.message));
+    page.on('console', (m) => {
+      if (m.type() === 'error' && !/favicon|401|net::ERR_/.test(m.text())) errors.push('console: ' + m.text());
+    });
+
+    await page.goto(srv.url + 'demo#tab=gantt', { waitUntil: 'domcontentloaded' });
+    await dismissWelcome(page);
+    await page.goto(srv.url + 'demo#tab=gantt', { waitUntil: 'networkidle' });
+    const fullBtn = page.locator('[data-testid="simple-exit"], [data-testid="simple-switch-full"]');
+    if ((await fullBtn.count()) && !(await page.locator('.gtop').count())) {
+      await fullBtn.first().click();
+      await page.waitForTimeout(300);
+    }
+    await page.waitForSelector('.gtop', { timeout: 15000 });
+
+    assert.equal(await page.locator('[data-testid="option-e-nav"]').count(), 0, 'Old UI keeps Option E hidden by default');
+    assert.ok((await page.locator('[data-testid^="hdr-group-"]').count()) >= 6, 'Old UI keeps original group tabs intact');
+
+    await openSettingsMenu(page);
+    await page.click('[data-testid="ui-mode-new"]');
+    await page.keyboard.press('Escape');
+    await page.waitForSelector('[data-testid="option-e-nav"]', { timeout: 5000 });
+    assert.equal(await page.evaluate(() => localStorage.getItem('solv.uiMode.v1')), 'new', 'New UI mode persisted');
+
+    await page.reload({ waitUntil: 'networkidle' });
+    await page.waitForSelector('[data-testid="option-e-nav"]', { timeout: 15000 });
+
+    const scale = await page.evaluate(() => {
+      const mbar = document.querySelector('[data-testid="oe-menubar"]');
+      const mbtn = document.querySelector('[data-testid="oe-menu-file"]');
+      const tbar = document.querySelector('[data-testid="oe-toolbar"]');
+      const tbtn = document.querySelector('[data-testid="oe-tb-tb-schedule"]');
+      const gtRow = document.querySelector('.gt-row');
+      const wf = document.querySelector('[data-testid="workflow-bar"]');
+      const rRow = gtRow?.getBoundingClientRect();
+      const rM = mbar?.getBoundingClientRect();
+      const rT = tbar?.getBoundingClientRect();
+      const rW = wf?.getBoundingClientRect();
+      return {
+        mbarH: rM ? Math.round(rM.height) : 0,
+        mbtnH: mbtn ? Math.round(mbtn.getBoundingClientRect().height) : 0,
+        mbtnFont: mbtn ? getComputedStyle(mbtn).fontSize : '',
+        tbtnH: tbtn ? Math.round(tbtn.getBoundingClientRect().height) : 0,
+        tbtnFont: tbtn ? getComputedStyle(tbtn).fontSize : '',
+        overflowX: document.documentElement.scrollWidth - window.innerWidth,
+        overlapRowMbar: rRow && rM ? rRow.bottom - rM.top > 1 : false,
+        overlapMbarTbar: rM && rT ? rM.bottom - rT.top > 1 : false,
+        overlapTbarWf: rT && rW ? rT.bottom - rW.top > 1 : false,
+      };
+    });
+    assert.ok(scale.mbarH >= 28 && scale.mbarH <= 32, `Menubar at true app scale ~30px (got ${scale.mbarH}px)`);
+    assert.equal(scale.mbtnH, 26, `Menubar button height 26px (got ${scale.mbtnH}px)`);
+    assert.equal(scale.mbtnFont, '12px', `Menubar font 12px (got ${scale.mbtnFont})`);
+    assert.equal(scale.tbtnH, 26, `Toolbar button height 26px (got ${scale.tbtnH}px)`);
+    assert.equal(scale.tbtnFont, '12px', `Toolbar font 12px (got ${scale.tbtnFont})`);
+    assert.ok(scale.overflowX <= 2, `0 horizontal overflow at 1440x900 (delta=${scale.overflowX}px)`);
+    assert.equal(scale.overlapRowMbar, false, '0 overlap between title row and menubar');
+    assert.equal(scale.overlapMbarTbar, false, '0 overlap between menubar and toolbar');
+    assert.equal(scale.overlapTbarWf, false, '0 overlap between toolbar and workflow bar');
+
+    const expectedMenuIds = ['file', 'edit', 'view', 'project', 'schedule', 'resources', 'analysis', 'reports', 'tools', 'help'];
+    const renderedIds = await page.$$eval('[data-testid^="oe-menu-"]', (els) => els.map((e) => e.getAttribute('data-menu-id')));
+    assert.deepEqual(renderedIds, expectedMenuIds, 'All 10 classic menus rendered in exact order');
+
+    for (const id of expectedMenuIds) {
+      await page.click(`[data-testid="oe-menu-${id}"]`);
+      const drop = page.locator(`[data-testid="oe-dropdown-${id}"]`);
+      await drop.waitFor({ state: 'visible', timeout: 3000 });
+      const info = await drop.evaluate((el) => {
+        const items = [...el.querySelectorAll('[role="menuitem"]')];
+        const hasMore = items.some((b) => /^\s*more\b/i.test(b.textContent || ''));
+        return { count: items.length, hasMore };
+      });
+      assert.ok(info.count >= 8, `Menu "${id}" opens with >= 8 items (got ${info.count})`);
+      assert.equal(info.hasMore, false, `Menu "${id}" has no vague "More" bucket`);
+      await page.keyboard.press('Escape');
+      await drop.waitFor({ state: 'hidden', timeout: 3000 });
+    }
+
+    for (const tbId of ['tb-schedule', 'tb-level', 'tb-critical', 'tb-baseline', 'tb-progress', 'tb-lookahead', 'tb-add', 'tb-link', 'tb-resources', 'tb-dcma', 'tb-reports', 'tb-recent-exports', 'tb-customize']) {
+      assert.equal(await page.locator(`[data-testid="oe-tb-${tbId}"]`).isVisible(), true, `Labelled toolbar button ${tbId} visible`);
+    }
+
+    await page.click('[data-testid="oe-menu-project"]');
+    await page.click('[data-testid="oe-item-f-F209"]');
+    await page.waitForSelector('[data-testid^="ws-win-fid-"]', { timeout: 6000 });
+    const f209Title = await page.evaluate(() => ({
+      fids: [...document.querySelectorAll('[data-testid^="ws-win-fid-"], [data-testid^="ws-tab-fid-"]')].map((e) => e.textContent?.trim()),
+      docTitle: document.title,
+    }));
+    assert.ok(f209Title.fids.includes('F209'), `F209 shown in window title (got ${f209Title.fids.join(', ')})`);
+
+    await page.click('[data-testid="oe-tb-tb-progress"]');
+    await page.waitForTimeout(300);
+    const hasF218 = await page.evaluate(() =>
+      [...document.querySelectorAll('[data-testid^="ws-win-fid-"], [data-testid^="ws-tab-fid-"]')].some((e) => e.textContent?.trim() === 'F218'),
+    );
+    assert.equal(hasF218, true, 'Update Progress toolbar button opens F218 with F218 in window title');
+
+    await page.click('[data-testid="oe-tb-tb-dcma"]');
+    await page.waitForTimeout(300);
+    const hasF85 = await page.evaluate(() =>
+      [...document.querySelectorAll('[data-testid^="ws-win-fid-"], [data-testid^="ws-tab-fid-"]')].some((e) => e.textContent?.trim() === 'F85'),
+    );
+    assert.equal(hasF85, true, 'DCMA Check toolbar button opens F85 with F85 in window title');
+
+    await page.click('[data-testid="oe-tb-tb-recent-exports"]');
+    await page.waitForSelector('[data-testid="oe-recent-exports-pop"]', { timeout: 3000 });
+    const popTop = await page.evaluate(() => Math.round(document.querySelector('[data-testid="oe-recent-exports-pop"]').getBoundingClientRect().top));
+    assert.ok(popTop < 350, `Recent Exports popover opens above the fold (top=${popTop}px)`);
+    await page.keyboard.press('Escape');
+
+    await page.click('[data-testid="oe-tb-tb-customize"]');
+    await page.waitForSelector('[data-testid="oe-customize-modal"]', { timeout: 3000 });
+    await page.fill('[data-testid="oe-cust-search"]', 'F66');
+    await page.click('[data-testid="oe-cust-pin-F66"]');
+    await page.click('[data-testid="oe-customize-done"]');
+    await page.waitForSelector('[data-testid="oe-tb-tb-pin-F66"]', { timeout: 3000 });
+    await page.click('[data-testid="oe-tb-tb-customize"]');
+    await page.click('[data-testid="oe-customize-reset"]');
+    await page.click('[data-testid="oe-customize-done"]');
+    assert.equal(await page.locator('[data-testid="oe-tb-tb-pin-F66"]').count(), 0, 'Reset Defaults removes pinned F66');
+
+    await openSettingsMenu(page);
+    await page.click('[data-testid="ui-mode-old"]');
+    await page.keyboard.press('Escape');
+    await page.waitForTimeout(200);
+    assert.equal(await page.locator('[data-testid="option-e-nav"]').count(), 0, 'Toggling back to Old UI hides Option E cleanly');
+    assert.ok((await page.locator('[data-testid^="hdr-group-"]').count()) >= 6, 'Old UI group tabs restored cleanly');
+    assert.equal(errors.length, 0, '0 desktop errors: ' + errors.join('; '));
+    await ctx.close();
+
+    const mctx = await browser.newContext({ viewport: { width: 390, height: 844 } });
+    const mpage = await mctx.newPage();
+    mpage.setDefaultTimeout(12000);
+    const merrors = [];
+    mpage.on('pageerror', (e) => merrors.push('pageerror: ' + e.message));
+    mpage.on('console', (m) => {
+      if (m.type() === 'error' && !/favicon|401|net::ERR_/.test(m.text())) merrors.push('console: ' + m.text());
+    });
+    await mpage.addInitScript(() => {
+      localStorage.setItem('solv.uiMode.v1', 'new');
+      localStorage.setItem('solv.plannerOnboarding.v1', JSON.stringify({ role: 'p6', welcomeDone: true, welcomeDismissed: true, checklistOpen: false }));
+    });
+    await mpage.goto(srv.url + 'demo#tab=gantt', { waitUntil: 'networkidle' });
+    await mpage.waitForSelector('[data-testid="oe-mob-bar"]', { timeout: 15000 });
+
+    const mobGeom = await mpage.evaluate(() => {
+      const mbar = document.querySelector('[data-testid="oe-menubar"]');
+      const tbar = document.querySelector('[data-testid="oe-toolbar"]');
+      const mobBar = document.querySelector('[data-testid="oe-mob-bar"]');
+      const gtRow = document.querySelector('.gt-row');
+      const phTabs = document.querySelector('[data-testid="phone-tabs"]');
+      const rRow = gtRow?.getBoundingClientRect();
+      const rMob = mobBar?.getBoundingClientRect();
+      const rTabs = phTabs?.getBoundingClientRect();
+      return {
+        desktopMbarHidden: mbar ? getComputedStyle(mbar).display === 'none' : true,
+        desktopTbarHidden: tbar ? getComputedStyle(tbar).display === 'none' : true,
+        mobBarVisible: !!(rMob && rMob.height > 20 && rMob.width <= window.innerWidth + 1),
+        overflowX: document.documentElement.scrollWidth - window.innerWidth,
+        overlapRowMob: rRow && rMob ? rRow.bottom - rMob.top > 1 : false,
+        overlapMobTabs: rMob && rTabs ? rMob.bottom > rTabs.top : false,
+      };
+    });
+    assert.equal(mobGeom.desktopMbarHidden, true, 'Desktop menubar hidden at 390x844');
+    assert.equal(mobGeom.desktopTbarHidden, true, 'Desktop toolbar hidden at 390x844');
+    assert.equal(mobGeom.mobBarVisible, true, 'Mobile labelled quick bar visible at 390x844');
+    assert.ok(mobGeom.overflowX <= 2, `0 horizontal overflow at 390x844 (delta=${mobGeom.overflowX}px)`);
+    assert.equal(mobGeom.overlapRowMob, false, '0 overlap between mobile header row and Option E quick bar');
+    assert.equal(mobGeom.overlapMobTabs, false, '0 overlap between Option E quick bar and bottom tabs');
+
+    await mpage.click('[data-testid="oe-mob-menu-btn"]');
+    await mpage.waitForSelector('[data-testid="oe-mob-drawer"]', { timeout: 4000 });
+    const mobAccCount = await mpage.locator('[data-testid^="oe-mob-acc-btn-"]').count();
+    assert.equal(mobAccCount, 10, 'Mobile drawer contains all 10 classic menu accordions');
+    await mpage.fill('[data-testid="oe-mob-search"]', 'F209');
+    await mpage.click('[data-testid="oe-mob-item-f-F209"]');
+    await mpage.waitForTimeout(300);
+    assert.equal(await mpage.locator('[data-testid="oe-mob-drawer"]').count(), 0, 'Mobile drawer closes after picking F209');
+    assert.equal(merrors.length, 0, '0 mobile errors: ' + merrors.join('; '));
+    await mctx.close();
+
+    console.log(
+      `PASS test-nav-option-e-ui: 1440x900 (mbar=${scale.mbarH}px, btn=${scale.mbtnH}px/${scale.mbtnFont}, overflow=${scale.overflowX}px, 10/10 menus, F209/F218/F85/RecentExports/Customize) & 390x844 (overflow=${mobGeom.overflowX}px, 10/10 drawer menus, 0 errors)`,
+    );
+  } finally {
+    await browser.close();
+    srv.close();
+  }
+}
+
+run().catch((err) => {
+  console.error('FAIL test-nav-option-e-ui:', err);
+  process.exit(1);
+});

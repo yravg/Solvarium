@@ -17,6 +17,8 @@ import { riskState } from '../logic/riskMenu.js';
 import { barExtras, loadBarExtras } from './barLazy.js';
 import { saveRefusal, capLockReason } from '../logic/editions.js';
 import { itemIcon } from '../logic/ribbonMenus.js';
+import { useUiMode } from './useUiMode.js';
+import OptionENavBar from '../nav/OptionENavBar.tsx';
 
 export function ctxOf(app, v, P) {
   const ws = app.state.ws || D.emptyWs(), reg = new Map(((app._wsFeatureList && app._wsFeatureList.length ? app._wsFeatureList : FEATURES) || []).concat(app._wsExtra || []).map(f => [f.id, f]));
@@ -117,8 +119,9 @@ export function BarMenus({ app, m, className = 'mb', extra }) {
 }
 
 export default function ShellBar({ app, v }) {
-  const m = useBar(app, v), grouped = usePanels().get('header').nav === 'groups';
+  const m = useBar(app, v), grouped = usePanels().get('header').nav === 'groups', uiMode = useUiMode();
   if (!m.ready || grouped) return null; // grouped navigation: the menus and the toolbar live in the ribbon (Ribbon.jsx)
+  if (uiMode === 'new') return <OptionENavBar app={app} v={v} />;
   const { tb, open, tabs, toggle, pick, refs, ctx } = m;
   return (
     <div className="ws-shellbar" data-testid="ws-shellbar">

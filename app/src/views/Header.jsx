@@ -36,6 +36,7 @@ import UiModeToggle from '../workspace/shell/UiModeToggle.jsx';
 import { WhatsNewHeaderButton } from './WhatsNewHeaderButton.jsx';
 import { useRibbonPref } from '../workspace/logic/ribbonPref.js';
 import { getUiMode, subscribeUiMode } from '../workspace/logic/uiMode.js';
+import OptionENavBar from '../workspace/nav/OptionENavBar.tsx';
 import { FavTabStar } from '../workspace/shell/Favs.jsx';
 import { ToastStack } from '../workspace/shell/ActivityCentre.jsx';
 import { usePanels } from '../workspace/shell/adapter.js';
@@ -508,8 +509,10 @@ function GroupedHeader({ v, pv, app, ro, tabMap, width, narrow, hideAi, hideExpo
             {compactDeck && deckOn ? <div className="gt-tabs ws-compact-deck ws-menubar-deck" data-testid="workspace-controls" data-ws-deck-collapsed={deckCollapsed ? '1' : undefined}>{deck}</div> : null}
             <ChromeToggles where="tabs" />
           </div>
+        ) : compactDeck ? (
+          <OptionENavBar app={app} v={v} />
         ) : (
-          <div className={'gt-tabs' + (compactDeck ? ' ws-compact-deck' : '')} data-nav="groups" data-ws-deck-collapsed={deckOn && deckCollapsed ? '1' : undefined}>
+          <div className="gt-tabs" data-nav="groups" data-ws-deck-collapsed={deckOn && deckCollapsed ? '1' : undefined}>
           <HeaderButtons app={app} v={v} />
           {tree ? null : <FileTab app={app} m={m} tabs={tabMap} />}
           {tree ? null : <GroupTabs app={app} v={v} tabs={tabMap} />}
@@ -519,7 +522,7 @@ function GroupedHeader({ v, pv, app, ro, tabMap, width, narrow, hideAi, hideExpo
           <ChromeToggles where="tabs" />
         </div>
         )}
-        {tree || homePage || isFocusTab(app && app.state && app.state.tab) ? null : <div className="rb-row"><div className="rb-main"><Ribbon app={app} v={v} tabs={tabMap} m={m} extra={extra.length ? extra : null} /></div></div>}
+        {tree || homePage || (!BarComp && compactDeck) || isFocusTab(app && app.state && app.state.tab) ? null : <div className="rb-row"><div className="rb-main"><Ribbon app={app} v={v} tabs={tabMap} m={m} extra={extra.length ? extra : null} /></div></div>}
       </div>
       <ViewerBanner />
       <EditionBanner app={app} />

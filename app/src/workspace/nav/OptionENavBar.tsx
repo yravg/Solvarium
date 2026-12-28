@@ -1,0 +1,471 @@
+import React, { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
+import { createPortal } from 'react-dom';
+import { FEATURES } from '../features.js';
+import { bestEffort } from '../../util/safe.js';
+import { recentExports } from '../../analysis/reports/manifest.js';
+import NavGlyph from './NavGlyph.tsx';
+import { usePanels } from '../shell/adapter.js';
+import * as D from '../logic/dock.js';
+import {
+  buildOptionEMenuBar,
+  buildOptionEToolbar,
+  defaultToolbarButtons,
+  OPTION_E_MENUS,
+  readOptionECustomPrefs,
+  writeOptionECustomPrefs,
+} from './optionEModel.ts';
+import { runOptionEAction } from './optionEActions.ts';
+import OptionECustomizeModal from './OptionECustomizeModal.tsx';
+import OptionERecentExportsPop from './OptionERecentExportsPop.tsx';
+import OptionEMobileDrawer from './OptionEMobileDrawer.tsx';
+import type {
+  OptionEAction,
+  OptionEAppLike,
+  OptionECustomPrefs,
+  OptionEFeatureDescriptor,
+  OptionEMenuGroup,
+  OptionEMenuId,
+  OptionEMenuItem,
+  OptionEModelCtx,
+  OptionERecentExportEntry,
+  OptionEViewLike,
+} from './optionETypes.ts';
+import './nav-option-e.css';
+
+export interface OptionENavBarProps {
+  app: OptionEAppLike;
+  v?: OptionEViewLike | null;
+}
+
+interface DropdownProps {
+  group: OptionEMenuGroup;
+  anchorEl: HTMLElement | null;
+  onPick: (item: OptionEMenuItem) => void;
+  onClose: () => void;
+  onStepMenu: (dir: -1 | 1) => void;
+}
+
+function renderAccel(label: string, accel: string): React.ReactNode {
+  const idx = label.toLowerCase().indexOf(accel.toLowerCase());
+  if (idx < 0) return label;
+  return (
+    <>
+      {label.slice(0, idx)}
+      <u>{label[idx]}</u>
+      {label.slice(idx + 1)}
+    </>
+  );
+}
+
+function OptionEDropdown({ group, anchorEl, onPick, onClose, onStepMenu }: DropdownProps) {
+  const boxRef = useRef<HTMLDivElement | null>(null);
+  const [pos, setPos] = useState<{ left: number; top: number } | null>(null);
+  const [sub, setSub] = useState<{ key: string; left: number; top: number } | null>(null);
+
+  useLayoutEffect(() => {
+    setSub(null);
+    if (!anchorEl || typeof window === 'undefined') return;
+    const r = anchorEl.getBoundingClientRect();
+    const estW = 290;
+    const left = Math.max(8, Math.min(r.left, window.innerWidth - estW - 8));
+    setPos({ left, top: r.bottom + 2 });
+  }, [anchorEl, group.id]);
+
+  useEffect(() => {
+    const onDown = (e: MouseEvent) => {
+      const target = e.target as Node | null;
+      if (boxRef.current && target && boxRef.current.contains(target)) return;
+      if (anchorEl && target && anchorEl.contains(target)) return;
+      onClose();
+    };
+    document.addEventListener('mousedown', onDown);
+    return () => document.removeEventListener('mousedown', onDown);
+  }, [anchorEl, onClose]);
+
+  const openSub = (it: OptionEMenuItem, el: HTMLElement) => {
+    const r = el.getBoundingClientRect();
+    const subW = 290;
+    const left = r.right + subW > window.innerWidth - 8 ? Math.max(8, r.left - subW) : r.right - 2;
+    const top = Math.max(8, Math.min(r.top - 4, window.innerHeight - 260));
+    setSub({ key: it.key, left, top });
+  };
+
+  const onKeyDown = (e: React.KeyboardEvent<HTMLElement>) => {
+    if (e.key === 'Escape') {
+      e.preventDefault();
+      e.stopPropagation();
+      if (sub) {
+        setSub(null);
+      } else {
+        onClose();
+        anchorEl?.focus();
+      }
+      return;
+    }
+    if (e.key === 'ArrowLeft') {
+      e.preventDefault();
+      if (sub) {
+        setSub(null);
+      } else {
+        onStepMenu(-1);
+      }
+      return;
+    }
+    if (e.key === 'ArrowRight') {
+      e.preventDefault();
+      const el = document.activeElement as HTMLElement | null;
+      const key = el?.dataset?.itemKey;
+      const found = key ? group.items.find((x) => x.key === key) : null;
+      if (found && found.sub && el) {
+        openSub(found, el);
+      } else {
+        onStepMenu(1);
+      }
+      return;
+    }
+    if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {
+      e.preventDefault();
+      const menuEl = (document.activeElement as HTMLElement | null)?.closest('[role="menu"]') || boxRef.current;
+      if (!menuEl) return;
+      const btns = Array.from(menuEl.querySelectorAll<HTMLButtonElement>(':scope > button:not(:disabled)'));
+      if (!btns.length) return;
+      const cur = btns.indexOf(document.activeElement as HTMLButtonElement);
+      const next = (cur + (e.key === 'ArrowDown' ? 1 : -1) + btns.length) % btns.length;
+      btns[next].focus();
+    }
+  };
+
+  if (!pos || typeof document === 'undefined') return null;
+
+  const subItem = sub ? group.items.find((x) => x.key === sub.key) : null;
+
+  const renderRows = (items: ReadonlyArray<OptionEMenuItem>, nested: boolean) =>
+    items.flatMap((it) => {
+      const out: React.ReactElement[] = [];
+      if (it.sep) {
+        out.push(<div key={`${it.key}__sep`} className="oe-drop-sep" role="separator" />);
+      }
+      out.push(
+        <button
+          key={it.key}
+          type="button"
+          role="menuitem"
+          className={'oe-drop-item' + (it.highlight ? ' hi' : '') + (sub && sub.key === it.key ? ' sub-open' : '')}
+          disabled={it.disabled}
+          title={it.disabled && it.reason ? it.reason : it.fid ? `${it.label} (${it.fid})` : it.label}
+          data-item-key={it.key}
+          data-fid={it.fid || undefined}
+          data-testid={`oe-item-${it.key.replace(/[^a-zA-Z0-9_-]/g, '-')}`}
+          aria-haspopup={it.sub ? 'menu' : undefined}
+          aria-expanded={it.sub ? (sub && sub.key === it.key ? 'true' : 'false') : undefined}
+          onMouseEnter={(e: React.MouseEvent<HTMLElement>) => {
+            if (nested) return;
+            if (it.sub && !it.disabled) {
+              openSub(it, e.currentTarget);
+            } else if (sub) {
+              setSub(null);
+            }
+          }}
+          onClick={(e: React.MouseEvent<HTMLElement>) => {
+            if (it.sub) {
+              if (sub && sub.key === it.key) setSub(null);
+              else openSub(it, e.currentTarget);
+            } else {
+              onPick(it);
+            }
+          }}
+        >
+          <span className="oe-drop-ck">{it.on ? '✓' : ''}</span>
+          <span className="oe-drop-ico"><NavGlyph n={it.icon || 'doc'} s={15} /></span>
+          <span className="oe-drop-lbl">{it.label}</span>
+          {it.hint ? <span className="oe-drop-hint">{it.hint}</span> : null}
+          {it.sub ? <span className="oe-drop-ar" aria-hidden="true">▸</span> : null}
+        </button>,
+      );
+      return out;
+    });
+
+  return createPortal(
+    <div
+      ref={boxRef}
+      className="oe-drop"
+      role="menu"
+      aria-label={`${group.label} menu`}
+      data-testid={`oe-dropdown-${group.id}`}
+      style={{ left: pos.left, top: pos.top }}
+      onKeyDown={onKeyDown}
+    >
+      {renderRows(group.items, false)}
+      {subItem && subItem.sub && sub ? (
+        <div
+          className="oe-drop oe-drop-sub"
+          role="menu"
+          aria-label={subItem.label}
+          data-testid={`oe-sub-${subItem.key.replace(/[^a-zA-Z0-9_-]/g, '-')}`}
+          style={{ left: sub.left, top: sub.top }}
+        >
+          {renderRows(subItem.sub, true)}
+        </div>
+      ) : null}
+    </div>,
+    document.body,
+  );
+}
+
+export default function OptionENavBar({ app, v }: OptionENavBarProps) {
+  const P = usePanels();
+  const [openMenu, setOpenMenu] = useState<OptionEMenuId | null>(null);
+  const [customizeOpen, setCustomizeOpen] = useState(false);
+  const [exportsOpen, setExportsOpen] = useState(false);
+  const [exportsAnchor, setExportsAnchor] = useState<HTMLElement | null>(null);
+  const [customPrefs, setCustomPrefs] = useState<OptionECustomPrefs>(() => readOptionECustomPrefs());
+  const menuBtnRefs = useRef<Record<string, HTMLButtonElement | null>>({});
+  const exportsBtnRef = useRef<HTMLButtonElement | null>(null);
+
+  const featureList: ReadonlyArray<OptionEFeatureDescriptor> = useMemo(() => {
+    const base =
+      app && app._wsFeatureList && app._wsFeatureList.length
+        ? app._wsFeatureList
+        : (FEATURES as ReadonlyArray<OptionEFeatureDescriptor>);
+    const extra = app && Array.isArray(app._wsExtra) ? app._wsExtra : [];
+    return extra.length ? [...base, ...extra] : base;
+  }, [app]);
+
+  const exportEntries: ReadonlyArray<OptionERecentExportEntry> = useMemo(() => {
+    try {
+      return recentExports().list() as OptionERecentExportEntry[];
+    } catch (e) {
+      bestEffort('optionE read recent exports')(e);
+      return [];
+    }
+  }, [app?.state?.tab, exportsOpen]);
+
+  const ctx: OptionEModelCtx = useMemo(() => {
+    const ws = (app && app.state && app.state.ws) || D.emptyWs();
+    const p = P.all();
+    let canUndo = !!(app && app._undo);
+    let canRedo = false;
+    if (app && typeof app.histInfo === 'function') {
+      const info = app.histInfo();
+      if (info) {
+        canUndo = !!info.canUndo || !!app._undo;
+        canRedo = !!info.canRedo;
+      }
+    }
+    const winsMap = ((ws && ws.wins) || {}) as Record<string, { id: string }>;
+    const wins = D.visibleOrder(ws)
+      .filter((k: string) => !!winsMap[k])
+      .map((k: string) => ({
+        key: k,
+        id: winsMap[k].id,
+        name: app && app.wsFeatureName ? app.wsFeatureName(winsMap[k].id) : winsMap[k].id,
+        on: ws.focus === k,
+      }));
+    const critOn = !!(v && typeof v.gtLayoutId === 'string' && v.gtLayoutId.startsWith('b:critical'));
+    return {
+      features: featureList,
+      role: app && app.wsRole ? app.wsRole() : 'planner',
+      tab: (app && app.state && app.state.tab) || 'gantt',
+      noProject: !(app && app.project),
+      canUndo,
+      canRedo,
+      criticalOn: critOn,
+      recentExportsCount: exportEntries.length,
+      windows: wins,
+      panels: {
+        nav: !!(p.nav.open && !p.nav.folded),
+        insp: !!p.insp.open,
+        bottom: !!p.bottom.open,
+        status: !!(ws.panels && ws.panels.status !== false),
+        max: !!(p.header && p.header.max),
+      },
+    };
+  }, [app, v, P, featureList, exportEntries.length]);
+
+  const menus = useMemo(() => buildOptionEMenuBar(ctx), [ctx]);
+  const defaultBtns = useMemo(() => defaultToolbarButtons(ctx), [ctx]);
+  const toolbarGroups = useMemo(() => buildOptionEToolbar(ctx, customPrefs), [ctx, customPrefs]);
+
+  const mobileQuickButtons = useMemo(() => {
+    const wanted = new Set(['tb:schedule', 'tb:level', 'tb:baseline', 'tb:progress', 'tb:lookahead', 'tb:dcma', 'tb:reports', 'tb:recent-exports']);
+    return defaultBtns.filter((b) => wanted.has(b.id));
+  }, [defaultBtns]);
+
+  const handleSavePrefs = useCallback((next: OptionECustomPrefs) => {
+    setCustomPrefs(writeOptionECustomPrefs(next));
+  }, []);
+
+  const handleAction = useCallback(
+    (act: OptionEAction, sourceEl?: HTMLElement | null) => {
+      setOpenMenu(null);
+      runOptionEAction(app, v, act, {
+        onToggleRecentExports: () => {
+          setExportsAnchor(sourceEl || exportsBtnRef.current);
+          setExportsOpen((cur) => !cur);
+        },
+        onOpenCustomize: () => {
+          setExportsOpen(false);
+          setCustomizeOpen(true);
+        },
+      });
+    },
+    [app, v],
+  );
+
+  const stepMenu = useCallback((dir: -1 | 1) => {
+    setOpenMenu((cur) => {
+      const idx = cur ? OPTION_E_MENUS.findIndex((m) => m.id === cur) : 0;
+      const nextIdx = (idx + dir + OPTION_E_MENUS.length) % OPTION_E_MENUS.length;
+      const nextId = OPTION_E_MENUS[nextIdx].id;
+      menuBtnRefs.current[nextId]?.focus();
+      return nextId;
+    });
+  }, []);
+
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      if (!e.altKey || e.ctrlKey || e.metaKey || e.shiftKey) return;
+      const key = e.key.toUpperCase();
+      const match = OPTION_E_MENUS.find((m) => m.accel === key);
+      if (!match) return;
+      e.preventDefault();
+      e.stopPropagation();
+      setExportsOpen(false);
+      setOpenMenu(match.id);
+      menuBtnRefs.current[match.id]?.focus();
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, []);
+
+  const activeGroup = openMenu ? menus.find((m) => m.id === openMenu) || null : null;
+
+  return (
+    <div className="oe-nav" data-testid="option-e-nav" data-screen="S05" data-feature="NAV17">
+      <div className="oe-mbar" role="menubar" aria-label="Classic desktop menubar" data-testid="oe-menubar">
+        {menus.map((g) => {
+          const isOpen = openMenu === g.id;
+          return (
+            <button
+              key={g.id}
+              type="button"
+              ref={(el: HTMLButtonElement | null) => {
+                menuBtnRefs.current[g.id] = el;
+              }}
+              role="menuitem"
+              className={'oe-mbar-btn' + (isOpen ? ' open' : '')}
+              aria-haspopup="menu"
+              aria-expanded={isOpen ? 'true' : 'false'}
+              data-testid={`oe-menu-${g.id}`}
+              data-menu-id={g.id}
+              onClick={() => {
+                setExportsOpen(false);
+                setOpenMenu((cur) => (cur === g.id ? null : g.id));
+              }}
+              onMouseEnter={() => {
+                if (openMenu && openMenu !== g.id) setOpenMenu(g.id);
+              }}
+              onKeyDown={(e: React.KeyboardEvent<HTMLElement>) => {
+                if (e.key === 'ArrowRight') {
+                  e.preventDefault();
+                  stepMenu(1);
+                } else if (e.key === 'ArrowLeft') {
+                  e.preventDefault();
+                  stepMenu(-1);
+                } else if (e.key === 'ArrowDown' || e.key === 'Enter' || e.key === ' ') {
+                  e.preventDefault();
+                  setOpenMenu(g.id);
+                } else if (e.key === 'Escape' && openMenu) {
+                  e.preventDefault();
+                  setOpenMenu(null);
+                }
+              }}
+            >
+              {renderAccel(g.label, g.accel)}
+            </button>
+          );
+        })}
+        <span className="oe-mbar-spacer" aria-hidden="true" />
+        <button
+          type="button"
+          className="oe-mbar-find"
+          data-testid="oe-search-btn"
+          title="Open Command Palette (Ctrl+K) to jump to any screen or F-number"
+          onClick={() => handleAction({ do: 'command-palette' })}
+        >
+          <NavGlyph n="search" s={12} />
+          <span>Search menus &amp; F# (Ctrl+K)</span>
+        </button>
+      </div>
+
+      <div className="oe-tbar" role="toolbar" aria-label="Labelled desktop toolbar" data-testid="oe-toolbar" data-feature="NAV18">
+        {toolbarGroups.map((grp) => (
+          <div key={grp.id} className="oe-tbar-grp" data-testid={`oe-tb-group-${grp.id}`}>
+            <span className="oe-tbar-glbl">{grp.label}</span>
+            <div className="oe-tbar-gbtns">
+              {grp.buttons.map((btn) => {
+                const isRecent = btn.id === 'tb:recent-exports';
+                return (
+                  <button
+                    key={btn.id}
+                    ref={isRecent ? exportsBtnRef : undefined}
+                    type="button"
+                    className={
+                      'oe-tb-btn' +
+                      (btn.tone === 'pri' ? ' pri' : btn.tone === 'hi' ? ' hi' : '') +
+                      (btn.active || (isRecent && exportsOpen) ? ' on' : '')
+                    }
+                    disabled={btn.disabled}
+                    aria-pressed={btn.id === 'tb:critical' ? (btn.active ? 'true' : 'false') : undefined}
+                    aria-expanded={isRecent ? (exportsOpen ? 'true' : 'false') : undefined}
+                    title={btn.title}
+                    data-testid={`oe-tb-${btn.id.replace(/[^a-zA-Z0-9_-]/g, '-')}`}
+                    data-fid={btn.fid || undefined}
+                    onClick={(e: React.MouseEvent<HTMLElement>) => handleAction(btn.act, e.currentTarget)}
+                  >
+                    <NavGlyph n={btn.icon} s={14} />
+                    <span>{btn.label}</span>
+                    {isRecent && typeof btn.badgeCount === 'number' ? (
+                      <span className="oe-tb-badge" data-testid="oe-recent-exports-count">{btn.badgeCount}</span>
+                    ) : null}
+                  </button>
+                );
+              })}
+            </div>
+          </div>
+        ))}
+      </div>
+
+      <OptionEMobileDrawer menus={menus} quickButtons={mobileQuickButtons} onAction={handleAction} />
+
+      {activeGroup ? (
+        <OptionEDropdown
+          group={activeGroup}
+          anchorEl={menuBtnRefs.current[activeGroup.id] || null}
+          onPick={(it) => handleAction(it.act)}
+          onClose={() => setOpenMenu(null)}
+          onStepMenu={stepMenu}
+        />
+      ) : null}
+
+      <OptionERecentExportsPop
+        open={exportsOpen}
+        anchorEl={exportsAnchor || exportsBtnRef.current}
+        entries={exportEntries}
+        onOpenReports={() => handleAction({ do: 'tab', tab: 'reports' })}
+        onOpenExportCenter={() => handleAction({ do: 'open', id: 'F159' })}
+        onOpenLookAhead={() => handleAction({ do: 'open', id: 'F218', props: { mode: 'lookahead', horizon: '3w' } })}
+        onClose={() => setExportsOpen(false)}
+      />
+
+      <OptionECustomizeModal
+        open={customizeOpen}
+        prefs={customPrefs}
+        defaultButtons={defaultBtns}
+        features={featureList}
+        onChange={handleSavePrefs}
+        onClose={() => setCustomizeOpen(false)}
+      />
+    </div>
+  );
+}
