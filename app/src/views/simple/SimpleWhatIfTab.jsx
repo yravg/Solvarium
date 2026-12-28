@@ -17,6 +17,9 @@ import {
   buildTiaSummaryHtml,
 } from '../../workspace/logic/simpleWhatIf.js';
 import { L } from './simpleLabels.js';
+import ScenarioWorkbench from './ScenarioWorkbench.tsx';
+import ScenarioMatrix from './ScenarioMatrix.tsx';
+import { createScenarioEntry, hydrateScenarios } from './scenarioStore.ts';
 import './simple-workbench.css';
 import './simple-workflows.css';
 
@@ -83,8 +86,21 @@ export default function SimpleWhatIfTab({
     return t ? t.id : '';
   }, [project, baseCpm, initialTargetId]);
 
-  const [mode, setMode] = useState(initialMode === 'tia' ? 'tia' : 'recovery');
-  useEffect(() => { setMode(initialMode === 'tia' ? 'tia' : 'recovery'); }, [initialMode]);
+  const [mode, setMode] = useState(
+    initialMode === 'tia' || initialMode === 'scenarios' || initialMode === 'matrix' ? initialMode : 'recovery',
+  );
+  useEffect(() => {
+    setMode(initialMode === 'tia' || initialMode === 'scenarios' || initialMode === 'matrix' ? initialMode : 'recovery');
+  }, [initialMode]);
+  const [compareIds, setCompareIds] = useState([]);
+  const scenRev = Number((app && app.state && app.state.scenRev) || 0);
+  const savedScenarios = useMemo(() => {
+    void scenRev;
+    return hydrateScenarios(app);
+  }, [app, scenRev]);
+  const toggleCompareId = useCallback((id) => {
+    setCompareIds((prev) => (prev.includes(id) ? prev.filter((x) => x !== id) : prev.length < 4 ? [...prev, id] : prev));
+  }, []);
   const [targetId, setTargetId] = useState(defaultTarget);
   const [levers, setLevers] = useState({ crash: false, fastTrack: false, calendarShift: false, levelCrew: false });
   const [crashDays, setCrashDays] = useState(4);
@@ -189,6 +205,37 @@ export default function SimpleWhatIfTab({
     notify(tr('ws.f219.toast_discarded'));
   };
 
+  const handleSaveRecoveryScenario = () => {
+    if (!recovery || !recovery.ok || !app) return;
+    const entry = createScenarioEntry(app, {
+      name: `Recovery ${recovery.targetId} (${recovery.daysSaved >= 0 ? '-' + recovery.daysSaved : '+' + Math.abs(recovery.daysSaved)}d)`,
+      project: recovery.nextProject,
+      note: `${recovery.finishBeforeISO} → ${recovery.finishAfterISO}`,
+      source: 'simple_recovery',
+      wasLeveled: !!levers.levelCrew,
+      startISO,
+    });
+    if (entry) {
+      setTick((x) => x + 1);
+      notify(tr('ws.f219.scn_saved_toast', { name: entry.name }));
+    }
+  };
+
+  const handleSaveTiaScenario = () => {
+    if (!tia || !tia.ok || !app) return;
+    const entry = createScenarioEntry(app, {
+      name: `TIA ${tia.fragId} (${tia.deltaDays >= 0 ? '+' : ''}${tia.deltaDays}d)`,
+      project: tia.nextProject,
+      note: tia.eventName,
+      source: 'simple_tia',
+      startISO,
+    });
+    if (entry) {
+      setTick((x) => x + 1);
+      notify(tr('ws.f219.scn_saved_toast', { name: entry.name }));
+    }
+  };
+
   const handleKeepTia = () => {
     if (!tia || !tia.ok) return;
     commitClonedProject(tia.nextProject, tia.nextCpm, `TIA Event ${tia.fragId}`);
@@ -268,6 +315,26 @@ export default function SimpleWhatIfTab({
               onClick={() => setMode('tia')}
             >
               {tr('ws.f219.tab_tia')}
+            </button>
+            <button
+              type="button"
+              role="tab"
+              aria-selected={mode === 'scenarios'}
+              className={mode === 'scenarios' ? 'on' : ''}
+              data-testid="smw-tab-scenarios"
+              onClick={() => setMode('scenarios')}
+            >
+              {tr('ws.f219.tab_scenarios', { n: savedScenarios.length })}
+            </button>
+            <button
+              type="button"
+              role="tab"
+              aria-selected={mode === 'matrix'}
+              className={mode === 'matrix' ? 'on' : ''}
+              data-testid="smw-tab-matrix"
+              onClick={() => setMode('matrix')}
+            >
+              {tr('ws.f219.tab_matrix')}
             </button>
           </div>
           {localToast ? <span className="smw-pill ok" data-testid="smw-whatif-toast">{localToast}</span> : null}
@@ -462,6 +529,15 @@ export default function SimpleWhatIfTab({
                   </button>
                   <button
                     type="button"
+                    className="smw-btn"
+                    data-testid="smw-recovery-save-scenario"
+                    disabled={!anyLever || !recovery || !recovery.ok}
+                    onClick={handleSaveRecoveryScenario}
+                  >
+                    {tr('ws.f219.save_scenario')}
+                  </button>
+                  <button
+                    type="button"
                     className="smw-btn pri"
                     data-testid="smw-recovery-apply"
                     disabled={!anyLever || !recovery || !recovery.ok}
@@ -473,6 +549,32 @@ export default function SimpleWhatIfTab({
               </div>
             </div>
           </>
+        ) : mode === 'scenarios' ? (
+          <ScenarioWorkbench
+            app={app}
+            project={project}
+            startISO={startISO}
+            selectedForCompare={compareIds}
+            onToggleCompare={toggleCompareId}
+            onOpenMatrix={(ids) => {
+              setCompareIds(ids);
+              setMode('matrix');
+            }}
+            onCommit={onCommit}
+            onToast={notify}
+            onChanged={() => setTick((x) => x + 1)}
+          />
+        ) : mode === 'matrix' ? (
+          <ScenarioMatrix
+            app={app}
+            project={project}
+            startISO={startISO}
+            selectedIds={compareIds}
+            onChangeSelectedIds={setCompareIds}
+            onCommit={onCommit}
+            onToast={notify}
+            onChanged={() => setTick((x) => x + 1)}
+          />
         ) : (
           <>
             <div className="smw-wf-card" data-feature="SMW54" data-testid="smw-tia-builder">
@@ -625,6 +727,15 @@ export default function SimpleWhatIfTab({
                     }}
                   >
                     {tr('ws.f219.discard')}
+                  </button>
+                  <button
+                    type="button"
+                    className="smw-btn sm"
+                    data-testid="smw-tia-save-scenario"
+                    disabled={!tia || !tia.ok}
+                    onClick={handleSaveTiaScenario}
+                  >
+                    {tr('ws.f219.save_scenario')}
                   </button>
                   <button
                     type="button"

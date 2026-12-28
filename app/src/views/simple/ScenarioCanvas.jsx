@@ -2,23 +2,16 @@ import CanvasTask from './CanvasTask.jsx';
 import { taskRecord, restoreTasks, taskText as C } from './canvasTask.js';
 import React, { useRef, useState, useLayoutEffect } from 'react';
 import { text as T } from './plannerDesk.js';
+import { loadCanvasBoard, saveCanvasBoard } from './scenarioStore.ts';
 
 const width=252, height=246, gap=36;
 const limit=z=>Math.min(2.5,Math.max(.12,z));
 const initial={positions:{},extra:[],view:null};
-function load(key) {
-  try {
-    const b=JSON.parse(sessionStorage.getItem(key));
-    if(b?.positions && Array.isArray(b.extra) && b.extra.every(e=>typeof e?.id==='string' && typeof e.body==='string')) return b;
-  } catch { return initial; }
-  return initial;
-}
 const probability=r=>r.probability==null?(r.done===r.total?T.closed:T.missing):(r.probability*100).toFixed(1)+'%';
 function position(i,n) {return {x:i*(width+gap),y:i===0 && n>1?44:0};}
-export default function ScenarioCanvas({print,startDate,scope,result,fork,saved,toggle,ask,prompt}) {
+export default function ScenarioCanvas({app,print,startDate,scope,result,fork,saved,toggle,ask,prompt}) {
   const [narrow,compact]=useState(()=>window.matchMedia('(max-width:720px)').matches);
-  const key='solv.plannerCanvas.v1:'+scope;
-  const [board,set]=useState(()=>load(key)),[failed,fail]=useState(false);
+  const [board,set]=useState(()=>loadCanvasBoard(app,scope)),[failed,fail]=useState(false);
   const viewport=useRef(null),drag=useRef(null), arrange=useRef(false);
   const {cards}=result;
   const roots=cards.map((r,i)=>({id:'live'+i,r,...(narrow?{x:0,y:i*(height+gap)}:position(i,cards.length))}));
@@ -66,8 +59,8 @@ export default function ScenarioCanvas({print,startDate,scope,result,fork,saved,
     resizer.observe(el);return ()=>resizer.disconnect();
   },[board.positions,board.extra,cards,narrow]);
   useLayoutEffect(()=>{
-    if(!drag.current)try { sessionStorage.setItem(key,JSON.stringify(board)); } catch {fail(true);}
-  },[board,key]);
+    if(!drag.current){const ok=saveCanvasBoard(app,scope,board);if(!ok)fail(true);else fail(false);}
+  },[app,board,scope]);
   function zoom(factor,x=viewport.current.clientWidth/2,y=viewport.current.clientHeight/2) {
     const z=limit(view.z*factor);
     update({view:{z,x:x-(x-view.x)*z/view.z,y:y-(y-view.y)*z/view.z}});
