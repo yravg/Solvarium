@@ -5,8 +5,8 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import { Page, Card, Row, Pill, Btn, Toggle, Seg, Select, Table, Banner, Empty, fmtTime, lsStore } from '../skilllab/kit.jsx';
 import { useT, chatModels, useLab, openPage } from '../skilllab/state.js';
-import { evalSetRows, rulesKpis, parseAutoresearch, trendPoints, estimateRun, benchRunRecord, appendRun, modelRows, readRuns, writeRuns, missRows, editLines, familyRows } from '../../analysis/quality/pages.js';
-import { openOrgRuns, mergeRuns } from '../../analysis/quality/benchRunsSync.js';
+import { evalSetRows, rulesKpis, parseAutoresearch, trendPoints, estimateRun, benchRunRecord, appendRun, modelRows, readRuns, writeRuns, missRows, editLines, familyRows } from '../../analysis/quality/pages.ts';
+import { openOrgRuns, mergeRuns } from '../../analysis/quality/benchRunsSync.ts';
 import { allSkills, addCase } from '../../agent/skillLab.js';
 import { runBenchmark, caseOf, SIZES } from './benchRun.js';
 import ratchet from '../../agent/versions/ratchet.json';

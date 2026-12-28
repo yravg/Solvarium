@@ -954,7 +954,7 @@ if (sec('G34 ALICE schedule quality', 'metrics')) {
     const xml = Object.keys(files).filter(n => /^xl\/worksheets\/sheet\d+\.xml$/.test(n)).map(n => strFromU8(files[n])).join('\n');
     ok((wb.match(/<sheet /g) || []).length === 14 && xml.includes('>Z<'), 'workbook has 14 sheets and the flagged id Z');
     const { tr, setLocale, loadTable } = await import('../src/i18n/index.js');
-    await import('../src/views/analysis/quality/aliceStrings.js');
+    await import('../src/views/analysis/quality/aliceStrings.ts');
     ok(tr('quality.alice_band_reliable') === 'Reliable' && tr('quality.alice_m06_tip').includes('ASSUMED:') && tr('quality.alice_m09_tip').includes('ASSUMED:') && tr('quality.alice_m11_tip').includes('ASSUMED:') && tr('quality.alice_m13_tip').includes('ASSUMED:'), 'English band and ASSUMED tooltips');
     await loadTable('id'); setLocale('id');
     const idOk = tr('quality.alice_band_reliable') === 'Andal' && tr('quality.alice_band_limited') === 'Terbatas' && tr('quality.alice_band_unreliable') === 'Tidak andal' && tr('quality.alice_m01_fix') !== 'quality.alice_m01_fix';

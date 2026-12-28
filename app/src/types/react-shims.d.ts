@@ -1,6 +1,10 @@
 declare module 'react' {
   export type SetStateAction<S> = S | ((prevState: S) => S);
   export type Dispatch<A> = (value: A) => void;
+  export interface MouseEvent<T = HTMLElement> {
+    clientX?: number;
+    clientY?: number;
+  }
   export interface DragEvent<T = Element> extends MouseEvent<T> {
     dataTransfer: DataTransfer;
   }

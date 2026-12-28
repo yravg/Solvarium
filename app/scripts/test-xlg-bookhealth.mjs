@@ -1,10 +1,10 @@
 // XLG-58..59 the DSV book template reader and workbook health check (src/analysis/xlg/bookHealth.js, board 35) on the synthetic book model of
 // scripts/xlg-dsv-synth.mjs: tables found by their anchors, the 12 findings with their counts and severities, Fix selected, Ignore with a
 // reason, and the Solvarium Report sheet.
-import { readTemplate, bookHealth, fixOps, decide, reportSheet } from '../src/analysis/xlg/bookHealth.js';
-import { stepTable, dashKpis, dprBlock, dashboardCells, staleCheck } from '../src/analysis/xlg/dsvDash.js';
-import { register } from '../src/analysis/xlg/dsvRegisters.js';
-import { deriveLog } from '../src/analysis/xlg/dsvLog.js';
+import { readTemplate, bookHealth, fixOps, decide, reportSheet } from '../src/analysis/xlg/bookHealth.ts';
+import { stepTable, dashKpis, dprBlock, dashboardCells, staleCheck } from '../src/analysis/xlg/dsvDash.ts';
+import { register } from '../src/analysis/xlg/dsvRegisters.ts';
+import { deriveLog } from '../src/analysis/xlg/dsvLog.ts';
 import { tmin } from '../src/analysis/xlg/dsvTime.js';
 import { dsvBook, dsvSteps, dsvSpools, dsvLog, dsvDashSheet, SEALINES, CUTOFFS, PUNCH, DATA_DATE, SPOOL_MENTIONS } from './xlg-dsv-synth.mjs';
 

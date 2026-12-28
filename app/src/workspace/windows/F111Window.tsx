@@ -3,7 +3,7 @@
 import React, { useMemo } from 'react';
 import type { KeyboardEvent as ReactKeyboardEvent, ReactElement } from 'react';
 import { outOfSequence, oosSummary } from '../../analysis/forensics/oos.js';
-import { useAppRev, Btn as RawBtn, Sec as RawSec, Kpi as RawKpi, showInGantt } from './c04kit.jsx';
+import { useAppRev, Btn as RawBtn, Sec as RawSec, Kpi as RawKpi, showInGantt } from './c04kit.tsx';
 
 const Btn = RawBtn as unknown as (props: Record<string, unknown>) => ReactElement | null;
 const Sec = RawSec as unknown as (props: Record<string, unknown>) => ReactElement | null;

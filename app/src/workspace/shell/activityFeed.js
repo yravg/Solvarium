@@ -16,7 +16,7 @@ export function runningOf(app) {
 
 // Cancel (or, for the optimizer, pause) a running job: the activity centre and the Session rail (views/SessionRail.jsx) share it
 export function cancelJob(app, v, j) {
-  if (j.id === 'mc') import('../../views/analysis/risk/common.jsx').then(m => m.cancelRun(app.analysisCtx(v)));
+  if (j.id === 'mc') import('../../views/analysis/risk/common.tsx').then(m => m.cancelRun(app.analysisCtx(v)));
   else if (j.id === 'drag') app.spiderRscDragCancel();
   else if (j.id === 'opt') app.runOptimize();
   else jobs.cancel(j.id); // a levelling search or any other registered job

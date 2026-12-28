@@ -21,8 +21,8 @@ export function defaultWorkers() {
 // runs. A run is "slow" past SLOW_RUN_SECONDS; the estimate is 0.45 µs per activity per iteration per core (typed CPM
 // kernel + hour pass: 5,000 activities cost 2.1 ms per iteration on one core), divided by the workers; with no worker
 // the page itself is one core.
-import { LOW_ITERATIONS, SLOW_RUN_SECONDS } from './mcLimits.js';
-export { DEFAULT_ITERATIONS, MIN_ITERATIONS, MAX_ITERATIONS, LOW_ITERATIONS, SLOW_RUN_SECONDS, clampIterations } from './mcLimits.js'; // the light constants, also read by workspace/logic/mcInputs.js
+import { LOW_ITERATIONS, SLOW_RUN_SECONDS } from './mcLimits.ts';
+export { DEFAULT_ITERATIONS, MIN_ITERATIONS, MAX_ITERATIONS, LOW_ITERATIONS, SLOW_RUN_SECONDS, clampIterations } from './mcLimits.ts'; // the light constants, also read by workspace/logic/mcInputs.js
 export const RUN_US_PER_ACT_ITER = 0.45;
 export const workersAvailable = () => (typeof Worker === 'undefined' ? 1 : defaultWorkers());
 export const estimateSeconds = (acts, iterations, workers = workersAvailable()) => (acts * iterations * RUN_US_PER_ACT_ITER * 1e-6) / Math.max(1, workers);
@@ -35,7 +35,7 @@ export function iterationAdvice(acts, iterations, workers = workersAvailable()) 
 
 // The browser worker. The pattern `new Worker(new URL(...), { type: 'module' })` is what Vite bundles.
 function browserWorker() {
-  try { return typeof Worker === 'undefined' ? null : new Worker(new URL('./mc.worker.js', import.meta.url), { type: 'module' }); } catch { return null; }
+  try { return typeof Worker === 'undefined' ? null : new Worker(new URL('./mc.worker.ts', import.meta.url), { type: 'module' }); } catch { return null; }
 }
 
 const noFn = (opts) => { const o = { ...(opts || {}) }; delete o.onProgress; return o; };

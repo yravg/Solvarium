@@ -122,13 +122,13 @@ console.log('show in Gantt');
   ok(/from: ANALYSIS_TABS\.includes\(s\.tab\)/.test(app) && /gantt-back-chip/.test(gt) && /from\.sub === 'quality' \? 'DCMA'/.test(app), "Gantt drill-down from an analysis screen shows a 'Back to DCMA' return chip");
   ok(/ctx\.setAn\('quality', \{ openRow:/.test(readFileSync(join(here, '../src/views/analysis/quality/Quality.jsx'), 'utf8')), 'the expanded DCMA row survives the trip to the Gantt');
   const src = f => readFileSync(join(here, '../src/views/analysis/' + f), 'utf8');
-  for (const f of ['forensics/Compare.jsx', 'forensics/Windows.jsx', 'forensics/Monthly.jsx', 'quality/Quality.jsx', 'quality/Ribbon.tsx', 'risk/Results.jsx'])
+  for (const f of ['forensics/Compare.tsx', 'forensics/Windows.tsx', 'forensics/Monthly.tsx', 'quality/Quality.jsx', 'quality/Ribbon.tsx', 'risk/Results.tsx'])
     ok(/showInGantt/.test(src(f)) && !/onAgMatchFocus/.test(src(f)), f + ' drills into the filtered Gantt');
   console.log('revision store');
   ok(/useRevisions\(ctx\)/.test(src('quality/Ribbon.tsx')) && /revs: revCols/.test(src('quality/Ribbon.tsx')), 'Ribbon revision axis reads the saved versions');
   ok(/store\.api\.saveVersion\(c\.id, \{ project,/.test(src('quality/Cleanse.tsx')) && /forgetRevisions/.test(src('quality/Cleanse.tsx')), 'Cleanse Write draft saves a new version');
-  ok(/revisionCards\(row, openCid/.test(src('parity/Parity.jsx')) && /patchCutoff\(openCid, \{ parity/.test(src('parity/Parity.jsx')), 'Parity cards list the saved versions and record the open one');
-  ok(/useRevisions\(ctx\)/.test(src('forensics/Compare.jsx')), 'Forensics compare picks from the saved versions');
+  ok(/revisionCards\(row, openCid/.test(src('parity/Parity.tsx')) && /patchCutoff\(openCid, \{ parity/.test(src('parity/Parity.tsx')), 'Parity cards list the saved versions and record the open one');
+  ok(/useRevisions\(ctx\)/.test(src('forensics/Compare.tsx')), 'Forensics compare picks from the saved versions');
 }
 
 console.log(fails ? `\n${fails} FAILED` : '\nall passed');

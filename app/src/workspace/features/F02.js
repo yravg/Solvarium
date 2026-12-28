@@ -6,5 +6,5 @@ export default defineFeature({
   keywords: ['view menu', 'status bar', 'window title', 'shell', 'chrome', 'f6', 'navigation'],
   stories: ['SP-04-01', 'SP-04-02', 'SP-04-04', 'SP-04-06', 'SP-04-12', 'SP-17-08'],
   size: { w: 620, h: 600 }, icon: 'shell',
-  load: () => import('../windows/F02Window.jsx'),
+  load: () => import('../windows/F02Window.tsx'),
 });

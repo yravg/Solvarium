@@ -5,11 +5,11 @@
 // and seeded fuzz (seed 2026). Synthetic data only.
 import * as T from '../src/analysis/xlg/dsvTime.js';
 import * as G from '../src/analysis/xlg/dsvGantt.js';
-import * as V from '../src/analysis/xlg/dsvRevisions.js';
-import * as L from '../src/analysis/xlg/dsvLog.js';
-import * as RG from '../src/analysis/xlg/dsvRegisters.js';
-import * as DB from '../src/analysis/xlg/dsvDash.js';
-import * as BH from '../src/analysis/xlg/bookHealth.js';
+import * as V from '../src/analysis/xlg/dsvRevisions.ts';
+import * as L from '../src/analysis/xlg/dsvLog.ts';
+import * as RG from '../src/analysis/xlg/dsvRegisters.ts';
+import * as DB from '../src/analysis/xlg/dsvDash.ts';
+import * as BH from '../src/analysis/xlg/bookHealth.ts';
 import { tmin } from '../src/analysis/xlg/dsvTime.js';
 import { dsvChain, chainSheet, dsvGanttSheets, CUTOFFS, SCROLL, CAMPAIGN_START, dsvLog, CATEGORIES, dsvSteps, dsvSpools, SPOOL_MENTIONS, PUNCH, CERTIFICATES, FRAGNET, dsvDeliverables,
   SEALINES, DATA_DATE, PREV_DATE, SNAPSHOT_PCT, dsvDashSheet, dsvBook } from './xlg-dsv-synth.mjs';

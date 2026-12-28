@@ -6,5 +6,5 @@ export default defineFeature({
   id: 'F89', name: 'Workspace home', category: 'workspace',
   keywords: ['workspace', 'home', 'tenant', 'sections', 'hide', 'tabs', 'subdomain', 'address', 'dcma', 'health checks', 'alerts', 'optimize', 'bookmarks', 'fragnets', 'templates', 'wiki', 'tasks'],
   stories: ['WS-002', 'UI-004', 'WS-001'], size: { w: 860, h: 640 },
-  load: () => import('../windows/F89Window.jsx'),
+  load: () => import('../windows/F89Window.tsx'),
 });

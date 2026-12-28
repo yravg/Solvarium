@@ -3,10 +3,10 @@
 // notes (Link after = an FS link, Keep with note = hidden and saved on the project), and save the workbook back: the Gantt sheet rewritten inside the original package, Name Manager entries following their
 // bars and the milestone sheets computed by Solvarium (xlsxGantt.js followBars), with the write-back report.
 // XLG-232: props.cmd 'push' | 'ripple' (the add-in ribbon); ripple opens with the ripple preview of the picked bar on (logic/xlgBook.js rippleOf).
-// The sequence check reads the rules saved by F145; Resolve and Preview write-back open F145 / F146; the save is the one in xlgbookkit.jsx.
+// The sequence check reads the rules saved by F145; Resolve and Preview write-back open F145 / F146; the save is the one in xlgbookkit.tsx.
 import React from 'react';
 import { Btn } from './c08kit.jsx';
-import { useLinked, saveLinked, signed, RippleMode } from './xlgbookkit.jsx';
+import { useLinked, saveLinked, signed, RippleMode } from './xlgbookkit.tsx';
 import { vesselRows, pushBar, linkAfter, sequenceOf, breakKey as keyOf } from '../logic/xlgSync.js';
 import { rippleOf } from '../logic/xlgBook.js';
 import { addStrings } from '../../i18n/index.js';

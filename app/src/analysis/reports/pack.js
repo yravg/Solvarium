@@ -20,7 +20,7 @@ import { runScheme, DEFAULT_SCHEME, bandText, evaluate, libraryByCode, CATEGORIE
 import { histogram, ssiTornado, costTornado, probBy } from '../risk/sensitivity.js';
 import { costHistogram } from '../risk/jcl.ts';
 import { score as riskScore, probBand, impactBand, PROB_BANDS, IMPACT_BANDS } from '../risk/register.js';
-import { distributionSvg, costDistributionSvg, tornadoSvg } from './charts.js';
+import { distributionSvg, costDistributionSvg, tornadoSvg } from './charts.ts';
 import { ldShareOf, fmtLd, LD_BASIS } from './ldShare.ts';
 import { optionsOf, progressMode } from '../forensics/rev.js';
 import { withCover } from './cover.js';

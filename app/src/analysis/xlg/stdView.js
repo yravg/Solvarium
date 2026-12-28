@@ -1,9 +1,9 @@
 // What the Report standards window (F134, XLG-140..158) shows: the standard applied to the synthetic sample DPRs of boards 56-60
 // (stdDemo.js), one call per tab (reports and the MOM HSE / carry-over blocks: stdReports.js). Pure; every number comes from the cores, nothing is typed here.
 import * as C from './stdCore.js';
-import * as D from './stdDsv.js';
-import * as H from './stdHlv.js';
-import * as P from './stdPlv.js';
+import * as D from './stdDsv.ts';
+import * as H from './stdHlv.ts';
+import * as P from './stdPlv.ts';
 import * as M from './stdMomPob.js';
 import * as X from './stdDemo.js';
 import * as R from './stdReports.js';

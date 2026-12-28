@@ -838,7 +838,7 @@ const p = E.buildConstruction();
     const rs = AT.answerAnalysis('Crash to least cost', { ...env, crash: slopes });
     check('analysis: crash slopes come from Project setup (slope 3, cap 20% of remaining)', slopes.length > 0 && slopes.every(c => c.slope === 3 && c.maxCutWd === Math.floor(p.activities.find(a => a.id === c.id).dur * 0.2 + 1e-9)) && rs.proposal && rs.proposal.cuts.length > 0);
     const fs = await import('fs');
-    check('analysis: App and Reports agents read crash slopes from setup', /crash: ctx\.isDemo \? \[\] : crashSlopes\(ctx\)/.test(appSource()) && /crash: R\.real \? crashSlopes\(ctx\)/.test(fs.readFileSync(new URL('../src/views/analysis/reports/Reports.jsx', import.meta.url), 'utf8')));
+    check('analysis: App and Reports agents read crash slopes from setup', /crash: ctx\.isDemo \? \[\] : crashSlopes\(ctx\)/.test(appSource()) && /crash: R\.real \? crashSlopes\(ctx\)/.test(fs.readFileSync(new URL('../src/views/analysis/reports/Reports.tsx', import.meta.url), 'utf8')));
   }
   {
     // F39 gap: risk drivers, delay analysis, report pack and cost curve answer from the analysis modules and link their screen
@@ -887,7 +887,7 @@ const p = E.buildConstruction();
   check('states: proposal expires on another revision', /Made on rev 01; rev 02 is open/.test(AT.proposalExpired(r.proposal, { ...env, meta: { ...meta, rev: 'rev 02' } })));
   const moved = { ...p, activities: p.activities.map((a, k) => (k === p.activities.length - 1 ? { ...a, dur: a.dur + 5 } : a)) };
   check('states: proposal expires when the finish moved', /schedule changed/.test(AT.proposalExpired(r.proposal, { ...env, project: moved }) || ''));
-  const rj = (await import('fs')).readFileSync(new URL('../src/views/analysis/reports/Reports.jsx', import.meta.url), 'utf8');
+  const rj = (await import('fs')).readFileSync(new URL('../src/views/analysis/reports/Reports.tsx', import.meta.url), 'utf8');
   check('states: Reports agent refuses an expired proposal and shows the warning', /const gone = proposalExpired\(p, env\)/.test(rj) && /c\.a\.warn \?/.test(rj));
   const app = appSource();
   check('analysis: main Agent tab routes analysis questions to answerAnalysis', /await this\.agentAnalysis\(msg, q\)/.test(app) && /answerAnalysis\(msg, env\)/.test(app));

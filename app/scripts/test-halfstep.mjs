@@ -68,7 +68,7 @@ console.log('store create / list / get / delete and reload');
 { // T-33-11: the page's red line reads the validator's dates; Run is gated by it
   const r = HS.validatePair(onlyProgress, U1).errors[0], s = HS.validatePair(U1, U1).errors[0];
   ok(r.cur === '25 Jul 2024' && r.base === '9 Aug 2024' && s.code === 'same-date' && s.date, 'validator errors carry the dates for the localized red line');
-  const src = (await import('fs')).readFileSync(new URL('../src/views/analysis/forensics/HalfStep.jsx', import.meta.url), 'utf8');
+  const src = (await import('fs')).readFileSync(new URL('../src/views/analysis/forensics/HalfStep.tsx', import.meta.url), 'utf8');
   ok(/disabled=\{!check \|\| !check\.ok\}/.test(src) && /validatePair\(revs\[dr\[0\]\], revs\[dr\[1\]\]\)/.test(src) && /baselineCid: shown\.w\.A\.cid/.test(src), 'Half-step page: Baseline/Current pickers, Run gated by validatePair, saved analysis names both versions');
 }
 done('test:halfstep');

@@ -55,13 +55,13 @@ ok(JSON.stringify(TIA.tiaRows(again)) === JSON.stringify(table), 'the same analy
   ok(o.rows.filter(r => r.fragnet).map(r => r.id).join() === 'F-01,F-02,F-03' && o.rows.every(r => r.fragnet ? r.before === null : r.before && r.after.f !== r.before.f), 'overlay: the 3 fragnet bars plus only the activities whose finish moved');
   ok(o.rows.some(r => r.id === 'A1300' && r.days === im.impacted.cpm.F.A1300 - im.base.cpm.F.A1300) && o.t0 <= o.t1, 'overlay: completion bar moved by the impacted days');
   ok(TIA.overlayRows(im, 2).rows.length === 2 && TIA.overlayRows(im, 2).more === o.rows.length + o.more - 2, 'overlay caps the rows and counts the rest');
-  const src = (await import('node:fs')).readFileSync(new URL('../src/views/analysis/forensics/Tia.jsx', import.meta.url), 'utf8');
+  const src = (await import('node:fs')).readFileSync(new URL('../src/views/analysis/forensics/Tia.tsx', import.meta.url), 'utf8');
   ok(/data-testid="fx-tia-overlay"/.test(src) && /<ImpactOverlay p=\{proposal\}/.test(src), 'TIA editor shows the split Gantt overlay under the impact table');
 }
 { // T-34-02: # activity picker resolves typed IDs against the fragnet and the update
   const ends = ['F-01', 'A1010', 'a2'];
   ok(TIA.resolveId('#a1010', ends) === 'A1010' && TIA.resolveId(' ##F-01 ', ends) === 'F-01' && TIA.resolveId('a2', ends) === 'a2' && TIA.resolveId('#zz9', ends) === 'zz9', '# picker: case-insensitive ID match, # stripped, unknown text kept for the validator');
-  const src = (await import('node:fs')).readFileSync(new URL('../src/views/analysis/forensics/Tia.jsx', import.meta.url), 'utf8');
+  const src = (await import('node:fs')).readFileSync(new URL('../src/views/analysis/forensics/Tia.tsx', import.meta.url), 'utf8');
   ok(/list="tia-acts"/.test(src) && /<datalist id="tia-acts">/.test(src) && /resolveId\(e\.target\.value, endpoints\)/.test(src), 'fragnet links and tie-ins use the # activity picker over the fragnet and the update');
 }
 { // completion is the latest finish of the impacted schedule, also when the fragnet only moves another open end

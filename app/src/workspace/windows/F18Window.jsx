@@ -11,16 +11,16 @@ import { startLevel } from '../logic/levelRun.js';
 import { startPortfolioLevel } from '../logic/portfolioRun.js';
 import { inPortfolio, memberLoader } from '../logic/portfolioPage.js';
 import { canPrevious } from '../logic/prevVersion.js';
-import F18Prev, { usePrevInfo } from './F18Prev.jsx';
+import F18Prev, { usePrevInfo } from './F18Prev.tsx';
 import F18Teams from './F18Teams.tsx';
-import F18Portfolio from './F18Portfolio.jsx';
+import F18Portfolio from './F18Portfolio.tsx';
 import { VAR_LOAD_MODES } from '../logic/varLoad.js';
 import { LEVEL_FIELDS } from '../../analysis/parity/spiderLevel.js';
 import { spiderVariableLoad } from '../../io/spider.js';
 import { setOptions as setInterruptOptions, optionsOf as interruptOptions } from '../logic/interruptions.js';
-import F18Limits from './F18Limits.jsx';
-import LevellingSummaryCard from './LevellingSummaryCard.jsx';
-import { useAppRev, Chip, Btn, Sec, Check, Radio, Tabs, Bar, runKey } from './c04kit.jsx';
+import F18Limits from './F18Limits.tsx';
+import LevellingSummaryCard from './LevellingSummaryCard.tsx';
+import { useAppRev, Chip, Btn, Sec, Check, Radio, Tabs, Bar, runKey } from './c04kit.tsx';
 
 // the engine run id as the board words it ('airl' -> AIRL serial pass); null = the method is not in SchedMate
 const runName = (t, run) => (run ? t('ws.rcs.run_' + run.replace(/-/g, '_')) : t('ws.c4.not_in_engine'));

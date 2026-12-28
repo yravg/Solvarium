@@ -7,7 +7,7 @@
 import { solveCPM, makeCalendarWithExceptions, createOptimizer, isFastProject, airl } from './engine.js';
 import { hasResourceDemand, shortCircuitZeroDemand } from './resourceDemand.ts';
 import { solveRcpspRlJs } from './rcpspRl.js';
-import { spiderFloatSet, spiderSummary, spiderExportFields, wbsSummaries } from '../analysis/parity/spiderFloats.js';
+import { spiderFloatSet, spiderSummary, spiderExportFields, wbsSummaries } from '../analysis/parity/spiderFloats.ts';
 import { mainWbsCode } from '../workspace/logic/wbsCodes.js';
 
 let pkg = {}; // Vite turns this into a lazy importer, or {} when the package was never built; plain Node has no import.meta.glob

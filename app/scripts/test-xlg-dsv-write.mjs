@@ -5,8 +5,8 @@
 import { unzipSync, zipSync, strFromU8, strToU8 } from 'fflate';
 import { patchXlsx, bookToXlsx, logRowsOp } from '../src/io/xlsxPatch.ts';
 import { readDsvBook } from '../src/io/xlsxDsvBook.ts';
-import { readTemplate, bookHealth } from '../src/analysis/xlg/bookHealth.js';
-import { dayCheck } from '../src/analysis/xlg/dsvLog.js';
+import { readTemplate, bookHealth } from '../src/analysis/xlg/bookHealth.ts';
+import { dayCheck } from '../src/analysis/xlg/dsvLog.ts';
 import * as M from '../src/workspace/logic/dsvStore.js';
 
 let fails = 0;

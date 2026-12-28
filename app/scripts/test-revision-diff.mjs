@@ -133,7 +133,7 @@ console.log('US-FC01 print / PDF of the change register');
   ok(html.includes('Cladding &lt;b&gt;&amp;&lt;/b&gt;') && !html.includes('<b>&</b>'), 'activity names are escaped');
   ok(html.includes('@page') && html.includes('thead{display:table-header-group}') && html.includes('printed 2026-10-01') && /of \d+ matched activities changed/.test(html), 'A4 print rules with repeated table heads, a footer line and the summary statistics');
   ok(/No differences between these revisions/.test(registerHtml(diffRevisions(r1, rev('Update 2', base)))), 'identical revisions print "No differences"');
-  const src = (await import('fs')).readFileSync(new URL('../src/views/analysis/forensics/Compare.jsx', import.meta.url), 'utf8');
+  const src = (await import('fs')).readFileSync(new URL('../src/views/analysis/forensics/Compare.tsx', import.meta.url), 'utf8');
   ok(/data-testid="fx-compare-print"/.test(src) && /registerHtml\(d/.test(src) && /testid="fx-compare-chips"/.test(src) && /data-testid="fx-compare-stats"/.test(src), 'Compare view: Print / PDF button, change-type chips and the summary statistics are wired');
 }
 
@@ -174,7 +174,7 @@ console.log('5,000-activity timing');
 ok(serializeProject(base) === serializeProject(riverside()), 'the fixture revision is unchanged after every comparison');
 
 { // T-30-11: the view's Compare button goes through the store API for two saved versions
-  const src = (await import('fs')).readFileSync(new URL('../src/views/analysis/forensics/Compare.jsx', import.meta.url), 'utf8');
+  const src = (await import('fs')).readFileSync(new URL('../src/views/analysis/forensics/Compare.tsx', import.meta.url), 'utf8');
   ok(/compareVersions\(A\.cid, B\.cid, settings\)/.test(src) && /onClick=\{runCompare\}/.test(src), 'Compare Revisions view runs store.compareVersions on two saved versions (T-30-11)');
 }
 done('test:revision-diff');

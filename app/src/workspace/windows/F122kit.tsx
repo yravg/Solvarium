@@ -2,7 +2,7 @@
 // (api.ext of the book's window), the empty state with "Load sample book", a plain table and the three-layer bar.
 import React, { useState, useCallback } from 'react';
 import type { ReactElement, ReactNode } from 'react';
-import { useAppRev, Btn as RawBtn } from './c04kit.jsx';
+import { useAppRev, Btn as RawBtn } from './c04kit.tsx';
 import { fmt, fmtDay } from '../../analysis/xlg/fieldTime.js';
 
 const Btn = RawBtn as unknown as (props: Record<string, unknown>) => ReactElement | null;

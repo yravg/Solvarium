@@ -2,7 +2,7 @@
 // (ticks write the cut-off day, coat order, steps past target, roll-up per bar), SIMOPS (cuts per shift, dive hours, Main tasks inside a dive),
 // barges (sea-fastening release, 3 -> 2 scenario), vessel pool clashes and the fuel model. Edits live with the HLV book (api.ext('F122')).
 import React from 'react';
-import { Sec, Kpi, Chip, Btn, Tabs } from './c04kit.jsx';
+import { Sec, Kpi, Chip, Btn, Tabs } from './c04kit.tsx';
 import { useBook, Empty, Tbl, fmt, fmtDay, n1 } from './F122kit.tsx';
 import { hlvModel, hookupPlatform } from '../logic/fieldBooks.js';
 import { liftRow, closePile } from '../../analysis/xlg/hlvLifts.js';

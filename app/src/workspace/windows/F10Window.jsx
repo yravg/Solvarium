@@ -3,7 +3,7 @@
 import React from 'react';
 import { tr } from '../../i18n/index.js';
 import { evaluate, runCommandAsync } from '../logic/calcCommands.js';
-import F10DgResult from './F10DgResult.jsx';
+import F10DgResult from './F10DgResult.tsx';
 import { warnTarget, openMode } from '../logic/warnTarget.js';
 import { createRunLog, runDelta, resolvedItems } from '../logic/calcReport.js';
 import { normalizeCalcOptions, normalizeRcsOptions } from '../logic/calcOptions.js';
@@ -11,7 +11,7 @@ import { startLevel } from '../logic/levelRun.js';
 import { calcState } from '../logic/calcState.js';
 import { dayGridPlan } from '../logic/dayGridCalc.js';
 import { jobs } from '../shell/jobStore.ts';
-import { useAppRev, showInGantt, Chip, Btn, Sec, Check, Bar, signed, money, runKey } from './c04kit.jsx';
+import { useAppRev, showInGantt, Chip, Btn, Sec, Check, Bar, signed, money, runKey } from './c04kit.tsx';
 import AskButton from '../../community/AskButton.jsx';
 import { explainScheduleLogItem, explainOutOfSequence } from '../../analysis/explain/scheduleExplain.js';
 

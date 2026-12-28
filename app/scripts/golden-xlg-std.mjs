@@ -2,9 +2,9 @@
 // engine-rs/golden/xlg-std.json (gen-engine-golden.mjs). The synthetic boards 56-60 data of stdDemo.js, hand-made refusals and seeded
 // variants (seed 1212). Each case: { name, input, out | error }; the key is the function. Never client data.
 import * as C from '../src/analysis/xlg/stdCore.js';
-import * as D from '../src/analysis/xlg/stdDsv.js';
-import * as H from '../src/analysis/xlg/stdHlv.js';
-import * as P from '../src/analysis/xlg/stdPlv.js';
+import * as D from '../src/analysis/xlg/stdDsv.ts';
+import * as H from '../src/analysis/xlg/stdHlv.ts';
+import * as P from '../src/analysis/xlg/stdPlv.ts';
 import * as M from '../src/analysis/xlg/stdMomPob.js';
 import * as R from '../src/analysis/xlg/stdReports.js';
 import * as X from '../src/analysis/xlg/stdDemo.js';

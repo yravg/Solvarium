@@ -4,11 +4,11 @@
 // cards. Pure logic: workspace/logic/scheduleView.js. A row click selects the activity everywhere (api.select); edits go through api.commit.
 import React from 'react';
 import { tr } from '../../i18n/index.js';
-import { useAppRev, Btn, Chip, Sec, Tabs, Kpi, signed } from './c04kit.jsx';
+import { useAppRev, Btn, Chip, Sec, Tabs, Kpi, signed } from './c04kit.tsx';
 import { changeRows, critCompare, fragnetView, searchSchedule, leftView, LEFT_VIEWS, kpiCards, rowWindow, gridKey } from '../logic/scheduleView.js';
 import { editActivity } from '../logic/inspector.js';
 import { fromEvent } from '../logic/keys.js';
-import F84Review from './F84Review.jsx';
+import F84Review from './F84Review.tsx';
 import { keyActivate } from '../../util/keyActivate.js';
 
 const ROW_H = 26, VIEW_H = 360, TONE = { late: '#B4451F', early: '#2E7D4F', same: '#6B6650', none: '#6B6650' };

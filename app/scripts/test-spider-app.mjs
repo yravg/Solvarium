@@ -6,7 +6,7 @@
 // Usage: npm run test:spider-app
 import { existsSync, readFileSync } from 'node:fs';
 import * as NW from '../src/analysis/parity/network.js';
-import * as RSC from '../src/analysis/parity/spiderRsc.js';
+import * as RSC from '../src/analysis/parity/spiderRsc.ts';
 import { solveTimeCpm } from '../src/analysis/parity/timeCpm.js';
 import { computeSpiderDrag } from '../src/analysis/parity/spiderDrag.js';
 import * as SP from '../src/io/spider.js';

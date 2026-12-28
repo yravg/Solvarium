@@ -8,7 +8,7 @@
 // `run` = runSpiderLevel(project, ...): it carries the Spider source, the unit and the options the levelling used. Measured (HANDOFF.md): 200 / 500 / 1000
 // activities cost 0.7 / 4.4 / 29 s on one thread, so a screen must not run it in one go.
 import { networkFromSpider } from './network.js';
-import { readSpiderResourceModel, rscDragPrepare, rscDragOne } from './spiderRsc.js';
+import { readSpiderResourceModel, rscDragPrepare, rscDragOne } from './spiderRsc.ts';
 import { dragMap } from './rscDragCore.ts';
 import { runSpiderLevel, levelOptions, dragOptionsOf } from './spiderLevel.js';
 export { dragOptionsOf };
@@ -24,7 +24,7 @@ export function defaultDragWorkers() {
 
 // The browser worker. The pattern `new Worker(new URL(...), { type: 'module' })` is what Vite bundles.
 function browserWorker() {
-  try { return typeof Worker === 'undefined' ? null : new Worker(new URL('./spiderDrag.worker.js', import.meta.url), { type: 'module' }); } catch { return null; }
+  try { return typeof Worker === 'undefined' ? null : new Worker(new URL('./spiderDrag.worker.ts', import.meta.url), { type: 'module' }); } catch { return null; }
 }
 
 /** NFR-003: one RSC levelling (or the best of the dispatch variants) off the page. The worker solves it from the Spider source, the page builds

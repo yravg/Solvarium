@@ -22,7 +22,7 @@ import { build, act, link, sd, iso } from './spider-synth.mjs';
 import { spiderFloatFixture, SPIDER_FLOAT_KEYS, SPIDER_LEVELLED_KEYS, SPIDER_LEVELLED_GENDEP_KEYS } from './fixtures.mjs';
 
 const SPF_CACHE = {}; let spfErr = null;
-try { SPF_CACHE.m = await import('../src/analysis/parity/spiderFloats.js'); } catch (e) { spfErr = e; }
+try { SPF_CACHE.m = await import('../src/analysis/parity/spiderFloats.ts'); } catch (e) { spfErr = e; }
 function SPF() { if (!SPF_CACHE.m) throw new Error('analysis/parity/spiderFloats.js is missing: ' + (spfErr && spfErr.message)); return SPF_CACHE.m; }
 
 let fails = 0, passes = 0;

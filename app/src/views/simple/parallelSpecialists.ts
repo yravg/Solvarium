@@ -1,7 +1,7 @@
 import { ROSTER, rosterById } from '../../agent/roster.js';
 import { runSimplePlaybook, runSdpmValuePlaybook } from '../../agent/simplePlaybooks.js';
 import { runHealth } from '../../agent/dcma.js';
-import { computeSimpleKpis } from '../../analysis/reports/simpleBrief.js';
+import { computeSimpleKpis } from '../../analysis/reports/simpleBrief.ts';
 import { finishDayOf } from '../../util/finishDay.js';
 import { isoAddDays } from '../../util/dates.js';
 import { cloneSimpleProject } from './simpleProposalOps.ts';

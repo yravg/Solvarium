@@ -1,6 +1,6 @@
 import React from 'react';
-import { riskState, storedRun, isStale, pctS } from './analysis/risk/common.jsx';
-import { pathThresholds } from './analysis/risk/Results.jsx';
+import { riskState, storedRun, isStale, pctS } from './analysis/risk/common.tsx';
+import { pathThresholds } from './analysis/risk/Results.tsx';
 import { criticalityResults, ciColor, CI_GRADIENT, NEAR_CRITICAL_TOP } from '../analysis/risk/sensitivity.js';
 import { tr } from '../i18n/index.js';
 import { keyActivate } from '../util/keyActivate.js';

@@ -2,9 +2,9 @@
 // the weighted step table, snapshots and DPR No., KPI cards and spool counts, the stale-value check and its write plan, the DPR block, the
 // planned / actual / forecast curves, the spool count curve, the live log charts and the S-Curve sheet write.
 import { weighted, stepTable, dprNo, dashKpis, dprBlock, dprText, dashboardCells, staleCheck, writePlan, periodEnds, plannedCurve, actualCurve,
-  forecastCurve, spoolCurve, logCharts, scurveSheet, scurveWrite } from '../src/analysis/xlg/dsvDash.js';
-import { register } from '../src/analysis/xlg/dsvRegisters.js';
-import { deriveLog } from '../src/analysis/xlg/dsvLog.js';
+  forecastCurve, spoolCurve, logCharts, scurveSheet, scurveWrite } from '../src/analysis/xlg/dsvDash.ts';
+import { register } from '../src/analysis/xlg/dsvRegisters.ts';
+import { deriveLog } from '../src/analysis/xlg/dsvLog.ts';
 import { tmin, fmtMin } from '../src/analysis/xlg/dsvTime.js';
 import { dsvSteps, dsvSpools, dsvLog, SEALINES, CUTOFFS, PUNCH, DATA_DATE, PREV_DATE, SNAPSHOT_PCT, dsvDashSheet } from './xlg-dsv-synth.mjs';
 

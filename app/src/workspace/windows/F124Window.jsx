@@ -3,7 +3,7 @@
 // (b/f derived, close-out with the repair threshold, the day's lay rate, standby code on a 0-joint shift); the Dashboard (tiles, km-weighted
 // S-curve, forecast history, vessel time, downtime by cause and party, sign-off). Numbers: workspace/logic/fieldBooks.js plvModel.
 import React from 'react';
-import { Sec, Kpi, Chip, Btn, Tabs } from './c04kit.jsx';
+import { Sec, Kpi, Chip, Btn, Tabs } from './c04kit.tsx';
 import { useBook, Empty, Tbl, Layers, fmt, fmtDay, n0, n1 } from './F122kit.tsx';
 import { plvModel, shiftKey } from '../logic/fieldBooks.js';
 import { postShift, STANDBY } from '../../analysis/xlg/plvLayLog.js';

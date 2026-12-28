@@ -15,7 +15,7 @@
 //   genColours(project, by) -> Map(activity id -> colour)   by 'meth' (methodology item) or 'zone:<i>' (i-th zone of the path)
 import { makeCalendar } from '../../engine/engine.js';
 import { toDayProject } from './generate.js';
-import { toDays, toMinutes, lagToDays, pctLagHours } from './units.js';
+import { toDays, toMinutes, lagToDays, pctLagHours } from './units.ts';
 
 export const DEFAULT_SETTINGS = { defaultHours: 40, hoursPerDay: 8, nameJoiner: ' – ', colourBy: 'critical' };
 export const PALETTE = ['#3E7CB1', '#2F6B4F', '#C88A2D', '#7D5BA6', '#B04A5A', '#4A8C8C', '#8C6D3E', '#5A6B8C'];

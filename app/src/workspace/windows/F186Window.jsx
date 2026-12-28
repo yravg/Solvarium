@@ -7,7 +7,7 @@ import React from 'react';
 import './genBoard.css'; // the IFC part follows the is-canvas board typography
 import { tr, addStrings, useLocale } from '../../i18n/index.js';
 import strings from '../../i18n/ws/gen.json' with { type: 'json' };
-import { Sec, Btn, Chip, Check, Kpi, useAppRev } from './c04kit.jsx';
+import { Sec, Btn, Chip, Check, Kpi, useAppRev } from './c04kit.tsx';
 import { sampleEvent } from '../../projects/demoFiles.ts';
 import SampleChoice from './SampleChoice.tsx';
 import { boqRows, guessMapping, mappingKey, scopeFromRows, zoneSetsFrom, createRelations } from '../../analysis/gen/boq.js';

@@ -5,7 +5,7 @@
 // generator (the alternatives of each scope) read the same data.
 import React from 'react';
 import { tr } from '../../i18n/index.js';
-import { Btn, Chip, Sec } from './c04kit.jsx';
+import { Btn, Chip, Sec } from './c04kit.tsx';
 import { normalizeMethods, resolveMethods, scopeIds, scopeLabel, methodLabel, applyMethods, SCOPE_KINDS } from '../logic/methods.js';
 import { wbsCodes } from '../logic/wbsCodes.js';
 import { savedOf, evalFilter } from '../logic/filterBuilder.js';

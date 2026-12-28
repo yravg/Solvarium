@@ -6,5 +6,5 @@ export default defineFeature({
   id: 'F148', name: 'Names: which bar each Name Manager entry follows', category: 'compare',
   keywords: ['excel', 'name manager', 'names', 'defined name', 'bar', 'nama'],
   stories: ['XLG-233'], size: { w: 680, h: 680 },
-  load: () => import('../windows/F148Window.jsx'),
+  load: () => import('../windows/F148Window.tsx'),
 });

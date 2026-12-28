@@ -1,7 +1,7 @@
 // Intelligent Scheduling generator, stage S1 (docs/roadmap/intelligent-scheduling.md): the PRD rev B acceptance tests that need no UI.
 // Synthetic inputs only. Usage: npm run test:gen
 import { generate, toDayProject } from '../src/analysis/gen/generate.js';
-import { toDays, lagToDays, toMinutes, pctLagHours } from '../src/analysis/gen/units.js';
+import { toDays, lagToDays, toMinutes, pctLagHours } from '../src/analysis/gen/units.ts';
 import { solveCPM } from '../src/engine/engine.js';
 import { boqRows, guessMapping, mappingKey, scopeFromRows, zoneSetsFrom, createRelations } from '../src/analysis/gen/boq.js';
 import { rateDurations } from '../src/analysis/alice/rateDur.js';

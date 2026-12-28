@@ -13,7 +13,7 @@ import { normalizeFunding, fundingSchedule } from './finance.js';
 import { normalizeCentres, centreOfLine } from './costCentres.js';
 import { makeCtx, isoToMs, validIso, num, dayToIso } from './ctx.js';
 import { parseSpiderDate } from '../../io/spider.js';
-import { LIMIT_OPEN } from '../../analysis/parity/spiderRsc.js';
+import { LIMIT_OPEN } from '../../analysis/parity/spiderRsc.ts';
 
 export const LIMIT_KINDS = ['funding', 'material', 'costcentre'];
 

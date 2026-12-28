@@ -1,6 +1,6 @@
 import React, { useEffect, useRef, useState } from 'react';
 import type { ChangeEvent, CSSProperties, ReactElement, ReactNode } from 'react';
-import { Th, Mark, Tag, Seg, Head, download } from '../reports/bits.jsx';
+import { Th, Mark, Tag, Seg, Head, download } from '../reports/bits.tsx';
 import { compareSubmittals, filterSubmittals, sortRows, sortBy, scoreScheme, deficiencyCsv, deficiencyMd, deficiencyText, DEFAULT_GATES, submittalStore, submittalRecords, submittalRecord, registerRow, setRouteStep, submittalCsv, APPROVAL_ROLES, ROUTE_DECISIONS, topRiskCount, daysToNext, TOP_RISK_SCORE, returnTemplateCsv, proposalsFromCsv, applyProposals, acceptNote, dmy, filterProposals, flagged, finishPreview } from '../../../analysis/reports/portfolio.js';
 import { runScheme, presetScheme, PRESETS } from '../../../analysis/quality/metrics.js';
 import { scheduleOf } from '../../../analysis/quality/schedule.js';
@@ -11,8 +11,8 @@ import { tr } from '../../../i18n/index.js';
 import GateEditor from './GateEditor.tsx';
 import type { GateRules } from './GateEditor.tsx';
 import Deficiencies from './Deficiencies.tsx';
-import PortfolioDash from './PortfolioDash.jsx';
-import ProgressRounds from './ProgressRounds.jsx';
+import PortfolioDash from './PortfolioDash.tsx';
+import ProgressRounds from './ProgressRounds.tsx';
 import { listRounds, stageReturn, proposalsOf, rejectProposals, acceptProposals } from '../../../analysis/reports/progressStore.js';
 import { demoEntry } from '../../../projects/demo.js';
 import { keyActivate } from '../../../util/keyActivate.js';

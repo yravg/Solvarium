@@ -145,7 +145,7 @@ console.log('G-05 2D zone editing');
   ok(/f72-grid/.test(w) && /f72-north/.test(w) && /f72-axis-min/.test(w) && /f72-axis-max/.test(w), 'the plan draws a faint grid, the N marker and the two axis labels');
   ok(/f72-viewer-banner/.test(w) && /f72-nozones-card/.test(w) && /f72-empty-draw/.test(w) && /f72-empty-axis/.test(w) && /f72-empty-import/.test(w), 'viewer banner and the empty card with Draw zone / Zones from axis / Import JSON');
   ok(/f72-edit-off/.test(w) && /disabled=\{!editOk\}/.test(w), 'Select and edit is disabled when there is no plan or the viewer cannot edit');
-  ok(/aria-invalid/.test(read('workspace/windows/c03ui.jsx')) && /f72-zone-note/.test(w) && /f72-overlap-/.test(w), 'the typed field is marked invalid, the note and the overlap card are shown');
+  ok(/aria-invalid/.test(read('workspace/windows/c03ui.tsx')) && /f72-zone-note/.test(w) && /f72-overlap-/.test(w), 'the typed field is marked invalid, the note and the overlap card are shown');
   const i18n = read('i18n/ws/ugw.json');
   ok(/zone_min/.test(i18n) && /zone_overlap/.test(i18n) && /Allowed; shown so it is not a surprise/.test(i18n) && /viewer_t/.test(i18n) && /Zones can be looked at and scrubbed, not edited/.test(i18n), 'EN texts of the board');
   ok(/Zona tidak boleh keluar/.test(i18n) && /ditampilkan agar tidak mengejutkan/.test(i18n), 'ID texts of the board');

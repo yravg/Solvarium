@@ -4,7 +4,7 @@
 // the cut-off snapshots, forecast from the current cut-off, spools completed, the live log charts and the S-Curve sheet as .xlsx.
 // Numbers: workspace/logic/dsvStore.js dashModel over analysis/xlg/dsvDash.js (the sample book: one imported book has no cut-off history).
 import React from 'react';
-import { Sec, Kpi, Chip, Btn, Tabs, Radio } from './c04kit.jsx';
+import { Sec, Kpi, Chip, Btn, Tabs, Radio } from './c04kit.tsx';
 import { useDsv, BookBar, DsvEmpty, Msg, SrcNote, Tbl, WriteBtn, fm, hh, n1 } from './dsvkit.tsx';
 import { dashModel } from '../logic/dsvStore.js';
 import { writeXlsx, download } from '../../analysis/quality/xlsx.js';

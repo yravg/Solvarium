@@ -2,9 +2,9 @@
 // (the undo timeline, the open version's store row) and small formatters.
 import React from 'react';
 import './c08.css';
-import { useAppRev as useAppRev04 } from './c04kit.jsx';
+import { useAppRev as useAppRev04 } from './c04kit.tsx';
 import { tr } from '../../i18n/index.js';
-export * from './c04kit.jsx';
+export * from './c04kit.tsx';
 
 // ---- tooltips and context-menu hooks (cross-cutting requirement). Until the shared kit (api.tip / api.contextMenu) lands, every control of a c08
 // window carries `title` + `data-tip` (what it is, with its shortcut) from the strings ws.tip.<testid>, and `data-ctx` (the actions its right-click

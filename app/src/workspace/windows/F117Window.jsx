@@ -8,7 +8,7 @@ import { vesselTracks } from '../../analysis/xlg/tracks.js';
 import { simopsWindows } from '../../analysis/xlg/vesselUse.js';
 import { engineApi } from '../../engine/engineApi.js';
 import { tracksInput, projector, chainX } from '../logic/xlgMap.js';
-import { useAppRev, Sec, Kpi } from './c04kit.jsx';
+import { useAppRev, Sec, Kpi } from './c04kit.tsx';
 import { addStrings } from '../../i18n/index.js';
 import xlgvessel from '../../i18n/ws/xlgvessel.json' with { type: 'json' };
 addStrings(xlgvessel);

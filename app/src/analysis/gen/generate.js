@@ -17,7 +17,7 @@
 // the predecessor's hours at generation (S4 recomputes it on regeneration). Not yet (warned): links between level-1 groups, zone links that are not
 // copy-to-children.
 import { makeCalendar } from '../../engine/engine.js';
-import { pctLagHours, toDays, lagToDays } from './units.js';
+import { pctLagHours, toDays, lagToDays } from './units.ts';
 import { setMembers, chainage } from './scopeSets.js';
 
 export function generate(input) {

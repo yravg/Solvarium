@@ -5,7 +5,7 @@ import React, { useMemo, useState } from 'react';
 import type { ChangeEvent, ReactElement } from 'react';
 import { vesselUtilisation } from '../../analysis/xlg/vesselUse.js';
 import { vesselSource, tracksOf, rates } from '../logic/xlgVessel.js';
-import { useAppRev, Sec as RawSec, Kpi as RawKpi, Btn as RawBtn } from './c04kit.jsx';
+import { useAppRev, Sec as RawSec, Kpi as RawKpi, Btn as RawBtn } from './c04kit.tsx';
 import { addStrings } from '../../i18n/index.js';
 import strings from '../../i18n/ws/xlgvessel.json' with { type: 'json' };
 addStrings(strings);

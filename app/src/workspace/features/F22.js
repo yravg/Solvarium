@@ -7,5 +7,5 @@ export default defineFeature({
   keywords: ['drag', 'bar', 'link', 'draw link', 'tooltip', 'context menu', 'right click', 'double click', 'NET', 'duration', 'Alt-drag', 'undo'],
   stories: ['SP-17-27', 'SP-17-28', 'SP-17-29', 'SP-06-16', 'SP-17-31', 'SP-11-22', 'SP-17-32', 'SP-20-35', 'SP-17-44', 'SP-11-21'],
   size: { w: 980, h: 640 },
-  load: () => import('../windows/F22Window.jsx'),
+  load: () => import('../windows/F22Window.tsx'),
 });
