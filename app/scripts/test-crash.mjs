@@ -309,7 +309,7 @@ console.log('crash data template download (T-37-08)');
   const p = { activities: [{ id: 'A', name: 'Dig', dur: 10 }, { id: 'B', name: 'Pour', dur: 4 }] };
   const e = crashEdits(p, { A: 3, B: 0, X: 2 });
   ok(e.length === 1 && e[0].activityId === 'A' && e[0].field === 'duration' && e[0].before === 10 && e[0].after === 7 && p.activities[0].dur === 10, 'cuts become duration edits (uncut and unknown ids skipped), project untouched');
-  const src = fs.readFileSync(new URL('../src/views/analysis/timecost/Crash.jsx', import.meta.url), 'utf8');
+  const src = fs.readFileSync(new URL('../src/views/analysis/timecost/Crash.tsx', import.meta.url), 'utf8');
   ok(/ctx\.proposeEdits\(\{ summary, edits, kind: 'set_duration'/.test(src) && /ctx\.pushUpdate\('proposal'/.test(src) && /data-testid="tc-send-review"/.test(src), 'Crash screen sends the step to the agent as a pending proposal and logs it in the Updates feed');
 }
 { // T-40-02: Data tab crash cells, inline messages

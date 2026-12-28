@@ -14,7 +14,7 @@ const count = (h, s) => h.split(s).length - 1;
 
 const tmp = mkdtempSync(fileURLToPath(new URL('../node_modules/.planui-', import.meta.url))); // inside the app so the bundle resolves react
 try {
-  const entry = fileURLToPath(new URL('../src/views/analysis/projects/Limits.jsx', import.meta.url));
+  const entry = fileURLToPath(new URL('../src/views/analysis/projects/Limits.tsx', import.meta.url));
   await build({ entryPoints: [entry], bundle: true, format: 'esm', platform: 'node', outfile: join(tmp, 'l.mjs'), jsx: 'automatic', external: ['react', 'react-dom'], logLevel: 'silent', loader: { '.md': 'text' } });
   const req = createRequire(import.meta.url);
   const React = req('react'), { renderToStaticMarkup } = req('react-dom/server');

@@ -20,7 +20,7 @@ ok(RIVERSIDE.rev === 'rev 07' && RIVERSIDE.dataDate === '15/10/2024 08:00', 'rev
 const here = dirname(fileURLToPath(import.meta.url));
 const tmp = mkdtempSync(join(here, '../node_modules/.an-shell-')); // inside app/ so externals resolve
 const entry = join(tmp, 'entry.jsx');
-writeFileSync(entry, `export { REGISTRY, loadAllAreas, default as Shell } from ${JSON.stringify(join(here, '../src/views/analysis/Shell.jsx').split(String.fromCharCode(92)).join('/'))};
+writeFileSync(entry, `export { REGISTRY, loadAllAreas, default as Shell } from ${JSON.stringify(join(here, '../src/views/analysis/Shell.tsx').split(String.fromCharCode(92)).join('/'))};
 export { renderToString } from 'react-dom/server';
 export { createElement } from 'react';`);
 const out = join(tmp, 'bundle.mjs');
@@ -122,11 +122,11 @@ console.log('show in Gantt');
   ok(/from: ANALYSIS_TABS\.includes\(s\.tab\)/.test(app) && /gantt-back-chip/.test(gt) && /from\.sub === 'quality' \? 'DCMA'/.test(app), "Gantt drill-down from an analysis screen shows a 'Back to DCMA' return chip");
   ok(/ctx\.setAn\('quality', \{ openRow:/.test(readFileSync(join(here, '../src/views/analysis/quality/Quality.jsx'), 'utf8')), 'the expanded DCMA row survives the trip to the Gantt');
   const src = f => readFileSync(join(here, '../src/views/analysis/' + f), 'utf8');
-  for (const f of ['forensics/Compare.jsx', 'forensics/Windows.jsx', 'forensics/Monthly.jsx', 'quality/Quality.jsx', 'quality/Ribbon.jsx', 'risk/Results.jsx'])
+  for (const f of ['forensics/Compare.jsx', 'forensics/Windows.jsx', 'forensics/Monthly.jsx', 'quality/Quality.jsx', 'quality/Ribbon.tsx', 'risk/Results.jsx'])
     ok(/showInGantt/.test(src(f)) && !/onAgMatchFocus/.test(src(f)), f + ' drills into the filtered Gantt');
   console.log('revision store');
-  ok(/useRevisions\(ctx\)/.test(src('quality/Ribbon.jsx')) && /revs: revCols/.test(src('quality/Ribbon.jsx')), 'Ribbon revision axis reads the saved versions');
-  ok(/store\.api\.saveVersion\(c\.id, \{ project,/.test(src('quality/Cleanse.jsx')) && /forgetRevisions/.test(src('quality/Cleanse.jsx')), 'Cleanse Write draft saves a new version');
+  ok(/useRevisions\(ctx\)/.test(src('quality/Ribbon.tsx')) && /revs: revCols/.test(src('quality/Ribbon.tsx')), 'Ribbon revision axis reads the saved versions');
+  ok(/store\.api\.saveVersion\(c\.id, \{ project,/.test(src('quality/Cleanse.tsx')) && /forgetRevisions/.test(src('quality/Cleanse.tsx')), 'Cleanse Write draft saves a new version');
   ok(/revisionCards\(row, openCid/.test(src('parity/Parity.jsx')) && /patchCutoff\(openCid, \{ parity/.test(src('parity/Parity.jsx')), 'Parity cards list the saved versions and record the open one');
   ok(/useRevisions\(ctx\)/.test(src('forensics/Compare.jsx')), 'Forensics compare picks from the saved versions');
 }

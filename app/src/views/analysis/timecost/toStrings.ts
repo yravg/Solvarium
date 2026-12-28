@@ -1,7 +1,7 @@
 // Targeted optimization strings (G33). en.js and id.js are claimed elsewhere, so this screen adds its own en + id rows.
 import { addStrings } from '../../../i18n/index.js';
 
-addStrings({
+const STRINGS: Record<'en' | 'id', Record<string, string>> = {
   en: {
     'timecost.to_title': 'Targeted optimization',
     'timecost.to_goal': 'Goal',
@@ -74,4 +74,6 @@ addStrings({
     'timecost.to_too_many': 'Tujuan ini punya {n} aktivitas yang bisa dipendekkan. Proses ini menangani sampai 60; persempit tujuan.',
     'timecost.already_least': 'Sudah di titik biaya terendah.',
   },
-});
+};
+
+addStrings(STRINGS);

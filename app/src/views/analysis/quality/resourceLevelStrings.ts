@@ -1,7 +1,7 @@
 // Resource loading level (G38, R-12). en.js and id.js are claimed elsewhere, so Validation adds its own rows.
 import { addStrings } from '../../../i18n/index.js';
 
-addStrings({
+const STRINGS: Record<'en' | 'id', Record<string, string>> = {
   en: {
     'quality.res_level_title': 'Resource loading',
     'quality.res_level_value': '{level} · L1 {l1} · L2 {l2} · L3 {l3} · L4 {l4}',
@@ -18,4 +18,6 @@ addStrings({
     'quality.res_level_hint_L3': 'Isi unit tenaga teranggarkan pada setiap penugasan untuk mencapai tingkat 4.',
     'quality.res_level_hint_L4': 'Penugasan sudah memuat unit tenaga teranggarkan.',
   },
-});
+};
+
+addStrings(STRINGS);

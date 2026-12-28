@@ -1,6 +1,6 @@
 // Project setup (F42 / T-37-05, T-37-12): schema, validation, completeness and the setup screen.
 // Usage: npm run test:project-setup
-import { build } from 'esbuild';
+import { build, transformSync } from 'esbuild';
 import { mkdtempSync, writeFileSync, rmSync } from 'fs';
 import { join, dirname } from 'path';
 import { fileURLToPath, pathToFileURL } from 'url';
@@ -170,8 +170,8 @@ console.log('LD rates with contract reference');
 
 // ------------------------------------------------------------------ T-37-11: missing-input links land on their field
 {
-  const rf = (await import('fs')).readFileSync, src = rf(new URL('../src/views/analysis/timecost/SetupMoney.jsx', import.meta.url), 'utf8');
-  const views = ['timecost/Crash.jsx', 'timecost/Acceleration.jsx', 'risk/Exposure.jsx', 'risk/CostRisk.jsx', 'risk/Weather.jsx']
+  const rf = (await import('fs')).readFileSync, src = rf(new URL('../src/views/analysis/timecost/SetupMoney.tsx', import.meta.url), 'utf8');
+  const views = ['timecost/Crash.tsx', 'timecost/Acceleration.jsx', 'risk/Exposure.jsx', 'risk/CostRisk.jsx', 'risk/Weather.jsx']
     .map(f => rf(new URL('../src/views/analysis/' + f, import.meta.url), 'utf8')).join('\n');
   const money = [...src.matchAll(/\['([\w:]+)', '[^']+', '[^']+'\]/g)].map(m => m[1]).concat(['ldRate', 'ldCap', 'ld']); // the LD table owns ldRate, ldCap, sec:<id> and the panel id
   const targets = [...views.matchAll(/field="([\w:]+)"/g)].map(m => m[1]).concat(['costs', 'crashLimitPct']);
@@ -179,7 +179,7 @@ console.log('LD rates with contract reference');
   ok(missing.length === 0, 'every "set in project setup" link has a field to land on' + (missing.length ? ': missing ' + missing.join(', ') : ''));
   const calls = [], el = { style: {}, attrs: {}, scrollIntoView: (o) => calls.push('scroll:' + o.block), focus: (o) => calls.push('focus:' + !!(o && o.preventScroll)), setAttribute(k, v) { this.attrs[k] = v; }, removeAttribute(k) { delete this.attrs[k]; } };
   const body = src.slice(src.indexOf('export function revealField'), src.indexOf('\nconst MONEY'));
-  const fn = new Function('return ' + body.replace('export ', ''))();
+  const fn = new Function('return ' + transformSync(body.replace('export ', ''), { loader: 'ts' }).code)();
   const got = fn('ldRate', { getElementById: (id) => (id === 'tc-f-ldRate' ? el : null) }, 0);
   ok(got === el && calls.join() === 'scroll:center,focus:true' && el.attrs['data-setup-highlight'] === '1' && /E0A43A/.test(el.style.outline), 'the link scrolls the field to the middle, focuses it and highlights it');
   ok(fn('nope', { getElementById: () => null }) === null, 'an unknown field changes nothing');
@@ -192,7 +192,7 @@ const here = dirname(fileURLToPath(import.meta.url));
 const tmp = mkdtempSync(join(here, '../node_modules/.an-setup-'));
 const entry = join(tmp, 'entry.jsx');
 const p = (f) => JSON.stringify(join(here, f).split(String.fromCharCode(92)).join('/'));
-writeFileSync(entry, `export { default as SetupMoney } from ${p('../src/views/analysis/timecost/SetupMoney.jsx')};
+writeFileSync(entry, `export { default as SetupMoney } from ${p('../src/views/analysis/timecost/SetupMoney.tsx')};
 export { makeAnalysisContext } from ${p('../src/analysis/context.js')};
 export * as costs from ${p('../src/analysis/timecost/costs.js')};
 export { renderToString } from 'react-dom/server';
