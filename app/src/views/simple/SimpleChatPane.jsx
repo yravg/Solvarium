@@ -1,6 +1,35 @@
-import React, { useState } from 'react';
-import { SIMPLE_PLAYBOOKS, CADENCE_PLAYBOOKS } from '../../agent/simplePlaybooks.js';
-import { L } from './simpleLabels.js';
+import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import * as E from '../../engine/engine.js';
+import { SIMPLE_PLAYBOOKS, CADENCE_PLAYBOOKS, runSimplePlaybook, runCadencePlaybook, answerOfflineQuestion } from '../../agent/simplePlaybooks.js';
+import MentionInput from '../MentionInput.jsx';
+import { L, scenarioLabels } from './simpleLabels.js';
+import { forkProposalToF80Scenario } from './simpleProposalOps.js';
+import ChatActionBlockView from './ChatActionBlock.tsx';
+import {
+  applyBlockProposalToApp,
+  buildFullDiffRows,
+  loadLocalThread,
+  loadOrgThread,
+  mergeThreads,
+  resolveHostedOrg,
+  restoreBlockSnapshot,
+  saveLocalThread,
+  saveOrgThread,
+  threadScopeKey,
+} from './chatBlockStore.ts';
+import {
+  buildRunAtItems,
+  buildScenarioAtItems,
+  buildSimpleMentionGroups,
+  classifyHashToken,
+  resolvePromptContext,
+} from './richContextPills.ts';
+import {
+  buildUnifiedParallelProposal,
+  runParallelSpecialists,
+  runSingleSpecialistOnClone,
+} from './parallelSpecialists.ts';
+import './chat-blocks.css';
 
 const HomeThread = React.lazy(() => import('../HomeThread.jsx'));
 const icons = {
@@ -9,20 +38,56 @@ const icons = {
   mic: 'M9 6a3 3 0 0 1 6 0v5a3 3 0 0 1-6 0z M5 10v1a7 7 0 0 0 14 0v-1 M12 18v3',
   send: 'M12 20V4M5 11l7-7 7 7', stop: 'M6 6h12v12H6z', check: 'M4 12l5 5L20 6', open: 'M6 18L18 6M7 6h11v11',
 };
-import { scenarioLabels } from './simpleLabels.js';
-const Icon = ({ name }) => <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d={icons[name]} /></svg>;
+const Icon = ({ name }) => (
+  <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+    <path d={icons[name]} />
+  </svg>
+);
 
-const fmtSignedVal = (n, suffix = '') => {
-  const v = Number(n) || 0;
-  const rounded = Math.round(v * 100) / 100;
-  return `${rounded > 0 ? '+' : ''}${rounded}${suffix}`;
-};
+const HASH_COLS = [
+  { key: 'activity', title: L.warpColActivity },
+  { key: 'wbs', title: L.warpColWbs },
+  { key: 'resource', title: L.warpColResource },
+];
+const PICKER_BOTTOM = 'calc(100% + 8px)';
 
-const fmtSignedUsd = (n) => {
-  const v = Math.round(Number(n) || 0);
-  const sign = v > 0 ? '+' : (v < 0 ? '-' : '');
-  return `${sign}$${Math.abs(v).toLocaleString('en-US')}`;
-};
+function liveCpmOf(app) {
+  if (!app || !app.project || !(app.project.activities || []).length) {
+    return { ok: false, S: {}, F: {}, TF: {}, makespan: 0, overloads: [] };
+  }
+  if (app.leveled && app.leveled.ok) return app.leveled;
+  if (app.baseline && app.baseline.ok && app.baseline.S && app.baseline.TF) return app.baseline;
+  return typeof app.schedule === 'function' ? app.schedule().cpm(app.project) : { ok: false, S: {}, F: {}, TF: {}, makespan: 0, overloads: [] };
+}
+
+function buildProposalFromOut(out, beforeProject, beforeCpm) {
+  if (!out) return null;
+  const hasPayload = Boolean(out.applyPlan || (out.changes && out.changes.length) || out.metrics || out.valueMeta);
+  if (!hasPayload) return null;
+  const afterProject = out.forkSpec?.project || out.applyPlan?.project || beforeProject;
+  const afterCpm = out.forkSpec?.plan || out.applyPlan?.res || out.applyPlan?.plan || beforeCpm;
+  const diffRows = buildFullDiffRows({
+    beforeProject,
+    beforeCpm,
+    afterProject,
+    afterCpm,
+    changes: Array.isArray(out.changes) ? out.changes : [],
+  });
+  return {
+    id: out.id,
+    ok: out.ok !== false,
+    engine: out.engine || L.localEng,
+    title: out.title || L.skedyTitle,
+    summary: out.summary || '',
+    metrics: out.metrics || null,
+    valueMeta: out.valueMeta || null,
+    sources: Array.isArray(out.sources) ? out.sources : [],
+    changes: Array.isArray(out.changes) ? out.changes : [],
+    diffRows,
+    applyPlan: out.applyPlan || null,
+    forkSpec: out.forkSpec || null,
+  };
+}
 
 export default function SimpleChatPane({
   app, v, width, collapsed, onToggleCollapse, onResizeStart,
@@ -30,32 +95,116 @@ export default function SimpleChatPane({
   onRunPlaybook, onRunCadence, onSendQuestion, onApplyProposal, onUndoProposal,
   onForkWhatIf, onPreviewDiff, onOpenSources,
 }) {
-  const [input, setInput] = useState('');
+  void onRunPlaybook;
+  void onRunCadence;
+  void onApplyProposal;
+  void onUndoProposal;
 
+  const scope = threadScopeKey(app);
+  const hostedOrg = resolveHostedOrg(app);
+  const startISO = app?.state?.startDate || '2026-06-15';
+
+  const [input, setInput] = useState('');
   const [menu, setMenu] = useState('');
   const [filter, setFilter] = useState('');
   const [provider, setProvider] = useState('');
   const [pending, setPending] = useState(false);
   const [error, setError] = useState('');
   const [listening, setListening] = useState(false);
-  const caret = React.useRef(null);
-  const box = React.useRef(null), foot = React.useRef(null), log = React.useRef(null), speech = React.useRef(null);
+  const [blocks, setBlocks] = useState(() => loadLocalThread(scope));
+
+  const scopeRef = useRef(scope);
+  const bridgedRef = useRef(new Set());
+  const mentionRef = useRef(null);
+  const foot = useRef(null);
+  const log = useRef(null);
+  const speech = useRef(null);
+
+  useEffect(() => {
+    scopeRef.current = scope;
+    const local = loadLocalThread(scope);
+    setBlocks(local);
+    let cancelled = false;
+    if (hostedOrg != null) {
+      loadOrgThread(hostedOrg, scope).then((remote) => {
+        if (cancelled || scopeRef.current !== scope || !remote.length) return;
+        setBlocks((cur) => {
+          const merged = mergeThreads(cur, remote);
+          saveLocalThread(scope, merged);
+          return merged;
+        });
+      });
+    }
+    return () => { cancelled = true; };
+  }, [scope, hostedOrg]);
+
+  const persistBlocks = useCallback((updater) => {
+    setBlocks((prev) => {
+      const next = typeof updater === 'function' ? updater(prev) : updater;
+      saveLocalThread(scopeRef.current, next);
+      if (hostedOrg != null) {
+        void saveOrgThread(hostedOrg, scopeRef.current, next);
+      }
+      return next;
+    });
+  }, [hostedOrg]);
+
+  useEffect(() => {
+    if (!Array.isArray(messages) || !messages.length) return;
+    const incoming = messages.filter((m) => m && m.role !== 'user' && m.id && !bridgedRef.current.has(m.id));
+    if (!incoming.length) return;
+    for (const m of incoming) bridgedRef.current.add(m.id);
+    const beforeProj = app?.project;
+    const beforeCpm = liveCpmOf(app);
+    persistBlocks((prev) => {
+      const existing = new Set(prev.map((b) => b.id));
+      const added = incoming
+        .filter((m) => !existing.has(m.id))
+        .map((m) => ({
+          id: m.id,
+          kind: 'playbook',
+          createdAt: Date.now(),
+          updatedAt: Date.now(),
+          elapsedMs: 1,
+          inputSummary: m.title || '',
+          inputPills: [],
+          title: m.title || L.skedyTitle,
+          summary: m.text || '',
+          engine: m.proposal?.engine || L.localEng,
+          status: m.status === 'applied' ? 'applied' : 'done',
+          collapsed: false,
+          steps: [{ id: 's1', label: L.localEng, state: 'done', startedAt: Date.now(), elapsedMs: 1 }],
+          sources: Array.isArray(m.sources) ? m.sources : [],
+          proposal: buildProposalFromOut(m.proposal, beforeProj, beforeCpm),
+          rollbackSnapshot: null,
+          rerunSpec: { mode: 'question', prompt: m.title || m.text || '' },
+        }));
+      return added.length ? [...prev, ...added] : prev;
+    });
+  }, [messages, app, persistBlocks]);
+
   const chat = v.agChat;
   const choices = chat.options.filter(o => o.ok && o.id !== 'rules');
   const model = provider ? chat.model || provider : L.localEng;
   const locked = busy || pending || v.agBusy || listening;
   const Voice = globalThis.SpeechRecognition || globalThis.webkitSpeechRecognition;
   const canDictate = Voice && 'processLocally' in Voice.prototype;
+
+  const mentionGroups = useMemo(() => buildSimpleMentionGroups(app?.project), [app?.project, app?.state?.projRev]);
+  const extraAtItems = useMemo(
+    () => [...buildScenarioAtItems(app?.scenarios || []), ...buildRunAtItems(blocks)],
+    [app?.scenarios, app?.state?.scenRev, blocks]
+  );
+  const classifyHash = useCallback((val) => classifyHashToken(val, app?.project), [app?.project]);
+
   React.useLayoutEffect(() => {
-    const el = box.current;
-    if (el) { el.style.height = 'auto'; el.style.height = el.scrollHeight + 'px'; }
-    if (el && caret.current != null) { el.setSelectionRange(caret.current, caret.current); caret.current = null; }
-  }, [input, width, collapsed, menu]);
-  React.useLayoutEffect(() => { if (log.current) log.current.scrollTop = log.current.scrollHeight; }, [messages, collapsed, provider]);
-  React.useEffect(() => {
+    if (log.current) log.current.scrollTop = log.current.scrollHeight;
+  }, [blocks.length, collapsed, provider]);
+
+  useEffect(() => {
     if (!menu) return undefined;
     const away = e => { if (!foot.current?.contains(e.target)) setMenu(''); };
-    const esc = e => { if (e.key === 'Escape') { e.stopPropagation(); setMenu(''); box.current?.focus(); } };
+    const esc = e => { if (e.key === 'Escape') { e.stopPropagation(); setMenu(''); mentionRef.current?.focus(); } };
     document.addEventListener('pointerdown', away);
     document.addEventListener('keydown', esc);
     return () => {
@@ -63,9 +212,12 @@ export default function SimpleChatPane({
       document.removeEventListener('keydown', esc);
     };
   }, [menu]);
-  React.useEffect(() => () => { const r = speech.current; speech.current = null; r?.abort(); }, [collapsed]);
-  const close = () => { setMenu(''); box.current?.focus(); };
+
+  useEffect(() => () => { const r = speech.current; speech.current = null; r?.abort(); }, [collapsed]);
+
+  const close = () => { setMenu(''); mentionRef.current?.focus(); };
   const toggle = key => { setError(''); setFilter(''); setMenu(menu === key ? '' : key); };
+
   const dictate = () => {
     if (speech.current) { speech.current.stop(); return; }
     setError(''); close();
@@ -75,6 +227,7 @@ export default function SimpleChatPane({
     r.onerror = () => { if (speech.current === r) setError(L.noVoice); };
     try { setListening(true); r.start(); } catch { r.onend(); setError(L.noVoice); }
   };
+
   const choose = async id => {
     close(); setError('');
     if (!id) { setProvider(''); return; }
@@ -86,14 +239,425 @@ export default function SimpleChatPane({
       else setError(L.connectError);
     } catch { setError(L.connectError); } finally { setPending(false); }
   };
+
   const full = tab => { app.simpleSet(false); app.setState({ tab, menu: null, homePrefill: input }); };
+
   const insert = text => {
-    const el = box.current, pos = el.selectionStart;
-    const prefix = input.slice(0, pos).replace(/@$/, '');
-    const added = prefix + (prefix && !/\s$/.test(prefix) ? ' ' : '') + text + ' ';
-    caret.current = added.length;
-    setInput(added + input.slice(el.selectionEnd)); close();
+    setInput((cur) => {
+      const base = String(cur || '');
+      return base ? `${base.trimEnd()} ${text} ` : `${text} `;
+    });
+    close();
   };
+
+  const runLocalPlaybookBlock = useCallback(async (pbId) => {
+    if (!app?.project) return;
+    const pbMeta = SIMPLE_PLAYBOOKS.find((p) => p.id === pbId);
+    const blkId = 'blk_' + Date.now() + '_' + Math.floor(Math.random() * 1000);
+    const t0 = Date.now();
+    const beforeProj = app.project;
+    const beforeCpm = liveCpmOf(app);
+    const initialBlock = {
+      id: blkId,
+      kind: 'playbook',
+      createdAt: t0,
+      updatedAt: t0,
+      elapsedMs: 0,
+      inputSummary: pbMeta ? pbMeta.label : pbId,
+      inputPills: [],
+      title: pbMeta ? pbMeta.label : pbId,
+      summary: '',
+      engine: L.localEng,
+      status: 'running',
+      collapsed: false,
+      steps: [
+        { id: 's1', label: L.warpStepSnap, state: 'done', startedAt: t0, elapsedMs: 1 },
+        { id: 's2', label: pbMeta ? pbMeta.label : pbId, state: 'running', startedAt: t0, elapsedMs: 0 },
+      ],
+      sources: [],
+      proposal: null,
+      rollbackSnapshot: null,
+      rerunSpec: { mode: 'playbook', playbookId: pbId },
+    };
+    persistBlocks((prev) => [...prev, initialBlock]);
+    setPending(true);
+    try {
+      const out = await runSimplePlaybook(pbId, {
+        project: beforeProj,
+        cpm: beforeCpm,
+        schedule: app.schedule(),
+        order: app.order,
+        startISO,
+      });
+      const t1 = Date.now();
+      const proposal = buildProposalFromOut(out, beforeProj, beforeCpm);
+      persistBlocks((prev) => prev.map((b) => b.id !== blkId ? b : {
+        ...b,
+        updatedAt: t1,
+        elapsedMs: Math.max(1, t1 - t0),
+        title: out.title || b.title,
+        summary: out.summary || '',
+        engine: out.engine || L.localEng,
+        status: out.ok === false ? 'failed' : 'done',
+        steps: [
+          { id: 's1', label: L.warpStepSnap, detail: `${(beforeProj.activities || []).length} activities`, state: 'done', startedAt: t0, elapsedMs: 1 },
+          { id: 's2', label: out.title || b.title, detail: `${proposal?.diffRows.length || 0} diff row(s)`, state: out.ok === false ? 'failed' : 'done', startedAt: t0, elapsedMs: Math.max(1, t1 - t0) },
+        ],
+        sources: Array.isArray(out.sources) ? out.sources : [],
+        proposal,
+      }));
+    } catch (err) {
+      const t1 = Date.now();
+      persistBlocks((prev) => prev.map((b) => b.id !== blkId ? b : {
+        ...b,
+        updatedAt: t1,
+        elapsedMs: Math.max(1, t1 - t0),
+        status: 'failed',
+        summary: String(err?.message || L.failed),
+      }));
+    } finally {
+      setPending(false);
+    }
+  }, [app, startISO, persistBlocks]);
+
+  const runCadenceBlock = useCallback(async (cadenceId) => {
+    if (!app?.project) return;
+    const meta = CADENCE_PLAYBOOKS.find((c) => c.id === cadenceId);
+    const blkId = 'cad_' + Date.now() + '_' + Math.floor(Math.random() * 1000);
+    const t0 = Date.now();
+    const beforeProj = app.project;
+    const beforeCpm = liveCpmOf(app);
+    persistBlocks((prev) => [...prev, {
+      id: blkId,
+      kind: 'cadence',
+      createdAt: t0,
+      updatedAt: t0,
+      elapsedMs: 0,
+      inputSummary: meta ? meta.label : cadenceId,
+      inputPills: [],
+      title: meta ? meta.label : cadenceId,
+      summary: '',
+      engine: 'Skedy Cadence',
+      status: 'running',
+      collapsed: false,
+      steps: [{ id: 's1', label: meta ? meta.label : cadenceId, state: 'running', startedAt: t0, elapsedMs: 0 }],
+      sources: [],
+      proposal: null,
+      rollbackSnapshot: null,
+      rerunSpec: { mode: 'cadence', cadenceId },
+    }]);
+    setPending(true);
+    try {
+      const out = await runCadencePlaybook(cadenceId, { E, project: beforeProj, startISO });
+      const t1 = Date.now();
+      const proposal = buildProposalFromOut(out, beforeProj, beforeCpm);
+      persistBlocks((prev) => prev.map((b) => b.id !== blkId ? b : {
+        ...b,
+        updatedAt: t1,
+        elapsedMs: Math.max(1, t1 - t0),
+        title: out.title || b.title,
+        summary: out.summary || '',
+        engine: out.engine || 'Skedy Cadence',
+        status: out.ok === false ? 'failed' : 'done',
+        steps: [{ id: 's1', label: out.title || b.title, detail: `${proposal?.diffRows.length || 0} row(s)`, state: out.ok === false ? 'failed' : 'done', startedAt: t0, elapsedMs: Math.max(1, t1 - t0) }],
+        sources: Array.isArray(out.sources) ? out.sources : [],
+        proposal,
+      }));
+    } finally {
+      setPending(false);
+    }
+  }, [app, startISO, persistBlocks]);
+
+  const executePromptBlock = useCallback(async (rawQuestion) => {
+    const q = String(rawQuestion || '').trim();
+    if (!q || !app?.project) return;
+    const t0 = Date.now();
+    const beforeProj = app.project;
+    const beforeCpm = liveCpmOf(app);
+    const resolved = resolvePromptContext(q, {
+      project: beforeProj,
+      scenarios: app?.scenarios || [],
+      blocks,
+    });
+
+    if (resolved.specialistIds.length >= 2) {
+      const blkId = 'par_' + t0 + '_' + Math.floor(Math.random() * 1000);
+      const specTitle = `Parallel Dispatch (${resolved.specialistIds.map((s) => '@' + s).join(' + ')})`;
+      persistBlocks((prev) => [...prev, {
+        id: blkId,
+        kind: 'parallel',
+        createdAt: t0,
+        updatedAt: t0,
+        elapsedMs: 0,
+        inputSummary: q,
+        inputPills: resolved.pills,
+        title: specTitle,
+        summary: '',
+        engine: 'Parallel Specialists',
+        status: 'running',
+        collapsed: false,
+        steps: [
+          { id: 's1', label: L.warpStepCloneMany, detail: `${resolved.specialistIds.length} isolated copies`, state: 'done', startedAt: t0, elapsedMs: 1 },
+          { id: 's2', label: L.warpStepDispatch, detail: resolved.specialistIds.map((s) => '@' + s).join(', '), state: 'running', startedAt: t0, elapsedMs: 0 },
+        ],
+        sources: resolved.sourceIds,
+        proposal: null,
+        parallelRuns: [],
+        parallelConflicts: [],
+        unifiedDiffRows: [],
+        rollbackSnapshot: null,
+        rerunSpec: { mode: 'parallel', prompt: q, specialistIds: resolved.specialistIds },
+      }]);
+      setPending(true);
+      try {
+        const res = await runParallelSpecialists({
+          specialistIds: resolved.specialistIds,
+          project: beforeProj,
+          cpm: beforeCpm,
+          schedule: app.schedule(),
+          order: app.order || [],
+          startISO,
+          prompt: resolved.cleanPrompt || q,
+          context: resolved,
+          onUpdate: (runs) => {
+            persistBlocks((prev) => prev.map((b) => b.id !== blkId ? b : {
+              ...b,
+              updatedAt: Date.now(),
+              elapsedMs: Math.max(1, Date.now() - t0),
+              parallelRuns: runs,
+            }));
+          },
+        });
+        const t1 = Date.now();
+        const doneCount = res.runs.filter((r) => r.status === 'done').length;
+        persistBlocks((prev) => prev.map((b) => b.id !== blkId ? b : {
+          ...b,
+          updatedAt: t1,
+          elapsedMs: Math.max(1, t1 - t0),
+          status: doneCount > 0 ? 'done' : 'failed',
+          summary: res.proposal
+            ? res.proposal.summary
+            : `Completed ${doneCount}/${res.runs.length} specialist run(s) on cloned schedule snapshots.`,
+          steps: [
+            { id: 's1', label: L.warpStepCloneMany, detail: `${res.runs.length} isolated copies`, state: 'done', startedAt: t0, elapsedMs: 1 },
+            { id: 's2', label: L.warpStepRunMany, detail: `${doneCount}/${res.runs.length} finished`, state: 'done', startedAt: t0, elapsedMs: Math.max(1, t1 - t0) },
+            { id: 's3', label: L.warpStepUnified, detail: `${res.unifiedDiffRows.length} diff row(s)`, state: 'done', startedAt: t1, elapsedMs: 1 },
+          ],
+          sources: [...new Set([...resolved.sourceIds, ...res.runs.flatMap((r) => r.sources)])],
+          proposal: res.proposal,
+          parallelRuns: res.runs,
+          parallelConflicts: res.conflicts,
+          unifiedDiffRows: res.unifiedDiffRows,
+        }));
+      } finally {
+        setPending(false);
+      }
+      return;
+    }
+
+    const blkId = 'a_' + t0 + '_' + Math.floor(Math.random() * 1000);
+    const isCompare = /^(?:\/compare|compare schedules)[.!?]?$/i.test(q);
+    persistBlocks((prev) => [...prev, {
+      id: blkId,
+      kind: isCompare ? 'compare' : 'turn',
+      createdAt: t0,
+      updatedAt: t0,
+      elapsedMs: 0,
+      inputSummary: q,
+      inputPills: resolved.pills,
+      title: isCompare ? L.comparePlans : (resolved.specialistIds[0] ? `@${resolved.specialistIds[0]}` : L.localEng),
+      summary: '',
+      engine: resolved.specialistIds[0] ? `@${resolved.specialistIds[0]}` : L.localEng,
+      status: 'running',
+      collapsed: false,
+      steps: [
+        { id: 's1', label: L.warpStepResolve, detail: `${resolved.pills.length} pill(s)`, state: 'done', startedAt: t0, elapsedMs: 1 },
+        { id: 's2', label: L.warpStepLocal, state: 'running', startedAt: t0, elapsedMs: 0 },
+      ],
+      sources: resolved.sourceIds,
+      proposal: null,
+      rollbackSnapshot: null,
+      rerunSpec: { mode: isCompare ? 'compare' : 'question', prompt: q },
+    }]);
+    setPending(true);
+    try {
+      if (isCompare) {
+        const { compareSchedules } = await import('../../agent/skedyCompare.js');
+        const result = compareSchedules(beforeProj, app.order);
+        const t1 = Date.now();
+        persistBlocks((prev) => prev.map((b) => b.id !== blkId ? b : {
+          ...b,
+          updatedAt: t1,
+          elapsedMs: Math.max(1, t1 - t0),
+          status: 'done',
+          title: L.comparePlans,
+          summary: result.summary,
+          sources: result.sources || [],
+          steps: [
+            { id: 's1', label: L.warpStepResolve, state: 'done', startedAt: t0, elapsedMs: 1 },
+            { id: 's2', label: L.comparePlans, state: 'done', startedAt: t0, elapsedMs: Math.max(1, t1 - t0) },
+          ],
+        }));
+        return;
+      }
+
+      if (resolved.specialistIds.length === 1) {
+        const run = await runSingleSpecialistOnClone({
+          agentId: resolved.specialistIds[0],
+          project: beforeProj,
+          cpm: beforeCpm,
+          schedule: app.schedule(),
+          order: app.order || [],
+          startISO,
+          prompt: resolved.cleanPrompt || q,
+          context: resolved,
+        });
+        const t1 = Date.now();
+        persistBlocks((prev) => prev.map((b) => b.id !== blkId ? b : {
+          ...b,
+          updatedAt: t1,
+          elapsedMs: Math.max(1, t1 - t0),
+          status: run.status === 'failed' ? 'failed' : 'done',
+          title: `${run.agentName} (@${run.agentId})`,
+          summary: run.summary,
+          engine: `@${run.agentId}`,
+          sources: [...new Set([...resolved.sourceIds, ...run.sources])],
+          proposal: run.proposal,
+          steps: [
+            { id: 's1', label: L.warpStepCloneOne, state: 'done', startedAt: t0, elapsedMs: 1 },
+            { id: 's2', label: `Run @${run.agentId}`, detail: `${run.diffRows.length} diff row(s)`, state: run.status === 'failed' ? 'failed' : 'done', startedAt: t0, elapsedMs: run.elapsedMs },
+          ],
+        }));
+        return;
+      }
+
+      const question = resolved.cleanPrompt;
+      const ctx = { E, project: beforeProj, cpm: beforeCpm, schedule: app.schedule(), order: app.order, startISO };
+      const matchedPb = SIMPLE_PLAYBOOKS.find((pb) => pb.label === question);
+      const out = !question
+        ? { title: L.context, summary: '' }
+        : matchedPb
+          ? await runSimplePlaybook(matchedPb.id, ctx)
+          : await answerOfflineQuestion(question, ctx);
+      const t1 = Date.now();
+      const facts = resolved.contextSummaryLines.join(' · ');
+      const fullSummary = facts ? (question ? `${facts}${L.scheduleSummary}${out.summary}` : facts) : out.summary;
+      const proposal = buildProposalFromOut(out, beforeProj, beforeCpm);
+      persistBlocks((prev) => prev.map((b) => b.id !== blkId ? b : {
+        ...b,
+        updatedAt: t1,
+        elapsedMs: Math.max(1, t1 - t0),
+        status: out.ok === false ? 'failed' : 'done',
+        title: out.title || L.localEng,
+        summary: fullSummary,
+        engine: out.engine || L.localEng,
+        sources: [...new Set([...resolved.sourceIds, ...(out.sources || [])])],
+        proposal,
+        steps: [
+          { id: 's1', label: L.warpStepResolve, detail: `${resolved.pills.length} pill(s)`, state: 'done', startedAt: t0, elapsedMs: 1 },
+          { id: 's2', label: out.title || L.localEng, detail: `${proposal?.diffRows.length || 0} diff row(s)`, state: out.ok === false ? 'failed' : 'done', startedAt: t0, elapsedMs: Math.max(1, t1 - t0) },
+        ],
+      }));
+    } catch (err) {
+      const t1 = Date.now();
+      persistBlocks((prev) => prev.map((b) => b.id !== blkId ? b : {
+        ...b,
+        updatedAt: t1,
+        elapsedMs: Math.max(1, t1 - t0),
+        status: 'failed',
+        summary: String(err?.message || L.failed),
+      }));
+    } finally {
+      setPending(false);
+    }
+  }, [app, blocks, startISO, persistBlocks]);
+
+  const handleToggleCollapse = useCallback((blockId) => {
+    persistBlocks((prev) => prev.map((b) => b.id === blockId ? { ...b, collapsed: !b.collapsed } : b));
+  }, [persistBlocks]);
+
+  const handleApplyBlock = useCallback((blockId) => {
+    const blk = blocks.find((b) => b.id === blockId);
+    if (!blk || !blk.proposal?.applyPlan) return;
+    const res = applyBlockProposalToApp(app, blk.proposal.applyPlan);
+    if (!res.ok) {
+      setError(res.message);
+      return;
+    }
+    setError('');
+    persistBlocks((prev) => prev.map((b) => b.id !== blockId ? b : {
+      ...b,
+      status: 'applied',
+      updatedAt: Date.now(),
+      appliedAt: Date.now(),
+      rollbackSnapshot: res.snapshot,
+    }));
+  }, [app, blocks, persistBlocks]);
+
+  const handleUndoBlock = useCallback((blockId) => {
+    const blk = blocks.find((b) => b.id === blockId);
+    if (!blk || !blk.rollbackSnapshot) return;
+    const ok = restoreBlockSnapshot(app, blk.rollbackSnapshot);
+    if (!ok) {
+      setError(L.failed);
+      return;
+    }
+    setError('');
+    persistBlocks((prev) => prev.map((b) => b.id !== blockId ? b : {
+      ...b,
+      status: 'rolled_back',
+      updatedAt: Date.now(),
+      rolledBackAt: Date.now(),
+    }));
+  }, [app, blocks, persistBlocks]);
+
+  const handleForkBlock = useCallback((blockId) => {
+    const blk = blocks.find((b) => b.id === blockId);
+    if (!blk || !blk.proposal) return;
+    if (typeof onForkWhatIf === 'function') {
+      onForkWhatIf(blk.id, blk.proposal);
+      return;
+    }
+    forkProposalToF80Scenario(app, blk.proposal, { startISO });
+  }, [app, blocks, onForkWhatIf, startISO]);
+
+  const handleRerunBlock = useCallback((blk) => {
+    if (!blk || locked) return;
+    const spec = blk.rerunSpec || { mode: 'question', prompt: blk.inputSummary };
+    if (spec.mode === 'playbook' && spec.playbookId) {
+      void runLocalPlaybookBlock(spec.playbookId);
+    } else if (spec.mode === 'cadence' && spec.cadenceId) {
+      void runCadenceBlock(spec.cadenceId);
+    } else {
+      void executePromptBlock(spec.prompt || blk.inputSummary);
+    }
+  }, [locked, runLocalPlaybookBlock, runCadenceBlock, executePromptBlock]);
+
+  const handleToggleParallelAgent = useCallback((blockId, agentId) => {
+    const beforeProj = app?.project;
+    const beforeCpm = liveCpmOf(app);
+    persistBlocks((prev) => prev.map((b) => {
+      if (b.id !== blockId || !Array.isArray(b.parallelRuns)) return b;
+      const nextRuns = b.parallelRuns.map((r) => r.agentId === agentId ? { ...r, included: !r.included } : r);
+      const unified = buildUnifiedParallelProposal({
+        baseProject: beforeProj,
+        baseCpm: beforeCpm,
+        runs: nextRuns,
+        schedule: app.schedule(),
+        order: app.order || [],
+        startISO,
+      });
+      return {
+        ...b,
+        updatedAt: Date.now(),
+        parallelRuns: nextRuns,
+        proposal: unified.proposal,
+        unifiedDiffRows: unified.unifiedDiffRows,
+        parallelConflicts: unified.conflicts,
+      };
+    }));
+  }, [app, startISO, persistBlocks]);
+
   if (collapsed) {
     return (
       <aside className="smw-chat collapsed" data-screen="S06" data-testid="smw-chat-collapsed" data-feature="SMW34">
@@ -102,33 +666,52 @@ export default function SimpleChatPane({
     );
   }
 
+  const normalSubmit = async () => {
+    const q = input.trim();
+    if (!q || locked) return;
+    close(); setError('');
+    if (provider) {
+      setPending(true);
+      try {
+        if (chat.apply !== 'accept') { setError(L.approvalRequired); return; }
+        if (chat.value !== provider) { setError(L.connectError); return; }
+        await v.onAgentSend(q);
+        setInput('');
+      } catch { setError(L.failed); } finally { setPending(false); }
+      return;
+    }
+    setInput('');
+    await executePromptBlock(q);
+  };
+
   const submit = () => {
     const q = input.trim();
     if (locked || !q) return;
     const route = q.match(/^(?:\/|(?:open|show|go to)\s+(?:my |the )?)(canvas|workflows|inbox)[.!?]?$/i);
     if (route) { close(); onSendQuestion('', route[1].toLowerCase()); setInput(''); return; }
-    if (!/^(?:\/scenarios?\b|(?:compare|show|seed|create|run|generate|test|build)\b.*\b(?:scenarios?|alternatives|probability trends?|monte carlo)\b)/i.test(q)) return normalSubmit();
-    close(); onSendQuestion(q, /\bcanvas\b/i.test(q) ? 'canvas' : 'compare'); setInput('');
+    if (/^(?:\/coordinate\b|(?:open|check|resolve|find|show|make|build|review|coordinate|draw|test|integrate)\b.*\b(?:clashes|time[ -]location|contractor updates|contractor submissions|site conflicts|coordination)\b)/i.test(q)) {
+      close(); onSendQuestion(q); setInput(''); return;
+    }
+    if (/^(?:\/scenarios?\b|(?:compare|show|seed|create|run|generate|test|build)\b.*\b(?:scenarios?|alternatives|probability trends?|monte carlo)\b)/i.test(q)) {
+      close(); onSendQuestion(q, /\bcanvas\b/i.test(q) ? 'canvas' : 'compare'); setInput(''); return;
+    }
+    void normalSubmit();
   };
-  const normalSubmit = async () => {
-    const q = input.trim();
-    if (!q || locked) return;
-    close(); setPending(true); setError('');
-    try {
-      if (provider && chat.apply !== 'accept') { setError(L.approvalRequired); return; }
-      if (provider && chat.value !== provider) { setError(L.connectError); return; }
-      if (provider) await v.onAgentSend(q); else await onSendQuestion(q);
-      setInput(t => t === input ? '' : t);
-    } catch { setError(L.failed); } finally { setPending(false); }
-  };
+
   const matches = label => label.toLowerCase().includes(filter.trim().toLowerCase());
   const rows = menu === 'models' ? [{ id: '', label: L.localEng }, ...choices].filter(o => matches(o.label)) : [];
   const acts = [];
-  if (menu === 'context') for (const a of app.project.activities) {
-    if (matches(a.id + ' ' + a.name)) acts.push(a);
-    if (acts.length === 30) break;
+  if (menu === 'context' && app?.project?.activities) {
+    for (const a of app.project.activities) {
+      if (matches(a.id + ' ' + a.name)) acts.push(a);
+      if (acts.length === 30) break;
+    }
   }
-  const trigger = (key, label, icon) => <button type="button" aria-expanded={menu === key} title={label} aria-label={label} disabled={locked} onClick={() => toggle(key)}><Icon name={icon} /></button>;
+  const trigger = (key, label, icon) => (
+    <button type="button" aria-expanded={menu === key} title={label} aria-label={label} disabled={locked} onClick={() => toggle(key)}>
+      <Icon name={icon} />
+    </button>
+  );
 
   return (
     <>
@@ -139,109 +722,90 @@ export default function SimpleChatPane({
           <button type="button" className="smw-btn sm" style={{ marginLeft: 'auto' }} data-testid="smw-chat-collapse" data-feature="SMW34" title={L.collapseChat} onClick={() => { setListening(false); setMenu(''); onToggleCollapse(); }}>«</button>
         </div>
 
-        {provider ? <div className="smw-chat-log"><React.Suspense fallback={null}><HomeThread v={v} app={app} /></React.Suspense></div> : <>
-        <div className="smw-chat-pb" data-testid="smw-playbooks" data-feature="SMW31">
-          {SIMPLE_PLAYBOOKS.map((pb) => (
-            <button
-              key={pb.id}
-              type="button"
-              className="smw-pb-btn"
-              data-testid={'smw-' + pb.id}
-              disabled={busy}
-              onClick={() => onRunPlaybook(pb.id)}
-            >
-              <span>{pb.label}</span>
-              <small>{pb.desc}</small>
-            </button>
-          ))}
-        </div>
-        {onRunCadence ? (
-          <div className="smw-chat-pb" data-testid="smw-cadence-playbooks" data-feature="SMW31">
-            <small style={{ gridColumn: '1 / -1', fontWeight: 600, opacity: 0.78 }}>{L.skedyCadenceHead}</small>
-            {CADENCE_PLAYBOOKS.map((cb) => (
-              <button
-                key={cb.id}
-                type="button"
-                className="smw-pb-btn"
-                data-testid={'smw-' + cb.id}
-                disabled={busy}
-                onClick={() => onRunCadence(cb.id)}
-              >
-                <span>{cb.label}</span>
-                <small>{cb.desc}</small>
-              </button>
-            ))}
+        {provider ? (
+          <div className="smw-chat-log">
+            <React.Suspense fallback={null}><HomeThread v={v} app={app} /></React.Suspense>
           </div>
-        ) : null}
-
-        <div ref={log} className="smw-chat-log" data-testid="smw-chat-log">
-          {!messages.length ? <div className="smw-msg">{L.chatEmpty}</div> : null}
-          {!input.trim() && <button type="button" className="smw-btn sm smw-compare" disabled={locked} onClick={() => insert(L.comparePlans)}>{L.comparePlans}</button>}
-          {messages.map((m) => (
-            <div key={m.id} className={'smw-msg' + (m.role === 'user' ? ' user' : '')} data-testid={'smw-msg-' + m.id}>
-              <div>{m.title ? <b>{`${m.title}: `}</b> : null}{m.text}</div>
-              {m.proposal ? (
-                <div className="smw-prop" data-testid="smw-proposal-card" data-feature="SMW32">
-                  {m.proposal.metrics ? (
-                    <div className="smw-prop-row">
-                      <span>{L.lblFinish} <b>{m.proposal.metrics.finishBefore}</b> → <b>{m.proposal.metrics.finishAfter}</b></span>
-                      <span>{L.lblOver} <b>{`${m.proposal.metrics.overBefore} → ${m.proposal.metrics.overAfter}`}</b></span>
-                      <span>{L.lblAff} <b>{m.proposal.metrics.affected}</b></span>
-                    </div>
-                  ) : null}
-                  {m.proposal.valueMeta ? (
-                    <div className="smw-prop-row" data-testid="smw-value-strip" data-feature="SDV20">
-                      <span data-testid="smw-val-dfinish">{L.lblDeltaFin} <b>{fmtSignedVal(m.proposal.valueMeta.deltaFinishWd, ' wd')}</b></span>
-                      <span data-testid="smw-val-dev">{L.lblDeltaEV} <b>{fmtSignedUsd(m.proposal.valueMeta.deltaEV ?? m.proposal.valueMeta.deltaV)}</b></span>
-                      <span data-testid="smw-val-dptarget">{L.lblDeltaPTgt} <b>{fmtSignedVal(m.proposal.valueMeta.deltaPTarget, '%')}</b></span>
-                      <span data-testid="smw-val-dbuffer">{L.lblDeltaBuf} <b>{fmtSignedVal(m.proposal.valueMeta.deltaBufferPct, '%')}</b></span>
-                      <span>{L.lblPDrag} <b>{m.proposal.valueMeta.topPDrag}</b></span>
-                      <span className={'smw-pill ' + (m.proposal.valueMeta.zone === 'creation' ? 'ok' : 'acc')}>{m.proposal.valueMeta.zone}</span>
-                    </div>
-                  ) : null}
-                  {m.proposal.changes && m.proposal.changes.length > 0 ? (
-                    <ul className="smw-prop-list">
-                      {m.proposal.changes.slice(0, 5).map((c, idx) => (
-                        <li key={idx}><b>{c.actId}</b> {`${c.name}: ${c.change}`}</li>
-                      ))}
-                    </ul>
-                  ) : null}
-                  <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap' }}>
-                    {m.proposal.applyPlan && m.proposal.applyPlan.kind === 'level' ? (
-                      <button type="button" className="smw-btn sm" data-testid="smw-prop-preview" onClick={() => onPreviewDiff(m.proposal.applyPlan)}>{L.prevDiff}</button>
-                    ) : null}
-                    {m.proposal.applyPlan && onForkWhatIf ? (
-                      <button type="button" className="smw-btn sm" data-testid="smw-prop-fork" data-feature="SDV21" onClick={() => onForkWhatIf(m.id, m.proposal)}>{L.forkWhatIf}</button>
-                    ) : null}
-                    {m.proposal.applyPlan && m.status !== 'applied' ? (
-                      <button type="button" className="smw-btn pri sm" data-testid="smw-prop-apply" onClick={() => onApplyProposal(m.id, m.proposal.applyPlan)}>{L.apply}</button>
-                    ) : null}
-                    {m.status === 'applied' ? (
-                      <>
-                        <span className="smw-pill ok">{L.applied}</span>
-                        <button type="button" className="smw-btn sm" data-testid="smw-prop-undo" onClick={() => onUndoProposal(m.id)}>{L.undo}</button>
-                      </>
-                    ) : null}
-                  </div>
-                </div>
-              ) : null}
-              {m.sources && m.sources.length > 0 ? (
-                <div style={{ marginTop: 6, display: 'flex', gap: 5, flexWrap: 'wrap' }} data-feature="SMW35">
-                  <button type="button" className="smw-btn sm" data-testid="smw-source-chip" onClick={() => onOpenSources(m.sources, m.title || L.sources)}>
-                    {`${L.sources} (${m.sources.length})`}
-                  </button>
-                  {holdAgent ? (
-                    <button type="button" className="smw-btn sm" onClick={onTakeOver}>{L.takeOver}</button>
-                  ) : (
-                    <button type="button" className="smw-btn sm" onClick={onHandBack}>{L.handBack}</button>
-                  )}
-                </div>
-              ) : null}
+        ) : (
+          <>
+            <div className="smw-chat-pb" data-testid="smw-playbooks" data-feature="SMW31">
+              {SIMPLE_PLAYBOOKS.map((pb) => (
+                <button
+                  key={pb.id}
+                  type="button"
+                  className="smw-pb-btn"
+                  data-testid={'smw-' + pb.id}
+                  disabled={locked}
+                  onClick={() => { void runLocalPlaybookBlock(pb.id); }}
+                >
+                  <span>{pb.label}</span>
+                  <small>{pb.desc}</small>
+                </button>
+              ))}
             </div>
-          ))}
-        </div>
+            {onRunCadence ? (
+              <div className="smw-chat-pb" data-testid="smw-cadence-playbooks" data-feature="SMW31">
+                <small style={{ gridColumn: '1 / -1', fontWeight: 600, opacity: 0.78 }}>{L.skedyCadenceHead}</small>
+                {CADENCE_PLAYBOOKS.map((cb) => (
+                  <button
+                    key={cb.id}
+                    type="button"
+                    className="smw-pb-btn"
+                    data-testid={'smw-' + cb.id}
+                    disabled={locked}
+                    onClick={() => { void runCadenceBlock(cb.id); }}
+                  >
+                    <span>{cb.label}</span>
+                    <small>{cb.desc}</small>
+                  </button>
+                ))}
+              </div>
+            ) : null}
 
-        </>}
+            {blocks.length > 0 ? (
+              <div className="smw-chat-thread-bar" data-testid="warp-thread-bar">
+                <span>{`${blocks.length} · ${L.warpThreadSaved}`}</span>
+                <button
+                  type="button"
+                  className="smw-btn sm"
+                  data-testid="warp-clear-thread"
+                  disabled={locked}
+                  onClick={() => persistBlocks([])}
+                >
+                  {L.warpClearThread}
+                </button>
+              </div>
+            ) : null}
+
+            <div ref={log} className="smw-chat-log" data-testid="smw-chat-log">
+              {!blocks.length ? <div className="smw-msg">{L.chatEmpty}</div> : null}
+              {!input.trim() && (
+                <div className="warp-actions-row">
+                  <button type="button" className="smw-btn sm smw-compare" disabled={locked} onClick={() => insert(L.comparePlans)}>{L.comparePlans}</button>
+                  <button type="button" className="smw-btn sm" data-testid="warp-parallel-quick" disabled={locked} onClick={() => insert(L.warpParallelPrompt)}>{L.warpParallelBtn}</button>
+                </div>
+              )}
+              {blocks.map((blk) => (
+                <ChatActionBlockView
+                  key={blk.id}
+                  block={blk}
+                  holdAgent={holdAgent}
+                  onToggleCollapse={handleToggleCollapse}
+                  onRerun={handleRerunBlock}
+                  onFork={handleForkBlock}
+                  onApply={handleApplyBlock}
+                  onUndo={handleUndoBlock}
+                  onPreviewDiff={onPreviewDiff}
+                  onOpenSources={onOpenSources}
+                  onTakeOver={onTakeOver}
+                  onHandBack={onHandBack}
+                  onToggleParallelAgent={handleToggleParallelAgent}
+                />
+              ))}
+            </div>
+          </>
+        )}
+
         <div className="smw-chat-foot" ref={foot} onKeyDown={e => {
           if (e.key === 'Escape' && menu) { e.stopPropagation(); close(); }
         }} onBlur={e => { if (e.relatedTarget && !e.currentTarget.contains(e.relatedTarget)) setMenu(''); }}>
@@ -260,9 +824,25 @@ export default function SimpleChatPane({
             </div>}
           </div>}
           {error && <small role="alert">{error}</small>}
-          <textarea ref={box} rows={1} className="smw-chat-in" aria-label={L.askAria} placeholder={L.askPh} data-testid="smw-chat-input" value={input}
-            onChange={e => { setInput(e.target.value); if (e.nativeEvent.data === '@' && /(?:^|\s)@$/.test(e.target.value.slice(0, e.target.selectionStart))) { setFilter(''); setMenu('context'); } }}
-            onKeyDown={e => { if (e.key === 'Enter' && !e.shiftKey && !e.nativeEvent.isComposing) { e.preventDefault(); submit(); } }} />
+          <div className="smw-mention-wrap">
+            <MentionInput
+              value={input}
+              onChange={setInput}
+              onSubmit={submit}
+              disabled={locked}
+              placeholder={L.warpAskPh}
+              ariaLabel={L.askAria}
+              testId="smw-chat-input"
+              groups={mentionGroups}
+              hashCols={HASH_COLS}
+              richAt
+              extraAtItems={extraAtItems}
+              classifyHash={classifyHash}
+              compact
+              inputRef={mentionRef}
+              pickerBottom={PICKER_BOTTOM}
+            />
+          </div>
           <div className="smw-tools">
             {trigger('tools', L.tools, 'add')}{trigger('context', L.context, 'folder')}
             <span title={L.askBefore} role="img" aria-label={L.askBefore}><Icon name="safe" /></span>
@@ -272,7 +852,7 @@ export default function SimpleChatPane({
               <button type="button" className="smw-submit" aria-label={L.send} title={L.send} data-testid="smw-chat-send" disabled={locked || !input.trim()} onClick={submit}><Icon name="send" /></button>}
           </div>
         </div>
-        <button type="button" className="smw-btn sm smw-scen-btn" disabled={locked} data-testid="scenario-prompt" onClick={()=>{ setInput('Compare scenarios: 5 days delay vs 3 days recovery'); box.current?.focus(); }}>{scenarioLabels.compare}</button>
+        <button type="button" className="smw-btn sm smw-scen-btn" disabled={locked} data-testid="scenario-prompt" onClick={() => { setInput(L.warpComparePrompt); mentionRef.current?.focus(); }}>{scenarioLabels.compare}</button>
       </aside>
       <div className="smw-splitter" data-testid="smw-chat-splitter" data-feature="SMW34" onMouseDown={onResizeStart} title={L.resizeTip} />
     </>
