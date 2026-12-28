@@ -6,7 +6,7 @@ import { printContext } from '../src/analysis/printLab/context.js';
 import { planlabTemplates } from '../src/analysis/printLab/planlabReports.js';
 import { trendTemplates } from '../src/analysis/printLab/trendReports.js';
 import { decisionDelay } from '../src/workspace/logic/decisionDelay.js';
-import { compare } from '../src/projects/demoRisk.js';
+import { compare } from '../src/projects/demoRisk.ts';
 import { printSources } from '../src/analysis/printLab/printSources.js';
 const file=new URL('../public/uploads/demo-files/solvarium-p6/solvarium-fpso-epcic.xer',import.meta.url);
 const {project,meta}=xerToProject(readFileSync(file,'utf8'));

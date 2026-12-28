@@ -46,7 +46,7 @@ check('N1: TermPopover provides accessible hover/focus popover with Glossary and
   assert.match(val, /TermPopover/);
   const gen = readFileSync(resolve(root, 'app/src/workspace/p6bp/General.jsx'), 'utf8');
   assert.match(gen, /TermPopover/);
-  const pb = readFileSync(resolve(root, 'app/src/projects/ParityBadge.jsx'), 'utf8');
+  const pb = readFileSync(resolve(root, 'app/src/projects/ParityBadge.tsx'), 'utf8');
   assert.match(pb, /TermPopover/);
 });
 

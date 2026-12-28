@@ -1,7 +1,7 @@
 import React, { useState } from 'react';
 import { tr } from '../i18n/index.js';
 import { loadLearned, exportLearned } from '../io/xlsxAiMap.js';
-import { getAskSheet, setAskSheet } from '../io/importPrefs.js';
+import { getAskSheet, setAskSheet } from '../io/importPrefs.ts';
 
 const mono = "var(--font-mono)";
 

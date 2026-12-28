@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import {buildSample} from '../src/projects/samples.js';
 import {solveCPM} from '../src/engine/engine.js';
-import {coordinate,consolidate,parseUpdates,scheduleUpdates,locations,conflicts} from '../src/projects/coordination.js';
+import {coordinate,consolidate,parseUpdates,scheduleUpdates,locations,conflicts} from '../src/projects/coordination.ts';
 const p=buildSample('road',{enrich:true}),start='2024-07-15',base=JSON.stringify(p);
 const one=parseUpdates('ID,Days,Contractor\nM030,20,Utilities','u.csv'),two=parseUpdates('ID,Days,Contractor\nS1E,11,Civil','c.csv');
 assert.equal(parseUpdates('ID,Days\n001,2')[0].id,'001');

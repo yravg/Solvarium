@@ -16,7 +16,7 @@
 import * as SP from '../src/io/spider.js';
 import { build, act, link, iso } from './spider-synth.mjs';
 import { makeApi } from '../src/workspace/api.js';
-import { workspaceActions } from '../src/state/workspace.js';
+import { workspaceActions } from '../src/state/workspace.ts';
 import { loadKit } from './agent-harness.mjs';
 import { startLevel } from '../src/workspace/logic/levelRun.js';
 import { limitsForEngine } from '../src/workspace/logic/limitUse.js';

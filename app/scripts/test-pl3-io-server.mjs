@@ -9,7 +9,7 @@ import { memoryMailer } from '../../server/auth.mjs';
 import { openRemoteStorage } from '../src/projects/remoteStorage.js';
 import * as E from '../src/engine/engine.js';
 import { createStore } from '../src/projects/store.js';
-import { openPlanApi } from '../src/projects/planApi.js';
+import { openPlanApi } from '../src/projects/planApi.ts';
 
 let fails = 0, n = 0;
 const ok = (c, m) => { n++; console.log((c ? '  ✓ ' : '  ✗ ') + m); if (!c) fails++; };

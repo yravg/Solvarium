@@ -17,7 +17,7 @@ import * as API from '../src/analysis/parity/api.js';
 import * as SP from '../src/io/spider.js';
 import * as E from '../src/engine/engine.js';
 import { createStore } from '../src/projects/store.js';
-import { scenarioActions } from '../src/state/scenarios.js';
+import { scenarioActions } from '../src/state/scenarios.ts';
 import { build, act, link, sd, iso } from './spider-synth.mjs';
 import { spiderFloatFixture, SPIDER_FLOAT_KEYS, SPIDER_LEVELLED_KEYS, SPIDER_LEVELLED_GENDEP_KEYS } from './fixtures.mjs';
 

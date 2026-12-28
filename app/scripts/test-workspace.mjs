@@ -5,7 +5,7 @@ import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { defineFeature, validateFeature, canOpen, CATEGORIES, collectFeatures, byCategory } from '../src/workspace/registry.js';
 import { makeApi } from '../src/workspace/api.js';
-import { workspaceActions } from '../src/state/workspace.js';
+import { workspaceActions } from '../src/state/workspace.ts';
 import wsEager from '../src/i18n/ws/index.js';
 import wsLazy from '../src/i18n/ws/lazy.ts';
 import '../src/i18n/ws/register.js';

@@ -2,7 +2,7 @@
 // xlg-dsv-xlsx.mjs and read back gives the same template tables and the same 12 health findings as the book model itself; shared formulas,
 // date styles (1900 and 1904), hidden sheets, names, links, pivots, CF, validations, shapes and charts all come through; the trust-boundary
 // checks refuse what is not a workbook and never read a personal-data sheet; dsvBookInputs.js turns the file into the core inputs by header.
-import { readDsvBook, shiftFormula } from '../src/io/xlsxDsvBook.js';
+import { readDsvBook, shiftFormula } from '../src/io/xlsxDsvBook.ts';
 import { readTemplate, bookHealth } from '../src/analysis/xlg/bookHealth.js';
 import { MAX_UPLOAD_BYTES } from '../src/io/uploadGuard.js';
 import { tmin } from '../src/analysis/xlg/dsvTime.js';

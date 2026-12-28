@@ -2,7 +2,7 @@
 import React, { useEffect, useState } from 'react';
 import { Btn } from './a1.jsx';
 import { tr } from '../i18n/index.js';
-import { runDev, ensureDevProject, saveDevRun, CADENCES, defaultCadence, nextDue, runProjectUpdate } from './devFolder.js';
+import { runDev, ensureDevProject, saveDevRun, CADENCES, defaultCadence, nextDue, runProjectUpdate } from './devFolder.ts';
 import { Explore } from './ExploreScenarios.jsx';
 import { fmtDate } from './store.js';
 import { k } from '../../vendor/yravg-a1/screens/app-shell';

@@ -19,7 +19,7 @@ import { CATALOGUE } from '../src/dashboard/catalogue.js';
 import { ganttSvg } from '../src/analysis/gantt/svgExport.js';
 import { paneKey, builtinDescription, descPaneResult, modesOf, modeSettings, placeInDashboard, placedWidgets, stackPanes } from '../src/dashboard/panes.js';
 import { priceProject, emptyInputs } from '../src/analysis/timecost/costs.js';
-import { workspaceActions } from '../src/state/workspace.js';
+import { workspaceActions } from '../src/state/workspace.ts';
 import { createSession, memFs } from '../src/workspace/logic/cmdSession.js';
 import { entryOf } from '../src/workspace/logic/cmdRegistry.js';
 
@@ -217,7 +217,7 @@ console.log('Place in dashboard: a valid widget through the ext writer, one undo
   // the app path: gtPlacePanes -> api.setExt('DASH') -> wsSetExt (undo snapshot)
   const app = { ...workspaceActions, project: P, state: { role: 'planner', gantt: { panels: ['cost'] }, editRev: 0 }, setState(f) { const o = typeof f === 'function' ? f(this.state) : f; this.state = { ...this.state, ...o }; },
     pushUpdate: noop, toastUndo: noop, snapUndo(label) { this._undo = { project: this.project, label }; }, undo() { this.project = this._undo.project; this._undo = null; } };
-  const { ganttLayoutActions } = await import('../src/state/ganttLayouts.js');
+  const { ganttLayoutActions } = await import('../src/state/ganttLayouts.ts');
   Object.assign(app, ganttLayoutActions);
   const { makeApi } = await import('../src/workspace/api.js');
   app.wsApi = () => makeApi(app);

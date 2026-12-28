@@ -8,7 +8,7 @@ import { Worker as NodeWorker } from 'node:worker_threads';
 import { readFileSync, readdirSync } from 'node:fs';
 import { loadKit } from './agent-harness.mjs';
 import { scheduleActions } from '../src/state/schedule.js';
-import { workspaceActions } from '../src/state/workspace.js';
+import { workspaceActions } from '../src/state/workspace.ts';
 import { makeApi } from '../src/workspace/api.js';
 import { runSearch, searchAsync } from '../src/workspace/logic/engineJob.js';
 import { startLevel } from '../src/workspace/logic/levelRun.js';

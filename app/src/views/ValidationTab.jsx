@@ -1,6 +1,6 @@
 import { tr } from '../i18n/index.js';
 import React from 'react';
-import ParityBadge from '../projects/ParityBadge.jsx';
+import ParityBadge from '../projects/ParityBadge.tsx';
 import DcmaDrill from './DcmaDrill.jsx';
 import TranslationCoverage from './TranslationCoverage.jsx';
 import Benchmark from './analysis/quality/Benchmark.jsx';

@@ -4,7 +4,7 @@
 //   { loaded, renames: { pairKey: 'same' | 'different' }, baseline: key, left, right, dash: { topic: 'use' | 'keep' },
 //     punch: { no: { evidence, by, at } }, health: { id: { fixed } | { ignore: reason } }, swl }
 // A section the imported book cannot feed (no table found) shows the sample and says so (`src: 'sample'`). Pure apart from the held book.
-import { readDsvBook } from '../../io/xlsxDsvBook.js';
+import { readDsvBook } from '../../io/xlsxDsvBook.ts';
 import { patchXlsx, bookToXlsx, logRowsOp } from '../../io/xlsxPatch.js';
 import { readTemplate, bookHealth, fixOps, decide, reportSheet } from '../../analysis/xlg/bookHealth.js';
 import { bookInputs } from '../../analysis/xlg/dsvBookInputs.js';

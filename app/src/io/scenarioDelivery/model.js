@@ -145,12 +145,12 @@ export async function replay(input){
       plan.cost=s.options.crash.result;
     }
     if(s.risk?.kind==='monteCarlo'){
-      const {verifyRisk}=await import('./risk.js');
+      const {verifyRisk}=await import('./risk.ts');
       plan.risk=await verifyRisk(plan.p,s.risk,day0);
     }
     if(s.risk?.kind==='demo'){
       need(s.risk.seed===7123 && s.risk.iterations===250,'Unsupported comparison run.');
-      const {assess}=await import('../../projects/demoRisk.js');
+      const {assess}=await import('../../projects/demoRisk.ts');
       const assessed=assess(plan.p,day0,s.risk.target);
       for(const k of ['end','probability','p50','p80'])need(assessed[k]===s.risk[k],'The risk replay no longer matches.');
       plan.risk=s.risk;

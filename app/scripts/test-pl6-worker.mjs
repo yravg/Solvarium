@@ -19,7 +19,7 @@ import { spiderAnalysis } from '../src/analysis/parity/api.js';
 import { createSolver } from '../src/engine/arcl.ts';
 import { LAZY } from '../src/analysis/gantt/rowWindow.js';
 import { loadKit } from './agent-harness.mjs';
-import { workspaceActions } from '../src/state/workspace.js';
+import { workspaceActions } from '../src/state/workspace.ts';
 import { makeApi } from '../src/workspace/api.js';
 import { startLevel } from '../src/workspace/logic/levelRun.js';
 import { runCommand, runCommandAsync } from '../src/workspace/logic/calcCommands.js';

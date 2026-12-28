@@ -8,7 +8,7 @@ import * as TIA from '../src/analysis/forensics/tia.js';
 import { recoveryByOptimiser } from '../src/analysis/forensics/recovery.js';
 import { fragnetTieIns, TIE_LINK } from '../src/analysis/gantt/layers.js';
 import { mixin } from '../src/state/mixin.ts';
-import { workspaceActions } from '../src/state/workspace.js';
+import { workspaceActions } from '../src/state/workspace.ts';
 import { historyActions } from '../src/state/history.js';
 import { scheduleActions } from '../src/state/schedule.js';
 

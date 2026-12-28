@@ -5,7 +5,7 @@
 //   unmapped a source field no reader uses: listed, never dropped silently
 // Excel is editable (a header's target changes `mapping`, the same { field: header } the wizard already applies); the other formats show what
 // their reader does. Pure: no DOM, no app.
-import { normHeader } from '../../io/xlsxTemplates.js';
+import { normHeader } from '../../io/xlsxTemplates.ts';
 
 export const MAP_TARGETS = ['id', 'name', 'duration', 'start', 'finish', 'float', 'progress'];
 

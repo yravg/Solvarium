@@ -1,5 +1,5 @@
 import { BrandLogo } from './BrandMark.tsx';
-import ParityBadge from '../projects/ParityBadge.jsx';
+import ParityBadge from '../projects/ParityBadge.tsx';
 import React, { useState, useEffect } from 'react';
 import { createPortal } from 'react-dom';
 import ContextMenu from '../workspace/quick/LazyContextMenu.jsx';

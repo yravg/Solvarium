@@ -1,7 +1,7 @@
 // P6 Activity Details wave W4: codes, notebook, steps, user fields, summary.
 // Schedule edits return a copy for api.commit. Notebook, templates and imported memos sit on ext.P6BP (api.setExt).
 // TASKMEMO topics and TASKPROC descriptions are applied in io/p6Memo.js so the importer does not import this file.
-import { applyW4Import, p6bpExt, safeMemo } from '../../io/p6Memo.js';
+import { applyW4Import, p6bpExt, safeMemo } from '../../io/p6Memo.ts';
 import { stepsPct, unitsOf } from '../../analysis/gantt/progress.js';
 import { extOf, setUserValue, userFieldRows } from '../logic/userFields.js';
 
