@@ -1,6 +1,6 @@
 export const WS_DECK_STORAGE_KEY = 'airl.wsDeckCollapsed';
 
-export const WS_DECK_PARTS = [
+export const WS_DECK_PARTS: readonly string[] = [
   'ws-fav-star-tab',
   'rb-menus-btn',
   'rb-menus-hide',
@@ -14,7 +14,19 @@ export const WS_DECK_PARTS = [
   'hdr-layout',
 ];
 
-export function readWsDeckCollapsed(storage) {
+export interface DeckStorageLike {
+  getItem?: (key: string) => string | null;
+  setItem?: (key: string, value: string) => void;
+  removeItem?: (key: string) => void;
+}
+
+export interface ToggleA11yProps {
+  ariaExpanded: boolean;
+  labelKey: string;
+  titleKey: string;
+}
+
+export function readWsDeckCollapsed(storage?: DeckStorageLike | null): boolean {
   if (!storage || typeof storage.getItem !== 'function') return false;
   try {
     return storage.getItem(WS_DECK_STORAGE_KEY) === '1';
@@ -23,7 +35,7 @@ export function readWsDeckCollapsed(storage) {
   }
 }
 
-export function writeWsDeckCollapsed(storage, collapsed) {
+export function writeWsDeckCollapsed(storage: DeckStorageLike | null | undefined, collapsed: unknown): void {
   if (!storage || typeof storage.setItem !== 'function') return;
   try {
     if (collapsed) storage.setItem(WS_DECK_STORAGE_KEY, '1');
@@ -34,7 +46,7 @@ export function writeWsDeckCollapsed(storage, collapsed) {
   }
 }
 
-export function wsDeckToggleProps(collapsed) {
+export function wsDeckToggleProps(collapsed: unknown): ToggleA11yProps {
   const isCol = !!collapsed;
   return {
     ariaExpanded: !isCol,
@@ -43,18 +55,18 @@ export function wsDeckToggleProps(collapsed) {
   };
 }
 
-export function deckApplies(width) {
+export function deckApplies(width: number | string): boolean {
   return Number(width) >= 600;
 }
 
-export function modelChipNarrow(width) {
+export function modelChipNarrow(width: number | string): boolean {
   const w = Number(width);
   return w >= 600 && w < 1360;
 }
 
 export const HDR_RIGHT_STORAGE_KEY = 'airl.hdrRightCollapsed';
 
-export function readHdrRightCollapsed(storage) {
+export function readHdrRightCollapsed(storage?: DeckStorageLike | null): boolean {
   if (!storage || typeof storage.getItem !== 'function') return false;
   try {
     return storage.getItem(HDR_RIGHT_STORAGE_KEY) === '1';
@@ -63,7 +75,7 @@ export function readHdrRightCollapsed(storage) {
   }
 }
 
-export function writeHdrRightCollapsed(storage, collapsed) {
+export function writeHdrRightCollapsed(storage: DeckStorageLike | null | undefined, collapsed: unknown): void {
   if (!storage || typeof storage.setItem !== 'function') return;
   try {
     if (collapsed) storage.setItem(HDR_RIGHT_STORAGE_KEY, '1');
@@ -74,7 +86,7 @@ export function writeHdrRightCollapsed(storage, collapsed) {
   }
 }
 
-export function hdrRightToggleProps(collapsed) {
+export function hdrRightToggleProps(collapsed: unknown): ToggleA11yProps {
   const isCol = !!collapsed;
   return {
     ariaExpanded: !isCol,

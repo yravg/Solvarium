@@ -177,7 +177,7 @@ section('F38 saved versions carry the schema version (v3), checked on load; v2 p
 }
 
 // ============================================================================================================ F29 operator usage counters (SP-19-15)
-import * as UC from '../src/workspace/logic/usageCounters.js';
+import * as UC from '../src/workspace/logic/usageCounters.ts';
 import { createUsage } from '../../server/usage.mjs';
 section('F29 usage counters: the four kinds, owner-only toggle, server totals and local counts');
 {

@@ -1,7 +1,7 @@
 // Header workspace-deck collapse (desktop). Reads UI_URL (default http://localhost:33033/).
 // SOLV_API_URL=http://127.0.0.1:9 npx vite --port <34100-34199> ; UI_URL=http://127.0.0.1:<port>/ node scripts/test-ws-deck-ui.mjs
 import { chromium } from 'playwright';
-import { WS_DECK_PARTS, WS_DECK_STORAGE_KEY } from '../src/workspace/logic/wsDeck.js';
+import { WS_DECK_PARTS, WS_DECK_STORAGE_KEY } from '../src/workspace/logic/wsDeck.ts';
 
 const BASE = process.env.UI_URL || 'http://localhost:33033/';
 const WIDTHS = [1024, 1280, 1440];

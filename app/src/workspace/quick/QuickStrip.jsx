@@ -8,7 +8,7 @@ import * as O from '../logic/appOps.js';
 import { sumDuration } from '../logic/selectionOps.js';
 import { crumbLabel, scheduleSwitcher } from '../logic/headerNav.js';
 import { G } from '../shell/glyphs.jsx';
-import { navStep, navGo } from '../logic/viewNav.js';
+import { navStep, navGo } from '../logic/viewNav.ts';
 
 const MAX_ITEMS = 14;
 

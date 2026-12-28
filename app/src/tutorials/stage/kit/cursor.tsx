@@ -1,4 +1,4 @@
-import type { ReactNode, Ref } from 'react'
+import type { ReactElement, Ref } from 'react'
 import { MacCrosshair, MacGrab, MacIbeam, MacOpenHand, MacPointer, MacPointingHand, MacResizeEW, MacResizeNESW, MacResizeNS, MacResizeNWSE, MacWait } from './cursors'
 import type { Point } from './measure'
 import './cursor.css'
@@ -22,7 +22,7 @@ export type CursorKind = 'pointer' | 'ibeam' | 'crosshair' | 'hand' | 'open' | '
  */
 export type CursorStyle = 'real' | 'large' | 'circle' | 'touch' | 'arrow'
 
-const GLYPHS: Record<CursorKind, () => ReactNode> = {
+const GLYPHS: Record<CursorKind, () => ReactElement> = {
   pointer: MacPointer,
   ibeam: MacIbeam,
   crosshair: MacCrosshair,

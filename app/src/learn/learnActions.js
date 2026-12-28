@@ -1,7 +1,7 @@
 // "Show me" step executor for Practice Lessons (F221).
 // Executes the exact real app mutation on the active throwaway sandbox so the learner sees it happen
 // and the pure step checker verifies the real resulting app state.
-import { commitEdit } from '../state/commit.js';
+import { commitEdit } from '../state/commit.ts';
 import { recordLearnSignal } from './learnStore.js';
 
 function cloneProj(app) {

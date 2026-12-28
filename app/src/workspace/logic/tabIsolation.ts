@@ -1,18 +1,79 @@
-import { DEFAULT_VIEW_TAB, MAX_VIEW_TABS, normalizeTab, ensureTab, closeTab, closeOtherTabs, closeTabsToRight, tabMetaFor } from './viewTabs.js';
+import { DEFAULT_VIEW_TAB, MAX_VIEW_TABS, normalizeTab, ensureTab, closeTab, closeOtherTabs, closeTabsToRight, tabMetaFor } from './viewTabs.ts';
+import type { RawViewTabInput, ViewTabMeta } from './viewTabs.ts';
 
 export const TAB_STATE_KEY = 'solv.tabState.v1';
 
-const genTabId = () => 'tab-' + Math.random().toString(36).slice(2, 8);
+export interface TabStorageLike {
+  getItem?: (key: string) => string | null;
+  setItem?: (key: string, value: string) => void;
+}
+
+export interface TabIsolationState {
+  tabId: string;
+  projectId: string | number | null;
+  projectCode: string | null;
+  cutoffId: string | number | null;
+  versionLabel: string | null;
+  activeViewId: string | null;
+  activeRightWin: string | null;
+  openViewTabs: ViewTabMeta[];
+  perProjectTabs: Record<string, ViewTabMeta[]>;
+}
+
+export interface BootUrlViewLike {
+  project?: string | null;
+  version?: string | null;
+  tab?: string | null;
+  right?: string | null;
+}
+
+export interface BootTarget {
+  source: 'url' | 'session' | 'mru';
+  projectId: string | number | null;
+  projectCode: string | null;
+  cutoffId: string | number | null;
+  versionLabel: string | null;
+  tab: string | null;
+  right: string | null;
+}
+
+export interface ActiveProjectInput {
+  projectId?: string | number | null;
+  projectCode?: string | null;
+  cutoffId?: string | number | null;
+  versionLabel?: string | null;
+  defaultTab?: RawViewTabInput;
+}
+
+export interface SyncRouteInput {
+  tab?: string | null;
+  right?: string | null;
+  rightLabel?: string;
+}
+
+export interface TabIsolationStore {
+  get: () => TabIsolationState;
+  version: () => number;
+  subscribe: (fn: () => void) => () => boolean;
+  setActiveProject: (input?: ActiveProjectInput) => TabIsolationState;
+  openView: (rawTab: RawViewTabInput) => TabIsolationState;
+  closeView: (id: string) => TabIsolationState;
+  closeOtherViews: (id: string) => TabIsolationState;
+  closeRightViews: (id: string) => TabIsolationState;
+  syncFromRoute: (input?: SyncRouteInput) => TabIsolationState;
+}
+
+const genTabId = (): string => 'tab-' + Math.random().toString(36).slice(2, 8);
 
 const SKIP_ROUTE_TABS = new Set(['home', 'projects', 'notfound', 'mobile']);
 
-export function projectNamespaceKey(projectId, projectCode) {
+export function projectNamespaceKey(projectId: string | number | null | undefined, projectCode: string | null | undefined): string {
   if (projectId != null) return 'id:' + String(projectId);
   if (projectCode) return 'code:' + String(projectCode);
   return 'draft';
 }
 
-export function defaultTabState(tabId = genTabId()) {
+export function defaultTabState(tabId: string = genTabId()): TabIsolationState {
   return {
     tabId,
     projectId: null,
@@ -26,7 +87,7 @@ export function defaultTabState(tabId = genTabId()) {
   };
 }
 
-export function readTabState(storage) {
+export function readTabState(storage?: TabStorageLike | null): TabIsolationState | null {
   if (!storage || typeof storage.getItem !== 'function') return null;
   try {
     const raw = storage.getItem(TAB_STATE_KEY);
@@ -34,17 +95,17 @@ export function readTabState(storage) {
     const parsed = JSON.parse(raw);
     if (!parsed || typeof parsed !== 'object') return null;
     const tabs = Array.isArray(parsed.openViewTabs)
-      ? parsed.openViewTabs.map(normalizeTab).filter(Boolean).slice(0, MAX_VIEW_TABS)
+      ? parsed.openViewTabs.map(normalizeTab).filter((t: ViewTabMeta | null): t is ViewTabMeta => Boolean(t)).slice(0, MAX_VIEW_TABS)
       : [];
     const safeTabs = tabs.length ? tabs : [{ ...DEFAULT_VIEW_TAB }];
-    const activeViewId = safeTabs.some(t => t.id === parsed.activeViewId)
+    const activeViewId = safeTabs.some((t: ViewTabMeta) => t.id === parsed.activeViewId)
       ? parsed.activeViewId
       : safeTabs[0].id;
-    const perProjectTabs = {};
+    const perProjectTabs: Record<string, ViewTabMeta[]> = {};
     if (parsed.perProjectTabs && typeof parsed.perProjectTabs === 'object') {
       for (const [k, v] of Object.entries(parsed.perProjectTabs)) {
         if (Array.isArray(v)) {
-          const norm = v.map(normalizeTab).filter(Boolean).slice(0, MAX_VIEW_TABS);
+          const norm = v.map(normalizeTab).filter((t: ViewTabMeta | null): t is ViewTabMeta => Boolean(t)).slice(0, MAX_VIEW_TABS);
           if (norm.length) perProjectTabs[k] = norm;
         }
       }
@@ -65,7 +126,7 @@ export function readTabState(storage) {
   }
 }
 
-export function writeTabState(storage, state) {
+export function writeTabState(storage: TabStorageLike | null | undefined, state: TabIsolationState | null | undefined): boolean {
   if (!storage || typeof storage.setItem !== 'function' || !state) return false;
   try {
     storage.setItem(TAB_STATE_KEY, JSON.stringify(state));
@@ -75,7 +136,7 @@ export function writeTabState(storage, state) {
   }
 }
 
-export function resolveBootTarget({ urlView = null, tabState = null } = {}) {
+export function resolveBootTarget({ urlView = null, tabState = null }: { urlView?: BootUrlViewLike | null; tabState?: TabIsolationState | null } = {}): BootTarget {
   if (urlView && urlView.project) {
     return {
       source: 'url',
@@ -120,25 +181,25 @@ export function resolveBootTarget({ urlView = null, tabState = null } = {}) {
   };
 }
 
-export function createTabIsolationStore(storage) {
+export function createTabIsolationStore(storage?: TabStorageLike | null): TabIsolationStore {
   let state = readTabState(storage) || defaultTabState();
   let ver = 0;
-  const subs = new Set();
+  const subs = new Set<() => void>();
 
-  const commit = (next) => {
+  const commit = (next: TabIsolationState): TabIsolationState => {
     state = next;
     writeTabState(storage, state);
     ver++;
-    subs.forEach(fn => { try { fn(); } catch { /* listener failure stays isolated */ } });
+    subs.forEach((fn) => { try { fn(); } catch { /* listener failure stays isolated */ } });
     return state;
   };
 
   return {
     get: () => state,
     version: () => ver,
-    subscribe(fn) { subs.add(fn); return () => subs.delete(fn); },
+    subscribe(fn: () => void) { subs.add(fn); return () => subs.delete(fn); },
 
-    setActiveProject({ projectId = null, projectCode = null, cutoffId = null, versionLabel = null, defaultTab = DEFAULT_VIEW_TAB } = {}) {
+    setActiveProject({ projectId = null, projectCode = null, cutoffId = null, versionLabel = null, defaultTab = DEFAULT_VIEW_TAB }: ActiveProjectInput = {}) {
       const prevKey = projectNamespaceKey(state.projectId, state.projectCode);
       const nextKey = projectNamespaceKey(projectId, projectCode);
       const sameProject = prevKey === nextKey && (projectId != null || projectCode != null);
@@ -152,7 +213,7 @@ export function createTabIsolationStore(storage) {
         const saved = perProjectTabs[nextKey];
         const fallback = normalizeTab(defaultTab) || { ...DEFAULT_VIEW_TAB };
         nextTabs = Array.isArray(saved) && saved.length ? saved : [fallback];
-        nextActive = nextTabs.some(t => t.id === nextActive) ? nextActive : nextTabs[0].id;
+        nextActive = nextTabs.some((t) => t.id === nextActive) ? nextActive : nextTabs[0].id;
       }
       return commit({
         ...state,
@@ -166,7 +227,7 @@ export function createTabIsolationStore(storage) {
       });
     },
 
-    openView(rawTab) {
+    openView(rawTab: RawViewTabInput) {
       const tab = normalizeTab(rawTab);
       if (!tab) return state;
       const openViewTabs = ensureTab(state.openViewTabs, tab, state.activeViewId, MAX_VIEW_TABS);
@@ -181,7 +242,7 @@ export function createTabIsolationStore(storage) {
       });
     },
 
-    closeView(id) {
+    closeView(id: string) {
       const res = closeTab(state.openViewTabs, state.activeViewId, id);
       const key = projectNamespaceKey(state.projectId, state.projectCode);
       const activeRightWin = state.activeRightWin === id ? null : state.activeRightWin;
@@ -194,7 +255,7 @@ export function createTabIsolationStore(storage) {
       });
     },
 
-    closeOtherViews(id) {
+    closeOtherViews(id: string) {
       const res = closeOtherTabs(state.openViewTabs, id);
       const key = projectNamespaceKey(state.projectId, state.projectCode);
       return commit({
@@ -205,7 +266,7 @@ export function createTabIsolationStore(storage) {
       });
     },
 
-    closeRightViews(id) {
+    closeRightViews(id: string) {
       const res = closeTabsToRight(state.openViewTabs, state.activeViewId, id);
       const key = projectNamespaceKey(state.projectId, state.projectCode);
       return commit({
@@ -216,7 +277,7 @@ export function createTabIsolationStore(storage) {
       });
     },
 
-    syncFromRoute({ tab = null, right = null, rightLabel = '' } = {}) {
+    syncFromRoute({ tab = null, right = null, rightLabel = '' }: SyncRouteInput = {}) {
       let nextTabs = state.openViewTabs;
       let nextActive = state.activeViewId;
       let nextRight = right || null;
@@ -247,10 +308,10 @@ export function createTabIsolationStore(storage) {
   };
 }
 
-let sharedTabStore = null;
-export function getTabIsolationStore() {
+let sharedTabStore: TabIsolationStore | null = null;
+export function getTabIsolationStore(): TabIsolationStore {
   if (!sharedTabStore) {
-    let ss = null;
+    let ss: Storage | null = null;
     try { ss = typeof sessionStorage !== 'undefined' ? sessionStorage : null; } catch { ss = null; }
     sharedTabStore = createTabIsolationStore(ss);
   }

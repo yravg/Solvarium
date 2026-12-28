@@ -13,20 +13,20 @@ import {
   closeTabsToRight,
   filterPickerViews,
   activateViewTab,
-} from '../src/workspace/logic/viewTabs.js';
+} from '../src/workspace/logic/viewTabs.ts';
 import {
   projectKindOf,
   groupSwitcherProjects,
   buildNewTabUrl,
   openUrlInNewTab,
-} from '../src/workspace/logic/projectSwitcher.js';
+} from '../src/workspace/logic/projectSwitcher.ts';
 import {
   TAB_STATE_KEY,
   readTabState,
   resolveBootTarget,
   createTabIsolationStore,
-} from '../src/workspace/logic/tabIsolation.js';
-import { compareTargetForProject } from '../src/workspace/logic/compareVersion.js';
+} from '../src/workspace/logic/tabIsolation.ts';
+import { compareTargetForProject } from '../src/workspace/logic/compareVersion.ts';
 import { CATALOG } from '../src/projects/store.js';
 
 function memStorage() {

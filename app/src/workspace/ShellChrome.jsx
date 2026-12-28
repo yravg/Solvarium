@@ -11,7 +11,7 @@ import p6s from '../i18n/ws/p6bp6.json' with { type: 'json' };
 import { barContext, p6Segments } from './p6bp/statusBar.js';
 import { APP_VERSION, APP_COMMIT } from '../version.js';
 import { buildViewMenu } from './logic/viewMenu.js';
-import './logic/viewGroups.js'; // registers the twelve screen groups in the View menu
+import './logic/viewGroups.ts'; // registers the twelve screen groups in the View menu
 import { getPins } from './logic/pins.js';
 import { getPanels, INSP_PANES, INSP_KEYS, togglePane } from './logic/panels.js';
 import { setRibbon, useRibbonPref } from './logic/ribbonPref.js';

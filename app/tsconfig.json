@@ -15,11 +15,7 @@
   },
   "include": [
     "bombadil/**/*.ts",
-    "src/views/mcp/**/*.ts",
-    "src/views/mcp/**/*.tsx",
-    "src/views/simple/**/*.ts",
-    "src/views/simple/**/*.tsx",
-    "src/workspace/nav/**/*.ts",
-    "src/workspace/nav/**/*.tsx"
+    "src/**/*.ts",
+    "src/**/*.tsx"
   ]
 }

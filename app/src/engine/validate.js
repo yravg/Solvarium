@@ -2,7 +2,7 @@
 //   errors    the engine would crash, loop or compute a wrong plan silently: the edit / import must not go on as if all is well
 //   warnings  the engine runs but part of the input is ignored or clipped (an unknown link, a demand above capacity, a horizon too short)
 // Each issue is { code, id?, message }. `cpm` (optional) is a solveCPM result of the same project: it lets the horizon check see a plan that reaches the end of the grid.
-// Entry points: state/commit.js (every edit), state/io.js (import summary), agent/scheduleApi.js + projects/planApi.js (plan API).
+// Entry points: state/commit.ts (every edit), state/io.js (import summary), agent/scheduleApi.js + projects/planApi.js (plan API).
 import { findCycle, cycleMessage } from './engine.js';
 
 const LINK_TYPES = new Set(['FS', 'SS', 'FF', 'SF']);

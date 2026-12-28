@@ -10,7 +10,7 @@ import { facts, narrative } from '../src/analysis/reports/pack.js';
 import { xerToProject } from '../src/io/xer.js';
 import { planFor, applyPlan } from '../src/io/xerPlan.js';
 import { ioActions } from '../src/state/io.js';
-import { runDidUpdate } from '../src/state/didUpdate.js';
+import { runDidUpdate } from '../src/state/didUpdate.ts';
 
 let passed = 0;
 let failed = 0;

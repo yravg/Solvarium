@@ -1,4 +1,4 @@
-export const TAB_F_NUMBERS = Object.freeze({
+export const TAB_F_NUMBERS: Readonly<Record<string, string>> = Object.freeze({
   home: 'F203',
   projects: 'F05',
   gantt: 'F07',
@@ -18,11 +18,16 @@ export const TAB_F_NUMBERS = Object.freeze({
   settings: 'F216',
 });
 
-export function tabFNumber(tab) {
+export interface ScreenFidInput {
+  tab?: string | null;
+  focusWinId?: string | null;
+}
+
+export function tabFNumber(tab?: string | null): string {
   return TAB_F_NUMBERS[String(tab || '')] || 'F07';
 }
 
-export function screenFidFor({ tab, focusWinId } = {}) {
+export function screenFidFor({ tab, focusWinId }: ScreenFidInput = {}): string {
   if (focusWinId && /^[FU]\d{2,3}$/.test(String(focusWinId))) return String(focusWinId);
   return tabFNumber(tab);
 }

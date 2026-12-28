@@ -16,7 +16,7 @@ import {
   toggleToolbarButton,
   writeOptionECustomPrefs,
 } from '../src/workspace/nav/optionEModel.ts';
-import { getUiMode, setUiMode, UI_MODE_KEY } from '../src/workspace/logic/uiMode.js';
+import { getUiMode, setUiMode, UI_MODE_KEY } from '../src/workspace/logic/uiMode.ts';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const NAV_DIR = path.join(ROOT, 'src', 'workspace', 'nav');

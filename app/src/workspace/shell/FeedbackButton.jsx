@@ -4,7 +4,7 @@ import { tr, addStrings, getLocale } from '../../i18n/index.js';
 import strings from '../../i18n/ws/feedback.json' with { type: 'json' };
 import { APP_VERSION } from '../../version.js';
 import { savedOrg, readAccount, pickOrg } from '../../projects/account.js';
-import { getUiMode } from '../logic/uiMode.js';
+import { getUiMode } from '../logic/uiMode.ts';
 import {
   INTENTS, LIMITS, LOCAL_KEY, buildSelector, screenOf, labelOf, themeOf, buildPayload, toMarkdown, addLocal,
 } from '../logic/feedbackCapture.js';
