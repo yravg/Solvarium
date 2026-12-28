@@ -8,7 +8,7 @@ import { MIP_TIA, PARTIES, insertFragnets, impact, tiaRun, updateBefore, tiaPack
 import { download, rowsCsv } from '../../../analysis/forensics/xlsx.js';
 import { dmy, dm, sgn, wdDiff, finishIso, finishActivity, milestoneIds, addDaysIso } from '../../../analysis/forensics/rev.js';
 import { appStore } from '../../../projects/appStore.ts';
-import { TIA_EVENT, TIA_ROWS, TIA_FOOT, EOT_REGISTER } from '../../../analysis/forensics/demo.js';
+import { TIA_EVENT, TIA_ROWS, TIA_FOOT, EOT_REGISTER } from '../../../analysis/forensics/demo.ts';
 import { tr } from '../../../i18n/index.js';
 import NeedVersions from './NeedVersions.jsx';
 import { Input, Select } from '../../../design/ui';

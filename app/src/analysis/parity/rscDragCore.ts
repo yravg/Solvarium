@@ -7,26 +7,53 @@
 import { networkFromSpider } from './network.js';
 import { readSpiderResourceModel, rscDragPrepare, rscDragOne } from './spiderRsc.js';
 
+export interface DragMapNet {
+  unit: number;
+  tasks: Array<{ code: string; plainCal?: string; cal: string }>;
+  calMeta: Record<string, { hoursPerDay?: number } | undefined>;
+}
+
+export interface DragEntry {
+  h: number;
+  d: number;
+}
+
+export type DragWorkerInMessage =
+  | { type: 'init'; source: unknown; unit?: number; o?: Record<string, unknown> }
+  | { type: 'job'; from: number; to: number };
+
+export type DragWorkerOutMessage =
+  | { type: 'ready'; todo: number }
+  | { type: 'part'; from: number; units: Array<number | null> }
+  | { type: 'error'; error: string };
+
+interface PreparedDragContext {
+  ok: boolean;
+  error?: string;
+  todo: number[];
+}
+
 /** working units -> { h: hours, d: days of the activity's own mean working day (the drag calendar) } per activity code; the Map runSpiderRscDrag returns */
-export function dragMap(net, unitsByTask) {
-  const U = 3600000 / net.unit, out = new Map();
+export function dragMap(net: DragMapNet, unitsByTask: Array<number | null | undefined>): Map<string, DragEntry> {
+  const U = 3600000 / net.unit, out = new Map<string, DragEntry>();
   net.tasks.forEach((t, i) => {
-    if (unitsByTask[i] == null) return;
-    const h = unitsByTask[i] / U;
+    const val = unitsByTask[i];
+    if (val == null) return;
+    const h = val / U;
     out.set(t.code, { h, d: h / ((net.calMeta[t.plainCal || t.cal] || {}).hoursPerDay || 8) });
   });
   return out;
 }
 
-export function makeDragHandler(post) {
-  let ctx = null;
-  const fail = (err) => post({ type: 'error', error: String((err && err.message) || err) });
-  return function onMessage(msg) {
+export function makeDragHandler(post: (msg: DragWorkerOutMessage) => void): (msg: DragWorkerInMessage | null | undefined) => void {
+  let ctx: PreparedDragContext | null = null;
+  const fail = (err: unknown): void => post({ type: 'error', error: String((err && typeof err === 'object' && 'message' in err && (err as { message: unknown }).message) || err) });
+  return function onMessage(msg: DragWorkerInMessage | null | undefined): void {
     if (!msg) return;
     if (msg.type === 'init') {
       try {
         const net = networkFromSpider(msg.source, { unit: msg.unit }), model = readSpiderResourceModel(msg.source);
-        ctx = rscDragPrepare(net, model, msg.o || {});
+        ctx = rscDragPrepare(net, model, msg.o || {}) as PreparedDragContext;
         if (!ctx.ok) { post({ type: 'error', error: ctx.error || 'cannot level' }); return; }
         post({ type: 'ready', todo: ctx.todo.length });
       } catch (err) { fail(err); }
@@ -34,8 +61,8 @@ export function makeDragHandler(post) {
     }
     if (msg.type === 'job') {
       try {
-        const units = [];
-        for (let k = msg.from; k < msg.to; k++) units.push(rscDragOne(ctx, ctx.todo[k]));
+        const units: Array<number | null> = [];
+        for (let k = msg.from; k < msg.to; k++) units.push(rscDragOne(ctx, ctx!.todo[k]) as number | null);
         post({ type: 'part', from: msg.from, units });
       } catch (err) { fail(err); }
     }

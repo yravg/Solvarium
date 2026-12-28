@@ -4,8 +4,8 @@
 import React, { useEffect, useMemo, useRef } from 'react';
 import { createPortal } from 'react-dom';
 import { tr } from '../i18n/index.js';
-import { benchmarkTable } from '../analysis/parity/benchmarkTable.js';
-import { fmtP6 } from '../analysis/p6dates/p6dates.js';
+import { benchmarkTable } from '../analysis/parity/benchmarkTable.ts';
+import { fmtP6 } from '../analysis/p6dates/p6dates.ts';
 
 const MIN = 60000;
 const f2 = (v) => (v == null ? '—' : (Math.round(v * 100) / 100).toLocaleString(undefined, { maximumFractionDigits: 2 }));

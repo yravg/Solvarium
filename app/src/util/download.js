@@ -2,7 +2,7 @@
 // revision, its parity status and the calculation profile) unless `stamp: false`; binary data and Blobs are saved as they are.
 // A no-op outside the DOM (node suites, workers). Every save lands in the audit log as an 'export' row (projects/auditLog.js), which F159 Export
 // center and F160 Activity log read; `audit: { project, version }` names the schedule, `audit: false` skips the row.
-import { stamped } from '../analysis/parity/stamp.js';
+import { stamped } from '../analysis/parity/stamp.ts';
 import { logAudit } from '../projects/auditLog.js';
 
 /** the audit row of one written file (also for the print-to-PDF path, which saves nothing itself) */

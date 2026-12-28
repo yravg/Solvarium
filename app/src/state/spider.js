@@ -26,7 +26,7 @@ import { tr } from '../i18n/index.js';
 import { normalizeSettings } from '../analysis/gantt/settings.js';
 import { wdBefore } from '../engine/engine.js';
 import { parityWhy } from './settings.js';
-import { ruleStampItems } from '../analysis/parity/stamp.js';
+import { ruleStampItems } from '../analysis/parity/stamp.ts';
 import { usedRules, missingRules, rulesBooted } from '../plugins/engineList.js';
 const uncoveredVarLoad = (src, mode) => { const items = spiderVariableLoad(src, mode).items.filter(x => !x.covered); return { n: items.length, items }; };
 

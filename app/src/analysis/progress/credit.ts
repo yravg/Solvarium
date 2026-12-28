@@ -16,13 +16,56 @@
 //     (row: { qty?, qtyTotal?, steps? }); null when the row already carries a % or nothing converts
 // Refusals: nothing throws; bad input answers ok: false or null.
 
-const r1 = (v) => Math.round(v * 10) / 10;
-const low = (s) => String(s == null ? '' : s).trim().toLowerCase();
+export interface CreditStep {
+  name: string;
+  w: number;
+}
 
-export function parseCreditRule(text) {
+export type ParseCreditRuleResult =
+  | { ok: true; key: string; steps: CreditStep[] }
+  | { ok: false; reason: string };
+
+export interface ParseStepsDoneResult {
+  done: Record<string, number>;
+  unknown: string[];
+}
+
+export interface CreditActivityLike {
+  id: string;
+  name?: string;
+  wbs?: string;
+  qty?: number | string | null;
+  codes?: string[];
+}
+
+export interface CreditProjectLike {
+  ext?: {
+    credit?: Record<string, CreditStep[]>;
+    F34?: { plan?: Record<string, { vol?: number | string | null }> };
+    [key: string]: unknown;
+  };
+  [key: string]: unknown;
+}
+
+export interface CreditRowInput {
+  pct?: number | null;
+  qty?: number | string | null;
+  qtyTotal?: number | string | null;
+  steps?: string | null;
+}
+
+export interface RowPctResult {
+  pct: number;
+  basis: string;
+}
+
+const r1 = (v: number): number => Math.round(v * 10) / 10;
+const low = (s: unknown): string => String(s == null ? '' : s).trim().toLowerCase();
+
+export function parseCreditRule(text: unknown): ParseCreditRuleResult {
   const m = /^\s*(?:rules?\s+of\s+credit\s+(?:for\s+)?)?([a-z][\w &/-]{0,40}?)\s*[:=]\s*(.+)$/i.exec(String(text || ''));
   if (!m) return { ok: false, reason: 'write it as "piping: erect 60, weld 30, test 10"' };
-  const steps = [];
+  const steps: CreditStep[] = [];
   for (const part of m[2].split(/[,;/]|\band\b/i).map(x => x.trim()).filter(Boolean)) {
     const s = /^([a-z][\w &-]*?)\s*[:=]?\s*(\d+(?:\.\d+)?)\s*%?$/i.exec(part);
     if (!s) return { ok: false, reason: `"${part}" is not a step and a weight` };
@@ -35,45 +78,60 @@ export function parseCreditRule(text) {
   return { ok: true, key: low(m[1]), steps };
 }
 
-export function creditPct(steps, done) {
+export function creditPct(steps: CreditStep[] | null | undefined, done?: Record<string, number> | null): number {
   const d = done || {};
   return r1((steps || []).reduce((t, s) => t + s.w * Math.max(0, Math.min(1, +d[s.name] || 0)), 0));
 }
 
-export function parseStepsDone(text, steps) {
-  const done = {}, unknown = [], names = (steps || []).map(s => s.name), t = low(text);
+export function parseStepsDone(text: unknown, steps: CreditStep[] | null | undefined): ParseStepsDoneResult {
+  const done: Record<string, number> = {}, unknown: string[] = [], names = (steps || []).map(s => s.name), t = low(text);
   if (/^(?:all|every step|complete[d]?|done)$/.test(t)) { for (const n of names) done[n] = 1; return { done, unknown }; }
   for (const part of t.split(/[,;+]|\band\b/).map(x => x.trim()).filter(Boolean)) {
-    const m = /^([a-z][\w &-]*?)\s*(?:(\d+(?:\.\d+)?)\s*%)?(?:\s+(?:done|complete[d]?))?$/.exec(part), name = m && names.find(n => n === m[1].trim());
-    if (!name) { unknown.push(part); continue; }
+    const m = /^([a-z][\w &-]*?)\s*(?:(\d+(?:\.\d+)?)\s*%)?(?:\s+(?:done|complete[d]?))?$/.exec(part);
+    const name = m && names.find(n => n === m[1].trim());
+    if (!name || !m) { unknown.push(part); continue; }
     done[name] = m[2] != null ? +m[2] / 100 : 1;
   }
   return { done, unknown };
 }
 
-export function qtyPct(installed, total) {
-  const i = +installed, t = +total;
+export function qtyPct(installed: unknown, total: unknown): number | null {
+  const i = Number(installed), t = Number(total);
   if (!Number.isFinite(i) || !Number.isFinite(t) || t <= 0 || i < 0) return null;
   return Math.min(100, r1((i / t) * 100));
 }
 
-export function plannedQty(project, a) {
+export function plannedQty(project: CreditProjectLike | null | undefined, a: CreditActivityLike | null | undefined): number | null {
   if (!a) return null;
-  if (Number.isFinite(+a.qty) && +a.qty > 0) return +a.qty;
+  if (a.qty != null && Number.isFinite(+a.qty) && +a.qty > 0) return +a.qty;
   const f = project && project.ext && project.ext.F34 && project.ext.F34.plan && project.ext.F34.plan[a.id];
-  return f && Number.isFinite(+f.vol) && +f.vol > 0 ? +f.vol : null;
+  return f && f.vol != null && Number.isFinite(+f.vol) && +f.vol > 0 ? +f.vol : null;
 }
 
-export const rulesOf = (project) => (project && project.ext && project.ext.credit) || {};
-export const withCreditRule = (project, key, steps) => ({ ...project, ext: { ...(project.ext || {}), credit: { ...rulesOf(project), [low(key)]: steps.map(s => ({ name: s.name, w: s.w })) } } });
+export const rulesOf = (project: CreditProjectLike | null | undefined): Record<string, CreditStep[]> =>
+  (project && project.ext && project.ext.credit) || {};
 
-export function ruleFor(project, a, discipline = '') {
+export const withCreditRule = <T extends CreditProjectLike>(project: T, key: string, steps: CreditStep[]): T => ({
+  ...project,
+  ext: { ...(project.ext || {}), credit: { ...rulesOf(project), [low(key)]: steps.map(s => ({ name: s.name, w: s.w })) } },
+});
+
+export function ruleFor(
+  project: CreditProjectLike | null | undefined,
+  a: CreditActivityLike | null | undefined,
+  discipline = '',
+): { key: string; steps: CreditStep[] } | null {
   const rules = rulesOf(project), words = low([discipline, a && a.wbs, a && a.name, ...((a && a.codes) || [])].join(' '));
   for (const [key, steps] of Object.entries(rules)) if (new RegExp('(^|[^a-z])' + key.replace(/[.*+?^${}()|[\]\\]/g, '\\$&') + '([^a-z]|$)').test(words)) return { key, steps };
   return null;
 }
 
-export function rowPct(row, project, a, discipline = '') {
+export function rowPct(
+  row: CreditRowInput | null | undefined,
+  project: CreditProjectLike | null | undefined,
+  a: CreditActivityLike | null | undefined,
+  discipline = '',
+): RowPctResult | null {
   if (!row || row.pct != null) return null;
   if (row.qty != null) {
     const total = row.qtyTotal != null ? +row.qtyTotal : plannedQty(project, a), pct = qtyPct(row.qty, total);

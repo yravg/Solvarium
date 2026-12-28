@@ -14,7 +14,7 @@ import { branchState, linkLive } from '../analysis/parity/branches.js';
 import { buildSpiderCarry } from './spiderCarry.js';
 import { spiderModelExt } from './spiderModel.js';
 import { mainWbsCode } from '../workspace/logic/wbsCodes.js';
-import { checkDataDate, dataDateWarning } from '../analysis/progress/dataDate.js';
+import { checkDataDate, dataDateWarning } from '../analysis/progress/dataDate.ts';
 
 // ----------------------------------------------------------------- helpers
 const num = (v, d = 0) => { if (v === undefined || v === null || v === '') return d; const n = Number(v); return Number.isFinite(n) ? n : d; };

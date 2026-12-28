@@ -34,7 +34,7 @@ import { cpmWithCalc, calcEngineOptions, setCalcEngineOptions } from '../workspa
 import { addDaysIso, daysBetweenIso, dmy } from '../analysis/forensics/rev.js';
 import { dateOf } from './contextRead.js';
 import { solveCPM, wdBefore } from '../engine/engine.js';
-import { parseCreditRule, withCreditRule, rulesOf, qtyPct } from '../analysis/progress/credit.js';
+import { parseCreditRule, withCreditRule, rulesOf, qtyPct } from '../analysis/progress/credit.ts';
 
 // ------------------------------------------------------------------ the chat routes (wording only)
 const PROG_MISSING = /\b(?:due|overdue|late|should\s+have\s+(?:started|finished))\b[^?.!]{0,60}\b(?:not\s+(?:been\s+|yet\s+)?(?:reported|statused|progressed|updated)|unreported|no\s+(?:progress|actuals?))\b|\bmissing\s+(?:progress|actuals?)\b|\bwhat\s+should\s+have\s+(?:started|finished)\b|\bnot\s+reported\s+but\s+due\b/i;

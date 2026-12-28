@@ -1,4 +1,4 @@
-import { milestoneTrend, sCurve, trendOverUpdates } from '../reports/controlKpis.js';
+import { milestoneTrend, sCurve, trendOverUpdates } from '../reports/controlKpis.ts';
 
 const fmt = n => Number.isFinite(n) ? +n.toFixed(3) : 'N/A';
 const section = (title,headers,rows) => ({title,headers,rows});

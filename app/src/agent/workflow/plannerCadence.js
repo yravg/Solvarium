@@ -16,7 +16,7 @@ import { runUpdate, updateCycle, outOfSeq } from '../update/periodUpdate.js';
 import { planWhatIfs, exploreScenarios } from './explore.js';
 import { runSimplePlaybook } from '../simplePlaybooks.js';
 import { scheduleApi } from '../scheduleApi.js';
-import { halfStep, planChanges } from '../../analysis/forensics/halfStep.js';
+import { halfStep, planChanges } from '../../analysis/forensics/halfStep.ts';
 import { tiaRun } from '../../analysis/forensics/tia.js';
 import { registerTotals, ldDate, calOf } from '../../analysis/forensics/eot.js';
 import { expandTemplate } from '../../analysis/risk/uncertainty.js';

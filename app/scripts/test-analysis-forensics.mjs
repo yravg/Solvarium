@@ -71,7 +71,7 @@ ok(sm5.rows.length >= sm.rows.length, 'a higher threshold never marks fewer acti
 
 console.log('F14 update windows');
 const W = await import('../src/analysis/forensics/windows.js');
-const HS = await import('../src/analysis/forensics/halfStep.js');
+const HS = await import('../src/analysis/forensics/halfStep.ts');
 const EOT = await import('../src/analysis/forensics/eot.js');
 const TIA = await import('../src/analysis/forensics/tia.js');
 const pb = prep(r1);
