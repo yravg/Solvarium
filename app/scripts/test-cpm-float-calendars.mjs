@@ -12,7 +12,7 @@
 import { createHash } from 'node:crypto';
 import * as E from '../src/engine/engine.js';
 import { freeFloats, floatOf, floatSpan } from '../src/analysis/gantt/layers.js';
-import { buildKernel } from '../src/analysis/risk/cpmKernel.js';
+import { buildKernel } from '../src/analysis/risk/cpmKernel.ts';
 
 let pass = 0, fail = 0;
 const PRINT = process.argv.includes('--print');

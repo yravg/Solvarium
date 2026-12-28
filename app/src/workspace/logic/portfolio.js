@@ -8,9 +8,9 @@
 //   setPriority / ranked / sharedLevel   priorities (1 = first) and the shared-resource levelling that delays whole members, not their activities
 //   ganttRows / dashboard / reportRows / reportCsv / reportHtml   the Projects Gantt, the tiles (each figure cites version and data date), the report
 //   consolidate(facts)                   what PROJPORTFOLIOCONSOLIDATE reports; the members stay as they were
-import { headerScore, maturity } from '../../analysis/quality/scorecard.js';
+import { headerScore, maturity } from '../../analysis/quality/scorecard.ts';
 import { scheduleOf } from '../../analysis/quality/schedule.js';
-import { runDcma14 } from '../../analysis/quality/dcma14.js';
+import { runDcma14 } from '../../analysis/quality/dcma14.ts';
 import { csvCell } from '../../util/csv.js';
 import { isoOfMs } from '../../util/dates.js';
 import { activityLevel } from './portfolioActivity.js';

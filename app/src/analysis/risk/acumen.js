@@ -14,7 +14,7 @@
 // The network is the same hour CPM the P6 parity view solves (analysis/parity network + timeCpm); per iteration only the
 // forward pass runs (hourKernel.js, identical to solveTimeCpm's early dates).
 import { solveTimeCpm } from '../parity/timeCpm.js';
-import { hourKernelFor } from './hourKernel.js';
+import { hourKernelFor } from './hourKernel.ts';
 import { inverse, normInv } from './sample.js';
 import { impactRange, probRange } from '../../io/acumenRisk.js';
 

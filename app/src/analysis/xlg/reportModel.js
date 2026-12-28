@@ -12,7 +12,7 @@
 //   scenarioModel({ entries, solve, unit? })                        bookTables Summary + Changes of the scenario book
 //   REPORT_TYPES                                                    [{ id, build }] in the order the Reports window lists them
 import { runHealth, dcmaHealthScore, dcmaSummary, floatHistogram, nearCritical, schemeLabel } from '../../agent/dcma.js';
-import { runDcma14 } from '../quality/dcma14.js';
+import { runDcma14 } from '../quality/dcma14.ts';
 import { scheduleOf } from '../quality/schedule.js';
 import { thresholdCritical } from '../../workspace/logic/critThreshold.js';
 import { bookTables } from '../../workspace/logic/scenarioOps.js';

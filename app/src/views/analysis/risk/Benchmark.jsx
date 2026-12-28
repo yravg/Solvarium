@@ -3,7 +3,7 @@ import { RiskStyle, riskState, currentResult, download, fmtFinish, dayIndex, LOW
 import { startSimulation } from '../../../analysis/risk/mcPool.js';
 import BenchmarkCurve from './BenchmarkCurve.jsx';
 import { riskCaption } from './Results.jsx';
-import { TOOLS, TOLERANCE, parseReference, compare, benchmarkMd, syntheticReference, referenceCsv, stressProject, triInputs } from '../../../analysis/risk/benchmark.js';
+import { TOOLS, TOLERANCE, parseReference, compare, benchmarkMd, syntheticReference, referenceCsv, stressProject, triInputs } from '../../../analysis/risk/benchmark.ts';
 import { Tag } from '../reports/bits.jsx';
 import { tr } from '../../../i18n/index.js';
 import { Input } from '../../../design/ui';

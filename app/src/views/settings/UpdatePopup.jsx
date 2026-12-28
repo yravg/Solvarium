@@ -6,6 +6,7 @@ import { addStrings, tr, useLocale } from '../../i18n/index.js';
 import desk from '../../i18n/ws/desk.json' with { type: 'json' };
 import strings from '../../i18n/ws/settings.json' with { type: 'json' };
 import { useUpdates, start, act, later } from './updates.js';
+import { desktopPrimaryAction } from './desktopManifest.ts';
 import { Ic } from './parts.jsx';
 import { openSettings, bridgeSettingsOpen } from './open.js';
 import './settings.css';
@@ -18,7 +19,7 @@ export default function UpdatePopup({ app }) {
   const { u } = useUpdates();
   if (u.kind === 'desktop' && u.popup) {
     const busy = u.state === 'downloading' || u.state === 'installing';
-    const main = u.state === 'available' ? ['download', 'ws.set.upd_now'] : u.state === 'ready' ? ['install', 'ws.set.upd_restart'] : u.state === 'error' ? ['check', 'desk.upd.retry'] : null;
+    const primary = desktopPrimaryAction(u);
     const text = { available: tr('ws.set.upd_have', { c: u.from }), downloading: tr('desk.upd.downloading', { v: u.version }), ready: tr('desk.upd.ready', { v: u.version }), installing: tr('desk.upd.installing'), error: tr('desk.upd.error', { e: u.error || '' }) }[u.state];
     return (
       <div className="s-upd s-toast" role="dialog" aria-labelledby="s-upd-h" data-testid="update-popup" data-state={u.state}
@@ -28,7 +29,8 @@ export default function UpdatePopup({ app }) {
         <div className="s-acts end">
           {!busy ? <button type="button" className="s-bt" data-testid="update-later" onClick={() => later(u)}>{tr('desk.upd.later')}</button> : null}
           <button type="button" className="s-bt" data-testid="update-settings" onClick={() => openSettings(app, 'updates')}>{tr('ws.set.upd_details')}</button>
-          {main ? <button type="button" className="s-bt pri" data-testid="update-now" onClick={() => act(main[0])}>{tr(main[1])}</button> : null}
+          {primary && primary.kind === 'link' ? <a className="s-bt pri" data-testid="update-now" href={primary.href} target="_blank" rel="noopener noreferrer">{tr(primary.labelKey)}</a> : null}
+          {primary && primary.kind === 'api' ? <button type="button" className="s-bt pri" data-testid="update-now" onClick={() => act(primary.action)}>{tr(primary.labelKey)}</button> : null}
         </div>
       </div>
     );

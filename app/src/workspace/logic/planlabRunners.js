@@ -11,7 +11,7 @@ import { decisionWindow, decisionDelay } from './decisionDelay.js';
 import { reportingAge } from './reportingAge.js';
 import { rankScenarios } from './scenarioRank.js';
 import { shiftAdvisor } from './shiftAdvisor.js';
-import { optimizeObjective, mobilisation, buildObjective, ALICE_PRESETS } from '../../analysis/optimize/objective.js';
+import { optimizeObjective, mobilisation, buildObjective, ALICE_PRESETS } from '../../analysis/optimize/objective.ts';
 import { minCrews } from '../../analysis/alice/crews.js';
 import { costReport } from '../../analysis/alice/costReport.js';
 import { solveAdjacency } from '../../analysis/alice/adjacency.js';

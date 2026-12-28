@@ -138,7 +138,7 @@ html[data-theme="dark"] .s-frame { box-shadow: var(--s-shadow-win); }
 .s-in.w { min-width: 0; flex: 1; width: 100%; }
 .s-in.mono, .s-mono { font: 400 var(--s-fs-sm)/1.4 var(--s-font-mono); }
 .s-in::placeholder { color: var(--s-dim); }
-.s-bt { height: var(--s-h-ctrl); padding: 0 13px; border-radius: var(--s-r-sm); border: 1px solid var(--s-hairline-strong); background: var(--s-surface); font: 500 var(--s-fs-sm2)/1 var(--s-font); color: var(--s-text); box-shadow: var(--s-shadow-ctrl); display: inline-flex; align-items: center; gap: 6px; white-space: nowrap; cursor: pointer; transition: background var(--s-dur) var(--s-ease), border-color var(--s-dur) var(--s-ease), color var(--s-dur) var(--s-ease), transform .1s ease; }
+.s-bt { height: var(--s-h-ctrl); padding: 0 13px; border-radius: var(--s-r-sm); border: 1px solid var(--s-hairline-strong); background: var(--s-surface); font: 500 var(--s-fs-sm2)/1 var(--s-font); color: var(--s-text); text-decoration: none; box-sizing: border-box; box-shadow: var(--s-shadow-ctrl); display: inline-flex; align-items: center; gap: 6px; white-space: nowrap; cursor: pointer; transition: background var(--s-dur) var(--s-ease), border-color var(--s-dur) var(--s-ease), color var(--s-dur) var(--s-ease), transform .1s ease; }
 .s-bt:hover:not(:disabled) { background: var(--s-card); }
 .s-bt:active:not(:disabled) { transform: scale(.98); }
 .s-bt.pri { background: var(--s-acc); border-color: var(--s-acc); color: var(--on-accent); font-weight: 600; box-shadow: 0 1px 2px rgba(0, 0, 0, .14), inset 0 1px 0 color-mix(in srgb, var(--on-accent) 22%, transparent); }

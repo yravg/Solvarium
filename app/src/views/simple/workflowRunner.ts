@@ -8,7 +8,7 @@ import { conflicts, coordinate, locations } from '../../projects/coordination.js
 import { finishDayOf } from '../../util/finishDay.js';
 import { isoAddDays } from '../../util/dates.js';
 import { bestEffort } from '../../util/safe.js';
-import { blueprintBase } from './plannerWorkflows.js';
+import { blueprintBase } from './plannerWorkflows.ts';
 import type {
   GateDecisionInput,
   ReworkOption,

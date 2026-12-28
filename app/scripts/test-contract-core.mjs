@@ -1,7 +1,7 @@
 // Contract tab pure core (CT-03): model, view, exposure, notices. Synthetic data, hand-computed numbers.
 import { validate, blankCT01 } from '../src/analysis/contract/model.js';
 import { milestoneView } from '../src/analysis/contract/view.js';
-import { exposureFor, exposureByPeriod, exposureByScenario } from '../src/analysis/contract/exposure.js';
+import { exposureFor, exposureByPeriod, exposureByScenario } from '../src/analysis/contract/exposure.ts';
 import { noticeRows } from '../src/analysis/contract/notices.js';
 import { emptyInputs, setLd } from '../src/analysis/timecost/costs.js';
 

@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { datasets, solveCPM } from '../src/engine/engine.js';
 import { compareSteps } from '../src/projects/demoRisk.js';
-import { printModel } from '../src/views/simple/scenarioPrintModel.js';
+import { printModel } from '../src/views/simple/scenarioPrintModel.ts';
 
 const project = datasets.construction();
 const start = '2024-07-15';

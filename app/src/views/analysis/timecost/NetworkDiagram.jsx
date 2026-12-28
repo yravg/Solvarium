@@ -1,7 +1,7 @@
 import React from 'react';
-import { DG, boxInView } from '../../../analysis/timecost/network.js';
+import { DG, boxInView } from '../../../analysis/timecost/network.ts';
 import { idxDate } from '../../../analysis/timecost/model.js';
-import { progressAt } from '../../../analysis/timecost/playback.js';
+import { progressAt } from '../../../analysis/timecost/playback.ts';
 import { tr } from '../../../i18n/index.js';
 
 // Time–Cost · Network, "Diagram" style: the NetworkAON / NetworkAOA boards drawn from the real layout (diagramAON / diagramAOA).

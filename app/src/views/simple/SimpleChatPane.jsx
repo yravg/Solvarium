@@ -2,8 +2,8 @@ import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import * as E from '../../engine/engine.js';
 import { SIMPLE_PLAYBOOKS, CADENCE_PLAYBOOKS, runSimplePlaybook, runCadencePlaybook, answerOfflineQuestion } from '../../agent/simplePlaybooks.js';
 import MentionInput from '../MentionInput.jsx';
-import { L, scenarioLabels } from './simpleLabels.js';
-import { forkProposalToF80Scenario } from './simpleProposalOps.js';
+import { L, scenarioLabels } from './simpleLabels.ts';
+import { forkProposalToF80Scenario } from './simpleProposalOps.ts';
 import ChatActionBlockView from './ChatActionBlock.tsx';
 import {
   applyBlockProposalToApp,

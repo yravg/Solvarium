@@ -1,6 +1,6 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import { buildCalendarWeekLoad, compareMitigations } from '../../workspace/logic/simpleMitigation.js';
-import { L } from './simpleLabels.js';
+import { L } from './simpleLabels.ts';
 import './simple-workflows.css';
 
 function fmtCostDelta(n) {

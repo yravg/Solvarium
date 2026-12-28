@@ -23,7 +23,7 @@ import { spiderSummary } from '../../analysis/parity/spiderFloats.js';
 import { barRects } from '../../analysis/gantt/overloadBar.js';
 import { shapes as markerShapes } from '../../analysis/gantt/markers.js';
 import { asgExpenses, asgVolume, fmtAmount } from '../../analysis/gantt/asgTree.js';
-import { spotlightActivities, progressLinePoints } from '../../analysis/progress/p6Progress.js';
+import { spotlightActivities, progressLinePoints } from '../../analysis/progress/p6Progress.ts';
 
 const T = (k, v) => tr('gs.' + k, v);
 const DAYMS = 86400000;

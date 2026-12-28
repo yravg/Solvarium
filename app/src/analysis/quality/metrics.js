@@ -2,7 +2,7 @@
 // links, a denominator expression, bands, direction and weight. Four metrics need a CPM re-run or a scalar and
 // use a named `special` instead of a filter. Adding a metric = adding a row here or importing a JSON profile.
 import { criticalPathTest, minuteCriticalPathTest, cpli, strictCpli } from './schedule.js';
-import { DEFAULT_THRESHOLDS, cpliMissing } from './dcma14.js';
+import { DEFAULT_THRESHOLDS, cpliMissing } from './dcma14.ts';
 import { runGuards } from './integrity.js';
 import { wdBetween, advanceWork } from '../../engine/engine.js';
 import { activityBac } from '../gantt/progress.js';

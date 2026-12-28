@@ -3,7 +3,7 @@ import { Th, Mark, Tag, Seg, Head, download } from '../reports/bits.jsx';
 import { compareSubmittals, filterSubmittals, sortRows, sortBy, scoreScheme, deficiencyCsv, deficiencyMd, deficiencyText, DEFAULT_GATES, submittalStore, submittalRecords, submittalRecord, registerRow, routeStatus, setRouteStep, submittalCsv, APPROVAL_ROLES, ROUTE_DECISIONS, topRiskCount, daysToNext, TOP_RISK_SCORE, returnTemplateCsv, proposalsFromCsv, applyProposals, acceptNote, dmy, filterProposals, flagged, finishPreview } from '../../../analysis/reports/portfolio.js';
 import { runScheme, presetScheme, PRESETS } from '../../../analysis/quality/metrics.js';
 import { scheduleOf } from '../../../analysis/quality/schedule.js';
-import { loadSchemes, schemeOfSet } from '../../../analysis/quality/schemeStore.js';
+import { loadSchemes, schemeOfSet } from '../../../analysis/quality/schemeStore.ts';
 import { readSchedule } from '../../../io/readSchedule.js';
 import { latestCutoff } from '../../../projects/store.js';
 import { tr } from '../../../i18n/index.js';

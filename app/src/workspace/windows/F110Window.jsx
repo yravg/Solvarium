@@ -2,7 +2,7 @@
 // Display only or Not applicable for the engine on screen. On the day grid progress logic and the critical rule are set here (one undo step).
 // Logic: analysis/forensics/calcPanel.js (readCalcOptions is the one adapter, commitCalcOption the one write).
 import React from 'react';
-import { readCalcOptions, calcPanelRows, commitCalcOption, critLabel } from '../../analysis/forensics/calcPanel.js';
+import { readCalcOptions, calcPanelRows, commitCalcOption, critLabel } from '../../analysis/forensics/calcPanel.ts';
 import { PROGRESS_MODES, CRITICAL_TYPES } from '../logic/calcEngine.js';
 import { useAppRev, Chip, Btn, Sec } from './c04kit.jsx';
 

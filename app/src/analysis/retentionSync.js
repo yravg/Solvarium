@@ -2,7 +2,7 @@
 // (kind 'setting', id 'retention'); a signed-out visitor, the single-file build and any API failure keep the
 // browser's localStorage (retention.js). The newer `updated` stamp wins, in either direction.
 import { readAccount, pickOrg, savedOrg } from '../projects/account.js';
-import { exportStore, importStore } from './retention.js';
+import { exportStore, importStore } from './retention.ts';
 
 export const FORMAT = 'schedmate.retention.v1';
 const url = org => `/api/orgs/${encodeURIComponent(org)}/records/setting/retention`;

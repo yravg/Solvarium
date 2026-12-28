@@ -44,7 +44,7 @@ export async function optimizedSpec(r,plans,settings,tgt){
   const plan=plans.find(p=>p.id===r.planId) || plans[0];
   let source=plan.project;
   if(r.type==='targeted'){
-    const {accelEdits}=await import('../../analysis/timecost/accel.js');
+    const {accelEdits}=await import('../../analysis/timecost/accel.ts');
     const after=new Map(accelEdits(source,Object.entries(tgt?.cuts || {}).map(([id,take])=>({id,take}))).map(e=>[e.activityId,e.after]));
     source={...source,activities:source.activities.map(a=>after.has(a.id)?{...a,dur:after.get(a.id)}:a)};
   }

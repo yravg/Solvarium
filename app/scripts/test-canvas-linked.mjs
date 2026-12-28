@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { datasets } from '../src/engine/engine.js';
 import { compare,remaining } from '../src/projects/demoRisk.js';
-import { runLinkedTask,restoreTasks,taskRecord } from '../src/views/simple/canvasTask.js';
+import { runLinkedTask,restoreTasks,taskRecord } from '../src/views/simple/canvasTask.ts';
 const project=datasets.construction(),start='2024-07-15';
 const [base,parent]=compare(project,start,'Compare 6 days delay vs 2 days recovery');
 const before=structuredClone(parent),child=runLinkedTask(parent,'Recover 2 days',start);

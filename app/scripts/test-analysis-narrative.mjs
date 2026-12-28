@@ -9,7 +9,7 @@ import { ldContext, ldShareOf, ldTotal, LD_BASIS } from '../src/analysis/reports
 import { emptyInputs } from '../src/analysis/timecost/costs.js';
 import { entryOf } from '../src/analysis/quality/benchmark.js';
 import { scheduleOf } from '../src/analysis/quality/schedule.js';
-import { milestoneGrid } from '../src/analysis/forensics/history.js';
+import { milestoneGrid } from '../src/analysis/forensics/history.ts';
 import { applyRewrite } from '../src/analysis/reports/rewrite.js';
 
 let fails = 0;

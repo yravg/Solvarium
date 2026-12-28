@@ -16,7 +16,7 @@ import * as E from '../src/engine/engine.js';
 import { setupOf, lobModel } from '../src/workspace/logic/lob.js';
 import { locationsOf, tradesOf, locationTable, bufferRows, balanceAt, lobBalance } from '../src/workspace/logic/lobBalance.js';
 import { lobScene } from '../src/workspace/logic/lob.js';
-import { tick } from '../src/analysis/timecost/playback.js';
+import { tick } from '../src/analysis/timecost/playback.ts';
 
 let n = 0;
 const eq = (a, b, m) => { assert.deepEqual(a, b, m); n++; };

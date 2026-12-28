@@ -10,7 +10,7 @@ import { startLevel } from '../logic/levelRun.js';
 import { runSpiderLevel } from '../../analysis/parity/spiderLevel.js';
 import { defaultDragWorkers, levelAsync } from '../../analysis/parity/spiderDragPool.js';
 import { startSimulation } from '../../analysis/risk/mcPool.js';
-import { triInputs } from '../../analysis/risk/benchmark.js';
+import { triInputs } from '../../analysis/risk/benchmark.ts';
 import { useAppRev, Chip, Btn, Sec, Kpi, Bar, runKey } from './c04kit.jsx';
 
 let lastBench = {}; // results survive closing the window (page session)

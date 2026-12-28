@@ -29,8 +29,8 @@ import { boardData } from '../../workspace/logic/simpleData.js';
 import { realRun } from './e/realRun.js';
 import { bestEffort } from '../../util/safe.js';
 import { tr } from '../../i18n/index.js';
-import { L } from './simpleLabels.js';
-import { forkProposalToF80Scenario, applySpecialProposalPlan } from './simpleProposalOps.js';
+import { L } from './simpleLabels.ts';
+import { forkProposalToF80Scenario, applySpecialProposalPlan } from './simpleProposalOps.ts';
 import * as SM from '../../workspace/logic/simpleMode.js';
 import { useMemberHidden, activeProjectId, isPartHidden } from '../../workspace/logic/memberHidden.js';
 
@@ -53,7 +53,7 @@ const TAB_LABELS = {
 };
 
 import SprjLogin from '../SprjLogin.jsx';
-import PlannerDesk from './PlannerDesk.jsx';
+import PlannerDesk from './PlannerDesk.tsx';
 import { useSimpleCollab } from './useSimpleCollab.ts';
 import { splitActivityAt, joinActivitySegments, SPLIT_UI_LABELS } from '../gantt/taskSplit.ts';
 const CommandPalette = React.lazy(() => import('../../commands/CommandPalette.tsx'));

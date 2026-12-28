@@ -1,8 +1,8 @@
 import React, { useState } from 'react';
 import { RiskStyle, riskState, dayDate, pctS, download } from './common.jsx';
 import { riskCaption } from './Results.jsx';
-import { parseHindcastSeries } from '../../../analysis/risk/exposure.js';
-import { weatherStore, monthlyWorkability, waitingTime, weatherDelays, weatherReportMd, hindcastSource, wxPerAct } from '../../../analysis/risk/weather.js';
+import { parseHindcastSeries } from '../../../analysis/risk/exposure.ts';
+import { weatherStore, monthlyWorkability, waitingTime, weatherDelays, weatherReportMd, hindcastSource, wxPerAct } from '../../../analysis/risk/weather.ts';
 import { baseOf, records } from '../../../analysis/timecost/model.js';
 import { tr } from '../../../i18n/index.js';
 import { fileStem } from '../../../util/fileStem.js';

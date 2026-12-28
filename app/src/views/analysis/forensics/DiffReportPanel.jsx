@@ -2,7 +2,7 @@
 import React, { useState } from 'react';
 import { tr } from '../../../i18n/index.js';
 import { download } from '../../../analysis/forensics/xlsx.js';
-import '../../../analysis/forensics/diffReportStrings.js';
+import '../../../analysis/forensics/diffReportStrings.ts';
 
 export function DiffReportPanel({ report, onClose, fileName = 'schedule-difference.md' }) {
   const [note, setNote] = useState('');

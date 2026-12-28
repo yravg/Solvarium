@@ -1,10 +1,10 @@
 import React,{useEffect,useRef,useState} from 'react';
 import { Select } from '../../design/ui/index.jsx';
 import { addDays } from '../../io/xlsxGantt.js';
-import { labels,pretty,signed } from './labels.js';
-import { agentLabels } from './agentLabels.js';
-import { planTrial,trialFields } from './agentTasks.js';
-import { driveAgent } from './gridPilot.js';
+import { labels,pretty,signed } from './labels.ts';
+import { agentLabels } from './agentLabels.ts';
+import { planTrial,trialFields } from './agentTasks.ts';
+import { driveAgent } from './gridPilot.ts';
 import './agents.css';
 
 const code=i=>'ABC'[i];

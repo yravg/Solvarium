@@ -1,5 +1,5 @@
 import React,{lazy,Suspense,useState} from 'react';
-import { labels } from './labels.js';
+import { labels } from './labels.ts';
 const SheetCanvas=lazy(()=>import('./SheetCanvas.jsx'));
 
 export default function Original({src,run,book,copy,pick,selected,spare,mapRow,see}) {

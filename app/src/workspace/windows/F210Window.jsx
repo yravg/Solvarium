@@ -13,7 +13,7 @@ import {
   deleteFinancialPeriod,
   storePeriodPerformance,
   topDownEstimate,
-} from '../../analysis/progress/financialPeriods.js';
+} from '../../analysis/progress/financialPeriods.ts';
 import { useAppRev } from './c08kit.jsx';
 import './p6Wave2a.css';
 

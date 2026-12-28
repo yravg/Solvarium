@@ -4,7 +4,7 @@
 import { rowsCsv, rowsMd } from './xlsx.js';
 import { prep, optionsOf, progressMode, optionChanges, finishIso, startIso, dataDateIso, finishActivity, tfWd, wdDiff, fin, sta, sgn, isLOE } from './rev.js';
 import { printPage, escHtml } from './print.js';
-import { TABLES, TABLE_CATS, diffTables } from './diffTables.js';
+import { TABLES, TABLE_CATS, diffTables } from './diffTables.ts';
 
 export const MIP_DIFF = 'MIP 3.3';
 export const CATS = [

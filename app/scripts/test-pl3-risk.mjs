@@ -6,7 +6,7 @@ import { scheduleApi } from '../src/agent/scheduleApi.js';
 import * as E from '../src/engine/engine.js';
 import { simulate } from '../src/analysis/risk/mc.js';
 import { pct } from '../src/analysis/risk/sample.js';
-import * as Q from '../src/analysis/risk/qsra.js';
+import * as Q from '../src/analysis/risk/qsra.ts';
 import * as MS from '../src/workspace/logic/mcSetup.js';
 import { nodeWorkers } from './mc-lib.mjs';
 

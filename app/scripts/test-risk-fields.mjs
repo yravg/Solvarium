@@ -5,7 +5,7 @@ import { existsSync, readFileSync } from 'node:fs';
 import { catalog } from '../src/workspace/logic/tableEngine.js';
 import { selectFieldRows } from '../src/workspace/logic/spiderFieldList.js';
 import { a20Project } from '../src/workspace/logic/riskScenarios.js';
-import { threeScenarios, hasScenarios } from '../src/analysis/risk/threeScenarios.js';
+import { threeScenarios, hasScenarios } from '../src/analysis/risk/threeScenarios.ts';
 import { inputCdf } from '../src/workspace/logic/spiderFields/risk.js';
 import { spiderFixture } from './fixtures.mjs';
 import { simulate } from '../src/analysis/risk/mc.js';

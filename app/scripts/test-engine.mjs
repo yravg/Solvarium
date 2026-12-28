@@ -5,7 +5,7 @@ import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { dirname, join } from 'node:path';
 import * as E from '../src/engine/engine.js';
-import { buildKernel } from '../src/analysis/risk/cpmKernel.js';
+import { buildKernel } from '../src/analysis/risk/cpmKernel.ts';
 
 const root = dirname(fileURLToPath(import.meta.url));
 let fail = 0;

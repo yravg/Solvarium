@@ -4,7 +4,7 @@
 // Pure over revisions ({ label, cutoff, project, startDate }, oldest first). Dates and working-day differences are the forensic ones (analysis/forensics/rev.js);
 // the series reuse the existing trend and monthly metrics (forensics/trend.js trendSeries, forensics/monthly.js periodMetrics) and the F46 earned value.
 import { prepChain, finishActivity, finishIso, startIso, milestoneIds, wdDiff, isLOE, SPIT_TREND, SPIT_PMR } from '../../analysis/forensics/rev.js';
-import { trendSeries } from '../../analysis/forensics/trend.js';
+import { trendSeries } from '../../analysis/forensics/trend.ts';
 import { periodMetrics } from '../../analysis/forensics/monthly.js';
 import { evaCompute } from './eva.js';
 import { reportFromRows } from './reportFormats.js';

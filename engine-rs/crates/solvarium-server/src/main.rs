@@ -542,7 +542,7 @@ async fn serve_static_mode(dist_dir: PathBuf, from_cli: bool, env: config::Env) 
         .get("SCHEDMATE_LIBRARY_DIR")
         .cloned()
         .unwrap_or_default();
-    let updater = desktop_update::DesktopUpdater::new(
+    let updater = desktop_update::DesktopUpdater::with_manifest(
         data_dir.clone(),
         env.get("SOLVARIUM_APP_VERSION")
             .cloned()
@@ -551,6 +551,9 @@ async fn serve_static_mode(dist_dir: PathBuf, from_cli: bool, env: config::Env) 
             .cloned()
             .unwrap_or_default(),
         env.get("SOLVARIUM_UPDATE_PUBKEY")
+            .cloned()
+            .unwrap_or_default(),
+        env.get("SOLVARIUM_UPDATE_MANIFEST")
             .cloned()
             .unwrap_or_default(),
     );

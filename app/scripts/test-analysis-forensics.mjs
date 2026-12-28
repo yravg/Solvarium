@@ -3,7 +3,7 @@ import * as E from '../src/engine/engine.js';
 import { RIVERSIDE } from '../src/analysis/demo/riverside.js';
 import { prep, cloneProject, finishIso, tfWd, wdDiff } from '../src/analysis/forensics/rev.js';
 import { diffRevisions } from '../src/analysis/forensics/diff.js';
-import { milestoneGrid, finishMovements, snapshotMatrix } from '../src/analysis/forensics/history.js';
+import { milestoneGrid, finishMovements, snapshotMatrix } from '../src/analysis/forensics/history.ts';
 
 let fails = 0;
 const ok = (c, m) => { console.log((c ? '  ✓ ' : '  ✗ ') + m); if (!c) fails++; };
@@ -202,7 +202,7 @@ ok(EOT.ldDate({ ...ms, claims: [{ ev: 'x', awarded: 5, status: 'non-compliant' }
 ok(EOT.addWd('2024-10-25', 3) === '2024-10-30', 'M040 25/10 + 3 wd = 30/10');
 
 console.log('F17 trend');
-const TR = await import('../src/analysis/forensics/trend.js');
+const TR = await import('../src/analysis/forensics/trend.ts');
 const ts = TR.trendSeries([r1, r2, r3]);
 ok(ts.points.length === 3 && ts.basis === 'activity-count basis', 'one point per revision, activity-count basis without cost');
 ok(ts.points.every(p => p.bei == null || Math.abs(p.bei - p.actual / p.planned) < 1e-9), 'BEI = actual ÷ planned');
@@ -269,7 +269,7 @@ console.log('US-ES01 earned schedule: cost basis, WBS phases, one cumulative pla
 console.log('US-MS01 spread days per revision');
 {
   const { ganttToProject } = await import('../src/io/xlsxGantt.js');
-  const SP = await import('../src/analysis/forensics/spread.js');
+  const SP = await import('../src/analysis/forensics/spread.ts');
   const { createStore } = await import('../src/projects/store.js');
   const gantt = (rows) => ({ sheetName: 'REV00', rows, warnings: [], meta: {} });
   const sp = (label, start, end, c0) => ({ label, start, end, days: Math.round((Date.parse(end) - Date.parse(start)) / 864e5) + 1, col: c0, colEnd: c0 + 1, colorRgb: 'FF0000' });

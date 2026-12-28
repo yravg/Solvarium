@@ -1,7 +1,7 @@
 // test:network — the logic network models (F22, Hub T-43-07): AOA dummy count, lead and lag styling,
 // loop detection and the 5,000-activity layout time.
 import * as E from '../src/engine/engine.js';
-import { aon, aoa, findLoop, loadNetView, saveNetView, svgFile, NET_VIEW_KEY, traceSet, findAct, zoomStep, fitZoom, WINDOW_AT, boxInView, criticalOnly } from '../src/analysis/timecost/network.js';
+import { aon, aoa, findLoop, loadNetView, saveNetView, svgFile, NET_VIEW_KEY, traceSet, findAct, zoomStep, fitZoom, WINDOW_AT, boxInView, criticalOnly } from '../src/analysis/timecost/network.ts';
 
 let fails = 0;
 const ok = (c, m) => { console.log((c ? '  ✓ ' : '  ✗ ') + m); if (!c) fails++; };

@@ -4,7 +4,7 @@ import { buildHealthReportMd, dcmaCoreFindings, dcmaCounts, dcmaHealthScore, flo
 import { listScenarios as listCrashScenarios } from '../analysis/timecost/model.js';
 import { thresholdCritical } from '../workspace/logic/critThreshold.js';
 import { pillText } from '../agent/mentions.js';
-import { tick as playTick } from '../analysis/timecost/playback.js';
+import { tick as playTick } from '../analysis/timecost/playback.ts';
 import { activeProvider, providerReady, hasVision } from '../agent/models.js';
 import { tr } from '../i18n/index.js';
 import * as DC from '../workspace/logic/dashboardCompose.js';

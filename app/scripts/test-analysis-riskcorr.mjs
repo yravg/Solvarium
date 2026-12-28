@@ -4,7 +4,7 @@ import { readFileSync } from 'fs';
 import * as E from '../src/engine/engine.js';
 import { simulate } from '../src/analysis/risk/mc.js';
 import { makeRng, pct } from '../src/analysis/risk/sample.js';
-import { spearman, drawUniforms, groupIndex } from '../src/analysis/risk/correlate.js';
+import { spearman, drawUniforms, groupIndex } from '../src/analysis/risk/correlate.ts';
 
 let fails = 0;
 const ok = (c, m) => { console.log((c ? '  ✓ ' : '  ✗ ') + m); if (!c) fails++; };
@@ -40,7 +40,7 @@ ok(E.solveCPM(E.buildJ30()).makespan === 38, 'j30 CPM 38');
   const res = E.airl(p, bo.order); ok(res.ok && E.auditSchedule(p, res).ok && res.makespan === 227, `j12051_2 stored order replays at ${res.makespan} d (227)`); }
 
 console.log('stored groups and branches (per project version)');
-{ const C = await import('../src/analysis/risk/correlate.js'), { createStore } = await import('../src/projects/store.js');
+{ const C = await import('../src/analysis/risk/correlate.ts'), { createStore } = await import('../src/projects/store.js');
   const m = {}, st = createStore({ E, storage: { getItem: k => m[k] ?? null, setItem: (k, v) => { m[k] = String(v); }, removeItem: k => { delete m[k]; } } });
   const pj = await st.createProject({ project: E.datasets.construction(), name: 'Corr', startDate: '2024-07-01' }), cid = pj.cutoffs[0].id, rm = C.riskModelStore(st, cid);
   const ids = new Set(P.activities.map(a => a.id));
@@ -69,7 +69,7 @@ console.log('fragnet branches');
   ok(blocked.ok === false && /loop/.test(blocked.error), 'a looping branch blocks the run instead of being ignored'); }
 
 console.log('matrix consistency');
-{ const C = await import('../src/analysis/risk/correlate.js');
+{ const C = await import('../src/analysis/risk/correlate.ts');
   const bad = [{ id: 'G1', acts: ['A', 'B'], rho: 0.9 }, { id: 'G2', acts: ['B', 'C'], rho: 0.9 }, { id: 'G3', acts: ['A', 'C'], rho: -0.9 }];
   const m = C.checkMatrix(bad), fix = m.suggestion.changes.map((c, i) => ({ id: 'H' + i, acts: [c.a, c.b], rho: c.to }));
   ok(!m.ok && m.minEig < 0 && m.suggestion.changes.length === 3 && C.checkMatrix(fix).ok, `contradicting strengths refused (min eigenvalue ${m.minEig.toFixed(2)}); nearest valid suggestion ${m.suggestion.changes.map(c => c.to).join(' / ')} passes the check`);

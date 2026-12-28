@@ -8,7 +8,7 @@ import { copyTextWithFallback } from '../../workspace/logic/simpleProgress.js';
 import { writeXlsx, download, XLSX_MIME } from '../../analysis/quality/xlsx.js';
 import { xerToP6XML } from '../../io/xerExport.js';
 import { bestEffort } from '../../util/safe.js';
-import { L } from './simpleLabels.js';
+import { L } from './simpleLabels.ts';
 import { downloadIfc43Schedule, IFC43_FORMAT_META } from '../../io/ifc43Adapter.ts';
 import SiteProgressSheetModal from '../SiteProgressSheetModal.tsx';
 import LiveReportPreview from '../analysis/reports/LiveReportPreview.tsx';
