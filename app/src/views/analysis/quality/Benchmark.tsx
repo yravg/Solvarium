@@ -1,11 +1,12 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
+import type { ChangeEvent, ReactElement, ReactNode } from 'react';
 import './quality.css';
 import RailRow from '../../RailRow.jsx';
 import { BENCHMARK } from '../../../analysis/quality/demo.js';
 import { scheduleOf } from '../../../analysis/quality/schedule.js';
 import { runGuards } from '../../../analysis/quality/integrity.js';
 import { maturity } from '../../../analysis/quality/scorecard.ts';
-import { schemeOf } from './Metrics.jsx';
+import { schemeOf } from './Metrics.tsx';
 import { BENCH, SECTORS, CONTRACTORS, THIN, QLABEL, benchValues, entryOf, positionAll, MIN_SET, inSet, fmtV, fmtQ, narrative, scoreBands, loadLibrary, saveLibrary, benchMarkdown, demoLibrary, exportLibrary, importLibrary, sameEntry, addOrReplace, retag } from '../../../analysis/quality/benchmark.js';
 import { OFFLINE_BUILD } from '../../../analysis/context.js';
 import { openOrgLibrary } from '../../../analysis/quality/benchmarkSync.js';
@@ -15,18 +16,87 @@ import { Select } from '../../../design/ui';
 import { keyActivate } from '../../../util/keyActivate.js';
 import { fileStem } from '../../../util/fileStem.js';
 
+interface BenchFilter {
+  sector: string | null;
+  contractor: string | null;
+}
+
+interface BenchEntry {
+  id: string;
+  label: string;
+  rev: string;
+  added?: string;
+  sector?: string | null;
+  contractor?: string | null;
+  values: { score?: number | null; [key: string]: number | null | undefined };
+}
+
+interface BenchMetricDef {
+  key: string;
+  name: string;
+  dir: 'lower' | 'higher' | string;
+  note?: string;
+}
+
+interface BenchRowPos {
+  key: string;
+  name: string;
+  v: number | null;
+  q: { n: number; p25: number; p50: number; p75: number };
+  pos: number | null;
+  quart: number | null;
+  verdict?: string;
+}
+
+interface BenchPosition {
+  enough: boolean;
+  rows: BenchRowPos[];
+  bottom: BenchRowPos[];
+  top: BenchRowPos[];
+}
+
+interface BenchNarrative {
+  head: string;
+  lines: string[];
+  cite: string;
+  foot: string;
+}
+
+interface OrgLibraryHandle {
+  entries?: BenchEntry[] | null;
+  push: (entries: BenchEntry[]) => Promise<boolean>;
+}
+
+interface TagValues {
+  label: string;
+  sector: string | null;
+  contractor: string | null;
+}
+
+interface BenchCtx {
+  isDemo?: boolean;
+  project?: Record<string, unknown> | null;
+  cpm?: Record<string, unknown> | null;
+  meta: { rev: string; name: string; dataDate?: string };
+  an?: Record<string, Record<string, unknown> | undefined>;
+  toast: (msg: string) => void;
+  [key: string]: unknown;
+}
+
+const RailSection = RailRow as (props: { testid?: string; title?: string; status?: string; children?: ReactNode }) => ReactElement;
+
 // Assurance · Benchmark (Benchmark.dc.html, F33): position this revision against the local library's quartiles.
 const RCOLS = '200px 64px minmax(0, 1fr) 150px 120px';
 const CCOLS = '128px 56px minmax(0, 1fr) 112px 104px';
 const LCOLS = '14px minmax(0, 1fr) 150px 30px 18px';
-const QTAG = [['tag ok', null], ['tag', 'var(--ok-ink)'], ['tag warn', null], ['tag bad', null]];
+const QTAG: Array<[string, string | null]> = [['tag ok', null], ['tag', 'var(--ok-ink)'], ['tag warn', null], ['tag bad', null]];
 const DOT = ['var(--ok-ink)', 'var(--ok-ink)', 'var(--warn)', 'var(--bad)'];
-const BANDS = [['TOP', 'var(--line-2)', 'var(--ok-soft)', 'var(--ok-ink)'], ['SECOND', 'var(--line)', 'var(--card)', 'var(--text-2)'], ['THIRD', 'var(--warn-line)', 'var(--warn-soft)', 'var(--warn-ink)'], ['BOTTOM', 'var(--bad-line)', 'var(--bad-soft)', 'var(--bad-ink)']];
-const store = () => { try { return typeof window !== 'undefined' ? window.localStorage : null; } catch { return null; } };
-const dmy = iso => (iso ? iso.slice(8, 10) + '/' + iso.slice(5, 7) + '/' + iso.slice(0, 4) : '');
-const tagTxt = e => [(e.sector || 'untagged').toLowerCase(), e.contractor ? e.contractor.replace('Main contractor', 'main contr.') : ''].filter(Boolean).join(' · ');
+const BANDS: Array<[string, string, string, string]> = [['TOP', 'var(--line-2)', 'var(--ok-soft)', 'var(--ok-ink)'], ['SECOND', 'var(--line)', 'var(--card)', 'var(--text-2)'], ['THIRD', 'var(--warn-line)', 'var(--warn-soft)', 'var(--warn-ink)'], ['BOTTOM', 'var(--bad-line)', 'var(--bad-soft)', 'var(--bad-ink)']];
+const store = (): Storage | null => { try { return typeof window !== 'undefined' ? window.localStorage : null; } catch { return null; } };
+const dmy = (iso?: string): string => (iso ? iso.slice(8, 10) + '/' + iso.slice(5, 7) + '/' + iso.slice(0, 4) : '');
+const tagTxt = (e: BenchEntry): string => [(e.sector || 'untagged').toLowerCase(), e.contractor ? e.contractor.replace('Main contractor', 'main contr.') : ''].filter(Boolean).join(' · ');
 
-function Bar({ pos, quart }) {
+function Bar({ pos, quart }: { pos: number | null; quart: number | null }): ReactElement {
   return (
     <div style={{ position: 'relative', height: 22 }}>
       <div style={{ position: 'absolute', left: 0, right: 0, top: 7, height: 8, borderRadius: 4, display: 'flex', overflow: 'hidden' }}>
@@ -34,56 +104,56 @@ function Bar({ pos, quart }) {
       <span style={{ position: 'absolute', left: '25%', top: 4, width: 1, height: 14, background: 'var(--line-2)' }} />
       <span style={{ position: 'absolute', left: '50%', top: 2, width: 2, height: 18, background: 'var(--dim)' }} />
       <span style={{ position: 'absolute', left: '75%', top: 4, width: 1, height: 14, background: 'var(--line-2)' }} />
-      {pos == null ? null : <span style={{ position: 'absolute', left: pos + '%', top: 4, width: 14, height: 14, marginLeft: -7, borderRadius: '50%', background: DOT[quart], border: '2px solid var(--line)', boxSizing: 'border-box', boxShadow: '0 0 0 1px ' + DOT[quart] }} />}
+      {pos == null || quart == null ? null : <span style={{ position: 'absolute', left: pos + '%', top: 4, width: 14, height: 14, marginLeft: -7, borderRadius: '50%', background: DOT[quart], border: '2px solid var(--line)', boxSizing: 'border-box', boxShadow: '0 0 0 1px ' + DOT[quart] }} />}
     </div>
   );
 }
-function Seg({ opts, all, value, onPick }) {
+function Seg({ opts, all, value, onPick }: { opts: string[]; all: string; value: string | null; onPick: (v: string | null) => void }): ReactElement {
   return <div className="seg" style={{ justifySelf: 'start' }}>{[all, ...opts].map(o => <button key={o} type="button" className={'pill' + ((o === all ? !value : value === o) ? ' on' : '')} onClick={() => onPick(o === all ? null : o)}>{o}</button>)}</div>;
 }
 
 // Sector + contractor picker, used by the add form and the tag editor.
-function TagForm({ init, label, onSave, onCancel, saveText, testid }) {
+function TagForm({ init, label, onSave, onCancel, saveText, testid }: { init: { label?: string; sector?: string | null; contractor?: string | null }; label?: boolean; onSave: (v: TagValues) => void; onCancel: () => void; saveText: string; testid: string }): ReactElement {
   const [t, setT] = useState({ label: init.label || '', sector: init.sector || '', contractor: init.contractor || '' });
   return (
     <div data-testid={testid} style={{ display: 'flex', flexWrap: 'wrap', gap: 6, alignItems: 'center', padding: '6px 0', borderBottom: '1px solid var(--line)', fontSize: 12 }}>
       {label ? <input aria-label={tr('quality.bench_entry_label')} value={t.label} onChange={e => setT({ ...t, label: e.target.value })} style={{ fontSize: 12, width: 150 }} /> : null}
-      <Select aria-label={tr('quality.bench_sector')} value={t.sector} onChange={e => setT({ ...t, sector: e.target.value })} style={{ fontSize: 11 }}>
-        <option value="">{tr('quality.bench_untagged')}</option>{SECTORS.map(x => <option key={x} value={x}>{x}</option>)}</Select>
-      <Select aria-label={tr('quality.bench_contractor')} value={t.contractor} onChange={e => setT({ ...t, contractor: e.target.value })} style={{ fontSize: 11 }}>
-        <option value="">{tr('quality.bench_untagged')}</option>{CONTRACTORS.map(x => <option key={x} value={x}>{x}</option>)}</Select>
+      <Select aria-label={tr('quality.bench_sector')} value={t.sector} onChange={(e: ChangeEvent<HTMLSelectElement>) => setT({ ...t, sector: e.target.value })} style={{ fontSize: 11 }}>
+        <option value="">{tr('quality.bench_untagged')}</option>{(SECTORS as string[]).map(x => <option key={x} value={x}>{x}</option>)}</Select>
+      <Select aria-label={tr('quality.bench_contractor')} value={t.contractor} onChange={(e: ChangeEvent<HTMLSelectElement>) => setT({ ...t, contractor: e.target.value })} style={{ fontSize: 11 }}>
+        <option value="">{tr('quality.bench_untagged')}</option>{(CONTRACTORS as string[]).map(x => <option key={x} value={x}>{x}</option>)}</Select>
       <button className="btn sm" type="button" disabled={label && !t.label.trim()} onClick={() => onSave({ label: t.label.trim(), sector: t.sector || null, contractor: t.contractor || null })}>{saveText}</button>
       <button className="btn ghost sm" type="button" onClick={onCancel}>{tr('quality.bench_cancel')}</button>
     </div>
   );
 }
 
-export default function Benchmark({ ctx, compact }) {
-  const demo = ctx.isDemo;
+export default function Benchmark({ ctx, compact }: { ctx: BenchCtx; compact?: boolean }): ReactElement {
+  const demo = !!ctx.isDemo;
   const fixed = demo && !compact; // the Assurance screen shows the artboard fixture; the Validation section always positions live
-  const [lib, setLib] = useState(() => (demo ? demoLibrary() : loadLibrary(store())));
-  const [filter, setFilter] = useState(demo ? BENCHMARK.filter : { sector: null, contractor: null });
+  const [lib, setLib] = useState<BenchEntry[]>(() => (demo ? demoLibrary() : loadLibrary(store())));
+  const [filter, setFilter] = useState<BenchFilter>(demo ? BENCHMARK.filter : { sector: null, contractor: null });
   const [runN, setRunN] = useState(0);
   const [more, setMore] = useState(false);
   const [adding, setAdding] = useState(false); // add form open
-  const [clash, setClash] = useState(null); // { e, old }: same label + revision already stored
-  const [tagging, setTagging] = useState(null); // entry id whose tags are being edited
-  const [delId, setDelId] = useState(null); // entry id waiting for delete confirmation
-  const fileRef = useRef(null);
-  const orgRef = useRef(null); // the organisation library when signed in; null keeps the browser only
+  const [clash, setClash] = useState<{ e: BenchEntry; old: BenchEntry } | null>(null); // { e, old }: same label + revision already stored
+  const [tagging, setTagging] = useState<string | null>(null); // entry id whose tags are being edited
+  const [delId, setDelId] = useState<string | null>(null); // entry id waiting for delete confirmation
+  const fileRef = useRef<HTMLInputElement | null>(null);
+  const orgRef = useRef<OrgLibraryHandle | null>(null); // the organisation library when signed in; null keeps the browser only
   const edited = useRef(false);
   useEffect(() => {
     if (demo) return undefined;
     let live = true;
-    openOrgLibrary(store(), { embed: OFFLINE_BUILD }).then(o => {
+    openOrgLibrary(store(), { embed: OFFLINE_BUILD }).then((o: OrgLibraryHandle | null) => {
       if (!live || !o) return;
       orgRef.current = o;
       if (o.entries && !edited.current) { setLib(o.entries); saveLibrary(store(), o.entries); }
-      else if (!o.entries) { const mine = loadLibrary(store()); if (mine.length) o.push(mine); }
+      else if (!o.entries) { const mine = loadLibrary(store()) as BenchEntry[]; if (mine.length) o.push(mine); }
     });
     return () => { live = false; };
   }, [demo]);
-  const setAndSave = next => {
+  const setAndSave = (next: BenchEntry[]): void => {
     setLib(next); edited.current = true;
     if (demo) return;
     if (!saveLibrary(store(), next)) ctx.toast(tr('quality.browser_storage_blocked_library_kept'));
@@ -93,66 +163,72 @@ export default function Benchmark({ ctx, compact }) {
   const cur = useMemo(() => {
     if (fixed) return null;
     const g = runGuards(ctx.project);
-    if (g.blocked) return { blocked: g.blocked };
+    if (g.blocked) return { blocked: g.blocked as { ids: string[] } };
     const s = scheduleOf(ctx.project, ctx.cpm);
-    return { s, ...benchValues(s, schemeOf(ctx)) };
+    return { s, ...(benchValues(s, schemeOf(ctx) as any) as { values: Record<string, number | null>; counts: { hard: number; neg: number; float: number; pop: number } }) };
   }, [fixed, ctx.project, ctx.cpm, runN]);
-  if (cur && cur.blocked) return <div className="anq"><div className="panel" style={{ padding: 14, fontSize: 12, color: 'var(--muted)' }} data-testid="benchmark-blocked"><b style={{ color: 'var(--bad-ink)' }}>{tr('quality.not_positioned_circular_logic')}</b> {cur.blocked.ids.join(' → ')} → {cur.blocked.ids[0]}.</div></div>;
+  if (cur && 'blocked' in cur && cur.blocked) return <div className="anq"><div className="panel" style={{ padding: 14, fontSize: 12, color: 'var(--muted)' }} data-testid="benchmark-blocked"><b style={{ color: 'var(--bad-ink)' }}>{tr('quality.not_positioned_circular_logic')}</b> {cur.blocked.ids.join(' → ')} → {cur.blocked.ids[0]}.</div></div>;
 
+  const liveCur = cur && !('blocked' in cur) ? cur : null;
   const set = lib.filter(e => inSet(e, filter));
   const setName = [filter.sector ? filter.sector.toLowerCase() : tr('quality.all_sectors'), filter.contractor ? filter.contractor.toLowerCase() : tr('quality.any_contractor')].join(' · ');
-  const pos = fixed ? null : positionAll(cur.values, set);
-  const nar = fixed ? BENCHMARK.narrative : narrative(pos, ctx.meta.rev);
-  const K = fixed ? BENCHMARK.kpis : (() => {
-    const sc = pos.rows.find(r => r.key === 'score'), m = maturity(sc.v);
-    const nm = rs => rs.map(r => r.name.toLowerCase().replace('constraints', 'constr').replace('negative', 'neg')).join(' · ') || 'none';
+  const pos: BenchPosition | null = fixed || !liveCur ? null : (positionAll(liveCur.values, set) as BenchPosition);
+  const nar: BenchNarrative = fixed || !pos ? BENCHMARK.narrative : (narrative(pos, ctx.meta.rev) as BenchNarrative);
+  const K = fixed || !pos ? BENCHMARK.kpis : (() => {
+    const sc = pos.rows.find(r => r.key === 'score')!, m = maturity(sc.v);
+    const nm = (rs: BenchRowPos[]): string => rs.map(r => r.name.toLowerCase().replace('constraints', 'constr').replace('negative', 'neg')).join(' · ') || 'none';
     return { rev: ctx.meta.rev, sub: `${ctx.meta.name} · DD ${ctx.meta.dataDate}`, n: set.length, set: setName, bottom: pos.bottom.length, bottomSub: nm(pos.bottom), top: pos.top.length, topSub: nm(pos.top),
-      score: sc.v == null ? '—' : sc.v.toFixed(1), scoreSub: (m ? m.code : '—') + (sc.q.n ? ` · set P50 ${Math.round(sc.q.p50)} · ${QLABEL[sc.quart].toLowerCase()}` : tr('quality.no_set')) };
+      score: sc.v == null ? '—' : sc.v.toFixed(1), scoreSub: (m ? m.code : '—') + (sc.q.n && sc.quart != null ? ` · set P50 ${Math.round(sc.q.p50)} · ${QLABEL[sc.quart].toLowerCase()}` : tr('quality.no_set')) };
   })();
-  const rows = BENCH.map(m => {
-    if (fixed) { const d = BENCHMARK.rows[m.key]; return { m, v: d.v, p: d.p, pos: d.pos, quart: d.quart, note: BENCHMARK.notes[m.key] }; }
-    const r = pos.rows.find(x => x.key === m.key), c = cur.counts;
-    const note = { hard: `${c.hard} of ${c.pop} incomplete`, neg: `${c.neg} of ${c.pop} incomplete`, float: `${c.float} of ${c.pop} · TF > 44 wd` }[m.key];
-    return { m, v: fmtV(m, r.v), p: fmtQ(m, r.q), pos: r.pos, quart: r.quart, note, verdict: r.verdict };
+  const demoRows = BENCHMARK.rows as Record<string, { v: string; p: string; pos: number | null; quart: number | null }>;
+  const demoNotes = BENCHMARK.notes as Record<string, string | undefined>;
+  const rows = (BENCH as BenchMetricDef[]).map(m => {
+    if (fixed || !pos || !liveCur) { const d = demoRows[m.key]; return { m, v: d.v, p: d.p, pos: d.pos, quart: d.quart, note: demoNotes[m.key], verdict: undefined as string | undefined }; }
+    const r = pos.rows.find(x => x.key === m.key)!, c = liveCur.counts;
+    const noteMap: Record<string, string> = { hard: `${c.hard} of ${c.pop} incomplete`, neg: `${c.neg} of ${c.pop} incomplete`, float: `${c.float} of ${c.pop} · TF > 44 wd` };
+    return { m, v: fmtV(m, r.v) as string, p: fmtQ(m, r.q) as string, pos: r.pos, quart: r.quart, note: noteMap[m.key], verdict: r.verdict };
   });
-  const bands = fixed ? BENCHMARK.bands : (() => { const b = scoreBands(set), q = b.q, r = x => Math.round(x); return { n: b.n, total: q.n, lbl: q.n ? ['≥ ' + r(q.p75), r(q.p50) + '–' + r(q.p75), r(q.p25) + '–' + r(q.p50), '< ' + r(q.p25)] : ['—', '—', '—', '—'] }; })();
-  const nNote = fixed ? BENCHMARK.nNote : (() => {
-    const ns = pos.rows.map(r => [r.name.toLowerCase(), r.q.n]); const lo = ns.filter(x => x[1] !== set.length);
+  const bands = fixed ? BENCHMARK.bands : (() => { const b = scoreBands(set), q = b.q, r = (x: number) => Math.round(x); return { n: b.n as number[], total: q.n as number, lbl: q.n ? ['≥ ' + r(q.p75), r(q.p50) + '–' + r(q.p75), r(q.p25) + '–' + r(q.p50), '< ' + r(q.p25)] : ['—', '—', '—', '—'] }; })();
+  const nNote = fixed || !pos ? BENCHMARK.nNote : (() => {
+    const ns = pos.rows.map(r => [r.name.toLowerCase(), r.q.n] as [string, number]);
+    const lo = ns.filter(x => x[1] !== set.length);
     return tr('quality.every_metric_n', { length: set.length, v1: lo.length ? ' except ' + lo.map(([k, n]) => `${k} n = ${n}`).join(', ') + ' (entries without that value)' : '' });
   })();
 
-  const pick = (k, v) => { if (demo) return ctx.toast(tr('quality.demo_project_comparison_sets_filter_on')); setFilter(f => ({ ...f, [k]: v })); };
-  const remove = id => { if (demo) return ctx.toast(tr('quality.demo_library_remove_entries_from_your')); setDelId(null); setAndSave(lib.filter(e => e.id !== id)); ctx.toast(tr('quality.removed_its_values_leave_every_quartile')); };
-  const addRev = () => {
-    if (demo) return ctx.toast(tr('quality.demo_project_add_revisions_from_your'));
+  const pick = (k: keyof BenchFilter, v: string | null): void => { if (demo) { ctx.toast(tr('quality.demo_project_comparison_sets_filter_on')); return; } setFilter(f => ({ ...f, [k]: v })); };
+  const remove = (id: string): void => { if (demo) { ctx.toast(tr('quality.demo_library_remove_entries_from_your')); return; } setDelId(null); setAndSave(lib.filter(e => e.id !== id)); ctx.toast(tr('quality.removed_its_values_leave_every_quartile')); };
+  const addRev = (): void => {
+    if (demo) { ctx.toast(tr('quality.demo_project_add_revisions_from_your')); return; }
     setAdding(true);
   };
-  const submitAdd = (t) => {
-    const e = entryOf(cur.s, { label: t.label, rev: ctx.meta.rev, sector: t.sector, contractor: t.contractor, scheme: schemeOf(ctx) });
+  const submitAdd = (t: TagValues): void => {
+    if (!liveCur) return;
+    const e = entryOf(liveCur.s, { label: t.label, rev: ctx.meta.rev, sector: t.sector, contractor: t.contractor, added: undefined, scheme: schemeOf(ctx) as any }) as BenchEntry;
     setAdding(false);
-    const old = sameEntry(lib, e.label, e.rev);
-    if (old) return setClash({ e, old });
+    const old = sameEntry(lib, e.label, e.rev) as BenchEntry | null;
+    if (old) { setClash({ e, old }); return; }
     setAndSave(addOrReplace(lib, e)); ctx.toast(tr('quality.added_derived_values_only', { rev: ctx.meta.rev }));
   };
-  const resolveClash = (how) => {
+  const resolveClash = (how: 'replace' | 'new' | null): void => {
     const c = clash; setClash(null);
-    if (how === 'replace') { setAndSave(addOrReplace(lib, c.e, c.old.id)); ctx.toast(tr('quality.bench_replaced', { label: c.e.label, rev: c.e.rev })); }
+    if (!c) return;
+    if (how === 'replace') { setAndSave(addOrReplace(lib, c.e, c.old.id as any)); ctx.toast(tr('quality.bench_replaced', { label: c.e.label, rev: c.e.rev })); }
     else if (how === 'new') { setAndSave(addOrReplace(lib, c.e)); ctx.toast(tr('quality.added_derived_values_only', { rev: c.e.rev })); }
   };
-  const saveTags = (id, t) => { setTagging(null); setAndSave(retag(lib, id, t)); };
-  const seed = () => { setAndSave([...lib, ...demoLibrary()]); ctx.toast(tr('quality.demo_library_loaded_22_synthetic_entries')); };
-  const exportLib = () => download('benchmark-library.json', exportLibrary(lib), 'application/json');
-  const importLib = e => {
+  const saveTags = (id: string, t: TagValues): void => { setTagging(null); setAndSave(retag(lib, id, t)); };
+  const seed = (): void => { setAndSave([...lib, ...(demoLibrary() as BenchEntry[])]); ctx.toast(tr('quality.demo_library_loaded_22_synthetic_entries')); };
+  const exportLib = (): void => download('benchmark-library.json', exportLibrary(lib), 'application/json');
+  const importLib = (e: ChangeEvent<HTMLInputElement>): void => {
     const f = e.target.files && e.target.files[0]; e.target.value = '';
     if (!f) return;
-    if (demo) return ctx.toast(tr('quality.demo_library_remove_entries_from_your'));
+    if (demo) { ctx.toast(tr('quality.demo_library_remove_entries_from_your')); return; }
     f.text().then(t => {
-      const inc = importLibrary(t), have = new Set(lib.map(x => x.id));
+      const inc = importLibrary(t) as BenchEntry[], have = new Set(lib.map(x => x.id));
       const add = inc.filter(x => !have.has(x.id));
       setAndSave([...lib, ...add]); ctx.toast(tr('quality.library_imported', { n: add.length }));
-    }).catch(err => ctx.toast(tr('quality.import_refused', { message: err.message })));
+    }).catch((err: Error) => ctx.toast(tr('quality.import_refused', { message: err.message })));
   };
-  const md = () => { if (demo) return ctx.toast(tr('quality.demo_project_export_the_benchmark_from')); download('benchmark-' + fileStem(ctx.meta.name) + '.md', benchMarkdown(pos, nar, { rev: ctx.meta.rev, name: ctx.meta.name, set: setName }), 'text/markdown'); };
+  const md = (): void => { if (demo) { ctx.toast(tr('quality.demo_project_export_the_benchmark_from')); return; } download('benchmark-' + fileStem(ctx.meta.name) + '.md', benchMarkdown(pos, nar, { rev: ctx.meta.rev, name: ctx.meta.name, set: setName }), 'text/markdown'); };
   const shown = more ? lib : lib.slice(0, 8);
   const hiddenInSet = lib.slice(8).filter(e => inSet(e, filter)).length;
   const thin = set.length < THIN;
@@ -167,11 +243,11 @@ export default function Benchmark({ ctx, compact }) {
   ) : null;
 
   // Validation tab section (T-55-01): one column, plain verdict per metric, no percentiles under MIN_SET projects.
-  if (compact) {
-    const VT = { better: tr('quality.verdict_better'), typical: tr('quality.verdict_typical'), worse: tr('quality.verdict_worse'), below: tr('quality.verdict_below'), within: tr('quality.verdict_within'), above: tr('quality.verdict_above') };
-    const VC = { better: 'var(--ok-ink)', typical: 'var(--text-2)', worse: 'var(--bad)', below: 'var(--warn-ink)', within: 'var(--ok-ink)', above: 'var(--warn-ink)' };
+  if (compact && pos) {
+    const VT: Record<string, string> = { better: tr('quality.verdict_better'), typical: tr('quality.verdict_typical'), worse: tr('quality.verdict_worse'), below: tr('quality.verdict_below'), within: tr('quality.verdict_within'), above: tr('quality.verdict_above') };
+    const VC: Record<string, string> = { better: 'var(--ok-ink)', typical: 'var(--text-2)', worse: 'var(--bad)', below: 'var(--warn-ink)', within: 'var(--ok-ink)', above: 'var(--warn-ink)' };
     return (
-      <RailRow testid="benchmark-section" title={tr('quality.bench_section')} status={tr('quality.of', { length: set.length, length_: lib.length })}>
+      <RailSection testid="benchmark-section" title={tr('quality.bench_section')} status={tr('quality.of', { length: set.length, length_: lib.length })}>
       <div className="anq" style={{ display: 'flex', flexDirection: 'column' }}>
         <div className="ph">
           <span className="cap">{setName}</span>
@@ -198,13 +274,13 @@ export default function Benchmark({ ctx, compact }) {
                 <b className="mono" style={{ fontSize: 12 }}>{r.v}</b>
                 <Bar pos={r.pos} quart={r.quart} />
                 <span className="mono" style={{ fontSize: 11, color: 'var(--muted)' }}>{r.p}</span>
-                <span data-testid="bench-verdict" data-verdict={r.verdict || ''} style={{ fontSize: 12, fontWeight: 600, color: VC[r.verdict] || 'var(--muted)' }}>{r.verdict ? VT[r.verdict] : '—'}</span>
+                <span data-testid="bench-verdict" data-verdict={r.verdict || ''} style={{ fontSize: 12, fontWeight: 600, color: (r.verdict && VC[r.verdict]) || 'var(--muted)' }}>{r.verdict ? VT[r.verdict] : '—'}</span>
               </div>
             ))}
           </div>
         )}
       </div>
-      </RailRow>
+      </RailSection>
     );
   }
 
@@ -238,7 +314,7 @@ export default function Benchmark({ ctx, compact }) {
                 <Bar pos={r.pos} quart={r.quart} />
                 <span className="mono" style={{ fontSize: 11, color: 'var(--muted)' }}>{r.p}</span>
                 {r.quart == null ? <span className="tag" style={{ justifySelf: 'start' }}>{tr('quality.no_set_2')}</span>
-                  : <span className={QTAG[r.quart][0]} style={{ justifySelf: 'start', ...(QTAG[r.quart][1] ? { color: QTAG[r.quart][1] } : {}) }}>{r.quart === 1 ? null : <span className="dot" />}{QLABEL[r.quart]}</span>}
+                  : <span className={QTAG[r.quart][0]} style={{ justifySelf: 'start', ...(QTAG[r.quart][1] ? { color: QTAG[r.quart][1]! } : {}) }}>{r.quart === 1 ? null : <span className="dot" />}{QLABEL[r.quart]}</span>}
               </div>
             ))}
           </div>
@@ -313,4 +389,4 @@ export default function Benchmark({ ctx, compact }) {
     </div>
   );
 }
-Benchmark.caption = () => <span className="cap">{tr('quality.position_this_revision_against_past')}</span>;
+Benchmark.caption = (): ReactElement => <span className="cap">{tr('quality.position_this_revision_against_past')}</span>;

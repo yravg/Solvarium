@@ -78,7 +78,7 @@ ok(left.length === 0, 'every JSX text and text attribute goes through tr()' + (l
 console.log('screens in Indonesian');
 const tmp = mkdtempSync(join(here, '../node_modules/.an-i18n-'));
 const fwd = (p) => JSON.stringify(join(here, p).split(String.fromCharCode(92)).join('/'));
-writeFileSync(join(tmp, 'entry.jsx'), `export { REGISTRY, loadAllAreas, default as Shell } from ${fwd('../src/views/analysis/Shell.jsx')};
+writeFileSync(join(tmp, 'entry.jsx'), `export { REGISTRY, loadAllAreas, default as Shell } from ${fwd('../src/views/analysis/Shell.tsx')};
 export { setLocale, getLocale, loadTable, loadError, TABLES, LOADERS, isDraft, isFallback, tr, isRtl, translationCoverage as liveCoverage } from ${fwd('../src/i18n/index.js')};
 export { default as Coverage } from ${fwd('../src/views/TranslationCoverage.jsx')};
 export { LangPick, LangSettings } from ${fwd('../src/views/LangPick.tsx')};

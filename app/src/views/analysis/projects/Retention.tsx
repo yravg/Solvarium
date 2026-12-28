@@ -1,4 +1,5 @@
-import React, { useEffect, useState } from 'react';
+import { useEffect, useState } from 'react';
+import type { CSSProperties, ReactElement, ReactNode } from 'react';
 import { Tag } from '../reports/bits.jsx';
 import { fmtDmy } from '../../../analysis/reports/plan.js';
 import { DEFAULT_YEARS, MAX_YEARS, policyOf, setPolicy, retentionSummary } from '../../../analysis/retention.ts';
@@ -8,27 +9,38 @@ import { createAuditLog } from '../../../projects/auditLog.js';
 import { canManage, getRole } from '../../../projects/role.js';
 import { tr } from '../../../i18n/index.js';
 
+export interface RetentionProps {
+  ctx: {
+    v?: { agProjectCode?: string };
+    toast: (msg: string) => void;
+    [key: string]: unknown;
+  };
+  rows?: Array<Record<string, any>>;
+}
+
+const TagBadge = Tag as (props: { kind?: string; style?: CSSProperties; children?: ReactNode }) => ReactElement;
+
 // Settings · Data retention & audit (AuditRetention.dc.html, F46). Sets the period, shows what it flags; deletes nothing.
-export default function Retention({ ctx, rows = [] }) {
+export default function Retention({ ctx, rows = [] }: RetentionProps): ReactElement {
   const project = ctx.v && ctx.v.agProjectCode; // the code audit rows carry; the override is keyed by it
-  const [scope, setScope] = useState(null); // null = workspace
+  const [scope, setScope] = useState<string | null>(null); // null = workspace
   const [tick, setTick] = useState(0);
   const [draft, setDraft] = useState(() => policyOf(null));
   const role = getRole(), can = canManage(role);
-  const local = () => (typeof localStorage !== 'undefined' ? localStorage : null);
-  const sync = () => syncRetention(local(), { embed: OFFLINE_BUILD }).then(r => { if (r === 'pulled') { setDraft(policyOf(scope)); setTick(t => t + 1); } });
+  const local = (): Storage | null => (typeof localStorage !== 'undefined' ? localStorage : null);
+  const sync = (): Promise<void> => syncRetention(local(), { embed: OFFLINE_BUILD }).then((r: string) => { if (r === 'pulled') { setDraft(policyOf(scope)); setTick(t => t + 1); } });
   useEffect(() => { if (local()) sync(); }, []);
-  const pick = (s) => { setScope(s); setDraft(policyOf(s)); };
-  const save = () => {
+  const pick = (s: string | null): void => { setScope(s); setDraft(policyOf(s)); };
+  const save = (): void => {
     const r = setPolicy(draft, { scope, role, user: role });
-    if (!r.ok) return ctx.toast(tr(r.code === 'role' ? 'retention.owner_only' : 'retention.bad_years', { max: MAX_YEARS }));
+    if (!r.ok) { ctx.toast(tr(r.code === 'role' ? 'retention.owner_only' : 'retention.bad_years', { max: MAX_YEARS })); return; }
     setDraft(r.policy); setTick(tick + 1); ctx.toast(tr('retention.saved')); sync();
   };
   const st = createAuditLog().status();
-  const S = retentionSummary([...createAuditLog().list(), ...rows], (r) => policyOf(r.project || null));
+  const S = retentionSummary([...createAuditLog().list(), ...rows], (r: { project?: string }) => policyOf(r.project || null));
   const saved = policyOf(scope);
   const dirty = draft.forever !== saved.forever || draft.years !== saved.years;
-  const box = { padding: '10px 12px', display: 'flex', flexDirection: 'column', gap: 8 };
+  const box: CSSProperties = { padding: '10px 12px', display: 'flex', flexDirection: 'column', gap: 8 };
   return (
     <div className="panel" data-testid="retention" data-tick={tick} style={{ display: 'flex', flexDirection: 'column', overflow: 'hidden' }}>
       <div className="ph"><span className="lbl">{tr('retention.title')}</span><div style={{ flexGrow: 1 }} />
@@ -55,7 +67,7 @@ export default function Retention({ ctx, rows = [] }) {
       </div>
       <div className="card" style={{ ...box, margin: '0 12px', background: '#EEF4EC', borderColor: 'var(--line-2)' }}>
         <label style={{ display: 'flex', alignItems: 'center', gap: 8, fontSize: 12, fontWeight: 700 }}>
-          <input data-testid="retention-never-purge" type="checkbox" checked disabled readOnly />{tr('retention.never_purge')}<Tag kind="ok">{tr('retention.locked')}</Tag></label>
+          <input data-testid="retention-never-purge" type="checkbox" checked disabled readOnly />{tr('retention.never_purge')}<TagBadge kind="ok">{tr('retention.locked')}</TagBadge></label>
         <span className="cap">{tr('retention.never_purge_note')}</span>
       </div>
       {st.near || st.failed ? <div className="card" data-testid="retention-storage" style={{ ...box, margin: '0 12px', background: 'var(--card)', borderColor: 'var(--line)' }}><span className="cap">{tr(st.failed ? 'retention.storage_failed' : 'retention.storage_near', { n: (st.bytes / 1e6).toFixed(1) })}</span></div> : null}

@@ -114,7 +114,7 @@ console.log('support request (T-16-03)');
 console.log('pricing and billing screens (T-13-02)');
 {
   const { sandboxProvider } = await import('../src/billing/checkout.js');
-  const lim = readFileSync(join(here, '../src/views/analysis/projects/Limits.jsx'), 'utf8');
+  const lim = readFileSync(join(here, '../src/views/analysis/projects/Limits.tsx'), 'utf8');
   ok(/onClick=\{\(\) => openHelp\('pricing'\)\} data-testid="refusal-upgrade"/.test(lim), 'the refusal dialog Upgrade opens Pricing');
   const st = mem(), pay = sandboxProvider({ storage: st });
   const pr = await render('src/billing/BillingViews.jsx', { provider: pay }, 'Pricing');

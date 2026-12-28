@@ -232,7 +232,7 @@ export const agentChatTurns = {
     const meta = { ...ctx.meta, startDate: ctx.startDate };
     const env = { schedule: this.schedule(), project: p, meta, parity: ctx.parity, crash: ctx.isDemo ? [] : crashSlopes(ctx), isDemo: ctx.isDemo, demo: ctx.demo, F: null, sim: null, monthly: null };
     // T-08-11: the Scorecard screen and the report facts are lazy chunks; this answer loads them when it needs them
-    const { scorecardModel } = key === 'health' ? await import('../views/analysis/quality/Scorecard.jsx') : {};
+    const { scorecardModel } = key === 'health' ? await import('../views/analysis/quality/Scorecard.tsx') : {};
     const { facts: anFacts, simFacts: anSimFacts } = !ctx.isDemo && p ? await import('../analysis/reports/pack.js') : {};
     if (key === 'health') env.sc = scorecardModel(ctx); // T-28-11: the same model the Scorecard screen shows
     if (!ctx.isDemo && p) {
