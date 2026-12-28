@@ -56,7 +56,7 @@ ok(eotRows({ noticeLimitDays: 5, milestones: [{ id: 'M', name: 'x', contract: '2
 
 // Riverside revisions (same fixture as test-analysis-forensics.mjs)
 const E = await import('../src/engine/engine.js');
-const { RIVERSIDE } = await import('../src/analysis/demo/riverside.js');
+const { RIVERSIDE } = await import('../src/analysis/demo/riverside.ts');
 const RV = await import('../src/analysis/forensics/rev.js');
 const cal = (id, week) => E.makeCalendar(id, id, week, 0, 320);
 const riv = () => ({ key: 'riverside', name: 'Riverside', unit: 'd', horizon: 320, defaultCal: 'Std',

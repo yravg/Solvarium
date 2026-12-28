@@ -4,7 +4,7 @@
 import React from 'react';
 import { tr } from '../i18n/index.js';
 import { G } from '../workspace/shell/glyphs.jsx';
-import { MG, treeAction } from '../analysis/gantt/expandRows.js';
+import { MG, treeAction } from '../analysis/gantt/expandRows.ts';
 
 const mono = "var(--font-mono, 'IBM Plex Mono', monospace)";
 const Ctx = React.createContext({ act: null, setAct() {} });

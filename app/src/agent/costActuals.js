@@ -30,7 +30,7 @@
 //     sets durations the chat's edit resolver gave (agent.js resolveEditIntent, field 'duration'); fix.change: the change is appended to
 //     ext.variations instead (a priced variation, CONTROL-05)
 // Refusals never throw: mapCostReport answers { ok: false, reason: 'no-header' | 'no-plan' | 'no-rows' }.
-import { activityBac } from '../analysis/gantt/progress.js';
+import { activityBac } from '../analysis/gantt/progress.ts';
 import { pctNow, archiveTotals } from '../workspace/logic/perfInput.js';
 
 const CURRENCY = /\s(?:usd|eur|gbp|idr|sgd|aud|myr|thb|jpy|cny|inr|aed|sar|qar|nok|cad|chf|nzd|rp)$/;

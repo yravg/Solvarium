@@ -5,7 +5,7 @@ import assert from 'node:assert/strict';
 import { fileURLToPath } from 'node:url';
 import * as E from '../src/engine/engine.js';
 import * as K from '../src/analysis/reports/controlKpis.ts';
-import { draftFacts } from '../src/analysis/drafts/facts.js';
+import { draftFacts } from '../src/analysis/drafts/facts.ts';
 
 let n = 0;
 const ok = (c, m) => { assert.ok(c, m); n++; };

@@ -11,7 +11,7 @@
 import * as E from '../../engine/engine.js';
 import { controlLog, periodMetrics } from '../../analysis/forensics/monthly.js';
 import { finishIso, finishActivity, wdDiff } from '../../analysis/forensics/rev.js';
-import { activityBac } from '../../analysis/gantt/progress.js';
+import { activityBac } from '../../analysis/gantt/progress.ts';
 import { forecastCost } from './eva.js';
 import { hpdOf } from './perfInput.js';
 

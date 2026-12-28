@@ -16,7 +16,7 @@ import { STYLE_IDS, tokensOf, densityOf } from '../src/dashboard/styles.js';
 import { evaluateQuery } from '../src/dashboard/query.js';
 import { sampleResult } from '../src/dashboard/forms/sample.js';
 import { priceProject, emptyInputs } from '../src/analysis/timecost/costs.js';
-import { progressPct } from '../src/analysis/gantt/progress.js';
+import { progressPct } from '../src/analysis/gantt/progress.ts';
 import '../src/i18n/ws/register.js';
 
 let n = 0; const ok = (c, m) => { assert.ok(c, m); n++; };

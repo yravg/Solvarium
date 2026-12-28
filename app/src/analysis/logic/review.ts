@@ -1,6 +1,6 @@
 // AI review of generated logic. The model may remove or add links; everything it says is validated here
 // (known ids, no self links, no loops, no duplicates) so a bad answer can only be ignored, never break the network.
-import { generateLogic, applyLogic, scoreLogic } from './generate.js';
+import { generateLogic, applyLogic, scoreLogic } from './generate.ts';
 import * as E from '../../engine/engine.js';
 
 export type LogicLinkType = 'FS' | 'SS' | 'FF' | 'SF';

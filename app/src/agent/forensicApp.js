@@ -84,7 +84,7 @@ const H = {
         ids.slice(0, 40).map(id => ({ id, name: byId.get(id).name, field: 'range (wd)', before: String(ranges[id].ml), after: `O ${ranges[id].o} · ML ${ranges[id].ml} · P ${ranges[id].p}` }))) });
   },
   async riskworkshop(app, msg, f) {
-    const [{ draftInputs }, { draftFacts }, { reviewDraft, anyKindOf }, R] = await Promise.all([import('./draftChat.js'), import('../analysis/drafts/facts.js'), import('../analysis/drafts/reviewDrafts.js'), import('../analysis/risk/register.js')]);
+    const [{ draftInputs }, { draftFacts }, { reviewDraft, anyKindOf }, R] = await Promise.all([import('./draftChat.js'), import('../analysis/drafts/facts.ts'), import('../analysis/drafts/reviewDrafts.js'), import('../analysis/risk/register.js')]);
     const inputs = await draftInputs(app), fx = draftFacts({ revisions: inputs.revisions, contract: inputs.contract });
     if (!fx.ok) return reply(fx.error);
     const cur = prep(inputs.revisions[inputs.revisions.length - 1]), candidates = R.proposeRisks(cur.project, cur.cpm, null);

@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
-import { fuseTemplates } from '../src/analysis/printLab/fuseReports.js';
-import { printContext } from '../src/analysis/printLab/context.js';
+import { fuseTemplates } from '../src/analysis/printLab/fuseReports.ts';
+import { printContext } from '../src/analysis/printLab/context.ts';
 import { buildEpciTiDemo } from '../src/data/demoEpciTi.js';
 import { solveCPM } from '../src/engine/engine.js';
 

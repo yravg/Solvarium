@@ -2,17 +2,17 @@
 // colours/labels (F50), filters (F51), resource roll-up and panels (F52), export and annotations (F53), shared layouts (F54).
 import * as E from '../src/engine/engine.js';
 import { normalizeSettings, DEFAULT_SETTINGS } from '../src/analysis/gantt/settings.js';
-import { resolvePpd, resolveRange, alignDay, projectWeek, projectMonth, buildTiers, nonWorkBands, shadingCalendar, dataDateLine } from '../src/analysis/gantt/timescale.js';
+import { resolvePpd, resolveRange, alignDay, projectWeek, projectMonth, buildTiers, nonWorkBands, shadingCalendar, dataDateLine } from '../src/analysis/gantt/timescale.ts';
 import { freeFloats, floatTail, alapBar, flexLine, constraintMarks, comparedSchedule, drivingLinkSet, longestPathLinks, splitGaps, resourceDependencies, cpmSourceLabel, compareOptions } from '../src/analysis/gantt/layers.js';
 import { presetRule, ruleFor, colorOf, legendOf, fieldValue, groupSegments, labelText, tooltipText, rowHeightFor } from '../src/analysis/gantt/colors.js';
 import { openEndSets, filterActivities, groupVisibility, expandOneLevel, groupKeyOf, levelOf } from '../src/analysis/gantt/filters.js';
-import { departments, bucketize, totalAssignmentHours, costPanel, evaPanel, workloadPanel, trendPanel } from '../src/analysis/gantt/resource.js';
-import { ganttSvg, ganttSvgPages, paginate, toCsv, ganttXlsxSheets, addAnnotation, removeAnnotation, placeAnnotations } from '../src/analysis/gantt/svgExport.js';
+import { departments, bucketize, totalAssignmentHours, costPanel, evaPanel, workloadPanel, trendPanel } from '../src/analysis/gantt/resource.ts';
+import { ganttSvg, ganttSvgPages, paginate, toCsv, ganttXlsxSheets, addAnnotation, removeAnnotation, placeAnnotations } from '../src/analysis/gantt/svgExport.ts';
 import { writeXlsx } from '../src/analysis/quality/xlsx.js';
 import { unzipSync, strFromU8 } from 'fflate';
-import { makeLayout, saveLayout, listLayouts, publishLayout, renameShared, retireShared, copyToUser, unsupportedSettings, listShared } from '../src/analysis/gantt/layouts.js';
+import { makeLayout, saveLayout, listLayouts, publishLayout, renameShared, retireShared, copyToUser, unsupportedSettings, listShared } from '../src/analysis/gantt/layouts.ts';
 import { openEndInfo } from '../src/agent/dcma.js';
-import { linkPath } from '../src/analysis/gantt/linkPath.js';
+import { linkPath } from '../src/analysis/gantt/linkPath.ts';
 import { spawnSync } from 'node:child_process';
 import { mkdtempSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';

@@ -3,7 +3,7 @@
 
 import { tr } from '../i18n/index.js';
 import { calcState } from '../workspace/logic/calcState.js';
-import { LAZY } from '../analysis/gantt/rowWindow.js';
+import { LAZY } from '../analysis/gantt/rowWindow.ts';
 import * as RV from '../workspace/logic/rightViews.js';
 import { commitEdit, solveFrom } from './commit.ts';
 import { editRefusal, noteCapRefusal } from '../workspace/logic/editions.js';

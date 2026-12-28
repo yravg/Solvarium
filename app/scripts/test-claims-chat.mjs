@@ -214,7 +214,7 @@ const q13 = await claimsReply(noLd, 'accelld', 'What is the break-even?', noLett
 ok(/^\*\*Break-even/.test(q13.text) && /93 working days/.test(q13.text) && /06\/11\/2024/.test(q13.text) && /crash/i.test(q13.text) && /one missing piece/.test(q13.text), 'CLAIMS-13 follow-up: forecast 93 wd to 06/11/2024; LD rate is the missing piece, no crash priced');
 
 console.log('contracts');
-for (const f of ['../src/agent/claims.js', '../src/agent/claimsApp.js', '../src/analysis/drafts/claimPack.js']) {
+for (const f of ['../src/agent/claims.js', '../src/agent/claimsApp.js', '../src/analysis/drafts/claimPack.ts']) {
   const src = readFileSync(new URL(f, import.meta.url), 'utf8');
   ok(/\/\/ Contract/.test(src) && !/engine\/engine\.js/.test(src) && !/\bcatch\s*\{\s*\}/.test(src) && !/\.catch\(\(\)\s*=>\s*\{\s*\}\)/.test(src) && !/localStorage\.|document\.|from 'react'/.test(src), f + ': contract header, no engine import, no bare catch, no storage / DOM');
 }

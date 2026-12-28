@@ -8,7 +8,7 @@ import w3b from '../i18n/ws/p6Wave3b.json' with { type: 'json' };
 
 addStrings(w3b);
 import { normalizeSettings } from '../analysis/gantt/settings.js';
-import { P6_BANDS } from '../analysis/gantt/groupSort.js';
+import { P6_BANDS } from '../analysis/gantt/groupSort.ts';
 
 const SIZES = [12, 11, 9, 8, 8, 8, 8, 8, 8];
 const SORT_KEYS = [[null, 'gs.grp.unsorted'], ['id', 'gs.f.id'], ['name', 'gs.f.name'], ['dur', 'gs.f.dur'], ['sd', 'gs.f.sd'], ['fd', 'gs.f.fd'], ['tf', 'gs.f.tf']];

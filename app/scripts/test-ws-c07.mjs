@@ -511,7 +511,7 @@ await t('F16 mapping grid: XER, Excel, Spider tables with auto / learned / manua
 
 await t('F16 inline logic repair: open ends tied to the milestones (SP-14-05, SP-17-23)', async () => {
   const { tieOpenEnds, repairProject } = await import('../src/workspace/logic/importRepair.js');
-  const { openCounts } = await import('../src/analysis/logic/generate.js');
+  const { openCounts } = await import('../src/analysis/logic/generate.ts');
   const p = riverside(), clean = tieOpenEnds(p);
   eq([clean.links.length, clean.openStarts, clean.openEnds], [0, 0, 0], 'a project with its logic needs no repair');
   const broken = { ...p, activities: p.activities.map(a => (a.id === 'A3' ? { ...a, preds: [] } : a.id === 'A30' ? { ...a, preds: a.preds.filter(x => x.id !== 'A29') } : a)) };

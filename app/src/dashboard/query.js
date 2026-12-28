@@ -14,7 +14,7 @@
 //     shown      the plan on screen when it is not the CPM (levelled): C12 Possible x Feasible draws the CPM against it
 // Values are unrounded: options.decimals is applied by the renderer. Rows that cannot be evaluated yet return { series: [], note }.
 import { solveCPM } from '../engine/engine.js';
-import { costPanel, workloadPanel, trendPanel, dailySeries, sumSeries, bucketize } from '../analysis/gantt/resource.js';
+import { costPanel, workloadPanel, trendPanel, dailySeries, sumSeries, bucketize } from '../analysis/gantt/resource.ts';
 import { sCurve } from '../analysis/timecost/playback.ts';
 import { evaPane, actualCostSeries, materialPanel, userFieldPanel, cashFlowPanel, scenarioTrendPanel, probTrendPanel, mcTrendPanel } from '../workspace/logic/ganttPanes.js';
 import { materialSeries, normalizeMaterials } from '../workspace/logic/materials.js';
@@ -22,7 +22,7 @@ import { makeCtx } from '../workspace/logic/ctx.js';
 import { computeTable } from '../workspace/logic/userFields.js';
 import { runHealth, dcmaCounts, dcmaCoreFindings, floatHistogram } from '../agent/dcma.js';
 import { lastMcRun } from '../workspace/logic/resultsStats.js';
-import { progressPct } from '../analysis/gantt/progress.js';
+import { progressPct } from '../analysis/gantt/progress.ts';
 import { elementData } from '../workspace/logic/dashboardCompose.js';
 import { evaColor } from '../util/userPrefs.ts';
 import { normalizeQuery } from './describe.js';

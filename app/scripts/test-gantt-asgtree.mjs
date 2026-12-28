@@ -4,7 +4,7 @@
 // B (8 h): G 1 and no costs in the file -> hours x rate = 8 x 10 = 80. F has no assignment.
 import { spiderToProject } from '../src/io/spider.js';
 import { asgFile as spj } from './gantt-asg-synth.mjs';
-import { asgTree, asgExpenses, asgVolume, isAsgOpen, fmtAmount } from '../src/analysis/gantt/asgTree.js';
+import { asgTree, asgExpenses, asgVolume, isAsgOpen, fmtAmount } from '../src/analysis/gantt/asgTree.ts';
 
 let fails = 0;
 const ok = (c, m) => { console.log((c ? '  ✓ ' : '  ✗ ') + m); if (!c) fails++; };

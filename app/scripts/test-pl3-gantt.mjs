@@ -2,7 +2,7 @@
 // Usage: node scripts/test-pl3-gantt.mjs
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { rowTops, rowWindowVar } from '../src/analysis/gantt/rowWindow.js';
+import { rowTops, rowWindowVar } from '../src/analysis/gantt/rowWindow.ts';
 import * as E from '../src/engine/engine.js';
 import { stressProject } from '../src/analysis/risk/benchmark.ts';
 

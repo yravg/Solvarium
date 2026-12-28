@@ -19,7 +19,7 @@
 //   commitmentTable(project, m, rows, phases) -> { byWbs: [{ wbs, budget, committed, actual, uncommitted }], unmatched, total }
 //   *Text(...) -> markdown   the replies; money(v) -> text is passed in (the project currency)
 // Refusals never throw: a figure that cannot be computed is null and the text says why.
-import { activityBac } from '../analysis/gantt/progress.js';
+import { activityBac } from '../analysis/gantt/progress.ts';
 import { pctNow } from '../workspace/logic/perfInput.js';
 import { indicators, phaseOf } from '../workspace/logic/eva.js';
 import { amountOf } from './costActuals.js';

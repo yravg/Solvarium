@@ -1,11 +1,11 @@
 import { tr, useLocale } from '../../i18n/index.js';
 import { Select } from '../../design/ui';
-import {printSources} from '../../analysis/printLab/printSources.js';
-import {paletteChoices,scheduleSkin} from '../../analysis/printLab/skin.js';
+import {printSources} from '../../analysis/printLab/printSources.ts';
+import {paletteChoices,scheduleSkin} from '../../analysis/printLab/skin.ts';
 import {getPanels} from '../../workspace/logic/panels.js';
 import React,{useState,useMemo,useRef,useLayoutEffect,useEffect} from 'react';
 import {createPortal} from 'react-dom';
-import {groups,library,defaults,formats,studioContext,dimensions,renderStudio,pageRange,standard} from '../../analysis/printLab/studio.js';
+import {groups,library,defaults,formats,studioContext,dimensions,renderStudio,pageRange,standard} from '../../analysis/printLab/studio.ts';
 import './printStudio.css';
 
 const L={print:'Print / Save PDF',close:'Close',paper:'Page setup',data:'Columns',content:'Schedule',format:'Title block',save:'Save preset',reset:'Reset',load:'Saved presets',remove:'Delete',fit:'Fit page',prev:'Previous sheet',next:'Next sheet',scope:'Print scope',all:'All fields',clear:'Clear',select:'Template',name:'Preset name',range:'Sheets',add:'Add to pack',pack:'Report pack',done:'Done',loading:'Preparing sheets…',error:'Unable to read the schedule.',logo:'Company logo · PNG / JPEG',noLogo:'Remove logo',template:'Templates',saved:'Saved on this device',search:'Search fields',prevField:'Move up',nextField:'Move down',width:'Width in mm',go:'Preview',setup:'Settings',file:'Profile',standard:'Standard',filter:'Activity filter',selection:'Selected columns',resetWidth:'Reset widths',details:'Report contents',noResults:'No templates found',noData:'No baseline dates available',zoom:'Zoom',scenario:'Scenario',allDeep:'All deep analyses',allGeneral:'All general reports'};

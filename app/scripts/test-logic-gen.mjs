@@ -2,7 +2,7 @@
 // A schedule with no real logic (P1-style: only resource links) gets P6/Spider-style FS logic, a continuous
 // longest path and zero open ends. Real links are never touched; loops are never created.
 import * as E from '../src/engine/engine.js';
-import { detectNoLogic, generateLogic, applyLogic, scoreLogic } from '../src/analysis/logic/generate.js';
+import { detectNoLogic, generateLogic, applyLogic, scoreLogic } from '../src/analysis/logic/generate.ts';
 import { reviewPrompt, applyReview, runRepair } from '../src/analysis/logic/review.ts';
 
 let fails = 0;

@@ -16,7 +16,7 @@
 // Day grid: durations are whole working days; hours = days x the calendar's hours per day. Derived remaining = round(dur x (1 - pct)) (the same rule as
 // the progress rounds, analysis/reports/portfolio.js applyProposals); an explicit Dur. h Remain or a volume remaining rounds UP to whole days.
 import { dayOf, isoOf } from './projectProps.js';
-import { activityBac } from '../../analysis/gantt/progress.js';
+import { activityBac } from '../../analysis/gantt/progress.ts';
 import { readAssignments, num as numOf } from './resModel.js';
 import { normalizeMaterials, membersOf } from './materials.js';
 

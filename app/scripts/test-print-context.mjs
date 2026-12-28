@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { datasets, solveCPM } from '../src/engine/engine.js';
 import { freeFloats } from '../src/analysis/gantt/layers.js';
-import { printContext } from '../src/analysis/printLab/context.js';
+import { printContext } from '../src/analysis/printLab/context.ts';
 
 const project = datasets.construction();
 const cpm = solveCPM(project), startISO = '2024-07-15';

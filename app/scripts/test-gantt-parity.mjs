@@ -1,12 +1,12 @@
 // test:gantt-parity — Spider Gantt parity settings: layouts (SPG-30), progress fill (SPG-10), link style (SPG-13).
-import { makeLayout, saveLayout, listLayouts, exportLayout, importLayout, deleteLayout, unsupportedSettings, normalizeSettings, DEFAULT_SETTINGS } from '../src/analysis/gantt/layouts.js';
+import { makeLayout, saveLayout, listLayouts, exportLayout, importLayout, deleteLayout, unsupportedSettings, normalizeSettings, DEFAULT_SETTINGS } from '../src/analysis/gantt/layouts.ts';
 import { filterActivities } from '../src/analysis/gantt/filters.js';
 import { ruleFor } from '../src/analysis/gantt/colors.js';
 import { datasets, solveCPM } from '../src/engine/engine.js';
-import { progressPct, pctTypeNote } from '../src/analysis/gantt/progress.js';
-import { linkPath } from '../src/analysis/gantt/linkPath.js';
-import { bandTree, bandLabel, bandColor, P6_BANDS } from '../src/analysis/gantt/groupSort.js';
-import { lensModel } from '../src/analysis/gantt/viewLens.js';
+import { progressPct, pctTypeNote } from '../src/analysis/gantt/progress.ts';
+import { linkPath } from '../src/analysis/gantt/linkPath.ts';
+import { bandTree, bandLabel, bandColor, P6_BANDS } from '../src/analysis/gantt/groupSort.ts';
+import { lensModel } from '../src/analysis/gantt/viewLens.ts';
 
 let fails = 0;
 const ok = (c, m) => { console.log((c ? '  ✓ ' : '  ✗ ') + m); if (!c) fails++; };

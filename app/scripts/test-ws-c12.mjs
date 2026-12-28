@@ -16,7 +16,7 @@ import * as AY from '../src/workspace/logic/a11y.js';
 import { matchShellKey } from '../src/workspace/logic/shell.js';
 import { keyCommand } from '../src/workspace/logic/motion.js';
 import { appearanceCss } from '../src/workspace/logic/appearance.js';
-import { ganttSvg } from '../src/analysis/gantt/svgExport.js';
+import { ganttSvg } from '../src/analysis/gantt/svgExport.ts';
 import { evaColor, critKind, critCss } from '../src/util/userPrefs.ts';
 import { writeXlsx } from '../src/analysis/quality/xlsx.js';
 

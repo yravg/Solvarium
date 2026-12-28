@@ -71,7 +71,7 @@ export function linkRows(project, id) {
 // Percent complete of one activity: the P6 physical percent when the file carries one, else its own pct. 0..100.
 export const pctOf = (a) => { const p = a.p6 && a.p6.phys != null ? +a.p6.phys : +a.pct; return Number.isFinite(p) ? Math.max(0, Math.min(100, Math.round(p))) : 0; };
 
-export { stepsPct } from '../../analysis/gantt/progress.js';
+export { stepsPct } from '../../analysis/gantt/progress.ts';
 
 // ---------- notes: project.ext.U04 = { notes: { <activityId>: [{ id, at, text }] } } ----------
 export const notesOf = (ext, id) => ((ext && ext.notes && ext.notes[id]) || []).slice().sort((x, y) => y.at - x.at);

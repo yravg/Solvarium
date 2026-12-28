@@ -15,7 +15,7 @@ import { projectToSpiderJSON, spiderToProject, diffProjects } from '../../io/spi
 import { projectToYrm, yrmToProject } from '../../io/yrmFormat.js';
 import { spiderFromSource } from '../../io/spiderCarry.js';
 import { projectToGanttWorkbook } from '../../io/xlsxGantt.js';
-import { ganttSvgPages } from '../../analysis/gantt/svgExport.js';
+import { ganttSvgPages } from '../../analysis/gantt/svgExport.ts';
 import { rasterJob, pdfInfo } from './exportRaster.js';
 import { PAPERS } from './printSetup.js';
 import { spiderAnalysis } from '../../analysis/parity/api.js';

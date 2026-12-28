@@ -3,7 +3,7 @@
 import assert from 'node:assert/strict';
 import * as E from '../src/engine/engine.js';
 import * as V from '../src/workspace/logic/scheduleView.js';
-import { dataDateLine } from '../src/analysis/gantt/timescale.js';
+import { dataDateLine } from '../src/analysis/gantt/timescale.ts';
 
 let n = 0; const ok = (c, m) => { assert.ok(c, m); n++; };
 const eq = (a, b, m) => { assert.deepEqual(a, b, m); n++; };

@@ -18,7 +18,7 @@ import { catalog } from '../src/workspace/logic/tableEngine.js';
 import { parseXER } from '../src/io/xer.js';
 import { stamp, execHtml } from '../src/analysis/reports/pack.js';
 import { tr } from '../src/i18n/index.js';
-import { ganttSvg } from '../src/analysis/gantt/svgExport.js';
+import { ganttSvg } from '../src/analysis/gantt/svgExport.ts';
 
 globalThis.Worker = function NodeWorker() { return nodeRuleWorker(); }; // engineHost's browser path, served by worker_threads
 
