@@ -8,7 +8,7 @@ import { updateDecision, dismissKey } from './model.js';
 import { bestEffort } from '../../util/safe.js';
 
 const API = '/api/desktop/update', LATER = 'airl.update.later', WEB_EVERY = 30 * 60 * 1000;
-const isDesktop = () => typeof location !== 'undefined' && location.hostname === '127.0.0.1'; // the desktop window's origin (main.jsx)
+const isDesktop = () => typeof location !== 'undefined' && (location.hostname === '127.0.0.1' || (typeof window !== 'undefined' && !!window.__TAURI__));
 const json = (r) => (r.ok && /json/.test(r.headers.get('content-type') || '') ? r.json() : null);
 const readLater = () => { try { return localStorage.getItem(LATER); } catch { return null; } };
 
@@ -21,10 +21,12 @@ let started = false, poll = 0;
 export function check({ user = false } = {}) {
   set({ checking: true, error: null });
   const desk = isDesktop()
-    ? (user ? fetch(API + '/check', { method: 'POST', headers: { 'content-type': 'application/json' }, body: '{}' }) : fetch(API)).then(json)
+    ? (user ? fetch(API + '/check', { method: 'POST', headers: { 'content-type': 'application/json' }, body: '{}' }) : fetch(API))
+      .then(json)
+      .catch(() => (user ? { enabled: true, mode: 'manifest', canInstall: false, current: APP_VERSION, state: 'offline', latest: null, error: 'Offline' } : null))
     : Promise.resolve(null);
-  const web = isDesktop() ? Promise.resolve(null) : fetch('/health', { cache: 'no-store' }).then(json);
-  return Promise.all([desk.catch(() => null), web.catch(() => null)]).then(([desktop, health]) => {
+  const web = isDesktop() ? Promise.resolve(null) : fetch('/health', { cache: 'no-store' }).then(json).catch(() => null);
+  return Promise.all([desk, web]).then(([desktop, health]) => {
     set({ desktop, health, checking: false, checkedAt: Date.now() });
     follow();
   });

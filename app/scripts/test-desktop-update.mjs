@@ -141,6 +141,32 @@ try {
   m5.s.close();
   ok(platformEntry({ key: KEY, version: '1.0.0', platform: 'windows-x86_64', url: 'https://x/y.exe', bytes: BIN }).sig === sigOf('1.0.0'), 'platformEntry signs signedMessage');
 
+  // desktop-latest.json manifest mode works on macOS / Linux / unsigned Windows with graceful offline fallback
+  feed = {
+    version: '1.5.0',
+    tag: 'v1.5.0',
+    publishedAt: '2026-12-28T12:00:00Z',
+    assets: {
+      'Solvarium-Desktop-1.5.0-mac-universal.dmg': { size: 99999, sha256: SHA, url: 'https://github.com/yravg/Solvarium/releases/download/v1.5.0/Solvarium-Desktop-1.5.0-mac-universal.dmg' },
+      'Solvarium-Desktop-1.5.0-setup.exe': { size: 88888, sha256: SHA, url: 'https://github.com/yravg/Solvarium/releases/download/v1.5.0/Solvarium-Desktop-1.5.0-setup.exe' },
+      'Solvarium-Desktop-1.5.0-x86_64.AppImage': { size: 77777, sha256: SHA, url: 'https://github.com/yravg/Solvarium/releases/download/v1.5.0/Solvarium-Desktop-1.5.0-x86_64.AppImage' },
+    },
+  };
+  const mMac = await mount({ feed: '', pubkey: '', manifest: srv + '/feed', platform: 'macos-aarch64', current: '1.4.0' });
+  const uMac = await mMac.get();
+  ok(uMac.enabled === true && uMac.mode === 'manifest' && uMac.canInstall === false && uMac.state === 'available'
+    && uMac.latest?.version === '1.5.0' && uMac.latest?.asset_name === 'Solvarium-Desktop-1.5.0-mac-universal.dmg'
+    && uMac.latest?.release_notes_url === 'https://github.com/yravg/Solvarium/releases/tag/v1.5.0',
+    'manifest mode offers universal macOS DMG with GitHub release notes: ' + JSON.stringify(uMac));
+  ok((await mMac.post('download')).status === 409, 'manifest mode refuses unsigned automatic download/install (409)');
+  mMac.s.close();
+
+  const mOff = await mount({ feed: '', pubkey: '', manifest: 'http://127.0.0.1:' + gone + '/desktop-latest.json', platform: 'macos-aarch64', current: '1.4.0' });
+  const uOff = await mOff.get();
+  ok(uOff.enabled === true && uOff.mode === 'manifest' && uOff.state === 'offline' && uOff.latest === null,
+    'manifest mode falls back gracefully when offline: ' + JSON.stringify(uOff));
+  mOff.s.close();
+
 } finally {
   files.close();
   rmSync(tmp, { recursive: true, force: true });

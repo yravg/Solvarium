@@ -19,6 +19,29 @@ use tauri::{Manager, RunEvent};
 struct Sidecar(Mutex<Option<Child>>);
 
 const EXIT_FOR_INSTALL: i32 = 75; // sidecar/update.mjs
+const DEFAULT_UPDATE_MANIFEST: &str =
+    "https://github.com/yravg/Solvarium/releases/latest/download/desktop-latest.json";
+
+fn resolve_update_manifest(compiled: Option<&str>, runtime: Option<&str>) -> Option<String> {
+    let pick = |raw: &str| {
+        let trimmed = raw.trim();
+        if matches!(
+            trimmed.to_ascii_lowercase().as_str(),
+            "" | "0" | "off" | "none" | "false"
+        ) {
+            None
+        } else {
+            Some(trimmed.to_string())
+        }
+    };
+    if let Some(rt) = runtime {
+        return pick(rt);
+    }
+    if let Some(baked) = compiled.filter(|s| !s.trim().is_empty()) {
+        return pick(baked);
+    }
+    Some(DEFAULT_UPDATE_MANIFEST.to_string())
+}
 
 /// The port is kept in the data dir: localStorage (the planner's projects) belongs to the origin, port included.
 fn pick_port(data: &Path) -> Option<u16> {
@@ -102,6 +125,18 @@ fn start_sidecar(app: &tauri::AppHandle) -> Option<(Child, u16)> {
     ] {
         if let Some(v) = v.filter(|v| !v.is_empty()) {
             cmd.env(k, v);
+        }
+    }
+    let runtime_manifest = std::env::var("SOLVARIUM_UPDATE_MANIFEST").ok();
+    match resolve_update_manifest(
+        option_env!("SOLVARIUM_UPDATE_MANIFEST"),
+        runtime_manifest.as_deref(),
+    ) {
+        Some(url) => {
+            cmd.env("SOLVARIUM_UPDATE_MANIFEST", url);
+        }
+        None => {
+            cmd.env_remove("SOLVARIUM_UPDATE_MANIFEST");
         }
     }
     let mut child = cmd.spawn().ok()?;
@@ -261,5 +296,28 @@ Content-Length: 0
             .expect("addr")
             .port();
         assert!(!healthy(closed));
+    }
+
+    #[test]
+    fn resolve_update_manifest_defaults_overrides_and_disables() {
+        assert_eq!(
+            resolve_update_manifest(None, None).as_deref(),
+            Some(DEFAULT_UPDATE_MANIFEST)
+        );
+        assert_eq!(
+            resolve_update_manifest(Some("https://example.com/desktop-latest.json"), None)
+                .as_deref(),
+            Some("https://example.com/desktop-latest.json")
+        );
+        assert_eq!(
+            resolve_update_manifest(
+                Some("https://example.com/baked.json"),
+                Some("http://127.0.0.1:9999/desktop-latest.json")
+            )
+            .as_deref(),
+            Some("http://127.0.0.1:9999/desktop-latest.json")
+        );
+        assert_eq!(resolve_update_manifest(None, Some("off")), None);
+        assert_eq!(resolve_update_manifest(Some("none"), None), None);
     }
 }

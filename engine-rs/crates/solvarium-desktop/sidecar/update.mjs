@@ -66,15 +66,105 @@ const sameOrigin = (req) => {
   return (!site || site === 'same-origin') && (!origin || origin === 'http://' + host) && /^application\/json\b/i.test(req.headers['content-type'] || '');
 };
 
-export function updateApi({ dataDir, current, feed = '', pubkey = '', platform = OS && ARCH ? OS + '-' + ARCH : '', fetchImpl = fetch, exit = (c) => process.exit(c), launch } = {}) {
+const isDisabledFlag = (raw) => ['', '0', 'off', 'none', 'false'].includes(String(raw || '').trim().toLowerCase());
+
+function scoreManifestAsset(name, platform) {
+  const lower = String(name).toLowerCase();
+  if (platform.startsWith('macos-')) {
+    if (lower.endsWith('-mac-universal.dmg')) return 100;
+    if (lower === 'solvarium-desktop-mac.dmg') return 90;
+    if (platform.endsWith('aarch64') && (lower.endsWith('-mac-arm64.dmg') || (lower.includes('aarch64') && lower.endsWith('.dmg')))) return 85;
+    if (platform.endsWith('x86_64') && (lower.endsWith('-mac-x64.dmg') || (lower.includes('x86_64') && lower.endsWith('.dmg')))) return 85;
+    return lower.endsWith('.dmg') ? 50 : 0;
+  }
+  if (platform.startsWith('windows-')) {
+    if (lower.endsWith('-setup.exe') && lower !== 'solvarium-desktop-setup.exe') return 100;
+    if (lower === 'solvarium-desktop-setup.exe') return 90;
+    if (lower.endsWith('.msi')) return 70;
+    return lower.endsWith('.exe') ? 50 : 0;
+  }
+  if (platform.startsWith('linux-')) {
+    if (lower.endsWith('.appimage') && lower !== 'solvarium-desktop-x86_64.appimage') return 100;
+    if (lower.endsWith('.appimage')) return 90;
+    return lower.endsWith('.deb') ? 80 : 0;
+  }
+  return 0;
+}
+
+export function selectManifestAsset(assets, platform) {
+  if (!assets || typeof assets !== 'object') return null;
+  let best = null;
+  for (const [name, meta] of Object.entries(assets)) {
+    const score = scoreManifestAsset(name, platform);
+    if (!score || !meta || typeof meta.url !== 'string' || !allowedUrl(meta.url)) continue;
+    const cand = { name, url: meta.url, size: Number(meta.size) || 0, sha256: String(meta.sha256 || '').toLowerCase() };
+    if (!best || score > best.score || (score === best.score && cand.name < best.asset.name)) best = { score, asset: cand };
+  }
+  return best ? best.asset : null;
+}
+
+function deriveGithubReleaseUrl(candidateUrl, tag) {
+  if (!tag) return null;
+  try {
+    const u = new URL(candidateUrl);
+    if (u.protocol !== 'https:' || u.hostname !== 'github.com') return null;
+    const parts = u.pathname.split('/').filter(Boolean);
+    if (parts.length < 3 || parts[2] !== 'releases') return null;
+    return `https://github.com/${parts[0]}/${parts[1]}/releases/tag/${tag}`;
+  } catch { return null; }
+}
+
+export function updateApi({ dataDir, current, feed = '', pubkey = '', manifest = '', platform = OS && ARCH ? OS + '-' + ARCH : '', fetchImpl = fetch, exit = (c) => process.exit(c), launch } = {}) {
   const key = publicKeyFrom(pubkey);
-  const enabled = !!(feed && allowedUrl(feed) && key && platform.startsWith('windows-') && dataDir && current);
+  const signedEnabled = !!(feed && allowedUrl(feed) && key && platform.startsWith('windows-') && dataDir && current);
+  const manifestUrl = String(manifest || '').trim();
+  const manifestEnabled = !signedEnabled && !isDisabledFlag(manifestUrl) && allowedUrl(manifestUrl) && !!current;
+  const mode = signedEnabled ? 'signed' : manifestEnabled ? 'manifest' : 'off';
+  const enabled = mode !== 'off';
   const dir = path.join(dataDir || '.', 'updates');
   const s = { state: 'idle', latest: null, error: null, checkedAt: 0, file: null };
-  const view = () => ({ enabled, current, platform, state: s.state, error: s.error,
-    latest: s.latest && { version: s.latest.version, published_at: s.latest.published_at, release_notes_url: s.latest.release_notes_url, size: s.latest.size } });
+  const view = () => ({
+    enabled,
+    mode,
+    canInstall: mode === 'signed',
+    current,
+    platform,
+    state: s.state,
+    error: s.error,
+    latest: s.latest && (mode === 'manifest'
+      ? { version: s.latest.version, tag: s.latest.tag, published_at: s.latest.published_at, release_notes_url: s.latest.release_notes_url, download_url: s.latest.url, asset_name: s.latest.asset_name, size: s.latest.size }
+      : { version: s.latest.version, published_at: s.latest.published_at, release_notes_url: s.latest.release_notes_url, size: s.latest.size }),
+  });
+
+  async function checkManifest() {
+    s.checkedAt = Date.now(); s.error = null;
+    try {
+      const r = await fetchImpl(manifestUrl, { signal: AbortSignal.timeout(10_000), headers: { accept: 'application/json' } });
+      if (r.url && !allowedUrl(r.url)) { s.latest = null; s.state = 'error'; s.error = 'Update manifest redirected to an insecure URL'; return; }
+      if (!r.ok) { s.latest = null; s.state = r.status === 404 ? 'current' : 'offline'; s.error = r.status === 404 ? null : 'Update server answered HTTP ' + r.status; return; }
+      const text = await r.text();
+      if (text.length > MAX_FEED) { s.latest = null; s.state = 'error'; s.error = 'Update manifest is too large'; return; }
+      const doc = JSON.parse(text);
+      const version = String(doc && doc.version || '').trim().replace(/^v/, '');
+      if (!version || compareVersions(version, current) <= 0) { s.latest = null; s.state = 'current'; return; }
+      const tag = String(doc.tag || '').trim() || ('v' + version);
+      const asset = selectManifestAsset(doc.assets, platform);
+      const explicitNotes = [doc.releaseNotesUrl, doc.release_notes_url].find((u) => typeof u === 'string' && allowedUrl(u)) || null;
+      const releaseNotesUrl = explicitNotes || (asset && deriveGithubReleaseUrl(asset.url, tag)) || deriveGithubReleaseUrl(manifestUrl, tag) || null;
+      const downloadUrl = (asset && asset.url) || releaseNotesUrl || '';
+      if (!allowedUrl(downloadUrl)) { s.latest = null; s.state = 'current'; return; }
+      s.latest = { version, tag, published_at: doc.publishedAt || doc.published_at || null, release_notes_url: releaseNotesUrl, asset_name: asset ? asset.name : null, url: downloadUrl, size: asset ? asset.size : 0, sha256: asset ? asset.sha256 : '' };
+      s.file = null;
+      s.state = 'available';
+    } catch (e) {
+      s.latest = null;
+      if (e instanceof SyntaxError) { s.state = 'error'; s.error = 'Update manifest is not valid JSON'; }
+      else { s.state = 'offline'; s.error = 'Could not reach the update server (offline)'; }
+    }
+  }
 
   async function check() {
+    if (mode === 'manifest') return checkManifest();
     if (s.state === 'downloading') return;
     s.checkedAt = Date.now(); s.error = null;
     try {
@@ -137,6 +227,7 @@ export function updateApi({ dataDir, current, feed = '', pubkey = '', platform =
     if (!sameOrigin(req)) return send(res, 403, { error: 'cross-site' });
     if (!enabled) return send(res, 409, { error: 'updates are off in this build' });
     if (action === '/check') { await check(); return send(res, 200, view()); }
+    if (mode !== 'signed') return send(res, 409, { error: 'automatic install requires a signed release feed; download the installer from GitHub Releases' });
     if (action === '/download') {
       if (!s.latest || (s.state !== 'available' && s.state !== 'error')) return send(res, 409, { error: 'no update to download', ...view() });
       s.state = 'downloading'; s.error = null;

@@ -68,15 +68,27 @@ jobs:
           - os: windows-latest
             platform: windows-x86_64
             bundles: nsis,msi
+            tauri_target: ''
+            sidecar_target: ''
+            bundle_dir: engine-rs/crates/solvarium-desktop/target/release/bundle
             sidecar: solvarium-server-x86_64-pc-windows-msvc.exe
+            mcp_sidecar: solvarium-mcp-x86_64-pc-windows-msvc.exe
           - os: macos-15
-            platform: macos-aarch64
+            platform: macos-universal
             bundles: app,dmg
-            sidecar: solvarium-server-aarch64-apple-darwin
+            tauri_target: --target universal-apple-darwin
+            sidecar_target: --target universal-apple-darwin
+            bundle_dir: engine-rs/crates/solvarium-desktop/target/universal-apple-darwin/release/bundle
+            sidecar: solvarium-server-universal-apple-darwin
+            mcp_sidecar: solvarium-mcp-universal-apple-darwin
           - os: ubuntu-22.04
             platform: linux-x86_64
             bundles: deb,appimage
+            tauri_target: ''
+            sidecar_target: ''
+            bundle_dir: engine-rs/crates/solvarium-desktop/target/release/bundle
             sidecar: solvarium-server-x86_64-unknown-linux-gnu
+            mcp_sidecar: solvarium-mcp-x86_64-unknown-linux-gnu
     runs-on: ${{ matrix.os }}
     defaults:
       run:
@@ -92,7 +104,13 @@ jobs:
           cache: npm
           cache-dependency-path: app/package-lock.json
       - name: Rust ${{ env.RUST_TOOLCHAIN }} (the engine-rs compiler, pinned)
-        run: rustup toolchain install "$RUST_TOOLCHAIN" --profile minimal -c rustfmt,clippy -t wasm32-unknown-unknown && rustup default "$RUST_TOOLCHAIN" && rustc --version
+        run: |
+          rustup toolchain install "$RUST_TOOLCHAIN" --profile minimal -c rustfmt,clippy -t wasm32-unknown-unknown
+          rustup default "$RUST_TOOLCHAIN"
+          if [ "${{ runner.os }}" = "macOS" ]; then
+            rustup target add aarch64-apple-darwin x86_64-apple-darwin
+          fi
+          rustc --version
       - uses: Swatinem/rust-cache@v2
         with:
           workspaces: engine-rs/crates/solvarium-desktop
@@ -107,14 +125,20 @@ jobs:
         env:
           SCHEDMATE_COMMIT: ${{ github.sha }}
           NODE_OPTIONS: --max-old-space-size=4096
-      - name: Sidecar (native Rust solvarium-server binary)
-        run: node engine-rs/crates/solvarium-desktop/sidecar/build.mjs
+      - name: Sidecars (native Rust solvarium-server and solvarium-mcp binaries)
+        run: node engine-rs/crates/solvarium-desktop/sidecar/build.mjs ${{ matrix.sidecar_target }}
       - name: Rust checks (fmt, clippy -D warnings, cargo test, cargo audit)
         working-directory: engine-rs/crates/solvarium-desktop
         run: cargo fmt --check && cargo clippy --all-targets --locked -- -D warnings && cargo test --locked && cargo audit
-      - name: Sidecar executable answers (test:desktop-server on the built binary)
+      - name: Sidecar executables answer (solvarium-server and solvarium-mcp)
         working-directory: app
-        run: npm run test:desktop-config && npm run test:desktop-update && DESKTOP_SERVER_EXE="$GITHUB_WORKSPACE/engine-rs/crates/solvarium-desktop/binaries/${{ matrix.sidecar }}" npm run test:desktop-server
+        run: |
+          npm run test:desktop-config
+          npm run test:desktop-update
+          DESKTOP_SERVER_EXE="$GITHUB_WORKSPACE/engine-rs/crates/solvarium-desktop/binaries/${{ matrix.sidecar }}" npm run test:desktop-server
+          MCP_BIN="$GITHUB_WORKSPACE/engine-rs/crates/solvarium-desktop/binaries/${{ matrix.mcp_sidecar }}"
+          "$MCP_BIN" --help >/dev/null
+          printf '{"jsonrpc":"2.0","id":1,"method":"initialize","params":{}}\n' | "$MCP_BIN" --mode read-only | grep -q '"solvarium-mcp"'
 
       - name: Windows code signing (skipped without WINDOWS_CERTIFICATE)
         if: runner.os == 'Windows'
@@ -157,13 +181,20 @@ jobs:
         env:
           SOLVARIUM_UPDATE_FEED: ${{ vars.SOLVARIUM_UPDATE_FEED }}
           SOLVARIUM_UPDATE_PUBKEY: ${{ vars.SOLVARIUM_UPDATE_PUBKEY }}
+          SOLVARIUM_UPDATE_MANIFEST: https://github.com/${{ github.repository }}/releases/latest/download/desktop-latest.json
           APPIMAGE_EXTRACT_AND_RUN: "1"
-        run: npx -y "@tauri-apps/cli@$TAURI_CLI" build --bundles ${{ matrix.bundles }} $TAURI_SIGN_ARGS
-      - name: macOS desktop app end to end (bundle metadata, codesign, launch, WASM/UI, quit)
+        run: npx -y "@tauri-apps/cli@$TAURI_CLI" build ${{ matrix.tauri_target }} --bundles ${{ matrix.bundles }} $TAURI_SIGN_ARGS
+      - name: macOS universal desktop app end to end (bundle metadata, lipo, codesign, solvarium-mcp, launch, updater, WASM/UI, quit)
         if: runner.os == 'macOS'
         run: |
           (cd app && npx playwright install chromium)
-          node installer/mac/test-desktop-app.mjs --app engine-rs/crates/solvarium-desktop/target/release/bundle/macos/Solvarium.app
+          node installer/mac/test-desktop-app.mjs --universal --app ${{ matrix.bundle_dir }}/macos/Solvarium.app
+      - name: Linux package bundles solvarium-mcp
+        if: runner.os == 'Linux'
+        run: |
+          deb_file="$(ls ${{ matrix.bundle_dir }}/deb/*.deb | head -n 1)"
+          dpkg-deb -c "$deb_file" | grep -q 'solvarium-mcp'
+          dpkg-deb -c "$deb_file" | grep -q 'solvarium-server'
       - name: Installed app end to end (silent install, local API, signed update, quit, uninstall)
         if: runner.os == 'Windows'
         working-directory: app
@@ -194,11 +225,11 @@ jobs:
           name: solvarium-${{ matrix.platform }}
           if-no-files-found: error
           path: |
-            engine-rs/crates/solvarium-desktop/target/release/bundle/nsis/*.exe
-            engine-rs/crates/solvarium-desktop/target/release/bundle/msi/*.msi
-            engine-rs/crates/solvarium-desktop/target/release/bundle/dmg/*.dmg
-            engine-rs/crates/solvarium-desktop/target/release/bundle/deb/*.deb
-            engine-rs/crates/solvarium-desktop/target/release/bundle/appimage/*.AppImage
+            ${{ matrix.bundle_dir }}/nsis/*.exe
+            ${{ matrix.bundle_dir }}/msi/*.msi
+            ${{ matrix.bundle_dir }}/dmg/*.dmg
+            ${{ matrix.bundle_dir }}/deb/*.deb
+            ${{ matrix.bundle_dir }}/appimage/*.AppImage
             release-entry-*.json
 
   publish:
@@ -241,7 +272,7 @@ jobs:
 
           copy_pair "*-setup.exe" "Solvarium-Desktop-${VERSION}-setup.exe" "Solvarium-Desktop-Setup.exe"
           copy_pair "*.msi" "Solvarium-Desktop-${VERSION}-x64.msi" "Solvarium-Desktop.msi"
-          copy_pair "*.dmg" "Solvarium-Desktop-${VERSION}-mac-arm64.dmg" "Solvarium-Desktop-Mac.dmg"
+          copy_pair "*.dmg" "Solvarium-Desktop-${VERSION}-mac-universal.dmg" "Solvarium-Desktop-Mac.dmg"
           copy_pair "*.AppImage" "Solvarium-Desktop-${VERSION}-x86_64.AppImage" "Solvarium-Desktop-x86_64.AppImage"
           copy_pair "*.deb" "Solvarium-Desktop-${VERSION}-amd64.deb" "Solvarium-Desktop-amd64.deb"
 
@@ -266,6 +297,7 @@ jobs:
               version: process.env.VERSION,
               tag: process.env.TAG,
               publishedAt: new Date().toISOString(),
+              releaseNotesUrl: `https://github.com/${process.env.REPO}/releases/tag/${process.env.TAG}`,
               assets,
             };
             fs.writeFileSync("desktop-latest.json", JSON.stringify(manifest, null, 2) + "\n");

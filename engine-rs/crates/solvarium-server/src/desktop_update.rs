@@ -197,11 +197,172 @@ fn same_origin_json(headers: &HeaderMap) -> bool {
         && ct.starts_with("application/json")
 }
 
+/// Platform asset selected from a GitHub Releases `desktop-latest.json` manifest.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct ManifestAsset {
+    /// Asset filename (for example `Solvarium-Desktop-1.5.0-mac-universal.dmg`).
+    pub name: String,
+    /// Verified `https:` (or loopback `http:`) download URL.
+    pub url: String,
+    /// Asset size in bytes.
+    pub size: u64,
+    /// Lowercase SHA-256 hex digest when supplied by the manifest.
+    pub sha256: String,
+}
+
+/// Active desktop updater mode.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+enum UpdaterMode {
+    Off,
+    Signed,
+    Manifest,
+}
+
+impl UpdaterMode {
+    fn as_str(self) -> &'static str {
+        match self {
+            Self::Off => "off",
+            Self::Signed => "signed",
+            Self::Manifest => "manifest",
+        }
+    }
+}
+
+fn is_disabled_flag(raw: &str) -> bool {
+    matches!(
+        raw.trim().to_ascii_lowercase().as_str(),
+        "" | "0" | "off" | "none" | "false"
+    )
+}
+
+fn score_manifest_asset(name: &str, platform: &str) -> u32 {
+    let lower = name.to_ascii_lowercase();
+    if platform.starts_with("macos-") {
+        if lower.ends_with("-mac-universal.dmg") {
+            return 100;
+        }
+        if lower == "solvarium-desktop-mac.dmg" {
+            return 90;
+        }
+        if platform.ends_with("aarch64")
+            && (lower.ends_with("-mac-arm64.dmg")
+                || lower.contains("aarch64") && lower.ends_with(".dmg"))
+        {
+            return 85;
+        }
+        if platform.ends_with("x86_64")
+            && (lower.ends_with("-mac-x64.dmg")
+                || lower.contains("x86_64") && lower.ends_with(".dmg"))
+        {
+            return 85;
+        }
+        if lower.ends_with(".dmg") {
+            return 50;
+        }
+        return 0;
+    }
+    if platform.starts_with("windows-") {
+        if lower.ends_with("-setup.exe") && lower != "solvarium-desktop-setup.exe" {
+            return 100;
+        }
+        if lower == "solvarium-desktop-setup.exe" {
+            return 90;
+        }
+        if lower.ends_with(".msi") {
+            return 70;
+        }
+        if lower.ends_with(".exe") {
+            return 50;
+        }
+        return 0;
+    }
+    if platform.starts_with("linux-") {
+        if lower.ends_with(".appimage") && lower != "solvarium-desktop-x86_64.appimage" {
+            return 100;
+        }
+        if lower.ends_with(".appimage") {
+            return 90;
+        }
+        if lower.ends_with(".deb") {
+            return 80;
+        }
+        return 0;
+    }
+    0
+}
+
+/// Picks the best validated download asset from `desktop-latest.json` for `platform`.
+pub fn select_manifest_asset(
+    assets: &serde_json::Map<String, Value>,
+    platform: &str,
+) -> Option<ManifestAsset> {
+    let mut best: Option<(u32, ManifestAsset)> = None;
+    for (name, meta) in assets {
+        let score = score_manifest_asset(name, platform);
+        if score == 0 {
+            continue;
+        }
+        let Some(obj) = meta.as_object() else {
+            continue;
+        };
+        let Some(url) = obj.get("url").and_then(Value::as_str) else {
+            continue;
+        };
+        if !allowed_url(url) {
+            continue;
+        }
+        let size = obj.get("size").and_then(Value::as_u64).unwrap_or(0);
+        let sha256 = obj
+            .get("sha256")
+            .and_then(Value::as_str)
+            .unwrap_or("")
+            .to_ascii_lowercase();
+        let candidate = ManifestAsset {
+            name: name.clone(),
+            url: url.to_string(),
+            size,
+            sha256,
+        };
+        let replace = match &best {
+            None => true,
+            Some((best_score, prev)) => {
+                score > *best_score || (score == *best_score && candidate.name < prev.name)
+            }
+        };
+        if replace {
+            best = Some((score, candidate));
+        }
+    }
+    best.map(|(_, asset)| asset)
+}
+
+fn derive_github_release_url(candidate_url: &str, tag: &str) -> Option<String> {
+    if tag.is_empty() {
+        return None;
+    }
+    let parsed = Url::parse(candidate_url).ok()?;
+    if parsed.scheme() != "https" || parsed.host_str() != Some("github.com") {
+        return None;
+    }
+    let mut segs = parsed.path_segments()?;
+    let owner = segs.next()?;
+    let repo = segs.next()?;
+    let releases = segs.next()?;
+    if owner.is_empty() || repo.is_empty() || releases != "releases" {
+        return None;
+    }
+    Some(format!(
+        "https://github.com/{owner}/{repo}/releases/tag/{tag}"
+    ))
+}
+
 #[derive(Debug, Clone)]
 struct LatestRelease {
     version: String,
+    tag: Option<String>,
     published_at: Value,
     release_notes_url: Value,
+    asset_name: Option<String>,
     url: String,
     size: u64,
     sha256: String,
@@ -221,28 +382,73 @@ pub struct DesktopUpdater {
     data_dir: PathBuf,
     current: String,
     feed: String,
+    manifest: String,
     platform: String,
     key: Option<VerifyingKey>,
+    mode: UpdaterMode,
     enabled: bool,
     inner: Mutex<UpdaterState>,
 }
 
 impl DesktopUpdater {
-    /// Creates an updater from environment settings (`SOLVARIUM_APP_VERSION`, `SOLVARIUM_UPDATE_FEED`, `SOLVARIUM_UPDATE_PUBKEY`).
+    /// Creates an updater from signed-feed settings (`SOLVARIUM_APP_VERSION`, `SOLVARIUM_UPDATE_FEED`, `SOLVARIUM_UPDATE_PUBKEY`).
     pub fn new(data_dir: PathBuf, current: String, feed: String, pubkey: String) -> Arc<Self> {
-        let platform = current_platform();
+        Self::with_manifest(data_dir, current, feed, pubkey, String::new())
+    }
+
+    /// Creates an updater supporting both the signed RS-DESK.3/4 release feed and the GitHub Releases `desktop-latest.json` manifest.
+    pub fn with_manifest(
+        data_dir: PathBuf,
+        current: String,
+        feed: String,
+        pubkey: String,
+        manifest: String,
+    ) -> Arc<Self> {
+        Self::with_manifest_for_platform(
+            data_dir,
+            current,
+            feed,
+            pubkey,
+            manifest,
+            current_platform(),
+        )
+    }
+
+    fn with_manifest_for_platform(
+        data_dir: PathBuf,
+        current: String,
+        feed: String,
+        pubkey: String,
+        manifest: String,
+        platform: String,
+    ) -> Arc<Self> {
         let key = public_key_from(&pubkey);
-        let enabled = !feed.is_empty()
+        let signed_enabled = !feed.is_empty()
             && allowed_url(&feed)
             && key.is_some()
             && platform.starts_with("windows-")
             && !current.is_empty();
+        let manifest_trimmed = manifest.trim().to_string();
+        let manifest_enabled = !signed_enabled
+            && !is_disabled_flag(&manifest_trimmed)
+            && allowed_url(&manifest_trimmed)
+            && !current.is_empty();
+        let mode = if signed_enabled {
+            UpdaterMode::Signed
+        } else if manifest_enabled {
+            UpdaterMode::Manifest
+        } else {
+            UpdaterMode::Off
+        };
+        let enabled = mode != UpdaterMode::Off;
         Arc::new(Self {
             data_dir,
             current,
             feed,
+            manifest: manifest_trimmed,
             platform,
             key,
+            mode,
             enabled,
             inner: Mutex::new(UpdaterState {
                 state: "idle".to_string(),
@@ -257,15 +463,26 @@ impl DesktopUpdater {
             .lock()
             .unwrap_or_else(std::sync::PoisonError::into_inner);
         let latest = guard.latest.as_ref().map(|l| {
-            json!({
-                "version": l.version,
-                "published_at": l.published_at,
-                "release_notes_url": l.release_notes_url,
-                "size": l.size,
-            })
+            let mut obj = serde_json::Map::new();
+            obj.insert("version".to_string(), json!(l.version));
+            obj.insert("published_at".to_string(), l.published_at.clone());
+            obj.insert("release_notes_url".to_string(), l.release_notes_url.clone());
+            obj.insert("size".to_string(), json!(l.size));
+            if self.mode == UpdaterMode::Manifest {
+                if let Some(tag) = &l.tag {
+                    obj.insert("tag".to_string(), json!(tag));
+                }
+                if let Some(name) = &l.asset_name {
+                    obj.insert("asset_name".to_string(), json!(name));
+                }
+                obj.insert("download_url".to_string(), json!(l.url));
+            }
+            Value::Object(obj)
         });
         json!({
             "enabled": self.enabled,
+            "mode": self.mode.as_str(),
+            "canInstall": self.mode == UpdaterMode::Signed,
             "current": self.current,
             "platform": self.platform,
             "state": guard.state,
@@ -275,6 +492,175 @@ impl DesktopUpdater {
     }
 
     async fn check(&self) {
+        match self.mode {
+            UpdaterMode::Off => {}
+            UpdaterMode::Signed => self.check_signed().await,
+            UpdaterMode::Manifest => self.check_manifest().await,
+        }
+    }
+
+    async fn check_manifest(&self) {
+        {
+            let mut guard = self
+                .inner
+                .lock()
+                .unwrap_or_else(std::sync::PoisonError::into_inner);
+            guard.checked_at = now_ms();
+            guard.error = None;
+        }
+        let policy = Policy::fetch().within(Duration::from_secs(10));
+        let ans = match outbound::send(
+            "GET",
+            &self.manifest,
+            &[
+                ("accept", "application/json"),
+                ("user-agent", "Solvarium-Desktop"),
+            ],
+            None,
+            &policy,
+        )
+        .await
+        {
+            Ok(a) => a,
+            Err(_) => {
+                let mut g = self
+                    .inner
+                    .lock()
+                    .unwrap_or_else(std::sync::PoisonError::into_inner);
+                g.latest = None;
+                g.state = "offline".to_string();
+                g.error = Some("Could not reach the update server (offline)".to_string());
+                return;
+            }
+        };
+        if !allowed_url(ans.url.as_str()) {
+            let mut g = self
+                .inner
+                .lock()
+                .unwrap_or_else(std::sync::PoisonError::into_inner);
+            g.latest = None;
+            g.state = "error".to_string();
+            g.error = Some("Update manifest redirected to an insecure URL".to_string());
+            return;
+        }
+        if !ans.ok() {
+            let mut g = self
+                .inner
+                .lock()
+                .unwrap_or_else(std::sync::PoisonError::into_inner);
+            g.latest = None;
+            g.state = if ans.status == 404 {
+                "current".to_string()
+            } else {
+                "offline".to_string()
+            };
+            g.error = if ans.status == 404 {
+                None
+            } else {
+                Some(format!("Update server answered HTTP {}", ans.status))
+            };
+            return;
+        }
+        let text = ans.text();
+        if text.len() > MAX_FEED {
+            let mut g = self
+                .inner
+                .lock()
+                .unwrap_or_else(std::sync::PoisonError::into_inner);
+            g.latest = None;
+            g.state = "error".to_string();
+            g.error = Some("Update manifest is too large".to_string());
+            return;
+        }
+        let Ok(doc) = serde_json::from_str::<Value>(&text) else {
+            let mut g = self
+                .inner
+                .lock()
+                .unwrap_or_else(std::sync::PoisonError::into_inner);
+            g.latest = None;
+            g.state = "error".to_string();
+            g.error = Some("Update manifest is not valid JSON".to_string());
+            return;
+        };
+        let raw_version = doc
+            .get("version")
+            .and_then(Value::as_str)
+            .unwrap_or("")
+            .trim()
+            .trim_start_matches('v')
+            .to_string();
+        if raw_version.is_empty()
+            || compare_versions(&raw_version, &self.current) != Ordering::Greater
+        {
+            let mut g = self
+                .inner
+                .lock()
+                .unwrap_or_else(std::sync::PoisonError::into_inner);
+            g.latest = None;
+            g.state = "current".to_string();
+            return;
+        }
+        let tag = doc
+            .get("tag")
+            .and_then(Value::as_str)
+            .map(str::trim)
+            .filter(|s| !s.is_empty())
+            .map(ToOwned::to_owned)
+            .unwrap_or_else(|| format!("v{raw_version}"));
+        let asset = doc
+            .get("assets")
+            .and_then(Value::as_object)
+            .and_then(|a| select_manifest_asset(a, &self.platform));
+        let explicit_notes = doc
+            .get("releaseNotesUrl")
+            .or_else(|| doc.get("release_notes_url"))
+            .and_then(Value::as_str)
+            .filter(|u| allowed_url(u))
+            .map(|u| Value::String(u.to_string()));
+        let derived_notes = asset
+            .as_ref()
+            .and_then(|a| derive_github_release_url(&a.url, &tag))
+            .or_else(|| derive_github_release_url(&self.manifest, &tag))
+            .map(Value::String);
+        let release_notes_url = explicit_notes.or(derived_notes).unwrap_or(Value::Null);
+        let download_url = asset
+            .as_ref()
+            .map(|a| a.url.clone())
+            .or_else(|| release_notes_url.as_str().map(ToOwned::to_owned))
+            .unwrap_or_default();
+        if !allowed_url(&download_url) {
+            let mut g = self
+                .inner
+                .lock()
+                .unwrap_or_else(std::sync::PoisonError::into_inner);
+            g.latest = None;
+            g.state = "current".to_string();
+            return;
+        }
+        let published_at = doc
+            .get("publishedAt")
+            .or_else(|| doc.get("published_at"))
+            .cloned()
+            .unwrap_or(Value::Null);
+        let mut g = self
+            .inner
+            .lock()
+            .unwrap_or_else(std::sync::PoisonError::into_inner);
+        g.latest = Some(LatestRelease {
+            version: raw_version,
+            tag: Some(tag),
+            published_at,
+            release_notes_url,
+            asset_name: asset.as_ref().map(|a| a.name.clone()),
+            url: download_url,
+            size: asset.as_ref().map(|a| a.size).unwrap_or(0),
+            sha256: asset.map(|a| a.sha256).unwrap_or_default(),
+        });
+        g.file = None;
+        g.state = "available".to_string();
+    }
+
+    async fn check_signed(&self) {
         {
             let mut guard = self
                 .inner
@@ -420,8 +806,10 @@ impl DesktopUpdater {
         if !same_ver {
             g.latest = Some(LatestRelease {
                 version,
+                tag: None,
                 published_at: app.get("published_at").cloned().unwrap_or(Value::Null),
                 release_notes_url: app.get("release_notes_url").cloned().unwrap_or(Value::Null),
+                asset_name: None,
                 url,
                 size,
                 sha256,
@@ -588,6 +976,14 @@ impl DesktopUpdater {
             self.check().await;
             return json_response(StatusCode::OK, &self.view());
         }
+        if self.mode != UpdaterMode::Signed {
+            return json_response(
+                StatusCode::CONFLICT,
+                &json!({
+                    "error": "automatic install requires a signed release feed; download the installer from GitHub Releases"
+                }),
+            );
+        }
         if action == "/download" {
             let want = {
                 let mut g = self
@@ -708,5 +1104,127 @@ mod tests {
             signed_message("1.3.0", "windows-x86_64", "deadbeef"),
             b"solvarium-update\n1.3.0\nwindows-x86_64\ndeadbeef"
         );
+    }
+
+    #[test]
+    fn select_manifest_asset_picks_universal_mac_windows_and_linux() {
+        let doc: Value = serde_json::from_str(
+            r#"{
+              "Solvarium-Desktop-1.5.0-setup.exe": { "size": 10, "sha256": "aaa", "url": "https://github.com/yravg/Solvarium/releases/download/v1.5.0/Solvarium-Desktop-1.5.0-setup.exe" },
+              "Solvarium-Desktop-Setup.exe": { "size": 10, "sha256": "aaa", "url": "https://github.com/yravg/Solvarium/releases/download/v1.5.0/Solvarium-Desktop-Setup.exe" },
+              "Solvarium-Desktop-1.5.0-mac-arm64.dmg": { "size": 20, "sha256": "bbb", "url": "https://github.com/yravg/Solvarium/releases/download/v1.5.0/Solvarium-Desktop-1.5.0-mac-arm64.dmg" },
+              "Solvarium-Desktop-1.5.0-mac-universal.dmg": { "size": 30, "sha256": "ccc", "url": "https://github.com/yravg/Solvarium/releases/download/v1.5.0/Solvarium-Desktop-1.5.0-mac-universal.dmg" },
+              "Solvarium-Desktop-Mac.dmg": { "size": 30, "sha256": "ccc", "url": "https://github.com/yravg/Solvarium/releases/download/v1.5.0/Solvarium-Desktop-Mac.dmg" },
+              "Solvarium-Desktop-1.5.0-x86_64.AppImage": { "size": 40, "sha256": "ddd", "url": "https://github.com/yravg/Solvarium/releases/download/v1.5.0/Solvarium-Desktop-1.5.0-x86_64.AppImage" },
+              "Solvarium-Desktop-1.5.0-amd64.deb": { "size": 41, "sha256": "eee", "url": "https://github.com/yravg/Solvarium/releases/download/v1.5.0/Solvarium-Desktop-1.5.0-amd64.deb" }
+            }"#,
+        )
+        .expect("assets json");
+        let map = doc.as_object().expect("assets object");
+        let mac_arm = select_manifest_asset(map, "macos-aarch64").expect("mac arm");
+        assert_eq!(mac_arm.name, "Solvarium-Desktop-1.5.0-mac-universal.dmg");
+        let mac_x64 = select_manifest_asset(map, "macos-x86_64").expect("mac x64");
+        assert_eq!(mac_x64.name, "Solvarium-Desktop-1.5.0-mac-universal.dmg");
+        let win = select_manifest_asset(map, "windows-x86_64").expect("win");
+        assert_eq!(win.name, "Solvarium-Desktop-1.5.0-setup.exe");
+        let linux = select_manifest_asset(map, "linux-x86_64").expect("linux");
+        assert_eq!(linux.name, "Solvarium-Desktop-1.5.0-x86_64.AppImage");
+    }
+
+    #[tokio::test]
+    async fn manifest_mode_checks_newer_version_and_handles_offline_gracefully() {
+        use tokio::io::{AsyncReadExt, AsyncWriteExt};
+        let listener = tokio::net::TcpListener::bind("127.0.0.1:0")
+            .await
+            .expect("bind");
+        let port = listener.local_addr().expect("addr").port();
+        let manifest_body = r#"{
+          "version": "1.5.0",
+          "tag": "v1.5.0",
+          "publishedAt": "2026-12-28T12:00:00Z",
+          "assets": {
+            "Solvarium-Desktop-1.5.0-mac-universal.dmg": {
+              "size": 123456,
+              "sha256": "deadbeef",
+              "url": "https://github.com/yravg/Solvarium/releases/download/v1.5.0/Solvarium-Desktop-1.5.0-mac-universal.dmg"
+            }
+          }
+        }"#
+        .to_string();
+        let body_clone = manifest_body.clone();
+        tokio::spawn(async move {
+            if let Ok((mut sock, _)) = listener.accept().await {
+                let mut req = [0u8; 512];
+                let _ = sock.read(&mut req).await;
+                let resp = format!(
+                    "HTTP/1.1 200 OK\r\nContent-Type: application/json\r\nContent-Length: {}\r\nConnection: close\r\n\r\n{}",
+                    body_clone.len(),
+                    body_clone
+                );
+                let _ = sock.write_all(resp.as_bytes()).await;
+            }
+        });
+
+        let up = DesktopUpdater::with_manifest_for_platform(
+            PathBuf::from("/tmp/solv-upd-test"),
+            "1.4.0".to_string(),
+            String::new(),
+            String::new(),
+            format!("http://127.0.0.1:{port}/desktop-latest.json"),
+            "macos-aarch64".to_string(),
+        );
+        up.check().await;
+        let view = up.view();
+        assert_eq!(view["enabled"], json!(true));
+        assert_eq!(view["mode"], json!("manifest"));
+        assert_eq!(view["canInstall"], json!(false));
+        assert_eq!(view["state"], json!("available"));
+        assert_eq!(view["latest"]["version"], json!("1.5.0"));
+        assert_eq!(view["latest"]["tag"], json!("v1.5.0"));
+        assert_eq!(
+            view["latest"]["asset_name"],
+            json!("Solvarium-Desktop-1.5.0-mac-universal.dmg")
+        );
+        assert_eq!(
+            view["latest"]["release_notes_url"],
+            json!("https://github.com/yravg/Solvarium/releases/tag/v1.5.0")
+        );
+
+        let closed = tokio::net::TcpListener::bind("127.0.0.1:0")
+            .await
+            .expect("closed bind");
+        let closed_port = closed.local_addr().expect("closed addr").port();
+        drop(closed);
+        let offline = DesktopUpdater::with_manifest_for_platform(
+            PathBuf::from("/tmp/solv-upd-offline"),
+            "1.4.0".to_string(),
+            String::new(),
+            String::new(),
+            format!("http://127.0.0.1:{closed_port}/desktop-latest.json"),
+            "macos-aarch64".to_string(),
+        );
+        offline.check().await;
+        let off_view = offline.view();
+        assert_eq!(off_view["enabled"], json!(true));
+        assert_eq!(off_view["mode"], json!("manifest"));
+        assert_eq!(off_view["state"], json!("offline"));
+        assert!(off_view["latest"].is_null());
+        assert!(off_view["error"].as_str().is_some());
+    }
+
+    #[test]
+    fn manifest_disabled_flag_keeps_updater_off() {
+        let up = DesktopUpdater::with_manifest_for_platform(
+            PathBuf::from("/tmp/solv-upd-off"),
+            "1.4.0".to_string(),
+            String::new(),
+            String::new(),
+            "off".to_string(),
+            "macos-aarch64".to_string(),
+        );
+        let view = up.view();
+        assert_eq!(view["enabled"], json!(false));
+        assert_eq!(view["mode"], json!("off"));
+        assert_eq!(view["state"], json!("idle"));
     }
 }
