@@ -17,7 +17,7 @@
 // VAC%, TCPI, PSc and PSp follow the Spider help text; CV% stays CV / BCWP (the help's prose says 'part of BCWP', its formula text is garbled: 'OCV / ACWP').
 import * as E from '../../engine/engine.js';
 import { actFinishDay } from '../../util/finishDay.js';
-import { activityBac, unitsOf } from '../../analysis/gantt/progress.js';
+import { activityBac, unitsOf } from '../../analysis/gantt/progress.ts';
 import { archiveTotals, pctNow, hpdOf, assignmentSplit } from './perfInput.js';
 import { centreOfLine } from './costCentres.js';
 

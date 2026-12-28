@@ -6,7 +6,7 @@ import { APP_VERSION, APP_COMMIT } from '../../version.js';
 import { BUDGET_BYTES, CEILING_BYTES, sizeMeter, sizeFromChangelog, dataFormatOf, fileStem, zipName, xmlName, releaseNotes, OFFLINE, PLATFORMS, NODE_MIN, NODE_CI, bitnessNote, DELIVERY, crashReport, containsProject, analyticsHits } from '../logic/about.js';
 import indexHtml from '../../../index.html?raw';
 import pkgText from '../../../package.json?raw';
-import { Chip, Btn, Sec, Kpi, Tabs, Bar, Check, copyText, winTip, onCtx, tipProps } from './c10kit.jsx';
+import { Chip, Btn, Sec, Kpi, Tabs, Bar, Check, copyText, winTip, onCtx, tipProps } from './c10kit.tsx';
 import { KINDS as USAGE_KINDS, canToggle, serverTotals, localCounts } from '../logic/usageCounters.ts';
 import { STORAGE_KEYS } from '../../ids.js';
 import { SUPPORT_PREF, validAddress } from '../logic/helpPages.js';

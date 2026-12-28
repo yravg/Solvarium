@@ -813,7 +813,7 @@ section('F47 schedule statistics and the resource overload report (Riverside dem
   eq(RS.overloadReport(P, { ...C, usage: { LAB: [], EXC: [], PIL: [], CRP: [], STL: [], MEP: [] } }, day0).resDays, 0, 'no usage, no overload');
 }
 import * as PS from '../src/workspace/logic/printSetup.js';
-import { PAGE_W, paginate as svgPaginate, ganttSvg } from '../src/analysis/gantt/svgExport.js';
+import { PAGE_W, paginate as svgPaginate, ganttSvg } from '../src/analysis/gantt/svgExport.ts';
 section('F47 print setup: paper, margins, fit to N pages wide, repeated header, legend on the last page');
 {
   eq(PS.pageSizePx('A3', 'landscape'), { w: 1587, h: 1122 }, 'A3 landscape: 420 x 297 mm at 96 dpi');
@@ -928,7 +928,7 @@ section('F47 print model: the Gantt of the day-grid CPM as the SVG export model,
   eq(PM.pageCss({ ...PS.DEFAULT_SETUP, paper: 'Letter', margins: { top: 5, right: 6, bottom: 7, left: 8 } }), '@page{size:Letter landscape;margin:5mm 6mm 7mm 8mm}', 'Letter, landscape, margins top right bottom left');
 }
 import { printView } from '../src/workspace/logic/printView.js';
-import { builtinLayouts } from '../src/analysis/gantt/layouts.js';
+import { builtinLayouts } from '../src/analysis/gantt/layouts.ts';
 section('F47 print view (GNT-007): a saved Gantt layout sets the scale and the table columns, a saved F24 filter hides rows, a template keeps both');
 {
   const P0 = E.buildConstruction(), C = E.solveCPM(P0), day0 = RG.epochDay('2024-07-15'), lay = builtinLayouts();

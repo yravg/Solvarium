@@ -6,5 +6,5 @@ export default defineFeature({
   id: 'F189', name: 'Contract', category: 'control',
   keywords: ['contract', 'agreement', 'liquidated damages', 'ld', 'delay damages', 'exhibit a', 'exhibit c', 'scope of work', 'work time schedule', 'notice', 'eot', 'extension of time', 'fidic', 'nec4', 'kontrak', 'denda'],
   stories: ['CT-S1', 'CT-S2', 'CT-S3', 'CT-S4', 'CT-S5', 'CT-S6', 'CT-S7', 'CT-S8'], size: { w: 1080, h: 720 },
-  load: () => import('../windows/F189Window.jsx'),
+  load: () => import('../windows/F189Window.tsx'),
 });

@@ -1,6 +1,6 @@
 // Forensics area (F12–F18, F43): logic checks on revisions built from the Riverside demo network.
 import * as E from '../src/engine/engine.js';
-import { RIVERSIDE } from '../src/analysis/demo/riverside.js';
+import { RIVERSIDE } from '../src/analysis/demo/riverside.ts';
 import { prep, cloneProject, finishIso, tfWd, wdDiff } from '../src/analysis/forensics/rev.js';
 import { diffRevisions } from '../src/analysis/forensics/diff.js';
 import { milestoneGrid, finishMovements, snapshotMatrix } from '../src/analysis/forensics/history.ts';

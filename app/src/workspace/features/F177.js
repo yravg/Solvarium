@@ -5,5 +5,5 @@ export default defineFeature({
   id: 'F177', name: 'Community moderation', category: 'help',
   keywords: ['moderation', 'moderate', 'reported', 'hide post', 'lock thread', 'merge duplicate', 'community admin'],
   stories: ['COM-002'], size: { w: 900, h: 640 }, minRole: 'admin',
-  load: () => import('../windows/F177Window.jsx'),
+  load: () => import('../windows/F177Window.tsx'),
 });

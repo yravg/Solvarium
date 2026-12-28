@@ -1,6 +1,6 @@
 // PLG-003: turns installed extensions into runtime descriptors of the workspace registry. One window of a manifest = one descriptor
 // `x:<key>:<window>`; it shows in the palette (F28), the Project Window (U01) and the hotkey sheet through app.wsFeatures(), and opens the
-// sandboxed frame (workspace/windows/XFrameWindow.jsx); a JS command with a palette placement is an action descriptor that runs it in the
+// sandboxed frame (workspace/windows/XFrameWindow.tsx); a JS command with a palette placement is an action descriptor that runs it in the
 // skill worker (plugins/jsCommand.js, PLG-021). Pure apart from the registry module state.
 //
 //   descriptorsOf(record, { taken })  -> [descriptor]   taken = hotkeys already bound by built-in screens, canon form (an extension never steals one)
@@ -21,7 +21,7 @@ export function descriptorsOf(record, { taken = new Set(), mods = true } = {}) {
   const panels = (mods && m.contributes && Array.isArray(m.contributes.homePanel) ? m.contributes.homePanel : []).map(p => ({
     id: panelId(m.key, p.id), name: p.title, category: 'workspace', keywords: [m.key, m.name, p.id, 'mod', 'solvamod'], hotkey: null, size: { w: 560, h: 520 }, icon: p.icon || m.icon || null,
     ext: { key: m.key, version: m.version, panel: p.id, command: p.command, author: (m.author && m.author.name) || '', verified: !!(m.author && m.author.verified) },
-    load: () => import('../workspace/windows/ModPanelWindow.jsx'),
+    load: () => import('../workspace/windows/ModPanelWindow.tsx'),
   }));
   // PLG-021: a JS command with a palette placement is an action descriptor x:<key>:<command> (a window of the same id keeps the id)
   const cmds = (m.commands || []).filter(c => c.kind === 'js' && !winIds.has(c.id) && (c.placements || []).some(p => p.at === 'palette')).map(c => {
@@ -46,7 +46,7 @@ export function descriptorsOf(record, { taken = new Set(), mods = true } = {}) {
       icon: w.icon || m.icon || null,
       placements: (w.placements || []).map(p => ({ ...p })), // a window on a ribbon group too (commands.js placedAt)
       ext: { key: m.key, version: m.version, window: w.id, entry: w.entry, author: (m.author && m.author.name) || '', verified: !!(m.author && m.author.verified) },
-      load: () => import('../workspace/windows/XFrameWindow.jsx'),
+      load: () => import('../workspace/windows/XFrameWindow.tsx'),
     };
   }).concat(cmds, panels);
 }

@@ -4,7 +4,7 @@ import React from 'react';
 import { pressable } from '../logic/gridA11y.js';
 import { TERMS, counts, filterTerms, lockedTerms, noteKey, P6_CONSTRAINTS, ONE_NAME, explainWarning, constraintExamples, glossaryMarkdown } from '../logic/glossary.js';
 import { setLocale, getLocale, useLocale } from '../../i18n/index.js';
-import { Chip, Btn, Sec, STATUS_KIND, winTip, onCtx, tipProps } from './c10kit.jsx';
+import { Chip, Btn, Sec, STATUS_KIND, winTip, onCtx, tipProps } from './c10kit.tsx';
 
 const EV_KEY = { DOC: 'ws.f27.ev_doc', INF: 'ws.f27.ev_inf', RUN: 'ws.f27.ev_run' };
 const ST_KEY = { built: 'ws.f27.f_built', partial: 'ws.f27.f_partial', na: 'ws.f27.f_na' };

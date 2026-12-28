@@ -8,7 +8,7 @@ import { markersSvg, signalFor, markerOf, signalFromRule, describeSignal, valida
 import { indicatorTiles, earnedFraction, plannedFraction } from '../src/workspace/logic/indicators.js';
 import { presetRule, colorOf } from '../src/analysis/gantt/colors.js';
 import { writeXlsx } from '../src/analysis/quality/xlsx.js';
-import { ganttSvg } from '../src/analysis/gantt/svgExport.js';
+import { ganttSvg } from '../src/analysis/gantt/svgExport.ts';
 import { unzipSync, strFromU8 } from 'fflate';
 import { collapseCommand, keyCommand, animateRows, isReduced, flipDeltas, changedCells, toastModel, createProgress, zoomAt, scrubDay, stepFor, FLASH_COLOR, FLASH_MS, GHOST_MS, ROW_MS, TOAST_MS, PROGRESS_DELAY_MS } from '../src/workspace/logic/motion.js';
 import { planMove, planDuration, planLink, planUnlink, planSetNet, planCreate, planNewAfter, planDelete, drivingPredOf, impact, menuModel, canEditBar, linkTypeFor } from '../src/workspace/logic/ganttEdit.js';

@@ -6,7 +6,7 @@ import * as E from '../src/engine/engine.js';
 import { readAssets, assetCounts, installLocal, uninstallLocal, installProject, uninstallProject, projectReceipt, receiptKey, LOCAL_KINDS, PROJECT_KINDS } from '../src/plugins/assets.js';
 import { ASSET_KINDS, validateManifest } from '../src/plugins/manifest.js';
 import { serializeProject } from '../src/projects/store.js';
-import { listLayouts } from '../src/analysis/gantt/layouts.js';
+import { listLayouts } from '../src/analysis/gantt/layouts.ts';
 import { loadSchemes, activeScheme } from '../src/analysis/quality/schemeStore.ts';
 import { listTemplates } from '../src/workspace/logic/templateLib.js';
 import { loadWiki } from '../src/workspace/logic/wiki.js';

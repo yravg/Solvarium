@@ -5,7 +5,7 @@ import { criticalPathTest, minuteCriticalPathTest, cpli, strictCpli } from './sc
 import { DEFAULT_THRESHOLDS, cpliMissing } from './dcma14.ts';
 import { runGuards } from './integrity.js';
 import { wdBetween, advanceWork } from '../../engine/engine.js';
-import { activityBac } from '../gantt/progress.js';
+import { activityBac } from '../gantt/progress.ts';
 
 // ---------- tiny filter language: identifiers, numbers, = ≠ != < ≤ <= > ≥ >=, AND OR NOT, parentheses ----------
 const TOK = /\s*(-?\d+(?:\.\d+)?|[A-Za-z_][A-Za-z0-9_]*|<=|>=|!=|[=≠<>≤≥()])/y;

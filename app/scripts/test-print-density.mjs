@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { chromium } from 'playwright';
-import { plotPages } from '../src/analysis/printLab/plot.js';
-import { defaults } from '../src/analysis/printLab/studio.js';
+import { plotPages } from '../src/analysis/printLab/plot.ts';
+import { defaults } from '../src/analysis/printLab/studio.ts';
 
 const path = 'Offshore development / Topsides and marine systems / Integration, load out and commissioning';
 const rows = Array.from({length: 60}, (_, i) => ({id: 'A'+i, values: {id:'A'+i, wbs:path, stage:i ? path : 'Independent package'}}));

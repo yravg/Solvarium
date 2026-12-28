@@ -2,7 +2,7 @@
 // each case is assignInput(...) of a synthetic or demo project and the rows assignRows gives on it. Synthetic only, never client data.
 import * as E from '../src/engine/engine.js';
 import * as SP from '../src/io/spider.js';
-import { asgTree } from '../src/analysis/gantt/asgTree.js';
+import { asgTree } from '../src/analysis/gantt/asgTree.ts';
 import { readAssignments } from '../src/workspace/logic/resModel.js';
 import { assignInput, assignRows } from '../src/workspace/logic/spiderFields/assign.js';
 import { build, act, link } from './spider-synth.mjs';

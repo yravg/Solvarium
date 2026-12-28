@@ -1,7 +1,7 @@
 // Riverside · 30 as an engine project with rev 07 progress, plus its demo money inputs.
 // Every money figure here is a generated "demo value" in k (thousands); real projects never get these.
 import { makeCalendar, solveCPM, wdBetween } from '../../engine/engine.js';
-import { RIVERSIDE } from '../demo/riverside.js';
+import { RIVERSIDE } from '../demo/riverside.ts';
 
 const WEEK = { Std: [1, 1, 1, 1, 1, 0, 0], Site: [1, 1, 1, 1, 1, 1, 0], Curing: [1, 1, 1, 1, 1, 1, 1] };
 const H = 400;

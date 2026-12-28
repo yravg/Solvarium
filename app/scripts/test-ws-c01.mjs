@@ -762,7 +762,7 @@ section('F24 filters, saved filters, sort');
 section('F20 selector bar and layouts');
 {
   const SB = await import('../src/workspace/logic/selectorBar.js');
-  const L = await import('../src/analysis/gantt/layouts.js');
+  const L = await import('../src/analysis/gantt/layouts.ts');
   const U = await import('../src/workspace/logic/userFields.js');
   const TE = await import('../src/workspace/logic/tableEngine.js');
   const st = SB.structures(P0), by = Object.fromEntries(st.map(s => [s.id, s]));

@@ -6,7 +6,7 @@ import { parseXER, xerToProject, projectToXER, markSoftLinks, writeXER } from '.
 import { mkXer } from './wp2-fixtures.mjs';
 import { networkFromXer } from '../src/analysis/parity/network.js';
 import { solveTimeCpm } from '../src/analysis/parity/timeCpm.js';
-import { activityBac } from '../src/analysis/gantt/progress.js';
+import { activityBac } from '../src/analysis/gantt/progress.ts';
 import { stepsPct } from '../src/workspace/logic/inspector.js';
 import { evaCompute } from '../src/workspace/logic/eva.js';
 import { scheduleOf } from '../src/analysis/quality/schedule.js';

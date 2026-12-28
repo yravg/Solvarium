@@ -3,7 +3,7 @@
 // and the reissue rule. Numbers: workspace/logic/fieldBooks.js hlvModel over analysis/xlg/hlv*.js on the synthetic sample book.
 import React from 'react';
 import { Sec, Kpi, Chip, Btn, Tabs, Radio } from './c04kit.jsx';
-import { useBook, Empty, Tbl, Layers, fmt, n1 } from './F122kit.jsx';
+import { useBook, Empty, Tbl, Layers, fmt, n1 } from './F122kit.tsx';
 import { hlvModel, HLV_WINDOW } from '../logic/fieldBooks.js';
 import { textOf, isInterface, closePeriod } from '../../analysis/xlg/hlvGantt.js';
 import { reissue, fileName } from '../../analysis/xlg/fieldIssue.js';

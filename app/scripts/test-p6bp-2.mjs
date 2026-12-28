@@ -4,7 +4,7 @@ import { CSTR_ENGINE, parseP6Date, parseXER, xerToProject, writeBackXER } from '
 import { fieldsFromRow, taskPatch, ACTIVITY_TYPES, DUR_TYPES, PCT_TYPES } from '../src/io/p6TaskFields.ts';
 import { p6xmlToTables } from '../src/io/p6xml.js';
 import { writeP6XML } from '../src/io/p6xmlWrite.ts';
-import { progressPct } from '../src/analysis/gantt/progress.js';
+import { progressPct } from '../src/analysis/gantt/progress.ts';
 import { activityState } from '../src/workspace/logic/activityProps.js';
 import * as G from '../src/workspace/p6bp/generalStatus.js';
 import strings from '../src/i18n/ws/p6bp2.json' with { type: 'json' };

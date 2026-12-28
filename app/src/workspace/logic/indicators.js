@@ -7,7 +7,7 @@
 //   earnedFraction(a) / plannedFraction(...)   the pieces of SPI, exported for the tests
 import * as E from '../../engine/engine.js';
 import { probBy } from '../../analysis/risk/sensitivity.js';
-import { activityBac, progressPct } from '../../analysis/gantt/progress.js';
+import { activityBac, progressPct } from '../../analysis/gantt/progress.ts';
 import { signalFor, describeSignal, markerOf, signalsOf } from './signals.js';
 import { projectBac, moneyShort } from '../../util/projFmt.js';
 import { tr } from '../../i18n/index.js';

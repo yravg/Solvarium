@@ -2,7 +2,7 @@
 // Every option lives in st.gantt (analysis/gantt/settings.js); layouts persist per (user, project) in localStorage,
 // project-scope layouts (F54) beside them, written only with an admin (owner) role.
 import { readAccount } from '../projects/account.js';
-import { INTR_BUSY_ACTS } from '../analysis/gantt/interrupt.js';
+import { INTR_BUSY_ACTS } from '../analysis/gantt/interrupt.ts';
 import { getRole, canManage } from '../projects/role.js';
 import { loadRevisions } from '../views/analysis/forensics/useRevisions.js';
 import * as E from '../engine/engine.js';
@@ -11,13 +11,13 @@ import { tr } from '../i18n/index.js';
 import { promptDialog } from '../util/appDialog.ts';
 import { signalsOf } from '../workspace/logic/signals.js';
 import { DEFAULT_SETTINGS, normalizeSettings } from '../analysis/gantt/settings.js';
-import { makeLayout, saveLayout, listLayouts, deleteLayout, exportLayout, importLayout, publishLayout, renameShared, retireShared, copyToUser, unsupportedSettings } from '../analysis/gantt/layouts.js';
+import { makeLayout, saveLayout, listLayouts, deleteLayout, exportLayout, importLayout, publishLayout, renameShared, retireShared, copyToUser, unsupportedSettings } from '../analysis/gantt/layouts.ts';
 import { paneEdit, withPanes } from '../analysis/gantt/diagrams.js';
 import { paneDescription, placeInDashboard, modesOf, modeSettings, stackPanes } from '../dashboard/panes.js';
 import { comparedSchedule, compareOptions } from '../analysis/gantt/layers.js';
-import { evaAvailable } from '../analysis/gantt/progress.js';
+import { evaAvailable } from '../analysis/gantt/progress.ts';
 import { structuresAvailable, expandOneLevel } from '../analysis/gantt/filters.js';
-import { addAnnotation, removeAnnotation } from '../analysis/gantt/svgExport.js';
+import { addAnnotation, removeAnnotation } from '../analysis/gantt/svgExport.ts';
 import { reportFailure } from '../util/safe.js';
 import type { MethodGroup } from './mixin.ts';
 
@@ -29,7 +29,7 @@ export interface GanttLayoutScope {
 export interface GanttPanelOpts {
   hasBac?: boolean;
   hasWbs?: boolean;
-  p?: Record<string, any>;
+  p?: { activities: any[]; [key: string]: any };
 }
 
 const T = (k: string, v?: Record<string, unknown>): string => tr('gs.' + k, v);
@@ -184,7 +184,7 @@ export const ganttLayoutActions: MethodGroup = {
   // The panel is described as data (tabs -> sections -> controls); GanttTab renders it generically.
   ganttPanelVals(this: any, gt: Record<string, any>, { hasBac = false, p }: GanttPanelOpts = {}): Record<string, any> {
     const s = normalizeSettings(gt), set = (k: string, v: unknown) => () => this.gtSet(k, v);
-    const eva = hasBac || evaAvailable(p);
+    const eva = hasBac || (!!p && evaAvailable(p));
     const layouts = this.gtLayouts(), cur = layouts.find((l: any) => l.id === gt.layoutId);
     const struct = structuresAvailable(p);
     const choice = (key: string, label: string, opts: Array<[any, string, boolean?]>, extra?: Record<string, unknown>) => ({ type: 'choice', key, label: T(label), options: opts.map(([v, l, dis]) => ({ value: v, label: l, on: s[key] === v, disabled: !!dis, onClick: set(key, v) })), ...(extra || {}) });

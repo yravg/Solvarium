@@ -3,7 +3,7 @@
 // Spider (productivity on volume), AIRL (one vessel unit with the learning ramp) and the risk model (3-point, correlation, weather event).
 // Previews only; Send keeps the feed on the project (api.setExt('F142')) for the P6 writer, nothing touches the schedule here.
 import React from 'react';
-import { PANE, GRID2, Kpis, Kpi, Sec, Table, Btn, Basis, BASIS, Err, Note, muted, useAppRev, Num, Txt } from './F140Kit.jsx';
+import { PANE, GRID2, Kpis, Kpi, Sec, Table, Btn, Basis, BASIS, Err, Note, muted, useAppRev, Num, Txt } from './F140Kit.tsx';
 import { rateToDuration, expandTemplate, p6Feed, spiderFeed, airlFeed, riskFeed } from '../../analysis/xlg/rateFeeds.js';
 import { HERON, L314, R14, P3_TEMPLATE } from '../../analysis/xlg/rateDemo.js';
 

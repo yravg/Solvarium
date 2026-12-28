@@ -9,7 +9,7 @@ import { join, dirname } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import * as E from '../src/engine/engine.js';
 import { PANELS, normalizeSettings, ZOOMS } from '../src/analysis/gantt/settings.js';
-import { buildTiers, nonWorkBands } from '../src/analysis/gantt/timescale.js';
+import { buildTiers, nonWorkBands } from '../src/analysis/gantt/timescale.ts';
 import { materialPanel, userFieldPanel, cashFlowPanel, statusLine, linkFilterText, paneAxis } from '../src/workspace/logic/ganttPanes.js';
 import { makeCtx } from '../src/workspace/logic/ctx.js';
 import { linkTranches } from '../src/workspace/logic/fundingActs.js';
@@ -18,10 +18,10 @@ import { emptyFunding, addTranche } from '../src/workspace/logic/finance.js';
 import { priceProject } from '../src/analysis/timecost/costs.js';
 import { computeTable } from '../src/workspace/logic/userFields.js';
 import { wsWindowActions } from '../src/state/wsWindows.js';
-import { seriesPath } from '../src/analysis/gantt/resource.js';
+import { seriesPath } from '../src/analysis/gantt/resource.ts';
 import { indicatorModel, createCalcState } from '../src/workspace/logic/calcState.js';
 import { SPIDER_SET, MAX_PANES, effectivePanes, withPanes, paneEdit, paneRange, niceAxis, NOTE_ACTION } from '../src/analysis/gantt/diagrams.js';
-import { spiderTrendPanel, spiderEvaPanel } from '../src/analysis/gantt/spiderPanes.js';
+import { spiderTrendPanel, spiderEvaPanel } from '../src/analysis/gantt/spiderPanes.ts';
 
 let n = 0; const ok = (c, m) => { assert.ok(c, m); n++; };
 const eq = (a, b, m) => { assert.deepEqual(a, b, m); n++; };
@@ -239,7 +239,7 @@ console.log('ganttVals: time scale and status');
 
 console.log('wiring');
 {
-  const tab = read('views/GanttTab.jsx') + read('views/GanttDiagrams.jsx'), lay = read('state/ganttLayouts.js'), f07 = read('workspace/windows/F07Window.jsx');
+  const tab = read('views/GanttTab.jsx') + read('views/GanttDiagrams.jsx'), lay = read('state/ganttLayouts.ts'), f07 = read('workspace/windows/F07Window.jsx');
   ok(/pn\.overBands/.test(tab), 'the pane draws its overload bands');
   ok(/panelMat/.test(lay) && /panelField/.test(lay), 'the diagrams tab chooses the material and the user field');
   ok(/PANELS\.map/.test(f07), 'F07 lists every pane from PANELS');

@@ -8,7 +8,7 @@ import { tr } from '../i18n/index.js';
 import { G as RawG } from '../workspace/shell/glyphs.jsx';
 import { normalizeSettings } from '../analysis/gantt/settings.js';
 import { structuresAvailable } from '../analysis/gantt/filters.js';
-import { lensModel } from '../analysis/gantt/viewLens.js';
+import { lensModel } from '../analysis/gantt/viewLens.ts';
 
 const G = RawG as (p: { n: string; s?: number; cls?: string; style?: CSSProperties }) => ReactElement;
 const buildLensModel = lensModel as (opts: Record<string, unknown>) => LensModelData;

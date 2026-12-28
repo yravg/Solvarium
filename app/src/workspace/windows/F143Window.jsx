@@ -3,7 +3,7 @@
 // to an R15 draft only (api.setExt('F143')). Benchmark: weather-adjusted rate by month, pairs on one basis (a factor or blocked), the tender
 // estimate from the frozen profile with its range, lessons tagged to rates and questions on the profile with basis and source.
 import React from 'react';
-import { ROOT, PANE, GRID2, Tabs, Kpis, Kpi, Sec, Table, Btn, Basis, BASIS, Err, Note, muted, useAppRev } from './F140Kit.jsx';
+import { ROOT, PANE, GRID2, Tabs, Kpis, Kpi, Sec, Table, Btn, Basis, BASIS, Err, Note, muted, useAppRev } from './F140Kit.tsx';
 import { earnedVsPlanned, rateAlarm, forecastFinish, weeklyReport, actualsToDraft } from '../../analysis/xlg/rateForecast.js';
 import { monthRate, benchmark, tenderEstimate, lessonsForTender, askProfile } from '../../analysis/xlg/rateBench.js';
 import { L314_DAYS, L314, HERON, R14, PROD_H_BY_MONTH, FACTORS, BENCH_PAIRS, TENDER_T07, LESSONS, KESTREL_LINE_TABLE, WEEK37_DSV, RISK_MODEL_ROW13, demoLibrary } from '../../analysis/xlg/rateDemo.js';

@@ -7,8 +7,8 @@ import { pct } from '../../analysis/risk/sample.js';
 import { wdAt } from '../../analysis/risk/sensitivity.js';
 import { rasterizeSvg } from '../logic/exportRaster.js';
 import { download } from '../../analysis/forensics/xlsx.js';
-import { Chip, Btn, Sec, Check } from './c10kit.jsx';
-import { Select } from './imexKit.jsx';
+import { Chip, Btn, Sec, Check } from './c10kit.tsx';
+import { Select } from './imexKit.tsx';
 
 const iso = (d) => new Date(d * 86400000).toISOString().slice(0, 10);
 const dmy = (i) => i.slice(8, 10) + '/' + i.slice(5, 7) + '/' + i.slice(2, 4);

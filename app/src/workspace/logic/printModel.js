@@ -1,11 +1,11 @@
-import { scheduleSkin } from '../../analysis/printLab/skin.js';
+import { scheduleSkin } from '../../analysis/printLab/skin.ts';
 // F47 print preview, the content: the day-grid CPM as the model analysis/gantt/svgExport.js draws (table columns, month and week scale, bars, milestones,
 // legend), the page plan of printSetup.js, and one SVG per page. The SVG export is the renderer, so the preview geometry is the export geometry: the table
 // repeats on every page, the chart is cut into columns, the legend sits on the last page.
 //   ganttModel(project, cpm, { day0, title, ppd, extra, ids })  extra = more table columns, ids = the activities kept (printView.js); rows (a phase row per top WBS level, then its activities), cols, top / bottom scale, chartW, legend
 //   plan(model, setup)                              printSetup.planPages over the model's measures
 //   renderPage(model, plan, page)                   the SVG of one page; pageText(plan, n) = "n of N"
-import { ganttSvg } from '../../analysis/gantt/svgExport.js';
+import { ganttSvg } from '../../analysis/gantt/svgExport.ts';
 import { planPages, normalizeSetup, printable, pageSizePx, expandTokens, moreOf, bandsMm, hfLines, titleLines, pageLabel, lineHas, legendFor } from './printSetup.js';
 import { wbsLevel, isoOfDay } from './reportGrid.js';
 

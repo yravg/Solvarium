@@ -3,17 +3,17 @@
 // Refuses: never throws on missing optional project extensions or empty schedules; returns empty arrays / null descriptors when a layer is off.
 // Source of rule: extracted unchanged from state/ganttView.js (T-08-01 800-line state-module cap; SPG-05..SPG-33, G-01..G-04, F52, F69, FEAT-04).
 import { getLocale, tr } from '../../i18n/index.js';
-import { acwpExtra } from '../../analysis/gantt/acwpExtra.js';
-import { progressPct } from '../../analysis/gantt/progress.js';
+import { acwpExtra } from '../../analysis/gantt/acwpExtra.ts';
+import { progressPct } from '../../analysis/gantt/progress.ts';
 import { PANE_H } from '../../analysis/gantt/settings.js';
 import { paneRange, niceAxis, SPIDER_SET, NOTE_ACTION, paneKey, paneShapes } from '../../analysis/gantt/diagrams.js';
 import { descPaneResult } from '../../dashboard/panes.js';
-import { dataDateLine } from '../../analysis/gantt/timescale.js';
+import { dataDateLine } from '../../analysis/gantt/timescale.ts';
 import { stageRows } from './interruptions.js';
-import { interruptGeometry, interruptionsAvailable, stageCheck } from '../../analysis/gantt/interrupt.js';
+import { interruptGeometry, interruptionsAvailable, stageCheck } from '../../analysis/gantt/interrupt.ts';
 import { rollCells } from '../p6bp/layouts.js';
-import { seriesPath } from '../../analysis/gantt/resource.js';
-import { placeAnnotations } from '../../analysis/gantt/svgExport.js';
+import { seriesPath } from '../../analysis/gantt/resource.ts';
+import { placeAnnotations } from '../../analysis/gantt/svgExport.ts';
 import { reasonText } from './whyReason.js';
 import { markerOf } from './signals.js';
 import { paneAxis } from './ganttPanes.js';
@@ -22,7 +22,7 @@ import { finishDayOf } from '../../util/finishDay.js';
 import { spiderSummary } from '../../analysis/parity/spiderFloats.js';
 import { barRects } from '../../analysis/gantt/overloadBar.js';
 import { shapes as markerShapes } from '../../analysis/gantt/markers.js';
-import { asgExpenses, asgVolume, fmtAmount } from '../../analysis/gantt/asgTree.js';
+import { asgExpenses, asgVolume, fmtAmount } from '../../analysis/gantt/asgTree.ts';
 import { spotlightActivities, progressLinePoints } from '../../analysis/progress/p6Progress.ts';
 
 const T = (k, v) => tr('gs.' + k, v);

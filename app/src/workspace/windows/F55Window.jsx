@@ -2,13 +2,13 @@
 // one activity, and the WBS and OBS org charts with roll-ups. The scenes come from workspace/logic/diagrams.js; Export SVG writes the same scene.
 // A dragged link is a PROPOSAL (Accept / Reject card with before and after); nothing changes until Accept, and Accept goes through api.commit.
 import React from 'react';
-import SceneSvg from './SceneSvg.jsx';
+import SceneSvg from './SceneSvg.tsx';
 import { DIAGRAMS, aoaLayout, layeredLayout, neighbourhood, wbsTree, obsTree, defaultObs, proposeLink, phaseMove, planNeighbour, sceneSvg } from '../logic/diagrams.js';
 import { addObsNode, removeObsNode } from '../logic/obsNodes.js';
 import { linkTypeFor, planDelete } from '../logic/ganttEdit.js';
 import { download } from '../../analysis/quality/xlsx.js';
 import { Seg, Badge, Section, WinFrame, inputStyle, C, mono, useAppRev, useViewer, thStyle, tdStyle } from './c03ui.jsx';
-import NotCalculated from './NotCalculated.jsx';
+import NotCalculated from './NotCalculated.tsx';
 
 const SVG_MIME = 'image/svg+xml';
 const safeName = (s) => String(s || 'diagram').replace(/[^A-Za-z0-9._-]+/g, '_').slice(0, 60);

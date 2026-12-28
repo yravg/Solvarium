@@ -17,7 +17,7 @@ import { optimiseScenario } from '../src/workspace/logic/optRun.js';
 import { draftFragnet } from '../src/agent/analysisLive.js';
 import { spiderAnalysis } from '../src/analysis/parity/api.js';
 import { createSolver } from '../src/engine/arcl.ts';
-import { LAZY } from '../src/analysis/gantt/rowWindow.js';
+import { LAZY } from '../src/analysis/gantt/rowWindow.ts';
 import { loadKit } from './agent-harness.mjs';
 import { workspaceActions } from '../src/state/workspace.ts';
 import { makeApi } from '../src/workspace/api.js';

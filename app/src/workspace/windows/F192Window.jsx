@@ -12,7 +12,7 @@ import { DEFAULT_AXES, axisChoices, axisValue, normalizeAxes, paretoOptimal, fil
 import { optimizeAcrossPlans, scoreTargeted } from '../../analysis/optimize/solutionMetrics.js';
 import { useAppRev, useVersionList, Btn, Chip } from './c08kit.jsx';
 import { Scatter, Popover, colorFor, axisName, fmtAxis, money } from './F192Chart.jsx';
-import Compare from './F192Compare.jsx';
+import Compare from './F192Compare.tsx';
 
 const dayIso = (start, d) => (start ? new Date(Date.parse(start + 'T00:00:00Z') + d * 86400000).toISOString().slice(0, 10) : String(d));
 const pct = (s) => (s === '' || s == null ? '' : Number(s) / 100);

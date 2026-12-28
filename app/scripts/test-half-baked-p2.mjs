@@ -21,7 +21,7 @@ assert.ok(w2.en['ws.tc.open_community'] && w2.id['ws.tc.open_community'], 'Teams
 assert.equal(plgstore.en['ws.plgstore.coming_soon'], 'Preview', 'Add-ins preview pill should say Preview in EN');
 assert.equal(plgstore.id['ws.plgstore.coming_soon'], 'Pratinjau', 'Add-ins preview pill should say Pratinjau in ID');
 
-const tcSrc = fs.readFileSync(new URL('../src/workspace/windows/TeamChatWindow.jsx', import.meta.url), 'utf8');
+const tcSrc = fs.readFileSync(new URL('../src/workspace/windows/TeamChatWindow.tsx', import.meta.url), 'utf8');
 assert.ok(tcSrc.includes('teamchat-open-skedy') && tcSrc.includes('teamchat-open-community'), 'TeamChatWindow must render working Skedy and Community action buttons');
 
 console.log(`PASS test-half-baked-p2: ${allModel.length}/${allModel.length} Model ribbon items built, Teams & Add-ins Preview labels + action buttons verified`);

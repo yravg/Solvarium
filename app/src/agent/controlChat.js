@@ -12,7 +12,7 @@
 import * as K from '../analysis/reports/controlKpis.ts';
 import * as A from './controlAnswers.js';
 import { factsOf } from './answersApp.js';
-import { draftFacts } from '../analysis/drafts/facts.js';
+import { draftFacts } from '../analysis/drafts/facts.ts';
 import { runHealth, schemeLabel } from './dcma.js';
 import { projectKey } from '../analysis/forensics/stores.js';
 import { contractDates, loadRegister } from '../analysis/forensics/eot.js';

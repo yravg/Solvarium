@@ -15,7 +15,7 @@ import { createDocTabs, tabFromRow, compareTarget } from '../src/workspace/logic
 import { makeAgreement, normCurrency } from '../src/analysis/contract/seed.js';
 import { validate } from '../src/analysis/contract/model.js';
 import { devAgreement, withDevAgreement } from '../src/analysis/contract/devAgreement.js';
-import { seedOptsOf } from '../src/workspace/windows/contract/useCt01.js';
+import { seedOptsOf } from '../src/workspace/windows/contract/useCt01.ts';
 const root = join(dirname(fileURLToPath(import.meta.url)), '..');
 const readJson = (rel) => JSON.parse(readFileSync(join(root, rel), 'utf8'));
 const a11yI18n = readJson('src/i18n/ws/a11y.json');

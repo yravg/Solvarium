@@ -14,7 +14,7 @@ import { confirmDialog, promptDialog } from '../../util/appDialog.ts';
 import { addStrings } from '../../i18n/index.js';
 import strings from '../../i18n/ws/plgdev.json' with { type: 'json' };
 import { Btn, Callout, Chip, Row, Lab, copyText } from './c11kit.jsx';
-import F170Editor from './F170Editor.jsx';
+import F170Editor from './F170Editor.tsx';
 import F170Panes from './F170Panes.jsx';
 import { bestEffort } from '../../util/safe.js';
 addStrings(strings);

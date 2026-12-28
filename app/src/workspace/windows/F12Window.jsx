@@ -11,7 +11,7 @@ import { icsResources, icsPreview, icsSched } from '../logic/ics.js';
 import * as DS from '../logic/docSheets.js';
 import { useT, useRev, Chip, Btn, Sec, Check, Findings, Kpi, Tabs, download, exportCtx, f70Get, f70Set } from './c07kit.jsx';
 import { xerParity } from '../logic/xerParity.js';
-import F12Parity from './F12Parity.jsx';
+import F12Parity from './F12Parity.tsx';
 import F12Ifc from './F12Ifc.jsx';
 import { encodeSlvDocument, decodeSlvDocument, SLV_DOMAINS } from '../../io/slvFormat.js';
 import { exportProjectToIfc43, ifc43RoundTripCheck, IFC43_FORMAT_META } from '../../io/ifc43Adapter.ts';

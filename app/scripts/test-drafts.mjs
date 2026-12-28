@@ -5,7 +5,7 @@ import assert from 'node:assert/strict';
 import { readFileSync, readdirSync } from 'node:fs';
 import { unzipSync, strFromU8 } from 'fflate';
 import * as E from '../src/engine/engine.js';
-import { draftFacts, MISSING } from '../src/analysis/drafts/facts.js';
+import { draftFacts, MISSING } from '../src/analysis/drafts/facts.ts';
 import { KINDS, draft, blocks, toModel, draftIntent, fmtDate } from '../src/analysis/drafts/drafts.js';
 import { runUpdate } from '../src/agent/update/periodUpdate.js';
 import { tiaRun } from '../src/analysis/forensics/tia.js';

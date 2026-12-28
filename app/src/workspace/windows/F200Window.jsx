@@ -9,7 +9,7 @@
 // notice yet. Upgrade when the server has a review queue.
 import React from 'react';
 import { Btn, Chip, Tabs, useAppRev, useVersionList, downloadBytes } from './c08kit.jsx';
-import { FilePick, muted, Err } from './fieldkit.jsx';
+import { FilePick, muted, Err } from './fieldkit.tsx';
 import { sizeProblem } from '../../io/uploadGuard.js';
 import { addStrings } from '../../i18n/index.js';
 import strings from '../../i18n/ws/review.json' with { type: 'json' };

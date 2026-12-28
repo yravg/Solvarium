@@ -4,7 +4,7 @@
 // exports (AIRL_SPIDER_DIR + AIRL_SPIDER_MAP, every mapped .json) with the file's assigns / assignsResourcesMults / assignsResourcesSkills / teams rows; SKIPs without them.
 import { existsSync, readFileSync } from 'node:fs';
 import * as SP from '../src/io/spider.js';
-import { asgTree } from '../src/analysis/gantt/asgTree.js';
+import { asgTree } from '../src/analysis/gantt/asgTree.ts';
 import { readAssignments } from '../src/workspace/logic/resModel.js';
 import { fieldColumns, selectFieldRows } from '../src/workspace/logic/spiderFieldList.js';
 import { catalog } from '../src/workspace/logic/tableEngine.js';

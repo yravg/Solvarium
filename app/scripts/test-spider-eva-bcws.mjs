@@ -4,7 +4,7 @@
 // Usage: node scripts/test-spider-eva-bcws.mjs
 import assert from 'node:assert/strict';
 import { existsSync, readFileSync } from 'node:fs';
-import { spiderEvaPanel } from '../src/analysis/gantt/spiderPanes.js';
+import { spiderEvaPanel } from '../src/analysis/gantt/spiderPanes.ts';
 import { spiderToProject, reduceSpiderSource } from '../src/io/spider.js';
 
 let n = 0; const ok = (c, m) => { assert.ok(c, m); n++; };

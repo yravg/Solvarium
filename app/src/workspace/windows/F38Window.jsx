@@ -6,7 +6,7 @@ import { printHtml } from '../../analysis/forensics/print.js';
 import { hubPrintHtml, TAGS, SOURCES, sourceCounts, SCHEMA, RESERVED, SCHEMA_VERSION, schemaStats, schemaCheck, REQUIREMENTS, reqState, coverage, FORMULAS, workedExample, SCOPE, PHASES, scopeCounts, EXIT,
   tagAudit, searchDocs, hubMarkdown, FORMAT_PAGES, ENGINE_PAGES, HUB } from '../logic/docsHub.js';
 import { EXPECT, fmtMs } from '../logic/acceptance.js';
-import { Chip, Btn, Sec, STATUS_KIND, copyText, winTip, onCtx } from './c10kit.jsx';
+import { Chip, Btn, Sec, STATUS_KIND, copyText, winTip, onCtx } from './c10kit.tsx';
 import { keyActivate } from '../../util/keyActivate.js';
 
 const READMES = import.meta.glob('../../io/README-*.md', { query: '?raw', import: 'default', eager: true });
