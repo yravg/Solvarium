@@ -22,7 +22,7 @@
 //       Date / progress fields taken from the file and cleared when the file has none:
 //       status, actStart, actFinish, remain, phys, pctType, p6Type, durType, expFinish, suspendDay, resumeDay,
 //       tgtStart, tgtFinish, blStart, blFinish, cstr, cstr2, p6, kind.
-import { normKey } from '../../analysis/newschedule/merge.js';
+import { normKey } from '../../analysis/newschedule/merge.ts';
 
 export const ABSENT_FIELD = 'XER_STATUS';
 const ABSENT_TEXT = 'not in file';

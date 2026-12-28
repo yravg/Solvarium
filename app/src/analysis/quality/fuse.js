@@ -12,7 +12,7 @@
 //   band      = the threshold with the largest MinValue <= the value (secondary with UsePercentFormula, else primary).
 import { parseP6Date } from '../../io/xer.js';
 import { parseShifts } from '../parity/network.js';
-export { FUSE_LIBRARY } from './fuseLibrary.js';
+export { FUSE_LIBRARY } from './fuseLibrary.ts';
 
 export const fieldKey = (s) => String(s == null ? '' : s).toLowerCase().replace(/[^a-z0-9_]/g, '');
 const DAY = 86400000;

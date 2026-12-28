@@ -7,7 +7,7 @@
 //
 // Usage: node scripts/test-spider-interrupt.mjs
 import * as NW from '../src/analysis/parity/network.js';
-import * as RSC from '../src/analysis/parity/spiderRsc.js';
+import * as RSC from '../src/analysis/parity/spiderRsc.ts';
 import * as SP from '../src/io/spider.js';
 import { levelledForApp, runSpiderLevel } from '../src/analysis/parity/spiderLevel.js';
 import * as IN from '../src/workspace/logic/interruptions.js';

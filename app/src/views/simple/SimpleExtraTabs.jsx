@@ -1,5 +1,5 @@
 import React, { useMemo, useState } from 'react';
-import { computeSimpleKpis } from '../../analysis/reports/simpleBrief.js';
+import { computeSimpleKpis } from '../../analysis/reports/simpleBrief.ts';
 import { isoAddDays } from '../../util/dates.js';
 import { L } from './simpleLabels.ts';
 

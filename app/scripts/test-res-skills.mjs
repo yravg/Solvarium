@@ -9,7 +9,7 @@
 // rates of the resource cost components (resourcesCosts.Hour).
 // Usage: node scripts/test-res-skills.mjs
 import * as NW from '../src/analysis/parity/network.js';
-import * as RSC from '../src/analysis/parity/spiderRsc.js';
+import * as RSC from '../src/analysis/parity/spiderRsc.ts';
 import * as SP from '../src/io/spider.js';
 import * as LD from '../src/workspace/logic/loading.js';
 import * as H from '../src/workspace/logic/histogram.js';
@@ -146,7 +146,7 @@ t('(3) histogram.js (inspector / bottom panel): the same period capacity', () =>
 // Mon 08:00 > Wed 17:00 (8 h Mon + 8 h Wed). With a lag of 480 min (8 h) T1 books RX only from the 9th working hour of the overlap calendar = Wed 08:00 > 17:00.
 // Y (8 h, RX, no link) books RX Monday. RX has Number 1: X (team lag 8 h) and Y overlap on Monday without sharing RX, so both start Mon 08:00.
 // The shared volume 60 over T1 (RX x 1, prod 10) and T2 (RY x 1, prod 20, lag 8 h): shares 20 / 40 (rate 10 : 20).
-import { spiderOptimize, verifySpiderSchedule } from '../src/analysis/parity/spiderOptimize.js';
+import { spiderOptimize, verifySpiderSchedule } from '../src/analysis/parity/spiderOptimize.ts';
 const hrs4 = (days) => Object.fromEntries(days.map(d => [d, '8']));
 const rows4 = (week, nums) => nums.flatMap(n => [['8:00', '12:00'], ['13:00', '17:00']].map(([s, f]) => ({ WeekCode: week, DayNumber: String(n), Start: s, Fin: f })));
 const teamFile = (acts, assigns) => {

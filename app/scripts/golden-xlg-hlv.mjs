@@ -8,7 +8,7 @@ import * as HG from '../src/analysis/xlg/hlvGantt.js';
 import * as HL from '../src/analysis/xlg/hlvLifts.js';
 import * as HH from '../src/analysis/xlg/hlvHookup.js';
 import * as HS from '../src/analysis/xlg/hlvSimops.js';
-import * as HD from '../src/analysis/xlg/hlvDash.js';
+import * as HD from '../src/analysis/xlg/hlvDash.ts';
 import * as S from '../src/analysis/xlg/hlvSample.js';
 
 const FNS = { ...FT, ...FI, ...HG, ...HL, ...HH, ...HS, ...HD };

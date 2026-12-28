@@ -91,7 +91,7 @@ export function kernelEqualsEngine(P, cfg, opts) {
 export function nodeWorkers() {
   const dir = mkdtempSync(join(tmpdir(), 'mc-worker-')), file = join(dir, 'worker.mjs');
   writeFileSync(file, `import { parentPort } from 'node:worker_threads';
-import { makeWorkerHandler } from ${JSON.stringify(pathToFileURL(join(here, '../src/analysis/risk/mcWorkerCore.js')).href)};
+import { makeWorkerHandler } from ${JSON.stringify(pathToFileURL(join(here, '../src/analysis/risk/mcWorkerCore.ts')).href)};
 const handle = makeWorkerHandler((m, t) => parentPort.postMessage(m, t || []));
 parentPort.on('message', handle);
 `);

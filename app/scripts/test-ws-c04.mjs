@@ -13,7 +13,7 @@ import { makeApi } from '../src/workspace/api.js';
 import { workspaceActions } from '../src/state/workspace.ts';
 import { loadKit } from './agent-harness.mjs';
 import { startVariantSearch, searchOptions } from '../src/workspace/logic/rscSearch.js';
-import { bestOfDispatchVariants, readSpiderResourceModel } from '../src/analysis/parity/spiderRsc.js';
+import { bestOfDispatchVariants, readSpiderResourceModel } from '../src/analysis/parity/spiderRsc.ts';
 import { runSpiderLevel, cpmForApp } from '../src/analysis/parity/spiderLevel.js';
 import { benchSpiderFile } from './spider-bench-synth.mjs';
 import { effectivePriorities, phasePriorities, phaseValues, mapUrgencyToPrior } from '../src/workspace/logic/priorityModel.js';

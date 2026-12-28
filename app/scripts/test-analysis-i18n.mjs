@@ -2,7 +2,7 @@
 // locale choice, and every analysis screen rendering in Indonesian with no raw key or empty slot left.
 import { appSource } from './appSource.mjs';
 import { build } from 'esbuild';
-import { mkdtempSync, writeFileSync, rmSync, readFileSync, readdirSync } from 'fs';
+import { mkdtempSync, writeFileSync, rmSync, readFileSync, readdirSync, existsSync } from 'fs';
 import { join, dirname } from 'path';
 import { fileURLToPath, pathToFileURL } from 'url';
 import { parse } from '@babel/parser';
@@ -67,8 +67,8 @@ for (const f of readdirSync(VIEWS, { recursive: true }).filter(f => /\.jsx?$/.te
 // T-17-04: the main tabs are in the catalogue too
 const MAIN = ["SpiderBits","DashboardTab","DataTab","GanttTab","settings/SettingsTab","settings/providers","settings/aiPages","settings/setupPages","settings/UpdatesPage","settings/UpdatePopup","settings/parts","KpiStrip","SimulateTab","TimelineView","HowTab","AgentTab","AgentDrawer","AgentBits"];
 for (const m of MAIN) {
-  const f = m + '.jsx', src = readFileSync(join(VIEWS, '..', f), 'utf8');
-  traverse(parse(src, { sourceType: 'module', plugins: ['jsx'] }), {
+  const f = existsSync(join(VIEWS, '..', m + '.tsx')) ? m + '.tsx' : m + '.jsx', src = readFileSync(join(VIEWS, '..', f), 'utf8');
+  traverse(parse(src, { sourceType: 'module', plugins: ['jsx', 'typescript'] }), {
     JSXText(p) { if (wordy(p.node.value)) left.push(f + ':' + p.node.loc.start.line + ' ' + p.node.value.trim().slice(0, 40)); },
     JSXAttribute(p) { const v = p.node.value; if (v && v.type === 'StringLiteral' && /^(title|placeholder|aria-label|alt)$/.test(p.node.name.name) && wordy(v.value)) left.push(f + ':' + p.node.loc.start.line + ' ' + v.value.slice(0, 40)); },
   });

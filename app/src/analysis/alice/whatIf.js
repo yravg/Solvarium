@@ -4,7 +4,7 @@
 // = the sum of every activity's demand, except locked ids, which keep the cap they have). Scored with AIRL: finish in working days and cost = direct
 // (unit-days in use x rate) + engine.computeCosts total (time cost, idle, penalty), the same split as the cost report.
 import { airl, makeOrder, computeCosts } from '../../engine/engine.js';
-import { costReport } from './costReport.js';
+import { costReport } from './costReport.ts';
 import { rebuild } from './recipeEdit.js';
 import { resolveStock } from './materials.js';
 import { slug } from './recipeMatrix.js';

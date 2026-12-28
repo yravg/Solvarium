@@ -8,7 +8,7 @@ import { filterState } from '../logic/filterMenu.js';
 import { savedOf } from '../logic/filterBuilder.js';
 import { bus } from '../logic/viewBus.js';
 import { normalizeSettings } from '../../analysis/gantt/settings.js';
-import { computeActivityCriticalPath } from '../../analysis/p6edit/p6EditOps.js';
+import { computeActivityCriticalPath } from '../../analysis/p6edit/p6EditOps.ts';
 import { selectedIds } from '../shell/adapter.js';
 import { ask } from './ask.js';
 

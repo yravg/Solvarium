@@ -2,7 +2,7 @@
 // scripts/xlg-dsv-synth.mjs: start-only grid, the 24 h day check and its Fix, the type picker, log rows to schedule actuals, the charter
 // lookup and Grey-area notes, hours and cost by category and month, allowances, the charter period and the values-only summary sheet.
 import { deriveLog, lastDays, dayCheck, fixDays, breakdowns, typePicker, pickLists, logToSchedule, hoursBy, mapTypes, greyArea, charterTable,
-  allowances, charterPeriod, charterSheet } from '../src/analysis/xlg/dsvLog.js';
+  allowances, charterPeriod, charterSheet } from '../src/analysis/xlg/dsvLog.ts';
 import { tmin, fmtMin } from '../src/analysis/xlg/dsvTime.js';
 import { dsvLog, CATEGORIES } from './xlg-dsv-synth.mjs';
 

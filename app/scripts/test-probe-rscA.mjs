@@ -11,7 +11,7 @@ import { existsSync, readFileSync } from 'node:fs';
 import { spawnSync } from 'node:child_process';
 import { tmpdir } from 'node:os';
 import * as NW from '../src/analysis/parity/network.js';
-import * as RSC from '../src/analysis/parity/spiderRsc.js';
+import * as RSC from '../src/analysis/parity/spiderRsc.ts';
 import { runSpiderLevel } from '../src/analysis/parity/spiderLevel.js';
 import * as SP from '../src/io/spider.js';
 

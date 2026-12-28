@@ -5,7 +5,7 @@
 //
 // Usage: node scripts/test-teams-level.mjs
 import * as NW from '../src/analysis/parity/network.js';
-import * as RSC from '../src/analysis/parity/spiderRsc.js';
+import * as RSC from '../src/analysis/parity/spiderRsc.ts';
 import * as SP from '../src/io/spider.js';
 import { runSpiderLevel, levelledForApp } from '../src/analysis/parity/spiderLevel.js';
 import { setTeam, setTeamRule, teamsForEngine, levelledTeams, teamModel } from '../src/workspace/logic/crews.js';

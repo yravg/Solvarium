@@ -9,7 +9,7 @@ import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import * as SP from '../src/io/spider.js';
 import { runSpiderLevel } from '../src/analysis/parity/spiderLevel.js';
-import { spiderOptimize } from '../src/analysis/parity/spiderOptimize.js';
+import { spiderOptimize } from '../src/analysis/parity/spiderOptimize.ts';
 import { actualCostSeries, acwpPanel } from '../src/workspace/logic/ganttPanes.js';
 import { EVA_LEGEND } from '../src/workspace/logic/wsSettings.js';
 import { generateLicenceKeys, signLicence, verifyLicence } from '../src/workspace/logic/licenceKey.js';

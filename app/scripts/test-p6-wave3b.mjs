@@ -30,7 +30,7 @@ import {
   createActivityFromWizard,
   createResourceFromWizard,
   computeActivityCriticalPath,
-} from '../src/analysis/p6edit/p6EditOps.js';
+} from '../src/analysis/p6edit/p6EditOps.ts';
 
 let passed = 0;
 function check(name, fn) {

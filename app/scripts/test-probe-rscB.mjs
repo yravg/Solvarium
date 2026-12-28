@@ -6,7 +6,7 @@
 //
 // Usage: npm run test:probe-rscB
 import * as NW from '../src/analysis/parity/network.js';
-import * as RSC from '../src/analysis/parity/spiderRsc.js';
+import * as RSC from '../src/analysis/parity/spiderRsc.ts';
 import { runSpiderLevel, runSpiderRscDrag } from '../src/analysis/parity/spiderLevel.js';
 import { dragOptionsOf } from '../src/analysis/parity/spiderDragPool.js';
 import { rcsLevelExtras } from '../src/workspace/logic/calcOptions.js';

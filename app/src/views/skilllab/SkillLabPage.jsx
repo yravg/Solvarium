@@ -7,7 +7,7 @@ import { useLab, useT } from './state.js';
 import { allSkills, skillRow, filterRows, newFromPreset, newBlank, newFromChat, chatUse, duplicateSkill, deleteSkill } from '../../agent/skillLab.js';
 import { PRESETS } from '../../agent/presets.js';
 import { createSessions } from '../../agent/sessions.js';
-import { evalSetRows } from '../../analysis/quality/pages.js';
+import { evalSetRows } from '../../analysis/quality/pages.ts';
 import ratchet from '../../agent/versions/ratchet.json';
 import { SkillEditor } from './SkillEditor.jsx';
 import { TrainingTab, MemoryTab } from './SkillTraining.jsx';
