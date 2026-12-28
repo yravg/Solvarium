@@ -14,7 +14,7 @@ import { existsSync, readFileSync } from 'node:fs';
 import * as SP from '../src/io/spider.js';
 import { build, act, link, iso } from './spider-synth.mjs';
 import { makeApi } from '../src/workspace/api.js';
-import { workspaceActions } from '../src/state/workspace.js';
+import { workspaceActions } from '../src/state/workspace.ts';
 import { loadKit } from './agent-harness.mjs';
 import { relativeValues } from '../src/workspace/logic/priorityModel.js';
 import { RCS_SUPPORT } from '../src/workspace/logic/calcOptions.js';

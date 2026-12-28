@@ -23,7 +23,7 @@ import { bestEffort } from '../util/safe.js';
 import { listAsk, listReply } from '../io/activityList.js';
 import { localToday } from '../io/readSchedule.js';
 import { mergeIntent } from '../agent/filesChat.js';
-import { loadTurns } from '../state/agentTurnsLoader.js';
+import { loadTurns } from '../state/agentTurnsLoader.ts';
 import { useChatShell } from './chat/useChatShell.ts';
 import ModelPicker from './chat/ModelPicker.tsx';
 import ModelSection from './chat/ModelChooser.tsx';

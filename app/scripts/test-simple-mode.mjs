@@ -2,9 +2,9 @@
 //   node scripts/test-simple-mode.mjs
 import * as SM from '../src/workspace/logic/simpleMode.js';
 import { sanitize as sanitizePanels, DEFAULTS } from '../src/workspace/logic/panels.js';
-import { simpleActions, simpleSampleBoot } from '../src/state/simple.js';
+import { simpleActions, simpleSampleBoot } from '../src/state/simple.ts';
 import { ganttEditActions } from '../src/state/ganttEdit.js';
-import { workspaceActions } from '../src/state/workspace.js';
+import { workspaceActions } from '../src/state/workspace.ts';
 import { mixin } from '../src/state/mixin.ts';
 
 let pass = 0, fail = 0;

@@ -3,7 +3,7 @@ import React, { useEffect, useState } from 'react';
 import type { ChangeEvent, CSSProperties, KeyboardEvent as ReactKeyboardEvent } from 'react';
 import { writeXlsx, download, XLSX_MIME } from '../../analysis/quality/xlsx.js';
 
-export { useAppRev, showInGantt, Chip, Btn, Sec, Kpi, Check, Radio, Tabs, Bar, signed, money } from './c04kit.jsx';
+export { useAppRev, showInGantt, Chip, Btn, Sec, Kpi, Check, Radio, Tabs, Bar, signed, money } from './c04kit.tsx';
 
 const IN: CSSProperties = { fontSize: 12.5, padding: '3px 6px', border: '1px solid var(--line-2)', borderRadius: 5, background: '#fff', color: 'inherit' };
 

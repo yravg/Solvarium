@@ -3,7 +3,7 @@
 // one keeps the rule draft; a value out of range blocks saving the version as confirmed. Bindings: each rule mapped to the core engine setting it
 // fixes, resolved against the installed core (an unresolved one blocks Apply), and the evidence stamp of a CD. Tests: the vectors of the chain.
 import React from 'react';
-import { Tabs, Sec, Kpi, Btn, Chip } from './c04kit.jsx';
+import { Tabs, Sec, Kpi, Btn, Chip } from './c04kit.tsx';
 import { useRules, keyOf, labelOf, StdPick, UserPick, Table, muted } from './F137kit.tsx';
 import { effectiveRules, effectiveBindings, SECTIONS, validate, editRule, canSave, canEdit, runTests, chainTests, ruleState } from '../../analysis/xlg/rulesStd.js';
 import { resolveBindings, fmtDay } from '../../analysis/xlg/rulesApply.js';

@@ -13,7 +13,7 @@ import { engineApi } from '../src/engine/engineApi.js';
 import { checkFields } from './engine-wasm-fields.mjs';
 import { evalMetrics } from '../src/analysis/quality/fuse.js';
 import { sequenceCheck } from '../src/analysis/xlg/sequence.js';
-import { remapNames } from '../src/io/xlsxNames.js';
+import { remapNames } from '../src/io/xlsxNames.ts';
 import { evalNtp } from '../src/io/xlsxNtp.js';
 import { vesselTracks } from '../src/analysis/xlg/tracks.js';
 import * as NW from '../src/analysis/parity/network.js';
@@ -21,7 +21,7 @@ import { solveTimeCpm, solveTimeCpmFrom, WorkCalendar, levelP6Resources } from '
 import { projectToXER } from '../src/io/xer.js';
 import { cpmWithCalc } from '../src/workspace/logic/calcEngine.js';
 import { p6LevelProject } from '../src/workspace/logic/p6LiveEngine.js';
-import * as SPF from '../src/analysis/parity/spiderFloats.js';
+import * as SPF from '../src/analysis/parity/spiderFloats.ts';
 import { build, act, link, sd } from './spider-synth.mjs';
 import { spiderFixture } from './fixtures.mjs';
 

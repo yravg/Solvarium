@@ -7,5 +7,5 @@ export default defineFeature({
   keywords: ['mini toolbar', 'context menu', 'right click', 'go to', 'find', 'breadcrumb', 'history', 'back', 'forward', 'selection'],
   stories: ['SP-UX-06-01', 'SP-UX-06-02', 'SP-UX-06-03', 'SP-UX-06-04', 'SP-UX-06-05', 'SP-UX-06-06'],
   size: { w: 820, h: 560 }, icon: 'check',
-  load: () => import('../windows/U06Window.jsx'),
+  load: () => import('../windows/U06Window.tsx'),
 });

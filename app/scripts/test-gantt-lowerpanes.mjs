@@ -239,7 +239,7 @@ console.log('ganttVals: time scale and status');
 
 console.log('wiring');
 {
-  const tab = read('views/GanttTab.jsx') + read('views/GanttDiagrams.jsx'), lay = read('state/ganttLayouts.js'), f07 = read('workspace/windows/F07Window.jsx');
+  const tab = read('views/GanttTab.jsx') + read('views/GanttDiagrams.jsx'), lay = read('state/ganttLayouts.ts'), f07 = read('workspace/windows/F07Window.jsx');
   ok(/pn\.overBands/.test(tab), 'the pane draws its overload bands');
   ok(/panelMat/.test(lay) && /panelField/.test(lay), 'the diagrams tab chooses the material and the user field');
   ok(/PANELS\.map/.test(f07), 'F07 lists every pane from PANELS');

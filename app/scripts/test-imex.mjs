@@ -127,7 +127,7 @@ console.log('Part I-02: data distribution');
   ok(!og.disabled && og.sub.filter(r => !r.disabled).length === 3, 'when F66 is available the row is enabled and three entries are live');
   const cumAct = R.actOf(dd.children[1]).props, finAct = R.actOf(dd.children[0]).props;
   ok(cumAct.cum === true && finAct.cum == null, 'the cumulative entry asks for the cumulative line; the histogram entry leaves it at its default');
-  ok(/initial\.cum\) setCum\(true\)/.test((await import('node:fs')).readFileSync(new URL('../src/workspace/windows/F66Dist.jsx', import.meta.url), 'utf8')), 'F66Dist honours the cum prop of the menu entry');
+  ok(/initial\.cum\) setCum\(true\)/.test((await import('node:fs')).readFileSync(new URL('../src/workspace/windows/F66Dist.tsx', import.meta.url), 'utf8')), 'F66Dist honours the cum prop of the menu entry');
   const trm = (calc) => R.reportsGroup({ t: (k) => k, features: new Map([['F47', { id: 'F47', state: 'open', minRole: 'viewer' }]]), role: 'admin', pick: () => {}, calculated: calc }).sub.find(r => r.testid === 'reports-menu-transfer');
   ok(trm(false).disabled && trm(false).reason === 'ws.imx.av_no_calc', 'I-01 disabled with reason: no calculation, the Transfer entry is disabled and says "Calculate the schedule first (F9)"');
   ok(!trm(true).disabled && !trm(undefined).disabled, 'I-01: with a calculation (or when unknown) the Transfer entry is enabled');

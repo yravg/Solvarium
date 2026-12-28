@@ -10,7 +10,7 @@ import * as E from '../src/engine/engine.js';
 import { attrsGolden } from './golden-fields-attrs.mjs';
 import * as NW from '../src/analysis/parity/network.js';
 import { solveTimeCpm } from '../src/analysis/parity/timeCpm.js';
-import * as SPF from '../src/analysis/parity/spiderFloats.js';
+import * as SPF from '../src/analysis/parity/spiderFloats.ts';
 import { floatNetInput, floatBaseInput, wbsInput } from '../src/engine/engineApi.js';
 import { build, act, link, sd } from './spider-synth.mjs';
 import { assignGolden } from './golden-fields-assign.mjs';

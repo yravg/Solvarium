@@ -5,7 +5,7 @@
 import { DASH_TOOLS } from '../../app/src/agent/intents.js';
 import { runDashTool } from '../../app/src/dashboard/tools.js';
 import { normalizeDashArgs } from '../../app/src/agent/dashChat.js';
-import { ganttViewHelpers } from '../../app/src/state/ganttViewHelpers.js';
+import { ganttViewHelpers } from '../../app/src/state/ganttViewHelpers.ts';
 import { baseOf } from '../../app/src/analysis/timecost/model.js';
 import { E, obj, out, PROJECT, DATASETS, DEFAULT_START, load, ann } from './tools.mjs';
 import { fail } from './core.mjs';

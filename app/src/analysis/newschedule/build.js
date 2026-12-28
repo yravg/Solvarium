@@ -16,7 +16,7 @@
 // shortcut: progress (% complete) and per-row calendars of a file are reported, not applied; the contract record (ext.F189) is made on Accept by the Contract tab, upgrade when Q10 owns it.
 import { packById } from '../../agent/industry/index.js';
 import { checkSpec } from '../../agent/scheduleBuilder.js';
-import { mergePlan, applyMerge, normKey } from './merge.js';
+import { mergePlan, applyMerge, normKey } from './merge.ts';
 
 import { isoAddDays as addDays } from '../../util/dates.js';
 import { actFinishDay, actStartDay } from '../../util/finishDay.js';

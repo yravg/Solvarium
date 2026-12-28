@@ -48,7 +48,7 @@ console.log('— D1: a precedence cycle is named, never a TypeError —');
 console.log('\n— D1: the Level and Optimize buttons show the reason on the toast —');
 {
   const { scheduleActions } = await import('../src/state/schedule.js');
-  const { settingsActions } = await import('../src/state/settings.js');
+  const { settingsActions } = await import('../src/state/settings.ts');
   const mk = project => {
     const app = { E, project, order: project.activities.map(a => a.id), leveled: null, levelEvents: null, toasts: [], undos: 0, _opt: null,
       state: { anim: { phase: 'idle' }, objective: 'time' }, setState() {}, stopLoop() {}, histSnap() { app.undos++; }, tw: () => ({}), pushUpdate() {},
@@ -209,7 +209,7 @@ console.log('\n— D2: validateProject —');
 
   console.log('— D2: every edit goes through the check (commitEdit, wsCommit, agent Accept) —');
   const { commitEdit } = await import('../src/state/commit.ts');
-  const { workspaceActions } = await import('../src/state/workspace.js');
+  const { workspaceActions } = await import('../src/state/workspace.ts');
   const mkApp = project => {
     const app = { E, project, toasts: [], feed: [], undos: 0, _undo: { before: '3' }, leveled: null, order: [], setState() {}, stopLoop() {}, parityStale() {}, spiderOn: () => false, spiderRunOf: () => null,
       spiderSyncEdit: p => p, snapUndo() { app.undos++; }, toastUndo(t) { app.toasts.push(t); }, pushUpdate(...a) { app.feed.push(a); } };

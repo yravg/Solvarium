@@ -116,7 +116,7 @@ setDialogHandler(null);
 
 console.log('every option has a reader or a reason');
 const walk = (d) => readdirSync(d).flatMap(n => { const p = join(d, n); return statSync(p).isDirectory() ? walk(p) : /\.(js|jsx|ts|tsx)$/.test(n) ? [p] : []; });
-const src = walk('src').filter(p => !/wsSpiderOptions\.js$|F40Spider\.jsx$|e4\.js$/.test(p)).map(p => readFileSync(p, 'utf8')).join('\n');
+const src = walk('src').filter(p => !/wsSpiderOptions\.js$|F40Spider\.tsx$|e4\.js$/.test(p)).map(p => readFileSync(p, 'utf8')).join('\n');
 for (const k of SO.KEYS) {
   const via = SO.OPTS[k].via;
   if (via === 'na') ok(tr('ws.e4.why_' + k) !== 'ws.e4.why_' + k && tr('ws.e4.why_' + k).length > 20, k + ': says why it does not apply');

@@ -166,7 +166,7 @@ console.log('FEAT-14 the model can propose a what-if and a constraint');
 
 console.log('FEAT-28 the scenario cap keeps pinned, active and parent scenarios and says what it drops');
 {
-  const { pruneScenarios } = await import('../src/state/scenarios.js');
+  const { pruneScenarios } = await import('../src/state/scenarios.ts');
   const L = Array.from({ length: 14 }, (_, i) => ({ id: 's' + i, name: 'S' + i }));
   L[0].pinned = true; L[13].parent = 's2'; L[12].variantOf = 's3';
   const { keep, dropped } = pruneScenarios(L, 10, 's1');

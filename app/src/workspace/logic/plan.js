@@ -5,7 +5,7 @@
 //   usageOf(app, 'unleveled' | 'leveled') -> units booked per resource and day of that plan (F14)
 import { spiderAnalysis } from '../../analysis/parity/api.js';
 import { spiderUsage, cpmForApp } from '../../analysis/parity/spiderLevel.js';
-import { readSpiderResourceModel } from '../../analysis/parity/spiderRsc.js';
+import { readSpiderResourceModel } from '../../analysis/parity/spiderRsc.ts';
 
 export function planContext(app) {
   const out = { kind: 'cpm', run: null, delays: new Map(), assigned: new Map(), leveled: null };

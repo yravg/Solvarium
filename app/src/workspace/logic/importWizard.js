@@ -6,16 +6,16 @@
 // source, undo step). Reuses the readers in src/io (no second parser). Pure except loadImport / undoImport, which take the app.
 import { guardUpload, sizeProblem } from '../../io/uploadGuard.js';
 import { decodeXERBytes, parseXER, xerToProject, parseP6Date, writeXER, CSTR_ENGINE } from '../../io/xer.js';
-import { applyW4Import } from '../../io/p6Memo.js';
+import { applyW4Import } from '../../io/p6Memo.ts';
 import { mspxmlToProject, isMSPXML } from '../../io/mspxml.js';
 import { p6xmlToProject } from '../../io/p6xml.js';
 import { xmlProblem, noActivities } from '../../io/importCheck.js';
 import { spiderToProject, parseSpiderDate } from '../../io/spider.js';
 import { isYrmObject, yrmToProject } from '../../io/yrmFormat.js';
 import { listWorkbookSheets, csvToWorkbook } from '../../io/xlsxGantt.js';
-import { applyTemplate, normHeader } from '../../io/xlsxTemplates.js';
+import { applyTemplate, normHeader } from '../../io/xlsxTemplates.ts';
 import { readWorkbook, detectFormat } from '../../io/readSchedule.js';
-import { IMPORT_CODES, isImportError } from '../../io/importError.js';
+import { IMPORT_CODES, isImportError } from '../../io/importError.ts';
 import { sampleSheet, templateFromAi } from '../../io/xlsxAiMap.js';
 import { readTsvSet, decodeTsvBytes, splitTableFiles } from './spiderTsv.js';
 import { TABLE_JSON } from './spiderSchema.js';

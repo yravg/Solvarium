@@ -8,9 +8,9 @@ import { preExportDcma } from '../analysis/quality/preExport.js';
 import { writeMSPXML } from '../io/mspxml.js';
 import * as fflate from 'fflate';
 import { activeProvider, providerReady } from '../agent/models.js';
-import { SHIPPED_TEMPLATES } from '../io/shippedTemplates.js';
+import { SHIPPED_TEMPLATES } from '../io/shippedTemplates.ts';
 import { aiMapWorkbook, loadLearned, saveLearned } from '../io/xlsxAiMap.js';
-import { getAskSheet } from '../io/importPrefs.js';
+import { getAskSheet } from '../io/importPrefs.ts';
 import { projectToGanttWorkbook, listWorkbookSheets } from '../io/xlsxGantt.js';
 import { sizeProblem } from '../io/uploadGuard.js';
 import { planBatch, compareEntry } from '../workspace/logic/homeDrop.js';
@@ -23,7 +23,7 @@ import { tr } from '../i18n/index.js';
 import { readSchedule, completeRead, localToday } from '../io/readSchedule.js';
 import { extractTabularSource, analyzeTabularGrid, buildTabularProject } from '../io/tabularImport.js';
 import { isSprj, sprjAccess } from '../io/sprj.js';
-import { IMPORT_CODES, isImportError } from '../io/importError.js';
+import { IMPORT_CODES, isImportError } from '../io/importError.ts';
 import { bestEffort } from '../util/safe.js';
 import { validateProject, issueLines } from '../engine/validate.ts';
 import { downloadFile } from '../util/download.js';
@@ -152,7 +152,7 @@ export const ioActions = {
       if (read.kind === 'SM') return this.importSM(read.text, name, opts);
       let { kind, project, meta, xerText } = read;
       if (opts?.trainingDemo && project) {
-        const { trainingDemo } = await import('../projects/demoTraining.js');
+        const { trainingDemo } = await import('../projects/demoTraining.ts');
         const domain = ['offshore', 'refinery', 'tower', 'road', 'hospital', 'fpso'].find(k => name.toLowerCase().includes(k));
         project = trainingDemo(project, domain || 'riverside', project.startDate || meta.startDate);
       }
@@ -209,7 +209,7 @@ export const ioActions = {
       const [{ guardUpload }, R, X] = await Promise.all([import('../io/uploadGuard.js'), import('../workspace/logic/chatRefs.js'), import('../agent/contextRead.js')]);
       const c = await X.readContextFile(u8, name, { lastModified: file.lastModified }); if (!c.ok) throw new Error(c.reason); // WF-T02: a document or a progress return keeps its reader's reference; the reason names the path that works
       if (c.ref.kind === 'table') { const bad = guardUpload(u8, name); if (bad) throw new Error(bad); }
-      const ref = c.ref.kind !== 'table' ? c.ref : u8[0] === 0x50 && u8[1] === 0x4B ? R.refFromBook(name, size, (await import('../io/xlsxDsvBook.js')).readDsvBook(u8)) : R.refFromText(name, size, new TextDecoder('utf-8').decode(u8));
+      const ref = c.ref.kind !== 'table' ? c.ref : u8[0] === 0x50 && u8[1] === 0x4B ? R.refFromBook(name, size, (await import('../io/xlsxDsvBook.ts')).readDsvBook(u8)) : R.refFromText(name, size, new TextDecoder('utf-8').decode(u8));
       if (!ref.sheets.length && ref.kind !== 'document' && ref.kind !== 'photo') throw new Error('no readable rows');
       this.setState(s => ({ homeRefs: [...(s.homeRefs || []).filter(r => R.refKey(r) !== R.refKey(ref)), ref] }));
     } catch (err) { return name + ': ' + (err && err.message || String(err)); }

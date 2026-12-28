@@ -1,6 +1,6 @@
 // New schedule wizard pure core (NS-04): merge plan of a dropped file into a template project. Hand-computed cases.
 // Usage: node scripts/test-new-schedule-core.mjs
-import { mergePlan, applyMerge, normKey } from '../src/analysis/newschedule/merge.js';
+import { mergePlan, applyMerge, normKey } from '../src/analysis/newschedule/merge.ts';
 
 let fails = 0;
 const ok = (c, m) => { console.log((c ? '  ✓ ' : '  ✗ ') + m); if (!c) fails++; };

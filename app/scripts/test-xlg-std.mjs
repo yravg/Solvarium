@@ -1,9 +1,9 @@
 // XLG-140..159 report standard (boards 56-60): src/analysis/xlg/stdCore.js, stdDsv.js, stdHlv.js, stdPlv.js, stdMomPob.js on the synthetic
 // data of stdDemo.js. Every expected number is the card's "Done when" (docs/plans/xlg-field.prd.md section 12), hand-computed in the comments.
 import * as C from '../src/analysis/xlg/stdCore.js';
-import * as D from '../src/analysis/xlg/stdDsv.js';
-import * as H from '../src/analysis/xlg/stdHlv.js';
-import * as P from '../src/analysis/xlg/stdPlv.js';
+import * as D from '../src/analysis/xlg/stdDsv.ts';
+import * as H from '../src/analysis/xlg/stdHlv.ts';
+import * as P from '../src/analysis/xlg/stdPlv.ts';
 import * as M from '../src/analysis/xlg/stdMomPob.js';
 import * as X from '../src/analysis/xlg/stdDemo.js';
 import * as V from '../src/analysis/xlg/stdView.js';

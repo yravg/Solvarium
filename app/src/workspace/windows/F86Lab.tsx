@@ -1,7 +1,7 @@
 // S27 Skill lab (tab of F86): idea cards and the four steps Describe, Map, Test, Deploy. The skill goes to the Library's pending list: a person approves it before it is live.
 import React, { useState } from 'react';
 import type { ReactElement } from 'react';
-import { Btn as RawBtn, Chip as RawChip, Sec as RawSec } from './c04kit.jsx';
+import { Btn as RawBtn, Chip as RawChip, Sec as RawSec } from './c04kit.tsx';
 import * as K from '../logic/skills.js';
 import { IDEAS, mapWorkflow, configOf, CHECK_CODE, sectionsOf } from '../logic/boardsSkills.js';
 import { runSkill } from '../logic/skillSandbox.js';

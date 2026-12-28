@@ -10,7 +10,7 @@
 //   Verify reads the teams on the Spider profile only (the day grid has no team model); logic/teamResults.js teamsByMethod says the same for the levelling methods.
 // ASSUMED: Spider documents no Verify command; this is Solvarium's, and a plan levelled without teams failing it is the intended answer, not an error.
 import { teamsForEngine, levelledTeams } from './crews.js';
-import { verifySpiderSchedule } from '../../analysis/parity/spiderOptimize.js';
+import { verifySpiderSchedule } from '../../analysis/parity/spiderOptimize.ts';
 
 export const MAX_PROBLEMS = 20;
 

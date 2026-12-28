@@ -9,7 +9,7 @@ import { parseXER, writeXER, projectToXER } from '../src/io/xer.js';
 import { parseCalendarData } from '../src/io/xer.js';
 import { spiderAnalysis } from '../src/analysis/parity/api.js';
 import { runSpiderLevel } from '../src/analysis/parity/spiderLevel.js';
-import { saveSpiderCalc } from '../src/projects/spiderCalc.js';
+import { saveSpiderCalc } from '../src/projects/spiderCalc.ts';
 import { shortName } from '../src/io/xerPlan.js';
 
 let fails = 0;

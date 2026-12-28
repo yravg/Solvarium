@@ -1,11 +1,11 @@
 // F146 Write back (XLG-233, design board 5): props.cmd 'preview' | 'save'. What Save writes into the linked workbook, cell by cell: the merged
 // bars redrawn, the Name Manager entries that follow their bars (and the orphans), the milestone (NTP) cells Solvarium computes, each with its
 // before, after and why (logic/xlgBook.js writebackOf over the bytes writeBook makes), filtered by kind. Save and download writes the copy with
-// the same save as F114 (xlgbookkit.jsx saveLinked); cmd 'save' runs it when the pane opens. The linked original is never changed.
+// the same save as F114 (xlgbookkit.tsx saveLinked); cmd 'save' runs it when the pane opens. The linked original is never changed.
 import React, { useEffect, useRef, useState } from 'react';
 import type { ReactElement } from 'react';
 import { Btn as RawBtn, Kpi as RawKpi } from './c08kit.jsx';
-import { useLinked, useFacts, gate, saveLinked, val } from './xlgbookkit.jsx';
+import { useLinked, useFacts, gate, saveLinked, val } from './xlgbookkit.tsx';
 
 const Btn = RawBtn as unknown as (props: Record<string, unknown>) => ReactElement | null;
 const Kpi = RawKpi as unknown as (props: Record<string, unknown>) => ReactElement | null;

@@ -27,7 +27,7 @@ let EVAL_N = null;
 const evalCounts = (app) => EVAL_N || (Promise.all([import('../agent/evalset.js'), import('../agent/evalset.broad.js')]).then(([a, b]) => { EVAL_N = { e: a.EVAL_CASES.length, b: b.BROAD_CASES.length }; app.forceUpdate(); }), { e: 0, b: 0 });
 
 
-import { fwd } from './agentTurnsLoader.js';
+import { fwd } from './agentTurnsLoader.ts';
 import '#agent-turns-preload'; // loads the turns: idle in the browser, up front in Node
 export const agentChatActions = {
   agentSend: fwd('agentSend'),

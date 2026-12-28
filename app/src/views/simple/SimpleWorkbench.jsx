@@ -22,7 +22,7 @@ import {
 } from '../../data/simpleBlueprints.js';
 import * as E from '../../engine/engine.js';
 import { SIMPLE_PLAYBOOKS, runSimplePlaybook, runCadencePlaybook, answerOfflineQuestion } from '../../agent/simplePlaybooks.js';
-import { computeSimpleKpis } from '../../analysis/reports/simpleBrief.js';
+import { computeSimpleKpis } from '../../analysis/reports/simpleBrief.ts';
 import { runHealth } from '../../agent/dcma.js';
 import { engineApi } from '../../engine/engineApi.js';
 import { boardData } from '../../workspace/logic/simpleData.js';

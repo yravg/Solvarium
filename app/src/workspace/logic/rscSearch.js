@@ -7,7 +7,7 @@
 //     onDone({ best, variants, cancelled, timedOut, done, total, elapsedMs })   best = { field, direction, name, finish, workingUnits } | null
 //   searchOptions(best, extra)  -> the spiderLevelRun options that reproduce `best` ({ variant: 'advance', field, direction } + the opt-in options of the run)
 import { networkFromSpider } from '../../analysis/parity/network.js';
-import { readSpiderResourceModel, solveSpiderRsc, bestDispatchScore, DISPATCH_VARIANTS } from '../../analysis/parity/spiderRsc.js';
+import { readSpiderResourceModel, solveSpiderRsc, bestDispatchScore, DISPATCH_VARIANTS } from '../../analysis/parity/spiderRsc.ts';
 
 const nowMs = () => (typeof performance !== 'undefined' ? performance.now() : Date.now());
 const keyLt = (a, b) => { for (let k = 0; k < a.length; k++) if (a[k] !== b[k]) return a[k] < b[k]; return false; };

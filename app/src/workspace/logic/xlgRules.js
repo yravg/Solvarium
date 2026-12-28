@@ -2,7 +2,7 @@
 // applied to (options, CDs, check results) worked out by the real cores: CDs by cdRegister.js cdBook with the standard's months, basis and
 // adjustment catalogue, checks by rulesApply.evalChecks, options by the resolved bindings. Pure apart from the module imports; the windows keep
 // the library in the tenant's storage (api.prefs) and the applied record on the project (api.setExt('F139')).
-import { PROFILES } from '../../projects/spiderCalc.js';
+import { PROFILES } from '../../projects/spiderCalc.ts';
 import { LEVEL_FIELDS, LEVEL_DIRECTIONS, LEVEL_VARIANTS } from '../../analysis/parity/spiderLevel.js';
 import { cdBook, forecastOf } from '../../analysis/xlg/cdRegister.js';
 import { effectiveRules, effectiveBindings, catalogueOf, monthsOf, kmQty, runTests, chainTests, findStd } from '../../analysis/xlg/rulesStd.js';

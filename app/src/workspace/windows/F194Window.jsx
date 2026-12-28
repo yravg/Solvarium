@@ -7,7 +7,7 @@ import './genBoard.css';
 import { tr, addStrings, useLocale } from '../../i18n/index.js';
 import strings from '../../i18n/ws/gen.json' with { type: 'json' };
 import wstrings from '../../i18n/ws/genw.json' with { type: 'json' };
-import { Sec, Btn, Chip, Check, Kpi, Tabs, useAppRev } from './c04kit.jsx';
+import { Sec, Btn, Chip, Check, Kpi, Tabs, useAppRev } from './c04kit.tsx';
 import { generate } from '../../analysis/gen/generate.js';
 import { libraryOf, buildInput, checkTemplate, moveRule, treeOf, previewRows, cycleReport, writeGenerated, settingsOf } from '../../analysis/gen/template.js';
 import { MethodTab, ZonesTab, SetsTab, OptionsTab, RegenTab } from './F194Parts.jsx';

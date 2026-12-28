@@ -17,7 +17,7 @@ import { executeCommand } from './cmdRef.js';
 import { readTsvSet, projectToTsv } from './spiderTsv.js';
 import { spiderAnalysis } from '../../analysis/parity/api.js';
 import { runSpiderLevel, levelledForApp, previousVersionOf, LEVEL_FIELDS } from '../../analysis/parity/spiderLevel.js';
-import { spiderCostRollup } from '../../analysis/parity/spiderProject.js';
+import { spiderCostRollup } from '../../analysis/parity/spiderProject.ts';
 import { readSkills, fixSkills } from './crews.js';
 import * as K from './financeCommands.js';
 import { syncSpiderSource } from '../../io/spiderEdit.js';

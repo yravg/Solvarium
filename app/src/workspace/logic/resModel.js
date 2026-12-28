@@ -15,7 +15,7 @@
 // Hours and cost of an assignment SCALE WITH ITS WORKLOAD: hours = activity working hours x number x load / 100, cost = hours x cost per hour
 // (SP-06-21). That is also what Spider calls WorkLoadPlan; the file's own figure is kept next to ours so a difference is visible.
 import { spiderFingerprint, spiderResourceFingerprint, spiderLoad } from '../../io/spider.js';
-import { parseContentCodes, stepsWork } from '../../analysis/parity/spiderRsc.js';
+import { parseContentCodes, stepsWork } from '../../analysis/parity/spiderRsc.ts';
 import { calendarFactor, normalizeRule, extendShifts } from './overtime.js';
 import { weekShifts } from './calShifts.js';
 import { ruleForResource, readOvertimeObjects } from './overtimeObjects.js';

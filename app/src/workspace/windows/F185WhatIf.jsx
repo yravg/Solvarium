@@ -4,7 +4,7 @@
 // solution is re-scored with the same cost as the scenarios, so all points share one time-vs-cost scatter. Click a point: its card, then Apply.
 import React from 'react';
 import { tr } from '../../i18n/index.js';
-import { Sec, Btn, Chip, Check } from './c04kit.jsx';
+import { Sec, Btn, Chip, Check } from './c04kit.tsx';
 import { evaluate, whatIf, compare } from '../../analysis/alice/whatIf.js';
 import { cashCheck } from '../../analysis/alice/materials.js';
 import { histogramGeometry } from '../logic/histogram.js';

@@ -1,7 +1,7 @@
 // F188 Google Drive and Sheets (GDS-001/002/003/005/006/009). Logic and wire calls: io/google/drive.js. The token lives in this module for
 // the session only (never stored); a schedule change from the Sheet goes through api.commit after the reader ticks the rows.
 import React from 'react';
-import { useAppRev, Chip, Btn, Sec } from './c04kit.jsx';
+import { useAppRev, Chip, Btn, Sec } from './c04kit.tsx';
 import * as G from '../../io/google/drive.js';
 
 let session = null; // { token, expiresAt }: this tab only, gone on reload or Disconnect

@@ -5,7 +5,7 @@
 //   { type:'job', from, to }           remove each task todo[from..to) and re-level; reply { type:'part', from, units: [..] }
 // Nothing here keeps state besides the prepared context: a worker is stopped by terminating it.
 import { networkFromSpider } from './network.js';
-import { readSpiderResourceModel, rscDragPrepare, rscDragOne } from './spiderRsc.js';
+import { readSpiderResourceModel, rscDragPrepare, rscDragOne } from './spiderRsc.ts';
 
 export interface DragMapNet {
   unit: number;

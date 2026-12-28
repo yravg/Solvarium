@@ -8,7 +8,7 @@
 // back, its row with it or the bar alone (refused when nothing is there to pull: its incoming lag is 0). Apply commits like a push (undo in F114).
 import React from 'react';
 import { Btn, Sec } from './c08kit.jsx';
-import { useLinked, gate, useView, Tabs, signed, RippleMode } from './xlgbookkit.jsx';
+import { useLinked, gate, useView, Tabs, signed, RippleMode } from './xlgbookkit.tsx';
 import { vesselRows, pushBar, linkAfter, setLink, LINK_TYPES, sequenceOf, platformsOf, breakKey, crossPairs, setCrossRule } from '../logic/xlgSync.js';
 import { rippleOf } from '../logic/xlgBook.js';
 import { PHASES, DEFAULT_RULES } from '../../analysis/xlg/sequence.js';

@@ -4,7 +4,7 @@
 import * as E from '../src/engine/engine.js';
 import * as SPI from '../src/io/spider.js';
 import { loadKit } from './agent-harness.mjs';
-import { workspaceActions } from '../src/state/workspace.js';
+import { workspaceActions } from '../src/state/workspace.ts';
 import { makeApi } from '../src/workspace/api.js';
 import { runCommand, planOnScreen } from '../src/workspace/logic/calcCommands.js';
 import { normalizeCalcOptions, CALC_DEFAULTS } from '../src/workspace/logic/calcOptions.js';

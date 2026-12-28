@@ -1,8 +1,8 @@
 import {readFileSync,writeFileSync,mkdirSync} from 'node:fs';
 import {resolve} from 'node:path';
 import {design,templates} from '../public/assets/reviewThemes.js';
-import {chart,reportHtml,scheduleRows} from '../src/io/scenarioDelivery/plannerChart.js';
-import {presentation} from '../src/io/scenarioDelivery/presentation.js';
+import {chart,reportHtml,scheduleRows} from '../src/io/scenarioDelivery/plannerChart.ts';
+import {presentation} from '../src/io/scenarioDelivery/presentation.ts';
 const [input,destination]=process.argv.slice(2);
 if(!input||!destination)throw Error('Pass a schedule JSON and output directory.');
 const spec=JSON.parse(readFileSync(input,'utf8'));

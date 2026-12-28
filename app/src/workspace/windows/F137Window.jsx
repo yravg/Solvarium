@@ -4,7 +4,7 @@
 // Upgrade. Packs: what each pack binds on the core, the client overrides and the release gate per build. Logic: analysis/xlg/rulesStd.js,
 // rulesApply.js, workspace/logic/xlgRules.js and xlgRulesStore.js.
 import React from 'react';
-import { Tabs, Sec, Kpi, Btn, Chip } from './c04kit.jsx';
+import { Tabs, Sec, Kpi, Btn, Chip } from './c04kit.tsx';
 import { useRules, keyOf, labelOf, UserPick, Table, muted } from './F137kit.tsx';
 import { effectiveRules, effectiveBindings, sectionCounts, SECTIONS, overridesOf, removeOverride, canEdit, newerOf, rulesChanged, upgradePin, findStd, validate } from '../../analysis/xlg/rulesStd.js';
 import { bindsRow, releaseGate, resolveBindings, diffStates, fmtDay, BIND_COLUMNS } from '../../analysis/xlg/rulesApply.js';

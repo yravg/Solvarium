@@ -3,7 +3,7 @@ import React, { useMemo, useState } from 'react';
 import {
   computeStatusPack, buildStatusPackTsv, buildLookaheadRows, buildExecutiveBriefHtml,
   buildLookaheadHtml, buildActivitiesCsv, buildSimpleXerText, buildSCurveSvgMarkup,
-} from '../../analysis/reports/simpleBrief.js';
+} from '../../analysis/reports/simpleBrief.ts';
 import { copyTextWithFallback } from '../../workspace/logic/simpleProgress.js';
 import { writeXlsx, download, XLSX_MIME } from '../../analysis/quality/xlsx.js';
 import { xerToP6XML } from '../../io/xerExport.js';

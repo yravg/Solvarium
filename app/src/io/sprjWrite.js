@@ -11,7 +11,7 @@
 // the template, e.g. an activity's [0, preds, succs, assignments, inputs, -1, team, 0]).
 import { sprjLayout, KIND_KEY, REPEAT_KIND, STRUCT_FIRST, STRUCT_ROOT, parseTime } from './sprj.js';
 import { engineApi } from '../engine/engineApi.js';
-import KNOW from './sprjKnowledge.js';
+import KNOW from './sprjKnowledge.ts';
 
 let defaultTemplate = null;
 const u8 = (b) => (b instanceof Uint8Array ? b : new Uint8Array(b));

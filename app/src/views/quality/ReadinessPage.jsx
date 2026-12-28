@@ -4,7 +4,7 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import { Page, Card, Row, Pill, Btn, Table, Empty, fmtTime, lsStore } from '../skilllab/kit.jsx';
 import { useT, openPage } from '../skilllab/state.js';
-import { buildChecks, readyScore, featureTiles, firstFailing, providerRows, CHECK_GROUPS, READY_KEY, stampChecks } from '../../analysis/quality/pages.js';
+import { buildChecks, readyScore, featureTiles, firstFailing, providerRows, CHECK_GROUPS, READY_KEY, stampChecks } from '../../analysis/quality/pages.ts';
 import { skillsCheck, solverCheck, readSolverCheck, writeSolverCheck } from './checks.js';
 import { providerFor, providerReady, readModelConfig, PROVIDER_PRESETS } from '../../agent/models.js';
 import './quality.css';

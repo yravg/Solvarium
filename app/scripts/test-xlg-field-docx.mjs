@@ -1,7 +1,7 @@
 // XLG-114..117 WordCraft MOM extract (src/io/fieldDocx.js), board 49. Synthetic .docx built here: Aurora MOM-052 R2 (11 Dec 2025,
 // tracked changes in the POB item with a comment), MOM-051 for the carried action, and Petrel / Kestrel MOMs with their own headings.
 // Attendee names are planted in the NAME column and must never come out.
-import { readDocx, momFromDocx, diffItems, STANDARD_ITEMS } from '../src/io/fieldDocx.js';
+import { readDocx, momFromDocx, diffItems, STANDARD_ITEMS } from '../src/io/fieldDocx.ts';
 import { actionRegister, dueFromText } from '../src/analysis/xlg/fieldActions.js';
 import { docx } from './xlg-field-synth.mjs';
 

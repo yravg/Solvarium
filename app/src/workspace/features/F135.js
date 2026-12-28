@@ -5,5 +5,5 @@ export default defineFeature({
   id: 'F135', name: 'New book', category: 'control',
   keywords: ['new project', 'book', 'vessel', 'profile', 'file name', 'cut-off', 'time zone', 'buku baru'],
   stories: ['XLG-159'], size: { w: 860, h: 620 },
-  load: () => import('../windows/F135Window.jsx'),
+  load: () => import('../windows/F135Window.tsx'),
 });

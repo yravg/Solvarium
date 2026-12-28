@@ -3,7 +3,7 @@
 // Usage: node scripts/test-xlg-reports.mjs
 import assert from 'node:assert/strict';
 import * as E from '../src/engine/engine.js';
-import * as M from '../src/analysis/xlg/reportModel.js';
+import * as M from '../src/analysis/xlg/reportModel.ts';
 import { runHealth, dcmaHealthScore, floatHistogram } from '../src/agent/dcma.js';
 import { runDcma14 } from '../src/analysis/quality/dcma14.ts';
 import { scheduleOf } from '../src/analysis/quality/schedule.js';

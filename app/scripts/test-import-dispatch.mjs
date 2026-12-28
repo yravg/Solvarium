@@ -2,7 +2,7 @@
 // throw a typed ImportError (io/importError.js) for "not my layout" and every importer branches on its code, never on the message.
 import { readFileSync } from 'node:fs';
 import { readSchedule, readWorkbook, detectFormat } from '../src/io/readSchedule.js';
-import { ImportError, IMPORT_CODES, isImportError } from '../src/io/importError.js';
+import { ImportError, IMPORT_CODES, isImportError } from '../src/io/importError.ts';
 import { buildImportTemplate } from '../src/io/importTemplates.js';
 import { isYrmBytes, isYrmObject, projectToYrm, yrmToProject } from '../src/io/yrmFormat.js';
 import { solveCPM } from '../src/engine/engine.js';

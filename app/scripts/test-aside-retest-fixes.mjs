@@ -46,7 +46,7 @@ check('N1: TermPopover provides accessible hover/focus popover with Glossary and
   assert.match(val, /TermPopover/);
   const gen = readFileSync(resolve(root, 'app/src/workspace/p6bp/General.jsx'), 'utf8');
   assert.match(gen, /TermPopover/);
-  const pb = readFileSync(resolve(root, 'app/src/projects/ParityBadge.jsx'), 'utf8');
+  const pb = readFileSync(resolve(root, 'app/src/projects/ParityBadge.tsx'), 'utf8');
   assert.match(pb, /TermPopover/);
 });
 
@@ -76,7 +76,7 @@ check('N3: Unified duration formatter produces consistent <n>d cells and Duratio
   const c04 = JSON.parse(readFileSync(resolve(root, 'app/src/i18n/ws/c04.json'), 'utf8'));
   assert.equal(c04.en['ws.calc.dg_c_dur'], 'Duration (working days)');
   assert.equal(c04.en['ws.calc.dg_wd'], '{n}d');
-  const f10 = readFileSync(resolve(root, 'app/src/workspace/windows/F10DgResult.jsx'), 'utf8');
+  const f10 = readFileSync(resolve(root, 'app/src/workspace/windows/F10DgResult.tsx'), 'utf8');
   assert.match(f10, /formatDurationDays\(r\.dur\)/);
   assert.match(f10, /formatDurationDays\(r\.drag\)/);
   assert.ok(!/r\.drag \+ ' d'/.test(f10), 'no mixed "5 d" in F10DgResult');

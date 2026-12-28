@@ -13,7 +13,7 @@ import { runtimeFeatures } from '../src/workspace/registry.js';
 import { descriptorsOf } from '../src/plugins/runtime.js';
 import { makeApi } from '../src/workspace/api.js';
 import { setRole } from '../src/projects/role.js';
-import { workspaceActions } from '../src/state/workspace.js';
+import { workspaceActions } from '../src/state/workspace.ts';
 import { historyActions } from '../src/state/history.js';
 import { scheduleActions } from '../src/state/schedule.js';
 import { agentActions } from '../src/state/agent.js';

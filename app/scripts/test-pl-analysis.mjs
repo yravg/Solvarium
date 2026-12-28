@@ -13,7 +13,7 @@ import { recoveryPlan } from '../src/analysis/forensics/recovery.js';
 import { riverside, rev } from './forensics-fixture.mjs';
 import { runHealth } from '../src/agent/dcma.js';
 import { DEFAULT_SCHEME, presetScheme } from '../src/analysis/quality/metrics.js';
-import { newItem, transition, distribute, nextDue, dueNow, trackDecisions } from '../src/analysis/reports/distribution.js';
+import { newItem, transition, distribute, nextDue, dueNow, trackDecisions } from '../src/analysis/reports/distribution.ts';
 import { parseProgressCsv, runPull, pullsDue } from '../src/analysis/progress/pulls.ts';
 
 let fails = 0;

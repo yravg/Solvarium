@@ -6,7 +6,7 @@ import type { ChangeEvent, ReactElement } from 'react';
 import { readCalcOptions, calcPanelRows, commitCalcOption, critLabel } from '../../analysis/forensics/calcPanel.ts';
 import type { CalcPanelRow } from '../../analysis/forensics/calcPanel.ts';
 import { PROGRESS_MODES, CRITICAL_TYPES } from '../logic/calcEngine.js';
-import { useAppRev, Chip as RawChip, Btn as RawBtn, Sec as RawSec } from './c04kit.jsx';
+import { useAppRev, Chip as RawChip, Btn as RawBtn, Sec as RawSec } from './c04kit.tsx';
 
 const Chip = RawChip as unknown as (props: Record<string, unknown>) => ReactElement | null;
 const Btn = RawBtn as unknown as (props: Record<string, unknown>) => ReactElement | null;
