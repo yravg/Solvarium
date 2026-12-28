@@ -16,6 +16,9 @@ import ActivityComments from './ActivityComments.jsx';
 import { actFinishDay } from '../../util/finishDay.js';
 import { explainActivity } from '../../analysis/explain/scheduleExplain.js';
 import { computeActivityValueImpact } from '../../analysis/value/valueFunction.js';
+import FloatPathsPanel from '../../views/analysis/FloatPathsPanel.tsx';
+import TaskSplitSection from '../../views/gantt/TaskSplitSection.tsx';
+import { SPLIT_UI_LABELS } from '../../views/gantt/taskSplit.ts';
 addStrings(dockStrings);
 export const DAY = 86400000;
 const dash = '—';
@@ -147,6 +150,16 @@ export function DockProps({ app, id, extra, defaultAccelPreview = false }) {
       <Card title={tr('ws.dk.vbp_title')} open testid="u04-vbp-card">
         <QuickVbpBody app={app} id={id} defaultPreview={defaultAccelPreview} />
       </Card>
+      <Card title={SPLIT_UI_LABELS.splitSectionTitle} open testid="insp-card-split">
+        <TaskSplitSection
+          project={p}
+          activityId={id}
+          schedStart={app.displayData && app.displayData().S ? app.displayData().S[id] : 0}
+          schedFinish={app.displayData && app.displayData().F ? app.displayData().F[id] : undefined}
+          readOnly={ed.ro}
+          onCommitProject={(nextProj, label) => api.commit(nextProj, label)}
+        />
+      </Card>
       <Card title={tr('ws.insp.resources')} testid="insp-card-resources">
         {Object.entries(a.req || {}).map(([rid, n]) => { const r = (p.resources || []).find(x => x.id === rid); return <Val key={rid} label={r ? r.name : rid} cls={r && n > r.cap ? 'bad' : ''}>{n + ' / ' + (r ? r.cap : dash)}</Val>; })}
         {Object.keys(a.req || {}).length ? null : <span className="dk-muted">{tr('ws.insp.none')}</span>}
@@ -192,6 +205,13 @@ export function DockWhy({ app, id }) {
         })}
         <div className="ft">{tr('ws.dk.why_foot', { c: I.constraintLine(f.a, (d) => app.fmtDate(d)) || tr('ws.dk.none_l'), cal: I.calName(cal) })}</div>
       </div>
+      <FloatPathsPanel
+        project={p}
+        cpm={app.leveled && app.leveled.ok ? app.leveled : app.baseline}
+        compact
+        onHighlightPath={(ids) => { if (ids.length) api.select(ids); }}
+        onSelectActivity={(aid) => api.select([aid])}
+      />
       <div className="dk-live"><Card title={tr('ws.dk.c_why')} testid="insp-card-why">
         <div className="dk-muted">{tr('ws.insp.reason_' + (m.reason || 'none'))}</div>
         {r && r.blockers && r.blockers.length ? <button type="button" className="dk-btn sm mt" onClick={() => api.select([r.blockers[0].id])}>{tr('ws.insp.waited', { by: r.blockers.map(b => b.id).slice(0, 3).join(', '), res: r.name || r.resource, d: m.placedLaterWd || '?' })}</button> : null}

@@ -6,6 +6,7 @@
 //! written by `app/scripts/gen-engine-golden.mjs`).
 
 pub mod calendar;
+pub mod float_paths;
 pub mod rng;
 pub mod shared_dicts;
 pub mod slv_adapters;
@@ -15,6 +16,10 @@ pub mod slv_ir;
 pub mod source_envelope;
 
 pub use calendar::Calendar;
+pub use float_paths::{
+    FloatPathActivityInput, FloatPathLinkInput, FloatPathNode, FloatPathOrderBy, FloatPathRequest,
+    FloatPathResult, FloatPathSegmentInput, RankedFloatPath, compute_multiple_float_paths,
+};
 pub use rng::Mulberry32;
 pub use shared_dicts::{
     DictUsageRef, MigrationReport, SHARED_DICTS_SCHEMA_VERSION, SharedDictionaries,

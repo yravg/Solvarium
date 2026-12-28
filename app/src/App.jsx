@@ -109,6 +109,7 @@ import { reportFailure, bestEffort } from './util/safe.js';
 import { signalsActions } from './state/signalsView.ts';
 import { whyActions } from './state/whyView.js';
 import QuickAccess from './workspace/quick/QuickAccess.jsx';
+import GanttSplitOverlay from './views/gantt/GanttSplitOverlay.tsx';
 import { p6DatesActions } from './state/p6Dates.ts';
 import { scriptHookActions } from './state/scriptHookActions.ts'; // wave D (help-wave-D)
 import { setContextSource } from './chat/runs.js';
@@ -732,7 +733,7 @@ export default class App extends React.Component {
           {v.teamVisible ? <TeamTab v={v} /> : null}
           {v.howVisible ? <HowTab v={v} /> : null}
           {v.ganttVisible ? (() => { const pn = this.panesNow(); return (
-            <div style={{ display: 'flex', height: '100%', minHeight: 0 }}>{pn.left ? <div style={{ flex: '1 1 68%', minWidth: 0, overflow: 'hidden', position: 'relative' }}><button type="button" className="pane-x" data-testid="pane-close-left" title="Close grid + Gantt" aria-label="Close grid + Gantt" onClick={() => this.panesSet('left', false)}>×</button><GanttTab v={v} ctx={this.analysisCtx(v)} app={this} /></div> : <button type="button" className="rail-stub" data-testid="pane-open-left" title="Open grid + Gantt" onClick={() => this.panesSet('left', true)} style={{ width: 28, flex: 'none' }}><span>›</span><span className="rail-stub-lbl">GANTT</span></button>}</div>); })() : null}
+            <div style={{ display: 'flex', height: '100%', minHeight: 0 }}><GanttSplitOverlay activities={this.project && this.project.activities} rev={this.state.editRev} />{pn.left ? <div style={{ flex: '1 1 68%', minWidth: 0, overflow: 'hidden', position: 'relative' }}><button type="button" className="pane-x" data-testid="pane-close-left" title="Close grid + Gantt" aria-label="Close grid + Gantt" onClick={() => this.panesSet('left', false)}>×</button><GanttTab v={v} ctx={this.analysisCtx(v)} app={this} /></div> : <button type="button" className="rail-stub" data-testid="pane-open-left" title="Open grid + Gantt" onClick={() => this.panesSet('left', true)} style={{ width: 28, flex: 'none' }}><span>›</span><span className="rail-stub-lbl">GANTT</span></button>}</div>); })() : null}
           {v.dragVisible ? <DragLabTab v={v} /> : null}
           {v.dataVisible ? <DataTab v={v} ctx={this.analysisCtx(v)} app={this} /> : null}
           {v.validVisible ? <ValidationTab v={v} ctx={this.analysisCtx(v)} /> : null}

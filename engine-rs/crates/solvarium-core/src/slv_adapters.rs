@@ -74,14 +74,29 @@ pub fn project_to_day_grid_json(project: &SlvProject) -> Value {
                 .get(a.id.as_str())
                 .cloned()
                 .unwrap_or_default();
-            json!({
+            let segments: Vec<Value> = a
+                .splits
+                .iter()
+                .map(|seg| {
+                    let s = (seg.start_min as f64 / min_per_day).round() as i64;
+                    let f = (seg.end_min as f64 / min_per_day).round() as i64;
+                    json!({ "start": s, "finish": f })
+                })
+                .collect();
+            let mut row = json!({
                 "id": a.id,
                 "name": a.name,
                 "dur": dur_d,
                 "cal": "cal_default",
                 "preds": preds,
                 "req": Value::Object(req),
-            })
+            });
+            if !segments.is_empty()
+                && let Some(obj) = row.as_object_mut()
+            {
+                obj.insert("segments".into(), Value::Array(segments));
+            }
+            row
         })
         .collect();
 
@@ -188,4 +203,54 @@ pub fn project_to_fields_and_rules_json(doc: &SlvDocument) -> Value {
         "formulas": doc.project.formulas,
         "xlgGraph": doc.generative.xlg_graph,
     })
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::slv_codec::{decode_slv, encode_slv};
+    use crate::slv_ir::{SlvActivity, SlvSplitSegment};
+
+    #[test]
+    fn slv_preserves_split_segments_and_projects_day_grid() {
+        let mut doc = SlvDocument::default();
+        doc.project.header.id = "split-test".into();
+        doc.project.header.name = "Split Test".into();
+        doc.project.header.hours_per_day = 8.0;
+        let mut act = SlvActivity {
+            id: "A1".into(),
+            code: "A1".into(),
+            name: "Pile Driving".into(),
+            orig_dur_min: 6 * 480,
+            splittable: true,
+            splits: vec![
+                SlvSplitSegment {
+                    start_min: 0,
+                    end_min: 3 * 480,
+                },
+                SlvSplitSegment {
+                    start_min: 5 * 480,
+                    end_min: 8 * 480,
+                },
+            ],
+            ..Default::default()
+        };
+        act.rem_dur_min = act.orig_dur_min;
+        doc.project.activities.push(act);
+
+        let bytes = encode_slv(&doc).expect("encode slv");
+        let decoded = decode_slv(&bytes).expect("decode slv");
+        assert_eq!(decoded.project.activities[0].splits.len(), 2);
+        assert_eq!(decoded.project.activities[0].splits[1].start_min, 5 * 480);
+
+        let dg = project_to_day_grid_json(&decoded.project);
+        let segs = dg["activities"][0]["segments"]
+            .as_array()
+            .expect("segments array");
+        assert_eq!(segs.len(), 2);
+        assert_eq!(segs[0]["start"], 0);
+        assert_eq!(segs[0]["finish"], 3);
+        assert_eq!(segs[1]["start"], 5);
+        assert_eq!(segs[1]["finish"], 8);
+    }
 }
