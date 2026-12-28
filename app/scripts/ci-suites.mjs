@@ -277,7 +277,6 @@ export const NOT_IN_CI = {
   'test:pane-fit-ui': UI,
   'test:session-rail-ui': UI,
   'test:solvamods-ui': UI,
-  'test:app-dialog-ui': UI,
   'test:montecarlo': ANALYSIS, 'test:mc-benchmark': ANALYSIS, 'test:submittal': ANALYSIS, 'test:risk-correlation': ANALYSIS,
   'test:risks': ANALYSIS, 'test:costrisk': ANALYSIS, 'test:scenarios': ANALYSIS, 'test:analysis-ui': ANALYSIS,
   'test:p6-toolbars-ui': UI,
