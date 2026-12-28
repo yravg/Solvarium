@@ -4,7 +4,7 @@
 import React from 'react';
 import * as M from '../logic/mspMatch.js';
 import { Chip, Btn, Sec, Check, Kpi, Callout } from './c07kit.jsx';
-import { tipProps } from './c10kit.jsx';
+import { tipProps } from './c10kit.tsx';
 
 export const MSP_DEFAULTS = { key: 'id', keepNames: false, uid: 'off', wbsOn: false, set: M.NEW_SET, sep: '.', levels: 0 };
 /** the options mspMatch.applyMatch takes, from the card's choices */

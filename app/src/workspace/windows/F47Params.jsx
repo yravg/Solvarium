@@ -3,7 +3,7 @@
 // parameter has a name and a formula over the rows above it. The numbers come from logic/reportParams.js; this file only draws and edits the list.
 import React from 'react';
 import * as RP from '../logic/reportParams.js';
-import { Btn, Chip, Sec } from './c10kit.jsx';
+import { Btn, Chip, Sec } from './c10kit.tsx';
 
 const Sel = ({ value, onChange, options, testid }) => (
   <select className="c10-input" value={value} onChange={(e) => onChange(e.target.value)} data-testid={testid}>{options.map(o => <option key={o.v} value={o.v}>{o.label}</option>)}</select>

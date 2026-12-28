@@ -3,7 +3,7 @@
 import { TEXTURES, TEX_SIZES, TEX_PX, texturePixels } from '../../bim/textures.js';
 import React from 'react';
 import { tr } from '../../i18n/index.js';
-import { Dialog } from './imexKit.jsx';
+import { Dialog } from './imexKit.tsx';
 import { BACKGROUNDS, UNIT_SYSTEMS, QTY_KINDS, SHOW_AS, cleanSettings, modelStats, unitOf } from '../../bim/panes.js';
 import { RULE_FIELDS, RULE_OPS, previewRule } from '../../bim/links.js';
 import { setsOf } from '../../bim/sets.js';

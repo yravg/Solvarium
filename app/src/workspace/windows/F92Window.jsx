@@ -9,8 +9,8 @@ import { PAGES, pageOf, HOTKEYS, apiRows, highlightsFor, topSection, SUPPORT_PRE
 import { ROUTES, openApi } from '../logic/hostedApi.js';
 import { registry } from '../logic/cmdRegistry.js';
 import * as AD from '../logic/apiDoc.js';
-import { copyText } from './c10kit.jsx';
-import { usePref } from './c12kit.jsx';
+import { copyText } from './c10kit.tsx';
+import { usePref } from './c12kit.tsx';
 import { download } from './c07kit.jsx';
 import { injectCss } from './injectCss.ts';
 import css from './w3win.css?inline';

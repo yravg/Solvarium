@@ -2,7 +2,7 @@
 import React from 'react';
 import * as X from '../logic/xerSync.js';
 import { Chip, Btn, Sec, Check, Kpi, Callout } from './c07kit.jsx';
-import { tipProps } from './c10kit.jsx';
+import { tipProps } from './c10kit.tsx';
 import './imex.css';
 
 const WHY = { 'dup-file': 'xs_why_dup_file', 'dup-open': 'xs_why_dup_open' };

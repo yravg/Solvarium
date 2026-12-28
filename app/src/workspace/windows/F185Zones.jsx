@@ -10,7 +10,7 @@ import { ifcElements } from '../../analysis/alice/ifcModel.js';
 import { recipeProject } from '../../analysis/alice/recipeMatrix.js';
 import { readIfc } from '../logic/ifcBind.js';
 import { sampleEvent } from '../../projects/demoFiles.ts';
-import SampleChoice from './SampleChoice.jsx';
+import SampleChoice from './SampleChoice.tsx';
 
 const parseQty = (text) => Object.fromEntries(text.split('\n').map(l => l.split('=').map(x => x.trim())).filter(([k, v]) => k && v !== undefined && Number.isFinite(+v)).map(([k, v]) => [k, +v]));
 

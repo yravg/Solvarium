@@ -7,7 +7,7 @@ import { REGISTER, EXPECT, runAll, summarize, goldenReport, resolveReq, metrics,
 import { houseALike, goldenText } from '../logic/goldenSet.js';
 import { benchSynthetic } from '../logic/levelBench.js';
 import CI_SUITES from '../logic/ciSuites.json';
-import { Chip, Btn, Sec, Kpi, Tabs, Gauge, STATUS_KIND, readFile, winTip, onCtx, tipProps } from './c10kit.jsx';
+import { Chip, Btn, Sec, Kpi, Tabs, Gauge, STATUS_KIND, readFile, winTip, onCtx, tipProps } from './c10kit.tsx';
 import { centsText as money } from '../../util/money.ts';
 
 const readPublic = async (rel) => { try { const r = await fetch('/' + rel); return r.ok ? await r.text() : null; } catch { return null; } };

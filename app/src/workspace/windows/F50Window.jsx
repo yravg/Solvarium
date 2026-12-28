@@ -8,7 +8,7 @@ import { LOCALES, LOADERS, TABLES, loadTable, setLocale, useLocale } from '../..
 import * as L from '../logic/locale.js';
 import { signedCodes } from '../logic/transReview.js';
 import F50Review from './F50Review.jsx';
-import { useAppRev, Chip, Btn, Sec, Radio, Num, Tabs, usePref, tp } from './c12kit.jsx';
+import { useAppRev, Chip, Btn, Sec, Radio, Num, Tabs, usePref, tp } from './c12kit.tsx';
 
 const mono = { fontFamily: 'var(--font-mono, monospace)', fontSize: 11.5 };
 const DAY = 86400000;

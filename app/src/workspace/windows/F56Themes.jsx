@@ -3,7 +3,7 @@
 import React from 'react';
 import * as AY from '../logic/a11y.js';
 import * as TH from '../logic/themes.js';
-import { Chip, Btn, Sec, Radio, Check } from './c12kit.jsx';
+import { Chip, Btn, Sec, Radio, Check } from './c12kit.tsx';
 
 export const CONTRAST_MODES = ['original', 'aa', 'system'];
 

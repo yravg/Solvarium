@@ -3,7 +3,7 @@
 // barges (sea-fastening release, 3 -> 2 scenario), vessel pool clashes and the fuel model. Edits live with the HLV book (api.ext('F122')).
 import React from 'react';
 import { Sec, Kpi, Chip, Btn, Tabs } from './c04kit.jsx';
-import { useBook, Empty, Tbl, fmt, fmtDay, n1 } from './F122kit.jsx';
+import { useBook, Empty, Tbl, fmt, fmtDay, n1 } from './F122kit.tsx';
 import { hlvModel, hookupPlatform } from '../logic/fieldBooks.js';
 import { liftRow, closePile } from '../../analysis/xlg/hlvLifts.js';
 import { tick, STEPS, COATS, STEP_NAMES, COAT_NAMES } from '../../analysis/xlg/hlvHookup.js';

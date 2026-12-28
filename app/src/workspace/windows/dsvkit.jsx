@@ -4,10 +4,10 @@
 import React from 'react';
 import { Btn, Chip } from './c04kit.jsx';
 import { downloadBytes } from './c08kit.jsx';
-import { useBook, Empty } from './F122kit.jsx';
+import { useBook, Empty } from './F122kit.tsx';
 import { DSV_EXT, heldBook, holdBook, dropBook, onBook, writeIntoBook } from '../logic/dsvStore.js';
 import { fmtMin } from '../../analysis/xlg/dsvTime.js';
-export { Tbl, n1, n0 } from './F122kit.jsx';
+export { Tbl, n1, n0 } from './F122kit.tsx';
 
 export const fm = (m, o) => (m == null ? '—' : fmtMin(m, o));
 export const hh = (m) => (m == null ? '—' : (m / 60).toLocaleString('en-GB', { maximumFractionDigits: 1 }));

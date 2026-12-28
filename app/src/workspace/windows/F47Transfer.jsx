@@ -2,8 +2,8 @@
 // the results statistics store (project.ext.F47.stats; logic/resultsStats.js). The write goes through api.setExt, so undo, version save and the viewer refusal apply.
 import React from 'react';
 import * as RSt from '../logic/resultsStats.js';
-import { Chip, Btn, Sec, Check } from './c10kit.jsx';
-import { Dialog, Select } from './imexKit.jsx';
+import { Chip, Btn, Sec, Check } from './c10kit.tsx';
+import { Dialog, Select } from './imexKit.tsx';
 
 const n0 = (v) => (v == null ? '—' : Math.round(v).toLocaleString('en-US'));
 const hhmm = (d) => String(d.getHours()).padStart(2, '0') + ':' + String(d.getMinutes()).padStart(2, '0');

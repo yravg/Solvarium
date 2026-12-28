@@ -4,7 +4,7 @@
 import React from 'react';
 import { pressable } from '../logic/gridA11y.js';
 import { STATUS, mergeGaps, mergeEvidence, EVIDENCE_STATUS, DISCREPANCIES, PARITY, setGap, setEvidence, addLog, counts, basisCounts, verifyDiscrepancies, testComment, gapsMarkdown } from '../logic/gaps.js';
-import { Chip, Btn, Sec, STATUS_KIND, today, copyText, winTip, onCtx, tipProps } from './c10kit.jsx';
+import { Chip, Btn, Sec, STATUS_KIND, today, copyText, winTip, onCtx, tipProps } from './c10kit.tsx';
 
 const BASES = ['all', 'asserted', 'informational', 'excluded'];
 const BASIS_KIND = { asserted: 'good', informational: 'warn', excluded: 'na' };

@@ -6,5 +6,5 @@ export default defineFeature({
   id: 'U13', name: 'Project tree', category: 'workspace',
   keywords: ['tree', 'project tree', 'navigation', 'projects', 'portfolios', 'documents', 'launchers'],
   size: { w: 1400, h: 600 }, icon: 'nav',
-  load: () => import('../windows/U13Window.jsx'),
+  load: () => import('../windows/U13Window.tsx'),
 });

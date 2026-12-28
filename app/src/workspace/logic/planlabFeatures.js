@@ -106,7 +106,7 @@ export const FEATURES = [
   pa('time-location-editor', 'gantt', 'TLC-006', 'Chart editor: drag to edit, add decoupled activities', 'Editor bagan: seret untuk ubah, tambah aktivitas terlepas', W('F72'), [L + 'lobEdit.js'],
     'Locations and write-back are editable in tables; drag editing on the chart is not built.', 'Lokasi dan tulis-balik dapat diubah di tabel; penyuntingan seret pada bagan belum dibuat.'),
   ex('chart-export', 'gantt', 'TLC-010', 'Download the chart and embed it in reports', 'Unduh bagan dan sematkan dalam laporan', W('F72'), [G + 'svgExport.js', 'src/analysis/reports/charts.js']),
-  ex('compare-overlay', 'gantt', 'REC-034', 'Overlay two scenarios on one timeline', 'Tumpuk dua skenario pada satu garis waktu', W('F80'), ['src/workspace/windows/PairTimeline.jsx','src/workspace/logic/pairTimeline.js','scripts/test-pl2-wire-ui.mjs']),
+  ex('compare-overlay', 'gantt', 'REC-034', 'Overlay two scenarios on one timeline', 'Tumpuk dua skenario pada satu garis waktu', W('F80'), ['src/workspace/windows/PairTimeline.tsx','src/workspace/logic/pairTimeline.js','scripts/test-pl2-wire-ui.mjs']),
 
   // ---- AI assistant
   ex('chat-panel', 'agent', 'AST-001', 'Agent panel with threads and examples from the open schedule', 'Panel agen dengan utas dan contoh dari jadwal yang terbuka', T('agent'), [V + 'AgentTab.jsx', A + 'sessions.js'], 'test:agent-sessions'),

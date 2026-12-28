@@ -6,7 +6,7 @@ import { mintToken, commentsApi, pageUrl } from '../logic/clientLink.js';
 import { useT, useRev, Chip, Btn, Sec, Tabs, DropZone, download, exportCtx } from './c07kit.jsx';
 import { printHtml } from './c08kit.jsx';
 import { bestEffort } from '../../util/safe.js';
-import F65Targets from './F65Targets.jsx';
+import F65Targets from './F65Targets.tsx';
 import { addStrings } from '../../i18n/index.js';
 import pl3c from '../../i18n/ws/pl3c.json' with { type: 'json' };
 addStrings(pl3c);

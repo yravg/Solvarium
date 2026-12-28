@@ -4,7 +4,7 @@
 // A node click selects its elements in every view (root = all); a 3D pick opens the path to that element here.
 // Keyboard on the tree: arrows move, Right / Left open / close, Space toggles the dot, Enter selects, Home / End.
 import React from 'react';
-import BimMenu from './BimMenu.jsx';
+import BimMenu from './BimMenu.tsx';
 import { tr } from '../../i18n/index.js';
 import { G } from '../shell/glyphs.jsx';
 import { TABS, buildTree, rows as flatRows, dot, groupKeys } from '../../bim/explorer.js';

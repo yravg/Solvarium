@@ -4,7 +4,7 @@ import React from 'react';
 import * as P from '../logic/perfInput.js';
 import { applyPeriod, dryRun, defaultApply, normalizeApply } from '../logic/perfApply.js';
 import { fmtDate, nextPeriod } from '../../projects/store.js';
-import F34Pages from './F34Pages.jsx';
+import F34Pages from './F34Pages.tsx';
 import F34P6Progress from './F34P6Progress.jsx';
 import { useAppRev, useRun, Btn, Chip, Sec, Tabs, Check, Kpi, money } from './c08kit.jsx';
 import { keyActivate } from '../../util/keyActivate.js';
