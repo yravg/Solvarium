@@ -14,7 +14,7 @@ import * as FS from '../logic/fundingSchedule.js';
 import * as CR from '../logic/cashFlowReport.js';
 import * as CT from '../logic/currencyTable.js';
 import { dayToIso, fmtDate, isoToDay } from '../logic/ctx.js';
-import { useViewer } from './c03ui.jsx';
+import { useViewer } from './c03ui.tsx';
 import { useSchedule, useExt, Kpi, Chip, Btn, Del, Sec, Tabs, Seg, Check, Num, Txt, Sel, DateCell, Err, money, money0, ticks, kfmt, download, csvOf } from './c06kit.jsx';
 import { finishDayOf } from '../../util/finishDay.js';
 

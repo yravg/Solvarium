@@ -5,7 +5,7 @@ import React from 'react';
 import { tr } from '../../i18n/index.js';
 import { motionMode, reducedNow, systemReduced, MOTION_KEY, FLASH_MS, GHOST_MS, ROW_MS, TOAST_MS, PROGRESS_DELAY_MS, ROW_LIMIT, FLASH_COLOR, stepFor } from '../logic/motion.js';
 import { normalizeSettings } from '../../analysis/gantt/settings.js';
-import { Seg, Badge, Section, WinFrame, NumInput, C, mono, useAppRev, thStyle, tdStyle } from './c03ui.jsx';
+import { Seg, Badge, Section, WinFrame, NumInput, C, mono, useAppRev, thStyle, tdStyle } from './c03ui.tsx';
 
 const KEYS = [['expand', 'Ctrl +', 'expand'], ['collapse', 'Ctrl −', 'collapse'], ['expandNext', 'Ctrl Shift +', 'expandNext'], ['invert', 'Ctrl *', 'invert'], ['level3', 'Alt 1…9', { level: 3 }], ['level2sel', 'Shift Alt 1…9', { level: 2, selected: true }]];
 

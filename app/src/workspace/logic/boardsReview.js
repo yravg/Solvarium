@@ -1,4 +1,4 @@
-// S03 Review edits: a draft (a pending agent proposal or a scenario) against the live plan, one hunk per activity. Pure: the window (F84Review.jsx) commits the kept result.
+// S03 Review edits: a draft (a pending agent proposal or a scenario) against the live plan, one hunk per activity. Pure: the window (F84Review.tsx) commits the kept result.
 //   hunksOf(live, draft)             -> [{ id, name, kind: 'changed' | 'added' | 'removed', fields: [{ field, before, after }] }]
 //   keptProject(live, draft, undone) -> the draft with the undone hunks back as they are live
 //   impactOf(E, live, kept)          -> { ok, finish, critical, overDays: [before, after], S0, F0, S1, F1 } or { ok: false }

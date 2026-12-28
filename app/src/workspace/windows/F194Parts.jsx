@@ -2,7 +2,7 @@
 // first, the graph canvas later (roadmap S3). Each tab edits a draft and Save writes the library (api.setExt('F194'), one undo step). Logic: analysis/gen/.
 import React from 'react';
 import { tr } from '../../i18n/index.js';
-import { Sec, Btn, Chip, Check, Kpi, Radio } from './c04kit.jsx';
+import { Sec, Btn, Chip, Check, Kpi, Radio } from './c04kit.tsx';
 import { costItemList, fromCostItems, checkMethodology, setLink, removeLink, methCounts, LINK_TYPES } from '../../analysis/gen/methodology.js';
 import { matchSet, setsFromTag, locationCheck, applyFixes, setMembers, zonesOf } from '../../analysis/gen/scopeSets.js';
 import { createRelations } from '../../analysis/gen/boq.js';

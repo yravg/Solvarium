@@ -6,5 +6,5 @@ export default defineFeature({
   id: 'F151', name: 'Revisions: compare two workbook revisions', category: 'compare',
   keywords: ['excel', 'revision', 'compare', 'diff', 'workbook', 'rev', 'revisi'],
   stories: ['XLG-233'], size: { w: 760, h: 700 },
-  load: () => import('../windows/F151Window.jsx'),
+  load: () => import('../windows/F151Window.tsx'),
 });

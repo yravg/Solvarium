@@ -3,7 +3,7 @@
 // user's click, through app.order + runLevel. Routines (logic/routines.js) stop at their approval boundary; the research loop (logic/researchLoop.js)
 // returns a proposal and never applies it.
 import React from 'react';
-import { Btn, Chip, Sec, Tabs } from './c04kit.jsx';
+import { Btn, Chip, Sec, Tabs } from './c04kit.tsx';
 import { loadWiki, saveWiki, getPage } from '../logic/wiki.js';
 import * as K from '../logic/skills.js';
 import { approvalError } from '../logic/approve.js';

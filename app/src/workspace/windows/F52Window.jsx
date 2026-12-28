@@ -10,7 +10,7 @@ import { writeXlsx, download, XLSX_MIME } from '../../analysis/quality/xlsx.js';
 import IndicatorTiles from '../../views/IndicatorTiles.jsx';
 import F52Markers from './F52Markers.tsx';
 import './f52.css';
-import { Seg, Field, NumInput, Badge, Section, WinFrame, C, mono, inputStyle, useAppRev, useViewer, thStyle, tdStyle } from './c03ui.jsx';
+import { Seg, Field, NumInput, Badge, Section, WinFrame, C, mono, inputStyle, useAppRev, useViewer, thStyle, tdStyle } from './c03ui.tsx';
 
 const FIELDS = ['tf', 'ff', 'dur', 'pct', 'margin', 'costRatio', 'spi', 'cpi', 'sp', 'buffer', 'user'];
 const num = (v) => (v === '' || v == null ? null : Number.isFinite(+v) ? +v : null);

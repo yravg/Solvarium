@@ -6,5 +6,5 @@ export default defineFeature({
   id: 'F133', name: 'Exhibit C', category: 'control',
   keywords: ['exhibit c', 'compliance', 'check', 'exc4', 'evidence', 'submission calendar', 'look-ahead', 'dwts', 'manual check', 'kepatuhan'],
   stories: ['XLG-183', 'XLG-184', 'XLG-185', 'XLG-186'], size: { w: 1180, h: 760 },
-  load: () => import('../windows/F133Window.jsx'),
+  load: () => import('../windows/F133Window.tsx'),
 });

@@ -6,5 +6,5 @@ export default defineFeature({
   id: 'F149', name: 'NTP milestones: the milestone sheet computed, cell by cell', category: 'compare',
   keywords: ['excel', 'ntp', 'milestone', 'formula', 'indirect', 'merge', 'tonggak'],
   stories: ['XLG-233'], size: { w: 720, h: 700 },
-  load: () => import('../windows/F149Window.jsx'),
+  load: () => import('../windows/F149Window.tsx'),
 });

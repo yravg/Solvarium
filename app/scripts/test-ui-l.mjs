@@ -418,7 +418,7 @@ await t('L-05 section states (server-rendered): empty with its button, viewer gr
   try {
     const css = { name: 'css', setup(b) { b.onLoad({ filter: /\.css$/ }, () => ({ contents: '', loader: 'js' })); } };
     const glob = { name: 'glob', setup(b) { b.onLoad({ filter: /\.jsx?$/ }, a => { const x = readFileSync(a.path, 'utf8'); return x.includes('import.meta.glob(') ? { contents: x.replace(/import\.meta\.glob\([^)]*\)/g, '({})'), loader: 'jsx' } : null; }); } };
-    writeFileSync(join(tmp, 'entry.jsx'), `import React from 'react'; import { renderToStaticMarkup } from 'react-dom/server'; import W from ${JSON.stringify(join(here, '../src/workspace/windows/F10DgResult.jsx').replace(/\\/g, '/'))};
+    writeFileSync(join(tmp, 'entry.jsx'), `import React from 'react'; import { renderToStaticMarkup } from 'react-dom/server'; import W from ${JSON.stringify(join(here, '../src/workspace/windows/F10DgResult.tsx').replace(/\\/g, '/'))};
 export default (props) => renderToStaticMarkup(React.createElement(W, props));`);
     await build({ entryPoints: [join(tmp, 'entry.jsx')], bundle: true, format: 'esm', platform: 'node', outfile: join(tmp, 'out.mjs'), jsx: 'automatic', plugins: [css, glob], external: ['react', 'react/*', 'react-dom', 'react-dom/*'], logLevel: 'silent' });
     const render = (await import(pathToFileURL(join(tmp, 'out.mjs')).href)).default;

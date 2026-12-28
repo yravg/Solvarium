@@ -9,8 +9,8 @@ import { createRunLog } from '../logic/calcReport.js';
 import { calcCommand } from './F10Window.jsx';
 import { normalizeSettings } from '../../analysis/gantt/settings.js';
 import { currentMode } from '../logic/modes.js';
-import { useAppRev, useJ227, showInGantt, Chip, Btn, Sec, Kpi, Check, signed, money, runKey } from './c04kit.jsx';
-import LevellingSummaryCard from './LevellingSummaryCard.jsx';
+import { useAppRev, useJ227, showInGantt, Chip, Btn, Sec, Kpi, Check, signed, money, runKey } from './c04kit.tsx';
+import LevellingSummaryCard from './LevellingSummaryCard.tsx';
 
 const P6_SORT_FIELDS = ['TotalFloat', 'EarlyStart', 'LateStart', 'Priority', 'ActivityId', 'FreeFloat', 'OriginalDuration'];
 

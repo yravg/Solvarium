@@ -5,5 +5,5 @@ export default defineFeature({
   id: 'F159', name: 'Export center: every writer of the add-in, its last run and the recent files', category: 'exchange',
   keywords: ['export', 'download', 'files', 'xer', 'xlsx', 'xlsm', 'docx', 'pdf', 'pptx', 'csv', 'ekspor', 'unduh'],
   stories: ['XLG-235'], size: { w: 760, h: 640 },
-  load: () => import('../windows/F159Window.jsx'),
+  load: () => import('../windows/F159Window.tsx'),
 });

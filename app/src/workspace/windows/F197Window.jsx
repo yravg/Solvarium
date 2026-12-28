@@ -6,7 +6,7 @@ import React from 'react';
 import './genBoard.css';
 import { tr, addStrings, useLocale } from '../../i18n/index.js';
 import strings from '../../i18n/ws/gen7.json' with { type: 'json' };
-import { Sec, Btn, Chip, Check, Kpi, Tabs, Radio, useAppRev } from './c04kit.jsx';
+import { Sec, Btn, Chip, Check, Kpi, Tabs, Radio, useAppRev } from './c04kit.tsx';
 import { downloadBytes } from './c08kit.jsx';
 import { libraryOf } from '../../analysis/gen/template.js';
 import { taskDuration, taskCost, applyActivities, rowsBehind } from '../../analysis/gen/taskActs.js';

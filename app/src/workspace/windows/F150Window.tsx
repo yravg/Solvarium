@@ -5,7 +5,7 @@
 import React, { useState } from 'react';
 import type { ChangeEvent, ReactElement } from 'react';
 import { Btn as RawBtn } from './c08kit.jsx';
-import { useLinked, useFacts, gate, useView, Tabs as RawTabs, val } from './xlgbookkit.jsx';
+import { useLinked, useFacts, gate, useView, Tabs as RawTabs, val } from './xlgbookkit.tsx';
 import { stepKind } from '../logic/xlgBook.js';
 import { traceNtp, ntpDependents } from '../../io/xlsxNtp.js';
 

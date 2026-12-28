@@ -5,5 +5,5 @@ export default defineFeature({
   id: 'F157', name: 'SIMOPS board', category: 'resources',
   keywords: ['simops', 'simultaneous operations', 'permit', '500 m', 'zone', 'oim', 'vessel', 'izin'],
   stories: ['XLG-234'], size: { w: 980, h: 760 },
-  load: () => import('../windows/F157Window.jsx'),
+  load: () => import('../windows/F157Window.tsx'),
 });

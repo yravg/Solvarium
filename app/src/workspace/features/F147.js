@@ -6,5 +6,5 @@ export default defineFeature({
   id: 'F147', name: 'Link a workbook: pick the vessel Gantt, check the layout, link', category: 'compare',
   keywords: ['excel', 'xlsm', 'link', 'import', 'workbook', 'layout', 'tautkan'],
   stories: ['XLG-233'], size: { w: 620, h: 640 },
-  load: () => import('../windows/F147Window.jsx'),
+  load: () => import('../windows/F147Window.tsx'),
 });

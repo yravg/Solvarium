@@ -7,7 +7,7 @@ import { DIAGRAMS, aoaLayout, layeredLayout, neighbourhood, wbsTree, obsTree, de
 import { addObsNode, removeObsNode } from '../logic/obsNodes.js';
 import { linkTypeFor, planDelete } from '../logic/ganttEdit.js';
 import { download } from '../../analysis/quality/xlsx.js';
-import { Seg, Badge, Section, WinFrame, inputStyle, C, mono, useAppRev, useViewer, thStyle, tdStyle } from './c03ui.jsx';
+import { Seg, Badge, Section, WinFrame, inputStyle, C, mono, useAppRev, useViewer, thStyle, tdStyle } from './c03ui.tsx';
 import NotCalculated from './NotCalculated.tsx';
 
 const SVG_MIME = 'image/svg+xml';

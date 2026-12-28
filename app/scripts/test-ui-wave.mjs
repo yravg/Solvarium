@@ -155,7 +155,7 @@ console.log('WS-001 workspace address');
   ok(['', 'ab', 'a_b', '-abc', 'abc-', 'x'.repeat(33), 'www', 'API', 'Has Space'].every(s => T.subdomainProblem(s) !== null || s === ''), 'invalid: short, odd characters, edge hyphens, long, reserved');
   eq(T.subdomainProblem(''), null, 'empty clears the address');
   ok(T.workspaceHost('acme', 'schedmate.app') === 'acme.schedmate.app' && T.workspaceHost('', 'x.app') === null && T.workspaceHost('acme', '') === null, 'host of an address');
-  const tm = src('state/team.js') + src('workspace/windows/F89Window.jsx');
+  const tm = src('state/team.js') + src('workspace/windows/F89Window.tsx');
   ok(tm.includes('/subdomain') && tm.includes('f89-addr') && tm.includes('subdomainProblem'), 'the Workspace home has the address field, checks it and calls the API route');
   ok(existsSync(new URL('../../deploy/caddy/Caddyfile.tenants', import.meta.url)), 'the deploy kit carries the wildcard site (not live)');
 }
