@@ -123,3 +123,13 @@
 }
 /* the store's labels are lower case, the old .lbl style lifted them */
 .rp-row > span:first-child::first-letter, .rp-stampbox dt::first-letter, .rp-lines dt::first-letter { text-transform: uppercase; }
+
+.rp-center-col { min-width: 0; min-height: 0; padding: 6px; gap: 6px; box-sizing: border-box; }
+.rp-center-tabs { flex: none; display: inline-flex; gap: 4px; align-items: center; }
+.rp-center-tab { border: 1px solid var(--line-2); border-radius: var(--radius-s); background: var(--surface); color: var(--text-2); font-family: var(--font-sans); font-size: 11px; font-weight: 500; padding: 4px 8px; cursor: pointer; }
+.rp-center-tab.on { border-color: var(--accent); background: var(--accent-soft); color: var(--accent-ink); font-weight: 600; }
+.rp-g.cs-rpt-grid.rp-with-preview { grid-template-columns: 312px minmax(0, 1fr) 340px; }
+@container (max-width: 720px) {
+  .rp-g.rp-with-preview, .rp-g.cs-rpt-grid.rp-with-preview { grid-template-columns: minmax(0, 1fr); height: auto; }
+  .rp-g.rp-with-preview > .rp-col + .rp-col { border-inline-start: 0; border-top: 1px solid var(--line-2); }
+}
