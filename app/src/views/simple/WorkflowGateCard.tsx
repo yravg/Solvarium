@@ -1,6 +1,6 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import type { ChangeEvent } from 'react';
-import { WF_TEXT as W } from './plannerWorkflows.js';
+import { WF_TEXT as W } from './plannerWorkflows.ts';
 import { getForwardTransition, getReworkOptions } from './workflowRunner.ts';
 import type {
   GateDecisionInput,

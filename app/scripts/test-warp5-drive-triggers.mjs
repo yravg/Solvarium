@@ -161,7 +161,7 @@ const orgSave = await saveOrgSharedPlaybook(
 assert.equal(orgSave.sync, 'synced');
 assert.ok(orgStore.has(playbookRecordId('client-eot-brief')), 'stored under /api/orgs/:org/records/setting/playbook.<id>');
 
-await persistWorkspaceMacros([{ key: 'client', value: 'PTTEP' }], {
+await persistWorkspaceMacros([{ key: 'client', value: 'NorthSea Energy' }], {
   scope: 'org-scope',
   org: 42,
   local: memStorage(),

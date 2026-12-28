@@ -5,7 +5,7 @@ import { SIMPLE_CALENDAR_PRESETS } from '../../data/simpleBlueprints.js';
 import { tr } from '../../i18n/index.js';
 import { getPanels } from '../../workspace/logic/panels.js';
 import { GANTT_THEME_PRESETS, ganttThemeOf } from '../../workspace/logic/ganttPanes.js';
-import { L } from './simpleLabels.js';
+import { L } from './simpleLabels.ts';
 import { SPLIT_UI_LABELS, getActivitySegments, hasSplitSegments } from '../gantt/taskSplit.ts';
 import '../gantt/task-split.css';
 

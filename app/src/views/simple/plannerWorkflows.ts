@@ -1,3 +1,41 @@
+import type {
+  BlueprintOverrides,
+  WorkflowBlueprint,
+  WorkflowStage,
+  WorkflowTransition,
+} from './workflowTypes.ts';
+import type { ScheduleProject } from './scenarioTypes.ts';
+
+export interface StageVisibility {
+  hideAi?: boolean;
+  hideRep?: boolean;
+  hideRes?: boolean;
+}
+
+export interface WorkflowKpis {
+  total?: number;
+  critical?: number;
+  overloads?: number;
+  ddISO?: string;
+  finishISO?: string;
+  varianceDays?: number | null;
+  dcmaPass?: number;
+  dcmaTotal?: number;
+  avgPct?: number;
+  spi?: number;
+}
+
+export interface WorkflowHealthCheck {
+  id?: string;
+  status?: string;
+}
+
+export interface LiveSignalInput {
+  project?: ScheduleProject | null;
+  kpis?: WorkflowKpis | null;
+  health?: WorkflowHealthCheck[] | null;
+}
+
 export const WF_TEXT = {
   title: 'Blueprint',
   workflows: 'Workflows',
@@ -83,7 +121,7 @@ export const WF_TEXT = {
   noProject: 'Open a schedule to run this blueprint.',
 };
 
-export const WORKERS = [
+export const WORKERS: string[] = [
   '@solvarium/foreman',
   '@solvarium/coord-worker',
   '@solvarium/dcma-auditor',
@@ -96,7 +134,7 @@ export const WORKERS = [
   'Human (Project Manager)',
 ];
 
-export const WORKFLOW_BLUEPRINTS = [
+export const WORKFLOW_BLUEPRINTS: WorkflowBlueprint[] = [
   {
     id: 'weekly',
     label: 'Weekly Update (core)',
@@ -322,11 +360,11 @@ export const WORKFLOW_BLUEPRINTS = [
   },
 ];
 
-export function blueprintBase(id) {
-  return WORKFLOW_BLUEPRINTS.find(b => b.id === id) || WORKFLOW_BLUEPRINTS[0];
+export function blueprintBase(id: string): WorkflowBlueprint {
+  return WORKFLOW_BLUEPRINTS.find((b) => b.id === id) || WORKFLOW_BLUEPRINTS[0];
 }
 
-export function isStageHidden(stage, { hideAi, hideRep, hideRes }) {
+export function isStageHidden(stage: WorkflowStage | null | undefined, { hideAi, hideRep, hideRes }: StageVisibility): boolean {
   if (!stage) return false;
   if (hideRep && stage.openTarget === 'reports' && stage.type !== 'terminal') return true;
   if (hideRes && stage.openTarget === 'res') return true;
@@ -334,12 +372,16 @@ export function isStageHidden(stage, { hideAi, hideRep, hideRes }) {
   return false;
 }
 
-export function applyBlueprintOverrides(id, overrides = {}, visibility = {}) {
+export function applyBlueprintOverrides(
+  id: string,
+  overrides: BlueprintOverrides = {},
+  visibility: StageVisibility = {},
+): WorkflowBlueprint {
   const base = blueprintBase(id);
   const ov = overrides[id] || {};
   const stages = base.stages
-    .filter(s => !isStageHidden(s, visibility))
-    .map(s => {
+    .filter((s) => !isStageHidden(s, visibility))
+    .map((s) => {
       const patch = ov[s.id];
       if (!patch) return { ...s };
       const humanGate = typeof patch.humanGate === 'boolean' ? patch.humanGate : s.humanGate;
@@ -351,17 +393,17 @@ export function applyBlueprintOverrides(id, overrides = {}, visibility = {}) {
         icon: humanGate ? '✋' : (s.humanGate ? '✓' : s.icon),
       };
     });
-  const keep = new Set(stages.map(s => s.id));
-  const transitions = base.transitions.filter(t => keep.has(t.from) && keep.has(t.to));
-  return { ...base, groups: base.groups.map(g => ({ ...g })), stages, transitions };
+  const keep = new Set(stages.map((s) => s.id));
+  const transitions = base.transitions.filter((t) => keep.has(t.from) && keep.has(t.to));
+  return { ...base, groups: base.groups.map((g) => ({ ...g })), stages, transitions };
 }
 
-export function evaluateLiveSignals({ project, kpis, health }) {
+export function evaluateLiveSignals({ project, kpis, health }: LiveSignalInput): Record<string, string> {
   const acts = (project && project.activities) || [];
   const total = kpis?.total ?? acts.length;
   const crit = kpis?.critical ?? 0;
   const over = kpis?.overloads ?? 0;
-  const issues = (health || []).filter(h => h && (h.status === 'fail' || h.status === 'warn'));
+  const issues = (health || []).filter((h) => h && (h.status === 'fail' || h.status === 'warn'));
   const ddISO = kpis?.ddISO || '—';
   const finISO = kpis?.finishISO || '—';
   const varDays = kpis?.varianceDays;
@@ -383,12 +425,12 @@ export function evaluateLiveSignals({ project, kpis, health }) {
     'solve-seq': 'Protected vs flexible (96 trials)',
     'coord-gate': 'Review before F80 save',
     'baseline-var': `${varTxt} · ${finISO}`,
-    'monthly-risk': `${Number.isFinite(kpis?.spi) ? `SPI ${kpis.spi.toFixed(2)}` : finISO} · ${total} acts`,
+    'monthly-risk': `${typeof kpis?.spi === 'number' && Number.isFinite(kpis.spi) ? `SPI ${kpis.spi.toFixed(2)}` : finISO} · ${total} acts`,
     end: `Target ${finISO}`,
   };
 }
 
-export function serializeBlueprintYaml(bp) {
+export function serializeBlueprintYaml(bp: WorkflowBlueprint): string {
   const lines = [
     `version: "${bp.version}"`,
     `blueprint: ${bp.id}`,
@@ -411,7 +453,7 @@ export function serializeBlueprintYaml(bp) {
   return lines.join('\n');
 }
 
-export function edgePathD(t, stageMap) {
+export function edgePathD(t: WorkflowTransition, stageMap: Record<string, WorkflowStage | undefined>): string {
   const a = stageMap[t.from];
   const b = stageMap[t.to];
   if (!a || !b) return '';
@@ -440,7 +482,7 @@ export function edgePathD(t, stageMap) {
   return `M${sx} ${sy} L${sx} ${my} L${tx} ${my} L${tx} ${ty}`;
 }
 
-export function formatRunCount(n) {
+export function formatRunCount(n: number | null | undefined): string {
   if (!n) return WF_TEXT.runsZero;
   return n === 1 ? WF_TEXT.runOne : `${n} ${WF_TEXT.runsMany}`;
 }

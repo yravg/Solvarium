@@ -1,7 +1,7 @@
 import { orgRequest } from '../../workspace/logic/collab.js';
 import { auditOrg } from '../../projects/auditLog.js';
 import { isDemoSandbox } from '../../projects/account.js';
-import { cloneSimpleProject, applySpecialProposalPlan } from './simpleProposalOps.js';
+import { cloneSimpleProject, applySpecialProposalPlan } from './simpleProposalOps.ts';
 import type {
   ActivityDiffRow,
   BlockRollbackSnapshot,

@@ -1,52 +1,114 @@
+export interface GanttPrintRowInput {
+  id?: string | number | null;
+  name?: string | null;
+  start?: string | null;
+  finish?: string | null;
+  critical?: boolean;
+  milestone?: boolean;
+}
+
+export interface GanttPrintCardInput {
+  title?: string;
+  end?: string | null;
+  rows?: GanttPrintRowInput[] | null;
+}
+
+export interface GanttPagesInput {
+  name?: string | null;
+  version?: string | null;
+  cards?: GanttPrintCardInput[] | null;
+}
+
+interface PreparedRow {
+  id: string;
+  name: string;
+  start: number | null;
+  finish: number | null;
+  critical?: boolean;
+  milestone?: boolean;
+}
+
+interface PreparedCard {
+  title: string;
+  rows: Map<string, PreparedRow>;
+  end: number | null;
+}
+
+interface AxisTick {
+  date: string;
+  x: number;
+}
+
+interface AxisScale {
+  ticks: AxisTick[];
+  pos?: (d: number) => number;
+}
+
 const dayMs = 86400000;
 const capacity = 21;
-const escape = value => String(value ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;', '<':'&lt;', '>':'&gt;', '"':'&quot;', "'":'&#39;'})[c]);
-const iso = day => new Date(day * dayMs).toISOString().slice(0, 10);
-function dayOf(value) {
+const escapeMap: Record<string, string> = { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' };
+const escape = (value: unknown): string => String(value ?? '').replace(/[&<>"']/g, (c) => escapeMap[c]);
+const iso = (day: number): string => new Date(day * dayMs).toISOString().slice(0, 10);
+
+function dayOf(value: unknown): number | null {
   if (typeof value !== 'string' || !/^\d{4}-\d\d-\d\d$/.test(value)) return null;
   const day = Date.parse(value + 'T00:00:00Z') / dayMs;
   return Number.isFinite(day) && iso(day) === value ? day : null;
 }
-function prepare(card, index) {
-  const rows = new Map(), counts = new Map();
-  let end = null;
+
+function prepare(card: GanttPrintCardInput | null | undefined, index: number): PreparedCard {
+  const rows = new Map<string, PreparedRow>();
+  const counts = new Map<string, number>();
+  let end: number | null = null;
   for (const row of Array.isArray(card?.rows) ? card.rows : []) {
     if (!row) continue;
-    const id = String(row.id ?? ''), name = String(row.name ?? '');
+    const id = String(row.id ?? '');
+    const name = String(row.name ?? '');
     const key = id ? 'id:' + id : 'name:' + name;
     const count = counts.get(key) || 0;
     counts.set(key, count + 1);
-    const start = dayOf(row.start), finish = dayOf(row.finish);
+    const start = dayOf(row.start);
+    const finish = dayOf(row.finish);
     if (finish != null && (end == null || finish > end)) end = finish;
-    rows.set(`${count}:${key}`, {id, name, start, finish, critical: row.critical, milestone: row.milestone});
+    rows.set(`${count}:${key}`, { id, name, start, finish, critical: row.critical, milestone: row.milestone });
   }
-  return {title: escape(card?.title || (index ? `Alternative ${index}` : 'Current')), rows, end: dayOf(card?.end) ?? end};
+  return { title: escape(card?.title || (index ? `Alternative ${index}` : 'Current')), rows, end: dayOf(card?.end) ?? end };
 }
-function scale(cards) {
-  let first = Infinity, last = -Infinity;
-  for (const card of cards) for (const row of card.rows.values()) {
-    for (const d of [row.start, row.finish]) if (d != null) {
-      first = Math.min(first, d);
-      last = Math.max(last, d);
+
+function scale(cards: PreparedCard[]): AxisScale {
+  let first = Infinity;
+  let last = -Infinity;
+  for (const card of cards) {
+    for (const row of card.rows.values()) {
+      for (const d of [row.start, row.finish]) {
+        if (d != null) {
+          first = Math.min(first, d);
+          last = Math.max(last, d);
+        }
+      }
     }
   }
-  const ticks = [];
-  if (!Number.isFinite(first)) return {ticks};
-  const span = last - first + 1, steps = Math.min(8, span - 1);
-  const pos = d => (d - first) * 100 / span;
+  const ticks: AxisTick[] = [];
+  if (!Number.isFinite(first)) return { ticks };
+  const span = last - first + 1;
+  const steps = Math.min(8, span - 1);
+  const pos = (d: number): number => ((d - first) * 100) / span;
   for (let i = 0; i <= steps; i++) {
-    const d = first + Math.round(i * (span - 1) / (steps || 1));
-    ticks.push({date: iso(d), x: pos(d + 0.5)});
+    const d = first + Math.round((i * (span - 1)) / (steps || 1));
+    ticks.push({ date: iso(d), x: pos(d + 0.5) });
   }
-  return {ticks, pos};
+  return { ticks, pos };
 }
-const date = d => d == null ? '-' : iso(d);
-const delta = (a, b) => a == null || b == null ? '-' : `${b > a ? '+' : ''}${b - a} d`;
-function track(row, axis, alt) {
+
+const date = (d: number | null | undefined): string => (d == null ? '-' : iso(d));
+const delta = (a: number | null | undefined, b: number | null | undefined): string =>
+  a == null || b == null ? '-' : `${b > a ? '+' : ''}${b - a} d`;
+
+function track(row: PreparedRow | undefined, axis: AxisScale, alt: boolean): string {
   const cls = alt ? 'sgp-alt' : 'sgp-base';
   let mark = '';
-  if (row?.start != null && row.finish != null && row.start <= row.finish) {
-    const {start, finish} = row;
+  if (row?.start != null && row.finish != null && row.start <= row.finish && axis.pos) {
+    const { start, finish } = row;
     const x = axis.pos(start);
     mark = row.milestone
       ? `<i class="sgp-diamond" style="left:clamp(1.5mm,${axis.pos(finish + 0.5)}%,calc(100% - 1.5mm))"></i>`
@@ -54,14 +116,17 @@ function track(row, axis, alt) {
   }
   return `<div class="${cls}">${mark}</div>`;
 }
-function activity(a, b, axis, paired) {
+
+function activity(a: PreparedRow | undefined, b: PreparedRow | undefined, axis: AxisScale, paired: boolean): string {
   const row = b || a;
-  const dates = (r, alt) => `<div class="${alt ? 'sgp-alt' : 'sgp-base'}"><b>${r?.critical ? 'C' : ''}</b><span>${r ? date(r.start) : 'Absent'}</span><span>${date(r?.finish)}</span></div>`;
+  const dates = (r: PreparedRow | undefined, alt: boolean): string =>
+    `<div class="${alt ? 'sgp-alt' : 'sgp-base'}"><b>${r?.critical ? 'C' : ''}</b><span>${r ? date(r.start) : 'Absent'}</span><span>${date(r?.finish)}</span></div>`;
   const change = !a ? 'Added' : !paired ? '-' : !b ? 'Removed' : delta(a.finish, b.finish);
-  return `<div class="sgp-row" data-shift="${change.startsWith('+')?'late':change.startsWith('-')&&change.length>1?'early':'same'}"><div>${escape(row.id || '-')}</div><div>${escape(row.name || '-')}</div>
+  return `<div class="sgp-row" data-shift="${change.startsWith('+') ? 'late' : change.startsWith('-') && change.length > 1 ? 'early' : 'same'}"><div>${escape(row?.id || '-')}</div><div>${escape(row?.name || '-')}</div>
     <div class="sgp-dates">${dates(a, false)}${paired ? dates(b, true) : ''}</div><div>${change}</div>
     <div class="sgp-chart">${track(a, axis, false)}${paired ? track(b, axis, true) : ''}</div></div>`;
 }
+
 const css = `<style>
 body{margin:0}*,*::before,*::after{box-sizing:border-box}
 .sgp{width:396mm;height:259mm;font:9pt/1.2 Arial,sans-serif;color:#142e46;text-align:left;font-variant-numeric:tabular-nums;break-inside:avoid}
@@ -93,11 +158,20 @@ body{margin:0}*,*::before,*::after{box-sizing:border-box}
 .sgp .sgp-row[data-shift=early]>div:nth-child(4){color:#00665a;background:#dbf4ec;font-weight:bold;padding-block:1mm}
 .sgp .sgp-dates b{color:#963811}.sgp .sgp-bar{background:#c7d7e3}.sgp .sgp-alt .sgp-bar{background:#00786e}
 </style>`;
-function sheet(meta, base, alt, keys, axis, offset) {
-  const total = keys.length, slice = keys.slice(offset, offset + capacity);
-  const ticks = axis.ticks.map(({date, x}) => `<span style="left:clamp(10mm,${x}%,calc(100% - 10mm))">${date}</span>`).join('');
-  const lines = axis.ticks.map(({x}) => `<i style="left:${x}%"></i>`).join('');
-  const rows = slice.map(key => activity(base.rows.get(key), alt?.rows.get(key), axis, !!alt)).join('');
+
+function sheet(
+  meta: string,
+  base: PreparedCard,
+  alt: PreparedCard | null,
+  keys: string[],
+  axis: AxisScale,
+  offset: number,
+): string {
+  const total = keys.length;
+  const slice = keys.slice(offset, offset + capacity);
+  const ticks = axis.ticks.map(({ date: d, x }) => `<span style="left:clamp(10mm,${x}%,calc(100% - 10mm))">${d}</span>`).join('');
+  const lines = axis.ticks.map(({ x }) => `<i style="left:${x}%"></i>`).join('');
+  const rows = slice.map((key) => activity(base.rows.get(key), alt?.rows.get(key), axis, !!alt)).join('');
   return `<section class="sgp">${css}
     <div class="sgp-top"><strong>${meta}</strong><span>GANTT &nbsp; / &nbsp; ${total ? `${offset + 1}–${offset + slice.length} of ${total} activities` : 'No activities'}</span></div>
     <div class="sgp-key"><strong>Current: ${base.title} · ${date(base.end)}</strong>${alt ? `<strong class="sgp-alt">Alternative: ${alt.title} · ${date(alt.end)}</strong><span>Finish change: <b>${delta(base.end, alt.end)}</b></span>` : ''}</div>
@@ -105,14 +179,19 @@ function sheet(meta, base, alt, keys, axis, offset) {
     <div class="sgp-row sgp-head"><div>Activity ID</div><div>Activity name</div><div class="sgp-dates"><div><b>C</b><span>Start</span><span>Finish</span></div></div><div>Change</div><div class="sgp-chart">${ticks || 'No dated activities'}</div></div>
     <div class="sgp-plot"><div class="sgp-grid">${lines}</div>${rows}</div></section>`;
 }
-export function ganttPages({name, version, cards} = {}) {
+
+export function ganttPages({ name, version, cards }: GanttPagesInput = {}): string[] {
   const prepared = Array.isArray(cards) ? cards.map(prepare) : [];
   if (!prepared.length) return [];
-  const [base, ...alternatives] = prepared, axis = scale(prepared), pages = [];
-  const meta = [name, version].filter(v => v != null && v !== '').map(escape).join(' · ');
+  const [base, ...alternatives] = prepared;
+  const axis = scale(prepared);
+  const pages: string[] = [];
+  const meta = [name, version].filter((v) => v != null && v !== '').map(escape).join(' · ');
   for (const alt of alternatives.length ? alternatives : [null]) {
     const keys = [...new Set([...base.rows.keys(), ...(alt ? alt.rows.keys() : [])])];
-    for (let i = 0; i < Math.max(1, keys.length); i += capacity) pages.push(sheet(meta, base, alt, keys, axis, i));
+    for (let i = 0; i < Math.max(1, keys.length); i += capacity) {
+      pages.push(sheet(meta, base, alt, keys, axis, i));
+    }
   }
   return pages;
 }

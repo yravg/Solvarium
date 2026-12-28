@@ -26,7 +26,11 @@ declare namespace React {
     ctrlKey?: boolean;
     metaKey?: boolean;
   }
-  export interface MouseEvent<T = HTMLElement> extends SyntheticEvent<T> {}
+  export interface MouseEvent<T = HTMLElement> extends SyntheticEvent<T> {
+    button?: number;
+    clientX?: number;
+    clientY?: number;
+  }
   export interface MutableRefObject<T> {
     current: T;
   }
@@ -47,8 +51,17 @@ declare module 'react' {
   export function useMemo<T>(factory: () => T, deps: ReadonlyArray<unknown>): T;
   export function useCallback<T extends (...args: any[]) => any>(callback: T, deps: ReadonlyArray<unknown>): T;
   export function useRef<T>(initialValue: T): MutableRefObject<T>;
+  export function useImperativeHandle<T>(ref: Ref<T> | undefined, createHandle: () => T, deps?: ReadonlyArray<unknown>): void;
+  export function Suspense(props: { fallback?: ReactNode; children?: ReactNode }): ReactElement | null;
+  export function lazy<T extends (props: any) => ReactElement | null>(
+    factory: () => Promise<{ default: T }>,
+  ): T;
   const ReactDefault: {
     Fragment: typeof Fragment;
+    Suspense: typeof Suspense;
+    lazy: typeof lazy;
+    useEffect: typeof useEffect;
+    useMemo: typeof useMemo;
     createElement: (...args: unknown[]) => ReactElement;
   };
   export default ReactDefault;
@@ -63,6 +76,9 @@ declare module 'react/jsx-runtime' {
 
 declare namespace JSX {
   type Element = React.ReactElement;
+  interface IntrinsicAttributes {
+    key?: string | number | null;
+  }
   interface IntrinsicElements {
     [elemName: string]: {
       onChange?: (e: any) => void;

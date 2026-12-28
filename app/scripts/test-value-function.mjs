@@ -36,7 +36,7 @@ import {
   forkProposalToF80Scenario,
   applySpecialProposalPlan,
   cloneSimpleProject,
-} from '../src/views/simple/simpleProposalOps.js';
+} from '../src/views/simple/simpleProposalOps.ts';
 
 let checks = 0;
 const check = (cond, msg) => {

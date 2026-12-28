@@ -7,7 +7,7 @@ import {
   buildBlueprint,
   createPlanFromWizard,
 } from '../../data/simpleBlueprints.js';
-import { L } from './simpleLabels.js';
+import { L } from './simpleLabels.ts';
 import OfficialUpdatesShowcase from '../OfficialUpdatesShowcase.jsx';
 
 export default function SimpleHomeTab({

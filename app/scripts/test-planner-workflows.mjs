@@ -7,7 +7,7 @@ import {
   serializeBlueprintYaml,
   edgePathD,
   formatRunCount,
-} from '../src/views/simple/plannerWorkflows.js';
+} from '../src/views/simple/plannerWorkflows.ts';
 import {
   runBlueprint,
   resumeBlueprintFromGate,

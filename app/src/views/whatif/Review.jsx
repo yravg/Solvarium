@@ -1,11 +1,11 @@
 import { readDiveCycle } from '../../workspace/logic/diveCycle.js';
-import LiftCycle from './LiftCycle.jsx';
+import LiftCycle from './LiftCycle.tsx';
 import { readLiftCycle } from '../../workspace/logic/liftCycle.js';
 import React,{ useState } from 'react';
 import { Select } from '../../design/ui/index.jsx';
 import { addDays, daysBetween } from '../../io/xlsxGantt.js';
 import { describeEdit } from '../../workspace/logic/whatIfFile.js';
-import { labels, pretty, signed } from './labels.js';
+import { labels, pretty, signed } from './labels.ts';
 
 function ResourceFilter({run,value,onChange}) {
   const L=labels();
