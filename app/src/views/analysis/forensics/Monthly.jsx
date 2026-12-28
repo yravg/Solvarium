@@ -5,7 +5,7 @@ import { UnitSeg, showInGantt, fxCaption } from './Compare.jsx';
 import { runPeriod, drillRows, fillMonthlyTemplate, MONTHLY_TEMPLATE, storeRun, DASHBOARD_CHARTS, MIP_MONTHLY } from '../../../analysis/forensics/monthly.js';
 import { writeXlsx, download } from '../../../analysis/forensics/xlsx.js';
 import { dmy, dm, sta, fin, sgn } from '../../../analysis/forensics/rev.js';
-import { MONTHLY } from '../../../analysis/forensics/demo.js';
+import { MONTHLY } from '../../../analysis/forensics/demo.ts';
 import { tr } from '../../../i18n/index.js';
 import NeedVersions from './NeedVersions.jsx';
 

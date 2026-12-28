@@ -2,7 +2,7 @@ import {checkReply} from '../agent/checkReply.js';
 // Agent chat: examples, send, analysis questions, proposals from analysis screens, accept/reject decisions and the Agent tab's values. Mixed into App (T-08-01).
 import { detectAnalysisIntent } from '../agent/analysisIntents.js';
 import * as Agent from '../agent/agent.js';
-import { DEMO_TAG } from '../analysis/reports/demoInputs.js';
+import { DEMO_TAG } from '../analysis/reports/demoInputs.ts';
 import { LIVE_TRAIN_VERSION } from '../agent/trainMeta.js';
 import { activeProvider, buildGrounding, chatHistory, normalizeArgs, providerFor, providerReady, generativeFromModel } from '../agent/models.js';
 import { jevEdit } from '../agent/jevEdit.js';
@@ -23,7 +23,7 @@ import { TIER_LABEL, toolGate } from '../agent/tiers.js';
 import { tr } from '../i18n/index.js';
 import { growCalendars } from './shared.ts';
 import { commitEdit } from './commit.ts';
-import { collectFindings } from '../analysis/reports/collect.js';
+import { collectFindings } from '../analysis/reports/collect.ts';
 import { readRegister } from '../analysis/forensics/eot.js';
 import { WANTS_GENERATIVE } from '../workspace/logic/generativeGate.js';
 import { finishDayOf } from '../util/finishDay.js';

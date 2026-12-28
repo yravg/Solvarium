@@ -51,7 +51,7 @@
 import { parseSpiderJSON, spiderLoad, spiderVarMin, spiderVariableLoad } from '../../io/spider.js';
 import { networkFromSpider } from './network.js';
 import { solveTimeCpm, fitContinuous } from './timeCpm.js';
-import { resourceRates, orderPoolMembers, directSkillAssigns } from './spiderPools.js';
+import { resourceRates, orderPoolMembers, directSkillAssigns } from './spiderPools.ts';
 
 const num = (v, d = 0) => { const n = parseFloat(v); return Number.isFinite(n) ? n : d; };
 

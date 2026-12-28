@@ -5,7 +5,7 @@
 import { expandTemplate } from './uncertainty.js';
 import { DEFAULT_ITERATIONS } from './mcPool.js';
 import { fnv1a } from './fingerprint.js';
-import { DEMO_REGISTER, DEMO_ACT_MAP } from './demo.js';
+import { DEMO_REGISTER, DEMO_ACT_MAP } from './demo.ts';
 import { contractTracked } from './exposure.ts';
 import { weatherStore } from './weather.ts';
 import { registerStore } from './register.js';

@@ -11,7 +11,7 @@ import { exploreRun, exploreApply } from './devFolder.js';
 import { solutionStream, compareSolutions, solutionDetail, solutionProject, otFactor } from '../agent/workflow/explore.js';
 import { openFeature } from '../workspace/open.js';
 import './g46Strings.ts';
-import { diffReport } from '../analysis/forensics/diffReport.js';
+import { diffReport } from '../analysis/forensics/diffReport.ts';
 import { DiffReportPanel } from '../views/analysis/forensics/DiffReportPanel.jsx';
 import { editorFor, editorFromLevers, editorReduce, leversOf, rowsOf, lockedNames, scenarioTitle } from '../agent/workflow/scenarioEditor.js';
 

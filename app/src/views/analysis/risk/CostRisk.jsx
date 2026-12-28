@@ -6,7 +6,7 @@ import { ldBasisOf } from '../../../analysis/risk/exposure.ts';
 import { refusedText } from './Exposure.jsx';
 import { detCost, costSummary, costHistogram, jcl, scatterSample, lateBuckets } from '../../../analysis/risk/jcl.ts';
 import { percentiles, probBy } from '../../../analysis/risk/sensitivity.js';
-import { DEMO_COST, DEMO_SCATTER } from '../../../analysis/risk/demo.js';
+import { DEMO_COST, DEMO_SCATTER } from '../../../analysis/risk/demo.ts';
 import { tr } from '../../../i18n/index.js';
 import { KpiBand, KpiTile } from '../../../design/ui';
 

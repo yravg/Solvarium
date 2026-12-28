@@ -122,7 +122,7 @@ console.log('T-30-10 change list Markdown / CSV');
 
 console.log('T-33-04 update-pair validation');
 {
-  const HS = await import('../src/analysis/forensics/halfStep.js');
+  const HS = await import('../src/analysis/forensics/halfStep.ts');
   const at = (label, dd, fn) => rv(label, edit(b0, (q, A) => { q.dataDate = dd; if (fn) fn(q, A); }));
   const u1 = at('Update 1', 10), u2 = at('Update 2', 25);
   ok(HS.validatePair(u1, u2).ok && !HS.validatePair(u1, u2).errors.length, 'same project, later Current data date, shared IDs → valid');
@@ -138,7 +138,7 @@ console.log('T-33-04 update-pair validation');
 
 console.log('T-33-06 plan changes, Half-step vs Current');
 {
-  const HS = await import('../src/analysis/forensics/halfStep.js');
+  const HS = await import('../src/analysis/forensics/halfStep.ts');
   const A = rv('Update 1', edit(b0, (q) => { q.dataDate = 10; }));
   const prog = (q, A) => { q.dataDate = 25; Object.assign(A(q.activities[0].id), { status: 'Complete', actStart: 0, actFinish: q.activities[0].dur }); };
   const onlyProgress = rv('Update 2', edit(b0, prog));
@@ -161,7 +161,7 @@ console.log('T-33-06 plan changes, Half-step vs Current');
 
 console.log('T-33-09 half-step Markdown report');
 {
-  const HS = await import('../src/analysis/forensics/halfStep.js');
+  const HS = await import('../src/analysis/forensics/halfStep.ts');
   const A = rv('Update 1', edit(b0, (q) => { q.dataDate = 10; }));
   const B = rv('Update 2', edit(b0, (q, X) => { q.dataDate = 25; X('A1200').dur += 3; }));
   const h = HS.halfStep(A, B), pc = HS.planChanges(A, B, h.S), md = HS.halfStepMd(h, pc), f = h.finish;
@@ -174,7 +174,7 @@ console.log('T-33-09 half-step Markdown report');
 
 console.log('T-33-03 half-step records, 200 cap');
 {
-  const HS = await import('../src/analysis/forensics/halfStep.js');
+  const HS = await import('../src/analysis/forensics/halfStep.ts');
   const { createStore } = await import('../src/projects/store.js');
   const St = createStore({ E, fetchText: async () => '' });
   const pr = await St.createProject({ project: riv(), cutoff_date: '2024-07-15' }), c1 = pr.cutoffs[0].id;
@@ -194,8 +194,8 @@ console.log('T-33-03 half-step records, 200 cap');
 
 console.log('T-33-02 past analyses reopen and export');
 {
-  const HS = await import('../src/analysis/forensics/halfStep.js');
-  const { HALFSTEP_PAST } = await import('../src/analysis/forensics/demo.js');
+  const HS = await import('../src/analysis/forensics/halfStep.ts');
+  const { HALFSTEP_PAST } = await import('../src/analysis/forensics/demo.ts');
   const { createStore } = await import('../src/projects/store.js');
   const St = createStore({ E, fetchText: async () => '' });
   const pr = await St.createProject({ project: riv(), cutoff_date: '2024-07-15' }), c1 = pr.cutoffs[0].id;

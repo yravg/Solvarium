@@ -3,9 +3,9 @@
 // A (16 h) -> B (8 h) on CAL (08:00-17:00 Mon-Fri, 2024-01-01 is a Monday), A costs 10 / h = 160.
 // Usage: node scripts/test-benchmark-table.mjs
 import * as SP from '../src/io/spider.js';
-import { benchmarkTable, BENCH_TOL } from '../src/analysis/parity/benchmarkTable.js';
+import { benchmarkTable, BENCH_TOL } from '../src/analysis/parity/benchmarkTable.ts';
 import { runSpiderLevel } from '../src/analysis/parity/spiderLevel.js';
-import { buildP6Exact } from '../src/analysis/p6dates/p6dates.js';
+import { buildP6Exact } from '../src/analysis/p6dates/p6dates.ts';
 import { act, link, build, sd } from './spider-synth.mjs';
 
 let fails = 0;

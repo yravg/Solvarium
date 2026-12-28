@@ -308,7 +308,7 @@ console.log('review F58: the levelled plan and Spider\'s scenario files');
   const { join } = await import('node:path');
   const { officialDemoDir } = await import('./fixtures.mjs');
   const { readSchedule } = await import('../src/io/readSchedule.js');
-  const { siblingNames, loadSiblingInputs } = await import('../src/analysis/risk/scenarioSiblings.js');
+  const { siblingNames, loadSiblingInputs } = await import('../src/analysis/risk/scenarioSiblings.ts');
   const { levelledShown } = await import('../src/analysis/risk/runState.js');
   const dir = officialDemoDir('spider/sprj');
   ok(JSON.stringify(siblingNames('1km_road.005.sprj')) === JSON.stringify({ opt: '1km_road_opt.005.sprj', exp: '1km_road_exp.005.sprj', pes: '1km_road_pes.005.sprj' }) && siblingNames('1km_road_opt.005.sprj') === null && siblingNames('x.xer') === null, 'siblingNames: the plan names its three scenario files; a scenario file or another format has none');

@@ -46,7 +46,7 @@ function registerOf(ctx, f) { try { return ctx ? withCalendar(loadRegister(proje
 async function revisionsOf(ctx, deps) {
   if (deps.revs) return deps.revs;
   if (!ctx) return [];
-  try { return ((await (await import('../analysis/forensics/revisions.js')).loadRevisions(ctx)) || []).filter(r => !r.tia); } catch (e) { bestEffort('chat claims: saved versions')(e); return []; }
+  try { return ((await (await import('../analysis/forensics/revisions.ts')).loadRevisions(ctx)) || []).filter(r => !r.tia); } catch (e) { bestEffort('chat claims: saved versions')(e); return []; }
 }
 const ct01Of = (p) => (p && p.ext && p.ext[EXT]) || null;
 const calFor = (reg, f) => (reg ? calOf(reg) : contractCalendar(f.p, f.startDate));

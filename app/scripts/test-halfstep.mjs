@@ -3,7 +3,7 @@
 import * as E from '../src/engine/engine.js';
 import { ok, done, riverside, rev, edit, mem } from './forensics-fixture.mjs';
 import { createStore, serializeProject } from '../src/projects/store.js';
-import * as HS from '../src/analysis/forensics/halfStep.js';
+import * as HS from '../src/analysis/forensics/halfStep.ts';
 
 const b0 = riverside();
 const first = b0.activities[0];

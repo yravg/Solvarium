@@ -78,8 +78,8 @@ ok(pub.parity.state === 'failed' && pub.parity.mismatches === 4, 'parity result 
 
 console.log('demo inputs (T-22-10, T-22-03)');
 {
-  const { generateDemoInputs, DEMO_TAG } = await import('../src/analysis/reports/demoInputs.js');
-  const { toRecords, kindOf, INPUT_KINDS } = await import('../src/analysis/reports/demoStore.js');
+  const { generateDemoInputs, DEMO_TAG } = await import('../src/analysis/reports/demoInputs.ts');
+  const { toRecords, kindOf, INPUT_KINDS } = await import('../src/analysis/reports/demoStore.ts');
   const base = { tab: 'forensics', subState: {}, go: () => {}, v: {}, an: {}, toast: () => {} };
   const demo = makeAnalysisContext({ ...base, project: null, datasetKey: 'construction', setAn: () => {} });
   ok(demo.demoInputs.state === 'ok' && demo.demoInputs.inputs.revisions.length === 7 && demo.demoInputs.inputs.revisions[6].rev === 'rev 07', 'demo: seven revisions rev 01..rev 07 from the seeded generator');

@@ -10,7 +10,7 @@ import { rulePackage, ALL_POINT_RULES } from './lib-plg-rules.mjs';
 import { rulesOf, compareRules, usePriorityRule, priorityOrder, runPoint, planHash } from '../src/plugins/engineRules.js';
 import { setEngineRules, engineRules, pointResults, ruleMenuItems, fieldCalcCols, usedRules, missingRules, watchEngineRules } from '../src/plugins/engineList.js';
 import { openRegistry, memoryBackend } from '../src/plugins/localRegistry.js';
-import { ruleStampItems, ruleRef } from '../src/analysis/parity/stamp.js';
+import { ruleStampItems, ruleRef } from '../src/analysis/parity/stamp.ts';
 import { spiderActions } from '../src/state/spider.js';
 import { ioActions } from '../src/state/io.js';
 import { levelWithOptions } from '../src/workspace/logic/engineOptions.js';

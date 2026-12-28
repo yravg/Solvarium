@@ -14,7 +14,7 @@ import { parseXER, writeXER } from './xer.js';
 import { milestoneKind } from '../engine/engine.js';
 import { spiderAnalysis } from '../analysis/parity/api.js';
 import { runSpiderLevel } from '../analysis/parity/spiderLevel.js';
-import { p6Stamp } from '../analysis/p6dates/p6dates.js';
+import { p6Stamp } from '../analysis/p6dates/p6dates.ts';
 
 const H = 3600000, DAY = 86400000, MIN = 60000;
 const num = (v) => { const n = parseFloat(v); return Number.isFinite(n) ? n : 0; };

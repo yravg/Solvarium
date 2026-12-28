@@ -20,81 +20,146 @@
 //             every date on working time or a shift boundary, so the calendar in the file is not the one the dates were scheduled on.
 //   derived   an activity whose stored early start (late date) equals only arefs (arls) of links from (to) certified activities: the value was
 //             computed from a certified one, so it inherits that certificate.
+
+export type CertClass = 'early' | 'late' | 'link' | 'chain' | 'calendar' | 'derived';
+export type CertField = 'ES' | 'EF' | 'LS' | 'LF' | 'TF' | 'FF';
+
+export interface CertCalendar {
+  idx: (ms: number) => number;
+  snapBack: (ms: number) => number;
+}
+
+export interface CertLink {
+  from: number;
+  to: number;
+  type: 'FS' | 'SS' | 'FF' | 'SF' | string;
+  lag: number;
+  aref?: number | null;
+  arls?: number | null;
+}
+
+export interface CertTaskP6 {
+  ES?: number | null;
+  EF?: number | null;
+  LS?: number | null;
+  LF?: number | null;
+  TF?: number | null;
+  FF?: number | null;
+}
+
+export interface CertTask {
+  type?: string;
+  status?: string;
+  cal: string;
+  dur: number;
+  p6?: CertTaskP6 | null;
+  expEnd?: number | null;
+  extES?: number | null;
+  extRef?: Array<{ aref?: number | null }>;
+  extRls?: Array<{ arls?: number | null; type?: string }>;
+  cstr: Array<{ type: string }>;
+}
+
+export interface CertNetwork {
+  tasks: CertTask[];
+  links: CertLink[];
+  cals: Record<string, CertCalendar>;
+  dataDate: number;
+  options?: {
+    progress?: string;
+    planStart?: number | null;
+    projectEnd?: number | null;
+    lagCal?: string;
+  };
+  info?: { scdEnd?: number | null } | null;
+}
+
+export interface P6CertificatesResult {
+  cert: Map<number, Map<CertField, CertClass>>;
+  counts: Partial<Record<CertClass, number>>;
+}
+
 const NOT_START = new Set(['CS_MSOB', 'CS_MEOB']); // late-side only: no effect on the early dates
 const NOT_LATE = new Set(['CS_MSOA', 'CS_MEOA', 'CS_ALAP']); // early-side only: no effect on the late dates
-const FIELDS = { early: ['ES', 'EF', 'TF', 'FF'], late: ['LS', 'LF', 'TF'], calendar: ['ES', 'EF', 'LS', 'LF', 'TF', 'FF'] };
+const FIELDS: Record<'early' | 'late' | 'calendar', readonly CertField[]> = {
+  early: ['ES', 'EF', 'TF', 'FF'],
+  late: ['LS', 'LF', 'TF'],
+  calendar: ['ES', 'EF', 'LS', 'LF', 'TF', 'FF'],
+};
 
-export function p6Certificates(net) {
+export function p6Certificates(net: CertNetwork): P6CertificatesResult {
   const tasks = net.tasks, n = tasks.length, dd = net.dataDate, o = net.options || {};
-  const cert = new Map(), counts = {};
-  const mark = (i, cls, fields) => {
-    const m = cert.get(i) || new Map(); let added = false;
+  const cert = new Map<number, Map<CertField, CertClass>>(), counts: Partial<Record<CertClass, number>> = {};
+  const mark = (i: number, cls: CertClass, fields: readonly CertField[]): boolean => {
+    const m = cert.get(i) || new Map<CertField, CertClass>(); let added = false;
     for (const f of fields) if (!m.has(f)) { m.set(f, cls); added = true; }
     if (added) { cert.set(i, m); counts[cls] = (counts[cls] || 0) + 1; }
     return added;
   };
-  const pred = Array.from({ length: n }, () => []), succ = Array.from({ length: n }, () => []);
-  const summary = (t) => t.type === 'loe' || t.type === 'wbs';
+  const pred: CertLink[][] = Array.from({ length: n }, () => []);
+  const succ: CertLink[][] = Array.from({ length: n }, () => []);
+  const summary = (t: CertTask): boolean => t.type === 'loe' || t.type === 'wbs';
   for (const l of net.links) if (!summary(tasks[l.from]) && !summary(tasks[l.to])) { pred[l.to].push(l); succ[l.from].push(l); } // a level of effort / WBS summary never limits its neighbours
-  const live = (t) => !summary(t) && t.status !== 'Complete' && t.p6;
+  const live = (t: CertTask): boolean => !summary(t) && t.status !== 'Complete' && !!t.p6;
   // under retained logic P6 also stores late dates on a completed activity its unfinished predecessors push (zero remaining work)
-  const lateCarrier = (t) => live(t) || (!summary(t) && t.status === 'Complete' && t.p6 && t.p6.LS != null && o.progress === 'Retained logic');
-  const cal = (i) => net.cals[tasks[i].cal];
+  const lateCarrier = (t: CertTask): boolean => live(t) || (!summary(t) && t.status === 'Complete' && !!t.p6 && t.p6.LS != null && o.progress === 'Retained logic');
+  const cal = (i: number): CertCalendar => net.cals[tasks[i].cal];
   // the late value a link limits, on the predecessor's calendar: [stored idx, limit idx]
-  const lateVs = (i, l) => {
-    const t = tasks[i], c = cal(i), p = t.p6;
+  const lateVs = (i: number, l: { type?: string; arls?: number | null }): [number, number] | null => {
+    const t = tasks[i], c = cal(i), p = t.p6!;
+    if (l.arls == null) return null;
     if (l.type === 'FS' || l.type === 'FF') return p.LF == null ? null : [c.idx(p.LF), c.idx(l.arls)];
     const d = t.status === 'Complete' ? 0 : t.dur;
     return t.status === 'Active' ? (p.LF == null ? null : [c.idx(p.LF), c.idx(l.arls) + 2 * d]) : (p.LS == null ? null : [c.idx(p.LS), c.idx(l.arls) + d]);
   };
-  const outs = (i) => [...succ[i].filter(l => l.arls != null), ...(tasks[i].extRls || []).filter(x => x.arls != null)];
+  const outs = (i: number): Array<{ type?: string; arls?: number | null }> => [...succ[i].filter(l => l.arls != null), ...(tasks[i].extRls || []).filter(x => x.arls != null)];
 
-  const staleCal = new Set();
-  for (const t of tasks) if (live(t) && ['ES', 'EF', 'LS', 'LF'].some(f => t.p6[f] != null && net.cals[t.cal].snapBack(t.p6[f]) !== t.p6[f])) staleCal.add(t.cal);
+  const staleCal = new Set<string>();
+  for (const t of tasks) if (live(t) && (['ES', 'EF', 'LS', 'LF'] as const).some(f => t.p6![f] != null && net.cals[t.cal].snapBack(t.p6![f]!) !== t.p6![f])) staleCal.add(t.cal);
   for (let i = 0; i < n; i++) {
     const t = tasks[i];
     if (!lateCarrier(t)) continue;
-    const c = cal(i), p = t.p6;
+    const c = cal(i), p = t.p6!;
     if (!live(t)) { // a pushed completed activity: only its late dates
-      if (succ[i].some(l => { if (l.arls == null) return false; const v = lateVs(i, l); return v && v[0] > v[1]; })) mark(i, 'link', FIELDS.late);
+      if (succ[i].some(l => { if (l.arls == null) return false; const v = lateVs(i, l); return !!v && v[0] > v[1]; })) mark(i, 'link', FIELDS.late);
       continue;
     }
     if (staleCal.has(t.cal)) { mark(i, 'calendar', FIELDS.calendar); continue; }
     // early: no predecessor in the file and later than every input (data date, project start, the external links' dates)
-    const ins = [dd, o.planStart, t.extES, ...(t.extRef || []).map(x => x.aref)].filter(v => v != null);
+    const ins = [dd, o.planStart, t.extES, ...(t.extRef || []).map(x => x.aref)].filter((v): v is number => v != null);
     if (t.status === 'NotStart' && !pred[i].length && p.ES != null && t.expEnd == null && t.cstr.every(k => NOT_START.has(k.type))
       && c.idx(p.ES) > Math.max(...ins.map(v => c.idx(v)))) mark(i, 'early', FIELDS.early);
     // link: later than one of its own links' limits
     if (o.progress === 'Retained logic' && !t.cstr.some(k => /MAND/.test(k.type))
-      && succ[i].some(l => { if (l.arls == null) return false; const v = lateVs(i, l); return v && v[0] > v[1]; })) { mark(i, 'link', FIELDS.late); continue; }
+      && succ[i].some(l => { if (l.arls == null) return false; const v = lateVs(i, l); return !!v && v[0] > v[1]; })) { mark(i, 'link', FIELDS.late); continue; }
     if (t.expEnd != null) continue;
     const ls = outs(i);
     // late: earlier than every limit (each link's arls and the project's stored finish)
     if (t.cstr.every(k => NOT_LATE.has(k.type)) && net.info && net.info.scdEnd != null && ls.length === succ[i].length + (t.extRls || []).length) {
       const vs = ls.map(l => lateVs(i, l)), fin = p.LF != null ? [c.idx(p.LF), c.idx(Math.min(net.info.scdEnd, o.projectEnd ?? Infinity))] : null;
-      if (fin && vs.every(v => v && v[0] < v[1]) && fin[0] < fin[1]) mark(i, 'late', FIELDS.late);
+      if (fin && vs.every(v => !!v && v[0] < v[1]) && fin[0] < fin[1]) mark(i, 'late', FIELDS.late);
     }
   }
 
   // chain: a link to a link-certified successor j. Any late pass that keeps j inside its own links' limits (P6's arls) gives j a late date no later
   // than those limits, and this link then bounds this activity below the late date P6 stored for it: the stored value needs j's contradicted date.
   // Same calendar on both ends and a lag on it (predecessor / successor lag calendar), so the bound is plain working-time arithmetic.
-  const certIn = (j, f) => cert.has(j) && cert.get(j).has(f);
+  const certIn = (j: number, f: CertField): boolean => cert.has(j) && cert.get(j)!.has(f);
   for (let i = 0; i < n; i++) {
     const t = tasks[i];
     if (!lateCarrier(t) || certIn(i, 'LF') || o.progress !== 'Retained logic' || t.cstr.some(k => /MAND/.test(k.type))) continue;
-    const c = cal(i), p = t.p6, d = t.status === 'Complete' ? 0 : t.dur;
+    const c = cal(i), p = t.p6!, d = t.status === 'Complete' ? 0 : t.dur;
     for (const l of succ[i]) {
       const j = l.to, u = tasks[j];
-      if (!certIn(j, 'LS') || cert.get(j).get('LS') !== 'link' || u.cal !== t.cal || (l.lag && (o.lagCal === 'rcal_24hr' || o.lagCal === 'rcal_Project'))) continue;
+      if (!certIn(j, 'LS') || cert.get(j)!.get('LS') !== 'link' || u.cal !== t.cal || (l.lag && (o.lagCal === 'rcal_24hr' || o.lagCal === 'rcal_Project'))) continue;
       const dj = u.status === 'Complete' ? 0 : u.dur;
       // j's late start inside each of its links (FS / FF: arls is its late finish; SS / SF: arls + duration is its late start, as lateVs reads it)
-      const lims = succ[j].filter(m => m.arls != null).map(m => m.type === 'FS' || m.type === 'FF' ? c.idx(m.arls) - dj : c.idx(m.arls) + dj);
+      const lims = succ[j].filter((m): m is CertLink & { arls: number } => m.arls != null).map(m => m.type === 'FS' || m.type === 'FF' ? c.idx(m.arls) - dj : c.idx(m.arls) + dj);
       if (!lims.length) continue;
       const ls = Math.min(...lims), lf = ls + dj;
       const bound = (l.type === 'FS' || l.type === 'SS' ? ls : lf) - l.lag; // this activity's finish (FS / FF) or start (SS / SF)
       const toFinish = l.type === 'FS' || l.type === 'FF';
-      const stored = t.status === 'Active' ? (p.LF == null ? null : [c.idx(p.LF), toFinish ? bound : bound + d]) : (p.LS == null ? null : [c.idx(p.LS), toFinish ? bound - d : bound]);
+      const stored: [number, number] | null = t.status === 'Active' ? (p.LF == null ? null : [c.idx(p.LF), toFinish ? bound : bound + d]) : (p.LS == null ? null : [c.idx(p.LS), toFinish ? bound - d : bound]);
       if (stored && stored[0] > stored[1]) { mark(i, 'chain', FIELDS.late); break; }
     }
   }
@@ -105,14 +170,14 @@ export function p6Certificates(net) {
     for (let i = 0; i < n; i++) {
       const t = tasks[i];
       if (!lateCarrier(t)) continue;
-      const c = cal(i), p = t.p6;
+      const c = cal(i), p = t.p6!;
       if (!certIn(i, 'ES') && t.expEnd == null && t.status === 'NotStart' && p.ES != null && t.cstr.every(k => NOT_START.has(k.type)) && c.idx(p.ES) > c.idx(dd)) {
-        const at = pred[i].filter(l => l.aref != null && c.idx(l.aref) === c.idx(p.ES));
-        if (at.length && at.every(l => certIn(l.from, 'EF') || certIn(l.from, 'ES')) && !(t.extRef || []).some(x => x.aref != null && c.idx(x.aref) === c.idx(p.ES))) changed = mark(i, 'derived', FIELDS.early) || changed;
+        const at = pred[i].filter(l => l.aref != null && c.idx(l.aref) === c.idx(p.ES!));
+        if (at.length && at.every(l => certIn(l.from, 'EF') || certIn(l.from, 'ES')) && !(t.extRef || []).some(x => x.aref != null && c.idx(x.aref) === c.idx(p.ES!))) changed = mark(i, 'derived', FIELDS.early) || changed;
       }
       if (!certIn(i, 'LF') && t.cstr.every(k => NOT_LATE.has(k.type))) {
-        const at = succ[i].filter(l => { if (l.arls == null) return false; const v = lateVs(i, l); return v && v[0] === v[1]; });
-        const other = (t.extRls || []).some(x => x.arls != null && p.LF != null && c.idx(x.arls) === c.idx(p.LF)) || (p.LF != null && [net.info && net.info.scdEnd, o.projectEnd].some(v => v != null && c.idx(p.LF) === c.idx(v)));
+        const at = succ[i].filter(l => { if (l.arls == null) return false; const v = lateVs(i, l); return !!v && v[0] === v[1]; });
+        const other = (t.extRls || []).some(x => x.arls != null && p.LF != null && c.idx(x.arls) === c.idx(p.LF)) || (p.LF != null && [net.info && net.info.scdEnd, o.projectEnd].some(v => v != null && c.idx(p.LF!) === c.idx(v)));
         if (at.length && !other && at.every(l => certIn(l.to, 'LS') || certIn(l.to, 'LF'))) changed = mark(i, 'derived', FIELDS.late) || changed;
       }
     }
