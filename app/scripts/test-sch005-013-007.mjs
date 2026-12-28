@@ -14,7 +14,7 @@
 import * as SP from '../src/io/spider.js';
 import { spiderAnalysis, spiderF19Options } from '../src/analysis/parity/api.js';
 import { computeSpiderDrag, makeSpiderSolver } from '../src/analysis/parity/spiderDrag.js';
-import { linkDelayText } from '../src/analysis/parity/spiderDelay.js';
+import { linkDelayText } from '../src/analysis/parity/spiderDelay.ts';
 import { spiderCell } from '../src/analysis/gantt/spiderCols.js';
 import { checkAborts, checkWarnings, ABORT_RULES } from '../src/workspace/logic/calcReport.js';
 import { build, act, link, sd, iso } from './spider-synth.mjs';

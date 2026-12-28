@@ -1,6 +1,6 @@
 // Forensics area (F12–F18, F43): logic checks on revisions built from the Riverside demo network.
 import * as E from '../src/engine/engine.js';
-import { RIVERSIDE } from '../src/analysis/demo/riverside.js';
+import { RIVERSIDE } from '../src/analysis/demo/riverside.ts';
 import { prep, cloneProject, finishIso, tfWd, wdDiff } from '../src/analysis/forensics/rev.js';
 import { diffRevisions } from '../src/analysis/forensics/diff.js';
 import { milestoneGrid, finishMovements, snapshotMatrix } from '../src/analysis/forensics/history.ts';
@@ -71,7 +71,7 @@ ok(sm5.rows.length >= sm.rows.length, 'a higher threshold never marks fewer acti
 
 console.log('F14 update windows');
 const W = await import('../src/analysis/forensics/windows.js');
-const HS = await import('../src/analysis/forensics/halfStep.js');
+const HS = await import('../src/analysis/forensics/halfStep.ts');
 const EOT = await import('../src/analysis/forensics/eot.js');
 const TIA = await import('../src/analysis/forensics/tia.js');
 const pb = prep(r1);

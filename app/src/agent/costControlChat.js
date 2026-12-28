@@ -22,7 +22,7 @@ import { factsOf, baselineRev } from './answersApp.js';
 import { evaCompute, forecastCost } from '../workspace/logic/eva.js';
 import { finishDayOf } from '../util/finishDay.js';
 import { crImpact } from '../workspace/logic/control.js';
-import { activityBac } from '../analysis/gantt/progress.js';
+import { activityBac } from '../analysis/gantt/progress.ts';
 import { isoOf } from '../workspace/logic/projectProps.js';
 import { dmy } from '../analysis/forensics/rev.js';
 import { bestEffort } from '../util/safe.js';
@@ -56,7 +56,7 @@ async function basisOf(app, deps) {
   let revs = deps.revs;
   if (!revs) {
     try {
-      const { loadRevisions } = await import('../analysis/forensics/revisions.js'), f = factsOf(app);
+      const { loadRevisions } = await import('../analysis/forensics/revisions.ts'), f = factsOf(app);
       const store = Object.fromEntries([['E', app.E]]); // the version store reads saved files with the engine; this module never calls it (AGT-001)
       revs = (await loadRevisions({ ...store, project: app.project, meta: { rev: f.rev, name: f.name }, startDate: f.startDate })).filter(r => !r.tia);
     } catch (e) { bestEffort('cost control: saved versions')(e); revs = []; }

@@ -3,7 +3,7 @@
 // kept with the project (api.setExt).
 import React from 'react';
 import { useAppRev } from './c08kit.jsx';
-import { ROOT, muted, Table, Btn, Err, Note } from './fieldkit.jsx';
+import { ROOT, muted, Table, Btn, Err, Note } from './fieldkit.tsx';
 import { addStrings } from '../../i18n/index.js';
 import xlgstd from '../../i18n/ws/xlgstd.json' with { type: 'json' };
 import { canEdit, issue, parseFileName, ROLES, HLV_ROLES, SECTIONS, sign } from '../../analysis/xlg/stdCore.js';

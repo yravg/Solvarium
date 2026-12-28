@@ -35,11 +35,11 @@ const mcpCfg = JSON.parse(H.buildMcpConfigJson('http://127.0.0.1:33036'));
 ok(mcpCfg.mcpServers.solvarium.url === 'http://127.0.0.1:33036/mcp', 'MCP config JSON carries /mcp URL');
 
 console.log('Redundancy cleanup & token-only CSS checks (AHR30..AHR32)');
-const aiPages = fs.readFileSync(new URL('../src/views/settings/aiPages.jsx', import.meta.url), 'utf8');
+const aiPages = fs.readFileSync(new URL('../src/views/settings/aiPages.tsx', import.meta.url), 'utf8');
 ok(!aiPages.includes('OrchPage') && !aiPages.includes('ORCH_EXAMPLES'), 'Orca coding-agent orchestration bloat removed from aiPages.jsx');
 ok(!aiPages.includes('models-bench') && !aiPages.includes('models-solvers') && !aiPages.includes('models-readiness'), 'duplicate legacy Quality bottom cards removed');
 ok(!aiPages.includes('roster.hermes_only'), 'dead Hermes-only badge removed from aiPages.jsx');
-const acctPage = fs.readFileSync(new URL('../src/views/settings/accountsPage.jsx', import.meta.url), 'utf8');
+const acctPage = fs.readFileSync(new URL('../src/views/settings/accountsPage.tsx', import.meta.url), 'utf8');
 ok(/const ACCOUNT_IDS = \['claude', 'codex', 'gemini-cli'\];/.test(acctPage), 'coding-only/duplicate SignInAccounts rows pruned');
 
 const f215Css = fs.readFileSync(new URL('../src/workspace/windows/f215.css', import.meta.url), 'utf8').replace(/\/\*[\s\S]*?\*\//g, '');

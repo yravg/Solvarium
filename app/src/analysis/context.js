@@ -1,10 +1,10 @@
 // Analysis areas: navigation config + the one context object every analysis screen receives.
 // Plain JS (no JSX) so node test scripts can import it directly.
-import { RIVERSIDE } from './demo/riverside.js';
+import { RIVERSIDE } from './demo/riverside.ts';
 import { parityFor } from './parity/api.js';
 import { spiderParityState } from './parity/spiderParity.js';
-import { DEMO_INPUTS, inputsFor } from './reports/demoInputs.js';
-import { loadDemoInputs } from './reports/demoStore.js';
+import { DEMO_INPUTS, inputsFor } from './reports/demoInputs.ts';
+import { loadDemoInputs } from './reports/demoStore.ts';
 import { loadSourceXer } from '../projects/sourceXer.ts';
 
 // T-22-10 / T-22-03: the demo inputs every analysis screen reads (ctx.demoInputs).

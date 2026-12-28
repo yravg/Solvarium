@@ -15,11 +15,11 @@ import NotFound from './views/NotFound.tsx';
 import { SettingsTab, AgentTab, AgentDrawer, TeamTab, SimulateTab, HowTab, DragLabTab, DataTab, ValidationTab, DashboardTab, ProjectsHome } from './views/tabs.lazy.js'; // T-08-11: lazy per tab (perf.config.mjs)
 const F90Window = React.lazy(() => import('./workspace/windows/F90Window.jsx'));
 const F212Window = React.lazy(() => import('./workspace/windows/F212Window.jsx'));
-const F189Window = React.lazy(() => import('./workspace/windows/F189Window.jsx')); // Contract tab (docs/requirements/contract-tab.prd.md)
+const F189Window = React.lazy(() => import('./workspace/windows/F189Window.tsx')); // Contract tab (docs/requirements/contract-tab.prd.md)
 const F171Window = React.lazy(() => import('./workspace/windows/F171Window.jsx')); // CPA CP01: the Add-ins tab's page is the Store
 const F201Window = React.lazy(() => import('./workspace/windows/F201Window.jsx')); // F201: the Tutorials tab
 const F174Window = React.lazy(() => import('./workspace/windows/F174Window.jsx')); // CPA CP06: the Community tab // PlanLab parity tab (F90), lazy like the other tabs
-const TeamChatWindow = React.lazy(() => import('./workspace/windows/TeamChatWindow.jsx')); // ADR 0010: the Teams group's empty page
+const TeamChatWindow = React.lazy(() => import('./workspace/windows/TeamChatWindow.tsx')); // ADR 0010: the Teams group's empty page
 const MobileDigest = React.lazy(() => import('./views/MobileDigest.jsx')); // FEAT-10 /#tab=mobile
 const loadHome = () => import('./views/HomeTab.jsx');
 const HomeTab = React.lazy(loadHome); // Home tab (docs/requirements/home-tab.prd.md), the first screen
@@ -29,11 +29,11 @@ import Footer from './views/Footer.tsx';
 
 import { Skeleton } from './design/ui/index.jsx';
 import { SpiderStale, SpiderDragBar, P6Unchecked } from './views/SpiderBits.jsx';
-const HelpHost = React.lazy(() => import('./help/HelpHost.jsx')); // bundle plan step 4: the help overlay is its own chunk
-const UpdatePopup = React.lazy(() => import('./views/settings/UpdatePopup.jsx')); // CH14: update available pop-up (desktop app) and the web Reload banner
+const HelpHost = React.lazy(() => import('./help/HelpHost.tsx')); // bundle plan step 4: the help overlay is its own chunk
+const UpdatePopup = React.lazy(() => import('./views/settings/UpdatePopup.tsx')); // CH14: update available pop-up (desktop app) and the web Reload banner
 import UpdatesTour from './onboarding/UpdatesTour.jsx';
 import PlannerOnboardingHost from './onboarding/PlannerOnboardingHost.jsx';
-import GlossaryDrawer from './help/GlossaryDrawer.jsx';
+import GlossaryDrawer from './help/GlossaryDrawer.tsx';
 import LearnLessonHost from './learn/LearnLessonHost.jsx';
 import { openHelp } from './help/open.js';
 import ImportPanel from './views/ImportPanel.jsx';
@@ -70,7 +70,7 @@ import { parsePredText, describeLinks } from './util/preds.js';
 import { pickNextAction } from './util/shell.js';
 import { actFinishDay, actStartDay } from './util/finishDay.js';
 import { projectBac, moneyFull, spiderKpiUnits, calcHelp } from './util/projFmt.js';
-import { spiderContractValue } from './analysis/gantt/spiderPanes.js';
+import { spiderContractValue } from './analysis/gantt/spiderPanes.ts';
 import { normalizeSettings } from './analysis/gantt/settings.js';
 import { demoEntry, openDemoProject } from './projects/demo.js';
 import { S, TW_DEFAULTS, readUpdates, contractError, DS_LABEL } from './state/shared.ts';

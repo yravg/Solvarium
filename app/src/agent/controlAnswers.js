@@ -9,9 +9,9 @@
 import { draftIntent } from '../analysis/drafts/drafts.js';
 import { sourceLine } from './answers.js';
 import { dmy } from '../analysis/forensics/rev.js';
-import { MEASURES, ruleText } from '../analysis/reports/controlKpis.js';
-import { parseCreditRule } from '../analysis/progress/credit.js';
-import { progressPct } from '../analysis/gantt/progress.js';
+import { MEASURES, ruleText } from '../analysis/reports/controlKpis.ts';
+import { parseCreditRule } from '../analysis/progress/credit.ts';
+import { progressPct } from '../analysis/gantt/progress.ts';
 import { disciplineOf } from './progressChat.js';
 
 const ASK_FOR = /^\s*(?:where|how\s+(?:do|can|to)|which\s+(?:screen|window|tab|menu)|open)\b/i;

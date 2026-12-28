@@ -7,7 +7,7 @@ import { tmpdir } from 'node:os';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import * as E from '../src/engine/engine.js';
 import { tr, setLocale, addStrings } from '../src/i18n/index.js';
-import '../src/i18n/ws/first.js';
+import '../src/i18n/ws/first.ts';
 import plsStrings from '../src/i18n/ws/pls.json' with { type: 'json' };
 import boardsStrings from '../src/i18n/ws/boards.json' with { type: 'json' };
 addStrings(plsStrings);
@@ -49,13 +49,13 @@ writeFileSync(entry, `
 import React from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
 import F80Window from ${pSrc('../src/workspace/windows/F80Window.jsx')};
-import F208Window from ${pSrc('../src/workspace/windows/F208Window.jsx')};
+import F208Window from ${pSrc('../src/workspace/windows/F208Window.tsx')};
 import SimpleCompare from ${pSrc('../src/views/simple/SimpleCompare.jsx')};
 import F192Window from ${pSrc('../src/workspace/windows/F192Window.jsx')};
 import { Scatter, Popover } from ${pSrc('../src/workspace/windows/F192Chart.jsx')};
 import ValuePDrag from ${pSrc('../src/workspace/p6bp/ValuePDrag.jsx')};
 import { DockProps } from ${pSrc('../src/workspace/shell/InspectorDock.jsx')};
-import U04Window from ${pSrc('../src/workspace/windows/U04Window.jsx')};
+import U04Window from ${pSrc('../src/workspace/windows/U04Window.tsx')};
 
 export const renderF80 = (props) => renderToStaticMarkup(React.createElement(F80Window, props));
 export const renderF208 = (props) => renderToStaticMarkup(React.createElement(F208Window, props));

@@ -5,7 +5,7 @@
 // rulesApply.js, workspace/logic/xlgRules.js and xlgRulesStore.js.
 import React from 'react';
 import { Tabs, Sec, Kpi, Btn, Chip } from './c04kit.jsx';
-import { useRules, keyOf, labelOf, UserPick, Table, muted } from './F137kit.jsx';
+import { useRules, keyOf, labelOf, UserPick, Table, muted } from './F137kit.tsx';
 import { effectiveRules, effectiveBindings, sectionCounts, SECTIONS, overridesOf, removeOverride, canEdit, newerOf, rulesChanged, upgradePin, findStd, validate } from '../../analysis/xlg/rulesStd.js';
 import { bindsRow, releaseGate, resolveBindings, diffStates, fmtDay, BIND_COLUMNS } from '../../analysis/xlg/rulesApply.js';
 import { stateUnder } from '../logic/xlgRules.js';

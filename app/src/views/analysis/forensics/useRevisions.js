@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useState } from 'react';
 import { appStore } from '../../../projects/appStore.ts';
 import { prepChain, dataDateIso } from '../../../analysis/forensics/rev.js';
-import { cache, loadRevisions, projectRevisions } from '../../../analysis/forensics/revisions.js';
+import { cache, loadRevisions, projectRevisions } from '../../../analysis/forensics/revisions.ts';
 export { loadRevisions };
 
 // Revisions of the open project for the forensic screens: every saved version of the session

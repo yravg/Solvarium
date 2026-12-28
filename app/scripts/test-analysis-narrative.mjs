@@ -1,16 +1,16 @@
 // F38 narrative + trace: slip attribution totals, exposure share, records, determinism, engine unchanged.
 // Usage: node scripts/test-analysis-narrative.mjs
 import * as E from '../src/engine/engine.js';
-import { collectFindings, MODULES } from '../src/analysis/reports/collect.js';
+import { collectFindings, MODULES } from '../src/analysis/reports/collect.ts';
 import { createStore } from '../src/projects/store.js';
-import { narrativeRecord, toNarrative, checkNarrative, citation, narrativeStore, NARRATIVE_KIND, LOCKED, narrativeBanners } from '../src/analysis/reports/narrativeStore.js';
+import { narrativeRecord, toNarrative, checkNarrative, citation, narrativeStore, NARRATIVE_KIND, LOCKED, narrativeBanners } from '../src/analysis/reports/narrativeStore.ts';
 import { facts, traced, trace, narrative, slipAttribution, simFacts, exposureShare, baselineLines, execHtml, stamp } from '../src/analysis/reports/pack.js';
-import { ldContext, ldShareOf, ldTotal, LD_BASIS } from '../src/analysis/reports/ldShare.js';
+import { ldContext, ldShareOf, ldTotal, LD_BASIS } from '../src/analysis/reports/ldShare.ts';
 import { emptyInputs } from '../src/analysis/timecost/costs.js';
 import { entryOf } from '../src/analysis/quality/benchmark.js';
 import { scheduleOf } from '../src/analysis/quality/schedule.js';
 import { milestoneGrid } from '../src/analysis/forensics/history.ts';
-import { applyRewrite } from '../src/analysis/reports/rewrite.js';
+import { applyRewrite } from '../src/analysis/reports/rewrite.ts';
 
 let fails = 0;
 const mem = () => { const m = new Map(); return { getItem: k => (m.has(k) ? m.get(k) : null), setItem: (k, v) => m.set(k, String(v)), removeItem: k => m.delete(k) }; };

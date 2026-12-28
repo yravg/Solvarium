@@ -152,7 +152,7 @@ const PROJ = buildConstruction();
   const SPOTS = {
     calc: ['workspace/windows/F10Window.jsx', /status:.*fails:/], error: ['workspace/LazyWindow.jsx', /name: this\.props\.name, message: msg/],
     dcma: ['views/ValidationTab.jsx', /score: v\.vDcmaScore, summary: v\.vDcmaSummary/], parity: ['views/SpiderBits.jsx', /state: tr\('spider\.parity_state_'.*mode:.*summary:/],
-    extension: ['workspace/windows/XFrameWindow.jsx', /key: ext \? ext\.key : win\.id, message:/],
+    extension: ['workspace/windows/XFrameWindow.tsx', /key: ext \? ext\.key : win\.id, message:/],
   };
   for (const src of ASK_SOURCES) {
     const [file, ctx] = SPOTS[src], code = readFileSync(new URL('../src/' + file, import.meta.url), 'utf8');

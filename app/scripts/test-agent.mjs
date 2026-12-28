@@ -817,7 +817,7 @@ const p = E.buildConstruction();
 // F39 analysis tools: intents, cited answers, proposals never applied
 {
   const AT = await import('../src/agent/analysisTools.js');
-  const { RIVERSIDE } = await import('../src/analysis/demo/riverside.js');
+  const { RIVERSIDE } = await import('../src/analysis/demo/riverside.ts');
   const PK = await import('../src/analysis/reports/pack.js');
   check('analysis: eval intents', AT.ANALYSIS_EVAL.every(c => AT.detectAnalysisIntent(c.q) === c.key));
   const demo = AT.answerAnalysis('What is the P80 finish?', { isDemo: true, demo: RIVERSIDE });

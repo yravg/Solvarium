@@ -22,7 +22,7 @@ import { drivingSet } from '../src/analysis/timecost/crash.js';
 import { solveFrom } from '../src/state/commit.ts';
 import { cpmBigAsync, serveBig } from '../src/workspace/logic/cpmBig.js';
 import { runSpiderLevel, levelledForApp } from '../src/analysis/parity/spiderLevel.js';
-import { checkDataDate, isComplete } from '../src/analysis/progress/dataDate.js';
+import { checkDataDate, isComplete } from '../src/analysis/progress/dataDate.ts';
 import { indicatorTiles, earnedFraction } from '../src/workspace/logic/indicators.js';
 
 let fails = 0, passes = 0;

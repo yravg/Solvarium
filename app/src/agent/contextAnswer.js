@@ -40,7 +40,7 @@ import { namedActs, delayCandidates, logProposal, eotAnswer } from './delayEvent
 import { bestEffort } from '../util/safe.js';
 import { progressRefsTurn } from './progressFiles.js';
 import { applyOp } from './progressChat.js';
-import { COMMENT_ASK } from '../analysis/drafts/comments.js';
+import { COMMENT_ASK } from '../analysis/drafts/comments.ts';
 import { claimRoute } from './claims.js';
 
 const md = (parts) => (parts || []).map(x => (typeof x === 'string' ? x : '**' + x.b + '**')).join('');

@@ -34,7 +34,7 @@ const proposal = (summary, action, rows) => ({ id: 'fx' + Date.now(), status: 'p
 // the saved versions of the open project, oldest first, TIA copies left out (agent/answersApp.js reads them the same way)
 async function revisionsOf(app, f, deps) {
   if (deps.revs) return deps.revs;
-  try { const { loadRevisions } = await import('../analysis/forensics/revisions.js'); return (await loadRevisions({ E: app.E, project: f.p, meta: { rev: f.rev, name: f.name }, startDate: f.startDate })).filter(r => !r.tia); }
+  try { const { loadRevisions } = await import('../analysis/forensics/revisions.ts'); return (await loadRevisions({ E: app.E, project: f.p, meta: { rev: f.rev, name: f.name }, startDate: f.startDate })).filter(r => !r.tia); }
   catch (e) { bestEffort('chat forensics: saved versions')(e); return []; }
 }
 // fewer than two versions: the WF-T03 save-version action (answersApp.js actionDecide 'save_version' applies it)
@@ -54,7 +54,7 @@ const finishOfRev = (r) => finishIso(r, finishActivity(r));
 // ------------------------------------------------------------------ WF-T16 risk
 const H = {
   async riskimport(app, msg, f, deps, refs) {
-    const { mapRegister, registerRow } = await import('../analysis/risk/registerMap.js');
+    const { mapRegister, registerRow } = await import('../analysis/risk/registerMap.ts');
     let hit = null, first = null;
     for (const ref of refs) { const m = mapRegister(ref.sheets || [], f.p); if (m.ok) { hit = { ref, m }; break; } if (!first) first = { ref, m }; }
     if (!hit) {
@@ -84,7 +84,7 @@ const H = {
         ids.slice(0, 40).map(id => ({ id, name: byId.get(id).name, field: 'range (wd)', before: String(ranges[id].ml), after: `O ${ranges[id].o} · ML ${ranges[id].ml} · P ${ranges[id].p}` }))) });
   },
   async riskworkshop(app, msg, f) {
-    const [{ draftInputs }, { draftFacts }, { reviewDraft, anyKindOf }, R] = await Promise.all([import('./draftChat.js'), import('../analysis/drafts/facts.js'), import('../analysis/drafts/reviewDrafts.js'), import('../analysis/risk/register.js')]);
+    const [{ draftInputs }, { draftFacts }, { reviewDraft, anyKindOf }, R] = await Promise.all([import('./draftChat.js'), import('../analysis/drafts/facts.ts'), import('../analysis/drafts/reviewDrafts.js'), import('../analysis/risk/register.js')]);
     const inputs = await draftInputs(app), fx = draftFacts({ revisions: inputs.revisions, contract: inputs.contract });
     if (!fx.ok) return reply(fx.error);
     const cur = prep(inputs.revisions[inputs.revisions.length - 1]), candidates = R.proposeRisks(cur.project, cur.cpm, null);
@@ -172,13 +172,13 @@ Object.assign(H, {
     const named = (msg.match(/\bEV-\d+\b/gi) || []).map(x => x.toUpperCase()), party = /\bcontractor\b/i.test(msg) ? 'contractor' : /\b(?:all|every)\s+(?:the\s+)?events?\b/i.test(msg) ? null : 'employer';
     const only = named.length ? (ev) => named.includes(ev.id) : party ? (ev) => ev.tag === party : null;
     const who = named.length ? named.join(', ') : party ? `the ${party === 'employer' ? 'employer (owner)' : 'contractor'} events of the log${/\b(?:owner|employer|client|contractor)\b/i.test(msg) ? '' : ' (no party named, so the employer\'s, as a but-for claim asks)'}` : 'every event of the log';
-    const { collapse } = await import('../analysis/forensics/collapsed.js'), r = collapse({ project: f.p, startDate: f.startDate, label: f.rev }, events, { only });
+    const { collapse } = await import('../analysis/forensics/collapsed.ts'), r = collapse({ project: f.p, startDate: f.startDate, label: f.rev }, events, { only });
     if (!r.ok) return reply(r.reason === 'no-solve' ? 'The as-built model does not schedule (a loop or bad data), so it cannot be collapsed. Fix the logic first (say "run DCMA checks").'
       : `None of ${who} is in the as-built as activities (${(r.missing || []).map(e => e.id).join(', ') || 'none picked'}), so there is nothing to subtract. Insert their fragnets into the update first (Forensics · TIA, Insert into an update), then ask again.`, { refs: [screen('Forensics · TIA', ['forensics', 'tia'])] });
     return reply(collapsedText(r, who, f, dmy), { matches: group('Taken out', r.removed.flatMap(e => e.acts).slice(0, 40)), refs: [screen('Forensics · TIA', ['forensics', 'tia']), srcRef('Collapsed as-built', f)] });
   },
   async measuredmile(app, msg, f, deps, refs) {
-    const M = await import('../analysis/forensics/measuredMile.js'), rate = rateIn(msg);
+    const M = await import('../analysis/forensics/measuredMile.ts'), rate = rateIn(msg);
     if (!refs.length) return reply(mileNeeds(null), { refs: [srcRef('Measured mile', f)] });
     let last = null;
     for (const ref of refs) {

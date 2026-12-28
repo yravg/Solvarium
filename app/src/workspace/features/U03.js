@@ -7,5 +7,5 @@ export default defineFeature({
   keywords: ['navigator', 'rail', 'wbs', 'obs', 'tree', 'shortcuts', 'recent', 'views', 'pin', 'flyout'],
   stories: ['SP-UX-03-01', 'SP-UX-03-02', 'SP-UX-03-03', 'SP-UX-03-04', 'SP-UX-03-05', 'SP-UX-03-06'],
   size: { w: 340, h: 560 }, icon: 'nav',
-  load: () => import('../windows/U03Window.jsx'),
+  load: () => import('../windows/U03Window.tsx'),
 });

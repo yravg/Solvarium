@@ -2,8 +2,8 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { xerToProject } from '../src/io/xer.js';
 import { solveCPM } from '../src/engine/engine.js';
-import { printContext } from '../src/analysis/printLab/context.js';
-import { visualTemplates } from '../src/analysis/printLab/visualReports.js';
+import { printContext } from '../src/analysis/printLab/context.ts';
+import { visualTemplates } from '../src/analysis/printLab/visualReports.ts';
 
 const file = new URL('../public/uploads/demo-files/solvarium-p6/solvarium-fpso-epcic.xer', import.meta.url);
 const { project, meta } = xerToProject(readFileSync(file, 'utf8'));

@@ -13,10 +13,10 @@ import { openDb } from '../../server/db/migrate.mjs';
 import { createApp } from '../../server/index.mjs';
 import { memoryMailer } from '../../server/auth.mjs';
 import { createPdfRenderer, launchChromium, pdfRoutes, chromiumCandidates } from '../../server/pdf.mjs';
-import { auditReport } from '../src/analysis/reports/audit.js';
+import { auditReport } from '../src/analysis/reports/audit.ts';
 import { sourceBlock, buildPack, MANIFEST_SCHEMA } from '../src/analysis/reports/manifest.js';
-import { collectFindings, MODULES } from '../src/analysis/reports/collect.js';
-import { rewriteNarrative, findingsOf, REWRITE_SYSTEM } from '../src/analysis/reports/rewrite.js';
+import { collectFindings, MODULES } from '../src/analysis/reports/collect.ts';
+import { rewriteNarrative, findingsOf, REWRITE_SYSTEM } from '../src/analysis/reports/rewrite.ts';
 
 let fails = 0;
 const ok = (c, m) => { console.log((c ? '  ✓ ' : '  ✗ ') + m); if (!c) fails++; };

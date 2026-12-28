@@ -10,7 +10,7 @@ import { Worker as NodeWorker } from 'node:worker_threads';
 import { readFileSync } from 'node:fs';
 import { loadKit } from './agent-harness.mjs';
 import { workspaceActions } from '../src/state/workspace.js';
-import { LAZY } from '../src/analysis/gantt/rowWindow.js';
+import { LAZY } from '../src/analysis/gantt/rowWindow.ts';
 import { packCpm, unpackCpm, cpmBigAsync } from '../src/workspace/logic/cpmBig.js';
 import { currentPhase } from '../src/workspace/logic/selectorBar.js';
 import { runHealth } from '../src/agent/dcma.js';

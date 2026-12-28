@@ -3,7 +3,7 @@ import { createPortal } from 'react-dom';
 import { tr } from '../i18n/index.js';
 import { openGlossaryDrawer, requestOpenGuide } from './plannerGlossaryCore.js';
 import { openGuideById } from './plannerGuidesMap.js';
-import { resolveTermInfo } from './termInfo.js';
+import { resolveTermInfo } from './termInfo.ts';
 import './termPopover.css';
 
 function clampPos(rect) {

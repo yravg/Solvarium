@@ -1,7 +1,7 @@
 // Wave D / print: the Print setup options beyond margins and fit (Spider help: Print setup, Print Templates Table). Logic and defaults: logic/printSetup.js `more`.
 // PrintMore is a section of the F47 print tab; PrintTemplatesTable is the editable table of the stored print templates (one column per column of the help table).
 import React from 'react';
-import { Sec, Chip, Check } from './c10kit.jsx';
+import { Sec, Chip, Check } from './c10kit.tsx';
 import * as PS from '../logic/printSetup.js';
 import * as RT from '../logic/reportTemplates.js';
 

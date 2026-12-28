@@ -208,7 +208,7 @@ ok(corrIn.includes('P80 with correlation') && corrIn.includes('without'), 'Input
 console.log('F26 register');
 {
   const R = await import('../src/analysis/risk/register.js');
-  const { DEMO_REGISTER, DEMO_HEAT } = await import('../src/analysis/risk/demo.js');
+  const { DEMO_REGISTER, DEMO_HEAT } = await import('../src/analysis/risk/demo.ts');
   const cells = {}; for (const r of DEMO_REGISTER) (cells[R.cellOf(r)] = cells[R.cellOf(r)] || []).push(r.id);
   ok(Object.entries(DEMO_HEAT).every(([k, ids]) => JSON.stringify((cells[k] || []).sort()) === JSON.stringify(ids.slice().sort())), 'demo register lands in the heatmap cells as drawn');
   ok(DEMO_REGISTER.every(r => R.score(r) === r.score && R.score(r, true) === r.postScore), 'pre and post scores match the board');

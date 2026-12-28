@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { deepTemplates } from '../src/analysis/printLab/deep.js';
+import { deepTemplates } from '../src/analysis/printLab/deep.ts';
 import { makeCalendar, solveCPM } from '../src/engine/engine.js';
 import { xerToProject } from '../src/io/xer.js';
 import { actFinishDay } from '../src/util/finishDay.js';

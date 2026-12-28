@@ -8,7 +8,7 @@ import { appStateFor } from '../../workspace/logic/simpleMode.js';
 import React, { useEffect, useState } from 'react';
 import ScenarioCanvas from './ScenarioCanvas.tsx';
 import { assess, compareSteps } from '../../projects/demoRisk.js';
-import { projectRevisions } from '../../analysis/forensics/revisions.js';
+import { projectRevisions } from '../../analysis/forensics/revisions.ts';
 import { createScenarioEntry, hydrateScenarios } from './scenarioStore.ts';
 import ScenarioWorkbench from './ScenarioWorkbench.tsx';
 import { RunTrace, MilestoneReview } from './RunReview.tsx';

@@ -10,8 +10,8 @@ import { fileURLToPath, pathToFileURL } from 'node:url';
 import * as E from '../src/engine/engine.js';
 import { dragLabActions } from '../src/state/dragLab.js';
 import { maxLevel } from '../src/workspace/logic/selectorBar.js';
-import { LAZY as LZ } from '../src/analysis/gantt/rowWindow.js';
-import { makeLayout, saveLayout, listLayouts } from '../src/analysis/gantt/layouts.js';
+import { LAZY as LZ } from '../src/analysis/gantt/rowWindow.ts';
+import { makeLayout, saveLayout, listLayouts } from '../src/analysis/gantt/layouts.ts';
 
 let n = 0; const ok = (c, m) => { assert.ok(c, m); n++; };
 const eq = (a, b, m) => { assert.deepEqual(a, b, m); n++; };

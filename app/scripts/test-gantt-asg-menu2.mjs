@@ -1,7 +1,7 @@
 // Round 3 of the assignment-row pop-up (help 272-273, 278-284, 298): skill pool rows, team rows, Color / Replace / Remove from skill / Cut / Paste. Hand-computed.
 import { spiderToProject } from '../src/io/spider.js';
 import { asgFile } from './gantt-asg-synth.mjs';
-import { asgTree } from '../src/analysis/gantt/asgTree.js';
+import { asgTree } from '../src/analysis/gantt/asgTree.ts';
 import { asgTarget, targetResources, deleteAsg, colorAsg, replaceAsg, removeFromSkill, cutAsg, pasteAsg } from '../src/workspace/logic/ganttAsgMenu.js';
 import { readAssignments, setAssignment } from '../src/workspace/logic/resModel.js';
 import { readSkills, readTeams } from '../src/workspace/logic/crews.js';

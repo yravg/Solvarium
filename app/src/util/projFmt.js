@@ -10,8 +10,8 @@
 import { fmtDate as fmtMoment } from '../analysis/parity/units.js';
 import { fmtDay } from '../i18n/format.js';
 import { tr, getLocale } from '../i18n/index.js';
-import { activityBac } from '../analysis/gantt/progress.js';
-import { spiderActExpenses } from '../analysis/gantt/spiderPanes.js';
+import { activityBac } from '../analysis/gantt/progress.ts';
+import { spiderActExpenses } from '../analysis/gantt/spiderPanes.ts';
 import { fmtFloatValue } from '../analysis/gantt/spiderCols.js';
 
 export function moneyShort(v, cur = '£') {

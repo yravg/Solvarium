@@ -4,7 +4,7 @@
 // final deliverables, punch list and the handover certificate. The PLV book edits live on api.ext('F124').
 import React from 'react';
 import { Sec, Kpi, Chip, Btn, Tabs } from './c04kit.jsx';
-import { useBook, Empty, Tbl, fmt, fmtDay, n0, n1 } from './F122kit.jsx';
+import { useBook, Empty, Tbl, fmt, fmtDay, n0, n1 } from './F122kit.tsx';
 import { plvModel } from '../logic/fieldBooks.js';
 import { heatSearch } from '../../analysis/xlg/plvTally.js';
 import { DAY } from '../../analysis/xlg/fieldTime.js';

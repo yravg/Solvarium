@@ -7,7 +7,7 @@ import { join } from 'node:path';
 import * as CLI from '../claudeCli.mjs';
 import * as MS from '../modelsetup.mjs';
 import * as ML from '../src/agent/models.js';
-import { groupProviders, statusOf, isCliLoginKind } from '../src/views/settings/model.js';
+import { groupProviders, statusOf, isCliLoginKind } from '../src/views/settings/model.ts';
 
 let fail = 0;
 const check = (c, m, d) => { console.log((c ? '  ✓ ' : '  ✗ ') + m + (c || d == null ? '' : ' :: ' + d)); if (!c) fail++; };

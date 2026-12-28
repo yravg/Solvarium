@@ -224,7 +224,7 @@ export default function DataTab({ v, ctx, app }) {
                   <Th>{sent(tr('datatab.finish_date'))}</Th>
                   <Th>{tr('ws.data.col_cal')}</Th>
                   <Th>{sent(tr('datatab.predecessors_id_type_lag'))}</Th>
-                  <Th>Notes / Code</Th>
+                  <Th>{tr('datatab.col_notes_code')}</Th>
                 </>
               ) : (
                 <>
@@ -236,7 +236,7 @@ export default function DataTab({ v, ctx, app }) {
                   <Th num title={v.dCrashCutHead + ' · ' + v.dCrashTip}>{sent(v.dCrashCutHead)}</Th>
                   <Th num title={v.dCrashCostHead + ' · ' + v.dCrashTip}>{sent(v.dCrashCostHead)}</Th>
                   <Th>{sent(tr('datatab.predecessors_id_type_lag'))}</Th>
-                  <Th>Notes / Code</Th>
+                  <Th>{tr('datatab.col_notes_code')}</Th>
                 </>
               )}
               {v.dResHead.map(h => <Th key={h.key} num title={h.title}>{h.label}</Th>)}
@@ -307,7 +307,7 @@ export default function DataTab({ v, ctx, app }) {
                     </>
                   ) : null}
                   <InlineCellEditor {...cellProps(isP6Cols ? 5 : 2, 'preds', 'text', a.preds, { ariaLabel: tr('datatab.predecessors_id_type_lag') + ' ' + a.id, title: a.predErr || a.predTip, bad: !!a.predErr, testid: 'pred-' + a.id, onDraftChange: (val) => a.onPreds && a.onPreds({ target: { value: val } }) })} />
-                  <InlineCellEditor {...cellProps(isP6Cols ? 6 : 3, 'notes', 'text', noteVal, { ariaLabel: 'Notes / Code ' + a.id, placeholder: 'Code / note', testid: 'notes-' + a.id })} />
+                  <InlineCellEditor {...cellProps(isP6Cols ? 6 : 3, 'notes', 'text', noteVal, { ariaLabel: tr('datatab.col_notes_code') + ' ' + a.id, placeholder: tr('datatab.code_note_placeholder'), testid: 'notes-' + a.id })} />
                   {a.reqCells.map(c => (
                     <td key={c.key}><input key={c.key} className="dta-ci r" aria-label={sent(tr('datatab.resources')) + ' ' + c.rid + ' ' + a.id} defaultValue={c.val} onBlur={c.onBlur} data-testid={'req-' + a.id + '-' + c.rid} /></td>
                   ))}
@@ -351,10 +351,10 @@ export default function DataTab({ v, ctx, app }) {
             {newUi ? <CoreStatusStrip app={app} v={v} criticalActive={critOnly} onCriticalClick={() => setCritOnly(c => !c)} testidPrefix="data-cs" /> : null}
             <span>{v.dActsCaption}</span>
             <span className="grid-kbd-hint" data-testid="data-grid-kbd-hint">
-              <span className="grid-kbd-chip">↑↓←→</span><span>Move</span>
-              <span className="grid-kbd-chip">Tab</span><span>Next</span>
-              <span className="grid-kbd-chip">Enter / F2</span><span>Edit</span>
-              <span className="grid-kbd-chip">Esc</span><span>Cancel</span>
+              <span className="grid-kbd-chip">↑↓←→</span><span>{tr('datatab.kbd_move')}</span>
+              <span className="grid-kbd-chip">{tr('datatab.kbd_tab')}</span><span>{tr('datatab.kbd_next')}</span>
+              <span className="grid-kbd-chip">{tr('datatab.kbd_enter_f2')}</span><span>{tr('datatab.kbd_edit')}</span>
+              <span className="grid-kbd-chip">{tr('datatab.kbd_esc')}</span><span>{tr('datatab.kbd_cancel')}</span>
             </span>
           </div>
         </div>

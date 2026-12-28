@@ -17,7 +17,7 @@
 // over a block of activities, every cell reads that batch.
 import { readAssignments, extOf } from '../resModel.js';
 import { spiderAnalysis } from '../../../analysis/parity/api.js';
-import { asgTree } from '../../../analysis/gantt/asgTree.js';
+import { asgTree } from '../../../analysis/gantt/asgTree.ts';
 import { engineApi } from '../../../engine/engineApi.js';
 
 const yn = (b) => (b ? 'Yes' : 'No');

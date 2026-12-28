@@ -10,7 +10,7 @@ import strings from '../../i18n/ws/alice.json' with { type: 'json' };
 import { Sec, Btn, Chip, Check, Tabs, useAppRev } from './c04kit.jsx';
 import { readSchedule } from '../../io/readSchedule.js';
 import { sampleEvent } from '../../projects/demoFiles.ts';
-import SampleChoice from './SampleChoice.jsx';
+import SampleChoice from './SampleChoice.tsx';
 import { parseRecipeMatrix, recipeWorkbook, csvRows, exportRecipeMatrix, slug } from '../../analysis/alice/recipeMatrix.js';
 import { amountProblems } from '../../analysis/alice/formula.js';
 import { roundInterval } from '../../analysis/alice/roundUp.js';

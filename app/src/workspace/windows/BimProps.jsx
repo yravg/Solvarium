@@ -6,8 +6,8 @@
 import React from 'react';
 import { tr } from '../../i18n/index.js';
 import { fmtQty } from '../../bim/panes.js';
-import { Dialog } from './imexKit.jsx';
-import BimMenu from './BimMenu.jsx';
+import { Dialog } from './imexKit.tsx';
+import BimMenu from './BimMenu.tsx';
 
 const TABS = [['Properties', 'built'], ['Favorite Properties', 'built'], ['Relations', 'B1', 'BIM-160'], ['Sub-element Properties', 'B1', 'BIM-160']];
 const show = (v) => (v == null ? '' : typeof v === 'number' ? String(Math.round(v * 1e6) / 1e6) : String(v));

@@ -4,7 +4,7 @@
 import React from 'react';
 import TimelineView from '../../views/TimelineView.jsx';
 import * as O from '../../alerts/overlay.js';
-import { Btn } from './c09kit.jsx';
+import { Btn } from './c09kit.tsx';
 import { addStrings } from '../../i18n/index.js';
 import strings from '../../i18n/ws/pl2o.json' with { type: 'json' };
 

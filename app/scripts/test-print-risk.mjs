@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { makeCalendar, solveCPM } from '../src/engine/engine.js';
-import { printContext } from '../src/analysis/printLab/context.js';
-import { riskTemplates } from '../src/analysis/printLab/riskReports.js';
+import { printContext } from '../src/analysis/printLab/context.ts';
+import { riskTemplates } from '../src/analysis/printLab/riskReports.ts';
 import { simulate } from '../src/analysis/risk/mc.js';
 
 const templates = new Map(riskTemplates.map((t) => [t.id, t]));

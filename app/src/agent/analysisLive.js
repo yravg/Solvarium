@@ -10,7 +10,7 @@ import { recoveryPlan, recoveryByOptimiser, recoveryAsync } from '../analysis/fo
 import { BIG as BIG_RECOVERY } from '../workspace/logic/offPage.js';
 import { tfWd, dmy, sgn, addDaysIso, daysBetweenIso, milestoneIds } from '../analysis/forensics/rev.js';
 import { statusUpdate } from '../analysis/progress/status.js';
-import { parseProgressCsv } from '../analysis/progress/pulls.js';
+import { parseProgressCsv } from '../analysis/progress/pulls.ts';
 import { canEditNow, cannotEditReason } from '../workspace/logic/appOps.js';
 
 const esc = (s) => String(s).replace(/[.*+?^${}()|[\]\\]/g, '\\$&');

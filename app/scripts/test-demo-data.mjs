@@ -6,9 +6,9 @@ import { engineDiffOutsideFloatFix } from './engineGuard.mjs';
 import { dirname, join } from 'path';
 import { fileURLToPath } from 'url';
 import * as E from '../src/engine/engine.js';
-import { RIVERSIDE } from '../src/analysis/demo/riverside.js';
-import { generateDemoInputs, inputsFor, inputLabel, DEMO_TAG, SETUP_TAG, PARITY_PRECONDITIONS } from '../src/analysis/reports/demoInputs.js';
-import { INPUT_KINDS, toRecords, fromRecords, kindOf, saveDemoInputs, loadDemoInputs, isConstructionDemo } from '../src/analysis/reports/demoStore.js';
+import { RIVERSIDE } from '../src/analysis/demo/riverside.ts';
+import { generateDemoInputs, inputsFor, inputLabel, DEMO_TAG, SETUP_TAG, PARITY_PRECONDITIONS } from '../src/analysis/reports/demoInputs.ts';
+import { INPUT_KINDS, toRecords, fromRecords, kindOf, saveDemoInputs, loadDemoInputs, isConstructionDemo } from '../src/analysis/reports/demoStore.ts';
 import { createStore } from '../src/projects/store.js';
 
 let fails = 0;

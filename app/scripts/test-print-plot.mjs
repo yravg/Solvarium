@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { chromium } from 'playwright';
-import { plotPages } from '../src/analysis/printLab/plot.js';
+import { plotPages } from '../src/analysis/printLab/plot.ts';
 
 const columns = ['id','name','dur','start','finish','tf','status','wbs','calendar','preds','cost','extra'].map((key,i) => ({ key, label:['Activity ID','Activity name','Duration (d)','Start','Finish','TF (d)'][i] || key, width:[24,64,20,23,23,14][i] || 35 }));
 const rows = Array.from({ length:38 }, (_,i) => {

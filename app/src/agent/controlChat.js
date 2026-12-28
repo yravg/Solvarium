@@ -9,10 +9,10 @@
 //   warningsFor(app, deps?) -> Promise<{ rules, breaches, unknown } | null>  null without rules; Home and the answers read it
 //   rulesFor(app) / saveRules(app, rules) -> rules                            this browser's store, keyed by the open project
 // Refusals: a route with nothing to answer from says why in the reply (never a guess); nothing throws to the chat.
-import * as K from '../analysis/reports/controlKpis.js';
+import * as K from '../analysis/reports/controlKpis.ts';
 import * as A from './controlAnswers.js';
 import { factsOf } from './answersApp.js';
-import { draftFacts } from '../analysis/drafts/facts.js';
+import { draftFacts } from '../analysis/drafts/facts.ts';
 import { runHealth, schemeLabel } from './dcma.js';
 import { projectKey } from '../analysis/forensics/stores.js';
 import { contractDates, loadRegister } from '../analysis/forensics/eot.js';
@@ -36,7 +36,7 @@ export function saveRules(app, rules) {
 async function revisionsOf(app, f, deps) {
   if (deps.revs) return deps.revs;
   try {
-    const { loadRevisions } = await import('../analysis/forensics/revisions.js');
+    const { loadRevisions } = await import('../analysis/forensics/revisions.ts');
     return (await loadRevisions({ E: app.E, project: f.p, meta: { rev: f.rev, name: f.name }, startDate: f.startDate })).filter(r => !r.tia);
   } catch (e) { bestEffort('control answer: saved versions')(e); return [{ key: 'open', label: f.rev, project: f.p, startDate: f.startDate }]; }
 }

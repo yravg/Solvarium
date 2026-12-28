@@ -12,7 +12,7 @@
 //   DIAGRAMS                                                        the list of the View > Diagrams menu with what each entry opens
 import * as E from '../../engine/engine.js';
 import { drivingPreds } from '../../analysis/forensics/windows.js';
-import { activityBac } from '../../analysis/gantt/progress.js';
+import { activityBac } from '../../analysis/gantt/progress.ts';
 import { planLink } from './ganttEdit.js';
 import { reparent } from './navTree.js';
 import { applyStructural, nextActivityId } from '../../agent/agent.js';

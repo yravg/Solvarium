@@ -8,7 +8,7 @@
 //   runTemplate(tpl, ctx)                  one entry for the window: { ok, reason, head, rows } for a variance or EVA starter
 import * as E from '../../engine/engine.js';
 import { evaCompute, phaseOf } from './eva.js';
-import { activityBac } from '../../analysis/gantt/progress.js';
+import { activityBac } from '../../analysis/gantt/progress.ts';
 
 const r2 = (x) => Math.round(x * 100) / 100;
 const work = (a) => a.kind !== 'LOE' && a.kind !== 'WBS';

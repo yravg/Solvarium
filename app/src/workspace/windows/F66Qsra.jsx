@@ -8,7 +8,7 @@ import { detectShape, shapeText, tailAnalysis, removalPlan, removalRun, overlayF
 import { runPayload } from '../logic/mcSetup.js';
 import { addStrings } from '../../i18n/index.js';
 import strings from '../../i18n/ws/pl2r.json' with { type: 'json' };
-import { Sec, Btn, Chip, Check, Radio } from './c09kit.jsx';
+import { Sec, Btn, Chip, Check, Radio } from './c09kit.tsx';
 
 addStrings(strings);
 const MARK = { det: '#171717', pre90: '#C2410C', post90: '#2E7D5B' };

@@ -2,7 +2,7 @@
 // project's own milestones: every other open start gets the start milestone as predecessor, every other open end gets the finish milestone as
 // successor, all finish-to-start with no lag. Nothing is applied here: the result is the change list the planner accepts (api.commit, one undo
 // step) or declines ("keep the logic as imported"). The AI repair of the Logic panel stays the other route. Pure.
-import { openCounts, applyLogic } from '../../analysis/logic/generate.js';
+import { openCounts, applyLogic } from '../../analysis/logic/generate.ts';
 
 const skip = (a) => a.kind === 'LOE' || a.status === 'Complete';
 

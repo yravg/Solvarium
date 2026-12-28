@@ -202,7 +202,7 @@ console.log('style fonts: loaded only when a look draws with them (no font reque
 
 console.log('readable colours: a fixed series colour (query, template, user) that fails 3 : 1 on the tile draws as the nearest palette token');
 {
-  const src2 = src('../src/dashboard/query.js') + src('../src/analysis/gantt/resource.js'), fixed = [...new Set(src2.match(/'#[0-9A-Fa-f]{6}'/g).map(x => x.slice(1, -1)))];
+  const src2 = src('../src/dashboard/query.js') + src('../src/analysis/gantt/resource.ts'), fixed = [...new Set(src2.match(/'#[0-9A-Fa-f]{6}'/g).map(x => x.slice(1, -1)))];
   for (const tp of TEMPLATES) for (const w of tp.widgets) { const o = w.options || {}; Object.values(o.colors || {}).forEach(c => fixed.push(c)); Object.values((w.format && w.format.series) || {}).forEach(s => s.color && fixed.push(s.color)); }
   ok(fixed.includes('#171717'), 'the cost curve colour of the Gantt panel (#171717, the dark-mode Early line) is in the set (' + fixed.length + ' colours)');
   for (const L of S.STYLE_IDS.flatMap(name => ['light', 'dark'].map(mode => ({ name, skin: 'sol', mode })))) {

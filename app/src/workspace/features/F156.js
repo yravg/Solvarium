@@ -5,5 +5,5 @@ export default defineFeature({
   id: 'F156', name: 'Vessel utilisation', category: 'resources',
   keywords: ['vessel', 'utilisation', 'utilization', 'standby', 'day rate', 'hire', 'cost', 'utilisasi', 'kapal'],
   stories: ['XLG-234'], size: { w: 980, h: 720 },
-  load: () => import('../windows/F156Window.jsx'),
+  load: () => import('../windows/F156Window.tsx'),
 });

@@ -4,7 +4,7 @@ import { solveCPM, wdBetween } from '../../engine/engine.js';
 import { cpmWithCalc } from '../../workspace/logic/calcEngine.js';
 import { solveTimeCpm } from '../parity/timeCpm.js';
 import { thresholdCritical } from '../../workspace/logic/critThreshold.js';
-import { isComplete } from '../progress/dataDate.js';
+import { isComplete } from '../progress/dataDate.ts';
 
 // P6 hard/soft constraint classes (spec s2 point 5). Engine codes: SO = Start On, FO = Finish On,
 // SNLT = Start On or Before, FNLT = Finish On or Before, MSO/MFO = Mandatory; SNET/FNET = On or After.

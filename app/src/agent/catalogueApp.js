@@ -19,7 +19,7 @@ export function appCatalogue(app, lang, strings = null, features = app.wsFeature
 }
 
 // HUB-026: outside English the screens are named from the ws.* string tables; they load here (lazy chunks), only for that language
-const tables = () => Promise.all([import('../i18n/ws/first.js'), import('../i18n/ws/late.js'), import('../i18n/ws/lazy.js')])
+const tables = () => Promise.all([import('../i18n/ws/first.ts'), import('../i18n/ws/late.js'), import('../i18n/ws/lazy.ts')])
   .then(ms => ({ en: Object.assign({}, ...ms.map(m => m.default.en)), id: Object.assign({}, ...ms.map(m => m.default.id)) }));
 
 // HUB-025: "open <feature> and <edit>": the first split whose edit the rules read (resolveEditIntent, as a typed request) becomes `go(app)`,

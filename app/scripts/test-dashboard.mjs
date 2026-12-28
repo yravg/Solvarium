@@ -10,14 +10,14 @@ import { normalizeDescription, FORM_KEYS, SOURCE_KEYS } from '../src/dashboard/d
 import { FORMS, CATALOGUE, searchCatalogue } from '../src/dashboard/catalogue.js';
 import { evaluateQuery } from '../src/dashboard/query.js';
 import { toDescription, fromDescription, boardDescriptions } from '../src/dashboard/convert.js';
-import { costPanel, workloadPanel, evaPanel, bucketize } from '../src/analysis/gantt/resource.js';
+import { costPanel, workloadPanel, evaPanel, bucketize } from '../src/analysis/gantt/resource.ts';
 import { materialPanel, cashFlowPanel, earnedSeries } from '../src/workspace/logic/ganttPanes.js';
 import { materialSeries } from '../src/workspace/logic/materials.js';
 import { makeCtx } from '../src/workspace/logic/ctx.js';
 import { priceProject, emptyInputs } from '../src/analysis/timecost/costs.js';
 import { emptyFunding, addTranche } from '../src/workspace/logic/finance.js';
 import { runHealth, dcmaCounts, dcmaCoreFindings } from '../src/agent/dcma.js';
-import { progressPct } from '../src/analysis/gantt/progress.js';
+import { progressPct } from '../src/analysis/gantt/progress.ts';
 import * as DC from '../src/workspace/logic/dashboardCompose.js';
 
 let n = 0; const ok = (c, m) => { assert.ok(c, m); n++; };

@@ -44,7 +44,7 @@ export function factsOf(app) {
 async function revisionsOf(app, f, deps) {
   if (deps.revs) return deps.revs;
   try {
-    const { loadRevisions } = await import('../analysis/forensics/revisions.js');
+    const { loadRevisions } = await import('../analysis/forensics/revisions.ts');
     return (await loadRevisions({ E: app.E, project: f.p, meta: { rev: f.rev, name: f.name }, startDate: f.startDate })).filter(r => !r.tia);
   } catch (e) { bestEffort('chat answer: saved versions')(e); return []; }
 }

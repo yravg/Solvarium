@@ -2,7 +2,7 @@
 // Every option lives in st.gantt (analysis/gantt/settings.js); layouts persist per (user, project) in localStorage,
 // project-scope layouts (F54) beside them, written only with an admin (owner) role.
 import { readAccount } from '../projects/account.js';
-import { INTR_BUSY_ACTS } from '../analysis/gantt/interrupt.js';
+import { INTR_BUSY_ACTS } from '../analysis/gantt/interrupt.ts';
 import { getRole, canManage } from '../projects/role.js';
 import { loadRevisions } from '../views/analysis/forensics/useRevisions.js';
 import * as E from '../engine/engine.js';
@@ -11,13 +11,13 @@ import { tr } from '../i18n/index.js';
 import { promptDialog } from '../util/appDialog.ts';
 import { signalsOf } from '../workspace/logic/signals.js';
 import { DEFAULT_SETTINGS, normalizeSettings } from '../analysis/gantt/settings.js';
-import { makeLayout, saveLayout, listLayouts, deleteLayout, exportLayout, importLayout, publishLayout, renameShared, retireShared, copyToUser, unsupportedSettings } from '../analysis/gantt/layouts.js';
+import { makeLayout, saveLayout, listLayouts, deleteLayout, exportLayout, importLayout, publishLayout, renameShared, retireShared, copyToUser, unsupportedSettings } from '../analysis/gantt/layouts.ts';
 import { paneEdit, withPanes } from '../analysis/gantt/diagrams.js';
 import { paneDescription, placeInDashboard, modesOf, modeSettings, stackPanes } from '../dashboard/panes.js';
 import { comparedSchedule, compareOptions } from '../analysis/gantt/layers.js';
-import { evaAvailable } from '../analysis/gantt/progress.js';
+import { evaAvailable } from '../analysis/gantt/progress.ts';
 import { structuresAvailable, expandOneLevel } from '../analysis/gantt/filters.js';
-import { addAnnotation, removeAnnotation } from '../analysis/gantt/svgExport.js';
+import { addAnnotation, removeAnnotation } from '../analysis/gantt/svgExport.ts';
 import { reportFailure } from '../util/safe.js';
 
 const T = (k, v) => tr('gs.' + k, v);

@@ -12,7 +12,7 @@ import { startPortfolioLevel } from '../logic/portfolioRun.js';
 import { inPortfolio, memberLoader } from '../logic/portfolioPage.js';
 import { canPrevious } from '../logic/prevVersion.js';
 import F18Prev, { usePrevInfo } from './F18Prev.jsx';
-import F18Teams from './F18Teams.jsx';
+import F18Teams from './F18Teams.tsx';
 import F18Portfolio from './F18Portfolio.jsx';
 import { VAR_LOAD_MODES } from '../logic/varLoad.js';
 import { LEVEL_FIELDS } from '../../analysis/parity/spiderLevel.js';

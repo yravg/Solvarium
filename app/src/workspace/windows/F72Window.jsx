@@ -5,7 +5,7 @@ import React from 'react';
 import { lobBalance } from '../logic/lobBalance.js';
 import { fieldCatalog, setupOf, lobModel, lobScene, lobSvg, lobPrintHtml, zoneStatus, zonesFromPoints, autoPlaceByZone, LINE_FORMS, STATUS_COLORS } from '../logic/lob.js';
 import { download } from '../../analysis/quality/xlsx.js';
-import F72Library from './F72Library.jsx';
+import F72Library from './F72Library.tsx';
 import * as ED from '../logic/lobEdit.js';
 import * as ZE from '../logic/zoneEdit.js';
 import { LOC_TEMPLATES, generateLocations, layoutsOf, snapshotLayout, applyLayout, removeLayout, renameLayout } from '../logic/lobAi.js';

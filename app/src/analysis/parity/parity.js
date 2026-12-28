@@ -8,7 +8,7 @@
 import { networkFromXer } from './network.js';
 import { solveTimeCpm } from './timeCpm.js';
 import { engineApi } from '../../engine/engineApi.js';
-import { p6Certificates } from './certify.js';
+import { p6Certificates } from './certify.ts';
 import { fmtDate, fmtHours } from './units.js';
 
 const FIELDS = ['ES', 'EF', 'LS', 'LF'];

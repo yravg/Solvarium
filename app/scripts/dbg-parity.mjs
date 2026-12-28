@@ -509,7 +509,7 @@ await xmlSection();
 
 console.log('parity stamp on exports (F01/F02)');
 {
-  const { setExportStamp, stampLine, stamped, parityWord } = await import('../src/analysis/parity/stamp.js');
+  const { setExportStamp, stampLine, stamped, parityWord } = await import('../src/analysis/parity/stamp.ts');
   const meta = { name: 'Demo', rev: 'Update 3', dataDate: '2024-10-14' };
   ok(['passed', 'failed', 'rejected', 'loop', 'unknown', undefined].map(x => parityWord(x && { state: x })).join() === 'passed,failed,not checked,not checked,not checked,not checked', 'parity word: passed, failed, or not checked');
   setExportStamp(meta, { state: 'passed', mismatches: 0 });

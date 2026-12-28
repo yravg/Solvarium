@@ -15,24 +15,24 @@
 //   whose wording (or its required action) the rule parser reads as an edit of exactly those activities (agent.js resolveEditIntent) is a
 //   fix; the first fix is the reply's proposal (Accept applies it, schedule().propose impact attached), the others are listed with the
 //   wording that proposes them. The response table opens in Drafts with the text (props.text). Nothing changes before Accept.
-import { draftFacts } from '../analysis/drafts/facts.js';
+import { draftFacts } from '../analysis/drafts/facts.ts';
 import { draft, draftIntent, kindOf } from '../analysis/drafts/drafts.js';
 import { tiaRun } from '../analysis/forensics/tia.js';
 import { contractDates, loadRegister } from '../analysis/forensics/eot.js';
 import { tiaStoreFor, projectKey } from '../analysis/forensics/stores.js';
-import { loadRevisions } from '../analysis/forensics/revisions.js';
+import { loadRevisions } from '../analysis/forensics/revisions.ts';
 import { bestEffort } from '../util/safe.js';
 import { reviewIntent, reviewDraft, isReviewKind, anyKindOf, actFacts } from '../analysis/drafts/reviewDrafts.js';
-import { reviewRegister } from '../analysis/drafts/review.js';
-import { readComments, mapComments, COMMENT_ASK } from '../analysis/drafts/comments.js';
+import { reviewRegister } from '../analysis/drafts/review.ts';
+import { readComments, mapComments, COMMENT_ASK } from '../analysis/drafts/comments.ts';
 import { evaCompute } from '../workspace/logic/eva.js';
 import * as Agent from './agent.js';
-import { trendOverUpdates } from '../analysis/reports/controlKpis.js';
+import { trendOverUpdates } from '../analysis/reports/controlKpis.ts';
 import { proposeRisks } from '../analysis/risk/register.js';
 import { prep } from '../analysis/forensics/rev.js';
 import { pendingProposals } from './peopleChat.js';
 import { createAuditLog, normalizeRow } from '../projects/auditLog.js';
-import { HANDOVER_KIND, handoverTo } from '../analysis/drafts/handover.js';
+import { HANDOVER_KIND, handoverTo } from '../analysis/drafts/handover.ts';
 
 export async function draftInputs(app) {
   const ctx = app.analysisCtx(app.renderVals());

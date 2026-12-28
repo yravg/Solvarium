@@ -6,7 +6,7 @@ import * as SO from '../logic/wsSpiderOptions.js';
 import * as CN from '../logic/columnNames.js';
 import { readPrefs, writePrefs } from '../logic/savePrefs.js';
 import { setTextFilter } from '../../i18n/index.js';
-import { Chip, Btn, Sec, Check, Radio, Num, Sel, Txt } from './c12kit.jsx';
+import { Chip, Btn, Sec, Check, Radio, Num, Sel, Txt } from './c12kit.tsx';
 
 const PAGES = ['primary', 'additional', 'colnames', 'newdocs'];
 const LISTS = {

@@ -5,5 +5,5 @@ export default defineFeature({
   id: 'F154', name: 'Scenario book', category: 'compare',
   keywords: ['scenario', 'book', 'workbook', 'excel', 'export', 'download', 'buku', 'skenario'],
   stories: ['XLG-234'], size: { w: 720, h: 640 },
-  load: () => import('../windows/F154Window.jsx'),
+  load: () => import('../windows/F154Window.tsx'),
 });

@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { sanitize, createPanels, P6_SKINS, GANTT_THEMES } from '../src/workspace/logic/panels.js';
 import { normalizeSettings, DEFAULT_SETTINGS } from '../src/analysis/gantt/settings.js';
-import { P6_CLASSIC_BANDS, classicWbsBand, bandColor } from '../src/analysis/gantt/groupSort.js';
+import { P6_CLASSIC_BANDS, classicWbsBand, bandColor } from '../src/analysis/gantt/groupSort.ts';
 import { PALETTE_P6_CLASSIC, LINE_P6_CLASSIC, GANTT_THEME_PRESETS, ganttThemeOf, SCHEDULING_LAYOUT_PRESETS, schedulingLayoutOf, isP6ClassicActive, paperContrast } from '../src/workspace/logic/ganttPanes.js';
 import { ratio as ratioOf } from '../src/workspace/logic/a11y.js';
 

@@ -57,6 +57,6 @@ if (new URLSearchParams(location.search).get('whatif') === '1') {
   import('./views/whatif/WhatIfLab.jsx').then(m => root.render(<m.default />));
 } else if (dragRoute) import('./landing/DragPage.jsx').then(m => root.render(<m.default />));
 else if (loginRoute) openLogin();
-else if (changelogRoute) import('./help/ChangelogPage.jsx').then(m => root.render(<m.default />));
+else if (changelogRoute) import('./help/ChangelogPage.tsx').then(m => root.render(<m.default />));
 else if (landing) root.render(<Landing />);
 else openApp();

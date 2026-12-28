@@ -6,7 +6,7 @@ import { trendSeries, trendMd, FLOAT_BANDS, sCurveLegend, usdM, SPIT_TREND, SPIT
 import { MIP_WINDOW } from '../../../analysis/forensics/windows.js';
 import { loadRegister, contractSelector } from '../../../analysis/forensics/eot.js';
 import { finishActivity, dm, dmy, sgn } from '../../../analysis/forensics/rev.js';
-import { TREND } from '../../../analysis/forensics/demo.js';
+import { TREND } from '../../../analysis/forensics/demo.ts';
 import { download } from '../../../analysis/forensics/xlsx.js';
 import { tr } from '../../../i18n/index.js';
 import NeedVersions from './NeedVersions.jsx';

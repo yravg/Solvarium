@@ -6,8 +6,8 @@ import { tr } from '../../i18n/index.js';
 import { a20Fixture, targetRows, probOfValue, fixTargets, exportRows, toCsv, toMarkdown, DEFAULT_PROB, clampProb } from '../logic/riskTargets.js';
 import { MODELS, MODEL_LABELS, A20_REFERENCE, compareModels, cdf } from '../logic/riskCurves.js';
 import { parameterGroups, cleanChosen, addChosen, removeChosen, DEFAULT_CHOSEN, calcRows, analysisReport, itemOf } from '../logic/riskParams.js';
-import { useAppRev, Chip, Btn, Sec, Tabs, Radio, Check, money } from './c09kit.jsx';
-import { Num, Sel, saveText, saveXlsx } from './c09kit.jsx';
+import { useAppRev, Chip, Btn, Sec, Tabs, Radio, Check, money } from './c09kit.tsx';
+import { Num, Sel, saveText, saveXlsx } from './c09kit.tsx';
 
 const f2 = (x) => (x == null ? '—' : (Math.round(x * 100) / 100).toLocaleString('en-GB', { minimumFractionDigits: 2, maximumFractionDigits: 2 }));
 const COLS = ['key', 'kind', 'name', 'prob', 'finishTarget', 'finishBuffer', 'costTarget', 'costBuffer', 'model', 'seed', 'iterations', 'fingerprint'];

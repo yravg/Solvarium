@@ -7,7 +7,7 @@ import { demoLoader, demoProgramme } from '../logic/portfolioDemo.js';
 import * as PF from '../logic/portfolio.js';
 import F75Pbs from './F75Pbs.jsx';
 import { PortfolioProps, ResourceAssignments, TreeDiagram } from './F75Props.jsx';
-import GroupWork from './F75Group.jsx';
+import GroupWork from './F75Group.tsx';
 import * as PP from '../logic/portfolioProps.js';
 import { getSession } from '../logic/loginGate.js';
 import { canEditNow } from '../logic/appOps.js';

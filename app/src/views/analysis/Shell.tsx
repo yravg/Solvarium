@@ -1,6 +1,6 @@
 import { useMemo, useState, useEffect } from 'react';
 import type { ReactElement, ReactNode } from 'react';
-import { setExportStamp, setCalcStamp } from '../../analysis/parity/stamp.js';
+import { setExportStamp, setCalcStamp } from '../../analysis/parity/stamp.ts';
 import { headerScore } from '../../analysis/quality/scorecard.ts';
 import { activeScheme } from '../../analysis/quality/schemeStore.ts';
 import { healthInput } from '../../agent/dcma.js';

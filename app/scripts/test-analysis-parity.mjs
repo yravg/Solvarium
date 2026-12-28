@@ -10,7 +10,7 @@ import { existsSync, readdirSync, readFileSync } from 'fs';
 import { WorkCalendar, solveTimeCpm, longestPath } from '../src/analysis/parity/timeCpm.js';
 import { networkFromXer, networkFromProject } from '../src/analysis/parity/network.js';
 import { runParity, optionInPlay, compareParity } from '../src/analysis/parity/parity.js';
-import { p6Certificates } from '../src/analysis/parity/certify.js';
+import { p6Certificates } from '../src/analysis/parity/certify.ts';
 import { analysisDates, parityFor } from '../src/analysis/parity/api.js';
 import { fmtWork, fmtDate } from '../src/analysis/parity/units.js';
 import { decodeXERBytes, xerToProject, projectToXER, parseXER } from '../src/io/xer.js';
@@ -885,7 +885,7 @@ await xmlSection();
 
 console.log('parity stamp on exports (F01/F02)');
 {
-  const { setExportStamp, stampLine, stamped, parityWord } = await import('../src/analysis/parity/stamp.js');
+  const { setExportStamp, stampLine, stamped, parityWord } = await import('../src/analysis/parity/stamp.ts');
   const meta = { name: 'Demo', rev: 'Update 3', dataDate: '2024-10-14' };
   ok(['passed', 'failed', 'rejected', 'loop', 'unknown', undefined].map(x => parityWord(x && { state: x })).join() === 'passed,failed,not checked,not checked,not checked,not checked', 'parity word: passed, failed, or not checked');
   setExportStamp(meta, { state: 'passed', mismatches: 0 });
