@@ -88,7 +88,7 @@ export function PaneStrip({ v, app }) {
   const cur = (app.state.gantt || {}).layoutId || '', pick = (id) => (id.startsWith('m:') ? app.gtApplyMode(id.slice(2)) : app.gtApplyLayout(id)), shown = d.on ? d.panes : [];
   if (!shown.length && !lays.length && !modes.length) return null;
   return (
-    <div role="toolbar" data-testid="gantt-pane-strip" aria-label={tr('ws.panes.strip')} style={{ flex: 'none', display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap', marginBottom: 6 }}>
+    <div role="toolbar" data-testid="gantt-pane-strip" aria-label={tr('ws.panes.strip')} style={{ flex: 'none', display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap', marginBottom: 6, paddingInlineEnd: 26 }}>
       {lays.length || modes.length ? <Select data-testid="gantt-pane-mode" aria-label={tr('ws.panes.mode_t')} title={tr('ws.panes.mode_t')} value={lays.some(l => l.id === cur) || modes.some(m => 'm:' + m.code === cur) ? cur : ''} onChange={e => e.target.value && pick(e.target.value)} style={{ flex: 'none', minWidth: 190, maxWidth: 280 }}>
         <option value="">{tr('ws.panes.mode') + ': ' + tr('ws.panes.mode_none')}</option>
         {lays.length ? <optgroup label={tr('ws.panes.mode_layouts')}>{lays.map(l => <option key={l.id} value={l.id}>{tr('ws.panes.mode') + ' ' + l.name}</option>)}</optgroup> : null}

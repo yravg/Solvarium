@@ -164,6 +164,7 @@ html[data-theme="dark"] #tl-svg g[data-tl-bar]:hover path { filter: brightness(c
 .btn.ink:hover:not(:disabled) { background: var(--ink); }
 .btn.ghost { background: none; border-color: transparent; }
 .btn.ghost:hover:not(:disabled) { background: var(--card-2); transform: none; }
+.btn.ghost.on, .btn.ghost[aria-pressed="true"] { border-color: var(--accent); background: var(--accent-soft); color: var(--accent-2); }
 .btn.sm { padding: 2px 8px; border-radius: 7px; font-size: 11px; line-height: 16px; }
 .gt-row .btn { border-color: var(--ink-line-2); color: var(--on-ink); }
 .gt-row .btn:hover:not(:disabled) { background: var(--ink); color: var(--on-ink-2); }

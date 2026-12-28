@@ -350,6 +350,9 @@
   gap: 6px;
   flex-wrap: wrap;
 }
+body:has(.po-pill) .f217-cfoot {
+  padding-bottom: 40px;
+}
 .f217-tok {
   font-family: var(--font-code, monospace);
   font-size: var(--fs-s, 0.72rem);

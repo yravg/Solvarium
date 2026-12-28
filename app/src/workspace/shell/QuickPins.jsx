@@ -61,22 +61,28 @@ export default function QuickPins({ app, v, tabs, layoutKey }) {
   // Narrow header: when the row would overflow (after the project switcher shrank), pins are shed from the end (hidden, the chevron menu runs the same clicks); at the very
   // narrowest only the chevron is left ('none'). Imperative on purpose: the class and `hidden` are measured, so React must not own them.
   const box = React.useRef(null);
+  const wrapped = React.useCallback((row) => {
+    const kids = [...row.children].filter(el => !el.classList.contains('hdr-right-extras') && el.offsetWidth > 0 && el.offsetHeight > 0);
+    if (kids.length < 2) return false;
+    const top0 = kids[0].getBoundingClientRect().top;
+    return kids.some(el => el.getBoundingClientRect().top - top0 > 8);
+  }, []);
   const fit = React.useCallback(() => {
     const q = box.current, row = q && q.parentElement;
     if (!row) return;
-    const pinEls = [...q.querySelectorAll('.qa-pin')], over = () => row.scrollWidth > row.clientWidth;
+    const pinEls = [...q.querySelectorAll('.qa-pin')], over = () => row.scrollWidth > row.clientWidth || wrapped(row);
     q.classList.remove('clip', 'none');
     pinEls.forEach(b => { b.hidden = false; });
     const shed = () => { for (let i = pinEls.length - 1; i >= 0 && over(); i--) { pinEls[i].hidden = true; q.classList.add('clip'); } };
     shed();
     if (over()) q.classList.add('clip', 'none');
-  }, []);
+  }, [wrapped]);
   // After every render (a sibling may have grown), but measured once per frame in rAF, not in the commit: reading scrollWidth right after a commit forces a full
   // layout, and the app commits dozens of times while its lazy chunks arrive (57 forced layouts, about 900 ms, on the SP-ROAD-5 deep link).
   const raf = React.useRef(0);
   React.useLayoutEffect(() => {
     cancelAnimationFrame(raf.current);
-    raf.current = requestAnimationFrame(() => { const q = box.current, row = q && q.parentElement; if (row && (row.scrollWidth > row.clientWidth || q.classList.contains('clip'))) fit(); });
+    raf.current = requestAnimationFrame(() => { const q = box.current, row = q && q.parentElement; if (row && (row.scrollWidth > row.clientWidth || wrapped(row) || q.classList.contains('clip'))) fit(); });
   });
   React.useLayoutEffect(() => () => cancelAnimationFrame(raf.current), []);
   React.useLayoutEffect(() => {

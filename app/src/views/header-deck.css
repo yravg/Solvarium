@@ -57,29 +57,13 @@
   flex: none;
 }
 @media (min-width: 600px) and (max-width: 1699px) {
-  .gtop[data-nav="groups"] .gt-row { position: relative; }
-  .gtop[data-nav="groups"] .gt-row .hdr-right-extras {
-    position: absolute;
-    inset-block-start: 100%;
-    inset-inline-end: 8px;
-    z-index: 100;
-    flex-wrap: wrap;
-    max-width: calc(100% - 16px);
-    padding: 6px;
-    border: 1px solid var(--line-2);
-    border-radius: var(--radius-m);
-    background: var(--panel);
-    box-shadow: var(--shadow-pop);
-  }
-}
-@media (min-width: 600px) and (max-width: 1699px) {
-  html[data-ui-mode="new"] .gtop[data-nav="groups"] .gt-row:not([data-hdr-right-collapsed]) {
+  .gtop[data-nav="groups"] .gt-row:not([data-hdr-right-collapsed]) {
     flex-wrap: wrap;
     height: auto;
     min-height: var(--h-control);
     padding-block: 4px;
   }
-  html[data-ui-mode="new"] .gtop[data-nav="groups"] .gt-row .hdr-right-extras {
+  .gtop[data-nav="groups"] .gt-row .hdr-right-extras {
     position: static;
     order: 1;
     flex: 0 0 100%;
@@ -93,6 +77,34 @@
     background: transparent;
     box-shadow: none;
   }
+}
+@media (min-width: 1700px) and (max-width: 2199px) {
+  html[data-ws-mode="p6"] .gtop[data-nav="groups"] .gt-row:not([data-hdr-right-collapsed]) {
+    flex-wrap: wrap;
+    height: auto;
+    min-height: var(--h-control);
+    padding-block: 4px;
+  }
+  html[data-ws-mode="p6"] .gtop[data-nav="groups"] .gt-row .hdr-right-extras {
+    position: static;
+    order: 1;
+    flex: 0 0 100%;
+    flex-wrap: wrap;
+    justify-content: flex-end;
+    max-width: none;
+    padding: 4px 0 0;
+    border: 0;
+    border-block-start: 1px solid var(--line);
+    border-radius: 0;
+    background: transparent;
+    box-shadow: none;
+  }
+}
+@media (max-width: 1499px) {
+  html[data-ws-mode="p6"] .gtop[data-nav="groups"] .gt-row { gap: 4px; }
+  html[data-ws-mode="p6"] .gtop[data-nav="groups"] .gt-row .hdr-search { min-width: 0; padding: 0 7px; gap: 5px; }
+  html[data-ws-mode="p6"] .gtop[data-nav="groups"] .gt-row > .cps-switcher-box > .pill.switcher { width: 132px; }
+  html[data-ws-mode="p6"] .gtop[data-nav="groups"] .gt-row .p6c-seg-cap { display: none; }
 }
 .gtop[data-nav="groups"] .gt-row[data-hdr-right-collapsed="1"] .hdr-right-extras {
   display: none;

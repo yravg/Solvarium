@@ -363,7 +363,7 @@ export default function PlannerOnboardingHost({ app }) {
                     data-testid={'planner-tour-launch-' + t.id}
                     onClick={() => startGuidedTour(t.id, 0)}
                   >
-                    {state.toursDone[t.id] ? '✓ ' : ''}{tourTitle(t).split(' ')[0]}
+                    {state.toursDone[t.id] ? '✓ ' : ''}{tourTitle(t).split(' ')[0].replace(/[,:;]+$/, '')}
                   </button>
                 ))}
               </div>
