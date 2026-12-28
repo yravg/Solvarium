@@ -85,7 +85,7 @@ export default function SimpleTopBar({
         <input
           ref={fileRef}
           type="file"
-          accept=".xer,.xml,.xlsx,.xls,.csv"
+          accept=".slv,.yrm,.sprj,.xer,.xml,.p6xml,.xlsx,.xls,.csv"
           style={{ display: 'none' }}
           data-testid="smw-import-input"
           onChange={(e) => {

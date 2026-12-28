@@ -92,7 +92,7 @@ export function getCurrentDialog() {
   return current;
 }
 
-export function hasDialogHost() {
+function hasDialogHost() {
   return listeners.size > 0;
 }
 

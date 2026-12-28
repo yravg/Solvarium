@@ -68,7 +68,7 @@ export default function U07Window({ api }) {
               onDrop={e => { e.preventDefault(); e.stopPropagation(); setZone(false); if (canEdit) importFile(e.dataTransfer.files && e.dataTransfer.files[0]); }}>
               <b>{canEdit ? tr('ws.dnd.zone') : tr('ws.dnd.no_viewer_import')}</b>
               <span className="note">{tr('ws.dnd.formats')}</span>
-              <label className="btn sm" style={{ marginTop: 8 }}>{tr('ws.dnd.choose')}<input type="file" hidden data-testid="u07-file" disabled={!canEdit} accept=".xer,.xml,.xlsx,.xlsm,.json,.sm" onChange={e => { importFile(e.target.files[0]); e.target.value = ''; }} /></label>
+              <label className="btn sm" style={{ marginTop: 8 }}>{tr('ws.dnd.choose')}<input type="file" hidden data-testid="u07-file" disabled={!canEdit} accept=".slv,.yrm,.sprj,.xer,.xml,.p6xml,.xlsx,.xlsm,.csv,.json,.sm" onChange={e => { importFile(e.target.files[0]); e.target.value = ''; }} /></label>
             </div>
           </div>
           <div className="card">

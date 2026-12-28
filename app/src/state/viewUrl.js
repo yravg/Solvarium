@@ -108,6 +108,10 @@ export const viewUrlActions = {
     if (view.cm) this._viewCm = view.cm;
     const canOpenRight = view.right && (this.wsFeature(view.right) || (typeof this.wsFeatures === 'function' && !this.wsFeatures().length && /^[A-Z]\d{2,3}$/.test(view.right)));
     if (canOpenRight && (frontWin(this.state.ws) !== view.right || view.wiki || view.cm)) this.wsOpen(view.right, view.cm ? { cm: view.cm } : undefined, VIEW_TAB_DOCK_MODE); // R-links dock like the strip click
+    else if (!view.right && view.tab && this.state.ws && typeof this.wsMin === 'function') {
+      const cg = (this.state.ws.groups || []).find(g => g && g.mode === 'dock' && g.zone === 'center' && !g.min);
+      if (cg) this.wsMin(cg.gid, true);
+    }
     const feat = view.right && this.wsFeature ? this.wsFeature(view.right) : null;
     getTabIsolationStore().syncFromRoute({ tab: this.state.tab, right: view.right || frontWin(this.state.ws), rightLabel: feat ? feat.name : '' });
   },
