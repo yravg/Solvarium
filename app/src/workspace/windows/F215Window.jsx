@@ -7,6 +7,7 @@ import f215Strings from '../../i18n/ws/f215.json' with { type: 'json' };
 import { pageAgentOn, setPageAgentOn } from '../../agent/pageAgent.js';
 import { injectCss } from './injectCss.js';
 import f215Css from './f215.css?inline';
+import McpSafetyPanel from '../../views/mcp/McpSafetyPanel.tsx';
 import {
   PLAYBOOKS_DIR,
   F215_TABS,
@@ -724,6 +725,7 @@ export function F215Section({ tab = 'models', focusProvider = null, api, app, ms
             </table>
           </div>
         </section>
+        <McpSafetyPanel onNotify={(msg) => api && api.toast && api.toast(msg)} />
       </div>
     );
   }
@@ -731,6 +733,7 @@ export function F215Section({ tab = 'models', focusProvider = null, api, app, ms
   return (
     <div className="f215-body" data-testid="hub-panel-developers" data-feature="AHR10">
       {hub.notice ? <div role="status" className={'f215-note ' + (hub.notice.tone || '')}>{hub.notice.text}</div> : null}
+      <McpSafetyPanel onNotify={(msg) => api && api.toast && api.toast(msg)} />
       <section className="f215-card" aria-label={tr('ws.f215.dev_title')}>
         <div className="f215-ch">
           <h3>{tr('ws.f215.dev_title')}</h3>

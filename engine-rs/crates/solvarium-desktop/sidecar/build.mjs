@@ -25,16 +25,24 @@ export async function bundle(outfile) {
 // The target triple Tauri expects in the externalBin name (binaries/solvarium-server-<triple>[.exe]).
 const TRIPLES = { 'win32-x64': 'x86_64-pc-windows-msvc', 'darwin-arm64': 'aarch64-apple-darwin', 'darwin-x64': 'x86_64-apple-darwin', 'linux-x64': 'x86_64-unknown-linux-gnu' };
 
+const SIDECARS = [
+  { pkg: 'solvarium-server', bin: 'solvarium-server' },
+  { pkg: 'solvarium-mcp', bin: 'solvarium-mcp' },
+];
+
 async function main() {
   const triple = TRIPLES[process.platform + '-' + process.arch];
   if (!triple) throw new Error('the sidecar builds on Windows x64, macOS (arm64, x64) and Linux x64, not ' + process.platform + '-' + process.arch);
   const ext = process.platform === 'win32' ? '.exe' : '';
-  const exe = path.join(HERE, '..', 'binaries', 'solvarium-server-' + triple + ext);
-  mkdirSync(path.dirname(exe), { recursive: true });
-  execFileSync('cargo', ['build', '--locked', '--manifest-path', path.join(ENGINE_RS, 'Cargo.toml'), '-p', 'solvarium-server', '--release', '--bin', 'solvarium-server'], { stdio: 'inherit' });
-  const built = path.join(ENGINE_RS, 'target', 'release', 'solvarium-server' + ext);
-  copyFileSync(built, exe);
-  console.log(`sidecar (native Rust solvarium-server): ${exe} (${(statSync(exe).size / 1048576).toFixed(1)} MB)`);
+  const binDir = path.join(HERE, '..', 'binaries');
+  mkdirSync(binDir, { recursive: true });
+  for (const { pkg, bin } of SIDECARS) {
+    execFileSync('cargo', ['build', '--locked', '--manifest-path', path.join(ENGINE_RS, 'Cargo.toml'), '-p', pkg, '--release', '--bin', bin], { stdio: 'inherit' });
+    const built = path.join(ENGINE_RS, 'target', 'release', bin + ext);
+    const exe = path.join(binDir, bin + '-' + triple + ext);
+    copyFileSync(built, exe);
+    console.log(`sidecar (native Rust ${bin}): ${exe} (${(statSync(exe).size / 1048576).toFixed(1)} MB)`);
+  }
 }
 
 if (path.resolve(process.argv[1] || '') === fileURLToPath(import.meta.url)) main().catch((e) => { console.error(e.message); process.exit(1); });

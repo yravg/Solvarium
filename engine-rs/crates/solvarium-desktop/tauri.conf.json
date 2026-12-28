@@ -21,7 +21,7 @@
     "macOS": {
       "minimumSystemVersion": "11.0"
     },
-    "externalBin": ["binaries/solvarium-server"],
+    "externalBin": ["binaries/solvarium-server", "binaries/solvarium-mcp"],
     "resources": {
       "../../../app/dist/": "dist/",
       "../../../site/docs-dist/": "docs/"
