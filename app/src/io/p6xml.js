@@ -8,7 +8,7 @@
 // RSRC, TASKRSRC, plus activity codes and activity UDFs) and handed to xerToProject, so both formats give the same project model and the
 // analysis CPM reads either one. Anything not mapped is listed in meta.unmapped and the warnings.
 import { xerToProject } from './xer.js';
-import { durCode, pctCode } from './p6TaskFields.js';
+import { durCode, pctCode } from './p6TaskFields.ts';
 import { engineApi } from '../engine/engineApi.js';
 
 // ------------------------------------------------------------ tiny XML reader

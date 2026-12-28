@@ -10,13 +10,28 @@
 //       else the reason ("5 d printed, 12 working days on a 5-day week (14 on 7)")
 //   ganttCsv(rows) -> string   header "Activity ID,Activity Name,Original Duration,Start"; each start becomes the row's start-no-earlier-than
 // Refusals: nothing throws; text with no rows gives rows [].
-const MON = { jan: 1, feb: 2, mar: 3, apr: 4, may: 5, jun: 6, jul: 7, aug: 8, sep: 9, oct: 10, nov: 11, dec: 12 };
+
+export interface PdfGanttRow {
+  id: string;
+  name: string;
+  dur: number;
+  start: string;
+  finish: string;
+  page: number;
+}
+
+export interface PdfGanttRowsResult {
+  rows: PdfGanttRow[];
+  pages: number;
+}
+
+const MON: Record<string, number> = { jan: 1, feb: 2, mar: 3, apr: 4, may: 5, jun: 6, jul: 7, aug: 8, sep: 9, oct: 10, nov: 11, dec: 12 };
 const D = '(\\d{4}-\\d{2}-\\d{2}|\\d{1,2}[-/ ](?:[A-Za-z]{3})[-/ ]\\d{2,4}|\\d{1,2}/\\d{1,2}/\\d{4})\\s?(?:A\\b|\\*)?';
 const ID = '([A-Z]{1,6}[-_.]?\\d{1,6}(?:[-.]\\d{1,4})?)';
 const ROW = new RegExp('(?:^|\\s)' + ID + '\\s+(\\S(?:(?!\\s[A-Z]{1,6}[-_.]?\\d{3,6}\\s).){0,80}?)\\s+(\\d{1,4})\\s?(?:d|wd|days?)?\\s+' + D + '\\s+' + D + '(?=\\s|$)', 'g');
 
-const iso = (y, m, d) => { const s = String(y).padStart(4, '0') + '-' + String(m).padStart(2, '0') + '-' + String(d).padStart(2, '0'); return m >= 1 && m <= 12 && new Date(s + 'T00:00:00Z').toISOString().slice(0, 10) === s ? s : null; };
-function dateIso(s) {
+const iso = (y: number, m: number, d: number): string | null => { const s = String(y).padStart(4, '0') + '-' + String(m).padStart(2, '0') + '-' + String(d).padStart(2, '0'); return m >= 1 && m <= 12 && new Date(s + 'T00:00:00Z').toISOString().slice(0, 10) === s ? s : null; };
+function dateIso(s: unknown): string | null {
   const t = String(s || '').trim();
   let m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(t); if (m) return iso(+m[1], +m[2], +m[3]);
   m = /^(\d{1,2})\/(\d{1,2})\/(\d{4})$/.exec(t); if (m) return iso(+m[3], +m[2], +m[1]); // day first (the house format dd/mm/yyyy)
@@ -25,8 +40,8 @@ function dateIso(s) {
   return null;
 }
 
-export function ganttRows(text) {
-  const rows = [], seen = new Set(), src = String(text || '');
+export function ganttRows(text: unknown): PdfGanttRowsResult {
+  const rows: PdfGanttRow[] = [], seen = new Set<string>(), src = String(text || '');
   const blocks = src.split(/(?=\[page \d+\])/);
   for (const b of blocks) {
     const pg = /^\[page (\d+)\]/.exec(b), page = pg ? +pg[1] : 1, body = pg ? b.slice(pg[0].length) : b;
@@ -41,12 +56,12 @@ export function ganttRows(text) {
 }
 
 const DAY = 86400000;
-const wdays = (a, b, n) => { let c = 0; for (let t = Date.parse(a + 'T00:00:00Z'); t <= Date.parse(b + 'T00:00:00Z'); t += DAY) { const w = (new Date(t).getUTCDay() + 6) % 7; if (w < n) c++; } return c; }; // Mon-first; n working weekdays
-export function dateCheck(r) {
+const wdays = (a: string, b: string, n: number): number => { let c = 0; for (let t = Date.parse(a + 'T00:00:00Z'); t <= Date.parse(b + 'T00:00:00Z'); t += DAY) { const w = (new Date(t).getUTCDay() + 6) % 7; if (w < n) c++; } return c; }; // Mon-first; n working weekdays
+export function dateCheck(r: Pick<PdfGanttRow, 'dur' | 'start' | 'finish'>): string | null {
   if (!(r.dur > 0)) return null; // a milestone prints one date (or the same twice)
   const w = [5, 6, 7].map(n => wdays(r.start, r.finish, n));
   if (w.includes(r.dur)) return null;
   return `${r.dur} d printed, ${w[0]} working days on a 5-day week (${w[2]} on 7) from ${r.start} to ${r.finish}`;
 }
-const q = (s) => (/[",\n]/.test(s) ? '"' + String(s).replace(/"/g, '""') + '"' : String(s));
-export const ganttCsv = (rows) => ['Activity ID,Activity Name,Original Duration,Start', ...rows.map(r => [r.id, r.name, r.dur, r.start].map(q).join(','))].join('\n');
+const q = (s: unknown): string => (/[",\n]/.test(String(s)) ? '"' + String(s).replace(/"/g, '""') + '"' : String(s));
+export const ganttCsv = (rows: ReadonlyArray<Pick<PdfGanttRow, 'id' | 'name' | 'dur' | 'start'>>): string => ['Activity ID,Activity Name,Original Duration,Start', ...rows.map(r => [r.id, r.name, r.dur, r.start].map(q).join(','))].join('\n');

@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import { resolveDateToken, evalTree, evalFilter, describe } from '../src/workspace/logic/filterBuilder.js';
 import { runHealth } from '../src/agent/dcma.js';
 import { buildSCurveSeries, exportSCurveXlsx, exportEarnedHoursXlsx } from '../src/io/scurveXlsx.js';
-import { parseRptText } from '../src/io/rptImport.js';
+import { parseRptText } from '../src/io/rptImport.ts';
 import { STARTER_REPORTS, runStarterReport, runBatchReports } from '../src/analysis/reports/p6StarterReports.js';
 
 const day0 = Date.UTC(2026, 4, 1);

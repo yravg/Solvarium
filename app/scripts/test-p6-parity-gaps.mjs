@@ -7,7 +7,7 @@
 import * as E from '../src/engine/engine.js';
 import { WorkCalendar, solveTimeCpm, levelP6Resources } from '../src/analysis/parity/timeCpm.js';
 import { engineApi } from '../src/engine/engineApi.js';
-import { applyP6Aliases } from '../src/io/p6Alias.js';
+import { applyP6Aliases } from '../src/io/p6Alias.ts';
 
 let pass = 0, fail = 0;
 const ok = (cond, msg) => { if (cond) pass++; else fail++; console.log((cond ? 'PASS  ' : 'FAIL  ') + msg); };

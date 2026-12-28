@@ -16,7 +16,7 @@ import { useViewer } from './c03ui.jsx';
 import { useT, Chip, Btn, Sec, Check, Kpi, Findings, DropZone, download } from './c07kit.jsx';
 import { bestEffort } from '../../util/safe.js';
 import { isSlvBytes, decodeSlvDocument } from '../../io/slvFormat.js';
-import { DICT_KINDS, DICT_POLICIES, defaultDictPolicies, previewImportConflicts, applyImportWithPolicy } from '../../io/slvConflictPolicy.js';
+import { DICT_KINDS, DICT_POLICIES, defaultDictPolicies, previewImportConflicts, applyImportWithPolicy } from '../../io/slvConflictPolicy.ts';
 import { saveImportRollback, hasImportRollback, undoLastImport } from '../../io/slvUndoImport.js';
 import { isUniversalXlsxWorkbook, parseUniversalXlsxWorkbook, diffUniversalXlsx, applyXlsxFieldDiffs } from '../../io/xlsxUniversal.js';
 

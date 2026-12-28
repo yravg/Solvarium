@@ -27,7 +27,7 @@ import { chipNodeIds, localGraph } from './brain.js';
 import { bestEffort } from '../util/safe.js';
 import { isDemoSandbox } from '../projects/account.js';
 import { isStandaloneServer } from '../util/serverCaps.js';
-import { askSystemOne, noulQ } from './systemOne.js';
+import { askSystemOne, noulQ } from './systemOne.ts';
 
 export const MODELS_LS_KEY = 'airl.agent.models.v1';
 /** QA-07: the session-only keys, { [providerId]: key }, in sessionStorage (the rest of the config stays in localStorage). */

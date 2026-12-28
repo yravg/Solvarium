@@ -4,7 +4,7 @@
 import { createMemory } from './store.js';
 
 export { createMemory };
-export { memoryLine, memoryRefs, applyRerank } from './recall.js';
+export { memoryLine, memoryRefs, applyRerank } from './recall.ts';
 
 let def = null;
 const storage = () => { try { return globalThis.localStorage || null; } catch { return null; } };

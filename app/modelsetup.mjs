@@ -9,7 +9,7 @@ import { delimiter, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { PROVIDER_PRESETS, CLAUDE_LOGIN_MODELS, CODEX_LOGIN_MODELS, GEMINI_LOGIN_MODELS, OPENCODE_LOGIN_MODELS, LOCAL_AGENTS, LOGIN_PRESET, presetById, providerFor, providerHealth, providerReady, pickModel, callModel, keyHint, isDecisionProvider, isCliLoginKind } from './src/agent/models.js';
 import { checkUrlShape, cleanLocalHost, guardFetch } from './netguard.mjs';
-import { askSystemOne } from './src/agent/systemOne.js';
+import { askSystemOne } from './src/agent/systemOne.ts';
 import { claudeStatus, claudeLogin, claudeChat, codexStatus, codexChat, geminiStatus, geminiChat, opencodeStatus, opencodeChat, isLoopback, isHostOwner, WIN_LOGIN_MSG, defaultLoginRun, defaultLoginAccount, defaultLoginRemove } from './claudeCli.mjs';
 import { createProviderAccounts, handleAccountsRequest } from './providerAccounts.mjs';
 import { createManagedAccounts, activeClaudeEnv, ALREADY_RUNNING } from './managedAccounts.mjs';

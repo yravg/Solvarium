@@ -8,7 +8,7 @@ import { toModel } from '../../analysis/drafts/drafts.js';
 import { ALL_KINDS as KINDS, anyKindOf as kindOf } from '../../analysis/drafts/reviewDrafts.js';
 import { draftInputs, buildDraft } from '../../agent/draftChat.js';
 import { build, toHtml } from '../logic/reportFormats.js';
-import { toPptx, PPTX_MIME } from '../../io/pptxWrite.js';
+import { toPptx, PPTX_MIME } from '../../io/pptxWrite.ts';
 import { logExport } from '../../util/download.js';
 import { reportFailure } from '../../util/safe.js';
 import { addStrings } from '../../i18n/index.js';

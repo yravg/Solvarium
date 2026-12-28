@@ -11,32 +11,96 @@
 // they read CPM early start / early finish. Equal weights, one check per part, 0..100.
 // Pure: no React, no fetch, no I/O.
 import * as E from '../engine/engine.js';
-import { openEndCount } from './builderScore.js';
+import { openEndCount, type BuilderActivityLike } from './builderScore.ts';
+
+export interface PlannerVesselRule {
+  key: string;
+  match: RegExp;
+}
+
+export interface PlannerExpectation {
+  concepts?: Record<string, RegExp>;
+  sequences?: ReadonlyArray<readonly [before: string, after: string]>;
+  milestones?: ReadonlyArray<string>;
+  critical?: ReadonlyArray<string>;
+  vessels?: ReadonlyArray<PlannerVesselRule>;
+  exclusive?: ReadonlyArray<string>;
+  groupBy?: RegExp | null;
+}
+
+export interface PlannerActivityLike extends BuilderActivityLike {
+  name?: string | null;
+  dur?: number;
+  req?: Record<string, number | string> | null;
+}
+
+export interface PlannerBuiltSchedule {
+  spec?: { workdays?: number; [key: string]: unknown };
+  project?: {
+    activities?: ReadonlyArray<PlannerActivityLike>;
+    resources?: ReadonlyArray<{ id: string; name?: string | null }>;
+    [key: string]: unknown;
+  };
+  problems?: ReadonlyArray<{ kind: string; id?: string }>;
+  dates?: Record<string, { start: string | number; finish: string | number }>;
+}
+
+export interface PlannerReviewOptions {
+  workdays?: number;
+  idleDays?: number;
+}
+
+export interface PlannerCheckItem {
+  id: string;
+  pass: boolean;
+  value: number | null;
+  detail: string;
+}
+
+export interface PlannerReviewResult {
+  score: number;
+  checks: PlannerCheckItem[];
+}
+
+interface DateSource {
+  kind: 'levelled' | 'cpm';
+  start: (id: string) => string | number | undefined;
+  finish: (id: string) => string | number | undefined;
+}
+
+interface CpmMapLike {
+  ok: boolean;
+  ES: Record<string, number>;
+  EF: Record<string, number>;
+  TF: Record<string, number>;
+}
 
 const MOB = /(^|[^a-z])mobili[sz]/i;
 const DEMOB = /demobili[sz]/i;
-const frac = (ok, n) => (n ? Math.round((ok / n) * 1000) / 1000 : 1);
+const frac = (ok: number, n: number): number => (n ? Math.round((ok / n) * 1000) / 1000 : 1);
 
-const cpmOf = (project) => { try { const c = E.solveCPM(project); return c && c.ok ? c : null; } catch { return null; } };
+const cpmOf = (project: unknown): CpmMapLike | null => { try { const c = E.solveCPM(project) as CpmMapLike | null; return c && c.ok ? c : null; } catch { return null; } };
 
 /** One date source for the order / exclusivity checks: levelled ISO dates when present, else CPM. */
-function dateSource(built) {
-  const d = built.dates;
+function dateSource(built: PlannerBuiltSchedule | null | undefined): DateSource | null {
+  const d = built && built.dates;
   if (d && Object.keys(d).length) {
     return { kind: 'levelled', start: (id) => d[id] && d[id].start, finish: (id) => d[id] && d[id].finish };
   }
-  const cpm = cpmOf(built.project);
+  const cpm = cpmOf(built && built.project);
   if (!cpm) return null;
   return { kind: 'cpm', start: (id) => cpm.ES[id], finish: (id) => cpm.EF[id] };
 }
 
-const latestFinish = (date, ids) => ids.reduce((m, id) => (date.finish(id) > m ? date.finish(id) : m), date.finish(ids[0]));
-const earliestStart = (date, ids) => ids.reduce((m, id) => (date.start(id) < m ? date.start(id) : m), date.start(ids[0]));
-const namesOf = (acts) => acts.map(a => `${a.name} (${a.id})`).join(', ');
-const span = (date, id) => `${date.start(id)} → ${date.finish(id)}`;
+const latestFinish = (date: DateSource, ids: ReadonlyArray<string>): string | number | undefined => ids.reduce<string | number | undefined>((m, id) => { const f = date.finish(id); return f !== undefined && (m === undefined || f > m) ? f : m; }, date.finish(ids[0]));
+const earliestStart = (date: DateSource, ids: ReadonlyArray<string>): string | number | undefined => ids.reduce<string | number | undefined>((m, id) => { const s = date.start(id); return s !== undefined && (m === undefined || s < m) ? s : m; }, date.start(ids[0]));
 
 /** plannerReview: score the built schedule against the planner's expectations. */
-export function plannerReview(planner, built, opts = {}) {
+export function plannerReview(
+  planner: PlannerExpectation | null | undefined,
+  built: PlannerBuiltSchedule | null | undefined,
+  opts: PlannerReviewOptions = {},
+): PlannerReviewResult {
   const p = planner || {};
   const project = (built && built.project) || {};
   const spec = (built && built.spec) || {};
@@ -46,14 +110,14 @@ export function plannerReview(planner, built, opts = {}) {
   const expectedWorkdays = opts.workdays ?? 7;
   const idleDays = opts.idleDays ?? 10;
   const concepts = p.concepts || {};
-  const match = (key) => {
+  const match = (key: string): PlannerActivityLike[] => {
     const re = concepts[key];
     return re ? activities.filter(a => re.test(String(a.name || ''))) : [];
   };
   const date = dateSource(built);
   const cpm = cpmOf(project);
-  const checks = [];
-  const add = (id, pass, value, detail) => checks.push({ id, pass: !!pass, value, detail });
+  const checks: PlannerCheckItem[] = [];
+  const add = (id: string, pass: boolean, value: number | null, detail: string): void => { checks.push({ id, pass: !!pass, value, detail }); };
 
   // 1. every concept the planner names in sequences / milestones / critical is on the schedule
   const used = [...new Set([...(p.sequences || []).flat(), ...(p.milestones || []), ...(p.critical || [])])];
@@ -65,12 +129,12 @@ export function plannerReview(planner, built, opts = {}) {
   //    With groupBy (a location tag such as platform A / B) the pair is checked once per tag, and an
   //    untagged activity belongs to every tag: one platform's lift never has to follow another's.
   const pairs = p.sequences || [];
-  const tagOf = (a) => { const m = p.groupBy ? String(a.name || '').match(p.groupBy) : null; return m ? m[1] : null; };
-  const groups = p.groupBy ? [...new Set(activities.map(tagOf).filter(t => t != null))] : [];
-  const tags = groups.length ? groups : [null];
-  const badPairs = [];
+  const tagOf = (a: PlannerActivityLike): string | null => { const m = p.groupBy ? String(a.name || '').match(p.groupBy) : null; return m ? m[1] : null; };
+  const groups = p.groupBy ? [...new Set(activities.map(tagOf).filter((t): t is string => t != null))] : [];
+  const tags: Array<string | null> = groups.length ? groups : [null];
+  const badPairs: string[] = [];
   for (const [before, after] of pairs) for (const tag of tags) {
-    const scope = (a) => tag === null || tagOf(a) === null || tagOf(a) === tag;
+    const scope = (a: PlannerActivityLike): boolean => tag === null || tagOf(a) === null || tagOf(a) === tag;
     const bs = match(before).filter(scope), as = match(after).filter(scope);
     const at = tag === null ? '' : ` (${tag})`;
     if (!bs.length || !as.length) {
@@ -80,7 +144,7 @@ export function plannerReview(planner, built, opts = {}) {
     if (!date) { badPairs.push(`${before} → ${after}${at}: no dates to compare`); continue; }
     const lf = latestFinish(date, bs.map(a => a.id));
     const es = earliestStart(date, as.map(a => a.id));
-    if (!(lf <= es)) {
+    if (lf === undefined || es === undefined || !(lf <= es)) {
       const late = bs.filter(a => date.finish(a.id) === lf).map(a => `${a.name} finishes ${date.finish(a.id)}`);
       const early = as.filter(a => date.start(a.id) === es).map(a => `${a.name} starts ${date.start(a.id)}`);
       badPairs.push(`${before} → ${after}${at} out of order: ${late.join(', ')}; ${early.join(', ')}`);
@@ -96,8 +160,8 @@ export function plannerReview(planner, built, opts = {}) {
     badMilestones.length ? badMilestones.map(k => { const ms = match(k); return ms.length ? `${k} has no zero-duration activity (${ms.map(a => `${a.name} ${a.dur} d`).join(', ')})` : `${k} is missing`; }).join(' | ') : `all ${(p.milestones || []).length} milestones are zero-duration`);
 
   // 4. every vessel the planner expects is in the schedule and has a mobilise and a demobilise activity
-  const badVessels = [];
-  const vesselPresent = (v) => activities.some(a => v.match.test(String(a.name || ''))) || resources.some(r => v.match.test(String(r.name || '')));
+  const badVessels: string[] = [];
+  const vesselPresent = (v: PlannerVesselRule): boolean => activities.some(a => v.match.test(String(a.name || ''))) || resources.some(r => v.match.test(String(r.name || '')));
   for (const v of p.vessels || []) {
     if (!vesselPresent(v)) { badVessels.push(`${v.key} is not in any activity or resource name`); continue; }
     const mob = activities.some(a => MOB.test(String(a.name || '')) && v.match.test(String(a.name || '')));
@@ -109,14 +173,15 @@ export function plannerReview(planner, built, opts = {}) {
     badVessels.length ? badVessels.join(' | ') : `all ${(p.vessels || []).length} vessels are mobilised and demobilised`);
 
   // 5. one unit of each exclusive resource: its activities never overlap
-  const badExclusive = [];
+  const badExclusive: string[] = [];
   for (const name of p.exclusive || []) {
     const res = resources.find(r => String(r.name || '') === name);
     const users = res ? activities.filter(a => Number((a.req || {})[res.id]) > 0) : [];
     if (!date) { badExclusive.push(`${name}: no dates to compare`); continue; }
-    const timed = users.map(a => ({ a, s: date.start(a.id), f: date.finish(a.id) })).filter(x => x.s != null && x.f != null)
+    const timed = users.map(a => ({ a, s: date.start(a.id), f: date.finish(a.id) }))
+      .filter((x): x is { a: PlannerActivityLike; s: string | number; f: string | number } => x.s != null && x.f != null)
       .sort((x, y) => (x.s < y.s ? -1 : x.s > y.s ? 1 : 0));
-    let prev = null;
+    let prev: { a: PlannerActivityLike; s: string | number; f: string | number } | null = null;
     for (const x of timed) {
       if (prev && x.s <= prev.f) {
         badExclusive.push(`${name} double-booked: ${prev.a.name} (${prev.s} → ${prev.f}) and ${x.a.name} (${x.s} → ${x.f})`);
@@ -140,9 +205,9 @@ export function plannerReview(planner, built, opts = {}) {
     }).join(' | ') : `all ${(p.critical || []).length} critical concepts are on the CPM critical path`);
 
   // 7. one start, one finish, no open end, no builder problem
-  const openEnds = openEndCount(project);
+  const openEnds = openEndCount({ activities });
   const starts = activities.filter(a => !(a.preds || []).length).length;
-  const succ = new Set(activities.flatMap(a => (a.preds || []).map(x => (typeof x === 'object' ? x.id : x))));
+  const succ = new Set<string>(activities.flatMap(a => (a.preds || []).map(x => (typeof x === 'object' ? x.id : x))));
   const ends = activities.filter(a => !succ.has(a.id)).length;
   const logicBad = !activities.length || openEnds > 0 || problems.length > 0;
   add('logic', !logicBad, problems.length + openEnds,

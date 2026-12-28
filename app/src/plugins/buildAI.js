@@ -12,7 +12,7 @@
 //   parseReply(text) -> { ok, manifest, files, remove, notes, error }   the model's JSON answer
 //   applyReply(copy, reply) -> { ok, candidate, errors }               paths and the key checked; the copy itself is never changed
 import { aiContext, diffCopies, checkCopy } from './devtools.js';
-import { choiceQ } from '../agent/systemOne.js';
+import { choiceQ } from '../agent/systemOne.ts';
 
 export const MIN_CONF = 0.7;
 const MAX_FILES = 64, MAX_FILE = 256 * 1024;

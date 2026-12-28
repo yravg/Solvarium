@@ -35,7 +35,7 @@ import { statsOf, spiderOf } from '../logic/resultsStats.js';
 import { printHtml } from './c08kit.jsx';
 import * as RF from '../logic/reportFormats.js';
 import { exportSCurveXlsx, exportEarnedHoursXlsx } from '../../io/scurveXlsx.js';
-import { parseRptText } from '../../io/rptImport.js';
+import { parseRptText } from '../../io/rptImport.ts';
 import { STARTER_REPORTS, runStarterReport, runBatchReports } from '../../analysis/reports/p6StarterReports.js';
 
 const DAY = 86400000, XLSX = 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet';

@@ -6,7 +6,7 @@ import { shiftAdvisor } from '../../workspace/logic/shiftAdvisor.js';
 import { mobilisation } from '../optimize/objective.js';
 import { finishDayOf } from '../../util/finishDay.js';
 import { isoOf } from '../../workspace/logic/projectProps.js';
-import { nextReview } from '../../agent/plannerPolicy.js';
+import { nextReview } from '../../agent/plannerPolicy.ts';
 
 const template = (id,title,description,build) => ({id:'planlab-'+id,title,description,build});
 const na = 'Not available';

@@ -50,12 +50,13 @@ export const KEEP_EXPORTS = new Set([
 
 const walk = (d) => readdirSync(d).flatMap(n => { const p = join(d, n); return statSync(p).isDirectory() ? walk(p) : [p]; });
 const CODE = /\.(m?js|jsx)$/;
+const ANY_CODE = /\.(m?js|jsx|ts|tsx)$/;
 const srcFiles = walk(SRC).filter(f => CODE.test(f));
 
 function resolveSpec(from, spec) {
   if (!spec.startsWith('.')) return null;
   const base = resolve(dirname(from), spec.split('?')[0]);
-  for (const c of [base, base + '.js', base + '.jsx', base + '.mjs', join(base, 'index.js'), join(base, 'index.jsx')]) {
+  for (const c of [base, base + '.js', base + '.jsx', base + '.ts', base + '.tsx', base + '.mjs', join(base, 'index.js'), join(base, 'index.jsx'), join(base, 'index.ts'), join(base, 'index.tsx')]) {
     if (existsSync(c) && statSync(c).isFile()) return c;
   }
   return null;
@@ -86,17 +87,17 @@ export function unreachable() {
     const f = stack.pop();
     if (seen.has(f)) continue;
     seen.add(f);
-    if (CODE.test(f)) stack.push(...deps(f));
+    if (ANY_CODE.test(f)) stack.push(...deps(f));
   }
   return srcFiles.filter(f => !seen.has(f)).map(rel).sort();
 }
 
 export function unusedExports() {
   const corpusFiles = [
-    ...srcFiles,
-    ...walk(join(APP, 'scripts')).filter(f => CODE.test(f)),
-    ...(existsSync(join(APP, 'autoresearch')) ? walk(join(APP, 'autoresearch')).filter(f => CODE.test(f)) : []),
-    ...(existsSync(join(APP, '..', 'server')) ? walk(join(APP, '..', 'server')).filter(f => CODE.test(f) && !f.includes('node_modules')) : []),
+    ...walk(SRC).filter(f => ANY_CODE.test(f)),
+    ...walk(join(APP, 'scripts')).filter(f => ANY_CODE.test(f)),
+    ...(existsSync(join(APP, 'autoresearch')) ? walk(join(APP, 'autoresearch')).filter(f => ANY_CODE.test(f)) : []),
+    ...(existsSync(join(APP, '..', 'server')) ? walk(join(APP, '..', 'server')).filter(f => ANY_CODE.test(f) && !f.includes('node_modules')) : []),
     ...readdirSync(APP).filter(n => /\.mjs$/.test(n)).map(n => join(APP, n)),
   ];
   const text = new Map(corpusFiles.map(f => [f, readFileSync(f, 'utf8')]));

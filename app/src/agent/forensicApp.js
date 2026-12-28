@@ -13,7 +13,7 @@
 //   forensicDecide(app, msgT, accept, prop, by) -> Promise<void>   the planner's own Accept only (an agent or auto-apply is refused)
 import * as Agent from './agent.js';
 import * as E from '../engine/engine.js';
-import { riskRoute, importText, templateText, weatherNeeds, weatherText, limitsIn } from './riskChat.js';
+import { riskRoute, importText, templateText, weatherNeeds, weatherText, limitsIn } from './riskChat.ts';
 import { forensicRoute, whatIfEvents, subjectActs, targetIn, capIn, windowsText, asBuiltText, collapsedText, mileText, mileNeeds, recoveryText, whatIfText } from './forensicChat.js';
 import { factsOf, baselineRev } from './answersApp.js';
 import { reviewIntent } from '../analysis/drafts/reviewDrafts.js';

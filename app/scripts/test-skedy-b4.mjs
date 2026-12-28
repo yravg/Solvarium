@@ -8,7 +8,7 @@ import { runHealth } from '../src/agent/dcma.js';
 import { industryScheme } from '../src/agent/industryScheme.js';
 import { DEFAULT_SCHEME } from '../src/analysis/quality/metrics.js';
 import { generate, builderPrompt, parseReply, checkSpec } from '../src/agent/scheduleBuilder.js';
-import { plannerReview } from '../src/agent/plannerChecks.js';
+import { plannerReview } from '../src/agent/plannerChecks.ts';
 import { INDUSTRY_PACKS } from '../src/agent/industry/index.js';
 import { OFFSHORE_SCENARIOS } from '../src/agent/samples/offshoreScenarios.js';
 

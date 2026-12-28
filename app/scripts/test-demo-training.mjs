@@ -6,7 +6,7 @@ import { DEMO_FOLDERS } from '../src/projects/demoFiles.js';
 import { INDUSTRY_SPECS, industryFiles } from '../src/demos/industry/catalog.js';
 import { industryDemoBytes } from '../src/demos/industry/browser.js';
 import { readSchedule } from '../src/io/readSchedule.js';
-import { importModes } from '../src/io/spiderModes.js';
+import { importModes } from '../src/io/spiderModes.ts';
 import { modesOf, modeSettings, descPaneResult } from '../src/dashboard/panes.js';
 import { fieldColumns } from '../src/workspace/logic/spiderFieldList.js';
 import { ganttViewHelpers } from '../src/state/ganttViewHelpers.js';

@@ -1,10 +1,23 @@
 // Assignment demand for the XER importer. Lives under io/ so xer.js does not import workspace/.
 
-const num = (v) => { const n = +v; return Number.isFinite(n) ? n : 0; };
+export interface AssignmentRow {
+  rsrc?: string | null;
+  unitsPerDay?: number | string | null;
+  actual?: number | string | null;
+}
+
+export interface DerivedDemand {
+  req: Record<string, number>;
+  reqRaw: Record<string, number> | null;
+  actQty: Record<string, number> | null;
+  frac: number;
+}
+
+const num = (v: unknown): number => { const n = Number(v); return Number.isFinite(n) ? n : 0; };
 
 /** Engine demand from assignment rows. Same rounding the XER import used when it summed target_qty_per_hr into a.req. */
-export function deriveDemand(asg) {
-  const req = {}, reqRaw = {};
+export function deriveDemand(asg?: ReadonlyArray<AssignmentRow> | null): DerivedDemand {
+  const req: Record<string, number> = {}, reqRaw: Record<string, number> = {};
   let frac = 0;
   for (const g of asg || []) {
     if (!g.rsrc) continue;
@@ -17,7 +30,7 @@ export function deriveDemand(asg) {
     if (Math.abs(raw - u) > 1e-6) { reqRaw[k] = raw; frac++; }
     req[k] = u;
   }
-  const actQty = {};
+  const actQty: Record<string, number> = {};
   for (const g of asg || []) {
     if (!g.rsrc || !(num(g.actual) > 0)) continue;
     actQty[g.rsrc] = +((actQty[g.rsrc] || 0) + num(g.actual)).toFixed(6);

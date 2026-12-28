@@ -1,7 +1,7 @@
 // P6BP W3 resource assignments. One row per assignment on a.asg[]; a.req stays the engine's summed view, derived here.
 // a.primary is the resource id (the same field General reads). Pure: every edit returns a new project.
 
-import { deriveDemand } from '../../io/assignments.js';
+import { deriveDemand } from '../../io/assignments.ts';
 import { defaultUnits } from '../../analysis/alice/assignDefault.js';
 import { amountVars, evalAmount } from '../../analysis/alice/formula.js';
 
