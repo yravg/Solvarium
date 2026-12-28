@@ -2,6 +2,7 @@
 // right-aligned) and a chart aligned to the Gantt time axis with the data-date line. Plus the "Diagrams" toolbar menu (a checkbox per pane kind,
 // "Add all Spider panes", "Hide all", the switch "Show diagrams under the Gantt"). Dumb renderers of v.gtPanels / v.gtDiagrams (state/ganttView.js).
 import React from 'react';
+import { SpiderSource } from './SpiderSource.tsx';
 import { tr } from '../i18n/index.js';
 import { G } from '../workspace/shell/glyphs.jsx';
 import { PANELS } from '../analysis/gantt/settings.js';
@@ -84,16 +85,17 @@ const paneCount = (shown) => (shown.some(k => typeof k !== 'string') ? tr('ws.pa
  *  Diagrams menu), the pane count and Place in dashboard (every pane shown). Shown while panes show or a Mode can load some; else the toolbar's Diagrams adds the first. */
 export function PaneStrip({ v, app }) {
   const d = v.gtDiagrams; if (!d) return null;
-  const lays = (app.gtLayouts ? app.gtLayouts() : []).filter(l => l.settings.panels.length), modes = modesOf(app.project).filter(m => m.panes.length || app.project?.ext?.SPMODES?.trainingVersion);
+  const lays = (app.gtLayouts ? app.gtLayouts() : []).filter(l => l.settings.panels.length), modes = modesOf(app.project).filter(m => m.gantt.view !== 'table');
   const cur = (app.state.gantt || {}).layoutId || '', pick = (id) => (id.startsWith('m:') ? app.gtApplyMode(id.slice(2)) : app.gtApplyLayout(id)), shown = d.on ? d.panes : [];
   if (!shown.length && !lays.length && !modes.length) return null;
   return (
     <div role="toolbar" data-testid="gantt-pane-strip" aria-label={tr('ws.panes.strip')} style={{ flex: 'none', display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap', marginBottom: 6, paddingInlineEnd: 26 }}>
-      {lays.length || modes.length ? <Select data-testid="gantt-pane-mode" aria-label={tr('ws.panes.mode_t')} title={tr('ws.panes.mode_t')} value={lays.some(l => l.id === cur) || modes.some(m => 'm:' + m.code === cur) ? cur : ''} onChange={e => e.target.value && pick(e.target.value)} style={{ flex: 'none', minWidth: 190, maxWidth: 280 }}>
+      {lays.length || modes.length ? <Select data-testid="gantt-pane-mode" aria-label={tr('ws.panes.mode_t')} title={tr('ws.panes.mode_t')} value={lays.some(l => l.id === cur) || modes.some(m => 'm:' + m.code === cur) ? cur : ''} onChange={e => pick(e.target.value)} style={{ flex: 'none', minWidth: 190, maxWidth: 280 }}>
         <option value="">{tr('ws.panes.mode') + ': ' + tr('ws.panes.mode_none')}</option>
         {lays.length ? <optgroup label={tr('ws.panes.mode_layouts')}>{lays.map(l => <option key={l.id} value={l.id}>{tr('ws.panes.mode') + ' ' + l.name}</option>)}</optgroup> : null}
-        {modes.length ? <optgroup label={tr('ws.panes.mode_spider')}>{modes.map(m => <option key={m.code} value={'m:' + m.code}>{tr('ws.panes.mode') + ' ' + m.name}</option>)}</optgroup> : null}
+        {modes.length ? <optgroup label={tr('ws.panes.mode_spider')}>{modes.map(m => <option key={m.code} value={'m:' + m.code}>{m.name}</option>)}</optgroup> : null}
       </Select> : null}
+      <SpiderSource app={app} />
       <DiagramsMenu v={v} add />
       {shown.length ? <span data-testid="gantt-pane-count" role="status" style={{ fontFamily: mono, fontSize: 11, padding: '2px 8px', borderRadius: 12, border: '1px solid var(--line-2)', whiteSpace: 'nowrap' }}>{paneCount(shown)}</span> : null}
       <span style={{ flex: 1 }} />

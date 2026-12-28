@@ -107,6 +107,7 @@ export function trainingDemo<T extends Record<string, any> | null | undefined>(p
   const existing: Record<string, any> = project.ext?.SPMODES || {}, modes: any[] = [...(existing.modes || [])];
   if (existing.trainingVersion) return project;
   const native = typedLayouts.every(l => modes.some(m => m.code === l.code && m.name?.replaceAll('зг', 'çã') === l.name));
+  if (!native && modes.some(m => m.gantt?.view)) return project;
   const p: Record<string, any> = native || project.ext?.F59?.materials?.length && project.ext?.TLC && project.ext?.F32?.components?.length && project.ext?.F58?.centres?.length && project.ext?.F64?.tranches?.length && project.ext?.F49?.fields?.some((f: any) => f.code === 'TC_FINISH') && project.dictionaries?.roles?.length
     ? project
     : enrichDemoProject({ ...project, activities: project.activities.map((a: any) => ({ ...a })) }, kind);

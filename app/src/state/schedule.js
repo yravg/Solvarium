@@ -52,6 +52,7 @@ export const scheduleActions = {
     this._undo = null;
     this.stopLoop();
     this.setState({
+      ...(this.state.gantt?.layoutId?.startsWith?.('m:') ? { gantt: { view: 'act', zoom: 'week', links: null } } : {}),
       ready: true, datasetKey: key, display: 'cpm',
       ...(key === 'custom' ? {} : { startDate: '2024-07-15' }), // a built-in dataset starts on the default day 0, not on the date of the project open before it
       anim: { phase: 'idle', playing: false, speed: this.state.anim.speed, cursor: 0 },

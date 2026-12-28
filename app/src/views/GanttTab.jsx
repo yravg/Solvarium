@@ -235,6 +235,12 @@ export default function GanttTab({ v, ctx, app = NO_APP }) {
     if (typeof ResizeObserver === 'undefined') return undefined;
     const ro = new ResizeObserver(w); ro.observe(el); return () => ro.disconnect();
   }, [v.gtTableW, v.ganttVisible]); // eslint-disable-line react-hooks/exhaustive-deps
+  const previousMode = React.useRef(app.state.gantt?.layoutId);
+  React.useLayoutEffect(() => {
+    const id = app.state.gantt?.layoutId;
+    if (scRef.current && (id?.startsWith?.('m:') || previousMode.current?.startsWith?.('m:'))) scRef.current.scrollTo(0, 0);
+    previousMode.current = id;
+  }, [app.state.gantt?.layoutId]);
   const scrollKey = v.gtScroll ? v.gtScroll.key : null;
   React.useEffect(() => { const el = scRef.current; if (el && v.gtScroll) el.scrollLeft = Math.max(0, v.gtScroll.x - 20); }, [scrollKey]); // eslint-disable-line react-hooks/exhaustive-deps
   const scrollDdSeq = (app.state && app.state.gtScrollDd) || 0;
@@ -554,7 +560,7 @@ export default function GanttTab({ v, ctx, app = NO_APP }) {
       <EditDialogs app={app} />
       {fieldsDlg ? <React.Suspense fallback={null}><GanttSelectFields app={app} at={fieldsDlg.at} onClose={() => setFieldsDlg(null)} /></React.Suspense> : null}
       {optsOpen ? createPortal(<div className="gt-opts-pop" role="dialog" data-testid="gantt-opts-pop" aria-label={tr('ws.rb.c_gtopts')} style={optsPos()}>{opts}</div>, document.body) : null}
-      {v.gtActMode ? <PaneStrip v={v} app={app} /> : null}
+      {v.gtActMode || v.gtObjectCells ? <PaneStrip v={v} app={app} /> : null}
       <div style={{ flex: 1, minHeight: 0, background: 'var(--panel)', border: '1px solid var(--line)', borderRadius: 8, display: 'flex', flexDirection: 'column', overflow: 'hidden' }}>
         {v.gtActMode && app && app.project ? <CalcProfileBar app={app} testidPrefix="gantt-calc" /> : null}
         {ctx && v.gtActMode && (playOpen || playing) ? <PlayBar ctx={ctx} /> : null}
@@ -845,9 +851,8 @@ export default function GanttTab({ v, ctx, app = NO_APP }) {
 
             {ctx && v.gtActMode && (ctx.an.timecost || {}).ganttCurve ? <GanttSCurve ctx={ctx} v={v} /> : null}
 
-            {v.gtActMode && v.gtPanels ? <DiagramPanes v={v} app={app} gs={gs} td={td} maxH={scH} /> : null}
 
-            <ResTree v={v}>{v.gtResMode ? v.gtResRows.map(rr => (rr.kind ? <MatGridRow key={rr.key} v={v} rr={rr} td={td} /> : rr.isChild ? <ResChildRow key={rr.key} v={v} rr={rr} td={td} /> : rr.isDept ? (
+            <ResTree v={v}>{v.gtResMode ? v.gtResRows.map(rr => (rr.kind ? <MatGridRow saved={v.gtObjectCells ? <LaySpans v={v} cells={v.gtObjectCells(rr)} /> : null} key={rr.key} v={v} rr={rr} td={td} /> : rr.isChild ? <ResChildRow saved={v.gtObjectCells ? <LaySpans v={v} cells={v.gtObjectCells(rr)} /> : null} key={rr.key} v={v} rr={rr} td={td} /> : rr.isDept ? (
               <div key={rr.key} data-testid="gantt-dept-row" style={{ display: 'flex', width: v.gtTotalW, height: rr.h }}>
                 <div dir={td} data-gt-table="1" style={{ position: v.gtStick === false ? 'relative' : 'sticky', left: 0, zIndex: 20, width: v.gtTableW, flex: 'none', display: 'flex', alignItems: 'center', background: 'var(--card)', borderRight: '2px solid var(--line-2)', borderBottom: '1px solid var(--line-2)' }}>
                   <span style={{ width: v.gtResNameW + v.gtCapW + v.gtPeakW + v.gtOverW, flex: 'none', padding: '0 6px 0 10px', boxSizing: 'border-box', fontSize: 11.5, fontWeight: 700, color: 'var(--text)', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>▾ {rr.name} <span style={{ fontFamily: mono, fontSize: 8.5, color: 'var(--muted)', fontWeight: 400 }}>{rr.nAsg}</span></span>
@@ -861,6 +866,7 @@ export default function GanttTab({ v, ctx, app = NO_APP }) {
             ) : (
               <RxRow key={rr.key} rr={rr} v={v}><div data-testid="gantt-res-row" style={{ display: 'flex', width: v.gtTotalW, height: rr.h }}>
                 <div dir={td} data-gt-table="1" role={rr.expandable ? 'gridcell' : undefined} style={{ position: v.gtStick === false ? 'relative' : 'sticky', left: 0, zIndex: 20, width: v.gtTableW, flex: 'none', display: 'flex', alignItems: 'center', background: rr.rowBg || 'var(--surface)', borderRight: '2px solid var(--line-2)', borderBottom: '1px solid var(--line-2)' }}>
+                  {v.gtObjectCells ? <LaySpans v={v} cells={v.gtObjectCells(rr)} /> : <>
                   <span style={{ width: v.gtResNameW, flex: 'none', display: 'flex', alignItems: 'center', gap: 7, padding: '0 6px 0 10px', boxSizing: 'border-box', minWidth: 0 }}>
                     <Expander rr={rr} />
                     <span style={{ width: 10, height: 10, borderRadius: 2, background: rr.color, flex: 'none' }} />
@@ -879,6 +885,7 @@ export default function GanttTab({ v, ctx, app = NO_APP }) {
                     <span style={{ flex: 1, height: 5, borderRadius: 3, background: 'var(--track)', overflow: 'hidden' }}><span style={{ display: 'block', height: '100%', width: rr.utilPct + '%', borderRadius: 3, background: rr.utilColor }} /></span>
                     <span style={{ fontFamily: mono, fontSize: 9.5, color: 'var(--muted)', width: 32, textAlign: 'end' }}>{rr.util}</span>
                   </span>
+                  </>}
                 </div>
                 <div role={rr.expandable ? 'gridcell' : undefined} style={{ width: v.gtChartW, flex: 'none', position: 'relative', borderBottom: '1px solid var(--line)', background: rr.rowBg }}>
                   {rr.overBands ? rr.overBands.map(ob => <div key={ob.key} data-testid="gantt-over-band" style={{ position: 'absolute', left: ob.x, top: 0, bottom: 0, width: ob.w, background: 'color-mix(in srgb, var(--bad) 10%, transparent)' }} />) : null}
@@ -894,6 +901,7 @@ export default function GanttTab({ v, ctx, app = NO_APP }) {
                 </div>
               </div></RxRow>
             ))) : null}</ResTree>
+            {(v.gtActMode || v.gtObjectCells) && v.gtPanels ? <DiagramPanes v={v} app={app} gs={gs} td={td} maxH={scH} /> : null}
 
             {v.gtShowCursor && v.gtActMode ? (
               <div style={{ position: 'absolute', left: v.gtTableW, top: 0, bottom: 0, width: v.gtChartW, zIndex: 28, pointerEvents: 'none' }}>

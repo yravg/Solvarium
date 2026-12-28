@@ -11,6 +11,7 @@ import { mppToProject, isOleCompound } from './mpp.js';
 import { xmlProblem, noActivities } from './importCheck.js';
 import { guardUpload } from './uploadGuard.js';
 import { spiderToProject } from './spider.js';
+import { attachViewSource } from './spiderViewSource.ts';
 import { isSprj, sprjToSpiderJSON } from './sprj.js';
 import { readGanttWorkbook, ganttToProject, taskSheetToProject, csvToWorkbook } from './xlsxGantt.js';
 import { importWithTemplates } from './xlsxTemplates.ts';
@@ -159,6 +160,7 @@ const READERS = {
       catch (e) { throw new Error('Spider .sprj not read: ' + (e && e.message || String(e))); }
       if (j._decoder.status === 'ERROR') throw new Error('Spider .sprj not read: ' + j._decoder.errors.join('; '));
       const r = spiderToProject(j, {});
+      attachViewSource(bytes, j, r.project);
       const rv = engineApi.validateSprj(bytes, 'windows-1252');
       const diags = rv && Array.isArray(rv.diagnostics) ? rv.diagnostics : sprjDiagnosticsFallback(j);
       r.meta.diagnostics = [...(r.meta.diagnostics || []), ...diags];

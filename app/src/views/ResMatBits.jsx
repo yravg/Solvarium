@@ -69,16 +69,18 @@ const sticky = (v, td, bg, extra) => ({ dir: td, 'data-gt-table': '1', role: 'gr
 const cell = (w, children, extra) => <span style={{ width: w, flex: 'none', padding: '0 6px', textAlign: 'end', fontFamily: mono, fontSize: 10, boxSizing: 'border-box', overflow: 'hidden', whiteSpace: 'nowrap', textOverflow: 'ellipsis', ...extra }}>{children}</span>;
 
 /** A child row of the Resource Gantt: one activity of the resource above (its units, hours, duration and cost, its own bar). */
-export function ResChildRow({ v, rr, td }) {
+export function ResChildRow({ v, rr, td, saved }) {
   const attrs = useRow(rr), bg = rr.selected ? 'var(--accent-soft, rgba(10,116,115,.14))' : MG.childBg, ink = { color: MG.childText };
   return (
     <div {...attrs} data-testid="gantt-res-child" title={rr.tip} style={{ display: 'flex', width: v.gtTotalW, height: rr.h, cursor: 'pointer' }}>
       <div {...sticky(v, td, bg)}>
+        {saved || <>
         <span style={{ width: v.gtResNameW, flex: 'none', display: 'flex', alignItems: 'center', padding: '0 6px 0 30px', boxSizing: 'border-box', minWidth: 0, ...ink }}>
           <span style={{ minWidth: 0, flex: 1, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap', fontSize: 11 }}>{rr.name}</span><Reveal rr={rr} />
         </span>
         {cell(v.gtCapW, rr.cap, ink)}{cell(v.gtPeakW, rr.peak, { ...ink, fontWeight: 600 })}{cell(v.gtOverW, rr.over, ink)}
         {cell(v.gtQtyW, rr.qty, ink)}{cell(v.gtRdurW, rr.rdur, ink)}{cell(v.gtCostW, rr.cost, ink)}<span style={{ width: v.gtUtilW, flex: 'none' }} />
+        </>}
       </div>
       {bars(rr, bg, v.gtChartW)}
     </div>
@@ -86,18 +88,20 @@ export function ResChildRow({ v, rr, td }) {
 }
 
 /** A row of the Material Gantt grid: Level, Name, Code and the eleven number columns (the widths follow the header). kind: root | mat | act | deliv. */
-export function MatGridRow({ v, rr, td }) {
+export function MatGridRow({ v, rr, td, saved }) {
   const attrs = useRow(rr), W = v.gtHeadCols.map(c => c.w), child = rr.level === 3;
   const bg = rr.selected ? 'var(--accent-soft, rgba(10,116,115,.14))' : child ? MG.childBg : rr.kind === 'root' ? MG.rootBg : 'var(--panel, #FFFFFF)', ink = { color: child ? MG.childText : 'var(--text, #171717)', fontWeight: child ? 400 : 600 };
   return (
     <div {...attrs} data-testid={'gantt-mat-' + rr.kind} title={rr.tip} style={{ display: 'flex', width: v.gtTotalW, height: rr.h, cursor: rr.onSelect ? 'pointer' : undefined }}>
       <div {...sticky(v, td, bg)}>
+        {saved || <>
         {cell(W[0], rr.lvl, { textAlign: 'center', ...ink })}
         <span style={{ width: W[1], flex: 'none', display: 'flex', alignItems: 'center', padding: '0 6px', paddingInlineStart: 6 + (rr.level - 1) * 14, boxSizing: 'border-box', minWidth: 0, ...ink }}>
           <Expander rr={rr} /><span style={{ minWidth: 0, flex: 1, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap', fontSize: 11 }}>{rr.name}</span><Reveal rr={rr} />
         </span>
         {cell(W[2], rr.code, { textAlign: 'center', ...ink })}
         {v.gtHeadCols.slice(3).map(c => <React.Fragment key={c.k}>{cell(c.w, rr.cells[c.k.slice(2)] || '', ink)}</React.Fragment>)}
+        </>}
       </div>
       {bars(rr, bg, v.gtChartW)}
     </div>

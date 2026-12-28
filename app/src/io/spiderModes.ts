@@ -12,6 +12,7 @@ export interface SpiderLayoutRow {
   Code?: string | number | null;
   Name?: string | number | null;
   Source?: string | null;
+  f_DoNotShowInTables?: string;
 }
 
 export interface SpiderGanttColumn {
@@ -31,6 +32,15 @@ export interface SpiderGanttConfig {
   filters: string[];
   sort: string | null;
   scale: SpiderGanttScale;
+  view?: 'act' | 'res' | 'mat' | 'table';
+  structure?: string;
+  split?: number | null;
+  lines?: number | null;
+  detail?: number | null;
+  collapsed?: string[];
+  expanded?: string[];
+  condition?: string;
+  paths?: Record<string, string>;
 }
 
 export interface SpiderUnknownBit {
@@ -151,11 +161,17 @@ function modeCode(name: string, used: Set<string>): string {
   return code;
 }
 
-function ganttOf(g: XmlNode): SpiderGanttConfig {
+function ganttOf(g: XmlNode, hidden?: string): SpiderGanttConfig {
   const cols = txt(g, 'Columns2').split(/\s+/).filter(Boolean), columns: SpiderGanttColumn[] = [];
   for (let i = 0; i < cols.length; i += 3) columns.push({ field: cols[i], width: Number(cols[i + 1]) || 0, flag: Number(cols[i + 2]) || 0 });
   const n = (k: string): number | null => (txt(g, k) === '' || !Number.isFinite(Number(txt(g, k))) ? null : Number(txt(g, k)));
-  return { columns, filters: txt(g, 'Filter') ? [txt(g, 'Filter')] : [], sort: txt(g, 'Sort') || null, scale: { unit: n('ScaleUnit'), begin: n('ScaleBegin'), end: n('ScaleEnd') } };
+  const excluded = new Set(typeof hidden === 'string' ? hidden.split('|') : []);
+  const groups = (key: string) => kid(g, key) ? (kidsOf(kid(g, key), 'Group') as XmlNode[]).map(row => row.text.trim()) : undefined;
+  const style = n('VisObjStyle');
+  const view = !excluded.has('GanttAct') ? 'act' : !excluded.has('GanttRes') ? 'res' : !excluded.has('GanttMat') ? 'mat' : 'table';
+  return { ...(style != null || excluded.size || txt(g, 'CurStruct') || n('SplitPos0') != null
+    ? { view, structure: txt(g, 'CurStruct'), split: n('SplitPos0'), collapsed: groups('CollapsedGroups'), expanded: groups('ExpandedGroups'), lines: n('RowLines'), detail: n('LastDetailLevel') } : {}),
+    columns, filters: txt(g, 'Filter') ? [txt(g, 'Filter')] : [], sort: txt(g, 'Sort') || null, scale: { unit: n('ScaleUnit'), begin: n('ScaleBegin'), end: n('ScaleEnd') } };
 }
 
 function paneOf(d: XmlNode, id: string, unknown: SpiderUnknownBit[]): SpiderPaneDescription | null {
@@ -226,7 +242,7 @@ export function importModes(layoutsRows: ReadonlyArray<SpiderLayoutRow | null | 
     if (!gantt) { report.push({ code, becomes: 'Gantt layout', panes: 0, result: source ? 'skipped: no Gantt layout (GantAct) in the Mode Source' : 'skipped: the Mode has no Source' }); continue; }
     const unknownBits: SpiderUnknownBit[] = [], panes: SpiderPaneDescription[] = [];
     (kidsOf(kid(gantt, 'Diags'), 'Diag') as XmlNode[]).forEach((d, i) => { const p = paneOf(d, code + '-' + (i + 1), unknownBits); if (p) panes.push(p); });
-    modes.push({ code, name, gantt: ganttOf(gantt), panes, unknownBits });
+    modes.push({ code, name, gantt: ganttOf(gantt, row.f_DoNotShowInTables), panes, unknownBits });
     report.push({ code, becomes: panes.length ? 'Gantt + panes' : 'Gantt layout', panes: panes.length, result: unknownBits.length ? 'imported, bits kept' : 'imported' });
   }
   return { modes, report };
