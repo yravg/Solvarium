@@ -57,3 +57,10 @@
 .dta-fields span { display: flex; align-items: center; min-height: 30px; border-bottom: 1px solid var(--line); }
 .dta-fields .dta-ci { height: 30px; border-bottom: 1px solid var(--line); }
 .dta-form p { margin: 10px 0 0; }
+
+@media (max-width: 767px) {
+  .dta-body { flex-direction: column; overflow-y: auto; }
+  .dta-body > .rail, .dta-body > .rail-stub { width: 100%; max-width: none; border-right: 0; border-bottom: 1px solid var(--line); max-height: 220px; }
+  .dta-main { min-height: 320px; }
+  .dta-foot { white-space: normal; padding: 6px 10px; }
+}

@@ -84,6 +84,13 @@ export const wsWindowActions = {
     const prev = this.state && this.state.ws;
     this._wsLoadedFor = key;
     let ws = isDemoSandbox() && key === 'ds:custom' ? D.emptyWs() : D.fitToHost(L.loadCurrent(store(), this.wsUser(), key, this.wsKnown()), this.wsHostSize());
+    if (typeof window !== 'undefined' && window.location) {
+      const h = String(window.location.hash || ''), q = String(window.location.search || '');
+      const hasTab = /(?:^|[#&])tab=/.test(h), hasRight = /(?:^|[?&])r=/.test(q) || /(?:^|[#&])r=/.test(h);
+      if (hasTab && !hasRight && Array.isArray(ws.groups) && ws.groups.some(g => g && g.mode === 'dock' && g.zone === 'center' && !g.min)) {
+        ws = { ...ws, groups: ws.groups.map(g => (g && g.mode === 'dock' && g.zone === 'center' ? { ...g, min: true } : g)) };
+      }
+    }
     const prevHome = prev && this.state && this.state.tab === 'home' && (prev.groups || []).find(g => g.mode === 'dock' && g.zone === 'home' && g.keys.length);
     if (prevHome && !(ws.groups || []).some(g => g.mode === 'dock' && g.zone === 'home')) {
       const wins = { ...ws.wins };

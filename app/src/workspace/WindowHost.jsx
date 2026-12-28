@@ -512,7 +512,7 @@ export default function WindowHost({ app, v, children }) {
       <div className="ws-edge-slot" data-edge="left" />
       {Lg ? <div className="ws-dock left" style={{ width: sizeOf('left') }} data-testid="ws-dock-left">{frame(Lg)}<div className="ws-split" onPointerDown={e => onSplitDown(e, 'left')} /></div> : null}
       <div className="ws-center">
-        {Cg ? (
+        {Cg && !isFocusTab(app.state.tab) ? (
           <div className="ws-cstrip" role="tablist" data-testid="ws-center-strip">
             <button type="button" role="tab" className="tab" aria-selected={Cg.min ? 'true' : 'false'} data-testid="ws-center-main" onClick={() => app.wsMin(Cg.gid, true)}>{tr('ws.win.main_view')}</button>
             {Cg.keys.map(k => (
@@ -524,7 +524,7 @@ export default function WindowHost({ app, v, children }) {
         <UnsavedBanner app={app} />
         <div className="ws-main">
           {children}
-          {Cg && !Cg.min ? <div className="ws-cover">{frame(Cg, { strip: false })}</div> : null}
+          {Cg && !Cg.min && !isFocusTab(app.state.tab) ? <div className="ws-cover">{frame(Cg, { strip: false })}</div> : null}
         </div>
         {Bg ? <div className={'ws-dock bottom' + (bottomH(sizeOf('bottom')) <= D.DOCK_FOLDED ? ' folded' : '')} style={{ height: bottomH(sizeOf('bottom')) }} data-testid="ws-dock-bottom" data-folded={bottomH(sizeOf('bottom')) <= D.DOCK_FOLDED ? '1' : '0'}><div className="ws-split" onPointerDown={e => onSplitDown(e, 'bottom')} />{frame(Bg)}</div> : null}
         <div className="ws-edge-slot" data-edge="bottom" />
