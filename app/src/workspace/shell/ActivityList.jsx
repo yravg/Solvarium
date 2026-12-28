@@ -5,8 +5,8 @@ import { G } from './glyphs.jsx';
 import { usePanels, unsavedEdits } from './adapter.js';
 import { runningOf, notesOf, cancelJob } from './activityFeed.js';
 import { stamp } from './bits.jsx';
-import { toasts } from './toastStore.js';
-import { jobs } from './jobStore.js';
+import { toasts } from './toastStore.ts';
+import { jobs } from './jobStore.ts';
 import * as AC from '../logic/activity.js';
 
 const hhmm = (ms) => (ms ? stamp(ms).slice(11) : '');

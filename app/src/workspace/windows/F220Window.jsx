@@ -11,7 +11,7 @@ import {
 } from '../../help/plannerGuidesMap.js';
 import { inlineTokens } from '../../help/guides.js';
 import { lt } from '../../learn/learnI18n.js';
-import { injectCss } from './injectCss.js';
+import { injectCss } from './injectCss.ts';
 import css from './f220.css?inline';
 
 injectCss('f220', css);

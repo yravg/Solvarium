@@ -18,7 +18,7 @@ import { getPanels } from '../workspace/logic/panels.js';
 import { paneRoute } from '../workspace/logic/homePane.js';
 import { tr } from '../i18n/index.js';
 import { isDemoSandbox } from '../projects/account.js';
-import { toasts } from '../workspace/shell/toastStore.js';
+import { toasts } from '../workspace/shell/toastStore.ts';
 import { readTenant, saveTenant, ALERTS_FEATURE } from '../workspace/logic/tenantConfig.js';
 import { savedOrg } from '../projects/account.js';
 import { linkFilterText } from '../workspace/logic/ganttPanes.js';

@@ -2,7 +2,7 @@
 import React, { useState } from 'react';
 import { tr } from '../../i18n/index.js';
 import { selectedIds } from '../shell/adapter.js';
-import { visibleRows } from '../quick/rowDom.js';
+import { visibleRows } from '../quick/rowDom.ts';
 import { editActivity } from '../logic/inspector.js';
 import { headerLocked, neighborActivity, projectShort } from './tabs.js';
 import { bestEffort } from '../../util/safe.js';

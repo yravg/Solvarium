@@ -6,7 +6,7 @@ import { normalizeSettings } from '../../analysis/gantt/settings.js';
 import { objectViews, structures, maxLevel, currentPhase, SCALE, scaleIndex } from '../logic/selectorBar.js';
 import { bus } from '../logic/viewBus.js';
 import { DEFAULT_COLS } from '../logic/tableEngine.js';
-import * as LA from './layoutActions.js';
+import * as LA from './layoutActions.ts';
 import { formatToolbarTip } from '../../onboarding/p6Tooltips.js';
 import { promptDialog } from '../../util/appDialog.ts';
 

@@ -1,5 +1,5 @@
 // P6 Mode File menu actions: P6 item id -> (app) => void (docs/roadmap/p6-mode.md, wave M2).
-import { runAct } from '../shell/barActions.js';
+import { runAct } from '../shell/barActions.ts';
 import { ask } from './ask.js';
 import { undoLastImport } from '../../io/slvUndoImport.js';
 

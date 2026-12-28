@@ -3,7 +3,7 @@
 // workspace/logic/filterBuilder.js. Keys (window focused): Alt+F apply, Alt+V by value, Alt+S only selected, Alt+H hide selected, Alt+I invert,
 // Alt+C cancel filters, Alt+O sort asc / desc, Alt+Shift+O initial order.
 import React, { useEffect, useMemo, useState } from 'react';
-import { useC01Css } from '../components/c01css.js';
+import { useC01Css } from '../components/c01css.ts';
 import { useBus, bus } from '../components/useBus.js';
 import { OPS, evalFilter, savedOf, saveFilter, removeFilter, describe } from '../logic/filterBuilder.js';
 import { catalog } from '../logic/tableEngine.js';

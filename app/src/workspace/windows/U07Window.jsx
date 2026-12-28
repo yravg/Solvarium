@@ -8,7 +8,7 @@ import * as O from '../logic/appOps.js';
 import * as S from '../logic/selectionOps.js';
 import { buildCommands } from '../logic/commands.js';
 import * as K from '../logic/keys.js';
-import { injectCss } from './injectCss.js';
+import { injectCss } from './injectCss.ts';
 import css from './w3win.css?inline';
 
 injectCss('w3win', css);

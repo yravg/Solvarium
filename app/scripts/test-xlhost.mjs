@@ -4,8 +4,8 @@
 import { existsSync, readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { dirname, join } from 'node:path';
-import { TABS, ADDIN_TABS, MODES, COMMANDS, commandById, menuItem, boardsOf, keyOf } from '../src/workspace/xlhost/ribbon.js';
-import { searchCommands, clickOf, statusOf, cardOf } from '../src/workspace/xlhost/host.js';
+import { TABS, ADDIN_TABS, MODES, COMMANDS, commandById, menuItem, boardsOf, keyOf } from '../src/workspace/xlhost/ribbon.ts';
+import { searchCommands, clickOf, statusOf, cardOf } from '../src/workspace/xlhost/host.ts';
 import xlhost from '../src/i18n/ws/xlhost.js';
 
 let pass = 0, fail = 0;

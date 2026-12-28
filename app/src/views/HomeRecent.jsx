@@ -7,7 +7,7 @@ import React from 'react';
 import { tr } from '../i18n/index.js';
 import { Icon } from '../../vendor/yravg-a1/screens/app-shell';
 import EmptyState from '../workspace/EmptyState.jsx';
-import { runAct } from '../workspace/shell/barActions.js';
+import { runAct } from '../workspace/shell/barActions.ts';
 import { CATALOG, latestCutoff, fmtDate, ago } from '../projects/store.js';
 import { openDemoProject, demoFirst } from '../projects/demo.js';
 import { bestEffort } from '../util/safe.js';

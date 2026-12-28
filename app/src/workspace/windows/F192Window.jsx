@@ -4,7 +4,7 @@ import React from 'react';
 import '../../i18n/ws/optimize.js';
 import './F192.css';
 import { tr } from '../../i18n/index.js';
-import { hasResourceDemand } from '../../engine/resourceDemand.js';
+import { hasResourceDemand } from '../../engine/resourceDemand.ts';
 import { Segmented, Select, Input, EmptyState } from '../../design/ui';
 import { isDemoGalleryProject } from '../../projects/store.js';
 import { planWhatIfs, whatIfFromText, savedPlan } from '../../agent/workflow/explore.js';

@@ -4,7 +4,7 @@
 // Usage: node scripts/test-xlg-hostview.mjs
 import { readFileSync } from 'node:fs';
 import { hostView, hostPick } from '../src/workspace/logic/hostView.js';
-import { COMMANDS, menuItem } from '../src/workspace/xlhost/ribbon.js';
+import { COMMANDS, menuItem } from '../src/workspace/xlhost/ribbon.ts';
 
 let fails = 0;
 const ok = (c, m, got) => { console.log((c ? '  ok   ' : '  FAIL ') + m + (!c && got !== undefined ? '  [got ' + JSON.stringify(got) + ']' : '')); if (!c) fails++; };

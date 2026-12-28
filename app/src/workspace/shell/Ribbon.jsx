@@ -12,7 +12,7 @@ import { ANALYSIS_TABS } from '../../analysis/context.js';
 import KeyTips from './KeyTips.jsx';
 import { G, hueOf } from './glyphs.jsx';
 import { dockItems } from '../logic/menuBar.js';
-import { runAct, itemClick } from './barActions.js';
+import { runAct, itemClick } from './barActions.ts';
 import { usePinMenu } from './QuickPins.jsx';
 import { useBar, Pop } from './ShellBar.jsx';
 import { LayoutChip } from '../ShellChrome.jsx';

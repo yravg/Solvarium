@@ -8,7 +8,7 @@
 // Usage: npm run test:agent-memory
 import fs from 'node:fs';
 import * as E from '../src/engine/engine.js';
-import * as ARCL from '../src/engine/arcl.js';
+import * as ARCL from '../src/engine/arcl.ts';
 import * as M from '../src/agent/memory/index.js';
 import { tokenize, projectClass, classSim, gainOf, guessOp } from '../src/agent/memory/similarity.ts';
 import { SEED } from '../src/agent/memory/seed.js';

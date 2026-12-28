@@ -10,7 +10,7 @@ import { viewOfCmd, withSections, pagesOf, slidesOf, offReason } from '../src/wo
 import { WRITERS, GROUPS, writerOf, exportRuns, lastRuns, sizeText } from '../src/workspace/logic/exportCenter.js';
 import { activityRows, filterRows, counts, laterSteps, logCsv, KINDS } from '../src/workspace/logic/activityLog.js';
 import { logAudit, createAuditLog } from '../src/projects/auditLog.js';
-import { TABS } from '../src/workspace/xlhost/ribbon.js';
+import { TABS } from '../src/workspace/xlhost/ribbon.ts';
 
 let n = 0; const ok = (c, m) => { assert.ok(c, m); n++; console.log('  ok  ' + m); };
 const eq = (a, b, m) => { assert.deepEqual(a, b, m); n++; console.log('  ok  ' + m); };

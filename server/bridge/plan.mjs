@@ -3,7 +3,7 @@
 // The plan is mapped onto the engine's day grid (day 0 = plan.start, durations and lags in whole working days); nothing else is assumed.
 import { addDays, daysBetween } from '../../app/src/io/xlsxGantt.js';
 import { engineApi } from '../../app/src/engine/engineApi.js';
-import { hasResourceDemand } from '../../app/src/engine/resourceDemand.js';
+import { hasResourceDemand } from '../../app/src/engine/resourceDemand.ts';
 import { E, obj, out, str, int, num, bool, arr, date, ann, check, stage, summary, ensureBridgeWasm } from './tools.mjs';
 import { fail } from './core.mjs';
 

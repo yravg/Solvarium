@@ -1,6 +1,6 @@
 // P6 Mode Help menu actions: P6 item id -> (app) => void (docs/roadmap/p6-mode.md, wave M2).
 import { openHelp } from '../../help/open.js';
-import { runAct } from '../shell/barActions.js';
+import { runAct } from '../shell/barActions.ts';
 
 export default {
   mnuHelpContents: () => openHelp('help'),

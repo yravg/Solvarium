@@ -8,7 +8,7 @@ import { getDocTabs, tabLabel } from '../logic/docTabs.js';
 import { compareTargetForProject } from '../logic/compareVersion.ts';
 import { compare, barBox, deltaText } from '../logic/sideBySide.js';
 import { sideDiff, bringActivities, bringResource, missingResources } from '../logic/versionBring.js';
-import { injectCss } from './injectCss.js';
+import { injectCss } from './injectCss.ts';
 import css from './w3win.css?inline';
 import { keyActivate } from '../../util/keyActivate.js';
 

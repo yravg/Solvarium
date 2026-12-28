@@ -1,21 +1,79 @@
-// XLG-231 Solvarium for Excel: the ribbon of the add-in host (F144), one record per command of the design canvas
-// (https://claude.ai/artifact/TwihwkRJ1rZkiTetts3tDo, boards 1-76). Pure data, no React, so node tests read it.
-//   tab   { id, label: [en, id], addin?, groups: [{ id, label, cmds }] }   native tabs carry Excel's own commands, shown disabled
-//   cmd   { id, label, icon (16 px SVG path), feature, cmd, mode, board, dd? }
-//         feature = the workspace feature whose window the command opens; cmd = the view it opens on (props.cmd);
-//         mode    = 'pane' (task pane on the right, width = the board's pane), 'dialog' (over the sheet) or 'sheet' (the add-in's own sheet tab).
-// Native commands that Solvarium extends (Name Manager, Trace precedents / dependents, What-If) open a feature too; every other native one is inert.
+export type XlHostMode = 'pane' | 'dialog' | 'sheet';
 
-const c = (id, en, idn, icon, feature, cmd, mode, board, extra) => ({ id, label: [en, idn], icon, feature, cmd, mode, board, ...extra });
-const n = (id, en, idn, icon) => ({ id, label: [en, idn], icon, native: true });
-const g = (id, en, idn, cmds) => ({ id, label: [en, idn], cmds });
+export type XlHostMenuTuple = readonly [
+  cmd: string,
+  en: string,
+  idn: string,
+  board: number,
+  feature?: string,
+  targetCmd?: string,
+];
+
+export interface XlHostCommandBase {
+  id: string;
+  label: readonly [string, string];
+  icon: string;
+  native?: boolean;
+  feature?: string;
+  cmd?: string;
+  mode?: XlHostMode;
+  board?: number;
+  extends?: boolean;
+  dd?: boolean;
+  menu?: ReadonlyArray<XlHostMenuTuple>;
+}
+
+export interface XlHostGroup {
+  id: string;
+  label: readonly [string, string];
+  cmds: ReadonlyArray<XlHostCommandBase>;
+}
+
+export interface XlHostTab {
+  id: string;
+  label: readonly [string, string];
+  file?: boolean;
+  addin?: boolean;
+  groups: ReadonlyArray<XlHostGroup>;
+}
+
+export interface XlHostCommand extends XlHostCommandBase {
+  tab: string;
+  group: string;
+}
+
+const c = (
+  id: string,
+  en: string,
+  idn: string,
+  icon: string,
+  feature: string,
+  cmd: string,
+  mode: XlHostMode,
+  board: number,
+  extra?: Partial<XlHostCommandBase>,
+): XlHostCommandBase => ({ id, label: [en, idn], icon, feature, cmd, mode, board, ...extra });
+
+const n = (id: string, en: string, idn: string, icon: string): XlHostCommandBase => ({
+  id, label: [en, idn], icon, native: true,
+});
+
+const g = (id: string, en: string, idn: string, cmds: ReadonlyArray<XlHostCommandBase>): XlHostGroup => ({
+  id, label: [en, idn], cmds,
+});
 
 const IC = {
-  doc: 'M4 2h6l3 3v9H4zM6 8h5M6 11h3', grid: 'M2 3h12v10H2zM2 7h12M6 3v10', font: 'M4 13l4-10 4 10M5.5 9h5', fx: 'M10 2c-2 0-2 2-2.5 5S6 12 4 12M5 6h6',
-  sort: 'M4 3v10M2 11l2 2 2-2M10 3h4M10 7h3M10 11h2', check: 'M3 8l3 3 7-7', eye: 'M2 8s2.5-4 6-4 6 4 6 4-2.5 4-6 4-6-4-6-4z', pen: 'M3 13l1-3 7-7 2 2-7 7z',
-};
+  doc: 'M4 2h6l3 3v9H4zM6 8h5M6 11h3',
+  grid: 'M2 3h12v10H2zM2 7h12M6 3v10',
+  font: 'M4 13l4-10 4 10M5.5 9h5',
+  fx: 'M10 2c-2 0-2 2-2.5 5S6 12 4 12M5 6h6',
+  sort: 'M4 3v10M2 11l2 2 2-2M10 3h4M10 7h3M10 11h2',
+  check: 'M3 8l3 3 7-7',
+  eye: 'M2 8s2.5-4 6-4 6 4 6 4-2.5 4-6 4-6-4-6-4z',
+  pen: 'M3 13l1-3 7-7 2 2-7 7z',
+} as const;
 
-export const TABS = [
+export const TABS: XlHostTab[] = [
   { id: 'file', label: ['File', 'File'], file: true, groups: [] },
   { id: 'home', label: ['Home', 'Beranda'], groups: [
     g('clip', 'Clipboard', 'Papan klip', [n('paste', 'Paste', 'Tempel', IC.doc), n('copy', 'Copy', 'Salin', IC.doc)]),
@@ -47,7 +105,6 @@ export const TABS = [
   { id: 'view', label: ['View', 'Tampilan'], groups: [g('show', 'Show', 'Tampilkan', [n('gridl', 'Gridlines', 'Garis kisi', IC.grid), n('freeze', 'Freeze panes', 'Bekukan panel', IC.grid)])] },
   { id: 'automate', label: ['Automate', 'Otomatisasi'], groups: [g('scripts', 'Office Scripts', 'Office Scripts', [n('record', 'Record actions', 'Rekam tindakan', 'M5 8a3 3 0 106 0 3 3 0 10-6 0')])] },
 
-  // rows 1-5 of the canvas (Excel Gantt Studio, docs/plans/excel-gantt-studio.prd.md + xlg-addin-host.prd.md)
   { id: 'sol', label: ['Solvarium', 'Solvarium'], addin: true, groups: [
     g('sync', 'Sync', 'Sinkron', [
       c('push', 'Push bar', 'Geser batang', 'M2 8h9M8 5l3 3-3 3M13 3v10', 'F114', 'push', 'pane', 2),
@@ -84,7 +141,6 @@ export const TABS = [
     ]),
   ] },
 
-  // rows 6-12 and 15 (docs/plans/xlg-field.prd.md, xlg-rates.prd.md)
   { id: 'field', label: ['Solvarium Field', 'Solvarium Field'], addin: true, groups: [
     g('std', 'Standard', 'Standar', [
       c('dsv', 'DSV book', 'Buku DSV', 'M2 11h12l-2 3H4zM5 11V7h6v4M8 4v3', 'F118', 'gantt', 'sheet', 26),
@@ -129,7 +185,6 @@ export const TABS = [
     ]),
   ] },
 
-  // rows 13-14 (docs/plans/xlg-contract.prd.md)
   { id: 'contract', label: ['Solvarium Contract', 'Solvarium Contract'], addin: true, groups: [
     g('register', 'Register', 'Register', [
       c('cds', 'CDs', 'CD', 'M3 2h10v12H3zM5 5h6M5 8h6M5 11h4', 'F130', 'cdreg', 'sheet', 61),
@@ -166,13 +221,21 @@ export const TABS = [
   ] },
 ];
 
-export const ADDIN_TABS = TABS.filter(t => t.addin);
-export const MODES = ['pane', 'dialog', 'sheet'];
-// every command of every tab, flattened: { tab, group, ...cmd }
-export const COMMANDS = TABS.flatMap(t => t.groups.flatMap(gr => gr.cmds.map(x => ({ tab: t.id, group: gr.id, ...x }))));
-export const commandById = (tab, id) => COMMANDS.find(x => x.tab === tab && x.id === id) || null;
-// a drop-down entry [cmd, en, id, board, feature?, cmd?] as a command of its own (inherits icon and mode)
-export const menuItem = (cmd, m) => ({ ...cmd, id: cmd.id + ':' + m[0], label: [m[1], m[2]], board: m[3], feature: m[4] || cmd.feature, cmd: m[5] || m[0] });
-// the canvas boards a command opens (its own and its drop-down's): used by the coverage test
-export const boardsOf = (cmd) => [cmd.board, ...(cmd.menu || []).map(m => m[3])].filter(b => b != null);
-export const keyOf = (tab, id) => 'ws.xlh.c_' + tab + '_' + id.replace(/[^a-z0-9]/gi, '_');
+export const ADDIN_TABS: XlHostTab[] = TABS.filter((t) => t.addin);
+export const MODES: XlHostMode[] = ['pane', 'dialog', 'sheet'];
+export const COMMANDS: XlHostCommand[] = TABS.flatMap((t) =>
+  t.groups.flatMap((gr) => gr.cmds.map((x) => ({ tab: t.id, group: gr.id, ...x }))),
+);
+export const commandById = (tab: string, id: string): XlHostCommand | null =>
+  COMMANDS.find((x) => x.tab === tab && x.id === id) || null;
+export const menuItem = (cmd: XlHostCommand, m: XlHostMenuTuple): XlHostCommand => ({
+  ...cmd,
+  id: cmd.id + ':' + m[0],
+  label: [m[1], m[2]],
+  board: m[3],
+  feature: m[4] || cmd.feature,
+  cmd: m[5] || m[0],
+});
+export const boardsOf = (cmd: Pick<XlHostCommandBase, 'board' | 'menu'>): number[] =>
+  [cmd.board, ...(cmd.menu || []).map((m) => m[3])].filter((b): b is number => b != null);
+export const keyOf = (tab: string, id: string): string => 'ws.xlh.c_' + tab + '_' + id.replace(/[^a-z0-9]/gi, '_');

@@ -4,7 +4,7 @@
 // Gantt selection, or a typed list ("A4..A9, A12"). Every operation is ONE api.commit = one undo step. Logic: workspace/logic/bulkEdit.js.
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { tr } from '../../i18n/index.js';
-import { useC01Css } from '../components/c01css.js';
+import { useC01Css } from '../components/c01css.ts';
 import { bus } from '../components/useBus.js';
 import { parseIds, textFields, searchMatches, replaceMatches, GROUP_FIELDS, groupValues, applyGroup, fill, propagateDown, distribute, dragFill, copyRows, cutRows, pasteRows, pasteText, rowsToTsv, insertRow, insertAtPhaseLevel, deleteRows, newPhase } from '../logic/bulkEdit.js';
 import { catalog } from '../logic/tableEngine.js';

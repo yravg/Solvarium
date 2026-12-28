@@ -4,7 +4,7 @@
 // Same walk as scripts/test-xlhost-ui.mjs. Synthetic data only.
 // Usage: node node_modules/vite/bin/vite.js --port 3358 --strictPort &  UI_URL=http://localhost:3358 node scripts/test-xlg-addin-ui.mjs [demo ...]
 import { chromium } from 'playwright';
-import { TABS, COMMANDS, menuItem } from '../src/workspace/xlhost/ribbon.js';
+import { TABS, COMMANDS, menuItem } from '../src/workspace/xlhost/ribbon.ts';
 import { XLG_DEMOS } from '../src/projects/xlgDemos.js';
 
 const BASE = process.env.UI_URL || 'http://localhost:3358';

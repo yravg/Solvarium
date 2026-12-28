@@ -7,7 +7,7 @@
 import React from 'react';
 import { tr } from '../../i18n/index.js';
 import css from './c11.css?inline';
-import { injectCss } from './injectCss.js';
+import { injectCss } from './injectCss.ts';
 import c11 from '../../i18n/ws/c11.json' with { type: 'json' };
 import { addStrings } from '../../i18n/index.js';
 

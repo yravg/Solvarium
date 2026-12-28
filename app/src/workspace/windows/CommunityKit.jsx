@@ -2,7 +2,7 @@
 // the strings hook, icons, avatars, status chips, the mode banner and the repro pack of the open schedule (community/repro.js).
 import React from 'react';
 import css from './community.css?inline';
-import { injectCss } from './injectCss.js';
+import { injectCss } from './injectCss.ts';
 import { getClient } from '../../community/client.js';
 import { initials, avatarBg } from '../../community/model.js';
 import { buildReproPack } from '../../community/repro.js';

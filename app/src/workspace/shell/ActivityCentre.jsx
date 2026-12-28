@@ -5,8 +5,8 @@ import { tr } from '../../i18n/index.js';
 import { G } from './glyphs.jsx';
 import { usePanels } from './adapter.js';
 import { runningOf, notesOf } from './activityFeed.js';
-import { toasts } from './toastStore.js';
-import { jobs } from './jobStore.js';
+import { toasts } from './toastStore.ts';
+import { jobs } from './jobStore.ts';
 import * as AC from '../logic/activity.js';
 
 const Centre = lazy(() => import('./ActivityList.jsx'));

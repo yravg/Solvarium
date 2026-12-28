@@ -3,7 +3,7 @@
 // menus, native commands inert, Alt+Q command search, Esc, pane close and the overview, no page errors. Synthetic data only.
 // Usage: node node_modules/vite/bin/vite.js --port 33044 --strictPort &  UI_URL=http://localhost:33044 node scripts/test-xlhost-ui.mjs
 import { chromium } from 'playwright';
-import { TABS, COMMANDS, menuItem } from '../src/workspace/xlhost/ribbon.js';
+import { TABS, COMMANDS, menuItem } from '../src/workspace/xlhost/ribbon.ts';
 
 const BASE = process.env.UI_URL || 'http://localhost:33044';
 let fails = 0;

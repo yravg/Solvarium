@@ -6,7 +6,7 @@ import { tr } from '../../i18n/index.js';
 import * as P from '../logic/presets.js';
 import * as O from '../logic/presetOps.js';
 import { getQuick } from '../logic/quick.js';
-import { injectCss } from './injectCss.js';
+import { injectCss } from './injectCss.ts';
 import css from './w3win.css?inline';
 
 injectCss('w3win', css);

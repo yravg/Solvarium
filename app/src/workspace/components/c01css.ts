@@ -1,6 +1,3 @@
-// Styles of the c01 windows (F01 F09 F20 F24 F26 F49 and the shared PropertyDialog). Injected once as a <style> element when a window
-// mounts, so the lazy window chunks carry their own CSS (no separate .css asset, works in every build) and styles.css stays untouched.
-// Colours are the app tokens of styles.css (:root --ink, --panel, --accent ...). Class prefix: c01-.
 import { useEffect } from 'react';
 
 const CSS = `
@@ -215,9 +212,16 @@ const CSS = `
 `;
 
 let injected = false;
-export function injectC01Css() {
+export function injectC01Css(): void {
   if (injected || typeof document === 'undefined') return;
   if (document.getElementById('ws-c01-css')) { injected = true; return; }
-  const el = document.createElement('style'); el.id = 'ws-c01-css'; el.textContent = CSS; document.head.appendChild(el); injected = true;
+  const el = document.createElement('style');
+  el.id = 'ws-c01-css';
+  el.textContent = CSS;
+  document.head.appendChild(el);
+  injected = true;
 }
-export function useC01Css() { useEffect(() => { injectC01Css(); }, []); injectC01Css(); }
+export function useC01Css(): void {
+  useEffect(() => { injectC01Css(); }, []);
+  injectC01Css();
+}

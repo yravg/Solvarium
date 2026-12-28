@@ -3,7 +3,7 @@
 // find bar Ctrl+F / F7, context menu), the mini toolbar over a selection, multi-select (Ctrl / Shift + click on Gantt rows), the
 // breadcrumb strip with back / forward, focus mode and the first-run hint. It renders nothing it does not need: the strip is one row.
 // Keys the window host owns (F2, F6, Alt+arrows in a window, Ctrl+Alt+n, Alt+Shift+Enter, Ctrl+Alt+U, F11) are left to it.
-import { matchPanelKey, matchNavInput } from '../shell/keys.js';
+import { matchPanelKey, matchNavInput } from '../shell/keys.ts';
 import { matchShellKey } from '../logic/shell.js';
 import React, { useEffect, useMemo, useRef, useSyncExternalStore } from 'react';
 import './quick.css';
@@ -26,12 +26,12 @@ import { findMatchDetails } from '../logic/selectionOps.js';
 import * as O from '../logic/appOps.js';
 import * as P from '../logic/presets.js';
 import { applyBuiltin } from '../logic/presetOps.js';
-import { rowIdOf, visibleRows, paintSelection, rowsRect } from './rowDom.js';
-import { openContextMenu } from './menuApi.js';
+import { rowIdOf, visibleRows, paintSelection, rowsRect } from './rowDom.ts';
+import { openContextMenu } from './menuApi.ts';
 import Extras from './Extras.jsx';
 import TipLayer, { SEL, clean, plain, featureOfFrame } from './TipLayer.jsx';
-import useDiscover from './useDiscover.js';
-import { whatIsThis } from './whatIs.js';
+import useDiscover from './useDiscover.ts';
+import { whatIsThis } from './whatIs.ts';
 import { contextModel } from '../logic/tips.js';
 import { tooltipIndex, TOOLTIP_ALIASES } from '../logic/discover.js';
 

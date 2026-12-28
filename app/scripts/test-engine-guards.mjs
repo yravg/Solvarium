@@ -3,7 +3,7 @@
 // the day grid (horizon too short) or an activity needs more than a resource holds.
 // Valid projects stay byte-identical: the replay invariant is checked on random plain projects.
 import * as E from '../src/engine/engine.js';
-import * as A from '../src/engine/arcl.js';
+import * as A from '../src/engine/arcl.ts';
 import { scheduleApi } from '../src/agent/scheduleApi.js';
 
 let fail = 0;
@@ -162,7 +162,7 @@ console.log('\n— D4: the optimizer and airl() agree on a plan that does not fi
 
 console.log('\n— D2: validateProject —');
 {
-  const { validateProject, issueText, newIssues } = await import('../src/engine/validate.js');
+  const { validateProject, issueText, newIssues } = await import('../src/engine/validate.ts');
   const codes = (v, kind = 'errors') => v[kind].map(i => i.code).sort().join();
   const clean = () => proj([act('A', 3, [], { R: 1 }), act('B', 2, ['A'], { R: 1 })]);
   const cl = validateProject(clean());

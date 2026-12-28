@@ -1,7 +1,87 @@
-// Pure helpers for F217 Schedule Chat Panel (AHR11..AHR20, AHR34, AHR35).
-import { filterRunnableSpecialists } from './f215Model.js';
+import { filterRunnableSpecialists } from './f215Model.ts';
 
-export const FALLBACK_PLAYBOOKS = [
+export interface PlaybookItem {
+  id: string;
+  command?: string;
+  name: string;
+  kind?: string;
+  source?: string;
+  description?: string;
+  request?: string;
+}
+
+export interface ChatActivityLike {
+  id: string | number;
+  name?: string;
+  dur?: number | string;
+  duration?: number | string;
+  preds?: ReadonlyArray<string | { id?: string; pred?: string; type?: string; lag?: number | string }>;
+}
+
+export interface ChatCalendarLike {
+  id?: string;
+  name?: string;
+  day0?: number;
+  horizon?: number;
+  week?: boolean[];
+}
+
+export interface ChatProjectLike {
+  name?: string;
+  horizon?: number;
+  defaultCal?: string;
+  activities?: ReadonlyArray<ChatActivityLike>;
+  calendars?: ReadonlyArray<ChatCalendarLike>;
+}
+
+export type MarkdownBlock =
+  | { type: 'text'; text: string }
+  | { type: 'table'; headers: string[]; rows: string[][] };
+
+export interface AutocompleteItem {
+  kind: 'playbook' | 'specialist' | 'activity';
+  id: string;
+  label: string;
+  sub: string;
+  insert: string;
+}
+
+export interface AutocompleteResult {
+  trigger: '/' | '@';
+  token: string;
+  items: AutocompleteItem[];
+}
+
+export type DryRunOp =
+  | { op: 'set_duration'; activityId: string; dur: number }
+  | { op: 'scale_duration'; activityId: string; percent: number };
+
+export interface RustCpmProjectPayload {
+  name: string;
+  horizon: number;
+  defaultCal: string;
+  activities: Array<{
+    id: string;
+    name: string;
+    dur: number;
+    preds: Array<{ id: string; type: string; lag: number }>;
+  }>;
+  resources: unknown[];
+  calendars: Array<{
+    id: string;
+    name: string;
+    day0: number;
+    horizon: number;
+    week: boolean[];
+  }>;
+}
+
+export interface SseParsedEvent {
+  event: string;
+  data: unknown;
+}
+
+export const FALLBACK_PLAYBOOKS: PlaybookItem[] = [
   { id: 'logic-health-check', command: '/logic-health-check', name: 'Logic health check', kind: 'Check', source: 'Built-in', description: 'Checks open ends, lags, constraints, and float.', request: 'Run a logic health check on the active schedule.' },
   { id: 'critical-path-explained', command: '/critical-path-explained', name: 'Critical path explained', kind: 'Check', source: 'Built-in', description: 'Explains the driving chain into finish.', request: 'Explain the critical path and driving predecessors.' },
   { id: 'driving-predecessors', command: '/driving-predecessors', name: 'Driving predecessors', kind: 'Check', source: 'Built-in', description: 'Lists driving predecessors for the selected activity.', request: 'Show driving predecessors for the selected activity in a table.' },
@@ -11,25 +91,24 @@ export const FALLBACK_PLAYBOOKS = [
   { id: 'build-schedule-from-scope', command: '/build-schedule-from-scope', name: 'Build a schedule from a scope', kind: 'Workflow', source: 'Built-in', description: 'Staged interview to build a CPM schedule.', request: 'Help me build a schedule from a scope statement.' },
 ];
 
-export function estimateTokens(text, includeContext, project) {
+export function estimateTokens(text: string | null | undefined, includeContext: boolean, project?: ChatProjectLike | null): number {
   const base = Math.ceil(String(text || '').length / 4);
   if (!includeContext || !project) return base;
   const acts = Array.isArray(project.activities) ? project.activities.length : 0;
   return base + 120 + Math.min(acts * 12, 18000);
 }
 
-export function formatTokenCount(n) {
+export function formatTokenCount(n: number): string {
   if (n >= 1000) return '~' + (n / 1000).toFixed(1) + 'k tokens';
   return '~' + Math.max(0, Math.round(n)) + ' tokens';
 }
 
-/** Parse markdown into blocks of { type: 'text', text } and { type: 'table', headers, rows }. */
-export function parseMarkdownBlocks(md) {
+export function parseMarkdownBlocks(md: string | null | undefined): MarkdownBlock[] {
   const lines = String(md || '').split(/\r?\n/);
-  const blocks = [];
-  let textBuf = [];
+  const blocks: MarkdownBlock[] = [];
+  let textBuf: string[] = [];
   let i = 0;
-  const flushText = () => {
+  const flushText = (): void => {
     if (textBuf.length) {
       blocks.push({ type: 'text', text: textBuf.join('\n') });
       textBuf = [];
@@ -40,10 +119,10 @@ export function parseMarkdownBlocks(md) {
     const next = lines[i + 1] || '';
     if (line.includes('|') && /^\s*\|?\s*:?-{2,}:?\s*(\|\s*:?-{2,}:?\s*)+\|?\s*$/.test(next)) {
       flushText();
-      const splitRow = (r) => r.trim().replace(/^\|/, '').replace(/\|$/, '').split('|').map((c) => c.trim());
+      const splitRow = (r: string): string[] => r.trim().replace(/^\|/, '').replace(/\|$/, '').split('|').map((c) => c.trim());
       const headers = splitRow(line);
       i += 2;
-      const rows = [];
+      const rows: string[][] = [];
       while (i < lines.length && lines[i].includes('|') && lines[i].trim() !== '') {
         rows.push(splitRow(lines[i]));
         i += 1;
@@ -58,19 +137,19 @@ export function parseMarkdownBlocks(md) {
   return blocks;
 }
 
-export function tableToTsv(headers, rows) {
-  const clean = (s) => String(s ?? '').replace(/[\t\r\n]+/g, ' ').trim();
+export function tableToTsv(headers: ReadonlyArray<unknown>, rows?: ReadonlyArray<ReadonlyArray<unknown>> | null): string {
+  const clean = (s: unknown): string => String(s ?? '').replace(/[\t\r\n]+/g, ' ').trim();
   const out = [headers.map(clean).join('\t')];
   for (const r of rows || []) out.push(r.map(clean).join('\t'));
   return out.join('\n');
 }
 
-export function extractActivityIds(text, project) {
+export function extractActivityIds(text: string | null | undefined, project?: ChatProjectLike | null): string[] {
   const known = new Set((project && Array.isArray(project.activities) ? project.activities : []).map((a) => String(a.id)));
-  const found = [];
-  const seen = new Set();
+  const found: string[] = [];
+  const seen = new Set<string>();
   const re = /\b([A-Z]{1,6}(?:-[A-Z0-9]{1,8}){1,3}|[A-Z]\d{2,6})\b/g;
-  let m;
+  let m: RegExpExecArray | null;
   while ((m = re.exec(String(text || ''))) !== null) {
     const id = m[1];
     if (seen.has(id)) continue;
@@ -82,13 +161,16 @@ export function extractActivityIds(text, project) {
   return found;
 }
 
-/** Build autocomplete suggestions for trailing /playbook or @activity/@specialist token. */
-export function buildAutocomplete(input, playbooks, project) {
+export function buildAutocomplete(
+  input: string | null | undefined,
+  playbooks?: ReadonlyArray<PlaybookItem> | null,
+  project?: ChatProjectLike | null,
+): AutocompleteResult | null {
   const val = String(input || '');
   const slashMatch = /(?:^|\s)\/([a-zA-Z0-9_-]*)$/.exec(val);
   if (slashMatch) {
     const q = slashMatch[1].toLowerCase();
-    const list = (Array.isArray(playbooks) && playbooks.length ? playbooks : FALLBACK_PLAYBOOKS)
+    const list: AutocompleteItem[] = (Array.isArray(playbooks) && playbooks.length ? playbooks : FALLBACK_PLAYBOOKS)
       .filter((p) => !q || p.id.toLowerCase().includes(q) || (p.name || '').toLowerCase().includes(q))
       .slice(0, 10)
       .map((p) => ({
@@ -103,7 +185,8 @@ export function buildAutocomplete(input, playbooks, project) {
   const atMatch = /(?:^|\s)@([a-zA-Z0-9_-]*)$/.exec(val);
   if (atMatch) {
     const q = atMatch[1].toLowerCase();
-    const specs = filterRunnableSpecialists().filter((s) => !q || s.id.toLowerCase().includes(q) || s.name.toLowerCase().includes(q))
+    const specs: AutocompleteItem[] = filterRunnableSpecialists()
+      .filter((s) => !q || s.id.toLowerCase().includes(q) || s.name.toLowerCase().includes(q))
       .slice(0, 5)
       .map((s) => ({
         kind: 'specialist',
@@ -112,7 +195,7 @@ export function buildAutocomplete(input, playbooks, project) {
         sub: s.name,
         insert: '@' + s.id + ' ',
       }));
-    const acts = (project && Array.isArray(project.activities) ? project.activities : [])
+    const acts: AutocompleteItem[] = (project && Array.isArray(project.activities) ? project.activities : [])
       .filter((a) => !q || String(a.id).toLowerCase().includes(q) || String(a.name || '').toLowerCase().includes(q))
       .slice(0, 6)
       .map((a) => ({
@@ -127,8 +210,7 @@ export function buildAutocomplete(input, playbooks, project) {
   return null;
 }
 
-/** Extract dry-run ops from natural edit prompt against open project activities. */
-export function inferDryRunOps(message, project, selectedId) {
+export function inferDryRunOps(message: string, project?: ChatProjectLike | null, selectedId?: string | null): DryRunOp[] {
   const acts = project && Array.isArray(project.activities) ? project.activities : [];
   if (!acts.length) return [];
   const low = String(message || '').toLowerCase();
@@ -155,8 +237,7 @@ export function inferDryRunOps(message, project, selectedId) {
   return [];
 }
 
-/** Normalize browser app.project into solvarium_cpm::Project::from_json compatible shape. */
-export function normalizeProjectForRustCpm(project) {
+export function normalizeProjectForRustCpm(project?: ChatProjectLike | null): RustCpmProjectPayload | null {
   if (!project || !Array.isArray(project.activities) || !project.activities.length) return null;
   const horizon = Number(project.horizon) || 365;
   const defaultCal = project.defaultCal || 'default';
@@ -165,20 +246,23 @@ export function normalizeProjectForRustCpm(project) {
     name: String(a.name || a.id),
     dur: Math.max(0, Math.round(Number(a.dur ?? a.duration ?? 0) || 0)),
     preds: Array.isArray(a.preds)
-      ? a.preds.map((p) => (typeof p === 'string'
-        ? { id: p, type: 'FS', lag: 0 }
-        : { id: String(p.id || p.pred || ''), type: String(p.type || 'FS'), lag: Math.round(Number(p.lag || 0) || 0) }))
-        .filter((p) => p.id)
+      ? a.preds
+          .map((p: string | { id?: string; pred?: string; type?: string; lag?: number | string }) =>
+            typeof p === 'string'
+              ? { id: p, type: 'FS', lag: 0 }
+              : { id: String(p.id || p.pred || ''), type: String(p.type || 'FS'), lag: Math.round(Number(p.lag || 0) || 0) },
+          )
+          .filter((p: { id: string }) => p.id)
       : [],
   }));
   const calendars = Array.isArray(project.calendars) && project.calendars.length
     ? project.calendars.map((c) => ({
-      id: String(c.id || defaultCal),
-      name: String(c.name || '7-day'),
-      day0: Number(c.day0) || 0,
-      horizon: Number(c.horizon) || horizon,
-      week: Array.isArray(c.week) && c.week.length === 7 ? c.week : [true, true, true, true, true, true, true],
-    }))
+        id: String(c.id || defaultCal),
+        name: String(c.name || '7-day'),
+        day0: Number(c.day0) || 0,
+        horizon: Number(c.horizon) || horizon,
+        week: Array.isArray(c.week) && c.week.length === 7 ? c.week : [true, true, true, true, true, true, true],
+      }))
     : [{ id: defaultCal, name: '7-day', day0: 0, horizon, week: [true, true, true, true, true, true, true] }];
   return {
     name: String(project.name || 'Schedule'),
@@ -190,14 +274,13 @@ export function normalizeProjectForRustCpm(project) {
   };
 }
 
-/** Parse SSE stream text into an array of { event, data } objects. */
-export function parseSseChunk(buffer) {
-  const events = [];
+export function parseSseChunk(buffer: string): { events: SseParsedEvent[]; rest: string } {
+  const events: SseParsedEvent[] = [];
   const parts = buffer.split(/\n\n/);
   const rest = parts.pop() || '';
   for (const part of parts) {
     let ev = 'message';
-    const dataLines = [];
+    const dataLines: string[] = [];
     for (const line of part.split(/\r?\n/)) {
       if (line.startsWith('event:')) ev = line.slice(6).trim();
       else if (line.startsWith('data:')) dataLines.push(line.slice(5).trim());

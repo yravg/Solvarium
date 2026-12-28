@@ -4,7 +4,7 @@
 // project.ext.F49 through api.setExt (one undo step each, saved with the version). Logic: workspace/logic/userFields.js and formula.js.
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { tr } from '../../i18n/index.js';
-import { useC01Css } from '../components/c01css.js';
+import { useC01Css } from '../components/c01css.ts';
 import { bus } from '../components/useBus.js';
 import { TYPES, STANDARD, extOf, checkField, saveField, removeField, computeTable, rollup, display, signalOf, fillPreview, fillApply, changePreview, changeApply, codesToMigrate, migrateCodes, setRename } from '../logic/userFields.js';
 import F49Model2d from './F49Model2d.jsx';

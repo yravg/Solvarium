@@ -1,7 +1,7 @@
 // F173 Agents, Schedule CRUD MCP/CLI, Playbooks & Connect AI Agents (PLG-051 / PLG-052 / P6-10).
 import React from 'react';
 import { Sec, Btn, Callout, Check, Chip } from './c11kit.jsx';
-import { injectCss } from './injectCss.js';
+import { injectCss } from './injectCss.ts';
 import f173Css from './f173.css?inline';
 import {
   F173_CLIENTS,
@@ -12,8 +12,8 @@ import {
   P6_CRUD_COVERAGE_ROWS,
   validateBatchOps,
   copyWithFallback,
-} from './f173Data.js';
-import { DEFAULT_EXTERNAL_AGENTS, buildMcpConfigJson } from './f215Model.js';
+} from './f173Data.ts';
+import { DEFAULT_EXTERNAL_AGENTS, buildMcpConfigJson } from './f215Model.ts';
 import { allows } from '../../plugins/policy.js';
 import { confirmDialog } from '../../util/appDialog.ts';
 import { loadPolicy, devicePolicy, onPolicy } from '../../plugins/orgStore.js';

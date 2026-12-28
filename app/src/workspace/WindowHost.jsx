@@ -22,7 +22,7 @@ import { OPEN_EVENT } from './open.js';
 import UnsavedPrompt from './shell/UnsavedPrompt.jsx';
 import UnsavedBanner from './quick/UnsavedBanner.jsx';
 import BenchmarkDialog from '../views/BenchmarkDialog.jsx';
-import { runAct } from './shell/barActions.js';
+import { runAct } from './shell/barActions.ts';
 const HomePanePlus = React.lazy(() => import('./HomePanePlus.jsx')); // HOD-023: loads with the first work pane
 import { getPanels, toggleMaximise } from './logic/panels.js';
 import { isP6ClassicActive, isP6ChromeClassic } from './logic/ganttPanes.js';

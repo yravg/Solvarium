@@ -7,7 +7,7 @@ import * as CB from '../logic/calendarBook.js';
 import { solve, effect, fmtWhen, setDateConstraint, dateConstraints } from '../logic/c02common.js';
 import { Root, Strip, Panel, Seg, Btn, Note, Tag, Field, Table, Menu, Check, DayBar, inp, lbl, mono } from './c02ui.jsx';
 import css from './f03.css?inline';
-import { injectCss } from './injectCss.js';
+import { injectCss } from './injectCss.ts';
 
 injectCss('f03', css);
 
