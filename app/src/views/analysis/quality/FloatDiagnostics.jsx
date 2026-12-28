@@ -4,6 +4,7 @@ import { scheduleOf } from '../../../analysis/quality/schedule.js';
 import { negativeFloatGroups, constraintFloat } from '../../../analysis/quality/floatDiag.js';
 import { tr } from '../../../i18n/index.js';
 import { keyActivate } from '../../../util/keyActivate.js';
+import FloatPathsPanel from '../FloatPathsPanel.tsx';
 
 // PRD US-DG02 on the Quality screen: negative float grouped by magnitude (click a group for its activities) and every hard
 // constraint with its TF and the TF with that constraint relaxed. Both read the same CPM the DCMA table scores.
@@ -67,6 +68,13 @@ export default function FloatDiagnostics({ ctx }) {
             TF* = {tr('quality.cf_relaxed')}{cf.capped ? ' · ' + tr('quality.cf_capped', { cap: cf.cap, n: cf.total }) : ''}</div>
         </> : <div style={{ padding: '8px 14px', fontSize: 11.5, color: 'var(--ok-ink)' }}>{tr('quality.cf_none')}</div>}
       </div>
+
+      <FloatPathsPanel
+        project={ctx.project}
+        cpm={ctx.cpm}
+        onHighlightPath={(ids, pathNo) => { if (ids.length) gantt(ids, pathNo ? 'Path ' + pathNo : 'Float Path'); }}
+        onSelectActivity={(aid) => gantt([aid], aid)}
+      />
     </>
   );
 }

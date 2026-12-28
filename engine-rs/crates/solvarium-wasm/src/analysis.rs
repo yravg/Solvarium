@@ -8,6 +8,7 @@ use solvarium_analysis::{
     TiaRequest, VerifyRequest, diff_revisions, eva_compute, run_dcma14, simulate_mc, tia_run,
     verify_schedule,
 };
+use solvarium_core::{FloatPathRequest, compute_multiple_float_paths};
 use wasm_bindgen::prelude::wasm_bindgen;
 
 fn err_json(msg: impl Into<String>) -> String {
@@ -85,6 +86,17 @@ pub fn analysis_verify(input: &str) -> String {
         Err(e) => return err_json(format!("bad Verify input JSON ({e})")),
     };
     serde_json::to_string(&verify_schedule(&req))
+        .unwrap_or_else(|e| err_json(format!("serialize error ({e})")))
+}
+
+/// Compute ranked Multiple Float Paths (Path 1, 2, 3...) from a JSON `FloatPathRequest`.
+#[wasm_bindgen]
+pub fn compute_float_paths(input: &str) -> String {
+    let req: FloatPathRequest = match serde_json::from_str(input) {
+        Ok(r) => r,
+        Err(e) => return err_json(format!("bad FloatPath input JSON ({e})")),
+    };
+    serde_json::to_string(&compute_multiple_float_paths(&req))
         .unwrap_or_else(|e| err_json(format!("serialize error ({e})")))
 }
 
@@ -182,5 +194,34 @@ impl AnalysisSession {
         };
         serde_json::to_string(&diff_revisions(&req))
             .unwrap_or_else(|e| err_json(format!("serialize error ({e})")))
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn wasm_compute_float_paths_ranks_paths() {
+        let input = json!({
+            "activities": [
+                { "id": "A1", "name": "Start", "dur": 2, "preds": [] },
+                { "id": "A2", "name": "Critical", "dur": 8, "preds": [{ "id": "A1", "type": "FS", "lag": 0 }] },
+                { "id": "A3", "name": "Near Critical", "dur": 5, "preds": [{ "id": "A1", "type": "FS", "lag": 0 }] },
+                { "id": "A4", "name": "Finish", "dur": 2, "preds": [{ "id": "A2", "type": "FS", "lag": 0 }, { "id": "A3", "type": "FS", "lag": 0 }] }
+            ],
+            "maxPaths": 5,
+            "orderBy": "TotalFloat"
+        })
+        .to_string();
+        let out: serde_json::Value =
+            serde_json::from_str(&compute_float_paths(&input)).expect("valid json");
+        assert_eq!(out["ok"], true);
+        let paths = out["paths"].as_array().expect("paths array");
+        assert_eq!(paths.len(), 2);
+        assert_eq!(paths[0]["pathNo"], 1);
+        assert_eq!(paths[0]["totalFloat"], 0);
+        assert_eq!(paths[1]["pathNo"], 2);
+        assert_eq!(paths[1]["totalFloat"], 3);
     }
 }
