@@ -495,7 +495,7 @@ pub const NODE_ROUTES: [(&str, &str, bool, Option<Port>); 232] = [
     ("GET", r#"^\/r\/([A-Za-z0-9]+)$"#, false, Some(Port::ClientLink(clientlink::Op::Page))),
     ("POST", r#"^\/api\/orgs\/([\w-]+)\/review-links$"#, true, Some(Port::ReviewLink(reviewlinks::Op::Create))),
     ("GET", r#"^\/api\/orgs\/([\w-]+)\/review-links$"#, true, Some(Port::ReviewLink(reviewlinks::Op::List))),
-    ("DELETE", r#"^\/api\/orgs\/([\w-]+)\/review-links\/([a-f0-9]{64})$"#, true, Some(Port::ReviewLink(reviewlinks::Op::Revoke))),
+    ("DELETE", r#"^\/api\/orgs\/([\w-]+)\/review-links\/([\w-]+)$"#, true, Some(Port::ReviewLink(reviewlinks::Op::Revoke))),
     ("GET", r#"^\/api\/review-links\/([a-f0-9]{64})$"#, false, Some(Port::ReviewLink(reviewlinks::Op::Read))),
     ("GET", r#"^\/api\/ops\/security$"#, true, Some(Port::OpsSecurity)),
     ("GET", r#"^\/api\/orgs\/([\w-]+)\/comments$"#, true, Some(Port::Comments)),

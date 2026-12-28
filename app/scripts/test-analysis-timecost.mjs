@@ -453,7 +453,7 @@ console.log('F21 crash outside the tab (main Gantt, KPI strip, header)');
   ok(sc.name === 'S' && sc.saved === 0, 'the newer of applied steps and an opened scenario wins');
   ok(shiftDay(3, '2024-07-17', '2024-07-15') === 5 && shiftDay(null, 'x', 'y') === null, 'playback day moves onto the main Gantt grid');
   const { readFileSync } = await import('fs');
-  const app = appSource();
+  const app = appSource() + '\n' + readFileSync(new URL('../src/workspace/logic/ganttViewModel.js', import.meta.url), 'utf8');
   ok(/key: 'crash'/.test(app) && /outline:1\.5px dashed #C2410C/.test(app) && /crashScenRows\(\)/.test(app) && /playChip/.test(app) && /syncPlayClock/.test(app), 'App wires the crash KPI, crashed bars, crash scenarios, header playback and clock');
 }
 

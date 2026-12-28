@@ -310,7 +310,7 @@ try {
         bottom: Math.round(pop.getBoundingClientRect().bottom), vh: window.innerHeight,
       };
     });
-    check(mapRes.count === 22 && mapRes.homeTo === 'Home' && mapRes.addinsTo === 'Add-ins' && mapRes.projTo === 'Plan › Projects' && mapRes.allClickable && mapRes.rawKeys === 0 && mapRes.bottom <= mapRes.vh + 2, `${tag} mapping table`, mapRes);
+    check(mapRes.count === 23 && mapRes.homeTo === 'Home' && mapRes.addinsTo === 'Add-ins' && mapRes.projTo === 'Plan › Projects' && mapRes.allClickable && mapRes.rawKeys === 0 && mapRes.bottom <= mapRes.vh + 2, `${tag} mapping table`, mapRes);
     await pg.click(T('hdr-map-go-home'));
     await pg.waitForTimeout(200);
     await openPop(pg);

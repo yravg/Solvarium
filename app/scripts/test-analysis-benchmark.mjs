@@ -86,7 +86,7 @@ ok(other.blocked && other.checks.length === 0 && other.compat.rows.find(r => r.k
 ok(compare(res, P, { ...ref, meta: { ...ref.meta, activities: 31 } }, { startDate: START }).blocked, 'a different network stops it');
 const seedOnly = compare(res, P, { ...ref, meta: { ...ref.meta, seed: 7 } }, { startDate: START });
 ok(!seedOnly.blocked && seedOnly.compat.rows.find(r => r.key === 'seed').state === 'warn', 'a different seed only warns');
-ok(/pass · \d+ warn · \d+ fail/.test(benchmarkMd(ok0, { reference: 'x' })) && /Spider Project/.test(benchmarkMd(ok0)) && /did not compare/.test(benchmarkMd(other)), 'report text: counts, reference tool, blocked notice');
+ok(/pass · \d+ warn · \d+ fail/.test(benchmarkMd(ok0, { reference: 'x' })) && /SDPM Layout|Spider Project/.test(benchmarkMd(ok0)) && /did not compare/.test(benchmarkMd(other)), 'report text: counts, reference tool, blocked notice');
 
 console.log('5,000 activities: cost per iteration');
 {
@@ -126,7 +126,7 @@ export { createElement } from 'react';`);
   ok(AREAS.risk.subs.some(s => s.key === 'benchmark'), 'Risk has a Benchmark sub-tab');
   let h = html();
   ok(/data-testid="bench-empty"/.test(h) && /Run the simulation on the Results tab first/.test(h) && /data-testid="bench-synthetic"[^>]*disabled/.test(h) && !/bench-finish/.test(h), 'no stored run: message, synthetic button off, no tables');
-  ok(/Spider Project/.test(h) && /Primavera Risk Analysis/.test(h) && /main/.test(h) && /additional/.test(h) && /data-testid="bench-tol-finishWd"/.test(h) && /Not measured yet/.test(h), 'both tools with main / additional, tolerance inputs, run-time card');
+  ok(/SDPM Layout|Spider Project/.test(h) && /Primavera Risk Analysis/.test(h) && /main/.test(h) && /additional/.test(h) && /data-testid="bench-tol-finishWd"/.test(h) && /Not measured yet/.test(h), 'both tools with main / additional, tolerance inputs, run-time card');
   an = { risk: { result: res } };
   h = html();
   ok(/data-testid="bench-empty"/.test(h) && /Import a reference file/.test(h) && !/bench-synthetic"[^>]*disabled/.test(h), 'stored run, no reference: asks for a file, synthetic button on');

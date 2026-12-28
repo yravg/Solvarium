@@ -42,6 +42,7 @@ async function runViewport(browser, vp) {
   const countText = await page.locator('[data-testid="f220-count"]').innerText();
   ok(countText.includes(`${PLANNER_GUIDES.length} of ${PLANNER_GUIDES.length} guides`), `${tag} lists all ${PLANNER_GUIDES.length} guides (${countText.trim()})`);
 
+  await page.waitForFunction(() => { const img = document.querySelector('.f220-fig img'); return !!img && img.complete && img.naturalWidth > 100; }, { timeout: 5000 }).catch(() => {});
   const imgLoaded = await page.locator('.f220-fig img').evaluate((img) => img.complete && img.naturalWidth > 100);
   ok(imgLoaded, `${tag} live clean-room screenshot rendered in F220`);
 

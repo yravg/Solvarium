@@ -27,7 +27,7 @@ console.log('detectFormat: the one sniffer');
   ok(k('m.yrm', yrmText) === 'YRM' && k('m.json', yrmText) === 'YRM' && isYrmBytes(enc(yrmText), 'm.json') && isYrmObject(JSON.parse(yrmText)), 'Milestonium .yrm (or .json with lanes + items) detected before Spider JSON');
   ok(k('j.sm', '*****') === 'SM', 'anything else is PSPLIB text');
   ok(k('bom.xer', new Uint8Array([0xEF, 0xBB, 0xBF, ...enc('ERMHDR')])) === 'XER', 'a UTF-8 BOM before the header');
-  ok(N.detectFormat('a.xer', enc('ERMHDR')).label === 'Primavera P6 XER' && N.detectFormat('t.csv', enc('a,b')).kind === 'CSV' && N.detectFormat('m.yrm', enc(yrmText)).kind === 'YRM', 'the drop toast reads the same sniffer (labels kept)');
+  ok(N.detectFormat('a.xer', enc('ERMHDR')).label === 'Classic Layout XER' && N.detectFormat('t.csv', enc('a,b')).kind === 'CSV' && N.detectFormat('m.yrm', enc(yrmText)).kind === 'YRM', 'the drop toast reads the same sniffer (labels kept)');
   ok(sniff(enc('<x>'), 'p.xml') === 'XML' && sniff(enc('{'), 'a.json') === 'JSON' && sniff(enc(yrmText), 'm.yrm') === 'JSON' && sniff(enc('jobs'), 'j.sm') === 'TEXT' && sniff(enc('a,b'), 't.csv') === 'TEXT', 'the import wizard reads the same sniffer in its coarser kinds');
 }
 console.log('ImportError: typed "not my layout"');

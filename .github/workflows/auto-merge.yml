@@ -61,8 +61,6 @@ jobs:
           title=$(gh pr view "$pr" --json title --jq .title)
           body=$(gh pr view "$pr" --json body --jq .body)
           if ! printf '%s\n' "$body" | grep -q '^Evidence:'; then
-            body="${body}
-
-Evidence: poteto gate ${SHA}"
+            body=$(printf '%s\n\nEvidence: poteto gate %s' "$body" "$SHA")
           fi
           gh pr merge "$pr" --squash --subject "$title" --body "$body"

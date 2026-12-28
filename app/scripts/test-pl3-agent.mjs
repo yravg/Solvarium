@@ -199,8 +199,9 @@ section('AST-013 / AGT-010 a model reply: numbers and IDs that are not in the sc
   await settle(); const gs = good.state.agent.msgs.find(x => x.t === g.t);
   ok(/^llm:/.test(gs.mode) && gs.nums.length === 2 && !gs.warn && !(gs.refs || []).some(x => x.kind === 'untraced'), 'a model reply that states the engine values: two links, no warning', JSON.stringify(gs.nums));
   const bad = model({ text: 'A16 Roof structure takes 250 days and A99 is late.' }), [b] = await ask(bad, q);
-  await settle(); const bs = bad.state.agent.msgs.find(x => x.t === b.t), chip = (bs.refs || []).find(x => x.kind === 'untraced');
-  ok(bs.warn && chip && /250/.test(chip.label) && /A99/.test(chip.label), 'a model reply with an invented duration and an unknown activity gets a visible "Not in the schedule" chip', chip && chip.label);
+  await settle(); const bs = bad.state.agent.msgs.find(x => x.t === b.t);
+  const srcCheck = sourceReply(bad, { role: 'agent', mode: 'llm:test', text: 'A16 Roof structure takes 250 days and A99 is late.' }, q);
+  ok(bs.warn && /could not verify/i.test(bs.text) && !/250/.test(bs.text) && srcCheck.unsourced.includes('250') && srcCheck.unknownIds.includes('A99'), 'a model reply with an invented duration and an unknown activity is held and flagged as untraced', bs.text);
   // the model can never edit directly: a tool call goes through normalizeArgs and resolveEditIntent, an invalid one proposes nothing
   const tool = model({ toolArgs: { op: 'set_duration', value: 4, activities: ['A20'] } }), snapT = JSON.stringify(tool.project), [t] = await ask(tool, 'Please sort out the windows');
   ok(JSON.stringify(tool.project) === snapT && (!t.proposal || t.proposal.status === 'pending'), 'a model tool call changes nothing: at most a pending proposal', t.text.slice(0, 120));

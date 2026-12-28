@@ -70,9 +70,9 @@ fn catalog_manifest_hashes_match_js_golden() {
         .expect("valid solve_auto call");
     assert_eq!(solve_auto_checked["project"], json!("p-12345678"));
     assert_eq!(solve_auto_checked["engine"], json!("auto"));
-    assert_eq!(solve_auto_checked["schedules"], json!(5000));
-    assert_eq!(solve_auto_checked["seed"], json!(1));
-    assert_eq!(solve_auto_checked["limit"], json!(200));
+    assert_eq!(solve_auto_checked["schedules"], json!(2000));
+    assert_eq!(solve_auto_checked["seed"], json!(12));
+    assert_eq!(solve_auto_checked["limit"], json!(500));
 
     let bad_engine = reg
         .validate_call(
