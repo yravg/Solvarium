@@ -5,6 +5,7 @@ use serde::{Deserialize, Serialize};
 
 const OPENS: &[&str] = &[
     "slv", "yrm", "sprj", "xer", "xml", "p6xml", "xlsx", "xlsm", "csv", "json", "sm", "txt", "mpp",
+    "ifc",
 ];
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
@@ -124,6 +125,8 @@ pub fn detect_format(bytes: &[u8], name: &str) -> FormatDetection {
         "XLSX"
     } else if ext == "csv" {
         "CSV"
+    } else if ext == "ifc" || head.starts_with("ISO-10303-21") {
+        "IFC"
     } else if head.starts_with("ERMHDR") || ext == "xer" {
         "XER"
     } else if head.starts_with('<') || ext == "xml" || ext == "p6xml" {
@@ -166,6 +169,7 @@ pub fn precheck(bytes: &[u8], name: &str) -> ImportCheckDiagnostic {
     }
 
     let known = head_trimmed.starts_with(b"ERMHDR")
+        || head_trimmed.starts_with(b"ISO-10303-21")
         || head_trimmed.starts_with(b"<")
         || head_trimmed.starts_with(b"{")
         || head_trimmed.starts_with(b"[")

@@ -1725,6 +1725,16 @@ dependencies = [
 ]
 
 [[package]]
+name = "solvarium-mcp"
+version = "0.1.0"
+dependencies = [
+ "serde",
+ "serde_json",
+ "solvarium-analysis",
+ "solvarium-core",
+]
+
+[[package]]
 name = "solvarium-opt"
 version = "0.1.0"
 dependencies = [

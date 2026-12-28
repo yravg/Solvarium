@@ -1,0 +1,218 @@
+.cpb-bar {
+  flex: none;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  padding: 5px 10px;
+  background: var(--card);
+  border-bottom: 1px solid var(--line);
+  font-size: var(--fs-xs, 11.5px);
+  color: var(--text);
+}
+
+.cpb-group {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+}
+
+.cpb-label {
+  color: var(--muted);
+  font-size: var(--fs-2xs, 10.5px);
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.cpb-seg {
+  display: inline-flex;
+  align-items: center;
+  border: 1px solid var(--line-2);
+  border-radius: var(--radius-sm, 6px);
+  background: var(--surface);
+  overflow: hidden;
+}
+
+.cpb-seg-btn {
+  border: 0;
+  background: transparent;
+  color: var(--text-2);
+  font-size: var(--fs-xs, 11px);
+  font-weight: 500;
+  padding: 3px 9px;
+  cursor: pointer;
+  white-space: nowrap;
+}
+
+.cpb-seg-btn:hover:not(:disabled) {
+  background: var(--card-2);
+  color: var(--text);
+}
+
+.cpb-seg-btn.active {
+  background: var(--accent);
+  color: var(--on-ink);
+  font-weight: 600;
+}
+
+.cpb-seg-btn:disabled {
+  opacity: 0.48;
+  cursor: not-allowed;
+}
+
+.cpb-select {
+  height: 24px;
+  padding: 0 8px;
+  border: 1px solid var(--line-2);
+  border-radius: var(--radius-sm, 6px);
+  background: var(--surface);
+  color: var(--text);
+  font-size: var(--fs-xs, 11.5px);
+  font-weight: 500;
+  cursor: pointer;
+}
+
+.cpb-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 2px 7px;
+  border-radius: 999px;
+  font-size: var(--fs-2xs, 10.5px);
+  font-family: var(--font-mono);
+  background: var(--card-2);
+  color: var(--text-2);
+  border: 1px solid var(--line);
+  white-space: nowrap;
+}
+
+.cpb-pill.warn {
+  background: var(--warn-soft);
+  border-color: var(--warn);
+  color: var(--warn-ink);
+}
+
+.cpb-pill.good {
+  background: var(--good-soft);
+  border-color: var(--good);
+  color: var(--good-ink);
+}
+
+.cpb-f9 {
+  height: 24px;
+  padding: 0 8px;
+  border: 1px solid var(--line-2);
+  border-radius: var(--radius-sm, 6px);
+  background: var(--surface);
+  color: var(--text);
+  font-size: var(--fs-xs, 11px);
+  font-weight: 600;
+  cursor: pointer;
+  white-space: nowrap;
+}
+
+.cpb-f9:hover {
+  border-color: var(--accent);
+  color: var(--accent-ink);
+}
+
+.spx-bar {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+}
+
+.spx-modal-backdrop {
+  position: fixed;
+  inset: 0;
+  background: var(--scrim, rgba(15, 23, 42, 0.45));
+  z-index: 220;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 16px;
+}
+
+.spx-modal {
+  width: min(760px, 96vw);
+  max-height: 86vh;
+  display: flex;
+  flex-direction: column;
+  background: var(--surface);
+  border: 1px solid var(--line-2);
+  border-radius: var(--radius-md, 10px);
+  box-shadow: var(--shadow-pop);
+  color: var(--text);
+  overflow: hidden;
+}
+
+.spx-modal-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 10px 14px;
+  background: var(--card);
+  border-bottom: 1px solid var(--line);
+}
+
+.spx-modal-body {
+  padding: 12px 14px;
+  overflow: auto;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.spx-modal-foot {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 8px;
+  padding: 10px 14px;
+  background: var(--card);
+  border-top: 1px solid var(--line);
+}
+
+.spx-summary {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.spx-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: var(--fs-xs, 11.5px);
+}
+
+.spx-table th,
+.spx-table td {
+  padding: 6px 8px;
+  border-bottom: 1px solid var(--line);
+  text-align: left;
+  vertical-align: top;
+}
+
+.spx-table th {
+  background: var(--card);
+  color: var(--muted);
+  font-weight: 600;
+  font-size: var(--fs-2xs, 10.5px);
+}
+
+.spx-mono {
+  font-family: var(--font-mono);
+}
+
+.spx-diff-chip {
+  display: inline-block;
+  margin: 0 4px 4px 0;
+  padding: 2px 6px;
+  border-radius: var(--radius-sm, 5px);
+  background: var(--card-2);
+  border: 1px solid var(--line);
+  font-size: var(--fs-2xs, 10.5px);
+}
