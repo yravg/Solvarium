@@ -1,4 +1,4 @@
-import { escapeHtml as esc } from '../../util/html.js';
+import { escapeHtml as esc } from '../../util/html.ts';
 
 const finite = Number.isFinite;
 const ink = ['var(--pl-accent)','var(--pl-negative)','var(--pl-ink)'];

@@ -5,7 +5,7 @@
 import * as E from '../src/engine/engine.js';
 import { resolveEditIntent } from '../src/agent/agent.js';
 import { providerFor } from '../src/agent/models.js';
-import { askSystemOne } from '../src/agent/systemOne.js';
+import { askSystemOne } from '../src/agent/systemOne.ts';
 import { jevEdit } from '../src/agent/jevEdit.js';
 import { loadSetup } from '../modelsetup.mjs';
 

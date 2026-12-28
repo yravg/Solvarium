@@ -6,7 +6,7 @@ import { MIP_HALFSTEP, PLAN_KINDS, halfStep, validatePair, planChanges, halfStep
 import { sgn } from '../../../analysis/forensics/rev.js';
 import { WINDOWS, HALFSTEP_CHANGES, HALFSTEP_PAST } from '../../../analysis/forensics/demo.js';
 import { download } from '../../../analysis/forensics/xlsx.js';
-import { appStore } from '../../../projects/appStore.js';
+import { appStore } from '../../../projects/appStore.ts';
 import { tr } from '../../../i18n/index.js';
 import NeedVersions from './NeedVersions.jsx';
 import { Select } from '../../../design/ui';

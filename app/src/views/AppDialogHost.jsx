@@ -2,8 +2,8 @@ import React, { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { createRoot } from 'react-dom/client';
 import { tr } from '../i18n/index.js';
-import { resolveCurrentDialog, subscribeDialog } from '../util/appDialog.js';
-import { focusablesIn } from '../util/modalFocus.js';
+import { resolveCurrentDialog, subscribeDialog } from '../util/appDialog.ts';
+import { focusablesIn } from '../util/modalFocus.ts';
 import './appDialog.css';
 
 function initialFields(fields) {

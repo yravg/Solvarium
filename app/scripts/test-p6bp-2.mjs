@@ -1,9 +1,9 @@
 // P6BP-020..040, 140, 143: General and Status edits, and the TASK fields the import keeps on the activity.
 import fs from 'node:fs';
 import { CSTR_ENGINE, parseP6Date, parseXER, xerToProject, writeBackXER } from '../src/io/xer.js';
-import { fieldsFromRow, taskPatch, ACTIVITY_TYPES, DUR_TYPES, PCT_TYPES } from '../src/io/p6TaskFields.js';
+import { fieldsFromRow, taskPatch, ACTIVITY_TYPES, DUR_TYPES, PCT_TYPES } from '../src/io/p6TaskFields.ts';
 import { p6xmlToTables } from '../src/io/p6xml.js';
-import { writeP6XML } from '../src/io/p6xmlWrite.js';
+import { writeP6XML } from '../src/io/p6xmlWrite.ts';
 import { progressPct } from '../src/analysis/gantt/progress.js';
 import { activityState } from '../src/workspace/logic/activityProps.js';
 import * as G from '../src/workspace/p6bp/generalStatus.js';

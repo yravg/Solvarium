@@ -10,7 +10,7 @@ import { fileURLToPath } from 'node:url';
 import { loadKit } from './agent-harness.mjs';
 
 const here = (p) => JSON.stringify(fileURLToPath(new URL('../src/' + p, import.meta.url)).replace(/\\/g, '/'));
-const kit = await loadKit({ extra: ['agent/forensicApp.js', 'agent/forensicChat.js', 'agent/riskChat.js', 'analysis/risk/registerMap.js', 'analysis/forensics/collapsed.js', 'analysis/forensics/measuredMile.js', 'analysis/context.js', 'analysis/risk/runState.js', 'analysis/drafts/reviewDrafts.js']
+const kit = await loadKit({ extra: ['agent/forensicApp.js', 'agent/forensicChat.js', 'agent/riskChat.ts', 'analysis/risk/registerMap.js', 'analysis/forensics/collapsed.js', 'analysis/forensics/measuredMile.js', 'analysis/context.js', 'analysis/risk/runState.js', 'analysis/drafts/reviewDrafts.js']
   .map((p, i) => `export * as X${i} from ${here(p)};`).join('\n') });
 const [FA, FC, RC, RM, CO, MM, CX, RS, RD] = [0, 1, 2, 3, 4, 5, 6, 7, 8].map(i => kit['X' + i]);
 const { E } = kit;

@@ -2,7 +2,7 @@ import { solveCPM } from '../engine/engine.js';
 import { simulate } from '../analysis/risk/mc.js';
 import { actStartDay, finishDayOf } from '../util/finishDay.js';
 import { isoOf } from '../workspace/logic/projectProps.js';
-import { nextReview } from '../agent/plannerPolicy.js';
+import { nextReview } from '../agent/plannerPolicy.ts';
 
 export const remaining = a => a.status === 'Complete' || a.actFinish != null || a.kind === 'LOE' ? 0 : a.status === 'Active' ? a.remain ?? a.dur : a.dur;
 export const finish = (start,t) => isoOf(finishDayOf(t),start);

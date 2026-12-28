@@ -14,7 +14,7 @@ import { fileURLToPath } from 'node:url';
 import * as E from '../src/engine/engine.js';
 import { scheduleApi } from '../src/agent/scheduleApi.js';
 import { checkSpec, generate } from '../src/agent/scheduleBuilder.js';
-import { scoreBuild } from '../src/agent/builderScore.js';
+import { scoreBuild } from '../src/agent/builderScore.ts';
 import { OFFSHORE_SCENARIOS, TODAY, scenarioById } from '../src/agent/samples/offshoreScenarios.js';
 import { claudeChat, claudeStatus } from '../claudeCli.mjs';
 
@@ -41,7 +41,7 @@ if (only && !scenarios.length) {
 
 // P2 may not be on this branch yet: the planner column is "n/a" without it.
 let plannerReview = null;
-try { const m = await import('../src/agent/plannerChecks.js'); if (typeof m.plannerReview === 'function') plannerReview = m.plannerReview; } catch { /* P2 not landed */ }
+try { const m = await import('../src/agent/plannerChecks.ts'); if (typeof m.plannerReview === 'function') plannerReview = m.plannerReview; } catch { /* P2 not landed */ }
 
 const schedule = scheduleApi({ E });
 const problemsText = (ps) => (ps && ps.length ? ps.map(p => p.kind + (p.id && p.id !== '—' ? ':' + p.id : '')).join(',') : '-');

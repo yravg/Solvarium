@@ -14,8 +14,8 @@ import {
   getCurrentDialog,
   setDialogHandler,
   resetDialogsForTest,
-} from '../src/util/appDialog.js';
-import * as UP from '../src/util/userPrefs.js';
+} from '../src/util/appDialog.ts';
+import * as UP from '../src/util/userPrefs.ts';
 import { canRemove } from '../src/workspace/logic/team.js';
 import { teamActions } from '../src/state/team.js';
 

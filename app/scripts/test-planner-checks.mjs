@@ -7,7 +7,7 @@
 import * as E from '../src/engine/engine.js';
 import { scheduleApi } from '../src/agent/scheduleApi.js';
 import { checkSpec, generate } from '../src/agent/scheduleBuilder.js';
-import { plannerReview } from '../src/agent/plannerChecks.js';
+import { plannerReview } from '../src/agent/plannerChecks.ts';
 import { OFFSHORE_SCENARIOS } from '../src/agent/samples/offshoreScenarios.js';
 
 const TODAY = '2026-11-02';

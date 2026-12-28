@@ -12,7 +12,7 @@ import assert from 'node:assert/strict';
 import { fileURLToPath } from 'node:url';
 import { loadKit } from './agent-harness.mjs';
 import * as P from '../src/agent/planChat.js';
-import * as G from '../src/io/pdfGantt.js';
+import * as G from '../src/io/pdfGantt.ts';
 import { readActivityList } from '../src/io/activityList.js';
 import { csvToWorkbook } from '../src/io/xlsxGantt.js';
 import { grids } from '../src/io/importTemplates.js';

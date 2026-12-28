@@ -138,7 +138,7 @@ console.log('audit log (T-12-05): append-only, per project, CSV');
 
 console.log('folder picker fallback (T-07-04): a picked folder groups like the dev-server shelf');
 {
-  const { pickedLibrary, entriesFromInput, entriesFromHandle, shapeLibrary } = await import('../src/projects/libraryCats.js');
+  const { pickedLibrary, entriesFromInput, entriesFromHandle, shapeLibrary } = await import('../src/projects/libraryCats.ts');
   const paths = ['Jobs/a.xer', 'Jobs/j301_1.xer', 'plan.xlsx', 'Spider/road.json', 'bench/j30.sm', 'deck.pptx', '.DS_Store', 'Jobs/._a.xer'];
   const input = paths.map(p => ({ webkitRelativePath: 'Picked/' + p, size: 2048, lastModified: 1 }));
   const { dir, entries } = entriesFromInput(input);
@@ -160,7 +160,7 @@ console.log('folder picker fallback (T-07-04): a picked folder groups like the d
 
 console.log('parent proposal on import (US-EN01): activity-ID overlap, two consecutive monthly revisions');
 {
-  const { idOverlap, proposeParent, findParent, idsOf, blockedReason, OVERLAP_MIN } = await import('../src/projects/parentMatch.js');
+  const { idOverlap, proposeParent, findParent, idsOf, blockedReason, OVERLAP_MIN } = await import('../src/projects/parentMatch.ts');
   const { synthProject } = await import('./synth-fixtures.mjs');
   const { projectToXER, xerToProject } = await import('../src/io/xer.js');
   const { projectActions } = await import('../src/state/projects.js');
@@ -225,7 +225,7 @@ console.log('parent proposal on import (US-EN01): activity-ID overlap, two conse
   const after = (await app.projApi.projects()).find(p => p.id === lib1.id);
   ok(!app.state.projUi.parentFor && after.cutoffs.length === 2 && after.cutoffs[1].label === 'Update 2' && app.projApi.planStatus().used === 2, 'Attach: Update 2 of the same project, on a full plan, taking no slot');
   ok(after.cutoffs[1].cutoff_date === '2027-02-01' || after.cutoffs[1].cutoff_date > after.cutoffs[0].cutoff_date, 'the version takes the file\'s data date (' + after.cutoffs[1].cutoff_date + ')');
-  const { loadSourceXer: loadSrc } = await import('../src/projects/sourceXer.js');
+  const { loadSourceXer: loadSrc } = await import('../src/projects/sourceXer.ts');
   ok(loadSrc(app.projApi, after.cutoffs[1].id).xer === x2 && loadSrc(app.projApi, after.cutoffs[0].id).xer === x1, 'each version kept the file it was imported from');
   await app.projLoad();
   ok(await app.projOpen((await app.projApi.projects()).find(p => p.id === lib1.id), after.cutoffs[0].id) && app._custom.xer === x1 && app._custom.proj.cutoffId === after.cutoffs[0].id, 'opening a stored version puts its source XER back on the open schedule (_custom.xer), so parity and write-back see the file after a reload');
@@ -335,7 +335,7 @@ console.log('parent proposal on import (US-EN01): activity-ID overlap, two conse
 
 console.log('source XER kept with the version (parity survives a reload)');
 {
-  const { saveSourceXer, loadSourceXer, MAX_PACKED_CHARS } = await import('../src/projects/sourceXer.js');
+  const { saveSourceXer, loadSourceXer, MAX_PACKED_CHARS } = await import('../src/projects/sourceXer.ts');
   const { synthProject } = await import('./synth-fixtures.mjs');
   const { projectToXER, xerToProject } = await import('../src/io/xer.js');
   const { makeAnalysisContext } = await import('../src/analysis/context.js');
@@ -376,7 +376,7 @@ console.log('source XER kept with the version (parity survives a reload)');
 
 console.log('WF-T21: a first version an import dated by the save date (before WF-T04) is re-dated by its data date, once');
 {
-  const { importRedates } = await import('../src/projects/redate.js');
+  const { importRedates } = await import('../src/projects/redate.ts');
   const { projectActions } = await import('../src/state/projects.js');
   // the old import: createProject without cutoff_date stored today; the audit row of that save was written today too
   const st = mem(), store = createStore({ E, storage: st, fetchText: async () => '' }), today = new Date().toISOString().slice(0, 10);

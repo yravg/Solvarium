@@ -10,7 +10,7 @@ import * as E from '../src/engine/engine.js';
 import { scheduleApi } from '../src/agent/scheduleApi.js';
 import { generate } from '../src/agent/scheduleBuilder.js';
 import { BUILDER_BRIEFS, referenceBuilt } from '../src/agent/samples/builderBriefs.js';
-import { scoreBuild } from '../src/agent/builderScore.js';
+import { scoreBuild } from '../src/agent/builderScore.ts';
 
 const TODAY = '2026-11-02';
 const schedule = scheduleApi({ E });

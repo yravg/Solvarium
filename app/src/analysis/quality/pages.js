@@ -98,7 +98,7 @@ export const SOLVERS = [
   { id: 'level', status: 'built', repeat: 'order', tools: ['q:level'], code: 'engine.js airl' },
   { id: 'opt', status: 'partial', repeat: 'seed', tools: ['q:optimize', 'q:optimize_n'], code: 'engine.js createOptimizer' },
   { id: 'spider', status: 'built', repeat: 'det', tools: [], code: 'analysis/parity, timeCpm.js' },
-  { id: 'gen', status: 'partial', repeat: 'keys', tools: ['scenarios'], code: 'agent/scheduleBuilder.js, builderScore.js' },
+  { id: 'gen', status: 'partial', repeat: 'keys', tools: ['scenarios'], code: 'agent/scheduleBuilder.js, builderScore.ts' },
 ];
 export const solverTools = (id) => (SOLVERS.find(s => s.id === id) || { tools: [] }).tools.map(t => ({ id: t, tier: tierOf(t) }));
 /** SolvaOpt settings with their code defaults (CHS-422: state/schedule.js, F19Window). */

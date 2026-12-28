@@ -9,7 +9,7 @@ import { zipSync, strToU8 } from 'fflate';
 import * as E from '../src/engine/engine.js';
 import { writeXlsx } from '../src/analysis/quality/xlsx.js';
 import { parseCreditRule, creditPct, parseStepsDone, qtyPct, rowPct, withCreditRule, ruleFor } from '../src/analysis/progress/credit.js';
-import { exifDate } from '../src/io/exifDate.js';
+import { exifDate } from '../src/io/exifDate.ts';
 import { readContextFile } from '../src/agent/contextRead.js';
 import { contextTurn, applyProgressFix } from '../src/agent/contextAnswer.js';
 import { withIds } from '../src/agent/progressFiles.js';

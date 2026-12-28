@@ -2,7 +2,7 @@
 // Plain node: pure keyboard logic, the string tables, and source checks on the views that render them. The browser half is test-a11y-ui.mjs.
 import { readFileSync, readdirSync } from 'fs';
 import { gridAction, activeRowKey, parentRow } from '../src/workspace/logic/gridNav.js';
-import { wrapIndex } from '../src/util/modalFocus.js';
+import { wrapIndex } from '../src/util/modalFocus.ts';
 import { TABLES, loadTable } from '../src/i18n/index.js';
 await loadTable('id'); // the Indonesian table loads on demand (bundle plan step 2)
 import a11y from '../src/i18n/ws/a11y.json' with { type: 'json' };

@@ -15,7 +15,7 @@ import { projectKey } from '../../../analysis/forensics/stores.js';
 import { ldSheetRows } from '../../../analysis/contract/sheet.js';
 import { csvText } from '../../../util/csv.js';
 import { downloadFile } from '../../../util/download.js';
-import { confirmDialog } from '../../../util/appDialog.js';
+import { confirmDialog } from '../../../util/appDialog.ts';
 addStrings(S);
 
 const note = { font: '400 11px/15px var(--font-sans)', color: 'var(--muted)' };

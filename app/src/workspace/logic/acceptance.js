@@ -21,7 +21,7 @@ import { matrixGrid, CLASS_LETTER } from './stakeholderMatrix.js';
 import { benchSynthetic, benchHouseA, goalMeter } from './levelBench.js';
 import { replayJ12051 } from './levelResults.js';
 import { CATALOGUE } from './acceptanceCatalogue.js';
-import { centsText as money } from '../../util/money.js';
+import { centsText as money } from '../../util/money.ts';
 
 const n0 = (x) => Math.round(x).toLocaleString('en-US');
 const pad = (n) => String(n).padStart(2, '0');

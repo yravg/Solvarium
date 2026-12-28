@@ -1,6 +1,6 @@
 // Projects and documents window: where each mode sits, and a stored or dragged rect never leaves the viewport.
 import assert from 'node:assert/strict';
-import { navRect, clampFloat, readNavWin, DEFAULT_NAV_WIN } from '../src/projects/navWindow.js';
+import { navRect, clampFloat, readNavWin, DEFAULT_NAV_WIN } from '../src/projects/navWindow.ts';
 
 const view = { width: 1600, height: 900 };
 const float = { left: 90, top: 80, width: 960, height: 620 };

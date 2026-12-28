@@ -9,7 +9,7 @@ import { checkExport } from './xerCheck.js';
 import { addUserFields } from './xerUdf.js';
 import { planFor, applyPlan, planDiffs, planLosses } from './xerPlan.js';
 import { loadSpiderCalc } from '../projects/spiderCalc.js';
-import { writeP6XML } from './p6xmlWrite.js';
+import { writeP6XML } from './p6xmlWrite.ts';
 import { p6xmlToProject, isP6XML } from './p6xml.js';
 import { writeMSPXML, mspxmlToProject, isMSPXML } from './mspxml.js';
 import { isoAddDays as addDays } from '../util/dates.js'; // CODE-17

@@ -8,7 +8,7 @@ import { dmy, dm, fin, wdDiff, finishIso, milestoneIds, dataDateIso, finishActiv
 import { loadEvents } from '../../../analysis/forensics/tia.js';
 import { EOT_REGISTER, TIA_EVENT } from '../../../analysis/forensics/demo.js';
 import { tr } from '../../../i18n/index.js';
-import { confirmDialog } from '../../../util/appDialog.js';
+import { confirmDialog } from '../../../util/appDialog.ts';
 import { Input, Select, StatusPill, Table, Th } from '../../../design/ui';
 import DateInput from './DateInput.jsx';
 

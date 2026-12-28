@@ -13,7 +13,7 @@ import { getLocale, tr } from '../../../i18n/index.js';
 import { diffReport } from '../../../analysis/forensics/diffReport.js';
 import { DiffReportPanel } from './DiffReportPanel.jsx';
 import { Field, FilterChips, Select, StatusPill, Table, Th } from '../../../design/ui';
-import { appStore } from '../../../projects/appStore.js';
+import { appStore } from '../../../projects/appStore.ts';
 
 export const UNITS = ['d', 'h:mm', 'h:mm:ss'];
 export function UnitSeg({ unit, set }) {

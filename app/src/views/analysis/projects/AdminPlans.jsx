@@ -1,6 +1,6 @@
 import React, { useEffect, useState } from 'react';
 import { tr } from '../../../i18n/index.js';
-import { openAdminPlansApi } from '../../../projects/adminPlansApi.js';
+import { openAdminPlansApi } from '../../../projects/adminPlansApi.ts';
 
 // Admin · Plans: instance-wide plan limits (server/plans.mjs adminPlanRoutes), gated by SCHEDMATE_ADMIN_EMAILS,
 // never the per-org ROLES — editing a tier's numbers here changes them for every account on that tier. A

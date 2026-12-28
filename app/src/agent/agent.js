@@ -6,7 +6,7 @@ import { readCrews, setCrew, crewChangeList } from '../workspace/logic/crews.js'
 import { wbsCodes } from '../workspace/logic/wbsCodes.js'; // FEAT-15: "WBS 1.2" in a method what-if
 import { methodsOf, scopeIds } from '../workspace/logic/methods.js';
 import { applyExt } from '../plugins/extEdits.js';
-import { expandShorthand, phraseScope } from './shorthand.js'; // P5: planner shorthand and head-word scope
+import { expandShorthand, phraseScope } from './shorthand.ts'; // P5: planner shorthand and head-word scope
 
 // Scheduling agent — deterministic core, ported from the Python
 // "Scheduling Agents" backend (intent.py / edits.py / agent.py fallback path)

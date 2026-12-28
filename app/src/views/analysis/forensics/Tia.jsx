@@ -7,7 +7,7 @@ import { withNoticeDefault } from '../../../analysis/forensics/eot.js';
 import { MIP_TIA, PARTIES, insertFragnets, impact, tiaRun, updateBefore, tiaPackHtml, tiaReportMd, tiaRows, validateFragnet, resolveId, overlayRows, attachmentOf, ATTACH_MAX } from '../../../analysis/forensics/tia.js';
 import { download, rowsCsv } from '../../../analysis/forensics/xlsx.js';
 import { dmy, dm, sgn, wdDiff, finishIso, finishActivity, milestoneIds, addDaysIso } from '../../../analysis/forensics/rev.js';
-import { appStore } from '../../../projects/appStore.js';
+import { appStore } from '../../../projects/appStore.ts';
 import { TIA_EVENT, TIA_ROWS, TIA_FOOT, EOT_REGISTER } from '../../../analysis/forensics/demo.js';
 import { tr } from '../../../i18n/index.js';
 import NeedVersions from './NeedVersions.jsx';

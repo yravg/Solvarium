@@ -4,7 +4,7 @@ import { applyAppearance } from './appearance.js';
 import { installHotkeys } from './locale.js';
 import { setTextFilter } from '../../i18n/index.js';
 import { filterFor, normNames } from './columnNames.js';
-import { columnNames } from '../../util/userPrefs.js';
+import { columnNames } from '../../util/userPrefs.ts';
 
 applyAppearance();
 installHotkeys();

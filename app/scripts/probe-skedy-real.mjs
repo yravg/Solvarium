@@ -9,7 +9,7 @@ import * as E from '../src/engine/engine.js';
 import { xerToProject } from '../src/io/xer.js';
 import { spiderToProject } from '../src/io/spider.js';
 import { runHealth, dcmaSummary } from '../src/agent/dcma.js';
-import { plannerReview } from '../src/agent/plannerChecks.js';
+import { plannerReview } from '../src/agent/plannerChecks.ts';
 import { packById, detectIndustry } from '../src/agent/industry/index.js';
 import { updateCycle } from '../src/agent/update/periodUpdate.js';
 

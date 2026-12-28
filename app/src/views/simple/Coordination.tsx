@@ -1,6 +1,6 @@
 import { tr, useLocale } from '../../i18n/index.js';
 import React, { useState, useRef, useEffect } from 'react';
-import { searchBranch } from '../../projects/coordinateTeam.js';
+import { searchBranch } from '../../projects/coordinateTeam.ts';
 import { parseUpdates, scheduleUpdates } from '../../projects/coordination.js';
 import { readSchedule } from '../../io/readSchedule.js';
 import { isoOf } from '../../workspace/logic/projectProps.js';
@@ -270,7 +270,8 @@ export default function Coordination({ app, intent, collab, close }: Coordinatio
             hold: protectDates,
             resolve,
             signal,
-            onStep: async (e: CoordEvent) => {
+            onStep: async (raw: unknown) => {
+              const e = raw as CoordEvent;
               trace.push(e);
               await step({ ...e, name: (resolve ? (protectDates ? L.fixed : L.flex) + ' · ' : '') + e.name });
             },

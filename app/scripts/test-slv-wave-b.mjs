@@ -9,7 +9,7 @@ import { readSchedule, detectFormat } from '../src/io/readSchedule.js';
 import {
   previewImportConflicts,
   applyImportWithPolicy,
-} from '../src/io/slvConflictPolicy.js';
+} from '../src/io/slvConflictPolicy.ts';
 import {
   saveImportRollback,
   hasImportRollback,
