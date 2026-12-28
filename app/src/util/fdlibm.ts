@@ -5,9 +5,9 @@ const f64 = new Float64Array(1);
 const u32 = new Uint32Array(f64.buffer);
 const HI = new Uint8Array(new Uint16Array([1]).buffer)[0] === 1 ? 1 : 0;
 const LO = 1 - HI;
-const bits = (hi, lo) => { u32[HI] = hi >>> 0; u32[LO] = lo >>> 0; return f64[0]; };
-const hiWord = (x) => { f64[0] = x; return u32[HI] | 0; };
-const withHi = (x, hi) => { f64[0] = x; u32[HI] = hi >>> 0; return f64[0]; };
+const bits = (hi: number, lo: number): number => { u32[HI] = hi >>> 0; u32[LO] = lo >>> 0; return f64[0]; };
+const hiWord = (x: number): number => { f64[0] = x; return u32[HI] | 0; };
+const withHi = (x: number, hi: number): number => { f64[0] = x; u32[HI] = hi >>> 0; return f64[0]; };
 
 const LN2_HI = bits(0x3fe62e42, 0xfee00000);
 const LN2_LO = bits(0x3dea39ef, 0x35793c76);
@@ -16,7 +16,7 @@ const LG = [[0x3fe55555, 0x55555593], [0x3fd99999, 0x9997fa04], [0x3fd24924, 0x9
   [0x3fc74664, 0x96cb03de], [0x3fc39a09, 0xd078c69f], [0x3fc2f112, 0xdf3e5244]].map(([h, l]) => bits(h, l));
 const THIRD = bits(0x3fd55555, 0x55555555);
 
-export function log(x) {
+export function log(x: number): number {
   let hx = hiWord(x), k = 0;
   if (hx < 0x00100000) {
     if (x === 0) return -Infinity;
@@ -54,7 +54,7 @@ const TWO1023 = bits(0x7fe00000, 0);
 const O_THRESHOLD = bits(0x40862e42, 0xfefa39ef);
 const U_THRESHOLD = bits(0xc0874910, 0xd52d3051);
 
-export function exp(x) {
+export function exp(x: number): number {
   const whole = hiWord(x), neg = whole < 0, hx = whole & 0x7fffffff;
   if (hx >= 0x40862e42) {
     if (Number.isNaN(x)) return x;

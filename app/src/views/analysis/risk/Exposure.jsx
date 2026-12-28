@@ -6,7 +6,7 @@ import { riskCaption } from './Results.jsx';
 import { RegisterPanel, Heatmap } from './Register.jsx';
 import { ldDays, ldSummary, ldHistogram, LD_BINS, weatherSummary, parseHindcast, exposureExport, ldBasis, ratesStore, rateDraft, checkRate, rateRows, ratesTotalStatus, accelCompare, ldBasisOf, ldMoneyHistogram, ldDelayCurve, exposureMoney, ldTradeoff, tradeoffExport } from '../../../analysis/risk/exposure.js';
 import { baseOf, records, inputsFor, saveSetup, crashContract } from '../../../analysis/timecost/model.js';
-import { appStore } from '../../../projects/appStore.js';
+import { appStore } from '../../../projects/appStore.ts';
 import { spreadDaysByRevision } from '../../../analysis/forensics/spread.js';
 import { useCrash } from '../timecost/useCrash.js';
 import { loadAccelPlans } from '../../../analysis/timecost/accel.js';

@@ -11,7 +11,7 @@ import { bus } from '../components/useBus.js';
 import { lockOf } from '../logic/editions.js';
 import { recentExports } from '../../analysis/reports/manifest.js';
 import { bestEffort } from '../../util/safe.js';
-import { readSolvKey } from '../../util/storageMigrate.js';
+import { readSolvKey } from '../../util/storageMigrate.ts';
 import { isDemoGalleryProject } from '../../projects/store.js';
 import * as NM from '../logic/navMode.js';
 

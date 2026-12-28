@@ -2,7 +2,7 @@
 // coverage, the formulas the help pages quote and the scope map from Spider MVP / v1 / v2 to SchedMate S1 .. S4. Pure: node tests check every reference against the repo
 // (help guides, docs files, package.json scripts) and the schema against the demo project, so a page that points at nothing fails a test.
 import { GUIDE_IDS } from '../../help/guides.js';
-import { PAYLOAD_SCHEMA } from '../../projects/schema.js';
+import { PAYLOAD_SCHEMA } from '../../projects/schema.ts';
 import { printPage, escHtml } from '../../analysis/forensics/print.js';
 
 // ---- evidence tags (SP-00-01): a compatibility fact carries one; an untagged statement is read as a requirement

@@ -8,7 +8,7 @@ import { fileURLToPath } from 'url';
 import { networkFromXer } from '../src/analysis/parity/network.js';
 import { solveTimeCpm } from '../src/analysis/parity/timeCpm.js';
 import { analysisDates } from '../src/analysis/parity/api.js';
-import { scheduleModelFromXer, validateScheduleModel, calendarFromModel, saveScheduleModel, loadScheduleModel } from '../src/projects/p6schedule.js';
+import { scheduleModelFromXer, validateScheduleModel, calendarFromModel, saveScheduleModel, loadScheduleModel } from '../src/projects/p6schedule.ts';
 import { createStore } from '../src/projects/store.js';
 import * as E from '../src/engine/engine.js';
 

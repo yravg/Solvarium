@@ -96,7 +96,7 @@ for (const [w, h] of [[1600, 900], [1024, 768]]) {
   await pg.context().close();
 
   const boom = await open();
-  await boom.route('**/projects/adminPlansApi.js*', r => r.fulfill({ contentType: 'text/javascript', body: 'export const openAdminPlansApi = () => { throw new Error("boom"); };' }));
+  await boom.route('**/projects/adminPlansApi.ts*', r => r.fulfill({ contentType: 'text/javascript', body: 'export const openAdminPlansApi = () => { throw new Error("boom"); };' }));
   await boom.route('**/views/HowTab.jsx*', r => r.fulfill({ contentType: 'text/javascript', body: 'export default function HowTab() { throw new Error("boom"); }' }));
   await openTab(boom, 'Projects'); await boom.click(T('sub-adminplans'));
   await boom.waitForSelector('.ws-failed', { timeout: 8000 }).catch(() => {});

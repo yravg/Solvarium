@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from 'react';
-import { appStore } from '../../../projects/appStore.js';
+import { appStore } from '../../../projects/appStore.ts';
 import { prepChain, dataDateIso } from '../../../analysis/forensics/rev.js';
 import { cache, loadRevisions, projectRevisions } from '../../../analysis/forensics/revisions.js';
 export { loadRevisions };

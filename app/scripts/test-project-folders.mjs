@@ -51,7 +51,7 @@ console.log('local store');
   const left = await api.projects();
   ok(left.length === before && !(await api.folders()).some(f => f.id === folder.id), 'deleting the empty folder keeps the projects and drops the folder');
   let homeList = null;
-  try { ({ homeList } = await import('../src/projects/folders.js')); } catch { /* red until the module exists */ }
+  try { ({ homeList } = await import('../src/projects/folders.ts')); } catch { /* red until the module exists */ }
   if (homeList) {
     const held = await api.createFolder({ name: 'Yard' });
     await api.moveProject(a.id, held.id);
@@ -161,7 +161,7 @@ if (fs.existsSync(ui)) {
   ok(src.includes('is-drop') && src.includes('<select') && src.includes('disabled') && src.includes('role="alert"'), 'drop highlight, keyboard Move to, disabled actions, readable error');
   ok(src.includes('hasFolders ? <MoveTo') && src.includes("role === 'editor' ? tr('pf.editor_move')") && src.includes('contains(e.relatedTarget)'), 'MoveTo hidden without folders, editor-only tooltip, dragleave child guard');
   ok(/text-overflow:\s*ellipsis/.test(css) && css.includes('.pf-name'), 'long names use an ellipsis');
-  const { folderStrings } = await import('../src/projects/folderStrings.js');
+  const { folderStrings } = await import('../src/projects/folderStrings.ts');
   const keys = Object.keys(folderStrings.en);
   ok(folderStrings.en['pf.new'] === 'New folder' && keys.every(k => folderStrings.id[k]), 'English and Indonesian strings');
 } else ok(false, 'ProjectFolders.jsx missing');

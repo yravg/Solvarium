@@ -3,7 +3,7 @@
 import { readFileSync, readdirSync, statSync } from 'node:fs';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { DEMO_FOLDERS, demoFileUrl } from '../src/projects/demoFiles.js';
+import { DEMO_FOLDERS, demoFileUrl } from '../src/projects/demoFiles.ts';
 import { readSchedule } from '../src/io/readSchedule.js';
 import { isSprj, sprjAccess } from '../src/io/sprj.js';
 

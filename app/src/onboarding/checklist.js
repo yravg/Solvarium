@@ -9,7 +9,7 @@ export const STEPS = ['import', 'level', 'optimize', 'agent'];
 export const SETUP = ['model', 'import', 'health', 'defmodel', 'team'];
 export const MILESTONES = ['ask', 'compare', 'integrate'];
 const ALIAS = { agent: 'ask' }; // an old step that also fills a new item
-import { readSolvKey } from '../util/storageMigrate.js';
+import { readSolvKey } from '../util/storageMigrate.ts';
 export const ONBOARDING_EVENT = 'schedmate:onboarding';
 const KEY = (user) => 'solv.onboarding.' + (user || 'local');
 import { bestEffort } from '../util/safe.js';

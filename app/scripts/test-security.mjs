@@ -18,7 +18,7 @@ import { pathToFileURL } from 'node:url';
 import * as E from '../src/engine/engine.js';
 import { facts, narrative } from '../src/analysis/reports/pack.js';
 import * as A from '../src/analysis/reports/audience.js';
-import { escapeHtml } from '../src/util/html.js';
+import { escapeHtml } from '../src/util/html.ts';
 import { viewerScript } from '../src/workspace/logic/publish.js';
 import { lobDemo } from '../src/workspace/logic/lob.js';
 import { openTestDb } from '../../server/db/index.mjs';
@@ -220,7 +220,7 @@ section('QA-08 one HTML escaper; hostile activity names stay text');
 {
   ok(escapeHtml(`<img src=x onerror=alert(1)>"'&`) === '&lt;img src=x onerror=alert(1)&gt;&quot;&#39;&amp;', 'escapeHtml escapes & < > " and \'');
   const builders = ['analysis/reports/charts.js', 'analysis/reports/cover.js', 'analysis/reports/layout.js', 'analysis/reports/manifest.js', 'analysis/reports/pack.js', 'workspace/logic/lob.js', 'workspace/logic/printModel.js'];
-  const own = builders.filter(f => !/import \{ escapeHtml as esc \} from '\.\.\/\.\.\/util\/html\.js'/.test(readFileSync(path.join(APP, 'src', f), 'utf8')));
+  const own = builders.filter(f => !/import \{ escapeHtml as esc \} from '\.\.\/\.\.\/util\/html\.(?:js|ts)'/.test(readFileSync(path.join(APP, 'src', f), 'utf8')));
   ok(own.length === 0, 'the report / print builders use the shared escaper, not a copy of their own', own.join());
   const EVIL = `<img src=x onerror=alert(1)>"`;
   const lob = lobDemo(), p0 = { ...lob.project, ext: lob.ext };

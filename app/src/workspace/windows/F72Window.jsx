@@ -19,7 +19,7 @@ import ugw from '../../i18n/ws/ugw.json' with { type: 'json' };
 import { Seg, Field, NumInput, Badge, Section, WinFrame, inputStyle, C, mono, useAppRev, useViewer, thStyle, tdStyle } from './c03ui.jsx';
 import boards from '../../i18n/ws/boards.json' with { type: 'json' };
 import { keyActivate } from '../../util/keyActivate.js';
-import { confirmDialog, promptDialog } from '../../util/appDialog.js';
+import { confirmDialog, promptDialog } from '../../util/appDialog.ts';
 
 const fmtN = (v) => String(Math.round(v * 100) / 100).replace(/\B(?=(\d{3})+(?!\d))/g, ',');
 const DAY = 86400000;

@@ -2,7 +2,7 @@
 // Data tab). Display only: exports (XER, Spider, Excel) never call it, so files stay identical in every language.
 // English keeps SchedMate's P6 look (15-Jul-24, 'Jul', 1,234); every other locale formats through Intl.
 import { getLocale, intlTag } from './index.js';
-import { dateFmt } from '../util/userPrefs.js';
+import { dateFmt } from '../util/userPrefs.ts';
 import { dateWithOptions } from '../workspace/logic/wsSpiderOptions.js';
 
 const MON = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];

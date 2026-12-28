@@ -17,7 +17,7 @@ import { matchShellKey } from '../src/workspace/logic/shell.js';
 import { keyCommand } from '../src/workspace/logic/motion.js';
 import { appearanceCss } from '../src/workspace/logic/appearance.js';
 import { ganttSvg } from '../src/analysis/gantt/svgExport.js';
-import { evaColor, critKind, critCss } from '../src/util/userPrefs.js';
+import { evaColor, critKind, critCss } from '../src/util/userPrefs.ts';
 import { writeXlsx } from '../src/analysis/quality/xlsx.js';
 
 let fails = 0, passes = 0;
@@ -295,7 +295,7 @@ await t('F40 feature flags, script macros, colour preset, phase text, rows per c
   eq(WS.normFlags({ spiderTsv: 0, materials: 1, bogus: 1 }), { spiderTsv: false, timeLocation: true, materials: true, changeHighlight: true }, 'junk keys dropped, values are booleans, a missing flag keeps its default');
   eq(WS.normFlags('x'), WS.readFlags(() => undefined), 'a non-object is the defaults');
   eq(WS.changedFlags({ spiderTsv: false, timeLocation: true, materials: false, changeHighlight: true }), ['spiderTsv'], 'Reset marks only the flags that differ');
-  const { featureFlag } = await import('../src/util/userPrefs.js');
+  const { featureFlag } = await import('../src/util/userPrefs.ts');
   eq([featureFlag('spiderTsv'), featureFlag('materials')], [true, false], 'the eager reader gives the default without a stored value');
   setUser('flags', { spiderTsv: false, materials: true }); eq([featureFlag('spiderTsv'), featureFlag('materials'), featureFlag('changeHighlight')], [false, true, true], 'and the stored value when there is one');
   LS.clear();

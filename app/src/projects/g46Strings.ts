@@ -1,7 +1,7 @@
 // G46 strings. en.js and id.js are claimed, so this screen adds its own en + id rows.
 import { addStrings } from '../i18n/index.js';
 
-export const G46_STRINGS = {
+export const G46_STRINGS: Record<'en' | 'id', Record<string, string>> = {
   en: {
     'projects.support_allow': 'Allow support staff to open this project',
     'projects.support_owner_only': 'Only the project owner or an admin can change this.',

@@ -10,7 +10,7 @@
 // Every column is a real Spider quantity (analysis/parity/spiderFloats.js: total float = Reserv, finish float = ReservFin, free float = f_FreeReserv,
 // super reserve = ReservSuper, FLEX start / finish, DRAG = f_DRAG); this file only formats and orders them, it calculates nothing.
 // The settings that choose them (visible columns, hours or days, the sort) live in analysis/gantt/settings.js and are saved with a layout.
-import { userPref, spiderOpt } from '../../util/userPrefs.js';
+import { userPref, spiderOpt } from '../../util/userPrefs.ts';
 export const SPIDER_COL_KEYS = ['tf', 'tff', 'ff', 'sup', 'fxs', 'fxf', 'neg', 'drag', 'acal', 'crit', 'ctype', 'rcf', 'dly', 'why', 'msgs', 'mgr', 'elm', 'sig']; // 'why' (F53), 'msgs' / 'mgr' (E2), 'elm' (F187 BIM links) and 'sig' (F52) are drawn by the Gantt itself
 // the table always has the TF column; these are the others the chooser can add (rcf / dly appear with a levelled plan only)
 export const CHOOSABLE_COLS = ['tff', 'ff', 'sup', 'fxs', 'fxf', 'neg', 'drag', 'acal', 'crit', 'ctype', 'rcf', 'dly', 'sig'];

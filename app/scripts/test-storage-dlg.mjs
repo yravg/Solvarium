@@ -5,7 +5,7 @@ import { mkdtempSync, mkdirSync, writeFileSync, readFileSync, rmSync, existsSync
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { addLibraryFolder, libraryFolders, folderLibrary } from '../library.mjs';
-import { projectCat, samePath } from '../src/projects/libraryCats.js';
+import { projectCat, samePath } from '../src/projects/libraryCats.ts';
 
 let fails = 0;
 const eq = (a, b, msg) => { const ok = JSON.stringify(a) === JSON.stringify(b); if (!ok) fails++; console.log((ok ? 'ok   ' : 'FAIL ') + msg + (ok ? '' : ' :: got ' + JSON.stringify(a) + ' want ' + JSON.stringify(b))); };

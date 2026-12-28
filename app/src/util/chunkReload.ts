@@ -5,12 +5,19 @@
 export const RELOAD_KEY = 'airl.chunkReload';
 export const GUARD_MS = 30000;
 
+export interface ChunkReloadWindow {
+  __chunkReload?: boolean;
+  sessionStorage: Pick<Storage, 'getItem' | 'setItem'>;
+  location: Pick<Location, 'reload'>;
+  addEventListener: (type: string, listener: (e: Event) => void) => void;
+}
+
 /** Pure: reload for a chunk error at `now` when the last such reload was at `last` (0 = never)? */
-export const shouldReload = (last, now) => !(last > 0 && now - last < GUARD_MS);
+export const shouldReload = (last: number, now: number): boolean => !(last > 0 && now - last < GUARD_MS);
 
 /** Handle one `vite:preloadError` event; returns whether it reloaded. */
-export function onChunkError(e, win, now = Date.now()) {
-  let last;
+export function onChunkError(e: Pick<Event, 'preventDefault'>, win: Pick<ChunkReloadWindow, 'sessionStorage' | 'location'>, now = Date.now()): boolean {
+  let last: number;
   try { last = Number(win.sessionStorage.getItem(RELOAD_KEY)) || 0; } catch { return false; }
   if (!shouldReload(last, now)) return false;
   try { win.sessionStorage.setItem(RELOAD_KEY, String(now)); } catch { return false; }
@@ -19,7 +26,7 @@ export function onChunkError(e, win, now = Date.now()) {
   return true;
 }
 
-export function installChunkReload(win = typeof window !== 'undefined' ? window : null) {
+export function installChunkReload(win: ChunkReloadWindow | null = typeof window !== 'undefined' ? (window as unknown as ChunkReloadWindow) : null): void {
   if (!win || win.__chunkReload) return;
   win.__chunkReload = true;
   win.addEventListener('vite:preloadError', (e) => onChunkError(e, win));

@@ -1,6 +1,6 @@
 import { bestEffort } from '../util/safe.js';
 import React, { useState, useEffect } from 'react';
-import { navRect, clampFloat, readNavWin, NAV_WIN_KEY, DEFAULT_NAV_WIN } from './navWindow.js';
+import { navRect, clampFloat, readNavWin, NAV_WIN_KEY, DEFAULT_NAV_WIN } from './navWindow.ts';
 import './projects.css';
 import * as ST from './storages.js';
 import { StorageTree, StorageTools, userStorageId } from './StorageBar.jsx';
@@ -8,7 +8,7 @@ import { CATALOG, isDemoGalleryProject, fmtDate, nextPeriod, versionLabel, lates
 import ParityBadge from './ParityBadge.jsx';
 import { tr } from '../i18n/index.js';
 import { isChosenDemo } from './demo.js';
-import { shapeLibrary, projectCat, samePath } from './libraryCats.js';
+import { shapeLibrary, projectCat, samePath } from './libraryCats.ts';
 import { ProfileChoice } from '../views/SpiderBits.jsx';
 import { useViewOnly, viewOnlyTitle } from '../workspace/shell/ViewerBanner.jsx';
 import { G } from '../workspace/shell/glyphs.jsx';

@@ -9,7 +9,7 @@ import { guardUpload, sizeProblem } from '../../io/uploadGuard.js';
 import { studySource } from '../../workspace/logic/whatIfFile.js';
 import * as G from '../../workspace/logic/gridcraftBridge.js';
 import { labels } from './labels.js';
-import { confirmDialog } from '../../util/appDialog.js';
+import { confirmDialog } from '../../util/appDialog.ts';
 import Study from './Study.jsx';
 import Delivery from './Delivery.jsx';
 import './whatif.css';

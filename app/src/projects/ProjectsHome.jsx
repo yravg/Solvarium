@@ -20,7 +20,7 @@ import { FEATURES } from '../workspace/features.js';
 import { tr } from '../i18n/index.js';
 import { useTrial } from './role.js';
 import { showTrialShelf } from '../workspace/logic/trial.js';
-import './g46Strings.js';
+import './g46Strings.ts';
 import { demoChoice, setDemoChoice, demoEntry, shelfCatalog, demoFirst, isChosenDemo, isDemoClone, tutorialKey, DEMO_CHOICES } from './demo.js';
 import ProjectFolders from './ProjectFolders.jsx';
 import { buildNewTabUrl, openUrlInNewTab } from '../workspace/logic/projectSwitcher.ts';

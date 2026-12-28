@@ -6,7 +6,7 @@ import SelectorBar from '../components/SelectorBar.jsx';
 import * as LA from '../components/layoutActions.js';
 import { managerRows, layoutContents } from '../logic/selectorBar.js';
 import { keyActivate } from '../../util/keyActivate.js';
-import { promptDialog } from '../../util/appDialog.js';
+import { promptDialog } from '../../util/appDialog.ts';
 
 export default function F20Window({ api, close }) {
   useC01Css();

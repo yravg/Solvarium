@@ -78,7 +78,7 @@ export async function openRemoteStorage({ org, fetchImpl = globalThis.fetch, bas
         const own = user != null && user !== '' && writers.get(key) === user && kind !== 'session';
         if (prior !== theirs && theirs !== undefined && kind === 'session') text = mergeSessionText(prior, data, theirs); // SES-009: by id, never refused
         else if (prior !== theirs && theirs !== undefined && !own) {
-          const m = prior === undefined ? null : (await import('./merge3.js')).mergeText(prior, data, theirs, picks);
+          const m = prior === undefined ? null : (await import('./merge3.ts')).mergeText(prior, data, theirs, picks);
           if (!m || m.conflicts.some(c => !c.path || (id === 'index' && c.path === 'seq'))) {
             open.delete(key); errors.push(name + ': HTTP 409');
             return lost(theirs, { message: 'Someone else changed this after you opened it. Your change was not saved and their version is kept: reopen it to see theirs, or save again to replace it.' });

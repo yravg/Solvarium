@@ -10,7 +10,7 @@ import { stubApp } from '../../plugins/testKit.js';
 import { allows } from '../../plugins/policy.js';
 import { loadPolicy, devicePolicy, onPolicy, orgStore } from '../../plugins/orgStore.js';
 import { sharedRegistry } from '../../plugins/extBoot.js';
-import { confirmDialog, promptDialog } from '../../util/appDialog.js';
+import { confirmDialog, promptDialog } from '../../util/appDialog.ts';
 import { addStrings } from '../../i18n/index.js';
 import strings from '../../i18n/ws/plgdev.json' with { type: 'json' };
 import { Btn, Callout, Chip, Row, Lab, copyText } from './c11kit.jsx';

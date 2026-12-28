@@ -15,7 +15,7 @@
 import { tr, addStrings } from '../i18n/index.js';
 import strings from '../i18n/ws/pl3c.json' with { type: 'json' };
 import { collabClient, orgRequest, liveChannel } from '../workspace/logic/collab.js';
-import { mergeText } from './merge3.js';
+import { mergeText } from './merge3.ts';
 addStrings(strings);
 
 const ser = (v) => JSON.stringify(v, (k, x) => (x instanceof Set ? { __set: [...x] } : x));

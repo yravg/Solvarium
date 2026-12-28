@@ -161,7 +161,7 @@ for (const [key, name] of P6_LIST) {
 }
 
 // Keep demoFiles.js byte sizes synchronized with generated .xer files
-const demoFilesPath = fileURLToPath(new URL('../src/projects/demoFiles.js', import.meta.url));
+const demoFilesPath = fileURLToPath(new URL('../src/projects/demoFiles.ts', import.meta.url));
 let df = readFileSync(demoFilesPath, 'utf8');
 for (const [name, sz] of Object.entries(sizes)) {
   df = df.replace(new RegExp(`\\['${name.replace(/\./g, '\\.')}',\\s*\\d+\\]`), `['${name}', ${sz}]`);
