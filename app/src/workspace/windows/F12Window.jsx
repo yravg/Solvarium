@@ -14,11 +14,13 @@ import { xerParity } from '../logic/xerParity.js';
 import F12Parity from './F12Parity.jsx';
 import F12Ifc from './F12Ifc.jsx';
 import { encodeSlvDocument, decodeSlvDocument, SLV_DOMAINS } from '../../io/slvFormat.js';
+import { exportProjectToIfc43, ifc43RoundTripCheck, IFC43_FORMAT_META } from '../../io/ifc43Adapter.ts';
 import { buildUniversalXlsxWorkbook } from '../../io/xlsxUniversal.js';
 import { exportMultiBaseline } from '../../io/slvMultiBaseline.js';
 
 const SLV_FMT = { id: 'slv', label: 'Solvarium (.slv)', ext: '.slv' };
-const ALL_FORMATS = [SLV_FMT, ...FORMATS];
+const IFC_FMT = IFC43_FORMAT_META;
+const ALL_FORMATS = [SLV_FMT, IFC_FMT, ...FORMATS];
 const MB_FMT = new Set(['slv', 'xer', 'p6xml', 'json']);
 const TABLE_FMT = new Set(['xlsx', 'csv', 'json', 'html']);
 const RT_FMT = new Set(['slv', 'yrm', 'msp', 'xer', 'p6xml', 'json', 'tsv']);
@@ -38,9 +40,9 @@ export default function F12Window({ api, props }) {
   const [opts, setOpts] = React.useState({});
   const [done, setDone] = React.useState(null);
   const [busy, setBusy] = React.useState(false); // a picture is being drawn
-  const o0 = fmt === 'slv' ? { includeBaselines: true, name: '', ...(opts.slv || {}) } : withDefaults(fmt, opts[fmt]);
-  const setO = (patch) => { setDone(null); setOpts(s => ({ ...s, [fmt]: { ...(fmt === 'slv' ? { includeBaselines: true, name: '' } : withDefaults(fmt, s[fmt])), ...(s[fmt] || {}), ...patch } })); };
-  const f = fmt === 'slv' ? SLV_FMT : formatById(fmt);
+  const o0 = fmt === 'slv' ? { includeBaselines: true, name: '', ...(opts.slv || {}) } : fmt === 'ifc' ? { name: '', ...(opts.ifc || {}) } : withDefaults(fmt, opts[fmt]);
+  const setO = (patch) => { setDone(null); setOpts(s => ({ ...s, [fmt]: { ...(fmt === 'slv' ? { includeBaselines: true, name: '' } : fmt === 'ifc' ? { name: '' } : withDefaults(fmt, s[fmt])), ...(s[fmt] || {}), ...patch } })); };
+  const f = fmt === 'slv' ? SLV_FMT : fmt === 'ifc' ? IFC_FMT : formatById(fmt);
   const onScreen = React.useMemo(() => screenTable(app), [rev, fmt]); // eslint-disable-line react-hooks/exhaustive-deps
   const o = { ...o0, ...(o0.table === 'gantt' && !onScreen ? { table: 'activities' } : {}) }; // the table as shown only exists while the Gantt tab is open
   const key = JSON.stringify(o);
@@ -81,6 +83,20 @@ export default function F12Window({ api, props }) {
         name: base.endsWith('.slv') ? base : base + '.slv',
       };
     }
+    if (fmt === 'ifc') {
+      const acts = (project && project.activities) || [];
+      const links = acts.reduce((acc, a) => acc + ((a.preds && a.preds.length) || 0), 0);
+      const base = (o.name || (project && project.name) || 'schedule').replace(/[^a-z0-9._-]+/gi, '_');
+      return {
+        ok: acts.length > 0,
+        errors: acts.length ? [] : [{ code: 'empty', ids: [], text: 'No activities to export' }],
+        warnings: [],
+        lost: [],
+        notes: ['IFC4X3_ADD2 STEP 4D schedule (IfcProject, IfcWorkPlan, IfcWorkSchedule, IfcTask, IfcTaskTime, IfcRelSequence, IfcRelNests, IfcWorkCalendar).'],
+        carries: { activities: acts.length, links, calendars: Object.keys((project && project.calendars) || {}).length, resources: 0, assignments: 0 },
+        name: base.endsWith('.ifc') ? base : base + '.ifc',
+      };
+    }
     try { return exportReport(ctx, fmt, o); } catch (e) { return { ok: false, errors: [{ code: 'x', ids: [], text: String(e.message || e) }], warnings: [], lost: [], notes: [], carries: {}, name: '' }; }
   }, [ctx, fmt, key, project]); // eslint-disable-line react-hooks/exhaustive-deps
   const par = React.useMemo(() => (fmt === 'xer' ? xerParity({ E: api.engine(), startISO: (app.state && app.state.startDate) || undefined }) : null), [fmt, api]); // eslint-disable-line react-hooks/exhaustive-deps
@@ -102,6 +118,17 @@ export default function F12Window({ api, props }) {
       let rt = null;
       try { const dec = decodeSlvDocument(res.bytes); rt = { ok: dec.ok && dec.project.activities.length === (project.activities || []).length, text: `SLV1 round-trip OK (${dec.project.activities.length} activities, ${dec.meta.domains.length} domains)` }; } catch (e) { rt = { ok: false, text: String(e.message || e) }; }
       setDone({ name: outName, size: res.bytes.length, rt, events: null });
+      return;
+    }
+    if (fmt === 'ifc') {
+      const res = exportProjectToIfc43(project, ctx.res || ctx.cpm, { startISO: ctx.startISO });
+      const outName = report.name || 'schedule.ifc';
+      const bytes = new TextEncoder().encode(res.ifc);
+      download(api, outName, bytes, 'application/x-step');
+      api.log('export', t('f12_title') + ' · IFC 4.3', outName);
+      let rt = null;
+      try { const chk = ifc43RoundTripCheck(project, ctx.res || ctx.cpm, { startISO: ctx.startISO }); rt = { ok: chk.ok, text: chk.text }; } catch (e) { rt = { ok: false, text: String(e.message || e) }; }
+      setDone({ name: outName, size: bytes.length, rt, events: null });
       return;
     }
     if (fmt === 'xlsx' && o.scope === 'universal') {
@@ -157,6 +184,11 @@ export default function F12Window({ api, props }) {
               <div data-testid="f12-slv-opts">
                 <div className="c7-note">Lossless canonical Solvarium container (SLV1 ZIP+JSON) preserving all 10 domain modules and SourceEnvelope.</div>
                 <Check checked={o.includeBaselines !== false} onChange={v => setO({ includeBaselines: v })} label="Include assigned baselines (Project, Primary, Secondary, Tertiary)" testid="f12-multi-baseline" />
+              </div>
+            ) : null}
+            {fmt === 'ifc' ? (
+              <div data-testid="f12-ifc43-opts">
+                <div className="c7-note">IFC4X3_ADD2</div>
               </div>
             ) : null}
             {fmt === 'xer' || fmt === 'p6xml' || fmt === 'json' ? (

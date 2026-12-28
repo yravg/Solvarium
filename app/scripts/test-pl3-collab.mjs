@@ -206,7 +206,7 @@ try {
   // ---------------------------------------------------------------- COL-005
   console.log('COL-005 sharing: private link, publishable read-only view, PDF, shareable bookmark');
   {
-    const VS = await import('../src/workspace/logic/viewState.js'), PB = await import('../src/workspace/logic/publish.js');
+    const VS = await import('../src/workspace/logic/viewState.ts'), PB = await import('../src/workspace/logic/publish.js');
     const view = { project: 'RIV', version: '7', tab: 'gantt' }, url = VS.shareUrl('https://plan.example/app#old', view);
     eq([url, VS.decodeView(new URL(url).hash)], ['https://plan.example/app#p=RIV&v=7&tab=gantt', view], 'a link names the project, the version and the screen; it carries nothing of the schedule itself');
     const opened = [];

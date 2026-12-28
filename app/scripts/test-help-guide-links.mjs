@@ -12,7 +12,7 @@ import {
 import { START_HERE_STEPS } from '../src/onboarding/plannerOnboarding.js';
 import { GUIDED_TOURS } from '../src/onboarding/guidedTours.js';
 import { searchCommands } from '../src/workspace/logic/commands.js';
-import { decodeView } from '../src/workspace/logic/viewState.js';
+import { decodeView } from '../src/workspace/logic/viewState.ts';
 
 const HERE = path.dirname(fileURLToPath(import.meta.url));
 const fidLock = JSON.parse(readFileSync(path.join(HERE, 'fid-lock.json'), 'utf8'));

@@ -138,7 +138,7 @@ const here = dirname(fileURLToPath(import.meta.url)), srcp = (f) => join(here, '
 const tmp = mkdtempSync(join(here, '../node_modules/.sm-p6d-'));
 process.on('exit', () => rmSync(tmp, { recursive: true, force: true }));
 const entry = join(tmp, 'e.js'), outF = join(tmp, 'e.mjs');
-writeFileSync(entry, `export { ganttViewActions } from ${JSON.stringify(srcp('state/ganttView.js'))}; export { p6DatesActions } from ${JSON.stringify(srcp('state/p6Dates.js'))}; export * as C from ${JSON.stringify(srcp('workspace/logic/commands.js'))}; export { setLocale as setLocaleB, loadTable as loadTableB } from ${JSON.stringify(srcp('i18n/index.js'))};`);
+writeFileSync(entry, `export { ganttViewActions } from ${JSON.stringify(srcp('state/ganttView.js'))}; export { p6DatesActions } from ${JSON.stringify(srcp('state/p6Dates.ts'))}; export * as C from ${JSON.stringify(srcp('workspace/logic/commands.js'))}; export { setLocale as setLocaleB, loadTable as loadTableB } from ${JSON.stringify(srcp('i18n/index.js'))};`);
 await build({ entryPoints: [entry], bundle: true, format: 'esm', platform: 'node', outfile: outF, jsx: 'automatic', external: ['react', 'react/*', 'react-dom', 'react-dom/*'], logLevel: 'silent',
   loader: { '.png': 'empty', '.svg': 'empty', '.woff2': 'empty', '.md': 'text' }, define: { __SM_VERSION__: '"test"', __SM_COMMIT__: '"test"' }, plugins: [{ name: 'css', setup(b) { b.onLoad({ filter: /\.css$/ }, () => ({ contents: '', loader: 'js' })); } }] });
 const K = await import(pathToFileURL(outF).href);

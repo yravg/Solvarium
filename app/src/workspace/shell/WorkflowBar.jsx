@@ -2,7 +2,7 @@ import React, { useRef, useState, useSyncExternalStore } from 'react';
 import { tr, useLocale } from '../../i18n/index.js';
 import { useUiMode } from './useUiMode.js';
 import { G } from './glyphs.jsx';
-import { getTabIsolationStore } from '../logic/tabIsolation.js';
+import { getTabIsolationStore } from '../logic/tabIsolation.ts';
 import {
   buildWorkflowStages,
   openWorkflowStage,

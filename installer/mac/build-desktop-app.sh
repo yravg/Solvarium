@@ -46,6 +46,14 @@ if [ ! -f "${ROOT_DIR}/site/docs-dist/index.html" ]; then
 fi
 
 node "${CRATE_DIR}/sidecar/build.mjs"
+TRIPLE="aarch64-apple-darwin"
+if [ "$(uname -m)" = "x86_64" ]; then
+  TRIPLE="x86_64-apple-darwin"
+fi
+if [ ! -x "${CRATE_DIR}/binaries/solvarium-mcp-${TRIPLE}" ]; then
+  echo "build-desktop-app: missing staged solvarium-mcp sidecar at ${CRATE_DIR}/binaries/solvarium-mcp-${TRIPLE}" >&2
+  exit 1
+fi
 
 BUNDLES="app,dmg"
 if [ "$SKIP_DMG" -eq 1 ]; then
@@ -65,6 +73,10 @@ SIGN_ID="${APPLE_SIGNING_IDENTITY:--}"
 APP_BUNDLE="${CRATE_DIR}/target/release/bundle/macos/Solvarium.app"
 if [ ! -d "$APP_BUNDLE" ]; then
   echo "build-desktop-app: expected bundle missing at ${APP_BUNDLE}" >&2
+  exit 1
+fi
+if [ ! -x "${APP_BUNDLE}/Contents/MacOS/solvarium-mcp" ]; then
+  echo "build-desktop-app: expected bundled MCP binary missing at ${APP_BUNDLE}/Contents/MacOS/solvarium-mcp" >&2
   exit 1
 fi
 

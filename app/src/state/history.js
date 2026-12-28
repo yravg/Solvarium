@@ -1,11 +1,11 @@
 // Multi-step undo / redo over the app's one-step snapshot (F31, SP-17-39 SP-AA-06 SP-05-38). schedule.js keeps snapUndo(label) / undo() as the names every
 // editor and the undo button call; they delegate here (histSnap / histUndo), which wrap the original one-step code (snapOnce / undoOnce). The undo
 // button keeps reading `this._undo` (truthy = something to undo, .label = the step): it always points at the snapshot of the newest applied step.
-// Pure timeline: workspace/logic/undoHistory.js. Every flushed step also lands in the append-only audit log (action 'edit', field changes).
+// Pure timeline: workspace/logic/undoHistory.ts. Every flushed step also lands in the append-only audit log (action 'edit', field changes).
 // Also here (F05): autosave while there are unsaved edits (every N seconds, Settings > Undo and saving, default 30), the crash-recovery offer, and what a Save version leaves behind (backup, undo journal).
 // UI-SAVE-UNDO: the owner's Undo steps / Autosave / Max automatic saves / interval (workspace/logic/savePrefs.js, applied without a reload), the automatic-save ring
 // (versions.js autoBackup, newest `autoMax` per project, manual saves untouched) and what the top-bar Save menu reads: histSaveInfo, histRecent, histRestoreBackup.
-import * as H from '../workspace/logic/undoHistory.js';
+import * as H from '../workspace/logic/undoHistory.ts';
 import * as P from '../workspace/logic/savePrefs.js';
 import { createAuditLog, auditUser } from '../projects/auditLog.js';
 import { LAZY } from '../analysis/gantt/rowWindow.js';

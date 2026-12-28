@@ -208,7 +208,7 @@ console.log('\n— D2: validateProject —');
   chk(newIssues(had, validateProject(p2)).map(e => e.id).join() === 'B', 'newIssues: only what the edit adds');
 
   console.log('— D2: every edit goes through the check (commitEdit, wsCommit, agent Accept) —');
-  const { commitEdit } = await import('../src/state/commit.js');
+  const { commitEdit } = await import('../src/state/commit.ts');
   const { workspaceActions } = await import('../src/state/workspace.js');
   const mkApp = project => {
     const app = { E, project, toasts: [], feed: [], undos: 0, _undo: { before: '3' }, leveled: null, order: [], setState() {}, stopLoop() {}, parityStale() {}, spiderOn: () => false, spiderRunOf: () => null,

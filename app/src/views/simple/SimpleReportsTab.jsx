@@ -2,13 +2,16 @@ import PrintStudio from './PrintStudio.jsx';
 import React, { useMemo, useState } from 'react';
 import {
   computeStatusPack, buildStatusPackTsv, buildLookaheadRows, buildExecutiveBriefHtml,
-  buildLookaheadHtml, buildActivitiesCsv, buildSimpleXerText,
+  buildLookaheadHtml, buildActivitiesCsv, buildSimpleXerText, buildSCurveSvgMarkup,
 } from '../../analysis/reports/simpleBrief.js';
 import { copyTextWithFallback } from '../../workspace/logic/simpleProgress.js';
 import { writeXlsx, download, XLSX_MIME } from '../../analysis/quality/xlsx.js';
 import { xerToP6XML } from '../../io/xerExport.js';
 import { bestEffort } from '../../util/safe.js';
 import { L } from './simpleLabels.js';
+import { downloadIfc43Schedule, IFC43_FORMAT_META } from '../../io/ifc43Adapter.ts';
+import SiteProgressSheetModal from '../SiteProgressSheetModal.tsx';
+import LiveReportPreview from '../analysis/reports/LiveReportPreview.tsx';
 import './simple-workflows.css';
 
 function saveTextFile(name, mime, text) {
@@ -84,11 +87,35 @@ export default function SimpleReportsTab({
 }) {
   const [tpl, setTpl] = useState('brief');
   const [horizon, setHorizon] = useState(21);
+  const [showLivePdf, setShowLivePdf] = useState(true);
   const slug = String((project && (project.code || project.name)) || 'schedule').replace(/[^\w-]+/g, '-');
 
   const pack = useMemo(() => computeStatusPack(project, cpm, health, startISO), [project, cpm, health, startISO]);
   const kpis = pack.kpis;
   const laRows = useMemo(() => buildLookaheadRows(project, cpm, startISO, horizon), [project, cpm, startISO, horizon]);
+
+  const livePreviewHtml = useMemo(() => {
+    if (tpl === 'lookahead') return buildLookaheadHtml(project, cpm, startISO, horizon);
+    if (tpl === 'scurve') {
+      const svg = buildSCurveSvgMarkup(pack.scurve);
+      return `<!doctype html><html lang="en"><head><meta charset="utf-8"><title>${slug} — S-Curve &amp; Variance</title><style>body{font-family:Inter,system-ui,sans-serif;color:#171717;margin:20px;line-height:1.4}h1{margin:0 0 8px;font-size:18px}.kpis{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-bottom:12px}.kpi{border:1px solid #d1d5db;border-radius:6px;padding:8px}.kpi span{display:block;font-size:10px;color:#4b5563;text-transform:uppercase}.kpi b{font-size:15px}</style></head><body><h1>${(project && project.name) || slug} — S-Curve &amp; Baseline Variance (DD ${kpis.ddISO})</h1><div class="kpis"><div class="kpi"><span>BAC</span><b>$${Math.round(kpis.bac).toLocaleString()}</b></div><div class="kpi"><span>EV</span><b>$${Math.round(kpis.ev).toLocaleString()}</b><div>SPI ${kpis.spi ?? '—'}</div></div><div class="kpi"><span>PV</span><b>$${Math.round(kpis.pv).toLocaleString()}</b><div>CPI ${kpis.cpi ?? '—'}</div></div></div>${svg}</body></html>`;
+    }
+    return buildExecutiveBriefHtml(project, cpm, health, startISO);
+  }, [tpl, project, cpm, health, startISO, horizon, pack, kpis, slug]);
+
+  const livePreviewContext = useMemo(() => ({
+    projectName: (project && project.name) || slug,
+    dataDate: kpis.ddISO,
+    startISO,
+    activities: (project && project.activities) || [],
+    cpm,
+  }), [project, slug, kpis.ddISO, startISO, cpm]);
+
+  const livePreviewTitle = tpl === 'lookahead'
+    ? `${Math.round(horizon / 7)}-Week Lookahead`
+    : tpl === 'scurve'
+      ? 'S-Curve & Variance'
+      : L.statusPackTitle;
 
   const exportBriefHtml = () => {
     const html = buildExecutiveBriefHtml(project, cpm, health, startISO);
@@ -166,6 +193,15 @@ export default function SimpleReportsTab({
     onToast(`${slug}-activities.csv`);
   };
 
+  const exportIfc = () => {
+    try {
+      const res = downloadIfc43Schedule(project, cpm, { startISO, filename: `${slug}.ifc` });
+      onToast(`${slug}.ifc (${res.taskCount})`);
+    } catch (e) {
+      onToast(String((e && e.message) || e));
+    }
+  };
+
   const copyShareLink = async () => {
     await copyTextWithFallback(window.location.href);
     onToast(L.copyLink);
@@ -193,17 +229,20 @@ export default function SimpleReportsTab({
             <b>{L.schedExports}</b>
             <button type="button" className="smw-btn sm" data-testid="smw-export-xer" onClick={exportXer}>{L.expXer}</button>
             <button type="button" className="smw-btn sm" data-testid="smw-export-xml" onClick={exportXml}>{L.expXml}</button>
+            <button type="button" className="smw-btn sm" data-testid="smw-export-ifc" onClick={exportIfc}>{IFC43_FORMAT_META.label}</button>
             <button type="button" className="smw-btn sm" data-testid="smw-export-csv" onClick={exportCsv}>{L.expCsv}</button>
+            <SiteProgressSheetModal app={app} project={project} cpm={cpm} startISO={startISO} onToast={onToast} testidPrefix="smw-progress-xlsx" />
           </div>
 
           <div style={{ borderTop: '1px solid var(--line)', paddingTop: 8, display: 'flex', flexDirection: 'column', gap: 6 }} data-feature="SMW24">
             <b>{L.shareOff}</b>
+            <button type="button" className={'smw-btn sm' + (showLivePdf ? ' on' : '')} data-testid="smw-toggle-live-pdf" onClick={() => setShowLivePdf((v) => !v)}>{showLivePdf ? 'Hide Live PDF Preview' : 'Show Live PDF Preview'}</button>
             <button type="button" className="smw-btn sm" data-testid="smw-export-html" onClick={exportBriefHtml}>{L.dlOffHtml}</button>
             <button type="button" className="smw-btn sm" data-testid="smw-copy-link" onClick={copyShareLink}>{L.copyLink}</button>
           </div>
         </div>
 
-        <div className="smw-card" style={{ flex: 1, minWidth: 320 }} data-testid="smw-status-pack" data-feature="SMW61">
+        <div className="smw-card" style={{ flex: '1 1 360px', minWidth: 0 }} data-testid="smw-status-pack" data-feature="SMW61">
           {tpl === 'brief' ? (
             <>
               <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
@@ -368,6 +407,19 @@ export default function SimpleReportsTab({
             </>
           ) : null}
         </div>
+
+        {showLivePdf ? (
+          <div style={{ flex: '1 1 420px', minWidth: 0, maxWidth: '100%', minHeight: 520 }} data-testid="smw-live-pdf-pane">
+            <LiveReportPreview
+              reportTitle={livePreviewTitle}
+              html={livePreviewHtml}
+              context={livePreviewContext}
+              initialPaper="A4"
+              initialOrientation="landscape"
+              testidPrefix="smw-live-preview"
+            />
+          </div>
+        ) : null}
       </div>
     </div>
   );

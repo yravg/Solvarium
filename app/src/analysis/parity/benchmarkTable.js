@@ -4,7 +4,7 @@
 //   benchmarkTable(project, { engineOf }) -> null (nothing stored to compare) | { source: 'spider' | 'p6', mode ('cpm' | 'rsc', Spider), state, rows, pass, fail, tol }
 //   row: { code, name, cells: { start, finish, tf, cost } }, cell: { stored, app, diff, ok } | { why } (nothing to compare: why = not_stored | complete | no_rcf | no_cost | p6)
 // run (Spider): the levelling on screen (state/spider.js spiderRunOf); judged instead of a fresh trial of up to twelve levellings when it is of this source.
-// engineOf(id) (P6 only): the engine dates of the screen, state/p6Dates.js p6EngineOf. A day-grid date is compared by day (the grid has no time).
+// engineOf(id) (P6 only): the engine dates of the screen, state/p6Dates.ts p6EngineOf. A day-grid date is compared by day (the grid has no time).
 import { spiderParity, spiderParityRsc } from './spiderParity.js';
 import { spiderAnalysis } from './api.js';
 import { spiderCosts } from '../../workspace/logic/spiderFields/cost.js';

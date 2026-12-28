@@ -15,11 +15,14 @@ import { getPanels } from '../workspace/logic/panels.js';
 import { fmtDayISO } from '../workspace/logic/simpleProgress.js';
 import { Select, Table, Th } from '../design/ui';
 import CoreStatusStrip from './CoreStatusStrip.jsx';
+import CalcProfileBar from './CalcProfileBar.tsx';
+import InlineCellEditor from './table/InlineCellEditor.tsx';
+import { applyInlineCellEdit, P6_EDITABLE_COLUMNS, PERT_EDITABLE_COLUMNS } from './table/gridKeyboard.ts';
 import { useUiMode } from '../workspace/shell/useUiMode.js';
 import './datatab.css';
 
 const sent = (s = '') => s.charAt(0) + s.slice(1).toLowerCase(); // the older heads are stored in capitals, in every language
-const DUR_W = 40, DATE_W = 78, CAL_W = 64, CONTRACT_W = 118, CUT_W = 46, COST_W = 56, RES_W = 58, ID_W = 40, UNC_W = 216, P6_W = 56;
+const DUR_W = 40, DATE_W = 78, CAL_W = 64, CONTRACT_W = 118, CUT_W = 46, COST_W = 56, RES_W = 58, ID_W = 40, UNC_W = 216, P6_W = 56, NOTES_W = 112;
 const NAME_MIN = 200, PRED_W = 128; // T-UI-AUDIT F12: 200 px keeps the distinguishing end of a name ("... zone A" / "... zone B") in view
 
 function p6MetaOf(act, task, startIso) {
@@ -82,9 +85,15 @@ export default function DataTab({ v, ctx, app }) {
   const [presetPick, setPresetPick] = React.useState(null);
   const [density, setDensity] = React.useState('compact');
   const [critOnly, setCritOnly] = React.useState(false);
+  const [activeCell, setActiveCell] = React.useState(null);
+  const [editingCell, setEditingCell] = React.useState(null);
+  const cellRefs = React.useRef(new Map());
+  const focusRafRef = React.useRef(0);
   const colPreset = presetPick || (newUi ? 'p6' : (readPlannerOnboarding().role === 'msp' ? 'p6' : (currentMode() === 'p6' ? 'p6' : 'pert')));
   const selected = new Set(selectedIds(app || {}).map(String));
   const isP6Cols = colPreset === 'p6';
+  const editableCols = isP6Cols ? P6_EDITABLE_COLUMNS : PERT_EDITABLE_COLUMNS;
+  const colCount = editableCols.length;
   const rawActs = (ctx && ctx.project && ctx.project.activities) || (app && app.project && app.project.activities) || [];
   const actById = React.useMemo(() => new Map(rawActs.map(x => [x.id, x])), [rawActs]);
   const sched = (app && typeof app.schedule === 'function' ? app.schedule() : null) || (ctx && ctx.cpm) || null;
@@ -99,10 +108,60 @@ export default function DataTab({ v, ctx, app }) {
   };
   const shown = (a) => (!u || u.show(a.id)) && (!wsIds || wsIds.has(a.id)) && (!critOnly || isCritAct(a));
   const viewOnly = !canEdit(useRole()); // T-12-04: a viewer can look but not save
+  const visibleEditableActs = v.dEditable ? sortRows(v.dActs.filter(shown), wsSort) : [];
+  const rowCount = visibleEditableActs.length;
+  const registerCellRef = React.useCallback((r, c, el) => {
+    const key = r + ':' + c;
+    if (el) cellRefs.current.set(key, el);
+    else cellRefs.current.delete(key);
+  }, []);
+  const cancelPendingFocus = React.useCallback(() => {
+    if (focusRafRef.current && typeof cancelAnimationFrame === 'function') {
+      cancelAnimationFrame(focusRafRef.current);
+      focusRafRef.current = 0;
+    }
+  }, []);
+  React.useEffect(() => cancelPendingFocus, [cancelPendingFocus]);
+  const focusCell = React.useCallback((coord, defer = false) => {
+    if (!coord) return;
+    cancelPendingFocus();
+    setActiveCell(coord);
+    setEditingCell(null);
+    const focusNow = () => {
+      focusRafRef.current = 0;
+      const el = cellRefs.current.get(coord.row + ':' + coord.col);
+      if (el) el.focus();
+    };
+    focusNow();
+    if (defer && typeof requestAnimationFrame === 'function') {
+      focusRafRef.current = requestAnimationFrame(focusNow);
+    }
+  }, [cancelPendingFocus]);
+  const handleCommitInline = React.useCallback((actRow, field, nextValue, coord, moveNext) => {
+    setEditingCell(null);
+    const project = (app && app.project) || (ctx && ctx.project) || null;
+    if (project && app && typeof app.wsCommit === 'function') {
+      const res = applyInlineCellEdit(project, actRow.id, field, nextValue);
+      if (!res.ok) {
+        if (app.toastUndo) app.toastUndo(res.error || 'Invalid cell value');
+      } else if (res.changed && res.project) {
+        const cr = app.wsCommit(res.project, res.label || ('Edit ' + actRow.id));
+        if (cr && !cr.ok && app.toastUndo) app.toastUndo(cr.error || 'Unable to recalculate');
+      }
+    } else {
+      const synth = { target: { value: nextValue } };
+      if (field === 'name' && actRow.onName) actRow.onName(synth);
+      else if (field === 'dur' && actRow.onDur) actRow.onDur(synth);
+      else if (field === 'preds' && actRow.onPreds) actRow.onPreds(synth);
+      if (v && typeof v.onApply === 'function') v.onApply();
+    }
+    if (moveNext) focusCell(moveNext, true);
+    else focusCell(coord, true);
+  }, [app, ctx, v, focusCell]);
   const nActs = v.dEditable ? v.dActs.length : v.dActsRo.length;
   const minW = isP6Cols
-    ? ID_W + NAME_MIN + DUR_W + P6_W * 3 + 4 * DATE_W + CAL_W + PRED_W + v.dResHead.length * RES_W
-    : ID_W + NAME_MIN + DUR_W + (u ? UNC_W : 0) + 2 * DATE_W + CAL_W + CONTRACT_W + CUT_W + COST_W + PRED_W + v.dResHead.length * RES_W;
+    ? ID_W + NAME_MIN + DUR_W + P6_W * 3 + 4 * DATE_W + CAL_W + PRED_W + NOTES_W + v.dResHead.length * RES_W
+    : ID_W + NAME_MIN + DUR_W + (u ? UNC_W : 0) + 2 * DATE_W + CAL_W + CONTRACT_W + CUT_W + COST_W + PRED_W + NOTES_W + v.dResHead.length * RES_W;
   return (
     <div className="dta" data-screen={newUi ? 'S02' : undefined}>
       <div className={'dta-bar' + (newUi ? ' cs-dta-single' : '')} data-testid="data-toolbar" data-feature={newUi ? 'CSP05' : undefined}>
@@ -125,6 +184,7 @@ export default function DataTab({ v, ctx, app }) {
         <button type="button" onClick={v.onApply} data-testid="data-apply" className="btn primary" disabled={viewOnly}>{tr('datatab.apply_re_solve')}</button>
       </div>
       {v.dHasErrors ? <div className="dta-errors" role="alert">{v.dErrors.map(e => <div key={e.key}>{e.msg}</div>)}</div> : null}
+      {app && app.project ? <CalcProfileBar app={app} testidPrefix="data-calc" /> : null}
       <fieldset disabled={viewOnly} data-testid="data-fieldset" title={viewOnly ? tr('roles.viewer_tip') : undefined} className="dta-body">
         <ProjectPanel v={v} />
         <div className="dta-main" data-testid="data-main" data-density={newUi ? density : undefined}>
@@ -139,13 +199,13 @@ export default function DataTab({ v, ctx, app }) {
           ) : null}
           {u && u.empty ? <div data-testid="unc-empty" className="dta-note">{tr('data.unc_empty')}</div> : null}
           {v.dReadonly ? <div className="dta-note">{v.dReadonlyNote}</div> : null}
-          <Table label={sent(tr('datatab.activities'))} sheet testid="data-scroll" className="dta-sheet native-schedule" data-density={newUi ? density : undefined} style={{ minWidth: minW }}>
+          <Table label={sent(tr('datatab.activities'))} sheet testid="data-scroll" className="dta-sheet native-schedule" data-density={newUi ? density : undefined} data-grid-active={activeCell ? activeCell.row + ':' + activeCell.col : undefined} style={{ minWidth: minW }}>
             <colgroup>
               <col style={{ width: ID_W }} /><col /><col style={{ width: DUR_W }} />
               {isP6Cols ? (
-                <><col style={{ width: P6_W }} /><col style={{ width: P6_W }} /><col style={{ width: DATE_W }} /><col style={{ width: DATE_W }} /><col style={{ width: P6_W }} /><col style={{ width: DATE_W }} /><col style={{ width: DATE_W }} /><col style={{ width: CAL_W }} /><col style={{ width: PRED_W }} /></>
+                <><col style={{ width: P6_W }} /><col style={{ width: P6_W }} /><col style={{ width: DATE_W }} /><col style={{ width: DATE_W }} /><col style={{ width: P6_W }} /><col style={{ width: DATE_W }} /><col style={{ width: DATE_W }} /><col style={{ width: CAL_W }} /><col style={{ width: PRED_W }} /><col style={{ width: NOTES_W }} /></>
               ) : (
-                <><UncCols u={u} /><col style={{ width: DATE_W }} /><col style={{ width: DATE_W }} /><col style={{ width: CAL_W }} /><col style={{ width: CONTRACT_W }} /><col style={{ width: CUT_W }} /><col style={{ width: COST_W }} /><col style={{ width: PRED_W }} /></>
+                <><UncCols u={u} /><col style={{ width: DATE_W }} /><col style={{ width: DATE_W }} /><col style={{ width: CAL_W }} /><col style={{ width: CONTRACT_W }} /><col style={{ width: CUT_W }} /><col style={{ width: COST_W }} /><col style={{ width: PRED_W }} /><col style={{ width: NOTES_W }} /></>
               )}
               {v.dResHead.map(h => <col key={h.key} style={{ width: RES_W }} />)}
             </colgroup>
@@ -164,6 +224,7 @@ export default function DataTab({ v, ctx, app }) {
                   <Th>{sent(tr('datatab.finish_date'))}</Th>
                   <Th>{tr('ws.data.col_cal')}</Th>
                   <Th>{sent(tr('datatab.predecessors_id_type_lag'))}</Th>
+                  <Th>Notes / Code</Th>
                 </>
               ) : (
                 <>
@@ -175,24 +236,51 @@ export default function DataTab({ v, ctx, app }) {
                   <Th num title={v.dCrashCutHead + ' · ' + v.dCrashTip}>{sent(v.dCrashCutHead)}</Th>
                   <Th num title={v.dCrashCostHead + ' · ' + v.dCrashTip}>{sent(v.dCrashCostHead)}</Th>
                   <Th>{sent(tr('datatab.predecessors_id_type_lag'))}</Th>
+                  <Th>Notes / Code</Th>
                 </>
               )}
               {v.dResHead.map(h => <Th key={h.key} num title={h.title}>{h.label}</Th>)}
             </tr></thead>
             <tbody>
-              {v.dEditable ? sortRows(v.dActs.filter(shown), wsSort).map(a => {
-                const pm = isP6Cols ? p6MetaOf(actById.get(a.id), tasksMap[a.id], startIso) : null;
+              {v.dEditable ? visibleEditableActs.map((a, rowIdx) => {
+                const rawAct = actById.get(a.id);
+                const pm = isP6Cols ? p6MetaOf(rawAct, tasksMap[a.id], startIso) : null;
+                const cellProps = (colIdx, field, kind, val, extra = {}) => ({
+                  row: rowIdx,
+                  col: colIdx,
+                  rowCount,
+                  colCount,
+                  activityId: a.id,
+                  field,
+                  kind,
+                  value: String(val ?? ''),
+                  disabled: viewOnly,
+                  isActive: !!(activeCell && activeCell.row === rowIdx && activeCell.col === colIdx),
+                  isEditing: !!(editingCell && editingCell.row === rowIdx && editingCell.col === colIdx),
+                  initialChar: editingCell && editingCell.row === rowIdx && editingCell.col === colIdx ? editingCell.initialChar : null,
+                  onActivate: (coord) => { cancelPendingFocus(); setActiveCell(coord); },
+                  onStartEdit: (coord, initialChar) => { cancelPendingFocus(); setActiveCell(coord); setEditingCell({ ...coord, initialChar: initialChar ?? null }); },
+                  onCancelEdit: (coord) => { setEditingCell(null); focusCell(coord, false); },
+                  onCommitEdit: (coord, nextVal, moveNext) => handleCommitInline(a, field, nextVal, coord, moveNext),
+                  onMove: focusCell,
+                  registerRef: registerCellRef,
+                  ...extra,
+                });
+                const noteVal = rawAct ? (rawAct.notes ?? rawAct.code ?? '') : '';
+                const pctVal = pm ? pm.pct.replace(/%$/, '') : String(rawAct ? (rawAct.pctComplete ?? rawAct.percentComplete ?? rawAct.pct ?? 0) : 0);
+                const asVal = pm && pm.as !== '—' ? pm.as : '';
+                const afVal = pm && pm.af !== '—' ? pm.af : '';
                 return (
                 <tr key={a.id} data-selected={selected.has(String(a.id)) || undefined}>
                   <td className="dta-id">{a.id}</td>
-                  <td><input key={a.nameKey} className="dta-ci" aria-label={tr('ws.data.col_name') + ' ' + a.id} title={a.name} defaultValue={a.name} onBlur={a.onName} /></td>
-                  <td><input key={a.durKey} className="dta-ci r" aria-label={tr('ws.data.col_dur') + ' ' + a.id} defaultValue={a.dur} onBlur={a.onDur} data-testid={'dur-' + a.id} /></td>
+                  <InlineCellEditor {...cellProps(0, 'name', 'text', a.name, { ariaLabel: tr('ws.data.col_name') + ' ' + a.id, title: a.name, testid: 'name-' + a.id, onDraftChange: (val) => a.onName && a.onName({ target: { value: val } }) })} />
+                  <InlineCellEditor {...cellProps(1, 'dur', 'number', a.dur, { align: 'right', ariaLabel: tr('ws.data.col_dur') + ' ' + a.id, testid: 'dur-' + a.id, onDraftChange: (val) => a.onDur && a.onDur({ target: { value: val } }) })} />
                   {isP6Cols ? (
                     <>
                       <td className="dta-ro num" data-testid={'p6-rem-' + a.id}>{pm.rem}</td>
-                      <td className="dta-ro num" data-testid={'p6-pct-' + a.id}>{pm.pct}</td>
-                      <td className="dta-ro" data-testid={'p6-as-' + a.id}>{pm.as}</td>
-                      <td className="dta-ro" data-testid={'p6-af-' + a.id}>{pm.af}</td>
+                      <InlineCellEditor {...cellProps(2, 'pct', 'percent', pctVal, { align: 'right', ariaLabel: tr('ws.ph.data_col_pct_comp') + ' ' + a.id, testid: 'p6-pct-' + a.id })} />
+                      <InlineCellEditor {...cellProps(3, 'actualStart', 'date', asVal, { ariaLabel: tr('ws.ph.data_col_act_start') + ' ' + a.id, placeholder: 'YYYY-MM-DD', testid: 'p6-as-' + a.id })} />
+                      <InlineCellEditor {...cellProps(4, 'actualFinish', 'date', afVal, { ariaLabel: tr('ws.ph.data_col_act_finish') + ' ' + a.id, placeholder: 'YYYY-MM-DD', testid: 'p6-af-' + a.id })} />
                       <td className="dta-ro num" data-testid={'p6-tf-' + a.id}>{pm.tf}</td>
                     </>
                   ) : <UncCells u={u} id={a.id} />}
@@ -218,14 +306,16 @@ export default function DataTab({ v, ctx, app }) {
                       ))}
                     </>
                   ) : null}
-                  <td><input key={a.predsKey} className="dta-ci" aria-label={tr('datatab.predecessors_id_type_lag') + ' ' + a.id} defaultValue={a.preds} onBlur={a.onPreds} title={a.predErr || a.predTip} data-bad={a.predErr ? '1' : undefined} data-testid={'pred-' + a.id} /></td>
+                  <InlineCellEditor {...cellProps(isP6Cols ? 5 : 2, 'preds', 'text', a.preds, { ariaLabel: tr('datatab.predecessors_id_type_lag') + ' ' + a.id, title: a.predErr || a.predTip, bad: !!a.predErr, testid: 'pred-' + a.id, onDraftChange: (val) => a.onPreds && a.onPreds({ target: { value: val } }) })} />
+                  <InlineCellEditor {...cellProps(isP6Cols ? 6 : 3, 'notes', 'text', noteVal, { ariaLabel: 'Notes / Code ' + a.id, placeholder: 'Code / note', testid: 'notes-' + a.id })} />
                   {a.reqCells.map(c => (
                     <td key={c.key}><input key={c.key} className="dta-ci r" aria-label={sent(tr('datatab.resources')) + ' ' + c.rid + ' ' + a.id} defaultValue={c.val} onBlur={c.onBlur} data-testid={'req-' + a.id + '-' + c.rid} /></td>
                   ))}
                 </tr>
               ); }) : null}
               {v.dReadonly ? sortRows(v.dActsRo.filter(shown), wsSort).map(a => {
-                const pm = isP6Cols ? p6MetaOf(actById.get(a.id), tasksMap[a.id], startIso) : null;
+                const rawAct = actById.get(a.id);
+                const pm = isP6Cols ? p6MetaOf(rawAct, tasksMap[a.id], startIso) : null;
                 return (
                 <tr key={a.id} data-selected={selected.has(String(a.id)) || undefined}>
                   <td className="dta-id" title={a.id}>{a.id}</td>
@@ -251,14 +341,21 @@ export default function DataTab({ v, ctx, app }) {
                     </>
                   ) : null}
                   <td className="dta-ro" title={a.preds}>{a.preds}</td>
+                  <td className="dta-ro">{rawAct ? (rawAct.notes || rawAct.code || '—') : '—'}</td>
                   <td className="dta-ro num" colSpan={v.dResSpan}>{a.req}</td>
                 </tr>
               ); }) : null}
             </tbody>
           </Table>
-          <div className="dta-foot" title={v.dActsCaption} style={newUi ? { display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: 8 } : undefined}>
+          <div className="dta-foot" title={v.dActsCaption} style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: 8 }}>
             {newUi ? <CoreStatusStrip app={app} v={v} criticalActive={critOnly} onCriticalClick={() => setCritOnly(c => !c)} testidPrefix="data-cs" /> : null}
             <span>{v.dActsCaption}</span>
+            <span className="grid-kbd-hint" data-testid="data-grid-kbd-hint">
+              <span className="grid-kbd-chip">↑↓←→</span><span>Move</span>
+              <span className="grid-kbd-chip">Tab</span><span>Next</span>
+              <span className="grid-kbd-chip">Enter / F2</span><span>Edit</span>
+              <span className="grid-kbd-chip">Esc</span><span>Cancel</span>
+            </span>
           </div>
         </div>
       </fieldset>

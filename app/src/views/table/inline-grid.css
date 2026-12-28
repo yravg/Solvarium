@@ -1,0 +1,68 @@
+.grid-cell-td {
+  padding: 0 !important;
+  position: relative;
+}
+
+.grid-cell-input {
+  display: block;
+  width: 100%;
+  height: 24px;
+  padding: 0 5px;
+  box-sizing: border-box;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  color: inherit;
+  font-family: var(--font-sans);
+  font-size: 12px;
+  line-height: 16px;
+  cursor: cell;
+  caret-color: transparent;
+  outline: none;
+}
+
+.grid-cell-input.align-right {
+  text-align: end;
+}
+
+.grid-cell-input:hover:not(:disabled) {
+  box-shadow: inset 0 0 0 1px var(--line-2);
+}
+
+.grid-cell-input[data-active='true'] {
+  box-shadow: inset 0 0 0 2px var(--accent);
+  background: var(--accent-soft);
+}
+
+.grid-cell-input[data-editing='true'] {
+  cursor: text;
+  caret-color: var(--text);
+  background: var(--surface);
+  box-shadow: inset 0 0 0 2px var(--accent);
+}
+
+.grid-cell-input[data-bad='1'] {
+  box-shadow: inset 0 0 0 1px var(--bad);
+  background: var(--bad-soft);
+}
+
+.grid-kbd-hint {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 11px;
+  color: var(--muted);
+  white-space: nowrap;
+}
+
+.grid-kbd-chip {
+  display: inline-flex;
+  align-items: center;
+  padding: 1px 5px;
+  border: 1px solid var(--line-2);
+  border-radius: var(--radius-s);
+  background: var(--card);
+  color: var(--text-2);
+  font-size: 10px;
+  font-weight: 600;
+}

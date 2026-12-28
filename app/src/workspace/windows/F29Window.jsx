@@ -7,7 +7,7 @@ import { BUDGET_BYTES, CEILING_BYTES, sizeMeter, sizeFromChangelog, dataFormatOf
 import indexHtml from '../../../index.html?raw';
 import pkgText from '../../../package.json?raw';
 import { Chip, Btn, Sec, Kpi, Tabs, Bar, Check, copyText, winTip, onCtx, tipProps } from './c10kit.jsx';
-import { KINDS as USAGE_KINDS, canToggle, serverTotals, localCounts } from '../logic/usageCounters.js';
+import { KINDS as USAGE_KINDS, canToggle, serverTotals, localCounts } from '../logic/usageCounters.ts';
 import { STORAGE_KEYS } from '../../ids.js';
 import { SUPPORT_PREF, validAddress } from '../logic/helpPages.js';
 

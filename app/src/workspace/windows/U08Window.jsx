@@ -5,7 +5,7 @@
 import React, { useEffect, useMemo, useReducer, useState } from 'react';
 import { tr } from '../../i18n/index.js';
 import { getDocTabs, tabLabel } from '../logic/docTabs.js';
-import { compareTargetForProject } from '../logic/compareVersion.js';
+import { compareTargetForProject } from '../logic/compareVersion.ts';
 import { compare, barBox, deltaText } from '../logic/sideBySide.js';
 import { sideDiff, bringActivities, bringResource, missingResources } from '../logic/versionBring.js';
 import { injectCss } from './injectCss.js';

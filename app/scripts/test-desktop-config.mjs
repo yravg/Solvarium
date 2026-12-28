@@ -27,8 +27,12 @@ ok(!w.certificateThumbprint && !w.signCommand && !m.signingIdentity && !conf.bun
 const ws = readFileSync(crate + '../../Cargo.toml', 'utf8');
 ok(/exclude\s*=\s*\[[^\]]*"crates\/solvarium-desktop"/.test(ws) && !/members\s*=\s*\[[^\]]*solvarium-desktop/.test(ws), 'desktop crate excluded from the engine-rs workspace');
 
-// RS-DESK.2: the local server sidecar (sidecar/server.mjs as a Node SEA; started by src/main.rs, runtime checks in test:desktop-server)
-ok(JSON.stringify(conf.bundle?.externalBin) === '["binaries/solvarium-server"]', 'externalBin is the one sidecar: ' + JSON.stringify(conf.bundle?.externalBin));
+// RS-DESK.2 / OPS Pack 2: local server sidecar + dedicated Rust desktop MCP server binary (`solvarium-mcp`).
+ok(JSON.stringify(conf.bundle?.externalBin) === '["binaries/solvarium-server","binaries/solvarium-mcp"]', 'externalBin ships solvarium-server and solvarium-mcp: ' + JSON.stringify(conf.bundle?.externalBin));
+const sidecarBuild = readFileSync(crate + 'sidecar/build.mjs', 'utf8');
+ok(sidecarBuild.includes("'solvarium-mcp'"), 'sidecar/build.mjs builds and stages solvarium-mcp');
+const macBuild = readFileSync(resolve(crate, '../../../installer/mac/build-desktop-app.sh'), 'utf8');
+ok(macBuild.includes('solvarium-mcp'), 'installer/mac/build-desktop-app.sh verifies bundled solvarium-mcp');
 ok(resolve(crate, Object.keys(conf.bundle?.resources ?? {})[0] ?? '') === fileURLToPath(new URL('../dist', import.meta.url)) && Object.values(conf.bundle?.resources ?? {})[0] === 'dist/', 'resources ship app/dist as dist/ for the sidecar');
 const caps = existsSync(crate + 'capabilities') ? readdirSync(crate + 'capabilities').map(f => readFileSync(crate + 'capabilities/' + f, 'utf8')).join('\n') : '';
 ok(!/shell:|process:/.test(caps + JSON.stringify(conf.app?.security ?? {})) && !conf.plugins?.shell, 'no capability lets the page start processes (the sidecar starts from Rust only)');

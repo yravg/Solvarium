@@ -20,7 +20,7 @@ import { getPanels } from '../logic/panels.js';
 import * as K from '../logic/keys.js';
 import { navHistory, Z } from './QuickAccess.jsx';
 import { takeSnap, sameSnap, changeKinds } from '../logic/viewSnap.js';
-import { navStep, readScroll, openVer } from '../logic/viewNav.js';
+import { navStep, readScroll, openVer } from '../logic/viewNav.ts';
 import { rowMenuGroups } from '../logic/contextMenu.js';
 import { findMatchDetails } from '../logic/selectionOps.js';
 import * as O from '../logic/appOps.js';

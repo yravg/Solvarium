@@ -5,7 +5,7 @@ import React from 'react';
 import { tr } from '../../i18n/index.js';
 import { useWatch, useAppRev, Btn, Chip, Sec, Tabs, hhmm, stamp } from './c08kit.jsx';
 import AuditLogView from '../../views/AuditLogView.jsx';
-import { restoreRows, normDepth } from '../logic/undoHistory.js';
+import { restoreRows, normDepth } from '../logic/undoHistory.ts';
 import { projectHash } from '../logic/refBooks.js';
 import { keyActivate } from '../../util/keyActivate.js';
 

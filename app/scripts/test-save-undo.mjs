@@ -1,12 +1,12 @@
 // UI-SAVE-UNDO: the undo / save preferences (workspace/logic/savePrefs.js), the autosave ring (workspace/logic/versions.js autoBackup / makeBackup caps),
-// the undo step cap (workspace/logic/undoHistory.js setMax) and the app mixin (state/history.js) on a fake app. Pure logic, no browser.
+// the undo step cap (workspace/logic/undoHistory.ts setMax) and the app mixin (state/history.js) on a fake app. Pure logic, no browser.
 // Usage: node scripts/test-save-undo.mjs   (the Playwright smoke is scripts/test-save-undo-ui.mjs)
 import assert from 'node:assert/strict';
 import '../src/i18n/ws/register.js';
 import * as E from '../src/engine/engine.js';
 import * as P from '../src/workspace/logic/savePrefs.js';
 import * as V from '../src/workspace/logic/versions.js';
-import * as H from '../src/workspace/logic/undoHistory.js';
+import * as H from '../src/workspace/logic/undoHistory.ts';
 import { historyActions } from '../src/state/history.js';
 
 let n = 0; const ok = (c, m) => { assert.ok(c, m); n++; };

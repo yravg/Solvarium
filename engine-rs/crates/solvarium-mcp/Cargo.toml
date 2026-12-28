@@ -1,0 +1,21 @@
+[package]
+name = "solvarium-mcp"
+description = "Dedicated Desktop Model Context Protocol (MCP) stdio JSON-RPC 2.0 server for Solvarium with safety-mode enforcement and pre-edit snapshots"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license = "Apache-2.0"
+publish.workspace = true
+
+[lints]
+workspace = true
+
+[[bin]]
+name = "solvarium-mcp"
+path = "src/main.rs"
+
+[dependencies]
+serde = { version = "1", features = ["derive"] }
+serde_json = { version = "1", features = ["float_roundtrip"] }
+solvarium-analysis = { path = "../solvarium-analysis" }
+solvarium-core = { path = "../solvarium-core" }

@@ -16,7 +16,7 @@ import { loadRegister } from '../../analysis/forensics/eot.js';
 import { projectKey } from '../../views/analysis/forensics/useRevisions.js';
 import { derivedOf } from '../logic/derived.js';
 import { finishShift } from '../logic/finishShift.js';
-import { addBookmark, removeBookmark, loadBookmarks, saveBookmarks } from '../logic/viewState.js';
+import { addBookmark, removeBookmark, loadBookmarks, saveBookmarks } from '../logic/viewState.ts';
 import { projectHash } from '../logic/refBooks.js';
 import { markSoftXer, compareTwo } from '../logic/optRun.js';
 import { optimiseAsync } from '../logic/optAsync.js';

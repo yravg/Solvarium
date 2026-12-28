@@ -21,6 +21,7 @@ import { isRecipeMatrix, parseRecipeMatrix, recipeProject, recipeWorkbook, csvRo
 import { isSlvBytes, decodeSlvDocument } from './slvFormat.js';
 import { isYrmBytes, isYrmObject, yrmToProject } from './yrmFormat.js';
 import { isUniversalXlsxWorkbook, parseUniversalXlsxWorkbook } from './xlsxUniversal.js';
+import { isIfcScheduleBytes, importIfc43ToProject } from './ifc43Adapter.ts';
 import { engineApi } from '../engine/engineApi.js';
 
 /** the local calendar day as ISO (the start of an activity list with no start of its own) */
@@ -36,6 +37,7 @@ export function detectFormat(bytes, name = '') {
   const head = new TextDecoder('latin1').decode(b.subarray(0, 4096)).replace(/^\xEF\xBB\xBF/, '').trimStart(); // a UTF-8 BOM read as latin1
   let kind;
   if (isSlvBytes(b, name) || ext === 'slv') kind = 'SLV';
+  else if (isIfcScheduleBytes(b, name)) kind = 'IFC';
   else if (isSprj(b)) kind = 'SPJ'; // Spider native binary: READERS.SPJ turns it into the Spider JSON shape first
   else if ((b[0] === 0x50 && b[1] === 0x4B) || ext === 'xlsx' || ext === 'xlsm') kind = 'XLSX';
   else if (ext === 'csv') kind = 'CSV';
@@ -138,6 +140,7 @@ function sprjDiagnosticsFallback(j) {
 // one reader per format: (bytes, buf, opts) -> [kind, { project, meta }, extra fields of the result]
 const READERS = {
   SLV: (bytes) => { const r = decodeSlvDocument(bytes); return ['SLV', { project: r.project, meta: r.meta }, { slvDoc: r.doc }]; },
+  IFC: (bytes, buf, opts) => { const r = importIfc43ToProject(bytes, { name: opts.name || '' }); return ['IFC', { project: r.project, meta: r.meta }, {}]; },
   YRM: (bytes, buf, opts) => ['YRM', yrmToProject(bytes, { name: opts.name || '', today: opts.today || localToday() }), {}],
   XLSX: (bytes, buf, opts) => { const { layout, ...r } = readWorkbook(buf, opts); return ['XLSX', r, { buf, layout }]; },
   CSV: (bytes, buf, opts) => {

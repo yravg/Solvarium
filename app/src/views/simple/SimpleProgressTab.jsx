@@ -19,6 +19,7 @@ import {
   copyTextWithFallback,
 } from '../../workspace/logic/simpleProgress.js';
 import { L } from './simpleLabels.js';
+import SiteProgressSheetModal from '../SiteProgressSheetModal.tsx';
 import './simple-workbench.css';
 import './simple-workflows.css';
 
@@ -256,7 +257,16 @@ export default function SimpleProgressTab({
           </div>
           {localToast ? <span className="smw-pill ok" data-testid="smw-progress-toast">{localToast}</span> : null}
         </div>
-        <div style={{ display: 'inline-flex', gap: 6, alignItems: 'center' }}>
+        <div style={{ display: 'inline-flex', gap: 6, alignItems: 'center', flexWrap: 'wrap' }}>
+          <SiteProgressSheetModal
+            app={app}
+            project={project}
+            cpm={baseCpm}
+            startISO={startISO}
+            onCommit={onCommit}
+            onToast={notify}
+            testidPrefix="ops-progress-xlsx"
+          />
           {typeof onAskSkedy === 'function' ? (
             <button
               type="button"
