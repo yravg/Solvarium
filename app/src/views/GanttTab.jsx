@@ -52,7 +52,7 @@ import { ResTree, RxRow, Expander, ResChildRow, MatGridRow, ResXTools } from './
 import { useWsStrings } from '../workspace/strings.js';
 import usePhaseComments from '../workspace/shell/PhaseComments.jsx';
 import { keyCommand, animateRows, flipDeltas, zoomAt, anchoredZoomScroll, revealScrollPos, dataDateScrollPos, FLASH_MS, ROW_MS } from '../workspace/logic/motion.js';
-import { rowTops, rowWindowVar } from '../analysis/gantt/rowWindow.js';
+import { rowTops, rowWindowVar } from '../analysis/gantt/rowWindow.ts';
 import { aaInk } from '../workspace/logic/a11y.js';
 import { gridAction, activeRowKey } from '../workspace/logic/gridNav.js';
 

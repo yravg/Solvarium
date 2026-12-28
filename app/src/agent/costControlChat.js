@@ -22,7 +22,7 @@ import { factsOf, baselineRev } from './answersApp.js';
 import { evaCompute, forecastCost } from '../workspace/logic/eva.js';
 import { finishDayOf } from '../util/finishDay.js';
 import { crImpact } from '../workspace/logic/control.js';
-import { activityBac } from '../analysis/gantt/progress.js';
+import { activityBac } from '../analysis/gantt/progress.ts';
 import { isoOf } from '../workspace/logic/projectProps.js';
 import { dmy } from '../analysis/forensics/rev.js';
 import { bestEffort } from '../util/safe.js';

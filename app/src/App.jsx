@@ -70,7 +70,7 @@ import { parsePredText, describeLinks } from './util/preds.js';
 import { pickNextAction } from './util/shell.js';
 import { actFinishDay, actStartDay } from './util/finishDay.js';
 import { projectBac, moneyFull, spiderKpiUnits, calcHelp } from './util/projFmt.js';
-import { spiderContractValue } from './analysis/gantt/spiderPanes.js';
+import { spiderContractValue } from './analysis/gantt/spiderPanes.ts';
 import { normalizeSettings } from './analysis/gantt/settings.js';
 import { demoEntry, openDemoProject } from './projects/demo.js';
 import { S, TW_DEFAULTS, readUpdates, contractError, DS_LABEL } from './state/shared.ts';

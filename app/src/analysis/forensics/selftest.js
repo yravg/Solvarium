@@ -2,7 +2,7 @@
 // shaped like the engine self-tests ({ id, name, pass, expected, got, ms }) so the Validation tab lists them
 // under the engine's and test:projects runs the same checks. Pinned values: a change in trend.js shows here.
 import * as E from '../../engine/engine.js';
-import { RIVERSIDE } from '../demo/riverside.js';
+import { RIVERSIDE } from '../demo/riverside.ts';
 import { cloneProject, prep } from './rev.js';
 import { trendSeries } from './trend.ts';
 

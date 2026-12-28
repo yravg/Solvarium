@@ -19,12 +19,12 @@
 //                       register.js figures are placeholders, not estimates). Without candidates it says how to get them (the chat fills them)
 // Contract: actFacts(rev, ids) -> { [id]: { start, finish, tf, dur, status } }   dates as the screens print them (util/finishDay.js)
 import { KINDS, draft, draftIntent, fmtDate } from './drafts.js';
-import { HANDOVER_KIND } from './handover.js';
-import { MISSING } from './facts.js';
+import { HANDOVER_KIND } from './handover.ts';
+import { MISSING } from './facts.ts';
 import { prep, tfWd, isDone } from '../forensics/rev.js';
 import { isoAddDays } from '../../util/dates.js';
 import { finishDayOf } from '../../util/finishDay.js';
-import { COMMENT_ASK } from './comments.js';
+import { COMMENT_ASK } from './comments.ts';
 
 export const REVIEW_KINDS = [
   { id: 'mpr', wf: 'CONTROL-02', title: 'Monthly progress report', formats: ['docx', 'pdf', 'pptx'] },

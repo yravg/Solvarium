@@ -1,7 +1,7 @@
 import {
   saveLayout, makeLayout, deleteLayout, publishLayout, renameShared,
   copyToUser, exportLayout, importLayout, listLayouts,
-} from '../../analysis/gantt/layouts.js';
+} from '../../analysis/gantt/layouts.ts';
 import { layoutSettings } from '../logic/selectorBar.js';
 import { evalFilter } from '../logic/filterBuilder.js';
 import { VIEWS } from '../logic/tableEngine.js';

@@ -6,10 +6,10 @@
 import assert from 'node:assert/strict';
 import { unzipSync, strFromU8 } from 'fflate';
 import * as E from '../src/engine/engine.js';
-import { reviewRegister } from '../src/analysis/drafts/review.js';
-import { readComments, mapComments, COMMENT_ASK } from '../src/analysis/drafts/comments.js';
+import { reviewRegister } from '../src/analysis/drafts/review.ts';
+import { readComments, mapComments, COMMENT_ASK } from '../src/analysis/drafts/comments.ts';
 import { REVIEW_KINDS, ALL_KINDS, reviewIntent, reviewDraft, actFacts } from '../src/analysis/drafts/reviewDrafts.js';
-import { draftFacts } from '../src/analysis/drafts/facts.js';
+import { draftFacts } from '../src/analysis/drafts/facts.ts';
 import { toModel, draftIntent } from '../src/analysis/drafts/drafts.js';
 import { build } from '../src/workspace/logic/reportFormats.js';
 import { draftReply, commentsReply, buildDraft } from '../src/agent/draftChat.js';

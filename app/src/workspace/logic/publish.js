@@ -3,7 +3,7 @@
 // and accepts. The page holds the dates calculated when it was published and no scheduling engine. Optional hosting target: a plain HTTP endpoint
 // (PUT the page, GET the notes, DELETE); `webStore` takes fetch as a parameter. Pure.
 import { zipSync, strToU8 } from 'fflate';
-import { ganttSvgPages } from '../../analysis/gantt/svgExport.js';
+import { ganttSvgPages } from '../../analysis/gantt/svgExport.ts';
 import { simpleGanttModel, firstWorkDay } from './ganttModel.js';
 import { tableToCsv } from './tableExport.js';
 import { isoAddDays as isoOf } from '../../util/dates.js';

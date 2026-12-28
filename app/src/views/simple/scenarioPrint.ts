@@ -1,4 +1,4 @@
-import { scenarioSkinCss } from '../../analysis/printLab/skin.js';
+import { scenarioSkinCss } from '../../analysis/printLab/skin.ts';
 import { printModel } from './scenarioPrintModel.ts';
 import type { PrintResultInput } from './scenarioPrintModel.ts';
 import { ganttPages } from './scenarioGanttPrint.ts';

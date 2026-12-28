@@ -7,7 +7,7 @@ import { attrsInput, attrsRows } from '../src/workspace/logic/spiderFields/attrs
 import { assignInput, assignRows } from '../src/workspace/logic/spiderFields/assign.js';
 import { riskInput, riskRows } from '../src/workspace/logic/spiderFields/risk.js';
 import { withVersions, runOf } from './golden-fields-risk.mjs';
-import { asgTree } from '../src/analysis/gantt/asgTree.js';
+import { asgTree } from '../src/analysis/gantt/asgTree.ts';
 import { readAssignments } from '../src/workspace/logic/resModel.js';
 import { spiderCosts, spiderCostRows } from '../src/workspace/logic/spiderFields/cost.js';
 import { activityCashFlows, activityFinance } from '../src/workspace/logic/financeCommands.js';

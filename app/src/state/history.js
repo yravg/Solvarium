@@ -8,7 +8,7 @@
 import * as H from '../workspace/logic/undoHistory.ts';
 import * as P from '../workspace/logic/savePrefs.js';
 import { createAuditLog, auditUser } from '../projects/auditLog.js';
-import { LAZY } from '../analysis/gantt/rowWindow.js';
+import { LAZY } from '../analysis/gantt/rowWindow.ts';
 import { tr } from '../i18n/index.js';
 import { askFirst, spiderOpt } from '../util/userPrefs.ts';
 import { recordOutcome as memRecord } from '../agent/memory/index.js';

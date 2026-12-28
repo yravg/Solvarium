@@ -2,7 +2,7 @@
 // (default: the level shown now, else the deepest), OK collapses the Gantt to it through the Alt+N command, Cancel changes nothing.
 // The dialog is p6mode/CollapseToDialog.jsx; a test binds its own asker (bindAskLevel) instead.
 import { runAct } from '../shell/barActions.ts';
-import { lensModel } from '../../analysis/gantt/viewLens.js';
+import { lensModel } from '../../analysis/gantt/viewLens.ts';
 import { normalizeSettings } from '../../analysis/gantt/settings.js';
 
 let asker = null;

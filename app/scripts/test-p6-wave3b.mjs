@@ -18,7 +18,7 @@ import {
 import {
   dateIntervalKey,
   dateIntervalBandTree,
-} from '../src/analysis/gantt/groupSort.js';
+} from '../src/analysis/gantt/groupSort.ts';
 import { normalizeSettings } from '../src/analysis/gantt/settings.js';
 import {
   previewDissolveActivity,

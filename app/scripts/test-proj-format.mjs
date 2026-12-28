@@ -4,12 +4,12 @@
 import { readFileSync } from 'node:fs';
 import * as E from '../src/engine/engine.js';
 import { spiderToProject } from '../src/io/spider.js';
-import { activityBac } from '../src/analysis/gantt/progress.js';
-import { asgTree, asgExpenses } from '../src/analysis/gantt/asgTree.js';
+import { activityBac } from '../src/analysis/gantt/progress.ts';
+import { asgTree, asgExpenses } from '../src/analysis/gantt/asgTree.ts';
 import { readAssignments } from '../src/workspace/logic/resModel.js';
 import { moneyShort, moneyFull, dayText, projectBac, durKpi, spiderKpiUnits, calcHelp } from '../src/util/projFmt.js';
 import { scheduleActions } from '../src/state/schedule.js';
-import { spiderActExpenses, spiderEvaPanel, spiderContractValue } from '../src/analysis/gantt/spiderPanes.js';
+import { spiderActExpenses, spiderEvaPanel, spiderContractValue } from '../src/analysis/gantt/spiderPanes.ts';
 import en from '../src/i18n/en.js';
 import id from '../src/i18n/id.js';
 import c02 from '../src/i18n/ws/c02.json' with { type: 'json' };

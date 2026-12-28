@@ -1,7 +1,7 @@
 // F41 demo analysis inputs for Riverside · 30. One seeded generator, so every screen shows the same
 // numbers. Every generated value carries demo: true and the UI shows a "demo value" tag next to it.
 // Real projects never get generated values: inputsFor() returns empty inputs marked "set in project setup".
-import { RIVERSIDE } from '../demo/riverside.js';
+import { RIVERSIDE } from '../demo/riverside.ts';
 
 export interface DemoValue<T = number | string> {
   value: T;

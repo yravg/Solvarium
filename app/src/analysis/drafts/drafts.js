@@ -13,9 +13,9 @@
 // WF-T20: draft('handover', facts, { to, pending, log }) is the hand-over note of handover.js (HANDOVER_KIND, not in KINDS: the F198 list and its
 //   i18n titles come with reviewDrafts.js ALL_KINDS); draftIntent answers 'handover' for "write my handover for Sandra".
 // Refuses: { code: 'unknown-kind' } for a kind not in KINDS; { code: 'no-facts' } without facts.
-import { MISSING } from './facts.js';
-import { CLAIM_PACK_KIND, CLAIM_PACK_INTENT, claimPackDraft } from './claimPack.js';
-import { handoverDraft, handoverIntent } from './handover.js';
+import { MISSING } from './facts.ts';
+import { CLAIM_PACK_KIND, CLAIM_PACK_INTENT, claimPackDraft } from './claimPack.ts';
+import { handoverDraft, handoverIntent } from './handover.ts';
 
 export const KINDS = [
   { id: 'weekly-email', wf: 'WORK-07', title: 'Weekly status email', formats: ['docx'] },

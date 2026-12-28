@@ -83,7 +83,7 @@ export const FEATURES = [
   ex('generate-confirm', 'gen', 'GEN-002', 'Confirm scope, phasing and constraints before generating', 'Konfirmasi lingkup, fase dan kendala sebelum membuat', T('agent'), [V + 'ScheduleBuilder.jsx', A + 'scheduleBuilder.js']),
   ex('generate-proposal', 'gen', 'GEN-003', 'A generated schedule is a proposal, applied on Accept', 'Jadwal hasil buat berupa usulan, diterapkan saat Terima', T('agent'), [A + 'agent.js', A + 'agentCards.js'], 'test:agent-apply'),
   ex('generate-compare-source', 'gen', 'GEN-004', 'Compare CPM dates with the dates in the source', 'Bandingkan tanggal CPM dengan tanggal di sumber', T('agent'), [L + 'genSource.js'], 'test:logic-gen'),
-  ex('generate-constraint-aware', 'gen', 'GEN-005', 'Constraint-aware builds', 'Pembuatan yang sadar kendala', T('agent'), [L + 'generate.js', 'src/analysis/logic/generate.js'], 'test:logic-gen'),
+  ex('generate-constraint-aware', 'gen', 'GEN-005', 'Constraint-aware builds', 'Pembuatan yang sadar kendala', T('agent'), [L + 'generate.js', 'src/analysis/logic/generate.ts'], 'test:logic-gen'),
   ex('generate-templates', 'gen', 'GEN-006', 'Fill a corporate template from project parameters', 'Isi templat korporat dari parameter proyek', T('agent'), [L + 'templateLib.js', V + 'TemplatePicker.jsx']),
   ex('generate-source-ref', 'gen', 'GEN-007', 'Generated activities carry a source reference', 'Aktivitas hasil buat membawa rujukan sumber', T('agent'), [L + 'genSource.js', A + 'sources.js']),
 
@@ -122,7 +122,7 @@ export const FEATURES = [
   ex('agent-modes', 'agent', 'AGT-003', 'Ask, Plan and Agent modes with tool tiers', 'Mode Tanya, Rencana dan Agen dengan tingkat alat', T('agent'), [A + 'tiers.js', A + 'autoApply.js'], 'test:agent-apply'),
   ex('number-links', 'agent', 'AGT-010', 'Every number links to the engine value', 'Setiap angka tertaut ke nilai mesin', T('agent'), [A + 'sources.js', A + 'analysisLive.js']),
   ex('crew-edits', 'agent', 'BLK-001', 'Crew edits from chat through the same Accept path', 'Ubah regu dari obrolan lewat jalur Terima yang sama', T('agent'), [A + 'agent.js', L + 'crews.js'], 'test:agent-crew'),
-  pa('routine-triggers', 'agent', 'ENG-004', 'Start a stage by button, chat or an event', 'Mulai tahap lewat tombol, obrolan atau peristiwa', W('F86'), [L + 'routines.js', 'src/analysis/progress/pulls.js'],
+  pa('routine-triggers', 'agent', 'ENG-004', 'Start a stage by button, chat or an event', 'Mulai tahap lewat tombol, obrolan atau peristiwa', W('F86'), [L + 'routines.js', 'src/analysis/progress/pulls.ts'],
     'Buttons and chat start every stage; no host fires email-in, schedule-update or cadence triggers.', 'Tombol dan obrolan memulai semua tahap; belum ada host yang memicu email masuk, pembaruan jadwal atau jadwal berkala.'),
   pa('reply-crosscheck', 'agent', 'G6.2', 'Cross-check numbers in a model reply against the engine', 'Periksa silang angka dalam jawaban model terhadap mesin', T('agent'), [A + 'checkReply.js', 'src/state/agentChatTurns.js', 'scripts/test-check-reply-ui.mjs'],
     'Standard Skedy prose checks explicit CPM finish, count and activity metrics. Free-form quantities and other model paths are not fully covered.', 'Skedy memeriksa tanggal selesai CPM, jumlah dan metrik aktivitas tertentu. Angka bebas dan jalur model lain belum sepenuhnya tercakup.'),
@@ -176,7 +176,7 @@ export const FEATURES = [
   ex('skill-share', 'skills', 'SKL-011', 'Skills shared across projects, versioned, runs logged', 'Skill dibagikan antarproyek, berversi, proses tercatat', W('F86'), [L + 'skills.js', L + 'routines.js']),
   ex('script-library', 'skills', 'ADM-011', 'Hosted re-runnable workflows with a re-run button', 'Alur kerja terhosting yang dapat diulang dengan tombol ulang', W('F71'), [L + 'scriptLib.js', L + 'hostedApi.js']),
   ex('research-loop', 'skills', 'AGT-020', 'Overnight research loop with an experiment ledger', 'Putaran riset semalam dengan buku percobaan', W('F86'), [L + 'researchLoop.js'], 'test:autoresearch'),
-  pa('scheduled-pulls', 'skills', 'ADM-001', 'Scheduled progress pulls from P6, OPC, SharePoint, CSV', 'Tarik progres terjadwal dari P6, OPC, SharePoint, CSV', W('F86'), ['src/analysis/progress/pulls.js'],
+  pa('scheduled-pulls', 'skills', 'ADM-001', 'Scheduled progress pulls from P6, OPC, SharePoint, CSV', 'Tarik progres terjadwal dari P6, OPC, SharePoint, CSV', W('F86'), ['src/analysis/progress/pulls.ts'],
     'Pull rules and a manual run exist; nothing fires them on a cadence.', 'Aturan tarik dan proses manual ada; belum ada yang menjalankannya secara berkala.'),
 
   // ---- alerts and recommendations

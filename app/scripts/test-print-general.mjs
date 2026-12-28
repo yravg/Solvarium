@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import { generalTemplates } from '../src/analysis/printLab/general.js';
+import { generalTemplates } from '../src/analysis/printLab/general.ts';
 import { buildEpciTiDemo } from '../src/data/demoEpciTi.js';
 import { solveCPM } from '../src/engine/engine.js';
 import { actStartDay, actFinishDay } from '../src/util/finishDay.js';

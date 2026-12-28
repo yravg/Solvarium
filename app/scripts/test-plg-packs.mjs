@@ -14,7 +14,7 @@ import { dryRun } from '../src/plugins/cmdRun.js';
 import { commandDescriptors, placedAt } from '../src/plugins/commands.js';
 import { activeScheme } from '../src/analysis/quality/schemeStore.ts';
 import { runHealth } from '../src/agent/dcma.js';
-import { listLayouts } from '../src/analysis/gantt/layouts.js';
+import { listLayouts } from '../src/analysis/gantt/layouts.ts';
 import { buildPacks, indexOf, OUT } from './build-extensions.mjs';
 
 let pass = 0, fail = 0;

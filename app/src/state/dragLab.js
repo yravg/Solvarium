@@ -1,5 +1,5 @@
 // Gantt/histogram geometry, the Drag Lab and the best-known plan cache. Mixed into App (T-08-01).
-import { LAZY } from '../analysis/gantt/rowWindow.js';
+import { LAZY } from '../analysis/gantt/rowWindow.ts';
 import { bestEffort } from '../util/safe.js';
 import { calcEngineOptions } from '../workspace/logic/calcEngine.js';
 
