@@ -10,7 +10,7 @@ import { KINDS, draft, blocks, toModel, draftIntent, fmtDate } from '../src/anal
 import { runUpdate } from '../src/agent/update/periodUpdate.js';
 import { tiaRun } from '../src/analysis/forensics/tia.js';
 import { build } from '../src/workspace/logic/reportFormats.js';
-import { toPptx } from '../src/io/pptxWrite.js';
+import { toPptx } from '../src/io/pptxWrite.ts';
 import { spiderToProject } from '../src/io/spider.js';
 import { xerToProject } from '../src/io/xer.js';
 import { draftReply, pickEvent, buildDraft } from '../src/agent/draftChat.js';

@@ -17,7 +17,7 @@ import { decodeXERBytes, xerToProject, projectToXER, parseXER } from '../src/io/
 import { P6_DIR } from './fixtures.mjs';
 import { writeXER } from '../src/io/xer.js';
 import { p6xmlToProject, p6xmlToTables } from '../src/io/p6xml.js';
-import { writeP6XML } from '../src/io/p6xmlWrite.js';
+import { writeP6XML } from '../src/io/p6xmlWrite.ts';
 import { mspxmlToProject, isMSPXML, writeMSPXML } from '../src/io/mspxml.js';
 import { readSchedule } from '../src/io/readSchedule.js';
 import { guardUpload } from '../src/io/uploadGuard.js';

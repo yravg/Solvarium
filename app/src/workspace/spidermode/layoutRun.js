@@ -2,7 +2,7 @@
 // refused for a viewer); a command that cannot run now says why in a toast, as Spider does (S5).
 import { tr } from '../../i18n/index.js';
 import { downloadFile } from '../../util/download.js';
-import { decodeScnf, readScnf, writeScnf, ganttOfSettings, MAX_BYTES } from '../../io/scnf.js';
+import { decodeScnf, readScnf, writeScnf, ganttOfSettings, MAX_BYTES } from '../../io/scnf.ts';
 import { spiderModesOf, copySpiderModes } from '../p6bp/openLayout.js';
 import { currentModeCode, unchanged, overwriteMode, addMode } from './layout.js';
 

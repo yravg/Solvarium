@@ -89,7 +89,7 @@ const commands = {
   async review(file) {
     needFile(file);
     const I = await mustPack();
-    const PC = (await load('src/agent/plannerChecks.js')) || unavailable('src/agent/plannerChecks.js');
+    const PC = (await load('src/agent/plannerChecks.ts')) || unavailable('src/agent/plannerChecks.ts');
     const E = await import(pathToFileURL(path.join(APP, 'src/engine/engine.js')).href);
     const D = await import(pathToFileURL(path.join(APP, 'src/agent/dcma.js')).href);
     const { res, rev } = await loadRevision(file);

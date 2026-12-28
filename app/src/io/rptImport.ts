@@ -1,4 +1,4 @@
-const FIELD_MAP = {
+const FIELD_MAP: Record<string, string> = {
   task_code: 'id',
   task_name: 'name',
   target_drtn_hr_cnt: 'dur',
@@ -20,12 +20,32 @@ const FIELD_MAP = {
   remain_qty: 'remainingUnits',
 };
 
-export function parseRptText(text, fallbackName = 'Imported Report') {
+export interface ParsedRptSuccess {
+  ok: true;
+  name: string;
+  area: string;
+  columns: string[];
+  groupBy: string;
+  sortBy: string;
+  filterSummary: string;
+  rawFields: string[];
+  warnings: string[];
+}
+
+export interface ParsedRptError {
+  ok: false;
+  error: string;
+  warnings: string[];
+}
+
+export type ParsedRptResult = ParsedRptSuccess | ParsedRptError;
+
+export function parseRptText(text: unknown, fallbackName = 'Imported Report'): ParsedRptResult {
   const raw = String(text || '').trim();
   if (!raw) return { ok: false, error: 'Empty report definition', warnings: [] };
   if (raw.startsWith('{')) {
     try {
-      const j = JSON.parse(raw);
+      const j = JSON.parse(raw) as Record<string, unknown>;
       return {
         ok: true,
         name: String(j.name || j.title || fallbackName),
@@ -38,12 +58,13 @@ export function parseRptText(text, fallbackName = 'Imported Report') {
         warnings: [],
       };
     } catch (e) {
-      return { ok: false, error: 'Invalid JSON report: ' + e.message, warnings: [] };
+      const msg = e instanceof Error ? e.message : String(e);
+      return { ok: false, error: 'Invalid JSON report: ' + msg, warnings: [] };
     }
   }
 
   let name = fallbackName, area = 'TASK', groupBy = 'wbs', sortBy = 'es';
-  const rawFields = [], filters = [], warnings = [];
+  const rawFields: string[] = [], filters: string[] = [], warnings: string[] = [];
   const lines = raw.split(/\r?\n|;\s*(?=(?:REPORT_NAME|TITLE|NAME|SUBJECT_AREA|AREA|TABLE|GROUP_BY|GROUP|SORT_BY|ORDER_BY|SORT|FILTER|WHERE|COLUMNS|FIELDS|FIELD|COLUMN)\b)/i);
 
   for (const line of lines) {
@@ -68,7 +89,7 @@ export function parseRptText(text, fallbackName = 'Imported Report') {
     if (mField) { rawFields.push(mField[1].trim()); continue; }
   }
 
-  const mapped = [];
+  const mapped: string[] = [];
   for (const f of rawFields) {
     const k = FIELD_MAP[f.toLowerCase()] || f;
     if (!mapped.includes(k)) mapped.push(k);

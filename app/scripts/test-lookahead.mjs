@@ -6,7 +6,7 @@ import { unzipSync, strFromU8 } from 'fflate';
 import * as L from '../src/analysis/lookahead/lookahead.js';
 import { evalFilter, describe } from '../src/workspace/logic/filterBuilder.js';
 import { writeXlsx } from '../src/analysis/quality/xlsx.js';
-import { lookaheadReply } from '../src/agent/lookaheadChat.js';
+import { lookaheadReply } from '../src/agent/lookaheadChat.ts';
 
 let n = 0; const ok = (c, m) => { assert.ok(c, m); n++; }; const eq = (a, b, m) => { assert.deepEqual(a, b, m); n++; };
 const src = (p) => readFileSync(new URL('../src/' + p, import.meta.url), 'utf8');

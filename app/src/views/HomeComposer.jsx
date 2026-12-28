@@ -181,7 +181,7 @@ export default function HomeComposer({ app, v, top, onSent, onOpenCli, askRef, o
     if (busy || !cmp || cmp.phase === 'working') return;
     if (typed) { setText(''); last.current = typed; }
     if (onSent) onSent();
-    import('../agent/compareDrop.js').then(m => m.compareDropped(app, cmp, typed, refs)).catch(bestEffort('Home compare: the chip shows why it failed'));
+    import('../agent/compareDrop.ts').then(m => m.compareDropped(app, cmp, typed, refs)).catch(bestEffort('Home compare: the chip shows why it failed'));
   };
   // WF-T09: "build a schedule from this" over a waiting activity list: the preview goes in the chat (a start date in the words re-reads the
   // list from that day) and the import check's Import stays the Accept; nothing is created by Send

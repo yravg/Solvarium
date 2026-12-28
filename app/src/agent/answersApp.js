@@ -110,7 +110,7 @@ const HANDLERS = {
     return reply(varianceText(v, `${b.rev.label} (${b.why})`, f), { matches: group('Slipped', v.slipped.slice(0, 10).map(x => x.id)), opens: [{ feature: 'F112' }], refs: srcRefs('As-planned vs as-built', f) });
   },
   async lookahead(app, msg, f) {
-    const { lookaheadReply } = await import('./lookaheadChat.js');
+    const { lookaheadReply } = await import('./lookaheadChat.ts');
     const r = lookaheadReply(app, msg);
     return r ? { ...r, matches: group('In the window', r.matches || []), refs: srcRefs('Look-ahead from the data date', f) } : null;
   },

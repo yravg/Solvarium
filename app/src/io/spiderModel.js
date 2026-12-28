@@ -6,7 +6,7 @@ import { emptyMaterials } from '../workspace/logic/materials.js';
 import { spiderOrg, spiderProgramme } from './spiderOrg.js';
 import { emptyFunding } from '../workspace/logic/finance.js';
 import { mainWbsCode } from '../workspace/logic/wbsCodes.js';
-import { importModes } from './spiderModes.js';
+import { importModes } from './spiderModes.ts';
 
 export const MODEL_EXT_MAX_CHARS = 400000;
 

@@ -8,7 +8,7 @@
 //   addMode(project, name, settings)      -> { value, prev, copied }    a new Mode from the Gantt settings now (copySpiderModes: a clashing code gets -2)
 import { copySpiderModes } from '../p6bp/openLayout.js';
 import { modeSettings } from '../../dashboard/panes.js';
-import { ganttOfSettings } from '../../io/scnf.js';
+import { ganttOfSettings } from '../../io/scnf.ts';
 
 export const LAYOUT = [['load', 'Load from file...'], ['save-file', 'Save to file...'], ['save-current', 'Save to project as current'], ['save-new', 'Save to project as new...'], ['save-existing', 'Save to project as existing...']];
 

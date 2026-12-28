@@ -169,7 +169,7 @@ export async function readContextFile(bytes, name = '', opts = {}) {
   const role = fileRole(name, { bytes: u8 });
   if (role === 'photo') { // WF-T13 (UPDATE-18): the date taken (EXIF), else the file's own date; the picture itself is not read
     if (size > MAX_UPLOAD_BYTES) return { ok: false, role, reason: `${name} is larger than ${Math.round(MAX_UPLOAD_BYTES / 1048576)} MB.` };
-    const { exifDate } = await import('../io/exifDate.js'), ex = exifDate(u8), fd = Number.isFinite(lastModified) && lastModified > 0 ? new Date(lastModified).toISOString().slice(0, 10) : null;
+    const { exifDate } = await import('../io/exifDate.ts'), ex = exifDate(u8), fd = Number.isFinite(lastModified) && lastModified > 0 ? new Date(lastModified).toISOString().slice(0, 10) : null;
     return { ok: true, role, ref: { name, size, kind: 'photo', sheets: [], date: ex || fd, dateFrom: ex ? 'exif' : fd ? 'file' : null } };
   }
   if (role === 'document') {

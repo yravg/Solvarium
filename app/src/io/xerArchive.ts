@@ -1,9 +1,15 @@
 import { safeUnzip, zipNames } from './safeZip.js';
 import { MAX_UPLOAD_MB, sizeProblem } from './uploadGuard.js';
 
+export interface XerArchiveEntry {
+  name: string;
+  bytes: Uint8Array;
+}
+
 const limit = 20;
-export function readXerArchive(bytes) {
-  const names = new Set();
+
+export function readXerArchive(bytes: Uint8Array): XerArchiveEntry[] | null {
+  const names = new Set<string>();
   let pack = false, manifest = false, report = false, register = false, pathError = false, duplicate = false;
   try {
     for (const name of zipNames(bytes)) {
@@ -12,7 +18,8 @@ export function readXerArchive(bytes) {
       report ||= name === 'review.html';
       register ||= name === 'dates.xlsx';
       const parts = name.split(/[\\/]/);
-      if (!/\.xer$/i.test(name) || parts.includes('__MACOSX') || parts.at(-1).startsWith('._')) continue;
+      const leaf = parts.at(-1) || '';
+      if (!/\.xer$/i.test(name) || parts.includes('__MACOSX') || leaf.startsWith('._')) continue;
       pathError ||= /^[\\/]|^[a-z]:|[\x00-\x1f\x7f]/i.test(name) || parts.includes('..');
       duplicate ||= names.has(name);
       if (names.size <= limit) names.add(name);
@@ -27,6 +34,6 @@ export function readXerArchive(bytes) {
   if (duplicate) throw new Error('The ZIP contains duplicate XER paths. Give each schedule a unique path.');
   if (!names.size) throw new Error('No XER schedules found in this ZIP. Add .xer files or choose a complete Solvarium scenario pack.');
   if (names.size > limit) throw new Error(`Import up to ${limit} XER schedules per ZIP. Split this ZIP into smaller groups.`);
-  const files = safeUnzip(bytes, { filter: f => names.has(f.name), maxEntryMB:MAX_UPLOAD_MB, maxMB:MAX_UPLOAD_MB });
-  return [...names].map(name=>({name,bytes:files[name]}));
+  const files = safeUnzip(bytes, { filter: (f: { name: string }) => names.has(f.name), maxEntryMB: MAX_UPLOAD_MB, maxMB: MAX_UPLOAD_MB }) as Record<string, Uint8Array>;
+  return [...names].map(name => ({ name, bytes: files[name] }));
 }

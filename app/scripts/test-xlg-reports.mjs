@@ -86,7 +86,7 @@ ok(xmlError('<a:b xmlns:a="u"><a:c x="1"/>t &amp; u</a:b>') === null && xmlError
 
 const { unzipSync, strFromU8 } = await import('fflate');
 const RF = await import('../src/workspace/logic/reportFormats.js');
-const { toPptx } = await import('../src/io/pptxWrite.js');
+const { toPptx } = await import('../src/io/pptxWrite.ts');
 const models = [M.healthModel({ project: p, cpm }), M.dcma14Model({ project: p, cpm }), M.vesselModel({ project: vx.project, cpm: E.solveCPM(vx.project), meta: vx.meta })];
 const listed = (ct, path) => path.endsWith('.rels') || path.endsWith('.xml') && (ct.includes('PartName="/' + path + '"') || ct.includes('Extension="xml"'));
 

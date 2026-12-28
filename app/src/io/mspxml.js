@@ -9,7 +9,7 @@
 // WBS nodes; everything else is a task-dependent activity.
 import { xerToProject } from './xer.js';
 import { parseXML, kid, kidsOf, txt, findAll, xerDate, clndrData, tables, hoursOfWeek } from './p6xml.js';
-import { calendarParts } from './p6xmlWrite.js';
+import { calendarParts } from './p6xmlWrite.ts';
 import { projectSelection } from './schedOptions.js';
 import { STANDARD } from '../workspace/logic/userFields.js';
 

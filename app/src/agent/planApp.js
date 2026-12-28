@@ -233,7 +233,7 @@ export async function planDocTurn(app, msg, refs) {
   }
   const pdfs = docs.filter(r => /\.pdf$/i.test(r.name));
   if (pdfs.length && (PDF_SCHED.test(msg) || ITB.test(msg))) {
-    const G = await import('../io/pdfGantt.js'), withRows = pdfs.map(r => ({ r, g: G.ganttRows(r.text) })), gantt = withRows.find(x => x.g.rows.length >= 3);
+    const G = await import('../io/pdfGantt.ts'), withRows = pdfs.map(r => ({ r, g: G.ganttRows(r.text) })), gantt = withRows.find(x => x.g.rows.length >= 3);
     if (gantt && !/\btender|itb|invitation|scope\b/i.test(msg)) return { tool: 'read', reply: await pdfGanttReply(app, gantt.r, gantt.g, G) }; // PLAN-05
     if (ITB.test(msg)) return { tool: 'read', reply: await itbReply(app, pdfs[0]) }; // PLAN-09
     if (/\bgantt|print/i.test(msg)) return { tool: 'read', reply: reply(`I found no activity rows in the text of **${pdfs[0].name}** (a row reads "ID  Name  Duration  Start  Finish"). Only the PDF text layer is read: a scanned or image-only print has no text and needs OCR, which Solvarium does not have. Export the layout from P6 as .xer or Excel instead, or paste the rows into the chat.`, { warn: true }) };

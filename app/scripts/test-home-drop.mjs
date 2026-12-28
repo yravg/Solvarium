@@ -142,7 +142,7 @@ ok(/if \(this\.state\.projUi\.parentFor\) this\._afterParent = fn; else fn\(\);/
 
 // ---- WF-T01: a second schedule in the drop is compared (agent/compareDrop.js): a later update of the open project becomes Update N, else apart
 {
-  const C = await import('../src/agent/compareDrop.js');
+  const C = await import('../src/agent/compareDrop.ts');
   eq(D.compareEntry({ name: 'b.xer', size: 9 }), { file: { name: 'b.xer', size: 9 }, name: 'b.xer', size: 9, phase: 'waiting', message: '' }, 'compareEntry: the chip state of a file');
   const act = { project: { id: 7, code: 'DEP' }, cutoff: { id: 'c1' } };
   eq(C.compareRoute({ active: act, match: { projectId: 7 } }), 'update', 'route: the match is the open project -> Update N');
