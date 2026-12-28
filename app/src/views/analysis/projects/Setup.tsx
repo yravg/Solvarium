@@ -1,5 +1,5 @@
 import type { ReactElement } from 'react';
-import SetupUnits from '../parity/SetupUnits.jsx';
+import SetupUnits from '../parity/SetupUnits.tsx';
 import SetupMoney from '../timecost/SetupMoney.tsx';
 
 // Projects · Setup (Setup.dc.html). Two sections owned by two builders:

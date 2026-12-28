@@ -3,7 +3,7 @@ import React, { useState } from 'react';
 import { tr, addStrings } from '../i18n/index.js';
 import hub from '../i18n/ws/hub.json' with { type: 'json' };
 import { keyOutputs } from '../agent/keyOutputs.js';
-import OverlayBars from './analysis/forensics/OverlayBars.jsx';
+import OverlayBars from './analysis/forensics/OverlayBars.tsx';
 import { dm } from '../analysis/forensics/rev.js';
 
 // Radio options with the recommended one preselected; Send answers once and locks the card.

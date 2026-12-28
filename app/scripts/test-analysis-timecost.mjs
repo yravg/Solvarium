@@ -545,7 +545,7 @@ console.log('WP6 acceleration Write defaults to the stored original XER (US-CX01
   const a = html(M.TC.candidates, withSrc).replace(/<!-- -->/g, ''), b = html(M.TC.candidates, noSrc).replace(/<!-- -->/g, '');
   ok(!a.startsWith('THROW') && a.includes('Writes a copy of the original XER stored with this version') && a.includes('client-sched_ACC01.xer') && !a.includes('No XER is stored'), 'with a stored XER the Export button writes it (title says so) and the file is named after the source: client-sched_ACC01.xer' + (a.startsWith('THROW') ? ' · ' + a.slice(0, 200) : ''));
   ok(!b.startsWith('THROW') && b.includes('Acc-1-U1_ACC01.xer') && !b.includes('Writes a copy of the original XER'), 'without one the behaviour is as before: the file is named after the project, Export writes the schedule on screen');
-  const srcT = (await import('fs')).readFileSync(new URL('../src/views/analysis/timecost/Acceleration.jsx', import.meta.url), 'utf8');
+  const srcT = (await import('fs')).readFileSync(new URL('../src/views/analysis/timecost/Acceleration.tsx', import.meta.url), 'utf8');
   ok(/const storedXer = ctx\.source && ctx\.source\.xer/.test(srcT) && /storedXer \? fromStored\(\) : file\.current/.test(srcT) && /storedXer \? fromStored\(\) : fromSchedule\(\)/.test(srcT), 'Write: stored XER first, then the picked file; Export: stored XER first, then the schedule on screen');
 }
 

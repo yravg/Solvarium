@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { riskState, saveInputs } from './analysis/risk/common.jsx';
+import { riskState, saveInputs } from './analysis/risk/common.tsx';
 import { checkRange, coverage, withFallback } from '../analysis/risk/uncertainty.js';
 import { tr } from '../i18n/index.js';
 import { StatusPill, Th } from '../design/ui';

@@ -467,8 +467,8 @@ console.log('screens');
   const here = dirname(fileURLToPath(import.meta.url));
   const tmp = mkdtempSync(join(here, '../node_modules/.an-parity-'));
   const fwd = (f) => JSON.stringify(join(here, f).split(String.fromCharCode(92)).join('/'));
-  writeFileSync(join(tmp, 'entry.jsx'), `export { default as Parity } from ${fwd('../src/views/analysis/parity/Parity.jsx')};
-export { default as SetupUnits } from ${fwd('../src/views/analysis/parity/SetupUnits.jsx')};
+  writeFileSync(join(tmp, 'entry.jsx'), `export { default as Parity } from ${fwd('../src/views/analysis/parity/Parity.tsx')};
+export { default as SetupUnits } from ${fwd('../src/views/analysis/parity/SetupUnits.tsx')};
 export { renderToString } from 'react-dom/server';
 export { createElement } from 'react';`);
   const out = join(tmp, 'bundle.mjs');
@@ -519,7 +519,7 @@ console.log('parity stamp on exports (F01/F02)');
   setExportStamp(meta, { state: 'rejected' });
   ok(/parity not checked$/.test(stampLine()), 'a rejected file reads as not checked');
   const src = (f) => readFileSync(new URL(f, import.meta.url), 'utf8');
-  ok(['../src/analysis/forensics/xlsx.js', '../src/analysis/quality/xlsx.js', '../src/views/analysis/risk/common.jsx'].every(f => /downloadFile\(name, \w+, \w+\)/.test(src(f))) && /stamp \? stamped\(name, data\)/.test(src('../src/util/download.js')), 'every analysis download helper stamps its text (through util/download.js)');
+  ok(['../src/analysis/forensics/xlsx.js', '../src/analysis/quality/xlsx.js', '../src/views/analysis/risk/common.tsx'].every(f => /downloadFile\(name, \w+, \w+\)/.test(src(f))) && /stamp \? stamped\(name, data\)/.test(src('../src/util/download.js')), 'every analysis download helper stamps its text (through util/download.js)');
   ok(/setExportStamp\(ctx\.meta, ctx\.parity\)/.test(src('../src/views/analysis/Shell.tsx')), 'the analysis shell publishes the open revision to the stamp');
 }
 
