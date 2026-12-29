@@ -144,7 +144,7 @@ console.log('UI-004 / WS-002 tenant set and workspace home');
   ok(T.homeSections({ ...c0, sections: ['projects'] }).find(s => s.id === 'projects').hidden === false, 'Projects can never be hidden');
   const reg = [...src('workspace/logic/tenantConfig.ts').matchAll(/feature: '(F\d+)'/g)].map(m => m[1]);
   ok(reg.every(f => existsSync(new URL('../src/workspace/features/' + f + '.js', import.meta.url)) || existsSync(new URL('../src/workspace/features/' + f + '.ts', import.meta.url))), 'every section feature is registered: ' + reg.join(' '));
-  ok(existsSync(new URL('../src/workspace/features/F89.js', import.meta.url)) && src('workspace/features/F89.js').includes("'WS-002'"), 'F89 Workspace home exists and names WS-002');
+  ok(existsSync(new URL('../src/workspace/features/F89.ts', import.meta.url)) && src('workspace/features/F89.ts').includes("'WS-002'"), 'F89 Workspace home exists and names WS-002');
   const app = src('App.jsx');
   ok(app.includes('visibleTab'), 'App filters the header tabs by the tenant set');
 }

@@ -36,7 +36,7 @@ export interface FeatureDescriptorInput {
   readonly size?: FeatureSize;
   readonly dock?: string | null;
   readonly icon?: string | null;
-  readonly needs?: readonly string[];
+  readonly needs?: readonly string[] | boolean;
   readonly load?: () => Promise<unknown>;
   readonly open?: (...args: unknown[]) => unknown;
   readonly [key: string]: unknown;
