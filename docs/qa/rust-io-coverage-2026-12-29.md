@@ -1,20 +1,39 @@
 # Rust IO Coverage Audit & Parity Matrix (2026-12-29)
 
-**Branches:** `yravg/parity-rust-io-complete` (Wave 1, PR #253) + `yravg/parity-rust-io-wave2` (Wave 2, Parity Swarm #37)  
-**Scope:** Complete read-only audit of all 101 files (97 code files + 4 docs, 1,347,526 bytes) in `app/src/io/`, porting 10 self-contained pure-IO modules in Wave 1 (+55,709 B) and 14 additional pure-IO modules in Wave 2 (+198,790 B) across `solvarium-core`, `solvarium-io`, `solvarium-xer`, and `solvarium-sprj`, locking canonical behavior in `golden_io_lock.rs` (`17/17` suites), and verifying 100% cross-language parity via `app/scripts/test-parity-rust-io-complete.mjs` (`37/37` checks).
+**Branches:** `yravg/parity-rust-io-complete` (Wave 1, PR #253) + `yravg/parity-rust-io-wave2` (Wave 2, PR #257) + `yravg/parity-rust-io-wave3` (Wave 3, Parity Swarm #40)  
+**Scope:** Complete read-only audit of all 101 files (97 code files + 4 docs, 1,347,526 bytes) in `app/src/io/`, porting 10 self-contained pure-IO modules in Wave 1 (+55,709 B), 14 pure-IO modules in Wave 2 (+198,790 B), and 14 additional pure-IO modules in Wave 3 (+239,338 B) across `solvarium-core`, `solvarium-io`, `solvarium-xer`, and `solvarium-sprj`, locking canonical behavior in `golden_io_lock.rs` (`24/24` suites), and verifying 100% cross-language parity via `app/scripts/test-parity-rust-io-complete.mjs` (`51/51` checks).
 
 ## 1. Summary by Category
 
 | Category | Files | % of Code Files | Bytes | % of Code Bytes | Notes |
 | --- | ---: | ---: | ---: | ---: | --- |
-| `PORTED_RUST` | 44 | 45.4% | 718,957 | 54.6% | Includes 10 Wave 1 (+55,709 B) + 14 Wave 2 (+198,790 B) modules |
-| `JS_ONLY_COMPUTE_IO` | 24 | 24.7% | 517,095 | 39.3% | Wave 3 Rust porting backlog (heavy XLSX Gantt/Patch/NTP, Spider extended, P6 plan/export, scenario delivery) |
+| `PORTED_RUST` | 58 | 59.8% | 958,295 | 72.7% | Includes Wave 1 (+55,709 B), Wave 2 (+198,790 B), and Wave 3 (+239,338 B); **85.3% (58/68)** of all pure-IO compute files |
+| `JS_ONLY_COMPUTE_IO` | 10 | 10.3% | 277,757 | 21.1% | Final Wave 4 Rust porting backlog (`xlsxGantt.js`, `spider.js`, `parityInterchangeAudit.ts`, `importTemplates.ts`, `xerExport.ts`, `scenarioDelivery/*`) |
 | `UI_BROWSER_ADAPTER` | 13 | 13.4% | 66,094 | 5.0% | Stays in TS UI (DOM, fetch, OAuth, localStorage, PDF.js, SVG/HTML) |
 | `THIN_BRIDGE` | 16 | 16.5% | 15,156 | 1.2% | 13 ESM `.js` shims + 3 thin worker/dispatch facades |
 | `DOCS` | 4 | — | 30,224 | — | Markdown reference docs in `app/src/io/` |
-| **Total (`app/src/io/`)** | **101** | **100.0%** (97 code) | **1,347,526** | **100.0%** (1,317,302 B code) | Zero files deleted in Wave 1/2 (read-only JS references) |
+| **Total (`app/src/io/`)** | **101** | **100.0%** (97 code) | **1,347,526** | **100.0%** (1,317,302 B code) | Zero files deleted in Waves 1–3 (read-only JS references) |
 
 ## 2. Newly Ported Pure-IO Modules
+
+### Wave 3 (Parity Swarm #40 — 14 Modules, 239,338 B, zero `Cargo.lock` changes)
+
+| JS/TS Source | Bytes | Rust Crate & Module | Public Symbols |
+| --- | ---: | --- | --- |
+| `app/src/io/xlsxPatch.ts` | 34,822 | `solvarium-io::xlsx_patch` | `serial_of`, `patch_xlsx`, `book_to_xlsx`, `log_rows_op` |
+| `app/src/io/spiderModel.ts` | 30,220 | `solvarium-sprj::spider_model` | `MODEL_EXT_MAX_CHARS`, `spider_import_map`, `extra_keys`, `spider_model_ext` |
+| `app/src/io/xlsxNtp.ts` | 27,740 | `solvarium-io::xlsx_ntp` | `eval_ntp`, `trace_ntp`, `ntp_dependents`, `ntp_sheet_cells`, `shift_ntp_formula`, `write_cached_values` |
+| `app/src/io/xerPlan.ts` | 25,963 | `solvarium-xer::xer_plan` | `short_name`, `p6_stamp`, `parse_p6_ms`, `day_plan`, `apply_plan`, `plan_diffs` |
+| `app/src/io/fieldPdf.ts` | 21,608 | `solvarium-io::field_pdf` | `BLANK_INK`, `SIG_INK`, `OCR_LOW`, `probe_layer`, `read_signatures`, `anchor_map`, `cross_check`, `grade`, `ocr_plan`, `ink_of`, `rect_of`, `despeckle` |
+| `app/src/io/spiderEdit.ts` | 17,504 | `solvarium-sprj::spider_edit` | `EDIT_KINDS_COVERED`, `EDIT_KINDS_UNCOVERED`, `format_spider_dir_date`, `sync_spider_source_with_base` |
+| `app/src/io/whatIfTemplate.ts` | 15,289 | `solvarium-io::what_if_template` | `rewrite_whatif_template` |
+| `app/src/io/fieldXlsx.ts` | 14,029 | `solvarium-io::field_xlsx` | `ROSTER_COLS`, `is_personal_sheet`, `open_workbook`, `read_pob_sheets`, `write_roster_xlsx`, `profile_for`, `map_template`, `running_totals`, `norm_units` |
+| `app/src/io/xlsxDsvBook.ts` | 11,302 | `solvarium-io::xlsx_dsv_book` | `shift_formula`, `read_dsv_book` |
+| `app/src/io/xlsxCdBook.ts` | 9,765 | `solvarium-io::xlsx_cd_book` | `default_cd_catalogue`, `read_cd_book` |
+| `app/src/io/fieldDocx.ts` | 9,620 | `solvarium-io::field_docx` | `STANDARD_ITEM_NAMES`, `is_identity_header`, `parse_clock`, `parse_text_date_field`, `read_docx`, `mom_from_docx`, `diff_items` |
+| `app/src/io/acumenImport.ts` | 9,082 | `solvarium-io::acumen_import` | `ACUMEN_MAX_BYTES`, `quantile`, `import_acumen` (+ `solvarium-core::safe_zip::{gunzip_limited, sha256_bytes}`) |
+| `app/src/io/scurveXlsx.ts` | 7,512 | `solvarium-io::scurve_xlsx` | `build_scurve_series`, `export_scurve_xlsx`, `export_earned_hours_xlsx` |
+| `app/src/io/spiderOrg.ts` | 4,882 | `solvarium-sprj::spider_org` | `spider_org`, `spider_programme` |
 
 ### Wave 2 (Parity Swarm #37 — 14 Modules, 198,790 B, zero `Cargo.lock` changes)
 
@@ -55,20 +74,19 @@
 
 ## 3. Verification & Parity Results
 
-- **Golden Lock Suite (`engine-rs/crates/solvarium-io/tests/golden_io_lock.rs`):** `17/17` PASS covering all Wave 1 formats/modules plus Wave 2 (`safe_zip`, `xer_archive`, `plf_layout`, `afw`, `import_summary`, `pptx_write`, `progress_sheet_xlsx`, `xlsx_templates`, `acumen_risk`, `sprj_knowledge`, `spider_carry`, `xer_udf`, `p6_memo`, `p6_alias`) and malformed-input zero-panic sweeps across all 24 ported modules.
-- **Cross-Language Parity (`node app/scripts/test-parity-rust-io-complete.mjs`):** `37/37` exact structural & byte matches against read-only JS/TS references (JS ref: `19.38 ms`; Rust `io_parity_cli` warm batch including process spawn + JSON IPC: `10.18 ms`, **1.90x faster**).
+- **Golden Lock Suite (`engine-rs/crates/solvarium-io/tests/golden_io_lock.rs`):** `24/24` PASS covering all Wave 1, Wave 2, and Wave 3 formats/modules (`acumen_import`, `field_docx`, `field_pdf`, `field_xlsx`, `scurve_xlsx`, `xlsx_ntp`, `xlsx_cd_book`, `xlsx_dsv_book`, `xlsx_patch`, `what_if_template`, `spider_org`, `spider_model`, `spider_edit`, `xer_plan`) plus malformed-input zero-panic sweeps across all 38 ported modules.
+- **Cross-Language Parity (`node app/scripts/test-parity-rust-io-complete.mjs`):** `51/51` exact structural & byte matches against read-only JS/TS references (JS ref: `22.36 ms`; Rust `io_parity_cli` warm batch including process spawn + JSON IPC: `5.88 ms`, **3.80x faster**).
 - **Clippy & Workspace Tests:** Verified via `cargo test --release` and `cargo clippy --release --all-targets -- -D warnings`.
 
-## 4. Remaining `JS_ONLY_COMPUTE_IO` Backlog (Wave 3 Roadmap)
+## 4. Remaining `JS_ONLY_COMPUTE_IO` Backlog (Final Wave 4 Roadmap)
 
-These **24 files (517,095 bytes)** remain in JS/TS for Wave 3:
+Only **10 files (277,757 bytes)** remain in JS/TS for the final 100% pure-IO completion wave:
 
-1. **Heavy OOXML / Excel / Field Workbook Engines (9 files, 232,126 B):** `xlsxGantt.js` (82,024 B), `xlsxPatch.ts` (34,822 B), `importTemplates.ts` (28,095 B), `xlsxNtp.ts` (27,740 B), `whatIfTemplate.ts` (15,289 B), `fieldXlsx.ts` (14,029 B), `xlsxDsvBook.ts` (11,302 B), `xlsxCdBook.ts` (9,765 B), `fieldDocx.ts` (9,620 B), `scurveXlsx.ts` (7,512 B).
-2. **Spider JSON Extended Models (4 files, 120,410 B):** `spider.js` (67,804 B), `spiderModel.ts` (30,220 B), `spiderEdit.ts` (17,504 B), `spiderOrg.ts` (4,882 B).
-3. **P6 Plan & Export Orchestrators (2 files, 41,569 B):** `xerPlan.ts` (25,963 B), `xerExport.ts` (15,606 B).
-4. **Acumen Unified Importer (1 file, 9,082 B):** `acumenImport.ts` (9,082 B).
-5. **Diagnostics, Field PDF & Scenario Delivery (7 files, 105,836 B):** `parityInterchangeAudit.ts` (28,408 B), `fieldPdf.ts` (21,608 B), `scenarioDelivery/{cost,model,pack,pages,risk}.ts` (55,820 B).
-6. **WASM Wiring & JS Retirement (Wave 4):** Expose all 24 Wave 1 + Wave 2 Rust modules through `solvarium-wasm` and `engineApi.js`, then retire duplicate JS/TS implementations after `golden_io_lock` + UI E2E gates pass.
+1. **Daily-Grid Excel Gantt & Templates (2 files, 110,119 B):** `xlsxGantt.js` (82,024 B), `importTemplates.ts` (28,095 B).
+2. **Spider JSON Core Parser/Converter (1 file, 67,804 B):** `spider.js` (67,804 B).
+3. **Interchange Audit & XER Export Orchestrator (2 files, 44,014 B):** `parityInterchangeAudit.ts` (28,408 B), `xerExport.ts` (15,606 B).
+4. **Scenario Delivery Pack & Page Builders (5 files, 55,820 B):** `scenarioDelivery/{cost,model,pack,pages,risk}.ts` (55,820 B).
+5. **WASM Wiring & JS Retirement (Post-Wave 4):** Expose all Wave 1–4 Rust modules through `solvarium-wasm` and `engineApi.js`, then retire duplicate JS/TS implementations after `golden_io_lock` + UI E2E gates pass.
 
 ## 5. Complete Per-File Audit Matrix (101 Files)
 
@@ -81,7 +99,7 @@ These **24 files (517,095 bytes)** remain in JS/TS for Wave 3:
 | `app/src/io/activityList.ts` | 18,945 | `PORTED_RUST` | `solvarium_io::tabular::{map_list_header, read_activity_list, read_csv_activity_list}` |
 | `app/src/io/acumenClient.js` | 129 | `THIN_BRIDGE` | ESM .js re-export shim for `acumenClient.ts` |
 | `app/src/io/acumenClient.ts` | 785 | `THIN_BRIDGE` | WebWorker launcher for `acumenWorker.ts` (`openAcumen`) |
-| `app/src/io/acumenImport.ts` | 9,082 | `JS_ONLY_COMPUTE_IO` | `quantile`, `projectImport`, `importAcumen` |
+| `app/src/io/acumenImport.ts` | 9,082 | `PORTED_RUST` | `solvarium_io::acumen_import::{quantile, import_acumen}` *(ported in Swarm #40)* |
 | `app/src/io/acumenMetricsXml.ts` | 9,307 | `PORTED_RUST` | `solvarium_io::acumen_metrics::read_metric_xml` *(ported in Swarm #35)* |
 | `app/src/io/acumenRisk.js` | 127 | `THIN_BRIDGE` | ESM .js re-export shim for `acumenRisk.ts` |
 | `app/src/io/acumenRisk.ts` | 15,400 | `PORTED_RUST` | `solvarium_io::acumen_risk::{shape_of, parse_uncertainty_template, parse_event_template, default_thresholds, score_color, impact_range, prob_range, risk_score, dur_text, sniff_acumen}` *(ported in Swarm #37)* |
@@ -89,10 +107,10 @@ These **24 files (517,095 bytes)** remain in JS/TS for Wave 3:
 | `app/src/io/afw.ts` | 28,876 | `PORTED_RUST` | `solvarium_io::afw::{afw_op, read_afw_metrics, read_risk_outputs}` *(ported in Swarm #37)* |
 | `app/src/io/assignments.ts` | 1,494 | `PORTED_RUST` | `solvarium_xer::p6_task_fields::derive_demand` *(ported in Swarm #35)* |
 | `app/src/io/exifDate.ts` | 2,888 | `PORTED_RUST` | `solvarium_io::exif::exif_date` *(ported in Swarm #35)* |
-| `app/src/io/fieldDocx.ts` | 9,620 | `JS_ONLY_COMPUTE_IO` | `readDocx`, `STANDARD_ITEMS`, `momFromDocx`, `diffItems` |
-| `app/src/io/fieldPdf.ts` | 21,608 | `JS_ONLY_COMPUTE_IO` | `probeLayer`, `readSignatures`, `readPdf`, `anchorMap`, `crossCheck`, `grade`, `BLANK_INK`, `ocrPlan` |
+| `app/src/io/fieldDocx.ts` | 9,620 | `PORTED_RUST` | `solvarium_io::field_docx::{read_docx, STANDARD_ITEM_NAMES, mom_from_docx, diff_items}` *(ported in Swarm #40)* |
+| `app/src/io/fieldPdf.ts` | 21,608 | `PORTED_RUST` | `solvarium_io::field_pdf::{probe_layer, read_signatures, anchor_map, cross_check, grade, ocr_plan, ink_of, rect_of, despeckle}` *(ported in Swarm #40)* |
 | `app/src/io/fieldXlsx.js` | 126 | `THIN_BRIDGE` | ESM .js re-export shim for `fieldXlsx.ts` |
-| `app/src/io/fieldXlsx.ts` | 14,029 | `JS_ONLY_COMPUTE_IO` | `PERSONAL_SHEET`, `openWorkbook`, `value`, `text`, `formula`, `ref`, `readPobSheets`, `ROSTER_COLS` |
+| `app/src/io/fieldXlsx.ts` | 14,029 | `PORTED_RUST` | `solvarium_io::field_xlsx::{open_workbook, read_pob_sheets, write_roster_xlsx, profile_for, map_template, running_totals, norm_units}` *(ported in Swarm #40)* |
 | `app/src/io/google/drive.js` | 122 | `THIN_BRIDGE` | ESM .js re-export shim for `google/drive.ts` |
 | `app/src/io/google/drive.ts` | 8,016 | `UI_BROWSER_ADAPTER` | Browser Google Drive/Sheets OAuth, Picker & fetch adapter |
 | `app/src/io/ifc43Adapter.ts` | 20,194 | `PORTED_RUST` | `solvarium_io::ifc43::{parse_ifc43_schedule, write_ifc43_schedule}` |
@@ -135,7 +153,7 @@ These **24 files (517,095 bytes)** remain in JS/TS for Wave 3:
 | `app/src/io/schedOptions.ts` | 7,349 | `PORTED_RUST` | `solvarium_xer::sched_options::{project_selection, pick_project, read_sched_options, xer_version_info}` *(ported in Swarm #35)* |
 | `app/src/io/scnf.ts` | 6,317 | `PORTED_RUST` | `solvarium_io::scnf::{decode_scnf, read_scnf, write_scnf}` *(ported in Swarm #35)* |
 | `app/src/io/scurveXlsx.js` | 127 | `THIN_BRIDGE` | ESM .js re-export shim for `scurveXlsx.ts` |
-| `app/src/io/scurveXlsx.ts` | 7,512 | `JS_ONLY_COMPUTE_IO` | `buildSCurveSeries`, `exportSCurveXlsx`, `exportEarnedHoursXlsx` |
+| `app/src/io/scurveXlsx.ts` | 7,512 | `PORTED_RUST` | `solvarium_io::scurve_xlsx::{build_scurve_series, export_scurve_xlsx, export_earned_hours_xlsx}` *(ported in Swarm #40)* |
 | `app/src/io/shippedTemplates.ts` | 354 | `UI_BROWSER_ADAPTER` | Vite build-time glob registry for bundled import templates |
 | `app/src/io/slvConflictPolicy.ts` | 11,202 | `PORTED_RUST` | `solvarium_xer::merge_policy::{preview_import_merge, apply_import_merge}` |
 | `app/src/io/slvDictionaries.ts` | 17,745 | `PORTED_RUST` | `solvarium_core::shared_dicts::SharedDictionaries` |
@@ -145,10 +163,10 @@ These **24 files (517,095 bytes)** remain in JS/TS for Wave 3:
 | `app/src/io/slvUndoImport.ts` | 2,538 | `UI_BROWSER_ADAPTER` | Browser-local import rollback store & listener helper |
 | `app/src/io/spider.js` | 67,804 | `JS_ONLY_COMPUTE_IO` | `SPIDER_REF_COLS`, `parseSpiderJSON`, `parseSpiderDate`, `formatSpiderDate`, `SPIDER_VIRTUAL`, `readSpiderCalendarModel`, `addSpiderPeriod`, `intersectShifts` |
 | `app/src/io/spiderCarry.ts` | 6,832 | `PORTED_RUST` | `solvarium_sprj::spider_carry::{CARRY_MAX_CHARS, build_spider_carry, spider_from_source, carried_attributes}` *(ported in Swarm #37)* |
-| `app/src/io/spiderEdit.ts` | 17,504 | `JS_ONLY_COMPUTE_IO` | `EDIT_KINDS`, `syncSpiderSource` |
-| `app/src/io/spiderModel.ts` | 30,220 | `JS_ONLY_COMPUTE_IO` | `MODEL_EXT_MAX_CHARS`, `SPIDER_IMPORT_MAP`, `EXTRA_KEYS`, `spiderModelExt` |
+| `app/src/io/spiderEdit.ts` | 17,504 | `PORTED_RUST` | `solvarium_sprj::spider_edit::{EDIT_KINDS_COVERED, EDIT_KINDS_UNCOVERED, sync_spider_source_with_base}` *(ported in Swarm #40)* |
+| `app/src/io/spiderModel.ts` | 30,220 | `PORTED_RUST` | `solvarium_sprj::spider_model::{MODEL_EXT_MAX_CHARS, spider_import_map, extra_keys, spider_model_ext}` *(ported in Swarm #40)* |
 | `app/src/io/spiderModes.ts` | 12,973 | `PORTED_RUST` | `solvarium_io::scnf::import_spider_modes` *(ported in Swarm #35)* |
-| `app/src/io/spiderOrg.ts` | 4,882 | `JS_ONLY_COMPUTE_IO` | `spiderOrg`, `spiderProgramme` |
+| `app/src/io/spiderOrg.ts` | 4,882 | `PORTED_RUST` | `solvarium_sprj::spider_org::{spider_org, spider_programme}` *(ported in Swarm #40)* |
 | `app/src/io/sprj.js` | 41,411 | `PORTED_RUST` | `solvarium_sprj::{parse_sprj_layout, validate_sprj, read_access, sprj_bytes_to_slv}` |
 | `app/src/io/sprjKnowledge.ts` | 14,934 | `PORTED_RUST` | `solvarium_sprj::knowledge::{SPRJ_KNOWLEDGE_JSON, sprj_knowledge}` *(ported in Swarm #37)* |
 | `app/src/io/sprjWrite.ts` | 31,389 | `PORTED_RUST` | `solvarium_sprj::{preserve_sprj_roundtrip, serialize_record, slv_to_sprj_bytes}` |
@@ -157,21 +175,21 @@ These **24 files (517,095 bytes)** remain in JS/TS for Wave 3:
 | `app/src/io/transportClient.ts` | 8,037 | `UI_BROWSER_ADAPTER` | Browser HTTP fetch/base64/fingerprint transport client |
 | `app/src/io/uploadGuard.js` | 128 | `THIN_BRIDGE` | ESM .js re-export shim for `uploadGuard.ts` |
 | `app/src/io/uploadGuard.ts` | 3,166 | `UI_BROWSER_ADAPTER` | Browser upload size/extension/i18n guard |
-| `app/src/io/whatIfTemplate.ts` | 15,289 | `JS_ONLY_COMPUTE_IO` | `templateCopy` |
+| `app/src/io/whatIfTemplate.ts` | 15,289 | `PORTED_RUST` | `solvarium_io::what_if_template::rewrite_whatif_template` *(ported in Swarm #40)* |
 | `app/src/io/xer.js` | 111,586 | `PORTED_RUST` | `solvarium_xer::{parse_xer, write_xer, validate_xer, xer_to_slv, slv_to_xer}` |
 | `app/src/io/xerArchive.ts` | 1,980 | `PORTED_RUST` | `solvarium_xer::archive::read_xer_archive` *(ported in Swarm #37)* |
 | `app/src/io/xerCheck.ts` | 3,659 | `PORTED_RUST` | `solvarium_xer::export_check::check_export` *(ported in Swarm #35)* |
 | `app/src/io/xerExport.ts` | 15,606 | `JS_ONLY_COMPUTE_IO` | `provenance`, `changeNote`, `exportVersionXER`, `roundTripCheck`, `exportVersionP6XML`, `exportVersionMSP`, `xerToP6XML` |
-| `app/src/io/xerPlan.ts` | 25,963 | `JS_ONLY_COMPUTE_IO` | `shortName`, `spiderPlan`, `dayPlan`, `planFor`, `planLosses`, `applyPlan`, `planDiffs` |
+| `app/src/io/xerPlan.ts` | 25,963 | `PORTED_RUST` | `solvarium_xer::xer_plan::{short_name, day_plan, apply_plan, plan_diffs}` *(ported in Swarm #40)* |
 | `app/src/io/xerUdf.ts` | 4,783 | `PORTED_RUST` | `solvarium_xer::udf::add_user_fields` *(ported in Swarm #37)* |
 | `app/src/io/xlsxAiMap.js` | 126 | `THIN_BRIDGE` | ESM .js re-export shim for `xlsxAiMap.ts` |
 | `app/src/io/xlsxAiMap.ts` | 5,957 | `UI_BROWSER_ADAPTER` | Browser AI column-mapper fetch & `localStorage` learned-template store |
-| `app/src/io/xlsxCdBook.ts` | 9,765 | `JS_ONLY_COMPUTE_IO` | `readCdBook` |
-| `app/src/io/xlsxDsvBook.ts` | 11,302 | `JS_ONLY_COMPUTE_IO` | `shiftFormula`, `readDsvBook` |
+| `app/src/io/xlsxCdBook.ts` | 9,765 | `PORTED_RUST` | `solvarium_io::xlsx_cd_book::{default_cd_catalogue, read_cd_book}` *(ported in Swarm #40)* |
+| `app/src/io/xlsxDsvBook.ts` | 11,302 | `PORTED_RUST` | `solvarium_io::xlsx_dsv_book::{shift_formula, read_dsv_book}` *(ported in Swarm #40)* |
 | `app/src/io/xlsxGantt.js` | 82,024 | `JS_ONLY_COMPUTE_IO` | `unxml`, `xml`, `colToIdx`, `idxToCol`, `serialToIso`, `isoToSerial`, `addDays`, `daysBetween` |
 | `app/src/io/xlsxNames.ts` | 4,719 | `PORTED_RUST` | `solvarium_io::xlsx_names::{remap_names, parse_defined_names, patch_workbook_xml}` *(ported in Swarm #35)* |
-| `app/src/io/xlsxNtp.ts` | 27,740 | `JS_ONLY_COMPUTE_IO` | `evalNtp`, `traceNtp`, `ntpDependents`, `ntpSheetCells`, `writeCachedValues` |
-| `app/src/io/xlsxPatch.ts` | 34,822 | `JS_ONLY_COMPUTE_IO` | `serialOf`, `patchXlsx`, `bookToXlsx`, `logRowsOp` |
+| `app/src/io/xlsxNtp.ts` | 27,740 | `PORTED_RUST` | `solvarium_io::xlsx_ntp::{eval_ntp, trace_ntp, ntp_dependents, ntp_sheet_cells, write_cached_values}` *(ported in Swarm #40)* |
+| `app/src/io/xlsxPatch.ts` | 34,822 | `PORTED_RUST` | `solvarium_io::xlsx_patch::{serial_of, patch_xlsx, book_to_xlsx, log_rows_op}` *(ported in Swarm #40)* |
 | `app/src/io/xlsxTemplates.ts` | 7,846 | `PORTED_RUST` | `solvarium_io::xlsx_templates::{norm_header, builtin_templates, parse_text_date, cell_serial, header_fingerprint}` *(ported in Swarm #37)* |
 | `app/src/io/xlsxUniversal.js` | 20,100 | `PORTED_RUST` | `solvarium_io::tabular::normalize_universal_sheets`, `solvarium_xer::slv_bridge::{slv_to_xlsx_workbook, xlsx_workbook_to_slv, diff_xlsx_workbooks}` |
 | `app/src/io/yrmFormat.ts` | 29,120 | `PORTED_RUST` | `solvarium_io::yrm::{yrm_to_project, project_to_yrm}` |

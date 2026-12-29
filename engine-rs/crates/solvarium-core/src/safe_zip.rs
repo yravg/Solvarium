@@ -9,8 +9,9 @@ use std::fmt;
 use std::io::{Read, Write};
 
 use flate2::Compression;
-use flate2::read::DeflateDecoder;
+use flate2::read::{DeflateDecoder, GzDecoder};
 use flate2::write::DeflateEncoder;
+use sha2::{Digest, Sha256};
 
 pub const MAX_UNZIP_MB: usize = 256;
 pub const MAX_ENTRY_MB: usize = 128;
@@ -355,6 +356,42 @@ pub fn zip_write(entries: &[(&str, &[u8])], level: u32) -> Vec<u8> {
     out.extend_from_slice(&cd_size.to_le_bytes());
     out.extend_from_slice(&cd_offset.to_le_bytes());
     out.extend_from_slice(&0u16.to_le_bytes()); // comment len
+    out
+}
+
+/// Inflate a gzip stream with an upper bound on uncompressed bytes (zero-panic).
+pub fn gunzip_limited(bytes: &[u8], max_bytes: usize) -> Result<Vec<u8>, SafeZipError> {
+    if bytes.len() < 2 || bytes[0] != 31 || bytes[1] != 139 {
+        return Ok(bytes.to_vec());
+    }
+    let mut dec = GzDecoder::new(bytes);
+    let mut out = Vec::new();
+    let mut chunk = [0u8; 8192];
+    loop {
+        let n = dec
+            .read(&mut chunk)
+            .map_err(|e| SafeZipError::DecompressFailed(e.to_string()))?;
+        if n == 0 {
+            break;
+        }
+        if out.len().saturating_add(n) > max_bytes {
+            return Err(SafeZipError::ZipBomb {
+                total_mb: (out.len().saturating_add(n)) / MB,
+                max_mb: max_bytes / MB,
+            });
+        }
+        out.extend_from_slice(&chunk[..n]);
+    }
+    Ok(out)
+}
+
+/// Compute SHA-256 digest of a byte slice (32 bytes).
+pub fn sha256_bytes(data: &[u8]) -> [u8; 32] {
+    let mut h = Sha256::new();
+    h.update(data);
+    let d = h.finalize();
+    let mut out = [0u8; 32];
+    out.copy_from_slice(&d);
     out
 }
 
