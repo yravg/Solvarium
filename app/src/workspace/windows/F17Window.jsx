@@ -22,6 +22,9 @@ import { S, mono, useLive, Btn, Pill, Tabs, NumCell, TextCell, Check, Sel, n0, n
 import NotCalculated from './NotCalculated.tsx';
 import F51Window from './F51Window.jsx';
 import F57Window from './F57Window.jsx';
+import { injectCss } from './injectCss.ts';
+
+injectCss('f17-resp', '.f17-body{display:flex;flex:1;min-height:0;gap:12px;padding:10px 14px}.f17-side{width:350px;flex-shrink:0;overflow:auto}.f17-centres-body{display:flex;flex:1;min-height:0;gap:12px;padding:10px 14px}.f17-centres-side{width:280px;flex-shrink:0}@container wspane (max-width:760px){.f17-body,.f17-centres-body{flex-direction:column;overflow:auto}.f17-side,.f17-centres-side{width:auto;flex:none;overflow:visible}}@media (max-width:640px){.f17-body,.f17-centres-body{flex-direction:column;overflow:auto}.f17-side,.f17-centres-side{width:auto;flex:none;overflow:visible}}');
 
 const DAY = 86400000;
 const COLW = { code: '52px', name: 'minmax(110px,1fr)', pool: '58px', type: '78px', flags: '52px', qty: '56px', cost: '88px', dur: '66px', workers: '64px', vol_rem: '84px', vol_act: '76px', days_act: '64px', start: '78px', finish: '78px', num_plan: '70px', num_fact: '70px', wl_avail: '96px', deficit: '84px' };
@@ -125,7 +128,7 @@ export default function F17Window({ api, props }) {
       {msg ? <div style={{ ...(msg.tone === 'bad' ? S.bad : msg.tone === 'ok' ? S.good : S.warn), margin: '8px 14px 0' }} data-testid="f17-msg">{msg.text}</div> : null}
       {tab === 'resources' && !plan ? <NotCalculated api={api} /> : null}
       {tab === 'resources' && plan ? (
-        <div style={{ display: 'flex', flex: 1, minHeight: 0, gap: 12, padding: '10px 14px' }}>
+        <div className="f17-body">
           <div style={{ ...S.card, flex: 1, minWidth: 0, display: 'flex', flexDirection: 'column' }}>
             <div style={{ display: 'flex', gap: 6, padding: '8px 10px', alignItems: 'center', flexWrap: 'wrap', borderBottom: '1px solid var(--line)' }}>
               {FILTERS.map(f => <button key={f} type="button" onClick={() => setFilter(f)} data-testid={'f17-filter-' + f} style={{ font: 'inherit', fontSize: 11.5, padding: '2px 10px', borderRadius: 12, border: '1px solid ' + (filter === f ? 'var(--accent)' : 'var(--line-2)'), background: filter === f ? 'var(--accent-soft)' : 'transparent', color: 'var(--text)', cursor: 'pointer' }}>{t('ws.f17.filter_' + f)} <b style={{ fontFamily: mono, fontSize: 10.5 }}>{counts[f]}</b></button>)}
@@ -165,7 +168,7 @@ export default function F17Window({ api, props }) {
             </div>
             <div style={{ padding: '6px 10px', borderTop: '1px solid var(--line)', color: 'var(--muted)', fontSize: 11 }}>{t('ws.f17.legend')}</div>
           </div>
-          <div style={{ width: 350, flexShrink: 0, overflow: 'auto' }}>
+          <div className="f17-side">
             {row ? <Properties key={row.id} api={api} p={p} t={t} r={R.find(x => x.id === row.id)} row={row} plan={uU} apply={apply} setMsg={setMsg} bump={bump} app={app} cur={cur} onRemoved={() => setSel(null)} /> : <div style={{ ...S.card, padding: 12, color: 'var(--muted)' }} data-testid="f17-pick">{t('ws.f17.pick')}</div>}
           </div>
         </div>
@@ -190,29 +193,37 @@ function Seg({ value, onChange, items }) {
 }
 
 function AddResource({ t, p, onAdd }) {
-  const [open, setOpen] = React.useState(false), [id, setId] = React.useState(''), [name, setName] = React.useState(''), [cap, setCap] = React.useState('1'), [rate, setRate] = React.useState('0');
+  const [open, setOpen] = React.useState(false), [id, setId] = React.useState(''), [name, setName] = React.useState(''), [cap, setCap] = React.useState('1'), [rate, setRate] = React.useState('0'), [otRate, setOtRate] = React.useState('0'), [type, setType] = React.useState('labour'), [calendar, setCalendar] = React.useState('');
+  const src = RM.srcOf(p), cals = src ? (src.calendars || []).map(c => ({ value: String(c.Code), label: String(c.Name || c.Code) })) : Object.values(p.calendars || {}).map(c => ({ value: c.id, label: c.name || c.id }));
   if (!open) return <Btn onClick={() => setOpen(true)} testid="f17-add">{t('ws.f17.add')}</Btn>;
-  const go = () => { onAdd({ id, name, cap: parseFloat(cap.replace(',', '.')), perHour: parseFloat(rate.replace(',', '.')) || 0 }); setOpen(false); setId(''); setName(''); };
+  const go = () => { onAdd({ id, name, cap: parseFloat(cap.replace(',', '.')), perHour: parseFloat(rate.replace(',', '.')) || 0, overtimeRate: parseFloat(otRate.replace(',', '.')) || 0, type, calendar }); setOpen(false); setId(''); setName(''); setOtRate('0'); setType('labour'); setCalendar(''); };
   return (
-    <span style={{ display: 'inline-flex', gap: 4, alignItems: 'center' }} data-testid="f17-add-form">
+    <span style={{ display: 'inline-flex', gap: 4, alignItems: 'center', flexWrap: 'wrap' }} data-testid="f17-add-form">
       <input value={id} onChange={e => setId(e.target.value)} placeholder={t('ws.f17.f_code')} data-testid="f17-add-code" style={{ ...S.input, width: 62 }} />
-      <input value={name} onChange={e => setName(e.target.value)} placeholder={t('ws.f17.f_name')} data-testid="f17-add-name" style={{ ...S.input, width: 120 }} />
-      <input value={cap} onChange={e => setCap(e.target.value)} title={t('ws.f17.f_qty')} data-testid="f17-add-qty" style={{ ...S.input, ...S.num, width: 46 }} />
-      <input value={rate} onChange={e => setRate(e.target.value)} title={t('ws.f17.f_perhour')} data-testid="f17-add-rate" style={{ ...S.input, ...S.num, width: 54 }} />
+      <input value={name} onChange={e => setName(e.target.value)} placeholder={t('ws.f17.f_name')} data-testid="f17-add-name" style={{ ...S.input, width: 112 }} />
+      <Sel value={type} onChange={setType} width={96} testid="f17-add-type" options={[{ value: 'labour', label: t('ws.f17.type_labour') }, { value: 'nonlabour', label: t('ws.f17.type_nonlabour') }, { value: 'material', label: t('ws.f17.type_material') }]} />
+      <input value={cap} onChange={e => setCap(e.target.value)} title={t('ws.f17.f_qty')} placeholder="Cap" data-testid="f17-add-qty" style={{ ...S.input, ...S.num, width: 44 }} />
+      <input value={rate} onChange={e => setRate(e.target.value)} title={t('ws.f17.f_perhour')} placeholder="Std/h" data-testid="f17-add-rate" style={{ ...S.input, ...S.num, width: 52 }} />
+      <input value={otRate} onChange={e => setOtRate(e.target.value)} title="Overtime rate per hour" placeholder="OT/h" data-testid="f17-add-ot-rate" style={{ ...S.input, ...S.num, width: 52 }} />
+      <Sel value={calendar} onChange={setCalendar} width={104} testid="f17-add-cal" options={[{ value: '', label: t('ws.f17.cal_none') }, ...cals]} />
       <Btn kind="primary" onClick={go} testid="f17-add-go">{t('ws.f17.add_go')}</Btn><Btn onClick={() => setOpen(false)}>{t('ws.f17.cancel')}</Btn>
     </span>
   );
 }
 
 function Properties({ api, p, t, r, row, plan, apply, setMsg, bump, app, cur, onRemoved }) {
-  const [d, setD] = React.useState(() => ({ name: r.name, cap: String(r.cap), calendar: r.calendar, type: r.type, pool: r.pool, use: r.use, peak: r.peak, aggregate: r.aggregate, notify: r.notify, email: r.email, costs: r.costs.map(c => ({ ...c })) }));
+  const mkDraft = (x) => ({ name: x.name, cap: String(x.cap), calendar: x.calendar, type: x.type, pool: x.pool, use: x.use, peak: x.peak, aggregate: x.aggregate, notify: x.notify, email: x.email, overtimeRate: x.overtimeRate ? String(x.overtimeRate) : '', costs: x.costs.map(c => ({ ...c })) });
+  const [d, setD] = React.useState(() => mkDraft(r));
+  React.useEffect(() => { setD(mkDraft(r)); }, [r.id, r.name, r.cap, r.calendar, r.type, r.overtimeRate, r.rate]);
   const src = RM.srcOf(p), cals = src ? (src.calendars || []).map(c => ({ value: String(c.Code), label: String(c.Name || c.Code) })) : Object.values(p.calendars || {}).map(c => ({ value: c.id, label: c.name || c.id }));
   const set = (k, v) => setD(x => ({ ...x, [k]: v }));
   const capN = parseFloat(String(d.cap).replace(',', '.'));
+  const otN = d.overtimeRate === '' ? 0 : parseFloat(String(d.overtimeRate).replace(',', '.'));
   const patch = {};
   if (d.name !== r.name) patch.name = d.name;
   if (Number.isFinite(capN) && capN !== r.cap) patch.cap = capN; else if (!Number.isFinite(capN)) patch.cap = NaN;
   if (d.calendar !== r.calendar) patch.calendar = d.calendar;
+  if (Number.isFinite(otN) && otN !== (r.overtimeRate || 0)) patch.overtimeRate = otN; else if (!Number.isFinite(otN)) patch.overtimeRate = NaN;
   for (const k of ['type', 'pool', 'use', 'peak', 'aggregate', 'notify', 'email']) if (d[k] !== r[k]) patch[k] = d[k];
   if (JSON.stringify(d.costs) !== JSON.stringify(r.costs)) patch.costs = d.costs.map(c => ({ comp: c.comp, perHour: +c.perHour }));
   const dirty = Object.keys(patch).length > 0;
@@ -283,6 +294,7 @@ function Properties({ api, p, t, r, row, plan, apply, setMsg, bump, app, cur, on
         </table>
         <Btn onClick={() => set('costs', [...d.costs, { comp: t('ws.f17.cost_new'), perHour: 0 }])} testid="f17-cost-add">{t('ws.f17.cost_add')}</Btn>
         <span style={{ ...S.sub, marginLeft: 8 }} data-testid="f17-cost-sum">{t('ws.f17.cost_sum', { h: n2(perHour), d: n2(perHour * hpd), cur })}</span>
+        <div style={{ marginTop: 6 }}>{field('Overtime / h', <input value={d.overtimeRate} onChange={e => set('overtimeRate', e.target.value.replace(',', '.'))} placeholder="0" data-testid="f17-f-ot-rate" style={{ ...S.input, ...S.num, width: 90 }} aria-invalid={!Number.isFinite(otN) ? 'true' : undefined} />, 'Overtime hourly cost rate')}</div>
       </div>
       {flag('use', t('ws.f17.flag_use_t'), t('ws.f17.flag_use_d'))}
       {flag('peak', t('ws.f17.flag_peak_t'), t('ws.f17.flag_peak_d'))}
@@ -294,7 +306,7 @@ function Properties({ api, p, t, r, row, plan, apply, setMsg, bump, app, cur, on
       <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap' }}>
         <Btn kind="primary" disabled={!dirty} onClick={save} testid="f17-apply">{t('ws.f17.apply')}</Btn>
         <Btn disabled={!dirty} onClick={saveRelevel} testid="f17-apply-level">{t('ws.f17.apply_level')}</Btn>
-        <Btn disabled={!dirty} onClick={() => setD({ name: r.name, cap: String(r.cap), calendar: r.calendar, type: r.type, pool: r.pool, use: r.use, peak: r.peak, aggregate: r.aggregate, notify: r.notify, email: r.email, costs: r.costs.map(c => ({ ...c })) })} testid="f17-cancel">{t('ws.f17.cancel')}</Btn>
+        <Btn disabled={!dirty} onClick={() => setD(mkDraft(r))} testid="f17-cancel">{t('ws.f17.cancel')}</Btn>
       </div>
     </div>
   );
@@ -324,8 +336,8 @@ function Centres({ api, p, t, R, A, bk, plan, uU, uL, bump, setMsg, df, day0, ap
     );
   };
   return (
-    <div style={{ display: 'flex', flex: 1, minHeight: 0, gap: 12, padding: '10px 14px' }} data-testid="f17-centres">
-      <div style={{ ...S.card, width: 280, flexShrink: 0, padding: 10, display: 'flex', flexDirection: 'column', gap: 6, overflow: 'auto' }}>
+    <div className="f17-centres-body" data-testid="f17-centres">
+      <div className="f17-centres-side" style={{ ...S.card, padding: 10, display: 'flex', flexDirection: 'column', gap: 6, overflow: 'auto' }}>
         <div style={S.lbl}>{t('ws.f17.centres')}</div>
         {centres.map(x => <button key={x.id} type="button" onClick={() => setSel(x.id)} data-testid={'f17-centre-' + x.id} style={{ textAlign: 'left', font: 'inherit', border: '1px solid ' + (sel === x.id ? 'var(--accent)' : 'var(--line)'), background: sel === x.id ? 'var(--accent-soft)' : 'transparent', borderRadius: 7, padding: '6px 9px', cursor: 'pointer', color: 'var(--text)' }}><b>{x.name}</b> <span style={{ color: 'var(--muted)', fontFamily: mono, fontSize: 10.5 }}>{x.members.join('+')}{x.limit != null ? ' · ' + t('ws.f17.limit') + ' ' + x.limit : ''}</span>{x.source ? <Pill>{x.source.replace('p6:', 'P6 ')}</Pill> : null}</button>)}
         <Btn onClick={() => { setSel(null); setD({ id: '', name: '', limit: '', simpleSum: false, members: [] }); }} testid="f17-centre-new">{t('ws.f17.centre_new')}</Btn>

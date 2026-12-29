@@ -18,6 +18,8 @@ import { deptTreeRows, rowMenu, EditDialog, EditBar, makeRun } from './F14Edit.t
 import * as PK from '../logic/propsKit.js';
 import * as OB from '../../analysis/gantt/overloadBar.js';
 import { keyActivate } from '../../util/keyActivate.js';
+import F14StackedHist from './F14StackedHist.tsx';
+import { computeWorkdayMask } from '../logic/parityResCal.ts';
 
 const DAY = 86400000;
 const PPD = { day: 14, week: 6, month: 2.2 };
@@ -136,7 +138,7 @@ export default function F14Window({ api, props }) {
         {cur && tab === 'gantt' ? <GanttTab {...{ sel, setSel, onRowMenu, t, p, cur, rows, strip, bucket, mode, hpd, day0, df, open, setOpen, onStrip: (s) => { setRange(s); setTab('over'); }, curU, A, onSelect: (id) => { api.select([id]); } }} /> : null}
         {cur && tab === 'over' ? <OverTab {...{ t, p, cur, wins, resFilter, setResFilter, range, setRange, onlyActs, setOnlyActs, actSet, df, label, api, R, A, bump }} /> : null}
         {cur && tab === 'peaks' ? <PeaksTab {...{ t, mU, mL, R, hpd }} /> : null}
-        {cur && tab === 'hist' ? <HistTab {...{ t, p, cur, curU, htype, setHtype, hsel, setHsel, bucket, mode, hpd, day0, A, R, rows, group }} /> : null}
+        {cur && tab === 'hist' ? <HistTab {...{ api, t, p, cur, curU, htype, setHtype, hsel, setHsel, bucket, mode, hpd, day0, A, R, rows, group, onFilterOverloads: (rg, rid) => { setRange(rg); if (rid != null) setResFilter(rid); setTab('over'); } }} /> : null}
         {tab === 'area' ? <AreaTab {...{ t, p, api, cur: curU, df, bump }} /> : null}
         {cur && tab === 'pkg' ? <PkgTab {...{ t, p, api, A, bump }} /> : null}
         {cur && tab === 'report' ? <ReportTab {...{ t, p, api, mU, mL, view, setView, df, A, bump }} /> : null}
@@ -175,8 +177,8 @@ function Axis({ span, ppd, day0, strip, onStrip, t }) {
   );
 }
 
-function HistSvg({ series, avail, bucket, mode, hpd, day0, h = 44, ppd, vmaxIn, color }) {
-  const bk = LD.bucketSeries(series, avail, bucket, day0, mode, hpd);
+function HistSvg({ series, avail, bucket, mode, hpd, day0, h = 44, ppd, vmaxIn, color, workday = null }) {
+  const bk = LD.bucketSeries(series, avail, bucket, day0, mode, hpd, workday);
   const vmax = vmaxIn || Math.max(1e-6, ...bk.map(b => Math.max(b.v, b.avail)));
   const sc = (h - 4) / vmax, w = series.length * ppd;
   const bars = [], av = [];
@@ -223,7 +225,7 @@ function GanttTab({ sel, setSel, onRowMenu, t, p, cur, rows, strip, bucket, mode
                 <span style={{ ...S.num, color: deficit ? 'var(--bad-ink)' : 'var(--muted)' }} data-testid={'f14-def-' + r.id}>{n1(deficit)}</span>
               </div>
               <div style={{ borderTop: '1px solid var(--track)', padding: '4px 0 2px', position: 'relative' }}>
-                <HistSvg series={r.series} avail={r.avail} bucket={bucket} mode={mode} hpd={hpd} day0={day0} ppd={ppd} color={r.color} />
+                <HistSvg series={r.series} avail={r.avail} bucket={bucket} mode={mode} hpd={hpd} day0={day0} ppd={ppd} color={r.color} workday={computeWorkdayMask(p, p.defaultCal)} />
                 {isOpen ? (
                   <div style={{ position: 'relative', height: L.n * 14 + 4, width: w }}>
                     {L.placed.map(it => <div key={it.r.key} onClick={() => onSelect(it.r.act)} title={it.r.act + ' ' + it.r.actName + ' - ' + n1(it.r.number) + ' x ' + it.r.code + ' - ' + df(it.S) + ' > ' + df(Math.max(it.S, it.F - 1))} data-testid={'f14-lane-' + r.id + '-' + it.r.act} role="button" tabIndex={0} onKeyDown={keyActivate(() => onSelect(it.r.act))}
@@ -307,22 +309,33 @@ function PeaksTab({ t, mU, mL, R }) {
   );
 }
 
-function HistTab({ t, p, cur, curU, htype, setHtype, hsel, setHsel, bucket, mode, hpd, day0, A, R, rows, group }) {
+function HistTab({ api, t, p, cur, curU, htype, setHtype, hsel, setHsel, bucket, mode, hpd, day0, A, R, rows, group, onFilterOverloads }) {
   const ppd = Math.max(PPD[bucket], 3), cap = cur.span + 1;
   const ufs = LD.userFieldKeys(p), uf = ufs.find(x => x.key === hsel) || ufs[0];
   // Material histogram (SP-11-13): enabled once F59 holds materials; the numbers are logic/materials.js on the schedule this view shows
   const [msel, setMsel] = React.useState('');
   const mats = MT.normalizeMaterials(p.ext && p.ext.F59), hasMat = mats.materials.length > 0;
   const types = [{ id: 'resource', label: t('ws.f14.h_resource') }, { id: 'cost', label: t('ws.f14.h_cost') }, { id: 'material', label: t('ws.f14.h_material'), disabled: !hasMat }, { id: 'user', label: t('ws.f14.h_user'), disabled: !ufs.length }];
-  const row = rows.find(r => r.id === hsel) || rows[0];
   let body = null;
-  if (htype === 'resource' && row) {
-    const bk = LD.bucketSeries(row.series, row.avail, bucket, day0, mode, hpd);
-    const peakB = bk.reduce((m, b) => (b.v > m.v ? b : m), { v: -1 });
-    body = (<div>
-      <div style={{ overflowX: 'auto' }}><HistSvg series={row.series} avail={row.avail} bucket={bucket} mode={mode} hpd={hpd} day0={day0} ppd={ppd} h={150} color={row.color} /></div>
-      <div style={{ ...S.sub, marginTop: 6 }} data-testid="f14-h-caption">{t('ws.f14.h_caption', { name: row.name, peak: n1(peakB.v), cap: n1(row.cap) })}</div>
-    </div>);
+  if (htype === 'resource' && rows.length) {
+    body = (
+      <F14StackedHist
+        project={p}
+        rows={rows}
+        SMap={curU.S || {}}
+        FMap={curU.F || {}}
+        span={cur.span}
+        bucket={bucket}
+        mode={mode}
+        hpd={hpd}
+        day0={day0}
+        ppd={ppd}
+        hsel={hsel || '__all__'}
+        setHsel={setHsel}
+        onSelectActivities={(ids) => { if (api && api.select) api.select(ids); }}
+        onFilterOverloads={onFilterOverloads}
+      />
+    );
   } else if (htype === 'cost') {
     const cs = LD.costSeries(p, A.rows, curU.S, cur.span, null, curU.pieces), z = new Float32Array(cs.length);
     const bk = LD.bucketSeries(cs, z, bucket, day0, 'hours', 1);
@@ -365,8 +378,7 @@ function HistTab({ t, p, cur, curU, htype, setHtype, hsel, setHsel, bucket, mode
   return (
     <div style={{ ...S.card, padding: 12 }} data-testid="f14-hist">
       <div style={{ display: 'flex', gap: 10, alignItems: 'center', marginBottom: 10, flexWrap: 'wrap' }}>
-        <Tabs items={types} value={htype} onChange={(v) => { const it = types.find(x => x.id === v); setHtype(v); }} testid="f14-htype" />
-        {htype === 'resource' ? <Sel value={row ? row.id : ''} onChange={setHsel} width={200} testid="f14-hsel" options={rows.map(r => ({ value: r.id, label: r.name }))} /> : null}
+        <Tabs items={types} value={htype} onChange={(v) => { setHtype(v); }} testid="f14-htype" />
         {htype === 'material' && hasMat ? <Sel value={mats.materials.some(x => x.id === msel) ? msel : ''} onChange={setMsel} width={220} testid="f14-msel" options={[{ value: '', label: t('ws.f14.mat_all') }, ...mats.materials.map(x => ({ value: x.id, label: x.code + ' ' + x.name }))]} /> : null}
         {htype === 'user' && ufs.length ? <Sel value={uf ? uf.key : ''} onChange={setHsel} width={200} testid="f14-ufsel" options={ufs.map(x => ({ value: x.key, label: x.key }))} /> : null}
       </div>

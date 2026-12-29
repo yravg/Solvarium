@@ -19,6 +19,7 @@ import { computeActivityValueImpact } from '../../analysis/value/valueFunction.j
 import FloatPathsPanel from '../../views/analysis/FloatPathsPanel.tsx';
 import TaskSplitSection from '../../views/gantt/TaskSplitSection.tsx';
 import { SPLIT_UI_LABELS } from '../../views/gantt/taskSplit.ts';
+import { computeAssignmentTotals } from '../logic/parityResCal.ts';
 addStrings(dockStrings);
 export const DAY = 86400000;
 const dash = '—';
@@ -161,8 +162,16 @@ export function DockProps({ app, id, extra, defaultAccelPreview = false }) {
         />
       </Card>
       <Card title={tr('ws.insp.resources')} testid="insp-card-resources">
-        {Object.entries(a.req || {}).map(([rid, n]) => { const r = (p.resources || []).find(x => x.id === rid); return <Val key={rid} label={r ? r.name : rid} cls={r && n > r.cap ? 'bad' : ''}>{n + ' / ' + (r ? r.cap : dash)}</Val>; })}
-        {Object.keys(a.req || {}).length ? null : <span className="dk-muted">{tr('ws.insp.none')}</span>}
+        {(() => {
+          const totals = computeAssignmentTotals(p, a), cur = p.currency || '$';
+          if (!totals.count) return <span className="dk-muted">{tr('ws.insp.none')}</span>;
+          return (
+            <>
+              {totals.items.map(it => <Val key={it.rid} label={it.name} cls={it.overCap ? 'bad' : ''}>{`${it.units} / ${it.cap || dash} (${it.hours} h · ${cur}${Math.round(it.cost)})`}</Val>)}
+              <Val label="Total" testid="insp-card-res-total">{`${totals.totalUnits} u/d · ${totals.totalHours} h · ${cur}${Math.round(totals.totalCost).toLocaleString('en-US')}`}</Val>
+            </>
+          );
+        })()}
       </Card>
       {extra ? <div className="dk-live" data-source={f.source}>{extra}</div> : null}
     </>

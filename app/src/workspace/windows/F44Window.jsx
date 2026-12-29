@@ -80,7 +80,7 @@ export default function F44Window({ api }) {
     [t('ws.lev.inv_227', { mk: j ? j.mk : '…' }), j ? j.ok && j.mk === 227 : null],
   ];
   const InvChips = () => <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap' }} data-testid="f44-invariants">{inv.map(([l, v]) => <Chip key={l} kind={v == null ? 'na' : v ? 'good' : 'bad'}>{l}{v ? ' ok' : v === false ? ' x' : ''}</Chip>)}</div>;
-  const unitTxt = (v) => (v == null ? '—' : v + (r && r.unit === 'h' ? ' h' : ' wd'));
+  const unitTxt = (v) => (v == null ? '—' : v + (r && r.mode === 'spider-rsc' ? ' h' : ' wd'));
   const runs = createRunLog(api.prefs('F10'), runKey(api)).list(), lastLevel = runs.slice().reverse().find(x => x.cmd === 'level');
   const tw = app.tw ? app.tw() : {};
   if (!r) {
@@ -125,6 +125,7 @@ export default function F44Window({ api }) {
         <Chip kind="good" testid="f44-mode">{r.mode === 'spider-rsc' ? 'Spider RSC' : r.mode === 'p6-level' ? t('ws.lev.min_mode', { eng: r.engine || 'js' }) : 'AIRL'}</Chip>
         <span className="c4-sub" data-testid="f44-delta">{t('ws.lev.delta', { cpm: unitTxt(r.mode === 'spider-rsc' ? r.cpm.h : r.cpm.wd), lev: unitTxt(levVal), d: signed(dWd, 1) + ' wd' })}</span>
         <span className="c4-grow" />
+        {app.undo && app._undo ? <Btn onClick={() => app.undo()} data-testid="f44-undo-level">Undo Levelling</Btn> : null}
         <Btn onClick={() => showInGantt(api, r.rcp)} data-testid="f44-show-rcp">{t('ws.calc.show')}: {t('ws.lev.rcp')}</Btn>
         <Btn onClick={() => api.open('F18')}>F18</Btn>
         <Btn kind="primary" onClick={() => calcCommand(api, 'level')} data-testid="f44-level">{t('ws.lev.again')}</Btn>

@@ -1,3 +1,5 @@
+import { computeWorkdayMask, filterResourcesByRole, resourceCalendarOf } from '../logic/parityResCal.ts';
+
 export const P6_DOCK_MODES = ['details', 'table', 'gantt', 'trace', 'profile', 'sheet'];
 
 export function normalizeDockMode(raw) {
@@ -94,14 +96,17 @@ export function buildTraceLogic(project, actId, cpm = {}) {
 
 export function buildUsageProfile(project, dd, resourceId, opts = {}) {
   const bucketDays = Math.max(1, Number(opts.bucketDays) || 5);
-  const resources = (project && project.resources) || [];
-  const res = resources.find((r) => r.id === resourceId) || resources[0] || null;
-  const rid = res ? res.id : null;
-  const capPerDay = res ? Math.max(1, Number(res.cap || res.limit || res.maxUnits || 8)) : 8;
-  const capPerBucket = capPerDay * bucketDays;
+  const roleFilter = opts.roleFilter || 'all';
+  const allResources = (project && project.resources) || [];
+  const filteredRes = filterResourcesByRole(project, allResources, roleFilter);
+  const allMode = resourceId === '__all__' || (!resourceId && filteredRes.length > 1 && opts.stacked);
+  const res = allMode ? null : (filteredRes.find((r) => r.id === resourceId) || filteredRes[0] || allResources[0] || null);
+  const activeRes = allMode ? filteredRes : (res ? [res] : []);
+  const rid = allMode ? '__all__' : (res ? res.id : null);
   const acts = (project && project.activities) || [];
   const S = (dd && dd.S) || {};
   const F = (dd && dd.F) || {};
+  const usage = (dd && dd.usage) || null;
 
   let maxDay = Math.max(bucketDays * 6, Number(dd && dd.makespan) || 0);
   for (const a of acts) {
@@ -111,38 +116,80 @@ export function buildUsageProfile(project, dd, resourceId, opts = {}) {
   const numBuckets = Math.max(4, Math.min(24, Math.ceil(maxDay / bucketDays)));
   const buckets = [];
   for (let b = 0; b < numBuckets; b++) {
-    buckets.push({ index: b, label: 'W' + (b + 1), startDay: b * bucketDays, endDay: (b + 1) * bucketDays, units: 0, cap: capPerBucket, overload: 0, cumUnits: 0 });
+    const startDay = b * bucketDays;
+    const endDay = (b + 1) * bucketDays;
+    let bucketCap = 0;
+    for (const r of activeRes) {
+      const capPerDay = Math.max(1, Number(r.cap || r.limit || r.maxUnits || 8));
+      const wdFn = computeWorkdayMask(project, resourceCalendarOf(project, r) || (project && project.defaultCal));
+      let workDays = 0;
+      for (let d = startDay; d < endDay; d++) if (wdFn(d)) workDays += 1;
+      bucketCap += capPerDay * Math.max(workDays, 0);
+    }
+    buckets.push({ index: b, label: 'W' + (b + 1), startDay, endDay, units: 0, cap: bucketCap, overload: 0, cumUnits: 0, segments: [], drivers: [] });
   }
 
-  for (const a of acts) {
-    const req = a.req || {};
-    const perDay = rid ? (Number(req[rid]) || 0) : Object.values(req).reduce((acc, v) => acc + (Number(v) || 0), 0);
-    if (perDay <= 0) continue;
-    const s = Math.max(0, Number(S[a.id]) || 0);
-    const dur = Math.max(1, Number(a.dur) || 0);
-    const e = Number.isFinite(F[a.id]) ? Math.max(s + 1, F[a.id]) : s + dur;
-    for (const b of buckets) {
-      const ov = Math.max(0, Math.min(e, b.endDay) - Math.max(s, b.startDay));
-      if (ov > 0) b.units += ov * perDay;
+  const activeIds = new Set(activeRes.map((r) => r.id));
+  const resById = new Map(activeRes.map((r) => [r.id, r]));
+  for (const b of buckets) {
+    const segMap = new Map();
+    for (const a of acts) {
+      const req = a.req || {};
+      const s = Math.max(0, Number(S[a.id]) || 0);
+      const dur = Math.max(0, Number(a.dur) || 0);
+      const e = Number.isFinite(F[a.id]) ? F[a.id] : s + dur;
+      if (e <= b.startDay || s >= b.endDay) continue;
+      const actWd = computeWorkdayMask(project, a.cal || (project && project.defaultCal));
+      let workDays = 0;
+      for (let d = Math.max(s, b.startDay); d < Math.min(e, b.endDay); d++) if (actWd(d)) workDays += 1;
+      if (workDays <= 0) continue;
+      for (const [k, rawU] of Object.entries(req)) {
+        const u = Number(rawU) || 0;
+        if (u <= 0 || (activeIds.size > 0 && !activeIds.has(k))) continue;
+        const add = workDays * u;
+        b.units += add;
+        const rObj = resById.get(k);
+        const segKey = allMode ? k : a.id;
+        const prev = segMap.get(segKey) || { key: segKey, label: allMode ? (rObj ? rObj.name || k : k) : `${a.id} ${a.name || ''}`.trim(), color: (rObj && rObj.color) || 'var(--accent)', units: 0 };
+        prev.units += add;
+        segMap.set(segKey, prev);
+        b.drivers.push({ actId: a.id, actName: a.name || a.id, resId: k, resName: (rObj && rObj.name) || k, unitsPerDay: u, totalUnits: Math.round(add * 10) / 10 });
+      }
     }
+    if (b.units === 0 && usage && activeRes.length > 0) {
+      for (const r of activeRes) {
+        const series = usage[r.id];
+        if (!series) continue;
+        let sum = 0;
+        for (let d = b.startDay; d < b.endDay && d < series.length; d++) sum += Number(series[d]) || 0;
+        if (sum > 0) {
+          b.units += sum;
+          segMap.set(r.id, { key: r.id, label: r.name || r.id, color: r.color || 'var(--accent)', units: sum });
+        }
+      }
+    }
+    b.segments = [...segMap.values()];
   }
 
   let cum = 0;
   let peak = 0;
+  let capPeak = 0;
   let overloadCount = 0;
   for (const b of buckets) {
     b.units = Math.round(b.units * 10) / 10;
+    b.cap = Math.round(b.cap * 10) / 10;
     b.overload = Math.max(0, Math.round((b.units - b.cap) * 10) / 10);
     if (b.overload > 0) overloadCount += 1;
     if (b.units > peak) peak = b.units;
+    if (b.cap > capPeak) capPeak = b.cap;
     cum = Math.round((cum + b.units) * 10) / 10;
     b.cumUnits = cum;
   }
 
   return {
     resourceId: rid,
-    resourceName: res ? (res.name || res.id) : 'All Resources',
-    cap: capPerBucket,
+    resourceName: allMode ? 'All Resources (Stacked)' : (res ? (res.name || res.id) : 'All Resources'),
+    cap: capPeak,
     peak,
     overloadCount,
     totalUnits: cum,

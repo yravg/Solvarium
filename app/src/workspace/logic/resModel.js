@@ -20,6 +20,7 @@ import { calendarFactor, normalizeRule, extendShifts } from './overtime.js';
 import { weekShifts } from './calShifts.js';
 import { ruleForResource, readOvertimeObjects } from './overtimeObjects.js';
 import { resourceDayCost } from './periods.js';
+import { syncActivityAsgFromReq, resourceCalendarOf, resourceOvertimeRateOf } from './parityResCal.ts';
 
 export const num = (v, d = 0) => { if (v === undefined || v === null || v === '') return d; const n = Number(v); return Number.isFinite(n) ? n : d; };
 export const str = (v, d = '') => (v === undefined || v === null ? d : String(v));
@@ -109,12 +110,13 @@ export function readResources(project) {
   return (project.resources || []).map(r => {
     const row = rows.get(r.id), e = x17[r.id] || {};
     const cap = row ? (num(row.Number) || num(row.NumPlan) || r.cap) : r.cap;
-    const calendar = row ? str(row.Calen) : str(e.calendar);
+    const calendar = row ? str(row.Calen) : resourceCalendarOf(project, r);
     const hpd = hoursPerDay(project, calendar || project.defaultCal);
     const costs = Array.isArray(e.costs) && e.costs.length ? e.costs.map(c => ({ comp: str(c.comp), perHour: num(c.perHour) })) : null;
     const perHour = costs ? costs.reduce((s, c) => s + c.perHour, 0) : (r.rate || 0) / (hpd || 8);
+    const overtimeRate = resourceOvertimeRateOf(project, r);
     return {
-      id: r.id, name: r.name, color: r.color, cap, capDay: r.cap, rate: r.rate || 0, perHour,
+      id: r.id, name: r.name, color: r.color, cap, capDay: r.cap, rate: r.rate || 0, perHour, overtimeRate,
       numPlan: row ? (row.NumPlan !== undefined && row.NumPlan !== '' ? num(row.NumPlan) : (num(row.Number) || r.cap)) : r.cap, numFact: row && row.NumFact !== undefined && row.NumFact !== '' ? num(row.NumFact) : null, // NumPlan / NumFact of the Spider file
       costs: costs || [{ comp: 'Hire', perHour }], costsSet: !!costs,
       calendar, use: row ? str(row.f_UseInSched, 'Yes') !== 'No' : e.use !== false,
@@ -246,7 +248,7 @@ const mirrorReq = (src, actId, resIds) => {
   return out;
 };
 const withActivity = (project, actId, fn) => ({ ...project, activities: project.activities.map(a => (a.id === actId ? fn(a) : a)) });
-const setReq = (a, rid, n) => { const req = { ...(a.req || {}) }; if (n > 0) req[rid] = n; else delete req[rid]; return { ...a, req }; };
+const setReq = (a, rid, n) => { const req = { ...(a.req || {}) }; if (n > 0) req[rid] = n; else delete req[rid]; return syncActivityAsgFromReq({ ...a, req }, rid, n); };
 
 const EXT_FIELDS = ['prod', 'numberMin', 'team', 'typeKey', 'unit'];
 const SRC_FIELDS = { load: 'Load', loadMin: 'LoadMin', numberMin: 'NumberMin' }; // L-11: Number min is the Spider column too (the leveller reads it from the source row), kept in the F11 ext as well
