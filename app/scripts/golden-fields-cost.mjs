@@ -5,8 +5,8 @@
 //   fields-eva.json      evaActivities (eva.js) on hand-made inputs and the inputs evaCompute builds for the construction demo
 import * as E from '../src/engine/engine.js';
 import { spiderCostRows } from '../src/workspace/logic/spiderFields/cost.js';
-import { parseFormula, evaluate } from '../src/workspace/logic/costFormula.js';
-import { irrSolve, mirrSolve, paybackSolve, periodRate, dpow } from '../src/workspace/logic/npvIrr.js';
+import { parseFormula, evaluate } from '../src/workspace/logic/costFormula.ts';
+import { irrSolve, mirrSolve, paybackSolve, periodRate, dpow } from '../src/workspace/logic/npvIrr.ts';
 import { periodFlows } from '../src/workspace/logic/finance.js';
 import { activityCashFlows, activityFinance } from '../src/workspace/logic/financeCommands.js';
 import { evaCompute, evaActivities } from '../src/workspace/logic/eva.js';

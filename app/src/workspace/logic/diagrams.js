@@ -14,7 +14,7 @@ import * as E from '../../engine/engine.js';
 import { drivingPreds } from '../../analysis/forensics/windows.ts';
 import { activityBac } from '../../analysis/gantt/progress.ts';
 import { planLink } from './ganttEdit.js';
-import { reparent } from './navTree.js';
+import { reparent } from './navTree.ts';
 import { applyStructural, nextActivityId } from '../../agent/agent.js';
 
 export const NODE = { w: 172, h: 46, gx: 64, gy: 14 };

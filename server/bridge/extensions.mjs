@@ -10,7 +10,7 @@ import { kindOf, tierOf, CATEGORIES } from '../../app/src/plugins/storeModel.ts'
 import { newExtension } from '../../app/src/plugins/devtools.ts';
 import { publicStore, toCatalogue } from '../../app/src/plugins/storePublic.ts';
 import { testExtension, fixtureProjects } from '../../app/scripts/solvarium-ext.mjs';
-import { detectBook, bookFacts, compareSections } from '../../app/src/workspace/logic/xlgBook.js';
+import { detectBook, bookFacts, compareSections } from '../../app/src/workspace/logic/xlgBook.ts';
 import { revisionCompare } from '../../app/src/analysis/xlg/xlgBook.ts';
 import { readFileSync } from 'node:fs';
 import { fail } from './core.mjs';

@@ -2,7 +2,7 @@
 import React, { useState } from 'react';
 import type { ReactElement } from 'react';
 import { Btn as RawBtn, Chip as RawChip, Sec as RawSec } from './c04kit.tsx';
-import * as K from '../logic/skills.js';
+import * as K from '../logic/skills.ts';
 import { IDEAS, mapWorkflow, configOf, CHECK_CODE, sectionsOf } from '../logic/boardsSkills.ts';
 import { runSkill } from '../logic/skillSandbox.ts';
 

@@ -11,7 +11,7 @@ import { scheduleOf, cpli } from '../src/analysis/quality/schedule.ts';
 import { optionsOf, progressMode } from '../src/analysis/forensics/rev.ts';
 import { xerVersionInfo } from '../src/io/schedOptions.ts';
 import { sortWbsPaths, wbsLabel } from '../src/analysis/gantt/filters.ts';
-import { buildTree } from '../src/workspace/logic/navTree.js';
+import { buildTree } from '../src/workspace/logic/navTree.ts';
 
 let fail = 0, pass = 0;
 const ok = (cond, msg) => { if (cond) pass++; else fail++; console.log((cond ? 'PASS  ' : 'FAIL  ') + msg); };

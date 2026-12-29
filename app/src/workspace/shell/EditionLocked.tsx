@@ -2,7 +2,7 @@
 import React from 'react';
 import { tr } from '../../i18n/index.ts';
 import { readEdition } from '../logic/editions.js';
-import { EDITION_MATRIX } from '../logic/plansView.js';
+import { EDITION_MATRIX } from '../logic/plansView.ts';
 import { G as RawG } from './glyphs.jsx';
 
 const G = RawG as unknown as (props: { n: string; s?: number; cls?: string; style?: any }) => React.ReactElement | null;

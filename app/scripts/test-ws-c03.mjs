@@ -12,7 +12,7 @@ import { ganttSvg } from '../src/analysis/gantt/svgExport.ts';
 import { unzipSync, strFromU8 } from 'fflate';
 import { collapseCommand, keyCommand, animateRows, isReduced, flipDeltas, changedCells, toastModel, createProgress, zoomAt, scrubDay, stepFor, FLASH_COLOR, FLASH_MS, GHOST_MS, ROW_MS, TOAST_MS, PROGRESS_DELAY_MS } from '../src/workspace/logic/motion.js';
 import { planMove, planDuration, planLink, planUnlink, planSetNet, planCreate, planNewAfter, planDelete, drivingPredOf, impact, menuModel, canEditBar, linkTypeFor } from '../src/workspace/logic/ganttEdit.js';
-import { planPaste, planFill, planClear, planFilterValue, planNewPhase, planExclude, planEnclose, planAddToPerformance, planCut, cellKeyOf } from '../src/workspace/logic/ganttCmds.js';
+import { planPaste, planFill, planClear, planFilterValue, planNewPhase, planExclude, planEnclose, planAddToPerformance, planCut, cellKeyOf } from '../src/workspace/logic/ganttCmds.ts';
 import { rowText, textsOfCol, fitWidth } from '../src/workspace/logic/ganttColFit.ts';
 import { copyRows } from '../src/workspace/logic/bulkEdit.js';
 import { readRecord } from '../src/workspace/logic/perfInput.js';

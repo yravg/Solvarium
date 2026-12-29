@@ -7,7 +7,7 @@ import * as E from '../src/engine/engine.js';
 import { phaseOf, platformOf, sequenceCheck } from '../src/analysis/xlg/sequence.ts';
 import { remapNames, parseDefinedNames, patchWorkbookXml } from '../src/io/xlsxNames.ts';
 import { evalNtp, ntpSheetCells, writeCachedValues } from '../src/io/xlsxNtp.ts';
-import { vesselRows, pushBar, sequenceOf, linkAfter } from '../src/workspace/logic/xlgSync.js';
+import { vesselRows, pushBar, sequenceOf, linkAfter } from '../src/workspace/logic/xlgSync.ts';
 import { readBook, changedCells, dateStyles, cellText } from '../src/workspace/logic/xlgView.ts';
 import { synthBook, colIdx, colName, mergesOf } from './xlg-synth.mjs';
 import { readGanttWorkbook, ganttToProject, projectToGanttWorkbook, scenariosToGanttWorkbook, isoToSerial } from '../src/io/xlsxGantt.js';

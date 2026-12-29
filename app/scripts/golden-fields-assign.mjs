@@ -4,7 +4,7 @@ import * as E from '../src/engine/engine.js';
 import * as SP from '../src/io/spider.js';
 import { asgTree } from '../src/analysis/gantt/asgTree.ts';
 import { readAssignments } from '../src/workspace/logic/resModel.js';
-import { assignInput, assignRows } from '../src/workspace/logic/spiderFields/assign.js';
+import { assignInput, assignRows } from '../src/workspace/logic/spiderFields/assign.ts';
 import { build, act, link } from './spider-synth.mjs';
 
 // the catalog's helpers (tableEngine.js): remaining days and hours per day

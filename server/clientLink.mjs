@@ -1,7 +1,7 @@
 // G8.1: sign-in-free client review links. A planner posts a published HTML page once; anyone with the
 // token can open /r/:token and post comments without an account. The shared account database holds the snapshot and thread.
 import { HttpError } from './auth.mjs';
-import { mintToken, isToken, addComment, pageUrl, commentsApi } from '../app/src/workspace/logic/clientLink.js';
+import { mintToken, isToken, addComment, pageUrl, commentsApi } from '../app/src/workspace/logic/clientLink.ts';
 
 const HTML_MAX = 8 * 1024 * 1024;
 const COMMENT_CAP = 500;

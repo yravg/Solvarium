@@ -6,7 +6,7 @@
 import React, { useCallback, useMemo, useState } from 'react';
 import { tr } from '../../i18n/index.js';
 import { Btn, Chip, Sec } from './c04kit.tsx';
-import { normalizeMethods, resolveMethods, scopeIds, scopeLabel, methodLabel, applyMethods, SCOPE_KINDS } from '../logic/methods.js';
+import { normalizeMethods, resolveMethods, scopeIds, scopeLabel, methodLabel, applyMethods, SCOPE_KINDS } from '../logic/methods.ts';
 import { wbsCodes } from '../logic/wbsCodes.js';
 import { savedOf, evalFilter } from '../logic/filterBuilder.js';
 

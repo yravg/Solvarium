@@ -21,7 +21,7 @@ import * as LD from '../src/workspace/logic/loading.js';
 import * as MST from '../src/workspace/logic/resMaster.js';
 import * as CR from '../src/workspace/logic/crews.js';
 import * as PR from '../src/workspace/logic/periods.js';
-import * as OT from '../src/workspace/logic/overtime.js';
+import * as OT from '../src/workspace/logic/overtime.ts';
 // the demand the Spider levelling reads for one activity: { resource: units } (crew members expanded)
 const RSCmodel = (p, actCode) => Object.fromEntries(readSpiderResourceModel(p.spiderSource).demands.get(actCode).fixed.map(d => [d.res, d.units]));
 import { runSpiderLevel, levelledForApp } from '../src/analysis/parity/spiderLevel.js';

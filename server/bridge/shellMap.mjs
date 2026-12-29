@@ -14,12 +14,12 @@ import {
   NAV_TABS, INSP_PANES, INSP_TABS, BOTTOM_TABS, DEFAULTS, NAV_W, INSP_W, BOTTOM_MIN, PANE_W, INSP_KEYS,
   DENSITIES, NAV_MODES, SNAPS, SNAP_PX, PANE_FOLD,
 } from '../../app/src/workspace/logic/panels.js';
-import { NAV_KEY, SYSTEM_KEYS, RAIL_MAX, railItems, catKey } from '../../app/src/workspace/logic/rail.js';
+import { NAV_KEY, SYSTEM_KEYS, RAIL_MAX, railItems, catKey } from '../../app/src/workspace/logic/rail.ts';
 import { ZONES, DOCK_DEFAULT, DOCK_MIN, MAIN_MIN, DOCK_FOLDED, MIN_W, MIN_H, HOME_MIN, HOME_MAX_SHARE } from '../../app/src/workspace/logic/dock.js';
 import { CATEGORIES } from '../../app/src/workspace/registry.js';
 import { AREAS } from '../../app/src/analysis/context.ts';
-import { SEEDS, derive } from '../../app/src/workspace/logic/themes.js';
-import { LEFT_TEMPLATES, QUICK_TEMPLATES, SPIDER_STRIP } from '../../app/src/workspace/logic/favs.js';
+import { SEEDS, derive } from '../../app/src/workspace/logic/themes.ts';
+import { LEFT_TEMPLATES, QUICK_TEMPLATES, SPIDER_STRIP } from '../../app/src/workspace/logic/favs.ts';
 
 const REPO = join(dirname(fileURLToPath(import.meta.url)), '..', '..');
 const FEATURES_DIR = join(REPO, 'app', 'src', 'workspace', 'features');

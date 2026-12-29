@@ -6,7 +6,7 @@
 import { mspFinishDay } from '../../analysis/parity/mspProgress.ts';
 import { tr, LOCALES } from '../../i18n/index.ts';
 import { setLocale } from '../../i18n/index.ts';
-import { normCombo } from './locale.js';
+import { normCombo } from './locale.ts';
 import { openHelp } from '../../help/open.js';
 import { openGlossaryDrawer } from '../../help/plannerGlossaryCore.js';
 import { isoAddDays } from '../../util/dates.ts';

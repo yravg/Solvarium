@@ -4,7 +4,7 @@ import { readFileSync } from 'node:fs';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import { styleBars, styleOf, tbOn, allToolbars } from '../src/workspace/logic/styleBars.js';
-import { P6_BARS } from '../src/workspace/logic/p6Toolbars.js';
+import { P6_BARS } from '../src/workspace/logic/p6Toolbars.ts';
 import { P6_ICONS, p6IconOf } from '../src/workspace/logic/p6Icons.js';
 import { AREAS } from '../src/analysis/context.ts';
 import { CALC } from '../src/workspace/logic/menuBar.js';

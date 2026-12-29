@@ -3,7 +3,7 @@
 // All edits are pure (logic/pbsEdit.js) and go through the window's one `save`, so each is one undo step. A viewer sees the table and no edit control.
 import React, { useState, useEffect, useMemo, useRef, useCallback } from 'react';
 import type { DragEvent, KeyboardEvent, ReactElement, ReactNode } from 'react';
-import * as B from '../logic/pbsEdit.js';
+import * as B from '../logic/pbsEdit.ts';
 import * as PF from '../logic/portfolio.js';
 import { Chip, Btn, Sec, Row, Lab } from './c11kit.tsx';
 import { G as RawG } from '../shell/glyphs.jsx';

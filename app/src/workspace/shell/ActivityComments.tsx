@@ -2,7 +2,7 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { tr } from '../../i18n/index.ts';
 import { auditOrg } from '../../projects/auditLog.ts';
-import { orgRequest, collabClient, targetOf, threads, liveChannel, scheduleKey } from '../logic/collab.js';
+import { orgRequest, collabClient, targetOf, threads, liveChannel, scheduleKey } from '../logic/collab.ts';
 
 export interface ActivityCommentRow {
   id: string;

@@ -5,7 +5,7 @@
 import * as E from '../src/engine/engine.js';
 import * as PF from '../src/workspace/logic/portfolio.js';
 import * as GW from '../src/workspace/logic/groupWork.js';
-import * as PP from '../src/workspace/logic/portfolioProps.js';
+import * as PP from '../src/workspace/logic/portfolioProps.ts';
 import * as M from '../src/workspace/logic/measure.js';
 import { newOrg } from '../src/workspace/logic/access.js';
 

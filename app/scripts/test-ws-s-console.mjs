@@ -247,7 +247,7 @@ await t('S-03 bindings: bound menu items and the key / event hooks', async () =>
 
 await t('S-04 risk results: state, set values, import, delete, set to version', async () => {
   const RM = await import('../src/workspace/logic/riskMenu.ts');
-  const R = await import('../src/workspace/logic/riskResults.js');
+  const R = await import('../src/workspace/logic/riskResults.ts');
   const S = await import('../src/workspace/logic/riskScenarios.js');
   const p0 = chain();
   eq(RM.riskState(p0), { runs: 0, trends: 0, opt: false, pes: false, scen: false, impact: 0, stored: 0 }, 'a fresh project stores no risk result');

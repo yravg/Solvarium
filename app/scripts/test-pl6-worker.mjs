@@ -28,7 +28,7 @@ import { runSpiderLevel, levelledForApp } from '../src/analysis/parity/spiderLev
 import { levelAsync } from '../src/analysis/parity/spiderDragPool.ts';
 import * as ST from '../src/alerts/store.ts';
 import * as MST from '../src/workspace/logic/resMaster.js';
-import { determinism, runBench } from '../src/workspace/logic/perfMonitor.js';
+import { determinism, runBench } from '../src/workspace/logic/perfMonitor.ts';
 import { simulate } from '../src/analysis/risk/mc.js';
 import { nodeWorkers, plainResult } from './mc-lib.mjs';
 

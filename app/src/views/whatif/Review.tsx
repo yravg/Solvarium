@@ -1,4 +1,4 @@
-import { readDiveCycle } from '../../workspace/logic/diveCycle.js';
+import { readDiveCycle } from '../../workspace/logic/diveCycle.ts';
 import LiftCycle from './LiftCycle.tsx';
 import { readLiftCycle } from '../../workspace/logic/liftCycle.ts';
 import type { ChangeEvent, ReactNode } from 'react';

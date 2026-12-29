@@ -5,7 +5,7 @@ import { projectToTsv } from '../src/workspace/logic/spiderTsv.js';
 import { exportOptsOf } from '../src/workspace/logic/finance.js';
 import { multiplierPreview, multipliersCsv } from '../src/workspace/logic/currencyTable.ts';
 import * as E from '../src/engine/engine.js';
-import * as PX from '../src/workspace/logic/portfolioExpenses.js';
+import * as PX from '../src/workspace/logic/portfolioExpenses.ts';
 import * as PF from '../src/workspace/logic/portfolio.js';
 import { demoLoader, demoProgramme } from '../src/workspace/logic/portfolioDemo.ts';
 import { dayToIso } from '../src/workspace/logic/ctx.js';

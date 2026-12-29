@@ -6,7 +6,7 @@
 import assert from 'node:assert/strict';
 import * as D from '../src/workspace/logic/dock.js';
 import * as L from '../src/workspace/logic/layouts.js';
-import * as P from '../src/workspace/logic/projectWindow.js';
+import * as P from '../src/workspace/logic/projectWindow.ts';
 import { createPins } from '../src/workspace/logic/pins.js';
 import * as V from '../src/workspace/logic/viewMenu.js';
 import * as SH from '../src/workspace/logic/shell.js';

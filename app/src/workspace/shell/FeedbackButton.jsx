@@ -7,7 +7,7 @@ import { savedOrg, readAccount, pickOrg } from '../../projects/account.ts';
 import { getUiMode } from '../logic/uiMode.ts';
 import {
   INTENTS, LIMITS, LOCAL_KEY, buildSelector, screenOf, labelOf, themeOf, buildPayload, toMarkdown, addLocal,
-} from '../logic/feedbackCapture.js';
+} from '../logic/feedbackCapture.ts';
 import { copyText } from '../../views/homeDesk.ts';
 addStrings(strings);
 

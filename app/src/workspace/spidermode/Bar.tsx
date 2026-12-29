@@ -9,7 +9,7 @@ import { composeBar, solvariumItems, windowOf } from './bar.ts';
 import { spiderKey, filterOn, NO_FILTER } from './keys.js';
 import Ask from './Ask.tsx';
 import { G } from '../shell/glyphs.jsx';
-import { itemIcon } from '../logic/ribbonMenus.js';
+import { itemIcon } from '../logic/ribbonMenus.ts';
 import '../p6mode/p6mode.css';
 
 export interface SpiderBarProps {

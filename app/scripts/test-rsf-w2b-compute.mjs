@@ -10,7 +10,7 @@ import { runDcma14 } from '../src/analysis/quality/dcma14.ts';
 import { addBaselineCopy, previewUpdateBaseline, snapshotProject } from '../src/analysis/baselines/baselines.js';
 import { evaluateGlobalChange, DEFAULT_GC_SPECS } from '../src/analysis/globalChange/globalChange.ts';
 import { curveWeights, prorateCurve21 } from '../src/workspace/logic/curves.ts';
-import { engineAsync, serve } from '../src/workspace/logic/engineJob.js';
+import { engineAsync, serve } from '../src/workspace/logic/engineJob.ts';
 
 const HERE = dirname(fileURLToPath(import.meta.url));
 const PKG = join(HERE, '..', 'src', 'engine', 'wasm', 'pkg', 'solvarium_wasm.js');

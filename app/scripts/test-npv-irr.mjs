@@ -5,7 +5,7 @@
 //
 // Usage: npm run test:npv-irr
 import assert from 'node:assert/strict';
-import * as D from '../src/workspace/logic/npvIrr.js';
+import * as D from '../src/workspace/logic/npvIrr.ts';
 import * as FN from '../src/workspace/logic/finance.js';
 import * as K from '../src/workspace/logic/financeCommands.js';
 import * as E from '../src/engine/engine.js';

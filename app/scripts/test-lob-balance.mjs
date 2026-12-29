@@ -14,7 +14,7 @@
 import assert from 'node:assert/strict';
 import * as E from '../src/engine/engine.js';
 import { setupOf, lobModel } from '../src/workspace/logic/lob.js';
-import { locationsOf, tradesOf, locationTable, bufferRows, balanceAt, lobBalance } from '../src/workspace/logic/lobBalance.js';
+import { locationsOf, tradesOf, locationTable, bufferRows, balanceAt, lobBalance } from '../src/workspace/logic/lobBalance.ts';
 import { lobScene } from '../src/workspace/logic/lob.js';
 import { tick } from '../src/analysis/timecost/playback.ts';
 

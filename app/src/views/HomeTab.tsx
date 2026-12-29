@@ -3,7 +3,7 @@ import type { CSSProperties, KeyboardEvent, MutableRefObject } from 'react';
 import { tr, addStrings, useLocale, setLocale, getLocale } from '../i18n/index.js';
 import { buildCommands } from '../workspace/logic/commands.js';
 import { runAct } from '../workspace/shell/barActions.ts';
-import * as H from '../workspace/logic/homeMenu.js';
+import * as H from '../workspace/logic/homeMenu.ts';
 import { latestCutoff } from '../projects/store.ts';
 import { readAccount, isDemoSandbox } from '../projects/account.ts';
 import { bestEffort } from '../util/safe.ts';

@@ -7,7 +7,7 @@ import { threeSpec } from '../../views/whatif/deliverySources.ts';
 import React from 'react';
 import { Chip, Btn, Sec, Callout, lead, Check, useRev, download } from './c07kit.tsx';
 import { setupOf } from '../logic/mcSetup.js';
-import * as R from '../logic/riskResults.js';
+import * as R from '../logic/riskResults.ts';
 import type { WinApi, WinWindowProps } from './winApi.ts';
 
 const TITLE = { setvalues: 'sv_title', import: 'im_title', export: 'ex_title', delete: 'dl_title' };

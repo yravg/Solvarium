@@ -4,7 +4,7 @@
 // existing cost path (resModel.otFactor) prices them. Same rule as the tiers: the largest percentage of a minute wins, percentages do not add up.
 // No imports from resModel (resModel imports this).
 import { weekShifts } from './calShifts.ts';
-import { normalizeRule, fmtMin } from './overtime.js';
+import { normalizeRule, fmtMin } from './overtime.ts';
 import * as CM from './costModel.js';
 
 export interface OvertimeCompEntry {

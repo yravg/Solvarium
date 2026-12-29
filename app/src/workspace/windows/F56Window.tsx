@@ -9,7 +9,7 @@ import { auditDom, AUDIT_TABS } from '../logic/a11yAudit.ts';
 import { applyAppearance } from '../logic/appearance.js';
 import { reducedNow, keyCommand } from '../logic/motion.js';
 import { matchShellKey } from '../logic/shell.js';
-import * as TH from '../logic/themes.js';
+import * as TH from '../logic/themes.ts';
 import { useAppRev, Chip, Btn, Sec, Radio, usePref, tp } from './c12kit.tsx';
 import { ContrastDefault as ContrastDefaultRaw, ThemePicker } from './F56Themes.tsx';
 const ContrastDefault = ContrastDefaultRaw as any;

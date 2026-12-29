@@ -1,7 +1,7 @@
 // Favourites of the left panel and Quick favourites templates: every template points at something real, the edits keep each template apart, and the Quick choice
 // leaves a user's own pins alone. Pure: no browser. The browser side is scripts/test-favs-ui.mjs (UI_URL).
 import { readFileSync, readdirSync } from 'node:fs';
-import * as F from '../src/workspace/logic/favs.js';
+import * as F from '../src/workspace/logic/favs.ts';
 
 let bad = 0;
 const ok = (c, m) => { console.log((c ? '  ok ' : '  FAIL ') + m); if (!c) bad++; };

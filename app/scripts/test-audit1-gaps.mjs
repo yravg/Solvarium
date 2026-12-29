@@ -12,7 +12,7 @@ import { runSpiderLevel } from '../src/analysis/parity/spiderLevel.js';
 import { spiderOptimize } from '../src/analysis/parity/spiderOptimize.ts';
 import { actualCostSeries, acwpPanel } from '../src/workspace/logic/ganttPanes.js';
 import { EVA_LEGEND } from '../src/workspace/logic/wsSettings.js';
-import { generateLicenceKeys, signLicence, verifyLicence } from '../src/workspace/logic/licenceKey.js';
+import { generateLicenceKeys, signLicence, verifyLicence } from '../src/workspace/logic/licenceKey.ts';
 import * as RS from '../src/workspace/logic/reportStats.ts';
 import { TYPES as FIELD_TYPES } from '../src/workspace/logic/userFields.js';
 import { ABORT_RULES, WARNING_RULES } from '../src/workspace/logic/calcReport.js';

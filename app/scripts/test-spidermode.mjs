@@ -115,7 +115,7 @@ ok(/className="p6bar spbar"/.test(bar) && /p6mode\.css/.test(bar), 'the bar wear
 ok(/itemIcon\(\{ key: 'bar:' \+ g\.id \}\)/.test(bar) && /<G n=/.test(bar), 'each SDPM menu caption draws a Classic P6 icon');
 const popSrc = read('../src/workspace/shell/ShellBar.tsx');
 ok(/itemIcon/.test(popSrc) && /className="ico"/.test(popSrc), 'SDPM Pop draws a Classic P6 icon on every dropdown row');
-const { itemIcon } = await import('../src/workspace/logic/ribbonMenus.js');
+const { itemIcon } = await import('../src/workspace/logic/ribbonMenus.ts');
 const { P6_ICONS } = await import('../src/workspace/logic/p6Icons.js');
 const walk = (items, acc = []) => { for (const it of items) { acc.push(it); if (it.sub) walk(it.sub, acc); } return acc; };
 const allSp = SB.composeBar(gAll, 'gantt-act', cctx).flatMap(g => walk(g.items)).concat(SB.solvariumItems(t));

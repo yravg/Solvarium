@@ -5,14 +5,14 @@
 import React from 'react';
 import { Btn, Chip, Sec, Tabs } from './c04kit.tsx';
 import { loadWiki, saveWiki, getPage } from '../logic/wiki.js';
-import * as K from '../logic/skills.js';
+import * as K from '../logic/skills.ts';
 import { approvalError } from '../logic/approve.ts';
-import * as R from '../logic/routines.js';
+import * as R from '../logic/routines.ts';
 import { runSkill, DEFAULT_BUDGET_MS } from '../logic/skillSandbox.ts';
 import { runResearch, planExperiments } from '../logic/researchLoop.ts';
 import { runHealth, dcmaSummary } from '../../agent/dcma.js';
 import { auditOrg } from '../../projects/auditLog.ts';
-import { orgRequest, collabClient } from '../logic/collab.js';
+import { orgRequest, collabClient } from '../logic/collab.ts';
 import F86Lab from './F86Lab.tsx';
 import { summaryOf } from '../logic/boardsSkills.ts';
 import { openCount, emptyState } from '../../alerts/store.ts';

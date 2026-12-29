@@ -14,7 +14,7 @@ import { annotate, sourceReply } from '../src/agent/sources.ts';
 import * as AT from '../src/agent/analysisTools.ts';
 import * as SP from '../src/io/spider.js';
 import * as T from '../src/agent/tiers.ts';
-import * as R from '../src/workspace/logic/routines.js';
+import * as R from '../src/workspace/logic/routines.ts';
 import { validateChangeSet } from '../src/workspace/logic/skillWorkerCore.js';
 import { build, act, link } from './spider-synth.mjs';
 

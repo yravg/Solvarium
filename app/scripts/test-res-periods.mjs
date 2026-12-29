@@ -17,7 +17,7 @@ import * as SP from '../src/io/spider.js';
 import { build, act } from './spider-synth.mjs';
 import * as RM from '../src/workspace/logic/resModel.js';
 import * as PR from '../src/workspace/logic/periods.js';
-import * as OT from '../src/workspace/logic/overtime.js';
+import * as OT from '../src/workspace/logic/overtime.ts';
 import * as CR from '../src/workspace/logic/crews.js';
 import * as MST from '../src/workspace/logic/resMaster.js';
 import { weekShifts } from '../src/workspace/logic/calShifts.ts';

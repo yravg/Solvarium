@@ -7,8 +7,8 @@ import { CATALOG, latestCutoff, fmtDate, ago } from '../projects/store.ts';
 import { openDemoProject, demoFirst } from '../projects/demo.ts';
 import { bestEffort } from '../util/safe.ts';
 import { getPanels } from '../workspace/logic/panels.js';
-import { readFavs, resolveItem } from '../workspace/logic/favs.js';
-import * as S from '../workspace/logic/homeStarts.js';
+import { readFavs, resolveItem } from '../workspace/logic/favs.ts';
+import * as S from '../workspace/logic/homeStarts.ts';
 import { RECENT_KEY as DRIVE_RECENT } from '../io/google/drive.js';
 
 export interface HomeRecentProps {

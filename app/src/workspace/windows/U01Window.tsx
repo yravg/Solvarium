@@ -4,7 +4,7 @@
 import React, { useMemo, useRef, useState, Fragment } from 'react';
 import type { KeyboardEvent, SyntheticEvent, DragEvent, ReactElement } from 'react';
 import { CATALOG } from '../catalog.js';
-import * as P from '../logic/projectWindow.js';
+import * as P from '../logic/projectWindow.ts';
 import { getPins } from '../logic/pins.js';
 import { ROLES } from '../registry.js';
 import { unsavedEdits } from '../shell/adapter.js';

@@ -5,7 +5,7 @@ import React from 'react';
 import { tr } from '../../i18n/index.js';
 import { a20Fixture, targetRows, probOfValue, fixTargets, exportRows, toCsv, toMarkdown, DEFAULT_PROB, clampProb } from '../logic/riskTargets.js';
 import { MODELS, MODEL_LABELS, A20_REFERENCE, compareModels, cdf } from '../logic/riskCurves.js';
-import { parameterGroups, cleanChosen, addChosen, removeChosen, DEFAULT_CHOSEN, calcRows, analysisReport, itemOf } from '../logic/riskParams.js';
+import { parameterGroups, cleanChosen, addChosen, removeChosen, DEFAULT_CHOSEN, calcRows, analysisReport, itemOf } from '../logic/riskParams.ts';
 import { useAppRev, Chip, Btn, Sec, Tabs, Radio, Check, money } from './c09kit.tsx';
 import { Num, Sel, saveText, saveXlsx } from './c09kit.tsx';
 import type { WinApi, WinWindowProps } from './winApi.ts';

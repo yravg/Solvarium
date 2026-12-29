@@ -3,7 +3,7 @@
 // (cmdRegB.js, spendReport.js). Pure: no React, no DOM.
 import { createSession } from './cmdSession.js';
 import { structureList } from './structures.js';
-import { COMMON_FIELDS, PERIODS } from './spendReport.js';
+import { COMMON_FIELDS, PERIODS } from './spendReport.ts';
 import { registry } from './cmdRegistry.js';
 import { periodGrid } from './reportGrid.js';
 import { ROLES } from '../registry.js';

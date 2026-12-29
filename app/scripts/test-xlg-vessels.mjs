@@ -7,7 +7,7 @@
 import { weatherDowntime } from '../src/analysis/xlg/weather.ts';
 import { vesselUtilisation, simopsWindows } from '../src/analysis/xlg/vesselUse.ts';
 import { vesselTracks, transitLeg, distanceTable } from '../src/analysis/xlg/tracks.ts';
-import { weatherInput, withWeather, parseSeries, demoSeries, compareScenarios, LIMITS, rates, shareDowntime, simopsBoard, vesselSource, SAMPLE, transitBar } from '../src/workspace/logic/xlgVessel.js';
+import { weatherInput, withWeather, parseSeries, demoSeries, compareScenarios, LIMITS, rates, shareDowntime, simopsBoard, vesselSource, SAMPLE, transitBar } from '../src/workspace/logic/xlgVessel.ts';
 
 let pass = 0, fail = 0;
 const ok = (cond, msg) => { if (cond) { pass++; console.log('PASS  ' + msg); } else { fail++; console.log('FAIL  ' + msg); } };

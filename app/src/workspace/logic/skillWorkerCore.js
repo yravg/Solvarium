@@ -14,7 +14,7 @@
 // connect-src 'none', script-src 'self' 'unsafe-eval') is the hard backstop on the deployed build.
 import { bestEffort } from '../../util/safe.ts';
 import * as E from '../../engine/engine.js';
-import { ENGINES } from './skillEngines.js';
+import { ENGINES } from './skillEngines.ts';
 import { validateChangeSet } from '../../agent/scheduleApi.ts';
 import { makeSol } from '../../plugins/sdk/sol.js';
 

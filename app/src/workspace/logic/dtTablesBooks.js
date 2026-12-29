@@ -11,7 +11,7 @@ import * as CR from './crews.js';
 import * as ST from './structures.js';
 import * as PK from './propsKit.js';
 import * as LC from './linearChars.ts';
-import * as PE from './pbsEdit.js';
+import * as PE from './pbsEdit.ts';
 import { extOf, withExt } from './resModel.js';
 import { readRecord, withRecord } from './perfInput.js';
 

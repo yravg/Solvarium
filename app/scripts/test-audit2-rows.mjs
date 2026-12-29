@@ -8,7 +8,7 @@ import { createServer } from 'node:http';
 import '../src/i18n/ws/register.ts';
 import { mspxmlToProject } from '../src/io/mspxml.ts';
 import * as NB from '../src/workspace/logic/normBooks.js';
-import { targetOf } from '../src/workspace/logic/collab.js';
+import { targetOf } from '../src/workspace/logic/collab.ts';
 import { openTestDb } from '../../server/db/index.mjs';
 import { createApp } from '../../server/index.mjs';
 import { memoryMailer } from '../../server/auth.mjs';

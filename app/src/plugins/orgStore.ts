@@ -7,7 +7,7 @@
 //   loadPolicy({ request, org, storage }) -> { policy, killList, source: 'org' | 'device', stale?, unavailable? }
 //   devicePolicy(storage) / setDevicePolicy(p, storage) / onPolicy(fn)   the policy of this browser and its change listeners
 import { bestEffort } from '../util/safe.ts';
-import { orgRequest } from '../workspace/logic/collab.js';
+import { orgRequest } from '../workspace/logic/collab.ts';
 import { auditOrg } from '../projects/auditLog.ts';
 import { normalizePolicy } from './policy.ts';
 

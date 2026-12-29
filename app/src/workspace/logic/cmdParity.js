@@ -3,20 +3,20 @@
 //   a: { S, E, cfg, cur, edit, openProject, calcSched, planCpm, fail, dayOf, dateOfDay, dayFinish, readB, readDirB, readText, writeB, joinPath, planReport, r2, projectText }
 // A rule that Spider's documentation does not state is marked ASSUMED: here and in the command note of cmdRegistry.js.
 import { evaCompute } from './eva.js';
-import { truncate } from './control.js';
+import { truncate } from './control.ts';
 import { makeCtx } from './ctx.js';
 import { calcModel, normalizeModel } from './costModel.js';
 import { normalizeCentres } from './costCentres.js';
 import { normalizeMaterials } from './materials.js';
 import { MAIN, mainTree } from './structures.js';
 import { subprojectOf, subFileOf, mergeByMode } from './measure.js';
-import { defaultOptions, planPayments, addMilestones, rerun } from './payments.js';
+import { defaultOptions, planPayments, addMilestones, rerun } from './payments.ts';
 import { newProgramme, programmeDates, sharedLevel } from './portfolio.js';
 import { MODELS } from './riskCurves.js';
 import { scenOf, finishTriples } from './riskScenarios.js';
 import { targetRows, probOfValue, DEFAULT_PROB } from './riskTargets.js';
 import { simulate } from '../../analysis/risk/mc.js';
-import { revisions, trendObjects, trendTable, varianceTable } from './trendTable.js';
+import { revisions, trendObjects, trendTable, varianceTable } from './trendTable.ts';
 import { syncSpiderSource } from '../../io/spiderEdit.ts';
 import { reviveProject } from '../../projects/store.ts';
 import { isoAddDays } from '../../util/dates.ts';

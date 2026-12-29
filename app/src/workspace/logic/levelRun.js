@@ -8,7 +8,7 @@ import { evaluate, runCommand, peaksOf, costsOf, planOnScreen, engineLabel } fro
 import { normalizeRcsOptions, normalizeCalcOptions, rcsMethod, rcsLevelExtras, setResourceLevelling, levelledResources } from './calcOptions.js';
 import { screenPrevious, resolvePrevious } from './prevVersion.ts';
 import { withEngineOptions } from './engineOptions.js';
-import { limitsForEngine } from './limitUse.js';
+import { limitsForEngine } from './limitUse.ts';
 import { phaseValues, relativeValues } from './priorityModel.ts';
 import { teamsForEngine } from './crews.js';
 import { startVariantSearch, searchOptions } from './rscSearch.ts';
@@ -83,7 +83,7 @@ export function startLevel(api, rcs0, hooks = {}, o = {}) {
       const p = app.project, order = app.order;
       let off = false;
       const end = (run) => { if (!off) { off = true; done({ status: 'aborted', method: rcs.method, ...run }); } };
-      (m.run === 'airl' ? import('./engineJob.js').then(M => M.engineAsync({ op: 'level', project: dayProject, order }))
+      (m.run === 'airl' ? import('./engineJob.ts').then(M => M.engineAsync({ op: 'level', project: dayProject, order }))
         : app.spiderRunAsync({ variant: best ? 'best' : 'advance', field: rcs.field, direction: rcs.direction, ...extras, ...from })).then(
         (plan) => { if (off) return; if (app.project !== p || app.order !== order) return end({ cancelled: true }); off = true; go(plan); },
         (e) => end({ error: String((e && e.message) || e) }));

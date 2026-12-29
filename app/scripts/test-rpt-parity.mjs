@@ -16,9 +16,9 @@ const eq = (a, b, m) => ok(JSON.stringify(a) === JSON.stringify(b), m + (JSON.st
 
 const RG = await import('../src/workspace/logic/reportGrid.js');
 const RS = await import('../src/workspace/logic/reportStats.ts');
-const RT = await import('../src/workspace/logic/reportTemplates.js');
-const TT = await import('../src/workspace/logic/trendTable.js');
-const RF = await import('../src/workspace/logic/reportFormats.js');
+const RT = await import('../src/workspace/logic/reportTemplates.ts');
+const TT = await import('../src/workspace/logic/trendTable.ts');
+const RF = await import('../src/workspace/logic/reportFormats.ts');
 const R = await import('../src/workspace/logic/reportsMenu.js');
 
 // ---- the plan: 14 days from Monday 2024-07-15 (project day 0), two Monday weeks

@@ -1,7 +1,7 @@
 // F18 section: funding / material limits inside the leveller (RCS-015). The list is the saved record (ext F18 limits); a new limit is built in a small
 // form and only added when logic/limitUse.js normalizeLimits accepts it (real dates, from before to, cap 0 or more, a new ID, a material for a material limit).
 import React, { useState } from 'react';
-import { normalizeLimits, fundingInflows, limitsForEngine, limitPeriodsText } from '../logic/limitUse.js';
+import { normalizeLimits, fundingInflows, limitsForEngine, limitPeriodsText } from '../logic/limitUse.ts';
 import { fundingLimit } from '../logic/fundingSchedule.ts';
 import { dayToIso } from '../logic/ctx.js';
 import { normalizeMaterials } from '../logic/materials.js';

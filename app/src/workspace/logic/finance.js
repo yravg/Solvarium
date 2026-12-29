@@ -10,7 +10,7 @@
 //  the first (the usual definition), each rate taken from the component that carries it (capitalisation flag + capitalisation rate; mirrComp names it).
 //  Standard textbook formulas; the PRD prints no worked Spider numbers, so the tests use hand-computed cash flows.
 import { r2, isoToMs, msToIso, dayToIso, isoToDay, validIso, fmtDate } from './ctx.js';
-import { timeOf, factorOf, npv, irrSolve, mirrSolve, paybackSolve, periodRate, annualRate } from './npvIrr.js';
+import { timeOf, factorOf, npv, irrSolve, mirrSolve, paybackSolve, periodRate, annualRate } from './npvIrr.ts';
 
 export const PERIODS = ['month', 'quarter', 'year'];
 export const AT = ['end', 'start'];

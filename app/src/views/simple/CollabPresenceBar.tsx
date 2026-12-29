@@ -1,5 +1,5 @@
 import React from 'react';
-import { hereChip } from '../../workspace/logic/collab.js';
+import { hereChip } from '../../workspace/logic/collab.ts';
 import type { SimpleCollabController } from './useSimpleCollab.ts';
 import './collab-simple.css';
 

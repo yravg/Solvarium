@@ -5,7 +5,7 @@
 //   connectors({ request, org })        -> list, save, remove, runs, runNow (org null = not connected: status 0)
 //   toCatalogue(listing)                -> one entry in the catalogue shape storeModel.listings reads (source 'public')
 //   solxToSubmission(manifest, files, extra) -> the POST /api/store/submissions body (files as base64)
-import { orgRequest } from '../workspace/logic/collab.js';
+import { orgRequest } from '../workspace/logic/collab.ts';
 import { auditOrg } from '../projects/auditLog.ts';
 import { tierOf } from './storeModel.ts';
 

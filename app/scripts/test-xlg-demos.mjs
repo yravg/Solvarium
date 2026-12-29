@@ -7,7 +7,7 @@ import { createStore, CATALOG } from '../src/projects/store.ts';
 import { projectActions } from '../src/state/projects.js';
 import * as X from '../src/projects/xlgDemos.ts';
 import { loadSourceXlsx } from '../src/projects/sourceXlsx.ts';
-import { vesselRows, sequenceOf } from '../src/workspace/logic/xlgSync.js';
+import { vesselRows, sequenceOf } from '../src/workspace/logic/xlgSync.ts';
 import { withOpenSchedule } from '../src/workspace/logic/xlgContract.ts';
 import { cdRegister } from '../src/analysis/xlg/cdRegister.ts';
 import { downtimeEvents } from '../src/analysis/xlg/fieldDowntime.ts';

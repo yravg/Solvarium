@@ -7,12 +7,12 @@
 import fs from 'node:fs';
 import '../src/i18n/ws/register.ts';
 import * as AY from '../src/workspace/logic/a11y.js';
-import * as TH from '../src/workspace/logic/themes.js';
+import * as TH from '../src/workspace/logic/themes.ts';
 import { appearanceCss, contrastCss } from '../src/workspace/logic/appearance.js';
 import uia from '../src/i18n/ws/uia.json' with { type: 'json' };
 import * as GA from '../src/workspace/logic/gridA11y.ts';
-import * as TR from '../src/workspace/logic/transReview.js';
-import * as L from '../src/workspace/logic/locale.js';
+import * as TR from '../src/workspace/logic/transReview.ts';
+import * as L from '../src/workspace/logic/locale.ts';
 import * as I from '../src/i18n/index.ts';
 await I.loadTable('id'); // the Indonesian table loads on demand (bundle plan step 2)
 import '../src/i18n/ws/w3reg.ts'; // the w3 strings are a lazy table: register them like the app does

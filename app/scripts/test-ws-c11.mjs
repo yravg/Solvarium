@@ -220,9 +220,9 @@ await t('F30 session: the registry lists the commands the session binds (honest 
 
 
 // ---------------------------------------------------------------- demo data, the command line and the library (F30 F71 F35)
-const { demoFs, SCRIPT_1, SCRIPT_2, NIGHTLY, MONTHLY, goldenReplay, GOLDEN } = await import('../src/workspace/logic/cmdDemo.js');
+const { demoFs, SCRIPT_1, SCRIPT_2, NIGHTLY, MONTHLY, goldenReplay, GOLDEN } = await import('../src/workspace/logic/cmdDemo.ts');
 const { tokenize, parseArgs, cliExecute, parityOf } = await import('../src/workspace/logic/cmdCli.ts');
-const SL = await import('../src/workspace/logic/scriptLib.js');
+const SL = await import('../src/workspace/logic/scriptLib.ts');
 const AG = await import('../src/agent/agent.js');
 const runDemo = (text, o = {}) => createSession({ E, fs: o.fs || demoFs(), macros: { CODE: 'CF' }, now: () => Date.UTC(2024, 0, 3, 9, 0), user: 'ana', ...o }).run(text);
 
@@ -825,7 +825,7 @@ const APP = join(dirname(fileURLToPath(import.meta.url)), '..');
 const HA = await import('../src/workspace/logic/hostedApi.js');
 const SA = await import('../src/workspace/logic/scriptApi.ts');
 const CLIX = await import('../src/workspace/logic/cmdCli.ts');
-const { demoFiles } = await import('../src/workspace/logic/cmdDemo.js');
+const { demoFiles } = await import('../src/workspace/logic/cmdDemo.ts');
 const { spiderFixture } = await import('./fixtures.mjs');
 const dirOf = (fsm) => { const d = mkdtempSync(join(tmpdir(), 'c11-')); for (const p of fsm.list()) { mkdirSync(dirname(join(d, p)), { recursive: true }); writeFileSync(join(d, p), fsm.text(p)); } return d; };
 const cli = (args) => spawnSync('node', ['--no-warnings', 'scripts/schedmate-cli.mjs', ...args], { cwd: APP, encoding: 'utf8' });

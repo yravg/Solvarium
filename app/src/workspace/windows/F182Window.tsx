@@ -14,7 +14,7 @@ import { addStrings } from '../../i18n/index.js';
 import gridcraft from '../../i18n/ws/gridcraft.json' with { type: 'json' };
 import * as G from '../logic/gridcraftBridge.ts';
 import * as M from '../logic/milestoneHandoff.ts';
-import { orgRequest } from '../logic/collab.js';
+import { orgRequest } from '../logic/collab.ts';
 import { auditOrg } from '../../projects/auditLog.ts';
 addStrings(gridcraft);
 

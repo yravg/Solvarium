@@ -29,7 +29,7 @@ import * as E from '../../engine/engine.js';
 import { changeSet, compareRows } from './scenarioOps.js';
 import { sequenceLinks, addLinks, normalizeExclusion, exclusionViolations, resolveExclusion } from './optSoft.ts';
 import { GENERATIVE_KINDS } from '../../agent/intents.ts';
-import { methodsOf, findMethod, resolveMethods, methodOn, methodLabel, scopeLabel, scopeIds, normalizeMethods } from './methods.js';
+import { methodsOf, findMethod, resolveMethods, methodOn, methodLabel, scopeLabel, scopeIds, normalizeMethods } from './methods.ts';
 
 const eqi = (a, b) => String(a).toLowerCase() === String(b).toLowerCase();
 const cloneP = (p) => ({ ...p, activities: p.activities.map(a => ({ ...a, preds: (a.preds || []).map(l => ({ ...l })), req: { ...(a.req || {}) } })), resources: (p.resources || []).map(r => ({ ...r })) });

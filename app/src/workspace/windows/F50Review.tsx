@@ -4,7 +4,7 @@
 import React, { useState, useEffect, useMemo, useRef } from 'react';
 import type { ChangeEvent, Dispatch, SetStateAction } from 'react';
 import { TABLES, LOADERS, loadTable } from '../../i18n/index.js';
-import * as R from '../logic/transReview.js';
+import * as R from '../logic/transReview.ts';
 import { Chip, Btn, Sel, saveText } from './c12kit.tsx';
 
 interface ReviewLocale {

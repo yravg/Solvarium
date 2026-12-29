@@ -3,7 +3,7 @@
 import {
   INTENTS, LIMITS, buildSelector, screenOf, labelOf, cleanUrl, themeOf, buildPayload, toMarkdown,
   addLocal, setLocalStatus, filterRows, toCsv,
-} from '../src/workspace/logic/feedbackCapture.js';
+} from '../src/workspace/logic/feedbackCapture.ts';
 
 let failed = 0;
 const ok = (c, label) => { console.log((c ? 'PASS  ' : 'FAIL  ') + label); if (!c) failed++; };

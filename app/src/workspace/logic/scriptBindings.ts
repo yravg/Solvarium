@@ -6,7 +6,7 @@
 import { parseScript } from './cmdScript.js';
 import { entryOf } from './cmdRegistry.js';
 import { createSession } from './cmdSession.js';
-import { diffRows } from './scriptLib.js';
+import { diffRows } from './scriptLib.ts';
 import { rank, canEdit, canBindTo, whereKind, TRIGGERS, MODES, MENU_GROUPS, comboOk } from './bindingsCore.ts';
 
 export * from './bindingsCore.ts';

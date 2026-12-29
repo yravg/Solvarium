@@ -3,7 +3,7 @@
 import React, { useMemo, useReducer, useState } from 'react';
 import { tr } from '../../i18n/index.js';
 import { getDnd } from '../logic/dndState.ts';
-import { detectFormat } from '../logic/dnd.js';
+import { detectFormat } from '../logic/dnd.ts';
 import * as O from '../logic/appOps.js';
 import * as S from '../logic/selectionOps.js';
 import { buildCommands } from '../logic/commands.js';

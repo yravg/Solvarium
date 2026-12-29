@@ -14,7 +14,7 @@ import { dsvBookFor } from '../logic/dsvStore.js';
 import { WriteBtn } from './dsvkit.tsx';
 import { downtimeEvents, downtimeSummary } from '../../analysis/xlg/fieldDowntime.ts';
 import { textDate } from '../../analysis/xlg/fieldUtil.ts';
-import { parsePaste, pickRows } from '../logic/fieldView.js';
+import { parsePaste, pickRows } from '../logic/fieldView.ts';
 import { useHostView } from '../logic/hostView.ts';
 
 type TranslateFn = (k: string, v?: Record<string, unknown>) => string;

@@ -98,7 +98,7 @@ export const scheduleActions: MethodGroup = {
     try { return this.levelPlan(order, project) || { ok: false, error: 'no plan' }; } catch (e) { return { ok: false, error: e instanceof Error ? e.message : String(e) }; }
   },
   // The same plan made in the engine worker (on the page when no worker can start): the chat's Level and the re-level of an Accept ask here.
-  levelPlanAsync(this: any, order = this.order, project = this.project): Promise<any> { return import('../workspace/logic/engineJob.js').then((m) => m.engineAsync({ op: 'level', project, order })); },
+  levelPlanAsync(this: any, order = this.order, project = this.project): Promise<any> { return import('../workspace/logic/engineJob.ts').then((m) => m.engineAsync({ op: 'level', project, order })); },
   // ENG-012 / NFR-003: Level on a large schedule runs in the engine worker (workspace/logic/engineJob.js, the same plan), so the page
   // stays live; a schedule that changed meanwhile drops the answer. Returns a promise that settles once the plan is on screen.
   levelAsync(this: any, animate?: boolean): Promise<any> | any {
@@ -207,7 +207,7 @@ export const scheduleActions: MethodGroup = {
       this.completeSearch();
       return;
     }
-    if (big) { const opt = this._opt = { remote: true, iter: 0, cur: { res: this.curSchedule() } }; import('../workspace/logic/engineJob.js').then((m) => m.searchAsync(this, opt, optOpts)); }
+    if (big) { const opt = this._opt = { remote: true, iter: 0, cur: { res: this.curSchedule() } }; import('../workspace/logic/engineJob.ts').then((m) => m.searchAsync(this, opt, optOpts)); }
     else {
       try { this._opt = this.project.domain ? ARCL.createSolver(room, optOpts) : engineApi.createOptimizer(room, optOpts, this.E.createOptimizer); } // domain datasets (surgery/mfg) route to ARCL; classic RCPSP keeps the AIRL optimizer (Rust by default, ?engine=js opts out; RS-WASM.2 / .3)
       catch (e) { this._opt = null; return this.toastUndo('Cannot optimize: ' + (e instanceof Error ? e.message : String(e)), 15000); }

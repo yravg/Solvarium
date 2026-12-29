@@ -51,7 +51,7 @@ import { MAIN_TABS, LAB_TABS } from './workspace/logic/headerNav.js';
 import { generateActive } from './workspace/logic/ribbon.js';
 import { calcState, staleNote } from './workspace/logic/calcState.ts';
 import { tabLabelKey } from './ids.ts';
-import { visibleTab, checksName } from './workspace/logic/tenantConfig.js';
+import { visibleTab, checksName } from './workspace/logic/tenantConfig.ts';
 import { chooseStorage } from './projects/remoteStorage.ts';
 import { openPlanApi } from './projects/planApi.ts';
 import { bindLayoutSync } from './workspace/logic/layoutPrefsSync.js';

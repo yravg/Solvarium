@@ -7,7 +7,7 @@ import { recoveryByOptimiser } from '../../analysis/forensics/recovery.ts';
 import { optimiseScenario } from './optRun.js';
 import { generateStrategies } from './generate.js';
 import { scoreAlert, createAlert, answerAlert, changeSpec } from '../../alerts/store.ts';
-import { runBench, determinism } from './perfMonitor.js';
+import { runBench, determinism } from './perfMonitor.ts';
 import { reviewModel } from './floatReview.js';
 import { levelWithOptions } from './engineOptions.js';
 import { spiderParityRsc } from '../../analysis/parity/spiderParity.ts';

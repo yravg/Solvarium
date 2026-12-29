@@ -55,7 +55,7 @@ await t('S-02 USERFIELDS: off by default, applied behind the switch', async () =
 
 // ------------------------------------------------------------------------------------------------ S-04
 await t('S-04 Monte Carlo write allowlist: durations by default, costs and any numeric field behind the switch', async () => {
-  const R = await import('../src/workspace/logic/riskResults.js');
+  const R = await import('../src/workspace/logic/riskResults.ts');
   const run = { at: '2026-01-14T10:00:00.000Z', iterations: 1000, p: { 50: 13, 80: 15 }, cost: { 80: 4300 }, inputs: { settings: {}, inputs: { A: { o: 4, ml: 5, p: 9, dist: 'tri' }, B: { o: 3, ml: 4, p: 6, dist: 'tri' } } } };
   const base = chain();
   base.activities[0] = { ...base.activities[0], fixedCost: 100 };

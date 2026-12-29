@@ -21,7 +21,7 @@ import { valueSheet, mapCostReport, applyCostFix } from './costActuals.ts';
 import { factsOf, baselineRev } from './answersApp.ts';
 import { evaCompute, forecastCost } from '../workspace/logic/eva.js';
 import { finishDayOf } from '../util/finishDay.js';
-import { crImpact } from '../workspace/logic/control.js';
+import { crImpact } from '../workspace/logic/control.ts';
 import { activityBac } from '../analysis/gantt/progress.ts';
 import { isoOf } from '../workspace/logic/projectProps.js';
 import { dmy } from '../analysis/forensics/rev.ts';

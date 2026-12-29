@@ -20,7 +20,7 @@
 // FEAT-09: an activity with a distribution curve (a.curve, workspace/logic/curves.js) weights its days (front / back / bell / 21 points); the
 // total is unchanged, only the timing moves. Uniform (no curve) is the old even spread, so every existing number stays the same.
 import { fmtMoney, r2, num, dayToIso, makeCtx, actDays, sliceShares, hpdOf, phaseOf, projectDays, projectHpd, bucketSeries, validIso, runs, activityVolume, BUCKETS } from './ctx.js';
-import { checkFormulas, evaluate } from './costFormula.js';
+import { checkFormulas, evaluate } from './costFormula.ts';
 import { consumptionEvents } from './materials.js';
 import { curveWeights } from './curves.ts';
 import { extOf, otFactor, otRule, readResources } from './resModel.js';

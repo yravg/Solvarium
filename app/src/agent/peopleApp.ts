@@ -74,7 +74,7 @@ const HANDLERS: Record<string, (app: Record<string, any>, msg: string, deps: Peo
   },
   async comments(app, msg, deps) {
     const p = app.project; if (!p) return null;
-    const { collabClient, orgRequest, scheduleKey } = await import('../workspace/logic/collab.js');
+    const { collabClient, orgRequest, scheduleKey } = await import('../workspace/logic/collab.ts');
     const key = scheduleKey(app);
     let r: { ok: boolean; rows?: Record<string, any>[]; error?: string };
     if (deps.comments) r = await deps.comments(key);

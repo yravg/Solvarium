@@ -1,4 +1,4 @@
-import { orgRequest } from '../../workspace/logic/collab.js';
+import { orgRequest } from '../../workspace/logic/collab.ts';
 import { bestEffort } from '../../util/safe.js';
 import { BUILTIN_DRIVE_PLAYBOOKS } from './driveCatalog.ts';
 import { WORKFLOW_BLUEPRINTS } from './plannerWorkflows.ts';

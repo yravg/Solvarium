@@ -2,7 +2,7 @@
 // keeps them fresh over the live channel, and gives the Gantt a count per WBS path. Signed out (no organisation), or off the WBS structure, it does nothing.
 import { useEffect, useMemo, useState } from 'react';
 import { auditOrg } from '../../projects/auditLog.ts';
-import { orgRequest, collabClient, targetOf, liveChannel, scheduleKey, commentCounts } from '../logic/collab.js';
+import { orgRequest, collabClient, targetOf, liveChannel, scheduleKey, commentCounts } from '../logic/collab.ts';
 import { wbsCodes } from '../logic/wbsCodes.js';
 
 /** -> null, or { count(path), code(path) }; `on` is false when the Gantt is not grouped by WBS */

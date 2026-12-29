@@ -10,7 +10,7 @@ import * as RS from '../src/workspace/logic/rowSort.ts';
 import * as M from '../src/workspace/logic/materials.js';
 import * as G from '../src/workspace/logic/costCentres.js';
 import { withExt } from '../src/workspace/logic/resModel.js';
-import { rowWindow } from '../src/workspace/logic/scheduleView.js';
+import { rowWindow } from '../src/workspace/logic/scheduleView.ts';
 
 let n = 0; const ok = (c, m) => { assert.ok(c, m); n++; if (process.env.VERBOSE) console.log('    ' + m); };
 const eq = (a, b, m) => { assert.deepEqual(a, b, m); n++; };

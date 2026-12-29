@@ -18,7 +18,7 @@ import { openRegistry, memoryBackend } from '../src/plugins/localRegistry.ts';
 import { inspectPackage, consentModel, installPackage } from '../src/workspace/logic/extInstall.js';
 import { makeApi } from '../src/workspace/api.js';
 import { callerMax } from '../src/agent/tiers.ts';
-import { MENU } from '../src/workspace/logic/homeMenu.js';
+import { MENU } from '../src/workspace/logic/homeMenu.ts';
 import { PRESETS } from '../src/agent/presets.ts';
 import { nodeSkillWorker } from './lib-skill-worker.mjs';
 import mods from '../src/i18n/ws/mods.json' with { type: 'json' };

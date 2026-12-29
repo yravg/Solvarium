@@ -5,7 +5,7 @@ import * as D from '../logic/distribution.ts';
 import { summary } from '../logic/mcSetup.js';
 import { pct } from '../../analysis/risk/sample.ts';
 import { wdAt } from '../../analysis/risk/sensitivity.ts';
-import { rasterizeSvg } from '../logic/exportRaster.js';
+import { rasterizeSvg } from '../logic/exportRaster.ts';
 import { download } from '../../analysis/forensics/xlsx.ts';
 import { Chip, Btn, Sec, Check } from './c10kit.tsx';
 import { Select } from './imexKit.tsx';

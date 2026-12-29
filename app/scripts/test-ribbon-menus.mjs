@@ -28,7 +28,7 @@ const pop = src('workspace/shell/ShellBar.tsx');
 ok(pop.includes('itemIcon') && pop.includes('className="ico"'), 'SDPM / shell Pop draws the same P6 icon set as Classic Menus');
 
 const { buildMenuBar, GROUP_IDS } = await import('../src/workspace/logic/menuBar.js');
-const { menusDropdown } = await import('../src/workspace/logic/ribbonMenus.js');
+const { menusDropdown } = await import('../src/workspace/logic/ribbonMenus.ts');
 const { ribbonModel } = await import('../src/workspace/logic/ribbon.js');
 const { stepMenu } = await import('../src/workspace/logic/contextMenu.js');
 const { loadFeatures } = await import('./lib-workspace.mjs');

@@ -5,7 +5,7 @@ import { build } from 'esbuild';
 import { mkdtempSync, rmSync, writeFileSync, readFileSync } from 'node:fs';
 import { join, dirname } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
-import { collabClient, targetOf, scheduleKey, threads } from '../src/workspace/logic/collab.js';
+import { collabClient, targetOf, scheduleKey, threads } from '../src/workspace/logic/collab.ts';
 import ws from '../src/i18n/ws/pl4g.json' with { type: 'json' };
 
 let n = 0; const ok = (c, m) => { assert.ok(c, m); n++; }; const eq = (a, b, m) => { assert.deepEqual(a, b, m); n++; };

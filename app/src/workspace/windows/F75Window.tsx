@@ -8,7 +8,7 @@ import * as PF from '../logic/portfolio.js';
 import F75Pbs from './F75Pbs.tsx';
 import { PortfolioProps, ResourceAssignments, TreeDiagram } from './F75Props.tsx';
 import GroupWork from './F75Group.tsx';
-import * as PP from '../logic/portfolioProps.js';
+import * as PP from '../logic/portfolioProps.ts';
 import { getSession } from '../logic/loginGate.ts';
 import { canEditNow } from '../logic/appOps.js';
 import { useT, useRev, useTips, Chip, Btn, Sec, Tabs, Kpi, Check, Row, Lab, download, copyText } from './c11kit.tsx';

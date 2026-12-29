@@ -8,7 +8,7 @@ import { toContextMenuItems, getSolvariumMenuItems } from '../src/workspace/p6mo
 import { keyOf, ALIAS, ONE_OF, pickOf, shortForm, noteUsed, usedOf, shortOn, setShort, USED_MAX, RECENT_MAX } from '../src/workspace/p6mode/mechanics.ts';
 import { getPanels } from '../src/workspace/logic/panels.js';
 import { readRibbon, setRibbon } from '../src/workspace/logic/ribbonPref.js';
-import { P6_BARS } from '../src/workspace/logic/p6Toolbars.js';
+import { P6_BARS } from '../src/workspace/logic/p6Toolbars.ts';
 import { bindAsk } from '../src/workspace/p6mode/ask.ts';
 import { promptOf, answer } from '../src/workspace/p6bp/prompts.ts';
 import { bus } from '../src/workspace/logic/viewBus.js';

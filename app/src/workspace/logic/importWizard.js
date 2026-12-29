@@ -19,7 +19,7 @@ import { readWorkbook, detectFormat } from '../../io/readSchedule.js';
 import { IMPORT_CODES, isImportError } from '../../io/importError.ts';
 import { sampleSheet, templateFromAi } from '../../io/xlsxAiMap.ts';
 import { readTsvSet, decodeTsvBytes, splitTableFiles } from './spiderTsv.js';
-import { TABLE_JSON } from './spiderSchema.js';
+import { TABLE_JSON } from './spiderSchema.ts';
 import { readerGrid, learnedMapping } from './importMapping.ts';
 
 export const FORMAT_LABEL = { SLV: 'Solvarium (.slv)', YRM: 'Milestonium (.yrm)', XER: 'Primavera XER', P6XML: 'P6 XML', MSPXML: 'MS Project XML', MPP: 'Microsoft Project (.mpp)', SPJ: 'Spider JSON', JSONT: 'JSON (tables as arrays)', XLSX: 'Excel', TSV: 'Spider tables (tab-text)', SM: 'PSPLIB .sm' };

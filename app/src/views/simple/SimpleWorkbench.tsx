@@ -26,7 +26,7 @@ import { SIMPLE_PLAYBOOKS, runSimplePlaybook, runCadencePlaybook, answerOfflineQ
 import { computeSimpleKpis } from '../../analysis/reports/simpleBrief.ts';
 import { runHealth } from '../../agent/dcma.js';
 import { engineApi } from '../../engine/engineApi.js';
-import { boardData } from '../../workspace/logic/simpleData.js';
+import { boardData } from '../../workspace/logic/simpleData.ts';
 import { realRun } from './e/realRun.ts';
 import { bestEffort } from '../../util/safe.js';
 import { tr } from '../../i18n/index.js';

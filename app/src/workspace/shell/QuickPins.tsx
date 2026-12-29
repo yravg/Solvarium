@@ -10,7 +10,7 @@ import { itemClick } from './barActions.ts';
 import * as K from '../logic/keys.js';
 import { p6OwnsEvent } from '../p6mode/keys.js';
 import ContextMenu from '../quick/LazyContextMenu.tsx';
-import { useFavs, patchFavs, quickCur, quickPins, saveQuick, QUICK_MAX, QUICK_TEMPLATES } from '../logic/favs.js';
+import { useFavs, patchFavs, quickCur, quickPins, saveQuick, QUICK_MAX, QUICK_TEMPLATES } from '../logic/favs.ts';
 import { G as RawG } from './glyphs.jsx';
 import { p6IconOf } from '../logic/p6Icons.js';
 

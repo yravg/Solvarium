@@ -4,7 +4,7 @@
 // the F80 Methods tab wiring and the i18n keys. Pure node + the headless app. Usage: npm run test:methods
 import { readFileSync } from 'node:fs';
 import * as E from '../src/engine/engine.js';
-import { normalizeMethods, resolveMethods, scopeIds, scopeRank, applyMethods, methodOn, findMethod, methodsOf, scopeLabel } from '../src/workspace/logic/methods.js';
+import { normalizeMethods, resolveMethods, scopeIds, scopeRank, applyMethods, methodOn, findMethod, methodsOf, scopeLabel } from '../src/workspace/logic/methods.ts';
 import { wbsCodes } from '../src/workspace/logic/wbsCodes.js';
 import { wbsCodes as structCodes, mainTree } from '../src/workspace/logic/structures.js';
 import { applyIntent } from '../src/workspace/logic/generative.js';

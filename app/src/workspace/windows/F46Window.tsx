@@ -10,7 +10,7 @@ import * as C from '../logic/costModel.js';
 import * as G from '../logic/costCentres.js';
 import * as M from '../logic/materials.js';
 import { makeCtx } from '../logic/ctx.js';
-import * as RF from '../logic/reportFormats.js';
+import * as RF from '../logic/reportFormats.ts';
 import { materializeBaselineProject, readF209State } from '../../analysis/baselines/baselineSync.ts';
 import F46SCurveChart from './F46SCurveChart.tsx';
 import { useAppRev, useVersionList, Btn, Chip, Sec, Tabs, Kpi, money, downloadText, downloadBytes, printHtml } from './c08kit.tsx';

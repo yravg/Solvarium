@@ -15,8 +15,8 @@ import { memoryMailer } from '../../server/auth.mjs';
 import { writeSolx } from '../src/plugins/solx.ts';
 import * as E from '../src/engine/engine.js';
 import { readGanttWorkbook, ganttToProject } from '../src/io/xlsxGantt.js';
-import { writeBook } from '../src/workspace/logic/xlgBook.js';
-import { pushBar } from '../src/workspace/logic/xlgSync.js';
+import { writeBook } from '../src/workspace/logic/xlgBook.ts';
+import { pushBar } from '../src/workspace/logic/xlgSync.ts';
 import { synthBook } from './xlg-synth.mjs';
 import { writeFileSync } from 'node:fs';
 

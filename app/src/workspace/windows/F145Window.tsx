@@ -9,8 +9,8 @@
 import React from 'react';
 import { Btn, Sec } from './c08kit.tsx';
 import { useLinked, gate, useView, Tabs, signed, RippleMode } from './xlgbookkit.tsx';
-import { vesselRows, pushBar, linkAfter, setLink, LINK_TYPES, sequenceOf, platformsOf, breakKey, crossPairs, setCrossRule } from '../logic/xlgSync.js';
-import { rippleOf } from '../logic/xlgBook.js';
+import { vesselRows, pushBar, linkAfter, setLink, LINK_TYPES, sequenceOf, platformsOf, breakKey, crossPairs, setCrossRule } from '../logic/xlgSync.ts';
+import { rippleOf } from '../logic/xlgBook.ts';
 import { PHASES, DEFAULT_RULES } from '../../analysis/xlg/sequence.ts';
 import type { WinApi, WinWindowProps } from './winApi.ts';
 

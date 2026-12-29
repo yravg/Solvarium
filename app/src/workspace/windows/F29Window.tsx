@@ -3,7 +3,7 @@
 import React from 'react';
 import changelog from '../../../../CHANGELOG.md?raw';
 import { APP_VERSION, APP_COMMIT } from '../../version.js';
-import { BUDGET_BYTES, CEILING_BYTES, sizeMeter, sizeFromChangelog, dataFormatOf, fileStem, zipName, xmlName, releaseNotes, OFFLINE, PLATFORMS, NODE_MIN, NODE_CI, bitnessNote, DELIVERY, crashReport, containsProject, analyticsHits } from '../logic/about.js';
+import { BUDGET_BYTES, CEILING_BYTES, sizeMeter, sizeFromChangelog, dataFormatOf, fileStem, zipName, xmlName, releaseNotes, OFFLINE, PLATFORMS, NODE_MIN, NODE_CI, bitnessNote, DELIVERY, crashReport, containsProject, analyticsHits } from '../logic/about.ts';
 import indexHtml from '../../../index.html?raw';
 import pkgText from '../../../package.json?raw';
 import { Chip, Btn, Sec, Kpi, Tabs, Bar, Check, copyText, winTip, onCtx, tipProps } from './c10kit.tsx';

@@ -3,7 +3,7 @@ import { STORAGE_KEYS } from '../../ids.ts';
 import { getPanels, sanitize } from './panels.js';
 import { normalizeRibbon, readRibbon, setRibbon } from './ribbonPref.js';
 import { fuseOn, setFuse } from './fusePref.ts';
-import { MODES as NAV_MODES, readNavMode, setNavMode } from './navMode.js';
+import { MODES as NAV_MODES, readNavMode, setNavMode } from './navMode.ts';
 
 export const LAYOUT_PREFS_VERSION = 1;
 const KEY = STORAGE_KEYS.layoutPrefs;

@@ -19,7 +19,7 @@ import { Select, Table, Tabs, Th } from '../design/ui/index.jsx';
 import './agent-page.css';
 import { modelLabel } from '../agent/models.js';
 import { canEdit, useRole } from '../projects/role.ts';
-import { sendControl, lastTurn, turnOutcome, failReason, retryPrompt } from '../workspace/logic/homeComposer.js';
+import { sendControl, lastTurn, turnOutcome, failReason, retryPrompt } from '../workspace/logic/homeComposer.ts';
 import { bestEffort } from '../util/safe.ts';
 import { keyActivate } from '../util/keyActivate.ts';
 import { FirstLookToggle } from './HomeFirstLook.tsx';

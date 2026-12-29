@@ -9,7 +9,7 @@ import { readFileSync, existsSync } from 'node:fs';
 import * as E from '../src/engine/engine.js';
 import { randomProject, rngf } from './mc-lib.mjs';
 import { prepare } from '../src/analysis/risk/mc.js';
-import { synthDayProject } from '../src/workspace/logic/perfMonitor.js';
+import { synthDayProject } from '../src/workspace/logic/perfMonitor.ts';
 import { spiderToProject, parseSpiderJSON, projectToSpiderJSON } from '../src/io/spider.js';
 import { networkFromSpider } from '../src/analysis/parity/network.js';
 import { solveTimeCpm, solveTimeCpmFrom } from '../src/analysis/parity/timeCpm.js';

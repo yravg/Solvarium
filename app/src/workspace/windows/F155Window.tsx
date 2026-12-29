@@ -6,7 +6,7 @@
 import React, { useMemo, useState } from 'react';
 import { weatherDowntime } from '../../analysis/xlg/weather.ts';
 import { platformOf } from '../../analysis/xlg/sequence.ts';
-import { vesselSource, weatherInput, withWeather, shareDowntime, parseSeries, demoSeries, LIMITS } from '../logic/xlgVessel.js';
+import { vesselSource, weatherInput, withWeather, shareDowntime, parseSeries, demoSeries, LIMITS } from '../logic/xlgVessel.ts';
 import { useAppRev, Sec, Kpi, Btn, Radio, signed } from './c04kit.tsx';
 import { addStrings } from '../../i18n/index.js';
 import strings from '../../i18n/ws/xlgvessel.json' with { type: 'json' };

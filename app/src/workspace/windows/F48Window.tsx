@@ -5,7 +5,7 @@
 import React from 'react';
 import { tr } from '../../i18n/index.js';
 import { phases, copyPhaseAsProject } from '../logic/phaseOps.ts';
-import * as FG from '../logic/fragnets.js';
+import * as FG from '../logic/fragnets.ts';
 import * as NB from '../logic/normBooks.js';
 import * as LC from '../logic/linearChars.ts';
 import { parsePredText } from '../../util/preds.ts';

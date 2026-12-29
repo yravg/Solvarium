@@ -7,7 +7,7 @@ import React, { useState } from 'react';
 import { Btn, Kpi } from './c08kit.tsx';
 import { useLinked, useFacts, gate, useView, Tabs, val } from './xlgbookkit.tsx';
 import type { XlgApi } from './xlgbookkit.tsx';
-import { readersOf } from '../logic/xlgBook.js';
+import { readersOf } from '../logic/xlgBook.ts';
 
 const VIEWS = ['map', 'names'] as const;
 const STATUS = ['all', 'follows', 'kept', 'orphan', 'outside'] as const;

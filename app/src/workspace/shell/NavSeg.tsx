@@ -1,7 +1,7 @@
 // E-07: the Navigation switch (Grouped ribbon | Spider tree) in the tab row.
 import React from 'react';
 import { tr } from '../../i18n/index.ts';
-import * as NM from '../logic/navMode.js';
+import * as NM from '../logic/navMode.ts';
 import { G as RawG } from './glyphs.jsx';
 
 const G = RawG as unknown as (props: { n: string; s?: number; cls?: string; style?: any }) => React.ReactElement | null;

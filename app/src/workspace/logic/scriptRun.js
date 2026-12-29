@@ -10,8 +10,8 @@
 // on an error (exit 0 or 1); a script needs the highest minRole of its commands (the registry rule F71 applies), a command the registry does not know does not raise it.
 import { parseScript } from './cmdScript.js';
 import { entryOf } from './cmdRegistry.js';
-import { diagnose, visibleScripts, newScript } from './scriptLib.js';
-import { SCRIPT_1, SCRIPT_2 } from './cmdDemo.js';
+import { diagnose, visibleScripts, newScript } from './scriptLib.ts';
+import { SCRIPT_1, SCRIPT_2 } from './cmdDemo.ts';
 import { rank } from './bindingsCore.ts';
 
 export const FILE_LIMIT = 256 * 1024;

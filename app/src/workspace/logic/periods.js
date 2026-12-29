@@ -12,7 +12,7 @@
 // calendar exceptions of the resource's own Spider calendar, which the Spider CPM and RSC do use (effective calendar): see applyUnavailability().
 import { readOvertimeObjects } from './overtimeObjects.ts';
 import { readResources, readAssignments, srcOf, extOf, withExt, hoursPerDay, activityHours, setActivityHours, otRule, otBaseHours, str, num, round6 } from './resModel.js';
-import { normalizeRule, checkTier, timeFactor } from './overtime.js';
+import { normalizeRule, checkTier, timeFactor } from './overtime.ts';
 import { weekShifts } from './calShifts.ts';
 import { formatSpiderDate } from '../../io/spider.js';
 import { spiderFingerprint, spiderResourceFingerprint } from '../../io/spider.js';

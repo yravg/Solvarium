@@ -3,7 +3,7 @@
 // Usage: node scripts/test-home-tab.mjs
 import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
-import * as H from '../src/workspace/logic/homeMenu.js';
+import * as H from '../src/workspace/logic/homeMenu.ts';
 import * as C from '../src/workspace/logic/commands.js';
 import { MAIN_TABS, GROUPS } from '../src/workspace/logic/headerNav.js';
 import { loadFeatures } from './lib-workspace.mjs';

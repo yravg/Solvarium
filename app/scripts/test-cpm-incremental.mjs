@@ -9,7 +9,7 @@
 import { randomProject, rngf } from './mc-lib.mjs';
 import { solveCPM } from '../src/engine/engine.js';
 import * as E from '../src/engine/engine.js';
-import { runBench, BENCHES } from '../src/workspace/logic/perfMonitor.js';
+import { runBench, BENCHES } from '../src/workspace/logic/perfMonitor.ts';
 import { prepare } from '../src/analysis/risk/mc.js';
 import { buildKernel } from '../src/analysis/risk/cpmKernel.ts';
 import { benchSpiderFile } from './spider-bench-synth.mjs';

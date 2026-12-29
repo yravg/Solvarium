@@ -6,7 +6,7 @@ import './c04.css';
 import { Sec, Chip, Btn, Check, Radio } from './c04kit.tsx';
 import { addStrings } from '../../i18n/index.js';
 import S from '../../i18n/ws/ui6.json' with { type: 'json' };
-import * as T from '../logic/tenantConfig.js';
+import * as T from '../logic/tenantConfig.ts';
 import { tabLabelKey } from '../../ids.ts';
 addStrings(S);
 

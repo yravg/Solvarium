@@ -3,7 +3,7 @@
 // patch). SES-009 sync is proved against a stubbed organisation records API. Hand-computed cases only. Usage: node scripts/test-session-rail.mjs
 import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
-import * as R from '../src/workspace/logic/sessionRail.js';
+import * as R from '../src/workspace/logic/sessionRail.ts';
 import { createSessions, mergeSessionLists, mergeSessionText } from '../src/agent/sessions.ts';
 import { openRemoteStorage } from '../src/projects/remoteStorage.ts';
 import { createJobs } from '../src/workspace/shell/jobStore.ts';

@@ -5,7 +5,7 @@
 import { zipSync, strToU8 } from 'fflate';
 import { safeUnzip } from '../../io/safeZip.ts';
 import { spiderToProject, formatSpiderDate, parseSpiderDate, projectToSpiderJSON, parseSpiderJSON, KEEP_COLS } from '../../io/spider.js';
-import { SPIDER_TABLES, TABLE_JSON, JSON_TABLE, MAPPED, MODEL_TABLES, MINIMAL_SET, tableInfo, tableStatus } from './spiderSchema.js';
+import { SPIDER_TABLES, TABLE_JSON, JSON_TABLE, MAPPED, MODEL_TABLES, MINIMAL_SET, tableInfo, tableStatus } from './spiderSchema.ts';
 import { spiderOrder } from './spiderColumns.ts';
 import { modelTables, mergeByCode } from './spiderTsvModel.ts';
 import { exportOptsOf } from './finance.js';
