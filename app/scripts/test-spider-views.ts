@@ -266,3 +266,4 @@ assert.deepEqual(spring.bottom.slice(0,10).map(t=>t.label),['1','2','3','4','1',
 const tinyGap={S:{a:1,b:2.3},F:{a:2,b:3}};
 assert.equal(savedSummary([{id:'a'},{id:'b'}],tinyGap,10,{x:10,w:20},'Phase')?.blocks.length,1);
 assert.equal(savedSummary([{id:'a'},{id:'b'}],tinyGap,20,{x:20,w:40},'Phase')?.blocks.length,2);
+assert.deepEqual(savedColumns({layoutId:'m:compare',spiderFields:['Start','Start_DIFF','Fin_DIFF']},null)?.map(c=>c.just),['flex-start','flex-end','flex-end']);
