@@ -112,9 +112,7 @@ function NewProjectModal({ pv }: { pv: Record<string, any> }): React.ReactElemen
   );
 }
 
-function TourPrompt({ pv }: { pv: Record<string, any> }): React.ReactElement {
-  const p = pv.tourFor;
-  const Group = ({ title, sub, watch, practise }: { title: string; sub: string; watch: string; practise: string }) => (
+const TourGroup = ({ pv, title, sub, watch, practise }: { pv: Record<string, any>; title: string; sub: string; watch: string; practise: string }) => (
     <div className="tour-group">
       <div><b>{title}</b><span>{sub}</span></div>
       <div className="btns">
@@ -123,13 +121,16 @@ function TourPrompt({ pv }: { pv: Record<string, any> }): React.ReactElement {
       </div>
     </div>
   );
+
+function TourPrompt({ pv }: { pv: Record<string, any> }): React.ReactElement {
+  const p = pv.tourFor;
   return (
     <div className="overlay">
       <div className="dialog tour" role="dialog" aria-modal="true">
         <h3>Take a tour of {p.code}?</h3>
         <p>{p.name}. Watch plays a guided walkthrough; Practise opens the tool to try it yourself.</p>
-        <Group title="Tour general" sub="Watch: Simulate tour · Practise: ask the Agent" watch="general-watch" practise="general-practise" />
-        <Group title="Tour for planner" sub="Watch: How it works · Practise: Gantt" watch="planner-watch" practise="planner-practise" />
+        <TourGroup pv={pv} title="Tour general" sub="Watch: Simulate tour · Practise: ask the Agent" watch="general-watch" practise="general-practise" />
+        <TourGroup pv={pv} title="Tour for planner" sub="Watch: How it works · Practise: Gantt" watch="planner-watch" practise="planner-practise" />
         <div className="actions"><button className="dc-btn ghost" onClick={() => pv.onTour('open')}>Just open</button></div>
       </div>
     </div>
