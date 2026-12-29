@@ -7,7 +7,7 @@ import { getLocale, tr } from '../../i18n/index.js';
 import { acwpExtra } from '../../analysis/gantt/acwpExtra.ts';
 import { progressPct } from '../../analysis/gantt/progress.ts';
 import { PANE_H } from '../../analysis/gantt/settings.js';
-import { savedBars, savedCapacity, overloadPath, capacityLine } from '../../analysis/gantt/spiderBars.ts';
+import { savedCostSteps, savedBars, savedCapacity, overloadPath, capacityLine } from '../../analysis/gantt/spiderBars.ts';
 import { paneRange, niceAxis, SPIDER_SET, NOTE_ACTION, paneKey, paneShapes } from '../../analysis/gantt/diagrams.js';
 import { descPaneResult } from '../../dashboard/panes.js';
 import { dataDateLine } from '../../analysis/gantt/timescale.ts';
@@ -156,9 +156,10 @@ export function buildGanttLowerPanes({ paneKeys, panelDefs, descCtx, p, bl, gs, 
     const strip = String(desc?.query?.raw?.diag?.sf_ShowDigits)==='0' && descCtx?.viewSchedule && h>=80 ? 14 : 0;
     const shp = desc ? paneShapes(desc.form, res.series || [], res.indexed ? Math.max(ppd, 20) : ppd, h-strip, range) : null;
     const [vmin, vmax] = shp ? shp.range : paneRange(res, all);
+    const costSteps = descCtx?.viewSchedule && savedCostSteps(res.series || [],desc?.query);
     const paths = (res.series || []).map((s, i) => (s.point
       ? { key: key + i, dot: { x: s.pts[0].t * ppd, y: h - 6 - ((s.pts[0].v - vmin) / (vmax - vmin)) * (h - 12) }, color: col || s.color, name: s.name }
-      : { key: key + i, d: seriesPath(s.pts, res.indexed ? Math.max(ppd, 20) : ppd, h, vmax, vmin), color: i === 0 && col ? col : s.color, name: s.name, dash: s.dash, bar: !!shp && shp.barred.has(i) }));
+      : { key: key + i, d: seriesPath(costSteps?.[i] || s.pts, res.indexed ? Math.max(ppd, 20) : ppd, h, vmax, vmin), color: i === 0 && col ? col : s.color, name: s.name, dash: s.dash, bar: !!shp && shp.barred.has(i) }));
     const noteTxt = res.note === 'cost not set up (F42)' ? T('pnote.cost') : res.note === 'no resources' ? T('pnote.res') : res.note === 'needs at least two stored revisions' ? T('pnote.trend') : res.note === 'no scenarios' ? tr('ws.f07.pnote_scen') : res.note === 'no success probability' ? tr('ws.f07.pnote_prob') : res.note === 'no monte carlo' ? tr('ws.f07.pnote_mc') : res.note === 'no materials' ? tr('ws.f07.pnote_material') : res.note === 'no numeric user field' ? tr('ws.f07.pnote_userfield') : res.note === 'no funding' ? tr('ws.f07.pnote_cashflow') : res.note === 'no actual cost' ? tr('ws.f07.pnote_acwp') : (res.note || '');
     if(desc?.form==='line' && desc.query?.raw?.stepped && desc.query.source==='resource'){
       for(const [i,series] of (res.series || []).entries()){

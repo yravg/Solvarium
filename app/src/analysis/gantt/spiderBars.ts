@@ -89,3 +89,19 @@ export function capacityLine(bars:Row[] | null,height=0,strip=0){
   const centre=(y:number)=>plot.grid(strip?Math.max(y,strip+7):y);
   return levels.map((b,i)=>(i?'V'+centre(b.y):'M'+b.x+','+centre(b.y))+'H'+(b.x+b.w)).join('');
 }
+
+type Step = { t:number; v:number };
+
+export function savedCostSteps(series:{pts:Step[]}[],query?:Row) {
+  if(query?.source!=='cost'||!query.alap||!query.cumulative||!query.raw?.diag||!query.raw.stepped||series.length!==2)return null;
+  const [early,late]=series.map(s=>s.pts);
+  if(!early.length||early.length!==late.length||early.some((p,i)=>p.t!==late[i].t))return null;
+  let first=-1,last=-1;
+  for(let i=0;i<early.length;i++){
+    if(early[i].v===(early[i-1]?.v??0)&&late[i].v===(late[i-1]?.v??0))continue;
+    if(first<0)first=i;
+    last=i;
+  }
+  if(first<0)return null;
+  return [early.slice(first,last+2),late.slice(first,last+2)];
+}
