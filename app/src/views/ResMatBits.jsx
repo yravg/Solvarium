@@ -2,6 +2,7 @@
 // its indented child rows (blue text, light cyan tint) with their own numbers and bar. Dumb renderers of the rows built by analysis/gantt/resourceRows.js
 // and materialRows.js; the keyboard model is expandRows.js treeAction. GanttTab.jsx mounts them in its resource / material branch only.
 import React from 'react';
+import { SavedDisclosure } from './SavedRibbon.tsx';
 import { SavedObjectBars, savedRowRule, savedChartRule } from './SavedObjectBars.tsx';
 import { tr } from '../i18n/index.js';
 import { G } from '../workspace/shell/glyphs.jsx';
@@ -39,11 +40,11 @@ function useRow(rr) {
 }
 
 /** The open / close button of a parent row (the mouse way; the keyboard acts on the row). Nothing for a row that has no children. */
-export function Expander({ rr, saved = false }) {
+export function Expander({ rr, saved = false, native = false }) {
   if (!rr.expandable) return null;
   const label = tr(rr.open ? 'ws.gt.rx_collapse' : 'ws.gt.rx_expand', { name: rr.name });
   return <button type="button" tabIndex={-1} data-testid="rx-toggle" aria-expanded={!!rr.open} aria-label={label} title={label} onClick={(e) => { e.stopPropagation(); rr.onToggle(); }}
-    style={{ flex: 'none', width: 16, height: 16, padding: 0, marginInlineEnd: 4, display: 'inline-flex', alignItems: 'center', justifyContent: 'center', border: 0, borderRadius: 3, background: 'transparent', color: 'inherit', cursor: 'pointer' }}>{saved ? (rr.open ? '−' : '+') : <G n={rr.open ? 'chevd' : 'chevr'} s={11} />}</button>;
+    style={{ ...(native ? {position:'absolute', inset:0, height:'100%',width:'100%'} : {width:16,height:16}), flex: 'none', padding: 0, marginInlineEnd: native ? 0 : 4, display: 'inline-flex', alignItems: 'center', justifyContent: 'center', border: 0, borderRadius: 3, background: 'transparent', color: 'inherit', cursor: 'pointer' }}>{native ? <SavedDisclosure open={!!rr.open}/> : saved ? (rr.open ? '−' : '+') : <G n={rr.open ? 'chevd' : 'chevr'} s={11} />}</button>;
 }
 
 /** The "show in the Activity Gantt" button of a child row. */
