@@ -7,6 +7,8 @@
 //   { id: 1, v: 1, label, vessels: [{ rid, vessel, activeDays, counterDays | null, spans, first, last }], totalVesselDays }
 // activeDays = distinct calendar days covered by the vessel's spans (the same count the importer matches to the sheet's
 // own total counter); counterDays = that counter when the sheet had one.
+import { wasmForensicsSpreadUnion } from '../../engine/analysisWasmBridge.ts';
+
 const DAY = 86400000;
 const dayNo = (iso: string): number => Math.round(Date.parse(iso + 'T00:00:00Z') / DAY);
 
@@ -51,8 +53,31 @@ export interface SpreadDaysByRevisionResult {
 // project/meta as returned by readSchedule for an XLSX vessel Gantt → vessel rows (empty for any other import)
 export function spreadFromImport(project: any, meta: any): SpreadVesselRow[] {
   const planned: Record<string, any> = (meta && meta.asPlanned) || {};
+  const resList: any[] = (project && project.resources) || [];
+  const resIdx = new Map(resList.map((r, i) => [r.id, i]));
+  const sV: number[] = [], sS: number[] = [], sE: number[] = [];
+  for (const p of Object.values(planned)) {
+    if (!p || !p.vessel || !p.start || !p.end) continue;
+    const vi = resIdx.get(p.vessel);
+    if (vi == null) continue;
+    sV.push(vi); sS.push(dayNo(p.start)); sE.push(dayNo(p.end));
+  }
+  const w = resList.length ? wasmForensicsSpreadUnion(resList.length, new Uint32Array(sV), new Int32Array(sS), new Int32Array(sE)) : null;
+  if (w) {
+    const out: SpreadVesselRow[] = [];
+    for (let i = 0; i < resList.length; i++) {
+      const spans = w[i * 4 + 1];
+      if (!spans) continue;
+      const r = resList[i];
+      out.push({
+        rid: r.id, vessel: r.name || r.id, activeDays: w[i * 4], counterDays: r.totalDays ?? null, spans,
+        first: new Date(w[i * 4 + 2] * DAY).toISOString().slice(0, 10), last: new Date(w[i * 4 + 3] * DAY).toISOString().slice(0, 10),
+      });
+    }
+    return out;
+  }
   const out: SpreadVesselRow[] = [];
-  for (const r of (project && project.resources) || []) {
+  for (const r of resList) {
     const spans = Object.values(planned).filter(p => p && p.vessel === r.id && p.start && p.end);
     if (!spans.length) continue;
     const days = new Set<number>();

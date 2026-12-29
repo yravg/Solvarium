@@ -4,6 +4,8 @@
 //   sequenceCheck({ acts, platforms, rules, exceptions }) -> { violations, checked }
 // Refuses (throws): an act without a string id / label or with non-integer start / end, a rule naming an unknown phase, a gap that is not a whole number >= 0.
 
+import { wasmXlgSequenceCheck } from '../../engine/analysisWasmBridge.ts';
+
 export type SequencePhase = 'REMOVE' | 'HYDRO' | 'TIEIN' | 'PIPELAY' | 'PAINT' | 'HKP' | 'JKT' | 'TS';
 
 export interface SequenceRule {
@@ -104,13 +106,51 @@ export function sequenceCheck({ acts, platforms, rules = DEFAULT_RULES, exceptio
     if (badGap(r.gap)) throw new Error(`sequenceCheck: bad gap ${JSON.stringify(r.gap)} in rule ${r.before} -> ${r.after}`);
   }
   const toks = tokens(platforms);
-  const order = new Map<string, number>(); platforms.forEach((p, i) => { if (!order.has(p.code)) order.set(p.code, i); });
-  const by = new Map<string, Map<SequencePhase, SequenceActivity[]>>(); // platform -> phase -> [act]
-  let skipped = 0;
-  for (const a of acts) {
+  const pfCodes: string[] = [];
+  const order = new Map<string, number>();
+  platforms.forEach((p) => { if (!order.has(p.code)) { order.set(p.code, pfCodes.length); pfCodes.push(p.code); } });
+  const phaseIdx = new Map<string, number>(PHASES.map((p, i) => [p, i]));
+  const na = acts.length;
+  const actPf = new Int32Array(na), actPhase = new Int32Array(na), actStart = new Int32Array(na), actEnd = new Int32Array(na);
+  for (let i = 0; i < na; i++) {
+    const a = acts[i];
     if (typeof a.id !== 'string' || typeof a.label !== 'string' || !Number.isInteger(a.start) || !Number.isInteger(a.end)) throw new Error(`sequenceCheck: bad act ${JSON.stringify(a.id)}`);
-    const phase = phaseOf(a.label), pf = phase && platformBy(a.label, toks);
-    if (!phase || !pf) { skipped++; continue; }
+    const ph = phaseOf(a.label), pf = ph && platformBy(a.label, toks);
+    actPf[i] = pf ? (order.get(pf) ?? -1) : -1;
+    actPhase[i] = ph ? (phaseIdx.get(ph) ?? -1) : -1;
+    actStart[i] = a.start;
+    actEnd[i] = a.end;
+  }
+  const sortedIds = acts.map((a, i) => ({ id: a.id, i })).sort((x, y) => (x.id < y.id ? -1 : x.id > y.id ? 1 : x.i - y.i));
+  const actIdRank = new Uint32Array(na);
+  for (let r = 0; r < na; r++) actIdRank[sortedIds[r].i] = r;
+  const nr = rules.length;
+  const rBefore = new Uint8Array(nr), rAfter = new Uint8Array(nr), rGap = new Int32Array(nr);
+  for (let i = 0; i < nr; i++) { rBefore[i] = phaseIdx.get(rules[i].before)!; rAfter[i] = phaseIdx.get(rules[i].after)!; rGap[i] = rules[i].gap || 0; }
+  const ne = exceptions.length;
+  const ePf = new Int32Array(ne), eBefore = new Uint8Array(ne), eAfter = new Uint8Array(ne), eSkip = new Uint8Array(ne), eGap = new Int32Array(ne);
+  for (let i = 0; i < ne; i++) {
+    ePf[i] = order.get(exceptions[i].platform) ?? -1;
+    eBefore[i] = phaseIdx.get(exceptions[i].before)!;
+    eAfter[i] = phaseIdx.get(exceptions[i].after)!;
+    eSkip[i] = exceptions[i].skip ? 1 : 0;
+    eGap[i] = exceptions[i].gap != null ? exceptions[i].gap! : -1;
+  }
+  const wSeq = wasmXlgSequenceCheck(pfCodes.length, actPf, actPhase, actStart, actEnd, actIdRank, rBefore, rAfter, rGap, ePf, eBefore, eAfter, eSkip, eGap);
+  if (wSeq) {
+    const violations: SequenceViolation[] = [];
+    for (let k = 2; k + 5 < wSeq.length; k += 6) {
+      const pf = pfCodes[wSeq[k]], r = rules[wSeq[k + 1]], b = acts[wSeq[k + 2]], a = acts[wSeq[k + 3]];
+      violations.push({ platform: pf, before: { id: b.id, phase: r.before, end: b.end }, after: { id: a.id, phase: r.after, start: a.start }, overlap: wSeq[k + 4], gap: wSeq[k + 5] });
+    }
+    return { violations, checked: { acts: wSeq[0], skipped: wSeq[1] } };
+  }
+  const by = new Map<string, Map<SequencePhase, SequenceActivity[]>>();
+  let skipped = 0;
+  for (let i = 0; i < na; i++) {
+    const a = acts[i];
+    if (actPf[i] < 0 || actPhase[i] < 0) { skipped++; continue; }
+    const pf = pfCodes[actPf[i]], phase = PHASES[actPhase[i]];
     if (!by.has(pf)) by.set(pf, new Map());
     const m = by.get(pf)!; if (!m.has(phase)) m.set(phase, []);
     m.get(phase)!.push(a);

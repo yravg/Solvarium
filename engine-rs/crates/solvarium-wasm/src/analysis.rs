@@ -87,6 +87,20 @@ use solvarium_analysis::{
     spider_rsc_segments_batch_typed, spider_rsc_team_weights_batch_typed,
     timecost_costs_ld_batch_typed, timecost_costs_spread_union_typed, tlchart_derive_bands_typed,
     tlchart_derive_geometry_bands_typed,
+    alice_formula_eval_rpn_typed, alice_formula_range_typed, alice_hours_to_days_batch_typed,
+    alice_operations_batch_typed, alice_whatif_cap_validate_typed,
+    alice_whatif_compare_batch_typed, alice_zones_grid_typed, forensics_asbuilt_batch_typed,
+    forensics_recovery_crit_rank_typed, forensics_recovery_opt_gains_typed,
+    forensics_snapshot_matrix_typed, forensics_spread_union_typed, forensics_top_movements_typed,
+    gen_cost_compare_typed, gen_cost_version_rollup_typed, gen_level_range_peaks_typed,
+    gen_regen_classify_typed, gen_regen_links_diff_typed, gen_task_acts_batch_typed,
+    parity_benchmark_score_typed, parity_branch_state_typed, progress_credit_batch_typed,
+    progress_qty_pct_batch_typed, reports_ld_share_batch_typed, schedgen_apply_plan_typed,
+    schedgen_enrich_calc_typed, schedgen_enrich_missing_links_typed,
+    schedgen_rules_rank_cols_typed, schedgen_rules_signals_typed, spider_delay_find_drivers_typed,
+    xlg_plv_ar_log_typed, xlg_plv_ar_ticks_typed, xlg_plv_cargo_balance_typed,
+    xlg_plv_crossings_typed, xlg_plv_head_box_typed, xlg_plv_kp_strip_typed,
+    xlg_plv_lay_forecast_batch_typed, xlg_plv_tally_cum_typed, xlg_sequence_check_typed,
     xlg_learning_curve_typed, xlg_rate_alarm_typed, xlg_rate_downtime_split_typed,
     xlg_rate_histogram_typed, xlg_rate_line_table_typed, xlg_rate_matrix_typed,
     xlg_rate_pearson_typed, xlg_rate_repair_rates_typed, xlg_rate_scurve_typed,
@@ -3737,6 +3751,680 @@ pub fn analysis_gen_period_task_report_typed(
         act_cal,
         cal_wd_off,
         cal_idx_before,
+    )
+}
+
+// ============================================================================
+// Wave 16 — 24 Analysis & SchedGen Engines (zero-JSON typed buffers)
+// ============================================================================
+
+#[wasm_bindgen]
+#[allow(clippy::too_many_arguments)]
+pub fn analysis_gen_regen_classify_typed(
+    old_has_gen: &[u8],
+    old_started: &[u8],
+    old_match_leaf: &[i32],
+    old_dur: &[f64],
+    old_has_gen_dur: &[u8],
+    old_gen_dur: &[f64],
+    old_gen_hours: &[f64],
+    old_gen_qty: &[f64],
+    old_gen_cost: &[f64],
+    leaf_hours: &[f64],
+    leaf_qty: &[f64],
+    leaf_cost: &[f64],
+    hpd: f64,
+    remove_unstarted: u8,
+) -> Vec<f64> {
+    gen_regen_classify_typed(
+        old_has_gen,
+        old_started,
+        old_match_leaf,
+        old_dur,
+        old_has_gen_dur,
+        old_gen_dur,
+        old_gen_hours,
+        old_gen_qty,
+        old_gen_cost,
+        leaf_hours,
+        leaf_qty,
+        leaf_cost,
+        hpd,
+        remove_unstarted,
+    )
+}
+
+#[wasm_bindgen]
+#[allow(clippy::too_many_arguments)]
+pub fn analysis_gen_regen_links_diff_typed(
+    old_act: &[u32],
+    old_is_gen: &[u8],
+    old_pred_alive: &[u8],
+    old_keep_old: &[u8],
+    old_key: &[i32],
+    old_lag: &[f64],
+    old_lag_h: &[f64],
+    fresh_act: &[u32],
+    fresh_key: &[i32],
+    fresh_lag: &[f64],
+    fresh_lag_h: &[f64],
+) -> Vec<u32> {
+    gen_regen_links_diff_typed(
+        old_act,
+        old_is_gen,
+        old_pred_alive,
+        old_keep_old,
+        old_key,
+        old_lag,
+        old_lag_h,
+        fresh_act,
+        fresh_key,
+        fresh_lag,
+        fresh_lag_h,
+    )
+}
+
+#[wasm_bindgen]
+#[allow(clippy::too_many_arguments)]
+pub fn analysis_schedgen_enrich_calc_typed(
+    act_dur: &[f64],
+    act_has_vol: &[u8],
+    act_vol: &[f64],
+    prod: &[f64],
+    ro: &[f64],
+    rp: &[f64],
+    crew_off: &[u32],
+    crew_units: &[f64],
+    crew_rate: &[f64],
+    mat_off: &[u32],
+    mat_per: &[f64],
+    mat_price: &[f64],
+) -> Vec<f64> {
+    schedgen_enrich_calc_typed(
+        act_dur,
+        act_has_vol,
+        act_vol,
+        prod,
+        ro,
+        rp,
+        crew_off,
+        crew_units,
+        crew_rate,
+        mat_off,
+        mat_per,
+        mat_price,
+    )
+}
+
+#[wasm_bindgen]
+pub fn analysis_schedgen_enrich_missing_links_typed(
+    act_has_pred: &[u8],
+    act_type: &[i32],
+    n_types: u32,
+    succ_matrix: &[u32],
+) -> Vec<i32> {
+    schedgen_enrich_missing_links_typed(act_has_pred, act_type, n_types, succ_matrix)
+}
+
+#[wasm_bindgen]
+#[allow(clippy::too_many_arguments)]
+pub fn analysis_parity_benchmark_score_typed(
+    stored_s: &[f64],
+    app_s: &[f64],
+    stored_f: &[f64],
+    app_f: &[f64],
+    stored_tf: &[f64],
+    app_tf: &[f64],
+    stored_cost: &[f64],
+    app_cost: &[f64],
+    is_p6_day: &[u8],
+    tol_date_ms: f64,
+    tol_float_h: f64,
+    tol_cost: f64,
+) -> Vec<f64> {
+    parity_benchmark_score_typed(
+        stored_s,
+        app_s,
+        stored_f,
+        app_f,
+        stored_tf,
+        app_tf,
+        stored_cost,
+        app_cost,
+        is_p6_day,
+        tol_date_ms,
+        tol_float_h,
+        tol_cost,
+    )
+}
+
+#[wasm_bindgen]
+pub fn analysis_schedgen_rules_rank_cols_typed(
+    counts: &[u32],
+    valid: &[u8],
+    max_take: u32,
+) -> Vec<u32> {
+    schedgen_rules_rank_cols_typed(counts, valid, max_take)
+}
+
+#[wasm_bindgen]
+pub fn analysis_schedgen_rules_signals_typed(tf: &[f64], cost: &[f64]) -> Vec<f64> {
+    schedgen_rules_signals_typed(tf, cost)
+}
+
+#[wasm_bindgen]
+#[allow(clippy::too_many_arguments)]
+pub fn analysis_spider_delay_find_drivers_typed(
+    task_is_ham: &[u8],
+    task_is_complete: &[u8],
+    task_is_active_started: &[u8],
+    task_is_not_start: &[u8],
+    task_has_es: &[u8],
+    task_dur: &[f64],
+    task_es_w: &[f64],
+    task_dd_w: &[f64],
+    task_es_ms: &[f64],
+    task_es0_ms: &[f64],
+    task_is_alap: &[u8],
+    to_off: &[u32],
+    link_orig_idx: &[i32],
+    link_from: &[u32],
+    link_type: &[u8],
+    link_shifted_w: &[f64],
+    link_shifted_ms: &[f64],
+    restore_in_progress: u8,
+) -> Vec<i32> {
+    spider_delay_find_drivers_typed(
+        task_is_ham,
+        task_is_complete,
+        task_is_active_started,
+        task_is_not_start,
+        task_has_es,
+        task_dur,
+        task_es_w,
+        task_dd_w,
+        task_es_ms,
+        task_es0_ms,
+        task_is_alap,
+        to_off,
+        link_orig_idx,
+        link_from,
+        link_type,
+        link_shifted_w,
+        link_shifted_ms,
+        restore_in_progress,
+    )
+}
+
+#[wasm_bindgen]
+pub fn analysis_progress_credit_batch_typed(
+    step_off: &[u32],
+    step_w: &[f64],
+    step_done: &[f64],
+) -> Vec<f64> {
+    progress_credit_batch_typed(step_off, step_w, step_done)
+}
+
+#[wasm_bindgen]
+pub fn analysis_progress_qty_pct_batch_typed(installed: &[f64], total: &[f64]) -> Vec<f64> {
+    progress_qty_pct_batch_typed(installed, total)
+}
+
+#[wasm_bindgen]
+pub fn analysis_forensics_snapshot_matrix_typed(
+    n_acts: u32,
+    n_revs: u32,
+    states: &[u8],
+) -> Vec<i32> {
+    forensics_snapshot_matrix_typed(n_acts, n_revs, states)
+}
+
+#[wasm_bindgen]
+pub fn analysis_forensics_top_movements_typed(df: &[f64], top_k: u32) -> Vec<u32> {
+    forensics_top_movements_typed(df, top_k)
+}
+
+#[wasm_bindgen]
+#[allow(clippy::too_many_arguments)]
+pub fn analysis_xlg_sequence_check_typed(
+    n_platforms: u32,
+    act_pf: &[i32],
+    act_phase: &[i32],
+    act_start: &[i32],
+    act_end: &[i32],
+    act_id_rank: &[u32],
+    rule_before: &[u8],
+    rule_after: &[u8],
+    rule_gap: &[i32],
+    exc_pf: &[i32],
+    exc_before: &[u8],
+    exc_after: &[u8],
+    exc_skip: &[u8],
+    exc_gap: &[i32],
+) -> Vec<i32> {
+    xlg_sequence_check_typed(
+        n_platforms,
+        act_pf,
+        act_phase,
+        act_start,
+        act_end,
+        act_id_rank,
+        rule_before,
+        rule_after,
+        rule_gap,
+        exc_pf,
+        exc_before,
+        exc_after,
+        exc_skip,
+        exc_gap,
+    )
+}
+
+#[wasm_bindgen]
+pub fn analysis_alice_formula_eval_rpn_typed(
+    ops: &[u8],
+    args: &[u32],
+    consts: &[f64],
+    n_sets: u32,
+    n_vars: u32,
+    var_matrix: &[f64],
+) -> Vec<f64> {
+    alice_formula_eval_rpn_typed(ops, args, consts, n_sets, n_vars, var_matrix)
+}
+
+#[wasm_bindgen]
+pub fn analysis_alice_formula_range_typed(
+    ops: &[u8],
+    args: &[u32],
+    consts: &[f64],
+    n_sets: u32,
+    n_vars: u32,
+    var_matrix: &[f64],
+) -> Vec<f64> {
+    alice_formula_range_typed(ops, args, consts, n_sets, n_vars, var_matrix)
+}
+
+#[wasm_bindgen]
+pub fn analysis_alice_hours_to_days_batch_typed(hours: &[f64], hpd: f64) -> Vec<i32> {
+    alice_hours_to_days_batch_typed(hours, hpd)
+}
+
+#[wasm_bindgen]
+#[allow(clippy::too_many_arguments)]
+pub fn analysis_gen_level_range_peaks_typed(
+    from: i32,
+    to: i32,
+    act_s: &[i32],
+    act_f: &[i32],
+    act_cal: &[u32],
+    cal_off: &[u32],
+    cal_is_work: &[u8],
+    n_res: u32,
+    req_flat: &[f64],
+    limits: &[f64],
+    skip_grid: &[u8],
+) -> Vec<f64> {
+    gen_level_range_peaks_typed(
+        from,
+        to,
+        act_s,
+        act_f,
+        act_cal,
+        cal_off,
+        cal_is_work,
+        n_res,
+        req_flat,
+        limits,
+        skip_grid,
+    )
+}
+
+#[wasm_bindgen]
+#[allow(clippy::too_many_arguments)]
+pub fn analysis_xlg_plv_kp_strip_typed(
+    line_kp_from: &[f64],
+    line_kp_to: &[f64],
+    line_joint_len: &[f64],
+    shift_line: &[u32],
+    shift_day: &[f64],
+    shift_joints: &[f64],
+    base_line: &[u32],
+    base_t0: &[f64],
+    base_t1: &[f64],
+    base_joints: &[f64],
+    cutoff: f64,
+) -> Vec<f64> {
+    xlg_plv_kp_strip_typed(
+        line_kp_from,
+        line_kp_to,
+        line_joint_len,
+        shift_line,
+        shift_day,
+        shift_joints,
+        base_line,
+        base_t0,
+        base_t1,
+        base_joints,
+        cutoff,
+    )
+}
+
+#[wasm_bindgen]
+#[allow(clippy::too_many_arguments)]
+pub fn analysis_xlg_plv_lay_forecast_batch_typed(
+    cutoff: f64,
+    remaining: f64,
+    rates: &[f64],
+    on_deck: f64,
+    line_left: f64,
+    has_next: u8,
+    next_arrival: f64,
+    fixed_h: f64,
+) -> Vec<f64> {
+    xlg_plv_lay_forecast_batch_typed(
+        cutoff,
+        remaining,
+        rates,
+        on_deck,
+        line_left,
+        has_next,
+        next_arrival,
+        fixed_h,
+    )
+}
+
+#[wasm_bindgen]
+pub fn analysis_xlg_plv_ar_ticks_typed(
+    ev_line: &[u32],
+    ev_joint: &[f64],
+    line_joint_len: &[f64],
+    row_line: &[u32],
+    row_is_lay: &[u8],
+    row_kp_from: &[f64],
+    row_kp_to: &[f64],
+) -> Vec<f64> {
+    xlg_plv_ar_ticks_typed(
+        ev_line,
+        ev_joint,
+        line_joint_len,
+        row_line,
+        row_is_lay,
+        row_kp_from,
+        row_kp_to,
+    )
+}
+
+#[wasm_bindgen]
+pub fn analysis_xlg_plv_tally_cum_typed(
+    line_rank: &[u32],
+    joints: &[f64],
+    lens: &[f64],
+    joint_len: f64,
+) -> Vec<f64> {
+    xlg_plv_tally_cum_typed(line_rank, joints, lens, joint_len)
+}
+
+#[wasm_bindgen]
+#[allow(clippy::too_many_arguments)]
+pub fn analysis_xlg_plv_cargo_balance_typed(
+    ship_shipped: &[f64],
+    ship_rejected: &[f64],
+    ship_returned: &[f64],
+    ship_arrived: &[u8],
+    ship_late: &[u8],
+    ship_laid: &[f64],
+    ship_deck: &[f64],
+    line_joints: f64,
+) -> Vec<f64> {
+    xlg_plv_cargo_balance_typed(
+        ship_shipped,
+        ship_rejected,
+        ship_returned,
+        ship_arrived,
+        ship_late,
+        ship_laid,
+        ship_deck,
+        line_joints,
+    )
+}
+
+#[wasm_bindgen]
+pub fn analysis_gen_cost_version_rollup_typed(
+    n_codes: u32,
+    scope_code: &[u32],
+    scope_qty: &[f64],
+    code_unit_cost: &[f64],
+) -> Vec<f64> {
+    gen_cost_version_rollup_typed(n_codes, scope_code, scope_qty, code_unit_cost)
+}
+
+#[wasm_bindgen]
+#[allow(clippy::too_many_arguments)]
+pub fn analysis_gen_cost_compare_typed(
+    a_present: &[u8],
+    a_qty: &[f64],
+    a_unit: &[f64],
+    b_present: &[u8],
+    b_qty: &[f64],
+    b_unit: &[f64],
+    a_total: f64,
+    b_total: f64,
+) -> Vec<f64> {
+    gen_cost_compare_typed(
+        a_present, a_qty, a_unit, b_present, b_qty, b_unit, a_total, b_total,
+    )
+}
+
+#[wasm_bindgen]
+pub fn analysis_forensics_recovery_crit_rank_typed(
+    is_open: &[u8],
+    tf: &[f64],
+    dur: &[f64],
+) -> Vec<u32> {
+    forensics_recovery_crit_rank_typed(is_open, tf, dur)
+}
+
+#[wasm_bindgen]
+pub fn analysis_forensics_recovery_opt_gains_typed(
+    is_tia: &[u8],
+    dur: &[f64],
+    before_f: &[f64],
+    after_f: &[f64],
+    max_rows: u32,
+) -> Vec<f64> {
+    forensics_recovery_opt_gains_typed(is_tia, dur, before_f, after_f, max_rows)
+}
+
+#[wasm_bindgen]
+pub fn analysis_forensics_spread_union_typed(
+    n_vessels: u32,
+    span_vessel: &[u32],
+    span_start: &[i32],
+    span_end: &[i32],
+) -> Vec<i32> {
+    forensics_spread_union_typed(n_vessels, span_vessel, span_start, span_end)
+}
+
+#[wasm_bindgen]
+pub fn analysis_reports_ld_share_batch_typed(
+    contrib_wd: &[f64],
+    rate: f64,
+    has_cap: u8,
+    cap: f64,
+) -> Vec<f64> {
+    reports_ld_share_batch_typed(contrib_wd, rate, has_cap, cap)
+}
+
+#[wasm_bindgen]
+pub fn analysis_alice_zones_grid_typed(
+    levels: u32,
+    n_sections: u32,
+    n_recipes: u32,
+    level_totals: &[f64],
+) -> Vec<f64> {
+    alice_zones_grid_typed(levels, n_sections, n_recipes, level_totals)
+}
+
+#[wasm_bindgen]
+#[allow(clippy::too_many_arguments)]
+pub fn analysis_gen_task_acts_batch_typed(
+    task_off: &[u32],
+    row_time_based: &[u8],
+    row_qty: &[f64],
+    row_daily_output: &[f64],
+    row_crew: &[f64],
+    row_unit_cost: &[f64],
+    task_mode: &[u8],
+    task_days: &[f64],
+    use_computed_days: u8,
+) -> Vec<f64> {
+    gen_task_acts_batch_typed(
+        task_off,
+        row_time_based,
+        row_qty,
+        row_daily_output,
+        row_crew,
+        row_unit_cost,
+        task_mode,
+        task_days,
+        use_computed_days,
+    )
+}
+
+#[wasm_bindgen]
+#[allow(clippy::too_many_arguments)]
+pub fn analysis_parity_branch_state_typed(
+    dph_kind: &[u8],
+    switch_no: &[u8],
+    trigger_prob: &[f64],
+    forced_state: &[u8],
+    ml_on: u8,
+    ml_threshold_mode: u8,
+    ml_threshold: f64,
+    link_from: &[u32],
+    link_to: &[u32],
+    link_cond: &[u8],
+) -> Vec<u8> {
+    parity_branch_state_typed(
+        dph_kind,
+        switch_no,
+        trigger_prob,
+        forced_state,
+        ml_on,
+        ml_threshold_mode,
+        ml_threshold,
+        link_from,
+        link_to,
+        link_cond,
+    )
+}
+
+#[wasm_bindgen]
+pub fn analysis_alice_operations_batch_typed(
+    is_continuous: &[u8],
+    hours: &[f64],
+    cal_hpd: &[f64],
+    base_hpd: f64,
+    ot_hpd: f64,
+    req_units: &[f64],
+) -> Vec<f64> {
+    alice_operations_batch_typed(is_continuous, hours, cal_hpd, base_hpd, ot_hpd, req_units)
+}
+
+#[wasm_bindgen]
+pub fn analysis_alice_whatif_compare_batch_typed(
+    base_finish: f64,
+    base_cost: f64,
+    scen_finish: &[f64],
+    scen_cost: &[f64],
+) -> Vec<f64> {
+    alice_whatif_compare_batch_typed(base_finish, base_cost, scen_finish, scen_cost)
+}
+
+#[wasm_bindgen]
+pub fn analysis_alice_whatif_cap_validate_typed(
+    res_exists: &[u8],
+    cap_val: &[f64],
+) -> Vec<i32> {
+    alice_whatif_cap_validate_typed(res_exists, cap_val)
+}
+
+#[wasm_bindgen]
+pub fn analysis_schedgen_apply_plan_typed(
+    act_has_req: &[u8],
+    row_act: &[i32],
+    row_kind: &[u8],
+    row_apply: &[u8],
+    row_link_ticked: &[u8],
+    row_link_pred_exists: &[u8],
+) -> Vec<u8> {
+    schedgen_apply_plan_typed(
+        act_has_req,
+        row_act,
+        row_kind,
+        row_apply,
+        row_link_ticked,
+        row_link_pred_exists,
+    )
+}
+
+#[wasm_bindgen]
+pub fn analysis_xlg_plv_crossings_typed(
+    joints: &[f64],
+    joint_lens: &[f64],
+    kp_design: &[f64],
+    sep_design: &[f64],
+    sep_laid: &[f64],
+) -> Vec<f64> {
+    xlg_plv_crossings_typed(joints, joint_lens, kp_design, sep_design, sep_laid)
+}
+
+#[wasm_bindgen]
+pub fn analysis_xlg_plv_ar_log_typed(
+    abandon: &[f64],
+    recover: &[f64],
+    cls_code: &[u8],
+) -> Vec<f64> {
+    xlg_plv_ar_log_typed(abandon, recover, cls_code)
+}
+
+#[wasm_bindgen]
+pub fn analysis_xlg_plv_head_box_typed(
+    along: &[f64],
+    across: &[f64],
+    lim_along: f64,
+    lim_across: f64,
+) -> Vec<f64> {
+    xlg_plv_head_box_typed(along, across, lim_along, lim_across)
+}
+
+#[wasm_bindgen]
+#[allow(clippy::too_many_arguments)]
+pub fn analysis_forensics_asbuilt_batch_typed(
+    base_s: &[f64],
+    base_f: &[f64],
+    base_dur_fb: &[f64],
+    cur_s: &[f64],
+    cur_f: &[f64],
+    cur_dur_fb: &[f64],
+    base_cal: &[u32],
+    cur_cal: &[u32],
+    cal_off: &[u32],
+    cal_idx_before: &[i32],
+    finish_var_wd: &[f64],
+) -> Vec<f64> {
+    forensics_asbuilt_batch_typed(
+        base_s,
+        base_f,
+        base_dur_fb,
+        cur_s,
+        cur_f,
+        cur_dur_fb,
+        base_cal,
+        cur_cal,
+        cal_off,
+        cal_idx_before,
+        finish_var_wd,
     )
 }
 

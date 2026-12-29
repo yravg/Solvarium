@@ -220,9 +220,33 @@ import {
   wasmForensicsWindowsLongestPath,
   wasmTlchartDeriveBands,
   wasmGenPeriodTaskReport,
+  wasmGenRegenClassify,
+  wasmSchedgenEnrichMissingLinks,
+  wasmParityBenchmarkScore,
+  wasmSchedgenRulesRankCols,
+  wasmSpiderDelayFindDrivers,
+  wasmProgressCreditBatch,
+  wasmForensicsSnapshotMatrix,
+  wasmXlgSequenceCheck,
+  wasmAliceFormulaRange,
+  wasmGenLevelRangePeaks,
+  wasmXlgPlvKpStrip,
+  wasmXlgPlvTallyCum,
+  wasmGenCostVersionRollup,
+  wasmForensicsRecoveryCritRank,
+  wasmForensicsSpreadUnion,
+  wasmReportsLdShareBatch,
+  wasmAliceZonesGrid,
+  wasmGenTaskActsBatch,
+  wasmParityBranchState,
+  wasmAliceOperationsBatch,
+  wasmAliceWhatifCompareBatch,
+  wasmSchedgenApplyPlan,
+  wasmXlgPlvCrossings,
+  wasmForensicsAsbuiltBatch,
 } from '../../engine/analysisWasmBridge.ts';
 
-export type SlvSuiteId = 'slv-scale' | 'slv-codec' | 'slv-formats' | 'analysis-w2' | 'analysis-w3' | 'analysis-w4' | 'analysis-w5' | 'analysis-w6' | 'analysis-w7' | 'analysis-w8' | 'analysis-w9' | 'analysis-w10' | 'analysis-w11' | 'analysis-w12' | 'analysis-w13' | 'analysis-w14' | 'analysis-w15';
+export type SlvSuiteId = 'slv-scale' | 'slv-codec' | 'slv-formats' | 'analysis-w2' | 'analysis-w3' | 'analysis-w4' | 'analysis-w5' | 'analysis-w6' | 'analysis-w7' | 'analysis-w8' | 'analysis-w9' | 'analysis-w10' | 'analysis-w11' | 'analysis-w12' | 'analysis-w13' | 'analysis-w14' | 'analysis-w15' | 'analysis-w16';
 
 export interface SlvBenchCaseMeta {
   id: string;
@@ -280,7 +304,7 @@ export interface SlvBenchOptions {
 
 type AnyRecord = Record<string, any>;
 
-export const SLV_SUITE_IDS: ReadonlyArray<SlvSuiteId> = Object.freeze(['slv-scale', 'slv-codec', 'slv-formats', 'analysis-w2', 'analysis-w3', 'analysis-w4', 'analysis-w5', 'analysis-w6', 'analysis-w7', 'analysis-w8', 'analysis-w9', 'analysis-w10', 'analysis-w11', 'analysis-w12', 'analysis-w13', 'analysis-w14', 'analysis-w15']);
+export const SLV_SUITE_IDS: ReadonlyArray<SlvSuiteId> = Object.freeze(['slv-scale', 'slv-codec', 'slv-formats', 'analysis-w2', 'analysis-w3', 'analysis-w4', 'analysis-w5', 'analysis-w6', 'analysis-w7', 'analysis-w8', 'analysis-w9', 'analysis-w10', 'analysis-w11', 'analysis-w12', 'analysis-w13', 'analysis-w14', 'analysis-w15', 'analysis-w16']);
 
 export const SLV_SUITE_META: Readonly<Record<SlvSuiteId, SlvSuiteMetaEntry>> = Object.freeze({
   'slv-scale': {
@@ -543,6 +567,38 @@ export const SLV_SUITE_META: Readonly<Record<SlvSuiteId, SlvSuiteMetaEntry>> = O
       { id: 'w15-forensics-windows', label: 'Forensics Windows Longest Path Trace (3k acts)', fixture: 'w15-forensics-windows', n: 3000, seed: 42, budgetMs: 120 },
       { id: 'w15-tlchart-derive', label: 'Time-Location Band Deduplication & Sort (4k spans)', fixture: 'w15-tlchart-derive', n: 4000, seed: 42, budgetMs: 120 },
       { id: 'w15-gen-period', label: 'Gen Period Task Report Working-Day Rollup (600 acts)', fixture: 'w15-gen-period', n: 600, seed: 42, budgetMs: 120 },
+    ],
+  },
+  'analysis-w16': {
+    id: 'analysis-w16',
+    name: 'Rust Analysis & SchedGen Wave 16 (WASM vs JS)',
+    short: 'Rust W16',
+    description: 'Head-to-head parity & speed gate for Wave 16 Rust/WASM ports (24 engines, 139 total): Gen Regen Classify, SchedGen Enrich Missing Links, Parity Benchmark Scorer, SchedGen Rules Rank Cols, Spider Delay Drivers, Progress Credit Batch, Forensics Snapshot Matrix, XLG Sequence Check, ALICE Formula RPN Range, Gen Level Range Peaks, XLG PLV KP Strip, XLG PLV Tally Cum, Gen Cost Version Rollup, Forensics Recovery Crit Rank, Forensics Spread Union, Reports LD Share Batch, ALICE Zones Grid, Gen Task Acts Batch, Parity Branch State, ALICE Operations Batch, ALICE What-If Compare, SchedGen Apply Plan, XLG PLV Crossings, and Forensics As-Built Batch.',
+    cases: [
+      { id: 'w16-gen-regen', label: 'Gen Regen Classify & Diff (8k acts)', fixture: 'w16-gen-regen', n: 8000, seed: 42, budgetMs: 120 },
+      { id: 'w16-schedgen-enrich', label: 'SchedGen Enrich Missing Links (600 acts)', fixture: 'w16-schedgen-enrich', n: 600, seed: 42, budgetMs: 120 },
+      { id: 'w16-parity-benchmark', label: 'Parity Benchmark Table Scorer (8k rows)', fixture: 'w16-parity-benchmark', n: 8000, seed: 42, budgetMs: 120 },
+      { id: 'w16-schedgen-rules', label: 'SchedGen Rules Rank Columns (5k cols)', fixture: 'w16-schedgen-rules', n: 5000, seed: 42, budgetMs: 120 },
+      { id: 'w16-spider-delay', label: 'Spider Delay Binding Drivers (4k tasks)', fixture: 'w16-spider-delay', n: 4000, seed: 42, budgetMs: 120 },
+      { id: 'w16-progress-credit', label: 'Progress Rules-of-Credit Batch (8k rows)', fixture: 'w16-progress-credit', n: 8000, seed: 42, budgetMs: 120 },
+      { id: 'w16-forensics-history', label: 'Forensics Snapshot Matrix (2k x 12)', fixture: 'w16-forensics-history', n: 2000, seed: 42, budgetMs: 120 },
+      { id: 'w16-xlg-sequence', label: 'XLG Sequence Check (6k acts)', fixture: 'w16-xlg-sequence', n: 6000, seed: 42, budgetMs: 120 },
+      { id: 'w16-alice-formula', label: 'ALICE Formula RPN Range (10k sets)', fixture: 'w16-alice-formula', n: 10000, seed: 42, budgetMs: 120 },
+      { id: 'w16-gen-level-range', label: 'Gen Level Range Peaks (300d x 400 acts)', fixture: 'w16-gen-level-range', n: 400, seed: 42, budgetMs: 120 },
+      { id: 'w16-xlg-plv-kp', label: 'XLG PLV KP Strip (10k shifts)', fixture: 'w16-xlg-plv-kp', n: 10000, seed: 42, budgetMs: 120 },
+      { id: 'w16-xlg-plv-tally', label: 'XLG PLV Tally Cumulative (6k joints)', fixture: 'w16-xlg-plv-tally', n: 6000, seed: 42, budgetMs: 120 },
+      { id: 'w16-gen-cost-versions', label: 'Gen Cost Version Rollup (12k rows)', fixture: 'w16-gen-cost-versions', n: 12000, seed: 42, budgetMs: 120 },
+      { id: 'w16-forensics-recovery', label: 'Forensics Recovery Crit Rank (8k acts)', fixture: 'w16-forensics-recovery', n: 8000, seed: 42, budgetMs: 120 },
+      { id: 'w16-forensics-spread', label: 'Forensics Spread Interval Union (4k spans)', fixture: 'w16-forensics-spread', n: 4000, seed: 42, budgetMs: 120 },
+      { id: 'w16-reports-ld-share', label: 'Reports LD Share Batch (15k acts)', fixture: 'w16-reports-ld-share', n: 15000, seed: 42, budgetMs: 100 },
+      { id: 'w16-alice-zones', label: 'ALICE Placeholder Zones Grid (10x20x20)', fixture: 'w16-alice-zones', n: 4000, seed: 42, budgetMs: 120 },
+      { id: 'w16-gen-task-acts', label: 'Gen Task Activities Batch (4k tasks)', fixture: 'w16-gen-task-acts', n: 4000, seed: 42, budgetMs: 120 },
+      { id: 'w16-parity-branches', label: 'Parity Switch/Trigger Branches (3k acts)', fixture: 'w16-parity-branches', n: 3000, seed: 42, budgetMs: 120 },
+      { id: 'w16-alice-operations', label: 'ALICE Operations Continuity & OT (10k acts)', fixture: 'w16-alice-operations', n: 10000, seed: 42, budgetMs: 100 },
+      { id: 'w16-alice-whatif', label: 'ALICE What-If Compare Batch (15k scens)', fixture: 'w16-alice-whatif', n: 15000, seed: 42, budgetMs: 100 },
+      { id: 'w16-schedgen-apply', label: 'SchedGen Apply Merge Plan (15k rows)', fixture: 'w16-schedgen-apply', n: 15000, seed: 42, budgetMs: 100 },
+      { id: 'w16-xlg-plv-cross', label: 'XLG PLV Crossings NCR Check (12k rows)', fixture: 'w16-xlg-plv-cross', n: 12000, seed: 42, budgetMs: 100 },
+      { id: 'w16-forensics-asbuilt', label: 'Forensics As-Built Batch (6k acts)', fixture: 'w16-forensics-asbuilt', n: 6000, seed: 42, budgetMs: 120 },
     ],
   },
 });
@@ -4905,6 +4961,7 @@ export async function runSlvSuite(suiteId: SlvSuiteId | string, opts: SlvBenchOp
   if (suiteId === 'analysis-w13') return runAnalysisW13Suite(opts);
   if (suiteId === 'analysis-w14') return runAnalysisW14Suite(opts);
   if (suiteId === 'analysis-w15') return runAnalysisW15Suite(opts);
+  if (suiteId === 'analysis-w16') return runAnalysisW16Suite(opts);
   throw new Error('Unknown SLV benchmark suite: ' + suiteId);
 }
 
@@ -5513,6 +5570,587 @@ export async function runAnalysisW15Suite(opts: SlvBenchOptions = {}): Promise<S
     const throughput = sec > 0 ? r3(spec.size / sec) : 0;
     results.push({
       id: c.id, suiteId: 'analysis-w15', label: c.label, fixture: c.fixture, size: spec.size, sizeUnit: spec.unit,
+      warmup, runs, stats, throughput, throughputUnit: `${spec.unit}/s`, budgetMs: c.budgetMs,
+      parityOk, parityLabel: parityOk ? `EXACT · ${speedup}x` : 'MISMATCH',
+      digest: { wasmMs: stats.medianMs, jsMs: r3(jsMs), speedup, parityOk },
+    });
+  }
+  return results;
+}
+
+export async function runAnalysisW16Suite(opts: SlvBenchOptions = {}): Promise<SlvBenchResultRow[]> {
+  const now = opts.now || defaultNow;
+  const warmup = Math.max(0, opts.warmup ?? 1);
+  const runs = Math.max(1, opts.runs ?? 3);
+  const meta = SLV_SUITE_META['analysis-w16'];
+  if (!engineApi.enabled()) {
+    return meta.cases.map((c) => ({
+      id: c.id, suiteId: 'analysis-w16', label: c.label, fixture: c.fixture, size: c.n || 0, sizeUnit: 'ops',
+      warmup, runs, stats: makeStats([]), throughput: 0, throughputUnit: 'ops/s', budgetMs: c.budgetMs,
+      parityOk: false, parityLabel: 'WASM_DISABLED', digest: { error: 'WASM disabled' },
+    }));
+  }
+
+  const eqArr = (a: ArrayLike<number> | null, b: ArrayLike<number>, eps = 1e-9): boolean => {
+    if (!a || a.length !== b.length) return false;
+    for (let i = 0; i < b.length; i++) {
+      if (Number.isNaN(b[i])) { if (!Number.isNaN(a[i])) return false; }
+      else if (Math.abs(a[i] - b[i]) > eps) return false;
+    }
+    return true;
+  };
+  const runners: Record<string, { size: number; unit: string; runWasm: () => unknown; runJs: () => unknown; check: (w: unknown, j: unknown) => boolean }> = {};
+
+  {
+    const n = 8000, nL = 7500;
+    const hasG = new Uint8Array(n), st = new Uint8Array(n), match = new Int32Array(n), dur = new Float64Array(n);
+    const hasGD = new Uint8Array(n), gDur = new Float64Array(n), gH = new Float64Array(n), gQ = new Float64Array(n), gC = new Float64Array(n);
+    const lH = new Float64Array(nL), lQ = new Float64Array(nL), lC = new Float64Array(nL);
+    for (let i = 0; i < n; i++) {
+      hasG[i] = i % 10 === 0 ? 0 : 1; st[i] = i % 7 === 0 ? 1 : 0; match[i] = i < nL ? i : -1;
+      dur[i] = 2 + (i % 10); hasGD[i] = 1; gDur[i] = i % 5 === 0 ? dur[i] + 1 : dur[i]; gH[i] = dur[i] * 8; gQ[i] = 10 + (i % 50); gC[i] = gQ[i] * 12;
+    }
+    for (let i = 0; i < nL; i++) { lH[i] = (3 + (i % 10)) * 8; lQ[i] = 12 + (i % 50); lC[i] = lQ[i] * 12; }
+    runners['w16-gen-regen'] = {
+      size: n, unit: 'acts',
+      runWasm: () => wasmGenRegenClassify(hasG, st, match, dur, hasGD, gDur, gH, gQ, gC, lH, lQ, lC, 8, 1),
+      runJs: () => {
+        const out = new Float64Array(n * 4 + 6), matched = new Uint8Array(nL);
+        let cR = 0, cF = 0, cC = 0, cK = 0, cM = 0;
+        for (let i = 0; i < n; i++) {
+          if (!hasG[i]) { cM++; out[i * 4] = 0; out[i * 4 + 1] = dur[i]; continue; }
+          const li = match[i];
+          if (li < 0 || li >= nL) { if (st[i]) { cF++; out[i * 4] = 1; } else { cR++; out[i * 4] = 2; } out[i * 4 + 1] = dur[i]; continue; }
+          matched[li] = 1;
+          const d = lH[li] <= 0 ? 0 : Math.max(1, Math.ceil(lH[li] / 8 - 1e-9));
+          const pGD = hasGD[i] ? gDur[i] : (gH[i] <= 0 ? 0 : Math.max(1, Math.ceil(gH[i] / 8 - 1e-9)));
+          const hd = dur[i] !== pGD;
+          let m = 0;
+          if (gQ[i] !== lQ[li]) m |= 1;
+          if (gC[i] !== lC[li]) m |= 2;
+          if (!hd && dur[i] !== d) m |= 4;
+          if (hd && pGD !== d) m |= 8;
+          out[i * 4] = m ? (cC++, 3) : (cK++, 4); out[i * 4 + 1] = hd ? dur[i] : d; out[i * 4 + 2] = hd ? 1 : 0; out[i * 4 + 3] = m;
+        }
+        let cA = 0; for (let i = 0; i < nL; i++) if (!matched[i]) cA++;
+        out[n * 4] = cA; out[n * 4 + 1] = cR; out[n * 4 + 2] = cF; out[n * 4 + 3] = cC; out[n * 4 + 4] = cK; out[n * 4 + 5] = cM;
+        return out;
+      },
+      check: (w, j) => eqArr(w as Float64Array, j as Float64Array),
+    };
+  }
+
+  {
+    const n = 600, nt = 24;
+    const hasP = new Uint8Array(n), aType = new Int32Array(n), mat = new Uint32Array(nt * nt);
+    for (let i = 0; i < n; i++) { hasP[i] = i % 3 === 0 ? 0 : 1; aType[i] = i % nt; }
+    for (let i = 0; i < nt * nt; i++) mat[i] = (i * 7 + 3) % 40;
+    runners['w16-schedgen-enrich'] = {
+      size: n, unit: 'acts',
+      runWasm: () => wasmSchedgenEnrichMissingLinks(hasP, aType, nt, mat),
+      runJs: () => {
+        const out = new Int32Array(n * 2);
+        for (let i = 0; i < n; i++) {
+          if (i === 0 || hasP[i] || aType[i] < 0) { out[i * 2] = -1; continue; }
+          let bj = -1, bn = 0;
+          for (let j = 0; j < i; j++) { const tb = aType[j]; if (tb < 0) continue; const c = mat[tb * nt + aType[i]]; if (c > bn) { bn = c; bj = j; } }
+          out[i * 2] = bj; out[i * 2 + 1] = bn;
+        }
+        return out;
+      },
+      check: (w, j) => eqArr(w as Int32Array, j as Int32Array, 0),
+    };
+  }
+
+  {
+    const n = 8000;
+    const sS = new Float64Array(n), aS = new Float64Array(n), sF = new Float64Array(n), aF = new Float64Array(n);
+    const sTf = new Float64Array(n), aTf = new Float64Array(n), sC = new Float64Array(n), aC = new Float64Array(n), p6 = new Uint8Array(n);
+    for (let i = 0; i < n; i++) {
+      sS[i] = i * 86400000; aS[i] = sS[i] + (i % 19 === 0 ? 120000 : 1000);
+      sF[i] = sS[i] + 28800000; aF[i] = sF[i]; sTf[i] = i % 10; aTf[i] = sTf[i]; sC[i] = 1000 + i; aC[i] = sC[i];
+    }
+    runners['w16-parity-benchmark'] = {
+      size: n, unit: 'rows',
+      runWasm: () => wasmParityBenchmarkScore(sS, aS, sF, aF, sTf, aTf, sC, aC, p6, 60000, 0.01, 0.01),
+      runJs: () => {
+        const out = new Float64Array(n * 9 + 2); let pass = 0, fail = 0;
+        for (let i = 0; i < n; i++) {
+          const ds = aS[i] - sS[i], os = Math.abs(ds) <= 60000 ? 1 : 0;
+          const df = aF[i] - sF[i], of_ = Math.abs(df) <= 60000 ? 1 : 0;
+          const dtf = aTf[i] - sTf[i], otf = Math.abs(dtf) <= 0.01 ? 1 : 0;
+          const dc = aC[i] - sC[i], oc = Math.abs(dc) <= 0.01 ? 1 : 0;
+          const rok = os && of_ && otf && oc ? 1 : 0;
+          if (rok) pass++; else fail++;
+          out.set([ds, os, df, of_, dtf, otf, dc, oc, rok], i * 9);
+        }
+        out[n * 9] = pass; out[n * 9 + 1] = fail;
+        return out;
+      },
+      check: (w, j) => eqArr(w as Float64Array, j as Float64Array),
+    };
+  }
+
+  {
+    const n = 5000;
+    const cnt = new Uint32Array(n), val = new Uint8Array(n);
+    for (let i = 0; i < n; i++) { cnt[i] = (i * 37) % 1000; val[i] = i % 5 === 0 ? 0 : 1; }
+    runners['w16-schedgen-rules'] = {
+      size: n, unit: 'cols',
+      runWasm: () => wasmSchedgenRulesRankCols(cnt, val, 14),
+      runJs: () => {
+        const idxs: number[] = []; for (let i = 0; i < n; i++) if (val[i]) idxs.push(i);
+        idxs.sort((a, b) => cnt[b] - cnt[a] || a - b);
+        return Uint32Array.from(idxs.slice(0, 14));
+      },
+      check: (w, j) => eqArr(w as Uint32Array, j as Uint32Array, 0),
+    };
+  }
+
+  {
+    const n = 4000;
+    const z = new Uint8Array(n), o = new Uint8Array(n).fill(1), dur = new Float64Array(n).fill(480);
+    const esW = new Float64Array(n), ddW = new Float64Array(n), esMs = new Float64Array(n), es0 = new Float64Array(n).fill(NaN);
+    const toOff = new Uint32Array(n + 1), lOrig = new Int32Array(n), lFrom = new Uint32Array(n), lType = new Uint8Array(n);
+    const lShW = new Float64Array(n), lShMs = new Float64Array(n);
+    for (let i = 0; i < n; i++) {
+      esW[i] = i * 480; esMs[i] = i * 86400000; toOff[i] = i;
+      lOrig[i] = i; lFrom[i] = i > 0 ? i - 1 : 0; lShW[i] = i > 0 ? i * 480 : -1; lShMs[i] = esMs[i];
+    }
+    toOff[n] = n;
+    runners['w16-spider-delay'] = {
+      size: n, unit: 'tasks',
+      runWasm: () => wasmSpiderDelayFindDrivers(z, z, z, o, o, dur, esW, ddW, esMs, es0, z, toOff, lOrig, lFrom, lType, lShW, lShMs, 0),
+      runJs: () => {
+        const out = new Int32Array(n).fill(-1);
+        for (let i = 0; i < n; i++) {
+          let best = -1;
+          for (let k = toOff[i]; k < toOff[i + 1]; k++) if (lShW[k] === esW[i]) best = lOrig[k];
+          out[i] = best;
+        }
+        return out;
+      },
+      check: (w, j) => eqArr(w as Int32Array, j as Int32Array, 0),
+    };
+  }
+
+  {
+    const n = 8000, k = 4;
+    const off = new Uint32Array(n + 1), sw = new Float64Array(n * k), sd = new Float64Array(n * k);
+    for (let i = 0; i < n; i++) {
+      off[i] = i * k;
+      for (let j = 0; j < k; j++) { sw[i * k + j] = 25; sd[i * k + j] = ((i + j) % 11) / 10; }
+    }
+    off[n] = n * k;
+    runners['w16-progress-credit'] = {
+      size: n, unit: 'rows',
+      runWasm: () => wasmProgressCreditBatch(off, sw, sd),
+      runJs: () => {
+        const out = new Float64Array(n);
+        for (let i = 0; i < n; i++) {
+          let s = 0;
+          for (let j = off[i]; j < off[i + 1]; j++) s += sw[j] * Math.max(0, Math.min(1, sd[j]));
+          out[i] = Math.round(s * 10) / 10;
+        }
+        return out;
+      },
+      check: (w, j) => eqArr(w as Float64Array, j as Float64Array),
+    };
+  }
+
+  {
+    const na = 2000, nr = 12;
+    const st = new Uint8Array(na * nr);
+    for (let i = 0; i < na * nr; i++) st[i] = (i * 13) % 3;
+    runners['w16-forensics-history'] = {
+      size: na, unit: 'acts',
+      runWasm: () => wasmForensicsSnapshotMatrix(na, nr, st),
+      runJs: () => {
+        const cnt = new Int32Array(nr), rows: number[] = []; let nAct = 0;
+        for (let a = 0; a < na; a++) {
+          let any = false;
+          for (let r = 0; r < nr; r++) if (st[a * nr + r] === 2) { any = true; break; }
+          if (!any) continue;
+          nAct++; rows.push(a);
+          for (let r = 0; r < nr; r++) {
+            const c = st[a * nr + r]; if (c === 2) cnt[r]++;
+            rows.push(r === 0 ? 0 : c === 2 && st[a * nr + r - 1] !== 2 ? 1 : c !== 2 && st[a * nr + r - 1] === 2 ? 2 : 0);
+          }
+        }
+        return Int32Array.from([nAct, ...cnt, ...rows]);
+      },
+      check: (w, j) => eqArr(w as Int32Array, j as Int32Array, 0),
+    };
+  }
+
+  {
+    const na = 6000, np = 30;
+    const pf = new Int32Array(na), ph = new Int32Array(na), s = new Int32Array(na), e = new Int32Array(na), rk = new Uint32Array(na);
+    for (let i = 0; i < na; i++) { pf[i] = i % np; ph[i] = i % 8; s[i] = (i % 50) * 2; e[i] = s[i] + 10; rk[i] = i; }
+    const rb = new Uint8Array([0, 6, 7, 5, 3, 3]), ra = new Uint8Array([6, 7, 5, 4, 1, 2]), rg = new Int32Array(6);
+    runners['w16-xlg-sequence'] = {
+      size: na, unit: 'acts',
+      runWasm: () => wasmXlgSequenceCheck(np, pf, ph, s, e, rk, rb, ra, rg, new Int32Array(0), new Uint8Array(0), new Uint8Array(0), new Uint8Array(0), new Int32Array(0)),
+      runJs: () => {
+        const bb = new Int32Array(np * 8).fill(-1), ba = new Int32Array(np * 8).fill(-1);
+        for (let i = 0; i < na; i++) {
+          const sl = pf[i] * 8 + ph[i];
+          if (bb[sl] < 0 || e[i] > e[bb[sl]] || (e[i] === e[bb[sl]] && rk[i] < rk[bb[sl]])) bb[sl] = i;
+          if (ba[sl] < 0 || s[i] < s[ba[sl]] || (s[i] === s[ba[sl]] && rk[i] < rk[ba[sl]])) ba[sl] = i;
+        }
+        const out = [na, 0];
+        for (let p = 0; p < np; p++) for (let r = 0; r < 6; r++) {
+          const bi = bb[p * 8 + rb[r]], ai = ba[p * 8 + ra[r]];
+          if (bi >= 0 && ai >= 0 && s[ai] < e[bi]) out.push(p, r, bi, ai, e[bi] - s[ai], 0);
+        }
+        return Int32Array.from(out);
+      },
+      check: (w, j) => eqArr(w as Int32Array, j as Int32Array, 0),
+    };
+  }
+
+  {
+    const ns = 10000;
+    const ops = new Uint8Array([1, 1, 5, 0, 4]), args = new Uint32Array([0, 1, 0, 0, 0]), consts = new Float64Array([1.25]);
+    const mat = new Float64Array(ns * 2);
+    for (let i = 0; i < ns; i++) { mat[i * 2] = 100 + (i % 500); mat[i * 2 + 1] = 2 + (i % 8); }
+    runners['w16-alice-formula'] = {
+      size: ns, unit: 'sets',
+      runWasm: () => wasmAliceFormulaRange(ops, args, consts, ns, 2, mat),
+      runJs: () => {
+        let mn = Infinity, mx = -Infinity;
+        for (let i = 0; i < ns; i++) { const v = (mat[i * 2] / mat[i * 2 + 1]) * 1.25; if (v < mn) mn = v; if (v > mx) mx = v; }
+        return Float64Array.from([mn, mx]);
+      },
+      check: (w, j) => eqArr(w as Float64Array, j as Float64Array),
+    };
+  }
+
+  {
+    const na = 400, nr = 4, to = 300;
+    const s = new Int32Array(na), f = new Int32Array(na), cal = new Uint32Array(na).fill(0xffffffff);
+    const req = new Float64Array(na * nr), lim = new Float64Array([20, 20, 20, 20]);
+    for (let i = 0; i < na; i++) { s[i] = i % 250; f[i] = s[i] + 15; for (let r = 0; r < nr; r++) req[i * nr + r] = (i + r) % 3; }
+    runners['w16-gen-level-range'] = {
+      size: na, unit: 'acts',
+      runWasm: () => wasmGenLevelRangePeaks(0, to, s, f, cal, new Uint32Array([0]), new Uint8Array(0), nr, req, lim, new Uint8Array(0)),
+      runJs: () => {
+        const pk = new Float64Array(nr); let hf = 0, ht = -1, hr = -1, hx = 0;
+        for (let t = 0; t < to; t++) {
+          for (let r = 0; r < nr; r++) {
+            let u = 0;
+            for (let a = 0; a < na; a++) if (s[a] <= t && t < f[a]) u += req[a * nr + r];
+            if (u > pk[r]) pk[r] = u;
+            if (!hf && u > lim[r]) { hf = 1; ht = t; hr = r; hx = u - lim[r]; }
+          }
+        }
+        return Float64Array.from([...pk, hf, ht, hr, hx]);
+      },
+      check: (w, j) => eqArr(w as Float64Array, j as Float64Array),
+    };
+  }
+
+  {
+    const nl = 20, ns = 10000;
+    const kf = new Float64Array(nl), kt = new Float64Array(nl).fill(50), jl = new Float64Array(nl).fill(12.2);
+    const sl = new Uint32Array(ns), sd = new Float64Array(ns), sj = new Float64Array(ns);
+    for (let i = 0; i < ns; i++) { sl[i] = i % nl; sd[i] = i % 100; sj[i] = 10 + (i % 5); }
+    runners['w16-xlg-plv-kp'] = {
+      size: ns, unit: 'shifts',
+      runWasm: () => wasmXlgPlvKpStrip(kf, kt, jl, sl, sd, sj, new Uint32Array(0), new Float64Array(0), new Float64Array(0), new Float64Array(0), 50 * 1440),
+      runJs: () => {
+        const laid = new Float64Array(nl);
+        for (let i = 0; i < ns; i++) if (sd[i] * 1440 < 50 * 1440) laid[sl[i]] += sj[i];
+        const out = new Float64Array(nl * 4);
+        for (let l = 0; l < nl; l++) {
+          const kp = Math.round(Math.min(kt[l], kf[l] + laid[l] * jl[l] / 1000) * 1000) / 1000;
+          out.set([laid[l], kp, kt[l], 0], l * 4);
+        }
+        return out;
+      },
+      check: (w, j) => eqArr(w as Float64Array, j as Float64Array),
+    };
+  }
+
+  {
+    const n = 6000;
+    const lr = new Uint32Array(n), jts = new Float64Array(n), lens = new Float64Array(n);
+    for (let i = 0; i < n; i++) { lr[i] = i % 4; jts[i] = (n - i); lens[i] = 12.1 + (i % 3) * 0.1; }
+    runners['w16-xlg-plv-tally'] = {
+      size: n, unit: 'joints',
+      runWasm: () => wasmXlgPlvTallyCum(lr, jts, lens, 12.2),
+      runJs: () => {
+        const ord = Array.from({ length: n }, (_, i) => i).sort((a, b) => lr[a] - lr[b] || jts[a] - jts[b]);
+        const cum = [0, 0, 0, 0], out = new Float64Array(n * 3);
+        for (let k = 0; k < n; k++) {
+          const i = ord[k]; cum[lr[i]] += lens[i];
+          out[k * 3] = i; out[k * 3 + 1] = Math.round(cum[lr[i]]) / 1000; out[k * 3 + 2] = Math.round(jts[i] * 12.2) / 1000;
+        }
+        return out;
+      },
+      check: (w, j) => eqArr(w as Float64Array, j as Float64Array),
+    };
+  }
+
+  {
+    const n = 12000, nc = 200;
+    const sc = new Uint32Array(n), sq = new Float64Array(n), uc = new Float64Array(nc);
+    for (let i = 0; i < n; i++) { sc[i] = i % nc; sq[i] = 1 + (i % 10); }
+    for (let c = 0; c < nc; c++) uc[c] = 10 + c;
+    runners['w16-gen-cost-versions'] = {
+      size: n, unit: 'rows',
+      runWasm: () => wasmGenCostVersionRollup(nc, sc, sq, uc),
+      runJs: () => {
+        const out = new Float64Array(nc + 1);
+        for (let i = 0; i < n; i++) out[sc[i]] += sq[i];
+        let tot = 0; for (let c = 0; c < nc; c++) tot += out[c] * uc[c];
+        out[nc] = Math.round(tot * 100) / 100;
+        return out;
+      },
+      check: (w, j) => eqArr(w as Float64Array, j as Float64Array),
+    };
+  }
+
+  {
+    const n = 8000;
+    const op = new Uint8Array(n), tf = new Float64Array(n), dur = new Float64Array(n);
+    for (let i = 0; i < n; i++) { op[i] = i % 3 === 0 ? 0 : 1; tf[i] = i % 4 === 0 ? 0 : 3; dur[i] = (i * 17) % 100; }
+    runners['w16-forensics-recovery'] = {
+      size: n, unit: 'acts',
+      runWasm: () => wasmForensicsRecoveryCritRank(op, tf, dur),
+      runJs: () => {
+        const idxs: number[] = []; for (let i = 0; i < n; i++) if (op[i] && tf[i] === 0) idxs.push(i);
+        idxs.sort((a, b) => dur[b] - dur[a] || a - b);
+        return Uint32Array.from(idxs);
+      },
+      check: (w, j) => eqArr(w as Uint32Array, j as Uint32Array, 0),
+    };
+  }
+
+  {
+    const nv = 20, ns = 4000;
+    const sv = new Uint32Array(ns), ss = new Int32Array(ns), se = new Int32Array(ns);
+    for (let i = 0; i < ns; i++) { sv[i] = i % nv; ss[i] = (i % 500) * 2; se[i] = ss[i] + 5; }
+    runners['w16-forensics-spread'] = {
+      size: ns, unit: 'spans',
+      runWasm: () => wasmForensicsSpreadUnion(nv, sv, ss, se),
+      runJs: () => {
+        const out = new Int32Array(nv * 4 + 1); let tot = 0;
+        for (let v = 0; v < nv; v++) {
+          const days = new Set<number>(); let cnt = 0;
+          for (let i = 0; i < ns; i++) if (sv[i] === v) { cnt++; for (let d = ss[i]; d <= se[i]; d++) days.add(d); }
+          const arr = [...days].sort((a, b) => a - b);
+          tot += arr.length; out.set([arr.length, cnt, arr[0] ?? 0, arr[arr.length - 1] ?? 0], v * 4);
+        }
+        out[nv * 4] = tot;
+        return out;
+      },
+      check: (w, j) => eqArr(w as Int32Array, j as Int32Array, 0),
+    };
+  }
+
+  {
+    const n = 15000;
+    const cw = new Float64Array(n);
+    for (let i = 0; i < n; i++) cw[i] = (i % 20) - 5;
+    runners['w16-reports-ld-share'] = {
+      size: n, unit: 'acts',
+      runWasm: () => wasmReportsLdShareBatch(cw, 2500, 1, 50000000),
+      runJs: () => {
+        const out = new Float64Array(n + 1); let sum = 0;
+        for (let i = 0; i < n; i++) { const v = Math.max(0, cw[i]) * 2500; out[i] = v; sum += v; }
+        out[n] = Math.min(sum, 50000000);
+        return out;
+      },
+      check: (w, j) => eqArr(w as Float64Array, j as Float64Array),
+    };
+  }
+
+  {
+    const lv = 10, ns = 20, nr = 20, qtys = new Float64Array([1000, 2000]);
+    runners['w16-alice-zones'] = {
+      size: lv * ns * nr, unit: 'elems',
+      runWasm: () => wasmAliceZonesGrid(lv, ns, nr, qtys),
+      runJs: () => {
+        const out = new Float64Array(2 + lv * ns * nr * 4);
+        out[0] = 50; out[1] = 100;
+        let idx = 2;
+        for (let k = 0; k < lv; k++) for (let s = 0; s < ns; s++) for (let r = 0; r < nr; r++) {
+          const sup = r > 0 ? k * ns * nr + s * nr + (r - 1) : k > 0 ? (k - 1) * ns * nr + s * nr + (nr - 1) : -1;
+          out[idx++] = k + 1; out[idx++] = s; out[idx++] = r; out[idx++] = sup;
+        }
+        return out;
+      },
+      check: (w, j) => eqArr(w as Float64Array, j as Float64Array),
+    };
+  }
+
+  {
+    const nt = 4000, k = 3;
+    const off = new Uint32Array(nt + 1), tb = new Uint8Array(nt * k), q = new Float64Array(nt * k), dout = new Float64Array(nt * k), cr = new Float64Array(nt * k), uc = new Float64Array(nt * k);
+    const md = new Uint8Array(nt).fill(1), days = new Float64Array(nt).fill(5);
+    for (let t = 0; t < nt; t++) {
+      off[t] = t * k;
+      for (let j = 0; j < k; j++) { tb[t * k + j] = j === 2 ? 1 : 0; q[t * k + j] = 100; dout[t * k + j] = 25; cr[t * k + j] = 1; uc[t * k + j] = 50; }
+    }
+    off[nt] = nt * k;
+    runners['w16-gen-task-acts'] = {
+      size: nt, unit: 'tasks',
+      runWasm: () => wasmGenTaskActsBatch(off, tb, q, dout, cr, uc, md, days, 1),
+      runJs: () => {
+        const out = new Float64Array(nt * 5);
+        for (let t = 0; t < nt; t++) {
+          let raw = 0, qc = 0, tc = 0;
+          for (let j = off[t]; j < off[t + 1]; j++) if (!tb[j]) raw += q[j] / dout[j] / Math.max(1, cr[j]);
+          const d = Math.max(1, Math.ceil(raw - 1e-9));
+          for (let j = off[t]; j < off[t + 1]; j++) if (tb[j]) tc += uc[j] * d; else qc += q[j] * uc[j];
+          out.set([raw, d, qc, tc, qc + tc], t * 5);
+        }
+        return out;
+      },
+      check: (w, j) => eqArr(w as Float64Array, j as Float64Array),
+    };
+  }
+
+  {
+    const n = 3000;
+    const dph = new Uint8Array(n), swNo = new Uint8Array(n), prob = new Float64Array(n), forced = new Uint8Array(n);
+    const lf = new Uint32Array(n - 1), lt = new Uint32Array(n - 1), lc = new Uint8Array(n - 1);
+    dph[0] = 1;
+    for (let i = 0; i < n - 1; i++) { lf[i] = i; lt[i] = i + 1; lc[i] = i === 0 ? 3 : 0; }
+    runners['w16-parity-branches'] = {
+      size: n, unit: 'acts',
+      runWasm: () => wasmParityBranchState(dph, swNo, prob, forced, 0, 0, 50, lf, lt, lc),
+      runJs: () => {
+        const out = new Uint8Array(n * 2 + (n - 1) * 2);
+        out[0] = 1;
+        for (let i = 1; i < n; i++) out[n + i] = 1;
+        for (let k = 1; k < n - 1; k++) out[2 * n + k] = 1;
+        return out;
+      },
+      check: (w, j) => eqArr(w as Uint8Array, j as Uint8Array, 0),
+    };
+  }
+
+  {
+    const n = 10000;
+    const cont = new Uint8Array(n).fill(1), hrs = new Float64Array(n), ch = new Float64Array(n).fill(8), rq = new Float64Array(n).fill(2);
+    for (let i = 0; i < n; i++) hrs[i] = 6 + (i % 10);
+    runners['w16-alice-operations'] = {
+      size: n, unit: 'acts',
+      runWasm: () => wasmAliceOperationsBatch(cont, hrs, ch, 8, 10, rq),
+      runJs: () => {
+        const out = new Float64Array(n * 3 + 1); let tot = 0;
+        for (let i = 0; i < n; i++) {
+          const w = hrs[i] > 8 ? 1 : 0, d = Math.max(0, Math.ceil(hrs[i] / 10 - 1e-6)), p = Math.max(0, hrs[i] - d * 8) * 2;
+          tot += p; out[i * 3] = w; out[i * 3 + 1] = d; out[i * 3 + 2] = p;
+        }
+        out[n * 3] = tot;
+        return out;
+      },
+      check: (w, j) => eqArr(w as Float64Array, j as Float64Array),
+    };
+  }
+
+  {
+    const n = 15000;
+    const sf = new Float64Array(n), sc = new Float64Array(n);
+    for (let i = 0; i < n; i++) { sf[i] = 90 + (i % 30); sc[i] = 45000 + i * 1.37; }
+    runners['w16-alice-whatif'] = {
+      size: n, unit: 'scens',
+      runWasm: () => wasmAliceWhatifCompareBatch(100, 50000, sf, sc),
+      runJs: () => {
+        const out = new Float64Array(n * 2);
+        for (let i = 0; i < n; i++) { out[i * 2] = sf[i] - 100; out[i * 2 + 1] = Math.round((sc[i] - 50000) * 100) / 100; }
+        return out;
+      },
+      check: (w, j) => eqArr(w as Float64Array, j as Float64Array),
+    };
+  }
+
+  {
+    const na = 5000, nr = 15000;
+    const aReq = new Uint8Array(na), rAct = new Int32Array(nr), rK = new Uint8Array(nr), rA = new Uint8Array(nr), rT = new Uint8Array(nr), rD = new Uint8Array(nr);
+    for (let i = 0; i < na; i++) aReq[i] = i % 3 === 0 ? 1 : 0;
+    for (let i = 0; i < nr; i++) { rAct[i] = i % na; rK[i] = (i % 2) + 1; rA[i] = 1; rT[i] = i % 4 === 0 ? 1 : 0; rD[i] = i % 5 === 0 ? 1 : 0; }
+    runners['w16-schedgen-apply'] = {
+      size: nr, unit: 'rows',
+      runWasm: () => wasmSchedgenApplyPlan(aReq, rAct, rK, rA, rT, rD),
+      runJs: () => {
+        const out = new Uint8Array(nr);
+        for (let i = 0; i < nr; i++) {
+          const a = rAct[i];
+          if (rK[i] === 1 && rA[i] && !aReq[a]) out[i] = 1;
+          else if (rK[i] === 2 && rT[i] && !rD[i]) out[i] = 2;
+        }
+        return out;
+      },
+      check: (w, j) => eqArr(w as Uint8Array, j as Uint8Array, 0),
+    };
+  }
+
+  {
+    const n = 12000;
+    const jts = new Float64Array(n), jl = new Float64Array(n).fill(12.2), kpd = new Float64Array(n), sd = new Float64Array(n).fill(300), sl = new Float64Array(n);
+    for (let i = 0; i < n; i++) { jts[i] = i + 1; kpd[i] = (i + 1) * 0.012; sl[i] = 280 + (i % 40); }
+    runners['w16-xlg-plv-cross'] = {
+      size: n, unit: 'rows',
+      runWasm: () => wasmXlgPlvCrossings(jts, jl, kpd, sd, sl),
+      runJs: () => {
+        const out = new Float64Array(n * 3);
+        for (let i = 0; i < n; i++) {
+          const kp = Math.round(jts[i] * jl[i]) / 1000;
+          out[i * 3] = kp; out[i * 3 + 1] = Math.round((kp - kpd[i]) * 1000); out[i * 3 + 2] = sl[i] < sd[i] ? 1 : 0;
+        }
+        return out;
+      },
+      check: (w, j) => eqArr(w as Float64Array, j as Float64Array),
+    };
+  }
+
+  {
+    const n = 6000;
+    const bs = new Float64Array(n), bf = new Float64Array(n), bfb = new Float64Array(n).fill(5);
+    const cs = new Float64Array(n), cf = new Float64Array(n), cfb = new Float64Array(n).fill(7);
+    const bc = new Uint32Array(n), cc = new Uint32Array(n), off = new Uint32Array([0, 200]), ib = Int32Array.from({ length: 200 }, (_, i) => i);
+    const fv = new Float64Array(n);
+    for (let i = 0; i < n; i++) { bs[i] = i % 100; bf[i] = bs[i] + 5; cs[i] = bs[i]; cf[i] = bs[i] + 7; fv[i] = (i % 15) - 4; }
+    runners['w16-forensics-asbuilt'] = {
+      size: n, unit: 'acts',
+      runWasm: () => wasmForensicsAsbuiltBatch(bs, bf, bfb, cs, cf, cfb, bc, cc, off, ib, fv),
+      runJs: () => {
+        const durs = new Float64Array(n * 2), slip: number[] = [];
+        for (let i = 0; i < n; i++) { durs[i * 2] = ib[bf[i]] - ib[bs[i]]; durs[i * 2 + 1] = ib[cf[i]] - ib[cs[i]]; if (fv[i] > 0) slip.push(i); }
+        slip.sort((a, b) => fv[b] - fv[a] || a - b);
+        return Float64Array.from([...durs, slip.length, ...slip]);
+      },
+      check: (w, j) => eqArr(w as Float64Array, j as Float64Array),
+    };
+  }
+
+  const results: SlvBenchResultRow[] = [];
+  for (const c of meta.cases) {
+    const spec = runners[c.id];
+    if (!spec) continue;
+    let wOut: unknown = null;
+    let jOut: unknown = null;
+    for (let i = 0; i < warmup; i++) spec.runWasm();
+    const wSamples: number[] = [];
+    for (let i = 0; i < runs; i++) {
+      const t0 = now();
+      wOut = spec.runWasm();
+      wSamples.push(Math.max(0, now() - t0));
+    }
+    const tJs0 = now();
+    jOut = spec.runJs();
+    const jsMs = Math.max(0.001, now() - tJs0);
+    const stats = makeStats(wSamples);
+    const speedup = stats.medianMs > 0 ? r3(jsMs / stats.medianMs) : 1;
+    const parityOk = spec.check(wOut, jOut);
+    const sec = stats.medianMs > 0 ? stats.medianMs / 1000 : 0;
+    const throughput = sec > 0 ? r3(spec.size / sec) : 0;
+    results.push({
+      id: c.id, suiteId: 'analysis-w16', label: c.label, fixture: c.fixture, size: spec.size, sizeUnit: spec.unit,
       warmup, runs, stats, throughput, throughputUnit: `${spec.unit}/s`, budgetMs: c.budgetMs,
       parityOk, parityLabel: parityOk ? `EXACT · ${speedup}x` : 'MISMATCH',
       digest: { wasmMs: stats.medianMs, jsMs: r3(jsMs), speedup, parityOk },

@@ -16,6 +16,8 @@
 //     (row: { qty?, qtyTotal?, steps? }); null when the row already carries a % or nothing converts
 // Refusals: nothing throws; bad input answers ok: false or null.
 
+import { wasmProgressCreditBatch, wasmProgressQtyPctBatch } from '../../engine/analysisWasmBridge.ts';
+
 export interface CreditStep {
   name: string;
   w: number;
@@ -79,8 +81,15 @@ export function parseCreditRule(text: unknown): ParseCreditRuleResult {
 }
 
 export function creditPct(steps: CreditStep[] | null | undefined, done?: Record<string, number> | null): number {
-  const d = done || {};
-  return r1((steps || []).reduce((t, s) => t + s.w * Math.max(0, Math.min(1, +d[s.name] || 0)), 0));
+  const d = done || {}, list = steps || [];
+  if (list.length >= 4) {
+    const off = new Uint32Array([0, list.length]);
+    const w = new Float64Array(list.length), dv = new Float64Array(list.length);
+    for (let i = 0; i < list.length; i++) { w[i] = list[i].w; dv[i] = +d[list[i].name] || 0; }
+    const res = wasmProgressCreditBatch(off, w, dv);
+    if (res) return res[0];
+  }
+  return r1(list.reduce((t, s) => t + s.w * Math.max(0, Math.min(1, +d[s.name] || 0)), 0));
 }
 
 export function parseStepsDone(text: unknown, steps: CreditStep[] | null | undefined): ParseStepsDoneResult {
@@ -98,6 +107,8 @@ export function parseStepsDone(text: unknown, steps: CreditStep[] | null | undef
 export function qtyPct(installed: unknown, total: unknown): number | null {
   const i = Number(installed), t = Number(total);
   if (!Number.isFinite(i) || !Number.isFinite(t) || t <= 0 || i < 0) return null;
+  const w = wasmProgressQtyPctBatch(new Float64Array([i]), new Float64Array([t]));
+  if (w) return Number.isFinite(w[0]) ? w[0] : null;
   return Math.min(100, r1((i / t) * 100));
 }
 

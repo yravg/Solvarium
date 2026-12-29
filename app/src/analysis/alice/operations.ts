@@ -6,6 +6,7 @@
 // Overtime = 10 h. G14 overtime for one crew: every operation of that crew on the Overtime Calendar; premiumHours = hours worked beyond the
 // normal day (ALICE's workweek overtime factor 1.5 applies to them; shortcut: the premium is reported, not added to the engine cost).
 import { hoursToDays } from './formula.ts';
+import { wasmAliceOperationsBatch } from '../../engine/analysisWasmBridge.ts';
 
 export type WorkweekName = 'Default Calendar' | 'Night Shift Calendar' | 'Overtime Calendar';
 
@@ -46,8 +47,24 @@ const hpdOf = (project: OperationProject, cal: string | null | undefined): numbe
   (cal && (WORKWEEKS as Record<string, number | null>)[cal]) || (project.alice && project.alice.hoursPerDay) || 8;
 
 export function continuityCheck(project: OperationProject): ContinuityWarning[] {
+  const acts = project.activities, n = acts.length;
+  const isCont = new Uint8Array(n), hrs = new Float64Array(n), calHpd = new Float64Array(n), reqU = new Float64Array(n);
+  for (let i = 0; i < n; i++) {
+    const a = acts[i];
+    isCont[i] = a.intr && a.intr.continuous ? 1 : 0;
+    hrs[i] = a.alice && typeof a.alice.hours === 'number' && Number.isFinite(a.alice.hours) ? a.alice.hours : NaN;
+    calHpd[i] = hpdOf(project, a.alice?.calendar);
+  }
+  const w = wasmAliceOperationsBatch(isCont, hrs, calHpd, hpdOf(project, null), WORKWEEKS['Overtime Calendar']!, reqU);
+  if (w) {
+    const out: ContinuityWarning[] = [];
+    for (let i = 0; i < n; i++) {
+      if (w[i * 3] === 1) out.push({ id: acts[i].id, message: `${acts[i].name}: ${hrs[i]} h continuous does not fit in one ${calHpd[i]} h working day` });
+    }
+    return out;
+  }
   const out: ContinuityWarning[] = [];
-  for (const a of project.activities) {
+  for (const a of acts) {
     if (!(a.intr && a.intr.continuous) || !a.alice || typeof a.alice.hours !== 'number' || !Number.isFinite(a.alice.hours)) continue;
     const hpd = hpdOf(project, a.alice.calendar);
     if (a.alice.hours > hpd) out.push({ id: a.id, message: `${a.name}: ${a.alice.hours} h continuous does not fit in one ${hpd} h working day` });
