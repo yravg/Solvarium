@@ -7,7 +7,7 @@ import { featureTree } from '../logic/whatsNewTree.js';
 import { tabLabelKey } from '../../ids.js';
 import { startTour, jumpTo, useSeen, markAllSeen } from '../../onboarding/UpdatesTour.jsx';
 import { APP_VERSION, APP_COMMIT } from '../../version.js';
-import { RcpspRlLiveShowcase } from '../../views/OfficialUpdatesShowcase.jsx';
+import { RcpspRlLiveShowcase } from '../../views/OfficialUpdatesShowcase.tsx';
 
 interface WhatsNewPage {
   code: string;

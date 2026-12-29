@@ -11,7 +11,7 @@ import { scheduleReqFor } from '../../../analysis/contract/scheduleReq.ts';
 import { FLOAT_OWNERS } from '../../../analysis/contract/model.ts';
 import { packFor } from '../../../analysis/contract/exhibitCRun.ts';
 import { autoChecks, manualChecks, attachEvidence, markPass, checkSummary, submissionCalendar } from '../../../analysis/xlg/excChecks.ts';
-import { isoAddDays } from '../../../util/dates.js';
+import { isoAddDays } from '../../../util/dates.ts';
 addStrings(S);
 
 const TONE: Record<string, string | undefined> = { pass: 'ok', warn: 'warn', fail: 'bad', open: undefined };

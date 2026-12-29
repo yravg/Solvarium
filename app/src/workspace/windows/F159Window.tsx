@@ -4,7 +4,7 @@
 import React, { useMemo, useState } from 'react';
 import type { CSSProperties } from 'react';
 import { useAppRev, Btn } from './c08kit.tsx';
-import { createAuditLog } from '../../projects/auditLog.js';
+import { createAuditLog } from '../../projects/auditLog.ts';
 import { WRITERS, GROUPS, KEEP_DAYS, exportRuns, lastRuns, writerOf, sizeText, whenText } from '../logic/exportCenter.js';
 import { TYPES, offReason, reportModelFor, reportBase } from '../logic/xlgReport.js';
 import { saveReport } from './F116Window.tsx';

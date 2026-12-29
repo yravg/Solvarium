@@ -4,7 +4,7 @@ import type { ChangeEvent, CSSProperties, ReactElement } from 'react';
 import { Btn as RawBtn } from './c08kit.tsx';
 import { addStrings } from '../../i18n/index.js';
 import xlgfield from '../../i18n/ws/xlgfield.json' with { type: 'json' };
-import { keyActivate } from '../../util/keyActivate.js';
+import { keyActivate } from '../../util/keyActivate.ts';
 addStrings(xlgfield);
 export { RawBtn as Btn };
 

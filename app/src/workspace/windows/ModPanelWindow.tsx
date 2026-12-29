@@ -8,8 +8,8 @@ import strings from '../../i18n/ws/mods.json' with { type: 'json' };
 import { recordOf } from '../../plugins/runtime.js';
 import { runMod, proposeMod } from '../../plugins/modHost.js';
 import { modTier } from '../../plugins/modsCore.js';
-import RawModView from '../../views/mods/ModView.jsx';
-import { disableMod } from '../../views/mods/ModSlots.jsx';
+import RawModView from '../../views/mods/ModView.tsx';
+import { disableMod } from '../../views/mods/ModSlots.tsx';
 import '../../views/mods/mods.css';
 
 addStrings(strings);

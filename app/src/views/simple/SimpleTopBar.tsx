@@ -9,7 +9,7 @@ import { openGlossaryDrawer } from '../../help/plannerGlossaryCore.js';
 import { GUIDED_TOURS, tourTitle, tourSubtitle } from '../../onboarding/guidedTours.js';
 import { reopenPlannerWelcome, setChecklistOpen, startGuidedTour } from '../../onboarding/plannerOnboarding.js';
 import { useUnseen } from '../../onboarding/UpdatesTour.jsx';
-import OfficialUpdatesShowcase from '../OfficialUpdatesShowcase.jsx';
+import OfficialUpdatesShowcase from '../OfficialUpdatesShowcase.tsx';
 import { ProjectHeaderActions } from '../ProjectSwitcher.jsx';
 import { activeProjectId, isPartHidden, useMemberHidden } from '../../workspace/logic/memberHidden.js';
 import CollabPresenceBar from './CollabPresenceBar.tsx';

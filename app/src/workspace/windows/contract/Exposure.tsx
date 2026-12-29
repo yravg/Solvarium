@@ -13,7 +13,7 @@ import { wholeKey } from '../../../analysis/timecost/costs.js';
 import { loadRegister, contractCalendar } from '../../../analysis/forensics/eot.ts';
 import { prep, dmy } from '../../../analysis/forensics/rev.ts';
 import { projectKey } from '../../../analysis/forensics/stores.ts';
-import { loadRevisions } from '../../../views/analysis/forensics/useRevisions.js';
+import { loadRevisions } from '../../../views/analysis/forensics/useRevisions.ts';
 import { useAppRev } from '../c04kit.tsx';
 addStrings(S);
 

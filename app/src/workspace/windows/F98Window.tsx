@@ -1,6 +1,6 @@
-import DeliveryRaw from '../../views/whatif/Delivery.jsx';
+import DeliveryRaw from '../../views/whatif/Delivery.tsx';
 const Delivery = DeliveryRaw as any;
-import { threeSpec } from '../../views/whatif/deliverySources.js';
+import { threeSpec } from '../../views/whatif/deliverySources.ts';
 // F98 Risk results (board S-04): the four dialogs reached from the Risk menu - Set project values from Monte Carlo, Import three scenarios, Export three
 // scenarios (a JSON file in the import format) and Delete risk results. Logic in logic/riskResults.js; every write saves a version first and is one
 // api.commit (one Undo step). Opened with props { dlg: 'setvalues' | 'import' | 'export' | 'delete', only?: 'mc' | 'impact' }.
