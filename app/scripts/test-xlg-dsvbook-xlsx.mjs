@@ -84,4 +84,4 @@ ok(throws(() => readDsvBook(new Uint8Array(MAX_UPLOAD_BYTES + 1)), /larger than/
 ok(throws(() => readDsvBook(writeBookXlsx({ sheets: [] }).slice(0, 30)), /./), 'a cut package fails with an error, not a hang');
 
 console.log(`\n${pass} passed, ${fail} failed`);
-process.exit(fail ? 1 : 0);
+process.exitCode = fail ? 1 : 0;
