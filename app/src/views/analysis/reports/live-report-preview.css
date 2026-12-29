@@ -212,6 +212,17 @@
   .lrp-toolbar-sub,
   .lrp-meta-strip {
     padding: 6px 8px;
+    position: relative;
+    z-index: 2;
+  }
+
+  .lrp-seg {
+    flex-wrap: wrap;
+  }
+
+  .lrp-seg-btn {
+    position: relative;
+    z-index: 1;
   }
 
   .lrp-stage {
