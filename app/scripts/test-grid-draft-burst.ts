@@ -29,6 +29,16 @@ try {
   await page.waitForFunction(v=>(window as any).__wsApp.project.activities[0].dur===Number(v),before);
   await page.waitForFunction(v=>document.querySelector<HTMLInputElement>('input[data-testid^="dur-"]')?.value===v,before,{timeout:3000});
   assert.equal(await cell.inputValue(),before);
+  await page.getByTestId('hdr-search').click();
+  const search=page.getByTestId('wq-palette-input');
+  await search.press('ArrowDown');
+  await search.pressSequentially('a');
+  assert.equal(await search.getAttribute('aria-activedescendant'),'wq-pal-0');
+  const burst='Search123'.repeat(15);
+  await search.pressSequentially(burst);
+  assert.equal(await search.inputValue(),'a'+burst);
+  await search.press('Escape');
+  await search.waitFor({state:'hidden'});
   assert.deepEqual(errors,[]);
   console.log('PASS 150 draft updates, Apply, Undo and no console errors');
 } finally {await browser.close()}
