@@ -208,3 +208,12 @@ export function savedSchedule(project: Row, current: Row, origin: number, wholeD
   }
   return {...current,S,F,makespan:Math.max(current.makespan || 0,Math.ceil(makespan))};
 }
+
+export function spiderProjectCode(project: Row, base: string) {
+  const source = project.spiderSource?.project;
+  const version = String(source?.Version ?? '');
+  if (!source?.Code || !/^\d{1,12}$/.test(version) || base !== source.Code + '.' + version || base.length <= 14) return base;
+  const prefix = String(source.Code).toUpperCase().replace(/[^A-Z0-9]/g, '');
+  if (!prefix) return base;
+  return prefix.slice(0, 13 - version.length) + '-' + version;
+}

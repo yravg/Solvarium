@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import { importModes } from '../src/io/spiderModes.ts';
 import { spiderCosts } from '../src/dashboard/spiderCosts.ts';
 import { savedPlans, structurePaths, structureOnly } from '../src/io/spiderViewSource.ts';
-import { savedSchedule, sourceSpan, savedSplit, savedColumns, savedFilter, savedTree, savedLeadDays, savedSpiderActive, spiderView } from '../src/state/spiderView.ts';
+import { spiderProjectCode, savedSchedule, sourceSpan, savedSplit, savedColumns, savedFilter, savedTree, savedLeadDays, savedSpiderActive, spiderView } from '../src/state/spiderView.ts';
 import { trainingDemo } from '../src/projects/demoTraining.ts';
 
 const start=Date.UTC(2022,0,1);
@@ -76,3 +76,9 @@ const empty={project:{Code:'Demo'},wbsCont,layouts:[{Source}],calendars:[{}],_de
 assert.ok(structureOnly(empty));
 assert.ok(!structureOnly({...empty,wbsObjects}));
 assert.ok(!structureOnly({...empty,_decoder:{errors:['truncated']}}));
+for (const Version of ['123','1234']) {
+  const project = {spiderSource:{project:{Code:'EXAMPLE.001',Version}}};
+  const code = spiderProjectCode(project,'EXAMPLE.001.' + Version);
+  assert.ok(code.length <= 14 && code.endsWith('-' + Version));
+  assert.equal(spiderProjectCode(project,'custom-name'),'custom-name');
+}
