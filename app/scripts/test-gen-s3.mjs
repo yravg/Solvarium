@@ -1,12 +1,12 @@
 // Intelligent Scheduling S3 (docs/roadmap/intelligent-scheduling.md; boards IS01, IS03-IS08, IS20): methodology tables, scope sets and the location
 // check, template rules, settings, preview, cycle fix, the project written for api.commit, status-bar counts and the read-only assistant tools.
 // Hand-computed, synthetic. Run through scripts/test-gen.mjs (npm run test:gen); exports run() -> failures.
-import { generate } from '../src/analysis/gen/generate.js';
+import { generate } from '../src/analysis/gen/generate.ts';
 import { boqRows, guessMapping, scopeFromRows, zoneSetsFrom, createRelations } from '../src/analysis/gen/boq.js';
-import { costItemList, fromCostItems, checkMethodology, setLink, removeLink, methCounts } from '../src/analysis/gen/methodology.js';
-import { evalRule, orderCtx, matchSet, setsFromTag, chainage, locationCheck, applyFixes } from '../src/analysis/gen/scopeSets.js';
-import { settingsOf, roundingTable, libraryOf, checkTemplate, moveRule, buildInput, treeOf, previewRows, cycleReport, writeGenerated, genCounts, genColours } from '../src/analysis/gen/template.js';
-import { listTemplates, previewGeneration, explainLink } from '../src/analysis/gen/skedy.js';
+import { costItemList, fromCostItems, checkMethodology, setLink, removeLink, methCounts } from '../src/analysis/gen/methodology.ts';
+import { evalRule, orderCtx, matchSet, setsFromTag, chainage, locationCheck, applyFixes } from '../src/analysis/gen/scopeSets.ts';
+import { settingsOf, roundingTable, libraryOf, checkTemplate, moveRule, buildInput, treeOf, previewRows, cycleReport, writeGenerated, genCounts, genColours } from '../src/analysis/gen/template.ts';
+import { listTemplates, previewGeneration, explainLink } from '../src/analysis/gen/skedy.ts';
 import { solveCPM, makeCalendar } from '../src/engine/engine.js';
 
 export async function run() {

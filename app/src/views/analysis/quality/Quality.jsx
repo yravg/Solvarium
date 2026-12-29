@@ -1,6 +1,6 @@
 import React, { useMemo, useState } from 'react';
 import './quality.css';
-import { QUALITY } from '../../../analysis/quality/demo.js';
+import { QUALITY } from '../../../analysis/quality/demo.ts';
 import { scheduleOf, dayFmt, minuteCriticalPathTest } from '../../../analysis/quality/schedule.js';
 import { analysisDates } from '../../../analysis/parity/api.js';
 import { runGuards, logicIntegrityMd } from '../../../analysis/quality/integrity.js';

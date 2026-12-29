@@ -1,9 +1,9 @@
 // Intelligent Scheduling S5 (docs/roadmap/intelligent-scheduling.md; boards IS11, IS12, IS14, IS19; PRD acceptance 6): line of balance by zone,
 // look-ahead grouped by fields with pro-rated quantities, bulk set of a user field, zone / methodology as P6 activity codes through an XER round
 // trip, BI tables. Hand-computed on a Mon-Fri grid (day 0 = Monday). Run through scripts/test-gen.mjs; exports run() -> failures.
-import { generate } from '../src/analysis/gen/generate.js';
-import { writeGenerated } from '../src/analysis/gen/template.js';
-import { genNames, lobByZone, lookahead, lookaheadRows, bulkSet, withGenCodes, biTables } from '../src/analysis/gen/views.js';
+import { generate } from '../src/analysis/gen/generate.ts';
+import { writeGenerated } from '../src/analysis/gen/template.ts';
+import { genNames, lobByZone, lookahead, lookaheadRows, bulkSet, withGenCodes, biTables } from '../src/analysis/gen/views.ts';
 import { extOf } from '../src/workspace/logic/userFields.js';
 import { solveCPM } from '../src/engine/engine.js';
 import { projectToXER, parseXER, xerToProject } from '../src/io/xer.js';

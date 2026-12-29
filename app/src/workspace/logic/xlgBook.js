@@ -26,7 +26,7 @@ import { toU8, listSheets, parseSharedStrings, readGanttWorkbook, projectToGantt
 import { dateStyles, cellText } from './xlgView.js';
 import { parseDefinedNames } from '../../io/xlsxNames.ts';
 import { ntpSheetCells } from '../../io/xlsxNtp.js';
-import { ripplePreview, writebackDiff } from '../../analysis/xlg/xlgBook.js';
+import { ripplePreview, writebackDiff } from '../../analysis/xlg/xlgBook.ts';
 import { vesselRows } from './xlgSync.js';
 
 export function linkedBook(app) {

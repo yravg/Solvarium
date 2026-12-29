@@ -6,7 +6,7 @@
 import { blankCT01, FLOAT_OWNERS } from './model.js';
 import { formFor } from './forms.js';
 import { scheduleReqFor } from './scheduleReq.js';
-import { exhibitAFor, defaultFormFor } from './exhibitA.js';
+import { exhibitAFor, defaultFormFor } from './exhibitA.ts';
 
 const DEFAULT_PACK = 'offshore-oil-gas';
 const ISO = /^\d{4}-\d{2}-\d{2}$/;

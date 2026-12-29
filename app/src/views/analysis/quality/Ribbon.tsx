@@ -1,7 +1,7 @@
 import React, { useMemo, useState } from 'react';
 import type { ChangeEvent, CSSProperties, ReactElement } from 'react';
 import './quality.css';
-import { RIBBON } from '../../../analysis/quality/demo.js';
+import { RIBBON } from '../../../analysis/quality/demo.ts';
 import { scheduleOf } from '../../../analysis/quality/schedule.js';
 import { runGuards } from '../../../analysis/quality/integrity.js';
 import { PRESETS } from '../../../analysis/quality/metrics.js';

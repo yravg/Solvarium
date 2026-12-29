@@ -1,7 +1,7 @@
 import React, { useMemo, useState } from 'react';
 import type { ReactElement, ReactNode } from 'react';
 import './quality.css';
-import { SCORECARD } from '../../../analysis/quality/demo.js';
+import { SCORECARD } from '../../../analysis/quality/demo.ts';
 import { scheduleOf } from '../../../analysis/quality/schedule.js';
 import { runGuards } from '../../../analysis/quality/integrity.js';
 import { buildScorecard, HEADLINE, DEFAULT_WEIGHTS, narrativeText, scorecardMarkdown, PRD_GROUPS, xerVersionOf } from '../../../analysis/quality/scorecard.ts';

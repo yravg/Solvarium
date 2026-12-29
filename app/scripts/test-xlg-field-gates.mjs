@@ -1,6 +1,6 @@
 // XLG-136..139 gates on the look-ahead (src/analysis/xlg/fieldGates.js), board 55. Synthetic HLV Aurora two-week look-ahead, data date
 // 30 Jan 2026: CoA / RFI / install for PB-04..06, 24 passage plans (21 approved, 2 pending, 1 cancelled), handover PB-04 on 30 Jan.
-import { mwsChain, passagePlans, handover, gateWarnings, lookahead } from '../src/analysis/xlg/fieldGates.js';
+import { mwsChain, passagePlans, handover, gateWarnings, lookahead } from '../src/analysis/xlg/fieldGates.ts';
 
 let pass = 0, fail = 0;
 const ok = (c, m) => { if (c) { pass++; console.log('PASS  ' + m); } else { fail++; console.log('FAIL  ' + m); } };

@@ -5,7 +5,7 @@ import * as P from '../src/analysis/xlg/rateProfile.js';
 import * as D from '../src/analysis/xlg/rateDemo.js';
 import * as I from '../src/analysis/xlg/rateImport.js';
 import * as C from '../src/analysis/xlg/rateCurves.js';
-import * as F from '../src/analysis/xlg/rateFeeds.js';
+import * as F from '../src/analysis/xlg/rateFeeds.ts';
 import * as R from '../src/analysis/xlg/rateForecast.js';
 import * as X from '../src/analysis/xlg/rateBench.js';
 

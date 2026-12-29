@@ -9,7 +9,7 @@ import { parseSpiderJSON, spiderLoad, parseSpiderDate, readSpiderCalendarModel, 
 import { readSchedOptions, pickProject, projectSelection } from '../../io/schedOptions.js';
 import { WorkCalendar } from './timeCpm.js';
 import { milestoneKind } from '../../engine/engine.js';
-import { branchState, linkLive } from './branches.js';
+import { branchState, linkLive } from './branches.ts';
 
 const DAY = 86400000;
 const EPOCH = Date.UTC(1899, 11, 30);

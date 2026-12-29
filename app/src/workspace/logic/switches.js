@@ -6,7 +6,7 @@
 // grid: a cancelled activity gets zero duration and no demand (its own values are kept in a.cx and come back when the branch is taken again);
 // a link that is not taken, or touches a cancelled activity, moves to a.predsOff with cx = true (kept, shown, not scheduled) and back.
 // Spider projects: the source carries DPH, f_SwitchState, f_SwitchCondition, f_TriggerProb, f_DoMC, f_LinkCondition and schedmate.mostLikely.
-import { branchState, linkLive } from '../../analysis/parity/branches.js';
+import { branchState, linkLive } from '../../analysis/parity/branches.ts';
 import { spiderToProject } from '../../io/spider.js';
 import { dphOf } from './activityTypes.js';
 import { actRowOf, cloneSrc, TYPE_TO_SPIDER, SPIDER_TO_TYPE } from './c02common.js';

@@ -6,7 +6,7 @@ import { facts, traced, narrative, stamp, buildReport, metricWorkbook, PACKS, si
 import { CATEGORIES as METRIC_CATEGORIES } from '../src/analysis/quality/metrics.js';
 import { runDcma14 } from '../src/analysis/quality/dcma14.ts';
 import { scheduleOf } from '../src/analysis/quality/schedule.js';
-import { GENERIC_TEMPLATE, resolveTemplate, templateStore, templateOf, checkTemplate, withCover } from '../src/analysis/reports/cover.js';
+import { GENERIC_TEMPLATE, resolveTemplate, templateStore, templateOf, checkTemplate, withCover } from '../src/analysis/reports/cover.ts';
 import { createStore } from '../src/projects/store.js';
 import { createServer } from 'node:http';
 import { openDb } from '../../server/db/migrate.mjs';
@@ -14,7 +14,7 @@ import { createApp } from '../../server/index.mjs';
 import { memoryMailer } from '../../server/auth.mjs';
 import { createPdfRenderer, launchChromium, pdfRoutes, chromiumCandidates } from '../../server/pdf.mjs';
 import { auditReport } from '../src/analysis/reports/audit.ts';
-import { sourceBlock, buildPack, MANIFEST_SCHEMA } from '../src/analysis/reports/manifest.js';
+import { sourceBlock, buildPack, MANIFEST_SCHEMA } from '../src/analysis/reports/manifest.ts';
 import { collectFindings, MODULES } from '../src/analysis/reports/collect.ts';
 import { rewriteNarrative, findingsOf, REWRITE_SYSTEM } from '../src/analysis/reports/rewrite.ts';
 
