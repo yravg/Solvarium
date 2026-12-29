@@ -14,8 +14,8 @@ import { ldCapFrom, setLd, wholeKey } from '../../../analysis/timecost/costs.js'
 import { loadRegister } from '../../../analysis/forensics/eot.ts';
 import { projectKey } from '../../../analysis/forensics/stores.ts';
 import { ldSheetRows } from '../../../analysis/contract/sheet.ts';
-import { csvText } from '../../../util/csv.js';
-import { downloadFile } from '../../../util/download.js';
+import { csvText } from '../../../util/csv.ts';
+import { downloadFile } from '../../../util/download.ts';
 import { confirmDialog } from '../../../util/appDialog.ts';
 addStrings(S);
 

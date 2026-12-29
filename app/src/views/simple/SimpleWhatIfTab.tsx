@@ -1,5 +1,5 @@
-import Delivery from '../whatif/Delivery.jsx';
-import { simplePlan } from '../whatif/deliverySources.js';
+import Delivery from '../whatif/Delivery.tsx';
+import { simplePlan } from '../whatif/deliverySources.ts';
 // F219 What-If Recovery Lab & Simple Change Order / Delay Impact TIA (SMW51..SMW57, Screen S09).
 import type { ReactElement } from 'react';
 import { useMemo, useState, useCallback, useEffect } from 'react';

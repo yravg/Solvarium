@@ -10,7 +10,7 @@ import { changeRows, critCompare, fragnetView, searchSchedule, leftView, LEFT_VI
 import { editActivity } from '../logic/inspector.js';
 import { fromEvent } from '../logic/keys.js';
 import F84Review from './F84Review.tsx';
-import { keyActivate } from '../../util/keyActivate.js';
+import { keyActivate } from '../../util/keyActivate.ts';
 
 interface ScheduleProject {
   calendars?: unknown;

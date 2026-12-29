@@ -7,7 +7,7 @@ import { indicatorTiles } from '../logic/indicators.js';
 import { ruleFor, presetRule } from '../../analysis/gantt/colors.ts';
 import { normalizeSettings } from '../../analysis/gantt/settings.js';
 import { writeXlsx, download, XLSX_MIME } from '../../analysis/quality/xlsx.ts';
-import IndicatorTilesRaw from '../../views/IndicatorTiles.jsx';
+import IndicatorTilesRaw from '../../views/IndicatorTiles.tsx';
 import F52MarkersRaw from './F52Markers.tsx';
 const IndicatorTiles = IndicatorTilesRaw as any;
 const F52Markers = F52MarkersRaw as any;

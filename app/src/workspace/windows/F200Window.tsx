@@ -17,8 +17,8 @@ import * as W from '../../analysis/review/workflow.ts';
 import * as V from '../logic/versions.js';
 import { approvalError } from '../logic/approve.js';
 import { orgRequest } from '../logic/collab.js';
-import { auditOrg, logAudit } from '../../projects/auditLog.js';
-import { readAccount } from '../../projects/account.js';
+import { auditOrg, logAudit } from '../../projects/auditLog.ts';
+import { readAccount } from '../../projects/account.ts';
 import type { WinApi, WinWindowProps } from './winApi.ts';
 addStrings(strings);
 

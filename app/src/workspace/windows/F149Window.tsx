@@ -9,7 +9,7 @@ import { useLinked, useFacts, gate, val, signed } from './xlgbookkit.tsx';
 import type { XlgApi } from './xlgbookkit.tsx';
 import { stepKind } from '../logic/xlgBook.js';
 import { evalNtp, traceNtp } from '../../io/xlsxNtp.ts';
-import { csvText } from '../../util/csv.js';
+import { csvText } from '../../util/csv.ts';
 
 interface NtpInput {
   sheet: string;

@@ -3,7 +3,7 @@
 import React from 'react';
 import { tr } from '../../i18n/index.js';
 import { metricsTable, toCsv, compareTwo, movedActivities } from '../../analysis/optimize/solutionSet.ts';
-import { downloadFile } from '../../util/download.js';
+import { downloadFile } from '../../util/download.ts';
 import { money } from './F192Chart.tsx';
 
 export interface OptSolutionRecord {

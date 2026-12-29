@@ -1,6 +1,6 @@
 // F181 as a window: the Project folders shelf on the same project actions as Projects home.
 import React from 'react';
-import { FolderLibrary } from '../../projects/FolderLibrary.jsx';
+import { FolderLibrary } from '../../projects/FolderLibrary.tsx';
 import type { WinApi, WinWindowProps } from './winApi.ts';
 
 export default function F181Window({ api }: WinWindowProps) {

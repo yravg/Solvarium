@@ -7,7 +7,7 @@ import { useAppRev, Chip, Btn, Sec, copyText, readFile } from './c10kit.tsx';
 import { readEdition, writeEdition, lockedFlags, EXPIRY, GRACE_DAYS } from '../logic/editions.js';
 import { machineId, checkLicence, readLicence, licenceState, activate, removeLicence, requestFile, FALLBACK_EDITION } from '../logic/licenceStore.js';
 import { G as RawG } from '../shell/glyphs.jsx';
-import { downloadFile } from '../../util/download.js';
+import { downloadFile } from '../../util/download.ts';
 const G = RawG as unknown as (p: { n: string; s?: number; style?: unknown; cls?: string }) => ReactElement | null;
 
 interface LicenceRec {

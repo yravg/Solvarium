@@ -13,7 +13,7 @@ import { build } from '../logic/reportFormats.js';
 import { addStrings } from '../../i18n/index.js';
 import pl3c from '../../i18n/ws/pl3c.json' with { type: 'json' };
 import p6Wave3a from '../../i18n/ws/p6Wave3a.json' with { type: 'json' };
-import { auditOrg } from '../../projects/auditLog.js';
+import { auditOrg } from '../../projects/auditLog.ts';
 import { orgRequest, collabClient } from '../logic/collab.js';
 import type { WinApi, WinWindowProps } from './winApi.ts';
 addStrings(pl3c);

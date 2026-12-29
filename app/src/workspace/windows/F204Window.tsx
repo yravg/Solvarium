@@ -3,7 +3,7 @@ import { makeFeedbackInbox } from '@yravg/extensions/ui/feedback-inbox';
 import '@yravg/extensions/ui/access-feedback.css';
 import { addStrings } from '../../i18n/index.js';
 import strings from '../../i18n/ws/feedback.json' with { type: 'json' };
-import { readAccount, pickOrg, savedOrg } from '../../projects/account.js';
+import { readAccount, pickOrg, savedOrg } from '../../projects/account.ts';
 import { toCsv } from '../logic/feedbackCapture.js';
 import { solvariumAdapter } from '../logic/sharedAccessAdapter.js';
 import { readLocal, writeLocal } from '../shell/FeedbackButton.jsx';

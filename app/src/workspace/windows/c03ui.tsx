@@ -1,7 +1,7 @@
 // Small shared pieces of the c03 windows (F06 F07 F22 F39 F52 F53 F55 F72): the app's own palette (styles.css variables), no new dependency.
 import React, { useEffect, useReducer, useState } from 'react';
 import type { CSSProperties, ReactNode } from 'react';
-import { getRole, useRole } from '../../projects/role.js';
+import { getRole, useRole } from '../../projects/role.ts';
 
 export const mono = "var(--font-mono)";
 export const C = { ink: '#171717', text: '#171717', muted: '#6B6B6B', dim: '#A3A3A3', line: '#E5E5E5', line2: '#D4D4D4', card: '#F7F7F7', card2: '#F0F0F0', panel: '#FFFFFF', red: '#C2410C', amber: '#C88A2D', green: '#2F6B4F', soft: '#636363' } as const;

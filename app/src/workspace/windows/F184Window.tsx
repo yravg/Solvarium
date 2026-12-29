@@ -10,7 +10,7 @@ import { sharedRegistry } from '../../plugins/extBoot.js';
 import { isMod, pointsOf, modTier, readSafe, writeSafe } from '../../plugins/modsCore.js';
 import { modErrors, onMods, clearModError } from '../../plugins/modHost.js';
 import { scopeText } from '../../plugins/schema.js';
-import RawModDraft from '../../views/mods/ModDraft.jsx';
+import RawModDraft from '../../views/mods/ModDraft.tsx';
 import '../../views/mods/mods.css';
 
 addStrings(strings);
