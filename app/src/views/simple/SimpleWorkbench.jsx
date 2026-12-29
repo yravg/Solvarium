@@ -26,7 +26,7 @@ import { computeSimpleKpis } from '../../analysis/reports/simpleBrief.ts';
 import { runHealth } from '../../agent/dcma.js';
 import { engineApi } from '../../engine/engineApi.js';
 import { boardData } from '../../workspace/logic/simpleData.js';
-import { realRun } from './e/realRun.js';
+import { realRun } from './e/realRun.ts';
 import { bestEffort } from '../../util/safe.js';
 import { tr } from '../../i18n/index.js';
 import { L } from './simpleLabels.ts';

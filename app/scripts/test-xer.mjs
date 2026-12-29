@@ -584,7 +584,7 @@ console.log('\n— round-trip check screen —');
   const here = dirname(fileURLToPath(import.meta.url));
   const tmp = mkdtempSync(join(here, '../node_modules/.xer-rt-'));
   const fwd = (p) => JSON.stringify(join(here, p).split(String.fromCharCode(92)).join('/'));
-  writeFileSync(join(tmp, 'entry.jsx'), `export { default as Check, MOCK_ROUNDTRIP } from ${fwd('../src/views/RoundTripCheck.jsx')};
+  writeFileSync(join(tmp, 'entry.jsx'), `export { default as Check, MOCK_ROUNDTRIP } from ${fwd('../src/views/RoundTripCheck.tsx')};
 export { setLocale, loadTable } from ${fwd('../src/i18n/index.js')};
 export { renderToString } from 'react-dom/server';
 export { createElement } from 'react';`);

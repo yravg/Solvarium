@@ -2,8 +2,8 @@
 // (fieldDowntime.js), the gates on the look-ahead (fieldGates.js) and the OCR plan of a scan (io/fieldPdf.js, RS-XLG.28) for engine-rs/golden/xlg-field.json (gen-engine-golden.mjs).
 // Hand-made cases with refusals (output { error }) plus seeded synthetic rows (seed 1011). Synthetic vessels and platforms only.
 import { dayNo, isoOf, clock, span, momentIso, atMoment, h2, r1 } from '../src/analysis/xlg/fieldUtil.js';
-import { mapCause, downtimeEvents, downtimeSummary } from '../src/analysis/xlg/fieldDowntime.js';
-import { mwsChain, passagePlans, handover, gateWarnings, lookahead } from '../src/analysis/xlg/fieldGates.js';
+import { mapCause, downtimeEvents, downtimeSummary } from '../src/analysis/xlg/fieldDowntime.ts';
+import { mwsChain, passagePlans, handover, gateWarnings, lookahead } from '../src/analysis/xlg/fieldGates.ts';
 import { inkOf, ocrPlan } from '../src/io/fieldPdf.ts';
 
 function rng(seed) { let s = seed >>> 0; return () => { s = (Math.imul(s, 1664525) + 1013904223) >>> 0; return s / 4294967296; }; }

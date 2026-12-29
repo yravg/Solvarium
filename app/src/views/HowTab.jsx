@@ -1,4 +1,4 @@
-import Rail from './Rail.jsx';
+import Rail from './Rail.tsx';
 import React from 'react';
 import { tr } from '../i18n/index.js';
 import { Table, Th, KpiBand, KpiTile } from '../design/ui';

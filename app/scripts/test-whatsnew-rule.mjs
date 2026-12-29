@@ -9,11 +9,11 @@ const ok = (c, m) => { if (!c) fails++; console.log((c ? 'PASS  ' : 'FAIL  ') + 
 const pass = (message, staged = [], m) => ok(decide({ message, staged }).ok === true, m);
 const refuse = (message, staged = [], m) => { const r = decide({ message, staged }); ok(r.ok === false && /whatsnew-add/.test(r.reason), m); };
 
-refuse('feat(home): Stop button', ['app/src/views/HomeComposer.jsx'], 'a feat commit without the entry is refused, and the reason names the command');
+refuse('feat(home): Stop button', ['app/src/views/HomeComposer.tsx'], 'a feat commit without the entry is refused, and the reason names the command');
 refuse('perf: lazy-load the risk screens', [], 'perf counts as an improvement too');
 refuse('FEAT: shouting', [], 'the type is read in any case');
 refuse('feat!: breaking change', [], 'a breaking feat is still a feat');
-pass('feat(home): Stop button', ['app/src/views/HomeComposer.jsx', WHATS_NEW_FILE], 'a feat commit that stages whatsNew.js passes');
+pass('feat(home): Stop button', ['app/src/views/HomeComposer.tsx', WHATS_NEW_FILE], 'a feat commit that stages whatsNew.js passes');
 pass('feat(home): Stop button', ['src/workspace/logic/whatsNew.js'.replace('src', 'app/src')], 'the same path, written from the repo root');
 pass("feat(ci): new gate\n\nWhat's new: none (a CI gate, nothing a user sees)", [], 'a body line with the reason passes');
 refuse("feat: x\n\nWhat's new: none ()", [], 'an empty reason is refused');

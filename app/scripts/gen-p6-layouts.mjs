@@ -6,7 +6,7 @@
 import { existsSync, readdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { parsePlf } from '../src/io/plf.ts';
-import { layoutFromPlf, layoutPatchFromPlf } from '../src/io/plfLayout.js';
+import { layoutFromPlf, layoutPatchFromPlf } from '../src/io/plfLayout.ts';
 
 const DEFAULT = 'G:\\My Drive\\(00) yravergework\\devSchedule\\PrimaveraP6\\docs\\p6-layout\\corpus';
 const base = process.env.AIRL_PLF_DIR || DEFAULT;

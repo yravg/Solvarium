@@ -6,11 +6,11 @@ import { templateCopy } from '../whatIfTemplate.ts';
 import { encodeSlvDocument, decodeSlvDocument } from '../slvFormat.js';
 import { projectToXER, parseXER } from '../xer.js';
 import { writeXlsx } from '../../analysis/quality/xlsx.js';
-import { compareGrid, need, record, replay, solve, stable, version } from './model.js';
+import { compareGrid, need, record, replay, solve, stable, version } from './model.ts';
 import { stylePage, templateFor, design } from '../../../public/assets/reviewThemes.js';
-import { pagesFor, briefFor } from './pages.js';
+import { pagesFor, briefFor } from './pages.ts';
 import { presentation } from './presentation.ts';
-import { reviewPdf } from './pdf.js';
+import { reviewPdf } from './pdf.ts';
 
 const zip=files=>zipSync(files,{level:5,mtime:new Date(2000,0,1)});
 const binary=v=>typeof v==='string'?strToU8(v):v;

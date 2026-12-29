@@ -14,7 +14,7 @@ import { readDsvBook } from '../src/io/xlsxDsvBook.ts';
 import { refFromBook } from '../src/workspace/logic/chatRefs.js';
 import { controlIntent, moneyIn, parseVariation, eacMethods, monthlySpend } from '../src/agent/costControl.js';
 import { costControlTurn } from '../src/agent/costControlChat.js';
-import { costChatTurn } from '../src/agent/costChat.js';
+import { costChatTurn } from '../src/agent/costChat.ts';
 import { applyCostFix, mapCostReport, valueSheet } from '../src/agent/costActuals.js';
 import { evaCompute } from '../src/workspace/logic/eva.js';
 import { finishDayOf } from '../src/util/finishDay.js';

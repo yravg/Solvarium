@@ -129,9 +129,9 @@ const commands = {
     out(lines.join('\n'), rows);
   },
   async scenario(id) {
-    const S = await load('src/agent/workflow/scenarioRun.js');
+    const S = await load('src/agent/workflow/scenarioRun.ts');
     const O = await load('src/agent/samples/offshoreScenarios.js');
-    if (!S || !O) unavailable('src/agent/workflow/scenarioRun.js');
+    if (!S || !O) unavailable('src/agent/workflow/scenarioRun.ts');
     const list = id ? [O.scenarioById(id)] : O.OFFSHORE_SCENARIOS;
     if (list.some(s => !s)) die(`unknown scenario: ${id}. Ids: ${O.OFFSHORE_SCENARIOS.map(s => s.id).join(', ')}`);
     const results = [];

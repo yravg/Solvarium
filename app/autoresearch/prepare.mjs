@@ -16,7 +16,7 @@ import { performance } from 'node:perf_hooks';
 import * as E from '../src/engine/engine.js';
 import { EVAL_CASES, runEval, rulesAnswer, scoreCase } from '../src/agent/evalset.js';
 import { BROAD_CASES, runBroad, broadRulesAnswer, isGenerative } from '../src/agent/evalset.broad.js';
-import { CLARIFY_KIND } from '../src/agent/intents.js';
+import { CLARIFY_KIND } from '../src/agent/intents.ts';
 import * as Agent from '../src/agent/agent.js';
 import { buildGrounding, normalizeArgs, providerFor, callModel } from '../src/agent/models.js';
 import { split as splitSides } from '../scripts/lib-holdout.mjs';

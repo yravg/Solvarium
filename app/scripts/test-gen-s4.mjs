@@ -1,9 +1,9 @@
 // Intelligent Scheduling S4 (docs/roadmap/intelligent-scheduling.md; PRD rev B 8.5, acceptance 5; board IS09): regeneration keeps ids, progress,
 // hand edits, manual tasks and their links; started work is never deleted; % DUR lags are recomputed. Hand-computed, synthetic.
 // Run through scripts/test-gen.mjs (npm run test:gen); exports run() -> failures.
-import { generate } from '../src/analysis/gen/generate.js';
-import { writeGenerated } from '../src/analysis/gen/template.js';
-import { regenerate, diffRows, started } from '../src/analysis/gen/regen.js';
+import { generate } from '../src/analysis/gen/generate.ts';
+import { writeGenerated } from '../src/analysis/gen/template.ts';
+import { regenerate, diffRows, started } from '../src/analysis/gen/regen.ts';
 import { solveCPM } from '../src/engine/engine.js';
 
 export async function run() {

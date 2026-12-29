@@ -7,7 +7,7 @@ import { openTestDb } from '../../server/db/index.mjs';
 import { createApp } from '../../server/index.mjs';
 import { memoryMailer } from '../../server/auth.mjs';
 import { createAuditLog, logAudit, normalizeRow, mergeAudit, setAuditContext, auditUser, auditFlush, fetchServerAudit, syncLocalAudit } from '../src/projects/auditLog.js';
-import { chooseStorage } from '../src/projects/remoteStorage.js';
+import { chooseStorage } from '../src/projects/remoteStorage.ts';
 
 let fails = 0;
 const ok = (c, m) => { console.log((c ? '  ✓ ' : '  ✗ ') + m); if (!c) fails++; };

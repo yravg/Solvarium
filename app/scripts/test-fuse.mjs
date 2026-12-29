@@ -1,7 +1,7 @@
 // Acumen Fuse metrics (src/analysis/quality/fuse.js) and the .afw metric reader (src/io/afw.js), hand-computed on synthetic data.
 // The rules come from the owner's Fuse exports (scripts/test-fuse-golden.mjs scores them); each check below names the rule it holds.
 import { parseXER } from '../src/io/xer.js';
-import { readAfwMetrics } from '../src/io/afw.js';
+import { readAfwMetrics } from '../src/io/afw.ts';
 import { fuseRowsFromXer, evalFormula, passes, evalMetric, bandOf, roundEven, fuseRibbons, fuseFormat, fuseScore, fusePhases, phaseRows, FUSE_LIBRARY } from '../src/analysis/quality/fuse.js';
 
 let fail = 0;

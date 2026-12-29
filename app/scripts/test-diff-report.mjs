@@ -77,7 +77,7 @@ ok(idnDiff.markdown.includes('Jalur kritis berubah') && idnDiff.markdown.include
 
 console.log('screens');
 const compare = readFileSync(new URL('../src/views/analysis/forensics/Compare.tsx', import.meta.url), 'utf8');
-const explore = readFileSync(new URL('../src/projects/ExploreScenarios.jsx', import.meta.url), 'utf8');
+const explore = readFileSync(new URL('../src/projects/ExploreScenarios.tsx', import.meta.url), 'utf8');
 ok(/data-testid="fx-diff-report"/.test(compare) && /diffReport\(/.test(compare) && /DiffReportPanel/.test(compare), 'forensic Compare has a Report button and shows the panel');
 ok(/data-testid="ex-cmp-report"/.test(explore) && /diffReport\(/.test(explore), 'the Explore Compare card has a Report button');
 

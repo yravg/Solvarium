@@ -3,7 +3,7 @@ import { Select } from '../../design/ui/index.jsx';
 import React, { useRef, useState, useEffect } from 'react';
 import { createPortal } from 'react-dom';
 import { downloadFile } from '../../util/download.js';
-import { deliveryLabels } from './deliveryLabels.js';
+import { deliveryLabels } from './deliveryLabels.ts';
 import './delivery.css';
 import ReviewLinks from './ReviewLinks.tsx';
 

@@ -1,4 +1,4 @@
-import Rail from './Rail.jsx';
+import Rail from './Rail.tsx';
 import React, { useState, useRef, useEffect, useSyncExternalStore } from 'react';
 import { editsProposedLine, editsAcceptedLine, estimatedImpactLine } from '../agent/wording.js';
 import { formatAgentTime, CHAT_MODES } from '../agent/steps.js';
@@ -7,7 +7,7 @@ import { templateGroups } from '../agent/templates.js';
 // splitHashPills stays the single source of #pill parsing (via AgentBits.InlineHashes)
 import { InlineHashes, PillLabels, AgentAvatar, Markdown, ProcessingSteps, StepsFold, MatchRows } from './AgentBits.jsx';
 import MentionInput from './MentionInput.jsx';
-import BrainView from './BrainView.jsx';
+import BrainView from './BrainView.tsx';
 import ProposalValueStrip from './ProposalValueStrip.jsx';
 const ScheduleBuilder = React.lazy(() => import('./ScheduleBuilder.jsx')); // loads with its two language tables when the planner opens it
 import AuditLogView from './AuditLogView.jsx';
@@ -351,7 +351,7 @@ export function SpeedToggle({ chat, dock }) {
 }
 
 const ModSlash = React.lazy(() => import('./mods/ModSlots.jsx').then(m => ({ default: m.ModSlash }))); // MOD-007: the / list, on demand
-const AgentCards = React.lazy(() => import('./AgentCards.jsx')); // question card and key outputs load with the first reply that has one
+const AgentCards = React.lazy(() => import('./AgentCards.tsx')); // question card and key outputs load with the first reply that has one
 
 export default function AgentTab({ v, compact = false, act = null, app = null }) {
   const [input, setInput] = useState('');

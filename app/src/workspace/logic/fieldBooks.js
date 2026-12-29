@@ -4,15 +4,15 @@
 //   HLV edits { daf: { liftId: x }, ticks: [{ no, key }], moves: [{ leg, depth, shift }] }
 //   PLV edits { kp: { rowId: { kpFrom, kpTo } }, standby: { 'line:day:shift': code } }
 import { DAY, toMin } from '../../analysis/xlg/fieldTime.js';
-import { alignCutoff, timescale, pairLegacyRows, printPlan } from '../../analysis/xlg/hlvGantt.js';
+import { alignCutoff, timescale, pairLegacyRows, printPlan } from '../../analysis/xlg/hlvGantt.ts';
 import { liftRegister, liftKpis } from '../../analysis/xlg/hlvLifts.js';
 import { tick, counts, delays, stepPlan, rollup, importRemainingWorks } from '../../analysis/xlg/hlvHookup.js';
 import { shiftHours, moveCut, checkMain, bargeScenario, vesselPool, fuelPlan } from '../../analysis/xlg/hlvSimops.js';
 import { vesselTime, wbsRows, weightedProgress, hlvTiles } from '../../analysis/xlg/hlvDash.ts';
-import { changeLog, checkIssue } from '../../analysis/xlg/fieldIssue.js';
+import { changeLog, checkIssue } from '../../analysis/xlg/fieldIssue.ts';
 import { plvBook, kpRows, setKp, rollingRate, scenarios, startGates, arTicks, kpStrip } from '../../analysis/xlg/plvKp.ts';
 import { layLog, closeOut, dayRate, lineQty } from '../../analysis/xlg/plvLayLog.js';
-import { tallyRows, cargo, pipeOnBoard, mom } from '../../analysis/xlg/plvTally.js';
+import { tallyRows, cargo, pipeOnBoard, mom } from '../../analysis/xlg/plvTally.ts';
 import { crossingRegister, arLog, headBox, handover } from '../../analysis/xlg/plvCross.ts';
 import { kmWeights, sCurve, forecastHistory, vesselTimePlv, plvTiles, signOff } from '../../analysis/xlg/plvDash.ts';
 import * as H from '../../analysis/xlg/hlvSample.js';

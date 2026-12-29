@@ -54,7 +54,7 @@ ok(/prefers-reduced-motion: reduce/.test(dz), 'HOM-073: the vendored CSS turns o
 ok(/`components\/dropzone\.t1\.jsx`/.test(read('vendor/yravg-b1/README.md')), 'the vendor README lists the file');
 
 // ---- the view: one import path, the overlay rule, the mount
-const view = read('src/views/HomeDrop.jsx');
+const view = read('src/views/HomeDrop.tsx');
 ok(/app\.importFile\(file, \{ preview: true \}\)/.test(view), 'HOM-021: HomeDrop imports through importFile(file, { preview: true })');
 ok(!/readSchedule|arrayBuffer|FileReader/.test(view), 'no new reader in the view');
 ok(/accept=\{D\.ACCEPT\}/.test(view) && /maxSize=\{D\.MAX_BYTES\}/.test(view), 'HOM-027: accept and maxSize come from the guard');
@@ -104,7 +104,7 @@ eq(D.planBatch(null), { schedule: null, refs: [], compare: null, left: [] }, 'ba
 }
 // ---- wiring: Send imports a waiting file first; Home imports are saved as a new schedule; no task table on Home = a reference
 {
-  const cmp = read('src/views/HomeComposer.jsx'), io = read('src/state/io.js'), dz = read('src/views/HomeDrop.jsx'), ag = (read('src/state/agentChat.ts') + read('src/state/agentChatTurns.ts'));
+  const cmp = read('src/views/HomeComposer.tsx'), io = read('src/state/io.js'), dz = read('src/views/HomeDrop.tsx'), ag = (read('src/state/agentChat.ts') + read('src/state/agentChatTurns.ts'));
   ok(/if \(v\.importPreview && v\.onPreviewConfirm\) \{ v\.onPreviewConfirm\(\); app\.setState\(s => s, \(\) => \(app\.projAfterFiling \? app\.projAfterFiling\(\(\) => ask\(typed\)\) : ask\(typed\)\)\); return; \}/.test(cmp), 'Send with an import check open: import first, then ask once it is filed (WF-T01: after the parent prompt when one opens)');
 ok(/if \(this\.state\.projUi\.parentFor\) this\._afterParent = fn; else fn\(\);/.test(read('src/state/projects.js')) && /if \(after\) after\(\);/.test(read('src/state/projects.js')), 'the held question runs after the parent prompt is answered, whatever the choice');
   ok(cmp.includes("v.onAgentSend(t, 'planner', { refs, ") && !cmp.includes('refsBlock(refs)'), 'the references go with the question (rules / local model); a server turn gets them once, in its context (chat/digest.js)');
@@ -137,7 +137,7 @@ ok(/if \(this\.state\.projUi\.parentFor\) this\._afterParent = fn; else fn\(\);/
   for (const it of [...s.ask, ...s.open, ...xl.ask, ...xl.open]) ok(home.en[it.label] && home.en[it.why] && home.id[it.label] && home.id[it.why], 'strings for ' + it.id + ' in en and id');
   const tab = read('src/views/HomeTab.jsx');
   ok(/if \(shownWin\(c\) && app\.wsClose\) \{ app\.wsClose\(c\.featureId\); return; \}/.test(tab), 'a Home menu item whose window shows closes it on the next click');
-  ok(read('src/views/HomeImport.jsx').includes("data-testid=\"home-imp-fold\"") && home.en['ws.home.imp_sum'], 'the import check folds to one line');
+  ok(read('src/views/HomeImport.tsx').includes("data-testid=\"home-imp-fold\"") && home.en['ws.home.imp_sum'], 'the import check folds to one line');
 }
 
 // ---- WF-T01: a second schedule in the drop is compared (agent/compareDrop.js): a later update of the open project becomes Update N, else apart

@@ -2,7 +2,7 @@
 // selective import (new recipes added, existing updated by name, pool entries overridden), a recipe library across projects, the layered
 // graph of a recipe (Previous Elements -> operations -> Next Elements), and rebuilding the schedule from the edited model. Usage: npm run test:alice
 import { parseRecipeMatrix, recipeProject } from '../src/analysis/alice/recipeMatrix.js';
-import { recipeStatus, copyRecipe, deleteRecipe, updateOp, mergeRecipes, recipeGraph, libraryAdd, fromLibrary, rebuild } from '../src/analysis/alice/recipeEdit.js';
+import { recipeStatus, copyRecipe, deleteRecipe, updateOp, mergeRecipes, recipeGraph, libraryAdd, fromLibrary, rebuild } from '../src/analysis/alice/recipeEdit.ts';
 
 let n = 0, fails = 0;
 const ok = (c, m) => { n++; if (!c) { fails++; console.log('  FAIL ' + m); } else console.log('  ok   ' + m); };

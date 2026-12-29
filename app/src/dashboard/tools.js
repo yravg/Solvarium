@@ -5,7 +5,7 @@
 //   dash = project.ext.DASH (or null); before / after = the whole ext.DASH, so Accept is one api.setExt('DASH', after, label) = one named undo step.
 //   env = { project, schedule, shown?, ctx? } as board.js evaluateWidget reads it. args have passed agent/dashChat.js normalizeDashArgs.
 // Page ops, templates and suggestions come from board.js / templates.js / suggest.js; this file only finds the page and widget and words the diff.
-import { DASH_TOOLS } from '../agent/intents.js';
+import { DASH_TOOLS } from '../agent/intents.ts';
 import { boardsOf, newPage, addWidget, removeWidget, moveWidget, resizeWidget, setFilters, evaluateWidget, agentSlot, ragOf, worseRag, paintFormat } from './board.js';
 import { normalizeDescription } from './describe.js';
 import { mergeFormat, paintable } from './format.js';

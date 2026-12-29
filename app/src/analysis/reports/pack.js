@@ -6,7 +6,7 @@ import { writeXlsx } from '../forensics/xlsx.js';
 import { CATEGORIES, isoAdd, dmy, TOP_RISK_SCORE } from './portfolio.js';
 import { fmtDmyHm } from './plan.js';
 import { loopBlock, runGuards, logicIntegrityMd } from '../quality/integrity.js';
-import { sourceHtml, sourceRows } from './manifest.js';
+import { sourceHtml, sourceRows } from './manifest.ts';
 import { costSummary, jcl } from '../risk/jcl.ts';
 import { DEMO_TAG } from './demoInputs.ts';
 import { HALFSTEP, TIA_ROWS, WINDOWS } from '../forensics/demo.ts';
@@ -23,7 +23,7 @@ import { score as riskScore, probBand, impactBand, PROB_BANDS, IMPACT_BANDS } fr
 import { distributionSvg, costDistributionSvg, tornadoSvg } from './charts.ts';
 import { ldShareOf, fmtLd, LD_BASIS } from './ldShare.ts';
 import { optionsOf, progressMode } from '../forensics/rev.js';
-import { withCover } from './cover.js';
+import { withCover } from './cover.ts';
 import { MIN_SET } from '../quality/benchmark.js';
 
 export const VERSION = 'Solvarium 1.4.0'; // keep equal to package.json "version": release-note.mjs sets both, test-release-notes checks it

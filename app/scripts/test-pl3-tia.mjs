@@ -58,7 +58,7 @@ section('PRG-006 progress from the chat: preview, commit as one named transactio
   const V = mkApp(); V.wsRole = () => 'viewer';
   const ro = L.progressLive(V, 'Commit ' + upd, envOf(V));
   ok(V.project === p0 && !V.histInfo().canUndo && /Not committed/.test(flat(ro)), 'a viewer cannot commit: the answer says so and nothing changes');
-  const tools = read('../src/agent/analysisIntents.js'), liveSrc = read('../src/agent/analysisLive.js');
+  const tools = read('../src/agent/analysisIntents.ts'), liveSrc = read('../src/agent/analysisLive.js');
   ok(/commit\) progress/.test(tools) && /env\.live = progressLive\(app, msg, env\)/.test(liveSrc), 'the chat routes "commit progress" and "undo the progress update" to the live progress answer');
 }
 
@@ -121,7 +121,7 @@ section('TIA-004 impact outputs: completion shift, float used per affected path,
   const { build } = await import('esbuild'), { pathToFileURL, fileURLToPath } = await import('node:url');
   const P = (f) => fileURLToPath(new URL(f, import.meta.url)).replace(/\\/g, '/'), tmp = fs.mkdtempSync(P('../node_modules/.sm-pl3-tia-'));
   process.on('exit', () => fs.rmSync(tmp, { recursive: true, force: true }));
-  fs.writeFileSync(tmp + '/entry.jsx', `import React from 'react'; import { renderToStaticMarkup } from 'react-dom/server'; import C from ${JSON.stringify(P('../src/views/AgentCards.jsx'))};\nexport default (m) => renderToStaticMarkup(React.createElement(C, { m, v: {} }));`);
+  fs.writeFileSync(tmp + '/entry.jsx', `import React from 'react'; import { renderToStaticMarkup } from 'react-dom/server'; import C from ${JSON.stringify(P('../src/views/AgentCards.tsx'))};\nexport default (m) => renderToStaticMarkup(React.createElement(C, { m, v: {} }));`);
   await build({ entryPoints: [tmp + '/entry.jsx'], bundle: true, format: 'esm', platform: 'node', outfile: tmp + '/out.mjs', jsx: 'automatic', external: ['react', 'react/*', 'react-dom', 'react-dom/*'], logLevel: 'silent',
     plugins: [{ name: 'glob', setup(b) { b.onLoad({ filter: /\.jsx?$/ }, a => { const t = fs.readFileSync(a.path, 'utf8'); return t.includes('import.meta.glob(') ? { contents: t.replace(/import\.meta\.glob\([^)]*\)/g, '({})'), loader: 'jsx' } : null; }); } }] });
   const render = (await import(pathToFileURL(tmp + '/out.mjs').href)).default;

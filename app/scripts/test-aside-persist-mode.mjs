@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { STORAGE_KEYS } from '../src/ids.js';
-import { recordFor } from '../src/projects/remoteStorage.js';
+import { recordFor } from '../src/projects/remoteStorage.ts';
 import { normalizeRibbon, readRibbon, setRibbon } from '../src/workspace/logic/ribbonPref.js';
 import { migrateV3Frame } from '../src/workspace/logic/v3frame.js';
 import { createPanels } from '../src/workspace/logic/panels.js';

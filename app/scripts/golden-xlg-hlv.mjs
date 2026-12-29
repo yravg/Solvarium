@@ -3,8 +3,8 @@
 // as { error }. The synthetic HLV Aurora book of hlvSample.js (the calls of test-xlg-hlv.mjs), edges, every refusal and seeded
 // synthetic calls (seed 9091). Synthetic names only.
 import * as FT from '../src/analysis/xlg/fieldTime.js';
-import * as FI from '../src/analysis/xlg/fieldIssue.js';
-import * as HG from '../src/analysis/xlg/hlvGantt.js';
+import * as FI from '../src/analysis/xlg/fieldIssue.ts';
+import * as HG from '../src/analysis/xlg/hlvGantt.ts';
 import * as HL from '../src/analysis/xlg/hlvLifts.js';
 import * as HH from '../src/analysis/xlg/hlvHookup.js';
 import * as HS from '../src/analysis/xlg/hlvSimops.js';

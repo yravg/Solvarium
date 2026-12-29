@@ -15,7 +15,7 @@ import { contextTurn, applyProgressFix } from '../src/agent/contextAnswer.js';
 import { withIds } from '../src/agent/progressFiles.js';
 import { sheetKind, fileRole } from '../src/agent/fileRole.js';
 import { dueNotReported, requestSheets, REQUEST_HEAD, dataDateAsk, dataDateTurn, oosPlan, oosTurn, creditTurn, photoTurn, applyOp, disciplineOf, PROGRESS_KEYS } from '../src/agent/progressChat.js';
-import { progressReply } from '../src/agent/progressApp.js';
+import { progressReply } from '../src/agent/progressApp.ts';
 import { routeAnswer } from '../src/agent/answers.js';
 import { resolveEditIntent } from '../src/agent/agent.js';
 import { outOfSequence } from '../src/analysis/forensics/oos.js';

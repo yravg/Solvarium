@@ -13,7 +13,7 @@ import { catalogCat } from './ProjectsTab.tsx';
 import { FolderLibrary } from './FolderLibrary.jsx';
 import { DemoFolders } from './DemoFolders.jsx';
 import { Btn, Tagged, attrs, stop } from './a1.jsx';
-import { DevPanel, UpdateCycle } from './DevFolder.jsx';
+import { DevPanel, UpdateCycle } from './DevFolder.tsx';
 import { devRows, devItems, isDev, seedDev, DEV_NOTE } from './devFolder.ts';
 import { openFeature } from '../workspace/open.js';
 import { FEATURES } from '../workspace/features.js';

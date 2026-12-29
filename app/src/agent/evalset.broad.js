@@ -12,7 +12,7 @@
 // (A21-A27), 'Externals & handover' (A28-A30); resources LAB 8, EXC 2, PIL 1, CRP 4, STL 3, MEP 3.
 import { resolveEditIntent } from './agent.js';
 import * as Agent from './agent.js';
-import { CLARIFY_KIND, GENERATIVE_KINDS, GENERATIVE_FIELDS } from './intents.js';
+import { CLARIFY_KIND, GENERATIVE_KINDS, GENERATIVE_FIELDS } from './intents.ts';
 import { scoreCase as scoreCore } from './evalset.js';
 
 const PILING = ['A7', 'A8'];

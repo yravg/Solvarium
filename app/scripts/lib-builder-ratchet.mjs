@@ -9,7 +9,7 @@
 import * as E from '../src/engine/engine.js';
 import { scheduleApi } from '../src/agent/scheduleApi.js';
 import { generate } from '../src/agent/scheduleBuilder.js';
-import { BUILDER_BRIEFS, referenceBuilt } from '../src/agent/samples/builderBriefs.js';
+import { BUILDER_BRIEFS, referenceBuilt } from '../src/agent/samples/builderBriefs.ts';
 import { scoreBuild } from '../src/agent/builderScore.ts';
 
 const TODAY = '2026-11-02';

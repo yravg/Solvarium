@@ -10,7 +10,7 @@ import { useLinked, useFacts, gate, val, signed } from './xlgbookkit.tsx';
 import type { XlgApi } from './xlgbookkit.tsx';
 import { bookFacts, compareSections } from '../logic/xlgBook.js';
 import { addSections } from '../logic/xlgReport.js';
-import { revisionCompare } from '../../analysis/xlg/xlgBook.js';
+import { revisionCompare } from '../../analysis/xlg/xlgBook.ts';
 import { readBook, changedCells } from '../logic/xlgView.js';
 import { serialToIso } from '../../io/xlsxGantt.js';
 

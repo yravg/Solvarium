@@ -123,7 +123,7 @@ ok(/paneRoute\(/.test(wsw), 'wsOpen asks paneRoute where an open lands');
 ok(/'home'/.test(host2) && /ws-dock-home/.test(host2), 'WindowHost renders the home zone');
 ok(/state\.tab === 'home'/.test(host2), 'the pane renders on Home only');
 ok(/Try it here|try_here/.test(src('workspace/windows/F102Window.jsx')), 'HUB-010: the What\'s new tour has Try it here');
-ok(/replyOpens\(/.test(src('views/HomeComposer.jsx')), 'HUB-024: the Home composer shows the reply\'s Open chips');
+ok(/replyOpens\(/.test(src('views/HomeComposer.tsx')), 'HUB-024: the Home composer shows the reply\'s Open chips');
 
 console.log(fails ? `\n${fails} failure(s)` : '\nall home pane checks pass');
 process.exit(fails ? 1 : 0);

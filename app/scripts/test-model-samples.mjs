@@ -8,7 +8,7 @@ import { modelIfc, recipesCsv, boqCsv, elements, buildModelDemo, MODEL_DEMO_NAME
 import { MODEL_SAMPLES as FILES } from '../src/projects/demoFiles.ts';
 import { CATALOG, serializeProject } from '../src/projects/store.js';
 import { readIfc } from '../src/workspace/logic/ifcBind.js';
-import { ifcElements } from '../src/analysis/alice/ifcModel.js';
+import { ifcElements } from '../src/analysis/alice/ifcModel.ts';
 import { readSchedule } from '../src/io/readSchedule.js';
 import { recipeProject } from '../src/analysis/alice/recipeMatrix.js';
 import { boqRows, guessMapping, scopeFromRows, zoneSetsFrom } from '../src/analysis/gen/boq.js';

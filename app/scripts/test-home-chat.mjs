@@ -229,10 +229,10 @@ eq(chat.en['ws.chat.g_archived'], 'Archived', 'T-CHROME-06: Archived group label
 eq(chat.en['ws.chat.m_restore'], 'Restore', 'T-CHROME-06: Restore in the row menu');
 
 // ---- source checks: the composer mounts the seams; schedule edits stay on the Assist path
-const cmp = src('views/HomeComposer.jsx'), thr = src('views/HomeThread.jsx'), tab = src('views/HomeTab.jsx');
-ok(/from '\.\/chat\/billing\/index\.js'/.test(cmp) && ['BillingSwitch', 'BalanceChip', 'KeyChip', 'GateCard', 'LowBalanceBanner', 'OutOfCredits'].every(x => cmp.includes('<' + x)), 'the composer mounts the billing seams');
+const cmp = src('views/HomeComposer.tsx'), thr = src('views/HomeThread.tsx'), tab = src('views/HomeTab.jsx');
+ok(/from '\.\/chat\/billing\/index\.ts'/.test(cmp) && ['BillingSwitch', 'BalanceChip', 'KeyChip', 'GateCard', 'LowBalanceBanner', 'OutOfCredits'].every(x => cmp.includes('<' + x)), 'the composer mounts the billing seams');
 ok(/from '\.\/chat\/agent\/index\.ts'/.test(thr) && thr.includes('<AgentRun'), 'the thread mounts AgentRun');
-ok(tab.includes('<SetupBox') && src('views/HomeHistoryPane.jsx').includes('<ChatList'), 'the side menu mounts the setup box and the History pane mounts the chat list');
+ok(tab.includes('<SetupBox') && src('views/HomeHistoryPane.tsx').includes('<ChatList'), 'the side menu mounts the setup box and the History pane mounts the chat list');
 ok(src('views/chat/ChatList.tsx').includes('home-chat-m-restore') && src('views/chat/ChatList.tsx').includes("defaultOpen={g.key !== 'archived'}"), 'Archived group starts closed; Restore is on the row menu');
 ok(src('views/AgentTab.jsx').includes('hist-snip') && (src('state/agentChat.ts') + src('state/agentChatTurns.ts')).includes('lastTurnSnippet'), 'Assist history rows show the last turn');
 ok(/-webkit-line-clamp: 2/.test(src('views/chat/chat.css')) && /-webkit-line-clamp: 2/.test(src('views/agent-page.css')), 'Home and Assist last-turn previews wrap to two lines');

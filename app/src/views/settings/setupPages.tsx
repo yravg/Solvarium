@@ -12,7 +12,7 @@ import { googleConfig } from '../../io/google/drive.js';
 import { STEPS, ONBOARDING_EVENT, readOnboarding, tickOnboarding, skipOnboarding, restartOnboarding, onboardingProgress } from '../../onboarding/checklist.js';
 import { openHelp } from '../../help/open.js';
 import { confirmDialog } from '../../util/appDialog.ts';
-import { WalletSheet, PlansSheet } from '../chat/billing/index.js';
+import { WalletSheet, PlansSheet } from '../chat/billing/index.ts';
 import AccountSettings from '../AccountSettings.jsx';
 import UiModeToggle from '../../workspace/shell/UiModeToggle.jsx';
 import { Banner, Card, Ic, Pill, Row, Seg, Toggle } from './parts.tsx';

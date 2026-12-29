@@ -43,15 +43,15 @@ import { usePanels } from '../workspace/shell/adapter.js';
 import { MODES, currentMode, registerMenuBar } from '../workspace/logic/modes.js';
 const P6Bar = React.lazy(() => import('../workspace/p6mode/Bar.jsx')); // the P6 Mode bar (~200 KB with its menu data): loaded when that mode is first shown
 registerMenuBar('p6', P6Bar);
-import UndoMenu from './UndoMenu.jsx';
+import UndoMenu from './UndoMenu.tsx';
 import BackNav from '../workspace/quick/BackNav.jsx';
-import SaveSettings from './SaveSettings.jsx';
+import SaveSettings from './SaveSettings.tsx';
 import { openSettings } from './settings/open.js';
 import ViewerBanner, { EditionBanner, useViewOnly, viewOnlyTitle } from '../workspace/shell/ViewerBanner.jsx';
 import LoginGate from '../workspace/shell/LoginGate.jsx';
 import WinControls from '../workspace/shell/WinControls.tsx';
-import TrialExpired from './TrialBits.jsx';
-const ResumeAsk = React.lazy(() => import('./ResumeAsk.jsx')); // the start-up prompt: its chunk (and the Home strings it adds) loads only when the prompt shows
+import TrialExpired from './TrialBits.tsx';
+const ResumeAsk = React.lazy(() => import('./ResumeAsk.tsx')); // the start-up prompt: its chunk (and the Home strings it adds) loads only when the prompt shows
 const ResumeAskIfAny = ({ app }) => (app && app.state && app.state.resumeAsk ? <React.Suspense fallback={null}><ResumeAsk app={app} /></React.Suspense> : null);
 import { isFocusTab } from '../workspace/logic/focusTabs.js';
 import { useMemberHidden, activeProjectId, isPartHidden, isTabHidden } from '../workspace/logic/memberHidden.js';

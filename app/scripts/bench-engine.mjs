@@ -12,7 +12,7 @@ import {
   compareToBaseline,
   formatReportMarkdown,
   runAllBenchSuites,
-} from '../src/analysis/benchmark/engineBench.js';
+} from '../src/analysis/benchmark/engineBench.ts';
 import { engineApi } from '../src/engine/engineApi.js';
 
 const appDir = join(dirname(fileURLToPath(import.meta.url)), '..');

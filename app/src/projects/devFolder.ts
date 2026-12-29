@@ -4,7 +4,7 @@ import { OFFSHORE_SCENARIOS } from '../agent/samples/offshoreScenarios.js';
 import { latestCutoff, fmtDate, addDays } from './store.js';
 import { planWhatIfs, savedPlan } from '../agent/workflow/explore.js';
 import { tr } from '../i18n/index.js';
-import { withDevAgreement } from '../analysis/contract/devAgreement.js'; // CT-08: every development project carries a synthetic agreement
+import { withDevAgreement } from '../analysis/contract/devAgreement.ts'; // CT-08: every development project carries a synthetic agreement
 import { INDUSTRY_PACKS, detectIndustry, packById } from '../agent/industry/index.js';
 
 export interface DevItem {
@@ -98,7 +98,7 @@ export async function runDev(item: DevItem): Promise<Record<string, any>> {
     const { updateCycle } = await import('../agent/update/periodUpdate.js');
     return { kind: 'cycle', id: item.key, periods: updateCycle(await roadVersions()) };
   }
-  const { runScenario } = await import('../agent/workflow/scenarioRun.js');
+  const { runScenario } = await import('../agent/workflow/scenarioRun.ts');
   return { kind: 'scenario', ...(await runScenario(item.scenario)) };
 }
 

@@ -12,7 +12,7 @@ import { inputsFor, saveSetup } from '../../../analysis/timecost/model.js';
 import { ldCapFrom, setLd, wholeKey } from '../../../analysis/timecost/costs.js';
 import { loadRegister } from '../../../analysis/forensics/eot.js';
 import { projectKey } from '../../../analysis/forensics/stores.js';
-import { ldSheetRows } from '../../../analysis/contract/sheet.js';
+import { ldSheetRows } from '../../../analysis/contract/sheet.ts';
 import { csvText } from '../../../util/csv.js';
 import { downloadFile } from '../../../util/download.js';
 import { confirmDialog } from '../../../util/appDialog.ts';

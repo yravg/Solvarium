@@ -70,7 +70,7 @@ export const ANSWER_ROUTES = [
 export const routeAnswer = (msg) => { const m = String(msg || ''); if (ASK_FOR.test(m)) return null; return (ANSWER_ROUTES.find(r => r.test(m)) || {}).key || null; };
 export const routeOf = (key) => ANSWER_ROUTES.find(r => r.key === key) || null;
 
-export { examplesFor, CONSTRUCTION_EXAMPLES } from './answerExamples.js';
+export { examplesFor, CONSTRUCTION_EXAMPLES } from './answerExamples.ts';
 
 // ------------------------------------------------------------------ formatting
 const n3 = (v) => (v == null || !Number.isFinite(+v) ? '—' : (+v).toFixed(3));

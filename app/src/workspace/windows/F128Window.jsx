@@ -6,12 +6,12 @@
 import React from 'react';
 import { useAppRev } from './c08kit.tsx';
 import { ROOT, muted, Tabs, Table, Paste, Btn, Err, Note } from './fieldkit.tsx';
-import { logbookRows, writeBackPlan } from '../../analysis/xlg/fieldActuals.js';
+import { logbookRows, writeBackPlan } from '../../analysis/xlg/fieldActuals.ts';
 import { statusUpdate } from '../../analysis/progress/status.js';
 import { toSchedule, forecastFor, bookRows, writeOps } from '../logic/fieldSchedule.js';
 import { dsvBookFor } from '../logic/dsvStore.js';
 import { WriteBtn } from './dsvkit.tsx';
-import { downtimeEvents, downtimeSummary } from '../../analysis/xlg/fieldDowntime.js';
+import { downtimeEvents, downtimeSummary } from '../../analysis/xlg/fieldDowntime.ts';
 import { textDate } from '../../analysis/xlg/fieldUtil.js';
 import { parsePaste, pickRows } from '../logic/fieldView.js';
 import { useHostView } from '../logic/hostView.js';

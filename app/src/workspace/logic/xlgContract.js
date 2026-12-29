@@ -2,7 +2,7 @@
 // forecast source, the live driving path into a CD milestone, and the Excel sheets the windows export. The numbers come from the pure cores
 // (analysis/xlg/cdRegister.js, cdMonitor.js, cdRisk.js, excChecks.js); nothing here computes a CD.
 import { PFCC, PFDD } from '../../analysis/xlg/contractDemo.js';
-import { drivingPath } from '../../analysis/xlg/cdMonitor.js';
+import { drivingPath } from '../../analysis/xlg/cdMonitor.ts';
 import { defaultDriver } from '../../analysis/xlg/cdRegister.js';
 import { isoAddDays } from '../../util/dates.js';
 
