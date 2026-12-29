@@ -417,3 +417,14 @@ const previous=JSON.parse(withBase.raw.comparison.key!);
 previous[0]=2;
 assert.equal(savedComparison(baseProject,{...withBase,raw:{...withBase.raw,comparison:{...withBase.raw.comparison,key:JSON.stringify(previous)}}}),undefined);
 assert.equal(savedComparison(baseProject,{...withBase,measure:'hours'}),undefined);
+
+import {savedCostSteps} from '../src/analysis/gantt/spiderBars.ts';
+const pairedCosts={source:'cost',alap:true,cumulative:true,raw:{diag:{},stepped:true}};
+const levels=(vs:number[])=>({pts:vs.map((v,i)=>({t:Math.ceil(i/2)*7,v}))});
+const earlyLate=[levels([0,0,8,8,8,8,10,10,10,10]),levels([0,0,0,0,4,4,10,10,10,10])];
+assert.deepEqual(savedCostSteps(earlyLate,pairedCosts),earlyLate.map(s=>s.pts.slice(2,8)));
+assert.equal(earlyLate[0].pts.length,10);
+assert.equal(savedCostSteps(earlyLate,{...pairedCosts,alap:false}),null);
+assert.equal(savedCostSteps(earlyLate,{...pairedCosts,raw:{stepped:true}}),null);
+assert.equal(savedCostSteps([levels([0,0]),levels([0,0])],pairedCosts),null);
+assert.equal(savedCostSteps([levels([0,0]),levels([0,0,5])],pairedCosts),null);
