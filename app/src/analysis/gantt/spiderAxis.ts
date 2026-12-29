@@ -93,5 +93,6 @@ export function savedPlot(height:number,digits:boolean,enabled:boolean){
   const shift=scale===1?0:(digits?18:8)-scale*start;
   const y=(v:number)=>v*scale+shift;
   const grid=(v:number)=>enabled?(Math.round(y(v))+0.5-shift)/scale:v;
-  return {transform:scale===1?undefined:'translate(0 '+shift+') scale(1 '+scale+')',y,grid};
+  const barOffset=enabled?(0.5-1/256)/scale:0;
+  return {barOffset,transform:scale===1?undefined:'translate(0 '+shift+') scale(1 '+scale+')',y,grid};
 }
