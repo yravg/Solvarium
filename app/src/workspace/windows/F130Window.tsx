@@ -8,7 +8,7 @@ import { cdRegister, ntpRegister, keyDates, scopeTree, strikeEffect, basesTable,
 import { writeXlsx, XLSX_MIME } from '../../analysis/quality/xlsx.ts';
 import { addStrings } from '../../i18n/index.js';
 import strings from '../../i18n/ws/xlgcd.json' with { type: 'json' };
-import { contractOf, saveState, withOpenSchedule, driverOf, dmy, registerSheets } from '../logic/xlgContract.js';
+import { contractOf, saveState, withOpenSchedule, driverOf, dmy, registerSheets } from '../logic/xlgContract.ts';
 import { useAppRev, Sec, Kpi, Chip, Btn, Tabs, signed, downloadBytes } from './c08kit.tsx';
 import { useHostView } from '../logic/hostView.ts';
 import { keyActivate } from '../../util/keyActivate.ts';

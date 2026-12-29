@@ -8,7 +8,7 @@ import { download } from '../../analysis/quality/xlsx.ts';
 import F72Library from './F72Library.tsx';
 import * as ED from '../logic/lobEdit.js';
 import * as ZE from '../logic/zoneEdit.ts';
-import { LOC_TEMPLATES, generateLocations, layoutsOf, snapshotLayout, applyLayout, removeLayout, renameLayout } from '../logic/lobAi.js';
+import { LOC_TEMPLATES, generateLocations, layoutsOf, snapshotLayout, applyLayout, removeLayout, renameLayout } from '../logic/lobAi.ts';
 import { bestEffort } from '../../util/safe.js';
 import ui6 from '../../i18n/ws/ui6.json' with { type: 'json' };
 import { drivingPreds } from '../../analysis/forensics/windows.ts';

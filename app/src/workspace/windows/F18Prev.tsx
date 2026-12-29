@@ -3,7 +3,7 @@
 // of the open project it has by ID, so a wrong project is seen before the run.
 import React, { useEffect, useMemo, useState } from 'react';
 import type { ChangeEvent } from 'react';
-import { versionsOfCode, findCutoff, matchStats, readPrevFile, prevFileProject } from '../logic/prevVersion.js';
+import { versionsOfCode, findCutoff, matchStats, readPrevFile, prevFileProject } from '../logic/prevVersion.ts';
 import { Chip, Bar } from './c04kit.tsx';
 
 export interface PrevProjectRow {

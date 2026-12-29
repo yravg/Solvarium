@@ -66,7 +66,7 @@ const HANDLERS: Record<string, (app: Record<string, any>, msg: string, deps: Peo
     return { role: 'agent', mode: 'rules', chips: [], text: queueText(pending, decided), matches: ids.length ? [{ label: 'Activities in pending proposals', count: ids.length, ids: ids.slice(0, 40) }] : [], opens: [{ feature: 'F160' }] };
   },
   async vocab(_app, msg) {
-    const [menu, glo] = await Promise.all([import('../workspace/p6mode/menu.js'), import('../workspace/logic/glossary.js')]);
+    const [menu, glo] = await Promise.all([import('../workspace/p6mode/menu.js'), import('../workspace/logic/glossary.ts')]);
     const p6ish = /\b(?:p6|primavera)\b|>|\b(?:shift|ctrl|alt)\+f\d|\b[a-z]{3,}\s+f[1-9]\b/i.test(msg) && !/\bspider\b/i.test(msg);
     const rows = p6ish ? p6Lookup(msg, menu.MENUS) : [], terms = termLookup(msg, glo.TERMS);
     const v = (vocabText as (m: string, o: Record<string, any>) => any)(msg, { rows: rows.slice(0, terms.length ? 1 : 2), terms, clash: menu.CLASH });

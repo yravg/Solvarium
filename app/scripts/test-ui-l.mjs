@@ -3,7 +3,7 @@
 import { loadKit } from './agent-harness.mjs';
 import { loadFeatures } from './lib-workspace.mjs';
 import { restoreUnknown, restoreAffects, restoreEnabled } from '../src/workspace/logic/calcOptions.js';
-import { targetCheck, backwardSummary, dayGridPlan, negativeFloat, wdSpan } from '../src/workspace/logic/dayGridCalc.js';
+import { targetCheck, backwardSummary, dayGridPlan, negativeFloat, wdSpan } from '../src/workspace/logic/dayGridCalc.ts';
 import { buildMenuBar, toolbarModel } from '../src/workspace/logic/menuBar.js';
 import w1 from '../src/i18n/ws/w1.json' with { type: 'json' };
 import { warnTarget, openMode } from '../src/workspace/logic/warnTarget.ts';
@@ -14,7 +14,7 @@ import { incrementalOf, createCalcState, indicatorModel } from '../src/workspace
 import { normalizeProps } from '../src/workspace/logic/projectProps.js';
 import { solveFrom } from '../src/state/commit.ts';
 import { dgResultModel } from '../src/workspace/logic/dgResult.ts';
-import { versionsOfCode, findCutoff, matchStats, resolvePrevious } from '../src/workspace/logic/prevVersion.js';
+import { versionsOfCode, findCutoff, matchStats, resolvePrevious } from '../src/workspace/logic/prevVersion.ts';
 import { createStore } from '../src/projects/store.ts';
 import { varLoadModel } from '../src/workspace/logic/varLoad.ts';
 import { applyProps, propsOf } from '../src/workspace/logic/activityProps.js';
@@ -22,12 +22,12 @@ import { teamsByMethod, teamAllocations } from '../src/workspace/logic/teamResul
 import { teamsForEngine } from '../src/workspace/logic/crews.js';
 import { runSpiderLevel } from '../src/analysis/parity/spiderLevel.js';
 import * as SPI from '../src/io/spider.js';
-import { demoProgramme, demoLoader } from '../src/workspace/logic/portfolioDemo.js';
+import { demoProgramme, demoLoader } from '../src/workspace/logic/portfolioDemo.ts';
 import { readMember, setPriority } from '../src/workspace/logic/portfolio.js';
 import { portfolioPage, inPortfolio, toggleOpen, toggleMember } from '../src/workspace/logic/portfolioPage.ts';
 import { startPortfolioLevel } from '../src/workspace/logic/portfolioRun.ts';
 import { spiderF19Options } from '../src/analysis/parity/api.ts';
-import { dayAdjust, adjustEligible, adjustEngineOf, adjustChanged } from '../src/workspace/logic/dayAdjust.js';
+import { dayAdjust, adjustEligible, adjustEngineOf, adjustChanged } from '../src/workspace/logic/dayAdjust.ts';
 import { build as sbuild, act as sact, link as slink } from './spider-synth.mjs';
 import { spiderAdjustInfo } from '../src/workspace/logic/adjustFloor.ts';
 

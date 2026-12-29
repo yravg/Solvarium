@@ -12,7 +12,7 @@ import { fileURLToPath } from 'node:url';
 import { loadKit } from './agent-harness.mjs';
 import * as EV from '../src/agent/evalset.ts';
 import { MENUS, CLASH } from '../src/workspace/p6mode/menu.js';
-import { TERMS } from '../src/workspace/logic/glossary.js';
+import { TERMS } from '../src/workspace/logic/glossary.ts';
 
 const here = (p) => JSON.stringify(fileURLToPath(new URL('../src/' + p, import.meta.url)).replace(/\\/g, '/'));
 const kit = await loadKit({ extra: `export * as PP from ${here('agent/peopleApp.ts')};\nexport * as PC from ${here('agent/peopleChat.ts')};\nexport * as PA from ${here('agent/answersApp.ts')};\nexport * as AN from ${here('agent/answers.ts')};\nexport * as DC from ${here('agent/draftChat.js')};\nexport * as HO from ${here('analysis/drafts/handover.js')};\nexport * as DR from ${here('analysis/drafts/drafts.js')};\nexport * as CA from ${here('agent/contextAnswer.ts')};\nexport * as CR from ${here('agent/contextRead.js')};\nexport * as CD from ${here('agent/compareDrop.ts')};\nexport * as CC from ${here('agent/controlChat.ts')};\n` });

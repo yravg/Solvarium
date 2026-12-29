@@ -8,7 +8,7 @@ import { bestEffort } from '../../util/safe.ts';
 import { healthModel, dcma14Model, vesselModel, scenarioModel } from '../../analysis/xlg/reportModel.ts';
 import { runHealth } from '../../agent/dcma.js';
 import { activeScheme } from './healthView.ts';
-import { planFor, scenarioEngine } from './scenarioPlan.js';
+import { planFor, scenarioEngine } from './scenarioPlan.ts';
 
 export const TYPES: string[] = ['health', 'dcma14', 'vessel', 'scenario'];
 export type XlgReportType = 'health' | 'dcma14' | 'vessel' | 'scenario';

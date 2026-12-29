@@ -20,10 +20,10 @@ import { calcEngineOptions, setCalcEngineOptions, cpmWithCalc } from '../src/wor
 import { normalizeCalcOptions } from '../src/workspace/logic/calcOptions.js';
 import { drivingSet } from '../src/analysis/timecost/crash.js';
 import { solveFrom } from '../src/state/commit.ts';
-import { cpmBigAsync, serveBig } from '../src/workspace/logic/cpmBig.js';
+import { cpmBigAsync, serveBig } from '../src/workspace/logic/cpmBig.ts';
 import { runSpiderLevel, levelledForApp } from '../src/analysis/parity/spiderLevel.js';
 import { checkDataDate, isComplete } from '../src/analysis/progress/dataDate.ts';
-import { indicatorTiles, earnedFraction } from '../src/workspace/logic/indicators.js';
+import { indicatorTiles, earnedFraction } from '../src/workspace/logic/indicators.ts';
 
 let fails = 0, passes = 0;
 const ok = (c, m) => { console.log((c ? '  ✓ ' : '  ✗ ') + m); c ? passes++ : fails++; };

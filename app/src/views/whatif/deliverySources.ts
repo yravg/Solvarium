@@ -19,7 +19,7 @@ export function fromEntries(app,entries,base=0){
 export async function savedPlans(app?: any,list?: any,planOf?: any){
   const active=app.activeScenarioId,reference=active && app._scenarioBase || {project:app.project,order:app.order};
   const items=[{...reference,name:deliveryLabels().reference},...list];
-  const {planForAsync,scenarioEngine}=await import('../../workspace/logic/scenarioPlan.js');
+  const {planForAsync,scenarioEngine}=await import('../../workspace/logic/scenarioPlan.ts');
   const engine=scenarioEngine(app),live=app.project;
   const entries=[];
   for(const s of items){

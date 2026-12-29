@@ -111,7 +111,7 @@ const isoOf = (ms: number): string => new Date(ms).toISOString().slice(0, 10);
 async function evmOf(app: any) {
   const inp = app.indicatorInputs ? app.indicatorInputs() : null;
   if (!inp) return null;
-  const { indicatorTiles } = await import('../workspace/logic/indicators.js');
+  const { indicatorTiles } = await import('../workspace/logic/indicators.ts');
   const tiles = indicatorTiles(inp), t = (k: string) => tiles.find((x: any) => x.key === k);
   const spi = t('spi'), cpi = t('cpi'), val = (x: any) => (x && x.state === 'ok' ? Number(x.value) : null);
   const notes = [spi, cpi].filter((x: any) => x && x.state !== 'ok').map((x: any) => x.label + ': ' + x.note);

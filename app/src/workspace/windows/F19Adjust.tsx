@@ -2,7 +2,7 @@
 // Spider is the default while the project has a Spider file), the option to shorten, and the table of stored vs adjusted durations so a changed duration is never silent.
 // Reads and writes the draft record `d` of the F19 window; the computation is logic/dayAdjust.js.
 import React, { useMemo } from 'react';
-import { adjustEligible, adjustEngineOf, adjustSkip, adjustSourceOf, alignAdjust, dayAdjust, setAdjustable } from '../logic/dayAdjust.js';
+import { adjustEligible, adjustEngineOf, adjustSkip, adjustSourceOf, alignAdjust, dayAdjust, setAdjustable } from '../logic/dayAdjust.ts';
 import { normalizeCalcOptions } from '../logic/calcOptions.js';
 import { spiderAdjustInfo } from '../logic/adjustFloor.ts';
 import { Chip, Check, Radio } from './c04kit.tsx';

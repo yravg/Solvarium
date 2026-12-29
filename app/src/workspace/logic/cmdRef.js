@@ -4,12 +4,12 @@
 // (F35 / F71) calls. Pure: files and documents come in and out through ctx.
 import { COMMANDS, CATALOGUE_SIZE } from './cmdData.js';
 import { buildExport } from './exportFormats.js';
-import { projectTables } from './tableExport.js';
+import { projectTables } from './tableExport.ts';
 import { readTsvSet } from './spiderTsv.js';
 import { analyze } from './importWizard.js';
 import { copyPhaseAsProject, updatePhaseByProject, insertProjectAsPhase } from './phaseOps.ts';
 import * as DS from './docSheets.js';
-import { applyBook, nextVersion } from './refBooks.js';
+import { applyBook, nextVersion } from './refBooks.ts';
 import { entryOf } from './cmdRegistry.js'; // import cycle: only called at run time
 
 export { CATALOGUE_SIZE };

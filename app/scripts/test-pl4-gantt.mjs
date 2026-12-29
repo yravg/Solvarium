@@ -28,7 +28,7 @@ console.log('NFR-001 the health rows of a large schedule are built in one pass')
 console.log('GNT-013 Tags and Expectations tabs of the inspector');
 {
   const I = await import('../src/workspace/logic/inspector.js'), P = await import('../src/workspace/logic/panels.js');
-  const S = await import('../src/workspace/logic/schedulePage.js'), ws = (await import('../src/i18n/ws/index.ts')).default;
+  const S = await import('../src/workspace/logic/schedulePage.ts'), ws = (await import('../src/i18n/ws/index.ts')).default;
   const DAY = 86400000, D = (iso) => I.utcOf(iso);
   eq(P.INSP_TABS, ['props', 'why', 'notes', 'agent', 'loading', 'tags', 'expect'], 'the inspector has a Tags and an Expectations tab after the five it had');
   eq(['tags', 'expect'].flatMap(k => [ws.en['ws.insp.tab_' + k], ws.id['ws.insp.tab_' + k]]), ['Tags', 'Tag', 'Expectations', 'Ekspektasi'], 'both tabs are named in English and Indonesian');

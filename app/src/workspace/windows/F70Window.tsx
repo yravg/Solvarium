@@ -9,7 +9,7 @@ import { groupRows, reasonCounts, filterRows, toCsv, whereWhy, runsInConsole, ca
 import { phases, copyPhaseAsProject, updatePhaseByProject } from '../logic/phaseOps.ts';
 import * as DS from '../logic/docSheets.js';
 import { bookToDoc } from '../logic/normBooks.js';
-import { applyBook, parseBook, auditRecord, updateBookVersion } from '../logic/refBooks.js';
+import { applyBook, parseBook, auditRecord, updateBookVersion } from '../logic/refBooks.ts';
 import { useT, useRev, Chip, Btn, Sec, Callout, lead, Tabs, Kpi, download, exportCtx, f70Get, f70Set } from './c07kit.tsx';
 import { logAudit } from '../../projects/auditLog.ts';
 import type { WinWindowProps } from './winApi.ts';

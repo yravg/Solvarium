@@ -8,7 +8,7 @@ import * as E from '../src/engine/engine.js';
 import { createStore } from '../src/projects/store.ts';
 import { createAuditLog } from '../src/projects/auditLog.ts';
 import * as V from '../src/workspace/logic/versions.js';
-import * as S from '../src/workspace/logic/schedulePage.js';
+import * as S from '../src/workspace/logic/schedulePage.ts';
 
 let n = 0; const ok = (c, m) => { assert.ok(c, m); n++; };
 const eq = (a, b, m) => { assert.deepEqual(a, b, m); n++; };

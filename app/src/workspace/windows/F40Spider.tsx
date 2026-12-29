@@ -3,7 +3,7 @@
 // Values: api.prefs('F40') key 'spider' (one object) and 'colNames'; Autosave and Undo depth are written to the Undo and saving preferences (logic/savePrefs.js).
 import React, { useMemo, useState } from 'react';
 import * as SO from '../logic/wsSpiderOptions.js';
-import * as CN from '../logic/columnNames.js';
+import * as CN from '../logic/columnNames.ts';
 import { readPrefs, writePrefs } from '../logic/savePrefs.ts';
 import { setTextFilter } from '../../i18n/index.js';
 import { Chip, Btn, Sec, Check, Radio, Num, Sel, Txt } from './c12kit.tsx';

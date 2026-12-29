@@ -11,7 +11,7 @@
 // duration) of the reference activity. Reference activity: the predecessor for FS and SS, the successor for FF and SF (the rule the minute CPM
 // uses and the 1 km road export verifies 17 / 17; the PRD table names the successor for FS: recorded as an open question, not followed).
 // The day grid holds round(max(lag hours, second lag hours) / mean work day of the lag calendar) working days (the Spider importer's rule).
-import { actRowOf, cloneSrc, hpdOf, TYPE_TO_SPIDER, SPIDER_TO_TYPE } from './c02common.js';
+import { actRowOf, cloneSrc, hpdOf, TYPE_TO_SPIDER, SPIDER_TO_TYPE } from './c02common.ts';
 import { hpdFor } from './activityTypes.js';
 import { interrupterLinkError } from './interruptions.js';
 

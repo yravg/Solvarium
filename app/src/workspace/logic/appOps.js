@@ -6,7 +6,7 @@ import { askFirst, spiderOpt } from '../../util/userPrefs.ts';
 import { getRole, canEdit, trialExpired } from '../../projects/role.ts';
 import * as S from './selectionOps.js';
 import { drivingPath } from './logicReview.js';
-import './logicStrings.js';
+import './logicStrings.ts';
 import { stepRows } from './dnd.js';
 import { pathChain, groupKeyOf, blockKeys } from '../../analysis/gantt/filters.ts';
 

@@ -5,7 +5,7 @@
 import assert from 'node:assert/strict';
 import * as E from '../src/engine/engine.js';
 import { kernelBlocker } from '../src/analysis/risk/cpmKernel.ts';
-import { loeLoading, levelAroundLOE, reserveLOE } from '../src/workspace/logic/loeLoading.js';
+import { loeLoading, levelAroundLOE, reserveLOE } from '../src/workspace/logic/loeLoading.ts';
 import { optimiseScenario } from '../src/workspace/logic/optRun.js';
 
 let n = 0; const ok = (c, m) => { assert.ok(c, m); n++; };

@@ -5,7 +5,7 @@ import * as PX from '../logic/portfolioExpenses.js';
 import * as PF from '../logic/portfolio.js';
 import { normalizeFunding, baseCodeOf } from '../logic/finance.js';
 import { flagLock } from '../logic/editions.js';
-import { demoLoader } from '../logic/portfolioDemo.js';
+import { demoLoader } from '../logic/portfolioDemo.ts';
 import { useRev, useExt, Btn, Chip, Seg, Check, Sel, Tabs, Err, money0, download, csvOf, ticks, kfmt } from './c06kit.tsx';
 import type { C06Api } from './c06kit.tsx';
 

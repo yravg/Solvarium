@@ -4,7 +4,7 @@
 import assert from 'node:assert/strict';
 import * as E from '../src/engine/engine.js';
 import { propsOf, applyProps, pagesFor } from '../src/workspace/logic/activityProps.js';
-import { calcMoreOf } from '../src/workspace/logic/activityCalc.js';
+import { calcMoreOf } from '../src/workspace/logic/activityCalc.ts';
 import * as SW from '../src/workspace/logic/switches.js';
 import * as SP from '../src/io/spider.js';
 import { syncSpiderSource } from '../src/io/spiderEdit.ts';

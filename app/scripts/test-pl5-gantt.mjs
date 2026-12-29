@@ -9,7 +9,7 @@ import { join, dirname } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import * as E from '../src/engine/engine.js';
 import { dragLabActions } from '../src/state/dragLab.ts';
-import { maxLevel } from '../src/workspace/logic/selectorBar.js';
+import { maxLevel } from '../src/workspace/logic/selectorBar.ts';
 import { LAZY as LZ } from '../src/analysis/gantt/rowWindow.ts';
 import { makeLayout, saveLayout, listLayouts } from '../src/analysis/gantt/layouts.ts';
 

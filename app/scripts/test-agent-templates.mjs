@@ -64,7 +64,7 @@ console.log('demo pack: every demo shows every feature unless its description st
 {
   const { CATALOG } = await import('../src/projects/store.ts');
   const { baselineOf } = await import('../src/workspace/logic/versions.js');
-  const { tagProject } = await import('../src/workspace/logic/schedulePage.js');
+  const { tagProject } = await import('../src/workspace/logic/schedulePage.ts');
   const { validateRisk } = await import('../src/analysis/risk/register.js');
   const { scenarioKeyOf } = await import('../src/projects/demoPack.ts');
   const kv = mem(), packApi = createStore({ E, storage: kv, fetchText: async (n) => fs.readFileSync('public/uploads/' + n, 'utf8') });

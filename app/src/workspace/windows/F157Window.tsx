@@ -5,7 +5,7 @@
 import React, { useMemo, useState } from 'react';
 import { simopsWindows } from '../../analysis/xlg/vesselUse.ts';
 import { vesselSource, tracksOf, simopsBoard } from '../logic/xlgVessel.js';
-import { tracksInput } from '../logic/xlgMap.js';
+import { tracksInput } from '../logic/xlgMap.ts';
 import { platformOf } from '../../analysis/xlg/sequence.ts';
 import { useAppRev, Sec, Kpi, Btn, Chip } from './c04kit.tsx';
 import { addStrings } from '../../i18n/index.js';

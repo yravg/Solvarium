@@ -7,7 +7,7 @@ import * as E from '../src/engine/engine.js';
 import * as L from '../src/workspace/logic/lob.js';
 import * as ED from '../src/workspace/logic/lobEdit.js';
 import * as T from '../src/workspace/logic/tenantConfig.js';
-import * as S from '../src/workspace/logic/schedulePage.js';
+import * as S from '../src/workspace/logic/schedulePage.ts';
 import * as R from '../src/workspace/logic/rightViews.ts';
 import * as H from '../src/workspace/logic/headerNav.js';
 import * as D from '../src/workspace/logic/publicDrag.ts';

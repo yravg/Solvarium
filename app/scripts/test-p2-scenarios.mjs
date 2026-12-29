@@ -12,7 +12,7 @@ import * as NB from '../src/workspace/logic/normBooks.js';
 import * as RM from '../src/workspace/logic/resModel.js';
 import * as FN from '../src/workspace/logic/finance.js';
 import * as C from '../src/workspace/logic/costModel.js';
-import { projectTables } from '../src/workspace/logic/tableExport.js';
+import { projectTables } from '../src/workspace/logic/tableExport.ts';
 import { executeCommand } from '../src/workspace/logic/cmdRef.js';
 import { scenarioTrendPanel } from '../src/workspace/logic/ganttPanes.js';
 import { finishTriples } from '../src/workspace/logic/riskScenarios.js';

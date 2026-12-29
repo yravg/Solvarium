@@ -16,7 +16,7 @@
 //   effect: 'read' | 'write' | 'admin'  ->  minRole viewer | planner | admin  (the registry roles of workspace/registry.js)
 import { ROWS } from './cmdAll.js';
 import { commandByName as refByName } from './cmdRef.js';
-import { REGB_BOUND } from './cmdRegBStatus.js';
+import { REGB_BOUND } from './cmdRegBStatus.ts';
 import { WHY_A } from './cmdWhyA.ts';
 
 // one-line reasons of the commands that stay unsupported (regA: A..M); a command not listed keeps the generic note

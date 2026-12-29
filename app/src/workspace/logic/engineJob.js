@@ -7,7 +7,7 @@
 //   wire(result)       the result as plain JSON (Sets and typed arrays as arrays): the answer of POST /api/orgs/:org/engine/run (server/engine.mjs)
 import * as E from '../../engine/engine.js';
 import { createSolver } from '../../engine/arcl.ts';
-import { loeHold, reserveLOE } from './loeLoading.js';
+import { loeHold, reserveLOE } from './loeLoading.ts';
 import { levelWithOptions, engineOptionsOn } from './engineOptions.js';
 import { engineApi } from '../../engine/engineApi.js';
 import { hasResourceDemand, shortCircuitZeroDemand } from '../../engine/resourceDemand.ts';

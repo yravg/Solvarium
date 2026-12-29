@@ -4,7 +4,7 @@ import phoneStrings from '../../i18n/ws/phone.json' with { type: 'json' };
 import { G as RawG } from '../shell/glyphs.jsx';
 import { PHONE_CLOSED, PHONE_QUERY, PHONE_TABS, phoneReduce, phoneTabOf } from './phone-shell.ts';
 import type { PhoneAction, PhoneState } from './phone-shell.ts';
-import { CARD_TABLES, tableMark } from '../logic/phoneCards.js';
+import { CARD_TABLES, tableMark } from '../logic/phoneCards.ts';
 import './phone.css';
 import '../../views/phone-cards.css';
 

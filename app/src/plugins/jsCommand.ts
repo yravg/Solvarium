@@ -6,7 +6,7 @@
 //   const run = runJsCommand(app, record, 'tag', { by, budgetMs, spawn, audit, args, onCall })   // onCall(msg, answer): every sol call (the test kit's transcript)
 //   run.cancel();  const out = await run.promise   // { ok, status: 'done'|'budget'|'cancelled'|'error', result, error, elapsedMs, calls }
 //   runJsCommandInApp(api, record, cmd)           // the palette action: runs, toasts a failure; a proposal shows as the agent's card
-import { runSkill } from '../workspace/logic/skillSandbox.js';
+import { runSkill } from '../workspace/logic/skillSandbox.ts';
 import { createHost } from './host.ts';
 import { guardHost } from './guard.ts';
 

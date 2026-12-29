@@ -9,7 +9,7 @@ import * as NB from '../src/workspace/logic/normBooks.js';
 import * as RM from '../src/workspace/logic/resModel.js';
 import * as MT from '../src/workspace/logic/materials.js';
 import * as PD from '../src/workspace/logic/periods.js';
-import * as OT from '../src/workspace/logic/overtimeObjects.js';
+import * as OT from '../src/workspace/logic/overtimeObjects.ts';
 import * as CR from '../src/workspace/logic/crews.js';
 import * as ST from '../src/workspace/logic/structures.js';
 import * as PI from '../src/workspace/logic/perfInput.js';

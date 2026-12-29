@@ -4,18 +4,18 @@
 // Usage: npm run test:pl-skills
 import assert from 'node:assert/strict';
 import * as E from '../src/engine/engine.js';
-import { runSkill } from '../src/workspace/logic/skillSandbox.js';
+import { runSkill } from '../src/workspace/logic/skillSandbox.ts';
 import { scanSkillCode, SCHEDULE_API } from '../src/workspace/logic/skillWorkerCore.js';
 import { priceSchedule, ENGINES } from '../src/workspace/logic/skillEngines.js';
 import { nodeSkillWorker } from './lib-skill-worker.mjs';
 import * as W from '../src/workspace/logic/wiki.js';
 import * as K from '../src/workspace/logic/skills.js';
 import * as R from '../src/workspace/logic/routines.js';
-import { runResearch, planExperiments, hardChecks } from '../src/workspace/logic/researchLoop.js';
+import { runResearch, planExperiments, hardChecks } from '../src/workspace/logic/researchLoop.ts';
 import { makeQuestionCard, answerCard, defaultChoice, setFeedback } from '../src/agent/agentCards.ts';
 import { keyOutputs } from '../src/agent/keyOutputs.ts';
 import { kbReply, settleConflict } from '../src/agent/kbChat.ts';
-import { loeLoading, hasLoadedLOE } from '../src/workspace/logic/loeLoading.js';
+import { loeLoading, hasLoadedLOE } from '../src/workspace/logic/loeLoading.ts';
 
 let n = 0; const ok = (c, m) => { assert.ok(c, m); n++; console.log('  ok ' + m); };
 const spawn = nodeSkillWorker;

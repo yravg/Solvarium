@@ -12,9 +12,9 @@ import * as W from '../src/workspace/logic/chatWire.js';
 import { promptScenarios } from '../src/workspace/logic/optRun.js';
 import { generateStrategies, enumerateStrategySpace } from '../src/workspace/logic/generate.js';
 import { generateAsync } from '../src/workspace/logic/generateAsync.ts';
-import { JOBS } from '../src/workspace/logic/offPageJobs.js';
+import { JOBS } from '../src/workspace/logic/offPageJobs.ts';
 import { scheduleApi } from '../src/agent/scheduleApi.ts';
-import { normalizeExclusion, exclusionViolations } from '../src/workspace/logic/optSoft.js';
+import { normalizeExclusion, exclusionViolations } from '../src/workspace/logic/optSoft.ts';
 import { loadKit } from './agent-harness.mjs';
 
 let n = 0, fails = 0;

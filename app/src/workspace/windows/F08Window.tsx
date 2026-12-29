@@ -4,7 +4,7 @@
 import React from 'react';
 import { tr } from '../../i18n/index.js';
 import { REGISTER, EXPECT, runAll, summarize, goldenReport, resolveReq, metrics, LICENCES, toMarkdown, fmtMs } from '../logic/acceptance.js';
-import { houseALike, goldenText } from '../logic/goldenSet.js';
+import { houseALike, goldenText } from '../logic/goldenSet.ts';
 import { benchSynthetic } from '../logic/levelBench.js';
 import CI_SUITES from '../logic/ciSuites.json';
 import { Chip, Btn, Sec, Kpi, Tabs, Gauge, STATUS_KIND, readFile, winTip, onCtx, tipProps } from './c10kit.tsx';

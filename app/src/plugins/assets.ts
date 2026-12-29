@@ -20,7 +20,7 @@
 //   jobs, risks, rates, workbooks, tour  project.ext.PLG.<kind>
 //   dashboards solvarium.dash.templates.v1 (dashboard/addins.js gallery; DSH-040): template files, each through importTemplateFile; the badge
 //              is By your company for the organisation's own store install (record.origin.company), else By Community
-import { readTemplate } from '../workspace/logic/templateLib.js';
+import { readTemplate } from '../workspace/logic/templateLib.ts';
 import { importTemplateFile } from '../dashboard/templates.ts';
 import { TEMPLATES_KEY as DASH_KEY, MAX_GALLERY, sourceOf } from '../dashboard/addins.ts';
 import { normalizeSettings } from '../analysis/gantt/settings.js';

@@ -7,7 +7,7 @@ import * as E from '../src/engine/engine.js';
 import { readGanttWorkbook, ganttToProject, projectToGanttWorkbook, scenariosToGanttWorkbook, listWorkbookSheets, addDays } from '../src/io/xlsxGantt.js';
 import { bookTables, planEngine, keyDates, impactTable, scopeTable, weatherPairs, scenarioBook } from '../src/workspace/logic/scenarioOps.js';
 import { promptScenarios } from '../src/workspace/logic/optRun.js';
-import { levelAroundLOE } from '../src/workspace/logic/loeLoading.js';
+import { levelAroundLOE } from '../src/workspace/logic/loeLoading.ts';
 import { xerToProject } from '../src/io/xer.js';
 import { clientFixture, SYNTHETIC } from './fixtures.mjs';
 

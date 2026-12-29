@@ -1,6 +1,6 @@
 // P6BP-203..212 live-session-2 tab behaviour. Node, no browser.
 import { readFileSync } from 'node:fs';
-import { setCode } from '../src/workspace/logic/inspectorDetail.js';
+import { setCode } from '../src/workspace/logic/inspectorDetail.ts';
 import * as W from '../src/workspace/p6bp/w13b.js';
 import * as E from '../src/workspace/p6bp/w5.js';
 import { gridCatalogue } from '../src/workspace/p6bp/catalogue.ts';

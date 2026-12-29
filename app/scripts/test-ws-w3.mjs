@@ -5,7 +5,7 @@ import assert from 'node:assert/strict';
 import * as E from '../src/engine/engine.js';
 import * as K from '../src/workspace/logic/keys.js';
 import * as S from '../src/workspace/logic/selectionOps.js';
-import * as H from '../src/workspace/logic/history.js';
+import * as H from '../src/workspace/logic/history.ts';
 import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { createQuick, FOCUS_KEY, CHROME_KEY } from '../src/workspace/logic/quick.js';
@@ -471,7 +471,7 @@ const byId = new Map(cmds.map(c => [c.id, c]));
 // ---------- multi-project workspace (U08) ----------
 {
   const T = await import('../src/workspace/logic/docTabs.js');
-  const SB = await import('../src/workspace/logic/sideBySide.js');
+  const SB = await import('../src/workspace/logic/sideBySide.ts');
   const rows = [{ id: 1, code: 'RIV', name: 'Riverside', cutoffs: [{ id: 11, label: 'Update 1', cutoff_date: '2024-07-15' }, { id: 12, label: 'Update 3', cutoff_date: '2024-07-29' }] }, { id: 2, code: 'CASA', name: 'House A', cutoffs: [{ id: 21, label: 's1', cutoff_date: '2024-05-01' }] }];
   const st = memStore(), tabs = T.createDocTabs(st, 'ann', 3);
   tabs.add(T.tabFromRow(rows[0], rows[0].cutoffs[1])); tabs.add(T.tabFromRow(rows[0], rows[0].cutoffs[0])); tabs.add(T.tabFromRow(rows[1], rows[1].cutoffs[0]));

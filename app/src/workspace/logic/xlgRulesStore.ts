@@ -8,7 +8,7 @@ import { writeXlsx } from '../../analysis/quality/xlsx.ts';
 import { safeUnzip } from '../../io/safeZip.ts';
 import { toSolstd, fromSolstd } from '../../analysis/xlg/rulesStd.ts';
 import { LIBRARY, PINS, SCHEMES } from '../../analysis/xlg/rulesDemo.ts';
-import { buildCore } from './xlgRules.js';
+import { buildCore } from './xlgRules.ts';
 
 export const TENANT = 'Contractor A';
 export const USERS: string[] = ['planning lead', 'contracts engineer', 'Operator B planning', 'project planner'];

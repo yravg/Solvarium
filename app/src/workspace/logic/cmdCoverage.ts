@@ -4,7 +4,7 @@
 //   coverageLines(cov)         the lines `schedmate commands --coverage` prints
 //   policyTranscript(E)        three real runs: an unsupported command stops (exit 2), --skip-unsupported skips it (exit 1), a tolerant key warns (exit 1)
 import { registry, appendixEntries, FAMILY_IDS, GROUPS, PRIORITY_21, entryOf } from './cmdRegistry.js';
-import { cliExecute } from './cmdCli.js';
+import { cliExecute } from './cmdCli.ts';
 import { memFs } from './cmdSession.js';
 
 export type CmdStatus = 'implemented' | 'stub' | 'unsupported';

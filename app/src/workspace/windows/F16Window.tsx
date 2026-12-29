@@ -4,7 +4,7 @@ import React from 'react';
 import { tr } from '../../i18n/index.js';
 import { analyze, loadImport, restoreAppState, MAP_FIELDS, errorCount, fileChecks, mspReading } from '../logic/importWizard.js';
 import { saveLearned, loadLearned, exportLearned } from '../../io/xlsxAiMap.js';
-import { excelGrid, setHeaderTarget } from '../logic/importMapping.js';
+import { excelGrid, setHeaderTarget } from '../logic/importMapping.ts';
 import { tieOpenEnds, repairProject } from '../logic/importRepair.ts';
 import F16Text from './F16Text.tsx';
 import F16Msp, { MSP_DEFAULTS, mspOpts } from './F16Msp.tsx';

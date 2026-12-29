@@ -2,7 +2,7 @@
 import { spiderToProject } from '../src/io/spider.js';
 import { asgFile } from './gantt-asg-synth.mjs';
 import { asgTree } from '../src/analysis/gantt/asgTree.ts';
-import { asgTarget, targetResources, deleteAsg, colorAsg, replaceAsg, removeFromSkill, cutAsg, pasteAsg } from '../src/workspace/logic/ganttAsgMenu.js';
+import { asgTarget, targetResources, deleteAsg, colorAsg, replaceAsg, removeFromSkill, cutAsg, pasteAsg } from '../src/workspace/logic/ganttAsgMenu.ts';
 import { readAssignments, setAssignment } from '../src/workspace/logic/resModel.js';
 import { readSkills, readTeams } from '../src/workspace/logic/crews.js';
 let fails = 0;

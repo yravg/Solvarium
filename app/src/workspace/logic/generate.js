@@ -21,7 +21,7 @@
 //     cost = engine.computeCosts total + added resource units x rate x finish + mode costs (ext.OPT.cfg); in order-only mode the engine costs alone.
 //     In order-only mode most orders cost the same, so the Pareto rule keeps the earliest finish per cost and the rank breaks ties by peakSum (less peak first).
 import * as E from '../../engine/engine.js';
-import { normalizeLevers, normalizeExclusion, leverAllows, resolveExclusion, exclusionViolations, sequenceLinks, addLinks, writeSoftLogic } from './optSoft.js';
+import { normalizeLevers, normalizeExclusion, leverAllows, resolveExclusion, exclusionViolations, sequenceLinks, addLinks, writeSoftLogic } from './optSoft.ts';
 import { resourcePeaks, resolveGroup, chainGroups } from './generative.js';
 import { methodsOf, resolveMethods, applyMethods, scopeLabel } from './methods.js';
 

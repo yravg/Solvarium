@@ -3,7 +3,7 @@
 // Areas: cmd / grp / na / row / rowr / plat (command registry, Spider hot-key table), pal (palette), kb (hotkey sheet + remap), op (selection
 // edits), q (quick access: mini toolbar, go to, find, breadcrumb, history), cm (context menu), dnd (drag and drop), dt (document tabs),
 // ps (presets, focus mode), dc (discoverability).
-import { CMD_LABELS, GROUPS } from '../../workspace/logic/commandLabels.js';
+import { CMD_LABELS, GROUPS } from '../../workspace/logic/commandLabels.ts';
 import { ROW_ACTION, ROW_REASON, NA_TEXT, PLAT, kid } from '../../workspace/logic/rowTexts.ts';
 import UI from './w3ui.json' with { type: 'json' };
 import LAZY from './w3lazy.json' with { type: 'json' };

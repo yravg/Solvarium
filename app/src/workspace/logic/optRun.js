@@ -15,9 +15,9 @@
 // plus the skillEngines.priceSchedule money terms. A mode / a resource is a lever only when the levers allow it; a link only when listed.
 import * as E from '../../engine/engine.js';
 import { airlOptimize, sequenceAnnealer, priceSchedule, caveatsFor } from './skillEngines.js';
-import { leverAllows, addLinks, writeSoftLogic, resolveExclusion } from './optSoft.js';
+import { leverAllows, addLinks, writeSoftLogic, resolveExclusion } from './optSoft.ts';
 import { changeSet } from './scenarioOps.js';
-import { loeHold, reserveLOE, loeLoading } from './loeLoading.js';
+import { loeHold, reserveLOE, loeLoading } from './loeLoading.ts';
 import { resolveEditIntent, applyEdits, compareCriticalPath, resolveGenerativeIntent } from '../../agent/agent.js';
 import { applyIntent, enforceSpace, whatIfRows, whatIfTable } from './generative.js';
 import { WANTS_GENERATIVE } from './generativeGate.ts';

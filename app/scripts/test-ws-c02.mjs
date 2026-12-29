@@ -12,7 +12,7 @@ import { syncSpiderSource } from '../src/io/spiderEdit.ts';
 import { serializeProject, reviveProject } from '../src/projects/store.ts';
 import { build, act, link, sd, iso } from './spider-synth.mjs';
 import * as CB from '../src/workspace/logic/calendarBook.js';
-import * as CC from '../src/workspace/logic/c02common.js';
+import * as CC from '../src/workspace/logic/c02common.ts';
 import * as AT from '../src/workspace/logic/activityTypes.js';
 import * as LK from '../src/workspace/logic/links.js';
 import * as ST from '../src/workspace/logic/structures.js';

@@ -11,7 +11,7 @@ import { problemCounts } from './problemsFeed.ts';
 import { Chips, Histogram, stamp } from './bits.tsx';
 import * as I from '../logic/inspector.js';
 import * as H from '../logic/histogram.ts';
-import { DETAIL, nextDetail, codeRows, commitCode } from '../logic/inspectorDetail.js';
+import { DETAIL, nextDetail, codeRows, commitCode } from '../logic/inspectorDetail.ts';
 import ActivityComments from './ActivityComments.tsx'; // FEAT-21: the organisation's comments on this activity
 import AgentTab from '../../views/AgentTab.tsx';
 import DockAgent from '../../views/DockAgent.tsx';

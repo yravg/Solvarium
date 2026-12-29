@@ -90,7 +90,7 @@ export const workspaceActions: MethodGroup = {
   // the CPM and the LST order of the open project from the worker; installed only while that project is still the open one
   wsSolveBig(this: any, label: string, done?: (cpm: any) => void): Promise<any> {
     const p = this._bigJob = this.project;
-    return import('../workspace/logic/cpmBig.js').then(m => m.cpmBigAsync(p, () => this.project === p, undefined, this.activeScheme ? this.activeScheme() : undefined)).then((r: any) => {
+    return import('../workspace/logic/cpmBig.ts').then(m => m.cpmBigAsync(p, () => this.project === p, undefined, this.activeScheme ? this.activeScheme() : undefined)).then((r: any) => {
       if (this._bigJob === p) this._bigJob = null;
       if (calcState.get().mode) calcState.end(); // the worker run of wsCommitBig (F9 sets no mode)
       if (!r || this.project !== p) { this.wsBigCatchUp(); return null; }

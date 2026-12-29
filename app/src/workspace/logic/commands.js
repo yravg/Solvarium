@@ -14,7 +14,7 @@ import { buildViewMenu } from './viewMenu.js';
 import { canon, formatCombo, conflictsFor, effectiveKeys } from './keys.js';
 import { getQuick } from './quick.js';
 import * as O from './appOps.js';
-import { GROUPS, CMD_LABELS } from './commandLabels.js';
+import { GROUPS, CMD_LABELS } from './commandLabels.ts';
 import { PRESETS } from './presets.js';
 import { canOpen } from '../registry.js';
 import { lockOf } from './editions.js';

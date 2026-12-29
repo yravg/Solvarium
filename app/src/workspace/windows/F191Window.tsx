@@ -1,7 +1,7 @@
 // G37 batch logic review. One button is one api.commit. Show driving path uses the Gantt focus filter (showInGantt); Show all clears it.
 import React, { useState } from 'react';
 import type { CSSProperties, ReactElement, ReactNode } from 'react';
-import '../logic/logicStrings.js';
+import '../logic/logicStrings.ts';
 import { reviewLinks, removeLinks, addChain, setSoft, drivingPath, suggestSoftLinks } from '../logic/logicReview.js';
 import { clearFilter } from '../logic/appOps.js';
 import { Root as RawRoot, Strip as RawStrip, Panel as RawPanel, Btn as RawBtn, Note as RawNote, Check as RawCheck } from './c02ui.tsx';

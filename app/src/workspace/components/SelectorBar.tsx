@@ -2,7 +2,7 @@
 import React, { useRef, useState } from 'react';
 import type { ReactNode } from 'react';
 import { normalizeSettings } from '../../analysis/gantt/settings.js';
-import { objectViews, structures, maxLevel, currentPhase, SCALE, scaleIndex } from '../logic/selectorBar.js';
+import { objectViews, structures, maxLevel, currentPhase, SCALE, scaleIndex } from '../logic/selectorBar.ts';
 import { bus } from '../logic/viewBus.js';
 import { DEFAULT_COLS } from '../logic/tableEngine.js';
 import * as LA from './layoutActions.ts';

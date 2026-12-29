@@ -3,7 +3,7 @@
 import React from 'react';
 import * as X from '../logic/eva.js';
 import { baselineOf, baselineStatus } from '../logic/versions.js';
-import { tagProject, listTags } from '../logic/schedulePage.js';
+import { tagProject, listTags } from '../logic/schedulePage.ts';
 import { fmtDate } from '../../projects/store.ts';
 import { isoOf } from '../logic/projectProps.js';
 import * as C from '../logic/costModel.js';

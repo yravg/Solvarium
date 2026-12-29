@@ -24,7 +24,7 @@ import { phaseOf, platformOf } from '../../analysis/xlg/sequence.ts';
 import { vesselModel } from '../../analysis/xlg/reportModel.ts';
 import { sequenceOf } from './xlgSync.js';
 import { vesselTracks } from '../../analysis/xlg/tracks.ts';
-import { tracksInput } from './xlgMap.js';
+import { tracksInput } from './xlgMap.ts';
 
 export const LIMITS = [
   { op: 'JKT', hs: 1.5, wind: 15 }, { op: 'TS', hs: 1.2, wind: 12 }, { op: 'REMOVE', hs: 1.5, wind: 15 }, { op: 'HKP', hs: 2.5, wind: 18 },

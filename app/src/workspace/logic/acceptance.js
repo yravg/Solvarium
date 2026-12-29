@@ -16,7 +16,7 @@ import * as E from '../../engine/engine.js';
 import { spiderToProject, parseSpiderDate, spiderLoad } from '../../io/spider.js';
 import { spiderAnalysis } from '../../analysis/parity/api.ts';
 import { runHealth } from '../../agent/dcma.js';
-import { houseALike } from './goldenSet.js';
+import { houseALike } from './goldenSet.ts';
 import { matrixGrid, CLASS_LETTER } from './stakeholderMatrix.ts';
 import { benchSynthetic, benchHouseA, goalMeter } from './levelBench.js';
 import { replayJ12051 } from './levelResults.js';

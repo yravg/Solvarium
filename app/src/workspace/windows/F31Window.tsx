@@ -8,7 +8,7 @@ import { useWatch, useAppRev, Btn, Chip, Sec, Tabs, hhmm, stamp } from './c08kit
 import RawAuditLogView from '../../views/AuditLogView.tsx';
 const AuditLogView = RawAuditLogView as unknown as (props: { project: string; onClose: () => void }) => ReactElement | null;
 import { restoreRows, normDepth } from '../logic/undoHistory.ts';
-import { projectHash } from '../logic/refBooks.js';
+import { projectHash } from '../logic/refBooks.ts';
 import { keyActivate } from '../../util/keyActivate.ts';
 
 const KIND_CHIP: Record<string, string> = { calc: 'warn', accept: 'good', alert: 'bad', import: 'na', edit: '', data: '' };

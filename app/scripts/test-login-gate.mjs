@@ -1,7 +1,7 @@
 // E-05 login gate (logic/loginGate.js + setUserPass in logic/access.js). Every expected value is worked out by hand. Run from app/: node scripts/test-login-gate.mjs
 import assert from 'node:assert/strict';
 import { demoOrg, setUserPass, newOrg, ROLES } from '../src/workspace/logic/access.js';
-import * as LG from '../src/workspace/logic/loginGate.js';
+import * as LG from '../src/workspace/logic/loginGate.ts';
 
 let n = 0;
 const ok = (c, m) => { assert.ok(c, m); n++; };

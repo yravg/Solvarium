@@ -9,7 +9,7 @@ import * as E from '../src/engine/engine.js';
 import { serializeProject, reviveProject } from '../src/projects/store.ts';
 import { synthBook } from './xlg-synth.mjs';
 import { clientFixture } from './fixtures.mjs';
-import { tracksInput, projector, chainX } from '../src/workspace/logic/xlgMap.js';
+import { tracksInput, projector, chainX } from '../src/workspace/logic/xlgMap.ts';
 
 let pass = 0, fail = 0;
 const ok = (cond, msg) => { if (cond) { pass++; console.log('PASS  ' + msg); } else { fail++; console.log('FAIL  ' + msg); } };

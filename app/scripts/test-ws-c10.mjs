@@ -23,7 +23,7 @@ const readText = async (rel) => { try { return readFileSync(join(root, 'public',
 const utc = (...a) => Date.UTC(...a);
 
 // ============================================================================================================ goldenSet
-import * as G from '../src/workspace/logic/goldenSet.js';
+import * as G from '../src/workspace/logic/goldenSet.ts';
 section('golden set: structure and the engine against hand-computed dates');
 {
   const g = G.houseALike();
@@ -203,7 +203,7 @@ section('F29 usage counters: the four kinds, owner-only toggle, server totals an
 }
 
 // ============================================================================================================ F47 variance and EVA templates run from existing data (SP-AB-13)
-import * as RV from '../src/workspace/logic/reportVariance.js';
+import * as RV from '../src/workspace/logic/reportVariance.ts';
 section('F47 variance and EVA templates: two revisions, cost and progress (hand computed)');
 {
   const base = E.buildConstruction();
@@ -299,7 +299,7 @@ section('F33 gap register and discrepancies');
 }
 
 // ============================================================================================================ glossary (F27)
-import * as GL from '../src/workspace/logic/glossary.js';
+import * as GL from '../src/workspace/logic/glossary.ts';
 import { GLOSSARY } from '../src/i18n/glossary.ts';
 section('F27 glossary');
 {
@@ -428,7 +428,7 @@ section('docs hub: tags, sources, schema, coverage, formulas, scope');
 }
 
 // ============================================================================================================ tutorials
-import * as TU from '../src/workspace/logic/tutorials.js';
+import * as TU from '../src/workspace/logic/tutorials.ts';
 section('tutorials: stages, asserted values, gallery, walk, FinMat, personas');
 {
   eq(TU.STAGES.map(s => s.id), ['create', 'activities', 'resources', 'cpm', 'level', 'cost', 'risk', 'result'], 'eight stages');
@@ -792,7 +792,7 @@ section('F47 on the Riverside demo: the resource cost by week, month and resourc
   const gcl = tcl.lines.find(l => l.kind === 'grand');
   ok(gcl.total < gcl.budget && Math.round(gcl.budget) === 222870, 'in a shorter range the total is below the budget column, which still holds the whole value');
 }
-import * as RS from '../src/workspace/logic/reportStats.js';
+import * as RS from '../src/workspace/logic/reportStats.ts';
 import { runHealth } from '../src/agent/dcma.js';
 section('F47 schedule statistics and the resource overload report (Riverside demo, the engine CPM)');
 {
@@ -1071,7 +1071,7 @@ section('helpFor: what-is-this lookup for tooltips and the context menu');
   const D = await import('../src/workspace/logic/docsHub.js');
   for (const h of Object.values(H.FEATURE_HELP)) if (h.open) { ok(['F08', 'F27', 'F33', 'F38', 'F42'].includes(h.open) || /^F\d\d$/.test(h.open), 'target ' + h.open); if (h.open === 'F38') ok(D.HUB.some(x => x.id === h.props.section), 'hub section ' + h.props.section); }
   // glossary terms: the term id resolves to its Spider word
-  const GL = await import('../src/workspace/logic/glossary.js');
+  const GL = await import('../src/workspace/logic/glossary.ts');
   ok(GL.TERMS.every(x => H.helpFor('term:' + x.id).props.term === x.spider), 'all 30 terms resolve');
   // tooltip strings: every ws.*.tip_* key has both languages, and the window tips exist for the built windows
   const tipKeys = Object.keys(c10.en).filter(k => /\.tip_/.test(k));

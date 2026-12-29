@@ -4,8 +4,8 @@
 import assert from 'node:assert/strict';
 import { unzipSync } from 'fflate';
 import '../src/i18n/ws/register.ts';
-import * as S from '../src/workspace/logic/sampleSets.js';
-import * as TU from '../src/workspace/logic/tutorials.js';
+import * as S from '../src/workspace/logic/sampleSets.ts';
+import * as TU from '../src/workspace/logic/tutorials.ts';
 import { spiderToProject } from '../src/io/spider.js';
 import { spiderAnalysis } from '../src/analysis/parity/api.ts';
 import { runSpiderLevel } from '../src/analysis/parity/spiderLevel.js';

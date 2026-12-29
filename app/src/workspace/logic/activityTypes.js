@@ -14,7 +14,7 @@
 // in hours of its calendar; the day grid gets round(hours / mean work day), at least 1 (the Spider importer's rule, so the source and
 // the day grid stay in step). When the project carries a Spider source the same edit is written there (DPH, VolPlan, VolDone, Unit,
 // MultSpend, DurPlan / DurPlanD, assigns.Prod), and the fingerprints follow.
-import { actRowOf, cloneSrc, hpdOf } from './c02common.js';
+import { actRowOf, cloneSrc, hpdOf } from './c02common.ts';
 import { readBook, meanWorkDay } from './calendarBook.js';
 
 export const TYPES = ['Duration', 'Productivity', 'Hammock', 'Milestone', 'Switch', 'Trigger'];

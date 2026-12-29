@@ -6,7 +6,7 @@
 import * as RM from './resModel.js';
 import * as MT from './materials.js';
 import * as PD from './periods.js';
-import * as OT from './overtimeObjects.js';
+import * as OT from './overtimeObjects.ts';
 import * as CR from './crews.js';
 import * as ST from './structures.js';
 import * as PK from './propsKit.js';

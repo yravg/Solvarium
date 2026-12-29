@@ -2,7 +2,7 @@
 // Run from app/: node scripts/test-dist-pack.mjs
 import assert from 'node:assert/strict';
 import { demoOrg, recordMerge } from '../src/workspace/logic/access.js';
-import * as DP from '../src/workspace/logic/distPack.js';
+import * as DP from '../src/workspace/logic/distPack.ts';
 
 let n = 0;
 const ok = (c, m) => { assert.ok(c, m); n++; };

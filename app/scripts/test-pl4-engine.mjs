@@ -9,7 +9,7 @@ import { loadKit } from './agent-harness.mjs';
 import { scheduleActions } from '../src/state/schedule.ts';
 import { workspaceActions } from '../src/state/workspace.ts';
 import { makeApi } from '../src/workspace/api.js';
-import { levelAroundLOE } from '../src/workspace/logic/loeLoading.js';
+import { levelAroundLOE } from '../src/workspace/logic/loeLoading.ts';
 import { runEngineJob, engineAsync } from '../src/workspace/logic/engineJob.js';
 import { startLevel } from '../src/workspace/logic/levelRun.js';
 

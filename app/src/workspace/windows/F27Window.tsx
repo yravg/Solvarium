@@ -2,7 +2,7 @@
 // data-date / target-finish block with this project's own examples; import warnings that find their term; one SchedMate name per concept; identity note; EN / ID switch.
 import React, { useMemo, useState } from 'react';
 import { pressable } from '../logic/gridA11y.ts';
-import { counts, filterTerms, lockedTerms, noteKey, P6_CONSTRAINTS, ONE_NAME, explainWarning, constraintExamples, glossaryMarkdown } from '../logic/glossary.js';
+import { counts, filterTerms, lockedTerms, noteKey, P6_CONSTRAINTS, ONE_NAME, explainWarning, constraintExamples, glossaryMarkdown } from '../logic/glossary.ts';
 import { setLocale, getLocale, useLocale } from '../../i18n/index.js';
 import { Chip, Btn, Sec, STATUS_KIND, winTip, onCtx, tipProps } from './c10kit.tsx';
 import type { C10ContextApi } from './c10kit.tsx';

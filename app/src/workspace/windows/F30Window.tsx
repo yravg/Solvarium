@@ -3,7 +3,7 @@
 // of its rules; every route as OpenAPI; the JS / Python bindings; and the regression harness. The engine is the same session the F71 editor and the server use.
 import React from 'react';
 import { tr } from '../../i18n/index.js';
-import { cliExecute, parityOf, tokenize, usage, hasFlag, toggleFlag } from '../logic/cmdCli.js';
+import { cliExecute, parityOf, tokenize, usage, hasFlag, toggleFlag } from '../logic/cmdCli.ts';
 import { createSession, logLine, reportJson } from '../logic/cmdSession.js';
 import { demoFs, goldenReplay, SCRIPT_1, SCRIPT_2, SCRIPT_3, NIGHTLY, MONTHLY } from '../logic/cmdDemo.js';
 import { parseMacroFile } from '../logic/cmdScript.js';

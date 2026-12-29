@@ -10,7 +10,7 @@
 // stepped "available" line; the Spider levelling enforces them once applyAvailability() has copied them to spiderSource.schedmate.availability (rscAvailability(); spiderRsc.js firstConflict: capacity per period, jump to the period end).
 // A resource that is NOT available at all (quantity 0) can also be turned into
 // calendar exceptions of the resource's own Spider calendar, which the Spider CPM and RSC do use (effective calendar): see applyUnavailability().
-import { readOvertimeObjects } from './overtimeObjects.js';
+import { readOvertimeObjects } from './overtimeObjects.ts';
 import { readResources, readAssignments, srcOf, extOf, withExt, hoursPerDay, activityHours, setActivityHours, otRule, otBaseHours, str, num, round6 } from './resModel.js';
 import { normalizeRule, checkTier, timeFactor } from './overtime.js';
 import { weekShifts } from './calShifts.ts';

@@ -4,7 +4,7 @@
 import React from 'react';
 import { tr } from '../../i18n/index.js';
 import { normalizeCalcOptions, applyCalcRecord, CALC_SUPPORT, FLOW_STEPS, PROFILE_DIFFS, RESTORE_MODES, restoreUnknown, restoreAffects, restoreEnabled, p6Options, p6WhatIf } from '../logic/calcOptions.js';
-import { dayGridPlan, targetCheck, backwardSummary, negativeFloat, targetDay } from '../logic/dayGridCalc.js';
+import { dayGridPlan, targetCheck, backwardSummary, negativeFloat, targetDay } from '../logic/dayGridCalc.ts';
 import { mostLikelyOf } from '../logic/switches.js';
 import { createRunLog } from '../logic/calcReport.js';
 import { LEVEL_FIELDS } from '../../analysis/parity/spiderLevel.js';
@@ -14,7 +14,7 @@ import { determinism } from '../logic/perfMonitor.js';
 import { costsOf } from '../logic/calcCommands.js';
 import { calcCommand } from './F10Window.tsx';
 import F19Adjust from './F19Adjust.tsx';
-import { adjustChanged, alignAdjust } from '../logic/dayAdjust.js';
+import { adjustChanged, alignAdjust } from '../logic/dayAdjust.ts';
 import { useAppRev, Chip, Btn, Sec, Check, Radio, Tabs, Bar, runKey } from './c04kit.tsx';
 import { isoOfDay } from '../../util/dates.ts';
 import type { WinWindowProps } from './winApi.ts';

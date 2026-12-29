@@ -270,7 +270,7 @@ const chain = (extra = {}) => {
   eq([...P.archiveTotals(r.project.ext.F34.archive).values()].map(t => [t.id, t.actualCost, t.matCost]), [['A', 4600, 600]], 'archive totals');
 
   // Apply over the store: next version, data date, lifecycle, stale and duplicate-date refusals
-  const { applyPeriod } = await import('../src/workspace/logic/perfApply.js');
+  const { applyPeriod } = await import('../src/workspace/logic/perfApply.ts');
   const { createStore } = await import('../src/projects/store.ts');
   const V = await import('../src/workspace/logic/versions.js');
   const store = createStore({ E, storage: mem() });
@@ -285,7 +285,7 @@ const chain = (extra = {}) => {
   ok(E.solveCPM(saved).makespan === 16 && app1.cpm.makespan === 16, 'rescheduled finish 16');
   ok((await store.loadVersion(cid)).project.activities[0].status === undefined, 'the base version is not written');
   // options: Reschedule, level as well, EVA; dry run writes nothing
-  const PA = await import('../src/workspace/logic/perfApply.js');
+  const PA = await import('../src/workspace/logic/perfApply.ts');
   eq([PA.normalizeApply({ level: true, reschedule: false }), PA.defaultApply()], [{ reschedule: false, level: false, eva: true }, { reschedule: true, level: false, eva: true }], 'level as well needs Reschedule; defaults: reschedule and EVA on, level off');
   const dr = PA.dryRun(E, { project: withRec, rec: P.readRecord(withRec), startDate: S, startIso: S, endIso: END, ids: ['A'] }, {});
   ok(!dr.written && dr.errors.length === 0 && dr.rows === 1 && dr.finishBefore === 12 && dr.finishAfter === 16 && dr.changes[0].id === 'A' && dr.changes[0].pct === 60, 'dry run: A 60 %, finish 12 -> 16, no error');

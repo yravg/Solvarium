@@ -8,9 +8,9 @@ import { applyIntent, whatIfRows, whatIfTable, enforceSpace } from '../src/works
 import { resolveEditIntent, productivityFactor, parseDurationIntent, parseConstraintIntent, parseCalendarDate } from '../src/agent/agent.js';
 import { BROAD_CASES } from '../src/agent/evalset.broad.ts';
 import * as W from '../src/workspace/logic/chatWire.js';
-import { planFor, PLAN_NAME } from '../src/workspace/logic/scenarioPlan.js';
+import { planFor, PLAN_NAME } from '../src/workspace/logic/scenarioPlan.ts';
 import { scheduleApi } from '../src/agent/scheduleApi.ts';
-import { normalizeExclusion, exclusionViolations } from '../src/workspace/logic/optSoft.js';
+import { normalizeExclusion, exclusionViolations } from '../src/workspace/logic/optSoft.ts';
 import { setLocale, loadTable } from '../src/i18n/index.ts';
 await loadTable('id'); // the Indonesian table loads on demand (bundle plan step 2)
 import { buildOffshore } from './fixture-offshore.mjs';

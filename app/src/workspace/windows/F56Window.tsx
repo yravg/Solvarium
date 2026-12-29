@@ -5,7 +5,7 @@ import React from 'react';
 import * as E from '../../engine/engine.js';
 import * as AY from '../logic/a11y.js';
 import * as WS from '../logic/wsSettings.js';
-import { auditDom, AUDIT_TABS } from '../logic/a11yAudit.js';
+import { auditDom, AUDIT_TABS } from '../logic/a11yAudit.ts';
 import { applyAppearance } from '../logic/appearance.js';
 import { reducedNow, keyCommand } from '../logic/motion.js';
 import { matchShellKey } from '../logic/shell.js';

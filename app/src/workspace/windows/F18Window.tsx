@@ -6,11 +6,11 @@ import { normalizeRcsOptions, normalizeCalcOptions, rcsMethod, rcsScriptLine, RC
 import { createRunLog } from '../logic/calcReport.js';
 import { peaksOf } from '../logic/calcCommands.js';
 import { referenceRows } from '../logic/levelBench.js';
-import { effectivePriorities, phasePriorities, mapUrgencyToPrior, relativeValues } from '../logic/priorityModel.js';
+import { effectivePriorities, phasePriorities, mapUrgencyToPrior, relativeValues } from '../logic/priorityModel.ts';
 import { startLevel } from '../logic/levelRun.js';
 import { startPortfolioLevel } from '../logic/portfolioRun.ts';
 import { inPortfolio, memberLoader } from '../logic/portfolioPage.ts';
-import { canPrevious } from '../logic/prevVersion.js';
+import { canPrevious } from '../logic/prevVersion.ts';
 import F18Prev, { usePrevInfo } from './F18Prev.tsx';
 import F18TeamsRaw from './F18Teams.tsx';
 import F18PortfolioRaw from './F18Portfolio.tsx';

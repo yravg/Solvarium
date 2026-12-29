@@ -4,7 +4,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { formFactor, PHONE_QUERY, PHONE_TABS, phoneTabOf, phoneReduce, PHONE_CLOSED } from '../src/workspace/phone/phone-shell.ts';
-import { primaryIndex, cardFromRow, cardsFromTable, projectSpan, barPct, rowCritical, ganttPhoneModel, tableMark } from '../src/workspace/logic/phoneCards.js';
+import { primaryIndex, cardFromRow, cardsFromTable, projectSpan, barPct, rowCritical, ganttPhoneModel, tableMark } from '../src/workspace/logic/phoneCards.ts';
 import { MAIN_TABS } from '../src/workspace/logic/headerNav.js';
 import { initialSide, sideOnChat, sideOnShow, sideOnHide } from '../src/workspace/logic/homeSide.js';
 import { createPanels } from '../src/workspace/logic/panels.js';

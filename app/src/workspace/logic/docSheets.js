@@ -1,7 +1,7 @@
 // Table documents (F70, SP-AB-15): a typed-column sheet (TEXT / NUM / TIME), fields, a filter, a formula run, compare and merge with another document, and
 // apply to the activity table with accept / reject per row. The formula is parsed here (numbers, field names, + - * / ( ), ROUND FLOOR CEIL ABS MIN MAX):
 // no eval. Pure: every function returns a new document; the caller stores it (ext.F70.docs).
-import { tableToCsv, tableToJson, tableToHtml, tableToXlsx } from './tableExport.js';
+import { tableToCsv, tableToJson, tableToHtml, tableToXlsx } from './tableExport.ts';
 
 export const TYPES = ['TEXT', 'NUM', 'TIME'];
 const iso = /^\d{4}-\d{2}-\d{2}$/;

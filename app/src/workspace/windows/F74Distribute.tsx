@@ -5,7 +5,7 @@
 import React from 'react';
 import { tr } from '../../i18n/index.js';
 import * as AC from '../logic/access.js';
-import * as DP from '../logic/distPack.js';
+import * as DP from '../logic/distPack.ts';
 import { bestEffort } from '../../util/safe.js';
 import { channelsFor } from '../logic/measure.js';
 import * as X from '../../io/transportClient.js';

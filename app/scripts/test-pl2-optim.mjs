@@ -9,13 +9,13 @@ import * as ARCL from '../src/engine/arcl.ts';
 import * as A from '../src/agent/agent.js';
 import * as O from '../src/workspace/logic/optRun.js';
 import { acceptInto } from '../src/agent/wording.ts';
-import { softRuns, exclusionViolations, normalizeLevers } from '../src/workspace/logic/optSoft.js';
+import { softRuns, exclusionViolations, normalizeLevers } from '../src/workspace/logic/optSoft.ts';
 import { changeSet, applyItems } from '../src/workspace/logic/scenarioOps.js';
 import { parseXER, xerToProject } from '../src/io/xer.js';
 import { diffRevisions } from '../src/analysis/forensics/diff.ts';
-import { compare as sideBySide } from '../src/workspace/logic/sideBySide.js';
+import { compare as sideBySide } from '../src/workspace/logic/sideBySide.ts';
 import { dragTable } from '../src/workspace/logic/floatReview.js';
-import { tableToCsv, tableToXlsx } from '../src/workspace/logic/tableExport.js';
+import { tableToCsv, tableToXlsx } from '../src/workspace/logic/tableExport.ts';
 import * as B from './bench-optim.mjs';
 
 let n = 0; const ok = (c, m) => { assert.ok(c, m); n++; };

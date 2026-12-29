@@ -90,7 +90,7 @@ console.log('Part I-01: transfer to results statistics');
 // =============================================================================================================== I-02
 console.log('Part I-02: data distribution');
 {
-  const D = await import('../src/workspace/logic/distribution.js');
+  const D = await import('../src/workspace/logic/distribution.ts');
   const R = await import('../src/workspace/logic/reportsMenu.js');
   const vals = []; for (let i = 0; i < 100; i++) vals.push(40 + (i % 10)); // ten of each of 40..49
   const d = D.distribution(vals, { bins: 10, whole: true });
@@ -138,8 +138,8 @@ console.log('Part I-02: data distribution');
 // =============================================================================================================== I-07
 console.log('Part I-07: sample datasets for ctl, sdpm, finmat');
 {
-  const S = await import('../src/workspace/logic/sampleSets.js');
-  const TU = await import('../src/workspace/logic/tutorials.js');
+  const S = await import('../src/workspace/logic/sampleSets.ts');
+  const TU = await import('../src/workspace/logic/tutorials.ts');
   const { spiderToProject } = await import('../src/io/spider.js');
   const { spiderAnalysis } = await import('../src/analysis/parity/api.ts');
   const { default: c01 } = await import('../src/i18n/ws/c01.json', { with: { type: 'json' } });
@@ -378,7 +378,7 @@ console.log('Part I-06: web viewer site model');
 // =============================================================================================================== I-09
 console.log('Part I-09: XER field parity (measured) and IFC 4D binding');
 {
-  const XP = await import('../src/workspace/logic/xerParity.js');
+  const XP = await import('../src/workspace/logic/xerParity.ts');
   const r = XP.xerParity({ E });
   eq(r.rows.map(x => x.id), XP.CATALOG.map(c => c.id), 'one row per catalog entry, in order');
   ok(r.rows.every(x => XP.STATES.includes(x.state) && x.table && x.cols), 'every row has a table, columns and one of three states');

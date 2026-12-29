@@ -13,7 +13,7 @@ import { parsePlf } from '../../io/plf.ts';
 import { layoutFromPlf, layoutPatchFromPlf, plfFromLayout, applyActivityDetails } from '../../io/plfLayout.ts';
 import { getPanels, BOTTOM_TABS } from '../logic/panels.js';
 import { setRibbon, readRibbon } from '../logic/ribbonPref.js';
-import { LAYOUTS, layoutPatch, snapshot, saveCustom, renameCustom, deleteCustom, readCustom, writeCustom, layoutOpenDecision } from '../logic/layoutPresets.js';
+import { LAYOUTS, layoutPatch, snapshot, saveCustom, renameCustom, deleteCustom, readCustom, writeCustom, layoutOpenDecision } from '../logic/layoutPresets.ts';
 import { useDialog } from '../p6bp/dlg.ts';
 import { G } from './glyphs.jsx';
 import { SugCard, toastHost } from './Favs.jsx';

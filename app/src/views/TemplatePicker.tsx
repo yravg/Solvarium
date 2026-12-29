@@ -2,7 +2,7 @@
 import { useState } from 'react';
 import type { ChangeEvent, CSSProperties } from 'react';
 import * as E from '../engine/engine.js';
-import { listTemplates, readTemplate, saveTemplate, buildTemplate } from '../workspace/logic/templateLib.js';
+import { listTemplates, readTemplate, saveTemplate, buildTemplate } from '../workspace/logic/templateLib.ts';
 
 export interface TemplateParam {
   key: string;

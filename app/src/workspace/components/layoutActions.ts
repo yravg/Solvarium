@@ -2,7 +2,7 @@ import {
   saveLayout, makeLayout, deleteLayout, publishLayout, renameShared,
   copyToUser, exportLayout, importLayout, listLayouts,
 } from '../../analysis/gantt/layouts.ts';
-import { layoutSettings } from '../logic/selectorBar.js';
+import { layoutSettings } from '../logic/selectorBar.ts';
 import { evalFilter } from '../logic/filterBuilder.js';
 import { VIEWS } from '../logic/tableEngine.js';
 import { bus } from '../logic/viewBus.js';

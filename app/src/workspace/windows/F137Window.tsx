@@ -10,7 +10,7 @@ import { effectiveRules, effectiveBindings, sectionCounts, SECTIONS, overridesOf
 import type { StandardDef } from '../../analysis/xlg/rulesStd.ts';
 import { bindsRow, releaseGate, resolveBindings, diffStates, fmtDay, BIND_COLUMNS } from '../../analysis/xlg/rulesApply.ts';
 import type { CoreManifest } from '../../analysis/xlg/rulesApply.ts';
-import { stateUnder } from '../logic/xlgRules.js';
+import { stateUnder } from '../logic/xlgRules.ts';
 import { withStd, solstdZip, solstdName, readSolstd, TENANT } from '../logic/xlgRulesStore.ts';
 import { BUILDS, TARGETS, SOURCES, FACTS, SCOPE_KM } from '../../analysis/xlg/rulesDemo.ts';
 import { PFCC } from '../../analysis/xlg/contractDemo.ts';

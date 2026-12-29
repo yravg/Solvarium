@@ -4,7 +4,7 @@ import { createPortal } from 'react-dom';
 import { tr } from '../../i18n/index.ts';
 import { ICONS } from '../logic/ribbon.js';
 import { useRibbonPref, setRibbon, MAX_PINS } from '../logic/ribbonPref.js';
-import { DEFAULT_PINS, PIN_LOOK, PIN_COMBOS, pinCatalog, hotkeyOf, togglePin, movePin } from '../logic/quickPins.js';
+import { DEFAULT_PINS, PIN_LOOK, PIN_COMBOS, pinCatalog, hotkeyOf, togglePin, movePin } from '../logic/quickPins.ts';
 import { useBar } from './ShellBar.tsx';
 import { itemClick } from './barActions.ts';
 import * as K from '../logic/keys.js';

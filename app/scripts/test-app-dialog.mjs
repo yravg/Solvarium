@@ -16,7 +16,7 @@ import {
   resetDialogsForTest,
 } from '../src/util/appDialog.ts';
 import * as UP from '../src/util/userPrefs.ts';
-import { canRemove } from '../src/workspace/logic/team.js';
+import { canRemove } from '../src/workspace/logic/team.ts';
 import { teamActions } from '../src/state/team.ts';
 
 const APP = path.join(path.dirname(fileURLToPath(import.meta.url)), '..');
