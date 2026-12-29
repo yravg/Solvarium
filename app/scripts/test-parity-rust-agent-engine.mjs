@@ -7,9 +7,36 @@
 import assert from 'node:assert/strict';
 import { execFileSync, spawnSync } from 'node:child_process';
 import fs from 'node:fs';
+import { registerHooks } from 'node:module';
 import path from 'node:path';
 import { performance } from 'node:perf_hooks';
 import { fileURLToPath } from 'node:url';
+
+// Allow loading read-only JS/TS reference modules that transitively import
+// optional UI/zip packages (e.g. react, fflate) even in worktrees without app/node_modules.
+registerHooks({
+  resolve(specifier, context, nextResolve) {
+    try {
+      return nextResolve(specifier, context);
+    } catch (e) {
+      if (!specifier.startsWith('.') && !specifier.startsWith('/') && !specifier.startsWith('node:')) {
+        return { url: 'stub:' + specifier, shortCircuit: true };
+      }
+      throw e;
+    }
+  },
+  load(url, context, nextLoad) {
+    if (url.startsWith('stub:')) {
+      return {
+        format: 'module',
+        source:
+          'export default {}; export const useState=()=>{}; export const useEffect=()=>{}; export const useMemo=()=>{}; export const useCallback=()=>{}; export const useRef=()=>{}; export const useSyncExternalStore=()=>{}; export const createContext=()=>({}); export const useContext=()=>({}); export const zipSync=()=>{}; export const unzipSync=()=>{}; export const zlibSync=x=>x; export const unzlibSync=x=>x; export const strToU8=x=>x; export const strFromU8=x=>x; export const deflateSync=x=>x; export const inflateSync=x=>x;',
+        shortCircuit: true,
+      };
+    }
+    return nextLoad(url, context);
+  },
+});
 
 // Read-only JS/TS reference imports
 import { validateProject, issueText, issueLines, newIssues } from '../src/engine/validate.ts';
@@ -75,6 +102,81 @@ import {
   memoryRefs,
   applyRerank,
 } from '../src/agent/memory/recall.ts';
+// Wave 2 read-only JS/TS reference imports (16 modules)
+import {
+  inputOf,
+  checkOutput,
+  orderOf,
+  checkRows,
+  fieldValues,
+  durationProposal,
+  riskSummary,
+  riskConfig,
+  costRollup,
+  rankStrategies,
+  exportFileOf,
+} from '../src/plugins/rulePoints.ts';
+import { scanRuleCode, seededRng } from '../src/plugins/engineRuleCore.ts';
+import { scopesOf, validateCore } from '../src/plugins/shared/core.ts';
+import { canon as canonHotkey } from '../src/workspace/logic/keys.js';
+const { diffProject } = await import('../src/plugins/cmdRun.ts');
+const {
+  commandId,
+  commandDescriptors,
+  placedAt,
+  placementLabel,
+} = await import('../src/plugins/commands.ts');
+const { hashName, resolveTab } = await import('../src/state/viewUrl.ts');
+import {
+  chipNodeIds,
+  buildBrain,
+  localGraph,
+  refsFor,
+  scopeLessons,
+} from '../src/agent/brain.ts';
+import {
+  scenarioNameFrom,
+  acceptInto,
+  estimatedImpactLine,
+  greetingText,
+  editsProposedLine,
+  editsAcceptedLine,
+  diagnoseDrivingWording,
+  compressIntro,
+  compressReduceLine,
+  codeIdentified,
+  bulkFindName,
+  bulkIncreasePct,
+  reducePctLine,
+  addMultiPrereqWording,
+  addMultiZoneWording,
+} from '../src/agent/wording.ts';
+import { expandShorthand, phraseScope } from '../src/agent/shorthand.ts';
+import {
+  ANALYSIS_PRESETS,
+  detectAnalysisIntent,
+  presetQuestion,
+} from '../src/agent/analysisIntents.ts';
+import {
+  buildProjectSummary,
+  inferSoftCodes,
+  detectParadePatterns,
+  detectInterfaces,
+} from '../src/agent/projectSummary.ts';
+import {
+  crewDur,
+  crewable,
+  addGangs,
+  withCrews,
+  crewUsage,
+  peakCrews,
+  crewHist,
+} from '../src/agent/workflow/exploreDeep.ts';
+import { DOCS_MAX_CHARS, refsNote, docsBlock } from '../src/agent/docsBlock.ts';
+import { nextReview } from '../src/agent/plannerPolicy.ts';
+import { keyOutputs } from '../src/agent/keyOutputs.ts';
+import { csvCell } from '../src/util/csv.ts';
+import { lastAnswerKey, carryRoute, answerKey } from '../src/agent/followUp.ts';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const REPO = path.resolve(__dirname, '..', '..');
@@ -522,6 +624,673 @@ const cases = [
       return { keepScores, recall, best, lines, refs, reranked };
     },
   },
+  // -------------------------------------------------------------------------
+  // Wave 2 (Parity Swarm #46 — 16 newly ported modules)
+  // -------------------------------------------------------------------------
+  {
+    name: '13 plugin rulePoints',
+    req: {
+      op: 'rule_points',
+      payload: {
+        project: {
+          name: 'Offshore',
+          dataDate: 5,
+          defaultCal: '5d',
+          activities: [
+            { id: 'A1', name: 'Mob', wbs: 'W1', dur: 4, preds: [], req: { R1: 1 } },
+            { id: 'A2', name: 'Lift', wbs: 'W2', dur: 6, preds: [{ id: 'A1', type: 'FS', lag: 1 }], req: { R1: 2 } },
+          ],
+          resources: [{ id: 'R1', name: 'HLV', cap: 2, rate: 1000 }],
+        },
+        ctx: { cpm: { ok: true, ES: { A1: 0, A2: 5 }, EF: { A1: 4, A2: 11 }, LS: { A1: 0, A2: 5 }, LF: { A1: 4, A2: 11 }, TF: { A1: 0, A2: 0 }, makespanWd: 11 } },
+        prioOut: { keys: { A1: 2, A2: 1 } },
+        badPrioOut: { order: ['A1'] },
+        checkOut: { checks: [{ id: 'c1', name: 'Open ends', status: 'warn', metric: 2, threshold: 0, message: '2 open', ids: ['A1'] }] },
+        fieldOut: { name: 'Score', type: 'number', values: { A1: 10, A2: 20 } },
+        durOut: { durations: { A1: 5, A2: 6 } },
+        simResult: { ok: true, seed: 7, finish: [[10, 12, 15, 20, 25]], wdIdx: Array.from({ length: 26 }, (_, i) => i), fingerprint: 'fp1' },
+        riskOut: { inputs: { A1: { o: 3, ml: 4, p: 6 } } },
+        costOut: { costs: { A1: 100, A2: 300 } },
+        strategies: [{ id: 's1', label: 'Base' }, { id: 's2', label: 'Fast' }],
+        objOut: { scores: { s1: 10, s2: 5 } },
+        expOut: { name: 'plan.csv', text: 'id,dur\nA1,4', mime: 'text/csv' },
+      },
+    },
+    js: () => {
+      const p = {
+        name: 'Offshore',
+        dataDate: 5,
+        defaultCal: '5d',
+        activities: [
+          { id: 'A1', name: 'Mob', wbs: 'W1', dur: 4, preds: [], req: { R1: 1 } },
+          { id: 'A2', name: 'Lift', wbs: 'W2', dur: 6, preds: [{ id: 'A1', type: 'FS', lag: 1 }], req: { R1: 2 } },
+        ],
+        resources: [{ id: 'R1', name: 'HLV', cap: 2, rate: 1000 }],
+      };
+      const ctx = { cpm: { ok: true, ES: { A1: 0, A2: 5 }, EF: { A1: 4, A2: 11 }, LS: { A1: 0, A2: 5 }, LF: { A1: 4, A2: 11 }, TF: { A1: 0, A2: 0 }, makespanWd: 11 } };
+      const inp = inputOf('priority.rule', p, ctx);
+      return {
+        input: inp,
+        okPrio: checkOutput('priority.rule', { keys: { A1: 2, A2: 1 } }, inp),
+        badPrio: checkOutput('priority.rule', { order: ['A1'] }, inp),
+        order: orderOf(inp, { keys: { A1: 2, A2: 1 } }),
+        checkRows: checkRows({ checks: [{ id: 'c1', name: 'Open ends', status: 'warn', metric: 2, threshold: 0, message: '2 open', ids: ['A1'] }] }),
+        fieldValues: fieldValues({ name: 'Score', type: 'number', values: { A1: 10, A2: 20 } }),
+        durationProposal: durationProposal(p, { durations: { A1: 5, A2: 6 } }),
+        riskSummary: riskSummary({ ok: true, seed: 7, finish: [[10, 12, 15, 20, 25]], wdIdx: Array.from({ length: 26 }, (_, i) => i), fingerprint: 'fp1' }),
+        riskConfig: riskConfig({ inputs: { A1: { o: 3, ml: 4, p: 6 } } }),
+        costRollup: costRollup(p, { costs: { A1: 100, A2: 300 } }),
+        ranked: rankStrategies([{ id: 's1', label: 'Base' }, { id: 's2', label: 'Fast' }], { scores: { s1: 10, s2: 5 } }),
+        exportFile: exportFileOf({ name: 'plan.csv', text: 'id,dur\nA1,4', mime: 'text/csv' }),
+        exportCheck: checkOutput('export.format', { name: 'plan.csv', text: 'id,dur\nA1,4', mime: 'text/csv' }, inp),
+      };
+    },
+  },
+  {
+    name: '14 plugin engineRuleCore scan + rng',
+    req: {
+      op: 'engine_rule_scan',
+      payload: {
+        codes: [
+          'return { order: input.activities.map(a => a.id) };',
+          'return { x: Math.random() };',
+          'return Date.now();',
+          'fetch("https://example.com");',
+          'const f = obj["constructor"];',
+          '   ',
+        ],
+        seed: 42,
+      },
+    },
+    js: () => {
+      const codes = [
+        'return { order: input.activities.map(a => a.id) };',
+        'return { x: Math.random() };',
+        'return Date.now();',
+        'fetch("https://example.com");',
+        'const f = obj["constructor"];',
+        '   ',
+      ];
+      const rngFn = seededRng(42);
+      return {
+        scans: codes.map((c) => scanRuleCode(c)),
+        rng: [rngFn(), rngFn(), rngFn(), rngFn(), rngFn()],
+      };
+    },
+  },
+  {
+    name: '15 plugin cmdRun diffProject',
+    req: {
+      op: 'cmd_diff',
+      payload: {
+        before: {
+          activities: [
+            { id: 'A1', name: 'Excavate', dur: 5, wbs: 'W1', preds: [], req: { R1: 1 } },
+            { id: 'A2', name: 'Old', dur: 2, preds: [{ id: 'A1', type: 'FS', lag: 0 }] },
+          ],
+        },
+        after: {
+          activities: [
+            { id: 'A1', name: 'Excavate', dur: 7, wbs: 'W1', preds: [], req: { R1: 2 } },
+            { id: 'A3', name: 'Pour', dur: 4, preds: [{ id: 'A1', type: 'SS', lag: 2 }] },
+          ],
+        },
+      },
+    },
+    js: () =>
+      diffProject(
+        {
+          activities: [
+            { id: 'A1', name: 'Excavate', dur: 5, wbs: 'W1', preds: [], req: { R1: 1 } },
+            { id: 'A2', name: 'Old', dur: 2, preds: [{ id: 'A1', type: 'FS', lag: 0 }] },
+          ],
+        },
+        {
+          activities: [
+            { id: 'A1', name: 'Excavate', dur: 7, wbs: 'W1', preds: [], req: { R1: 2 } },
+            { id: 'A3', name: 'Pour', dur: 4, preds: [{ id: 'A1', type: 'SS', lag: 2 }] },
+          ],
+        },
+      ),
+  },
+  {
+    name: '16 plugin shared/core validation',
+    req: {
+      op: 'shared_core',
+      payload: {
+        adapter: { app: 'solvarium', scopes: ['schedule:read'], methods: { 'schedule.get': 'schedule:read' } },
+        manifest: { key: 'acme.lookahead', name: 'Lookahead', version: '1.2.0', apps: ['solvarium'], scopes: ['schedule:read'] },
+        badManifest: { key: 'BAD', name: '', version: '1.2', apps: ['other'], scopes: ['unknown'] },
+        infoMsg: { v: 1, id: 1, method: 'runtime.info' },
+        missingMsg: { v: 1, id: 2, method: 'missing.fn' },
+      },
+    },
+    js: () => {
+      const adapter = {
+        app: 'solvarium',
+        scopes: ['schedule:read'],
+        methods: { 'schedule.get': { scope: 'schedule:read' } },
+        run: () => null,
+      };
+      const manifest = { key: 'acme.lookahead', name: 'Lookahead', version: '1.2.0', apps: ['solvarium'], scopes: ['schedule:read'] };
+      const badManifest = { key: 'BAD', name: '', version: '1.2', apps: ['other'], scopes: ['unknown'] };
+      return {
+        scopes: scopesOf(manifest, 'solvarium'),
+        valid: validateCore(manifest, adapter),
+        invalid: validateCore(badManifest, adapter),
+        info: { v: 1, id: 1, ok: true, data: { app: 'solvarium', key: 'acme.lookahead', version: '1.2.0', scopes: ['schedule:read'] } },
+        notFound: { v: 1, id: 2, ok: false, error: { code: 'NOT_FOUND', message: 'no method missing.fn in solvarium' } },
+      };
+    },
+  },
+  {
+    name: '17 plugin commands descriptors + placement',
+    req: {
+      op: 'plugin_commands',
+      payload: {
+        key: 'acme.tools',
+        id: 'fix',
+        hotkey: 'cmd + shift + r',
+        taken: ['Ctrl+Shift+X'],
+        gid: 'analyse',
+        activity: { id: 'M1', dur: 0 },
+        record: {
+          manifest: {
+            key: 'acme.tools',
+            name: 'Acme',
+            version: '1.0.0',
+            author: { name: 'Alice', verified: true },
+            commands: [
+              {
+                id: 'fix',
+                kind: 'spider-script',
+                file: 'fix.sps',
+                placements: [
+                  { at: 'ribbon.group', tab: 'risk', label: 'Fix Risks', hotkey: 'ctrl+shift+r' },
+                  { at: 'gantt.rowMenu', when: { selected: 'milestone' } },
+                ],
+              },
+            ],
+          },
+        },
+      },
+    },
+    js: () => {
+      const rec = {
+        manifest: {
+          key: 'acme.tools',
+          name: 'Acme',
+          version: '1.0.0',
+          author: { name: 'Alice', verified: true },
+          commands: [
+            {
+              id: 'fix',
+              kind: 'spider-script',
+              file: 'fix.sps',
+              placements: [
+                { at: 'ribbon.group', tab: 'risk', label: 'Fix Risks', hotkey: 'ctrl+shift+r' },
+                { at: 'gantt.rowMenu', when: { selected: 'milestone' } },
+              ],
+            },
+          ],
+        },
+      };
+      const stripLoad = (arr) => arr.map(({ load: _load, ...rest }) => rest);
+      const descs = commandDescriptors(rec, { taken: new Set(['Ctrl+Shift+X']) });
+      return {
+        commandId: commandId('acme.tools', 'fix'),
+        canon: canonHotkey('cmd + shift + r'),
+        descriptors: stripLoad(descs),
+        placedRibbon: stripLoad(placedAt(descs, 'ribbon.group', { gid: 'analyse' })),
+        placedRow: stripLoad(placedAt(descs, 'gantt.rowMenu', { activity: { id: 'M1', dur: 0 } })),
+        label: placementLabel(descs[0], 'ribbon.group'),
+      };
+    },
+  },
+  {
+    name: '18 state viewUrl hash + resolveTab',
+    req: {
+      op: 'view_url',
+      payload: {
+        hashInputs: ['dash', 'assurance', 'forensics', 'gantt', 'timecost'],
+        resolveInputs: ['SolvaHealth', 'tia', 'weather', 'schedule', 'unknown-route'],
+      },
+    },
+    js: () => ({
+      hashNames: ['dash', 'assurance', 'forensics', 'gantt', 'timecost'].map(hashName),
+      resolved: ['SolvaHealth', 'tia', 'weather', 'schedule', 'unknown-route'].map(resolveTab),
+    }),
+  },
+  {
+    name: '19 agent brain graph + localGraph + scopeLessons',
+    req: {
+      op: 'agent_brain',
+      payload: {
+        code: 'P1',
+        chips: [{ kind: 'wbs', id: 'Marine', label: 'Marine' }, { kind: 'resource', id: 'R1', label: 'Crane' }],
+        entries: [
+          {
+            code: 'P1',
+            name: 'Alpha',
+            version: 'R0',
+            project: {
+              resources: [{ id: 'R1', name: 'Crane' }],
+              activities: [
+                { id: 'A1', name: 'Lift', wbs: 'Marine', req: { R1: 1 }, preds: [] },
+                { id: 'A2', name: 'Weld', wbs: 'Marine', req: {}, preds: [{ id: 'A1' }] },
+              ],
+            },
+          },
+        ],
+        lessons: [
+          { id: 'L1', when: 100, project: 'Alpha', request: 'Add crane shift', impact: '-3d', nodes: ['n:marine'] },
+          { id: 'L2', when: 200, kind: 'analysis', record: { key: 'risks' }, nodes: ['n:marine'] },
+        ],
+        focus: 'a:P1/A1',
+        tag: { project: 'Alpha', version: 'R0', dataDate: '2026-05-01' },
+        text: 'DCMA checks passed',
+        scopeActs: [{ id: 'A1', wbs: 'Marine' }],
+      },
+    },
+    js: () => {
+      const chips = [{ kind: 'wbs', id: 'Marine', label: 'Marine' }, { kind: 'resource', id: 'R1', label: 'Crane' }];
+      const entries = [
+        {
+          code: 'P1',
+          name: 'Alpha',
+          version: 'R0',
+          project: {
+            resources: [{ id: 'R1', name: 'Crane' }],
+            activities: [
+              { id: 'A1', name: 'Lift', wbs: 'Marine', req: { R1: 1 }, preds: [] },
+              { id: 'A2', name: 'Weld', wbs: 'Marine', req: {}, preds: [{ id: 'A1' }] },
+            ],
+          },
+        },
+      ];
+      const lessons = [
+        { id: 'L1', when: 100, project: 'Alpha', request: 'Add crane shift', impact: '-3d', nodes: ['n:marine'] },
+        { id: 'L2', when: 200, kind: 'analysis', record: { key: 'risks' }, nodes: ['n:marine'] },
+      ];
+      const brain = buildBrain(entries, lessons);
+      return {
+        chipNodes: chipNodeIds('P1', chips),
+        brain,
+        local: localGraph(brain, 'a:P1/A1', 1),
+        refs: refsFor({ tag: { project: 'Alpha', version: 'R0', dataDate: '2026-05-01' }, chips, lessons, text: 'DCMA checks passed' }),
+        scopeLessons: scopeLessons(lessons, { code: 'P1', activities: [{ id: 'A1', wbs: 'Marine' }], limit: 3 }),
+      };
+    },
+  },
+  {
+    name: '20 agent wording templates + acceptInto',
+    req: {
+      op: 'agent_wording',
+      payload: {
+        messages: [
+          { msg: "New scenario: add activity called 'QA Check' to each zone" },
+          { msg: 'Reduce #piling by 20%' },
+          { msg: 'Increase #concrete by 15%' },
+          { msg: 'Fix open ends' },
+          { msg: 'Custom', hint: { name: 'Lift', dur: 4 } },
+        ],
+        scenarios: [{ id: 's0', name: 'Base', project: { k: 0 } }],
+        activeId: 's0',
+        entry: { id: 's1', name: 'Fast', project: { k: 1 }, order: ['A1'], orderRule: 'LFT', wasLeveled: true },
+      },
+    },
+    js: () => {
+      const scenarios = [{ id: 's0', name: 'Base', project: { k: 0 } }];
+      const entry = { id: 's1', name: 'Fast', project: { k: 1 }, order: ['A1'], orderRule: 'LFT', wasLeveled: true };
+      return {
+        names: [
+          scenarioNameFrom("New scenario: add activity called 'QA Check' to each zone"),
+          scenarioNameFrom('Reduce #piling by 20%'),
+          scenarioNameFrom('Increase #concrete by 15%'),
+          scenarioNameFrom('Fix open ends'),
+          scenarioNameFrom('Custom', { name: 'Lift', dur: 4 }),
+        ],
+        acceptNew: acceptInto(scenarios, 's0', entry, false),
+        acceptDraft: acceptInto(scenarios, 's0', entry, true),
+        impact: estimatedImpactLine({ delta: -5, before: 120, after: 115 }, 'd'),
+        greeting: greetingText(),
+        proposed: editsProposedLine(4),
+        accepted: editsAcceptedLine(4),
+        driving: diagnoseDrivingWording('A2', 'A1'),
+        compressIntro: compressIntro('A5'),
+        compressLine: compressReduceLine('A1', 10, 7),
+        code1: codeIdentified('CON', 1),
+        codeN: codeIdentified('CON', 3),
+        bulkFind: bulkFindName('Pour', 5),
+        bulkInc: bulkIncreasePct('Pour', 5, 10),
+        reducePct: reducePctLine('#CON', 20),
+        prereq: addMultiPrereqWording('A', 'B', 'C'),
+        zone: addMultiZoneWording('QA', 'W1', 2, 'A', 'B'),
+      };
+    },
+  },
+  {
+    name: '21 agent shorthand + phraseScope',
+    req: {
+      op: 'agent_shorthand',
+      payload: {
+        inputs: [
+          'HLV mob slips ten days',
+          'Allow 2 days WOW on the topside lift.',
+          'The DSV arrives 1 week late',
+          'Pipelay slips three days',
+        ],
+        project: {
+          activities: [
+            { id: 'A1', name: 'Mobilise pile barge' },
+            { id: 'A2', name: 'Pile installation and grouting' },
+            { id: 'A3', name: 'Pile cap concrete' },
+          ],
+        },
+        phraseMsg: 'extend pile installation by 3 days',
+        missingMsg: 'delay turbine commissioning by 5 days',
+      },
+    },
+    js: () => {
+      const proj = {
+        activities: [
+          { id: 'A1', name: 'Mobilise pile barge' },
+          { id: 'A2', name: 'Pile installation and grouting' },
+          { id: 'A3', name: 'Pile cap concrete' },
+        ],
+      };
+      return {
+        expanded: [
+          'HLV mob slips ten days',
+          'Allow 2 days WOW on the topside lift.',
+          'The DSV arrives 1 week late',
+          'Pipelay slips three days',
+        ].map(expandShorthand),
+        scoped: phraseScope(proj, 'extend pile installation by 3 days'),
+        missing: phraseScope(proj, 'delay turbine commissioning by 5 days'),
+      };
+    },
+  },
+  {
+    name: '22 agent analysisIntents + presetQuestion',
+    req: {
+      op: 'agent_intents',
+      payload: {
+        queries: [...ANALYSIS_PRESETS.map((p) => p.q), 'hello world'],
+        project: { activities: [{ id: 'M0', dur: 0 }, { id: 'T5', dur: 3 }] },
+      },
+    },
+    js: () => ({
+      detected: [...ANALYSIS_PRESETS.map((p) => p.q), 'hello world'].map(detectAnalysisIntent),
+      presetQuestion: presetQuestion({ q: 'Trace {act}' }, { activities: [{ id: 'M0', dur: 0 }, { id: 'T5', dur: 3 }] }),
+    }),
+  },
+  {
+    name: '23 agent projectSummary',
+    req: {
+      op: 'agent_summary',
+      payload: {
+        project: {
+          name: 'Tower',
+          resources: [{ id: 'CR1', name: 'Crane', cap: 1 }],
+          activities: [
+            { id: 'A1', name: 'Pour Concrete - Zone A', dur: 5, wbs: 'Zone A', codes: ['CON', 'Concrete'], preds: [] },
+            { id: 'A2', name: 'Pour Concrete - Zone B', dur: 5, wbs: 'Zone B', codes: ['CON'], preds: [{ id: 'A1' }] },
+          ],
+        },
+      },
+    },
+    js: () => {
+      const proj = {
+        name: 'Tower',
+        resources: [{ id: 'CR1', name: 'Crane', cap: 1 }],
+        activities: [
+          { id: 'A1', name: 'Pour Concrete - Zone A', dur: 5, wbs: 'Zone A', codes: ['CON', 'Concrete'], preds: [] },
+          { id: 'A2', name: 'Pour Concrete - Zone B', dur: 5, wbs: 'Zone B', codes: ['CON'], preds: [{ id: 'A1' }] },
+        ],
+      };
+      return {
+        summary: buildProjectSummary(proj),
+        softCodes: inferSoftCodes(proj),
+        patterns: detectParadePatterns(proj),
+        interfaces: detectInterfaces(proj),
+      };
+    },
+  },
+  {
+    name: '24 agent exploreDeep crew allocation',
+    req: {
+      op: 'explore_deep',
+      payload: {
+        project: {
+          horizon: 30,
+          resources: [{ id: 'V1', name: 'HLV', cap: 1 }],
+          activities: [
+            { id: 'A1', dur: 10, req: {} },
+            { id: 'A2', dur: 8, req: { V1: 1 } },
+            { id: 'M1', dur: 0, req: {} },
+          ],
+        },
+        limit: 6,
+        rate: 750,
+        bound: ['V1'],
+        crews: { A1: 4 },
+        res: { makespan: 7, usage: { _LAB: [2, 4, 4, 3, 2, 1, 1, 0] } },
+      },
+    },
+    js: () => {
+      const proj = {
+        horizon: 30,
+        resources: [{ id: 'V1', name: 'HLV', cap: 1 }],
+        activities: [
+          { id: 'A1', dur: 10, req: {} },
+          { id: 'A2', dur: 8, req: { V1: 1 } },
+          { id: 'M1', dur: 0, req: {} },
+        ],
+      };
+      const withPool = addGangs(proj, { limit: 6, rate: 750, bound: (r) => r === 'V1' });
+      const applied = withCrews(withPool, { A1: 4 });
+      const res = { makespan: 7, usage: { _LAB: [2, 4, 4, 3, 2, 1, 1, 0] } };
+      return {
+        durs: [1, 2, 3, 4].map((k) => crewDur(10, k)),
+        crewable: proj.activities.map(crewable),
+        withPool,
+        applied,
+        usage: crewUsage(res),
+        peak: peakCrews(res),
+        hist: crewHist(res, 4),
+      };
+    },
+  },
+  {
+    name: '25 agent docsBlock + refsNote',
+    req: {
+      op: 'agent_docs_block',
+      payload: {
+        refs: [
+          {
+            name: 'Notice.pdf',
+            kind: 'document',
+            pages: 3,
+            ocr: { confidence: 82, lowPages: [2] },
+            facts: { dated: { iso: '2026-05-01' }, periods: [{ text: '28 days', due: { iso: '2026-05-29', rule: 'calendar' } }], clauses: ['20.1'] },
+            text: 'Contractor hereby gives notice under Clause 20.1.',
+          },
+          { name: 'Rates.xlsx', kind: 'sheet', sheets: ['S1'] },
+        ],
+        max: 80,
+      },
+    },
+    js: () => {
+      const refs = [
+        {
+          name: 'Notice.pdf',
+          kind: 'document',
+          pages: 3,
+          ocr: { confidence: 82, lowPages: [2] },
+          facts: { dated: { iso: '2026-05-01' }, periods: [{ text: '28 days', due: { iso: '2026-05-29', rule: 'calendar' } }], clauses: ['20.1'] },
+          text: 'Contractor hereby gives notice under Clause 20.1.',
+        },
+        { name: 'Rates.xlsx', kind: 'sheet', sheets: ['S1'] },
+      ];
+      return {
+        refsNote: refsNote(refs),
+        docsFull: docsBlock(refs, DOCS_MAX_CHARS),
+        docsCut: docsBlock(refs, 80),
+      };
+    },
+  },
+  {
+    name: '26 agent plannerPolicy nextReview',
+    req: {
+      op: 'planner_policy',
+      payload: {
+        cases: [
+          {
+            project: { dataDate: 10, activities: [{ id: 'A1', status: 'Complete' }] },
+            plan: { S: {}, F: {} },
+            probability: 0.9,
+            costMissing: false,
+          },
+          {
+            project: { dataDate: 0, activities: [{ id: 'A1' }] },
+            plan: { S: { A1: 0 }, F: { A1: 5 } },
+            probability: null,
+            costMissing: false,
+          },
+          {
+            project: {
+              dataDate: 0,
+              resources: [{ id: 'R1', cap: 1 }],
+              activities: [
+                { id: 'A1', preds: [], req: { R1: 2 } },
+                { id: 'A2', preds: [{ id: 'A1' }], req: { R1: 2 } },
+              ],
+            },
+            plan: { S: { A1: 0, A2: 0 }, F: { A1: 5, A2: 5 } },
+            probability: 0.9,
+            costMissing: false,
+          },
+          {
+            project: {
+              dataDate: 10,
+              resources: [{ id: 'R1', cap: 10 }],
+              activities: [
+                { id: 'A1', preds: [] },
+                { id: 'A2', preds: [{ id: 'A1' }] },
+              ],
+            },
+            plan: { S: { A1: 10, A2: 15 }, F: { A1: 15, A2: 20 } },
+            probability: 0.85,
+            costMissing: true,
+          },
+        ],
+      },
+    },
+    js: () => {
+      const cases = [
+        [{ dataDate: 10, activities: [{ id: 'A1', status: 'Complete' }] }, { S: {}, F: {} }, 0.9, false],
+        [{ dataDate: 0, activities: [{ id: 'A1' }] }, { S: { A1: 0 }, F: { A1: 5 } }, null, false],
+        [
+          {
+            dataDate: 0,
+            resources: [{ id: 'R1', cap: 1 }],
+            activities: [
+              { id: 'A1', preds: [], req: { R1: 2 } },
+              { id: 'A2', preds: [{ id: 'A1' }], req: { R1: 2 } },
+            ],
+          },
+          { S: { A1: 0, A2: 0 }, F: { A1: 5, A2: 5 } },
+          0.9,
+          false,
+        ],
+        [
+          {
+            dataDate: 10,
+            resources: [{ id: 'R1', cap: 10 }],
+            activities: [
+              { id: 'A1', preds: [] },
+              { id: 'A2', preds: [{ id: 'A1' }] },
+            ],
+          },
+          { S: { A1: 10, A2: 15 }, F: { A1: 15, A2: 20 } },
+          0.85,
+          true,
+        ],
+      ];
+      return cases.map(([p, pl, pr, cm]) => nextReview(p, pl, pr, cm));
+    },
+  },
+  {
+    name: '27 agent keyOutputs + csvCell',
+    req: {
+      op: 'agent_key_outputs',
+      payload: {
+        cells: ['=SUM(A1)', '-2', 'a,b', 'plain'],
+        message: {
+          role: 'agent',
+          proposal: {
+            status: 'accepted',
+            matches: ['A1'],
+            rows: [
+              { id: 'A1', name: 'Excavate', field: 'dur', before: 5, after: 8 },
+              { field: 'warning', before: '', after: 'ignore' },
+            ],
+          },
+          refs: [{ kind: 'screen', label: 'Health', to: ['assurance', 'dcma'] }],
+          sources: [{ n: 1, cite: 'Clause 8.4', factId: 'f1' }],
+          skillRun: { title: 'Audit', file: 'audit.md', markdown: '# Ok' },
+          text: 'a'.repeat(401),
+        },
+      },
+    },
+    js: () => ({
+      cells: ['=SUM(A1)', '-2', 'a,b', 'plain'].map(csvCell),
+      outputs: keyOutputs({
+        role: 'agent',
+        proposal: {
+          status: 'accepted',
+          matches: ['A1'],
+          rows: [
+            { id: 'A1', name: 'Excavate', field: 'dur', before: 5, after: 8 },
+            { field: 'warning', before: '', after: 'ignore' },
+          ],
+        },
+        refs: [{ kind: 'screen', label: 'Health', to: ['assurance', 'dcma'] }],
+        sources: [{ n: 1, cite: 'Clause 8.4', factId: 'f1' }],
+        skillRun: { title: 'Audit', file: 'audit.md', markdown: '# Ok' },
+        text: 'a'.repeat(401),
+      }),
+    }),
+  },
+  {
+    name: '28 agent followUp routing',
+    req: {
+      op: 'agent_follow_up',
+      payload: {
+        msgs: [
+          { role: 'user', text: 'Show risks' },
+          { role: 'agent', record: { key: 'riskdrivers' } },
+        ],
+        followUps: ['show me the top 3 of those', 'now review the critical path of those', 'unrelated'],
+        answerMsg: 'which of them drove it?',
+      },
+    },
+    js: () => {
+      const msgs = [
+        { role: 'user', text: 'Show risks' },
+        { role: 'agent', record: { key: 'riskdrivers' } },
+      ];
+      const last = lastAnswerKey(msgs);
+      return {
+        last,
+        carried: ['show me the top 3 of those', 'now review the critical path of those', 'unrelated'].map((m) =>
+          carryRoute(last, m),
+        ),
+        answerKey: answerKey(msgs, 'which of them drove it?', null, null),
+      };
+    },
+  },
 ];
 
 // Run parity check
@@ -561,7 +1330,7 @@ const benchRes = JSON.parse(benchProc.stdout);
 const rustMs = benchRes.computeMs;
 const speedup = jsMs / rustMs;
 
-console.log(`PARITY PASS: ${passed}/${cases.length} cases (12 ported modules) — 100% exact match`);
+console.log(`PARITY PASS: ${passed}/${cases.length} cases (28 ported modules: Waves 1–2) — 100% exact match`);
 console.log(
   `BENCHMARK (${benchRes.ops} ops): JS=${jsMs.toFixed(2)} ms | Rust=${rustMs.toFixed(2)} ms | Speedup=${speedup.toFixed(2)}x`,
 );
