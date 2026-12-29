@@ -340,13 +340,13 @@ export function writeMSPXML(px: { header?: Record<string, any>; tables: Record<s
   const taskXml = (t: Record<string, any>, level: number, outline: string): string => {
     const mile = t.task_type === 'TT_Mile' || t.task_type === 'TT_FinMile';
     const tgt = num(t.target_drtn_hr_cnt), rem = t.status_code === 'TK_Complete' ? 0 : (t.remain_drtn_hr_cnt === '' || t.remain_drtn_hr_cnt == null ? tgt : num(t.remain_drtn_hr_cnt));
-    let pct: number | null = t.phys_complete_pct !== '' && t.phys_complete_pct != null ? num(t.phys_complete_pct) : null;
-    if (t.status_code === 'TK_Complete') pct = 100;
-    else if (pct == null || (t.status_code === 'TK_Active' && pct === 0)) pct = t.status_code === 'TK_Active' && tgt > 0 ? Math.max(1, Math.round(100 * (1 - rem / tgt))) : 0;
-    if (t.status_code === 'TK_NotStart') pct = 0;
-    const physical = t.phys_complete_pct !== '' && t.phys_complete_pct != null ? num(t.phys_complete_pct) : pct;
+    let durationPercent: number | null = t.phys_complete_pct !== '' && t.phys_complete_pct != null ? num(t.phys_complete_pct) : null;
+    if (t.status_code === 'TK_Complete') durationPercent = 100;
+    else if (durationPercent == null || (t.status_code === 'TK_Active' && durationPercent === 0)) durationPercent = t.status_code === 'TK_Active' && tgt > 0 ? Math.max(1, Math.round(100 * (1 - rem / tgt))) : 0;
+    if (t.status_code === 'TK_NotStart') durationPercent = 0;
+    const pct = t.phys_complete_pct !== '' && t.phys_complete_pct != null ? num(t.phys_complete_pct) : durationPercent;
     const imported = t.msp_percent_complete !== '' && t.msp_percent_complete != null;
-    if (imported) pct = num(t.msp_percent_complete);
+    if (imported) durationPercent = num(t.msp_percent_complete);
     const es = t.msp_start || t.early_start_date || t.restart_date || t.target_start_date, ef = t.early_end_date || t.reend_date || t.target_end_date;
     const aS = t.act_start_date || (!imported && t.status_code !== 'TK_NotStart' ? proj.last_recalc_date : ''), aF = t.act_end_date || (!imported && t.status_code === 'TK_Complete' ? ef : '');
     let cs: number | undefined = MSP_CSTR[t.cstr_type];
@@ -357,10 +357,10 @@ export function writeMSPXML(px: { header?: Record<string, any>; tables: Record<s
       + E('Start', mdate(es)) + E('Finish', mdate(ef)) + E('Duration', mdur(mile ? 0 : tgt)) + (msp.manual ? E('ManualStart', mdate(es)) + E('ManualFinish', mdate(ef)) + E('ManualDuration', mdur(mile ? 0 : tgt)) : '') + '<DurationFormat>' + durFmt + '</DurationFormat><Milestone>' + (mile ? 1 : 0) + '</Milestone><Summary>0</Summary>'
       + E('EarlyStart', mdate(t.early_start_date)) + E('EarlyFinish', mdate(t.early_end_date)) + E('LateStart', mdate(t.late_start_date)) + E('LateFinish', mdate(t.late_end_date))
       + (t.total_float_hr_cnt !== '' && t.total_float_hr_cnt != null ? '<TotalSlack>' + Math.round(num(t.total_float_hr_cnt) * 600) + '</TotalSlack>' : '')
-      + '<PercentComplete>' + pct + '</PercentComplete>' + E('ActualStart', mdate(aS)) + E('ActualFinish', mdate(aF)) + E('Stop', mdate(t.suspend_date)) + E('Resume', mdate(t.resume_date)) + E('RemainingDuration', mdur(mile ? 0 : rem))
+      + '<PercentComplete>' + durationPercent + '</PercentComplete>' + E('ActualStart', mdate(aS)) + E('ActualFinish', mdate(aF)) + E('Stop', mdate(t.suspend_date)) + E('Resume', mdate(t.resume_date)) + E('RemainingDuration', mdur(mile ? 0 : rem))
       + '<ConstraintType>' + (cs != null ? cs : 0) + '</ConstraintType>' + (calUid.has(String(t.clndr_id)) ? '<CalendarUID>' + X(t.clndr_id) + '</CalendarUID>' : '') + (cs != null && cs !== 1 ? E('ConstraintDate', mdate(t.cstr_date)) : '') + (asDeadline ? E('Deadline', mdate(t.cstr_date)) : '')
       + (msp.costs && msp.costs[t.task_code] != null ? E('Cost', Math.round(num(msp.costs[t.task_code]) * 100)) : '') // MSPDI keeps a cost in hundredths of the currency unit
-      + '<PhysicalPercentComplete>' + physical + '</PhysicalPercentComplete>' + links + (occ.get(t.task_id) || []).join('') + bl + '</Task>';
+      + '<PhysicalPercentComplete>' + pct + '</PhysicalPercentComplete>' + links + (occ.get(t.task_id) || []).join('') + bl + '</Task>';
   };
   const emit = (w: Record<string, any> | null, level: number, outline: string): void => { // summary task for the WBS node, its activities, then its child nodes
     const isRoot = w === root || w === null;
