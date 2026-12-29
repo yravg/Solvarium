@@ -206,12 +206,12 @@ export default function Limits({ ctx }: { ctx: Record<string, any> }): ReactElem
         </div>
 
         <div className="panel" style={{ display: 'flex', flexDirection: 'column', overflow: 'hidden' }}>
-          <div className="ph"><span className="lbl">{tr('projects.rules')}</span><span className="cap">{tr('projects.free_plan_2')}</span></div>
+          <div className="ph"><span className="lbl">{tr('projects.rules')}</span></div>
           <div style={{ padding: '6px 14px 10px', display: 'flex', flexDirection: 'column', fontSize: 11.5, lineHeight: 1.45 }}>
             {[
-              <><b>{tr('projects.2_active_projects')}</b>{' '}{tr('projects.per_account')}</>,
+              <>{tr('projects.admin_active_limit')}{' · '}<b data-testid="plan-project-limit">{m.unlimited ? tr('projects.admin_unlimited') : m.limit}</b></>,
               <>{tr('projects.a_project_is')}{' '}<b>{tr('projects.one_schedule_identity')}</b>{tr('projects.short_name_source_database_its')}</>,
-              <>{tr('projects.archiving_frees_a_slot_at_most')}{' '}<b>{tr('projects.2_archives_per_calendar_week')}</b>{tr('projects.reset_monday_00_00')}</>,
+              <>{tr('projects.admin_archives_per_week')}{' · '}<b data-testid="plan-archive-limit">{Number.isFinite(m.archivesPer) ? m.archivesPer : tr('projects.admin_unlimited')}</b>{tr('projects.reset_monday_00_00')}</>,
               <>{tr('projects.un_archiving_needs_a_free_slot')}</>,
               <>{tr('projects.after_a_downgrade_projects_beyond_the')}{' '}<b>{tr('projects.read_only_never_deleted')}</b>.</>,
             ].map((t, i) => <div key={i} style={{ display: 'grid', gridTemplateColumns: '14px 1fr', gap: '0 8px', padding: '3px 0' }}><b className="mono" style={{ color: 'var(--muted)' }}>{i + 1}</b><span>{t}</span></div>)}
