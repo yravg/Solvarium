@@ -102,12 +102,13 @@ export function Team({ api, client: given, org = auditOrg(), init }) {
   const poller = React.useRef(null), seen = React.useRef(target);
   React.useEffect(() => {
     if (org == null) return undefined;
+    setChanged(null);
     let first = null, off = false, me = null;
     const poll = poller.current = async () => {
       const b = await client.beat(schedule, cur.current.target); if (off) return; if (b.ok) setPresent(b.present);
       cur.current.loadComments();
       if (!active) return;
-      const v = await client.revision('version', active.project.id); if (off || !v.ok) return;
+      const v = await client.revision('version', active.cutoff.id); if (off || !v.ok) return;
       if (first == null) first = v.updatedAt; else if (v.updatedAt !== first) setChanged(c => c || { t: v.updatedAt });
     };
     const ch = liveChannel({ url: client.streamUrl(schedule), poll, pollMs: POLL_MS, onMode: (m) => { if (!off) setLive(m === 'push'); },
@@ -116,10 +117,10 @@ export function Team({ api, client: given, org = auditOrg(), init }) {
         else if (type === 'presence') setPresent(d.present);
         else if (type === 'comment') cur.current.loadComments();
         else if (type === 'change' && d.area === 'access-requests' && cur.current.role === 'owner') cur.current.loadReqs();
-        else if (type === 'record' && active && savedByOther(d, active.project.id, me)) { first = d.updatedAt; setChanged({ t: d.updatedAt, by: d.by }); }
+        else if (type === 'record' && active && savedByOther(d, active.cutoff.id, me)) { first = d.updatedAt; setChanged({ t: d.updatedAt, by: d.by }); }
       } });
     return () => { off = true; poller.current = null; ch.close(); };
-  }, [org, client, schedule, active && active.project.id]); // eslint-disable-line react-hooks/exhaustive-deps
+  }, [org, client, schedule, active && active.cutoff.id]); // eslint-disable-line react-hooks/exhaustive-deps
   // another comment target: say where this person is now and load its comments (the stream stays open)
   React.useEffect(() => { if (seen.current !== target && poller.current) poller.current(); seen.current = target; }, [target]);
 

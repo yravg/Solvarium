@@ -6,7 +6,7 @@ import { mintToken, commentsApi, pageUrl } from '../logic/clientLink.js';
 import { useT, useRev, Chip, Btn, Sec, Tabs, DropZone, download, exportCtx } from './c07kit.tsx';
 import type { C07Api } from './c07kit.tsx';
 import { printHtml } from './c08kit.tsx';
-import { bestEffort } from '../../util/safe.js';
+import { readAccount, savedOrg, pickOrg } from '../../projects/account.js';
 import F65Targets from './F65Targets.tsx';
 import { addStrings } from '../../i18n/index.js';
 import pl3c from '../../i18n/ws/pl3c.json' with { type: 'json' };
@@ -77,7 +77,12 @@ export default function F65Window({ api }: { api: F65Api }) {
   const [o, setO] = useState({ scope: 'pack', plan: 'auto', pageSize: '', title: '', dataDay: '', progressIds: '', notesUrl: '' });
   const [preview, setPreview] = useState<string | null>(null);
   const [web, setWeb] = useState({ base: prefs.get('base', ''), slug: '', token: '' });
+  const [showTargets, setShowTargets] = useState(false);
+  React.useEffect(() => {
+    void readAccount().then(({ me, state }) => setShowTargets(state === 'none' || me?.admin === true));
+  }, []);
   const [webMsg, setWebMsg] = useState<StatusMsg | null>(null);
+  const [revokePath, setRevokePath] = useState('');
   const [clientMsg, setClientMsg] = useState<StatusMsg | null>(null);
   const [notes, setNotes] = useState<NotesResult | null>(null);
   const [props, setProps] = useState<ProposalsResult | null>(null);
@@ -95,19 +100,37 @@ export default function F65Window({ api }: { api: F65Api }) {
 
   const html = (extra?: Record<string, unknown>): string => viewerHtml(ctx(), { ...opts(), ...(extra || {}) });
   const dlPage = () => { const h = html(); download(api, slug + '.html', new TextEncoder().encode(h), 'text/html'); api.log('export', t('f65_title'), slug + '.html'); };
+  const revoke = async () => {
+    if (!revokePath) return;
+    try {
+      const r = await fetch(revokePath, { method: 'DELETE' });
+      if (!r.ok) { api.toast(t('f65_web_fail', { status: r.status })); return; }
+      setRevokePath('');
+      setClientMsg({ kind: 'good', text: t('f65_revoked') });
+    } catch (e) { api.toast(t('f65_web_err', { e: String(e) })); }
+  };
   const mintClientLink = async () => {
     if (viewer) return;
     const token = mintToken();
     const base = (typeof location !== 'undefined' && location.origin) || 'http://localhost:33033';
     const commentsUrl = commentsApi(base, token);
     const page = html({ clientLink: { token, commentsUrl, comments: [] } });
-    const org = api.org && api.org();
     try {
-      if (org && api.fetch) {
-        const r = await api.fetch('/api/orgs/' + encodeURIComponent(org) + '/client-link', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ html: page, title: o.title || project.name || 'Schedule', token }) });
-        if (r && r.ok) { const j = await r.json() as { url: string }; setClientMsg({ kind: 'good', text: t('f65_client_ok', { url: j.url }), url: j.url }); api.log('export', t('f65_client_h'), j.url); return; }
+      const { me } = await readAccount();
+      const org = pickOrg(me, savedOrg(localStorage))?.id;
+      if (org) {
+        const template = document.createElement('template');
+        template.innerHTML = html({ scope: 'pack', notes: [], notesUrl: '', progressIds: [], clientLink: null });
+        const published = Array.from(template.content.querySelectorAll('h1, #tbl'), el => el.outerHTML).join('');
+        const r = await fetch('/api/orgs/' + encodeURIComponent(org) + '/client-link', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ html: published, title: o.title || project.name || 'Schedule', token }) });
+        if (!r.ok) { api.toast(t('f65_web_fail', { status: r.status })); return; }
+        setRevokePath('/api/orgs/' + encodeURIComponent(org) + '/client-link/' + token);
+        const url = base + '/#client-review=' + token;
+        setClientMsg({ kind: 'good', text: t('f65_client_ok', { url }), url });
+        api.log('export', t('f65_client_h'), slug);
+        return;
       }
-    } catch (e) { bestEffort('client-link server unreachable: falling back to a local page with the token')(e); }
+    } catch (e) { api.toast(t('f65_web_err', { e: String(e) })); return; }
     const url = pageUrl(base, token);
     download(api, slug + '-client.html', new TextEncoder().encode(page), 'text/html');
     setClientMsg({ kind: 'good', text: t('f65_client_local', { url }), url });
@@ -186,10 +209,10 @@ export default function F65Window({ api }: { api: F65Api }) {
             {webMsg ? <Sec kind={webMsg.kind} testid="f65-web-msg"><span data-testid="f65-web-msg-text">{webMsg.text}</span>{webMsg.state ? <div className="c7-note" data-testid="f65-web-state">{webMsg.state}</div> : null}</Sec> : null}
             <Sec title={t('f65_client_h')} testid="f65-client">
               <div className="c7-note">{t('f65_client_n')}</div>
-              <div className="c7-row"><Btn kind="primary" disabled={viewer} onClick={mintClientLink} data-testid="f65-client-mint">{t('f65_client_mint')}</Btn></div>
+              <div className="c7-row">{revokePath && <Btn onClick={revoke} data-testid="f65-revoke">{t('f65_revoke')}</Btn>}{!viewer && <Btn kind="primary" onClick={mintClientLink} data-testid="f65-client-mint">{t('f65_client_mint')}</Btn>}</div>
               {clientMsg ? <Sec kind={clientMsg.kind} testid="f65-client-msg"><span data-testid="f65-client-msg-text">{clientMsg.text}</span>{clientMsg.url ? <div className="c7-note" data-testid="f65-client-url">{clientMsg.url}</div> : null}</Sec> : null}
             </Sec>
-            <F65Targets api={api} html={html} name={slug} viewer={viewer} />
+            {showTargets && !viewer && <F65Targets api={api} html={html} name={slug} viewer={viewer} />}
             <Sec title={t('f65_matrix_h')} testid="f65-matrix">
               <table className="c7-tbl"><thead><tr><th>{t('f65_matrix_action')}</th>{(ROLE_COLS as string[]).map(r => <th key={r} data-testid={'f65-role-' + r} style={roleKey(role) === r ? { fontWeight: 800 } : undefined}>{t('f65_role_' + r)}{roleKey(role) === r ? ' (' + t('f65_you') + ')' : ''}</th>)}</tr></thead>
                 <tbody>{(PUBLISH_ACTIONS as Array<{ id: string; roles: boolean[] }>).map(a => <tr key={a.id} data-testid={'f65-mx-' + a.id}><td>{t('f65_act_' + a.id)}</td>{a.roles.map((y, i) => <td key={i} data-testid={'f65-mx-' + a.id + '-' + ROLE_COLS[i]}><Chip kind={y ? 'good' : 'na'}>{y ? t('f65_yes') : t('f65_no')}</Chip></td>)}</tr>)}</tbody></table>
