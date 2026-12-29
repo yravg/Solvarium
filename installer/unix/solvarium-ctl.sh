@@ -229,7 +229,7 @@ case "$cmd" in
 
   uninstall)
     "$0" stop || true
-    rm -f "$HOME/.local/bin/solvarium"
+    rm -f "$HOME/.local/bin/solvarium" "$HOME/.local/bin/solvarium-mcp"
     if [ -d "$HOME/.local/share/solvarium/app" ]; then
       rm -rf "$HOME/.local/share/solvarium/app"
     fi
