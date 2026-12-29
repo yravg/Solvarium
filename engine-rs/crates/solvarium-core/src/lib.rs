@@ -5,8 +5,18 @@
 //! here must equal the JavaScript one exactly (golden files in `engine-rs/golden`,
 //! written by `app/scripts/gen-engine-golden.mjs`).
 
+pub mod agent_mentions;
+pub mod agent_sanitize;
+pub mod agent_tiers;
 pub mod calendar;
 pub mod float_paths;
+pub mod memory_recall;
+pub mod memory_similarity;
+pub mod plugin_manifest;
+pub mod plugin_policy;
+pub mod plugin_scan;
+pub mod plugin_view_tree;
+pub mod resource_demand;
 pub mod rng;
 pub mod safe_zip;
 pub mod shared_dicts;
@@ -14,7 +24,9 @@ pub mod slv_adapters;
 pub mod slv_codec;
 pub mod slv_domains;
 pub mod slv_ir;
+pub mod solver_contract;
 pub mod source_envelope;
+pub mod validate;
 
 pub use calendar::Calendar;
 pub use float_paths::{

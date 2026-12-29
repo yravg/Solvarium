@@ -1,0 +1,551 @@
+# Rust Agent, Plugins, State, Engine & Server Audit & Parity Matrix (2026-12-29)
+
+**Branch:** `yravg/parity-rust-agent-engine-w1` (Parity Swarm #44, branched from `origin/main` incl. PR #262)  
+**Scope:** Complete read-only inventory of all **491 files (15,342,002 bytes)** across `app/src/agent/`, `app/src/plugins/`, `app/src/state/`, `app/src/engine/`, and `server/`, plus porting **12 highest-impact pure compute/tool modules (95,998 B)** into `solvarium-core` (with safety/plugin re-exports in `solvarium-mcp`), locked by `golden_agent_engine_lock.rs` (`13/13` suites) and verified at **100% exact cross-language parity** (`18/18` checks) via `app/scripts/test-parity-rust-agent-engine.mjs`.
+
+## 1. Overall Summary by Category
+
+| Category | Files | % of Files | Bytes | % of Bytes |
+| --- | ---: | ---: | ---: | ---: |
+| `ALREADY_PORTED_RUST` | 94 | 19.1% | 1,026,908 | 6.7% |
+| `PURE_COMPUTE_TO_PORT` | 73 | 14.9% | 912,017 | 5.9% |
+| `UI_STATE_ADAPTER` | 105 | 21.4% | 1,695,145 | 11.0% |
+| `STATIC_DATA_TO_JSON` | 187 | 38.1% | 11,260,975 | 73.4% |
+| `NODE_TEST_ORACLE_ONLY` | 32 | 6.5% | 446,957 | 2.9% |
+| **Total** | **491** | **100.0%** | **15,342,002** | **100.0%** |
+
+## 2. Breakdown by Directory
+
+| Directory | Total Files | Total Bytes | `ALREADY_PORTED_RUST` | `PURE_COMPUTE_TO_PORT` | `UI_STATE_ADAPTER` | `STATIC_DATA_TO_JSON` | `NODE_TEST_ORACLE_ONLY` |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| `app/src/agent/` | 226 | 12,567,220 | 7 (50,080 B) | 61 (769,187 B) | 39 (644,394 B) | 118 (11,094,887 B) | 1 (8,672 B) |
+| `app/src/plugins/` | 50 | 450,880 | 7 (62,776 B) | 10 (96,740 B) | 28 (223,992 B) | 4 (54,046 B) | 1 (13,326 B) |
+| `app/src/state/` | 38 | 657,626 | 0 (0 B) | 1 (13,180 B) | 36 (644,213 B) | 0 (0 B) | 1 (233 B) |
+| `app/src/engine/` | 9 | 375,303 | 5 (152,319 B) | 1 (32,910 B) | 2 (182,546 B) | 0 (0 B) | 1 (7,528 B) |
+| `server/` | 168 | 1,290,973 | 75 (761,733 B) | 0 (0 B) | 0 (0 B) | 65 (112,042 B) | 28 (417,198 B) |
+
+## 3. Newly Ported Pure Compute Modules (Parity Swarm #44 — 12 Modules, 95,998 B, Zero New Deps)
+
+| # | JS/TS Source (Read-Only) | Bytes | Rust Crate & Module | Public Symbols |
+| ---: | --- | ---: | --- | --- |
+| 1 | `app/src/engine/validate.ts` | 8,692 | `solvarium-core::validate` | `validate_project`, `find_cycle`, `cycle_message`, `issue_text`, `issue_lines`, `new_issues` |
+| 2 | `app/src/engine/resourceDemand.ts` | 3,987 | `solvarium-core::resource_demand` | `has_resource_demand` |
+| 3 | `app/src/plugins/manifest.js` | 24,992 | `solvarium-core::plugin_manifest (re-exported `solvarium-mcp::manifest`)` | `parse_manifest`, `validate_manifest`, `is_key`, `is_semver`, `semver_cmp`, `is_connector_scope`, `scope_tier`, `path_error` |
+| 4 | `app/src/plugins/policy.ts` | 7,405 | `solvarium-core::plugin_policy (re-exported `solvarium-mcp::policy`)` | `normalize_policy`, `killed_by`, `refusal`, `trust_of`, `effective_manifest`, `allows`, `licence_permits_fork` |
+| 5 | `app/src/plugins/scan.ts` | 4,135 | `solvarium-core::plugin_scan (re-exported `solvarium-mcp::scan`)` | `scan_package` (11 static JS rules, SVG script/event-handler scan, 50 KB base64 blob check) |
+| 6 | `app/src/plugins/viewTree.ts` | 8,144 | `solvarium-core::plugin_view_tree (re-exported `solvarium-mcp::view_tree`)` | `normalize_view`, `normalize_result`, `view_text` |
+| 7 | `app/src/plugins/solverPluginContract.ts` | 5,881 | `solvarium-core::solver_contract` | `SOLVER_PROTOCOL`, `is_external_solver_plugin`, `compare_schedules_parity`, `solver_contract_info`, `validate_solver_request`, `no_external_plugin_message` |
+| 8 | `app/src/agent/tiers.ts` | 2,801 | `solvarium-core::agent_tiers (re-exported `solvarium-mcp::tiers`)` | `ToolTier`, `tier_of`, `tier_rank`, `caller_max`, `tool_gate` |
+| 9 | `app/src/agent/knowledge/sanitize.ts` | 1,963 | `solvarium-core::agent_sanitize (re-exported `solvarium-mcp::sanitize`)` | `find_violations`, `sanitize` (all 10 deny-list rules) |
+| 10 | `app/src/agent/mentions.ts` | 5,527 | `solvarium-core::agent_mentions` | `pill_text`, `at_text`, `parse_segments`, `trailing_query`, `apply_pick`, `at_query`, `apply_at_pick`, `split_at_mentions`, `agent_mentions`, `strip_agent_mentions` |
+| 11 | `app/src/agent/memory/similarity.ts` | 10,754 | `solvarium-core::memory_similarity` | `tokenize`, `guess_op`, `project_class`, `class_key`, `class_sim`, `gain_of`, `outcome_weight` |
+| 12 | `app/src/agent/memory/recall.ts` | 11,717 | `solvarium-core::memory_recall` | `keep_score`, `derive`, `view`, `MemoryIndex::{rebuild, add, recall, best}`, `with_score`, `memory_line`, `memory_refs`, `apply_rerank` |
+
+## 4. Verification, Golden Lock & Benchmark Results
+
+- **Rust Golden Lock Suite (`engine-rs/crates/solvarium-core/tests/golden_agent_engine_lock.rs`):** `13/13` PASS covering all 12 ported modules plus a comprehensive malformed-input & multibyte UTF-8 zero-panic sweep.
+- **Cross-Language Parity (`node app/scripts/test-parity-rust-agent-engine.mjs`):** `18/18` exact structural matches (100% parity) against the read-only JS/TS reference implementations.
+- **Compute Benchmark (5,400 ops = 300 × 18-case suite):** JS = `19.69 ms` | Rust (`agent_engine_parity_cli` release) = `18.43 ms` (**1.07× faster** even including dynamic JSON value unpacking per op).
+- **Workspace Gates:** `cargo test --release` (full workspace) and `cargo clippy --release --all-targets -- -D warnings` verified green; `Cargo.lock` untouched (zero new external dependencies); zero edits to `app/src/*` or frozen files.
+
+## 5. Remaining Backlog Summary
+
+- **Remaining `PURE_COMPUTE_TO_PORT`:** **73 files (912,017 B)**.
+  - Top candidates for Wave 2: `app/src/agent/agent.js` (116,971 B), `app/src/agent/analysisTools.ts` (49,595 B), `app/src/agent/claims.ts` (43,762 B), `app/src/agent/templates.ts` (37,816 B), `app/src/engine/arcl.ts` (32,910 B), `app/src/agent/analysisLive.ts` (31,087 B), `app/src/agent/controlAnswers.ts` (28,586 B), `app/src/agent/costControl.ts` (26,448 B), `app/src/agent/workflow/plannerCadence.ts` (24,251 B), `app/src/agent/simplePlaybooks.ts` (23,662 B), `app/src/agent/workflow/explore.js` (23,587 B), `app/src/agent/answers.ts` (20,942 B).
+- **Remaining `STATIC_DATA_TO_JSON`:** **187 files (11,260,975 B)** (note: includes 10,709,214 B of training frame `.jpg` images in `app/src/agent/training/_frames/`).
+
+## 6. Complete Per-File Audit Matrix (491 Files)
+
+| File | Bytes | Category | Rust Symbol / Classification Rationale |
+| --- | ---: | --- | --- |
+| `app/src/agent/CLAUDE.md` | 2,347 | `STATIC_DATA_TO_JSON` | Static markdown knowledge/training/doc asset |
+| `app/src/agent/agent.js` | 116,971 | `PURE_COMPUTE_TO_PORT` | Pure agent NLP/routing/scoring/workflow/comparison compute module |
+| `app/src/agent/agentCards.ts` | 3,182 | `UI_STATE_ADAPTER` | Chat/app orchestration, storage, model client, or UI turn adapter |
+| `app/src/agent/analysisIntents.ts` | 6,153 | `PURE_COMPUTE_TO_PORT` | Pure agent NLP/routing/scoring/workflow/comparison compute module |
+| `app/src/agent/analysisLive.ts` | 31,087 | `PURE_COMPUTE_TO_PORT` | Pure agent NLP/routing/scoring/workflow/comparison compute module |
+| `app/src/agent/analysisTools.ts` | 49,595 | `PURE_COMPUTE_TO_PORT` | Pure agent NLP/routing/scoring/workflow/comparison compute module |
+| `app/src/agent/answerExamples.ts` | 2,365 | `STATIC_DATA_TO_JSON` | Static industry pack, catalog, evalset, seed, or prompt template table |
+| `app/src/agent/answers.ts` | 20,942 | `PURE_COMPUTE_TO_PORT` | Pure agent NLP/routing/scoring/workflow/comparison compute module |
+| `app/src/agent/answersApp.ts` | 28,505 | `UI_STATE_ADAPTER` | Chat/app orchestration, storage, model client, or UI turn adapter |
+| `app/src/agent/autoApply.ts` | 4,296 | `UI_STATE_ADAPTER` | Chat/app orchestration, storage, model client, or UI turn adapter |
+| `app/src/agent/brain.js` | 122 | `PURE_COMPUTE_TO_PORT` | Pure agent NLP/routing/scoring/workflow/comparison compute module |
+| `app/src/agent/brain.ts` | 7,644 | `PURE_COMPUTE_TO_PORT` | Pure agent NLP/routing/scoring/workflow/comparison compute module |
+| `app/src/agent/builderScore.ts` | 5,683 | `PURE_COMPUTE_TO_PORT` | Pure agent NLP/routing/scoring/workflow/comparison compute module |
+| `app/src/agent/catalogue.ts` | 18,475 | `PURE_COMPUTE_TO_PORT` | Pure agent NLP/routing/scoring/workflow/comparison compute module |
+| `app/src/agent/catalogueApp.ts` | 4,557 | `UI_STATE_ADAPTER` | Chat/app orchestration, storage, model client, or UI turn adapter |
+| `app/src/agent/checkReply.ts` | 2,159 | `PURE_COMPUTE_TO_PORT` | Pure agent NLP/routing/scoring/workflow/comparison compute module |
+| `app/src/agent/claims.ts` | 43,762 | `PURE_COMPUTE_TO_PORT` | Pure agent NLP/routing/scoring/workflow/comparison compute module |
+| `app/src/agent/claimsApp.ts` | 41,393 | `UI_STATE_ADAPTER` | Chat/app orchestration, storage, model client, or UI turn adapter |
+| `app/src/agent/compareDrop.ts` | 9,064 | `PURE_COMPUTE_TO_PORT` | Pure agent NLP/routing/scoring/workflow/comparison compute module |
+| `app/src/agent/contextAnswer.ts` | 24,927 | `UI_STATE_ADAPTER` | Chat/app orchestration, storage, model client, or UI turn adapter |
+| `app/src/agent/contextRead.js` | 17,316 | `PURE_COMPUTE_TO_PORT` | Pure agent NLP/routing/scoring/workflow/comparison compute module |
+| `app/src/agent/controlAnswers.ts` | 28,586 | `PURE_COMPUTE_TO_PORT` | Pure agent NLP/routing/scoring/workflow/comparison compute module |
+| `app/src/agent/controlChat.ts` | 19,706 | `UI_STATE_ADAPTER` | Chat/app orchestration, storage, model client, or UI turn adapter |
+| `app/src/agent/costActuals.ts` | 19,099 | `PURE_COMPUTE_TO_PORT` | Pure agent NLP/routing/scoring/workflow/comparison compute module |
+| `app/src/agent/costChat.ts` | 8,827 | `UI_STATE_ADAPTER` | Chat/app orchestration, storage, model client, or UI turn adapter |
+| `app/src/agent/costControl.ts` | 26,448 | `PURE_COMPUTE_TO_PORT` | Pure agent NLP/routing/scoring/workflow/comparison compute module |
+| `app/src/agent/costControlChat.ts` | 30,218 | `UI_STATE_ADAPTER` | Chat/app orchestration, storage, model client, or UI turn adapter |
+| `app/src/agent/dashApp.ts` | 8,364 | `UI_STATE_ADAPTER` | Chat/app orchestration, storage, model client, or UI turn adapter |
+| `app/src/agent/dashChat.ts` | 32,720 | `UI_STATE_ADAPTER` | Chat/app orchestration, storage, model client, or UI turn adapter |
+| `app/src/agent/dcma.js` | 15,374 | `ALREADY_PORTED_RUST` | solvarium-fuse::dcma / solvarium-mcp::schedule::dcma_health |
+| `app/src/agent/delayEvents.ts` | 17,370 | `PURE_COMPUTE_TO_PORT` | Pure agent NLP/routing/scoring/workflow/comparison compute module |
+| `app/src/agent/docRisks.ts` | 8,149 | `PURE_COMPUTE_TO_PORT` | Pure agent NLP/routing/scoring/workflow/comparison compute module |
+| `app/src/agent/docsBlock.ts` | 3,335 | `PURE_COMPUTE_TO_PORT` | Pure agent NLP/routing/scoring/workflow/comparison compute module |
+| `app/src/agent/draftChat.ts` | 16,523 | `UI_STATE_ADAPTER` | Chat/app orchestration, storage, model client, or UI turn adapter |
+| `app/src/agent/evalset.broad.ts` | 20,500 | `STATIC_DATA_TO_JSON` | Static industry pack, catalog, evalset, seed, or prompt template table |
+| `app/src/agent/evalset.realworld.ts` | 13,006 | `STATIC_DATA_TO_JSON` | Static industry pack, catalog, evalset, seed, or prompt template table |
+| `app/src/agent/evalset.ts` | 23,101 | `STATIC_DATA_TO_JSON` | Static industry pack, catalog, evalset, seed, or prompt template table |
+| `app/src/agent/fileRole.js` | 9,485 | `PURE_COMPUTE_TO_PORT` | Pure agent NLP/routing/scoring/workflow/comparison compute module |
+| `app/src/agent/filesApp.ts` | 15,588 | `UI_STATE_ADAPTER` | Chat/app orchestration, storage, model client, or UI turn adapter |
+| `app/src/agent/filesChat.ts` | 16,532 | `UI_STATE_ADAPTER` | Chat/app orchestration, storage, model client, or UI turn adapter |
+| `app/src/agent/firstLook.ts` | 10,735 | `PURE_COMPUTE_TO_PORT` | Pure agent NLP/routing/scoring/workflow/comparison compute module |
+| `app/src/agent/firstLookOn.js` | 128 | `PURE_COMPUTE_TO_PORT` | Pure agent NLP/routing/scoring/workflow/comparison compute module |
+| `app/src/agent/firstLookOn.ts` | 3,119 | `UI_STATE_ADAPTER` | Chat/app orchestration, storage, model client, or UI turn adapter |
+| `app/src/agent/followUp.ts` | 1,484 | `PURE_COMPUTE_TO_PORT` | Pure agent NLP/routing/scoring/workflow/comparison compute module |
+| `app/src/agent/forensicApp.ts` | 40,373 | `UI_STATE_ADAPTER` | Chat/app orchestration, storage, model client, or UI turn adapter |
+| `app/src/agent/forensicChat.ts` | 21,567 | `UI_STATE_ADAPTER` | Chat/app orchestration, storage, model client, or UI turn adapter |
+| `app/src/agent/fuseDcma.ts` | 1,944 | `ALREADY_PORTED_RUST` | solvarium-fuse::dcma |
+| `app/src/agent/industry/bridge.ts` | 11,730 | `STATIC_DATA_TO_JSON` | Static industry pack, catalog, evalset, seed, or prompt template table |
+| `app/src/agent/industry/building.ts` | 11,465 | `STATIC_DATA_TO_JSON` | Static industry pack, catalog, evalset, seed, or prompt template table |
+| `app/src/agent/industry/contracts.js` | 126 | `STATIC_DATA_TO_JSON` | Static industry pack, catalog, evalset, seed, or prompt template table |
+| `app/src/agent/industry/contracts.ts` | 13,678 | `STATIC_DATA_TO_JSON` | Static industry pack, catalog, evalset, seed, or prompt template table |
+| `app/src/agent/industry/data-centre.ts` | 12,263 | `STATIC_DATA_TO_JSON` | Static industry pack, catalog, evalset, seed, or prompt template table |
+| `app/src/agent/industry/index.js` | 122 | `STATIC_DATA_TO_JSON` | Static industry pack, catalog, evalset, seed, or prompt template table |
+| `app/src/agent/industry/index.ts` | 1,919 | `STATIC_DATA_TO_JSON` | Static industry pack, catalog, evalset, seed, or prompt template table |
+| `app/src/agent/industry/mining.ts` | 10,605 | `STATIC_DATA_TO_JSON` | Static industry pack, catalog, evalset, seed, or prompt template table |
+| `app/src/agent/industry/offshore-oil-gas.ts` | 14,482 | `STATIC_DATA_TO_JSON` | Static industry pack, catalog, evalset, seed, or prompt template table |
+| `app/src/agent/industry/pipeline.ts` | 11,965 | `STATIC_DATA_TO_JSON` | Static industry pack, catalog, evalset, seed, or prompt template table |
+| `app/src/agent/industry/power-plant.ts` | 10,555 | `STATIC_DATA_TO_JSON` | Static industry pack, catalog, evalset, seed, or prompt template table |
+| `app/src/agent/industry/process-plant.ts` | 10,667 | `STATIC_DATA_TO_JSON` | Static industry pack, catalog, evalset, seed, or prompt template table |
+| `app/src/agent/industry/rail.ts` | 9,513 | `STATIC_DATA_TO_JSON` | Static industry pack, catalog, evalset, seed, or prompt template table |
+| `app/src/agent/industry/renewables.ts` | 12,234 | `STATIC_DATA_TO_JSON` | Static industry pack, catalog, evalset, seed, or prompt template table |
+| `app/src/agent/industry/road.ts` | 11,443 | `STATIC_DATA_TO_JSON` | Static industry pack, catalog, evalset, seed, or prompt template table |
+| `app/src/agent/industry/standards.ts` | 11,900 | `STATIC_DATA_TO_JSON` | Static industry pack, catalog, evalset, seed, or prompt template table |
+| `app/src/agent/industry/turnaround.ts` | 10,123 | `STATIC_DATA_TO_JSON` | Static industry pack, catalog, evalset, seed, or prompt template table |
+| `app/src/agent/industryScheme.ts` | 1,673 | `PURE_COMPUTE_TO_PORT` | Pure agent NLP/routing/scoring/workflow/comparison compute module |
+| `app/src/agent/insights.js` | 125 | `PURE_COMPUTE_TO_PORT` | Pure agent NLP/routing/scoring/workflow/comparison compute module |
+| `app/src/agent/insights.ts` | 8,197 | `PURE_COMPUTE_TO_PORT` | Pure agent NLP/routing/scoring/workflow/comparison compute module |
+| `app/src/agent/intents.ts` | 4,952 | `STATIC_DATA_TO_JSON` | Static industry pack, catalog, evalset, seed, or prompt template table |
+| `app/src/agent/jevEdit.ts` | 7,628 | `PURE_COMPUTE_TO_PORT` | Pure agent NLP/routing/scoring/workflow/comparison compute module |
+| `app/src/agent/kbChat.ts` | 3,201 | `UI_STATE_ADAPTER` | Chat/app orchestration, storage, model client, or UI turn adapter |
+| `app/src/agent/keyOutputs.js` | 127 | `PURE_COMPUTE_TO_PORT` | Pure agent NLP/routing/scoring/workflow/comparison compute module |
+| `app/src/agent/keyOutputs.ts` | 2,393 | `PURE_COMPUTE_TO_PORT` | Pure agent NLP/routing/scoring/workflow/comparison compute module |
+| `app/src/agent/knowledge/deltek-acumen-bot.md` | 3,716 | `STATIC_DATA_TO_JSON` | Static markdown knowledge/training/doc asset |
+| `app/src/agent/knowledge/info.ts` | 3,104 | `STATIC_DATA_TO_JSON` | Static industry pack, catalog, evalset, seed, or prompt template table |
+| `app/src/agent/knowledge/packs.ts` | 17,067 | `STATIC_DATA_TO_JSON` | Static industry pack, catalog, evalset, seed, or prompt template table |
+| `app/src/agent/knowledge/plan-schedule-bot.md` | 5,765 | `STATIC_DATA_TO_JSON` | Static markdown knowledge/training/doc asset |
+| `app/src/agent/knowledge/sanitize.ts` | 1,963 | `ALREADY_PORTED_RUST` | solvarium-core::agent_sanitize (re-exported solvarium-mcp::sanitize)::{find_violations, sanitize} *(ported in Swarm #44)* |
+| `app/src/agent/knowledge/spider-project-bot.md` | 4,117 | `STATIC_DATA_TO_JSON` | Static markdown knowledge/training/doc asset |
+| `app/src/agent/knowledge/timecostcurve.md` | 3,063 | `STATIC_DATA_TO_JSON` | Static markdown knowledge/training/doc asset |
+| `app/src/agent/liveTrain.ts` | 8,672 | `NODE_TEST_ORACLE_ONLY` | Offline Node/FS training harness & version ratchet runner |
+| `app/src/agent/lookaheadChat.ts` | 2,410 | `UI_STATE_ADAPTER` | Chat/app orchestration, storage, model client, or UI turn adapter |
+| `app/src/agent/memory/index.js` | 122 | `PURE_COMPUTE_TO_PORT` | Pure agent NLP/routing/scoring/workflow/comparison compute module |
+| `app/src/agent/memory/index.ts` | 1,516 | `UI_STATE_ADAPTER` | Chat/app orchestration, storage, model client, or UI turn adapter |
+| `app/src/agent/memory/recall.ts` | 11,717 | `ALREADY_PORTED_RUST` | solvarium-core::memory_recall::{keep_score, derive, view, MemoryIndex, with_score, memory_line, memory_refs, apply_rerank} *(ported in Swarm #44)* |
+| `app/src/agent/memory/seed.ts` | 18,582 | `STATIC_DATA_TO_JSON` | Static industry pack, catalog, evalset, seed, or prompt template table |
+| `app/src/agent/memory/similarity.ts` | 10,754 | `ALREADY_PORTED_RUST` | solvarium-core::memory_similarity::{tokenize, guess_op, project_class, class_key, class_sim, gain_of} *(ported in Swarm #44)* |
+| `app/src/agent/memory/store.ts` | 14,580 | `UI_STATE_ADAPTER` | Chat/app orchestration, storage, model client, or UI turn adapter |
+| `app/src/agent/memoryChat.ts` | 2,581 | `UI_STATE_ADAPTER` | Chat/app orchestration, storage, model client, or UI turn adapter |
+| `app/src/agent/mentions.js` | 125 | `PURE_COMPUTE_TO_PORT` | Pure agent NLP/routing/scoring/workflow/comparison compute module |
+| `app/src/agent/mentions.ts` | 5,527 | `ALREADY_PORTED_RUST` | solvarium-core::agent_mentions::{pill_text, parse_segments, trailing_query, apply_pick, at_text, at_query, apply_at_pick, split_at_mentions, agent_mentions, strip_agent_mentions} *(ported in Swarm #44)* |
+| `app/src/agent/modelLogin.ts` | 2,957 | `UI_STATE_ADAPTER` | Chat/app orchestration, storage, model client, or UI turn adapter |
+| `app/src/agent/models.js` | 47,660 | `UI_STATE_ADAPTER` | Chat/app orchestration, storage, model client, or UI turn adapter |
+| `app/src/agent/namedActs.ts` | 1,111 | `PURE_COMPUTE_TO_PORT` | Pure agent NLP/routing/scoring/workflow/comparison compute module |
+| `app/src/agent/pageAgent.ts` | 29,230 | `UI_STATE_ADAPTER` | Chat/app orchestration, storage, model client, or UI turn adapter |
+| `app/src/agent/peopleApp.ts` | 10,941 | `UI_STATE_ADAPTER` | Chat/app orchestration, storage, model client, or UI turn adapter |
+| `app/src/agent/peopleChat.ts` | 26,688 | `UI_STATE_ADAPTER` | Chat/app orchestration, storage, model client, or UI turn adapter |
+| `app/src/agent/planApp.ts` | 38,448 | `UI_STATE_ADAPTER` | Chat/app orchestration, storage, model client, or UI turn adapter |
+| `app/src/agent/planChat.ts` | 31,816 | `UI_STATE_ADAPTER` | Chat/app orchestration, storage, model client, or UI turn adapter |
+| `app/src/agent/plannerChecks.ts` | 13,126 | `PURE_COMPUTE_TO_PORT` | Pure agent NLP/routing/scoring/workflow/comparison compute module |
+| `app/src/agent/plannerPolicy.ts` | 2,655 | `PURE_COMPUTE_TO_PORT` | Pure agent NLP/routing/scoring/workflow/comparison compute module |
+| `app/src/agent/plannerWeights.json` | 1,697 | `STATIC_DATA_TO_JSON` | Static JSON data/weights/manifest fixture |
+| `app/src/agent/presets.js` | 124 | `PURE_COMPUTE_TO_PORT` | Pure agent NLP/routing/scoring/workflow/comparison compute module |
+| `app/src/agent/presets.ts` | 3,896 | `STATIC_DATA_TO_JSON` | Static industry pack, catalog, evalset, seed, or prompt template table |
+| `app/src/agent/progressApp.ts` | 6,015 | `UI_STATE_ADAPTER` | Chat/app orchestration, storage, model client, or UI turn adapter |
+| `app/src/agent/progressAttach.ts` | 8,570 | `PURE_COMPUTE_TO_PORT` | Pure agent NLP/routing/scoring/workflow/comparison compute module |
+| `app/src/agent/progressChat.ts` | 33,815 | `UI_STATE_ADAPTER` | Chat/app orchestration, storage, model client, or UI turn adapter |
+| `app/src/agent/progressFiles.ts` | 11,989 | `PURE_COMPUTE_TO_PORT` | Pure agent NLP/routing/scoring/workflow/comparison compute module |
+| `app/src/agent/projectSummary.ts` | 6,135 | `PURE_COMPUTE_TO_PORT` | Pure agent NLP/routing/scoring/workflow/comparison compute module |
+| `app/src/agent/replySpeed.ts` | 1,062 | `UI_STATE_ADAPTER` | Chat/app orchestration, storage, model client, or UI turn adapter |
+| `app/src/agent/riskChat.ts` | 13,106 | `UI_STATE_ADAPTER` | Chat/app orchestration, storage, model client, or UI turn adapter |
+| `app/src/agent/roster.js` | 123 | `PURE_COMPUTE_TO_PORT` | Pure agent NLP/routing/scoring/workflow/comparison compute module |
+| `app/src/agent/roster.ts` | 8,863 | `STATIC_DATA_TO_JSON` | Static industry pack, catalog, evalset, seed, or prompt template table |
+| `app/src/agent/rosterChat.ts` | 9,979 | `UI_STATE_ADAPTER` | Chat/app orchestration, storage, model client, or UI turn adapter |
+| `app/src/agent/samples/builderBriefs.ts` | 6,745 | `STATIC_DATA_TO_JSON` | Static industry pack, catalog, evalset, seed, or prompt template table |
+| `app/src/agent/samples/modes-sample.json` | 627 | `STATIC_DATA_TO_JSON` | Static JSON data/weights/manifest fixture |
+| `app/src/agent/samples/modesSample.ts` | 924 | `STATIC_DATA_TO_JSON` | Static industry pack, catalog, evalset, seed, or prompt template table |
+| `app/src/agent/samples/offshoreScenarios.ts` | 20,803 | `STATIC_DATA_TO_JSON` | Static industry pack, catalog, evalset, seed, or prompt template table |
+| `app/src/agent/scheduleApi.js` | 128 | `PURE_COMPUTE_TO_PORT` | Pure agent NLP/routing/scoring/workflow/comparison compute module |
+| `app/src/agent/scheduleApi.ts` | 7,967 | `PURE_COMPUTE_TO_PORT` | Pure agent NLP/routing/scoring/workflow/comparison compute module |
+| `app/src/agent/scheduleBuilder.js` | 20,701 | `PURE_COMPUTE_TO_PORT` | Pure agent NLP/routing/scoring/workflow/comparison compute module |
+| `app/src/agent/sessions.js` | 125 | `PURE_COMPUTE_TO_PORT` | Pure agent NLP/routing/scoring/workflow/comparison compute module |
+| `app/src/agent/sessions.ts` | 8,366 | `UI_STATE_ADAPTER` | Chat/app orchestration, storage, model client, or UI turn adapter |
+| `app/src/agent/shorthand.ts` | 6,291 | `PURE_COMPUTE_TO_PORT` | Pure agent NLP/routing/scoring/workflow/comparison compute module |
+| `app/src/agent/simplePlaybooks.ts` | 23,662 | `PURE_COMPUTE_TO_PORT` | Pure agent NLP/routing/scoring/workflow/comparison compute module |
+| `app/src/agent/skedyCompare.js` | 129 | `PURE_COMPUTE_TO_PORT` | Pure agent NLP/routing/scoring/workflow/comparison compute module |
+| `app/src/agent/skedyCompare.ts` | 4,765 | `PURE_COMPUTE_TO_PORT` | Pure agent NLP/routing/scoring/workflow/comparison compute module |
+| `app/src/agent/skillEval.ts` | 11,858 | `PURE_COMPUTE_TO_PORT` | Pure agent NLP/routing/scoring/workflow/comparison compute module |
+| `app/src/agent/skillLab.ts` | 24,799 | `UI_STATE_ADAPTER` | Chat/app orchestration, storage, model client, or UI turn adapter |
+| `app/src/agent/sources.ts` | 19,724 | `PURE_COMPUTE_TO_PORT` | Pure agent NLP/routing/scoring/workflow/comparison compute module |
+| `app/src/agent/spiderAnswers.ts` | 12,878 | `PURE_COMPUTE_TO_PORT` | Pure agent NLP/routing/scoring/workflow/comparison compute module |
+| `app/src/agent/steps.ts` | 7,733 | `PURE_COMPUTE_TO_PORT` | Pure agent NLP/routing/scoring/workflow/comparison compute module |
+| `app/src/agent/subMerge.ts` | 12,982 | `PURE_COMPUTE_TO_PORT` | Pure agent NLP/routing/scoring/workflow/comparison compute module |
+| `app/src/agent/systemOne.ts` | 3,644 | `PURE_COMPUTE_TO_PORT` | Pure agent NLP/routing/scoring/workflow/comparison compute module |
+| `app/src/agent/templatePack.ts` | 17,245 | `STATIC_DATA_TO_JSON` | Static industry pack, catalog, evalset, seed, or prompt template table |
+| `app/src/agent/templates.ts` | 37,816 | `PURE_COMPUTE_TO_PORT` | Pure agent NLP/routing/scoring/workflow/comparison compute module |
+| `app/src/agent/tiers.ts` | 2,801 | `ALREADY_PORTED_RUST` | solvarium-core::agent_tiers (re-exported solvarium-mcp::tiers)::{tier_of, tier_rank, caller_max, tool_gate} *(ported in Swarm #44)* |
+| `app/src/agent/trainMeta.ts` | 785 | `UI_STATE_ADAPTER` | Chat/app orchestration, storage, model client, or UI turn adapter |
+| `app/src/agent/training/CAPABILITIES.md` | 6,272 | `STATIC_DATA_TO_JSON` | Static markdown knowledge/training/doc asset |
+| `app/src/agent/training/LEARNED_v1.0001.md` | 1,411 | `STATIC_DATA_TO_JSON` | Static markdown knowledge/training/doc asset |
+| `app/src/agent/training/LEARNED_v1.0002.md` | 1,336 | `STATIC_DATA_TO_JSON` | Static markdown knowledge/training/doc asset |
+| `app/src/agent/training/LEARNED_v1.0005.md` | 965 | `STATIC_DATA_TO_JSON` | Static markdown knowledge/training/doc asset |
+| `app/src/agent/training/LEARNED_v1.0007.md` | 1,593 | `STATIC_DATA_TO_JSON` | Static markdown knowledge/training/doc asset |
+| `app/src/agent/training/LEARNED_v1.0008.md` | 1,681 | `STATIC_DATA_TO_JSON` | Static markdown knowledge/training/doc asset |
+| `app/src/agent/training/LEARNED_v1.0009.md` | 1,114 | `STATIC_DATA_TO_JSON` | Static markdown knowledge/training/doc asset |
+| `app/src/agent/training/_frames/Bulk_Edit_mp4_f0.jpg` | 197,409 | `STATIC_DATA_TO_JSON` | Static training frame image asset |
+| `app/src/agent/training/_frames/Bulk_Edit_mp4_f1.jpg` | 208,303 | `STATIC_DATA_TO_JSON` | Static training frame image asset |
+| `app/src/agent/training/_frames/Bulk_Edit_mp4_f2.jpg` | 240,090 | `STATIC_DATA_TO_JSON` | Static training frame image asset |
+| `app/src/agent/training/_frames/Bulk_Edit_mp4_f3.jpg` | 225,467 | `STATIC_DATA_TO_JSON` | Static training frame image asset |
+| `app/src/agent/training/_frames/automate_agentic_reporting_mp4_f0.jpg` | 123,777 | `STATIC_DATA_TO_JSON` | Static training frame image asset |
+| `app/src/agent/training/_frames/automate_agentic_reporting_mp4_f1.jpg` | 122,433 | `STATIC_DATA_TO_JSON` | Static training frame image asset |
+| `app/src/agent/training/_frames/automate_agentic_reporting_mp4_f2.jpg` | 208,893 | `STATIC_DATA_TO_JSON` | Static training frame image asset |
+| `app/src/agent/training/_frames/automate_agentic_reporting_mp4_f3.jpg` | 242,617 | `STATIC_DATA_TO_JSON` | Static training frame image asset |
+| `app/src/agent/training/_frames/chat1_adminautomation_mp4_f0.jpg` | 25,479 | `STATIC_DATA_TO_JSON` | Static training frame image asset |
+| `app/src/agent/training/_frames/chat1_adminautomation_mp4_f1.jpg` | 36,999 | `STATIC_DATA_TO_JSON` | Static training frame image asset |
+| `app/src/agent/training/_frames/chat1_adminautomation_mp4_f2.jpg` | 47,951 | `STATIC_DATA_TO_JSON` | Static training frame image asset |
+| `app/src/agent/training/_frames/chat1_adminautomation_mp4_f3.jpg` | 67,286 | `STATIC_DATA_TO_JSON` | Static training frame image asset |
+| `app/src/agent/training/_frames/chat2_adminautomation_mp4_f0.jpg` | 25,812 | `STATIC_DATA_TO_JSON` | Static training frame image asset |
+| `app/src/agent/training/_frames/chat2_adminautomation_mp4_f1.jpg` | 39,951 | `STATIC_DATA_TO_JSON` | Static training frame image asset |
+| `app/src/agent/training/_frames/chat2_adminautomation_mp4_f2.jpg` | 43,615 | `STATIC_DATA_TO_JSON` | Static training frame image asset |
+| `app/src/agent/training/_frames/chat2_adminautomation_mp4_f3.jpg` | 83,937 | `STATIC_DATA_TO_JSON` | Static training frame image asset |
+| `app/src/agent/training/_frames/chat3_adminautomation_mp4_f0.jpg` | 26,889 | `STATIC_DATA_TO_JSON` | Static training frame image asset |
+| `app/src/agent/training/_frames/chat3_adminautomation_mp4_f1.jpg` | 49,430 | `STATIC_DATA_TO_JSON` | Static training frame image asset |
+| `app/src/agent/training/_frames/chat3_adminautomation_mp4_f2.jpg` | 51,489 | `STATIC_DATA_TO_JSON` | Static training frame image asset |
+| `app/src/agent/training/_frames/chat3_adminautomation_mp4_f3.jpg` | 108,478 | `STATIC_DATA_TO_JSON` | Static training frame image asset |
+| `app/src/agent/training/_frames/heroBanner_admintautomation_mp4_f0.jpg` | 246,286 | `STATIC_DATA_TO_JSON` | Static training frame image asset |
+| `app/src/agent/training/_frames/heroBanner_admintautomation_mp4_f1.jpg` | 253,538 | `STATIC_DATA_TO_JSON` | Static training frame image asset |
+| `app/src/agent/training/_frames/heroBanner_admintautomation_mp4_f2.jpg` | 275,011 | `STATIC_DATA_TO_JSON` | Static training frame image asset |
+| `app/src/agent/training/_frames/heroBanner_admintautomation_mp4_f3.jpg` | 255,367 | `STATIC_DATA_TO_JSON` | Static training frame image asset |
+| `app/src/agent/training/_frames/mainVideo2_covering_every_scheduling_task_mp4_f0.jpg` | 327,850 | `STATIC_DATA_TO_JSON` | Static training frame image asset |
+| `app/src/agent/training/_frames/mainVideo2_covering_every_scheduling_task_mp4_f1.jpg` | 326,072 | `STATIC_DATA_TO_JSON` | Static training frame image asset |
+| `app/src/agent/training/_frames/mainVideo2_covering_every_scheduling_task_mp4_f2.jpg` | 180,404 | `STATIC_DATA_TO_JSON` | Static training frame image asset |
+| `app/src/agent/training/_frames/mainVideo2_covering_every_scheduling_task_mp4_f3.jpg` | 364,720 | `STATIC_DATA_TO_JSON` | Static training frame image asset |
+| `app/src/agent/training/_frames/mainVideo2_timeimpactassessment_mp4_f0.jpg` | 327,850 | `STATIC_DATA_TO_JSON` | Static training frame image asset |
+| `app/src/agent/training/_frames/mainVideo2_timeimpactassessment_mp4_f1.jpg` | 326,072 | `STATIC_DATA_TO_JSON` | Static training frame image asset |
+| `app/src/agent/training/_frames/mainVideo2_timeimpactassessment_mp4_f2.jpg` | 180,404 | `STATIC_DATA_TO_JSON` | Static training frame image asset |
+| `app/src/agent/training/_frames/mainVideo2_timeimpactassessment_mp4_f3.jpg` | 364,720 | `STATIC_DATA_TO_JSON` | Static training frame image asset |
+| `app/src/agent/training/_frames/mainVideo_grounded_in_your_project_data_mp4_f0.jpg` | 254,167 | `STATIC_DATA_TO_JSON` | Static training frame image asset |
+| `app/src/agent/training/_frames/mainVideo_grounded_in_your_project_data_mp4_f1.jpg` | 266,339 | `STATIC_DATA_TO_JSON` | Static training frame image asset |
+| `app/src/agent/training/_frames/mainVideo_grounded_in_your_project_data_mp4_f2.jpg` | 270,939 | `STATIC_DATA_TO_JSON` | Static training frame image asset |
+| `app/src/agent/training/_frames/mainVideo_grounded_in_your_project_data_mp4_f3.jpg` | 284,797 | `STATIC_DATA_TO_JSON` | Static training frame image asset |
+| `app/src/agent/training/_frames/mainVideo_scheduling_compression_mp4_f0.jpg` | 254,167 | `STATIC_DATA_TO_JSON` | Static training frame image asset |
+| `app/src/agent/training/_frames/mainVideo_scheduling_compression_mp4_f1.jpg` | 266,339 | `STATIC_DATA_TO_JSON` | Static training frame image asset |
+| `app/src/agent/training/_frames/mainVideo_scheduling_compression_mp4_f2.jpg` | 270,939 | `STATIC_DATA_TO_JSON` | Static training frame image asset |
+| `app/src/agent/training/_frames/mainVideo_scheduling_compression_mp4_f3.jpg` | 284,797 | `STATIC_DATA_TO_JSON` | Static training frame image asset |
+| `app/src/agent/training/_frames/newScenario_crewscenario_from_single_prompt_mp4_f0.jpg` | 199,592 | `STATIC_DATA_TO_JSON` | Static training frame image asset |
+| `app/src/agent/training/_frames/newScenario_crewscenario_from_single_prompt_mp4_f1.jpg` | 206,508 | `STATIC_DATA_TO_JSON` | Static training frame image asset |
+| `app/src/agent/training/_frames/newScenario_crewscenario_from_single_prompt_mp4_f2.jpg` | 210,615 | `STATIC_DATA_TO_JSON` | Static training frame image asset |
+| `app/src/agent/training/_frames/newScenario_crewscenario_from_single_prompt_mp4_f3.jpg` | 246,668 | `STATIC_DATA_TO_JSON` | Static training frame image asset |
+| `app/src/agent/training/_frames/see-planlab-demo_1__AI_Coworkers_for_project_scheduling_mp4_f0.jpg` | 155,887 | `STATIC_DATA_TO_JSON` | Static training frame image asset |
+| `app/src/agent/training/_frames/see-planlab-demo_1__AI_Coworkers_for_project_scheduling_mp4_f1.jpg` | 308,899 | `STATIC_DATA_TO_JSON` | Static training frame image asset |
+| `app/src/agent/training/_frames/see-planlab-demo_1__AI_Coworkers_for_project_scheduling_mp4_f2.jpg` | 293,720 | `STATIC_DATA_TO_JSON` | Static training frame image asset |
+| `app/src/agent/training/_frames/see-planlab-demo_1__AI_Coworkers_for_project_scheduling_mp4_f3.jpg` | 285,868 | `STATIC_DATA_TO_JSON` | Static training frame image asset |
+| `app/src/agent/training/_frames/see-planlab-demo_mp4_f0.jpg` | 155,887 | `STATIC_DATA_TO_JSON` | Static training frame image asset |
+| `app/src/agent/training/_frames/see-planlab-demo_mp4_f1.jpg` | 308,899 | `STATIC_DATA_TO_JSON` | Static training frame image asset |
+| `app/src/agent/training/_frames/see-planlab-demo_mp4_f2.jpg` | 293,720 | `STATIC_DATA_TO_JSON` | Static training frame image asset |
+| `app/src/agent/training/_frames/see-planlab-demo_mp4_f3.jpg` | 285,868 | `STATIC_DATA_TO_JSON` | Static training frame image asset |
+| `app/src/agent/training/patterns/ASSURANCE.md` | 393 | `STATIC_DATA_TO_JSON` | Static markdown knowledge/training/doc asset |
+| `app/src/agent/training/patterns/BULK_EDIT.md` | 671 | `STATIC_DATA_TO_JSON` | Static markdown knowledge/training/doc asset |
+| `app/src/agent/training/patterns/DIAGNOSE.md` | 883 | `STATIC_DATA_TO_JSON` | Static markdown knowledge/training/doc asset |
+| `app/src/agent/training/patterns/HERO_BANNER_v1.0002.md` | 3,131 | `STATIC_DATA_TO_JSON` | Static markdown knowledge/training/doc asset |
+| `app/src/agent/training/patterns/REPORTING.md` | 274 | `STATIC_DATA_TO_JSON` | Static markdown knowledge/training/doc asset |
+| `app/src/agent/training/patterns/SCHEDULING_AGENTS_REF.md` | 2,079 | `STATIC_DATA_TO_JSON` | Static markdown knowledge/training/doc asset |
+| `app/src/agent/training/patterns/STRUCTURAL_BULK.md` | 430 | `STATIC_DATA_TO_JSON` | Static markdown knowledge/training/doc asset |
+| `app/src/agent/training/patterns/TIA.md` | 346 | `STATIC_DATA_TO_JSON` | Static markdown knowledge/training/doc asset |
+| `app/src/agent/training/patterns/WORDING.md` | 2,101 | `STATIC_DATA_TO_JSON` | Static markdown knowledge/training/doc asset |
+| `app/src/agent/turn.ts` | 1,266 | `UI_STATE_ADAPTER` | Chat/app orchestration, storage, model client, or UI turn adapter |
+| `app/src/agent/update/periodUpdate.ts` | 8,619 | `PURE_COMPUTE_TO_PORT` | Pure agent NLP/routing/scoring/workflow/comparison compute module |
+| `app/src/agent/versions/holdout-baseline.json` | 983 | `STATIC_DATA_TO_JSON` | Static JSON data/weights/manifest fixture |
+| `app/src/agent/versions/manifest.json` | 2,464 | `STATIC_DATA_TO_JSON` | Static JSON data/weights/manifest fixture |
+| `app/src/agent/versions/ratchet.json` | 436 | `STATIC_DATA_TO_JSON` | Static JSON data/weights/manifest fixture |
+| `app/src/agent/versions/v1.0001/log.json` | 990 | `STATIC_DATA_TO_JSON` | Static JSON data/weights/manifest fixture |
+| `app/src/agent/versions/v1.0002/log.json` | 992 | `STATIC_DATA_TO_JSON` | Static JSON data/weights/manifest fixture |
+| `app/src/agent/versions/v1.0003/log.json` | 847 | `STATIC_DATA_TO_JSON` | Static JSON data/weights/manifest fixture |
+| `app/src/agent/versions/v1.0004/log.json` | 866 | `STATIC_DATA_TO_JSON` | Static JSON data/weights/manifest fixture |
+| `app/src/agent/versions/v1.0005/log.json` | 930 | `STATIC_DATA_TO_JSON` | Static JSON data/weights/manifest fixture |
+| `app/src/agent/versions/v1.0006/log.json` | 941 | `STATIC_DATA_TO_JSON` | Static JSON data/weights/manifest fixture |
+| `app/src/agent/versions/v1.0007/log.json` | 1,400 | `STATIC_DATA_TO_JSON` | Static JSON data/weights/manifest fixture |
+| `app/src/agent/versions/v1.0008/log.json` | 1,490 | `STATIC_DATA_TO_JSON` | Static JSON data/weights/manifest fixture |
+| `app/src/agent/versions/v1.0009/log.json` | 1,379 | `STATIC_DATA_TO_JSON` | Static JSON data/weights/manifest fixture |
+| `app/src/agent/wording.js` | 124 | `PURE_COMPUTE_TO_PORT` | Pure agent NLP/routing/scoring/workflow/comparison compute module |
+| `app/src/agent/wording.ts` | 6,478 | `PURE_COMPUTE_TO_PORT` | Pure agent NLP/routing/scoring/workflow/comparison compute module |
+| `app/src/agent/workflow/explore.js` | 23,587 | `PURE_COMPUTE_TO_PORT` | Pure agent NLP/routing/scoring/workflow/comparison compute module |
+| `app/src/agent/workflow/exploreDeep.ts` | 4,175 | `PURE_COMPUTE_TO_PORT` | Pure agent NLP/routing/scoring/workflow/comparison compute module |
+| `app/src/agent/workflow/plannerCadence.ts` | 24,251 | `PURE_COMPUTE_TO_PORT` | Pure agent NLP/routing/scoring/workflow/comparison compute module |
+| `app/src/agent/workflow/scenarioEditor.ts` | 12,776 | `UI_STATE_ADAPTER` | Chat/app orchestration, storage, model client, or UI turn adapter |
+| `app/src/agent/workflow/scenarioRun.ts` | 13,535 | `PURE_COMPUTE_TO_PORT` | Pure agent NLP/routing/scoring/workflow/comparison compute module |
+| `app/src/plugins/README.md` | 5,287 | `STATIC_DATA_TO_JSON` | Static markdown knowledge/training/doc asset |
+| `app/src/plugins/agentTools.ts` | 6,887 | `UI_STATE_ADAPTER` | Browser plugin runtime, iframe/worker bridge, IDB/localStorage registry, or UI adapter |
+| `app/src/plugins/assets.ts` | 21,707 | `UI_STATE_ADAPTER` | Browser plugin runtime, iframe/worker bridge, IDB/localStorage registry, or UI adapter |
+| `app/src/plugins/boot.ts` | 7,557 | `UI_STATE_ADAPTER` | Browser plugin runtime, iframe/worker bridge, IDB/localStorage registry, or UI adapter |
+| `app/src/plugins/bridge.ts` | 7,401 | `UI_STATE_ADAPTER` | Browser plugin runtime, iframe/worker bridge, IDB/localStorage registry, or UI adapter |
+| `app/src/plugins/buildAI.ts` | 9,336 | `UI_STATE_ADAPTER` | Browser plugin runtime, iframe/worker bridge, IDB/localStorage registry, or UI adapter |
+| `app/src/plugins/cmdRun.ts` | 4,765 | `PURE_COMPUTE_TO_PORT` | Pure plugin validation/guard/diff/rule-sandbox/editor compute module |
+| `app/src/plugins/commands.ts` | 6,091 | `PURE_COMPUTE_TO_PORT` | Pure plugin validation/guard/diff/rule-sandbox/editor compute module |
+| `app/src/plugins/devEditor.ts` | 8,575 | `PURE_COMPUTE_TO_PORT` | Pure plugin validation/guard/diff/rule-sandbox/editor compute module |
+| `app/src/plugins/devtools.ts` | 17,146 | `UI_STATE_ADAPTER` | Browser plugin runtime, iframe/worker bridge, IDB/localStorage registry, or UI adapter |
+| `app/src/plugins/engineHost.ts` | 4,974 | `UI_STATE_ADAPTER` | Browser plugin runtime, iframe/worker bridge, IDB/localStorage registry, or UI adapter |
+| `app/src/plugins/engineList.js` | 5,093 | `UI_STATE_ADAPTER` | Browser plugin runtime, iframe/worker bridge, IDB/localStorage registry, or UI adapter |
+| `app/src/plugins/engineRule.worker.js` | 297 | `UI_STATE_ADAPTER` | Browser plugin runtime, iframe/worker bridge, IDB/localStorage registry, or UI adapter |
+| `app/src/plugins/engineRuleCore.ts` | 6,909 | `PURE_COMPUTE_TO_PORT` | Pure plugin validation/guard/diff/rule-sandbox/editor compute module |
+| `app/src/plugins/engineRules.ts` | 9,619 | `UI_STATE_ADAPTER` | Browser plugin runtime, iframe/worker bridge, IDB/localStorage registry, or UI adapter |
+| `app/src/plugins/extBoot.js` | 1,070 | `UI_STATE_ADAPTER` | Browser plugin runtime, iframe/worker bridge, IDB/localStorage registry, or UI adapter |
+| `app/src/plugins/extEdits.ts` | 8,860 | `PURE_COMPUTE_TO_PORT` | Pure plugin validation/guard/diff/rule-sandbox/editor compute module |
+| `app/src/plugins/guard.ts` | 12,292 | `PURE_COMPUTE_TO_PORT` | Pure plugin validation/guard/diff/rule-sandbox/editor compute module |
+| `app/src/plugins/hooks.ts` | 12,290 | `UI_STATE_ADAPTER` | Browser plugin runtime, iframe/worker bridge, IDB/localStorage registry, or UI adapter |
+| `app/src/plugins/host.ts` | 34,631 | `UI_STATE_ADAPTER` | Browser plugin runtime, iframe/worker bridge, IDB/localStorage registry, or UI adapter |
+| `app/src/plugins/jsCommand.ts` | 3,827 | `UI_STATE_ADAPTER` | Browser plugin runtime, iframe/worker bridge, IDB/localStorage registry, or UI adapter |
+| `app/src/plugins/localRegistry.ts` | 6,688 | `UI_STATE_ADAPTER` | Browser plugin runtime, iframe/worker bridge, IDB/localStorage registry, or UI adapter |
+| `app/src/plugins/makeMod.ts` | 17,458 | `PURE_COMPUTE_TO_PORT` | Pure plugin validation/guard/diff/rule-sandbox/editor compute module |
+| `app/src/plugins/makeModChat.ts` | 2,222 | `UI_STATE_ADAPTER` | Browser plugin runtime, iframe/worker bridge, IDB/localStorage registry, or UI adapter |
+| `app/src/plugins/manifest.js` | 24,992 | `ALREADY_PORTED_RUST` | solvarium-core::plugin_manifest (re-exported solvarium-mcp::manifest)::{parse_manifest, validate_manifest, is_key, is_semver, semver_cmp, scope_tier, path_error} *(ported in Swarm #44)* |
+| `app/src/plugins/mcp.ts` | 9,132 | `ALREADY_PORTED_RUST` | solvarium-mcp::{protocol, tools, safety, resources} |
+| `app/src/plugins/mcpRelay.ts` | 5,234 | `UI_STATE_ADAPTER` | Browser plugin runtime, iframe/worker bridge, IDB/localStorage registry, or UI adapter |
+| `app/src/plugins/modHost.ts` | 4,318 | `UI_STATE_ADAPTER` | Browser plugin runtime, iframe/worker bridge, IDB/localStorage registry, or UI adapter |
+| `app/src/plugins/modsCore.ts` | 6,729 | `UI_STATE_ADAPTER` | Browser plugin runtime, iframe/worker bridge, IDB/localStorage registry, or UI adapter |
+| `app/src/plugins/orgStore.ts` | 6,160 | `UI_STATE_ADAPTER` | Browser plugin runtime, iframe/worker bridge, IDB/localStorage registry, or UI adapter |
+| `app/src/plugins/policy.ts` | 7,405 | `ALREADY_PORTED_RUST` | solvarium-core::plugin_policy (re-exported solvarium-mcp::policy)::{normalize_policy, killed_by, refusal, trust_of, effective_manifest, allows, licence_permits_fork} *(ported in Swarm #44)* |
+| `app/src/plugins/rulePoints.ts` | 16,892 | `PURE_COMPUTE_TO_PORT` | Pure plugin validation/guard/diff/rule-sandbox/editor compute module |
+| `app/src/plugins/runtime.ts` | 8,990 | `UI_STATE_ADAPTER` | Browser plugin runtime, iframe/worker bridge, IDB/localStorage registry, or UI adapter |
+| `app/src/plugins/scan.ts` | 4,135 | `ALREADY_PORTED_RUST` | solvarium-core::plugin_scan (re-exported solvarium-mcp::scan)::scan_package *(ported in Swarm #44)* |
+| `app/src/plugins/schema.ts` | 35,226 | `STATIC_DATA_TO_JSON` | Static plugin API method schema / store category table |
+| `app/src/plugins/sdk/sol.js` | 5,491 | `UI_STATE_ADAPTER` | Browser plugin runtime, iframe/worker bridge, IDB/localStorage registry, or UI adapter |
+| `app/src/plugins/shared/README.md` | 2,373 | `STATIC_DATA_TO_JSON` | Static markdown knowledge/training/doc asset |
+| `app/src/plugins/shared/adapters/milestone.ts` | 1,647 | `UI_STATE_ADAPTER` | Browser plugin runtime, iframe/worker bridge, IDB/localStorage registry, or UI adapter |
+| `app/src/plugins/shared/adapters/solvarium.ts` | 891 | `UI_STATE_ADAPTER` | Browser plugin runtime, iframe/worker bridge, IDB/localStorage registry, or UI adapter |
+| `app/src/plugins/shared/core.ts` | 5,354 | `PURE_COMPUTE_TO_PORT` | Pure plugin validation/guard/diff/rule-sandbox/editor compute module |
+| `app/src/plugins/solverPluginClient.ts` | 21,443 | `UI_STATE_ADAPTER` | Browser plugin runtime, iframe/worker bridge, IDB/localStorage registry, or UI adapter |
+| `app/src/plugins/solverPluginContract.ts` | 5,881 | `ALREADY_PORTED_RUST` | solvarium-core::solver_contract::{is_external_solver_plugin, compare_schedules_parity, solver_contract_info, validate_solver_request} *(ported in Swarm #44)* |
+| `app/src/plugins/solx.ts` | 3,087 | `ALREADY_PORTED_RUST` | solvarium-core::safe_zip::{safe_unzip, zip_write} |
+| `app/src/plugins/storeModel.ts` | 11,160 | `STATIC_DATA_TO_JSON` | Static plugin API method schema / store category table |
+| `app/src/plugins/storePublic.ts` | 5,970 | `UI_STATE_ADAPTER` | Browser plugin runtime, iframe/worker bridge, IDB/localStorage registry, or UI adapter |
+| `app/src/plugins/testKit.ts` | 13,326 | `NODE_TEST_ORACLE_ONLY` | Plugin test harness stub & extension test runner |
+| `app/src/plugins/viewTree.ts` | 8,144 | `ALREADY_PORTED_RUST` | solvarium-core::plugin_view_tree (re-exported solvarium-mcp::view_tree)::{normalize_view, normalize_result, view_text} *(ported in Swarm #44)* |
+| `app/src/plugins/wasmRule.ts` | 9,544 | `PURE_COMPUTE_TO_PORT` | Pure plugin validation/guard/diff/rule-sandbox/editor compute module |
+| `app/src/plugins/webmcp.ts` | 4,133 | `UI_STATE_ADAPTER` | Browser plugin runtime, iframe/worker bridge, IDB/localStorage registry, or UI adapter |
+| `app/src/plugins/webmcpSwitch.ts` | 2,241 | `UI_STATE_ADAPTER` | Browser plugin runtime, iframe/worker bridge, IDB/localStorage registry, or UI adapter |
+| `app/src/state/agent.ts` | 34,784 | `UI_STATE_ADAPTER` | App state store actions / UI controller / browser storage glue |
+| `app/src/state/agentChat.ts` | 32,568 | `UI_STATE_ADAPTER` | App state store actions / UI controller / browser storage glue |
+| `app/src/state/agentChatTurns.ts` | 45,434 | `UI_STATE_ADAPTER` | App state store actions / UI controller / browser storage glue |
+| `app/src/state/agentTurnsLoader.ts` | 614 | `UI_STATE_ADAPTER` | App state store actions / UI controller / browser storage glue |
+| `app/src/state/agentTurnsPreload.node.ts` | 233 | `NODE_TEST_ORACLE_ONLY` | Node test preload shim for agent chat turns |
+| `app/src/state/agentTurnsPreload.web.ts` | 367 | `UI_STATE_ADAPTER` | App state store actions / UI controller / browser storage glue |
+| `app/src/state/commit.ts` | 8,658 | `UI_STATE_ADAPTER` | App state store actions / UI controller / browser storage glue |
+| `app/src/state/dashboard.ts` | 26,369 | `UI_STATE_ADAPTER` | App state store actions / UI controller / browser storage glue |
+| `app/src/state/dataTab.ts` | 15,064 | `UI_STATE_ADAPTER` | App state store actions / UI controller / browser storage glue |
+| `app/src/state/didUpdate.ts` | 6,680 | `UI_STATE_ADAPTER` | App state store actions / UI controller / browser storage glue |
+| `app/src/state/dragLab.ts` | 15,091 | `UI_STATE_ADAPTER` | App state store actions / UI controller / browser storage glue |
+| `app/src/state/ganttEdit.ts` | 23,499 | `UI_STATE_ADAPTER` | App state store actions / UI controller / browser storage glue |
+| `app/src/state/ganttLayouts.ts` | 27,691 | `UI_STATE_ADAPTER` | App state store actions / UI controller / browser storage glue |
+| `app/src/state/ganttMotion.ts` | 6,947 | `UI_STATE_ADAPTER` | App state store actions / UI controller / browser storage glue |
+| `app/src/state/ganttView.js` | 62,511 | `UI_STATE_ADAPTER` | App state store actions / UI controller / browser storage glue |
+| `app/src/state/ganttViewHelpers.ts` | 8,775 | `UI_STATE_ADAPTER` | App state store actions / UI controller / browser storage glue |
+| `app/src/state/history.ts` | 23,192 | `UI_STATE_ADAPTER` | App state store actions / UI controller / browser storage glue |
+| `app/src/state/how.ts` | 18,952 | `UI_STATE_ADAPTER` | App state store actions / UI controller / browser storage glue |
+| `app/src/state/io.js` | 45,153 | `UI_STATE_ADAPTER` | App state store actions / UI controller / browser storage glue |
+| `app/src/state/logicRepair.ts` | 4,243 | `UI_STATE_ADAPTER` | App state store actions / UI controller / browser storage glue |
+| `app/src/state/mixin.ts` | 523 | `UI_STATE_ADAPTER` | App state store actions / UI controller / browser storage glue |
+| `app/src/state/p6Dates.ts` | 5,042 | `UI_STATE_ADAPTER` | App state store actions / UI controller / browser storage glue |
+| `app/src/state/projects.js` | 32,546 | `UI_STATE_ADAPTER` | App state store actions / UI controller / browser storage glue |
+| `app/src/state/scenarios.ts` | 21,503 | `UI_STATE_ADAPTER` | App state store actions / UI controller / browser storage glue |
+| `app/src/state/schedule.ts` | 35,884 | `UI_STATE_ADAPTER` | App state store actions / UI controller / browser storage glue |
+| `app/src/state/scriptHookActions.ts` | 4,367 | `UI_STATE_ADAPTER` | App state store actions / UI controller / browser storage glue |
+| `app/src/state/selfTestTiming.ts` | 1,348 | `UI_STATE_ADAPTER` | App state store actions / UI controller / browser storage glue |
+| `app/src/state/settings.ts` | 14,380 | `UI_STATE_ADAPTER` | App state store actions / UI controller / browser storage glue |
+| `app/src/state/shared.ts` | 2,384 | `UI_STATE_ADAPTER` | App state store actions / UI controller / browser storage glue |
+| `app/src/state/signalsView.ts` | 1,633 | `UI_STATE_ADAPTER` | App state store actions / UI controller / browser storage glue |
+| `app/src/state/simple.ts` | 7,067 | `UI_STATE_ADAPTER` | App state store actions / UI controller / browser storage glue |
+| `app/src/state/spider.ts` | 45,539 | `UI_STATE_ADAPTER` | App state store actions / UI controller / browser storage glue |
+| `app/src/state/team.ts` | 11,130 | `UI_STATE_ADAPTER` | App state store actions / UI controller / browser storage glue |
+| `app/src/state/validView.ts` | 12,469 | `UI_STATE_ADAPTER` | App state store actions / UI controller / browser storage glue |
+| `app/src/state/viewUrl.ts` | 13,180 | `PURE_COMPUTE_TO_PORT` | URL hash/tab/sub-tab canonicalizer & alias parser (pure parts) |
+| `app/src/state/whyView.ts` | 5,917 | `UI_STATE_ADAPTER` | App state store actions / UI controller / browser storage glue |
+| `app/src/state/workspace.ts` | 9,254 | `UI_STATE_ADAPTER` | App state store actions / UI controller / browser storage glue |
+| `app/src/state/wsWindows.ts` | 26,635 | `UI_STATE_ADAPTER` | App state store actions / UI controller / browser storage glue |
+| `app/src/engine/analysisWasmBridge.ts` | 117,907 | `UI_STATE_ADAPTER` | WASM/JS runtime dispatch bridge & browser adapter |
+| `app/src/engine/arcl.ts` | 32,910 | `PURE_COMPUTE_TO_PORT` | ARCL domain feature extraction & skill placement kernel (32.9 KB) |
+| `app/src/engine/engine.js` | 115,724 | `ALREADY_PORTED_RUST` | solvarium-core::{Mulberry32, Calendar}, solvarium-cpm::solve_cpm, solvarium-airl::airl, solvarium-opt::optimize |
+| `app/src/engine/engineApi.js` | 64,639 | `UI_STATE_ADAPTER` | WASM/JS runtime dispatch bridge & browser adapter |
+| `app/src/engine/posHeap.ts` | 975 | `ALREADY_PORTED_RUST` | std::collections::BinaryHeap / solvarium-cpm & solvarium-airl priority queues |
+| `app/src/engine/rcpspRl.js` | 22,941 | `ALREADY_PORTED_RUST` | solvarium-rcpsp::solve_rcpsp |
+| `app/src/engine/resourceDemand.ts` | 3,987 | `ALREADY_PORTED_RUST` | solvarium-core::resource_demand::has_resource_demand *(ported in Swarm #44)* |
+| `app/src/engine/slvBench.ts` | 7,528 | `NODE_TEST_ORACLE_ONLY` | JS reference scale benchmark oracle for WASM comparison |
+| `app/src/engine/validate.ts` | 8,692 | `ALREADY_PORTED_RUST` | solvarium-core::validate::{validate_project, find_cycle, cycle_message, issue_text, issue_lines, new_issues} *(ported in Swarm #44)* |
+| `server/CLAUDE.md` | 2,912 | `STATIC_DATA_TO_JSON` | Static markdown knowledge/training/doc asset |
+| `server/account.mjs` | 8,484 | `ALREADY_PORTED_RUST` | solvarium-server::account |
+| `server/ai.mjs` | 9,484 | `ALREADY_PORTED_RUST` | solvarium-server::routes::ai |
+| `server/audit.mjs` | 5,774 | `ALREADY_PORTED_RUST` | solvarium-server::audit |
+| `server/auth.mjs` | 24,273 | `ALREADY_PORTED_RUST` | solvarium-server::auth |
+| `server/backup.mjs` | 13,156 | `NODE_TEST_ORACLE_ONLY` | Node reference server/bridge CLI or test oracle helper |
+| `server/backupCrypt.mjs` | 3,003 | `NODE_TEST_ORACLE_ONLY` | Node reference server/bridge CLI or test oracle helper |
+| `server/billing.mjs` | 6,055 | `ALREADY_PORTED_RUST` | solvarium-server::billing |
+| `server/billing/common.mjs` | 1,999 | `ALREADY_PORTED_RUST` | solvarium-server::billing |
+| `server/billing/meta.mjs` | 1,407 | `ALREADY_PORTED_RUST` | solvarium-server::billing |
+| `server/billing/paddle.mjs` | 7,598 | `ALREADY_PORTED_RUST` | solvarium-server::billing |
+| `server/billing/providers.mjs` | 4,229 | `ALREADY_PORTED_RUST` | solvarium-server::billing |
+| `server/billing/routes.mjs` | 6,541 | `ALREADY_PORTED_RUST` | solvarium-server::billing |
+| `server/billing/xendit.mjs` | 9,411 | `ALREADY_PORTED_RUST` | solvarium-server::billing |
+| `server/bridge/SKILL.md` | 2,351 | `STATIC_DATA_TO_JSON` | Static markdown knowledge/training/doc asset |
+| `server/bridge/catalog.mjs` | 14,891 | `NODE_TEST_ORACLE_ONLY` | Node reference server/bridge CLI or test oracle helper |
+| `server/bridge/changesApply.mjs` | 7,000 | `NODE_TEST_ORACLE_ONLY` | Node reference server/bridge CLI or test oracle helper |
+| `server/bridge/client.mjs` | 4,704 | `NODE_TEST_ORACLE_ONLY` | Node reference server/bridge CLI or test oracle helper |
+| `server/bridge/confirm.mjs` | 2,560 | `NODE_TEST_ORACLE_ONLY` | Node reference server/bridge CLI or test oracle helper |
+| `server/bridge/connectCli.mjs` | 3,523 | `NODE_TEST_ORACLE_ONLY` | Node reference server/bridge CLI or test oracle helper |
+| `server/bridge/console.html` | 28,865 | `STATIC_DATA_TO_JSON` | Static HTML console asset |
+| `server/bridge/console.mjs` | 3,919 | `NODE_TEST_ORACLE_ONLY` | Node reference server/bridge CLI or test oracle helper |
+| `server/bridge/core.mjs` | 11,957 | `ALREADY_PORTED_RUST` | solvarium-bridge |
+| `server/bridge/cpa.mjs` | 2,567 | `NODE_TEST_ORACLE_ONLY` | Node reference server/bridge CLI or test oracle helper |
+| `server/bridge/dash.mjs` | 3,975 | `NODE_TEST_ORACLE_ONLY` | Node reference server/bridge CLI or test oracle helper |
+| `server/bridge/extensions.mjs` | 11,943 | `NODE_TEST_ORACLE_ONLY` | Node reference server/bridge CLI or test oracle helper |
+| `server/bridge/goldens.mjs` | 2,619 | `NODE_TEST_ORACLE_ONLY` | Node reference server/bridge CLI or test oracle helper |
+| `server/bridge/http.mjs` | 12,493 | `ALREADY_PORTED_RUST` | solvarium-server::bridge |
+| `server/bridge/index.mjs` | 1,354 | `NODE_TEST_ORACLE_ONLY` | Node reference server/bridge CLI or test oracle helper |
+| `server/bridge/mcp.mjs` | 15,924 | `ALREADY_PORTED_RUST` | solvarium-mcp::protocol + solvarium-server::bridge |
+| `server/bridge/oauth.mjs` | 15,796 | `ALREADY_PORTED_RUST` | solvarium-server::bridge_oauth |
+| `server/bridge/offshore.mjs` | 4,480 | `NODE_TEST_ORACLE_ONLY` | Node reference server/bridge CLI or test oracle helper |
+| `server/bridge/p6CrudTools.mjs` | 44,929 | `NODE_TEST_ORACLE_ONLY` | Node reference server/bridge CLI or test oracle helper |
+| `server/bridge/plan.mjs` | 14,371 | `NODE_TEST_ORACLE_ONLY` | Node reference server/bridge CLI or test oracle helper |
+| `server/bridge/playbooks.mjs` | 25,450 | `NODE_TEST_ORACLE_ONLY` | Node reference server/bridge CLI or test oracle helper |
+| `server/bridge/registry.json` | 2,971 | `STATIC_DATA_TO_JSON` | Static JSON data/weights/manifest fixture |
+| `server/bridge/scenarios.mjs` | 18,489 | `NODE_TEST_ORACLE_ONLY` | Node reference server/bridge CLI or test oracle helper |
+| `server/bridge/schedgen.mjs` | 15,350 | `ALREADY_PORTED_RUST` | solvarium-schedgen |
+| `server/bridge/shellMap.mjs` | 70,390 | `NODE_TEST_ORACLE_ONLY` | Node reference server/bridge CLI or test oracle helper |
+| `server/bridge/slvAnalysisExport.mjs` | 21,044 | `NODE_TEST_ORACLE_ONLY` | Node reference server/bridge CLI or test oracle helper |
+| `server/bridge/slvCrudDicts.mjs` | 40,935 | `NODE_TEST_ORACLE_ONLY` | Node reference server/bridge CLI or test oracle helper |
+| `server/bridge/slvCrudEntities.mjs` | 60,548 | `NODE_TEST_ORACLE_ONLY` | Node reference server/bridge CLI or test oracle helper |
+| `server/bridge/slvEnvelope.mjs` | 9,702 | `ALREADY_PORTED_RUST` | solvarium-core::{slv_ir, source_envelope} |
+| `server/bridge/solv.mjs` | 11,771 | `NODE_TEST_ORACLE_ONLY` | Node reference server/bridge CLI or test oracle helper |
+| `server/bridge/stdio.mjs` | 1,440 | `ALREADY_PORTED_RUST` | solvarium-mcp::main |
+| `server/bridge/tools.mjs` | 47,754 | `ALREADY_PORTED_RUST` | solvarium-bridge + solvarium-mcp::tools |
+| `server/bridge/value.mjs` | 19,124 | `NODE_TEST_ORACLE_ONLY` | Node reference server/bridge CLI or test oracle helper |
+| `server/challenge.mjs` | 5,600 | `ALREADY_PORTED_RUST` | solvarium-server::challenge |
+| `server/chat/attach.mjs` | 13,736 | `ALREADY_PORTED_RUST` | solvarium-server::routes::attach |
+| `server/chat/catalogue.mjs` | 3,677 | `ALREADY_PORTED_RUST` | solvarium-server::routes::chat |
+| `server/chat/context.mjs` | 6,070 | `ALREADY_PORTED_RUST` | solvarium-server::routes::chat |
+| `server/chat/ledger.mjs` | 8,766 | `ALREADY_PORTED_RUST` | solvarium-server::routes::chat |
+| `server/chat/limits.mjs` | 3,953 | `ALREADY_PORTED_RUST` | solvarium-server::routes::chat |
+| `server/chat/routes.mjs` | 24,220 | `ALREADY_PORTED_RUST` | solvarium-server::routes::chat |
+| `server/chat/sandboxPay.mjs` | 7,503 | `ALREADY_PORTED_RUST` | solvarium-server::routes::chat |
+| `server/chat/topup.mjs` | 8,875 | `ALREADY_PORTED_RUST` | solvarium-server::routes::chat |
+| `server/chat/upstream.mjs` | 6,601 | `ALREADY_PORTED_RUST` | solvarium-server::routes::chat |
+| `server/cli/routes.mjs` | 660 | `ALREADY_PORTED_RUST` | solvarium-server::routes::localonly |
+| `server/clientLink.mjs` | 3,979 | `ALREADY_PORTED_RUST` | solvarium-server::routes::clientlink |
+| `server/collab.mjs` | 15,743 | `ALREADY_PORTED_RUST` | solvarium-server::collab |
+| `server/community.mjs` | 46,305 | `ALREADY_PORTED_RUST` | solvarium-server::community |
+| `server/connectors.mjs` | 17,549 | `ALREADY_PORTED_RUST` | solvarium-server::connectors |
+| `server/createAccounts.mjs` | 1,327 | `NODE_TEST_ORACLE_ONLY` | Node reference server/bridge CLI or test oracle helper |
+| `server/db/index.mjs` | 3,495 | `ALREADY_PORTED_RUST` | solvarium-server::db |
+| `server/db/migrate.mjs` | 2,599 | `ALREADY_PORTED_RUST` | solvarium-server::migrate |
+| `server/db/migrations/001-plans.pg.sql` | 3,156 | `STATIC_DATA_TO_JSON` | SQL schema migration asset (shared with solvarium-server/migrations) |
+| `server/db/migrations/001-plans.sql` | 2,874 | `STATIC_DATA_TO_JSON` | SQL schema migration asset (shared with solvarium-server/migrations) |
+| `server/db/migrations/002-users.sql` | 1,410 | `STATIC_DATA_TO_JSON` | SQL schema migration asset (shared with solvarium-server/migrations) |
+| `server/db/migrations/003-ai.sql` | 586 | `STATIC_DATA_TO_JSON` | SQL schema migration asset (shared with solvarium-server/migrations) |
+| `server/db/migrations/004-records.sql` | 875 | `STATIC_DATA_TO_JSON` | SQL schema migration asset (shared with solvarium-server/migrations) |
+| `server/db/migrations/005-billing.sql` | 1,254 | `STATIC_DATA_TO_JSON` | SQL schema migration asset (shared with solvarium-server/migrations) |
+| `server/db/migrations/006-account-audit.pg.sql` | 832 | `STATIC_DATA_TO_JSON` | SQL schema migration asset (shared with solvarium-server/migrations) |
+| `server/db/migrations/006-account-audit.sql` | 921 | `STATIC_DATA_TO_JSON` | SQL schema migration asset (shared with solvarium-server/migrations) |
+| `server/db/migrations/007-usage.sql` | 889 | `STATIC_DATA_TO_JSON` | SQL schema migration asset (shared with solvarium-server/migrations) |
+| `server/db/migrations/008-records-benchmark.pg.sql` | 316 | `STATIC_DATA_TO_JSON` | SQL schema migration asset (shared with solvarium-server/migrations) |
+| `server/db/migrations/008-records-benchmark.sql` | 806 | `STATIC_DATA_TO_JSON` | SQL schema migration asset (shared with solvarium-server/migrations) |
+| `server/db/migrations/009-records-setting.pg.sql` | 361 | `STATIC_DATA_TO_JSON` | SQL schema migration asset (shared with solvarium-server/migrations) |
+| `server/db/migrations/009-records-setting.sql` | 898 | `STATIC_DATA_TO_JSON` | SQL schema migration asset (shared with solvarium-server/migrations) |
+| `server/db/migrations/010-plan-audit-tier.sql` | 430 | `STATIC_DATA_TO_JSON` | SQL schema migration asset (shared with solvarium-server/migrations) |
+| `server/db/migrations/011-audit-log.pg.sql` | 1,667 | `STATIC_DATA_TO_JSON` | SQL schema migration asset (shared with solvarium-server/migrations) |
+| `server/db/migrations/011-audit-log.sql` | 1,777 | `STATIC_DATA_TO_JSON` | SQL schema migration asset (shared with solvarium-server/migrations) |
+| `server/db/migrations/012-billing-provider-currency.sql` | 303 | `STATIC_DATA_TO_JSON` | SQL schema migration asset (shared with solvarium-server/migrations) |
+| `server/db/migrations/013-api-tokens.pg.sql` | 779 | `STATIC_DATA_TO_JSON` | SQL schema migration asset (shared with solvarium-server/migrations) |
+| `server/db/migrations/013-api-tokens.sql` | 624 | `STATIC_DATA_TO_JSON` | SQL schema migration asset (shared with solvarium-server/migrations) |
+| `server/db/migrations/014-sso.sql` | 857 | `STATIC_DATA_TO_JSON` | SQL schema migration asset (shared with solvarium-server/migrations) |
+| `server/db/migrations/015-collab.pg.sql` | 1,444 | `STATIC_DATA_TO_JSON` | SQL schema migration asset (shared with solvarium-server/migrations) |
+| `server/db/migrations/015-collab.sql` | 1,316 | `STATIC_DATA_TO_JSON` | SQL schema migration asset (shared with solvarium-server/migrations) |
+| `server/db/migrations/016-alert-inbox.pg.sql` | 803 | `STATIC_DATA_TO_JSON` | SQL schema migration asset (shared with solvarium-server/migrations) |
+| `server/db/migrations/016-alert-inbox.sql` | 647 | `STATIC_DATA_TO_JSON` | SQL schema migration asset (shared with solvarium-server/migrations) |
+| `server/db/migrations/017-webhooks.pg.sql` | 772 | `STATIC_DATA_TO_JSON` | SQL schema migration asset (shared with solvarium-server/migrations) |
+| `server/db/migrations/017-webhooks.sql` | 619 | `STATIC_DATA_TO_JSON` | SQL schema migration asset (shared with solvarium-server/migrations) |
+| `server/db/migrations/018-subdomain.sql` | 319 | `STATIC_DATA_TO_JSON` | SQL schema migration asset (shared with solvarium-server/migrations) |
+| `server/db/migrations/019-trial.sql` | 342 | `STATIC_DATA_TO_JSON` | SQL schema migration asset (shared with solvarium-server/migrations) |
+| `server/db/migrations/020-trigger-events.pg.sql` | 489 | `STATIC_DATA_TO_JSON` | SQL schema migration asset (shared with solvarium-server/migrations) |
+| `server/db/migrations/020-trigger-events.sql` | 794 | `STATIC_DATA_TO_JSON` | SQL schema migration asset (shared with solvarium-server/migrations) |
+| `server/db/migrations/021-approver-role.pg.sql` | 464 | `STATIC_DATA_TO_JSON` | SQL schema migration asset (shared with solvarium-server/migrations) |
+| `server/db/migrations/021-approver-role.sql` | 1,369 | `STATIC_DATA_TO_JSON` | SQL schema migration asset (shared with solvarium-server/migrations) |
+| `server/db/migrations/022-community.pg.sql` | 4,576 | `STATIC_DATA_TO_JSON` | SQL schema migration asset (shared with solvarium-server/migrations) |
+| `server/db/migrations/022-community.sql` | 4,383 | `STATIC_DATA_TO_JSON` | SQL schema migration asset (shared with solvarium-server/migrations) |
+| `server/db/migrations/023-extensions.sql` | 1,998 | `STATIC_DATA_TO_JSON` | SQL schema migration asset (shared with solvarium-server/migrations) |
+| `server/db/migrations/024-community-attach.sql` | 378 | `STATIC_DATA_TO_JSON` | SQL schema migration asset (shared with solvarium-server/migrations) |
+| `server/db/migrations/030-public-store.pg.sql` | 2,483 | `STATIC_DATA_TO_JSON` | SQL schema migration asset (shared with solvarium-server/migrations) |
+| `server/db/migrations/030-public-store.sql` | 2,370 | `STATIC_DATA_TO_JSON` | SQL schema migration asset (shared with solvarium-server/migrations) |
+| `server/db/migrations/031-connectors.sql` | 871 | `STATIC_DATA_TO_JSON` | SQL schema migration asset (shared with solvarium-server/migrations) |
+| `server/db/migrations/032-challenge.sql` | 703 | `STATIC_DATA_TO_JSON` | SQL schema migration asset (shared with solvarium-server/migrations) |
+| `server/db/migrations/033-project-access.sql` | 833 | `STATIC_DATA_TO_JSON` | SQL schema migration asset (shared with solvarium-server/migrations) |
+| `server/db/migrations/034-login-codes.sql` | 449 | `STATIC_DATA_TO_JSON` | SQL schema migration asset (shared with solvarium-server/migrations) |
+| `server/db/migrations/035-password-resets.sql` | 373 | `STATIC_DATA_TO_JSON` | SQL schema migration asset (shared with solvarium-server/migrations) |
+| `server/db/migrations/036-signin-tickets.sql` | 334 | `STATIC_DATA_TO_JSON` | SQL schema migration asset (shared with solvarium-server/migrations) |
+| `server/db/migrations/037-community-emoji.pg.sql` | 358 | `STATIC_DATA_TO_JSON` | SQL schema migration asset (shared with solvarium-server/migrations) |
+| `server/db/migrations/037-community-emoji.sql` | 743 | `STATIC_DATA_TO_JSON` | SQL schema migration asset (shared with solvarium-server/migrations) |
+| `server/db/migrations/038-plus-tier.sql` | 592 | `STATIC_DATA_TO_JSON` | SQL schema migration asset (shared with solvarium-server/migrations) |
+| `server/db/migrations/039-admin-member.sql` | 347 | `STATIC_DATA_TO_JSON` | SQL schema migration asset (shared with solvarium-server/migrations) |
+| `server/db/migrations/040-project-folders.sql` | 650 | `STATIC_DATA_TO_JSON` | SQL schema migration asset (shared with solvarium-server/migrations) |
+| `server/db/migrations/041-support-access.sql` | 488 | `STATIC_DATA_TO_JSON` | SQL schema migration asset (shared with solvarium-server/migrations) |
+| `server/db/migrations/042-chat.pg.sql` | 4,212 | `STATIC_DATA_TO_JSON` | SQL schema migration asset (shared with solvarium-server/migrations) |
+| `server/db/migrations/042-chat.sql` | 4,177 | `STATIC_DATA_TO_JSON` | SQL schema migration asset (shared with solvarium-server/migrations) |
+| `server/db/migrations/043-chat-sandbox.sql` | 481 | `STATIC_DATA_TO_JSON` | SQL schema migration asset (shared with solvarium-server/migrations) |
+| `server/db/migrations/044-teamchat.sql` | 5,595 | `STATIC_DATA_TO_JSON` | SQL schema migration asset (shared with solvarium-server/migrations) |
+| `server/db/migrations/045-feedback.sql` | 1,054 | `STATIC_DATA_TO_JSON` | SQL schema migration asset (shared with solvarium-server/migrations) |
+| `server/db/migrations/046-people-access.sql` | 1,624 | `STATIC_DATA_TO_JSON` | SQL schema migration asset (shared with solvarium-server/migrations) |
+| `server/db/migrations/047-skills.sql` | 729 | `STATIC_DATA_TO_JSON` | SQL schema migration asset (shared with solvarium-server/migrations) |
+| `server/db/migrations/048-access-log-password.sql` | 1,094 | `STATIC_DATA_TO_JSON` | SQL schema migration asset (shared with solvarium-server/migrations) |
+| `server/db/migrations/049-shared-access.sql` | 990 | `STATIC_DATA_TO_JSON` | SQL schema migration asset (shared with solvarium-server/migrations) |
+| `server/db/migrations/050-review-links.sql` | 707 | `STATIC_DATA_TO_JSON` | SQL schema migration asset (shared with solvarium-server/migrations) |
+| `server/db/migrations/051-client-links.sql` | 358 | `STATIC_DATA_TO_JSON` | SQL schema migration asset (shared with solvarium-server/migrations) |
+| `server/db/postgres.mjs` | 4,723 | `ALREADY_PORTED_RUST` | solvarium-server::db |
+| `server/db/sqlite.mjs` | 2,438 | `ALREADY_PORTED_RUST` | solvarium-server::db |
+| `server/demoUsers.mjs` | 2,123 | `NODE_TEST_ORACLE_ONLY` | Node reference server/bridge CLI or test oracle helper |
+| `server/egress.mjs` | 11,721 | `ALREADY_PORTED_RUST` | solvarium-server::egress |
+| `server/engine.mjs` | 2,812 | `ALREADY_PORTED_RUST` | solvarium-server::routes::engine |
+| `server/extensions.mjs` | 27,375 | `ALREADY_PORTED_RUST` | solvarium-server::routes::extensions |
+| `server/feedback.mjs` | 12,536 | `ALREADY_PORTED_RUST` | solvarium-server::feedback |
+| `server/folders.mjs` | 9,229 | `ALREADY_PORTED_RUST` | solvarium-server::routes::folders |
+| `server/guard.mjs` | 7,882 | `ALREADY_PORTED_RUST` | solvarium-server::guard |
+| `server/hardening.mjs` | 8,074 | `ALREADY_PORTED_RUST` | solvarium-server::hardening |
+| `server/inbound.mjs` | 4,144 | `ALREADY_PORTED_RUST` | solvarium-server::inbound |
+| `server/inboundAlert.mjs` | 2,670 | `ALREADY_PORTED_RUST` | solvarium-server::inbound |
+| `server/index.mjs` | 31,379 | `ALREADY_PORTED_RUST` | solvarium-server::{main, routes, handlers} |
+| `server/licence.mjs` | 1,786 | `ALREADY_PORTED_RUST` | solvarium-server::licence |
+| `server/linkSnap.mjs` | 2,764 | `ALREADY_PORTED_RUST` | solvarium-server::routes::linksnap |
+| `server/mail.mjs` | 2,186 | `ALREADY_PORTED_RUST` | solvarium-server::mail |
+| `server/mcp.mjs` | 4,310 | `ALREADY_PORTED_RUST` | solvarium-server::routes::mcp |
+| `server/operator.mjs` | 8,882 | `ALREADY_PORTED_RUST` | solvarium-server::ops |
+| `server/pageAgent.mjs` | 1,741 | `ALREADY_PORTED_RUST` | solvarium-server::routes::pageagent |
+| `server/passwordRule.mjs` | 1,130 | `ALREADY_PORTED_RUST` | solvarium-server::auth |
+| `server/pdf.mjs` | 7,194 | `ALREADY_PORTED_RUST` | solvarium-server::routes::pdf |
+| `server/peopleAccess.mjs` | 21,459 | `ALREADY_PORTED_RUST` | solvarium-server::people |
+| `server/plans.mjs` | 14,751 | `ALREADY_PORTED_RUST` | solvarium-server::plans |
+| `server/publicApi.mjs` | 12,542 | `ALREADY_PORTED_RUST` | solvarium-server::publicapi |
+| `server/publicStore.mjs` | 21,215 | `ALREADY_PORTED_RUST` | solvarium-server::routes::publicstore |
+| `server/records.mjs` | 22,355 | `ALREADY_PORTED_RUST` | solvarium-server::routes::records |
+| `server/releases.mjs` | 3,534 | `ALREADY_PORTED_RUST` | solvarium-server::releases |
+| `server/reviewLinks.mjs` | 5,292 | `ALREADY_PORTED_RUST` | solvarium-server::routes::reviewlinks |
+| `server/sandbox.mjs` | 3,510 | `NODE_TEST_ORACLE_ONLY` | Node reference server/bridge CLI or test oracle helper |
+| `server/sandboxRunner.mjs` | 3,493 | `NODE_TEST_ORACLE_ONLY` | Node reference server/bridge CLI or test oracle helper |
+| `server/scripts.mjs` | 5,900 | `ALREADY_PORTED_RUST` | solvarium-server::routes::scripts |
+| `server/share.mjs` | 2,732 | `ALREADY_PORTED_RUST` | solvarium-server::routes::share |
+| `server/sharedAccess.mjs` | 17,824 | `ALREADY_PORTED_RUST` | solvarium-server::shared_access |
+| `server/signin-ticket.mjs` | 7,564 | `ALREADY_PORTED_RUST` | solvarium-server::auth |
+| `server/skills.mjs` | 7,324 | `ALREADY_PORTED_RUST` | solvarium-server::routes::skills |
+| `server/spiderDispatch.mjs` | 17,490 | `ALREADY_PORTED_RUST` | solvarium-server::routes::spider |
+| `server/spiderManager.mjs` | 6,907 | `ALREADY_PORTED_RUST` | solvarium-server::routes::spider |
+| `server/sso.mjs` | 14,086 | `ALREADY_PORTED_RUST` | solvarium-server::sso |
+| `server/tenantHost.mjs` | 3,249 | `ALREADY_PORTED_RUST` | solvarium-server::routes::tenanthost |
+| `server/transport.mjs` | 13,634 | `ALREADY_PORTED_RUST` | solvarium-server::routes::transport |
+| `server/triggers.mjs` | 5,073 | `ALREADY_PORTED_RUST` | solvarium-server::triggers |
+| `server/usage.mjs` | 8,824 | `ALREADY_PORTED_RUST` | solvarium-server::usage |
