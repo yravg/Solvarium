@@ -5,5 +5,5 @@ export default defineFeature({
   id: 'F175', name: 'Community post', category: 'help',
   keywords: ['community post', 'thread', 'replies', 'answer', 'repro pack', 'sandbox', 'install', 'discussion'],
   stories: ['COM-002', 'COM-006'], size: { w: 1040, h: 720 }, minRole: 'viewer',
-  load: () => import('../windows/F175Window.jsx'),
+  load: () => import('../windows/F175Window.tsx'),
 });

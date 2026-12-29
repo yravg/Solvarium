@@ -2349,7 +2349,7 @@
  "src/workspace/p6mode/menu.js\tseparate program Primavera.Visualizer.exe (P6 Visualizer 25); see p6-menubar-notes.md": 2,
  "src/workspace/windows/F27Window.jsx\tSpider tab-text": 1,
  "src/workspace/windows/F41Window.jsx\tPlanLab 227 d": 1,
- "src/workspace/windows/F44Window.jsx\tSpider RSC": 1,
+ "src/workspace/windows/F44Window.tsx\tSpider RSC": 1,
  "src/workspace/windows/F53Window.jsx\tSpider RSC": 1,
  "src/workspace/windows/F66Window.jsx\tSpider RSC": 1
 }

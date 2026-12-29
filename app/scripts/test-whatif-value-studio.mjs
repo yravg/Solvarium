@@ -51,7 +51,7 @@ import { renderToStaticMarkup } from 'react-dom/server';
 import F80Window from ${pSrc('../src/workspace/windows/F80Window.jsx')};
 import F208Window from ${pSrc('../src/workspace/windows/F208Window.tsx')};
 import SimpleCompare from ${pSrc('../src/views/simple/SimpleCompare.tsx')};
-import F192Window from ${pSrc('../src/workspace/windows/F192Window.jsx')};
+import F192Window from ${pSrc('../src/workspace/windows/F192Window.tsx')};
 import { Scatter, Popover } from ${pSrc('../src/workspace/windows/F192Chart.tsx')};
 import ValuePDrag from ${pSrc('../src/workspace/p6bp/ValuePDrag.jsx')};
 import { DockProps } from ${pSrc('../src/workspace/shell/InspectorDock.jsx')};

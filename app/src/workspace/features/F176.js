@@ -5,5 +5,5 @@ export default defineFeature({
   id: 'F176', name: 'New community post', category: 'help',
   keywords: ['new post', 'ask the community', 'compose', 'question', 'repro pack', 'bug report', 'feature request', 'draft'],
   stories: ['COM-002', 'COM-004'], size: { w: 980, h: 740 }, minRole: 'viewer',
-  load: () => import('../windows/F176Window.jsx'),
+  load: () => import('../windows/F176Window.tsx'),
 });

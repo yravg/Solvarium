@@ -116,7 +116,7 @@ console.log('F05 window wiring (WS-003 / 004 / 006 / 007 / 010, HCK-008)');
   for (const id of ['f05-schedules', 'f05-caret-', 'f05-tag-name', 'f05-tag-save', 'f05-tags', 'f05-checks']) ok(w.includes(id), 'the Versions tab has ' + id);
   ok(/scheduleRows\(/.test(w) && /openMenu\(/.test(w) && /saveTag\(/.test(w), 'the table, the caret and Save as tag come from logic/schedulePage.js');
   ok(/api\.open\('F85', \{ tab: 'all', run: true \}\)/.test(w), 'HCK-008: the Checks button of the project page opens the checks across all schedules and runs them');
-  ok(/props\.run/.test(src('workspace/windows/F85Window.jsx')), 'F85 runs the checks when asked to');
+  ok(/props\.run/.test(src('workspace/windows/F85Window.tsx')), 'F85 runs the checks when asked to');
 }
 
 console.log('SHR-001 Share button in the header');

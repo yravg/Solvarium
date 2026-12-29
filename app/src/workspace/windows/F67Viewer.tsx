@@ -2,7 +2,7 @@
 // take the submitted entries back as F67 returns. Sign-in switch (per site, kept on this device): Access codes, or Product users (the e-mail of an account of the product, checked by the product server; no code is stored). The codes live in this component only while the window is open; the server keeps a hash. Nothing here changes the schedule.
 import React, { useEffect, useMemo, useState } from 'react';
 import { Btn, Chip, Sec, copyToClipboard } from './c08kit.tsx';
-import { call } from './F67Targets.jsx';
+import { call } from './F67Targets.tsx';
 import * as M from '../logic/measure.js';
 import { flagLock } from '../logic/editions.js';
 import { siteFrom, siteSlug, accessCode, returnFor } from '../logic/webSite.js';

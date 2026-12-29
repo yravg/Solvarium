@@ -7,7 +7,7 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 export const BASELINE_JS_FILES = 2345;
-export const MAX_JS_FILES = 1304;
+export const MAX_JS_FILES = 1243;
 
 const APP = path.join(path.dirname(fileURLToPath(import.meta.url)), '..');
 const SRC = path.join(APP, 'src');
