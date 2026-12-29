@@ -412,7 +412,7 @@ console.log('NFR-003 the Drag Lab table leaves the page');
   const sm = headless(chain(50)); s0 = none();
   const ts = sm.dragTable('airl');
   eq([ts.pending, ts.rows, spawned.offpage - s0, page.airl > 0], [undefined, PE.computeDragTable(sm.project, { mode: 'airl', order: sm.order }).rows, 0, true], 'under 2,000 activities the table is made at once on the page');
-  const appSrc = readFileSync(new URL('../src/App.jsx', import.meta.url), 'utf8');
+  const appSrc = readFileSync(new URL('../src/App.tsx', import.meta.url), 'utf8');
   ok(appSrc.includes('dlTableSrc.pending ?') && appSrc.includes('rows in the background, the page stays free'), 'the Drag Lab caption says the rows are being computed in the background');
 }
 

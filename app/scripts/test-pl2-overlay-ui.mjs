@@ -1,4 +1,4 @@
-// PlanLab wave 2, alert window in a real Chromium (dev harness, src/workspace/dev/harness.jsx, the real App underneath):
+// PlanLab wave 2, alert window in a real Chromium (dev harness, src/workspace/dev/harness.tsx, the real App underneath):
 // timeline overlays (TLC-030..032), link between chart dots and cards (REC-021), Open in new tab (REC-031).
 // Usage: UI_URL=http://localhost:33181 node scripts/test-pl2-overlay-ui.mjs   (a dev server must be up)
 import { chromium } from 'playwright';

@@ -95,7 +95,7 @@ console.log('ENG-012 the engine as a job: page, worker, API server');
   const { serializeProject } = await import('../src/projects/store.ts');
   const { runEngineJob, engineAsync, wire } = await import('../src/workspace/logic/engineJob.ts');
 
-  // the worker_threads twin of engineJob.worker.js, with the Web Worker surface engineAsync talks to
+  // the worker_threads twin of engineJob.worker.ts, with the Web Worker surface engineAsync talks to
   const spawn = () => {
     const w = new Worker(new URL('./lib-engine-worker.mjs', import.meta.url)), h = { postMessage: (m) => w.postMessage(m), terminate: () => w.terminate() };
     w.on('message', (data) => h.onmessage({ data })); w.on('error', (e) => h.onerror(e));
@@ -170,7 +170,7 @@ console.log('NFR-003 the header Level on a large schedule leaves the page');
   const gone = app(chain(2000)); gone.levelAsync(true); gone.project = chain(10);
   await new Promise(r => setTimeout(r, 300));
   eq(gone.calls, [], 'another schedule opened meanwhile: the answer is dropped');
-  ok(/onLevel: \(\) => this\.levelAsync\(st\.tab === 'sim'\)/.test(readFileSync(new URL('../src/App.jsx', import.meta.url), 'utf8')), 'the header Level button calls it');
+  ok(/onLevel: \(\) => this\.levelAsync\(st\.tab === 'sim'\)/.test(readFileSync(new URL('../src/App.tsx', import.meta.url), 'utf8')), 'the header Level button calls it');
 }
 
 console.log('OPT-020 benchmark harness: deviation from the critical-path lower bound');

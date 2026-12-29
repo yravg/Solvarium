@@ -59,7 +59,7 @@ ok(/app\.importFile\(file, \{ preview: true \}\)/.test(view), 'HOM-021: HomeDrop
 ok(!/readSchedule|arrayBuffer|FileReader/.test(view), 'no new reader in the view');
 ok(/accept=\{D\.ACCEPT\}/.test(view) && /maxSize=\{D\.MAX_BYTES\}/.test(view), 'HOM-027: accept and maxSize come from the guard');
 ok(/<HomeDrop app=\{app\} v=\{v\} \/>/.test(read('src/views/HomeTab.tsx')), 'HomeTab mounts HomeDrop');
-ok(/v\.dropOver && st\.tab !== 'home'|v\.dropOver && this\.state\.tab !== 'home'/.test(read('src/App.jsx')), 'HOM-020: the global drop overlay does not show on Home');
+ok(/v\.dropOver && st\.tab !== 'home'|v\.dropOver && this\.state\.tab !== 'home'/.test(read('src/App.tsx')), 'HOM-020: the global drop overlay does not show on Home');
 const css = read('src/views/home-page.css');
 ok(/max-width: 1099px\)[^}]*\.home-drop \.ui-dzc/.test(css.replace(/\n/g, ' ')), 'HOM-080: no Dropzone below 1100 px');
 ok(/prefers-reduced-motion: reduce/.test(css), 'HOM-073: the Home highlight does not animate under reduced motion');

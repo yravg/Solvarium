@@ -72,7 +72,7 @@ ok(Object.entries(home.en).filter(([k]) => /^ws\.home\.hi_/.test(k) && !/_anon$/
 // ---- wiring (HOM-001, HOM-002): Home is the first tab and the first group; its page has no ribbon
 eq(MAIN_TABS[0], 'home', 'home is the first main tab');
 eq(GROUPS[0], { id: 'home', tabs: ['home'] }, 'Home is the first group of the tab row');
-ok(/tab === 'home'/.test(src('App.jsx')), 'App renders the Home page on #tab=home');
+ok(/tab === 'home'/.test(src('App.tsx')), 'App renders the Home page on #tab=home');
 ok(/home-thr-split/.test(src('views/HomeTab.tsx')) && /<HomeHistoryPane/.test(src('views/HomeTab.tsx')), 'a Home thread uses the right-side History pane plus a full-width column');
 ok(/< 1100/.test(src('workspace/logic/homeSide.ts')) && /max-width: 719px/.test(src('views/home-page.css')), 'below 1100 px the History pane hides and the thread gets the page width');
 ok(/thread = threadOn;/.test(src('views/HomeTab.tsx')) && /home-thread-empty/.test(src('views/HomeThread.tsx')), 'an empty open chat still shows the thread and an empty line');

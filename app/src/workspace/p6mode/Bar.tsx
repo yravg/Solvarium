@@ -2,7 +2,7 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { MENUS } from './menu.js';
-import P6Menu from './Menu.jsx';
+import P6Menu from './P6Menu.tsx';
 import { currentMode } from '../logic/modes.js';
 import { tr } from '../../i18n/index.ts';
 import { runP6Key } from './keys.js';

@@ -93,7 +93,7 @@ console.log('wiring');
 {
   const root = new URL('../', import.meta.url);
   const read = (p) => fs.readFileSync(new URL(p, root), 'utf8');
-  const app = read('src/App.jsx');
+  const app = read('src/App.tsx');
   ok(/teamActions/.test(app) && /mixin\(this,[^\n]*teamActions/.test(app), 'state/team.js is in the App.jsx mixin list');
   ok(/<TeamTab v=\{v\} \/>/.test(app), 'TeamTab renders from App.jsx');
   ok(/'team'/.test(read('src/state/viewUrl.ts')), '#tab=team is a valid link target');

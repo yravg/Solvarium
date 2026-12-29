@@ -57,7 +57,7 @@ function SpiderBar({ app, m }: SpiderBarProps) {
     const b = btns.current[n]; if (b) b.focus();
   };
   const onKey = (e: React.KeyboardEvent<HTMLDivElement>) => {
-    const i = btns.current.indexOf(e.target as HTMLButtonElement), isOpen = open.startsWith(OPEN);
+    const i = btns.current.indexOf(e.target as unknown as HTMLButtonElement), isOpen = open.startsWith(OPEN);
     if (i < 0) return;
     if (e.key === 'ArrowRight' || e.key === 'ArrowLeft') { e.preventDefault(); go(i + (e.key === 'ArrowRight' ? 1 : -1), isOpen); }
     else if (e.key === 'ArrowDown' || e.key === 'Enter' || e.key === ' ') { e.preventDefault(); show(menus[i].id); }
@@ -73,7 +73,7 @@ function SpiderBar({ app, m }: SpiderBarProps) {
             <button type="button" ref={el => { btns.current[i] = el; }} role="menuitem" className={'mi' + (solv ? ' solv' : '') + (on ? ' open' : '')}
               aria-haspopup="menu" aria-expanded={on ? 'true' : 'false'} tabIndex={i === stop ? 0 : -1} data-testid={'sp-menu-btn-' + g.id}
               onFocus={() => setFocus(i)} onClick={() => { setFocus(i); show(on ? null : g.id); }} onMouseEnter={() => { if (open.startsWith(OPEN) && !on) { setFocus(i); show(g.id); } }}>
-              <G n={itemIcon({ key: 'bar:' + g.id })} s={14} />{solv ? <i className="dot" aria-hidden="true" /> : null}{g.label}{solv ? ' ▾' : ''}
+              <G n={itemIcon({ key: 'bar:' + g.id })} s={14} style={undefined} cls={undefined} />{solv ? <i className="dot" aria-hidden="true" /> : null}{g.label}{solv ? ' ▾' : ''}
             </button>
             {on ? <Pop anchor={{ current: btns.current[i] }} items={g.items} onPick={pick} onClose={close} testid={'sp-menu-' + g.id} /> : null}
           </React.Fragment>

@@ -6,7 +6,7 @@ import { readFileSync } from 'node:fs';
 import { join, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { SCRIPTS, neededChars } from './font-subsets-shared.mjs';
-import faces from '../src/i18n/fonts.gen.js';
+import faces from '../src/i18n/fonts.gen.ts';
 import { loaderId, LOADERS, perfAliases } from '../perf.config.mjs';
 
 const app = join(dirname(fileURLToPath(import.meta.url)), '..');
@@ -24,7 +24,7 @@ for (const s of SCRIPTS) {
 ok(faces.every(f => Buffer.from(f.b64, 'base64').subarray(0, 4).toString('latin1') === 'wOF2'), 'every face is a woff2 font');
 const kb = Math.round(faces.reduce((n, f) => n + f.b64.length, 0) / 1024);
 ok(kb < 520, 'the subsets add ' + kb + ' KB to the bundle (limit 520 KB)'); // was 400 KB until the 10 locale drafts of 13 Oct 2026 (487 KB measured)
-const main = readFileSync(join(app, 'src/main.jsx'), 'utf8');
+const main = readFileSync(join(app, 'src/main.tsx'), 'utf8');
 ok(/registerFonts\(\)/.test(main), 'main.jsx registers the fonts at startup');
 ok(loaderId('/src/app/src/i18n/fontFaces.lazy.ts', '/src/app/src') === 'src/i18n/fontFaces.lazy.ts', 'Docker workdir /src/app keeps the font loader id');
 ok(loaderId('/home/runner/work/repo/app/src/i18n/fontFaces.lazy.ts', '/home/runner/work/repo/app/src') === 'src/i18n/fontFaces.lazy.ts', 'a normal checkout path keeps the same font loader id');

@@ -42,7 +42,7 @@ export function runEngineJob(job: any): any {
 
 export const wire = (res: any): any => JSON.parse(JSON.stringify(res, (_k, v) => (v instanceof Set ? [...v] : ArrayBuffer.isView(v) ? Array.from(v as unknown as ArrayLike<number>) : v)));
 
-const browserWorker = (): Worker | null => { try { return typeof Worker === 'undefined' ? null : new Worker(new URL('./engineJob.worker.js', import.meta.url), { type: 'module' }); } catch { return null; } };
+const browserWorker = (): Worker | null => { try { return typeof Worker === 'undefined' ? null : new Worker(new URL('./engineJob.worker.ts', import.meta.url), { type: 'module' }); } catch { return null; } };
 export const engineAsync = (job: any, spawn: () => any = browserWorker, { signal, onProgress }: EngineAsyncOptions = {}): Promise<any> => new Promise((resolve, reject) => {
   const payload = { wasm: engineApi.enabled(), ...job };
   const w = spawn(), local = () => { try { resolve(runEngineJob(payload)); } catch (e) { reject(e); } };

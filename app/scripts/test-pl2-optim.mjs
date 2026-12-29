@@ -220,7 +220,7 @@ console.log('ENG-023 parallel restarts, ENG-012 worker = main thread');
   eq(four.results.map(r => r.seed), [7, 8, 9, 10], 'ENG-023: one seeded restart per seed');
   eq(four.best, one.best, 'the pick does not depend on the number of workers'); eq(four.results, local.results, 'ENG-012: a worker gives the results of the main thread, order by order');
   ok(four.best.score === Math.min(...four.results.map(r => r.score)) && E.airl(j30, four.best.order).makespanWd === four.best.score, 'the best restart wins and replays through airl');
-  ok(/new Worker\(new URL\('\.\/optRun\.worker\.js', import\.meta\.url\)/.test(src('workspace/logic/optRun.js')) && /restart\(e\.data\.project, e\.data\.o\)/.test(src('workspace/logic/optRun.worker.js')), 'the browser worker runs the same restart()');
+  ok(/new Worker\(new URL\('\.\/optRun\.worker\.js', import\.meta\.url\)/.test(src('workspace/logic/optRun.js')) && /restart\(e\.data\.project, e\.data\.o\)/.test(src('workspace/logic/optRun.worker.ts')), 'the browser worker runs the same restart()');
 }
 
 console.log('OPT-020 benchmark harness, OPT-021 regression gate');

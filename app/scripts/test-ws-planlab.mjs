@@ -155,7 +155,7 @@ ok(HN.mappingTable().missing.length === 0, 'headerNav: every tab still has a gro
 const f90 = features.find(f => f.d.id === 'F90');
 ok(f90 && f90.d.category === 'workspace' && f90.d.name === 'PlanLab parity' && typeof f90.d.load === 'function', 'F90 descriptor');
 ok(existsSync(windowFile('F90Window.tsx')), 'F90Window.tsx exists');
-const appSrc = readFileSync(app('src/App.jsx'), 'utf8');
+const appSrc = readFileSync(app('src/App.tsx'), 'utf8');
 ok(/state\.tab === 'planlab'/.test(appSrc) && /F90Window/.test(appSrc), 'App.jsx renders the planlab tab body from F90Window');
 const header = readFileSync(app('src/views/Header.tsx'), 'utf8');
 ok(!/planlab/i.test(header), 'Header.jsx is not touched by this tab');

@@ -1,6 +1,6 @@
 // P6BP-230 / 231 / 305: Open Layout dialog rules and the 31 generated P6 Global layouts. Node only, no browser, no corpus.
 import { readFileSync } from 'node:fs';
-import { P6_GLOBAL } from '../src/workspace/p6bp/p6Layouts.generated.js';
+import { P6_GLOBAL } from '../src/workspace/p6bp/p6Layouts.generated.ts';
 import { PRESETS, p6LayoutPatch } from '../src/workspace/p6bp/layouts.js';
 import { layoutGroups, canDelete, openStep, visibleIds, moveSel, groupOf } from '../src/workspace/p6bp/openLayout.ts';
 import { layoutPatch, LAYOUTS } from '../src/workspace/logic/layoutPresets.ts';
@@ -19,7 +19,7 @@ const GK = new Set(['layCols', 'colW', 'structure', 'wbs', 'sortKey', 'sortDir',
 const BK = new Set(['open', 'panel', 'tab', 'max', 'display']);
 ok(P6_GLOBAL.every(e => Object.keys(e).every(k => KEYS.has(k)) && Object.keys(e.gantt).every(k => GK.has(k)) && Object.keys(e.bottom).every(k => BK.has(k))), 'only layout settings, no raw payload');
 ok(P6_GLOBAL.every(e => e.gantt.layCols.length && e.gantt.layCols.every(k => e.gantt.colW[k] > 0) && e.gantt.layoutId === e.id), 'every entry has columns with widths');
-ok(!/view_name|ORIONVDBENGINE|\(\(|\bpairs\b/.test(readFileSync(new URL('../src/workspace/p6bp/p6Layouts.generated.js', import.meta.url), 'utf8')), 'no .plf text in the generated file');
+ok(!/view_name|ORIONVDBENGINE|\(\(|\bpairs\b/.test(readFileSync(new URL('../src/workspace/p6bp/p6Layouts.generated.ts', import.meta.url), 'utf8')), 'no .plf text in the generated file');
 
 const face = (p) => {
   const g = p.gantt, b = p.bottom || {};

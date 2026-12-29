@@ -1,8 +1,8 @@
 // Contract tests for F215 AI & Agents Hub + Settings Redundancy Cleanup (AHR01..AHR10, AHR30..AHR34).
 //   node scripts/test-f215-hub.mjs
 import fs from 'node:fs';
-import F215 from '../src/workspace/features/F215.js';
-import { CATALOG } from '../src/workspace/catalog.js';
+import F215 from '../src/workspace/features/F215.ts';
+import { CATALOG } from '../src/workspace/catalog.ts';
 import f215Strings from '../src/i18n/ws/f215.json' with { type: 'json' };
 import * as H from '../src/workspace/windows/f215Model.ts';
 

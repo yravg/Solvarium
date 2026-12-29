@@ -1,5 +1,5 @@
-// CODE-19: dead-code gate. Walks the import graph from the two HTML entries (index.html -> src/main.jsx,
-// ws-harness.html -> src/workspace/dev/harness.jsx): static imports / re-exports, dynamic import('...'),
+// CODE-19: dead-code gate. Walks the import graph from the two HTML entries (index.html -> src/main.tsx,
+// ws-harness.html -> src/workspace/dev/harness.tsx): static imports / re-exports, dynamic import('...'),
 // import.meta.glob patterns and new Worker(new URL('...', import.meta.url)). Fails when a src module is
 // unreachable and not on KEEP, or when an export is dead: named nowhere outside its own file (src, scripts,
 // autoresearch, server) and not used inside it either. Exports used only inside their own file are counted
@@ -60,7 +60,7 @@ function deps(file) {
 
 export function unreachable() {
   const seen = new Set();
-  const stack = [join(SRC, 'main.jsx'), join(SRC, 'workspace/dev/harness.jsx')];
+  const stack = [join(SRC, 'main.tsx'), join(SRC, 'workspace/dev/harness.tsx')];
   while (stack.length) {
     const f = stack.pop();
     if (seen.has(f)) continue;

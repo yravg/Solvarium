@@ -2,7 +2,7 @@
 import React, { useMemo } from 'react';
 import { tr } from '../../i18n/index.ts';
 import { CATEGORIES } from '../registry.js';
-import { CATALOG } from '../catalog.js';
+import { CATALOG } from '../catalog.ts';
 import { buildEntries } from '../logic/projectWindow.ts';
 import * as R from '../logic/rail.ts';
 import * as D from '../logic/dock.js';

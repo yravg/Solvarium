@@ -195,7 +195,7 @@ eq(usedOf(pf).length, USED_MAX, 'the used list is capped');
 pf.set('used', 'junk'); eq(usedOf(pf), [], 'a stored non-list reads as empty');
 pf.set('short', 'yes'); eq(shortOn(pf), false, 'only a real true turns short menus on');
 setShort(pf, false);
-const menuSrc = readFileSync(new URL('../src/workspace/p6mode/Menu.jsx', import.meta.url), 'utf8');
+const menuSrc = readFileSync(new URL('../src/workspace/p6mode/P6Menu.tsx', import.meta.url), 'utf8');
 ok(menuSrc.includes('keep: true') && menuSrc.includes('setFull(true)'), 'the » chevron unfolds the full menu in place');
 ok(cm.includes('if (!it.keep) done()'), 'ContextMenu keeps the menu open for a keep item');
 // a run is noted as used

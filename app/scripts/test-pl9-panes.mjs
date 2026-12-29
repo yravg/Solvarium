@@ -38,7 +38,7 @@ eq(R.setPane({ left: true }, 'bogus', false), { left: true }, 'unknown pane is r
 
 console.log('wiring');
 ok(/F88/.test(src('workspace/features/F88.ts')) && /import\(/.test(src('workspace/features/F88.ts')), 'F88 is a lazy window');
-const app = src('App.jsx');
+const app = src('App.tsx');
 ok(/pn\.left/.test(app) && /panesNow/.test(app), 'App hides the left pane from state.panes');
 ok(!/pn\.agent|gantt-agent|pane-open-agent|pane-close-agent/.test(app), 'App has no second agent rail: the Gantt agent is the right-dock Agent tab');
 ok(/panesSet/.test(src('state/workspace.ts')), 'panesSet is a workspace action');

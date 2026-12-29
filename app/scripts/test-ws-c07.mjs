@@ -696,7 +696,7 @@ const CR = await import('../src/workspace/logic/cmdRef.ts');
 const PH = await import('../src/workspace/logic/phaseOps.ts');
 const DSH = await import('../src/workspace/logic/docSheets.ts');
 const RB = await import('../src/workspace/logic/refBooks.ts');
-const { CATALOG } = await import('../src/workspace/catalog.js');
+const { CATALOG } = await import('../src/workspace/catalog.ts');
 const rsCtx = (extra = {}) => ctxOf(riverside(), { state: null, ...extra });
 const GW = 'Groundworks & foundations';
 

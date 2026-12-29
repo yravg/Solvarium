@@ -1,7 +1,7 @@
 // P6BP-232 / 233 / 234 / 236 / 238: copy Spider layouts from another project, the layout recommendation,
 // the Project group option, exporting the selected row and the signed-in user's name. Node only, no browser.
 import { readFileSync } from 'node:fs';
-import { P6_GLOBAL } from '../src/workspace/p6bp/p6Layouts.generated.js';
+import { P6_GLOBAL } from '../src/workspace/p6bp/p6Layouts.generated.ts';
 import { layoutGroups, copySpiderModes, spiderModesOf, recommendLayout, sourceKindOf, readShowProject, writeShowProject, exportRow, rowPlf, plfFileName, accountName, userLabel } from '../src/workspace/p6bp/openLayout.ts';
 import { parsePlf } from '../src/io/plf.ts';
 import { layoutFromPlf } from '../src/io/plfLayout.ts';

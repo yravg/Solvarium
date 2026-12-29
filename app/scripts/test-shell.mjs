@@ -61,7 +61,7 @@ console.log('App shell split (T-08-01)');
 {
   const { readFileSync, readdirSync } = await import('fs');
   const dir = new URL('../src/', import.meta.url);
-  const app = readFileSync(new URL('App.jsx', dir), 'utf8');
+  const app = readFileSync(new URL('App.tsx', dir), 'utf8');
   const mods = readdirSync(new URL('state/', dir)).map(f => [f, readFileSync(new URL('state/' + f, dir), 'utf8')]);
   const lines = (s) => s.split('\n').length;
   ok(lines(app) <= 800 && mods.every(([, s]) => lines(s) <= 800), 'App.jsx and every src/state module stay at or under 800 lines (App ' + lines(app) + ')');
@@ -86,7 +86,7 @@ console.log('Cross-package wiring (WP12)');
   for (const f of ['views/AgentTab.tsx', 'views/analysis/projects/Portfolio.tsx', 'views/analysis/forensics/Compare.tsx', 'views/Header.tsx', 'projects/ProjectsTab.tsx']) has(f, /\.p6xml/i, f + ' accepts .p6xml');
   has('projects/ProjectsTab.tsx', /OPENABLE = \/[^\n]*p6xml/, 'the library shelf can open .p6xml');
   ok(/<ImportTemplatesMenu project=\{v\.importTplProject/.test(src('views/Header.tsx')) || /<ImportTemplatesMenu project=\{v\.importTplProject/.test(src('views/ProjectSwitcher.jsx')), 'Import menu mounts the Templates menu with the open project');
-  has('App.jsx', /importTplProject: this\.project/, 'App passes the open project to the Import menu');
+  has('App.tsx', /importTplProject: this\.project/, 'App passes the open project to the Import menu');
   has('views/ImportPreview.tsx', /stubProjects/, 'import preview filters stub projects out of the project selector');
   has('views/analysis/parity/Parity.tsx', /t\.status === 'Active' \? 3/, 'Parity marks in-progress rows as scored (EF · LF · TF)');
   has('state/scenarios.ts', /logAudit\('dcma', \{[^}]*subject: 'DCMA 14-point'/, 'a DCMA run writes an audit row');

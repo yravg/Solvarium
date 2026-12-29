@@ -1,5 +1,5 @@
 // UI smoke for the c05 windows (F11 assignments, F14 resource loading, F17 resource master, F51 crews / skills / teams, F57 periods) through the dev
-// harness (workspace/dev/harness.jsx) or, once the Project Window has landed, the real host. SYNTHETIC Spider JSON built here (2024-01-01 is a Monday):
+// harness (workspace/dev/harness.tsx) or, once the Project Window has landed, the real host. SYNTHETIC Spider JSON built here (2024-01-01 is a Monday):
 // no client data. Each window is driven the way a planner would: edit, commit, the numbers change, undo works, Save version and reload keep it.
 //
 // Usage: UI_URL=http://localhost:33115 PLAYWRIGHT_BROWSERS_PATH=... node scripts/test-ws-c05-ui.mjs      (npx vite --port 33115 first)
