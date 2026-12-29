@@ -27,7 +27,7 @@ export function workProfile(project:Row,origin:number) {
     if(!assigned.has(row.OperCode))assigned.set(row.OperCode,new Set());
     assigned.get(row.OperCode)!.add(cal);
   }
-  const weights=(id:string,span:Span,activity?:string)=>{
+  const weights=(id:string,span:Span,activity?:string,interval?:(from:number,to:number)=>void)=>{
     const cal=project.calendars?.[id];
     const days:{d:number;share:number}[]=[];
     let sum=0;
@@ -44,7 +44,15 @@ export function workProfile(project:Row,origin:number) {
         work=work.flatMap(([s,f])=>available.map(([a,b])=>[Math.max(s,a),Math.min(f,b)]).filter(([a,b])=>a<b));
       }
       const start=Math.round((span.start-d)*86400), end=Math.round((span.finish-d)*86400);
-      const share=hasShifts?work.reduce((n,[s,f])=>n+Math.max(0,Math.min(end,f)-Math.max(start,s)),0):1;
+      let share=hasShifts?0:1;
+      if(hasShifts){
+        for(const [s,f] of work){
+          const from=Math.max(start,s),to=Math.min(end,f);
+          if(to<=from)continue;
+          share+=to-from;
+          interval?.(d+from/86400,d+to/86400);
+        }
+      }else if(span.finish>span.start)interval?.(Math.max(d,span.start),Math.min(d+1,span.finish));
       if(share>0){days.push({d,share});sum+=share}
     }
     for(const day of days)day.share/=sum;
