@@ -9,12 +9,17 @@ pub mod safety;
 pub mod schedule;
 pub mod tools;
 
-// Re-export pure plugin/agent safety & validation modules ported in Parity Swarm #44
+// Re-export pure plugin/agent safety & validation modules ported in Parity Swarms #44 & #46
 pub use solvarium_core::agent_sanitize as sanitize;
 pub use solvarium_core::agent_tiers as tiers;
+pub use solvarium_core::plugin_cmd_diff as cmd_diff;
+pub use solvarium_core::plugin_commands as commands;
+pub use solvarium_core::plugin_engine_rule as engine_rule;
 pub use solvarium_core::plugin_manifest as manifest;
 pub use solvarium_core::plugin_policy as policy;
+pub use solvarium_core::plugin_rule_points as rule_points;
 pub use solvarium_core::plugin_scan as scan;
+pub use solvarium_core::plugin_shared_core as shared_core;
 pub use solvarium_core::plugin_view_tree as view_tree;
 
 use std::io::{BufRead, Write};

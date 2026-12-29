@@ -1,14 +1,14 @@
 # Rust Agent, Plugins, State, Engine & Server Audit & Parity Matrix (2026-12-29)
 
-**Branch:** `yravg/parity-rust-agent-engine-w1` (Parity Swarm #44, branched from `origin/main` incl. PR #262)  
-**Scope:** Complete read-only inventory of all **491 files (15,342,002 bytes)** across `app/src/agent/`, `app/src/plugins/`, `app/src/state/`, `app/src/engine/`, and `server/`, plus porting **12 highest-impact pure compute/tool modules (95,998 B)** into `solvarium-core` (with safety/plugin re-exports in `solvarium-mcp`), locked by `golden_agent_engine_lock.rs` (`13/13` suites) and verified at **100% exact cross-language parity** (`18/18` checks) via `app/scripts/test-parity-rust-agent-engine.mjs`.
+**Branch:** `yravg/parity-rust-agent-engine-w2` (Parity Swarm #46 Wave 2, branched from `origin/main` incl. PR #264)  
+**Scope:** Complete read-only inventory of all **491 files (15,342,002 bytes)** across `app/src/agent/`, `app/src/plugins/`, `app/src/state/`, `app/src/engine/`, and `server/`, plus porting **28 highest-impact pure compute/tool/plugin/state modules (195,932 B total: Wave 1 = 12 modules / 95,998 B; Wave 2 = 16 modules / 99,934 B)** into `solvarium-core` (with safety/plugin re-exports in `solvarium-mcp`), locked by `golden_agent_engine_lock.rs` (`29/29` suites) and verified at **100% exact cross-language parity** (`34/34` checks) via `app/scripts/test-parity-rust-agent-engine.mjs`.
 
 ## 1. Overall Summary by Category
 
 | Category | Files | % of Files | Bytes | % of Bytes |
 | --- | ---: | ---: | ---: | ---: |
-| `ALREADY_PORTED_RUST` | 94 | 19.1% | 1,026,908 | 6.7% |
-| `PURE_COMPUTE_TO_PORT` | 73 | 14.9% | 912,017 | 5.9% |
+| `ALREADY_PORTED_RUST` | 110 | 22.4% | 1,126,842 | 7.3% |
+| `PURE_COMPUTE_TO_PORT` | 57 | 11.6% | 812,083 | 5.3% |
 | `UI_STATE_ADAPTER` | 105 | 21.4% | 1,695,145 | 11.0% |
 | `STATIC_DATA_TO_JSON` | 187 | 38.1% | 11,260,975 | 73.4% |
 | `NODE_TEST_ORACLE_ONLY` | 32 | 6.5% | 446,957 | 2.9% |
@@ -18,40 +18,63 @@
 
 | Directory | Total Files | Total Bytes | `ALREADY_PORTED_RUST` | `PURE_COMPUTE_TO_PORT` | `UI_STATE_ADAPTER` | `STATIC_DATA_TO_JSON` | `NODE_TEST_ORACLE_ONLY` |
 | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
-| `app/src/agent/` | 226 | 12,567,220 | 7 (50,080 B) | 61 (769,187 B) | 39 (644,394 B) | 118 (11,094,887 B) | 1 (8,672 B) |
-| `app/src/plugins/` | 50 | 450,880 | 7 (62,776 B) | 10 (96,740 B) | 28 (223,992 B) | 4 (54,046 B) | 1 (13,326 B) |
-| `app/src/state/` | 38 | 657,626 | 0 (0 B) | 1 (13,180 B) | 36 (644,213 B) | 0 (0 B) | 1 (233 B) |
+| `app/src/agent/` | 226 | 12,567,220 | 17 (96,823 B) | 51 (722,444 B) | 39 (644,394 B) | 118 (11,094,887 B) | 1 (8,672 B) |
+| `app/src/plugins/` | 50 | 450,880 | 12 (102,787 B) | 5 (56,729 B) | 28 (223,992 B) | 4 (54,046 B) | 1 (13,326 B) |
+| `app/src/state/` | 38 | 657,626 | 1 (13,180 B) | 0 (0 B) | 36 (644,213 B) | 0 (0 B) | 1 (233 B) |
 | `app/src/engine/` | 9 | 375,303 | 5 (152,319 B) | 1 (32,910 B) | 2 (182,546 B) | 0 (0 B) | 1 (7,528 B) |
 | `server/` | 168 | 1,290,973 | 75 (761,733 B) | 0 (0 B) | 0 (0 B) | 65 (112,042 B) | 28 (417,198 B) |
 
-## 3. Newly Ported Pure Compute Modules (Parity Swarm #44 — 12 Modules, 95,998 B, Zero New Deps)
+## 3. Newly Ported Pure Compute Modules (Waves 1–2: 28 Modules, 195,932 B, Zero New Deps)
+
+### 3a. Wave 1 (Parity Swarm #44 — 12 Modules, 95,998 B)
 
 | # | JS/TS Source (Read-Only) | Bytes | Rust Crate & Module | Public Symbols |
 | ---: | --- | ---: | --- | --- |
 | 1 | `app/src/engine/validate.ts` | 8,692 | `solvarium-core::validate` | `validate_project`, `find_cycle`, `cycle_message`, `issue_text`, `issue_lines`, `new_issues` |
 | 2 | `app/src/engine/resourceDemand.ts` | 3,987 | `solvarium-core::resource_demand` | `has_resource_demand` |
-| 3 | `app/src/plugins/manifest.js` | 24,992 | `solvarium-core::plugin_manifest (re-exported `solvarium-mcp::manifest`)` | `parse_manifest`, `validate_manifest`, `is_key`, `is_semver`, `semver_cmp`, `is_connector_scope`, `scope_tier`, `path_error` |
-| 4 | `app/src/plugins/policy.ts` | 7,405 | `solvarium-core::plugin_policy (re-exported `solvarium-mcp::policy`)` | `normalize_policy`, `killed_by`, `refusal`, `trust_of`, `effective_manifest`, `allows`, `licence_permits_fork` |
-| 5 | `app/src/plugins/scan.ts` | 4,135 | `solvarium-core::plugin_scan (re-exported `solvarium-mcp::scan`)` | `scan_package` (11 static JS rules, SVG script/event-handler scan, 50 KB base64 blob check) |
-| 6 | `app/src/plugins/viewTree.ts` | 8,144 | `solvarium-core::plugin_view_tree (re-exported `solvarium-mcp::view_tree`)` | `normalize_view`, `normalize_result`, `view_text` |
+| 3 | `app/src/plugins/manifest.js` | 24,992 | `solvarium-core::plugin_manifest (re-exported solvarium-mcp::manifest)` | `parse_manifest`, `validate_manifest`, `is_key`, `is_semver`, `semver_cmp`, `is_connector_scope`, `scope_tier`, `path_error` |
+| 4 | `app/src/plugins/policy.ts` | 7,405 | `solvarium-core::plugin_policy (re-exported solvarium-mcp::policy)` | `normalize_policy`, `killed_by`, `refusal`, `trust_of`, `effective_manifest`, `allows`, `licence_permits_fork` |
+| 5 | `app/src/plugins/scan.ts` | 4,135 | `solvarium-core::plugin_scan (re-exported solvarium-mcp::scan)` | `scan_package` (11 static JS rules, SVG script/event-handler scan, 50 KB base64 blob check) |
+| 6 | `app/src/plugins/viewTree.ts` | 8,144 | `solvarium-core::plugin_view_tree (re-exported solvarium-mcp::view_tree)` | `normalize_view`, `normalize_result`, `view_text` |
 | 7 | `app/src/plugins/solverPluginContract.ts` | 5,881 | `solvarium-core::solver_contract` | `SOLVER_PROTOCOL`, `is_external_solver_plugin`, `compare_schedules_parity`, `solver_contract_info`, `validate_solver_request`, `no_external_plugin_message` |
-| 8 | `app/src/agent/tiers.ts` | 2,801 | `solvarium-core::agent_tiers (re-exported `solvarium-mcp::tiers`)` | `ToolTier`, `tier_of`, `tier_rank`, `caller_max`, `tool_gate` |
-| 9 | `app/src/agent/knowledge/sanitize.ts` | 1,963 | `solvarium-core::agent_sanitize (re-exported `solvarium-mcp::sanitize`)` | `find_violations`, `sanitize` (all 10 deny-list rules) |
+| 8 | `app/src/agent/tiers.ts` | 2,801 | `solvarium-core::agent_tiers (re-exported solvarium-mcp::tiers)` | `ToolTier`, `tier_of`, `tier_rank`, `caller_max`, `tool_gate` |
+| 9 | `app/src/agent/knowledge/sanitize.ts` | 1,963 | `solvarium-core::agent_sanitize (re-exported solvarium-mcp::sanitize)` | `find_violations`, `sanitize` (all 10 deny-list rules) |
 | 10 | `app/src/agent/mentions.ts` | 5,527 | `solvarium-core::agent_mentions` | `pill_text`, `at_text`, `parse_segments`, `trailing_query`, `apply_pick`, `at_query`, `apply_at_pick`, `split_at_mentions`, `agent_mentions`, `strip_agent_mentions` |
 | 11 | `app/src/agent/memory/similarity.ts` | 10,754 | `solvarium-core::memory_similarity` | `tokenize`, `guess_op`, `project_class`, `class_key`, `class_sim`, `gain_of`, `outcome_weight` |
 | 12 | `app/src/agent/memory/recall.ts` | 11,717 | `solvarium-core::memory_recall` | `keep_score`, `derive`, `view`, `MemoryIndex::{rebuild, add, recall, best}`, `with_score`, `memory_line`, `memory_refs`, `apply_rerank` |
 
+### 3b. Wave 2 (Parity Swarm #46 — 16 Modules, 99,934 B)
+
+| # | JS/TS Source (Read-Only) | Bytes | Rust Crate & Module | Public Symbols |
+| ---: | --- | ---: | --- | --- |
+| 13 | `app/src/plugins/rulePoints.ts` | 16,892 | `solvarium-core::plugin_rule_points (re-exported solvarium-mcp::rule_points)` | `POINTS`, `schedule_input`, `input_of`, `check_output`, `order_of`, `check_rows`, `field_values`, `duration_proposal`, `risk_summary`, `risk_config`, `cost_rollup`, `rank_strategies`, `export_file_of` |
+| 14 | `app/src/plugins/engineRuleCore.ts` | 6,909 | `solvarium-core::plugin_engine_rule (re-exported solvarium-mcp::engine_rule)` | `BLOCKED`, `scan_rule_code`, `SeededRng`, `seeded_rng_seq` |
+| 15 | `app/src/plugins/cmdRun.ts` | 4,765 | `solvarium-core::plugin_cmd_diff (re-exported solvarium-mcp::cmd_diff)` | `diff_project` |
+| 16 | `app/src/plugins/shared/core.ts` | 5,354 | `solvarium-core::plugin_shared_core (re-exported solvarium-mcp::shared_core)` | `CORE_ERRORS`, `scopes_of`, `validate_core`, `check_runtime_call` |
+| 17 | `app/src/plugins/commands.ts` | 6,091 | `solvarium-core::plugin_commands (re-exported solvarium-mcp::commands)` | `canon_hotkey`, `command_id`, `command_descriptors`, `placed_at`, `placement_label` |
+| 18 | `app/src/state/viewUrl.ts` | 13,180 | `solvarium-core::view_url` | `TABS`, `hash_name`, `resolve_tab` (`app/src/state/` pure compute 100% ported) |
+| 19 | `app/src/agent/brain.ts` | 7,644 | `solvarium-core::agent_brain` | `chip_node_ids`, `build_brain`, `local_graph`, `refs_for`, `scope_lessons` |
+| 20 | `app/src/agent/wording.ts` | 6,478 | `solvarium-core::agent_wording` | `scenario_name_from`, `accept_into`, `estimated_impact_line`, `greeting_text`, `edits_proposed_line`, `edits_accepted_line`, `diagnose_driving_wording`, `compress_intro`, `compress_reduce_line`, `code_identified`, `bulk_find_name`, `bulk_increase_pct`, `reduce_pct_line`, `add_multi_prereq_wording`, `add_multi_zone_wording` |
+| 21 | `app/src/agent/shorthand.ts` | 6,291 | `solvarium-core::agent_shorthand` | `expand_shorthand`, `phrase_scope` |
+| 22 | `app/src/agent/analysisIntents.ts` | 6,153 | `solvarium-core::agent_intents` | `ANALYSIS_PRESETS`, `detect_analysis_intent`, `preset_question` |
+| 23 | `app/src/agent/projectSummary.ts` | 6,135 | `solvarium-core::agent_summary` | `build_project_summary`, `infer_soft_codes`, `detect_parade_patterns`, `detect_interfaces` |
+| 24 | `app/src/agent/workflow/exploreDeep.ts` | 4,175 | `solvarium-core::explore_deep` | `LAB`, `NOMINAL`, `MAX_CREW`, `CONGESTION`, `MIN_DUR`, `GANG_RATE_DAY`, `crew_dur`, `crewable`, `add_gangs`, `with_crews`, `crew_usage`, `peak_crews`, `crew_hist` |
+| 25 | `app/src/agent/docsBlock.ts` | 3,335 | `solvarium-core::agent_docs_block` | `DOCS_MAX_CHARS`, `refs_note`, `docs_block` |
+| 26 | `app/src/agent/plannerPolicy.ts` | 2,655 | `solvarium-core::planner_policy` | `next_review` (embeds trained 6×7 weights from `plannerWeights.json`) |
+| 27 | `app/src/agent/keyOutputs.ts` | 2,393 | `solvarium-core::agent_key_outputs` | `csv_cell`, `key_outputs` |
+| 28 | `app/src/agent/followUp.ts` | 1,484 | `solvarium-core::agent_follow_up` | `last_answer_key`, `carry_route`, `answer_key` |
+
 ## 4. Verification, Golden Lock & Benchmark Results
 
-- **Rust Golden Lock Suite (`engine-rs/crates/solvarium-core/tests/golden_agent_engine_lock.rs`):** `13/13` PASS covering all 12 ported modules plus a comprehensive malformed-input & multibyte UTF-8 zero-panic sweep.
-- **Cross-Language Parity (`node app/scripts/test-parity-rust-agent-engine.mjs`):** `18/18` exact structural matches (100% parity) against the read-only JS/TS reference implementations.
-- **Compute Benchmark (5,400 ops = 300 × 18-case suite):** JS = `19.69 ms` | Rust (`agent_engine_parity_cli` release) = `18.43 ms` (**1.07× faster** even including dynamic JSON value unpacking per op).
+- **Rust Golden Lock Suite (`engine-rs/crates/solvarium-core/tests/golden_agent_engine_lock.rs`):** `29/29` PASS covering all 28 ported modules plus a comprehensive malformed-input & multibyte UTF-8 zero-panic sweep across all 28 modules.
+- **Cross-Language Parity (`node app/scripts/test-parity-rust-agent-engine.mjs`):** `34/34` exact structural matches (100% parity) against the read-only JS/TS reference implementations across all 28 ported modules (Waves 1–2).
+- **Compute Benchmark (10,200 ops = 300 × 34-case suite):** JS = `84.10–97.82 ms` | Rust (`agent_engine_parity_cli` release) = `53.46–65.27 ms` (**1.46×–1.83× faster** across 3 consecutive runs).
 - **Workspace Gates:** `cargo test --release` (full workspace) and `cargo clippy --release --all-targets -- -D warnings` verified green; `Cargo.lock` untouched (zero new external dependencies); zero edits to `app/src/*` or frozen files.
 
 ## 5. Remaining Backlog Summary
 
-- **Remaining `PURE_COMPUTE_TO_PORT`:** **73 files (912,017 B)**.
-  - Top candidates for Wave 2: `app/src/agent/agent.js` (116,971 B), `app/src/agent/analysisTools.ts` (49,595 B), `app/src/agent/claims.ts` (43,762 B), `app/src/agent/templates.ts` (37,816 B), `app/src/engine/arcl.ts` (32,910 B), `app/src/agent/analysisLive.ts` (31,087 B), `app/src/agent/controlAnswers.ts` (28,586 B), `app/src/agent/costControl.ts` (26,448 B), `app/src/agent/workflow/plannerCadence.ts` (24,251 B), `app/src/agent/simplePlaybooks.ts` (23,662 B), `app/src/agent/workflow/explore.js` (23,587 B), `app/src/agent/answers.ts` (20,942 B).
+- **Remaining `PURE_COMPUTE_TO_PORT`:** **57 files (812,083 B)** (`app/src/state/` = 0 remaining; `app/src/plugins/` = 5 remaining / 56,729 B; `app/src/engine/` = 1 remaining / 32,910 B; `app/src/agent/` = 51 remaining / 722,444 B).
+  - Top candidates for Wave 3: `app/src/agent/agent.js` (116,971 B), `app/src/agent/analysisTools.ts` (49,595 B), `app/src/agent/claims.ts` (43,762 B), `app/src/agent/templates.ts` (37,816 B), `app/src/engine/arcl.ts` (32,910 B), `app/src/agent/analysisLive.ts` (31,087 B), `app/src/agent/controlAnswers.ts` (28,586 B), `app/src/agent/costControl.ts` (26,448 B), `app/src/agent/workflow/plannerCadence.ts` (24,251 B), `app/src/agent/simplePlaybooks.ts` (23,662 B), `app/src/agent/workflow/explore.js` (23,587 B), `app/src/agent/answers.ts` (20,942 B), `app/src/plugins/makeMod.ts` (17,458 B), `app/src/plugins/guard.ts` (12,292 B), `app/src/plugins/wasmRule.ts` (9,544 B), `app/src/plugins/extEdits.ts` (8,860 B), `app/src/plugins/devEditor.ts` (8,575 B).
 - **Remaining `STATIC_DATA_TO_JSON`:** **187 files (11,260,975 B)** (note: includes 10,709,214 B of training frame `.jpg` images in `app/src/agent/training/_frames/`).
 
 ## 6. Complete Per-File Audit Matrix (491 Files)
@@ -61,7 +84,7 @@
 | `app/src/agent/CLAUDE.md` | 2,347 | `STATIC_DATA_TO_JSON` | Static markdown knowledge/training/doc asset |
 | `app/src/agent/agent.js` | 116,971 | `PURE_COMPUTE_TO_PORT` | Pure agent NLP/routing/scoring/workflow/comparison compute module |
 | `app/src/agent/agentCards.ts` | 3,182 | `UI_STATE_ADAPTER` | Chat/app orchestration, storage, model client, or UI turn adapter |
-| `app/src/agent/analysisIntents.ts` | 6,153 | `PURE_COMPUTE_TO_PORT` | Pure agent NLP/routing/scoring/workflow/comparison compute module |
+| `app/src/agent/analysisIntents.ts` | 6,153 | `ALREADY_PORTED_RUST` | solvarium-core::agent_intents::{ANALYSIS_PRESETS, detect_analysis_intent, preset_question} *(ported in Swarm #46)* |
 | `app/src/agent/analysisLive.ts` | 31,087 | `PURE_COMPUTE_TO_PORT` | Pure agent NLP/routing/scoring/workflow/comparison compute module |
 | `app/src/agent/analysisTools.ts` | 49,595 | `PURE_COMPUTE_TO_PORT` | Pure agent NLP/routing/scoring/workflow/comparison compute module |
 | `app/src/agent/answerExamples.ts` | 2,365 | `STATIC_DATA_TO_JSON` | Static industry pack, catalog, evalset, seed, or prompt template table |
@@ -69,7 +92,7 @@
 | `app/src/agent/answersApp.ts` | 28,505 | `UI_STATE_ADAPTER` | Chat/app orchestration, storage, model client, or UI turn adapter |
 | `app/src/agent/autoApply.ts` | 4,296 | `UI_STATE_ADAPTER` | Chat/app orchestration, storage, model client, or UI turn adapter |
 | `app/src/agent/brain.js` | 122 | `PURE_COMPUTE_TO_PORT` | Pure agent NLP/routing/scoring/workflow/comparison compute module |
-| `app/src/agent/brain.ts` | 7,644 | `PURE_COMPUTE_TO_PORT` | Pure agent NLP/routing/scoring/workflow/comparison compute module |
+| `app/src/agent/brain.ts` | 7,644 | `ALREADY_PORTED_RUST` | solvarium-core::agent_brain::{chip_node_ids, build_brain, local_graph, refs_for, scope_lessons} *(ported in Swarm #46)* |
 | `app/src/agent/builderScore.ts` | 5,683 | `PURE_COMPUTE_TO_PORT` | Pure agent NLP/routing/scoring/workflow/comparison compute module |
 | `app/src/agent/catalogue.ts` | 18,475 | `PURE_COMPUTE_TO_PORT` | Pure agent NLP/routing/scoring/workflow/comparison compute module |
 | `app/src/agent/catalogueApp.ts` | 4,557 | `UI_STATE_ADAPTER` | Chat/app orchestration, storage, model client, or UI turn adapter |
@@ -90,7 +113,7 @@
 | `app/src/agent/dcma.js` | 15,374 | `ALREADY_PORTED_RUST` | solvarium-fuse::dcma / solvarium-mcp::schedule::dcma_health |
 | `app/src/agent/delayEvents.ts` | 17,370 | `PURE_COMPUTE_TO_PORT` | Pure agent NLP/routing/scoring/workflow/comparison compute module |
 | `app/src/agent/docRisks.ts` | 8,149 | `PURE_COMPUTE_TO_PORT` | Pure agent NLP/routing/scoring/workflow/comparison compute module |
-| `app/src/agent/docsBlock.ts` | 3,335 | `PURE_COMPUTE_TO_PORT` | Pure agent NLP/routing/scoring/workflow/comparison compute module |
+| `app/src/agent/docsBlock.ts` | 3,335 | `ALREADY_PORTED_RUST` | solvarium-core::agent_docs_block::{DOCS_MAX_CHARS, refs_note, docs_block} *(ported in Swarm #46)* |
 | `app/src/agent/draftChat.ts` | 16,523 | `UI_STATE_ADAPTER` | Chat/app orchestration, storage, model client, or UI turn adapter |
 | `app/src/agent/evalset.broad.ts` | 20,500 | `STATIC_DATA_TO_JSON` | Static industry pack, catalog, evalset, seed, or prompt template table |
 | `app/src/agent/evalset.realworld.ts` | 13,006 | `STATIC_DATA_TO_JSON` | Static industry pack, catalog, evalset, seed, or prompt template table |
@@ -101,7 +124,7 @@
 | `app/src/agent/firstLook.ts` | 10,735 | `PURE_COMPUTE_TO_PORT` | Pure agent NLP/routing/scoring/workflow/comparison compute module |
 | `app/src/agent/firstLookOn.js` | 128 | `PURE_COMPUTE_TO_PORT` | Pure agent NLP/routing/scoring/workflow/comparison compute module |
 | `app/src/agent/firstLookOn.ts` | 3,119 | `UI_STATE_ADAPTER` | Chat/app orchestration, storage, model client, or UI turn adapter |
-| `app/src/agent/followUp.ts` | 1,484 | `PURE_COMPUTE_TO_PORT` | Pure agent NLP/routing/scoring/workflow/comparison compute module |
+| `app/src/agent/followUp.ts` | 1,484 | `ALREADY_PORTED_RUST` | solvarium-core::agent_follow_up::{last_answer_key, carry_route, answer_key} *(ported in Swarm #46)* |
 | `app/src/agent/forensicApp.ts` | 40,373 | `UI_STATE_ADAPTER` | Chat/app orchestration, storage, model client, or UI turn adapter |
 | `app/src/agent/forensicChat.ts` | 21,567 | `UI_STATE_ADAPTER` | Chat/app orchestration, storage, model client, or UI turn adapter |
 | `app/src/agent/fuseDcma.ts` | 1,944 | `ALREADY_PORTED_RUST` | solvarium-fuse::dcma |
@@ -129,7 +152,7 @@
 | `app/src/agent/jevEdit.ts` | 7,628 | `PURE_COMPUTE_TO_PORT` | Pure agent NLP/routing/scoring/workflow/comparison compute module |
 | `app/src/agent/kbChat.ts` | 3,201 | `UI_STATE_ADAPTER` | Chat/app orchestration, storage, model client, or UI turn adapter |
 | `app/src/agent/keyOutputs.js` | 127 | `PURE_COMPUTE_TO_PORT` | Pure agent NLP/routing/scoring/workflow/comparison compute module |
-| `app/src/agent/keyOutputs.ts` | 2,393 | `PURE_COMPUTE_TO_PORT` | Pure agent NLP/routing/scoring/workflow/comparison compute module |
+| `app/src/agent/keyOutputs.ts` | 2,393 | `ALREADY_PORTED_RUST` | solvarium-core::agent_key_outputs::{csv_cell, key_outputs} *(ported in Swarm #46)* |
 | `app/src/agent/knowledge/deltek-acumen-bot.md` | 3,716 | `STATIC_DATA_TO_JSON` | Static markdown knowledge/training/doc asset |
 | `app/src/agent/knowledge/info.ts` | 3,104 | `STATIC_DATA_TO_JSON` | Static industry pack, catalog, evalset, seed, or prompt template table |
 | `app/src/agent/knowledge/packs.ts` | 17,067 | `STATIC_DATA_TO_JSON` | Static industry pack, catalog, evalset, seed, or prompt template table |
@@ -157,7 +180,7 @@
 | `app/src/agent/planApp.ts` | 38,448 | `UI_STATE_ADAPTER` | Chat/app orchestration, storage, model client, or UI turn adapter |
 | `app/src/agent/planChat.ts` | 31,816 | `UI_STATE_ADAPTER` | Chat/app orchestration, storage, model client, or UI turn adapter |
 | `app/src/agent/plannerChecks.ts` | 13,126 | `PURE_COMPUTE_TO_PORT` | Pure agent NLP/routing/scoring/workflow/comparison compute module |
-| `app/src/agent/plannerPolicy.ts` | 2,655 | `PURE_COMPUTE_TO_PORT` | Pure agent NLP/routing/scoring/workflow/comparison compute module |
+| `app/src/agent/plannerPolicy.ts` | 2,655 | `ALREADY_PORTED_RUST` | solvarium-core::planner_policy::next_review *(ported in Swarm #46)* |
 | `app/src/agent/plannerWeights.json` | 1,697 | `STATIC_DATA_TO_JSON` | Static JSON data/weights/manifest fixture |
 | `app/src/agent/presets.js` | 124 | `PURE_COMPUTE_TO_PORT` | Pure agent NLP/routing/scoring/workflow/comparison compute module |
 | `app/src/agent/presets.ts` | 3,896 | `STATIC_DATA_TO_JSON` | Static industry pack, catalog, evalset, seed, or prompt template table |
@@ -165,7 +188,7 @@
 | `app/src/agent/progressAttach.ts` | 8,570 | `PURE_COMPUTE_TO_PORT` | Pure agent NLP/routing/scoring/workflow/comparison compute module |
 | `app/src/agent/progressChat.ts` | 33,815 | `UI_STATE_ADAPTER` | Chat/app orchestration, storage, model client, or UI turn adapter |
 | `app/src/agent/progressFiles.ts` | 11,989 | `PURE_COMPUTE_TO_PORT` | Pure agent NLP/routing/scoring/workflow/comparison compute module |
-| `app/src/agent/projectSummary.ts` | 6,135 | `PURE_COMPUTE_TO_PORT` | Pure agent NLP/routing/scoring/workflow/comparison compute module |
+| `app/src/agent/projectSummary.ts` | 6,135 | `ALREADY_PORTED_RUST` | solvarium-core::agent_summary::{build_project_summary, infer_soft_codes, detect_parade_patterns, detect_interfaces} *(ported in Swarm #46)* |
 | `app/src/agent/replySpeed.ts` | 1,062 | `UI_STATE_ADAPTER` | Chat/app orchestration, storage, model client, or UI turn adapter |
 | `app/src/agent/riskChat.ts` | 13,106 | `UI_STATE_ADAPTER` | Chat/app orchestration, storage, model client, or UI turn adapter |
 | `app/src/agent/roster.js` | 123 | `PURE_COMPUTE_TO_PORT` | Pure agent NLP/routing/scoring/workflow/comparison compute module |
@@ -180,7 +203,7 @@
 | `app/src/agent/scheduleBuilder.js` | 20,701 | `PURE_COMPUTE_TO_PORT` | Pure agent NLP/routing/scoring/workflow/comparison compute module |
 | `app/src/agent/sessions.js` | 125 | `PURE_COMPUTE_TO_PORT` | Pure agent NLP/routing/scoring/workflow/comparison compute module |
 | `app/src/agent/sessions.ts` | 8,366 | `UI_STATE_ADAPTER` | Chat/app orchestration, storage, model client, or UI turn adapter |
-| `app/src/agent/shorthand.ts` | 6,291 | `PURE_COMPUTE_TO_PORT` | Pure agent NLP/routing/scoring/workflow/comparison compute module |
+| `app/src/agent/shorthand.ts` | 6,291 | `ALREADY_PORTED_RUST` | solvarium-core::agent_shorthand::{expand_shorthand, phrase_scope} *(ported in Swarm #46)* |
 | `app/src/agent/simplePlaybooks.ts` | 23,662 | `PURE_COMPUTE_TO_PORT` | Pure agent NLP/routing/scoring/workflow/comparison compute module |
 | `app/src/agent/skedyCompare.js` | 129 | `PURE_COMPUTE_TO_PORT` | Pure agent NLP/routing/scoring/workflow/comparison compute module |
 | `app/src/agent/skedyCompare.ts` | 4,765 | `PURE_COMPUTE_TO_PORT` | Pure agent NLP/routing/scoring/workflow/comparison compute module |
@@ -278,9 +301,9 @@
 | `app/src/agent/versions/v1.0008/log.json` | 1,490 | `STATIC_DATA_TO_JSON` | Static JSON data/weights/manifest fixture |
 | `app/src/agent/versions/v1.0009/log.json` | 1,379 | `STATIC_DATA_TO_JSON` | Static JSON data/weights/manifest fixture |
 | `app/src/agent/wording.js` | 124 | `PURE_COMPUTE_TO_PORT` | Pure agent NLP/routing/scoring/workflow/comparison compute module |
-| `app/src/agent/wording.ts` | 6,478 | `PURE_COMPUTE_TO_PORT` | Pure agent NLP/routing/scoring/workflow/comparison compute module |
+| `app/src/agent/wording.ts` | 6,478 | `ALREADY_PORTED_RUST` | solvarium-core::agent_wording::{scenario_name_from, accept_into, estimated_impact_line, greeting_text, edits_proposed_line, edits_accepted_line, diagnose_driving_wording, compress_intro, compress_reduce_line, code_identified, bulk_find_name, bulk_increase_pct, reduce_pct_line, add_multi_prereq_wording, add_multi_zone_wording} *(ported in Swarm #46)* |
 | `app/src/agent/workflow/explore.js` | 23,587 | `PURE_COMPUTE_TO_PORT` | Pure agent NLP/routing/scoring/workflow/comparison compute module |
-| `app/src/agent/workflow/exploreDeep.ts` | 4,175 | `PURE_COMPUTE_TO_PORT` | Pure agent NLP/routing/scoring/workflow/comparison compute module |
+| `app/src/agent/workflow/exploreDeep.ts` | 4,175 | `ALREADY_PORTED_RUST` | solvarium-core::explore_deep::{LAB, NOMINAL, MAX_CREW, CONGESTION, MIN_DUR, GANG_RATE_DAY, crew_dur, crewable, add_gangs, with_crews, crew_usage, peak_crews, crew_hist} *(ported in Swarm #46)* |
 | `app/src/agent/workflow/plannerCadence.ts` | 24,251 | `PURE_COMPUTE_TO_PORT` | Pure agent NLP/routing/scoring/workflow/comparison compute module |
 | `app/src/agent/workflow/scenarioEditor.ts` | 12,776 | `UI_STATE_ADAPTER` | Chat/app orchestration, storage, model client, or UI turn adapter |
 | `app/src/agent/workflow/scenarioRun.ts` | 13,535 | `PURE_COMPUTE_TO_PORT` | Pure agent NLP/routing/scoring/workflow/comparison compute module |
@@ -290,14 +313,14 @@
 | `app/src/plugins/boot.ts` | 7,557 | `UI_STATE_ADAPTER` | Browser plugin runtime, iframe/worker bridge, IDB/localStorage registry, or UI adapter |
 | `app/src/plugins/bridge.ts` | 7,401 | `UI_STATE_ADAPTER` | Browser plugin runtime, iframe/worker bridge, IDB/localStorage registry, or UI adapter |
 | `app/src/plugins/buildAI.ts` | 9,336 | `UI_STATE_ADAPTER` | Browser plugin runtime, iframe/worker bridge, IDB/localStorage registry, or UI adapter |
-| `app/src/plugins/cmdRun.ts` | 4,765 | `PURE_COMPUTE_TO_PORT` | Pure plugin validation/guard/diff/rule-sandbox/editor compute module |
-| `app/src/plugins/commands.ts` | 6,091 | `PURE_COMPUTE_TO_PORT` | Pure plugin validation/guard/diff/rule-sandbox/editor compute module |
+| `app/src/plugins/cmdRun.ts` | 4,765 | `ALREADY_PORTED_RUST` | solvarium-core::plugin_cmd_diff (re-exported solvarium-mcp::cmd_diff)::diff_project *(ported in Swarm #46)* |
+| `app/src/plugins/commands.ts` | 6,091 | `ALREADY_PORTED_RUST` | solvarium-core::plugin_commands (re-exported solvarium-mcp::commands)::{canon_hotkey, command_id, command_descriptors, placed_at, placement_label} *(ported in Swarm #46)* |
 | `app/src/plugins/devEditor.ts` | 8,575 | `PURE_COMPUTE_TO_PORT` | Pure plugin validation/guard/diff/rule-sandbox/editor compute module |
 | `app/src/plugins/devtools.ts` | 17,146 | `UI_STATE_ADAPTER` | Browser plugin runtime, iframe/worker bridge, IDB/localStorage registry, or UI adapter |
 | `app/src/plugins/engineHost.ts` | 4,974 | `UI_STATE_ADAPTER` | Browser plugin runtime, iframe/worker bridge, IDB/localStorage registry, or UI adapter |
 | `app/src/plugins/engineList.js` | 5,093 | `UI_STATE_ADAPTER` | Browser plugin runtime, iframe/worker bridge, IDB/localStorage registry, or UI adapter |
 | `app/src/plugins/engineRule.worker.js` | 297 | `UI_STATE_ADAPTER` | Browser plugin runtime, iframe/worker bridge, IDB/localStorage registry, or UI adapter |
-| `app/src/plugins/engineRuleCore.ts` | 6,909 | `PURE_COMPUTE_TO_PORT` | Pure plugin validation/guard/diff/rule-sandbox/editor compute module |
+| `app/src/plugins/engineRuleCore.ts` | 6,909 | `ALREADY_PORTED_RUST` | solvarium-core::plugin_engine_rule (re-exported solvarium-mcp::engine_rule)::{BLOCKED, scan_rule_code, SeededRng, seeded_rng_seq} *(ported in Swarm #46)* |
 | `app/src/plugins/engineRules.ts` | 9,619 | `UI_STATE_ADAPTER` | Browser plugin runtime, iframe/worker bridge, IDB/localStorage registry, or UI adapter |
 | `app/src/plugins/extBoot.js` | 1,070 | `UI_STATE_ADAPTER` | Browser plugin runtime, iframe/worker bridge, IDB/localStorage registry, or UI adapter |
 | `app/src/plugins/extEdits.ts` | 8,860 | `PURE_COMPUTE_TO_PORT` | Pure plugin validation/guard/diff/rule-sandbox/editor compute module |
@@ -315,7 +338,7 @@
 | `app/src/plugins/modsCore.ts` | 6,729 | `UI_STATE_ADAPTER` | Browser plugin runtime, iframe/worker bridge, IDB/localStorage registry, or UI adapter |
 | `app/src/plugins/orgStore.ts` | 6,160 | `UI_STATE_ADAPTER` | Browser plugin runtime, iframe/worker bridge, IDB/localStorage registry, or UI adapter |
 | `app/src/plugins/policy.ts` | 7,405 | `ALREADY_PORTED_RUST` | solvarium-core::plugin_policy (re-exported solvarium-mcp::policy)::{normalize_policy, killed_by, refusal, trust_of, effective_manifest, allows, licence_permits_fork} *(ported in Swarm #44)* |
-| `app/src/plugins/rulePoints.ts` | 16,892 | `PURE_COMPUTE_TO_PORT` | Pure plugin validation/guard/diff/rule-sandbox/editor compute module |
+| `app/src/plugins/rulePoints.ts` | 16,892 | `ALREADY_PORTED_RUST` | solvarium-core::plugin_rule_points (re-exported solvarium-mcp::rule_points)::{POINTS, schedule_input, input_of, check_output, order_of, check_rows, field_values, duration_proposal, risk_summary, risk_config, cost_rollup, rank_strategies, export_file_of} *(ported in Swarm #46)* |
 | `app/src/plugins/runtime.ts` | 8,990 | `UI_STATE_ADAPTER` | Browser plugin runtime, iframe/worker bridge, IDB/localStorage registry, or UI adapter |
 | `app/src/plugins/scan.ts` | 4,135 | `ALREADY_PORTED_RUST` | solvarium-core::plugin_scan (re-exported solvarium-mcp::scan)::scan_package *(ported in Swarm #44)* |
 | `app/src/plugins/schema.ts` | 35,226 | `STATIC_DATA_TO_JSON` | Static plugin API method schema / store category table |
@@ -323,7 +346,7 @@
 | `app/src/plugins/shared/README.md` | 2,373 | `STATIC_DATA_TO_JSON` | Static markdown knowledge/training/doc asset |
 | `app/src/plugins/shared/adapters/milestone.ts` | 1,647 | `UI_STATE_ADAPTER` | Browser plugin runtime, iframe/worker bridge, IDB/localStorage registry, or UI adapter |
 | `app/src/plugins/shared/adapters/solvarium.ts` | 891 | `UI_STATE_ADAPTER` | Browser plugin runtime, iframe/worker bridge, IDB/localStorage registry, or UI adapter |
-| `app/src/plugins/shared/core.ts` | 5,354 | `PURE_COMPUTE_TO_PORT` | Pure plugin validation/guard/diff/rule-sandbox/editor compute module |
+| `app/src/plugins/shared/core.ts` | 5,354 | `ALREADY_PORTED_RUST` | solvarium-core::plugin_shared_core (re-exported solvarium-mcp::shared_core)::{CORE_ERRORS, scopes_of, validate_core, check_runtime_call} *(ported in Swarm #46)* |
 | `app/src/plugins/solverPluginClient.ts` | 21,443 | `UI_STATE_ADAPTER` | Browser plugin runtime, iframe/worker bridge, IDB/localStorage registry, or UI adapter |
 | `app/src/plugins/solverPluginContract.ts` | 5,881 | `ALREADY_PORTED_RUST` | solvarium-core::solver_contract::{is_external_solver_plugin, compare_schedules_parity, solver_contract_info, validate_solver_request} *(ported in Swarm #44)* |
 | `app/src/plugins/solx.ts` | 3,087 | `ALREADY_PORTED_RUST` | solvarium-core::safe_zip::{safe_unzip, zip_write} |
@@ -368,7 +391,7 @@
 | `app/src/state/spider.ts` | 45,539 | `UI_STATE_ADAPTER` | App state store actions / UI controller / browser storage glue |
 | `app/src/state/team.ts` | 11,130 | `UI_STATE_ADAPTER` | App state store actions / UI controller / browser storage glue |
 | `app/src/state/validView.ts` | 12,469 | `UI_STATE_ADAPTER` | App state store actions / UI controller / browser storage glue |
-| `app/src/state/viewUrl.ts` | 13,180 | `PURE_COMPUTE_TO_PORT` | URL hash/tab/sub-tab canonicalizer & alias parser (pure parts) |
+| `app/src/state/viewUrl.ts` | 13,180 | `ALREADY_PORTED_RUST` | solvarium-core::view_url::{TABS, hash_name, resolve_tab} *(ported in Swarm #46)* |
 | `app/src/state/whyView.ts` | 5,917 | `UI_STATE_ADAPTER` | App state store actions / UI controller / browser storage glue |
 | `app/src/state/workspace.ts` | 9,254 | `UI_STATE_ADAPTER` | App state store actions / UI controller / browser storage glue |
 | `app/src/state/wsWindows.ts` | 26,635 | `UI_STATE_ADAPTER` | App state store actions / UI controller / browser storage glue |

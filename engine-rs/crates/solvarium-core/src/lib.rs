@@ -5,16 +5,31 @@
 //! here must equal the JavaScript one exactly (golden files in `engine-rs/golden`,
 //! written by `app/scripts/gen-engine-golden.mjs`).
 
+pub mod agent_brain;
+pub mod agent_docs_block;
+pub mod agent_follow_up;
+pub mod agent_intents;
+pub mod agent_key_outputs;
 pub mod agent_mentions;
 pub mod agent_sanitize;
+pub mod agent_shorthand;
+pub mod agent_summary;
 pub mod agent_tiers;
+pub mod agent_wording;
 pub mod calendar;
+pub mod explore_deep;
 pub mod float_paths;
 pub mod memory_recall;
 pub mod memory_similarity;
+pub mod planner_policy;
+pub mod plugin_cmd_diff;
+pub mod plugin_commands;
+pub mod plugin_engine_rule;
 pub mod plugin_manifest;
 pub mod plugin_policy;
+pub mod plugin_rule_points;
 pub mod plugin_scan;
+pub mod plugin_shared_core;
 pub mod plugin_view_tree;
 pub mod resource_demand;
 pub mod rng;
@@ -27,6 +42,7 @@ pub mod slv_ir;
 pub mod solver_contract;
 pub mod source_envelope;
 pub mod validate;
+pub mod view_url;
 
 pub use calendar::Calendar;
 pub use float_paths::{
