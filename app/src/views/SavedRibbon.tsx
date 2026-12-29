@@ -2,6 +2,12 @@ import { savedHeadingLines } from '../analysis/gantt/spiderView.ts';
 import React, {useState,useEffect,useRef} from 'react';
 import { tr } from '../i18n/index.js';
 
+export function SavedDisclosure({open}:{open:boolean}) {
+  return <span aria-hidden="true" style={{position:'absolute',top:'50%',left:4,width:8,height:1,background:'#000',pointerEvents:'none'}}>
+    {!open && <span style={{position:'absolute',left:3,top:-3,width:1,height:8,background:'#000'}}/>}
+  </span>;
+}
+
 export function SavedRibbon() {
   const [expanded,setExpanded]=useState(false);
   return <>
