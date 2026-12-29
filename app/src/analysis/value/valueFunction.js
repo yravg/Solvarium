@@ -5,6 +5,7 @@ import { targetRows, fixTargets, criticalSchedule, trendPoint, clampProb } from 
 import { scenOf } from '../../workspace/logic/riskScenarios.js';
 import { addBaselineCopy, assignBaselineSlot } from '../baselines/baselines.js';
 import { computeForensicDelaySplit, buildHandoverDossier } from './handoverDelay.ts';
+import { wasmValueDistSamples } from '../../engine/analysisWasmBridge.ts';
 
 const round2 = (n) => Math.round((Number(n) || 0) * 100) / 100;
 const round3 = (n) => Math.round((Number(n) || 0) * 1000) / 1000;
@@ -406,6 +407,74 @@ export function computeActivityValueImpact(project, planInput, specOverrides = {
   };
 }
 
+export function evaluateValueDistributionSamples(
+  finishes,
+  spec,
+  { extraDirectCost = 0, idleDays = 0, baselineWd = 0, targetWd = 0, binCount = 12 } = {},
+) {
+  const n = finishes.length;
+  const idleCost = idleDays * spec.dailyIdleCost;
+  const hasLdCap = spec.ldCap != null && Number.isFinite(spec.ldCap);
+  const fArr = finishes instanceof Float64Array ? finishes : Float64Array.from(finishes);
+  const params = new Float64Array([
+    spec.baseRevenueNpv,
+    spec.dailyIndirectCost,
+    extraDirectCost,
+    idleCost,
+    spec.earlyBonusPerDay,
+    spec.ldPerDay,
+    hasLdCap ? 1 : 0,
+    hasLdCap ? spec.ldCap : 0,
+    spec.valuePerDay,
+    spec.riskLambda,
+    baselineWd,
+    targetWd,
+  ]);
+  const raw = wasmValueDistSamples(fArr, params, binCount);
+  if (raw) {
+    const minV = raw[7], maxV = raw[8], span = Math.max(1, maxV - minV);
+    const bins = Array.from({ length: binCount }, (_, idx) => ({
+      idx,
+      lo: round2(minV + (span * idx) / binCount),
+      hi: round2(minV + (span * (idx + 1)) / binCount),
+      count: raw[10 + idx],
+    }));
+    return {
+      expectedV: raw[0], p50V: raw[1], p80V: raw[2], p20V: raw[3],
+      p50Wd: raw[4], p80Wd: raw[5], hitTarget: raw[6], bins,
+    };
+  }
+  const values = new Array(n);
+  let hitTarget = 0;
+  for (let i = 0; i < n; i++) {
+    const simFin = finishes[i];
+    if (simFin <= targetWd + 1e-9) hitTarget++;
+    const lateWd = Math.max(0, simFin - targetWd);
+    const earlyWd = Math.max(0, targetWd - simFin);
+    const codDeltaWd = baselineWd - simFin;
+    const indirectCost = simFin * spec.dailyIndirectCost;
+    const rawLd = lateWd * spec.ldPerDay;
+    const ldExposure = hasLdCap ? Math.min(spec.ldCap, rawLd) : rawLd;
+    const earlyBonus = earlyWd * spec.earlyBonusPerDay;
+    const tailVarDays = Math.max(0, round2((targetWd - baselineWd) * 0.45 + Math.max(0, simFin - baselineWd) * 0.35));
+    const riskPenalty = spec.riskLambda * tailVarDays;
+    values[i] = round2(spec.baseRevenueNpv - extraDirectCost - indirectCost - idleCost + earlyBonus - ldExposure + codDeltaWd * spec.valuePerDay - riskPenalty);
+  }
+  const sv = values.slice().sort((a, b) => a - b);
+  const sf = Array.from(finishes).sort((a, b) => a - b);
+  const pctAt = (arr, q) => (arr.length ? arr[Math.min(arr.length - 1, Math.max(0, Math.floor(arr.length * q)))] : 0);
+  const expectedV = sv.length ? round2(sv.reduce((s, v) => s + v, 0) / sv.length) : 0;
+  const minV = sv[0] || 0, maxV = sv[sv.length - 1] || 0, span = Math.max(1, maxV - minV);
+  const bins = Array.from({ length: binCount }, (_, idx) => ({ idx, lo: round2(minV + (span * idx) / binCount), hi: round2(minV + (span * (idx + 1)) / binCount), count: 0 }));
+  for (const v of sv) bins[maxV === minV ? 0 : Math.min(binCount - 1, Math.floor(((v - minV) / span) * binCount))].count++;
+  return {
+    expectedV,
+    p50V: round2(pctAt(sv, 0.5)), p80V: round2(pctAt(sv, 0.2)), p20V: round2(pctAt(sv, 0.8)),
+    p50Wd: round2(pctAt(sf, 0.5)), p80Wd: round2(pctAt(sf, 0.8)),
+    hitTarget, bins,
+  };
+}
+
 export function evaluateValueDistribution(project, planInput, specOverrides = {}, opts = {}) {
   const spec = hydrateValueSpec(project, specOverrides);
   const normProj = normalizeProjectForEngine(project);
@@ -461,29 +530,19 @@ export function evaluateValueDistribution(project, planInput, specOverrides = {}
     targetWd = spec.targetFinishWd != null ? num(spec.targetFinishWd, round2(baseWd + recommendedReserveWd)) : round2(baseWd + recommendedReserveWd);
   }
 
-  const values = [];
-  let hitTarget = 0;
-  for (const simFin of finishes) {
-    if (simFin <= targetWd + 1e-9) hitTarget++;
-    values.push(evaluateProjectValue(normProj, { ...plan, ok: true, makespan: simFin, makespanWd: simFin }, { ...spec, baselineFinishWd: baselineWd, targetFinishWd: targetWd }).projections.joint.value);
-  }
-
-  const sv = values.slice().sort((a, b) => a - b), sf = finishes.slice().sort((a, b) => a - b);
-  const pctAt = (arr, q) => (arr.length ? arr[Math.min(arr.length - 1, Math.max(0, Math.floor(arr.length * q)))] : 0);
-  const expectedV = sv.length ? round2(sv.reduce((s, v) => s + v, 0) / sv.length) : 0;
+  const extraDirectCost = num(specOverrides.extraDirectCost, num(plan.extraDirectCost, 0));
+  const idleDays = num(specOverrides.idleDays, (plan.overloads || []).length);
+  const distAgg = evaluateValueDistributionSamples(finishes, spec, { extraDirectCost, idleDays, baselineWd, targetWd, binCount: 12 });
+  const { expectedV, p50V, p80V, p20V, p50Wd, p80Wd, hitTarget, bins } = distAgg;
   const pTarget = threeRow && threeRow.finish && spec.targetFinishWd == null ? round2(spec.targetConfidence * 100) : (finishes.length ? round2((hitTarget / finishes.length) * 100) : 100);
   const bufferTotalWd = Math.max(0, round2(targetWd - baselineWd));
   const bufferConsumedWd = round2(Math.max(0, baseWd - baselineWd));
   const bufferConsumedPct = bufferTotalWd > 0 ? round2((bufferConsumedWd / bufferTotalWd) * 100) : (baseWd > targetWd ? 100 : 0);
   const bufferZone = bufferConsumedPct < 50 ? 'ok' : (bufferConsumedPct < 100 ? 'watch' : 'over');
 
-  const minV = sv[0] || 0, maxV = sv[sv.length - 1] || 0, binCount = 12, span = Math.max(1, maxV - minV);
-  const bins = Array.from({ length: binCount }, (_, idx) => ({ idx, lo: round2(minV + (span * idx) / binCount), hi: round2(minV + (span * (idx + 1)) / binCount), count: 0 }));
-  for (const v of sv) bins[maxV === minV ? 0 : Math.min(binCount - 1, Math.floor(((v - minV) / span) * binCount))].count++;
-
   return {
-    iterations: finishes.length, expectedV, p50V: round2(pctAt(sv, 0.5)), p80V: round2(pctAt(sv, 0.2)), p20V: round2(pctAt(sv, 0.8)),
-    p50Wd: round2(pctAt(sf, 0.5)), p80Wd: round2(pctAt(sf, 0.8)), pTarget, zTarget: zScore, projectSigma: round2(projectSigma),
+    iterations: finishes.length, expectedV, p50V, p80V, p20V,
+    p50Wd, p80Wd, pTarget, zTarget: zScore, projectSigma: round2(projectSigma),
     recommendedReserveWd, baselineWd: round2(baselineWd), targetWd: round2(targetWd), bufferTotalWd, bufferConsumedWd, bufferConsumedPct, bufferZone, mcSource, isEstimated, bins,
   };
 }

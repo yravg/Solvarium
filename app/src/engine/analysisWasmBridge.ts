@@ -1627,3 +1627,138 @@ export function wasmCpmKernelSolveBatch(
   if (!raw || raw.length !== (nIters >>> 0) + ord.length * 9) return null;
   return raw;
 }
+
+// ---------------------------------------------------------------------------
+// Wave 7: AON Network Lane Packing & Loop Detection, XLG Rate Curve & Learning,
+//         Risk Benchmark S-Curve, Value Distribution, SchedGen Progress & PERT
+// ---------------------------------------------------------------------------
+
+export function wasmAonPackLanes(
+  x0: Int32Array,
+  x1: Int32Array,
+  crit: Uint8Array,
+  group: Int32Array,
+  numGroups: number,
+  minSpan: number,
+  byWbs: boolean,
+): Int32Array | null {
+  if (!door.enabled() || !x0.length) return null;
+  const raw = callWasmRaw<Int32Array>('analysis_aon_pack_lanes_typed', [
+    x0,
+    x1,
+    crit,
+    group,
+    numGroups >>> 0,
+    minSpan | 0,
+    byWbs ? 1 : 0,
+  ]);
+  const expected = 1 + x0.length + (byWbs ? (numGroups >>> 0) * 2 : 0);
+  if (!raw || raw.length !== expected) return null;
+  return raw;
+}
+
+export function wasmFindLoop(
+  n: number,
+  adjOff: Uint32Array,
+  adjDst: Uint32Array,
+): Int32Array | null {
+  if (!door.enabled() || n <= 0) return null;
+  const raw = callWasmRaw<Int32Array>('analysis_find_loop_typed', [n >>> 0, adjOff, adjDst]);
+  if (!raw) return null;
+  return raw;
+}
+
+export function wasmXlgCurveStats(values: Float64Array): Float64Array | null {
+  if (!door.enabled()) return null;
+  const raw = callWasmRaw<Float64Array>('analysis_xlg_curve_stats_typed', [values]);
+  if (!raw || raw.length !== 7) return null;
+  return raw;
+}
+
+export function wasmXlgLearningCurve(
+  qty: Int32Array,
+  lineId: Int32Array,
+  numLines: number,
+  firstN: number,
+  steadyTo: number,
+): Float64Array | null {
+  if (!door.enabled()) return null;
+  const raw = callWasmRaw<Float64Array>('analysis_xlg_learning_curve_typed', [
+    qty,
+    lineId,
+    numLines >>> 0,
+    firstN >>> 0,
+    steadyTo >>> 0,
+  ]);
+  if (!raw || raw.length !== 5 + (steadyTo >>> 0) * 2) return null;
+  return raw;
+}
+
+export function wasmRiskBenchmarkCurve(
+  finishSamples: Float64Array,
+  refT: Float64Array,
+  refP: Float64Array,
+  dateT: Float64Array,
+): Float64Array | null {
+  if (!door.enabled() || !finishSamples.length || !refT.length) return null;
+  const raw = callWasmRaw<Float64Array>('analysis_risk_benchmark_curve_typed', [
+    finishSamples,
+    refT,
+    refP,
+    dateT,
+  ]);
+  if (!raw || raw.length < 4) return null;
+  return raw;
+}
+
+export function wasmValueDistSamples(
+  finishes: Float64Array,
+  params: Float64Array,
+  binCount = 12,
+): Float64Array | null {
+  if (!door.enabled() || !finishes.length || params.length < 12) return null;
+  const raw = callWasmRaw<Float64Array>('analysis_value_dist_samples_typed', [
+    finishes,
+    params,
+    binCount >>> 0,
+  ]);
+  if (!raw || raw.length !== 10 + (binCount >>> 0)) return null;
+  return raw;
+}
+
+export function wasmSchedgenProgressSnapshots(
+  dur: Int32Array,
+  es: Int32Array,
+  ef: Int32Array,
+  idxBefore: Int32Array,
+  isWork: Uint8Array,
+  horizon: number,
+  span: number,
+  count: number,
+): Int32Array | null {
+  if (!door.enabled() || count <= 0 || span <= 0) return null;
+  const raw = callWasmRaw<Int32Array>('analysis_schedgen_progress_snapshots_typed', [
+    dur,
+    es,
+    ef,
+    idxBefore,
+    isWork,
+    horizon | 0,
+    span | 0,
+    count >>> 0,
+  ]);
+  const expected = (count >>> 0) * 4 + (count >>> 0) * dur.length * 3;
+  if (!raw || raw.length !== expected) return null;
+  return raw;
+}
+
+export function wasmSchedgenThreePoint(
+  dur: Int32Array,
+  ro: Float64Array,
+  rp: Float64Array,
+): Int32Array | null {
+  if (!door.enabled() || !dur.length) return null;
+  const raw = callWasmRaw<Int32Array>('analysis_schedgen_three_point_typed', [dur, ro, rp]);
+  if (!raw || raw.length !== dur.length * 4) return null;
+  return raw;
+}

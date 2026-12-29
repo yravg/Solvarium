@@ -7,21 +7,23 @@ use solvarium_analysis::forensics::{
     as_planned_vs_as_built, window_attribution, AsBuiltRequest, WindowAttributionRequest,
 };
 use solvarium_analysis::{
-    acumen_histogram_typed, acumen_summary_typed, check_matrix, compute_collapsed, compute_drag,
-    compute_float_diag, cost_histogram_typed, cost_summary_typed, cost_tornado_events_typed,
-    cpm_kernel_solve_batch_typed, crash_curve, cumulative_plan_typed, detect_shape_typed,
-    diff_revisions, earned_schedule_batch_typed, eva_compute, float_bands_typed, histogram_typed,
-    jcl_typed, late_buckets_typed, ld_delay_curve_typed, ld_histogram_typed,
-    ld_money_histogram_typed, ld_summary_typed, ld_tradeoff_typed, manpower_peak_typed,
-    measured_mile, measured_mile_typed, min_cut, monthly_workability_typed, norm_cdf_batch_typed,
-    norm_inv_batch_typed, out_of_sequence_run, pareto_optimal_typed, risk_inverse_batch_typed,
-    run_dcma14, run_guards, schedgen_classify_batch_typed, schedule_contingency_typed, simulate_mc,
-    spearman, spider_area_typed, stock_check_typed, tail_analysis_typed, tia_run,
-    tighten_float_typed, verify_schedule, waiting_time_typed, walk_cash_typed, wbs_rollups_typed,
-    xlg_weather_downtime_typed, AnalysisProject, CollapsedRequest, CorrGroupInput,
-    CrashCurveRequest, DcmaThresholds, DiffRequest, DragRequest, EvaRequest, FloatDiagRequest,
-    ForensicRevision, IntegrityRequest, MeasuredMileRequest, MinCutRequest, RiskRequest,
-    TiaRequest, VerifyRequest,
+    acumen_histogram_typed, acumen_summary_typed, aon_pack_lanes_typed, check_matrix,
+    compute_collapsed, compute_drag, compute_float_diag, cost_histogram_typed, cost_summary_typed,
+    cost_tornado_events_typed, cpm_kernel_solve_batch_typed, crash_curve, cumulative_plan_typed,
+    detect_shape_typed, diff_revisions, earned_schedule_batch_typed, eva_compute, find_loop_typed,
+    float_bands_typed, histogram_typed, jcl_typed, late_buckets_typed, ld_delay_curve_typed,
+    ld_histogram_typed, ld_money_histogram_typed, ld_summary_typed, ld_tradeoff_typed,
+    manpower_peak_typed, measured_mile, measured_mile_typed, min_cut, monthly_workability_typed,
+    norm_cdf_batch_typed, norm_inv_batch_typed, out_of_sequence_run, pareto_optimal_typed,
+    risk_benchmark_curve_typed, risk_inverse_batch_typed, run_dcma14, run_guards,
+    schedgen_classify_batch_typed, schedgen_progress_snapshots_typed, schedgen_three_point_typed,
+    schedule_contingency_typed, simulate_mc, spearman, spider_area_typed, stock_check_typed,
+    tail_analysis_typed, tia_run, tighten_float_typed, value_dist_samples_typed, verify_schedule,
+    waiting_time_typed, walk_cash_typed, wbs_rollups_typed, xlg_curve_stats_typed,
+    xlg_learning_curve_typed, xlg_weather_downtime_typed, AnalysisProject, CollapsedRequest,
+    CorrGroupInput, CrashCurveRequest, DcmaThresholds, DiffRequest, DragRequest, EvaRequest,
+    FloatDiagRequest, ForensicRevision, IntegrityRequest, MeasuredMileRequest, MinCutRequest,
+    RiskRequest, TiaRequest, VerifyRequest,
 };
 use solvarium_core::{compute_multiple_float_paths, FloatPathRequest};
 use wasm_bindgen::prelude::wasm_bindgen;
@@ -735,6 +737,102 @@ pub fn analysis_cpm_kernel_solve_batch_typed(
         d_batch,
         rem_batch,
     )
+}
+
+/// Zero-JSON AON greedy interval lane packing (Wave 7: `timecost/network.ts`).
+#[wasm_bindgen]
+pub fn analysis_aon_pack_lanes_typed(
+    x0: &[i32],
+    x1: &[i32],
+    crit: &[u8],
+    group: &[i32],
+    num_groups: u32,
+    min_span: i32,
+    by_wbs: u8,
+) -> Vec<i32> {
+    aon_pack_lanes_typed(x0, x1, crit, group, num_groups as usize, min_span, by_wbs)
+}
+
+/// Zero-JSON iterative DFS cycle detection (Wave 7: `timecost/network.ts`).
+#[wasm_bindgen]
+pub fn analysis_find_loop_typed(n: u32, adj_off: &[u32], adj_dst: &[u32]) -> Vec<i32> {
+    find_loop_typed(n as usize, adj_off, adj_dst)
+}
+
+/// Zero-JSON XLG vessel rate curve statistics (Wave 7: `xlg/rateProfile.ts`).
+#[wasm_bindgen]
+pub fn analysis_xlg_curve_stats_typed(values: &[f64]) -> Vec<f64> {
+    xlg_curve_stats_typed(values)
+}
+
+/// Zero-JSON XLG multi-line learning ramp (Wave 7: `xlg/rateProfile.ts`).
+#[wasm_bindgen]
+pub fn analysis_xlg_learning_curve_typed(
+    qty: &[i32],
+    line_id: &[i32],
+    num_lines: u32,
+    first_n: u32,
+    steady_to: u32,
+) -> Vec<f64> {
+    xlg_learning_curve_typed(
+        qty,
+        line_id,
+        num_lines as usize,
+        first_n as usize,
+        steady_to as usize,
+    )
+}
+
+/// Zero-JSON Monte Carlo benchmark S-curve & target-date CDF comparator (Wave 7: `risk/benchmark.ts`).
+#[wasm_bindgen]
+pub fn analysis_risk_benchmark_curve_typed(
+    finish_samples: &[f64],
+    ref_t: &[f64],
+    ref_p: &[f64],
+    date_t: &[f64],
+) -> Vec<f64> {
+    risk_benchmark_curve_typed(finish_samples, ref_t, ref_p, date_t)
+}
+
+/// Zero-JSON Value-Based Planning distribution & joint-value aggregator (Wave 7: `value/valueFunction.js`).
+#[wasm_bindgen]
+pub fn analysis_value_dist_samples_typed(
+    finishes: &[f64],
+    params: &[f64],
+    bin_count: u32,
+) -> Vec<f64> {
+    value_dist_samples_typed(finishes, params, bin_count as usize)
+}
+
+/// Zero-JSON SchedGen multi-snapshot progress history kernel (Wave 7: `schedgen/generate/progress.ts`).
+#[wasm_bindgen]
+#[allow(clippy::too_many_arguments)]
+pub fn analysis_schedgen_progress_snapshots_typed(
+    dur: &[i32],
+    es: &[i32],
+    ef: &[i32],
+    idx_before: &[i32],
+    is_work: &[u8],
+    horizon: i32,
+    span: i32,
+    count: u32,
+) -> Vec<i32> {
+    schedgen_progress_snapshots_typed(
+        dur,
+        es,
+        ef,
+        idx_before,
+        is_work,
+        horizon,
+        span,
+        count as usize,
+    )
+}
+
+/// Zero-JSON SchedGen three-point PERT kernel (Wave 7: `schedgen/generate/progress.ts`).
+#[wasm_bindgen]
+pub fn analysis_schedgen_three_point_typed(dur: &[i32], ro: &[f64], rp: &[f64]) -> Vec<i32> {
+    schedgen_three_point_typed(dur, ro, rp)
 }
 
 /// Stateful WASM handle caching a parsed `AnalysisProject` (and optional comparison revision)

@@ -27,18 +27,23 @@ pub mod manpower;
 pub mod materials;
 pub mod measured_mile;
 pub mod model;
+pub mod network_layout;
 pub mod pareto;
 pub mod qsra;
 pub mod risk;
+pub mod risk_benchmark;
 pub mod risk_cpm_kernel;
 pub mod risk_sample;
 pub mod schedgen_classify;
+pub mod schedgen_progress;
 pub mod sensitivity;
 pub mod spider_area;
 pub mod tighten_float;
+pub mod value_dist;
 pub mod verify;
 pub mod wbs_rollup;
 pub mod weather;
+pub mod xlg_rates;
 pub mod xlg_weather;
 
 pub use acumen_stats::{acumen_histogram_typed, acumen_p_value_sorted, acumen_summary_typed};
@@ -83,6 +88,7 @@ pub use measured_mile::{
     MeasuredMileRef, MeasuredMileRequest, MeasuredMileResult, MeasuredMileRow, MeasuredMileSheet,
     measured_mile, measured_mile_typed,
 };
+pub use network_layout::{aon_pack_lanes_typed, find_loop_typed};
 pub use model::{
     ActivityStatus, AnalysisActivity, AnalysisCalendar, AnalysisConstraint, AnalysisLink,
     AnalysisProject, AnalysisResource, LinkKind,
@@ -96,15 +102,19 @@ pub use risk::{
     BLOCK, DistKind, DotnetRandom, DriverRow, RiskEvent, RiskRequest, RiskResult, UncertaintySpec,
     acumen_p_value, block_seed, norm_inv, simulate_mc, trigen_to_tri,
 };
+pub use risk_benchmark::risk_benchmark_curve_typed;
 pub use risk_cpm_kernel::cpm_kernel_solve_batch_typed;
 pub use risk_sample::{norm_cdf_batch_typed, norm_inv_batch_typed, risk_inverse_batch_typed};
 pub use schedgen_classify::schedgen_classify_batch_typed;
+pub use schedgen_progress::{schedgen_progress_snapshots_typed, schedgen_three_point_typed};
 pub use sensitivity::{cost_tornado_events_typed, histogram_typed};
 pub use spider_area::spider_area_typed;
 pub use tighten_float::tighten_float_typed;
+pub use value_dist::value_dist_samples_typed;
 pub use verify::{VerifyRequest, VerifyResult, VerifyWeights, verify_schedule};
 pub use wbs_rollup::wbs_rollups_typed;
 pub use weather::{monthly_workability_typed, waiting_time_typed};
+pub use xlg_rates::{xlg_curve_stats_typed, xlg_learning_curve_typed};
 pub use xlg_weather::xlg_weather_downtime_typed;
 
 #[cfg(test)]

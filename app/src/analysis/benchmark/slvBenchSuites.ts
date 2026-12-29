@@ -25,6 +25,11 @@ import { seedClassifier, classifyBatch } from '../../schedgen/learn/classify.ts'
 import { inverseBatch, normInvBatch, normCdfBatch } from '../risk/sample.ts';
 import { weatherDowntime } from '../xlg/weather.ts';
 import { buildKernel, type CpmKernelOk } from '../risk/cpmKernel.ts';
+import { aon, findLoop } from '../timecost/network.ts';
+import { curveStats, learning } from '../xlg/rateProfile.ts';
+import { compareCurve } from '../risk/benchmark.ts';
+import { evaluateValueDistributionSamples } from '../value/valueFunction.js';
+import { computeProgressSnapshots, threePoint } from '../../schedgen/generate/progress.ts';
 import { crashModel, minCut } from '../timecost/crash.js';
 import {
   wasmAcumenHistogram,
@@ -63,7 +68,7 @@ import {
   wasmWalkCash,
 } from '../../engine/analysisWasmBridge.ts';
 
-export type SlvSuiteId = 'slv-scale' | 'slv-codec' | 'slv-formats' | 'analysis-w2' | 'analysis-w3' | 'analysis-w4' | 'analysis-w5' | 'analysis-w6';
+export type SlvSuiteId = 'slv-scale' | 'slv-codec' | 'slv-formats' | 'analysis-w2' | 'analysis-w3' | 'analysis-w4' | 'analysis-w5' | 'analysis-w6' | 'analysis-w7';
 
 export interface SlvBenchCaseMeta {
   id: string;
@@ -121,7 +126,7 @@ export interface SlvBenchOptions {
 
 type AnyRecord = Record<string, any>;
 
-export const SLV_SUITE_IDS: ReadonlyArray<SlvSuiteId> = Object.freeze(['slv-scale', 'slv-codec', 'slv-formats', 'analysis-w2', 'analysis-w3', 'analysis-w4', 'analysis-w5', 'analysis-w6']);
+export const SLV_SUITE_IDS: ReadonlyArray<SlvSuiteId> = Object.freeze(['slv-scale', 'slv-codec', 'slv-formats', 'analysis-w2', 'analysis-w3', 'analysis-w4', 'analysis-w5', 'analysis-w6', 'analysis-w7']);
 
 export const SLV_SUITE_META: Readonly<Record<SlvSuiteId, SlvSuiteMetaEntry>> = Object.freeze({
   'slv-scale': {
@@ -222,6 +227,19 @@ export const SLV_SUITE_META: Readonly<Record<SlvSuiteId, SlvSuiteMetaEntry>> = O
       { id: 'w6-risk-sample', label: 'Risk Inverse-CDF & Normal Batch (20k draws)', fixture: 'w6-risk-sample', n: 20000, seed: 42, budgetMs: 100 },
       { id: 'w6-xlg-weather', label: 'XLG Marine Weather Downtime (300 acts × 3.6k d)', fixture: 'w6-xlg-weather', n: 300, seed: 42, budgetMs: 100 },
       { id: 'w6-cpm-kernel', label: 'Monte Carlo CPM Batch Kernel (250 acts × 200 iters)', fixture: 'w6-cpm-kernel', n: 50000, seed: 42, budgetMs: 100 },
+    ],
+  },
+  'analysis-w7': {
+    id: 'analysis-w7',
+    name: 'Rust Analysis & SchedGen Wave 7 (WASM vs JS)',
+    short: 'Rust W7',
+    description: 'Head-to-head parity & speed gate for Wave 7 Rust/WASM ports: AON Lane Packing & Loop Detection, XLG Rate Curve & Learning Ramp, Risk Benchmark S-Curve Comparator, Value-Based Planning Distribution, and SchedGen Multi-Snapshot Progress & PERT.',
+    cases: [
+      { id: 'w7-aon-network', label: 'AON Lane Packing & DFS Cycle Check (1.5k acts)', fixture: 'w7-aon-network', n: 1500, seed: 42, budgetMs: 100 },
+      { id: 'w7-xlg-rates', label: 'XLG Rate Curve Stats & Learning Ramp (25k pts)', fixture: 'w7-xlg-rates', n: 25000, seed: 42, budgetMs: 100 },
+      { id: 'w7-risk-benchmark', label: 'Risk Benchmark S-Curve & CDF (20k iters)', fixture: 'w7-risk-benchmark', n: 20000, seed: 42, budgetMs: 100 },
+      { id: 'w7-value-dist', label: 'Value-Based Planning Distribution (20k samples)', fixture: 'w7-value-dist', n: 20000, seed: 42, budgetMs: 100 },
+      { id: 'w7-schedgen-progress', label: 'SchedGen Progress Snapshots & PERT (3k × 10)', fixture: 'w7-schedgen-progress', n: 30000, seed: 42, budgetMs: 100 },
     ],
   },
 });
@@ -1917,6 +1935,233 @@ export async function runAnalysisW6Suite(opts: SlvBenchOptions = {}): Promise<Sl
   return results;
 }
 
+export async function runAnalysisW7Suite(opts: SlvBenchOptions = {}): Promise<SlvBenchResultRow[]> {
+  const runs = Math.max(1, Number(opts.runs) || 3);
+  const warmup = Math.max(0, Number(opts.warmup ?? 1));
+  const now = typeof opts.now === 'function' ? opts.now : defaultNow;
+  const meta = SLV_SUITE_META['analysis-w7'];
+  const wasmReady = await ensureWasmReady(opts);
+  if (!wasmReady) {
+    return meta.cases.map((c) => ({
+      id: c.id,
+      suiteId: 'analysis-w7',
+      label: c.label,
+      fixture: c.fixture,
+      size: c.n || 0,
+      sizeUnit: 'items',
+      warmup: 0,
+      runs: 0,
+      stats: makeStats([]),
+      throughput: 0,
+      throughputUnit: 'items/s',
+      budgetMs: c.budgetMs,
+      parityOk: false,
+      parityLabel: 'WASM unavailable',
+      digest: { error: 'WASM unavailable' },
+    }));
+  }
+
+  const runWithJs = <T,>(fn: () => T): T => {
+    const prev = (engineApi as AnyRecord).flag;
+    (engineApi as AnyRecord).flag = false;
+    try {
+      return fn();
+    } finally {
+      (engineApi as AnyRecord).flag = prev;
+    }
+  };
+
+  let s = 77 >>> 0;
+  const rng = (): number => {
+    s = (s + 0x6d2b79f5) | 0;
+    let t = Math.imul(s ^ (s >>> 15), 1 | s);
+    t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+  };
+
+  // 1. AON Network Lane Packing & Loop Detection (1,500 acts)
+  const netN = 1500;
+  const netActs: AnyRecord[] = [];
+  const netS: Record<string, number> = {};
+  const netF: Record<string, number> = {};
+  const netTF: Record<string, number> = {};
+  for (let i = 0; i < netN; i++) {
+    const id = `N${String(i).padStart(4, '0')}`;
+    const start = Math.floor(rng() * 120);
+    const dur = 4 + Math.floor(rng() * 25);
+    netS[id] = start;
+    netF[id] = start + dur;
+    netTF[id] = i % 25 === 0 ? 0 : 1 + (i % 15);
+    const preds: Array<{ id: string; type: string; lag: number }> = [];
+    if (i > 0 && i % 5 !== 0) preds.push({ id: `N${String(i - 1).padStart(4, '0')}`, type: 'FS', lag: 0 });
+    netActs.push({ id, name: `Task ${id}`, dur, wbs: `W${i % 8}`, status: 'NotStart', preds });
+  }
+  const netProj = { activities: netActs };
+  const netRes = { S: netS, F: netF, TF: netTF };
+
+  // 2. XLG Rate Curve Statistics & Learning Ramp (25k values + 2.4k series rows)
+  const rateN = 25000;
+  const rateVals = new Float64Array(rateN);
+  for (let i = 0; i < rateN; i++) rateVals[i] = 15 + rng() * 85;
+  const learnSeries: Array<{ qty: number; flag: string; line: string }> = [];
+  for (let l = 0; l < 60; l++) {
+    for (let d = 0; d < 40; d++) {
+      learnSeries.push({ qty: Math.round(12 + Math.min(d, 10) * 1.4 + rng() * 6), flag: 'full', line: `L${l}` });
+    }
+  }
+
+  // 3. Risk Benchmark S-Curve Comparator (20k samples x 180-day reference curve)
+  const bmN = 20000;
+  const bmFin = new Float64Array(bmN);
+  for (let i = 0; i < bmN; i++) bmFin[i] = Math.round(120 + (rng() + rng() + rng() - 1.5) * 45);
+  const bmRefPts: Array<{ t: number; p: number }> = [];
+  for (let t = 60; t <= 240; t += 10) bmRefPts.push({ t, p: Math.min(1, Math.max(0, (t - 60) / 180)) });
+  const bmDates = [100, 120, 140, 160, 180];
+
+  // 4. Value-Based Planning Distribution (20k finish samples)
+  const valN = 20000;
+  const valFin = new Float64Array(valN);
+  for (let i = 0; i < valN; i++) valFin[i] = Math.round((150 + (rng() + rng() - 1) * 35) * 100) / 100;
+  const valSpec = {
+    baseRevenueNpv: 50_000_000,
+    dailyIndirectCost: 25_000,
+    dailyIdleCost: 8_000,
+    earlyBonusPerDay: 12_000,
+    ldPerDay: 45_000,
+    ldCap: 2_500_000,
+    valuePerDay: 90_000,
+    riskLambda: 1_500,
+  };
+
+  // 5. SchedGen Multi-Snapshot Progress & Three-Point PERT (3,000 acts x 10 snapshots)
+  const progN = 3000;
+  const progCal = makeCalendar('SG7', '5d', [1, 1, 1, 1, 1, 0, 0], 0, 4000);
+  const progDur = new Int32Array(progN);
+  const progEs = new Int32Array(progN);
+  const progEf = new Int32Array(progN);
+  const progActs: AnyRecord[] = [];
+  const progMeta: Record<string, { type: string }> = {};
+  for (let i = 0; i < progN; i++) {
+    const d = i % 20 === 0 ? 0 : 4 + (i % 18);
+    const es = Math.floor((i / progN) * 1200);
+    const ef = es + d;
+    progDur[i] = d;
+    progEs[i] = es;
+    progEf[i] = ef;
+    const id = `P${i}`;
+    progActs.push({ id, dur: d });
+    progMeta[id] = { type: i % 3 === 0 ? 'CON' : 'STR' };
+  }
+  const progProj = { activities: progActs };
+  const tpOf = (type: string | undefined): [number, number] => (type === 'CON' ? [0.8, 1.35] : [0.85, 1.25]);
+
+  const runners: Record<string, { size: number; unit: string; runWasm: () => unknown; runJs: () => unknown; check: (w: AnyRecord, j: AnyRecord) => boolean }> = {
+    'w7-aon-network': {
+      size: netN,
+      unit: 'acts',
+      runWasm: () => ({ lay: aon(netProj, netRes, null, 4, false), wbs: aon(netProj, netRes, null, 4, true), loop: findLoop(netProj) }),
+      runJs: () => runWithJs(() => ({ lay: aon(netProj, netRes, null, 4, false), wbs: aon(netProj, netRes, null, 4, true), loop: findLoop(netProj) })),
+      check: (w, j) =>
+        w.lay.lanes === j.lay.lanes
+        && w.wbs.lanes === j.wbs.lanes
+        && w.loop === j.loop
+        && w.lay.nodes.every((nd: AnyRecord, i: number) => nd.lane === j.lay.nodes[i].lane)
+        && w.wbs.nodes.every((nd: AnyRecord, i: number) => nd.lane === j.wbs.nodes[i].lane),
+    },
+    'w7-xlg-rates': {
+      size: rateN,
+      unit: 'pts',
+      runWasm: () => ({ cs: curveStats(rateVals), lr: learning(learnSeries, { firstN: 4, steadyTo: 12 }) }),
+      runJs: () => runWithJs(() => ({ cs: curveStats(rateVals), lr: learning(learnSeries, { firstN: 4, steadyTo: 12 }) })),
+      check: (w, j) =>
+        w.cs.n === j.cs.n && w.cs.p10 === j.cs.p10 && w.cs.p50 === j.cs.p50 && w.cs.p90 === j.cs.p90
+        && w.cs.mean === j.cs.mean && w.cs.cv === j.cs.cv
+        && w.lr.first === j.lr.first && w.lr.steady === j.lr.steady && w.lr.factor === j.lr.factor
+        && w.lr.byDay.length === j.lr.byDay.length && w.lr.byDay.every((v: number | null, i: number) => v === j.lr.byDay[i]),
+    },
+    'w7-risk-benchmark': {
+      size: bmN,
+      unit: 'iters',
+      runWasm: () => compareCurve(bmFin, bmRefPts, bmDates),
+      runJs: () => runWithJs(() => compareCurve(bmFin, bmRefPts, bmDates)),
+      check: (w, j) =>
+        Math.abs(w.gap - j.gap) <= 1e-9 && w.at === j.at
+        && w.points.length === j.points.length
+        && w.points.every((pt: AnyRecord, i: number) => pt.t === j.points[i].t && Math.abs(pt.ours - j.points[i].ours) <= 1e-12 && Math.abs((pt.ref ?? 0) - (j.points[i].ref ?? 0)) <= 1e-12)
+        && w.dateProbs.length === j.dateProbs.length
+        && w.dateProbs.every((d: AnyRecord | null, i: number) => d && j.dateProbs[i] && Math.abs(d.own - j.dateProbs[i].own) <= 1e-12 && Math.abs(d.ref - j.dateProbs[i].ref) <= 1e-12),
+    },
+    'w7-value-dist': {
+      size: valN,
+      unit: 'samples',
+      runWasm: () => evaluateValueDistributionSamples(valFin, valSpec, { extraDirectCost: 120_000, idleDays: 4, baselineWd: 150, targetWd: 158, binCount: 12 }),
+      runJs: () => runWithJs(() => evaluateValueDistributionSamples(valFin, valSpec, { extraDirectCost: 120_000, idleDays: 4, baselineWd: 150, targetWd: 158, binCount: 12 })),
+      check: (w, j) =>
+        w.expectedV === j.expectedV && w.p50V === j.p50V && w.p80V === j.p80V && w.p20V === j.p20V
+        && w.p50Wd === j.p50Wd && w.p80Wd === j.p80Wd && w.hitTarget === j.hitTarget
+        && w.bins.length === j.bins.length
+        && w.bins.every((b: AnyRecord, i: number) => b.count === j.bins[i].count && b.lo === j.bins[i].lo && b.hi === j.bins[i].hi),
+    },
+    'w7-schedgen-progress': {
+      size: progN * 10,
+      unit: 'act-snaps',
+      runWasm: () => ({ snap: computeProgressSnapshots(progDur, progEs, progEf, progCal, 1250, 10), tp: threePoint(progProj, progMeta, tpOf) }),
+      runJs: () => runWithJs(() => ({ snap: computeProgressSnapshots(progDur, progEs, progEf, progCal, 1250, 10), tp: threePoint(progProj, progMeta, tpOf) })),
+      check: (w, j) => {
+        if (w.snap.length !== j.snap.length) return false;
+        for (let i = 0; i < w.snap.length; i++) if (w.snap[i] !== j.snap[i]) return false;
+        const wk = Object.keys(w.tp), jk = Object.keys(j.tp);
+        if (wk.length !== jk.length) return false;
+        for (const k of wk) {
+          const a = w.tp[k], b = j.tp[k];
+          if (!b || a.o !== b.o || a.ml !== b.ml || a.p !== b.p || a.e !== b.e) return false;
+        }
+        return true;
+      },
+    },
+  };
+
+  const results: SlvBenchResultRow[] = [];
+  for (const c of meta.cases) {
+    const spec = runners[c.id];
+    let wOut: AnyRecord = {};
+    let jOut: AnyRecord = {};
+    for (let w = 0; w < warmup; w++) wOut = spec.runWasm() as AnyRecord;
+    const wSamples: number[] = [];
+    for (let i = 0; i < runs; i++) {
+      const t0 = now();
+      wOut = spec.runWasm() as AnyRecord;
+      wSamples.push(Math.max(0, now() - t0));
+    }
+    const tJs0 = now();
+    jOut = spec.runJs() as AnyRecord;
+    const jsMs = Math.max(0.001, now() - tJs0);
+    const stats = makeStats(wSamples);
+    const speedup = stats.medianMs > 0 ? r3(jsMs / stats.medianMs) : 1;
+    const parityOk = spec.check(wOut, jOut);
+    const sec = stats.medianMs > 0 ? stats.medianMs / 1000 : 0;
+    const throughput = sec > 0 ? r3(spec.size / sec) : 0;
+    results.push({
+      id: c.id,
+      suiteId: 'analysis-w7',
+      label: c.label,
+      fixture: c.fixture,
+      size: spec.size,
+      sizeUnit: spec.unit,
+      warmup,
+      runs,
+      stats,
+      throughput,
+      throughputUnit: `${spec.unit}/s`,
+      budgetMs: c.budgetMs,
+      parityOk,
+      parityLabel: parityOk ? `EXACT · ${speedup}x` : 'MISMATCH',
+      digest: { wasmMs: stats.medianMs, jsMs: r3(jsMs), speedup, parityOk },
+    });
+  }
+  return results;
+}
+
 export async function runSlvSuite(suiteId: SlvSuiteId | string, opts: SlvBenchOptions = {}): Promise<SlvBenchResultRow[]> {
   if (suiteId === 'slv-scale') return runSlvScaleSuite(opts);
   if (suiteId === 'slv-codec') return runSlvCodecSuite(opts);
@@ -1926,5 +2171,6 @@ export async function runSlvSuite(suiteId: SlvSuiteId | string, opts: SlvBenchOp
   if (suiteId === 'analysis-w4') return runAnalysisW4Suite(opts);
   if (suiteId === 'analysis-w5') return runAnalysisW5Suite(opts);
   if (suiteId === 'analysis-w6') return runAnalysisW6Suite(opts);
+  if (suiteId === 'analysis-w7') return runAnalysisW7Suite(opts);
   throw new Error('Unknown SLV benchmark suite: ' + suiteId);
 }

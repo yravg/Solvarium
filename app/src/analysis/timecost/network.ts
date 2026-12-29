@@ -5,6 +5,8 @@
 // lagged links stay dummies with their type/lag label (leads and lags dashed). Events are numbered in
 // topological order; event 1 is the data date (every activity with no predecessor starts there).
 
+import { wasmAonPackLanes, wasmFindLoop } from '../../engine/analysisWasmBridge.ts';
+
 export interface AonNode {
   id: string;
   name: string;
@@ -88,6 +90,42 @@ export function aon(project: any, res: any, critSet?: Set<string> | null, minSpa
   const byId = new Map<string, any>(acts.map(a => [a.id, a]));
   const nodes: AonNode[] = acts.map(a => ({ id: a.id, name: a.name, x0: res.S[a.id], x1: Math.max(res.F[a.id], res.S[a.id]), lane: 0, crit: (critSet ? critSet.has(a.id) : res.TF[a.id] <= 0) && a.status !== 'Complete', done: a.status === 'Complete', ms: a.dur === 0 }))
     .sort((p, q) => p.x0 - q.x0 || p.x1 - q.x1 || String(p.id).localeCompare(String(q.id)));
+  const links: AonLink[] = [];
+  for (const a of acts) for (const p of a.preds || []) if (byId.has(p.id)) links.push({ from: p.id, to: a.id, type: p.type || 'FS', lag: p.lag || 0, crit: (critSet ? critSet.has(a.id) && critSet.has(p.id) : tightOf(res, a, byId.get(p.id))) && a.status !== 'Complete' });
+  const nLen = nodes.length;
+  if (nLen > 0) {
+    const x0Arr = new Int32Array(nLen);
+    const x1Arr = new Int32Array(nLen);
+    const critArr = new Uint8Array(nLen);
+    const grpArr = new Int32Array(nLen);
+    const wbsList: string[] = [];
+    const wbsIdx = new Map<string, number>();
+    for (let i = 0; i < nLen; i++) {
+      const nd = nodes[i];
+      x0Arr[i] = nd.x0 | 0;
+      x1Arr[i] = nd.x1 | 0;
+      critArr[i] = nd.crit ? 1 : 0;
+      if (byWbs) {
+        const w = byId.get(nd.id).wbs || '';
+        let gi = wbsIdx.get(w);
+        if (gi === undefined) { gi = wbsList.length; wbsIdx.set(w, gi); wbsList.push(w); }
+        grpArr[i] = gi;
+      }
+    }
+    const raw = wasmAonPackLanes(x0Arr, x1Arr, critArr, grpArr, byWbs ? wbsList.length : 1, minSpan, byWbs);
+    if (raw) {
+      const totalLanes = raw[0];
+      for (let i = 0; i < nLen; i++) nodes[i].lane = raw[1 + i];
+      const wBands: AonWbsBand[] = [];
+      if (byWbs) {
+        const bOff = 1 + nLen;
+        for (let g = 0; g < wbsList.length; g++) {
+          wBands.push({ wbs: wbsList[g], lane0: raw[bOff + g * 2], lanes: raw[bOff + g * 2 + 1] });
+        }
+      }
+      return { nodes, links, lanes: totalLanes, bands: wBands };
+    }
+  }
   // critical chain first on lane 0, then greedy first-fit lanes (min gap so labels fit)
   const lanes: AonNode[][] = [], bands: AonWbsBand[] = [];
   const e = (q: AonNode): number => Math.max(q.x1, q.x0 + minSpan); // a label needs minSpan days of room
@@ -101,8 +139,6 @@ export function aon(project: any, res: any, critSet?: Set<string> | null, minSpa
       bands.push({ wbs, lane0, lanes: lanes.length - lane0 });
     }
   } else for (const n of [...nodes.filter(q => q.crit), ...nodes.filter(q => !q.crit)]) place(n, n.crit ? 0 : 1);
-  const links: AonLink[] = [];
-  for (const a of acts) for (const p of a.preds || []) if (byId.has(p.id)) links.push({ from: p.id, to: a.id, type: p.type || 'FS', lag: p.lag || 0, crit: (critSet ? critSet.has(a.id) && critSet.has(p.id) : tightOf(res, a, byId.get(p.id))) && a.status !== 'Complete' });
   return { nodes, links, lanes: lanes.length, bands };
 }
 
@@ -186,7 +222,42 @@ export function aoa(project: any, res: any, critSet?: Set<string> | null): AoaRe
 
 /** T-43-07 · First logic loop found, as the activity ids around it in link order (['A', 'B', 'C'] = A→B→C→A), or null. */
 export function findLoop(project: any): string[] | null {
-  const acts: any[] = project.activities, ids = new Set<string>(acts.map(a => a.id)), succ = new Map<string, string[]>(acts.map(a => [a.id, []]));
+  const acts: any[] = project.activities;
+  const actIds: string[] = [];
+  const idToIdx = new Map<string, number>();
+  for (const a of acts) {
+    if (!idToIdx.has(a.id)) {
+      idToIdx.set(a.id, actIds.length);
+      actIds.push(a.id);
+    }
+  }
+  const n = actIds.length;
+  if (n > 0) {
+    const deg = new Uint32Array(n);
+    let edgeCount = 0;
+    for (const a of acts) {
+      for (const p of a.preds || []) {
+        const pi = idToIdx.get(p.id);
+        if (pi !== undefined) { deg[pi]++; edgeCount++; }
+      }
+    }
+    const adjOff = new Uint32Array(n + 1);
+    for (let i = 0; i < n; i++) adjOff[i + 1] = adjOff[i] + deg[i];
+    const adjDst = new Uint32Array(edgeCount);
+    const cur = adjOff.slice(0, n);
+    for (const a of acts) {
+      const ai = idToIdx.get(a.id)!;
+      for (const p of a.preds || []) {
+        const pi = idToIdx.get(p.id);
+        if (pi !== undefined) adjDst[cur[pi]++] = ai;
+      }
+    }
+    const raw = wasmFindLoop(n, adjOff, adjDst);
+    if (raw) {
+      return raw.length ? Array.from(raw, idx => actIds[idx]) : null;
+    }
+  }
+  const ids = new Set<string>(acts.map(a => a.id)), succ = new Map<string, string[]>(acts.map(a => [a.id, []]));
   for (const a of acts) for (const p of a.preds || []) if (ids.has(p.id)) succ.get(p.id)!.push(a.id);
   const state = new Map<string, number>(), path: string[] = []; // 1 = on the current path, 2 = finished
   for (const root of ids) {
