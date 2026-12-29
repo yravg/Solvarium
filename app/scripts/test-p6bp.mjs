@@ -6,9 +6,9 @@ import { fileURLToPath } from 'node:url';
 import * as P from '../src/workspace/logic/panels.js';
 import * as I from '../src/workspace/logic/inspector.js';
 import { bandClickPatch, selectedIds } from '../src/workspace/shell/adapter.js';
-import * as T from '../src/workspace/p6bp/tabs.js';
-import * as C from '../src/workspace/p6bp/customize.js';
-import * as K from '../src/workspace/p6bp/columns.js';
+import * as T from '../src/workspace/p6bp/tabs.ts';
+import * as C from '../src/workspace/p6bp/customize.ts';
+import * as K from '../src/workspace/p6bp/columns.ts';
 import strings from '../src/i18n/ws/p6bp.json' with { type: 'json' };
 
 let n = 0;
@@ -94,7 +94,7 @@ eq(Object.keys(strings.en).sort(), Object.keys(strings.id).sort(), 'English and 
 for (const id of ORDER) ok(strings.en['ws.p6bp.tab_' + id] && strings.id['ws.p6bp.tab_' + id], 'caption ws.p6bp.tab_' + id);
 const dir = fileURLToPath(new URL('../src/workspace/p6bp/', import.meta.url));
 const used = new Set();
-for (const f of readdirSync(dir)) if (f.endsWith('.jsx') || f.endsWith('.js')) for (const m of readFileSync(dir + f, 'utf8').matchAll(/['"]ws\.p6bp\.[a-z0-9_.]+['"]/g)) {
+for (const f of readdirSync(dir)) if (/\.(jsx?|tsx?)$/.test(f)) for (const m of readFileSync(dir + f, 'utf8').matchAll(/['"]ws\.p6bp\.[a-z0-9_.]+['"]/g)) {
   const k = m[0].slice(1, -1);
   if (!k.endsWith('.') && !k.endsWith('_')) used.add(k);
 }

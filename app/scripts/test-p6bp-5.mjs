@@ -1,8 +1,8 @@
 // P6BP-110..125, 142, 145: discussion, feedback, expenses, risks, documents, the two hidden tabs, PROJCOST lines.
 import fs from 'node:fs';
 import { parseXER, xerToProject, writeBackXER } from '../src/io/xer.js';
-import { groupsOf } from '../src/workspace/p6bp/columns.js';
-import { bodyOf, menuFor } from '../src/workspace/p6bp/tabs.js';
+import { groupsOf } from '../src/workspace/p6bp/columns.ts';
+import { bodyOf, menuFor } from '../src/workspace/p6bp/tabs.ts';
 import * as W from '../src/workspace/p6bp/w5.js';
 import strings from '../src/i18n/ws/p6bp5.json' with { type: 'json' };
 
@@ -124,13 +124,13 @@ const xer = [
   eq(Object.keys(strings.en).sort(), Object.keys(strings.id).sort(), 'English and Indonesian carry the same keys');
   ok(Object.values(strings.en).every(s => s === s.trim()), 'captions are trimmed');
   const read = (f) => fs.readFileSync(new URL('../src/workspace/p6bp/' + f, import.meta.url), 'utf8');
-  const disc = read('Discussion.jsx'), exp = read('Expenses.jsx'), docs = read('WpDocs.jsx'), hid = read('Hidden.jsx'), risk = read('Risks.jsx');
+  const disc = read('Discussion.tsx'), exp = read('Expenses.tsx'), docs = read('WpDocs.tsx'), hid = read('Hidden.tsx'), risk = read('Risks.tsx');
   ok(disc.includes('api.setExt(EXT') && disc.includes('p6bp-disc-post-btn') && disc.includes("useState('newest')"), 'discussion posts through setExt and sorts newest first');
   ok(exp.includes('api.commit') && exp.includes('p6bp-exp-del') && exp.includes('ColumnChooser'), 'expenses commit once and open the column chooser');
   ok(docs.includes('noopener noreferrer') && docs.includes('p6bp-doc-details-btn') && docs.includes('disabled={locked || !pick}'), 'document links are safe and Details stays grey until a row is picked');
   ok(hid.includes('p6bp-cm-refresh') && hid.includes('p6bp-not-connected') && !hid.slice(0, hid.indexOf("kind === 'cmdocs'")).includes('<button'), 'Tasks has no buttons; both hidden tabs say not connected');
   ok(risk.includes('registerStore') && risk.includes('p6bp-risk-remove'), 'risks assign from the register');
-  ok(read('Feedback.jsx').includes('p6bp-fb-new') && read('Feedback.jsx').includes('addFeedback'), 'feedback has the New flag');
+  ok(read('Feedback.tsx').includes('p6bp-fb-new') && read('Feedback.tsx').includes('addFeedback'), 'feedback has the New flag');
 }
 
 console.log(fail ? fail + ' failed' : 'all passed');

@@ -9,7 +9,7 @@ import { useRuns } from '../shell/runs.ts';
 import type { RunsAppLike } from '../shell/runs.ts';
 import { usePanels, projectKey } from '../shell/adapter.js';
 import { BOTTOM_TABS, projectPanel } from '../logic/panels.js';
-import { tabKey } from '../p6bp/tabs.js';
+import { tabKey } from '../p6bp/tabs.ts';
 
 type PanelBodyComp = (props: { app: RunsAppLike; tab: string; runs: unknown }) => ReactElement | null;
 const BottomBody = RawBottomBody as unknown as PanelBodyComp;

@@ -86,10 +86,10 @@ ok(!hdr.includes('aria-label="Export"') && !hdr.includes('aria-label="More actio
 ok((hdr.match(/data-testid="search-settings"/g) || []).length === (hdr.match(/aria-label=\{tr\('ws\.a11y\.search_settings'\)\}/g) || []).length, 'every search-settings caret has a label');
 ok(src('views/Rail.tsx').includes("aria-label={tr('ws.a11y.collapse'"), 'rail toggles are labelled');
 ok(src('onboarding/TourLaunch.jsx').includes("aria-label={tr('tour.take')}"), 'take a tour is labelled');
-ok(/aria-label=\{[^}]*api\.t\('ws\.a11y\.layout_menu'\)/.test(src('workspace/components/SelectorBar.jsx')), 'layout ▾ is labelled');
+ok(/aria-label=\{[^}]*api\.t\('ws\.a11y\.layout_menu'\)/.test(src('workspace/components/SelectorBar.tsx')), 'layout ▾ is labelled');
 // static sweep: a <button> whose only child is a glyph must have aria-label (the files this track touched)
 const GLYPH = /<button\b((?:(?!>)[\s\S])*)>\s*(?:[▾▴▸◂‹›⤓⋯↑×✕?]|\{[^{}]*'[▾▴▸‹›]'[^{}]*\})\s*<\/button>/g;
-for (const f of ['views/Header.tsx', 'views/Rail.tsx', 'workspace/components/SelectorBar.jsx', 'views/AgentTab.tsx']) {
+for (const f of ['views/Header.tsx', 'views/Rail.tsx', 'workspace/components/SelectorBar.tsx', 'views/AgentTab.tsx']) {
   for (const m of src(f).matchAll(GLYPH)) ok(/aria-label=/.test(m[1]), f + ': icon-only button has aria-label: ' + m[0].slice(0, 90));
 }
 

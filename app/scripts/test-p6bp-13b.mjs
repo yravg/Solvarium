@@ -3,7 +3,7 @@ import { readFileSync } from 'node:fs';
 import { setCode } from '../src/workspace/logic/inspectorDetail.js';
 import * as W from '../src/workspace/p6bp/w13b.js';
 import * as E from '../src/workspace/p6bp/w5.js';
-import { gridCatalogue } from '../src/workspace/p6bp/catalogue.js';
+import { gridCatalogue } from '../src/workspace/p6bp/catalogue.ts';
 import strings from '../src/i18n/ws/p6bp13b.json' with { type: 'json' };
 import p5 from '../src/i18n/ws/p6bp5.json' with { type: 'json' };
 
@@ -23,7 +23,7 @@ ok(Object.keys(strings.en).join() === Object.keys(strings.id).join(), 'en and id
   eq(W.relativeWhen(t0, t0 + 10000).key, 'ws.p6bp13b.less_min', '203 under a minute');
   eq(W.relativeWhen(t0, t0 + 60000).key, 'ws.p6bp13b.one_min', '203 one minute');
   eq(W.relativeWhen(t0, t0 + 5 * 60000), { key: 'ws.p6bp13b.n_min', n: 5 }, '203 the label moves as time passes');
-  const disc = src('Discussion.jsx');
+  const disc = src('Discussion.tsx');
   ok(disc.includes('discussionList') && disc.includes('relativeWhen') && disc.includes("setText('')"), '203 the tab clears the entry and shows the relative time');
 }
 
@@ -33,7 +33,7 @@ ok(Object.keys(strings.en).join() === Object.keys(strings.id).join(), 'en and id
   eq(W.feedbackLine('admin', at, 'done'), 'admin @ 07-Nov-26 : done', '204 feedback line');
   eq(W.newFeedbackEnabled({ feedback: [] }), false, '204 New stays disabled before an add');
   eq(W.newFeedbackEnabled({ feedback: [{ id: 'f' }] }), true, '204 New is enabled once a line exists');
-  const fb = src('Feedback.jsx');
+  const fb = src('Feedback.tsx');
   ok(fb.includes('noteHeading') && fb.includes('feedbackLine') && fb.includes('newFeedbackEnabled'), '204 the panes use those formats');
 }
 
@@ -44,7 +44,7 @@ ok(Object.keys(strings.en).join() === Object.keys(strings.id).join(), 'en and id
   ok(marked.includes('<ul>') && marked.includes('<li>') && marked.includes('href="https://example.com/a"'), '205 bullets and a link stay');
   const dirty = W.sanitizeHtml('<script>alert(1)</script><b>ok</b><a href="javascript:alert(1)">x</a><img src="https://example.com/a.png">');
   ok(dirty.includes('<b>ok</b>') && !dirty.includes('script') && !dirty.includes('javascript') && !dirty.includes('<img') && dirty.includes('href="https://example.com/a.png"'), '205 script and javascript are dropped; an image is only a link');
-  const note = src('Notebook.jsx');
+  const note = src('Notebook.tsx');
   ok(note.includes('topicChoices') && note.includes('sanitizeHtml') && note.includes('editorApply') && note.includes('p6bp4-topic-del'), '205 Add searches topics and Modify sanitises');
 }
 
@@ -58,7 +58,7 @@ ok(Object.keys(strings.en).join() === Object.keys(strings.id).join(), 'en and id
   eq([W.moveAllowed([0, 1]), W.moveAllowed([1])], [false, true], '206 Move is disabled while several rows are selected');
   const gone = W.deleteSteps(['A', 'B', 'C'].map((name) => ({ name })), [1]);
   eq([gone.steps.map((s) => s.name), gone.selected], [['A', 'C'], [1]], '206 Delete has no prompt stand-in: the next row is selected');
-  ok(src('Steps.jsx').includes('deleteSteps') && !src('Steps.jsx').includes('confirm('), '206 the steps delete asks nothing');
+  ok(src('Steps.tsx').includes('deleteSteps') && !src('Steps.tsx').includes('confirm('), '206 the steps delete asks nothing');
 }
 
 {
@@ -66,7 +66,7 @@ ok(Object.keys(strings.en).join() === Object.keys(strings.id).join(), 'en and id
   eq([row.item, row.accrual, row.units, row.price, row.budgeted, row.actual, row.remaining, row.auto], ['(New Expense Item)', 'CL_Uniform', 0, 0, 0, 0, 0, false], '207 Add defaults');
   eq(p5.en['ws.p6bp5.acc_uniform'], 'Uniform over Activity', '207 accrual reads Uniform over Activity');
   eq(W.expenseView(row), { item: '(New Expense Item)', accrual: 'CL_Uniform', units: '0.000', price: '0.00', budgeted: '0.00', actual: '0.00', remaining: '0.00', auto: false }, '207 units and money show the P6 decimals');
-  ok(src('Expenses.jsx').includes('expenseView') && src('Expenses.jsx').includes('p6bp-exp-del'), '207 the grid shows the defaults; Delete is untouched');
+  ok(src('Expenses.tsx').includes('expenseView') && src('Expenses.tsx').includes('p6bp-exp-del'), '207 the grid shows the defaults; Delete is untouched');
 }
 
 {
@@ -85,7 +85,7 @@ ok(Object.keys(strings.en).join() === Object.keys(strings.id).join(), 'en and id
   ok(added.ext.F16.codeTypes[0].values.includes('FIN'), '208 a new value is added on the type');
   const assigned = setCode(added, 'A', 'Phase', 'STRUC');
   eq(assigned.project.ext.F16.codes.A, { Phase: 'STRUC' }, '208 a second value of the same type replaces the first');
-  ok(src('Codes.jsx').includes('codeBands') && src('Codes.jsx').includes('p6bp4-code-remove'), '208 the assign window is wired; Remove is untouched');
+  ok(src('Codes.tsx').includes('codeBands') && src('Codes.tsx').includes('p6bp4-code-remove'), '208 the assign window is wired; Remove is untouched');
 }
 
 {
@@ -99,7 +99,7 @@ ok(Object.keys(strings.en).join() === Object.keys(strings.id).join(), 'en and id
   const fields = W.detailFields({ title: 'OSHA', ref: 'R1', author: 'Ada', version: '2', date: '07-Nov-26', category: 'Regulatory/Compliance', status: 'Draft', deliverable: true, privateLoc: 'file:///x', publicLoc: 'https://example.com/d', description: 'Hat' });
   eq([fields.title, fields.ref, fields.author, fields.version, fields.date, fields.category, fields.status, fields.deliverable, fields.description], ['OSHA', 'R1', 'Ada', '2', '07-Nov-26', 'Regulatory/Compliance', 'Draft', true, 'Hat'], '209 Details lists every field');
   eq([W.launchUrl(fields.privateLoc), W.launchUrl(fields.publicLoc)], ['', 'https://example.com/d'], '209 Launch allows http and https only');
-  ok(src('WpDocs.jsx').includes('detailFields') && src('WpDocs.jsx').includes('launchUrl') && src('WpDocs.jsx').includes('p6bp-doc-remove'), '209 details are read-only in the tab; Remove is untouched');
+  ok(src('WpDocs.tsx').includes('detailFields') && src('WpDocs.tsx').includes('launchUrl') && src('WpDocs.tsx').includes('p6bp-doc-remove'), '209 details are read-only in the tab; Remove is untouched');
 }
 
 {
@@ -109,7 +109,7 @@ ok(Object.keys(strings.en).join() === Object.keys(strings.id).join(), 'en and id
   eq(W.moveUdf(['Zone', 'Flag'], 'Flag', 'up'), ['Flag', 'Zone'], '210 up reorders');
   eq(W.INDICATORS.map((i) => i.id), ['', 'red', 'yellow', 'green', 'blue', 'clear'], '210 the indicator popup is blank, four colours, clear');
   ok(W.isIndicator('Indicator') && !W.isIndicator('Text'), '210 only an indicator opens the popup');
-  ok(src('Udf.jsx').includes('INDICATORS') && src('Udf.jsx').includes('udfChoices'), '210 the picker and the popup are on the tab');
+  ok(src('Udf.tsx').includes('INDICATORS') && src('Udf.tsx').includes('udfChoices'), '210 the picker and the popup are on the tab');
 }
 
 {
@@ -127,7 +127,7 @@ ok(Object.keys(strings.en).join() === Object.keys(strings.id).join(), 'en and id
   eq(dates.columns, ['current', 'original', 'actual', 'remEarly', 'remLate', 'early', 'late', 'baseline'], '211 date columns');
   eq(dates.rows[0].cells, [10, 10, null, 10, 40, 10, 40, 3], '211 start row');
   eq(dates.rows[1].cells[7], 12, '211 baseline finish');
-  ok(src('Summary.jsx').includes('summaryLive') && src('Summary.jsx').includes('formatMoney'), '211 the summary tab uses the live rows');
+  ok(src('Summary.tsx').includes('summaryLive') && src('Summary.tsx').includes('formatMoney'), '211 the summary tab uses the live rows');
 }
 
 {
@@ -140,9 +140,9 @@ ok(Object.keys(strings.en).join() === Object.keys(strings.id).join(), 'en and id
   eq(W.columnMoves({ side: '', id: '' }), { right: false, left: false }, '212 > and < are greyed until a pick');
   eq(W.columnMoves({ side: 'available', id: 'role' }), { right: true, left: false }, '212 a pick on the left enables >');
   eq(W.columnMoves({ side: 'selected', id: 'role' }), { right: false, left: true }, '212 a pick on the right enables <');
-  const grid = src('Grid.jsx');
-  const res = src('Resources.jsx');
-  ok(grid.includes('onContext') && res.includes('resourceGridMenu') && src('AssignColumns.jsx').includes('columnMoves'), '212 right-click opens that dialog');
+  const grid = src('Grid.tsx');
+  const res = src('Resources.tsx');
+  ok(grid.includes('onContext') && res.includes('resourceGridMenu') && src('AssignColumns.tsx').includes('columnMoves'), '212 right-click opens that dialog');
 }
 
 if (fail) { console.log('test-p6bp-13b: ' + fail + ' failed of ' + n); process.exit(1); }

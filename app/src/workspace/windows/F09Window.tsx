@@ -9,7 +9,7 @@ import { promptDialog } from '../../util/appDialog.ts';
 import { tr } from '../../i18n/index.js';
 import { useC01Css } from '../components/c01css.ts';
 import { useBus, bus } from '../components/useBus.js';
-import SelectorBarMod from '../components/SelectorBar.jsx';
+import SelectorBarMod from '../components/SelectorBar.tsx';
 const SelectorBar: any = SelectorBarMod;
 import { CATALOGUE, CAT_VIEWS, OLD_VIEWS, PRO_VIEWS, RAW_EDIT, viewDef, rawDoc, rawEditable, catTag } from '../logic/tableViews.js';
 import { readEdition } from '../logic/editions.js';

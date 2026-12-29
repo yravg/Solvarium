@@ -8,7 +8,7 @@ import { keyOf } from '../src/workspace/p6mode/mechanics.js';
 import { toContextMenuItems } from '../src/workspace/p6mode/menuItems.js';
 import { runP6Key, p6OwnsEvent } from '../src/workspace/p6mode/keys.js';
 import { setMode } from '../src/workspace/logic/modes.js';
-import { promptOf } from '../src/workspace/p6bp/prompts.js';
+import { promptOf } from '../src/workspace/p6bp/prompts.ts';
 import { layoutOpenDecision } from '../src/workspace/logic/layoutPresets.js';
 import p6bp11 from '../src/i18n/ws/p6bp11.json' with { type: 'json' };
 

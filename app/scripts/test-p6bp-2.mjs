@@ -54,7 +54,7 @@ ok(ACTIVITY_TYPES.length === 6 && DUR_TYPES.length === 4 && PCT_TYPES.length ===
   eq(G.responsibleManager(obs, obs.activities[0]), 'Site lead', 'OBS name of the WBS node wins');
   const mgr = proj([{ ...A, wbs: 'Civil' }], { ext: { F21: { attrs: { struct_main: { 1: { manager: 'Ada' } } } } } });
   eq(G.responsibleManager(mgr, mgr.activities[0]), 'Ada', 'otherwise the phase manager');
-  const ro = fs.readFileSync(new URL('../src/workspace/p6bp/General.jsx', import.meta.url), 'utf8');
+  const ro = fs.readFileSync(new URL('../src/workspace/p6bp/General.tsx', import.meta.url), 'utf8');
   ok(/data-testid="p6bp-mgr"[\s\S]*readOnly/.test(ro) && /api\.commit\(/.test(ro), 'manager is read-only and other edits commit once');
 }
 
@@ -124,7 +124,7 @@ ok(ACTIVITY_TYPES.length === 6 && DUR_TYPES.length === 4 && PCT_TYPES.length ===
   eq(G.unitsBox(p, p.activities[0], 'nonlaborUnits').budget, 10, 'switching the header switches the bucket');
   eq(G.unitCostKind('nope'), 'laborUnits', 'the remembered choice falls back to labor units');
   eq(G.unitCostKind('materialCost'), 'materialCost', 'a known choice is kept');
-  const src = fs.readFileSync(new URL('../src/workspace/p6bp/Status.jsx', import.meta.url), 'utf8');
+  const src = fs.readFileSync(new URL('../src/workspace/p6bp/Status.tsx', import.meta.url), 'utf8');
   ok(src.includes('freeFloatOf') && src.includes('activityFacts') && src.includes("prefs('p6bp')") && src.includes('api.commit'), 'Status reads the table float and remembers the units menu per user');
 }
 

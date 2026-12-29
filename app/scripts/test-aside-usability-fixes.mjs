@@ -82,7 +82,7 @@ check('S3: Status chips have plain-English tooltips and % complete type has hint
   assert.ok(undo.en['ws.sv.st_never_tip'].includes('Save'));
   const a11y = JSON.parse(readFileSync(resolve(root, 'app/src/i18n/ws/a11y.json'), 'utf8'));
   assert.ok(a11y.en['ws.kpi.stages_tip'].includes('Leveled'));
-  const gen = readFileSync(resolve(root, 'app/src/workspace/p6bp/General.jsx'), 'utf8');
+  const gen = readFileSync(resolve(root, 'app/src/workspace/p6bp/General.tsx'), 'utf8');
   assert.match(gen, /data-testid="p6bp-pct-hint"/);
   assert.match(gen, /data-testid="p6bp-pct-guide"/);
   assert.match(gen, /data-testid="p6bp-pct-glossary"/);

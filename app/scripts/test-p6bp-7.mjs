@@ -9,7 +9,7 @@ import { layoutPatch } from '../src/workspace/logic/layoutPresets.js';
 import { bandColor, P6_PASTEL, P6_BANDS } from '../src/analysis/gantt/groupSort.ts';
 import { OPEN_FILTERS, normalizeSettings, DEFAULT_SETTINGS } from '../src/analysis/gantt/settings.js';
 import { filterActivities } from '../src/analysis/gantt/filters.ts';
-import { P6_DEFAULT } from '../src/workspace/p6bp/tabs.js';
+import { P6_DEFAULT } from '../src/workspace/p6bp/tabs.ts';
 import strings from '../src/i18n/ws/p6bp7.json' with { type: 'json' };
 
 let n = 0;

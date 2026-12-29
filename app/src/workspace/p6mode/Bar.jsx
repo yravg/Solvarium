@@ -7,7 +7,7 @@ import { currentMode } from '../logic/modes.js';
 import { tr } from '../../i18n/index.ts';
 import { runP6Key } from './keys.js';
 import { bindAsk } from './ask.js';
-import Confirm from '../p6bp/Confirm.jsx';
+import Confirm from '../p6bp/Confirm.tsx';
 import './p6mode.css';
 
 export function contextLetterOf(app) {

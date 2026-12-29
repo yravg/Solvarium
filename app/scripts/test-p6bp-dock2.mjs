@@ -4,7 +4,7 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import * as P from '../src/workspace/logic/panels.js';
-import * as T from '../src/workspace/p6bp/tabs.js';
+import * as T from '../src/workspace/p6bp/tabs.ts';
 import { layoutPatch } from '../src/workspace/logic/layoutPresets.js';
 import p6 from '../src/i18n/ws/p6bp.json' with { type: 'json' };
 import w2 from '../src/i18n/ws/w2.json' with { type: 'json' };
@@ -45,7 +45,7 @@ const many = {};
 for (let i = 0; i < 30; i++) many['k' + i] = i % 2 ? 'classic' : 'p6';
 eq(Object.keys(P.sanitize({ bottom: { panelBy: many } }).bottom.panelBy).length, 24, 'per-project memory is capped');
 
-const tabs = readFileSync(here + '../src/workspace/p6bp/tabs.js', 'utf8');
+const tabs = readFileSync(here + '../src/workspace/p6bp/tabs.ts', 'utf8');
 ok(!/\bALIAS\b/.test(tabs) && !/pred:\s*'preds'/.test(tabs), 'old ids are not redirected to P6 ids');
 ok(T.dockStrip(['preds', 'codes']).join() === 'preds,codes', 'the Activity Details strip keeps P6 ids');
 

@@ -3,7 +3,7 @@
 // selected activity; a selection change with unsaved edits asks first (Apply & switch / Discard / Stay).
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { tr } from '../../i18n/index.js';
-import PropertyDialog from '../components/PropertyDialog.jsx';
+import PropertyDialog from '../components/PropertyDialog.tsx';
 import { kindLocked, volRemOf, riskCodes, prodOf, prodSet } from '../logic/activityProps.js';
 import { readEdition } from '../logic/editions.js';
 import { checkCode, activityState, propsOf, applyProps, pagesFor, calculatedOf, calcAssignment, engineGated, syncProduction, floatCells, costCentreOf, costFormulaComps, STATE_KEYS } from '../logic/activityProps.js';

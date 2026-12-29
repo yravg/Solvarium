@@ -6,7 +6,7 @@ import { fileURLToPath } from 'node:url';
 import { xerUserData } from '../src/workspace/logic/importWizard.js';
 import { codeRows, setCode } from '../src/workspace/logic/inspectorDetail.js';
 import * as W from '../src/workspace/p6bp/w4.js';
-import { CODE_CATALOGUE, CODE_GRID, STEP_CATALOGUE, STEP_DEFAULT, UDF_CATALOGUE, UDF_GRID } from '../src/workspace/p6bp/columns4.js';
+import { CODE_CATALOGUE, CODE_GRID, STEP_CATALOGUE, STEP_DEFAULT, UDF_CATALOGUE, UDF_GRID } from '../src/workspace/p6bp/columns4.ts';
 import strings from '../src/i18n/ws/p6bp4.json' with { type: 'json' };
 
 let n = 0;
@@ -18,9 +18,9 @@ const act = (extra = {}) => ({ activities: [{ id: 'A', name: 'A', dur: 10, preds
 eq(Object.keys(strings.en).sort(), Object.keys(strings.id).sort(), 'English and Indonesian have the same ws.p6bp4 keys');
 const dir = fileURLToPath(new URL('../src/workspace/p6bp/', import.meta.url));
 const used = new Set();
-for (const f of readdirSync(dir)) if (f.endsWith('.jsx') || f.endsWith('.js')) for (const m of readFileSync(dir + f, 'utf8').matchAll(/['"]ws\.p6bp4\.[a-z0-9_.]+['"]/g)) used.add(m[0].slice(1, -1));
+for (const f of readdirSync(dir)) if (/\.(jsx?|tsx?)$/.test(f)) for (const m of readFileSync(dir + f, 'utf8').matchAll(/['"]ws\.p6bp4\.[a-z0-9_.]+['"]/g)) used.add(m[0].slice(1, -1));
 eq([...used].filter(k => !strings.en[k] || !strings.id[k]), [], 'every ws.p6bp4 key used under p6bp/ exists in en and id');
-for (const f of ['Codes.jsx', 'Notebook.jsx', 'Steps.jsx', 'Udf.jsx', 'Summary.jsx']) ok(!readFileSync(dir + f, 'utf8').includes('dangerouslySetInnerHTML'), f + ' shows memo text as text');
+for (const f of ['Codes.tsx', 'Notebook.tsx', 'Steps.tsx', 'Udf.tsx', 'Summary.tsx']) ok(!readFileSync(dir + f, 'utf8').includes('dangerouslySetInnerHTML'), f + ' shows memo text as text');
 
 const px = { tables: {
   UDFTYPE: { rows: [] }, UDFVALUE: { rows: [] }, RISKTYPE: { rows: [] }, PROJRISK: { rows: [] }, TASKRISK: { rows: [] },

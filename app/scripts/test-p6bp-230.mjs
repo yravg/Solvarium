@@ -2,9 +2,9 @@
 import { readFileSync } from 'node:fs';
 import { P6_GLOBAL } from '../src/workspace/p6bp/p6Layouts.generated.js';
 import { PRESETS, p6LayoutPatch } from '../src/workspace/p6bp/layouts.js';
-import { layoutGroups, canDelete, openStep, visibleIds, moveSel, groupOf } from '../src/workspace/p6bp/openLayout.js';
+import { layoutGroups, canDelete, openStep, visibleIds, moveSel, groupOf } from '../src/workspace/p6bp/openLayout.ts';
 import { layoutPatch, LAYOUTS } from '../src/workspace/logic/layoutPresets.js';
-import { PROMPTS } from '../src/workspace/p6bp/prompts.js';
+import { PROMPTS } from '../src/workspace/p6bp/prompts.ts';
 import pack from '../src/i18n/ws/p6bp230.json' with { type: 'json' };
 
 let n = 0, bad = 0;
@@ -74,7 +74,7 @@ eq([moveSel(ids, 'c1', 'ArrowDown'), moveSel(ids, 'pr1', 'ArrowDown'), moveSel(i
   ['c2', 'pr1', 'c1', 'c1', 'pr1', 'c1', 'x'], 'arrows, Home, End stay inside the list');
 
 console.log('— UI source —');
-const src = readFileSync(new URL('../src/workspace/p6bp/OpenLayout.jsx', import.meta.url), 'utf8');
+const src = readFileSync(new URL('../src/workspace/p6bp/OpenLayout.tsx', import.meta.url), 'utf8');
 const menu = readFileSync(new URL('../src/workspace/shell/LayoutPresets.jsx', import.meta.url), 'utf8');
 ok(['ol-open', 'ol-cancel', 'ol-apply', 'ol-delete', 'ol-import', 'ol-export', 'ol-help'].every(t => src.includes("'" + t + "'") || src.includes('"' + t + '"')), 'the seven buttons are there');
 ok(src.includes('onDoubleClick') && src.includes("'Enter'") && src.includes('useDialog') && src.includes('role="listbox"') && src.includes('<Confirm'), 'double-click, Enter, focus trap, listbox, P6BP-200 confirm');

@@ -9,7 +9,7 @@ import LazyWindow from '../LazyWindow.jsx';
 import { FEATURES } from '../features.js';
 import { TABS, keyOf, boardsOf, commandById } from '../xlhost/ribbon.ts';
 import { searchCommands, clickOf, statusOf, cardOf } from '../xlhost/host.ts';
-import XlGrid, { sheetSize, MAX_R, MAX_C } from '../xlhost/XlGrid.jsx';
+import XlGrid, { sheetSize, MAX_R, MAX_C } from '../xlhost/XlGrid.tsx';
 import { readBook, changedCells, cellText } from '../logic/xlgView.js';
 import { vesselRows, sequenceOf } from '../logic/xlgSync.js';
 import { projectToGanttWorkbook } from '../../io/xlsxGantt.js';
