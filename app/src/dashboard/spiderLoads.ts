@@ -63,17 +63,18 @@ export function spiderLoads(project:Row, query:Row, origin:number) {
     if(!a || !span) continue;
     const value = Number(hours ? row.WorkLoadSum : row.Number);
     if(!Number.isFinite(value)) continue;
-    const days=weights(a.cal,span,a.id);
-    if(!days.length) continue;
-    const points = daily.get(row.ResCode) || [];
-    for(const {d,share} of days){
-      if(hours){points[d]=(points[d]||0)+value*share;continue}
-      const changes=events.get(row.ResCode) || new Map<number,number>();
-      const begin=Math.max(d,span.start),finish=Math.min(d+1,span.finish);
+    const changes=events.get(row.ResCode) || new Map<number,number>();
+    const days=weights(a.cal,span,a.id,hours?undefined:(begin,finish)=>{
       changes.set(begin,(changes.get(begin)||0)+value);
       changes.set(finish,(changes.get(finish)||0)-value);
+    });
+    if(!days.length) continue;
+    const points = daily.get(row.ResCode) || [];
+    if(hours){
+      for(const {d,share} of days)points[d]=(points[d]||0)+value*share;
+    }else{
       events.set(row.ResCode,changes);
-      end=Math.max(end,d+1);
+      end=Math.max(end,days[days.length-1].d+1);
     }
     daily.set(row.ResCode,points);
     end = Math.max(end,points.length);
@@ -103,7 +104,8 @@ export function comparisonKey(project:Row, query:Row) {
   const src=project.spiderSource?.project;
   const version=project.ext?.SPMODES?.baselineVersion;
   if(!src?.Code || !version)return undefined;
-  return JSON.stringify([2,src.Code,String(src.Version),String(version),project.startDate,query.source,
+  const revision=query.source==='resource' ? [3,query.measure] : 2;
+  return JSON.stringify([revision,src.Code,String(src.Version),String(version),project.startDate,query.source,
     query.period,!!query.cumulative,Array.isArray(query.raw?.series)?query.raw.series.slice(0,200).map((s:Row)=>s?.text):null]);
 }
 
