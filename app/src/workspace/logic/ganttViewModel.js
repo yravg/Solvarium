@@ -7,7 +7,7 @@ import { getLocale, tr } from '../../i18n/index.js';
 import { acwpExtra } from '../../analysis/gantt/acwpExtra.ts';
 import { progressPct } from '../../analysis/gantt/progress.ts';
 import { PANE_H } from '../../analysis/gantt/settings.js';
-import { savedBars, savedCapacity } from '../../analysis/gantt/spiderBars.ts';
+import { savedBars, savedCapacity, overloadPath } from '../../analysis/gantt/spiderBars.ts';
 import { paneRange, niceAxis, SPIDER_SET, NOTE_ACTION, paneKey, paneShapes } from '../../analysis/gantt/diagrams.js';
 import { descPaneResult } from '../../dashboard/panes.js';
 import { dataDateLine } from '../../analysis/gantt/timescale.ts';
@@ -160,6 +160,14 @@ export function buildGanttLowerPanes({ paneKeys, panelDefs, descCtx, p, bl, gs, 
       ? { key: key + i, dot: { x: s.pts[0].t * ppd, y: h - 6 - ((s.pts[0].v - vmin) / (vmax - vmin)) * (h - 12) }, color: col || s.color, name: s.name }
       : { key: key + i, d: seriesPath(s.pts, res.indexed ? Math.max(ppd, 20) : ppd, h, vmax, vmin), color: i === 0 && col ? col : s.color, name: s.name, dash: s.dash, bar: !!shp && shp.barred.has(i) }));
     const noteTxt = res.note === 'cost not set up (F42)' ? T('pnote.cost') : res.note === 'no resources' ? T('pnote.res') : res.note === 'needs at least two stored revisions' ? T('pnote.trend') : res.note === 'no scenarios' ? tr('ws.f07.pnote_scen') : res.note === 'no success probability' ? tr('ws.f07.pnote_prob') : res.note === 'no monte carlo' ? tr('ws.f07.pnote_mc') : res.note === 'no materials' ? tr('ws.f07.pnote_material') : res.note === 'no numeric user field' ? tr('ws.f07.pnote_userfield') : res.note === 'no funding' ? tr('ws.f07.pnote_cashflow') : res.note === 'no actual cost' ? tr('ws.f07.pnote_acwp') : (res.note || '');
+    if(desc?.form==='line' && desc.query?.raw?.stepped && desc.query.source==='resource'){
+      for(const [i,series] of (res.series || []).entries()){
+        const cap=savedCapacity(p,desc.query,i);
+        if(!cap)continue;
+        const d=overloadPath(series.pts,cap.limit,ppd,h,vmin,vmax);
+        if(d)paths.push({key:key+'-excess-'+i,d,color:'#ff0000'});
+      }
+    }
     const axis0 = res.fit ? niceAxis(vmin, vmax, h) : paneAxis(vmax, h, vmin), axis = descCtx?.viewSchedule && desc?.query?.raw?.diag ? savedTicks(vmin,vmax,h-strip).map(t=>({...t,y:t.y+strip})) : SPIDER_SET.includes(key) ? axis0.map(t => ({ ...t, label: f2(t.v) })) : axis0, na = NOTE_ACTION[res.note];
     const title = desc ? desc.title || desc.id : p.spiderSource && SPIDER_SET.includes(key) ? tr('ws.panes.t_' + key) : ['trendscen', 'trendprob', 'trendmc', 'material', 'userfield', 'cashflow', 'acwp'].includes(key) ? tr('ws.f07.pane_' + key) : key === 'overload' ? tr('ws.wc.ov_pane') : T('pn.' + key);
     const overBands = key === 'workload' && gs.highlightOver && res.cap != null && res.series ? res.series[0].pts.filter(q => q.v > res.cap).map(q => ({ key: 'pob' + q.t, x: +(q.t * ppd).toFixed(1), w: Math.max(1, ppd) })) : [];

@@ -2,13 +2,14 @@ import { sourceSeries } from '../../dashboard/spiderLoads.ts';
 
 type Row = Record<string,any>;
 
-export function savedCapacity(project:Row,query?:Row) {
+export function savedCapacity(project:Row,query?:Row,index?:number) {
   if (query?.source !== 'resource' || query.measure !== 'units') return null;
   const inputs = sourceSeries(query);
-  if (inputs.length !== 1 || inputs[0].kind !== 'Resource') return null;
+  const input=inputs[index ?? 0];
+  if ((index===undefined && inputs.length!==1) || input?.kind !== 'Resource') return null;
   const resources=project.spiderSource?.resources;
   if (!Array.isArray(resources)) return null;
-  const limit=Number(resources.find(r=>r.Code===inputs[0].code)?.Number);
+  const limit=Number(resources.find(r=>r.Code===input.code)?.Number);
   if (!Number.isFinite(limit) || limit<=0) return null;
   return {limit, background:!!(Number(query.raw?.diag?.Style1)&1048576)};
 }
@@ -42,4 +43,19 @@ export function savedBar(x:number,w:number,fill:string,milestone:boolean){
   const common='position:absolute;z-index:2;box-sizing:border-box;border:1px solid #333;background:'+fill+';';
   return milestone ? common+'left:'+(x-4).toFixed(1)+'px;top:6px;width:8px;height:8px;transform:rotate(45deg);'
     : common+'left:'+x.toFixed(1)+'px;top:5px;width:'+w.toFixed(1)+'px;height:10px;border-left:0;border-right:0;box-shadow:0 4px 0 #999;';
+}
+
+export function overloadPath(pts:{t:number,v:number}[],limit:number,ppd:number,h:number,lo:number,hi:number) {
+  if(hi<=limit || hi<=lo)return '';
+  const xy=(t:number,v:number)=>(t*ppd).toFixed(1)+','+(h-6-((v-lo)/(hi-lo))*(h-12)).toFixed(1);
+  let d='',connected=false;
+  for(let i=1;i<pts.length;i++){
+    const a=pts[i-1],b=pts[i];
+    if(a.v<=limit && b.v<=limit){connected=false;continue}
+    const cross=a.t+(b.t-a.t)*(limit-a.v)/(b.v-a.v);
+    if(!connected)d+='M'+(a.v<=limit?xy(cross,limit):xy(a.t,a.v));
+    d+='L'+(b.v<=limit?xy(cross,limit):xy(b.t,b.v));
+    connected=b.v>limit;
+  }
+  return d;
 }
