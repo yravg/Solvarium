@@ -1,7 +1,7 @@
 // PlanLab PRD wave 2, agent cluster (docs/prds/planlabai.prd.md): the chat agent's QSRA, TIA and progress answers come from the OPEN project
 // through the analysis modules (agent/analysisLive.js), never from the demo tables. Pure logic, no DOM, no client data.
 import fs from 'fs';
-import { scheduleApi } from '../src/agent/scheduleApi.js';
+import { scheduleApi } from '../src/agent/scheduleApi.ts';
 import * as E from '../src/engine/engine.js';
 import * as AT from '../src/agent/analysisTools.ts';
 import * as L from '../src/agent/analysisLive.ts';

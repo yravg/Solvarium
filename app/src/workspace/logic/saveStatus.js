@@ -1,4 +1,4 @@
-import { tr } from '../../i18n/index.js'; // the top strip's one save status line (SaveBar.jsx), pure for node tests; numbers from state/history.js histSaveInfo
+import { tr } from '../../i18n/index.ts'; // the top strip's one save status line (SaveBar.jsx), pure for node tests; numbers from state/history.js histSaveInfo
 
 const two = (n) => String(n).padStart(2, '0');
 const hhmm = (ms) => { const d = new Date(ms); return two(d.getHours()) + ':' + two(d.getMinutes()); };

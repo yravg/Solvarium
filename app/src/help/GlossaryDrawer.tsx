@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import type { ReactElement } from 'react';
 import { createPortal } from 'react-dom';
-import { tr, useLocale } from '../i18n/index.js';
+import { tr, useLocale } from '../i18n/index.ts';
 import { GLOSSARY_ENTRIES, GLOSSARY_DRAWER_EVENT } from './plannerGlossaryData.ts';
 import type { GlossaryEntry } from './plannerGlossaryData.ts';
 import { searchGlossary } from './plannerGlossaryCore.js';

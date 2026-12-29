@@ -3,7 +3,7 @@
 // The House A golden gate reads real table folders from AIRL_SPIDER_DIR (keys cf-s1 / cf-s2 in fixtures.local.json) and SKIPS without them.
 //
 // Usage: npm run test:ws-c11
-import '../src/i18n/ws/register.js';
+import '../src/i18n/ws/register.ts';
 import { parseScript, parseMacroFile, parseMacroTable, expandStd, highlightLine, scriptText, stripComment } from '../src/workspace/logic/cmdScript.js';
 import { registry, entryOf, FAMILY_IDS, familyCounts, statusCounts, PRIORITY_21, complete, checkArgs, policyOf, argDigest, parseParams, BOUND, EXTENSIONS } from '../src/workspace/logic/cmdRegistry.js';
 

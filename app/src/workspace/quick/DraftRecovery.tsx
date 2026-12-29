@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { tr } from '../../i18n/index.js';
+import { tr } from '../../i18n/index.ts';
 import './draft-recovery.css';
 
 type RecoveryHost = {

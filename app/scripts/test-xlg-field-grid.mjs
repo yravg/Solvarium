@@ -1,10 +1,10 @@
-// XLG-109..113 GridCraft DPR templates (src/io/fieldXlsx.js mapTemplate, profiles, coded tables, running totals, units), board 48.
+// XLG-109..113 GridCraft DPR templates (src/io/fieldXlsx.ts mapTemplate, profiles, coded tables, running totals, units), board 48.
 // Synthetic workbooks built here: 100 Kestrel (PLV-1; 03.1 moves from row 171 to 208 as the time log grows), 104 Aurora (HLV-1, .xlsx to
 // DPR-013 then .xlsm), 113 + 1 Petrel (DSV-1 and the first-day DSV-0), a Heron coded DPR with Table1..3, and the hidden KES-10.02 sheet.
 import { strFromU8 } from 'fflate';
-import { openWorkbook, mapTemplate, PROFILES, profileFor, readCoded, runningTotals, normUnits } from '../src/io/fieldXlsx.js';
+import { openWorkbook, mapTemplate, PROFILES, profileFor, readCoded, runningTotals, normUnits } from '../src/io/fieldXlsx.ts';
 import { writeXlsx } from '../src/analysis/quality/xlsx.ts';
-import { safeUnzip } from '../src/io/safeZip.js';
+import { safeUnzip } from '../src/io/safeZip.ts';
 import { xlsx } from './xlg-field-synth.mjs';
 
 let pass = 0, fail = 0;

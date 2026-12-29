@@ -1,5 +1,5 @@
 import type { ReactElement } from 'react';
-import { tr } from '../i18n/index.js';
+import { tr } from '../i18n/index.ts';
 import { APP_VERSION } from '../version.js';
 import ReleaseNotes from './ReleaseNotes.tsx';
 import { RELEASES } from './notes.ts';

@@ -1,5 +1,5 @@
 import React, { useMemo, useState } from 'react';
-import { tr, addStrings, useLocale } from '../../i18n/index.js';
+import { tr, addStrings, useLocale } from '../../i18n/index.ts';
 import p6bp4 from '../../i18n/ws/p6bp4.json' with { type: 'json' };
 import { selectedIds } from '../shell/adapter.js';
 import { pickedActivity } from './w4.js';

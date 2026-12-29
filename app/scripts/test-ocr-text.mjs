@@ -1,10 +1,10 @@
-// OCR-01: a scanned PDF is read in the Home chat (io/fieldPdf.js ocrText behind io/pdfText.js pdfToText, agent/contextRead.js readDocument),
+// OCR-01: a scanned PDF is read in the Home chat (io/fieldPdf.js ocrText behind io/pdfText.ts pdfToText, agent/contextRead.js readDocument),
 // the engine files are self-hosted from one pin (scripts/ocr.pin.json, scripts/ocr-assets.mjs) and the worker gets its own content policy.
 // Stand-in render and reader only: no browser, no network. Run: node scripts/test-ocr-text.mjs
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { ocrText, OcrUnavailable, ocrPaths, despeckle, inkOf } from '../src/io/fieldPdf.ts';
-import { pdfToText } from '../src/io/pdfText.js';
+import { pdfToText } from '../src/io/pdfText.ts';
 import { readDocument, readContextFile } from '../src/agent/contextRead.js';
 import { refsNote, docsBlock } from '../src/agent/docsBlock.ts';
 import { contextTurn } from '../src/agent/contextAnswer.ts';

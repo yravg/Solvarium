@@ -4,7 +4,7 @@
 // packForForm(formId) -> pack id whose contract list holds the form | null ; seedScope(packId) -> record | null ; scopeCoverage(items, activityIds) -> { total, linked, unlinked:[id], broken:[id] }
 // validateScope(items) -> [{ path, code }] ; filterScope(items, responsibility|'') -> items ; scopeCsv(items) -> string
 import { exhibitAFor } from './exhibitA.ts';
-import { INDUSTRY_PACKS } from '../../agent/industry/index.js';
+import { INDUSTRY_PACKS } from '../../agent/industry/index.ts';
 
 export type ScopeResponsibility = 'contractor' | 'employer' | 'shared';
 

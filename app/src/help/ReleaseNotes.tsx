@@ -1,5 +1,5 @@
 import type { ReactElement, ReactNode } from 'react';
-import { tr } from '../i18n/index.js';
+import { tr } from '../i18n/index.ts';
 import type { ReleaseEntry } from './notes.ts';
 import './release-notes.css';
 

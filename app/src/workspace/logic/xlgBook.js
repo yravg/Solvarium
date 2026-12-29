@@ -21,7 +21,7 @@
 //   detectBook(bytes, sheet?) -> the F147 layout: { sheets, sheet, dateRow, startDate, dayCol (the first day column), bodyStart, lastRow,
 //       bars, vessels, names, barNames, unnamed: [{ label, row }], ntp: [{ sheet, formulas, merge }], vba, coords }
 import { strFromU8 } from 'fflate';
-import { safeUnzip } from '../../io/safeZip.js';
+import { safeUnzip } from '../../io/safeZip.ts';
 import { toU8, listSheets, parseSharedStrings, readGanttWorkbook, projectToGanttWorkbook, isoToSerial, serialToIso, colToIdx, idxToCol } from '../../io/xlsxGantt.js';
 import { dateStyles, cellText } from './xlgView.js';
 import { parseDefinedNames } from '../../io/xlsxNames.ts';

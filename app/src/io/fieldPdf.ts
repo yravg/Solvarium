@@ -15,7 +15,7 @@
 //   (zones: [{ field, page, box, kind?, text?, confidence?, ink? }]; every value goes to Review, needsConfirmation, for a person to confirm).
 // ocrScan(bytes, { name, zones }) -> the plan with OCR values (tesseract.js, browser only, loaded on the first image-only page); OcrUnavailable
 //   when the engine, its worker or its language data cannot load (offline, desktop): the caller shows it and goes on without OCR.
-import { MAX_UPLOAD_BYTES } from './uploadGuard.js';
+import { MAX_UPLOAD_BYTES } from './uploadGuard.ts';
 
 export type PdfLayerKind = 'text' | 'image' | 'mixed' | 'none';
 

@@ -15,7 +15,7 @@
 import { bestEffort } from '../../util/safe.ts';
 import * as E from '../../engine/engine.js';
 import { ENGINES } from './skillEngines.js';
-import { validateChangeSet } from '../../agent/scheduleApi.js';
+import { validateChangeSet } from '../../agent/scheduleApi.ts';
 import { makeSol } from '../../plugins/sdk/sol.js';
 
 export { validateChangeSet };

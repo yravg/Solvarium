@@ -11,7 +11,7 @@
 //          { type: 'from-settings', lang } fills describe from what differs from the base (describeFromSettings; no model)
 //          { type: 'overtime', value } (res id | '*' | null)
 //          { type: 'avail' | 'rate' | 'mat' | 'lead' | 'prod', id, value } (value '' = back to the base) { type: 'text', value } (one sentence) { type: 'reset' }
-import { LAB } from './exploreDeep.js';
+import { LAB } from './exploreDeep.ts';
 import { kindOf, otFactor, gangRate, whatIfFromText, SYNTHETIC, HOURS } from './explore.js';
 import { lockedNames } from '../../analysis/saturateLock.ts';
 

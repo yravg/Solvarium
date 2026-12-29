@@ -1,5 +1,5 @@
 // G36 site canvas strings (en + id). Keys ws.sc.*; the same keys in both languages (test:site-canvas checks it).
-import { addStrings } from '../i18n/index.js';
+import { addStrings } from '../i18n/index.ts';
 
 export const EN = {
   'ws.sc.title': 'Site canvas',

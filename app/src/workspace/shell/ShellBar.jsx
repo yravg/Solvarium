@@ -2,7 +2,7 @@
 // the header. Entries come from logic/menuBar.js, actions from barActions.js; a disabled entry carries its reason as the tooltip.
 import React, { useLayoutEffect, useRef, useState, useEffect } from 'react';
 import { createPortal } from 'react-dom';
-import { tr } from '../../i18n/index.js';
+import { tr } from '../../i18n/index.ts';
 import { Icon } from '../icons.jsx';
 import { G } from './glyphs.jsx';
 import { FEATURES } from '../features.js';

@@ -1,5 +1,5 @@
 import React from 'react';
-import { tr } from '../i18n/index.js';
+import { tr } from '../i18n/index.ts';
 import './inspect.css';
 
 export default function Inspection({ form, summary, children, axis, w, h, cw = 0, L, T, B, pw, n, title, inspect, activate }) {

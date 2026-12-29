@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from 'react';
 import type { ReactElement } from 'react';
-import { tr, useLocale } from '../i18n/index.js';
+import { tr, useLocale } from '../i18n/index.ts';
 import { HELP_EVENT } from './open.js';
 import { latestRelease, whatsNewDue } from './releases.js';
 import { RELEASES } from './notes.ts';

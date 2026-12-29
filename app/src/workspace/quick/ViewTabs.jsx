@@ -1,5 +1,5 @@
 import React, { useEffect, useRef, useState, useSyncExternalStore } from 'react';
-import { tr } from '../../i18n/index.js';
+import { tr } from '../../i18n/index.ts';
 import { getQuick } from '../logic/quick.js';
 import { getTabIsolationStore } from '../logic/tabIsolation.ts';
 import { filterPickerViews, activateViewTab } from '../logic/viewTabs.ts';

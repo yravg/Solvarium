@@ -2,7 +2,7 @@
 // Usage: node scripts/test-pl7-pdf.mjs
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { pdfToText, isPDF } from '../src/io/pdfText.js';
+import { pdfToText, isPDF } from '../src/io/pdfText.ts';
 
 let n = 0; const ok = (c, m) => { assert.ok(c, m); n++; console.log('  ✓ ' + m); };
 function makePdf(pages) {
@@ -34,6 +34,6 @@ let msg = ''; try { await pdfToText(makePdf(['', ''])); } catch (e) { msg = e.me
 ok(/no text layer/.test(msg), 'a PDF without text (a scan) is refused with the reason: ' + msg);
 msg = ''; try { await pdfToText(new TextEncoder().encode('hello')); } catch (e) { msg = e.message; }
 ok(/not a PDF/.test(msg), 'a file that is not a PDF is refused');
-const src = readFileSync(new URL('../src/io/pdfText.js', import.meta.url), 'utf8');
+const src = readFileSync(new URL('../src/io/pdfText.ts', import.meta.url), 'utf8');
 ok(src.includes("await import('unpdf')") && !/^import .*unpdf/m.test(src), 'the reader is imported lazily, not at the top of the module');
 console.log(`\n✓ pl7-pdf suite passed (${n} checks)`);

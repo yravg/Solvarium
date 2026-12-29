@@ -5,7 +5,7 @@
 // with the tag removed from two-platforms, the per-platform pair order cannot hold.
 // Run: node scripts/test-planner-checks.mjs
 import * as E from '../src/engine/engine.js';
-import { scheduleApi } from '../src/agent/scheduleApi.js';
+import { scheduleApi } from '../src/agent/scheduleApi.ts';
 import { checkSpec, generate } from '../src/agent/scheduleBuilder.js';
 import { plannerReview } from '../src/agent/plannerChecks.ts';
 import { OFFSHORE_SCENARIOS } from '../src/agent/samples/offshoreScenarios.ts';

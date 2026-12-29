@@ -12,7 +12,7 @@ import c09 from './c09.json' with { type: 'json' };
 import c10 from './c10.json' with { type: 'json' };
 import c11 from './c11.json' with { type: 'json' };
 import c12 from './c12.json' with { type: 'json' };
-import w3 from './w3.js';
+import w3 from './w3.ts';
 import pls from './pls.json' with { type: 'json' };
 import alerts from './alerts.json' with { type: 'json' };
 import kb from './kb.json' with { type: 'json' };

@@ -1,4 +1,4 @@
-import { tr } from '../i18n/index.js';
+import { tr } from '../i18n/index.ts';
 
 export const PLANNER_ONBOARDING_KEY = 'solv.plannerOnboarding.v1';
 export const PLANNER_ONBOARDING_EVENT = 'solvarium:planner-onboarding';

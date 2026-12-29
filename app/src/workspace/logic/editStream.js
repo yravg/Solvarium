@@ -2,7 +2,7 @@
 // hands the project after each chunk to `onChunk`, yielding to the event loop between chunks so the Gantt repaints and the user can cancel.
 // The result equals one applyEdits call over the whole list (tested), so a stream never changes what Accept would give.
 import { applyEdits } from '../../agent/agent.js';
-import { tr } from '../../i18n/index.js';
+import { tr } from '../../i18n/index.ts';
 
 const tick = () => new Promise(r => (typeof requestAnimationFrame === 'function' ? requestAnimationFrame(() => r()) : setTimeout(r, 0)));
 

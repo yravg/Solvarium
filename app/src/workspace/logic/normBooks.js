@@ -13,7 +13,7 @@ import { newScript } from './scriptLib.js';
 import { solveCPM, computeCosts } from '../../engine/engine.js';
 import { writeXlsx } from '../../analysis/quality/xlsx.ts';
 import { strFromU8 } from 'fflate';
-import { safeUnzip } from '../../io/safeZip.js';
+import { safeUnzip } from '../../io/safeZip.ts';
 import { toU8, parseSharedStrings, listSheets, parseSheet } from '../../io/xlsxGantt.js';
 
 // text kinds (PRD 13.1 REF-001): scripts, filters, formulas and report templates are stored as named text rows (key = name, value = the text); ASSUMED: the PRD gives no rule to apply them

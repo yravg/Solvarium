@@ -3,7 +3,7 @@
 // The spec table shows form, binding and confidence per tile; below 0.6 the user picks the binding; Accept adds the page (one undo step).
 // Logic: recreate.js. Viewers can preview; Accept needs edit rights.
 import React from 'react';
-import { tr } from '../i18n/index.js';
+import { tr } from '../i18n/index.ts';
 import * as R from './recreate.js';
 
 const RW = 96, RH = 64, MAXPX = 1600;

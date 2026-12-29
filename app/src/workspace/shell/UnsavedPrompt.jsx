@@ -1,7 +1,7 @@
 // The unsaved-changes prompt (F02 SP-04-10): Save / Discard / Cancel, naming the open views. Raised by app.wsGuard (state/wsWindows.js).
 import React, { useEffect, useRef } from 'react';
 import { createPortal } from 'react-dom';
-import { tr } from '../../i18n/index.js';
+import { tr } from '../../i18n/index.ts';
 
 export default function UnsavedPrompt({ app }) {
   const u = app.state.wsUnsaved, first = useRef(null);

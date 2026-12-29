@@ -13,7 +13,7 @@ import { presentMspProgress } from '../analysis/parity/mspProgress.ts';
 import { xerToProject } from './xer.js';
 import { parseXML, kid, kidsOf, txt, findAll, xerDate, clndrData, tables, hoursOfWeek } from './p6xml.ts';
 import { calendarParts } from './p6xmlWrite.ts';
-import { projectSelection } from './schedOptions.js';
+import { projectSelection } from './schedOptions.ts';
 import { STANDARD } from '../workspace/logic/userFields.js';
 
 export interface MspXmlTablesResult {

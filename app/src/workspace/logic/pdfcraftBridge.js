@@ -5,7 +5,7 @@
 // its bytes are a PDF within the upload limit. A save never replaces what was opened: every save is a version, and any version can be
 // shown again or downloaded.
 import { trusted } from './gridcraftBridge.js';
-import { MAX_UPLOAD_BYTES } from '../../io/uploadGuard.js';
+import { MAX_UPLOAD_BYTES } from '../../io/uploadGuard.ts';
 
 export { trusted };
 export const MAX_VERSIONS = 20;

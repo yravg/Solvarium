@@ -13,7 +13,7 @@ import * as K from '../src/workspace/logic/skills.js';
 import * as R from '../src/workspace/logic/routines.js';
 import { runResearch, planExperiments, hardChecks } from '../src/workspace/logic/researchLoop.js';
 import { makeQuestionCard, answerCard, defaultChoice, setFeedback } from '../src/agent/agentCards.ts';
-import { keyOutputs } from '../src/agent/keyOutputs.js';
+import { keyOutputs } from '../src/agent/keyOutputs.ts';
 import { kbReply, settleConflict } from '../src/agent/kbChat.ts';
 import { loeLoading, hasLoadedLOE } from '../src/workspace/logic/loeLoading.js';
 

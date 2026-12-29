@@ -1,7 +1,7 @@
 // Old UI / New UI switcher (CSP21); interface opinions go through the status bar's Feedback button (F204), which tags each note with the active interface version.
 // Default is 'old'; preference persists per user in localStorage['solv.uiMode.v1'].
 import React from 'react';
-import { tr, useLocale } from '../../i18n/index.js';
+import { tr, useLocale } from '../../i18n/index.ts';
 import { setUiMode } from '../logic/uiMode.ts';
 import { useUiMode } from './useUiMode.js';
 import './ui-mode.css';

@@ -4,7 +4,7 @@
 // exhibitAFor(packId) -> { packId, items: [{ id, name, responsibility }], deliverables, interfaces, exclusions } | null
 // defaultFormFor(packId) -> first contract library id of the pack | null
 
-import { packById } from '../../agent/industry/index.js';
+import { packById } from '../../agent/industry/index.ts';
 
 export type ExhibitAResponsibility = 'contractor' | 'employer' | 'shared';
 

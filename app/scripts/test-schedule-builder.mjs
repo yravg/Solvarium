@@ -2,13 +2,13 @@
 // model output, opening as a project or version with Undo. No network: a scripted mock model.
 // Usage: node scripts/test-schedule-builder.mjs
 import fs from 'node:fs';
-import { scheduleApi } from '../src/agent/scheduleApi.js';
+import { scheduleApi } from '../src/agent/scheduleApi.ts';
 import crypto from 'node:crypto';
 import * as E from '../src/engine/engine.js';
 import { STEPS, SCOPE, DETAILS, startBuilder, stepKey, atSummary, answerStep, skipStep, editStep, summaryRows, columnsFor, detectLang, generate, problemText, mockSpec, openBuilt } from '../src/agent/scheduleBuilder.js';
 import { createStore } from '../src/projects/store.ts';
-import en from '../src/i18n/en.js';
-import id from '../src/i18n/id.js';
+import en from '../src/i18n/en.ts';
+import id from '../src/i18n/id.ts';
 
 let fails = 0;
 const ok = (c, m) => { console.log((c ? '  ✓ ' : '  ✗ ') + m); if (!c) fails++; };

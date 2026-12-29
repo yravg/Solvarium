@@ -1,7 +1,7 @@
 // Spider's Yes / No run-time prompts (SM-007), in the look and focus trap of p6bp/Confirm.jsx (that file holds the P6 prompt table and is
 // another agent's while P6 Mode M5 runs; fold these rows into it once free). Esc and the backdrop are No; Yes is the default button.
 import React from 'react';
-import { tr } from '../../i18n/index.js';
+import { tr } from '../../i18n/index.ts';
 import { useDialog } from '../p6bp/dlg.js';
 import { ASK } from './keys.js';
 

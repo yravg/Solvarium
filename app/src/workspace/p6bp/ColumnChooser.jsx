@@ -1,6 +1,6 @@
 // Column chooser shell. W1 opens it with the Predecessors catalogue; W3 passes each grid's own list.
 import React, { useState } from 'react';
-import { tr } from '../../i18n/index.js';
+import { tr } from '../../i18n/index.ts';
 import { GROUP_KEY, applyCols, colView, defaultCols, groupsOf, moveAllCols, moveCols, reorderCols } from './columns.js';
 import { useDialog } from './dlg.js';
 

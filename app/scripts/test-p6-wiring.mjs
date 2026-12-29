@@ -18,8 +18,8 @@ import { xerToProject, parseXER } from '../src/io/xer.js';
 import { scheduleOf } from '../src/analysis/quality/schedule.ts';
 import { runHealth, buildHealthReportMd, nearCritical } from '../src/agent/dcma.js';
 import { minuteFloatText } from '../src/analysis/gantt/layers.ts';
-import { tr } from '../src/i18n/index.js';
-import '../src/i18n/ws/index.js';
+import { tr } from '../src/i18n/index.ts';
+import '../src/i18n/ws/index.ts';
 
 let fail = 0, pass = 0;
 const ok = (c, m) => { if (c) pass++; else { fail++; console.log('FAIL  ' + m); } };

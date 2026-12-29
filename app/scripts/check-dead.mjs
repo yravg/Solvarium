@@ -16,12 +16,10 @@ const rel = (f) => relative(APP, f).split(sep).join('/');
 
 // Unreachable from the page on purpose. Each entry says who uses it.
 export const KEEP = {
-  'src/i18n/ws/index.js': 'the union of ws/first.js (bundled) and ws/late.js (lazy): node tests import every shell string from it (bundle plan step 2)',
   'src/plugins/shared/core.js': 'PLG-061 shared extension runtime for Hub and Milestone (README beside it); the app keeps its own host until a second app adopts it (test-plg-shared-runtime)',
   'src/plugins/shared/adapters/solvarium.js': 'PLG-061 Solvarium adapter of the shared runtime (test-plg-shared-runtime)',
   'src/plugins/shared/adapters/milestone.js': 'PLG-061 reference adapter of the shared runtime, the shape Milestone implements (test-plg-shared-runtime)',
   'src/community/statusSync.js': 'COM-005 status from the board and the whatsNew registry; server/community.mjs runs it, test-community-status holds it',
-  'src/i18n/fontFaces.eager.js': 'eager twin of fontFaces.lazy.js: perf.config.mjs aliases it in (single-file build, a loader not in lazyModules)',
   'src/design/ui/segmented.eager.js': 'eager twin of segmented.lazy.js (perf.config.mjs alias)',
   'src/workspace/logic/opc.js':'IMP-005 OPC connector contract + stub; partial until an OPC tenant exists (test-ws-pls)',
   'src/schedgen/eval/holdout.js': 'T-GEN-01 SchedGen holdout split and gate cases; Node-side training (scripts/schedgen-train.mjs, bridge solv.gen.train, test-schedgen)',
@@ -31,8 +29,8 @@ export const KEEP = {
 // Dead exports kept on purpose ('<file>:<name>').
 export const KEEP_EXPORTS = new Set([
   'src/io/slvFormat.js:detectUniversalFormat',
-  'src/io/slvUndoImport.js:getImportRollbackMeta',
-  'src/io/slvUndoImport.js:subscribeImportRollback',
+  'src/io/slvUndoImport.ts:getImportRollbackMeta',
+  'src/io/slvUndoImport.ts:subscribeImportRollback',
 ]);
 
 const walk = (d) => readdirSync(d).flatMap(n => { const p = join(d, n); return statSync(p).isDirectory() ? walk(p) : [p]; });

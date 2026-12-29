@@ -3,7 +3,7 @@
 // "Save current as template" (what is open now, saved under a name) and rename / delete of the user's own.
 import React from 'react';
 import { createPortal } from 'react-dom';
-import { tr, addStrings } from '../../i18n/index.js';
+import { tr, addStrings } from '../../i18n/index.ts';
 import p6bp10 from '../../i18n/ws/p6bp10.json' with { type: 'json' };
 import p6bp11 from '../../i18n/ws/p6bp11.json' with { type: 'json' };
 import p6bp230 from '../../i18n/ws/p6bp230.json' with { type: 'json' };

@@ -1,5 +1,5 @@
 // UI smoke for the Agent pane of the right dock: the History button (sessions list inside the dock: open, fork, search, new chat, delete) and the
-// Suggestions / sync toggle (agent/insights.js: insights on a project with no agent history, once; default off). Playwright on a SYNTHETIC Spider JSON
+// Suggestions / sync toggle (agent/insights.ts: insights on a project with no agent history, once; default off). Playwright on a SYNTHETIC Spider JSON
 // built here (client schedules never enter the repo; the owner checks the same screens by hand on SP Demo/1km_road_*.json).
 //
 // Usage: node scripts/test-agent-dock-ui.mjs    (npm run dev first; UI_URL for another port)
@@ -45,7 +45,7 @@ const thread = () => pg.locator(PANE + ' .dk-chat .m');
 
 await pg.goto(BASE);
 await pg.waitForSelector('.gtop');
-await pg.evaluate(() => { localStorage.removeItem('airl.agent.sessions.v1'); localStorage.setItem('airl.agent.insights.v1', '{"on":false}'); }); // the first look is on by default (agent/firstLookOn.js); this smoke starts it off
+await pg.evaluate(() => { localStorage.removeItem('airl.agent.sessions.v1'); localStorage.setItem('airl.agent.insights.v1', '{"on":false}'); }); // the first look is on by default (agent/firstLookOn.ts); this smoke starts it off
 await pg.reload(); await pg.waitForSelector('.gtop');
 await importProject('dock-a.json');
 await openAgent();

@@ -5,8 +5,8 @@ import { readFileSync } from 'node:fs';
 import * as E from '../src/engine/engine.js';
 import { digestModel, baselineDays } from '../src/workspace/logic/digest.js';
 import * as PB from '../src/workspace/logic/publish.js';
-import en from '../src/i18n/en.js';
-import id from '../src/i18n/id.js';
+import en from '../src/i18n/en.ts';
+import id from '../src/i18n/id.ts';
 
 let n = 0; const ok = (c, m) => { assert.ok(c, m); n++; }; const eq = (a, b, m) => { assert.deepEqual(a, b, m); n++; };
 const src = (p) => readFileSync(new URL('../src/' + p, import.meta.url), 'utf8');

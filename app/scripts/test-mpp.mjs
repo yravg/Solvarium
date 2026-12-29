@@ -4,7 +4,7 @@ import { existsSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import * as E from '../src/engine/engine.js';
 import { mppDataToProject, isOleCompound, mppToProject } from '../src/io/mpp.ts';
-import { guardUpload, UPLOAD_EXTS } from '../src/io/uploadGuard.js';
+import { guardUpload, UPLOAD_EXTS } from '../src/io/uploadGuard.ts';
 import { detectFormat } from '../src/io/readSchedule.js';
 import { engineApi } from '../src/engine/engineApi.js';
 import { networkFromProject } from '../src/analysis/parity/network.js';

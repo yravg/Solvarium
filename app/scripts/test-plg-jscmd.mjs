@@ -8,7 +8,7 @@ import { validateManifest } from '../src/plugins/manifest.js';
 import { descriptorsOf } from '../src/plugins/runtime.js';
 import { makeApi } from '../src/workspace/api.js';
 import { nodeSkillWorker } from './lib-skill-worker.mjs';
-import { addStrings } from '../src/i18n/index.js';
+import { addStrings } from '../src/i18n/index.ts';
 import PLG from '../src/i18n/ws/plg.json' with { type: 'json' };
 addStrings(PLG);
 

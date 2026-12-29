@@ -15,7 +15,7 @@
 // object changeListMd renders. This module does not solve CPM and does not re-walk activities.
 // No model call. reports/rewrite.ts rewords citation-locked findings, a different shape, so
 // there is no wording step to fall back from. This text is the report.
-import { fmt } from '../../i18n/index.js';
+import { fmt } from '../../i18n/index.ts';
 import { diffRevisions } from './diff.ts';
 import { rowsMd } from './xlsx.ts';
 import { REPORT_TEXT, type DiffReportTextTable } from './diffReportStrings.ts';

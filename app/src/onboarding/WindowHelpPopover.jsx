@@ -1,6 +1,6 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
-import { tr, useLocale } from '../i18n/index.js';
+import { tr, useLocale } from '../i18n/index.ts';
 import { openHelp } from '../help/open.js';
 import { openGlossaryDrawer } from '../help/plannerGlossaryCore.js';
 import { openGuideForScreen, resolveGuideTargetForScreen } from '../help/plannerGuidesMap.js';

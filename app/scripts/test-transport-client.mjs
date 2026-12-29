@@ -1,4 +1,4 @@
-// I-05 / E-06 upload client (src/io/transportClient.js) against the server's file-transfer routes (server/transport.mjs), over real HTTP on a throwaway
+// I-05 / E-06 upload client (src/io/transportClient.ts) against the server's file-transfer routes (server/transport.mjs), over real HTTP on a throwaway
 // database, with fake FTP servers written here (passive and active), a fake ssh2 for the SFTP logic (the package is optional and not installed here),
 // and no real server anywhere: 127.0.0.1 only. Covers: status states, FTP upload passive / active, test-only sign-in, SFTP host key probe / pin / change,
 // error mapping, and that a password or key never appears in an error, a reply or a log line.   Usage: node --no-warnings scripts/test-transport-client.mjs
@@ -7,7 +7,7 @@ import { openTestDb } from '../../server/db/index.mjs';
 import { createApp } from '../../server/index.mjs';
 import { memoryMailer } from '../../server/auth.mjs';
 import { ftpUpload, sftpUpload } from '../../server/transport.mjs';
-import * as X from '../src/io/transportClient.js';
+import * as X from '../src/io/transportClient.ts';
 import { PW, fakeFtp, fakeSsh2, FP, FP2 } from './lib-fake-transport.mjs';
 
 let fails = 0;

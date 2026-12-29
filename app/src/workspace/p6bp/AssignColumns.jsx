@@ -1,6 +1,6 @@
 // Resource Assignment Columns (P6BP-212). > and < stay disabled until that side has a pick.
 import React, { useState } from 'react';
-import { tr, addStrings } from '../../i18n/index.js';
+import { tr, addStrings } from '../../i18n/index.ts';
 import strings from '../../i18n/ws/p6bp13b.json' with { type: 'json' };
 import { gridCatalogue, loadGridColumns, saveGridColumns } from './catalogue.js';
 import { columnMoves, moveColumn, resourceGroups } from './w13b.js';

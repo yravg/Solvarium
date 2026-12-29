@@ -60,11 +60,11 @@ ok(await app(() => window.__wsApp.project.ext.F18.varLoad) === 'minimum', 'a cha
 await app(() => window.__wsApp.wsSetExt('F18', { ...window.__wsApp.project.ext.F18, varLoad: 'spider' }, 'x')); await pg.waitForTimeout(300);
 
 console.log('language');
-await app(async () => { const m = await import('/src/i18n/index.js'); m.setLocale('id'); });
+await app(async () => { const m = await import('/src/i18n/index.ts'); m.setLocale('id'); });
 await pg.waitForTimeout(500);
 ok(await pg.getAttribute(q('f18-var-load-sel'), 'aria-label') === 'Beban variabel', 'Indonesian label on the F18 select');
 ok(/Aturan Spider/.test(await pg.innerText(q('f18-var-load-sel'))), 'Indonesian option names');
-await app(async () => { const m = await import('/src/i18n/index.js'); m.setLocale('en'); });
+await app(async () => { const m = await import('/src/i18n/index.ts'); m.setLocale('en'); });
 
 ok(!errors.length, 'no page errors' + (errors.length ? ': ' + errors.slice(0, 3).join(' | ') : ''));
 await browser.close();

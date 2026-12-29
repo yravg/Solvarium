@@ -12,7 +12,7 @@ import { mkdirSync, writeFileSync } from 'node:fs';
 import { dirname, isAbsolute, join, relative, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import * as E from '../src/engine/engine.js';
-import { scheduleApi } from '../src/agent/scheduleApi.js';
+import { scheduleApi } from '../src/agent/scheduleApi.ts';
 import { checkSpec, generate } from '../src/agent/scheduleBuilder.js';
 import { scoreBuild } from '../src/agent/builderScore.ts';
 import { OFFSHORE_SCENARIOS, TODAY, scenarioById } from '../src/agent/samples/offshoreScenarios.ts';

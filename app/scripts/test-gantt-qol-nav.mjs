@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import '../src/i18n/ws/w3reg.js';
+import '../src/i18n/ws/w3reg.ts';
 import { expandAncestorsPatch, revealActivity } from '../src/workspace/logic/appOps.js';
 import { findMatches, findMatchDetails } from '../src/workspace/logic/selectionOps.js';
 import { buildCommands, searchPalette } from '../src/workspace/logic/commands.js';

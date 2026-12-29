@@ -8,7 +8,7 @@ import { existsSync, readFileSync, readdirSync } from 'node:fs';
 import * as E from '../src/engine/engine.js';
 import { build, act, link } from './spider-synth.mjs';
 import { spiderToProject } from '../src/io/spider.js';
-import { safeUnzip } from '../src/io/safeZip.js';
+import { safeUnzip } from '../src/io/safeZip.ts';
 import { spiderJsonToTables, readTsvSet, projectToTsv, encodeTsvText, tsvEffective } from '../src/workspace/logic/spiderTsv.js';
 import { buildExport, exportRoundTrip } from '../src/workspace/logic/exportFormats.js';
 import { spiderFixture, SPIDER_TSV_KEYS } from './fixtures.mjs';

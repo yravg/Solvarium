@@ -413,7 +413,7 @@ await t('L-04 day-grid Adjust durations: stretch between the start bound and the
 
 await t('L-05 section states (server-rendered): empty with its button, viewer greyed, aborted keeps an empty table', async () => {
   const { build } = await import('esbuild'), { mkdtempSync, rmSync, writeFileSync, readFileSync } = await import('node:fs'), { join, dirname } = await import('node:path'), { fileURLToPath, pathToFileURL } = await import('node:url');
-  const { makeApi } = await import('../src/workspace/api.js'); await import('../src/i18n/ws/register.js');
+  const { makeApi } = await import('../src/workspace/api.js'); await import('../src/i18n/ws/register.ts');
   const here = dirname(fileURLToPath(import.meta.url)), tmp = mkdtempSync(join(here, '../node_modules/.sm-l05-'));
   try {
     const css = { name: 'css', setup(b) { b.onLoad({ filter: /\.css$/ }, () => ({ contents: '', loader: 'js' })); } };

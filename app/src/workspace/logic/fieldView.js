@@ -12,7 +12,7 @@ import { classify } from '../../analysis/xlg/fieldInbox.ts';
 import { dueFromText } from '../../analysis/xlg/fieldActions.ts';
 import { textDate } from '../../analysis/xlg/fieldUtil.ts';
 import { probeLayer, readSignatures, readPdf, ocrPlan, ocrScan } from '../../io/fieldPdf.ts';
-import { openWorkbook, profileFor, PROFILES, mapTemplate, readCoded, runningTotals } from '../../io/fieldXlsx.js';
+import { openWorkbook, profileFor, PROFILES, mapTemplate, readCoded, runningTotals } from '../../io/fieldXlsx.ts';
 import { readDocx, momFromDocx } from '../../io/fieldDocx.ts';
 
 /** the field data kept on the project (ext F126): findings, decisions by id, extracts (summaries and MOM actions; never source bytes) */

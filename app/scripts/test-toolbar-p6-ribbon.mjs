@@ -9,7 +9,7 @@ import { toolbarBars } from '../src/workspace/logic/ribbon.js';
 import { P6_ICONS, p6IconOf } from '../src/workspace/logic/p6Icons.js';
 import { twinOf } from '../src/workspace/logic/p6Toolbars.js';
 import * as cat from '../src/workspace/catalog.js';
-import { tr } from '../src/i18n/index.js';
+import { tr } from '../src/i18n/index.ts';
 import '../src/i18n/ws/first.ts';
 
 const here = dirname(fileURLToPath(import.meta.url));

@@ -2,7 +2,7 @@
 // that stopped. It opens the composer F176 with { ask: { from, info } }; community/ask.js turns that into the channel, type, title, body and
 // pack, and the composer adds the calc stamp. Nothing is sent until the reader presses Post. Main bundle: tiny, the composer itself is lazy.
 import React from 'react';
-import { tr } from '../i18n/index.js';
+import { tr } from '../i18n/index.ts';
 import { openFeature } from '../workspace/open.js';
 
 export default function AskButton({ from, info, className = 'btn sm ghost' }) {

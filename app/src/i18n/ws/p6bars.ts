@@ -45,5 +45,5 @@ const OTHER = {
   'ws.rb.p6_na': ['Not available yet', 'Belum tersedia'],
   'ws.rb.p6_no_window': ['Open a window first', 'Buka jendela dulu'],
 };
-const pick = (i) => Object.assign({}, ...ROWS.map(r => ({ [p6Key(r[0])]: r[i] })), ...Object.entries(OTHER).map(([k, v]) => ({ [k]: v[i] })));
+const pick = (i: 0 | 1) => Object.assign({}, ...ROWS.map(r => ({ [p6Key(r[0])]: r[i] })), ...Object.entries(OTHER).map(([k, v]) => ({ [k]: v[i] })));
 export default { en: pick(0), id: pick(1) };

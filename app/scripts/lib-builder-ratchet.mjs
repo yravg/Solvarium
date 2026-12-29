@@ -7,7 +7,7 @@
 // schedule (30-40 activities), which this 12-activity toy-brief score rates low; the industry-aware planner checks
 // (scripts/test-skedy-b4.mjs, every pack 89-100) are the builder's main gate now. Floors rise again from 49.
 import * as E from '../src/engine/engine.js';
-import { scheduleApi } from '../src/agent/scheduleApi.js';
+import { scheduleApi } from '../src/agent/scheduleApi.ts';
 import { generate } from '../src/agent/scheduleBuilder.js';
 import { BUILDER_BRIEFS, referenceBuilt } from '../src/agent/samples/builderBriefs.ts';
 import { scoreBuild } from '../src/agent/builderScore.ts';

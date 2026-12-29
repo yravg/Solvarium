@@ -1,6 +1,6 @@
 // The activity centre popover (U11): save state strip, running jobs, finished jobs, notifications. A lazy chunk loaded when the bell is first opened.
 import React, { useEffect, useReducer, useState, useSyncExternalStore } from 'react';
-import { tr } from '../../i18n/index.js';
+import { tr } from '../../i18n/index.ts';
 import { G } from './glyphs.jsx';
 import { usePanels, unsavedEdits } from './adapter.js';
 import { runningOf, notesOf, cancelJob } from './activityFeed.js';

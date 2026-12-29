@@ -1,5 +1,5 @@
 import { openEndSets } from '../gantt/filters.ts';
-import { buildSCurveSeries } from '../../io/scurveXlsx.js';
+import { buildSCurveSeries } from '../../io/scurveXlsx.ts';
 import { activityPctComplete, computeWbsTreeRollups } from '../wbs/wbsRollups.ts';
 
 const DAY_MS = 86400000;

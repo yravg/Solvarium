@@ -15,7 +15,7 @@ import { runGuards, guardFindings } from '../analysis/quality/integrity.ts';
 import { proposeCleanse, applyProposals } from '../analysis/quality/cleanse.js';
 import { expandTemplate } from '../analysis/risk/uncertainty.ts';
 import { proposeRisks, validateRisk, acceptProposal, CATEGORIES as RISK_CATEGORIES } from '../analysis/risk/register.js';
-import { scopeLessons, lessonLine } from './brain.js';
+import { scopeLessons, lessonLine } from './brain.ts';
 import { docRisks, kbFacts } from './docRisks.ts';
 import { buildGrounding } from './models.js';
 import { cpaHelp } from '../cpa/help.js';

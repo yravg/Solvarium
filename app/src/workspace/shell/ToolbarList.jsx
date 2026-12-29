@@ -1,7 +1,7 @@
 // The Toolbars checklist (which toolbars of the ribbon show, Style Ribbon | Icons, reset). One component for the Layout popover and for the
 // right-click menu of the ribbon (P6-style: in All toolbars the first list is the same 20), which also carries Maintain; the ribbon row itself carries no Toolbars button. `bars` = ribbon.js toolbarBars.
 import React from 'react';
-import { tr } from '../../i18n/index.js';
+import { tr } from '../../i18n/index.ts';
 import { setRibbon } from '../logic/ribbonPref.js';
 import { STYLES, tbOn } from '../logic/styleBars.js';
 import { maintainOn } from '../logic/ribbon.js';

@@ -2,13 +2,15 @@
 // subsets cut to the characters the UI strings use (scripts/build-font-subsets.mjs). Each face is registered
 // under the families the stylesheets already name, limited by unicode-range, so Latin text keeps its own font
 // and no stylesheet changes. One decoded buffer per face, shared by every family name.
-import { loadFaces } from './fontFaces.lazy.js';
-import { getLocale, onLocale } from './index.js';
+import { loadFaces } from './fontFaces.lazy.ts';
+import { getLocale, onLocale } from './index.ts';
 
 export const FAMILIES = ['Inter', 'Space Grotesk', 'IBM Plex Mono', 'IBM Plex Sans', 'Plus Jakarta Sans', 'JetBrains Mono', 'Solvarium Scripts'];
-const sets = {}; // script id → FontFace[]
+const sets: Record<string, FontFace[]> = {}; // script id → FontFace[]
 
-function build(faces) {
+interface FontFaceSpec { b64: string; script: string; range: string }
+
+function build(faces: FontFaceSpec[]) {
   for (const f of faces) {
     const bin = atob(f.b64), buf = new Uint8Array(bin.length);
     for (let i = 0; i < bin.length; i++) buf[i] = bin.charCodeAt(i);
@@ -17,8 +19,9 @@ function build(faces) {
 }
 
 // Han code points sit in both CJK sets; the set added last wins, so Japanese gets Japanese Kanji shapes.
-let lastSet = null;
-function order(fonts) {
+let lastSet: string | null = null;
+interface FontSet { add(font: FontFace): void; delete(font: FontFace): boolean }
+function order(fonts: FontSet) {
   const last = getLocale() === 'ja' ? 'jp' : 'sc';
   if (last === lastSet) return;
   lastSet = last;
@@ -29,10 +32,10 @@ function order(fonts) {
 // scripts (at start, or when the user switches to it). Decoding them on every start cost ~2 s of main thread at 4x CPU; the language
 // menu's native names fall back to the system fonts until then.
 const NEEDS = ['zh-CN', 'ja', 'hi', 'ar', 'bn', 'ur'];
-let loading = null;
+let loading: Promise<void> | null = null;
 export function registerFonts() {
   let fonts;
-  try { fonts = document.fonts; if (!fonts || typeof FontFace === 'undefined') return false; } catch (e) { return false; }
+  try { fonts = document.fonts as unknown as FontSet; if (!fonts || typeof FontFace === 'undefined') return false; } catch { return false; }
   const go = () => loading || (loading = loadFaces().then((faces) => {
     build(faces);
     for (const id of Object.keys(sets)) if (id !== 'jp' && id !== 'sc') for (const ff of sets[id]) fonts.add(ff);

@@ -13,7 +13,7 @@
 //   nextKey(st)                     -> the first key not yet answered or skipped, else 'summary'
 //   summaryRows(st)                 -> [{ id, key, value, source, cite }]   source 'default' marks "pack default"
 // shortcut: hours per day is stored as an answer only (engine grid is days), upgrade when the project carries per-calendar hours.
-import { packById } from '../../agent/industry/index.js';
+import { packById } from '../../agent/industry/index.ts';
 
 export type WizardQuestionKey =
   | 'identity' | 'scope' | 'dates' | 'week' | 'holidays' | 'units'

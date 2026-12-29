@@ -1,7 +1,7 @@
 // F206 Skills (port of Clausarium F306): the pure part behind the Home skills list and the Skills health screen
 // (app/src/workspace/logic/skillGroups.js). Run: node scripts/test-skill-groups.mjs
 import * as S from '../src/workspace/logic/skillGroups.js';
-import { PRESETS } from '../src/agent/presets.js';
+import { PRESETS } from '../src/agent/presets.ts';
 
 let failed = 0;
 const ok = (c, label) => { console.log((c ? 'PASS  ' : 'FAIL  ') + label); if (!c) failed++; };

@@ -6,7 +6,7 @@
 //   - NFR-007: the processing log is on screen before the first await; the first step shows well within 3 s
 // Pure logic, no DOM, no client data.
 import fs from 'fs';
-import { scheduleApi } from '../src/agent/scheduleApi.js';
+import { scheduleApi } from '../src/agent/scheduleApi.ts';
 import { loadKit } from './agent-harness.mjs';
 import * as Agent from '../src/agent/agent.js';
 import { EVAL_CASES, scoreCase } from '../src/agent/evalset.js';

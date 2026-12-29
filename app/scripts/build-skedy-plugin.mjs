@@ -21,7 +21,7 @@ const check = argv.includes('--check');
 const zipAt = argv.includes('--zip') ? argv[argv.indexOf('--zip') + 1] : null;
 if (argv.includes('--zip') && !zipAt) { console.error('--zip needs a path'); process.exit(1); }
 
-const I = await import(pathToFileURL(path.join(APP, 'src/agent/industry/index.js')).href);
+const I = await import(pathToFileURL(path.join(APP, 'src/agent/industry/index.ts')).href);
 const packs = I.INDUSTRY_PACKS;
 
 const re = (r) => '`' + String(r).replace(/`/g, "'") + '`';

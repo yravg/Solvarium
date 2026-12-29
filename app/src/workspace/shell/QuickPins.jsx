@@ -3,7 +3,7 @@
 // Right-click a ribbon button (Ribbon.jsx, via usePinMenu) to pin it; right-click a pin to unpin or move it.
 import React from 'react';
 import { createPortal } from 'react-dom';
-import { tr } from '../../i18n/index.js';
+import { tr } from '../../i18n/index.ts';
 import { ICONS } from '../logic/ribbon.js';
 import { useRibbonPref, setRibbon, MAX_PINS } from '../logic/ribbonPref.js';
 import { DEFAULT_PINS, PIN_LOOK, PIN_COMBOS, pinCatalog, hotkeyOf, togglePin, movePin } from '../logic/quickPins.js';

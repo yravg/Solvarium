@@ -8,7 +8,7 @@
 // - dzText(key, vals): a text key of the vendored Dropzone -> { key, vals } for tr(), or null to keep the vendored English. A refused row
 //   shows the guard's own message: too_large -> import.guard_too_big { mb: size in MB, 1 decimal, max: 50 }, unsupported ->
 //   parity.import_unsupported { ext: '.<ext>' } (an .mpp: import.mpp_xml, password/older Save As XML fallback); release and uploaded pick a singular or plural key by vals.n; the rest map to ws.home.dz_<key>.
-import { MAX_UPLOAD_BYTES, MAX_UPLOAD_MB, UPLOAD_EXTS, CONTEXT_EXTS, PHOTO_EXTS } from '../../io/uploadGuard.js';
+import { MAX_UPLOAD_BYTES, MAX_UPLOAD_MB, UPLOAD_EXTS, CONTEXT_EXTS, PHOTO_EXTS } from '../../io/uploadGuard.ts';
 
 export const ACCEPT = [...UPLOAD_EXTS, ...CONTEXT_EXTS, ...PHOTO_EXTS].map(e => '.' + e); // WF-T02: letters, minutes and e-mails are read as chat references; WF-T13: site photos as evidence
 export const MAX_BYTES = MAX_UPLOAD_BYTES;
