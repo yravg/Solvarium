@@ -153,7 +153,7 @@ test('applyInlineCellEdit updates editable columns immutably and validates input
   const rPct = applyInlineCellEdit(project, 'A10', 'pct', '60%');
   assert.equal(rPct.ok, true);
   assert.equal(rPct.project.activities[0].pct, 60);
-  assert.equal(rPct.project.activities[0].status, 'In Progress');
+  assert.equal(rPct.project.activities[0].status, 'Active');
   assert.equal(rPct.project.activities[0].remDur, 2);
 
   const rAs = applyInlineCellEdit(project, 'A10', 'actualStart', '2026-06-18');

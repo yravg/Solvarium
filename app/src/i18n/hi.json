@@ -111,7 +111,7 @@
   "learn.l2.s3.title": "Finish-to-Finish (FF) लिंक जोड़ें",
   "learn.l2.sub": "गतिविधियों को Finish-to-Start, ओवरलैपिंग Start-to-Start + लैग और Finish-to-Finish लॉजिक से जोड़ें।",
   "learn.l2.title": "संबंध जोड़ें (FS, SS, FF + लैग)",
-  "learn.l3.s1.body": "Critical Path विधि का फॉरवर्ड व बैकवर्ड पास चलाने के लिए F9 दबाएं (या F10 गणना रिपोर्ट खोलें)।",
+  "learn.l3.s1.body": "F9 दबाएँ या गणना चुनें। यदि शेड्यूलिंग विकल्प (F19) खुलें, तो वहीं CPM गणना चलाएँ।",
   "learn.l3.s1.hint": "Classic Layout F9 की तरह, यह प्रारंभिक/अंतिम तिथियां और Total Float निकालता है।",
   "learn.l3.s1.title": "शेड्यूल गणना (F9) चलाएं",
   "learn.l3.s2.body": "Gantt चार्ट पर जाएं और किसी भी लाल क्रिटिकल बार (Total Float = 0 दिन) पर क्लिक करें।",

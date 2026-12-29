@@ -25,7 +25,7 @@ const hits = [];
 
 const server = http.createServer((req, res) => {
   const csp = (u, ext) => cspFor(u, ext, contentSecurityPolicy(''));
-  if (req.url === '/') { res.writeHead(200, { 'content-type': 'text/html', 'content-security-policy': csp('/', '.html') }); res.end('<!doctype html><html><head><title>host</title></head><body><script type="module" src="/host.js"></script></body></html>'); return; }
+  if (req.url === '/') { res.writeHead(200, { 'content-type': 'text/html', 'content-security-policy': csp('/', '.html') }); res.end('<!doctype html><html><head><link rel="icon" href="data:,"><title>host</title></head><body><script type="module" src="/host.js"></script></body></html>'); return; }
   if (req.url === '/host.js') { res.writeHead(200, { 'content-type': 'text/javascript' }); res.end(HOST()); return; }
   if (req.url === '/' + FRAME_PAGE) { res.writeHead(200, { 'content-type': 'text/html', 'x-frame-options': 'SAMEORIGIN', 'content-security-policy': csp(req.url, '.html') }); res.end(FRAME_HTML); return; }
   if (req.url === '/plain') { res.writeHead(200, { 'content-type': 'text/html' }); res.end(PLAIN()); return; } // the single-file build: no page CSP, srcdoc = wrapDoc
@@ -79,7 +79,7 @@ const J = (x) => JSON.stringify(x).replace(/</g, String.fromCharCode(92) + 'u003
 const docOf = (html) => frameDoc({ files: { 'i.html': html } }, 'i.html', { text: SDK, key: 'acme.evil', component: 'board', token: TOKEN });
 
 const FRAME_HTML = readFileSync(new URL('../public/' + FRAME_PAGE, import.meta.url), 'utf8');
-const PLAIN = () => `<!doctype html><body><script>window.nav = false; const f = document.createElement('iframe'); f.setAttribute('sandbox', ${JSON.stringify(FRAME_SANDBOX)}); f.srcdoc = ${J(wrapDoc(docOf(navDoc(NAVS.locationHref))))};
+const PLAIN = () => `<!doctype html><link rel="icon" href="data:,"><body><script>window.nav = false; const f = document.createElement('iframe'); f.setAttribute('sandbox', ${JSON.stringify(FRAME_SANDBOX)}); f.srcdoc = ${J(wrapDoc(docOf(navDoc(NAVS.locationHref))))};
 addEventListener('message', (e) => { if (e.source === f.contentWindow && e.data && e.data.solNav) window.nav = true; }); document.body.appendChild(f);</script></body>`;
 function HOST() {
   return `import { createBridge } from '/bridge.js';
