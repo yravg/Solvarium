@@ -1,5 +1,5 @@
 // FEAT-10 phone-width read-only view: the digest model (workspace/logic/digest.js), the Digest tab and phone CSS of the published page
-// (publish.js, opened on #view=digest), and the in-app /#tab=mobile view (views/MobileDigest.jsx). Usage: npm run test:mobile
+// (publish.js, opened on #view=digest), and the in-app /#tab=mobile view (views/MobileDigest.tsx). Usage: npm run test:mobile
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import * as E from '../src/engine/engine.js';
@@ -48,11 +48,11 @@ ok(!g.includes('id="digest"') && /<section id="gantt">/.test(g), 'Gantt-only pag
 // in-app phone view
 ok(src('state/viewUrl.ts').includes("'mobile'"), '/#tab=mobile is an accepted tab');
 const app = src('App.jsx');
-ok(app.includes("import('./views/MobileDigest.jsx')") && app.includes("this.state.tab === 'mobile'"), 'App renders the lazy phone view instead of the desktop shell');
-const mv = src('views/MobileDigest.jsx');
+ok(app.includes("import('./views/MobileDigest.tsx')") && app.includes("this.state.tab === 'mobile'"), 'App renders the lazy phone view instead of the desktop shell');
+const mv = src('views/MobileDigest.tsx');
 ok(mv.includes('digestModel(') && mv.includes('data-testid="mobile-digest"') && !/commit\(|agentDecide|onAccept/.test(mv), 'the phone view renders the digest and edits nothing (no commit, no Accept)');
 // WF-T20 (WORK-15): one question box; the only input is the question, it goes to the chat (agentSend) and the first agent reply after it shows
-ok((mv.match(/onChange=/g) || []).length === 1 && /onChange=\{e => setQ\(e\.target\.value\)\}/.test(mv) && /app\.agentSend\(t\)/.test(mv) && /msgs\.slice\(from\)\.find\(m => m\.role === 'agent'\)/.test(mv), 'phone ask box: the question input only, sent to agentSend, the reply read after it');
+ok((mv.match(/onChange=/g) || []).length === 1 && /onChange=\{\(?e(?:: [^)]+)?\)? => setQ\(e\.target\.value\)\}/.test(mv) && /app\.agentSend\(t\)/.test(mv) && /msgs\.slice\(from\)\.find\(\(?m(?:: [^)]+)?\)? => m\.role === 'agent'\)/.test(mv), 'phone ask box: the question input only, sent to agentSend, the reply read after it');
 ok(/reply\.proposal \? '\\n\\n' \+ tr\('mobile\.ask_proposal'\)/.test(mv) && /aria-label=\{tr\('mobile\.ask'\)\}/.test(mv) && /aria-live="polite"/.test(mv), 'phone ask box: a proposal says Accept is in the full app; labelled input; the reply is announced');
 for (const key of ['mobile.ask', 'mobile.ask_ph', 'mobile.ask_btn', 'mobile.asking', 'mobile.ask_proposal', 'mobile.readonly', 'mobile.milestones', 'mobile.critical', 'mobile.alerts', 'mobile.k_finish', 'mobile.k_slip', 'mobile.k_done', 'mobile.k_critical', 'mobile.k_alerts', 'mobile.k_lookahead'])
   ok(en[key] && id[key] && en[key] !== id[key], key + ' in EN and ID');

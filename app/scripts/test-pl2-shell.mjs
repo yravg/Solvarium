@@ -121,7 +121,7 @@ console.log('F05 window wiring (WS-003 / 004 / 006 / 007 / 010, HCK-008)');
 
 console.log('SHR-001 Share button in the header');
 {
-  const h = src('views/Header.jsx');
+  const h = src('views/Header.tsx');
   eq((h.match(/data-testid="share-toggle"/g) || []).length, 2, 'both header layouts have the Share button');
   ok(/onClick=\{v\.onShare\}/.test(h) && /onShare: \(\) => this\.wsOpen\('F65'\)/.test(src('App.jsx')), 'Share opens the sharing dialog (window F65)');
   ok(/id: 'F65'/.test(src('workspace/features/F65.js')), 'F65 is a registered window');
@@ -181,7 +181,7 @@ console.log('GEN-003 proposal applied only on Accept, GEN-004 source dates, GEN-
   await acc.undo();
   eq((await s2.projects()).map(p => p.id), before, 'undo removes exactly what Accept added');
   await assert.rejects(B.openBuilt(s2, await gen(bad, 'bad'), 'new', { today })); n++;
-  const v = src('views/ScheduleBuilder.jsx');
+  const v = src('views/ScheduleBuilder.tsx');
   ok(/builder-edits/.test(v) && /changeCount\(/.test(v) && /builder-diffs/.test(v), 'the preview is headed "Edits — N changes" and shows the date differences');
   for (const l of ['en', 'id']) ok(/"builder\.edits": "[^"]*\{n\}/.test(src('i18n/' + l + '.json')) && /"builder\.open_new": "(Accept|Terima)/.test(src('i18n/' + l + '.json')), 'Edits heading and Accept buttons, ' + l);
 }

@@ -129,9 +129,9 @@ console.log('translation coverage (T-17-03)');
   ok(hj.includes('data-testid="lang-draft-ja"'), 'a draft language picked in the header shows its badge next to the menu');
   M.setLocale('id');
   ok(M.renderToString(M.createElement(M.LangSettings)).includes('Disimpan di perangkat ini') && !M.renderToString(M.createElement(M.LangPick, {})).includes('lang-draft-'), 'Settings panel follows the language; Indonesian shows no draft badge');
-  const hsrc = readFileSync(join(here, '../src/views/Header.jsx'), 'utf8'), asrc = appSource();
+  const hsrc = readFileSync(join(here, '../src/views/Header.tsx'), 'utf8'), asrc = appSource();
   ok(!/<LangPick /.test(hsrc) && /data-testid="settings-panel"[\s\S]*<LangSettings/.test(hsrc) && /onLocale\(\(\) => this\.forceUpdate\(\)\)/.test(asrc), 'language is in the Settings panel (not the header row); the app re-renders on a language change');
-  const vsrc = readFileSync(join(here, '../src/views/ValidationTab.jsx'), 'utf8');
+  const vsrc = readFileSync(join(here, '../src/views/ValidationTab.tsx'), 'utf8');
   ok(vsrc.includes('<TranslationCoverage />'), 'the Validation tab shows the coverage panel');
 }
 M.setLocale('ja');

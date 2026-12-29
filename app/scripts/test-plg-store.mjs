@@ -98,7 +98,7 @@ ok(!/PENDING/.test(read('src/workspace/windows/F172Window.jsx')), 'F172 shows no
 {
   const { isFocusTab } = await import('../src/workspace/logic/focusTabs.js');
   ok(isFocusTab('addins') && isFocusTab('settings') && isFocusTab('models') && !isFocusTab('home') && !isFocusTab('gantt') && !isFocusTab(undefined), 'Add-ins, Settings and Models are focus tabs; home, gantt and no tab are not');
-  const shell = ['src/views/Header.jsx', 'src/workspace/shell/LeftRail.jsx', 'src/workspace/WindowHost.jsx'].map(read).join('\n');
+  const shell = ['src/views/Header.tsx', 'src/workspace/shell/LeftRail.jsx', 'src/workspace/WindowHost.jsx'].map(read).join('\n');
   ok((shell.match(/isFocusTab\(/g) || []).length >= 4, 'the ribbon, Navigator, bottom pane and right panel hide on a focus tab');
   ok(/f171-mine-/.test(win) && /f171-addin-/.test(win) && /f171-go-/.test(win) && /f171-popout-/.test(win) && /f171-only/.test(win), 'page mode: My add-ins, the add-in inside, Go there, Pop out, Installed only');
   const man = (k) => JSON.parse(read('extensions/' + k + '/solvarium-extension.json'));

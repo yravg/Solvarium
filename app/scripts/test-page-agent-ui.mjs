@@ -1,4 +1,4 @@
-// Do it page agent UI (views/PageAgentCursor.jsx, agent/pageAgent.js) with a FAKE model (window.__paFakeStep, honoured only
+// Do it page agent UI (views/PageAgentCursor.tsx, agent/pageAgent.js) with a FAKE model (window.__paFakeStep, honoured only
 // under automation): the Ask | Do it switch, the AI cursor glides to the target and the target is clicked, Accept is never
 // clicked even when the fake model asks for it (not in the snapshot, refused by parseAction), proposal cards and
 // data-pa-skip controls are never listed, a write-like click waits for Allow / Stop and Stop refuses it, Stop ends a run,

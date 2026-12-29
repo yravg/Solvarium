@@ -160,7 +160,7 @@ async function xmlSection() {
     ok(rs.kind === 'P6XML' && rs.project.activities.length === 4, 'WP2: a .p6xml file opens as P6 XML (' + rs.project.activities.length + ' activities)');
     ok(precheck(enc2(p6xml()), 'plan.p6xml') === null && guardUpload(enc2(p6xml()), 'plan.p6xml') === null, 'WP2: import check and upload guard accept .p6xml');
     ok(/cannot open \.p6xml/.test(guardUpload(enc2('ERMHDR\t19.12'), 'plan.p6xml') || '') === false && !!guardUpload(enc2('ERMHDR\t19.12'), 'plan.p6xml'), 'WP2: a .p6xml that is not XML is refused by signature');
-    const hsrc = readFileSync(new URL('../src/views/Header.jsx', import.meta.url), 'utf8'), psrc = readFileSync(new URL('../src/projects/ProjectsTab.tsx', import.meta.url), 'utf8');
+    const hsrc = readFileSync(new URL('../src/views/Header.tsx', import.meta.url), 'utf8'), psrc = readFileSync(new URL('../src/projects/ProjectsTab.tsx', import.meta.url), 'utf8');
     ok(/accept="[^"]*\.p6xml[^"]*"[^>]*data-testid="import-input"/.test(hsrc) && /accept="[^"]*\.p6xml[^"]*" onChange=\{pv\.onProjFile\}/.test(psrc), 'WP2: both file pickers (Header, Projects) list .p6xml');
 
     const sameSchedule = (a, b, label) => {
@@ -207,7 +207,7 @@ async function xmlSection() {
     // the same XML, read as the dialog does
     const { roundTripCheck } = await import('../src/io/xerExport.ts');
     ok(roundTripCheck(orig.project, msp).state !== 'unreadable', 'WP2: the export round-trip check can read MSP XML back');
-    const dlg = readFileSync(new URL('../src/views/ExportP6Dialog.jsx', import.meta.url), 'utf8'), io = readFileSync(new URL('../src/state/io.js', import.meta.url), 'utf8');
+    const dlg = readFileSync(new URL('../src/views/ExportP6Dialog.tsx', import.meta.url), 'utf8'), io = readFileSync(new URL('../src/state/io.js', import.meta.url), 'utf8');
     ok(/<option value="msp">\{tr\('export\.format_msp'\)\}<\/option>/.test(dlg) && /fmt === 'msp' \? exportVersionMSP/.test(io), 'WP2: Export to P6 dialog offers MS Project XML and the app routes it to exportVersionMSP');
   }
   const xmls = existsSync(P6_DIR) ? readdirSync(P6_DIR).filter(f => /\.xml$/i.test(f)).sort() : [];

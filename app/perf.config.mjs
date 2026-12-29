@@ -13,7 +13,7 @@ export const PERF = {
   // (and every loader in the single-file build) resolves to its eager twin, i.e. back into the entry chunk.
   lazyModules: [
     'src/i18n/fontFaces.lazy.js', // the Noto subsets for Devanagari / Bengali / Arabic / CJK (330 KB base64), after first paint (i18n/fonts.js)
-    'src/views/analysis/areas.lazy.js', // Assurance, Forensics, Risk, Time-Cost, Reports, Projects sub-screens: one chunk per area
+    'src/views/analysis/areas.lazy.ts', // Assurance, Forensics, Risk, Time-Cost, Reports, Projects sub-screens: one chunk per area
     'src/design/ui/segmented.lazy.js',  // the B1 SegmentedControl behind Segmented and Tabs, 5 KB gzip the first paint does not need
     'src/views/tabs.lazy.js',           // Models, Team, Simulate, How it works, Drag Lab, Data, Validation, Dashboard tabs (React.lazy)
   ],
@@ -32,7 +32,7 @@ export const PERF = {
 
 // Every lazy loader that exists: each `src/**/x.lazy.js` (with its `x.eager.js` twin), found on disk, so a loader is inert
 // (eager) until lazyModules names it, whatever this file held when it was written.
-const walk = (d) => readdirSync(d, { withFileTypes: true }).flatMap(e => (e.isDirectory() ? walk(d + '/' + e.name) : e.name.endsWith('.lazy.js') ? [d + '/' + e.name] : []));
+const walk = (d) => readdirSync(d, { withFileTypes: true }).flatMap(e => (e.isDirectory() ? walk(d + '/' + e.name) : /\.lazy\.(js|ts)$/.test(e.name) ? [d + '/' + e.name] : []));
 const srcRoot = fileURLToPath(new URL('./src', import.meta.url)).replace(/\\/g, '/');
 // A split on "/src" also cuts a parent directory named src. Docker's workdir is /src/app, so that split
 // turned src/i18n/x.lazy.js into src/app/src/i18n/x.lazy.js and the image build could not find the eager twin.
@@ -47,7 +47,7 @@ const here = (p) => fileURLToPath(new URL('./' + p, import.meta.url));
 
 /** vite `resolve.alias` entries: a loader not listed in lazyModules, and every loader in the single-file edition, resolves to its eager twin. */
 export function perfAliases(single) {
-  return LOADERS.filter(m => single || !PERF.lazyModules.includes(m)).map(m => ({ find: new RegExp('^(?:.*[\\\\/])?' + m.split('/').pop().replace(/\./g, '\\.') + '$'), replacement: here(m.replace('.lazy.js', '.eager.js')) }));
+  return LOADERS.filter(m => single || !PERF.lazyModules.includes(m)).map(m => ({ find: new RegExp('^(?:.*[\\\\/])?' + m.split('/').pop().replace(/\./g, '\\.') + '$'), replacement: here(m.replace(/\.lazy\.(js|ts)$/, '.eager.$1')) }));
 }
 
 /** Rollup output options for the edition. */

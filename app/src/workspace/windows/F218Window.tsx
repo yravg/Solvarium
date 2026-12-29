@@ -1,7 +1,7 @@
 // F218 Permanent Workspace Window: Simple Workflows & Progress Update (SMW50).
 import React from 'react';
 import type { ReactElement } from 'react';
-import RawSimpleProgressTab from '../../views/simple/SimpleProgressTab.jsx';
+import RawSimpleProgressTab from '../../views/simple/SimpleProgressTab.tsx';
 
 const SimpleProgressTab = RawSimpleProgressTab as unknown as (props: { app: unknown; inFullWindow?: boolean }) => ReactElement | null;
 

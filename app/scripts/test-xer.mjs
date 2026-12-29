@@ -497,7 +497,7 @@ console.log('\n— Export to P6 dialog —');
   const here = dirname(fileURLToPath(import.meta.url));
   const tmp = mkdtempSync(join(here, '../node_modules/.xer-dlg-'));
   const fwd = (p) => JSON.stringify(join(here, p).split(String.fromCharCode(92)).join('/'));
-  writeFileSync(join(tmp, 'entry.jsx'), `export { default as Dialog, MOCK_EXPORT } from ${fwd('../src/views/ExportP6Dialog.jsx')};
+  writeFileSync(join(tmp, 'entry.jsx'), `export { default as Dialog, MOCK_EXPORT } from ${fwd('../src/views/ExportP6Dialog.tsx')};
 export { setLocale, loadTable } from ${fwd('../src/i18n/index.js')};
 export { renderToString } from 'react-dom/server';
 export { createElement } from 'react';`);
@@ -553,7 +553,7 @@ console.log('\n— Export dialog wired to the exporter and validator —');
   const here = dirname(fileURLToPath(import.meta.url));
   const tmp = mkdtempSync(join(here, '../node_modules/.xer-dlg-'));
   const fwd = (p) => JSON.stringify(join(here, p).split(String.fromCharCode(92)).join('/'));
-  writeFileSync(join(tmp, 'entry.jsx'), `export { default as Dialog } from ${fwd('../src/views/ExportP6Dialog.jsx')};
+  writeFileSync(join(tmp, 'entry.jsx'), `export { default as Dialog } from ${fwd('../src/views/ExportP6Dialog.tsx')};
 export { renderToString } from 'react-dom/server';
 export { createElement } from 'react';`);
   const out = join(tmp, 'bundle.mjs');
@@ -640,7 +640,7 @@ console.log('\n— round-trip check: re-import the exported file and diff it aga
   const cross = xerToP6XML(writeXER(px)).crossDates;
   ok(cross.length === 2 && cross.every(c => /^A\d+$/.test(c)), 'cross-project link dates (aref / arls) are listed by activity ID for the export summary: ' + cross.join(', '));
   const { readFileSync: rf } = await import('node:fs');
-  const app = appSource(), dlg = rf(new URL('../src/views/ExportP6Dialog.jsx', import.meta.url), 'utf8');
+  const app = appSource(), dlg = rf(new URL('../src/views/ExportP6Dialog.tsx', import.meta.url), 'utf8');
   ok(/check: roundTripCheck\(r\.project, r\.text, r\.plan\)/.test(app) && /onCheck=\{this\.xerRoundTrip\}/.test(app) && /<RoundTripCheck result=\{rt\} \/>/.test(dlg), 'dialog Check round trip runs roundTripCheck on the file it will download and shows the result');
 }
 

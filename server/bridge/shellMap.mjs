@@ -832,7 +832,7 @@ function buildUx() {
       sources: [
         'app/src/workspace/WindowHost.jsx (HomePaneDock)',
         'app/src/workspace/logic/homePane.js',
-        'app/src/views/SessionRail.jsx',
+        'app/src/views/SessionRail.tsx',
         'docs/requirements/home-hub.prd.md',
       ],
       workPane: {

@@ -1,7 +1,7 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import type { ChangeEvent, ReactElement, ReactNode } from 'react';
 import './quality.css';
-import RailRow from '../../RailRow.jsx';
+import RailRow from '../../RailRow.tsx';
 import { BENCHMARK } from '../../../analysis/quality/demo.ts';
 import { scheduleOf } from '../../../analysis/quality/schedule.js';
 import { runGuards } from '../../../analysis/quality/integrity.js';

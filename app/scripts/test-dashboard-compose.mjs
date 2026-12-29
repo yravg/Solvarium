@@ -65,7 +65,7 @@ eq(el('picture', { picture: 'javascript:1' }).picture, '', 'a refused picture is
 eq(D.elementData(el('picture', { picture: png }), ctx), { kind: 'picture', src: png }, 'a picture element returns its source');
 
 console.log('wiring');
-const src = (p) => fs.readFileSync(new URL(p, import.meta.url), 'utf8'), tab = src('../src/views/DashboardTab.jsx'), view = tab + src('../src/views/DashCompose.jsx'), vals = src('../src/state/dashboard.ts');
+const src = (p) => fs.readFileSync(new URL(p, import.meta.url), 'utf8'), tab = src('../src/views/DashboardTab.jsx'), view = tab + src('../src/views/DashCompose.tsx'), vals = src('../src/state/dashboard.ts');
 ok(/dash-compose-bar/.test(view) && /dash-page-overview/.test(view) && /dash-add-element/.test(view) && /dash-zoom/.test(view) && /dash-recalc/.test(view) && /dash-layout-save/.test(view), 'the view has the page bar, the overview page, Add element, zoom, Recalculate and Save layout');
 ok(/compose/.test(vals) && /setExt\('DASH'/.test(vals), 'dashVals builds d.compose and saves through setExt(DASH)');
 ok(/dash-overview/.test(view), 'the existing overview is kept as its own block (default page)');

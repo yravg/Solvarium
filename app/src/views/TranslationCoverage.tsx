@@ -1,6 +1,6 @@
 import React, { useEffect } from 'react';
 import { tr, translationCoverage, useLocale, loadTable } from '../i18n/index.js';
-import RailRow from './RailRow.jsx';
+import RailRow from './RailRow.tsx';
 import { Meter } from '../design/ui';
 
 export interface TranslationCoverageRow {
