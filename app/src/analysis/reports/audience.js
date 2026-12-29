@@ -10,7 +10,7 @@
 import { dmy, isoAdd } from './portfolio.js';
 import { distributionSvg } from './charts.ts';
 import { trackDecisions } from './distribution.ts';
-import { printPage, printTable, escHtml } from '../forensics/print.js';
+import { printPage, printTable, escHtml } from '../forensics/print.ts';
 import { ganttModel, plan as pagePlan, renderPage } from '../../workspace/logic/printModel.js';
 import { DEFAULT_SETUP, normalizeSetup } from '../../workspace/logic/printSetup.js';
 import { setupOf, lobModel, lobScene, lobSvg } from '../../workspace/logic/lob.js';

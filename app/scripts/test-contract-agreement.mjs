@@ -4,7 +4,7 @@ import { validate } from '../src/analysis/contract/model.js';
 import { INDUSTRY_PACKS, CONTRACTS } from '../src/agent/industry/index.js';
 import { formFor } from '../src/analysis/contract/forms.js';
 import { readFileSync } from 'fs';
-import { ldSheetRows } from '../src/analysis/contract/sheet.js';
+import { ldSheetRows } from '../src/analysis/contract/sheet.ts';
 import S from '../src/i18n/ws/contractAgreement.json' with { type: 'json' };
 
 let fail = 0;

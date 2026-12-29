@@ -1,12 +1,12 @@
 // XLG-60..79, XLG-165, XLG-166: the HLV book cores (analysis/xlg/hlv*.js, fieldIssue.js) on the synthetic HLV Aurora book (hlvSample.js);
 // every assertion is a card's "Done when" number of canvas row 8 (boards 36-40), hand-computed in the comments.
 import { toMin, DAY, fmt } from '../src/analysis/xlg/fieldTime.js';
-import { alignCutoff, timescale, pairLegacyRows, closePeriod, moveWithLock, splitText, textOf, transitHours, isInterface, printPlan, hoursOf, CAL_247 } from '../src/analysis/xlg/hlvGantt.js';
+import { alignCutoff, timescale, pairLegacyRows, closePeriod, moveWithLock, splitText, textOf, transitHours, isInterface, printPlan, hoursOf, CAL_247 } from '../src/analysis/xlg/hlvGantt.ts';
 import { liftRow, liftRegister, closePile, pileSteps, liftKpis } from '../src/analysis/xlg/hlvLifts.js';
 import { counts, tick, delays, stepPlan, rollup, importRemainingWorks } from '../src/analysis/xlg/hlvHookup.js';
 import { shiftHours, moveCut, checkMain, releaseBarge, transit, bargeScenario, vesselPool, fuelPlan } from '../src/analysis/xlg/hlvSimops.js';
 import { vesselTime, wbsRows, weightedProgress, hlvTiles } from '../src/analysis/xlg/hlvDash.ts';
-import { fileName, checkIssue, changeLog, reissue, sheetName, contentHash } from '../src/analysis/xlg/fieldIssue.js';
+import { fileName, checkIssue, changeLog, reissue, sheetName, contentHash } from '../src/analysis/xlg/fieldIssue.ts';
 import * as S from '../src/analysis/xlg/hlvSample.js';
 
 let pass = 0, fail = 0;

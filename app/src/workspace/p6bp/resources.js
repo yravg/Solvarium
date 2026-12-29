@@ -2,8 +2,8 @@
 // a.primary is the resource id (the same field General reads). Pure: every edit returns a new project.
 
 import { deriveDemand } from '../../io/assignments.ts';
-import { defaultUnits } from '../../analysis/alice/assignDefault.js';
-import { amountVars, evalAmount } from '../../analysis/alice/formula.js';
+import { defaultUnits } from '../../analysis/alice/assignDefault.ts';
+import { amountVars, evalAmount } from '../../analysis/alice/formula.ts';
 
 const TYPE_LABEL = { RT_Labor: 'Labor', RT_Equip: 'Nonlabor', RT_Nonlabor: 'Nonlabor', RT_Mat: 'Material' };
 const num = (v) => { const n = +v; return Number.isFinite(n) ? n : 0; };

@@ -2,7 +2,7 @@
 // An element may start only when it is a starting point or a linked neighbour is completed; ALICE picks direction and meeting point.
 // 0 starting points = "infeasible"; links never cross groups. Tunnel 1..7 examples from the video. Usage: npm run test:alice
 import * as E from '../src/engine/engine.js';
-import { checkGroups, solveAdjacency, elementsOf } from '../src/analysis/alice/adjacency.js';
+import { checkGroups, solveAdjacency, elementsOf } from '../src/analysis/alice/adjacency.ts';
 
 let n = 0, fails = 0;
 const ok = (c, m) => { n++; if (!c) { fails++; console.log('  FAIL ' + m); } else console.log('  ok   ' + m); };

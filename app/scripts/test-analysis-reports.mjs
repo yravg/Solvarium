@@ -210,7 +210,7 @@ console.log('F46 retention: nothing dropped, keyed by code, synced to the organi
   const s2 = mem(); setPolicy({ years: 3, forever: false }, { st: s2, scope: 'P-100', now: 111 });
   ok(policyOf('P-100', s2).years === 3 && policyOf('Riverside', s2).scope === 'default' && policyOf('P-100', s2).scope === 'project', 'the override is keyed by the project code; a display name does not match it');
 
-  const { syncRetention, FORMAT } = await import('../src/analysis/retentionSync.js');
+  const { syncRetention, FORMAT } = await import('../src/analysis/retentionSync.ts');
   const calls = [], org = { data: null };
   const jr = (status, body) => ({ ok: status < 400, status, json: async () => body });
   const fake = (signedIn) => async (u, init = {}) => {

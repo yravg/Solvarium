@@ -1,6 +1,6 @@
 // ALICE duration formulas (G5, docs/roadmap/alice-parity.md): the safe expression evaluator behind "Task Duration" and "Qty Required".
 // Numbers from the ALICE production-rate video: el.volume / pr.pouring with a rate of 25 gives 35.36 h for 883.99 ft3. Usage: npm run test:alice
-import { parseFormula, evalFormula, formulaRange, hoursToDays, evalAmount } from '../src/analysis/alice/formula.js';
+import { parseFormula, evalFormula, formulaRange, hoursToDays, evalAmount } from '../src/analysis/alice/formula.ts';
 import { recipeProject } from '../src/analysis/alice/recipeMatrix.js';
 
 let n = 0, fails = 0;

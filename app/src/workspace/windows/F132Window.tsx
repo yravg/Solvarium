@@ -5,7 +5,7 @@
 import React, { useMemo } from 'react';
 import type { ReactNode, RefObject } from 'react';
 import { cdRegister } from '../../analysis/xlg/cdRegister.js';
-import { pDates, ldExposure, disputeReadings, eotTracker, paymentShifts } from '../../analysis/xlg/cdRisk.js';
+import { pDates, ldExposure, disputeReadings, eotTracker, paymentShifts } from '../../analysis/xlg/cdRisk.ts';
 import { demoSamples } from '../../analysis/xlg/contractDemo.js';
 import { addStrings } from '../../i18n/index.js';
 import strings from '../../i18n/ws/xlgcd.json' with { type: 'json' };

@@ -9,7 +9,7 @@ import { FEATURES } from '../features.js';
 import { openFeature } from '../open.js';
 import { bus } from '../components/useBus.js';
 import { lockOf } from '../logic/editions.js';
-import { recentExports } from '../../analysis/reports/manifest.js';
+import { recentExports } from '../../analysis/reports/manifest.ts';
 import { bestEffort } from '../../util/safe.js';
 import { readSolvKey } from '../../util/storageMigrate.ts';
 import { isDemoGalleryProject } from '../../projects/store.js';

@@ -18,9 +18,9 @@ import { strFromU8 } from 'fflate';
 import { makeCalendar } from '../../engine/engine.js';
 import { safeUnzip } from '../../io/safeZip.js';
 import { toU8, listSheets, parseSharedStrings, parseSheet } from '../../io/xlsxGantt.js';
-import { parseFormula, hoursToDays, evalAmount } from './formula.js';
-import { roundInterval, roundUpDays } from './roundUp.js';
-import { WORKWEEKS } from './operations.js';
+import { parseFormula, hoursToDays, evalAmount } from './formula.ts';
+import { roundInterval, roundUpDays } from './roundUp.ts';
+import { WORKWEEKS } from './operations.ts';
 
 /** .xlsx / .xlsm bytes -> { recipes: rows, pool: rows } when a sheet's first row is a Recipe Matrix header, else null.
  *  The pool is the sheet named like "Resource pool" (any case / spacing). */

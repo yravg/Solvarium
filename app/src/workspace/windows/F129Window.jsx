@@ -12,7 +12,7 @@ import { ROOT, muted, Tabs, Table, FilePick, Paste, Btn, Err, Note } from './fie
 import { readPobSheets } from '../../io/fieldXlsx.js';
 import { pobRoster, pobCapacity, certChecks, pobForecast } from '../../analysis/xlg/fieldPob.js';
 import { actionRegister, onGantt, momsOf } from '../../analysis/xlg/fieldActions.js';
-import { mwsChain, gateWarnings, passagePlans, handover } from '../../analysis/xlg/fieldGates.js';
+import { mwsChain, gateWarnings, passagePlans, handover } from '../../analysis/xlg/fieldGates.ts';
 import { textDate } from '../../analysis/xlg/fieldUtil.js';
 import { sizeProblem } from '../../io/uploadGuard.js';
 import { parsePaste, pickRows, fieldData, movesFrom, plansFrom, handoversFrom } from '../logic/fieldView.js';

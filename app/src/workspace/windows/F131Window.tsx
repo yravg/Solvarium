@@ -5,7 +5,7 @@
 // Numbers: analysis/xlg/cdMonitor.js; live path: workspace/logic/xlgContract.js livePath on the engine's CPM.
 import React, { useMemo, useReducer, useState } from 'react';
 import type { ReactNode, RefObject } from 'react';
-import { monitorRows, sourceSpread, drivingPath, interfaces } from '../../analysis/xlg/cdMonitor.js';
+import { monitorRows, sourceSpread, drivingPath, interfaces } from '../../analysis/xlg/cdMonitor.ts';
 import { addStrings } from '../../i18n/index.js';
 import strings from '../../i18n/ws/xlgcd.json' with { type: 'json' };
 import { contractOf, saveState, withOpenSchedule, driverOf, liveTarget, livePath, dmy } from '../logic/xlgContract.js';

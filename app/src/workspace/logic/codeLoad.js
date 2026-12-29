@@ -8,7 +8,7 @@
 //   when there is none; a typed number is kept. Each value goes through resModel.addAssignmentToGroup, so an activity that already has the
 //   resource is skipped. Errors: 'type' (unknown code type), 'empty' (no value picked), 'unknown' (resource), 'units', 'exists' (nothing new).
 import * as RM from './resModel.js';
-import { unitsForAssign } from '../../analysis/alice/assignDefault.js';
+import { unitsForAssign } from '../../analysis/alice/assignDefault.ts';
 
 const cmp = (a, b) => (a < b ? -1 : a > b ? 1 : 0);
 

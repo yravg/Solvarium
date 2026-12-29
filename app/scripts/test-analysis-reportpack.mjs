@@ -1,5 +1,5 @@
 // F37 report pack: source block, manifest, recent exports. Usage: node scripts/test-analysis-reportpack.mjs
-import { sourceBlock, checkSource, sourceRows, sourceHtml, sourceMd, manifest, recentExports, parityLabel, RECENT_CAP, MANIFEST_SCHEMA, buildPack } from '../src/analysis/reports/manifest.js';
+import { sourceBlock, checkSource, sourceRows, sourceHtml, sourceMd, manifest, recentExports, parityLabel, RECENT_CAP, MANIFEST_SCHEMA, buildPack } from '../src/analysis/reports/manifest.ts';
 
 import { DEFAULT_LAYOUT, normalizeLayout, loadLayout, saveLayout, scheduleRows } from '../src/analysis/reports/layout.ts';
 import * as E from '../src/engine/engine.js';

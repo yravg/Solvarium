@@ -4,7 +4,7 @@
 // Data model and every number: workspace/logic/resModel.js (assignments), assignCalc.js (the relation), resize.js (variable minimums), plan.js (the plan on screen).
 import React from 'react';
 import * as RM from '../logic/resModel.js';
-import { defaultUnits, unitsForAssign } from '../../analysis/alice/assignDefault.js';
+import { defaultUnits, unitsForAssign } from '../../analysis/alice/assignDefault.ts';
 import * as CALC from '../logic/assignCalc.js';
 import { resizePreview, variableRows } from '../logic/resize.js';
 import { planContext, usageOf, spiderOn } from '../logic/plan.js';

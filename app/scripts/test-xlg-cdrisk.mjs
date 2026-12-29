@@ -2,7 +2,7 @@
 // 1,000 iterations, LD deterministic and at P80 against the cap (draft), dispute D-02 both ways, EoT time bars, payment milestones. Board 64.
 import { PFCC, demoSamples } from '../src/analysis/xlg/contractDemo.js';
 import { cdRegister } from '../src/analysis/xlg/cdRegister.js';
-import { pDates, ldExposure, disputeReadings, eotTracker, paymentShifts } from '../src/analysis/xlg/cdRisk.js';
+import { pDates, ldExposure, disputeReadings, eotTracker, paymentShifts } from '../src/analysis/xlg/cdRisk.ts';
 
 let pass = 0, fail = 0;
 const ok = (cond, msg) => { if (cond) { pass++; console.log('PASS  ' + msg); } else { fail++; console.log('FAIL  ' + msg); } };

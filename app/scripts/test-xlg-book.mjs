@@ -4,7 +4,7 @@
 // HLV row PFAA JKT C9:L9, TS O9:T9, Hook Up U9:X9; CSV row paint Z12:AD12; date row 2 from 2027-01-09 = serial 46396 in column C).
 // Synthetic only. Usage: node scripts/test-xlg-book.mjs
 import * as E from '../src/engine/engine.js';
-import { ripplePreview, writebackDiff, revisionCompare } from '../src/analysis/xlg/xlgBook.js';
+import { ripplePreview, writebackDiff, revisionCompare } from '../src/analysis/xlg/xlgBook.ts';
 import { traceNtp, ntpDependents, evalNtp } from '../src/io/xlsxNtp.js';
 import { writeBook, bookFacts, writebackOf, rowsOf, rippleOf, detectBook, readersOf, numberKinds, shownValue, stepKind, compareSections } from '../src/workspace/logic/xlgBook.js';
 import { pushBar, linkAfter, setLink, setCrossRule, crossPairs } from '../src/workspace/logic/xlgSync.js';

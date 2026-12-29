@@ -4,7 +4,7 @@ import { tr } from '../i18n/index.js';
 import { pointResults } from '../plugins/engineList.js';
 import { buildHealthReportMd, dcmaCounts, dcmaHealthScore, healthItemsCsv, schemeLabel } from '../agent/dcma.js';
 import { guardFindings, guardRows, loopBlock, runGuards } from '../analysis/quality/integrity.js';
-import { resourceLevel } from '../analysis/alice/resourceLevel.js';
+import { resourceLevel } from '../analysis/alice/resourceLevel.ts';
 import type { MethodGroup } from './mixin.ts';
 
 export interface ValidValsInput {

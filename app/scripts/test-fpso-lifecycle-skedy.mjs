@@ -29,7 +29,7 @@ import {
   runFullCadenceSuite,
 } from '../src/agent/workflow/plannerCadence.js';
 import { PACKS, facts, simFacts, narrative, traced, stamp } from '../src/analysis/reports/pack.js';
-import { sourceBlock, buildPack } from '../src/analysis/reports/manifest.js';
+import { sourceBlock, buildPack } from '../src/analysis/reports/manifest.ts';
 import { STARTER_REPORTS, runBatchReports } from '../src/analysis/reports/p6StarterReports.js';
 
 const UPLOADS = fileURLToPath(new URL('../public/uploads/', import.meta.url));

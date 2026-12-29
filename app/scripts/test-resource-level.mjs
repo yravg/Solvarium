@@ -1,7 +1,7 @@
 // Resource tagging level (R-12) and default units on assign (R-13). Hand-written projects only. Usage: node scripts/test-resource-level.mjs
 // (also spawned by test-alice.mjs; package.json is claimed by another session, so there is no separate npm script yet).
-import { resourceLevel } from '../src/analysis/alice/resourceLevel.js';
-import { defaultUnits, unitsForAssign } from '../src/analysis/alice/assignDefault.js';
+import { resourceLevel } from '../src/analysis/alice/resourceLevel.ts';
+import { defaultUnits, unitsForAssign } from '../src/analysis/alice/assignDefault.ts';
 import { assignResource, setAssignment, assignmentRows } from '../src/workspace/p6bp/resources.js';
 
 let n = 0, fails = 0;

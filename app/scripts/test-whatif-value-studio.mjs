@@ -14,7 +14,7 @@ addStrings(plsStrings);
 addStrings(boardsStrings);
 import { SOLAR_VBP_GOLDEN } from '../src/analysis/value/valueFunction.js';
 import * as SolSet from '../src/analysis/optimize/solutionSet.js';
-import { optimizeAcrossPlans, scoreTargeted } from '../src/analysis/optimize/solutionMetrics.js';
+import { optimizeAcrossPlans, scoreTargeted } from '../src/analysis/optimize/solutionMetrics.ts';
 import { scan } from './test-jsx-literals.mjs';
 import { workspace } from '../../server/bridge/core.mjs';
 import { solvBridge } from '../../server/bridge/index.mjs';
