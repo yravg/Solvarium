@@ -1050,6 +1050,389 @@ fn handle(req: &Value) -> Value {
                 serde_json::from_value(p["input"].clone()).unwrap_or_default();
             serde_json::to_value(planner_review(&input)).unwrap_or(Value::Null)
         }
+        "agent_named_acts" => {
+            use solvarium_core::agent_named_acts::{esc, named_acts};
+            let hits = named_acts(p["text"].as_str().unwrap_or(""), Some(&p["project"]));
+            let ids: Vec<String> = hits
+                .iter()
+                .filter_map(|a| a.get("id").and_then(Value::as_str).map(String::from))
+                .collect();
+            json!({ "esc": esc(p["esc"].as_str().unwrap_or("")), "ids": ids })
+        }
+        "agent_industry_scheme" => {
+            use solvarium_core::agent_industry_scheme::{IndustryDcmaOverrides, industry_scheme};
+            let ov: Option<IndustryDcmaOverrides> = p
+                .get("overrides")
+                .filter(|v| !v.is_null())
+                .and_then(|v| serde_json::from_value(v.clone()).ok());
+            industry_scheme(
+                p["packLabel"].as_str(),
+                ov.as_ref(),
+                &p["base"],
+                &p["defs"],
+            )
+        }
+        "agent_check_reply" => {
+            use solvarium_core::agent_check_reply::check_reply;
+            let res: Vec<Option<String>> = p["texts"]
+                .as_array()
+                .map_or(&[][..], Vec::as_slice)
+                .iter()
+                .map(|t| {
+                    check_reply(
+                        t.as_str().unwrap_or(""),
+                        Some(&p["project"]),
+                        Some(&p["cpm"]),
+                        p["start"].as_str(),
+                    )
+                })
+                .collect();
+            json!(res)
+        }
+        "agent_skedy_compare" => {
+            use solvarium_core::agent_skedy_compare::{
+                RankedScheduleCandidate, learned_order, rank_schedule_candidates,
+                validate_compare_inputs,
+            };
+            let valid = validate_compare_inputs(&p["project"]).is_ok();
+            let invalid_err = validate_compare_inputs(&p["badProject"]).err();
+            let ord = learned_order(&p["project"], &p["cpm"]);
+            let cands: Vec<RankedScheduleCandidate> =
+                serde_json::from_value(p["candidates"].clone()).unwrap_or_default();
+            let ranked = rank_schedule_candidates(cands);
+            json!({ "valid": valid, "invalidErr": invalid_err, "learnedOrder": ord, "summary": ranked.summary })
+        }
+        "agent_schedule_api" => {
+            use solvarium_core::agent_schedule_api::{
+                validate_change_set, validate_commit, validate_propose,
+            };
+            let cs_res: Vec<Option<&str>> = p["changeSets"]
+                .as_array()
+                .map_or(&[][..], Vec::as_slice)
+                .iter()
+                .map(validate_change_set)
+                .collect();
+            json!({
+                "cs": cs_res,
+                "proposeOk": validate_propose(&p["proposal"]).is_ok(),
+                "commitPlanner": validate_commit(&p["commitCs"], &p["commitPlan"], "planner").is_ok(),
+                "commitModel": validate_commit(&p["commitCs"], &p["commitPlan"], "model").is_ok(),
+            })
+        }
+        "agent_insights" => {
+            use solvarium_core::agent_insights::{has_agent_history, wants_overview};
+            let ov: Vec<bool> = p["msgs"]
+                .as_array()
+                .map_or(&[][..], Vec::as_slice)
+                .iter()
+                .map(|m| wants_overview(m.as_str().unwrap_or("")))
+                .collect();
+            let sessions = p["sessions"].as_array().map_or(&[][..], Vec::as_slice);
+            json!({
+                "overview": ov,
+                "hist1": has_agent_history(sessions, p["proj"].as_str().unwrap_or(""), p["ver1"].as_str().unwrap_or("")),
+                "hist2": has_agent_history(sessions, p["proj"].as_str().unwrap_or(""), p["ver2"].as_str().unwrap_or("")),
+            })
+        }
+        "agent_skill_eval" => {
+            use solvarium_core::agent_skill_eval::{
+                SkillCaseExpect, SkillEvalCaseResult, SkillEvalRun, SkillRouteResult, check_case,
+                compare_runs, moved_cases, suggest_edit,
+            };
+            let exp: SkillCaseExpect = serde_json::from_value(p["expect"].clone()).unwrap_or_default();
+            let got: SkillRouteResult = serde_json::from_value(p["got"].clone()).unwrap_or_default();
+            let checks = check_case(&exp, &got);
+            let run_a: SkillEvalRun = serde_json::from_value(p["runA"].clone()).unwrap_or_default();
+            let run_b: SkillEvalRun = serde_json::from_value(p["runB"].clone()).unwrap_or_default();
+            let case_ids: Vec<String> = p["caseIds"]
+                .as_array()
+                .map_or(&[][..], Vec::as_slice)
+                .iter()
+                .filter_map(|v| v.as_str().map(String::from))
+                .collect();
+            let cmp = compare_runs(Some(&run_a), Some(&run_b), &case_ids);
+            let fail_case: Option<SkillEvalCaseResult> =
+                serde_json::from_value(p["failCase"].clone()).ok();
+            let sug = suggest_edit(fail_case.as_ref());
+            let moved = moved_cases(
+                &cmp,
+                &case_ids.iter().map(|id| (id.clone(), id.clone())).collect::<Vec<_>>(),
+            );
+            json!({ "checks": checks, "cmp": cmp, "suggest": sug, "moved": moved })
+        }
+        "agent_progress_files" => {
+            use solvarium_core::agent_progress_files::{progress_lines, with_ids};
+            let lines = progress_lines(p["text"].as_str().unwrap_or(""));
+            let prefixed = with_ids(p["line"].as_str().unwrap_or(""), Some(&p["project"]));
+            json!({ "lines": lines, "withIds": prefixed })
+        }
+        "agent_context_read" => {
+            use solvarium_core::agent_context_read::{date_of, doc_facts, eml_text, text_rows};
+            let dates: Vec<Option<String>> = p["dates"]
+                .as_array()
+                .map_or(&[][..], Vec::as_slice)
+                .iter()
+                .map(|d| date_of(d.as_str().unwrap_or("")))
+                .collect();
+            let facts = doc_facts(p["doc"].as_str().unwrap_or(""), None);
+            let eml = eml_text(p["eml"].as_str().unwrap_or(""));
+            let rows_in: Vec<Vec<Value>> =
+                serde_json::from_value(p["rows"].clone()).unwrap_or_default();
+            let rows_out = text_rows(&rows_in);
+            json!({
+                "dates": dates,
+                "dated": facts.dated,
+                "clauses": facts.clauses,
+                "subject": facts.subject,
+                "periodDue": facts.periods.first().and_then(|x| x.due.as_ref().map(|d| d.iso.clone())),
+                "eml": eml,
+                "rows": rows_out,
+            })
+        }
+        "agent_delay_events" => {
+            use solvarium_core::agent_delay_events::{delay_candidates, eot_need, eot_pick, is_logged};
+            let cands = delay_candidates(&p["docRef"], &p["project"]);
+            let logged = cands
+                .first()
+                .map(|c| is_logged(c, p["events"].as_array().map_or(&[][..], Vec::as_slice)).is_some())
+                .unwrap_or(false);
+            let picked = eot_pick(&cands, p["msg"].as_str().unwrap_or(""));
+            let need = eot_need(picked);
+            json!({
+                "count": cands.len(),
+                "firstWd": cands.first().and_then(|c| c.wd),
+                "firstTitle": cands.first().map(|c| c.title.clone()),
+                "logged": logged,
+                "need": need,
+            })
+        }
+        "agent_catalogue" => {
+            use solvarium_core::agent_catalogue::{
+                FeatureCatalogue, drive_splits, find_feature, is_feature_question, is_here,
+                unknown_features,
+            };
+            let cat: FeatureCatalogue = serde_json::from_value(p["cat"].clone()).unwrap_or_default();
+            let qs: Vec<bool> = p["questions"]
+                .as_array()
+                .map_or(&[][..], Vec::as_slice)
+                .iter()
+                .map(|q| is_feature_question(q.as_str().unwrap_or("")))
+                .collect();
+            let hs: Vec<bool> = p["heres"]
+                .as_array()
+                .map_or(&[][..], Vec::as_slice)
+                .iter()
+                .map(|q| is_here(q.as_str().unwrap_or("")))
+                .collect();
+            json!({
+                "questions": qs,
+                "heres": hs,
+                "hits": find_feature(&cat, p["query"].as_str().unwrap_or("")),
+                "splits": drive_splits(&cat, p["drive"].as_str().unwrap_or("")),
+                "unknown": unknown_features(&cat, p["text"].as_str().unwrap_or("")),
+            })
+        }
+        "agent_sources" => {
+            use solvarium_core::agent_sources::{find_unknown_ids, scan_numeric_tokens};
+            let toks: Vec<String> = scan_numeric_tokens(p["text"].as_str().unwrap_or(""))
+                .into_iter()
+                .map(|t| t.raw)
+                .collect();
+            let known: HashSet<String> = p["known"]
+                .as_array()
+                .map_or(&[][..], Vec::as_slice)
+                .iter()
+                .filter_map(|v| v.as_str().map(String::from))
+                .collect();
+            let unk = find_unknown_ids(
+                p["idText"].as_str().unwrap_or(""),
+                &known,
+                p["proposed"].as_str().unwrap_or(""),
+                p["request"].as_str().unwrap_or(""),
+            );
+            json!({ "tokens": toks, "unknown": unk })
+        }
+        "agent_schedule_builder" => {
+            use solvarium_core::agent_schedule_builder::{
+                answer_step, change_count, columns_for, detect_lang, loop_members, parse_reply,
+                skip_step, start_builder, start_of, step_key, workdays_of,
+            };
+            let mut st = start_builder("en");
+            st = answer_step(&st, p["describe"].as_str().unwrap_or(""));
+            st = skip_step(&st);
+            let acts: Vec<(String, Vec<String>)> = p["loopActs"]
+                .as_array()
+                .map_or(&[][..], Vec::as_slice)
+                .iter()
+                .map(|a| {
+                    let id = a["id"].as_str().unwrap_or("").to_string();
+                    let preds = a["preds"]
+                        .as_array()
+                        .map_or(&[][..], Vec::as_slice)
+                        .iter()
+                        .filter_map(|x| x.as_str().map(String::from))
+                        .collect();
+                    (id, preds)
+                })
+                .collect();
+            json!({
+                "langId": detect_lang(p["idText"].as_str().unwrap_or("")),
+                "langEn": detect_lang(p["enText"].as_str().unwrap_or("")),
+                "stepAfter": step_key(&st),
+                "cols": columns_for(p["detail"].as_str().unwrap_or("activities")),
+                "start": start_of(p["startAns"].as_str(), p["today"].as_str().unwrap_or("")),
+                "workdays": workdays_of(p["calAns"].as_str()),
+                "parseOk": parse_reply(&p["reply"]).is_ok(),
+                "loops": loop_members(&acts),
+                "changeCount": change_count(&p["project"]),
+            })
+        }
+        "agent_answers" => {
+            use solvarium_core::agent_answers::{
+                cp_change_text, evm_ids, finish_extra, route_answer_core, source_line,
+                too_few_versions, wants_finish,
+            };
+            let routes: Vec<Option<&str>> = p["msgs"]
+                .as_array()
+                .map_or(&[][..], Vec::as_slice)
+                .iter()
+                .map(|m| route_answer_core(m.as_str().unwrap_or("")))
+                .collect();
+            json!({
+                "routes": routes,
+                "wantsFinish": wants_finish(p["finMsg"].as_str().unwrap_or("")),
+                "sourceLine": source_line("CPM", Some("Rev 2"), Some("14/10/2024")),
+                "tooFew": too_few_versions(1, "V1"),
+                "finishExtra": finish_extra("14/10/2024", 40, Some("23/11/2024"), Some("BL1"), Some(5)),
+                "cpChange": cp_change_text(&["A5".into()], &["A1".into()], &["A3".into()], 3, "V1", "V2", Some("V2"), Some("14/10/2024")),
+                "evmIds": evm_ids(&p["evm"]),
+            })
+        }
+        "agent_explore" => {
+            use solvarium_core::agent_explore::{
+                compare_solutions, gang_rate, has_own_rates, kind_of, ot_factor, what_if_from_text,
+            };
+            let kinds: Vec<&str> = p["project"]["resources"]
+                .as_array()
+                .map_or(&[][..], Vec::as_slice)
+                .iter()
+                .map(|r| kind_of(r, None))
+                .collect();
+            let what_ifs: Vec<Value> = p["texts"]
+                .as_array()
+                .map_or(&[][..], Vec::as_slice)
+                .iter()
+                .map(|t| serde_json::to_value(what_if_from_text(&p["project"], t.as_str().unwrap_or(""))).unwrap_or(Value::Null))
+                .collect();
+            json!({
+                "kinds": kinds,
+                "ownRates": has_own_rates(&p["project"]),
+                "otFactor": ot_factor(&p["project"]),
+                "gangRate": gang_rate(&p["project"]),
+                "delta": compare_solutions(20.0, 28.0, 100_000.0, 18.0, 25.0, 110_000.0),
+                "whatIfs": what_ifs,
+            })
+        }
+        "agent_simple_playbooks" => {
+            use solvarium_core::agent_simple_playbooks::route_offline_playbook;
+            let routes: Vec<&str> = p["queries"]
+                .as_array()
+                .map_or(&[][..], Vec::as_slice)
+                .iter()
+                .map(|q| route_offline_playbook(q["q"].as_str().unwrap_or(""), q["hasE"].as_bool().unwrap_or(false)))
+                .collect();
+            json!(routes)
+        }
+        "agent_cost_control" => {
+            use solvarium_core::agent_cost_control::{
+                PaymentForecastItem, cash_in_table, control_intent, eac_methods, money_in,
+                month_label, parse_variation,
+            };
+            let intents: Vec<Option<&str>> = p["msgs"]
+                .as_array()
+                .map_or(&[][..], Vec::as_slice)
+                .iter()
+                .map(|m| control_intent(m.as_str().unwrap_or("")))
+                .collect();
+            let monies: Vec<Option<f64>> = p["monies"]
+                .as_array()
+                .map_or(&[][..], Vec::as_slice)
+                .iter()
+                .map(|m| money_in(m.as_str().unwrap_or("")))
+                .collect();
+            let var = parse_variation(p["variation"].as_str().unwrap_or(""));
+            let eac = eac_methods(100_000.0, 40_000.0, 50_000.0, 0.8, Some(0.9), None, None);
+            let pays: Vec<PaymentForecastItem> =
+                serde_json::from_value(p["payments"].clone()).unwrap_or_default();
+            let spend: Vec<(String, f64)> = p["spend"]
+                .as_array()
+                .map_or(&[][..], Vec::as_slice)
+                .iter()
+                .map(|r| (r["month"].as_str().unwrap_or("").to_string(), r["early"].as_f64().unwrap_or(0.0)))
+                .collect();
+            json!({
+                "intents": intents,
+                "monies": monies,
+                "variation": var,
+                "eacRows": eac.as_ref().map(|e| e.rows.iter().map(|r| (r.key.clone(), (r.eac * 100.0).round() / 100.0)).collect::<Vec<_>>()),
+                "tcpiBac": eac.as_ref().and_then(|e| e.tcpi_bac).map(|v| (v * 1000.0).round() / 1000.0),
+                "monthLabel": month_label(p["month"].as_str().unwrap_or("")),
+                "cashIn": cash_in_table(&pays, &spend),
+            })
+        }
+        "agent_control_answers" => {
+            use solvarium_core::agent_control_answers::{
+                control_follow, decisions_slide_text, most_moved_missing, parse_weights,
+                route_control, too_few_text, worst_kpi_text,
+            };
+            let routes: Vec<Option<&str>> = p["msgs"]
+                .as_array()
+                .map_or(&[][..], Vec::as_slice)
+                .iter()
+                .map(|m| route_control(m.as_str().unwrap_or("")))
+                .collect();
+            let follows: Vec<Option<&str>> = p["follows"]
+                .as_array()
+                .map_or(&[][..], Vec::as_slice)
+                .iter()
+                .map(|m| control_follow(m.as_str().unwrap_or("")))
+                .collect();
+            json!({
+                "routes": routes,
+                "follows": follows,
+                "weightsOk": parse_weights(p["weightsOk"].as_str().unwrap_or("")),
+                "weightsBad": parse_weights(p["weightsBad"].as_str().unwrap_or("")).ok,
+                "tooFew": too_few_text(1, "Trend"),
+                "mostMovedMissing": most_moved_missing(1),
+                "decisions": decisions_slide_text(),
+                "worstKpi": worst_kpi_text(&p["kpi"], None, None),
+            })
+        }
+        "agent_analysis_live" => {
+            use solvarium_core::agent_analysis_live::{
+                draft_fragnet, parse_progress_free_text, register_edit,
+            };
+            let reg = p["register"].as_array().map_or(&[][..], Vec::as_slice);
+            let ed = register_edit(p["regQuery"].as_str().unwrap_or(""), reg);
+            let dr = draft_fragnet(
+                p["fragQuery"].as_str().unwrap_or(""),
+                &p["project"],
+                p["startDate"].as_str().unwrap_or(""),
+            );
+            let pr = parse_progress_free_text(
+                p["progQuery"].as_str().unwrap_or(""),
+                &p["project"],
+                p["startDate"].as_str().unwrap_or(""),
+            );
+            json!({
+                "regChanges": ed.changes,
+                "regUnknown": ed.unknown,
+                "fragDate": dr.ev.as_ref().and_then(|e| e.get("date").and_then(Value::as_str)),
+                "fragDur": dr.ev.as_ref().and_then(|e| e["fragnet"]["acts"][0]["dur"].as_u64()),
+                "progCount": pr.rows.len(),
+                "progStatusDay": pr.status_day,
+            })
+        }
         _ => json!({ "error": format!("unknown op: {op}") }),
     }
 }
@@ -1612,6 +1995,106 @@ fn bench_handle(req: &Value) -> usize {
             use solvarium_core::agent_planner_checks::{PlannerReviewInput, planner_review};
             let input: PlannerReviewInput = serde_json::from_value(p["input"].clone()).unwrap_or_default();
             planner_review(&input).checks.len()
+        }
+        "agent_named_acts" => {
+            use solvarium_core::agent_named_acts::{esc, named_acts};
+            esc(p["esc"].as_str().unwrap_or("")).len()
+                + named_acts(p["text"].as_str().unwrap_or(""), Some(&p["project"])).len()
+        }
+        "agent_industry_scheme" => {
+            use solvarium_core::agent_industry_scheme::{IndustryDcmaOverrides, industry_scheme};
+            let ov: Option<IndustryDcmaOverrides> = p.get("overrides").filter(|v| !v.is_null()).and_then(|v| serde_json::from_value(v.clone()).ok());
+            usize::from(industry_scheme(p["packLabel"].as_str(), ov.as_ref(), &p["base"], &p["defs"]).is_object())
+        }
+        "agent_check_reply" => {
+            use solvarium_core::agent_check_reply::check_reply;
+            p["texts"].as_array().map_or(&[][..], Vec::as_slice).iter().filter(|t| check_reply(t.as_str().unwrap_or(""), Some(&p["project"]), Some(&p["cpm"]), p["start"].as_str()).is_none()).count()
+        }
+        "agent_skedy_compare" => {
+            use solvarium_core::agent_skedy_compare::{learned_order, validate_compare_inputs};
+            usize::from(validate_compare_inputs(&p["project"]).is_ok()) + learned_order(&p["project"], &p["cpm"]).len()
+        }
+        "agent_schedule_api" => {
+            use solvarium_core::agent_schedule_api::{validate_change_set, validate_commit, validate_propose};
+            p["changeSets"].as_array().map_or(&[][..], Vec::as_slice).iter().filter(|cs| validate_change_set(cs).is_none()).count()
+                + usize::from(validate_propose(&p["proposal"]).is_ok())
+                + usize::from(validate_commit(&p["commitCs"], &p["commitPlan"], "planner").is_ok())
+        }
+        "agent_insights" => {
+            use solvarium_core::agent_insights::{has_agent_history, wants_overview};
+            p["msgs"].as_array().map_or(&[][..], Vec::as_slice).iter().filter(|m| wants_overview(m.as_str().unwrap_or(""))).count()
+                + usize::from(has_agent_history(p["sessions"].as_array().map_or(&[][..], Vec::as_slice), p["proj"].as_str().unwrap_or(""), p["ver1"].as_str().unwrap_or("")))
+        }
+        "agent_skill_eval" => {
+            use solvarium_core::agent_skill_eval::{SkillCaseExpect, SkillRouteResult, check_case};
+            let exp: SkillCaseExpect = serde_json::from_value(p["expect"].clone()).unwrap_or_default();
+            let got: SkillRouteResult = serde_json::from_value(p["got"].clone()).unwrap_or_default();
+            check_case(&exp, &got).len()
+        }
+        "agent_progress_files" => {
+            use solvarium_core::agent_progress_files::{progress_lines, with_ids};
+            progress_lines(p["text"].as_str().unwrap_or("")).len() + with_ids(p["line"].as_str().unwrap_or(""), Some(&p["project"])).len()
+        }
+        "agent_context_read" => {
+            use solvarium_core::agent_context_read::{date_of, doc_facts, eml_text};
+            p["dates"].as_array().map_or(&[][..], Vec::as_slice).iter().filter(|d| date_of(d.as_str().unwrap_or("")).is_some()).count()
+                + doc_facts(p["doc"].as_str().unwrap_or(""), None).clauses.len()
+                + eml_text(p["eml"].as_str().unwrap_or("")).text.len()
+        }
+        "agent_delay_events" => {
+            use solvarium_core::agent_delay_events::delay_candidates;
+            delay_candidates(&p["docRef"], &p["project"]).len()
+        }
+        "agent_catalogue" => {
+            use solvarium_core::agent_catalogue::{FeatureCatalogue, drive_splits, find_feature, is_feature_question, unknown_features};
+            let cat: FeatureCatalogue = serde_json::from_value(p["cat"].clone()).unwrap_or_default();
+            find_feature(&cat, p["query"].as_str().unwrap_or("")).len()
+                + drive_splits(&cat, p["drive"].as_str().unwrap_or("")).len()
+                + unknown_features(&cat, p["text"].as_str().unwrap_or("")).len()
+                + usize::from(is_feature_question(p["query"].as_str().unwrap_or("")))
+        }
+        "agent_sources" => {
+            use solvarium_core::agent_sources::scan_numeric_tokens;
+            scan_numeric_tokens(p["text"].as_str().unwrap_or("")).len()
+        }
+        "agent_schedule_builder" => {
+            use solvarium_core::agent_schedule_builder::{columns_for, detect_lang, workdays_of};
+            detect_lang(p["idText"].as_str().unwrap_or("")).len()
+                + columns_for(p["detail"].as_str().unwrap_or("activities")).len()
+                + workdays_of(p["calAns"].as_str()) as usize
+        }
+        "agent_answers" => {
+            use solvarium_core::agent_answers::route_answer_core;
+            p["msgs"].as_array().map_or(&[][..], Vec::as_slice).iter().filter(|m| route_answer_core(m.as_str().unwrap_or("")).is_some()).count()
+        }
+        "agent_explore" => {
+            use solvarium_core::agent_explore::{gang_rate, what_if_from_text};
+            let c: usize = p["texts"].as_array().map_or(&[][..], Vec::as_slice).iter().filter(|t| what_if_from_text(&p["project"], t.as_str().unwrap_or("")).levers.is_some()).count();
+            c + gang_rate(&p["project"]) as usize
+        }
+        "agent_simple_playbooks" => {
+            use solvarium_core::agent_simple_playbooks::route_offline_playbook;
+            p["queries"].as_array().map_or(&[][..], Vec::as_slice).iter().map(|q| route_offline_playbook(q["q"].as_str().unwrap_or(""), q["hasE"].as_bool().unwrap_or(false)).len()).sum()
+        }
+        "agent_cost_control" => {
+            use solvarium_core::agent_cost_control::{control_intent, eac_methods, money_in, parse_variation};
+            p["msgs"].as_array().map_or(&[][..], Vec::as_slice).iter().filter(|m| control_intent(m.as_str().unwrap_or("")).is_some()).count()
+                + p["monies"].as_array().map_or(&[][..], Vec::as_slice).iter().filter(|m| money_in(m.as_str().unwrap_or("")).is_some()).count()
+                + usize::from(parse_variation(p["variation"].as_str().unwrap_or("")).is_some())
+                + eac_methods(100_000.0, 40_000.0, 50_000.0, 0.8, Some(0.9), None, None).map_or(0, |e| e.rows.len())
+        }
+        "agent_control_answers" => {
+            use solvarium_core::agent_control_answers::{control_follow, parse_weights, route_control};
+            p["msgs"].as_array().map_or(&[][..], Vec::as_slice).iter().filter(|m| route_control(m.as_str().unwrap_or("")).is_some()).count()
+                + p["follows"].as_array().map_or(&[][..], Vec::as_slice).iter().filter(|m| control_follow(m.as_str().unwrap_or("")).is_some()).count()
+                + usize::from(parse_weights(p["weightsOk"].as_str().unwrap_or("")).ok)
+        }
+        "agent_analysis_live" => {
+            use solvarium_core::agent_analysis_live::{draft_fragnet, parse_progress_free_text, register_edit};
+            let reg = p["register"].as_array().map_or(&[][..], Vec::as_slice);
+            register_edit(p["regQuery"].as_str().unwrap_or(""), reg).changes.len()
+                + usize::from(draft_fragnet(p["fragQuery"].as_str().unwrap_or(""), &p["project"], p["startDate"].as_str().unwrap_or("")).ev.is_some())
+                + parse_progress_free_text(p["progQuery"].as_str().unwrap_or(""), &p["project"], p["startDate"].as_str().unwrap_or("")).rows.len()
         }
         _ => usize::from(!handle(req).is_null()),
     }

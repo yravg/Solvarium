@@ -5,24 +5,43 @@
 //! here must equal the JavaScript one exactly (golden files in `engine-rs/golden`,
 //! written by `app/scripts/gen-engine-golden.mjs`).
 
+pub mod agent_analysis_live;
+pub mod agent_answers;
 pub mod agent_brain;
 pub mod agent_builder_score;
+pub mod agent_catalogue;
+pub mod agent_check_reply;
 pub mod agent_compare_drop;
+pub mod agent_context_read;
+pub mod agent_control_answers;
 pub mod agent_cost_actuals;
+pub mod agent_cost_control;
+pub mod agent_delay_events;
 pub mod agent_doc_risks;
 pub mod agent_docs_block;
+pub mod agent_explore;
 pub mod agent_file_role;
 pub mod agent_first_look;
 pub mod agent_follow_up;
+pub mod agent_industry_scheme;
+pub mod agent_insights;
 pub mod agent_intents;
 pub mod agent_jev_edit;
 pub mod agent_key_outputs;
 pub mod agent_mentions;
+pub mod agent_named_acts;
 pub mod agent_period_update;
 pub mod agent_planner_checks;
 pub mod agent_progress_attach;
+pub mod agent_progress_files;
 pub mod agent_sanitize;
+pub mod agent_schedule_api;
+pub mod agent_schedule_builder;
 pub mod agent_shorthand;
+pub mod agent_simple_playbooks;
+pub mod agent_skedy_compare;
+pub mod agent_skill_eval;
+pub mod agent_sources;
 pub mod agent_spider_answers;
 pub mod agent_steps;
 pub mod agent_sub_merge;
