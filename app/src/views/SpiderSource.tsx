@@ -8,10 +8,10 @@ export function SpiderSource({ app }: { app: any }) {
     <input ref={(node: HTMLInputElement | null) => { input = node; }} type="file" accept=".sprj" hidden onChange={(event: React.ChangeEvent<HTMLInputElement>) => {
       const file = event.target.files?.[0];
       event.target.value = '';
-      if (file) app.wsGuard(() => app.importFile(file, { preview: true }));
+      if (file) app.wsGuard(() => app.importFile(file, { preview: true, toProject: true }));
     }} />
     <button type="button" className="btn" data-testid="gantt-open-spider-source" onClick={() => input?.click()}>
-      {tr('ws.ver.open_file')} .sprj
+      {tr('ws.ver.open_file')} .sprj · {tr('ws.gt.lens_saveas')}
     </button>
   </>;
 }

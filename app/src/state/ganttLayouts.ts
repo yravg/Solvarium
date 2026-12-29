@@ -1,7 +1,7 @@
 // Gantt settings panel + layouts state (F47-F54). Mixed into App next to ganttViewActions.
 // Every option lives in st.gantt (analysis/gantt/settings.js); layouts persist per (user, project) in localStorage,
 // project-scope layouts (F54) beside them, written only with an admin (owner) role.
-import { spiderView } from './spiderView.ts';
+import { spiderView, sessionMode } from './spiderView.ts';
 import { readAccount } from '../projects/account.js';
 import { INTR_BUSY_ACTS } from '../analysis/gantt/interrupt.ts';
 import { getRole, canManage } from '../projects/role.js';
@@ -106,6 +106,7 @@ export const ganttLayoutActions: MethodGroup = {
   gtApplyMode(this: any, code: string): void {
     const m = modesOf(this.project).find((x: any) => x.code === code);
     if (!m || m.gantt.view === 'table') return;
+    sessionMode(this, code);
     this.setState({ gantt: spiderView(m, this.project) });
   },
   gtToggleIn(this: any, key: string, item: string): void {
@@ -116,6 +117,7 @@ export const ganttLayoutActions: MethodGroup = {
   gtSetZoom(this: any, z: string): void { this.setState((s: any) => ({ gantt: { ...(s.gantt || {}), zoom: z, ppd: null } })); },
   gtExpandOne(collapsed: unknown, key: string, keys: string[]): unknown { return expandOneLevel(collapsed, key, keys); },
   gtApplyLayout(this: any, id: string): void {
+    sessionMode(this, '');
     if (!id) { this.setState({ gantt: { ...DEFAULT_SETTINGS, layoutId: null } }); return; }
     const l = this.gtLayouts().find((x: any) => x.id === id);
     if (!l) { this.setState((s: any) => ({ gantt: { ...(s.gantt || {}), layoutId: null } })); return; }
@@ -123,7 +125,7 @@ export const ganttLayoutActions: MethodGroup = {
     const gone = unsupportedSettings(l.settings, this.project);
     if (gone.length) this.gtToast(T('notSupported', { list: gone.join(', ') }));
   },
-  gtResetSettings(this: any): void { this.setState((s: any) => ({ gantt: { ...DEFAULT_SETTINGS, layoutId: null, panel: (s.gantt || {}).panel } })); },
+  gtResetSettings(this: any): void { sessionMode(this, ''); this.setState((s: any) => ({ gantt: { ...DEFAULT_SETTINGS, layoutId: null, panel: (s.gantt || {}).panel } })); },
   async gtSaveLayout(this: any, asNew?: boolean): Promise<void> {
     const g = this.state.gantt || {}, layouts = this.gtLayouts(), cur = layouts.find((l: any) => l.id === g.layoutId);
     try {

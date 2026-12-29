@@ -23,14 +23,15 @@ try {
   });
   await page.goto(url.href);
   await page.getByTestId('planner-welcome-dismiss').click();
+  await page.getByTestId('planner-checklist-min').click();
+  await page.mouse.move(0,0);
   await page.evaluate(async ({data,modes})=>{
     const a=(window as any).__wsApp;
     if(data){
       const {readSchedule}=await import('/src/io/readSchedule.js');
       const {project,meta}=readSchedule(Uint8Array.from(atob(data),c=>c.charCodeAt(0)),'fixture.sprj');
-      const row=await a.projApi.createProject({project,startDate:meta.day0});
-      await a.projLoad();
-      if(!await a.projOpen(row)) throw Error('Project open failed');
+      a.finishImport('SPJ','fixture.sprj',project,meta,null,{toProject:true});
+      if(!await a._filing) throw Error('Project filing failed');
     }else{
       a.project.ext={...a.project.ext,SPMODES:modes};
     }
@@ -40,7 +41,7 @@ try {
   await picker.waitFor();
   const options=await picker.locator('option[value^="m:"]').evaluateAll(nodes=>nodes.map(o=>[(o as HTMLOptionElement).value,o.textContent]));
   assert.equal(options.length,expected.length);
-  let first='',panes=0;
+  let first='',panes=0,matched=0;
   for(const [i,[id,name]] of [...options,options[0]].entries()){
     const def=expected[i%expected.length];
     assert.ok(name===def.Name.trim(),'File label mismatch at '+i);
@@ -59,6 +60,28 @@ try {
         charts:count('[data-testid^="gantt-panel-d:"]'),drawn:count('[data-testid^="gantt-panel-d:"] svg path,[data-testid^="gantt-panel-d:"] svg rect'),
         group:document.querySelectorAll('[data-gkey]')[1]?.getAttribute('data-gkey')};
     });
+    const checks=await page.evaluate(()=>{
+      const a=(window as any).__wsApp, fields=a.state.gantt.spiderFields || [], values=a.project.ext.SPMODES.values;
+      let matched=0,blank=0;
+      for(const row of document.querySelectorAll<HTMLElement>('[data-gt-table][data-aid]')){
+        for(const field of fields){
+          const expected=values?.[field]?.[row.dataset.aid!];
+          if(expected==null || !/^(UF|RS|c_|m_|s_pln_)/.test(field)) continue;
+          const cell=row.querySelector('[data-testid="gt-cell-sp_f:'+CSS.escape(field)+'"]')?.textContent?.trim();
+          if(!cell || ['—','–','#ERR'].includes(cell)) blank++;
+          if(cell===String(expected)) matched++;
+        }
+      }
+      const legends=document.querySelectorAll('[data-testid^="gantt-panel-legend-item-"]').length;
+      const fallback=document.body.innerText.includes("Cost components are not in this model yet");
+      return {matched,blank,legends,fallback};
+    });
+    assert.equal(checks.blank,0,'Missing source cells in mode '+i);
+    if(i<options.length) matched+=checks.matched;
+    if(source && id==='m:037'){
+      assert.equal(checks.fallback,false);
+      assert.equal(checks.legends,5);
+    }
     assert.deepEqual(state.widths,widths);
     assert.ok(state.titles.join(' ')===xml('Columns2').trim().split(/\s+/).filter((_:string,i:number)=>i%3===0).join(' '));
     if(state.charts)assert.ok(state.drawn>=state.charts);
@@ -73,6 +96,36 @@ try {
     if(i===options.length)assert.ok(JSON.stringify(state)===first,'Return to first layout');
     else panes+=state.charts;
     console.log(i,view,state.rows,state.groups,state.res,state.mat,state.charts,state.drawn);
+  }
+  if(source){
+    console.log('Matched cells',matched);
+    const selected=options.find(([id])=>id==='m:050')?.[0] || options[0][0]!;
+    const snapshot=()=>page.evaluate(()=>{
+      const a=(window as any).__wsApp;
+      return JSON.stringify([a.project.spiderSource.project.Code,a.state.gantt.layoutId,
+        ...Array.from(document.querySelectorAll('[data-testid^="gt-head-"], [data-gt-table][data-aid], [data-testid^="gantt-panel-legend-item-"]'),e=>e.textContent),
+        ...Array.from(document.querySelectorAll('[data-testid^="gantt-panel-bar-"]'),e=>e.getAttribute('height'))]);
+    });
+    await picker.selectOption(selected,{force:true});
+    await page.waitForFunction(id=>(window as any).__wsApp.state.gantt.layoutId===id,selected);
+    const before=await snapshot();
+    await page.reload();
+    await picker.waitFor({timeout:12000});
+    await page.waitForFunction(id=>(window as any).__wsApp.state.gantt.layoutId===id,selected,{timeout:8000});
+    assert.ok(await snapshot()===before,'Reload changed rendered source, rows or diagrams');
+    await page.evaluate(async()=>{
+      const a=(window as any).__wsApp;
+      const row=a.projActive().project;
+      const demo=await a.projApi.createProject({from_template:'demo-meupredio'});
+      await a.projLoad();
+      if(!await a.projOpen(demo)) throw Error('Demo open failed');
+      await new Promise(resolve=>requestAnimationFrame(resolve));
+      if(a.state.gantt.layoutId) throw Error('Leaked layout');
+      if(!await a.projOpen(row)) throw Error('Reopen failed');
+    });
+    await page.waitForFunction(id=>(window as any).__wsApp.state.gantt.layoutId===id,selected);
+    assert.ok(await snapshot()===before,'Reopening changed rendered source, rows or diagrams');
+    console.log('Reload, separate demo, project reopen passed');
   }
   const builtin=await picker.locator('optgroup option:not([value^="m:"])').first().getAttribute('value');
   await picker.selectOption(builtin!,{force:true});

@@ -16,6 +16,7 @@
 import { solveCPM } from '../engine/engine.js';
 import { costPanel, workloadPanel, trendPanel, dailySeries, sumSeries, bucketize } from '../analysis/gantt/resource.ts';
 import { sCurve } from '../analysis/timecost/playback.ts';
+import { spiderCosts } from './spiderCosts.ts';
 import { evaPane, actualCostSeries, materialPanel, userFieldPanel, cashFlowPanel, scenarioTrendPanel, probTrendPanel, mcTrendPanel } from '../workspace/logic/ganttPanes.js';
 import { materialSeries, normalizeMaterials } from '../workspace/logic/materials.js';
 import { makeCtx } from '../workspace/logic/ctx.js';
@@ -57,6 +58,7 @@ function scoped(project, owner) {
 // ---------------------------------------------------------------- sources: each returns { series (with agg), unit, indexed? } or { note }
 // agg: 'sum' a per-day amount, 'max' a per-day peak (workload units, as bucketize), 'last' a level (stock), 'cum' a cumulative curve
 function cost(p, s, q, env) {
+  const saved = spiderCosts(p, s, q); if (saved) return saved;
   const priced = env.priced, n = Math.ceil(s.makespan);
   if (q.alap) { // banana: the early curve of the cost pane and the same cost spread (playback sCurve) over the engine's ALAP placement
     const early = costPanel(p, s, priced, true); if (!early.series) return early;

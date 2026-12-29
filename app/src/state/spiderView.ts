@@ -36,6 +36,10 @@ export function spiderView(mode: Row, project: Row) {
   const collapsed = Object.fromEntries([...phases].filter(([code]) => open ? !open.has(code) : closed.has(code)).map(([, path]) => [path, true]));
   const patch = modeSettings({ ...mode, panes: mode.panes.map((pane: Row) => {
     const q = pane.query;
+    if (q.source === 'material' && Array.isArray(q.ids)) {
+      const ids = q.ids.map((id: string) => project.ext?.F59?.materials?.find((m: Row) => m.code === id)?.id || id);
+      return { ...pane, query: { ...q, ids } };
+    }
     if (q.owner?.type !== 'phase' || !phases.has(q.owner.id)) return pane;
     return { ...pane, query: { ...q, owner: { ...q.owner, id: phases.get(q.owner.id) } } };
   }) });
@@ -70,7 +74,7 @@ export function savedColumns(gt: Row, fields: Row | null, project?: Row) {
     const k = keyOf(field), r = byId.get(field);
     return { k, key: k, field, w: gt.colW?.[k] || 90, just: r?.field?.num ? 'flex-end' : 'flex-start',
       label: r?.name || field, title: field, sortKey: r ? 'f:' + field : undefined,
-      text: (a: Row) => field === 'Code' ? a.id : field === 'Name' ? a.name : field === 'BSC' && savedGroup(gt, gt.structure, a.id) ? gt.spiderPaths[a.id] : r ? fields!.text(r, a) : String(source?.[field]?.[a.id] ?? '') };
+      text: (a: Row) => field === 'Code' ? a.id : field === 'Name' ? a.name : field === 'BSC' && savedGroup(gt, gt.structure, a.id) ? gt.spiderPaths[a.id] : savedValue(r && fields!.text(r, a), source?.[field]?.[a.id]) };
   });
 }
 
@@ -83,4 +87,21 @@ export function savedObjectCells(row: Row, cols: Row[], project: Row, fmt: (day:
   const key = row.kind ? 'mat:' + row.code : 'res:' + row.key;
   const source = project.ext?.SPMODES?.values;
   return cols.map(c => String(values[c.field] || resource?.[c.field] || source?.[c.field]?.[key] || ''));
+}
+
+export function sessionMode(app: Row, code?: string): string | null {
+  const ref = app._custom?.proj;
+  if (!ref || !app.project?.ext?.SPMODES?.modes?.length) return null;
+  const key = 'solv.spiderView.v1.' + JSON.stringify([ref.id, ref.cutoffId, ref.code, app.project.spiderSource?.project?.Code]);
+  try {
+    if (code === undefined) return sessionStorage.getItem(key);
+    if (code) sessionStorage.setItem(key, code);
+    else sessionStorage.removeItem(key);
+  } catch { return null; }
+  return null;
+}
+
+function savedValue(display: unknown, original: unknown): string {
+  const value = String(display ?? '');
+  return original != null && ['', '—', '–', '#ERR'].includes(value.trim()) ? String(original) : value;
 }

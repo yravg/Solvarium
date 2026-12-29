@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import { importModes } from '../src/io/spiderModes.ts';
-import { structurePaths } from '../src/io/spiderViewSource.ts';
+import { spiderCosts } from '../src/dashboard/spiderCosts.ts';
+import { savedPlans, structurePaths } from '../src/io/spiderViewSource.ts';
 import { savedColumns, savedFilter, spiderView } from '../src/state/spiderView.ts';
 import { trainingDemo } from '../src/projects/demoTraining.ts';
 
@@ -31,3 +32,18 @@ assert.deepEqual(state.collapsed,{Plant:true});
 assert.deepEqual(savedColumns(state,null)?.map(c=>[c.field,c.w]),[['Name',155],['Code',73]]);
 assert.equal(state.diagrams,false);
 console.log('Spider view source, structure, filter and state passed');
+
+const record = (code:string, data:number[], tags:[number,number,number][] = []) => ({
+  tags:[[1,5,code] as [number,number,string],...tags], blob:row('',data).blob
+});
+const centre = record('net',[0,0,0x15003,4,0]);
+centre.blob = centre.blob.slice(2);
+const plans = savedPlans([
+  {kind:126, records:[centre]},
+  {kind:130, records:[record('part',[0,0x13f02,0])]},
+  {kind:111, records:[record('a',[],[[0x5003,0x1001,-8],[0x3f02,0x1001,4],[0x3f02,0x1801,12]])]}
+]);
+const chart = spiderCosts({...project,ext:{SPMODES:{plans}}},{S:{a:0},F:{a:2},makespan:2},{raw:{series:[]},ids:['part','net'],split:'component'});
+assert.deepEqual(chart?.series.map((s:any)=>s.pts.at(-1).v),[4,-8]);
+const column = savedColumns({...state,spiderFields:['UF']},{cols:[{id:'UF'}],text:()=> '—'},{ext:{SPMODES:{values:{UF:{a:'Value'}}}}});
+assert.equal(column?.[0].text({id:'a'}),'Value');
