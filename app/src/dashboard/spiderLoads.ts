@@ -28,6 +28,24 @@ export function sourceSeries(query: Row) {
   });
 }
 
+export function earlyDates(row:Row) {
+  return row.EarlyStart && row.EarlyFin ? {...row,Start:row.EarlyStart,Fin:row.EarlyFin} : row;
+}
+
+export function assignmentRows(project:Row): Row[] {
+  const data:Row[] = project.ext?.SPMODES?.loads;
+  if (!Array.isArray(data)) return [];
+  const counts = new Map<string,number>();
+  for (const row of data) counts.set(row.ResCode,(counts.get(row.ResCode) || 0)+1);
+  const byCode = new Map<string,Row>((project.spiderSource?.activities || []).map((a:Row)=>[a.Code,a]));
+  const totals = project.ext.SPMODES.values?.WorkLoadPlan;
+  return data.map(row=>{
+    const a=byCode.get(row.OperCode);
+    const amount = counts.get(row.ResCode)===1 ? totals?.['res:'+row.ResCode] : undefined;
+    return earlyDates({...row,Start:row.Start || a?.Start,Fin:row.Fin || a?.Fin,WorkLoadSum:row.WorkLoadSum ?? amount});
+  });
+}
+
 export function spiderLoads(project:Row, query:Row, origin:number) {
   const modes = project.ext?.SPMODES;
   const inputs = sourceSeries(query);
@@ -36,7 +54,7 @@ export function spiderLoads(project:Row, query:Row, origin:number) {
   const hours = query.measure === 'hours';
   const daily = new Map<string,number[]>();
   let end = 0;
-  for(const row of modes.loads) {
+  for(const row of assignmentRows(project)) {
     const a = rows.get(row.OperCode);
     const span = sourceSpan(row,origin);
     if(!a || !span) continue;
