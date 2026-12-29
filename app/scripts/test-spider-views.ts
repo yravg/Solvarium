@@ -285,3 +285,4 @@ assert.equal(deptRows().length,1);
 deptRows()[0].onToggle();
 assert.deepEqual(folds,{existing:true});
 assert.equal(deptRows().length,3);
+assert.equal(savedColumns({layoutId:'m:totals',spiderFields:['z_pln_group']},null)?.[0].just,'flex-end');
