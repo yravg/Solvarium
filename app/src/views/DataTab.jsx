@@ -19,6 +19,30 @@ import CalcProfileBar from './CalcProfileBar.tsx';
 import InlineCellEditor from './table/InlineCellEditor.tsx';
 import { applyInlineCellEdit, P6_EDITABLE_COLUMNS, PERT_EDITABLE_COLUMNS } from './table/gridKeyboard.ts';
 import { useUiMode } from '../workspace/shell/useUiMode.js';
+import DataGroupingBar from './table/DataGroupingBar.tsx';
+import ActivityCodesModal from './table/ActivityCodesModal.tsx';
+import {
+  computeWbsRollup,
+  readWbsCollapsed,
+  writeWbsCollapsed,
+  wbsStorageScope,
+  activityPctComplete,
+} from '../analysis/wbs/wbsRollups.ts';
+import {
+  DEFAULT_ACTIVITY_FILTER,
+  filterActivitiesByCriteria,
+  getActivityCodeValue,
+  getResponsibleOf,
+} from '../analysis/codes/activityCodes.ts';
+import {
+  readSavedDataLayouts,
+  writeSavedDataLayouts,
+  readActiveDataLayoutId,
+  writeActiveDataLayoutId,
+  saveDataViewLayout,
+  deleteDataViewLayout,
+} from '../analysis/table/savedViewLayouts.ts';
+import { pathChain, levelOf, wbsLabel, sortWbsPaths } from '../analysis/gantt/filters.js';
 import './datatab.css';
 
 const sent = (s = '') => s.charAt(0) + s.slice(1).toLowerCase(); // the older heads are stored in capitals, in every language
@@ -87,29 +111,193 @@ export default function DataTab({ v, ctx, app }) {
   const [critOnly, setCritOnly] = React.useState(false);
   const [activeCell, setActiveCell] = React.useState(null);
   const [editingCell, setEditingCell] = React.useState(null);
+  const [codesModalOpen, setCodesModalOpen] = React.useState(false);
+  const [savedLayouts, setSavedLayouts] = React.useState(() => readSavedDataLayouts());
+  const [activeLayoutId, setActiveLayoutId] = React.useState(() => readActiveDataLayoutId());
+  const initLayout = React.useMemo(
+    () => savedLayouts.find((l) => l.id === activeLayoutId) || null,
+    [], // eslint-disable-line react-hooks/exhaustive-deps
+  );
+  const [groupBy, setGroupBy] = React.useState(() => (initLayout ? initLayout.groupBy : 'wbs'));
+  const [localSortKey, setLocalSortKey] = React.useState(() => (initLayout ? initLayout.sortKey : ''));
+  const [localSortDir, setLocalSortDir] = React.useState(() => (initLayout ? initLayout.sortDir : 'asc'));
+  const [localFilter, setLocalFilter] = React.useState(() => (initLayout ? initLayout.filter : DEFAULT_ACTIVITY_FILTER));
   const cellRefs = React.useRef(new Map());
   const focusRafRef = React.useRef(0);
-  const colPreset = presetPick || (newUi ? 'p6' : (readPlannerOnboarding().role === 'msp' ? 'p6' : (currentMode() === 'p6' ? 'p6' : 'pert')));
+  const colPreset = presetPick || (initLayout && initLayout.colPreset) || (newUi ? 'p6' : (readPlannerOnboarding().role === 'msp' ? 'p6' : (currentMode() === 'p6' ? 'p6' : 'pert')));
   const selected = new Set(selectedIds(app || {}).map(String));
   const isP6Cols = colPreset === 'p6';
   const editableCols = isP6Cols ? P6_EDITABLE_COLUMNS : PERT_EDITABLE_COLUMNS;
   const colCount = editableCols.length;
-  const rawActs = (ctx && ctx.project && ctx.project.activities) || (app && app.project && app.project.activities) || [];
+  const projectObj = (app && app.project) || (ctx && ctx.project) || null;
+  const rawActs = (projectObj && projectObj.activities) || [];
   const actById = React.useMemo(() => new Map(rawActs.map(x => [x.id, x])), [rawActs]);
+  const wbsScope = 'data:' + wbsStorageScope(projectObj);
+  const [collapsedBands, setCollapsedBands] = React.useState(() => readWbsCollapsed(wbsScope));
+  React.useEffect(() => { setCollapsedBands(readWbsCollapsed(wbsScope)); }, [wbsScope]);
+  const toggleBand = React.useCallback((bandPath) => {
+    setCollapsedBands((prev) => {
+      const next = { ...prev, [bandPath]: !prev[bandPath] };
+      writeWbsCollapsed(wbsScope, next);
+      return next;
+    });
+  }, [wbsScope]);
   const sched = (app && typeof app.schedule === 'function' ? app.schedule() : null) || (ctx && ctx.cpm) || null;
+  const cpmObj = (ctx && ctx.cpm) || (app && typeof app.wsApi === 'function' && app.wsApi().cpm ? app.wsApi().cpm() : null) || sched || null;
   const tasksMap = (sched && (sched.tasks || sched.byId)) || {};
   const startIso = (app && app.state && app.state.startDate) || (ctx && ctx.startDate) || '2026-06-15';
   const [wsFilter] = useBus('filter', null), [wsSort] = useBus('sort.activities', null), wsIds = wsFilter && wsFilter.ids ? new Set(wsFilter.ids) : null;
   const isCritAct = (a) => {
     const raw = actById.get(a.id);
     const t = tasksMap[a.id];
-    const tf = t && typeof t.tf === 'number' ? t.tf : (raw && typeof raw.totalFloat === 'number' ? raw.totalFloat : null);
+    const tf = t && typeof t.tf === 'number' ? t.tf : (cpmObj && cpmObj.TF && typeof cpmObj.TF[a.id] === 'number' ? cpmObj.TF[a.id] : (raw && typeof raw.totalFloat === 'number' ? raw.totalFloat : null));
     return !!(a.critical || (raw && raw.critical) || (typeof tf === 'number' && tf <= 0));
   };
-  const shown = (a) => (!u || u.show(a.id)) && (!wsIds || wsIds.has(a.id)) && (!critOnly || isCritAct(a));
+  const localAllowedIds = React.useMemo(() => {
+    const kept = filterActivitiesByCriteria(projectObj, rawActs, cpmObj, localFilter);
+    return new Set(kept.map((x) => x.id));
+  }, [projectObj, rawActs, cpmObj, localFilter]);
+  const shown = (a) => (!u || u.show(a.id)) && (!wsIds || wsIds.has(a.id)) && localAllowedIds.has(a.id) && (!critOnly || isCritAct(a));
   const viewOnly = !canEdit(useRole()); // T-12-04: a viewer can look but not save
-  const visibleEditableActs = v.dEditable ? sortRows(v.dActs.filter(shown), wsSort) : [];
-  const rowCount = visibleEditableActs.length;
+  const sortList = React.useCallback((list) => {
+    const base = sortRows(list, wsSort);
+    if (!localSortKey) return base;
+    const S = (cpmObj && (cpmObj.S || cpmObj.ES)) || {};
+    const F = (cpmObj && (cpmObj.F || cpmObj.EF)) || {};
+    const TF = (cpmObj && cpmObj.TF) || {};
+    const dir = localSortDir === 'desc' ? -1 : 1;
+    return base.slice().sort((x, y) => {
+      const rx = actById.get(x.id) || {};
+      const ry = actById.get(y.id) || {};
+      let vx, vy;
+      if (localSortKey === 'id') { vx = x.id; vy = y.id; }
+      else if (localSortKey === 'name') { vx = x.name || ''; vy = y.name || ''; }
+      else if (localSortKey === 'dur') { vx = Number(rx.dur ?? x.dur) || 0; vy = Number(ry.dur ?? y.dur) || 0; }
+      else if (localSortKey === 'start') { vx = Number(S[x.id] ?? 0); vy = Number(S[y.id] ?? 0); }
+      else if (localSortKey === 'finish') { vx = Number(F[x.id] ?? 0); vy = Number(F[y.id] ?? 0); }
+      else if (localSortKey === 'tf') { vx = Number(TF[x.id] ?? 0); vy = Number(TF[y.id] ?? 0); }
+      else if (localSortKey === 'pct') { vx = activityPctComplete(rx); vy = activityPctComplete(ry); }
+      if (typeof vx === 'number' && typeof vy === 'number') return (vx - vy) * dir;
+      return String(vx ?? '').localeCompare(String(vy ?? ''), undefined, { numeric: true }) * dir;
+    });
+  }, [wsSort, localSortKey, localSortDir, cpmObj, actById]);
+  const visibleEditableActs = v.dEditable ? sortList(v.dActs.filter(shown)) : [];
+  const visibleReadonlyActs = v.dReadonly ? sortList(v.dActsRo.filter(shown)) : [];
+  const activeActRows = v.dEditable ? visibleEditableActs : visibleReadonlyActs;
+  const displayEntries = React.useMemo(() => {
+    const hasWbs = activeActRows.some((a) => { const r = actById.get(a.id); return Boolean(r && r.wbs); });
+    if (groupBy === 'none' || (groupBy === 'wbs' && !hasWbs)) {
+      return activeActRows.map((a, idx) => ({ kind: 'act', act: a, rowIdx: idx, depth: 0 }));
+    }
+    const entries = [];
+    if (groupBy === 'wbs') {
+      const order = [];
+      const seen = new Set();
+      const byPath = new Map();
+      const allByPath = new Map();
+      const unassigned = [];
+      for (const a of activeActRows) {
+        const raw = actById.get(a.id);
+        const wbs = raw && raw.wbs ? String(raw.wbs).trim() : '';
+        if (!wbs) { unassigned.push(a); continue; }
+        for (const p of pathChain(wbs)) {
+          if (!seen.has(p)) { seen.add(p); order.push(p); }
+          const arr = allByPath.get(p) || [];
+          arr.push(raw);
+          allByPath.set(p, arr);
+        }
+        const own = byPath.get(wbs) || [];
+        own.push(a);
+        byPath.set(wbs, own);
+      }
+      let idx = 0;
+      for (const a of unassigned) entries.push({ kind: 'act', act: a, rowIdx: idx++, depth: 0 });
+      for (const p of sortWbsPaths(projectObj, order)) {
+        const ancestors = pathChain(p).slice(0, -1);
+        if (ancestors.some((anc) => collapsedBands[anc])) continue;
+        const rawList = allByPath.get(p) || [];
+        const roll = computeWbsRollup(projectObj, rawList, cpmObj, { startISO: startIso });
+        const closed = !!collapsedBands[p];
+        entries.push({ kind: 'band', path: p, label: wbsLabel(projectObj, p), depth: Math.max(0, levelOf(p) - 1), closed, roll });
+        if (!closed) {
+          for (const a of byPath.get(p) || []) entries.push({ kind: 'act', act: a, rowIdx: idx++, depth: levelOf(p) });
+        }
+      }
+      return entries;
+    }
+    const order = [];
+    const groups = new Map();
+    const rawGroups = new Map();
+    const codeType = groupBy.startsWith('code:') ? groupBy.slice(5) : null;
+    for (const a of activeActRows) {
+      const raw = actById.get(a.id) || { id: a.id };
+      const key = codeType
+        ? (getActivityCodeValue(projectObj, raw, codeType) || '(Unassigned)')
+        : (getResponsibleOf(projectObj, raw) || '(Unassigned)');
+      if (!groups.has(key)) { groups.set(key, []); rawGroups.set(key, []); order.push(key); }
+      groups.get(key).push(a);
+      rawGroups.get(key).push(raw);
+    }
+    let idx = 0;
+    for (const k of order) {
+      const closed = !!collapsedBands[k];
+      const roll = computeWbsRollup(projectObj, rawGroups.get(k) || [], cpmObj, { startISO: startIso });
+      entries.push({ kind: 'band', path: k, label: k, depth: 0, closed, roll });
+      if (!closed) {
+        for (const a of groups.get(k) || []) entries.push({ kind: 'act', act: a, rowIdx: idx++, depth: 1 });
+      }
+    }
+    return entries;
+  }, [activeActRows, actById, groupBy, projectObj, collapsedBands, cpmObj, startIso]);
+  const allBandPaths = React.useMemo(
+    () => displayEntries.filter((e) => e.kind === 'band').map((e) => e.path),
+    [displayEntries],
+  );
+  const expandAllBands = () => { setCollapsedBands({}); writeWbsCollapsed(wbsScope, {}); };
+  const collapseAllBands = () => {
+    const next = Object.fromEntries(allBandPaths.map((p) => [p, true]));
+    setCollapsedBands(next);
+    writeWbsCollapsed(wbsScope, next);
+  };
+  const onSelectSavedLayout = (id) => {
+    setActiveLayoutId(id);
+    writeActiveDataLayoutId(id);
+    const hit = savedLayouts.find((l) => l.id === id);
+    if (!hit) return;
+    setGroupBy(hit.groupBy);
+    setLocalSortKey(hit.sortKey);
+    setLocalSortDir(hit.sortDir);
+    setLocalFilter(hit.filter);
+    if (hit.colPreset) setPresetPick(hit.colPreset);
+  };
+  const onSaveCurrentLayout = (name) => {
+    const res = saveDataViewLayout(savedLayouts, name, {
+      groupBy,
+      sortKey: localSortKey,
+      sortDir: localSortDir,
+      filter: localFilter,
+      colPreset,
+    });
+    if (!res.ok) return;
+    setSavedLayouts(res.list);
+    writeSavedDataLayouts(res.list);
+    setActiveLayoutId(res.layout.id);
+    writeActiveDataLayoutId(res.layout.id);
+  };
+  const onDeleteSavedLayout = (id) => {
+    const next = deleteDataViewLayout(savedLayouts, id);
+    setSavedLayouts(next);
+    writeSavedDataLayouts(next);
+    if (activeLayoutId === id) {
+      setActiveLayoutId('');
+      writeActiveDataLayoutId('');
+    }
+  };
+  const handleCommitProject = (nextProj, label) => {
+    if (app && typeof app.wsCommit === 'function') app.wsCommit(nextProj, label);
+    else if (app && typeof app.wsApi === 'function' && app.wsApi().commit) app.wsApi().commit(nextProj, label);
+  };
+  const rowCount = displayEntries.filter((e) => e.kind === 'act').length;
   const registerCellRef = React.useCallback((r, c, el) => {
     const key = r + ':' + c;
     if (el) cellRefs.current.set(key, el);
@@ -197,6 +385,37 @@ export default function DataTab({ v, ctx, app }) {
             {v.dEditable ? <button type="button" onClick={v.onAddAct} className="btn">{tr('datatab.add_activity')}</button> : null}
           </div>
           ) : null}
+          <DataGroupingBar
+            project={projectObj}
+            groupBy={groupBy}
+            onGroupByChange={(next) => { setGroupBy(next); }}
+            sortKey={localSortKey}
+            sortDir={localSortDir}
+            onSortChange={(k, d) => { setLocalSortKey(k); setLocalSortDir(d); }}
+            filter={localFilter}
+            onFilterChange={(patch) => setLocalFilter((prev) => ({ ...prev, ...patch }))}
+            onClearFilter={() => setLocalFilter(DEFAULT_ACTIVITY_FILTER)}
+            savedLayouts={savedLayouts}
+            activeLayoutId={activeLayoutId}
+            onSelectLayout={onSelectSavedLayout}
+            onSaveLayout={onSaveCurrentLayout}
+            onDeleteLayout={onDeleteSavedLayout}
+            onExpandAll={expandAllBands}
+            onCollapseAll={collapseAllBands}
+            onOpenCodes={() => setCodesModalOpen(true)}
+            onOpenGlobalChange={app && app.wsOpen ? () => app.wsOpen('F211', {}) : undefined}
+            matchedCount={activeActRows.length}
+            totalCount={nActs}
+          />
+          {codesModalOpen && projectObj ? (
+            <ActivityCodesModal
+              project={projectObj}
+              selectedActIds={[...selected]}
+              readOnly={viewOnly}
+              onCommit={handleCommitProject}
+              onClose={() => setCodesModalOpen(false)}
+            />
+          ) : null}
           {u && u.empty ? <div data-testid="unc-empty" className="dta-note">{tr('data.unc_empty')}</div> : null}
           {v.dReadonly ? <div className="dta-note">{v.dReadonlyNote}</div> : null}
           <Table label={sent(tr('datatab.activities'))} sheet testid="data-scroll" className="dta-sheet native-schedule" data-density={newUi ? density : undefined} data-grid-active={activeCell ? activeCell.row + ':' + activeCell.col : undefined} style={{ minWidth: minW }}>
@@ -242,9 +461,102 @@ export default function DataTab({ v, ctx, app }) {
               {v.dResHead.map(h => <Th key={h.key} num title={h.title}>{h.label}</Th>)}
             </tr></thead>
             <tbody>
-              {v.dEditable ? visibleEditableActs.map((a, rowIdx) => {
+              {displayEntries.map((entry) => {
+                if (entry.kind === 'band') {
+                  const safeBandId = entry.path.replace(/[^a-zA-Z0-9_-]+/g, '_');
+                  const r = entry.roll;
+                  const costTxt = '$' + Math.round(r.totalCost).toLocaleString('en-US');
+                  const tfTxt = r.minTotalFloat != null ? `${r.minTotalFloat}d` : '—';
+                  const durTxt = r.duration != null ? `${r.duration}d` : '—';
+                  return (
+                    <tr
+                      key={'band:' + entry.path}
+                      className={'dta-wbs-band dta-wbs-d' + Math.min(3, entry.depth)}
+                      data-testid={'data-band-' + safeBandId}
+                      data-band-path={entry.path}
+                      data-expanded={entry.closed ? 'false' : 'true'}
+                    >
+                      <td className="dta-id">
+                        <button
+                          type="button"
+                          className="dta-band-tog"
+                          data-testid={'data-band-tog-' + safeBandId}
+                          aria-expanded={!entry.closed}
+                          aria-label={(entry.closed ? 'Expand ' : 'Collapse ') + entry.label}
+                          onClick={() => toggleBand(entry.path)}
+                        >
+                          {entry.closed ? '▸' : '▾'}
+                        </button>
+                      </td>
+                      <td className="dta-tx" style={{ paddingLeft: 6 + entry.depth * 14 }}>
+                        <span className="dta-band-name">{entry.label}</span>
+                        <span className="dta-band-cnt">{` (${r.count})`}</span>
+                      </td>
+                      <td className="dta-ro num" data-testid={'data-band-dur-' + safeBandId}>{durTxt}</td>
+                      {isP6Cols ? (
+                        <>
+                          <td className="dta-ro num">{'—'}</td>
+                          <td className="dta-ro num" data-testid={'data-band-pct-' + safeBandId}>{`${r.pctComplete}%`}</td>
+                          <td className="dta-ro">{'—'}</td>
+                          <td className="dta-ro">{'—'}</td>
+                          <td className="dta-ro num" data-testid={'data-band-tf-' + safeBandId}>{tfTxt}</td>
+                        </>
+                      ) : (
+                        <>
+                          {u ? <td className="dta-ro" colSpan={3}>{`${r.pctComplete}% · TF ${tfTxt}`}</td> : null}
+                        </>
+                      )}
+                      <td className="dta-ro" data-testid={'data-band-start-' + safeBandId}>{r.startISO}</td>
+                      <td className="dta-ro" data-testid={'data-band-finish-' + safeBandId}>{r.finishISO}</td>
+                      <td className="dta-ro">{'—'}</td>
+                      {!isP6Cols ? (
+                        <>
+                          <td className="dta-ro" data-testid={'data-band-pct-' + safeBandId}>{`${r.pctComplete}%`}</td>
+                          <td className="dta-ro num" data-testid={'data-band-tf-' + safeBandId}>{tfTxt}</td>
+                          <td className="dta-ro num" data-testid={'data-band-cost-' + safeBandId}>{costTxt}</td>
+                        </>
+                      ) : null}
+                      <td className="dta-ro" data-testid={isP6Cols ? 'data-band-cost-' + safeBandId : undefined}>{isP6Cols ? `Cost ${costTxt}` : '—'}</td>
+                      <td className="dta-ro">{r.criticalCount ? `${r.criticalCount} crit` : '—'}</td>
+                      {v.dEditable ? v.dResHead.map(h => <td key={h.key} className="dta-ro num">{'—'}</td>) : (v.dResSpan ? <td className="dta-ro" colSpan={v.dResSpan}>{'—'}</td> : null)}
+                    </tr>
+                  );
+                }
+                const a = entry.act;
+                const rowIdx = entry.rowIdx;
                 const rawAct = actById.get(a.id);
                 const pm = isP6Cols ? p6MetaOf(rawAct, tasksMap[a.id], startIso) : null;
+                if (!v.dEditable) {
+                  return (
+                  <tr key={a.id} data-selected={selected.has(String(a.id)) || undefined}>
+                    <td className="dta-id" title={a.id}>{a.id}</td>
+                    <td className="dta-tx" title={a.name} style={entry.depth ? { paddingLeft: 6 + entry.depth * 10 } : undefined}>{a.name}</td>
+                    <td className="dta-ro num">{a.dur}</td>
+                    {isP6Cols ? (
+                      <>
+                        <td className="dta-ro num" data-testid={'p6-rem-' + a.id}>{pm.rem}</td>
+                        <td className="dta-ro num" data-testid={'p6-pct-' + a.id}>{pm.pct}</td>
+                        <td className="dta-ro" data-testid={'p6-as-' + a.id}>{pm.as}</td>
+                        <td className="dta-ro" data-testid={'p6-af-' + a.id}>{pm.af}</td>
+                        <td className="dta-ro num" data-testid={'p6-tf-' + a.id}>{pm.tf}</td>
+                      </>
+                    ) : <UncCells u={u} id={a.id} />}
+                    <td className="dta-ro">{a.sd}</td>
+                    <td className="dta-ro">{a.fd}</td>
+                    <td className="dta-ro">{a.cal}</td>
+                    {!isP6Cols ? (
+                      <>
+                        <td className="dta-ro">{a.contractDate}</td>
+                        <td className="dta-ro num">{a.crashCut}</td>
+                        <td className="dta-ro num">{a.crashCost}</td>
+                      </>
+                    ) : null}
+                    <td className="dta-ro" title={a.preds}>{a.preds}</td>
+                    <td className="dta-ro">{rawAct ? (rawAct.notes || rawAct.code || '—') : '—'}</td>
+                    <td className="dta-ro num" colSpan={v.dResSpan}>{a.req}</td>
+                  </tr>
+                  );
+                }
                 const cellProps = (colIdx, field, kind, val, extra = {}) => ({
                   row: rowIdx,
                   col: colIdx,
@@ -312,39 +624,8 @@ export default function DataTab({ v, ctx, app }) {
                     <td key={c.key}><input key={c.key} className="dta-ci r" aria-label={sent(tr('datatab.resources')) + ' ' + c.rid + ' ' + a.id} defaultValue={c.val} onBlur={c.onBlur} data-testid={'req-' + a.id + '-' + c.rid} /></td>
                   ))}
                 </tr>
-              ); }) : null}
-              {v.dReadonly ? sortRows(v.dActsRo.filter(shown), wsSort).map(a => {
-                const rawAct = actById.get(a.id);
-                const pm = isP6Cols ? p6MetaOf(rawAct, tasksMap[a.id], startIso) : null;
-                return (
-                <tr key={a.id} data-selected={selected.has(String(a.id)) || undefined}>
-                  <td className="dta-id" title={a.id}>{a.id}</td>
-                  <td className="dta-tx" title={a.name}>{a.name}</td>
-                  <td className="dta-ro num">{a.dur}</td>
-                  {isP6Cols ? (
-                    <>
-                      <td className="dta-ro num" data-testid={'p6-rem-' + a.id}>{pm.rem}</td>
-                      <td className="dta-ro num" data-testid={'p6-pct-' + a.id}>{pm.pct}</td>
-                      <td className="dta-ro" data-testid={'p6-as-' + a.id}>{pm.as}</td>
-                      <td className="dta-ro" data-testid={'p6-af-' + a.id}>{pm.af}</td>
-                      <td className="dta-ro num" data-testid={'p6-tf-' + a.id}>{pm.tf}</td>
-                    </>
-                  ) : <UncCells u={u} id={a.id} />}
-                  <td className="dta-ro">{a.sd}</td>
-                  <td className="dta-ro">{a.fd}</td>
-                  <td className="dta-ro">{a.cal}</td>
-                  {!isP6Cols ? (
-                    <>
-                      <td className="dta-ro">{a.contractDate}</td>
-                      <td className="dta-ro num">{a.crashCut}</td>
-                      <td className="dta-ro num">{a.crashCost}</td>
-                    </>
-                  ) : null}
-                  <td className="dta-ro" title={a.preds}>{a.preds}</td>
-                  <td className="dta-ro">{rawAct ? (rawAct.notes || rawAct.code || '—') : '—'}</td>
-                  <td className="dta-ro num" colSpan={v.dResSpan}>{a.req}</td>
-                </tr>
-              ); }) : null}
+                );
+              })}
             </tbody>
           </Table>
           <div className="dta-foot" title={v.dActsCaption} style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: 8 }}>

@@ -10,6 +10,7 @@ import { CODE_SCOPES, addCodeValue, codeBands, codesInScope, currentCode, filter
 addStrings(extra);
 import Confirm from './Confirm.jsx';
 import { keyActivate } from '../../util/keyActivate.js';
+import ActivityCodesModal from '../../views/table/ActivityCodesModal.tsx';
 
 const cap = (field) => tr((CODE_CATALOGUE.find(c => c.field === field) || {}).key || field);
 
@@ -25,6 +26,7 @@ export default function Codes({ app }) {
   const [addVal, setAddVal] = useState('');
   const [err, setErr] = useState('');
   const [ask, setAsk] = useState(false);
+  const [manageOpen, setManageOpen] = useState(false);
   if (!a) return <div className="p6bp-locked" data-testid="bp-no-sel" aria-disabled="true">{ids.length > 1 ? tr('ws.bp.sel_many', { n: ids.length }) : tr('ws.bp.sel_none')}</div>;
   const api = app.wsApi(), ro = api.role() === 'viewer';
   const all = codeRows(app.project, a.id);
@@ -58,9 +60,19 @@ export default function Codes({ app }) {
       </table>
       {!rows.length ? <div className="p6bp4-note">{tr('ws.p6bp4.no_codes')}</div> : null}
       <div className="p6bp-actions">
-        <button type="button" disabled={ro || !(f16.codeTypes || []).length} data-testid="p6bp4-code-assign" onClick={() => { setOpen(true); setScope('global'); setQ(''); const first = codesInScope(f16.codeTypes, 'global')[0]; setAddType(first ? first.name : ''); setPick(first ? { type: first.name, value: currentCode(f16, a.id, first.name) } : null); }}>{tr('ws.p6bp4.assign')}</button>
+        <button type="button" disabled={ro || !(f16.codeTypes || []).length} data-testid="p6bp4-code-assign" onClick={() => { setOpen(true); setScope('global'); setQ(''); const first = codesInScope(f16.codeTypes, 'global')[0] || (f16.codeTypes || [])[0]; setAddType(first ? first.name : ''); setPick(first ? { type: first.name, value: currentCode(f16, a.id, first.name) } : null); }}>{tr('ws.p6bp4.assign')}</button>
+        <button type="button" disabled={ro} data-testid="p6bp4-code-manage" onClick={() => setManageOpen(true)}>Manage Types</button>
         <button type="button" disabled={ro || sel < 0 || !rows[sel]} data-testid="p6bp4-code-remove" onClick={() => setAsk('codes.remove')}>{tr('ws.p6bp4.remove')}</button>
       </div>
+      {manageOpen ? (
+        <ActivityCodesModal
+          project={app.project}
+          selectedActIds={[a.id]}
+          readOnly={ro}
+          onCommit={(nextProj, label) => api.commit(nextProj, label)}
+          onClose={() => setManageOpen(false)}
+        />
+      ) : null}
       {open ? (
         <div className="p6bp4-form" role="dialog" aria-modal="true" aria-label={tr('ws.p6bp4.assign')} data-testid="p6bp4-code-dlg">
           <div role="radiogroup" aria-label={tr('ws.p6bp13b.scope_global')}>
