@@ -5,9 +5,9 @@ import type { ReactElement } from 'react';
 import { addStrings, tr, useLocale } from '../../i18n/index.js';
 import strings from '../../i18n/ws/settings.json' with { type: 'json' };
 import { navHistory } from '../../workspace/quick/QuickAccess.jsx';
-import { NAV, ROWS, AIC_SECTION_KEY, PAGE_KEY, SETTINGS_OPEN, startPage, resolvePage, searchSettings } from './model.ts';
+import { NAV, ROWS, AIC_SECTION_KEY, PAGE_KEY, SETTINGS_OPEN, startPage, resolvePage, settingsDetail, searchSettings } from './model.ts';
 import type { SettingsPageId, SettingsSearchResult } from './model.ts';
-import { takePending } from './open.js';
+import { consumePending, takePending } from './open.js';
 import { useUpdates } from './updates.ts';
 import { Ic, Mk, PageHead } from './parts.tsx';
 import { useAiCap, QualityPage, LabPage, MemoryPage } from './aiPages.tsx';
@@ -94,6 +94,7 @@ export default function SettingsTab({ v, app }: SettingsTabProps): ReactElement 
     return pend ? startPage({ tab: 'settings', page: pend.page }) : startPage({ tab: app.state.tab, aicSection: aic, page: pg });
   });
   const [detail, setDetail] = useState<SettingsDetail>(pend || {});
+  useEffect(() => { consumePending(pend); }, [pend]);
   const [q, setQ] = useState('');
   const [hl, setHl] = useState<string | null>(null);
   const [navOpen, setNavOpen] = useState(false);
@@ -112,10 +113,7 @@ export default function SettingsTab({ v, app }: SettingsTabProps): ReactElement 
   const go = useCallback((raw: string | null | undefined, row: string | null = null, d: SettingsDetail = {}) => {
     const p = resolvePage(raw);
     if (!p) return;
-    const nextDetail: SettingsDetail = { ...(d || {}) };
-    if (raw === 'solvers') nextDetail.sub = 'solvers';
-    if (raw === 'bench') nextDetail.sub = 'bench';
-    if (raw === 'lab') nextDetail.showLab = true;
+    const nextDetail = settingsDetail(raw, d || {});
     setPageRaw(p);
     remember(p);
     setHl(row);
