@@ -11,6 +11,14 @@ export function SavedDisclosure({open}:{open:boolean}) {
 export function SavedRibbon() {
   const [expanded,setExpanded]=useState(false);
   return <>
+    <style>{`
+      [data-saved-presentation="sdpm"] select[data-testid="gantt-pane-mode"] {
+        font:12px Arial,sans-serif!important;max-width:min(300px,100%)!important;
+        min-width:0!important;height:22px;padding:0 3px;appearance:auto;
+        color:black;background:white;border:1px solid #777;border-radius:0;
+        box-shadow:inset 1px 1px #ddd,1px 1px white;
+      }
+    `}</style>
     {!expanded && <style>{`
       .app-root:has([data-testid="gantt-saved-ribbon"][aria-expanded="false"]) > .gtop .gt-island > .rb-row,
       .app-root:has([data-testid="gantt-saved-ribbon"][aria-expanded="false"]) > .wq-toprow,
