@@ -37,7 +37,7 @@
 //   'allow' (not 0..100 %); hours .. days are null when the speed (wxHours .. days: or the allowance) is wrong.
 // distanceTable(platforms) -> [[nmi]]: nmiBetween of every pair, platforms order, 0 on the diagonal.
 
-import { platformOf } from './sequence.js';
+import { platformOf } from './sequence.ts';
 
 const A = 6378137, F = 1 / 298.257223563, K0 = 0.9996, R = 6371008.8, NM = 1852;
 const N = F / (2 - F), N2 = N * N, N3 = N2 * N;

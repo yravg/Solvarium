@@ -9,7 +9,7 @@
 import { csvRows, parseRecipeMatrix, recipeProject } from '../analysis/alice/recipeMatrix.js';
 import { ifcElements } from '../analysis/alice/ifcModel.ts';
 import { readIfc } from '../workspace/logic/ifcBind.js';
-import { guessMapping, scopeFromRows, zoneSetsFrom, createRelations } from '../analysis/gen/boq.js';
+import { guessMapping, scopeFromRows, zoneSetsFrom, createRelations } from '../analysis/gen/boq.ts';
 import { MODEL_SAMPLES as MODEL_FILES } from './demoFiles.ts';
 
 export type ModelElementTuple = [string, string, number, number, number, number, number, number];

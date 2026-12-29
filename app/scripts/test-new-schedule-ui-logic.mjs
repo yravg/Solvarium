@@ -1,6 +1,6 @@
 // Pure tests for workspace/logic/newScheduleUi.js (F190 wizard screens). Numbers are hand-computed in the comments.
 import assert from 'node:assert/strict';
-import { startWizard, setAnswer, skipQuestion } from '../src/analysis/newschedule/questions.js';
+import { startWizard, setAnswer, skipQuestion } from '../src/analysis/newschedule/questions.ts';
 import * as U from '../src/workspace/logic/newScheduleUi.js';
 
 let st = startWizard('road');

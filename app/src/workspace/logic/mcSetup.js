@@ -10,7 +10,7 @@ import { ssiTornado, crucialityTornado, costTornado, wdAt, convergence } from '.
 import { scatterSample } from '../../analysis/risk/jcl.ts';
 import { fnv1a } from '../../analysis/risk/fingerprint.js';
 import { hasPost } from '../../analysis/risk/qsra.ts';
-import { spiderOf, isEmpty as spiderEmpty, compileEvents } from '../../analysis/risk/spiderRisk.js';
+import { spiderOf, isEmpty as spiderEmpty, compileEvents } from '../../analysis/risk/spiderRisk.ts';
 import { actCost, setDur, scenOf } from './riskScenarios.js';
 import { DEFAULT, THREE, setupOf, inputsOf } from './mcInputs.js';
 export { MODES, DIST_LABELS, FIELDS, setupOf, inputsOf } from './mcInputs.js'; // the setup reader lives in mcInputs.js (no simulation in it, bundle plan step 5)

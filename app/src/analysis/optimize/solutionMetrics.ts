@@ -3,7 +3,7 @@ import { findSolutions, solutionProject } from '../../agent/workflow/explore.js'
 import { LAB } from '../../agent/workflow/exploreDeep.js';
 import { costReport } from '../alice/costReport.ts';
 import type { CostReportProject, CostReportScheduleResult } from '../alice/costReport.ts';
-import { solutionType } from './solutionSet.js';
+import { solutionType } from './solutionSet.ts';
 import { accelEdits } from '../timecost/accel.ts';
 import { evaluateValueDistribution, computeActivityValueImpact } from '../value/valueFunction.js';
 

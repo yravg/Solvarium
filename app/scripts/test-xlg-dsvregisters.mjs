@@ -3,7 +3,7 @@
 // the Punch List and certificates, the Mech. Connector fragnet and the leftover deliverables sheet.
 import { spoolStatus, gasketOf, register, tieInCounts, removalLog, mergeVariants, spoolChain, liftCheck, punchSummary, closePunch, certificates,
   fragnet, deliverables, archiveSheet } from '../src/analysis/xlg/dsvRegisters.ts';
-import { tmin, fmtMin } from '../src/analysis/xlg/dsvTime.js';
+import { tmin, fmtMin } from '../src/analysis/xlg/dsvTime.ts';
 import { dsvSteps, dsvSpools, SPOOL_MENTIONS, PUNCH, CERTIFICATES, FRAGNET, dsvDeliverables } from './xlg-dsv-synth.mjs';
 
 let pass = 0, fail = 0;

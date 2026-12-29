@@ -30,7 +30,7 @@ import { strFromU8 } from 'fflate';
 import { ACUMEN_RISK_KEYS, acumenRiskFixture } from './fixtures.mjs';
 import { networkFromXer } from '../src/analysis/parity/network.js';
 import { readBook, readActivityUncertainty, readRiskRegister, parseEventTemplate } from '../src/io/acumenRisk.js';
-import { acumenModel, simulateAcumen, acumenSummary, acumenDrivers, acumenPValue } from '../src/analysis/risk/acumen.js';
+import { acumenModel, simulateAcumen, acumenSummary, acumenDrivers, acumenPValue } from '../src/analysis/risk/acumen.ts';
 import { readAcumenRiskResults, readRiskOutputs } from '../src/io/afw.ts';
 import { safeUnzip } from '../src/io/safeZip.js';
 

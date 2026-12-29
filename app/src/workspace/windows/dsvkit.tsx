@@ -8,7 +8,7 @@ import { downloadBytes } from './c08kit.tsx';
 import { useBook, Empty } from './F122kit.tsx';
 import type { BookApi } from './F122kit.tsx';
 import { DSV_EXT, heldBook, holdBook, dropBook, onBook, writeIntoBook } from '../logic/dsvStore.js';
-import { fmtMin } from '../../analysis/xlg/dsvTime.js';
+import { fmtMin } from '../../analysis/xlg/dsvTime.ts';
 export { Tbl, n1, n0 } from './F122kit.tsx';
 
 const Btn = RawBtn as unknown as (props: Record<string, unknown>) => ReactElement | null;

@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
 import { tr } from '../../i18n/index.js';
-import { axisValue, axisDirection, paretoOptimal, clusterNear, clusterLabel } from '../../analysis/optimize/solutionSet.js';
+import { axisValue, axisDirection, paretoOptimal, clusterNear, clusterLabel } from '../../analysis/optimize/solutionSet.ts';
 
 export const PALETTE: string[] = ['#1f77b4', '#b45f06', '#1a7f2a', '#8250b4', '#8a6d00', '#0f7f8c'];
 const METRIC_RAMP: string[] = ['#a63a1f', '#b45f06', '#8a6d00', '#0f7f8c', '#1a7f2a'];

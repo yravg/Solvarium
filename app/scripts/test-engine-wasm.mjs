@@ -12,7 +12,7 @@ import * as E from '../src/engine/engine.js';
 import { engineApi } from '../src/engine/engineApi.js';
 import { checkFields } from './engine-wasm-fields.mjs';
 import { evalMetrics } from '../src/analysis/quality/fuse.js';
-import { sequenceCheck } from '../src/analysis/xlg/sequence.js';
+import { sequenceCheck } from '../src/analysis/xlg/sequence.ts';
 import { remapNames } from '../src/io/xlsxNames.ts';
 import { evalNtp } from '../src/io/xlsxNtp.ts';
 import { vesselTracks } from '../src/analysis/xlg/tracks.js';

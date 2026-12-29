@@ -3,14 +3,14 @@
 // arguments as JSON (a Map as [key, value] entries, a Set as a list, a catOf callback as a { type: category } table), the JS result through
 // the same JSON (Maps as entries, functions dropped). Inputs come from the synthetic book of scripts/xlg-dsv-synth.mjs plus hand-made edges
 // and seeded fuzz (seed 2026). Synthetic data only.
-import * as T from '../src/analysis/xlg/dsvTime.js';
-import * as G from '../src/analysis/xlg/dsvGantt.js';
+import * as T from '../src/analysis/xlg/dsvTime.ts';
+import * as G from '../src/analysis/xlg/dsvGantt.ts';
 import * as V from '../src/analysis/xlg/dsvRevisions.ts';
 import * as L from '../src/analysis/xlg/dsvLog.ts';
 import * as RG from '../src/analysis/xlg/dsvRegisters.ts';
 import * as DB from '../src/analysis/xlg/dsvDash.ts';
 import * as BH from '../src/analysis/xlg/bookHealth.ts';
-import { tmin } from '../src/analysis/xlg/dsvTime.js';
+import { tmin } from '../src/analysis/xlg/dsvTime.ts';
 import { dsvChain, chainSheet, dsvGanttSheets, CUTOFFS, SCROLL, CAMPAIGN_START, dsvLog, CATEGORIES, dsvSteps, dsvSpools, SPOOL_MENTIONS, PUNCH, CERTIFICATES, FRAGNET, dsvDeliverables,
   SEALINES, DATA_DATE, PREV_DATE, SNAPSHOT_PCT, dsvDashSheet, dsvBook } from './xlg-dsv-synth.mjs';
 

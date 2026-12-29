@@ -1,8 +1,8 @@
 // RS-XLG.18 golden cases of the standards library core (analysis/xlg/rulesStd.js: semverCmp, effectiveRules, sectionCounts, ruleState,
 // validate, kmQty) for engine-rs/golden/xlg-rules.json (gen-engine-golden.mjs). The synthetic library of rulesDemo.js, hand-made refusals
 // (output { error }) and seeded synthetic chains (seed 1407). Invented names only, never client data.
-import { semverCmp, effectiveRules, sectionCounts, ruleState, validate, kmQty, SECTIONS } from '../src/analysis/xlg/rulesStd.js';
-import { LIBRARY, PFCC_STD } from '../src/analysis/xlg/rulesDemo.js';
+import { semverCmp, effectiveRules, sectionCounts, ruleState, validate, kmQty, SECTIONS } from '../src/analysis/xlg/rulesStd.ts';
+import { LIBRARY, PFCC_STD } from '../src/analysis/xlg/rulesDemo.ts';
 
 function rng(seed) { let s = seed >>> 0; return () => { s = (Math.imul(s, 1664525) + 1013904223) >>> 0; return s / 4294967296; }; }
 const ex = (f) => { try { return { out: f() }; } catch (e) { return { error: e.message }; } };

@@ -2,10 +2,10 @@
 // contract (analysis/xlg/contractDemo.js, row 13) and library (rulesDemo.js): upgrade diff 1.2.0 -> 1.3.0, engine bindings and their resolution
 // against the installed core, risk and LD under the standard, the evidence stamp, the Apply preview, Apply in one step, Unapply, the run over
 // six sources and the release gate of the two client builds. Expected numbers are hand-computed from boards 66 and 68-70.
-import * as A from '../src/analysis/xlg/rulesApply.js';
-import * as S from '../src/analysis/xlg/rulesStd.js';
-import * as D from '../src/analysis/xlg/rulesDemo.js';
-import { PFCC } from '../src/analysis/xlg/contractDemo.js';
+import * as A from '../src/analysis/xlg/rulesApply.ts';
+import * as S from '../src/analysis/xlg/rulesStd.ts';
+import * as D from '../src/analysis/xlg/rulesDemo.ts';
+import { PFCC } from '../src/analysis/xlg/contractDemo.ts';
 import { buildCore, stateUnder, previewApply, applyNow, runMany } from '../src/workspace/logic/xlgRules.js';
 import * as ST from '../src/workspace/logic/xlgRulesStore.js';
 import { zipSync, strToU8 } from 'fflate';

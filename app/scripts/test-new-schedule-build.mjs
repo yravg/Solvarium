@@ -3,10 +3,10 @@
 import * as E from '../src/engine/engine.js';
 import { scheduleApi } from '../src/agent/scheduleApi.js';
 import { packById } from '../src/agent/industry/index.js';
-import { startWizard, setAnswer, fillFrom } from '../src/analysis/newschedule/questions.js';
-import { fileToAnswers, parseDuration, parsePreds, parseDate } from '../src/analysis/newschedule/adapter.js';
+import { startWizard, setAnswer, fillFrom } from '../src/analysis/newschedule/questions.ts';
+import { fileToAnswers, parseDuration, parsePreds, parseDate } from '../src/analysis/newschedule/adapter.ts';
 import { pdfToAnswers } from '../src/analysis/newschedule/pdf.js';
-import { buildProject } from '../src/analysis/newschedule/build.js';
+import { buildProject } from '../src/analysis/newschedule/build.ts';
 
 let fails = 0;
 const ok = (c, m) => { console.log((c ? '  ✓ ' : '  ✗ ') + m); if (!c) fails++; };

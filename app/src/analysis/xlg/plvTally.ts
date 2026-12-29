@@ -5,7 +5,7 @@
 //                 laid of shipped to date (arrived) and planned (line joints / all shipped)
 //   pipeOnBoard   XLG-91 the on-deck pipe against the lay rate: stock-out moment (to the hour), joint and KP, gap to the next arrival, owner
 //   mom           XLG-91 welds to date and remaining, pipe on board and still to arrive, rejected and returned
-import { DAY, round } from './fieldTime.js';
+import { DAY, round } from './fieldTime.ts';
 
 export interface PlvJointRow {
   line: string;

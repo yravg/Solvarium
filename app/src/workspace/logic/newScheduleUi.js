@@ -15,7 +15,7 @@
 //   barModel(project, dates, crit = null, rows = 8) -> [{ id, name, x, w, crit }]   percent of the span (buildProject dates { id: { start, finish } } ISO,
 //       finish inclusive) for the result preview; crit = Set of critical ids; no dates = []
 // Refusals: nothing throws; missing input gives the empty answer.
-import { QUESTIONS } from '../../analysis/newschedule/questions.js';
+import { QUESTIONS } from '../../analysis/newschedule/questions.ts';
 
 const KEYS = QUESTIONS.map(q => q.key);
 

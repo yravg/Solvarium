@@ -3,7 +3,7 @@
 // (workspace/logic/xlgVessel.js tracksOf); the synthetic sample campaign when no vessel workbook with coordinates is linked.
 import React, { useMemo, useState } from 'react';
 import type { ChangeEvent, ReactElement } from 'react';
-import { vesselUtilisation } from '../../analysis/xlg/vesselUse.js';
+import { vesselUtilisation } from '../../analysis/xlg/vesselUse.ts';
 import { vesselSource, tracksOf, rates } from '../logic/xlgVessel.js';
 import { useAppRev, Sec as RawSec, Kpi as RawKpi, Btn as RawBtn } from './c04kit.tsx';
 import { addStrings } from '../../i18n/index.js';

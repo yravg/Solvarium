@@ -3,7 +3,7 @@
 import React, { useState, useCallback } from 'react';
 import type { ReactElement, ReactNode } from 'react';
 import { useAppRev, Btn as RawBtn } from './c04kit.tsx';
-import { fmt, fmtDay } from '../../analysis/xlg/fieldTime.js';
+import { fmt, fmtDay } from '../../analysis/xlg/fieldTime.ts';
 
 const Btn = RawBtn as unknown as (props: Record<string, unknown>) => ReactElement | null;
 

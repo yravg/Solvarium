@@ -1,5 +1,5 @@
 // HLV book, Dashboard (canvas row 8, board 40, cards XLG-76, XLG-77). Pure; moments in minutes (fieldTime.js), hours decimal.
-import { DAY, round } from './fieldTime.js';
+import { DAY, round } from './fieldTime.ts';
 
 export type HlvTimeClass = 'Productive' | 'Transit' | 'Standby Operator' | 'Standby Contractor' | 'WOW' | 'Equipment' | 'Mob / Demob';
 

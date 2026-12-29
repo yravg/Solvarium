@@ -1,7 +1,7 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import type { CSSProperties, ReactElement, ReactNode } from 'react';
 import { parityFor, runParity } from '../../../analysis/parity/api.js';
-import { checkPreconditions, optionInPlay, parityMarkdown } from '../../../analysis/parity/parity.js';
+import { checkPreconditions, optionInPlay, parityMarkdown } from '../../../analysis/parity/parity.ts';
 import { solveTimeCpm } from '../../../analysis/parity/timeCpm.js';
 import { RESOLUTIONS, DEFAULT_UNITS, DISPLAYS, fmtDate, fmtHours } from '../../../analysis/parity/units.js';
 import { PARITY_DEMO } from './demo.ts';

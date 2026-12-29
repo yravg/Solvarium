@@ -4,9 +4,9 @@
 // location matrix. Every panel carries its basis chip. Read-only over the demo library (rateDemo.js).
 import React, { useEffect, useMemo, useState } from 'react';
 import { ROOT, PANE, GRID2, Tabs, Kpis, Kpi, Sec, Table, Basis, BASIS, HBars, Lines, Cols, muted, useAppRev } from './F140Kit.tsx';
-import { seriesCurve, learning, powerFit } from '../../analysis/xlg/rateProfile.js';
-import { lineTable, sCurve, pearson, downtimeSplit, repairRates, histogram, pareto, matrix } from '../../analysis/xlg/rateCurves.js';
-import { kestrelSeries, KESTREL_LINE_TABLE, KESTREL_DOWNTIME, DOWNTIME_CAUSES, petrelEvents, EVENT_BINS, ALBATROSS_MATRIX } from '../../analysis/xlg/rateDemo.js';
+import { seriesCurve, learning, powerFit } from '../../analysis/xlg/rateProfile.ts';
+import { lineTable, sCurve, pearson, downtimeSplit, repairRates, histogram, pareto, matrix } from '../../analysis/xlg/rateCurves.ts';
+import { kestrelSeries, KESTREL_LINE_TABLE, KESTREL_DOWNTIME, DOWNTIME_CAUSES, petrelEvents, EVENT_BINS, ALBATROSS_MATRIX } from '../../analysis/xlg/rateDemo.ts';
 
 const TABS = ['kestrel', 'albatross', 'petrel'];
 const PLAN = 80; // jts / calendar day of the Package 1 plan

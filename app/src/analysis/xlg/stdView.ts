@@ -1,12 +1,12 @@
 // What the Report standards window (F134, XLG-140..158) shows: the standard applied to the synthetic sample DPRs of boards 56-60
 // (stdDemo.js), one call per tab (reports and the MOM HSE / carry-over blocks: stdReports.js). Pure; every number comes from the cores, nothing is typed here.
-import * as C from './stdCore.js';
+import * as C from './stdCore.ts';
 import * as D from './stdDsv.ts';
 import * as H from './stdHlv.ts';
 import * as P from './stdPlv.ts';
-import * as M from './stdMomPob.js';
-import * as X from './stdDemo.js';
-import * as R from './stdReports.js';
+import * as M from './stdMomPob.ts';
+import * as X from './stdDemo.ts';
+import * as R from './stdReports.ts';
 
 export type StdSampleType = 'DSV' | 'HLV' | 'PLV';
 
@@ -19,7 +19,7 @@ export function coreView(type: StdSampleType = 'DSV') {
   const ledgerFn = C.ledger as (l: unknown) => Record<string, unknown>;
   return {
     no: rec.header.no, vessel: rec.header.vessel,
-    fields: (C.CORE_FIELDS as Array<{ sec: string; [k: string]: unknown }>).map((f) => ({ ...f, section: secs[f.sec] })), check: C.coreCheck(), coverage: C.coreCoverage(rec),
+    fields: (C.CORE_FIELDS as unknown as Array<{ sec: string; [k: string]: unknown }>).map((f) => ({ ...f, section: secs[f.sec] })), check: C.coreCheck(), coverage: C.coreCoverage(rec),
     day: C.reportDay(rec.header.cutoff, rec.header.at), file: C.fileName({ prj: 'P1', vessel: rec.header.vessel, doc: rec.header.no, cutoff: rec.header.cutoff, ext: 'xlsx' }),
     classes: (C.CLASSES as Array<{ code: string; name: string }>).map((c) => ({ code: c.code, name: c.name, hours: roll.hours[c.code] })), total: roll.total, unknown: roll.unknown,
     streams: (C.dayCheck(rec.log) as { streams: unknown }).streams, ledgers: Object.entries(rec.consumables || {}).map(([liquid, l]) => ({ liquid, ...ledgerFn(l) })),

@@ -315,7 +315,7 @@ function compareP6(project, meta, cpm, legacy = null) {
 // Accelerated write-back round trip (F44): a crash plan patched into an XER with a lag and a constraint re-imports
 // with the same logic, lags, constraints and statuses, and only the planned activities shorter by the planned days.
 {
-  const { DEMO, demoInputs } = await import('../src/analysis/timecost/demo.js');
+  const { DEMO, demoInputs } = await import('../src/analysis/timecost/demo.ts');
   const { crashModel } = await import('../src/analysis/timecost/crash.js');
   const { accelPlan, planCuts, patchXER } = await import('../src/analysis/timecost/accel.ts');
   const { diffProjects } = await import('../src/io/xer.js');

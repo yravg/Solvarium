@@ -6,8 +6,8 @@ import { fromEntries } from '../../views/whatif/deliverySources.js';
 // scenario restore path with its own undo notice), New scenario from chat (F152) and Write to workbook (F154).
 import React, { useMemo, useState } from 'react';
 import type { ReactElement, ReactNode } from 'react';
-import { simopsWindows } from '../../analysis/xlg/vesselUse.js';
-import { platformOf } from '../../analysis/xlg/sequence.js';
+import { simopsWindows } from '../../analysis/xlg/vesselUse.ts';
+import { platformOf } from '../../analysis/xlg/sequence.ts';
 import { compareScenarios, tracksOf } from '../logic/xlgVessel.js';
 import { finishDayOf } from '../../util/finishDay.js';
 import { useAppRev, Sec, Btn, Chip, signed } from './c04kit.tsx';

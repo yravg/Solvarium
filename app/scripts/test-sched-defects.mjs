@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { fileURLToPath } from 'node:url';
 import { loadKit } from './agent-harness.mjs';
 import { formFor } from '../src/analysis/contract/forms.js';
-import { makeAgreement } from '../src/analysis/contract/seed.js';
+import { makeAgreement } from '../src/analysis/contract/seed.ts';
 import { periodsFor, noticeRows } from '../src/analysis/contract/notices.js';
 import { noticeText } from '../src/agent/claims.ts';
 import { progressAnswer } from '../src/agent/analysisLive.ts';

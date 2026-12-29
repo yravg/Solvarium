@@ -3,7 +3,7 @@
 // Areas for risk analysis by MC (parameters, Invert) and the Risk Gantt. Logic: analysis/risk/spiderRisk.js. What the run reads: trigger states and the calendar
 // exceptions of common risks. Everything else is labelled on screen: "kept as data" (risk periods), "approximation" (exceptions), "read-out only".
 import React from 'react';
-import * as S from '../../analysis/risk/spiderRisk.js';
+import * as S from '../../analysis/risk/spiderRisk.ts';
 import { Sec, Btn, Chip, Num, Txt, Sel, Check, HBars } from './c09kit.tsx';
 
 const split = (v) => String(v || '').split(/[\s,;]+/).filter(Boolean);
