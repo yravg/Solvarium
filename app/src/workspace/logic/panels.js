@@ -1,3 +1,4 @@
+import {modePreview} from './modePreview.ts';
 // Layout state of the shell panels (U03 navigator + rail, U04 inspector, U05 bottom dock, U10 header options, U11 activity centre).
 // One small store per user in localStorage 'airl.ws.panels.v1:<user>', read at start (every field validated: storage is a trust boundary)
 // and written on every change. Pure JS, no React: React reads it with useSyncExternalStore(p.subscribe, p.version).
@@ -166,11 +167,18 @@ export function createPanels(storage, user = 'local') {
   let ver = 0;
   const subs = new Set();
   const save = () => { try { storage && storage.setItem(key, JSON.stringify(st)); } catch (e) { bestEffort('storage blocked: the layout stays for this session')(e); } };
-  const commit = (next) => { st = sanitize(next); save(); ver++; subs.forEach(f => { try { f(); } catch (e) { bestEffort('a bad listener never breaks the others')(e); } }); };
+  const notify = () => { ver++; subs.forEach(f => { try { f(); } catch (e) { bestEffort('a bad listener never breaks the others')(e); } }); };
+  const preview=modePreview(MODE_IDS,notify);
+  const commit = (next) => { st = sanitize(next); save(); notify(); };
   return {
     all: () => st,
-    get: (sec) => st[sec],
-    patch(sec, p) { if (st[sec]) commit({ ...st, [sec]: { ...st[sec], ...p } }); },
+    get: (sec) => sec==='header'?preview.header(st.header):st[sec],
+    previewMode: preview.previewMode,
+    previewing: preview.previewing,
+    patch(sec, p) {
+      if(sec==='header') p=preview.manual(p);
+      if (st[sec]) commit({ ...st, [sec]: { ...st[sec], ...p } });
+    },
     // the tab (and size) a panel remembers for one main view; falls back to the panel's own current tab
     view(sec, view) { const s = st[sec]; return (s.byView && s.byView[view]) || { tab: s.tab }; },
     patchView(sec, view, p) {

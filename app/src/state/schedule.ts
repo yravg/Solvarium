@@ -1,3 +1,4 @@
+import {leavePresentation} from '../analysis/gantt/spiderPresentation.ts';
 // Dataset and schedule state: load a dataset or import, level, optimize, reset, one-step undo, the animation loop and the display helpers. Mixed into App (T-08-01).
 import * as ARCL from '../engine/arcl.ts';
 import { breakLoops, loopBlock } from '../analysis/quality/integrity.js';
@@ -52,6 +53,7 @@ export const scheduleActions: MethodGroup = {
   },
   initDataset(this: any, key: string, firstLoad?: boolean): void {
     const E = this.E;
+    if(!firstLoad)leavePresentation(this);
     this.histReset(); // another project / version replaces the working schedule: the undo timeline goes with it
     if (key === 'custom' && !this._custom) key = 'construction';
     this.project = key === 'custom' ? this.cloneCustomProject() : key === 'surgery' ? ARCL.buildSurgery() : key === 'mfg' ? ARCL.buildManufacturing() : E.datasets[key]();

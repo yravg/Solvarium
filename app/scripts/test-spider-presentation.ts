@@ -1,0 +1,31 @@
+import assert from 'node:assert/strict';
+import {createPanels} from '../src/workspace/logic/panels.js';
+import {enterPresentation,leavePresentation} from '../src/analysis/gantt/spiderPresentation.ts';
+const memory=new Map<string,string>();
+const storage={getItem:(k:string)=>memory.get(k)??null,setItem:(k:string,v:string)=>memory.set(k,v),removeItem:(k:string)=>memory.delete(k)};
+Object.defineProperty(globalThis,'sessionStorage',{value:storage,configurable:true});
+const panels=createPanels(storage);
+const app={_custom:{proj:{id:1,cutoffId:2,code:'SAMPLE'}},project:{}};
+const mode=()=>panels.get('header').mode;
+for(const initial of ['p6','planlab','solvarium','spider']){
+  panels.patch('header',{mode:initial});
+  enterPresentation(app,false,panels);
+  assert.equal(mode(),'spider');
+  panels.patch('header',{density:'compact'});
+  assert.equal(panels.all().header.mode,initial);
+  assert.equal(mode(),'spider');
+  enterPresentation(app,false,panels);
+  leavePresentation(app,panels);
+  assert.equal(mode(),initial);
+  enterPresentation(app,false,panels);
+  panels.patch('header',{mode:'solvarium'});
+  leavePresentation(app,panels);
+  enterPresentation(app,true,panels);
+  assert.equal(mode(),'solvarium');
+  app._custom.proj.cutoffId++;
+  enterPresentation(app,true,panels);
+  assert.equal(mode(),'spider');
+  leavePresentation(app,panels);
+  assert.equal(mode(),'solvarium');
+}
+console.log('Saved presentation enters SDPM temporarily and respects manual overrides and project identity');
