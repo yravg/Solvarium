@@ -1,11 +1,7 @@
+import { workProfile } from '../../dashboard/spiderProfiles.ts';
 import { sourceSpan } from '../../dashboard/spiderLoads.ts';
 
 type Row=Record<string,any>;
-const minute=(value:string)=>{
-  const match=/^(\d{1,2}):(\d\d)$/.exec(value);
-  return match && +match[2]<60 ? +match[1]*60 + +match[2] : NaN;
-};
-
 function stamp(origin:number,seconds:number) {
   const iso=new Date(origin+Math.round(seconds)*1000).toISOString();
   return iso.slice(5,7)+'/'+iso.slice(8,10)+'/'+iso.slice(2,4)+'  '+iso.slice(11,19);
@@ -15,27 +11,17 @@ export function constrainedDates(project:Row,origin:number) {
   const dates = new Map<string,{Start:string,Fin:string}>();
   const src=project.spiderSource;
   if (!Number.isFinite(origin) || !Array.isArray(src?.days) || !Array.isArray(src.calendars)) return dates;
-  const weeks=new Map(src.calendars.map((c:Row)=>[c.Code,c.WeekCode]));
-  const shifts=new Map<string,number[][]>();
-  for(const row of src.days) {
-    const key=row.WeekCode+':'+row.DayNumber;
-    const start=minute(row.Start),finish=minute(row.Fin);
-    if(!(start>=0 && finish>start && finish<=1440))continue;
-    if(!shifts.has(key))shifts.set(key,[]);
-    shifts.get(key)!.push([start*60,finish*60]);
-  }
-  for(const list of shifts.values())list.sort((a,b)=>a[0]-b[0]);
+  const {slots}=workProfile(project,origin);
   for(const a of src.activities || []) {
     if(a.Start || a.Fin || !a.StartDir || !(Number(a.DurPlan)>0))continue;
     const bound=sourceSpan({Start:a.StartDir,Fin:a.StartDir},origin);
-    const cal=project.calendars?.[a.Calen], week=weeks.get(a.Calen);
-    if(!bound || !week || !cal?.isWork)continue;
+    const cal=project.calendars?.[a.Calen];
+    if(!bound || !cal?.isWork)continue;
     const from=Math.floor(bound.start);
     let left=Math.round(+a.DurPlan*3600),first:number|undefined;
     for(let d=from;d<Math.min(cal.isWork.length,from+3660) && left>0;d++) {
       if(!cal.isWork[d])continue;
-      const day=new Date(origin+d*86400000).getUTCDay()+1;
-      for(const [begin,end] of shifts.get(week+':'+day) || []) {
+      for(const [begin,end] of slots(a.Calen,d)) {
         const start=Math.max(Math.round(bound.start*86400),d*86400+begin);
         const available=d*86400+end-start;
         if(available<=0)continue;
