@@ -13,7 +13,10 @@ pub mod alice_adjacency;
 pub mod alice_cost;
 pub mod alice_resource_level;
 pub mod baseline_evm;
+pub mod cd_monitor;
+pub mod cd_register;
 pub mod cd_risk;
+pub mod cd_rules;
 pub mod collapsed;
 pub mod contingency;
 pub mod contract_exposure;
@@ -24,13 +27,20 @@ pub mod dcma;
 pub mod dcma14_eval;
 pub mod drag;
 pub mod dsv_curves;
+pub mod dsv_log;
+pub mod dsv_registers;
 pub mod earned_schedule;
 pub mod eva;
+pub mod exc_checks;
 pub mod exposure;
+pub mod field_actuals;
 pub mod field_downtime;
+pub mod field_gates;
 pub mod field_pob;
 pub mod float_diag;
 pub mod forensics;
+pub mod gantt_resource;
+pub mod hlv_hookup;
 pub mod hlv_lifts;
 pub mod hlv_simops;
 pub mod integrity;
@@ -47,6 +57,8 @@ pub mod playback_curves;
 pub mod plv_laylog;
 pub mod plv_scurve;
 pub mod qsra;
+pub mod rate_bench;
+pub mod rate_feeds;
 pub mod rate_forecast;
 pub mod risk;
 pub mod risk_benchmark;
@@ -182,6 +194,42 @@ pub use rate_forecast::{
 };
 pub use scorecard_eval::{
     scorecard_composite_typed, scorecard_group_cards_typed, scorecard_maturity_typed,
+};
+pub use cd_monitor::{
+    cd_driving_path_typed, cd_seasonal_inside_typed, cd_source_spread_typed,
+};
+pub use cd_register::{cd_key_dates_typed, cd_register_batch_typed};
+pub use cd_rules::{
+    cd_edate_batch_typed, cd_from_ntp_typed, cd_ntp_chain_typed, cd_time_to_cd_typed,
+};
+pub use dsv_log::{
+    dsv_breakdowns_typed, dsv_charter_period_typed, dsv_charter_table_typed, dsv_day_check_typed,
+    dsv_derive_log_typed,
+};
+pub use dsv_registers::{
+    dsv_lift_check_typed, dsv_punch_summary_typed, dsv_spool_status_typed, dsv_tiein_counts_typed,
+};
+pub use exc_checks::{
+    exc_check_summary_typed, exc_lookahead_typed, exc_submission_calendar_typed,
+};
+pub use field_actuals::{
+    field_actuals_from_log_typed, field_forecast_rerun_typed, field_in_window_typed,
+};
+pub use field_gates::{
+    field_handover_lags_typed, field_mws_chain_typed, field_passage_plans_typed,
+};
+pub use gantt_resource::{
+    gantt_bucketize_typed, gantt_daily_sum_series_typed, gantt_departments_typed,
+    gantt_eva_panel_typed,
+};
+pub use hlv_hookup::{
+    hlv_hookup_counts_typed, hlv_hookup_delays_typed, hlv_hookup_rollup_typed,
+    hlv_hookup_step_plan_typed,
+};
+pub use rate_bench::{rate_benchmark_typed, rate_tender_estimate_typed};
+pub use rate_feeds::{
+    rate_airl_feed_typed, rate_risk_feed_typed, rate_spider_feed_typed,
+    rate_to_duration_batch_typed, rate_to_duration_typed,
 };
 
 #[cfg(test)]

@@ -13,6 +13,11 @@
 // writeBackPlan(book, { logbook, actuals }) -> { append, cells, progress, starts, finishes, formulasOverwritten, complete, wasComplete }
 //   book: { rows: [{ id, progress, start: { value, f }, finish: { value, f } }] }; matched by the stable ID, never by the activity text.
 import { clock, span, moment, momentIso, h2, dayNo, isoOf } from './fieldUtil.ts';
+import {
+  wasmFieldActualsFromLog,
+  wasmFieldForecastRerun,
+  wasmFieldInWindow,
+} from '../../engine/analysisWasmBridge.ts';
 
 export interface LogbookTypeDef {
   name: string;
@@ -108,6 +113,40 @@ export function logbookRows(dpr: DprInput, { types = [], dayStart = '06:00' }: {
 }
 
 export function actualsFromLog(rows: LogbookRow[], plan: Record<string, number> = {}, { cutoff }: { cutoff?: number | null } = {}): Record<string, ActivityActualEntry> {
+  const ids = Object.keys(plan);
+  if (ids.length) {
+    const idMap = new Map<string, number>(ids.map((id, i) => [id, i]));
+    const planHours = new Float64Array(ids.length);
+    for (let i = 0; i < ids.length; i++) planHours[i] = plan[ids[i]];
+    const actIds = new Int32Array(rows.length);
+    const starts = new Float64Array(rows.length);
+    const ends = new Float64Array(rows.length);
+    const isOp = new Uint8Array(rows.length);
+    for (let i = 0; i < rows.length; i++) {
+      const r = rows[i];
+      const ai = r.activity != null ? idMap.get(r.activity) : undefined;
+      actIds[i] = ai === undefined ? -1 : ai;
+      starts[i] = r.start;
+      ends[i] = r.end;
+      isOp[i] = r.category === 'Operational' ? 1 : 0;
+    }
+    const wr = wasmFieldActualsFromLog(actIds, starts, ends, isOp, planHours, cutoff ?? null);
+    if (wr) {
+      const ST: Array<'Not started' | 'In progress' | 'Complete'> = ['Not started', 'In progress', 'Complete'];
+      const out: Record<string, ActivityActualEntry> = {};
+      for (let i = 0; i < ids.length; i++) {
+        const o = i * 5;
+        out[ids[i]] = {
+          start: Number.isNaN(wr[o]) ? null : (momentIso(wr[o]) as string),
+          finish: Number.isNaN(wr[o + 1]) ? null : (momentIso(wr[o + 1]) as string),
+          progress: wr[o + 2],
+          remainingH: wr[o + 3],
+          status: ST[wr[o + 4]] ?? 'Not started',
+        };
+      }
+      return out;
+    }
+  }
   const out: Record<string, ActivityActualEntry> = {};
   for (const id of Object.keys(plan)) {
     const mine = rows.filter((r) => r.activity === id && (cutoff == null || r.start < cutoff));
@@ -129,6 +168,52 @@ export function forecastRerun({ finish, dprs = [], buffer = null, open = [] }: {
   buffer?: { id: string; remainingH: number } | null;
   open?: Array<{ id: string; offPath?: boolean }>;
 }) {
+  const [day, hm] = finish.split(' '), before = moment(day, clock(hm) as number) as number;
+  const flatMeta: Array<{ dpr: string; activity: string | null; text: string }> = [];
+  let totalRows = 0;
+  for (const d of dprs) totalRows += d.rows.length;
+  if (totalRows || open.length) {
+    const rConf = new Uint8Array(totalRows);
+    const rOp = new Uint8Array(totalRows);
+    const rRew = new Uint8Array(totalRows);
+    const rStart = new Float64Array(totalRows);
+    const rEnd = new Float64Array(totalRows);
+    const rUntil = new Float64Array(totalRows);
+    let idx = 0;
+    for (const d of dprs) {
+      const conf = d.confirmed ? 1 : 0;
+      for (const r of d.rows) {
+        rConf[idx] = conf;
+        rOp[idx] = r.category === 'Operational' ? 1 : 0;
+        rRew[idx] = r.rework ? 1 : 0;
+        rStart[idx] = r.start;
+        rEnd[idx] = r.end;
+        rUntil[idx] = r.until ? (clock(r.until) as number) : NaN;
+        flatMeta.push({ dpr: d.id, activity: r.activity, text: r.desc || r.written });
+        idx++;
+      }
+    }
+    const openOff = new Uint8Array(open.length);
+    for (let i = 0; i < open.length; i++) openOff[i] = open[i].offPath ? 1 : 0;
+    const wr = wasmFieldForecastRerun(before, rConf, rOp, rRew, rStart, rEnd, rUntil, !!buffer, buffer ? buffer.remainingH : 0, openOff);
+    if (wr && wr.length >= 6) {
+      const lines: Array<{ dpr: string | null; activity: string | null; text: string; h: number }> = [];
+      const nLines = wr[5];
+      for (let k = 0; k < nLines; k++) {
+        const m = flatMeta[wr[6 + k * 2]];
+        lines.push({ dpr: m.dpr, activity: m.activity, text: m.text, h: wr[7 + k * 2] });
+      }
+      if (buffer) lines.push({ dpr: null, activity: buffer.id, text: 'Buffer ' + buffer.id + ' absorbed', h: wr[2] });
+      return {
+        before: momentIso(before) as string,
+        after: momentIso(wr[0]) as string,
+        deltaH: wr[1],
+        lines,
+        shifted: wr[3],
+        stay: wr[4],
+      };
+    }
+  }
   const lines: Array<{ dpr: string | null; activity: string | null; text: string; h: number }> = [];
   for (const d of dprs) {
     if (!d.confirmed) continue;
@@ -142,7 +227,6 @@ export function forecastRerun({ finish, dprs = [], buffer = null, open = [] }: {
   const sum = lines.reduce((s, l) => s + l.h, 0);
   if (buffer) lines.push({ dpr: null, activity: buffer.id, text: 'Buffer ' + buffer.id + ' absorbed', h: -Math.min(buffer.remainingH, sum) });
   const deltaH = Math.round(lines.reduce((s, l) => s + l.h, 0) * 10) / 10;
-  const [day, hm] = finish.split(' '), before = moment(day, clock(hm) as number) as number;
   return {
     before: momentIso(before) as string, after: momentIso(before + Math.round(deltaH * 60)) as string, deltaH, lines,
     shifted: open.filter((o) => !o.offPath).length, stay: open.filter((o) => o.offPath).length,
@@ -172,5 +256,19 @@ export function writeBackPlan(book: { rows: WriteBackBookRow[] }, { logbook = []
 /** the cut-off window: confirmed DPRs whose report day falls in [from, to) (ISO days); an unconfirmed one is never posted */
 export function inWindow<T extends { confirmed?: boolean; date: string }>(dprs: T[], from: string, to: string): { posted: T[]; waiting: T[] } {
   const a = dayNo(from) as number, b = dayNo(to) as number;
+  if (dprs.length) {
+    const conf = new Uint8Array(dprs.length);
+    const days = new Int32Array(dprs.length);
+    for (let i = 0; i < dprs.length; i++) { conf[i] = dprs[i].confirmed ? 1 : 0; days[i] = dayNo(dprs[i].date) as number; }
+    const wr = wasmFieldInWindow(conf, days, a, b);
+    if (wr) {
+      const posted: T[] = [], waiting: T[] = [];
+      for (let i = 0; i < dprs.length; i++) {
+        if (wr[i] === 1) posted.push(dprs[i]);
+        else if (wr[i] === 2) waiting.push(dprs[i]);
+      }
+      return { posted, waiting };
+    }
+  }
   return { posted: dprs.filter((d) => d.confirmed && (dayNo(d.date) as number) >= a && (dayNo(d.date) as number) < b), waiting: dprs.filter((d) => !d.confirmed && (dayNo(d.date) as number) >= a && (dayNo(d.date) as number) < b) };
 }

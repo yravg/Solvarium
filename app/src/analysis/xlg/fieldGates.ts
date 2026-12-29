@@ -11,6 +11,11 @@
 // gateWarnings({ chain, handovers, certs }) -> { missing: [{ kind, id, for }], scans: [{ id, file }] }
 // lookahead(activities, reg) -> [{ id, gate, status, held, open }] for the activities that name a gate.
 import { dayNo, atMoment, momentIso } from './fieldUtil.ts';
+import {
+  wasmFieldHandoverLags,
+  wasmFieldMwsChain,
+  wasmFieldPassagePlans,
+} from '../../engine/analysisWasmBridge.ts';
 
 export interface GateCert {
   id: string;
@@ -88,6 +93,33 @@ const isCoa = (c: GateCert): boolean => /coa|certificate of approval/i.test(c.ty
 
 export function mwsChain({ certs = [], rfis = [], installs = [] }: { certs?: GateCert[]; rfis?: GateRfi[]; installs?: GateInstall[] }): MwsChainRow[] {
   const plats = [...new Set([...certs.filter(isCoa), ...rfis, ...installs].map((x) => x.platform).filter((p): p is string => Boolean(p)))].sort();
+  if (plats.length) {
+    const coas = plats.map((p) => certs.filter((c) => isCoa(c) && c.platform === p).sort(by('date'))[0] || null);
+    const rf = plats.map((p) => rfis.filter((r) => r.platform === p).sort(by('date'))[0] || null);
+    const insList = plats.map((p) => installs.find((i) => i.platform === p) || null);
+    const hasCoa = new Uint8Array(plats.length);
+    const hasRfi = new Uint8Array(plats.length);
+    const hasInst = new Uint8Array(plats.length);
+    const hasPlan = new Uint8Array(plats.length);
+    for (let i = 0; i < plats.length; i++) {
+      hasCoa[i] = coas[i] ? 1 : 0;
+      hasRfi[i] = rf[i] ? 1 : 0;
+      hasInst[i] = insList[i] && insList[i]!.date ? 1 : 0;
+      hasPlan[i] = insList[i] && !insList[i]!.date && insList[i]!.planned ? 1 : 0;
+    }
+    const wr = wasmFieldMwsChain(hasCoa, hasRfi, hasInst, hasPlan);
+    if (wr) {
+      return plats.map((p, i) => {
+        const coa = coas[i], rfi = rf[i], ins = insList[i];
+        const install = ins && ins.date ? ins.date : null, planned = ins && !ins.date ? ins.planned || null : null;
+        return {
+          platform: p, coaId: (coa && coa.id) || (ins && ins.coa) || null,
+          coa: coa && { id: coa.id, date: coa.date, scan: !!coa.scan }, rfi: rfi ? rfi.date : null, install, planned,
+          complete: wr[i * 2] !== 0, held: wr[i * 2 + 1] !== 0,
+        };
+      });
+    }
+  }
   return plats.map((p) => {
     const coa = certs.filter((c) => isCoa(c) && c.platform === p).sort(by('date'))[0] || null;
     const rfi = rfis.filter((r) => r.platform === p).sort(by('date'))[0] || null;
@@ -101,6 +133,36 @@ export function mwsChain({ certs = [], rfis = [], installs = [] }: { certs?: Gat
 }
 
 export function passagePlans(plans: PassagePlanInput[] = [], { leadMin = 720 }: { leadMin?: number } = {}) {
+  if (plans.length) {
+    const stepCounts = new Uint32Array(plans.length);
+    const doneCounts = new Uint32Array(plans.length);
+    const cancFlags = new Uint8Array(plans.length);
+    const transits = new Float64Array(plans.length);
+    for (let i = 0; i < plans.length; i++) {
+      const pl = plans[i];
+      const st = pl.steps || [];
+      stepCounts[i] = st.length;
+      doneCounts[i] = st.filter((s) => s.date).length;
+      cancFlags[i] = /cancel/i.test(pl.status || '') ? 1 : 0;
+      const t = atMoment(pl.transit) as number | null;
+      transits[i] = t == null ? NaN : t;
+    }
+    const wr = wasmFieldPassagePlans(stepCounts, doneCounts, cancFlags, transits, leadMin);
+    if (wr) {
+      const out: PassagePlanRow[] = plans.map((pl, i) => {
+        const cancelled = cancFlags[i] !== 0;
+        const t = transits[i];
+        const needed = wr[5 + i * 2];
+        return {
+          id: pl.id, route: pl.route, cancelled, steps: stepCounts[i], done: doneCounts[i], approved: wr[4 + i * 2] !== 0,
+          pendingWith: cancelled ? null : ((pl.steps || []).find((s) => !s.date) || { who: null }).who || null,
+          transit: Number.isNaN(t) ? null : (momentIso(t) as string),
+          neededBy: Number.isNaN(needed) ? null : (momentIso(needed) as string),
+        };
+      });
+      return { routes: wr[0], approved: wr[1], cancelled: wr[2], pending: wr[3], plans: out };
+    }
+  }
   const out: PassagePlanRow[] = plans.map((pl) => {
     const steps = (pl.steps || []).length, done = (pl.steps || []).filter((s) => s.date).length, cancelled = /cancel/i.test(pl.status || '');
     const t = atMoment(pl.transit) as number | null;
@@ -117,8 +179,20 @@ export function passagePlans(plans: PassagePlanInput[] = [], { leadMin = 720 }: 
 }
 
 export function handover(h: HandoverInput, { firstNo = 1 }: { firstNo?: number } = {}): HandoverResult {
-  const lag = (d: string | null | undefined): number | null => (d && h.effective ? (dayNo(d) as number) - (dayNo(h.effective) as number) : null);
   const rows = (h.punch || []).map((text, i) => ({ id: (h.prefix || 'A-F-') + String(firstNo + i).padStart(3, '0'), name: `Punch ${i + 1}: ${text}`, vessel: h.vessel || '', from: h.effective, gate: 'HO-' + h.platform }));
+  const effDay = h.effective ? (dayNo(h.effective) as number) : -2147483648;
+  const siteDay = h.siteMemo ? (dayNo(h.siteMemo) as number) : -2147483648;
+  const qcDay = h.qcMemo ? (dayNo(h.qcMemo) as number) : -2147483648;
+  const wr = wasmFieldHandoverLags(effDay, siteDay, qcDay);
+  if (wr) {
+    return {
+      platform: h.platform, effective: h.effective, rows,
+      siteLag: wr[0] === -2147483648 ? null : wr[0],
+      qcLag: wr[1] === -2147483648 ? null : wr[1],
+      qcPending: wr[2] !== 0,
+    };
+  }
+  const lag = (d: string | null | undefined): number | null => (d && h.effective ? (dayNo(d) as number) - (dayNo(h.effective) as number) : null);
   return { platform: h.platform, effective: h.effective, rows, siteLag: lag(h.siteMemo), qcLag: lag(h.qcMemo), qcPending: !h.qcMemo };
 }
 

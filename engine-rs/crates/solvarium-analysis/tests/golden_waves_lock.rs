@@ -655,3 +655,123 @@ fn golden_lock_wave11_engines() {
     let bfs = alice_spanning_forest_typed(3, &[0], &[0, 1], &[1, 2], 0, 1);
     assert_eq!(&bfs[..3], &[-1, 0, 1]);
 }
+
+#[test]
+fn golden_lock_wave12_engines() {
+    let dl = dsv_derive_log_typed(&[0.0, 720.0, 1440.0], 2880.0);
+    assert_eq!(dl.len(), 15);
+    assert_eq!(dl[1], 720.0);
+    assert_eq!(dl[14], 1.0);
+    let dc = dsv_day_check_typed(&[0.0, 720.0, 1440.0], &[1, 1, 1], 2880.0);
+    assert_eq!(dc, vec![0.0, 1440.0, 0.0, 1440.0, 1440.0, 0.0]);
+    let bd = dsv_breakdowns_typed(&[0.0, 120.0, 300.0], &[120.0, 300.0, 480.0], &[1, 0, 2], &[0, 0, 0]);
+    assert_eq!(bd, vec![0.0, 2.0, 300.0]);
+    let ct = dsv_charter_table_typed(&[0.0, 720.0], &[720.0, 1440.0], &[0, 1], &[1.0, 0.0], &[0, 1], 2, 100_000.0);
+    assert_eq!(ct[0], 1.0);
+    assert_eq!(ct[2], 1440.0);
+    assert_eq!(ct[3], 50_000.0);
+    assert_eq!(dsv_charter_period_typed(&[0.0, 100.0], &[100.0, 500.0], 50.0, 1, 400.0), 150.0);
+
+    let ss = dsv_spool_status_typed(&[0, 1], &[0, 0, 1], &[0.4, 0.6, 1.0], &[100.0, 100.0, 50.0], &[1000.0, 1200.0, f64::NAN], &[1100.0, 1300.0, 2000.0], 2);
+    assert_eq!(ss[0], 1.0);
+    assert_eq!(ss[1], 100.0);
+    assert_eq!(ss[2], 1200.0);
+    assert_eq!(ss[3], 5.0);
+    let tc = dsv_tiein_counts_typed(&[0, 1], &[0, 0], &[1, 0], &[1, 0], &[2, 0], &[3, 0], 1);
+    assert_eq!(tc, vec![2, 1, 1, 1, 1, 0, 1, 0, 2]);
+    let lc = dsv_lift_check_typed(&[0, 0], &[25.0, 40.0], 100.0);
+    assert_eq!(lc, vec![1.0, 40.0, 40.0]);
+    let ps = dsv_punch_summary_typed(&[0, 1, 0], &[100.0, 50.0, 200.0], 150.0);
+    assert_eq!(ps, vec![2, 1, 1, 0]);
+
+    let ed = cd_edate_batch_typed(&[20_119], &[1]);
+    assert_eq!(ed, vec![20_147]);
+    let nc = cd_ntp_chain_typed(&[20_000, 20_050], &[1, 1], &[30, 30]);
+    assert_eq!(nc, vec![20_000, 0, 20_030, 20]);
+    let cf = cd_from_ntp_typed(20_000, 1, &[2], &[7], &[0], &[1], &[15], &[0], &[5], &[1], &[1]);
+    assert_eq!(cf[0], 20_031);
+    assert_eq!(cf[1], 20_050);
+    assert_eq!(cf[2], 20_065);
+    let tt = cd_time_to_cd_typed(&[20_000], &[20_100], &[20_080], &[0], &[0, 1], &[20_090]);
+    assert_eq!(tt[0], 20.0);
+    approx_eq(tt[1], 0.8, 1e-12);
+    assert_eq!(tt[2], 2.0);
+    assert_eq!(tt[3], 10.0);
+
+    let cr = cd_register_batch_typed(&[20_000], &[20_000], &[1], &[10], &[20], &[i32::MIN], &[20_050], &[20_055], &[i32::MIN]);
+    assert_eq!(cr[0], 20_041);
+    assert_eq!(cr[3], 1);
+    assert_eq!(cr[4], -9);
+    assert_eq!(cr[8], 0);
+    let kd = cd_key_dates_typed(&[20_000], &[2], &[i32::MIN], &[20_050]);
+    assert_eq!(kd[0], 20_061);
+    assert_eq!(kd[1], 2);
+    assert_eq!(kd[2], 11);
+
+    assert_eq!(exc_check_summary_typed(&[0, 0, 1, 2, 3]), vec![2, 1, 1, 1, 5]);
+    let sc = exc_submission_calendar_typed(&[20_000, 20_000], &[14, 0], &[0, 7], &[0, 0], &[0, 1], 20_020);
+    assert_eq!(sc[0], 20_014);
+    assert_eq!(sc[1], 2);
+    assert_eq!(sc[2], 6);
+    assert_eq!(sc[4], 0);
+    let la = exc_lookahead_typed(&[20_010, 20_005], &[20_015, 20_012], &[1, 0], &[0, 0], &[0, 0], 20_014, 30);
+    assert_eq!(la[0], 2);
+    assert_eq!(la[1], 1);
+    assert_eq!(la[3], 1);
+
+    let fa = field_actuals_from_log_typed(&[0, 0], &[0.0, 360.0], &[360.0, 720.0], &[1, 0], &[12.0], 0, 0.0);
+    assert_eq!(fa[0], 0.0);
+    approx_eq(fa[2], 0.5, 1e-12);
+    assert_eq!(fa[3], 6.0);
+    let fr = field_forecast_rerun_typed(10_000.0, &[1, 1], &[1, 0], &[0, 0], &[0.0, 100.0], &[100.0, 400.0], &[f64::NAN, f64::NAN], 1, 2.0, &[0, 1]);
+    assert_eq!(fr[1], 3.0);
+    assert_eq!(fr[3], 1.0);
+    assert_eq!(fr[4], 1.0);
+    assert_eq!(field_in_window_typed(&[1, 0, 1], &[10, 12, 20], 10, 15), vec![1, 2, 0]);
+
+    assert_eq!(hlv_hookup_counts_typed(&[1, 1, 0, 0]), vec![2.0, 4.0, 50.0]);
+    assert_eq!(hlv_hookup_delays_typed(&[10.0, 20.0], &[0, 0], 15.0), vec![0.0, 5.0]);
+    let sp = hlv_hookup_step_plan_typed(&[10.0, 17.0, 30.0], &[0, 0, 0], 15.0, 6.0);
+    assert_eq!(sp, vec![0.0, 1.0, 1.0, 5.0, 1.0, 3.0, 0.0, 0.0]);
+    let ru = hlv_hookup_rollup_typed(&[0, 0, 1], &[1, 0, 1], 2);
+    assert_eq!(ru[0], 2.0);
+    assert_eq!(ru[3], 1.0);
+    assert_eq!(ru[6], 1.0);
+
+    let pp = field_passage_plans_typed(&[3, 2], &[3, 1], &[0, 0], &[10_000.0, 20_000.0], 720.0);
+    assert_eq!(pp[0], 2.0);
+    assert_eq!(pp[1], 1.0);
+    assert_eq!(pp[3], 1.0);
+    assert_eq!(pp[5], 9_280.0);
+    assert_eq!(field_handover_lags_typed(100, 105, i32::MIN), vec![5, i32::MIN, 1]);
+    assert_eq!(field_mws_chain_typed(&[1, 0], &[1, 1], &[1, 0], &[0, 1]), vec![1, 0, 0, 1]);
+
+    assert_eq!(cd_source_spread_typed(&[0, 3], &[100, 115, 105]), vec![100, 115, 15]);
+    assert_eq!(cd_driving_path_typed(&[10.0, 25.0, 20.0, 40.0], &[0, 0, 1, 2, 4], &[0, 0, 1, 2], 3), vec![3, 1, 0]);
+    assert_eq!(cd_seasonal_inside_typed(&[1115, 201, 615], 1101, 228), vec![1, 1, 0]);
+
+    let rtd = rate_to_duration_typed(12.2, 12.2, 10.0, 0, 0.5, 1, 120.0, 2, 80.0, 150.0, 1, 10.0);
+    assert_eq!(rtd[0], 1000.0);
+    assert_eq!(rtd[3], 8.3);
+    assert_eq!(rate_spider_feed_typed(1000.0, 120.0), vec![5.0, 1000.0, 200.0, 8.3]);
+    let af = rate_airl_feed_typed(1000.0, 100.0, 2.0, 2.0);
+    assert_eq!(af[2], 10.0);
+    assert_eq!(rate_risk_feed_typed(1000.0, 80.0, 100.0, 125.0, 0, 0.8, 0.9), vec![8.0, 10.0, 12.5]);
+
+    let bm = rate_benchmark_typed(&[10.0, 10.0], &[12.0, 15.0], &[1, 0], &[f64::NAN, 1.2]);
+    assert_eq!(bm[0], 0.0);
+    assert_eq!(bm[2], 1.2);
+    assert_eq!(bm[4], 12.0);
+    let te = rate_tender_estimate_typed(12.2, 5.0, 1.5, 3.0, 2.0, 100.0, 80.0, &[70.0, 90.0], &[12.2], &[16.0]);
+    assert_eq!(te[0], 1000.0);
+
+    let gs = gantt_daily_sum_series_typed(&[1.0, 2.0, 3.0, 2.0, 1.0, 0.0], 2, 3, 1);
+    assert_eq!(gs, vec![24.0, 24.0, 24.0]);
+    let bk = gantt_bucketize_typed(&[2.0, 5.0, 3.0, 1.0, 4.0, 6.0, 2.0], 5.0, 1, 0.0, 0);
+    assert_eq!(bk, vec![0.0, 7.0, 6.0, 5.0, 1.0]);
+    let dp = gantt_departments_typed(&[0], &[80.0], 1, &[5.0], &[8.0], &[0.0], &[5.0], &[0], &[0], &[2.0]);
+    assert_eq!(dp, vec![80.0, 5.0, 800.0, 0.0, 5.0, 80.0]);
+    let ev = gantt_eva_panel_typed(&[0.0, 2.0], &[4.0, 6.0], &[400.0, 800.0], &[50.0, 25.0], 4, 6.0);
+    assert_eq!(ev[8], 400.0);
+    assert_eq!(ev[9], 0.5);
+}

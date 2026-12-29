@@ -7,6 +7,10 @@
 // askProfile(question, kb) -> { answer, basis, source } | null: fixed questions on the library, each answer states its basis and source.
 
 import { r1 } from './rateProfile.ts';
+import {
+  wasmRateBenchmark,
+  wasmRateTenderEstimate,
+} from '../../engine/analysisWasmBridge.ts';
 
 export interface BenchmarkSide {
   name: string;
@@ -99,6 +103,40 @@ export interface AskProfileKb {
 export const monthRate = (perProdH: number, prodHPerDay: number): number => r1(perProdH * prodHPerDay);
 
 export function benchmark(pairs: BenchmarkPair[], factors: BenchmarkFactor[] = []): BenchmarkResultRow[] {
+  if (pairs.length) {
+    const aVals = new Float64Array(pairs.length);
+    const bVals = new Float64Array(pairs.length);
+    const sameBasis = new Uint8Array(pairs.length);
+    const factorVals = new Float64Array(pairs.length);
+    const matched: Array<BenchmarkFactor | undefined> = new Array(pairs.length);
+    for (let i = 0; i < pairs.length; i++) {
+      const { a, b } = pairs[i];
+      aVals[i] = a.value; bVals[i] = b.value;
+      const same = a.basis === b.basis;
+      sameBasis[i] = same ? 1 : 0;
+      if (!same) {
+        const f = factors.find((x) => x.from === a.basis && x.to === b.basis && x.activity === a.activity && a.activity === b.activity);
+        matched[i] = f;
+        factorVals[i] = f ? f.factor : NaN;
+      } else {
+        factorVals[i] = NaN;
+      }
+    }
+    const wr = wasmRateBenchmark(aVals, bVals, sameBasis, factorVals);
+    if (wr) {
+      const ST: Array<'same basis' | 'factor' | 'blocked'> = ['same basis', 'factor', 'blocked'];
+      return pairs.map(({ a, b }, i) => {
+        const o = i * 3, st = ST[wr[o]] ?? 'blocked', f = matched[i];
+        return {
+          a, b, state: st,
+          factor: st === 'factor' && f ? f.factor : null,
+          status: st === 'factor' && f ? f.status : null,
+          converted: Number.isNaN(wr[o + 1]) ? null : wr[o + 1],
+          ratio: Number.isNaN(wr[o + 2]) ? null : wr[o + 2],
+        };
+      });
+    }
+  }
   return pairs.map(({ a, b }) => {
     if (a.basis === b.basis) return { a, b, state: 'same basis', factor: null, status: null, converted: a.value, ratio: Math.floor(b.value / a.value * 100 + 0.5) / 100 };
     const f = factors.find((x) => x.from === a.basis && x.to === b.basis && x.activity === a.activity && a.activity === b.activity);
@@ -109,6 +147,29 @@ export function benchmark(pairs: BenchmarkPair[], factors: BenchmarkFactor[] = [
 }
 
 export function tenderEstimate(t: TenderInput, months: Record<string, number>): TenderEstimateResult {
+  if (t.lines.length) {
+    const kms = new Float64Array(t.lines.length);
+    const prodHds = new Float64Array(t.lines.length);
+    for (let i = 0; i < t.lines.length; i++) {
+      const l = t.lines[i], prodHd = months[l.month];
+      if (!(prodHd > 0)) throw new Error(`${l.id}: no production hours for ${l.month}`);
+      kms[i] = l.km; prodHds[i] = prodHd;
+    }
+    const wr = wasmRateTenderEstimate(
+      t.jointM, t.perProdH, t.learn, t.firstN, t.startEndD, t.dayRateK, t.p50,
+      Float64Array.from(t.lineAverages), kms, prodHds,
+    );
+    if (wr) {
+      const rows = t.lines.map((l, i) => {
+        const o = 6 + i * 6;
+        return {
+          id: l.id, km: l.km, joints: wr[o], month: l.month, prodHd: prodHds[i],
+          rate: wr[o + 1], layD: wr[o + 2], learnD: wr[o + 3], startEnd: t.startEndD, totalD: wr[o + 4], usdK: wr[o + 5],
+        };
+      });
+      return { rows, joints: wr[0], totalD: wr[1], usdK: wr[2], usdM: wr[3], range: { lo: wr[4], hi: wr[5] } };
+    }
+  }
   const learnD = t.firstN - t.firstN / t.learn;
   const built = t.lines.map((l) => {
     const prodHd = months[l.month];
