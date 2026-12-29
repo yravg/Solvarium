@@ -57,13 +57,22 @@ pub mod playback_curves;
 pub mod plv_laylog;
 pub mod plv_scurve;
 pub mod qsra;
+pub mod gantt_layers;
+pub mod gantt_timescale;
+pub mod p6_dates;
+pub mod p6_edit_ops;
+pub mod p6_progress;
+pub mod progress_model;
 pub mod rate_bench;
 pub mod rate_feeds;
 pub mod rate_forecast;
+pub mod register_map;
 pub mod risk;
 pub mod risk_benchmark;
 pub mod risk_cpm_kernel;
 pub mod risk_sample;
+pub mod rules_apply;
+pub mod rules_std;
 pub mod schedgen_calendar;
 pub mod schedgen_classify;
 pub mod schedgen_features;
@@ -72,12 +81,17 @@ pub mod scorecard_eval;
 pub mod sensitivity;
 pub mod spider_area;
 pub mod spider_summary;
+pub mod std_core;
+pub mod std_dsv;
+pub mod std_hlv;
+pub mod std_plv;
 pub mod tighten_float;
 pub mod value_dist;
 pub mod verify;
 pub mod vessel_use;
 pub mod wbs_rollup;
 pub mod weather;
+pub mod xlg_book;
 pub mod xlg_geo;
 pub mod xlg_rate_curves;
 pub mod xlg_rates;
@@ -231,6 +245,45 @@ pub use rate_feeds::{
     rate_airl_feed_typed, rate_risk_feed_typed, rate_spider_feed_typed,
     rate_to_duration_batch_typed, rate_to_duration_typed,
 };
+pub use gantt_layers::{
+    gantt_free_floats_typed, gantt_resource_deps_typed, gantt_split_gaps_typed,
+};
+pub use gantt_timescale::{
+    gantt_align_days_typed, gantt_non_work_bands_typed, gantt_project_months_typed,
+};
+pub use p6_dates::{
+    p6_dates_day_batch_typed, p6_dates_delta_batch_typed, p6_dates_project_finish_typed,
+};
+pub use p6_edit_ops::{p6_edit_critical_path_typed, p6_edit_dissolve_bridge_typed};
+pub use p6_progress::{
+    p6_preview_update_progress_typed, p6_progress_line_points_typed, p6_recalc_asg_costs_typed,
+    p6_spotlight_activities_typed,
+};
+pub use progress_model::{progress_apply_batch_typed, progress_effective_batch_typed};
+pub use register_map::register_map_eval_rows_typed;
+pub use rules_apply::{
+    rules_apply_eval_cd_checks_typed, rules_apply_ld_total_typed, rules_apply_risk_run_typed,
+};
+pub use rules_std::{
+    rules_std_km_qty_batch_typed, rules_std_section_counts_typed, rules_std_semver_cmp_batch_typed,
+    rules_std_validate_batch_typed,
+};
+pub use std_core::{
+    std_core_class_rollup_typed, std_core_day_check_typed, std_core_ledger_typed,
+    std_core_op_minutes_typed, std_core_to_date_typed,
+};
+pub use std_dsv::{
+    std_dsv_dive_log_typed, std_dsv_simops_conflicts_typed, std_dsv_spool_progress_typed,
+};
+pub use std_hlv::{
+    std_hlv_downtime_flags_typed, std_hlv_hookup_typed, std_hlv_lift_register_typed,
+    std_hlv_limit_windows_typed, std_hlv_pile_register_typed, std_hlv_weighted_wbs_typed,
+};
+pub use std_plv::{
+    std_plv_balance_days_typed, std_plv_line_quantity_typed, std_plv_production_typed,
+    std_plv_special_ops_typed,
+};
+pub use xlg_book::{xlg_book_revision_compare_typed, xlg_book_ripple_typed};
 
 #[cfg(test)]
 mod tests {

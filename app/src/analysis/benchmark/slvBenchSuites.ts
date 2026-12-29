@@ -43,6 +43,76 @@ import { vesselTime as hlvVesselTime, type HlvVesselTimeRow, TIME_CLASSES as HLV
 import { utmToLatLonBatch, distanceTable } from '../xlg/tracks.ts';
 import { buildCalendar } from '../../schedgen/generate/calendar.ts';
 import { rngOf } from '../../schedgen/rng.ts';
+import {
+  classRollup as stdCoreClassRollup,
+  dayCheck as stdCoreDayCheck,
+  ledger as stdCoreLedger,
+  opMinutes as stdCoreOpMinutes,
+  toDate as stdCoreToDate,
+} from '../xlg/stdCore.ts';
+import {
+  evalChecks as rulesApplyEvalChecks,
+  ldTotal as rulesApplyLdTotal,
+  riskRun as rulesApplyRiskRun,
+} from '../xlg/rulesApply.ts';
+import {
+  kmQty as rulesStdKmQty,
+  sectionCounts as rulesStdSectionCounts,
+  validate as rulesStdValidate,
+} from '../xlg/rulesStd.ts';
+import {
+  computeActivityCriticalPath as p6EditCriticalPath,
+  previewDissolveActivity as p6EditPreviewDissolve,
+} from '../p6edit/p6EditOps.ts';
+import {
+  revisionCompare as xlgBookRevisionCompare,
+  ripplePreview as xlgBookRipplePreview,
+} from '../xlg/xlgBook.ts';
+import {
+  freeFloats as ganttFreeFloats,
+  resourceDependencies as ganttResourceDeps,
+  splitGaps as ganttSplitGaps,
+} from '../gantt/layers.ts';
+import {
+  alignDay as ganttAlignDay,
+  nonWorkBands as ganttNonWorkBands,
+  projectMonth as ganttProjectMonth,
+} from '../gantt/timescale.ts';
+import { mapRegister as riskMapRegister } from '../risk/registerMap.ts';
+import {
+  applyActivityProgressBatch as pmApplyBatch,
+  effectiveProgressBatch as pmEffectiveBatch,
+} from '../progress/progressModel.ts';
+import {
+  previewUpdateProgress as p6PreviewUpdateProgress,
+  progressLinePoints as p6ProgressLinePoints,
+  recalculateAssignmentCosts as p6RecalcAsgCosts,
+  spotlightActivities as p6SpotlightActivities,
+} from '../progress/p6Progress.ts';
+import {
+  p6DayBatch,
+  p6DeltaBatch,
+  p6ProjectFinish,
+} from '../p6dates/p6dates.ts';
+import {
+  balanceDays as plvBalanceDays,
+  lineQuantity as plvLineQuantity,
+  production as plvProduction,
+  specialOps as plvSpecialOps,
+} from '../xlg/stdPlv.ts';
+import {
+  downtimeFlags as hlvDowntimeFlags,
+  hookup as hlvStdHookup,
+  liftRegister as hlvStdLiftRegister,
+  limitWindows as hlvLimitWindows,
+  pileRegister as hlvPileRegister,
+  weightedWbs as hlvWeightedWbs,
+} from '../xlg/stdHlv.ts';
+import {
+  diveLog as dsvStdDiveLog,
+  simopsConflicts as dsvSimopsConflicts,
+  spoolProgress as dsvSpoolProgress,
+} from '../xlg/stdDsv.ts';
 import { generateLogic, openCounts, type LogicProject } from '../logic/generate.ts';
 import { sCurve as playbackSCurve, countCurve as playbackCountCurve } from '../timecost/playback.ts';
 import {
@@ -118,7 +188,7 @@ import {
   wasmWalkCash,
 } from '../../engine/analysisWasmBridge.ts';
 
-export type SlvSuiteId = 'slv-scale' | 'slv-codec' | 'slv-formats' | 'analysis-w2' | 'analysis-w3' | 'analysis-w4' | 'analysis-w5' | 'analysis-w6' | 'analysis-w7' | 'analysis-w8' | 'analysis-w9' | 'analysis-w10' | 'analysis-w11' | 'analysis-w12';
+export type SlvSuiteId = 'slv-scale' | 'slv-codec' | 'slv-formats' | 'analysis-w2' | 'analysis-w3' | 'analysis-w4' | 'analysis-w5' | 'analysis-w6' | 'analysis-w7' | 'analysis-w8' | 'analysis-w9' | 'analysis-w10' | 'analysis-w11' | 'analysis-w12' | 'analysis-w13';
 
 export interface SlvBenchCaseMeta {
   id: string;
@@ -176,7 +246,7 @@ export interface SlvBenchOptions {
 
 type AnyRecord = Record<string, any>;
 
-export const SLV_SUITE_IDS: ReadonlyArray<SlvSuiteId> = Object.freeze(['slv-scale', 'slv-codec', 'slv-formats', 'analysis-w2', 'analysis-w3', 'analysis-w4', 'analysis-w5', 'analysis-w6', 'analysis-w7', 'analysis-w8', 'analysis-w9', 'analysis-w10', 'analysis-w11', 'analysis-w12']);
+export const SLV_SUITE_IDS: ReadonlyArray<SlvSuiteId> = Object.freeze(['slv-scale', 'slv-codec', 'slv-formats', 'analysis-w2', 'analysis-w3', 'analysis-w4', 'analysis-w5', 'analysis-w6', 'analysis-w7', 'analysis-w8', 'analysis-w9', 'analysis-w10', 'analysis-w11', 'analysis-w12', 'analysis-w13']);
 
 export const SLV_SUITE_META: Readonly<Record<SlvSuiteId, SlvSuiteMetaEntry>> = Object.freeze({
   'slv-scale': {
@@ -367,6 +437,28 @@ export const SLV_SUITE_META: Readonly<Record<SlvSuiteId, SlvSuiteMetaEntry>> = O
       { id: 'w12-rate-feeds', label: 'XLG Rate-to-Duration, Spider, AIRL & Risk Feeds (2k runs)', fixture: 'w12-rate-feeds', n: 2000, seed: 42, budgetMs: 100 },
       { id: 'w12-rate-bench', label: 'XLG Rate Benchmark & Tender Estimate (2k lines)', fixture: 'w12-rate-bench', n: 2000, seed: 42, budgetMs: 100 },
       { id: 'w12-gantt-resource', label: 'Gantt Resource Departments, Buckets, Workload & EVA (1.5k acts)', fixture: 'w12-gantt-resource', n: 1500, seed: 42, budgetMs: 120 },
+    ],
+  },
+  'analysis-w13': {
+    id: 'analysis-w13',
+    name: 'Rust Analysis & SchedGen Wave 13 (WASM vs JS)',
+    short: 'Rust W13',
+    description: 'Head-to-head parity & speed gate for Wave 13 Rust/WASM ports (14 engines, 81 total): XLG Standard Core, Rules Apply (MC Risk/LD/Checks), Rules Standard, P6 Edit Ops (Critical Path/Dissolve), XLG Book Ripple/Revision Compare, Gantt Layers (FreeFloat/SplitGaps/ResDeps), Gantt Timescale, Risk Register Map, Progress Model, P6 Progress, P6 Exact Dates, XLG PLV Profile, XLG HLV Profile, and XLG DSV Profile.',
+    cases: [
+      { id: 'w13-std-core', label: 'XLG Standard Core Rollup, DayCheck, Ledger & ToDate (3k rows)', fixture: 'w13-std-core', n: 3000, seed: 42, budgetMs: 120 },
+      { id: 'w13-rules-apply', label: 'XLG Rules Apply RiskRun MC (5k iters), LD Total & CD Checks', fixture: 'w13-rules-apply', n: 5000, seed: 42, budgetMs: 150 },
+      { id: 'w13-rules-std', label: 'XLG Rules Standard Validate, SectionCounts & KmQty (3k rules)', fixture: 'w13-rules-std', n: 3000, seed: 42, budgetMs: 100 },
+      { id: 'w13-p6-edit-ops', label: 'P6 Edit Ops Critical Path BFS & Dissolve Bridge (1.5k acts)', fixture: 'w13-p6-edit-ops', n: 1500, seed: 42, budgetMs: 120 },
+      { id: 'w13-xlg-book', label: 'XLG Book Ripple Preview & Revision Compare (3k bars)', fixture: 'w13-xlg-book', n: 3000, seed: 42, budgetMs: 120 },
+      { id: 'w13-gantt-layers', label: 'Gantt Layers FreeFloats, SplitGaps & ResourceDeps (2k acts)', fixture: 'w13-gantt-layers', n: 2000, seed: 42, budgetMs: 120 },
+      { id: 'w13-gantt-timescale', label: 'Gantt Timescale NonWorkBands, ProjectMonth & AlignDay (5k days)', fixture: 'w13-gantt-timescale', n: 5000, seed: 42, budgetMs: 100 },
+      { id: 'w13-register-map', label: 'Risk Register Map Numeric & Impact Validation (2k rows)', fixture: 'w13-register-map', n: 2000, seed: 42, budgetMs: 120 },
+      { id: 'w13-progress-model', label: 'Progress Model Effective & Apply Batch (3k acts)', fixture: 'w13-progress-model', n: 3000, seed: 42, budgetMs: 120 },
+      { id: 'w13-p6-progress', label: 'P6 Progress Line, Spotlight, Preview & Recalc Costs (3k acts)', fixture: 'w13-p6-progress', n: 3000, seed: 42, budgetMs: 120 },
+      { id: 'w13-p6-dates', label: 'P6 Exact Dates Finish, Day & Delta Batch (4k acts)', fixture: 'w13-p6-dates', n: 4000, seed: 42, budgetMs: 100 },
+      { id: 'w13-std-plv', label: 'XLG Standard PLV Production, LineQty, Balance & SpecialOps (2k)', fixture: 'w13-std-plv', n: 2000, seed: 42, budgetMs: 100 },
+      { id: 'w13-std-hlv', label: 'XLG Standard HLV Lifts, Piles, Hookup, WBS & Windows (2k)', fixture: 'w13-std-hlv', n: 2000, seed: 42, budgetMs: 120 },
+      { id: 'w13-std-dsv', label: 'XLG Standard DSV DiveLog, Spools & SIMOPS Conflicts (2k)', fixture: 'w13-std-dsv', n: 2000, seed: 42, budgetMs: 120 },
     ],
   },
 });
@@ -3984,6 +4076,415 @@ export async function runAnalysisW12Suite(opts: SlvBenchOptions = {}): Promise<S
   return results;
 }
 
+export async function runAnalysisW13Suite(opts: SlvBenchOptions = {}): Promise<SlvBenchResultRow[]> {
+  const now = opts.now || defaultNow;
+  const warmup = Math.max(0, opts.warmup ?? 1);
+  const runs = Math.max(1, opts.runs ?? 3);
+  const meta = SLV_SUITE_META['analysis-w13'];
+
+  if (!engineApi.enabled()) {
+    return meta.cases.map((c) => ({
+      id: c.id, suiteId: 'analysis-w13', label: c.label, fixture: c.fixture, size: c.n || 0, sizeUnit: 'ops',
+      warmup, runs, stats: makeStats([0]), throughput: 0, throughputUnit: 'ops/s',
+      budgetMs: c.budgetMs, parityOk: null, parityLabel: 'WASM disabled', wasmUnavailable: true, digest: null,
+    }));
+  }
+
+  const runWithJs = <T>(fn: () => T): T => {
+    const prev = (engineApi as AnyRecord).flag;
+    (engineApi as AnyRecord).flag = false;
+    try { return fn(); } finally { (engineApi as AnyRecord).flag = prev; }
+  };
+
+  // 1. stdCore
+  const coreCodes = ['OP.LAY.MAIN', 'WX.SWELL.HIGH', 'SBO.WAIT.PTW', 'SBC.CREW.CHG', 'BD.CRANE.HYD', 'MD.MOB.PORT'];
+  const coreLog = Array.from({ length: 3000 }, (_, i) => ({
+    stream: i % 2 === 0 ? 'main' : 'diving',
+    from: `${String((6 + (i % 12)) % 24).padStart(2, '0')}:00`,
+    to: `${String((7 + (i % 12)) % 24).padStart(2, '0')}:00`,
+    code: coreCodes[i % coreCodes.length],
+  }));
+  const coreDays = Array.from({ length: 500 }, (_, i) => ({ no: `D${i}`, a: (i % 7) + 1, b: (i % 5) + 2, c: (i % 3) }));
+
+  // 2. rulesApply
+  const raCds = Array.from({ length: 20 }, (_, i) => ({
+    key: `CD-${i + 1}`,
+    required: `2026-${String((i % 12) + 1).padStart(2, '0')}-20`,
+    stated: `2026-${String((i % 12) + 1).padStart(2, '0')}-${String(15 + (i % 8)).padStart(2, '0')}`,
+    forecast: `2026-${String((i % 12) + 1).padStart(2, '0')}-${String(10 + (i % 14)).padStart(2, '0')}`,
+  }));
+  const raRules = [
+    { id: 'CHK-1', section: 'chk', label: 'Stated', value: 2, unit: 'd', range: null, clause: 'C1', kind: 'cd-stated' },
+    { id: 'CHK-2', section: 'chk', label: 'Float', value: 5, unit: 'd', range: null, clause: 'C2', kind: 'cd-float' },
+  ];
+  const raLdLines = Array.from({ length: 500 }, (_, i) => ({ key: `K${i}`, days: (i % 15) - 3 }));
+  const raRate = { id: 'LD-1', section: 'cd', label: 'Rate', value: 5000, unit: 'USD/d', range: null, clause: 'C3' };
+  const raCap = { id: 'LD-2', section: 'cd', label: 'Cap', value: 1_000_000, unit: 'USD', range: null, clause: 'C4' };
+
+  // 3. rulesStd
+  const rsSections = ['cd', 'adj', 'kd', 'sub', 'chk', 'eng', 'risk', 'rpt'] as const;
+  const rsRules = Array.from({ length: 3000 }, (_, i) => ({
+    id: `RL-${String(i % 900).padStart(3, '0')}`,
+    section: rsSections[i % 8],
+    label: `Rule ${i}`,
+    value: i % 15 === 0 ? 999 : (i % 50),
+    unit: 'd',
+    range: [0, 100] as [number, number],
+    clause: i % 7 === 0 ? '' : `CL-${i}`,
+    draft: i % 11 === 0 ? 'pending' : undefined,
+  }));
+  const rsAdjRule = [{ id: 'ADJ-01', section: 'adj', label: 'km', value: 1, unit: 'd', range: null, clause: 'C1', round: 'up' as const }];
+
+  // 4. p6EditOps
+  const peN = 1500;
+  const peActs = Array.from({ length: peN }, (_, i) => ({
+    id: `A${i}`,
+    dur: 5 + (i % 10),
+    preds: i === 0 ? [] : [{ id: `A${i - 1}`, type: 'FS', lag: i % 3 }, ...(i > 5 ? [{ id: `A${i - 5}`, type: 'FS', lag: 0 }] : [])],
+    req: { R1: (i % 3) + 1 },
+  }));
+  const peES: Record<string, number> = {};
+  const peEF: Record<string, number> = {};
+  const peTF: Record<string, number> = {};
+  for (let i = 0; i < peN; i++) { peES[`A${i}`] = i * 5; peEF[`A${i}`] = i * 5 + 5; peTF[`A${i}`] = i % 4; }
+  const peProj = { activities: peActs };
+
+  // 5. xlgBook
+  const bkBefore = Array.from({ length: 3000 }, (_, i) => ({
+    id: `B${i}`, label: `Bar ${i % 200}`, vessel: `V${i % 8}`, start: i * 3, end: i * 3 + 5,
+  }));
+  const bkAfter = bkBefore.map((b, i) => ({ ...b, start: b.start + (i % 3 === 0 ? 2 : 0), end: b.end + (i % 4 === 0 ? 1 : 0) }));
+
+  // 6. ganttLayers
+  const glCal = makeCalendar('c5', '5d', [1, 1, 1, 1, 1, 0, 0], 0, 3000);
+  const glActs = Array.from({ length: 2000 }, (_, i) => ({
+    id: `G${i}`, cal: 'c5', dur: 4, preds: i > 0 ? [{ id: `G${i - 1}`, type: i % 4 === 0 ? 'SS' : 'FS', lag: i % 3 }] : [],
+    req: { R1: 2 },
+  }));
+  const glES: Record<string, number> = {};
+  const glEF: Record<string, number> = {};
+  const glTF: Record<string, number> = {};
+  for (let i = 0; i < 2000; i++) { glES[`G${i}`] = i; glEF[`G${i}`] = i + 4; glTF[`G${i}`] = i % 5; }
+  const glProj = { defaultCal: 'c5', calendars: { c5: glCal }, activities: glActs, resources: [{ id: 'R1', cap: 3 }] };
+  const glRes = {
+    S: glES, F: glEF,
+    events: Array.from({ length: 120 }, (_, i) => ({ id: `G${i * 10 + 5}`, start: i * 10 + 6, precStart: i * 10 + 2, delayed: 4 })),
+    usage: { R1: Array.from({ length: 2100 }, () => 2) },
+  };
+
+  // 7. ganttTimescale
+  const tsDay0 = Date.UTC(2025, 0, 1);
+
+  // 8. registerMap
+  const rmActs = Array.from({ length: 200 }, (_, i) => ({ id: `ACT-${i}`, name: `Activity ${i}` }));
+  const rmRows: unknown[][] = [['Risk ID', 'Title', 'Probability', 'Min', 'Most Likely', 'Max', 'Affected Activities']];
+  for (let i = 0; i < 2000; i++) {
+    rmRows.push([`R-${i}`, `Risk Event ${i}`, (i % 9) * 0.1, 2, 5, 10, `ACT-${i % 200}`]);
+  }
+  const rmSheets = [{ name: 'Risks', rows: rmRows }];
+
+  // 9. progressModel
+  const pmActs = Array.from({ length: 3000 }, (_, i) => ({
+    id: `P${i}`, dur: 10 + (i % 10), status: i % 3 === 0 ? 'Complete' : i % 3 === 1 ? 'Active' : 'NotStart',
+    remain: i % 3 === 1 ? 4 : undefined, pctComplete: i % 3 === 1 ? 60 : 0, budgetedUnits: 100, actualUnits: 45,
+  }));
+  const pmPatches = Array.from({ length: 3000 }, (_, i) => ({ pct: (i * 7) % 105, actualCost: i * 12.5 }));
+
+  // 10. p6Progress
+  const p6pActs = Array.from({ length: 3000 }, (_, i) => ({
+    id: `PP${i}`, dur: 10, es: i % 100, ef: (i % 100) + 10, status: i % 4 === 0 ? 'Complete' : 'NotStart',
+    pctComplete: (i * 10) % 100, asg: [{ rsrc: 'R1', budgeted: 20, actual: 8, remaining: 12, overtimeFactor: 1.2 }],
+  }));
+  const p6pProj = { dataDate: 20, activities: p6pActs, resources: [{ id: 'R1', rate: 120 }], roles: [] };
+
+  // 11. p6Dates
+  const p6dRows: Record<string, Array<number | null>> = {};
+  const p6dMs: number[] = [];
+  const p6dEng: Array<{ ms: number; minute: boolean }> = [];
+  const p6dFin: boolean[] = [];
+  const p6dBase = Date.UTC(2025, 0, 1);
+  for (let i = 0; i < 4000; i++) {
+    p6dRows[`D${i}`] = [i * 60, i * 60 + 480, i * 60, i * 60 + 480, null, i % 5 === 0 ? i * 60 + 500 : null, null, null, null, null];
+    p6dMs.push(p6dBase + i * 86_400_000);
+    p6dEng.push({ ms: p6dBase + (i - (i % 3)) * 86_400_000, minute: i % 2 === 0 });
+    p6dFin.push(i % 2 === 1);
+  }
+  const p6dProj = { p6Exact: { v: 1 as const, day0: '2025-01-01', rows: p6dRows } };
+
+  // 12. stdPlv
+  const plvShifts = Array.from({ length: 1000 }, (_, i) => ({
+    shift: i % 2 === 0 ? '06-18' : '18-06', joints: 25 + (i % 15), fjc: 25, ndt: 25, accepted: 24, repairs: i % 3,
+  }));
+  const plvVers = Array.from({ length: 1000 }, (_, i) => ({ line: `L${i}`, size: '16"', joints: 500 + (i % 200) }));
+  const plvLaid = Object.fromEntries(plvVers.map((v, i) => [v.line, { joints: 250 + (i % 100), repairs: i % 5, layMin: 1440 * 5 }]));
+  const plvOps = Array.from({ length: 1000 }, (_, i) => ({
+    type: i % 2 === 0 ? 'A&R' : 'crossing', id: `O${i}`, abandon: '2026-05-01 06:00', recover: '2026-05-01 18:30',
+  }));
+
+  // 13. stdHlv
+  const hlvLifts = Array.from({ length: 1500 }, (_, i) => ({
+    id: `L${i}`, item: `Topside ${i}`, dry: 350 + (i % 200), rig: 35, daf: 1.12, cont: 8, hook: 'Main',
+    radius: 28, cap: 650, status: i % 3 === 0 ? 'set' : 'ready', set: i % 3 === 0 ? '2026-06-01 10:00' : null, coa: i % 5 === 0 ? null : `COA-${i}`,
+  }));
+  const hlvPiles = Array.from({ length: 1000 }, (_, i) => ({
+    id: `P${i}`, steps: { upend: 'C', stab: 'C', drive: i % 2 === 0 ? 'C' : 'P', restrike: 'L', grip: 'L', grout: 'L' }, refusal: i % 25 === 0,
+  }));
+  const hlvHu = Array.from({ length: 1000 }, (_, i) => ({
+    platform: `PL${i}`, items: 20, fitup: 20, weld: 18, visual: 16, ndt: 14, paint: 10, other: [4, 10] as [number, number], target: '2026-07-01',
+  }));
+  const hlvFc = Array.from({ length: 2000 }, (_, i) => ({
+    at: `2026-06-${String((i % 28) + 1).padStart(2, '0')} ${String((i * 3) % 24).padStart(2, '0')}:00`,
+    hs: 1.2 + (i % 10) * 0.25, wind: 10 + (i % 15), curr: 0.5 + (i % 5) * 0.2,
+  }));
+
+  // 14. stdDsv
+  const dsvDives = Array.from({ length: 1500 }, (_, i) => ({
+    no: i + 1, diver: `D${i % 20}`, standby: `D${(i + 1) % 20}`, ls: '07:00', rb: '07:15', lb: '08:45', rs: '09:05',
+    depth: 35 + (i % 20), table: i % 2 === 0 ? 'SurD-O2' : 'in-water',
+  }));
+  const dsvSpools = Array.from({ length: 1500 }, (_, i) => ({
+    sl: `SL${i}`, new: 4, installed: 2, removal: 2, removed: 1, cls: i % 2 === 0 ? '900#' : '1500#',
+    gasket: i % 2 === 0 ? 'R70' : 'R71', weight: 12.5 + (i % 5), pct: (i * 10) % 100, punch: i % 3,
+  }));
+  const dsvSimDives = Array.from({ length: 200 }, (_, i) => ({ no: i, zone: `Z${i % 5}`, from: i * 10, to: i * 10 + 30 }));
+  const dsvSimOthers = Array.from({ length: 200 }, (_, i) => ({ unit: `U${i % 4}`, zone: `Z${i % 5}`, from: i * 10 + 5, to: i * 10 + 25 }));
+  const dsvSimRules = Array.from({ length: 5 }, (_, i) => ({ zone: `Z${i}`, excludes: ['U0', 'U2'], rule: `SIM-${i}` }));
+
+  const runners: Record<string, {
+    size: number; unit: string;
+    runWasm: () => unknown; runJs: () => unknown;
+    check: (w: AnyRecord, j: AnyRecord) => boolean;
+  }> = {
+    'w13-std-core': {
+      size: 3000, unit: 'rows',
+      runWasm: () => ({
+        cr: stdCoreClassRollup(coreLog),
+        op: stdCoreOpMinutes(coreLog, 'OP.LAY'),
+        dc: stdCoreDayCheck(coreLog),
+        lg: stdCoreLedger({ opening: 500, received: 100, transferred: 20, used: 45, last7: [40, 42, 44, 45, 43, 46, 45] }),
+        td: stdCoreToDate(coreDays, ['a', 'b', 'c']).length,
+      }),
+      runJs: () => runWithJs(() => ({
+        cr: stdCoreClassRollup(coreLog),
+        op: stdCoreOpMinutes(coreLog, 'OP.LAY'),
+        dc: stdCoreDayCheck(coreLog),
+        lg: stdCoreLedger({ opening: 500, received: 100, transferred: 20, used: 45, last7: [40, 42, 44, 45, 43, 46, 45] }),
+        td: stdCoreToDate(coreDays, ['a', 'b', 'c']).length,
+      })),
+      check: (w, j) => JSON.stringify(w) === JSON.stringify(j),
+    },
+    'w13-rules-apply': {
+      size: 5000, unit: 'iters',
+      runWasm: () => ({
+        rr: rulesApplyRiskRun({ cds: raCds, dataDate: '2026-01-01', iterations: 5000, seed: 42, spread: { min: -10, max: 25 } }),
+        ld: rulesApplyLdTotal({ lines: raLdLines, rate: raRate, cap: raCap }),
+        ev: rulesApplyEvalChecks(raRules, { cds: raCds, dataDate: '2026-01-01' }),
+      }),
+      runJs: () => runWithJs(() => ({
+        rr: rulesApplyRiskRun({ cds: raCds, dataDate: '2026-01-01', iterations: 5000, seed: 42, spread: { min: -10, max: 25 } }),
+        ld: rulesApplyLdTotal({ lines: raLdLines, rate: raRate, cap: raCap }),
+        ev: rulesApplyEvalChecks(raRules, { cds: raCds, dataDate: '2026-01-01' }),
+      })),
+      check: (w, j) => JSON.stringify(w) === JSON.stringify(j),
+    },
+    'w13-rules-std': {
+      size: 3000, unit: 'rules',
+      runWasm: () => ({
+        sc: rulesStdSectionCounts(rsRules),
+        vl: (() => { const v = rulesStdValidate(rsRules); return { confirmed: v.confirmed, draft: v.draft, out: v.out, blocked: v.blocked }; })(),
+        km: rulesStdKmQty(rsAdjRule, 14.3),
+      }),
+      runJs: () => runWithJs(() => ({
+        sc: rulesStdSectionCounts(rsRules),
+        vl: (() => { const v = rulesStdValidate(rsRules); return { confirmed: v.confirmed, draft: v.draft, out: v.out, blocked: v.blocked }; })(),
+        km: rulesStdKmQty(rsAdjRule, 14.3),
+      })),
+      check: (w, j) => JSON.stringify(w) === JSON.stringify(j),
+    },
+    'w13-p6-edit-ops': {
+      size: peN, unit: 'acts',
+      runWasm: () => ({
+        cp: p6EditCriticalPath(peProj, `A${peN - 1}`, 'both', { cpm: { ES: peES, EF: peEF, TF: peTF }, maxPaths: 2 }).ids.length,
+        ds: p6EditPreviewDissolve(peProj, 'A50', { retainLag: true }).bridgedLinks,
+      }),
+      runJs: () => runWithJs(() => ({
+        cp: p6EditCriticalPath(peProj, `A${peN - 1}`, 'both', { cpm: { ES: peES, EF: peEF, TF: peTF }, maxPaths: 2 }).ids.length,
+        ds: p6EditPreviewDissolve(peProj, 'A50', { retainLag: true }).bridgedLinks,
+      })),
+      check: (w, j) => JSON.stringify(w) === JSON.stringify(j),
+    },
+    'w13-xlg-book': {
+      size: 3000, unit: 'bars',
+      runWasm: () => ({
+        rp: (() => { const r = xlgBookRipplePreview({ before: bkBefore, after: bkAfter }); return { count: r.count, vessels: r.vessels }; })(),
+        rc: xlgBookRevisionCompare({ base: { bars: bkBefore, ntp: [] }, compare: { bars: bkAfter, ntp: [] } }).counts,
+      }),
+      runJs: () => runWithJs(() => ({
+        rp: (() => { const r = xlgBookRipplePreview({ before: bkBefore, after: bkAfter }); return { count: r.count, vessels: r.vessels }; })(),
+        rc: xlgBookRevisionCompare({ base: { bars: bkBefore, ntp: [] }, compare: { bars: bkAfter, ntp: [] } }).counts,
+      })),
+      check: (w, j) => JSON.stringify(w) === JSON.stringify(j),
+    },
+    'w13-gantt-layers': {
+      size: 2000, unit: 'acts',
+      runWasm: () => ({
+        ff: Object.values(ganttFreeFloats(glProj, { ES: glES, EF: glEF, TF: glTF })).reduce((s: number, v: any) => s + v, 0),
+        sg: ganttSplitGaps(glCal, 0, 1000, 24).length,
+        rd: ganttResourceDeps(glProj, glRes),
+      }),
+      runJs: () => runWithJs(() => ({
+        ff: Object.values(ganttFreeFloats(glProj, { ES: glES, EF: glEF, TF: glTF })).reduce((s: number, v: any) => s + v, 0),
+        sg: ganttSplitGaps(glCal, 0, 1000, 24).length,
+        rd: ganttResourceDeps(glProj, glRes),
+      })),
+      check: (w, j) => JSON.stringify(w) === JSON.stringify(j),
+    },
+    'w13-gantt-timescale': {
+      size: 5000, unit: 'days',
+      runWasm: () => ({
+        nw: ganttNonWorkBands(glCal, 5000, 8).length,
+        pm: ganttProjectMonth(tsDay0, 420),
+        al: ganttAlignDay(tsDay0, 123, 'month', true),
+      }),
+      runJs: () => runWithJs(() => ({
+        nw: ganttNonWorkBands(glCal, 5000, 8).length,
+        pm: ganttProjectMonth(tsDay0, 420),
+        al: ganttAlignDay(tsDay0, 123, 'month', true),
+      })),
+      check: (w, j) => JSON.stringify(w) === JSON.stringify(j),
+    },
+    'w13-register-map': {
+      size: 2000, unit: 'rows',
+      runWasm: () => { const r = riskMapRegister(rmSheets, { activities: rmActs }); return r.ok ? { scale: r.scale, n: r.rows.length, p0: r.rows[0].prob } : r; },
+      runJs: () => runWithJs(() => { const r = riskMapRegister(rmSheets, { activities: rmActs }); return r.ok ? { scale: r.scale, n: r.rows.length, p0: r.rows[0].prob } : r; }),
+      check: (w, j) => JSON.stringify(w) === JSON.stringify(j),
+    },
+    'w13-progress-model': {
+      size: 3000, unit: 'acts',
+      runWasm: () => {
+        const eff = pmEffectiveBatch(pmActs);
+        const app = pmApplyBatch(pmActs, pmPatches, 30);
+        return { pSum: eff.pct.reduce((a, b) => a + b, 0), cCount: app.filter((x) => x.status === 'Complete').length };
+      },
+      runJs: () => runWithJs(() => {
+        const eff = pmEffectiveBatch(pmActs);
+        const app = pmApplyBatch(pmActs, pmPatches, 30);
+        return { pSum: eff.pct.reduce((a, b) => a + b, 0), cCount: app.filter((x) => x.status === 'Complete').length };
+      }),
+      check: (w, j) => JSON.stringify(w) === JSON.stringify(j),
+    },
+    'w13-p6-progress': {
+      size: 3000, unit: 'acts',
+      runWasm: () => ({
+        pl: p6ProgressLinePoints(p6pActs, null, 25).length,
+        sp: p6SpotlightActivities(p6pProj, null, { startDay: 10, endDay: 30 }).ids.length,
+        pu: p6PreviewUpdateProgress(p6pProj, { newDataDate: 25 }).changes.length,
+        rc: p6RecalcAsgCosts(p6pProj).count,
+      }),
+      runJs: () => runWithJs(() => ({
+        pl: p6ProgressLinePoints(p6pActs, null, 25).length,
+        sp: p6SpotlightActivities(p6pProj, null, { startDay: 10, endDay: 30 }).ids.length,
+        pu: p6PreviewUpdateProgress(p6pProj, { newDataDate: 25 }).changes.length,
+        rc: p6RecalcAsgCosts(p6pProj).count,
+      })),
+      check: (w, j) => JSON.stringify(w) === JSON.stringify(j),
+    },
+    'w13-p6-dates': {
+      size: 4000, unit: 'acts',
+      runWasm: () => ({
+        fin: p6ProjectFinish(p6dProj),
+        days: p6DayBatch(p6dMs, p6dFin).length,
+        deltas: p6DeltaBatch(p6dMs, p6dEng, p6dFin).filter((d) => d.differs).length,
+      }),
+      runJs: () => runWithJs(() => ({
+        fin: p6ProjectFinish(p6dProj),
+        days: p6DayBatch(p6dMs, p6dFin).length,
+        deltas: p6DeltaBatch(p6dMs, p6dEng, p6dFin).filter((d) => d.differs).length,
+      })),
+      check: (w, j) => JSON.stringify(w) === JSON.stringify(j),
+    },
+    'w13-std-plv': {
+      size: 2000, unit: 'rows',
+      runWasm: () => ({
+        pr: plvProduction({ line: 'L1', laidBefore: 200, shifts: plvShifts }).day,
+        lq: plvLineQuantity(plvVers, plvLaid).total,
+        bd: plvBalanceDays(500, 62.5, '2026-05-01 06:00'),
+        so: plvSpecialOps(plvOps).filter((o) => o.hours != null).length,
+      }),
+      runJs: () => runWithJs(() => ({
+        pr: plvProduction({ line: 'L1', laidBefore: 200, shifts: plvShifts }).day,
+        lq: plvLineQuantity(plvVers, plvLaid).total,
+        bd: plvBalanceDays(500, 62.5, '2026-05-01 06:00'),
+        so: plvSpecialOps(plvOps).filter((o) => o.hours != null).length,
+      })),
+      check: (w, j) => JSON.stringify(w) === JSON.stringify(j),
+    },
+    'w13-std-hlv': {
+      size: 2000, unit: 'rows',
+      runWasm: () => ({
+        lr: hlvStdLiftRegister(hlvLifts, { from: '2026-06-01 06:00', to: '2026-06-02 06:00' }).today,
+        pr: hlvPileRegister(hlvPiles).driven,
+        hu: hlvStdHookup(hlvHu).length,
+        wb: hlvWeightedWbs([{ id: 'P1', jacket: ['positioning', 'launch'], piles: 6, topside: 0.04 }]).pct,
+        lw: hlvLimitWindows(hlvFc, { hs: 2.0, wind: 20, curr: 1.0 }).length,
+        df: hlvDowntimeFlags(coreLog.slice(0, 500)),
+      }),
+      runJs: () => runWithJs(() => ({
+        lr: hlvStdLiftRegister(hlvLifts, { from: '2026-06-01 06:00', to: '2026-06-02 06:00' }).today,
+        pr: hlvPileRegister(hlvPiles).driven,
+        hu: hlvStdHookup(hlvHu).length,
+        wb: hlvWeightedWbs([{ id: 'P1', jacket: ['positioning', 'launch'], piles: 6, topside: 0.04 }]).pct,
+        lw: hlvLimitWindows(hlvFc, { hs: 2.0, wind: 20, curr: 1.0 }).length,
+        df: hlvDowntimeFlags(coreLog.slice(0, 500)),
+      })),
+      check: (w, j) => JSON.stringify(w) === JSON.stringify(j),
+    },
+    'w13-std-dsv': {
+      size: 2000, unit: 'rows',
+      runWasm: () => ({
+        dl: dsvStdDiveLog(dsvDives).totals,
+        sp: dsvSpoolProgress(dsvSpools).total,
+        sc: dsvSimopsConflicts(dsvSimDives, dsvSimOthers, dsvSimRules).length,
+      }),
+      runJs: () => runWithJs(() => ({
+        dl: dsvStdDiveLog(dsvDives).totals,
+        sp: dsvSpoolProgress(dsvSpools).total,
+        sc: dsvSimopsConflicts(dsvSimDives, dsvSimOthers, dsvSimRules).length,
+      })),
+      check: (w, j) => JSON.stringify(w) === JSON.stringify(j),
+    },
+  };
+
+  const results: SlvBenchResultRow[] = [];
+  for (const c of meta.cases) {
+    const spec = runners[c.id];
+    let wOut: AnyRecord = {};
+    let jOut: AnyRecord = {};
+    for (let w = 0; w < warmup; w++) wOut = spec.runWasm() as AnyRecord;
+    const wSamples: number[] = [];
+    for (let i = 0; i < runs; i++) {
+      const t0 = now();
+      wOut = spec.runWasm() as AnyRecord;
+      wSamples.push(Math.max(0, now() - t0));
+    }
+    const tJs0 = now();
+    jOut = spec.runJs() as AnyRecord;
+    const jsMs = Math.max(0.001, now() - tJs0);
+    const stats = makeStats(wSamples);
+    const speedup = stats.medianMs > 0 ? r3(jsMs / stats.medianMs) : 1;
+    const parityOk = spec.check(wOut, jOut);
+    const sec = stats.medianMs > 0 ? stats.medianMs / 1000 : 0;
+    const throughput = sec > 0 ? r3(spec.size / sec) : 0;
+    results.push({
+      id: c.id, suiteId: 'analysis-w13', label: c.label, fixture: c.fixture, size: spec.size, sizeUnit: spec.unit,
+      warmup, runs, stats, throughput, throughputUnit: `${spec.unit}/s`, budgetMs: c.budgetMs,
+      parityOk, parityLabel: parityOk ? `EXACT · ${speedup}x` : 'MISMATCH',
+      digest: { wasmMs: stats.medianMs, jsMs: r3(jsMs), speedup, parityOk },
+    });
+  }
+  return results;
+}
+
 export async function runSlvSuite(suiteId: SlvSuiteId | string, opts: SlvBenchOptions = {}): Promise<SlvBenchResultRow[]> {
   if (suiteId === 'slv-scale') return runSlvScaleSuite(opts);
   if (suiteId === 'slv-codec') return runSlvCodecSuite(opts);
@@ -3999,5 +4500,6 @@ export async function runSlvSuite(suiteId: SlvSuiteId | string, opts: SlvBenchOp
   if (suiteId === 'analysis-w10') return runAnalysisW10Suite(opts);
   if (suiteId === 'analysis-w11') return runAnalysisW11Suite(opts);
   if (suiteId === 'analysis-w12') return runAnalysisW12Suite(opts);
+  if (suiteId === 'analysis-w13') return runAnalysisW13Suite(opts);
   throw new Error('Unknown SLV benchmark suite: ' + suiteId);
 }

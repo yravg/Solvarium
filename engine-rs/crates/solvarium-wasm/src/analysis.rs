@@ -47,6 +47,21 @@ use solvarium_analysis::{
     tia_run, tighten_float_typed, utm_to_latlon_batch_typed, value_dist_samples_typed,
     verify_schedule, vessel_utilisation_typed, waiting_time_typed, walk_cash_typed,
     wbs_rollups_typed, xlg_curve_stats_typed, xlg_earned_vs_planned_typed,
+    gantt_align_days_typed, gantt_free_floats_typed, gantt_non_work_bands_typed,
+    gantt_project_months_typed, gantt_resource_deps_typed, gantt_split_gaps_typed,
+    p6_dates_day_batch_typed, p6_dates_delta_batch_typed, p6_dates_project_finish_typed,
+    p6_edit_critical_path_typed, p6_edit_dissolve_bridge_typed, p6_preview_update_progress_typed,
+    p6_progress_line_points_typed, p6_recalc_asg_costs_typed, p6_spotlight_activities_typed,
+    progress_apply_batch_typed, progress_effective_batch_typed, register_map_eval_rows_typed,
+    rules_apply_eval_cd_checks_typed, rules_apply_ld_total_typed, rules_apply_risk_run_typed,
+    rules_std_km_qty_batch_typed, rules_std_section_counts_typed, rules_std_semver_cmp_batch_typed,
+    rules_std_validate_batch_typed, std_core_class_rollup_typed, std_core_day_check_typed,
+    std_core_ledger_typed, std_core_op_minutes_typed, std_core_to_date_typed,
+    std_dsv_dive_log_typed, std_dsv_simops_conflicts_typed, std_dsv_spool_progress_typed,
+    std_hlv_downtime_flags_typed, std_hlv_hookup_typed, std_hlv_lift_register_typed,
+    std_hlv_limit_windows_typed, std_hlv_pile_register_typed, std_hlv_weighted_wbs_typed,
+    std_plv_balance_days_typed, std_plv_line_quantity_typed, std_plv_production_typed,
+    std_plv_special_ops_typed, xlg_book_revision_compare_typed, xlg_book_ripple_typed,
     xlg_learning_curve_typed, xlg_rate_alarm_typed, xlg_rate_downtime_split_typed,
     xlg_rate_histogram_typed, xlg_rate_line_table_typed, xlg_rate_matrix_typed,
     xlg_rate_pearson_typed, xlg_rate_repair_rates_typed, xlg_rate_scurve_typed,
@@ -2271,6 +2286,592 @@ pub fn analysis_gantt_eva_panel_typed(
     makespan: f64,
 ) -> Vec<f64> {
     gantt_eva_panel_typed(act_starts, act_finishes, act_bacs, act_pcts, data_date, makespan)
+}
+
+// =========================================================================
+// Wave 13 WASM typed-array exports (14 engines)
+// =========================================================================
+
+#[wasm_bindgen]
+pub fn analysis_std_core_class_rollup_typed(cls_codes: &[i32], mins: &[f64]) -> Vec<f64> {
+    std_core_class_rollup_typed(cls_codes, mins)
+}
+
+#[wasm_bindgen]
+pub fn analysis_std_core_op_minutes_typed(
+    matched: &[u8],
+    from_min_day: &[f64],
+    row_mins: &[f64],
+    win_from: f64,
+    win_to: f64,
+) -> f64 {
+    std_core_op_minutes_typed(matched, from_min_day, row_mins, win_from, win_to)
+}
+
+#[wasm_bindgen]
+pub fn analysis_std_core_day_check_typed(
+    stream_ids: &[u32],
+    starts: &[f64],
+    ends: &[f64],
+    n_streams: u32,
+) -> Vec<f64> {
+    std_core_day_check_typed(stream_ids, starts, ends, n_streams)
+}
+
+#[wasm_bindgen]
+pub fn analysis_std_core_ledger_typed(
+    opening: f64,
+    received: f64,
+    transferred: f64,
+    used: f64,
+    last7: &[f64],
+) -> Vec<f64> {
+    std_core_ledger_typed(opening, received, transferred, used, last7)
+}
+
+#[wasm_bindgen]
+pub fn analysis_std_core_to_date_typed(values: &[f64], n_days: u32, n_keys: u32) -> Vec<f64> {
+    std_core_to_date_typed(values, n_days, n_keys)
+}
+
+#[wasm_bindgen]
+#[allow(clippy::too_many_arguments)]
+pub fn analysis_rules_apply_risk_run_typed(
+    rem_days: &[f64],
+    req_days: &[f64],
+    d0: f64,
+    iterations: u32,
+    seed: i32,
+    spread_min: f64,
+    spread_max: f64,
+    p_vals: &[f64],
+) -> Vec<f64> {
+    rules_apply_risk_run_typed(rem_days, req_days, d0, iterations, seed, spread_min, spread_max, p_vals)
+}
+
+#[wasm_bindgen]
+pub fn analysis_rules_apply_ld_total_typed(
+    days: &[f64],
+    rate: f64,
+    has_cap: u8,
+    cap_val: f64,
+) -> Vec<f64> {
+    rules_apply_ld_total_typed(days, rate, has_cap, cap_val)
+}
+
+#[wasm_bindgen]
+pub fn analysis_rules_apply_eval_cd_checks_typed(
+    kind: u8,
+    req_days: &[i32],
+    other_days: &[i32],
+    has_other: &[u8],
+    limit: f64,
+    data_date: i32,
+) -> Vec<i32> {
+    rules_apply_eval_cd_checks_typed(kind, req_days, other_days, has_other, limit, data_date)
+}
+
+#[wasm_bindgen]
+#[allow(clippy::too_many_arguments)]
+pub fn analysis_rules_std_semver_cmp_batch_typed(
+    a_maj: &[i32],
+    a_min: &[i32],
+    a_pat: &[i32],
+    a_rel: &[u8],
+    b_maj: &[i32],
+    b_min: &[i32],
+    b_pat: &[i32],
+    b_rel: &[u8],
+) -> Vec<i32> {
+    rules_std_semver_cmp_batch_typed(a_maj, a_min, a_pat, a_rel, b_maj, b_min, b_pat, b_rel)
+}
+
+#[wasm_bindgen]
+pub fn analysis_rules_std_section_counts_typed(sec_ids: &[u8], n_secs: u32) -> Vec<u32> {
+    rules_std_section_counts_typed(sec_ids, n_secs)
+}
+
+#[wasm_bindgen]
+pub fn analysis_rules_std_validate_batch_typed(
+    val_nums: &[f64],
+    has_num_range: &[u8],
+    range_lo: &[f64],
+    range_hi: &[f64],
+    enum_ok: &[u8],
+    has_draft: &[u8],
+    has_clause: &[u8],
+) -> Vec<u8> {
+    rules_std_validate_batch_typed(val_nums, has_num_range, range_lo, range_hi, enum_ok, has_draft, has_clause)
+}
+
+#[wasm_bindgen]
+pub fn analysis_rules_std_km_qty_batch_typed(kms: &[f64], round_up: u8) -> Vec<f64> {
+    rules_std_km_qty_batch_typed(kms, round_up)
+}
+
+#[wasm_bindgen]
+#[allow(clippy::too_many_arguments)]
+pub fn analysis_p6_edit_critical_path_typed(
+    n_acts: u32,
+    target_idx: u32,
+    mode: u8,
+    max_paths: u32,
+    dur: &[f64],
+    es: &[f64],
+    ef: &[f64],
+    tf: &[f64],
+    pred_offsets: &[u32],
+    pred_ids: &[u32],
+    pred_lags: &[f64],
+    succ_offsets: &[u32],
+    succ_ids: &[u32],
+    succ_lags: &[f64],
+    res_offsets: &[u32],
+    res_ids: &[u32],
+) -> Vec<u8> {
+    p6_edit_critical_path_typed(
+        n_acts, target_idx, mode, max_paths, dur, es, ef, tf,
+        pred_offsets, pred_ids, pred_lags, succ_offsets, succ_ids, succ_lags,
+        res_offsets, res_ids,
+    )
+}
+
+#[wasm_bindgen]
+pub fn analysis_p6_edit_dissolve_bridge_typed(
+    pred_ids: &[u32],
+    pred_types: &[u8],
+    pred_lags: &[f64],
+    succ_ids: &[u32],
+    succ_types: &[u8],
+    succ_lags: &[f64],
+    retain_lag: u8,
+) -> Vec<f64> {
+    p6_edit_dissolve_bridge_typed(pred_ids, pred_types, pred_lags, succ_ids, succ_types, succ_lags, retain_lag)
+}
+
+#[wasm_bindgen]
+#[allow(clippy::too_many_arguments)]
+pub fn analysis_xlg_book_ripple_typed(
+    before_v: &[u32],
+    before_s: &[i32],
+    before_e: &[i32],
+    after_idx: &[i32],
+    after_v: &[u32],
+    after_s: &[i32],
+    after_e: &[i32],
+    n_vessels: u32,
+) -> Vec<i32> {
+    xlg_book_ripple_typed(before_v, before_s, before_e, after_idx, after_v, after_s, after_e, n_vessels)
+}
+
+#[wasm_bindgen]
+pub fn analysis_xlg_book_revision_compare_typed(
+    base_keys: &[u32],
+    base_s: &[i32],
+    base_e: &[i32],
+    cmp_keys: &[u32],
+    cmp_s: &[i32],
+    cmp_e: &[i32],
+    n_keys: u32,
+) -> Vec<i32> {
+    xlg_book_revision_compare_typed(base_keys, base_s, base_e, cmp_keys, cmp_s, cmp_e, n_keys)
+}
+
+#[wasm_bindgen]
+#[allow(clippy::too_many_arguments)]
+pub fn analysis_gantt_free_floats_typed(
+    n_acts: u32,
+    es: &[f64],
+    ef: &[f64],
+    tf: &[f64],
+    act_cal: &[u32],
+    cal_offsets: &[u32],
+    cal_wd_before: &[i32],
+    link_succ: &[u32],
+    link_pred: &[u32],
+    link_type: &[u8],
+    link_lag: &[f64],
+) -> Vec<f64> {
+    gantt_free_floats_typed(
+        n_acts, es, ef, tf, act_cal, cal_offsets, cal_wd_before,
+        link_succ, link_pred, link_type, link_lag,
+    )
+}
+
+#[wasm_bindgen]
+pub fn analysis_gantt_split_gaps_typed(
+    is_work: &[u8],
+    week: &[u8],
+    horizon: u32,
+    day0: u32,
+    s: f64,
+    f: f64,
+    min_gap_h: f64,
+) -> Vec<i32> {
+    gantt_split_gaps_typed(is_work, week, horizon, day0, s, f, min_gap_h)
+}
+
+#[wasm_bindgen]
+#[allow(clippy::too_many_arguments)]
+pub fn analysis_gantt_resource_deps_typed(
+    n_acts: u32,
+    n_res: u32,
+    usage_stride: u32,
+    ev_act: &[u32],
+    ev_start: &[i32],
+    ev_prec_start: &[i32],
+    ev_delayed: &[f64],
+    res_s: &[f64],
+    res_f: &[f64],
+    act_req_offsets: &[u32],
+    act_req_res: &[u32],
+    act_req_qty: &[f64],
+    res_caps: &[f64],
+    usage_flat: &[f64],
+    act_cal: &[u32],
+    cal_offsets: &[u32],
+    cal_is_work: &[u8],
+) -> Vec<u32> {
+    gantt_resource_deps_typed(
+        n_acts, n_res, usage_stride, ev_act, ev_start, ev_prec_start, ev_delayed,
+        res_s, res_f, act_req_offsets, act_req_res, act_req_qty, res_caps, usage_flat,
+        act_cal, cal_offsets, cal_is_work,
+    )
+}
+
+#[wasm_bindgen]
+pub fn analysis_gantt_non_work_bands_typed(
+    is_work: &[u8],
+    week: &[u8],
+    horizon: u32,
+    day0: u32,
+    win: u32,
+    ppd: f64,
+) -> Vec<f64> {
+    gantt_non_work_bands_typed(is_work, week, horizon, day0, win, ppd)
+}
+
+#[wasm_bindgen]
+pub fn analysis_gantt_project_months_typed(day0_utc_day: i32, ts: &[i32]) -> Vec<i32> {
+    gantt_project_months_typed(day0_utc_day, ts)
+}
+
+#[wasm_bindgen]
+pub fn analysis_gantt_align_days_typed(day0_utc_day: i32, ts: &[i32], mode: u8, hi: u8) -> Vec<i32> {
+    gantt_align_days_typed(day0_utc_day, ts, mode, hi)
+}
+
+#[wasm_bindgen]
+#[allow(clippy::too_many_arguments)]
+pub fn analysis_register_map_eval_rows_typed(
+    prob_val: &[f64],
+    prob_is_pct: &[u8],
+    has_title: &[u8],
+    has_prob_text: &[u8],
+    o_val: &[f64],
+    ml_val: &[f64],
+    p_val: &[f64],
+    has_ml_text: &[u8],
+    has_acts: &[u8],
+    ranged: u8,
+) -> Vec<f64> {
+    register_map_eval_rows_typed(
+        prob_val, prob_is_pct, has_title, has_prob_text,
+        o_val, ml_val, p_val, has_ml_text, has_acts, ranged,
+    )
+}
+
+#[wasm_bindgen]
+#[allow(clippy::too_many_arguments)]
+pub fn analysis_progress_effective_batch_typed(
+    status: &[u8],
+    pct_type: &[u8],
+    orig_dur: &[f64],
+    dur_for_rem: &[f64],
+    rem_dur: &[f64],
+    phys: &[f64],
+    explicit_pct: &[f64],
+    budgeted_units: &[f64],
+    actual_units: &[f64],
+) -> Vec<f64> {
+    progress_effective_batch_typed(
+        status, pct_type, orig_dur, dur_for_rem, rem_dur,
+        phys, explicit_pct, budgeted_units, actual_units,
+    )
+}
+
+#[wasm_bindgen]
+#[allow(clippy::too_many_arguments)]
+pub fn analysis_progress_apply_batch_typed(
+    cur_status: &[u8],
+    pct_type: &[u8],
+    act_dur: &[f64],
+    cur_pct: &[f64],
+    cur_rem: &[f64],
+    budgeted_units: &[f64],
+    act_start: &[f64],
+    act_finish: &[f64],
+    fallback_start: &[f64],
+    patch_status: &[u8],
+    patch_pct: &[f64],
+    patch_rem: &[f64],
+    patch_units: &[f64],
+    patch_act_start: &[f64],
+    patch_act_finish: &[f64],
+    patch_act_cost: &[f64],
+    data_date: f64,
+) -> Vec<f64> {
+    progress_apply_batch_typed(
+        cur_status, pct_type, act_dur, cur_pct, cur_rem, budgeted_units,
+        act_start, act_finish, fallback_start, patch_status, patch_pct,
+        patch_rem, patch_units, patch_act_start, patch_act_finish, patch_act_cost,
+        data_date,
+    )
+}
+
+#[wasm_bindgen]
+pub fn analysis_p6_progress_line_points_typed(
+    es: &[f64],
+    ef: &[f64],
+    is_complete: &[u8],
+    pct_complete: &[f64],
+    data_date: f64,
+) -> Vec<f64> {
+    p6_progress_line_points_typed(es, ef, is_complete, pct_complete, data_date)
+}
+
+#[wasm_bindgen]
+pub fn analysis_p6_spotlight_activities_typed(
+    es: &[f64],
+    ef: &[f64],
+    start_day: f64,
+    end_day: f64,
+) -> Vec<u32> {
+    p6_spotlight_activities_typed(es, ef, start_day, end_day)
+}
+
+#[wasm_bindgen]
+#[allow(clippy::too_many_arguments)]
+pub fn analysis_p6_preview_update_progress_typed(
+    in_scope: &[u8],
+    dur: &[f64],
+    es: &[f64],
+    ef: &[f64],
+    status: &[u8],
+    expected_finish: &[f64],
+    existing_start: &[f64],
+    target_dd: f64,
+    honour_expected_finish: u8,
+) -> Vec<f64> {
+    p6_preview_update_progress_typed(
+        in_scope, dur, es, ef, status, expected_finish, existing_start,
+        target_dd, honour_expected_finish,
+    )
+}
+
+#[wasm_bindgen]
+pub fn analysis_p6_recalc_asg_costs_typed(
+    bud: &[f64],
+    act: &[f64],
+    rem: &[f64],
+    eff_rate: &[f64],
+) -> Vec<f64> {
+    p6_recalc_asg_costs_typed(bud, act, rem, eff_rate)
+}
+
+#[wasm_bindgen]
+pub fn analysis_p6_dates_project_finish_typed(
+    af: &[f64],
+    ef: &[f64],
+    rf: &[f64],
+    base_ms: f64,
+) -> f64 {
+    p6_dates_project_finish_typed(af, ef, rf, base_ms)
+}
+
+#[wasm_bindgen]
+pub fn analysis_p6_dates_day_batch_typed(ms: &[f64], finish_flags: &[u8]) -> Vec<f64> {
+    p6_dates_day_batch_typed(ms, finish_flags)
+}
+
+#[wasm_bindgen]
+pub fn analysis_p6_dates_delta_batch_typed(
+    p6_ms: &[f64],
+    eng_ms: &[f64],
+    is_minute: &[u8],
+    finish_flags: &[u8],
+) -> Vec<f64> {
+    p6_dates_delta_batch_typed(p6_ms, eng_ms, is_minute, finish_flags)
+}
+
+#[wasm_bindgen]
+#[allow(clippy::too_many_arguments)]
+pub fn analysis_std_plv_production_typed(
+    laid_before: f64,
+    joint_dm: f64,
+    shift_joints: &[f64],
+    shift_mins: &[f64],
+    shift_fjc: &[f64],
+    shift_ndt: &[f64],
+    shift_acc: &[f64],
+    shift_rep: &[f64],
+) -> Vec<f64> {
+    std_plv_production_typed(
+        laid_before, joint_dm, shift_joints, shift_mins, shift_fjc, shift_ndt, shift_acc, shift_rep,
+    )
+}
+
+#[wasm_bindgen]
+pub fn analysis_std_plv_line_quantity_typed(
+    joint_dm: f64,
+    joints: &[f64],
+    laid_j: &[f64],
+    repairs: &[f64],
+    lay_min: &[f64],
+) -> Vec<f64> {
+    std_plv_line_quantity_typed(joint_dm, joints, laid_j, repairs, lay_min)
+}
+
+#[wasm_bindgen]
+pub fn analysis_std_plv_balance_days_typed(balance: f64, avg7: f64, cutoff_min: f64) -> Vec<f64> {
+    std_plv_balance_days_typed(balance, avg7, cutoff_min)
+}
+
+#[wasm_bindgen]
+pub fn analysis_std_plv_special_ops_typed(
+    is_ar: &[u8],
+    abandon_min: &[f64],
+    recover_min: &[f64],
+) -> Vec<f64> {
+    std_plv_special_ops_typed(is_ar, abandon_min, recover_min)
+}
+
+#[wasm_bindgen]
+#[allow(clippy::too_many_arguments)]
+pub fn analysis_std_hlv_lift_register_typed(
+    dry: &[f64],
+    rig: &[f64],
+    daf: &[f64],
+    cont: &[f64],
+    cap: &[f64],
+    status_set: &[u8],
+    has_coa: &[u8],
+    set_min: &[f64],
+    flag_at: f64,
+    from_min: f64,
+    to_min: f64,
+) -> Vec<f64> {
+    std_hlv_lift_register_typed(
+        dry, rig, daf, cont, cap, status_set, has_coa, set_min, flag_at, from_min, to_min,
+    )
+}
+
+#[wasm_bindgen]
+pub fn analysis_std_hlv_pile_register_typed(step_codes: &[u8], n_piles: u32) -> Vec<u32> {
+    std_hlv_pile_register_typed(step_codes, n_piles)
+}
+
+#[wasm_bindgen]
+#[allow(clippy::too_many_arguments)]
+pub fn analysis_std_hlv_hookup_typed(
+    items: &[f64],
+    fitup: &[f64],
+    weld: &[f64],
+    visual: &[f64],
+    ndt: &[f64],
+    paint: &[f64],
+    other_done: &[f64],
+    other_appl: &[f64],
+) -> Vec<f64> {
+    std_hlv_hookup_typed(items, fitup, weld, visual, ndt, paint, other_done, other_appl)
+}
+
+#[wasm_bindgen]
+pub fn analysis_std_hlv_weighted_wbs_typed(
+    jacket_pts: &[f64],
+    piles: &[f64],
+    topside: &[f64],
+    platform_pts: f64,
+    pile_pts: f64,
+    max_piles: f64,
+) -> Vec<f64> {
+    std_hlv_weighted_wbs_typed(jacket_pts, piles, topside, platform_pts, pile_pts, max_piles)
+}
+
+#[wasm_bindgen]
+pub fn analysis_std_hlv_limit_windows_typed(
+    hs: &[f64],
+    wind: &[f64],
+    curr: &[f64],
+    lim_hs: f64,
+    lim_wind: f64,
+    lim_curr: f64,
+) -> Vec<u32> {
+    std_hlv_limit_windows_typed(hs, wind, curr, lim_hs, lim_wind, lim_curr)
+}
+
+#[wasm_bindgen]
+pub fn analysis_std_hlv_downtime_flags_typed(
+    is_downtime: &[u8],
+    is_wx: &[u8],
+    is_critical: &[u8],
+    wx_agreed: &[u8],
+    mins: &[f64],
+) -> Vec<f64> {
+    std_hlv_downtime_flags_typed(is_downtime, is_wx, is_critical, wx_agreed, mins)
+}
+
+#[wasm_bindgen]
+#[allow(clippy::too_many_arguments)]
+pub fn analysis_std_dsv_dive_log_typed(
+    ls: &[f64],
+    rb: &[f64],
+    lb: &[f64],
+    rs: &[f64],
+    depth: &[f64],
+    is_surd: &[u8],
+    diver_ids: &[u32],
+    standby_ids: &[u32],
+    n_divers: u32,
+    surd_min: f64,
+    min_interval_min: f64,
+) -> Vec<f64> {
+    std_dsv_dive_log_typed(
+        ls, rb, lb, rs, depth, is_surd, diver_ids, standby_ids, n_divers, surd_min, min_interval_min,
+    )
+}
+
+#[wasm_bindgen]
+pub fn analysis_std_dsv_spool_progress_typed(
+    new_c: &[f64],
+    inst_c: &[f64],
+    rem_c: &[f64],
+    remd_c: &[f64],
+    weight: &[f64],
+    pct: &[f64],
+    punch: &[f64],
+) -> Vec<f64> {
+    std_dsv_spool_progress_typed(new_c, inst_c, rem_c, remd_c, weight, pct, punch)
+}
+
+#[wasm_bindgen]
+#[allow(clippy::too_many_arguments)]
+pub fn analysis_std_dsv_simops_conflicts_typed(
+    dive_zone: &[u32],
+    dive_from: &[f64],
+    dive_to: &[f64],
+    other_zone: &[u32],
+    other_unit: &[u32],
+    other_from: &[f64],
+    other_to: &[f64],
+    rule_zone: &[u32],
+    excl_offsets: &[u32],
+    excl_units: &[u32],
+) -> Vec<u32> {
+    std_dsv_simops_conflicts_typed(
+        dive_zone, dive_from, dive_to, other_zone, other_unit, other_from, other_to,
+        rule_zone, excl_offsets, excl_units,
+    )
 }
 
 #[cfg(test)]

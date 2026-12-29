@@ -775,3 +775,126 @@ fn golden_lock_wave12_engines() {
     assert_eq!(ev[8], 400.0);
     assert_eq!(ev[9], 0.5);
 }
+
+#[test]
+fn golden_lock_wave13_engines() {
+    // 1. std_core
+    let cr = std_core_class_rollup_typed(&[0, 1, 4, -1], &[120.0, 90.0, 30.0, 60.0]);
+    assert_eq!(cr, vec![2.0, 1.5, 0.0, 0.0, 0.5, 0.0, 4.0]);
+    assert_eq!(std_core_op_minutes_typed(&[1, 0, 1], &[0.0, 360.0, 600.0], &[360.0, 360.0, 240.0], 0.0, 720.0), 480.0);
+    let dc = std_core_day_check_typed(&[0, 0], &[0.0, 720.0], &[720.0, 1440.0], 1);
+    assert_eq!(dc, vec![1440.0, 0.0, 0.0]);
+    let lg = std_core_ledger_typed(100.0, 50.0, 10.0, 20.0, &[10.0, 20.0, 30.0]);
+    assert_eq!(lg, vec![120.0, 6.0]);
+    let td = std_core_to_date_typed(&[5.0, 2.0, 3.0, 4.0], 2, 2);
+    assert_eq!(td, vec![5.0, 0.0, 5.0, 2.0, 0.0, 2.0, 3.0, 5.0, 8.0, 4.0, 2.0, 6.0]);
+
+    // 2. rules_apply
+    let rr = rules_apply_risk_run_typed(&[100.0], &[20_105.0], 20_000.0, 200, 42, -10.0, 20.0, &[50.0, 80.0]);
+    assert_eq!(rr.len(), 3);
+    assert!(rr[0] >= 20_090.0 && rr[1] >= rr[0] && rr[2] >= 0.0 && rr[2] <= 1.0);
+    let ld = rules_apply_ld_total_typed(&[5.0, -2.0, 10.0], 1000.0, 1, 12_000.0);
+    assert_eq!(ld, vec![12_000.0, 1.0, 5000.0, 0.0, 10_000.0]);
+    assert_eq!(rules_apply_eval_cd_checks_typed(0, &[100, 200], &[105, 201], &[1, 1], 2.0, 150), vec![0]);
+
+    // 3. rules_std
+    assert_eq!(rules_std_semver_cmp_batch_typed(&[1, 1], &[2, 2], &[0, 0], &[1, 0], &[1, 1], &[2, 2], &[0, 0], &[0, 1]), vec![1, -1]);
+    assert_eq!(rules_std_section_counts_typed(&[0, 0, 2, 7], 8), vec![2, 0, 1, 0, 0, 0, 0, 1]);
+    assert_eq!(rules_std_validate_batch_typed(&[10.0, 99.0, 5.0], &[1, 1, 0], &[0.0, 0.0, 0.0], &[20.0, 20.0, 0.0], &[1, 1, 1], &[0, 0, 1], &[1, 1, 1]), vec![0, 3, 1]);
+    assert_eq!(rules_std_km_qty_batch_typed(&[5.0, 7.1, 8.5], 1), vec![0.0, 1.0, 2.0]);
+
+    // 4. p6_edit_ops
+    let cp = p6_edit_critical_path_typed(3, 2, 0, 1, &[5.0, 5.0, 5.0], &[0.0, 5.0, 10.0], &[5.0, 10.0, 15.0], &[0.0, 0.0, 0.0], &[0, 0, 1, 2], &[0, 1], &[0.0, 0.0], &[0, 1, 2, 2], &[1, 2], &[0.0, 0.0], &[0, 0, 0, 0], &[]);
+    assert_eq!(cp, vec![1, 1, 1]);
+    let br = p6_edit_dissolve_bridge_typed(&[0], &[0], &[2.0], &[2], &[0], &[3.0], 1);
+    assert_eq!(br, vec![0.0, 2.0, 0.0, 5.0]);
+
+    // 5. xlg_book
+    let rp = xlg_book_ripple_typed(&[0, 0], &[10, 20], &[15, 25], &[0, 1], &[0, 0], &[10, 24], &[15, 29], 1);
+    assert_eq!(rp, vec![1, 1, 1, 25, 29]);
+    let rc = xlg_book_revision_compare_typed(&[0], &[10], &[15], &[0, 1], &[12, 20], &[18, 25], 2);
+    assert_eq!(rc, vec![1, 0, 2, 1, 0, 7, 6, 1, 1, 1, 0]);
+
+    // 6. gantt_layers
+    let ff = gantt_free_floats_typed(2, &[0.0, 10.0], &[5.0, 15.0], &[2.0, 2.0], &[0, 0], &[0, 16], &[0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15], &[1], &[0], &[0], &[1.0]);
+    assert_eq!(ff, vec![4.0, 2.0]);
+    let sg = gantt_split_gaps_typed(&[1, 1, 0, 0, 1, 1], &[1, 1, 1, 1, 1, 0, 0], 5, 0, 0.0, 6.0, 24.0);
+    assert_eq!(sg, vec![2, 4]);
+
+    // 7. gantt_timescale
+    let nw = gantt_non_work_bands_typed(&[1, 1, 0, 0, 1], &[1, 1, 1, 1, 1, 0, 0], 4, 0, 5, 10.0);
+    assert_eq!(nw, vec![2.0, 20.0, 20.0]);
+    assert_eq!(gantt_project_months_typed(20_089, &[0, 31, 60]), vec![1, 2, 3]);
+    assert_eq!(gantt_align_days_typed(20_089, &[3], 1, 0), vec![-2]);
+
+    // 8. register_map
+    let rm = register_map_eval_rows_typed(&[0.4, 0.8], &[0, 0], &[1, 1], &[1, 1], &[2.0, 5.0], &[5.0, 3.0], &[10.0, 8.0], &[1, 1], &[1, 0], 1);
+    assert_eq!(rm[0], 2.0); // fraction
+    assert_eq!(rm[1], 40.0);
+    assert_eq!(rm[6], 0.0);
+    assert_eq!(rm[12], (128 + 256) as f64);
+
+    // 9. progress_model
+    let pe = progress_effective_batch_typed(&[1, 2], &[0, 0], &[10.0, 10.0], &[10.0, 10.0], &[4.0, 0.0], &[f64::NAN, f64::NAN], &[f64::NAN, f64::NAN], &[10.0, 10.0], &[f64::NAN, f64::NAN]);
+    assert_eq!(pe, vec![60.0, 4.0, 100.0, 0.0]);
+    let pa = progress_apply_batch_typed(&[0], &[0], &[10.0], &[0.0], &[10.0], &[10.0], &[f64::NAN], &[f64::NAN], &[0.0], &[255], &[50.0], &[f64::NAN], &[f64::NAN], &[f64::NAN], &[f64::NAN], &[123.456], 5.0);
+    assert_eq!(pa[0], 1.0);
+    assert_eq!(pa[1], 50.0);
+    assert_eq!(pa[2], 5.0);
+    assert_eq!(pa[8], 123.46);
+
+    // 10. p6_progress
+    let pl = p6_progress_line_points_typed(&[0.0, 10.0], &[10.0, 20.0], &[0, 0], &[50.0, 0.0], 6.0);
+    assert_eq!(pl, vec![5.0, -1.0, 6.0, 4.0]);
+    assert_eq!(p6_spotlight_activities_typed(&[0.0, 10.0, 20.0], &[5.0, 15.0, 25.0], 4.0, 12.0), vec![0, 1]);
+    let pu = p6_preview_update_progress_typed(&[1], &[10.0], &[0.0], &[10.0], &[0], &[f64::NAN], &[f64::NAN], 5.0, 1);
+    assert_eq!(pu[0], 0.0);
+    assert_eq!(pu[1], 1.0);
+    assert_eq!(pu[4], 5.0);
+    assert_eq!(pu[5], 50.0);
+    assert_eq!(p6_recalc_asg_costs_typed(&[10.0], &[4.0], &[6.0], &[100.0]), vec![1000.0, 400.0, 600.0]);
+
+    // 11. p6_dates
+    assert_eq!(p6_dates_project_finish_typed(&[f64::NAN, 120.0], &[60.0, 100.0], &[f64::NAN, f64::NAN], 1_000_000.0), 1_000_000.0 + 120.0 * 60_000.0);
+    assert_eq!(p6_dates_day_batch_typed(&[86_400_000.0 * 2.0], &[1]), vec![86_400_000.0]);
+    let pd = p6_dates_delta_batch_typed(&[86_400_000.0 * 5.0], &[86_400_000.0 * 3.0], &[0], &[0]);
+    assert_eq!(pd, vec![2.0, 1.0]);
+
+    // 12. std_plv
+    let pp = std_plv_production_typed(100.0, 122.0, &[30.0, 30.0], &[600.0, 600.0], &[30.0, 30.0], &[30.0, 30.0], &[29.0, 30.0], &[1.0, 0.0]);
+    assert_eq!(pp[10], 60.0);
+    assert_eq!(pp[14], 20.0);
+    let lq = std_plv_line_quantity_typed(122.0, &[100.0], &[50.0], &[2.0], &[720.0]);
+    assert_eq!(lq[2], 50.0);
+    assert_eq!(lq[3], 4.0);
+    let bd = std_plv_balance_days_typed(100.0, 50.0, 20_000.0 * 1440.0);
+    assert_eq!(bd, vec![2.0, 20_002.0]);
+    assert_eq!(std_plv_special_ops_typed(&[1, 0], &[100.0, 100.0], &[220.0, 220.0])[0], 2.0);
+
+    // 13. std_hlv
+    let lr = std_hlv_lift_register_typed(&[400.0], &[40.0], &[1.1], &[10.0], &[600.0], &[1], &[1], &[100.0], 90.0, 0.0, 200.0);
+    assert_eq!(lr[0], 532.0);
+    assert_eq!(lr[4], 1.0);
+    assert_eq!(std_hlv_pile_register_typed(&[0, 0, 1, 2, 2, 2], 1)[0], 1);
+    let hu = std_hlv_hookup_typed(&[10.0], &[10.0], &[8.0], &[8.0], &[6.0], &[4.0], &[2.0], &[10.0]);
+    assert_eq!(hu, vec![38.0, 60.0, 63.3, 6.0]);
+    let ww = std_hlv_weighted_wbs_typed(&[400.0], &[4.0], &[0.056], 2500.0, 110.0, 8.0);
+    assert_eq!(ww[2], 56.0);
+    assert_eq!(std_hlv_limit_windows_typed(&[1.0, 1.5, 2.5, 1.0], &[10.0, 12.0, 10.0, 10.0], &[f64::NAN; 4], 2.0, 15.0, f64::NAN), vec![0, 2, 3, 3]);
+    let df = std_hlv_downtime_flags_typed(&[1, 1], &[1, 0], &[1, 0], &[1, 0], &[120.0, 60.0]);
+    assert_eq!(df[0], 3.0);
+    assert_eq!(df[1], 2.0);
+
+    // 14. std_dsv
+    let dl = std_dsv_dive_log_typed(&[60.0], &[70.0], &[130.0], &[140.0], &[45.0], &[1], &[0], &[1], 2, 62.0, 600.0);
+    assert_eq!(dl[0], 1.0);
+    assert_eq!(dl[1], 60.0);
+    assert_eq!(dl[2], 80.0);
+    assert_eq!(dl[3], 62.0);
+    let sp = std_dsv_spool_progress_typed(&[4.0], &[2.0], &[2.0], &[1.0], &[10.0], &[50.0], &[1.0]);
+    assert_eq!(sp[0], 10.0);
+    assert_eq!(sp[1], 5.0);
+    assert_eq!(sp[8], 50.0);
+    let sc = std_dsv_simops_conflicts_typed(&[0], &[10.0], &[50.0], &[0], &[1], &[30.0], &[60.0], &[0], &[0, 1], &[1]);
+    assert_eq!(sc, vec![0, 0, 0]);
+}
