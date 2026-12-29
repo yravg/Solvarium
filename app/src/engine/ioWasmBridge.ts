@@ -22,22 +22,48 @@ interface WasmRawResult {
 
 interface WasmEngineDoor {
   enabled: () => boolean;
-  analysisRawCall: (fnName: string, args: unknown[]) => WasmRawResult;
+  isIoLoaded: () => boolean;
+  load: (mod?: unknown) => Promise<boolean>;
+  loadNodeSync: () => boolean;
+  ioRawCall: (fnName: string, args: unknown[]) => WasmRawResult;
 }
 
 const door: WasmEngineDoor = {
   enabled: () => (engineApi as unknown as WasmEngineDoor).enabled(),
-  analysisRawCall: (fnName, args) =>
-    (engineApi as unknown as WasmEngineDoor).analysisRawCall(fnName, args),
+  isIoLoaded: () => (engineApi as unknown as WasmEngineDoor).isIoLoaded(),
+  load: (mod) => (engineApi as unknown as WasmEngineDoor).load(mod),
+  loadNodeSync: () => (engineApi as unknown as WasmEngineDoor).loadNodeSync(),
+  ioRawCall: (fnName, args) =>
+    (engineApi as unknown as WasmEngineDoor).ioRawCall(fnName, args),
 };
+
+function ensureIoWasm(): boolean {
+  if (!door.enabled()) return false;
+  if (door.isIoLoaded()) return true;
+  return door.loadNodeSync();
+}
+
+export function preloadIoWasm(): Promise<boolean> {
+  if (!door.enabled()) return Promise.resolve(false);
+  if (door.isIoLoaded() || door.loadNodeSync()) return Promise.resolve(true);
+  return door.load();
+}
+
+export function requireIoWasm<T>(op: string, result: T | null): T {
+  if (result !== null) return result;
+  if (!door.enabled()) {
+    throw new Error(`[ioWasm] ${op} requires Rust/WASM (disabled via SOLV_ENGINE=js or ?engine=js)`);
+  }
+  throw new Error(`[ioWasm] ${op} requires solvarium-wasm (run: node scripts/build-engine-wasm.mjs)`);
+}
 
 export function isIoWasmEnabled(): boolean {
   return door.enabled();
 }
 
 export function isIoWasmReady(): boolean {
-  if (!door.enabled()) return false;
-  const res = door.analysisRawCall('io_sha256_hex', [new Uint8Array(0)]);
+  if (!ensureIoWasm()) return false;
+  const res = door.ioRawCall('io_sha256_hex', [new Uint8Array(0)]);
   return res.ok && typeof res.value === 'string' && res.value.length === 64;
 }
 
@@ -65,8 +91,8 @@ export function bytesToB64(bytes: Uint8Array): string {
 }
 
 function callJson<T>(fnName: string, args: unknown[]): T | null {
-  if (!door.enabled()) return null;
-  const res = door.analysisRawCall(fnName, args);
+  if (!ensureIoWasm()) return null;
+  const res = door.ioRawCall(fnName, args);
   if (!res.ok || typeof res.value !== 'string') return null;
   try {
     return JSON.parse(res.value) as T;
@@ -76,22 +102,22 @@ function callJson<T>(fnName: string, args: unknown[]): T | null {
 }
 
 function callString(fnName: string, args: unknown[]): string | null {
-  if (!door.enabled()) return null;
-  const res = door.analysisRawCall(fnName, args);
+  if (!ensureIoWasm()) return null;
+  const res = door.ioRawCall(fnName, args);
   if (!res.ok || typeof res.value !== 'string') return null;
   return res.value;
 }
 
 function callBytes(fnName: string, args: unknown[]): Uint8Array | null {
-  if (!door.enabled()) return null;
-  const res = door.analysisRawCall(fnName, args);
+  if (!ensureIoWasm()) return null;
+  const res = door.ioRawCall(fnName, args);
   if (!res.ok || !(res.value instanceof Uint8Array)) return null;
   return res.value;
 }
 
 function callNumber(fnName: string, args: unknown[]): number | null {
-  if (!door.enabled()) return null;
-  const res = door.analysisRawCall(fnName, args);
+  if (!ensureIoWasm()) return null;
+  const res = door.ioRawCall(fnName, args);
   if (!res.ok || typeof res.value !== 'number') return null;
   return res.value;
 }

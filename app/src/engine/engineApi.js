@@ -23,7 +23,40 @@ let yrmSessions = new WeakMap();
 // they are on too: Node solves in JS until engineApi.load(mod), the worker gets the page's choice (engineJob.js runSearch)
 function flagOn() {
   const pick = (get) => { try { const v = get(); return v === 'js' ? false : v === 'wasm' ? true : null; } catch { return null; } };
-  return pick(() => new URLSearchParams(globalThis.location?.search || '').get('engine')) ?? pick(() => globalThis.localStorage?.getItem('airl.engine')) ?? true;
+  return pick(() => new URLSearchParams(globalThis.location?.search || '').get('engine')) ?? pick(() => globalThis.localStorage?.getItem('airl.engine')) ?? pick(() => globalThis.process?.env?.SOLV_ENGINE) ?? true;
+}
+
+let nodeIoWasm = null;
+let nodeSyncTried = false;
+function trySyncNodeIoWasm() {
+  if (wasm) return wasm;
+  if (nodeIoWasm) return nodeIoWasm;
+  if (nodeSyncTried || typeof globalThis.window !== 'undefined') return null;
+  nodeSyncTried = true;
+  const proc = globalThis.process;
+  if (!proc?.versions?.node || typeof proc.getBuiltinModule !== 'function') return null;
+  try {
+    const fs = proc.getBuiltinModule('node:fs');
+    const path = proc.getBuiltinModule('node:path');
+    const mod = proc.getBuiltinModule('node:module');
+    const url = proc.getBuiltinModule('node:url');
+    const dirs = [
+      path.join(path.dirname(url.fileURLToPath(import.meta.url)), 'wasm', 'pkg'),
+      path.join(proc.cwd(), 'src', 'engine', 'wasm', 'pkg'),
+      path.join(proc.cwd(), 'app', 'src', 'engine', 'wasm', 'pkg'),
+    ];
+    const pkgDir = dirs.find((d) => fs.existsSync(path.join(d, 'solvarium_wasm_bg.wasm')) && fs.existsSync(path.join(d, 'solvarium_wasm.js')));
+    if (!pkgDir) return null;
+    const wasmPath = path.join(pkgDir, 'solvarium_wasm_bg.wasm');
+    const jsPath = path.join(pkgDir, 'solvarium_wasm.js');
+    const m = mod.createRequire(import.meta.url)(jsPath);
+    if (typeof m?.initSync === 'function') {
+      m.initSync({ module: fs.readFileSync(wasmPath) });
+      nodeIoWasm = m;
+      return m;
+    }
+  } catch { /* fall through */ }
+  return null;
 }
 
 // the input solvarium-wasm reads (gen-engine-golden.mjs shape); null + why when a calendar is not its constructor's output
@@ -119,6 +152,22 @@ export const engineApi = {
   lastFallbackReason: null,
   flag: null, // true / false overrides the URL / localStorage flag (tests)
   enabled() { return this.flag ?? flagOn(); },
+  isLoaded() { return !!wasm; },
+  isIoLoaded() { return !!(wasm || nodeIoWasm); },
+  loadNodeSync() { return this.enabled() ? !!trySyncNodeIoWasm() : false; },
+  ioRawCall(fnName, args) {
+    if (!this.enabled()) return { ok: false, fallback: true, value: null };
+    const m = wasm || trySyncNodeIoWasm();
+    if (!m || typeof m[fnName] !== 'function') {
+      if (!m) this.load();
+      return { ok: false, fallback: true, value: null };
+    }
+    try {
+      return { ok: true, fallback: false, value: m[fnName](...args) };
+    } catch {
+      return { ok: false, fallback: true, value: null };
+    }
+  },
   // mod: an initialised solvarium_wasm module (Node); else the built package, fetched once
   load(mod) {
     if (mod) { wasm = mod; floatStores = new WeakMap(); analysisSessions = new WeakMap(); yrmSessions = new WeakMap(); return Promise.resolve(true); }
