@@ -431,7 +431,10 @@ export function evaluateQuery(project, schedule, query, ctx = {}) {
       if (b.series) series = [...series, ...b.series.map(x => ({ ...x, name: 'Baseline · ' + x.name, dash: '4 3' }))];
     } else if (q.baseline != null && !q.raw?.comparison) notes.push('No baseline schedule given');
     series = series.map(s => bucketSeries(s, q.period, q.cumulative, env.day0, !!q.raw?.diag));
-    if (q.baseline && !env.baseline && Array.isArray(q.raw?.comparison?.pts)) series.push({ ...q.raw.comparison, name: 'Baseline · ' + q.raw.comparison.name, dash: '4 3' });
+    if (q.baseline && !env.baseline && Array.isArray(q.raw?.comparison?.pts)) {
+      const style=sourceSeries(q,true)[0];
+      series.push({ ...q.raw.comparison, name:style?.name || 'Baseline · ' + q.raw.comparison.name, color:style?.color || q.raw.comparison.color, dash:style ? undefined : '4 3' });
+    }
   }
   const clean = series.map(({ agg, ...s }) => s);
   if (q.raw?.stepped === true) for (const s of clean) {

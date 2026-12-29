@@ -193,7 +193,7 @@ const shared=workProfile({spiderSource:{...constraint.spiderSource,resources:[{C
   days:[...constraint.spiderSource.days,{WeekCode:'early',DayNumber:2,Start:'8:00',Fin:'16:00'}]},
   calendars:{work:{isWork:[0,0,1,0,0,0,0,0,0,1]}},ext:{SPMODES:{loads:[{OperCode:'a',ResCode:'r'}]}}},start);
 assert.deepEqual(shared.weights('work',{start:2+14/24,finish:9+9/24},'a'),[{d:2,share:2/3},{d:9,share:1/3}]);
-import {savedTicks} from '../src/analysis/gantt/spiderAxis.ts';
+import {savedTicks,savedPeriodLabels} from '../src/analysis/gantt/spiderAxis.ts';
 assert.deepEqual(savedTicks(-19001,14001,200).map(t=>t.label),['14 001.00','10 000.00','5 000.00','0.00','-5 000.00','-10 000.00','-15 000.00','-19 001.00']);
 const planned={activities:[{id:'a'}],ext:{SPMODES:{materialPlans:{m:{a:17}},values:{m_fix_m:{a:9}}}}};
 assert.deepEqual(materialProfile(planned,{S:{a:0},F:{a:2},makespan:2},{raw:{diag:{Style:0}}},start,'m'),[{t:0,v:4},{t:1,v:13}]);
@@ -211,3 +211,10 @@ assert.deepEqual(departmentMembers([dept],'crew',['R','T']),['T']);
 assert.equal(departmentMembers([dept],'crew',['R']),undefined);
 assert.equal(departmentMembers([dept,dept],'crew',['R','T']),undefined);
 assert.deepEqual(savedObjectCells({kind:'mat',code:'oak',cells:{consR:''}},[{field:'f_pln_Consum'}],{ext:{SPMODES:{values:{f_pln_Consum:{'mat:oak':4}}}}},String),['4.00']);
+
+assert.deepEqual(savedPeriodLabels([0.025,0.9750000000000001,1200].map(value=>({...sample,value}))).map(b=>b.text),['0.03','0.97','1 200.00']);
+
+import {sourceSeries as savedSeries} from '../src/dashboard/spiderLoads.ts';
+const paired={raw:{series:[{text:'P Resource:r,Name:Crew,Color:255'},{text:'P Resource:r,Name:Crew [Baseline],BaseType:Y,Color:16711680'}]}};
+assert.equal(savedSeries(paired).length,1);
+assert.deepEqual(savedSeries(paired,true),[{kind:'Resource',code:'r',name:'Crew [Baseline]',color:'#0000ff'}]);
