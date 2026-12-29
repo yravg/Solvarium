@@ -150,9 +150,9 @@ import { pathToFileURL } from 'node:url';
 import { join } from 'node:path';
 const root = process.argv[1];
 const E = await import(pathToFileURL(join(root, 'app', 'src', 'engine', 'engine.js')).href);
-const { reviveProject } = await import(pathToFileURL(join(root, 'app', 'src', 'projects', 'store.js')).href);
-const { stubApp } = await import(pathToFileURL(join(root, 'app', 'src', 'plugins', 'testKit.js')).href);
-const { createMcp, mcpCaller } = await import(pathToFileURL(join(root, 'app', 'src', 'plugins', 'mcp.js')).href);
+const { reviveProject } = await import(pathToFileURL(join(root, 'app', 'src', 'projects', 'store.ts')).href);
+const { stubApp } = await import(pathToFileURL(join(root, 'app', 'src', 'plugins', 'testKit.ts')).href);
+const { createMcp, mcpCaller } = await import(pathToFileURL(join(root, 'app', 'src', 'plugins', 'mcp.ts')).href);
 let raw = '';
 for await (const c of process.stdin) raw += c;
 const req = JSON.parse(raw);
@@ -181,6 +181,7 @@ process.stdout.write(JSON.stringify({ status: 200, bodyText: JSON.stringify(answ
         .stdin(Stdio::piped())
         .stdout(Stdio::piped())
         .stderr(Stdio::piped())
+        .kill_on_drop(true)
         .spawn()
         .map_err(|e| Fail::Internal(format!("mcp node helper: {e}")))?;
 

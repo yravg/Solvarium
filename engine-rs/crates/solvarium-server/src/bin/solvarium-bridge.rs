@@ -60,7 +60,7 @@ fn run_key_cmd(args: &[String]) -> ExitCode {
                 }
             }
         }
-        "list" => {
+        "list" | "usage" => {
             let list: Vec<_> = ks.list().into_iter().map(|k| k.to_json()).collect();
             println!("{}", serde_json::Value::Array(list));
             ExitCode::SUCCESS
