@@ -85,8 +85,8 @@ ok(LV.tl.status === 'run' && /^<svg/.test(LV.tl.html.trim()) && LV.tl.html.inclu
 ok(LV.qsra.status === 'not run', 'QSRA chart with no run: stated as not run');
 const withVis = A.audienceHtml(A.audienceReport(A.resolveAudience([], 'pmo'), { project: LP, meta, F: LF, sim: null, nar: narrative(LP, meta, LF, null, null), rows: [] }), st);
 ok((withVis.match(/<svg/g) || []).length >= 2 && withVis.includes('Time-location chart') && withVis.includes('Gantt snapshot') && withVis.includes('Key figures'), 'the report page embeds the visuals in the sections the template names');
-const aud = read('../src/analysis/reports/audience.js');
-ok(/from '\.\.\/\.\.\/workspace\/logic\/printModel\.js'/.test(aud) && /from '\.\.\/\.\.\/workspace\/logic\/lob\.js'/.test(aud) && /from '\.\/charts\.js'/.test(aud), 'the visuals are drawn by the modules of the live views (print model, TL chart, report charts), not redrawn');
+const aud = read('../src/analysis/reports/audience.ts');
+ok(/from '\.\.\/\.\.\/workspace\/logic\/printModel\.js'/.test(aud) && /from '\.\.\/\.\.\/workspace\/logic\/lob\.js'/.test(aud) && /from '\.\/charts\.ts'/.test(aud), 'the visuals are drawn by the modules of the live views (print model, TL chart, report charts), not redrawn');
 
 section('RPT-006 decision tracker: pending decisions with first-visible, informed and approved dates, age and an estimated cost of waiting');
 {
@@ -110,11 +110,11 @@ section('the F47 Audience tab: templates, report, source links and the decision 
 {
   const win = read('../src/workspace/windows/F47Window.jsx'), tab = read('../src/workspace/windows/F47Audience.tsx'), S = (await import('../src/i18n/ws/pl2r.json', { with: { type: 'json' } })).default;
   ok(/const TABS = \[[^\]]*'audience'\]/.test(win) && /audience: \(\) => <F47Audience api=\{api\} \/>/.test(win) && S.en['ws.f47.tab_audience'], 'F47 has an Audience tab that renders the screen');
-  ok(/A\.saveAudience\(store\.templates, draft/.test(tab) && /api\.setExt\(EXT, next, label\)/.test(tab) && /A\.SECTIONS\.map/.test(tab) && ['maxLines', 'drivers', 'hideNotRun'].every(k => tab.includes(`rule('${k}'`)), 'the team sets the sections and the three rules and saves the template on the project');
-  ok(/A\.audienceReport\(tpl, x\)/.test(tab) && /facts\(api\.engine\(\), proj, startDate, prev\)/.test(tab) && /projApi\.loadVersion\(prevCut\.id\)/.test(tab), 'the report is built from the open plan, the saved version before it and the saved risk run');
+  ok(/A\.saveAudience\(store\.templates as never, draft as never/.test(tab) && /api\.setExt\(EXT, next, label\)/.test(tab) && /A\.SECTIONS\.map/.test(tab) && ['maxLines', 'drivers', 'hideNotRun'].every(k => tab.includes(`rule('${k}'`)), 'the team sets the sections and the three rules and saves the template on the project');
+  ok(/A\.audienceReport\(tpl as never, x as never\)/.test(tab) && /facts\(api\.engine\(\), proj, startDate, prev\)/.test(tab) && /projApi\.loadVersion\(prevCut\.id\)/.test(tab), 'the report is built from the open plan, the saved version before it and the saved risk run');
   ok(/const b = A\.basisTarget\(l\); if \(b\.feature\) api\.open\(b\.feature\); else showInGantt\(api, b\.ids\)/.test(tab) && /onClick=\{\(\) => source\(l\)\}/.test(tab), 'every statement has a Source button that opens its basis');
   ok(/dangerouslySetInnerHTML=\{\{ __html: s\.visual\.html \}\}/.test(tab), 'the visuals are embedded in the report on screen');
-  ok(/A\.decisionTracker\(store\.decisions, Date\.now\(\)\)/.test(tab) && ['first', 'informed', 'approved', 'age', 'cost'].every(k => tab.includes(`'${k}'`)) && /A\.saveDecision\(store\.decisions, d\)/.test(tab), 'the decision tracker screen lists the dates, the age and the cost of waiting, and edits them');
+  ok(/A\.decisionTracker\(store\.decisions, Date\.now\(\)\)/.test(tab) && ['first', 'informed', 'approved', 'age', 'cost'].every(k => tab.includes(`'${k}'`)) && /A\.saveDecision\(store\.decisions as never, d as never\)/.test(tab), 'the decision tracker screen lists the dates, the age and the cost of waiting, and edits them');
   const lit = [...new Set(tab.match(/ws\.f47a\.[a-z_]+[a-z]/g) || [])].filter(k => !/_$/.test(k) && !['ws.f47a.aud', 'ws.f47a.s', 'ws.f47a.err', 'ws.f47a.th'].includes(k));
   const fam = [...A.AUDIENCES.map(k => 'aud_' + k), ...A.SECTIONS.map(k => 's_' + k), ...['name', 'audience', 'sections', 'builtin', 'title', 'first', 'order', 'cost', 'popup', 'unsolved'].map(k => 'err_' + k), ...['id', 'title', 'first', 'informed', 'approved', 'age', 'after', 'rate', 'cost'].map(k => 'th_' + k)].map(k => 'ws.f47a.' + k);
   const missing = [...lit, ...fam].filter(k => !(S.en[k] && S.id[k]));
@@ -167,7 +167,7 @@ section('AST-005 on Accept the change set lands in a new scenario named from the
   const none = acceptInto([base], null, entry, true);
   ok(none.scenarios.length === 1 && none.scenarios[0] === base && none.activeId === null && none.name === null, 'current draft with no scenario open: the working plan is the draft, no scenario is made or changed');
   const tab = read('../src/views/AgentTab.tsx');
-  ok(chat.includes('agentDecide(msgT, accept, draft = false, by = ') && chat.includes('acceptInto(this.scenarios, this.activeScenarioId, entry, draft)') && chat.includes('this.agentDecide(msgT, true, draft, by, undefined, rationale)'),'Accept routes through acceptInto with the choice, also after a large set streamed in (static wiring)');
+  ok(chat.includes('agentDecide(this: any, msgT: number, accept: boolean, draft = false, by = ') && chat.includes('acceptInto(this.scenarios, this.activeScenarioId, entry, draft)') && chat.includes('this.agentDecide(msgT, true, draft, by, undefined, rationale)'),'Accept routes through acceptInto with the choice, also after a large set streamed in (static wiring)');
   ok(/const accept = \(draft(?:: boolean)?\) => onDecide\(p\.t, true, !!draft/.test(tab) && tab.includes('onClick={() => accept(true)}') && tab.includes('agent-accept-draft') && tab.includes('onDecide(p.t, true)}'),'the proposal card has Accept (new scenario) and Into current draft (static wiring)');
 }
 

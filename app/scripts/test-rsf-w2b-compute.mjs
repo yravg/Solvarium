@@ -7,7 +7,7 @@ import { engineApi } from '../src/engine/engineApi.js';
 import * as E from '../src/engine/engine.js';
 import { scheduleOf } from '../src/analysis/quality/schedule.ts';
 import { runDcma14 } from '../src/analysis/quality/dcma14.ts';
-import { addBaselineCopy, previewUpdateBaseline } from '../src/analysis/baselines/baselines.js';
+import { addBaselineCopy, previewUpdateBaseline, snapshotProject } from '../src/analysis/baselines/baselines.js';
 import { evaluateGlobalChange, DEFAULT_GC_SPECS } from '../src/analysis/globalChange/globalChange.ts';
 import { curveWeights, prorateCurve21 } from '../src/workspace/logic/curves.js';
 import { engineAsync, serve } from '../src/workspace/logic/engineJob.js';
@@ -127,10 +127,7 @@ await check('Baseline diff WASM == previewUpdateBaseline JS oracle', () => {
   };
   const opts = { addNew: true, deleteRemoved: true, updateDates: true, updateAssignments: true };
   const jsDiff = previewUpdateBaseline(modified, baseline.id, opts);
-  const curSnaps = modified.activities.map(a => ({
-    id: a.id, name: a.name || a.id, wbs: a.wbs || '1.0', dur: a.dur, remDur: a.dur,
-    start: 0, finish: a.dur, cost: Math.round(a.dur * Math.max(1, Object.values(a.req || {}).reduce((x, y) => x + y, 0)) * 100), asg: [],
-  }));
+  const curSnaps = snapshotProject(modified).activities;
   engineApi.flag = true;
   const rsDiff = engineApi.baselineDiff(baseline.activities, curSnaps, opts, () => jsDiff);
   assert.equal(engineApi.lastEngine, 'wasm');
