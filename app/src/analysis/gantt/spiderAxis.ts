@@ -54,6 +54,12 @@ export function savedTiers(day0:number,length:number,ppd:number,isWork:(day:numb
   return {top,bottom,vlines:bottom.map(t=>({key:t.key,x:t.x,color:'#cccccc'}))};
 }
 
+export function savedAxisWidth(ticks: {label:string}[], digits:boolean) {
+  if (digits) return 11;
+  return 27 + Math.max(0, ...ticks.map(t => Array.from(String(t.label)).reduce(
+    (pixels, ch) => pixels + (ch === '-' ? 4 : ch === ' ' || ch === '.' ? 3 : 7), 0)));
+}
+
 export function savedTicks(lo:number,hi:number,h:number){
   const span=hi-lo, height=h-12;
   if(!(span>0 && height>0 && Number.isFinite(span)))return [];
@@ -68,7 +74,7 @@ export function savedTicks(lo:number,hi:number,h:number){
     if((hi-v)*height/span>=clearance && (v-lo)*height/span>=clearance)values.push(v);
   }
   values.push(lo);
-  return values.map(v=>({v,y:6+height*(hi-v)/span,label:v.toFixed(2).replace(/\B(?=(\d{3})+\.)/g,' ')}));
+  return values.map(v=>({v,y:6+height*(hi-v)/span,label:v.toFixed(2).replace(/(?<=.)(?=(\d{3})+\.)/g,' ')}));
 }
 
 export function savedPeriodLabels(bars:{value:number;key:string;x:number;gap:number;w:number;periodX?:number;periodW?:number}[]) {
