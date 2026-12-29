@@ -7,8 +7,25 @@ use solvarium_analysis::forensics::{
     as_planned_vs_as_built, window_attribution, AsBuiltRequest, WindowAttributionRequest,
 };
 use solvarium_analysis::{
-    acumen_histogram_typed, acumen_summary_typed, alice_check_group_typed,
-    alice_cost_report_typed, alice_resource_level_typed, alice_spanning_forest_typed,
+    acumen_histogram_typed, acumen_summary_typed, alice_autoparam_modes_typed,
+    alice_check_group_typed, alice_cost_report_typed, alice_crews_bounds_typed,
+    alice_ratedur_batch_typed, alice_resource_level_typed, alice_round_up_days_batch_typed,
+    alice_spanning_forest_typed, gantt_activity_bac_batch_typed, gantt_overload_deficits_typed,
+    gantt_overload_rects_typed, gantt_overload_segments_typed, gantt_overload_windows_at_typed,
+    gantt_progress_pct_batch_typed, gantt_row_tops_typed, gantt_row_window_batch_typed,
+    gantt_steps_pct_batch_typed, gen_units_lag_to_days_batch_typed, gen_units_to_days_batch_typed,
+    gen_units_to_minutes_batch_typed, parity_elapsed_add_batch_typed,
+    parity_elapsed_idx_batch_typed, parity_msp_finish_day_typed, parity_msp_present_batch_typed,
+    parity_rsc_drag_map_typed, parity_spider_cost_limits_agg_typed,
+    parity_spider_cost_rollup_typed, parity_spider_finish_float_typed,
+    parity_spider_mat_amounts_typed, parity_spider_pool_order_typed,
+    parity_spider_project_duration_typed, parity_spider_res_rates_typed,
+    progress_check_data_date_typed, quality_trend_sparkline_typed, risk_fnv1a_bytes_typed,
+    risk_fnv1a_str_typed, risk_fnv1a_utf16_typed, risk_spider_map_days_typed,
+    risk_spider_scale_durs_typed, risk_uncertainty_coverage_typed, risk_uncertainty_expand_typed,
+    saturate_caps_typed, schedgen_hash32_str_typed, schedgen_holdout_dur_eval_typed,
+    schedgen_is_holdout_batch_typed, schedgen_logn_batch_typed, schedgen_mulberry32_batch_typed,
+    schedgen_normal_batch_typed, schedgen_stats_typed,
     aon_pack_lanes_typed, baseline_evm_typed, cd_driving_path_typed, cd_edate_batch_typed,
     cd_from_ntp_typed, cd_key_dates_typed, cd_ntp_chain_typed, cd_register_batch_typed,
     cd_risk_eot_tracker_typed, cd_risk_ld_exposure_typed, cd_risk_pdates_typed,
@@ -4426,6 +4443,475 @@ pub fn analysis_forensics_asbuilt_batch_typed(
         cal_idx_before,
         finish_var_wd,
     )
+}
+
+// =========================================================================
+// Wave 17 FINAL WASM bindings (22 engines — 100% pure compute in Rust)
+// =========================================================================
+
+#[wasm_bindgen]
+#[allow(clippy::too_many_arguments)]
+pub fn analysis_alice_autoparam_modes_typed(
+    act_eligible: &[u8],
+    act_dur: &[f64],
+    req_offsets: &[u32],
+    req_res: &[u32],
+    req_qty: &[f64],
+    res_is_crew: &[u8],
+    res_cap: &[f64],
+) -> Vec<f64> {
+    alice_autoparam_modes_typed(
+        act_eligible,
+        act_dur,
+        req_offsets,
+        req_res,
+        req_qty,
+        res_is_crew,
+        res_cap,
+    )
+}
+
+#[wasm_bindgen]
+pub fn analysis_alice_crews_bounds_typed(
+    n_res: u32,
+    req_res: &[u32],
+    req_qty: &[f64],
+) -> Vec<f64> {
+    alice_crews_bounds_typed(n_res, req_res, req_qty)
+}
+
+#[wasm_bindgen]
+#[allow(clippy::too_many_arguments)]
+pub fn analysis_alice_ratedur_batch_typed(
+    act_eligible: &[u8],
+    act_dur: &[f64],
+    act_qty: &[f64],
+    req_offsets: &[u32],
+    req_res: &[u32],
+    req_qty: &[f64],
+    res_rate: &[f64],
+    res_is_crew: &[u8],
+    interval: f64,
+) -> Vec<f64> {
+    alice_ratedur_batch_typed(
+        act_eligible,
+        act_dur,
+        act_qty,
+        req_offsets,
+        req_res,
+        req_qty,
+        res_rate,
+        res_is_crew,
+        interval,
+    )
+}
+
+#[wasm_bindgen]
+pub fn analysis_alice_round_up_days_batch_typed(days: &[f64], interval: f64) -> Vec<f64> {
+    alice_round_up_days_batch_typed(days, interval)
+}
+
+#[wasm_bindgen]
+pub fn analysis_gantt_overload_segments_typed(
+    span: u32,
+    win_from: &[i32],
+    win_to: &[i32],
+) -> Vec<i32> {
+    gantt_overload_segments_typed(span, win_from, win_to)
+}
+
+#[wasm_bindgen]
+pub fn analysis_gantt_overload_rects_typed(
+    span: u32,
+    win_from: &[i32],
+    win_to: &[i32],
+    ppd: f64,
+) -> Vec<f64> {
+    gantt_overload_rects_typed(span, win_from, win_to, ppd)
+}
+
+#[wasm_bindgen]
+pub fn analysis_gantt_overload_windows_at_typed(
+    win_from: &[i32],
+    win_to: &[i32],
+    from: i32,
+    to: i32,
+) -> Vec<u32> {
+    gantt_overload_windows_at_typed(win_from, win_to, from, to)
+}
+
+#[wasm_bindgen]
+pub fn analysis_gantt_overload_deficits_typed(
+    win_peak: &[f64],
+    win_cap: &[f64],
+) -> Vec<f64> {
+    gantt_overload_deficits_typed(win_peak, win_cap)
+}
+
+#[wasm_bindgen]
+#[allow(clippy::too_many_arguments)]
+pub fn analysis_gantt_progress_pct_batch_typed(
+    dur: &[f64],
+    done: &[u8],
+    target: &[f64],
+    remain: &[f64],
+    own_phys: &[f64],
+    p6_phys: &[f64],
+    bac: &[f64],
+    field_code: u8,
+) -> Vec<f64> {
+    gantt_progress_pct_batch_typed(dur, done, target, remain, own_phys, p6_phys, bac, field_code)
+}
+
+#[wasm_bindgen]
+pub fn analysis_gantt_steps_pct_batch_typed(
+    step_offsets: &[u32],
+    step_weights: &[f64],
+    step_pcts: &[f64],
+) -> Vec<f64> {
+    gantt_steps_pct_batch_typed(step_offsets, step_weights, step_pcts)
+}
+
+#[wasm_bindgen]
+pub fn analysis_gantt_activity_bac_batch_typed(
+    act_cost: &[f64],
+    act_dur: &[f64],
+    req_offsets: &[u32],
+    req_units: &[f64],
+    req_raw: &[f64],
+    req_rates: &[f64],
+) -> Vec<f64> {
+    gantt_activity_bac_batch_typed(act_cost, act_dur, req_offsets, req_units, req_raw, req_rates)
+}
+
+#[wasm_bindgen]
+pub fn analysis_gantt_row_tops_typed(heights: &[f64]) -> Vec<f64> {
+    gantt_row_tops_typed(heights)
+}
+
+#[wasm_bindgen]
+pub fn analysis_gantt_row_window_batch_typed(
+    tops: &[f64],
+    scroll_tops: &[f64],
+    view_hs: &[f64],
+    over: u32,
+) -> Vec<f64> {
+    gantt_row_window_batch_typed(tops, scroll_tops, view_hs, over)
+}
+
+#[wasm_bindgen]
+pub fn analysis_gen_units_to_days_batch_typed(hours: &[f64], hpd: f64) -> Vec<f64> {
+    gen_units_to_days_batch_typed(hours, hpd)
+}
+
+#[wasm_bindgen]
+pub fn analysis_gen_units_lag_to_days_batch_typed(hours: &[f64], hpd: f64) -> Vec<f64> {
+    gen_units_lag_to_days_batch_typed(hours, hpd)
+}
+
+#[wasm_bindgen]
+pub fn analysis_gen_units_to_minutes_batch_typed(hours: &[f64]) -> Vec<f64> {
+    gen_units_to_minutes_batch_typed(hours)
+}
+
+#[wasm_bindgen]
+pub fn analysis_parity_elapsed_idx_batch_typed(ts: &[f64], unit: f64) -> Vec<f64> {
+    parity_elapsed_idx_batch_typed(ts, unit)
+}
+
+#[wasm_bindgen]
+pub fn analysis_parity_elapsed_add_batch_typed(ts: &[f64], ns: &[f64], unit: f64) -> Vec<f64> {
+    parity_elapsed_add_batch_typed(ts, ns, unit)
+}
+
+#[wasm_bindgen]
+pub fn analysis_parity_msp_present_batch_typed(
+    zero_ms: f64,
+    task_status: &[u8],
+    task_dur: &[f64],
+    cal_hpd: &[f64],
+    act_start_ms: &[f64],
+    act_end_ms: &[f64],
+) -> Vec<f64> {
+    parity_msp_present_batch_typed(
+        zero_ms,
+        task_status,
+        task_dur,
+        cal_hpd,
+        act_start_ms,
+        act_end_ms,
+    )
+}
+
+#[wasm_bindgen]
+pub fn analysis_parity_msp_finish_day_typed(
+    makespan: f64,
+    msp_progress: u8,
+    act_s: &[f64],
+    act_f: &[f64],
+) -> f64 {
+    parity_msp_finish_day_typed(makespan, msp_progress, act_s, act_f)
+}
+
+#[wasm_bindgen]
+pub fn analysis_parity_rsc_drag_map_typed(
+    unit: f64,
+    units_by_task: &[f64],
+    cal_hpd: &[f64],
+) -> Vec<f64> {
+    parity_rsc_drag_map_typed(unit, units_by_task, cal_hpd)
+}
+
+#[wasm_bindgen]
+pub fn analysis_parity_spider_mat_amounts_typed(
+    row_task: &[u32],
+    row_has_fix: &[u8],
+    row_fix: &[f64],
+    row_has_hour: &[u8],
+    row_hour: &[f64],
+    row_plan: &[f64],
+    task_hrs: &[f64],
+) -> Vec<f64> {
+    parity_spider_mat_amounts_typed(
+        row_task,
+        row_has_fix,
+        row_fix,
+        row_has_hour,
+        row_hour,
+        row_plan,
+        task_hrs,
+    )
+}
+
+#[wasm_bindgen]
+#[allow(clippy::too_many_arguments)]
+pub fn analysis_parity_spider_cost_limits_agg_typed(
+    n_tasks: u32,
+    n_comps: u32,
+    n_res: u32,
+    task_hrs: &[f64],
+    ac_comp: &[u32],
+    ac_task: &[u32],
+    ac_fix: &[f64],
+    ac_hour: &[f64],
+    rc_comp: &[u32],
+    rc_res: &[u32],
+    rc_hour: &[f64],
+    asg_res: &[u32],
+    asg_task: &[u32],
+    asg_num: &[f64],
+) -> Vec<f64> {
+    parity_spider_cost_limits_agg_typed(
+        n_tasks,
+        n_comps,
+        n_res,
+        task_hrs,
+        ac_comp,
+        ac_task,
+        ac_fix,
+        ac_hour,
+        rc_comp,
+        rc_res,
+        rc_hour,
+        asg_res,
+        asg_task,
+        asg_num,
+    )
+}
+
+#[wasm_bindgen]
+pub fn analysis_parity_spider_res_rates_typed(
+    n_res: u32,
+    row_res: &[u32],
+    row_hour: &[f64],
+) -> Vec<f64> {
+    parity_spider_res_rates_typed(n_res, row_res, row_hour)
+}
+
+#[wasm_bindgen]
+pub fn analysis_parity_spider_pool_order_typed(priors: &[f64], rates: &[f64]) -> Vec<u32> {
+    parity_spider_pool_order_typed(priors, rates)
+}
+
+#[wasm_bindgen]
+pub fn analysis_parity_spider_project_duration_typed(
+    task_cal: &[u32],
+    es: &[f64],
+    ef: &[f64],
+    cal_off: &[u32],
+    cal_starts: &[f64],
+    cal_ends: &[f64],
+) -> f64 {
+    parity_spider_project_duration_typed(task_cal, es, ef, cal_off, cal_starts, cal_ends)
+}
+
+#[wasm_bindgen]
+pub fn analysis_parity_spider_finish_float_typed(ef_idx: &[f64], lf_idx: &[f64]) -> Vec<f64> {
+    parity_spider_finish_float_typed(ef_idx, lf_idx)
+}
+
+#[wasm_bindgen]
+pub fn analysis_parity_spider_cost_rollup_typed(plans: &[f64], exported: f64) -> Vec<f64> {
+    parity_spider_cost_rollup_typed(plans, exported)
+}
+
+#[wasm_bindgen]
+pub fn analysis_progress_check_data_date_typed(status_ms: f64, actual_ms: &[f64]) -> Vec<f64> {
+    progress_check_data_date_typed(status_ms, actual_ms)
+}
+
+#[wasm_bindgen]
+pub fn analysis_quality_trend_sparkline_typed(
+    scores: &[f64],
+    w: f64,
+    h: f64,
+    pad: f64,
+) -> Vec<f64> {
+    quality_trend_sparkline_typed(scores, w, h, pad)
+}
+
+#[wasm_bindgen]
+pub fn analysis_risk_fnv1a_str_typed(s: &str) -> u32 {
+    risk_fnv1a_str_typed(s)
+}
+
+#[wasm_bindgen]
+pub fn analysis_risk_fnv1a_utf16_typed(code_units: &[u16]) -> u32 {
+    risk_fnv1a_utf16_typed(code_units)
+}
+
+#[wasm_bindgen]
+pub fn analysis_risk_fnv1a_bytes_typed(bytes: &[u8]) -> u32 {
+    risk_fnv1a_bytes_typed(bytes)
+}
+
+#[wasm_bindgen]
+pub fn analysis_risk_spider_scale_durs_typed(
+    base_dur: &[f64],
+    planned_wd: &[f64],
+    sampled_wd: &[f64],
+) -> Vec<f64> {
+    risk_spider_scale_durs_typed(base_dur, planned_wd, sampled_wd)
+}
+
+#[wasm_bindgen]
+pub fn analysis_risk_spider_map_days_typed(
+    day0_ms: f64,
+    res_s: &[f64],
+    res_f: &[f64],
+    tf: &[f64],
+    is_complete: &[u8],
+) -> Vec<f64> {
+    risk_spider_map_days_typed(day0_ms, res_s, res_f, tf, is_complete)
+}
+
+#[wasm_bindgen]
+#[allow(clippy::too_many_arguments)]
+pub fn analysis_risk_uncertainty_coverage_typed(
+    is_complete: &[u8],
+    is_loe: &[u8],
+    is_active: &[u8],
+    dur: &[f64],
+    remain: &[f64],
+    has_input: &[u8],
+    is_crit: &[u8],
+    es: &[f64],
+    has_es: u8,
+) -> Vec<i32> {
+    risk_uncertainty_coverage_typed(
+        is_complete,
+        is_loe,
+        is_active,
+        dur,
+        remain,
+        has_input,
+        is_crit,
+        es,
+        has_es,
+    )
+}
+
+#[wasm_bindgen]
+#[allow(clippy::too_many_arguments)]
+pub fn analysis_risk_uncertainty_expand_typed(
+    is_complete: &[u8],
+    is_loe: &[u8],
+    is_active: &[u8],
+    dur: &[f64],
+    remain: &[f64],
+    filter_pass: &[u8],
+    lo: f64,
+    hi: f64,
+    min_dur: f64,
+) -> Vec<f64> {
+    risk_uncertainty_expand_typed(
+        is_complete,
+        is_loe,
+        is_active,
+        dur,
+        remain,
+        filter_pass,
+        lo,
+        hi,
+        min_dur,
+    )
+}
+
+#[wasm_bindgen]
+pub fn analysis_saturate_caps_typed(
+    n_res: u32,
+    res_cap: &[f64],
+    prior_cap: &[f64],
+    is_locked: &[u8],
+    req_res: &[u32],
+    req_qty: &[f64],
+) -> Vec<f64> {
+    saturate_caps_typed(n_res, res_cap, prior_cap, is_locked, req_res, req_qty)
+}
+
+#[wasm_bindgen]
+pub fn analysis_schedgen_is_holdout_batch_typed(hashes: &[u32]) -> Vec<u8> {
+    schedgen_is_holdout_batch_typed(hashes)
+}
+
+#[wasm_bindgen]
+pub fn analysis_schedgen_holdout_dur_eval_typed(
+    act_type: &[u32],
+    act_dur: &[f64],
+    n_types: u32,
+    lib_dur: &[f64],
+) -> Vec<i32> {
+    schedgen_holdout_dur_eval_typed(act_type, act_dur, n_types, lib_dur)
+}
+
+#[wasm_bindgen]
+pub fn analysis_schedgen_hash32_str_typed(s: &str) -> u32 {
+    schedgen_hash32_str_typed(s)
+}
+
+#[wasm_bindgen]
+pub fn analysis_schedgen_mulberry32_batch_typed(seed: u32, n: u32) -> Vec<f64> {
+    schedgen_mulberry32_batch_typed(seed, n)
+}
+
+#[wasm_bindgen]
+pub fn analysis_schedgen_normal_batch_typed(seed: u32, n: u32) -> Vec<f64> {
+    schedgen_normal_batch_typed(seed, n)
+}
+
+#[wasm_bindgen]
+pub fn analysis_schedgen_logn_batch_typed(
+    seed: u32,
+    n: u32,
+    median: f64,
+    sigma: f64,
+) -> Vec<f64> {
+    schedgen_logn_batch_typed(seed, n, median, sigma)
+}
+
+#[wasm_bindgen]
+pub fn analysis_schedgen_stats_typed(xs: &[f64]) -> Vec<f64> {
+    schedgen_stats_typed(xs)
 }
 
 #[cfg(test)]

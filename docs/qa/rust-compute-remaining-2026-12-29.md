@@ -1,18 +1,54 @@
 # Rust Compute Remaining Inventory (`app/src/analysis/` & `app/src/schedgen/`) — 2026-12-29
 
-Snapshot baseline: `origin/main` at PR #267 (Wave 15, 115 engines ported) updated with Wave 16 (24 engines ported, 139 total).
+Snapshot baseline: `origin/main` at PR #269 (Wave 16, 139 engines ported) updated with **Wave 17 FINAL** (22 engines ported, **161 wave-ported / 164/164 total = 100.0% of `analysis/` & `schedgen/` compute in Rust**).
 
 ## Summary Counts & Byte Sizes
 
-| Category | Pre-Wave 10 Files | Pre-Wave 10 Bytes | Post-Wave 13 Files | Post-Wave 13 Bytes | Post-Wave 14 Files | Post-Wave 14 Bytes | Post-Wave 15 Files | Post-Wave 15 Bytes | Post-Wave 16 Files | Post-Wave 16 Bytes |
+| Category | Pre-Wave 10 Files | Pre-Wave 10 Bytes | Post-Wave 14 Files | Post-Wave 14 Bytes | Post-Wave 15 Files | Post-Wave 15 Bytes | Post-Wave 16 Files | Post-Wave 16 Bytes | Post-Wave 17 FINAL Files | Post-Wave 17 FINAL Bytes |
 |---|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|
-| `ALREADY_PORTED_RUST` | 43 | 651,724 | 84 | 1,063,170 | 100 | 1,359,149 | 118 | 1,775,667 | 142 | 1,914,305 |
-| `PURE_COMPUTE_TO_PORT` | 121 | 1,338,522 | 80 | 927,076 | 64 | 631,097 | 46 | 214,579 | 22 | 75,941 |
+| `ALREADY_PORTED_RUST` | 43 | 651,724 | 100 | 1,359,149 | 118 | 1,775,667 | 142 | 1,914,305 | **164** | **1,990,246** |
+| `PURE_COMPUTE_TO_PORT` | 121 | 1,338,522 | 64 | 631,097 | 46 | 214,579 | 22 | 75,941 | **0** | **0** |
 | `UI_FORMATTER_ADAPTER` | 177 | 2,388,617 | 177 | 2,388,617 | 177 | 2,388,617 | 177 | 2,388,617 | 177 | 2,388,617 |
 | **Total** | **341** | **4,378,863** | **341** | **4,378,863** | **341** | **4,378,863** | **341** | **4,378,863** | **341** | **4,378,863** |
 
-- **Waves remaining to 100% pure compute in Rust (FINAL Wave 17):** `1` wave (`22` small files / `75,941 B` remaining).
-- **Compute-only coverage (excluding `UI_FORMATTER_ADAPTER`):** Pre-Wave 10: **43/164** files (26.2%); Post-Wave 10: **48/164** files (29.3%); Post-Wave 11: **58/164** files (35.4%); Post-Wave 12: **70/164** files (42.7%); Post-Wave 13: **84/164** files (51.2%); Post-Wave 14: **100/164** files (61.0%); Post-Wave 15: **118/164** files (72.0%); Post-Wave 16: **142/164** files (**86.6%**).
+- **Waves remaining to 100% pure compute in Rust:** **`0` waves (`0` files / `0 B` remaining — COMPLETE!)**.
+- **Compute-only coverage (excluding `UI_FORMATTER_ADAPTER`):** Pre-Wave 10: **43/164** (26.2%); Wave 10: **48/164** (29.3%); Wave 11: **58/164** (35.4%); Wave 12: **70/164** (42.7%); Wave 13: **84/164** (51.2%); Wave 14: **100/164** (61.0%); Wave 15: **118/164** (72.0%); Wave 16: **142/164** (86.6%); **Wave 17 FINAL: 164/164 (100.0%)**.
+
+## Wave 17 FINAL Targets (22 Engines — 164/164 = 100.0% Compute in Rust, 0 Remaining)
+
+1. `analysis/alice/autoParam.ts` -> `solvarium-analysis/src/alice_autoparam.rs` (ALICE Automatic Parametrization Variable Crew Modes: `autoParametrize`)
+2. `analysis/alice/crews.ts` -> `solvarium-analysis/src/alice_crews.rs` (ALICE Trickle-Down Crew Bounds: `minCrews`)
+3. `analysis/alice/rateDur.ts` -> `solvarium-analysis/src/alice_ratedur.rs` (ALICE Production-Rate Duration Batch: `rateDurations`)
+4. `analysis/alice/roundUp.ts` -> `solvarium-analysis/src/alice_roundup.rs` (ALICE 1/5/10 Working-Day Rounding Batch: `roundUpDaysBatch`)
+5. `analysis/gantt/overloadBar.ts` -> `solvarium-analysis/src/gantt_overload_bar.rs` (Gantt Overload Indicator Segments, Bar Rects, Windows & Deficits: `stripSegments`, `barRects`, `windowsAt`, `reportRows`)
+6. `analysis/gantt/progress.ts` -> `solvarium-analysis/src/gantt_progress.rs` (Gantt Physical/Duration/EVA Progress, Weighted Steps & Activity BAC Batch: `evaAvailable`, `progressPct`, `stepsPct`)
+7. `analysis/gantt/rowWindow.ts` -> `solvarium-analysis/src/gantt_row_window.rs` (Gantt Variable-Height Row Prefix Sums & Viewport Window Binary Search: `rowTops`, `rowWindowVar`)
+8. `analysis/gen/units.ts` -> `solvarium-analysis/src/gen_units.rs` (Intelligent Scheduling Working-Hours/Days/Lag/Minutes Batch Conversions: `toDaysBatch`, `lagToDaysBatch`, `toMinutesBatch`)
+9. `analysis/parity/lagCalendar.ts` -> `solvarium-analysis/src/parity_lag_calendar.rs` (Elapsed Lag Calendar Index & Add Batch: `elapsedCalendar`)
+10. `analysis/parity/mspProgress.ts` -> `solvarium-analysis/src/parity_msp_progress.rs` (MS Project Progress Presentation & Finish Day: `presentMspProgress`, `mspFinishDay`)
+11. `analysis/parity/rscDragCore.ts` -> `solvarium-analysis/src/parity_rsc_drag_core.rs` (Spider Resource Drag Working-Units to Hours/Days Map: `dragMap`)
+12. `analysis/parity/spiderLimits.ts` -> `solvarium-analysis/src/parity_spider_limits.rs` (Spider Material & Funding Cost-Component CSR Aggregator: `spiderFileLimits`)
+13. `analysis/parity/spiderPools.ts` -> `solvarium-analysis/src/parity_spider_pools.rs` (Spider Skill Pool Priority/Cost Ordering & Resource Rates: `orderPoolMembers`, `resourceRates`)
+14. `analysis/parity/spiderProject.ts` -> `solvarium-analysis/src/parity_spider_project.rs` (Spider Project Working-Interval Union Duration, Finish Float & Cost Rollup: `spiderProjectDuration`, `spiderFinishFloat`, `spiderCostRollup`)
+15. `analysis/progress/dataDate.ts` -> `solvarium-analysis/src/progress_data_date.rs` (Imported Schedule Status-Date vs Latest-Actual Check: `checkDataDate`)
+16. `analysis/quality/trend.ts` -> `solvarium-analysis/src/quality_trend.rs` (Quality Score Trend Sparkline Geometry: `sparkline`)
+17. `analysis/risk/fingerprint.ts` -> `solvarium-analysis/src/risk_fingerprint.rs` (Monte Carlo Run Fingerprint FNV-1a 32-bit UTF-16/Bytes Hash: `fnv1a`)
+18. `analysis/risk/spiderSampler.ts` -> `solvarium-analysis/src/risk_spider_sampler.rs` (Spider RSC Monte Carlo Duration Scaling & Day-Grid Mapping: `spiderSamplerFor`)
+19. `analysis/risk/uncertainty.ts` -> `solvarium-analysis/src/risk_uncertainty.rs` (Three-Point Uncertainty Coverage & Percent-Template Expansion: `coverage`, `expandTemplate`)
+20. `analysis/saturateLock.ts` -> `solvarium-analysis/src/saturate_lock.rs` (ALICE Saturate Cap Rule Single-Pass Demand Accumulator: `saturateCaps`)
+21. `schedgen/eval/holdout.ts` -> `solvarium-analysis/src/schedgen_holdout.rs` (SchedGen Frozen Holdout Bit-Mix & Duration Median Predictor Evaluator: `isHoldoutSource`, `holdoutRows`)
+22. `schedgen/rng.ts` -> `solvarium-analysis/src/schedgen_rng.rs` (SchedGen Mulberry32, Box-Muller Normal/Log-Normal, FNV-1a & Running Stats: `hash32`, `normalBatch`, `statsOf`)
+
+## Duplicate-JS-Body Retirement Checklist (Next Dedicated Wave)
+
+All 164 pure-compute engines are now locked in `engine-rs/crates/solvarium-analysis/tests/golden_waves_lock.rs` (15 wave tests covering Waves 2–17) and verified in Node/WASM parity & speed gates (`test-parity-rust-port-w2.mjs`..`w17.mjs`). Before removing fallback JS bodies in the dedicated retirement wave:
+
+- [ ] **Boot guarantee:** Verify `engineApi.enabled()` is always true in Web, Tauri Desktop, and Node/CLI builds (only opt-out via explicit debug flag or fail-closed error if WASM missing).
+- [ ] **Golden lock coverage:** Confirm `cargo test --release -p solvarium-analysis --test golden_waves_lock` (15/15 wave suites) remains green with zero JS dependency.
+- [ ] **Batch retirement order:**
+  1. Waves 10–17 pure typed-array wrappers (`app/src/analysis/{alice,contract,forensics,gantt,gen,logic,optimize,p6dates,p6edit,parity,progress,quality,reports,risk,timecost,tlchart,value,xlg}/*` and `app/src/schedgen/*`): remove dead JS fallback branches after `if (w) return ...;` and replace with a thin WASM call + explicit error if WASM unavailable.
+  2. Waves 2–9 early ports: align with the same strict WASM-only thin adapter pattern.
+  3. Re-run `npm run test:g:analysis`, `npm run typecheck`, `npm run test:dead`, `npm run test:rules`, and Aside.app E2E after each retirement batch.
 
 ## Wave 16 Selected Targets (24 Engines — 139 Total Ported, 138,638 B Reduced)
 
@@ -189,13 +225,13 @@ Snapshot baseline: `origin/main` at PR #267 (Wave 15, 115 engines ported) update
 | File | Bytes | Lines | Classification | Wave |
 |---|---:|---:|---|---|
 | `app/src/analysis/alice/adjacency.ts` | 6684 | 137 | `PURE_COMPUTE_TO_PORT` | **Wave 11** |
-| `app/src/analysis/alice/autoParam.ts` | 2819 | 70 | `PURE_COMPUTE_TO_PORT` | Wave 11+ |
-| `app/src/analysis/alice/crews.ts` | 2105 | 52 | `PURE_COMPUTE_TO_PORT` | Wave 11+ |
+| `app/src/analysis/alice/autoParam.ts` | 2819 | 70 | `PURE_COMPUTE_TO_PORT` | **Wave 17** |
+| `app/src/analysis/alice/crews.ts` | 2105 | 52 | `PURE_COMPUTE_TO_PORT` | **Wave 17** |
 | `app/src/analysis/alice/formula.ts` | 6395 | 127 | `PURE_COMPUTE_TO_PORT` | **Wave 16** |
 | `app/src/analysis/alice/operations.ts` | 4324 | 85 | `PURE_COMPUTE_TO_PORT` | **Wave 16** |
-| `app/src/analysis/alice/rateDur.ts` | 3240 | 73 | `PURE_COMPUTE_TO_PORT` | Wave 11+ |
+| `app/src/analysis/alice/rateDur.ts` | 3240 | 73 | `PURE_COMPUTE_TO_PORT` | **Wave 17** |
 | `app/src/analysis/alice/resourceLevel.ts` | 5902 | 133 | `PURE_COMPUTE_TO_PORT` | **Wave 10** |
-| `app/src/analysis/alice/roundUp.ts` | 798 | 19 | `PURE_COMPUTE_TO_PORT` | Wave 11+ |
+| `app/src/analysis/alice/roundUp.ts` | 798 | 19 | `PURE_COMPUTE_TO_PORT` | **Wave 17** |
 | `app/src/analysis/alice/whatIf.ts` | 4262 | 58 | `PURE_COMPUTE_TO_PORT` | **Wave 16** |
 | `app/src/analysis/alice/zones.ts` | 4520 | 90 | `PURE_COMPUTE_TO_PORT` | **Wave 16** |
 | `app/src/analysis/contract/exposure.ts` | 7684 | 128 | `PURE_COMPUTE_TO_PORT` | **Wave 10** |
@@ -211,10 +247,10 @@ Snapshot baseline: `origin/main` at PR #267 (Wave 15, 115 engines ported) update
 | `app/src/analysis/forensics/windows.ts` | 9427 | 136 | `PURE_COMPUTE_TO_PORT` | **Wave 15** |
 | `app/src/analysis/gantt/interrupt.ts` | 10968 | 177 | `PURE_COMPUTE_TO_PORT` | **Wave 14** |
 | `app/src/analysis/gantt/layers.ts` | 11457 | 182 | `PURE_COMPUTE_TO_PORT` | **Wave 13** |
-| `app/src/analysis/gantt/overloadBar.ts` | 3669 | 48 | `PURE_COMPUTE_TO_PORT` | Wave 11+ |
-| `app/src/analysis/gantt/progress.ts` | 3649 | 78 | `PURE_COMPUTE_TO_PORT` | Wave 11+ |
+| `app/src/analysis/gantt/overloadBar.ts` | 3669 | 48 | `PURE_COMPUTE_TO_PORT` | **Wave 17** |
+| `app/src/analysis/gantt/progress.ts` | 3649 | 78 | `PURE_COMPUTE_TO_PORT` | **Wave 17** |
 | `app/src/analysis/gantt/resource.ts` | 9162 | 181 | `PURE_COMPUTE_TO_PORT` | **Wave 12** |
-| `app/src/analysis/gantt/rowWindow.ts` | 2384 | 47 | `PURE_COMPUTE_TO_PORT` | Wave 11+ |
+| `app/src/analysis/gantt/rowWindow.ts` | 2384 | 47 | `PURE_COMPUTE_TO_PORT` | **Wave 17** |
 | `app/src/analysis/gantt/timescale.ts` | 11417 | 219 | `PURE_COMPUTE_TO_PORT` | **Wave 13** |
 | `app/src/analysis/gen/costVersions.ts` | 5252 | 134 | `PURE_COMPUTE_TO_PORT` | **Wave 16** |
 | `app/src/analysis/gen/generate.ts` | 16503 | 322 | `PURE_COMPUTE_TO_PORT` | **Wave 15** |
@@ -223,7 +259,7 @@ Snapshot baseline: `origin/main` at PR #267 (Wave 15, 115 engines ported) update
 | `app/src/analysis/gen/regen.ts` | 8659 | 167 | `PURE_COMPUTE_TO_PORT` | **Wave 16** |
 | `app/src/analysis/gen/scopeSets.ts` | 9543 | 224 | `PURE_COMPUTE_TO_PORT` | **Wave 15** |
 | `app/src/analysis/gen/taskActs.ts` | 4498 | 94 | `PURE_COMPUTE_TO_PORT` | **Wave 16** |
-| `app/src/analysis/gen/units.ts` | 844 | 10 | `PURE_COMPUTE_TO_PORT` | Wave 11+ |
+| `app/src/analysis/gen/units.ts` | 844 | 10 | `PURE_COMPUTE_TO_PORT` | **Wave 17** |
 | `app/src/analysis/logic/generate.ts` | 10539 | 207 | `PURE_COMPUTE_TO_PORT` | **Wave 10** |
 | `app/src/analysis/optimize/objective.ts` | 12263 | 187 | `PURE_COMPUTE_TO_PORT` | **Wave 11** |
 | `app/src/analysis/optimize/solutionMetrics.ts` | 9411 | 240 | `PURE_COMPUTE_TO_PORT` | **Wave 14** |
@@ -232,21 +268,21 @@ Snapshot baseline: `origin/main` at PR #267 (Wave 15, 115 engines ported) update
 | `app/src/analysis/parity/benchmarkTable.ts` | 8072 | 165 | `PURE_COMPUTE_TO_PORT` | **Wave 16** |
 | `app/src/analysis/parity/branches.ts` | 4372 | 82 | `PURE_COMPUTE_TO_PORT` | **Wave 16** |
 | `app/src/analysis/parity/certify.ts` | 12142 | 187 | `PURE_COMPUTE_TO_PORT` | **Wave 14** |
-| `app/src/analysis/parity/lagCalendar.ts` | 678 | 17 | `PURE_COMPUTE_TO_PORT` | Wave 11+ |
-| `app/src/analysis/parity/mspProgress.ts` | 2366 | 58 | `PURE_COMPUTE_TO_PORT` | Wave 11+ |
+| `app/src/analysis/parity/lagCalendar.ts` | 678 | 17 | `PURE_COMPUTE_TO_PORT` | **Wave 17** |
+| `app/src/analysis/parity/mspProgress.ts` | 2366 | 58 | `PURE_COMPUTE_TO_PORT` | **Wave 17** |
 | `app/src/analysis/parity/network.js` | 41347 | 468 | `PURE_COMPUTE_TO_PORT` | **Wave 15** |
-| `app/src/analysis/parity/rscDragCore.ts` | 3217 | 71 | `PURE_COMPUTE_TO_PORT` | Wave 11+ |
+| `app/src/analysis/parity/rscDragCore.ts` | 3217 | 71 | `PURE_COMPUTE_TO_PORT` | **Wave 17** |
 | `app/src/analysis/parity/spiderDelay.ts` | 7651 | 131 | `PURE_COMPUTE_TO_PORT` | **Wave 16** |
 | `app/src/analysis/parity/spiderDrag.ts` | 9524 | 107 | `PURE_COMPUTE_TO_PORT` | **Wave 15** |
 | `app/src/analysis/parity/spiderLevel.js` | 28653 | 338 | `PURE_COMPUTE_TO_PORT` | **Wave 15** |
-| `app/src/analysis/parity/spiderLimits.ts` | 3875 | 68 | `PURE_COMPUTE_TO_PORT` | Wave 11+ |
+| `app/src/analysis/parity/spiderLimits.ts` | 3875 | 68 | `PURE_COMPUTE_TO_PORT` | **Wave 17** |
 | `app/src/analysis/parity/spiderOptimize.ts` | 12732 | 198 | `PURE_COMPUTE_TO_PORT` | **Wave 15** |
 | `app/src/analysis/parity/spiderParity.ts` | 11022 | 131 | `PURE_COMPUTE_TO_PORT` | **Wave 15** |
-| `app/src/analysis/parity/spiderPools.ts` | 2774 | 54 | `PURE_COMPUTE_TO_PORT` | Wave 11+ |
-| `app/src/analysis/parity/spiderProject.ts` | 2819 | 67 | `PURE_COMPUTE_TO_PORT` | Wave 11+ |
+| `app/src/analysis/parity/spiderPools.ts` | 2774 | 54 | `PURE_COMPUTE_TO_PORT` | **Wave 17** |
+| `app/src/analysis/parity/spiderProject.ts` | 2819 | 67 | `PURE_COMPUTE_TO_PORT` | **Wave 17** |
 | `app/src/analysis/parity/spiderRsc.ts` | 62144 | 952 | `PURE_COMPUTE_TO_PORT` | **Wave 15** |
 | `app/src/analysis/progress/credit.ts` | 7458 | 146 | `PURE_COMPUTE_TO_PORT` | **Wave 16** |
-| `app/src/analysis/progress/dataDate.ts` | 2194 | 35 | `PURE_COMPUTE_TO_PORT` | Wave 11+ |
+| `app/src/analysis/progress/dataDate.ts` | 2194 | 35 | `PURE_COMPUTE_TO_PORT` | **Wave 17** |
 | `app/src/analysis/progress/p6Progress.ts` | 9401 | 218 | `PURE_COMPUTE_TO_PORT` | **Wave 13** |
 | `app/src/analysis/progress/progressModel.ts` | 10986 | 294 | `PURE_COMPUTE_TO_PORT` | **Wave 13** |
 | `app/src/analysis/progress/status.ts` | 10944 | 130 | `PURE_COMPUTE_TO_PORT` | **Wave 14** |
@@ -254,19 +290,19 @@ Snapshot baseline: `origin/main` at PR #267 (Wave 15, 115 engines ported) update
 | `app/src/analysis/quality/metrics.js` | 51412 | 624 | `PURE_COMPUTE_TO_PORT` | **Wave 15** |
 | `app/src/analysis/quality/ribbon.ts` | 17495 | 322 | `PURE_COMPUTE_TO_PORT` | **Wave 14** |
 | `app/src/analysis/quality/scorecard.ts` | 19332 | 288 | `PURE_COMPUTE_TO_PORT` | **Wave 11** |
-| `app/src/analysis/quality/trend.ts` | 2304 | 56 | `PURE_COMPUTE_TO_PORT` | Wave 11+ |
+| `app/src/analysis/quality/trend.ts` | 2304 | 56 | `PURE_COMPUTE_TO_PORT` | **Wave 17** |
 | `app/src/analysis/reports/ldShare.ts` | 4755 | 91 | `PURE_COMPUTE_TO_PORT` | **Wave 16** |
 | `app/src/analysis/reports/portfolio.ts` | 31386 | 439 | `PURE_COMPUTE_TO_PORT` | **Wave 14** |
 | `app/src/analysis/reports/simpleBrief.ts` | 23172 | 466 | `PURE_COMPUTE_TO_PORT` | **Wave 14** |
-| `app/src/analysis/risk/fingerprint.ts` | 1146 | 28 | `PURE_COMPUTE_TO_PORT` | Wave 11+ |
+| `app/src/analysis/risk/fingerprint.ts` | 1146 | 28 | `PURE_COMPUTE_TO_PORT` | **Wave 17** |
 | `app/src/analysis/risk/hourKernel.ts` | 11382 | 178 | `PURE_COMPUTE_TO_PORT` | **Wave 14** |
 | `app/src/analysis/risk/mc.js` | 52951 | 781 | `PURE_COMPUTE_TO_PORT` | **Wave 15** |
 | `app/src/analysis/risk/register.js` | 23078 | 280 | `PURE_COMPUTE_TO_PORT` | **Wave 15** |
 | `app/src/analysis/risk/registerMap.ts` | 11221 | 185 | `PURE_COMPUTE_TO_PORT` | **Wave 13** |
-| `app/src/analysis/risk/spiderSampler.ts` | 3667 | 67 | `PURE_COMPUTE_TO_PORT` | Wave 11+ |
+| `app/src/analysis/risk/spiderSampler.ts` | 3667 | 67 | `PURE_COMPUTE_TO_PORT` | **Wave 17** |
 | `app/src/analysis/risk/threeScenarios.ts` | 10944 | 158 | `PURE_COMPUTE_TO_PORT` | **Wave 14** |
-| `app/src/analysis/risk/uncertainty.ts` | 3425 | 58 | `PURE_COMPUTE_TO_PORT` | Wave 11+ |
-| `app/src/analysis/saturateLock.ts` | 1795 | 47 | `PURE_COMPUTE_TO_PORT` | Wave 11+ |
+| `app/src/analysis/risk/uncertainty.ts` | 3425 | 58 | `PURE_COMPUTE_TO_PORT` | **Wave 17** |
+| `app/src/analysis/saturateLock.ts` | 1795 | 47 | `PURE_COMPUTE_TO_PORT` | **Wave 17** |
 | `app/src/analysis/timecost/accel.ts` | 39248 | 557 | `PURE_COMPUTE_TO_PORT` | **Wave 14** |
 | `app/src/analysis/timecost/costs.js` | 37955 | 515 | `PURE_COMPUTE_TO_PORT` | **Wave 15** |
 | `app/src/analysis/timecost/playback.ts` | 9718 | 166 | `PURE_COMPUTE_TO_PORT` | **Wave 10** |
@@ -304,11 +340,11 @@ Snapshot baseline: `origin/main` at PR #267 (Wave 15, 115 engines ported) update
 | `app/src/analysis/xlg/xlgBook.ts` | 14012 | 221 | `PURE_COMPUTE_TO_PORT` | **Wave 13** |
 | `app/src/schedgen/enrich/apply.ts` | 4080 | 62 | `PURE_COMPUTE_TO_PORT` | **Wave 16** |
 | `app/src/schedgen/enrich/enrich.ts` | 8102 | 93 | `PURE_COMPUTE_TO_PORT` | **Wave 16** |
-| `app/src/schedgen/eval/holdout.ts` | 2666 | 51 | `PURE_COMPUTE_TO_PORT` | Wave 11+ |
+| `app/src/schedgen/eval/holdout.ts` | 2666 | 51 | `PURE_COMPUTE_TO_PORT` | **Wave 17** |
 | `app/src/schedgen/generate/generate.ts` | 9885 | 132 | `PURE_COMPUTE_TO_PORT` | **Wave 15** |
 | `app/src/schedgen/generate/rules.ts` | 7776 | 89 | `PURE_COMPUTE_TO_PORT` | **Wave 16** |
 | `app/src/schedgen/learn/library.ts` | 9687 | 150 | `PURE_COMPUTE_TO_PORT` | **Wave 15** |
-| `app/src/schedgen/rng.ts` | 3507 | 76 | `PURE_COMPUTE_TO_PORT` | Wave 11+ |
+| `app/src/schedgen/rng.ts` | 3507 | 76 | `PURE_COMPUTE_TO_PORT` | **Wave 17** |
 
 ### 3. `UI_FORMATTER_ADAPTER` (177 files, 2,388,617 bytes, 33,510 lines)
 

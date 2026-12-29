@@ -28,6 +28,57 @@ pub fn gantt_free_floats_typed(
         .min(link_type.len())
         .min(link_lag.len());
 
+    // Fast path: single calendar (most projects) avoids per-link calendar slice lookup.
+    if cal_offsets.len() == 2 {
+        let c0 = cal_offsets[0] as usize;
+        let c1 = (cal_offsets[1] as usize).min(cal_wd_before.len());
+        if c1 > c0 {
+            let cal = &cal_wd_before[c0..c1];
+            let max_idx = cal.len() - 1;
+            let wd_at = |day: i32| -> i32 {
+                if day <= 0 {
+                    cal[0]
+                } else {
+                    cal[(day as usize).min(max_idx)]
+                }
+            };
+            for k in 0..nl {
+                let a = link_succ[k] as usize;
+                let p = link_pred[k] as usize;
+                if a >= n || p >= n {
+                    continue;
+                }
+                let ss = es[a];
+                let ps = es[p];
+                if !ss.is_finite() || !ps.is_finite() {
+                    continue;
+                }
+                let (da, db) = match link_type[k] {
+                    1 => (ps, ss),
+                    2 => (ef[p], ef[a]),
+                    3 => (ps, ef[a]),
+                    _ => (ef[p], ss),
+                };
+                let d_raw = if db >= da {
+                    (wd_at(db as i32) - wd_at(da as i32)) as f64
+                } else {
+                    -((wd_at(da as i32) - wd_at(db as i32)) as f64)
+                };
+                let d = d_raw - link_lag[k];
+                let cur = ff[p];
+                if cur.is_nan() || d < cur {
+                    ff[p] = d;
+                }
+            }
+            for i in 0..n {
+                if ff[i].is_nan() && i < tf.len() && tf[i].is_finite() {
+                    ff[i] = tf[i];
+                }
+            }
+            return ff;
+        }
+    }
+
     let wd_before = |cal_id: usize, day: i32| -> f64 {
         if cal_id + 1 >= cal_offsets.len() {
             return day as f64;

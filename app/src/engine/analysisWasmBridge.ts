@@ -5812,3 +5812,502 @@ export function wasmForensicsAsbuiltBatch(
   ]);
   return raw && raw.length >= baseS.length * 2 + 1 ? raw : null;
 }
+
+export function wasmAliceAutoparamModes(
+  actEligible: Uint8Array,
+  actDur: Float64Array,
+  reqOffsets: Uint32Array,
+  reqRes: Uint32Array,
+  reqQty: Float64Array,
+  resIsCrew: Uint8Array,
+  resCap: Float64Array,
+): Float64Array | null {
+  if (!door.enabled()) return null;
+  const raw = callWasmRaw<Float64Array>('analysis_alice_autoparam_modes_typed', [
+    actEligible, actDur, reqOffsets, reqRes, reqQty, resIsCrew, resCap,
+  ]);
+  return raw && raw.length >= 1 ? raw : null;
+}
+
+export function wasmAliceCrewsBounds(
+  nRes: number,
+  reqRes: Uint32Array,
+  reqQty: Float64Array,
+): Float64Array | null {
+  if (!door.enabled()) return null;
+  const raw = callWasmRaw<Float64Array>('analysis_alice_crews_bounds_typed', [
+    nRes >>> 0, reqRes, reqQty,
+  ]);
+  return raw && raw.length === (nRes >>> 0) * 2 ? raw : null;
+}
+
+export function wasmAliceRatedurBatch(
+  actEligible: Uint8Array,
+  actDur: Float64Array,
+  actQty: Float64Array,
+  reqOffsets: Uint32Array,
+  reqRes: Uint32Array,
+  reqQty: Float64Array,
+  resRate: Float64Array,
+  resIsCrew: Uint8Array,
+  interval: number,
+): Float64Array | null {
+  if (!door.enabled()) return null;
+  const raw = callWasmRaw<Float64Array>('analysis_alice_ratedur_batch_typed', [
+    actEligible, actDur, actQty, reqOffsets, reqRes, reqQty, resRate, resIsCrew, interval,
+  ]);
+  return raw && raw.length === actDur.length ? raw : null;
+}
+
+export function wasmAliceRoundUpDaysBatch(days: Float64Array, interval: number): Float64Array | null {
+  if (!door.enabled()) return null;
+  const raw = callWasmRaw<Float64Array>('analysis_alice_round_up_days_batch_typed', [days, interval]);
+  return raw && raw.length === days.length ? raw : null;
+}
+
+export function wasmGanttOverloadSegments(
+  span: number,
+  winFrom: Int32Array,
+  winTo: Int32Array,
+): Int32Array | null {
+  if (!door.enabled()) return null;
+  return callWasmRaw<Int32Array>('analysis_gantt_overload_segments_typed', [
+    span >>> 0, winFrom, winTo,
+  ]) || null;
+}
+
+export function wasmGanttOverloadRects(
+  span: number,
+  winFrom: Int32Array,
+  winTo: Int32Array,
+  ppd: number,
+): Float64Array | null {
+  if (!door.enabled()) return null;
+  return callWasmRaw<Float64Array>('analysis_gantt_overload_rects_typed', [
+    span >>> 0, winFrom, winTo, ppd,
+  ]) || null;
+}
+
+export function wasmGanttOverloadWindowsAt(
+  winFrom: Int32Array,
+  winTo: Int32Array,
+  from: number,
+  to: number,
+): Uint32Array | null {
+  if (!door.enabled()) return null;
+  return callWasmRaw<Uint32Array>('analysis_gantt_overload_windows_at_typed', [
+    winFrom, winTo, from | 0, to | 0,
+  ]) || null;
+}
+
+export function wasmGanttOverloadDeficits(
+  winPeak: Float64Array,
+  winCap: Float64Array,
+): Float64Array | null {
+  if (!door.enabled()) return null;
+  const raw = callWasmRaw<Float64Array>('analysis_gantt_overload_deficits_typed', [winPeak, winCap]);
+  return raw && raw.length === Math.min(winPeak.length, winCap.length) ? raw : null;
+}
+
+export function wasmGanttProgressPctBatch(
+  dur: Float64Array,
+  done: Uint8Array,
+  target: Float64Array,
+  remain: Float64Array,
+  ownPhys: Float64Array,
+  p6Phys: Float64Array,
+  bac: Float64Array,
+  fieldCode: number,
+): Float64Array | null {
+  if (!door.enabled()) return null;
+  const raw = callWasmRaw<Float64Array>('analysis_gantt_progress_pct_batch_typed', [
+    dur, done, target, remain, ownPhys, p6Phys, bac, fieldCode & 0xff,
+  ]);
+  return raw && raw.length === dur.length ? raw : null;
+}
+
+export function wasmGanttStepsPctBatch(
+  stepOffsets: Uint32Array,
+  stepWeights: Float64Array,
+  stepPcts: Float64Array,
+): Float64Array | null {
+  if (!door.enabled()) return null;
+  const raw = callWasmRaw<Float64Array>('analysis_gantt_steps_pct_batch_typed', [
+    stepOffsets, stepWeights, stepPcts,
+  ]);
+  return raw && raw.length === Math.max(0, stepOffsets.length - 1) ? raw : null;
+}
+
+export function wasmGanttActivityBacBatch(
+  actCost: Float64Array,
+  actDur: Float64Array,
+  reqOffsets: Uint32Array,
+  reqUnits: Float64Array,
+  reqRaw: Float64Array,
+  reqRates: Float64Array,
+): Float64Array | null {
+  if (!door.enabled()) return null;
+  const raw = callWasmRaw<Float64Array>('analysis_gantt_activity_bac_batch_typed', [
+    actCost, actDur, reqOffsets, reqUnits, reqRaw, reqRates,
+  ]);
+  return raw && raw.length === actCost.length ? raw : null;
+}
+
+export function wasmGanttRowTops(heights: Float64Array): Float64Array | null {
+  if (!door.enabled()) return null;
+  const raw = callWasmRaw<Float64Array>('analysis_gantt_row_tops_typed', [heights]);
+  return raw && raw.length === heights.length + 1 ? raw : null;
+}
+
+export function wasmGanttRowWindowBatch(
+  tops: Float64Array,
+  scrollTops: Float64Array,
+  viewHs: Float64Array,
+  over: number,
+): Float64Array | null {
+  if (!door.enabled()) return null;
+  const raw = callWasmRaw<Float64Array>('analysis_gantt_row_window_batch_typed', [
+    tops, scrollTops, viewHs, over >>> 0,
+  ]);
+  return raw && raw.length === Math.min(scrollTops.length, viewHs.length) * 4 ? raw : null;
+}
+
+export function wasmGenUnitsToDaysBatch(hours: Float64Array, hpd: number): Float64Array | null {
+  if (!door.enabled()) return null;
+  const raw = callWasmRaw<Float64Array>('analysis_gen_units_to_days_batch_typed', [hours, hpd]);
+  return raw && raw.length === hours.length ? raw : null;
+}
+
+export function wasmGenUnitsLagToDaysBatch(hours: Float64Array, hpd: number): Float64Array | null {
+  if (!door.enabled()) return null;
+  const raw = callWasmRaw<Float64Array>('analysis_gen_units_lag_to_days_batch_typed', [hours, hpd]);
+  return raw && raw.length === hours.length ? raw : null;
+}
+
+export function wasmGenUnitsToMinutesBatch(hours: Float64Array): Float64Array | null {
+  if (!door.enabled()) return null;
+  const raw = callWasmRaw<Float64Array>('analysis_gen_units_to_minutes_batch_typed', [hours]);
+  return raw && raw.length === hours.length ? raw : null;
+}
+
+export function wasmParityElapsedIdxBatch(ts: Float64Array, unit: number): Float64Array | null {
+  if (!door.enabled()) return null;
+  const raw = callWasmRaw<Float64Array>('analysis_parity_elapsed_idx_batch_typed', [ts, unit]);
+  return raw && raw.length === ts.length ? raw : null;
+}
+
+export function wasmParityElapsedAddBatch(
+  ts: Float64Array,
+  ns: Float64Array,
+  unit: number,
+): Float64Array | null {
+  if (!door.enabled()) return null;
+  const raw = callWasmRaw<Float64Array>('analysis_parity_elapsed_add_batch_typed', [ts, ns, unit]);
+  return raw && raw.length === Math.min(ts.length, ns.length) ? raw : null;
+}
+
+export function wasmParityMspPresentBatch(
+  zeroMs: number,
+  taskStatus: Uint8Array,
+  taskDur: Float64Array,
+  calHpd: Float64Array,
+  actStartMs: Float64Array,
+  actEndMs: Float64Array,
+): Float64Array | null {
+  if (!door.enabled()) return null;
+  const raw = callWasmRaw<Float64Array>('analysis_parity_msp_present_batch_typed', [
+    zeroMs, taskStatus, taskDur, calHpd, actStartMs, actEndMs,
+  ]);
+  return raw && raw.length === taskStatus.length * 3 ? raw : null;
+}
+
+export function wasmParityMspFinishDay(
+  makespan: number,
+  mspProgress: boolean,
+  actS: Float64Array,
+  actF: Float64Array,
+): number | null {
+  if (!door.enabled()) return null;
+  const raw = callWasmRaw<number>('analysis_parity_msp_finish_day_typed', [
+    makespan, mspProgress ? 1 : 0, actS, actF,
+  ]);
+  return typeof raw === 'number' ? raw : null;
+}
+
+export function wasmParityRscDragMap(
+  unit: number,
+  unitsByTask: Float64Array,
+  calHpd: Float64Array,
+): Float64Array | null {
+  if (!door.enabled()) return null;
+  const raw = callWasmRaw<Float64Array>('analysis_parity_rsc_drag_map_typed', [
+    unit, unitsByTask, calHpd,
+  ]);
+  return raw && raw.length === unitsByTask.length * 2 ? raw : null;
+}
+
+export function wasmParitySpiderMatAmounts(
+  rowTask: Uint32Array,
+  rowHasFix: Uint8Array,
+  rowFix: Float64Array,
+  rowHasHour: Uint8Array,
+  rowHour: Float64Array,
+  rowPlan: Float64Array,
+  taskHrs: Float64Array,
+): Float64Array | null {
+  if (!door.enabled()) return null;
+  const raw = callWasmRaw<Float64Array>('analysis_parity_spider_mat_amounts_typed', [
+    rowTask, rowHasFix, rowFix, rowHasHour, rowHour, rowPlan, taskHrs,
+  ]);
+  return raw && raw.length === rowTask.length ? raw : null;
+}
+
+export function wasmParitySpiderCostLimitsAgg(
+  nTasks: number,
+  nComps: number,
+  nRes: number,
+  taskHrs: Float64Array,
+  acComp: Uint32Array,
+  acTask: Uint32Array,
+  acFix: Float64Array,
+  acHour: Float64Array,
+  rcComp: Uint32Array,
+  rcRes: Uint32Array,
+  rcHour: Float64Array,
+  asgRes: Uint32Array,
+  asgTask: Uint32Array,
+  asgNum: Float64Array,
+): Float64Array | null {
+  if (!door.enabled()) return null;
+  const raw = callWasmRaw<Float64Array>('analysis_parity_spider_cost_limits_agg_typed', [
+    nTasks >>> 0, nComps >>> 0, nRes >>> 0, taskHrs, acComp, acTask, acFix, acHour,
+    rcComp, rcRes, rcHour, asgRes, asgTask, asgNum,
+  ]);
+  return raw && raw.length === ((nComps >>> 0) + 1) * (nTasks >>> 0) ? raw : null;
+}
+
+export function wasmParitySpiderResRates(
+  nRes: number,
+  rowRes: Uint32Array,
+  rowHour: Float64Array,
+): Float64Array | null {
+  if (!door.enabled()) return null;
+  const raw = callWasmRaw<Float64Array>('analysis_parity_spider_res_rates_typed', [
+    nRes >>> 0, rowRes, rowHour,
+  ]);
+  return raw && raw.length === (nRes >>> 0) ? raw : null;
+}
+
+export function wasmParitySpiderPoolOrder(
+  priors: Float64Array,
+  rates: Float64Array,
+): Uint32Array | null {
+  if (!door.enabled()) return null;
+  const raw = callWasmRaw<Uint32Array>('analysis_parity_spider_pool_order_typed', [priors, rates]);
+  return raw && raw.length === Math.min(priors.length, rates.length) ? raw : null;
+}
+
+export function wasmParitySpiderProjectDuration(
+  taskCal: Uint32Array,
+  es: Float64Array,
+  ef: Float64Array,
+  calOff: Uint32Array,
+  calStarts: Float64Array,
+  calEnds: Float64Array,
+): number | null {
+  if (!door.enabled()) return null;
+  const raw = callWasmRaw<number>('analysis_parity_spider_project_duration_typed', [
+    taskCal, es, ef, calOff, calStarts, calEnds,
+  ]);
+  return typeof raw === 'number' && Number.isFinite(raw) ? raw : null;
+}
+
+export function wasmParitySpiderFinishFloat(
+  efIdx: Float64Array,
+  lfIdx: Float64Array,
+): Float64Array | null {
+  if (!door.enabled()) return null;
+  const raw = callWasmRaw<Float64Array>('analysis_parity_spider_finish_float_typed', [efIdx, lfIdx]);
+  return raw && raw.length === Math.min(efIdx.length, lfIdx.length) ? raw : null;
+}
+
+export function wasmParitySpiderCostRollup(
+  plans: Float64Array,
+  exported: number,
+): Float64Array | null {
+  if (!door.enabled()) return null;
+  const raw = callWasmRaw<Float64Array>('analysis_parity_spider_cost_rollup_typed', [plans, exported]);
+  return raw && raw.length === 2 ? raw : null;
+}
+
+export function wasmProgressCheckDataDate(
+  statusMs: number,
+  actualMs: Float64Array,
+): Float64Array | null {
+  if (!door.enabled()) return null;
+  const raw = callWasmRaw<Float64Array>('analysis_progress_check_data_date_typed', [statusMs, actualMs]);
+  return raw && raw.length === 3 ? raw : null;
+}
+
+export function wasmQualityTrendSparkline(
+  scores: Float64Array,
+  w: number,
+  h: number,
+  pad: number,
+): Float64Array | null {
+  if (!door.enabled()) return null;
+  return callWasmRaw<Float64Array>('analysis_quality_trend_sparkline_typed', [
+    scores, w, h, pad,
+  ]) || null;
+}
+
+export function wasmRiskFnv1aStr(s: string): number | null {
+  if (!door.enabled()) return null;
+  const raw = callWasmRaw<number>('analysis_risk_fnv1a_str_typed', [s]);
+  return typeof raw === 'number' ? raw >>> 0 : null;
+}
+
+export function wasmRiskFnv1aUtf16(codeUnits: Uint16Array): number | null {
+  if (!door.enabled()) return null;
+  const raw = callWasmRaw<number>('analysis_risk_fnv1a_utf16_typed', [codeUnits]);
+  return typeof raw === 'number' ? raw >>> 0 : null;
+}
+
+export function wasmRiskFnv1aBytes(bytes: Uint8Array): number | null {
+  if (!door.enabled()) return null;
+  const raw = callWasmRaw<number>('analysis_risk_fnv1a_bytes_typed', [bytes]);
+  return typeof raw === 'number' ? raw >>> 0 : null;
+}
+
+export function wasmRiskSpiderScaleDurs(
+  baseDur: Float64Array,
+  plannedWd: Float64Array,
+  sampledWd: Float64Array,
+): Float64Array | null {
+  if (!door.enabled()) return null;
+  const raw = callWasmRaw<Float64Array>('analysis_risk_spider_scale_durs_typed', [
+    baseDur, plannedWd, sampledWd,
+  ]);
+  return raw && raw.length === baseDur.length ? raw : null;
+}
+
+export function wasmRiskSpiderMapDays(
+  day0Ms: number,
+  resS: Float64Array,
+  resF: Float64Array,
+  tf: Float64Array,
+  isComplete: Uint8Array,
+): Float64Array | null {
+  if (!door.enabled()) return null;
+  const raw = callWasmRaw<Float64Array>('analysis_risk_spider_map_days_typed', [
+    day0Ms, resS, resF, tf, isComplete,
+  ]);
+  return raw && raw.length === resS.length * 3 ? raw : null;
+}
+
+export function wasmRiskUncertaintyCoverage(
+  isComplete: Uint8Array,
+  isLoe: Uint8Array,
+  isActive: Uint8Array,
+  dur: Float64Array,
+  remain: Float64Array,
+  hasInput: Uint8Array,
+  isCrit: Uint8Array,
+  es: Float64Array,
+  hasEs: boolean,
+): Int32Array | null {
+  if (!door.enabled()) return null;
+  const raw = callWasmRaw<Int32Array>('analysis_risk_uncertainty_coverage_typed', [
+    isComplete, isLoe, isActive, dur, remain, hasInput, isCrit, es, hasEs ? 1 : 0,
+  ]);
+  return raw && raw.length >= 3 ? raw : null;
+}
+
+export function wasmRiskUncertaintyExpand(
+  isComplete: Uint8Array,
+  isLoe: Uint8Array,
+  isActive: Uint8Array,
+  dur: Float64Array,
+  remain: Float64Array,
+  filterPass: Uint8Array,
+  lo: number,
+  hi: number,
+  minDur: number,
+): Float64Array | null {
+  if (!door.enabled()) return null;
+  const raw = callWasmRaw<Float64Array>('analysis_risk_uncertainty_expand_typed', [
+    isComplete, isLoe, isActive, dur, remain, filterPass, lo, hi, minDur,
+  ]);
+  return raw && raw.length === dur.length * 3 ? raw : null;
+}
+
+export function wasmSaturateCaps(
+  nRes: number,
+  resCap: Float64Array,
+  priorCap: Float64Array,
+  isLocked: Uint8Array,
+  reqRes: Uint32Array,
+  reqQty: Float64Array,
+): Float64Array | null {
+  if (!door.enabled()) return null;
+  const raw = callWasmRaw<Float64Array>('analysis_saturate_caps_typed', [
+    nRes >>> 0, resCap, priorCap, isLocked, reqRes, reqQty,
+  ]);
+  return raw && raw.length === (nRes >>> 0) ? raw : null;
+}
+
+export function wasmSchedgenIsHoldoutBatch(hashes: Uint32Array): Uint8Array | null {
+  if (!door.enabled()) return null;
+  const raw = callWasmRaw<Uint8Array>('analysis_schedgen_is_holdout_batch_typed', [hashes]);
+  return raw && raw.length === hashes.length ? raw : null;
+}
+
+export function wasmSchedgenHoldoutDurEval(
+  actType: Uint32Array,
+  actDur: Float64Array,
+  nTypes: number,
+  libDur: Float64Array,
+): Int32Array | null {
+  if (!door.enabled()) return null;
+  const raw = callWasmRaw<Int32Array>('analysis_schedgen_holdout_dur_eval_typed', [
+    actType, actDur, nTypes >>> 0, libDur,
+  ]);
+  return raw && raw.length === (nTypes >>> 0) ? raw : null;
+}
+
+export function wasmSchedgenHash32Str(s: string): number | null {
+  if (!door.enabled()) return null;
+  const raw = callWasmRaw<number>('analysis_schedgen_hash32_str_typed', [s]);
+  return typeof raw === 'number' ? raw >>> 0 : null;
+}
+
+export function wasmSchedgenMulberry32Batch(seed: number, n: number): Float64Array | null {
+  if (!door.enabled()) return null;
+  const raw = callWasmRaw<Float64Array>('analysis_schedgen_mulberry32_batch_typed', [seed >>> 0, n >>> 0]);
+  return raw && raw.length === (n >>> 0) ? raw : null;
+}
+
+export function wasmSchedgenNormalBatch(seed: number, n: number): Float64Array | null {
+  if (!door.enabled()) return null;
+  const raw = callWasmRaw<Float64Array>('analysis_schedgen_normal_batch_typed', [seed >>> 0, n >>> 0]);
+  return raw && raw.length === (n >>> 0) ? raw : null;
+}
+
+export function wasmSchedgenLognBatch(
+  seed: number,
+  n: number,
+  median: number,
+  sigma: number,
+): Float64Array | null {
+  if (!door.enabled()) return null;
+  const raw = callWasmRaw<Float64Array>('analysis_schedgen_logn_batch_typed', [
+    seed >>> 0, n >>> 0, median, sigma,
+  ]);
+  return raw && raw.length === (n >>> 0) ? raw : null;
+}
+
+export function wasmSchedgenStats(xs: Float64Array): Float64Array | null {
+  if (!door.enabled()) return null;
+  const raw = callWasmRaw<Float64Array>('analysis_schedgen_stats_typed', [xs]);
+  return raw && raw.length === 7 ? raw : null;
+}
