@@ -7,7 +7,7 @@ import { tr, LOCALES, LOADERS, TABLES, loadTable, setLocale, useLocale } from '.
 import * as E from '../../engine/engine.js';
 import * as L from '../logic/locale.js';
 import { signedCodes } from '../logic/transReview.js';
-import F50Review from './F50Review.jsx';
+import F50Review from './F50Review.tsx';
 import { useAppRev, Chip, Btn, Sec, Radio, Num, Tabs, usePref, tp } from './c12kit.tsx';
 import type { C12Api } from './c12kit.tsx';
 

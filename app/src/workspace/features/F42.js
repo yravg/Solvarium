@@ -7,5 +7,5 @@ export default defineFeature({
   keywords: ['tutorial', 'guided', 'first project', 'walkthrough', 'workflow', 'gallery', 'persona', 'planner', 'viewer', 'house a', 'finmat', 'learn', 'onboarding', 'replay'],
   stories: ['SP-18-01', 'SP-18-22', 'SP-18-32', 'SP-01-11'],
   size: { w: 1100, h: 720 }, minRole: 'viewer',
-  load: () => import('../windows/F42Window.jsx'),
+  load: () => import('../windows/F42Window.tsx'),
 });

@@ -6,5 +6,5 @@ export default defineFeature({
   id: 'F195', name: 'Generated views', category: 'plan',
   keywords: ['line of balance', 'lob', 'look-ahead', 'lookahead', 'zone', 'subcontractor', 'activity code', 'bi', 'generator', 'intelligent scheduling', 'zona', 'kode aktivitas'],
   stories: ['SOLIS-054', 'SOLIS-062', 'SOLIS-071', 'SOLIS-075', 'SOLIS-076'], size: { w: 1000, h: 720 },
-  load: () => import('../windows/F195Window.jsx'),
+  load: () => import('../windows/F195Window.tsx'),
 });

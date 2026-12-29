@@ -5,5 +5,5 @@ export default defineFeature({
   id: 'F118', name: 'DSV schedule', category: 'control',
   keywords: ['dsv', 'diving', 'tie-in', 'gantt', '4 h', 'cut-off', 'revision', 'diff', 'baseline', 'links', 'offshore', 'kapal selam'],
   stories: ['XLG-20', 'XLG-21', 'XLG-22', 'XLG-23', 'XLG-24', 'XLG-25', 'XLG-26', 'XLG-27', 'XLG-28', 'XLG-29', 'XLG-30', 'XLG-31'], size: { w: 1200, h: 760 },
-  load: () => import('../windows/F118Window.jsx'),
+  load: () => import('../windows/F118Window.tsx'),
 });

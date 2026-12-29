@@ -8,5 +8,5 @@ export default defineFeature({
   keywords: ['drag', 'drop', 'resource chip', 'assign', 'reorder', 'reparent', 'wbs', 'duration', 'link', 'import file', 'mention'],
   stories: ['SP-UX-07-01', 'SP-UX-07-02', 'SP-UX-07-03', 'SP-UX-07-04', 'SP-UX-07-05', 'SP-UX-07-06'],
   size: { w: 940, h: 640 }, icon: 'float',
-  load: () => import('../windows/U07Window.jsx'),
+  load: () => import('../windows/U07Window.tsx'),
 });

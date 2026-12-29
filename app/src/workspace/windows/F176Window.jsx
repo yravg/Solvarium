@@ -4,7 +4,7 @@
 // sol.community.compose, plugins/host.js), { ask: { from, info } } (Ask the community, COM-004) or { listing } (a store listing's thread).
 import React from 'react';
 import { driveLinksIn } from '../../community/drive.js';
-import { useT, useCommunity, errText, Icon, ModeBanner, calcContext, packOf, useCmLook, lookProps } from './CommunityKit.jsx';
+import { useT, useCommunity, errText, Icon, ModeBanner, calcContext, packOf, useCmLook, lookProps } from './CommunityKit.tsx';
 import { COMPOSE_TYPES, PACK_ICON, postableChannels, defaultType, isChannel, ck } from '../../community/channels.js';
 import { maybeAnswered, packLines } from '../../community/model.js';
 import { leaks } from '../../community/repro.js';

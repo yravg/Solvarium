@@ -6,5 +6,5 @@ export default defineFeature({
   id: 'F182', name: 'GridCraft spreadsheet', category: 'exchange',
   keywords: ['gridcraft', 'spreadsheet', 'excel', 'xlsx', 'workbook', 'edit workbook', 'lembar kerja', 'buku kerja'],
   stories: ['GC-5'], size: { w: 1100, h: 720 },
-  load: () => import('../windows/F182Window.jsx'),
+  load: () => import('../windows/F182Window.tsx'),
 });

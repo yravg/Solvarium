@@ -5,5 +5,5 @@ export default defineFeature({
   id: 'F139', name: 'Apply a standard', category: 'control',
   keywords: ['apply', 'standard', 'unapply', 'preview', 'cd', 'risk', 'ld', 'run many', 'terapkan standar'],
   stories: ['XLG-197', 'XLG-200', 'XLG-201', 'XLG-202', 'XLG-203'], size: { w: 1050, h: 760 },
-  load: () => import('../windows/F139Window.jsx'),
+  load: () => import('../windows/F139Window.tsx'),
 });

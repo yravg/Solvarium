@@ -7,5 +7,5 @@ export default defineFeature({
   keywords: ['preset', 'role', 'planner', 'scheduler', 'cost controller', 'risk analyst', 'manager', 'viewer', 'focus', 'layout', 'lock', 'workspace'],
   stories: ['SP-UX-09-01', 'SP-UX-09-02', 'SP-UX-09-03', 'SP-UX-09-04', 'SP-UX-09-05'],
   size: { w: 960, h: 680 }, icon: 'dock',
-  load: () => import('../windows/U09Window.jsx'),
+  load: () => import('../windows/U09Window.tsx'),
 });

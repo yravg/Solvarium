@@ -218,7 +218,7 @@ for (const [label, revs] of sampled) {
 console.log('window strings and descriptor');
 const S = (await import('../src/i18n/ws/drafts.json', { with: { type: 'json' } })).default, F198 = (await import('../src/workspace/features/F198.js')).default;
 eq(Object.keys(S.id).sort(), Object.keys(S.en).sort(), 'every string in English and Indonesian');
-const win = readFileSync(new URL('../src/workspace/windows/F198Window.jsx', import.meta.url), 'utf8');
+const win = readFileSync(new URL('../src/workspace/windows/F198Window.tsx', import.meta.url), 'utf8');
 const used = [...new Set([...win.matchAll(/'(ws\.drafts\.[\w-]*[a-z0-9])'/g)].map(m => m[1]))];
 const dyn = [...KINDS.flatMap(k => ['ws.drafts.t_' + k.id, 'ws.drafts.d_' + k.id]), ...[...new Set(KINDS.flatMap(k => k.formats))].map(f => 'ws.drafts.f_' + f), 'ws.drafts.edit', 'ws.drafts.preview'];
 for (const k of [...used, ...dyn]) ok(S.en[k], 'string exists: ' + k);

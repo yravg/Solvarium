@@ -18,8 +18,8 @@ export const SECTIONS: ContractSectionKey[] = ['agreement', 'milestones', 'exhib
 type SectionComp = (props: { ctx: Ct01Context }) => ReactElement | null;
 
 const LOAD: Record<ContractSectionKey, SectionComp> = {
-  agreement: lazy(() => import('./contract/Agreement.jsx') as Promise<{ default: SectionComp }>),
-  milestones: lazy(() => import('./contract/Milestones.jsx') as Promise<{ default: SectionComp }>),
+  agreement: lazy(() => import('./contract/Agreement.tsx') as Promise<{ default: SectionComp }>),
+  milestones: lazy(() => import('./contract/Milestones.tsx') as Promise<{ default: SectionComp }>),
   exhibitA: lazy(() => import('./contract/ExhibitA.tsx') as Promise<{ default: SectionComp }>),
   exhibitC: lazy(() => import('./contract/ExhibitC.tsx') as Promise<{ default: SectionComp }>),
   exposure: lazy(() => import('./contract/Exposure.tsx') as Promise<{ default: SectionComp }>),

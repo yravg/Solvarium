@@ -5,7 +5,7 @@ import React from 'react';
 import { tr } from '../../i18n/index.js';
 import { demoLoader, demoProgramme } from '../logic/portfolioDemo.js';
 import * as PF from '../logic/portfolio.js';
-import F75Pbs from './F75Pbs.jsx';
+import F75Pbs from './F75Pbs.tsx';
 import { PortfolioProps, ResourceAssignments, TreeDiagram } from './F75Props.tsx';
 import GroupWork from './F75Group.tsx';
 import * as PP from '../logic/portfolioProps.js';

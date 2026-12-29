@@ -7,5 +7,5 @@ export default defineFeature({
   id: 'F194', name: 'Schedule generator', category: 'plan',
   keywords: ['generate', 'generator', 'template', 'methodology', 'zone', 'zones', 'scope set', 'intelligent scheduling', 'wizard', 'metodologi', 'zona', 'templat'],
   stories: ['SOLIS-004', 'SOLIS-005', 'SOLIS-020', 'SOLIS-021', 'SOLIS-022', 'SOLIS-023', 'SOLIS-040', 'SOLIS-041', 'SOLIS-042', 'SOLIS-044', 'SOLIS-050', 'SOLIS-073'], size: { w: 1100, h: 760 },
-  load: () => import('../windows/F194Window.jsx'),
+  load: () => import('../windows/F194Window.tsx'),
 });
