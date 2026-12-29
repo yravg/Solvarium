@@ -9,7 +9,7 @@ import React, { useEffect, useMemo, useRef, useSyncExternalStore } from 'react';
 import './quick.css';
 import { tr } from '../../i18n/index.js';
 import '../../i18n/ws/w3reg.js';
-import LazyBoundary from '../../views/LazyBoundary.jsx';
+import LazyBoundary from '../../views/LazyBoundary.tsx';
 import { bestEffort } from '../../util/safe.js';
 import { getQuick } from '../logic/quick.js';
 import { p6OwnsEvent } from '../p6mode/keys.js';
