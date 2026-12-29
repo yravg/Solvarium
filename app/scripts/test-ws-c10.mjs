@@ -974,7 +974,11 @@ import * as RT from '../src/workspace/logic/reportTemplates.js';
 section('F47 templates: starters, stored with the project, per recipient, resolution, built-ins, the 127 commands');
 {
   eq(RT.counts(RT.emptyStore()), { report: 10, variance: 2, eva: 2, sptrend: 2, print: 3 }, 'View > Templates: Report 10, Variance 2, EVA 2, SP-trend 2, Print 3');
-  eq(RT.PACK_NAMES, ['Executive summary', 'Schedule report', 'Scheduler workbook', 'DCMA report', 'Forensic package', 'Risk package', 'Quality & Risk report'], 'the built-in pack of 7 is the one F37 lists (pack.js PACKS)');
+  eq(RT.PACK_NAMES, [
+    'Executive summary', 'Schedule report', 'Look-Ahead (3-Week)', 'Milestone Overview',
+    'Baseline Variance', 'Critical & Near-Critical', 'Progress Report', 'Schedule Health (DCMA 14)',
+    'WBS Summary', 'Scheduler workbook', 'Forensic package', 'Risk package', 'Quality & Risk report',
+  ], 'the 13 built-in reports appear in the F37 catalog order');
   const S0 = RT.emptyStore();
   const st = RT.STARTERS;
   ok(st.every(t => t.builtin && /^starter:(report|variance|eva|sptrend|print):[a-z0-9_]+$/.test(t.id)), 'every starter is built in with a stable id');

@@ -387,7 +387,8 @@ console.log('Part I-09: XER field parity (measured) and IFC 4D binding');
   // what the writer does today, measured from a test project; a writer change that moves a row must move this list on purpose
   eq(['activity', 'links', 'cstr1', 'cstr2', 'status', 'remain', 'float', 'calendar', 'wbs', 'resource', 'assign', 'udf', 'codes', 'currency'].map(k => st[k]), Array(14).fill('written'), 'activity, links, both constraints, status, remaining, float, calendars, WBS, resources, assignments, user fields, codes and currency are written');
   eq(st.rate, 'approximated', 'a rate that does not divide by the 8 h day is rounded to 4 decimals');
-  eq(['notes', 'steps', 'asgcost', 'actcost', 'sched'].map(k => st[k]), Array(5).fill('dropped'), 'notes, steps, cost per assignment, actual cost and scheduling options are not written by a fresh export');
+  eq(st.notes, 'written', 'fresh exports write activity notes');
+  eq(['steps', 'asgcost', 'actcost', 'sched'].map(k => st[k]), Array(4).fill('dropped'), 'steps, cost per assignment, actual cost and scheduling options are absent from a fresh export');
   const again = XP.xerParity({ E });
   eq(again.rows, r.rows, 'the measurement is repeatable');
   const imex = await import('../src/i18n/ws/imex.json', { with: { type: 'json' } }).then(m => m.default || m);
