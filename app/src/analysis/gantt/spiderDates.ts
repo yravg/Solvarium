@@ -48,7 +48,7 @@ export function savedSummary(activities:Row[],schedule:Row,ppd:number,bar:Row | 
   const blocks:{left:number,right:number}[]=[];
   for(const span of spans){
     const last=blocks.at(-1);
-    if(last && last.right>=span.left)last.right=Math.max(last.right,span.right);
+    if(last && last.right+4>=span.left)last.right=Math.max(last.right,span.right);
     else blocks.push(span);
   }
   const markers=Array.from(new Set(activities.flatMap(a=>{
@@ -75,4 +75,17 @@ export function phaseMembers(activities:Row[],paths:Row) {
     }
   }
   return members;
+}
+
+export function originalBars(rows:Row[] | undefined,origin:number,ppd:number) {
+  const bars=new Map<string,string>();
+  if(!Array.isArray(rows) || !(ppd>0))return bars;
+  for(const row of rows){
+    const span=sourceSpan(row,origin);
+    if(!span || span.finish===span.start || !row.Code)continue;
+    const x=(span.start*ppd).toFixed(1);
+    const w=Math.max(2,(span.finish-span.start)*ppd).toFixed(1);
+    bars.set(row.Code,'position:absolute;left:'+x+'px;width:'+w+'px;top:11px;height:7px;background:#999;border-top:1px solid #777;box-sizing:border-box;');
+  }
+  return bars;
 }
