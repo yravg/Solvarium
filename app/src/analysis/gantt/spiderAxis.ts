@@ -1,0 +1,61 @@
+const DAY=86400000;
+
+export function calendarWeeks(day0:number,length:number){
+  const edges:{t0:number;t1:number}[]=[];
+  const first=7-(new Date(day0).getUTCDay()+6)%7;
+  for(let t=0;t<length;){
+    const t1=Math.min(length,t+(t?7:first));
+    edges.push({t0:t,t1});
+    t=t1;
+  }
+  return edges;
+}
+
+type Cell={key:string;x:number;w:number;label:string;bg?:string};
+export function savedTiers(day0:number,length:number,ppd:number,isWork:(day:number)=>boolean){
+  const top:Cell[]=[],bottom:Cell[]=[];
+  const month=new Intl.DateTimeFormat('en',{month:'short',timeZone:'UTC'});
+  const stamp=(t:number)=>new Date(day0+DAY*t);
+  const cell=(t:number,end:number,label:string,bg='transparent')=>{
+    const x=Math.round(t*ppd);
+    return {key:'s'+t,x,w:Math.round(end*ppd)-x,label,bg};
+  };
+  const days=ppd>=14, weeks=!days && ppd*7>=20;
+  const limit=Math.min(36525,Math.ceil(length));
+  for(let t=0;t<limit;){
+    const d=stamp(t),y=d.getUTCFullYear(),m=d.getUTCMonth();
+    const next=Math.min(limit,Math.round((Date.UTC(y,m+1,1)-day0)/DAY));
+    if(!(next>t))break;
+    const name=month.format(d);
+    if(days || weeks)top.push(cell(t,next,name+' '+y));
+    else {
+      if(!t || m===0)top.push(cell(t,Math.min(limit,Math.round((Date.UTC(y+1,0,1)-day0)/DAY)),String(y)));
+      bottom.push(cell(t,next,ppd*30<24?name[0]:name));
+    }
+    t=next;
+  }
+  if(days)for(let t=0;t<limit;t++)bottom.push(cell(t,t+1,String(stamp(t).getUTCDate()),isWork(t)?'transparent':'holiday'));
+  if(weeks){
+    let last=-1,index=0;
+    for(const {t0,t1} of calendarWeeks(day0,limit)){
+      const m=stamp(t0).getUTCMonth();
+      if(m!==last){last=m;index=0}
+      bottom.push(cell(t0,t1,String(++index)));
+    }
+  }
+  return {top,bottom,vlines:bottom.map(t=>({key:t.key,x:t.x,color:'#cccccc'}))};
+}
+
+export function savedTicks(lo:number,hi:number,h:number){
+  const span=hi-lo, height=h-12;
+  if(!(span>0 && height>0 && Number.isFinite(span)))return [];
+  const raw=span*16/height, power=10**Math.floor(Math.log10(raw));
+  const step=[1,2,5,10].map(n=>n*power).find(n=>n>=raw) || raw;
+  const values=[hi];
+  for(let i=Math.floor(hi/step),count=0;i*step>lo && count<100;i--,count++){
+    const v=i*step;
+    if((hi-v)*height/span>=16 && (v-lo)*height/span>=16)values.push(v);
+  }
+  values.push(lo);
+  return values.map(v=>({v,y:6+height*(hi-v)/span,label:v.toFixed(2).replace(/\B(?=(\d{3})+\.)/g,' ')}));
+}
