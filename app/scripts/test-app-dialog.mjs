@@ -60,7 +60,7 @@ ok(/function DeleteConfirm\(\{ pv \}(?:: [^)]+)?\)/.test(projectsTab) && /code\.
 const unsavedPrompt = fs.readFileSync(path.join(SRC, 'workspace', 'shell', 'UnsavedPrompt.jsx'), 'utf8');
 ok(/role="alertdialog"/.test(unsavedPrompt) && /ws-unsaved-cancel/.test(unsavedPrompt), 'UnsavedPrompt version confirmation flow remains intact');
 
-const dialogHostSrc = fs.readFileSync(path.join(SRC, 'views', 'AppDialogHost.jsx'), 'utf8');
+const dialogHostSrc = fs.readFileSync(path.join(SRC, 'views', 'AppDialogHost.tsx'), 'utf8');
 ok(/role=\{isDanger \? 'alertdialog' : 'dialog'\}/.test(dialogHostSrc) && /aria-modal="true"/.test(dialogHostSrc), 'AppDialogHost sets alertdialog/dialog role and aria-modal');
 ok(/e\.key === 'Escape'/.test(dialogHostSrc) && /e\.target === e\.currentTarget/.test(dialogHostSrc), 'AppDialogHost supports Escape key and backdrop dismissal');
 

@@ -5,7 +5,7 @@ import { headerScore } from '../../analysis/quality/scorecard.ts';
 import { activeScheme } from '../../analysis/quality/schemeStore.ts';
 import { healthInput } from '../../agent/dcma.js';
 import { AREAS, ANALYSIS_TABS } from '../../analysis/context.js';
-import { REGISTRY, loadArea, loadAllAreas } from './areas.lazy.js';
+import { REGISTRY, loadArea, loadAllAreas } from './areas.lazy.ts';
 import { tr, useLocale } from '../../i18n/index.js';
 import TermPopover from '../../help/TermPopover.jsx';
 import { LazyBody } from '../../workspace/shell/LazyBody.jsx';
@@ -75,7 +75,7 @@ interface ScoreSummary {
   level?: string;
 }
 
-// T-08-11: each area's screens are their own chunk (areas.lazy.js); REGISTRY[area] fills in once the area has loaded.
+// T-08-11: each area's screens are their own chunk (areas.lazy.ts); REGISTRY[area] fills in once the area has loaded.
 export { REGISTRY, loadAllAreas };
 
 const Popover = TermPopover as (props: { term: string; testid?: string; children?: ReactNode }) => ReactElement;

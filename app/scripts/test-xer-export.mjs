@@ -90,7 +90,7 @@ ok(!/exactly|persis/.test(en['export.no_warnings'] + idl['export.no_warnings']),
 const codes = rep.check.warnings.map(w => w.code);
 ok(codes.includes('volume-lag') && codes.includes('activity-costs') && rep.check.warnings.find(w => w.code === 'volume-lag').ids.includes('stb'), 'SP-ROAD-5 lists volume lags (stb ...) and activity-level costs as not written exactly: ' + codes.join(', '));
 ok(codes.every(c => en['export.finding_' + c.replace(/-/g, '_')] && idl['export.finding_' + c.replace(/-/g, '_')]), 'every finding has its English and Indonesian name');
-ok(en['export.rt_ok_plan'] && idl['export.rt_ok_plan'] && /AUD2-DCMA/.test(readFileSync(new URL('../src/views/ExportP6Dialog.jsx', import.meta.url), 'utf8')), 'round trip states what it compared; the dialog keeps the marked spot for the pre-export DCMA summary');
+ok(en['export.rt_ok_plan'] && idl['export.rt_ok_plan'] && /AUD2-DCMA/.test(readFileSync(new URL('../src/views/ExportP6Dialog.tsx', import.meta.url), 'utf8')), 'round trip states what it compared; the dialog keeps the marked spot for the pre-export DCMA summary');
 
 console.log('T-E6 links keep types and lags');
 const tid = {}; for (const r of T.TASK.rows) tid[r.task_id] = r.task_code;

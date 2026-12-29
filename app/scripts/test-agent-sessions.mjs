@@ -54,7 +54,7 @@ const PRESET_IDS = ['delay', 'accelerate', 'weather', 'weather-risk-mc', 'produc
   check('Archived group starts collapsed', hs.find(g => g.label === 'Archived') && hs.find(g => g.label === 'Archived').collapsed === true && hs.find(g => g.label === 'Archived').items.map(i => i.id).join() === 'e');
   const found = historySections(withArch, 'PILING', now);
   check('search still finds an archived chat', found.some(g => g.items.some(i => i.id === 'e')));
-  const tab = fs.readFileSync(new URL('../src/views/AgentTab.jsx', import.meta.url), 'utf8');
+  const tab = fs.readFileSync(new URL('../src/views/AgentTab.tsx', import.meta.url), 'utf8');
   const chat = (fs.readFileSync(new URL('../src/state/agentChat.ts', import.meta.url), 'utf8') + fs.readFileSync(new URL('../src/state/agentChatTurns.ts', import.meta.url), 'utf8'));
   check('Assist history Restore and Archive', /agent-hist-restore/.test(tab) && /agent-hist-archive/.test(tab) && /historySections\(list, ag\.sessQuery/.test(chat));
 }

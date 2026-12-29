@@ -13,8 +13,8 @@ import * as I from '../logic/inspector.js';
 import * as H from '../logic/histogram.js';
 import { DETAIL, nextDetail, codeRows, commitCode } from '../logic/inspectorDetail.js';
 import ActivityComments from './ActivityComments.jsx'; // FEAT-21: the organisation's comments on this activity
-import AgentTab from '../../views/AgentTab.jsx';
-import DockAgent from '../../views/DockAgent.jsx';
+import AgentTab from '../../views/AgentTab.tsx';
+import DockAgent from '../../views/DockAgent.tsx';
 import { Card, DAY, DockProps, DockWhy, DockNotes, DockTags, DockExpect, DockLoading, QuickVbpBody, peopleOf, cpmFacts, tagsOf } from './InspectorDock.jsx';
 import { DockFilters, DockDisplay } from './DockFilters.jsx';
 import { CURVE_NAMES, setCurve } from '../logic/curves.js';

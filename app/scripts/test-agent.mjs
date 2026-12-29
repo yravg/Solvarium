@@ -359,7 +359,7 @@ const p = E.buildConstruction();
 
   // 4–5 / UI wiring (static source checks)
   const appSrc = appSource();
-  const agentTabSrc = fs.readFileSync(path.join(root, 'src/views/AgentTab.jsx'), 'utf8');
+  const agentTabSrc = fs.readFileSync(path.join(root, 'src/views/AgentTab.tsx'), 'utf8');
   const ganttSrc = fs.readFileSync(path.join(root, 'src/views/GanttTab.jsx'), 'utf8');
   check('Gantt embeds AgentTab sidebar', /ganttVisible[\s\S]*AgentTab[\s\S]*compact/s.test(appSrc) || /AgentTab v=\{v\} compact/.test(appSrc), 'App.jsx split wiring');
   check('AgentTab examples use InlineHashes', /InlineHashes text=\{ex\}/.test(agentTabSrc));
@@ -947,7 +947,7 @@ const p = E.buildConstruction();
   check('sessions: analysis answers are saved with their record and sources', saved.length === 1 && saved[0].module === 'Assurance · DCMA' && saved[0].refs[0].label === 'P6 parity: not checked');
   // App and Agent tab wiring (static): chips from the record, Rerun, the Analysis preset group, cleanse accept + loop guard
   check('wiring: chips name module/version/data date, parity and activity IDs', /kind: 'source', label: `\$\{R\.module\} · \$\{R\.rev\} · DD \$\{R\.dataDate\}`/.test(app) && /'P6 parity: ' \+ R\.parity/.test(app) && /R\.ids\.map\(id => \(\{ kind: 'activity', id/.test(app));
-  const tabSrc = fs0.readFileSync(new URL('../src/views/AgentTab.jsx', import.meta.url), 'utf8');
+  const tabSrc = fs0.readFileSync(new URL('../src/views/AgentTab.tsx', import.meta.url), 'utf8');
   check('wiring: Identify risks feeds lessons and earlier register decisions and uses the model only through answerRisksWithModel', /key === 'risks' && !ctx\.isDemo && p/.test(app) && /env\.lessons = this\.lessons/.test(app) && /riskHistoryFrom\(ctx\.store\.api/.test(app) && /await answerRisksWithModel\(msg, env/.test(app) && /providerReady\(prov\)/.test(app));
   check('wiring: Rerun re-asks the question; the Agent tab lists the Analysis presets', /onRerun: m\.role === 'agent' && m\.analysis && m\.q \? \(\) => this\.agentSend\(m\.q\)/.test(app) && /agAnalysisPresets = ANALYSIS_PRESETS/.test(app) && /data-testid="agent-rerun"/.test(tabSrc) && /agent-analysis-presets/.test(tabSrc));
   check('wiring: cleanse Accept re-applies the fixes and refuses a loop', /prop\.fix \? cleanseApply\(this\.project, prop\.fix\.props\)\.project/.test(app) && /loopBlock\(edited\)/.test(app));
@@ -1100,7 +1100,7 @@ const p = E.buildConstruction();
   check('csv: semicolon file reads the same', semi.project.activities.filter(a => /^A\d0$/.test(a.id)).length === 3);
   let err = null; try { readSchedule(bytes('a,b\n1,2\n'), 'notes.csv'); } catch (e) { err = e; }
   check('csv: a table that is no schedule fails with a message', !!err && err.message.length > 10);
-  const ioSrc = fs.readFileSync(new URL('../src/state/io.js', import.meta.url), 'utf8'), tabSrc = fs.readFileSync(new URL('../src/views/AgentTab.jsx', import.meta.url), 'utf8');
+  const ioSrc = fs.readFileSync(new URL('../src/state/io.js', import.meta.url), 'utf8'), tabSrc = fs.readFileSync(new URL('../src/views/AgentTab.tsx', import.meta.url), 'utf8');
   check('csv: the chat import and the paperclip take .csv', ioSrc.includes('read = readSchedule(buf, name,') && fs.readFileSync(new URL('../src/io/readSchedule.js', import.meta.url), 'utf8').includes('return READERS.XLSX(bytes, csvToWorkbook(buf), opts)') && tabSrc.includes('.xlsm,.csv,'));
 }
 // 12. reply speed: slow (default) asks the model first, fast answers from the rules when they find an intent and asks the model only when they find nothing

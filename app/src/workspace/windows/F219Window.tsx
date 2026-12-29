@@ -1,7 +1,7 @@
 // F219 Permanent Workspace Window: What-If Recovery & Delay Impact (SMW57).
 import React from 'react';
 import type { ReactElement } from 'react';
-import RawSimpleWhatIfTab from '../../views/simple/SimpleWhatIfTab.jsx';
+import RawSimpleWhatIfTab from '../../views/simple/SimpleWhatIfTab.tsx';
 
 const SimpleWhatIfTab = RawSimpleWhatIfTab as unknown as (props: {
   app: unknown;

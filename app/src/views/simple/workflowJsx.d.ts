@@ -17,6 +17,7 @@ declare namespace React {
     stopPropagation(): void;
     target: T & { value: string; checked?: boolean };
     currentTarget: T;
+    nativeEvent?: Event;
   }
   export interface ChangeEvent<T = HTMLElement> extends SyntheticEvent<T> {}
   export interface FormEvent<T = HTMLElement> extends SyntheticEvent<T> {}
@@ -45,12 +46,17 @@ declare module 'react' {
   export type KeyboardEvent<T = HTMLElement> = React.KeyboardEvent<T>;
   export type MouseEvent<T = HTMLElement> = React.MouseEvent<T>;
   export type MutableRefObject<T> = React.MutableRefObject<T>;
+  export type ComponentType<P = any> = (props: P) => ReactElement | null;
   export function Fragment(props: { children?: ReactNode; key?: string | number | null }): ReactElement | null;
   export function useState<S>(initialState: S | (() => S)): [S, (next: S | ((prev: S) => S)) => void];
+  export function useState<S = undefined>(): [S | undefined, (next: S | undefined | ((prev: S | undefined) => S | undefined)) => void];
+  export function useReducer<S, A = any>(reducer: (state: S, action: A) => S, initialState: S): [S, (action?: A) => void];
   export function useEffect(effect: () => void | (() => void), deps?: ReadonlyArray<unknown>): void;
+  export function useLayoutEffect(effect: () => void | (() => void), deps?: ReadonlyArray<unknown>): void;
   export function useMemo<T>(factory: () => T, deps: ReadonlyArray<unknown>): T;
   export function useCallback<T extends (...args: any[]) => any>(callback: T, deps: ReadonlyArray<unknown>): T;
   export function useRef<T>(initialValue: T): MutableRefObject<T>;
+  export function useRef<T = undefined>(): MutableRefObject<T | undefined>;
   export function useImperativeHandle<T>(ref: Ref<T> | undefined, createHandle: () => T, deps?: ReadonlyArray<unknown>): void;
   export function Suspense(props: { fallback?: ReactNode; children?: ReactNode }): ReactElement | null;
   export function lazy<T extends (props: any) => ReactElement | null>(
@@ -60,8 +66,16 @@ declare module 'react' {
     Fragment: typeof Fragment;
     Suspense: typeof Suspense;
     lazy: typeof lazy;
+    useState: typeof useState;
+    useReducer: typeof useReducer;
     useEffect: typeof useEffect;
+    useLayoutEffect: typeof useLayoutEffect;
     useMemo: typeof useMemo;
+    useCallback: typeof useCallback;
+    useRef: typeof useRef;
+    useSyncExternalStore: typeof import('react').useSyncExternalStore;
+    createContext: typeof import('react').createContext;
+    useContext: typeof import('react').useContext;
     createElement: (...args: unknown[]) => ReactElement;
   };
   export default ReactDefault;

@@ -30,7 +30,7 @@ for (const p of ['/api/mcp/connections', '/api/mcp/relay']) {
   assert.ok(!re.test(p), `Caddy @api must leave ${p} for app:33033`);
 }
 
-const header = read('app/src/views/Header.jsx');
+const header = read('app/src/views/Header.tsx');
 assert.ok(
   header.includes("typeof curMode.menuBar === 'object'"),
   'Header.jsx must support React.lazy object BarComp for P6Bar',

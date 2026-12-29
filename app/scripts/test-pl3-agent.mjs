@@ -104,7 +104,7 @@ section('AGT-010 the link says which value it is and where it opens');
   ok(dur && /project duration/.test(dur.tip) && dur.to && dur.to[0] === 'gantt', 'the project duration links to the project value and opens the Gantt', dur && dur.tip);
   await settle(); const stored = fresh.state.agent.msgs.find(x => x.t === d.t);
   ok(stored.nums && stored.nums.length === rd.nums.length && !stored.warn && annotate(fresh, d.t) === null, 'agentPush stores the links on the message in the thread, once');
-  const bits = read('../src/views/AgentBits.jsx'), tab = read('../src/views/AgentTab.jsx'), chat = (read('../src/state/agentChat.ts') + read('../src/state/agentChatTurns.ts'));
+  const bits = read('../src/views/AgentBits.jsx'), tab = read('../src/views/AgentTab.tsx'), chat = (read('../src/state/agentChat.ts') + read('../src/state/agentChatTurns.ts'));
   ok(/<Markdown text=\{m\.text\} nums=\{m\.nums\} onNum=\{v\.onAgNum\} \/>/.test(tab) && /nums: m\.nums \|\| null/.test(chat) && /out\.onAgNum = /.test(chat) && /<button key=\{n\.at\} type="button" className="num-src"[^>]*title=\{n\.tip\} aria-label=/.test(bits),
     'the thread renders each as a button with the source as tooltip and accessible name; a click opens the activity or the screen');
 }
@@ -277,7 +277,7 @@ section('NFR-007 the first step is on screen well within 3 s, however slow the m
   await new Promise(r => realTimeout(r, 50));
   ok(a.state.agent.busy && a.state.agent.msgs[a.state.agent.msgs.length - 1].role === 'user', 'while the model is silent the turn stays busy: no reply is made up');
   // the log is the turn's live trace: the thread shows every step as it lands, with no timed reveal (views/AgentBits.jsx ProcessingSteps)
-  const bits = read('../src/views/AgentBits.jsx'), tab = read('../src/views/AgentTab.jsx');
+  const bits = read('../src/views/AgentBits.jsx'), tab = read('../src/views/AgentTab.tsx');
   ok(!/setVisible|setTimeout/.test(bits.slice(bits.indexOf('export function ProcessingSteps'), bits.indexOf('export function StepsFold'))) && /<ProcessingSteps steps=\{v\.agBusySteps\} active/.test(tab),
     'the thread shows each step the moment the turn records it (no reveal timer)');
   // a rule answer with the real clock: no hold, the reply keeps the steps it really ran

@@ -245,7 +245,7 @@ console.log('— 12. the screens render it —');
   const read = (f) => readFileSync(join(here, '../src', f), 'utf8');
   ok(read('views/GanttTab.jsx').includes('data-testid="gantt-p6-toggle"') && read('views/GanttTab.jsx').includes("'gt-cell-' + c.key"), 'GanttTab: toolbar toggle and P6 cells');
   ok(read('workspace/shell/InspectorBody.jsx').includes('insp-p6-start') && read('workspace/shell/InspectorBody.jsx').includes('insp-p6-finish'), 'Inspector: P6 start / finish');
-  ok(read('views/KpiStrip.jsx').includes("'-p6'") && read('workspace/shell/Ribbon.jsx').includes("'-p6'"), 'KPI strip and the header KPI chips: the P6 finish line');
+  ok(read('views/KpiStrip.tsx').includes("'-p6'") && read('workspace/shell/Ribbon.jsx').includes("'-p6'"), 'KPI strip and the header KPI chips: the P6 finish line');
   ok(read('App.jsx').includes('p6DatesActions') && read('App.jsx').includes('p6KpiPatch'), 'App mixes the actions in and patches KPI Finish');
 }
 

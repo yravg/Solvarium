@@ -52,7 +52,7 @@ eq(M.setMode('spider'), 'spider', 'setMode remembers Spider');
 eq(P.createPanels(st, 'sp-user').get('header').mode, 'spider', 'a reload keeps Spider Mode');
 eq(M.setMode('solvarium'), 'solvarium', 'leaving goes back to Solvarium');
 M.bindModeStore(prev);
-const main = read('../src/main.jsx'), bar = read('../src/workspace/spidermode/Bar.jsx'), hdr = read('../src/views/Header.jsx');
+const main = read('../src/main.jsx'), bar = read('../src/workspace/spidermode/Bar.jsx'), hdr = read('../src/views/Header.tsx');
 ok(main.includes("import './workspace/spidermode/Bar.jsx'"), 'main.jsx loads the Spider bar once');
 ok(/registerMenuBar\('spider', SpiderBar\)/.test(bar), 'the bar registers itself with the Mode switch');
 ok(/typeof curMode\.menuBar === 'function'/.test(hdr) && /<BarComp app=\{app\} v=\{v\} tabs=\{tabMap\} m=\{m\} \/>/.test(hdr), 'Header draws a registered bar in the tab row and passes the shell bar model');

@@ -45,7 +45,7 @@ check('S1: /help and /howto are open in Caddy, Rust server, and Node serve.mjs',
 });
 
 check('S1: Header exposes always-visible HelpMenu with F220, Glossary, and /docs', () => {
-  const hdr = readFileSync(resolve(root, 'app/src/views/Header.jsx'), 'utf8');
+  const hdr = readFileSync(resolve(root, 'app/src/views/Header.tsx'), 'utf8');
   assert.match(hdr, /data-testid="help-link"/);
   assert.match(hdr, /data-testid="hdr-help-f220"/);
   assert.match(hdr, /data-testid="hdr-help-glossary"/);
@@ -94,12 +94,12 @@ check('S3: Status chips have plain-English tooltips and % complete type has hint
   const calc = readFileSync(resolve(root, 'app/src/workspace/shell/CalcIndicator.jsx'), 'utf8');
   assert.match(calc, /data-testid="ws-incr-guide14"/);
   assert.match(calc, /data-testid="ws-incr-glossary"/);
-  const val = readFileSync(resolve(root, 'app/src/views/ValidationTab.jsx'), 'utf8');
+  const val = readFileSync(resolve(root, 'app/src/views/ValidationTab.tsx'), 'utf8');
   assert.match(val, /data-testid="solvahealth-help-link"/);
 });
 
 check('Addendum: permanent F-numbers shown in header badge, ViewTabs, and tabbed WindowHost', () => {
-  const hdr = readFileSync(resolve(root, 'app/src/views/Header.jsx'), 'utf8');
+  const hdr = readFileSync(resolve(root, 'app/src/views/Header.tsx'), 'utf8');
   assert.match(hdr, /data-testid="hdr-screen-fid"/);
   const wh = readFileSync(resolve(root, 'app/src/workspace/WindowHost.jsx'), 'utf8');
   assert.match(wh, /data-testid=\{'ws-tab-fid-' \+ k\}/);

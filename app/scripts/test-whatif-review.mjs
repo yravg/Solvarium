@@ -66,10 +66,10 @@ console.log('UX-03 the proposal impact is quoted against the levelled plan on sc
   await app2.agentSend('Productivity of all #Piling activities is down 20%');
   const p2 = app2.state.agent.msgs.at(-1).proposal;
   ok(p2 && p2.impact && !p2.impact.plan && p2.impact.before === cpm, 'with no levelled plan on screen the impact stays CPM');
-  ok(src('views/AgentTab.jsx').includes("tr('agenttab.impact_vs_plan'"), 'the card prints the levelled label and the CPM delta');
+  ok(src('views/AgentTab.tsx').includes("tr('agenttab.impact_vs_plan'"), 'the card prints the levelled label and the CPM delta');
   // UX-17: finish / cost / overload mini table, the Accept tooltip says what it does, Show on Gantt, the scenario name wraps
   ok(p.impact.kpi && p.impact.kpi.before.cost > 0 && p.impact.kpi.after.cost >= p.impact.kpi.before.cost && Number.isInteger(p.impact.kpi.after.over), 'UX-17: the impact carries cost and overload before/after');
-  const tab = src('views/AgentTab.jsx');
+  const tab = src('views/AgentTab.tsx');
   ok(tab.includes('data-testid="agent-impact-table"') && tab.includes("tr('agenttab.show_on_gantt')") && tab.includes("title={tr('agenttab.accept_tip')}") && tab.includes("flexWrap: 'wrap'") && !/textOverflow: 'ellipsis', maxWidth: 160/.test(tab), 'UX-17: mini table, Show on Gantt, Accept tooltip, buttons wrap, no truncated scenario name');
   ok(tab.includes('data-testid="agent-accept"') && tab.indexOf('agent-accept"') < tab.indexOf('agent-accept-draft'), 'Accept stays the primary (first) action');
   const en = src('i18n/en.json'), idt = src('i18n/id.json');

@@ -13,7 +13,7 @@ import { STEPS, ONBOARDING_EVENT, readOnboarding, tickOnboarding, skipOnboarding
 import { openHelp } from '../../help/open.js';
 import { confirmDialog } from '../../util/appDialog.ts';
 import { WalletSheet, PlansSheet } from '../chat/billing/index.ts';
-import AccountSettings from '../AccountSettings.jsx';
+import AccountSettings from '../AccountSettings.tsx';
 import UiModeToggle from '../../workspace/shell/UiModeToggle.jsx';
 import { Banner, Card, Ic, Pill, Row, Seg, Toggle } from './parts.tsx';
 import type { SettingsIconName } from './model.ts';

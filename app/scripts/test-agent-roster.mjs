@@ -139,7 +139,7 @@ ok(M.stripAgentMentions('mail a@b.com and @nobody') === 'mail a@b.com and @nobod
 ok(M.trailingQuery('Delay #Pil') === 'Pil' && M.trailingQuery('Delay #Piling ') === null && M.trailingQuery('Delay #') === '' && M.trailingQuery('Delay @sp') === null, "'#' picker: trailingQuery unchanged and ignores @");
 ok(M.applyPick('Delay #Pil', '#"Piling works"') === 'Delay #"Piling works" ' && M.pillText('Bulk excavation') === '#"Bulk excavation"', "'#' picker: applyPick / pillText unchanged");
 ok(M.parseSegments('Delay #"Bulk excavation" by 2 days @spider-project-bot').filter(s => s.type === 'mention').map(s => s.value).join() === 'Bulk excavation', "'#' parseSegments ignores @ handles");
-const mi = read('src/views/MentionInput.jsx');
+const mi = read('src/views/MentionInput.tsx');
 ok(mi.includes('export function HashPicker') && mi.includes('trailingQuery(value)') && mi.includes('atQuery'), 'MentionInput keeps the # picker and adds the @ picker');
 
 // ---- routing
