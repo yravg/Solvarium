@@ -242,3 +242,7 @@ assert.deepEqual(assignmentOrder([row('A',[0,8,2,0]),second],resources,assigned)
 for(const invalid of [[0,8,0,0],[0,4,2],[0,8,0,1],[0,8,0,99],[0,8,0]]){
   assert.equal(assignmentOrder([row('A',invalid),second],resources,assigned),undefined);
 }
+import {phaseMembers} from '../src/analysis/gantt/spiderDates.ts';
+const allPhases=phaseMembers([{id:'A'},{id:'B'},{id:'C'}],{A:'1 / X',B:'1 / Y',C:'11'});
+assert.deepEqual(allPhases.get('1')?.map(a=>a.id),['A','B']);
+assert.deepEqual(allPhases.get('1 / Y')?.map(a=>a.id),['B']);

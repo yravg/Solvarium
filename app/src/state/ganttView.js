@@ -1,7 +1,7 @@
 import {savedBar,savedLink} from '../analysis/gantt/spiderBars.ts';
 import {savedTiers} from '../analysis/gantt/spiderAxis.ts';
 import { defaultColumnView } from '../analysis/gantt/spiderDefaults.ts';
-import { savedLabel, savedSummary } from '../analysis/gantt/spiderDates.ts';
+import { savedLabel, savedSummary, phaseMembers } from '../analysis/gantt/spiderDates.ts';
 import { emptyBands, objectRows, spiderBand, spiderCell as savedCell, savedSchedule, sourceSpan, savedSplit, savedBeginFraction, savedLeadDays, savedColumns, savedGroup, savedObjectCells, sessionMode } from '../analysis/gantt/spiderView.ts';
 // Gantt tab values: the P6-style activity table, timeline geometry, links, bands and filters, computed for renderVals. Mixed into App (T-08-01).
 // Spider parity (F47-F53): every display option comes from st.gantt through analysis/gantt/settings.js, so a saved layout reproduces the view.
@@ -268,6 +268,7 @@ export const ganttViewActions = {
         spiderDelayText: (lr) => this.spiderDelayText(lr),
       });
       const { kept: gtActs } = rowsInView();
+      const complete = saved && gt.spiderPaths && gs.structure==='wbs' && gtActs.length<p.activities.length ? phaseMembers(p.activities,gt.spiderPaths) : null;
       const openSets = gs.openFilter !== 'none' && gs.openFilter !== 'normal' && bl && bl.ok !== false ? openEndSets(p, bl) : null;
       const indentTo = (n) => (gs.groupIndent ? n - gs.groupNoIndent.filter(l => l <= n).length : 0);
       const groupRowFor = (node, isCol, showRow) => {
@@ -293,8 +294,8 @@ export const ganttViewActions = {
             const collapsed = e && e.shiftKey && gs.structure === 'wbs' ? this.gtExpandOne(g.collapsed || {}, node.key, this._gtKeys || []) : { ...(g.collapsed || {}), [node.key]: !isCol };
             this.setState(bandClickPatch({ gantt: { ...g, selGroup: node.key, expandLevel: null, collapsed } }));
           },
-          gBarStyle: saved && geo.bar ? 'position:absolute;left:'+gx+'px;top:9px;height:2px;width:'+gw2+'px;background:'+band.bar+';border-bottom:1px solid #000;box-shadow:0 4px 0 #999;' : placed && gs.showGroupBars && gs.groupTotals ? 'position:absolute; left:' + gx.toFixed(1) + 'px; top:' + (p6Classic ? 5 : 10) + 'px; width:' + gw2.toFixed(1) + 'px; height:' + (p6Classic ? 5 : 6) + 'px; border-radius:' + (p6Classic ? '0' : '1px') + '; background:' + (saved ? band.bar : barCol('summary', pal.group)) + '; z-index:2; transition:left .3s cubic-bezier(.4,0,.2,1), width .3s cubic-bezier(.4,0,.2,1);' : 'display:none;',
-          savedSummary: saved ? savedSummary(node.all,dd,ppd,geo.bar,gt.spiderGroups?.[node.key]?.Name || gLabel,isCol ? startMarks : undefined) : null,
+          gBarStyle: saved && geo.bar ? 'position:absolute;left:'+gx+'px;top:8px;height:3px;width:'+gw2+'px;background:'+band.bar+';border-bottom:1px solid #000;box-shadow:0 4px 0 #999;' : placed && gs.showGroupBars && gs.groupTotals ? 'position:absolute; left:' + gx.toFixed(1) + 'px; top:' + (p6Classic ? 5 : 10) + 'px; width:' + gw2.toFixed(1) + 'px; height:' + (p6Classic ? 5 : 6) + 'px; border-radius:' + (p6Classic ? '0' : '1px') + '; background:' + (saved ? band.bar : barCol('summary', pal.group)) + '; z-index:2; transition:left .3s cubic-bezier(.4,0,.2,1), width .3s cubic-bezier(.4,0,.2,1);' : 'display:none;',
+          savedSummary: saved ? savedSummary(complete?.get(node.key) || node.all,dd,ppd,geo.bar,gt.spiderGroups?.[node.key]?.Name || gLabel,isCol ? startMarks : undefined) : null,
           gSegs: segs.map((sg, i) => ({ key: 'sg' + i, style: saved ? 'position:absolute;left:'+sg.x+'px;top:7px;width:'+sg.w+'px;height:8px;background:#ff0000;z-index:3;border-bottom:1px solid #222;' : 'position:absolute; left:' + sg.x.toFixed(1) + 'px; top:8px; width:' + sg.w.toFixed(1) + 'px; height:10px; border-radius:1px; background:' + sg.color + '; z-index:3; opacity:.95; pointer-events:none;' })),
         };
         if (saved && gt.spiderGroups?.[node.key]) grow.layCells = saved.map(c => savedCell(c.field,gt.spiderGroups[node.key][c.field],p.ext?.SPMODES?.numericFields)); else if (layOn) grow.layCells = rollCells(p, node.all, layDefs, { name: grow.gName, sd: grow.sd, fd: grow.fd, dur: grow.dur });
