@@ -2,7 +2,7 @@
 // "% after mitigation" on a stored risk, removal influence per risk / per group / All Threats, pre and post (QSR-006). Pure logic against the real
 // modules plus static wiring checks of the screens. No DOM, no client data.
 import fs from 'fs';
-import { scheduleApi } from '../src/agent/scheduleApi.js';
+import { scheduleApi } from '../src/agent/scheduleApi.ts';
 import * as E from '../src/engine/engine.js';
 import { simulate } from '../src/analysis/risk/mc.js';
 import { pct } from '../src/analysis/risk/sample.ts';

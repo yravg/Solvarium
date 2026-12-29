@@ -4,11 +4,11 @@
 // Loops over INDUSTRY_PACKS, so a pack added later is covered with no edit here.
 // Run: node scripts/test-industry-packs.mjs
 import * as E from '../src/engine/engine.js';
-import { scheduleApi } from '../src/agent/scheduleApi.js';
+import { scheduleApi } from '../src/agent/scheduleApi.ts';
 import { checkSpec } from '../src/agent/scheduleBuilder.js';
 import { plannerReview } from '../src/agent/plannerChecks.ts';
-import { INDUSTRY_PACKS, packById, detectIndustry, industryProfile } from '../src/agent/industry/index.js';
-import { CONTRACTS, CONTRACT_FAMILIES, contractById } from '../src/agent/industry/contracts.js';
+import { INDUSTRY_PACKS, packById, detectIndustry, industryProfile } from '../src/agent/industry/index.ts';
+import { CONTRACTS, CONTRACT_FAMILIES, contractById } from '../src/agent/industry/contracts.ts';
 import { STANDARDS, standardById } from '../src/agent/industry/standards.ts';
 
 const schedule = scheduleApi({ E });

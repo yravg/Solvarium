@@ -2,7 +2,7 @@
 // standing in for the open version. Moved out of views/analysis/forensics/useRevisions.ts so agent/ modules can read it (layering).
 // → [{ key, label, cutoff, file, project, startDate }] with .unreadable; cache keyed by project object and the open cutoff id.
 import { appStore } from '../../projects/appStore.ts';
-import { tr } from '../../i18n/index.js';
+import { tr } from '../../i18n/index.ts';
 import { bestEffort } from '../../util/safe.ts';
 
 export interface RevisionEntry {

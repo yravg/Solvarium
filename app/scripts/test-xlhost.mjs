@@ -6,7 +6,7 @@ import { fileURLToPath } from 'node:url';
 import { dirname, join } from 'node:path';
 import { TABS, ADDIN_TABS, MODES, COMMANDS, commandById, menuItem, boardsOf, keyOf } from '../src/workspace/xlhost/ribbon.ts';
 import { searchCommands, clickOf, statusOf, cardOf } from '../src/workspace/xlhost/host.ts';
-import xlhost from '../src/i18n/ws/xlhost.js';
+import xlhost from '../src/i18n/ws/xlhost.ts';
 
 let pass = 0, fail = 0;
 const ok = (cond, msg) => { if (cond) { pass++; console.log('PASS  ' + msg); } else { fail++; console.log('FAIL  ' + msg); } };

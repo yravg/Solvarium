@@ -2,7 +2,7 @@
 // "Solvarium". The menus are the shell's own Spider-shaped bar (logic/menuBar.js via useBar, passed by Header as `m`), so every item runs the
 // action Solvarium already has. Spider has no mnemonics (S7): no underlined letters, no Alt+letter. Tab reaches the bar, arrows walk it.
 import React, { useEffect, useRef, useState } from 'react';
-import { tr } from '../../i18n/index.js';
+import { tr } from '../../i18n/index.ts';
 import { Pop } from '../shell/ShellBar.jsx';
 import { runAct } from '../shell/barActions.ts';
 import { setMode, registerMenuBar, MODE_MENU } from '../logic/modes.js';

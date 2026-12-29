@@ -953,7 +953,7 @@ if (sec('G34 ALICE schedule quality', 'metrics')) {
     const wb = strFromU8(files['xl/workbook.xml']);
     const xml = Object.keys(files).filter(n => /^xl\/worksheets\/sheet\d+\.xml$/.test(n)).map(n => strFromU8(files[n])).join('\n');
     ok((wb.match(/<sheet /g) || []).length === 14 && xml.includes('>Z<'), 'workbook has 14 sheets and the flagged id Z');
-    const { tr, setLocale, loadTable } = await import('../src/i18n/index.js');
+    const { tr, setLocale, loadTable } = await import('../src/i18n/index.ts');
     await import('../src/views/analysis/quality/aliceStrings.ts');
     ok(tr('quality.alice_band_reliable') === 'Reliable' && tr('quality.alice_m06_tip').includes('ASSUMED:') && tr('quality.alice_m09_tip').includes('ASSUMED:') && tr('quality.alice_m11_tip').includes('ASSUMED:') && tr('quality.alice_m13_tip').includes('ASSUMED:'), 'English band and ASSUMED tooltips');
     await loadTable('id'); setLocale('id');

@@ -1,6 +1,6 @@
 // Right-click / Shift+F10 on the Activity Details panel.
 import React, { useEffect, useRef } from 'react';
-import { tr } from '../../i18n/index.js';
+import { tr } from '../../i18n/index.ts';
 import { menuFor, tabKey } from './tabs.js';
 
 export default function Menu({ dock, x, y, onClose, onHide, onCustomize, onColumns }) {

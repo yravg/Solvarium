@@ -1,5 +1,5 @@
 import React from 'react';
-import { tr } from '../i18n/index.js';
+import { tr } from '../i18n/index.ts';
 import { STYLES, SKINS, styleLabel, tokensOf } from './styles.js';
 
 // DFS-020 (canvas F07): Style on the page toolbar. A disclosure like More (DashCompose.jsx PageBar): real buttons with aria-pressed, Tab walks

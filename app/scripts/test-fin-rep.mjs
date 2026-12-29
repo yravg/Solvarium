@@ -8,7 +8,7 @@ const ok = (c, m) => { console.log((c ? '  ok ' : '  FAIL ') + m); c ? passes++ 
 const eq = (a, b, m) => ok(JSON.stringify(a) === JSON.stringify(b), m + (JSON.stringify(a) === JSON.stringify(b) ? '' : `  [got ${JSON.stringify(a)}, want ${JSON.stringify(b)}]`));
 const t = async (name, fn) => { console.log(name); try { await fn(); } catch (e) { ok(false, name + ' threw: ' + String((e && e.stack) || e).split('\n').slice(0, 4).join(' | ')); } };
 
-import '../src/i18n/ws/register.js';
+import '../src/i18n/ws/register.ts';
 const E = await import('../src/engine/engine.js');
 const chain = (more = {}) => {
   const H = 90, cal = E.makeCalendar('all7', '24/7', [1, 1, 1, 1, 1, 1, 1], 0, H);

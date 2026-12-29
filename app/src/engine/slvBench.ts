@@ -1,6 +1,30 @@
 import { engineApi } from './engineApi.js';
 
-function mulberry32(seed) {
+export interface ScaleGraph {
+  count: number;
+  linkCount: number;
+  durMin: Int32Array;
+  predOffsets: Uint32Array;
+  predNode: Uint32Array;
+  predType: Uint8Array;
+  predLag: Int32Array;
+  succOffsets: Uint32Array;
+  succNode: Uint32Array;
+  succType: Uint8Array;
+  succLag: Int32Array;
+  indegree: Uint32Array;
+}
+
+export interface SlvBenchOptions {
+  sizes?: number[];
+  seed?: number;
+  wasm?: {
+    slv_bench_cpm_only?: (n: number, seed: number) => string;
+    slv_bench_scale?: (n: number, seed: number) => string;
+  } | null;
+}
+
+function mulberry32(seed: number) {
   let a = seed >>> 0;
   return () => {
     a = (a + 0x6D2B79F5) >>> 0;
@@ -10,7 +34,7 @@ function mulberry32(seed) {
   };
 }
 
-export function generateJsScaleGraph(nActivities, seed = 42) {
+export function generateJsScaleGraph(nActivities: number, seed = 42): ScaleGraph {
   const rng = mulberry32(seed);
   const durMin = new Int32Array(nActivities);
   const predOffsets = new Uint32Array(nActivities + 1);
@@ -64,7 +88,7 @@ export function generateJsScaleGraph(nActivities, seed = 42) {
   return { count: nActivities, linkCount: m, durMin, predOffsets, predNode, predType, predLag, succOffsets, succNode, succType, succLag, indegree: predCounts };
 }
 
-export function solveJsScaleOracle(g) {
+export function solveJsScaleOracle(g: ScaleGraph) {
   const n = g.count;
   const indeg = new Uint32Array(g.indegree);
   const order = new Uint32Array(n);
@@ -133,7 +157,7 @@ export function solveJsScaleOracle(g) {
   return { ok: true, activityCount: n, linkCount: g.linkCount, makespanMin: makespan, criticalCount, checksum: hash.toString() };
 }
 
-export async function runSlvScaleBench(options = {}) {
+export async function runSlvScaleBench(options: SlvBenchOptions = {}) {
   const sizes = options.sizes || [1000, 10000, 35000];
   const seed = options.seed ?? 42;
   const wasmMod = options.wasm || null;
@@ -150,10 +174,10 @@ export async function runSlvScaleBench(options = {}) {
     let slvRoundtripMs = null;
     let slvBytesLen = 0;
     const callCpm = wasmMod && typeof wasmMod.slv_bench_cpm_only === 'function'
-      ? () => JSON.parse(wasmMod.slv_bench_cpm_only(n, seed))
+      ? () => JSON.parse(wasmMod.slv_bench_cpm_only!(n, seed))
       : () => engineApi.slvBenchCpmOnly(n, seed);
     const callScale = wasmMod && typeof wasmMod.slv_bench_scale === 'function'
-      ? () => JSON.parse(wasmMod.slv_bench_scale(n, seed))
+      ? () => JSON.parse(wasmMod.slv_bench_scale!(n, seed))
       : () => engineApi.slvBenchScale(n, seed);
 
     const t0W = performance.now();

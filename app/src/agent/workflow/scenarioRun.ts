@@ -21,7 +21,7 @@
 //
 // Floors are the test's business (scripts/test-skedy-offshore.mjs): a stage's `passes` may only go up.
 import * as E from '../../engine/engine.js';
-import { scheduleApi } from '../scheduleApi.js';
+import { scheduleApi } from '../scheduleApi.ts';
 import { checkSpec, generate, packOf } from '../scheduleBuilder.js';
 import { plannerReview } from '../plannerChecks.ts';
 import { resolveEditIntent, applyEdits, crashAdvice, compressionCandidates } from '../agent.js';

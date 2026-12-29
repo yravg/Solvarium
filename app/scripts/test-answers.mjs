@@ -55,7 +55,7 @@ ok(ex.some(x => x.includes('#B')) && ex.some(x => x.includes('#M')) && !ex.join(
   const r = await ask(a, 'What is the project finish date?');
   ok(/the finish is 0 calendar days after it/.test(r.text) && !/NaN/.test(r.text) && /data date 05\/07\/2024/.test(r.text), 'finish: an XER data date with a time reads as its day', r.text); }
 
-// --- WF-T07: the version chip under a reply (agent/brain.js refsFor 'dd') carries the file's data date, never the project start
+// --- WF-T07: the version chip under a reply (agent/brain.ts refsFor 'dd') carries the file's data date, never the project start
 { const a = app(); ok(a.agentDataDate() === '2024-07-01', 'agentDataDate: no file data date and no Projects store -> day 0 (the harness has no projOpenDataIso)', a.agentDataDate());
   a._custom = { ...(a._custom || {}), meta: { dataDate: '2024-07-05T08:00', day0: '2024-07-01' } }; a.projOpenDataIso = () => '2024-07-05';
   ok(a.agentDataDate() === '2024-07-05', 'agentDataDate: the file data date (its day), not day 0 2024-07-01', a.agentDataDate());

@@ -1,6 +1,6 @@
 import React from 'react';
 import Inspection from '../Inspection.jsx';
-import { tr } from '../../i18n/index.js';
+import { tr } from '../../i18n/index.ts';
 import { ruleColor } from '../format.js';
 import { fontsOf, lookOf, valOf, yScale, YAxis, gutter, legend, Svg, summary, head, xBands, XLabels, ddX, pathOf, stepPath, clip, textW } from './kit.jsx';
 

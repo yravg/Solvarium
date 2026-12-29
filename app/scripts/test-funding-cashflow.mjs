@@ -226,7 +226,7 @@ const eq = (a, b, m) => { assert.deepEqual(a, b, m); n++; };
 export default (api, props) => renderToStaticMarkup(React.createElement(W, { api, props }));`);
     await build({ entryPoints: [join(tmp, 'entry.jsx')], bundle: true, format: 'esm', platform: 'node', outfile: join(tmp, 'out.mjs'), jsx: 'automatic', plugins: [css, glob], external: ['react', 'react/*', 'react-dom', 'react-dom/*'], logLevel: 'silent' });
     const render = (await import(pathToFileURL(join(tmp, 'out.mjs')).href)).default;
-    await import('../src/i18n/ws/register.js');
+    await import('../src/i18n/ws/register.ts');
     const live = E.buildConstruction(), project = { ...live, ext: { F64: { tranches: [{ id: 'T1', name: 'Loan', act: null, date: '2024-07-15', amount: 1000 }], seq: 1 } } };
     const html = (props) => render(makeApi({ project, E, baseline: E.solveCPM(project), state: { role: 'planner', startDate: '2024-07-15' }, scenarios: [], cloneProject: (x) => x, saveScenarios() {}, setState() {}, wsSetExt() { return { ok: true }; } }), props);
     const cash = html({ tab: 'cash' });

@@ -1,7 +1,7 @@
 // Script commands N..Z that were unsupported (parity/w4-regB): the General Report ("spend report") family and the commands bound over logic the app already has.
 // Spend report ground truth: Spider GUI exports of probe MAT01 (scripts/fixtures/regb-mat01: raw tables in, spendrep_wbs_day(.cum).txt out).
 // Hand-computed expectations elsewhere on small synthetic projects. No client data. Usage: node scripts/test-cmd-regb.mjs
-import '../src/i18n/ws/register.js';
+import '../src/i18n/ws/register.ts';
 import * as E from '../src/engine/engine.js';
 import { readFileSync, readdirSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';

@@ -2,7 +2,7 @@
 // to the next one (Shift+Enter / Shift+F3 the previous) and the Gantt scrolls to it. Scope: names, ids or both. Replace changes the
 // activity names (one undo step, through the one commit path).
 import React, { useEffect, useRef } from 'react';
-import { tr } from '../../i18n/index.js';
+import { tr } from '../../i18n/index.ts';
 import { getQuick } from '../logic/quick.js';
 import { replaceNames, findStart, findStepDir } from '../logic/selectionOps.js';
 import { runOp, revealActivity } from '../logic/appOps.js';

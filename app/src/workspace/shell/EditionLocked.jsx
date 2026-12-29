@@ -1,7 +1,7 @@
 // E-01: the screen a window shows when the edition on this device leaves it out. LazyWindow renders it instead of the window, so a licence
 // key entered meanwhile lifts the lock on the next render. The ribbon / menu entry stays focusable and Enter lands here.
 import React from 'react';
-import { tr } from '../../i18n/index.js';
+import { tr } from '../../i18n/index.ts';
 import { readEdition } from '../logic/editions.js';
 import { EDITION_MATRIX } from '../logic/plansView.js';
 import { G } from './glyphs.jsx';

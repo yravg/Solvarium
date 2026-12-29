@@ -10,10 +10,10 @@ import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { createQuick, FOCUS_KEY, CHROME_KEY } from '../src/workspace/logic/quick.js';
 import * as C from '../src/workspace/logic/commands.js';
-import '../src/i18n/ws/registerLate.js'; // the late shell strings the app loads right after start (bundle plan step 2): command reasons read them
+import '../src/i18n/ws/registerLate.ts'; // the late shell strings the app loads right after start (bundle plan step 2): command reasons read them
 import { defineFeature } from '../src/workspace/registry.js';
-import ws from '../src/i18n/ws/w3.js';
-import '../src/i18n/ws/w3reg.js'; // the w3 strings are a lazy table: register them like the app does
+import ws from '../src/i18n/ws/w3.ts';
+import '../src/i18n/ws/w3reg.ts'; // the w3 strings are a lazy table: register them like the app does
 
 let n = 0;
 const ok = (c, m) => { assert.ok(c, m); n++; };
@@ -367,7 +367,7 @@ const byId = new Map(cmds.map(c => [c.id, c]));
 // ---------- presets (U09) ----------
 {
   const D = await import('../src/workspace/logic/dock.js');
-  const Pz = await import('../src/workspace/logic/presets.js');
+  const Pz = await import('../src/workspace/logic/presets.ts');
   const fx = (id, extra = {}) => defineFeature({ id, name: 'Screen ' + id, category: 'plan', load: () => import('../src/workspace/registry.js'), ...extra });
   const feats = ['F01', 'F15', 'F03', 'F21', 'F36', 'F17', 'F14', 'F28'].map(id => fx(id));
   const host = { w: 1400, h: 800 };
@@ -554,7 +554,7 @@ const byId = new Map(cmds.map(c => [c.id, c]));
 // ---------- the shared tooltip + context-menu kit (logic/tips.js) ----------
 {
   const T = await import('../src/workspace/logic/tips.js');
-  const { tr } = await import('../src/i18n/index.js');
+  const { tr } = await import('../src/i18n/index.ts');
   const f1 = { id: 'X1', name: 'Resource histogram', hotkey: 'ctrl+shift+h', keywords: ['load', 'peak', 'capacity', 'usage', 'more'] };
   const t1 = T.featureTip(f1, { name: 'Histogram of resource demand', short: 'Histogram' }, 'win');
   ok(t1.keys[0] === 'Ctrl+Shift+H' && t1.shown[0] === 'Ctrl+Shift+H' && t1.viaPalette === false, 'tooltip of a feature: its own hotkey, canonical');

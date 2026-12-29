@@ -1,7 +1,7 @@
 // The agent's DCMA answer on an XER: Acumen Fuse's DCMA 14 Point next to SchedMate's health checks. Loaded on demand (state/agent.js), so the
 // Fuse library stays in the Assurance chunk.
 import { fuseRowsFromXer, evalMetrics, fuseFormat, FUSE_LIBRARY } from '../analysis/quality/fuse.js';
-import { fuseMetrics } from './scheduleApi.js';
+import { fuseMetrics } from './scheduleApi.ts';
 import { parseXER } from '../io/xer.js';
 
 export interface FuseBaselineRef {

@@ -11,7 +11,7 @@ import { stageCheck, interruptionsAvailable, interruptGeometry, interruptItems, 
 import { PANELS, PANE_H, INTERRUPT_MODES, normalizeSettings } from '../src/analysis/gantt/settings.js';
 import { ZONE_MIN, fitRect, moveRect, resizeRect, nudgeRect, overlaps, snapTo } from '../src/workspace/logic/zoneEdit.js';
 import { phaseInfo, oldServerRefusal, targetOf, commentCounts, commentStamp, hereChip } from '../src/workspace/logic/collab.js';
-import shell from '../src/i18n/ws/index.js';
+import shell from '../src/i18n/ws/index.ts';
 import pl3cStr from '../src/i18n/ws/pl3c.json' with { type: 'json' };
 import { materialsReadable } from '../src/workspace/logic/materials.js';
 import { materialActRows, MAT_GREEN } from '../src/analysis/gantt/actSubRows.ts';

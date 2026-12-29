@@ -6,7 +6,7 @@ import { edate, daysBetween, cdFromNtp, ntpChain, timeToCd, DEFAULT_ADJ } from '
 import { existsSync } from 'node:fs';
 import { strFromU8 } from 'fflate';
 import { evalNtp, ntpSheetCells } from '../src/io/xlsxNtp.ts';
-import { safeUnzip } from '../src/io/safeZip.js';
+import { safeUnzip } from '../src/io/safeZip.ts';
 import { toU8, listSheets, parseSharedStrings } from '../src/io/xlsxGantt.js';
 import { clientFixture } from './fixtures.mjs';
 import { readCdBook } from '../src/io/xlsxCdBook.ts';

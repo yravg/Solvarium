@@ -12,8 +12,8 @@ const src = (f) => readFileSync(join(app, 'src', f), 'utf8');
 
 const ids = await import('../src/ids.js');
 const HN = await import('../src/workspace/logic/headerNav.js');
-const en = (await import('../src/i18n/en.js')).default;
-const id = (await import('../src/i18n/id.js')).default;
+const en = (await import('../src/i18n/en.ts')).default;
+const id = (await import('../src/i18n/id.ts')).default;
 
 console.log('tabs');
 const all = [...HN.MAIN_TABS, ...HN.LAB_TABS];

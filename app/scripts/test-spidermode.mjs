@@ -12,7 +12,7 @@ import * as M from '../src/workspace/logic/modes.js';
 import * as P from '../src/workspace/logic/panels.js';
 import { buildMenuBar, GROUP_IDS } from '../src/workspace/logic/menuBar.js';
 import { loadFeatures } from './lib-workspace.mjs';
-import WS from '../src/i18n/ws/index.js';
+import WS from '../src/i18n/ws/index.ts';
 
 let n = 0;
 const ok = (c, m) => { assert.ok(c, m); n++; };

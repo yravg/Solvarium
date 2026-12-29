@@ -5,7 +5,7 @@
 //   A-04  F4 import from text, the Alt+X option, the three sheet rows
 // Usage: node scripts/test-uia.mjs   (npm run test:uia)
 import fs from 'node:fs';
-import '../src/i18n/ws/register.js';
+import '../src/i18n/ws/register.ts';
 import * as AY from '../src/workspace/logic/a11y.js';
 import * as TH from '../src/workspace/logic/themes.js';
 import { appearanceCss, contrastCss } from '../src/workspace/logic/appearance.js';
@@ -13,9 +13,9 @@ import uia from '../src/i18n/ws/uia.json' with { type: 'json' };
 import * as GA from '../src/workspace/logic/gridA11y.js';
 import * as TR from '../src/workspace/logic/transReview.js';
 import * as L from '../src/workspace/logic/locale.js';
-import * as I from '../src/i18n/index.js';
+import * as I from '../src/i18n/index.ts';
 await I.loadTable('id'); // the Indonesian table loads on demand (bundle plan step 2)
-import '../src/i18n/ws/w3reg.js'; // the w3 strings are a lazy table: register them like the app does
+import '../src/i18n/ws/w3reg.ts'; // the w3 strings are a lazy table: register them like the app does
 import * as E from '../src/engine/engine.js';
 import * as C from '../src/workspace/logic/commands.js';
 import * as K from '../src/workspace/logic/keys.js';

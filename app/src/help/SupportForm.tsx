@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import type { ChangeEvent, ReactElement } from 'react';
-import { tr } from '../i18n/index.js';
+import { tr } from '../i18n/index.ts';
 import { SEVERITIES, severityOf, diagnostics, sendSupport, SUPPORT_EMAIL } from './support.ts';
 import type { SendSupportOptions, SendSupportResult, SupportSeverityKey, SupportSubmissionInput } from './support.ts';
 

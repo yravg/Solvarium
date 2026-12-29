@@ -15,7 +15,7 @@ import {
   hasImportRollback,
   undoLastImport,
   clearImportRollback,
-} from '../src/io/slvUndoImport.js';
+} from '../src/io/slvUndoImport.ts';
 import {
   buildUniversalXlsxWorkbook,
   isUniversalXlsxWorkbook,

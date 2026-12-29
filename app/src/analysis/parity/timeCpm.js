@@ -23,7 +23,7 @@
 
 import { elapsedCalendar } from './lagCalendar.ts';
 import { engineApi } from '../../engine/engineApi.js';
-import { posHeap } from '../../engine/posHeap.js';
+import { posHeap } from '../../engine/posHeap.ts';
 
 const DAY = 86400000;
 

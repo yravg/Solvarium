@@ -1,6 +1,6 @@
 import React from 'react';
 import { legendRows } from '@yravg/extensions/charts';
-import { tr } from '../../i18n/index.js';
+import { tr } from '../../i18n/index.ts';
 import { seriesLook, fmtNumber, axisRange } from '../format.js';
 
 // DFS-030: the shared parts of the form drawings (forms/*.jsx). Same rules as Chart.jsx (DFS-021): no colour, text size, line width or radius

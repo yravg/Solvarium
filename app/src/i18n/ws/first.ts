@@ -32,7 +32,7 @@ import e2 from './e2.json' with { type: 'json' }; // help-wave-E2
 import bimshell from './bimshell.json' with { type: 'json' }; // F187 Gantt Elements column
 import fuse from './fuse.json' with { type: 'json' };
 import plgshell from './plgshell.json' with { type: 'json' }; // PLG-031..033 engine rules
-import p6bars from './p6bars.js'; // P6-style toolbars
+import p6bars from './p6bars.ts'; // P6-style toolbars
 import p6bp from './p6bp.json' with { type: 'json' }; // P6 Activity Details
 import p6bp4 from './p6bp4.json' with { type: 'json' }; // P6 Activity Details wave W4
 import p6bp7 from './p6bp7.json' with { type: 'json' }; // P6 activity-table layouts wave W7

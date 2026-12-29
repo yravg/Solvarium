@@ -20,7 +20,7 @@ import { evaCompute } from '../src/workspace/logic/eva.js';
 import { finishDayOf } from '../src/util/finishDay.js';
 import { dmy } from '../src/analysis/forensics/rev.ts';
 import { evmText, routeAnswer } from '../src/agent/answers.ts';
-import { scheduleApi } from '../src/agent/scheduleApi.js';
+import { scheduleApi } from '../src/agent/scheduleApi.ts';
 
 let n = 0; const ok = (c, m) => { assert.ok(c, m); n++; console.log('  ✓ ' + m); };
 const near = (a, b, m, eps = 1e-6) => ok(Math.abs(a - b) < eps, `${m} (${a} = ${b})`);

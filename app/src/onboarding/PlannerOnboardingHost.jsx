@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from 'react';
-import { tr, useLocale } from '../i18n/index.js';
+import { tr, useLocale } from '../i18n/index.ts';
 import { isDemoSandbox } from '../projects/account.ts';
 import { openDemoProject } from '../projects/demo.ts';
 import {

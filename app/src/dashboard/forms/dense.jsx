@@ -1,5 +1,5 @@
 import React from 'react';
-import { tr } from '../../i18n/index.js';
+import { tr } from '../../i18n/index.ts';
 import { sortTop, ruleColor } from '../format.js';
 import { ragOf } from '../board.js';
 import { fontsOf, lookOf, valOf, Svg, head, pathOf, clip, textW, xBands, XLabels } from './kit.jsx';

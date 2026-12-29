@@ -1,4 +1,4 @@
-import { tr } from '../i18n/index.js';
+import { tr } from '../i18n/index.ts';
 
 export const GUIDED_TOURS = [
   {

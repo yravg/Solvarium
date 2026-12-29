@@ -10,7 +10,7 @@ import { createSession, memFs, logLine } from './cmdSession.js';
 import { parseMacroFile } from './cmdScript.js';
 import { SERVER_ROLE } from './access.js';
 import { hostedClientLinkRoutes } from './hostedReviewRoutes.ts';
-import { guardUpload } from '../../io/uploadGuard.js'; // plan 2.6: the same size / extension / signature check as the browser import
+import { guardUpload } from '../../io/uploadGuard.ts'; // plan 2.6: the same size / extension / signature check as the browser import
 
 export const RANK = { viewer: 0, planner: 1, admin: 2 };
 /** server role (owner / editor / viewer) -> workspace role */

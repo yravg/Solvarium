@@ -8,7 +8,7 @@ import { METHODS, TX_METHODS, COLLECTION_METHODS, EVENTS, ERROR_CODES, solDts, a
 import { createHost } from '../src/plugins/host.js';
 import { SCOPES } from '../src/plugins/manifest.js';
 import { makeApi } from '../src/workspace/api.js';
-import { CHAT_SCHEDULE_API } from '../src/agent/scheduleApi.js';
+import { CHAT_SCHEDULE_API } from '../src/agent/scheduleApi.ts';
 import * as cmdRegistry from '../src/workspace/logic/cmdRegistry.js';
 import * as scriptApi from '../src/workspace/logic/scriptApi.js';
 import { setRole } from '../src/projects/role.ts';

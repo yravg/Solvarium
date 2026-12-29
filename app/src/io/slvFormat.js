@@ -1,5 +1,5 @@
 import { zipSync, strToU8, strFromU8 } from 'fflate';
-import { safeUnzip } from './safeZip.js';
+import { safeUnzip } from './safeZip.ts';
 import { engineApi } from '../engine/engineApi.js';
 
 export const SLV_MIME = 'application/vnd.solvarium.slv+zip';

@@ -8,8 +8,8 @@
 //   their variant wording; an item no heading maps to is 'missing'. Tables are read by their header row.
 // diffItems(a, b) -> [{ item, before, after }] the R0 to Rn compare when a revision carries no tracked changes.
 import { strFromU8 } from 'fflate';
-import { safeUnzip } from './safeZip.js';
-import { MAX_UPLOAD_BYTES } from './uploadGuard.js';
+import { safeUnzip } from './safeZip.ts';
+import { MAX_UPLOAD_BYTES } from './uploadGuard.ts';
 import { isIdentity } from '../analysis/xlg/fieldPob.ts';
 import { textDate, clock } from '../analysis/xlg/fieldUtil.ts';
 

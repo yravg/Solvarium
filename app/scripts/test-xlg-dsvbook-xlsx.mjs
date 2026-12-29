@@ -4,7 +4,7 @@
 // checks refuse what is not a workbook and never read a personal-data sheet; dsvBookInputs.js turns the file into the core inputs by header.
 import { readDsvBook, shiftFormula } from '../src/io/xlsxDsvBook.ts';
 import { readTemplate, bookHealth } from '../src/analysis/xlg/bookHealth.ts';
-import { MAX_UPLOAD_BYTES } from '../src/io/uploadGuard.js';
+import { MAX_UPLOAD_BYTES } from '../src/io/uploadGuard.ts';
 import { tmin } from '../src/analysis/xlg/dsvTime.ts';
 import { bookInputs } from '../src/analysis/xlg/dsvBookInputs.ts';
 import { decodeRows } from '../src/analysis/xlg/dsvGantt.ts';

@@ -3,7 +3,7 @@
 // toggles them. The dock never takes more than 40 % of the window beside the 96 px the Gantt keeps: opening another pane folds the oldest to a strip.
 // The content of a pane, InspectorBody, is a lazy chunk loaded when the first pane is opened. Open with Alt+I.
 import React, { lazy, useEffect, useRef, useState } from 'react';
-import { tr } from '../../i18n/index.js';
+import { tr } from '../../i18n/index.ts';
 import { openHelp } from '../../help/open.js';
 import { G } from './glyphs.jsx';
 import { usePanels, selectedIds } from './adapter.js';

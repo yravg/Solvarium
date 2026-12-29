@@ -335,7 +335,7 @@ if (run('A03')) {
   eq(await pg.locator('[data-testid="f50r-tbl"] tbody tr').first().locator('td').nth(3).getAttribute('dir'), 'rtl', 'Arabic cells carry dir=rtl');
   eq(await pg.evaluate(() => document.querySelector('[data-testid="f50"]').closest('[dir]')?.getAttribute('dir') || 'ltr'), 'ltr', 'the window keeps its own direction');
   // a machine text with a wrong placeholder: Error chip, Accept off with its reason
-  await pg.evaluate(async () => { const I = await import('/src/i18n/index.js'); await I.loadTable('ru'); I.TABLES.ru['ws.bar.tile'] = 'Мозаика {x}'; });
+  await pg.evaluate(async () => { const I = await import('/src/i18n/index.ts'); await I.loadTable('ru'); I.TABLES.ru['ws.bar.tile'] = 'Мозаика {x}'; });
   await click(pg, 'f50r-loc-ru'); await pg.selectOption(sel('f50r-view'), 'all'); await pg.fill(sel('f50r-q'), 'ws.bar.tile'); await pg.waitForTimeout(250);
   ok(/Error/.test(await text(pg, 'f50r-st-ws.bar.tile')) && await pg.isDisabled(sel('f50r-accept-ws.bar.tile')), 'a wrong placeholder in the draft: Error chip, Accept off');
   ok(/Placeholder \{x\} is not in the source/.test(await text(pg, 'f50r-err-ws.bar.tile')) && /Fix the placeholder first/.test(await text(pg, 'f50r-row-ws.bar.tile')), 'the error and the way out are stated: ' + await text(pg, 'f50r-err-ws.bar.tile'));

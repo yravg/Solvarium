@@ -4,7 +4,7 @@
 // Usage: npm run test:pl2-collab
 import { createServer } from 'node:http';
 import { readFileSync } from 'node:fs';
-import '../src/i18n/ws/register.js';
+import '../src/i18n/ws/register.ts';
 import * as E from '../src/engine/engine.js';
 import * as AC from '../src/workspace/logic/access.js';
 import * as H from '../src/workspace/logic/undoHistory.ts';

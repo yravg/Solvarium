@@ -3,12 +3,12 @@
 // spec from the configured model (or sample data). The spec is turned into an engine project and
 // checked with the engine before anything can be opened.
 // Pure JS: no React, no fetch. The screen (views/ScheduleBuilder.jsx) and node tests share it.
-import en from '../i18n/en.js';
-import id from '../i18n/id.js';
-import { fmt } from '../i18n/index.js';
+import en from '../i18n/en.ts';
+import id from '../i18n/id.ts';
+import { fmt } from '../i18n/index.ts';
 import { isoAddDays as addDays } from '../util/dates.ts'; // CODE-17
 import { actFinishDay, actStartDay } from '../util/finishDay.js';
-import { packById, detectIndustry } from './industry/index.js';
+import { packById, detectIndustry } from './industry/index.ts';
 
 const TABLES = { en, id };
 /** String in the builder's own language (the language the planner writes in), English per missing key. */

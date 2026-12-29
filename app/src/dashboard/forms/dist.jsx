@@ -1,6 +1,6 @@
 import React from 'react';
 import './distribution.css';
-import { tr } from '../../i18n/index.js';
+import { tr } from '../../i18n/index.ts';
 import { ruleColor } from '../format.js';
 import { fontsOf, lookOf, valOf, yScale, YAxis, gutter, legend, Svg, head, pathOf, clip, textW } from './kit.jsx';
 

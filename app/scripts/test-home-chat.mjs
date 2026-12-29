@@ -5,8 +5,8 @@ import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import * as H from '../src/chat/homeChat.js';
 import * as R from '../src/chat/runs.js';
-import { createSessions } from '../src/agent/sessions.js';
-import { PRESETS } from '../src/agent/presets.js';
+import { createSessions } from '../src/agent/sessions.ts';
+import { PRESETS } from '../src/agent/presets.ts';
 import chat from '../src/i18n/ws/chat.json' with { type: 'json' };
 
 let fails = 0, n = 0;

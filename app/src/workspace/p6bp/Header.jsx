@@ -1,6 +1,6 @@
 // Activity tab header: previous / next in the Gantt table's visible order, id and name (one undo step), project short name.
 import React, { useState } from 'react';
-import { tr } from '../../i18n/index.js';
+import { tr } from '../../i18n/index.ts';
 import { selectedIds } from '../shell/adapter.js';
 import { visibleRows } from '../quick/rowDom.ts';
 import { editActivity } from '../logic/inspector.js';

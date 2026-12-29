@@ -702,7 +702,7 @@ checks += 2;
     entry,
     `export { default as F222Window } from ${fwd('../src/workspace/windows/F222Window.jsx')};\n` +
     `export { default as ProposalValueStrip } from ${fwd('../src/views/ProposalValueStrip.tsx')};\n` +
-    `export { setLocale, loadTable, LOADERS } from ${fwd('../src/i18n/index.js')};\n` +
+    `export { setLocale, loadTable, LOADERS } from ${fwd('../src/i18n/index.ts')};\n` +
     `export { createElement } from 'react';\n` +
     `export { renderToStaticMarkup } from 'react-dom/server';\n`
   );

@@ -1,10 +1,10 @@
 // Session rail on Home (docs/requirements/home-hub.prd.md SES-001 to SES-010; canvas board HM17): the section models are pure
-// (workspace/logic/sessionRail.js), the session record gains status / pinned / paneTabs / outputs / changes additively (agent/sessions.js
+// (workspace/logic/sessionRail.js), the session record gains status / pinned / paneTabs / outputs / changes additively (agent/sessions.ts
 // patch). SES-009 sync is proved against a stubbed organisation records API. Hand-computed cases only. Usage: node scripts/test-session-rail.mjs
 import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import * as R from '../src/workspace/logic/sessionRail.js';
-import { createSessions, mergeSessionLists, mergeSessionText } from '../src/agent/sessions.js';
+import { createSessions, mergeSessionLists, mergeSessionText } from '../src/agent/sessions.ts';
 import { openRemoteStorage } from '../src/projects/remoteStorage.ts';
 import { createJobs } from '../src/workspace/shell/jobStore.ts';
 import { runningJobs } from '../src/workspace/logic/activity.js';
@@ -230,7 +230,7 @@ eq(R.connectors({ providers: [{ id: 'ollama', name: 'Ollama (local)', ready: fal
   eq(R.switcherAll(S2.list(), { project: 'RIV', current: null, query: '', dayStart: 0 })[0].groups[0], { group: 'pinned', items: [{ id: x.id, title: '', current: false, paneTabs: 0, pending: 0, outputs: 0, status: 'new', pinned: true }] }, 'a pin survives a reload (a new store on the same storage reads it)');
 }
 
-// ---- SES-009: the session list merges three ways by id when two devices write it (agent/sessions.js mergeSessionLists)
+// ---- SES-009: the session list merges three ways by id when two devices write it (agent/sessions.ts mergeSessionLists)
 {
   const s = (id, updated, title = id) => ({ id, title, updated, turns: [] });
   const prior = [s('a', 1), s('b', 1), s('c', 1)];

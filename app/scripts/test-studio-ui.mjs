@@ -1,6 +1,6 @@
 import {chromium} from 'playwright';
 import assert from 'node:assert/strict';
-import {pdfToText} from '../src/io/pdfText.js';
+import {pdfToText} from '../src/io/pdfText.ts';
 const url=new URL(process.env.UI_URL);assert.ok(['127.0.0.1','localhost'].includes(url.hostname));
 const browser=await chromium.launch(),pg=await browser.newPage({viewport:{width:1600,height:1000}}),errors=[];
 pg.setDefaultTimeout(14000);pg.on('pageerror',e=>{errors.push(e.message);console.log(e.message);});

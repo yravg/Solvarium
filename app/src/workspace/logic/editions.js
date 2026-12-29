@@ -10,7 +10,7 @@
 // ASSUMED: progress entry is OFF by default ("when enabled"); progress fields are the ones below;
 // a project over the cap opens read-only (no edit and no save) except edits that delete activities, until it is back under the cap (EDN-004 "delete to fit").
 import { bestEffort } from '../../util/safe.ts';
-import { tr } from '../../i18n/index.js';
+import { tr } from '../../i18n/index.ts';
 import { EDITION_MATRIX } from './plansView.js';
 import { setEditionGate } from '../registry.js';
 

@@ -2,7 +2,7 @@
 // above the selected rows of the Gantt, follows scrolling, and every button is the same command the menu and the keys run (one commit
 // path, one undo step). Assign shows the resource peak after the assignment before it is made; Duration and Delay take a number.
 import React, { useEffect, useLayoutEffect, useRef, useState } from 'react';
-import { tr } from '../../i18n/index.js';
+import { tr } from '../../i18n/index.ts';
 import * as O from '../logic/appOps.js';
 import { assignPreview } from '../logic/selectionOps.js';
 import { getQuick } from '../logic/quick.js';

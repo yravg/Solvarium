@@ -1,6 +1,6 @@
 // E-07: the Navigation switch (Grouped ribbon | Spider tree) in the tab row, icons only (the meaning is in title + aria-label). The tree itself (SpiderTree.jsx) is a lazy chunk.
 import React from 'react';
-import { tr } from '../../i18n/index.js';
+import { tr } from '../../i18n/index.ts';
 import * as NM from '../logic/navMode.js';
 import { G } from './glyphs.jsx';
 

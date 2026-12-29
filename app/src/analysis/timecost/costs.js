@@ -5,7 +5,7 @@
 //   4 lump sums per activity or split over a WBS (add as fixed cost) · 5 WBS estimate fills only unpriced work.
 // Anything unpriced stays null ("missing"), never 0. Keyed on project ID + activity ID; the XER is never modified.
 import { strFromU8 } from 'fflate';
-import { safeUnzip } from '../../io/safeZip.js';
+import { safeUnzip } from '../../io/safeZip.ts';
 import { unxml, colToIdx } from '../../io/xlsxGantt.js';
 import { parseXER, xerToProject } from '../../io/xer.js';
 import { addWd } from '../forensics/eot.ts';

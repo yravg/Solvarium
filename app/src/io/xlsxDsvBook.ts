@@ -8,11 +8,11 @@
 //   browser cannot see the linked file; bookHealth reports them as not checked). active = the sheet name of the active tab; saved = the
 //   docProps modified moment in minutes, or null.
 import { strFromU8 } from 'fflate';
-import { safeUnzip } from './safeZip.js';
-import { MAX_UPLOAD_BYTES } from './uploadGuard.js';
+import { safeUnzip } from './safeZip.ts';
+import { MAX_UPLOAD_BYTES } from './uploadGuard.ts';
 import { listSheets, parseSharedStrings, unxml, colToIdx, isDate1904 } from './xlsxGantt.js';
 import { parseDefinedNames, type NamedRef } from './xlsxNames.ts';
-import { PERSONAL_SHEET } from './fieldXlsx.js';
+import { PERSONAL_SHEET } from './fieldXlsx.ts';
 
 export type DsvCellScalar = string | number | boolean | null;
 export type DsvCellValue = DsvCellScalar | { v: DsvCellScalar; f: string };

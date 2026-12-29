@@ -1,6 +1,6 @@
 // G40 report text. en.js and id.js are claimed elsewhere, so the screen adds its own rows
 // and the report body reads this table directly (Bahasa Indonesia works before id.js loads).
-import { addStrings } from '../../i18n/index.js';
+import { addStrings } from '../../i18n/index.ts';
 
 export type DiffReportTextTable = Record<string, string>;
 

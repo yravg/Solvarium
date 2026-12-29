@@ -2,7 +2,7 @@
 // PROJRECREATETRENDVAR, phase distribute / consolidate / payments, portfolio distribute, success probabilities, scheduling options.
 // Hand-computed expectations on small synthetic projects. No client data. The optional real-export gate reads AIRL_SPIDER_DIR and SKIPS without it.
 // Usage: node scripts/test-script-cmds.mjs   (npm run test:script-cmds)
-import '../src/i18n/ws/register.js';
+import '../src/i18n/ws/register.ts';
 import * as E from '../src/engine/engine.js';
 import { createSession, memFs } from '../src/workspace/logic/cmdSession.js';
 import { entryOf } from '../src/workspace/logic/cmdRegistry.js';

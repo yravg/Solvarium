@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { tr, useLocale } from '../i18n/index.js';
+import { tr, useLocale } from '../i18n/index.ts';
 import { useUnseen } from './UpdatesTour.jsx';
 import { GUIDED_TOURS, tourTitle } from './guidedTours.js';
 import { reopenPlannerWelcome, setChecklistOpen, startGuidedTour } from './plannerOnboarding.js';

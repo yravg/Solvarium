@@ -5,7 +5,7 @@ import * as D from './dock.js';
 import * as P from './presets.js';
 import { getPins } from './pins.js';
 import { getQuick } from './quick.js';
-import { tr } from '../../i18n/index.js';
+import { tr } from '../../i18n/index.ts';
 import { tickFlag } from './discover.js';
 
 const store = () => (typeof localStorage !== 'undefined' ? localStorage : null);

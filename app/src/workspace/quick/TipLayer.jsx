@@ -3,7 +3,7 @@
 // command registry, visible text); the native title is set aside while the bubble can show, so a control never has two tooltips.
 // Hides on leave, blur, press, wheel or Esc. The shortcut part follows the U12 switch "shortcuts in tooltips".
 import React, { useEffect, useRef, useState } from 'react';
-import { getLocale } from '../../i18n/index.js';
+import { getLocale } from '../../i18n/index.ts';
 import { tooltipIndex, TOOLTIP_ALIASES } from '../logic/discover.js';
 import { effectiveKeys, formatCombo } from '../logic/keys.js';
 import { featureTip, isLabelledContainer, rowTip, stripKeys, TIP_DELAY } from '../logic/tips.js';

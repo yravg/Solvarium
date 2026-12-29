@@ -1,5 +1,5 @@
 import { engineApi } from '../../engine/engineApi.js';
-import { runSlvScaleBench } from '../../engine/slvBench.js';
+import { runSlvScaleBench } from '../../engine/slvBench.ts';
 
 export type SlvSuiteId = 'slv-scale' | 'slv-codec' | 'slv-formats';
 

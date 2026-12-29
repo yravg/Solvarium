@@ -1,7 +1,7 @@
 // Cluster c08 (versions, progress, control): F05 F31 F34 F36 F46 F54 F62 F67. Pure logic + the app mixins on a fake app over the real engine.
 // Usage: node scripts/test-ws-c08.mjs   (the Playwright smoke is scripts/test-ws-c08-ui.mjs)
 import assert from 'node:assert/strict';
-import '../src/i18n/ws/register.js';
+import '../src/i18n/ws/register.ts';
 import * as E from '../src/engine/engine.js';
 
 let n = 0; const ok = (c, m) => { assert.ok(c, m); n++; };
@@ -714,7 +714,7 @@ console.log('report formats');
 console.log('tooltips');
 {
   const { readFileSync, existsSync } = await import('node:fs');
-  const { tr, setLocale } = await import('../src/i18n/index.js');
+  const { tr, setLocale } = await import('../src/i18n/index.ts');
   const slug = (s) => s.toLowerCase().replace(/[^a-z0-9]+/g, '_').replace(/^_|_$/g, '');
   const has = (id) => { let k = slug(id); while (k) { const key = 'ws.tip.' + k; if (tr(key) !== key) return true; const i = k.lastIndexOf('_'); if (i < 0) break; k = k.slice(0, i); } return false; };
   const missing = [];

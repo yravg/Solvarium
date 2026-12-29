@@ -6,7 +6,7 @@
 //   Skill = { id, kind: 'builtin'|'custom', name, purpose, from, versions: [Version], production: n|null, draft: n|null, cases: [Case], evals: [EvalRun] }
 //   Version = { n, prompt, steps: [{ title, detail, mode: 'read'|'accept' }], tools: [toolId], at, note }
 // A built-in is not stored until it changes: allSkills() lays the stored record over the preset. Its shipped version is v1 in Production.
-import { PRESETS } from './presets.js';
+import { PRESETS } from './presets.ts';
 import { toolGate, tierOf } from './tiers.ts';
 
 export const STORE_KEY = 'airl.skilllab.v1';

@@ -1,5 +1,5 @@
 import React from 'react';
-import { tr, useLocale } from '../i18n/index.js';
+import { tr, useLocale } from '../i18n/index.ts';
 import { openGlossaryDrawer } from './plannerGlossaryCore.js';
 import TermPopover from './TermPopover.jsx';
 

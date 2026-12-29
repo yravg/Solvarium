@@ -6,7 +6,7 @@ import { MENUS } from './menu.js';
 import { toContextMenuItems, getSolvariumMenuItems } from './menuItems.js';
 import { getAiAgentsContextItems } from './actionsAiAgents.js';
 import { prefsOf, shortOn, usedOf, shortForm } from './mechanics.js';
-import { tr } from '../../i18n/index.js';
+import { tr } from '../../i18n/index.ts';
 
 export default function P6Menu({ menuName, anchor, L, onClose, app }) {
   const [full, setFull] = useState(false);

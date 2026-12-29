@@ -7,7 +7,7 @@
 // the table. The scores are folded into versions/ratchet.json by the ratchet's
 // --update (it imports scripts/lib-builder-ratchet.mjs); a later score drop is red.
 import * as E from '../src/engine/engine.js';
-import { scheduleApi } from '../src/agent/scheduleApi.js';
+import { scheduleApi } from '../src/agent/scheduleApi.ts';
 import { checkSpec } from '../src/agent/scheduleBuilder.js';
 import { scoreBuild } from '../src/agent/builderScore.ts';
 import { scoreAllBriefs } from './lib-builder-ratchet.mjs';

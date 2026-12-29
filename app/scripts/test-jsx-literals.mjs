@@ -9,7 +9,7 @@ import path from 'path';
 import { fileURLToPath } from 'url';
 import { parse } from '@babel/parser';
 import _traverse from '@babel/traverse';
-import { GLOSSARY } from '../src/i18n/glossary.js';
+import { GLOSSARY } from '../src/i18n/glossary.ts';
 const traverse = _traverse.default;
 
 const here = path.dirname(fileURLToPath(import.meta.url));

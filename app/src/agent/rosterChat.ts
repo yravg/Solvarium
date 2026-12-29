@@ -7,8 +7,8 @@
 //                   ready-to-paste hand-off prompt. It never pretends the bot answered.
 // The model never edits the schedule. It may end its answer with one line `PROPOSE: <plain sentence>`; the caller feeds
 // that sentence through the rule engine (agent.js resolveEditIntent), which validates it like any typed request.
-import { rosterById, packInfo, rosterText } from './roster.js';
-import { agentMentions, stripAgentMentions } from './mentions.js';
+import { rosterById, packInfo, rosterText } from './roster.ts';
+import { agentMentions, stripAgentMentions } from './mentions.ts';
 
 export interface RosterRoute {
   agent: Record<string, any>;

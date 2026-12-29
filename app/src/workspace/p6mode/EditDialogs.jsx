@@ -1,6 +1,6 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import { createPortal } from 'react-dom';
-import { tr, addStrings } from '../../i18n/index.js';
+import { tr, addStrings } from '../../i18n/index.ts';
 import w3b from '../../i18n/ws/p6Wave3b.json' with { type: 'json' };
 import { bus } from '../logic/viewBus.js';
 import { selectedIds } from '../shell/adapter.js';

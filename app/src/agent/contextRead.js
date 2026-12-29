@@ -1,4 +1,4 @@
-// WF-T02: read a file handed to the chat as context for the turn, with the readers the repo already has: PDF text layer (io/pdfText.js, unpdf
+// WF-T02: read a file handed to the chat as context for the turn, with the readers the repo already has: PDF text layer (io/pdfText.ts, unpdf
 // loaded lazily), Word .docx (io/fieldDocx.js readDocx, safe unzip), e-mail .eml (here: headers + the text part), plain text, and workbooks
 // (io/importTemplates.js grids through agent/fileRole.js sheetsOf). Nothing is imported and nothing is sent anywhere.
 //
@@ -20,7 +20,7 @@
 //       Monday to Friday with no holidays when the text says working / business days; no base date -> no due)
 //     clauses: ['20.1', '8.4(b)']; obligations / events: [{ quote, page }] sentences quoted as written (cut at 300 characters)
 //   Every date and number in the facts is one the text states, or a day count from two the text states (the rule says which).
-import { MAX_UPLOAD_BYTES } from '../io/uploadGuard.js';
+import { MAX_UPLOAD_BYTES } from '../io/uploadGuard.ts';
 import { serialToIso } from '../io/xlsxGantt.js';
 import { textDate, addDays, weekday } from '../analysis/xlg/fieldUtil.ts';
 import { extOf, fileRole, refusal, sheetsOf } from './fileRole.js';
@@ -131,7 +131,7 @@ export async function readDocument(bytes, name = '', opts = {}) {
   let text = '', pages = null, truncated = false, meta = {}, ocr = null;
   try {
     if (ext === 'pdf') {
-      const { pdfToText } = await import('../io/pdfText.js');
+      const { pdfToText } = await import('../io/pdfText.ts');
       const r = await pdfToText(u8, { maxChars: DOC_MAX_CHARS, ocr: opts.ocr }); text = r.text; pages = r.pages; truncated = r.truncated; ocr = r.ocr || null;
     } else if (ext === 'docx') {
       const { readDocx } = await import('../io/fieldDocx.ts');
@@ -164,7 +164,7 @@ export function textRows(rows) {
   return out.map((r, i) => r.map((v, j) => (i > head && serialDate(v, heads[j]) ? serialToIso(v) : cellText(v)))).filter(r => r.some(Boolean));
 }
 export async function readContextFile(bytes, name = '', opts = {}) {
-  const { lastModified = null } = opts; // opts.ocr: the tests' stand-in for the OCR of a scan (io/pdfText.js)
+  const { lastModified = null } = opts; // opts.ocr: the tests' stand-in for the OCR of a scan (io/pdfText.ts)
   const u8 = bytes instanceof Uint8Array ? bytes : new Uint8Array(bytes || []), size = u8.length;
   const role = fileRole(name, { bytes: u8 });
   if (role === 'photo') { // WF-T13 (UPDATE-18): the date taken (EXIF), else the file's own date; the picture itself is not read

@@ -3,7 +3,7 @@
 // Apply adds the page (one undo step, Board.jsx), Fix all applies the fixes the gate can make itself. Drafted-by-Skedy pages on the board
 // count gate passes per project and are saved to the company gallery only after 3 (tag "drafted by Skedy").
 import React from 'react';
-import { tr } from '../i18n/index.js';
+import { tr } from '../i18n/index.ts';
 import { gatePage } from './gate.js';
 import { galleryOf, fixAll, profileOf, recordPass, canSave, NEED_PASSES } from './autoDash.js';
 import { QUESTIONS, AUDIENCES, KINDS } from './templateGen.js';

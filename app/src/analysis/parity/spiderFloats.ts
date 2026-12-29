@@ -1,6 +1,6 @@
 // The SDPM Layout float set of an activity, from its early / late dates (analysis/parity/timeCpm.js, profile 'spider').
 import { mainWbsCode } from '../../workspace/logic/wbsCodes.js';
-import { posHeap } from '../../engine/posHeap.js';
+import { posHeap } from '../../engine/posHeap.ts';
 
 type AnyRecord = Record<string, any>;
 

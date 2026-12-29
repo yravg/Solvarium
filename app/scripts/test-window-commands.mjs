@@ -9,8 +9,8 @@ import * as SH from '../src/workspace/logic/shell.js';
 import * as MB from '../src/workspace/logic/menuBar.js';
 import { defineFeature } from '../src/workspace/registry.js';
 import { wsWindowActions, wsInitial } from '../src/state/wsWindows.ts';
-import { tr } from '../src/i18n/index.js';
-import '../src/i18n/ws/w3reg.js';
+import { tr } from '../src/i18n/index.ts';
+import '../src/i18n/ws/w3reg.ts';
 
 let n = 0;
 const ok = (c, m) => { assert.ok(c, m); n++; };

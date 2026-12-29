@@ -1,5 +1,5 @@
-import { safeUnzip, zipNames } from './safeZip.js';
-import { MAX_UPLOAD_MB, sizeProblem } from './uploadGuard.js';
+import { safeUnzip, zipNames } from './safeZip.ts';
+import { MAX_UPLOAD_MB, sizeProblem } from './uploadGuard.ts';
 
 export interface XerArchiveEntry {
   name: string;

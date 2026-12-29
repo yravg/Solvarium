@@ -16,7 +16,7 @@
 // ASSUMED) books the first crane; materials stay on a.alice.materials (G7 handles reusable stock).
 import { strFromU8 } from 'fflate';
 import { makeCalendar } from '../../engine/engine.js';
-import { safeUnzip } from '../../io/safeZip.js';
+import { safeUnzip } from '../../io/safeZip.ts';
 import { toU8, listSheets, parseSharedStrings, parseSheet } from '../../io/xlsxGantt.js';
 import { parseFormula, hoursToDays, evalAmount } from './formula.ts';
 import { roundInterval, roundUpDays } from './roundUp.ts';

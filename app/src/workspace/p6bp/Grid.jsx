@@ -2,7 +2,7 @@
 // Column choice is per user and per grid (api.prefs 'P6BP'). W1's ColumnChooser is not on this branch;
 // this dialog is the chooser until that wave is on main.
 import React, { useState } from 'react';
-import { addStrings } from '../../i18n/index.js';
+import { addStrings } from '../../i18n/index.ts';
 import pack from '../../i18n/ws/p6bp3.json' with { type: 'json' };
 import { gridCatalogue, loadGridColumns, saveGridColumns, columnGroups, unavailableColumns, columnById } from './catalogue.js';
 

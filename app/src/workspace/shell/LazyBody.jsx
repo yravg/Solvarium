@@ -1,7 +1,7 @@
 // A lazy panel body behind Suspense and an error boundary: while the chunk loads a quiet placeholder, if it cannot load (the single-file
 // build has no lazy chunks yet) the same failure line and Retry the window frame shows.
 import React, { Suspense, useState } from 'react';
-import { tr } from '../../i18n/index.js';
+import { tr } from '../../i18n/index.ts';
 import { Skeleton } from '../../design/ui/index.jsx';
 
 class Boundary extends React.Component {

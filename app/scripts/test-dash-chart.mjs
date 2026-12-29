@@ -11,7 +11,7 @@ import { evaluateWidget, DEFAULT_FILTERS } from '../src/dashboard/board.js';
 import { normalizeDescription } from '../src/dashboard/describe.js';
 import { TEMPLATES } from '../src/dashboard/templates.js';
 import { dashEvalCtx } from '../src/agent/evalset.js';
-import '../src/i18n/ws/register.js';
+import '../src/i18n/ws/register.ts';
 
 let n = 0; const ok = (c, m) => { assert.ok(c, m); n++; };
 const cerr = console.error; console.error = (...a) => { if (!/useLayoutEffect does nothing/.test(String(a[0]))) cerr(...a); }; // the server render warns once per chart

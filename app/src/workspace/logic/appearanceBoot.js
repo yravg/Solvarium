@@ -2,7 +2,7 @@
 // windows pays nothing. Applies the saved font / theme style and installs the language hot-key listener.
 import { applyAppearance } from './appearance.js';
 import { installHotkeys } from './locale.js';
-import { setTextFilter } from '../../i18n/index.js';
+import { setTextFilter } from '../../i18n/index.ts';
 import { filterFor, normNames } from './columnNames.js';
 import { columnNames } from '../../util/userPrefs.ts';
 

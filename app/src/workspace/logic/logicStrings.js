@@ -1,5 +1,5 @@
 // G37 strings. en.js and id.js are claimed, so this screen adds its own en + id rows.
-import { addStrings } from '../../i18n/index.js';
+import { addStrings } from '../../i18n/index.ts';
 
 addStrings({
   en: {

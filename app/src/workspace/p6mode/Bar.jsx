@@ -4,7 +4,7 @@ import { createPortal } from 'react-dom';
 import { MENUS } from './menu.js';
 import P6Menu from './Menu.jsx';
 import { currentMode } from '../logic/modes.js';
-import { tr } from '../../i18n/index.js';
+import { tr } from '../../i18n/index.ts';
 import { runP6Key } from './keys.js';
 import { bindAsk } from './ask.js';
 import Confirm from '../p6bp/Confirm.jsx';
