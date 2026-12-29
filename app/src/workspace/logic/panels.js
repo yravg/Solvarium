@@ -6,9 +6,9 @@
 //   P.patchView('insp', 'gantt', { tab: 'why' })   (a panel remembers its tab per main view: SP-UX-04-06 / SP-UX-05-06)
 import { migrateV3Frame } from './v3frame.js';
 import { DEFAULT_MODE, MODE_IDS, bindModeStore } from './modes.js';
-import { DEFAULT_DISPLAY, displayOf, isP6Tab } from '../p6bp/tabs.js';
+import { DEFAULT_DISPLAY, displayOf, isP6Tab } from '../p6bp/tabs.ts';
 import { normalizeDockMode } from '../p6bp/dockPanes.js';
-import { SPLIT_DEF, SPLIT_IDS, clampSplit } from '../p6bp/split.js';
+import { SPLIT_DEF, SPLIT_IDS, clampSplit } from '../p6bp/split.ts';
 import { bestEffort } from '../../util/safe.ts';
 import { PAGE_TABS } from './focusTabs.js';
 

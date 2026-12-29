@@ -53,7 +53,7 @@ import F208Window from ${pSrc('../src/workspace/windows/F208Window.tsx')};
 import SimpleCompare from ${pSrc('../src/views/simple/SimpleCompare.tsx')};
 import F192Window from ${pSrc('../src/workspace/windows/F192Window.tsx')};
 import { Scatter, Popover } from ${pSrc('../src/workspace/windows/F192Chart.tsx')};
-import ValuePDrag from ${pSrc('../src/workspace/p6bp/ValuePDrag.jsx')};
+import ValuePDrag from ${pSrc('../src/workspace/p6bp/ValuePDrag.tsx')};
 import { DockProps } from ${pSrc('../src/workspace/shell/InspectorDock.jsx')};
 import U04Window from ${pSrc('../src/workspace/windows/U04Window.tsx')};
 
@@ -331,7 +331,7 @@ console.log('3. SDV-19 & ValuePDrag: U04 Quick VBP card + non-mutating -1d previ
   eq(JSON.stringify(proj), snapBefore, 'Rendering U04 and ValuePDrag never mutates project');
   eq(app.commits.length, 0, 'Zero commits triggered on U04 / ValuePDrag inspection');
 
-  const pdragHits = scan(readFileSync(new URL('../src/workspace/p6bp/ValuePDrag.jsx', import.meta.url), 'utf8'));
+  const pdragHits = scan(readFileSync(new URL('../src/workspace/p6bp/ValuePDrag.tsx', import.meta.url), 'utf8'));
   eq(pdragHits.length, 0, 'ValuePDrag.jsx has 0 hard-coded JSX literals');
 }
 

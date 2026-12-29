@@ -14,18 +14,18 @@ import { layoutFromPlf, layoutPatchFromPlf, plfFromLayout, applyActivityDetails 
 import { getPanels, BOTTOM_TABS } from '../logic/panels.js';
 import { setRibbon, readRibbon } from '../logic/ribbonPref.js';
 import { LAYOUTS, layoutPatch, snapshot, saveCustom, renameCustom, deleteCustom, readCustom, writeCustom, layoutOpenDecision } from '../logic/layoutPresets.js';
-import { useDialog } from '../p6bp/dlg.js';
+import { useDialog } from '../p6bp/dlg.ts';
 import { G } from './glyphs.jsx';
 import { SugCard, toastHost } from './Favs.jsx';
 import { readAccount, isDemoSandbox } from '../../projects/account.ts';
-import { recommendLayout, importSourceOf, projectKeyOf, recDismissed, writeRecOff, accountName, exportRow, rowPlf, plfFileName } from '../p6bp/openLayout.js';
+import { recommendLayout, importSourceOf, projectKeyOf, recDismissed, writeRecOff, accountName, exportRow, rowPlf, plfFileName } from '../p6bp/openLayout.ts';
 import HelpDot from '../../help/HelpDot.jsx';
 import { bestEffort } from '../../util/safe.ts';
 addStrings(p6bp10); // the menu can open before the late string chunk arrives
 addStrings(p6bp232);
 addStrings(p6bp11);
 addStrings(p6bp230);
-const OpenLayout = React.lazy(() => import('../p6bp/OpenLayout.jsx')); // P6BP-230 dialog
+const OpenLayout = React.lazy(() => import('../p6bp/OpenLayout.tsx')); // P6BP-230 dialog
 
 const KEY = 'airl.ws.layout';
 const store = () => { try { return typeof localStorage !== 'undefined' ? localStorage : null; } catch (e) { return null; } };

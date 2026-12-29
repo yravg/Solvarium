@@ -4,7 +4,7 @@
 import React, { useState } from 'react';
 import { createRoot } from 'react-dom/client';
 import { tr } from '../../i18n/index.ts';
-import { useDialog } from '../p6bp/dlg.js';
+import { useDialog } from '../p6bp/dlg.ts';
 
 function CollapseToDialog({ levels, def, onAnswer }) {
   const [pick, setPick] = useState(levels.includes(def) ? def : levels[levels.length - 1]);

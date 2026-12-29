@@ -7,7 +7,7 @@ import { readFileSync, existsSync } from 'node:fs';
 import { join } from 'node:path';
 import { execFileSync } from 'node:child_process';
 import { SOURCE, TOTALS, WINDOWS, MIDDLE } from '../src/workspace/spidermode/menu.js';
-import * as SB from '../src/workspace/spidermode/bar.js';
+import * as SB from '../src/workspace/spidermode/bar.ts';
 import * as M from '../src/workspace/logic/modes.js';
 import * as P from '../src/workspace/logic/panels.js';
 import { buildMenuBar, GROUP_IDS } from '../src/workspace/logic/menuBar.js';
@@ -52,8 +52,8 @@ eq(M.setMode('spider'), 'spider', 'setMode remembers Spider');
 eq(P.createPanels(st, 'sp-user').get('header').mode, 'spider', 'a reload keeps Spider Mode');
 eq(M.setMode('solvarium'), 'solvarium', 'leaving goes back to Solvarium');
 M.bindModeStore(prev);
-const main = read('../src/main.jsx'), bar = read('../src/workspace/spidermode/Bar.jsx'), hdr = read('../src/views/Header.tsx');
-ok(main.includes("import './workspace/spidermode/Bar.jsx'"), 'main.jsx loads the Spider bar once');
+const main = read('../src/main.jsx'), bar = read('../src/workspace/spidermode/Bar.tsx'), hdr = read('../src/views/Header.tsx');
+ok(main.includes("import './workspace/spidermode/Bar.tsx'"), 'main.jsx loads the Spider bar once');
 ok(/registerMenuBar\('spider', SpiderBar\)/.test(bar), 'the bar registers itself with the Mode switch');
 ok(/typeof curMode\.menuBar === 'function'/.test(hdr) && /<BarComp app=\{app\} v=\{v\} tabs=\{tabMap\} m=\{m\} \/>/.test(hdr), 'Header draws a registered bar in the tab row and passes the shell bar model');
 ok(/gt-barwrap/.test(hdr) && /ChromeToggles where="tabs"/.test(hdr), 'the P6/Spider bar row hosts Focus when the title bar is hidden');
@@ -103,7 +103,7 @@ ok(winMenu[0].key === 'sp:view' && winMenu[0].label === 'Table' && winMenu[0].on
 const winMenu2 = SB.composeBar(buildMenuBar(ctx), 'gantt-act', ctx).find(x => x.id === 'window').items;
 ok(winMenu2[0].on === true && winMenu2[0].label === 'Activity Gantt' && winMenu2.filter(i => i.on).length === 1 && winMenu2[1].sep, 'with no window open the view holds the only check');
 eq(SB.composeBar(gAll, 'gantt-act', cctx).find(x => x.id === 'gantt').items.slice(0, -1), gAll.find(g => g.id === 'gantt').items, 'the Gantt bars keep the shell Gantt menu, then Spider\'s Layout (SM-010)');
-ok(/windowOf\(\{ tab: app\.state\.tab, ganttView: \(app\.state\.gantt \|\| \{\}\)\.view, focusFeature/.test(read('../src/workspace/spidermode/Bar.jsx')), 'the bar asks windowOf on every render');
+ok(/windowOf\(\{ tab: app\.state\.tab, ganttView: \(app\.state\.gantt \|\| \{\}\)\.view, focusFeature/.test(read('../src/workspace/spidermode/Bar.tsx')), 'the bar asks windowOf on every render');
 
 // ---- SM-008 / S7: keyboard and ARIA, no mnemonics
 ok(/role="menubar"/.test(bar) && /aria-label=\{tr\('ws\.spmode\.aria_bar'\)\}/.test(bar), 'the bar is a labelled menubar');
@@ -124,7 +124,7 @@ ok(itemIcon({ key: 'undo' }) === 'p6:undo' && itemIcon({ key: 'f:F26' }) === 'p6
 ok(itemIcon({ key: 'bar:action' }) === 'p6:action' && P6_ICONS.action && P6_ICONS.action !== P6_ICONS.undo, 'Action menubar uses its own bolt, not the Undo arrow');
 
 // ---- strings en + id
-const keys = [...new Set((bar + read('../src/workspace/spidermode/bar.js')).match(/ws\.spmode\.[a-z_0-9]+/g))];
+const keys = [...new Set((bar + read('../src/workspace/spidermode/bar.ts')).match(/ws\.spmode\.[a-z_0-9]+/g))];
 for (const k of keys) ok(WS.en[k] && WS.id[k], 'string ' + k + ' in en and id');
 
 console.log('test-spidermode: ' + n + ' checks passed (' + SOURCE + ': ' + TOTALS.windows + ' of ' + TOTALS.expectedWindows + ' windows)');

@@ -74,7 +74,7 @@ const css = read('views/GanttTab.css');
 assert.ok(css.includes('&.ws-focus .gt-toolbar.tool'), 'GanttTab.css styles toolbar in ws-focus');
 assert.ok(css.includes('&.ws-focus [data-testid="gantt-modes"] .lbl'), 'GanttTab.css hides mode labels in ws-focus');
 
-const menu = read('workspace/components/FilterSortMenu.jsx');
+const menu = read('workspace/components/FilterSortMenu.tsx');
 assert.ok(menu.includes('data-testid="fs-f-clear"'), 'FilterSortMenu has clear filter icon button');
 assert.ok(menu.includes('data-testid="fs-f-undo"'), 'FilterSortMenu has undo filter icon button');
 assert.ok(menu.includes('data-testid="fs-f-redo"'), 'FilterSortMenu has redo filter icon button');

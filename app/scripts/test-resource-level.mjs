@@ -2,7 +2,7 @@
 // (also spawned by test-alice.mjs; package.json is claimed by another session, so there is no separate npm script yet).
 import { resourceLevel } from '../src/analysis/alice/resourceLevel.ts';
 import { defaultUnits, unitsForAssign } from '../src/analysis/alice/assignDefault.ts';
-import { assignResource, setAssignment, assignmentRows } from '../src/workspace/p6bp/resources.js';
+import { assignResource, setAssignment, assignmentRows } from '../src/workspace/p6bp/resources.ts';
 
 let n = 0, fails = 0;
 const ok = (c, m) => { n++; if (!c) { fails++; console.log('  FAIL ' + m); } else console.log('  ok   ' + m); };

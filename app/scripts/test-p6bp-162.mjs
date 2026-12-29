@@ -7,7 +7,7 @@ import { fileURLToPath } from 'node:url';
 import * as E from '../src/engine/engine.js';
 import * as SP from '../src/io/spider.js';
 import { runSpiderLevel, levelledForApp } from '../src/analysis/parity/spiderLevel.js';
-import { remainingLaborGrid } from '../src/workspace/p6bp/remainingGrid.js';
+import { remainingLaborGrid } from '../src/workspace/p6bp/remainingGrid.ts';
 import { SKIPPED, presetById } from '../src/workspace/p6bp/layouts.js';
 import { DEFAULT_SETTINGS, normalizeSettings } from '../src/analysis/gantt/settings.js';
 import strings from '../src/i18n/ws/p6bp162.json' with { type: 'json' };

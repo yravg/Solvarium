@@ -3,7 +3,7 @@
 import React, { useEffect, useState } from 'react';
 import type { KeyboardEvent as ReactKeyboardEvent, ReactElement } from 'react';
 import { useC01Css } from '../components/c01css.ts';
-import RawSelectorBar from '../components/SelectorBar.jsx';
+import RawSelectorBar from '../components/SelectorBar.tsx';
 import * as LA from '../components/layoutActions.ts';
 import { managerRows, layoutContents } from '../logic/selectorBar.js';
 import { keyActivate } from '../../util/keyActivate.ts';

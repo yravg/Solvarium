@@ -4,7 +4,7 @@ import { readFileSync } from 'node:fs';
 import { bandTree } from '../src/analysis/gantt/groupSort.ts';
 import { groupKeyOf } from '../src/analysis/gantt/filters.ts';
 import { createPanels } from '../src/workspace/logic/panels.js';
-import * as S from '../src/workspace/p6bp/split.js';
+import * as S from '../src/workspace/p6bp/split.ts';
 import * as L from '../src/workspace/p6bp/layouts.js';
 import strings from '../src/i18n/ws/p6bpfix2.json' with { type: 'json' };
 
@@ -64,14 +64,14 @@ ok(chart.filter((c) => c.sum).every((c) => phase[at(chart, c.key)] !== ''), 'eve
 
 const here = new URL('.', import.meta.url);
 const src = (f) => readFileSync(new URL(f, here), 'utf8');
-const grip = src('../src/workspace/p6bp/PaneSplit.jsx');
+const grip = src('../src/workspace/p6bp/PaneSplit.tsx');
 ok(grip.includes('role="separator"') && grip.includes('aria-valuenow') && grip.includes('stepSplit'), 'the grip is a separator, exposes its value, and moves with the arrow keys');
 for (const [file, id, tid] of [
-  ['Relationships.jsx', 'relationships', 'p6bp-rel-split'],
-  ['Notebook.jsx', 'notebook', 'p6bp-note-split'],
-  ['Steps.jsx', 'steps', 'p6bp-step-split'],
-  ['Feedback.jsx', 'feedback', 'p6bp-fb-split'],
-  ['Discussion.jsx', 'discussion', 'p6bp-disc-split'],
+  ['Relationships.tsx', 'relationships', 'p6bp-rel-split'],
+  ['Notebook.tsx', 'notebook', 'p6bp-note-split'],
+  ['Steps.tsx', 'steps', 'p6bp-step-split'],
+  ['Feedback.tsx', 'feedback', 'p6bp-fb-split'],
+  ['Discussion.tsx', 'discussion', 'p6bp-disc-split'],
 ]) {
   const body = src('../src/workspace/p6bp/' + file);
   ok(body.includes('PaneSplit') && (body.includes("'" + id + "'") || body.includes('"' + id + '"')), file + ' mounts the inner splitter');

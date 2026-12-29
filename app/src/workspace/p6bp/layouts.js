@@ -1,7 +1,7 @@
 // P6 activity-table layouts (P6BP-150 to 173). A preset is columns, widths, the WBS band and the bottom dock.
 // Pure: applyPreset returns the previous slice so the caller can put it back. The Gantt reads layCols.
 import { progressPct } from '../../analysis/gantt/progress.ts';
-import { P6_DEFAULT } from './tabs.js';
+import { P6_DEFAULT } from './tabs.ts';
 import { P6_GLOBAL } from './p6Layouts.generated.js';
 
 const num = (v) => { const n = +v; return Number.isFinite(n) ? n : 0; };

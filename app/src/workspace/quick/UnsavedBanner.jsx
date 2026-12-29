@@ -3,7 +3,7 @@
 import React from 'react';
 import { tr } from '../../i18n/index.ts';
 import { G } from '../shell/glyphs.jsx';
-import { saveSchedule } from './SaveBar.jsx';
+import { saveSchedule } from './SaveBar.tsx';
 import { saveRefusal } from '../logic/editions.js';
 
 export default function UnsavedBanner({ app }) {

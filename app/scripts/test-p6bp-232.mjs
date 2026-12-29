@@ -2,7 +2,7 @@
 // the Project group option, exporting the selected row and the signed-in user's name. Node only, no browser.
 import { readFileSync } from 'node:fs';
 import { P6_GLOBAL } from '../src/workspace/p6bp/p6Layouts.generated.js';
-import { layoutGroups, copySpiderModes, spiderModesOf, recommendLayout, sourceKindOf, readShowProject, writeShowProject, exportRow, rowPlf, plfFileName, accountName, userLabel } from '../src/workspace/p6bp/openLayout.js';
+import { layoutGroups, copySpiderModes, spiderModesOf, recommendLayout, sourceKindOf, readShowProject, writeShowProject, exportRow, rowPlf, plfFileName, accountName, userLabel } from '../src/workspace/p6bp/openLayout.ts';
 import { parsePlf } from '../src/io/plf.ts';
 import { layoutFromPlf } from '../src/io/plfLayout.ts';
 import pack from '../src/i18n/ws/p6bp232.json' with { type: 'json' };
@@ -101,7 +101,7 @@ eq([userLabel('', 'You'), userLabel('   ', 'You'), userLabel('Ana')], ['You', 'Y
 console.log('--- strings and UI source ---');
 eq(Object.keys(pack.en).join(), Object.keys(pack.id).join(), 'strings in en and id');
 ok(Object.keys(pack.en).every(k => /^ws\.p6bp232\./.test(k)), 'every key is ws.p6bp232.*');
-const ol = readFileSync(new URL('../src/workspace/p6bp/OpenLayout.jsx', import.meta.url), 'utf8');
+const ol = readFileSync(new URL('../src/workspace/p6bp/OpenLayout.tsx', import.meta.url), 'utf8');
 const lp = readFileSync(new URL('../src/workspace/shell/LayoutPresets.jsx', import.meta.url), 'utf8');
 ok(['ol-copy-spider', 'ol-picker', 'ol-show-project', 'onExport(sel)', 'SugCard'].every(t => ol.includes(t)), 'the dialog has the copy picker, the option, the selected-row export and the suggestion card');
 ok(['exportRowFile', 'recommendLayout', 'ol-rec', 'ol-rec-use', 'user={userName}'].every(t => lp.includes(t)), 'the shell exports the selected row, recommends and passes the user name');

@@ -34,7 +34,7 @@ import {
   upsertCustomCurve,
   deleteCustomCurve,
 } from '../src/workspace/logic/curves.js';
-import { setAssignment, assignmentRows } from '../src/workspace/p6bp/resources.js';
+import { setAssignment, assignmentRows } from '../src/workspace/p6bp/resources.ts';
 import actionsProject from '../src/workspace/p6mode/actionsProject.js';
 import actionsEnterprise from '../src/workspace/p6mode/actionsEnterprise.js';
 import actionsTools from '../src/workspace/p6mode/actionsTools.js';

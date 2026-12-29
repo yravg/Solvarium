@@ -53,7 +53,7 @@ function textAttrOk(attrPath) {
 export function scan(src) {
   const hits = [];
   const add = (node, text) => hits.push({ line: node.loc.start.line, text: text.replace(/\s+/g, ' ').trim() });
-  const ast = parse(src, { sourceType: 'module', plugins: ['jsx'] });
+  const ast = parse(src, { sourceType: 'module', plugins: ['jsx', 'typescript'] });
   traverse(ast, {
     JSXText(p) { const t = cleanJsx(p.node.value); if (t && wordy(t)) add(p.node, t); },
     JSXAttribute(p) {
