@@ -5,7 +5,7 @@
 import * as E from '../src/engine/engine.js';
 import * as A from '../src/engine/arcl.ts';
 import * as IN from '../src/workspace/logic/interruptions.js';
-import * as LD from '../src/workspace/logic/loading.js';
+import * as LD from '../src/workspace/logic/loading.ts';
 import * as RG from '../src/workspace/logic/reportGrid.ts';
 import { explainWhy } from '../src/workspace/logic/whyTrace.js';
 import { usageOf } from '../src/workspace/logic/plan.js';

@@ -812,7 +812,7 @@ section('F47 schedule statistics and the resource overload report (Riverside dem
   ok(O.windows.every(w => w.acts.length > 0 && w.acts.every(id => (P.activities.find(a => a.id === id).req[w.res] || 0) > 0)), 'every window names activities that use that resource');
   eq(RS.overloadReport(P, { ...C, usage: { LAB: [], EXC: [], PIL: [], CRP: [], STL: [], MEP: [] } }, day0).resDays, 0, 'no usage, no overload');
 }
-import * as PS from '../src/workspace/logic/printSetup.js';
+import * as PS from '../src/workspace/logic/printSetup.ts';
 import { PAGE_W, paginate as svgPaginate, ganttSvg } from '../src/analysis/gantt/svgExport.ts';
 section('F47 print setup: paper, margins, fit to N pages wide, repeated header, legend on the last page');
 {
@@ -884,7 +884,7 @@ section('F47 export rows: the report and the 2D pivot as sheet rows (XLSX / CSV)
   const pv = RG.pivot2d(placed, mg.periods, { rowBy: 'res' }), pr = RG.pivotRows(pv, { row: 'Resource', total: 'Total' });
   eq([pr[0], pr.length, pr[pr.length - 1][0], pr[pr.length - 1][pr[0].length - 1]], [['Resource', 'Jul 24', 'Aug 24', 'Sep 24', 'Oct 24', 'Nov 24', 'Total'], 8, 'Total', 222870], '2D rows: header, six resources, a Total row ending in the grand total');
 }
-import * as PM from '../src/workspace/logic/printModel.js';
+import * as PM from '../src/workspace/logic/printModel.ts';
 section('F47 print model: the Gantt of the day-grid CPM as the SVG export model, cut into pages');
 {
   const P = E.buildConstruction(), C = E.solveCPM(P), day0 = RG.epochDay('2024-07-15');

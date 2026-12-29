@@ -17,7 +17,7 @@ import { bestOfDispatchVariants, readSpiderResourceModel } from '../src/analysis
 import { runSpiderLevel, cpmForApp } from '../src/analysis/parity/spiderLevel.js';
 import { benchSpiderFile } from './spider-bench-synth.mjs';
 import { effectivePriorities, phasePriorities, phaseValues, mapUrgencyToPrior } from '../src/workspace/logic/priorityModel.ts';
-import { normalizeLimits, normalizeCalcOptions, normalizeRcsOptions, rcsMethod, rcsScriptLine, setResourceLevelling, levelledResources, p6Options, p6WhatIf, CALC_SUPPORT, RCS_SUPPORT, PROFILE_DIFFS } from '../src/workspace/logic/calcOptions.js';
+import { normalizeLimits, normalizeCalcOptions, normalizeRcsOptions, rcsMethod, rcsScriptLine, setResourceLevelling, levelledResources, p6Options, p6WhatIf, CALC_SUPPORT, RCS_SUPPORT, PROFILE_DIFFS } from '../src/workspace/logic/calcOptions.ts';
 import { projectToXER } from '../src/io/xer.js';
 import { startLevel } from '../src/workspace/logic/levelRun.ts';
 import { setTeam, setTeamRule, teamsForEngine } from '../src/workspace/logic/crews.js';

@@ -4,7 +4,7 @@
 //   share of a stretch = value x overlap(activity span, stretch) / stretch length
 // An activity at one point (Start = End) has no length and gets nothing; it is listed in `skipped`. Nothing here touches the schedule or the engine.
 import { extOf, withExt } from './resModel.js';
-import { setupOf, fieldValue } from './lob.js';
+import { setupOf, fieldValue } from './lob.ts';
 
 export interface LinearCharRow {
   char: string;

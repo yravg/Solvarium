@@ -1,8 +1,8 @@
 import { computeCosts, solveCPM } from '../../engine/engine.js';
-import { decisionWindow, decisionDelay } from '../../workspace/logic/decisionDelay.js';
-import { reportingAge } from '../../workspace/logic/reportingAge.js';
-import { rankScenarios } from '../../workspace/logic/scenarioRank.js';
-import { shiftAdvisor } from '../../workspace/logic/shiftAdvisor.js';
+import { decisionWindow, decisionDelay } from '../../workspace/logic/decisionDelay.ts';
+import { reportingAge } from '../../workspace/logic/reportingAge.ts';
+import { rankScenarios } from '../../workspace/logic/scenarioRank.ts';
+import { shiftAdvisor } from '../../workspace/logic/shiftAdvisor.ts';
 import { mobilisation } from '../optimize/objective.ts';
 import { finishDayOf } from '../../util/finishDay.js';
 import { isoOf } from '../../workspace/logic/projectProps.js';

@@ -11,7 +11,7 @@ import {
   optimizeValue,
   computeSdpmLifecycleState,
 } from '../../app/src/analysis/value/valueFunction.js';
-import { fixTargets, bufferState, trendPoint } from '../../app/src/workspace/logic/riskTargets.js';
+import { fixTargets, bufferState, trendPoint } from '../../app/src/workspace/logic/riskTargets.ts';
 
 const SINCE = '1.8.0';
 const round2 = (n) => Math.round((Number(n) || 0) * 100) / 100;

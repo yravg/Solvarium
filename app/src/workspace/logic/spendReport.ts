@@ -6,7 +6,7 @@
 // then `<Res>_<field>` per resource. A rule the exports do not show is marked ASSUMED.
 import { makeCtx, hpdOf } from './ctx.js';
 import { costItems, periodGrid, isoOfDay, epochDay } from './reportGrid.ts';
-import { occupiedDays } from './loading.js';
+import { occupiedDays } from './loading.ts';
 import { volumeOf, readAssignments } from './resModel.js';
 import { normalizeMaterials, consumptionEvents } from './materials.js';
 import { normalizeModel, calcModel } from './costModel.js';

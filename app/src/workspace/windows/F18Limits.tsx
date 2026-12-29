@@ -5,7 +5,7 @@ import { normalizeLimits, fundingInflows, limitsForEngine, limitPeriodsText } fr
 import { fundingLimit } from '../logic/fundingSchedule.ts';
 import { dayToIso } from '../logic/ctx.js';
 import { normalizeMaterials } from '../logic/materials.js';
-import { normalizeCentres } from '../logic/costCentres.js';
+import { normalizeCentres } from '../logic/costCentres.ts';
 import { Btn, Chip, Sec, Check } from './c04kit.tsx';
 
 interface LimitPeriod {

@@ -4,7 +4,7 @@
 import { existsSync, readFileSync } from 'node:fs';
 import { catalog } from '../src/workspace/logic/tableEngine.ts';
 import { selectFieldRows } from '../src/workspace/logic/spiderFieldList.js';
-import { a20Project } from '../src/workspace/logic/riskScenarios.js';
+import { a20Project } from '../src/workspace/logic/riskScenarios.ts';
 import { threeScenarios, hasScenarios } from '../src/analysis/risk/threeScenarios.ts';
 import { inputCdf } from '../src/workspace/logic/spiderFields/risk.ts';
 import { spiderFixture } from './fixtures.mjs';

@@ -7,10 +7,10 @@
 //   ctx.scenarios = [{ name, project }] (the schedule on screen first) for scenario-rank.
 //   inputDefaults(runner, project) -> { <key>: default }; the activity default is the open activity with the least float that still has some.
 import * as E from '../../engine/engine.js';
-import { decisionWindow, decisionDelay } from './decisionDelay.js';
-import { reportingAge } from './reportingAge.js';
-import { rankScenarios } from './scenarioRank.js';
-import { shiftAdvisor } from './shiftAdvisor.js';
+import { decisionWindow, decisionDelay } from './decisionDelay.ts';
+import { reportingAge } from './reportingAge.ts';
+import { rankScenarios } from './scenarioRank.ts';
+import { shiftAdvisor } from './shiftAdvisor.ts';
 import { optimizeObjective, mobilisation, buildObjective, ALICE_PRESETS } from '../../analysis/optimize/objective.ts';
 import { minCrews } from '../../analysis/alice/crews.ts';
 import { costReport } from '../../analysis/alice/costReport.ts';

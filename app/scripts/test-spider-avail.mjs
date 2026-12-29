@@ -14,7 +14,7 @@ import * as RSC from '../src/analysis/parity/spiderRsc.ts';
 import { verifySpiderSchedule } from '../src/analysis/parity/spiderOptimize.ts';
 import { runSpiderLevel, levelledForApp } from '../src/analysis/parity/spiderLevel.js';
 import * as SP from '../src/io/spider.js';
-import * as PER from '../src/workspace/logic/periods.js';
+import * as PER from '../src/workspace/logic/periods.ts';
 import { spiderCapOf } from '../src/workspace/logic/calcCommands.ts';
 import { overloadRows, checkWarnings } from '../src/workspace/logic/calcReport.ts';
 

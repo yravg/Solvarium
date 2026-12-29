@@ -265,7 +265,7 @@ section('F01 Part B: production events, cost entries, materials, performance');
 {
   const { floatCells, costCentreOf, costFormulaComps } = await import('../src/workspace/logic/activityProps.ts');
   const CM = await import('../src/workspace/logic/costModel.js'), MT = await import('../src/workspace/logic/materials.js'), RM = await import('../src/workspace/logic/resModel.js');
-  const PE = await import('../src/workspace/logic/periods.js'), PI = await import('../src/workspace/logic/perfInput.js'), CC = await import('../src/workspace/logic/costCentres.js');
+  const PE = await import('../src/workspace/logic/periods.ts'), PI = await import('../src/workspace/logic/perfInput.js'), CC = await import('../src/workspace/logic/costCentres.ts');
   const { build, act, link } = await import('./spider-synth.mjs'), SPI = await import('../src/io/spider.js');
   const g0 = propsOf(P0, 'A4', ctx), rid = Object.keys(g0.asg)[0];
   ok(rid && g0.prodEvents.length === 0 && g0.costEntries.length === 0 && g0.matEntries.length === 0, 'a project without the models: empty rows, resource ' + rid);

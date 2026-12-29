@@ -3,13 +3,13 @@
 // What is calculated: the three versions differ in durations and activities only, so every parameter has three-point values from the engine CPM of each version:
 // Duration (own and cumulative), Start, Finish and Total Cost (finishTriples + start here), and the project's own data re-evaluated on each version (extraTriples):
 // cost components (F32), cost centres (F58), material quantities, sets and centres (F59), numeric user fields. Pure, no state.
-import { variantProject, evaluate, finishTriples, onlyIn, orderIssues, WHICH } from './riskScenarios.js';
-import { measure, DEFAULT_PROB, clampProb } from './riskTargets.js';
+import { variantProject, evaluate, finishTriples, onlyIn, orderIssues, WHICH } from './riskScenarios.ts';
+import { measure, DEFAULT_PROB, clampProb } from './riskTargets.ts';
 import { normalizeModel, calcModel } from './costModel.js';
-import { normalizeCentres, centreValues } from './costCentres.js';
+import { normalizeCentres, centreValues } from './costCentres.ts';
 import { normalizeMaterials, consumptionEvents } from './materials.js';
 import { makeCtx } from './ctx.js';
-import { userFieldKeys } from './loading.js';
+import { userFieldKeys } from './loading.ts';
 
 export interface RiskParamItem {
   id: string;

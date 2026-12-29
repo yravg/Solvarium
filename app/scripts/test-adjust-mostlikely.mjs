@@ -18,7 +18,7 @@ import { computeSpiderDrag } from '../src/analysis/parity/spiderDrag.ts';
 import { runSpiderLevel } from '../src/analysis/parity/spiderLevel.js';
 import { reviewModel } from '../src/workspace/logic/floatReview.ts';
 import { spiderFixture } from './fixtures.mjs';
-import { normalizeCalcOptions, applyCalcRecord, CALC_SUPPORT } from '../src/workspace/logic/calcOptions.js';
+import { normalizeCalcOptions, applyCalcRecord, CALC_SUPPORT } from '../src/workspace/logic/calcOptions.ts';
 import { build, act, link, iso } from './spider-synth.mjs';
 
 let fails = 0, passes = 0;

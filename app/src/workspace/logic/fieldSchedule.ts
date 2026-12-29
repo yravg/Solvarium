@@ -13,7 +13,7 @@
 //   the Solvarium notes sheet instead, so no formula is overwritten.
 import { actualsFromLog, forecastRerun } from '../../analysis/xlg/fieldActuals.ts';
 import { clock, moment } from '../../analysis/xlg/fieldUtil.ts';
-import { hpdFor } from './activityTypes.js';
+import { hpdFor } from './activityTypes.ts';
 import { logRowsOp } from '../../io/xlsxPatch.ts';
 
 export interface FieldScheduleRow {

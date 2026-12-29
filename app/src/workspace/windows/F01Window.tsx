@@ -14,13 +14,13 @@ import { defaultNewActivity, cloneProject, isoOfDay } from '../logic/projectEdit
 import { userFieldRows, setUserValue } from '../logic/userFields.js';
 import { spiderAnalysis } from '../../analysis/parity/api.ts';
 import { calcMoreOf, linksOf, additionalOf } from '../logic/activityCalc.ts';
-import { hpdFor } from '../logic/activityTypes.js';
+import { hpdFor } from '../logic/activityTypes.ts';
 import { LAG_UNITS, VOLUME_UNITS } from '../logic/linkEdit.ts';
 import { useRelTarget, useProduction } from '../logic/engineOptions.js';
 import * as ST from '../logic/structures.ts';
 import { linkOf } from '../logic/userFields.js';
 import { varLoadModel, varLoadMode, VAR_LOAD_MODES } from '../logic/varLoad.ts';
-import { normalizeRcsOptions } from '../logic/calcOptions.js';
+import { normalizeRcsOptions } from '../logic/calcOptions.ts';
 import { costComps, costComponentRows, materialPlanRows, assignAsOptions } from '../logic/f01Plan.ts';
 import { makeCtx } from '../logic/ctx.js';
 import * as RP from '../logic/refPaths.ts';

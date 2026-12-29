@@ -1,6 +1,6 @@
 // Resource loading series for the inspector's Loading tab and the bottom panel's Resources tab. Reads the usage of the plan on screen
 // (engine usage arrays: units in use per day index, as the Gantt histogram does) against the resource limit. Pure.
-import { availabilityFn } from './periods.js';
+import { availabilityFn } from './periods.ts';
 
 export interface HistogramResource {
   id: string;

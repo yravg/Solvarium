@@ -7,7 +7,7 @@ import { tagProject, listTags } from '../logic/schedulePage.ts';
 import { fmtDate } from '../../projects/store.ts';
 import { isoOf } from '../logic/projectProps.js';
 import * as C from '../logic/costModel.js';
-import * as G from '../logic/costCentres.js';
+import * as G from '../logic/costCentres.ts';
 import * as M from '../logic/materials.js';
 import { makeCtx } from '../logic/ctx.js';
 import * as RF from '../logic/reportFormats.ts';

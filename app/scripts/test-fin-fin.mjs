@@ -9,7 +9,7 @@ import * as PX from '../src/workspace/logic/portfolioExpenses.ts';
 import * as PF from '../src/workspace/logic/portfolio.js';
 import { demoLoader, demoProgramme } from '../src/workspace/logic/portfolioDemo.ts';
 import { dayToIso } from '../src/workspace/logic/ctx.js';
-import * as K from '../src/workspace/logic/financeCommands.js';
+import * as K from '../src/workspace/logic/financeCommands.ts';
 import * as NF from '../src/workspace/logic/npvFields.ts';
 import * as C from '../src/workspace/logic/costModel.js';
 import * as M from '../src/workspace/logic/materials.js';

@@ -7,7 +7,7 @@
 // ASSUMED: Spider documents which fields of these tables are compared only as "pages per object table"; every stored field of the table is compared.
 // ASSUMED: an overtime rule without tiers and without weekly surcharge counts as no rule (as the cost engine reads it, resModel.otRule).
 import { normalizeModel } from '../../workspace/logic/costModel.js';
-import { normalizeCentres } from '../../workspace/logic/costCentres.js';
+import { normalizeCentres } from '../../workspace/logic/costCentres.ts';
 import { normalizeMaterials } from '../../workspace/logic/materials.js';
 import { otRule, extOf } from '../../workspace/logic/resModel.js';
 

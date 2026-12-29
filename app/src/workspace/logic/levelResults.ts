@@ -15,7 +15,7 @@
 import { runSpiderLevel } from '../../analysis/parity/spiderLevel.js';
 import { spiderAnalysis } from '../../analysis/parity/api.ts';
 import { stepsWork } from '../../analysis/parity/spiderRsc.ts';
-import { setResourceLevelling } from './calcOptions.js';
+import { setResourceLevelling } from './calcOptions.ts';
 import { offPage, BIG } from './offPage.js';
 import { resourceDependencies as airlDependencies } from '../../analysis/gantt/layers.ts'; // the blocker of every delayed activity (SPG-16), shared with the Gantt arrows
 

@@ -2,8 +2,8 @@
 // the pages they show on, pagination styles, left table part / graphic part / left part on the first column only, logo corner and pages, legend pages, page note,
 // and the Print Templates Table row. Hand-computed: A3 landscape = 1587 x 1122 px at 96 dpi with 0 margins (floor(420 x 96 / 25.4), floor(297 x 96 / 25.4)).
 // Every default keeps today's output byte for byte. Usage: node scripts/test-print-setup.mjs   (npm run test:print-setup)
-import * as PS from '../src/workspace/logic/printSetup.js';
-import * as PM from '../src/workspace/logic/printModel.js';
+import * as PS from '../src/workspace/logic/printSetup.ts';
+import * as PM from '../src/workspace/logic/printModel.ts';
 
 let fails = 0, passes = 0;
 const ok = (c, m) => { console.log((c ? '  ok   ' : '  FAIL ') + m); c ? passes++ : fails++; };

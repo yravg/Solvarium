@@ -11,9 +11,9 @@ import { dmy, isoAdd } from './portfolio.ts';
 import { distributionSvg } from './charts.ts';
 import { trackDecisions, type DecisionInput } from './distribution.ts';
 import { printPage, printTable, escHtml } from '../forensics/print.ts';
-import { ganttModel, plan as pagePlan, renderPage } from '../../workspace/logic/printModel.js';
-import { DEFAULT_SETUP, normalizeSetup } from '../../workspace/logic/printSetup.js';
-import { setupOf, lobModel, lobScene, lobSvg } from '../../workspace/logic/lob.js';
+import { ganttModel, plan as pagePlan, renderPage } from '../../workspace/logic/printModel.ts';
+import { DEFAULT_SETUP, normalizeSetup } from '../../workspace/logic/printSetup.ts';
+import { setupOf, lobModel, lobScene, lobSvg } from '../../workspace/logic/lob.ts';
 
 export type AudienceKind = 'pmo' | 'client' | 'board' | 'custom';
 export type AudienceSectionKey = 'decision' | 'moved' | 'caused' | 'quality' | 'risk' | 'benchmark' | 'kpi' | 'gantt' | 'qsra' | 'tl' | 'health';

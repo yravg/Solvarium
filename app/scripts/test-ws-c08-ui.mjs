@@ -452,7 +452,7 @@ console.log('F46 Earned value');
   ok((await app(pg, () => window.__printed)) === 1 && (await app(pg, () => !!window.__printFrame && window.__printFrame.contentDocument.querySelectorAll('table').length === 1)), 'PDF: the print-ready page (one table) goes to the print dialog');
   // the cost centre basis: a cost model and a centre kept on the project (F32 / F58)
   await app(pg, async () => {
-    const C = await import('/src/workspace/logic/costModel.js'), G = await import('/src/workspace/logic/costCentres.js'), a = window.__wsApi;
+    const C = await import('/src/workspace/logic/costModel.js'), G = await import('/src/workspace/logic/costCentres.ts'), a = window.__wsApi;
     let m = C.emptyModel(); let r = C.addComponent(m, { code: 'FX', name: 'Fixed', basis: 'fixed' }); m = r.model; const fx = r.id;
     r = C.addEntry(m, { comp: fx, kind: 'activity', obj: 'A4', fix: 20000 }); m = r.model; a.setExt('F32', m, 'test cost model');
     let cm = G.emptyCentres(); const g = G.addCentre(cm, { code: 'FXC', name: 'Fixed centre' }); cm = G.setMember(g.model, g.id, 'component', fx); a.setExt('F58', cm, 'test centres');

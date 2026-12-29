@@ -8,7 +8,7 @@ import * as NW from '../src/analysis/parity/network.js';
 import * as RSC from '../src/analysis/parity/spiderRsc.ts';
 import * as SP from '../src/io/spider.js';
 import { solveSpiderLevel, runSpiderLevel, normalizeLevelOptions, stretchDurations, withDurations } from '../src/analysis/parity/spiderLevel.js';
-import { rcsLevelExtras, normalizeRcsOptions } from '../src/workspace/logic/calcOptions.js';
+import { rcsLevelExtras, normalizeRcsOptions } from '../src/workspace/logic/calcOptions.ts';
 
 let fails = 0, passes = 0;
 const ok = (c, m) => { console.log((c ? '  ok  ' : '  FAIL ') + m); c ? passes++ : fails++; };

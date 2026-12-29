@@ -16,7 +16,7 @@ import { parseSpiderJSON, spiderVariableLoad } from '../../io/spider.js';
 import { varLoadMode } from './varLoad.ts';
 import { readSkills, whereUsed } from './crews.js';
 import { readSpiderResourceModel } from '../../analysis/parity/spiderRsc.ts';
-import { dphOf, volumeOf, workloadOf } from './activityTypes.js';
+import { dphOf, volumeOf, workloadOf } from './activityTypes.ts';
 
 export const ABORT_RULES = ['negDuration', 'negVolume', 'negProductivity', 'prodNoProductivity', 'hammockNoFinish', 'teamCalendar', 'skillNoProductivity', 'linkCycle', 'prevVersionMissing', 'portfolioNoPortfolio'];
 export const WARNING_RULES = ['overload', 'overAssigned', 'constraintViolation', 'negativeFloat', 'variableLoad', 'spiderNote', 'materialOverrun', 'workloadOver'];

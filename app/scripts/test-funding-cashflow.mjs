@@ -14,7 +14,7 @@ import { fileURLToPath, pathToFileURL } from 'node:url';
 import { build } from 'esbuild';
 import * as FN from '../src/workspace/logic/finance.js';
 import * as FA from '../src/workspace/logic/fundingActs.ts';
-import * as G from '../src/workspace/logic/costCentres.js';
+import * as G from '../src/workspace/logic/costCentres.ts';
 import * as FS from '../src/workspace/logic/fundingSchedule.ts';
 import * as CR from '../src/workspace/logic/cashFlowReport.ts';
 import { normalizeLimits, limitsForEngine, fundingInflows, stampInflows, atMs } from '../src/workspace/logic/limitUse.ts';

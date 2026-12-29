@@ -3,7 +3,7 @@
 // ASSUMED (the Spider text names the types and no flows): COSTCENT is the money of the cost lines that centre holds (a derived centre sums its parts with their signs);
 // MAT, MATCENT and MATSET are the material's own cost plan (consumed quantity times the price in force that day, F59), a centre or a set being the sum of its members;
 // funding components never count as cost. COMMON needs no flows: its code names a component, or '*' / ALL means every component (financeCommands.applyRules).
-import { centreOfLine } from './costCentres.js';
+import { centreOfLine } from './costCentres.ts';
 import { consumptionEvents, priceAt } from './materials.js';
 import { dayToIso } from './ctx.js';
 
@@ -27,7 +27,7 @@ export interface NpvTypeFieldsResult {
 }
 
 interface CostLineLike { comp: string; daily: Map<number, number> | Array<[number, number]> }
-interface CostCentreLike { id: string; code: string; name?: string; derived?: Array<{ centre: string; sign?: number }> }
+interface CostCentreLike { id: string; code: string; name?: string; derived?: Array<{ centre: string; sign?: number }> | null }
 interface MatEntryLike { id: string; code: string; name?: string; members?: string[] }
 
 export interface NpvTypeFieldsInput {

@@ -11,9 +11,9 @@
 import * as NW from '../src/analysis/parity/network.js';
 import * as RSC from '../src/analysis/parity/spiderRsc.ts';
 import * as SP from '../src/io/spider.js';
-import * as LD from '../src/workspace/logic/loading.js';
+import * as LD from '../src/workspace/logic/loading.ts';
 import * as H from '../src/workspace/logic/histogram.ts';
-import * as PR from '../src/workspace/logic/periods.js';
+import * as PR from '../src/workspace/logic/periods.ts';
 import * as RM from '../src/workspace/logic/resModel.js';
 import { build, act, iso } from './spider-synth.mjs';
 

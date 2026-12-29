@@ -13,7 +13,7 @@
 import { makeCtx, bucketOf, bucketLabel, r2, dayToIso } from './ctx.js';
 import { convert, baseCodeOf } from './finance.js';
 import { calcModel, normalizeModel } from './costModel.js';
-import { normalizeCentres, suggestCentres, addCentre, centreValues, centreOfLine } from './costCentres.js';
+import { normalizeCentres, suggestCentres, addCentre, centreValues, centreOfLine } from './costCentres.ts';
 import { dayNum, planDates } from './portfolio.js';
 
 export type ExpenseBasis = 'planned' | 'actual' | 'total';

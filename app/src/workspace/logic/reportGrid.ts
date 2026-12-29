@@ -4,7 +4,7 @@
 // the working days the plan gives each activity (loading.occupiedDays), spread evenly (loading.costSeries rule). What is not covered is said in the window:
 // fixed activity costs are not in the assignment rows, a variable load is spread flat, and the plan is the day-grid CPM on screen.
 import { readAssignments, readResources } from './resModel.js';
-import { occupiedDays } from './loading.js';
+import { occupiedDays } from './loading.ts';
 
 const DAY = 86400000;
 export const UNITS = ['day', 'week', 'month', 'quarter', 'year', 'custom'];

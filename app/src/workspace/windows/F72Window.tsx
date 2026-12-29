@@ -3,7 +3,7 @@
 // zones coloured by status at the scrub date. The maths is in workspace/logic/lob.js; the setup and the zones are saved on the project (ext.F72).
 import React from 'react';
 import { lobBalance } from '../logic/lobBalance.ts';
-import { fieldCatalog, setupOf, lobModel, lobScene, lobSvg, lobPrintHtml, zoneStatus, zonesFromPoints, autoPlaceByZone, LINE_FORMS, STATUS_COLORS } from '../logic/lob.js';
+import { fieldCatalog, setupOf, lobModel, lobScene, lobSvg, lobPrintHtml, zoneStatus, zonesFromPoints, autoPlaceByZone, LINE_FORMS, STATUS_COLORS } from '../logic/lob.ts';
 import { download } from '../../analysis/quality/xlsx.ts';
 import F72Library from './F72Library.tsx';
 import * as ED from '../logic/lobEdit.ts';

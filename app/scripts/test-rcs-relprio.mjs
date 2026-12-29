@@ -17,7 +17,7 @@ import { makeApi } from '../src/workspace/api.js';
 import { workspaceActions } from '../src/state/workspace.ts';
 import { loadKit } from './agent-harness.mjs';
 import { relativeValues } from '../src/workspace/logic/priorityModel.ts';
-import { RCS_SUPPORT } from '../src/workspace/logic/calcOptions.js';
+import { RCS_SUPPORT } from '../src/workspace/logic/calcOptions.ts';
 import { startLevel } from '../src/workspace/logic/levelRun.ts';
 import { SPIDER_KEYS, spiderFixture } from './fixtures.mjs';
 

@@ -1,6 +1,6 @@
 import { finishDayOf } from '../../util/finishDay.js';
 import { isoAddDays } from '../../util/dates.ts';
-import { buildCalendarWeekLoad } from '../../workspace/logic/simpleMitigation.js';
+import { buildCalendarWeekLoad } from '../../workspace/logic/simpleMitigation.ts';
 import { effectiveActualCost, effectivePct } from '../progress/progressModel.ts';
 import { wasmSimpleBriefKpis, wasmSimpleBriefScurve } from '../../engine/analysisWasmBridge.ts';
 

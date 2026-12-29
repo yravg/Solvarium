@@ -3,7 +3,7 @@
 // 'detailed' = + the stages as focusable pieces with a label, the stage lags as hatched boxes, the levelling pauses labelled.
 // Sources: stages = a.intr.stages (F69, imported workInterruptions), their placement stagePiecesDays; pauses = res.pieces of a levelled day-grid run.
 // ASSUMED: the look is the owner-approved mock's proposal (Spider's own drawing is not documented); the control lives in the Gantt options bar.
-import { satelliteMain } from '../../workspace/logic/activityTypes.js';
+import { satelliteMain } from '../../workspace/logic/activityTypes.ts';
 import { stagePiecesDays, pieceGapsDays, optionsOf } from '../../workspace/logic/interruptions.js';
 import { wasmGanttInterruptBatch } from '../../engine/analysisWasmBridge.ts';
 

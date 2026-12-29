@@ -405,7 +405,7 @@ console.log('F46 EVA bases: cost centre and cost component');
 {
   const X = await import('../src/workspace/logic/eva.js');
   const C = await import('../src/workspace/logic/costModel.js');
-  const G = await import('../src/workspace/logic/costCentres.js');
+  const G = await import('../src/workspace/logic/costCentres.ts');
   const P = await import('../src/workspace/logic/perfInput.js');
   const { makeCtx } = await import('../src/workspace/logic/ctx.js');
   const S = '2024-07-15', p0 = chain(), cpm0 = E.solveCPM(p0);

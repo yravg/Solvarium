@@ -1,8 +1,8 @@
 import { solveCPM, computeDragTable, makeCalendar, airl, makeOrder, auditSchedule } from '../../engine/engine.js';
 import { solveRcpspRlJs } from '../../engine/rcpspRl.js';
 import { simulate } from '../risk/mc.js';
-import { targetRows, fixTargets, criticalSchedule, trendPoint, clampProb } from '../../workspace/logic/riskTargets.js';
-import { scenOf } from '../../workspace/logic/riskScenarios.js';
+import { targetRows, fixTargets, criticalSchedule, trendPoint, clampProb } from '../../workspace/logic/riskTargets.ts';
+import { scenOf } from '../../workspace/logic/riskScenarios.ts';
 import { addBaselineCopy, assignBaselineSlot } from '../baselines/baselines.js';
 import { computeForensicDelaySplit, buildHandoverDossier } from './handoverDelay.ts';
 import { wasmValueDistSamples } from '../../engine/analysisWasmBridge.ts';

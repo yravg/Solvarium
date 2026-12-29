@@ -6,7 +6,7 @@ import { evaluate, runCommandAsync } from '../logic/calcCommands.ts';
 import F10DgResult from './F10DgResult.tsx';
 import { warnTarget, openMode } from '../logic/warnTarget.ts';
 import { createRunLog, runDelta, resolvedItems } from '../logic/calcReport.ts';
-import { normalizeCalcOptions, normalizeRcsOptions } from '../logic/calcOptions.js';
+import { normalizeCalcOptions, normalizeRcsOptions } from '../logic/calcOptions.ts';
 import { startLevel } from '../logic/levelRun.ts';
 import { calcState } from '../logic/calcState.ts';
 import { dayGridPlan } from '../logic/dayGridCalc.ts';

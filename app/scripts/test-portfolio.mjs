@@ -2,7 +2,7 @@
 import * as E from '../src/engine/engine.js';
 import { createStore } from '../src/projects/store.ts';
 import { portfolioRow, sortBy } from '../src/analysis/reports/portfolio.ts';
-import { SNAPSHOT_FIELDS, TREND_MAX, makeSnapshot, failedSnapshot, checkSnapshot } from '../src/portfolio/schema.js';
+import { SNAPSHOT_FIELDS, TREND_MAX, makeSnapshot, failedSnapshot, checkSnapshot } from '../src/portfolio/schema.ts';
 
 let fails = 0;
 const ok = (c, m) => { console.log((c ? '  ✓ ' : '  ✗ ') + m); if (!c) fails++; };

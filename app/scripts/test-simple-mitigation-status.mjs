@@ -2,7 +2,7 @@
 // 1-Page Status Pack & S-Curve (SMW61..SMW63), and F218/F219 Simple Mode integration (SMW64).
 import * as E from '../src/engine/engine.js';
 import { SIMPLE_BLUEPRINTS, buildBlueprint, blueprintStartDate } from '../src/data/simpleBlueprints.js';
-import { buildCalendarWeekLoad, compareMitigations } from '../src/workspace/logic/simpleMitigation.js';
+import { buildCalendarWeekLoad, compareMitigations } from '../src/workspace/logic/simpleMitigation.ts';
 import { computeStatusPack, buildStatusPackTsv, buildExecutiveBriefHtml } from '../src/analysis/reports/simpleBrief.ts';
 import { runHealth } from '../src/agent/dcma.js';
 import * as SM from '../src/workspace/logic/simpleMode.ts';

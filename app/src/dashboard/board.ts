@@ -5,7 +5,7 @@
 import { normalizeDescription, GRID_COLS } from './describe.js';
 import { boardDescriptions } from './convert.ts';
 import { CATALOGUE } from './catalogue.ts';
-import { occupiedDays } from '../workspace/logic/loading.js';
+import { occupiedDays } from '../workspace/logic/loading.ts';
 import { floatHistogram } from '../agent/dcma.js';
 import { evaluateQuery } from './query.js';
 import { normalizeStyle, unknownStyle } from './styles.ts';

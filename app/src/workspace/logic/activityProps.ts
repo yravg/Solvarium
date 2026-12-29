@@ -13,7 +13,7 @@
 import { cloneProject, withHorizon, isoOfDay, dayOfIso, workDaysBetween } from './projectEdit.ts';
 import { freeFloats } from '../../analysis/gantt/layers.ts';
 import { moveKept } from '../../agent/agent.js';
-import * as AT from './activityTypes.js';
+import * as AT from './activityTypes.ts';
 import * as SW from './switches.ts';
 import * as LE from './linkEdit.ts';
 import * as ST from './structures.ts';
@@ -25,7 +25,7 @@ import { setAdjustable } from './dayAdjust.ts';
 import { calculate } from './assignCalc.ts';
 import { useProduction } from './engineOptions.js';
 import { actRowOf, cloneSrc } from './c02common.ts';
-import * as PE from './periods.js';
+import * as PE from './periods.ts';
 import * as CM from './costModel.js';
 import * as MT from './materials.js';
 import * as PI from './perfInput.js';

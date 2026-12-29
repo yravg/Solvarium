@@ -248,7 +248,7 @@ await t('S-03 bindings: bound menu items and the key / event hooks', async () =>
 await t('S-04 risk results: state, set values, import, delete, set to version', async () => {
   const RM = await import('../src/workspace/logic/riskMenu.ts');
   const R = await import('../src/workspace/logic/riskResults.ts');
-  const S = await import('../src/workspace/logic/riskScenarios.js');
+  const S = await import('../src/workspace/logic/riskScenarios.ts');
   const p0 = chain();
   eq(RM.riskState(p0), { runs: 0, trends: 0, opt: false, pes: false, scen: false, impact: 0, stored: 0 }, 'a fresh project stores no risk result');
   eq(RM.riskState(null).stored, 0, 'no project: nothing stored');
@@ -358,7 +358,7 @@ await t('S-04 risk menu: three submenus, notes under the items, the reasons', as
 });
 
 await t('S-05 script model: commands, stops, role needed, file limit', async () => {
-  const S = await import('../src/workspace/logic/scriptRun.js');
+  const S = await import('../src/workspace/logic/scriptRun.ts');
   const m0 = S.scriptModel('');
   eq([m0.count, m0.unsupported.length, m0.needs, m0.writes], [0, 0, 'viewer', false], 'an empty script has no commands and needs viewer');
   const mw = S.scriptModel('PROJDELRISK ();\n');

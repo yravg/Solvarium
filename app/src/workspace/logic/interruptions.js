@@ -13,7 +13,7 @@
 //     is short, minimum chunk and restrict limit in days at the calendar's mean day, res.pieces); option off = one piece. A continuous activity
 //     takes working days in a row there, never around a weekend or a holiday (ENG-016, engine.js noSplit).
 import { cloneSrc, actRowOf, hpdOf } from './c02common.ts';
-import { hpdFor, satelliteMain } from './activityTypes.js';
+import { hpdFor, satelliteMain } from './activityTypes.ts';
 
 const n = (v) => { const x = Number(v); return Number.isFinite(x) ? x : 0; };
 const r6 = (x) => String(+(+x).toFixed(6));

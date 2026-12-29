@@ -7,7 +7,7 @@ import { simulate } from '../src/analysis/risk/mc.js';
 import { expandTemplate } from '../src/analysis/risk/uncertainty.ts';
 import { facts, simFacts, narrative, traced, stamp } from '../src/analysis/reports/pack.js';
 import * as A from '../src/analysis/reports/audience.ts';
-import { lobDemo } from '../src/workspace/logic/lob.js';
+import { lobDemo } from '../src/workspace/logic/lob.ts';
 import * as TIA from '../src/analysis/forensics/tia.js';
 import * as AC from '../src/workspace/logic/activity.js';
 import { scenarioNameFrom } from '../src/agent/wording.ts';
@@ -86,7 +86,7 @@ ok(LV.qsra.status === 'not run', 'QSRA chart with no run: stated as not run');
 const withVis = A.audienceHtml(A.audienceReport(A.resolveAudience([], 'pmo'), { project: LP, meta, F: LF, sim: null, nar: narrative(LP, meta, LF, null, null), rows: [] }), st);
 ok((withVis.match(/<svg/g) || []).length >= 2 && withVis.includes('Time-location chart') && withVis.includes('Gantt snapshot') && withVis.includes('Key figures'), 'the report page embeds the visuals in the sections the template names');
 const aud = read('../src/analysis/reports/audience.ts');
-ok(/from '\.\.\/\.\.\/workspace\/logic\/printModel\.js'/.test(aud) && /from '\.\.\/\.\.\/workspace\/logic\/lob\.js'/.test(aud) && /from '\.\/charts\.ts'/.test(aud), 'the visuals are drawn by the modules of the live views (print model, TL chart, report charts), not redrawn');
+ok(/from '\.\.\/\.\.\/workspace\/logic\/printModel\.ts'/.test(aud) && /from '\.\.\/\.\.\/workspace\/logic\/lob\.ts'/.test(aud) && /from '\.\/charts\.ts'/.test(aud), 'the visuals are drawn by the modules of the live views (print model, TL chart, report charts), not redrawn');
 
 section('RPT-006 decision tracker: pending decisions with first-visible, informed and approved dates, age and an estimated cost of waiting');
 {

@@ -3,7 +3,7 @@
 import * as E from '../src/engine/engine.js';
 import { levelWithOptions, engineOptionsOn } from '../src/workspace/logic/engineOptions.js';
 import { varLoadMode, varLoadRanges, varLoadOption } from '../src/workspace/logic/varLoad.ts';
-import { normalizeRcsOptions, RCS_DEFAULTS } from '../src/workspace/logic/calcOptions.js';
+import { normalizeRcsOptions, RCS_DEFAULTS } from '../src/workspace/logic/calcOptions.ts';
 
 let pass = 0, fail = 0;
 const ok = (c, m) => { if (c) pass++; else { fail++; console.log('FAIL', m); } };

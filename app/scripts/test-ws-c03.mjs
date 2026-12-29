@@ -17,11 +17,11 @@ import { rowText, textsOfCol, fitWidth } from '../src/workspace/logic/ganttColFi
 import { copyRows } from '../src/workspace/logic/bulkEdit.ts';
 import { readRecord } from '../src/workspace/logic/perfInput.js';
 import { scenarioTrendPanel, mcTrendPanel } from '../src/workspace/logic/ganttPanes.js';
-import { setDur } from '../src/workspace/logic/riskScenarios.js';
+import { setDur } from '../src/workspace/logic/riskScenarios.ts';
 import { earnedSeries, beamOf, linkFilter, fitNameWidth, asgRows, paneAxis, paletteOf, PALETTE_DEFAULT, isHammock, dcmaCounts, statusLine } from '../src/workspace/logic/ganttPanes.js';
 import { explainWhy, delayReasons, reasonText, workingIntervals } from '../src/workspace/logic/whyTrace.js';
 import { aoaLayout, ranksOf, layeredLayout, neighbourhood, wbsTree, obsTree, proposeLink, sceneSvg, DIAGRAMS, NODE } from '../src/workspace/logic/diagrams.ts';
-import { fieldCatalog, fieldValue, setupOf, lobModel, segmentsCross, lobScene, lobSvg, zoneStatus, zonesFromPoints, autoPlaceByZone, lobDemo, PALETTE } from '../src/workspace/logic/lob.js';
+import { fieldCatalog, fieldValue, setupOf, lobModel, segmentsCross, lobScene, lobSvg, zoneStatus, zonesFromPoints, autoPlaceByZone, lobDemo, PALETTE } from '../src/workspace/logic/lob.ts';
 import { COL_GROUPS, COL_ALT, filterChooser } from '../src/workspace/logic/colChooser.ts';
 import { SPIDER_COLS, CHOOSABLE_COLS, spiderCell, spiderSortValue } from '../src/analysis/gantt/spiderCols.ts';
 import { reviewModel, reviewSettings, thresholdCritical, consistency, fnltExample, dragSamples, dayGridNet } from '../src/workspace/logic/floatReview.ts';
@@ -902,7 +902,7 @@ console.log('S10 Harbour Viaduct: chainage from and to, a chart that opens drawn
 {
   const { buildSample } = await import('../src/projects/samples.ts');
   const { libraryOf } = await import('../src/analysis/tlchart/derive.ts');
-  const L = await import('../src/workspace/logic/lob.js');
+  const L = await import('../src/workspace/logic/lob.ts');
   const h = buildSample('harbour'), worked = h.activities.filter(x => x.dur > 0), zone = worked.filter(x => /^Zone /.test(x.wbs)), res = E.solveCPM(h);
   ok(zone.every(x => x.uf && x.uf.TC_FINISH > x.uf.TC_START) && Math.max(...zone.map(x => x.uf.TC_FINISH)) === 2210, 'S10: zone work carries chainage from and to, 0 to 2210 m');
   ok(h.activities.filter(x => !/^Zone /.test(x.wbs)).every(x => !x.uf), 'S10: site and procurement has no position, it stays off the chart');

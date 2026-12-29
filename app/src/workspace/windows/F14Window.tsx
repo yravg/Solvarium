@@ -5,9 +5,9 @@
 import React from 'react';
 import { pressable } from '../logic/gridA11y.ts';
 import * as RM from '../logic/resModel.js';
-import * as LD from '../logic/loading.js';
+import * as LD from '../logic/loading.ts';
 import { planContext, usageOf, bookingsOf, spiderOn } from '../logic/plan.js';
-import { availabilityFn } from '../logic/periods.js';
+import { availabilityFn } from '../logic/periods.ts';
 import * as MT from '../logic/materials.js';
 import { makeCtx } from '../logic/ctx.js';
 import { fmtDay, monthYear } from '../../i18n/format.js';

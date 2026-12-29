@@ -6,7 +6,7 @@ import fs from 'node:fs';
 import * as NW from '../src/analysis/parity/network.js';
 import * as RSC from '../src/analysis/parity/spiderRsc.ts';
 import { normalizeLevelOptions, solveSpiderLevel } from '../src/analysis/parity/spiderLevel.js';
-import { normalizeRcsOptions, rcsLevelExtras, rcsScriptLine, RCS_SUPPORT } from '../src/workspace/logic/calcOptions.js';
+import { normalizeRcsOptions, rcsLevelExtras, rcsScriptLine, RCS_SUPPORT } from '../src/workspace/logic/calcOptions.ts';
 
 let fails = 0;
 const ok = (c, m) => { console.log((c ? '  ok   ' : '  FAIL ') + m); if (!c) fails++; };

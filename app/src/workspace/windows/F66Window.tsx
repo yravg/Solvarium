@@ -5,7 +5,7 @@ import React from 'react';
 import { tr } from '../../i18n/index.js';
 import { scheduleSig } from '../../analysis/risk/runState.ts';
 import { setupOf, inputsOf, payloadOf, runPrePost, critText, summary, runStats, subjectsOf, metricsOf, readout, histogramWd, scatter, dataTable, dataCsv, dataFileName, tornado, riskGantt, triggerChart, riskPeriods, areas, commonRisks, setProjectValues, exportToScenarios, deleteResults, runRecord, snapshotOf, publishedRisk, withoutF66Run, compareRuns, verifyWorkers, determinismLine, viewStatus, MODES, DIST_LABELS, FIELDS, FIELD_SUPPORT, DEFAULTS_PATCH } from '../logic/mcSetup.ts';
-import { finishTriples } from '../logic/riskScenarios.js';
+import { finishTriples } from '../logic/riskScenarios.ts';
 import { detectBuffers, zeroBuffers } from '../../analysis/risk/qsra.ts';
 import F66Qsra from './F66Qsra.tsx';
 import F66Dist from './F66Dist.tsx';

@@ -11,10 +11,10 @@
 // 'add' (enumerable fields): add new values to the existing ones; every other table treats it as complete.
 import { visibleRows } from './docSheets.ts';
 import * as RM from './resModel.js';
-import * as MST from './resMaster.js';
+import * as MST from './resMaster.ts';
 import * as MT from './materials.js';
 import * as CM from './costModel.js';
-import * as CC from './costCentres.js';
+import * as CC from './costCentres.ts';
 import * as CB from './calendarBook.ts';
 import * as LK from './links.ts';
 import * as CR from './crews.js';
@@ -109,7 +109,7 @@ def('costcenters', 'Cost centers', ['CODE'], [f('CODE'), f('NAME'), f('SHORT'), 
       const comp = new Map(costModel(p).components.map((c?: any) => [up(c.code), c.id]));
       const want = list(v.MEMBERS).map((t?: any) => { const [type, ...rest] = t.split(':'), code = rest.join(':').trim(); return { type: type.trim().toLowerCase(), id: type.trim().toLowerCase() === 'component' ? (comp.get(up(code)) || code) : code }; });
       if (want.some((w?: any) => !['component', 'resource', 'material'].includes(w.type) || !w.id)) return { error: 'members are type:code (component, resource or material)' };
-      for (const have of (m.centres.find((x?: any) => x.id === id).members || [])) if (!want.some((w?: any) => w.type === have.type && w.id === have.id)) m = CC.setMember(m, id, have.type, have.id, false);
+      for (const have of (m.centres.find((x?: any) => x.id === id)?.members || [])) if (!want.some((w?: any) => w.type === have.type && w.id === have.id)) m = CC.setMember(m, id, have.type, have.id, false);
       for (const w of want) m = CC.setMember(m, id, w.type, w.id, true);
     }
     return { project: RM.withExt(p, 'F58', m) };

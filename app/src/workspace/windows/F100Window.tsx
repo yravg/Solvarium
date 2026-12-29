@@ -4,7 +4,7 @@ import React, { useCallback, useRef, useState } from 'react';
 import type { ReactNode } from 'react';
 import { Chip, Btn, Callout, lead, useRev } from './c07kit.tsx';
 import type { C07Api } from './c07kit.tsx';
-import * as S from '../logic/scriptRun.js';
+import * as S from '../logic/scriptRun.ts';
 
 type TranslateFn = (k: string, v?: Record<string, unknown>) => string;
 

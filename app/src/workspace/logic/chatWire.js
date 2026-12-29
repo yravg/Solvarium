@@ -16,7 +16,7 @@ import { scenarioMeta } from './scenarioOps.js';
 import { strategyTable, orderTable } from './generate.js';
 import { generateAsync } from './generateAsync.ts';
 import { parseGeometry, deriveChart, libraryOf, addChart, toF72 } from '../../analysis/tlchart/derive.ts';
-import { setupOf, lobModel, lobScene, lobSvg } from './lob.js';
+import { setupOf, lobModel, lobScene, lobSvg } from './lob.ts';
 import { resolveGenerativeIntent } from '../../agent/agent.js';
 import { applyIntent, whatIfRows, whatIfTable } from './generative.ts';
 import { tr } from '../../i18n/index.ts';

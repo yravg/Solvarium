@@ -7,7 +7,7 @@
 import assert from 'node:assert/strict';
 import * as D from '../src/workspace/logic/npvIrr.ts';
 import * as FN from '../src/workspace/logic/finance.js';
-import * as K from '../src/workspace/logic/financeCommands.js';
+import * as K from '../src/workspace/logic/financeCommands.ts';
 import * as E from '../src/engine/engine.js';
 import * as C from '../src/workspace/logic/costModel.js';
 import { spiderModelExt } from '../src/io/spiderModel.ts';

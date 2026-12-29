@@ -18,7 +18,7 @@ import { finishDayOf } from '../../util/finishDay.js';
 import { normalizeModel, addComponent } from './costModel.js';
 import { normalizeMaterials, addMaterial, sets, centres } from './materials.js';
 import { extOf } from './userFields.js';
-import { normalizeCentres, addCentre, updateCentre } from './costCentres.js';
+import { normalizeCentres, addCentre, updateCentre } from './costCentres.ts';
 
 export const KINDS = ['baseline', 'project', 'previous'];
 export { CATS, CAT_LABEL, CHIPS, FIELDS, defaultFieldSettings };

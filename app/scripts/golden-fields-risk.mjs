@@ -1,7 +1,7 @@
 // RS-FLD.10 golden cases of the Risk analysis fields (spiderFields/risk.js over analysis/risk/threeScenarios.js) for engine-rs/golden/fields-risk.json
 // (gen-engine-golden.mjs): each case is riskInput(...) of a synthetic or demo project and the rows riskRows gives on it. Synthetic only, never client data.
 import * as E from '../src/engine/engine.js';
-import { a20Project } from '../src/workspace/logic/riskScenarios.js';
+import { a20Project } from '../src/workspace/logic/riskScenarios.ts';
 import { simulate } from '../src/analysis/risk/mc.js';
 import { riskInput, riskRows } from '../src/workspace/logic/spiderFields/risk.ts';
 

@@ -2,11 +2,11 @@
 // booked above its available quantity, the right-click "Resource overloads report" for the bar under the pointer, and the Resource peak workloads
 // options (resources left out of the peak calculation). Pure; the numbers come from workspace/logic/loading.js `loadingModel`, the same model the
 // F14 window and the KPI strip use, so every screen counts the same overloaded days. A resource left out is the F17 `peak: false` flag.
-import { setResource } from '../../workspace/logic/resMaster.js';
+import { setResource } from '../../workspace/logic/resMaster.ts';
 import { readResources } from '../../workspace/logic/resModel.js';
 import { usageOf } from '../../workspace/logic/plan.js';
-import { loadingModel } from '../../workspace/logic/loading.js';
-import { availabilityFn } from '../../workspace/logic/periods.js';
+import { loadingModel } from '../../workspace/logic/loading.ts';
+import { availabilityFn } from '../../workspace/logic/periods.ts';
 import {
   wasmGanttOverloadDeficits,
   wasmGanttOverloadRects,

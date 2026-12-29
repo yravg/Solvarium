@@ -8,7 +8,7 @@ import * as E from '../src/engine/engine.js';
 import { makeCtx, dayToIso } from '../src/workspace/logic/ctx.js';
 import * as C from '../src/workspace/logic/costModel.js';
 import * as PK from '../src/workspace/logic/propsKit.ts';
-import * as PE from '../src/workspace/logic/periods.js';
+import * as PE from '../src/workspace/logic/periods.ts';
 
 let n = 0; const ok = (c, m) => { assert.ok(c, m); n++; }; const eq = (a, b, m) => { assert.deepEqual(a, b, m); n++; };
 const near = (a, b, m, tol = 1e-6) => { assert.ok(Math.abs(a - b) <= tol, m + ' expected ' + b + ' got ' + a); n++; };

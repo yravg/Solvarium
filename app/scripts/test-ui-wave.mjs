@@ -4,7 +4,7 @@
 import assert from 'node:assert/strict';
 import { readFileSync, existsSync } from 'node:fs';
 import * as E from '../src/engine/engine.js';
-import * as L from '../src/workspace/logic/lob.js';
+import * as L from '../src/workspace/logic/lob.ts';
 import * as ED from '../src/workspace/logic/lobEdit.ts';
 import * as T from '../src/workspace/logic/tenantConfig.ts';
 import * as S from '../src/workspace/logic/schedulePage.ts';

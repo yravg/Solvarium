@@ -8,11 +8,11 @@ const PrintStudio: any = PrintStudioMod;
 // the Monte Carlo command family is not built here. The print preview applies a saved Gantt layout (scale, columns) and a saved F24 filter (rows): logic/printView.js.
 import React from 'react';
 import * as RG from '../logic/reportGrid.ts';
-import * as SPO from '../logic/wsSpiderOptions.js';
+import * as SPO from '../logic/wsSpiderOptions.ts';
 import { spiderOpt } from '../../util/userPrefs.ts';
 import * as RS from '../logic/reportStats.ts';
-import * as PS from '../logic/printSetup.js';
-import * as PM from '../logic/printModel.js';
+import * as PS from '../logic/printSetup.ts';
+import * as PM from '../logic/printModel.ts';
 import { printView } from '../logic/printView.ts';
 import { layouts as layoutsOf } from '../components/layoutActions.ts';
 import { savedOf } from '../logic/filterBuilder.js';

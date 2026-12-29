@@ -8,7 +8,7 @@ import * as TE from '../src/workspace/logic/tableEngine.ts';
 import * as B from '../src/workspace/logic/bulkEdit.ts';
 import * as RS from '../src/workspace/logic/rowSort.ts';
 import * as M from '../src/workspace/logic/materials.js';
-import * as G from '../src/workspace/logic/costCentres.js';
+import * as G from '../src/workspace/logic/costCentres.ts';
 import { withExt } from '../src/workspace/logic/resModel.js';
 import { rowWindow } from '../src/workspace/logic/scheduleView.ts';
 

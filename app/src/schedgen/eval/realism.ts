@@ -16,7 +16,7 @@ import { computeTable } from '../../workspace/logic/userFields.js';
 import { preview as formulaPreview } from '../../workspace/logic/formulaTable.js';
 import { evalFilter } from '../../workspace/logic/filterBuilder.js';
 import { bestEffort } from '../../util/safe.ts';
-import { scriptModel } from '../../workspace/logic/scriptRun.js';
+import { scriptModel } from '../../workspace/logic/scriptRun.ts';
 import { typeView, netView, spiderView } from '../learn/library.ts';
 import { extractFeatures } from '../learn/features.ts';
 

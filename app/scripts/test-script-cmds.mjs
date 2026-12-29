@@ -7,7 +7,7 @@ import * as E from '../src/engine/engine.js';
 import { createSession, memFs } from '../src/workspace/logic/cmdSession.js';
 import { entryOf } from '../src/workspace/logic/cmdRegistry.js';
 import { reviveProject } from '../src/projects/store.ts';
-import { rcsLevelExtras } from '../src/workspace/logic/calcOptions.js';
+import { rcsLevelExtras } from '../src/workspace/logic/calcOptions.ts';
 
 let fails = 0, passes = 0;
 const ok = (c, m) => { console.log((c ? '  ok   ' : '  FAIL ') + m); c ? passes++ : fails++; };

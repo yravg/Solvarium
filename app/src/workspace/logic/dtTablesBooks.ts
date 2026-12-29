@@ -5,7 +5,7 @@
 // material type); `multi` lets one linking value match many table rows, every one is updated. Pure; no import of dataTransfer.js (it imports this file).
 import * as RM from './resModel.js';
 import * as MT from './materials.js';
-import * as PD from './periods.js';
+import * as PD from './periods.ts';
 import * as OT from './overtimeObjects.ts';
 import * as CR from './crews.js';
 import * as ST from './structures.ts';

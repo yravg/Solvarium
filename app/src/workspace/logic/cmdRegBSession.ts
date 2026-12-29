@@ -3,7 +3,7 @@
 // A rule that Spider's documentation does not state is marked ASSUMED: here and in cmdRegBStatus.js.
 import { executeCommand } from './cmdRef.ts';
 import { fromTable, docTable } from './docSheets.ts';
-import { scenOf, setDur, threeVersions, onlyIn, orderIssues } from './riskScenarios.js';
+import { scenOf, setDur, threeVersions, onlyIn, orderIssues } from './riskScenarios.ts';
 import { runCompare, sideOf, resultRecord } from './compare.ts';
 import { readRecord, withRecord } from './perfInput.js';
 import { normalizeSettings } from '../../analysis/gantt/settings.js';

@@ -8,7 +8,7 @@
 // Departments and groups of resources / materials are real objects in project.ext.F104.depts (a tree: parent, members); the Resource Gantt reads them.
 // Pure; every writer returns { project } or { error: '<field or reason>' }. Group edit: ids has more than one entry, the patch holds only the fields the user filled.
 import { extOf, withExt, readResources, readAssignments, setAssignment, addAssignment, removeAssignment, srcOf, str } from './resModel.js';
-import * as MST from './resMaster.js';
+import * as MST from './resMaster.ts';
 import * as MT from './materials.js';
 import * as ST from './structures.ts';
 import * as CM from './costModel.js';
