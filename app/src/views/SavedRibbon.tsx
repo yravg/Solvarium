@@ -112,7 +112,7 @@ export function SavedDividerRail({split}:{split?:{l:number;r:number;lCols:number
 }
 
 const headerAdvances = new Map<string, number>();
-export function savedHeaderSpacing(label: string) {
+export function savedHeaderSpacing(label: string, width: number) {
   if (!label || typeof label !== 'string' || typeof document === 'undefined') return 0;
   if (measure === undefined) measure = document.createElement('canvas').getContext('2d');
   if (!measure) return 0;
@@ -127,7 +127,17 @@ export function savedHeaderSpacing(label: string) {
     }
     adjustment += delta;
   }
-  return adjustment / label.length;
+  let spacing = adjustment / label.length;
+  const available = width - 6;
+  for (const word of label.split(/\s+/)) {
+    if (!word) continue;
+    const advance = measure.measureText(word).width;
+    const rounded = advance + Array.from(word).reduce((sum, glyph) => sum + (headerAdvances.get(glyph) ?? 0), 0);
+    if (rounded <= available && advance + spacing * word.length > available) {
+      spacing = (available - advance) / word.length;
+    }
+  }
+  return spacing;
 }
 
 export const savedHeaderFace = {
