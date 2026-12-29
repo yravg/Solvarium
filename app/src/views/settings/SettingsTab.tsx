@@ -5,6 +5,7 @@ import type { ReactElement } from 'react';
 import { addStrings, tr, useLocale } from '../../i18n/index.js';
 import strings from '../../i18n/ws/settings.json' with { type: 'json' };
 import { navHistory } from '../../workspace/quick/QuickAccess.jsx';
+import { settingsReturn } from '../../workspace/quick/settingsReturn.ts';
 import { NAV, ROWS, AIC_SECTION_KEY, PAGE_KEY, SETTINGS_OPEN, startPage, resolvePage, settingsDetail, searchSettings } from './model.ts';
 import type { SettingsPageId, SettingsSearchResult } from './model.ts';
 import { consumePending, takePending } from './open.ts';
@@ -101,7 +102,7 @@ export default function SettingsTab({ v, app }: SettingsTabProps): ReactElement 
   const frameRef = useRef<HTMLDivElement>(null);
   const search = useRef<HTMLInputElement>(null);
   const main = useRef<HTMLDivElement>(null);
-  const back = useRef<string>(backTab());
+  const back = useRef<string>(settingsReturn(app) ?? backTab());
   const local = ms.providers.some((p) => p.storedIn === 'server');
   const aic = useAiCap(local);
   const upd = useUpdates();
