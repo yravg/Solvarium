@@ -382,7 +382,7 @@ export default function DataTab({ v, ctx, app }) {
             <WsEmbed app={app} kind="filters" mode="data" />
             <span className="sp" />
             {!isP6Cols ? <UncBar u={u} /> : null}
-            {v.dEditable ? <button type="button" onClick={v.onAddAct} className="btn">{tr('datatab.add_activity')}</button> : null}
+            {v.dEditable ? <button type="button" onClick={v.onAddAct} className="btn" data-testid="data-add-act">{tr('datatab.add_activity')}</button> : null}
           </div>
           ) : null}
           <DataGroupingBar

@@ -746,27 +746,44 @@ export default function SimpleChatPane({
           <button type="button" className="smw-btn sm" style={{ marginLeft: 'auto' }} data-testid="smw-chat-collapse" data-feature="SMW34" title={L.collapseChat} onClick={() => { setListening(false); setMenu(''); onToggleCollapse(); }}>«</button>
         </div>
 
+        <div className="smw-chat-pb" data-testid="smw-playbooks" data-feature="SMW31">
+          {SIMPLE_PLAYBOOKS.map((pb: any) => (
+            <button
+              key={pb.id}
+              type="button"
+              className="smw-pb-btn"
+              data-testid={'smw-' + pb.id}
+              disabled={locked}
+              onClick={() => { void runLocalPlaybookBlock(pb.id); }}
+            >
+              <span>{pb.label}</span>
+              <small>{pb.desc}</small>
+            </button>
+          ))}
+        </div>
         {provider ? (
-          <div className="smw-chat-log">
+          <div ref={log} className="smw-chat-log" data-testid="smw-chat-log">
             <React.Suspense fallback={null}><HomeThread v={v} app={app} /></React.Suspense>
+            {blocks.map((blk) => (
+              <ChatActionBlockView
+                key={blk.id}
+                block={blk}
+                holdAgent={holdAgent}
+                onToggleCollapse={handleToggleCollapse}
+                onRerun={handleRerunBlock}
+                onFork={handleForkBlock}
+                onApply={handleApplyBlock}
+                onUndo={handleUndoBlock}
+                onPreviewDiff={onPreviewDiff}
+                onOpenSources={onOpenSources}
+                onTakeOver={onTakeOver}
+                onHandBack={onHandBack}
+                onToggleParallelAgent={handleToggleParallelAgent}
+              />
+            ))}
           </div>
         ) : (
           <>
-            <div className="smw-chat-pb" data-testid="smw-playbooks" data-feature="SMW31">
-              {SIMPLE_PLAYBOOKS.map((pb: any) => (
-                <button
-                  key={pb.id}
-                  type="button"
-                  className="smw-pb-btn"
-                  data-testid={'smw-' + pb.id}
-                  disabled={locked}
-                  onClick={() => { void runLocalPlaybookBlock(pb.id); }}
-                >
-                  <span>{pb.label}</span>
-                  <small>{pb.desc}</small>
-                </button>
-              ))}
-            </div>
             {onRunCadence ? (
               <div className="smw-chat-pb" data-testid="smw-cadence-playbooks" data-feature="SMW31">
                 <small style={{ gridColumn: '1 / -1', fontWeight: 600, opacity: 0.78 }}>{L.skedyCadenceHead}</small>
@@ -838,7 +855,7 @@ export default function SimpleChatPane({
               if (e.key === 'Enter' && !(e.nativeEvent as KeyboardEvent | undefined)?.isComposing) { e.preventDefault(); (e.currentTarget.closest('.smw-choices')?.querySelector('button') as HTMLElement | null)?.click(); }
             }} /></div>}
             {menu === 'tools' && !provider && !input.trim() && <button type="button" data-testid="smw-compare-prompt" onClick={() => insert(L.comparePlans)}>{L.comparePlans}</button>}
-            {menu === 'tools' && SIMPLE_PLAYBOOKS.map((pb: any) => <button type="button" key={pb.id} onClick={() => insert(pb.label)}>{pb.label}</button>)}
+            {menu === 'tools' && SIMPLE_PLAYBOOKS.map((pb: any) => <button type="button" key={pb.id} data-testid={'smw-tools-' + pb.id} onClick={() => { void runLocalPlaybookBlock(pb.id); }}>{pb.label}</button>)}
             {acts.map((a) => <button type="button" key={a.id} onClick={() => insert('#' + a.id)}>{a.id} {a.name}</button>)}
             {rows.map((o) => <button type="button" key={o.id} aria-pressed={provider === o.id} onClick={() => choose(o.id)}>{o.label}{provider === o.id && <Icon name="check" />}</button>)}
             {menu !== 'tools' && !acts.length && !rows.length && <small>{L.emptyResults}</small>}
