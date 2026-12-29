@@ -1,7 +1,7 @@
 // WF-T14 cost and change control in the chat: the pure part. Which cost-control question a message asks, the figures each answer is made of,
 // and the reply texts. The app glue (the open schedule, its CPM through the schedule API, the saved baseline, the proposal) is
 // agent/costControlChat.js. Pure: no React, no DOM, no storage, no engine, no clock. Every figure is computed from the inputs by the app's own
-// maths (analysis/gantt/progress.js activityBac, workspace/logic/eva.js indicators, workspace/logic/perfInput.js pctNow) and every text says how.
+// maths (analysis/gantt/progress.js activityBac, workspace/logic/eva.js indicators, costActuals.ts costProgress) and every text says how.
 //
 // Contract
 //   controlIntent(msg) -> 'variation' | 'costload' | 'reconcile' | 'commitments' | 'cashin' | 'eacmethods' | 'cashflow' | null   first match wins
@@ -10,7 +10,7 @@
 //   eacMethods(ind, bottomUp) -> null | { rows: [{ key, label, formula, eac, etc, vac, tcpi }], tcpiBac }   ind: eva.js indicators of the project;
 //     bottomUp: eva.js forecastCost(project, acwp) or null (its day cost is named, not added: the BAC has none). null without actual cost
 //   monthlySpend(project, cpm, { startDate, dd }) -> { rows: [{ month, early, late, cumEarly, cumLate }], remaining, acts }
-//     the remaining budget of every unfinished activity (BAC x (1 - % complete)) spread evenly over its working days from the data date to its
+//     the remaining budget of every unfinished activity (BAC x (1 - % complete)) spread by its curve over working days from the data date to its
 //     early finish (early) and to its late finish (late); a milestone or work with no working day left takes it on its finish day
 //   paymentsOf(project, cpm, startDate, list) -> [{ label, amount, id, contract, forecast, shift }]   forecast = the finish day of the linked
 //     activity on the open CPM, else the contract date; shift = forecast - contract in calendar days
@@ -20,9 +20,9 @@
 //   *Text(...) -> markdown   the replies; money(v) -> text is passed in (the project currency)
 // Refusals never throw: a figure that cannot be computed is null and the text says why.
 import { activityBac } from '../analysis/gantt/progress.ts';
-import { pctNow } from '../workspace/logic/perfInput.js';
+import { curveWeights } from '../workspace/logic/curves.js';
 import { indicators, phaseOf } from '../workspace/logic/eva.js';
-import { amountOf } from './costActuals.ts';
+import { amountOf, costProgress } from './costActuals.ts';
 import type { CostRowTarget, MappedCostRow } from './costActuals.ts';
 import { finishDayOf } from '../util/finishDay.js';
 import { dmy } from '../analysis/forensics/rev.js';
@@ -144,15 +144,21 @@ export function monthlySpend(
   const rates = ratesOf(project), early = new Map<string, number>(), late = new Map<string, number>();
   let remaining = 0, acts = 0;
   const put = (m: Map<string, number>, t: number, v: number) => { const k = isoAt(startDate, t).slice(0, 7); m.set(k, (m.get(k) || 0) + v); };
-  const spread = (m: Map<string, number>, cal: Record<string, any> | null, from: number, to: number, v: number) => { const days = workDays(cal, from, to); if (!days.length) put(m, Math.max(dd, to > from ? to - 1 : from), v); else for (const t of days) put(m, t, v / days.length); };
+  const spread = (m: Map<string, number>, cal: Record<string, any> | null, from: number, to: number, v: number, curve: unknown) => {
+    const days = workDays(cal, from, to);
+    if (!days.length) return put(m, Math.max(dd, to > from ? to - 1 : from), v);
+    const weights = curveWeights(curve, days.length);
+    days.forEach((t, i) => put(m, t, v * weights[i] / days.length));
+  };
   for (const a of project.activities) {
     if (!isWorkAct(a) || a.status === 'Complete' || cpm.ES[a.id] == null) continue;
-    const bac = activityBac(a, rates), rem = bac * (1 - pctNow(a) / 100);
+    const earned = costProgress(a);
+    const bac = activityBac(a, rates), rem = bac * (1 - earned / 100);
     if (!(rem > 0)) continue;
     const cal = (project.calendars && (project.calendars[a.cal] || project.calendars[project.defaultCal])) || null;
     remaining += rem; acts++;
-    spread(early, cal, Math.max(cpm.ES[a.id], dd), cpm.EF[a.id], rem);
-    spread(late, cal, Math.max(cpm.LS ? cpm.LS[a.id] : cpm.ES[a.id], dd), cpm.LF ? cpm.LF[a.id] : cpm.EF[a.id], rem);
+    spread(early, cal, Math.max(cpm.ES[a.id], dd), cpm.EF[a.id], rem, a.curve);
+    spread(late, cal, Math.max(cpm.LS ? cpm.LS[a.id] : cpm.ES[a.id], dd), cpm.LF ? cpm.LF[a.id] : cpm.EF[a.id], rem, a.curve);
   }
   const months = [...new Set([...early.keys(), ...late.keys()])].sort();
   let ce = 0, cl = 0;
@@ -238,7 +244,7 @@ export function cashFlowText(s: { rows: MonthlySpendRow[]; remaining: number; ac
   if (s.rows.length > max) lines.push(`- … ${s.rows.length - max} more months to ${monthLabel(s.rows[s.rows.length - 1].month)}`);
   const peak = s.rows.reduce((b, r) => (r.early > b.early ? r : b), s.rows[0]);
   lines.push(`Peak month on early dates: ${monthLabel(peak.month)} (${money(peak.early)}).`);
-  lines.push('', 'Basis: the remaining budget of each unfinished activity (BAC × (1 − % complete), BAC = its cost, else units × rate × duration) spread evenly over its working days from the data date to its early finish (early) and to its late finish (late), on the CPM of the open schedule. Payment terms and retention are not applied (Investment analysis F73 models them).', cite);
+  lines.push('', 'Basis: the remaining budget of each unfinished activity (BAC × (1 − % complete), BAC = its cost, else units × rate × duration) spread by its curve over working days from the data date to its early finish (early) and to its late finish (late), on the CPM of the open schedule. Payment terms and retention are not applied (Investment analysis F73 models them).', cite);
   return lines.join('\n');
 }
 

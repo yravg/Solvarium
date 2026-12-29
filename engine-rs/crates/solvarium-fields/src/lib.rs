@@ -8,6 +8,7 @@
 pub mod assign;
 pub mod attrs;
 pub mod calendar;
+pub mod cashflow;
 pub mod cost;
 pub mod eva;
 pub mod finance;

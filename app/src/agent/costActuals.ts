@@ -31,7 +31,12 @@
 //     ext.variations instead (a priced variation, CONTROL-05)
 // Refusals never throw: mapCostReport answers { ok: false, reason: 'no-header' | 'no-plan' | 'no-rows' }.
 import { activityBac } from '../analysis/gantt/progress.ts';
+import { effectivePct, normalizeStatus, type ProgressActivityRecord } from '../analysis/progress/progressModel.ts';
 import { pctNow, archiveTotals } from '../workspace/logic/perfInput.js';
+
+export function costProgress(a: Partial<ProgressActivityRecord>): number {
+  return normalizeStatus(a) === 'Complete' ? 100 : a.p6?.phys != null ? pctNow(a) : effectivePct(a);
+}
 
 export interface CostSheetHeader {
   head: number;
@@ -225,7 +230,7 @@ export function mapCostReport(
     }
     const pool = x.target.ids.map((id) => acts.find((a) => a.id === id)!).filter((a) => { if (archive.get(a.id)) { archived.add(a.id); return false; } return true; });
     if (!pool.length) { x.status = 'kept'; x.why = 'every activity of this WBS has Performance Input facts, which Earned value reads instead'; continue; }
-    const bac = (a: Record<string, any>) => activityBac(a as any, rates), ev = pool.map((a) => bac(a) * pctNow(a) / 100), b = pool.map(bac), sum = (l: number[]) => l.reduce((t, v) => t + v, 0);
+    const bac = (a: Record<string, any>) => activityBac(a as any, rates), ev = pool.map((a) => bac(a) * costProgress(a) / 100), b = pool.map(bac), sum = (l: number[]) => l.reduce((t, v) => t + v, 0);
     let w = ev, basis = 'earned value (BAC × % complete)';
     if (o.weigh === 'plan' || !(sum(w) > 0)) { w = b; basis = 'budget (BAC)'; }
     if (o.weigh === 'plan' && !(sum(w) > 0)) { w = pool.map((a) => Math.max(0, Number(a.dur) || 0)); basis = 'duration (working days)'; }
