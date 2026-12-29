@@ -41,12 +41,32 @@ export function SavedPaneStack({scrollRef,total,children}:StackProps) {
 }
 
 let measure:CanvasRenderingContext2D | null | undefined;
-export function SavedNumber({text,width,bold}:{text:string,width:number,bold:boolean}){
+
+const cellWidths = [new Map<string, number>(), new Map<string, number>()];
+export function savedCellSpacing(value:unknown,bold:boolean) {
+  if (typeof value!=='string'||value.length<2||value.length>512||/[^ -~]/.test(value)||typeof document==='undefined')return 0;
+  if(measure===undefined)measure=document.createElement('canvas').getContext('2d');
+  if(!measure)return 0;
+  const widths=cellWidths[bold?1:0];
+  let total=0;
+  for(const ch of value){
+    let adjustment=widths.get(ch);
+    if(adjustment===undefined){
+      measure.font=(bold?'bold ':'')+'12px Arial, sans-serif';
+      const width=measure.measureText(ch).width;
+      adjustment=Math.round(width)-width;
+      widths.set(ch,adjustment);
+    }
+    total+=adjustment;
+  }
+  return total/value.length;
+}
+export function SavedNumber({text,width,bold,native}:{text:string,width:number,bold:boolean,native:boolean}){
   if(!text || typeof document==='undefined')return text;
   if(measure===undefined)measure=document.createElement('canvas').getContext('2d');
   if(!measure)return text;
   measure.font=(bold?'bold ':'')+'12px Arial, sans-serif';
-  if(measure.measureText(text).width<=width-6)return text;
+  if(measure.measureText(text).width+(native?savedCellSpacing(text,bold)*text.length:0)<=width-6)return text;
   return <>
     <svg data-testid="saved-number-overflow" aria-hidden="true" width={6} height={11} style={{position:'absolute',left:0,zIndex:1}}>
       <path d="M5.5 0.5L0.5 5.5L5.5 10.5Z" fill="#ff4500" stroke="#111"/>
