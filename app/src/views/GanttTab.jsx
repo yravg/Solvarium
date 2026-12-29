@@ -81,7 +81,7 @@ function splitKey(nudge, fit, e) {
 }
 function TSplit({ v, n, al = 'center', children, index, expanded }) {
   const two = v.gtTwo;
-  const gutter = v.gtGutter ? <span aria-hidden="true" style={{ width:v.gtGutter, flex:'none', alignSelf:'stretch', display:'flex', alignItems:'center', justifyContent:'end', font:'12px Arial', background:'#dadad0', color:'#111', borderInlineEnd:'1px solid #777', boxSizing:'border-box' }}>{index}<span style={{width:16,textAlign:'center'}}>{expanded == null ? '' : expanded ? '−' : '+'}</span></span> : null;
+  const gutter = v.gtGutter ? <span aria-hidden="true" style={{ width:v.gtGutter, flex:'none', alignSelf:'stretch', display:'flex', alignItems:'center', justifyContent:'end', font:'12px Arial', background:'#dadad0', color:'#111', borderInlineEnd:'1px solid #777', boxSizing:'border-box' }}>{index}<span style={{width:16,textAlign:'center'}}>{React.isValidElement(expanded) ? expanded : expanded == null ? '' : expanded ? '−' : '+'}</span></span> : null;
   if (!two) return gutter ? <>{gutter}{children}</> : children;
   // toArray keeps a Fragment as one child: open it, or every cell lands in the left pane
   const flat = k => React.Children.toArray(k).flatMap(c => (c.type === React.Fragment ? flat(c.props.children) : [c]));
@@ -854,7 +854,7 @@ export default function GanttTab({ v, ctx, app = NO_APP }) {
             {ctx && v.gtActMode && (ctx.an.timecost || {}).ganttCurve ? <GanttSCurve ctx={ctx} v={v} /> : null}
 
 
-            <ResTree v={v}>{v.gtResMode ? v.gtResRows.map(rr => (rr.kind ? <MatGridRow saved={v.gtObjectCells ? <TSplit v={v} n={0}><LaySpans v={v} cells={v.gtObjectCells(rr)} /></TSplit> : null} key={rr.key} v={v} rr={rr} td={td} /> : rr.isChild ? <ResChildRow saved={v.gtObjectCells ? <TSplit v={v} n={0}><LaySpans v={v} cells={v.gtObjectCells(rr)} /></TSplit> : null} key={rr.key} v={v} rr={rr} td={td} /> : rr.isDept ? (
+            <ResTree v={v}>{v.gtResMode ? v.gtResRows.map((rr, idx) => (rr.kind ? <MatGridRow saved={v.gtObjectCells ? <TSplit v={v} n={0} index={idx+1} expanded={rr.expandable ? <Expander rr={rr} /> : null}><LaySpans v={v} level={Math.max(0,(rr.level || 1)-1)} cells={v.gtObjectCells(rr)} /></TSplit> : null} key={rr.key} v={v} rr={rr} td={td} /> : rr.isChild ? <ResChildRow saved={v.gtObjectCells ? <TSplit v={v} n={0} index={idx+1} expanded={rr.expandable ? <Expander rr={rr} /> : null}><LaySpans v={v} level={Math.max(0,(rr.level || 1)-1)} cells={v.gtObjectCells(rr)} /></TSplit> : null} key={rr.key} v={v} rr={rr} td={td} /> : rr.isDept ? (
               <div key={rr.key} data-testid="gantt-dept-row" style={{ display: 'flex', width: v.gtTotalW, height: rr.h }}>
                 <div dir={td} data-gt-table="1" style={{ marginRight: v.gtLead, position: v.gtStick === false ? 'relative' : 'sticky', left: 0, zIndex: 20, width: v.gtTableW, flex: 'none', display: 'flex', alignItems: 'center', background: 'var(--card)', borderRight: '2px solid var(--line-2)', borderBottom: '1px solid var(--line-2)' }}>
                   <span style={{ width: v.gtResNameW + v.gtCapW + v.gtPeakW + v.gtOverW, flex: 'none', padding: '0 6px 0 10px', boxSizing: 'border-box', fontSize: 11.5, fontWeight: 700, color: 'var(--text)', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>▾ {rr.name} <span style={{ fontFamily: mono, fontSize: 8.5, color: 'var(--muted)', fontWeight: 400 }}>{rr.nAsg}</span></span>
@@ -868,7 +868,7 @@ export default function GanttTab({ v, ctx, app = NO_APP }) {
             ) : (
               <RxRow key={rr.key} rr={rr} v={v}><div data-testid="gantt-res-row" style={{ display: 'flex', width: v.gtTotalW, height: rr.h }}>
                 <div dir={td} data-gt-table="1" role={rr.expandable ? 'gridcell' : undefined} style={{ position: v.gtStick === false ? 'relative' : 'sticky', left: 0, zIndex: 20, width: v.gtTableW, flex: 'none', display: 'flex', alignItems: 'center', background: rr.rowBg || 'var(--surface)', borderRight: '2px solid var(--line-2)', borderBottom: '1px solid var(--line-2)' }}>
-                  {v.gtObjectCells ? <TSplit v={v} n={0}><LaySpans v={v} cells={v.gtObjectCells(rr)} /></TSplit> : <>
+                  {v.gtObjectCells ? <TSplit v={v} n={0} index={idx+1} expanded={rr.expandable ? <Expander rr={rr} /> : null}><LaySpans v={v} level={Math.max(0,(rr.level || 1)-1)} cells={v.gtObjectCells(rr)} /></TSplit> : <>
                   <span style={{ width: v.gtResNameW, flex: 'none', display: 'flex', alignItems: 'center', gap: 7, padding: '0 6px 0 10px', boxSizing: 'border-box', minWidth: 0 }}>
                     <Expander rr={rr} />
                     <span style={{ width: 10, height: 10, borderRadius: 2, background: rr.color, flex: 'none' }} />
@@ -890,7 +890,7 @@ export default function GanttTab({ v, ctx, app = NO_APP }) {
                   </>}
                 </div>
                 <div role={rr.expandable ? 'gridcell' : undefined} style={{ width: v.gtChartW, flex: 'none', position: 'relative', borderBottom: '1px solid var(--line)', background: rr.rowBg }}>
-                  {rr.overBands ? rr.overBands.map(ob => <div key={ob.key} data-testid="gantt-over-band" style={{ position: 'absolute', left: ob.x, top: 0, bottom: 0, width: ob.w, background: 'color-mix(in srgb, var(--bad) 10%, transparent)' }} />) : null}
+                  {v.gtObjectCells && rr.segs ? rr.segs.map((s,i)=><div key={i} data-testid="rx-seg" style={{position:"absolute",left:s.x,width:s.w,height:7,top:6,background:s.color}}/>) : <>{rr.overBands ? rr.overBands.map(ob => <div key={ob.key} data-testid="gantt-over-band" style={{ position: 'absolute', left: ob.x, top: 0, bottom: 0, width: ob.w, background: 'color-mix(in srgb, var(--bad) 10%, transparent)' }} />) : null}
                   {rr.bars.map(b2 => (
                     <button type="button" key={b2.key} onClick={b2.onClick} title={b2.tip} aria-label={b2.tip} style={{ margin: 0, padding: 0, border: 0, font: 'inherit', ...sx(b2.style) }}>{b2.lbl}</button>
                   ))}
@@ -899,7 +899,7 @@ export default function GanttTab({ v, ctx, app = NO_APP }) {
                       <rect key={hh.key} x={hh.x} y={hh.y} width={hh.w} height={hh.h} fill={hh.f} fillOpacity={hh.o} />
                     ))}
                     {rr.availPath ? <path data-testid="gantt-avail" d={rr.availPath} fill="none" stroke="var(--ink)" strokeWidth="1" strokeDasharray="3 3" opacity="0.55" /> : <line x1="0" y1={rr.capY} x2={v.gtChartW} y2={rr.capY} stroke="var(--ink)" strokeWidth="1" strokeDasharray="3 3" opacity="0.45" />}
-                  </svg>
+                  </svg></>}
                 </div>
               </div></RxRow>
             ))) : null}</ResTree>

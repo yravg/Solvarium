@@ -1,4 +1,4 @@
-import { spiderBand, spiderCell as savedCell, savedSchedule, sourceSpan, savedSplit, savedLeadDays, savedColumns, savedGroup, savedObjectCells, sessionMode } from './spiderView.ts';
+import { emptyBands, objectRows, spiderBand, spiderCell as savedCell, savedSchedule, sourceSpan, savedSplit, savedLeadDays, savedColumns, savedGroup, savedObjectCells, sessionMode } from '../analysis/gantt/spiderView.ts';
 // Gantt tab values: the P6-style activity table, timeline geometry, links, bands and filters, computed for renderVals. Mixed into App (T-08-01).
 // Spider parity (F47-F53): every display option comes from st.gantt through analysis/gantt/settings.js, so a saved layout reproduces the view.
 import { S } from './shared.ts';
@@ -135,7 +135,7 @@ export const ganttViewActions = {
       const tierWin = ppd > 0 ? Math.max(win, Math.ceil(chartW / ppd)) : win;
       const lead = savedLeadDays(gt, day0);
       const { tableW, two, leftCols, rightCols, paneL, paneR, tableXL, paneW: contentW, tableX } = savedSplit(gt, saved, computePaneSplit({ view, matx, layOn, gtView: gt.view, eW, spW, mW, layDefs, tableW0, gt, hostW: st.gtHostW || 0 }));
-      const gutter = saved && view === 'act' ? 68 : 0, paneW = contentW + gutter;
+      const gutter = saved ? 68 : 0, paneW = contentW + gutter;
       const denseK = getPanels().get('header').density === 'compact' ? 0.82 : 1;
       const crk = critKind();
       const baseRowH = saved && !gt.rowH ? 19 : p6Classic && !gt.rowH ? 24 : activityRowPx(gt.rowH, userPref('density', 'auto'), nAct, denseK);
@@ -162,7 +162,8 @@ export const ganttViewActions = {
       const chrome = rowChrome(baseRowH), barH = saved ? 5 : p6Classic ? 11 : chrome.barH;
       const yPad = (p6Classic ? 3 : chrome.yPad) + (labelRows > 1 ? rowH - baseRowH : 0);
       const showLbl = showBarLabels(gs);
-      const hasWbs = p.activities.some(a => a.wbs), useWbs = gs.structure !== 'wbs' ? true : hasWbs && gt.wbs !== false;
+      const emptyTree = sourceMode && !p.activities.length && Array.isArray(gt.spiderOrder) && gt.spiderOrder.length;
+      const hasWbs = !!emptyTree || p.activities.some(a => a.wbs), useWbs = gs.structure !== 'wbs' ? true : hasWbs && gt.wbs !== false;
       const collapsed = gt.collapsed || {}, blockOf = gs.structure === 'block' ? blockKeys(p) : null;
       const chgBase = this.changeBaseline;
       const fmtChg = (d) => (d == null || d === 0 ? null : (d > 0 ? '+' : '−') + Math.abs(d) + 'd');
@@ -303,7 +304,7 @@ export const ganttViewActions = {
         const build = () => {
           if (useWbs || gs.groupInterval === 'week' || gs.groupInterval === 'month') {
             const sortIn = gs.sortKey ? (l) => { const m = new Map(l.map(a => [a.id, a])); return sortCodes(l.map(a => a.id), id => sortVal(m.get(id)), gs.sortDir).map(id => m.get(id)); } : saved && gt.spiderRank ? l => [...l].sort((a,b)=>(gt.spiderRank[a.id] ?? Infinity)-(gt.spiderRank[b.id] ?? Infinity)) : null;
-            const { nodes, order } = (gs.groupInterval === 'week' || gs.groupInterval === 'month')
+            const { nodes, order } = emptyTree ? emptyBands(gt.spiderOrder) : (gs.groupInterval === 'week' || gs.groupInterval === 'month')
               ? dateIntervalBandTree(gtActs, (a) => (dd.S[a.id] ?? 0), this.startUTC(), gs.groupInterval, gs, sortIn)
               : bandTree(saved && gt.spiderOrder ? { ...p, wbsOrder: gt.spiderOrder } : p, gtActs, gs, a => (saved && savedGroup(gt, gs.structure, a.id)) || groupKeyOf(gs.structure, a, blockOf), sortIn);
             this._gtKeys = order;
@@ -406,7 +407,8 @@ export const ganttViewActions = {
         }
       }
       const mgr = matx ? materialGanttRows(this, { p, gs, st, ppd, ctx: matCtx(p, dd, new Date(day0).toISOString().slice(0, 10)) }) : null;
-      const gtResRows = mgr ? mgr.rows : view === 'res' ? resourceGanttRows(this, { p, dd, gs, geom, st, ppd, win, day0, isConG, calG }) : [];
+      const objectBase = mgr ? mgr.rows : view === 'res' ? resourceGanttRows(this, { p, dd, gs, geom, st, ppd, win, day0, isConG, calG }) : [];
+      const gtResRows = saved && view === 'res' ? objectRows(objectBase,p,gt,day0,ppd) : objectBase;
       if (mgr) matNote = { pill: tr('ws.gt.mat_pill', { n: mgr.nActs, m: mgr.nAll }), help: tr('ws.gt.mat_help_x') };
       let gtTl = null;
       const tlLaneMode = gt.lane || (hasWbs ? 'wbs' : (p.resources.length ? 'res' : 'crit'));

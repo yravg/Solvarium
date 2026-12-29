@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import { importModes } from '../src/io/spiderModes.ts';
 import { spiderCosts } from '../src/dashboard/spiderCosts.ts';
 import { savedPlans, structurePaths, structureOnly } from '../src/io/spiderViewSource.ts';
-import { spiderCell, spiderProjectCode, savedSchedule, sourceSpan, savedSplit, savedColumns, savedFilter, savedTree, savedLeadDays, savedSpiderActive, spiderView } from '../src/state/spiderView.ts';
+import { emptyBands, objectRows, spiderCell, spiderProjectCode, savedSchedule, sourceSpan, savedSplit, savedColumns, savedFilter, savedTree, savedLeadDays, savedSpiderActive, spiderView } from '../src/analysis/gantt/spiderView.ts';
 import { trainingDemo } from '../src/projects/demoTraining.ts';
 
 const start=Date.UTC(2022,0,1);
@@ -95,3 +95,14 @@ const loads = spiderLoads({
 },{measure:'hours',raw:{series:[{text:'P CenterRes:team,Field:WorkLoadSum,Name:Crew,Color:255'},{text:'P Resource:S,Field:WorkLoadSum,Name:Person,Color:0'}]}},start);
 assert.deepEqual(loads?.series.map(s=>s?.pts.map(p=>p.v)),[[16,0,16],[8,0,8]]);
 assert.deepEqual(loads?.series.map(s=>s?.color),['#ff0000','#000000']);
+const objProject = {...input, spiderSource:{...input.spiderSource,resources:[{Code:'R',Number:3,NumPlan:2}],wbsCont:[{...dated,BSC:'0'}]},
+  ext:{SPMODES:{loads:[{OperCode:'a',ResCode:'R',Number:2}],values:{WorkLoadPlan:{'res:R':24}}}}};
+const objects=objectRows([{key:'R',open:true},{key:'ra_R_a',isChild:true,aid:'a'}],objProject,
+  {view:'res',panels:[{desc:{query:{owner:{type:'obs',id:'root'}}}}]},start,10);
+assert.equal(objects.length,3);
+assert.equal(objects[0].savedValues.WorkLoadPlan,24);
+assert.equal(objects[2].segs[0].x,12.5);
+assert.equal(objectRows([{kind:'mat',segs:[{}]}],objProject,{view:'mat'},start,10)[0].segs.length,0);
+const outline = savedTree({wbsCont,wbsObjects:[],activities:[]},structure)!;
+assert.deepEqual(outline.order,main.order);
+assert.equal(emptyBands(outline.order).nodes.get('0 / 1 / 1.1')?.parent,'0 / 1');

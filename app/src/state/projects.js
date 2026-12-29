@@ -1,4 +1,4 @@
-import { sessionMode, spiderProjectCode } from './spiderView.ts';
+import { sessionMode, spiderProjectCode } from '../analysis/gantt/spiderView.ts';
 // Projects workspace: the projects collection, open/leave, create, import as version, save version, the AI schedule builder hand-off. Mixed into App (T-08-01).
 import { tr as trWs } from '../i18n/index.js';
 import { CATALOG, isTutorial, latestCutoff, blankProject } from '../projects/store.js';

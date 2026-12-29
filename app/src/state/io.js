@@ -1,6 +1,6 @@
 // Import (.sm / .xer / P6 and MS Project XML / Spider / Excel) and every export of the open schedule. Mixed into App (T-08-01).
 import { jobs as wsJobs } from '../workspace/shell/jobStore.ts';
-import { fileLocalView } from './spiderView.ts';
+import { fileLocalView } from '../analysis/gantt/spiderView.ts';
 import { tr as trWs } from '../i18n/index.js';
 import { writeBackXER, markSoftLinks, parseXER, xerWithDataDate } from '../io/xer.js';
 import { exportVersionXER, exportVersionP6XML, exportVersionMSP, roundTripCheck, xerToP6XML } from '../io/xerExport.ts';

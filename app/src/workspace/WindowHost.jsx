@@ -12,7 +12,7 @@ import { tabKindBadge, clampSplitWidth } from './logic/homeWorkTabs.js';
 import hubStrings from '../i18n/ws/hub.json' with { type: 'json' };
 import LazyWindow from './LazyWindow.jsx';
 import { isFocusTab } from './logic/focusTabs.js';
-import { savedSpiderActive } from '../state/spiderView.ts';
+import { savedSpiderActive } from '../analysis/gantt/spiderView.ts';
 import { Icon } from './icons.jsx';
 import { LeftRailHost } from './shell/LeftRail.jsx';
 import { FavStar } from './shell/Favs.jsx';

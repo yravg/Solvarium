@@ -1,8 +1,8 @@
-import { sourceSpan } from '../dashboard/spiderLoads.ts';
-export { sourceSpan } from '../dashboard/spiderLoads.ts';
-import { DEFAULT_SETTINGS } from '../analysis/gantt/settings.js';
-import { modeSettings } from '../dashboard/panes.js';
-import type { SpiderGanttConfig } from '../io/spiderModes.ts';
+import { sourceSpan } from '../../dashboard/spiderLoads.ts';
+export { sourceSpan } from '../../dashboard/spiderLoads.ts';
+import { DEFAULT_SETTINGS } from './settings.js';
+import { modeSettings } from '../../dashboard/panes.js';
+import type { SpiderGanttConfig } from '../../io/spiderModes.ts';
 
 type Row = Record<string, any>;
 const keyOf = (f: string) => f === 'Name' ? 'name' : f === 'Code' ? 'id' : 'sp_f:' + f;
@@ -106,12 +106,12 @@ export function savedColumns(gt: Row, fields: Row | null, project?: Row) {
 export function savedObjectCells(row: Row, cols: Row[], project: Row, fmt: (day: number) => string) {
   const resource = project.spiderSource?.resources?.find((r: Row) => r.Code === row.key);
   const raw = row.raw || {};
-  const values: Row = { Level: row.level ?? 1, Code: row.code ?? row.aid ?? row.key, Name: row.name, Unit: raw.unit,
+  const values: Row = { Level: row.kind ? row.lvl : row.savedRoot ? 1 : '', Code: row.code ?? row.aid ?? row.key, Name: row.name, Unit: raw.unit,
     f_pln_Supply: row.cells?.supR, f_pln_Consum: row.cells?.consR, f_act_Consum: row.cells?.consA, f_act_Supply: row.cells?.supA,
     Start: raw.S == null ? '' : fmt(raw.S), Fin: raw.F == null ? '' : fmt(Math.max(raw.S, raw.F - 1)) };
   const key = row.kind ? 'mat:' + row.code : 'res:' + row.key;
   const source = project.ext?.SPMODES?.values;
-  return cols.map(c => String(values[c.field] ?? resource?.[c.field] ?? source?.[c.field]?.[key] ?? ''));
+  return cols.map(c => spiderCell(c.field,row.savedValues?.[c.field] ?? values[c.field] ?? resource?.[c.field] ?? source?.[c.field]?.[key] ?? ''));
 }
 
 export function fileLocalView(kind: string, project: Row, opts?: Row) {
@@ -148,7 +148,7 @@ export function savedLeadDays(gt: Row, day0: number) {
 }
 
 export function savedTree(source: Row, structure: string) {
-  if (structure !== 'struct_main' || !source?.wbsObjects?.length) return null;
+  if (structure !== 'struct_main' || !source?.wbsCont?.length || !Array.isArray(source.wbsObjects)) return null;
   const nodes: Row[] = (source.wbsCont || []).filter((r:Row)=>r.StructCode===structure && /^\d+(\.\d+)*$/.test(r.BSC));
   const keys = new Map<string,string>();
   const groups = new Map<string,Row>();
@@ -176,7 +176,16 @@ export function savedTree(source: Row, structure: string) {
     paths.set(row.ObjCode,key);
     numbers.set(row.ObjCode,(key==='0'?'':groups.get(key)!.BSC+'.')+index);
   }
-  return paths.size ? {rank:Object.fromEntries(rank),paths:Object.fromEntries(paths),numbers:Object.fromEntries(numbers),groups:Object.fromEntries(groups),order:[...groups.keys()],keys} : null;
+  return paths.size || (groups.size && !source.activities?.length) ? {rank:Object.fromEntries(rank),paths:Object.fromEntries(paths),numbers:Object.fromEntries(numbers),groups:Object.fromEntries(groups),order:[...groups.keys()],keys} : null;
+}
+
+export function emptyBands(keys:string[]) {
+  const order = keys.filter(k=>typeof k==='string' && /^0(?: \/ \d+(?:\.\d+)*)*$/.test(k));
+  const nodes = new Map(order.map(key=>{
+    const parts=key.split(' / ');
+    return [key,{key,level:parts.length,parent:parts.slice(0,-1).join(' / '),own:[],all:[]}];
+  }));
+  return {order,nodes};
 }
 
 export function savedSplit(gt: Row, cols: Row[] | null, base: Row) {
@@ -223,7 +232,7 @@ export function spiderCell(field:string, value:unknown, numeric:string[] = []) {
   const stamp = /^(\d{2}\/\d{2}\/\d{2,4})\s+(\d{2}:\d{2}):\d{2}$/.exec(text);
   if(stamp) return stamp[1]+' '+stamp[2];
   if(!/^-?\d+(?:\.\d+)?$/.test(text)) return text;
-  if(!numeric.includes(field) && !/^(?:[cms]_(?:pln|fix|tim|vol)_|DurPlanD$|VolPlan$|ReservD$|f_FreeReservD$|f_DRAGD$|WorkLoadSum$|CostTotal$)/.test(field)) return text;
+  if(!numeric.includes(field) && !/^(?:[cms]_(?:pln|fix|tim|vol)_|DurPlanD$|VolPlan$|ReservD$|f_FreeReservD$|f_DRAGD$|WorkLoadSum$|WorkLoadPlan$|CostTotal$)/.test(field)) return text;
   const number = Number(text);
   return Number.isFinite(number) ? number.toFixed(2).replace(/\B(?=(\d{3})+\.)/g,' ') : text;
 }
@@ -232,4 +241,70 @@ export function spiderBand(level:number) {
   const bg = ['#f8edc9','#ccffcc','#e1e1ff','#ffffff'][Math.min(3,Math.max(0,level-1))];
   const bar = ['#000080','#00ab00','#0000ff','#008888'][Math.min(3,Math.max(0,level-1))];
   return {bg,bar,ink:'#0000ff'};
+}
+
+export function objectRows(rows:Row[], project:Row, gt:Row, origin:number, ppd:number) {
+  const root = {...project.spiderSource?.wbsCont?.find((n:Row)=>n.BSC==='0')};
+  let finish = sourceSpan(root,origin)?.finish ?? -1;
+  const byCode = new Map<string,Row>();
+  for(const activity of project.spiderSource?.activities || []) {
+    byCode.set(activity.Code,activity);
+    const span = sourceSpan(activity,origin);
+    if(span && span.finish>finish) {
+      root.Fin=activity.Fin;
+      finish=span.finish;
+    }
+  }
+  const dates = (r:Row) => ({Start:r?.Start,Fin:r?.Fin});
+  const seg = (row:Row, color:string) => {
+    const span = sourceSpan(row,origin);
+    return span ? [{x:span.start*ppd,w:Math.max(2,(span.finish-span.start)*ppd),color}] : [];
+  };
+  if (gt.view === 'mat') return rows.map(r=>({...r,h:19,
+    savedValues:r.kind==='root'?dates(root):r.kind==='mat'?{Start:'',Fin:''}:{},
+    segs:r.kind==='root'?seg(root,'#000080'):r.kind==='mat'?[]:r.segs}));
+  const data:Row[] = project.ext?.SPMODES?.loads;
+  if(!Array.isArray(data) || !data.length) return rows;
+  const amounts = project.ext.SPMODES.values?.WorkLoadPlan;
+  const loads = data.map(x=>{
+    if (x.Start && x.Fin) return x;
+    const activity=byCode.get(x.OperCode);
+    if (!activity) return x;
+    const only = data.filter(a=>a.ResCode===x.ResCode).length === 1;
+    return {...dates(activity),...x,Start:x.Start || activity.Start,Fin:x.Fin || activity.Fin,
+      WorkLoadSum:x.WorkLoadSum ?? (only ? amounts?.['res:'+x.ResCode] : undefined)};
+  });
+  const summary = gt.panels?.find((p:Row)=>p.desc?.query?.owner?.type==='obs')?.desc?.query;
+  const activities = new Map<string,Row>(project.activities.map((a:Row)=>[a.id,a]));
+  const source = project.spiderSource.resources || [];
+  const out:Row[] = [];
+  if(summary?.owner?.id) {
+    const name = /^Department "([^"]+)"/.exec(summary.raw?.diag?.ObjName || '')?.[1];
+    const total = (rs:Row[],k:string)=>rs.reduce((n,r)=>n+(Number(r[k])||0),0);
+    out.push({key:'obs-root',level:1,h:19,code:summary.owner.id,name:name || summary.owner.id,
+      savedValues:{...dates(root),NumPlan:total(source,'NumPlan'),Number:total(source,'Number'),WorkLoadPlan:total(loads,'WorkLoadSum')},
+      segs:seg(root,'#000080'),savedRoot:true});
+  }
+  const kids = new Map(rows.filter(r=>r.isChild).map(r=>[r.key,r]));
+  const parents = new Map(rows.filter(r=>!r.isDept && !r.isChild).map(r=>[r.key,r]));
+  for(const res of source) {
+    const r = parents.get(res.Code);
+    if(!r) continue;
+    const items = loads.filter(x=>x.ResCode===r.key && activities.has(x.OperCode))
+      .map(x=>({x,span:sourceSpan(x,origin)})).filter(a=>a.span)
+      .sort((a,b)=>a.span!.start-b.span!.start);
+    const last = items.reduce((a,b)=>a.span!.finish>b.span!.finish?a:b,items[0]);
+    out.push({...r,h:19,level:2,savedValues:{Start:items[0]?.x.Start,Fin:last?.x.Fin},
+      segs:items.flatMap(({x})=>seg(x,'#0000cc'))});
+    if(!r.open) continue;
+    for(const {x} of items) {
+      const key = 'ra_'+r.key+'_'+x.OperCode;
+      const child = kids.get(key);
+      if(!child) continue;
+      out.push({...child,h:19,level:3,name:activities.get(x.OperCode)?.name,
+        savedValues:{...dates(x),Number:x.Number,NumPlan:x.NumPlan ?? x.Number,WorkLoadPlan:x.WorkLoadSum},
+        segs:seg(x,'#99ff99')});
+    }
+  }
+  return out.length ? out : rows;
 }
