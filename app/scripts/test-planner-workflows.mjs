@@ -217,7 +217,7 @@ const llmBp = applyBlueprintOverrides('weekly', {
     'logic-audit': {
       worker: '@skedy/brief-writer',
       prompt: 'Focus on top critical hull activity',
-      humanGate: true,
+      humanGate: false,
     },
   },
 });
@@ -233,8 +233,9 @@ const llmRun = await runBlueprint({
   },
   hooks: { tick: async () => {} },
 });
-assert.equal(llmCalls.length, 1, 'runtime worker + prompt override invoked LLM stage');
-assert.equal(llmCalls[0].prompt, 'Focus on top critical hull activity');
+const auditCalls = llmCalls.filter(input => input.stage.id === 'logic-audit');
+assert.equal(auditCalls.length, 1, 'runtime worker + prompt override invoked LLM stage');
+assert.equal(auditCalls[0].prompt, 'Focus on top critical hull activity');
 const llmStep = llmRun.timeline.find(t => t.stage === 'logic-audit' && t.status === 'done');
 assert.equal(llmStep.engine, 'simple-playbooks+llm');
 assert.ok(llmStep.out.includes('Focus on top critical hull activity'));

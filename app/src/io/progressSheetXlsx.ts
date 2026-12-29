@@ -1,4 +1,5 @@
-import { zipSync, unzipSync, strToU8, strFromU8 } from 'fflate';
+import { zipSync, strToU8, strFromU8 } from 'fflate';
+import { safeUnzip } from './safeZip.js';
 import { downloadFile } from '../util/download.js';
 
 export const PROGRESS_XLSX_MIME =
@@ -465,7 +466,7 @@ export function parseSiteProgressSheetXlsx(
 
   let entries: Record<string, Uint8Array>;
   try {
-    entries = unzipSync(u8);
+    entries = safeUnzip(u8);
   } catch (e) {
     return {
       ok: false,

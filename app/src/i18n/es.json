@@ -111,7 +111,7 @@
   "learn.l2.s3.title": "Añada un enlace Finish-to-Finish (FF)",
   "learn.l2.sub": "Conecte actividades con lógica FS, SS + desfase y FF.",
   "learn.l2.title": "Enlazar relaciones (FS, SS, FF + desfase)",
-  "learn.l3.s1.body": "Pulse F9 (o abra F10 Informe de cálculo) para ejecutar el cálculo adelante y atrás del Critical Path.",
+  "learn.l3.s1.body": "Pulse F9 o seleccione Calcular. Si se abren las opciones de programación (F19), ejecute allí el cálculo CPM.",
   "learn.l3.s1.hint": "Igual que F9 en Classic Layout, calcula fechas tempranas/tardías y Total Float.",
   "learn.l3.s1.title": "Ejecute el cálculo de cronograma (F9)",
   "learn.l3.s2.body": "Cambie al Gantt y haga clic en cualquier barra roja crítica (Total Float = 0 días).",

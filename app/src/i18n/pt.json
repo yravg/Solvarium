@@ -111,7 +111,7 @@
   "learn.l2.s3.title": "Adicione um vínculo Finish-to-Finish (FF)",
   "learn.l2.sub": "Conecte atividades com lógica FS, SS + latência e FF.",
   "learn.l2.title": "Vincular relações (FS, SS, FF + latência)",
-  "learn.l3.s1.body": "Pressione F9 (ou abra o relatório F10) para executar o cálculo de ida e volta do Critical Path.",
+  "learn.l3.s1.body": "Pressione F9 ou selecione Calcular. Se as opções de programação (F19) abrirem, execute o cálculo CPM nessa janela.",
   "learn.l3.s1.hint": "Assim como F9 no Classic Layout, calcula datas cedo/tarde e Total Float.",
   "learn.l3.s1.title": "Execute o cálculo do cronograma (F9)",
   "learn.l3.s2.body": "Vá ao Gantt e clique em qualquer barra vermelha crítica (Total Float = 0 dias).",

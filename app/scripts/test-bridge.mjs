@@ -230,9 +230,10 @@ try {
     const { createConsole, listenConsole } = await import('../../server/bridge/console.mjs'), srv = createConsole({ bridge: b, ctx: L });
     await new Promise(r => srv.listen(0, '127.0.0.1', r));
     const base = 'http://127.0.0.1:' + srv.address().port, tok = srv.token, j = { 'content-type': 'application/json' };
+    const wrongToken = (tok.startsWith('x') ? 'y' : 'x') + tok.slice(1);
     const page = await (await fetch(base + '/')).text();
     ok(page.includes('content="' + tok + '"') && !page.includes('__SOLV_TOKEN__') && page.includes('Run the whole workflow'), 'console page served with this start\'s token');
-    ok((await fetch(base + '/call', { method: 'POST', headers: j, body: '{"tool":"solv.datasets.list"}' })).status === 401 && (await fetch(base + '/call', { method: 'POST', headers: { ...j, 'x-solv-token': 'x' + tok.slice(1) }, body: '{"tool":"solv.datasets.list"}' })).status === 401, 'a call without the token or with a wrong one is 401');
+    ok((await fetch(base + '/call', { method: 'POST', headers: j, body: '{"tool":"solv.datasets.list"}' })).status === 401 && (await fetch(base + '/call', { method: 'POST', headers: { ...j, 'x-solv-token': wrongToken }, body: '{"tool":"solv.datasets.list"}' })).status === 401, 'a call without the token or with a wrong one is 401');
     ok((await fetch(base + '/call', { method: 'POST', headers: { ...j, 'x-solv-token': tok, origin: 'https://evil.example' }, body: '{}' })).status === 403, 'a call from another site (Origin) is 403');
     const http = await import('node:http'), viaHost = await new Promise(r => http.get({ host: '127.0.0.1', port: srv.address().port, path: '/', headers: { host: 'rebind.example:' + srv.address().port } }, res => { res.resume(); r(res.statusCode); }));
     ok(viaHost === 403, 'a foreign Host header (DNS rebinding) is 403');
