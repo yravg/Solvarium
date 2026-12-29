@@ -309,3 +309,7 @@ const reference=Date.UTC(2022,0,1);
 assert.match(comparisonBar('01/03/22 12:00:00','01/07/22 00:00:00',reference,10)!,/left:25.0px;width:35.0px;top:3px/);
 assert.equal(comparisonBar(undefined,'01/07/22 00:00:00',reference,10),undefined);
 assert.equal(comparisonBar('01/03/22 12:00:00','01/03/22 12:00:00',reference,10),undefined);
+const compressed = { S:{a:0,b:7}, F:{a:0,b:8} };
+assert.deepEqual(savedSummary([{id:'a'},{id:'b'}],compressed,1,{x:0,w:8},'Short')?.blocks,
+  [{left:0,right:4},{left:7,right:11}]);
+assert.deepEqual(compressed,{ S:{a:0,b:7}, F:{a:0,b:8} });
