@@ -16,7 +16,7 @@ import { engineApi } from '../../engine/engineApi.js';
 import { LEVEL_FIELDS } from '../../analysis/parity/spiderLevel.js';
 import { normalizeLimits } from './limitUse.js';
 import { mostLikelyOf, setMostLikely } from './switches.js';
-import { findOutOfSequence } from '../../analysis/quality/integrity.js';
+import { findOutOfSequence } from '../../analysis/quality/integrity.ts';
 import { VAR_LOAD_MODES } from './varLoad.js';
 export { normalizeLimits };
 
@@ -27,13 +27,13 @@ export const CALC_DEFAULTS = Object.freeze({
 });
 export const CALC_SUPPORT = {
   // adjustDurations / cancelAdjust reach the Spider minute CPM view (dates, floats, drag) or, with adjustEngine 'airl', the day-grid plan (logic/dayAdjust.js, L-04), NOT Level / RSC (spiderF19Options adjust; test-adjust-mostlikely); mostLikely drives the branches of both engines (applyCalcRecord)
-  // direction backward (from the F19 target finish, else the project DirTime), asap alap, restoreBroken inProgress and scope afterDate reach the Spider minute CPM (analysis/parity/api.js spiderF19Options;
+  // direction backward (from the F19 target finish, else the project DirTime), asap alap, restoreBroken inProgress and scope afterDate reach the Spider minute CPM (analysis/parity/api.ts spiderF19Options;
   // test-ws-c04, test-sch002-f19): on the Spider profile only. scope 'all' = 'same': Spider's own text is "all activities from the data date" (Scheduling Engine PRD Addendum, SCH-OPT-012).
   scope: { all: 'same', afterDataDate: 'yes', afterDate: 'yes' }, direction: { forward: 'yes', backward: 'yes' }, asap: { asap: 'yes', alap: 'yes' },
   restoreBroken: { none: 'yes', inProgress: 'yes', all: 'yes', exceptInProgress: 'yes' }, adjustDurations: 'yes', cancelAdjust: 'yes', mostLikely: 'yes', fillDelay: 'yes',
   chainPeaks: 'yes', chainCosts: 'yes', showBefore: 'yes', openReport: 'yes',
 };
-// Restore broken dependencies (LNK-005), in the order of the Spider PRD: All / Except in-progress / In-progress only / None. Label keys are the F15 ones; the Spider mapping is in analysis/parity/api.js spiderF19Options (ASSUMED).
+// Restore broken dependencies (LNK-005), in the order of the Spider PRD: All / Except in-progress / In-progress only / None. Label keys are the F15 ones; the Spider mapping is in analysis/parity/api.ts spiderF19Options (ASSUMED).
 export const RESTORE_MODES = [{ v: 'all', key: 'ws.links.r_all' }, { v: 'exceptInProgress', key: 'ws.links.r_except' }, { v: 'inProgress', key: 'ws.opts.r_prog' }, { v: 'none', key: 'ws.opts.r_none' }];
 /** L-02: the saved restoreBroken value when it is not one of the four (the window shows None and Apply writes 'none'), else null */
 export const restoreUnknown = (rec) => { const v = rec && rec.restoreBroken; return v == null || RESTORE_MODES.some(m => m.v === v) ? null : String(v); };

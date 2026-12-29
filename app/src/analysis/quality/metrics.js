@@ -1,9 +1,9 @@
 // F08/F09 metric library + schemes. A metric is data (JSON), not code: a filter expression over activities or
 // links, a denominator expression, bands, direction and weight. Four metrics need a CPM re-run or a scalar and
 // use a named `special` instead of a filter. Adding a metric = adding a row here or importing a JSON profile.
-import { criticalPathTest, minuteCriticalPathTest, cpli, strictCpli } from './schedule.js';
+import { criticalPathTest, minuteCriticalPathTest, cpli, strictCpli } from './schedule.ts';
 import { DEFAULT_THRESHOLDS, cpliMissing } from './dcma14.ts';
-import { runGuards } from './integrity.js';
+import { runGuards } from './integrity.ts';
 import { wdBetween, advanceWork } from '../../engine/engine.js';
 import { activityBac } from '../gantt/progress.ts';
 

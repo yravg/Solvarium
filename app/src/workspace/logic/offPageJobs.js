@@ -3,15 +3,15 @@ import * as E from '../../engine/engine.js';
 import { airlChecks, spiderChecks } from './levelResults.js';
 import { placeOrder } from '../../alerts/metrics.js';
 import { contextOf, computeCandidate } from '../../alerts/recommend.js';
-import { recoveryByOptimiser } from '../../analysis/forensics/recovery.js';
+import { recoveryByOptimiser } from '../../analysis/forensics/recovery.ts';
 import { optimiseScenario } from './optRun.js';
 import { generateStrategies } from './generate.js';
 import { scoreAlert, createAlert, answerAlert, changeSpec } from '../../alerts/store.js';
 import { runBench, determinism } from './perfMonitor.js';
 import { reviewModel } from './floatReview.js';
 import { levelWithOptions } from './engineOptions.js';
-import { spiderParityRsc } from '../../analysis/parity/spiderParity.js';
-import { trendSelfTests } from '../../analysis/forensics/selftest.js';
+import { spiderParityRsc } from '../../analysis/parity/spiderParity.ts';
+import { trendSelfTests } from '../../analysis/forensics/selftest.ts';
 
 const ALERT = { scoreAlert, createAlert, answerAlert, changeSpec }; // the store functions that score (two levellings each)
 

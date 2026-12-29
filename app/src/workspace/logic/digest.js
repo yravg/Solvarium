@@ -3,7 +3,7 @@
 // (views/MobileDigest.jsx, /#tab=mobile) both render it.
 //   digestModel({ project, cpm, res?, startISO, baseline?: { id: finishDay }, now?: day }) -> { kpis, critical, milestones, alerts, lookahead }
 //   a milestone's date is the day util/finishDay.js finishDayOf prints (UX-04), so the closing milestone reads the forecast finish day (WF-T20)
-import { lookahead } from '../../analysis/lookahead/lookahead.js';
+import { lookahead } from '../../analysis/lookahead/lookahead.ts';
 
 const DAY = 86400000;
 import { isoAddDays as isoOf } from '../../util/dates.js';

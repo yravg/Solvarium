@@ -105,7 +105,7 @@ const E = await import('../src/engine/engine.js');
 const { build, act, link } = await import('./spider-synth.mjs');
 const { spiderJsonToTables } = await import('../src/workspace/logic/spiderTsv.js');
 const { createSession, memFs, normPath, logLine, reportJson } = await import('../src/workspace/logic/cmdSession.js');
-const { spiderAnalysis } = await import('../src/analysis/parity/api.js');
+const { spiderAnalysis } = await import('../src/analysis/parity/api.ts');
 const synthTables = () => {
   const sp = build({ acts: [act('A', 16), act('B', 16), act('C', 16), act('D', 8)], links: [link('A', 'B'), link('A', 'C'), link('B', 'D'), link('C', 'D')],
     over: { resources: [{ Code: 'R2', Name: 'Crew', Number: '1', Calen: 'CAL' }], assigns: [{ OperCode: 'B', ResCode: 'R2', Number: '1', Load: '100' }, { OperCode: 'C', ResCode: 'R2', Number: '1', Load: '100' }] } });

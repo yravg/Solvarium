@@ -1,7 +1,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { chromium } from 'playwright';
-import { writeXlsx } from '../src/analysis/quality/xlsx.js';
+import { writeXlsx } from '../src/analysis/quality/xlsx.ts';
 
 const BASE = process.env.UI_URL || 'http://127.0.0.1:4173';
 const SHOT_DIR = process.env.SHOT_DIR || '';

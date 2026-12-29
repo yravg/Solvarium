@@ -2,8 +2,8 @@
 import * as E from '../src/engine/engine.js';
 import { createStore } from '../src/projects/store.js';
 import { PLANS, planFor, isUnlimited, BUYABLE, priceFor } from '../src/billing/plans.js';
-import { decide } from '../src/analysis/reports/plan.js';
-import { FREE_PLAN } from '../src/analysis/reports/plan.js';
+import { decide } from '../src/analysis/reports/plan.ts';
+import { FREE_PLAN } from '../src/analysis/reports/plan.ts';
 
 let fails = 0;
 const ok = (c, m) => { console.log((c ? '  ✓ ' : '  ✗ ') + m); if (!c) fails++; };
@@ -36,9 +36,9 @@ console.log('plans (T-13-01)');
 console.log('offline single-file build shows no plan UI (T-14-05)');
 {
   globalThis.window = { __AIRL_EMBED__: {} }; // what build-singlefile.mjs sets before the bundle runs
-  const off = await import('../src/analysis/context.js?offline');
+  const off = await import('../src/analysis/context.ts?offline');
   delete globalThis.window;
-  const on = await import('../src/analysis/context.js');
+  const on = await import('../src/analysis/context.ts');
   ok(off.OFFLINE_BUILD && !off.AREAS.projects.subs.some(x => x.key === 'limits'), 'offline: no Plan & limits screen (slot counter, limit messages)');
   ok(!on.OFFLINE_BUILD && on.AREAS.projects.subs.some(x => x.key === 'limits'), 'web build keeps Plan & limits');
   const local = createStore({ E, storage: mem(), fetchText: async () => '' }); // App.jsx creates the store without a plan

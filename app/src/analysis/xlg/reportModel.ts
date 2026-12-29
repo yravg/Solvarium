@@ -4,7 +4,7 @@
 // F80 bookTables, the vessel import meta of io/xlsxGantt.js). Pure, no React.
 import { runHealth, dcmaHealthScore, dcmaSummary, floatHistogram, nearCritical, schemeLabel } from '../../agent/dcma.js';
 import { runDcma14 } from '../quality/dcma14.ts';
-import { scheduleOf } from '../quality/schedule.js';
+import { scheduleOf } from '../quality/schedule.ts';
 import { thresholdCritical } from '../../workspace/logic/critThreshold.js';
 import { bookTables } from '../../workspace/logic/scenarioOps.js';
 import { addDays, daysBetween } from '../../io/xlsxGantt.js';

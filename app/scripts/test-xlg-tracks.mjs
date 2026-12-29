@@ -1,9 +1,9 @@
-// XLG-8 vessel tracks (src/analysis/xlg/tracks.js): UTM -> WGS84 against published conversions, the coordinate cell text, haversine, and a
+// XLG-8 vessel tracks (src/analysis/xlg/tracks.ts): UTM -> WGS84 against published conversions, the coordinate cell text, haversine, and a
 // hand-computed synthetic 3-platform campaign (work / transit / idle per day, transits, SIMOPS, visit chain). Synthetic only (PF-01..).
 // Optional: the owner's vessel workbooks (fixtures.local.json keys xlsx-client-*) print coordinate counts only; SKIP without them.
 import { existsSync, readFileSync } from 'node:fs';
 import { strToU8 } from 'fflate';
-import { utmToLatLon, parseUtmText, nmiBetween, vesselTracks } from '../src/analysis/xlg/tracks.js';
+import { utmToLatLon, parseUtmText, nmiBetween, vesselTracks } from '../src/analysis/xlg/tracks.ts';
 import { readFieldCoords, readGanttWorkbook, ganttToProject } from '../src/io/xlsxGantt.js';
 import * as E from '../src/engine/engine.js';
 import { serializeProject, reviveProject } from '../src/projects/store.js';

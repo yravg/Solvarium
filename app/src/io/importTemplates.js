@@ -17,13 +17,13 @@
 // header row alone. Nothing here changes a reader: the templates only produce files those readers already accept.
 import { zipSync, strFromU8, strToU8 } from 'fflate';
 import { safeUnzip } from './safeZip.js';
-import { writeXlsx, download, XLSX_MIME } from '../analysis/quality/xlsx.js';
+import { writeXlsx, download, XLSX_MIME } from '../analysis/quality/xlsx.ts';
 import { toU8, listSheets, parseSheet, parseSharedStrings, isoToSerial, serialToIso, parseTextDate, xml, taskSheetToProject, uncertaintyToWorkbook, readUncertaintyWorkbook } from './xlsxGantt.js';
 import { registerToXlsx, registerFromXlsx } from '../analysis/risk/register.js';
 import { templateSheets, readTemplate, applyTemplate as applyCostTemplate, emptyInputs } from '../analysis/timecost/costs.js';
 import { returnTemplateCsv, proposalsFromCsv } from '../analysis/reports/portfolio.js';
-import { validateRegister } from '../analysis/forensics/eot.js';
-import { BENCH, STORE_KEY, SECTORS, CONTRACTORS, importLibrary } from '../analysis/quality/benchmark.js';
+import { validateRegister } from '../analysis/forensics/eot.ts';
+import { BENCH, STORE_KEY, SECTORS, CONTRACTORS, importLibrary } from '../analysis/quality/benchmark.ts';
 import { tr } from '../i18n/index.js';
 
 const ZIP_MTIME = new Date(2000, 0, 1);

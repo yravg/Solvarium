@@ -13,8 +13,8 @@
 // NPV / IRR); riskRows holds the rules and is the reference: engine-rs solvarium-fields risk.rs is the same rules, engineApi.fieldsRisk runs one or the other
 // over a block of activities, every cell reads that batch.
 import { threeScenarioFacts, scenarioMap } from '../../../analysis/risk/threeScenarios.ts';
-import { probBy } from '../../../analysis/risk/sensitivity.js';
-import { inverse } from '../../../analysis/risk/sample.js';
+import { probBy } from '../../../analysis/risk/sensitivity.ts';
+import { inverse } from '../../../analysis/risk/sample.ts';
 import { MODELS } from '../riskCurves.js';
 import { inputsOf } from '../mcInputs.js';
 import { actCost } from '../riskScenarios.js';

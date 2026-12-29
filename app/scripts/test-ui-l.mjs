@@ -26,7 +26,7 @@ import { demoProgramme, demoLoader } from '../src/workspace/logic/portfolioDemo.
 import { readMember, setPriority } from '../src/workspace/logic/portfolio.js';
 import { portfolioPage, inPortfolio, toggleOpen, toggleMember } from '../src/workspace/logic/portfolioPage.js';
 import { startPortfolioLevel } from '../src/workspace/logic/portfolioRun.js';
-import { spiderF19Options } from '../src/analysis/parity/api.js';
+import { spiderF19Options } from '../src/analysis/parity/api.ts';
 import { dayAdjust, adjustEligible, adjustEngineOf, adjustChanged } from '../src/workspace/logic/dayAdjust.js';
 import { build as sbuild, act as sact, link as slink } from './spider-synth.mjs';
 import { spiderAdjustInfo } from '../src/workspace/logic/adjustFloor.js';

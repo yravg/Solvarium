@@ -13,10 +13,10 @@
 import { packText, unpackText } from './sourceXer.ts';
 import { spiderToProject, migrateSpiderSource } from '../io/spider.js';
 import { createFolderRow, renameFolderRow, deleteFolderRow, moveProjectRow, grantProject, shareFolderRows, folderViews } from './folders.ts';
-import { FREE_PLAN, decide, planStatus } from '../analysis/reports/plan.js';
+import { FREE_PLAN, decide, planStatus } from '../analysis/reports/plan.ts';
 import { portfolioRow } from '../analysis/reports/portfolio.js';
 import { SNAPSHOT_FIELDS, TREND_MAX, failedSnapshot } from '../portfolio/schema.js';
-import { diffRevisions } from '../analysis/forensics/diff.js';
+import { diffRevisions } from '../analysis/forensics/diff.ts';
 import { auditUser, logAudit } from './auditLog.js';
 import { projectHash } from '../workspace/logic/refBooks.js';
 import { PAYLOAD_SCHEMA, readPayload } from './schema.ts';

@@ -1,9 +1,9 @@
 // Pure uncertainty module (T-46-05): validation, ML fallback, percent-to-days templates.
-import { checkRange, mostLikely, withFallback, expandTemplate, TEMPLATES, applyTemplate, coverage } from '../src/analysis/risk/uncertainty.js';
+import { checkRange, mostLikely, withFallback, expandTemplate, TEMPLATES, applyTemplate, coverage } from '../src/analysis/risk/uncertainty.ts';
 import { datasets, solveCPM } from '../src/engine/engine.js';
 import { dcmaMarkdown, dcmaReportHtml } from '../src/analysis/quality/dcma14.ts';
 import { simulate } from '../src/analysis/risk/mc.js';
-import { DEFAULT_ITERATIONS, MIN_ITERATIONS, MAX_ITERATIONS, LOW_ITERATIONS, clampIterations, iterationAdvice } from '../src/analysis/risk/mcPool.js';
+import { DEFAULT_ITERATIONS, MIN_ITERATIONS, MAX_ITERATIONS, LOW_ITERATIONS, clampIterations, iterationAdvice } from '../src/analysis/risk/mcPool.ts';
 
 let fails = 0;
 const ok = (c, m) => { console.log((c ? '  ✓ ' : '  ✗ ') + m); if (!c) fails++; };

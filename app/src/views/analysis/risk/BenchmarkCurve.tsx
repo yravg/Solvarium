@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import type { ReactElement } from 'react';
 import { fmtFinish } from './common.tsx';
-import { percentiles } from '../../../analysis/risk/sensitivity.js';
+import { percentiles } from '../../../analysis/risk/sensitivity.ts';
 import { tr } from '../../../i18n/index.js';
 
 export interface BenchmarkCurvePoint {

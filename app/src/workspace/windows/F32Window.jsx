@@ -41,7 +41,7 @@ export default function F32Window({ api }) {
     if (!calc || example || !project) { setTc(null); return undefined; }
     (async () => {
       try {
-        const [mod, costs] = await Promise.all([import('../../analysis/timecost/model.js'), import('../../analysis/timecost/costs.js')]);
+        const [mod, costs] = await Promise.all([import('../../analysis/timecost/model.ts'), import('../../analysis/timecost/costs.js')]);
         const price = costs.priceProject(project, api.cpm(), mod.inputsFor(api.app._tcBase), null);
         if (live) setTc(C.reconcileTimeCost(calc, price));
       } catch { if (live) setTc(null); }
@@ -131,7 +131,7 @@ export default function F32Window({ api }) {
     const td = calc.components.TD, fx = calc.components.FX, rs = calc.components.RES;
     const migrate = async () => {
       try {
-        const mod = await import('../../analysis/timecost/model.js');
+        const mod = await import('../../analysis/timecost/model.ts');
         const setup = mod.inputsFor(api.app._tcBase);
         const r = C.migrateFixedFromSetup(model, project, setup);
         if (r.added) { save(r.model, t('ws.cost.migrate')); setNote(t('ws.cost.migrated', { n: r.added })); } else setNote(t('ws.cost.migrated_none'));

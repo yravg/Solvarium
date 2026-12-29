@@ -9,8 +9,8 @@
 // once per project and schedule, every cell reads that batch.
 import * as E from '../../../engine/engine.js';
 import { engineApi } from '../../../engine/engineApi.js';
-import { spiderAnalysis } from '../../../analysis/parity/api.js';
-import { findOutOfSequence } from '../../../analysis/quality/integrity.js';
+import { spiderAnalysis } from '../../../analysis/parity/api.ts';
+import { findOutOfSequence } from '../../../analysis/quality/integrity.ts';
 import { isoOfDay } from '../../../util/dates.js';
 import { readCentres } from '../resMaster.js';
 import { num } from '../resModel.js';

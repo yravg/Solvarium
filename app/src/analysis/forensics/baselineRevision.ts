@@ -1,5 +1,5 @@
 import { readBaselines } from '../baselines/baselines.js';
-import { cloneProject } from './rev.js';
+import { cloneProject } from './rev.ts';
 import type { RevisionEntry } from './revisions.ts';
 
 function hasBaselineFields(project: Record<string, any> | null | undefined): boolean {

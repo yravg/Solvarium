@@ -14,7 +14,7 @@ import { PACK_TEMPLATES, PACK_CATEGORIES, fillTemplate, packStarters } from '../
 import { createStore, isDemoGalleryProject } from '../src/projects/store.js';
 import { SAMPLE_BUILDERS, SPIDER_SAMPLES, buildSample } from '../src/projects/samples.ts';
 import { spiderToProject } from '../src/io/spider.js';
-import { spiderAnalysis } from '../src/analysis/parity/api.js';
+import { spiderAnalysis } from '../src/analysis/parity/api.ts';
 import { runSpiderLevel } from '../src/analysis/parity/spiderLevel.js';
 import { WANTS_GENERATIVE } from '../src/workspace/logic/generativeGate.js';
 import { detectAnalysisIntent } from '../src/agent/analysisTools.ts';

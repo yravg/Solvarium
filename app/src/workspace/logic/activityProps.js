@@ -11,7 +11,7 @@
 // ctx = { E, day0 (ms of day 0), spider (true when the project carries a Spider source) }. Day indices: day 0 = project start,
 // actual finish and NLT finish are stored exclusive on the day grid (the engine's convention) and shown inclusive (the last working day).
 import { cloneProject, withHorizon, isoOfDay, dayOfIso, workDaysBetween } from './projectEdit.js';
-import { freeFloats } from '../../analysis/gantt/layers.js';
+import { freeFloats } from '../../analysis/gantt/layers.ts';
 import { moveKept } from '../../agent/agent.js';
 import * as AT from './activityTypes.js';
 import * as SW from './switches.js';
@@ -29,7 +29,7 @@ import * as PE from './periods.js';
 import * as CM from './costModel.js';
 import * as MT from './materials.js';
 import * as PI from './perfInput.js';
-import { spiderCell } from '../../analysis/gantt/spiderCols.js';
+import { spiderCell } from '../../analysis/gantt/spiderCols.ts';
 import { rawTable } from './tableViews.js';
 
 export const CODE_CHARS = 'letters, digits, # $ % & @ _ - ~ and dots';

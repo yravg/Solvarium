@@ -248,7 +248,7 @@ export const FEATURES = [
     id: 'engine-spider-float-set', name: 'Spider float set', kind: 'engine',
     summary: 'Total, finish, free, super and flex float in hours and days, signed, from the early and late dates.',
     detail: 'analysis/parity/spiderFloats.js turns early and late dates plus the network into one row per activity, using definitions derived from the owner\'s real Spider exports. Total float = working time between ES and LS on the effective calendar (signed; Reserv = max(0, TF); days = TF / mean work day). Finish float = LF minus EF the same way. Free float = minimum over successor links of the plain-calendar gap, per link type (FS ES vs EF + lag, SS ES vs ES + lag, FF EF vs EF + lag, SF EF vs ES + lag). Also super reserve, FLEX start and finish, negative-float families, criticality, calendar days, and project and WBS duration as the union of working time. spiderExportFields renames the row to Spider\'s own field names. Rows keep working units plus *H hours and *D days. Test: test:spider-floats.',
-    source: 'app/src/analysis/parity/spiderFloats.js, app/src/analysis/parity/api.js, app/scripts/test-spider-floats.mjs',
+    source: 'app/src/analysis/parity/spiderFloats.js, app/src/analysis/parity/api.ts, app/scripts/test-spider-floats.mjs',
     pic: (A) => SV(150, 'The same early and late dates give different floats per definition',
       R(150, 22, 130, 20, 'solid', 5) + T(60, 36, 'early', 'l m') +
       R(280, 62, 130, 20, 'box', 5) + T(60, 76, 'late', 'l m') +
@@ -270,8 +270,8 @@ export const FEATURES = [
   {
     id: 'engine-spider-drag', name: 'Spider activity drag', kind: 'engine',
     summary: 'Removal drag in hours on the Spider minute CPM, signed and not capped by the duration.',
-    detail: 'analysis/parity/spiderDrag.js computeSpiderDrag(net, {calendar, only, adjust}) sets an activity\'s duration to 0, re-runs the Spider CPM and reports how much the project finish moves earlier (f_DRAGH / f_DRAGD of a withCPD export). The unit is the working hour of the drag calendar: the activity\'s own calendar (default, without its resources), the project calendar or clock hours (24h); days = hours / mean work day. Drag is signed: a removal can move the finish later (1 km road: snb -19.67 h). A volume lag scales with its reference and the duration adjustment (f_Adjusted stretch) is applied. Rules were settled on the owner\'s exports and are scored by the golden gate. Test: npm run test:spider-golden.',
-    source: 'app/src/analysis/parity/spiderDrag.js, app/scripts/test-spider-golden.mjs, app/src/analysis/gantt/spiderCols.js',
+    detail: 'analysis/parity/spiderDrag.ts computeSpiderDrag(net, {calendar, only, adjust}) sets an activity\'s duration to 0, re-runs the Spider CPM and reports how much the project finish moves earlier (f_DRAGH / f_DRAGD of a withCPD export). The unit is the working hour of the drag calendar: the activity\'s own calendar (default, without its resources), the project calendar or clock hours (24h); days = hours / mean work day. Drag is signed: a removal can move the finish later (1 km road: snb -19.67 h). A volume lag scales with its reference and the duration adjustment (f_Adjusted stretch) is applied. Rules were settled on the owner\'s exports and are scored by the golden gate. Test: npm run test:spider-golden.',
+    source: 'app/src/analysis/parity/spiderDrag.ts, app/scripts/test-spider-golden.mjs, app/src/analysis/gantt/spiderCols.ts',
     pic: (A) => SV(150, 'Remove the activity and the finish moves in hours of the drag calendar',
       R(30, 26, 160, 22, 'solid', 5) + R(190, 26, 150, 22, 'hot', 5, mv(A, 'width', [150, 2, 2, 150], 6)) + T(265, 41, 'activity', 'b') +
       R(30, 62, 310, 22, 'off', 5) + R(30, 62, 160, 22, 'solid', 5, mv(A, 'width', [310, 160, 160, 310], 6)) + T(110, 77, 'path after it', 'w') +
@@ -316,8 +316,8 @@ export const FEATURES = [
   {
     id: 'engine-spider-rsc-drag-pool', name: 'RSC drag on a worker pool', kind: 'engine',
     summary: 'One re-levelling per activity, spread over Web Workers with a progress bar and Cancel.',
-    detail: 'Resource-constrained drag removes each activity and re-levels the plan (rscDrag). One levelling costs 3 to 30 ms at 200 to 1000 activities, and the whole map took 0.7 / 4.4 / 29 s for 200 / 500 / 1000 activities on one thread, so analysis/parity/spiderDragPool.js startRscDrag spreads the removals over up to 8 workers (one per core), or runs them on the page in 16 ms slices that yield to the UI where no worker can start (the single-file build on file://). The numbers are identical for any worker count; Cancel stops at once and reports nothing, because a partial drag would mislead. The levelled plan on screen decides the priority used (picked variant or optimised priority values). Test: test:spider-app.',
-    source: 'app/src/analysis/parity/spiderDragPool.js, app/src/analysis/parity/spiderDrag.worker.js, app/src/analysis/parity/rscDragCore.js, app/scripts/test-spider-app.mjs',
+    detail: 'Resource-constrained drag removes each activity and re-levels the plan (rscDrag). One levelling costs 3 to 30 ms at 200 to 1000 activities, and the whole map took 0.7 / 4.4 / 29 s for 200 / 500 / 1000 activities on one thread, so analysis/parity/spiderDragPool.ts startRscDrag spreads the removals over up to 8 workers (one per core), or runs them on the page in 16 ms slices that yield to the UI where no worker can start (the single-file build on file://). The numbers are identical for any worker count; Cancel stops at once and reports nothing, because a partial drag would mislead. The levelled plan on screen decides the priority used (picked variant or optimised priority values). Test: test:spider-app.',
+    source: 'app/src/analysis/parity/spiderDragPool.ts, app/src/analysis/parity/spiderDrag.worker.js, app/src/analysis/parity/rscDragCore.js, app/scripts/test-spider-app.mjs',
     pic: (A) => SV(130, 'Workers share the removals; Cancel keeps nothing partial',
       ['W1', 'W2', 'W3'].map((t, i) => R(16, 20 + i * 30, 300, 22, 'box', 6) + R(16, 20 + i * 30, 300, 22, 'solid', 6, mv(A, 'width', [20, 300, 300], 4 + i)) + T(330, 36 + i * 30, t, 'l m')).join('') +
       L(370, 62, 410, 62, 'acc', true) + R(414, 36, 212, 52, 'hot') + T(520, 58, 'map: code -> drag', 'b') + T(520, 76, 'same for any worker count', 'm')),
@@ -326,7 +326,7 @@ export const FEATURES = [
     id: 'engine-spider-parity', name: 'Spider parity card', kind: 'screen',
     summary: 'The live minute calculation compared with the values Spider itself exported into the file.',
     detail: 'spiderParity(project, {tolH = 0.5, drag}) scores, per activity, ES, EF, LS, LF, total float (Spider writes it clipped at 0), free float, criticality and drag (when the export carries f_DRAGH), and per project start, finish and duration, within 0.5 h. A value the file does not carry is not checked. State is passed, failed, edited (the project was edited after import, so a difference is expected and nothing is claimed), stale (the Spider source no longer describes the project) or nothing (no exported values). Both CPM exports and levelled (RSC) exports are checked. The parity badge sits in the project header; the same numbers are what scripts/test-spider-golden.mjs scores on the owner\'s 18 exports, which must reach 100 percent on a CPM export.',
-    source: 'app/src/analysis/parity/spiderParity.js, app/src/projects/ParityBadge.jsx, app/scripts/test-spider-parity.mjs, app/scripts/test-spider-golden.mjs',
+    source: 'app/src/analysis/parity/spiderParity.ts, app/src/projects/ParityBadge.jsx, app/scripts/test-spider-parity.mjs, app/scripts/test-spider-golden.mjs',
     pic: (A) => SV(150, 'Each value from the app is compared with the value in the file',
       R(16, 18, 290, 100, 'box') + T(161, 36, 'Spider file', 'm') + T(60, 62, 'ES', 'l') + T(60, 82, 'TF', 'l') + T(60, 102, 'DRAG', 'l') +
       R(334, 18, 160, 100, 'box') + T(414, 36, 'live CPM', 'm') +
@@ -381,7 +381,7 @@ export const FEATURES = [
     id: 'engine-p6-parity-gate', name: 'P6 parity gate', kind: 'engine',
     summary: 'Preconditions on the file, then a zero-tolerance comparison of the CPM dates with those stored by P6.',
     detail: 'analysis/parity/parity.js runParity checks the reference file first (checkPreconditions): scheduling options supported, every activity calendar in the file, exported right after a reschedule, same data date both sides, unlevelled dates compared, multiple-float-path setting, LOE and WBS-summary rules, hours converted on each activity\'s calendar. Then compareParity compares ES, EF, LS, LF (and TF) of the not-started activities with zero tolerance; in-progress activities compare only EF, LF and float, because the early start is an actual. The state is passed, failed, rejected (preconditions fail) or loop. The result is stamped on every analysis export (parityWord: passed / failed / not checked), and the F02 header shows the badge. Tests: test:parity, test:p6-wiring.',
-    source: 'app/src/analysis/parity/parity.js, app/src/analysis/parity/api.js, app/src/analysis/parity/stamp.js, app/scripts/test-analysis-parity.mjs',
+    source: 'app/src/analysis/parity/parity.js, app/src/analysis/parity/api.ts, app/src/analysis/parity/stamp.js, app/scripts/test-analysis-parity.mjs',
     pic: (A) => SV(150, 'Zero tolerance: any differing date fails the gate',
       R(16, 22, 180, 100, 'box') + T(106, 42, 'XER dates', 'm') + T(106, 70, 'ES 15/10 08:00', 'mono') + T(106, 92, 'TF 12 d', 'mono') +
       R(260, 22, 180, 100, 'hot') + T(350, 42, 'solver', 'm') + T(350, 70, 'ES 15/10 08:00', 'mono') + T(350, 92, 'TF 12 d', 'mono') +
@@ -390,8 +390,8 @@ export const FEATURES = [
   {
     id: 'engine-time-units', name: 'Time units and display', kind: 'ui',
     summary: 'Minute is the default resolution; the display switches between d, h:mm and h:mm:ss without recalculating.',
-    detail: 'analysis/parity/units.js defines the CPM resolution (hour 3,600,000 ms, minute 60,000 ms default, second 1,000 ms) and the display modes d, h:mm (default) and h:mm:ss. fmtDate prints a UTC wall-clock moment as 15/10/24, 15/10/24 08:00 or 15/10/24 08:00:00. fmtWork prints working time: 3.5 in d, or "3d 04:30" where the hours are working hours of the activity\'s calendar. Display never recalculates; changing the resolution does. Setup lives in the analysis Parity area (SetupUnits). Test: test:cpm-minutes.',
-    source: 'app/src/analysis/parity/units.js, app/src/views/analysis/parity/SetupUnits.jsx, app/scripts/test-cpm-minutes.mjs',
+    detail: 'analysis/parity/units.ts defines the CPM resolution (hour 3,600,000 ms, minute 60,000 ms default, second 1,000 ms) and the display modes d, h:mm (default) and h:mm:ss. fmtDate prints a UTC wall-clock moment as 15/10/24, 15/10/24 08:00 or 15/10/24 08:00:00. fmtWork prints working time: 3.5 in d, or "3d 04:30" where the hours are working hours of the activity\'s calendar. Display never recalculates; changing the resolution does. Setup lives in the analysis Parity area (SetupUnits). Test: test:cpm-minutes.',
+    source: 'app/src/analysis/parity/units.ts, app/src/views/analysis/parity/SetupUnits.jsx, app/scripts/test-cpm-minutes.mjs',
     pic: (A) => SV(120, 'One duration, three displays',
       ['3.5', '3d 04:30', '3d 04:30:00'].map((t, i) => R(16 + i * 210, 26, 196, 40, i === 1 ? 'hot' : 'box', 8, i === 1 ? blink(A) : '') + T(114 + i * 210, 52, t, 'mono b')).join('') +
       T(114, 90, 'd', 'm') + T(324, 90, 'h:mm (default)', 'm') + T(534, 90, 'h:mm:ss', 'm')),
@@ -420,8 +420,8 @@ export const FEATURES = [
   {
     id: 'engine-gantt-layers', name: 'Schedule layers', kind: 'ui',
     summary: 'Float tails, ALAP ghost, FLEX, a compared revision, constraints and driving links over one CPM.',
-    detail: 'analysis/gantt/layers.js (SPG-06..12, 14, F48, F49) draws extra information over the bars from the single CPM result the Validation tab scores (state/scenarios.js): it never solves a second schedule, except for the compared revision, which is a different project. Layers are the float tail (total float), the ALAP ghost bar at the late dates, FLEX, free float per link type (freeFloats, Spider 1.9: FS succ.S - pred.F, SS, FF, SF less the lag, last activity FF = TF), the earlier revision as a thin bar below the current one, constraint and deadline marks, and driving links (drivingPreds, longestPath from forensics/windows.js). Tests: test:gantt-layers, test:e2e-gantt.',
-    source: 'app/src/analysis/gantt/layers.js, app/src/analysis/forensics/windows.js, app/scripts/test-gantt-layers.mjs',
+    detail: 'analysis/gantt/layers.ts (SPG-06..12, 14, F48, F49) draws extra information over the bars from the single CPM result the Validation tab scores (state/scenarios.js): it never solves a second schedule, except for the compared revision, which is a different project. Layers are the float tail (total float), the ALAP ghost bar at the late dates, FLEX, free float per link type (freeFloats, Spider 1.9: FS succ.S - pred.F, SS, FF, SF less the lag, last activity FF = TF), the earlier revision as a thin bar below the current one, constraint and deadline marks, and driving links (drivingPreds, longestPath from forensics/windows.js). Tests: test:gantt-layers, test:e2e-gantt.',
+    source: 'app/src/analysis/gantt/layers.ts, app/src/analysis/forensics/windows.ts, app/scripts/test-gantt-layers.mjs',
     pic: (A) => SV(150, 'Bar, float tail, ALAP ghost and the compared revision stack on one row',
       R(120, 24, 160, 18, 'solid', 5) + T(60, 38, 'bar', 'l m') +
       R(280, 24, 110, 18, 'off', 5, mv(A, 'width', [0, 110, 110], 3)) + T(335, 38, 'float', 'm') +
@@ -441,8 +441,8 @@ export const FEATURES = [
   {
     id: 'engine-gantt-colors', name: 'Colour rules, labels and float heat map', kind: 'ui',
     summary: 'A rule maps a field to a bar colour: numeric bands or categories, with presets such as criticality and float gradient.',
-    detail: 'analysis/gantt/colors.js (SPG-17..21, F50) keeps colour rules separate for activities and summary rows. A rule maps a field to a colour by numeric ranges or categorical values. Presets are Criticality (CRIT_BANDS: TF < 0, TF = 0, TF <= 5 d, more), WBS, Main resource and Criticality index (supplied by F28). FLOAT_GRADIENT is the heat map of PRD US-DG02: deep red for negative float through amber and green to blue for plenty, with configurable bands or edges (floatGradientRule). The same file builds the bar labels and tooltips from fields. Rules are saved with the layout. Test: test:gantt-parity.',
-    source: 'app/src/analysis/gantt/colors.js, app/src/views/GanttCrit.jsx, app/scripts/test-gantt-parity.mjs',
+    detail: 'analysis/gantt/colors.ts (SPG-17..21, F50) keeps colour rules separate for activities and summary rows. A rule maps a field to a colour by numeric ranges or categorical values. Presets are Criticality (CRIT_BANDS: TF < 0, TF = 0, TF <= 5 d, more), WBS, Main resource and Criticality index (supplied by F28). FLOAT_GRADIENT is the heat map of PRD US-DG02: deep red for negative float through amber and green to blue for plenty, with configurable bands or edges (floatGradientRule). The same file builds the bar labels and tooltips from fields. Rules are saved with the layout. Test: test:gantt-parity.',
+    source: 'app/src/analysis/gantt/colors.ts, app/src/views/GanttCrit.jsx, app/scripts/test-gantt-parity.mjs',
     pic: (A) => SV(130, 'Float value in, bar colour out',
       R(16, 22, 150, 28, 'box') + T(91, 41, 'TF = -2 d', 'mono') + R(16, 56, 150, 28, 'box') + T(91, 75, 'TF = 0', 'mono') + R(16, 90, 150, 28, 'box') + T(91, 109, 'TF = 40 d', 'mono') +
       L(170, 70, 230, 70, 'acc', true) +
@@ -452,8 +452,8 @@ export const FEATURES = [
   {
     id: 'engine-gantt-filters', name: 'Hierarchy, filters and row structure', kind: 'ui',
     summary: 'Expand to a level, hide levels, open-end and dangling filters, and group by WBS, code or main resource.',
-    detail: 'analysis/gantt/filters.js (SPG-22..25, F51) gives expand to level, hide levels (groupVisibility), invert, show or hide selected, a uses-resource filter, and open-end and dangling filters that share the DCMA exclusions through openEndInfo. The row structure switch uses groupKeyOf: the WBS path, the first activity code, or the main resource (OBS) by largest demand, with "No code" and "Unassigned" buckets. structuresAvailable reports which structures the data can drive, so a project without codes does not offer the code structure. levelOf counts the depth of a path split on " / ". Test: test:gantt-parity.',
-    source: 'app/src/analysis/gantt/filters.js, app/src/agent/dcma.js, app/scripts/test-gantt-parity.mjs',
+    detail: 'analysis/gantt/filters.ts (SPG-22..25, F51) gives expand to level, hide levels (groupVisibility), invert, show or hide selected, a uses-resource filter, and open-end and dangling filters that share the DCMA exclusions through openEndInfo. The row structure switch uses groupKeyOf: the WBS path, the first activity code, or the main resource (OBS) by largest demand, with "No code" and "Unassigned" buckets. structuresAvailable reports which structures the data can drive, so a project without codes does not offer the code structure. levelOf counts the depth of a path split on " / ". Test: test:gantt-parity.',
+    source: 'app/src/analysis/gantt/filters.ts, app/src/agent/dcma.js, app/scripts/test-gantt-parity.mjs',
     pic: (A) => SV(150, 'The same activities regrouped by a different structure',
       R(20, 20, 270, 100, 'box') + T(155, 38, 'WBS', 'b') + R(34, 48, 242, 20, 'hot') + T(160, 62, 'Civil  (3)', 'm') + R(34, 76, 242, 20, 'hot') + T(160, 90, 'Piping  (4)', 'm') +
       L(296, 70, 340, 70, 'acc', true) +
@@ -501,8 +501,8 @@ export const FEATURES = [
   {
     id: 'engine-gantt-spider-columns', name: 'Spider columns of the Gantt table', kind: 'ui',
     summary: 'Float, drag and criticality columns from the Spider CPM, in hours or days, sortable from the header.',
-    detail: 'analysis/gantt/spiderCols.js (F06 float review) lists SPIDER_COLS: total float, finish float, free float, super reserve, FLEX start and finish, negative float, drag, assigned calendar, criticality, critical type, and, with a levelled plan only, RC float and delay. spiderCell returns {text, num, color} for one row of spiderAnalysis(project), spiderSortValue gives the header-click sort key, fmtFloatValue prints "12.5 h" or "1.56 d" with a true minus, and sortCodes is a stable sort with nulls last. Every column is a real Spider quantity; the file only formats and orders, it calculates nothing. The unit (hours or days), the visible columns and the sort are layout settings. Test: test:spider-app.',
-    source: 'app/src/analysis/gantt/spiderCols.js, app/src/views/GanttColChooser.jsx, app/src/analysis/parity/spiderFloats.js',
+    detail: 'analysis/gantt/spiderCols.ts (F06 float review) lists SPIDER_COLS: total float, finish float, free float, super reserve, FLEX start and finish, negative float, drag, assigned calendar, criticality, critical type, and, with a levelled plan only, RC float and delay. spiderCell returns {text, num, color} for one row of spiderAnalysis(project), spiderSortValue gives the header-click sort key, fmtFloatValue prints "12.5 h" or "1.56 d" with a true minus, and sortCodes is a stable sort with nulls last. Every column is a real Spider quantity; the file only formats and orders, it calculates nothing. The unit (hours or days), the visible columns and the sort are layout settings. Test: test:spider-app.',
+    source: 'app/src/analysis/gantt/spiderCols.ts, app/src/views/GanttColChooser.jsx, app/src/analysis/parity/spiderFloats.js',
     pic: (A) => SV(130, 'Header click sorts; a unit switch shows hours or days',
       ['Activity', 'TF', 'FF', 'Drag'].map((t, i) => R(20 + i * 110, 20, 104, 24, i === 1 ? 'solid' : 'box', 5) + T(72 + i * 110, 37, t, i === 1 ? 'w' : 'b')).join('') +
       [['A12', '-3.5 h', '0 h', '8 h'], ['B07', '0 h', '2 h', '4 h'], ['C03', '12.5 h', '12.5 h', '0 h']].map((r, j) => r.map((t, i) => T(72 + i * 110, 66 + j * 20, t, 'mono' + (i === 1 && j === 0 ? ' b' : ''))).join('')).join('') +
@@ -559,7 +559,7 @@ export const FEATURES = [
     id: 'engine-mc-core', name: 'Monte Carlo core', kind: 'engine',
     summary: 'Seeded schedule and cost risk run in blocks of iterations that give the same numbers on any number of workers.',
     detail: 'analysis/risk/mc.js is pure and seeded (F24, F26, F28, F29, F31, F45). prepare() builds the engine project with fragnets and wide calendars, the deterministic CPM and the input checks; makeRunCtx() holds what does not change per iteration (typed tables, the CPM solver, the hour net); blockSteps() draws, solves and accumulates one block of BLOCK iterations into typed arrays; the Aggregator merges the partials in block order into the result the UI reads. Block b has its own random stream (sample.js), which is why the result does not depend on the worker count. mcPool.js spreads 250-iteration blocks over Web Workers (mc.worker.js, mcWorkerCore.js). The same project, config, seed and iteration count give identical arrays. Test: test:montecarlo.',
-    source: 'app/src/analysis/risk/mc.js, app/src/analysis/risk/mcPool.js, app/src/analysis/risk/mcWorkerCore.js, app/scripts/test-analysis-montecarlo.mjs',
+    source: 'app/src/analysis/risk/mc.js, app/src/analysis/risk/mcPool.ts, app/src/analysis/risk/mcWorkerCore.js, app/scripts/test-analysis-montecarlo.mjs',
     pic: (A) => SV(150, 'Blocks of iterations run on workers; merged in block order',
       ['B1', 'B2', 'B3', 'B4'].map((t, i) => R(16, 18 + i * 28, 120, 22, 'box', 5) + R(16, 18 + i * 28, 120, 22, 'solid', 5, mv(A, 'width', [10, 120, 120], 3 + i * 0.6)) + T(76, 34 + i * 28, t + ' x 250', 'w')).join('') +
       L(140, 66, 230, 66, 'acc', true) + R(234, 40, 150, 52, 'hot') + T(309, 62, 'merge in order', 'b') + T(309, 80, 'same seed, same result', 'm') +
@@ -569,7 +569,7 @@ export const FEATURES = [
     id: 'engine-mc-kernels', name: 'Fast CPM kernels', kind: 'engine',
     summary: 'A typed-array CPM per iteration that equals solveCPM, with an hour version and safe fallbacks.',
     detail: 'analysis/risk/cpmKernel.js is the typed-array CPM each iteration solves on. It is equal to solveCPM and falls back to it for LOE, ALAP, fractional durations and levelled runs, so a feature the kernel cannot do is never silently wrong. hourKernel.js does the same on the hour net used when the project runs on the minute-level calendar. fingerprint.js and runState.js identify and keep the run state, so a result can be checked against the inputs that made it. The point of the kernels is speed (US-MC01, WP4): thousands of iterations on thousands of activities without building objects per iteration. Test: test:montecarlo.',
-    source: 'app/src/analysis/risk/cpmKernel.js, app/src/analysis/risk/hourKernel.js, app/src/analysis/risk/fingerprint.js, app/scripts/test-analysis-montecarlo.mjs',
+    source: 'app/src/analysis/risk/cpmKernel.js, app/src/analysis/risk/hourKernel.js, app/src/analysis/risk/fingerprint.ts, app/scripts/test-analysis-montecarlo.mjs',
     pic: (A) => SV(120, 'Fast path when it can, exact path when it must',
       R(16, 30, 150, 44, 'box') + T(91, 56, 'one iteration', 'b') + L(168, 52, 220, 52, 'acc', true) +
       R(224, 18, 180, 32, 'solid', 6, blink(A)) + T(314, 39, 'typed-array kernel', 'w') +
@@ -579,8 +579,8 @@ export const FEATURES = [
   {
     id: 'engine-mc-samplers', name: 'Samplers and rank correlation', kind: 'engine',
     summary: 'Triangular, PERT, uniform and lognormal draws through inverse CDFs, with grouped rank correlation.',
-    detail: 'analysis/risk/sample.js maps a uniform u in (0,1) to a value through the inverse CDF of each distribution (DISTS: tri, pert, uni, logn), with a mulberry32 stream from makeRng. Because every sampler takes a uniform, correlation can drive them: correlate.js (F31) uses a one-factor Gaussian copula per group, with the Pearson factor pearsonFor(rho) = 2 sin(pi rho / 6) so the Spearman rank correlation between any two members equals the group target. Members that share a cause (all marine work, one crew) move together; the first group of an activity wins. uncertainty.js (F25) validates ranges, falls back to the most likely value (remaining duration once started) and expands templates. Test: test:montecarlo.',
-    source: 'app/src/analysis/risk/sample.js, app/src/analysis/risk/correlate.js, app/src/analysis/risk/uncertainty.js, app/scripts/test-analysis-montecarlo.mjs',
+    detail: 'analysis/risk/sample.ts maps a uniform u in (0,1) to a value through the inverse CDF of each distribution (DISTS: tri, pert, uni, logn), with a mulberry32 stream from makeRng. Because every sampler takes a uniform, correlation can drive them: correlate.js (F31) uses a one-factor Gaussian copula per group, with the Pearson factor pearsonFor(rho) = 2 sin(pi rho / 6) so the Spearman rank correlation between any two members equals the group target. Members that share a cause (all marine work, one crew) move together; the first group of an activity wins. uncertainty.js (F25) validates ranges, falls back to the most likely value (remaining duration once started) and expands templates. Test: test:montecarlo.',
+    source: 'app/src/analysis/risk/sample.ts, app/src/analysis/risk/correlate.js, app/src/analysis/risk/uncertainty.ts, app/scripts/test-analysis-montecarlo.mjs',
     pic: (A) => SV(150, 'One shared draw moves every member of a group',
       R(16, 24, 150, 36, 'box') + T(91, 47, 'group draw u', 'b') +
       L(168, 42, 230, 30, 'acc', true) + L(168, 42, 230, 70, 'acc', true) + L(168, 42, 230, 110, 'acc', true) +
@@ -590,8 +590,8 @@ export const FEATURES = [
   {
     id: 'engine-mc-readouts', name: 'Percentiles, criticality and tornados', kind: 'engine',
     summary: 'P10 to P90, milestone probabilities, cruciality and SSI tornados, driving paths and merge bias.',
-    detail: 'analysis/risk/sensitivity.js turns a simulation result into read-outs (F27, F28): percentiles at PLEVELS 10 to 90, milestone probabilities, the criticality index, the cruciality tornado and the SSI (schedule sensitivity) tornado, driving paths with hidden-critical flags, the merge-node bias and a pre-run heuristic. Tornados are ranked by cruciality or SSI, never by correlation (F27 acceptance). wdAt maps a day index to working days. The same read-outs feed the Monte Carlo window (F66): histogram with cumulative curve, finish-cost scatter, P10-P90 table, and the risk Gantt. Nothing here changes the run or the schedule. Test: test:montecarlo.',
-    source: 'app/src/analysis/risk/sensitivity.js, app/src/workspace/windows/F66Window.jsx, app/scripts/test-analysis-montecarlo.mjs',
+    detail: 'analysis/risk/sensitivity.ts turns a simulation result into read-outs (F27, F28): percentiles at PLEVELS 10 to 90, milestone probabilities, the criticality index, the cruciality tornado and the SSI (schedule sensitivity) tornado, driving paths with hidden-critical flags, the merge-node bias and a pre-run heuristic. Tornados are ranked by cruciality or SSI, never by correlation (F27 acceptance). wdAt maps a day index to working days. The same read-outs feed the Monte Carlo window (F66): histogram with cumulative curve, finish-cost scatter, P10-P90 table, and the risk Gantt. Nothing here changes the run or the schedule. Test: test:montecarlo.',
+    source: 'app/src/analysis/risk/sensitivity.ts, app/src/workspace/windows/F66Window.jsx, app/scripts/test-analysis-montecarlo.mjs',
     pic: (A) => SV(150, 'Many finishes in, a percentile curve and a ranked tornado out',
       [28, 60, 44, 26, 12].map((h, i) => R(20 + i * 48, 110 - h, 40, h, i === 2 ? 'hot' : 'box', 3, i === 2 ? blink(A) : '')).join('') + L(16, 110, 262, 110) + T(140, 130, 'P10 ... P90', 'm') +
       R(330, 22, 210, 18, 'solid', 4) + R(330, 48, 160, 18, 'solid', 4) + R(330, 74, 100, 18, 'solid', 4) + R(330, 100, 50, 18, 'solid', 4) + T(560, 66, 'ranked by SSI', 'm') + L(328, 18, 328, 122)),
@@ -600,7 +600,7 @@ export const FEATURES = [
     id: 'engine-mc-register', name: 'Risk register and risk events', kind: 'engine',
     summary: 'A 5x5 map, proposals from schedule findings, probabilistic events on activities, and a CSV or Excel round trip.',
     detail: 'analysis/risk/register.js (F26) holds register rows {id, title, acts, prob, postProb, o, ml, p, cost, owner, due, mitigation, mitigationCost, category, source, status}. Status is accepted, proposed or closed. It gives the bands of the 5x5 map and proposals from schedule findings (the removal-drag table of the engine and the DCMA health suite), and reads and writes CSV and xlsx through the safe zip and sheet readers. An accepted risk event fires with its probability in each iteration and adds a duration and cost to its activities; the trigger of a branch can be forced per iteration (branches.js). Weather-type rows carry a weather field for the weather module. Test: test:montecarlo.',
-    source: 'app/src/analysis/risk/register.js, app/src/analysis/quality/xlsx.js, app/src/io/safeZip.js, app/scripts/test-analysis-montecarlo.mjs',
+    source: 'app/src/analysis/risk/register.js, app/src/analysis/quality/xlsx.ts, app/src/io/safeZip.js, app/scripts/test-analysis-montecarlo.mjs',
     pic: (A) => SV(150, 'A finding becomes a risk with probability and impact',
       R(16, 28, 150, 40, 'box') + T(91, 52, 'schedule finding', 'm') + L(168, 48, 220, 48, 'acc', true) +
       R(224, 28, 180, 40, 'hot') + T(314, 52, 'risk row, 40 %', 'b') +
@@ -631,7 +631,7 @@ export const FEATURES = [
     id: 'engine-mc-exposure', name: 'LD and standby exposure', kind: 'engine',
     summary: 'Liquidated damages and standby cost per iteration, from a contract date typed in the EoT register.',
     detail: 'analysis/risk/exposure.js (F29, F30) ldDays(res, k, ldDay) returns, per iteration, the calendar days the tracked finish runs past the LD date (finish day = t - 1). The LD date is always an input from the Contract / EoT register (forensics/eot.js, engine day index); nothing derives it from the schedule. ldRows and the reference helpers of timecost/costs.js give the LD rows and refuse an incomplete one (ldComplete, ldMissingParts). The result is an exposure distribution beside the finish distribution, with standby cost for the vessels still on hire. Test: test:montecarlo.',
-    source: 'app/src/analysis/risk/exposure.js, app/src/analysis/timecost/costs.js, app/src/analysis/forensics/eot.js, app/scripts/test-analysis-montecarlo.mjs',
+    source: 'app/src/analysis/risk/exposure.js, app/src/analysis/timecost/costs.js, app/src/analysis/forensics/eot.ts, app/scripts/test-analysis-montecarlo.mjs',
     pic: (A) => SV(130, 'Days past the typed LD date become cost',
       L(30, 90, 420, 90) + L(250, 30, 250, 100, 'warn') + T(250, 22, 'LD date (typed)', 'm') +
       [60, 120, 180, 230].map((x) => C(x, 84, 5, 'dot')).join('') + [290, 330, 380].map((x) => C(x, 84, 5, 'solid', blink(A))).join('') +
@@ -661,7 +661,7 @@ export const FEATURES = [
     id: 'engine-mc-benchmark', name: 'Monte Carlo benchmark', kind: 'engine',
     summary: 'A run compared with an export of Spider Project or Primavera Risk Analysis, check by check.',
     detail: 'analysis/risk/benchmark.js (F45) compares a run of mc.js with the export of a reference tool, Spider Project (main) or Primavera Risk Analysis (additional), on P50, P80 and P90 finish, the probability of the contract and LD dates, the finish S-curve, the criticality index and the tornado rank. It also times a 5,000-activity run. A check passes inside its band, warns inside the band but past WARN_AT of it, and fails outside it. The reference file is data the user supplies, as CSV or JSON with one row per activity, P-dates as ISO, dd/mm/yyyy or an engine finish day index. Nothing here changes the run or the project.',
-    source: 'app/src/analysis/risk/benchmark.js, app/src/analysis/risk/sensitivity.js, app/scripts/test-analysis-montecarlo.mjs',
+    source: 'app/src/analysis/risk/benchmark.js, app/src/analysis/risk/sensitivity.ts, app/scripts/test-analysis-montecarlo.mjs',
     pic: (A) => SV(130, 'Each statistic is checked inside a tolerance band',
       ['P50', 'P80', 'P90'].map((t, i) => T(40, 40 + i * 28, t, 'l b') + L(90, 36 + i * 28, 400, 36 + i * 28) + R(190, 28 + i * 28, 120, 16, 'off', 4) + C([250, 280, 340][i], 36 + i * 28, 6, ['solid', 'solid', 'warn'][i], i === 2 ? blink(A) : '')).join('') +
       R(440, 30, 180, 60, 'box') + T(530, 54, 'pass / warn / fail', 'b') + T(530, 74, 'vs reference tool', 'm')),
@@ -670,8 +670,8 @@ export const FEATURES = [
   {
     id: 'engine-forensic-diff', name: 'Forensic diff of two revisions', kind: 'engine',
     summary: 'Added, deleted, changed and renumbered activities and relationships between two updates (AACE MIP 3.3).',
-    detail: 'analysis/forensics/diff.js (F12) matches activities on activity code and relationships on (predecessor, successor, type). An activity that disappears while one with the same name and WBS appears is reported as a renumber, not a delete plus add. It lists changes to durations, constraints, calendars, logic and options (optionChanges), the finish and total-float movement in working days, and exports through rowsCsv and rowsMd or a print page. The shared helpers of rev.js (prep, finishIso, dataDateIso, tfWd, wdDiff) are the one definition of those quantities for the whole forensic module. Test: scripts/test-analysis-forensics.mjs.',
-    source: 'app/src/analysis/forensics/diff.js, app/src/analysis/forensics/rev.js, app/src/analysis/forensics/print.js, app/scripts/test-analysis-forensics.mjs',
+    detail: 'analysis/forensics/diff.ts (F12) matches activities on activity code and relationships on (predecessor, successor, type). An activity that disappears while one with the same name and WBS appears is reported as a renumber, not a delete plus add. It lists changes to durations, constraints, calendars, logic and options (optionChanges), the finish and total-float movement in working days, and exports through rowsCsv and rowsMd or a print page. The shared helpers of rev.js (prep, finishIso, dataDateIso, tfWd, wdDiff) are the one definition of those quantities for the whole forensic module. Test: scripts/test-analysis-forensics.mjs.',
+    source: 'app/src/analysis/forensics/diff.ts, app/src/analysis/forensics/rev.ts, app/src/analysis/forensics/print.js, app/scripts/test-analysis-forensics.mjs',
     pic: (A) => SV(150, 'Match by code; a new code with the same name is a renumber',
       R(16, 20, 250, 110, 'box') + T(141, 38, 'update 4', 'm') + T(40, 62, 'A100  Pour slab', 'l mono') + T(40, 84, 'A110  Cure', 'l mono') + T(40, 106, 'A120  Strip', 'l mono') +
       R(374, 20, 250, 110, 'box') + T(499, 38, 'update 5', 'm') + T(398, 62, 'A100  Pour slab', 'l mono') + T(398, 84, 'B110  Cure', 'l mono', ) + T(398, 106, 'A120  Strip  +3 d', 'l mono') +
@@ -680,8 +680,8 @@ export const FEATURES = [
   {
     id: 'engine-forensic-windows', name: 'Update window analysis and milestone history', kind: 'engine',
     summary: 'Longest path before and after each update, milestone float erosion and finish movement history.',
-    detail: 'analysis/forensics/windows.js (F14, MIP 3.3) computes the longest path (longestPath, drivingPreds) before and after each update window, the float erosion of milestones against typed contract dates, and a concurrency flag from delay events tagged employer, contractor or neutral (a flag only, never a conclusion). analysis/forensics/history.js (F13) gives the milestone history, the largest finish movements and the snapshot matrix across all revisions. The Gantt driving-link layer reads the same driving predecessor function. Test: scripts/test-analysis-forensics.mjs.',
-    source: 'app/src/analysis/forensics/windows.js, app/src/analysis/forensics/history.js, app/scripts/test-analysis-forensics.mjs',
+    detail: 'analysis/forensics/windows.ts (F14, MIP 3.3) computes the longest path (longestPath, drivingPreds) before and after each update window, the float erosion of milestones against typed contract dates, and a concurrency flag from delay events tagged employer, contractor or neutral (a flag only, never a conclusion). analysis/forensics/history.js (F13) gives the milestone history, the largest finish movements and the snapshot matrix across all revisions. The Gantt driving-link layer reads the same driving predecessor function. Test: scripts/test-analysis-forensics.mjs.',
+    source: 'app/src/analysis/forensics/windows.ts, app/src/analysis/forensics/history.js, app/scripts/test-analysis-forensics.mjs',
     pic: (A) => SV(140, 'Window by window, the longest path may move',
       L(30, 100, 610, 100) + ['U1', 'U2', 'U3'].map((t, i) => L(30 + i * 190, 30, 30 + i * 190, 100, 'ln') + T(30 + i * 190, 120, t, 'm')).join('') +
       R(40, 40, 170, 18, 'solid', 5) + R(230, 40, 150, 18, 'solid', 5) + R(400, 66, 190, 18, 'hot', 5, mv(A, 'x', [300, 400, 400], 4)) + T(500, 36, 'path switches', 'm')),
@@ -690,7 +690,7 @@ export const FEATURES = [
     id: 'engine-forensic-halfstep', name: 'Half-step (bifurcated) analysis', kind: 'engine',
     summary: 'Splits the change between two updates into progress and revision, in working days, to the day.',
     detail: 'analysis/forensics/halfStep.js (F15, MIP 3.4). A* is update A plus only the actual progress reported in update B: status, actual start and finish, remaining duration, data date. No logic, duration, constraint or option revision from B is applied. A* is rescheduled with A\'s options. Progress effect = A* - A and revision effect = B - A*, both in working days on B\'s calendar, so progress + revision equals the total to the day. The source updates are cloned and never changed (cloneProject). Test: scripts/test-analysis-forensics.mjs.',
-    source: 'app/src/analysis/forensics/halfStep.js, app/src/analysis/forensics/diff.js, app/src/analysis/forensics/rev.js, app/scripts/test-analysis-forensics.mjs',
+    source: 'app/src/analysis/forensics/halfStep.js, app/src/analysis/forensics/diff.ts, app/src/analysis/forensics/rev.ts, app/scripts/test-analysis-forensics.mjs',
     pic: (A) => SV(130, 'A to A* is progress; A* to B is revision; the two add up',
       R(30, 40, 90, 36, 'box') + T(75, 63, 'A', 'b') + R(270, 40, 90, 36, 'hot', 6, blink(A)) + T(315, 63, 'A*', 'b') + R(510, 40, 90, 36, 'box') + T(555, 63, 'B', 'b') +
       L(122, 58, 266, 58, 'acc', true) + L(362, 58, 506, 58, 'acc', true) + T(194, 38, 'progress', 'm') + T(434, 38, 'revision', 'm') +
@@ -700,7 +700,7 @@ export const FEATURES = [
     id: 'engine-forensic-tia', name: 'Time impact analysis with fragnets', kind: 'engine',
     summary: 'Insert delay fragnets into an update on a clone and measure the finish impact in working days (MIP 3.6, 3.7).',
     detail: 'analysis/forensics/tia.js (F16) defines an event {id, title, date, source, tag employer|contractor|neutral, fragnet:{acts, links, ties, snet}}. ties connect fragnet activities to existing activities of the update. insertFragnets works on a clone, so the source update is never changed; the impact is the change of the finish, in working days only, with no money in these tables. A table of events gives each event\'s own impact and the cumulative impact. recovery.js (TIA-006) then shortens open, driving (zero-float) work, longest first, one cut at a time and re-solving after each, until the impacted finish is back on the unimpacted one; it returns edits in the agent\'s edit shape and applies nothing. Tests: test:tia, test-pl3-tia.',
-    source: 'app/src/analysis/forensics/tia.js, app/src/analysis/forensics/recovery.js, app/scripts/test-tia.mjs, app/scripts/test-pl3-tia.mjs',
+    source: 'app/src/analysis/forensics/tia.js, app/src/analysis/forensics/recovery.ts, app/scripts/test-tia.mjs, app/scripts/test-pl3-tia.mjs',
     pic: (A) => SV(150, 'Insert the delay on a clone; the finish moves by the impact',
       R(30, 26, 170, 22, 'solid', 5) + R(200, 26, 150, 22, 'solid', 5) + R(350, 26, 120, 22, 'solid', 5) + T(540, 42, 'unimpacted', 'l m') +
       R(30, 66, 170, 22, 'solid', 5) + R(200, 66, 60, 22, 'warn', 5, mv(A, 'width', [0, 60, 60], 3)) + R(260, 66, 150, 22, 'solid', 5) + R(410, 66, 120, 22, 'solid', 5) + T(540, 82, 'impacted', 'l m') +
@@ -709,8 +709,8 @@ export const FEATURES = [
   {
     id: 'engine-forensic-trend', name: 'Trend, BEI and earned schedule', kind: 'engine',
     summary: 'BEI, earned schedule and SPI(t) per revision against the baseline, plus a monthly report definition.',
-    detail: 'analysis/forensics/trend.js (F17) uses the first revision as baseline. At each revision\'s data date: planned = baseline activities whose baseline finish is before the data date, actual = activities complete in that revision, BEI = actual / planned, ES = the time at which the baseline curve reached the actual count, and SPI(t) = ES / AT (earned schedule over actual time). Basis is activity count unless cost is loaded. analysis/forensics/monthly.js (F43, US-PMR01) measures each calendar month on its month-end revision against the previous one; its SPI(t) is a different measure (rev.js SPIT_PMR) and is not mixed with the trend one. Test: scripts/test-analysis-forensics.mjs.',
-    source: 'app/src/analysis/forensics/trend.js, app/src/analysis/forensics/monthly.js, app/src/analysis/forensics/rev.js, app/scripts/test-analysis-forensics.mjs',
+    detail: 'analysis/forensics/trend.js (F17) uses the first revision as baseline. At each revision\'s data date: planned = baseline activities whose baseline finish is before the data date, actual = activities complete in that revision, BEI = actual / planned, ES = the time at which the baseline curve reached the actual count, and SPI(t) = ES / AT (earned schedule over actual time). Basis is activity count unless cost is loaded. analysis/forensics/monthly.ts (F43, US-PMR01) measures each calendar month on its month-end revision against the previous one; its SPI(t) is a different measure (rev.js SPIT_PMR) and is not mixed with the trend one. Test: scripts/test-analysis-forensics.mjs.',
+    source: 'app/src/analysis/forensics/trend.js, app/src/analysis/forensics/monthly.ts, app/src/analysis/forensics/rev.ts, app/scripts/test-analysis-forensics.mjs',
     pic: (A) => SV(150, 'Actual progress against the baseline curve gives ES and SPI(t)',
       L(40, 120, 400, 120) + L(40, 20, 40, 120) + P('M40,118 C140,110 260,60 390,22', 'ln') + P('M40,118 C140,116 240,90 330,64', 'acc') +
       L(330, 64, 330, 120, 'ln') + C(330, 64, 6, 'hot', blink(A)) + T(330, 138, 'AT', 'm') + T(250, 138, 'ES', 'm') +
@@ -719,8 +719,8 @@ export const FEATURES = [
   {
     id: 'engine-forensic-eot', name: 'Contract and EoT register', kind: 'engine',
     summary: 'Contract dates and claimed and awarded extensions of time per milestone, from which the LD date follows.',
-    detail: 'analysis/forensics/eot.js (F18) keeps one row per contract milestone with its claims {ev, claimed (wd), awarded (wd or null while pending), notice, noticeDays, limitDays, status}. Contract dates are typed from the contract, never computed from the schedule. LD date = contract date + EoT awarded; time-barred or non-compliant claims are excluded. The register is read-only to schedule calculations: nothing here changes a project. It is the single source of the LD date for the risk exposure module (risk/exposure.js) and carries optional dates such as RFD, wellhead and loadout for the scenario book. Test: scripts/test-analysis-forensics.mjs.',
-    source: 'app/src/analysis/forensics/eot.js, app/src/analysis/risk/exposure.js, app/scripts/test-analysis-forensics.mjs',
+    detail: 'analysis/forensics/eot.ts (F18) keeps one row per contract milestone with its claims {ev, claimed (wd), awarded (wd or null while pending), notice, noticeDays, limitDays, status}. Contract dates are typed from the contract, never computed from the schedule. LD date = contract date + EoT awarded; time-barred or non-compliant claims are excluded. The register is read-only to schedule calculations: nothing here changes a project. It is the single source of the LD date for the risk exposure module (risk/exposure.js) and carries optional dates such as RFD, wellhead and loadout for the scenario book. Test: scripts/test-analysis-forensics.mjs.',
+    source: 'app/src/analysis/forensics/eot.ts, app/src/analysis/risk/exposure.js, app/scripts/test-analysis-forensics.mjs',
     pic: (A) => SV(130, 'Contract date plus the extension awarded is the LD date',
       R(20, 36, 150, 44, 'box') + T(95, 62, 'contract 01/06', 'b') + T(190, 62, '+', 'b') +
       R(210, 36, 150, 44, 'hot', 6, blink(A)) + T(285, 62, 'EoT 12 wd', 'b') + T(380, 62, '=', 'b') + R(400, 36, 140, 44, 'solid') + T(470, 62, 'LD date', 'w') +
@@ -730,7 +730,7 @@ export const FEATURES = [
     id: 'engine-forensic-spread', name: 'Marine spread days per revision', kind: 'engine',
     summary: 'Vessel active days per revision of an offshore Excel schedule, kept per version for standby exposure.',
     detail: 'analysis/forensics/spread.js (US-MS01) counts marine spread days per revision (vessel x active days), kept per version so the vessel standby exposure in the LD model can read how the spread grew or shrank between revisions. It is read-only to io/xlsxGantt.js: only the vessel rows of the import (project resources and the meta.asPlanned spans) are read. Stored as the spread-days record of each Projects store version (one record, id 1, not carried into new versions: every version keeps the spread of its own import), with vessels {rid, vessel, activeDays, counterDays, spans, first, last} and totalVesselDays.',
-    source: 'app/src/analysis/forensics/spread.js, app/src/io/xlsxGantt.js, app/src/analysis/forensics/stores.js',
+    source: 'app/src/analysis/forensics/spread.js, app/src/io/xlsxGantt.js, app/src/analysis/forensics/stores.ts',
     pic: (A) => SV(130, 'Vessel days counted per revision',
       ['Rev 1', 'Rev 2', 'Rev 3'].map((t, i) => T(30, 40 + i * 28, t, 'l m') + R(100, 28 + i * 28, [200, 260, 320][i], 18, i === 2 ? 'hot' : 'solid', 4, i === 2 ? mv(A, 'width', [200, 320, 320], 4) : '') + T([320, 380, 440][i], 42 + i * 28, ['200 d', '260 d', '320 d'][i], 'l mono')).join('') +
       T(530, 84, 'standby grows', 'm')),
@@ -748,8 +748,8 @@ export const FEATURES = [
   {
     id: 'engine-progress-status', name: 'Progress statusing and scheduled pulls', kind: 'engine',
     summary: 'One deterministic status update in Full, Auto or Partial mode; pulls always preview and never commit silently.',
-    detail: 'analysis/progress/status.js statusUpdate (PRG-002..005) derives, never caches: inferred values come from the live forecast now. It never overwrites what a person entered (the gate is per field) and tracks who wrote what in a.prov[field] = user, inferred or import. Inferred values are stripped at the start of each run, so running the same update twice changes nothing. Full mode: reported activities take their updates, everything else is assumed not progressed, the data date moves, and unreported work that should have started or finished is listed in missing for confirmation. Auto mode statuses unreported activities from the forecast. analysis/progress/pulls.js (ADM-001) reads a source (csv, api, p6, opc, sharepoint) through an adapter on a cadence and returns a PREVIEW; a source naming an unregistered adapter is refused. Tests: test:progress, test:progress-attach.',
-    source: 'app/src/analysis/progress/status.js, app/src/analysis/progress/pulls.js, app/scripts/test-progress.mjs, app/scripts/test-progress-attach.mjs',
+    detail: 'analysis/progress/status.ts statusUpdate (PRG-002..005) derives, never caches: inferred values come from the live forecast now. It never overwrites what a person entered (the gate is per field) and tracks who wrote what in a.prov[field] = user, inferred or import. Inferred values are stripped at the start of each run, so running the same update twice changes nothing. Full mode: reported activities take their updates, everything else is assumed not progressed, the data date moves, and unreported work that should have started or finished is listed in missing for confirmation. Auto mode statuses unreported activities from the forecast. analysis/progress/pulls.js (ADM-001) reads a source (csv, api, p6, opc, sharepoint) through an adapter on a cadence and returns a PREVIEW; a source naming an unregistered adapter is refused. Tests: test:progress, test:progress-attach.',
+    source: 'app/src/analysis/progress/status.ts, app/src/analysis/progress/pulls.js, app/scripts/test-progress.mjs, app/scripts/test-progress-attach.mjs',
     pic: (A) => SV(140, 'Reported rows in, a preview out, committed only by a person or policy',
       R(16, 34, 150, 44, 'box') + T(91, 54, 'reported rows', 'b') + T(91, 70, 'or pull from source', 'm') + L(168, 56, 220, 56, 'acc', true) +
       R(224, 34, 170, 44, 'hot') + T(309, 54, 'statusUpdate', 'b') + T(309, 70, 'user entries win', 'm') + L(396, 56, 440, 56, 'acc', true) +
@@ -758,8 +758,8 @@ export const FEATURES = [
   {
     id: 'engine-lookahead', name: 'Look-ahead', kind: 'engine',
     summary: 'Activities that start, run or finish in the next N weeks, with resources, constraint and float.',
-    detail: 'analysis/lookahead/lookahead.js (FEAT-25) takes a window of N weeks from the data date and returns rows {id, name, wbs, start, finish, dur, resources, constraint, status, critical, float} for activities that start, run or finish inside it, filtered by resource or WBS. It is pure and reads the schedule the screens show: sched = {S, F, critical, TF} on the day grid, where a CPM gives ES and EF and a levelled plan S and F. parseLookahead reads English and Indonesian wording ("3-week lookahead for HLV", "look-ahead 3 minggu", "lookahead 2 weeks"). The result becomes a table, a saved F24 filter and an Excel sheet. Test: test:lookahead.',
-    source: 'app/src/analysis/lookahead/lookahead.js, app/scripts/test-lookahead.mjs',
+    detail: 'analysis/lookahead/lookahead.ts (FEAT-25) takes a window of N weeks from the data date and returns rows {id, name, wbs, start, finish, dur, resources, constraint, status, critical, float} for activities that start, run or finish inside it, filtered by resource or WBS. It is pure and reads the schedule the screens show: sched = {S, F, critical, TF} on the day grid, where a CPM gives ES and EF and a levelled plan S and F. parseLookahead reads English and Indonesian wording ("3-week lookahead for HLV", "look-ahead 3 minggu", "lookahead 2 weeks"). The result becomes a table, a saved F24 filter and an Excel sheet. Test: test:lookahead.',
+    source: 'app/src/analysis/lookahead/lookahead.ts, app/scripts/test-lookahead.mjs',
     pic: (A) => SV(130, 'Only what touches the window is listed',
       R(230, 14, 180, 92, 'hot', 6, blink(A, 4)) + T(320, 124, 'next 3 weeks', 'm') +
       R(40, 24, 160, 14, 'off', 4) + R(180, 44, 180, 14, 'solid', 5) + R(300, 64, 200, 14, 'solid', 5) + R(420, 84, 190, 14, 'off', 4)),

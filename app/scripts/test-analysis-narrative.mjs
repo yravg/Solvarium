@@ -7,8 +7,8 @@ import { narrativeRecord, toNarrative, checkNarrative, citation, narrativeStore,
 import { facts, traced, trace, narrative, slipAttribution, simFacts, exposureShare, baselineLines, execHtml, stamp } from '../src/analysis/reports/pack.js';
 import { ldContext, ldShareOf, ldTotal, LD_BASIS } from '../src/analysis/reports/ldShare.ts';
 import { emptyInputs } from '../src/analysis/timecost/costs.js';
-import { entryOf } from '../src/analysis/quality/benchmark.js';
-import { scheduleOf } from '../src/analysis/quality/schedule.js';
+import { entryOf } from '../src/analysis/quality/benchmark.ts';
+import { scheduleOf } from '../src/analysis/quality/schedule.ts';
 import { milestoneGrid } from '../src/analysis/forensics/history.ts';
 import { applyRewrite } from '../src/analysis/reports/rewrite.ts';
 

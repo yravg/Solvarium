@@ -18,7 +18,7 @@
 //             refs?: [{ name, kind, text }] }; it never carries keys or credentials.
 import { collectChips } from '../agent/agent.js';
 import { runHealth, dcmaHealthScore, dcmaSummary, schemeLabel } from '../agent/dcma.js';
-import { loopBlock } from '../analysis/quality/integrity.js';
+import { loopBlock } from '../analysis/quality/integrity.ts';
 import { isoAddDays } from '../util/dates.js';
 import { bestEffort } from '../util/safe.js';
 

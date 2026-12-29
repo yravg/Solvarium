@@ -1,13 +1,13 @@
 // Cluster c02 (calendars, activity types, links, structure, switches, interruptions): the pure logic behind the F03 F04 F15 F21 F61 F69
 // windows. Synthetic Spider JSON (scripts/spider-synth.mjs: 2024-01-01 is a Monday; CAL = Mon-Fri 08-12 + 13-17, RC = Mon-Fri 08-16,
 // C24 = round the clock) and the Riverside demo; every moment below is hand-computed in the comment next to it and checked against
-// the Spider minute CPM the app runs (analysis/parity/api.js spiderAnalysis) or the day-grid engine. No client data.
+// the Spider minute CPM the app runs (analysis/parity/api.ts spiderAnalysis) or the day-grid engine. No client data.
 //
 // Usage: npm run test:ws-c02
 import * as E from '../src/engine/engine.js';
 import * as GB from '../src/workspace/logic/ganttBranch.js';
 import * as SP from '../src/io/spider.js';
-import { spiderAnalysis } from '../src/analysis/parity/api.js';
+import { spiderAnalysis } from '../src/analysis/parity/api.ts';
 import { syncSpiderSource } from '../src/io/spiderEdit.ts';
 import { serializeProject, reviveProject } from '../src/projects/store.js';
 import { build, act, link, sd, iso } from './spider-synth.mjs';

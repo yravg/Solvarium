@@ -12,9 +12,9 @@
 //   volatility = critical activities that entered or left since the previous revision ÷ critical in either
 //   float bands = open (not complete) activities counted by total float in working days, FLOAT_BANDS
 //   float losers = activities whose total float fell most since the previous revision (matched through renumbers)
-import { prep, finishIso, dataDateIso, tfWd, wdDiff, finishActivity, isLOE, isDone, daysBetweenIso, SPIT_TREND, SPIT_PMR } from './rev.js';
-import { matchActivities } from './diff.js';
-import { rowsMd } from './xlsx.js';
+import { prep, finishIso, dataDateIso, tfWd, wdDiff, finishActivity, isLOE, isDone, daysBetweenIso, SPIT_TREND, SPIT_PMR } from './rev.ts';
+import { matchActivities } from './diff.ts';
+import { rowsMd } from './xlsx.ts';
 
 export interface FloatBandSpec {
   key: string;

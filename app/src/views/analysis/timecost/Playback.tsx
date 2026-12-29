@@ -2,7 +2,7 @@ import { useMemo, useState } from 'react';
 import type { ChangeEvent, ReactElement } from 'react';
 import { curveFor, defaultBasis, BASES, tick, PERIOD, loadPlayPrefs, savePlayPrefs } from '../../../analysis/timecost/playback.ts';
 import type { PlaySpeed, SCurveBasis } from '../../../analysis/timecost/playback.ts';
-import { idxDate, k } from '../../../analysis/timecost/model.js';
+import { idxDate, k } from '../../../analysis/timecost/model.ts';
 import { usePlaySource } from './usePlaySource.ts';
 import type { CrashHookResult } from './useCrash.ts';
 import { tr } from '../../../i18n/index.js';

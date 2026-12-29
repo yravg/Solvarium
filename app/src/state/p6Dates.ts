@@ -1,7 +1,7 @@
 // FEAT-04 (owner decision 2026-10-05): show / hide the dates of the imported P6 file (project.p6Exact, kept by io/xer.js), shown by default.
 // Display only: nothing here feeds the engine. Mixed into App; the Gantt (state/ganttView.js), the inspector and the KPI strip read it.
 import { p6View, p6ProjectFinish, p6Delta, hasP6Dates, p6DatesOn } from '../analysis/p6dates/p6dates.ts';
-import { DEFAULT_UNITS } from '../analysis/parity/units.js';
+import { DEFAULT_UNITS } from '../analysis/parity/units.ts';
 import { monthShort } from '../i18n/format.js';
 import { getLocale, tr } from '../i18n/index.js';
 import { actFinishDay } from '../util/finishDay.js';

@@ -43,7 +43,7 @@ const tmp = mkdtempSync(join(here, '../node_modules/.an-cut-'));
 const entry = join(tmp, 'entry.jsx');
 const p = (f) => JSON.stringify(join(here, f).split(String.fromCharCode(92)).join('/'));
 writeFileSync(entry, `export { default as TC } from ${p('../src/views/analysis/timecost/index.ts')};
-export { makeAnalysisContext } from ${p('../src/analysis/context.js')};
+export { makeAnalysisContext } from ${p('../src/analysis/context.ts')};
 export { renderToString } from 'react-dom/server';
 export { createElement } from 'react';
 export { emptyReason } from ${p('../src/views/analysis/timecost/Crash.tsx')};`);

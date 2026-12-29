@@ -6,7 +6,7 @@ import { wdBetween } from '../../engine/engine.js';
 import { xerToProject, diffProjects, parseXER } from '../../io/xer.js';
 import { drivingNet, optionsFor, HARD, cutsAtStep } from './crash.js';
 import { ldExposure, newCrashOption } from './costs.js';
-import { dateIdx } from './model.js';
+import { dateIdx } from './model.ts';
 
 export const ACCEL_PCT = 20;
 const remOf = (a: any): number => (a.status === 'Active' ? (a.remain ?? a.dur) : a.dur);

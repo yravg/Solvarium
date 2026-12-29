@@ -2,7 +2,7 @@
 //
 // Contract: draftFacts(input) -> { ok: true, value: Facts } | { ok: false, code, error }
 //   input = { revisions: [{ label, project, startDate }] oldest first, the LAST one is the open version (the one the draft is about),
-//             name?, contract?: [{ act, name, contract: 'YYYY-MM-DD' }] (analysis/forensics/eot.js contractDates), weeks? = 3 (look-ahead),
+//             name?, contract?: [{ act, name, contract: 'YYYY-MM-DD' }] (analysis/forensics/eot.ts contractDates), weeks? = 3 (look-ahead),
 //             recentDays? = 14 (finished / started lately), withEvm? = true, withHealth? = true }
 //   Facts = { name, version, prevLabel, baseLabel, startIso, dd, ddIso, counts, finish, baseline, critical, nearCritical, milestones, recent,
 //             lateStarts, lookahead, period, changes, evm, health, calendars, wbs, resources, missing: [key], src: { key: label } }
@@ -11,10 +11,10 @@
 // Refuses: { ok: false, code: 'no-schedule' } without an open version or activities; { code: 'cpm' } when the engine CPM does not solve.
 // Source of rule: every number is read from a calculation the app already runs (src keys below); nothing is estimated here. A fact the
 //   schedule does not hold is null and its key is in `missing`, so the draft says it plainly instead of guessing.
-import { prep, finishActivity, tfWd, dataDateIso, daysBetweenIso, isDone, isLOE } from '../forensics/rev.js';
+import { prep, finishActivity, tfWd, dataDateIso, daysBetweenIso, isDone, isLOE } from '../forensics/rev.ts';
 import { finishDayOf, actFinishDay } from '../../util/finishDay.js';
 import { runUpdate, NEAR_WD } from '../../agent/update/periodUpdate.ts';
-import { lookahead } from '../lookahead/lookahead.js';
+import { lookahead } from '../lookahead/lookahead.ts';
 import { evaCompute } from '../../workspace/logic/eva.js';
 import { runHealth, dcmaSummary, dcmaHealthScore } from '../../agent/dcma.js';
 import { isoAddDays } from '../../util/dates.js';
@@ -192,17 +192,17 @@ interface PreparedRev {
 
 /** Source labels by key; {v} = open version, {p} = previous version, {b} = first (baseline) version, {w} = look-ahead weeks. */
 export const SOURCES: Record<string, string> = {
-  cpm: 'Engine CPM of {v} (analysis/forensics/rev.js prep: engine solveCPM, retained logic)',
+  cpm: 'Engine CPM of {v} (analysis/forensics/rev.ts prep: engine solveCPM, retained logic)',
   dd: 'Data date of {v}',
   status: 'Activity status and actual dates of {v}',
   bl: 'Baseline dates stored on the activities of {v} (imported P6 target / project baseline)',
   period: 'Period comparison {p} to {v}, baseline {b} (agent/update/periodUpdate.js runUpdate)',
   prev: 'Engine CPM of the previous version {p}',
   changes: 'Activity and duration differences {p} to {v}',
-  la: '{w}-week look-ahead from the data date of {v} (analysis/lookahead/lookahead.js)',
+  la: '{w}-week look-ahead from the data date of {v} (analysis/lookahead/lookahead.ts)',
   health: 'Schedule health, default metric set (agent/dcma.js runHealth)',
   evm: 'Earned value of {v} against {b} (workspace/logic/eva.js evaCompute, F46)',
-  contract: 'Contract dates of the EoT register (analysis/forensics/eot.js contractDates, F18)',
+  contract: 'Contract dates of the EoT register (analysis/forensics/eot.ts contractDates, F18)',
   cal: 'Calendars of {v}',
 };
 /** What a missing fact means for the reader, by key. */

@@ -2,7 +2,7 @@ import type { MutableRefObject, ReactElement } from 'react';
 import React, { lazy, Suspense, useEffect, useMemo, useState } from 'react';
 import { daysBetween } from '../../io/xlsxGantt.js';
 import { SLV_MIME } from '../../io/slvFormat.js';
-import { XLSX_MIME } from '../../analysis/quality/xlsx.js';
+import { XLSX_MIME } from '../../analysis/quality/xlsx.ts';
 import { downloadFile } from '../../util/download.js';
 import { describeEdit, forecast, reviewBook, scenarioBytes } from '../../workspace/logic/whatIfFile.js';
 import { createScenarioEntry, loadWhatIfLabState, saveWhatIfLabState } from '../simple/scenarioStore.ts';

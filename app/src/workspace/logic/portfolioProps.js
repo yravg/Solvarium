@@ -14,7 +14,7 @@ import { analyse } from './finance.js';
 import { readMemberCost, expenses } from './portfolioExpenses.js';
 import { reportCells, CSV_HEAD, ranked } from './portfolio.js';
 import { csvCell } from '../../util/csv.js';
-import { writeXlsx } from '../../analysis/forensics/xlsx.js';
+import { writeXlsx } from '../../analysis/forensics/xlsx.ts';
 
 export const STORAGE_KINDS = ['document', 'file', 'server'];
 export const PROJECT_TYPES = ['project', 'subproject', 'template']; // ASSUMED list: the help text names no other types

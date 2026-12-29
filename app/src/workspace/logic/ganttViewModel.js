@@ -19,11 +19,11 @@ import { placeAnnotations } from '../../analysis/gantt/svgExport.ts';
 import { reasonText } from './whyReason.js';
 import { markerOf } from './signals.js';
 import { paneAxis } from './ganttPanes.js';
-import { SPIDER_COLS, ASG_COL_DEFS, CHOOSABLE_COLS, LEVEL_ONLY_COLS, spiderCell, spiderSortValue, fmtFloatValue } from '../../analysis/gantt/spiderCols.js';
+import { SPIDER_COLS, ASG_COL_DEFS, CHOOSABLE_COLS, LEVEL_ONLY_COLS, spiderCell, spiderSortValue, fmtFloatValue } from '../../analysis/gantt/spiderCols.ts';
 import { finishDayOf } from '../../util/finishDay.js';
 import { spiderSummary } from '../../analysis/parity/spiderFloats.ts';
-import { barRects } from '../../analysis/gantt/overloadBar.js';
-import { shapes as markerShapes } from '../../analysis/gantt/markers.js';
+import { barRects } from '../../analysis/gantt/overloadBar.ts';
+import { shapes as markerShapes } from '../../analysis/gantt/markers.ts';
 import { asgExpenses, asgVolume, fmtAmount } from '../../analysis/gantt/asgTree.ts';
 import { spotlightActivities, progressLinePoints } from '../../analysis/progress/p6Progress.ts';
 

@@ -7,7 +7,7 @@ import { createPortal } from 'react-dom';
 import { tr } from '../i18n/index.js';
 import { G as RawG } from '../workspace/shell/glyphs.jsx';
 import { normalizeSettings } from '../analysis/gantt/settings.js';
-import { structuresAvailable } from '../analysis/gantt/filters.js';
+import { structuresAvailable } from '../analysis/gantt/filters.ts';
 import { lensModel } from '../analysis/gantt/viewLens.ts';
 
 const G = RawG as (p: { n: string; s?: number; cls?: string; style?: CSSProperties }) => ReactElement;

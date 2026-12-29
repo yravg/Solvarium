@@ -6,7 +6,7 @@ import { computeDragTable } from '../../engine/engine.js';
 import { calcEngineOptions } from '../../workspace/logic/calcEngine.js';
 import { runHealth } from '../../agent/dcma.js';
 import { safeUnzip } from '../../io/safeZip.js';
-import { writeXlsx } from '../quality/xlsx.js';
+import { writeXlsx } from '../quality/xlsx.ts';
 import { impactBand } from './bands.ts';
 import { listSheets, parseSheet, parseSharedStrings, toU8 } from '../../io/xlsxGantt.js';
 

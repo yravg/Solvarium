@@ -5,7 +5,7 @@ import { tr as trWs } from '../i18n/index.js';
 import { writeBackXER, markSoftLinks, parseXER, xerWithDataDate } from '../io/xer.js';
 import { exportVersionXER, exportVersionP6XML, exportVersionMSP, roundTripCheck, xerToP6XML } from '../io/xerExport.ts';
 import { planFor, applyPlan } from '../io/xerPlan.ts';
-import { preExportDcma } from '../analysis/quality/preExport.js';
+import { preExportDcma } from '../analysis/quality/preExport.ts';
 import { writeMSPXML } from '../io/mspxml.ts';
 import * as fflate from 'fflate';
 import { activeProvider, providerReady } from '../agent/models.js';

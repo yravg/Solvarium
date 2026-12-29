@@ -3,9 +3,9 @@
 // remaining duration, data date). No logic, duration, constraint or option revisions from B.
 // A* is rescheduled with A's options; progress = A* − A, revision = B − A*, both in working days
 // on B's calendar, so progress + revision = total to the day.
-import { prep, cloneProject, daysBetweenIso, dataDateIso, finishIso, wdDiff, finishActivity, milestoneIds, optionsOf, progressMode } from './rev.js';
-import { matchActivities, diffRevisions } from './diff.js';
-import { rowsMd } from './xlsx.js';
+import { prep, cloneProject, daysBetweenIso, dataDateIso, finishIso, wdDiff, finishActivity, milestoneIds, optionsOf, progressMode } from './rev.ts';
+import { matchActivities, diffRevisions } from './diff.ts';
+import { rowsMd } from './xlsx.ts';
 
 export type PlanKind = 'added' | 'deleted' | 'logic' | 'duration' | 'constraint' | 'calendar';
 

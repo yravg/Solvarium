@@ -6,7 +6,7 @@
 // has occurred when any state is drawn) and the calendar exceptions of common risks, compiled into mc.js `events`. A project with an empty block
 // compiles to the very same setup events. Risk periods (cost, material, resource, productivity) are kept as data: no engine uses them (the day-grid MC
 // has no unit-cost or productivity series). Areas, the distribution window and the Risk Gantt read a run or the risk table and change nothing.
-import { wdAt } from './sensitivity.js';
+import { wdAt } from './sensitivity.ts';
 import * as E from '../../engine/engine.js';
 
 export interface SpiderRiskItem {

@@ -10,7 +10,7 @@
 //
 // Every rule has a state: 'fail' (found), 'pass' (checked, nothing found) or 'na' (not evaluated, with the reason: SchedMate's data model has
 // no such field). Items carry the activity ids so every row can jump to the Gantt; the window turns { rule, vals } into text (i18n).
-import { findLoops } from '../../analysis/quality/integrity.js';
+import { findLoops } from '../../analysis/quality/integrity.ts';
 import { computeCosts } from '../../engine/engine.js';
 import { parseSpiderJSON, spiderVariableLoad } from '../../io/spider.js';
 import { varLoadMode } from './varLoad.js';

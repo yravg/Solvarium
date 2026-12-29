@@ -26,7 +26,7 @@ import { makeCalendar, solveCPM, findCycle } from '../engine/engine.js';
 import { parsePreds, parseDate } from '../workspace/logic/importText.js';
 import { grids } from './importTemplates.js';
 import { serialToIso, parseTextDate, addDays, daysBetween } from './xlsxGantt.js';
-import { dmy } from '../analysis/forensics/rev.js';
+import { dmy } from '../analysis/forensics/rev.ts';
 
 export type ListField = 'id' | 'name' | 'dur' | 'preds' | 'wbs' | 'start' | 'cal';
 export type DurationUnit = 'd' | 'w' | 'h';

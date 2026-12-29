@@ -4,7 +4,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import * as E from '../../src/engine/engine.js';
-import { writeXlsx } from '../../src/analysis/quality/xlsx.js';
+import { writeXlsx } from '../../src/analysis/quality/xlsx.ts';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const OUT_DIR = path.resolve(__dirname, '../../public/samples/tutorials/plan');

@@ -22,7 +22,7 @@
 //   Every date and number in the facts is one the text states, or a day count from two the text states (the rule says which).
 import { MAX_UPLOAD_BYTES } from '../io/uploadGuard.js';
 import { serialToIso } from '../io/xlsxGantt.js';
-import { textDate, addDays, weekday } from '../analysis/xlg/fieldUtil.js';
+import { textDate, addDays, weekday } from '../analysis/xlg/fieldUtil.ts';
 import { extOf, fileRole, refusal, sheetsOf } from './fileRole.js';
 
 export const DOC_MAX_CHARS = 24000;

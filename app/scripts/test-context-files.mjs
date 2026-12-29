@@ -7,7 +7,7 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { zipSync, strToU8 } from 'fflate';
 import * as E from '../src/engine/engine.js';
-import { writeXlsx } from '../src/analysis/quality/xlsx.js';
+import { writeXlsx } from '../src/analysis/quality/xlsx.ts';
 import { fileRole, sheetKind, refusal, textTable } from '../src/agent/fileRole.js';
 import { readContextFile, readDocument, docFacts, emlText, dateOf, textRows } from '../src/agent/contextRead.js';
 import { contextTurn, contextChatTurn, applyProgressFix, refRole, progressLines } from '../src/agent/contextAnswer.ts';

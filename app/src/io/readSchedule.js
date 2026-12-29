@@ -18,7 +18,7 @@ import { importWithTemplates } from './xlsxTemplates.ts';
 import { listFromWorkbook } from './activityList.ts';
 import { IMPORT_CODES, isImportError } from './importError.ts';
 import { tr } from '../i18n/index.js';
-import { isRecipeMatrix, parseRecipeMatrix, recipeProject, recipeWorkbook, csvRows } from '../analysis/alice/recipeMatrix.js';
+import { isRecipeMatrix, parseRecipeMatrix, recipeProject, recipeWorkbook, csvRows } from '../analysis/alice/recipeMatrix.ts';
 import { isSlvBytes, decodeSlvDocument } from './slvFormat.js';
 import { isYrmBytes, isYrmObject, yrmToProject } from './yrmFormat.ts';
 import { isUniversalXlsxWorkbook, parseUniversalXlsxWorkbook } from './xlsxUniversal.js';

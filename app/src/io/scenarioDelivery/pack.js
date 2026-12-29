@@ -5,7 +5,7 @@ import { addDays } from '../xlsxGantt.js';
 import { templateCopy } from '../whatIfTemplate.ts';
 import { encodeSlvDocument, decodeSlvDocument } from '../slvFormat.js';
 import { projectToXER, parseXER } from '../xer.js';
-import { writeXlsx } from '../../analysis/quality/xlsx.js';
+import { writeXlsx } from '../../analysis/quality/xlsx.ts';
 import { compareGrid, need, record, replay, solve, stable, version } from './model.ts';
 import { stylePage, templateFor, design } from '../../../public/assets/reviewThemes.js';
 import { pagesFor, briefFor } from './pages.ts';

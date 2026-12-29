@@ -14,7 +14,7 @@ import { buildProjectSummary, inferSoftCodes } from '../agent/projectSummary.ts'
 import { chipNodeIds, localGraph } from '../agent/brain.js';
 import { tr, getLocale } from '../i18n/index.js';
 import { getPanels, togglePane, agentDockOn } from '../workspace/logic/panels.js';
-import { ANALYSIS_TABS } from '../analysis/context.js';
+import { ANALYSIS_TABS } from '../analysis/context.ts';
 import { accessReason, autoApplyVerdict, readApplyMode, writeApplyMode } from '../agent/autoApply.ts';
 import { getRole } from '../projects/role.js';
 import { memoryLabel } from '../agent/rosterChat.ts';

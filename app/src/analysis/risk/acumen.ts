@@ -15,7 +15,7 @@
 // forward pass runs (hourKernel.ts, identical to solveTimeCpm's early dates).
 import { solveTimeCpm } from '../parity/timeCpm.js';
 import { hourKernelFor } from './hourKernel.ts';
-import { inverse, normInv } from './sample.js';
+import { inverse, normInv } from './sample.ts';
 import { impactRange, probRange } from '../../io/acumenRisk.js';
 
 export type AcumenDistSpec =

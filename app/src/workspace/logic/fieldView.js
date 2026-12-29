@@ -7,10 +7,10 @@
 //   Word file through its reader; values only, never a source byte. addFindings(list, extract) -> the review findings numbered R-0001 on,
 //   the findings of a file already in the list replaced (a file read twice is not queued twice).
 // movesFrom / plansFrom / handoversFrom(rows): pasted F129 registers (pickRows rows) to the inputs of pobForecast, passagePlans and handover.
-import { isIdentity } from '../../analysis/xlg/fieldPob.js';
+import { isIdentity } from '../../analysis/xlg/fieldPob.ts';
 import { classify } from '../../analysis/xlg/fieldInbox.ts';
-import { dueFromText } from '../../analysis/xlg/fieldActions.js';
-import { textDate } from '../../analysis/xlg/fieldUtil.js';
+import { dueFromText } from '../../analysis/xlg/fieldActions.ts';
+import { textDate } from '../../analysis/xlg/fieldUtil.ts';
 import { probeLayer, readSignatures, readPdf, ocrPlan, ocrScan } from '../../io/fieldPdf.ts';
 import { openWorkbook, profileFor, PROFILES, mapTemplate, readCoded, runningTotals } from '../../io/fieldXlsx.js';
 import { readDocx, momFromDocx } from '../../io/fieldDocx.ts';

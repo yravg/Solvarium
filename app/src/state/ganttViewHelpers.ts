@@ -3,7 +3,7 @@ import { tr } from '../i18n/index.js';
 import { normalizeSettings } from '../analysis/gantt/settings.js';
 import { revealActivity } from '../workspace/logic/appOps.js';
 import { priceProject, pricedOrRated } from '../analysis/timecost/costs.js';
-import { inputsFor } from '../analysis/timecost/model.js';
+import { inputsFor } from '../analysis/timecost/model.ts';
 import { fitNameWidth } from '../workspace/logic/ganttPanes.js';
 import { readTeams } from '../workspace/logic/crews.js';
 import { daygridDrag } from '../workspace/logic/reserveView.js';

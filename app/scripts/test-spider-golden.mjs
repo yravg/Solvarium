@@ -21,7 +21,7 @@
 import { existsSync, readFileSync, writeFileSync } from 'node:fs';
 import * as NW from '../src/analysis/parity/network.js';
 import { solveTimeCpm } from '../src/analysis/parity/timeCpm.js';
-import { computeSpiderDrag, solveSpiderAdjusted } from '../src/analysis/parity/spiderDrag.js';
+import { computeSpiderDrag, solveSpiderAdjusted } from '../src/analysis/parity/spiderDrag.ts';
 import { spiderProjectDuration, spiderFinishFloat, spiderCostRollup } from '../src/analysis/parity/spiderProject.ts';
 import * as SP from '../src/io/spider.js';
 import * as E from '../src/engine/engine.js';

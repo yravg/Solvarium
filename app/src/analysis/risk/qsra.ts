@@ -3,7 +3,7 @@
 // and the grouping of the removal rows (QSR-008). Pure functions; no DOM.
 // A result `r` is what simulate() returns: r.finish[k] (day index, exclusive finish), r.wdIdx, r.det.EF, r.tracked, r.events, r.firedBits.
 import { simulate } from './mc.js';
-import { pct } from './sample.js';
+import { pct } from './sample.ts';
 
 export interface BufferActivityInfo {
   id: string;

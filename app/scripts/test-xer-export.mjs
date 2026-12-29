@@ -7,7 +7,7 @@ import { createStore } from '../src/projects/store.js';
 import { exportVersionXER, roundTripCheck, xerToP6XML } from '../src/io/xerExport.ts';
 import { parseXER, writeXER, projectToXER } from '../src/io/xer.js';
 import { parseCalendarData } from '../src/io/xer.js';
-import { spiderAnalysis } from '../src/analysis/parity/api.js';
+import { spiderAnalysis } from '../src/analysis/parity/api.ts';
 import { runSpiderLevel } from '../src/analysis/parity/spiderLevel.js';
 import { saveSpiderCalc } from '../src/projects/spiderCalc.ts';
 import { shortName } from '../src/io/xerPlan.ts';
@@ -102,7 +102,7 @@ ok(lagOk, '32 links keep FS / SS / FF and the exact Spider lag hours ±0.01 h (s
 const m6 = mut(t => { const r = t.TASKPRED.rows.find(l => +l.lag_hr_cnt > 0); r.lag_hr_cnt = 8; });
 ok(m6.rows.some(r => /^lag /.test(r.field)), 'a lag rounded to 8 h is reported');
 {
-  const { networkFromXer, solveTimeCpm } = await import('../src/analysis/parity/api.js');
+  const { networkFromXer, solveTimeCpm } = await import('../src/analysis/parity/api.ts');
   const n = networkFromXer(rep.text), s = solveTimeCpm(n), off = n.tasks.map((t, i) => (t.status === 'Complete' ? 0 : Math.abs(s.EF[i] - rep.plan.rows.get(t.code).EF))).reduce((m, x) => Math.max(m, x), 0);
   ok(s.ok && Math.abs(s.finish - a.finish) <= 60000 && off <= 2 * 60000, 'P6 semantics re-schedule the written file to the app finish ' + iso(s.finish) + ' (largest early-finish gap ' + Math.round(off / 1000) + ' s)');
 }

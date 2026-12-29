@@ -14,8 +14,8 @@
 //   benchCsv(rows) / benchMarkdown(rows, meter)
 // Row: { id, set, method, spider: { date, days, cost }, ours: { date, days, cost }, tol, result: 'pass' | 'within' | 'fail' | 'skip', note }
 import { spiderToProject, parseSpiderDate } from '../../io/spider.js';
-import { spiderParityRsc } from '../../analysis/parity/spiderParity.js';
-import { spiderAnalysis } from '../../analysis/parity/api.js';
+import { spiderParityRsc } from '../../analysis/parity/spiderParity.ts';
+import { spiderAnalysis } from '../../analysis/parity/api.ts';
 import { runSpiderLevel, levelledForApp } from '../../analysis/parity/spiderLevel.js';
 
 // ---- synthetic Spider exports (2024-01-01 is a Monday; calendar CAL = Mon-Fri 08-12 + 13-17)

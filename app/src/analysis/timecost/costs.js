@@ -8,7 +8,7 @@ import { strFromU8 } from 'fflate';
 import { safeUnzip } from '../../io/safeZip.js';
 import { unxml, colToIdx } from '../../io/xlsxGantt.js';
 import { parseXER, xerToProject } from '../../io/xer.js';
-import { addWd } from '../forensics/eot.js';
+import { addWd } from '../forensics/eot.ts';
 import { drivingNet } from './crash.js';
 
 export const TEMPLATE_SHEETS = ['Project', 'Rates', 'Spreads', 'Spread_Tags', 'LumpSums', 'WBSEstimate', 'Crash_Options'];

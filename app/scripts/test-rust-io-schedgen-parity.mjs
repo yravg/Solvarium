@@ -14,7 +14,7 @@ import { yrmToProject, projectToYrm } from '../src/io/yrmFormat.ts';
 import { readActivityList } from '../src/io/activityList.ts';
 import { detectFormat, completeRead } from '../src/io/readSchedule.js';
 import { precheck, xmlProblem } from '../src/io/importCheck.ts';
-import { csvRows } from '../src/analysis/alice/recipeMatrix.js';
+import { csvRows } from '../src/analysis/alice/recipeMatrix.ts';
 import { generateProject } from '../src/schedgen/generate/generate.js';
 import { extractFeatures } from '../src/schedgen/learn/features.js';
 import { seedClassifier } from '../src/schedgen/learn/classify.js';

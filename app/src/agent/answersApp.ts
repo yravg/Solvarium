@@ -1,7 +1,7 @@
 // WF-T03 app glue of the plain answers (agent/answers.js holds the route table and the texts). state/agentChat.js agentSend calls answerTurn
 // before the rule parser's query match; agentDecide hands an action proposal (set baseline, export to P6) to actionDecide. Every number comes
 // from the app's own calculation: the chat's query answers (app.agentAnswerQuery), the Validation checks (dcma.js runHealth), the Earned value
-// maths (workspace/logic/eva.js), the period update (agent/update/periodUpdate.js), as-planned vs as-built (analysis/forensics/asBuilt.js),
+// maths (workspace/logic/eva.js), the period update (agent/update/periodUpdate.js), as-planned vs as-built (analysis/forensics/asBuilt.ts),
 // the look-ahead (agent/lookaheadChat.js) and the TIA fragnet engine (agent/analysisLive.js fragnetAnswer). Nothing here edits the schedule:
 // set baseline is a proposal applied only by the planner's Accept (wsCommit, one undo step); export opens the Export to P6 dialog.
 //
@@ -14,11 +14,11 @@ import * as Agent from './agent.js';
 import { routeAnswer, routeOf, reviewText, evmText, evmIds, updateText, cpChangeText, tooFewVersions, varianceText, withSource, finishExtra, sourceLine, wantsFinish } from './answers.ts';
 import { answerKey } from './followUp.ts';
 import { runHealth, dcmaSummary, dcmaHealthScore, schemeLabel } from './dcma.js';
-import { loopBlock } from '../analysis/quality/integrity.js';
+import { loopBlock } from '../analysis/quality/integrity.ts';
 import { isoOf } from '../workspace/logic/projectProps.js';
 import { baselineOf, withNamedBaseline } from '../workspace/logic/versions.js';
 import { finishDayOf, actFinishDay } from '../util/finishDay.js';
-import { dmy, daysBetweenIso } from '../analysis/forensics/rev.js';
+import { dmy, daysBetweenIso } from '../analysis/forensics/rev.ts';
 import { toolGate } from './tiers.ts';
 import { bestEffort } from '../util/safe.js';
 import { canEditNow, cannotEditReason } from '../workspace/logic/appOps.js';
@@ -119,7 +119,7 @@ const HANDLERS: Record<string, (app: Record<string, any>, msg: string, f: AppFac
     if (!b) return tooFew(app, revs, f, ' The first saved version is read as the baseline unless one is set ("save this as the baseline").');
     const cur = revs[revs.length - 1];
     if (b.rev === cur) return reply(`The open version ${cur.label} is the baseline itself, so there is no variance to read. Open a later update, or set an earlier version as the baseline.`, { refs: srcRefs('Baseline', f) });
-    const { asPlannedAsBuilt } = await import('../analysis/forensics/asBuilt.js');
+    const { asPlannedAsBuilt } = await import('../analysis/forensics/asBuilt.ts');
     const v = asPlannedAsBuilt(b.rev, cur);
     return reply(varianceText(v, `${b.rev.label} (${b.why})`, f), { matches: group('Slipped', v.slipped.slice(0, 10).map((x: any) => x.id)), opens: [{ feature: 'F112' }], refs: srcRefs('As-planned vs as-built', f) });
   },
@@ -145,13 +145,13 @@ const HANDLERS: Record<string, (app: Record<string, any>, msg: string, f: AppFac
   async finish(app, _msg, f, deps) {
     const a = await app.agentAnswerQuery({ type: 'duration' }), sched = planOf(app), finIso = isoOf(finishDayOf(sched.makespan), f.startDate);
     const revs = await revisionsOf(app, f, deps), b = baselineRev(app, revs), cur = revs[revs.length - 1];
-    const v: any = b && b.rev !== cur ? (await import('../analysis/forensics/asBuilt.js')).asPlannedAsBuilt(b.rev, cur).completion : null;
+    const v: any = b && b.rev !== cur ? (await import('../analysis/forensics/asBuilt.ts')).asPlannedAsBuilt(b.rev, cur).completion : null;
     const extra = app.agentSpider && app.agentSpider() ? '' : '\n' + finishExtra({ ...f, finishCd: daysBetweenIso(f.ddIso, finIso), ...(v ? { baseFinish: dmy(v.before), baseLabel: b!.rev.label, baseWd: v.wd } : {}) });
     return reply(withSource(a.text + extra, 'CPM of the open schedule', f), { refs: srcRefs('CPM', f) });
   },
   async milestone(app, _msg, f, deps) {
     const revs = await revisionsOf(app, f, deps), b = baselineRev(app, revs), cur = revs[revs.length - 1];
-    const ab = b && b.rev !== cur ? (await import('../analysis/forensics/asBuilt.js')).asPlannedAsBuilt(b.rev, cur) : null;
+    const ab = b && b.rev !== cur ? (await import('../analysis/forensics/asBuilt.ts')).asPlannedAsBuilt(b.rev, cur) : null;
     const byId = new Map<string, Record<string, any>>(ab ? ab.rows.map((x: any) => [x.id, x]) : []);
     const vs = (id: string) => { const x = byId.get(id); return x && x.plannedFinish ? ` · baseline ${app.fmtDate(daysBetweenIso(f.startDate, x.plannedFinish))} (${x.finishVar > 0 ? '+' : ''}${x.finishVar} wd)` : ''; };
     const sched = planOf(app), ms = f.p.activities.filter((a: any) => isWork(a) && a.dur === 0).sort((x: any, y: any) => (sched.F[x.id] || 0) - (sched.F[y.id] || 0));
@@ -162,7 +162,7 @@ const HANDLERS: Record<string, (app: Record<string, any>, msg: string, f: AppFac
   async tia(app, msg, f) {
     const L = await import('./analysisLive.ts');
     let events: Array<Record<string, any>> = [];
-    try { events = (await import('../analysis/forensics/stores.js')).tiaStoreFor({ E: app.E, meta: { name: f.name } }).events() || []; } catch (e) { bestEffort('chat answer: TIA events')(e); }
+    try { events = (await import('../analysis/forensics/stores.ts')).tiaStoreFor({ E: app.E, meta: { name: f.name } }).events() || []; } catch (e) { bestEffort('chat answer: TIA events')(e); }
     const env = { schedule: app.schedule(), project: f.p, meta: { rev: f.rev, name: f.name, startDate: f.startDate, dataDate: f.dataDate } };
     const a = await L.fragnetAnswer(msg, env, { events, offPage: true });
     return reply(md(a.text) + (a.meta ? '\n\n' + a.meta : '') + '\n\n' + sourceLine('TIA fragnet engine (analysis/forensics/tia.js)', f), { matches: group('Fragnet and float used', a.ids || []), visual: a.visual,
@@ -199,7 +199,7 @@ async function periodAnswer(app: Record<string, any>, f: AppFacts, deps: AnswerT
   const revs = await revisionsOf(app, f, deps);
   if (revs.length < 2) return cp ? reply('**Critical path:** it has not changed. Only one version is saved, so there is no earlier critical path to compare. Save a version, then ask again.') : tooFew(app, revs, f);
   const prev = revs[revs.length - 2], cur = revs[revs.length - 1], b = baselineRev(app, revs)!;
-  const [{ runUpdate }, D] = await Promise.all([import('./update/periodUpdate.ts'), import('../analysis/forensics/diff.js')]);
+  const [{ runUpdate }, D] = await Promise.all([import('./update/periodUpdate.ts'), import('../analysis/forensics/diff.ts')]);
   let u: Record<string, any>; try { u = runUpdate({ baseline: b.rev, previous: prev, current: cur }); } catch (e) { return reply(`The period update between ${prev.label} and ${cur.label} could not run: ${(e instanceof Error && e.message) || String(e)}.`, { warn: true }); }
   if (cp) return reply(cpChangeText(u, prev.label, cur.label, f), { refs: srcRefs('Period update', f, [screen('Risk · Paths', ['risk', 'paths'])]) });
   let diff: { total: number; redFlags: number; top: string[] } | null = null;
@@ -260,7 +260,7 @@ export function actionDecide(app: Record<string, any>, msgT: number, accept: boo
 // one undo step (state/history.js histSide): Undo removes exactly these events, Redo puts them back. An id taken since the proposal gets the next free one.
 async function logEvents(app: Record<string, any>, list: ReadonlyArray<Record<string, any>> | null | undefined, set: (s: string) => void, say: (t: string, w?: boolean) => void): Promise<void> {
   if (!canEditNow(app)) { say(`Not logged: ${cannotEditReason()}. Nothing changed.`, true); return; }
-  let st: Record<string, any>; try { st = (await import('../analysis/forensics/stores.js')).tiaStoreFor(app.analysisCtx(app.renderVals())); } catch (e) { bestEffort('chat: delay event log')(e); say('Not logged: the delay event log cannot be opened here. Nothing changed.', true); return; }
+  let st: Record<string, any>; try { st = (await import('../analysis/forensics/stores.ts')).tiaStoreFor(app.analysisCtx(app.renderVals())); } catch (e) { bestEffort('chat: delay event log')(e); say('Not logged: the delay event log cannot be opened here. Nothing changed.', true); return; }
   const { nextEventId } = await import('../analysis/forensics/tia.js'), have: Array<Record<string, any>> = st.events() || [], add: Array<Record<string, any>> = [];
   for (const ev of list || []) { if (have.some((e) => e.from && ev.from && e.from.file === ev.from.file && e.from.quote === ev.from.quote)) continue; add.push({ ...ev, id: [...have, ...add].some((e) => e.id === ev.id) ? nextEventId([...have, ...add]) : ev.id }); }
   if (!add.length) { set('accepted'); say('These events are already in the delay event log (Forensics · TIA). Nothing changed.'); return; }

@@ -2,11 +2,11 @@
 import { appSource } from './appSource.mjs';
 import { makeCalendar, solveCPM, buildConstruction } from '../src/engine/engine.js';
 import { unzipSync, strFromU8 } from 'fflate';
-import { scheduleOf } from '../src/analysis/quality/schedule.js';
-import { runGuards, findLoops, findOutOfSequence } from '../src/analysis/quality/integrity.js';
-import { outOfSequence } from '../src/analysis/forensics/oos.js';
+import { scheduleOf } from '../src/analysis/quality/schedule.ts';
+import { runGuards, findLoops, findOutOfSequence } from '../src/analysis/quality/integrity.ts';
+import { outOfSequence } from '../src/analysis/forensics/oos.ts';
 import { runDcma14, constraintMap, drillRows, dcmaReportHtml, dcmaMarkdown, dcmaReportCsv, drillCsv, THRESHOLD_SET, DEFAULT_THRESHOLDS, THRESHOLD_ROWS, gaoRef, gaoTip, thresholdSetText } from '../src/analysis/quality/dcma14.ts';
-import { writeXlsx } from '../src/analysis/quality/xlsx.js';
+import { writeXlsx } from '../src/analysis/quality/xlsx.ts';
 import { LIBRARY, CATEGORIES, validateDef, validateFields, SCHEME_FORMAT, evaluate, libraryByCode, DCMA_MAP, presetScheme, exportScheme, importScheme, runScheme, composite, compile, schemeMarkdown } from '../src/analysis/quality/metrics.js';
 import { failingFirst, versionDelta, defOf } from '../src/analysis/quality/metrics.js';
 // the DCMA preset's definition of check #no (its CP2 is the strict CPLI against the baseline, AUD2-C2, as runDcma14)
@@ -14,7 +14,7 @@ const dcmaDef = no => defOf(presetScheme('DCMA').metrics.find(m => m.code === DC
 import { buildRibbon, axisBlock, cellActs, actsCsv, ribbonOrder, ribbonCsv, ribbonMarkdown } from '../src/analysis/quality/ribbon.ts';
 import { proposeCleanse, applyProposals, scoreProject, cleanseRecords, saveCleanseRecords, CLEANSE_KINDS, sourceKey } from '../src/analysis/quality/cleanse.js';
 import { createStore } from '../src/projects/store.js';
-import { BENCH, benchValues, entryOf, pct, quartilesOf, quartile, positionAll, narrative, scoreBands, loadLibrary, saveLibrary, demoLibrary, inSet, verdict, MIN_SET, exportLibrary, importLibrary, sameEntry, addOrReplace, retag } from '../src/analysis/quality/benchmark.js';
+import { BENCH, benchValues, entryOf, pct, quartilesOf, quartile, positionAll, narrative, scoreBands, loadLibrary, saveLibrary, demoLibrary, inSet, verdict, MIN_SET, exportLibrary, importLibrary, sameEntry, addOrReplace, retag } from '../src/analysis/quality/benchmark.ts';
 import { loadSchemes, saveSchemes, createSet, updateSet, duplicateSet, deleteSet, attachSet, attachedSet, exportSet, importSet, STORE_KEY as SCHEME_STORE } from '../src/analysis/quality/schemeStore.ts';
 import { HEADLINE, DEFAULT_WEIGHTS, maturity, compositeOf, buildScorecard, headerScore } from '../src/analysis/quality/scorecard.ts';
 import { precheck, xmlProblem, noActivities } from '../src/io/importCheck.ts';
@@ -23,10 +23,10 @@ import { STANDARDS, PRESETS, STARTER_NOTE } from '../src/analysis/quality/metric
 import { groupCards, PRD_GROUPS, xerVersionOf, scorecardMarkdown } from '../src/analysis/quality/scorecard.ts';
 import { negativeFloatGroups, constraintFloat, NEG_GROUPS } from '../src/analysis/quality/floatDiag.ts';
 import { scoreTrend, sparkline } from '../src/analysis/quality/trend.ts';
-import { floatGradientRule, presetRule, colorOf, legendOf, ruleFor, FLOAT_GRADIENT } from '../src/analysis/gantt/colors.js';
+import { floatGradientRule, presetRule, colorOf, legendOf, ruleFor, FLOAT_GRADIENT } from '../src/analysis/gantt/colors.ts';
 import { portfolioRow } from '../src/analysis/reports/portfolio.js';
 import * as E from '../src/engine/engine.js';
-import { makeAnalysisContext } from '../src/analysis/context.js';
+import { makeAnalysisContext } from '../src/analysis/context.ts';
 import { build } from 'esbuild';
 import { mkdtempSync, writeFileSync, rmSync, readFileSync } from 'fs';
 import { engineDiffOutsideFloatFix } from './engineGuard.mjs';
@@ -64,7 +64,7 @@ if (sec('F05 integrity guards', 'guards')) {
   const r = runGuards(red).redundant;
   ok(r.length === 1 && r[0].from === 'A' && r[0].to === 'D' && r[0].via.join() === 'B,C', 'redundant A→D via B → C');
   ok(!runGuards(red).blocked, 'no loop → scoring allowed');
-  const { logicIntegrityMd } = await import('../src/analysis/quality/integrity.js');
+  const { logicIntegrityMd } = await import('../src/analysis/quality/integrity.ts');
   const lmd = logicIntegrityMd(runGuards(red));
   ok(lmd.startsWith('## Logic integrity') && lmd.includes('- Redundant links: 1') && lmd.includes('  - A→D via B → C') && lmd.includes('- Loops: 0'), 'Logic integrity section lists each guard and its findings');
   ok(logicIntegrityMd(runGuards(loop)).includes('**Not scored: Circular logic B → C → D → B.**'), 'Logic integrity section names a blocking loop');
@@ -117,8 +117,8 @@ if (sec('F06 DCMA 14-point', 'dcma')) {
   ok(R('missed').result === 'n/c' && R('bei').result === 'n/c' && /baseline/.test(R('bei').over), 'no baseline → #11/#14 not computable, named');
   ok(R('cpt').result === 'pass' && R('cpt').cpt.finishShift === 10, 'critical path test moves the finish by the inserted delay');
   {
-    const { minuteCriticalPathTest } = await import('../src/analysis/quality/schedule.js');
-    const { analysisDates } = await import('../src/analysis/parity/api.js');
+    const { minuteCriticalPathTest } = await import('../src/analysis/quality/schedule.ts');
+    const { analysisDates } = await import('../src/analysis/parity/api.ts');
     const ad = analysisDates({ project: p, startDate: '2026-01-05' });
     const mc = minuteCriticalPathTest(ad);
     ok(mc && mc.minute && mc.id === R('cpt').cpt.id && mc.pass && mc.finishShift === 10 && mc.actShift === 10, 'minute CPM critical path test: same activity, finish +10 wd', JSON.stringify(mc));
@@ -299,7 +299,7 @@ export const ctxOf = (sub, project, extra) => makeAnalysisContext({ tab: 'assura
   startDate: '2024-06-03', datasetKey: project ? 'custom' : 'construction', realMeta: { name: 'Test', rev: 'Update 1' }, an: {}, setAn: () => {}, toast: () => {}, ...extra });
 
 if (sec('F05 guard finding format and fixture networks', 'guards')) {
-  const { guardFindings, guardRows, GUARDS } = await import('../src/analysis/quality/integrity.js');
+  const { guardFindings, guardRows, GUARDS } = await import('../src/analysis/quality/integrity.ts');
   // One fixture network per issue type; each must raise its own guard and no other.
   const FIX = {
     clean: mk([['A', 0, ''], ['B', 3, 'A'], ['C', 2, 'B'], ['D', 0, 'C']]),

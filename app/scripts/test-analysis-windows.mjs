@@ -1,8 +1,8 @@
 // Update windows (T-32-09): out-of-order data dates, unschedulable versions and renamed activities.
 // Runs under npm run test:analysis.
 import { ok, done, riverside, rev, edit } from './forensics-fixture.mjs';
-import { prep, prepChain, finishIso, dataDateIso } from '../src/analysis/forensics/rev.js';
-import { windowList, windowPaths, longestPath } from '../src/analysis/forensics/windows.js';
+import { prep, prepChain, finishIso, dataDateIso } from '../src/analysis/forensics/rev.ts';
+import { windowList, windowPaths, longestPath } from '../src/analysis/forensics/windows.ts';
 
 const base = riverside();
 const r1 = rev('Update 1', base);

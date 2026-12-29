@@ -7,14 +7,14 @@
 //       with no file waiting: says how). FILE_KEYS: their keys.
 //   printAsk(msg) -> { paper: 'A4'|'A3'|'A1'|'Letter'|null, orientation: 'landscape'|'portrait'|null, pages: n|null, critical: bool }
 //   laAsk(msg) -> { weeks, wbs, byArea } | null       null when the words are not a look-ahead
-//   lookaheadBook(la, { byArea, title, dataDate }) -> [{ name, rows }]   sheets for analysis/quality/xlsx.js writeXlsx: the window rows and blank
+//   lookaheadBook(la, { byArea, title, dataDate }) -> [{ name, rows }]   sheets for analysis/quality/xlsx.ts writeXlsx: the window rows and blank
 //       progress-return columns named as agent/progressAttach.js reads them (Actual Start, Actual Finish, % Complete, Remaining, Remarks)
 //   roundTripText(r) -> string   r = { file, format, checked, state, rows, counts: { src, file }, finish: { src, file }, carries, warnings, errors,
 //       dcma: { fail, warn, pass, failed: ['#n name'] } | null, changed: { inserted, removed, durations } | null, changedFrom }
 //   mergeIntent(msg) -> bool     "merge / integrate / combine / tie this into the master"
 //   MPP_TEXT                     the truthful path for a binary .mpp (MS Project Save As XML), with a short request to the subcontractor
 // Refusals: nothing throws; an unknown wording returns null / false.
-import { parseLookahead } from '../analysis/lookahead/lookahead.js';
+import { parseLookahead } from '../analysis/lookahead/lookahead.ts';
 
 const P6BACK = /\b(?:send|submit|hand|return|give|deliver|issue)\b[^?.!]{0,40}\b(?:back\s+)?(?:to|in|into|for)\s+(?:the\s+)?(?:client'?s?\s+|owner'?s?\s+)?(?:p6|primavera|xer)\b|\b(?:send|submit|issue|deliver)\b[^?.!]{0,30}\b(?:an?\s+|the\s+)?xer\b|\bround[\s-]?trip\b/i;
 const PRINT = /\b(?:print|plot|pdf)\b[^?.!]{0,50}\b(?:gantt|bar\s*chart|programme|schedule\s+chart)\b|\b(?:gantt|bar\s*chart)\b[^?.!]{0,50}\b(?:print|plot|pdf)\b|\bprint\b[^?.!]{0,40}\b(?:a[134]|for\s+the\s+wall|wall\s+chart|plotter)\b/i;

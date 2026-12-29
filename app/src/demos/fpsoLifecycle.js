@@ -1108,10 +1108,10 @@ export async function seedFpsoLifecycleRecords({ store, row, loadedVersions }) {
   ] = await Promise.all([
     import('../analysis/forensics/halfStep.ts'),
     import('../analysis/forensics/tia.js'),
-    import('../analysis/forensics/eot.js'),
+    import('../analysis/forensics/eot.ts'),
     import('../analysis/risk/register.js'),
-    import('../analysis/risk/uncertainty.js'),
-    import('../analysis/forensics/monthly.js'),
+    import('../analysis/risk/uncertainty.ts'),
+    import('../analysis/forensics/monthly.ts'),
   ]);
 
   const revs = loadedVersions.map((v) => ({

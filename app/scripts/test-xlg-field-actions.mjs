@@ -1,8 +1,8 @@
-// XLG-132..135 action register from MOMs and XLG-133 due dates from text (src/analysis/xlg/fieldActions.js), board 54. Synthetic DSV Petrel
+// XLG-132..135 action register from MOMs and XLG-133 due dates from text (src/analysis/xlg/fieldActions.ts), board 54. Synthetic DSV Petrel
 // MOM-001..108 (MOM n is held 29 Oct 2025 + n days, so MOM-103 = 09 Feb 2026), data date 14 Feb 2026, plus Kestrel 101 MOMs / 120 actions
 // and Aurora 38 / 46 for the fleet (312 actions from 247 MOMs). Petrel: 146 actions = 121 closed + 19 open (4 overdue) + 6 info.
-import { dueFromText, actionRegister, carryInto, onGantt, actionMarker } from '../src/analysis/xlg/fieldActions.js';
-import { addDays } from '../src/analysis/xlg/fieldUtil.js';
+import { dueFromText, actionRegister, carryInto, onGantt, actionMarker } from '../src/analysis/xlg/fieldActions.ts';
+import { addDays } from '../src/analysis/xlg/fieldUtil.ts';
 
 let pass = 0, fail = 0;
 const ok = (c, m) => { if (c) { pass++; console.log('PASS  ' + m); } else { fail++; console.log('FAIL  ' + m); } };

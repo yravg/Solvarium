@@ -2,7 +2,7 @@
 // One drawing for the TIA editor and the agent's fragnet answer. o = tia.js overlayRows(); ev = the event's day index, or null.
 import React from 'react';
 import type { ReactElement } from 'react';
-import { sgn } from '../../../analysis/forensics/rev.js';
+import { sgn } from '../../../analysis/forensics/rev.ts';
 
 export interface OverlaySpan {
   s: number;

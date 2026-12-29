@@ -2,8 +2,8 @@
 // Pure model, no React and no DOM (node-tested in scripts/test-ws-u08-bring.mjs). Ported from ws-align/w3b docTabs.js.
 //   sideDiff(cur, ref)              per activity start and finish in both versions, shifts in working days, critical or not, the causes
 //   bringActivities / bringResource / missingResources   a plan { ok, edited, label, ... } for api.commit (never a write into the open project)
-import { prep, finishActivity, finishIso, startIso, wdDiff, daysBetweenIso, tfWd } from '../../analysis/forensics/rev.js';
-import { matchActivities } from '../../analysis/forensics/diff.js';
+import { prep, finishActivity, finishIso, startIso, wdDiff, daysBetweenIso, tfWd } from '../../analysis/forensics/rev.ts';
+import { matchActivities } from '../../analysis/forensics/diff.ts';
 
 // ---------------------------------------------------------------- the difference behind a finish shift
 // cur / ref = { label, project, startDate (day 0), dataDate? }. Rows: every activity of the current version (matched by id, then by name and WBS) with both spans and the

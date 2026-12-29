@@ -232,6 +232,6 @@ export function spiderText({ name = 'the schedule', cpm = null, rsc = null, only
   const kept = only && only.list ? only.list : [];
   if (kept.length) out.push('- Carried, not scheduled (kept and written back on export): ' + kept.slice(0, 8).map((x: any) => x.label || x.name || x.id || String(x)).join(', ') + (kept.length > 8 ? ' and ' + (kept.length - 8) + ' more' : '') + '.');
   if ((warnings || []).length) out.push('- Import notes (' + warnings.length + '): ' + warnings.slice(0, 3).join('; ') + (warnings.length > 3 ? '; ...' : '') + '.');
-  out.push('', 'Source: the in-app Spider parity check (analysis/parity/spiderParity.js) and the interchange fidelity list (F45). Every format and what it carries: Interchange fidelity (F45).');
+  out.push('', 'Source: the in-app Spider parity check (analysis/parity/spiderParity.ts) and the interchange fidelity list (F45). Every format and what it carries: Interchange fidelity (F45).');
   return out.join('\n');
 }

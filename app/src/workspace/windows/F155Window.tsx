@@ -1,10 +1,10 @@
 // F155 Weather windows and downtime (XLG-234, board 15): a weather window (From / To, engine days) and one of two downtime models on the vessel
 // bars of the plan: a fixed share of each vessel's days inside the window (logic/xlgVessel.js shareDowntime), or sea-state limits per operation
-// against a daily Hs / wind series the planner pastes, or the synthetic demo series (analysis/xlg/weather.js weatherDowntime). Preview: days
+// against a daily Hs / wind series the planner pastes, or the synthetic demo series (analysis/xlg/weather.ts weatherDowntime). Preview: days
 // lost and delay per vessel, the moved finish, per platform. Apply and compare lodges the scenario with the lost days on the durations
 // (logic/chatWire.js addScenario) and opens Compare. The synthetic sample campaign without a linked workbook (preview only).
 import React, { useMemo, useState } from 'react';
-import { weatherDowntime } from '../../analysis/xlg/weather.js';
+import { weatherDowntime } from '../../analysis/xlg/weather.ts';
 import { platformOf } from '../../analysis/xlg/sequence.ts';
 import { vesselSource, weatherInput, withWeather, shareDowntime, parseSeries, demoSeries, LIMITS } from '../logic/xlgVessel.js';
 import { useAppRev, Sec, Kpi, Btn, Radio, signed } from './c04kit.tsx';

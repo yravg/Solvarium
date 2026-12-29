@@ -13,7 +13,7 @@
 //   menuModel(kind, o)                           the items of the row / bar / column / area context menus (unsupported ones are absent, not greyed)
 import * as E from '../../engine/engine.js';
 import { applyStructural, nextActivityId } from '../../agent/agent.js';
-import { drivingPreds } from '../../analysis/forensics/windows.js';
+import { drivingPreds } from '../../analysis/forensics/windows.ts';
 
 export const LINK_TYPES = ['FS', 'SS', 'FF', 'SF'];
 /** the table field behind a Gantt column (null = none): id, name, dur, sd -> start, fd -> finish, tf, ff, crit -> critical */

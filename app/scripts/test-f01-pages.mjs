@@ -8,7 +8,7 @@ import { calcMoreOf } from '../src/workspace/logic/activityCalc.js';
 import * as SW from '../src/workspace/logic/switches.js';
 import * as SP from '../src/io/spider.js';
 import { syncSpiderSource } from '../src/io/spiderEdit.ts';
-import { spiderAnalysis } from '../src/analysis/parity/api.js';
+import { spiderAnalysis } from '../src/analysis/parity/api.ts';
 import { build, act as sact, link as slink } from './spider-synth.mjs';
 import * as ST from '../src/workspace/logic/structures.js';
 import * as IN from '../src/workspace/logic/interruptions.js';

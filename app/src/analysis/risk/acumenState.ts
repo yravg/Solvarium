@@ -2,7 +2,7 @@
 // Projects-store version as two 'acumen-risk' records (id 'files', id 'settings'), carried into every saved version like the
 // O/ML/P inputs (runState.js saveInputs). Outside the store (demo, loose files) they live in localStorage per project name.
 // The run result is not stored: it is re-run from these on demand (traces for the drivers are too large to keep).
-import { baseOf, records } from '../timecost/model.js';
+import { baseOf, records } from '../timecost/model.ts';
 import { networkFromXer } from '../parity/network.js';
 import { acumenModel, simulateAcumen, acumenSummary, acumenDrivers, acumenHistogram } from './acumen.ts';
 

@@ -2,7 +2,7 @@
 // or Primavera Risk Analysis (additional), on P50 / P80 / P90 finish, probability of the contract and LD dates,
 // the finish S-curve, criticality index and tornado rank, and times a 5,000-activity run. Nothing here changes the run or the project. The reference file is data the user
 // supplies: CSV or JSON with one row per activity, P-dates as ISO, dd/mm/yyyy or an engine finish day index.
-import { percentiles, ssiTornado, wdAt } from './sensitivity.js';
+import { percentiles, ssiTornado, wdAt } from './sensitivity.ts';
 import { simulate } from './mc.js';
 
 export type BenchmarkToolKey = 'spider' | 'pra';

@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from 'react';
 import { appStore } from '../../../projects/appStore.ts';
-import { prepChain, dataDateIso } from '../../../analysis/forensics/rev.js';
+import { prepChain, dataDateIso } from '../../../analysis/forensics/rev.ts';
 import { cache, loadRevisions, projectRevisions } from '../../../analysis/forensics/revisions.ts';
 export { loadRevisions };
 
@@ -47,7 +47,7 @@ export function useRevisions(ctx) {
 export const forgetRevisions = (project) => cache.delete(project);
 export const primeRevisions = (project, revs) => cache.set(project, revs); // tests
 
-export { tiaStoreFor, recordsFor, projectKey } from '../../../analysis/forensics/stores.js'; // the store lookups live there (CODE-09)
+export { tiaStoreFor, recordsFor, projectKey } from '../../../analysis/forensics/stores.ts'; // the store lookups live there (CODE-09)
 
 // solved revisions for the window screens; TIA proposals saved as versions are left out of the chain
 export function usePrepped(ctx) {

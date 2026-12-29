@@ -11,7 +11,7 @@
 //   node scripts/test-cpm-float-calendars.mjs --print   print the golden hashes (run on the engine BEFORE a change)
 import { createHash } from 'node:crypto';
 import * as E from '../src/engine/engine.js';
-import { freeFloats, floatOf, floatSpan } from '../src/analysis/gantt/layers.js';
+import { freeFloats, floatOf, floatSpan } from '../src/analysis/gantt/layers.ts';
 import { buildKernel } from '../src/analysis/risk/cpmKernel.ts';
 
 let pass = 0, fail = 0;

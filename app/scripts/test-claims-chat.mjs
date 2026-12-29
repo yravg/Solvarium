@@ -21,7 +21,7 @@ import { claimsReply, ctPatch, claimPackInputs } from '../src/agent/claimsApp.ts
 import { toEvent } from '../src/agent/delayEvents.ts';
 import { scheduleApi } from '../src/agent/scheduleApi.js';
 import { buildDraft } from '../src/agent/draftChat.js';
-import { periodsFor } from '../src/analysis/contract/notices.js';
+import { periodsFor } from '../src/analysis/contract/notices.ts';
 
 const mem = new Map();
 globalThis.localStorage = { getItem: (k) => (mem.has(k) ? mem.get(k) : null), setItem: (k, v) => { mem.set(k, String(v)); }, removeItem: (k) => { mem.delete(k); }, key: (i) => [...mem.keys()][i] ?? null, get length() { return mem.size; }, clear: () => mem.clear() };
@@ -82,7 +82,7 @@ const app = { E, project: P, state: { startDate: START, datasetKey: 'constructio
   analysisCtx: () => ({ E, isDemo: true, meta: { name: 'Demo', rev: 'Demo rev' }, project: app.project, startDate: START }), renderVals: () => ({}),
   wsSetExt(id, data, label) { this.project = { ...this.project, ext: { ...this.project.ext, [id]: data } }; this.commits = [...(this.commits || []), label]; return { ok: true }; },
   setState(fn) { Object.assign(this.state, fn(this.state)); }, agentPush: (m) => said2.push(m) };
-const { tiaStoreFor } = await import('../src/analysis/forensics/stores.js');
+const { tiaStoreFor } = await import('../src/analysis/forensics/stores.ts');
 ok(tiaStoreFor(app.analysisCtx()).saveEvents(events), 'three events in the demo log');
 const today = '2024-08-05';
 

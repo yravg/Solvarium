@@ -9,7 +9,7 @@ import { createRelations } from '../../analysis/gen/boq.ts';
 import { settingsOf, roundingTable, DEFAULT_SETTINGS, buildInput } from '../../analysis/gen/template.ts';
 import { generate } from '../../analysis/gen/generate.ts';
 import { regenerate, diffRows } from '../../analysis/gen/regen.ts';
-import { writeXlsx, XLSX_MIME } from '../../analysis/quality/xlsx.js';
+import { writeXlsx, XLSX_MIME } from '../../analysis/quality/xlsx.ts';
 import { downloadBytes } from './c08kit.tsx';
 
 const n0 = (v) => (+v || 0).toLocaleString('en-GB', { maximumFractionDigits: 2 });

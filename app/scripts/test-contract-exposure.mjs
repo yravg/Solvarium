@@ -1,9 +1,9 @@
 // Contract tab CT-07 (Exposure + Notices): the pure parts the screens stand on. Synthetic data, hand-computed numbers.
 import fs from 'fs';
 import { spiderToProject } from '../src/io/spider.js';
-import { prep, finishActivity } from '../src/analysis/forensics/rev.js';
+import { prep, finishActivity } from '../src/analysis/forensics/rev.ts';
 import { forecastOf, exposureFor, exposureByPeriod, exposureSummary, toExposureMilestones } from '../src/analysis/contract/exposure.ts';
-import { noticeRows, periodsFor } from '../src/analysis/contract/notices.js';
+import { noticeRows, periodsFor } from '../src/analysis/contract/notices.ts';
 import { milestoneView } from '../src/analysis/contract/view.ts';
 
 let fail = 0;

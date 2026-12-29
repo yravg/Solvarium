@@ -1,6 +1,6 @@
 // Import-template registry: P6 activity-table layout. Real P2 fixture SKIPs when absent (confidential, outside repo).
 import { existsSync, readFileSync } from 'node:fs';
-import { writeXlsx } from '../src/analysis/quality/xlsx.js';
+import { writeXlsx } from '../src/analysis/quality/xlsx.ts';
 import { taskSheetToProject, listWorkbookSheets } from '../src/io/xlsxGantt.js';
 import { importWithTemplates, cellSerial } from '../src/io/xlsxTemplates.ts';
 import { readSchedule } from '../src/io/readSchedule.js';
@@ -101,7 +101,7 @@ console.log('\n— import templates (Templates menu): each one re-imports throug
   const reg = { milestones: [{ id: 'M010', name: 'Mech. complete', act: 'A60', contract: '2025-03-14', claims: [{ ev: 'EV-01', claimed: 12, awarded: 8, notice: 'L-014', noticeDays: 3, limitDays: 5 }, { ev: 'EV-02', claimed: 4, status: 'time-barred' }] }, { id: 'M020', name: 'Handover', act: '', contract: '2025-05-02', claims: [] }] };
   const eotBack = T.eotFromWorkbook(T.eotToWorkbook(reg));
   ok(eotBack.ok && JSON.stringify(eotBack.register) === JSON.stringify({ milestones: [{ id: 'M010', name: 'Mech. complete', act: 'A60', contract: '2025-03-14', claims: [{ ev: 'EV-01', claimed: 12, awarded: 8, noticeDays: 3, limitDays: 5, notice: 'L-014' }, { ev: 'EV-02', claimed: 4, status: 'time-barred' }] }, { id: 'M020', name: 'Handover', act: '', contract: '2025-05-02', claims: [] }] }) && eotBack.milestones === 2 && eotBack.claims === 2, 'eot: a register survives the workbook (milestones, dates as date cells, claims, pending award stays empty)');
-  const { writeXlsx } = await import('../src/analysis/quality/xlsx.js');
+  const { writeXlsx } = await import('../src/analysis/quality/xlsx.ts');
   const H = T.EOT_HEAD;
   const eotBad = (rows) => T.eotFromWorkbook(writeXlsx([{ name: 'x', rows: [H, ...rows] }]));
   let e1 = eotBad([['M1', 'A', '', 46100, 'EV-1', 5, 9, '', '', '', '']]);

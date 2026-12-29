@@ -6,7 +6,7 @@
 import * as E from '../src/engine/engine.js';
 import { build, act, link } from './spider-synth.mjs';
 import { spiderToProject } from '../src/io/spider.js';
-import { spiderAnalysis } from '../src/analysis/parity/api.js';
+import { spiderAnalysis } from '../src/analysis/parity/api.ts';
 import { syncSpiderSource } from '../src/io/spiderEdit.ts';
 import { SPIDER_TABLES, TABLE_JSON, MAPPED, MINIMAL_SET, IGNORED, tableStatus } from '../src/workspace/logic/spiderSchema.js';
 import { decodeTsvBytes, encodeTsvText, parseDelimited, splitTableFiles, scanDateOrder, spiderJsonToTables, readTsvSet, projectToTsv, diffTables, tsvZip, tsvBytesOf } from '../src/workspace/logic/spiderTsv.js';
@@ -314,7 +314,7 @@ await t('F12 Gantt SVG / HTML and Spider tables from the dialog (SP-14-10, SP-14
 // ================================================================ F16 import wizard
 const IW = await import('../src/workspace/logic/importWizard.js');
 const { writeXER, projectToXER } = await import('../src/io/xer.js');
-const { writeXlsx } = await import('../src/analysis/quality/xlsx.js');
+const { writeXlsx } = await import('../src/analysis/quality/xlsx.ts');
 const { saveLearned, loadLearned } = await import('../src/io/xlsxAiMap.js');
 const { loadKit } = await import('./agent-harness.mjs');
 const f8 = (name, text) => ({ name, bytes: enc(text) });

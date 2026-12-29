@@ -10,11 +10,11 @@ import { Sec, Btn, Chip, Check, Kpi, Tabs, Radio, useAppRev } from './c04kit.tsx
 import { downloadBytes } from './c08kit.tsx';
 import { libraryOf } from '../../analysis/gen/template.ts';
 import { taskDuration, taskCost, applyActivities, rowsBehind } from '../../analysis/gen/taskActs.ts';
-import { levelRange, peaks } from '../../analysis/gen/levelRange.js';
+import { levelRange, peaks } from '../../analysis/gen/levelRange.ts';
 import { exportPackage, checkPackage, importPlan, applyImport, matchScope, updateScope } from '../../analysis/gen/library.ts';
 import { costVersion, bindCost, compareCost, snapshot } from '../../analysis/gen/costVersions.ts';
 import { boqRows, guessMapping, mappingKey, scopeFromRows } from '../../analysis/gen/boq.ts';
-import { writeXlsx, XLSX_MIME } from '../../analysis/quality/xlsx.js';
+import { writeXlsx, XLSX_MIME } from '../../analysis/quality/xlsx.ts';
 
 addStrings(strings);
 const TABS = ['task', 'level', 'library', 'scope', 'cost'];

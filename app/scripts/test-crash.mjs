@@ -104,7 +104,7 @@ console.log('Phillips-Dessouky cases of the Python reference (test_crash_curve.p
 console.log('crash options editor (US-CC02): patching, checks, audit, template round trip');
 {
   const C = await import('../src/analysis/timecost/costs.js');
-  const { writeXlsx } = await import('../src/analysis/forensics/xlsx.js');
+  const { writeXlsx } = await import('../src/analysis/forensics/xlsx.ts');
   const { crashSideTable } = await import('../src/analysis/timecost/accel.ts');
   const p = mk([['A', 5, []], ['B', 4, ['A']], ['E', 0, ['B']]]);
   let o = C.newCrashOption({ crashOptions: [] }, 'B');
@@ -207,7 +207,7 @@ console.log('explicit include beats ALAP / mandatory exclusion; candidate grid c
 console.log('step log columns and output contract');
 {
   const p = mk([['S', 0, []], ['B', 5, ['S']], ['C', 3, ['S']], ['E', 0, ['B', 'C']]]);
-  const M = await import('../src/analysis/timecost/model.js');
+  const M = await import('../src/analysis/timecost/model.ts');
   const m = crashModel(p, inputs([opt('B', 2, 1), opt('C', 1, 1)]), { normalDirect: 50, coverage: 'full' });
   const s1 = m.manual(m.start(), 'B', 1), s2 = m.manual(s1, 'C', 1);
   ok(s1.log[1].gained === 1 && s1.log[1].direct === 51 && near(s1.log[1].indirect, 4) && s1.log[1].wd === 4, 'a driving cut: gained 1 wd, direct 51, indirect 4 (1 per calendar day)');
@@ -224,7 +224,7 @@ console.log('step log columns and output contract');
 
 console.log('scenario comparison columns (US-CC03)');
 {
-  const M = await import('../src/analysis/timecost/model.js');
+  const M = await import('../src/analysis/timecost/model.ts');
   const p = mk([['S', 0, []], ['A', 4, ['S']], ['C', 5, ['A']], ['E', 0, ['C']]]);
   const m = crashModel(p, inputs([opt('A', 2, 2), opt('C', 1, 0.5)]), { normalDirect: 100, coverage: 'full' });
   const full = m.run(m.start()), lc = m.leastCost(full.log), saved = m.step(m.start());
@@ -288,7 +288,7 @@ console.log('T-42-04 / T-42-07 acceleration records and accept');
 console.log('crash data template download (T-37-08)');
 {
   const C = await import('../src/analysis/timecost/costs.js');
-  const { writeXlsx } = await import('../src/analysis/forensics/xlsx.js');
+  const { writeXlsx } = await import('../src/analysis/forensics/xlsx.ts');
   const p = mk([['A', 5, []], ['B', 4, ['A']], ['E', 0, ['B']]]);
   p.activities[0].status = 'Complete';
   const blank = C.readTemplate(writeXlsx(C.templateSheets(C.emptyInputs(), p)));
@@ -305,7 +305,7 @@ console.log('crash data template download (T-37-08)');
 }
 
 { // T-40-10: Send to review turns the step's cuts into agent duration edits
-  const { crashEdits } = await import('../src/analysis/timecost/model.js');
+  const { crashEdits } = await import('../src/analysis/timecost/model.ts');
   const p = { activities: [{ id: 'A', name: 'Dig', dur: 10 }, { id: 'B', name: 'Pour', dur: 4 }] };
   const e = crashEdits(p, { A: 3, B: 0, X: 2 });
   ok(e.length === 1 && e[0].activityId === 'A' && e[0].field === 'duration' && e[0].before === 10 && e[0].after === 7 && p.activities[0].dur === 10, 'cuts become duration edits (uncut and unknown ids skipped), project untouched');

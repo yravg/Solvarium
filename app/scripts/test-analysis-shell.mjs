@@ -4,7 +4,7 @@ import { build } from 'esbuild';
 import { mkdtempSync, writeFileSync, rmSync, readFileSync } from 'fs';
 import { join, dirname } from 'path';
 import { fileURLToPath, pathToFileURL } from 'url';
-import { AREAS, ANALYSIS_TABS, makeAnalysisContext } from '../src/analysis/context.js';
+import { AREAS, ANALYSIS_TABS, makeAnalysisContext } from '../src/analysis/context.ts';
 import { RIVERSIDE } from '../src/analysis/demo/riverside.ts';
 
 let fails = 0;

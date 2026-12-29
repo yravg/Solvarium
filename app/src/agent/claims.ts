@@ -12,7 +12,7 @@
 //     claim period = the first time limit of a sentence about the detailed / fully detailed claim or its particulars; time bar = a sentence
 //     saying the claim is barred / not entitled / waived when the notice is late. null when the text states no notice period.
 //   horizonOf(msg) -> calendar days ahead the question looks ("this week" 7, "next 14 days" 14, "this month" 30; default 7)
-//   noticeWatch({ events, served, periods, calendar, today, horizon }) -> rows: noticeRows (analysis/contract/notices.js) plus
+//   noticeWatch({ events, served, periods, calendar, today, horizon }) -> rows: noticeRows (analysis/contract/notices.ts) plus
 //     { date, source, left (calendar days from today to the notice due; negative = past), served, bucket: 'barred' | 'overdue' | 'due' | 'served' | 'later' | 'unknown' }
 //   noticeText(w, f) -> markdown
 //   keyDatesFromDoc(ref) -> [{ name, iso, text, quote, page, clause }]   a sentence with a key-date word and a date
@@ -28,9 +28,9 @@
 //   reviewPoints(diff, health, theirs?) -> [{ kind, text, ids }]   the questionable changes of a claim schedule against the accepted one (a link
 //     the fragnet replaces through added activities of `theirs` is the fragnet's tie-in, not a deletion to question)
 import { dateOf } from './contextRead.js';
-import { noticeRows } from '../analysis/contract/notices.js';
-import { addWd, wdBetweenIso } from '../analysis/forensics/eot.js';
-import { dmy, daysBetweenIso } from '../analysis/forensics/rev.js';
+import { noticeRows } from '../analysis/contract/notices.ts';
+import { addWd, wdBetweenIso } from '../analysis/forensics/eot.ts';
+import { dmy, daysBetweenIso } from '../analysis/forensics/rev.ts';
 
 export interface ClaimRoute {
   key: string;
@@ -276,7 +276,7 @@ export function netTime(o: any): { employerWd: number; overlapWd: number; netWd:
   return { employerWd, overlapWd, netWd: Math.max(0, employerWd - overlapWd) };
 }
 const evLine = (x: any): string => `${x.e.id} ${x.e.title || ''} (${x.e.tag}, ${dmy(x.from)} to ${dmy(x.to)}, ${x.wd || 'no'} wd${x.act ? ', holds up ' + x.act + (x.crit ? ' (critical)' : ' (not critical)') : ', activity not known'})`;
-/** o: overlaps(); win: [{ label, flag, events, overlap }] from forensics/windows.js concurrency per window (may be empty) */
+/** o: overlaps(); win: [{ label, flag, events, overlap }] from forensics/windows.ts concurrency per window (may be empty) */
 export function concurrencyText(o: any, win: any[], f: any): string {
   const out = [`**Concurrency reading** (${f.rev}): for the analyst's review, not a finding. Nothing is apportioned.`];
   out.push(`- Events tagged employer or contractor: ${o.tagged.length}; untagged (neutral): ${o.neutral}.${o.tagged.length ? '' : ' Tag each event\'s party in Forensics · TIA, then ask again.'}`);

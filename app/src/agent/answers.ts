@@ -11,11 +11,11 @@
 // Adding a route (for example wf-drafts' "draft the weekly email"): add one row to ANSWER_ROUTES (key, tool, test), add one case to
 // ANSWER_CASES in agent/evalset.js, and one handler under the same key in answersApp.js HANDLERS. Nothing else changes.
 // Refusals: nothing throws; a question the route table does not know returns null.
-import { parseLookahead } from '../analysis/lookahead/lookahead.js';
-import { dmy } from '../analysis/forensics/rev.js';
+import { parseLookahead } from '../analysis/lookahead/lookahead.ts';
+import { dmy } from '../analysis/forensics/rev.ts';
 import { draftIntent } from '../analysis/drafts/drafts.js';
 import { PROGRESS_ROUTES } from './progressChat.ts';
-import { reviewIntent } from '../analysis/drafts/reviewDrafts.js';
+import { reviewIntent } from '../analysis/drafts/reviewDrafts.ts';
 import { CLAIM_ROUTES } from './claims.ts';
 import { FILE_ROUTES } from './filesChat.js';
 import { PLAN_ROUTES } from './planChat.ts';
@@ -50,7 +50,7 @@ export const ANSWER_ROUTES: readonly AnswerRouteSpec[] = [
   // WF-T06: "write the weekly status email", "draft the EoT notice": a draft from the open schedule (agent/draftChat.js, Drafts F198); first, so
   // "milestone forecast table for the monthly report" is the table, not the milestone answer
   // WF-T12: also the monthly progress report, "review this update" (the review comments register), "answer these comments", "close the period"
-  // and the baseline submission package (analysis/drafts/reviewDrafts.js reviewIntent, the same draft handler)
+  // and the baseline submission package (analysis/drafts/reviewDrafts.ts reviewIntent, the same draft handler)
   { key: 'draft', tool: 'q', test: (m) => !!(reviewIntent(m) || draftIntent(m)) && !ASK_FOR.test(m) },
   // WF-T11: contract notices, key dates, chronology, concurrency, accelerate vs LDs, prolongation, their claim schedule (agent/claims.js); before
   // 'tia' and 'review', so "prolongation cost of the EoT" and "review their claim schedule" are these answers
@@ -172,7 +172,7 @@ export function varianceText(v: Record<string, any>, baseLabel: string, f: Recor
     `- ${s.length} of ${v.rows.length} activities finish later than the baseline${s.length ? ':' : '.'}`,
     ...s.slice(0, max).map((r) => `  - ${r.id} ${r.name}: finish ${dmy(r.plannedFinish)} → ${dmy(r.builtFinish)}, ${sg(r.finishVar)} wd${r.state === 'actual' ? ' (actual)' : r.state === 'started' ? ' (started, forecast finish)' : ' (forecast)'}`),
     ...(s.length > max ? [`  - … ${s.length - max} more in As-planned vs as-built (F112).`] : []),
-    '', sourceLine('As-planned vs as-built (analysis/forensics/asBuilt.js, AACE MIP 3.1 / 3.2)', f)].join('\n');
+    '', sourceLine('As-planned vs as-built (analysis/forensics/asBuilt.ts, AACE MIP 3.1 / 3.2)', f)].join('\n');
 }
 
 // ------------------------------------------------------------------ number answers: the chat's own query answer plus where it came from

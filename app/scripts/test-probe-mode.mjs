@@ -15,7 +15,7 @@ import { join } from 'node:path';
 import { networkFromSpider } from '../src/analysis/parity/network.js';
 import { solveTimeCpm } from '../src/analysis/parity/timeCpm.js';
 import { spiderExportFields } from '../src/analysis/parity/spiderFloats.ts';
-import { computeSpiderDrag } from '../src/analysis/parity/spiderDrag.js';
+import { computeSpiderDrag } from '../src/analysis/parity/spiderDrag.ts';
 import { sprjToSpiderJSON } from '../src/io/sprj.js';
 import { build, act, link, sd, iso } from './spider-synth.mjs';
 

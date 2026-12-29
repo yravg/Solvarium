@@ -11,7 +11,7 @@ import { safeUnzip } from '../../io/safeZip.js';
 import { toU8, listSheets, parseSharedStrings, parseSheet } from '../../io/xlsxGantt.js';
 import { MAX_UPLOAD_BYTES } from '../../io/uploadGuard.js';
 import { PERSONAL_SHEET } from '../../io/fieldXlsx.js';
-import { csvRows, slug } from '../alice/recipeMatrix.js';
+import { csvRows, slug } from '../alice/recipeMatrix.ts';
 import { findCycle } from '../../engine/engine.js';
 
 export type BoqRowsResult =

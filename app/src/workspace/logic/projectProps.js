@@ -17,10 +17,10 @@
 //   checkProjectCode(code, others, opt)       T-05 live rule check of a project code: 1 to 20 characters, letters digits - _ only, not used by another project (ASSUMED rules)
 //   newProjectPayload(E, o)                   the engine project of the New project step: an empty plan with a root phase
 import { wdBefore } from '../../engine/engine.js';
-import { spiderAnalysis } from '../../analysis/parity/api.js';
+import { spiderAnalysis } from '../../analysis/parity/api.ts';
 import { DEFAULT_BASIS } from './critThreshold.js';
 import { runScheme, DEFAULT_SCHEME } from '../../analysis/quality/metrics.js';
-import { scheduleOf } from '../../analysis/quality/schedule.js';
+import { scheduleOf } from '../../analysis/quality/schedule.ts';
 import { impactBand } from '../../analysis/risk/bands.ts';
 
 export const PROPS_DEFAULTS = Object.freeze({

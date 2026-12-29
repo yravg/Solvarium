@@ -1,7 +1,7 @@
 // ALICE operation settings (docs/roadmap/alice-parity.md): G9 "Operation Continuity" (not split across working periods; warned when longer
 // than one working period of its calendar: the 10 h pour on 8 h days), G19 calendar override per operation (Default / Night Shift / Overtime,
 // the crew keeps its own calendar elsewhere), G14 overtime as a lever for one crew. Usage: npm run test:alice
-import { parseRecipeMatrix, recipeProject } from '../src/analysis/alice/recipeMatrix.js';
+import { parseRecipeMatrix, recipeProject } from '../src/analysis/alice/recipeMatrix.ts';
 import { continuityCheck, setContinuity, setOperationCalendar, overtimeFor, WORKWEEKS } from '../src/analysis/alice/operations.ts';
 
 let n = 0, fails = 0;

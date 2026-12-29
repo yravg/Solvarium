@@ -2,13 +2,13 @@
 // count); this module turns the setup stored in project.ext.F66 into a run (payload), and a result into the views and edits of the F66
 // window. Pure functions: an edit returns a new project, so a window commits it with one api.commit (one undo step).
 import * as E from '../../engine/engine.js';
-import { inverse, pct } from '../../analysis/risk/sample.js';
-import { startSimulation } from '../../analysis/risk/mcPool.js';
+import { inverse, pct } from '../../analysis/risk/sample.ts';
+import { startSimulation } from '../../analysis/risk/mcPool.ts';
 import { BLOCK } from '../../analysis/risk/mc.js';
 import { impactBand } from '../../analysis/risk/register.js';
-import { ssiTornado, crucialityTornado, costTornado, wdAt, convergence } from '../../analysis/risk/sensitivity.js';
+import { ssiTornado, crucialityTornado, costTornado, wdAt, convergence } from '../../analysis/risk/sensitivity.ts';
 import { scatterSample } from '../../analysis/risk/jcl.ts';
-import { fnv1a } from '../../analysis/risk/fingerprint.js';
+import { fnv1a } from '../../analysis/risk/fingerprint.ts';
 import { hasPost } from '../../analysis/risk/qsra.ts';
 import { spiderOf, isEmpty as spiderEmpty, compileEvents } from '../../analysis/risk/spiderRisk.ts';
 import { actCost, setDur, scenOf } from './riskScenarios.js';

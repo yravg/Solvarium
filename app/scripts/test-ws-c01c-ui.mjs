@@ -71,7 +71,7 @@ ok(!(await pg.isDisabled('[data-testid="f01-apply"]')), 'Apply is on after a cel
 await pg.click('[data-testid="f01-apply"]'); await pg.waitForTimeout(600);
 const after = await srcLink('A', 'C', 'Finish-Start');
 ok(after && after.u === 'Day' && after.c === 'C24' && after.d === 'Yes' && after.l2 === '3', 'Apply writes unit, calendar and 2nd lag on the Spider link: ' + JSON.stringify(after));
-const stale = () => app(async () => { const { spiderAnalysis } = await import('/src/analysis/parity/api.js'); return spiderAnalysis(window.__wsApp.project).stale; });
+const stale = () => app(async () => { const { spiderAnalysis } = await import('/src/analysis/parity/api.ts'); return spiderAnalysis(window.__wsApp.project).stale; });
 ok(await stale() === false, 'the Spider view stays live (not stale)');
 await pg.selectOption('[data-testid="f01-pick"]', 'A'); await pg.waitForTimeout(250);
 await pg.fill('[data-testid="f01-sk-lag-C"]', '1'); await pg.selectOption('[data-testid="f01-sk-type-C"]', 'SS'); await pg.waitForTimeout(200);
@@ -102,7 +102,7 @@ const dl = (t) => app((t) => { const l = window.__wsApp.project.spiderSource.lin
 const d1 = await dl('Start-Start'), d2 = await dl('Finish-Finish');
 ok(d1 && d1.lag === '60' && d2 && d2.unit === '% of volume', 'Apply writes the volume lag value and unit on the Spider links: ' + JSON.stringify([d1, d2]));
 ok(await stale() === false, 'and the Spider view stays live');
-const critId = await app(async () => { const { spiderAnalysis } = await import('/src/analysis/parity/api.js'); const r = spiderAnalysis(window.__wsApp.project).rows.find(x => x.critType === 'P'); return r ? r.code : null; });
+const critId = await app(async () => { const { spiderAnalysis } = await import('/src/analysis/parity/api.ts'); const r = spiderAnalysis(window.__wsApp.project).rows.find(x => x.critType === 'P'); return r ? r.code : null; });
 ok(!!critId, 'a critical activity exists: ' + critId);
 await pg.selectOption('[data-testid="f01-pick"]', critId); await pg.waitForTimeout(250);
 await page('calculated');

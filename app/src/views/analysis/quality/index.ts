@@ -1,4 +1,4 @@
-// quality registry: sub-tab key → screen component (keys match AREAS in src/analysis/context.js).
+// quality registry: sub-tab key → screen component (keys match AREAS in src/analysis/context.ts).
 import Quality from './Quality.jsx';
 import Scorecard from './Scorecard.tsx';
 import Metrics from './Metrics.tsx';

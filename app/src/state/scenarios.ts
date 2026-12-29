@@ -4,7 +4,7 @@ import { cpmWithCalc } from '../workspace/logic/calcEngine.js';
 import { DS_LABEL, lsRead } from './shared.ts';
 import { activeScheme } from '../analysis/quality/schemeStore.ts';
 import { dcmaSummary, runHealth, schemeLabel } from '../agent/dcma.js';
-import { loopBlock } from '../analysis/quality/integrity.js';
+import { loopBlock } from '../analysis/quality/integrity.ts';
 import { logAudit } from '../projects/auditLog.js';
 import { scenarioLimit } from '../util/userPrefs.ts';
 import { keepList, persistList } from '../workspace/logic/scenarioStore.js';

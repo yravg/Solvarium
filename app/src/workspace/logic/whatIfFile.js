@@ -3,7 +3,7 @@ import { auditSchedule, solveCPM } from '../../engine/engine.js';
 import { validateProject, issueText } from '../../engine/validate.ts';
 import { addDays, daysBetween } from '../../io/xlsxGantt.js';
 import { decodeSlvDocument, encodeSlvDocument } from '../../io/slvFormat.js';
-import { writeXlsx } from '../../analysis/quality/xlsx.js';
+import { writeXlsx } from '../../analysis/quality/xlsx.ts';
 
 const need = (ok, message) => { if (!ok) throw new Error(message); };
 const whole = (n, min, max) => {

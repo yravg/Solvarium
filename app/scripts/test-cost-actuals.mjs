@@ -8,7 +8,7 @@
 // Usage: npm run test:cost-actuals
 import assert from 'node:assert/strict';
 import * as E from '../src/engine/engine.js';
-import { writeXlsx } from '../src/analysis/quality/xlsx.js';
+import { writeXlsx } from '../src/analysis/quality/xlsx.ts';
 import { readDsvBook } from '../src/io/xlsxDsvBook.ts';
 import { refFromBook } from '../src/workspace/logic/chatRefs.js';
 import { amountOf, costSheet, mapCostReport, costChanges, applyCostFix } from '../src/agent/costActuals.ts';

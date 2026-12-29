@@ -8,12 +8,12 @@
 import fs from 'fs';
 import { spiderToProject, setSpiderDataDate } from '../src/io/spider.js';
 import { xerToProject, xerWithDataDate } from '../src/io/xer.js';
-import { spiderAnalysis } from '../src/analysis/parity/api.js';
+import { spiderAnalysis } from '../src/analysis/parity/api.ts';
 import { syncSpiderSource } from '../src/io/spiderEdit.ts';
 import { solveCPM, solveCPMFrom, datasets, makeOrder, airl, wdBetween, computeDragTable, createOptimizer } from '../src/engine/engine.js';
 import { scheduleActions } from '../src/state/schedule.ts';
 import { dragLabActions } from '../src/state/dragLab.ts';
-import { scheduleOf, criticalPathTest } from '../src/analysis/quality/schedule.js';
+import { scheduleOf, criticalPathTest } from '../src/analysis/quality/schedule.ts';
 import { runScheme, presetScheme } from '../src/analysis/quality/metrics.js';
 import { levelWithOptions } from '../src/workspace/logic/engineOptions.js';
 import { calcEngineOptions, setCalcEngineOptions, cpmWithCalc } from '../src/workspace/logic/calcEngine.js';

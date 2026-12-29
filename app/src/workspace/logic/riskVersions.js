@@ -1,6 +1,6 @@
 // F60: the three versions as saved project versions (CODE_opt / CODE_exp / CODE_pes), binding a version to a scenario row, and factor-driven
 // generation of the optimistic / pessimistic values. Pure functions over the projects-store row shape ({ id, code, cutoffs: [{ id, label, cutoff_date }] }).
-import { expandTemplate } from '../../analysis/risk/uncertainty.js';
+import { expandTemplate } from '../../analysis/risk/uncertainty.ts';
 import { setDur, setRate, setVol, setDayCost, WHICH, onlyIn, variantProject, syncActuals } from './riskScenarios.js';
 import { applyNorms, applyUnitCosts, durationFromVolume } from './normBooks.js';
 import * as RM from './resModel.js';

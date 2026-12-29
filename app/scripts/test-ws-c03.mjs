@@ -6,8 +6,8 @@ import fs from 'node:fs';
 import { createStore, reviveProject, serializeProject } from '../src/projects/store.js';
 import { markersSvg, signalFor, markerOf, signalFromRule, describeSignal, validateSignal, signalsOf, DEFAULT_SIGNALS, typesOf, typeOf, typeStyle, lineCss, DPH_TYPES, VIEW_OTHER, ICONS } from '../src/workspace/logic/signals.js';
 import { indicatorTiles, earnedFraction, plannedFraction } from '../src/workspace/logic/indicators.js';
-import { presetRule, colorOf } from '../src/analysis/gantt/colors.js';
-import { writeXlsx } from '../src/analysis/quality/xlsx.js';
+import { presetRule, colorOf } from '../src/analysis/gantt/colors.ts';
+import { writeXlsx } from '../src/analysis/quality/xlsx.ts';
 import { ganttSvg } from '../src/analysis/gantt/svgExport.ts';
 import { unzipSync, strFromU8 } from 'fflate';
 import { collapseCommand, keyCommand, animateRows, isReduced, flipDeltas, changedCells, toastModel, createProgress, zoomAt, scrubDay, stepFor, FLASH_COLOR, FLASH_MS, GHOST_MS, ROW_MS, TOAST_MS, PROGRESS_DELAY_MS } from '../src/workspace/logic/motion.js';
@@ -23,7 +23,7 @@ import { explainWhy, delayReasons, reasonText, workingIntervals } from '../src/w
 import { aoaLayout, ranksOf, layeredLayout, neighbourhood, wbsTree, obsTree, proposeLink, sceneSvg, DIAGRAMS, NODE } from '../src/workspace/logic/diagrams.js';
 import { fieldCatalog, fieldValue, setupOf, lobModel, segmentsCross, lobScene, lobSvg, zoneStatus, zonesFromPoints, autoPlaceByZone, lobDemo, PALETTE } from '../src/workspace/logic/lob.js';
 import { COL_GROUPS, COL_ALT, filterChooser } from '../src/workspace/logic/colChooser.js';
-import { SPIDER_COLS, CHOOSABLE_COLS, spiderCell, spiderSortValue } from '../src/analysis/gantt/spiderCols.js';
+import { SPIDER_COLS, CHOOSABLE_COLS, spiderCell, spiderSortValue } from '../src/analysis/gantt/spiderCols.ts';
 import { reviewModel, reviewSettings, thresholdCritical, consistency, fnltExample, dragSamples, dayGridNet } from '../src/workspace/logic/floatReview.js';
 
 let n = 0;
@@ -901,7 +901,7 @@ async function versionKeeps(key, value) {
 console.log('S10 Harbour Viaduct: chainage from and to, a chart that opens drawn');
 {
   const { buildSample } = await import('../src/projects/samples.ts');
-  const { libraryOf } = await import('../src/analysis/tlchart/derive.js');
+  const { libraryOf } = await import('../src/analysis/tlchart/derive.ts');
   const L = await import('../src/workspace/logic/lob.js');
   const h = buildSample('harbour'), worked = h.activities.filter(x => x.dur > 0), zone = worked.filter(x => /^Zone /.test(x.wbs)), res = E.solveCPM(h);
   ok(zone.every(x => x.uf && x.uf.TC_FINISH > x.uf.TC_START) && Math.max(...zone.map(x => x.uf.TC_FINISH)) === 2210, 'S10: zone work carries chainage from and to, 0 to 2210 m');

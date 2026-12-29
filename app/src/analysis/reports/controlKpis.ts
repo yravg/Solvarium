@@ -17,7 +17,7 @@
 //   mergeRules(have, add) -> rules   a measure named again replaces its old rule
 //   portfolioSummary(snaps) -> { rows (red first), counts: { red, amber, green, error } }
 // Units: dates 'YYYY-MM-DD'; finish moves and float in working days (rev.js wdDiff / tfWd); milestone moves in calendar days.
-import { prepChain, dataDateIso, finishIso, isLOE, daysBetweenIso, addDaysIso } from '../forensics/rev.js';
+import { prepChain, dataDateIso, finishIso, isLOE, daysBetweenIso, addDaysIso } from '../forensics/rev.ts';
 import { trendSeries, cumulativePlan } from '../forensics/trend.ts';
 import { updateCycle, NEAR_WD } from '../../agent/update/periodUpdate.ts';
 

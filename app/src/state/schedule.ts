@@ -1,12 +1,12 @@
 import {leavePresentation} from '../analysis/gantt/spiderPresentation.ts';
 // Dataset and schedule state: load a dataset or import, level, optimize, reset, one-step undo, the animation loop and the display helpers. Mixed into App (T-08-01).
 import * as ARCL from '../engine/arcl.ts';
-import { breakLoops, loopBlock } from '../analysis/quality/integrity.js';
+import { breakLoops, loopBlock } from '../analysis/quality/integrity.ts';
 import { fmtNum } from '../i18n/format.js';
 import { moneyShort, dayText } from '../util/projFmt.ts';
 import { tickOnboarding } from '../onboarding/checklist.js';
-import { trendSelfTests } from '../analysis/forensics/selftest.js';
-import { shiftDay } from '../analysis/timecost/model.js';
+import { trendSelfTests } from '../analysis/forensics/selftest.ts';
+import { shiftDay } from '../analysis/timecost/model.ts';
 import { shiftRes } from '../analysis/timecost/playback.ts';
 import { thresholdCritical } from '../workspace/logic/critThreshold.js';
 import { levelWithOptions, engineOptionsOn } from '../workspace/logic/engineOptions.js';

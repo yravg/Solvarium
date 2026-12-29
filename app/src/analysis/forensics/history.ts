@@ -1,7 +1,7 @@
 // F13 · Milestone history, largest finish movements and the snapshot matrix (MIP 3.3).
-import { prep, finishIso, dataDateIso, isActual, tfWd, wdDiff, milestoneIds, isLOE } from './rev.js';
-import { matchActivities } from './diff.js';
-import { rowsMd } from './xlsx.js';
+import { prep, finishIso, dataDateIso, isActual, tfWd, wdDiff, milestoneIds, isLOE } from './rev.ts';
+import { matchActivities } from './diff.ts';
+import { rowsMd } from './xlsx.ts';
 
 export const MIP_HISTORY = 'MIP 3.3';
 

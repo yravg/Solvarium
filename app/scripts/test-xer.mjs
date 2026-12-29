@@ -7,10 +7,10 @@ import * as E from '../src/engine/engine.js';
 import { P6_DIR, clientFixture, SYNTHETIC } from './fixtures.mjs';
 import { parseXER, writeXER, xerToProject, projectToXER, roundTrip, diffProjects, decodeXERBytes, parseCalendarData, writeBackXER } from '../src/io/xer.js';
 import { mkXer, DAY5, DAY24 } from './wp2-fixtures.mjs';
-import { scheduleOf, cpli } from '../src/analysis/quality/schedule.js';
-import { optionsOf, progressMode } from '../src/analysis/forensics/rev.js';
+import { scheduleOf, cpli } from '../src/analysis/quality/schedule.ts';
+import { optionsOf, progressMode } from '../src/analysis/forensics/rev.ts';
 import { xerVersionInfo } from '../src/io/schedOptions.js';
-import { sortWbsPaths, wbsLabel } from '../src/analysis/gantt/filters.js';
+import { sortWbsPaths, wbsLabel } from '../src/analysis/gantt/filters.ts';
 import { buildTree } from '../src/workspace/logic/navTree.js';
 
 let fail = 0, pass = 0;
@@ -516,7 +516,7 @@ export { createElement } from 'react';`);
   ok(blocked.includes('xer-error-loop') && blocked.includes('Fix the errors first') && /data-testid="xer-export-go" disabled/.test(blocked), 'a blocking error disables the export');
   ok(html({ ...M.MOCK_EXPORT, report: null }).includes('xer-export-loading'), 'loading state while the version is checked');
   { // AUD2: pre-export strict DCMA 14 on the demo (no baseline): #11 / #13 / #14 listed N/A with the reason, never in the pass count
-    const { preExportDcma } = await import('../src/analysis/quality/preExport.js');
+    const { preExportDcma } = await import('../src/analysis/quality/preExport.ts');
     const demo = E.buildConstruction(), dc = preExportDcma(demo, E.solveCPM(demo)), graded = dc.scored.filter(r => r.status !== 'info');
     const hd = html({ ...M.MOCK_EXPORT, dcma: dc });
     ok(hd.includes('DCMA 14 BEFORE EXPORT · ' + graded.filter(r => r.status === 'pass').length + ' / ' + graded.length + ' SCORED CHECKS PASS') && /xer-export-dcma-na[^]*#11 [^]*no baseline/.test(hd) && hd.includes('#3 Lags'), 'export dialog: pre-export DCMA 14, fails named, N/A with the reason');

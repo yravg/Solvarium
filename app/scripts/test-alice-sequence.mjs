@@ -1,10 +1,10 @@
 // ALICE supports as a kept sequence (G16, docs/roadmap/alice-parity.md; Recipes video, ETH talk 31:28): the planner fixes an order between
 // elements (A before B before C); it is hard logic, so every search (strategy generator, adjacency fronts, What If) keeps it while it varies
 // the rest, and the best order of any search replays identically through plain airl(project, order). Usage: npm run test:alice
-import { parseRecipeMatrix, recipeProject } from '../src/analysis/alice/recipeMatrix.js';
+import { parseRecipeMatrix, recipeProject } from '../src/analysis/alice/recipeMatrix.ts';
 import { setSequences, rebuild } from '../src/analysis/alice/recipeEdit.ts';
 import { solveAdjacency } from '../src/analysis/alice/adjacency.ts';
-import { whatIf } from '../src/analysis/alice/whatIf.js';
+import { whatIf } from '../src/analysis/alice/whatIf.ts';
 import { generateStrategies } from '../src/workspace/logic/generate.js';
 import { airl, makeOrder } from '../src/engine/engine.js';
 

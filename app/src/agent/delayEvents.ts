@@ -22,8 +22,8 @@
 //   eotAnswer(cands, { msg, events, env, facts, srcLine, now }) -> Promise<{ text, proposal, ids, visual }>   see below
 // Every date and number comes from the text, or from two dates the text gives (the rule is said), or from the fragnet engine.
 import { draftFragnet, fragnetAnswer } from './analysisLive.ts';
-import { dmy } from '../analysis/forensics/rev.js';
-import { addDays, weekday } from '../analysis/xlg/fieldUtil.js';
+import { dmy } from '../analysis/forensics/rev.ts';
+import { addDays, weekday } from '../analysis/xlg/fieldUtil.ts';
 
 import { namedActs, esc } from './namedActs.ts';
 export { namedActs };

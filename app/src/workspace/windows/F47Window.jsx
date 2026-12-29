@@ -19,7 +19,7 @@ import * as RT from '../logic/reportTemplates.js';
 import * as RV from '../logic/reportVariance.js';
 import { resolveSpan, MODES } from '../logic/reportSpan.js';
 import { runHealth } from '../../agent/dcma.js';
-import { writeXlsx, download, rowsCsv } from '../../analysis/forensics/xlsx.js';
+import { writeXlsx, download, rowsCsv } from '../../analysis/forensics/xlsx.ts';
 import { addStrings } from '../../i18n/index.js';
 import p6Wave3a from '../../i18n/ws/p6Wave3a.json' with { type: 'json' };
 addStrings(p6Wave3a);
@@ -36,7 +36,7 @@ import { printHtml } from './c08kit.tsx';
 import * as RF from '../logic/reportFormats.js';
 import { exportSCurveXlsx, exportEarnedHoursXlsx } from '../../io/scurveXlsx.js';
 import { parseRptText } from '../../io/rptImport.ts';
-import { STARTER_REPORTS, runStarterReport, runBatchReports } from '../../analysis/reports/p6StarterReports.js';
+import { STARTER_REPORTS, runStarterReport, runBatchReports } from '../../analysis/reports/p6StarterReports.ts';
 
 const DAY = 86400000, XLSX = 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet';
 const tp = (k) => tipProps('ws.f47.tip_' + k, 'F47');

@@ -7,7 +7,7 @@ import { tr, addStrings } from '../../i18n/index.js';
 import * as A from '../../analysis/reports/audience.ts';
 import { facts, simFacts, narrative, traced, stamp } from '../../analysis/reports/pack.js';
 import { printHtml } from '../../analysis/forensics/print.ts';
-import { download } from '../../analysis/forensics/xlsx.js';
+import { download } from '../../analysis/forensics/xlsx.ts';
 import strings from '../../i18n/ws/pl2r.json' with { type: 'json' };
 import { Chip, Btn, Sec, Check, today } from './c10kit.tsx';
 import { showInGantt } from './c04kit.tsx';

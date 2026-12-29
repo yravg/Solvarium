@@ -16,10 +16,10 @@ import { proposeCleanse, applyProposals } from '../analysis/quality/cleanse.js';
 import { sourceLine } from './answers.ts';
 import { calendarPlan, calendarAsk, pathReview, pathReviewText, uncoded, codeMatch, boqRows, boqPlan, templateAsk, templateName, crewAsk, newschedWording, PLAN_ROUTES } from './planChat.ts';
 import { listAsk } from '../io/activityList.ts';
-import { usage } from '../analysis/gen/levelRange.js';
+import { usage } from '../analysis/gen/levelRange.ts';
 import { isoOf } from '../workspace/logic/projectProps.js';
 import { finishDayOf } from '../util/finishDay.js';
-import { dmy } from '../analysis/forensics/rev.js';
+import { dmy } from '../analysis/forensics/rev.ts';
 import { bestEffort } from '../util/safe.js';
 
 interface CleanseGroup {
@@ -181,7 +181,7 @@ function calendarReply(app: any, f: any, msg: string, lines: Array<{ text: strin
 }
 
 async function templateReply(app: any, msg: string, _f: any, named: boolean) {
-  const [{ listTemplates, buildTemplate }, NS] = await Promise.all([import('../workspace/logic/templateLib.js'), import('../analysis/newschedule/intent.js')]);
+  const [{ listTemplates, buildTemplate }, NS] = await Promise.all([import('../workspace/logic/templateLib.js'), import('../analysis/newschedule/intent.ts')]);
   let store: any = null; try { store = globalThis.localStorage || null; } catch (e) { bestEffort('chat: template library (browser storage)')(e); }
   const all = store ? listTemplates(store) : listTemplates({ getItem: () => null });
   const t = templateAsk(msg, all), today = new Date().toISOString().slice(0, 10);
@@ -265,7 +265,7 @@ async function pdfGanttReply(app: any, r: any, g: any, G: any) {
 }
 
 async function itbReply(app: any, r: any) {
-  const [{ pdfToAnswers }, { detectIndustry }] = await Promise.all([import('../analysis/newschedule/pdf.js'), import('./industry/index.js')]);
+  const [{ pdfToAnswers }, { detectIndustry }] = await Promise.all([import('../analysis/newschedule/pdf.ts'), import('./industry/index.js')]);
   const a: any = pdfToAnswers(r.text, { name: r.name });
   if (a.status === 'unreadable') return reply(`**${r.name}** has no text I can read (a scan needs OCR, which Solvarium does not have). Copy the scope text into the chat instead.`, { warn: true });
   const items = a.items || [], pack = detectIndustry(r.text), start = a.partial && a.partial.dates && a.partial.dates.start;

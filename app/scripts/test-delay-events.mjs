@@ -133,7 +133,7 @@ const fake = {
   analysisCtx: () => ({ E, isDemo: true, meta: { name: 'Demo', rev: 'Demo rev' }, project: P, startDate: START }), renderVals: () => ({}),
   histSide: (label, side) => sides.push({ label, side }),
 };
-const { tiaStoreFor } = await import('../src/analysis/forensics/stores.js'), store = tiaStoreFor(fake.analysisCtx());
+const { tiaStoreFor } = await import('../src/analysis/forensics/stores.ts'), store = tiaStoreFor(fake.analysisCtx());
 ok(store.events().length === 0, 'the demo log starts empty');
 await actionDecide(fake, 1, true, prop, 'planner');
 ok(store.events().map(e => e.id).join() === 'EV-01,EV-02,EV-03' && fake.state.agent.msgs[0].proposal.status === 'accepted', 'Accept: the three events are in the log, the card is accepted');

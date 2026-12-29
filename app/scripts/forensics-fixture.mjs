@@ -2,7 +2,7 @@
 // the Riverside demo network as an engine project (Std 5d, Site 6d, Curing 7d; day 0 = Mon 15/07/2024).
 import * as E from '../src/engine/engine.js';
 import { RIVERSIDE } from '../src/analysis/demo/riverside.ts';
-import { cloneProject } from '../src/analysis/forensics/rev.js';
+import { cloneProject } from '../src/analysis/forensics/rev.ts';
 
 export let fails = 0;
 export const ok = (c, m) => { console.log((c ? '  ✓ ' : '  ✗ ') + m); if (!c) fails++; };

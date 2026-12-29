@@ -16,8 +16,8 @@
 // No model call. reports/rewrite.ts rewords citation-locked findings, a different shape, so
 // there is no wording step to fall back from. This text is the report.
 import { fmt } from '../../i18n/index.js';
-import { diffRevisions } from './diff.js';
-import { rowsMd } from './xlsx.js';
+import { diffRevisions } from './diff.ts';
+import { rowsMd } from './xlsx.ts';
 import { REPORT_TEXT, type DiffReportTextTable } from './diffReportStrings.ts';
 
 export type ReportLocale = 'en' | 'id';

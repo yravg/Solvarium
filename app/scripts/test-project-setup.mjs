@@ -38,8 +38,8 @@ console.log('T-37-05 completeness count');
 }
 
 // ------------------------------------------------------------------ T-37-12: round-trip, pinning, imports
-const Mo = await import('../src/analysis/timecost/model.js');
-const { writeXlsx } = await import('../src/analysis/forensics/xlsx.js');
+const Mo = await import('../src/analysis/timecost/model.ts');
+const { writeXlsx } = await import('../src/analysis/forensics/xlsx.ts');
 const S = Mo.records();
 const pr = await S.createProject({ project: DEMO.project, cutoff_date: '2031-01-06' });
 const c1 = pr.cutoffs[0].id; S.setSession(pr.id, c1);
@@ -193,7 +193,7 @@ const tmp = mkdtempSync(join(here, '../node_modules/.an-setup-'));
 const entry = join(tmp, 'entry.jsx');
 const p = (f) => JSON.stringify(join(here, f).split(String.fromCharCode(92)).join('/'));
 writeFileSync(entry, `export { default as SetupMoney } from ${p('../src/views/analysis/timecost/SetupMoney.tsx')};
-export { makeAnalysisContext } from ${p('../src/analysis/context.js')};
+export { makeAnalysisContext } from ${p('../src/analysis/context.ts')};
 export * as costs from ${p('../src/analysis/timecost/costs.js')};
 export { renderToString } from 'react-dom/server';
 export { createElement } from 'react';`);

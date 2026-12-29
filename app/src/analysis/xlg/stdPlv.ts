@@ -1,6 +1,6 @@
 // XLG-153..156 PLV profile of the report standard (board 59): section 5 of a pipelay vessel's DPR. Pure; lengths as integer metres or
 // decimetres (joint length 12.2 m = 122 dm, stored once per line), rates half up, so JS and Rust agree.
-import { atMoment, isoOf } from './fieldUtil.js';
+import { atMoment, isoOf } from './fieldUtil.ts';
 import { classRollup, DOWNTIME_CLASSES, CLASSES, opMinutes, parseCode, rowMin } from './stdCore.ts';
 
 export interface PlvProductionShift {

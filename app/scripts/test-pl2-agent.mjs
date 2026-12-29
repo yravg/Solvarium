@@ -6,8 +6,8 @@ import * as E from '../src/engine/engine.js';
 import * as AT from '../src/agent/analysisTools.ts';
 import * as L from '../src/agent/analysisLive.ts';
 import { simulate } from '../src/analysis/risk/mc.js';
-import { expandTemplate } from '../src/analysis/risk/uncertainty.js';
-import { statusUpdate } from '../src/analysis/progress/status.js';
+import { expandTemplate } from '../src/analysis/risk/uncertainty.ts';
+import { statusUpdate } from '../src/analysis/progress/status.ts';
 
 let fails = 0;
 const ok = (c, m, got) => { console.log((c ? '  ✓ ' : '  ✗ ') + m + (!c && got !== undefined ? '  → ' + got : '')); if (!c) fails++; };

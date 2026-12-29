@@ -50,7 +50,7 @@ const cal = (c) => (c ? `${c.workdays}d/wk ${c.hoursPerDay}h` : '');
 async function loadRevision(file, i) {
   const [{ readSchedule }, { revisionFromRead }] = await Promise.all([
     import(pathToFileURL(path.join(APP, 'src/io/readSchedule.js')).href),
-    import(pathToFileURL(path.join(APP, 'src/analysis/forensics/rev.js')).href),
+    import(pathToFileURL(path.join(APP, 'src/analysis/forensics/rev.ts')).href),
   ]);
   const buf = fs.readFileSync(needFile(file));
   const res = readSchedule(buf.buffer.slice(buf.byteOffset, buf.byteOffset + buf.byteLength), path.basename(file));

@@ -13,7 +13,7 @@
 import { existsSync, readFileSync } from 'node:fs';
 import * as NW from '../src/analysis/parity/network.js';
 import { solveTimeCpm } from '../src/analysis/parity/timeCpm.js';
-import * as API from '../src/analysis/parity/api.js';
+import * as API from '../src/analysis/parity/api.ts';
 import * as SP from '../src/io/spider.js';
 import * as E from '../src/engine/engine.js';
 import { createStore } from '../src/projects/store.js';

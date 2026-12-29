@@ -10,7 +10,7 @@ import { runDashTool, dashHash } from '../src/dashboard/tools.js';
 import { normalizeDashArgs } from '../src/agent/dashChat.ts';
 import { dashEvalBoard } from '../src/agent/evalset.js';
 import { ganttViewHelpers } from '../src/state/ganttViewHelpers.ts';
-import { baseOf } from '../src/analysis/timecost/model.js';
+import { baseOf } from '../src/analysis/timecost/model.ts';
 import { serializeProject } from '../src/projects/store.js';
 import { registerWebMcp } from '../src/plugins/webmcp.js';
 import { stubApp } from '../src/plugins/testKit.js';

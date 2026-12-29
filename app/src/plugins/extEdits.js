@@ -3,7 +3,7 @@
 //   progress         { activityId, after: { pct?, actStart?, actFinish? } }                       dates YYYY-MM-DD, the change set's asOf is the data date
 // extChange checks a change set against the open project and returns the structural proposal Accept applies; applyExt applies it again on the
 // project as it is at Accept (one undo step through the normal Accept path). Pure: nothing is mutated.
-import { statusUpdate } from '../analysis/progress/status.js';
+import { statusUpdate } from '../analysis/progress/status.ts';
 
 export const EXT_FIELDS = ['insert_activity', 'progress'];
 export const EXT_LIMITS = { inserts: 50, links: 200, rows: 500, dur: 3650, lag: 3650 };

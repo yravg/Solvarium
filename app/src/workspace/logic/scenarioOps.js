@@ -116,7 +116,7 @@ const loadoutOf = (project, act) => { const a = project.activities.find(x => x.i
 const ISO = /^\d{4}-\d{2}-\d{2}$/;
 
 /** Key dates of a schedule: [{ act, name, contract (ISO | null), rfd (ISO | null, the ready-for-drilling / second target date), party, location, wellhead, loadout }]. The contract register
- *  (analysis/forensics/eot.js) when it has milestones tied to an activity; otherwise the activities with a finish constraint, that constraint being the contract date.
+ *  (analysis/forensics/eot.ts) when it has milestones tied to an activity; otherwise the activities with a finish constraint, that constraint being the contract date.
  *  location / wellhead come from the activity's WBS path unless the register row sets them; loadout is the register's `loadout` ISO date, else the id of the "load-out / LO complete"
  *  activity of the same WBS (its finish per scenario is the load-out date), else null. */
 export function keyDates(project, register, day0, addDays) {

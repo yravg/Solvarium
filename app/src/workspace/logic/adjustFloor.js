@@ -5,8 +5,8 @@
 // Reads the analysis the Gantt shows (spiderAnalysis with the draft record) and one free re-solve of the same network with the workload floors off (a tiny minDurH rounds to a 0 floor);
 // the Spider engine files are untouched. ASSUMED: a hit is "adjusted == floor while the free window is shorter than the floor" (the free run moves the other floors too, so it is the
 // window as seen without any workload; it is exact for one adjustable activity and a close reading for several).
-import { spiderAnalysis, spiderF19Options } from '../../analysis/parity/api.js';
-import { makeSpiderSolver } from '../../analysis/parity/spiderDrag.js';
+import { spiderAnalysis, spiderF19Options } from '../../analysis/parity/api.ts';
+import { makeSpiderSolver } from '../../analysis/parity/spiderDrag.ts';
 
 export function spiderAdjustInfo(project, rec) {
   if (!project || !project.spiderSource || !rec) return null;

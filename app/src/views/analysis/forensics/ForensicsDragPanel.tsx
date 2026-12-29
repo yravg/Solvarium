@@ -1,8 +1,8 @@
 import React, { useMemo, useState } from 'react';
 import type { ReactElement } from 'react';
 import { computeForensicDrag, forensicDragCsv } from '../../../analysis/forensics/dragAnalysis.ts';
-import { download } from '../../../analysis/forensics/xlsx.js';
-import { sgn } from '../../../analysis/forensics/rev.js';
+import { download } from '../../../analysis/forensics/xlsx.ts';
+import { sgn } from '../../../analysis/forensics/rev.ts';
 import { tr } from '../../../i18n/index.js';
 import { showInGantt } from './Compare.tsx';
 

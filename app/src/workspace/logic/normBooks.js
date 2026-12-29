@@ -11,7 +11,7 @@ import * as UF from './userFields.js';
 import * as FB from './filterBuilder.js';
 import { newScript } from './scriptLib.js';
 import { solveCPM, computeCosts } from '../../engine/engine.js';
-import { writeXlsx } from '../../analysis/quality/xlsx.js';
+import { writeXlsx } from '../../analysis/quality/xlsx.ts';
 import { strFromU8 } from 'fflate';
 import { safeUnzip } from '../../io/safeZip.js';
 import { toU8, parseSharedStrings, listSheets, parseSheet } from '../../io/xlsxGantt.js';

@@ -7,7 +7,7 @@ import { tmpdir } from 'node:os';
 import { unzipSync, zipSync, strFromU8, strToU8 } from 'fflate';
 import { readGanttWorkbook, ganttToProject, taskSheetToProject, projectToGanttWorkbook, roundTrip, daysBetween, isoToSerial, serialToIso, parseTextDate, uncertaintyToWorkbook, readUncertaintyWorkbook } from '../src/io/xlsxGantt.js';
 import { solveCPM, datasets } from '../src/engine/engine.js';
-import { writeXlsx } from '../src/analysis/quality/xlsx.js';
+import { writeXlsx } from '../src/analysis/quality/xlsx.ts';
 import { clientFixture, SYNTHETIC } from './fixtures.mjs';
 
 const REV08B = clientFixture('xlsx-client-a-rev08b');

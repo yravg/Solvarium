@@ -1,5 +1,5 @@
 // F189 Contract (header tab "Contract" and workspace window). Six sections, each a lazy file under windows/contract/; the record is
-// project.ext.F189 (CT01, analysis/contract/model.js). Nothing here edits the schedule.
+// project.ext.F189 (CT01, analysis/contract/model.ts). Nothing here edits the schedule.
 import React, { useState, lazy, Suspense } from 'react';
 import type { ReactElement } from 'react';
 import { Tabs } from '../../design/ui';

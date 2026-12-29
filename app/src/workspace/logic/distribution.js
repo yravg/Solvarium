@@ -1,9 +1,9 @@
 // I-02 (MC-003) data distribution on the graph: the Monte Carlo samples of one run as a histogram with the cumulative line and the P10 / P50 / P80 / P90 markers.
 // Pure: it re-bins the samples the run kept (finish in working days, cost per iteration); it never runs the simulation again.
 //   ASSUMED: Spider documents "Reports: data distribution" as a command, not its layout. Activity duration and resource peak distributions need per-iteration values the run does not keep (soon).
-import { pct } from '../../analysis/risk/sample.js';
+import { pct } from '../../analysis/risk/sample.ts';
 import { finishWd } from './mcSetup.js';
-import { wdAt } from '../../analysis/risk/sensitivity.js';
+import { wdAt } from '../../analysis/risk/sensitivity.ts';
 
 export const QUANTITIES = ['finish', 'duration', 'cost'];
 export const LEVELS = [10, 50, 80, 90];

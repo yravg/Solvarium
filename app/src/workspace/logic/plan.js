@@ -3,7 +3,7 @@
 //
 //   planContext(app) -> { kind: 'cpm' | 'airl' | 'spider-rsc', run, delays: Map(act -> { resource, blocker, text, days }), assigned: Map(act -> [{ res, units, pool? }]), leveled }
 //   usageOf(app, 'unleveled' | 'leveled') -> units booked per resource and day of that plan (F14)
-import { spiderAnalysis } from '../../analysis/parity/api.js';
+import { spiderAnalysis } from '../../analysis/parity/api.ts';
 import { spiderUsage, cpmForApp } from '../../analysis/parity/spiderLevel.js';
 import { readSpiderResourceModel } from '../../analysis/parity/spiderRsc.ts';
 

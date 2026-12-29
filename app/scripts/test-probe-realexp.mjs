@@ -10,7 +10,7 @@ import { existsSync, readFileSync } from 'node:fs';
 import * as NW from '../src/analysis/parity/network.js';
 import { solveTimeCpm } from '../src/analysis/parity/timeCpm.js';
 import * as SP from '../src/io/spider.js';
-import { spiderParity, spiderParityRsc } from '../src/analysis/parity/spiderParity.js';
+import { spiderParity, spiderParityRsc } from '../src/analysis/parity/spiderParity.ts';
 import { spiderFixture } from './fixtures.mjs';
 
 let fails = 0, passes = 0;

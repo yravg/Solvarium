@@ -1,4 +1,4 @@
-// projects registry: sub-tab key → screen component (keys match AREAS in src/analysis/context.js).
+// projects registry: sub-tab key → screen component (keys match AREAS in src/analysis/context.ts).
 import Limits from './Limits.tsx';
 import Setup from './Setup.tsx';
 import Portfolio from './Portfolio.tsx';

@@ -10,8 +10,8 @@
 import { strFromU8 } from 'fflate';
 import { safeUnzip } from './safeZip.js';
 import { MAX_UPLOAD_BYTES } from './uploadGuard.js';
-import { isIdentity } from '../analysis/xlg/fieldPob.js';
-import { textDate, clock } from '../analysis/xlg/fieldUtil.js';
+import { isIdentity } from '../analysis/xlg/fieldPob.ts';
+import { textDate, clock } from '../analysis/xlg/fieldUtil.ts';
 
 export interface DocxChange {
   from: string;

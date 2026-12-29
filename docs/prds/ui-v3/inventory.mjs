@@ -6,7 +6,7 @@ import * as HN from '../../../app/src/workspace/logic/headerNav.js';
 import { ribbonModel, fuseStrip, CAT_GROUP } from '../../../app/src/workspace/logic/ribbon.js';
 import { buildMenuBar } from '../../../app/src/workspace/logic/menuBar.js';
 import { CATEGORIES } from '../../../app/src/workspace/registry.js';
-import { AREAS } from '../../../app/src/analysis/context.js';
+import { AREAS } from '../../../app/src/analysis/context.ts';
 import { DEFAULT_SETTINGS } from '../../../app/src/analysis/gantt/settings.js';
 import { BOTTOM_TABS, INSP_TABS } from '../../../app/src/workspace/logic/panels.js';
 

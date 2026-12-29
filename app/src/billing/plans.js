@@ -2,8 +2,8 @@
 // No feature is paid-only: every plan runs every screen, menu and agent action.
 // Online every plan holds at most 20 active projects (owner D8 amended, 2026-11-08); the desktop / local build (plan null) is unlimited.
 // Free = F46 (20 active, 2 archives a week); Plus and Pro have no archive allowance (they differ in chat credits, a separate backend). Team comes later (D4).
-// The F46 rules themselves live in analysis/reports/plan.js; this module never copies them.
-import { FREE_PLAN } from '../analysis/reports/plan.js';
+// The F46 rules themselves live in analysis/reports/plan.ts; this module never copies them.
+import { FREE_PLAN } from '../analysis/reports/plan.ts';
 
 // Prices are final (owner decision 2026-11-11). D3 is made: Xendit bills
 // customers in Indonesia in IDR, Paddle (merchant of record) bills everyone else in USD. `price` / `currency`

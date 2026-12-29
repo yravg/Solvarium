@@ -1,8 +1,8 @@
 // Forensics area (F12–F18, F43): logic checks on revisions built from the Riverside demo network.
 import * as E from '../src/engine/engine.js';
 import { RIVERSIDE } from '../src/analysis/demo/riverside.ts';
-import { prep, cloneProject, finishIso, tfWd, wdDiff } from '../src/analysis/forensics/rev.js';
-import { diffRevisions } from '../src/analysis/forensics/diff.js';
+import { prep, cloneProject, finishIso, tfWd, wdDiff } from '../src/analysis/forensics/rev.ts';
+import { diffRevisions } from '../src/analysis/forensics/diff.ts';
 import { milestoneGrid, finishMovements, snapshotMatrix } from '../src/analysis/forensics/history.ts';
 
 let fails = 0;
@@ -70,9 +70,9 @@ const sm5 = snapshotMatrix(revs, 'critical', 5);
 ok(sm5.rows.length >= sm.rows.length, 'a higher threshold never marks fewer activities');
 
 console.log('F14 update windows');
-const W = await import('../src/analysis/forensics/windows.js');
+const W = await import('../src/analysis/forensics/windows.ts');
 const HS = await import('../src/analysis/forensics/halfStep.ts');
-const EOT = await import('../src/analysis/forensics/eot.js');
+const EOT = await import('../src/analysis/forensics/eot.ts');
 const TIA = await import('../src/analysis/forensics/tia.js');
 const pb = prep(r1);
 const lp = W.longestPath(pb);
@@ -296,8 +296,8 @@ console.log('US-MS01 spread days per revision');
 }
 
 console.log('F43 monthly metrics');
-const MO = await import('../src/analysis/forensics/monthly.js');
-const { startIso: sIso, addDaysIso } = await import('../src/analysis/forensics/rev.js');
+const MO = await import('../src/analysis/forensics/monthly.ts');
+const { startIso: sIso, addDaysIso } = await import('../src/analysis/forensics/rev.ts');
 // updates that progress exactly as the plan says, at day D
 const asPlanned = (D, label, options) => rev(label, edit(base, (q, A) => {
   q.dataDate = D;
@@ -343,7 +343,7 @@ ok(MO.workbookSheets(mrun).map(s => s.name).join() === 'Control_Log,Ribbon_Input
   ok(MO.workbookSheets(many)[3].rows.length === 13 && MO.workbookSheets(many)[3].rows[1][0] === 'P3', 'only the most recent 12 periods');
 }
 { // T-38-07 / T-38-10: SchedMate's default monthly template fills four sheets and nine native Dashboard charts
-  const { writeXlsx } = await import('../src/analysis/forensics/xlsx.js');
+  const { writeXlsx } = await import('../src/analysis/forensics/xlsx.ts');
   const { unzipSync, strFromU8 } = await import('fflate');
   const sheets = MO.fillMonthlyTemplate(MO.MONTHLY_TEMPLATE, mrun), n = sheets[3].rows.length;
   ok(sheets.map(s => s.name).join() === 'Control_Log,Ribbon_Input,Fuse_Tables,Dashboard' && sheets[1].rows.length === 1 + mrun.this.metrics.length && sheets[1].rows.filter(r => r[4] === 'primary').length === 18, 'template filler: Control log, Ribbon input (18 primary + secondary + context rows), Fuse_Tables, Dashboard');
@@ -436,7 +436,7 @@ const { build } = await import('esbuild');
 const { mkdtempSync, writeFileSync, rmSync } = await import('fs');
 const { join, dirname } = await import('path');
 const { fileURLToPath, pathToFileURL } = await import('url');
-const { makeAnalysisContext } = await import('../src/analysis/context.js');
+const { makeAnalysisContext } = await import('../src/analysis/context.ts');
 const here = dirname(fileURLToPath(import.meta.url));
 const tmp = mkdtempSync(join(here, '../node_modules/.an-fx-'));
 const src = (f) => JSON.stringify(join(here, '../src/views/analysis/forensics/', f).split(String.fromCharCode(92)).join('/'));

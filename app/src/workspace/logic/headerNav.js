@@ -1,7 +1,7 @@
 // Header navigation (U10): the main tabs and the Lab entries sorted into ten named groups, the breadcrumb of the active screen,
 // the mapping table "where did every tab go" and the narrow-window split into visible groups and a More menu. Pure.
 // MAIN_TABS / LAB_TABS are the lists App.jsx builds its tabs from, so the groups can never miss a tab (scripts/test-ws-w2.mjs).
-import { ANALYSIS_TABS } from '../../analysis/context.js';
+import { ANALYSIS_TABS } from '../../analysis/context.ts';
 
 export const HOME = 'projects';
 export const MAIN_TABS = ['home', 'projects', 'dash', 'gantt', 'data', 'contract', 'agent', 'models', 'tutorials', ...ANALYSIS_TABS, 'planlab', 'benchmark', 'addins', 'community', 'teamchat'];

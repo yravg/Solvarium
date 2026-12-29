@@ -156,7 +156,7 @@ export async function runProjectUpdate(pv: Record<string, any>, p: Record<string
   if (cuts.length < 2) throw new Error(tr('ws.dv.uc_need'));
   const revs: Array<{ label: string; cutoff: string; project: Record<string, any>; startDate: string }> = [];
   for (const c of cuts) { const v = await pv.store.loadVersion(c.id); revs.push({ label: c.label, cutoff: c.cutoff_date, project: v.project, startDate: v.startDate || c.cutoff_date }); }
-  const [{ runUpdate }, { runPeriod, periodRecord, savePeriod }] = await Promise.all([import('../agent/update/periodUpdate.ts'), import('../analysis/forensics/monthly.js')]);
+  const [{ runUpdate }, { runPeriod, periodRecord, savePeriod }] = await Promise.all([import('../agent/update/periodUpdate.ts'), import('../analysis/forensics/monthly.ts')]);
   const upd = runUpdate({ baseline: revs[0], previous: revs[revs.length - 2], current: revs[revs.length - 1] });
   let saved: { ym: string } | { error: string } | null = null;
   try {

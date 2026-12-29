@@ -19,7 +19,7 @@
 import { progressFromGrid } from './progressAttach.ts';
 import { sheetKind } from './fileRole.js';
 import { dateOf } from './contextRead.js';
-import { dmy } from '../analysis/forensics/rev.js';
+import { dmy } from '../analysis/forensics/rev.ts';
 import { rowPct, qtyPct } from '../analysis/progress/credit.ts';
 import { disciplineOf, photoTurn } from './progressChat.ts';
 

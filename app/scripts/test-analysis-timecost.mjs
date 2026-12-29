@@ -44,7 +44,7 @@ ok(C.ldExposure({ ldRate: 12, ldCap: 30 }, 4) === 30 && C.ldExposure({ ldRate: 1
 
 console.log('F42 setup inside Projects store versions');
 {
-  const M = await import('../src/analysis/timecost/model.js');
+  const M = await import('../src/analysis/timecost/model.ts');
   const S = M.records();
   const pr = await S.createProject({ project: DEMO.project, cutoff_date: '2030-01-06' });
   const c1 = pr.cutoffs[0].id; S.setSession(pr.id, c1);
@@ -253,7 +253,7 @@ const entry = join(tmp, 'entry.jsx');
 const p = (f) => JSON.stringify(join(here, f).split(String.fromCharCode(92)).join('/'));
 writeFileSync(entry, `export { default as SetupMoney } from ${p('../src/views/analysis/timecost/SetupMoney.tsx')};
 export { default as TC } from ${p('../src/views/analysis/timecost/index.ts')};
-export { makeAnalysisContext } from ${p('../src/analysis/context.js')};
+export { makeAnalysisContext } from ${p('../src/analysis/context.ts')};
 export { renderToString } from 'react-dom/server';
 export { createElement } from 'react';`);
 const out = join(tmp, 'bundle.mjs');
@@ -301,7 +301,7 @@ console.log('F21 screen');
   const lc = m.leastCost(full[full.length - 1].log);
   ok(lc && full[lc.step].log[lc.step].total === lc.total, 'least-cost schedule reached in one click (To least cost)');
   // saved scenario reopens with the same finish and total even after setup changes
-  const M2 = await import('../src/analysis/timecost/model.js');
+  const M2 = await import('../src/analysis/timecost/model.ts');
   const st = m.manual(m.step(m.start()), 'A1250', 1);
   M2.saveScenario('t-sc', { id: 's1', inputs: inp, ops: M2.opsOf(st), softened: false, end: st.m.end, total: st.log[st.log.length - 1].total });
   const sc = M2.listScenarios('t-sc')[0];
@@ -440,7 +440,7 @@ console.log('F44 acceleration + XER write-back');
 
 console.log('F21 crash outside the tab (main Gantt, KPI strip, header)');
 {
-  const { activeCrash, shiftDay } = await import('../src/analysis/timecost/model.js');
+  const { activeCrash, shiftDay } = await import('../src/analysis/timecost/model.ts');
   const P = DEMO.project, other = { activities: [] };
   const cpm0 = solveCPM(P);
   const mdl = crashModel(P, demoInputs(), { normalDirect: C.priceProject(P, cpm0, demoInputs(), null).direct, coverage: 'full' });
@@ -478,7 +478,7 @@ console.log('WP6 coverage by remaining driving-path duration');
 
 console.log('WP6 parity gate and P6 flags (consumers of ctx.parity / ctx.source)');
 {
-  const MM = await import('../src/analysis/timecost/model.js');
+  const MM = await import('../src/analysis/timecost/model.ts');
   const g = (o) => MM.parityGate(o);
   ok(!g({ isDemo: true }).applies && g({ isDemo: true }).exempt === 'demo' && !g({ isDemo: false, source: { kind: 'SM', xer: null }, parity: { state: 'unknown' } }).blocked && g({ isDemo: false, source: { kind: 'SPJ' } }).exempt === 'source', 'demo and non-P6 sources (Spider, PSPLIB, Excel) are exempt');
   ok(g({ isDemo: false, source: { kind: 'XER', xer: 'x' }, parity: { state: 'failed', mismatches: 3 } }).blocked && g({ isDemo: false, source: { kind: 'XER', xer: 'x' }, parity: { state: 'passed', mismatches: 0 } }).blocked === false && g({ isDemo: false, source: { xer: 'x' }, parity: { state: 'unknown' } }).blocked && g({ isDemo: false, source: { kind: 'XER', xer: 'x' }, parity: { state: 'rejected', reason: 'no reschedule' } }).reason === 'no reschedule', 'an open XER is gated unless parity passed (failed, rejected, unknown, loop all block)');
@@ -531,7 +531,7 @@ console.log('WP6 setup refusal, coverage, deadline, series, candidate grid and c
 
 console.log('WP6 output contract is what the screens read');
 {
-  const MM = await import('../src/analysis/timecost/model.js');
+  const MM = await import('../src/analysis/timecost/model.ts');
   const m = crashModel(P, inp, { normalDirect: pr.direct, coverage: pr.coverage.state }), st = m.run(m.start()), K = MM.crashContract(st);
   ok(K.length === st.log.length && K.every((r, i) => r.step === i && Object.keys(r).join() === 'step,wd,end,calDays,direct,indirect,total,acts,lengthen' && Array.isArray(r.acts) && Array.isArray(r.lengthen)), 'crashContract(state): one {step, wd, end, calDays, direct, indirect, total, acts, lengthen} per step, Normal first');
   ok(K[0].wd === 39 && near(K[0].direct, 410, 0.05) && K.every((r, i) => !i || r.wd < K[i - 1].wd), 'demo contract: Normal 39 wd, direct 410.0k, the finish moves earlier at every step');

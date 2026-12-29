@@ -19,7 +19,7 @@ import { automation } from './generate/rules.js';
 import { toSpiderJSON } from './generate/spiderOut.js';
 import { realism } from './eval/realism.js';
 import { simulate } from '../analysis/risk/mc.js';
-import { percentiles } from '../analysis/risk/sensitivity.js';
+import { percentiles } from '../analysis/risk/sensitivity.ts';
 
 export { enrichProposal as enrich } from './enrich/enrich.js';
 export { applyEnrichment } from './enrich/apply.js';

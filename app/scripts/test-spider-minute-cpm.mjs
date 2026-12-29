@@ -19,10 +19,10 @@
 import { existsSync, readFileSync } from 'node:fs';
 import * as NW from '../src/analysis/parity/network.js';
 import { solveTimeCpm } from '../src/analysis/parity/timeCpm.js';
-import { analysisDates } from '../src/analysis/parity/api.js';
+import { analysisDates } from '../src/analysis/parity/api.ts';
 import * as SP from '../src/io/spider.js';
 import * as E from '../src/engine/engine.js';
-import { spiderParity, spiderParityRsc } from '../src/analysis/parity/spiderParity.js';
+import { spiderParity, spiderParityRsc } from '../src/analysis/parity/spiderParity.ts';
 import { spiderFixture, SPIDER_KEYS, SPIDER_PROGRESS_KEYS, SPIDER_PROGRESS_RSC_KEYS } from './fixtures.mjs';
 
 let fails = 0, passes = 0;

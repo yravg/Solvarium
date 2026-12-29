@@ -8,7 +8,7 @@ import { styleBars, styleOf, tbOn, dedupeRibbonBars } from '../logic/styleBars.j
 import { currentMode } from '../logic/modes.js';
 import { p6IconOf } from '../logic/p6Icons.js';
 import { ribbonModel, fuseStrip, assureFlow, guidedActive, generateActive, fuseFlowTab, barOrder, moveBar, dropEdge, ribbonGroup, tbId, maintainOn, toolbarBars, CONTEXT_GROUP, hasSelection, areaSubs } from '../logic/ribbon.js';
-import { ANALYSIS_TABS } from '../../analysis/context.js';
+import { ANALYSIS_TABS } from '../../analysis/context.ts';
 import KeyTips from './KeyTips.jsx';
 import { G, hueOf } from './glyphs.jsx';
 import { dockItems } from '../logic/menuBar.js';

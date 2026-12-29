@@ -2,7 +2,7 @@
 // Type and lag go through linkEdit.js. Assign and remove go through the links editor, which refuses a loop.
 import { addLink, removeLink, updateLink, keyOf } from '../logic/links.js';
 import { setSuccLink } from '../logic/linkEdit.js';
-import { drivingLinkSet, longestPathLinks } from '../../analysis/gantt/layers.js';
+import { drivingLinkSet, longestPathLinks } from '../../analysis/gantt/layers.ts';
 import { solveCPM } from '../../engine/engine.js';
 
 // Same states as activityState (activityProps.js): completed, in progress / interrupted, otherwise not started. P6's three words.

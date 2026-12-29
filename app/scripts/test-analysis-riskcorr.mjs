@@ -3,7 +3,7 @@
 import { readFileSync } from 'fs';
 import * as E from '../src/engine/engine.js';
 import { simulate } from '../src/analysis/risk/mc.js';
-import { makeRng, pct } from '../src/analysis/risk/sample.js';
+import { makeRng, pct } from '../src/analysis/risk/sample.ts';
 import { spearman, drawUniforms, groupIndex } from '../src/analysis/risk/correlate.ts';
 
 let fails = 0;

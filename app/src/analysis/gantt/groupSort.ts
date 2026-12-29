@@ -1,7 +1,7 @@
 // Group and Sort (P6 parity, Gantt settings "Rows" tab): the band tree of the activity table. Band name / code / both, group to a WBS
 // level (deeper activities fold into that band), bands in the P6 tree order or alphabetically, empty WBS bands on request, the activities
 // sorted inside their band, and the P6 band colours per level. Pure: the Gantt row builder (state/ganttView.js) draws what this returns.
-import { levelOf, pathChain, wbsLabel, sortWbsPaths } from './filters.js';
+import { levelOf, pathChain, wbsLabel, sortWbsPaths } from './filters.ts';
 
 export type BandColorPair = [string, string];
 

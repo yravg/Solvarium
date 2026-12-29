@@ -4,7 +4,7 @@
 import React, { useState, useMemo } from 'react';
 import * as T from '../logic/trendTable.js';
 import { baselineOf, baselineStatus } from '../logic/versions.js';
-import { dayIso } from '../../analysis/forensics/rev.js';
+import { dayIso } from '../../analysis/forensics/rev.ts';
 import * as RF from '../logic/reportFormats.js';
 import { useAppRev, useRun, useVersionList, Btn, Chip, Sec, Tabs, downloadText, downloadBytes, printHtml } from './c08kit.tsx';
 import { keyActivate } from '../../util/keyActivate.js';

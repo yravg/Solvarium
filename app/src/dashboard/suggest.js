@@ -59,7 +59,7 @@ const RULES = [
     const r = evaluateQuery(p, s, { source: 'cash', period: 'month' }, ctx);
     return r.series.length ? null : { catalogue: 'C17', title: 'Cash flow 570', why: lower(r.note || 'nothing to show'), not: true };
   },
-  // shortcut: locations = an F72 time-location setup; activity UDF positions (tlchart/derive.js) are not read, add them when D02 is built
+  // shortcut: locations = an F72 time-location setup; activity UDF positions (tlchart/derive.ts) are not read, add them when D02 is built
   function locations(p) { return p.ext && p.ext.F72 && p.ext.F72.xStart ? null : { catalogue: 'C18', title: 'Time x Location', why: 'no locations on activities', not: true }; },
 ];
 

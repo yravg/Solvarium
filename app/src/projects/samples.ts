@@ -5,7 +5,7 @@
 //   Spider source (Spider RSC): refinery, tower, datacentre
 import { makeCalendar } from '../engine/engine.js';
 import { spiderToProject } from '../io/spider.js';
-import { deriveChart, toF72, addChart } from '../analysis/tlchart/derive.js';
+import { deriveChart, toF72, addChart } from '../analysis/tlchart/derive.ts';
 import { enrichDemoProject } from './demoEnrich.ts';
 
 type CalKey = 'wd5' | 'wd6' | 'all7';
