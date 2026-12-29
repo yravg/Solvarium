@@ -71,12 +71,12 @@ export function savedTicks(lo:number,hi:number,h:number){
   return values.map(v=>({v,y:6+height*(hi-v)/span,label:v.toFixed(2).replace(/\B(?=(\d{3})+\.)/g,' ')}));
 }
 
-export function savedPeriodLabels(bars:{value:number;key:string;x:number;gap:number;w:number}[]) {
+export function savedPeriodLabels(bars:{value:number;key:string;x:number;gap:number;w:number;periodX?:number;periodW?:number}[]) {
   return bars.flatMap(b=>{
-    const w=b.w+2*b.gap;
+    const w=b.periodW ?? b.w+2*b.gap;
     if(w<1 || !Number.isFinite(b.value))return [];
     const value=Number(b.value.toPrecision(14));
     const text=value.toFixed(2).replace(/\B(?=(\d{3})+\.)/g,' ');
-    return [{key:b.key,x:b.x-b.gap,w,text}];
+    return [{key:b.key,x:b.periodX ?? b.x-b.gap,w,text}];
   });
 }
