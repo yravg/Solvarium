@@ -1,7 +1,20 @@
 import { engineApi } from '../../engine/engineApi.js';
 import { runSlvScaleBench } from '../../engine/slvBench.ts';
+import { computeDragTable, makeCalendar, solveCPM } from '../../engine/engine.js';
+import { runGuards } from '../quality/integrity.ts';
+import { constraintFloat, negativeFloatGroups, type FloatDiagSchedule } from '../quality/floatDiag.ts';
+import { scheduleOf } from '../quality/schedule.ts';
+import { measuredMile } from '../forensics/measuredMile.ts';
+import { crashModel, minCut } from '../timecost/crash.js';
+import {
+  wasmComputeDrag,
+  wasmCrashCurve,
+  wasmFloatDiag,
+  wasmMeasuredMile,
+  wasmRunGuards,
+} from '../../engine/analysisWasmBridge.ts';
 
-export type SlvSuiteId = 'slv-scale' | 'slv-codec' | 'slv-formats';
+export type SlvSuiteId = 'slv-scale' | 'slv-codec' | 'slv-formats' | 'analysis-w2';
 
 export interface SlvBenchCaseMeta {
   id: string;
@@ -59,7 +72,7 @@ export interface SlvBenchOptions {
 
 type AnyRecord = Record<string, any>;
 
-export const SLV_SUITE_IDS: ReadonlyArray<SlvSuiteId> = Object.freeze(['slv-scale', 'slv-codec', 'slv-formats']);
+export const SLV_SUITE_IDS: ReadonlyArray<SlvSuiteId> = Object.freeze(['slv-scale', 'slv-codec', 'slv-formats', 'analysis-w2']);
 
 export const SLV_SUITE_META: Readonly<Record<SlvSuiteId, SlvSuiteMetaEntry>> = Object.freeze({
   'slv-scale': {
@@ -94,6 +107,19 @@ export const SLV_SUITE_META: Readonly<Record<SlvSuiteId, SlvSuiteMetaEntry>> = O
       { id: 'fmt-p6xml', label: 'Round-trip P6 XML', fixture: 'format-p6xml', format: 'p6xml', budgetMs: 100 },
       { id: 'fmt-mspdi', label: 'Round-trip MSPDI XML', fixture: 'format-mspdi', format: 'mspdi', budgetMs: 100 },
       { id: 'fmt-json', label: 'Round-trip JSON (SLV IR)', fixture: 'format-json', format: 'json', budgetMs: 100 },
+    ],
+  },
+  'analysis-w2': {
+    id: 'analysis-w2',
+    name: 'Rust Analysis Wave 2 (5 Engines)',
+    short: 'Analysis W2',
+    description: '100% exact parity & speed benchmarks for Rust/WASM vs JS: Critical Path Drag, Logic Integrity Guards, Float Diagnostics, Measured Mile, and Phillips–Dessouky Time–Cost Crashing.',
+    cases: [
+      { id: 'w2-drag-200', label: 'Critical Path Drag (200 acts, WASM vs JS)', fixture: 'w2-drag', n: 200, seed: 42, budgetMs: 150 },
+      { id: 'w2-integrity-500', label: 'F05 Logic Integrity Guards (500 acts)', fixture: 'w2-integrity', n: 500, seed: 42, budgetMs: 150 },
+      { id: 'w2-floatdiag-300', label: 'Float Diagnostics + 40 Relaxations (300 acts)', fixture: 'w2-floatdiag', n: 300, seed: 42, budgetMs: 150 },
+      { id: 'w2-measured-mile', label: 'Measured Mile Disruption (120 periods)', fixture: 'w2-mm', n: 120, seed: 42, budgetMs: 50 },
+      { id: 'w2-crash-curve', label: 'Phillips–Dessouky Crash Curve (100 acts)', fixture: 'w2-crash', n: 100, seed: 42, budgetMs: 150 },
     ],
   },
 });
@@ -622,9 +648,211 @@ export async function runSlvFormatsSuite(opts: SlvBenchOptions = {}): Promise<Sl
   return results;
 }
 
+function buildW2BenchProject(n: number, opts: { hardConstraints?: number; redundant?: boolean } = {}): AnyRecord {
+  const cal = makeCalendar('wd5', '5d', [1, 1, 1, 1, 1, 0, 0], 0, 1500);
+  const activities: AnyRecord[] = [];
+  for (let i = 0; i < n; i++) {
+    const id = `A${String(i + 1).padStart(4, '0')}`;
+    const preds: Array<{ id: string; type: string; lag: number }> = [];
+    if (i > 0) {
+      preds.push({ id: `A${String(i).padStart(4, '0')}`, type: 'FS', lag: 0 });
+      if (i > 3 && i % 5 === 0) {
+        preds.push({ id: `A${String(i - 3).padStart(4, '0')}`, type: 'FS', lag: 0 });
+      }
+      if (opts.redundant && i > 2 && i % 4 === 0) {
+        preds.push({ id: `A${String(i - 2).padStart(4, '0')}`, type: 'FS', lag: 0 });
+      }
+    }
+    const act: AnyRecord = {
+      id,
+      name: `Task ${i + 1}`,
+      wbs: `W${(i % 6) + 1}`,
+      dur: (i % 7) + 2,
+      cal: 'wd5',
+      status: 'NotStart',
+      preds,
+      req: {},
+      cstr: null,
+      cstr2: null,
+    };
+    if (opts.hardConstraints && i > 10 && i % Math.max(2, Math.floor(n / opts.hardConstraints)) === 0) {
+      act.cstr = { type: 'FNLT', day: Math.max(10, i * 2) };
+    }
+    activities.push(act);
+  }
+  return {
+    horizon: 1500,
+    defaultCal: 'wd5',
+    dataDate: 0,
+    startDate: '2024-07-15',
+    dayCost: 500,
+    calendars: { wd5: cal },
+    resources: [],
+    activities,
+  };
+}
+
+function buildW2MeasuredMileSheets(periods: number): Array<{ name: string; rows: unknown[][] }> {
+  const rows: unknown[][] = [['Week', 'Quantity (m3)', 'Man-hours', 'Impacted']];
+  for (let i = 1; i <= periods; i++) {
+    const impacted = i > Math.floor(periods / 3);
+    const qty = 80 + (i % 25) * 4;
+    const hours = impacted ? Math.round(qty * 0.72) : Math.round(qty * 0.5);
+    rows.push([`W${i}`, qty, hours, impacted ? 'Yes' : 'No']);
+  }
+  return [{ name: 'Production', rows }];
+}
+
+export async function runAnalysisW2Suite(opts: SlvBenchOptions = {}): Promise<SlvBenchResultRow[]> {
+  const runs = Math.max(1, Number(opts.runs) || 3);
+  const warmup = Math.max(0, opts.warmup == null ? 1 : Number(opts.warmup));
+  const now = opts.now || defaultNow;
+  const wasmReady = await ensureWasmReady(opts);
+  const meta = SLV_SUITE_META['analysis-w2'];
+  if (!wasmReady) {
+    return meta.cases.map((c) => ({
+      id: c.id,
+      suiteId: 'analysis-w2',
+      label: c.label,
+      fixture: c.fixture,
+      size: c.n || 0,
+      sizeUnit: 'items',
+      warmup: 0,
+      runs: 0,
+      stats: makeStats([0]),
+      throughput: 0,
+      throughputUnit: 'items/s',
+      budgetMs: c.budgetMs,
+      parityOk: null,
+      wasmUnavailable: true,
+      digest: { wasmUnavailable: true },
+    }));
+  }
+
+  const pDrag = buildW2BenchProject(200);
+  const pInt = buildW2BenchProject(500, { redundant: true });
+  const pFloat = buildW2BenchProject(300, { hardConstraints: 40 });
+  const mmSheets = buildW2MeasuredMileSheets(120);
+  const pCrash = buildW2BenchProject(100);
+  const crashOptsBy: Record<string, Array<{ cap: number; slope: number; mode: string; total: number; minRem: number }>> = {};
+  const crashActivitiesInput: Record<string, { slope: number }> = {};
+  for (const a of pCrash.activities as Array<{ id: string; dur: number }>) {
+    const slope = 100 + ((parseInt(a.id.slice(1), 10) * 17) % 150);
+    crashActivitiesInput[a.id] = { slope };
+    const cap = Math.floor(a.dur * 0.4 + 1e-9);
+    if (cap >= 1) {
+      crashOptsBy[a.id] = [{ cap, slope, mode: 'LINEAR', total: slope * cap, minRem: 1 }];
+    }
+  }
+  const crashEndId = (pCrash.activities[pCrash.activities.length - 1] as { id: string }).id;
+
+  const runners: Record<string, { size: number; unit: string; runWasm: () => unknown; runJs: () => unknown; check: (w: AnyRecord, j: AnyRecord) => boolean }> = {
+    'w2-drag-200': {
+      size: 200,
+      unit: 'acts',
+      runWasm: () => wasmComputeDrag(pDrag),
+      runJs: () => computeDragTable(pDrag, { mode: 'cpm' }),
+      check: (w, j) => !!w && w.ok && w.baseMakespan === j.base.makespan && w.rows.length === j.rows.length && w.rows.every((r: AnyRecord, i: number) => r.id === j.rows[i].id && r.drag === j.rows[i].drag && r.dragWd === j.rows[i].dragWd),
+    },
+    'w2-integrity-500': {
+      size: 500,
+      unit: 'acts',
+      runWasm: () => wasmRunGuards(pInt),
+      runJs: () => {
+        const prev = (engineApi as AnyRecord).flag;
+        (engineApi as AnyRecord).flag = false;
+        try { return runGuards(pInt); } finally { (engineApi as AnyRecord).flag = prev; }
+      },
+      check: (w, j) => !!w && w.ok && w.loops.length === j.loops.length && w.redundant.length === j.redundant.length && w.openEnds.n === j.openEnds.n,
+    },
+    'w2-floatdiag-300': {
+      size: 300,
+      unit: 'acts',
+      runWasm: () => wasmFloatDiag(pFloat, 40),
+      runJs: () => {
+        const prev = (engineApi as AnyRecord).flag;
+        (engineApi as AnyRecord).flag = false;
+        try {
+          const cpm = solveCPM(pFloat);
+          const sched = scheduleOf(pFloat, cpm);
+          return { negativeFloat: negativeFloatGroups(sched as FloatDiagSchedule), constraintFloat: constraintFloat(sched as FloatDiagSchedule, { cap: 40 }) };
+        } finally { (engineApi as AnyRecord).flag = prev; }
+      },
+      check: (w, j) => !!w && w.ok && w.negativeFloat.total === j.negativeFloat.total && w.constraintFloat.total === j.constraintFloat.total && w.constraintFloat.rows.every((r: AnyRecord, i: number) => r.id === j.constraintFloat.rows[i].id && r.gainWd === j.constraintFloat.rows[i].gainWd),
+    },
+    'w2-measured-mile': {
+      size: 120,
+      unit: 'periods',
+      runWasm: () => wasmMeasuredMile(mmSheets, { rate: 85 }),
+      runJs: () => {
+        const prev = (engineApi as AnyRecord).flag;
+        (engineApi as AnyRecord).flag = false;
+        try { return measuredMile(mmSheets, { rate: 85 }); } finally { (engineApi as AnyRecord).flag = prev; }
+      },
+      check: (w, j) => !!w && w.ok === j.ok && w.lostH === j.lostH && w.cost === j.cost,
+    },
+    'w2-crash-curve': {
+      size: 100,
+      unit: 'acts',
+      runWasm: () => wasmCrashCurve({ project: pCrash, endId: crashEndId, optionsBy: crashOptsBy, rateWeek: 7000, normalDirect: 100000, maxSteps: 15 }),
+      runJs: () => {
+        const prev = (engineApi as AnyRecord).flag;
+        (engineApi as AnyRecord).flag = false;
+        try {
+          const model = crashModel(pCrash, { indirectEndMilestone: crashEndId, money: { indirectRateWeek: 7000 }, crashLimitPct: 40, activities: crashActivitiesInput }, { coverage: 'full', normalDirect: 100000 });
+          void minCut;
+          return model.run(model.start(), 15);
+        } finally { (engineApi as AnyRecord).flag = prev; }
+      },
+      check: (w, j) => !!w && w.ok && w.log.length === j.log.length && Math.abs(w.added - j.added) < 1e-6 && w.log[w.log.length - 1].end === j.log[j.log.length - 1].end,
+    },
+  };
+
+  const results: SlvBenchResultRow[] = [];
+  for (const c of meta.cases) {
+    const spec = runners[c.id];
+    let wOut: AnyRecord = {};
+    let jOut: AnyRecord = {};
+    for (let w = 0; w < warmup; w++) wOut = spec.runWasm() as AnyRecord;
+    const wSamples: number[] = [];
+    for (let i = 0; i < runs; i++) {
+      const t0 = now();
+      wOut = spec.runWasm() as AnyRecord;
+      wSamples.push(Math.max(0, now() - t0));
+    }
+    const tJs0 = now();
+    jOut = spec.runJs() as AnyRecord;
+    const jsMs = Math.max(0.001, now() - tJs0);
+    const stats = makeStats(wSamples);
+    const speedup = stats.medianMs > 0 ? r3(jsMs / stats.medianMs) : 1;
+    const parityOk = spec.check(wOut, jOut);
+    const sec = stats.medianMs > 0 ? stats.medianMs / 1000 : 0;
+    const throughput = sec > 0 ? r3(spec.size / sec) : 0;
+    results.push({
+      id: c.id,
+      suiteId: 'analysis-w2',
+      label: c.label,
+      fixture: c.fixture,
+      size: spec.size,
+      sizeUnit: spec.unit,
+      warmup,
+      runs,
+      stats,
+      throughput,
+      throughputUnit: `${spec.unit}/s`,
+      budgetMs: c.budgetMs,
+      parityOk,
+      parityLabel: parityOk ? `EXACT · ${speedup}x` : 'MISMATCH',
+      digest: { wasmMs: stats.medianMs, jsMs: r3(jsMs), speedup, parityOk },
+    });
+  }
+  return results;
+}
+
 export async function runSlvSuite(suiteId: SlvSuiteId | string, opts: SlvBenchOptions = {}): Promise<SlvBenchResultRow[]> {
   if (suiteId === 'slv-scale') return runSlvScaleSuite(opts);
   if (suiteId === 'slv-codec') return runSlvCodecSuite(opts);
   if (suiteId === 'slv-formats') return runSlvFormatsSuite(opts);
+  if (suiteId === 'analysis-w2') return runAnalysisW2Suite(opts);
   throw new Error('Unknown SLV benchmark suite: ' + suiteId);
 }

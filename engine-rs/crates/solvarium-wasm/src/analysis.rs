@@ -7,9 +7,11 @@ use solvarium_analysis::forensics::{
     AsBuiltRequest, WindowAttributionRequest, as_planned_vs_as_built, window_attribution,
 };
 use solvarium_analysis::{
-    AnalysisProject, DcmaThresholds, DiffRequest, EvaRequest, ForensicRevision, RiskRequest,
-    TiaRequest, VerifyRequest, diff_revisions, eva_compute, run_dcma14, simulate_mc, tia_run,
-    verify_schedule,
+    AnalysisProject, CrashCurveRequest, DcmaThresholds, DiffRequest, DragRequest, EvaRequest,
+    FloatDiagRequest, ForensicRevision, IntegrityRequest, MeasuredMileRequest, MinCutRequest,
+    RiskRequest, TiaRequest, VerifyRequest, compute_drag, compute_float_diag, crash_curve,
+    diff_revisions, eva_compute, measured_mile, min_cut, out_of_sequence_run, run_dcma14,
+    run_guards, simulate_mc, tia_run, verify_schedule,
 };
 use solvarium_core::{FloatPathRequest, compute_multiple_float_paths};
 use wasm_bindgen::prelude::wasm_bindgen;
@@ -122,6 +124,83 @@ pub fn compute_float_paths(input: &str) -> String {
         Err(e) => return err_json(format!("bad FloatPath input JSON ({e})")),
     };
     serde_json::to_string(&compute_multiple_float_paths(&req))
+        .unwrap_or_else(|e| err_json(format!("serialize error ({e})")))
+}
+
+/// Compute Critical Path Drag for every positive-duration activity (`DragRequest`).
+#[wasm_bindgen]
+pub fn analysis_drag(input: &str) -> String {
+    let req: DragRequest = match serde_json::from_str(input) {
+        Ok(r) => r,
+        Err(e) => return err_json(format!("bad Drag input JSON ({e})")),
+    };
+    serde_json::to_string(&compute_drag(&req))
+        .unwrap_or_else(|e| err_json(format!("serialize error ({e})")))
+}
+
+/// Run all 5 F05 Logic Integrity Guards (`IntegrityRequest`).
+#[wasm_bindgen]
+pub fn analysis_integrity(input: &str) -> String {
+    let req: IntegrityRequest = match serde_json::from_str(input) {
+        Ok(r) => r,
+        Err(e) => return err_json(format!("bad Integrity input JSON ({e})")),
+    };
+    serde_json::to_string(&run_guards(&req))
+        .unwrap_or_else(|e| err_json(format!("serialize error ({e})")))
+}
+
+/// Detect out-of-sequence relationships (`IntegrityRequest`).
+#[wasm_bindgen]
+pub fn analysis_oos(input: &str) -> String {
+    let req: IntegrityRequest = match serde_json::from_str(input) {
+        Ok(r) => r,
+        Err(e) => return err_json(format!("bad OOS input JSON ({e})")),
+    };
+    serde_json::to_string(&out_of_sequence_run(&req))
+        .unwrap_or_else(|e| err_json(format!("serialize error ({e})")))
+}
+
+/// Compute Negative Float Magnitude Groups & Hard-Constraint Float Impact (`FloatDiagRequest`).
+#[wasm_bindgen]
+pub fn analysis_float_diag(input: &str) -> String {
+    let req: FloatDiagRequest = match serde_json::from_str(input) {
+        Ok(r) => r,
+        Err(e) => return err_json(format!("bad FloatDiag input JSON ({e})")),
+    };
+    serde_json::to_string(&compute_float_diag(&req))
+        .unwrap_or_else(|e| err_json(format!("serialize error ({e})")))
+}
+
+/// Run AACE 25R-03 Measured Mile productivity / disruption analysis (`MeasuredMileRequest`).
+#[wasm_bindgen]
+pub fn analysis_measured_mile(input: &str) -> String {
+    let req: MeasuredMileRequest = match serde_json::from_str(input) {
+        Ok(r) => r,
+        Err(e) => return err_json(format!("bad MeasuredMile input JSON ({e})")),
+    };
+    serde_json::to_string(&measured_mile(&req))
+        .unwrap_or_else(|e| err_json(format!("serialize error ({e})")))
+}
+
+/// Compute Phillips–Dessouky minimum-cost cut via iterative Dinic max-flow (`MinCutRequest`).
+#[wasm_bindgen]
+pub fn analysis_min_cut(input: &str) -> String {
+    let req: MinCutRequest = match serde_json::from_str(input) {
+        Ok(r) => r,
+        Err(e) => return err_json(format!("bad MinCut input JSON ({e})")),
+    };
+    serde_json::to_string(&min_cut(&req))
+        .unwrap_or_else(|e| err_json(format!("serialize error ({e})")))
+}
+
+/// Run full automated Phillips–Dessouky Time–Cost crash curve (`CrashCurveRequest`).
+#[wasm_bindgen]
+pub fn analysis_crash_curve(input: &str) -> String {
+    let req: CrashCurveRequest = match serde_json::from_str(input) {
+        Ok(r) => r,
+        Err(e) => return err_json(format!("bad CrashCurve input JSON ({e})")),
+    };
+    serde_json::to_string(&crash_curve(&req))
         .unwrap_or_else(|e| err_json(format!("serialize error ({e})")))
 }
 

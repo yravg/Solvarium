@@ -9,18 +9,41 @@
 //! - [`verify`] — Deterministic schedule & resource feasibility verifier + research benchmark KPI scorer
 
 pub mod cpm_fast;
+pub mod crash;
 pub mod dcma;
+pub mod drag;
 pub mod eva;
+pub mod float_diag;
 pub mod forensics;
+pub mod integrity;
+pub mod measured_mile;
 pub mod model;
 pub mod risk;
 pub mod verify;
 
+pub use crash::{
+    CrashCurveRequest, CrashCurveResult, CrashOptionSeg, CrashStepRow, MinCutInLink,
+    MinCutRequest, MinCutResult, crash_curve, min_cut,
+};
 pub use dcma::{DcmaResult, DcmaThresholds, run_dcma14};
+pub use drag::{DragRequest, DragResult, DragRow, compute_drag};
 pub use eva::{EvaRequest, EvaResult, eva_compute, indicators};
+pub use float_diag::{
+    ConstraintFloatResult, ConstraintFloatRow, FloatDiagRequest, FloatDiagResult, NegFloatGroup,
+    NegFloatRow, NegativeFloatGroupsResult, compute_float_diag,
+};
 pub use forensics::{
     DiffRequest, DiffResult, ForensicRevision, TiaEvent, TiaRequest, TiaResult, diff_revisions,
     tia_run,
+};
+pub use integrity::{
+    GuardOosRow, GuardsResult, IntegrityRequest, LoopBlock, OosResult, OosRow, OpenEndsResult,
+    RedundantRow, ReverseRow, find_loops, find_open_ends, find_redundant, find_reverse,
+    out_of_sequence, out_of_sequence_run, run_guards,
+};
+pub use measured_mile::{
+    MeasuredMileRef, MeasuredMileRequest, MeasuredMileResult, MeasuredMileRow, MeasuredMileSheet,
+    measured_mile,
 };
 pub use model::{
     ActivityStatus, AnalysisActivity, AnalysisCalendar, AnalysisConstraint, AnalysisLink,

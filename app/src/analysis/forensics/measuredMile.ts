@@ -14,6 +14,8 @@
 //   rate (unit per hour) = quantity / hours; lostH = max(0, hours - quantity / reference rate), rounded to 0.1 h; cost = lostH x `rate`.
 //   referenceIn(msg) -> [from, to] | null   "reference periods W1 to W4", "unimpacted weeks 1-4", "measured mile W2-W5"
 
+import { wasmMeasuredMile } from '../../engine/analysisWasmBridge.ts';
+
 export interface MeasuredMileSheet {
   name: string;
   rows?: unknown[][];
@@ -99,6 +101,8 @@ export function referenceIn(msg: unknown): [string, string] | null {
 }
 
 export function measuredMile(sheets: MeasuredMileSheet[] | null | undefined, { reference = null, rate = null }: MeasuredMileOptions = {}): MeasuredMileResult {
+  const wasmRes = wasmMeasuredMile<MeasuredMileResult>(sheets, { reference, rate });
+  if (wasmRes) return wasmRes;
   for (const s of sheets || []) {
     const grid = s.rows || s.grid || [];
     for (let i = 0; i < Math.min(grid.length, 30); i++) {
