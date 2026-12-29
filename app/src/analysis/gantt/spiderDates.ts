@@ -66,11 +66,12 @@ export function savedSummary(activities:Row[],schedule:Row,ppd:number,bar:Row | 
     const x=constraints?.get(a.id);
     return x == null ? [] : [x];
   })));
-  return {label,x:bar.x+bar.w+5,blocks,markers};
+  for(const block of blocks)block.right=Math.max(block.right,block.left+4);
+  return {label,x:Math.max(bar.x+bar.w+5,(blocks.at(-1)?.right ?? 0)+2),blocks,markers};
 }
 
 export function savedLabel(left:number) {
-  return 'position:absolute;left:'+left.toFixed(1)+'px;top:2px;line-height:15px;font:12px Arial,sans-serif;color:var(--text);white-space:nowrap;pointer-events:none;z-index:3;';
+  return 'position:absolute;left:'+left.toFixed(1)+'px;top:2px;line-height:15px;font:12px Arial,sans-serif;color:#000;white-space:nowrap;pointer-events:none;z-index:3;';
 }
 
 export function phaseMembers(activities:Row[],paths:Row) {
