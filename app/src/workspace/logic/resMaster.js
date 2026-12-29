@@ -2,6 +2,7 @@
 // component, flags use-in-scheduling / peak / aggregate, notify), flag-effect previews, resource centres with simple-sum limits, centres from P6 resource
 // codes. Pure; every writer returns a new project ({ project }) or { error }. Where each value lives: workspace/logic/resModel.js (header).
 import { srcOf, extOf, withExt, readResources, readAssignments, rollup, hoursPerDay, num, str, round6, activityHours } from './resModel.js';
+import { resourceTypeToP6 } from './parityResCal.ts';
 import { spiderFingerprint, spiderResourceFingerprint } from '../../io/spider.js';
 import { loadingModel, sumGroup } from './loading.js';
 import { availabilityFn } from './periods.js';
@@ -102,16 +103,24 @@ export function setResource(project, rid, patch) {
   if (patch.name !== undefined && !str(patch.name).trim()) return { error: 'name' };
   if (patch.cap !== undefined && !(Number.isFinite(patch.cap) && patch.cap > 0)) return { error: 'cap' };
   if (patch.type !== undefined && !RES_TYPES.includes(patch.type)) return { error: 'type' };
+  if (patch.overtimeRate !== undefined && patch.overtimeRate !== '' && patch.overtimeRate !== null && !(Number.isFinite(+patch.overtimeRate) && +patch.overtimeRate >= 0)) return { error: 'costs' };
   if (patch.email !== undefined && patch.email !== '' && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(str(patch.email))) return { error: 'email' };
   if (patch.costs !== undefined && !(Array.isArray(patch.costs) && patch.costs.every(c => str(c.comp).trim() && Number.isFinite(+c.perHour) && +c.perHour >= 0))) return { error: 'costs' };
   const src = srcOf(project), was = fresh(project), row = src && (src.resources || []).find(x => str(x.Code) === rid);
   if (patch.calendar !== undefined && patch.calendar !== '' && src && !(src.calendars || []).some(c => str(c.Code) === patch.calendar)) return { error: 'calendar' };
+  if (patch.calendar !== undefined && patch.calendar !== '' && !src && project.calendars && !project.calendars[patch.calendar]) return { error: 'calendar' };
   if (!src && patch.cap !== undefined && !Number.isInteger(patch.cap)) return { error: 'fraction' };
   let next = { ...project };
   let s = null;
   if (src && row) s = clone(src);
   const srow = s && s.resources.find(x => str(x.Code) === rid);
   if (patch.name !== undefined) { next.resources = next.resources.map(r => (r.id === rid ? { ...r, name: str(patch.name).trim() } : r)); if (srow) srow.Name = str(patch.name).trim(); }
+  if (patch.type !== undefined) { next.resources = next.resources.map(r => (r.id === rid ? { ...r, type: resourceTypeToP6(patch.type) } : r)); }
+  if (patch.calendar !== undefined) { next.resources = next.resources.map(r => { if (r.id !== rid) return r; const nr = { ...r }; if (patch.calendar === '') delete nr.cal; else nr.cal = patch.calendar; return nr; }); }
+  if (patch.overtimeRate !== undefined) {
+    const ot = patch.overtimeRate === '' || patch.overtimeRate === null ? 0 : round6(+patch.overtimeRate);
+    next.resources = next.resources.map(r => { if (r.id !== rid) return r; const nr = { ...r }; if (ot > 0) nr.overtimeRate = ot; else delete nr.overtimeRate; return nr; });
+  }
   if (patch.cap !== undefined) {
     const cap = Math.max(1, Math.round(patch.cap)); // the importer's mirror
     next.resources = next.resources.map(r => (r.id === rid ? { ...r, cap } : r));
@@ -123,6 +132,7 @@ export function setResource(project, rid, patch) {
   // data the engines do not read stays on the project
   const x = f17(next), e = { ...((x.res || {})[rid] || {}) };
   for (const f of ['type', 'pool', 'notify', 'email']) if (patch[f] !== undefined) { if (patch[f] === '' || patch[f] == null) delete e[f]; else e[f] = patch[f]; }
+  if (patch.overtimeRate !== undefined) { const ot = patch.overtimeRate === '' || patch.overtimeRate === null ? 0 : round6(+patch.overtimeRate); if (ot > 0) e.overtimeRate = ot; else delete e.overtimeRate; }
   for (const f of ['peak', 'aggregate']) if (patch[f] !== undefined) { if (patch[f]) delete e[f]; else e[f] = false; } // default on: only "off" is stored
   if (!srow) { if (patch.use !== undefined) { if (patch.use) delete e.use; else e.use = false; } if (patch.calendar !== undefined) { if (patch.calendar === '') delete e.calendar; else e.calendar = patch.calendar; } }
   if (patch.costs !== undefined) {
@@ -136,19 +146,34 @@ export function setResource(project, rid, patch) {
   return { project: stamp(next, was) };
 }
 
-/** add a resource (code unique, name, quantity, cost per hour) -> { project } | { error: 'code' | 'exists' | 'name' | 'cap' | 'fraction' } */
-export function addResource(project, { id, name, cap = 1, perHour = 0, color }) {
+/** add a resource (code unique, name, quantity, cost per hour, optional type / overtimeRate / calendar) -> { project } | { error: ... } */
+export function addResource(project, { id, name, cap = 1, perHour = 0, overtimeRate = 0, type = 'labour', calendar = '', color }) {
   const code = str(id).trim();
   if (!/^[A-Za-z0-9_.-]{1,16}$/.test(code)) return { error: 'code' };
   if (project.resources.some(r => r.id === code)) return { error: 'exists' };
   if (!str(name).trim()) return { error: 'name' };
   if (!(cap > 0)) return { error: 'cap' };
+  if (!RES_TYPES.includes(type)) return { error: 'type' };
+  if (overtimeRate != null && !(Number.isFinite(+overtimeRate) && +overtimeRate >= 0)) return { error: 'costs' };
   const src = srcOf(project);
   if (!src && !Number.isInteger(cap)) return { error: 'fraction' };
-  const was = fresh(project), hpd = hoursPerDay(project, project.defaultCal), palette = ['#3E7CB1', '#2F6B4F', '#C88A2D', '#7D5BA6', '#B5473A', '#3A8F8A', '#8A6D3B', '#5B6FA6'];
-  let next = { ...project, resources: [...project.resources, { id: code, name: str(name).trim(), cap: Math.max(1, Math.round(cap)), rate: +(perHour * hpd).toFixed(2), color: color || palette[project.resources.length % palette.length] }] };
-  if (src) { const s = clone(src); (s.resources = s.resources || []).push({ Code: code, Name: str(name).trim(), Number: String(round6(cap)), NumPlan: String(round6(cap)) }); next.spiderSource = s; }
-  if (perHour) { const x = f17(next); x.res = { ...(x.res || {}), [code]: { costs: [{ comp: 'Hire', perHour: round6(perHour) }] } }; next = withExt(next, 'F17', x); }
+  if (calendar && !src && project.calendars && !project.calendars[calendar]) return { error: 'calendar' };
+  const was = fresh(project), hpd = hoursPerDay(project, calendar || project.defaultCal), palette = ['#3E7CB1', '#2F6B4F', '#C88A2D', '#7D5BA6', '#B5473A', '#3A8F8A', '#8A6D3B', '#5B6FA6'];
+  const ot = overtimeRate ? round6(+overtimeRate) : 0;
+  const rec = {
+    id: code, name: str(name).trim(), cap: Math.max(1, Math.round(cap)), rate: +(perHour * hpd).toFixed(2),
+    type: resourceTypeToP6(type), color: color || palette[project.resources.length % palette.length],
+    ...(calendar ? { cal: calendar } : {}),
+    ...(ot > 0 ? { overtimeRate: ot } : {}),
+  };
+  let next = { ...project, resources: [...project.resources, rec] };
+  if (src) { const s = clone(src); (s.resources = s.resources || []).push({ Code: code, Name: str(name).trim(), Number: String(round6(cap)), NumPlan: String(round6(cap)), ...(calendar ? { Calen: calendar } : {}) }); next.spiderSource = s; }
+  const meta = {};
+  if (perHour) meta.costs = [{ comp: 'Hire', perHour: round6(perHour) }];
+  if (type && type !== 'labour') meta.type = type;
+  if (calendar && !src) meta.calendar = calendar;
+  if (ot > 0) meta.overtimeRate = ot;
+  if (Object.keys(meta).length) { const x = f17(next); x.res = { ...(x.res || {}), [code]: meta }; next = withExt(next, 'F17', x); }
   return { project: stamp(next, was) };
 }
 

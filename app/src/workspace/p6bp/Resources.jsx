@@ -10,6 +10,7 @@ import AssignRoles, { AssignByRole } from './RoleAssign.jsx';
 import Confirm from './Confirm.jsx';
 import { resourceGridMenu } from './w13b.js';
 import { readCurveDictionary } from '../logic/curves.js';
+import { computeAssignmentTotals } from '../logic/parityResCal.ts';
 import w2a from '../../i18n/ws/p6Wave2a.json' with { type: 'json' };
 addStrings(w2a);
 
@@ -78,6 +79,8 @@ export default function Resources({ api }) {
   const [note, setNote] = useState('');
   const rows = assignmentRows(project, act, api.cpm ? api.cpm() : null).map(r => ({ ...r, key: r.i }));
   const row = rows.find(r => r.key === picked) || null;
+  const totals = act ? computeAssignmentTotals(project, act) : null;
+  const cur = project.currency || '$';
   const commit = (r, label) => {
     if (!r || r.error) { const e = (r && r.error) || ''; setNote(e); if (e) api.toast(e); return; }
     const c = api.commit(r.project, label);
@@ -136,6 +139,14 @@ export default function Resources({ api }) {
         ) : null}
       </div>
       <Grid api={api} gridId="resources" rows={rows} fields={fields} picked={picked} onPick={setPicked} disabled={locked} testId="p6bp-res-grid" onContext={() => setMenu(true)} />
+      {totals && totals.count > 0 ? (
+        <div style={{ display: 'flex', gap: 12, flexWrap: 'wrap', fontSize: 11.5, color: 'var(--muted)', padding: '5px 2px 0' }} data-testid="p6bp-res-totals">
+          <span><b>{totals.count}</b> assigned</span>
+          <span>Total units/d: <b data-testid="p6bp-res-total-units">{totals.totalUnits}</b></span>
+          <span>Budgeted work: <b data-testid="p6bp-res-total-hours">{totals.totalHours} h</b></span>
+          <span>Est. cost: <b data-testid="p6bp-res-total-cost">{cur}{Math.round(totals.totalCost).toLocaleString('en-US')}</b></span>
+        </div>
+      ) : null}
       {rows.some(r => r.formulaError) ? <p role="status" data-testid="p6bp-formula-value">{t('ws.p6bp3.formula_value')}</p> : null}
       {menu ? (
         <div className="p6bp-menu" role="menu" data-testid="p6bp-res-menu">

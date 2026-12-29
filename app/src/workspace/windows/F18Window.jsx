@@ -77,6 +77,7 @@ export default function F18Window({ api, props, close }) {
     } else own();
   };
   React.useEffect(() => () => { if (handle.current) handle.current.cancel(); }, []);
+  React.useEffect(() => { if (!app.leveled) setResult(null); }, [app.leveled]);
   const vl = src ? spiderVariableLoad(src) : { n: 0 };
   const counts = src ? { crews: (src.resourcesMults || []).length, skills: (src.resourcesSkills || []).length, resourceCalendars: (src.resources || []).filter(r => r.Calen).length, prior: (src.activities || []).filter(a => parseFloat(a.Prior) > 0).length, relativePriority: Object.keys(relativeValues(app.project) || {}).length, variableLoad: vl.n } : {};
   const peaks = React.useMemo(() => peaksOf(app, 'cpm'), [app.project]); // eslint-disable-line react-hooks/exhaustive-deps
@@ -127,7 +128,7 @@ export default function F18Window({ api, props, close }) {
               method: t('ws.rcs.m_' + lc(result.method)) + (engTxt ? ' (' + engTxt + ')' : ''), finish: result.finishText || '—', wd: result.finishWd ?? '—', ms: result.ms ?? '—',
               extra: result.cancelled || result.timedOut ? t('ws.rcs.stopped', { n: result.variantsDone ?? result.iterations ?? '?', total: result.variantsTotal ?? '' }) : '',
             })}
-            {result.status === 'ok' ? <> <Btn kind="link" onClick={() => api.open('F44')} data-testid="f18-open-f44">{t('ws.rcs.res_f44')}</Btn><Btn kind="link" onClick={() => api.open('F10')}>F10</Btn></> : null}
+            {result.status === 'ok' ? <> <Btn kind="link" onClick={() => api.open('F44')} data-testid="f18-open-f44">{t('ws.rcs.res_f44')}</Btn><Btn kind="link" onClick={() => api.open('F10')}>F10</Btn>{app.leveled && app.undo ? <Btn onClick={() => { app.undo(); setResult(null); }} data-testid="f18-undo-level">Undo Levelling</Btn> : null}</> : null}
             {result.status === 'ok' && result.limitWarnings ? <div className="c4-note c4-bad" role="alert" data-testid="f18-limit-warn">{t('ws.rcs.warn_limits', { n: result.limitWarnings.length, acts: result.limitWarnings.map(w => w.act + ' (' + w.limit + ')').join(', ') })}</div> : null}
           </Sec>
         ); })() : null}

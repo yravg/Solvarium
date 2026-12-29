@@ -2,6 +2,7 @@
 // the link rows, the Why? trace, date-stamped notes with #mention chips, and the empty-state hints. Pure: no React, no engine call
 // (the CPM facts come in as arguments), so node tests check every number against the engine.
 import { renameActivity } from './activityProps.js';
+import { syncActivityAsgFromReq } from './parityResCal.ts';
 
 export const MAX_DUR = 9999, MAX_LAG = 999, MAX_QTY = 9999, MAX_NAME = 200, MAX_NOTE = 2000;
 
@@ -46,7 +47,7 @@ export function editActivity(project, id, field, raw) {
     const n = intOf(raw);
     if (n == null || n < 0 || n > MAX_QTY) return { ok: false, error: 'qty' };
     const cur = (a.req || {})[rid] || 0;
-    return { ok: true, same: n === cur, project: swap(project, id, x => { const req = { ...(x.req || {}) }; if (n === 0) delete req[rid]; else req[rid] = n; return { ...x, req }; }), label: id + ' ' + rid + ' ' + cur + ' to ' + n };
+    return { ok: true, same: n === cur, project: swap(project, id, x => { const req = { ...(x.req || {}) }; if (n === 0) delete req[rid]; else req[rid] = n; return syncActivityAsgFromReq({ ...x, req }, rid, n); }), label: id + ' ' + rid + ' ' + cur + ' to ' + n };
   }
   if (field.startsWith('lag:')) {
     const i = parseInt(field.slice(4), 10), l = (a.preds || [])[i];
