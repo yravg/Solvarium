@@ -61,3 +61,18 @@ export function savedSummary(activities:Row[],schedule:Row,ppd:number,bar:Row | 
 export function savedLabel(left:number) {
   return 'position:absolute;left:'+left.toFixed(1)+'px;top:2px;line-height:15px;font:12px Arial,sans-serif;color:var(--text);white-space:nowrap;pointer-events:none;z-index:3;';
 }
+
+export function phaseMembers(activities:Row[],paths:Row) {
+  const members=new Map<string,Row[]>();
+  for(const a of activities){
+    const path=paths[a.id];
+    if(typeof path!=='string'||path.length>4096)continue;
+    let key='';
+    for(const part of path.split(' / ')){
+      key=key?key+' / '+part:part;
+      const list=members.get(key);
+      if(list)list.push(a);else members.set(key,[a]);
+    }
+  }
+  return members;
+}
