@@ -2064,6 +2064,7 @@ mod tests {
             default_cal: "wd5".to_owned(),
             horizon: 200,
             data_date,
+            out_of_sequence: Default::default(),
             day_cost: 1000.0,
             penalty_per_day: 0.0,
             deadline_wd: None,
