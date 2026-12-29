@@ -38,7 +38,7 @@ export function constrainedDates(project:Row,origin:number) {
   return dates;
 }
 
-export function savedSummary(activities:Row[],schedule:Row,ppd:number,bar:Row | null,label:string) {
+export function savedSummary(activities:Row[],schedule:Row,ppd:number,bar:Row | null,label:string,constraints?:Set<string>) {
   if(!bar)return null;
   const spans=activities.flatMap(a=>{
     const left=schedule.S[a.id]*ppd,right=schedule.F[a.id]*ppd;
@@ -51,7 +51,11 @@ export function savedSummary(activities:Row[],schedule:Row,ppd:number,bar:Row | 
     if(last && last.right>=span.left)last.right=Math.max(last.right,span.right);
     else blocks.push(span);
   }
-  return {label,x:bar.x+bar.w+5,blocks};
+  const markers=Array.from(new Set(activities.flatMap(a=>{
+    const x=schedule.S[a.id]*ppd;
+    return constraints?.has(a.id) && x>=bar.x-1 && x<=bar.x+bar.w+1 ? [x] : [];
+  })));
+  return {label,x:bar.x+bar.w+5,blocks,markers};
 }
 
 export function savedLabel(left:number) {
