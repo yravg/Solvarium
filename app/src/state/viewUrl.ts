@@ -112,7 +112,14 @@ export const viewUrlActions: MethodGroup = {
         const cur = this._custom && this._custom.proj;
         return cur && cur.code === view.project && (!view.version || cur.label === view.version) ? true : open(r2);
       }) : (this.toastUndo && this.toastUndo(tr('ws.rvux.link_no_project', { code: String(view.project).slice(0, 40) })), false))))
-        .then(() => this.viewUrlRest(view)).catch((e: unknown) => reportFailure(this, tr('ws.act.failed_link'), e));
+        .then(() => {
+          if (!view.right || !this.wsLoadFor) return this.viewUrlRest(view);
+          return new Promise<void>((resolve) => this.setState(() => null, () => {
+            this.wsLoadFor(this.wsProjectKey());
+            this.viewUrlRest(view);
+            resolve();
+          }));
+        }).catch((e: unknown) => reportFailure(this, tr('ws.act.failed_link'), e));
     }
     this.viewUrlRest(view);
     return Promise.resolve();

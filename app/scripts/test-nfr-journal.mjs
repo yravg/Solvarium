@@ -102,6 +102,19 @@ console.log('history: the 30 s autosave and the recovery offer');
   ok(await none.histAutosave() === false, 'without IndexedDB a large project is skipped as before');
 }
 
+{
+  const id = 'account.synthetic.planner.5.6';
+  const draft = { activities: [{ id: 'A1', dur: '17' }] };
+  const app = {
+    ...historyActions, histAutoId: () => id, project: net(10), state: { draft }, _V: V, setState() {},
+  };
+  app.histCheckpoint();
+  ok(V.readAutoSave(localStorage, id)?.draft.activities[0].dur === '17', 'unapplied input is available before the timer or unload');
+  app.state.draft = null;
+  app.histCheckpoint();
+  ok(V.readAutoSave(localStorage, id) === null, 'reverting unapplied input removes its recovery offer');
+}
+
 console.log('journal: backups on save');
 {
   const idb = fakeIDB(), T0 = Date.now(), st = createStore({ E, storage: mem() });

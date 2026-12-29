@@ -1,20 +1,16 @@
-//! Port of `server/clientLink.mjs` (`clientLinkRoutes`, G8.1) with the helpers of `app/src/workspace/logic/clientLink.js` it uses
-//! (`mintToken`, `isToken`, `makeComment` / `addComment`, `pageUrl`, `commentsApi`): sign-in-free client review links. The store is
-//! in memory, as in Node: a restart clears every link, and the two servers of the parity gate each keep their own (no cross check
-//! through the database exists for it). Random parts (a minted token, a comment id without `id`) differ by nature.
+//! Sign-in-free client review links shared with Node through the account database.
 
 use super::records::{Caller, Oops, R, body_of, http, reply, role_in};
 use crate::crypto;
-use crate::db::SqlValue;
+use crate::db::{Row, SqlValue, Tx};
 use crate::jsvalue::JsValue;
 use crate::pipeline::{App, Ctx, Fail, Reply};
 use crate::{js, migrate};
-use serde_json::json;
-use std::collections::HashMap;
-use std::sync::{Mutex, OnceLock};
+use serde_json::{Value, json};
 
 const HTML_MAX: usize = 8 * 1024 * 1024;
 const COMMENT_CAP: usize = 500;
+const WEEK: i64 = 604_800_000;
 const TOKEN_ALPH: &[u8] = b"ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnopqrstuvwxyz23456789";
 
 /// The client-link routes of `clientLinkRoutes(api)`.
@@ -31,24 +27,42 @@ pub enum Op {
     Page,
 }
 
-struct Link {
-    org: String,
-    owner: String,
-    expires: i64,
-    html: String,
-    /// the comments as JSON texts, in order, with their ids
-    comments: Vec<(String, String)>,
+fn text(s: &str) -> SqlValue {
+    SqlValue::Text(s.into())
 }
 
-fn store() -> &'static Mutex<HashMap<String, Link>> {
-    static S: OnceLock<Mutex<HashMap<String, Link>>> = OnceLock::new();
-    S.get_or_init(|| Mutex::new(HashMap::new()))
+fn absent() -> Oops {
+    http(404, "Link not found.")
 }
 
-fn locked() -> Result<std::sync::MutexGuard<'static, HashMap<String, Link>>, Fail> {
-    store()
-        .lock()
-        .map_err(|_| Fail::Internal("client-link store poisoned".into()))
+fn read(t: &Tx<'_>, fields: &str, token: &str, now: i64, lock: &str) -> R<Row> {
+    if !is_token(token) {
+        return Err(absent());
+    }
+    t.get(
+        &format!("SELECT {fields} FROM client_links WHERE token = ? AND html IS NOT NULL AND expires > ?{lock}"),
+        &[text(token), SqlValue::Integer(now)],
+    )?
+    .ok_or_else(absent)
+}
+
+fn thread(row: &Row) -> R<Vec<Value>> {
+    serde_json::from_str(&row.text("comments")).map_err(|e| Oops::Internal(e.to_string()))
+}
+
+fn list_json(comments: &[Value]) -> String {
+    let items = comments
+        .iter()
+        .map(|comment| {
+            js::object(
+                ["id", "text", "by", "activity", "parent", "at"]
+                    .into_iter()
+                    .map(|key| (key.into(), comment.get(key).cloned().unwrap_or(Value::Null)))
+                    .collect(),
+            )
+        })
+        .collect::<Vec<_>>();
+    format!("[{}]", items.join(","))
 }
 
 /// `isToken(t)`: 16 to 48 ASCII letters or digits.
@@ -91,7 +105,14 @@ async fn create(app: &App, ctx: &Ctx, org: &str) -> Result<Reply, Fail> {
     let c = Caller::of(app, ctx, org)?;
     let owner = c.user.id.clone();
     let body = body_of(ctx)?;
-    if let Err(e) = app.db.call(move |t| create_check(t, &c)).await {
+    if let Err(e) = app
+        .db
+        .call({
+            let c = c.clone();
+            move |t| create_check(t, &c)
+        })
+        .await
+    {
         return reply(Err(e));
     }
     let html = match body.prop("html").map_err(Fail::Internal)? {
@@ -105,21 +126,26 @@ async fn create(app: &App, ctx: &Ctx, org: &str) -> Result<Reply, Fail> {
         Some(JsValue::Str(t)) if is_token(t) => t.clone(),
         _ => random_from(TOKEN_ALPH, 22)?,
     };
-    {
-        let mut s = locked()?;
-        if s.contains_key(&token) {
-            return reply(Err(http(409, "That link token is already in use.")));
+    let org_id = c.onum();
+    let stored_token = token.clone();
+    let clock = app.clock;
+    let inserted: Result<(), Oops> = app.db.tx(move |t| {
+        let now = clock();
+        t.run(
+            "UPDATE client_links SET html = NULL, comments = '[]' WHERE html IS NOT NULL AND expires <= ?",
+            &[SqlValue::Integer(now)],
+        )?;
+        let result = t.run(
+            "INSERT INTO client_links (token, org_id, owner, expires, html) VALUES (?, ?, ?, ?, ?) ON CONFLICT (token) DO NOTHING",
+            &[text(&stored_token), org_id, text(&owner), SqlValue::Integer(now + WEEK), text(&html)],
+        )?;
+        if result.changes == 0 {
+            return Err(http(409, "That link token is already in use."));
         }
-        s.insert(
-            token.clone(),
-            Link {
-                org: org.into(),
-                owner,
-                expires: (app.clock)() + 604_800_000,
-                html,
-                comments: vec![],
-            },
-        );
+        Ok(())
+    }).await;
+    if let Err(e) = inserted {
+        return reply(Err(e));
     }
     let b = super::share::app_url(app);
     let b = base(&b);
@@ -134,23 +160,8 @@ async fn create(app: &App, ctx: &Ctx, org: &str) -> Result<Reply, Fail> {
     ])))
 }
 
-fn list_json(comments: &[(String, String)]) -> String {
-    format!(
-        "[{}]",
-        comments
-            .iter()
-            .map(|(_, j)| j.as_str())
-            .collect::<Vec<_>>()
-            .join(",")
-    )
-}
-
-fn not_found() -> Result<Reply, Fail> {
-    reply(Err(http(404, "Link not found.")))
-}
-
 /// `makeComment(input, clock)` + `addComment(list, ...)`: the new comment's id and JSON text, or the refusal.
-fn comment(list: &[(String, String)], body: &JsValue, clock: fn() -> i64) -> R<(String, String)> {
+fn comment(list: &[Value], body: &JsValue, clock: fn() -> i64) -> R<(String, String)> {
     if *body == JsValue::Null {
         return Err(Oops::Internal(
             "TypeError: Cannot destructure property 'text' of null".into(),
@@ -191,7 +202,9 @@ fn comment(list: &[(String, String)], body: &JsValue, clock: fn() -> i64) -> R<(
         None => js::slice_utf16(&migrate::iso_from_ms(clock()), 40),
     };
     if let Some(p) = &parent
-        && !list.iter().any(|(id, _)| id == p)
+        && !list
+            .iter()
+            .any(|row| row.get("id").and_then(Value::as_str) == Some(p))
     {
         return Err(http(400, "That reply has no parent comment."));
     }
@@ -212,75 +225,78 @@ fn comment(list: &[(String, String)], body: &JsValue, clock: fn() -> i64) -> R<(
 
 /// Runs one client-link route; `m`: the capture groups of its pattern.
 pub(crate) async fn answer(app: &App, op: Op, ctx: &Ctx, m: &[String]) -> Result<Reply, Fail> {
-    let g = m.get(1).map_or("", String::as_str);
+    let token = m.get(1).cloned().unwrap_or_default();
+    let clock = app.clock;
     match op {
-        Op::Create => create(app, ctx, g).await,
+        Op::Create => create(app, ctx, &token).await,
         Op::Revoke => {
-            let c = Caller::of(app, ctx, g)?;
-            let uid = c.user.id.clone();
-            if let Err(e) = app.db.call(move |t| create_check(t, &c)).await {
-                return reply(Err(e));
-            }
-            let token = m.get(2).map_or("", String::as_str);
-            let mut links = locked()?;
-            let Some(link) = links
-                .get_mut(token)
-                .filter(|l| l.owner == uid && l.org == g && l.expires > (app.clock)())
-            else {
-                return not_found();
-            };
-            link.expires = 0;
-            link.html = String::new();
-            link.comments = vec![];
-            reply(Ok(json!({"ok":true}).to_string()))
+            let c = Caller::of(app, ctx, &token)?;
+            let token = m.get(2).cloned().unwrap_or_default();
+            reply(app.db.tx(move |t| {
+                create_check(t, &c)?;
+                let result = t.run(
+                    "UPDATE client_links SET html = NULL, comments = '[]' WHERE token = ? AND org_id = ? AND owner = ? AND html IS NOT NULL AND expires > ?",
+                    &[text(&token), c.onum(), text(&c.user.id), SqlValue::Integer(clock())],
+                )?;
+                if result.changes == 0 {
+                    return Err(absent());
+                }
+                Ok(json!({"ok":true}).to_string())
+            }).await)
         }
-        Op::List => {
-            let s = locked()?;
-            match s
-                .get(g)
-                .filter(|l| is_token(g) && l.expires > (app.clock)())
-            {
-                Some(l) => reply(Ok(js::object_raw(vec![
-                    ("ok".into(), "true".into()),
-                    ("comments".into(), list_json(&l.comments)),
-                ]))),
-                None => not_found(),
-            }
-        }
+        Op::List => reply(
+            app.db
+                .call(move |t| {
+                    let row = read(t, "comments", &token, clock(), "")?;
+                    Ok(js::object_raw(vec![
+                        ("ok".into(), "true".into()),
+                        ("comments".into(), list_json(&thread(&row)?)),
+                    ]))
+                })
+                .await,
+        ),
         Op::Comment => {
             let body = body_of(ctx)?;
-            let mut s = locked()?;
-            let Some(l) = s
-                .get_mut(g)
-                .filter(|l| is_token(g) && l.expires > (app.clock)())
-            else {
-                return not_found();
-            };
-            if l.comments.len() >= COMMENT_CAP {
-                return reply(Err(http(
-                    400,
-                    &format!("This link already has {COMMENT_CAP} comments."),
-                )));
-            }
-            let (id, json) = match comment(&l.comments, &body, app.clock) {
-                Ok(v) => v,
-                Err(e) => return reply(Err(e)),
-            };
-            l.comments.push((id, json.clone()));
-            reply(Ok(js::object_raw(vec![
-                ("ok".into(), "true".into()),
-                ("comment".into(), json),
-                ("comments".into(), list_json(&l.comments)),
-            ])))
+            reply(
+                app.db
+                    .tx(move |t| {
+                        let row = read(t, "comments", &token, clock(), t.for_update())?;
+                        let mut comments = thread(&row)?;
+                        if comments.len() >= COMMENT_CAP {
+                            return Err(http(
+                                400,
+                                &format!("This link already has {COMMENT_CAP} comments."),
+                            ));
+                        }
+                        let (_, raw) = comment(&comments, &body, clock)?;
+                        let added: Value = serde_json::from_str(&raw)
+                            .map_err(|e| Oops::Internal(e.to_string()))?;
+                        comments.push(added);
+                        let payload = list_json(&comments);
+                        t.run(
+                            "UPDATE client_links SET comments = ? WHERE token = ?",
+                            &[text(&payload), text(&token)],
+                        )?;
+                        Ok(js::object_raw(vec![
+                            ("ok".into(), "true".into()),
+                            ("comment".into(), raw),
+                            ("comments".into(), payload),
+                        ]))
+                    })
+                    .await,
+            )
         }
         Op::Page => {
-            let html = locked()?
-                .get(g)
-                .filter(|l| is_token(g) && l.expires > (app.clock)())
-                .map(|l| l.html.clone());
-            match html {
-                Some(h) => Ok(crate::ops::html_reply(app.config.production, h)),
-                None => not_found(),
+            match app
+                .db
+                .call(move |t| read(t, "html", &token, clock(), ""))
+                .await
+            {
+                Ok(row) => Ok(crate::ops::html_reply(
+                    app.config.production,
+                    row.text("html"),
+                )),
+                Err(e) => reply(Err(e)),
             }
         }
     }

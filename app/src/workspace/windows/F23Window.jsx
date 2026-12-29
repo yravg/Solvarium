@@ -4,7 +4,8 @@
 // (one Undo step, saved with the version); the rest is the F23 record on the project (project.ext.F23); code / version / notes go to the Projects store.
 import React from 'react';
 import { tr } from '../../i18n/index.js';
-import { limitStrip, dcmaBands, timeUnits, portfolioView, rebandTable, normalizeProps, dayOf, isoOf, deadlineWdOf, finishDayOfWd, floatRows, criticalCount, thresholdCounts, rebandRegister, RISK_CLASSES, newProjectPayload, checkProjectCode, portfolioPending, NEW_PROJECT_TEMPLATES } from '../logic/projectProps.js';
+import { limitStrip, dcmaBands, timeUnits, portfolioView, rebandTable, normalizeProps, dayOf, isoOf, deadlineWdOf, finishDayOfWd, floatRows, criticalCount, thresholdCounts, rebandRegister, RISK_CLASSES, checkProjectCode, portfolioPending, NEW_PROJECT_TEMPLATES } from '../logic/projectProps.js';
+import { createFromProperties } from '../logic/createProject.ts';
 import { useAppRev, Chip, Btn, Sec, Check, Radio, Tabs, signed } from './c04kit.tsx';
 import { normDepth } from '../logic/undoHistory.ts';
 
@@ -25,6 +26,7 @@ export default function F23Window({ api, props }) {
   const [msg, setMsg] = React.useState('');
   const [nw, setNw] = React.useState({ code: 'SW001', name: 'Teste de Marcos Decisorios', label: 'v1', dataDate: '2010-05-31', dataTime: '08:00', targetDate: '2010-07-01', targetTime: '08:00', cal: 'wd5', fmt: 'dd/mm/yyyy', crit: 0, dur: 5, template: 'blank' });
   const [nwStep, setNwStep] = React.useState(1);
+  const [creating, setCreating] = React.useState(false);
   // another project or version opened (New project, the version picker): the form follows it
   const openKey = (cp ? cp.id + ':' + cp.cutoffId : 'demo') + '|' + (p && p.key) + '|' + start;
   const lastKey = React.useRef(openKey);
@@ -82,16 +84,15 @@ export default function F23Window({ api, props }) {
     } catch (e) { setMsg(String((e && e.message) || e)); }
   };
   const create = async () => {
+    if (creating) return;
+    setCreating(true);
     try {
-      const payload = newProjectPayload(app.E, { code: nw.code, name: nw.name, dataDate: nw.dataDate, targetDate: nw.targetDate, calendar: nw.cal, template: nw.template });
-      payload.ext = { F23: normalizeProps({ dataTime: nw.dataTime, targetTime: nw.targetTime, format: { date: nw.fmt }, critical: { hours: nw.crit }, defaultDur: nw.dur }) };
-      const pr = await app.projApi.createProject({ from_template: 'blank', code: nw.code, name: nw.name, cutoff_date: nw.dataDate, startDate: nw.dataDate, project: payload });
-      if (nw.label && pr.cutoffs && pr.cutoffs[0] && pr.cutoffs[0].label !== nw.label) await app.projApi.patchCutoff(pr.cutoffs[0].id, { label: nw.label });
-      await app.projLoad();
-      await app.projGo(pr);
+      const pr = await createFromProperties(app, nw);
+      if (!pr) return;
       setMsg(t('ws.props.saved') + ': ' + pr.code);
       setPage('general'); setNwStep(1);
     } catch (e) { setMsg(String((e && e.message) || e)); }
+    finally { setCreating(false); }
   };
   const num = (v, f) => <input type="number" min="0" value={v} onChange={(e) => f(e.target.value === '' ? 0 : +e.target.value)} style={{ width: 80 }} />;
   const pages = [{ v: 'general', label: t('ws.props.p_general') }, { v: 'calc', label: t('ws.props.p_calc') }, { v: 'additional', label: t('ws.props.p_additional') }, { v: 'portfolio', label: t('ws.props.p_portfolio') }, { v: 'risks', label: t('ws.props.p_risks') }, { v: 'new', label: t('ws.props.new') }];
@@ -298,7 +299,7 @@ export default function F23Window({ api, props }) {
             <div style={{ display: 'flex', gap: 8 }}>
               {nwStep === 2 ? <Btn onClick={() => setNwStep(1)} data-testid="f23-new-back">{t('ws.props.back')}</Btn> : null}
               {nwStep === 1 ? <Btn kind="primary" onClick={() => setNwStep(2)} disabled={!nw.code} data-testid="f23-new-next">{t('ws.props.next')}</Btn>
-                : <Btn kind="primary" onClick={create} disabled={!app.projApi || !nw.code || !nw.dataDate} data-testid="f23-create">{t('ws.props.create')}</Btn>}
+                : <Btn kind="primary" onClick={create} disabled={creating || !nw.code || !nw.dataDate} data-testid="f23-create">{t('ws.props.create')}</Btn>}
             </div>
           </Sec>
         ) : null}

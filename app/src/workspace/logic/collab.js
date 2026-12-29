@@ -53,13 +53,13 @@ export const LIVE_EVENTS = ['hello', 'record', 'presence', 'comment', 'audit', '
  * is in force. -> { close(), mode() }
  */
 export function liveChannel({ url, on, poll, pollMs = 20000, onMode = () => {}, EventSourceImpl = globalThis.EventSource }) {
-  let timer = null, es = null, closed = false, opened = false;
+  let timer = null, es = null, closed = false;
   const polling = (yes) => { if (yes && !timer && !closed) { timer = setInterval(poll, pollMs); onMode('poll'); } else if (!yes && timer) { clearInterval(timer); timer = null; if (!closed) onMode('push'); } };
   poll(); polling(true);
   if (EventSourceImpl && url) {
     try {
       es = new EventSourceImpl(url, { withCredentials: true });
-      es.onopen = () => { polling(false); if (opened) poll(); opened = true; };
+      es.onopen = () => { polling(false); if (!closed) poll(); };
       es.onerror = () => polling(true); // the browser reconnects by itself unless the server refused (then polling is what is left)
       for (const type of LIVE_EVENTS) es.addEventListener(type, (e) => { let d = null; try { d = JSON.parse(e.data); } catch { return; } if (!closed) on(type, d); });
     } catch { es = null; }
