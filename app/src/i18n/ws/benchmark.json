@@ -37,6 +37,8 @@
     "ws.bench.col_budget": "Budget",
     "ws.bench.col_parity": "Checksum parity",
     "ws.bench.idle": "Ready",
+    "ws.bench.skip": "SKIP",
+    "ws.bench.parity_skip": "SKIP (WASM unavailable)",
     "ws.bench.empty_hint": "Click \"Run all suites\" or pick any suite card below to measure JS + Rust WASM performance in this browser.",
     "ws.bench.cli_hint": "Headless CLI reproduction:"
   },
@@ -78,6 +80,8 @@
     "ws.bench.col_budget": "Batas",
     "ws.bench.col_parity": "Paritas checksum",
     "ws.bench.idle": "Siap",
+    "ws.bench.skip": "LEWATI",
+    "ws.bench.parity_skip": "LEWATI (WASM tidak tersedia)",
     "ws.bench.empty_hint": "Klik \"Jalankan semua\" atau pilih kartu paket di bawah untuk mengukur performa JS + Rust WASM di peramban ini.",
     "ws.bench.cli_hint": "Reproduksi CLI tanpa layar:"
   }

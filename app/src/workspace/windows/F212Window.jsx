@@ -6,11 +6,13 @@ import {
   ALL_SUITE_META,
   SLV_SUITE_META,
   compareToBaseline,
+  formatCaseParityStatus,
+  formatParityKpi,
   formatReportMarkdown,
   runAllBenchSuites,
 } from '../../analysis/benchmark/engineBench.ts';
 import { BENCH_BASELINE, BENCH_FIXTURES } from '../../analysis/benchmark/fixturesBrowser.ts';
-import SolverPluginPanel from '../../views/SolverPluginPanel.jsx';
+import SolverPluginPanel from '../../views/SolverPluginPanel.tsx';
 import './benchmarkTab.css';
 
 addStrings(benchStrings);
@@ -118,13 +120,10 @@ export default function F212Window() {
     return `${s10} / ${s35}`;
   }, [resultById]);
 
-  const paritySummary = useMemo(() => {
-    if (!report) return tr('ws.bench.idle');
-    const checked = report.cases.filter((c) => c.parityOk !== undefined && c.parityOk !== null);
-    if (!checked.length) return tr('ws.bench.idle');
-    const okCount = checked.filter((c) => c.parityOk === true).length;
-    return okCount === checked.length ? `PASS (${okCount}/${checked.length})` : `FAIL (${okCount}/${checked.length})`;
-  }, [report]);
+  const paritySummary = useMemo(
+    () => formatParityKpi(report, tr('ws.bench.idle'), tr('ws.bench.parity_skip')),
+    [report],
+  );
 
   const executeSuites = (suites) => {
     setRunning(true);
@@ -355,7 +354,7 @@ export default function F212Window() {
                 const d = res && res.digest;
                 const budgetPass = res && def.budgetMs != null ? res.stats.medianMs <= def.budgetMs : null;
                 const parityPass = res ? res.parityOk === true : null;
-                const parityStatus = !res ? tr('ws.bench.idle') : parityPass ? 'PASS' : 'FAIL';
+                const parityStatus = formatCaseParityStatus(res, tr('ws.bench.idle'), tr('ws.bench.skip'));
                 return (
                   <tr key={def.id} data-testid={'bench-scale-row-' + def.id}>
                     <td>{def.label}</td>
@@ -379,7 +378,13 @@ export default function F212Window() {
                     </td>
                     <td>
                       <span
-                        className={parityPass == null ? 'bench-pill' : parityPass ? 'bench-pill bench-pill-pass' : 'bench-pill bench-pill-fail'}
+                        className={
+                          !res || res.wasmUnavailable
+                            ? 'bench-pill'
+                            : parityPass
+                              ? 'bench-pill bench-pill-pass'
+                              : 'bench-pill bench-pill-fail'
+                        }
                         data-testid={'bench-parity-' + def.id}
                       >
                         {parityStatus}

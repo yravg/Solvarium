@@ -39,6 +39,7 @@ export default function F192Window({ api }) {
   const [analyze, setAnalyze] = React.useState(null);
   const [showCmp, setShowCmp] = React.useState(false);
   const [form, setForm] = React.useState(null);
+  const [appliedKey, setAppliedKey] = React.useState(null);
   const tgt = (api.app.state.an.timecost || {}).targeted || null;
 
   if (!project) return <div className="opt" data-testid="f192"><p>{t('no_project')}</p></div>;
@@ -56,7 +57,8 @@ export default function F192Window({ api }) {
     if (!tgt || !cpmOk) return null;
     try { return scoreTargeted(project, tgt, { n: records.length + 1, planId: openPlanId, planLabel: openPlanLabel, startDate, scenarioName: t('targeted') }); } catch (_e) { return null; }
   }, [tgt, project, cpmOk, records.length, openPlanId, openPlanLabel, startDate]); // eslint-disable-line react-hooks/exhaustive-deps
-  const all = targetedRec ? [...records, targetedRec] : records;
+  const rawAll = targetedRec ? [...records, targetedRec] : records;
+  const all = rawAll.filter((r) => Number.isFinite(Number(r.calendarDays)) && Number.isFinite(Number(r.cost)) && Number.isFinite(Number(r.finish)));
   const paretoSet = React.useMemo(() => new Set(paretoOptimal(all, ax.x, ax.y)), [all, ax.x, ax.y]);
   const specN = { costMax: spec.costMax, daysMax: spec.daysMax, utilMin: pct(spec.utilMin), critMax: pct(spec.critMax), types: spec.types };
   const match = mode === 'solutions' && all.length ? new Set(filterSolutions(all, specN).match) : null;
@@ -96,6 +98,11 @@ export default function F192Window({ api }) {
     const sc = scen.find(s => s.id === r.scenarioId) || { levers: {} };
     let res; try { res = api.commit(savedPlan(project, sc.levers, r.sol), t('applied', { n: r.n })); } catch (e) { res = { ok: false, error: String(e && e.message || e) }; }
     if (res && res.ok === false) api.toast(res.error);
+    else setAppliedKey(r.key);
+  };
+  const undoApply = () => {
+    if (api.app && api.app.undo) api.app.undo();
+    setAppliedKey(null);
   };
   const members = rec ? clusterNear(all, { off: !cluster }).find(c => c.members.some(m => m.key === rec.key)).members : [];
   const disabled = busy || !cpmOk || noRes;
@@ -105,6 +112,7 @@ export default function F192Window({ api }) {
       <header className="opt-head">
         <h2>{t('title')}</h2>
         <span className="opt-muted">{project.name}</span>
+        {cpmOk && Number.isFinite(Number(cpm.makespan)) ? <Chip testid="f192-makespan">{String(cpm.makespan)}</Chip> : null}
         {sample ? <Chip testid="f192-sample">{t('sample')}</Chip> : null}
         {all.length ? <Chip kind="good" testid="f192-pareto-chip">{t('pareto_n', { n: paretoSet.size })}</Chip> : null}
       </header>
@@ -183,7 +191,9 @@ export default function F192Window({ api }) {
         <section className="opt-cmp" data-testid="f192-analyze" aria-label={t('analyze_title', { n: r.n })}>
           <header className="opt-pop-h"><b>{t('analyze_title', { n: r.n })}</b><span className="opt-row">
             <Delivery test="f192-present" make={()=>optimizedSpec(r,planList,scen,tgt)}/>
-            <Btn kind="primary" disabled={!canWrite || !mine} onClick={() => apply(r)} data-testid="f192-apply">{t('apply')}</Btn><Btn onClick={() => setAnalyze(null)}>{t('close')}</Btn></span></header>
+            <Btn kind="primary" disabled={!canWrite || !mine} onClick={() => apply(r)} data-testid="f192-apply">{t('apply')}</Btn>
+            {appliedKey === r.key ? <Btn onClick={undoApply} data-testid="f192-undo">{t('undo_apply')}</Btn> : null}
+            <Btn onClick={() => setAnalyze(null)}>{t('close')}</Btn></span></header>
           <p className="opt-muted">{mine ? t('analyze_note') : r.type === 'targeted' ? t('apply_targeted') : t('apply_other')}</p>
           <div className="opt-scroll"><table className="c4-tbl"><thead><tr><th>{t('col_act')}</th><th>{t('col_start')}</th><th>{t('col_end')}</th></tr></thead>
             <tbody>{project.activities.filter(a => r.S[a.id] != null).slice(0, 60).map(a => <tr key={a.id}><td>{a.name || a.id}</td><td>{dayIso(startDate, r.S[a.id])}</td><td>{dayIso(startDate, Math.max(r.S[a.id], r.ms[a.id] - 1))}</td></tr>)}</tbody></table></div>
