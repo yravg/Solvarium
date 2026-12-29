@@ -8,6 +8,8 @@
 //! - [`forensics`] — Baseline vs current schedule diff (`MIP 3.3`) & Time Impact Analysis (`MIP 3.6 / 3.7`)
 //! - [`verify`] — Deterministic schedule & resource feasibility verifier + research benchmark KPI scorer
 
+pub mod collapsed;
+pub mod correlate;
 pub mod cpm_fast;
 pub mod crash;
 pub mod dcma;
@@ -18,9 +20,20 @@ pub mod forensics;
 pub mod integrity;
 pub mod measured_mile;
 pub mod model;
+pub mod qsra;
 pub mod risk;
+pub mod sensitivity;
 pub mod verify;
+pub mod weather;
 
+pub use collapsed::{
+    CollapsedEachResult, CollapsedEventInput, CollapsedFinish, CollapsedMissingEvent,
+    CollapsedRemovedEvent, CollapsedRequest, CollapsedResult, compute_collapsed,
+};
+pub use correlate::{
+    CheckMatrixResult, CorrGroupInput, GroupConflict, MatrixChange, MatrixSuggestion, check_matrix,
+    eig_sym, pearson_for, spearman, spearman_for,
+};
 pub use crash::{
     CrashCurveRequest, CrashCurveResult, CrashOptionSeg, CrashStepRow, MinCutInLink,
     MinCutRequest, MinCutResult, crash_curve, min_cut,
@@ -43,17 +56,23 @@ pub use integrity::{
 };
 pub use measured_mile::{
     MeasuredMileRef, MeasuredMileRequest, MeasuredMileResult, MeasuredMileRow, MeasuredMileSheet,
-    measured_mile,
+    measured_mile, measured_mile_typed,
 };
 pub use model::{
     ActivityStatus, AnalysisActivity, AnalysisCalendar, AnalysisConstraint, AnalysisLink,
     AnalysisProject, AnalysisResource, LinkKind,
 };
+pub use qsra::{
+    ShapeOutcome, ShapeResult, TailAnalysisResult, TailGroupRow, detect_shape_typed,
+    tail_analysis_typed,
+};
 pub use risk::{
     BLOCK, DistKind, DotnetRandom, DriverRow, RiskEvent, RiskRequest, RiskResult, UncertaintySpec,
     acumen_p_value, block_seed, norm_inv, simulate_mc, trigen_to_tri,
 };
+pub use sensitivity::{cost_tornado_events_typed, histogram_typed};
 pub use verify::{VerifyRequest, VerifyResult, VerifyWeights, verify_schedule};
+pub use weather::{monthly_workability_typed, waiting_time_typed};
 
 #[cfg(test)]
 mod tests {

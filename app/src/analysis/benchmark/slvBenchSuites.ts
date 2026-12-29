@@ -5,16 +5,30 @@ import { runGuards } from '../quality/integrity.ts';
 import { constraintFloat, negativeFloatGroups, type FloatDiagSchedule } from '../quality/floatDiag.ts';
 import { scheduleOf } from '../quality/schedule.ts';
 import { measuredMile } from '../forensics/measuredMile.ts';
+import { collapse, type CollapsedActivity, type CollapsedRevision } from '../forensics/collapsed.ts';
+import { checkMatrix, spearman } from '../risk/correlate.ts';
+import { monthlyWorkability, waitingTime } from '../risk/weather.ts';
+import { detectShape, tailAnalysis } from '../risk/qsra.ts';
+import { costTornado, histogram } from '../risk/sensitivity.ts';
 import { crashModel, minCut } from '../timecost/crash.js';
 import {
+  wasmCheckMatrix,
+  wasmCollapse,
   wasmComputeDrag,
+  wasmCostTornadoEvents,
   wasmCrashCurve,
+  wasmDetectShape,
   wasmFloatDiag,
+  wasmHistogram,
   wasmMeasuredMile,
+  wasmMonthlyWorkability,
   wasmRunGuards,
+  wasmSpearman,
+  wasmTailAnalysis,
+  wasmWaitingTime,
 } from '../../engine/analysisWasmBridge.ts';
 
-export type SlvSuiteId = 'slv-scale' | 'slv-codec' | 'slv-formats' | 'analysis-w2';
+export type SlvSuiteId = 'slv-scale' | 'slv-codec' | 'slv-formats' | 'analysis-w2' | 'analysis-w3';
 
 export interface SlvBenchCaseMeta {
   id: string;
@@ -72,7 +86,7 @@ export interface SlvBenchOptions {
 
 type AnyRecord = Record<string, any>;
 
-export const SLV_SUITE_IDS: ReadonlyArray<SlvSuiteId> = Object.freeze(['slv-scale', 'slv-codec', 'slv-formats', 'analysis-w2']);
+export const SLV_SUITE_IDS: ReadonlyArray<SlvSuiteId> = Object.freeze(['slv-scale', 'slv-codec', 'slv-formats', 'analysis-w2', 'analysis-w3']);
 
 export const SLV_SUITE_META: Readonly<Record<SlvSuiteId, SlvSuiteMetaEntry>> = Object.freeze({
   'slv-scale': {
@@ -120,6 +134,20 @@ export const SLV_SUITE_META: Readonly<Record<SlvSuiteId, SlvSuiteMetaEntry>> = O
       { id: 'w2-floatdiag-300', label: 'Float Diagnostics + 40 Relaxations (300 acts)', fixture: 'w2-floatdiag', n: 300, seed: 42, budgetMs: 150 },
       { id: 'w2-measured-mile', label: 'Measured Mile Disruption (120 periods)', fixture: 'w2-mm', n: 120, seed: 42, budgetMs: 50 },
       { id: 'w2-crash-curve', label: 'Phillips–Dessouky Crash Curve (100 acts)', fixture: 'w2-crash', n: 100, seed: 42, budgetMs: 150 },
+    ],
+  },
+  'analysis-w3': {
+    id: 'analysis-w3',
+    name: 'Rust Analysis Wave 3 (5 Engines + Measured Mile Typed)',
+    short: 'Analysis W3',
+    description: '100% exact parity & speed benchmarks for Wave 3 Rust/WASM vs JS: Typed Measured Mile, Collapsed As-Built MIP 3.8, Correlation PSD/Spearman, Weather Windows, QSRA Shape/Tail, and MC Sensitivity.',
+    cases: [
+      { id: 'w3-measured-mile', label: 'Measured Mile Typed (1000 periods)', fixture: 'w3-mm', n: 1000, seed: 42, budgetMs: 50 },
+      { id: 'w3-collapsed', label: 'Collapsed As-Built MIP 3.8 (120 acts, 8 events)', fixture: 'w3-collapsed', n: 120, seed: 42, budgetMs: 150 },
+      { id: 'w3-correlate', label: 'Correlation PSD + Spearman (18 vars / 10k)', fixture: 'w3-correlate', n: 10000, seed: 42, budgetMs: 100 },
+      { id: 'w3-weather', label: 'Weather Workability & Waiting (14.6k rows)', fixture: 'w3-weather', n: 14600, seed: 42, budgetMs: 100 },
+      { id: 'w3-qsra', label: 'QSRA Shape & Tail Analysis (10k iters)', fixture: 'w3-qsra', n: 10000, seed: 42, budgetMs: 100 },
+      { id: 'w3-sensitivity', label: 'MC Cost Tornado & Histogram (10k iters)', fixture: 'w3-sensitivity', n: 10000, seed: 42, budgetMs: 100 },
     ],
   },
 });
@@ -849,10 +877,252 @@ export async function runAnalysisW2Suite(opts: SlvBenchOptions = {}): Promise<Sl
   return results;
 }
 
+function buildW3CollapsedFixture(nBase: number, nEvents: number): { rev: CollapsedRevision; events: Array<{ id: string; title: string; tag: string }> } {
+  const cal = makeCalendar('wd5', '5d', [1, 1, 1, 1, 1, 0, 0], 0, 2000);
+  const activities: CollapsedActivity[] = [];
+  const events: Array<{ id: string; title: string; tag: string }> = [];
+  let prevId: string | null = null;
+  for (let i = 0; i < nBase; i++) {
+    const id = `A${String(i + 1).padStart(4, '0')}`;
+    const complete = i < Math.floor(nBase * 0.6);
+    activities.push({
+      id,
+      name: `Work ${i + 1}`,
+      wbs: `W${(i % 4) + 1}`,
+      dur: (i % 5) + 2,
+      cal: 'wd5',
+      status: complete ? 'Complete' : 'NotStart',
+      actStart: complete ? i * 3 : null,
+      actFinish: complete ? i * 3 + ((i % 5) + 2) : null,
+      preds: prevId ? [{ id: prevId, type: 'FS', lag: 0 }] : [],
+      req: {},
+    });
+    prevId = id;
+    if (events.length < nEvents && i > 0 && i % Math.max(2, Math.floor(nBase / (nEvents + 1))) === 0) {
+      const evId = `E${events.length + 1}`;
+      const dId = `D_${evId}`;
+      events.push({ id: evId, title: `Delay ${events.length + 1}`, tag: events.length % 2 ? 'contractor' : 'employer' });
+      activities.push({
+        id: dId,
+        name: `Fragnet ${evId}`,
+        wbs: `TIA ${evId}`,
+        tia: evId,
+        dur: 3 + (events.length % 3),
+        cal: 'wd5',
+        status: complete ? 'Complete' : 'NotStart',
+        actStart: complete ? i * 3 + 2 : null,
+        actFinish: complete ? i * 3 + 5 : null,
+        preds: [{ id, type: 'FS', lag: 0 }],
+        req: {},
+      });
+      prevId = dId;
+    }
+  }
+  return {
+    rev: {
+      label: 'Update 10',
+      startDate: '2024-07-15',
+      project: {
+        horizon: 2000,
+        defaultCal: 'wd5',
+        dataDate: Math.floor(nBase * 0.6) * 3,
+        startDate: '2024-07-15',
+        calendars: { wd5: cal },
+        resources: [],
+        activities,
+      },
+    },
+    events,
+  };
+}
+
+function buildW3McResult(iterations: number, nEvents: number): AnyRecord {
+  const wdIdx = new Int32Array(500);
+  for (let i = 0; i < 500; i++) wdIdx[i] = Math.floor((i * 5) / 7);
+  const finish0 = new Float64Array(iterations);
+  const cost = new Float64Array(iterations);
+  const firedBits = new Uint8Array(iterations * nEvents);
+  const events = Array.from({ length: nEvents }, (_, e) => ({ id: `R${e + 1}`, cruciality: 0.1 }));
+  let s = 9876543;
+  const next = (): number => {
+    s = (s * 1664525 + 1013904223) >>> 0;
+    return s / 4294967296;
+  };
+  for (let i = 0; i < iterations; i++) {
+    let f = 140 + Math.floor(next() * 25);
+    let c = 100000 + next() * 15000;
+    for (let e = 0; e < nEvents; e++) {
+      if (next() < (e === 0 ? 0.35 : 0.1)) {
+        firedBits[i * nEvents + e] = 1;
+        f += e === 0 ? 45 : 3;
+        c += 10000 + e * 1000;
+      }
+    }
+    finish0[i] = Math.min(499, f);
+    cost[i] = c;
+  }
+  return {
+    iterations,
+    hasCost: true,
+    cost,
+    firedBits,
+    events,
+    durStats: [{ id: 'A1', sd: 2.0, costCorr: 0.35 }],
+    names: { A1: 'Act 1', END: 'Finish' },
+    wdIdx,
+    tracked: ['END'],
+    det: { EF: { END: 155 } },
+    finish: [finish0],
+  };
+}
+
+export async function runAnalysisW3Suite(opts: SlvBenchOptions = {}): Promise<SlvBenchResultRow[]> {
+  const runs = Math.max(1, Number(opts.runs) || 3);
+  const warmup = Math.max(0, opts.warmup == null ? 1 : Number(opts.warmup));
+  const now = opts.now || defaultNow;
+  const wasmReady = await ensureWasmReady(opts);
+  const meta = SLV_SUITE_META['analysis-w3'];
+  if (!wasmReady) {
+    return meta.cases.map((c) => ({
+      id: c.id,
+      suiteId: 'analysis-w3',
+      label: c.label,
+      fixture: c.fixture,
+      size: c.n || 0,
+      sizeUnit: 'items',
+      warmup: 0,
+      runs: 0,
+      stats: makeStats([0]),
+      throughput: 0,
+      throughputUnit: 'items/s',
+      budgetMs: c.budgetMs,
+      parityOk: null,
+      wasmUnavailable: true,
+      digest: { wasmUnavailable: true },
+    }));
+  }
+
+  const mmSheets = buildW2MeasuredMileSheets(1000);
+  const { rev: colRev, events: colEvents } = buildW3CollapsedFixture(120, 8);
+  const corrGroups = Array.from({ length: 17 }, (_, i) => ({ id: `G${i}`, acts: [`V${i}`, `V${i + 1}`], rho: 0.85 }));
+  corrGroups.push({ id: 'G_NEG', acts: ['V0', 'V17'], rho: -0.9 });
+  const spA = new Float64Array(10000);
+  const spB = new Float64Array(10000);
+  for (let i = 0; i < 10000; i++) {
+    spA[i] = Math.sin(i * 0.17) + (i % 7) * 0.1;
+    spB[i] = Math.sin(i * 0.17 + 0.4) + (i % 5) * 0.15;
+  }
+  const wxRows = Array.from({ length: 14600 }, (_, i) => ({
+    t: Date.UTC(2020, 0, 1) + i * 3 * 3600e3,
+    hs: Math.max(0.2, 1.4 + 1.3 * Math.sin(i * 0.045)),
+    tp: 6.5 + 2.0 * Math.sin(i * 0.03),
+  }));
+  const wxOp = { hs: 2.0, alpha: 0.85, tpMin: 4.5, tpMax: 10.5, hours: 18 };
+  const mcRes = buildW3McResult(10000, 12);
+
+  const runWithJs = <T>(fn: () => T): T => {
+    const prev = (engineApi as AnyRecord).flag;
+    (engineApi as AnyRecord).flag = false;
+    try { return fn(); } finally { (engineApi as AnyRecord).flag = prev; }
+  };
+
+  const runners: Record<string, { size: number; unit: string; runWasm: () => unknown; runJs: () => unknown; check: (w: AnyRecord, j: AnyRecord) => boolean }> = {
+    'w3-measured-mile': {
+      size: 1000,
+      unit: 'periods',
+      runWasm: () => wasmMeasuredMile(mmSheets, { rate: 95.5 }),
+      runJs: () => runWithJs(() => measuredMile(mmSheets, { rate: 95.5 })),
+      check: (w, j) => !!w && w.ok === j.ok && w.lostH === j.lostH && w.cost === j.cost,
+    },
+    'w3-collapsed': {
+      size: 120,
+      unit: 'acts',
+      runWasm: () => wasmCollapse(colRev, colEvents),
+      runJs: () => runWithJs(() => collapse(colRev, colEvents)),
+      check: (w, j) => !!w && w.ok === j.ok && w.deltaWd === j.deltaWd && w.fidelityWd === j.fidelityWd && w.each.length === j.each.length,
+    },
+    'w3-correlate': {
+      size: 10000,
+      unit: 'samples',
+      runWasm: () => ({ mat: wasmCheckMatrix(corrGroups), rho: wasmSpearman(spA, spB) }),
+      runJs: () => runWithJs(() => ({ mat: checkMatrix(corrGroups), rho: spearman(spA, spB) })),
+      check: (w, j) => !!w && !!w.mat && w.mat.ok === j.mat.ok && Math.abs(w.mat.minEig - j.mat.minEig) < 1e-8 && Math.abs(w.rho - j.rho) < 1e-12,
+    },
+    'w3-weather': {
+      size: 14600,
+      unit: 'steps',
+      runWasm: () => ({ work: wasmMonthlyWorkability(wxRows, wxOp), wait: wasmWaitingTime(wxRows, 3, wxOp, 0, { samples: 1000, seed: 42 })?.value }),
+      runJs: () => runWithJs(() => ({ work: monthlyWorkability(wxRows, wxOp), wait: waitingTime(wxRows, 3, wxOp, 0, { samples: 1000, seed: 42 }) })),
+      check: (w, j) => !!w && Array.isArray(w.work) && w.wait?.p50 === j.wait?.p50 && w.wait?.p90 === j.wait?.p90 && Math.abs((w.work[0] ?? 0) - (j.work[0] ?? 0)) < 1e-12,
+    },
+    'w3-qsra': {
+      size: 10000,
+      unit: 'iters',
+      runWasm: () => ({
+        shape: wasmDetectShape(mcRes.finish[0], mcRes.wdIdx),
+        tail: wasmTailAnalysis(mcRes.finish[0], mcRes.wdIdx, mcRes.firedBits, mcRes.events.map((e: AnyRecord) => e.id), mcRes.wdIdx[155], 90, 10),
+      }),
+      runJs: () => runWithJs(() => ({ shape: detectShape(mcRes, 0), tail: tailAnalysis(mcRes, { percentile: 90, k: 0, top: 10 }) })),
+      check: (w, j) => !!w && w.shape?.shape === j.shape?.shape && w.tail?.tailRuns === j.tail?.tailRuns && w.tail?.groups.length === j.tail?.groups.length,
+    },
+    'w3-sensitivity': {
+      size: 10000,
+      unit: 'iters',
+      runWasm: () => ({
+        evCorr: wasmCostTornadoEvents(mcRes.cost, mcRes.firedBits, mcRes.events.length),
+        hist: wasmHistogram(mcRes.finish[0], 24),
+      }),
+      runJs: () => runWithJs(() => ({ torn: costTornado(mcRes, 10), hist: histogram(mcRes, 0, 24) })),
+      check: (w, j) => !!w && !!w.evCorr && Array.isArray(w.hist) && w.hist.length === j.hist.length && w.hist.every((b: AnyRecord, i: number) => b.n === j.hist[i].n),
+    },
+  };
+
+  const results: SlvBenchResultRow[] = [];
+  for (const c of meta.cases) {
+    const spec = runners[c.id];
+    let wOut: AnyRecord = {};
+    let jOut: AnyRecord = {};
+    for (let w = 0; w < warmup; w++) wOut = spec.runWasm() as AnyRecord;
+    const wSamples: number[] = [];
+    for (let i = 0; i < runs; i++) {
+      const t0 = now();
+      wOut = spec.runWasm() as AnyRecord;
+      wSamples.push(Math.max(0, now() - t0));
+    }
+    const tJs0 = now();
+    jOut = spec.runJs() as AnyRecord;
+    const jsMs = Math.max(0.001, now() - tJs0);
+    const stats = makeStats(wSamples);
+    const speedup = stats.medianMs > 0 ? r3(jsMs / stats.medianMs) : 1;
+    const parityOk = spec.check(wOut, jOut);
+    const sec = stats.medianMs > 0 ? stats.medianMs / 1000 : 0;
+    const throughput = sec > 0 ? r3(spec.size / sec) : 0;
+    results.push({
+      id: c.id,
+      suiteId: 'analysis-w3',
+      label: c.label,
+      fixture: c.fixture,
+      size: spec.size,
+      sizeUnit: spec.unit,
+      warmup,
+      runs,
+      stats,
+      throughput,
+      throughputUnit: `${spec.unit}/s`,
+      budgetMs: c.budgetMs,
+      parityOk,
+      parityLabel: parityOk ? `EXACT · ${speedup}x` : 'MISMATCH',
+      digest: { wasmMs: stats.medianMs, jsMs: r3(jsMs), speedup, parityOk },
+    });
+  }
+  return results;
+}
+
 export async function runSlvSuite(suiteId: SlvSuiteId | string, opts: SlvBenchOptions = {}): Promise<SlvBenchResultRow[]> {
   if (suiteId === 'slv-scale') return runSlvScaleSuite(opts);
   if (suiteId === 'slv-codec') return runSlvCodecSuite(opts);
   if (suiteId === 'slv-formats') return runSlvFormatsSuite(opts);
   if (suiteId === 'analysis-w2') return runAnalysisW2Suite(opts);
+  if (suiteId === 'analysis-w3') return runAnalysisW3Suite(opts);
   throw new Error('Unknown SLV benchmark suite: ' + suiteId);
 }

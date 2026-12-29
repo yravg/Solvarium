@@ -2,6 +2,7 @@
 // An operation is workable at a step when Hs ≤ alpha × Hs limit and, when both are given, Tp lies in its
 // range. Pure and seeded: the same series, limits and seed give the same numbers.
 import { makeRng, pct } from './sample.ts';
+import { wasmMonthlyWorkability, wasmWaitingTime } from '../../engine/analysisWasmBridge.ts';
 
 export interface HindcastRow {
   t: number;
@@ -71,6 +72,8 @@ const workable = (r: HindcastRow, op: WeatherLimit): boolean => r.hs <= (op.alph
 
 // Share of time workable per calendar month (0–1, null for a month with no data).
 export function monthlyWorkability(rows: HindcastRow[], op: WeatherLimit): Array<number | null> {
+  const wasmRes = wasmMonthlyWorkability(rows, op);
+  if (wasmRes) return wasmRes;
   const n: number[] = Array(12).fill(0), w: number[] = Array(12).fill(0);
   for (const r of rows) { const m = new Date(r.t).getUTCMonth(); n[m]++; if (workable(r, op)) w[m]++; }
   return n.map((k, m) => (k ? w[m] / k : null));
@@ -80,6 +83,8 @@ export function monthlyWorkability(rows: HindcastRow[], op: WeatherLimit): Array
 // random steps inside `month` (0–11) across every year of the record. Starts with no window before the
 // record ends are left out and counted. → { p50, p90, samples, noWindow } in hours, or null without starts.
 export function waitingTime(rows: HindcastRow[], stepH: number, op: WeatherLimit, month: number, { samples = 500, seed = 1 }: { samples?: number; seed?: number } = {}): WaitingTimeResult | null {
+  const wasmRes = wasmWaitingTime(rows, stepH, op, month, { samples, seed });
+  if (wasmRes) return wasmRes.value;
   const ok = rows.map(r => workable(r, op));
   const need = Math.max(1, Math.ceil(op.hours / stepH));
   const nextWin = new Int32Array(rows.length + 1).fill(-1); // first step ≥ i where a full window starts

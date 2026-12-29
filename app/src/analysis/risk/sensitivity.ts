@@ -2,6 +2,7 @@
 // SSI tornados, driving paths with hidden-critical flags, merge bias and the pre-run heuristic.
 // Tornados are ranked by cruciality or SSI, never by correlation (F27 acceptance).
 import { pct } from './sample.ts';
+import { wasmCostTornadoEvents, wasmHistogram } from '../../engine/analysisWasmBridge.ts';
 
 export const PLEVELS: any = [10, 20, 30, 40, 50, 60, 70, 80, 90];
 
@@ -35,6 +36,8 @@ export function detRank(r: any = undefined, k: any = 0) {
 // Histogram of finishes in working days, bins of `w` wd. Returns [{ from, to, n }] with day indices.
 export function histogram(r: any = undefined, k: any = 0, bins: any = 24) {
   const xs: any = r.finish[k];
+  const wasmRes = wasmHistogram(xs, bins);
+  if (wasmRes) return wasmRes;
   let lo: any = Infinity, hi = -Infinity;
   for (const x of xs) { if (x < lo) lo = x; if (x > hi) hi = x; }
   const span: any = Math.max(1, hi - lo + 1), w = Math.max(1, Math.ceil(span / bins));
@@ -62,15 +65,20 @@ export function crucialityTornado(r: any = undefined, top: any = 6) {
 // with total cost, ranked by |r|. Returns [{ id, name, kind: 'activity' | 'event', r }]; [] without cost.
 export function costTornado(r: any = undefined, top: any = 6) {
   if (!r.hasCost) return [];
-  const n: any = r.iterations, c = r.cost, cm = c.reduce((a: any = undefined, b: any = undefined) => a + b, 0) / n;
-  const cs: any = Math.sqrt(c.reduce((a: any = undefined, b: any = undefined) => a + (b - cm) ** 2, 0) / n);
   const E: any = r.events.length;
-  const ev: any = r.events.map((e: any = undefined, k: any = undefined) => {
-    let f: any = 0, fc = 0;
-    for (let i: any = 0; i < n; i++) if (r.firedBits[i * E + k]) { f++; fc += c[i]; }
-    const p: any = f / n, sd = Math.sqrt(p * (1 - p));
-    return { id: e.id, name: e.id, kind: 'event', r: sd > 0 && cs > 0 ? (fc / n - p * cm) / (sd * cs) : 0 };
-  });
+  const wasmCorr = E > 0 ? wasmCostTornadoEvents(r.cost, r.firedBits, E) : null;
+  const ev: any = wasmCorr
+    ? r.events.map((e: any = undefined, k: any = undefined) => ({ id: e.id, name: e.id, kind: 'event', r: wasmCorr[k] }))
+    : (() => {
+        const n: any = r.iterations, c = r.cost, cm = c.reduce((a: any = undefined, b: any = undefined) => a + b, 0) / n;
+        const cs: any = Math.sqrt(c.reduce((a: any = undefined, b: any = undefined) => a + (b - cm) ** 2, 0) / n);
+        return r.events.map((e: any = undefined, k: any = undefined) => {
+          let f: any = 0, fc = 0;
+          for (let i: any = 0; i < n; i++) if (r.firedBits[i * E + k]) { f++; fc += c[i]; }
+          const p: any = f / n, sd = Math.sqrt(p * (1 - p));
+          return { id: e.id, name: e.id, kind: 'event', r: sd > 0 && cs > 0 ? (fc / n - p * cm) / (sd * cs) : 0 };
+        });
+      })();
   const acts: any = r.durStats.map((d: any) => ({ id: d.id, name: r.names ? r.names[d.id] : d.id, kind: 'activity', r: d.costCorr || 0 }));
   return [...acts, ...ev].filter(x => x.r !== 0).sort((a: any = undefined, b: any = undefined) => Math.abs(b.r) - Math.abs(a.r)).slice(0, top);
 }
