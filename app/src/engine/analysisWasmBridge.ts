@@ -2150,3 +2150,227 @@ export function wasmSchedgenCalendarScan(
   if (!raw || raw.length < 3) return null;
   return raw;
 }
+
+// ============================================================================
+// Wave 10: Logic Gen, Playback Curves, XLG Rate Curves, ALICE Resource Level, Contract Exposure
+// ============================================================================
+
+export function wasmLogicOpenCounts(
+  flags: Uint8Array,
+  predOffsets: Uint32Array,
+  predFrom: Uint32Array,
+): Uint32Array | null {
+  if (!door.enabled()) return null;
+  const raw = callWasmRaw<Uint32Array>('analysis_logic_open_counts_typed', [
+    flags,
+    predOffsets,
+    predFrom,
+  ]);
+  if (!raw || raw.length !== 3) return null;
+  return raw;
+}
+
+export function wasmLogicGenerate(
+  flags: Uint8Array,
+  idRank: Uint32Array,
+  starts: Float64Array,
+  finishes: Float64Array,
+  reqCounts: Uint32Array,
+  wbsGroups: Int32Array,
+  predOffsets: Uint32Array,
+  predFrom: Uint32Array,
+  resOffsets: Uint32Array,
+  resActs: Uint32Array,
+  depth: number,
+  pass: number,
+): Float64Array | null {
+  if (!door.enabled()) return null;
+  const raw = callWasmRaw<Float64Array>('analysis_logic_generate_typed', [
+    flags,
+    idRank,
+    starts,
+    finishes,
+    reqCounts,
+    wbsGroups,
+    predOffsets,
+    predFrom,
+    resOffsets,
+    resActs,
+    depth >>> 0,
+    pass >>> 0,
+  ]);
+  if (!raw) return null;
+  return raw;
+}
+
+export function wasmPlaybackSCurve(
+  starts: Float64Array,
+  finishes: Float64Array,
+  costs: Float64Array,
+  dataDate: number,
+  t0: number,
+  t1: number,
+): Float64Array | null {
+  if (!door.enabled()) return null;
+  const raw = callWasmRaw<Float64Array>('analysis_playback_scurve_typed', [
+    starts,
+    finishes,
+    costs,
+    dataDate | 0,
+    t0 | 0,
+    t1 | 0,
+  ]);
+  if (!raw || raw.length < 1) return null;
+  return raw;
+}
+
+export function wasmPlaybackCountCurve(
+  finishes: Float64Array,
+  t0: number,
+  t1: number,
+): Float64Array | null {
+  if (!door.enabled()) return null;
+  const raw = callWasmRaw<Float64Array>('analysis_playback_count_curve_typed', [
+    finishes,
+    t0 | 0,
+    t1 | 0,
+  ]);
+  if (!raw || raw.length < 1) return null;
+  return raw;
+}
+
+export function wasmXlgRateSCurve(
+  qty: Float64Array,
+  prodMin: Float64Array,
+  planRate: number,
+): Float64Array | null {
+  if (!door.enabled()) return null;
+  const raw = callWasmRaw<Float64Array>('analysis_xlg_rate_scurve_typed', [
+    qty,
+    prodMin,
+    planRate,
+  ]);
+  if (!raw || raw.length !== 3 + 2 * qty.length) return null;
+  return raw;
+}
+
+export function wasmXlgRatePearson(xs: Float64Array, ys: Float64Array): number | undefined {
+  if (!door.enabled()) return undefined;
+  const raw = callWasmRaw<number>('analysis_xlg_rate_pearson_typed', [xs, ys]);
+  if (raw === null || raw === undefined) return undefined;
+  return raw;
+}
+
+export function wasmXlgRateHistogram(mins: Float64Array, bounds: Float64Array): Uint32Array | null {
+  if (!door.enabled()) return null;
+  const raw = callWasmRaw<Uint32Array>('analysis_xlg_rate_histogram_typed', [mins, bounds]);
+  if (!raw || raw.length !== bounds.length + 1) return null;
+  return raw;
+}
+
+export function wasmXlgRateLineTable(
+  km: Float64Array,
+  layDays: Float64Array,
+  joints: Float64Array,
+  prodH: Float64Array,
+): Float64Array | null {
+  if (!door.enabled()) return null;
+  const raw = callWasmRaw<Float64Array>('analysis_xlg_rate_line_table_typed', [
+    km,
+    layDays,
+    joints,
+    prodH,
+  ]);
+  if (!raw || raw.length !== km.length * 3 + 7) return null;
+  return raw;
+}
+
+export function wasmXlgRateDowntimeSplit(
+  hFlat: Float64Array,
+  nRows: number,
+  nCauses: number,
+): Float64Array | null {
+  if (!door.enabled()) return null;
+  const raw = callWasmRaw<Float64Array>('analysis_xlg_rate_downtime_split_typed', [
+    hFlat,
+    nRows >>> 0,
+    nCauses >>> 0,
+  ]);
+  if (!raw || raw.length !== 1 + 2 * nCauses + nRows) return null;
+  return raw;
+}
+
+export function wasmXlgRateRepairRates(
+  repairs: Float64Array,
+  joints: Float64Array,
+): Float64Array | null {
+  if (!door.enabled()) return null;
+  const raw = callWasmRaw<Float64Array>('analysis_xlg_rate_repair_rates_typed', [repairs, joints]);
+  if (!raw || raw.length !== repairs.length + 3) return null;
+  return raw;
+}
+
+export function wasmXlgRateMatrix(
+  hFlat: Float64Array,
+  nRows: number,
+  nLocs: number,
+): Float64Array | null {
+  if (!door.enabled()) return null;
+  const raw = callWasmRaw<Float64Array>('analysis_xlg_rate_matrix_typed', [
+    hFlat,
+    nRows >>> 0,
+    nLocs >>> 0,
+  ]);
+  if (!raw || raw.length !== 3 * nRows + nLocs + 1) return null;
+  return raw;
+}
+
+export function wasmAliceResourceLevel(
+  durs: Float64Array,
+  asgOffsets: Uint32Array,
+  asgRsrcIdx: Int32Array,
+  asgBudgeted: Float64Array,
+  rsrcIsTrade: Uint8Array,
+): Uint32Array | null {
+  if (!door.enabled()) return null;
+  const raw = callWasmRaw<Uint32Array>('analysis_alice_resource_level_typed', [
+    durs,
+    asgOffsets,
+    asgRsrcIdx,
+    asgBudgeted,
+    rsrcIsTrade,
+  ]);
+  if (!raw || raw.length !== 5 + durs.length) return null;
+  return raw;
+}
+
+export function wasmContractExposure(
+  statusCode: Uint8Array,
+  modeCode: Uint8Array,
+  dueVal: Float64Array,
+  fcVal: Float64Array,
+  rate: Float64Array,
+  isWeek: Uint8Array,
+  cap: Float64Array,
+  grace: Float64Array,
+  weekMask: Uint8Array,
+  offDays: Int32Array,
+  onDays: Int32Array,
+): Float64Array | null {
+  if (!door.enabled()) return null;
+  const raw = callWasmRaw<Float64Array>('analysis_contract_exposure_typed', [
+    statusCode,
+    modeCode,
+    dueVal,
+    fcVal,
+    rate,
+    isWeek,
+    cap,
+    grace,
+    weekMask,
+    offDays,
+    onDays,
+  ]);
+  if (!raw || raw.length !== 7 + statusCode.length * 5) return null;
+  return raw;
+}

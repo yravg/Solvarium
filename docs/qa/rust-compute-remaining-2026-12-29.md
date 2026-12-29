@@ -1,0 +1,381 @@
+# Rust Compute Remaining Inventory (`app/src/analysis/` & `app/src/schedgen/`) — 2026-12-29
+
+Snapshot baseline: `origin/main` at PR #251 (Wave 9, 40 engines ported) before Wave 10 edits.
+
+## Summary Counts & Byte Sizes
+
+| Category | Pre-Wave 10 Files | Pre-Wave 10 Bytes | Share of Files | Share of Bytes | Post-Wave 10 Files | Post-Wave 10 Bytes |
+|---|---:|---:|---:|---:|---:|---:|
+| `ALREADY_PORTED_RUST` | 43 | 651,724 | 12.6% | 14.9% | 48 | 691,021 |
+| `PURE_COMPUTE_TO_PORT` | 121 | 1,338,522 | 35.5% | 30.6% | 116 | 1,299,225 |
+| `UI_FORMATTER_ADAPTER` | 177 | 2,388,617 | 51.9% | 54.5% | 177 | 2,388,617 |
+| **Total** | **341** | **4,378,863** | **100.0%** | **100.0%** | **341** | **4,378,863** |
+
+- **Waves remaining to 100% pure compute in Rust (at 5 engines/wave after Wave 10):** `ceil(116 / 5) = 24` waves (or fewer when closely related helper modules are consolidated per crate module).
+- **Compute-only coverage (excluding `UI_FORMATTER_ADAPTER`):** Pre-Wave 10: **43/164** files (26.2%); Post-Wave 10: **48/164** files (29.3%).
+
+## Wave 10 Selected Targets (5 Engines — 45 Total Ported)
+
+1. `analysis/logic/generate.ts` -> `solvarium-analysis/src/logic_gen.rs` (Schedule Logic Generator & Open-End Graph Engine: `openCounts`, `generateLogic` core graph + incremental cycle-free reachability + date-conflict checks)
+2. `analysis/timecost/playback.ts` -> `solvarium-analysis/src/playback_curves.rs` (Time-Cost Playback Curves: `sCurve`, `hoursCurve`, `countCurve`)
+3. `analysis/xlg/rateCurves.ts` -> `solvarium-analysis/src/xlg_rate_curves.rs` (XLG Production Rate Dashboard Curves & Statistics: `lineTable`, `sCurve`, `pearson`, `downtimeSplit`, `repairRates`, `histogram`, `pareto`, `matrix`)
+4. `analysis/alice/resourceLevel.ts` -> `solvarium-analysis/src/alice_resource_level.rs` (ALICE Resource Tagging Maturity Classifier: `resourceLevel` L1/L2/L3/L4)
+5. `analysis/contract/exposure.ts` -> `solvarium-analysis/src/contract_exposure.rs` (Contract LD Exposure & Working-Day Gap Calculator: `exposureFor`, `exposureSummary`)
+
+## Complete File-by-File Classification
+
+### 1. `ALREADY_PORTED_RUST` (43 files, 651,724 bytes, 12,050 lines)
+
+| File | Bytes | Lines | Classification |
+|---|---:|---:|---|
+| `app/src/analysis/alice/costReport.ts` | 4558 | 123 | `ALREADY_PORTED_RUST` |
+| `app/src/analysis/alice/materials.ts` | 14978 | 340 | `ALREADY_PORTED_RUST` |
+| `app/src/analysis/baselines/baselineSync.ts` | 18668 | 575 | `ALREADY_PORTED_RUST` |
+| `app/src/analysis/forensics/collapsed.ts` | 8303 | 199 | `ALREADY_PORTED_RUST` |
+| `app/src/analysis/forensics/dragAnalysis.ts` | 4915 | 131 | `ALREADY_PORTED_RUST` |
+| `app/src/analysis/forensics/measuredMile.ts` | 7979 | 154 | `ALREADY_PORTED_RUST` |
+| `app/src/analysis/forensics/oos.ts` | 3483 | 51 | `ALREADY_PORTED_RUST` |
+| `app/src/analysis/forensics/trend.ts` | 18935 | 306 | `ALREADY_PORTED_RUST` |
+| `app/src/analysis/optimize/solutionSet.ts` | 8862 | 195 | `ALREADY_PORTED_RUST` |
+| `app/src/analysis/parity/spiderFloats.ts` | 21428 | 395 | `ALREADY_PORTED_RUST` |
+| `app/src/analysis/quality/dcma14.ts` | 36272 | 627 | `ALREADY_PORTED_RUST` |
+| `app/src/analysis/quality/floatDiag.ts` | 5824 | 132 | `ALREADY_PORTED_RUST` |
+| `app/src/analysis/quality/integrity.ts` | 10568 | 190 | `ALREADY_PORTED_RUST` |
+| `app/src/analysis/reports/controlKpis.ts` | 20072 | 376 | `ALREADY_PORTED_RUST` |
+| `app/src/analysis/risk/acumen.ts` | 29739 | 550 | `ALREADY_PORTED_RUST` |
+| `app/src/analysis/risk/benchmark.ts` | 24853 | 356 | `ALREADY_PORTED_RUST` |
+| `app/src/analysis/risk/contingency.ts` | 8931 | 268 | `ALREADY_PORTED_RUST` |
+| `app/src/analysis/risk/correlate.ts` | 11829 | 218 | `ALREADY_PORTED_RUST` |
+| `app/src/analysis/risk/cpmKernel.ts` | 20542 | 385 | `ALREADY_PORTED_RUST` |
+| `app/src/analysis/risk/exposure.ts` | 32766 | 464 | `ALREADY_PORTED_RUST` |
+| `app/src/analysis/risk/jcl.ts` | 4092 | 90 | `ALREADY_PORTED_RUST` |
+| `app/src/analysis/risk/qsra.ts` | 19548 | 280 | `ALREADY_PORTED_RUST` |
+| `app/src/analysis/risk/sample.ts` | 7508 | 154 | `ALREADY_PORTED_RUST` |
+| `app/src/analysis/risk/sensitivity.ts` | 16249 | 240 | `ALREADY_PORTED_RUST` |
+| `app/src/analysis/risk/spiderRisk.ts` | 20433 | 353 | `ALREADY_PORTED_RUST` |
+| `app/src/analysis/risk/weather.ts` | 13745 | 225 | `ALREADY_PORTED_RUST` |
+| `app/src/analysis/timecost/crash.js` | 24325 | 409 | `ALREADY_PORTED_RUST` |
+| `app/src/analysis/timecost/network.ts` | 22852 | 389 | `ALREADY_PORTED_RUST` |
+| `app/src/analysis/value/valueFunction.js` | 57623 | 852 | `ALREADY_PORTED_RUST` |
+| `app/src/analysis/wbs/wbsRollups.ts` | 13897 | 381 | `ALREADY_PORTED_RUST` |
+| `app/src/analysis/xlg/dsvDash.ts` | 19195 | 388 | `ALREADY_PORTED_RUST` |
+| `app/src/analysis/xlg/hlvDash.ts` | 6671 | 129 | `ALREADY_PORTED_RUST` |
+| `app/src/analysis/xlg/plvDash.ts` | 8720 | 210 | `ALREADY_PORTED_RUST` |
+| `app/src/analysis/xlg/rateProfile.ts` | 13352 | 287 | `ALREADY_PORTED_RUST` |
+| `app/src/analysis/xlg/tracks.ts` | 14648 | 210 | `ALREADY_PORTED_RUST` |
+| `app/src/analysis/xlg/vesselUse.ts` | 6780 | 172 | `ALREADY_PORTED_RUST` |
+| `app/src/analysis/xlg/weather.ts` | 7890 | 143 | `ALREADY_PORTED_RUST` |
+| `app/src/schedgen/eval/realism.ts` | 9966 | 172 | `ALREADY_PORTED_RUST` |
+| `app/src/schedgen/generate/calendar.ts` | 4780 | 96 | `ALREADY_PORTED_RUST` |
+| `app/src/schedgen/generate/network.ts` | 19116 | 308 | `ALREADY_PORTED_RUST` |
+| `app/src/schedgen/generate/progress.ts` | 6937 | 152 | `ALREADY_PORTED_RUST` |
+| `app/src/schedgen/learn/classify.ts` | 5985 | 148 | `ALREADY_PORTED_RUST` |
+| `app/src/schedgen/learn/features.ts` | 13907 | 227 | `ALREADY_PORTED_RUST` |
+
+### 2. `PURE_COMPUTE_TO_PORT` (121 files, 1,338,522 bytes, 22,015 lines)
+
+| File | Bytes | Lines | Classification | Wave |
+|---|---:|---:|---|---|
+| `app/src/analysis/alice/adjacency.ts` | 6684 | 137 | `PURE_COMPUTE_TO_PORT` | Wave 11+ |
+| `app/src/analysis/alice/autoParam.ts` | 2819 | 70 | `PURE_COMPUTE_TO_PORT` | Wave 11+ |
+| `app/src/analysis/alice/crews.ts` | 2105 | 52 | `PURE_COMPUTE_TO_PORT` | Wave 11+ |
+| `app/src/analysis/alice/formula.ts` | 6395 | 127 | `PURE_COMPUTE_TO_PORT` | Wave 11+ |
+| `app/src/analysis/alice/operations.ts` | 4324 | 85 | `PURE_COMPUTE_TO_PORT` | Wave 11+ |
+| `app/src/analysis/alice/rateDur.ts` | 3240 | 73 | `PURE_COMPUTE_TO_PORT` | Wave 11+ |
+| `app/src/analysis/alice/resourceLevel.ts` | 5902 | 133 | `PURE_COMPUTE_TO_PORT` | **Wave 10** |
+| `app/src/analysis/alice/roundUp.ts` | 798 | 19 | `PURE_COMPUTE_TO_PORT` | Wave 11+ |
+| `app/src/analysis/alice/whatIf.ts` | 4262 | 58 | `PURE_COMPUTE_TO_PORT` | Wave 11+ |
+| `app/src/analysis/alice/zones.ts` | 4520 | 90 | `PURE_COMPUTE_TO_PORT` | Wave 11+ |
+| `app/src/analysis/contract/exposure.ts` | 7684 | 128 | `PURE_COMPUTE_TO_PORT` | **Wave 10** |
+| `app/src/analysis/forensics/asBuilt.ts` | 3953 | 49 | `PURE_COMPUTE_TO_PORT` | Wave 11+ |
+| `app/src/analysis/forensics/diff.ts` | 19025 | 218 | `PURE_COMPUTE_TO_PORT` | Wave 11+ |
+| `app/src/analysis/forensics/eot.ts` | 15647 | 203 | `PURE_COMPUTE_TO_PORT` | Wave 11+ |
+| `app/src/analysis/forensics/halfStep.ts` | 13471 | 268 | `PURE_COMPUTE_TO_PORT` | Wave 11+ |
+| `app/src/analysis/forensics/history.ts` | 6948 | 129 | `PURE_COMPUTE_TO_PORT` | Wave 11+ |
+| `app/src/analysis/forensics/monthly.ts` | 21931 | 226 | `PURE_COMPUTE_TO_PORT` | Wave 11+ |
+| `app/src/analysis/forensics/recovery.ts` | 4975 | 54 | `PURE_COMPUTE_TO_PORT` | Wave 11+ |
+| `app/src/analysis/forensics/spread.ts` | 4894 | 91 | `PURE_COMPUTE_TO_PORT` | Wave 11+ |
+| `app/src/analysis/forensics/tia.js` | 22624 | 292 | `PURE_COMPUTE_TO_PORT` | Wave 11+ |
+| `app/src/analysis/forensics/windows.ts` | 9427 | 136 | `PURE_COMPUTE_TO_PORT` | Wave 11+ |
+| `app/src/analysis/gantt/interrupt.ts` | 10968 | 177 | `PURE_COMPUTE_TO_PORT` | Wave 11+ |
+| `app/src/analysis/gantt/layers.ts` | 11457 | 182 | `PURE_COMPUTE_TO_PORT` | Wave 11+ |
+| `app/src/analysis/gantt/overloadBar.ts` | 3669 | 48 | `PURE_COMPUTE_TO_PORT` | Wave 11+ |
+| `app/src/analysis/gantt/progress.ts` | 3649 | 78 | `PURE_COMPUTE_TO_PORT` | Wave 11+ |
+| `app/src/analysis/gantt/resource.ts` | 9162 | 181 | `PURE_COMPUTE_TO_PORT` | Wave 11+ |
+| `app/src/analysis/gantt/rowWindow.ts` | 2384 | 47 | `PURE_COMPUTE_TO_PORT` | Wave 11+ |
+| `app/src/analysis/gantt/timescale.ts` | 11417 | 219 | `PURE_COMPUTE_TO_PORT` | Wave 11+ |
+| `app/src/analysis/gen/costVersions.ts` | 5252 | 134 | `PURE_COMPUTE_TO_PORT` | Wave 11+ |
+| `app/src/analysis/gen/generate.ts` | 16503 | 322 | `PURE_COMPUTE_TO_PORT` | Wave 11+ |
+| `app/src/analysis/gen/levelRange.ts` | 5857 | 77 | `PURE_COMPUTE_TO_PORT` | Wave 11+ |
+| `app/src/analysis/gen/period.ts` | 8749 | 179 | `PURE_COMPUTE_TO_PORT` | Wave 11+ |
+| `app/src/analysis/gen/regen.ts` | 8659 | 167 | `PURE_COMPUTE_TO_PORT` | Wave 11+ |
+| `app/src/analysis/gen/scopeSets.ts` | 9543 | 224 | `PURE_COMPUTE_TO_PORT` | Wave 11+ |
+| `app/src/analysis/gen/taskActs.ts` | 4498 | 94 | `PURE_COMPUTE_TO_PORT` | Wave 11+ |
+| `app/src/analysis/gen/units.ts` | 844 | 10 | `PURE_COMPUTE_TO_PORT` | Wave 11+ |
+| `app/src/analysis/logic/generate.ts` | 10539 | 207 | `PURE_COMPUTE_TO_PORT` | **Wave 10** |
+| `app/src/analysis/optimize/objective.ts` | 12263 | 187 | `PURE_COMPUTE_TO_PORT` | Wave 11+ |
+| `app/src/analysis/optimize/solutionMetrics.ts` | 9411 | 240 | `PURE_COMPUTE_TO_PORT` | Wave 11+ |
+| `app/src/analysis/p6dates/p6dates.ts` | 9159 | 169 | `PURE_COMPUTE_TO_PORT` | Wave 11+ |
+| `app/src/analysis/p6edit/p6EditOps.ts` | 15115 | 467 | `PURE_COMPUTE_TO_PORT` | Wave 11+ |
+| `app/src/analysis/parity/benchmarkTable.ts` | 8072 | 165 | `PURE_COMPUTE_TO_PORT` | Wave 11+ |
+| `app/src/analysis/parity/branches.ts` | 4372 | 82 | `PURE_COMPUTE_TO_PORT` | Wave 11+ |
+| `app/src/analysis/parity/certify.ts` | 12142 | 187 | `PURE_COMPUTE_TO_PORT` | Wave 11+ |
+| `app/src/analysis/parity/lagCalendar.ts` | 678 | 17 | `PURE_COMPUTE_TO_PORT` | Wave 11+ |
+| `app/src/analysis/parity/mspProgress.ts` | 2366 | 58 | `PURE_COMPUTE_TO_PORT` | Wave 11+ |
+| `app/src/analysis/parity/network.js` | 41347 | 468 | `PURE_COMPUTE_TO_PORT` | Wave 11+ |
+| `app/src/analysis/parity/rscDragCore.ts` | 3217 | 71 | `PURE_COMPUTE_TO_PORT` | Wave 11+ |
+| `app/src/analysis/parity/spiderDelay.ts` | 7651 | 131 | `PURE_COMPUTE_TO_PORT` | Wave 11+ |
+| `app/src/analysis/parity/spiderDrag.ts` | 9524 | 107 | `PURE_COMPUTE_TO_PORT` | Wave 11+ |
+| `app/src/analysis/parity/spiderLevel.js` | 28653 | 338 | `PURE_COMPUTE_TO_PORT` | Wave 11+ |
+| `app/src/analysis/parity/spiderLimits.ts` | 3875 | 68 | `PURE_COMPUTE_TO_PORT` | Wave 11+ |
+| `app/src/analysis/parity/spiderOptimize.ts` | 12732 | 198 | `PURE_COMPUTE_TO_PORT` | Wave 11+ |
+| `app/src/analysis/parity/spiderParity.ts` | 11022 | 131 | `PURE_COMPUTE_TO_PORT` | Wave 11+ |
+| `app/src/analysis/parity/spiderPools.ts` | 2774 | 54 | `PURE_COMPUTE_TO_PORT` | Wave 11+ |
+| `app/src/analysis/parity/spiderProject.ts` | 2819 | 67 | `PURE_COMPUTE_TO_PORT` | Wave 11+ |
+| `app/src/analysis/parity/spiderRsc.ts` | 62144 | 952 | `PURE_COMPUTE_TO_PORT` | Wave 11+ |
+| `app/src/analysis/progress/credit.ts` | 7458 | 146 | `PURE_COMPUTE_TO_PORT` | Wave 11+ |
+| `app/src/analysis/progress/dataDate.ts` | 2194 | 35 | `PURE_COMPUTE_TO_PORT` | Wave 11+ |
+| `app/src/analysis/progress/p6Progress.ts` | 9401 | 218 | `PURE_COMPUTE_TO_PORT` | Wave 11+ |
+| `app/src/analysis/progress/progressModel.ts` | 10986 | 294 | `PURE_COMPUTE_TO_PORT` | Wave 11+ |
+| `app/src/analysis/progress/status.ts` | 10944 | 130 | `PURE_COMPUTE_TO_PORT` | Wave 11+ |
+| `app/src/analysis/quality/cleanse.ts` | 33880 | 485 | `PURE_COMPUTE_TO_PORT` | Wave 11+ |
+| `app/src/analysis/quality/metrics.js` | 51412 | 624 | `PURE_COMPUTE_TO_PORT` | Wave 11+ |
+| `app/src/analysis/quality/ribbon.ts` | 17495 | 322 | `PURE_COMPUTE_TO_PORT` | Wave 11+ |
+| `app/src/analysis/quality/scorecard.ts` | 19332 | 288 | `PURE_COMPUTE_TO_PORT` | Wave 11+ |
+| `app/src/analysis/quality/trend.ts` | 2304 | 56 | `PURE_COMPUTE_TO_PORT` | Wave 11+ |
+| `app/src/analysis/reports/ldShare.ts` | 4755 | 91 | `PURE_COMPUTE_TO_PORT` | Wave 11+ |
+| `app/src/analysis/reports/portfolio.ts` | 31386 | 439 | `PURE_COMPUTE_TO_PORT` | Wave 11+ |
+| `app/src/analysis/reports/simpleBrief.ts` | 23172 | 466 | `PURE_COMPUTE_TO_PORT` | Wave 11+ |
+| `app/src/analysis/risk/fingerprint.ts` | 1146 | 28 | `PURE_COMPUTE_TO_PORT` | Wave 11+ |
+| `app/src/analysis/risk/hourKernel.ts` | 11382 | 178 | `PURE_COMPUTE_TO_PORT` | Wave 11+ |
+| `app/src/analysis/risk/mc.js` | 52951 | 781 | `PURE_COMPUTE_TO_PORT` | Wave 11+ |
+| `app/src/analysis/risk/register.js` | 23078 | 280 | `PURE_COMPUTE_TO_PORT` | Wave 11+ |
+| `app/src/analysis/risk/registerMap.ts` | 11221 | 185 | `PURE_COMPUTE_TO_PORT` | Wave 11+ |
+| `app/src/analysis/risk/spiderSampler.ts` | 3667 | 67 | `PURE_COMPUTE_TO_PORT` | Wave 11+ |
+| `app/src/analysis/risk/threeScenarios.ts` | 10944 | 158 | `PURE_COMPUTE_TO_PORT` | Wave 11+ |
+| `app/src/analysis/risk/uncertainty.ts` | 3425 | 58 | `PURE_COMPUTE_TO_PORT` | Wave 11+ |
+| `app/src/analysis/saturateLock.ts` | 1795 | 47 | `PURE_COMPUTE_TO_PORT` | Wave 11+ |
+| `app/src/analysis/timecost/accel.ts` | 39248 | 557 | `PURE_COMPUTE_TO_PORT` | Wave 11+ |
+| `app/src/analysis/timecost/costs.js` | 37955 | 515 | `PURE_COMPUTE_TO_PORT` | Wave 11+ |
+| `app/src/analysis/timecost/playback.ts` | 9718 | 166 | `PURE_COMPUTE_TO_PORT` | **Wave 10** |
+| `app/src/analysis/tlchart/derive.ts` | 9282 | 94 | `PURE_COMPUTE_TO_PORT` | Wave 11+ |
+| `app/src/analysis/value/handoverDelay.ts` | 24933 | 600 | `PURE_COMPUTE_TO_PORT` | Wave 11+ |
+| `app/src/analysis/xlg/cdMonitor.ts` | 8051 | 144 | `PURE_COMPUTE_TO_PORT` | Wave 11+ |
+| `app/src/analysis/xlg/cdRegister.ts` | 14813 | 287 | `PURE_COMPUTE_TO_PORT` | Wave 11+ |
+| `app/src/analysis/xlg/cdRisk.ts` | 8046 | 127 | `PURE_COMPUTE_TO_PORT` | Wave 11+ |
+| `app/src/analysis/xlg/cdRules.ts` | 6854 | 106 | `PURE_COMPUTE_TO_PORT` | Wave 11+ |
+| `app/src/analysis/xlg/dsvLog.ts` | 13919 | 253 | `PURE_COMPUTE_TO_PORT` | Wave 11+ |
+| `app/src/analysis/xlg/dsvRegisters.ts` | 11526 | 213 | `PURE_COMPUTE_TO_PORT` | Wave 11+ |
+| `app/src/analysis/xlg/excChecks.ts` | 10565 | 185 | `PURE_COMPUTE_TO_PORT` | Wave 11+ |
+| `app/src/analysis/xlg/fieldActuals.ts` | 9803 | 177 | `PURE_COMPUTE_TO_PORT` | Wave 11+ |
+| `app/src/analysis/xlg/fieldDowntime.ts` | 9329 | 146 | `PURE_COMPUTE_TO_PORT` | Wave 11+ |
+| `app/src/analysis/xlg/fieldGates.ts` | 7869 | 153 | `PURE_COMPUTE_TO_PORT` | Wave 11+ |
+| `app/src/analysis/xlg/fieldPob.ts` | 6718 | 91 | `PURE_COMPUTE_TO_PORT` | Wave 11+ |
+| `app/src/analysis/xlg/hlvHookup.ts` | 9458 | 155 | `PURE_COMPUTE_TO_PORT` | Wave 11+ |
+| `app/src/analysis/xlg/hlvLifts.ts` | 5396 | 105 | `PURE_COMPUTE_TO_PORT` | Wave 11+ |
+| `app/src/analysis/xlg/hlvSimops.ts` | 8218 | 148 | `PURE_COMPUTE_TO_PORT` | Wave 11+ |
+| `app/src/analysis/xlg/plvCross.ts` | 4039 | 85 | `PURE_COMPUTE_TO_PORT` | Wave 11+ |
+| `app/src/analysis/xlg/plvKp.ts` | 5756 | 130 | `PURE_COMPUTE_TO_PORT` | Wave 11+ |
+| `app/src/analysis/xlg/plvLayLog.ts` | 7260 | 120 | `PURE_COMPUTE_TO_PORT` | Wave 11+ |
+| `app/src/analysis/xlg/plvTally.ts` | 5521 | 93 | `PURE_COMPUTE_TO_PORT` | Wave 11+ |
+| `app/src/analysis/xlg/rateBench.ts` | 6866 | 150 | `PURE_COMPUTE_TO_PORT` | Wave 11+ |
+| `app/src/analysis/xlg/rateCurves.ts` | 5454 | 120 | `PURE_COMPUTE_TO_PORT` | **Wave 10** |
+| `app/src/analysis/xlg/rateFeeds.ts` | 8496 | 149 | `PURE_COMPUTE_TO_PORT` | Wave 11+ |
+| `app/src/analysis/xlg/rateForecast.ts` | 5453 | 112 | `PURE_COMPUTE_TO_PORT` | Wave 11+ |
+| `app/src/analysis/xlg/rulesApply.ts` | 16913 | 280 | `PURE_COMPUTE_TO_PORT` | Wave 11+ |
+| `app/src/analysis/xlg/rulesStd.ts` | 16167 | 271 | `PURE_COMPUTE_TO_PORT` | Wave 11+ |
+| `app/src/analysis/xlg/sequence.ts` | 6519 | 135 | `PURE_COMPUTE_TO_PORT` | Wave 11+ |
+| `app/src/analysis/xlg/stdCore.ts` | 17201 | 254 | `PURE_COMPUTE_TO_PORT` | Wave 11+ |
+| `app/src/analysis/xlg/stdDsv.ts` | 6723 | 156 | `PURE_COMPUTE_TO_PORT` | Wave 11+ |
+| `app/src/analysis/xlg/stdHlv.ts` | 7786 | 175 | `PURE_COMPUTE_TO_PORT` | Wave 11+ |
+| `app/src/analysis/xlg/stdPlv.ts` | 8510 | 172 | `PURE_COMPUTE_TO_PORT` | Wave 11+ |
+| `app/src/analysis/xlg/xlgBook.ts` | 14012 | 221 | `PURE_COMPUTE_TO_PORT` | Wave 11+ |
+| `app/src/schedgen/enrich/apply.ts` | 4080 | 62 | `PURE_COMPUTE_TO_PORT` | Wave 11+ |
+| `app/src/schedgen/enrich/enrich.ts` | 8102 | 93 | `PURE_COMPUTE_TO_PORT` | Wave 11+ |
+| `app/src/schedgen/eval/holdout.ts` | 2666 | 51 | `PURE_COMPUTE_TO_PORT` | Wave 11+ |
+| `app/src/schedgen/generate/generate.ts` | 9885 | 132 | `PURE_COMPUTE_TO_PORT` | Wave 11+ |
+| `app/src/schedgen/generate/rules.ts` | 7776 | 89 | `PURE_COMPUTE_TO_PORT` | Wave 11+ |
+| `app/src/schedgen/learn/library.ts` | 9687 | 150 | `PURE_COMPUTE_TO_PORT` | Wave 11+ |
+| `app/src/schedgen/rng.ts` | 3507 | 76 | `PURE_COMPUTE_TO_PORT` | Wave 11+ |
+
+### 3. `UI_FORMATTER_ADAPTER` (177 files, 2,388,617 bytes, 33,510 lines)
+
+| File | Bytes | Lines | Classification |
+|---|---:|---:|---|
+| `app/src/analysis/alice/assignDefault.ts` | 1657 | 37 | `UI_FORMATTER_ADAPTER` |
+| `app/src/analysis/alice/ifcModel.ts` | 3538 | 77 | `UI_FORMATTER_ADAPTER` |
+| `app/src/analysis/alice/recipeEdit.ts` | 11114 | 225 | `UI_FORMATTER_ADAPTER` |
+| `app/src/analysis/alice/recipeMatrix.ts` | 21593 | 253 | `UI_FORMATTER_ADAPTER` |
+| `app/src/analysis/baselines/baselines.js` | 11003 | 270 | `UI_FORMATTER_ADAPTER` |
+| `app/src/analysis/benchmark/engineBench.ts` | 19646 | 525 | `UI_FORMATTER_ADAPTER` |
+| `app/src/analysis/benchmark/fixturesBrowser.ts` | 902 | 22 | `UI_FORMATTER_ADAPTER` |
+| `app/src/analysis/benchmark/slvBenchSuites.ts` | 122582 | 2820 | `UI_FORMATTER_ADAPTER` |
+| `app/src/analysis/codes/activityCodes.ts` | 13322 | 382 | `UI_FORMATTER_ADAPTER` |
+| `app/src/analysis/context.ts` | 14253 | 177 | `UI_FORMATTER_ADAPTER` |
+| `app/src/analysis/contract/devAgreement.ts` | 1703 | 31 | `UI_FORMATTER_ADAPTER` |
+| `app/src/analysis/contract/exhibitA.ts` | 4921 | 59 | `UI_FORMATTER_ADAPTER` |
+| `app/src/analysis/contract/exhibitCRun.ts` | 4985 | 118 | `UI_FORMATTER_ADAPTER` |
+| `app/src/analysis/contract/forms.ts` | 7449 | 74 | `UI_FORMATTER_ADAPTER` |
+| `app/src/analysis/contract/model.ts` | 3946 | 46 | `UI_FORMATTER_ADAPTER` |
+| `app/src/analysis/contract/notices.ts` | 3422 | 41 | `UI_FORMATTER_ADAPTER` |
+| `app/src/analysis/contract/scheduleReq.ts` | 6854 | 131 | `UI_FORMATTER_ADAPTER` |
+| `app/src/analysis/contract/scopeView.ts` | 3968 | 89 | `UI_FORMATTER_ADAPTER` |
+| `app/src/analysis/contract/seed.ts` | 5514 | 87 | `UI_FORMATTER_ADAPTER` |
+| `app/src/analysis/contract/sheet.ts` | 2453 | 54 | `UI_FORMATTER_ADAPTER` |
+| `app/src/analysis/contract/view.ts` | 5723 | 128 | `UI_FORMATTER_ADAPTER` |
+| `app/src/analysis/demo/riverside.ts` | 6802 | 155 | `UI_FORMATTER_ADAPTER` |
+| `app/src/analysis/drafts/claimPack.ts` | 5799 | 109 | `UI_FORMATTER_ADAPTER` |
+| `app/src/analysis/drafts/comments.ts` | 5070 | 99 | `UI_FORMATTER_ADAPTER` |
+| `app/src/analysis/drafts/drafts.js` | 36544 | 410 | `UI_FORMATTER_ADAPTER` |
+| `app/src/analysis/drafts/facts.ts` | 18490 | 340 | `UI_FORMATTER_ADAPTER` |
+| `app/src/analysis/drafts/handover.ts` | 11846 | 154 | `UI_FORMATTER_ADAPTER` |
+| `app/src/analysis/drafts/review.ts` | 14024 | 203 | `UI_FORMATTER_ADAPTER` |
+| `app/src/analysis/drafts/reviewDrafts.ts` | 26085 | 247 | `UI_FORMATTER_ADAPTER` |
+| `app/src/analysis/explain/levellingExplain.ts` | 14642 | 458 | `UI_FORMATTER_ADAPTER` |
+| `app/src/analysis/explain/scheduleExplain.js` | 15941 | 357 | `UI_FORMATTER_ADAPTER` |
+| `app/src/analysis/forensics/baselineRevision.ts` | 3332 | 89 | `UI_FORMATTER_ADAPTER` |
+| `app/src/analysis/forensics/calcPanel.ts` | 7326 | 107 | `UI_FORMATTER_ADAPTER` |
+| `app/src/analysis/forensics/claimsPack.ts` | 15788 | 363 | `UI_FORMATTER_ADAPTER` |
+| `app/src/analysis/forensics/demo.ts` | 22446 | 350 | `UI_FORMATTER_ADAPTER` |
+| `app/src/analysis/forensics/diffReport.ts` | 10028 | 212 | `UI_FORMATTER_ADAPTER` |
+| `app/src/analysis/forensics/diffReportStrings.ts` | 3885 | 112 | `UI_FORMATTER_ADAPTER` |
+| `app/src/analysis/forensics/diffTables.ts` | 7923 | 92 | `UI_FORMATTER_ADAPTER` |
+| `app/src/analysis/forensics/print.ts` | 2843 | 29 | `UI_FORMATTER_ADAPTER` |
+| `app/src/analysis/forensics/rev.ts` | 10001 | 144 | `UI_FORMATTER_ADAPTER` |
+| `app/src/analysis/forensics/revisions.ts` | 5274 | 121 | `UI_FORMATTER_ADAPTER` |
+| `app/src/analysis/forensics/selftest.ts` | 4588 | 64 | `UI_FORMATTER_ADAPTER` |
+| `app/src/analysis/forensics/stores.ts` | 1404 | 24 | `UI_FORMATTER_ADAPTER` |
+| `app/src/analysis/forensics/windowAttribution.ts` | 7910 | 238 | `UI_FORMATTER_ADAPTER` |
+| `app/src/analysis/forensics/xlsx.ts` | 8539 | 59 | `UI_FORMATTER_ADAPTER` |
+| `app/src/analysis/gantt/actSubRows.ts` | 6992 | 151 | `UI_FORMATTER_ADAPTER` |
+| `app/src/analysis/gantt/acwpExtra.ts` | 1615 | 37 | `UI_FORMATTER_ADAPTER` |
+| `app/src/analysis/gantt/asgTree.ts` | 9773 | 172 | `UI_FORMATTER_ADAPTER` |
+| `app/src/analysis/gantt/colors.ts` | 9054 | 116 | `UI_FORMATTER_ADAPTER` |
+| `app/src/analysis/gantt/diagrams.js` | 7546 | 77 | `UI_FORMATTER_ADAPTER` |
+| `app/src/analysis/gantt/expandRows.ts` | 12327 | 241 | `UI_FORMATTER_ADAPTER` |
+| `app/src/analysis/gantt/filters.ts` | 6714 | 83 | `UI_FORMATTER_ADAPTER` |
+| `app/src/analysis/gantt/groupSort.ts` | 6912 | 148 | `UI_FORMATTER_ADAPTER` |
+| `app/src/analysis/gantt/layouts.ts` | 11323 | 176 | `UI_FORMATTER_ADAPTER` |
+| `app/src/analysis/gantt/linkPath.ts` | 3117 | 58 | `UI_FORMATTER_ADAPTER` |
+| `app/src/analysis/gantt/markers.ts` | 6274 | 86 | `UI_FORMATTER_ADAPTER` |
+| `app/src/analysis/gantt/materialRows.ts` | 6693 | 110 | `UI_FORMATTER_ADAPTER` |
+| `app/src/analysis/gantt/resourceRows.ts` | 12078 | 196 | `UI_FORMATTER_ADAPTER` |
+| `app/src/analysis/gantt/settings.js` | 15917 | 180 | `UI_FORMATTER_ADAPTER` |
+| `app/src/analysis/gantt/spiderCols.ts` | 9230 | 113 | `UI_FORMATTER_ADAPTER` |
+| `app/src/analysis/gantt/spiderPanes.ts` | 8464 | 114 | `UI_FORMATTER_ADAPTER` |
+| `app/src/analysis/gantt/svgExport.ts` | 15936 | 204 | `UI_FORMATTER_ADAPTER` |
+| `app/src/analysis/gantt/viewLens.ts` | 1967 | 50 | `UI_FORMATTER_ADAPTER` |
+| `app/src/analysis/gen/boq.ts` | 7973 | 154 | `UI_FORMATTER_ADAPTER` |
+| `app/src/analysis/gen/library.ts` | 8597 | 147 | `UI_FORMATTER_ADAPTER` |
+| `app/src/analysis/gen/methodology.ts` | 6006 | 107 | `UI_FORMATTER_ADAPTER` |
+| `app/src/analysis/gen/skedy.ts` | 3812 | 58 | `UI_FORMATTER_ADAPTER` |
+| `app/src/analysis/gen/template.ts` | 13444 | 240 | `UI_FORMATTER_ADAPTER` |
+| `app/src/analysis/gen/views.ts` | 12845 | 260 | `UI_FORMATTER_ADAPTER` |
+| `app/src/analysis/globalChange/globalChange.ts` | 26081 | 593 | `UI_FORMATTER_ADAPTER` |
+| `app/src/analysis/logic/dates.ts` | 1540 | 35 | `UI_FORMATTER_ADAPTER` |
+| `app/src/analysis/logic/review.ts` | 6143 | 133 | `UI_FORMATTER_ADAPTER` |
+| `app/src/analysis/lookahead/lookahead.ts` | 5472 | 60 | `UI_FORMATTER_ADAPTER` |
+| `app/src/analysis/newschedule/adapter.ts` | 18355 | 293 | `UI_FORMATTER_ADAPTER` |
+| `app/src/analysis/newschedule/build.ts` | 13481 | 232 | `UI_FORMATTER_ADAPTER` |
+| `app/src/analysis/newschedule/intent.ts` | 4018 | 49 | `UI_FORMATTER_ADAPTER` |
+| `app/src/analysis/newschedule/merge.ts` | 7037 | 167 | `UI_FORMATTER_ADAPTER` |
+| `app/src/analysis/newschedule/pdf.ts` | 7044 | 91 | `UI_FORMATTER_ADAPTER` |
+| `app/src/analysis/newschedule/questions.ts` | 10902 | 159 | `UI_FORMATTER_ADAPTER` |
+| `app/src/analysis/parity/api.ts` | 13455 | 168 | `UI_FORMATTER_ADAPTER` |
+| `app/src/analysis/parity/parity.ts` | 24290 | 360 | `UI_FORMATTER_ADAPTER` |
+| `app/src/analysis/parity/spiderDrag.worker.ts` | 915 | 17 | `UI_FORMATTER_ADAPTER` |
+| `app/src/analysis/parity/spiderDragPool.ts` | 8304 | 137 | `UI_FORMATTER_ADAPTER` |
+| `app/src/analysis/parity/stamp.ts` | 3712 | 74 | `UI_FORMATTER_ADAPTER` |
+| `app/src/analysis/parity/timeCpm.js` | 70861 | 1032 | `UI_FORMATTER_ADAPTER` |
+| `app/src/analysis/parity/units.ts` | 2980 | 46 | `UI_FORMATTER_ADAPTER` |
+| `app/src/analysis/printLab/context.ts` | 18575 | 342 | `UI_FORMATTER_ADAPTER` |
+| `app/src/analysis/printLab/deep.ts` | 24921 | 275 | `UI_FORMATTER_ADAPTER` |
+| `app/src/analysis/printLab/fuseReports.ts` | 12306 | 205 | `UI_FORMATTER_ADAPTER` |
+| `app/src/analysis/printLab/general.ts` | 21201 | 487 | `UI_FORMATTER_ADAPTER` |
+| `app/src/analysis/printLab/planlabReports.ts` | 14825 | 147 | `UI_FORMATTER_ADAPTER` |
+| `app/src/analysis/printLab/plot.ts` | 21948 | 390 | `UI_FORMATTER_ADAPTER` |
+| `app/src/analysis/printLab/printSources.ts` | 3174 | 73 | `UI_FORMATTER_ADAPTER` |
+| `app/src/analysis/printLab/riskReports.ts` | 17273 | 425 | `UI_FORMATTER_ADAPTER` |
+| `app/src/analysis/printLab/skin.ts` | 2968 | 59 | `UI_FORMATTER_ADAPTER` |
+| `app/src/analysis/printLab/studio.ts` | 23143 | 298 | `UI_FORMATTER_ADAPTER` |
+| `app/src/analysis/printLab/trendReports.ts` | 6267 | 83 | `UI_FORMATTER_ADAPTER` |
+| `app/src/analysis/printLab/visualPlot.ts` | 3380 | 56 | `UI_FORMATTER_ADAPTER` |
+| `app/src/analysis/printLab/visualReports.ts` | 13850 | 330 | `UI_FORMATTER_ADAPTER` |
+| `app/src/analysis/progress/financialPeriods.ts` | 5800 | 149 | `UI_FORMATTER_ADAPTER` |
+| `app/src/analysis/progress/pulls.ts` | 5118 | 93 | `UI_FORMATTER_ADAPTER` |
+| `app/src/analysis/quality/benchmark.ts` | 14344 | 181 | `UI_FORMATTER_ADAPTER` |
+| `app/src/analysis/quality/benchmarkSync.ts` | 2170 | 41 | `UI_FORMATTER_ADAPTER` |
+| `app/src/analysis/quality/benchRunsSync.ts` | 2419 | 41 | `UI_FORMATTER_ADAPTER` |
+| `app/src/analysis/quality/customChecks.ts` | 14288 | 193 | `UI_FORMATTER_ADAPTER` |
+| `app/src/analysis/quality/demo.ts` | 20009 | 257 | `UI_FORMATTER_ADAPTER` |
+| `app/src/analysis/quality/fuse.js` | 27946 | 434 | `UI_FORMATTER_ADAPTER` |
+| `app/src/analysis/quality/fuseLibrary.ts` | 38618 | 91 | `UI_FORMATTER_ADAPTER` |
+| `app/src/analysis/quality/pages.ts` | 20389 | 398 | `UI_FORMATTER_ADAPTER` |
+| `app/src/analysis/quality/preExport.ts` | 1174 | 13 | `UI_FORMATTER_ADAPTER` |
+| `app/src/analysis/quality/schedule.ts` | 11019 | 142 | `UI_FORMATTER_ADAPTER` |
+| `app/src/analysis/quality/schemeStore.ts` | 6472 | 116 | `UI_FORMATTER_ADAPTER` |
+| `app/src/analysis/quality/xlsx.ts` | 6311 | 37 | `UI_FORMATTER_ADAPTER` |
+| `app/src/analysis/reports/audience.ts` | 25192 | 321 | `UI_FORMATTER_ADAPTER` |
+| `app/src/analysis/reports/audit.ts` | 1645 | 39 | `UI_FORMATTER_ADAPTER` |
+| `app/src/analysis/reports/charts.ts` | 9244 | 138 | `UI_FORMATTER_ADAPTER` |
+| `app/src/analysis/reports/collect.ts` | 11452 | 185 | `UI_FORMATTER_ADAPTER` |
+| `app/src/analysis/reports/coreReportPack.ts` | 18731 | 367 | `UI_FORMATTER_ADAPTER` |
+| `app/src/analysis/reports/cover.ts` | 8154 | 131 | `UI_FORMATTER_ADAPTER` |
+| `app/src/analysis/reports/demoInputs.ts` | 8174 | 200 | `UI_FORMATTER_ADAPTER` |
+| `app/src/analysis/reports/demoStore.ts` | 4727 | 102 | `UI_FORMATTER_ADAPTER` |
+| `app/src/analysis/reports/distribution.ts` | 6722 | 158 | `UI_FORMATTER_ADAPTER` |
+| `app/src/analysis/reports/layout.ts` | 12641 | 186 | `UI_FORMATTER_ADAPTER` |
+| `app/src/analysis/reports/manifest.ts` | 7120 | 161 | `UI_FORMATTER_ADAPTER` |
+| `app/src/analysis/reports/narrativeStore.ts` | 9090 | 175 | `UI_FORMATTER_ADAPTER` |
+| `app/src/analysis/reports/p6StarterReports.ts` | 9307 | 138 | `UI_FORMATTER_ADAPTER` |
+| `app/src/analysis/reports/pack.js` | 55780 | 610 | `UI_FORMATTER_ADAPTER` |
+| `app/src/analysis/reports/plan.ts` | 9053 | 123 | `UI_FORMATTER_ADAPTER` |
+| `app/src/analysis/reports/progressStore.ts` | 12014 | 197 | `UI_FORMATTER_ADAPTER` |
+| `app/src/analysis/reports/rewrite.ts` | 4353 | 101 | `UI_FORMATTER_ADAPTER` |
+| `app/src/analysis/retention.ts` | 5034 | 75 | `UI_FORMATTER_ADAPTER` |
+| `app/src/analysis/retentionSync.ts` | 2557 | 40 | `UI_FORMATTER_ADAPTER` |
+| `app/src/analysis/review/workflow.ts` | 17081 | 290 | `UI_FORMATTER_ADAPTER` |
+| `app/src/analysis/risk/acumenState.ts` | 11624 | 226 | `UI_FORMATTER_ADAPTER` |
+| `app/src/analysis/risk/bands.ts` | 350 | 8 | `UI_FORMATTER_ADAPTER` |
+| `app/src/analysis/risk/demo.ts` | 11372 | 132 | `UI_FORMATTER_ADAPTER` |
+| `app/src/analysis/risk/mc.worker.ts` | 941 | 16 | `UI_FORMATTER_ADAPTER` |
+| `app/src/analysis/risk/mcLimits.ts` | 553 | 10 | `UI_FORMATTER_ADAPTER` |
+| `app/src/analysis/risk/mcPool.ts` | 11419 | 202 | `UI_FORMATTER_ADAPTER` |
+| `app/src/analysis/risk/mcWorkerCore.ts` | 4009 | 94 | `UI_FORMATTER_ADAPTER` |
+| `app/src/analysis/risk/riskPersist.ts` | 3769 | 98 | `UI_FORMATTER_ADAPTER` |
+| `app/src/analysis/risk/runState.ts` | 15744 | 208 | `UI_FORMATTER_ADAPTER` |
+| `app/src/analysis/risk/scenarios.ts` | 6999 | 108 | `UI_FORMATTER_ADAPTER` |
+| `app/src/analysis/risk/scenarioSiblings.ts` | 3216 | 72 | `UI_FORMATTER_ADAPTER` |
+| `app/src/analysis/table/savedViewLayouts.ts` | 5569 | 150 | `UI_FORMATTER_ADAPTER` |
+| `app/src/analysis/timecost/demo.ts` | 9287 | 174 | `UI_FORMATTER_ADAPTER` |
+| `app/src/analysis/timecost/model.ts` | 20675 | 243 | `UI_FORMATTER_ADAPTER` |
+| `app/src/analysis/xlg/bookHealth.ts` | 17067 | 246 | `UI_FORMATTER_ADAPTER` |
+| `app/src/analysis/xlg/contractDemo.ts` | 21121 | 236 | `UI_FORMATTER_ADAPTER` |
+| `app/src/analysis/xlg/dsvBookInputs.ts` | 5731 | 116 | `UI_FORMATTER_ADAPTER` |
+| `app/src/analysis/xlg/dsvGantt.ts` | 15080 | 307 | `UI_FORMATTER_ADAPTER` |
+| `app/src/analysis/xlg/dsvRevisions.ts` | 14694 | 272 | `UI_FORMATTER_ADAPTER` |
+| `app/src/analysis/xlg/dsvSample.ts` | 49888 | 810 | `UI_FORMATTER_ADAPTER` |
+| `app/src/analysis/xlg/dsvTime.ts` | 1527 | 27 | `UI_FORMATTER_ADAPTER` |
+| `app/src/analysis/xlg/fieldActions.ts` | 9190 | 110 | `UI_FORMATTER_ADAPTER` |
+| `app/src/analysis/xlg/fieldInbox.ts` | 9101 | 170 | `UI_FORMATTER_ADAPTER` |
+| `app/src/analysis/xlg/fieldIssue.ts` | 7202 | 113 | `UI_FORMATTER_ADAPTER` |
+| `app/src/analysis/xlg/fieldReview.ts` | 7855 | 128 | `UI_FORMATTER_ADAPTER` |
+| `app/src/analysis/xlg/fieldTime.ts` | 2031 | 27 | `UI_FORMATTER_ADAPTER` |
+| `app/src/analysis/xlg/fieldUtil.ts` | 4340 | 74 | `UI_FORMATTER_ADAPTER` |
+| `app/src/analysis/xlg/hlvGantt.ts` | 15631 | 223 | `UI_FORMATTER_ADAPTER` |
+| `app/src/analysis/xlg/hlvSample.ts` | 20359 | 208 | `UI_FORMATTER_ADAPTER` |
+| `app/src/analysis/xlg/plvSample.ts` | 19605 | 235 | `UI_FORMATTER_ADAPTER` |
+| `app/src/analysis/xlg/rateDemo.ts` | 25427 | 286 | `UI_FORMATTER_ADAPTER` |
+| `app/src/analysis/xlg/rateImport.ts` | 6880 | 148 | `UI_FORMATTER_ADAPTER` |
+| `app/src/analysis/xlg/reportModel.ts` | 11137 | 164 | `UI_FORMATTER_ADAPTER` |
+| `app/src/analysis/xlg/rulesDemo.ts` | 26128 | 297 | `UI_FORMATTER_ADAPTER` |
+| `app/src/analysis/xlg/stdDemo.ts` | 24780 | 265 | `UI_FORMATTER_ADAPTER` |
+| `app/src/analysis/xlg/stdMomPob.ts` | 9148 | 171 | `UI_FORMATTER_ADAPTER` |
+| `app/src/analysis/xlg/stdReports.ts` | 12282 | 217 | `UI_FORMATTER_ADAPTER` |
+| `app/src/analysis/xlg/stdView.ts` | 6143 | 85 | `UI_FORMATTER_ADAPTER` |
+| `app/src/schedgen/generate/spiderOut.ts` | 23129 | 200 | `UI_FORMATTER_ADAPTER` |
+| `app/src/schedgen/index.js` | 6116 | 79 | `UI_FORMATTER_ADAPTER` |
+| `app/src/schedgen/intent.ts` | 3121 | 46 | `UI_FORMATTER_ADAPTER` |
+| `app/src/schedgen/knowledge.ts` | 27082 | 248 | `UI_FORMATTER_ADAPTER` |
+| `app/src/schedgen/learn/ingest.ts` | 4193 | 58 | `UI_FORMATTER_ADAPTER` |
+| `app/src/schedgen/model/library.ts` | 312846 | 4 | `UI_FORMATTER_ADAPTER` |

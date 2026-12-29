@@ -10,9 +10,11 @@
 
 pub mod acumen_stats;
 pub mod alice_cost;
+pub mod alice_resource_level;
 pub mod baseline_evm;
 pub mod collapsed;
 pub mod contingency;
+pub mod contract_exposure;
 pub mod correlate;
 pub mod cpm_fast;
 pub mod crash;
@@ -27,12 +29,14 @@ pub mod float_diag;
 pub mod forensics;
 pub mod integrity;
 pub mod jcl;
+pub mod logic_gen;
 pub mod manpower;
 pub mod materials;
 pub mod measured_mile;
 pub mod model;
 pub mod network_layout;
 pub mod pareto;
+pub mod playback_curves;
 pub mod plv_scurve;
 pub mod qsra;
 pub mod risk;
@@ -53,17 +57,20 @@ pub mod vessel_use;
 pub mod wbs_rollup;
 pub mod weather;
 pub mod xlg_geo;
+pub mod xlg_rate_curves;
 pub mod xlg_rates;
 pub mod xlg_weather;
 
 pub use acumen_stats::{acumen_histogram_typed, acumen_p_value_sorted, acumen_summary_typed};
 pub use alice_cost::alice_cost_report_typed;
+pub use alice_resource_level::alice_resource_level_typed;
 pub use baseline_evm::baseline_evm_typed;
 pub use collapsed::{
     CollapsedEachResult, CollapsedEventInput, CollapsedFinish, CollapsedMissingEvent,
     CollapsedRemovedEvent, CollapsedRequest, CollapsedResult, compute_collapsed,
 };
 pub use contingency::schedule_contingency_typed;
+pub use contract_exposure::contract_exposure_typed;
 pub use correlate::{
     CheckMatrixResult, CorrGroupInput, GroupConflict, MatrixChange, MatrixSuggestion, check_matrix,
     eig_sym, pearson_for, spearman, spearman_for,
@@ -99,6 +106,7 @@ pub use integrity::{
     out_of_sequence, out_of_sequence_run, run_guards,
 };
 pub use jcl::{cost_histogram_typed, cost_summary_typed, jcl_typed, late_buckets_typed};
+pub use logic_gen::{logic_generate_typed, logic_open_counts_typed};
 pub use manpower::manpower_peak_typed;
 pub use materials::{stock_check_typed, walk_cash_typed};
 pub use measured_mile::{
@@ -111,6 +119,7 @@ pub use model::{
     AnalysisProject, AnalysisResource, LinkKind,
 };
 pub use pareto::pareto_optimal_typed;
+pub use playback_curves::{playback_count_curve_typed, playback_scurve_typed};
 pub use plv_scurve::{plv_scurve_typed, plv_vessel_time_typed};
 pub use qsra::{
     ShapeOutcome, ShapeResult, TailAnalysisResult, TailGroupRow, detect_shape_typed,
@@ -139,6 +148,11 @@ pub use vessel_use::{hlv_vessel_time_typed, vessel_utilisation_typed};
 pub use wbs_rollup::wbs_rollups_typed;
 pub use weather::{monthly_workability_typed, waiting_time_typed};
 pub use xlg_geo::{nmi_distance_matrix_typed, utm_to_latlon_batch_typed};
+pub use xlg_rate_curves::{
+    xlg_rate_downtime_split_typed, xlg_rate_histogram_typed, xlg_rate_line_table_typed,
+    xlg_rate_matrix_typed, xlg_rate_pearson_typed, xlg_rate_repair_rates_typed,
+    xlg_rate_scurve_typed,
+};
 pub use xlg_rates::{xlg_curve_stats_typed, xlg_learning_curve_typed};
 pub use xlg_weather::xlg_weather_downtime_typed;
 

@@ -32,6 +32,8 @@
 //   L4  every assignment has budgeted units, and at least one resource is a trade
 //   L3  every other loaded activity (a trade, several resources, or budgeted units on a placeholder)
 
+import { wasmAliceResourceLevel } from '../../engine/analysisWasmBridge.ts';
+
 export type ResourceTagLevel = 'L1' | 'L2' | 'L3' | 'L4';
 
 export interface ResourceLevelResource {
@@ -117,11 +119,90 @@ function levelOf(a: ResourceLevelActivity, byId: Map<string, ResourceLevelResour
   return 'L3';
 }
 
+const LEVEL_CODES: readonly ResourceTagLevel[] = ['L1', 'L1', 'L2', 'L3', 'L4'];
+
 export function resourceLevel(project: ResourceLevelProject | null | undefined): ResourceLevelResult {
-  const byId = new Map(((project && project.resources) || []).map((r) => [r.id, r]));
+  const rawRes = (project && project.resources) || [];
+  const rawActs = (project && project.activities) || [];
+  const n = rawActs.length;
+  if (n > 0) {
+    const rLen = rawRes.length;
+    const rIdxMap = new Map<string, number>();
+    const rsrcIsTrade = new Uint8Array(rLen);
+    for (let r = 0; r < rLen; r++) {
+      rIdxMap.set(rawRes[r].id, r);
+      rsrcIsTrade[r] = isTrade(rawRes[r]) ? 1 : 0;
+    }
+    const durs = new Float64Array(n);
+    const asgOffsets = new Uint32Array(n + 1);
+    let cap = Math.max(16, n * 2);
+    let rsrcBuf = new Int32Array(cap);
+    let budBuf = new Float64Array(cap);
+    let len = 0;
+    const pushAsg = (ridx: number, b: number): void => {
+      if (len >= cap) {
+        cap *= 2;
+        const nr = new Int32Array(cap);
+        nr.set(rsrcBuf);
+        rsrcBuf = nr;
+        const nb = new Float64Array(cap);
+        nb.set(budBuf);
+        budBuf = nb;
+      }
+      rsrcBuf[len] = ridx;
+      budBuf[len] = b;
+      len++;
+    };
+    for (let i = 0; i < n; i++) {
+      const a = rawActs[i];
+      durs[i] = a.dur;
+      if (a.dur > 0) {
+        const asg = a.asg;
+        let hasAsgRsrc = false;
+        if (asg && asg.length > 0) {
+          for (let k = 0; k < asg.length; k++) {
+            const g = asg[k];
+            if (g && g.rsrc) { hasAsgRsrc = true; break; }
+          }
+        }
+        if (hasAsgRsrc && asg) {
+          for (let k = 0; k < asg.length; k++) {
+            const g = asg[k];
+            if (!g || !g.rsrc) continue;
+            const u = +(g.unitsPerDay ?? 0);
+            const b = +(g.budgeted ?? 0);
+            if (u > 0 || b > 0) {
+              const ridx = rIdxMap.get(g.rsrc);
+              pushAsg(ridx === undefined ? -1 : ridx, b > 0 ? b : 0);
+            }
+          }
+        } else if (a.req) {
+          for (const id in a.req) {
+            if (+a.req[id] > 0) {
+              const ridx = rIdxMap.get(id);
+              pushAsg(ridx === undefined ? -1 : ridx, 0);
+            }
+          }
+        }
+      }
+      asgOffsets[i + 1] = len;
+    }
+    const w = wasmAliceResourceLevel(durs, asgOffsets, rsrcBuf.subarray(0, len), budBuf.subarray(0, len), rsrcIsTrade);
+    if (w) {
+      const overall = LEVEL_CODES[w[0]] || 'L1';
+      const counts: ResourceLevelCounts = { L1: w[1], L2: w[2], L3: w[3], L4: w[4] };
+      const activities: Array<{ id: string; level: ResourceTagLevel }> = [];
+      for (let i = 0; i < n; i++) {
+        const lv = w[5 + i];
+        if (lv >= 1 && lv <= 4) activities.push({ id: rawActs[i].id, level: LEVEL_CODES[lv] });
+      }
+      return { level: overall, counts, hint: overall, activities };
+    }
+  }
+  const byId = new Map(rawRes.map((r) => [r.id, r]));
   const counts: ResourceLevelCounts = { L1: 0, L2: 0, L3: 0, L4: 0 };
   const activities: Array<{ id: string; level: ResourceTagLevel }> = [];
-  for (const a of (project && project.activities) || []) {
+  for (const a of rawActs) {
     if (!(a.dur > 0)) continue;
     const level = levelOf(a, byId);
     counts[level] += 1;

@@ -7,9 +7,10 @@ use solvarium_analysis::forensics::{
     as_planned_vs_as_built, window_attribution, AsBuiltRequest, WindowAttributionRequest,
 };
 use solvarium_analysis::{
-    acumen_histogram_typed, acumen_summary_typed, alice_cost_report_typed, aon_pack_lanes_typed,
-    baseline_evm_typed,
-    check_matrix, compute_collapsed, compute_drag, compute_float_diag, cost_histogram_typed,
+    acumen_histogram_typed, acumen_summary_typed, alice_cost_report_typed,
+    alice_resource_level_typed, aon_pack_lanes_typed, baseline_evm_typed,
+    check_matrix, compute_collapsed, compute_drag, compute_float_diag, contract_exposure_typed,
+    cost_histogram_typed,
     cost_summary_typed, cost_tornado_events_typed, cpm_kernel_solve_batch_typed, crash_curve,
     cumulative_plan_typed, dcma14_eval_typed, detect_shape_typed, diff_revisions,
     dsv_actual_curve_typed, dsv_forecast_curve_typed, dsv_planned_curve_typed,
@@ -17,9 +18,11 @@ use solvarium_analysis::{
     float_bands_typed, histogram_typed, hlv_vessel_time_typed, jcl_typed, late_buckets_typed,
     ld_delay_curve_typed,
     ld_histogram_typed, ld_money_histogram_typed, ld_summary_typed, ld_tradeoff_typed,
+    logic_generate_typed, logic_open_counts_typed,
     manpower_peak_typed, measured_mile, measured_mile_typed, min_cut, monthly_workability_typed,
     nmi_distance_matrix_typed, norm_cdf_batch_typed, norm_inv_batch_typed, out_of_sequence_run,
-    pareto_optimal_typed, plv_scurve_typed, plv_vessel_time_typed,
+    pareto_optimal_typed, playback_count_curve_typed, playback_scurve_typed, plv_scurve_typed,
+    plv_vessel_time_typed,
     risk_benchmark_curve_typed, risk_inverse_batch_typed, run_dcma14, run_guards,
     schedgen_calendar_scan_typed, schedgen_classify_batch_typed, schedgen_net_metrics_typed,
     schedgen_progress_snapshots_typed,
@@ -29,7 +32,10 @@ use solvarium_analysis::{
     tighten_float_typed, utm_to_latlon_batch_typed, value_dist_samples_typed, verify_schedule,
     vessel_utilisation_typed, waiting_time_typed,
     walk_cash_typed, wbs_rollups_typed, xlg_curve_stats_typed, xlg_learning_curve_typed,
-    xlg_weather_downtime_typed, AnalysisProject, CollapsedRequest, CorrGroupInput,
+    xlg_rate_downtime_split_typed, xlg_rate_histogram_typed, xlg_rate_line_table_typed,
+    xlg_rate_matrix_typed, xlg_rate_pearson_typed, xlg_rate_repair_rates_typed,
+    xlg_rate_scurve_typed, xlg_weather_downtime_typed, AnalysisProject, CollapsedRequest,
+    CorrGroupInput,
     CrashCurveRequest, DcmaThresholds, DiffRequest, DragRequest, EvaRequest, FloatDiagRequest,
     ForensicRevision, IntegrityRequest, MeasuredMileRequest, MinCutRequest, RiskRequest,
     TiaRequest, VerifyRequest,
@@ -1112,6 +1118,170 @@ pub fn analysis_schedgen_calendar_scan_typed(
         season_mask,
         weather,
         horizon,
+    )
+}
+
+/// Zero-JSON Schedule Logic Open-End Counts (Wave 10: `analysis/logic/generate.ts`).
+#[wasm_bindgen]
+pub fn analysis_logic_open_counts_typed(
+    flags: &[u8],
+    pred_offsets: &[u32],
+    pred_from: &[u32],
+) -> Vec<u32> {
+    logic_open_counts_typed(flags, pred_offsets, pred_from).to_vec()
+}
+
+/// Zero-JSON Schedule Logic Generator (Wave 10: `analysis/logic/generate.ts`).
+#[wasm_bindgen]
+#[allow(clippy::too_many_arguments)]
+pub fn analysis_logic_generate_typed(
+    flags: &[u8],
+    id_rank: &[u32],
+    starts: &[f64],
+    finishes: &[f64],
+    req_counts: &[u32],
+    wbs_groups: &[i32],
+    pred_offsets: &[u32],
+    pred_from: &[u32],
+    res_offsets: &[u32],
+    res_acts: &[u32],
+    depth: u32,
+    pass: u32,
+) -> Vec<f64> {
+    logic_generate_typed(
+        flags,
+        id_rank,
+        starts,
+        finishes,
+        req_counts,
+        wbs_groups,
+        pred_offsets,
+        pred_from,
+        res_offsets,
+        res_acts,
+        depth,
+        pass,
+    )
+}
+
+/// Zero-JSON Time-Cost Playback S-Curve (Wave 10: `analysis/timecost/playback.ts`).
+#[wasm_bindgen]
+pub fn analysis_playback_scurve_typed(
+    starts: &[f64],
+    finishes: &[f64],
+    costs: &[f64],
+    data_date: i32,
+    t0: i32,
+    t1: i32,
+) -> Vec<f64> {
+    playback_scurve_typed(starts, finishes, costs, data_date, t0, t1)
+}
+
+/// Zero-JSON Time-Cost Playback Activity Count Curve (Wave 10: `analysis/timecost/playback.ts`).
+#[wasm_bindgen]
+pub fn analysis_playback_count_curve_typed(finishes: &[f64], t0: i32, t1: i32) -> Vec<f64> {
+    playback_count_curve_typed(finishes, t0, t1)
+}
+
+/// Zero-JSON XLG Rate Dashboard S-Curve (Wave 10: `analysis/xlg/rateCurves.ts`).
+#[wasm_bindgen]
+pub fn analysis_xlg_rate_scurve_typed(
+    qty: &[f64],
+    prod_min: &[f64],
+    plan_rate: f64,
+) -> Vec<f64> {
+    xlg_rate_scurve_typed(qty, prod_min, plan_rate)
+}
+
+/// Zero-JSON XLG Rate Dashboard Pearson Correlation (Wave 10: `analysis/xlg/rateCurves.ts`).
+#[wasm_bindgen]
+pub fn analysis_xlg_rate_pearson_typed(xs: &[f64], ys: &[f64]) -> f64 {
+    xlg_rate_pearson_typed(xs, ys)
+}
+
+/// Zero-JSON XLG Rate Dashboard Event Histogram (Wave 10: `analysis/xlg/rateCurves.ts`).
+#[wasm_bindgen]
+pub fn analysis_xlg_rate_histogram_typed(mins: &[f64], bounds: &[f64]) -> Vec<u32> {
+    xlg_rate_histogram_typed(mins, bounds)
+}
+
+/// Zero-JSON XLG Rate Dashboard Line Table (Wave 10: `analysis/xlg/rateCurves.ts`).
+#[wasm_bindgen]
+pub fn analysis_xlg_rate_line_table_typed(
+    km: &[f64],
+    lay_days: &[f64],
+    joints: &[f64],
+    prod_h: &[f64],
+) -> Vec<f64> {
+    xlg_rate_line_table_typed(km, lay_days, joints, prod_h)
+}
+
+/// Zero-JSON XLG Rate Dashboard Downtime Split (Wave 10: `analysis/xlg/rateCurves.ts`).
+#[wasm_bindgen]
+pub fn analysis_xlg_rate_downtime_split_typed(
+    h_flat: &[f64],
+    n_rows: u32,
+    n_causes: u32,
+) -> Vec<f64> {
+    xlg_rate_downtime_split_typed(h_flat, n_rows as usize, n_causes as usize)
+}
+
+/// Zero-JSON XLG Rate Dashboard Repair Rates (Wave 10: `analysis/xlg/rateCurves.ts`).
+#[wasm_bindgen]
+pub fn analysis_xlg_rate_repair_rates_typed(repairs: &[f64], joints: &[f64]) -> Vec<f64> {
+    xlg_rate_repair_rates_typed(repairs, joints)
+}
+
+/// Zero-JSON XLG Rate Dashboard Activity-Location Matrix (Wave 10: `analysis/xlg/rateCurves.ts`).
+#[wasm_bindgen]
+pub fn analysis_xlg_rate_matrix_typed(
+    h_flat: &[f64],
+    n_rows: u32,
+    n_locs: u32,
+) -> Vec<f64> {
+    xlg_rate_matrix_typed(h_flat, n_rows as usize, n_locs as usize)
+}
+
+/// Zero-JSON ALICE Resource Tagging Maturity Classifier (Wave 10: `analysis/alice/resourceLevel.ts`).
+#[wasm_bindgen]
+pub fn analysis_alice_resource_level_typed(
+    durs: &[f64],
+    asg_offsets: &[u32],
+    asg_rsrc_idx: &[i32],
+    asg_budgeted: &[f64],
+    rsrc_is_trade: &[u8],
+) -> Vec<u32> {
+    alice_resource_level_typed(durs, asg_offsets, asg_rsrc_idx, asg_budgeted, rsrc_is_trade)
+}
+
+/// Zero-JSON Contract LD Exposure & Working-Day Gap Calculator (Wave 10: `analysis/contract/exposure.ts`).
+#[wasm_bindgen]
+#[allow(clippy::too_many_arguments)]
+pub fn analysis_contract_exposure_typed(
+    status_code: &[u8],
+    mode_code: &[u8],
+    due_val: &[f64],
+    fc_val: &[f64],
+    rate: &[f64],
+    is_week: &[u8],
+    cap: &[f64],
+    grace: &[f64],
+    week_mask: &[u8],
+    off_days: &[i32],
+    on_days: &[i32],
+) -> Vec<f64> {
+    contract_exposure_typed(
+        status_code,
+        mode_code,
+        due_val,
+        fc_val,
+        rate,
+        is_week,
+        cap,
+        grace,
+        week_mask,
+        off_days,
+        on_days,
     )
 }
 
