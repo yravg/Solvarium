@@ -1,10 +1,14 @@
 import assert from 'node:assert/strict';
 import { importModes } from '../src/io/spiderModes.ts';
 import { spiderCosts } from '../src/dashboard/spiderCosts.ts';
-import { savedPlans, structurePaths, structureOnly } from '../src/io/spiderViewSource.ts';
+import { savedProfiles, savedPlans, structurePaths, structureOnly } from '../src/io/spiderViewSource.ts';
 import { emptyBands, objectRows, spiderCell, spiderProjectCode, savedSchedule, sourceSpan, savedSplit, savedColumns, savedFilter, savedTree, savedLeadDays, savedSpiderActive, spiderView } from '../src/analysis/gantt/spiderView.ts';
 import { trainingDemo } from '../src/projects/demoTraining.ts';
 
+const profileTags=savedProfiles([[0x7000,0x5401,0],[0x7000,0x6401,1250],[0x3f00,1,20]],{materials:[{Code:'wood'}],costs:[{Code:'labour'}]});
+assert.deepEqual(profileTags,[['m_prf_wood','0;1250']]);
+assert.equal(spiderCell(...profileTags[0] as [string,string]),'0.00 ; 1 250.00');
+assert.deepEqual(savedProfiles([[0x3f00,0x5401,25]],{costs:[{Code:'labour'}]}),[]);
 const start=Date.UTC(2022,0,1);
 const dated={Code:'a',Start:'01/02/22  06:00:00',Fin:'01/03/22  18:00:00',DurPlanD:'2'};
 assert.deepEqual(sourceSpan(dated,start),{start:1.25,finish:2.75});
@@ -164,3 +168,28 @@ assert.equal(comparisonLabel('Fin_DIFF',{Fin:'Finish'}),'DIFFERENCE - Finish');
 assert.equal(comparisonLabel('Other_DIFF',{}),undefined);
 assert.equal(spiderCell('z_pln_Materials','12345.125'),'12 345.12');
 assert.equal(spiderCell('Prior','23000'),'23 000.00');
+import {calendarWeeks,savedTiers} from '../src/analysis/gantt/spiderAxis.ts';
+const friday=Date.UTC(2021,0,1);
+assert.deepEqual(calendarWeeks(friday,12),[{t0:0,t1:3},{t0:3,t1:10},{t0:10,t1:12}]);
+assert.equal(savedTiers(friday,366,0.5,()=>true).bottom[0].label,'J');
+assert.equal(savedTiers(friday,366,2,()=>true).bottom[1].label,'Feb');
+assert.deepEqual(savedTiers(friday,60,3,()=>true).bottom.slice(0,6).map(v=>v.label),['1','2','3','4','5','1']);
+assert.equal(savedTiers(friday,30,20,i=>i===0).bottom[1].bg,'holiday');
+const shared=workProfile({spiderSource:{...constraint.spiderSource,resources:[{Code:'r',Calen:'other'}],
+  calendars:[...constraint.spiderSource.calendars,{Code:'other',WeekCode:'early'}],
+  days:[...constraint.spiderSource.days,{WeekCode:'early',DayNumber:2,Start:'8:00',Fin:'16:00'}]},
+  calendars:{work:{isWork:[0,0,1,0,0,0,0,0,0,1]}},ext:{SPMODES:{loads:[{OperCode:'a',ResCode:'r'}]}}},start);
+assert.deepEqual(shared.weights('work',{start:2+14/24,finish:9+9/24},'a'),[{d:2,share:2/3},{d:9,share:1/3}]);
+import {savedTicks} from '../src/analysis/gantt/spiderAxis.ts';
+assert.deepEqual(savedTicks(-19001,14001,200).map(t=>t.label),['14 001.00','10 000.00','5 000.00','0.00','-5 000.00','-10 000.00','-15 000.00','-19 001.00']);
+const planned={activities:[{id:'a'}],ext:{SPMODES:{materialPlans:{m:{a:17}},values:{m_fix_m:{a:9}}}}};
+assert.deepEqual(materialProfile(planned,{S:{a:0},F:{a:2},makespan:2},{raw:{diag:{Style:0}}},start,'m'),[{t:0,v:4},{t:1,v:13}]);
+const peak=spiderLoads({activities:[{id:'a'},{id:'b'}],ext:{SPMODES:{loads:[
+  {OperCode:'a',ResCode:'r',Number:4,Start:'01/03/22 08:00:00',Fin:'01/03/22 11:00:00'},
+  {OperCode:'b',ResCode:'r',Number:7,Start:'01/03/22 11:00:00',Fin:'01/03/22 17:00:00'}]}}},
+  {measure:'units',raw:{series:[{text:'P Resource:r,Field:Number,Name:Team,Color:0'}]}},start);
+assert.equal(peak?.series[0]?.pts[2].v,7);
+const projected={...input,startDate:'2022-01-01',ext:{SPMODES:{values:{CostPlan:{a:'55'}}}}};
+const curves=spiderCosts(projected,{S:{a:0},F:{a:1},makespan:4},{alap:true,raw:{diag:{},series:[{text:'P Field:CostTotal,Name:Early'},{text:'P Field:CostTotal,Name:Late,Alap:Y'}]}});
+assert.deepEqual(curves?.series.map((s:any)=>s.pts.at(-1).v),[55,55]);
+assert.equal(savedSchedule({...input,activities:[{id:'a',dur:1,spider:{planD:1}}]},live,start).S.a,1.25);

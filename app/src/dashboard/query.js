@@ -1,3 +1,4 @@
+import {calendarWeeks} from '../analysis/gantt/spiderAxis.ts';
 import { materialProfile } from './spiderProfiles.ts';
 // DSH-010: evaluate a widget query to series. Pure, deterministic. Never re-derives a calculation: every source calls the builder the Gantt
 // panes, playback, the custom dashboard page or the risk screens already use, then this file only cuts the result into periods
@@ -374,7 +375,7 @@ const SOURCES = { cost, resource, material, cash, eva, risk, trend, dcma, milest
 
 // ---------------------------------------------------------------- periods and cumulative
 /** one series cut into [t0, t1) buckets (bucketize's day / week / calendar-month edges, or the whole span) and added up */
-export function bucketSeries(s, period, cumulative, day0) {
+export function bucketSeries(s, period, cumulative, day0, saved = false) {
   if (s.point || !s.pts.length) return s;
   const T = (t) => Math.max(0, Math.floor(t)); // a point before day 0 (a Spider file that starts earlier) counts on day 0
   let lo = Infinity, len = 0; for (const q of s.pts) { lo = Math.min(lo, T(q.t)); len = Math.max(len, T(q.t) + 1); }
@@ -383,7 +384,7 @@ export function bucketSeries(s, period, cumulative, day0) {
   else if (s.agg === 'max') for (const q of s.pts) dense[T(q.t)] = Math.max(dense[T(q.t)], q.v);
   else if (s.agg === 'min') for (const q of s.pts) dense[T(q.t)] = lowest(dense[T(q.t)], q.v); // a lowest level (float): an empty day stays empty
   else { for (const q of s.pts) dense[T(q.t)] = q.v; for (let t = 1; t < len; t++) if (dense[t] == null) dense[t] = dense[t - 1]; } // a level / curve holds its last value
-  const edges = period === 'project' ? [{ t0: lo, t1: len }] : bucketize(dense.map(() => 0), 0, period, day0, 'hours').filter(b => b.t1 > lo);
+  const edges = period === 'project' ? [{ t0: lo, t1: len }] : (saved && period==='week' ? calendarWeeks(day0,len) : bucketize(dense.map(() => 0), 0, period, day0, 'hours')).filter(b => b.t1 > lo);
   let run = 0, prev = 0;
   const pts = edges.map(({ t0, t1 }) => {
     const a = Math.max(t0, lo), part = dense.slice(a, t1);
@@ -423,7 +424,7 @@ export function evaluateQuery(project, schedule, query, ctx = {}) {
       const b = run(env.baseline, { ...q, baseline: null, alap: false, withFact: false });
       if (b.series) series = [...series, ...b.series.map(x => ({ ...x, name: 'Baseline · ' + x.name, dash: '4 3' }))];
     } else if (q.baseline != null && !q.raw?.comparison) notes.push('No baseline schedule given');
-    series = series.map(s => bucketSeries(s, q.period, q.cumulative, env.day0));
+    series = series.map(s => bucketSeries(s, q.period, q.cumulative, env.day0, !!q.raw?.diag));
     if (q.baseline && !env.baseline && Array.isArray(q.raw?.comparison?.pts)) series.push({ ...q.raw.comparison, name: 'Baseline · ' + q.raw.comparison.name, dash: '4 3' });
   }
   const clean = series.map(({ agg, ...s }) => s);

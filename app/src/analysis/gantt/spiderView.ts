@@ -79,7 +79,9 @@ export function spiderView(mode: Row, project: Row) {
   const view = g.view === 'res' || g.view === 'mat' ? g.view : 'act';
   const bound = Number(g.bound), end = Number(g.splitEnd), start = Number(g.split);
   const split = Number.isInteger(bound) && bound > 0 && bound <= cols.length && start > 0 && end > start && end <= 16384;
-  return { ...DEFAULT_SETTINGS, spiderBound: split ? bound : null, paneL: split ? start : null, ...patch, view, diagrams: !!patch.panels.length, focus, asgShow: false,
+  return { ...DEFAULT_SETTINGS, spiderBound: split ? bound : null, paneL: split ? start : null, ...patch, view,
+    ...(view==='act' && g.visualStyle!=null ? {links:!!(g.visualStyle&0x80000000),linksCollapsed:!!(g.visualStyle&0x8000)} : {}),
+    diagrams: !!patch.panels.length, focus, asgShow: false,
     ppd: unit > 0 && Number.isFinite(unit) ? 86400 / unit : null, paneW: split ? end-start : Number(g.split) > 0 ? Number(g.split) : null,
     resFold: view === 'mat' ? Object.fromEntries((project.ext?.F59?.materials || []).map((m:Row)=>['m:'+m.id,true])) : {},
     rowsPerCell: Number(g.lines) || 1, collapsed, expandLevel: !open && !g.collapsed && Number(g.detail) > 0 ? Number(g.detail) : null,
@@ -107,8 +109,8 @@ export function savedColumns(gt: Row, fields: Row | null, project?: Row) {
     ? constrainedDates(project,Date.parse(project.startDate+'T00:00:00Z')) : null;
   return gt.spiderFields.map((field: string) => {
     const k = keyOf(field), r = byId.get(field);
-    return { k, key: k, field, wrap: true, w: gt.colW?.[k] || 90, just: r?.field?.num ? 'flex-end' : 'flex-start',
-      label: project?.ext?.SPMODES?.labels?.[field] || comparisonLabel(field,project?.ext?.SPMODES?.labels) || r?.name || field, title: field, sortKey: r ? 'f:' + field : undefined,
+    return { k, key: k, field, wrap: true, w: gt.colW?.[k] || 90, just: r?.field?.num || project?.ext?.SPMODES?.numericFields?.includes(field) || /^[cms]_(fix|vol|pln|prf|tim)_/.test(field) ? 'flex-end' : 'flex-start',
+      label: project?.ext?.SPMODES?.viewLabels?.[gt.view]?.[field] || project?.ext?.SPMODES?.labels?.[field] || comparisonLabel(field,project?.ext?.SPMODES?.labels) || r?.name || field, title: field, sortKey: r ? 'f:' + field : undefined,
       text: (a: Row) => field === 'Code' ? a.id : field === 'Name' ? a.name : field === 'BSC' && savedGroup(gt, gt.structure, a.id) ? gt.spiderNumbers?.[a.id] ?? gt.spiderPaths[a.id] : spiderCell(field,savedValue(r && fields!.text(r, a), (field==='Start'||field==='Fin' ? constrained?.get(a.id)?.[field] : undefined) ?? source?.[field]?.[a.id] ?? (source?.[field] && ['f_Critical','f_FreeReservD','ReservD','f_DRAGD','DurPlanD'].includes(field) ? '' : undefined)),project?.ext?.SPMODES?.numericFields) };
   });
 }
@@ -219,7 +221,7 @@ export function savedSchedule(project: Row, current: Row, origin: number, wholeD
   for(const a of project.activities) {
     const row=byCode.get(a.id);
     const span=sourceSpan(constrained.get(a.id) ?? project.ext?.SPMODES?.viewDates?.[a.id] ?? row,origin);
-    if (span && (!row?.DurPlanD || Math.abs(Number(row.DurPlanD)-a.dur)<0.0001)) {
+    if (span && (!row?.DurPlanD || a.spider?.planD===a.dur || Math.abs(Number(row.DurPlanD)-a.dur)<0.0001)) {
       S[a.id]=wholeDays ? Math.floor(span.start) : span.start;
       F[a.id]=wholeDays ? Math.ceil(span.finish) : span.finish;
     }
@@ -237,9 +239,10 @@ export function spiderProjectCode(project: Row, base: string) {
   return prefix.slice(0, 13 - version.length) + '-' + version;
 }
 
-export function spiderCell(field:string, value:unknown, numeric:string[] = []) {
+export function spiderCell(field:string, value:unknown, numeric:string[] = []):string {
   if(value == null || value === '') return '';
   const text = String(value);
+  if(/^[cm]_prf_/.test(field) && /^-?\d+(?:\.\d+)?;-?\d+(?:\.\d+)?$/.test(text))return text.split(';').map(v=>spiderCell('m_fix_',v)).join(' ; ');
   if(field==='f_PredOpers'||field==='f_SuccOpers')return text.replace(/ FS(?=;|$)/g,'');
   const stamp = /^(\d{2}\/\d{2}\/\d{2,4})\s+(\d{2}:\d{2}):\d{2}$/.exec(text);
   if(stamp) return stamp[1]+' '+stamp[2];
@@ -252,8 +255,8 @@ export function spiderCell(field:string, value:unknown, numeric:string[] = []) {
 }
 
 export function spiderBand(level:number) {
-  const bg = ['#f8edc9','#ccffcc','#e1e1ff','#ffffff'][Math.min(3,Math.max(0,level-1))];
-  const bar = ['#000080','#00ab00','#0000ff','#008888'][Math.min(3,Math.max(0,level-1))];
+  const bg = ['#f8edc9','#ccffcc','#e1e1ff','#ddffff','#dfecf1'][Math.min(4,Math.max(0,level-1))];
+  const bar = ['#000080','#00cc00','#0000ff','#00cccc','#9999ff'][Math.min(4,Math.max(0,level-1))];
   return {bg,bar,ink:'#0000ff'};
 }
 

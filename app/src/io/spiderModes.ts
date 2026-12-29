@@ -37,6 +37,7 @@ export interface SpiderGanttConfig {
   split?: number | null;
   splitEnd?: number | null;
   bound?: number | null;
+  visualStyle?: number;
   lines?: number | null;
   detail?: number | null;
   collapsed?: string[];
@@ -172,7 +173,7 @@ function ganttOf(g: XmlNode, hidden?: string): SpiderGanttConfig {
   const style = n('VisObjStyle');
   const view = !excluded.has('GanttAct') ? 'act' : !excluded.has('GanttRes') ? 'res' : !excluded.has('GanttMat') ? 'mat' : 'table';
   return { ...(style != null || excluded.size || txt(g, 'CurStruct') || n('SplitPos0') != null
-    ? { view, structure: txt(g, 'CurStruct'), split: n('SplitPos0'), splitEnd: n('SplitPos1'), bound: n('ColBound'), collapsed: groups('CollapsedGroups'), expanded: groups('ExpandedGroups'), lines: n('RowLines'), detail: n('LastDetailLevel') } : {}),
+    ? { view, ...(style!=null ? {visualStyle:style} : {}), structure: txt(g, 'CurStruct'), split: n('SplitPos0'), splitEnd: n('SplitPos1'), bound: n('ColBound'), collapsed: groups('CollapsedGroups'), expanded: groups('ExpandedGroups'), lines: n('RowLines'), detail: n('LastDetailLevel') } : {}),
     columns, filters: txt(g, 'Filter') ? [txt(g, 'Filter')] : [], sort: txt(g, 'Sort') || null, scale: { unit: n('ScaleUnit'), begin: n('ScaleBegin'), end: n('ScaleEnd') } };
 }
 

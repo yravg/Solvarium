@@ -41,6 +41,22 @@ export function structurePaths(records: RecordRow[], codes: string[]) {
   return Object.fromEntries(Array.from(members, ([id, node]) => [codes[id], paths.get(node)]));
 }
 
+export function savedProfiles(tags:RecordRow['tags'],json:any) {
+  const pairs=new Map<string,[number?,number?]>();
+  for(const [key,type,value] of tags){
+    if((type!==0x5401 && type!==0x6401) || typeof value!=='number' || !Number.isFinite(value))continue;
+    const material=key>=0x7000 && key<0x7100;
+    if(!material && (key<0x3f00 || key>=0x4000))continue;
+    const code=material ? json.materials?.[key-0x7000]?.Code : json.costs?.[key-0x3f00]?.Code;
+    if(!code)continue;
+    const field=(material?'m_prf_':'c_prf_')+code;
+    const pair=pairs.get(field) || [];
+    pair[type===0x5401?0:1]=value;
+    pairs.set(field,pair);
+  }
+  return [...pairs].flatMap(([field,[start,end]])=>start!=null && end!=null ? [[field,start+';'+end]] : []);
+}
+
 export function attachViewSource(bytes: Uint8Array, json: any, project: any) {
   const imported = project.ext?.SPMODES;
   if (!imported?.modes?.length) return;
@@ -79,6 +95,7 @@ export function attachViewSource(bytes: Uint8Array, json: any, project: any) {
   }
   for (const record of (layout.tables as Table[]).find(t=>t.kind===111)?.records || []) {
     const id=tag(record,1);
+    if(id)for(const [field,pair] of savedProfiles(record.tags,json))put(field,id,pair);
     const stamps=decodeDates(record.tags);
     if(id && stamps.Start && stamps.Fin){
       viewDates.set(id,stamps);
@@ -144,12 +161,16 @@ export function attachViewSource(bytes: Uint8Array, json: any, project: any) {
   if(materialRoot?.Code) imported.materialRoot={Code:materialRoot.Code,Name:materialRoot.Name};
   imported.groupFields=Object.fromEntries(groups);
   imported.labels = Object.fromEntries(labels);
+  imported.viewLabels=Object.fromEntries([['res',113],['mat',112]].map(([view,kind])=>{
+    const dict=layout.tables.find((table:any)=>table.kind===kind)?.dict||[];
+    return [view,Object.fromEntries(dict.filter((field:any)=>field.caption && wanted.has(field.code)).map((field:any)=>[field.code,field.caption]))];
+  }));
   imported.values = Object.fromEntries([...values].map(([field, map]) => [field, Object.fromEntries(map)]));
   if (!imported.modes.some((m: any) => m.gantt.filters.length || m.gantt.structure && m.gantt.structure !== 'struct_main' || m.panes.length)) return;
   const tables: Table[] = layout.tables;
   const baseline = layout.project?.tags?.find(([key, type]: number[]) => key === 330 && type === 3)?.[2];
   if (baseline && imported.modes.some((m:any)=>m.panes.some((p:any)=>p.query.baseline))) imported.baselineVersion=String(baseline);
-  const plans = savedPlans(tables, groups, wanted);
+  const plans = savedPlans(tables, groups, wanted, (json.materials||[]).map((x:any)=>x.Code));
   if (plans.length) imported.plans = plans;
   for (const plan of plans) {
     const field = 's_pln_' + plan.code;
@@ -196,8 +217,8 @@ export function attachViewSource(bytes: Uint8Array, json: any, project: any) {
   }
 }
 
-export function savedPlans(tables: Table[], groups?: Map<string,Record<string,string>>, wanted?: Set<string>) {
-  const entries = new Map<number, {code:string; centre:boolean; name:string; amounts:Map<string, number>}>();
+export function savedPlans(tables: Table[], groups?: Map<string,Record<string,string>>, wanted?: Set<string>, materials?: string[]) {
+  const entries = new Map<number, {code:string; centre:boolean; name:string; materials?:string[]; amounts:Map<string, number>}>();
   for (const table of tables) {
     if (table.kind !== 126 && table.kind !== 130) continue;
     for (const row of table.records) {
@@ -207,7 +228,8 @@ export function savedPlans(tables: Table[], groups?: Map<string,Record<string,st
         const key = data.getUint16(i, true);
         if (table.kind === 130 ? i !== 4 || key >> 8 !== 0x3f :
             key >> 8 !== 0x50 || data.getUint16(i+2,true) !== 1 || i+8 > blob.length || i+8+data.getUint32(i+4,true) !== blob.length) continue;
-        entries.set(key, {code, centre:table.kind === 126, name:tag(row,2) || code, amounts:new Map()});
+        const members=table.kind===126 && materials && i>=8 ? indices(blob,4).map(index=>materials[index]) : undefined;
+        entries.set(key, {code, centre:table.kind === 126, name:tag(row,2) || code, amounts:new Map(),...(members?.every(Boolean)?{materials:members}:{})});
         break;
       }
     }

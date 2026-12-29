@@ -122,7 +122,7 @@ export function DiagramPanes({ v, app, gs, td, maxH, scrollRef }) {
   const setH = (key, h) => app.gtSet('panelHs', { ...(gs.panelHs || {}), [key]: Math.max(40, Math.min(600, Math.round(h))) });
   const panes = list.map((pn, pi) => {
     const fullHeight = all[pi].h;
-    const sticky = v.gtStick === false ? 'relative' : 'sticky', titleW = Math.round(v.gtTableW * 0.42), below = list.slice(pi + 1).reduce((a, q) => a + q.h, 0);
+    const sticky = v.gtStick === false ? 'relative' : 'sticky', titleW = v.gtSavedLayout && v.gtTwo ? Math.min(v.gtTableW-125,v.gtTwo.l+v.gtGutter) : Math.round(v.gtTableW * 0.42), below = list.slice(pi + 1).reduce((a, q) => a + q.h, 0);
     const resizeDown = (e) => {
       const y0 = e.clientY, h0 = pn.h, el = e.currentTarget; let h = h0;
       el.setPointerCapture(e.pointerId);
@@ -132,12 +132,12 @@ export function DiagramPanes({ v, app, gs, td, maxH, scrollRef }) {
     };
     const btn = { border: 'none', background: 'transparent', cursor: 'pointer', fontSize: 12, color: 'var(--muted)', padding: '0 2px', lineHeight: 1 };
     return (
-      <div key={pn.key} data-testid={'gantt-panel-' + pn.key} style={{ position: v.gtSavedLayout || flow ? 'relative' : 'sticky', bottom: v.gtSavedLayout || flow ? undefined : below, zIndex: 24, display: 'flex', width: v.gtTotalW, height: pn.h, background: 'var(--panel)', borderTop: '2px solid var(--line-2)' }}>
+      <div key={pn.key} data-testid={'gantt-panel-' + pn.key} style={{ position: v.gtSavedLayout || flow ? 'relative' : 'sticky', bottom: v.gtSavedLayout || flow ? undefined : below, zIndex: 24, display: 'flex', width: v.gtTotalW, height: pn.h, background: v.gtSavedLayout ? '#fff' : 'var(--panel)', borderTop: v.gtSavedLayout ? '1px solid #111' : '2px solid var(--line-2)' }}>
         <div role="separator" aria-orientation="horizontal" aria-label={tr('ws.panes.resize')} title={tr('ws.panes.resize')} tabIndex={0} data-testid={'gantt-panel-resize-' + pn.key} aria-valuenow={pn.h} aria-valuemin={40} aria-valuemax={600}
           onPointerDown={resizeDown} onKeyDown={e => { if (e.key === 'ArrowUp' || e.key === 'ArrowDown') { e.preventDefault(); setH(pn.key, pn.h + (e.key === 'ArrowUp' ? STEP : -STEP)); } }}
           style={{ position: 'absolute', insetInlineStart: 0, insetInlineEnd: 0, top: -4, height: 6, cursor: 'ns-resize', zIndex: 27, touchAction: 'none', borderTop: '2px solid transparent' }} />
         <div dir={td} style={{ position: sticky, left: 0, zIndex: 26, width: v.gtTableW, flex: 'none', display: 'flex', background: 'var(--card)', borderRight: '2px solid var(--line-2)', overflow: 'hidden', fontSize: 11, color: 'var(--text)' }}>
-          <div data-testid={'gantt-panel-title-' + pn.key} style={{ width: titleW, flex: 'none', boxSizing: 'border-box', padding: '4px 6px', borderRight: '1px solid var(--line)', overflow: 'hidden' }}>
+          <div data-testid={'gantt-panel-title-' + pn.key} style={{ width: titleW, flex: 'none', boxSizing: 'border-box', padding: v.gtSavedLayout ? '3px 5px 3px '+(v.gtGutter+6)+'px' : '4px 6px', borderRight: v.gtSavedLayout ? '2px solid #777' : '1px solid var(--line)', overflow: 'hidden' }}>
             <div style={{ display: 'flex', alignItems: 'flex-start', gap: 2 }}>
               <span style={{ flex: 1, minWidth: 0, fontSize: 11.5, fontWeight: 500, lineHeight: 1.25, overflowWrap: 'anywhere' }}>{pn.title}{pn.badge ? <span data-testid={'gantt-panel-badge-' + pn.key} style={{ marginInlineStart: 6, padding: '0 6px', borderRadius: 8, border: '1px solid var(--line-2)', color: 'var(--accent-ink)', fontSize: 9.5, fontWeight: 600 }}>{pn.badge}</span> : null}</span>
               {pn.onMove ? [[-1, '↑', 'ws.f07.pane_up', pi === 0], [1, '↓', 'ws.f07.pane_down', pi === list.length - 1]].map(([d, g, k, off]) => <button key={d} type="button" data-testid={'gantt-panel-' + (d < 0 ? 'up-' : 'down-') + pn.key} title={tr(k)} aria-label={tr(k)} disabled={off} onClick={() => pn.onMove(d)} style={{ ...btn, cursor: off ? 'default' : 'pointer', color: off ? 'var(--line-2)' : 'var(--muted)' }}>{g}</button>) : null}
@@ -150,26 +150,26 @@ export function DiagramPanes({ v, app, gs, td, maxH, scrollRef }) {
             {pn.readout ? <div data-testid="gantt-panel-readout" style={{ marginTop: 4, fontSize: 10.5, lineHeight: 1.4 }}><div>{pn.readout.nums}</div><div style={{ fontWeight: 600 }}>{pn.readout.cv}</div>{pn.readout.over ? <div data-testid="gantt-panel-over-budget" style={{ color: 'var(--bad-ink)' }}><span aria-hidden="true"><G n="alert" s={14} /></span>{' '}{pn.readout.over}</div> : null}</div> : null}
           </div>
           <div data-testid={'gantt-panel-legend-' + pn.key} style={{ position: 'relative', flex: 1, minWidth: 0 }}>
-            {pn.legend && pn.legend.length ? <div style={{ position: 'absolute', top: 2, insetInlineStart: 0, insetInlineEnd: 86, display: 'flex', flexDirection: 'column', alignItems: 'flex-end', gap: 2, fontSize: 10.5, lineHeight: 1.2 }}>
+            {pn.legend && pn.legend.length ? <div style={{ position: 'absolute', top: 2, insetInlineStart: 0, insetInlineEnd: 86, display: 'flex', flexDirection: 'column', alignItems: 'flex-end', gap: 2, fontSize:v.gtSavedLayout?12:10.5,fontFamily:v.gtSavedLayout?'Arial':undefined,lineHeight: 1.2 }}>
               {pn.legend.map((l, i) => <span key={i} data-testid={'gantt-panel-legend-item-' + pn.key} style={{ display: 'inline-flex', alignItems: 'center', gap: 4, maxWidth: '100%' }}>
                 <span style={{ overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{l.name}</span>
                 {l.dash ? <svg width="12" height="8" aria-hidden="true"><line x1="0" x2="12" y1="4" y2="4" stroke={l.color} strokeWidth="2" strokeDasharray={l.dash} /></svg> : <span aria-hidden="true" style={{ width: 10, height: 10, flex: 'none', background: l.color, border: '1px solid var(--line-2)' }} />}
                 {l.end ? <span data-testid="gantt-panel-legend-end" style={{ fontFamily: mono, fontSize: 10 }}>{l.end}</span> : null}
               </span>)}
             </div> : null}
-            {(pn.axis || []).map((t, i) => <span key={i} data-testid={'gantt-panel-axis-label-' + pn.key} style={{ position: 'absolute', insetInlineEnd: 4, top: Math.max(0, Math.min(pn.h - 14, t.y * pn.h / fullHeight - 7)), fontFamily: mono, fontSize: 10, color: 'var(--text)', whiteSpace: 'nowrap' }}>{t.label}</span>)}
+            {(pn.axis || []).map((t, i) => <span key={i} data-testid={'gantt-panel-axis-label-' + pn.key} style={{ position: 'absolute', insetInlineEnd: 4, top: Math.max(0, Math.min(pn.h - 14, t.y * pn.h / fullHeight - 7)), fontFamily: v.gtSavedLayout?'Arial':mono, fontSize: v.gtSavedLayout?12:10, color: 'var(--text)', whiteSpace: 'nowrap' }}>{t.label}</span>)}
           </div>
         </div>
         <svg width={v.gtChartW} height={pn.h} viewBox={`0 0 ${v.gtChartW} ${fullHeight}`} preserveAspectRatio="none" role="img" aria-label={pn.title} style={{ marginLeft: v.gtLead, flex: 'none', display: 'block' }}>
           {(v.gtVLines || []).map(vl => <line key={vl.key} x1={vl.x + 0.5} x2={vl.x + 0.5} y1="0" y2={pn.h} stroke={vl.color} strokeWidth="1" opacity="0.7" />)}
           {(pn.overBands || []).map(ob => <rect key={ob.key} data-testid="gantt-panel-over" x={ob.x} y="0" width={ob.w} height={pn.h} fill="color-mix(in srgb, var(--bad) 10%, transparent)" />)}
           {pn.overBars ? <OverBars pn={pn} /> : null}
-          {(pn.axis || []).map((t, i) => <g key={'ax' + i} data-testid={'gantt-panel-axis-' + pn.key}><line x1="0" x2={v.gtChartW} y1={t.y} y2={t.y} stroke="var(--text)" strokeWidth="0.5" opacity="0.14" /></g>)}
+          {(pn.axis || []).map((t, i) => <g key={'ax' + i} data-testid={'gantt-panel-axis-' + pn.key}><line x1="0" x2={v.gtChartW} y1={t.y} y2={t.y} stroke={v.gtSavedLayout?"#ccc":"var(--text)"} strokeWidth={v.gtSavedLayout?1:0.5} opacity={v.gtSavedLayout?1:0.14} /></g>)}
           {pn.capY != null ? <line x1="0" x2={v.gtChartW} y1={pn.capY} y2={pn.capY} stroke="var(--text)" strokeDasharray="3 3" opacity="0.4" /> : null}
           {pn.budgetLine ? <g data-testid={'gantt-panel-budget-' + pn.key}><line x1="0" x2={v.gtChartW} y1={pn.budgetLine.y} y2={pn.budgetLine.y} stroke="var(--text)" strokeWidth="0.5" strokeDasharray="1 3" opacity="0.35" /><text x={v.gtChartW - 4} y={Math.max(10, pn.budgetLine.y - 3)} textAnchor="end" fontFamily={mono} fontSize="9.5" fill="var(--muted)">{pn.budgetLine.text}</text></g> : null}
           {pn.band && !v.gtSavedLayout ? <path data-testid={'gantt-panel-band-' + pn.key} d={pn.band.d} fill={pn.band.color} opacity="0.15" stroke="none" /> : null}
-          {(pn.bars || []).map(b => <rect key={b.key} data-testid={'gantt-panel-bar-' + pn.key} x={b.x} y={b.y} width={b.w} height={b.h} fill={b.color} />)}
-          {pn.paths.map(q => (q.bar ? null : q.d ? <path key={q.key} d={q.d} fill="none" stroke={q.color} strokeWidth="1.6" strokeDasharray={q.dash || undefined} /> : <circle key={q.key} cx={q.dot.x} cy={q.dot.y} r="4" fill={q.color} />))}
+          {(pn.bars || []).map(b => <rect key={b.key} data-testid={'gantt-panel-bar-' + pn.key} x={b.x} y={b.y} width={b.w} height={b.h} fill={b.color} shapeRendering={v.gtSavedLayout?"crispEdges":undefined} />)}
+          {pn.paths.map(q => (q.bar ? null : q.d ? <path key={q.key} d={q.d} fill="none" stroke={q.color} strokeWidth={v.gtSavedLayout?3:1.6} strokeDasharray={q.dash || undefined} /> : <circle key={q.key} cx={q.dot.x} cy={q.dot.y} r="4" fill={q.color} />))}
           {pn.ddLabel ? <g data-testid={'gantt-panel-ddlabel-' + pn.key}><circle cx={pn.ddLabel.x} cy={pn.ddLabel.y} r="3.5" fill={pn.paths[0] && pn.paths[0].color} /><text x={pn.ddLabel.x - 6} y={Math.max(10, pn.ddLabel.y - 6)} textAnchor="end" fontFamily={mono} fontSize="9.5" fontWeight="600" fill="var(--text)">{pn.ddLabel.text}</text></g> : null}
           {v.gtDd ? <line data-testid={'gantt-panel-dd-' + pn.key} x1={v.gtDd.x} x2={v.gtDd.x} y1="0" y2={pn.h} stroke="var(--bad)" strokeWidth="1" strokeDasharray="4 3" /> : null}
         </svg>

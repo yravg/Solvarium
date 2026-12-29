@@ -1,3 +1,5 @@
+import {savedBar,savedLink} from '../analysis/gantt/spiderBars.ts';
+import {savedTiers} from '../analysis/gantt/spiderAxis.ts';
 import { defaultColumnView } from '../analysis/gantt/spiderDefaults.ts';
 import { savedLabel, savedSummary } from '../analysis/gantt/spiderDates.ts';
 import { emptyBands, objectRows, spiderBand, spiderCell as savedCell, savedSchedule, sourceSpan, savedSplit, savedLeadDays, savedColumns, savedGroup, savedObjectCells, sessionMode } from '../analysis/gantt/spiderView.ts';
@@ -158,7 +160,7 @@ export const ganttViewActions = {
       };
       const kept0 = rowsInView().kept, calShade = this.memo('gtShade', [p, kept0], () => shadingCalendar(p, kept0));
       const isWorkDay = t => (t >= 0 && t <= calShade.horizon ? !!calShade.isWork[t] : !!calShade.week[(calShade.day0 + t % 7 + 7) % 7]);
-      const tiers = buildTiers({ day0: day0 - lead * DAY, win: tierWin + lead, ppd, weekNumbering: gs.weekNumbering, monthNumbering: gs.monthNumbering, dayFmt: (ms) => dayMonth(ms), monthName: mon, isWorkDay: saved || gs.shadeNonWork ? (t) => isWorkDay(t - lead) : () => true, shade: gs.shadeNonWork, major: gs.timescale && gs.timescale.major, minor: gs.timescale && gs.timescale.minor });
+      const tiers = sourceMode ? savedTiers(day0-lead*DAY,tierWin+lead,ppd,t=>isWorkDay(t-lead)) : buildTiers({ day0: day0 - lead * DAY, win: tierWin + lead, ppd, weekNumbering: gs.weekNumbering, monthNumbering: gs.monthNumbering, dayFmt: (ms) => dayMonth(ms), monthName: mon, isWorkDay: saved || gs.shadeNonWork ? (t) => isWorkDay(t - lead) : () => true, shade: gs.shadeNonWork, major: gs.timescale && gs.timescale.major, minor: gs.timescale && gs.timescale.minor });
       const months = tiers.top, t2 = tiers.bottom, vlines = saved ? t2.map(t=>({key:t.key,x:t.x,color:'#cccccc'})) : tiers.vlines.slice();
       const bands = !saved && gs.shadeNonWork ? nonWorkBands(calShade, tierWin, ppd) : [];
       const chrome = rowChrome(baseRowH), barH = saved ? 8 : p6Classic ? 11 : chrome.barH;
@@ -240,9 +242,9 @@ export const ganttViewActions = {
           tip: tipBase + (explainTip ? ' · ' + explainTip : '') + (lr && lr.delay ? ' · ' + this.spiderDelayText(lr) : '') + (changed ? ' · change ' + change : '') + (cut ? ' · crashed −' + cut + ' wd' : '') + (pNote ? ' · ' + pNote : ''),
           crashed: cut ? '−' + cut : '',
           pct, pctFillStyle: pct && placed && !isMs && !twoTone ? 'position:absolute; left:' + x.toFixed(1) + 'px; top:' + (yPad + Math.floor(barH / 2) - 1) + 'px; width:' + (w * pct / 100).toFixed(1) + 'px; height:3px; background:rgba(255,255,255,.85); z-index:3; pointer-events:none;' : 'display:none;',
-          barStyle: placed && !isMs ? 'position:absolute; left:' + x.toFixed(1) + 'px; top:' + yPad + 'px; width:' + w.toFixed(1) + 'px; height:' + barH + 'px; border-radius:' + (p6Classic ? '0' : '2px') + '; ' + (lineForm !== 'solid' && !twoTone ? lineCss(lineForm, fill) : 'background:' + bg + ';') + ' z-index:2; ' + (isCrit && !p6Classic ? critCss(crk, lineForm === 'solid' && !twoTone ? bg : '') : '') + barEdge + ' transition:left .3s cubic-bezier(.4,0,.2,1), width .3s cubic-bezier(.4,0,.2,1);' : 'display:none;',
+          barStyle: saved && placed && !isMs && !a.cancelled ? savedBar(x,w,fill,false) : placed && !isMs ? 'position:absolute; left:' + x.toFixed(1) + 'px; top:' + yPad + 'px; width:' + w.toFixed(1) + 'px; height:' + barH + 'px; border-radius:' + (p6Classic ? '0' : '2px') + '; ' + (lineForm !== 'solid' && !twoTone ? lineCss(lineForm, fill) : 'background:' + bg + ';') + ' z-index:2; ' + (isCrit && !p6Classic ? critCss(crk, lineForm === 'solid' && !twoTone ? bg : '') : '') + barEdge + ' transition:left .3s cubic-bezier(.4,0,.2,1), width .3s cubic-bezier(.4,0,.2,1);' : 'display:none;',
           cxStyle: cxb ? 'position:absolute; left:' + (cxb.x0 * ppd).toFixed(1) + 'px; top:' + yPad + 'px; width:' + Math.max(2, (cxb.x1 - cxb.x0) * ppd).toFixed(1) + 'px; height:' + barH + 'px; box-sizing:border-box; border:1.5px dashed #9A9A92; border-radius:2px; background:repeating-linear-gradient(135deg,rgba(154,154,146,.28) 0,rgba(154,154,146,.28) 4px,rgba(154,154,146,.08) 4px,rgba(154,154,146,.08) 8px); z-index:2; pointer-events:none;' : 'display:none;', cancelled: !!a.cancelled,
-          msStyle: placed && isMs && gs.showMilestones && !a.cancelled ? 'position:absolute; left:' + (x - (p6Classic ? 5 : 4.5)).toFixed(1) + 'px; top:' + (yPad + barH / 2 - (p6Classic ? 5 : 4.5)).toFixed(1) + 'px; ' + (p6Classic ? 'width:10px; height:10px' : 'width:9px; height:9px') + '; transform:rotate(45deg); background:' + (p6Classic ? barCol('milestone', '#171717') : isCrit ? barCol('critical', '#C2410C') : barCol('milestone', '#171717')) + '; z-index:2;' + (isCrit && !p6Classic ? ' box-shadow:0 0 0 1.5px #FFFFFF, 0 0 0 3px #C2410C;' : '') : 'display:none;', msCrit: !!(isCrit && isMs),
+          msStyle: saved && placed && isMs && gs.showMilestones && !a.cancelled ? savedBar(x,8,fill,true) : placed && isMs && gs.showMilestones && !a.cancelled ? 'position:absolute; left:' + (x - (p6Classic ? 5 : 4.5)).toFixed(1) + 'px; top:' + (yPad + barH / 2 - (p6Classic ? 5 : 4.5)).toFixed(1) + 'px; ' + (p6Classic ? 'width:10px; height:10px' : 'width:9px; height:9px') + '; transform:rotate(45deg); background:' + (p6Classic ? barCol('milestone', '#171717') : isCrit ? barCol('critical', '#C2410C') : barCol('milestone', '#171717')) + '; z-index:2;' + (isCrit && !p6Classic ? ' box-shadow:0 0 0 1.5px #FFFFFF, 0 0 0 3px #C2410C;' : '') : 'display:none;', msCrit: !!(isCrit && isMs),
           ghostStyle: cmp ? 'position:absolute; left:' + cmp.x.toFixed(1) + 'px; ' + (p6Classic ? 'top:16px; height:4px; border:1px solid ' + lc.baselineEdge + '; box-sizing:border-box; border-radius:0;' : 'bottom:1px; height:3px; border-radius:1px;') + ' width:' + cmp.w.toFixed(1) + 'px; background:' + barCol('baseline', pal.baseline) + '; z-index:1;' : 'display:none;',
           floatStyle: tail ? 'position:absolute; left:' + tail.x.toFixed(1) + 'px; top:' + (yPad + Math.floor(barH / 2)) + 'px; width:' + tail.w.toFixed(1) + 'px; height:0; border-top:2px solid ' + (tail.neg ? '#C2410C' : barCol('float', '#C9BCA2')) + '; z-index:1;' : 'display:none;',
           alapStyle: alap ? 'position:absolute; left:' + alap.x.toFixed(1) + 'px; top:' + (yPad - 1) + 'px; width:' + alap.w.toFixed(1) + 'px; height:' + (barH + 2) + 'px; border:1px dashed #6B6B6B; box-sizing:border-box; border-radius:2px; z-index:1; pointer-events:none;' : 'display:none;',
@@ -375,7 +377,7 @@ export const ganttViewActions = {
         if (yMid.has(id) && dd.S[id] !== undefined) return { S: dd.S[id] * ppd, F: dd.F[id] * ppd, y: yMid.get(id), g: null };
         const n = groupOfAct.get(id); if (!n || !gs.linksCollapsed) return null;
         const gr = grpRow.get(n.key); if (!gr || !gr.geo || !gr.geo.bar) return null;
-        return { S: gr.geo.bar.x, F: gr.geo.bar.x + gr.geo.bar.w, y: gr.top + 13, g: n.key };
+        return { S: gr.geo.bar.x, F: gr.geo.bar.x + gr.geo.bar.w, y: gr.top + (sourceMode ? 10 : 13), g: n.key };
       };
       const gtLinks = [];
       const drv = gs.drivingBold && layersOn ? this.memo('gtDrv', [p, bl], () => drivingLinkSet(p, bl)) : null;
@@ -392,13 +394,13 @@ export const ganttViewActions = {
             const ty = pr.type || 'FS';
             if (b1.g || b2.g) { const key = (b1.g || pr.id) + '>' + (b2.g || a.id) + ':' + ty; if (seen.has(key)) continue; seen.add(key); }
             const lagPx = gs.shiftLags && pr.lag ? pr.lag * ppd : 0;
-            const dPath = linkPath(p6Classic ? 'p6' : gs.linkStyle, ty, { S: b1.S, F: b1.F, y: b1.y }, { S: b2.S, F: b2.F, y: b2.y }, { rowH, barH, shift: lagPx });
+            const dPath = sourceMode ? savedLink(ty,b1,b2) : linkPath(p6Classic ? 'p6' : gs.linkStyle, ty, { S: b1.S, F: b1.F, y: b1.y }, { S: b2.S, F: b2.F, y: b2.y }, { rowH, barH, shift: lagPx });
             const isCl = geom.crit.has(a.id) && geom.crit.has(pr.id), lk = pr.id + '>' + a.id;
             if (lfSet && !lfSet.has(lk)) continue;
             const isDrv = !!(drv && drv.has(lk)), isLp = !!(lpath && lpath.links.has(lk));
             const lp = ganttLinkPaint(pr, { critical: isCl, longest: isLp, driving: isDrv });
             const p6Paint = themeActive ? { ...lp, stroke: isCl || isDrv ? lc.linkCrit : lc.link, op: isCl || isDrv ? 0.95 : 0.85, w: isCl || isDrv ? 1.5 : 1.2 } : lp;
-            gtLinks.push({ key: pr.id + '>' + a.id + ':' + ty + (b1.g || b2.g ? ':g' : ''), d: dPath, ...p6Paint, mk: isCl || (themeActive && isDrv) ? 'url(#garrR)' : 'url(#garrG)', ...(ties && ties.has(lk) ? TIE_LINK : null), soft: !!pr.soft });
+            gtLinks.push({ key: pr.id + '>' + a.id + ':' + ty + (b1.g || b2.g ? ':g' : ''), d: dPath, ...p6Paint, mk: isCl || (themeActive && isDrv) ? 'url(#garrR)' : 'url(#garrG)', ...(ties && ties.has(lk) ? TIE_LINK : null), soft: !!pr.soft, ...(sourceMode?{stroke:'#111',op:1,w:1,mk:'url(#garrSaved)'}:{}) });
           }
         }
         if ((gs.resDeps || (sdv && sdv.run)) && this.leveled) {
