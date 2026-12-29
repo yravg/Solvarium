@@ -5,6 +5,7 @@
 // left out, as in every other money figure.
 import { ldRows, ldRefText } from '../timecost/costs.js';
 import { contractSelector } from '../forensics/eot.ts';
+import { wasmReportsLdShareBatch } from '../../engine/analysisWasmBridge.ts';
 
 export type LdContextStatus = 'none' | 'draft' | 'placeholder' | 'referenced' | 'confirmed';
 
@@ -81,8 +82,16 @@ export const ldShareOf = (contribWd: number | null | undefined, ld: { rate?: num
 
 // Total of the shares, capped at the LD cap when one is set.
 export function ldTotal(shares: Array<number | null | undefined>, ld: { cap?: number | null } | null | undefined): number | null {
+  if (!ld) return null;
+  const w = shares.length ? wasmReportsLdShareBatch(
+    new Float64Array(shares.map((x) => (x != null ? x : NaN))),
+    1,
+    ld.cap != null ? 1 : 0,
+    ld.cap ?? 0,
+  ) : null;
+  if (w) return Number.isFinite(w[shares.length]) ? w[shares.length] : null;
   const v = shares.filter((x): x is number => x != null);
-  if (!v.length || !ld) return null;
+  if (!v.length) return null;
   const sum = v.reduce((a, b) => a + b, 0);
   return ld.cap != null ? Math.min(sum, ld.cap) : sum;
 }

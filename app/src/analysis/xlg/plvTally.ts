@@ -6,6 +6,7 @@
 //   pipeOnBoard   XLG-91 the on-deck pipe against the lay rate: stock-out moment (to the hour), joint and KP, gap to the next arrival, owner
 //   mom           XLG-91 welds to date and remaining, pipe on board and still to arrive, rejected and returned
 import { DAY, round } from './fieldTime.ts';
+import { wasmXlgPlvTallyCum, wasmXlgPlvCargoBalance } from '../../engine/analysisWasmBridge.ts';
 
 export interface PlvJointRow {
   line: string;
@@ -38,6 +39,21 @@ export interface PlvShipment {
 
 /** joints [{ line, joint, pipe, heat, len, ship, bay, status, weld, dpr }] -> rows with cum (measured km) and kp (nominal km) */
 export function tallyRows<T extends PlvJointRow>(joints: T[], jointLen: number): Array<T & { cum: number; kp: number }> {
+  const lineNames = [...new Set(joints.map((j) => j.line))].sort((a, b) => a.localeCompare(b));
+  const lRank = new Map(lineNames.map((l, i) => [l, i]));
+  const w = wasmXlgPlvTallyCum(
+    new Uint32Array(joints.map((j) => lRank.get(j.line)!)),
+    new Float64Array(joints.map((j) => j.joint)),
+    new Float64Array(joints.map((j) => j.len)),
+    jointLen,
+  );
+  if (w) {
+    const res: Array<T & { cum: number; kp: number }> = [];
+    for (let i = 0; i < joints.length; i++) {
+      res.push({ ...joints[w[i * 3]], cum: w[i * 3 + 1], kp: w[i * 3 + 2] });
+    }
+    return res;
+  }
   const cum = new Map<string, number>();
   return [...joints].sort((a, b) => a.line.localeCompare(b.line) || a.joint - b.joint).map((j) => {
     const c = (cum.get(j.line) || 0) + j.len; cum.set(j.line, c);
@@ -62,8 +78,31 @@ export function heatSearch<T extends PlvJointRow, R extends { heat: string }, Re
 /** shipments [{ id, shipped, rejected, returned, arrived, eta: [moments] }] + tally rows + line joints -> balance, state and utilisation */
 export function cargo<T extends PlvShipment>({ shipments, rows, lineJoints }: { shipments: T[]; rows: Array<{ ship?: string; status: string }>; lineJoints: number }) {
   const by = (id: string, st: string): number => rows.filter((r) => r.ship === id && r.status === st).length;
-  const out = shipments.map((s) => {
-    const laid = by(s.id, 'laid'), deck = by(s.id, 'deck'), bal = laid + s.rejected + s.returned + deck;
+  const ns = shipments.length;
+  const laidArr = new Float64Array(ns), deckArr = new Float64Array(ns);
+  for (let i = 0; i < ns; i++) { laidArr[i] = by(shipments[i].id, 'laid'); deckArr[i] = by(shipments[i].id, 'deck'); }
+  const w = wasmXlgPlvCargoBalance(
+    new Float64Array(shipments.map((s) => s.shipped)),
+    new Float64Array(shipments.map((s) => s.rejected)),
+    new Float64Array(shipments.map((s) => s.returned)),
+    new Uint8Array(shipments.map((s) => (s.arrived != null ? 1 : 0))),
+    new Uint8Array(shipments.map((s) => (s.eta.length > 1 && s.eta[s.eta.length - 1] > s.eta[0] ? 1 : 0))),
+    laidArr, deckArr, lineJoints,
+  );
+  if (w) {
+    const states = ['due', 'late', 'in use', 'closed', 'used'];
+    const out = shipments.map((s, i) => ({
+      ...s, laid: laidArr[i], deck: deckArr[i], balanced: w[i * 2] === 1, state: states[w[i * 2 + 1] | 0],
+      eta: s.eta.length ? s.eta[s.eta.length - 1] : null, etaWas: s.eta.length > 1 ? s.eta[0] : null,
+    }));
+    const b = ns * 2;
+    return {
+      rows: out, shipped: w[b], arrived: w[b + 1], laid: w[b + 2], rejected: w[b + 3], returned: w[b + 4], deck: w[b + 5],
+      toDate: w[b + 6], planned: w[b + 7], unbalanced: out.filter((s) => !s.balanced).map((s) => s.id),
+    };
+  }
+  const out = shipments.map((s, i) => {
+    const laid = laidArr[i], deck = deckArr[i], bal = laid + s.rejected + s.returned + deck;
     const late = s.eta.length > 1 && s.eta[s.eta.length - 1] > s.eta[0];
     const state = s.arrived == null ? (late ? 'late' : 'due') : deck ? 'in use' : s.returned ? 'closed' : 'used';
     return { ...s, laid, deck, balanced: s.arrived == null || bal === s.shipped, state, eta: s.eta.length ? s.eta[s.eta.length - 1] : null, etaWas: s.eta.length > 1 ? s.eta[0] : null };

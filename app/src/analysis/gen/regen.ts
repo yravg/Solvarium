@@ -11,6 +11,7 @@
 // ends exist; one into a removed activity goes with it and is counted.
 import { toDays, lagToDays } from './units.ts';
 import type { GenerateResult } from './generate.ts';
+import { wasmGenRegenClassify } from '../../engine/analysisWasmBridge.ts';
 
 export type RegenRowKind = 'added' | 'removed' | 'flagged' | 'changed' | 'manual' | 'kept';
 
@@ -93,10 +94,37 @@ export function regenerate(
   const acts = (project && project.activities) || [];
   if (!acts.some((a) => a.gen && a.gen.key)) return { ok: false, error: 'this schedule was not generated: use Generate from template' };
   const hpd = g.hoursPerDay || 8, leaf = new Map(g.leaves.map((l) => [l.key, l]));
+  const leafIdx = new Map(g.leaves.map((l, i) => [l.key, i]));
+  const nOld = acts.length, nLeaves = g.leaves.length;
+  const wHasGen = new Uint8Array(nOld), wStarted = new Uint8Array(nOld), wMatch = new Int32Array(nOld);
+  const wOldDur = new Float64Array(nOld), wHasGenDur = new Uint8Array(nOld), wGenDur = new Float64Array(nOld);
+  const wGenHours = new Float64Array(nOld), wGenQty = new Float64Array(nOld), wGenCost = new Float64Array(nOld);
+  for (let i = 0; i < nOld; i++) {
+    const a = acts[i];
+    if (a.gen && a.gen.key) {
+      wHasGen[i] = 1;
+      wStarted[i] = started(a) ? 1 : 0;
+      const li = leafIdx.get(a.gen.key);
+      wMatch[i] = li == null ? -1 : li;
+      wOldDur[i] = a.dur;
+      wHasGenDur[i] = a.gen.dur != null ? 1 : 0;
+      wGenDur[i] = a.gen.dur ?? 0;
+      wGenHours[i] = a.gen.hours ?? 0;
+      wGenQty[i] = +(a.gen.qty ?? 0);
+      wGenCost[i] = +(a.gen.cost ?? 0);
+    } else {
+      wMatch[i] = -1;
+      wOldDur[i] = a.dur;
+    }
+  }
+  const wLHours = new Float64Array(nLeaves), wLQty = new Float64Array(nLeaves), wLCost = new Float64Array(nLeaves);
+  for (let i = 0; i < nLeaves; i++) { wLHours[i] = g.leaves[i].hours; wLQty[i] = +g.leaves[i].qty; wLCost[i] = +g.leaves[i].cost; }
+  const wCls = wasmGenRegenClassify(wHasGen, wStarted, wMatch, wOldDur, wHasGenDur, wGenDur, wGenHours, wGenQty, wGenCost, wLHours, wLQty, wLCost, hpd, removeUnstarted ? 1 : 0);
   const rows: RegenDiffRow[] = [], used = new Set(acts.map((a) => a.id)), idOf = new Map<string, string>();
   let n = 0;
   const out: RegenActivity[] = [];
-  for (const a of acts) {
+  for (let i = 0; i < nOld; i++) {
+    const a = acts[i];
     if (!a.gen || !a.gen.key) { out.push(a); rows.push({ kind: 'manual', id: a.id, name: a.name, what: [], why: 'manual task' }); continue; }
     const l = leaf.get(a.gen.key);
     if (!l) {
@@ -105,16 +133,19 @@ export function regenerate(
       continue;
     }
     idOf.set(l.key, a.id);
-    const dur = toDays(l.hours, hpd), handDur = a.gen.dur != null ? a.dur !== a.gen.dur : a.dur !== toDays(a.gen.hours ?? 0, hpd), handName = a.gen.name != null && a.name !== a.gen.name;
+    const dur = toDays(l.hours, hpd);
+    const handDur = wCls ? wCls[i * 4 + 2] !== 0 : (a.gen.dur != null ? a.dur !== a.gen.dur : a.dur !== toDays(a.gen.hours ?? 0, hpd));
+    const handName = a.gen.name != null && a.name !== a.gen.name;
     const next: RegenActivity = { ...a, volume: l.qty, gen: { ...a.gen, meth: l.meth, path: l.path, qty: l.qty, cost: l.cost, hours: l.hours, name: l.name, dur, rows: l.rows, removed: undefined } };
-    if (!handDur) next.dur = dur;
+    if (!handDur) next.dur = wCls ? wCls[i * 4 + 1] : dur;
     if (!handName) next.name = l.name;
     if (a.wbs !== l.wbs) next.wbs = l.wbs;
     const what: string[] = [];
-    if (+(a.gen.qty ?? 0) !== +l.qty) what.push('qty ' + fmt(a.gen.qty) + ' → ' + fmt(l.qty));
-    if (+(a.gen.cost ?? 0) !== +l.cost) what.push('cost ' + fmt(a.gen.cost) + ' → ' + fmt(l.cost));
-    if (!handDur && a.dur !== dur) what.push('duration ' + a.dur + ' → ' + dur + ' d');
-    if (handDur && (a.gen.dur ?? toDays(a.gen.hours ?? 0, hpd)) !== dur) what.push('duration kept ' + a.dur + ' d (manual)');
+    const mask = wCls ? (wCls[i * 4 + 3] | 0) : -1;
+    if (mask >= 0 ? (mask & 1) !== 0 : +(a.gen.qty ?? 0) !== +l.qty) what.push('qty ' + fmt(a.gen.qty) + ' → ' + fmt(l.qty));
+    if (mask >= 0 ? (mask & 2) !== 0 : +(a.gen.cost ?? 0) !== +l.cost) what.push('cost ' + fmt(a.gen.cost) + ' → ' + fmt(l.cost));
+    if (mask >= 0 ? (mask & 4) !== 0 : (!handDur && a.dur !== dur)) what.push('duration ' + a.dur + ' → ' + dur + ' d');
+    if (mask >= 0 ? (mask & 8) !== 0 : (handDur && (a.gen.dur ?? toDays(a.gen.hours ?? 0, hpd)) !== dur)) what.push('duration kept ' + a.dur + ' d (manual)');
     out.push(next);
     rows.push(what.length ? { kind: 'changed', id: a.id, name: next.name, what, why: what.some((w) => w.includes('manual')) ? 'manual override' : 'scope change' } : { kind: 'kept', id: a.id, name: next.name, what: [], why: '' });
   }

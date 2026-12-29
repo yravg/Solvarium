@@ -14,6 +14,8 @@
 //
 // branchState({ acts: [{ code, dph, state, prob }], links: [{ from, to, cond }], mostLikely, forced }) -> { taken(link), cancelled: Set, states: Map }
 
+import { wasmParityBranchState } from '../../engine/analysisWasmBridge.ts';
+
 export interface MostLikelyRule {
   on?: boolean;
   rule?: 'most_likely' | 'threshold' | string;
@@ -53,6 +55,49 @@ export function branchState({ acts, links, mostLikely = null, forced = null }: {
   forced?: Record<string, unknown> | null;
 }): BranchStateResult {
   const byCode = new Map(acts.map((a) => [a.code, a])), states = new Map<string, 'Yes' | 'No' | 'occurs' | 'not'>();
+  const idxOf = new Map(acts.map((a, i) => [a.code, i]));
+  const na = acts.length;
+  const dphKind = new Uint8Array(na), swNo = new Uint8Array(na), trigProb = new Float64Array(na), forcedSt = new Uint8Array(na);
+  for (let i = 0; i < na; i++) {
+    const a = acts[i];
+    if (a.dph === 'Switch') { dphKind[i] = 1; swNo[i] = String(a.state || 'Yes') === 'No' ? 1 : 0; }
+    else if (a.dph === 'Trigger') {
+      dphKind[i] = 2; trigProb[i] = Number(a.prob) || 0;
+      forcedSt[i] = forced && a.code in forced ? (forced[a.code] ? 2 : 1) : 0;
+    }
+  }
+  const validLinks = links.filter((l) => idxOf.has(l.from) && idxOf.has(l.to));
+  const nl = validLinks.length;
+  const lFrom = new Uint32Array(nl), lTo = new Uint32Array(nl), lCond = new Uint8Array(nl);
+  for (let k = 0; k < nl; k++) {
+    const l = validLinks[k];
+    lFrom[k] = idxOf.get(l.from)!; lTo[k] = idxOf.get(l.to)!;
+    const c = String(l.cond || '');
+    lCond[k] = /^always$/i.test(c) ? 1 : /^yes$/i.test(c) ? 2 : /^no$/i.test(c) ? 3 : 0;
+  }
+  const wBr = wasmParityBranchState(
+    dphKind, swNo, trigProb, forcedSt,
+    mostLikely && mostLikely.on ? 1 : 0,
+    mostLikely && mostLikely.rule === 'threshold' ? 1 : 0,
+    Number(mostLikely?.threshold) || 50,
+    lFrom, lTo, lCond,
+  );
+  if (wBr) {
+    const stNames: Array<'Yes' | 'No' | 'occurs' | 'not'> = ['Yes', 'No', 'occurs', 'not'];
+    const cancelled = new Set<string>();
+    for (let i = 0; i < na; i++) {
+      if (wBr[i] > 0) states.set(acts[i].code, stNames[wBr[i] - 1]);
+      if (wBr[na + i] !== 0) cancelled.add(acts[i].code);
+    }
+    const taken = (l: BranchLink): boolean => {
+      const st = states.get(l.from); if (st == null) return true;
+      const cond = String(l.cond || '');
+      if (/^always$/i.test(cond)) return true;
+      if (byCode.get(l.from)!.dph === 'Trigger') return /^no$/i.test(cond) ? st === 'not' : st === 'occurs';
+      return /^yes$/i.test(cond) ? st === 'Yes' : /^no$/i.test(cond) ? st === 'No' : true;
+    };
+    return { taken, cancelled, states };
+  }
   for (const a of acts) {
     if (a.dph === 'Switch') states.set(a.code, String(a.state || 'Yes') === 'No' ? 'No' : 'Yes');
     else if (a.dph === 'Trigger') states.set(a.code, (forced && a.code in forced ? !!forced[a.code] : triggerOccurs(a.prob, mostLikely)) ? 'occurs' : 'not');

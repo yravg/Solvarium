@@ -1216,3 +1216,131 @@ fn golden_lock_wave15_engines() {
     let idx30: Vec<i32> = (0..30).collect();
     assert_eq!(gen_period_task_report_typed(&[0, 10], &[10, 20], &[5], &[15], &[1000.0], &[200.0], &[4.0], &[0], &[0, 30], &idx30), vec![500.0, 20.0, 100.0, 500.0, 20.0, 100.0]);
 }
+
+// ============================================================================
+// Wave 16 — 24 Analysis & SchedGen Engines (139 Total Ported)
+// ============================================================================
+
+#[test]
+fn golden_lock_wave16_engines() {
+    // 1. gen_regen
+    let rg = gen_regen_classify_typed(
+        &[0, 1, 1, 1],
+        &[0, 1, 0, 0],
+        &[-1, -1, -1, 0],
+        &[5.0, 4.0, 3.0, 2.0],
+        &[0, 1, 1, 1],
+        &[0.0, 4.0, 3.0, 2.0],
+        &[0.0, 32.0, 24.0, 16.0],
+        &[0.0, 10.0, 10.0, 10.0],
+        &[0.0, 100.0, 100.0, 100.0],
+        &[24.0, 16.0],
+        &[15.0, 20.0],
+        &[150.0, 200.0],
+        8.0,
+        1,
+    );
+    assert_eq!(&rg[16..22], &[1.0, 1.0, 1.0, 1.0, 0.0, 1.0]);
+    assert_eq!(
+        gen_regen_links_diff_typed(&[0, 1], &[1, 1], &[1, 1], &[0, 0], &[10, 20], &[1.0, 0.0], &[8.0, 0.0], &[0, 2], &[10, 30], &[2.0, 0.0], &[16.0, 0.0]),
+        vec![1, 1, 1, 2, 1]
+    );
+
+    // 2. schedgen_enrich
+    let en = schedgen_enrich_calc_typed(&[10.0], &[0], &[0.0], &[12.5], &[0.8], &[1.3], &[0, 1], &[2.0], &[400.0], &[0, 1], &[1.5], &[20.0]);
+    assert_eq!(en, vec![125.0, 8000.0, 3750.0, 11750.0, 8.0, 10.0, 13.0, 10.0]);
+    assert_eq!(schedgen_enrich_missing_links_typed(&[0, 0, 1], &[0, 1, 1], 2, &[0, 7, 2, 0]), vec![-1, 0, 0, 7, -1, 0]);
+
+    // 3. parity_benchmark
+    let bm = parity_benchmark_score_typed(&[1000.0, 1000.0], &[1000.0, 200000.0], &[5000.0, 5000.0], &[5000.0, 5000.0], &[0.0, 0.0], &[0.0, 0.0], &[100.0, 100.0], &[100.005, 100.0], &[0, 0], 60000.0, 0.01, 0.01);
+    assert_eq!(&bm[18..20], &[1.0, 1.0]);
+
+    // 4. schedgen_rules
+    assert_eq!(schedgen_rules_rank_cols_typed(&[5, 10, 10, 2], &[1, 1, 1, 0], 2), vec![1, 2]);
+    assert_eq!(schedgen_rules_signals_typed(&[0.0, 8.0, 25.0], &[100.0, 200.0, 300.0]), vec![3.0, 10.0, 0.0, 2.0, 20.0, 1.0, 1.0, 30.0, 2.0]);
+
+    // 5. spider_delay
+    assert_eq!(
+        spider_delay_find_drivers_typed(&[0, 0, 0], &[0, 0, 0], &[0, 0, 0], &[1, 1, 1], &[1, 1, 1], &[480.0; 3], &[0.0, 480.0, 960.0], &[0.0; 3], &[0.0, 86400000.0, 172800000.0], &[0.0, 86400000.0, 86400000.0], &[0, 0, 1], &[0, 0, 1, 2], &[0, 1], &[0, 1], &[0, 0], &[480.0, 960.0], &[86400000.0, 172800000.0], 0),
+        vec![-1, 0, -2]
+    );
+
+    // 6. progress_credit
+    assert_eq!(progress_credit_batch_typed(&[0, 3], &[60.0, 30.0, 10.0], &[1.0, 0.5, 0.0]), vec![75.0]);
+    let qp = progress_qty_pct_batch_typed(&[120.0, 350.0], &[300.0, 300.0]);
+    assert_eq!(qp, vec![40.0, 100.0]);
+
+    // 7. forensics_history
+    assert_eq!(forensics_snapshot_matrix_typed(2, 3, &[1, 2, 1, 1, 1, 1]), vec![1, 0, 1, 0, 0, 0, 1, 2]);
+    assert_eq!(forensics_top_movements_typed(&[0.0, -5.0, 10.0, 5.0], 2), vec![2, 1]);
+
+    // 8. xlg_sequence
+    assert_eq!(xlg_sequence_check_typed(1, &[0, 0, -1], &[6, 7, -1], &[0, 5, 0], &[10, 15, 5], &[0, 1, 2], &[6], &[7], &[0], &[], &[], &[], &[], &[]), vec![2, 1, 0, 0, 0, 1, 5, 0]);
+
+    // 9. alice_formula
+    assert_eq!(alice_formula_range_typed(&[1, 1, 5], &[0, 1, 0], &[], 2, 2, &[16.0, 2.0, 24.0, 3.0]), vec![8.0, 8.0]);
+    assert_eq!(alice_hours_to_days_batch_typed(&[8.0, 8.5, 0.0], 8.0), vec![1, 2, 0]);
+
+    // 10. gen_level_range
+    assert_eq!(gen_level_range_peaks_typed(0, 5, &[0, 1], &[4, 3], &[u32::MAX, u32::MAX], &[0], &[], 1, &[2.0, 3.0], &[4.0], &[]), vec![5.0, 1.0, 1.0, 0.0, 1.0]);
+
+    // 11. xlg_plv_kp
+    assert_eq!(xlg_plv_kp_strip_typed(&[0.0], &[10.0], &[12.2], &[0], &[1.0], &[100.0], &[0], &[0.0], &[2880.0], &[200.0], 2880.0), vec![100.0, 1.22, 10.0, 2.44]);
+    assert_eq!(xlg_plv_lay_forecast_batch_typed(0.0, 200.0, &[100.0], 50.0, 200.0, 1, 1440.0, 12.0), vec![4320.0, 720.0, 720.0]);
+    assert_eq!(xlg_plv_ar_ticks_typed(&[0], &[100.0], &[12.2], &[0], &[1], &[0.0], &[5.0]), vec![1.22, 0.0]);
+
+    // 12. xlg_plv_tally
+    assert_eq!(xlg_plv_tally_cum_typed(&[0, 0], &[2.0, 1.0], &[12.1, 12.2], 12.2), vec![1.0, 0.012, 0.012, 0.0, 0.024, 0.024]);
+    let cg = xlg_plv_cargo_balance_typed(&[100.0], &[2.0], &[0.0], &[1], &[0], &[80.0], &[18.0], 100.0);
+    assert_eq!(&cg[8..10], &[80.0, 100.0]);
+
+    // 13. gen_cost_versions
+    assert_eq!(gen_cost_version_rollup_typed(2, &[0, 0, 1], &[10.0, 5.0, 2.0], &[100.0, 50.0]), vec![15.0, 2.0, 1600.0]);
+    let cc = gen_cost_compare_typed(&[1, 1, 0], &[10.0, 5.0, 0.0], &[10.0, 10.0, 0.0], &[1, 0, 1], &[12.0, 0.0, 3.0], &[10.0, 0.0, 20.0], 150.0, 180.0);
+    assert_eq!(cc[12], 30.0);
+
+    // 14. forensics_recovery
+    assert_eq!(forensics_recovery_crit_rank_typed(&[1, 1, 0, 1], &[0.0, 0.0, 0.0, 5.0], &[4.0, 10.0, 20.0, 15.0]), vec![1, 0]);
+    assert_eq!(forensics_recovery_opt_gains_typed(&[0, 0, 1], &[5.0, 5.0, 5.0], &[20.0, 30.0, 25.0], &[18.0, 22.0, 10.0], 8), vec![2.0, 1.0, 30.0, 22.0, 8.0, 0.0, 20.0, 18.0, 2.0]);
+
+    // 15. forensics_spread
+    assert_eq!(forensics_spread_union_typed(2, &[0, 0, 1], &[10, 15, 20], &[16, 20, 22]), vec![11, 2, 10, 20, 3, 1, 20, 22, 14]);
+
+    // 16. reports_ld_share
+    let lds = reports_ld_share_batch_typed(&[5.0, -2.0, 10.0], 1000.0, 1, 12000.0);
+    assert_eq!(lds, vec![5000.0, 0.0, 10000.0, 12000.0]);
+
+    // 17. alice_zones
+    let az = alice_zones_grid_typed(2, 2, 2, &[100.0]);
+    assert_eq!(az[0], 50.0);
+    assert_eq!(&az[17..21], &[2.0, 0.0, 0.0, 1.0]);
+
+    // 18. gen_task_acts
+    assert_eq!(gen_task_acts_batch_typed(&[0, 3], &[0, 0, 1], &[100.0, 60.0, 0.0], &[25.0, 30.0, 0.0], &[1.0, 1.0, 1.0], &[10.0, 20.0, 500.0], &[1], &[6.0], 1), vec![6.0, 6.0, 2200.0, 3000.0, 5200.0]);
+
+    // 19. parity_branches
+    let br = parity_branch_state_typed(&[1, 0, 0, 0], &[0; 4], &[0.0; 4], &[0; 4], 0, 0, 50.0, &[0, 0, 1, 2], &[1, 2, 3, 3], &[2, 3, 0, 0]);
+    assert_eq!(&br[4..8], &[0, 0, 1, 0]);
+    assert_eq!(&br[12..16], &[1, 0, 1, 0]);
+
+    // 20. alice_operations
+    let ao = alice_operations_batch_typed(&[1, 1], &[10.0, 6.0], &[8.0, 8.0], 8.0, 10.0, &[2.0, 0.0]);
+    assert_eq!(ao[0], 1.0);
+    assert_eq!(ao[6], 4.0);
+
+    // 21. alice_whatif
+    assert_eq!(alice_whatif_compare_batch_typed(100.0, 50000.0, &[92.0, 105.0], &[52345.678, 49000.0]), vec![-8.0, 2345.68, 5.0, -1000.0]);
+    assert_eq!(alice_whatif_cap_validate_typed(&[1, 0, 1, 1], &[3.0, 2.0, 0.0, 1.5]), vec![0, 1, 2, 2]);
+
+    // 22. schedgen_apply
+    assert_eq!(schedgen_apply_plan_typed(&[0, 1], &[0, 1, 0, 1], &[1, 1, 2, 2], &[1, 1, 0, 0], &[0, 0, 1, 1], &[0, 0, 0, 1]), vec![1, 0, 2, 0]);
+
+    // 23. xlg_plv_cross
+    assert_eq!(xlg_plv_crossings_typed(&[100.0], &[12.2], &[1.2], &[300.0], &[250.0]), vec![1.22, 20.0, 1.0]);
+    assert_eq!(xlg_plv_ar_log_typed(&[0.0, 100.0], &[180.0, 220.0], &[0, 2]), vec![3.0, 2.0, 5.0, 3.0, 0.0, 2.0]);
+    assert_eq!(xlg_plv_head_box_typed(&[5.0, 12.5], &[2.0, 1.0], 10.0, 5.0), vec![1.0, 0.0, 0.0, 2.5, 1.0]);
+
+    // 24. forensics_asbuilt
+    let idx30: Vec<i32> = (0..30).collect();
+    assert_eq!(forensics_asbuilt_batch_typed(&[0.0, 5.0], &[5.0, 12.0], &[5.0, 7.0], &[0.0, 6.0], &[8.0, 15.0], &[8.0, 9.0], &[0, 0], &[0, 0], &[0, 30], &idx30, &[3.0, 5.0]), vec![5.0, 8.0, 7.0, 9.0, 2.0, 1.0, 0.0]);
+}

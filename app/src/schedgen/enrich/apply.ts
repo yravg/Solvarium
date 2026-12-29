@@ -5,6 +5,8 @@
 // Contract
 //   applyEnrichment(project, proposal, { links: [activity id] }) -> new project (resources appended, req of crew rows, preds of ticked link rows,
 //     ext.SG / F49 / F108 / F24 / F71 merged)
+import { wasmSchedgenApplyPlan } from '../../engine/analysisWasmBridge.ts';
+
 export interface EnrichmentRow {
   id: string;
   name: string;
@@ -29,7 +31,30 @@ export interface EnrichmentProposal {
 
 export function applyEnrichment<P extends { activities: any[]; resources?: any[]; ext?: Record<string, any> }>(project: P, proposal: EnrichmentProposal, { links = [] }: { links?: string[] } = {}): P {
   const tick = new Set(links), rows = (proposal && proposal.rows) || [], ext = project.ext || {}, add = proposal.ext || {};
-  const acts = project.activities.map((a: any) => {
+  const actIdx = new Map(project.activities.map((a: any, i: number) => [a.id, i]));
+  const actHasReq = new Uint8Array(project.activities.map((a: any) => (Object.values(a.req || {}).some((n: any) => n > 0) ? 1 : 0)));
+  const nr = rows.length;
+  const rAct = new Int32Array(nr), rKind = new Uint8Array(nr), rApply = new Uint8Array(nr), rTick = new Uint8Array(nr), rDup = new Uint8Array(nr);
+  for (let i = 0; i < nr; i++) {
+    const r = rows[i], ai = actIdx.get(r.id);
+    rAct[i] = ai == null ? -1 : ai;
+    rKind[i] = r.field === 'crew' ? 1 : r.field === 'link' ? 2 : 0;
+    rApply[i] = r.apply ? 1 : 0;
+    rTick[i] = r.field === 'link' && tick.has(r.id) && r.after ? 1 : 0;
+    rDup[i] = ai != null && r.field === 'link' && r.after && (project.activities[ai].preds || []).some((p: any) => p.id === r.after.id) ? 1 : 0;
+  }
+  const wPlan = nr ? wasmSchedgenApplyPlan(actHasReq, rAct, rKind, rApply, rTick, rDup) : null;
+  const acts = project.activities.map((a: any, ai: number) => {
+    if (wPlan) {
+      let b: any = null;
+      for (let i = 0; i < nr; i++) {
+        if (rAct[i] !== ai || wPlan[i] === 0) continue;
+        if (!b) b = { ...a, preds: [...(a.preds || [])], req: { ...(a.req || {}) } };
+        if (wPlan[i] === 1) b.req = { ...rows[i].after };
+        else if (wPlan[i] === 2 && !b.preds.some((p: any) => p.id === rows[i].after.id)) b.preds.push({ id: rows[i].after.id, type: rows[i].after.type || 'FS', lag: rows[i].after.lag || 0 });
+      }
+      return b || a;
+    }
     const mine = rows.filter(r => r.id === a.id && (r.field === 'crew' ? r.apply : r.field === 'link' ? tick.has(a.id) && r.after : false));
     if (!mine.length) return a;
     const b = { ...a, preds: [...(a.preds || [])], req: { ...(a.req || {}) } };

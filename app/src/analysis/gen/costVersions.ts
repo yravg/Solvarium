@@ -7,6 +7,8 @@
 //   compareCost(a, b) -> { rows: [{ code, a, b, change, state: 'same' | 'changed' | 'new' | 'gone' }], delta }
 //   snapshot(project, cpm, boq, { id, name, at }) -> frozen version with dates: { S, F } of every task
 
+import { wasmGenCostVersionRollup, wasmGenCostCompare } from '../../engine/analysisWasmBridge.ts';
+
 export interface BoqScopeRow {
   id: string;
   code: string;
@@ -83,13 +85,32 @@ export interface CostVersionCpm {
 const round = (v: number): number => Math.round(v * 100) / 100;
 
 export function costVersion(boq: BoqInput | null | undefined, { id, name, source = '' }: CostVersionOptions = {}): CostVersion {
+  const scope = (boq && boq.scope) || [];
+  const codeList: string[] = [];
+  const codeIdx = new Map<string, number>();
+  const sCode = new Uint32Array(scope.length), sQty = new Float64Array(scope.length);
+  for (let i = 0; i < scope.length; i++) {
+    const s = scope[i];
+    let ci = codeIdx.get(s.code);
+    if (ci == null) { ci = codeList.length; codeList.push(s.code); codeIdx.set(s.code, ci); }
+    sCode[i] = ci;
+    sQty[i] = +(s.qty ?? 0) || 0;
+  }
+  const unitCosts = new Float64Array(codeList.length);
+  for (let c = 0; c < codeList.length; c++) unitCosts[c] = +(((boq && boq.costItems) || {})[codeList[c]]?.unitCost ?? 0) || 0;
+  const w = wasmGenCostVersionRollup(codeList.length, sCode, sQty, unitCosts);
+  if (w) {
+    const items: Record<string, CostVersionItem> = {};
+    for (let c = 0; c < codeList.length; c++) items[codeList[c]] = { qty: w[c], unitCost: unitCosts[c] };
+    return { id, name, source: source || ((boq && boq.boq && boq.boq.file) || ''), frozen: false, items, total: w[codeList.length], n: scope.length };
+  }
   const items: Record<string, CostVersionItem> = {};
-  for (const s of (boq && boq.scope) || []) {
+  for (const s of scope) {
     const it = items[s.code] || (items[s.code] = { qty: 0, unitCost: +(((boq && boq.costItems) || {})[s.code]?.unitCost ?? 0) || 0 });
     it.qty += +(s.qty ?? 0) || 0;
   }
   const total = round(Object.values(items).reduce((t, i) => t + i.qty * i.unitCost, 0));
-  return { id, name, source: source || ((boq && boq.boq && boq.boq.file) || ''), frozen: false, items, total, n: ((boq && boq.scope) || []).length };
+  return { id, name, source: source || ((boq && boq.boq && boq.boq.file) || ''), frozen: false, items, total, n: scope.length };
 }
 
 export function bindCost(
@@ -110,6 +131,26 @@ export function bindCost(
 
 export function compareCost(a: CostVersion, b: CostVersion): { rows: CompareCostRow[]; delta: number } {
   const codes = [...new Set([...Object.keys(a.items), ...Object.keys(b.items)])].sort();
+  const nc = codes.length;
+  const aP = new Uint8Array(nc), aQ = new Float64Array(nc), aU = new Float64Array(nc);
+  const bP = new Uint8Array(nc), bQ = new Float64Array(nc), bU = new Float64Array(nc);
+  for (let c = 0; c < nc; c++) {
+    const ia = a.items[codes[c]], ib = b.items[codes[c]];
+    if (ia) { aP[c] = 1; aQ[c] = ia.qty; aU[c] = ia.unitCost; }
+    if (ib) { bP[c] = 1; bQ[c] = ib.qty; bU[c] = ib.unitCost; }
+  }
+  const w = wasmGenCostCompare(aP, aQ, aU, bP, bQ, bU, a.total, b.total);
+  if (w) {
+    const states: CompareCostRow['state'][] = ['same', 'changed', 'new', 'gone'];
+    const rows: CompareCostRow[] = codes.map((code, c) => ({
+      code,
+      a: Number.isFinite(w[c * 4]) ? w[c * 4] : null,
+      b: Number.isFinite(w[c * 4 + 1]) ? w[c * 4 + 1] : null,
+      change: w[c * 4 + 2],
+      state: states[w[c * 4 + 3] | 0],
+    }));
+    return { rows, delta: w[nc * 4] };
+  }
   const val = (v: CostVersion, c: string): number | null => (v.items[c] ? round(v.items[c].qty * v.items[c].unitCost) : null);
   const rows: CompareCostRow[] = codes.map((code) => {
     const x = val(a, code), y = val(b, code);

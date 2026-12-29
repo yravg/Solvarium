@@ -2,7 +2,10 @@
 // e.g. "el.volume/pr.pouring", "2*10" (days x hours), "32/num_crews", "res.crew * 0.5". Names: el.*, num_crews, num_crew_size, mat.*, eq.*, pr.*, res.<id>.
 // Not workspace/logic/costFormula.js: that grammar takes quoted 'Group:Name' references and percents, not bare dotted names or functions.
 // Untrusted text (imported workbooks): parsed by hand into closures, never eval'd. Any error, unknown name or non-finite result is ALICE's "#VALUE" (NaN).
+import { wasmAliceFormulaRange, wasmAliceHoursToDaysBatch } from '../../engine/analysisWasmBridge.ts';
+
 const FN: Record<string, (...args: number[]) => number> = { min: Math.min, max: Math.max, ceil: Math.ceil, floor: Math.floor, round: Math.round, abs: Math.abs };
+const FN_OP: Record<string, number> = { min: 7, max: 8, ceil: 9, floor: 10, round: 11, abs: 12 };
 const TOKEN = /\s*(?:(\d+(?:\.\d+)?(?:e[+-]?\d+)?)|([A-Za-z_]\w*(?:\.(?:\$|\w+))*)|([-+*/(),]))/y;
 
 type Token = { t: 'num'; v: number } | { t: 'id'; v: string } | { t: string };
@@ -87,12 +90,56 @@ export function evalFormula(src: unknown, vars?: Record<string, number> | null):
 /** min / max of a formula over several value sets (the range ALICE shows over the selected elements); NaN when any set fails. */
 export function formulaRange(src: unknown, varSets: Array<Record<string, number>>): FormulaRangeResult {
   const p = parseFormula(src);
+  if (p.ok && varSets.length >= 16) {
+    const tk = tokens(src);
+    if (tk && tk.length) {
+      let i = 0;
+      const ops: number[] = [], args: number[] = [], consts: number[] = [];
+      const varIdx = new Map(p.names.map((nm, idx) => [nm, idx]));
+      const take = (t: string): Token | null => (tk[i] && tk[i].t === t ? tk[i++] : null);
+      const emit = (op: number, arg = 0): void => { ops.push(op); args.push(arg); };
+      const bin = (next: () => void, map: Record<string, number>) => (): void => {
+        next();
+        for (let op: string | undefined; (op = Object.keys(map).find((o) => take(o)));) { next(); emit(map[op]); }
+      };
+      const unary = (): void => { if (take('-')) { unary(); emit(6); return; } if (take('+')) { unary(); return; } atom(); };
+      const term = bin(unary, { '*': 4, '/': 5 }), expr = bin(term, { '+': 2, '-': 3 });
+      const atom = (): void => {
+        const t = tk[i++];
+        if (t.t === 'num') { const ci = consts.length; consts.push((t as { t: 'num'; v: number }).v); emit(0, ci); return; }
+        if (t.t === '(') { expr(); take(')'); return; }
+        const id = (t as { t: 'id'; v: string }).v;
+        if (take('(')) {
+          let argc = 0;
+          if (!take(')')) { do { expr(); argc++; } while (take(',')); take(')'); }
+          emit(FN_OP[id], argc);
+          return;
+        }
+        emit(1, varIdx.get(id)!);
+      };
+      expr();
+      const nv = p.names.length, ns = varSets.length;
+      const mat = new Float64Array(ns * nv);
+      for (let s = 0; s < ns; s++) {
+        const v = varSets[s];
+        for (let vi = 0; vi < nv; vi++) {
+          const nm = p.names[vi];
+          mat[s * nv + vi] = v && Object.hasOwn(v, nm) && typeof v[nm] === 'number' ? v[nm] : NaN;
+        }
+      }
+      const wr = wasmAliceFormulaRange(new Uint8Array(ops), new Uint32Array(args), new Float64Array(consts), ns, nv, mat);
+      if (wr) return { min: wr[0], max: wr[1] };
+    }
+  }
   const xs = p.ok ? varSets.map(p.fn) : [NaN];
   return xs.some(Number.isNaN) ? { min: NaN, max: NaN } : { min: Math.min(...xs), max: Math.max(...xs) };
 }
 
 /** ALICE works in hours, the engine in whole working days: a part day takes the whole day (1e-6 tolerance for float noise). */
-export const hoursToDays = (h: number, hoursPerDay = 8): number => Math.max(0, Math.ceil(h / hoursPerDay - 1e-6));
+export const hoursToDays = (h: number, hoursPerDay = 8): number => {
+  const w = wasmAliceHoursToDaysBatch(new Float64Array([h]), hoursPerDay);
+  return w ? w[0] : Math.max(0, Math.ceil(h / hoursPerDay - 1e-6));
+};
 
 /** An assignment amount: a finite number, or a formula in this language. A bad formula has no value to apply.
  *  -> { ok: true, value } | { ok: false, error: '#VALUE', value: null } */

@@ -132,6 +132,31 @@ pub mod spider_parity;
 pub mod spider_rsc;
 pub mod timecost_costs;
 pub mod tlchart_derive;
+// Wave 16 (24 engines)
+pub mod alice_formula;
+pub mod alice_operations;
+pub mod alice_whatif;
+pub mod alice_zones;
+pub mod forensics_asbuilt;
+pub mod forensics_history;
+pub mod forensics_recovery;
+pub mod forensics_spread;
+pub mod gen_cost_versions;
+pub mod gen_level_range;
+pub mod gen_regen;
+pub mod gen_task_acts;
+pub mod parity_benchmark;
+pub mod parity_branches;
+pub mod progress_credit;
+pub mod reports_ld_share;
+pub mod schedgen_apply;
+pub mod schedgen_enrich;
+pub mod schedgen_rules;
+pub mod spider_delay;
+pub mod xlg_plv_cross;
+pub mod xlg_plv_kp;
+pub mod xlg_plv_tally;
+pub mod xlg_sequence;
 
 pub use acumen_stats::{acumen_histogram_typed, acumen_p_value_sorted, acumen_summary_typed};
 pub use alice_cost::alice_cost_report_typed;
@@ -366,6 +391,39 @@ pub use simple_brief::{simple_brief_kpis_typed, simple_brief_scurve_typed};
 pub use solution_metrics::solution_metrics_batch_typed;
 pub use three_scenarios::three_scenarios_batch_typed;
 pub use timecost_accel::{timecost_accel_price_cuts_typed, timecost_accel_snap_picks_typed};
+// Wave 16 re-exports (24 engines)
+pub use alice_formula::{
+    alice_formula_eval_rpn_typed, alice_formula_range_typed, alice_hours_to_days_batch_typed,
+};
+pub use alice_operations::alice_operations_batch_typed;
+pub use alice_whatif::{alice_whatif_cap_validate_typed, alice_whatif_compare_batch_typed};
+pub use alice_zones::alice_zones_grid_typed;
+pub use forensics_asbuilt::forensics_asbuilt_batch_typed;
+pub use forensics_history::{forensics_snapshot_matrix_typed, forensics_top_movements_typed};
+pub use forensics_recovery::{
+    forensics_recovery_crit_rank_typed, forensics_recovery_opt_gains_typed,
+};
+pub use forensics_spread::forensics_spread_union_typed;
+pub use gen_cost_versions::{gen_cost_compare_typed, gen_cost_version_rollup_typed};
+pub use gen_level_range::gen_level_range_peaks_typed;
+pub use gen_regen::{gen_regen_classify_typed, gen_regen_links_diff_typed};
+pub use gen_task_acts::gen_task_acts_batch_typed;
+pub use parity_benchmark::parity_benchmark_score_typed;
+pub use parity_branches::parity_branch_state_typed;
+pub use progress_credit::{progress_credit_batch_typed, progress_qty_pct_batch_typed};
+pub use reports_ld_share::reports_ld_share_batch_typed;
+pub use schedgen_apply::schedgen_apply_plan_typed;
+pub use schedgen_enrich::{schedgen_enrich_calc_typed, schedgen_enrich_missing_links_typed};
+pub use schedgen_rules::{schedgen_rules_rank_cols_typed, schedgen_rules_signals_typed};
+pub use spider_delay::spider_delay_find_drivers_typed;
+pub use xlg_plv_cross::{
+    xlg_plv_ar_log_typed, xlg_plv_crossings_typed, xlg_plv_head_box_typed,
+};
+pub use xlg_plv_kp::{
+    xlg_plv_ar_ticks_typed, xlg_plv_kp_strip_typed, xlg_plv_lay_forecast_batch_typed,
+};
+pub use xlg_plv_tally::{xlg_plv_cargo_balance_typed, xlg_plv_tally_cum_typed};
+pub use xlg_sequence::xlg_sequence_check_typed;
 
 #[cfg(test)]
 mod tests {

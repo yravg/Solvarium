@@ -15,6 +15,7 @@ import { automation } from '../generate/rules.ts';
 import { progressVersions } from '../generate/progress.ts';
 import { rngOf } from '../rng.ts';
 import type { EnrichmentProposal, EnrichmentRow } from './apply.ts';
+import { wasmSchedgenEnrichMissingLinks } from '../../engine/analysisWasmBridge.ts';
 
 export interface EnrichOptions {
   library?: any;
@@ -73,10 +74,38 @@ export function enrichProposal(project: any, { library, industry = null, minConf
   }
   // missing logic: flagged with a suggestion, never applied silently
   const hasSucc = new Set<string>(acts.flatMap(a => (a.preds || []).map((p: any) => p.id)));
+  const typeKeys = [...new Set(typeOf.values())];
+  const typeIdx = new Map(typeKeys.map((k, idx) => [k, idx]));
+  const nTypes = typeKeys.length;
+  let wLinks: Int32Array | null = null;
+  if (acts.length > 1 && nTypes > 0) {
+    const hasPred = new Uint8Array(acts.length);
+    const actType = new Int32Array(acts.length);
+    for (let i = 0; i < acts.length; i++) {
+      hasPred[i] = (acts[i].preds || []).length ? 1 : 0;
+      const t = typeOf.get(acts[i].id);
+      actType[i] = t != null ? (typeIdx.get(t) ?? -1) : -1;
+    }
+    const mat = new Uint32Array(nTypes * nTypes);
+    for (let b = 0; b < nTypes; b++) {
+      for (let a = 0; a < nTypes; a++) {
+        const sv = succView(library, ind, typeKeys[b], typeKeys[a]);
+        mat[b * nTypes + a] = sv ? sv.n : 0;
+      }
+    }
+    wLinks = wasmSchedgenEnrichMissingLinks(hasPred, actType, nTypes, mat);
+  }
   acts.forEach((a, i) => {
     if (i === 0 || (a.preds || []).length) return;
-    const ta = typeOf.get(a.id); let best: any = null, bn = 0;
-    for (let j = 0; j < i; j++) { const tb = typeOf.get(acts[j].id), sv = tb && ta && succView(library, ind, tb, ta); if (sv && sv.n > bn) { bn = sv.n; best = acts[j]; } }
+    let best: any = null, bn = 0;
+    if (wLinks) {
+      const bj = wLinks[i * 2];
+      bn = wLinks[i * 2 + 1];
+      if (bj >= 0) best = acts[bj];
+    } else {
+      const ta = typeOf.get(a.id);
+      for (let j = 0; j < i; j++) { const tb = typeOf.get(acts[j].id), sv = tb && ta && succView(library, ind, tb, ta); if (sv && sv.n > bn) { bn = sv.n; best = acts[j]; } }
+    }
     rows.push({ id: a.id, name: a.name, field: 'link', before: null, after: best ? { id: best.id, type: 'FS', lag: 0 } : null, reason: best ? `no predecessor; ${best.id} "${best.name}" -> this is the usual order (${bn} times in the corpus). Not applied unless you tick it.` : 'no predecessor and no learned order fits; add one by hand', apply: false });
   });
   for (const a of acts.slice(0, -1)) if (!hasSucc.has(a.id)) flags.push(`${a.id}: no successor (open end)`);

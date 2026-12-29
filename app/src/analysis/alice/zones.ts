@@ -7,6 +7,7 @@
 // the level totals; zoneSweep scores each count with whatIf.evaluate (finish, cost).
 import { recipeProject } from './recipeMatrix.ts';
 import { evaluate } from './whatIf.ts';
+import { wasmAliceZonesGrid } from '../../engine/analysisWasmBridge.ts';
 
 export interface PlaceholderSpec {
   levels: number;
@@ -53,9 +54,28 @@ export function placeholderElements(spec: PlaceholderSpec): PlaceholderElement[]
   if (!secs.length) throw new Error('A placeholder model needs at least one section per level');
   if (!recs.length) throw new Error('A placeholder model needs at least one recipe');
   const id = (k: number, s: string, r: string | number): string => `L${k}-${tag(s)}-${tag(r)}`, out: PlaceholderElement[] = [];
+  const qEntries = Object.entries(spec.quantities || {});
+  const w = wasmAliceZonesGrid(levels, secs.length, recs.length, new Float64Array(qEntries.map(([, total]) => +total || 0)));
+  if (w) {
+    const np = qEntries.length;
+    const total = levels * secs.length * recs.length;
+    const ids: string[] = new Array(total);
+    for (let idx = 0; idx < total; idx++) {
+      const off = np + idx * 4;
+      ids[idx] = id(w[off], secs[w[off + 1]], recs[w[off + 2]]);
+    }
+    for (let idx = 0; idx < total; idx++) {
+      const off = np + idx * 4;
+      const k = w[off], s = secs[w[off + 1]], r = recs[w[off + 2]], sup = w[off + 3];
+      const props: { Level: number; Section: string; [k: string]: number | string } = { Level: k, Section: s };
+      for (let q = 0; q < np; q++) props[qEntries[q][0]] = w[q];
+      out.push({ id: ids[idx], recipe: r, props, supports: sup >= 0 ? [ids[sup]] : [] });
+    }
+    return out;
+  }
   for (let k = 1; k <= levels; k++) for (const s of secs) recs.forEach((r, i) => {
     const props: { Level: number; Section: string; [k: string]: number | string } = { Level: k, Section: s };
-    for (const [q, total] of Object.entries(spec.quantities || {})) props[q] = (+total || 0) / secs.length;
+    for (const [q, total] of qEntries) props[q] = (+total || 0) / secs.length;
     const supports = i > 0 ? [id(k, s, recs[i - 1])] : k > 1 ? [id(k - 1, s, recs[recs.length - 1])] : [];
     out.push({ id: id(k, s, r), recipe: r, props, supports });
   });
