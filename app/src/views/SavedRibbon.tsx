@@ -53,3 +53,37 @@ export function SavedNumber({text,width,bold}:{text:string,width:number,bold:boo
     <span style={{display:'flex',justifyContent:'flex-end',overflow:'hidden',width:'calc(100% - 4px)'}}>{text}</span>
   </>;
 }
+
+export function SavedChartScroll({scrollRef,label}:{scrollRef:{current:HTMLElement|null};label:string}){
+  const track=useRef<HTMLDivElement>(null);
+  React.useLayoutEffect(()=>{
+    const main=scrollRef.current, rail=track.current, spacer=rail?.firstElementChild as HTMLElement|null;
+    if(!main || !rail || !spacer)return;
+    const follow=()=>{if(rail.scrollLeft!==main.scrollLeft)rail.scrollLeft=main.scrollLeft;};
+    const move=()=>{if(main.scrollLeft!==rail.scrollLeft)main.scrollLeft=rail.scrollLeft;};
+    const resize=()=>{
+      spacer.style.width=Math.max(0,rail.clientWidth+main.scrollWidth-main.clientWidth)+'px';
+      follow();
+    };
+    const observer=new ResizeObserver(resize);
+    observer.observe(main);
+    observer.observe(rail);
+    if(main.firstElementChild)observer.observe(main.firstElementChild);
+    resize();
+    main.addEventListener('scroll',follow);
+    rail.addEventListener('scroll',move);
+    return ()=>{observer.disconnect();main.removeEventListener('scroll',follow);rail.removeEventListener('scroll',move);};
+  },[scrollRef]);
+  return <>
+    <style>{`
+      [data-testid="gantt-scroll"]:has(+ [data-saved-scroll])::-webkit-scrollbar:horizontal{height:0}
+      [data-saved-scroll] > div::-webkit-scrollbar:horizontal{height:16px}
+      [data-saved-scroll] > div::-webkit-scrollbar-track{background:#eee}
+      [data-saved-scroll] > div::-webkit-scrollbar-thumb{background:#aaa;border-radius:0;border:3px solid #eee}
+      [data-saved-scroll] > div::-webkit-scrollbar-thumb:hover{background:#777}
+    `}</style>
+    <div ref={track} aria-label={label} data-testid="saved-chart-scroll" style={{flex:1,minWidth:0,overflowX:'auto',overflowY:'hidden'}}>
+      <div style={{height:1}}/>
+    </div>
+  </>;
+}
