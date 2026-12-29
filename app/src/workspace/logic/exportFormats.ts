@@ -18,7 +18,7 @@ import { spiderFromSource } from '../../io/spiderCarry.ts';
 import { projectToGanttWorkbook } from '../../io/xlsxGantt.js';
 import { ganttSvgPages } from '../../analysis/gantt/svgExport.ts';
 import { rasterJob, pdfInfo } from './exportRaster.ts';
-import { PAPERS } from './printSetup.js';
+import { PAPERS } from './printSetup.ts';
 import { spiderAnalysis } from '../../analysis/parity/api.ts';
 import { withResourceLinks } from './levelResults.ts';
 import { projectToTsv, tsvZip, readTsvSet } from './spiderTsv.ts';

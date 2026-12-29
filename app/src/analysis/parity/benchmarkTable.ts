@@ -7,7 +7,7 @@
 // engineOf(id) (P6 only): the engine dates of the screen, state/p6Dates.ts p6EngineOf. A day-grid date is compared by day (the grid has no time).
 import { spiderParity, spiderParityRsc } from './spiderParity.ts';
 import { spiderAnalysis } from './api.ts';
-import { spiderCosts } from '../../workspace/logic/spiderFields/cost.js';
+import { spiderCosts } from '../../workspace/logic/spiderFields/cost.ts';
 import { spiderFromSource } from '../../io/spiderCarry.ts';
 import { hasP6Dates, p6Of, p6Delta, type P6ExactRecord } from '../p6dates/p6dates.ts';
 import { wasmParityBenchmarkScore } from '../../engine/analysisWasmBridge.ts';

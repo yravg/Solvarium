@@ -2,7 +2,7 @@
 // resolved against the projects store. Hand-computed on the P2 sample of test-p2-scenarios (N1 1280 m3 at 40 m3/h with 2 EXC; ML 9 wd, 900). Run from app/: node scripts/test-ref005.mjs
 import assert from 'node:assert/strict';
 import * as E from '../src/engine/engine.js';
-import { variantProject, threeVersions, scenOf, setDur } from '../src/workspace/logic/riskScenarios.js';
+import { variantProject, threeVersions, scenOf, setDur } from '../src/workspace/logic/riskScenarios.ts';
 import { generateFromBooks, booksOf, withBooks, resolveBooks, linkedScenarios, BOOK_DEFAULTS } from '../src/workspace/logic/riskVersions.ts';
 import * as NB from '../src/workspace/logic/normBooks.ts';
 import * as RM from '../src/workspace/logic/resModel.js';

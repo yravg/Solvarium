@@ -2,13 +2,13 @@
 // options they stand for (levelSpec). The session hands in `a` = { S, E, cur, edit, fail }. The options reach the same functions the Level window calls
 // (analysis/parity/spiderLevel.js runSpiderLevel on the Spider profile, E.airl on the day grid); nothing is calculated here.
 // A rule that Spider's documentation does not state is marked ASSUMED: here and in the command notes of cmdRegistry.js.
-import { SCRIPT_PRIOR, normalizeRcsOptions } from './calcOptions.js';
+import { SCRIPT_PRIOR, normalizeRcsOptions } from './calcOptions.ts';
 import { limitsForEngine } from './limitUse.ts';
 import { phaseValues } from './priorityModel.ts';
 import * as IN from './interruptions.js';
 import { MAIN, structureList } from './structures.ts';
 import { normalizeModel } from './costModel.js';
-import { normalizeCentres } from './costCentres.js';
+import { normalizeCentres } from './costCentres.ts';
 import { normalizeMaterials } from './materials.js';
 import { previousVersionOf, runSpiderLevel, LEVEL_FIELDS } from '../../analysis/parity/spiderLevel.js';
 

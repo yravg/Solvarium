@@ -16,7 +16,7 @@ import { normalizeDescription } from '../src/dashboard/describe.js';
 import { materialSeries, normalizeMaterials } from '../src/workspace/logic/materials.js';
 import { makeCtx } from '../src/workspace/logic/ctx.js';
 import { priceProject, emptyInputs } from '../src/analysis/timecost/costs.js';
-import { threeVersions, setDur } from '../src/workspace/logic/riskScenarios.js';
+import { threeVersions, setDur } from '../src/workspace/logic/riskScenarios.ts';
 import { elementData } from '../src/workspace/logic/dashboardCompose.js';
 import { DEMO } from '../src/analysis/timecost/demo.ts';
 import { sampleResult } from '../src/dashboard/forms/sample.ts';

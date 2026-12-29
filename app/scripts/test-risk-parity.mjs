@@ -7,9 +7,9 @@
 //   ML finish 10 wd, opt 6, pess 16. Costs ML 1,200, opt 700, pess 2,100.
 // Optional real-export gate: skipped (the Spider risk run is GUI-only, PRD G-06).
 import * as E from '../src/engine/engine.js';
-import { setDur, addActivity } from '../src/workspace/logic/riskScenarios.js';
+import { setDur, addActivity } from '../src/workspace/logic/riskScenarios.ts';
 import { parameterGroups, calcRows, cleanChosen, analysisReport } from '../src/workspace/logic/riskParams.ts';
-import { bufferTable, fixTargets, bufferState, recreateTrends, trendPoint } from '../src/workspace/logic/riskTargets.js';
+import { bufferTable, fixTargets, bufferState, recreateTrends, trendPoint } from '../src/workspace/logic/riskTargets.ts';
 import { scenarioTrendPanel, probTrendPanel } from '../src/workspace/logic/ganttPanes.js';
 import { PANELS } from '../src/analysis/gantt/settings.js';
 

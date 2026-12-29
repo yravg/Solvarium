@@ -3,7 +3,7 @@
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import * as E from '../src/engine/engine.js';
-import { setupOf, lobModel, lobScene, lobSvg, lobPrintHtml } from '../src/workspace/logic/lob.js';
+import { setupOf, lobModel, lobScene, lobSvg, lobPrintHtml } from '../src/workspace/logic/lob.ts';
 import { drivingPreds } from '../src/analysis/forensics/windows.ts';
 import { LOC_TEMPLATES, locationsBrief, parseLocations, locationsPatch, generateLocations, layoutsOf, snapshotLayout, applyLayout, removeLayout, renameLayout } from '../src/workspace/logic/lobAi.ts';
 

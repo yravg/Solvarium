@@ -20,7 +20,7 @@ import { facts, narrative } from '../src/analysis/reports/pack.js';
 import * as A from '../src/analysis/reports/audience.ts';
 import { escapeHtml } from '../src/util/html.ts';
 import { viewerScript } from '../src/workspace/logic/publish.ts';
-import { lobDemo } from '../src/workspace/logic/lob.js';
+import { lobDemo } from '../src/workspace/logic/lob.ts';
 import { openTestDb } from '../../server/db/index.mjs';
 import { createApp } from '../../server/index.mjs';
 import { createAuth, memoryMailer } from '../../server/auth.mjs';
@@ -219,7 +219,7 @@ section('QA-06 CSP on the page, HSTS at the front door');
 section('QA-08 one HTML escaper; hostile activity names stay text');
 {
   ok(escapeHtml(`<img src=x onerror=alert(1)>"'&`) === '&lt;img src=x onerror=alert(1)&gt;&quot;&#39;&amp;', 'escapeHtml escapes & < > " and \'');
-  const builders = ['analysis/reports/charts.ts', 'analysis/reports/cover.ts', 'analysis/reports/layout.ts', 'analysis/reports/manifest.ts', 'analysis/reports/pack.js', 'workspace/logic/lob.js', 'workspace/logic/printModel.js'];
+  const builders = ['analysis/reports/charts.ts', 'analysis/reports/cover.ts', 'analysis/reports/layout.ts', 'analysis/reports/manifest.ts', 'analysis/reports/pack.js', 'workspace/logic/lob.ts', 'workspace/logic/printModel.ts'];
   const own = builders.filter(f => !/import \{ escapeHtml as esc \} from '\.\.\/\.\.\/util\/html\.(?:js|ts)'/.test(readFileSync(path.join(APP, 'src', f), 'utf8')));
   ok(own.length === 0, 'the report / print builders use the shared escaper, not a copy of their own', own.join());
   const EVIL = `<img src=x onerror=alert(1)>"`;

@@ -12,10 +12,10 @@ import { engineApi } from '../../../engine/engineApi.js';
 import { spiderAnalysis } from '../../../analysis/parity/api.ts';
 import { findOutOfSequence } from '../../../analysis/quality/integrity.ts';
 import { isoOfDay } from '../../../util/dates.ts';
-import { readCentres } from '../resMaster.js';
+import { readCentres } from '../resMaster.ts';
 import { num } from '../resModel.js';
 import { stagePiecesDays } from '../interruptions.js';
-import { fieldValue as lobValue, setupOf } from '../lob.js';
+import { fieldValue as lobValue, setupOf } from '../lob.ts';
 import { dphOf } from '../activityProps.ts';
 
 // the Spider cells of every activity: the source row over the carried columns (the carry keys a row 'Code#n')

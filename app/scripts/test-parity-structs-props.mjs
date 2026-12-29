@@ -11,7 +11,7 @@ import * as PP from '../src/workspace/logic/projectProps.js';
 import * as UF from '../src/workspace/logic/userFields.js';
 import * as CM from '../src/workspace/logic/costModel.js';
 import * as RM from '../src/workspace/logic/resModel.js';
-import * as PR from '../src/workspace/logic/periods.js';
+import * as PR from '../src/workspace/logic/periods.ts';
 import * as TE from '../src/workspace/logic/tableEngine.ts';
 import * as CB from '../src/workspace/logic/calendarBook.ts';
 import * as UH from '../src/workspace/logic/undoHistory.ts';

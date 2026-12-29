@@ -5,7 +5,7 @@
 import React from 'react';
 import { tr } from '../../i18n/index.js';
 import * as RM from '../logic/resModel.js';
-import * as PR from '../logic/periods.js';
+import * as PR from '../logic/periods.ts';
 import * as OT from '../logic/overtime.ts';
 import * as OB from '../logic/overtimeObjects.ts';
 import * as CB from '../logic/calendarBook.ts';

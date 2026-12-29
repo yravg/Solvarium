@@ -24,7 +24,7 @@ import { checkFormulas, evaluate } from './costFormula.ts';
 import { consumptionEvents } from './materials.js';
 import { curveWeights } from './curves.ts';
 import { extOf, otFactor, otRule, readResources } from './resModel.js';
-import { resourceDayCost, periodCovers, parseDay, isoDay, REPEATS } from './periods.js';
+import { resourceDayCost, periodCovers, parseDay, isoDay, REPEATS } from './periods.ts';
 
 export { fmtMoney, r2 };
 export const BUCKETS_LIST = BUCKETS;

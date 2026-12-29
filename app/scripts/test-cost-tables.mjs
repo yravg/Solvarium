@@ -14,7 +14,7 @@ import * as E from '../src/engine/engine.js';
 import * as V from '../src/workspace/logic/versions.js';
 import * as TE from '../src/workspace/logic/tableEngine.ts';
 import * as C from '../src/workspace/logic/costModel.js';
-import * as G from '../src/workspace/logic/costCentres.js';
+import * as G from '../src/workspace/logic/costCentres.ts';
 import * as M from '../src/workspace/logic/materials.js';
 import * as SPI from '../src/io/spider.js';
 import { build, act, link } from './spider-synth.mjs';

@@ -8,7 +8,7 @@
 // Spider projects: the source carries DPH, f_SwitchState, f_SwitchCondition, f_TriggerProb, f_DoMC, f_LinkCondition and schedmate.mostLikely.
 import { branchState, linkLive } from '../../analysis/parity/branches.ts';
 import { spiderToProject } from '../../io/spider.js';
-import { dphOf } from './activityTypes.js';
+import { dphOf } from './activityTypes.ts';
 import { actRowOf, cloneSrc, TYPE_TO_SPIDER, SPIDER_TO_TYPE } from './c02common.ts';
 
 const n = (v?: any) => { const x = Number(v); return Number.isFinite(x) ? x : 0; };

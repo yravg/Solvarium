@@ -13,7 +13,7 @@ import { serializeProject, reviveProject } from '../src/projects/store.ts';
 import { build, act, link, sd, iso } from './spider-synth.mjs';
 import * as CB from '../src/workspace/logic/calendarBook.ts';
 import * as CC from '../src/workspace/logic/c02common.ts';
-import * as AT from '../src/workspace/logic/activityTypes.js';
+import * as AT from '../src/workspace/logic/activityTypes.ts';
 import * as LK from '../src/workspace/logic/links.ts';
 import * as ST from '../src/workspace/logic/structures.ts';
 import * as SW from '../src/workspace/logic/switches.ts';

@@ -8,8 +8,8 @@
 //   jpegInfo, pngSize, pdfFromJpegs pure byte readers / the PDF writer
 import { zipSync } from 'fflate';
 import { ganttSvgPages } from '../../analysis/gantt/svgExport.ts';
-import { DEFAULT_SETUP, normalizeSetup, pageSizePx, printable, expandTokens } from './printSetup.js';
-import { plan, renderPage } from './printModel.js';
+import { DEFAULT_SETUP, normalizeSetup, pageSizePx, printable, expandTokens } from './printSetup.ts';
+import { plan, renderPage } from './printModel.ts';
 import { escapeHtml as esc } from '../../util/html.ts';
 
 export interface RasterPage {

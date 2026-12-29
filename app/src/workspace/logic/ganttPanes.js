@@ -13,7 +13,7 @@
 import { drivingLinkSet } from '../../analysis/gantt/layers.ts';
 import { openEndSets } from '../../analysis/gantt/filters.ts';
 import { userPref, evaColor } from '../../util/userPrefs.ts';
-import { threeVersions, scenOf } from './riskScenarios.js';
+import { threeVersions, scenOf } from './riskScenarios.ts';
 import { costPanel, evaPanel } from '../../analysis/gantt/resource.ts';
 import { spiderEvaPanel } from '../../analysis/gantt/spiderPanes.ts';
 import { progressPct } from '../../analysis/gantt/progress.ts';

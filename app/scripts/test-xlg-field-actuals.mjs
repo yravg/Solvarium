@@ -6,7 +6,7 @@ import { toSchedule, forecastFor, bookRows, writeOps } from '../src/workspace/lo
 import { dsvBookFor, writeIntoBook } from '../src/workspace/logic/dsvStore.ts';
 import { statusUpdate } from '../src/analysis/progress/status.ts';
 import { makeCalendar } from '../src/engine/engine.js';
-import { hpdFor } from '../src/workspace/logic/activityTypes.js';
+import { hpdFor } from '../src/workspace/logic/activityTypes.ts';
 import { readDsvBook } from '../src/io/xlsxDsvBook.ts';
 import { readTemplate } from '../src/analysis/xlg/bookHealth.ts';
 import { bookInputs } from '../src/analysis/xlg/dsvBookInputs.ts';

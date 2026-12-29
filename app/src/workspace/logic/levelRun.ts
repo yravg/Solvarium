@@ -5,7 +5,7 @@
 //   startLevel(api, rcs, { onProgress, onDone }, { log, defer, interval })  -> { mode, cancel() }
 //     onProgress({ pct, done, total, label })   onDone(run)   run = the recorded run ({ status, method, ms, seed, picked, cancelled, timedOut ... })
 import { evaluate, runCommand, peaksOf, costsOf, planOnScreen, engineLabel } from './calcCommands.ts';
-import { normalizeRcsOptions, normalizeCalcOptions, rcsMethod, rcsLevelExtras, setResourceLevelling, levelledResources } from './calcOptions.js';
+import { normalizeRcsOptions, normalizeCalcOptions, rcsMethod, rcsLevelExtras, setResourceLevelling, levelledResources } from './calcOptions.ts';
 import { screenPrevious, resolvePrevious } from './prevVersion.ts';
 import { withEngineOptions } from './engineOptions.js';
 import { limitsForEngine } from './limitUse.ts';

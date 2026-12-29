@@ -12,7 +12,7 @@
 // uses and the 1 km road export verifies 17 / 17; the PRD table names the successor for FS: recorded as an open question, not followed).
 // The day grid holds round(max(lag hours, second lag hours) / mean work day of the lag calendar) working days (the Spider importer's rule).
 import { actRowOf, cloneSrc, hpdOf, TYPE_TO_SPIDER, SPIDER_TO_TYPE } from './c02common.ts';
-import { hpdFor } from './activityTypes.js';
+import { hpdFor } from './activityTypes.ts';
 import { interrupterLinkError } from './interruptions.js';
 
 export const KINDS = ['Mandatory', 'Discretionary', 'External', 'Temporary'];

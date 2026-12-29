@@ -4,7 +4,7 @@
 //   source  the funding cost component (its code), or TRANCHE_SOURCE for a tranche that is not yet an activity
 //   centre  the cost centre (F58) that holds the funding component; '' = none (a loose tranche, or a component outside every centre)
 import { fundingVsExpense } from './finance.js';
-import { centreOfLine } from './costCentres.js';
+import { centreOfLine } from './costCentres.ts';
 import { r2, validIso } from './ctx.js';
 
 export const TRANCHE_SOURCE = 'TRANCHE';
@@ -60,7 +60,7 @@ export function tagFunding(
   cmodel: { centres: Array<{ id: string; code: string; [key: string]: unknown }> },
 ): TaggedFundingItem[] {
   const code = new Map(cost.components.map(c => [c.id, c.code])), cen = new Map(cmodel.centres.map(c => [c.id, c.code]));
-  return funding.map(f => ({ ...f, source: f.comp ? (code.get(f.comp) || f.comp) : TRANCHE_SOURCE, centre: f.comp ? (cen.get(centreOfLine(cmodel.centres, { comp: f.comp })) || '') : '' }));
+  return funding.map(f => ({ ...f, source: f.comp ? (code.get(f.comp) || f.comp) : TRANCHE_SOURCE, centre: f.comp ? (cen.get(centreOfLine(cmodel.centres, { comp: f.comp }) || '') || '') : '' }));
 }
 
 /**

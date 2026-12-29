@@ -52,7 +52,7 @@ export async function optimizedSpec(r,plans,settings,tgt){
   return solutionSpec(plan.project,plan.startDate,[{source,name:r.scenarioName+' · '+r.n,levers:settings.find(s=>s.id===r.scenarioId)?.levers,sol:r.sol,starts:r.S}]);
 }
 export async function threeSpec(project,day0,names){
-  const {variantProject,evaluate}=await import('../../workspace/logic/riskScenarios.js');
+  const {variantProject,evaluate}=await import('../../workspace/logic/riskScenarios.ts');
   const item=slot=>{const p=variantProject(project,slot);return {name:names[slot],project:p,res:evaluate(p,project).res};};
   return {title:project.name || deliveryLabels().risk,day0,base:{...item('exp'),name:deliveryLabels().reference},cases:['opt','exp','pes'].map(item)};
 }

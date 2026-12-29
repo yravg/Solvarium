@@ -16,7 +16,7 @@ import { spiderToProject, migrateSpiderSource } from '../io/spider.js';
 import { createFolderRow, renameFolderRow, deleteFolderRow, moveProjectRow, grantProject, shareFolderRows, folderViews } from './folders.ts';
 import { FREE_PLAN, decide, planStatus } from '../analysis/reports/plan.ts';
 import { portfolioRow } from '../analysis/reports/portfolio.ts';
-import { SNAPSHOT_FIELDS, TREND_MAX, failedSnapshot } from '../portfolio/schema.js';
+import { SNAPSHOT_FIELDS, TREND_MAX, failedSnapshot } from '../portfolio/schema.ts';
 import { diffRevisions } from '../analysis/forensics/diff.ts';
 import { auditUser, logAudit } from './auditLog.ts';
 import { projectHash } from '../workspace/logic/refBooks.ts';

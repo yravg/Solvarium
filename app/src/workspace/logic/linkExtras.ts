@@ -8,7 +8,7 @@
 // Switch activity: 'Yes' / 'No' / 'Always' is the link condition and "taken" says whether the branch is considered now.
 import * as LK from './links.ts';
 import { switchState } from './switches.ts';
-import { dphOf } from './activityTypes.js';
+import { dphOf } from './activityTypes.ts';
 
 export interface LinkRowLike {
   key: string;

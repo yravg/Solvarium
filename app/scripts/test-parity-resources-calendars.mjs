@@ -2,9 +2,9 @@
 import assert from 'node:assert/strict';
 import * as E from '../src/engine/engine.js';
 import * as CB from '../src/workspace/logic/calendarBook.ts';
-import * as MST from '../src/workspace/logic/resMaster.js';
+import * as MST from '../src/workspace/logic/resMaster.ts';
 import * as RM from '../src/workspace/logic/resModel.js';
-import * as LD from '../src/workspace/logic/loading.js';
+import * as LD from '../src/workspace/logic/loading.ts';
 import * as P6R from '../src/workspace/p6bp/resources.ts';
 import { buildUsageProfile } from '../src/workspace/p6bp/dockPanes.ts';
 import { editActivity } from '../src/workspace/logic/inspector.ts';

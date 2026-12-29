@@ -3,7 +3,7 @@
 import React from 'react';
 import { FORMATS, withDefaults, exportReport, buildExport, exportRoundTrip, exportPreCheck, conversionPreview, formatById } from '../logic/exportFormats.ts';
 import { finishRaster } from '../logic/exportRaster.ts';
-import { PAPERS } from '../logic/printSetup.js';
+import { PAPERS } from '../logic/printSetup.ts';
 import { versionFileName } from '../logic/versions.js';
 import { tsvEffective } from '../logic/spiderTsv.ts';
 import { projectTables } from '../logic/tableExport.ts';

@@ -2,7 +2,7 @@
 // Usage: node scripts/test-ui-l.mjs
 import { loadKit } from './agent-harness.mjs';
 import { loadFeatures } from './lib-workspace.mjs';
-import { restoreUnknown, restoreAffects, restoreEnabled } from '../src/workspace/logic/calcOptions.js';
+import { restoreUnknown, restoreAffects, restoreEnabled } from '../src/workspace/logic/calcOptions.ts';
 import { targetCheck, backwardSummary, dayGridPlan, negativeFloat, wdSpan } from '../src/workspace/logic/dayGridCalc.ts';
 import { buildMenuBar, toolbarModel } from '../src/workspace/logic/menuBar.ts';
 import w1 from '../src/i18n/ws/w1.json' with { type: 'json' };

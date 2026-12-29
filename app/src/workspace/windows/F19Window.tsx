@@ -3,7 +3,7 @@
 // engines do not have are shown and marked, never faked. The record is saved on the project (api.setExt('F19')) and so with every version.
 import React from 'react';
 import { tr } from '../../i18n/index.js';
-import { normalizeCalcOptions, applyCalcRecord, CALC_SUPPORT, FLOW_STEPS, PROFILE_DIFFS, RESTORE_MODES, restoreUnknown, restoreAffects, restoreEnabled, p6Options, p6WhatIf } from '../logic/calcOptions.js';
+import { normalizeCalcOptions, applyCalcRecord, CALC_SUPPORT, FLOW_STEPS, PROFILE_DIFFS, RESTORE_MODES, restoreUnknown, restoreAffects, restoreEnabled, p6Options, p6WhatIf } from '../logic/calcOptions.ts';
 import { dayGridPlan, targetCheck, backwardSummary, negativeFloat, targetDay } from '../logic/dayGridCalc.ts';
 import { mostLikelyOf } from '../logic/switches.ts';
 import { createRunLog } from '../logic/calcReport.ts';

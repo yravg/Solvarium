@@ -4,7 +4,7 @@
 //   ASSUMED: P50 / P80 are kept as working days of the run (the MC run record keeps working days, not dates).
 import { costItems, isoOfDay } from './reportGrid.ts';
 import { readResources } from './resModel.js';
-import { loadingModel } from './loading.js';
+import { loadingModel } from './loading.ts';
 
 export const SOURCES = ['cpm', 'lev', 'mc'];
 export const VALUES = ['finish', 'duration', 'cost', 'critical', 'peaks', 'p'];

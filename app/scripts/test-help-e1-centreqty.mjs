@@ -2,7 +2,7 @@
 // maximum quantity (number x load); No = the most members working at the same moment. Windows ({ rid: [from, to) }) say when a member works; default = whole activity.
 // Usage: node scripts/test-help-e1-centreqty.mjs   (npm run test:help-e1-centreqty)
 import assert from 'node:assert/strict';
-import * as M from '../src/workspace/logic/resMaster.js';
+import * as M from '../src/workspace/logic/resMaster.ts';
 
 let n = 0; const eq = (a, b, m) => { assert.equal(a, b, m); n++; };
 const base = { resources: [{ id: 'R1', cap: 5 }, { id: 'R2', cap: 5 }, { id: 'R3', cap: 5 }], acts: [{ id: 'A', req: { R1: 2, R2: 3, R3: 4 }, load: { R1: 50 } }], ext: {} };

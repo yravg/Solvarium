@@ -5,8 +5,8 @@
 //   overloadReport   the F14 overload windows (resource, dates, working days, peak, capacity, deficit) with the activities that use the resource in the window
 import { dcmaHealthScore, dcmaSummary } from '../../agent/dcma.js';
 import { readResources } from './resModel.js';
-import { loadingModel, sumGroup } from './loading.js';
-import { availabilityFn } from './periods.js';
+import { loadingModel, sumGroup } from './loading.ts';
+import { availabilityFn } from './periods.ts';
 import { isoOfDay } from './reportGrid.ts';
 
 export interface FloatBand {

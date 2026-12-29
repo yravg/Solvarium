@@ -10,7 +10,7 @@ import { entryOf } from '../logic/cmdRegistry.js';
 import { createSession, logLine } from '../logic/cmdSession.js';
 import { parityOf, cliLine } from '../logic/cmdCli.ts';
 import { demoFs, NIGHTLY, MONTHLY } from '../logic/cmdDemo.ts';
-import { seedScripts, stopOf } from '../logic/scriptRun.js';
+import { seedScripts, stopOf } from '../logic/scriptRun.ts';
 import { diagnose, completions, highlightLines, newScript, upsert, remove, visibleScripts, diffRows, diffToLines, runBatch } from '../logic/scriptLib.ts';
 import { useT, useRev, useTips, Chip, Btn, Sec, Tabs, Row, Check, Callout, copyText } from './c11kit.tsx';
 import { addStrings } from '../../i18n/index.js';

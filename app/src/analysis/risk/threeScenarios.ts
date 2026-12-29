@@ -14,10 +14,10 @@
 // RS-FLD.10: threeScenarioFacts gathers what the engines compute (the CPM of each version, the critical schedule, costs, NPV / IRR, calendar indices);
 // scenarioRow holds the per-activity rules and is the reference: engine-rs solvarium-fields risk.rs is the same rules.
 import * as E from '../../engine/engine.js';
-import { cdf, quantile } from '../../workspace/logic/riskCurves.js';
-import { scenOf, variantProject, actCost, WHICH } from '../../workspace/logic/riskScenarios.js';
-import { criticalSchedule, clampProb, DEFAULT_PROB } from '../../workspace/logic/riskTargets.js';
-import { analyseActivities } from '../../workspace/logic/financeCommands.js';
+import { cdf, quantile } from '../../workspace/logic/riskCurves.ts';
+import { scenOf, variantProject, actCost, WHICH } from '../../workspace/logic/riskScenarios.ts';
+import { criticalSchedule, clampProb, DEFAULT_PROB } from '../../workspace/logic/riskTargets.ts';
+import { analyseActivities } from '../../workspace/logic/financeCommands.ts';
 import { wasmThreeScenariosBatch } from '../../engine/analysisWasmBridge.ts';
 
 export interface ThreePointTriple {

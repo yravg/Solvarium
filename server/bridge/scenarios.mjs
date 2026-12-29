@@ -8,7 +8,7 @@
 import { readFileSync } from 'node:fs';
 import { scenariosToGanttWorkbook, addDays } from '../../app/src/io/xlsxGantt.js';
 import { scenarioBook, keyDates } from '../../app/src/workspace/logic/scenarioOps.js';
-import { rankScenarios } from '../../app/src/workspace/logic/scenarioRank.js';
+import { rankScenarios } from '../../app/src/workspace/logic/scenarioRank.ts';
 import { fail } from './core.mjs';
 import { obj, out, str, int, num, bool, arr, PROJECT, ann, CHANGE, PLAN, MAX_INLINE, load, stage, plan, planOut, finishOf, applyChanges } from './tools.mjs';
 

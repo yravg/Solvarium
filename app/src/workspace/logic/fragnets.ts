@@ -9,7 +9,7 @@
 // A scalable item (item.scalable !== false) multiplies its duration (whole days, half up, at least 1), planned volume, exact hours and fixed cost by mult;
 // a non-scalable one stays as it is; resource quantities never scale (more volume, same crew, longer). A milestone stays a milestone.
 import { copyPhaseAsProject, insertProjectAsPhase } from './phaseOps.ts';
-import { scalePreview } from './activityTypes.js';
+import { scalePreview } from './activityTypes.ts';
 import { parsePredText } from '../../util/preds.ts';
 
 export interface Fragnet {

@@ -15,10 +15,10 @@
 import { threeScenarioFacts, scenarioMap } from '../../../analysis/risk/threeScenarios.ts';
 import { probBy } from '../../../analysis/risk/sensitivity.ts';
 import { inverse } from '../../../analysis/risk/sample.ts';
-import { MODELS } from '../riskCurves.js';
+import { MODELS } from '../riskCurves.ts';
 import { inputsOf } from '../mcInputs.ts';
-import { actCost } from '../riskScenarios.js';
-import { activityCashFlows, activityFinance } from '../financeCommands.js';
+import { actCost } from '../riskScenarios.ts';
+import { activityCashFlows, activityFinance } from '../financeCommands.ts';
 import { isoOfDay } from '../../../util/dates.ts';
 import { engineApi } from '../../../engine/engineApi.js';
 

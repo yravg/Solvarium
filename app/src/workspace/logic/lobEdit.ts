@@ -1,7 +1,7 @@
 // TLC-006 Chart Editor and REC-034 compare overlay for the time-location chart (F72). Pure, no React.
 // A drag on the chart changes LOCATION only (the start / finish position of a block); dates always come from the schedule. Decoupled
 // activities are blocks that live on the chart (ext.F72.free) and are not schedule activities. The overlay draws a second plan as ghost lines.
-import { fieldValue } from './lob.js';
+import { fieldValue } from './lob.ts';
 
 export interface FreeLobBlock {
   id: string;

@@ -19,7 +19,7 @@ import * as E from '../../engine/engine.js';
 import { actFinishDay } from '../../util/finishDay.js';
 import { activityBac, unitsOf } from '../../analysis/gantt/progress.ts';
 import { archiveTotals, pctNow, hpdOf, assignmentSplit } from './perfInput.js';
-import { centreOfLine } from './costCentres.js';
+import { centreOfLine } from './costCentres.ts';
 import { effectiveActualCost, effectivePct, normalizeStatus } from '../../analysis/progress/progressModel.ts';
 
 export const PARAM_KINDS = ['cost', 'resource', 'hours', 'volume', 'materials', 'centre', 'component'];

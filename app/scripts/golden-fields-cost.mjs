@@ -4,11 +4,11 @@
 //   fields-finance.json  irrSolve / mirrSolve / paybackSolve / periodRate (npvIrr.js), periodFlows (finance.js), Math.pow, activityFinance (financeCommands.js)
 //   fields-eva.json      evaActivities (eva.js) on hand-made inputs and the inputs evaCompute builds for the construction demo
 import * as E from '../src/engine/engine.js';
-import { spiderCostRows } from '../src/workspace/logic/spiderFields/cost.js';
+import { spiderCostRows } from '../src/workspace/logic/spiderFields/cost.ts';
 import { parseFormula, evaluate } from '../src/workspace/logic/costFormula.ts';
 import { irrSolve, mirrSolve, paybackSolve, periodRate, dpow } from '../src/workspace/logic/npvIrr.ts';
 import { periodFlows } from '../src/workspace/logic/finance.js';
-import { activityCashFlows, activityFinance } from '../src/workspace/logic/financeCommands.js';
+import { activityCashFlows, activityFinance } from '../src/workspace/logic/financeCommands.ts';
 import { evaCompute, evaActivities } from '../src/workspace/logic/eva.js';
 
 // ---- cost formulas: the parse result and the value against fixed component totals and user fields

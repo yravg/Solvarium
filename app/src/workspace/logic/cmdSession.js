@@ -19,7 +19,7 @@ import { spiderAnalysis } from '../../analysis/parity/api.ts';
 import { runSpiderLevel, levelledForApp, previousVersionOf, LEVEL_FIELDS } from '../../analysis/parity/spiderLevel.js';
 import { spiderCostRollup } from '../../analysis/parity/spiderProject.ts';
 import { readSkills, fixSkills } from './crews.js';
-import * as K from './financeCommands.js';
+import * as K from './financeCommands.ts';
 import { syncSpiderSource } from '../../io/spiderEdit.ts';
 import { serializeProject, reviveProject } from '../../projects/store.ts';
 import { costFields, stripCosts } from './versions.js';

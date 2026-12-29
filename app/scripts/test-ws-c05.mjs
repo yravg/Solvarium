@@ -17,10 +17,10 @@ import { spiderAnalysis } from '../src/analysis/parity/api.ts';
 import { readSpiderResourceModel } from '../src/analysis/parity/spiderRsc.ts';
 import { resizePreview, variableRows } from '../src/workspace/logic/resize.ts';
 import { planContext, bookingsOf, usageOf } from '../src/workspace/logic/plan.js';
-import * as LD from '../src/workspace/logic/loading.js';
-import * as MST from '../src/workspace/logic/resMaster.js';
+import * as LD from '../src/workspace/logic/loading.ts';
+import * as MST from '../src/workspace/logic/resMaster.ts';
 import * as CR from '../src/workspace/logic/crews.js';
-import * as PR from '../src/workspace/logic/periods.js';
+import * as PR from '../src/workspace/logic/periods.ts';
 import * as OT from '../src/workspace/logic/overtime.ts';
 // the demand the Spider levelling reads for one activity: { resource: units } (crew members expanded)
 const RSCmodel = (p, actCode) => Object.fromEntries(readSpiderResourceModel(p.spiderSource).demands.get(actCode).fixed.map(d => [d.res, d.units]));

@@ -4,7 +4,7 @@
 import assert from 'node:assert/strict';
 import * as E from '../src/engine/engine.js';
 import * as RM from '../src/workspace/logic/resModel.js';
-import * as LD from '../src/workspace/logic/loading.js';
+import * as LD from '../src/workspace/logic/loading.ts';
 import * as OB from '../src/analysis/gantt/overloadBar.ts';
 import { PANELS } from '../src/analysis/gantt/settings.js';
 import en from '../src/i18n/ws/wc.json' with { type: 'json' };

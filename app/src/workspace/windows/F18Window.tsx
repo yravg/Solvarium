@@ -2,7 +2,7 @@
 // Cancel that keeps the best, what the leveller honours (and what it does not), the script equivalent and Spider's published reference results.
 // Runs through logic/levelRun.js on the app's own engines (AIRL on the day grid, Spider RSC on the Spider profile). Saved with the version (ext F18).
 import React from 'react';
-import { normalizeRcsOptions, normalizeCalcOptions, rcsMethod, rcsScriptLine, RCS_METHODS, RCS_SUPPORT, HAMMOCK_MIN, RESTORE_MODES, levelledResources } from '../logic/calcOptions.js';
+import { normalizeRcsOptions, normalizeCalcOptions, rcsMethod, rcsScriptLine, RCS_METHODS, RCS_SUPPORT, HAMMOCK_MIN, RESTORE_MODES, levelledResources } from '../logic/calcOptions.ts';
 import { createRunLog } from '../logic/calcReport.ts';
 import { peaksOf } from '../logic/calcCommands.ts';
 import { referenceRows } from '../logic/levelBench.ts';

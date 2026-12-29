@@ -9,7 +9,7 @@
 import { PACKS } from '../../analysis/reports/pack.js';
 import { GENERIC_TEMPLATE, slug } from '../../analysis/reports/cover.ts';
 import { DEFAULT_DEF, FIELDS, OBJECTS, UNITS, MEASURES, epochDay } from './reportGrid.ts';
-import { DEFAULT_SETUP, normalizeSetup } from './printSetup.js';
+import { DEFAULT_SETUP, normalizeSetup } from './printSetup.ts';
 import { MODES } from './reportSpan.ts';
 import { normalizeParams, VERSIONS as PARAM_VERSIONS } from './reportParams.ts';
 

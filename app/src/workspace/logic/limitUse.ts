@@ -10,7 +10,7 @@ import { calcModel, normalizeModel } from './costModel.js';
 import { consumptionEvents, normalizeMaterials } from './materials.js';
 import { fundingExpense } from './fundingActs.ts';
 import { normalizeFunding, fundingSchedule } from './finance.js';
-import { normalizeCentres, centreOfLine } from './costCentres.js';
+import { normalizeCentres, centreOfLine } from './costCentres.ts';
 import { makeCtx, isoToMs, validIso, num, dayToIso } from './ctx.js';
 import { parseSpiderDate } from '../../io/spider.js';
 import { LIMIT_OPEN } from '../../analysis/parity/spiderRsc.ts';

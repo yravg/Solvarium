@@ -5,10 +5,10 @@ import * as E from '../src/engine/engine.js';
 import { makeCtx, dayToIso } from '../src/workspace/logic/ctx.js';
 import * as C from '../src/workspace/logic/costModel.js';
 import * as M from '../src/workspace/logic/materials.js';
-import * as G from '../src/workspace/logic/costCentres.js';
+import * as G from '../src/workspace/logic/costCentres.ts';
 import * as FN from '../src/workspace/logic/finance.js';
 import * as P from '../src/workspace/logic/payments.ts';
-import * as K from '../src/workspace/logic/financeCommands.js';
+import * as K from '../src/workspace/logic/financeCommands.ts';
 import * as X from '../src/workspace/logic/constrain.ts';
 import * as FA from '../src/workspace/logic/fundingActs.ts';
 

@@ -2,7 +2,7 @@
 // Logic: logic/wsSpiderOptions.js (options) and logic/columnNames.js (the 14 bracket tokens). Strings: i18n/ws/e4.js (ws.e4.*).
 // Values: api.prefs('F40') key 'spider' (one object) and 'colNames'; Autosave and Undo depth are written to the Undo and saving preferences (logic/savePrefs.js).
 import React, { useMemo, useState } from 'react';
-import * as SO from '../logic/wsSpiderOptions.js';
+import * as SO from '../logic/wsSpiderOptions.ts';
 import * as CN from '../logic/columnNames.ts';
 import { readPrefs, writePrefs } from '../logic/savePrefs.ts';
 import { setTextFilter } from '../../i18n/index.js';

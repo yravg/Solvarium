@@ -21,7 +21,7 @@ import * as RSC from '../src/analysis/parity/spiderRsc.ts';
 import * as NW from '../src/analysis/parity/network.js';
 import * as SP from '../src/io/spider.js';
 import { runSpiderLevel, levelledForApp, normalizeLevelOptions } from '../src/analysis/parity/spiderLevel.js';
-import { normalizeRcsOptions, rcsLevelExtras, RCS_SUPPORT } from '../src/workspace/logic/calcOptions.js';
+import { normalizeRcsOptions, rcsLevelExtras, RCS_SUPPORT } from '../src/workspace/logic/calcOptions.ts';
 import { build, act, link, iso } from './spider-synth.mjs';
 
 let fails = 0, passes = 0;

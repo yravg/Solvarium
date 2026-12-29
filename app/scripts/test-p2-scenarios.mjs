@@ -6,7 +6,7 @@
 // Usage: npm run test:p2-scenarios
 import fs from 'node:fs';
 import * as E from '../src/engine/engine.js';
-import { variantProject, evaluate, threeVersions, scenOf, setRate, setVol } from '../src/workspace/logic/riskScenarios.js';
+import { variantProject, evaluate, threeVersions, scenOf, setRate, setVol } from '../src/workspace/logic/riskScenarios.ts';
 import { generateFromBooks, bookPreview, goalSummary } from '../src/workspace/logic/riskVersions.ts';
 import * as NB from '../src/workspace/logic/normBooks.ts';
 import * as RM from '../src/workspace/logic/resModel.js';
@@ -15,7 +15,7 @@ import * as C from '../src/workspace/logic/costModel.js';
 import { projectTables } from '../src/workspace/logic/tableExport.ts';
 import { executeCommand } from '../src/workspace/logic/cmdRef.ts';
 import { scenarioTrendPanel } from '../src/workspace/logic/ganttPanes.js';
-import { finishTriples } from '../src/workspace/logic/riskScenarios.js';
+import { finishTriples } from '../src/workspace/logic/riskScenarios.ts';
 import { createStore } from '../src/projects/store.ts';
 import { spiderToProject, projectToSpiderJSON } from '../src/io/spider.js';
 import { build, act } from './spider-synth.mjs';

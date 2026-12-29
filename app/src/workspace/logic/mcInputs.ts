@@ -2,7 +2,7 @@
 // its own module so the Spider risk fields (spiderFields/risk.js, in the Gantt table engine) do not pull the simulation into the entry (bundle plan step 5).
 import { expandTemplate } from '../../analysis/risk/uncertainty.ts';
 import { clampIterations, DEFAULT_ITERATIONS } from '../../analysis/risk/mcLimits.ts';
-import { finishTriples } from './riskScenarios.js';
+import { finishTriples } from './riskScenarios.ts';
 
 export type McMode = 'sched' | 'rcs' | 'none';
 export type McDist = 'tri' | 'pert' | 'logn' | 'uni';

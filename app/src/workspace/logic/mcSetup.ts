@@ -11,7 +11,7 @@ import { scatterSample } from '../../analysis/risk/jcl.ts';
 import { fnv1a } from '../../analysis/risk/fingerprint.ts';
 import { hasPost } from '../../analysis/risk/qsra.ts';
 import { spiderOf, isEmpty as spiderEmpty, compileEvents } from '../../analysis/risk/spiderRisk.ts';
-import { actCost, setDur, scenOf } from './riskScenarios.js';
+import { actCost, setDur, scenOf } from './riskScenarios.ts';
 import { DEFAULT, THREE, setupOf, inputsOf } from './mcInputs.ts';
 export { MODES, DIST_LABELS, FIELDS, setupOf, inputsOf } from './mcInputs.ts'; // the setup reader lives in mcInputs.js (no simulation in it, bundle plan step 5)
 
