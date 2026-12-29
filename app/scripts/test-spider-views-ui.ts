@@ -59,6 +59,14 @@ try {
     const widths=xml('Columns2').trim().split(/\s+/).filter((_:string,i:number)=>i%3===1).map(Number);
     await picker.selectOption(id!,{force:true});
     await page.waitForFunction(id=>(window as any).__wsApp.state.gantt.layoutId===id,id);
+    if(!source && i===0){
+      const rules=await page.getByTestId('gantt-chart-bg').evaluate(bg=>{
+        const table=bg.parentElement!.querySelector('[role=gridcell][data-gt-table]')!;
+        return [getComputedStyle(table).borderTop, getComputedStyle(bg).backgroundPositionY,
+          table.getBoundingClientRect().top-bg.getBoundingClientRect().top];
+      });
+      assert.deepEqual(rules,['1px solid rgb(204, 204, 204)','52px',51]);
+    }
     if(Number(xml('ColBound'))>0 && Number(xml('SplitPos1'))>Number(xml('SplitPos0'))){
       const rail=page.getByTestId('saved-chart-scroll'), main=page.getByTestId('gantt-scroll');
       assert.equal(await rail.evaluate(e=>e.parentElement!.offsetHeight),18);

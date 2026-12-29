@@ -49,7 +49,7 @@ import GanttViewLens from './GanttViewLens.tsx';
 import { DiagramsMenu, DiagramPanes, PaneStrip } from './GanttDiagrams.jsx';
 import RemainingGrid from '../workspace/p6bp/RemainingGrid.jsx'; // P6BP-162 date grid
 import ActivityTablePane from '../workspace/p6bp/ActivityTablePane.jsx';
-import { SavedObjectBars } from './SavedObjectBars.tsx';
+import { SavedObjectBars, savedRowRule, savedChartRule } from './SavedObjectBars.tsx';
 import { ResTree, RxRow, Expander, ResChildRow, MatGridRow, ResXTools } from './ResMatBits.jsx';
 import { useWsStrings } from '../workspace/strings.js';
 import usePhaseComments from '../workspace/shell/PhaseComments.jsx';
@@ -630,7 +630,7 @@ export default function GanttTab({ v, ctx, app = NO_APP }) {
             </div> : null}
             <style>{'@keyframes gtFlash{from{background-color:var(--track)}to{background-color:transparent}}.gt-flash{animation:gtFlash 800ms ease-out}@keyframes gtGhost{from{opacity:.95}to{opacity:0}}.gt-ghostbar{border:1.5px dashed var(--line-2);background:color-mix(in srgb, var(--muted) 35%, transparent);border-radius:2px;z-index:1;pointer-events:none;animation:gtGhost 600ms ease-out forwards}@keyframes gtRowIn{from{opacity:0}to{opacity:1}}.gt-rowin{animation:gtRowIn 120ms ease-out}@media (prefers-reduced-motion:reduce){.gt-flash,.gt-ghostbar,.gt-rowin{animation:none!important}}'}</style>
 
-            <div data-testid="gantt-chart-bg" style={{ position: 'absolute', left: v.gtTableW, top: 0, bottom: 0, width: v.gtChartW + (v.gtLead || 0), background:v.gtSavedLayout?'linear-gradient(to bottom,transparent '+(v.gtRowH-1)+'px,#ccc 0) 0 51px / 100% '+v.gtRowH+'px repeat-y':undefined, zIndex: 0, pointerEvents: 'none', overflow: 'hidden' }}>
+            <div data-testid="gantt-chart-bg" style={{ position: 'absolute', left: v.gtTableW, top: 0, bottom: 0, width: v.gtChartW + (v.gtLead || 0), background:v.gtSavedLayout?'linear-gradient(to bottom,transparent '+(v.gtRowH-1)+'px,#ccc 0) 0 52px / 100% '+v.gtRowH+'px repeat-y':undefined, zIndex: 0, pointerEvents: 'none', overflow: 'hidden' }}>
               {v.gtBands.map(b => (
                 <div key={b.key} style={{ position: 'absolute', left: b.x + (v.gtLead || 0), top: 0, bottom: 0, width: b.w, background: v.gtThemeActive ? 'var(--gt-weekend)' : 'var(--card-2)' }} />
               ))}
@@ -716,7 +716,7 @@ export default function GanttTab({ v, ctx, app = NO_APP }) {
                 {drawn.map((r, k) => r.isGroup ? (
                   // taste-ignore U02 treegrid row stays a div with role=row
                   <div key={r.key} {...rowA11y(r, k)} data-rowkey={r.key} onClick={r.onClick} data-testid="gantt-group-row" data-gkey={r.gKey} data-wbs-lvl={r.wbsLvl || 1} data-feature="P6C-07" style={{ display: 'flex', width: v.gtTotalW, height: r.h, cursor: 'pointer' }}>
-                    <div role="gridcell" dir={td} data-gt-table="1" style={{ marginRight: v.gtLead, position: v.gtStick === false ? 'relative' : 'sticky', left: 0, zIndex: 20, width: v.gtTableW, flex: 'none', display: 'flex', alignItems: 'center', background: r.band ? r.band.bg : 'var(--card-2)', paddingInlineStart: v.gtSavedLayout ? 0 : (r.lvl || 0) * 12, boxSizing: 'border-box', borderRight: '2px solid var(--line-2)', borderBottom: v.gtSavedLayout?'1px solid #ccc':'1px solid var(--line-2)' }}>
+                    <div role="gridcell" dir={td} data-gt-table="1" style={{ marginRight: v.gtLead, position: v.gtStick === false ? 'relative' : 'sticky', left: 0, zIndex: 20, width: v.gtTableW, flex: 'none', display: 'flex', alignItems: 'center', background: r.band ? r.band.bg : 'var(--card-2)', paddingInlineStart: v.gtSavedLayout ? 0 : (r.lvl || 0) * 12, boxSizing: 'border-box', borderRight: '2px solid var(--line-2)', ...(v.gtSavedLayout ? savedRowRule : {borderBottom: '1px solid var(--line-2)'}) }}>
                     <TSplit v={v} n={2} index={(win?.from || 0) + k + 1} expanded={r.gOpen}>
                       {v.gtLayOn ? <LaySpans v={v} cells={r.layCells} level={r.lvl} fs={11} ink={r.band && r.band.ink} /> : <>
                       <span style={{ width: v.gtGrpNameW, flex: 'none', display: 'flex', alignItems: 'center', gap: 5, padding: '0 6px 0 10px', minWidth: 0 }}>
@@ -736,7 +736,7 @@ export default function GanttTab({ v, ctx, app = NO_APP }) {
                       </>}
                     </TSplit>
                     </div>
-                    <div role="gridcell" data-gt-chart="1" style={{ width: v.gtChartW, flex: 'none', position: 'relative', borderBottom: v.gtSavedLayout ? '1px solid #ccc' : '1px solid var(--line-2)', background: v.gtSavedLayout ? 'transparent' : v.gtP6Classic ? 'var(--p6c-tint-' + Math.min(4, Math.max(1, r.wbsLvl || 1)) + ')' : r.band ? r.band.bg + '2E' : r.tint ? 'color-mix(in srgb, var(--ink) 7%, transparent)' : undefined }}>
+                    <div role="gridcell" data-gt-chart="1" style={{ width: v.gtChartW, flex: 'none', position: 'relative', borderBottom: v.gtSavedLayout ? savedChartRule : '1px solid var(--line-2)', background: v.gtSavedLayout ? 'transparent' : v.gtP6Classic ? 'var(--p6c-tint-' + Math.min(4, Math.max(1, r.wbsLvl || 1)) + ')' : r.band ? r.band.bg + '2E' : r.tint ? 'color-mix(in srgb, var(--ink) 7%, transparent)' : undefined }}>
                       {r.compareStyle && <div data-testid="saved-comparison-bar" style={sx(r.compareStyle)}/>}{r.priorStyle && <div data-testid="saved-original-group" style={sx(r.priorStyle)}/>}
                       <div className={v.gtP6Classic ? 'p6c-wbs-bar' : undefined} data-feature={v.gtP6Classic ? 'P6C-15' : undefined} style={sx(r.gBarStyle)} />
                       {r.savedSummary && <>{r.savedSummary.blocks.map(b=><span key={b.left} style={{position:'absolute',left:b.left,width:b.right-b.left,top:6,height:9,boxSizing:"border-box",background:r.band.bar,borderLeft:b.right-b.left<=4?'1px solid #c0c0c0':undefined,borderTop:"1px solid #c0c0c0",borderBottom:"1px solid #111",borderRight:'1px solid #111',zIndex:3}}/>)}{r.savedSummary.markers.map(x=><span key={'mark'+x} style={{position:'absolute',left:x-5,top:13,width:11,height:6,background:'#111',clipPath:'polygon(50% 0,100% 100%,0 100%)',zIndex:4}}><span style={{position:'absolute',inset:'1px 2px',background:'#ffff00',clipPath:'inherit'}}/></span>)}<span data-testid="saved-group-label" style={{position:'absolute',left:r.savedSummary.x,top:2,color:'#000',font:'bold 12px Arial,sans-serif',whiteSpace:'nowrap'}}>{r.savedSummary.label}</span></>}
@@ -790,7 +790,7 @@ export default function GanttTab({ v, ctx, app = NO_APP }) {
                 ) : (
                   // taste-ignore U02 treegrid row stays a div with role=row
                   <div key={r.key} {...rowA11y(r, k)} data-rowkey={r.key} data-ws-found={qFindSet && r.aid && qFindSet.has(r.aid) ? '1' : undefined} data-ws-find-cur={qFindCur && r.aid === qFindCur ? '1' : undefined} onClick={r.onClick} style={{ display: 'flex', width: v.gtTotalW, height: r.h, cursor: 'pointer' }}>
-                    <div role="gridcell" className={'hv-rowcell' + (revealFlash && r.aid === revealFlash.id ? ' gt-flash' : '')} dir={td} data-gt-table="1" data-testid={r.aid ? 'gt-row-' + r.aid : undefined} data-aid={r.aid || undefined} style={{ marginRight: v.gtLead, position: v.gtStick === false ? 'relative' : 'sticky', left: 0, zIndex: 20, width: v.gtTableW, flex: 'none', display: 'flex', alignItems: 'center', background: v.gtP6Mode ? (r.aid ? 'var(--schedule-row)' : 'var(--gt-weekend)') : r.tblBg, borderRight: '2px solid var(--line-2)', borderBottom: v.gtSavedLayout?'1px solid #ccc':'1px solid var(--card)' }}>
+                    <div role="gridcell" className={'hv-rowcell' + (revealFlash && r.aid === revealFlash.id ? ' gt-flash' : '')} dir={td} data-gt-table="1" data-testid={r.aid ? 'gt-row-' + r.aid : undefined} data-aid={r.aid || undefined} style={{ marginRight: v.gtLead, position: v.gtStick === false ? 'relative' : 'sticky', left: 0, zIndex: 20, width: v.gtTableW, flex: 'none', display: 'flex', alignItems: 'center', background: v.gtP6Mode ? (r.aid ? 'var(--schedule-row)' : 'var(--gt-weekend)') : r.tblBg, borderRight: '2px solid var(--line-2)', ...(v.gtSavedLayout ? savedRowRule : {borderBottom: '1px solid var(--card)'}) }}>
                     <TSplit v={v} n={3} index={(win?.from || 0) + k + 1}>
                       {v.gtLayOn ? <LaySpans v={v} cells={r.layCells} level={r.lvl} fs={r.fs} /> : <>
                       <span data-ckey="id" style={{ width: v.gtIdW || 40, flex: 'none', textAlign: 'center', fontFamily: mono, fontSize: r.fs, fontWeight: 600, color: cellInk(aaInk(r.idColor)) }}>{r.id}</span>
@@ -816,7 +816,7 @@ export default function GanttTab({ v, ctx, app = NO_APP }) {
                       </>}
                     </TSplit>
                     </div>
-                    <div role="gridcell" data-gt-chart="1" aria-label={r.tip} data-aid={r.aid || undefined} data-wbs={r.wbs || undefined} style={{ width: v.gtChartW, flex: 'none', position: 'relative', borderBottom: v.gtSavedLayout ? '1px solid #ccc' : '1px solid var(--line-2)', background: v.gtP6Mode && r.aid ? 'var(--schedule-tint, transparent)' : r.chartBg }}>
+                    <div role="gridcell" data-gt-chart="1" aria-label={r.tip} data-aid={r.aid || undefined} data-wbs={r.wbs || undefined} style={{ width: v.gtChartW, flex: 'none', position: 'relative', borderBottom: v.gtSavedLayout ? savedChartRule : '1px solid var(--line-2)', background: v.gtP6Mode && r.aid ? 'var(--schedule-tint, transparent)' : r.chartBg }}>
                       {chg && chg.ghosts[r.aid] ? <div className="gt-ghostbar" data-testid={'gt-ghost-' + r.aid} style={{ position: 'absolute', left: chg.ghosts[r.aid].S * v.gtPpd, top: r.barTop, width: Math.max(2, (chg.ghosts[r.aid].F - chg.ghosts[r.aid].S) * v.gtPpd), height: r.barH, boxSizing: 'border-box' }} /> : null}
                       <div style={sx(r.alapStyle)} />
                       <div style={sx(r.floatStyle)} />
@@ -876,7 +876,7 @@ export default function GanttTab({ v, ctx, app = NO_APP }) {
               </div>
             ) : (
               <RxRow key={rr.key} rr={rr} v={v}><div data-testid="gantt-res-row" style={{ display: 'flex', width: v.gtTotalW, height: rr.h }}>
-                <div dir={td} data-gt-table="1" role={rr.expandable ? 'gridcell' : undefined} style={{ position: v.gtStick === false ? 'relative' : 'sticky', left: 0, zIndex: 20, width: v.gtTableW, flex: 'none', display: 'flex', alignItems: 'center', background: v.gtObjectCells ? rr.savedRoot ? "#f8edc9" : "#fff" : rr.rowBg || 'var(--surface)', borderRight: '2px solid var(--line-2)', borderBottom: '1px solid var(--line-2)' }}>
+                <div dir={td} data-gt-table="1" role={rr.expandable ? 'gridcell' : undefined} style={{ position: v.gtStick === false ? 'relative' : 'sticky', left: 0, zIndex: 20, width: v.gtTableW, flex: 'none', display: 'flex', alignItems: 'center', background: v.gtObjectCells ? rr.savedRoot ? "#f8edc9" : "#fff" : rr.rowBg || 'var(--surface)', borderRight: '2px solid var(--line-2)', ...(v.gtObjectCells ? savedRowRule : {borderBottom:'1px solid var(--line-2)'}) }}>
                   {v.gtObjectCells ? <TSplit v={v} n={0} index={idx+1} expanded={rr.expandable ? <Expander saved rr={rr} /> : null}><LaySpans v={v} level={Math.max(0,(rr.level || 1)-1)} ink={rr.savedRoot?"#0000ff":undefined} cells={v.gtObjectCells(rr)} /></TSplit> : <>
                   <span style={{ width: v.gtResNameW, flex: 'none', display: 'flex', alignItems: 'center', gap: 7, padding: '0 6px 0 10px', boxSizing: 'border-box', minWidth: 0 }}>
                     <Expander rr={rr} />
@@ -898,7 +898,7 @@ export default function GanttTab({ v, ctx, app = NO_APP }) {
                   </span>
                   </>}
                 </div>
-                <div role={rr.expandable ? 'gridcell' : undefined} style={{ width: v.gtChartW, flex: 'none', position: 'relative', borderBottom: '1px solid var(--line)', background: v.gtObjectCells ? 'transparent' : rr.rowBg }}>
+                <div role={rr.expandable ? 'gridcell' : undefined} style={{ width: v.gtChartW, flex: 'none', position: 'relative', borderBottom: v.gtObjectCells ? savedChartRule : '1px solid var(--line)', background: v.gtObjectCells ? 'transparent' : rr.rowBg }}>
                   {v.gtObjectCells && rr.segs ? <SavedObjectBars row={rr} lead={v.gtLead}/> : <>{rr.overBands ? rr.overBands.map(ob => <div key={ob.key} data-testid="gantt-over-band" style={{ position: 'absolute', left: ob.x, top: 0, bottom: 0, width: ob.w, background: 'color-mix(in srgb, var(--bad) 10%, transparent)' }} />) : null}
                   {rr.bars.map(b2 => (
                     <button type="button" key={b2.key} onClick={b2.onClick} title={b2.tip} aria-label={b2.tip} style={{ margin: 0, padding: 0, border: 0, font: 'inherit', ...sx(b2.style) }}>{b2.lbl}</button>
