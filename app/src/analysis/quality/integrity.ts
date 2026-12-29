@@ -1,6 +1,7 @@
 // F05 logic integrity guards: loops, reverse logic, redundant links, out-of-sequence progress, open ends.
 // Runs on the raw project (no CPM needed except for open-end ranking), so a looped network is still reported.
 import { outOfSequence } from '../forensics/oos.ts';
+import { wasmRunGuards } from '../../engine/analysisWasmBridge.ts';
 
 function succMap(project: any = undefined) {
   const ids = new Set(project.activities.map((a: any = undefined) => a.id));
@@ -147,6 +148,17 @@ export function logicIntegrityMd(g: any = undefined): any {
 
 /** Run every guard. `blocked` is set when a loop exists: scoring must not run. */
 export function runGuards(project: any = undefined): any {
+  const wasmRes = project && Array.isArray(project.activities) ? wasmRunGuards(project) : null;
+  if (wasmRes) {
+    return {
+      loops: wasmRes.loops,
+      reverse: wasmRes.reverse,
+      redundant: wasmRes.redundant,
+      oos: wasmRes.oos,
+      openEnds: wasmRes.openEnds,
+      blocked: wasmRes.blocked,
+    };
+  }
   const loops = findLoops(project);
   return {
     loops, reverse: findReverse(project), redundant: findRedundant(project),

@@ -8,10 +8,13 @@
 // the data date is not progress yet; an activity without actual dates falls back to its status (then only the open-predecessor test runs).
 // `early` = working days (predecessor calendar) the successor's actual date lies before the date the link allows. Levels of effort are skipped.
 import { advanceWork, wdBefore } from '../../engine/engine.js';
+import { wasmOutOfSequence } from '../../engine/analysisWasmBridge.ts';
 
 const calOf = (p: any = undefined, a: any = undefined) => p.calendars[(a && a.cal) || p.defaultCal] || p.calendars[p.defaultCal];
 
 export function outOfSequence(project: any = undefined): any {
+  const wasmRows = project && Array.isArray(project.activities) ? wasmOutOfSequence(project) : null;
+  if (wasmRows) return wasmRows;
   const dd = project.dataDate;
   const by = new Map(project.activities.map((a: any = undefined) => [a.id, a]));
   // A recorded date after the data date is not progress yet. Status is the fallback only when that date was never recorded.

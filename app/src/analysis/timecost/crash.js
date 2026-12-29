@@ -18,6 +18,7 @@
 // - The first step whose finish meets the deadline (finish-no-later-than on the end milestone, else the contract date)
 //   is tagged row.deadlineMet and reported by deadlineStep(log); it is separate from the least-cost point.
 import { solveCPM, advanceWork, wdBetween } from '../../engine/engine.js';
+import { wasmMinCut } from '../../engine/analysisWasmBridge.ts';
 
 export const HARD = ['SO', 'FO', 'MSO', 'MFO', 'SNLT', 'FNLT'];
 /** Cuts ({id: wd}) after the first n steps of a crash log (a manual row cuts r.cut days on its activity; an auto step may give a day back). */
@@ -142,6 +143,8 @@ function maxflow(n, edges, s, t) {
 
 // Minimum-cost cut: up[id] = cost to take 1 more day off, low[id] = refund for giving 1 crashed day back.
 export function minCut(net, up, low) {
+  const wasmCut = wasmMinCut(net, up, low);
+  if (wasmCut !== undefined) return wasmCut;
   const idx = new Map(); const id = (k) => (idx.has(k) ? idx.get(k) : (idx.set(k, idx.size), idx.size - 1));
   const S = id('_s'), T = id('_t'), edges = [], hasIn = new Set();
   for (const [k, ls] of net.inLinks) {
