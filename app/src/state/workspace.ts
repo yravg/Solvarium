@@ -2,7 +2,7 @@
 // Window state (open windows, docking, panels) is added by the workspace shell; the contract features rely on is workspace/api.js.
 
 import { tr } from '../i18n/index.js';
-import { calcState } from '../workspace/logic/calcState.js';
+import { calcState } from '../workspace/logic/calcState.ts';
 import { LAZY } from '../analysis/gantt/rowWindow.ts';
 import * as RV from '../workspace/logic/rightViews.ts';
 import { commitEdit, solveFrom } from './commit.ts';

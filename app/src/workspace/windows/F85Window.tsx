@@ -5,7 +5,7 @@
 import React from 'react';
 import { useAppRev, Btn, Chip, Sec, Tabs, Kpi, showInGantt, downloadBytes, printHtml, useVersionList } from './c08kit.tsx';
 import { bus, useBus } from '../components/useBus.js';
-import * as H from '../logic/healthView.js';
+import * as H from '../logic/healthView.ts';
 import { runHealth, dcmaHealthScore, schemeLabel } from '../../agent/dcma.js';
 import { addTenantCheck, removeTenantCheck, tenantChecks, emptyTenantLib, reviewFlags, explainFlags, flagKey, runChecksAll } from '../../analysis/quality/customChecks.ts';
 import { applyEdits } from '../../agent/agent.js';

@@ -7,7 +7,7 @@ import { tr } from '../../i18n/index.js';
 import { Sec, Btn, Chip, Check } from './c04kit.tsx';
 import { evaluate, whatIf, compare } from '../../analysis/alice/whatIf.ts';
 import { cashCheck } from '../../analysis/alice/materials.ts';
-import { histogramGeometry } from '../logic/histogram.js';
+import { histogramGeometry } from '../logic/histogram.ts';
 import { lockedNames } from '../../analysis/saturateLock.ts';
 import { generateStrategies } from '../logic/generate.js';
 

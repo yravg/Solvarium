@@ -10,7 +10,7 @@ import * as FN from '../src/workspace/logic/finance.js';
 import * as P from '../src/workspace/logic/payments.js';
 import * as K from '../src/workspace/logic/financeCommands.js';
 import * as X from '../src/workspace/logic/constrain.js';
-import * as FA from '../src/workspace/logic/fundingActs.js';
+import * as FA from '../src/workspace/logic/fundingActs.ts';
 
 let n = 0;
 const ok = (c, m) => { assert.ok(c, m); n++; };

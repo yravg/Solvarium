@@ -9,7 +9,7 @@ import { tr } from '../i18n/index.js';
 import { G as RawG } from '../workspace/shell/glyphs.jsx';
 import { Select } from '../design/ui/index.jsx';
 import { ACCEPT } from '../workspace/logic/homeDrop.js';
-import * as I from '../workspace/logic/homeImport.js';
+import * as I from '../workspace/logic/homeImport.ts';
 
 const G = RawG as (props: { n: string; s?: number; style?: CSSProperties; cls?: string }) => ReactElement | null;
 

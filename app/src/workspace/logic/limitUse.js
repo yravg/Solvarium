@@ -8,7 +8,7 @@
 // Pure: no React, no app state beyond what `api` returns (project, cpm, startUTC, ext).
 import { calcModel, normalizeModel } from './costModel.js';
 import { consumptionEvents, normalizeMaterials } from './materials.js';
-import { fundingExpense } from './fundingActs.js';
+import { fundingExpense } from './fundingActs.ts';
 import { normalizeFunding, fundingSchedule } from './finance.js';
 import { normalizeCentres, centreOfLine } from './costCentres.js';
 import { makeCtx, isoToMs, validIso, num, dayToIso } from './ctx.js';

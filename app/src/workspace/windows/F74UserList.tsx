@@ -3,7 +3,7 @@ import React, { useState } from 'react';
 import type { ReactElement } from 'react';
 import { tr } from '../../i18n/index.js';
 import * as AC from '../logic/access.js';
-import * as UL from '../logic/userList.js';
+import * as UL from '../logic/userList.ts';
 import { Btn as RawBtn, Sec as RawSec, Row as RawRow, Check as RawCheck } from './c11kit.tsx';
 
 type JsxComp = (props: Record<string, unknown>) => ReactElement | null;

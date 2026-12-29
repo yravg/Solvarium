@@ -4,7 +4,7 @@
 import React, { useState } from 'react';
 import type { ChangeEvent, CSSProperties, ReactElement, ReactNode } from 'react';
 import { Btn as RawBtn, Sec as RawSec, Row as RawRow, Check as RawCheck, Chip as RawChip, Lab as RawLab, download } from './c11kit.tsx';
-import { TRIGGERS, groupsOf, inGroup, sameCode, fileListText, loadFileList, historyRepeat } from '../logic/scriptHooks.js';
+import { TRIGGERS, groupsOf, inGroup, sameCode, fileListText, loadFileList, historyRepeat } from '../logic/scriptHooks.ts';
 
 const Btn = RawBtn as (props: { kind?: string; children?: ReactNode; testid?: string; disabled?: boolean; onClick?: () => void }) => ReactElement | null;
 const Sec = RawSec as (props: { title?: ReactNode; kind?: string; right?: ReactNode; children?: ReactNode; testid?: string }) => ReactElement | null;

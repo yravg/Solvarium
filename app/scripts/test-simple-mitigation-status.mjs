@@ -5,7 +5,7 @@ import { SIMPLE_BLUEPRINTS, buildBlueprint, blueprintStartDate } from '../src/da
 import { buildCalendarWeekLoad, compareMitigations } from '../src/workspace/logic/simpleMitigation.js';
 import { computeStatusPack, buildStatusPackTsv, buildExecutiveBriefHtml } from '../src/analysis/reports/simpleBrief.ts';
 import { runHealth } from '../src/agent/dcma.js';
-import * as SM from '../src/workspace/logic/simpleMode.js';
+import * as SM from '../src/workspace/logic/simpleMode.ts';
 
 let pass = 0;
 let fail = 0;

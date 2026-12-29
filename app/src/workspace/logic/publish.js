@@ -4,7 +4,7 @@
 // (PUT the page, GET the notes, DELETE); `webStore` takes fetch as a parameter. Pure.
 import { zipSync, strToU8 } from 'fflate';
 import { ganttSvgPages } from '../../analysis/gantt/svgExport.ts';
-import { simpleGanttModel, firstWorkDay } from './ganttModel.js';
+import { simpleGanttModel, firstWorkDay } from './ganttModel.ts';
 import { tableToCsv } from './tableExport.js';
 import { isoAddDays as isoOf } from '../../util/dates.ts';
 import { digestModel } from './digest.js';

@@ -20,7 +20,7 @@
 import * as FN from './finance.js';
 import * as C from './costModel.js';
 import * as M from './materials.js';
-import * as FA from './fundingActs.js';
+import * as FA from './fundingActs.ts';
 import * as P from './payments.js';
 import { normalizeCentres } from './costCentres.js';
 import { dayToIso, isoToDay, makeCtx } from './ctx.js';

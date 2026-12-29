@@ -15,7 +15,7 @@ import { engineApi } from '../engine/engineApi.js';
 import { hasResourceDemand, shortCircuitZeroDemand } from '../engine/resourceDemand.ts';
 import { cpmWithCalc, calcEngineOptions } from '../workspace/logic/calcEngine.js';
 import { p6LevelProject } from '../workspace/logic/p6LiveEngine.js';
-import { calcState } from '../workspace/logic/calcState.js';
+import { calcState } from '../workspace/logic/calcState.ts';
 import { runWhenSettled } from './selfTestTiming.ts';
 import { buildRecordedDisplayData, getProjectCalcProfile, hasRecordedDates } from '../views/calcProfileTypes.ts';
 import type { MethodGroup } from './mixin.ts';

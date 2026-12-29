@@ -171,7 +171,7 @@ const HDYN = ['fail', 'warn', 'pass', 'none'].map(k => 'sev_' + k).concat(['htab
 
 console.log('S03 Review edits: hunks, keep and undo, guards');
 {
-  const Rv = await import('../src/workspace/logic/boardsReview.js');
+  const Rv = await import('../src/workspace/logic/boardsReview.ts');
   const base = cl(p0), draft = cl(p0), cal = base.calendars;
   const act = draft.activities.filter(x => x.dur > 2);
   act[0].dur += 2; act[1].dur += 3; draft.activities.push({ id: 'NEW1', name: 'Added', dur: 2, preds: [{ id: act[0].id, type: 'FS', lag: 0 }], req: {}, cal: act[0].cal });
@@ -233,7 +233,7 @@ console.log('F84 window (server-rendered against the real engine)');
 
 // ------------------------------------------------------------------------------------------------ Health checks (PRD section 20)
 {
-  const H = await import('../src/workspace/logic/healthView.js');
+  const H = await import('../src/workspace/logic/healthView.ts');
   const { runHealth, dcmaHealthScore } = await import('../src/agent/dcma.js');
   const { presetScheme, DEFAULT_SCHEME, PRESETS, DCMA_MAP } = await import('../src/analysis/quality/metrics.js');
   const { scheduleOf } = await import('../src/analysis/quality/schedule.ts');

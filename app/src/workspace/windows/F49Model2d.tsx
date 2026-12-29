@@ -3,7 +3,7 @@
 // deviation colour, the Activity Types page.
 import React, { useEffect, useMemo, useState } from 'react';
 import type { ChangeEvent } from 'react';
-import * as M from '../logic/model2d.js';
+import * as M from '../logic/model2d.ts';
 
 interface Model2dSettings {
   fx: string;

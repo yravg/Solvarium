@@ -26,7 +26,7 @@ import { BIG } from './offPage.js';
 import { weatherStore, wxPerAct } from '../../analysis/risk/weather.ts';
 import { records } from '../../analysis/timecost/model.ts';
 import { WANTS_GENERATIVE } from './generativeGate.ts';
-import { mcWhatIfAsync } from './mcWhatIf.js';
+import { mcWhatIfAsync } from './mcWhatIf.ts';
 import { scheduleSig } from '../../analysis/risk/runState.ts';
 import '../../i18n/ws/register.ts'; // the ws.pls strings are lazy; this module is lazy too, so it brings them along
 

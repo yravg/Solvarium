@@ -10,7 +10,7 @@
 import { airl, makeOrder, makeCalendar } from '../../engine/engine.js';
 import { dayNum, isoOf } from './portfolio.js';
 import { delayToFit } from './constrain.js';
-import { sharedViolation } from './portfolioShared.js';
+import { sharedViolation } from './portfolioShared.ts';
 
 const DAY_SHIFT = (c, n) => (c && Number.isFinite(c.day) ? { ...c, day: c.day + n } : c);
 

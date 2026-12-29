@@ -7,7 +7,7 @@ import { buildExport } from './exportFormats.js';
 import { projectTables } from './tableExport.js';
 import { readTsvSet } from './spiderTsv.js';
 import { analyze } from './importWizard.js';
-import { copyPhaseAsProject, updatePhaseByProject, insertProjectAsPhase } from './phaseOps.js';
+import { copyPhaseAsProject, updatePhaseByProject, insertProjectAsPhase } from './phaseOps.ts';
 import * as DS from './docSheets.js';
 import { applyBook, nextVersion } from './refBooks.js';
 import { entryOf } from './cmdRegistry.js'; // import cycle: only called at run time

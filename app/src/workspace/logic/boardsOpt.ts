@@ -4,7 +4,7 @@
 //   resultGuards(a, ra, b, rb)  -> { pass, loops, finish, edits, linksAdded }
 //   measures(a, ra, b, rb, h)   -> rows of the Compare table: critical, start changes, links added, health (h(project, res) -> score or null)
 import { loopBlock } from '../../analysis/quality/integrity.ts';
-import { hunksOf } from './boardsReview.js';
+import { hunksOf } from './boardsReview.ts';
 
 export interface EvalRowLike {
   key: string;

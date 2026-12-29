@@ -7,7 +7,7 @@ import * as S from '../src/analysis/xlg/rulesStd.ts';
 import * as D from '../src/analysis/xlg/rulesDemo.ts';
 import { PFCC } from '../src/analysis/xlg/contractDemo.ts';
 import { buildCore, stateUnder, previewApply, applyNow, runMany } from '../src/workspace/logic/xlgRules.js';
-import * as ST from '../src/workspace/logic/xlgRulesStore.js';
+import * as ST from '../src/workspace/logic/xlgRulesStore.ts';
 import { zipSync, strToU8 } from 'fflate';
 
 let pass = 0, fail = 0;

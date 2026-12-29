@@ -4,10 +4,10 @@
 // api.commit (one undo step); the library and the books are per-user stored values (api.prefs).
 import React from 'react';
 import { tr } from '../../i18n/index.js';
-import { phases, copyPhaseAsProject } from '../logic/phaseOps.js';
+import { phases, copyPhaseAsProject } from '../logic/phaseOps.ts';
 import * as FG from '../logic/fragnets.js';
 import * as NB from '../logic/normBooks.js';
-import * as LC from '../logic/linearChars.js';
+import * as LC from '../logic/linearChars.ts';
 import { parsePredText } from '../../util/preds.ts';
 import { saveProject } from './c05ui.tsx';
 import { useAppRev, Chip, Btn, Sec, Check, Tabs, Txt, Sel, Num, saveText, saveXlsx, usePref, tp } from './c12kit.tsx';

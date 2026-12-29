@@ -9,7 +9,7 @@ import strings from '../../i18n/ws/genw.json' with { type: 'json' };
 import { Sec as RawSec, Btn as RawBtn, Kpi as RawKpi, Radio as RawRadio, Check as RawCheck, useAppRev } from './c04kit.tsx';
 import { libraryOf } from '../../analysis/gen/template.ts';
 import { periods, periodMap, taskReport } from '../../analysis/gen/period.ts';
-import { baselineOf } from '../logic/calcBaseline.js';
+import { baselineOf } from '../logic/calcBaseline.ts';
 
 addStrings(strings);
 

@@ -10,14 +10,14 @@ import { activityFacts, freeFloatOf } from './inspectorFeed.ts';
 import { problemCounts } from './problemsFeed.ts';
 import { Chips, Histogram, stamp } from './bits.tsx';
 import * as I from '../logic/inspector.js';
-import * as H from '../logic/histogram.js';
+import * as H from '../logic/histogram.ts';
 import { DETAIL, nextDetail, codeRows, commitCode } from '../logic/inspectorDetail.js';
 import ActivityComments from './ActivityComments.tsx'; // FEAT-21: the organisation's comments on this activity
 import AgentTab from '../../views/AgentTab.tsx';
 import DockAgent from '../../views/DockAgent.tsx';
 import { Card, DAY, DockProps, DockWhy, DockNotes, DockTags, DockExpect, DockLoading, QuickVbpBody, peopleOf, cpmFacts, tagsOf } from './InspectorDock.jsx';
 import { DockFilters, DockDisplay } from './DockFilters.tsx';
-import { CURVE_NAMES, setCurve } from '../logic/curves.js';
+import { CURVE_NAMES, setCurve } from '../logic/curves.ts';
 import { propsOf, applyProps, activityState } from '../logic/activityProps.js';
 import { userFieldRows, setUserValue } from '../logic/userFields.js';
 import FloatPathsPanel from '../../views/analysis/FloatPathsPanel.tsx';

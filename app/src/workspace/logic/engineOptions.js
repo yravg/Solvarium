@@ -25,7 +25,7 @@
 import { effectivePriority as phasePriority } from './structures.js';
 import { availabilityFn, parseDay } from './periods.js';
 import { levelAroundLOE } from './loeLoading.js';
-import { varLoadOption } from './varLoad.js';
+import { varLoadOption } from './varLoad.ts';
 import { calcEngineOptions } from './calcEngine.js';
 
 const DAY = 86400000;

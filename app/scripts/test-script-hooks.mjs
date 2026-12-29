@@ -1,6 +1,6 @@
 // Wave D / scripts (Spider help: Script properties, Scripts Table, Scripts window, Script history, Script library): execute-after hooks, history, groups, files.
 // Hand-computed on tiny lists; no client data. Usage: node scripts/test-script-hooks.mjs   (npm run test:script-hooks)
-import * as H from '../src/workspace/logic/scriptHooks.js';
+import * as H from '../src/workspace/logic/scriptHooks.ts';
 
 let fails = 0, passes = 0;
 const ok = (c, m) => { console.log((c ? '  ok   ' : '  FAIL ') + m); c ? passes++ : fails++; };

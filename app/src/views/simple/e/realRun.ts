@@ -1,4 +1,4 @@
-import { createRun } from '../../../workspace/logic/simpleRun.js'; // Simple mode stage 2 (owner 13-Dec-2026): Run on the open project. It recalculates (CPM, levelling, DCMA checks) on copies and shows what would change; the project changes only on Apply (app.simpleLevelApply: undo snapshot, then the chat's own level commit), and Undo puts it back. Steps are real work: the pinned summary shows each one as it runs.
+import { createRun } from '../../../workspace/logic/simpleRun.ts'; // Simple mode stage 2 (owner 13-Dec-2026): Run on the open project. It recalculates (CPM, levelling, DCMA checks) on copies and shows what would change; the project changes only on Apply (app.simpleLevelApply: undo snapshot, then the chat's own level commit), and Undo puts it back. Steps are real work: the pinned summary shows each one as it runs.
 import { runChanges } from '../../../workspace/logic/simpleData.js';
 import { runHealth } from '../../../agent/dcma.js';
 import { finishDayOf } from '../../../util/finishDay.js';

@@ -6,7 +6,7 @@ import {
   prorateCurve21,
   upsertCustomCurve,
   deleteCustomCurve,
-} from '../logic/curves.js';
+} from '../logic/curves.ts';
 import {
   readFinancialPeriods,
   addFinancialPeriod,

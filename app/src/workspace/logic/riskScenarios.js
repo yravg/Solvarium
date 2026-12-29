@@ -4,7 +4,7 @@
 // commits it with one api.commit (one undo step).
 import * as E from '../../engine/engine.js';
 import { applyStructural } from '../../agent/agent.js';
-import { cloneProject, cloneAct, withHorizon } from './projectEdit.js';
+import { cloneProject, cloneAct, withHorizon } from './projectEdit.ts';
 import * as RM from './resModel.js';
 
 export const WHICH = ['opt', 'exp', 'pes'];

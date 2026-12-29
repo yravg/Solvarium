@@ -23,7 +23,7 @@
 import { strFromU8 } from 'fflate';
 import { safeUnzip } from '../../io/safeZip.ts';
 import { toU8, listSheets, parseSharedStrings, readGanttWorkbook, projectToGanttWorkbook, isoToSerial, serialToIso, colToIdx, idxToCol } from '../../io/xlsxGantt.js';
-import { dateStyles, cellText } from './xlgView.js';
+import { dateStyles, cellText } from './xlgView.ts';
 import { parseDefinedNames } from '../../io/xlsxNames.ts';
 import { ntpSheetCells } from '../../io/xlsxNtp.ts';
 import { ripplePreview, writebackDiff } from '../../analysis/xlg/xlgBook.ts';

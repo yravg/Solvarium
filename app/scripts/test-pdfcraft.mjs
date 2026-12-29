@@ -6,7 +6,7 @@ import { existsSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import * as B from './build-pdfcraft.mjs';
-import * as P from '../src/workspace/logic/pdfcraftBridge.js';
+import * as P from '../src/workspace/logic/pdfcraftBridge.ts';
 import { MAX_UPLOAD_BYTES } from '../src/io/uploadGuard.ts';
 
 let n = 0;

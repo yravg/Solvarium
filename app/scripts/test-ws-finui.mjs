@@ -3,9 +3,9 @@
 // Run: node scripts/test-ws-finui.mjs   (npm run test:ws-finui)
 import assert from 'node:assert/strict';
 import * as FN from '../src/workspace/logic/finance.js';
-import * as CT from '../src/workspace/logic/currencyTable.js';
+import * as CT from '../src/workspace/logic/currencyTable.ts';
 import * as K from '../src/workspace/logic/financeCommands.js';
-import * as NF from '../src/workspace/logic/npvFields.js';
+import * as NF from '../src/workspace/logic/npvFields.ts';
 import * as E from '../src/engine/engine.js';
 import { makeCtx, dayToIso } from '../src/workspace/logic/ctx.js';
 import * as C from '../src/workspace/logic/costModel.js';

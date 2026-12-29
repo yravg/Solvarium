@@ -16,11 +16,11 @@ const Main = ({ cls, side, children, ...p }) => <><div className={'ws-bp-main' +
 // A control that is a span in the mock (chip, id chip, title) and stays operable from the keyboard.
 const press = (fn) => ({ role: 'button', tabIndex: 0, onClick: fn, onKeyDown: (e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); fn(e); } } });
 import * as RP from '../logic/runReport.js';
-import * as PB from '../logic/problems.js';
-import * as H from '../logic/histogram.js';
+import * as PB from '../logic/problems.ts';
+import * as H from '../logic/histogram.ts';
 import * as I from '../logic/inspector.js';
 import { evaCompute } from '../logic/eva.js';
-import { runCommand, COMMANDS } from '../logic/console.js';
+import { runCommand, COMMANDS } from '../logic/console.ts';
 import { bodyOf, isActivityDock } from '../p6bp/tabs.ts';
 import { P6BP_W3 } from '../p6bp/w3.ts';
 import Header from '../p6bp/Header.tsx';

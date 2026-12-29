@@ -6,7 +6,7 @@ import '../../../workspace/ws.css';
 import './simple-e-app.css';
 import { StatusBar } from '../../../workspace/ShellChrome.jsx';
 import { writeXlsx, download, XLSX_MIME } from '../../../analysis/quality/xlsx.ts';
-import * as SM from '../../../workspace/logic/simpleMode.js';
+import * as SM from '../../../workspace/logic/simpleMode.ts';
 import { tr, addStrings } from '../../../i18n/index.js';
 import homeStrings from '../../../i18n/ws/home.json' with { type: 'json' };
 

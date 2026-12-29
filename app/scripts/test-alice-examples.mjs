@@ -8,8 +8,8 @@ import { glossaryGuard } from '../src/i18n/glossary.ts';
 import * as X from '../src/io/xer.js';
 import { xerUserData } from '../src/workspace/logic/importWizard.js';
 import * as E from '../src/engine/engine.js';
-import { codeTypes } from '../src/workspace/logic/codeLoad.js';
-import { areaDensity } from '../src/workspace/logic/areaDensity.js';
+import { codeTypes } from '../src/workspace/logic/codeLoad.ts';
+import { areaDensity } from '../src/workspace/logic/areaDensity.ts';
 
 export const ALICE_GUIDE_IDS = [
   'alice-rates',

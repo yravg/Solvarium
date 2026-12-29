@@ -2,7 +2,7 @@
 // the book-versus-Spider-versus-asserted table with the numbers recomputed here, the G-18 evidence runs, what the engine parity settled and left open,
 // and the dated release-review log. Markdown export and "copy as test comment".
 import React, { useState, useMemo } from 'react';
-import { pressable } from '../logic/gridA11y.js';
+import { pressable } from '../logic/gridA11y.ts';
 import { STATUS, mergeGaps, mergeEvidence, EVIDENCE_STATUS, DISCREPANCIES, PARITY, setGap, setEvidence, addLog, counts, basisCounts, verifyDiscrepancies, testComment, gapsMarkdown } from '../logic/gaps.js';
 import { Chip, Btn, Sec, STATUS_KIND, today, copyText, winTip, onCtx, tipProps } from './c10kit.tsx';
 

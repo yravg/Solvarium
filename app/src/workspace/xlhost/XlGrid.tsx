@@ -1,6 +1,6 @@
 // XLG-231 / XLG-5: one sheet of a workbook (logic/xlgView.js readBook) as Excel's grid. Read-only.
 import React from 'react';
-import { cellText } from '../logic/xlgView.js';
+import { cellText } from '../logic/xlgView.ts';
 import { colToIdx, idxToCol } from '../../io/xlsxGantt.js';
 
 export interface XlCell {

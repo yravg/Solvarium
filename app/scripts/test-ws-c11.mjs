@@ -567,7 +567,7 @@ await t('F71 macro table: standard macros, own macros with their source, bad lin
 });
 
 await t('F35 registry JSON, coverage and `commands` in the command line, policy transcript (SP-AB-01, SP-15-06)', async () => {
-  const CV = await import('../src/workspace/logic/cmdCoverage.js'), { cliExecute, parseArgs } = await import('../src/workspace/logic/cmdCli.js'), { memFs: mfs } = await import('../src/workspace/logic/cmdSession.js');
+  const CV = await import('../src/workspace/logic/cmdCoverage.ts'), { cliExecute, parseArgs } = await import('../src/workspace/logic/cmdCli.js'), { memFs: mfs } = await import('../src/workspace/logic/cmdSession.js');
   const Ex = await import('../src/engine/engine.js');
   const cov = CV.coverage(), sc = statusCounts(registry().filter(e => !e.ext));
   eq([cov.total, cov.implemented + cov.stub + cov.unsupported], [364, 364], 'the Appendix B rows: 364, every one has a status');

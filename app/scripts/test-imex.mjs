@@ -349,7 +349,7 @@ console.log('Part I-04: MSP UID key, WBS to code, re-import summary');
 // =============================================================================================================== I-06
 console.log('Part I-06: web viewer site model');
 {
-  const W = await import('../src/workspace/logic/webSite.js'), MM = await import('../src/workspace/logic/measure.js');
+  const W = await import('../src/workspace/logic/webSite.ts'), MM = await import('../src/workspace/logic/measure.js');
   const mgrs = MM.defaultManagers(project), round = { id: 'R-01', dataDate: '2026-10-12' };
   const users = [{ user: 'm1', password: 'secret-code-1', managerId: mgrs[0].id, name: 'Manager One', access: 'enter' }];
   const s = W.siteFrom(project, round, mgrs, users, { startDate: '2026-10-12' });

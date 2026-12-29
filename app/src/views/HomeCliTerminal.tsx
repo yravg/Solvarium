@@ -4,7 +4,7 @@ import { tr } from '../i18n/index.js';
 import { G as RawG } from '../workspace/shell/glyphs.jsx';
 import { Select } from '../design/ui/index.jsx';
 import { parseAnsi, slashCommandsFor, formatTermSelectionForChat, stripAnsiPlain } from '../workspace/logic/homeCli.js';
-import { detectTermMenu, buildTermMenuKeys } from '../workspace/logic/cliMenu.js';
+import { detectTermMenu, buildTermMenuKeys } from '../workspace/logic/cliMenu.ts';
 import { useDesk, deskJson, copyText } from './homeDesk.ts';
 import { useCliTerminal } from './useCliTerminal.ts';
 

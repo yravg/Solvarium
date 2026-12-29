@@ -23,7 +23,7 @@ import { spiderAnalysis } from '../../analysis/parity/api.ts';
 import { withResourceLinks } from './levelResults.js';
 import { projectToTsv, tsvZip, readTsvSet } from './spiderTsv.js';
 import { resourceIcs, icsResources, icsSched, activityIcs } from './ics.js';
-import { simpleGanttModel } from './ganttModel.js';
+import { simpleGanttModel } from './ganttModel.ts';
 import { tableToCsv, tableToJson, tableToHtml, tableToXlsx, projectTables, withAssignmentLevel, shapeTable, addHiddenColumns } from './tableExport.js';
 import { userPref } from '../../util/userPrefs.ts';
 const localDay = () => { const d = new Date(); return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0'); }; // the F47 print preview's local day (c10kit today)

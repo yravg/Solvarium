@@ -10,20 +10,20 @@ import { checkCode, activityState, propsOf, applyProps, pagesFor, calculatedOf, 
 import * as RM from '../logic/resModel.js';
 import * as CR from '../logic/crews.js';
 import * as SW from '../logic/switches.js';
-import { defaultNewActivity, cloneProject, isoOfDay } from '../logic/projectEdit.js';
+import { defaultNewActivity, cloneProject, isoOfDay } from '../logic/projectEdit.ts';
 import { userFieldRows, setUserValue } from '../logic/userFields.js';
 import { spiderAnalysis } from '../../analysis/parity/api.ts';
 import { calcMoreOf, linksOf, additionalOf } from '../logic/activityCalc.js';
 import { hpdFor } from '../logic/activityTypes.js';
-import { LAG_UNITS, VOLUME_UNITS } from '../logic/linkEdit.js';
+import { LAG_UNITS, VOLUME_UNITS } from '../logic/linkEdit.ts';
 import { useRelTarget, useProduction } from '../logic/engineOptions.js';
 import * as ST from '../logic/structures.js';
 import { linkOf } from '../logic/userFields.js';
-import { varLoadModel, varLoadMode, VAR_LOAD_MODES } from '../logic/varLoad.js';
+import { varLoadModel, varLoadMode, VAR_LOAD_MODES } from '../logic/varLoad.ts';
 import { normalizeRcsOptions } from '../logic/calcOptions.js';
-import { costComps, costComponentRows, materialPlanRows, assignAsOptions } from '../logic/f01Plan.js';
+import { costComps, costComponentRows, materialPlanRows, assignAsOptions } from '../logic/f01Plan.ts';
 import { makeCtx } from '../logic/ctx.js';
-import * as RP from '../logic/refPaths.js';
+import * as RP from '../logic/refPaths.ts';
 import { calcModel } from '../logic/costModel.js';
 
 import { actFinishDay, actStartDay } from '../../util/finishDay.js';

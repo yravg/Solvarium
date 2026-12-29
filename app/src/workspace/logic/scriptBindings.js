@@ -7,9 +7,9 @@ import { parseScript } from './cmdScript.js';
 import { entryOf } from './cmdRegistry.js';
 import { createSession } from './cmdSession.js';
 import { diffRows } from './scriptLib.js';
-import { rank, canEdit, canBindTo, whereKind, TRIGGERS, MODES, MENU_GROUPS, comboOk } from './bindingsCore.js';
+import { rank, canEdit, canBindTo, whereKind, TRIGGERS, MODES, MENU_GROUPS, comboOk } from './bindingsCore.ts';
 
-export * from './bindingsCore.js';
+export * from './bindingsCore.ts';
 
 /** what a script does, read from its statements and the registry (a script that cannot be parsed counts as a writing one) */
 export function scriptFacts(text) {

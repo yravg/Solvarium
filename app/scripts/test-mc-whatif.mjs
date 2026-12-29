@@ -8,7 +8,7 @@ import * as E from '../src/engine/engine.js';
 import { resolveGenerativeIntent } from '../src/agent/agent.js';
 import { GENERATIVE_KINDS, GENERATIVE_FIELDS } from '../src/agent/intents.ts';
 import { WANTS_GENERATIVE, WANTS_MC_WHATIF } from '../src/workspace/logic/generativeGate.ts';
-import { mcInputs, mcWhatIf } from '../src/workspace/logic/mcWhatIf.js';
+import { mcInputs, mcWhatIf } from '../src/workspace/logic/mcWhatIf.ts';
 import { PRESETS, fillPreset } from '../src/agent/presets.ts';
 import * as T from '../src/agent/templates.ts';
 import { BROAD_CASES as BROAD } from '../src/agent/evalset.broad.ts';
@@ -131,7 +131,7 @@ console.log('chat: agentSend on the headless app (the exact reply)');
 
 console.log('big schedules stay off the page (NFR-003): the worker path is chatWire -> mcPool.startSimulation, covered in test:pl6-worker');
 {
-  const cw = src('workspace/logic/chatWire.js'), mc = src('workspace/logic/mcWhatIf.js');
+  const cw = src('workspace/logic/chatWire.js'), mc = src('workspace/logic/mcWhatIf.ts');
   ok(/mcWhatIfAsync/.test(cw) && /startSimulation/.test(mc), 'the chat path uses the pool (startSimulation), not simulate()');
   ok(/MC_ITERATIONS_BIG/.test(mc), 'fewer iterations from 2,000 activities');
 }

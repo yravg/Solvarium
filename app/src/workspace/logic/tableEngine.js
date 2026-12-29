@@ -12,7 +12,7 @@
 // ctx = { E, cpm, day0, fmtDay(day), unit, compared (a CPM-shaped { S, F } to compare with), spider (true with a Spider source), uf (userFields.computeTable),
 //   sp(id) (spiderAnalysis row of an activity), drag(id) ({ h, d } Spider drag), risk (the live Monte Carlo result): the last three are lazy, read only when a column needs them }
 import { applyProps, propsOf, activityState, dphOf } from './activityProps.js';
-import { cloneProject, workDaysBetween } from './projectEdit.js';
+import { cloneProject, workDaysBetween } from './projectEdit.ts';
 import { extOf, setUserValue, coerce, normColor, display as ufDisplay } from './userFields.js';
 import { typeColor, typeOf } from './signals.js';
 import { spiderOpt } from '../../util/userPrefs.ts';

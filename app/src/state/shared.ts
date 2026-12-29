@@ -57,4 +57,4 @@ export const contractError = (a: ContractActivityLike, dur: number): string =>
 // Built-in dataset labels: the project switcher and the Metrics view's attach key.
 export const DS_LABEL: Record<string, string> = { construction: 'Riverside · 30', j30: 'j30', j120: 'j120', surgery: 'Surgery', mfg: 'Job-shop' };
 
-export { growCalendars } from '../workspace/logic/projectEdit.js'; // lives there so the engine worker never loads i18n
+export { growCalendars } from '../workspace/logic/projectEdit.ts'; // lives there so the engine worker never loads i18n

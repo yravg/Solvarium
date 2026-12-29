@@ -8,7 +8,7 @@ import { useRules, keyOf, labelOf, StdPick, UserPick, Table, muted } from './F13
 import { effectiveRules, effectiveBindings, SECTIONS, validate, editRule, canSave, canEdit, runTests, chainTests, ruleState } from '../../analysis/xlg/rulesStd.ts';
 import { resolveBindings, fmtDay } from '../../analysis/xlg/rulesApply.ts';
 import { applyNow } from '../logic/xlgRules.js';
-import { withStd, addMetric } from '../logic/xlgRulesStore.js';
+import { withStd, addMetric } from '../logic/xlgRulesStore.ts';
 import { TARGETS, SOURCES, FACTS, SCOPE_KM } from '../../analysis/xlg/rulesDemo.ts';
 import { PFCC } from '../../analysis/xlg/contractDemo.ts';
 

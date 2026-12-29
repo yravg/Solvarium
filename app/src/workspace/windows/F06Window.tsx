@@ -1,7 +1,7 @@
 // F06 Float, drag and criticality columns: the review window. The numbers are the Spider float set (workspace/logic/floatReview.js);
 // the threshold, basis, unit and drag calendar are saved on the project (ext.F06) and the Gantt reads the threshold.
 import React from 'react';
-import { pressable } from '../logic/gridA11y.js';
+import { pressable } from '../logic/gridA11y.ts';
 import { reviewModel, consistency, fnltExample, dragSamples, dragTable } from '../logic/floatReview.js';
 import { offPageThen } from '../logic/offPage.js';
 import { tableToCsv, tableToXlsx } from '../logic/tableExport.js';

@@ -14,7 +14,7 @@ import { runHealth, dcmaSummary } from '../../agent/dcma.js';
 import { auditOrg } from '../../projects/auditLog.ts';
 import { orgRequest, collabClient } from '../logic/collab.js';
 import F86Lab from './F86Lab.tsx';
-import { summaryOf } from '../logic/boardsSkills.js';
+import { summaryOf } from '../logic/boardsSkills.ts';
 import { openCount, emptyState } from '../../alerts/store.ts';
 import { RISK_KIND } from '../../analysis/risk/register.js';
 import { bestEffort } from '../../util/safe.js';

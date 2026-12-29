@@ -14,7 +14,7 @@ import { useRuns } from './runs.ts';
 import { LazyBody } from './LazyBody.tsx';
 import { BOTTOM_KEYS, chordTab } from './keys.ts';
 import { BOTTOM_TABS, BOTTOM_MIN, SNAPS, snapBottom, resetBottom, DEFAULTS, projectPanel } from '../logic/panels.js';
-import * as PB from '../logic/problems.js';
+import * as PB from '../logic/problems.ts';
 import * as I from '../logic/inspector.js';
 import { iconOf, tabKey } from '../p6bp/tabs.ts';
 import PanelSwitch from './PanelSwitch.tsx';

@@ -4,7 +4,7 @@
 // Usage: node scripts/test-home-import.mjs
 import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
-import * as I from '../src/workspace/logic/homeImport.js';
+import * as I from '../src/workspace/logic/homeImport.ts';
 import { readSchedule } from '../src/io/readSchedule.js';
 import { sizeProblem } from '../src/io/uploadGuard.ts';
 import { tr } from '../src/i18n/index.ts';

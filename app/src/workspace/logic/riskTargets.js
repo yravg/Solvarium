@@ -5,7 +5,7 @@ import * as E from '../../engine/engine.js';
 import { fnv1a } from '../../analysis/risk/fingerprint.ts';
 import { cdf, quantile, A20_REFERENCE } from './riskCurves.js';
 import { finishTriples, variantProject, a20Project, threeVersions, A20 } from './riskScenarios.js';
-import { cloneProject } from './projectEdit.js';
+import { cloneProject } from './projectEdit.ts';
 
 export const DEFAULT_PROB = 75;
 export const clampProb = (x) => (Number.isFinite(+x) && x !== '' && x !== null ? Math.min(100, Math.max(0, +x)) : DEFAULT_PROB);

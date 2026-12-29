@@ -3,7 +3,7 @@
 // Logic: logic/accessImport.js (what each row would do, the last-Admin rule). Strings: i18n/ws/e8.js (ws.grant.*).
 import React, { useEffect, useRef, useState } from 'react';
 import type { ReactElement } from 'react';
-import * as AI from '../logic/accessImport.js';
+import * as AI from '../logic/accessImport.ts';
 import { Chip, Btn, Sec, Row, Check, download } from './c11kit.tsx';
 import type { C11Api } from './c11kit.tsx';
 import { G as RawG } from '../shell/glyphs.jsx';

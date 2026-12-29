@@ -13,7 +13,7 @@ import * as OT from '../src/workspace/logic/overtimeObjects.js';
 import * as CR from '../src/workspace/logic/crews.js';
 import * as ST from '../src/workspace/logic/structures.js';
 import * as PI from '../src/workspace/logic/perfInput.js';
-import * as LC from '../src/workspace/logic/linearChars.js';
+import * as LC from '../src/workspace/logic/linearChars.ts';
 
 let n = 0;
 const eq = (a, b, m) => { assert.deepStrictEqual(a, b, m + ` [got ${JSON.stringify(a)}, want ${JSON.stringify(b)}]`); n++; };

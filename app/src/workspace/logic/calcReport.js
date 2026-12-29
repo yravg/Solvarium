@@ -13,7 +13,7 @@
 import { findLoops } from '../../analysis/quality/integrity.ts';
 import { computeCosts } from '../../engine/engine.js';
 import { parseSpiderJSON, spiderVariableLoad } from '../../io/spider.js';
-import { varLoadMode } from './varLoad.js';
+import { varLoadMode } from './varLoad.ts';
 import { readSkills, whereUsed } from './crews.js';
 import { readSpiderResourceModel } from '../../analysis/parity/spiderRsc.ts';
 import { dphOf, volumeOf, workloadOf } from './activityTypes.js';

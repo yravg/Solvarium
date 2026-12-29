@@ -5,7 +5,7 @@ import React, { useState } from 'react';
 import { tr } from '../i18n/index.js';
 import { useTrial } from '../projects/role.ts';
 import { openHelp } from '../help/open.js';
-import { fmtTrialDate } from '../workspace/logic/trial.js';
+import { fmtTrialDate } from '../workspace/logic/trial.ts';
 
 export default function TrialExpired() {
   const t = useTrial() as { state?: string; endsAt?: string | number | null };

@@ -4,7 +4,7 @@
 // XLG-7: "Scenario book" shows the book the chat exports (logic/chatWire.js chatBook): one Gantt sheet and one milestone sheet per scenario.
 import React, { useEffect, useMemo, useState } from 'react';
 import { useAppRev } from './c08kit.tsx';
-import { readBook, changedCells, cellText } from '../logic/xlgView.js';
+import { readBook, changedCells, cellText } from '../logic/xlgView.ts';
 import { chatBook } from '../logic/chatWire.js';
 import { projectToGanttWorkbook, colToIdx, idxToCol } from '../../io/xlsxGantt.js';
 import { addStrings } from '../../i18n/index.js';

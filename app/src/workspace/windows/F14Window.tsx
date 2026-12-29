@@ -3,7 +3,7 @@
 // roll-up and the Markdown overload report for the unlevelled and the levelled plan. Numbers: workspace/logic/loading.js over the usage arrays the app
 // already computed (workspace/logic/plan.js usageOf: day-grid CPM / AIRL, or the Spider minute CPM / RSC plan).
 import React from 'react';
-import { pressable } from '../logic/gridA11y.js';
+import { pressable } from '../logic/gridA11y.ts';
 import * as RM from '../logic/resModel.js';
 import * as LD from '../logic/loading.js';
 import { planContext, usageOf, bookingsOf, spiderOn } from '../logic/plan.js';

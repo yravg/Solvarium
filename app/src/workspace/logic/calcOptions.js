@@ -17,7 +17,7 @@ import { LEVEL_FIELDS } from '../../analysis/parity/spiderLevel.js';
 import { normalizeLimits } from './limitUse.js';
 import { mostLikelyOf, setMostLikely } from './switches.js';
 import { findOutOfSequence } from '../../analysis/quality/integrity.ts';
-import { VAR_LOAD_MODES } from './varLoad.js';
+import { VAR_LOAD_MODES } from './varLoad.ts';
 export { normalizeLimits };
 
 export const CALC_DEFAULTS = Object.freeze({

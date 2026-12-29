@@ -2,7 +2,7 @@
 //   off (default) = levelWithOptions is today's levelAroundLOE, byte for byte; the other modes only act on a variable assignment with a Number min below Number x Load.
 import * as E from '../src/engine/engine.js';
 import { levelWithOptions, engineOptionsOn } from '../src/workspace/logic/engineOptions.js';
-import { varLoadMode, varLoadRanges, varLoadOption } from '../src/workspace/logic/varLoad.js';
+import { varLoadMode, varLoadRanges, varLoadOption } from '../src/workspace/logic/varLoad.ts';
 import { normalizeRcsOptions, RCS_DEFAULTS } from '../src/workspace/logic/calcOptions.js';
 
 let pass = 0, fail = 0;

@@ -20,7 +20,7 @@
 //   *Text(...) -> markdown   the replies; money(v) -> text is passed in (the project currency)
 // Refusals never throw: a figure that cannot be computed is null and the text says why.
 import { activityBac } from '../analysis/gantt/progress.ts';
-import { curveWeights } from '../workspace/logic/curves.js';
+import { curveWeights } from '../workspace/logic/curves.ts';
 import { indicators, phaseOf } from '../workspace/logic/eva.js';
 import { amountOf, costProgress } from './costActuals.ts';
 import type { CostRowTarget, MappedCostRow } from './costActuals.ts';

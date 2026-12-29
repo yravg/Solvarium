@@ -9,7 +9,7 @@ import pkgText from '../../../package.json?raw';
 import { Chip, Btn, Sec, Kpi, Tabs, Bar, Check, copyText, winTip, onCtx, tipProps } from './c10kit.tsx';
 import { KINDS as USAGE_KINDS, canToggle, serverTotals, localCounts } from '../logic/usageCounters.ts';
 import { STORAGE_KEYS } from '../../ids.ts';
-import { SUPPORT_PREF, validAddress } from '../logic/helpPages.js';
+import { SUPPORT_PREF, validAddress } from '../logic/helpPages.ts';
 import type { WinApi, WinWindowProps } from './winApi.ts';
 
 const STORE_KEY = STORAGE_KEYS.projects;

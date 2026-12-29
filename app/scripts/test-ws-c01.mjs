@@ -4,7 +4,7 @@
 import assert from 'node:assert/strict';
 import * as E from '../src/engine/engine.js';
 import { checkCode, activityState, propsOf, applyProps, renameActivity, pagesFor, calculatedOf, PAGE_IDS } from '../src/workspace/logic/activityProps.js';
-import { nextActivityId, defaultNewActivity, dayOfIso, isoOfDay, workDaysBetween, withHorizon } from '../src/workspace/logic/projectEdit.js';
+import { nextActivityId, defaultNewActivity, dayOfIso, isoOfDay, workDaysBetween, withHorizon } from '../src/workspace/logic/projectEdit.ts';
 
 let n = 0; const ok = (c, m) => { assert.ok(c, m); n++; if (process.env.VERBOSE) console.log('    ' + m); };
 const eq = (a, b, m) => { assert.deepEqual(a, b, m); n++; };
@@ -799,7 +799,7 @@ section('F20 selector bar and layouts');
 section('T-08 cost components per component, materials plan');
 {
   const CM = await import('../src/workspace/logic/costModel.js'), MT = await import('../src/workspace/logic/materials.js'), RM = await import('../src/workspace/logic/resModel.js');
-  const { costComponentRows, materialPlanRows } = await import('../src/workspace/logic/f01Plan.js'), { makeCtx } = await import('../src/workspace/logic/ctx.js');
+  const { costComponentRows, materialPlanRows } = await import('../src/workspace/logic/f01Plan.ts'), { makeCtx } = await import('../src/workspace/logic/ctx.js');
   const comp = (id, code, extra) => ({ id, code, name: code + ' name', basis: 'fixed', unitCost: 1, system: null, ...extra });
   let m = CM.seedModel(P0);
   m = { ...m, components: [...m.components, comp('sp_inc', 'inc'), comp('sp_cnc', 'cnc'), comp('sp_calc', 'clc', { basis: 'formula', formula: 'inc * 2' })],
@@ -834,7 +834,7 @@ section('T-08 cost components per component, materials plan');
 // ---------------------------------------------------------------- board T-08 round 2: Assigned as, Load message
 section('T-08 r2 assigned-as options');
 {
-  const CR = await import('../src/workspace/logic/crews.js'), { assignAsOptions } = await import('../src/workspace/logic/f01Plan.js');
+  const CR = await import('../src/workspace/logic/crews.js'), { assignAsOptions } = await import('../src/workspace/logic/f01Plan.ts');
   const m = (await import('../src/i18n/ws/c01.json', { with: { type: 'json' } })).default;
   ok(m.en['ws.f01.err_load'] === 'Load must be between 0 and 100.' && m.id['ws.f01.err_load'], 'board text for a Load out of range, en + id');
   let Q = CR.addCrew(P0, { code: 'CRW1', name: 'Dig crew', members: [{ kind: 'R', code: 'EXC', units: 1, load: 100 }] }).project;
