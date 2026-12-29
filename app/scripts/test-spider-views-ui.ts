@@ -206,6 +206,16 @@ try {
   if(!source){
     const byId=(key:string)=>page.getByTestId(key);
     await page.locator('[data-saved-presentation="sdpm"]').waitFor();
+    const glyphs=()=>page.locator('[data-testid^="gt-cell-"]').evaluateAll(nodes=>nodes.flatMap(node=>{
+      const text=node.textContent??'',style=getComputedStyle(node);
+      if(!/^[ -~]{2,512}$/.test(text))return [];
+      const ctx=document.createElement('canvas').getContext('2d')!;
+      ctx.font=style.fontWeight+' 12px Arial, sans-serif';
+      const widths=Array.from(text,ch=>ctx.measureText(ch).width);
+      return [{kerning:style.fontKerning,error:Math.abs(widths.reduce((sum,w)=>sum+w-Math.round(w),0)+(parseFloat(style.letterSpacing)||0)*text.length)}];
+    }));
+    const nativeCells=await glyphs();
+    assert.ok(nativeCells.length>0&&nativeCells.every(cell=>cell.kerning==='none'&&cell.error<0.01));
     const menu=byId('diagram-context');
     await byId('gantt-pane-add').click();
     for(const name of ['workload','cost'])await byId('gantt-diagrams-kind-'+name).click();
@@ -231,6 +241,7 @@ try {
     await byId('hdr-mode').click();
     await byId('mode-solvarium').click();
     await page.locator('[data-saved-presentation="tokens"]').waitFor({timeout:3000});
+    assert.ok((await glyphs()).some(cell=>cell.kerning!=='none'));
     assert.deepEqual((await paneIds()).slice(-1),['cost']);
   }
   const builtin=await picker.locator('optgroup option:not([value^="m:"])').first().getAttribute('value');
