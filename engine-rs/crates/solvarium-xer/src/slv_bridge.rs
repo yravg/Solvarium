@@ -7,9 +7,10 @@ use serde::{Deserialize, Serialize};
 use serde_json::{Value, json};
 use solvarium_core::{
     ActivityKind, ActivityStatus, EnvelopeMeta, SlvActivity, SlvAssignment, SlvCalendar,
-    SlvConstraint, SlvConstraintType, SlvDocument, SlvExpense, SlvFormat, SlvLinkType, SlvNotebook,
-    SlvProject, SlvRateTier, SlvRelationship, SlvResource, SlvShift, SlvSplitSegment, SlvWbsNode,
-    SlvWbsStructure, SourceEnvelope,
+    SlvCodeType, SlvCodeValue, SlvConstraint, SlvConstraintType, SlvCostAccount, SlvCurve21,
+    SlvDocument, SlvExpense, SlvFinancialPeriod, SlvFormat, SlvLinkType, SlvNotebook, SlvProject,
+    SlvRateTier, SlvRelationship, SlvResource, SlvRole, SlvShift, SlvSplitSegment, SlvUdfDef,
+    SlvWbsNode, SlvWbsStructure, SourceEnvelope,
 };
 
 use crate::interchange::{InterchangeError, inspect_mpp_bytes, parse_xml, preserve_xml_roundtrip};
@@ -103,7 +104,7 @@ fn parse_hhmm(raw: &str) -> Option<u16> {
     }
     let h = parts[0].parse::<u16>().ok()?;
     let m = parts[1].parse::<u16>().ok()?;
-    Some(h * 60 + m)
+    h.checked_mul(60)?.checked_add(m)
 }
 
 fn format_hhmm(min: u16) -> String {
@@ -491,12 +492,25 @@ pub fn xer_to_slv(text: &str, filename: Option<&str>) -> Result<SlvDocument, Xer
 
     // Activity codes lookup
     let mut actv_type_name: HashMap<String, String> = HashMap::new();
+    let mut code_types_map: BTreeMap<String, SlvCodeType> = BTreeMap::new();
     if let Some(t) = xer.table("ACTVTYPE") {
         for r in 0..t.rows.len() {
             if let (Some(id), Some(name)) =
                 (t.get(r, "actv_code_type_id"), t.get(r, "actv_code_type"))
             {
                 actv_type_name.insert(id.to_owned(), name.to_owned());
+                code_types_map.insert(
+                    id.to_owned(),
+                    SlvCodeType {
+                        id: id.to_owned(),
+                        scope: t
+                            .get(r, "actv_code_type_scope")
+                            .unwrap_or("AS_Global")
+                            .to_owned(),
+                        name: name.to_owned(),
+                        values: Vec::new(),
+                    },
+                );
             }
         }
     }
@@ -505,14 +519,276 @@ pub fn xer_to_slv(text: &str, filename: Option<&str>) -> Result<SlvDocument, Xer
         for r in 0..t.rows.len() {
             if let Some(id) = t.get(r, "actv_code_id") {
                 let tid = t.get(r, "actv_code_type_id").unwrap_or("").to_owned();
-                let val = t
+                let short = t
                     .get(r, "short_name")
                     .filter(|s| !s.is_empty())
                     .or_else(|| t.get(r, "actv_code_name"))
                     .unwrap_or("")
                     .to_owned();
-                actv_code_val.insert(id.to_owned(), (tid, val));
+                let cname = t
+                    .get(r, "actv_code_name")
+                    .filter(|s| !s.is_empty())
+                    .unwrap_or(&short)
+                    .to_owned();
+                if let Some(ct) = code_types_map.get_mut(&tid) {
+                    ct.values.push(SlvCodeValue {
+                        id: id.to_owned(),
+                        code: short.clone(),
+                        name: cname,
+                        parent_id: t
+                            .get(r, "parent_actv_code_id")
+                            .filter(|s| !s.is_empty())
+                            .map(str::to_owned),
+                        color: t
+                            .get(r, "color")
+                            .filter(|s| !s.is_empty())
+                            .map(str::to_owned),
+                    });
+                }
+                actv_code_val.insert(id.to_owned(), (tid, short));
             }
+        }
+    }
+    project.code_types = code_types_map.into_values().collect();
+
+    let mut udf_type_name: HashMap<String, (String, String)> = HashMap::new();
+    if let Some(t) = xer.table("UDFTYPE") {
+        for r in 0..t.rows.len() {
+            let id = t.get(r, "udf_type_id").unwrap_or("").to_owned();
+            if id.is_empty() {
+                continue;
+            }
+            let name = t
+                .get(r, "udf_type_label")
+                .filter(|s| !s.is_empty())
+                .or_else(|| t.get(r, "udf_type_name"))
+                .unwrap_or(&id)
+                .to_owned();
+            let scope = t.get(r, "table_name").unwrap_or("TASK").to_owned();
+            let data_type = t
+                .get(r, "logical_data_type")
+                .unwrap_or("FT_TEXT")
+                .to_owned();
+            udf_type_name.insert(id.clone(), (name.clone(), data_type.clone()));
+            project.udf_defs.push(SlvUdfDef {
+                id,
+                scope,
+                name,
+                data_type,
+                formula: None,
+            });
+        }
+    }
+    let mut udfs_by_task: HashMap<String, BTreeMap<String, Value>> = HashMap::new();
+    if let Some(t) = xer.table("UDFVALUE") {
+        for r in 0..t.rows.len() {
+            let tid = t.get(r, "udf_type_id").unwrap_or("");
+            let fk = t.get(r, "fk_id").unwrap_or("");
+            if tid.is_empty() || fk.is_empty() {
+                continue;
+            }
+            let (label, _dtype) = udf_type_name
+                .get(tid)
+                .cloned()
+                .unwrap_or_else(|| (tid.to_owned(), "FT_TEXT".to_owned()));
+            let val = if let Some(s) = t.get(r, "udf_text").filter(|s| !s.is_empty()) {
+                Value::String(s.to_owned())
+            } else if let Some(n) = t
+                .get(r, "udf_number")
+                .filter(|s| !s.is_empty())
+                .and_then(|s| s.parse::<f64>().ok())
+            {
+                json!(n)
+            } else if let Some(d) = t.get(r, "udf_date").filter(|s| !s.is_empty()) {
+                Value::String(d.to_owned())
+            } else if let Some(c) = t.get(r, "udf_code_id").filter(|s| !s.is_empty()) {
+                Value::String(c.to_owned())
+            } else {
+                continue;
+            };
+            udfs_by_task
+                .entry(fk.to_owned())
+                .or_default()
+                .insert(label, val);
+        }
+    }
+    if let Some(t) = xer.table("SCHEDOPTIONS")
+        && !t.rows.is_empty()
+    {
+        if let Some(v) = t.get(0, "sched_retained_logic")
+            && v == "Y"
+        {
+            project.header.sched_options.progress_mode = "Retained logic".into();
+        } else if let Some(v) = t.get(0, "sched_progress_override")
+            && v == "Y"
+        {
+            project.header.sched_options.progress_mode = "Progress override".into();
+        }
+        if let Some(v) = t
+            .get(0, "sched_calendar_on_relationship_lag")
+            .filter(|s| !s.is_empty())
+        {
+            project.header.sched_options.lag_cal_mode = v.to_owned();
+        }
+        if let Some(v) = t.get(0, "sched_float_type").filter(|s| !s.is_empty()) {
+            project.header.sched_options.float_type = v.to_owned();
+        }
+        if let Some(v) = t
+            .get(0, "sched_open_critical_flag")
+            .filter(|s| !s.is_empty())
+        {
+            project.header.sched_options.open_ends_critical = v == "Y";
+        }
+        if let Some(v) = t
+            .get(0, "sched_use_expect_end_flag")
+            .filter(|s| !s.is_empty())
+        {
+            project.header.sched_options.use_expected_finish = v == "Y";
+        }
+        if let Some(v) = t
+            .get(0, "sched_outer_depend_type")
+            .filter(|s| !s.is_empty())
+        {
+            project.header.sched_options.outer_depend = v.to_owned();
+        }
+        if let Some(v) = t
+            .get(0, "sched_lag_early_start_flag")
+            .filter(|s| !s.is_empty())
+        {
+            project.header.sched_options.ignore_other_projects = v == "Y";
+        }
+        if let Some(v) = t
+            .get(0, "level_float_thrs_cnt")
+            .and_then(|s| s.parse::<f64>().ok())
+        {
+            project.header.sched_options.critical_threshold_min = (v * 60.0).round() as i64;
+        }
+    }
+    if let Some(t) = xer.table("ACCOUNT") {
+        for r in 0..t.rows.len() {
+            let id = t.get(r, "acct_id").unwrap_or("").to_owned();
+            if id.is_empty() {
+                continue;
+            }
+            let code = t.get(r, "acct_short_name").unwrap_or(&id).to_owned();
+            let name = t.get(r, "acct_name").unwrap_or(&code).to_owned();
+            project.cost_accounts.push(SlvCostAccount {
+                id,
+                code,
+                name,
+                parent_id: t
+                    .get(r, "parent_acct_id")
+                    .filter(|s| !s.is_empty())
+                    .map(str::to_owned),
+                description: t.get(r, "acct_descr").unwrap_or("").to_owned(),
+            });
+        }
+    }
+    let mut role_rates: HashMap<String, Vec<SlvRateTier>> = HashMap::new();
+    if let Some(t) = xer.table("ROLERATE") {
+        for r in 0..t.rows.len() {
+            let rid = t.get(r, "role_id").unwrap_or("");
+            if rid.is_empty() {
+                continue;
+            }
+            let p0 = t
+                .get(r, "cost_per_qty")
+                .and_then(|s| s.parse::<f64>().ok())
+                .unwrap_or(0.0);
+            let p1 = t
+                .get(r, "cost_per_qty2")
+                .and_then(|s| s.parse::<f64>().ok())
+                .unwrap_or(0.0);
+            let p2 = t
+                .get(r, "cost_per_qty3")
+                .and_then(|s| s.parse::<f64>().ok())
+                .unwrap_or(0.0);
+            let p3 = t
+                .get(r, "cost_per_qty4")
+                .and_then(|s| s.parse::<f64>().ok())
+                .unwrap_or(0.0);
+            let p4 = t
+                .get(r, "cost_per_qty5")
+                .and_then(|s| s.parse::<f64>().ok())
+                .unwrap_or(0.0);
+            let eff = t
+                .get(r, "start_date")
+                .and_then(parse_stamp_min)
+                .unwrap_or(0);
+            let max_u = t
+                .get(r, "max_qty_per_hr")
+                .and_then(|s| s.parse::<f64>().ok())
+                .unwrap_or(1.0);
+            role_rates
+                .entry(rid.to_owned())
+                .or_default()
+                .push(SlvRateTier {
+                    effective_from_min: eff,
+                    prices: [p0, p1, p2, p3, p4],
+                    overtime_factor: 1.0,
+                    cost_per_use: 0.0,
+                    max_units_per_hr: max_u,
+                });
+        }
+    }
+    if let Some(t) = xer.table("ROLE") {
+        for r in 0..t.rows.len() {
+            let id = t.get(r, "role_id").unwrap_or("").to_owned();
+            if id.is_empty() {
+                continue;
+            }
+            let code = t.get(r, "role_short_name").unwrap_or(&id).to_owned();
+            let name = t.get(r, "role_name").unwrap_or(&code).to_owned();
+            let rate_tiers = role_rates.remove(&id).unwrap_or_default();
+            project.roles.push(SlvRole {
+                id,
+                code,
+                name,
+                parent_id: t
+                    .get(r, "parent_role_id")
+                    .filter(|s| !s.is_empty())
+                    .map(str::to_owned),
+                rate_tiers,
+            });
+        }
+    }
+    if let Some(t) = xer.table("RSRCCURVDATA") {
+        for r in 0..t.rows.len() {
+            let id = t.get(r, "curv_id").unwrap_or("").to_owned();
+            if id.is_empty() {
+                continue;
+            }
+            let name = t.get(r, "curv_name").unwrap_or(&id).to_owned();
+            let mut points = [0.0f64; 21];
+            for (idx, pt) in points.iter_mut().enumerate() {
+                let col = format!("pct_usage_{idx}");
+                *pt = t
+                    .get(r, &col)
+                    .and_then(|s| s.parse::<f64>().ok())
+                    .unwrap_or(0.0);
+            }
+            project.curves.push(SlvCurve21 { id, name, points });
+        }
+    }
+    if let Some(t) = xer.table("FINDATES") {
+        for r in 0..t.rows.len() {
+            let id = t.get(r, "fin_dates_id").unwrap_or("").to_owned();
+            if id.is_empty() {
+                continue;
+            }
+            let name = t.get(r, "fin_dates_name").unwrap_or(&id).to_owned();
+            let start_min = t
+                .get(r, "start_date")
+                .and_then(parse_stamp_min)
+                .unwrap_or(0);
+            let end_min = t.get(r, "end_date").and_then(parse_stamp_min).unwrap_or(0);
+            project.financial_periods.push(SlvFinancialPeriod {
+                id,
+                name,
+                start_min,
+                end_min,
+                locked: false,
+            });
         }
     }
     let mut codes_by_task: HashMap<String, BTreeMap<String, String>> = HashMap::new();
@@ -603,6 +879,15 @@ pub fn xer_to_slv(text: &str, filename: Option<&str>) -> Result<SlvDocument, Xer
                     });
             let codes = codes_by_task.remove(&id).unwrap_or_default();
             let notebooks = memos_by_task.remove(&id).unwrap_or_default();
+            let udfs = udfs_by_task.remove(&id).unwrap_or_default();
+            let tf_min = task_tbl
+                .get(r, "total_float_hr_cnt")
+                .and_then(|s| s.parse::<f64>().ok())
+                .map(|h| (h * 60.0).round() as i64);
+            let ff_min = task_tbl
+                .get(r, "free_float_hr_cnt")
+                .and_then(|s| s.parse::<f64>().ok())
+                .map(|h| (h * 60.0).round() as i64);
             project.activities.push(SlvActivity {
                 id,
                 code,
@@ -623,6 +908,7 @@ pub fn xer_to_slv(text: &str, filename: Option<&str>) -> Result<SlvDocument, Xer
                 phys_pct,
                 act_start_min: task_tbl.get(r, "act_start_date").and_then(parse_stamp_min),
                 act_finish_min: task_tbl.get(r, "act_end_date").and_then(parse_stamp_min),
+                exp_finish_min: task_tbl.get(r, "expect_end_date").and_then(parse_stamp_min),
                 suspend_min: task_tbl.get(r, "suspend_date").and_then(parse_stamp_min),
                 resume_min: task_tbl.get(r, "resume_date").and_then(parse_stamp_min),
                 primary_constraint,
@@ -633,7 +919,10 @@ pub fn xer_to_slv(text: &str, filename: Option<&str>) -> Result<SlvDocument, Xer
                 ef_min: task_tbl.get(r, "early_end_date").and_then(parse_stamp_min),
                 ls_min: task_tbl.get(r, "late_start_date").and_then(parse_stamp_min),
                 lf_min: task_tbl.get(r, "late_end_date").and_then(parse_stamp_min),
+                tf_min,
+                ff_min,
                 codes,
+                udfs,
                 notebooks,
                 driving: task_tbl.get(r, "driving_path_flag").unwrap_or("N") == "Y",
                 ..SlvActivity::default()
@@ -763,6 +1052,14 @@ pub fn xer_to_slv(text: &str, filename: Option<&str>) -> Result<SlvDocument, Xer
                 id,
                 activity_id,
                 resource_id,
+                role_id: tr_tbl
+                    .get(r, "role_id")
+                    .filter(|s| !s.is_empty())
+                    .map(str::to_owned),
+                curve_id: tr_tbl
+                    .get(r, "curv_id")
+                    .filter(|s| !s.is_empty())
+                    .map(str::to_owned),
                 target_units,
                 actual_units,
                 remaining_units,
@@ -984,6 +1281,7 @@ pub fn slv_to_xer(doc: &SlvDocument) -> String {
             "phys_complete_pct".into(),
             "act_start_date".into(),
             "act_end_date".into(),
+            "expect_end_date".into(),
             "suspend_date".into(),
             "resume_date".into(),
             "cstr_type".into(),
@@ -1030,6 +1328,7 @@ pub fn slv_to_xer(doc: &SlvDocument) -> String {
                     format!("{:.2}", a.phys_pct),
                     a.act_start_min.map(format_p6_stamp).unwrap_or_default(),
                     a.act_finish_min.map(format_p6_stamp).unwrap_or_default(),
+                    a.exp_finish_min.map(format_p6_stamp).unwrap_or_default(),
                     a.suspend_min.map(format_p6_stamp).unwrap_or_default(),
                     a.resume_min.map(format_p6_stamp).unwrap_or_default(),
                     c1t,
@@ -1140,6 +1439,8 @@ pub fn slv_to_xer(doc: &SlvDocument) -> String {
                 "task_id".into(),
                 "proj_id".into(),
                 "rsrc_id".into(),
+                "role_id".into(),
+                "curv_id".into(),
                 "target_qty".into(),
                 "act_reg_qty".into(),
                 "remain_qty".into(),
@@ -1157,6 +1458,8 @@ pub fn slv_to_xer(doc: &SlvDocument) -> String {
                         a.activity_id.clone(),
                         proj_id.clone(),
                         a.resource_id.clone(),
+                        a.role_id.clone().unwrap_or_default(),
+                        a.curve_id.clone().unwrap_or_default(),
                         format!("{:.2}", a.target_units),
                         format!("{:.2}", a.actual_units),
                         format!("{:.2}", a.remaining_units),
@@ -1309,6 +1612,242 @@ pub fn slv_to_xer(doc: &SlvDocument) -> String {
             ],
             rows: memo_rows,
         });
+    }
+    let so = &doc.project.header.sched_options;
+    tables.push(XerTable {
+        name: "SCHEDOPTIONS".into(),
+        fields: vec![
+            "schedoptions_id".into(),
+            "proj_id".into(),
+            "sched_retained_logic".into(),
+            "sched_progress_override".into(),
+            "sched_calendar_on_relationship_lag".into(),
+            "sched_float_type".into(),
+            "sched_open_critical_flag".into(),
+            "sched_use_expect_end_flag".into(),
+            "sched_outer_depend_type".into(),
+            "sched_lag_early_start_flag".into(),
+            "level_float_thrs_cnt".into(),
+        ],
+        rows: vec![vec![
+            "1".into(),
+            proj_id.clone(),
+            if so.progress_mode.eq_ignore_ascii_case("Progress override") {
+                "N"
+            } else {
+                "Y"
+            }
+            .into(),
+            if so.progress_mode.eq_ignore_ascii_case("Progress override") {
+                "Y"
+            } else {
+                "N"
+            }
+            .into(),
+            so.lag_cal_mode.clone(),
+            so.float_type.clone(),
+            if so.open_ends_critical { "Y" } else { "N" }.into(),
+            if so.use_expected_finish { "Y" } else { "N" }.into(),
+            so.outer_depend.clone(),
+            if so.ignore_other_projects { "Y" } else { "N" }.into(),
+            format!("{:.2}", so.critical_threshold_min as f64 / 60.0),
+        ]],
+    });
+    if !doc.project.cost_accounts.is_empty() {
+        tables.push(XerTable {
+            name: "ACCOUNT".into(),
+            fields: vec![
+                "acct_id".into(),
+                "acct_short_name".into(),
+                "acct_name".into(),
+                "parent_acct_id".into(),
+                "acct_descr".into(),
+            ],
+            rows: doc
+                .project
+                .cost_accounts
+                .iter()
+                .map(|a| {
+                    vec![
+                        a.id.clone(),
+                        a.code.clone(),
+                        a.name.clone(),
+                        a.parent_id.clone().unwrap_or_default(),
+                        a.description.clone(),
+                    ]
+                })
+                .collect(),
+        });
+    }
+    if !doc.project.roles.is_empty() {
+        tables.push(XerTable {
+            name: "ROLE".into(),
+            fields: vec![
+                "role_id".into(),
+                "role_short_name".into(),
+                "role_name".into(),
+                "parent_role_id".into(),
+            ],
+            rows: doc
+                .project
+                .roles
+                .iter()
+                .map(|r| {
+                    vec![
+                        r.id.clone(),
+                        r.code.clone(),
+                        r.name.clone(),
+                        r.parent_id.clone().unwrap_or_default(),
+                    ]
+                })
+                .collect(),
+        });
+        let mut rrate_rows = Vec::new();
+        for role in &doc.project.roles {
+            for tier in &role.rate_tiers {
+                rrate_rows.push(vec![
+                    (rrate_rows.len() + 1).to_string(),
+                    role.id.clone(),
+                    format!("{:.4}", tier.prices[0]),
+                    format!("{:.4}", tier.prices[1]),
+                    format!("{:.4}", tier.prices[2]),
+                    format!("{:.4}", tier.prices[3]),
+                    format!("{:.4}", tier.prices[4]),
+                    format!("{:.4}", tier.max_units_per_hr),
+                    if tier.effective_from_min != 0 {
+                        format_p6_stamp(tier.effective_from_min)
+                    } else {
+                        String::new()
+                    },
+                ]);
+            }
+        }
+        if !rrate_rows.is_empty() {
+            tables.push(XerTable {
+                name: "ROLERATE".into(),
+                fields: vec![
+                    "role_rate_id".into(),
+                    "role_id".into(),
+                    "cost_per_qty".into(),
+                    "cost_per_qty2".into(),
+                    "cost_per_qty3".into(),
+                    "cost_per_qty4".into(),
+                    "cost_per_qty5".into(),
+                    "max_qty_per_hr".into(),
+                    "start_date".into(),
+                ],
+                rows: rrate_rows,
+            });
+        }
+    }
+    if !doc.project.curves.is_empty() {
+        let mut fields = vec!["curv_id".into(), "curv_name".into()];
+        for idx in 0..21 {
+            fields.push(format!("pct_usage_{idx}"));
+        }
+        tables.push(XerTable {
+            name: "RSRCCURVDATA".into(),
+            fields,
+            rows: doc
+                .project
+                .curves
+                .iter()
+                .map(|c| {
+                    let mut row = vec![c.id.clone(), c.name.clone()];
+                    for p in c.points {
+                        row.push(format!("{p:.2}"));
+                    }
+                    row
+                })
+                .collect(),
+        });
+    }
+    if !doc.project.financial_periods.is_empty() {
+        tables.push(XerTable {
+            name: "FINDATES".into(),
+            fields: vec![
+                "fin_dates_id".into(),
+                "fin_dates_name".into(),
+                "start_date".into(),
+                "end_date".into(),
+            ],
+            rows: doc
+                .project
+                .financial_periods
+                .iter()
+                .map(|fp| {
+                    vec![
+                        fp.id.clone(),
+                        fp.name.clone(),
+                        format_p6_stamp(fp.start_min),
+                        format_p6_stamp(fp.end_min),
+                    ]
+                })
+                .collect(),
+        });
+    }
+    let mut udf_type_ids: BTreeMap<String, (String, String, String)> = BTreeMap::new();
+    for def in &doc.project.udf_defs {
+        udf_type_ids.insert(
+            def.name.clone(),
+            (def.id.clone(), def.scope.clone(), def.data_type.clone()),
+        );
+    }
+    let mut udf_val_rows: Vec<Vec<String>> = Vec::new();
+    for a in &doc.project.activities {
+        for (label, val) in &a.udfs {
+            let next_id = format!("UDF_{}", udf_type_ids.len() + 1);
+            let (tid, _, _) = udf_type_ids
+                .entry(label.clone())
+                .or_insert_with(|| {
+                    let dt = if val.is_number() {
+                        "FT_FLOAT"
+                    } else {
+                        "FT_TEXT"
+                    };
+                    (next_id, "TASK".into(), dt.into())
+                })
+                .clone();
+            let (num_s, text_s) = match val {
+                Value::Number(n) => (n.to_string(), String::new()),
+                Value::String(s) => (String::new(), s.replace(['\r', '\n', '\t'], " ")),
+                Value::Bool(b) => (String::new(), b.to_string()),
+                other => (
+                    String::new(),
+                    other.to_string().replace(['\r', '\n', '\t'], " "),
+                ),
+            };
+            udf_val_rows.push(vec![tid, a.id.clone(), proj_id.clone(), num_s, text_s]);
+        }
+    }
+    if !udf_type_ids.is_empty() {
+        tables.push(XerTable {
+            name: "UDFTYPE".into(),
+            fields: vec![
+                "udf_type_id".into(),
+                "table_name".into(),
+                "udf_type_name".into(),
+                "udf_type_label".into(),
+                "logical_data_type".into(),
+            ],
+            rows: udf_type_ids
+                .into_iter()
+                .map(|(label, (tid, scope, dt))| vec![tid, scope, label.clone(), label, dt])
+                .collect(),
+        });
+        if !udf_val_rows.is_empty() {
+            tables.push(XerTable {
+                name: "UDFVALUE".into(),
+                fields: vec![
+                    "udf_type_id".into(),
+                    "fk_id".into(),
+                    "proj_id".into(),
+                    "udf_number".into(),
+                    "udf_text".into(),
+                ],
+                rows: udf_val_rows,
+            });
+        }
     }
 
     let xer = XerDocument {
@@ -3178,77 +3717,102 @@ pub fn slv_from_json_value(v: &Value) -> Result<SlvDocument, String> {
         && let Some(ps) = parse_stamp_min(sd)
     {
         project.header.plan_start_min = ps;
+        let iso10: String = sd.chars().take(10).collect();
         project
             .header
             .access_meta
-            .insert("start_date_iso".into(), json!(&sd[..sd.len().min(10)]));
+            .insert("start_date_iso".into(), json!(iso10));
     }
     let plan_start_min = project.header.plan_start_min;
     if let Some(dd) = v.get("dataDate").and_then(Value::as_i64) {
         project.header.data_date_min = plan_start_min + dd * 1440;
     }
 
-    // Calendars (supports both object map and array)
     let def_cal = v
         .get("defaultCal")
         .and_then(Value::as_str)
         .unwrap_or("cal_default");
+    let parse_cal_entry = |cid: String, cv: &Value, sun_first: bool| -> SlvCalendar {
+        let chpd = cv
+            .get("hoursPerDay")
+            .and_then(Value::as_f64)
+            .filter(|&x| x > 0.0)
+            .unwrap_or(hpd);
+        let mut week_shifts: [Vec<SlvShift>; 7] = Default::default();
+        if let Some(warr) = cv.get("week").and_then(Value::as_array)
+            && warr.len() == 7
+        {
+            let shift = vec![SlvShift {
+                start_min: 8 * 60,
+                end_min: (8 * 60 + (chpd * 60.0).round() as u16).min(24 * 60),
+            }];
+            for (i, item) in warr.iter().enumerate().take(7) {
+                let is_on = item
+                    .as_bool()
+                    .unwrap_or_else(|| item.as_i64().unwrap_or(0) != 0);
+                let sun_i = if sun_first { i } else { (i + 1) % 7 };
+                if is_on {
+                    week_shifts[sun_i] = shift.clone();
+                }
+            }
+        }
+        let mut exceptions = BTreeMap::new();
+        if let Some(nw) = cv.get("nonWorkDays").and_then(Value::as_array) {
+            for item in nw {
+                if let Some(d) = item.as_i64() {
+                    exceptions.insert((plan_start_min / 1440) + d, Vec::new());
+                }
+            }
+        }
+        if let Some(wd) = cv.get("workDays").and_then(Value::as_array) {
+            let shift = vec![SlvShift {
+                start_min: 8 * 60,
+                end_min: (8 * 60 + (chpd * 60.0).round() as u16).min(24 * 60),
+            }];
+            for item in wd {
+                if let Some(d) = item.as_i64() {
+                    exceptions.insert((plan_start_min / 1440) + d, shift.clone());
+                }
+            }
+        }
+        if let Some(hols) = cv.get("holidays").and_then(Value::as_array) {
+            for item in hols {
+                if let Some(iso) = item.as_str()
+                    && let Some(m) = parse_stamp_min(iso)
+                {
+                    exceptions.insert(m.div_euclid(1440), Vec::new());
+                }
+            }
+        }
+        let is_default = cid == def_cal;
+        let name = cv
+            .get("name")
+            .and_then(Value::as_str)
+            .unwrap_or(&cid)
+            .to_owned();
+        SlvCalendar {
+            id: cid,
+            name,
+            is_default,
+            hours_per_day: chpd,
+            week_shifts,
+            exceptions,
+            base_id: None,
+        }
+    };
     if let Some(cal_map) = v.get("calendars").and_then(Value::as_object) {
         for (cid, cv) in cal_map {
-            let chpd = cv
-                .get("hoursPerDay")
-                .and_then(Value::as_f64)
-                .filter(|&x| x > 0.0)
-                .unwrap_or(hpd);
-            let mut week_shifts: [Vec<SlvShift>; 7] = Default::default();
-            if let Some(warr) = cv.get("week").and_then(Value::as_array)
-                && warr.len() == 7
-            {
-                let shift = vec![SlvShift {
-                    start_min: 8 * 60,
-                    end_min: (8 * 60 + (chpd * 60.0).round() as u16).min(24 * 60),
-                }];
-                // JS week is [Mon..Sun] -> Slv week_shifts is [Sun..Sat]
-                for (mon_i, item) in warr.iter().enumerate().take(7) {
-                    let is_on = item
-                        .as_bool()
-                        .unwrap_or_else(|| item.as_i64().unwrap_or(0) != 0);
-                    let sun_i = (mon_i + 1) % 7;
-                    if is_on {
-                        week_shifts[sun_i] = shift.clone();
-                    }
-                }
-            }
-            let mut exceptions = BTreeMap::new();
-            if let Some(nw) = cv.get("nonWorkDays").and_then(Value::as_array) {
-                for item in nw {
-                    if let Some(d) = item.as_i64() {
-                        exceptions.insert((plan_start_min / 1440) + d, Vec::new());
-                    }
-                }
-            }
-            if let Some(hols) = cv.get("holidays").and_then(Value::as_array) {
-                for item in hols {
-                    if let Some(iso) = item.as_str()
-                        && let Some(m) = parse_stamp_min(iso)
-                    {
-                        exceptions.insert(m.div_euclid(1440), Vec::new());
-                    }
-                }
-            }
-            project.calendars.push(SlvCalendar {
-                id: cid.clone(),
-                name: cv
-                    .get("name")
-                    .and_then(Value::as_str)
-                    .unwrap_or(cid)
-                    .to_owned(),
-                is_default: cid == def_cal,
-                hours_per_day: chpd,
-                week_shifts,
-                exceptions,
-                base_id: None,
-            });
+            project
+                .calendars
+                .push(parse_cal_entry(cid.clone(), cv, false));
+        }
+    } else if let Some(cal_arr) = v.get("calendars").and_then(Value::as_array) {
+        for (idx, cv) in cal_arr.iter().enumerate() {
+            let cid = cv
+                .get("id")
+                .and_then(Value::as_str)
+                .map_or_else(|| format!("cal_{}", idx + 1), str::to_owned);
+            project.calendars.push(parse_cal_entry(cid, cv, true));
         }
     }
 
