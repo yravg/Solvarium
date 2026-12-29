@@ -135,7 +135,7 @@ section('TIA-007 supporting narrative and exhibits exported as a TIA pack');
   const iN = pack.indexOf('<h2>Narrative</h2>'), iD = pack.indexOf('<h2>Days of impact per window</h2>'), iC = pack.indexOf('<h2>Completion before / after insertion</h2>');
   ok(iN > 0 && iN < iD && iD < iC && pack.includes('AACE 29R-03 MIP 3.7'), 'the pack holds the method note, the narrative, then the two exhibits');
   ok(pack.includes(`<td>${good.finish.before}</td><td>${good.finish.after}</td><td class="n">+${good.finish.days}</td>`) && pack.includes('A1300 (wd)'), 'exhibits: days per window at each milestone, completion before and after insertion');
-  ok(/download\('tia-pack\.html', tiaPackHtml\(r, title\), 'text\/html'\)/.test(read('../src/views/analysis/forensics/Tia.jsx')), 'the TIA screen exports that pack as a file');
+  ok(/download\('tia-pack\.html', tiaPackHtml\(r, title\), 'text\/html'\)/.test(read('../src/views/analysis/forensics/Tia.tsx')), 'the TIA screen exports that pack as a file');
 }
 
 section('AGT-004 background runs tray and notifications');
@@ -151,7 +151,7 @@ section('AGT-004 background runs tray and notifications');
 
 section('AST-005 on Accept the change set lands in a new scenario named from the request, or in the current draft if the user chose so');
 {
-  const chat = (read('../src/state/agentChat.js') + read('../src/state/agentChatTurns.js')), agent = read('../src/agent/agent.js');
+  const chat = (read('../src/state/agentChat.ts') + read('../src/state/agentChatTurns.ts')), agent = read('../src/agent/agent.js');
   ok(/scenarioNameFrom\(message, \{ fallback: 'Agent edits' \}\)/.test(agent), 'the proposal carries a scenario name made from the request wording');
   ok(scenarioNameFrom('Add 20% to all concrete activities', { fallback: 'Agent edits' }) !== 'Agent edits' && scenarioNameFrom('', { fallback: 'Agent edits' }) === 'Agent edits', 'the name comes from the request; an empty request falls back to "Agent edits"', scenarioNameFrom('Add 20% to all concrete activities', { fallback: 'Agent edits' }));
   ok(/prop\.scenarioName \|\| .*'Agent edits'/.test(chat) && /creator: 'agent'/.test(chat), 'Accept creates a scenario with that name, created by the agent');
@@ -278,7 +278,7 @@ section('AST-012 thread auto-title; tags');
   ok(S.fork(a.id, 0).tags.join() === 'claim,recovery plan', 'a fork keeps the tags');
   S.setTags(a.id, '');
   ok(S.get(a.id).tags.length === 0 && hits('recovery').length === 1, 'clearing the field removes the tags (only the fork still matches)');
-  const chat = (read('../src/state/agentChat.js') + read('../src/state/agentChatTurns.js')), tab = read('../src/views/AgentTab.jsx');
+  const chat = (read('../src/state/agentChat.ts') + read('../src/state/agentChatTurns.ts')), tab = read('../src/views/AgentTab.jsx');
   ok(/tags: s\.tags/.test(chat) && /onTags: /.test(chat) && /agentSessionTags/.test(read('../src/state/agent.js')), 'the history rows carry the tags and the handler (static wiring)');
   ok(/hist-tags/.test(tab) && /agenttab\.tags/.test(tab) && /s\.onTags\(/.test(tab), 'the Agent tab shows the tags and edits them on the open thread (static wiring)');
 }

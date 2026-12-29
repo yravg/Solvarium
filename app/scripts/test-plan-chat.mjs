@@ -13,7 +13,7 @@ import { fileURLToPath } from 'node:url';
 import { loadKit } from './agent-harness.mjs';
 import * as P from '../src/agent/planChat.js';
 import * as G from '../src/io/pdfGantt.ts';
-import { readActivityList } from '../src/io/activityList.js';
+import { readActivityList } from '../src/io/activityList.ts';
 import { csvToWorkbook } from '../src/io/xlsxGantt.js';
 import { grids } from '../src/io/importTemplates.js';
 import { routeAnswer } from '../src/agent/answers.js';

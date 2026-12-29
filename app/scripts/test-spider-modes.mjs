@@ -4,7 +4,7 @@
 // Modes are asserted by Mode number only, never by client names.
 import { readFileSync, existsSync } from 'node:fs';
 import { importModes } from '../src/io/spiderModes.ts';
-import { spiderModelExt } from '../src/io/spiderModel.js';
+import { spiderModelExt } from '../src/io/spiderModel.ts';
 import { clientFixture } from './fixtures.mjs';
 
 let fail = 0, pass = 0;

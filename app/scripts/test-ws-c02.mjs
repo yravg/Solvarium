@@ -8,7 +8,7 @@ import * as E from '../src/engine/engine.js';
 import * as GB from '../src/workspace/logic/ganttBranch.js';
 import * as SP from '../src/io/spider.js';
 import { spiderAnalysis } from '../src/analysis/parity/api.js';
-import { syncSpiderSource } from '../src/io/spiderEdit.js';
+import { syncSpiderSource } from '../src/io/spiderEdit.ts';
 import { serializeProject, reviveProject } from '../src/projects/store.js';
 import { build, act, link, sd, iso } from './spider-synth.mjs';
 import * as CB from '../src/workspace/logic/calendarBook.js';
@@ -18,7 +18,7 @@ import * as LK from '../src/workspace/logic/links.js';
 import * as ST from '../src/workspace/logic/structures.js';
 import * as SW from '../src/workspace/logic/switches.js';
 import * as NW from '../src/analysis/parity/network.js';
-import * as RSC from '../src/analysis/parity/spiderRsc.js';
+import * as RSC from '../src/analysis/parity/spiderRsc.ts';
 import * as IN from '../src/workspace/logic/interruptions.js';
 
 let fails = 0, passes = 0;

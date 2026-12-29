@@ -15,7 +15,7 @@ try {
   page.on('request', r => { const u = new URL(r.url()); if (u.protocol.startsWith('http')) hosts.add(u.host); });
   await page.goto(URL0 + 'ocr/ocr.build.json');
   const r = await page.evaluate(async () => {
-    const m = await import('/src/io/fieldPdf.js');
+    const m = await import('/src/io/fieldPdf.ts');
     const render = async () => ['Notice of delay dated 3 February 2025', 'Reply within 14 days of this letter'].map((line) => {
       const c = document.createElement('canvas'); c.width = 1200; c.height = 300;
       const x = c.getContext('2d'); x.fillStyle = '#fff'; x.fillRect(0, 0, 1200, 300); x.fillStyle = '#000'; x.font = '44px serif'; x.fillText(line, 40, 160);

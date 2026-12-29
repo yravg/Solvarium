@@ -20,7 +20,7 @@ import { streamTurn } from '../chat/api.js';
 import { makeApi } from '../workspace/api.js';
 import { latestCutoff } from '../projects/store.js';
 import { bestEffort } from '../util/safe.js';
-import { listAsk, listReply } from '../io/activityList.js';
+import { listAsk, listReply } from '../io/activityList.ts';
 import { localToday } from '../io/readSchedule.js';
 import { mergeIntent } from '../agent/filesChat.js';
 import { loadTurns } from '../state/agentTurnsLoader.ts';

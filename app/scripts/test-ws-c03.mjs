@@ -900,7 +900,7 @@ async function versionKeeps(key, value) {
 
 console.log('S10 Harbour Viaduct: chainage from and to, a chart that opens drawn');
 {
-  const { buildSample } = await import('../src/projects/samples.js');
+  const { buildSample } = await import('../src/projects/samples.ts');
   const { libraryOf } = await import('../src/analysis/tlchart/derive.js');
   const L = await import('../src/workspace/logic/lob.js');
   const h = buildSample('harbour'), worked = h.activities.filter(x => x.dur > 0), zone = worked.filter(x => /^Zone /.test(x.wbs)), res = E.solveCPM(h);

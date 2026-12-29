@@ -17,7 +17,7 @@ import { seedModel } from '../src/workspace/logic/costModel.js';
 import { emptyFunding, addTranche } from '../src/workspace/logic/finance.js';
 import { priceProject } from '../src/analysis/timecost/costs.js';
 import { computeTable } from '../src/workspace/logic/userFields.js';
-import { wsWindowActions } from '../src/state/wsWindows.js';
+import { wsWindowActions } from '../src/state/wsWindows.ts';
 import { seriesPath } from '../src/analysis/gantt/resource.ts';
 import { indicatorModel, createCalcState } from '../src/workspace/logic/calcState.js';
 import { SPIDER_SET, MAX_PANES, effectivePanes, withPanes, paneEdit, paneRange, niceAxis, NOTE_ACTION } from '../src/analysis/gantt/diagrams.js';

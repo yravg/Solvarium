@@ -4,7 +4,7 @@ import { tmpdir } from 'node:os';
 import { fileURLToPath } from 'node:url';
 import { chromium } from 'playwright';
 import * as E from '../src/engine/engine.js';
-import { planFor, applyPlan } from '../src/io/xerPlan.js';
+import { planFor, applyPlan } from '../src/io/xerPlan.ts';
 import { openTab } from './nav-lib.mjs';
 import { startSignedIn } from './aside-server.mjs';
 

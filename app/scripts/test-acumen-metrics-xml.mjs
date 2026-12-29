@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import { readMetricXml } from '../src/io/acumenMetricsXml.js';
+import { readMetricXml } from '../src/io/acumenMetricsXml.ts';
 import { evalMetric } from '../src/analysis/quality/fuse.js';
 
 const profile = `Synthetic compatible .aft/.xml interchange only. No vendor AFT fixture was available;

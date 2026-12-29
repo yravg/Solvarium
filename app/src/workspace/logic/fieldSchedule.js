@@ -14,7 +14,7 @@
 import { actualsFromLog, forecastRerun } from '../../analysis/xlg/fieldActuals.js';
 import { clock, moment } from '../../analysis/xlg/fieldUtil.js';
 import { hpdFor } from './activityTypes.js';
-import { logRowsOp } from '../../io/xlsxPatch.js';
+import { logRowsOp } from '../../io/xlsxPatch.ts';
 
 const val = (x) => (x && typeof x === 'object' ? x.v : x);
 const minOf = (s) => { const [d, hm] = String(s).split(' '); return moment(d, clock(hm || '00:00')); };

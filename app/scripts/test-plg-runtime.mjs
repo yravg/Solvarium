@@ -2,7 +2,7 @@
 // the Project Window (U01) and the hotkey sheet / shortcut overlay; uninstall removes it (and closes its window); the F / U descriptors stay
 // untouched.   node scripts/test-plg-runtime.mjs
 import { registerRuntime, unregister, runtimeFeatures, onRuntimeChange, defineFeature, RUNTIME_ID_RE } from '../src/workspace/registry.js';
-import { wsWindowActions, wsInitial } from '../src/state/wsWindows.js';
+import { wsWindowActions, wsInitial } from '../src/state/wsWindows.ts';
 import { buildCommands, overlayColumns } from '../src/workspace/logic/commands.js';
 import { buildEntries, searchEntries } from '../src/workspace/logic/projectWindow.js';
 import { CATALOG } from '../src/workspace/catalog.js';

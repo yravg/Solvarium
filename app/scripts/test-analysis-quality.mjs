@@ -17,7 +17,7 @@ import { createStore } from '../src/projects/store.js';
 import { BENCH, benchValues, entryOf, pct, quartilesOf, quartile, positionAll, narrative, scoreBands, loadLibrary, saveLibrary, demoLibrary, inSet, verdict, MIN_SET, exportLibrary, importLibrary, sameEntry, addOrReplace, retag } from '../src/analysis/quality/benchmark.js';
 import { loadSchemes, saveSchemes, createSet, updateSet, duplicateSet, deleteSet, attachSet, attachedSet, exportSet, importSet, STORE_KEY as SCHEME_STORE } from '../src/analysis/quality/schemeStore.ts';
 import { HEADLINE, DEFAULT_WEIGHTS, maturity, compositeOf, buildScorecard, headerScore } from '../src/analysis/quality/scorecard.ts';
-import { precheck, xmlProblem, noActivities } from '../src/io/importCheck.js';
+import { precheck, xmlProblem, noActivities } from '../src/io/importCheck.ts';
 import { longLags, sortDrill, cpliMissing } from '../src/analysis/quality/dcma14.ts';
 import { STANDARDS, PRESETS, STARTER_NOTE } from '../src/analysis/quality/metrics.js';
 import { groupCards, PRD_GROUPS, xerVersionOf, scorecardMarkdown } from '../src/analysis/quality/scorecard.ts';
@@ -954,7 +954,7 @@ if (sec('G34 ALICE schedule quality', 'metrics')) {
     const xml = Object.keys(files).filter(n => /^xl\/worksheets\/sheet\d+\.xml$/.test(n)).map(n => strFromU8(files[n])).join('\n');
     ok((wb.match(/<sheet /g) || []).length === 14 && xml.includes('>Z<'), 'workbook has 14 sheets and the flagged id Z');
     const { tr, setLocale, loadTable } = await import('../src/i18n/index.js');
-    await import('../src/views/analysis/quality/aliceStrings.js');
+    await import('../src/views/analysis/quality/aliceStrings.ts');
     ok(tr('quality.alice_band_reliable') === 'Reliable' && tr('quality.alice_m06_tip').includes('ASSUMED:') && tr('quality.alice_m09_tip').includes('ASSUMED:') && tr('quality.alice_m11_tip').includes('ASSUMED:') && tr('quality.alice_m13_tip').includes('ASSUMED:'), 'English band and ASSUMED tooltips');
     await loadTable('id'); setLocale('id');
     const idOk = tr('quality.alice_band_reliable') === 'Andal' && tr('quality.alice_band_limited') === 'Terbatas' && tr('quality.alice_band_unreliable') === 'Tidak andal' && tr('quality.alice_m01_fix') !== 'quality.alice_m01_fix';

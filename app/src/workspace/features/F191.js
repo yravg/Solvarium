@@ -5,5 +5,5 @@ export default defineFeature({
   id: 'F191', name: 'Logic review', category: 'plan',
   keywords: ['logic review', 'soft logic', 'hard logic', 'driving path', 'batch links', 'tinjauan logika', 'logika lunak'],
   stories: ['PL-13', 'LG-02', 'LG-06'], size: { w: 760, h: 560 },
-  load: () => import('../windows/F191Window.jsx'),
+  load: () => import('../windows/F191Window.tsx'),
 });

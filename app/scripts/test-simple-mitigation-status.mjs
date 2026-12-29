@@ -3,7 +3,7 @@
 import * as E from '../src/engine/engine.js';
 import { SIMPLE_BLUEPRINTS, buildBlueprint, blueprintStartDate } from '../src/data/simpleBlueprints.js';
 import { buildCalendarWeekLoad, compareMitigations } from '../src/workspace/logic/simpleMitigation.js';
-import { computeStatusPack, buildStatusPackTsv, buildExecutiveBriefHtml } from '../src/analysis/reports/simpleBrief.js';
+import { computeStatusPack, buildStatusPackTsv, buildExecutiveBriefHtml } from '../src/analysis/reports/simpleBrief.ts';
 import { runHealth } from '../src/agent/dcma.js';
 import * as SM from '../src/workspace/logic/simpleMode.js';
 

@@ -25,7 +25,7 @@ import p6Wave3a from '../../i18n/ws/p6Wave3a.json' with { type: 'json' };
 addStrings(p6Wave3a);
 import { useAppRev, Chip, Btn, Sec, Kpi, Tabs, Radio, Check, today, winTip, onCtx, tipProps } from './c10kit.tsx';
 import F47Audience from './F47Audience.jsx';
-import F47Params from './F47Params.jsx';
+import F47Params from './F47Params.tsx';
 import * as RP from '../logic/reportParams.js';
 import { readResources } from '../logic/resModel.js';
 import { baselineOf } from '../logic/versions.js';

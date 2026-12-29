@@ -3,10 +3,10 @@ import React, { useMemo, useState } from 'react';
 import {
   computeStatusPack, buildStatusPackTsv, buildLookaheadRows, buildExecutiveBriefHtml,
   buildLookaheadHtml, buildActivitiesCsv, buildSimpleXerText, buildSCurveSvgMarkup,
-} from '../../analysis/reports/simpleBrief.js';
+} from '../../analysis/reports/simpleBrief.ts';
 import { copyTextWithFallback } from '../../workspace/logic/simpleProgress.js';
 import { writeXlsx, download, XLSX_MIME } from '../../analysis/quality/xlsx.js';
-import { xerToP6XML } from '../../io/xerExport.js';
+import { xerToP6XML } from '../../io/xerExport.ts';
 import { bestEffort } from '../../util/safe.js';
 import { L } from './simpleLabels.ts';
 import { downloadIfc43Schedule, IFC43_FORMAT_META } from '../../io/ifc43Adapter.ts';

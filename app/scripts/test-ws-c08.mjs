@@ -46,7 +46,7 @@ console.log('F31 undo list and logbook');
 {
   const { mixin } = await import('../src/state/mixin.ts');
   const { workspaceActions } = await import('../src/state/workspace.ts');
-  const { historyActions } = await import('../src/state/history.js');
+  const { historyActions } = await import('../src/state/history.ts');
   const { scheduleActions } = await import('../src/state/schedule.js');
   const { createAuditLog } = await import('../src/projects/auditLog.js');
   const p0 = E.buildConstruction();
@@ -684,7 +684,7 @@ console.log('report formats');
 {
   const RF = await import('../src/workspace/logic/reportFormats.js');
   const { unzipSync, strFromU8 } = await import('fflate');
-  const { parseXML, findAll } = await import('../src/io/p6xml.js');
+  const { parseXML, findAll } = await import('../src/io/p6xml.ts');
   const rep = { title: 'EVA <summary>', subtitle: 'Data date 22/07/24', sections: [
     { heading: 'Project', note: 'cost basis', cols: ['Level', 'Name', 'BCWP', 'SPI'], rows: [['Project', 'Riverside | Depot', 2400, '0.600'], ['Phase', 'Groundworks & foundations', '1,200.5', '—']] },
     { heading: 'Trend', cols: ['Version', 'SPI'], rows: [['Update 1', '1.000']] }] };

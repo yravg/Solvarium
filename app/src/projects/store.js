@@ -237,20 +237,20 @@ export function createStore({ E, storage, fetchText, plan = null, clock = () => 
     if (entry.dataset) {
       const p = E.datasets[entry.dataset]();
       if (entry.dataset === 'construction') {
-        const { enrichDemoProject } = await import('./demoEnrich.js');
+        const { enrichDemoProject } = await import('./demoEnrich.ts');
         return enrichDemoProject(p, 'riverside', { chartName: 'Riverside Depot — Time x Location' });
       }
       return p;
     }
-    if (entry.sample) return (await import('./samples.js')).buildSample(entry.sample, { enrich: true });
-    if (entry.model) return (await import('./modelSample.js')).buildModelDemo();
-    if (entry.xlg) return (await import('./xlgDemos.js')).buildXlgDemo(entry.xlg);
+    if (entry.sample) return (await import('./samples.ts')).buildSample(entry.sample, { enrich: true });
+    if (entry.model) return (await import('./modelSample.ts')).buildModelDemo();
+    if (entry.xlg) return (await import('./xlgDemos.ts')).buildXlgDemo(entry.xlg);
     if (entry.spiderJson) {
       const text = await fetchText(entry.spiderJson);
       const { project } = spiderToProject(text, {});
       project.name = entry.name; // key stays 'custom': a Spider project opens on the Spider calculation profile (state/spider.js calcProfile)
       if (!entry.scope) {
-        const { enrichDemoProject } = await import('./demoEnrich.js');
+        const { enrichDemoProject } = await import('./demoEnrich.ts');
         const isMeu = entry.key === 'demo-meupredio';
         const isFpso = entry.key === 'demo-fpso';
         return enrichDemoProject(project, isMeu ? 'meupredio' : isFpso ? 'fpso' : 'bridge', isMeu
@@ -343,7 +343,7 @@ export function createStore({ E, storage, fetchText, plan = null, clock = () => 
       }, pack ? pack.project : payload, startDate);
       const loadedVersions = [{ cutoff: c1, project: pack ? pack.project : payload, startDate }];
       if (clone && Array.isArray(entry.spiderUpdates) && entry.spiderUpdates.length > 1) {
-        const { enrichDemoProject } = await import('./demoEnrich.js');
+        const { enrichDemoProject } = await import('./demoEnrich.ts');
         for (const u of entry.spiderUpdates.slice(1)) {
           const uText = await fetchText(u.spiderJson);
           const { project: uProj0 } = spiderToProject(uText, {});
@@ -366,7 +366,7 @@ export function createStore({ E, storage, fetchText, plan = null, clock = () => 
       }
       // XLG-238: the vessel workbook demo keeps its workbook with the version, as an imported vessel book does (sourceXlsx.js)
       if (clone && entry.xlg === 'vessel') {
-        const X = await import('./xlgDemos.js'), { saveSourceXlsx } = await import('./sourceXlsx.ts');
+        const X = await import('./xlgDemos.ts'), { saveSourceXlsx } = await import('./sourceXlsx.ts');
         saveSourceXlsx(this, c1.id, X.vesselBook(), { name: X.VESSEL_FILE, sheet: X.VESSEL_SHEET });
       }
       await settle();

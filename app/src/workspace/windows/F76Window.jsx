@@ -14,7 +14,7 @@ import * as I from '../../alerts/inbound.js';
 import * as N from '../../alerts/notify.js';
 import { KINDS } from '../../alerts/disruption.js';
 import { offPageThen } from '../logic/offPage.js';
-import F76Timeline from './F76Timeline.jsx';
+import F76Timeline from './F76Timeline.tsx';
 import * as B from '../../alerts/board.js';
 import { addStrings } from '../../i18n/index.js';
 import boards from '../../i18n/ws/boards.json' with { type: 'json' };

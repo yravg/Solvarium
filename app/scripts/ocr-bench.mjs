@@ -27,7 +27,7 @@ try {
   await page.goto(URL0 + 'ocr/ocr.build.json');
   const LANGS = process.argv.includes('--langs') ? process.argv[process.argv.indexOf('--langs') + 1] : ''; // an experiment: another model set, its files already in public/ocr
   const got = await page.evaluate(async ([PAGES, LANGS]) => {
-    const m = await import('/src/io/fieldPdf.js');
+    const m = await import('/src/io/fieldPdf.ts');
     let seed = 12345; const rnd = () => (seed = (seed * 1103515245 + 12345) % 2147483648) / 2147483648; // fixed speckle
     const render = async () => PAGES.map((p) => {
       const c = document.createElement('canvas'); c.width = 1400; c.height = 400;

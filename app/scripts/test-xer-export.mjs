@@ -4,13 +4,13 @@
 import { readFileSync } from 'node:fs';
 import * as E from '../src/engine/engine.js';
 import { createStore } from '../src/projects/store.js';
-import { exportVersionXER, roundTripCheck, xerToP6XML } from '../src/io/xerExport.js';
+import { exportVersionXER, roundTripCheck, xerToP6XML } from '../src/io/xerExport.ts';
 import { parseXER, writeXER, projectToXER } from '../src/io/xer.js';
 import { parseCalendarData } from '../src/io/xer.js';
 import { spiderAnalysis } from '../src/analysis/parity/api.js';
 import { runSpiderLevel } from '../src/analysis/parity/spiderLevel.js';
 import { saveSpiderCalc } from '../src/projects/spiderCalc.ts';
-import { shortName } from '../src/io/xerPlan.js';
+import { shortName } from '../src/io/xerPlan.ts';
 
 let fails = 0;
 const ok = (c, m) => { console.log((c ? '  ✓ ' : '  ✗ ') + m); if (!c) fails++; };

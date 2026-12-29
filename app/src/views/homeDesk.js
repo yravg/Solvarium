@@ -1,6 +1,6 @@
 import React from 'react'; // Contract: docs/architecture/home-opendesign-cores.md#homedeskjs
 import { bestEffort } from '../util/safe.js';
-import { getServerCaps } from '../util/serverCaps.js';
+import { getServerCaps } from '../util/serverCaps.ts';
 import { cliStudioVisible } from '../workspace/logic/homeCli.js';
 
 let probe = null;

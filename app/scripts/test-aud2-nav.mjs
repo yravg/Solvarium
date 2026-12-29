@@ -12,7 +12,7 @@ const eq = (a, b, m) => { assert.deepEqual(a, b, m); n++; };
 const memStore = () => { const m = {}; return { getItem: k => (k in m ? m[k] : null), setItem: (k, v) => { m[k] = String(v); }, removeItem: k => { delete m[k]; } }; };
 globalThis.localStorage = memStore();
 
-const U = await import('../src/state/viewUrl.js');
+const U = await import('../src/state/viewUrl.ts');
 console.log('A5 hash names follow the labels, old names stay');
 {
   const { resolveTab, hashName, TABS } = U;

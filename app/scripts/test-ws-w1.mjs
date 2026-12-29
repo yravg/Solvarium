@@ -12,7 +12,7 @@ import * as V from '../src/workspace/logic/viewMenu.js';
 import * as SH from '../src/workspace/logic/shell.js';
 import { defineFeature, CATEGORIES } from '../src/workspace/registry.js';
 import { CATALOG } from '../src/workspace/catalog.js';
-import { wsWindowActions, wsInitial } from '../src/state/wsWindows.js';
+import { wsWindowActions, wsInitial } from '../src/state/wsWindows.ts';
 import w1 from '../src/i18n/ws/w1.json' with { type: 'json' };
 import { loadFeatures } from './lib-workspace.mjs';
 import { tr } from '../src/i18n/index.js';

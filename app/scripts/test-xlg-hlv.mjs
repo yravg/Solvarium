@@ -5,7 +5,7 @@ import { alignCutoff, timescale, pairLegacyRows, closePeriod, moveWithLock, spli
 import { liftRow, liftRegister, closePile, pileSteps, liftKpis } from '../src/analysis/xlg/hlvLifts.js';
 import { counts, tick, delays, stepPlan, rollup, importRemainingWorks } from '../src/analysis/xlg/hlvHookup.js';
 import { shiftHours, moveCut, checkMain, releaseBarge, transit, bargeScenario, vesselPool, fuelPlan } from '../src/analysis/xlg/hlvSimops.js';
-import { vesselTime, wbsRows, weightedProgress, hlvTiles } from '../src/analysis/xlg/hlvDash.js';
+import { vesselTime, wbsRows, weightedProgress, hlvTiles } from '../src/analysis/xlg/hlvDash.ts';
 import { fileName, checkIssue, changeLog, reissue, sheetName, contentHash } from '../src/analysis/xlg/fieldIssue.js';
 import * as S from '../src/analysis/xlg/hlvSample.js';
 

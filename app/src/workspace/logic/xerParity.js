@@ -6,7 +6,7 @@
 //   dropped       the project carries the field, the file has no column for it
 // A change in the writer moves a row by itself; `test:imex` pins the rows that are known today. Pure; the engine and the writers are untouched.
 import { projectToXER, parseXER } from '../../io/xer.js';
-import { addUserFields } from '../../io/xerUdf.js';
+import { addUserFields } from '../../io/xerUdf.ts';
 
 export const STATES = ['written', 'approximated', 'dropped'];
 const HPD = 8;

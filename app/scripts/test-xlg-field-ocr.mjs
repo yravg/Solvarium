@@ -1,7 +1,7 @@
 // XLG-108 OCR of image-only scans (src/io/fieldPdf.js ocrScan / inkOf, fieldView readField): synthetic RGBA pages and a stand-in
 // reader, so no OCR engine runs here. Values go to Review flagged, blank pages are dropped, signature zones are measured for ink only,
 // the CoA number comes from the file name, a native twin skips OCR, and an engine that cannot load gives a visible warning.
-import { ocrScan, inkOf, rectOf, zonesFor, BLANK_INK, SIG_INK, OcrUnavailable } from '../src/io/fieldPdf.js';
+import { ocrScan, inkOf, rectOf, zonesFor, BLANK_INK, SIG_INK, OcrUnavailable } from '../src/io/fieldPdf.ts';
 import { readField, twinsOf } from '../src/workspace/logic/fieldView.js';
 import { pdf } from './xlg-field-synth.mjs';
 

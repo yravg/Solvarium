@@ -3,7 +3,7 @@
 import { mkdirSync } from 'fs';
 import * as E from '../src/engine/engine.js';
 import { projectToXER } from '../src/io/xer.js';
-import { xerToP6XML } from '../src/io/xerExport.js';
+import { xerToP6XML } from '../src/io/xerExport.ts';
 let chromium;
 try { ({ chromium } = await import('playwright')); } catch { console.log('SKIP: playwright missing'); process.exit(0); }
 const BASE = process.env.UI_URL || 'http://localhost:33141', SHOTS = process.env.SHOT_DIR || '';

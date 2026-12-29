@@ -9,7 +9,7 @@ import UploadLocal from './UploadLocal.tsx';
 import ProjectAccess from './ProjectAccess.tsx';
 import './projects-home.css';
 import { CATALOG, isTutorial, isDemoGalleryProject, latestCutoff, fmtDate, ago } from './store.js';
-import { catalogCat } from './ProjectsTab.jsx';
+import { catalogCat } from './ProjectsTab.tsx';
 import { FolderLibrary } from './FolderLibrary.jsx';
 import { DemoFolders } from './DemoFolders.jsx';
 import { Btn, Tagged, attrs, stop } from './a1.jsx';
@@ -22,7 +22,7 @@ import { useTrial } from './role.js';
 import { showTrialShelf } from '../workspace/logic/trial.js';
 import './g46Strings.ts';
 import { demoChoice, setDemoChoice, demoEntry, shelfCatalog, demoFirst, isChosenDemo, isDemoClone, tutorialKey, DEMO_CHOICES } from './demo.js';
-import ProjectFolders from './ProjectFolders.jsx';
+import ProjectFolders from './ProjectFolders.tsx';
 import { buildNewTabUrl, openUrlInNewTab } from '../workspace/logic/projectSwitcher.ts';
 
 const openProjectNewTab = (code, version = null) => {

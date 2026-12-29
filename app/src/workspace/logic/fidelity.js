@@ -4,9 +4,9 @@
 // and its measurement sit next to each other.
 import { projectToSpiderJSON, spiderToProject, diffProjects } from '../../io/spider.js';
 import { projectToXER, xerToProject } from '../../io/xer.js';
-import { xerToP6XML } from '../../io/xerExport.js';
-import { p6xmlToProject } from '../../io/p6xml.js';
-import { mspxmlToProject } from '../../io/mspxml.js';
+import { xerToP6XML } from '../../io/xerExport.ts';
+import { p6xmlToProject } from '../../io/p6xml.ts';
+import { mspxmlToProject } from '../../io/mspxml.ts';
 import { projectToTsv, readTsvSet } from './spiderTsv.js';
 import { buildExport } from './exportFormats.js';
 import { carriedAttributes } from '../../io/spiderCarry.js';

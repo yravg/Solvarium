@@ -16,7 +16,7 @@ const PROBE_SPRJ = process.env.AIRL_PROBE_SPRJ || 'E:/devReference/Spider Import
 async function cases() {
   const { build, act, link } = await import('./spider-synth.mjs');
   const NW = await import('../src/analysis/parity/network.js');
-  const RSC = await import('../src/analysis/parity/spiderRsc.js');
+  const RSC = await import('../src/analysis/parity/spiderRsc.ts');
   const { solveTimeCpm } = await import('../src/analysis/parity/timeCpm.js');
   const SP = await import('../src/io/spider.js');
   const { sprjToSpiderJSON } = await import('../src/io/sprj.js');

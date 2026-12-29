@@ -3,7 +3,7 @@
 // Stand-in render and reader only: no browser, no network. Run: node scripts/test-ocr-text.mjs
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { ocrText, OcrUnavailable, ocrPaths, despeckle, inkOf } from '../src/io/fieldPdf.js';
+import { ocrText, OcrUnavailable, ocrPaths, despeckle, inkOf } from '../src/io/fieldPdf.ts';
 import { pdfToText } from '../src/io/pdfText.js';
 import { readDocument, readContextFile } from '../src/agent/contextRead.js';
 import { refsNote, docsBlock } from '../src/agent/docsBlock.js';

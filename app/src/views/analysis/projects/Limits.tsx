@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import type { CSSProperties, ReactElement, ReactNode } from 'react';
-import { Tag, download } from '../reports/bits.jsx';
+import { Tag, download } from '../reports/bits.tsx';
 import { identityOf, fmtDmy, fmtDmyHm } from '../../../analysis/reports/plan.js';
 import { latestCutoff } from '../../../projects/store.js';
 import { tr } from '../../../i18n/index.js';

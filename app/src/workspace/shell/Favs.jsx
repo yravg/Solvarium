@@ -10,7 +10,7 @@ import { TI, ICON_NAMES } from './treeIcons.jsx';
 import * as F from '../logic/favs.js';
 import { formatToolbarTip, p6EquivalentFor } from '../../onboarding/p6Tooltips.js';
 import { getPanels } from '../logic/panels.js';
-import { TABS } from '../../state/viewUrl.js';
+import { TABS } from '../../state/viewUrl.ts';
 
 injectCss('w2favs', css);
 const STAR = 'M8 1.500l2 4.300 4.700.6-3.500 3.200.9 4.700L8 12l-4.100 2.300.9-4.700L1.300 6.400 6 5.800z';

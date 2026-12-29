@@ -19,7 +19,7 @@ const eq = (a, b, m) => { const g = JSON.stringify(a), w = JSON.stringify(b); ok
 const t = async (name, fn) => { console.log(name); try { await fn(); } catch (e) { ok(false, name + ' threw: ' + String((e && e.stack) || e).split('\n').slice(0, 4).join(' | ')); } };
 
 const src = (f) => JSON.stringify(fileURLToPath(new URL('../src/state/' + f, import.meta.url)).replace(/\\/g, '/'));
-const kit = await loadKit({ extra: `export { whyActions } from ${src('whyView.js')};\n` }), E = kit.E;
+const kit = await loadKit({ extra: `export { whyActions } from ${src('whyView.ts')};\n` }), E = kit.E;
 const H = 60;
 const proj = (f19) => ({ key: 'custom', name: 't', unit: 'd', horizon: H, defaultCal: 'c', calendars: { c: E.makeCalendar('c', '7 days', [1, 1, 1, 1, 1, 1, 1], 0, H) }, resources: [], dayCost: 0, deadlineWd: null, penaltyPerDay: 0, currency: '', ...(f19 ? { ext: { F19: f19 } } : {}),
   activities: [{ id: 'A', dur: 2 }, { id: 'B', dur: 1 }, { id: 'C', dur: 1, preds: [{ id: 'A', type: 'FS', lag: 0 }] }].map(a => ({ preds: [], req: {}, crash: null, cal: 'c', name: 'Act ' + a.id, ...a })) });

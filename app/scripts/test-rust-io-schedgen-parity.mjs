@@ -9,11 +9,11 @@ import { performance } from 'node:perf_hooks';
 
 import * as E from '../src/engine/engine.js';
 import { engineApi } from '../src/engine/engineApi.js';
-import { mspxmlToTables, writeMSPXML, isMSPXML } from '../src/io/mspxml.js';
-import { yrmToProject, projectToYrm } from '../src/io/yrmFormat.js';
-import { readActivityList } from '../src/io/activityList.js';
+import { mspxmlToTables, writeMSPXML, isMSPXML } from '../src/io/mspxml.ts';
+import { yrmToProject, projectToYrm } from '../src/io/yrmFormat.ts';
+import { readActivityList } from '../src/io/activityList.ts';
 import { detectFormat, completeRead } from '../src/io/readSchedule.js';
-import { precheck, xmlProblem } from '../src/io/importCheck.js';
+import { precheck, xmlProblem } from '../src/io/importCheck.ts';
 import { csvRows } from '../src/analysis/alice/recipeMatrix.js';
 import { generateProject } from '../src/schedgen/generate/generate.js';
 import { extractFeatures } from '../src/schedgen/learn/features.js';

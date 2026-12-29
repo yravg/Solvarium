@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import {checkReply} from '../src/agent/checkReply.js';
 import {solveCPM} from '../src/engine/engine.js';
-import {buildSample} from '../src/projects/samples.js';
+import {buildSample} from '../src/projects/samples.ts';
 import {finish} from '../src/projects/demoRisk.ts';
 const p=buildSample('road',{enrich:true}),c=solveCPM(p),start='2024-07-15';
 const good=`CPM finish day ${c.makespan}. Project finishes on ${finish(start,c.makespan)}.`;

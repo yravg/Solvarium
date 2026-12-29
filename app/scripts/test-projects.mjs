@@ -326,7 +326,7 @@ console.log('parent proposal on import (US-EN01): activity-ID overlap, two conse
 }
 
 {
-  const tab = fs.readFileSync('src/projects/ProjectsTab.jsx', 'utf8');
+  const tab = fs.readFileSync('src/projects/ProjectsTab.tsx', 'utf8');
   const en = (await import('../src/i18n/en.js')).default, id = (await import('../src/i18n/id.js')).default;
   const keys = ['parent_title', 'parent_text', 'parent_attach', 'parent_new', 'parent_cancel', 'parent_no_slot', 'parent_blocked_archived', 'parent_blocked_readonly', 'pending_slot', 'pending_slot_note'].map(k => 'projects.' + k);
   ok(tab.includes('data-testid="parent-prompt"') && tab.includes("pv.chooseParent('attach')") && tab.includes("pv.chooseParent('new')") && tab.includes('{pv.parentFor ? <ParentPrompt'), 'the Projects dialogs render the prompt with Attach / Create new / Keep open');

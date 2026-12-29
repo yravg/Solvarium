@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import type { CSSProperties, ReactElement, ReactNode } from 'react';
-import { Tag } from '../reports/bits.jsx';
+import { Tag } from '../reports/bits.tsx';
 import { fmtDmy } from '../../../analysis/reports/plan.js';
 import { DEFAULT_YEARS, MAX_YEARS, policyOf, setPolicy, retentionSummary } from '../../../analysis/retention.ts';
 import { syncRetention } from '../../../analysis/retentionSync.js';

@@ -5,5 +5,5 @@ export default defineFeature({
   id: 'F142', name: 'Rates to the schedule', category: 'plan',
   keywords: ['rate', 'duration', 'template', 'p6 draft', 'spider', 'airl', 'risk', 'laju ke durasi'],
   stories: ['XLG-220', 'XLG-221', 'XLG-222', 'XLG-223'], size: { w: 1000, h: 700 },
-  load: () => import('../windows/F142Window.jsx'),
+  load: () => import('../windows/F142Window.tsx'),
 });

@@ -2,10 +2,10 @@
 import { jobs as wsJobs } from '../workspace/shell/jobStore.ts';
 import { tr as trWs } from '../i18n/index.js';
 import { writeBackXER, markSoftLinks, parseXER, xerWithDataDate } from '../io/xer.js';
-import { exportVersionXER, exportVersionP6XML, exportVersionMSP, roundTripCheck, xerToP6XML } from '../io/xerExport.js';
-import { planFor, applyPlan } from '../io/xerPlan.js';
+import { exportVersionXER, exportVersionP6XML, exportVersionMSP, roundTripCheck, xerToP6XML } from '../io/xerExport.ts';
+import { planFor, applyPlan } from '../io/xerPlan.ts';
 import { preExportDcma } from '../analysis/quality/preExport.js';
-import { writeMSPXML } from '../io/mspxml.js';
+import { writeMSPXML } from '../io/mspxml.ts';
 import * as fflate from 'fflate';
 import { activeProvider, providerReady } from '../agent/models.js';
 import { SHIPPED_TEMPLATES } from '../io/shippedTemplates.ts';
@@ -14,20 +14,20 @@ import { getAskSheet } from '../io/importPrefs.ts';
 import { projectToGanttWorkbook, listWorkbookSheets } from '../io/xlsxGantt.js';
 import { sizeProblem } from '../io/uploadGuard.js';
 import { planBatch, compareEntry } from '../workspace/logic/homeDrop.js';
-import { offlineIndexHtml } from '../io/offlineHtml.js';
+import { offlineIndexHtml } from '../io/offlineHtml.ts';
 import { projectToSpiderJSON, projectToSpiderTabText, setSpiderDataDate } from '../io/spider.js';
 import { tickOnboarding } from '../onboarding/checklist.js';
 import { trialExpired } from '../projects/role.js';
 import { logAudit } from '../projects/auditLog.js';
 import { tr } from '../i18n/index.js';
 import { readSchedule, completeRead, localToday } from '../io/readSchedule.js';
-import { extractTabularSource, analyzeTabularGrid, buildTabularProject } from '../io/tabularImport.js';
+import { extractTabularSource, analyzeTabularGrid, buildTabularProject } from '../io/tabularImport.ts';
 import { isSprj, sprjAccess } from '../io/sprj.js';
 import { IMPORT_CODES, isImportError } from '../io/importError.ts';
 import { bestEffort } from '../util/safe.js';
 import { validateProject, issueLines } from '../engine/validate.ts';
 import { downloadFile } from '../util/download.js';
-import { normalizeWarnings, buildSkippedAndChanged, buildImportLogText, buildImportErrorSummary } from '../io/importSummary.js';
+import { normalizeWarnings, buildSkippedAndChanged, buildImportLogText, buildImportErrorSummary } from '../io/importSummary.ts';
 import { attachRecordedDates } from '../views/calcProfileTypes.ts';
 
 export function importedProjectName(project, meta, filename) {

@@ -52,7 +52,7 @@ ok(/^MIP 3\.3 · /m.test(md) && MIP_HISTORY === 'MIP 3.3', 'the history report i
 { // FC04: the matrix names its marks in the PRD words (✓ present · absent · — not in file) and the delta can be taken against any revision
   const any0 = milestoneGrid(revs, ms, 0), anyMid = milestoneGrid(revs, ms, 1);
   ok(any0.vs === revs[0].label && anyMid.vs === revs[1].label && any0.rows.every(r => r.delta === null || typeof r.delta === 'number'), 'Δ finish is taken against the chosen comparison revision, by index');
-  const src = (await import('fs')).readFileSync(new URL('../src/views/analysis/forensics/Compare.jsx', import.meta.url), 'utf8'), en = (await import('../src/i18n/en.js')).default;
+  const src = (await import('fs')).readFileSync(new URL('../src/views/analysis/forensics/Compare.tsx', import.meta.url), 'utf8'), en = (await import('../src/i18n/en.js')).default;
   ok(/'✓'/.test(src) && en['forensics.snap_legend'].startsWith('✓') && /not in file/.test(en['forensics.snap_legend']) && /data-testid="fx-hist-vs"/.test(src), 'snapshot matrix draws ✓ for present, · absent, — not in file; the grid has a comparison-revision picker');
 }
 

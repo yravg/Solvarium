@@ -5,7 +5,7 @@ import { METRICS } from '../../../analysis/quality/demo.js';
 import { scheduleOf } from '../../../analysis/quality/schedule.js';
 import { runGuards } from '../../../analysis/quality/integrity.js';
 import { LIBRARY, CATEGORIES, PRESETS, presetScheme, defOf, evaluate, runScheme, bandText, storedText, validateDef, exportScheme, importScheme, libraryByCode, schemeMarkdown, failingFirst, versionDelta, editableScheme, aliceBand, aliceIssueSheets, ACT_FIELDS, LINK_FIELDS, clauseOf } from '../../../analysis/quality/metrics.js';
-import './aliceStrings.js';
+import './aliceStrings.ts';
 import { maturity } from '../../../analysis/quality/scorecard.ts';
 import { useRevisions } from '../forensics/useRevisions.js';
 import { confirmDialog } from '../../../util/appDialog.ts';

@@ -8,7 +8,7 @@
 //   industryFileBytes(name, templateBytes, donorBytes?) -> Uint8Array   the .sprj of one file name
 import { parseIndustryFile } from './catalog.js';
 import { buildIndustryProject } from './build.js';
-import { encodeSprj, withDonorTables } from '../../io/sprjWrite.js';
+import { encodeSprj, withDonorTables } from '../../io/sprjWrite.ts';
 
 export { buildIndustryProject };
 export { INDUSTRY_SPECS, INDUSTRY_SPECS as SPECS, DEMO_TEMPLATE, DEMO_DONOR, SCENARIOS, industryFileName, industryFiles, parseIndustryFile } from './catalog.js';

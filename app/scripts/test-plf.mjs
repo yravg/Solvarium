@@ -1,7 +1,7 @@
 // P6BP-300 / P6BP-301: lossless .plf reader and writer. Golden files live outside the repo.
 import { readFileSync, readdirSync, existsSync, statSync } from 'node:fs';
 import { join } from 'node:path';
-import { parsePlf, writePlf, writePlfBytes, findNode, getPair, setPair } from '../src/io/plf.js';
+import { parsePlf, writePlf, writePlfBytes, findNode, getPair, setPair } from '../src/io/plf.ts';
 
 let fail = 0;
 const ok = (c, m) => { if (!c) fail++; console.log((c ? 'PASS  ' : 'FAIL  ') + m); };
@@ -105,7 +105,7 @@ ok(writePlf(parsePlf('(0||()())\0')) === '(0||()())\0', 'empty paren node with N
   ok(!!parsePlf(big).error, 'over 5 MB returns an error');
 }
 {
-  const src = readFileSync(new URL('../src/io/plf.js', import.meta.url), 'utf8');
+  const src = readFileSync(new URL('../src/io/plf.ts', import.meta.url), 'utf8');
   ok(!/^import /m.test(src) && !src.includes('workspace/') && !src.includes('DOMParser'), 'plf.js has no imports, workspace or DOM');
 }
 

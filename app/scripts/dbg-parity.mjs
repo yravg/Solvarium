@@ -15,10 +15,10 @@ import { fmtWork, fmtDate } from '../src/analysis/parity/units.js';
 import { decodeXERBytes, xerToProject, projectToXER, parseXER } from '../src/io/xer.js';
 import { P6_DIR } from './fixtures.mjs';
 import { writeXER } from '../src/io/xer.js';
-import { p6xmlToProject, p6xmlToTables } from '../src/io/p6xml.js';
+import { p6xmlToProject, p6xmlToTables } from '../src/io/p6xml.ts';
 import { writeP6XML } from '../src/io/p6xmlWrite.ts';
-import { mspxmlToProject, isMSPXML } from '../src/io/mspxml.js';
-import { precheck, xmlProblem, noActivities } from '../src/io/importCheck.js';
+import { mspxmlToProject, isMSPXML } from '../src/io/mspxml.ts';
+import { precheck, xmlProblem, noActivities } from '../src/io/importCheck.ts';
 import * as E from '../src/engine/engine.js';
 import { createStore } from '../src/projects/store.js';
 
@@ -99,7 +99,7 @@ async function xmlSection() {
     const back = await api.loadVersion(v2.id), first = await api.loadVersion(pr.cutoffs[0].id);
     ok(pr.cutoffs[0].activity_count === 4 && first.project.activities.map(a => a.id).join() === 'A10,A20,A30,M99', 'T-21-11: a P6 XML import saves as a new project');
     ok(v2.ver === 2 && v2.activity_count === 4 && back.project.activities.map(a => a.id).join() === '1.1,1.2,1.3,2' && E.solveCPM(back.project).makespan === E.solveCPM(mp).makespan, 'T-21-11: an MS Project XML import saves as the next version and solves the same');
-    const tsrc = readFileSync(new URL('../src/projects/ProjectsTab.jsx', import.meta.url), 'utf8'), asrc = appSource();
+    const tsrc = readFileSync(new URL('../src/projects/ProjectsTab.tsx', import.meta.url), 'utf8'), asrc = appSource();
     ok(/accept="[^"]*\.xml[^"]*" onChange=\{pv\.onProjFile\}/.test(tsrc) && tsrc.includes('pv.importVersionClick(sel.cutoff.id)') && asrc.includes('cid ? { toVersion: cid } : { toProject: true }') && asrc.includes('if (opts && opts.toVersion) this.projVersionFromImport(opts.toVersion, project, meta);'), 'T-21-11: the Projects Import picker takes .xml; Import as version routes the file to the selected project');
   }
 {
@@ -467,8 +467,8 @@ console.log('screens');
   const here = dirname(fileURLToPath(import.meta.url));
   const tmp = mkdtempSync(join(here, '../node_modules/.an-parity-'));
   const fwd = (f) => JSON.stringify(join(here, f).split(String.fromCharCode(92)).join('/'));
-  writeFileSync(join(tmp, 'entry.jsx'), `export { default as Parity } from ${fwd('../src/views/analysis/parity/Parity.jsx')};
-export { default as SetupUnits } from ${fwd('../src/views/analysis/parity/SetupUnits.jsx')};
+  writeFileSync(join(tmp, 'entry.jsx'), `export { default as Parity } from ${fwd('../src/views/analysis/parity/Parity.tsx')};
+export { default as SetupUnits } from ${fwd('../src/views/analysis/parity/SetupUnits.tsx')};
 export { renderToString } from 'react-dom/server';
 export { createElement } from 'react';`);
   const out = join(tmp, 'bundle.mjs');
@@ -519,7 +519,7 @@ console.log('parity stamp on exports (F01/F02)');
   setExportStamp(meta, { state: 'rejected' });
   ok(/parity not checked$/.test(stampLine()), 'a rejected file reads as not checked');
   const src = (f) => readFileSync(new URL(f, import.meta.url), 'utf8');
-  ok(['../src/analysis/forensics/xlsx.js', '../src/analysis/quality/xlsx.js', '../src/views/analysis/risk/common.jsx'].every(f => /downloadFile\(name, \w+, \w+\)/.test(src(f))) && /stamp \? stamped\(name, data\)/.test(src('../src/util/download.js')), 'every analysis download helper stamps its text (through util/download.js)');
+  ok(['../src/analysis/forensics/xlsx.js', '../src/analysis/quality/xlsx.js', '../src/views/analysis/risk/common.tsx'].every(f => /downloadFile\(name, \w+, \w+\)/.test(src(f))) && /stamp \? stamped\(name, data\)/.test(src('../src/util/download.js')), 'every analysis download helper stamps its text (through util/download.js)');
   ok(/setExportStamp\(ctx\.meta, ctx\.parity\)/.test(src('../src/views/analysis/Shell.tsx')), 'the analysis shell publishes the open revision to the stamp');
 }
 

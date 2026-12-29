@@ -5,5 +5,5 @@ export default defineFeature({
   id: 'F158', name: 'Transit calculator', category: 'resources',
   keywords: ['transit', 'eta', 'distance', 'nm', 'knots', 'speed', 'leg', 'jarak', 'kapal'],
   stories: ['XLG-234'], size: { w: 820, h: 720 },
-  load: () => import('../windows/F158Window.jsx'),
+  load: () => import('../windows/F158Window.tsx'),
 });

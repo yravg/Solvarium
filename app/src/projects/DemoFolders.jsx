@@ -3,7 +3,7 @@
 import React, { useState } from 'react';
 import { Icon, k, tint } from '../../vendor/yravg-a1/screens/app-shell';
 import { stop } from './a1.jsx';
-import { fmtSize } from './ProjectsTab.jsx';
+import { fmtSize } from './ProjectsTab.tsx';
 import { DEMO_FOLDERS, demoFileUrl } from './demoFiles.ts';
 import { INDUSTRY_SPECS, industryFiles } from '../demos/industry/catalog.js';
 import { industryDemoBytes } from '../demos/industry/browser.js';

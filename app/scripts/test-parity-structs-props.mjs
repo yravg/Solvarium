@@ -16,7 +16,7 @@ import * as TE from '../src/workspace/logic/tableEngine.js';
 import * as CB from '../src/workspace/logic/calendarBook.js';
 import * as UH from '../src/workspace/logic/undoHistory.ts';
 import * as SP from '../src/io/spider.js';
-import { spiderModelExt } from '../src/io/spiderModel.js';
+import { spiderModelExt } from '../src/io/spiderModel.ts';
 import { build, act } from './spider-synth.mjs';
 import { existsSync, readFileSync } from 'node:fs';
 import { spiderFixture } from './fixtures.mjs';

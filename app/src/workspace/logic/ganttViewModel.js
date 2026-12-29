@@ -19,7 +19,7 @@ import { markerOf } from './signals.js';
 import { paneAxis } from './ganttPanes.js';
 import { SPIDER_COLS, ASG_COL_DEFS, CHOOSABLE_COLS, LEVEL_ONLY_COLS, spiderCell, spiderSortValue, fmtFloatValue } from '../../analysis/gantt/spiderCols.js';
 import { finishDayOf } from '../../util/finishDay.js';
-import { spiderSummary } from '../../analysis/parity/spiderFloats.js';
+import { spiderSummary } from '../../analysis/parity/spiderFloats.ts';
 import { barRects } from '../../analysis/gantt/overloadBar.js';
 import { shapes as markerShapes } from '../../analysis/gantt/markers.js';
 import { asgExpenses, asgVolume, fmtAmount } from '../../analysis/gantt/asgTree.ts';

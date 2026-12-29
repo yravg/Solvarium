@@ -21,7 +21,7 @@ import { solveTimeCpm, solveTimeCpmFrom, WorkCalendar, levelP6Resources } from '
 import { projectToXER } from '../src/io/xer.js';
 import { cpmWithCalc } from '../src/workspace/logic/calcEngine.js';
 import { p6LevelProject } from '../src/workspace/logic/p6LiveEngine.js';
-import * as SPF from '../src/analysis/parity/spiderFloats.js';
+import * as SPF from '../src/analysis/parity/spiderFloats.ts';
 import { build, act, link, sd } from './spider-synth.mjs';
 import { spiderFixture } from './fixtures.mjs';
 

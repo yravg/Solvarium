@@ -55,7 +55,7 @@ console.log('IMP-001 P6 risks (RISKTYPE / PROJRISK / TASKRISK) are read by the i
   const gone = { ...A.project, activities: A.project.activities.filter(a => a.id !== S.codes[2]) };
   eq(p6Risks(gone)[0].acts, [S.codes[0]], 'an activity removed since the import is not named by the proposal');
 
-  const view = readFileSync(new URL('../src/views/analysis/risk/Register.jsx', import.meta.url), 'utf8');
+  const view = readFileSync(new URL('../src/views/analysis/risk/Register.tsx', import.meta.url), 'utf8');
   ok(/\.\.\.proposeRisks\(ctx\.project, ctx\.cpm, st\.result\), \.\.\.p6Risks\(ctx\.project, st\.register\)/.test(view) && /list\.filter\(p => !done\[p\.text\]\)/.test(view), 'the Register screen lists them with the other proposals (Accept, Edit then accept, Reject; a decided one is not shown again)');
 
   // export with the source file, then import again: the risks are still there, on the renumbered activities

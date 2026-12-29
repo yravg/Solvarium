@@ -3,7 +3,7 @@
 import { readFileSync } from 'node:fs';
 import { P6_GLOBAL } from '../src/workspace/p6bp/p6Layouts.generated.js';
 import { layoutGroups, copySpiderModes, spiderModesOf, recommendLayout, sourceKindOf, readShowProject, writeShowProject, exportRow, rowPlf, plfFileName, accountName, userLabel } from '../src/workspace/p6bp/openLayout.js';
-import { parsePlf } from '../src/io/plf.js';
+import { parsePlf } from '../src/io/plf.ts';
 import { layoutFromPlf } from '../src/io/plfLayout.js';
 import pack from '../src/i18n/ws/p6bp232.json' with { type: 'json' };
 

@@ -6,7 +6,7 @@ import { readFileSync, existsSync } from 'node:fs';
 import * as HN from '../src/workspace/logic/headerNav.js';
 import { ribbonModel, ribbonGroup, fuseStrip, assureFlow, guidedActive, generateActive, toolbarBars, barOrder } from '../src/workspace/logic/ribbon.js';
 import { styleBars } from '../src/workspace/logic/styleBars.js';
-import { resolveTab } from '../src/state/viewUrl.js';
+import { resolveTab } from '../src/state/viewUrl.ts';
 import * as P from '../src/workspace/logic/panels.js';
 import { placedAt } from '../src/plugins/commands.js';
 import { runAct } from '../src/workspace/shell/barActions.ts';

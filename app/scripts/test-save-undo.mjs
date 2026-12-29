@@ -7,7 +7,7 @@ import * as E from '../src/engine/engine.js';
 import * as P from '../src/workspace/logic/savePrefs.js';
 import * as V from '../src/workspace/logic/versions.js';
 import * as H from '../src/workspace/logic/undoHistory.ts';
-import { historyActions } from '../src/state/history.js';
+import { historyActions } from '../src/state/history.ts';
 
 let n = 0; const ok = (c, m) => { assert.ok(c, m); n++; };
 const eq = (a, b, m) => { assert.deepEqual(a, b, m); n++; };

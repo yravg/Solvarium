@@ -2,7 +2,7 @@
 // readCdBook) for engine-rs/golden/xlg-cd.json (gen-engine-golden.mjs). Hand-made cases with refusals (output { error }) plus seeded
 // synthetic NTPs and books (seed 4242). Synthetic platform codes PC-nn only, never client data.
 import { edate, cdFromNtp, ntpChain, timeToCd, DEFAULT_ADJ } from '../src/analysis/xlg/cdRules.js';
-import { readCdBook } from '../src/io/xlsxCdBook.js';
+import { readCdBook } from '../src/io/xlsxCdBook.ts';
 
 function rng(seed) { let s = seed >>> 0; return () => { s = (Math.imul(s, 1664525) + 1013904223) >>> 0; return s / 4294967296; }; }
 const ex = (f) => { try { return { out: f() }; } catch (e) { return { error: e.message }; } };

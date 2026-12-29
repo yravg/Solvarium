@@ -7,7 +7,7 @@ import * as E from '../src/engine/engine.js';
 import { build, act, link } from './spider-synth.mjs';
 import { spiderToProject } from '../src/io/spider.js';
 import { spiderAnalysis } from '../src/analysis/parity/api.js';
-import { syncSpiderSource } from '../src/io/spiderEdit.js';
+import { syncSpiderSource } from '../src/io/spiderEdit.ts';
 import { SPIDER_TABLES, TABLE_JSON, MAPPED, MINIMAL_SET, IGNORED, tableStatus } from '../src/workspace/logic/spiderSchema.js';
 import { decodeTsvBytes, encodeTsvText, parseDelimited, splitTableFiles, scanDateOrder, spiderJsonToTables, readTsvSet, projectToTsv, diffTables, tsvZip, tsvBytesOf } from '../src/workspace/logic/spiderTsv.js';
 
@@ -158,10 +158,10 @@ await t('F13 a project that never saw a table set (day grid -> tables, SP-18-34)
 const { FORMATS, DEFAULT_OPTIONS, cutCodes, exportReport, buildExport, spiderFacts, exportRoundTrip, exportPreCheck, conversionPreview, customName } = await import('../src/workspace/logic/exportFormats.js');
 const { resourceIcs, resourceIntervals, icsResources, icsPreview, icsSched } = await import('../src/workspace/logic/ics.js');
 const { tableToCsv, tableToJson, tableToHtml, tableToXlsx, columnKeys, projectTables } = await import('../src/workspace/logic/tableExport.js');
-const { mspxmlToProject } = await import('../src/io/mspxml.js');
+const { mspxmlToProject } = await import('../src/io/mspxml.ts');
 const { xerToProject, parseXER } = await import('../src/io/xer.js');
-const { p6xmlToProject } = await import('../src/io/p6xml.js');
-const { writeMSPXML } = await import('../src/io/mspxml.js');
+const { p6xmlToProject } = await import('../src/io/p6xml.ts');
+const { writeMSPXML } = await import('../src/io/mspxml.ts');
 const { unzipSync, strFromU8 } = await import('fflate');
 
 const riverside = () => E.datasets.construction();

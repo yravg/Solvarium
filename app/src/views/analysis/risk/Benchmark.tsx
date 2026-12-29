@@ -1,13 +1,13 @@
 import React, { useRef, useState } from 'react';
 import type { ChangeEvent, CSSProperties, ReactElement, ReactNode } from 'react';
-import { RiskStyle, riskState, currentResult, download, fmtFinish, dayIndex, LOW_ITERATIONS } from './common.jsx';
+import { RiskStyle, riskState, currentResult, download, fmtFinish, dayIndex, LOW_ITERATIONS } from './common.tsx';
 import { startSimulation } from '../../../analysis/risk/mcPool.js';
 import BenchmarkCurve from './BenchmarkCurve.tsx';
 import type { BenchmarkDateMarker } from './BenchmarkCurve.tsx';
-import { riskCaption } from './Results.jsx';
+import { riskCaption } from './Results.tsx';
 import { TOOLS, TOLERANCE, parseReference, compare, benchmarkMd, syntheticReference, referenceCsv, stressProject, triInputs } from '../../../analysis/risk/benchmark.ts';
 import type { BenchmarkCheck, BenchmarkCompareResult, BenchmarkTolerance, BenchmarkToolKey, BenchmarkVerdict, ParsedReferenceOk } from '../../../analysis/risk/benchmark.ts';
-import { Tag } from '../reports/bits.jsx';
+import { Tag } from '../reports/bits.tsx';
 import { tr } from '../../../i18n/index.js';
 import { Input } from '../../../design/ui';
 
@@ -226,7 +226,7 @@ export default function Benchmark({ ctx }: { ctx: RiskBenchmarkCtx }): ReactElem
           </> : null}
         </div>
         <div style={{ display: 'flex', flexDirection: 'column', gap: 10, minWidth: 0 }}>
-          {cmp && !cmp.blocked ? cmp.curves.map(cv => <BenchmarkCurve key={cv.id} curve={cv} res={res} dates={dates} startDate={ctx.startDate} toolName={TOOLS[tool]} />) : null}
+          {cmp && !cmp.blocked && res ? cmp.curves.map(cv => <BenchmarkCurve key={cv.id} curve={cv} res={res as any} dates={dates} startDate={ctx.startDate} toolName={TOOLS[tool]} />) : null}
           <div className="panel" data-testid="bench-timing"><div className="hd"><span className="lbl">{tr('risk.bench_runtime')}</span><TagBadge kind="warn">{tr('risk.bench_measured')}</TagBadge></div>
             <div style={{ padding: '8px 12px', display: 'flex', flexDirection: 'column', gap: 6 }}>
               {T ? <>

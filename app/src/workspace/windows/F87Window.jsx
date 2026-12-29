@@ -2,7 +2,7 @@
 // conflicting sources kept side by side until a person settles them, an errata index searched by the wrong text, and links from a specification fact to
 // an activity. Pure logic in logic/wiki.js; the store is the browser's localStorage (airl.wiki.v1), shared with the Skills window (F86).
 import React from 'react';
-import { Btn, Chip, Sec, Tabs } from './c04kit.jsx';
+import { Btn, Chip, Sec, Tabs } from './c04kit.tsx';
 import * as W from '../logic/wiki.js';
 
 const me = { type: 'human', name: 'user' };

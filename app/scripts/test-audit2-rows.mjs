@@ -6,7 +6,7 @@
 // Usage: node scripts/test-audit2-rows.mjs   (npm run test:audit2-rows)
 import { createServer } from 'node:http';
 import '../src/i18n/ws/register.js';
-import { mspxmlToProject } from '../src/io/mspxml.js';
+import { mspxmlToProject } from '../src/io/mspxml.ts';
 import * as NB from '../src/workspace/logic/normBooks.js';
 import { targetOf } from '../src/workspace/logic/collab.js';
 import { openTestDb } from '../../server/db/index.mjs';

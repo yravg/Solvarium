@@ -11,7 +11,7 @@ import { isIdentity } from '../../analysis/xlg/fieldPob.js';
 import { classify } from '../../analysis/xlg/fieldInbox.js';
 import { dueFromText } from '../../analysis/xlg/fieldActions.js';
 import { textDate } from '../../analysis/xlg/fieldUtil.js';
-import { probeLayer, readSignatures, readPdf, ocrPlan, ocrScan } from '../../io/fieldPdf.js';
+import { probeLayer, readSignatures, readPdf, ocrPlan, ocrScan } from '../../io/fieldPdf.ts';
 import { openWorkbook, profileFor, PROFILES, mapTemplate, readCoded, runningTotals } from '../../io/fieldXlsx.js';
 import { readDocx, momFromDocx } from '../../io/fieldDocx.ts';
 

@@ -14,7 +14,7 @@
 //   replayJ12051(E, smText, order)     -> { mk, ok }   the stored 227-day order through plain airl() (engine invariant chip)
 import { runSpiderLevel } from '../../analysis/parity/spiderLevel.js';
 import { spiderAnalysis } from '../../analysis/parity/api.js';
-import { stepsWork } from '../../analysis/parity/spiderRsc.js';
+import { stepsWork } from '../../analysis/parity/spiderRsc.ts';
 import { setResourceLevelling } from './calcOptions.js';
 import { offPage, BIG } from './offPage.js';
 import { resourceDependencies as airlDependencies } from '../../analysis/gantt/layers.js'; // the blocker of every delayed activity (SPG-16), shared with the Gantt arrows

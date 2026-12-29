@@ -11,7 +11,7 @@ import { Btn, Tagged, attrs, stop } from './a1.jsx';
 import './projects-home.css';
 import { pickPath, addFolder } from './StorageBar.tsx';
 import { fmtDate } from './store.js';
-import { LIB_CATS, OPENABLE, fmtSize, useFolderLibrary } from './ProjectsTab.jsx';
+import { LIB_CATS, OPENABLE, fmtSize, useFolderLibrary } from './ProjectsTab.tsx';
 import { TOP, pickedLibrary, entriesFromInput, entriesFromHandle } from './libraryCats.ts';
 import { tr } from '../i18n/index.js';
 import { bestEffort } from '../util/safe.js';

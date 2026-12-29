@@ -9,7 +9,7 @@ import * as E from '../../engine/engine.js';
 import { probBy } from '../../analysis/risk/sensitivity.js';
 import { activityBac, progressPct } from '../../analysis/gantt/progress.ts';
 import { signalFor, describeSignal, markerOf, signalsOf } from './signals.js';
-import { projectBac, moneyShort } from '../../util/projFmt.js';
+import { projectBac, moneyShort } from '../../util/projFmt.ts';
 import { tr } from '../../i18n/index.js';
 
 const money = moneyShort; // B4: the one money look (util/projFmt.js)

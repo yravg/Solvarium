@@ -5,22 +5,22 @@
 // on the message. PSPLIB .sm text is returned as { kind: 'SM', text } for the caller's own loader.
 import { decodeXERBytesWithInfo, xerToProject, writeXER } from './xer.js';
 import { applyW4Import } from './p6Memo.ts';
-import { p6xmlToProject } from './p6xml.js';
-import { mspxmlToProject, isMSPXML } from './mspxml.js';
-import { mppToProject, isOleCompound } from './mpp.js';
-import { xmlProblem, noActivities } from './importCheck.js';
+import { p6xmlToProject } from './p6xml.ts';
+import { mspxmlToProject, isMSPXML } from './mspxml.ts';
+import { mppToProject, isOleCompound } from './mpp.ts';
+import { xmlProblem, noActivities } from './importCheck.ts';
 import { guardUpload } from './uploadGuard.js';
 import { spiderToProject } from './spider.js';
 import { attachViewSource } from './spiderViewSource.ts';
 import { isSprj, sprjToSpiderJSON } from './sprj.js';
 import { readGanttWorkbook, ganttToProject, taskSheetToProject, csvToWorkbook } from './xlsxGantt.js';
 import { importWithTemplates } from './xlsxTemplates.ts';
-import { listFromWorkbook } from './activityList.js';
+import { listFromWorkbook } from './activityList.ts';
 import { IMPORT_CODES, isImportError } from './importError.ts';
 import { tr } from '../i18n/index.js';
 import { isRecipeMatrix, parseRecipeMatrix, recipeProject, recipeWorkbook, csvRows } from '../analysis/alice/recipeMatrix.js';
 import { isSlvBytes, decodeSlvDocument } from './slvFormat.js';
-import { isYrmBytes, isYrmObject, yrmToProject } from './yrmFormat.js';
+import { isYrmBytes, isYrmObject, yrmToProject } from './yrmFormat.ts';
 import { isUniversalXlsxWorkbook, parseUniversalXlsxWorkbook } from './xlsxUniversal.js';
 import { isIfcScheduleBytes, importIfc43ToProject } from './ifc43Adapter.ts';
 import { engineApi } from '../engine/engineApi.js';

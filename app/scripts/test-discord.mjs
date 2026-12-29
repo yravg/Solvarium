@@ -4,7 +4,7 @@
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import * as N from '../src/alerts/notify.js';
-import { CHANNELS as DIST } from '../src/analysis/reports/distribution.js';
+import { CHANNELS as DIST } from '../src/analysis/reports/distribution.ts';
 import ws from '../src/i18n/ws/alerts.json' with { type: 'json' };
 
 let n = 0; const ok = (c, m) => { assert.ok(c, m); n++; }; const eq = (a, b, m) => { assert.deepEqual(a, b, m); n++; };

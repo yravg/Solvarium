@@ -127,7 +127,7 @@ console.log('Part I-02: data distribution');
   ok(!og.disabled && og.sub.filter(r => !r.disabled).length === 3, 'when F66 is available the row is enabled and three entries are live');
   const cumAct = R.actOf(dd.children[1]).props, finAct = R.actOf(dd.children[0]).props;
   ok(cumAct.cum === true && finAct.cum == null, 'the cumulative entry asks for the cumulative line; the histogram entry leaves it at its default');
-  ok(/initial\.cum\) setCum\(true\)/.test((await import('node:fs')).readFileSync(new URL('../src/workspace/windows/F66Dist.jsx', import.meta.url), 'utf8')), 'F66Dist honours the cum prop of the menu entry');
+  ok(/initial\.cum\) setCum\(true\)/.test((await import('node:fs')).readFileSync(new URL('../src/workspace/windows/F66Dist.tsx', import.meta.url), 'utf8')), 'F66Dist honours the cum prop of the menu entry');
   const trm = (calc) => R.reportsGroup({ t: (k) => k, features: new Map([['F47', { id: 'F47', state: 'open', minRole: 'viewer' }]]), role: 'admin', pick: () => {}, calculated: calc }).sub.find(r => r.testid === 'reports-menu-transfer');
   ok(trm(false).disabled && trm(false).reason === 'ws.imx.av_no_calc', 'I-01 disabled with reason: no calculation, the Transfer entry is disabled and says "Calculate the schedule first (F9)"');
   ok(!trm(true).disabled && !trm(undefined).disabled, 'I-01: with a calculation (or when unknown) the Transfer entry is enabled');
@@ -269,7 +269,7 @@ console.log('Part I-03: import from text');
 console.log('Part I-04: MSP UID key, WBS to code, re-import summary');
 {
   const M = await import('../src/workspace/logic/mspMatch.js');
-  const { mspxmlToProject } = await import('../src/io/mspxml.js');
+  const { mspxmlToProject } = await import('../src/io/mspxml.ts');
   const { mspUserData } = await import('../src/workspace/logic/importWizard.js');
   const task = (uid, name, wbs, lvl, sum, pred) => '<Task><UID>' + uid + '</UID><ID>' + uid + '</ID><Name>' + name + '</Name><Type>0</Type><IsNull>0</IsNull><WBS>' + wbs + '</WBS><OutlineNumber>' + wbs + '</OutlineNumber><OutlineLevel>' + lvl + '</OutlineLevel><Summary>' + sum + '</Summary>'
     + (sum ? '' : '<Duration>PT40H0M0S</Duration>') + (pred ? '<PredecessorLink><PredecessorUID>' + pred + '</PredecessorUID><Type>1</Type><LinkLag>0</LinkLag><LagFormat>7</LagFormat></PredecessorLink>' : '') + '</Task>';

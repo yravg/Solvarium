@@ -405,7 +405,7 @@ console.log('\n— version round trips: in progress, complete, hour durations, c
 // ---------------------------------------------------------------- pre-export validator (F03)
 console.log('\n— pre-export validator: fidelity warnings and blocking errors —');
 {
-  const { checkExport } = await import('../src/io/xerCheck.js');
+  const { checkExport } = await import('../src/io/xerCheck.ts');
   const base = E.buildConstruction();
   const c0 = checkExport(base);
   ok(c0.ok && c0.warnings.length === 0 && c0.carries.activities === base.activities.length && c0.carries.calendars === Object.keys(base.calendars).length, 'construction: no warnings, report lists activities / calendars / resources / links ' + JSON.stringify(c0.carries));
@@ -430,7 +430,7 @@ console.log('\n— pre-export validator: fidelity warnings and blocking errors �
 // ---------------------------------------------------------------- export a stored version (F03)
 console.log('\n— export from a stored project version —');
 {
-  const { exportVersionXER } = await import('../src/io/xerExport.js');
+  const { exportVersionXER } = await import('../src/io/xerExport.ts');
   const { createStore } = await import('../src/projects/store.js');
   const mem = () => { const m = new Map(); return { getItem: k => (m.has(k) ? m.get(k) : null), setItem: (k, v) => m.set(k, String(v)), removeItem: k => m.delete(k), key: i => [...m.keys()][i], get length() { return m.size; } }; };
   const store = createStore({ E, storage: mem(), fetchText: async () => '' });
@@ -456,7 +456,7 @@ console.log('\n— export from a stored project version —');
 // ---------------------------------------------------------------- revision provenance (F03)
 console.log('\n— revision provenance: stable IDs, bridged links, change note —');
 {
-  const { exportVersionXER } = await import('../src/io/xerExport.js');
+  const { exportVersionXER } = await import('../src/io/xerExport.ts');
   const { createStore } = await import('../src/projects/store.js');
   const mem = () => { const m = new Map(); return { getItem: k => (m.has(k) ? m.get(k) : null), setItem: (k, v) => m.set(k, String(v)), removeItem: k => m.delete(k), key: i => [...m.keys()][i], get length() { return m.size; } }; };
   const store = createStore({ E, storage: mem(), fetchText: async () => '' });
@@ -538,7 +538,7 @@ console.log('\n— Export dialog wired to the exporter and validator —');
   ok(/key: 'xer', label: 'Classic Layout \.xer', onClick: \(\) => this\.openXerDialog\(\)/.test(app) && /if \(!p \|\| !this\.projApi\) \{ this\.onExportXER\(format\); return; \}/.test(app), 'Gantt export menu opens the dialog; with no saved project it downloads the open schedule');
   ok(/this\.downloadText\(r\.name, r\.text, r\.name\.endsWith\('\.xml'\) \? 'application\/xml' : 'application\/octet-stream'\)/.test(app) && /if \(!r \|\| !r\.text\) return;/.test(app), 'Continue downloads the checked file; a blocked version has no file to download');
   // the dialog renders a real exportVersionXER report
-  const { exportVersionXER } = await import('../src/io/xerExport.js');
+  const { exportVersionXER } = await import('../src/io/xerExport.ts');
   const { createStore } = await import('../src/projects/store.js');
   const mem = () => { const m = new Map(); return { getItem: k => (m.has(k) ? m.get(k) : null), setItem: (k, v) => m.set(k, String(v)), removeItem: k => m.delete(k), key: i => [...m.keys()][i], get length() { return m.size; } }; };
   const store = createStore({ E, storage: mem(), fetchText: async () => '' });
@@ -568,7 +568,7 @@ export { createElement } from 'react';`);
 console.log('\n— Export to P6 entry points —');
 {
   const { readFileSync: rf } = await import('node:fs');
-  const app = appSource(), tabSrc = rf(new URL('../src/projects/ProjectsTab.jsx', import.meta.url), 'utf8');
+  const app = appSource(), tabSrc = rf(new URL('../src/projects/ProjectsTab.tsx', import.meta.url), 'utf8');
   ok(/data-testid="version-export-xer"[^\n]*onClick=\{\(\) => pv\.exportXer\(sel\.cutoff\.id, sel\.project\.id\)\}/.test(tabSrc), 'Projects version row: Export to P6 opens the dialog on the selected version');
   ok(/data-testid="picker-export-xer"[\s\S]*?onClick=\{\(\) => pv\.exportXer\(c\.id, p\.id\)\}/.test(tabSrc), 'version picker: Export to P6 opens the dialog on the open version');
   ok(/exportXer: \(cid, projectId\) => this\.openXerDialog\(cid, projectId\)/.test(app) && /onClick: \(\) => this\.openXerDialog\(\)/.test(app), 'both entries and the Gantt export menu route to the same dialog');
@@ -607,7 +607,7 @@ export { createElement } from 'react';`);
 // ---------------------------------------------------------------- round-trip check wired (F03)
 console.log('\n— round-trip check: re-import the exported file and diff it against the version —');
 {
-  const { exportVersionXER, roundTripCheck } = await import('../src/io/xerExport.js');
+  const { exportVersionXER, roundTripCheck } = await import('../src/io/xerExport.ts');
   const { createStore } = await import('../src/projects/store.js');
   const mem = () => { const m = new Map(); return { getItem: k => (m.has(k) ? m.get(k) : null), setItem: (k, v) => m.set(k, String(v)), removeItem: k => m.delete(k), key: i => [...m.keys()][i], get length() { return m.size; } }; };
   const store = createStore({ E, storage: mem(), fetchText: async () => '' });
@@ -624,12 +624,12 @@ console.log('\n— round-trip check: re-import the exported file and diff it aga
   ok(r1.state === 'diff' && r1.rows.some(r => r.id === 'A3' && r.field === 'status' && r.source === 'Active' && r.file === 'NotStart'), 'a changed file shows the difference row (A3 status Active → NotStart)');
   const r2 = roundTripCheck(rep.project, 'not a schedule');
   ok(r2.state === 'unreadable' && /ERMHDR/.test(r2.error), 'an unreadable file gives the unreadable state with the reason');
-  const { exportVersionP6XML, xerToP6XML } = await import('../src/io/xerExport.js');
+  const { exportVersionP6XML, xerToP6XML } = await import('../src/io/xerExport.ts');
   const xrep = await exportVersionP6XML(E, store, pr.cutoffs[0].id);
   ok(xrep.name.endsWith('.xml') && /^<\?xml/.test(xrep.text) && xrep.check.warnings.every(w => w.code !== 'xml-cross-dates'), 'P6 XML export: .xml name, XML text, no cross-project warning without cross-project links');
   const rx = roundTripCheck(xrep.project, xrep.text);
   ok(rx.state === 'ok' && rx.rows.length === 0 && rx.checked === base.activities.length, 'P6 XML re-imports with zero differences (status, actuals, remaining, holiday, data date)');
-  const { exportVersionMSP } = await import('../src/io/xerExport.js');
+  const { exportVersionMSP } = await import('../src/io/xerExport.ts');
   const mrep = await exportVersionMSP(E, store, pr.cutoffs[0].id);
   ok(mrep.name.endsWith('-msp.xml') && /<Project xmlns="http:\/\/schemas.microsoft.com\/project"/.test(mrep.text) && mrep.check.errors.length === 0, 'MS Project XML export: -msp.xml name, MSPDI text, same blocking check as the .xer');
   const rm = roundTripCheck(mrep.project, mrep.text);
@@ -673,7 +673,7 @@ console.log('\n— WP2 1: contract finish for CPLI (PROJECT plan_end_date, else 
   ok(parseXER(projectToXER(cons, cc, { cpm: cc, start: '2024-07-15' })).tables.PROJECT.rows[0].plan_end_date === '' && ce.project.deadlineSource === 'none', 'an engine export leaves Must Finish By blank (the scheduled finish is not a contract date): CPLI is not faked to 1.00');
   ok(!/eot|register/i.test(JSON.stringify(a.meta.deadline)), 'the EoT register is never read here');
   // MS Project XML: FinishDate is the scheduled finish, not a must-finish
-  const { mspxmlToProject } = await import('../src/io/mspxml.js');
+  const { mspxmlToProject } = await import('../src/io/mspxml.ts');
   const m = mspxmlToProject('<?xml version="1.0"?><Project xmlns="http://schemas.microsoft.com/project"><Name>M</Name><StartDate>2025-01-06T08:00:00</StartDate><FinishDate>2025-02-28T17:00:00</FinishDate><MinutesPerDay>480</MinutesPerDay><CalendarUID>1</CalendarUID><Calendars><Calendar><UID>1</UID><Name>S</Name><IsBaseCalendar>1</IsBaseCalendar></Calendar></Calendars><Tasks><Task><UID>1</UID><ID>1</ID><Name>T</Name><OutlineLevel>1</OutlineLevel><WBS>1</WBS><Duration>PT16H0M0S</Duration></Task></Tasks></Project>');
   ok(m.project.deadlineSource === 'none' && m.project.deadlineWd === null, 'MSP XML FinishDate is not mistaken for a contract finish date');
 }

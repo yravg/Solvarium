@@ -9,7 +9,7 @@
 // links); one without progress goes when removeUnstarted (the board's tick, on by default), else it stays flagged. A duration that differs from
 // gen.dur (what the generator wrote) is a hand edit and is kept; so is a name that differs from gen.name. A manual link (no gen) stays while both
 // ends exist; one into a removed activity goes with it and is counted.
-import { toDays, lagToDays } from './units.js';
+import { toDays, lagToDays } from './units.ts';
 
 export const started = (a) => a.actStart != null || a.actFinish != null || /active|progress|complete/i.test(String(a.status || ''));
 const fmt = (v) => (Math.round((+v || 0) * 100) / 100).toLocaleString('en-GB');

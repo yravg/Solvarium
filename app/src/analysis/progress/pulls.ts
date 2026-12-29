@@ -4,7 +4,7 @@
 //   source: { id, kind: 'csv' | 'api' | 'p6' | 'opc' | 'sharepoint', url?, cadence: { every, ... }, mode: 'full' | 'auto' | 'partial', lastAt? }
 //   adapter: async (source) => { rows: [{ id, pct?, actStart?, actFinish?, remain?, asOf? }], statusDay }   (day indices, as statusUpdate takes them)
 import { statusUpdate } from './status.js';
-import { nextDue } from '../reports/distribution.js';
+import { nextDue } from '../reports/distribution.ts';
 
 export type ProgressPullKind = 'csv' | 'api' | 'p6' | 'opc' | 'sharepoint';
 export type ProgressPullMode = 'full' | 'auto' | 'partial';

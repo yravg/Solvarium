@@ -65,7 +65,7 @@ console.log('\n— import templates (Templates menu): each one re-imports throug
   const T = await import('../src/io/importTemplates.js');
   const { unzipSync, strFromU8 } = await import('fflate');
   const E = await import('../src/engine/engine.js');
-  const { xmlProblem } = await import('../src/io/importCheck.js');
+  const { xmlProblem } = await import('../src/io/importCheck.ts');
   const { en, id: idTable } = await Promise.all([import('../src/i18n/en.js'), import('../src/i18n/id.js')]).then(([a, b]) => ({ en: a.default, id: b.default }));
   const project = E.buildConstruction();
   ok(T.IMPORT_TEMPLATES.map(t => t.id).join() === 'schedule,estimates,risks,eot,benchmarks,contract,progress', 'seven templates: schedule, estimates, risks, eot, benchmarks, contract, progress');

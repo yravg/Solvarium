@@ -7,7 +7,7 @@ import { calcEngineOptions } from '../../workspace/logic/calcEngine.js';
 import { runHealth } from '../../agent/dcma.js';
 import { safeUnzip } from '../../io/safeZip.js';
 import { writeXlsx } from '../quality/xlsx.js';
-import { impactBand } from './bands.js';
+import { impactBand } from './bands.ts';
 import { listSheets, parseSheet, parseSharedStrings, toU8 } from '../../io/xlsxGantt.js';
 
 export const PROB_BANDS = ['VL', 'L', 'M', 'H', 'VH']; // ≤ 10, < 30, < 45, < 70, ≥ 70 % (bands as drawn on the Exposure board)

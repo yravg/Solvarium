@@ -3,11 +3,11 @@ import React from 'react';
 import type { MouseEvent, ReactElement, ReactNode } from 'react';
 import './c10.css';
 
-import { Btn as RawC4Btn } from './c04kit.jsx';
+import { Btn as RawC4Btn } from './c04kit.tsx';
 import { tr } from '../../i18n/index.js';
 import { helpFor, scopeOf } from '../logic/helpFor.js';
 import { openHelp } from '../../help/open.js';
-export { Chip, Sec, Kpi, Tabs, Bar, Radio, Check, useAppRev } from './c04kit.jsx';
+export { Chip, Sec, Kpi, Tabs, Bar, Radio, Check, useAppRev } from './c04kit.tsx';
 
 const C4Btn = RawC4Btn as unknown as (props: Record<string, unknown>) => ReactElement | null;
 

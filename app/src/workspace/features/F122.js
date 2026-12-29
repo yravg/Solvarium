@@ -5,5 +5,5 @@ export default defineFeature({
   id: 'F122', name: 'HLV book', category: 'control',
   keywords: ['hlv', 'heavy lift', 'vessel', 'gantt', 'hourly', 'dpr', 'period', 'cut-off', 'reissue', 'print', 'offshore', 'kapal'],
   stories: ['XLG-60', 'XLG-61', 'XLG-62', 'XLG-63', 'XLG-64', 'XLG-76', 'XLG-77', 'XLG-78', 'XLG-79', 'XLG-165'], size: { w: 1200, h: 760 },
-  load: () => import('../windows/F122Window.jsx'),
+  load: () => import('../windows/F122Window.tsx'),
 });

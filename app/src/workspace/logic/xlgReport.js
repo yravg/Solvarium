@@ -5,7 +5,7 @@
 // type ends with them (withAdded), so the builder ticks them like its own and F159 writes them too.
 import * as E from '../../engine/engine.js';
 import { bestEffort } from '../../util/safe.js';
-import { healthModel, dcma14Model, vesselModel, scenarioModel } from '../../analysis/xlg/reportModel.js';
+import { healthModel, dcma14Model, vesselModel, scenarioModel } from '../../analysis/xlg/reportModel.ts';
 import { runHealth } from '../../agent/dcma.js';
 import { activeScheme } from './healthView.js';
 import { planFor, scenarioEngine } from './scenarioPlan.js';

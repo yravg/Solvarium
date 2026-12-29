@@ -3,7 +3,7 @@
 import { datasets, solveCPM } from '../src/engine/engine.js';
 import { statusUpdate, conflictOf } from '../src/analysis/progress/status.js';
 import { parseGeometry, deriveChart, libraryOf, addChart, removeChart, renameChart, toF72, writeBackUdfs } from '../src/analysis/tlchart/derive.js';
-import { addUserFields } from '../src/io/xerUdf.js';
+import { addUserFields } from '../src/io/xerUdf.ts';
 import { projectToXER, parseXER } from '../src/io/xer.js';
 import { xerUserData } from '../src/workspace/logic/importWizard.js';
 import { simulate } from '../src/analysis/risk/mc.js';
@@ -13,7 +13,7 @@ import { recoveryPlan } from '../src/analysis/forensics/recovery.js';
 import { riverside, rev } from './forensics-fixture.mjs';
 import { runHealth } from '../src/agent/dcma.js';
 import { DEFAULT_SCHEME, presetScheme } from '../src/analysis/quality/metrics.js';
-import { newItem, transition, distribute, nextDue, dueNow, trackDecisions } from '../src/analysis/reports/distribution.js';
+import { newItem, transition, distribute, nextDue, dueNow, trackDecisions } from '../src/analysis/reports/distribution.ts';
 import { parseProgressCsv, runPull, pullsDue } from '../src/analysis/progress/pulls.ts';
 
 let fails = 0;

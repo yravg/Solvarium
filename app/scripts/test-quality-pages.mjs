@@ -4,8 +4,8 @@
 // failing check. Hand-computed on small inputs, plus the real files. Run: node scripts/test-quality-pages.mjs
 import fs from 'node:fs';
 import * as E from '../src/engine/engine.js';
-import * as Q from '../src/analysis/quality/pages.js';
-import { openOrgRuns, mergeRuns } from '../src/analysis/quality/benchRunsSync.js';
+import * as Q from '../src/analysis/quality/pages.ts';
+import { openOrgRuns, mergeRuns } from '../src/analysis/quality/benchRunsSync.ts';
 
 let fail = 0, pass = 0;
 const ok = (c, m, got) => { if (c) pass++; else fail++; console.log(`${c ? 'PASS' : 'FAIL'}  ${m}${!c && got !== undefined ? '  → ' + JSON.stringify(got) : ''}`); };
@@ -102,7 +102,7 @@ console.log('— CH23 solvers (CHS-420..431) —');
 {
   ok(Q.SOLVERS.map(s => s.id).join() === 'cpm,level,opt,spider,gen', 'five solvers');
   ok(Q.ALGORITHMS.map(a => a.id).join() === 'sa,gadj', 'algorithms: SA and GA·DJ only');
-  const src = fs.readFileSync(new URL('../src/analysis/quality/pages.js', import.meta.url), 'utf8') + fs.readFileSync(new URL('../src/i18n/ws/quality.json', import.meta.url), 'utf8');
+  const src = fs.readFileSync(new URL('../src/analysis/quality/pages.ts', import.meta.url), 'utf8') + fs.readFileSync(new URL('../src/i18n/ws/quality.json', import.meta.url), 'utf8');
   ok(!/NSGA|DFPA/i.test(src), 'no NSGA-II or DFPA anywhere in the page logic or its strings');
   ok(Q.solverTools('opt').map(t => t.id + ':' + t.tier).join() === 'q:optimize:T2,q:optimize_n:T2' && Q.solverTools('cpm').map(t => t.tier).join() === 'T0,T1', 'tools with their tier from tiers.js');
   ok(Q.autoIters(30) === 20000 && Q.autoIters(61) === 88000 && Q.autoIters(61, 'deep') === 200000 && Q.autoIters(30, 'quick') === 5000, 'auto iterations: 20,000 / 88,000, effort, clamp 200,000');

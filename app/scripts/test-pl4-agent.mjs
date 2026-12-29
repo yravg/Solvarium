@@ -100,7 +100,7 @@ section('AGT-001 the chat agent reaches the engine and the open plan only throug
   const throws = (f) => { try { f(); return false; } catch (e) { return e instanceof TypeError; } };
 
   // the source of the agent's turn code: no engine solve and no write of the plan outside the API
-  const CODE = ['state/agent.js', 'state/agentChat.js', 'agent/agent.js', 'agent/analysisTools.js', 'agent/analysisLive.js', 'agent/sources.js', 'agent/spiderAnswers.js', 'agent/kbChat.js', 'workspace/logic/chatWire.js', 'workspace/logic/editStream.js'];
+  const CODE = ['state/agent.js', 'state/agentChat.ts', 'agent/agent.js', 'agent/analysisTools.js', 'agent/analysisLive.js', 'agent/sources.js', 'agent/spiderAnswers.js', 'agent/kbChat.js', 'workspace/logic/chatWire.js', 'workspace/logic/editStream.js'];
   const SOLVE = /\.(solveCPM|airl|makeOrder|crashWhatIf|computeCosts)\(|\blevelPlan\(/, WRITE = /\b(this|app)\.(project|baseline|leveled|levelEvents|order|orderRule)\s*=(?!=)/;
   const own = (ln) => ln.replace(/\b(S|schedule\(\)|schedule)\.\w+\(/g, ''); // a call of the API itself
   const bad = [];
@@ -208,7 +208,7 @@ try {
     const cut = await mk('cut'), [c] = await send(cut, Q);
     ok(c.warn && c.mode === 'rules' && /unavailable/.test(c.text) && cut.state.agent.stream === '', 'a reply that drops mid-way is reported and the half text is cleared', c.text);
 
-    const tab = read('../src/views/AgentTab.jsx'), chat = (read('../src/state/agentChat.js') + read('../src/state/agentChatTurns.js'));
+    const tab = read('../src/views/AgentTab.jsx'), chat = (read('../src/state/agentChat.ts') + read('../src/state/agentChatTurns.ts'));
     ok(/v\.agStream \? <div data-testid="agent-stream" aria-live="polite"/.test(tab) && /out\.agStream = ag\.stream \|\| ''/.test(chat), 'the busy bubble of the thread renders the streamed text (announced politely to a screen reader)');
   }
 

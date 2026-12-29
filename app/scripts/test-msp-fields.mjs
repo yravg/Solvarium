@@ -2,7 +2,7 @@
 // the Gantt Export menu offers P6 XML and MS Project XML, and the XER export carries the straightforward P6 fields the importer reads.
 // Hand-built files with invented names; nothing from a real file. ASSUMED (see the "ASSUMED" comments in io/mspxml.js): MSP FieldName gives the
 // user field type, an outline code value that is not in the code's value list is skipped and counted.
-import { mspxmlToTables, mspxmlToProject, writeMSPXML } from '../src/io/mspxml.js';
+import { mspxmlToTables, mspxmlToProject, writeMSPXML } from '../src/io/mspxml.ts';
 import { parseXER, writeXER, xerToProject, projectToXER } from '../src/io/xer.js';
 import { ioActions } from '../src/state/io.js';
 import * as E from '../src/engine/engine.js';

@@ -12,7 +12,7 @@ import { createHash } from 'node:crypto';
 import { existsSync, readFileSync, readdirSync } from 'node:fs';
 import { join } from 'node:path';
 import { sprjToSpiderJSON } from '../src/io/sprj.js';
-import { encodeSprj, withDonorTables } from '../src/io/sprjWrite.js';
+import { encodeSprj, withDonorTables } from '../src/io/sprjWrite.ts';
 import { readSchedule } from '../src/io/readSchedule.js';
 import { INDUSTRY_SPECS, buildIndustryProject, industryFileName, industryFileBytes, industryFiles, parseIndustryFile, DEMO_TEMPLATE, DEMO_DONOR } from '../src/demos/industry/index.js';
 import { threePointInputs } from '../src/analysis/risk/scenarioSiblings.ts';

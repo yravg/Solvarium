@@ -134,7 +134,7 @@ console.log('\n— (4) buildConstruction → export → import —');
 // ---------------------------------------------------------------- (W-31) everything the file holds reaches the window models
 console.log('\n— (W-31) tables beyond the schedule reach the window models —');
 {
-  const M = await import('../src/io/spiderModel.js');
+  const M = await import('../src/io/spiderModel.ts');
   const KNOW = (await import('../src/io/sprjKnowledge.ts')).default;
   const miss = KNOW.keys.filter(k => !M.SPIDER_IMPORT_MAP[k]);
   check(miss.length === 0, `every one of the ${KNOW.keys.length} JSON tables has a target or a stated reason (${miss.slice(0, 5).join(', ') || 'none missing'})`);

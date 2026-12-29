@@ -21,7 +21,7 @@ import { normalizeLimits, limitsForEngine, fundingInflows, stampInflows, atMs } 
 import * as E from '../src/engine/engine.js';
 import { dayToIso, isoToMs } from '../src/workspace/logic/ctx.js';
 import * as NW from '../src/analysis/parity/network.js';
-import * as RSC from '../src/analysis/parity/spiderRsc.js';
+import * as RSC from '../src/analysis/parity/spiderRsc.ts';
 import * as SP from '../src/io/spider.js';
 import { makeApi } from '../src/workspace/api.js';
 

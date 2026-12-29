@@ -24,7 +24,7 @@ console.log('static');
   ok(hit('what-if')[0] === 'open:F80' && hit('skenario')[0] === 'open:F80', 'what-if (and the Indonesian word) find Scenarios');
   const rv = await import('../src/workspace/logic/rightViews.js');
   ok(typeof rv.shownRightRows === 'function' && rv.shownRightRows(() => true).every(r => r.id), 'FEAT-26: the right-pane chooser lists only views that have a window');
-  ok(!/demos · versions are data-date snapshots · \{open \? 'open ' \+ open\.code : 'none open'\}/.test(src('projects/ProjectsTab.jsx')), 'UX-11: the Projects header no longer says "none open" from the store row alone');
+  ok(!/demos · versions are data-date snapshots · \{open \? 'open ' \+ open\.code : 'none open'\}/.test(src('projects/ProjectsTab.tsx')), 'UX-11: the Projects header no longer says "none open" from the store row alone');
 }
 
 const browser = await chromium.launch();

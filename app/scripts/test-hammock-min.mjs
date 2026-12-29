@@ -17,7 +17,7 @@
 // Optional real-export gate: none exists (no Spider export in hand carries a hammock with an assignment under levelling): the suite prints it as SKIP.
 //
 // Usage: npm run test:hammock-min
-import * as RSC from '../src/analysis/parity/spiderRsc.js';
+import * as RSC from '../src/analysis/parity/spiderRsc.ts';
 import * as NW from '../src/analysis/parity/network.js';
 import * as SP from '../src/io/spider.js';
 import { runSpiderLevel, levelledForApp, normalizeLevelOptions } from '../src/analysis/parity/spiderLevel.js';

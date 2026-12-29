@@ -18,7 +18,7 @@ import { runHealth } from '../src/agent/dcma.js';
 import { DEFAULT_SCHEME } from '../src/analysis/quality/metrics.js';
 import { problemsOf } from '../src/workspace/shell/problemsFeed.ts';
 import { buildProblems } from '../src/workspace/logic/problems.js';
-import { historyActions } from '../src/state/history.js';
+import { historyActions } from '../src/state/history.ts';
 import { withDeadline } from './lib-deadline.mjs';
 
 let n = 0; const ok = (c, m) => { assert.ok(c, m); n++; };
@@ -107,7 +107,7 @@ console.log('IMP-007 above the threshold the CPM leaves the page');
     ok(a.project === e2, 'Undo restores the earlier edit');
     const t0 = Date.now(); while (a.baseline.makespan !== E.solveCPM(e2).makespan || a._bigJob) { if (Date.now() - t0 > 30000) throw new Error('no catch-up'); await new Promise(r => setTimeout(r, 10)); }
     eq(a.baseline, E.solveCPM(e2), 'and its dates are calculated then (wsBigCatchUp)');
-    ok(/if \(this\.wsBigCatchUp\) this\.wsBigCatchUp\(\)/.test(src('state/history.js')), 'the undo timeline asks for it on every restore');
+    ok(/if \(this\.wsBigCatchUp\) this\.wsBigCatchUp\(\)/.test(src('state/history.ts')), 'the undo timeline asks for it on every restore');
 
     const loop = dur(a.project, 'A0', 2); loop.activities[0] = { ...loop.activities[0], preds: [{ id: 'A2', type: 'FS', lag: 0 }] };
     const s2 = spawned, rb = a.wsCommit(loop, 'Loop'); // D2: validateProject finds the cycle before the worker is asked
@@ -135,7 +135,7 @@ console.log('IMP-007 values kept per project, not per render');
   app.project = dur(app.project, 'A7', 9); ok(app.actMap() !== m && app.actMap().get('A7').dur === 9, 'a new one for an edited project');
   const p = net(50), cpm = E.solveCPM(p);
   eq(currentPhase(p, cpm, 'A7', new Map(p.activities.map(a => [a.id, a]))), currentPhase(p, cpm, 'A7'), 'selector bar: the phase of the selection through the Map equals the scan');
-  const app_ = src('App.jsx'), chat = (src('state/agentChat.js') + src('state/agentChatTurns.js')), gv = src('state/ganttView.js');
+  const app_ = src('App.jsx'), chat = (src('state/agentChat.ts') + src('state/agentChatTurns.ts')), gv = src('state/ganttView.js');
   ok(/this\.actMap\(\)\.get\(st\.selection\)/.test(app_) && !/buildProjectSummary\(p\)\.text;\s*$/m.test(chat) && /out\.agSummary = \(\) => this\.memo\('agSum', \[p\]/.test(chat), 'the selection is one Map lookup; the agent project summary is built when the card is open, once per project');
   ok(/this\.memo\('gtRowList'/.test(gv) && /this\.memo\('gtBranch'/.test(gv), 'the lazy Gantt row list and the branch caption are kept per project');
 }

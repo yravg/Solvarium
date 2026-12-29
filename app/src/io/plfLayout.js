@@ -2,7 +2,7 @@
 // Reads a parsePlf doc. Every pair this module does not use is listed in unmapped
 // ({ path, key }) and stays on source, which is the same doc so a later export can
 // change only the keys it understands.
-import { findNode, getPair, setPair, writePlfBytes } from './plf.js';
+import { findNode, getPair, setPair, writePlfBytes } from './plf.ts';
 
 // Activity-table fields the Gantt can fill. Anything else is an unknown column.
 const FIELD = {

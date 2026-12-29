@@ -129,7 +129,7 @@ console.log('— FEAT-23 soft-link marker —');
 
 console.log('— FEAT-22 Projects tab accepts .csv —');
 {
-  const pt = readFileSync(new URL('../src/projects/ProjectsTab.jsx', import.meta.url), 'utf8');
+  const pt = readFileSync(new URL('../src/projects/ProjectsTab.tsx', import.meta.url), 'utf8');
   ok(/accept="[^"]*\.csv/.test(pt), 'the Projects tab Import picker lists .csv');
 }
 

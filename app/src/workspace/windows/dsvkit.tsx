@@ -3,7 +3,7 @@
 // (i18n/ws/xlgdsv.js, in the lazy window table).
 import React, { useEffect, useReducer, useRef } from 'react';
 import type { ChangeEvent, ReactElement } from 'react';
-import { Btn as RawBtn, Chip as RawChip } from './c04kit.jsx';
+import { Btn as RawBtn, Chip as RawChip } from './c04kit.tsx';
 import { downloadBytes } from './c08kit.jsx';
 import { useBook, Empty } from './F122kit.tsx';
 import type { BookApi } from './F122kit.tsx';

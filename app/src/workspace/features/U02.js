@@ -6,5 +6,5 @@ export default defineFeature({
   keywords: ['dock', 'float', 'snap', 'tabs', 'layout', 'reset layout', 'window manager'],
   stories: ['SP-UX-02-01', 'SP-UX-02-02', 'SP-UX-02-03', 'SP-UX-02-04', 'SP-UX-02-05', 'SP-UX-02-06'],
   size: { w: 560, h: 560 }, icon: 'windows',
-  load: () => import('../windows/U02Window.jsx'),
+  load: () => import('../windows/U02Window.tsx'),
 });

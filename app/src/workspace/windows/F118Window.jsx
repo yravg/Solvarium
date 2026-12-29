@@ -3,7 +3,7 @@
 // the cut-offs of the book folder with the finish trend and the baseline choice, and the revision diff with stable IDs and the fuzzy
 // confirm list. Numbers: workspace/logic/dsvStore.js ganttModel / revModel over analysis/xlg/dsvGantt.js and dsvRevisions.js.
 import React from 'react';
-import { Sec, Kpi, Chip, Btn, Tabs, Radio } from './c04kit.jsx';
+import { Sec, Kpi, Chip, Btn, Tabs, Radio } from './c04kit.tsx';
 import { useDsv, BookBar, DsvEmpty, Msg, SrcNote, Tbl, fm, hh, n1 } from './dsvkit.tsx';
 import { ganttModel, revModel, heldFolder, holdFolder, dropBook } from '../logic/dsvStore.js';
 import { scrollView } from '../../analysis/xlg/dsvGantt.js';
