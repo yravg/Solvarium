@@ -7,6 +7,7 @@
 import { zipSync, strToU8 } from 'fflate';
 import { safeUnzip } from '../../io/safeZip.js';
 import { projectToXER, parseXER, writeXER, xerToProject, keepLevelledDates } from '../../io/xer.js';
+import { addUserFields } from '../../io/xerUdf.ts';
 import { p6xmlToProject } from '../../io/p6xml.ts';
 import { writeMSPXML, mspxmlToProject } from '../../io/mspxml.ts';
 import { xerToP6XML } from '../../io/xerExport.ts';
@@ -339,7 +340,7 @@ function withMilestoneAssignments(text, p) {
 }
 function xerText(ctx, p, o) {
   const c = ctx.custom, same = p === ctx.project, { res, cpm } = scheduleOf(ctx, p); // ids changed or links added: the imported file's task ids no longer apply
-  let text = projectToXER(p, res, { cpm, start: startDate(ctx), source: same && c && c.xer, taskIdMap: same && c && c.xer && c.meta ? c.meta.taskIdMap : null, minute: same ? ctx.minute : null, keepDates: !!o.keepDates });
+  let text = addUserFields(projectToXER(p, res, { cpm, start: startDate(ctx), source: same && c && c.xer, taskIdMap: same && c && c.xer && c.meta ? c.meta.taskIdMap : null, minute: same ? ctx.minute : null, keepDates: !!o.keepDates }), p);
   const by = o.costCentre && ctx.costByAct ? ctx.costByAct(o.costCentre) : null;
   if (by) text = withCentreCost(text, p, by);
   if (o.costs) text = withActivityCosts(text, p);

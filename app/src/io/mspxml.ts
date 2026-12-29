@@ -85,7 +85,7 @@ export function mspxmlToTables(text: string): MspXmlTablesResult {
   const PROJECT = [{ proj_id: pid, proj_short_name: txt(P, 'Name') || txt(P, 'Title') || 'MSP', clndr_id: projCal, plan_start_date: xerDate(txt(P, 'StartDate')), plan_end_date: '', scd_end_date: xerDate(txt(P, 'FinishDate')), last_recalc_date: xerDate(txt(P, 'StatusDate') || txt(P, 'CurrentDate') || txt(P, 'StartDate')), export_flag: 'Y' }];
   const SCHED = [{ proj_id: pid, sched_retained_logic: 'Y', sched_progress_override: 'N', sched_calendar_on_relationship_lag: 'rcal_Successor', sched_float_type: 'FT_FF', sched_open_critical_flag: 'N' }];
   const WBS: Record<string, any>[] = [{ wbs_id: 'W0', proj_id: pid, proj_node_flag: 'Y', wbs_short_name: PROJECT[0].proj_short_name, wbs_name: PROJECT[0].proj_short_name, parent_wbs_id: '' }];
-  const TASK: Record<string, any>[] = [], PRED: Record<string, any>[] = [], TR: Record<string, any>[] = [], RSRC: Record<string, any>[] = [];
+  const TASK: Record<string, any>[] = [], PRED: Record<string, any>[] = [], TR: Record<string, any>[] = [], RSRC: Record<string, any>[] = [], RSRCRATE: Record<string, any>[] = [], TASKMEMO: Record<string, any>[] = [];
   // ExtendedAttribute -> UDFTYPE / UDFVALUE, OutlineCode -> ACTVTYPE / ACTVCODE / TASKACTV: the tables a P6 file holds, so the import wizard, the
   // XER export and the Codes tab read them as they read P6 user fields and activity codes. ASSUMED (no sample file here): the field type follows the
   // FieldName (Number, Start / Date, Finish; Text, Cost, Duration and Flag stay text); a task's value for an outline code is the code value's ValueID.
@@ -146,6 +146,8 @@ export function mspxmlToTables(text: string): MspXmlTablesResult {
       target_start_date: bl ? xerDate(txt(bl, 'Start')) : '', target_end_date: bl ? xerDate(txt(bl, 'Finish')) : '',
       early_start_date: xerDate(txt(t, 'EarlyStart') || txt(t, 'Start')), early_end_date: xerDate(txt(t, 'EarlyFinish') || txt(t, 'Finish')), late_start_date: xerDate(txt(t, 'LateStart')), late_end_date: xerDate(txt(t, 'LateFinish')),
       total_float_hr_cnt: txt(t, 'TotalSlack') ? +txt(t, 'TotalSlack') / 600 : '', cstr_type: CSTR[ct] || '', cstr_date: CSTR[ct] ? xerDate(txt(t, 'ConstraintDate')) : '' });
+    const note = txt(t, 'Notes');
+    if (note) TASKMEMO.push({ memo_id: TASKMEMO.length + 1, memo_type_id: '1', proj_id: pid, task_id: uid, task_memo: note });
     for (const l of preds) {
       const fmt = +txt(l, 'LagFormat');
       // LinkLag is always in tenths of a minute whatever LagFormat shows; percent lags (19, 20) are not
@@ -155,7 +157,13 @@ export function mspxmlToTables(text: string): MspXmlTablesResult {
   }
   const dropped = PRED.filter(r => !leaf.has(r.pred_task_id)).length;
   if (dropped) unmapped.add(dropped + ' link(s) to or from summary tasks');
-  for (const r of kidsOf(kid(P, 'Resources'), 'Resource')) { if (!txt(r, 'Name')) continue; RSRC.push({ rsrc_id: txt(r, 'UID'), rsrc_short_name: txt(r, 'Initials') || txt(r, 'Name'), rsrc_name: txt(r, 'Name'), rsrc_type: txt(r, 'Type') === '0' ? 'RT_Mat' : txt(r, 'Type') === '2' ? 'RT_Equip' : 'RT_Labor', def_qty_per_hr: txt(r, 'MaxUnits') || '1' }); }
+  for (const r of kidsOf(kid(P, 'Resources'), 'Resource')) {
+    if (!txt(r, 'Name')) continue;
+    const rid = txt(r, 'UID');
+    RSRC.push({ rsrc_id: rid, rsrc_short_name: txt(r, 'Initials') || txt(r, 'Name'), rsrc_name: txt(r, 'Name'), rsrc_type: txt(r, 'Type') === '0' ? 'RT_Mat' : txt(r, 'Type') === '2' ? 'RT_Equip' : 'RT_Labor', def_qty_per_hr: txt(r, 'MaxUnits') || '1' });
+    const sr = +txt(r, 'StandardRate');
+    if (Number.isFinite(sr) && sr > 0) RSRCRATE.push({ rsrc_rate_id: RSRCRATE.length + 1, rsrc_id: rid, cost_per_qty: String(sr) });
+  }
   for (const a of kidsOf(kid(P, 'Assignments'), 'Assignment')) if (leaf.has(txt(a, 'TaskUID')) && RSRC.some(r => r.rsrc_id === txt(a, 'ResourceUID'))) TR.push({ taskrsrc_id: txt(a, 'UID'), task_id: txt(a, 'TaskUID'), proj_id: pid, rsrc_id: txt(a, 'ResourceUID'), target_qty_per_hr: txt(a, 'Units') || '1' });
   for (const r of kidsOf(kid(P, 'Resources'), 'Resource')) resAttrs += kidsOf(r, 'ExtendedAttribute').length;
   if (sumAttrs) unmapped.add(sumAttrs + ' extended attribute value(s) on summary tasks (user fields are read on activities only)');
@@ -167,7 +175,7 @@ export function mspxmlToTables(text: string): MspXmlTablesResult {
   if (splitTasks) unmapped.add(splitTasks + ' split task(s) (imported as continuous durations)');
   void baseline;
   const px = { header: { raw: 'ERMHDR\tMSP XML\t\tProject\t\t\t\tMS Project XML\t', version: 'MSP XML ' + (txt(P, 'SaveVersion') || ''), date: '', kind: 'Project', user: '', db: '', dbName: '', product: 'MS Project XML', currency: txt(P, 'CurrencyCode') },
-    tables: tables({ CALENDAR: CAL, PROJECT, SCHEDOPTIONS: SCHED, PROJWBS: WBS, RSRC, TASK, TASKPRED: PRED.filter(r => leaf.has(r.pred_task_id)), TASKRSRC: TR, UDFTYPE: [...UDFT.values()], UDFVALUE: UDFV, ACTVTYPE: [...OCT.values()].map(o => o.type), ACTVCODE: ACV, TASKACTV: TAK }) };
+    tables: tables({ CALENDAR: CAL, PROJECT, SCHEDOPTIONS: SCHED, PROJWBS: WBS, RSRC, ...(RSRCRATE.length ? { RSRCRATE } : {}), TASK, TASKPRED: PRED.filter(r => leaf.has(r.pred_task_id)), TASKRSRC: TR, UDFTYPE: [...UDFT.values()], UDFVALUE: UDFV, ACTVTYPE: [...OCT.values()].map(o => o.type), ACTVCODE: ACV, TASKACTV: TAK, ...(TASKMEMO.length ? { MEMOTYPE: [{ memo_type_id: '1', memo_type: 'Notes' }], TASKMEMO } : {}) }) };
   return { px, unmapped: [...unmapped] };
 }
 
@@ -323,6 +331,15 @@ export function writeMSPXML(px: { header?: Record<string, any>; tables: Record<s
     const h = lagRule === 'rcal_Predecessor' ? hpdFor((taskById[r.pred_task_id] || {}).clndr_id) : lagRule === 'rcal_24hr' ? 24 : lagRule === 'rcal_Project' ? hpdFor(proj.clndr_id) : hpdFor(succ.clndr_id);
     return num(r.lag_hr_cnt) / h * hpdFor(succ.clndr_id);
   };
+  const notesByTask: Record<string, string[]> = {};
+  for (const m of T('TASKMEMO')) {
+    const body = String(m.task_memo || '').trim();
+    if (m.task_id && body) (notesByTask[m.task_id] || (notesByTask[m.task_id] = [])).push(body);
+  }
+  const rateByRsrc: Record<string, string> = {};
+  for (const rr of T('RSRCRATE')) {
+    if (rr.rsrc_id && num(rr.cost_per_qty) > 0 && !rateByRsrc[rr.rsrc_id]) rateByRsrc[rr.rsrc_id] = String(rr.cost_per_qty);
+  }
   let seqId = 0;
   const out: string[] = [];
   const taskXml = (t: Record<string, any>, level: number, outline: string): string => {
@@ -345,7 +362,7 @@ export function writeMSPXML(px: { header?: Record<string, any>; tables: Record<s
       + '<PercentComplete>' + pct + '</PercentComplete>' + E('ActualStart', mdate(aS)) + E('ActualFinish', mdate(aF)) + E('RemainingDuration', mdur(mile ? 0 : rem))
       + '<ConstraintType>' + (cs != null ? cs : 0) + '</ConstraintType>' + (calUid.has(String(t.clndr_id)) ? '<CalendarUID>' + X(t.clndr_id) + '</CalendarUID>' : '') + (cs != null && cs !== 1 ? E('ConstraintDate', mdate(t.cstr_date)) : '') + (asDeadline ? E('Deadline', mdate(t.cstr_date)) : '')
       + (msp.costs && msp.costs[t.task_code] != null ? E('Cost', Math.round(num(msp.costs[t.task_code]) * 100)) : '') // MSPDI keeps a cost in hundredths of the currency unit
-      + '<PhysicalPercentComplete>' + pct + '</PhysicalPercentComplete>' + links + (occ.get(t.task_id) || []).join('') + bl + '</Task>';
+      + '<PhysicalPercentComplete>' + pct + '</PhysicalPercentComplete>' + links + (occ.get(t.task_id) || []).join('') + bl + (notesByTask[t.task_id] ? E('Notes', notesByTask[t.task_id].join('\n')) : '') + '</Task>';
   };
   const emit = (w: Record<string, any> | null, level: number, outline: string): void => { // summary task for the WBS node, its activities, then its child nodes
     const isRoot = w === root || w === null;
@@ -366,7 +383,7 @@ export function writeMSPXML(px: { header?: Record<string, any>; tables: Record<s
   const asg = T('TASKRSRC').filter(x => mine.has(x.task_id) && x.rsrc_id);
   const rids = [...new Set(asg.map(x => x.rsrc_id))];
   const rsrc = T('RSRC').filter(r => rids.includes(r.rsrc_id));
-  const resXml = msp.resources === false ? '' : rsrc.map((r, i) => '<Resource>' + E('UID', r.rsrc_id) + E('ID', i + 1) + E('Name', r.rsrc_name || r.rsrc_short_name) + '<Type>' + (r.rsrc_type === 'RT_Mat' ? 0 : 1) + '</Type>' + E('Initials', r.rsrc_short_name) + E('MaxUnits', r.def_qty_per_hr || 1) + '</Resource>').join('');
+  const resXml = msp.resources === false ? '' : rsrc.map((r, i) => '<Resource>' + E('UID', r.rsrc_id) + E('ID', i + 1) + E('Name', r.rsrc_name || r.rsrc_short_name) + '<Type>' + (r.rsrc_type === 'RT_Mat' ? 0 : r.rsrc_type === 'RT_Equip' ? 2 : 1) + '</Type>' + E('Initials', r.rsrc_short_name) + E('MaxUnits', r.def_qty_per_hr || 1) + (rateByRsrc[r.rsrc_id] ? E('StandardRate', rateByRsrc[r.rsrc_id]) : '') + '</Resource>').join('');
   const known2 = new Set(rsrc.map(r => r.rsrc_id));
   const asgXml = msp.resources === false ? '' : asg.filter(x => known2.has(x.rsrc_id)).map((x, i) => '<Assignment>' + E('UID', x.taskrsrc_id || i + 1) + E('TaskUID', uidOf[x.task_id]) + E('ResourceUID', x.rsrc_id) + E('Units', x.target_qty_per_hr || 1) + '</Assignment>').join('');
 

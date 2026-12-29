@@ -190,6 +190,7 @@ export default function PlannerOnboardingHost({ app }) {
     const backdrop = dialog.parentElement;
     const contain = event => {
       if (!dialog.isConnected || backdrop.contains(event.target)) return;
+      if (event.target instanceof Element && event.target.closest('[role="dialog"][aria-modal="true"]')) return;
       event.preventDefault();
       event.stopImmediatePropagation();
       if (!dialog.contains(document.activeElement)) dialog.querySelector('button')?.focus({ preventScroll: true });

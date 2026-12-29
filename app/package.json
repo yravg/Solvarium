@@ -185,6 +185,8 @@
     "test:xer-tz": "node scripts/test-xer-tz.mjs",
     "test:xer-fidelity": "node scripts/test-xer-fidelity.mjs",
     "test:xer-roundtrip-real": "node scripts/test-xer-roundtrip-real.mjs",
+    "test:parity-interchange": "node scripts/test-parity-interchange.mjs",
+    "test:parity-interchange-ui": "node scripts/test-parity-interchange-ui.mjs",
     "test:finish-date": "node scripts/test-finish-date.mjs",
     "test:project-setup": "node scripts/test-project-setup.mjs",
     "test:crash": "node scripts/test-crash.mjs",

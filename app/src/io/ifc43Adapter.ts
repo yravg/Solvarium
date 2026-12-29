@@ -41,6 +41,14 @@ export interface IfcTaskRecord {
   critical?: boolean | null;
   totalFloat?: number | null;
   freeFloat?: number | null;
+  cstrType?: string | null;
+  cstrDate?: string | null;
+  baselineStart?: string | null;
+  baselineFinish?: string | null;
+  suspendIso?: string | null;
+  resumeIso?: string | null;
+  note?: string | null;
+  codes?: Record<string, string>;
   preds: IfcPredRecord[];
 }
 
@@ -190,6 +198,10 @@ export function buildIfc43Input(
     ? critRaw
     : new Set(Array.isArray(critRaw) ? (critRaw as string[]) : []);
 
+  const extObj = (project.ext || {}) as Record<string, any>;
+  const f16Codes = (extObj.F16 && extObj.F16.codes && typeof extObj.F16.codes === 'object' ? extObj.F16.codes : {}) as Record<string, Record<string, string>>;
+  const u04Notes = (extObj.U04 && typeof extObj.U04 === 'object' ? (extObj.U04.notes && typeof extObj.U04.notes === 'object' ? extObj.U04.notes : extObj.U04) : {}) as Record<string, Array<{ text?: string }>>;
+
   const activities: IfcTaskRecord[] = acts.map((a) => {
     const id = String(a.id || '');
     const dur = Math.max(0, Math.round(Number(a.dur ?? 0)));
@@ -202,18 +214,34 @@ export function buildIfc43Input(
     const finishDate = typeof a.recordedFinish === 'string' && /^\d{4}-\d{2}-\d{2}/.test(a.recordedFinish) && !Number.isFinite(fMap[id])
       ? a.recordedFinish.slice(0, 10)
       : addDaysIso(startIso, isMilestone ? sDay : Math.max(sDay, fDay - 1));
-    const pctNum = a.pct == null ? null : Number(a.pct);
-    const remNum = a.remDur == null ? null : Math.max(0, Math.round(Number(a.remDur)));
+    const pctNum = a.pct != null ? Number(a.pct) : a.phys != null ? Number(a.phys) : null;
+    const remNum = a.remDur != null ? Math.max(0, Math.round(Number(a.remDur))) : a.remain != null ? Math.max(0, Math.round(Number(a.remain))) : null;
     const actStart = typeof a.actualStartISO === 'string'
       ? a.actualStartISO.slice(0, 10)
       : Number.isFinite(Number(a.actualStart)) && a.actualStart != null
         ? addDaysIso(startIso, Number(a.actualStart))
-        : null;
+        : Number.isFinite(Number(a.actStart)) && a.actStart != null
+          ? addDaysIso(startIso, Number(a.actStart))
+          : null;
     const actFinish = typeof a.actualFinishISO === 'string'
       ? a.actualFinishISO.slice(0, 10)
       : Number.isFinite(Number(a.actualFinish)) && a.actualFinish != null
         ? addDaysIso(startIso, Number(a.actualFinish))
-        : null;
+        : Number.isFinite(Number(a.actFinish)) && a.actFinish != null
+          ? addDaysIso(startIso, isMilestone ? Number(a.actFinish) : Math.max(0, Number(a.actFinish) - 1))
+          : null;
+    const cstrObj = a.cstr && typeof a.cstr === 'object' ? (a.cstr as Record<string, unknown>) : null;
+    const cstrType = cstrObj && typeof cstrObj.type === 'string' && cstrObj.type !== 'ASAP' ? cstrObj.type : null;
+    const cstrDate = cstrType && cstrType !== 'ALAP' && cstrObj && Number.isFinite(Number(cstrObj.day))
+      ? addDaysIso(startIso, Number(cstrObj.day))
+      : null;
+    const blStart = Number.isFinite(Number(a.blStart)) && a.blStart != null ? addDaysIso(startIso, Number(a.blStart)) : null;
+    const blFinish = Number.isFinite(Number(a.blFinish)) && a.blFinish != null ? addDaysIso(startIso, isMilestone ? Number(a.blFinish) : Math.max(0, Number(a.blFinish) - 1)) : null;
+    const suspendIso = Number.isFinite(Number(a.suspendDay)) && a.suspendDay != null ? addDaysIso(startIso, Number(a.suspendDay)) : null;
+    const resumeIso = Number.isFinite(Number(a.resumeDay)) && a.resumeDay != null ? addDaysIso(startIso, Number(a.resumeDay)) : null;
+    const noteArr = Array.isArray(u04Notes[id]) ? u04Notes[id] : [];
+    const note = noteArr.map((n) => String(n?.text || '').trim()).filter(Boolean).join('\n') || null;
+    const codes = f16Codes[id] && typeof f16Codes[id] === 'object' ? { ...f16Codes[id] } : {};
     const preds = Array.isArray(a.preds)
       ? (a.preds as Array<Record<string, unknown>>).map((p) => {
           const tRaw = String(p.type || 'FS').toUpperCase();
@@ -242,6 +270,14 @@ export function buildIfc43Input(
       critical: critSet.size ? critSet.has(id) : null,
       totalFloat: Number.isFinite(tfMap[id]) ? Math.round(tfMap[id]) : null,
       freeFloat: null,
+      cstrType,
+      cstrDate,
+      baselineStart: blStart,
+      baselineFinish: blFinish,
+      suspendIso,
+      resumeIso,
+      note,
+      codes,
       preds,
     };
   });
@@ -345,6 +381,9 @@ export function importIfc43ToProject(
   const defaultCal = (raw.calendars[0] && raw.calendars[0].id) || 'wd5';
   const dataDate = raw.dataDateIso ? Math.max(0, diffDaysIso(startIso, raw.dataDateIso)) : 0;
 
+  const restoredCodes: Record<string, Record<string, string>> = {};
+  const restoredNotes: Record<string, Array<{ id: string; text: string; by: string; src: string }>> = {};
+
   const activities = raw.activities.map((a) => {
     const recStart = a.recordedStart || a.startIso || null;
     const recFinish = a.recordedFinish || a.finishIso || null;
@@ -353,9 +392,27 @@ export function importIfc43ToProject(
       ? diffDaysIso(startIso, recFinish) + (a.isMilestone || a.dur === 0 ? 0 : 1)
       : null;
     const pct = a.pct == null ? 0 : Math.max(0, Math.min(100, Number(a.pct)));
-    const status = a.status || (pct >= 100 ? 'Complete' : pct > 0 ? 'In Progress' : 'Not Started');
+    const status = a.status || (pct >= 100 ? 'Complete' : pct > 0 ? 'Active' : 'NotStart');
     const actStart = a.actualStart ? diffDaysIso(startIso, a.actualStart) : undefined;
-    const actFinish = a.actualFinish ? diffDaysIso(startIso, a.actualFinish) : undefined;
+    const actFinish = a.actualFinish
+      ? diffDaysIso(startIso, a.actualFinish) + (a.isMilestone || a.dur === 0 ? 0 : 1)
+      : undefined;
+    const cstr = a.cstrType
+      ? {
+          type: a.cstrType,
+          day: a.cstrDate ? Math.max(0, diffDaysIso(startIso, a.cstrDate)) : 0,
+        }
+      : undefined;
+    const blStart = a.baselineStart ? Math.max(0, diffDaysIso(startIso, a.baselineStart)) : undefined;
+    const blFinish = a.baselineFinish
+      ? Math.max(0, diffDaysIso(startIso, a.baselineFinish) + (a.isMilestone || a.dur === 0 ? 0 : 1))
+      : undefined;
+    const suspendDay = a.suspendIso ? Math.max(0, diffDaysIso(startIso, a.suspendIso)) : undefined;
+    const resumeDay = a.resumeIso ? Math.max(0, diffDaysIso(startIso, a.resumeIso)) : undefined;
+    if (a.codes && Object.keys(a.codes).length) restoredCodes[a.id] = { ...a.codes };
+    if (a.note && a.note.trim()) {
+      restoredNotes[a.id] = [{ id: `ifc_${a.id}`, text: a.note.trim(), by: 'IFC', src: 'IFC' }];
+    }
     return {
       id: a.id,
       name: a.name || a.id,
@@ -369,10 +426,16 @@ export function importIfc43ToProject(
       })),
       req: {},
       pct,
+      phys: pct,
       status,
-      ...(a.remDur != null ? { remDur: Math.max(0, Math.round(a.remDur)) } : {}),
-      ...(actStart != null ? { actualStart: actStart, actualStartISO: a.actualStart } : {}),
-      ...(actFinish != null ? { actualFinish: actFinish, actualFinishISO: a.actualFinish } : {}),
+      ...(a.remDur != null ? { remDur: Math.max(0, Math.round(a.remDur)), remain: Math.max(0, Math.round(a.remDur)) } : {}),
+      ...(actStart != null ? { actStart, actualStart: actStart, actualStartISO: a.actualStart } : {}),
+      ...(actFinish != null ? { actFinish, actualFinish: actFinish, actualFinishISO: a.actualFinish } : {}),
+      ...(cstr ? { cstr } : {}),
+      ...(blStart != null ? { blStart } : {}),
+      ...(blFinish != null ? { blFinish } : {}),
+      ...(suspendDay != null ? { suspendDay } : {}),
+      ...(resumeDay != null ? { resumeDay } : {}),
       ...(recStart ? { recordedStart: recStart, recordedStartDay: recStartDay } : {}),
       ...(recFinish ? { recordedFinish: recFinish, recordedFinishDay: recFinishDay } : {}),
     };
@@ -396,6 +459,8 @@ export function importIfc43ToProject(
         day0: startIso,
         count: activities.filter((a) => a.recordedStart != null).length,
       },
+      ...(Object.keys(restoredCodes).length ? { F16: { codes: restoredCodes } } : {}),
+      ...(Object.keys(restoredNotes).length ? { U04: { notes: restoredNotes } } : {}),
     },
   };
 

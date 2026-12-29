@@ -610,6 +610,7 @@ struct RawTask {
     total_slack: String,
     constraint_type: i32,
     constraint_date: String,
+    notes: String,
     preds: Vec<RawPred>,
     baselines: Vec<RawBaseline>,
     ext_attrs: Vec<RawExtAttr>,
@@ -622,6 +623,7 @@ struct RawResource {
     initials: String,
     rsrc_type: String,
     max_units: String,
+    standard_rate: String,
     ext_attr_count: usize,
 }
 
@@ -1015,6 +1017,9 @@ fn parse_task(sc: &mut XmlScanner<'_>) -> RawTask {
                 "ConstraintDate" => {
                     t.constraint_date = sc.read_leaf_text("ConstraintDate").into_owned();
                 }
+                "Notes" => {
+                    t.notes = sc.read_leaf_text("Notes").into_owned();
+                }
                 "PredecessorLink" => {
                     let mut p = RawPred::default();
                     while let Some(t2) = sc.next_token() {
@@ -1109,6 +1114,10 @@ fn parse_resource(sc: &mut XmlScanner<'_>) -> RawResource {
                 name: "MaxUnits",
                 self_closing: false,
             } => r.max_units = sc.read_leaf_text("MaxUnits").into_owned(),
+            Token::Open {
+                name: "StandardRate",
+                self_closing: false,
+            } => r.standard_rate = sc.read_leaf_text("StandardRate").into_owned(),
             Token::Open {
                 name: "ExtendedAttribute",
                 self_closing: false,
@@ -1916,7 +1925,29 @@ pub fn parse_mspxml_tables(text: &str) -> Result<MspTablesResult, String> {
         .filter(|r| leaf.contains(r.get("pred_task_id").map_or("", String::as_str)))
         .collect();
 
+    let mut memo_rows: Vec<BTreeMap<String, String>> = Vec::new();
+    for t in &raw_tasks {
+        if t.is_null || t.summary {
+            continue;
+        }
+        let lvl = t.outline_level.unwrap_or(1);
+        if lvl == 0 {
+            continue;
+        }
+        let note = t.notes.trim();
+        if !note.is_empty() {
+            let mut mr = BTreeMap::new();
+            mr.insert("memo_id".to_string(), (memo_rows.len() + 1).to_string());
+            mr.insert("memo_type_id".to_string(), "1".to_string());
+            mr.insert("proj_id".to_string(), pid.to_string());
+            mr.insert("task_id".to_string(), t.uid.clone());
+            mr.insert("task_memo".to_string(), note.to_string());
+            memo_rows.push(mr);
+        }
+    }
+
     let mut rsrc_rows: Vec<BTreeMap<String, String>> = Vec::new();
+    let mut rsrc_rate_rows: Vec<BTreeMap<String, String>> = Vec::new();
     let mut rsrc_ids: HashSet<String> = HashSet::new();
     let mut res_attrs = 0usize;
     for r in &raw_resources {
@@ -1925,6 +1956,18 @@ pub fn parse_mspxml_tables(text: &str) -> Result<MspTablesResult, String> {
             continue;
         }
         rsrc_ids.insert(r.uid.clone());
+        if let Ok(sr) = r.standard_rate.trim().parse::<f64>()
+            && sr > 0.0
+        {
+            let mut rate_row = BTreeMap::new();
+            rate_row.insert(
+                "rsrc_rate_id".to_string(),
+                (rsrc_rate_rows.len() + 1).to_string(),
+            );
+            rate_row.insert("rsrc_id".to_string(), r.uid.clone());
+            rate_row.insert("cost_per_qty".to_string(), fmt_num(sr));
+            rsrc_rate_rows.push(rate_row);
+        }
         let mut rr = BTreeMap::new();
         rr.insert("rsrc_id".to_string(), r.uid.clone());
         rr.insert(
@@ -2222,6 +2265,28 @@ pub fn parse_mspxml_tables(text: &str) -> Result<MspTablesResult, String> {
             make_table(
                 &["task_id", "actv_code_type_id", "actv_code_id", "proj_id"],
                 tak_rows,
+            ),
+        );
+    }
+    if !rsrc_rate_rows.is_empty() {
+        tables.insert(
+            "RSRCRATE".to_string(),
+            make_table(&["rsrc_rate_id", "rsrc_id", "cost_per_qty"], rsrc_rate_rows),
+        );
+    }
+    if !memo_rows.is_empty() {
+        let mut mt = BTreeMap::new();
+        mt.insert("memo_type_id".to_string(), "1".to_string());
+        mt.insert("memo_type".to_string(), "Notes".to_string());
+        tables.insert(
+            "MEMOTYPE".to_string(),
+            make_table(&["memo_type_id", "memo_type"], vec![mt]),
+        );
+        tables.insert(
+            "TASKMEMO".to_string(),
+            make_table(
+                &["memo_id", "memo_type_id", "proj_id", "task_id", "task_memo"],
+                memo_rows,
             ),
         );
     }
@@ -2870,6 +2935,14 @@ pub fn write_mspxml(px: &MspPx, msp: &MspWriteOpts) -> Result<MspWriteResult, St
                 );
             }
         }
+        let mut notes_by_task: HashMap<&str, Vec<&str>> = HashMap::new();
+        for m in get_rows("TASKMEMO") {
+            let tid = row_str(m, "task_id");
+            let body = row_str(m, "task_memo").trim();
+            if !tid.is_empty() && !body.is_empty() {
+                notes_by_task.entry(tid).or_default().push(body);
+            }
+        }
         let bl_s = row_str(t, "target_start_date");
         let bl_f = row_str(t, "target_end_date");
         if !bl_s.is_empty() || !bl_f.is_empty() {
@@ -2877,6 +2950,10 @@ pub fn write_mspxml(px: &MspPx, msp: &MspWriteOpts) -> Result<MspWriteResult, St
             push_date_tag(out, "Start", bl_s);
             push_date_tag(out, "Finish", bl_f);
             out.push_str("</Baseline>");
+        }
+        if let Some(ns) = notes_by_task.get(tid) {
+            let joined = ns.join("\n");
+            push_tag(out, "Notes", &joined);
         }
         out.push_str("</Task>");
     };
@@ -3015,10 +3092,10 @@ pub fn write_mspxml(px: &MspPx, msp: &MspWriteOpts) -> Result<MspWriteResult, St
                     }
                 };
                 push_tag(&mut xml, "Name", rname);
-                let rtype = if row_str(r, "rsrc_type") == "RT_Mat" {
-                    0
-                } else {
-                    1
+                let rtype = match row_str(r, "rsrc_type") {
+                    "RT_Mat" => 0,
+                    "RT_Equip" => 2,
+                    _ => 1,
                 };
                 let _ = write!(xml, "<Type>{rtype}</Type>");
                 push_tag(&mut xml, "Initials", row_str(r, "rsrc_short_name"));
@@ -3027,6 +3104,15 @@ pub fn write_mspxml(px: &MspPx, msp: &MspWriteOpts) -> Result<MspWriteResult, St
                     if u.is_empty() { "1" } else { u }
                 };
                 push_tag(&mut xml, "MaxUnits", max_u);
+                if let Some(rate_row) = get_rows("RSRCRATE")
+                    .iter()
+                    .find(|rr| row_str(rr, "rsrc_id") == row_str(r, "rsrc_id"))
+                {
+                    let sr = row_str(rate_row, "cost_per_qty");
+                    if !sr.is_empty() && row_num(rate_row, "cost_per_qty") > 0.0 {
+                        push_tag(&mut xml, "StandardRate", sr);
+                    }
+                }
                 xml.push_str("</Resource>");
             }
             xml.push_str("</Resources>");
