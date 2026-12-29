@@ -404,3 +404,19 @@ export function savedExceptions(project:Row,codes:unknown,origin:number,ppd:numb
     return [{key:row.Code,x:span.start*ppd,w:(span.finish-span.start)*ppd,color:hex(row.Color) || '#bfbfbf'}];
   });
 }
+
+export function savedHeadingLines(label:string, available:number, measure:(s:string)=>number) {
+  const words=label.match(/\S+\s*|\s+/gu) ?? [];
+  if (available<1 || !words.some(w=>measure(w.trimEnd())>available)) return [label];
+  const lines:string[]=[];
+  let line='';
+  for (const word of words) {
+    if (line && measure(line+word.trimEnd())>available) {lines.push(line);line='';}
+    for (const glyph of word) {
+      if (line && glyph.trim() && measure(line+glyph)>available) {lines.push(line);line='';}
+      line+=glyph;
+    }
+  }
+  if (line) lines.push(line);
+  return lines;
+}

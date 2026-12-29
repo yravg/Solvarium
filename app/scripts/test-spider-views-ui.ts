@@ -8,7 +8,7 @@ const url = new URL('/',process.env.UI_URL);
 assert.ok(['127.0.0.1','localhost'].includes(url.hostname));
 const source = process.env.SPIDER_VIEW_FILE ? fs.readFileSync(process.env.SPIDER_VIEW_FILE) : null;
 if (source && sprjAccess(source)) throw Error('Use the normal interactive login for protected files');
-const fixtures = ['Code 81 -1 Name 155 -1','Name 195 -1','Code 81 -1 Name 120 -1'].map((cols,i)=>({
+const fixtures = ['Code 81 -1 Name 155 -1','COMPRESSION 43 -1 Name 195 -1','Code 81 -1 Name 120 -1'].map((cols,i)=>({
   Name:'Mode '+i, Source:'<Project><GantAct><VisObjStyle>'+(i===1?0:2147483648)+'</VisObjStyle><Columns2>'+cols+'</Columns2><ScaleUnit>'+(i+1)*3600+'</ScaleUnit><SplitPos0>165</SplitPos0>'+(i===1?'':'<SplitPos1>'+(i===2?173:302)+'</SplitPos1><ColBound>1</ColBound>')+'<CurStruct>struct_main</CurStruct></GantAct></Project>'
 }));
 const layouts = source ? sprjToSpiderJSON(source).layouts : fixtures;
@@ -59,6 +59,11 @@ try {
     const widths=xml('Columns2').trim().split(/\s+/).filter((_:string,i:number)=>i%3===1).map(Number);
     await picker.selectOption(id!,{force:true});
     await page.waitForFunction(id=>(window as any).__wsApp.state.gantt.layoutId===id,id);
+    if(!source && i===1){
+      const lines=await page.getByTestId('saved-heading-line').evaluateAll(nodes=>nodes.map(e=>[e.textContent,e.scrollWidth<=e.clientWidth,getComputedStyle(e).textOverflow]));
+      assert.ok(lines.length>1 && lines.every(([,fits,clip])=>fits && clip==='clip'));
+      assert.equal(lines.map(([text])=>text).join(''),'COMPRESSION');
+    }
     if(!source && i===0){
       const rules=await page.getByTestId('gantt-chart-bg').evaluate(bg=>{
         const table=bg.parentElement!.querySelector('[role=gridcell][data-gt-table]')!;

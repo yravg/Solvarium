@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import { importModes } from '../src/io/spiderModes.ts';
 import { spiderCosts } from '../src/dashboard/spiderCosts.ts';
 import { departmentMembers, savedProfiles, savedPlans, structurePaths, structureOnly } from '../src/io/spiderViewSource.ts';
-import { materialRollup, savedObjectCells, emptyBands, objectRows, spiderCell, spiderProjectCode, savedSchedule, sourceSpan, savedSplit, savedColumns, savedFilter, savedTree, savedBeginFraction, savedLeadDays, savedSpiderActive, spiderView } from '../src/analysis/gantt/spiderView.ts';
+import { savedHeadingLines, materialRollup, savedObjectCells, emptyBands, objectRows, spiderCell, spiderProjectCode, savedSchedule, sourceSpan, savedSplit, savedColumns, savedFilter, savedTree, savedBeginFraction, savedLeadDays, savedSpiderActive, spiderView } from '../src/analysis/gantt/spiderView.ts';
 import { trainingDemo } from '../src/projects/demoTraining.ts';
 
 const profileTags=savedProfiles([[0x7000,0x5401,0],[0x7000,0x6401,1250],[0x3f00,1,20]],{materials:[{Code:'wood'}],costs:[{Code:'labour'}]});
@@ -345,3 +345,11 @@ for (const rows of [resourceBars,materialBars]){
   assert.equal(rows[1].compareStyle,undefined);
 }
 assert.equal(resourceBars[2].segs[0].color,'#8cff8c');
+
+const advances=(s:string)=>Number(s.endsWith('r'))+Array.from(s).reduce((n,c)=>n+('il'.includes(c)?2:' ,t'.includes(c)?3:c==='r'?4:/[A-Z]/.test(c)?8:6),0);
+assert.deepEqual(savedHeadingLines('Calendar',16,advances),['Cal','en','da','r']);
+assert.deepEqual(savedHeadingLines('Duration, Days',37,advances),['Duratio','n, ','Days']);
+assert.deepEqual(savedHeadingLines('Name',150,advances),['Name']);
+const capsWidth=(s:string)=>Array.from(s).reduce((n,c)=>n+(c==='I'||c===' '?3:c==='F'?6:c==='-'?4:7),0);
+assert.deepEqual(savedHeadingLines('COMPRESS',38,capsWidth),['COMPR','ESS']);
+assert.deepEqual(savedHeadingLines('COMPRESS',42,capsWidth),['COMPRE','SS']);
