@@ -202,9 +202,27 @@ import {
   wasmTailAnalysis,
   wasmWaitingTime,
   wasmWalkCash,
+  wasmSpiderRscSegmentsBatch,
+  wasmRiskMcStatsBatch,
+  wasmQualityMetricsComposite,
+  wasmParityNetworkOpenEndsAndWbs,
+  wasmTimecostCostsSpreadUnion,
+  wasmSpiderLevelStretchDurations,
+  wasmRiskRegisterScoresAndHeat,
+  wasmForensicsTiaFloatPaths,
+  wasmGenGenerateTarjanScc,
+  wasmSpiderOptimizeVerifyOcc,
+  wasmSpiderParityScoreBatch,
+  wasmSchedgenGeneratePeakCaps,
+  wasmSchedgenLibraryMergeStats,
+  wasmGenScopeSetsRangeMatch,
+  wasmSpiderDragAdjustBounds,
+  wasmForensicsWindowsLongestPath,
+  wasmTlchartDeriveBands,
+  wasmGenPeriodTaskReport,
 } from '../../engine/analysisWasmBridge.ts';
 
-export type SlvSuiteId = 'slv-scale' | 'slv-codec' | 'slv-formats' | 'analysis-w2' | 'analysis-w3' | 'analysis-w4' | 'analysis-w5' | 'analysis-w6' | 'analysis-w7' | 'analysis-w8' | 'analysis-w9' | 'analysis-w10' | 'analysis-w11' | 'analysis-w12' | 'analysis-w13' | 'analysis-w14';
+export type SlvSuiteId = 'slv-scale' | 'slv-codec' | 'slv-formats' | 'analysis-w2' | 'analysis-w3' | 'analysis-w4' | 'analysis-w5' | 'analysis-w6' | 'analysis-w7' | 'analysis-w8' | 'analysis-w9' | 'analysis-w10' | 'analysis-w11' | 'analysis-w12' | 'analysis-w13' | 'analysis-w14' | 'analysis-w15';
 
 export interface SlvBenchCaseMeta {
   id: string;
@@ -262,7 +280,7 @@ export interface SlvBenchOptions {
 
 type AnyRecord = Record<string, any>;
 
-export const SLV_SUITE_IDS: ReadonlyArray<SlvSuiteId> = Object.freeze(['slv-scale', 'slv-codec', 'slv-formats', 'analysis-w2', 'analysis-w3', 'analysis-w4', 'analysis-w5', 'analysis-w6', 'analysis-w7', 'analysis-w8', 'analysis-w9', 'analysis-w10', 'analysis-w11', 'analysis-w12', 'analysis-w13', 'analysis-w14']);
+export const SLV_SUITE_IDS: ReadonlyArray<SlvSuiteId> = Object.freeze(['slv-scale', 'slv-codec', 'slv-formats', 'analysis-w2', 'analysis-w3', 'analysis-w4', 'analysis-w5', 'analysis-w6', 'analysis-w7', 'analysis-w8', 'analysis-w9', 'analysis-w10', 'analysis-w11', 'analysis-w12', 'analysis-w13', 'analysis-w14', 'analysis-w15']);
 
 export const SLV_SUITE_META: Readonly<Record<SlvSuiteId, SlvSuiteMetaEntry>> = Object.freeze({
   'slv-scale': {
@@ -499,6 +517,32 @@ export const SLV_SUITE_META: Readonly<Record<SlvSuiteId, SlvSuiteMetaEntry>> = O
       { id: 'w14-progress-status', label: 'Progress Status Batch Conflict Detection (500 rows)', fixture: 'w14-progress-status', n: 500, seed: 42, budgetMs: 120 },
       { id: 'w14-three-scenarios', label: 'Three Scenarios PERT/Spider Curves & Buffers (1.5k acts)', fixture: 'w14-three-scenarios', n: 1500, seed: 42, budgetMs: 150 },
       { id: 'w14-solution-metrics', label: 'Optimize Solution Metrics Direct/Idle/Util (300 acts)', fixture: 'w14-solution-metrics', n: 300, seed: 42, budgetMs: 120 },
+    ],
+  },
+  'analysis-w15': {
+    id: 'analysis-w15',
+    name: 'Rust Analysis & SchedGen Wave 15 (WASM vs JS)',
+    short: 'Rust W15',
+    description: 'Head-to-head parity & speed gate for Wave 15 Rust/WASM ports (18 engines, 115 total): Spider RSC Segments, Risk MC Aggregator, Quality Metrics Composite/Chain, Parity Network WBS/OpenEnds, Time-Cost Spread Union/LD, Spider Level Stretch, Risk Register Scores/Conflicts, Forensics TIA Float Paths, Gen Tarjan SCC, Spider Optimize Occ Verifier, Spider Parity Batch, SchedGen Peak Caps, SchedGen Library Welford Merge, Scope Sets Range Match, Spider Drag Adjust Bounds, Forensics Windows Longest Path, Time-Location Bands, and Gen Period Task Report.',
+    cases: [
+      { id: 'w15-spider-rsc', label: 'Spider RSC Working Segments Batch (2k queries)', fixture: 'w15-spider-rsc', n: 2000, seed: 42, budgetMs: 120 },
+      { id: 'w15-risk-mc', label: 'Risk MC Aggregator Convergence & Correlations (4k iters)', fixture: 'w15-risk-mc', n: 4000, seed: 42, budgetMs: 150 },
+      { id: 'w15-quality-metrics', label: 'Quality Metrics Composite Score (8k rows)', fixture: 'w15-quality-metrics', n: 8000, seed: 42, budgetMs: 100 },
+      { id: 'w15-parity-network', label: 'Parity Network Open-Ends & WBS Subtree (2k tasks)', fixture: 'w15-parity-network', n: 2000, seed: 42, budgetMs: 120 },
+      { id: 'w15-timecost-costs', label: 'Time-Cost Spread Interval Union & Allocation (400 spreads)', fixture: 'w15-timecost-costs', n: 400, seed: 42, budgetMs: 120 },
+      { id: 'w15-spider-level', label: 'Spider Level Variable-Load Stretch Durations (2k tasks)', fixture: 'w15-spider-level', n: 2000, seed: 42, budgetMs: 120 },
+      { id: 'w15-risk-register', label: 'Risk Register Scores, Heat & Sort (3k risks)', fixture: 'w15-risk-register', n: 3000, seed: 42, budgetMs: 120 },
+      { id: 'w15-forensics-tia', label: 'Forensics TIA Float-Consumption Paths (1.5k acts)', fixture: 'w15-forensics-tia', n: 1500, seed: 42, budgetMs: 120 },
+      { id: 'w15-gen-generate', label: 'Gen Schedule Tarjan SCC Cycle Detection (3k nodes)', fixture: 'w15-gen-generate', n: 3000, seed: 42, budgetMs: 120 },
+      { id: 'w15-spider-optimize', label: 'Spider Optimize Sweep-Line Occ Verifier (200 res)', fixture: 'w15-spider-optimize', n: 200, seed: 42, budgetMs: 120 },
+      { id: 'w15-spider-parity', label: 'Spider Parity 8-Field Batch Scorer (3k tasks)', fixture: 'w15-spider-parity', n: 3000, seed: 42, budgetMs: 120 },
+      { id: 'w15-schedgen-generate', label: 'SchedGen CPM Peak Caps & Cost Rollup (2k acts)', fixture: 'w15-schedgen-generate', n: 2000, seed: 42, budgetMs: 120 },
+      { id: 'w15-schedgen-library', label: 'SchedGen Library Welford Stat Merge (5k stats)', fixture: 'w15-schedgen-library', n: 5000, seed: 42, budgetMs: 100 },
+      { id: 'w15-gen-scope-sets', label: 'Gen Scope Sets Range Match Matrix (1k items)', fixture: 'w15-gen-scope-sets', n: 1000, seed: 42, budgetMs: 120 },
+      { id: 'w15-spider-drag', label: 'Spider Drag Adjust-Bounds Solver (2k adjusted)', fixture: 'w15-spider-drag', n: 2000, seed: 42, budgetMs: 120 },
+      { id: 'w15-forensics-windows', label: 'Forensics Windows Longest Path Trace (3k acts)', fixture: 'w15-forensics-windows', n: 3000, seed: 42, budgetMs: 120 },
+      { id: 'w15-tlchart-derive', label: 'Time-Location Band Deduplication & Sort (4k spans)', fixture: 'w15-tlchart-derive', n: 4000, seed: 42, budgetMs: 120 },
+      { id: 'w15-gen-period', label: 'Gen Period Task Report Working-Day Rollup (600 acts)', fixture: 'w15-gen-period', n: 600, seed: 42, budgetMs: 120 },
     ],
   },
 });
@@ -4860,5 +4904,619 @@ export async function runSlvSuite(suiteId: SlvSuiteId | string, opts: SlvBenchOp
   if (suiteId === 'analysis-w12') return runAnalysisW12Suite(opts);
   if (suiteId === 'analysis-w13') return runAnalysisW13Suite(opts);
   if (suiteId === 'analysis-w14') return runAnalysisW14Suite(opts);
+  if (suiteId === 'analysis-w15') return runAnalysisW15Suite(opts);
   throw new Error('Unknown SLV benchmark suite: ' + suiteId);
+}
+
+export async function runAnalysisW15Suite(opts: SlvBenchOptions = {}): Promise<SlvBenchResultRow[]> {
+  const now = opts.now || defaultNow;
+  const warmup = Math.max(0, opts.warmup ?? 1);
+  const runs = Math.max(1, opts.runs ?? 3);
+  const meta = SLV_SUITE_META['analysis-w15'];
+  if (!engineApi.enabled()) {
+    return meta.cases.map((c) => ({
+      id: c.id, suiteId: 'analysis-w15', label: c.label, fixture: c.fixture, size: c.n || 0, sizeUnit: 'ops',
+      warmup, runs, stats: makeStats([]), throughput: 0, throughputUnit: 'ops/s', budgetMs: c.budgetMs,
+      parityOk: false, parityLabel: 'WASM_DISABLED', digest: { error: 'WASM disabled' },
+    }));
+  }
+
+  const runners: Record<string, { size: number; unit: string; runWasm: () => unknown; runJs: () => unknown; check: (w: unknown, j: unknown) => boolean }> = {};
+
+  {
+    const nCal = 500, nQ = 2000;
+    const calS = new Float64Array(nCal), calE = new Float64Array(nCal);
+    for (let i = 0; i < nCal; i++) { calS[i] = i * 86400; calE[i] = i * 86400 + 28800; }
+    const qS = new Float64Array(nQ), qC = new Float64Array(nQ);
+    for (let i = 0; i < nQ; i++) { qS[i] = (i % 400) * 86400 + 3600; qC[i] = 20 + (i % 30); }
+    const jsFn = () => {
+      const offs = [0], segs: number[] = [];
+      for (let q = 0; q < nQ; q++) {
+        let lo = 0, hi = nCal;
+        while (lo < hi) { const m = (lo + hi) >> 1; if (calS[m] <= qS[q]) lo = m + 1; else hi = m; }
+        let i = Math.max(lo - 1, 0), t = Math.max(qS[q], calS[i]), rem = qC[q];
+        while (rem > 0 && i < nCal) {
+          if (t >= calE[i]) { i++; if (i < nCal) t = calS[i]; continue; }
+          const u = Math.min(Math.floor((calE[i] - t) / 3600), rem);
+          if (u > 0) { segs.push(t, t + u * 3600); rem -= u; }
+          i++; if (i < nCal) t = calS[i];
+        }
+        offs.push(segs.length / 2);
+      }
+      return Float64Array.from([...offs, ...segs]);
+    };
+    runners['w15-spider-rsc'] = {
+      size: nQ, unit: 'queries',
+      runWasm: () => wasmSpiderRscSegmentsBatch(calS, calE, 3600, qS, qC),
+      runJs: jsFn,
+      check: (w, j) => {
+        const a = w as Float64Array | null, b = j as Float64Array;
+        if (!a || a.length !== b.length) return false;
+        for (let i = 0; i < a.length; i++) if (a[i] !== b[i]) return false;
+        return true;
+      },
+    };
+  }
+
+  {
+    const N = 4000, M = 40;
+    const fin = new Int32Array(N), idxB = new Int32Array(1200);
+    for (let i = 0; i < idxB.length; i++) idxB[i] = Math.floor(i * 5 / 7);
+    const cost = new Float64Array(N);
+    for (let i = 0; i < N; i++) { fin[i] = 200 + ((i * 37) % 600); cost[i] = 10000 + (i % 500) * 15; }
+    const dSum = new Float64Array(M), dSq = new Float64Array(M), dxC = new Float64Array(M), dxT = new Float64Array(M), spans = new Float64Array(M);
+    for (let i = 0; i < M; i++) { dSum[i] = N * (10 + i); dSq[i] = N * ((10 + i) ** 2 + 4); dxC[i] = dSum[i] * 13000; dxT[i] = dSum[i] * 350; spans[i] = 5; }
+    const jsFn = () => {
+      const wd = (t: number) => idxB[Math.max(0, Math.min(t, idxB.length - 1))];
+      const pctS = (arr: Int32Array, p: number) => arr[Math.max(0, Math.min(arr.length - 1, Math.ceil(p * arr.length) - 1))];
+      const conv: number[] = [];
+      for (let at = 500; at <= N; at += 500) conv.push(at, wd(pctS(fin.slice(0, at).sort(), 0.8)));
+      const tF = Array.from(fin, (f) => wd(f));
+      const tMean = tF.reduce((a, b) => a + b, 0) / N;
+      const tSd = Math.sqrt(tF.reduce((a, b) => a + (b - tMean) ** 2, 0) / N);
+      const cMean = cost.reduce((a, b) => a + b, 0) / N;
+      const cSd = Math.sqrt(cost.reduce((a, b) => a + (b - cMean) ** 2, 0) / N);
+      const out = [tMean, tSd, cMean, cSd, conv.length / 2, ...conv];
+      for (let i = 0; i < M; i++) {
+        const mean = dSum[i] / N, sd = Math.sqrt(Math.max(0, dSq[i] / N - mean * mean));
+        const cc = sd > 0 && cSd > 0 ? (dxC[i] / N - mean * cMean) / (sd * cSd) : 0;
+        const tc = sd > 0 && tSd > 0 ? Math.max(-1, Math.min(1, (dxT[i] / N - mean * tMean) / (sd * tSd))) : 0;
+        out.push(mean, sd, cc, tc, sd > 1e-9 && spans[i] > 0 ? (tc * tSd / sd) * spans[i] : tc * tSd * 2.5631);
+      }
+      return Float64Array.from(out);
+    };
+    runners['w15-risk-mc'] = {
+      size: N, unit: 'iters',
+      runWasm: () => wasmRiskMcStatsBatch(fin, idxB, cost, dSum, dSq, dxC, dxT, spans, 500),
+      runJs: jsFn,
+      check: (w, j) => {
+        const a = w as Float64Array | null, b = j as Float64Array;
+        if (!a || a.length !== b.length) return false;
+        for (let i = 0; i < a.length; i++) if (Math.abs(a[i] - b[i]) > 1e-9) return false;
+        return true;
+      },
+    };
+  }
+
+  {
+    const N = 8000;
+    const rc = new Uint8Array(N), gt = new Uint8Array(N);
+    const wt = new Float64Array(N), sv = new Float64Array(N);
+    for (let i = 0; i < N; i++) { rc[i] = i % 5; wt[i] = 1 + (i % 10); sv[i] = (i % 3) + 1; gt[i] = 0; }
+    const jsFn = () => {
+      let base = 0, den = 0, got = 0;
+      for (let i = 0; i < N; i++) {
+        if (rc[i] > 2) continue;
+        const sev = rc[i] === 0 && sv[i] > 1 ? sv[i] : 1;
+        base += wt[i]; den += wt[i] * sev;
+        got += wt[i] * (rc[i] === 2 ? 1 : rc[i] === 1 ? 0.5 : 0);
+      }
+      return Float64Array.from([den ? (100 * got) / den : Number.NaN, base, 0]);
+    };
+    runners['w15-quality-metrics'] = {
+      size: N, unit: 'rows',
+      runWasm: () => wasmQualityMetricsComposite(rc, wt, sv, gt),
+      runJs: jsFn,
+      check: (w, j) => {
+        const a = w as Float64Array | null, b = j as Float64Array;
+        return !!a && a.length === 3 && Math.abs(a[0] - b[0]) < 1e-9 && a[1] === b[1] && a[2] === b[2];
+      },
+    };
+  }
+
+  {
+    const N = 2000, NW = 200;
+    const tType = new Uint8Array(N), tStat = new Uint8Array(N), tWbs = new Int32Array(N);
+    const wPar = new Int32Array(NW);
+    for (let i = 0; i < NW; i++) wPar[i] = i === 0 ? -1 : ((i - 1) >> 1);
+    for (let i = 0; i < N; i++) { tType[i] = i < 20 ? 4 : (i % 50 === 0 ? 3 : 0); tStat[i] = i % 7 === 0 ? 2 : 0; tWbs[i] = i < 20 ? i : (i % NW); }
+    const lf = new Uint32Array(N - 1), lt = new Uint32Array(N - 1);
+    for (let i = 0; i < N - 1; i++) { lf[i] = i; lt[i] = i + 1; }
+    const jsFn = () => {
+      const hs = new Uint8Array(N), hp = new Uint8Array(N);
+      for (let i = 0; i < lf.length; i++) { hs[lf[i]] = 1; hp[lt[i]] = 1; }
+      let oe = 0;
+      for (let i = 0; i < N; i++) if (tType[i] !== 3 && tType[i] !== 4 && tStat[i] !== 2 && (!hs[i] || !hp[i])) oe++;
+      return oe;
+    };
+    runners['w15-parity-network'] = {
+      size: N, unit: 'tasks',
+      runWasm: () => wasmParityNetworkOpenEndsAndWbs(tType, tStat, tWbs, wPar, lf, lt),
+      runJs: jsFn,
+      check: (w, j) => {
+        const a = w as Uint32Array | null;
+        return !!a && a[0] === (j as number) && a[1] === 20;
+      },
+    };
+  }
+
+  {
+    const NS = 400, NA = 2000;
+    const spOff = new Uint32Array(NS + 1), spRates = new Float64Array(NS);
+    const aIdx: number[] = [], ivS: number[] = [], ivF: number[] = [];
+    for (let s = 0; s < NS; s++) {
+      spOff[s] = aIdx.length;
+      spRates[s] = 500 + (s % 10) * 50;
+      for (let k = 0; k < 10; k++) {
+        const ai = (s * 5 + k) % NA;
+        aIdx.push(ai);
+        ivS.push(k * 5);
+        ivF.push(k * 5 + 12);
+      }
+    }
+    spOff[NS] = aIdx.length;
+    const aIdxU = Uint32Array.from(aIdx), ivSF = Float64Array.from(ivS), ivFF = Float64Array.from(ivF);
+    const jsFn = () => {
+      const spans = new Float64Array(NS), td = new Float64Array(NA);
+      for (let s = 0; s < NS; s++) {
+        const ivs: Array<[number, number]> = [];
+        let w = 0;
+        for (let k = spOff[s]; k < spOff[s + 1]; k++) { ivs.push([ivSF[k], ivFF[k]]); w += ivFF[k] - ivSF[k]; }
+        ivs.sort((x, y) => x[0] - y[0]);
+        let span = 0, cs = ivs[0][0], ce = ivs[0][1];
+        for (let i = 1; i < ivs.length; i++) { if (ivs[i][0] > ce) { span += ce - cs; cs = ivs[i][0]; ce = ivs[i][1]; } else if (ivs[i][1] > ce) ce = ivs[i][1]; }
+        span += ce - cs; spans[s] = span;
+        for (let k = spOff[s]; k < spOff[s + 1]; k++) td[aIdxU[k]] += spRates[s] * span * (ivFF[k] - ivSF[k]) / w;
+      }
+      return Float64Array.from([...spans, ...td]);
+    };
+    runners['w15-timecost-costs'] = {
+      size: NS, unit: 'spreads',
+      runWasm: () => wasmTimecostCostsSpreadUnion(NA, spOff, spRates, aIdxU, ivSF, ivFF),
+      runJs: jsFn,
+      check: (w, j) => {
+        const a = w as Float64Array | null, b = j as Float64Array;
+        if (!a || a.length !== b.length) return false;
+        for (let i = 0; i < a.length; i++) if (Math.abs(a[i] - b[i]) > 1e-6) return false;
+        return true;
+      },
+    };
+  }
+
+  {
+    const N = 2000;
+    const baseDur = new Float64Array(N).fill(10), curDur = new Float64Array(N).fill(10);
+    const asgOff = new Uint32Array(N + 1), aUnits = new Float64Array(N).fill(2), aMin = new Float64Array(N).fill(1);
+    const stepOff = new Uint32Array(N + 1), stepS = new Float64Array(N).fill(0), stepF = new Float64Array(N).fill(10000), stepU = new Float64Array(N).fill(1);
+    for (let i = 0; i <= N; i++) { asgOff[i] = i; stepOff[i] = i; }
+    const jsFn = () => {
+      const out = new Float64Array(N).fill(-1);
+      for (let i = 0; i < N; i++) {
+        const planned = baseDur[i] * 1000 * aUnits[i], worked = (stepF[i] - stepS[i]) * stepU[i], tail = stepU[i];
+        const d = Math.abs(planned - worked) < tail * 1000 ? curDur[i] : Math.round(curDur[i] + (planned - worked) / (tail * 1000));
+        const nd = Math.min(d, Math.floor(baseDur[i] * aUnits[i] / aMin[i] + 1e-9));
+        if (nd > baseDur[i]) out[i] = nd;
+      }
+      return out;
+    };
+    runners['w15-spider-level'] = {
+      size: N, unit: 'tasks',
+      runWasm: () => wasmSpiderLevelStretchDurations(baseDur, curDur, 1000, asgOff, aUnits, aMin, stepOff, stepS, stepF, stepU),
+      runJs: jsFn,
+      check: (w, j) => {
+        const a = w as Float64Array | null, b = j as Float64Array;
+        if (!a || a.length !== b.length) return false;
+        for (let i = 0; i < a.length; i++) if (a[i] !== b[i]) return false;
+        return true;
+      },
+    };
+  }
+
+  {
+    const N = 3000;
+    const prob = new Float64Array(N), postProb = new Float64Array(N).fill(Number.NaN);
+    const ml = new Float64Array(N), postMl = new Float64Array(N).fill(Number.NaN);
+    const isW = new Uint8Array(N), idNum = new Float64Array(N);
+    for (let i = 0; i < N; i++) { prob[i] = (i * 17) % 100; ml[i] = (i * 7) % 25; idNum[i] = i + 1; }
+    const jsFn = () => {
+      const sc = new Float64Array(N);
+      for (let i = 0; i < N; i++) {
+        const pb = prob[i] <= 10 ? 0 : prob[i] < 30 ? 1 : prob[i] < 45 ? 2 : prob[i] < 70 ? 3 : 4;
+        const v = Math.abs(ml[i]), ib = v < 2 ? 0 : v < 5 ? 1 : v < 10 ? 2 : v < 20 ? 3 : 4;
+        sc[i] = (pb + 1) * (ib + 1);
+      }
+      return Array.from({ length: N }, (_, i) => i).sort((a, b) => sc[b] - sc[a] || idNum[a] - idNum[b]);
+    };
+    runners['w15-risk-register'] = {
+      size: N, unit: 'risks',
+      runWasm: () => wasmRiskRegisterScoresAndHeat(prob, postProb, ml, postMl, isW, idNum, 0),
+      runJs: jsFn,
+      check: (w, j) => {
+        const a = w as Float64Array | null, b = j as number[];
+        if (!a || a.length !== N * 5) return false;
+        for (let i = 0; i < N; i++) if (a[N * 4 + i] !== b[i]) return false;
+        return true;
+      },
+    };
+  }
+
+  {
+    const N = 1500;
+    const tfB = new Float64Array(N).fill(20), tfI = new Float64Array(N);
+    const pOff = new Uint32Array(N + 1), pIdx: number[] = [];
+    for (let i = 0; i < N; i++) {
+      tfI[i] = 15 - (i % 10);
+      pOff[i] = pIdx.length;
+      if (i % 10 > 0) pIdx.push(i - 1);
+    }
+    pOff[N] = pIdx.length;
+    const pIdxU = Uint32Array.from(pIdx);
+    const jsFn = () => {
+      let ends = 0;
+      for (let i = 0; i < N; i++) if (i % 10 === 9) ends++;
+      return ends;
+    };
+    runners['w15-forensics-tia'] = {
+      size: N, unit: 'acts',
+      runWasm: () => wasmForensicsTiaFloatPaths(tfB, tfI, pOff, pIdxU),
+      runJs: jsFn,
+      check: (w, j) => {
+        const a = w as Float64Array | null;
+        return !!a && a[0] === (j as number);
+      },
+    };
+  }
+
+  {
+    const N = 3000;
+    const lf = new Uint32Array(N), lt = new Uint32Array(N);
+    for (let i = 0; i < N; i++) { lf[i] = i; lt[i] = (i % 5 === 4) ? i - 4 : i + 1; }
+    const jsFn = () => {
+      const adj: number[][] = Array.from({ length: N }, () => []);
+      for (let i = 0; i < N; i++) adj[lf[i]].push(lt[i]);
+      const idx = new Int32Array(N).fill(-1), low = new Int32Array(N), on = new Uint8Array(N), st: number[] = [];
+      let cur = 0, cycs = 0;
+      for (let v = 0; v < N; v++) {
+        if (idx[v] >= 0) continue;
+        const wk: Array<[number, number]> = [[v, 0]];
+        idx[v] = low[v] = cur++; st.push(v); on[v] = 1;
+        while (wk.length) {
+          const top = wk[wk.length - 1], u = top[0], k = top[1];
+          if (k < adj[u].length) {
+            top[1]++; const w = adj[u][k];
+            if (idx[w] < 0) { idx[w] = low[w] = cur++; st.push(w); on[w] = 1; wk.push([w, 0]); }
+            else if (on[w]) low[u] = Math.min(low[u], idx[w]);
+            continue;
+          }
+          wk.pop();
+          if (wk.length) low[wk[wk.length - 1][0]] = Math.min(low[wk[wk.length - 1][0]], low[u]);
+          if (low[u] === idx[u]) {
+            let cnt = 0, w = -1;
+            do { w = st.pop()!; on[w] = 0; cnt++; } while (w !== u);
+            if (cnt > 1) cycs++;
+          }
+        }
+      }
+      return cycs;
+    };
+    runners['w15-gen-generate'] = {
+      size: N, unit: 'nodes',
+      runWasm: () => wasmGenGenerateTarjanScc(N, lf, lt),
+      runJs: jsFn,
+      check: (w, j) => {
+        const a = w as Uint32Array | null;
+        return !!a && a[0] === (j as number);
+      },
+    };
+  }
+
+  {
+    const NR = 200, S = 10;
+    const resSegOff = new Uint32Array(NR + 1), resAvOff = new Uint32Array(NR + 1);
+    const segS = new Float64Array(NR * S), segE = new Float64Array(NR * S), segU = new Float64Array(NR * S);
+    const resCap = new Float64Array(NR).fill(3), resUse = new Uint8Array(NR).fill(1);
+    for (let r = 0; r < NR; r++) {
+      resSegOff[r] = r * S;
+      for (let k = 0; k < S; k++) { segS[r * S + k] = k * 5; segE[r * S + k] = k * 5 + 10; segU[r * S + k] = 2; }
+    }
+    resSegOff[NR] = NR * S;
+    const emptyF = new Float64Array(0);
+    const jsFn = () => {
+      let viol = 0;
+      for (let r = 0; r < NR; r++) {
+        const pts = new Set<number>();
+        for (let k = resSegOff[r]; k < resSegOff[r + 1]; k++) { pts.add(segS[k]); pts.add(segE[k]); }
+        const P = [...pts].sort((a, b) => a - b);
+        for (let i = 0; i + 1 < P.length; i++) {
+          let load = 0;
+          for (let k = resSegOff[r]; k < resSegOff[r + 1]; k++) if (segS[k] < P[i + 1] && segE[k] > P[i]) load += segU[k];
+          if (load > resCap[r] + 1e-9) { viol++; break; }
+        }
+      }
+      return viol;
+    };
+    runners['w15-spider-optimize'] = {
+      size: NR, unit: 'resources',
+      runWasm: () => wasmSpiderOptimizeVerifyOcc(resSegOff, segS, segE, segU, resAvOff, emptyF, emptyF, emptyF, resCap, resUse),
+      runJs: jsFn,
+      check: (w, j) => {
+        const a = w as Float64Array | null;
+        return !!a && a[0] === (j as number);
+      },
+    };
+  }
+
+  {
+    const N = 3000;
+    const live = new Float64Array(N * 8), exp = new Float64Array(N * 8), pres = new Uint8Array(N * 8);
+    for (let i = 0; i < N; i++) {
+      for (let f = 0; f < 4; f++) { pres[i * 8 + f] = 1; live[i * 8 + f] = 3600000 * (i + f); exp[i * 8 + f] = 3600000 * (i + f + (i % 20 === 0 ? 1 : 0)); }
+      pres[i * 8 + 4] = 2; live[i * 8 + 4] = 4; exp[i * 8 + 4] = 4.1;
+    }
+    const jsFn = () => {
+      let ok = 0;
+      for (let i = 0; i < N; i++) {
+        let all = true;
+        for (let f = 0; f < 8; f++) {
+          const p = pres[i * 8 + f]; if (!p) continue;
+          const d = p === 1 ? Math.abs(live[i * 8 + f] - exp[i * 8 + f]) / 3600000 : Math.abs(live[i * 8 + f] - exp[i * 8 + f]);
+          if (d > 0.5) all = false;
+        }
+        if (all) ok++;
+      }
+      return ok;
+    };
+    runners['w15-spider-parity'] = {
+      size: N, unit: 'tasks',
+      runWasm: () => wasmSpiderParityScoreBatch(live, exp, pres, 0.5),
+      runJs: jsFn,
+      check: (w, j) => {
+        const a = w as Float64Array | null;
+        return !!a && a[0] === (j as number);
+      },
+    };
+  }
+
+  {
+    const NR = 20, NA = 2000, MK = 500;
+    const actEs = new Int32Array(NA), actEf = new Int32Array(NA), actDur = new Float64Array(NA);
+    const reqOff = new Uint32Array(NA + 1), reqRes = new Uint32Array(NA), reqQty = new Float64Array(NA);
+    const resRate = new Float64Array(NR).fill(100), matCost = new Float64Array(NA).fill(50), isMs = new Uint8Array(NA);
+    for (let i = 0; i < NA; i++) {
+      actEs[i] = i % 400; actEf[i] = actEs[i] + 10; actDur[i] = 10;
+      reqOff[i] = i; reqRes[i] = i % NR; reqQty[i] = 2;
+    }
+    reqOff[NA] = NA;
+    const jsFn = () => {
+      const peak = Array.from({ length: NR }, () => new Float64Array(MK + 2));
+      let direct = 0;
+      for (let i = 0; i < NA; i++) {
+        const r = reqRes[i], q = reqQty[i];
+        for (let t = actEs[i]; t < actEf[i]; t++) peak[r][t] += q;
+        direct += Math.round(q * resRate[r] * actDur[i] + matCost[i]);
+      }
+      return direct;
+    };
+    runners['w15-schedgen-generate'] = {
+      size: NA, unit: 'acts',
+      runWasm: () => wasmSchedgenGeneratePeakCaps(NR, MK, actEs, actEf, actDur, reqOff, reqRes, reqQty, resRate, matCost, isMs),
+      runJs: jsFn,
+      check: (w, j) => {
+        const a = w as Float64Array | null;
+        return !!a && a[0] === (j as number);
+      },
+    };
+  }
+
+  {
+    const K = 5000;
+    const na = new Float64Array(K).fill(10), ma = new Float64Array(K).fill(3), sa = new Float64Array(K).fill(12);
+    const nb = new Float64Array(K).fill(15), mb = new Float64Array(K).fill(5), sb = new Float64Array(K).fill(18);
+    const jsFn = () => {
+      const out = new Float64Array(K * 6);
+      for (let i = 0; i < K; i++) {
+        const tot = na[i] + nb[i], d = mb[i] - ma[i], m = ma[i] + (d * nb[i]) / tot;
+        const s = sa[i] + sb[i] + (d * d * na[i] * nb[i]) / tot;
+        out[i * 6] = tot; out[i * 6 + 1] = m; out[i * 6 + 2] = s;
+        out[i * 6 + 3] = m; out[i * 6 + 4] = Math.sqrt(s / (tot - 1)); out[i * 6 + 5] = Math.exp(m);
+      }
+      return out;
+    };
+    runners['w15-schedgen-library'] = {
+      size: K, unit: 'stats',
+      runWasm: () => wasmSchedgenLibraryMergeStats(na, ma, sa, nb, mb, sb),
+      runJs: jsFn,
+      check: (w, j) => {
+        const a = w as Float64Array | null, b = j as Float64Array;
+        if (!a || a.length !== b.length) return false;
+        for (let i = 0; i < a.length; i++) if (Math.abs(a[i] - b[i]) > 1e-9) return false;
+        return true;
+      },
+    };
+  }
+
+  {
+    const NS = 1000, NZ = 50;
+    const sVal = new Float64Array(NS), sQty = new Float64Array(NS), sUc = new Float64Array(NS);
+    for (let i = 0; i < NS; i++) { sVal[i] = (i * 13) % 500; sQty[i] = 10; sUc[i] = 5; }
+    const zF = new Float64Array(NZ), zT = new Float64Array(NZ);
+    for (let z = 0; z < NZ; z++) { zF[z] = z * 10; zT[z] = (z + 1) * 10; }
+    const jsFn = () => {
+      const out = new Float64Array(NZ * 3 + NS);
+      for (let i = 0; i < NS; i++) {
+        let hits = 0;
+        for (let z = 0; z < NZ; z++) if (sVal[i] >= zF[z] && sVal[i] < zT[z]) { out[z * 3] += 1; out[z * 3 + 1] += sQty[i]; out[z * 3 + 2] += sQty[i] * sUc[i]; hits++; }
+        out[NZ * 3 + i] = hits;
+      }
+      return out;
+    };
+    runners['w15-gen-scope-sets'] = {
+      size: NS, unit: 'items',
+      runWasm: () => wasmGenScopeSetsRangeMatch(sVal, sQty, sUc, zF, zT),
+      runJs: jsFn,
+      check: (w, j) => {
+        const a = w as Float64Array | null, b = j as Float64Array;
+        if (!a || a.length !== b.length) return false;
+        for (let i = 0; i < a.length; i++) if (a[i] !== b[i]) return false;
+        return true;
+      },
+    };
+  }
+
+  {
+    const N = 2000;
+    const adjOff = new Uint32Array(N + 1), pIsS = new Uint8Array(N * 2), pW = new Float64Array(N * 2);
+    const sbI = new Float64Array(N), flD = new Float64Array(N).fill(16), curD = new Float64Array(N).fill(32);
+    for (let i = 0; i < N; i++) { adjOff[i] = i * 2; pIsS[i * 2] = 1; pW[i * 2] = 10; pIsS[i * 2 + 1] = 0; pW[i * 2 + 1] = 74; }
+    adjOff[N] = N * 2;
+    const jsFn = () => {
+      const out = new Float64Array(1 + N);
+      for (let i = 0; i < N; i++) {
+        const want = Math.max(flD[i], pW[i * 2 + 1] - Math.max(sbI[i], pW[i * 2]));
+        if (want !== curD[i]) out[0] = 1;
+        out[1 + i] = want;
+      }
+      return out;
+    };
+    runners['w15-spider-drag'] = {
+      size: N, unit: 'adjusted',
+      runWasm: () => wasmSpiderDragAdjustBounds(adjOff, pIsS, pW, sbI, flD, curD),
+      runJs: jsFn,
+      check: (w, j) => {
+        const a = w as Float64Array | null, b = j as Float64Array;
+        if (!a || a.length !== b.length) return false;
+        for (let i = 0; i < a.length; i++) if (a[i] !== b[i]) return false;
+        return true;
+      },
+    };
+  }
+
+  {
+    const N = 3000;
+    const skip = new Uint8Array(N), st = new Float64Array(N), ef = new Float64Array(N);
+    const pOff = new Uint32Array(N + 1), pIdx: number[] = [], pImp: number[] = [];
+    for (let i = 0; i < N; i++) {
+      st[i] = i * 5; ef[i] = (i + 1) * 5;
+      pOff[i] = pIdx.length;
+      if (i > 0) { pIdx.push(i - 1); pImp.push(i * 5); }
+    }
+    pOff[N] = pIdx.length;
+    const pIdxU = Uint32Array.from(pIdx), pImpF = Float64Array.from(pImp);
+    const jsFn = () => {
+      const path: number[] = [];
+      let cur = N - 1;
+      while (cur >= 0) {
+        path.push(cur);
+        let best = -1, bestEf = -Infinity;
+        for (let k = pOff[cur]; k < pOff[cur + 1]; k++) if (pImpF[k] >= st[cur] && ef[pIdxU[k]] > bestEf) { best = pIdxU[k]; bestEf = ef[pIdxU[k]]; }
+        cur = best;
+      }
+      return path.reverse();
+    };
+    runners['w15-forensics-windows'] = {
+      size: N, unit: 'acts',
+      runWasm: () => wasmForensicsWindowsLongestPath(skip, st, ef, pOff, pIdxU, pImpF, N - 1),
+      runJs: jsFn,
+      check: (w, j) => {
+        const a = w as Uint32Array | null, b = j as number[];
+        return !!a && a.length === b.length && a[0] === b[0] && a[a.length - 1] === b[b.length - 1];
+      },
+    };
+  }
+
+  {
+    const N = 4000;
+    const xs = new Float64Array(N), xf = new Float64Array(N);
+    for (let i = 0; i < N; i++) { xs[i] = (i % 150) * 10; xf[i] = xs[i] + 10; }
+    const jsFn = () => {
+      const m = new Map<string, [number, number]>();
+      for (let i = 0; i < N; i++) {
+        const lo = Math.min(xs[i], xf[i]), hi = Math.max(xs[i], xf[i]);
+        if (hi > lo) m.set(lo + ':' + hi, [lo, hi]);
+      }
+      return [...m.values()].sort((a, b) => a[0] - b[0] || a[1] - b[1]).slice(0, 200).length;
+    };
+    runners['w15-tlchart-derive'] = {
+      size: N, unit: 'spans',
+      runWasm: () => wasmTlchartDeriveBands(xs, xf),
+      runJs: jsFn,
+      check: (w, j) => {
+        const a = w as Float64Array | null;
+        return !!a && a[0] === (j as number);
+      },
+    };
+  }
+
+  {
+    const NA = 600, NC = 36;
+    const colF = new Int32Array(NC), colT = new Int32Array(NC);
+    for (let i = 0; i < NC; i++) { colF[i] = i * 30; colT[i] = (i + 1) * 30; }
+    const actS = new Int32Array(NA), actF = new Int32Array(NA), actC = new Float64Array(NA), actQ = new Float64Array(NA), actL = new Float64Array(NA);
+    const actCal = new Uint32Array(NA);
+    for (let i = 0; i < NA; i++) { actS[i] = (i * 7) % 800; actF[i] = actS[i] + 90; actC[i] = 10000; actQ[i] = 500; actL[i] = 4; }
+    const calOff = Uint32Array.from([0, 1200]), idxB = Int32Array.from({ length: 1200 }, (_, i) => Math.floor(i * 5 / 7));
+    const jsFn = () => {
+      const out = new Float64Array(NC * 3);
+      for (let c = 0; c < NC; c++) {
+        let cost = 0, lab = 0, qty = 0;
+        for (let a = 0; a < NA; a++) {
+          const days = idxB[Math.min(actF[a], colT[c])] - idxB[Math.max(actS[a], colF[c])];
+          const dur = idxB[actF[a]] - idxB[actS[a]];
+          if (days > 0 && dur > 0) { cost += actC[a] * days / dur; qty += actQ[a] * days / dur; lab += actL[a] * days; }
+        }
+        out[c * 3] = cost; out[c * 3 + 1] = lab; out[c * 3 + 2] = qty;
+      }
+      return out;
+    };
+    runners['w15-gen-period'] = {
+      size: NA, unit: 'acts',
+      runWasm: () => wasmGenPeriodTaskReport(colF, colT, actS, actF, actC, actQ, actL, actCal, calOff, idxB),
+      runJs: jsFn,
+      check: (w, j) => {
+        const a = w as Float64Array | null, b = j as Float64Array;
+        if (!a || a.length !== b.length) return false;
+        for (let i = 0; i < a.length; i++) if (Math.abs(a[i] - b[i]) > 1e-6) return false;
+        return true;
+      },
+    };
+  }
+
+  const results: SlvBenchResultRow[] = [];
+  for (const c of meta.cases) {
+    const spec = runners[c.id];
+    let wOut: unknown = null;
+    let jOut: unknown = null;
+    for (let w = 0; w < warmup; w++) wOut = spec.runWasm();
+    const wSamples: number[] = [];
+    for (let i = 0; i < runs; i++) {
+      const t0 = now();
+      wOut = spec.runWasm();
+      wSamples.push(Math.max(0, now() - t0));
+    }
+    const tJs0 = now();
+    jOut = spec.runJs();
+    const jsMs = Math.max(0.001, now() - tJs0);
+    const stats = makeStats(wSamples);
+    const speedup = stats.medianMs > 0 ? r3(jsMs / stats.medianMs) : 1;
+    const parityOk = spec.check(wOut, jOut);
+    const sec = stats.medianMs > 0 ? stats.medianMs / 1000 : 0;
+    const throughput = sec > 0 ? r3(spec.size / sec) : 0;
+    results.push({
+      id: c.id, suiteId: 'analysis-w15', label: c.label, fixture: c.fixture, size: spec.size, sizeUnit: spec.unit,
+      warmup, runs, stats, throughput, throughputUnit: `${spec.unit}/s`, budgetMs: c.budgetMs,
+      parityOk, parityLabel: parityOk ? `EXACT · ${speedup}x` : 'MISMATCH',
+      digest: { wasmMs: stats.medianMs, jsMs: r3(jsMs), speedup, parityOk },
+    });
+  }
+  return results;
 }

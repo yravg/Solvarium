@@ -5,6 +5,7 @@
 // the source update is never changed. Impact is in working days only; no money in these tables.
 import { rowsMd } from './xlsx.ts';
 import { prep, cloneProject, daysBetweenIso, finishIso, wdDiff, finishActivity, dataDateIso, tfWd } from './rev.ts';
+import { wasmForensicsTiaFloatPaths } from '../../engine/analysisWasmBridge.ts';
 
 export const MIP_TIA = 'MIP 3.6/3.7';
 // AUD2-D4 · the method as a claim names it: 3.6 = modelled / additive / single base, 3.7 = modelled / additive / multiple base (window by window)
@@ -87,6 +88,45 @@ export function overlayRows(p, max = 14) {
  *  the update and the impacted copy. A path ends at an affected activity with no affected successor and runs back through the affected
  *  predecessor with the least float left; its float is the float of its last activity. -> [{ ids, before, after, used }], tightest first. */
 export function floatPaths(base, impacted) {
+  const acts = base.project.activities;
+  const n = acts.length;
+  if (n > 0) {
+    const idToIdx = new Map();
+    const tfBase = new Float64Array(n), tfImp = new Float64Array(n);
+    for (let i = 0; i < n; i++) {
+      const id = acts[i].id;
+      idToIdx.set(id, i);
+      const b = tfWd(base, id), c = tfWd(impacted, id);
+      tfBase[i] = b != null ? b : Number.NaN;
+      tfImp[i] = c != null ? c : Number.NaN;
+    }
+    const predOff = new Uint32Array(n + 1);
+    const predIdxList = [];
+    for (let i = 0; i < n; i++) {
+      predOff[i] = predIdxList.length;
+      const impAct = impacted.byId.get(acts[i].id);
+      if (impAct && impAct.preds) {
+        for (const l of impAct.preds) {
+          const pi = idToIdx.get(l.id);
+          if (pi != null) predIdxList.push(pi);
+        }
+      }
+    }
+    predOff[n] = predIdxList.length;
+    const w = wasmForensicsTiaFloatPaths(tfBase, tfImp, predOff, Uint32Array.from(predIdxList));
+    if (w) {
+      const nPaths = w[0] | 0;
+      const res = [];
+      let pos = 1;
+      for (let k = 0; k < nPaths; k++) {
+        const before = w[pos++], after = w[pos++], used = w[pos++], len = w[pos++] | 0;
+        const ids = new Array(len);
+        for (let j = 0; j < len; j++) ids[j] = acts[w[pos++] | 0].id;
+        res.push({ ids, before, after, used });
+      }
+      return res;
+    }
+  }
   const f = new Map();
   for (const a of base.project.activities) { const b = tfWd(base, a.id), c = tfWd(impacted, a.id); if (b != null && c != null && c < b) f.set(a.id, { before: b, after: c, used: b - c }); }
   const preds = (id) => (impacted.byId.get(id).preds || []).map(l => l.id).filter(p => f.has(p));

@@ -3,6 +3,7 @@ import { parseSpiderJSON, spiderLoad, spiderVarMin, spiderVariableLoad } from '.
 import { networkFromSpider } from './network.js';
 import { solveTimeCpm, fitContinuous } from './timeCpm.js';
 import { resourceRates, orderPoolMembers, directSkillAssigns } from './spiderPools.ts';
+import { wasmSpiderRscTeamWeightsBatch } from '../../engine/analysisWasmBridge.ts';
 
 type AnyRecord = Record<string, any>;
 
@@ -233,6 +234,18 @@ export function teamDemandsOf(teams: Record<string, AnyRecord> | null | undefine
 }
 
 export function teamWeights(ordered: AnyRecord[], dd: number): number[] {
+  const n = ordered.length;
+  if (n > 0) {
+    const share = new Float64Array(n), lag = new Float64Array(n), prod = new Float64Array(n);
+    for (let i = 0; i < n; i++) {
+      const x = ordered[i];
+      share[i] = typeof x.share === 'number' && Number.isFinite(x.share) ? x.share : Number.NaN;
+      lag[i] = x.lag > 0 ? x.lag : 0;
+      prod[i] = ((x.members || []) as AnyRecord[]).reduce((q, m) => q + (m.units > 0 ? m.units : 1) * (m.prod > 0 ? m.prod : 1), 0);
+    }
+    const w = wasmSpiderRscTeamWeightsBatch(share, lag, prod, dd);
+    if (w) return Array.from(w);
+  }
   const man = ordered.every((x) => x.share >= 0) && ordered.some((x) => x.share > 0);
   return ordered.map((x) => { const win = Math.max(dd - (x.lag > 0 ? x.lag : 0), 0); return win > 0 ? (man ? x.share : ((x.members || []) as AnyRecord[]).reduce((q, m) => q + (m.units > 0 ? m.units : 1) * (m.prod > 0 ? m.prod : 1), 0)) : 0; });
 }

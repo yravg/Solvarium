@@ -6,6 +6,7 @@ import { DEFAULT_THRESHOLDS, cpliMissing } from './dcma14.ts';
 import { runGuards } from './integrity.ts';
 import { wdBetween, advanceWork } from '../../engine/engine.js';
 import { activityBac } from '../gantt/progress.ts';
+import { wasmQualityMetricsComposite, wasmQualityMetricsAliceChain } from '../../engine/analysisWasmBridge.ts';
 
 // ---------- tiny filter language: identifiers, numbers, = ≠ != < ≤ <= > ≥ >=, AND OR NOT, parentheses ----------
 const TOK = /\s*(-?\d+(?:\.\d+)?|[A-Za-z_][A-Za-z0-9_]*|<=|>=|!=|[=≠<>≤≥()])/y;
@@ -389,6 +390,34 @@ function alicePref(def, s) {
   return { value: n, num: n, den: null, ids: result === 'pass' ? [] : uniqIds(hits.map(l => l.to)), result, text: String(n) };
 }
 function aliceChain(s) {
+  const n = s.acts.length;
+  if (n > 0) {
+    const idToIdx = new Map();
+    const isCrit = new Uint8Array(n);
+    for (let i = 0; i < n; i++) {
+      idToIdx.set(s.acts[i].id, i);
+      isCrit[i] = s.acts[i].crit ? 1 : 0;
+    }
+    const lf = new Uint32Array(s.links.length), lt = new Uint32Array(s.links.length);
+    let m = 0;
+    for (const l of s.links) {
+      const u = idToIdx.get(l.from), v = idToIdx.get(l.to);
+      if (u != null && v != null) { lf[m] = u; lt[m] = v; m++; }
+    }
+    const startIdx = s.startId != null && idToIdx.has(s.startId) ? idToIdx.get(s.startId) : -1;
+    const sinkIdx = s.sinkId != null && idToIdx.has(s.sinkId) ? idToIdx.get(s.sinkId) : -1;
+    const w = wasmQualityMetricsAliceChain(n, isCrit, startIdx, sinkIdx, lf.subarray(0, m), lt.subarray(0, m));
+    if (w) {
+      const ok = w[0] === 1;
+      const ids = [];
+      if (!ok) {
+        if (s.startId && (startIdx < 0 || !isCrit[startIdx])) ids.push(s.startId);
+        if (s.sinkId && s.sinkId !== s.startId && (sinkIdx < 0 || !isCrit[sinkIdx])) ids.push(s.sinkId);
+        for (let i = 0; i < n; i++) if (isCrit[i] && !w[1 + i]) ids.push(s.acts[i].id);
+      }
+      return { value: ok ? 1 : 0, num: ok ? 1 : 0, den: 1, ids, result: ok ? 'pass' : 'fail', text: ok ? 'continuous' : 'broken' };
+    }
+  }
   const crit = new Set(s.acts.filter(a => a.crit).map(a => a.id));
   const start = s.startId, sink = s.sinkId, succ = new Map();
   for (const l of s.links) {
@@ -498,13 +527,34 @@ export function runScheme(scheme, s) {
   return { rows, ...composite(rows) };
 }
 export function composite(rows) {
-  let base = 0, den = 0, got = 0; const excluded = [];
+  const n = rows.length;
+  const excluded = [];
+  if (n > 0) {
+    const rc = new Uint8Array(n), wt = new Float64Array(n), sv = new Float64Array(n), gt = new Uint8Array(n);
+    for (let i = 0; i < n; i++) {
+      const r = rows[i];
+      if (r.result === 'n/c') { excluded.push(r.def.code); rc[i] = 3; }
+      else if (r.result === 'fail') rc[i] = 0;
+      else if (r.result === 'warn') rc[i] = 1;
+      else if (r.result === 'pass') rc[i] = 2;
+      else rc[i] = 4;
+      wt[i] = r.weight || 0;
+      sv[i] = (r.def && r.def.severity) || 1;
+      gt[i] = r.def && r.def.gates ? 1 : 0;
+    }
+    const w = wasmQualityMetricsComposite(rc, wt, sv, gt);
+    if (w) {
+      if (w[2] === 1) return { composite: 0, weights: w[1], excluded, gated: true };
+      return { composite: Number.isNaN(w[0]) ? null : w[0], weights: w[1], excluded };
+    }
+    excluded.length = 0;
+  }
+  let base = 0, den = 0, got = 0;
   let gated = false;
   for (const r of rows) {
     if (r.result === 'n/c') { excluded.push(r.def.code); continue; }
     if (!['pass', 'warn', 'fail'].includes(r.result)) continue;
     if (r.def && r.def.gates && r.result === 'fail') gated = true;
-    // ASSUMED: a failing zero-threshold metric (severity > 1) counts its weight that many times in the denominator.
     const sev = r.result === 'fail' && r.def && r.def.severity > 1 ? r.def.severity : 1;
     base += r.weight; den += r.weight * sev;
     got += r.weight * (r.result === 'pass' ? 1 : r.result === 'warn' ? 0.5 : 0);

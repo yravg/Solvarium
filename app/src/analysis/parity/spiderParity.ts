@@ -16,6 +16,7 @@
 import { spiderAnalysis } from './api.ts';
 import { parseSpiderDate, spiderStaleExport } from '../../io/spider.js';
 import { runSpiderLevel, LEVEL_FIELDS, LEVEL_DIRECTIONS } from './spiderLevel.js';
+import { wasmSpiderParityScoreBatch } from '../../engine/analysisWasmBridge.ts';
 
 export const PARITY_FIELDS = ['ES', 'EF', 'LS', 'LF', 'TF', 'FF', 'crit', 'drag'];
 const num = (v: any = undefined) => { const x = parseFloat(v); return Number.isFinite(x) ? x : null; };
@@ -61,10 +62,25 @@ export function spiderParity(project: any = undefined, { tolH = 0.5, drag = null
   const okAct = rows.filter((r: any = undefined) => r.ok).length;
   const allOk = rows.every((r: any = undefined) => r.ok) && proj.every((p: any = undefined) => p.ok);
   const edits = a.edits || 0;
+  let pct = rows.length ? Math.floor((1000 * okAct) / rows.length) / 10 : 0;
+  if (rows.length > 0) {
+    const liveArr = new Float64Array(rows.length * 8), expArr = new Float64Array(rows.length * 8), presArr = new Uint8Array(rows.length * 8);
+    for (let rIdx = 0; rIdx < rows.length; rIdx++) {
+      for (const c of rows[rIdx].checks) {
+        const fi = PARITY_FIELDS.indexOf(c.f);
+        if (fi < 0) continue;
+        const pos = rIdx * 8 + fi;
+        presArr[pos] = c.kind === 'date' ? 1 : c.kind === 'hours' ? 2 : 3;
+        liveArr[pos] = c.kind === 'flag' ? (c.live ? 1 : 0) : (c.live ?? Number.NaN);
+        expArr[pos] = c.kind === 'flag' ? (c.exp ? 1 : 0) : (c.exp ?? Number.NaN);
+      }
+    }
+    const wPar = wasmSpiderParityScoreBatch(liveArr, expArr, presArr, tolH);
+    if (wPar) pct = wPar[2];
+  }
   const state = !exportedAny && !proj.some((x: any = undefined) => x.f !== 'start') ? 'nothing' : a.stale ? 'stale' : edits > 0 ? 'edited' : allOk ? 'passed' : 'failed';
-  // a failure with a known cause: the file's stored dates predate its own data date (exported at another data date), said instead of a bare 'failed'
   const staleExport = state === 'failed' ? spiderStaleExport(src) : null;
-  return { state, tolH, rows, fields, activities: [okAct, rows.length], project: proj, edits, hasDrag, warnings: a.warnings || [], staleExport, pct: rows.length ? Math.floor((1000 * okAct) / rows.length) / 10 : 0 };
+  return { state, tolH, rows, fields, activities: [okAct, rows.length], project: proj, edits, hasDrag, warnings: a.warnings || [], staleExport, pct };
 }
 
 

@@ -13,6 +13,7 @@ import { readSchedOptions, pickProject, projectSelection } from '../../io/schedO
 import { WorkCalendar } from './timeCpm.js';
 import { milestoneKind } from '../../engine/engine.js';
 import { branchState, linkLive } from './branches.ts';
+import { wasmParityNetworkOpenEndsAndWbs } from '../../engine/analysisWasmBridge.ts';
 
 const DAY = 86400000;
 const EPOCH = Date.UTC(1899, 11, 30);
@@ -124,9 +125,41 @@ export function networkFromXer(input, { unit = 60000, projId = null } = {}) {
     }
     links.push({ from: a, to: b, type: (r.pred_type || 'PR_FS').replace('PR_', ''), lag: Math.round(num(r.lag_hr_cnt) * U), aref: ms(r.aref), arls: ms(r.arls) });
   }
-  const hasSucc = new Uint8Array(tasks.length), hasPred = new Uint8Array(tasks.length);
-  for (const l of links) { hasSucc[l.from] = 1; hasPred[l.to] = 1; }
-  const openEnds = tasks.filter((t, i) => t.type !== 'loe' && t.type !== 'wbs' && t.status !== 'Complete' && (!hasSucc[i] || !hasPred[i])).length;
+  let openEnds;
+  const wbsIds = Object.keys(wbsParent);
+  const wbsToIdx = new Map(wbsIds.map((id, i) => [id, i]));
+  const nT = tasks.length;
+  const tType = new Uint8Array(nT), tStat = new Uint8Array(nT), tWbs = new Int32Array(nT);
+  for (let i = 0; i < nT; i++) {
+    const t = tasks[i];
+    tType[i] = t.type === 'start' ? 1 : t.type === 'finish' ? 2 : t.type === 'loe' ? 3 : t.type === 'wbs' ? 4 : 0;
+    tStat[i] = t.status === 'Active' ? 1 : t.status === 'Complete' ? 2 : 0;
+    tWbs[i] = wbsToIdx.has(t.wbsId) ? wbsToIdx.get(t.wbsId) : -1;
+  }
+  const wPar = new Int32Array(wbsIds.length);
+  for (let i = 0; i < wbsIds.length; i++) {
+    const p = wbsParent[wbsIds[i]];
+    wPar[i] = p != null && wbsToIdx.has(p) ? wbsToIdx.get(p) : -1;
+  }
+  const lf = new Uint32Array(links.length), lt = new Uint32Array(links.length);
+  for (let i = 0; i < links.length; i++) { lf[i] = links[i].from; lt[i] = links[i].to; }
+  const wRes = wasmParityNetworkOpenEndsAndWbs(tType, tStat, tWbs, wPar, lf, lt);
+  if (wRes) {
+    openEnds = wRes[0];
+    let pos = 2;
+    const nW = wRes[1];
+    for (let k = 0; k < nW; k++) {
+      const ti = wRes[pos++];
+      const cnt = wRes[pos++];
+      const ms = new Array(cnt);
+      for (let j = 0; j < cnt; j++) ms[j] = wRes[pos++];
+      tasks[ti].members = ms;
+    }
+  } else {
+    const hasSucc = new Uint8Array(tasks.length), hasPred = new Uint8Array(tasks.length);
+    for (const l of links) { hasSucc[l.from] = 1; hasPred[l.to] = 1; }
+    openEnds = tasks.filter((t, i) => t.type !== 'loe' && t.type !== 'wbs' && t.status !== 'Complete' && (!hasSucc[i] || !hasPred[i])).length;
+  }
   return {
     source: 'XER', unit, dataDate, cals, calMeta, tasks, links,
     options: { ...opts, projCal, cal24, planStart: ms(proj.plan_start_date), projectEnd: ms(proj.plan_end_date), criticalUnits: Math.round(opts.criticalHours * U) },
