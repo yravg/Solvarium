@@ -44,8 +44,8 @@ addStrings(hx);
 
 // SolvaMods (home-hub MOD-001 statusItem): loaded only once a mod is installed (plugins/boot.js sets app._xModsAny)
 const FeedbackButton = React.lazy(() => import('./shell/FeedbackButton.jsx')); // F204: point at an element and send a note
-const PersonChip = React.lazy(() => import('../views/PersonChip.jsx')); // F205: who is signed in, sign out, People & Access for owners
-const ModStatus = React.lazy(() => import('../views/mods/ModSlots.jsx').then(m => ({ default: m.ModStatus })));
+const PersonChip = React.lazy(() => import('../views/PersonChip.tsx')); // F205: who is signed in, sign out, People & Access for owners
+const ModStatus = React.lazy(() => import('../views/mods/ModSlots.tsx').then(m => ({ default: m.ModStatus })));
 const usePins = () => { const p = getPins(); useSyncExternalStore(p.subscribe, p.version, p.version); return p; };
 
 function sysDark() {
