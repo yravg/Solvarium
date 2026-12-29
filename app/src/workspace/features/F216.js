@@ -8,5 +8,5 @@ export default defineFeature({
   stories: ['AHR-24', 'AHR-25'],
   size: { w: 780, h: 560 },
   minRole: 'viewer',
-  load: () => import('../windows/F216Window.jsx'),
+  load: () => import('../windows/F216Window.tsx'),
 });

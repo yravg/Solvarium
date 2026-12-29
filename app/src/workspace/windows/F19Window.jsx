@@ -12,7 +12,7 @@ import { checkpointG1 } from '../logic/levelBench.js';
 import { effectiveReview, applyReview, BASES, DRAG_CALS } from '../logic/critThreshold.js';
 import { determinism } from '../logic/perfMonitor.js';
 import { costsOf } from '../logic/calcCommands.js';
-import { calcCommand } from './F10Window.jsx';
+import { calcCommand } from './F10Window.tsx';
 import F19Adjust from './F19Adjust.tsx';
 import { adjustChanged, alignAdjust } from '../logic/dayAdjust.js';
 import { useAppRev, Chip, Btn, Sec, Check, Radio, Tabs, Bar, runKey } from './c04kit.tsx';

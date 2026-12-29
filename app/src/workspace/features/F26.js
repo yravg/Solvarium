@@ -7,5 +7,5 @@ export default defineFeature({
   hotkey: 'Ctrl+H',
   stories: ['SP-17-35', 'SP-17-36', 'SP-AA-07', 'SP-17-42', 'SP-17-43', 'SP-11-10', 'SP-17-06'],
   size: { w: 980, h: 600 }, minRole: 'viewer',
-  load: () => import('../windows/F26Window.jsx'),
+  load: () => import('../windows/F26Window.tsx'),
 });

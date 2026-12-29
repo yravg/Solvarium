@@ -6,5 +6,5 @@ export default defineFeature({
   id: 'F145', name: 'Sequence: standard sequence rules and resolving a break', category: 'compare',
   keywords: ['excel', 'sequence', 'rules', 'break', 'jacket', 'topside', 'hook-up', 'urutan'],
   stories: ['XLG-233'], size: { w: 640, h: 720 },
-  load: () => import('../windows/F145Window.jsx'),
+  load: () => import('../windows/F145Window.tsx'),
 });

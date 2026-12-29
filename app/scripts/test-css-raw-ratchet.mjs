@@ -59,7 +59,7 @@ const keep = (file) => read(file).includes(KEEP_COLOURS);
 ok(keep('workspace/windows/F116Window.tsx'), 'F116 report preview keeps authored colours');
 ok(keep('workspace/windows/F198Window.tsx'), 'F198 draft preview keeps authored colours');
 ok(keep('views/analysis/reports/Reports.tsx'), 'Reports print preview keeps authored colours');
-ok(keep('workspace/windows/Bim3dView.jsx'), 'BIM 3D canvas keeps model colours');
+ok(keep('workspace/windows/Bim3dView.tsx'), 'BIM 3D canvas keeps model colours');
 ok(keep('workspace/windows/F12Ifc3d.tsx'), 'IFC 3D canvas keeps model colours');
 ok(!keep('workspace/windows/F203Window.tsx'), 'F203 web preview follows the page filter');
 

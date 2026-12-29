@@ -4,5 +4,5 @@ export default defineFeature({
   id: 'F206', name: 'Skills', category: 'automation',
   keywords: ['skills', 'skill', 'assistant', 'auto', 'groups', 'duplicates', 'health', 'keahlian'],
   stories: ['F306'], size: { w: 860, h: 620 }, minRole: 'viewer',
-  load: () => import('../windows/F206Window.jsx'),
+  load: () => import('../windows/F206Window.tsx'),
 });

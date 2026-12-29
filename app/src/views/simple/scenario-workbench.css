@@ -169,6 +169,22 @@
   background: var(--panel);
 }
 
+.swb-empty-cta {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 10px;
+}
+
+@media (max-width: 480px) {
+  .swb-empty-cta {
+    padding: 16px 10px;
+  }
+  .swb-head {
+    align-items: stretch;
+  }
+}
+
 .swb-picker {
   display: flex;
   align-items: center;

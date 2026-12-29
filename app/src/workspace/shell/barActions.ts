@@ -139,7 +139,7 @@ export function runAct(app: BarActionsAppLike | null | undefined, act: BarAction
     }
     case 'gantt-dd': return app.setState?.((s) => ({ tab: 'gantt', menu: null, gtScrollDd: (s.gtScrollDd || 0) + 1 }));
     case 'calc': if (!hasWsApi(app) || (app.wsRole && app.wsRole() === 'viewer')) return null;
-      return import('../windows/F10Window.jsx').then((m) => m.shellCalc(app.wsApi(), act.cmd, null, null));
+      return import('../windows/F10Window.tsx').then((m) => m.shellCalc(app.wsApi(), act.cmd, null, null));
     case 'gantt-opts': return app.setState?.((s) => ({ tab: 'gantt', menu: null, gtOptsOpen: !s.gtOptsOpen }));
     case 'gantt-columns': return app.setState?.({ tab: 'gantt', menu: null, gtColsOpen: true });
     case 'fill-down': return app.gtFillDown && app.gtFillDown();

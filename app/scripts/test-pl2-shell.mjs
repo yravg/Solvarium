@@ -116,7 +116,7 @@ console.log('F05 window wiring (WS-003 / 004 / 006 / 007 / 010, HCK-008)');
   for (const id of ['f05-schedules', 'f05-caret-', 'f05-tag-name', 'f05-tag-save', 'f05-tags', 'f05-checks']) ok(w.includes(id), 'the Versions tab has ' + id);
   ok(/scheduleRows\(/.test(w) && /openMenu\(/.test(w) && /saveTag\(/.test(w), 'the table, the caret and Save as tag come from logic/schedulePage.js');
   ok(/api\.open\('F85', \{ tab: 'all', run: true \}\)/.test(w), 'HCK-008: the Checks button of the project page opens the checks across all schedules and runs them');
-  ok(/props\.run/.test(src('workspace/windows/F85Window.jsx')), 'F85 runs the checks when asked to');
+  ok(/props\.run/.test(src('workspace/windows/F85Window.tsx')), 'F85 runs the checks when asked to');
 }
 
 console.log('SHR-001 Share button in the header');
@@ -235,7 +235,10 @@ console.log('IMP-001 tables the app does not read are carried through the export
     'its rows point at the exported activity and project; the row of a removed activity and an orphan row are dropped');
   ok(kept.task_id !== t1.task_id, 'the export renumbers activities, so the carried row was re-pointed, not copied');
   ok(!out.tables.RSRCROLE, 'a table keyed on an id the export renumbers (resource, WBS, calendar) is left out, not written with wrong keys');
-  ok(!X.parseXER(X.projectToXER(proj, E.solveCPM(proj), { start: imp.meta.day0 })).tables.TASKMEMO, 'without the source file nothing is added');
+  const fresh = X.parseXER(X.projectToXER(proj, E.solveCPM(proj), { start: imp.meta.day0 }));
+  eq(fresh.tables.TASKMEMO.rows.map(r => [r.task_id, r.task_memo]),
+    [[fresh.tables.TASK.rows.find(r => r.task_code === t1.task_code).task_id, 'Site note Check the survey']],
+    'fresh exports retain the surviving activity note from the project');
   ok(X.xerToProject(X.writeXER(out), {}).project.activities.length === proj.activities.length, 'the exported file reads back');
 }
 

@@ -41,6 +41,8 @@ export interface ProjectKpis {
   minTotalFloat: number;
   totalCost: number;
   healthScore: number;
+  uniqueResources: number;
+  occupancyPct: number;
 }
 
 export interface EpsRollup extends ProjectKpis {
@@ -283,6 +285,40 @@ export function buildEpsTreeRows(state: EpsState | Record<string, unknown> | nul
   return rows;
 }
 
+function collectResourceIds(project: Record<string, any> | null | undefined): Set<string> {
+  const ids = new Set<string>();
+  for (const r of (project && project.resources) || []) {
+    const id = String((r && (r.id || r.code || r.name)) || '').trim();
+    if (id) ids.add(id);
+  }
+  for (const a of (project && project.activities) || []) {
+    if (a.resource) ids.add(String(a.resource));
+    for (const r of a.res || a.assignments || a.rsrc || []) {
+      const id = String((typeof r === 'string' ? r : (r && (r.resId || r.id || r.resourceId || r.code))) || '').trim();
+      if (id) ids.add(id);
+    }
+  }
+  return ids;
+}
+
+function peakConcurrentActs(acts: Array<Record<string, any>>): number {
+  const events: Array<[number, number]> = [];
+  for (const a of acts) {
+    const dur = Math.max(0, Number(a.d ?? a.dur ?? 0));
+    const es = Number(a.es ?? a.start ?? 0);
+    const ef = Number(a.ef ?? (es + dur));
+    events.push([es, 1], [ef, -1]);
+  }
+  events.sort((a, b) => a[0] - b[0] || a[1] - b[1]);
+  let cur = 0;
+  let peak = 0;
+  for (const ev of events) {
+    cur += ev[1];
+    if (cur > peak) peak = cur;
+  }
+  return peak;
+}
+
 export function computeProjectKpis(project: Record<string, any> | null | undefined): ProjectKpis {
   const acts: Array<Record<string, any>> = (project && project.activities) || [];
   let minEs = Infinity;
@@ -308,6 +344,11 @@ export function computeProjectKpis(project: Record<string, any> | null | undefin
   for (const e of expenses) totalCost += Number(e.budgetedCost || 0);
   const makespan = acts.length ? Math.max(0, maxEf - (Number.isFinite(minEs) ? minEs : 0)) : 0;
   const penalty = acts.length ? Math.min(60, Math.round((negFloat * 15 + Math.max(0, openEnds - 1) * 5) / Math.max(1, acts.length) * 10)) : 0;
+  const uniqueResources = collectResourceIds(project).size;
+  const peak = peakConcurrentActs(acts);
+  const occupancyPct = uniqueResources
+    ? Math.min(100, Math.round((peak / uniqueResources) * 100))
+    : (acts.length ? Math.min(100, Math.round((peak / acts.length) * 100)) : 0);
   return {
     activityCount: acts.length,
     earlyStart: Number.isFinite(minEs) ? minEs : 0,
@@ -316,6 +357,8 @@ export function computeProjectKpis(project: Record<string, any> | null | undefin
     minTotalFloat: Number.isFinite(minTf) ? minTf : 0,
     totalCost,
     healthScore: Math.max(40, 100 - penalty),
+    uniqueResources,
+    occupancyPct,
   };
 }
 
@@ -336,7 +379,7 @@ export function computeEpsRollups(
   const compute = (id: string): EpsRollup => {
     if (memo.has(id)) return memo.get(id)!;
     const n = nodeMap.get(id);
-    if (!n) return { projectCount: 0, activityCount: 0, earlyStart: 0, earlyFinish: 0, makespanDays: 0, minTotalFloat: 0, totalCost: 0, healthScore: 100 };
+    if (!n) return { projectCount: 0, activityCount: 0, earlyStart: 0, earlyFinish: 0, makespanDays: 0, minTotalFloat: 0, totalCost: 0, healthScore: 100, uniqueResources: 0, occupancyPct: 0 };
     let projectCount = 0;
     let activityCount = 0;
     let minEs = Infinity;
@@ -344,6 +387,8 @@ export function computeEpsRollups(
     let minTf = Infinity;
     let totalCost = 0;
     let healthSum = 0;
+    let uniqueResources = 0;
+    let occWeighted = 0;
     for (const pid of (n.projectIds || [])) {
       const p = projectsById[pid];
       if (!p) continue;
@@ -357,6 +402,8 @@ export function computeEpsRollups(
       }
       totalCost += k.totalCost;
       healthSum += k.healthScore;
+      uniqueResources += k.uniqueResources;
+      occWeighted += k.occupancyPct;
     }
     for (const cid of (childrenMap.get(id) || [])) {
       const ck = compute(cid);
@@ -370,6 +417,8 @@ export function computeEpsRollups(
         }
         totalCost += ck.totalCost;
         healthSum += ck.healthScore * ck.projectCount;
+        uniqueResources += ck.uniqueResources;
+        occWeighted += ck.occupancyPct * ck.projectCount;
       }
     }
     const res: EpsRollup = {
@@ -381,6 +430,8 @@ export function computeEpsRollups(
       minTotalFloat: Number.isFinite(minTf) ? minTf : 0,
       totalCost,
       healthScore: projectCount ? Math.round(healthSum / projectCount) : 100,
+      uniqueResources,
+      occupancyPct: projectCount ? Math.round(occWeighted / projectCount) : 0,
     };
     memo.set(id, res);
     return res;

@@ -5,5 +5,5 @@ export default defineFeature({
   id: 'F174', name: 'Community', category: 'help',
   keywords: ['community', 'forum', 'ask', 'question', 'channel', 'feature request', 'bug report', 'repro pack', 'showcase', 'release notes', 'discussion'],
   stories: ['COM-002'], size: { w: 1080, h: 700 }, minRole: 'viewer',
-  load: () => import('../windows/F174Window.jsx'),
+  load: () => import('../windows/F174Window.tsx'),
 });

@@ -27,9 +27,9 @@ for (const c of all) {
   const key = c.feature + ':' + c.cmd; if (seen.has(key)) continue; seen.add(key);
   if ((WHOLE[c.feature] || []).includes(c.cmd)) { ok(true, key + ': the window is this one view'); continue; }
   if ((ELSEWHERE[c.feature] || []).includes(c.cmd)) { ok(true, key + ': shown by another window (checked above)'); continue; }
-  const src = readFileSync(new URL('../src/workspace/windows/' + c.feature + 'Window.jsx', import.meta.url), 'utf8');
+  const src = readFileSync(new URL('../src/workspace/windows/' + c.feature + (c.feature === 'F134' ? 'Window.jsx' : 'Window.tsx'), import.meta.url), 'utf8');
   const uses = /useHostView\(props|useHostScroll\(props|hostPick\(props/.test(src);
-  const lists = new RegExp("(VIEWS|TABS|SECTIONS|ACCEPT) = [\\[{][^\\n]*\\b" + c.cmd + "\\b").test(src);
+  const lists = new RegExp("(VIEWS|TABS|SECTIONS|ACCEPT)(?:: Record<string, string>)? = [\\[{][^\\n]*\\b" + c.cmd + "\\b").test(src);
   ok(uses && lists, key + ': the window reads props.cmd and lists the slug', { uses, lists });
 }
 ok(seen.size >= 50, 'every field / contract command checked', seen.size);

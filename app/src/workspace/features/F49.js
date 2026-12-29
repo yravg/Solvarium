@@ -7,5 +7,5 @@ export default defineFeature({
   hotkey: 'Alt+R',
   stories: ['SP-12-02', 'SP-12-03', 'SP-12-04', 'SP-12-08', 'SP-05-26', 'SP-18-04', 'SP-AA-22'],
   size: { w: 1120, h: 660 }, minRole: 'viewer',
-  load: () => import('../windows/F49Window.jsx'),
+  load: () => import('../windows/F49Window.tsx'),
 });
