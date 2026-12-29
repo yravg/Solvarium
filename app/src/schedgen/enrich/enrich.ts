@@ -15,7 +15,7 @@ import { automation } from '../generate/rules.ts';
 import { progressVersions } from '../generate/progress.ts';
 import { rngOf } from '../rng.ts';
 import type { EnrichmentProposal, EnrichmentRow } from './apply.ts';
-import { wasmSchedgenEnrichMissingLinks } from '../../engine/analysisWasmBridge.ts';
+import { requireAnalysisWasm, wasmSchedgenEnrichMissingLinks } from '../../engine/analysisWasmBridge.ts';
 
 export interface EnrichOptions {
   library?: any;
@@ -93,7 +93,11 @@ export function enrichProposal(project: any, { library, industry = null, minConf
         mat[b * nTypes + a] = sv ? sv.n : 0;
       }
     }
-    wLinks = wasmSchedgenEnrichMissingLinks(hasPred, actType, nTypes, mat);
+    wLinks = requireAnalysisWasm(
+      'enrichProposal',
+      wasmSchedgenEnrichMissingLinks(hasPred, actType, nTypes, mat),
+      new Int32Array(acts.length * 2).fill(-1),
+    );
   }
   acts.forEach((a, i) => {
     if (i === 0 || (a.preds || []).length) return;
@@ -102,9 +106,6 @@ export function enrichProposal(project: any, { library, industry = null, minConf
       const bj = wLinks[i * 2];
       bn = wLinks[i * 2 + 1];
       if (bj >= 0) best = acts[bj];
-    } else {
-      const ta = typeOf.get(a.id);
-      for (let j = 0; j < i; j++) { const tb = typeOf.get(acts[j].id), sv = tb && ta && succView(library, ind, tb, ta); if (sv && sv.n > bn) { bn = sv.n; best = acts[j]; } }
     }
     rows.push({ id: a.id, name: a.name, field: 'link', before: null, after: best ? { id: best.id, type: 'FS', lag: 0 } : null, reason: best ? `no predecessor; ${best.id} "${best.name}" -> this is the usual order (${bn} times in the corpus). Not applied unless you tick it.` : 'no predecessor and no learned order fits; add one by hand', apply: false });
   });

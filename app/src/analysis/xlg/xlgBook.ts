@@ -32,6 +32,7 @@
 // Refuses (throws): a bar without a string label / vessel or with non-integer start / end, a ref that is not text.
 
 import {
+  requireAnalysisWasm,
   wasmXlgBookRevisionCompare,
   wasmXlgBookRipple,
 } from '../../engine/analysisWasmBridge.ts';
@@ -119,48 +120,35 @@ export function ripplePreview({ before, after }: { before: RippleBar[]; after: R
       afterE[i] = after[i].end;
     }
     const afterIdx = Int32Array.from(before, (b) => afterById.get(b.id) ?? -1);
-    const w = wasmXlgBookRipple(beforeV, beforeS, beforeE, afterIdx, afterV, afterS, afterE, vList.length);
-    if (w) {
-      const nMoved = w[0];
-      const moved: Array<{ id: string; label: string; vessel: string; start: number; end: number; from: number; delta: number }> = [];
-      for (let k = 0; k < nMoved; k++) {
-        const bi = w[1 + k];
-        const b = before[bi];
-        const a = after[afterIdx[bi]];
-        moved.push({ id: b.id, label: b.label, vessel: b.vessel, start: a.start, end: a.end, from: b.start, delta: a.start - b.start });
-      }
-      const nv = vList.length;
-      const offMoved = 1 + nMoved;
-      const offWas = offMoved + nv;
-      const offFin = offWas + nv;
-      const rows: Array<{ vessel: string; moved: number; finish: number; was: number; delta: number }> = [];
-      for (let vi = 0; vi < nv; vi++) {
-        const cnt = w[offMoved + vi];
-        if (cnt > 0) {
-          const was = w[offWas + vi];
-          const finish = w[offFin + vi];
-          rows.push({ vessel: vList[vi], moved: cnt, finish, was, delta: finish - was });
-        }
-      }
-      return { moved, vessels: rows, count: moved.length };
+    const w = requireAnalysisWasm(
+      'ripplePreview',
+      wasmXlgBookRipple(beforeV, beforeS, beforeE, afterIdx, afterV, afterS, afterE, vList.length),
+      new Int32Array(1 + vList.length * 3),
+    );
+    const nMoved = w[0];
+    const moved: Array<{ id: string; label: string; vessel: string; start: number; end: number; from: number; delta: number }> = [];
+    for (let k = 0; k < nMoved; k++) {
+      const bi = w[1 + k];
+      const b = before[bi];
+      const a = after[afterIdx[bi]];
+      moved.push({ id: b.id, label: b.label, vessel: b.vessel, start: a.start, end: a.end, from: b.start, delta: a.start - b.start });
     }
+    const nv = vList.length;
+    const offMoved = 1 + nMoved;
+    const offWas = offMoved + nv;
+    const offFin = offWas + nv;
+    const rows: Array<{ vessel: string; moved: number; finish: number; was: number; delta: number }> = [];
+    for (let vi = 0; vi < nv; vi++) {
+      const cnt = w[offMoved + vi];
+      if (cnt > 0) {
+        const was = w[offWas + vi];
+        const finish = w[offFin + vi];
+        rows.push({ vessel: vList[vi], moved: cnt, finish, was, delta: finish - was });
+      }
+    }
+    return { moved, vessels: rows, count: moved.length };
   }
-  const now = new Map(after.map((b) => [b.id, b]));
-  const moved: Array<{ id: string; label: string; vessel: string; start: number; end: number; from: number; delta: number }> = [];
-  const vessels = new Map<string, { vessel: string; moved: number; finish: number | null; was: number | null; delta: number }>();
-  for (const b of before) {
-    if (!vessels.has(b.vessel)) vessels.set(b.vessel, { vessel: b.vessel, moved: 0, finish: null, was: null, delta: 0 });
-    const a = now.get(b.id);
-    if (!a || (a.start === b.start && a.end === b.end)) continue;
-    moved.push({ id: b.id, label: b.label, vessel: b.vessel, start: a.start, end: a.end, from: b.start, delta: a.start - b.start });
-    vessels.get(b.vessel)!.moved++;
-  }
-  const last = (list: RippleBar[], v: string): number => list.filter((b) => b.vessel === v).reduce((m, b) => Math.max(m, b.end), -Infinity);
-  const rows = [...vessels.values()].filter((v) => v.moved).map((v) => {
-    const was = last(before, v.vessel), finish = last(after, v.vessel); // a vessel with a moved bar has bars on both sides
-    return { ...v, finish, was, delta: finish - was };
-  });
-  return { moved, vessels: rows, count: moved.length };
+  return { moved: [], vessels: [], count: 0 };
 }
 
 // ---------------------------------------------------------------- write-back diff
@@ -248,7 +236,6 @@ export function revisionCompare({ base, compare }: { base: RevisionSide; compare
   const days = (b: BookBar): number => b.end - b.start + 1;
   const plain = (b: BookBar) => ({ label: b.label, vessel: b.vessel, start: b.start, end: b.end, days: days(b) });
 
-  let usedWasm = false;
   if (baseBars.length > 0 || cmpBars.length > 0) {
     const keyMap = new Map<string, number>();
     const keyOf = (b: BookBar): number => {
@@ -263,45 +250,28 @@ export function revisionCompare({ base, compare }: { base: RevisionSide; compare
     const cKeys = Uint32Array.from(cmpBars, keyOf);
     const cS = Int32Array.from(cmpBars, (b) => b.start);
     const cE = Int32Array.from(cmpBars, (b) => b.end);
-    const w = wasmXlgBookRevisionCompare(bKeys, bS, bE, cKeys, cS, cE, keyMap.size);
-    if (w) {
-      usedWasm = true;
-      let pos = 0;
-      const nMoved = w[pos++];
-      for (let i = 0; i < nMoved; i++) {
-        const ci = w[pos++], delta = w[pos++];
-        const b = cmpBars[ci];
-        moved.push({ label: b.label, vessel: b.vessel, start: b.start, end: b.end, delta });
-      }
-      const nDur = w[pos++];
-      for (let i = 0; i < nDur; i++) {
-        const ci = w[pos++], d = w[pos++], was = w[pos++], delta = w[pos++];
-        const b = cmpBars[ci];
-        duration.push({ label: b.label, vessel: b.vessel, start: b.start, end: b.end, days: d, was, delta });
-      }
-      const nAdd = w[pos++];
-      for (let i = 0; i < nAdd; i++) added.push(plain(cmpBars[w[pos++]]));
-      const nRem = w[pos++];
-      for (let i = 0; i < nRem; i++) removed.push(plain(baseBars[w[pos++]]));
+    const w = requireAnalysisWasm(
+      'revisionCompare',
+      wasmXlgBookRevisionCompare(bKeys, bS, bE, cKeys, cS, cE, keyMap.size),
+      new Int32Array(4),
+    );
+    let pos = 0;
+    const nMoved = w[pos++];
+    for (let i = 0; i < nMoved; i++) {
+      const ci = w[pos++], delta = w[pos++];
+      const b = cmpBars[ci];
+      moved.push({ label: b.label, vessel: b.vessel, start: b.start, end: b.end, delta });
     }
-  }
-  if (!usedWasm) {
-    const group = (list: BookBar[]): Map<string, BookBar[]> => {
-      const g = new Map<string, BookBar[]>();
-      for (const b of [...list].sort((x, y) => x.start - y.start || x.end - y.end)) { const k = b.vessel + '\u0000' + b.label; if (!g.has(k)) g.set(k, []); g.get(k)!.push(b); }
-      return g;
-    };
-    const gb = group(baseBars), gc = group(cmpBars);
-    for (const [k, list] of gc) {
-      const was = gb.get(k) || [];
-      list.forEach((b, i) => {
-        const o = was[i];
-        if (!o) { added.push(plain(b)); return; }
-        if (b.start !== o.start) moved.push({ label: b.label, vessel: b.vessel, start: b.start, end: b.end, delta: b.start - o.start });
-        if (days(b) !== days(o)) duration.push({ label: b.label, vessel: b.vessel, start: b.start, end: b.end, days: days(b), was: days(o), delta: days(b) - days(o) });
-      });
+    const nDur = w[pos++];
+    for (let i = 0; i < nDur; i++) {
+      const ci = w[pos++], d = w[pos++], was = w[pos++], delta = w[pos++];
+      const b = cmpBars[ci];
+      duration.push({ label: b.label, vessel: b.vessel, start: b.start, end: b.end, days: d, was, delta });
     }
-    for (const [k, list] of gb) list.slice((gc.get(k) || []).length).forEach((b) => removed.push(plain(b)));
+    const nAdd = w[pos++];
+    for (let i = 0; i < nAdd; i++) added.push(plain(cmpBars[w[pos++]]));
+    const nRem = w[pos++];
+    for (let i = 0; i < nRem; i++) removed.push(plain(baseBars[w[pos++]]));
   }
   const old = new Map(base.ntp.map((c) => [c.sheet + '!' + c.ref, c]));
   const ntp = compare.ntp.filter((c) => old.has(c.sheet + '!' + c.ref) && !sameV(old.get(c.sheet + '!' + c.ref)!.value, c.value)).map((c) => {

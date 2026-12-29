@@ -10,7 +10,7 @@ import { unxml, colToIdx } from '../../io/xlsxGantt.js';
 import { parseXER, xerToProject } from '../../io/xer.js';
 import { addWd } from '../forensics/eot.ts';
 import { drivingNet } from './crash.js';
-import { wasmTimecostCostsLdBatch, wasmTimecostCostsSpreadUnion } from '../../engine/analysisWasmBridge.ts';
+import { requireAnalysisWasm, wasmTimecostCostsLdBatch, wasmTimecostCostsSpreadUnion } from '../../engine/analysisWasmBridge.ts';
 
 export const TEMPLATE_SHEETS = ['Project', 'Rates', 'Spreads', 'Spread_Tags', 'LumpSums', 'WBSEstimate', 'Crash_Options'];
 
@@ -451,22 +451,14 @@ export function priceProject(project, cpm, inputs, xer, endOverride) {
       }
     }
     spOff[spList.length] = aIdxList.length;
-    const wSp = wasmTimecostCostsSpreadUnion(open.length, spOff, spRates, Uint32Array.from(aIdxList), Float64Array.from(ivSList), Float64Array.from(ivFList));
-    if (wSp) {
-      for (let i = 0; i < open.length; i++) {
-        const add = wSp[spList.length + i];
-        if (add > 0) { const s = slot(open[i].id); s.td += add; src(s, 'spreads'); }
-      }
-    } else {
-      for (const sp of spList) {
-        const acts = [...(members[sp.id] || [])]; if (!acts.length || sp.dayRate == null) continue;
-        const iv = acts.map(a => [startOf(a), cpm.F[a.id]]).filter(([s, f]) => f > s).sort((x, y) => x[0] - y[0]);
-        let span = 0, cs = null, ce = null;
-        for (const [s, f] of iv) { if (ce == null || s > ce) { if (ce != null) span += ce - cs; cs = s; ce = f; } else ce = Math.max(ce, f); }
-        if (ce != null) span += ce - cs;
-        const w = acts.reduce((t, a) => t + remCd(a), 0); if (!(w > 0)) continue;
-        for (const a of acts) { const s = slot(a.id); s.td += sp.dayRate * span * remCd(a) / w; src(s, 'spreads'); }
-      }
+    const wSp = requireAnalysisWasm(
+      'priceProject',
+      wasmTimecostCostsSpreadUnion(open.length, spOff, spRates, Uint32Array.from(aIdxList), Float64Array.from(ivSList), Float64Array.from(ivFList)),
+      new Float64Array(spList.length + open.length),
+    );
+    for (let i = 0; i < open.length; i++) {
+      const add = wSp[spList.length + i];
+      if (add > 0) { const s = slot(open[i].id); s.td += add; src(s, 'spreads'); }
     }
   }
   // 4 lump sums (fixed)
@@ -534,15 +526,13 @@ export function ldAvoided(money, ldWd, normalWd, wd) {
 export function delayCost(money, ldWd, steps) {
   if (ldWd == null) return null;
   const rate = money && money.ldRate != null ? money.ldRate : null, cap = money && money.ldCap != null ? money.ldCap : null;
-  const w = wasmTimecostCostsLdBatch(rate != null ? rate : Number.NaN, cap != null ? cap : Number.NaN, ldWd, Float64Array.from(steps, r => r.wd));
-  if (w) {
-    return {
-      rate, cap, capDays: Number.isNaN(w[0]) ? null : w[0],
-      rows: steps.map((r, i) => ({ step: r.step, wd: r.wd, late: w[1 + i * 2], ld: Number.isNaN(w[2 + i * 2]) ? null : w[2 + i * 2], added: r.added ?? null })),
-    };
-  }
+  const w = requireAnalysisWasm(
+    'delayCost',
+    wasmTimecostCostsLdBatch(rate != null ? rate : Number.NaN, cap != null ? cap : Number.NaN, ldWd, Float64Array.from(steps, r => r.wd)),
+    new Float64Array(1 + steps.length * 2).fill(NaN),
+  );
   return {
-    rate, cap, capDays: rate > 0 && cap != null ? cap / rate : null,
-    rows: steps.map(r => ({ step: r.step, wd: r.wd, late: r.wd - ldWd, ld: ldExposure(money, r.wd - ldWd), added: r.added ?? null })),
+    rate, cap, capDays: Number.isNaN(w[0]) ? null : w[0],
+    rows: steps.map((r, i) => ({ step: r.step, wd: r.wd, late: w[1 + i * 2], ld: Number.isNaN(w[2 + i * 2]) ? null : w[2 + i * 2], added: r.added ?? null })),
   };
 }

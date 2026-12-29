@@ -11,7 +11,7 @@
 import { TYPES } from '../knowledge.ts';
 import { spiderView } from '../learn/library.ts';
 import type { PatternLibrary } from '../learn/library.ts';
-import { wasmSchedgenRulesRankCols } from '../../engine/analysisWasmBridge.ts';
+import { requireAnalysisWasm, wasmSchedgenRulesRankCols } from '../../engine/analysisWasmBridge.ts';
 
 export interface SchedgenScriptDef {
   code: string;
@@ -77,10 +77,10 @@ export function automation(project: any, sg: { acts: Record<string, any>; zones?
     colCounts[i] = colEntries[i][1] >>> 0;
     colValid[i] = /^[A-Za-z][\w]*$/.test(colEntries[i][0]) && !/^c_|^UF_/.test(colEntries[i][0]) ? 1 : 0;
   }
-  const wRanked = colEntries.length ? wasmSchedgenRulesRankCols(colCounts, colValid, 14) : null;
-  const learned = wRanked
-    ? Array.from(wRanked, (idx) => colEntries[idx][0])
-    : colEntries.filter((_, i) => colValid[i] === 1).sort((a, b) => b[1] - a[1] || (a[0] < b[0] ? -1 : 1)).map(([k]) => k).slice(0, 14);
+  const wRanked = colEntries.length
+    ? requireAnalysisWasm('automation', wasmSchedgenRulesRankCols(colCounts, colValid, 14), new Uint32Array(0))
+    : null;
+  const learned = wRanked ? Array.from(wRanked, (idx) => colEntries[idx][0]) : [];
   const plan = learned.length >= 6 ? [...new Set(['Level', 'Code', 'Name', ...learned])].slice(0, 16) : STD_COLS.plan;
   const layouts = [
     { code: 'SG_PLAN', name: 'Plan: dates and floats', cols: plan, filter: '', sort: 'Start' },

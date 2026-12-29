@@ -2,7 +2,7 @@
 import { prep, finishIso, dataDateIso, isActual, tfWd, wdDiff, milestoneIds, isLOE } from './rev.ts';
 import { matchActivities } from './diff.ts';
 import { rowsMd } from './xlsx.ts';
-import { wasmForensicsSnapshotMatrix, wasmForensicsTopMovements } from '../../engine/analysisWasmBridge.ts';
+import { requireAnalysisWasm, wasmForensicsSnapshotMatrix, wasmForensicsTopMovements } from '../../engine/analysisWasmBridge.ts';
 
 export const MIP_HISTORY = 'MIP 3.3';
 
@@ -92,10 +92,9 @@ export function finishMovements(A0: any, B0: any, top = 6): FinishMovementRow[] 
     rows.sort((p, q) => p.id.localeCompare(q.id));
     const dfArr = new Float64Array(rows.length);
     for (let i = 0; i < rows.length; i++) dfArr[i] = rows[i].dF;
-    const wTop = wasmForensicsTopMovements(dfArr, top);
-    if (wTop) return Array.from(wTop, (idx) => rows[idx]);
+    const wTop = requireAnalysisWasm('finishMovements', wasmForensicsTopMovements(dfArr, top), new Uint32Array(0));
+    return Array.from(wTop, (idx) => rows[idx]);
   }
-  rows.sort((p, q) => Math.abs(q.dF) - Math.abs(p.dF) || p.id.localeCompare(q.id));
   return rows.slice(0, top);
 }
 
@@ -119,28 +118,20 @@ export function snapshotMatrix(revs0: any[], field: SnapFieldKey = 'critical', t
       stateGrid[a * nr + r] = !revs[r].byId.has(id) ? 0 : f.test(revs[r], id, threshold) ? 2 : 1;
     }
   }
-  const wSnap = wasmForensicsSnapshotMatrix(na, nr, stateGrid);
-  if (wSnap) {
-    const nActive = wSnap[0];
-    const counts: number[] = Array.from({ length: nr }, (_, i) => wSnap[1 + i]);
-    const cellLabel: SnapCellState[] = ['not in file', 'absent', 'present'];
-    const moveLabel: SnapMove[] = [null, 'entered', 'left'];
-    const rows: SnapshotMatrixRow[] = [];
-    for (let k = 0; k < nActive; k++) {
-      const off = 1 + nr + k * (1 + nr);
-      const ai = wSnap[off], id = ids[ai];
-      const cells: SnapCellState[] = Array.from({ length: nr }, (_, r) => cellLabel[stateGrid[ai * nr + r]]);
-      const moves: SnapMove[] = Array.from({ length: nr }, (_, r) => moveLabel[wSnap[off + 1 + r]]);
-      rows.push({ id, name: (revs.map(r => r.byId.get(id)).find(Boolean) || {}).name, cells, moves });
-    }
-    return { field, label: f.label, cols: revs.map(r => r.label), rows, counts };
+  const wSnap = requireAnalysisWasm('snapshotMatrix', wasmForensicsSnapshotMatrix(na, nr, stateGrid), new Int32Array(1 + nr));
+  const nActive = wSnap[0];
+  const counts: number[] = Array.from({ length: nr }, (_, i) => wSnap[1 + i]);
+  const cellLabel: SnapCellState[] = ['not in file', 'absent', 'present'];
+  const moveLabel: SnapMove[] = [null, 'entered', 'left'];
+  const rows: SnapshotMatrixRow[] = [];
+  for (let k = 0; k < nActive; k++) {
+    const off = 1 + nr + k * (1 + nr);
+    const ai = wSnap[off], id = ids[ai];
+    const cells: SnapCellState[] = Array.from({ length: nr }, (_, r) => cellLabel[stateGrid[ai * nr + r]]);
+    const moves: SnapMove[] = Array.from({ length: nr }, (_, r) => moveLabel[wSnap[off + 1 + r]]);
+    rows.push({ id, name: (revs.map(r => r.byId.get(id)).find(Boolean) || {}).name, cells, moves });
   }
-  const rows: SnapshotMatrixRow[] = ids.map(id => {
-    const cells: SnapCellState[] = revs.map(r => (!r.byId.has(id) ? 'not in file' : f.test(r, id, threshold) ? 'present' : 'absent'));
-    const moves: SnapMove[] = cells.map((c, i) => (i === 0 ? null : c === 'present' && cells[i - 1] !== 'present' ? 'entered' : c !== 'present' && cells[i - 1] === 'present' ? 'left' : null));
-    return { id, name: (revs.map(r => r.byId.get(id)).find(Boolean) || {}).name, cells, moves };
-  }).filter(r => r.cells.includes('present'));
-  return { field, label: f.label, cols: revs.map(r => r.label), rows, counts: revs.map((_, i) => rows.filter(r => r.cells[i] === 'present').length) };
+  return { field, label: f.label, cols: revs.map(r => r.label), rows, counts };
 }
 
 // exports (Hub T-31-10): the milestone grid, the movements and the matrix as CSV rows and one Markdown report

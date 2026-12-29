@@ -2,7 +2,7 @@
 // crew type is lowered to the fewest units that still finish by the target. Plain AIRL (LST order) per try, the engine stays untouched.
 // Sweeps repeat until no cap moves, so at the result one unit fewer of any resource misses the target (AIRL is a heuristic, not monotone).
 import { airl, makeOrder, solveCPM } from '../../engine/engine.js';
-import { wasmAliceCrewsBounds } from '../../engine/analysisWasmBridge.ts';
+import { requireAnalysisWasm, wasmAliceCrewsBounds } from '../../engine/analysisWasmBridge.ts';
 
 export interface MinCrewsActivity {
   req?: Record<string, number>;
@@ -46,18 +46,10 @@ export function minCrews(project: MinCrewsProject, { target }: MinCrewsOptions =
       if (idx !== undefined && u) { rr.push(idx); rq.push(u); }
     }
   }
-  const wb = wasmAliceCrewsBounds(ids.length, Uint32Array.from(rr), Float64Array.from(rq));
-  if (wb) {
-    for (let i = 0; i < ids.length; i++) {
-      floor[ids[i]] = wb[i * 2];
-      caps[ids[i]] = wb[i * 2 + 1];
-    }
-  } else {
-    for (const id of ids) {
-      let sum = 0, one = 0;
-      for (const a of project.activities) { const u = (a.req && a.req[id]) || 0; sum += u; one = Math.max(one, u); }
-      floor[id] = one; caps[id] = Math.max(one, sum);
-    }
+  const wb = requireAnalysisWasm('minCrews', wasmAliceCrewsBounds(ids.length, Uint32Array.from(rr), Float64Array.from(rq)), new Float64Array(ids.length * 2));
+  for (let i = 0; i < ids.length; i++) {
+    floor[ids[i]] = wb[i * 2];
+    caps[ids[i]] = wb[i * 2 + 1];
   }
   const meets = (c: Record<string, number>): boolean => (airl(project, order, { capOverride: c }) as { makespanWd: number }).makespanWd <= goal;
   for (let moved = true; moved;) {

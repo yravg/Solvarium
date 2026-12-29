@@ -44,19 +44,21 @@ Snapshot baseline: `origin/main` at PR #269 (Wave 16, 139 engines ported) update
 All 164 pure-compute engines are locked in `engine-rs/crates/solvarium-analysis/tests/golden_waves_lock.rs` (15 wave tests covering Waves 2–17).
 
 - [x] **Boot guarantee:** `app/src/engine/analysisWasmBridge.ts` wired to PR #279's sync Node WASM auto-load (`engineApi.loadNodeSync()` / `ioRawCall()`), fail-closed on `SOLV_ENGINE=js` / `?engine=js` in Node while preserving browser pre-boot safety.
-- [x] **Golden lock coverage:** `cargo test --release -p solvarium-analysis --test golden_waves_lock` (15/15 PASS) + 68 canonical FNV-1a golden hashes locked in `app/src/analysis/benchmark/slvBenchSuites.ts` (`RETIRED_W2_W12_GOLDEN_HASH`) with pre-retirement baseline JS timings (`RETIRED_W2_W12_BASELINE_JS_MS`).
+- [x] **Golden lock coverage:** `cargo test --release -p solvarium-analysis --test golden_waves_lock` (15/15 PASS) + 162 canonical FNV-1a golden hashes locked in `app/src/analysis/benchmark/slvBenchSuites.ts` (`RETIRED_W2_W17_GOLDEN_HASH`: 68 Batch 1 + 94 Batch 2) with pre-retirement baseline JS timings (`RETIRED_W2_W17_BASELINE_JS_MS`).
 - [x] **Batch 1 — Waves 2–12 RETIRED (70 modules, Parity Swarm #56):**
   - Pre-retirement: **70 files**, **18,638 lines**, **995,023 bytes**.
   - Post-retirement: **70 files**, **16,641 lines**, **884,934 bytes** (thin typed WASM facades + preserved UI formatters/adapters).
   - **Exact retired delta (Batch 1):** **-1,997 lines (-10.7%)** and **-110,089 bytes (-11.1%)** of duplicate pure-compute JS bodies removed.
   - Per-wave retired counts: W2 (6), W3 (5), W4 (5), W5 (5), W6 (5), W7 (5), W8 (6), W9 (6), W10 (5), W11 (10), W12 (12).
   - Verified via `npm run test:g:analysis` (43/43 PASS), `npm run test:g:io` (49/49 PASS including PR #274 `test-spidermode.mjs` `main.tsx` fix), `test-parity-rust-port-w{2..12}.mjs` (11/11 PASS, 68/68 golden hashes), and Aside.app F212 E2E (`1440x900` & `390x844`).
-- [ ] **Batch 2 Backlog — Waves 13–17 (94 modules remaining):**
-  - Wave 13: 14 modules
-  - Wave 14: 16 modules
-  - Wave 15: 18 modules
-  - Wave 16: 24 modules
-  - Wave 17: 22 modules
+- [x] **Batch 2 — Waves 13–17 RETIRED (94 modules, Parity Swarm #60 — 164/164 COMPLETE, 0 remaining):**
+  - Pre-retirement: **94 files**, **21,591 lines**, **1,270,154 bytes**.
+  - Post-retirement: **94 files**, **20,390 lines**, **1,198,208 bytes** (thin typed WASM facades + preserved UI formatters/adapters).
+  - **Exact retired delta (Batch 2):** **-1,201 lines (-5.6%)** and **-71,946 bytes (-5.7%)** of duplicate pure-compute JS bodies removed.
+  - Per-wave retired counts: W13 (14), W14 (16), W15 (18), W16 (24), W17 (22).
+  - **Cumulative Batch 1 + Batch 2 Totals:** **164/164 modules retired (100.0%, 0 remaining)**; **40,229 -> 37,031 lines (-3,198 lines / -7.9%)**, **2,265,177 -> 2,083,142 bytes (-182,035 bytes / -8.0%)**; **162/162 canonical FNV-1a golden hashes** locked (`w2..w17`).
+  - **Architectural edge-case guards preserved (non-WASM input shapes):** `gantt/layers.ts` (`freeFloats` for negative dates or calendars without `wdBefore`), `gen/period.ts` (`taskReport` when calendars lack `idxBefore`), `risk/hourKernel.ts` (non-linear shift calendars when `!allLinear24h`), `parity/benchmarkTable.ts` (`source === 'p6'` cell summary), `alice/formula.ts` (`formulaRange` small-batch `< 16` evaluation; `hoursToDays` requires WASM unconditionally).
+  - Verified via `cargo test --release --test golden_waves_lock` (15/15 PASS), `test-parity-rust-port-w{13..17}.mjs` (5/5 PASS, 94/94 golden hashes + spot-check `w2/w7/w12`), `npm run test:g:analysis` (43/43 PASS), `typecheck`, `test:ts-ratchet`, `test:design-tokens`, `test:rules`, `test:dead`, `build`, and Aside.app F212 E2E (`1440x900` & `390x844`).
 
 ## Wave 16 Selected Targets (24 Engines — 139 Total Ported, 138,638 B Reduced)
 

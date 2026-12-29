@@ -3,6 +3,7 @@
 // Day indices are project days (day 0 = project start); `day0` is the UTC ms of day 0.
 import { ZOOM_PPD, PPD_MIN, PPD_MAX } from './settings.js';
 import {
+  requireAnalysisWasm,
   wasmGanttAlignDays,
   wasmGanttNonWorkBands,
   wasmGanttProjectMonths,
@@ -79,10 +80,8 @@ const MON = ['JAN', 'FEB', 'MAR', 'APR', 'MAY', 'JUN', 'JUL', 'AUG', 'SEP', 'OCT
 export const projectWeek = (t: number): number => Math.floor(t / 7) + 1;
 /** Project month number: calendar months elapsed since the start's month, +1. */
 export function projectMonth(day0: number, t: number): number {
-  const w = wasmGanttProjectMonths(Math.floor(day0 / DAY), Int32Array.of(t));
-  if (w) return w[0];
-  const a = new Date(day0), b = new Date(day0 + t * DAY);
-  return (b.getUTCFullYear() - a.getUTCFullYear()) * 12 + b.getUTCMonth() - a.getUTCMonth() + 1;
+  const w = requireAnalysisWasm('projectMonth', wasmGanttProjectMonths(Math.floor(day0 / DAY), Int32Array.of(t)), Int32Array.of(1));
+  return w[0];
 }
 
 /**
@@ -100,12 +99,8 @@ export function resolvePpd(s: TimescaleSettingsLike, { fullSpan = 0, viewW = 100
 export function alignDay(day0: number, t: number, mode: string | undefined, hi: boolean): number {
   if (mode === 'none' || mode === 'day' || !mode) return t;
   const mc = mode === 'week' ? 1 : 2;
-  const w = wasmGanttAlignDays(Math.floor(day0 / DAY), Int32Array.of(t), mc, hi);
-  if (w) return w[0];
-  const d = new Date(day0 + t * DAY);
-  if (mode === 'week') { const back = (d.getUTCDay() + 6) % 7; return hi ? t + (6 - back) + 1 : t - back; }
-  const y = d.getUTCFullYear(), m = d.getUTCMonth();
-  return Math.round(((hi ? Date.UTC(y, m + 1, 1) : Date.UTC(y, m, 1)) - day0) / DAY);
+  const w = requireAnalysisWasm('alignDay', wasmGanttAlignDays(Math.floor(day0 / DAY), Int32Array.of(t), mc, hi), Int32Array.of(t));
+  return w[0];
 }
 
 /** Scroll limits: [from, to] in project days. autoFit (or no range) takes the whole project. */
@@ -206,21 +201,10 @@ export function nonWorkBands(cal: ShadingCalendarLike | null | undefined, win: n
   if (!cal || ppd < 3) return [];
   const isW = cal.isWork instanceof Uint8Array ? cal.isWork : Uint8Array.from(cal.isWork, (v) => (v ? 1 : 0));
   const wk = cal.week instanceof Uint8Array ? cal.week : Uint8Array.from(cal.week, (v) => (v ? 1 : 0));
-  const w = wasmGanttNonWorkBands(isW, wk, cal.horizon | 0, cal.day0 | 0, Math.max(0, win | 0), ppd);
-  if (w) {
-    const out: NonWorkBand[] = [];
-    for (let i = 0; i < w.length; i += 3) {
-      out.push({ key: 'nw' + w[i], x: w[i + 1], w: w[i + 2] });
-    }
-    return out;
-  }
+  const w = requireAnalysisWasm('nonWorkBands', wasmGanttNonWorkBands(isW, wk, cal.horizon | 0, cal.day0 | 0, Math.max(0, win | 0), ppd), new Float64Array(0));
   const out: NonWorkBand[] = [];
-  let start = -1;
-  const off = (t: number): boolean => (t <= cal.horizon ? !cal.isWork[t] : !cal.week[(cal.day0 + t) % 7]);
-  for (let t = 0; t <= win; t++) {
-    const n = t < win && off(t);
-    if (n && start < 0) start = t;
-    if (!n && start >= 0) { out.push({ key: 'nw' + start, x: +(start * ppd).toFixed(1), w: +((t - start) * ppd).toFixed(1) }); start = -1; }
+  for (let i = 0; i < w.length; i += 3) {
+    out.push({ key: 'nw' + w[i], x: w[i + 1], w: w[i + 2] });
   }
   return out;
 }

@@ -3,7 +3,7 @@ import { asPlannedAsBuilt, MIP_ASBUILT } from '../forensics/asBuilt.ts';
 import { tiaRun, validateFragnet, TIA_METHOD } from '../forensics/tia.js';
 import { concurrency, MIP_WINDOW } from '../forensics/windows.ts';
 import { registerTotals, MIP_EOT } from '../forensics/eot.ts';
-import { wasmHandoverDelaySplit } from '../../engine/analysisWasmBridge.ts';
+import { requireAnalysisWasm, wasmHandoverDelaySplit } from '../../engine/analysisWasmBridge.ts';
 
 export interface ForensicRevision {
   key: string;
@@ -434,98 +434,39 @@ export function computeForensicDelaySplit(
   const baseTargetWd = num(dist && dist.targetWd, num(evalNow && evalNow.targetWd, 0));
   const ldCapNum = spec && spec.ldCap != null && Number.isFinite(spec.ldCap) ? Number(spec.ldCap) : NaN;
   const grossLdIn = num(evalNow && evalNow.projections && evalNow.projections.contractor && evalNow.projections.contractor.ldExposure, 0);
-  const wSplit = wasmHandoverDelaySplit(
-    evParty, evConc, evImp,
-    num(evalNow && evalNow.finishWd, 0), num(dist && dist.baselineWd, 0),
-    asBuilt && asBuilt.completionWd > 0 ? asBuilt.completionWd : 0,
-    num(eotTotals.awarded, 0), baseTargetWd, num(spec && spec.ldPerDay, 0),
-    ldCapNum, grossLdIn, num(spec && spec.dailyIndirectCost, 0),
+  const wSplit = requireAnalysisWasm(
+    'computeForensicDelaySplit',
+    wasmHandoverDelaySplit(
+      evParty, evConc, evImp,
+      num(evalNow && evalNow.finishWd, 0), num(dist && dist.baselineWd, 0),
+      asBuilt && asBuilt.completionWd > 0 ? asBuilt.completionWd : 0,
+      num(eotTotals.awarded, 0), baseTargetWd, num(spec && spec.ldPerDay, 0),
+      ldCapNum, grossLdIn, num(spec && spec.dailyIndirectCost, 0),
+    ),
+    new Float64Array(15),
   );
-  if (wSplit) {
-    return {
-      methods: { f112: MIP_ASBUILT, f113: tiaMethod, window: MIP_WINDOW, eot: MIP_EOT },
-      hasForensicData: Boolean(asBuilt || tiaRows.length > 0 || eotTotals.claims > 0),
-      grossDelayWd: wSplit[0],
-      excusableWd: wSplit[1],
-      excusableCompensableWd: wSplit[2],
-      excusableNonCompensableWd: wSplit[3],
-      concurrentWd: wSplit[4],
-      nonExcusableWd: wSplit[5],
-      reconciled: wSplit[6] !== 0,
-      contractorTaggedWd: wSplit[7],
-      eotClaimedWd: round2(num(eotTotals.claimed, 0)),
-      eotAwardedWd: round2(num(eotTotals.awarded, 0)),
-      eotPendingCount: eotTotals.pending | 0,
-      eotExcludedCount: eotTotals.excluded | 0,
-      effectiveTargetWd: wSplit[8],
-      adjustedLateWd: wSplit[9],
-      grossLdExposure: wSplit[10],
-      adjustedLdExposure: wSplit[11],
-      ldReliefUsd: wSplit[12],
-      prolongationRecoveryUsd: wSplit[13],
-      totalEntitlementUsd: wSplit[14],
-      asBuilt,
-      tiaRows,
-    };
-  }
-  const cpmSlipWd = Math.max(0, round2(num(evalNow && evalNow.finishWd, 0) - num(dist && dist.baselineWd, 0)));
-  const abSlipWd = asBuilt && asBuilt.completionWd > 0 ? asBuilt.completionWd : 0;
-  const tiaTotalExcusable = round2(rawEmployerWd + rawNeutralWd + rawConcurrentWd);
-  const grossDelayWd = round2(Math.max(cpmSlipWd, abSlipWd, tiaTotalExcusable + rawContractorWd, num(eotTotals.awarded, 0)));
-
-  const excusableCompensableWd = round2(Math.min(grossDelayWd, rawEmployerWd));
-  const remAfterComp = round2(Math.max(0, grossDelayWd - excusableCompensableWd));
-  const concurrentWd = round2(Math.min(remAfterComp, rawConcurrentWd));
-  const remAfterConc = round2(Math.max(0, remAfterComp - concurrentWd));
-  let excusableWeatherNeutralWd = round2(Math.min(remAfterConc, rawNeutralWd));
-
-  const tiaExcusableSum = round2(excusableCompensableWd + concurrentWd + excusableWeatherNeutralWd);
-  if (eotTotals.awarded > tiaExcusableSum) {
-    const extraAward = round2(Math.min(grossDelayWd - tiaExcusableSum, eotTotals.awarded - tiaExcusableSum));
-    excusableWeatherNeutralWd = round2(excusableWeatherNeutralWd + extraAward);
-  }
-
-  const excusableNonCompensableWd = round2(concurrentWd + excusableWeatherNeutralWd);
-  const excusableWd = round2(excusableCompensableWd + excusableNonCompensableWd);
-  const nonExcusableWd = round2(Math.max(0, grossDelayWd - excusableWd));
-  const reconciled = Math.abs((excusableWd + nonExcusableWd) - grossDelayWd) <= 1e-6;
-
-  const effectiveTargetWd = round2(baseTargetWd + excusableWd);
-  const adjustedLateWd = round2(Math.max(0, num(evalNow && evalNow.finishWd, 0) - effectiveTargetWd));
-  const rawAdjustedLd = adjustedLateWd * num(spec && spec.ldPerDay, 0);
-  const adjustedLdExposure = round2(spec && spec.ldCap != null && Number.isFinite(spec.ldCap) ? Math.min(spec.ldCap, rawAdjustedLd) : rawAdjustedLd);
-  const grossLdExposure = round2(num(evalNow && evalNow.projections && evalNow.projections.contractor && evalNow.projections.contractor.ldExposure, 0));
-  const ldReliefUsd = round2(Math.max(0, grossLdExposure - adjustedLdExposure));
-  const prolongationRecoveryUsd = round2(excusableCompensableWd * num(spec && spec.dailyIndirectCost, 0));
-  const totalEntitlementUsd = round2(ldReliefUsd + prolongationRecoveryUsd);
-
   return {
-    methods: {
-      f112: MIP_ASBUILT,
-      f113: tiaMethod,
-      window: MIP_WINDOW,
-      eot: MIP_EOT,
-    },
+    methods: { f112: MIP_ASBUILT, f113: tiaMethod, window: MIP_WINDOW, eot: MIP_EOT },
     hasForensicData: Boolean(asBuilt || tiaRows.length > 0 || eotTotals.claims > 0),
-    grossDelayWd,
-    excusableWd,
-    excusableCompensableWd,
-    excusableNonCompensableWd,
-    concurrentWd,
-    nonExcusableWd,
-    reconciled,
-    contractorTaggedWd: round2(rawContractorWd),
+    grossDelayWd: wSplit[0],
+    excusableWd: wSplit[1],
+    excusableCompensableWd: wSplit[2],
+    excusableNonCompensableWd: wSplit[3],
+    concurrentWd: wSplit[4],
+    nonExcusableWd: wSplit[5],
+    reconciled: wSplit[6] !== 0,
+    contractorTaggedWd: wSplit[7],
     eotClaimedWd: round2(num(eotTotals.claimed, 0)),
     eotAwardedWd: round2(num(eotTotals.awarded, 0)),
     eotPendingCount: eotTotals.pending | 0,
     eotExcludedCount: eotTotals.excluded | 0,
-    effectiveTargetWd,
-    adjustedLateWd,
-    grossLdExposure,
-    adjustedLdExposure,
-    ldReliefUsd,
-    prolongationRecoveryUsd,
-    totalEntitlementUsd,
+    effectiveTargetWd: wSplit[8],
+    adjustedLateWd: wSplit[9],
+    grossLdExposure: wSplit[10],
+    adjustedLdExposure: wSplit[11],
+    ldReliefUsd: wSplit[12],
+    prolongationRecoveryUsd: wSplit[13],
+    totalEntitlementUsd: wSplit[14],
     asBuilt,
     tiaRows,
   };

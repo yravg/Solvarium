@@ -20,7 +20,7 @@ import { makeCalendar } from '../../engine/engine.js';
 import { pctLagHours, toDays, lagToDays } from './units.ts';
 import { setMembers, chainage } from './scopeSets.ts';
 import type { ScopeItem, ScopeSetDef, ZoneItem, ZoneSetDef } from './scopeSets.ts';
-import { wasmGenGenerateTarjanScc } from '../../engine/analysisWasmBridge.ts';
+import { requireAnalysisWasm, wasmGenGenerateTarjanScc } from '../../engine/analysisWasmBridge.ts';
 
 export interface GenMethodologyItem {
   id: string;
@@ -263,14 +263,14 @@ export function generate(input: GenerateInput): GenerateResult {
   const out = [...links.values()].filter((l): l is GeneratedLink => Boolean(l));
 
   const cycles: GeneratedCycle[] = [];
-  const leafIdx = new Map<string, number>(leaves.map((l, i) => [l.key, i]));
-  const lFrom = new Uint32Array(out.length), lTo = new Uint32Array(out.length);
-  for (let i = 0; i < out.length; i++) {
-    lFrom[i] = leafIdx.get(out[i].from) ?? 0;
-    lTo[i] = leafIdx.get(out[i].to) ?? 0;
-  }
-  const wScc = leaves.length > 0 ? wasmGenGenerateTarjanScc(leaves.length, lFrom, lTo) : null;
-  if (wScc) {
+  if (leaves.length > 0) {
+    const leafIdx = new Map<string, number>(leaves.map((l, i) => [l.key, i]));
+    const lFrom = new Uint32Array(out.length), lTo = new Uint32Array(out.length);
+    for (let i = 0; i < out.length; i++) {
+      lFrom[i] = leafIdx.get(out[i].from) ?? 0;
+      lTo[i] = leafIdx.get(out[i].to) ?? 0;
+    }
+    const wScc = requireAnalysisWasm('generate', wasmGenGenerateTarjanScc(leaves.length, lFrom, lTo), new Uint32Array([0]));
     const nCyc = wScc[0];
     let pos = 1;
     for (let c = 0; c < nCyc; c++) {
@@ -280,34 +280,6 @@ export function generate(input: GenerateInput): GenerateResult {
       const inside = new Set(comp);
       cycles.push({ keys: comp, rules: [...new Set(out.filter((l) => inside.has(l.from) && inside.has(l.to)).map((l) => (l.origin === 'relink' ? 'methodology' : l.origin)))] });
     }
-  } else {
-    const adj = new Map<string, GeneratedLink[]>(leaves.map((l) => [l.key, []]));
-    for (const l of out) adj.get(l.from)!.push(l);
-    const index = new Map<string, number>(), low = new Map<string, number>(), stack: string[] = [], on = new Set<string>();
-    let n = 0;
-    const strong = (v: string): void => {
-      const work: Array<[string, number]> = [[v, 0]];
-      index.set(v, n); low.set(v, n); n++; stack.push(v); on.add(v);
-      while (work.length) {
-        const top = work[work.length - 1], [u, k] = top, es = adj.get(u)!;
-        if (k < es.length) {
-          top[1]++;
-          const w = es[k].to;
-          if (!index.has(w)) { index.set(w, n); low.set(w, n); n++; stack.push(w); on.add(w); work.push([w, 0]); }
-          else if (on.has(w)) low.set(u, Math.min(low.get(u)!, index.get(w)!));
-          continue;
-        }
-        work.pop();
-        if (work.length) { const p = work[work.length - 1][0]; low.set(p, Math.min(low.get(p)!, low.get(u)!)); }
-        if (low.get(u) === index.get(u)) {
-          const comp: string[] = []; let w: string;
-          do { w = stack.pop()!; on.delete(w); comp.push(w); } while (w !== u);
-          const inside = new Set(comp), self = adj.get(u)!.some((l) => l.to === u);
-          if (comp.length > 1 || self) cycles.push({ keys: comp.reverse(), rules: [...new Set(out.filter((l) => inside.has(l.from) && inside.has(l.to)).map((l) => (l.origin === 'relink' ? 'methodology' : l.origin)))] });
-        }
-      }
-    };
-    for (const l of leaves) if (!index.has(l.key)) strong(l.key);
   }
 
   // WBS nodes above the leaves (the summary rows the Gantt shows), so "tasks" counts what the schedule will list

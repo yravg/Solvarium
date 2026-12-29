@@ -1,4 +1,5 @@
 import {
+  requireAnalysisWasm,
   wasmP6EditCriticalPath,
   wasmP6EditDissolveBridge,
 } from '../../engine/analysisWasmBridge.ts';
@@ -185,37 +186,17 @@ export function previewDissolveActivity(project: P6EditProject | null | undefine
     const sIds = Uint32Array.from(succs, (s) => idxOf(s.id));
     const sTypes = Uint8Array.from(succs, (s) => (s.type ? typeCode(s.type) : 255));
     const sLags = Float64Array.from(succs, (s) => s.lag);
-    const w = wasmP6EditDissolveBridge(pIds, pTypes, pLags, sIds, sTypes, sLags, retainLag);
-    if (w) {
-      for (let k = 0; k < w.length; k += 4) {
-        bridgedLinks.push({
-          from: idList[w[k]],
-          to: idList[w[k + 1]],
-          type: typeList[w[k + 2]] || 'FS',
-          lag: w[k + 3],
-        });
-      }
-      return {
-        ok: true,
-        activity: target,
-        removedPreds: preds.length,
-        removedSuccs: succs.length,
-        bridgedLinks,
-      };
-    }
-  }
-  const seen = new Set<string>();
-  for (const p of preds) {
-    for (const s of succs) {
-      if (p.id === s.id) continue;
-      const key = `${p.id}->${s.id}:${s.type}`;
-      if (seen.has(key)) continue;
-      seen.add(key);
+    const w = requireAnalysisWasm(
+      'previewDissolveActivity',
+      wasmP6EditDissolveBridge(pIds, pTypes, pLags, sIds, sTypes, sLags, retainLag),
+      new Float64Array(0),
+    );
+    for (let k = 0; k < w.length; k += 4) {
       bridgedLinks.push({
-        from: p.id,
-        to: s.id,
-        type: s.type || p.type || 'FS',
-        lag: retainLag ? (p.lag + s.lag) : 0,
+        from: idList[w[k]],
+        to: idList[w[k + 1]],
+        type: typeList[w[k + 2]] || 'FS',
+        lag: w[k + 3],
       });
     }
   }
@@ -469,97 +450,21 @@ export function computeActivityCriticalPath(
       }
     }
     const tgtIdx = idxMap.get(target.id)!;
-    const w = wasmP6EditCriticalPath(
-      n, tgtIdx, modeCode, maxPaths,
-      durArr, esArr, efArr, tfArr,
-      predOffsets, Uint32Array.from(pIdsList), Float64Array.from(pLagsList),
-      succOffsets, Uint32Array.from(sIdsList), Float64Array.from(sLagsList),
-      resOffsets, Uint32Array.from(resIdsList),
+    const w = requireAnalysisWasm(
+      'computeActivityCriticalPath',
+      wasmP6EditCriticalPath(
+        n, tgtIdx, modeCode, maxPaths,
+        durArr, esArr, efArr, tfArr,
+        predOffsets, Uint32Array.from(pIdsList), Float64Array.from(pLagsList),
+        succOffsets, Uint32Array.from(sIdsList), Float64Array.from(sLagsList),
+        resOffsets, Uint32Array.from(resIdsList),
+      ),
+      new Uint8Array(n),
     );
-    if (w) {
-      ids = [];
-      for (let i = 0; i < n; i++) if (w[i]) ids.push(acts[i].id);
-    }
+    ids = [];
+    for (let i = 0; i < n; i++) if (w[i]) ids.push(acts[i].id);
   }
-
-  if (!ids) {
-    const succMap = new Map<string, Array<{ id: string; lag: number; driving: boolean }>>();
-    for (const a of acts) {
-      for (const p of a.preds || []) {
-        const pid = predId(p);
-        if (!pid) continue;
-        if (!succMap.has(pid)) succMap.set(pid, []);
-        succMap.get(pid)!.push({ id: a.id, lag: typeof p === 'object' ? (Number(p.lag) || 0) : 0, driving: typeof p === 'object' && !!p.driving });
-      }
-    }
-
-    const backwardIds = new Set<string>();
-    const forwardIds = new Set<string>();
-
-    if (mode === 'backward' || mode === 'both' || mode === 'resource_backward') {
-      const queue = [target.id];
-      const visited = new Set([target.id]);
-      while (queue.length) {
-        const curId = queue.shift()!;
-        backwardIds.add(curId);
-        const cur = byId.get(curId);
-        if (!cur) continue;
-        const preds = (cur.preds || []).map(predObj).filter((p) => byId.has(p.id));
-        const scored = preds.map((p) => {
-          const pa = byId.get(p.id)!;
-          const ef = Number.isFinite(EF[p.id]) ? EF[p.id] : (Number(pa.dur) || 0);
-          const esCur = Number.isFinite(ES[curId]) ? ES[curId] : ef;
-          const slack = Math.max(0, esCur - (ef + p.lag));
-          return { id: p.id, slack, tf: Number.isFinite(TF[p.id]) ? TF[p.id] : 0 };
-        }).sort((x, y) => x.slack - y.slack || x.tf - y.tf);
-        const take = scored.slice(0, maxPaths);
-        for (const item of take) {
-          if (!visited.has(item.id)) {
-            visited.add(item.id);
-            queue.push(item.id);
-          }
-        }
-        if (mode === 'resource_backward' && cur.req) {
-          const resKeys = Object.keys(cur.req);
-          const curEs = Number.isFinite(ES[curId]) ? ES[curId] : 0;
-          for (const other of acts) {
-            if (visited.has(other.id) || !other.req) continue;
-            const shared = resKeys.some((rk) => Number(other.req![rk]) > 0);
-            const otherEf = Number.isFinite(EF[other.id]) ? EF[other.id] : 0;
-            if (shared && otherEf <= curEs && curEs - otherEf <= 5) {
-              visited.add(other.id);
-              queue.push(other.id);
-            }
-          }
-        }
-      }
-    }
-
-    if (mode === 'forward' || mode === 'both') {
-      const queue = [target.id];
-      const visited = new Set([target.id]);
-      while (queue.length) {
-        const curId = queue.shift()!;
-        forwardIds.add(curId);
-        const succs = (succMap.get(curId) || []).filter((s) => byId.has(s.id));
-        const scored = succs.map((s) => {
-          const curEf = Number.isFinite(EF[curId]) ? EF[curId] : 0;
-          const sEs = Number.isFinite(ES[s.id]) ? ES[s.id] : curEf;
-          const slack = Math.max(0, sEs - (curEf + s.lag));
-          return { id: s.id, slack, tf: Number.isFinite(TF[s.id]) ? TF[s.id] : 0 };
-        }).sort((x, y) => x.slack - y.slack || x.tf - y.tf);
-        for (const item of scored.slice(0, maxPaths)) {
-          if (!visited.has(item.id)) {
-            visited.add(item.id);
-            queue.push(item.id);
-          }
-        }
-      }
-    }
-
-    const union = new Set([...backwardIds, ...forwardIds]);
-    ids = acts.filter((a) => union.has(a.id)).map((a) => a.id);
-  }
+  if (!ids) ids = [];
 
   const floatPathGroups = new Map<number, string[]>();
   if (cpm.floatPaths && typeof cpm.floatPaths === 'object') {

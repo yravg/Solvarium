@@ -1,8 +1,8 @@
 // Spider "Optimization" pass on the minute RSC model: Solvarium's own ordering search ON TOP of the exact Spider dispatch.
 import { mulberry32 } from '../../engine/engine.js';
-import { solveSpiderRsc, segmentsOf, capacityAt, calOfRun, teamDemandsOf, teamWeights, DISPATCH_VARIANTS } from './spiderRsc.ts';
+import { solveSpiderRsc, segmentsOf, calOfRun, teamDemandsOf, teamWeights, DISPATCH_VARIANTS } from './spiderRsc.ts';
 import type { SpiderResourceModel, SpiderResourceEntry } from './spiderRsc.ts';
-import { wasmSpiderOptimizeVerifyOcc } from '../../engine/analysisWasmBridge.ts';
+import { requireAnalysisWasm, wasmSpiderOptimizeVerifyOcc } from '../../engine/analysisWasmBridge.ts';
 
 type AnyRecord = Record<string, any>;
 
@@ -138,28 +138,17 @@ export function verifySpiderSchedule(net: AnyRecord, model: SpiderResourceModel,
     }
     resSegOff[nR] = segS.length;
     resAvOff[nR] = avS.length;
-    const wOcc = wasmSpiderOptimizeVerifyOcc(resSegOff, Float64Array.from(segS), Float64Array.from(segE), Float64Array.from(segU), resAvOff, Float64Array.from(avS), Float64Array.from(avF), Float64Array.from(avCap), resCap, resUse);
-    if (wOcc) {
-      const nViol = wOcc[0] | 0;
-      for (let v = 0; v < nViol; v++) {
-        const ri = wOcc[1 + v * 4] | 0, load = wOcc[2 + v * 4], cap = wOcc[3 + v * 4], l = wOcc[4 + v * 4];
-        const [rc, list] = knownEntries[ri];
-        const who = list.filter((o) => o.segs.some(([a, b]) => a <= l && b > l)).map((o) => tasks[o.i].code);
-        problems.push(`resource ${rc}: ${load} of ${cap} at ${iso(l)} (${who.join(', ')})`);
-      }
-      return { ok: !problems.length, problems };
-    }
-  }
-  for (const [rc, list, r] of knownEntries) {
-    const pts = new Set<number>(); for (const o of list) for (const [a, b] of o.segs) { pts.add(a); pts.add(b); }
-    for (const p of r.avail || []) { pts.add(p.s); pts.add(p.f); }
-    const P = [...pts].sort((a, b) => a - b);
-    for (let k = 0; k + 1 < P.length; k++) {
-      const l = P[k], rr = P[k + 1];
-      let load = 0; const who: string[] = [];
-      for (const o of list) if (o.segs.some(([a, b]) => a < rr && b > l)) { load += o.u; who.push(tasks[o.i].code); }
-      const cap = capacityAt(r, l);
-      if (load > cap + 1e-9) { problems.push(`resource ${rc}: ${load} of ${cap} at ${iso(l)} (${who.join(', ')})`); break; }
+    const wOcc = requireAnalysisWasm(
+      'verifySpiderSchedule',
+      wasmSpiderOptimizeVerifyOcc(resSegOff, Float64Array.from(segS), Float64Array.from(segE), Float64Array.from(segU), resAvOff, Float64Array.from(avS), Float64Array.from(avF), Float64Array.from(avCap), resCap, resUse),
+      new Float64Array([0]),
+    );
+    const nViol = wOcc[0] | 0;
+    for (let v = 0; v < nViol; v++) {
+      const ri = wOcc[1 + v * 4] | 0, load = wOcc[2 + v * 4], cap = wOcc[3 + v * 4], l = wOcc[4 + v * 4];
+      const [rc, list] = knownEntries[ri];
+      const who = list.filter((o) => o.segs.some(([a, b]) => a <= l && b > l)).map((o) => tasks[o.i].code);
+      problems.push(`resource ${rc}: ${load} of ${cap} at ${iso(l)} (${who.join(', ')})`);
     }
   }
   return { ok: !problems.length, problems };

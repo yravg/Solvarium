@@ -22,7 +22,7 @@
 //             computed from a certified one, so it inherits that certificate.
 
 export type CertClass = 'early' | 'late' | 'link' | 'chain' | 'calendar' | 'derived';
-import { wasmParityCertifyFixedpoint } from '../../engine/analysisWasmBridge.ts';
+import { requireAnalysisWasm, wasmParityCertifyFixedpoint } from '../../engine/analysisWasmBridge.ts';
 export type CertField = 'ES' | 'EF' | 'LS' | 'LF' | 'TF' | 'FF';
 
 export interface CertCalendar {
@@ -170,100 +170,36 @@ export function p6Certificates(net: CertNetwork): P6CertificatesResult {
       }
       succOff[i + 1] = sTo.length;
     }
-    const raw = wasmParityCertifyFixedpoint(
-      n, liveA, lateA, stA, expA, nsOk, nlOk, mandA, staleA,
-      ddIdx, esIdx, lsIdx, lfIdx, durA, maxInIdx, finLimIdx,
-      hasScd, o.progress === 'Retained logic' ? 1 : 0,
-      predOff, Uint32Array.from(pFrom), Float64Array.from(pAref),
-      succOff, Uint32Array.from(sTo), Uint8Array.from(sType), Float64Array.from(sArls), Uint8Array.from(sSame), Float64Array.from(sLag),
-      o.lagCal === 'rcal_24hr' || o.lagCal === 'rcal_Project' ? 1 : 0,
-      extRefEqEs, extRlsEqLf, finEqLf, extRlsAllHave, extRlsAllLt,
+    const raw = requireAnalysisWasm(
+      'p6Certificates',
+      wasmParityCertifyFixedpoint(
+        n, liveA, lateA, stA, expA, nsOk, nlOk, mandA, staleA,
+        ddIdx, esIdx, lsIdx, lfIdx, durA, maxInIdx, finLimIdx,
+        hasScd, o.progress === 'Retained logic' ? 1 : 0,
+        predOff, Uint32Array.from(pFrom), Float64Array.from(pAref),
+        succOff, Uint32Array.from(sTo), Uint8Array.from(sType), Float64Array.from(sArls), Uint8Array.from(sSame), Float64Array.from(sLag),
+        o.lagCal === 'rcal_24hr' || o.lagCal === 'rcal_Project' ? 1 : 0,
+        extRefEqEs, extRlsEqLf, finEqLf, extRlsAllHave, extRlsAllLt,
+      ),
+      new Uint32Array(n * 6 + 6),
     );
-    if (raw) {
-      const CLS: readonly CertClass[] = ['early', 'late', 'link', 'chain', 'calendar', 'derived'];
-      const FLDS: readonly CertField[] = ['ES', 'EF', 'LS', 'LF', 'TF', 'FF'];
-      for (let i = 0; i < n; i++) {
-        let m: Map<CertField, CertClass> | null = null;
-        for (let f = 0; f < 6; f++) {
-          const cCode = raw[i * 6 + f];
-          if (cCode > 0 && cCode <= 6) {
-            if (!m) { m = new Map(); cert.set(i, m); }
-            m.set(FLDS[f], CLS[cCode - 1]);
-          }
+    const CLS: readonly CertClass[] = ['early', 'late', 'link', 'chain', 'calendar', 'derived'];
+    const FLDS: readonly CertField[] = ['ES', 'EF', 'LS', 'LF', 'TF', 'FF'];
+    for (let i = 0; i < n; i++) {
+      let m: Map<CertField, CertClass> | null = null;
+      for (let f = 0; f < 6; f++) {
+        const cCode = raw[i * 6 + f];
+        if (cCode > 0 && cCode <= 6) {
+          if (!m) { m = new Map(); cert.set(i, m); }
+          m.set(FLDS[f], CLS[cCode - 1]);
         }
       }
-      for (let k = 0; k < 6; k++) {
-        const cnt = raw[n * 6 + k];
-        if (cnt > 0) counts[CLS[k]] = cnt;
-      }
-      return { cert, counts };
     }
-  }
-  for (let i = 0; i < n; i++) {
-    const t = tasks[i];
-    if (!lateCarrier(t)) continue;
-    const c = cal(i), p = t.p6!;
-    if (!live(t)) { // a pushed completed activity: only its late dates
-      if (succ[i].some(l => { if (l.arls == null) return false; const v = lateVs(i, l); return !!v && v[0] > v[1]; })) mark(i, 'link', FIELDS.late);
-      continue;
+    for (let k = 0; k < 6; k++) {
+      const cnt = raw[n * 6 + k];
+      if (cnt > 0) counts[CLS[k]] = cnt;
     }
-    if (staleCal.has(t.cal)) { mark(i, 'calendar', FIELDS.calendar); continue; }
-    // early: no predecessor in the file and later than every input (data date, project start, the external links' dates)
-    const ins = [dd, o.planStart, t.extES, ...(t.extRef || []).map(x => x.aref)].filter((v): v is number => v != null);
-    if (t.status === 'NotStart' && !pred[i].length && p.ES != null && t.expEnd == null && t.cstr.every(k => NOT_START.has(k.type))
-      && c.idx(p.ES) > Math.max(...ins.map(v => c.idx(v)))) mark(i, 'early', FIELDS.early);
-    // link: later than one of its own links' limits
-    if (o.progress === 'Retained logic' && !t.cstr.some(k => /MAND/.test(k.type))
-      && succ[i].some(l => { if (l.arls == null) return false; const v = lateVs(i, l); return !!v && v[0] > v[1]; })) { mark(i, 'link', FIELDS.late); continue; }
-    if (t.expEnd != null) continue;
-    const ls = outs(i);
-    // late: earlier than every limit (each link's arls and the project's stored finish)
-    if (t.cstr.every(k => NOT_LATE.has(k.type)) && net.info && net.info.scdEnd != null && ls.length === succ[i].length + (t.extRls || []).length) {
-      const vs = ls.map(l => lateVs(i, l)), fin = p.LF != null ? [c.idx(p.LF), c.idx(Math.min(net.info.scdEnd, o.projectEnd ?? Infinity))] : null;
-      if (fin && vs.every(v => !!v && v[0] < v[1]) && fin[0] < fin[1]) mark(i, 'late', FIELDS.late);
-    }
-  }
-
-  // chain: a link to a link-certified successor j. Any late pass that keeps j inside its own links' limits (P6's arls) gives j a late date no later
-  // than those limits, and this link then bounds this activity below the late date P6 stored for it: the stored value needs j's contradicted date.
-  // Same calendar on both ends and a lag on it (predecessor / successor lag calendar), so the bound is plain working-time arithmetic.
-  const certIn = (j: number, f: CertField): boolean => cert.has(j) && cert.get(j)!.has(f);
-  for (let i = 0; i < n; i++) {
-    const t = tasks[i];
-    if (!lateCarrier(t) || certIn(i, 'LF') || o.progress !== 'Retained logic' || t.cstr.some(k => /MAND/.test(k.type))) continue;
-    const c = cal(i), p = t.p6!, d = t.status === 'Complete' ? 0 : t.dur;
-    for (const l of succ[i]) {
-      const j = l.to, u = tasks[j];
-      if (!certIn(j, 'LS') || cert.get(j)!.get('LS') !== 'link' || u.cal !== t.cal || (l.lag && (o.lagCal === 'rcal_24hr' || o.lagCal === 'rcal_Project'))) continue;
-      const dj = u.status === 'Complete' ? 0 : u.dur;
-      // j's late start inside each of its links (FS / FF: arls is its late finish; SS / SF: arls + duration is its late start, as lateVs reads it)
-      const lims = succ[j].filter((m): m is CertLink & { arls: number } => m.arls != null).map(m => m.type === 'FS' || m.type === 'FF' ? c.idx(m.arls) - dj : c.idx(m.arls) + dj);
-      if (!lims.length) continue;
-      const ls = Math.min(...lims), lf = ls + dj;
-      const bound = (l.type === 'FS' || l.type === 'SS' ? ls : lf) - l.lag; // this activity's finish (FS / FF) or start (SS / SF)
-      const toFinish = l.type === 'FS' || l.type === 'FF';
-      const stored: [number, number] | null = t.status === 'Active' ? (p.LF == null ? null : [c.idx(p.LF), toFinish ? bound : bound + d]) : (p.LS == null ? null : [c.idx(p.LS), toFinish ? bound - d : bound]);
-      if (stored && stored[0] > stored[1]) { mark(i, 'chain', FIELDS.late); break; }
-    }
-  }
-
-  // derived: a stored value set only by links from / to certified activities (fixed point)
-  for (let changed = true; changed;) {
-    changed = false;
-    for (let i = 0; i < n; i++) {
-      const t = tasks[i];
-      if (!lateCarrier(t)) continue;
-      const c = cal(i), p = t.p6!;
-      if (!certIn(i, 'ES') && t.expEnd == null && t.status === 'NotStart' && p.ES != null && t.cstr.every(k => NOT_START.has(k.type)) && c.idx(p.ES) > c.idx(dd)) {
-        const at = pred[i].filter(l => l.aref != null && c.idx(l.aref) === c.idx(p.ES!));
-        if (at.length && at.every(l => certIn(l.from, 'EF') || certIn(l.from, 'ES')) && !(t.extRef || []).some(x => x.aref != null && c.idx(x.aref) === c.idx(p.ES!))) changed = mark(i, 'derived', FIELDS.early) || changed;
-      }
-      if (!certIn(i, 'LF') && t.cstr.every(k => NOT_LATE.has(k.type))) {
-        const at = succ[i].filter(l => { if (l.arls == null) return false; const v = lateVs(i, l); return !!v && v[0] === v[1]; });
-        const other = (t.extRls || []).some(x => x.arls != null && p.LF != null && c.idx(x.arls) === c.idx(p.LF)) || (p.LF != null && [net.info && net.info.scdEnd, o.projectEnd].some(v => v != null && c.idx(p.LF!) === c.idx(v)));
-        if (at.length && !other && at.every(l => certIn(l.to, 'LS') || certIn(l.to, 'LF'))) changed = mark(i, 'derived', FIELDS.late) || changed;
-      }
-    }
+    return { cert, counts };
   }
   return { cert, counts };
 }

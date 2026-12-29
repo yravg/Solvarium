@@ -10,7 +10,7 @@ import { spiderAnalysis } from './api.ts';
 import { spiderCosts } from '../../workspace/logic/spiderFields/cost.ts';
 import { spiderFromSource } from '../../io/spiderCarry.ts';
 import { hasP6Dates, p6Of, p6Delta, type P6ExactRecord } from '../p6dates/p6dates.ts';
-import { wasmParityBenchmarkScore } from '../../engine/analysisWasmBridge.ts';
+import { requireAnalysisWasm, wasmParityBenchmarkScore } from '../../engine/analysisWasmBridge.ts';
 
 export interface BenchTolerance {
   dateMs: number;
@@ -175,8 +175,12 @@ export function benchmarkTable(project: BenchmarkProjectLike | null | undefined,
     aC[i] = cc && cc.app != null ? cc.app : NaN;
     isP6Day[i] = (sc?.unit === 'd' || fc?.unit === 'd') ? 1 : 0;
   }
-  const wScore = t.source === 'spider' ? wasmParityBenchmarkScore(sS, aS, sF, aF, sTf, aTf, sC, aC, isP6Day, BENCH_TOL.dateMs, BENCH_TOL.floatH, BENCH_TOL.cost) : null;
-  if (wScore) {
+  if (t.source === 'spider') {
+    const wScore = requireAnalysisWasm(
+      'benchmarkTable',
+      wasmParityBenchmarkScore(sS, aS, sF, aF, sTf, aTf, sC, aC, isP6Day, BENCH_TOL.dateMs, BENCH_TOL.floatH, BENCH_TOL.cost),
+      new Float64Array(nr * 9 + 2),
+    );
     for (let i = 0; i < nr; i++) {
       const rok = wScore[i * 9 + 8];
       t.rows[i].ok = rok < 0 ? null : rok === 1;

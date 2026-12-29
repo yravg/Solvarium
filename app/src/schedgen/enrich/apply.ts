@@ -5,7 +5,7 @@
 // Contract
 //   applyEnrichment(project, proposal, { links: [activity id] }) -> new project (resources appended, req of crew rows, preds of ticked link rows,
 //     ext.SG / F49 / F108 / F24 / F71 merged)
-import { wasmSchedgenApplyPlan } from '../../engine/analysisWasmBridge.ts';
+import { requireAnalysisWasm, wasmSchedgenApplyPlan } from '../../engine/analysisWasmBridge.ts';
 
 export interface EnrichmentRow {
   id: string;
@@ -43,26 +43,19 @@ export function applyEnrichment<P extends { activities: any[]; resources?: any[]
     rTick[i] = r.field === 'link' && tick.has(r.id) && r.after ? 1 : 0;
     rDup[i] = ai != null && r.field === 'link' && r.after && (project.activities[ai].preds || []).some((p: any) => p.id === r.after.id) ? 1 : 0;
   }
-  const wPlan = nr ? wasmSchedgenApplyPlan(actHasReq, rAct, rKind, rApply, rTick, rDup) : null;
+  const wPlan = nr
+    ? requireAnalysisWasm('applyEnrichment', wasmSchedgenApplyPlan(actHasReq, rAct, rKind, rApply, rTick, rDup), new Uint8Array(nr))
+    : null;
   const acts = project.activities.map((a: any, ai: number) => {
-    if (wPlan) {
-      let b: any = null;
-      for (let i = 0; i < nr; i++) {
-        if (rAct[i] !== ai || wPlan[i] === 0) continue;
-        if (!b) b = { ...a, preds: [...(a.preds || [])], req: { ...(a.req || {}) } };
-        if (wPlan[i] === 1) b.req = { ...rows[i].after };
-        else if (wPlan[i] === 2 && !b.preds.some((p: any) => p.id === rows[i].after.id)) b.preds.push({ id: rows[i].after.id, type: rows[i].after.type || 'FS', lag: rows[i].after.lag || 0 });
-      }
-      return b || a;
+    if (!wPlan) return a;
+    let b: any = null;
+    for (let i = 0; i < nr; i++) {
+      if (rAct[i] !== ai || wPlan[i] === 0) continue;
+      if (!b) b = { ...a, preds: [...(a.preds || [])], req: { ...(a.req || {}) } };
+      if (wPlan[i] === 1) b.req = { ...rows[i].after };
+      else if (wPlan[i] === 2 && !b.preds.some((p: any) => p.id === rows[i].after.id)) b.preds.push({ id: rows[i].after.id, type: rows[i].after.type || 'FS', lag: rows[i].after.lag || 0 });
     }
-    const mine = rows.filter(r => r.id === a.id && (r.field === 'crew' ? r.apply : r.field === 'link' ? tick.has(a.id) && r.after : false));
-    if (!mine.length) return a;
-    const b = { ...a, preds: [...(a.preds || [])], req: { ...(a.req || {}) } };
-    for (const r of mine) {
-      if (r.field === 'crew' && !Object.values(a.req || {}).some((n: any) => n > 0)) b.req = { ...r.after };
-      if (r.field === 'link' && !b.preds.some((p: any) => p.id === r.after.id)) b.preds.push({ id: r.after.id, type: r.after.type || 'FS', lag: r.after.lag || 0 });
-    }
-    return b;
+    return b || a;
   });
   const have = new Set((project.resources || []).map((r: any) => r.id)), used = new Set(acts.flatMap((a: any) => Object.keys(a.req || {})));
   const resources = [...(project.resources || []), ...(proposal.resources || []).filter(r => !have.has(r.id) && used.has(r.id))];

@@ -9,7 +9,7 @@ import { safeUnzip } from '../../io/safeZip.ts';
 import { writeXlsx } from '../quality/xlsx.ts';
 import { impactBand } from './bands.ts';
 import { listSheets, parseSheet, parseSharedStrings, toU8 } from '../../io/xlsxGantt.js';
-import { wasmRiskRegisterScoresAndHeat } from '../../engine/analysisWasmBridge.ts';
+import { requireAnalysisWasm, wasmRiskRegisterScoresAndHeat } from '../../engine/analysisWasmBridge.ts';
 
 export const PROB_BANDS = ['VL', 'L', 'M', 'H', 'VH']; // ≤ 10, < 30, < 45, < 70, ≥ 70 % (bands as drawn on the Exposure board)
 export const IMPACT_BANDS = ['<2', '2–4', '5–9', '10–19', '20+']; // most-likely impact, wd
@@ -181,27 +181,26 @@ export function acceptProposal(register, p) {
 // Register rows, high risk first: score descending (pre- or post-mitigation), then id in numeric order.
 export function sortRegister(rows, post) {
   const n = rows.length;
-  if (n > 0) {
-    const prob = new Float64Array(n), postProb = new Float64Array(n), ml = new Float64Array(n), postMl = new Float64Array(n);
-    const isWeather = new Uint8Array(n), idNum = new Float64Array(n);
-    for (let i = 0; i < n; i++) {
-      const r = rows[i];
-      prob[i] = r.prob ?? 0;
-      postProb[i] = r.postProb != null ? r.postProb : Number.NaN;
-      ml[i] = r.ml != null ? r.ml : Number.NaN;
-      postMl[i] = r.postMl != null ? r.postMl : Number.NaN;
-      isWeather[i] = r.weather ? 1 : 0;
-      idNum[i] = +String(r.id).replace(/\D/g, '') || 0;
-    }
-    const w = wasmRiskRegisterScoresAndHeat(prob, postProb, ml, postMl, isWeather, idNum, post ? 1 : 0);
-    if (w) {
-      const out = new Array(n);
-      for (let i = 0; i < n; i++) out[i] = rows[w[n * 4 + i] | 0];
-      return out;
-    }
+  if (!n) return [];
+  const prob = new Float64Array(n), postProb = new Float64Array(n), ml = new Float64Array(n), postMl = new Float64Array(n);
+  const isWeather = new Uint8Array(n), idNum = new Float64Array(n);
+  for (let i = 0; i < n; i++) {
+    const r = rows[i];
+    prob[i] = r.prob ?? 0;
+    postProb[i] = r.postProb != null ? r.postProb : Number.NaN;
+    ml[i] = r.ml != null ? r.ml : Number.NaN;
+    postMl[i] = r.postMl != null ? r.postMl : Number.NaN;
+    isWeather[i] = r.weather ? 1 : 0;
+    idNum[i] = +String(r.id).replace(/\D/g, '') || 0;
   }
-  const num = r => +String(r.id).replace(/\D/g, '') || 0;
-  return rows.map((r, i) => ({ r, i, s: score(r, post) })).sort((a, b) => b.s - a.s || num(a.r) - num(b.r) || a.i - b.i).map(x => x.r);
+  const w = requireAnalysisWasm(
+    'sortRegister',
+    wasmRiskRegisterScoresAndHeat(prob, postProb, ml, postMl, isWeather, idNum, post ? 1 : 0),
+    new Float64Array(n * 5),
+  );
+  const out = new Array(n);
+  for (let i = 0; i < n; i++) out[i] = rows[w[n * 4 + i] | 0];
+  return out;
 }
 // Colour of a 1..25 score: the same four bands as the heat map cells (green low → red high).
 export const scoreHeat = s => (s <= 4 ? '#DCE8DF' : s < 10 ? '#F3E5C3' : s < 15 ? '#F2CBBE' : '#E7A08C');

@@ -2,6 +2,7 @@
 // Spider keeps minutes exact; engine.js, AIRL and Skedy take whole working days: round up, at least 1 day, a zero lag stays 0, a lead keeps its sign.
 // (io/xer.js rounds to the nearest day on purpose: that is P6 import parity, not this rule.)
 import {
+  requireAnalysisWasm,
   wasmGenUnitsLagToDaysBatch,
   wasmGenUnitsToDaysBatch,
   wasmGenUnitsToMinutesBatch,
@@ -14,8 +15,8 @@ export const pctLagHours = (pct: number, predHours: number): number => (pct / 10
 export const toDays = (h: number, hpd = 8): number => (h > 0 ? Math.max(1, up(h / hpd)) : 0);
 export const lagToDays = (h: number, hpd = 8): number => (h === 0 ? 0 : Math.sign(h) * Math.max(1, up(Math.abs(h) / hpd)));
 export const toDaysBatch = (hours: Float64Array, hpd = 8): Float64Array =>
-  wasmGenUnitsToDaysBatch(hours, hpd) || Float64Array.from(hours, (h) => toDays(h, hpd));
+  requireAnalysisWasm('toDaysBatch', wasmGenUnitsToDaysBatch(hours, hpd), new Float64Array(hours.length));
 export const lagToDaysBatch = (hours: Float64Array, hpd = 8): Float64Array =>
-  wasmGenUnitsLagToDaysBatch(hours, hpd) || Float64Array.from(hours, (h) => lagToDays(h, hpd));
+  requireAnalysisWasm('lagToDaysBatch', wasmGenUnitsLagToDaysBatch(hours, hpd), new Float64Array(hours.length));
 export const toMinutesBatch = (hours: Float64Array): Float64Array =>
-  wasmGenUnitsToMinutesBatch(hours) || Float64Array.from(hours, (h) => toMinutes(h));
+  requireAnalysisWasm('toMinutesBatch', wasmGenUnitsToMinutesBatch(hours), new Float64Array(hours.length));

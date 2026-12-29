@@ -1,4 +1,5 @@
 import {
+  requireAnalysisWasm,
   wasmParityElapsedAddBatch,
   wasmParityElapsedIdxBatch,
 } from '../../engine/analysisWasmBridge.ts';
@@ -20,8 +21,8 @@ export function elapsedCalendar(unit = 60000) {
   return {
     idx,
     add: (t: number, n: number) => (idx(t) + n) * unit,
-    idxBatch: (ts: Float64Array) => wasmParityElapsedIdxBatch(ts, unit) || Float64Array.from(ts, idx),
+    idxBatch: (ts: Float64Array) => requireAnalysisWasm('elapsedCalendar.idxBatch', wasmParityElapsedIdxBatch(ts, unit), new Float64Array(0)),
     addBatch: (ts: Float64Array, ns: Float64Array) =>
-      wasmParityElapsedAddBatch(ts, ns, unit) || Float64Array.from(ts, (t, i) => (idx(t) + ns[i]) * unit),
+      requireAnalysisWasm('elapsedCalendar.addBatch', wasmParityElapsedAddBatch(ts, ns, unit), new Float64Array(0)),
   };
 }
