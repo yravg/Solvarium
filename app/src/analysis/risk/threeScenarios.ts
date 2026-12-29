@@ -18,7 +18,7 @@ import { cdf, quantile } from '../../workspace/logic/riskCurves.ts';
 import { scenOf, variantProject, actCost, WHICH } from '../../workspace/logic/riskScenarios.ts';
 import { criticalSchedule, clampProb, DEFAULT_PROB } from '../../workspace/logic/riskTargets.ts';
 import { analyseActivities } from '../../workspace/logic/financeCommands.ts';
-import { wasmThreeScenariosBatch } from '../../engine/analysisWasmBridge.ts';
+import { requireAnalysisWasm, wasmThreeScenariosBatch } from '../../engine/analysisWasmBridge.ts';
 
 export interface ThreePointTriple {
   o: number;
@@ -179,39 +179,41 @@ export const scenarioMap = (F: ThreeScenarioFacts | null): Map<string, ThreeScen
         critWb[b4 + 2] = x.crit.wb[2]; critWb[b4 + 3] = x.crit.wb[3];
       }
     }
-    const raw = wasmThreeScenariosBatch(
-      mCode, F.cw, qPct, hpd, dur, finA, given, tDay, cost, uSum, npv, irr,
-      hasCrit, critWb, Float64Array.from(F.mlIdx),
+    const raw = requireAnalysisWasm(
+      'scenarioMap',
+      wasmThreeScenariosBatch(
+        mCode, F.cw, qPct, hpd, dur, finA, given, tDay, cost, uSum, npv, irr,
+        hasCrit, critWb, Float64Array.from(F.mlIdx),
+      ),
+      new Float64Array(n * 21),
     );
-    if (raw) {
-      const out = new Map<string, ThreeScenarioRowResult>();
-      for (let i = 0; i < n; i++) {
-        const x = F.acts[i], b = i * 21, b3 = i * 3, c = x.crit;
-        const durTp = { o: dur[b3], ml: dur[b3 + 1], p: dur[b3 + 2] };
-        const finTp = { o: finA[b3], ml: finA[b3 + 1], p: finA[b3 + 2] };
-        const costTp = { o: cost[b3], ml: cost[b3 + 1], p: cost[b3 + 2] };
-        const whTp = { o: raw[b + 20], ml: raw[b + 19], p: dur[b3 + 2] * uSum[b3 + 2] * x.hpd };
-        const npvObj = !Number.isNaN(raw[b + 10]) ? {
-          tp: sorted({ o: x.npv[0] as number, ml: x.npv[1] as number, p: x.npv[2] as number }),
-          target: raw[b + 10], prob: raw[b + 11], crit: fin(x.cnpv),
-        } : null;
-        const irrObj = !Number.isNaN(raw[b + 12]) ? {
-          tp: sorted({ o: x.irr[0] as number, ml: x.irr[1] as number, p: x.irr[2] as number }),
-          target: raw[b + 12], prob: raw[b + 13], crit: fin(x.cirr),
-        } : null;
-        const critObj = c ? { startDay: c.ls, finishDay: c.late, dur: c.dur, cost: raw[b + 14], wh: raw[b + 15] } : null;
-        const bufObj = c ? { startH: raw[b + 16], finishH: raw[b + 17], cost: raw[b + 18] } : null;
-        out.set(x.id, {
-          prob: raw[b],
-          dur: { tp: durTp, target: raw[b + 1], prob: raw[b + 2] },
-          finish: { tp: finTp, target: raw[b + 3], prob: raw[b + 4], targetDay: raw[b + 5] },
-          cost: { tp: costTp, target: raw[b + 6], prob: raw[b + 7] },
-          wh: { tp: whTp, target: raw[b + 8], prob: raw[b + 9] },
-          npv: npvObj, irr: irrObj, crit: critObj, buffer: bufObj,
-        });
-      }
-      return out;
+    const out = new Map<string, ThreeScenarioRowResult>();
+    for (let i = 0; i < n; i++) {
+      const x = F.acts[i], b = i * 21, b3 = i * 3, c = x.crit;
+      const durTp = { o: dur[b3], ml: dur[b3 + 1], p: dur[b3 + 2] };
+      const finTp = { o: finA[b3], ml: finA[b3 + 1], p: finA[b3 + 2] };
+      const costTp = { o: cost[b3], ml: cost[b3 + 1], p: cost[b3 + 2] };
+      const whTp = { o: raw[b + 20], ml: raw[b + 19], p: dur[b3 + 2] * uSum[b3 + 2] * x.hpd };
+      const npvObj = !Number.isNaN(raw[b + 10]) ? {
+        tp: sorted({ o: x.npv[0] as number, ml: x.npv[1] as number, p: x.npv[2] as number }),
+        target: raw[b + 10], prob: raw[b + 11], crit: fin(x.cnpv),
+      } : null;
+      const irrObj = !Number.isNaN(raw[b + 12]) ? {
+        tp: sorted({ o: x.irr[0] as number, ml: x.irr[1] as number, p: x.irr[2] as number }),
+        target: raw[b + 12], prob: raw[b + 13], crit: fin(x.cirr),
+      } : null;
+      const critObj = c ? { startDay: c.ls, finishDay: c.late, dur: c.dur, cost: raw[b + 14], wh: raw[b + 15] } : null;
+      const bufObj = c ? { startH: raw[b + 16], finishH: raw[b + 17], cost: raw[b + 18] } : null;
+      out.set(x.id, {
+        prob: raw[b],
+        dur: { tp: durTp, target: raw[b + 1], prob: raw[b + 2] },
+        finish: { tp: finTp, target: raw[b + 3], prob: raw[b + 4], targetDay: raw[b + 5] },
+        cost: { tp: costTp, target: raw[b + 6], prob: raw[b + 7] },
+        wh: { tp: whTp, target: raw[b + 8], prob: raw[b + 9] },
+        npv: npvObj, irr: irrObj, crit: critObj, buffer: bufObj,
+      });
     }
+    return out;
   }
   return new Map(F.acts.map(x => [x.id, scenarioRow(F, x)]));
 };

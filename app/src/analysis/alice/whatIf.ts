@@ -9,7 +9,7 @@ import { rebuild } from './recipeEdit.ts';
 import { resolveStock } from './materials.ts';
 import { slug } from './recipeMatrix.ts';
 import { saturateCaps } from '../saturateLock.ts';
-import { wasmAliceWhatifCapValidate, wasmAliceWhatifCompareBatch } from '../../engine/analysisWasmBridge.ts';
+import { requireAnalysisWasm, wasmAliceWhatifCapValidate, wasmAliceWhatifCompareBatch } from '../../engine/analysisWasmBridge.ts';
 
 const r2 = (x: any = undefined) => Math.round(x * 100) / 100;
 
@@ -44,13 +44,19 @@ export function whatIf(project: any = undefined, levers: any = {}) {
   }
   const caps: Record<string, any> = {};
   const capEntries = (Object.entries(levers.caps || {}) as [string, any][]);
-  const wVal = capEntries.length ? wasmAliceWhatifCapValidate(
-    new Uint8Array(capEntries.map(([id]) => (p.resources.some((r: any = undefined) => r.id === id) ? 1 : 0))),
-    new Float64Array(capEntries.map(([, v]) => +v)),
-  ) : null;
+  const wVal = capEntries.length
+    ? requireAnalysisWasm(
+        'whatIf',
+        wasmAliceWhatifCapValidate(
+          new Uint8Array(capEntries.map(([id]) => (p.resources.some((r: any = undefined) => r.id === id) ? 1 : 0))),
+          new Float64Array(capEntries.map(([, v]) => +v)),
+        ),
+        new Int32Array(capEntries.length),
+      )
+    : null;
   for (let i = 0; i < capEntries.length; i++) {
     const [id, v] = capEntries[i];
-    const code = wVal ? wVal[i] : (!p.resources.some((r: any = undefined) => r.id === id) ? 1 : !(Number.isInteger(+v) && +v >= 1) ? 2 : 0);
+    const code = wVal![i];
     if (code === 1) warnings.push(`no resource ${id}`);
     else if (code === 2) warnings.push(`${id}: ${v} is not a whole count of 1 or more`);
     else caps[id] = +v;
@@ -63,6 +69,6 @@ export function whatIf(project: any = undefined, levers: any = {}) {
 
 /** the card deltas of a scenario against the base: days and cost (negative = sooner / cheaper). */
 export const compare = (base: any = undefined, s: any = undefined) => {
-  const w = wasmAliceWhatifCompareBatch(base.finish, base.cost, new Float64Array([s.finish]), new Float64Array([s.cost]));
-  return w ? { days: w[0], cost: w[1] } : { days: s.finish - base.finish, cost: r2(s.cost - base.cost) };
+  const w = requireAnalysisWasm('compare', wasmAliceWhatifCompareBatch(base.finish, base.cost, new Float64Array([s.finish]), new Float64Array([s.cost])), new Float64Array(2));
+  return { days: w[0], cost: w[1] };
 };

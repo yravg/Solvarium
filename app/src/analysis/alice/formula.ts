@@ -2,7 +2,7 @@
 // e.g. "el.volume/pr.pouring", "2*10" (days x hours), "32/num_crews", "res.crew * 0.5". Names: el.*, num_crews, num_crew_size, mat.*, eq.*, pr.*, res.<id>.
 // Not workspace/logic/costFormula.js: that grammar takes quoted 'Group:Name' references and percents, not bare dotted names or functions.
 // Untrusted text (imported workbooks): parsed by hand into closures, never eval'd. Any error, unknown name or non-finite result is ALICE's "#VALUE" (NaN).
-import { wasmAliceFormulaRange, wasmAliceHoursToDaysBatch } from '../../engine/analysisWasmBridge.ts';
+import { requireAnalysisWasm, wasmAliceFormulaRange, wasmAliceHoursToDaysBatch } from '../../engine/analysisWasmBridge.ts';
 
 const FN: Record<string, (...args: number[]) => number> = { min: Math.min, max: Math.max, ceil: Math.ceil, floor: Math.floor, round: Math.round, abs: Math.abs };
 const FN_OP: Record<string, number> = { min: 7, max: 8, ceil: 9, floor: 10, round: 11, abs: 12 };
@@ -127,8 +127,12 @@ export function formulaRange(src: unknown, varSets: Array<Record<string, number>
           mat[s * nv + vi] = v && Object.hasOwn(v, nm) && typeof v[nm] === 'number' ? v[nm] : NaN;
         }
       }
-      const wr = wasmAliceFormulaRange(new Uint8Array(ops), new Uint32Array(args), new Float64Array(consts), ns, nv, mat);
-      if (wr) return { min: wr[0], max: wr[1] };
+      const wr = requireAnalysisWasm(
+        'formulaRange',
+        wasmAliceFormulaRange(new Uint8Array(ops), new Uint32Array(args), new Float64Array(consts), ns, nv, mat),
+        Float64Array.of(NaN, NaN),
+      );
+      return { min: wr[0], max: wr[1] };
     }
   }
   const xs = p.ok ? varSets.map(p.fn) : [NaN];
@@ -137,8 +141,8 @@ export function formulaRange(src: unknown, varSets: Array<Record<string, number>
 
 /** ALICE works in hours, the engine in whole working days: a part day takes the whole day (1e-6 tolerance for float noise). */
 export const hoursToDays = (h: number, hoursPerDay = 8): number => {
-  const w = wasmAliceHoursToDaysBatch(new Float64Array([h]), hoursPerDay);
-  return w ? w[0] : Math.max(0, Math.ceil(h / hoursPerDay - 1e-6));
+  const w = requireAnalysisWasm('hoursToDays', wasmAliceHoursToDaysBatch(new Float64Array([h]), hoursPerDay), Int32Array.of(0));
+  return w[0];
 };
 
 /** An assignment amount: a finite number, or a formula in this language. A bad formula has no value to apply.

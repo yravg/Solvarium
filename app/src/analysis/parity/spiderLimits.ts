@@ -2,6 +2,7 @@
 // (spiderRsc.ts opts.limits) enforces. Evidence: probes MAT01..MAT05, COST01..COST04, COMBO01..COMBO02 of the probe pack (scripts/probe-parity.mjs, test-probe-matcost.mjs).
 import { solveTimeCpm } from './timeCpm.js';
 import {
+  requireAnalysisWasm,
   wasmParitySpiderCostLimitsAgg,
   wasmParitySpiderMatAmounts,
 } from '../../engine/analysisWasmBridge.ts';
@@ -31,7 +32,6 @@ type AnyRecord = Record<string, any>;
 export function spiderFileLimits(spj: AnyRecord | null | undefined, net: AnyRecord | null | undefined, flags: SpiderLimitFlags = {}): SpiderFileLimit[] | null {
   if (!spj || !net || !(flags.mat || flags.totalCost || flags.cost)) return null;
   const es = new Map<string, number>((solveTimeCpm({ ...net, _prep: undefined }) as { ES: number[] }).ES.map((v, i) => [net.tasks[i].code, v]));
-  const hrs = new Map<string, number>(net.tasks.map((t: AnyRecord) => [t.code, t.dur * net.unit / 3600000]));
   const num = (v: unknown): number | null => (v === undefined || v === '' ? null : +(v as number | string));
   const nameOf = (list: AnyRecord[] | undefined, c: string): string => (list || []).find((x) => x.Code === c)?.Name || c;
   const build = (id: string, label: string, amounts: Iterable<[string, number, boolean?]>): SpiderFileLimit | null => {
@@ -66,7 +66,7 @@ export function spiderFileLimits(spj: AnyRecord | null | undefined, net: AnyReco
         rHr[i] = hr ?? 0;
         rPlan[i] = num(r.Plan) ?? 0;
       }
-      matVals = wasmParitySpiderMatAmounts(rTask, rHFix, rFix, rHHr, rHr, rPlan, taskHrsArr);
+      matVals = requireAnalysisWasm('spiderFileLimits.mat', wasmParitySpiderMatAmounts(rTask, rHFix, rFix, rHHr, rHr, rPlan, taskHrsArr), new Float64Array(0));
     }
     const by = new Map<string, Array<{ r: AnyRecord; idx: number }>>();
     for (let i = 0; i < actMats.length; i++) {
@@ -80,7 +80,7 @@ export function spiderFileLimits(spj: AnyRecord | null | undefined, net: AnyReco
         `Material "${nameOf(spj.materials, m)}" (Code: ${m})`,
         rows.map(({ r, idx }): [string, number, boolean] => [
           r.OperCode,
-          matVals ? matVals[idx] : (num(r.Fix) ?? (num(r.Hour) != null ? num(r.Hour)! * (hrs.get(r.OperCode) || 0) : num(r.Plan) || 0)),
+          matVals ? matVals[idx] : 0,
           num(r.Fix) != null,
         ]),
       ));
@@ -129,10 +129,12 @@ export function spiderFileLimits(spj: AnyRecord | null | undefined, net: AnyReco
       asgTask[i] = taskIdx.get(asgRows[i].OperCode) ?? 0xffffffff;
       asgNum[i] = num(asgRows[i].Number) || 1;
     }
-    const agg = compList.length > 0 && net.tasks.length > 0
-      ? wasmParitySpiderCostLimitsAgg(net.tasks.length, compList.length, resIdx.size, taskHrsArr, acComp, acTask, acFix, acHour, rcComp, rcRes, rcHour, asgRes, asgTask, asgNum)
-      : null;
-    if (agg) {
+    if (compList.length > 0 && net.tasks.length > 0) {
+      const agg = requireAnalysisWasm(
+        'spiderFileLimits.cost',
+        wasmParitySpiderCostLimitsAgg(net.tasks.length, compList.length, resIdx.size, taskHrsArr, acComp, acTask, acFix, acHour, rcComp, rcRes, rcHour, asgRes, asgTask, asgNum),
+        new Float64Array(0),
+      );
       const nt = net.tasks.length;
       const totOff = compList.length * nt;
       if (flags.totalCost) {
@@ -148,17 +150,6 @@ export function spiderFileLimits(spj: AnyRecord | null | undefined, net: AnyReco
           out.push(build(compList[c], `Cost component "${nameOf(spj.costs, compList[c])}" (Code: ${compList[c]})`, entries));
         }
       }
-    } else {
-      const comps = new Map<string, Map<string, number>>();
-      const add = (c: string, code: string, v: number): void => { if (!comps.has(c)) comps.set(c, new Map()); comps.get(c)!.set(code, (comps.get(c)!.get(code) || 0) + v); };
-      for (const r of acRows) add(r.CostCode, r.OperCode, (num(r.Fix) ?? 0) + (num(r.Hour) ?? 0) * (hrs.get(r.OperCode) || 0));
-      for (const rc of rcRows) for (const a of asgRows) if (a.ResCode === rc.ResCode) add(rc.CostCode, a.OperCode, (num(rc.Hour) ?? 0) * (hrs.get(a.OperCode) || 0) * (num(a.Number) || 1));
-      if (flags.totalCost) {
-        const tot = new Map<string, number>();
-        for (const m of comps.values()) for (const [k, v] of m) tot.set(k, (tot.get(k) || 0) + v);
-        out.push(build('TOTAL', 'Object "Total cost"', [...tot.entries()].map(([k, v]): [string, number] => [k, v])));
-      }
-      if (flags.cost) for (const [c, m] of comps) out.push(build(c, `Cost component "${nameOf(spj.costs, c)}" (Code: ${c})`, [...m.entries()].map(([k, v]): [string, number] => [k, v])));
     }
   }
   const lims = out.filter((x): x is SpiderFileLimit => x !== null);

@@ -1,7 +1,7 @@
 // GNT-017 row window of the main Gantt. Rows differ in height (phase, activity, assignment), so the window is found on the row tops.
 // Pure. workspace/logic/scheduleView.js rowWindow is the equal-height twin used by the F84 grid.
 
-import { wasmGanttRowTops } from '../../engine/analysisWasmBridge.ts';
+import { requireAnalysisWasm, wasmGanttRowTops } from '../../engine/analysisWasmBridge.ts';
 
 export interface LazyThresholds {
   rows: number;
@@ -34,15 +34,10 @@ export function lastOnly<K, V>(make: (key: K) => void): LastOnlyCache<K, V> {
 
 /** tops[i] = top of row i (px from the first row), tops[n] = height of all rows. */
 export function rowTops(rows: Array<{ h: number }>): Float64Array {
-  if (rows.length >= 256) {
-    const hs = new Float64Array(rows.length);
-    for (let i = 0; i < rows.length; i++) hs[i] = rows[i].h;
-    const w = wasmGanttRowTops(hs);
-    if (w) return w;
-  }
-  const t = new Float64Array(rows.length + 1);
-  for (let i = 0; i < rows.length; i++) t[i + 1] = t[i] + rows[i].h;
-  return t;
+  if (!rows.length) return new Float64Array([0]);
+  const hs = new Float64Array(rows.length);
+  for (let i = 0; i < rows.length; i++) hs[i] = rows[i].h;
+  return requireAnalysisWasm('rowTops', wasmGanttRowTops(hs), new Float64Array(rows.length + 1));
 }
 
 /** The rows to draw for a viewport of `viewH` px at `scrollTop` (plus `over` rows each side) and the spacers that keep the scroll height. */

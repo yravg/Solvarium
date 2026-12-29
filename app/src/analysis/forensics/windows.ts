@@ -4,7 +4,7 @@ import { resolveEventVias as evVias, resolveEventSpan, computeWindowAttribution 
 import * as E from '../../engine/engine.js';
 import { prep, finishIso, dataDateIso, tfWd, wdDiff, finishActivity, isLOE, isDone } from './rev.ts';
 import { matchActivities } from './diff.ts';
-import { wasmForensicsWindowsLongestPath } from '../../engine/analysisWasmBridge.ts';
+import { requireAnalysisWasm, wasmForensicsWindowsLongestPath } from '../../engine/analysisWasmBridge.ts';
 
 export const MIP_WINDOW = 'MIP 3.3';
 export const CONCURRENCY_WORDING = 'Concurrency · flag · for review';
@@ -72,18 +72,15 @@ export function longestPath(r0: any = undefined, endId: any = undefined): any {
         }
       }
       predOff[n] = pIdx.length;
-      const w = wasmForensicsWindowsLongestPath(skip, stArr, efArr, predOff, Uint32Array.from(pIdx), Float64Array.from(pImp), endIdx);
-      if (w) return Array.from(w, (idx) => acts[idx].id);
+      const w = requireAnalysisWasm(
+        'longestPath',
+        wasmForensicsWindowsLongestPath(skip, stArr, efArr, predOff, Uint32Array.from(pIdx), Float64Array.from(pImp), endIdx),
+        new Uint32Array(0),
+      );
+      return Array.from(w, (idx) => acts[idx].id);
     }
   }
-  let cur = startId;
-  const path: any[] = [], seen = new Set();
-  while (cur && !seen.has(cur)) {
-    seen.add(cur); path.push(cur);
-    const dp = drivingPreds(r, cur);
-    cur = dp.sort((x: any, y: any) => (r.cpm.EF[y] - r.cpm.EF[x]))[0] || null;
-  }
-  return path.reverse();
+  return [];
 }
 
 const chip = (r: any = undefined, id: any = undefined) => ({ id, name: (r.byId.get(id) || {}).name || id, ef: finishIso(r, id), tf: tfWd(r, id) });

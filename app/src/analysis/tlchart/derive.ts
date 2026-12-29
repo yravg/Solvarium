@@ -3,7 +3,7 @@
 // result is { ok: false, needsGeometry: true } and the planner gives the geometry once in a sentence (parseGeometry). A chart is saved to the library
 // as a NEW chart, never over another. The chart is chart-internal until the planner asks for write-back (writeBackUdfs, through api.commit).
 // A chart doc: { id, name, dataSource: 'chart-internal' | 'udf', activities: [{ id, xs, xf, type }], bands, legend, mapping, excluded }.
-import { wasmTlchartDeriveGeometryBands } from '../../engine/analysisWasmBridge.ts';
+import { requireAnalysisWasm, wasmTlchartDeriveGeometryBands } from '../../engine/analysisWasmBridge.ts';
 
 const PALETTE = ['#3E7CB1', '#2F6B4F', '#C88A2D', '#7D5BA6', '#B04A5A', '#4A8C8C'];
 const POS = /(chain|chainage|tc_|tl_|loc|position|station|km)/i, STARTK = /(start|from|begin|_s$)/i, FINK = /(finish|end|to$|_f$|_e$)/i;
@@ -38,13 +38,9 @@ export function parseGeometry(sentence: any = undefined): any {
   if (!m) return null;
   const from = +m[1], to = +m[2], count = +m[3], label = m[4].toLowerCase();
   if (!(to > from) || !(count >= 1) || count > 500) return null;
-  const wBands = wasmTlchartDeriveGeometryBands(from, to, count);
-  if (wBands) {
-    const bands = Array.from({ length: count }, (_: any, i: number) => ({ label, n: i + 1, xs: wBands[i * 2], xf: wBands[i * 2 + 1] }));
-    return { from, to, count, label, bands };
-  }
-  const w = (to - from) / count;
-  return { from, to, count, label, bands: Array.from({ length: count }, (_: any, i: any) => ({ label, n: i + 1, xs: from + i * w, xf: from + (i + 1) * w })) };
+  const wBands = requireAnalysisWasm('parseGeometry', wasmTlchartDeriveGeometryBands(from, to, count), new Float64Array(count * 2));
+  const bands = Array.from({ length: count }, (_: any, i: number) => ({ label, n: i + 1, xs: wBands[i * 2], xf: wBands[i * 2 + 1] }));
+  return { from, to, count, label, bands };
 }
 
 /** Make a chart from a project. opts: { name, keys: { start, finish }, geometry, userData, id }. */

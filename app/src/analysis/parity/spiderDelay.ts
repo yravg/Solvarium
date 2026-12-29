@@ -12,7 +12,7 @@
 // and the export trims the text, so an empty lag ends 'Lag:' (the probe JSON kept the blank after it; inside a double lag the blank stays).
 // The per-activity ALAP flag reads 'ALAP; N days' (CPM21 B). Not covered: the RSC delay (spiderRsc.js has its own driver).
 
-import { wasmSpiderDelayFindDrivers } from '../../engine/analysisWasmBridge.ts';
+import { requireAnalysisWasm, wasmSpiderDelayFindDrivers } from '../../engine/analysisWasmBridge.ts';
 
 export interface RawSpiderDelayLink {
   LagUnit?: string;
@@ -143,43 +143,15 @@ export function spiderDelayReasons(net: SpiderDelayNet, res: SpiderDelayCpmResul
       k++;
     }
   }
-  const wDrv = wasmSpiderDelayFindDrivers(tHam, tComp, tAct, tNS, tHasEs, tDur, tEsW, tDdW, tEsMs, tEs0Ms, tAlap, toOff, lOrig, lFrom, lType, lShW, lShMs, o.restoreBroken === 'inProgress' ? 1 : 0);
-  if (wDrv) {
-    for (let i = 0; i < n; i++) {
-      const d = wDrv[i];
-      if (d === -2) out[i] = { kind: 'alap', pred: null, type: null, text: `ALAP; ${+((ES[i]! - res.es0![i]!) / 86400000).toFixed(5)} days` };
-      else if (d >= 0) out[i] = reason(links[d]);
-    }
-    return out;
-  }
+  const wDrv = requireAnalysisWasm(
+    'spiderDelayReasons',
+    wasmSpiderDelayFindDrivers(tHam, tComp, tAct, tNS, tHasEs, tDur, tEsW, tDdW, tEsMs, tEs0Ms, tAlap, toOff, lOrig, lFrom, lType, lShW, lShMs, o.restoreBroken === 'inProgress' ? 1 : 0),
+    new Int32Array(n).fill(-1),
+  );
   for (let i = 0; i < n; i++) {
-    const t = tasks[i];
-    const esI = ES[i];
-    if (esI == null || t.status === 'Complete') continue;
-    let best: SpiderDelayLink | null = null;
-    if (isHam(i)) {
-      let f: number | null = null;
-      for (const { l } of byTo[i]) {
-        const esFrom = ES[l.from], efFrom = EF[l.from];
-        if ((l.type !== 'FF' && l.type !== 'SF') || isHam(l.from) || esFrom == null) continue;
-        const v = shift(l.type === 'FF' ? efFrom! : esFrom, l);
-        if (f == null || v >= f) { f = v; best = l; }
-      }
-    } else {
-      const c = cals[t.cal], w0 = c.idx(esI), d = Math.max(0, t.dur), started = t.status === 'Active' && t.actStart != null;
-      for (const { l } of byTo[i]) {
-        const esFrom = ES[l.from], efFrom = EF[l.from];
-        if (isHam(l.from) || esFrom == null) continue;
-        const startSide = l.type === 'FS' || l.type === 'SS';
-        if (started && startSide && o.restoreBroken !== 'inProgress') continue;
-        const p = tasks[l.from], sAt = p.status === 'Active' && p.actStart != null && !l.fromRem ? p.actStart : esFrom;
-        const x = c.idx(shift(l.type === 'FS' || l.type === 'FF' ? efFrom! : sAt, l));
-        if ((startSide ? x : x - d) === w0) best = l;
-      }
-    }
-    if (!best && !isHam(i) && t.status === 'NotStart' && cals[t.cal].idx(esI) === cals[t.cal].idx(dd)) best = (byTo[i].find(({ l }) => tasks[l.from].status !== 'NotStart') || {}).l || null;
-    if (best) out[i] = reason(best);
-    if (res.es0 && res.es0[i] != null && esI > res.es0[i]! && String(t.spider && t.spider.alap).toUpperCase() === 'ALAP') out[i] = { kind: 'alap', pred: null, type: null, text: `ALAP; ${+((esI - res.es0[i]!) / 86400000).toFixed(5)} days` };
+    const d = wDrv[i];
+    if (d === -2) out[i] = { kind: 'alap', pred: null, type: null, text: `ALAP; ${+((ES[i]! - res.es0![i]!) / 86400000).toFixed(5)} days` };
+    else if (d >= 0) out[i] = reason(links[d]);
   }
   return out;
 }

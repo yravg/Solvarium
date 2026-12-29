@@ -20,7 +20,7 @@ import { progressVersions, threePoint, scenarioProjects } from './progress.ts';
 import type { ProgressVersionEntry, ThreePointEstimate } from './progress.ts';
 import { solveCPM, findCycle } from '../../engine/engine.js';
 import { validateProject, issueText } from '../../engine/validate.ts';
-import { wasmSchedgenGeneratePeakCaps } from '../../engine/analysisWasmBridge.ts';
+import { requireAnalysisWasm, wasmSchedgenGeneratePeakCaps } from '../../engine/analysisWasmBridge.ts';
 
 export interface GenerateSpecInput {
   industry?: string;
@@ -122,17 +122,13 @@ export function generateProject(spec: GenerateSpecInput, { library }: { library?
   }
   reqOff[na] = reqResList.length;
   const resRates = Float64Array.from(project.resources, (r: any) => r.rate);
-  const wPeak = nr > 0 && na > 0 ? wasmSchedgenGeneratePeakCaps(nr, cpm.makespan | 0, actEs, actEf, actDur, reqOff, Uint32Array.from(reqResList), Float64Array.from(reqQtyList), resRates, matCost, isMs) : null;
-  if (wPeak) {
+  if (nr > 0 && na > 0) {
+    const wPeak = requireAnalysisWasm(
+      'generateProject',
+      wasmSchedgenGeneratePeakCaps(nr, cpm.makespan | 0, actEs, actEf, actDur, reqOff, Uint32Array.from(reqResList), Float64Array.from(reqQtyList), resRates, matCost, isMs),
+      new Float64Array(2 + nr).fill(1),
+    );
     for (let r = 0; r < nr; r++) project.resources[r].cap = wPeak[2 + r];
-  } else {
-    const peak: Record<string, Float64Array> = {}, single: Record<string, number> = {};
-    for (const a of project.activities) for (const [r, n] of Object.entries(a.req) as [string, number][]) {
-      single[r] = Math.max(single[r] || 0, n);
-      const d = peak[r] || (peak[r] = new Float64Array(cpm.makespan + 2));
-      for (let t = cpm.ES[a.id]; t < cpm.ES[a.id] + Math.max(1, cpm.EF[a.id] - cpm.ES[a.id]) && t < d.length; t++) d[t] += n;
-    }
-    for (const r of project.resources) r.cap = Math.max(single[r.id] || 1, Math.ceil(Math.max(...(peak[r.id] || [1])) * 0.85));
   }
   // costs, materials, cost centres, three-point estimates
   const rate = new Map<string, number>(project.resources.map((r: any) => [r.id, r.rate])), tpOf = tpOfLib(library, s.industry), tp = threePoint(project, net.meta, tpOf), acts: Record<string, any> = {}, mats: Record<string, number> = {}, centres: Record<string, number> = {};

@@ -24,7 +24,7 @@
 //   5. Hammocks and milestones (zero duration) have drag 0; a hammock never drives, the finish ignores it.
 // Reads solveTimeCpm only (solveSpiderCpm is untouched); the day-grid engine (engine.js computeDragTable) is not involved.
 import { solveTimeCpm } from './timeCpm.js';
-import { wasmSpiderDragAdjustBounds } from '../../engine/analysisWasmBridge.ts';
+import { requireAnalysisWasm, wasmSpiderDragAdjustBounds } from '../../engine/analysisWasmBridge.ts';
 
 export function makeSpiderSolver(net: any = undefined, { adjust = true } = {}) {
   const { tasks, cals } = net, o = net.options || {}, U = 3600000 / net.unit;
@@ -68,26 +68,14 @@ export function makeSpiderSolver(net: any = undefined, { adjust = true } = {}) {
         }
       }
       adjOff[nAdj] = pW.length;
-      const wAdj = wasmSpiderDragAdjustBounds(adjOff, Uint8Array.from(pIsStart), Float64Array.from(pW), sbInit, floorDur, curDur);
-      if (wAdj) {
-        if (wAdj[0] === 1) {
-          changed = true;
-          for (let n = 0; n < nAdj; n++) if (wAdj[1 + n] !== curDur[n]) dur[adjList[n]] = wAdj[1 + n];
-        }
-      } else {
-        adjList.forEach((i: any = undefined, n: any = undefined) => {
-          const c: any = cals[tasks[i].cal];
-          let sb: any = c.idx(net.dataDate), fb = null; const sDir: any = dir(i); if (sDir != null) sb = Math.max(sb, c.idx(sDir));
-          for (const l of predOf[n]) {
-            if (res.ES[l.from] == null) continue;
-            const w: any = c.idx(shift(l.type === 'FS' || l.type === 'FF' ? res.EF[l.from] : res.ES[l.from], l.lag, lagCal(l)));
-            if (l.type === 'FS' || l.type === 'SS') sb = Math.max(sb, w); else fb = fb == null ? w : Math.max(fb, w);
-          }
-          const floor: any = i === removed ? 0 : tasks[i].spider.minDurH ? Math.round(tasks[i].spider.minDurH * U) : tasks[i].dur;
-          const want: any = Math.max(floor, fb == null ? 0 : fb - sb);
-          const cur: any = i in dur ? dur[i] : tasks[i].dur;
-          if (want !== cur) { dur[i] = want; changed = true; }
-        });
+      const wAdj = requireAnalysisWasm(
+        'makeSpiderSolver',
+        wasmSpiderDragAdjustBounds(adjOff, Uint8Array.from(pIsStart), Float64Array.from(pW), sbInit, floorDur, curDur),
+        new Float64Array(1 + nAdj),
+      );
+      if (wAdj[0] === 1) {
+        changed = true;
+        for (let n = 0; n < nAdj; n++) if (wAdj[1 + n] !== curDur[n]) dur[adjList[n]] = wAdj[1 + n];
       }
       if (!changed) break;
       res = run(dur, removed != null);

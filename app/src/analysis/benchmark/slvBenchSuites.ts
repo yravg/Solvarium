@@ -925,7 +925,7 @@ async function ensureWasmReady(opts: SlvBenchOptions | undefined): Promise<boole
   return preloadAnalysisWasm();
 }
 
-const RETIRED_W2_W12_BASELINE_JS_MS: Record<string, number> = {
+const RETIRED_W2_W17_BASELINE_JS_MS: Record<string, number> = {
   'w2-drag-200': 39.522, 'w2-integrity-500': 3.471, 'w2-floatdiag-300': 19.527, 'w2-measured-mile': 0.48, 'w2-crash-curve': 9.379,
   'w3-measured-mile': 0.415, 'w3-collapsed': 4.063, 'w3-correlate': 4.844, 'w3-weather': 1.989, 'w3-qsra': 5.203, 'w3-sensitivity': 1.259,
   'w4-exposure': 12.074, 'w4-jcl': 3.344, 'w4-acumen': 1.261, 'w4-contingency': 2.499, 'w4-pareto': 1.259,
@@ -940,9 +940,30 @@ const RETIRED_W2_W12_BASELINE_JS_MS: Record<string, number> = {
   'w12-dsv-log': 2.206, 'w12-dsv-registers': 43.325, 'w12-cd-rules': 1.437, 'w12-cd-register': 2.753, 'w12-exc-checks': 2.504,
   'w12-field-actuals': 5.969, 'w12-hlv-hookup': 2.973, 'w12-field-gates': 4.844, 'w12-cd-monitor': 2.098, 'w12-rate-feeds': 1.354,
   'w12-rate-bench': 0.836, 'w12-gantt-resource': 8.217,
+  'w13-std-core': 7.705, 'w13-rules-apply': 21.613, 'w13-rules-std': 0.944, 'w13-p6-edit-ops': 2.899, 'w13-xlg-book': 3.414,
+  'w13-gantt-layers': 13.216, 'w13-gantt-timescale': 0.336, 'w13-register-map': 83.958, 'w13-progress-model': 3.003, 'w13-p6-progress': 1.764,
+  'w13-p6-dates': 2.164, 'w13-std-plv': 4.231, 'w13-std-hlv': 3.437, 'w13-std-dsv': 4.841,
+  'w14-timecost-accel': 2.1, 'w14-quality-cleanse': 1.15, 'w14-reports-portfolio': 1.65, 'w14-handover-delay': 0.045, 'w14-simple-brief': 3.2,
+  'w14-forensics-monthly': 6.4, 'w14-forensics-diff': 1.5, 'w14-quality-ribbon': 0.65, 'w14-forensics-eot': 0.42, 'w14-forensics-halfstep': 6.8,
+  'w14-parity-certify': 14.5, 'w14-risk-hour-kernel': 0.48, 'w14-gantt-interrupt': 0.06, 'w14-progress-status': 2.8, 'w14-three-scenarios': 68.5,
+  'w14-solution-metrics': 0.38,
+  'w15-spider-rsc': 1.08, 'w15-risk-mc': 0.67, 'w15-quality-metrics': 0.291, 'w15-parity-network': 0.14, 'w15-timecost-costs': 0.862,
+  'w15-spider-level': 0.288, 'w15-risk-register': 0.619, 'w15-forensics-tia': 0.027, 'w15-gen-generate': 0.804, 'w15-spider-optimize': 0.341,
+  'w15-spider-parity': 0.338, 'w15-schedgen-generate': 0.349, 'w15-schedgen-library': 0.599, 'w15-gen-scope-sets': 1.219, 'w15-spider-drag': 0.157,
+  'w15-forensics-windows': 0.202, 'w15-tlchart-derive': 0.411, 'w15-gen-period': 0.788,
+  'w16-gen-regen': 0.688, 'w16-schedgen-enrich': 0.464, 'w16-parity-benchmark': 0.788, 'w16-schedgen-rules': 0.635, 'w16-spider-delay': 0.261,
+  'w16-progress-credit': 0.657, 'w16-forensics-history': 1.025, 'w16-xlg-sequence': 0.533, 'w16-alice-formula': 0.194, 'w16-gen-level-range': 2.875,
+  'w16-xlg-plv-kp': 0.263, 'w16-xlg-plv-tally': 0.919, 'w16-gen-cost-versions': 0.188, 'w16-forensics-recovery': 0.328, 'w16-forensics-spread': 0.786,
+  'w16-reports-ld-share': 0.241, 'w16-alice-zones': 0.184, 'w16-gen-task-acts': 0.604, 'w16-parity-branches': 0.095, 'w16-alice-operations': 0.897,
+  'w16-alice-whatif': 0.225, 'w16-schedgen-apply': 0.233, 'w16-xlg-plv-cross': 0.342, 'w16-forensics-asbuilt': 1.121,
+  'w17-alice-autoparam': 0.622, 'w17-alice-crews': 0.101, 'w17-alice-ratedur': 0.166, 'w17-alice-roundup': 0.959, 'w17-gantt-overload': 0.265,
+  'w17-gantt-progress': 0.329, 'w17-gantt-rowwindow': 1.371, 'w17-gen-units': 0.913, 'w17-lag-calendar': 0.981, 'w17-msp-progress': 0.241,
+  'w17-rsc-drag-core': 0.171, 'w17-spider-limits': 0.952, 'w17-spider-pools': 1.581, 'w17-spider-project': 2.467, 'w17-data-date': 0.052,
+  'w17-quality-trend': 0.078, 'w17-risk-fingerprint': 0.217, 'w17-spider-sampler': 0.228, 'w17-uncertainty': 0.85, 'w17-saturate-lock': 0.099,
+  'w17-schedgen-holdout': 0.712, 'w17-schedgen-rng': 0.994,
 };
 
-const RETIRED_W2_W12_GOLDEN_HASH: Record<string, string> = {
+const RETIRED_W2_W17_GOLDEN_HASH: Record<string, string> = {
   'w2-drag-200': 'fnv32:4ec9f4dd', 'w2-integrity-500': 'fnv32:e68e4d40', 'w2-floatdiag-300': 'fnv32:03867033', 'w2-measured-mile': 'fnv32:1a7f530b', 'w2-crash-curve': 'fnv32:f02fc22a',
   'w3-measured-mile': 'fnv32:2232f371', 'w3-collapsed': 'fnv32:2d86346a', 'w3-correlate': 'fnv32:9788acd9', 'w3-weather': 'fnv32:dc9d1afa', 'w3-qsra': 'fnv32:a079e0da', 'w3-sensitivity': 'fnv32:f80f59b6',
   'w4-exposure': 'fnv32:4dd6ec2a', 'w4-jcl': 'fnv32:3d97cb34', 'w4-acumen': 'fnv32:18e48ef5', 'w4-contingency': 'fnv32:dcd9226a', 'w4-pareto': 'fnv32:0033feed',
@@ -957,6 +978,27 @@ const RETIRED_W2_W12_GOLDEN_HASH: Record<string, string> = {
   'w12-dsv-log': 'fnv32:d300b03e', 'w12-dsv-registers': 'fnv32:500e1557', 'w12-cd-rules': 'fnv32:9d76e2ae', 'w12-cd-register': 'fnv32:851b9dfe', 'w12-exc-checks': 'fnv32:82ee6b00',
   'w12-field-actuals': 'fnv32:e0ee26c4', 'w12-hlv-hookup': 'fnv32:858f72cc', 'w12-field-gates': 'fnv32:2bc62af5', 'w12-cd-monitor': 'fnv32:fbd78c8e', 'w12-rate-feeds': 'fnv32:dd6f40b3',
   'w12-rate-bench': 'fnv32:f18a76a5', 'w12-gantt-resource': 'fnv32:50668618',
+  'w13-std-core': 'fnv32:189e50a5', 'w13-rules-apply': 'fnv32:36a17a26', 'w13-rules-std': 'fnv32:8e304bd3', 'w13-p6-edit-ops': 'fnv32:ec593c69', 'w13-xlg-book': 'fnv32:837653ce',
+  'w13-gantt-layers': 'fnv32:3a4758e2', 'w13-gantt-timescale': 'fnv32:69431952', 'w13-register-map': 'fnv32:9d526930', 'w13-progress-model': 'fnv32:95e337a5', 'w13-p6-progress': 'fnv32:95fe3954',
+  'w13-p6-dates': 'fnv32:e3725d79', 'w13-std-plv': 'fnv32:1d394be1', 'w13-std-hlv': 'fnv32:a8d35aa6', 'w13-std-dsv': 'fnv32:69a3c340',
+  'w14-timecost-accel': 'fnv32:e77fbd8e', 'w14-quality-cleanse': 'fnv32:b2e772ce', 'w14-reports-portfolio': 'fnv32:82131617', 'w14-handover-delay': 'fnv32:38c0f0b8', 'w14-simple-brief': 'fnv32:b6a83256',
+  'w14-forensics-monthly': 'fnv32:161e0354', 'w14-forensics-diff': 'fnv32:9bbf5f0a', 'w14-quality-ribbon': 'fnv32:249c0050', 'w14-forensics-eot': 'fnv32:f3813a2c', 'w14-forensics-halfstep': 'fnv32:1ecb6be5',
+  'w14-parity-certify': 'fnv32:d4ee1226', 'w14-risk-hour-kernel': 'fnv32:c08af2e8', 'w14-gantt-interrupt': 'fnv32:08612af5', 'w14-progress-status': 'fnv32:b515790a', 'w14-three-scenarios': 'fnv32:30c0127c',
+  'w14-solution-metrics': 'fnv32:6e38b20f',
+  'w15-spider-rsc': 'fnv32:a80911d5', 'w15-risk-mc': 'fnv32:70661a6e', 'w15-quality-metrics': 'fnv32:994471ea', 'w15-parity-network': 'fnv32:2b37ad84', 'w15-timecost-costs': 'fnv32:fdbfb643',
+  'w15-spider-level': 'fnv32:76828cc7', 'w15-risk-register': 'fnv32:2c2cd16f', 'w15-forensics-tia': 'fnv32:a82f369b', 'w15-gen-generate': 'fnv32:c3638589', 'w15-spider-optimize': 'fnv32:f2a6df94',
+  'w15-spider-parity': 'fnv32:fed6c38f', 'w15-schedgen-generate': 'fnv32:cd37ca23', 'w15-schedgen-library': 'fnv32:029c8c96', 'w15-gen-scope-sets': 'fnv32:f5d3565a', 'w15-spider-drag': 'fnv32:4446a743',
+  'w15-forensics-windows': 'fnv32:7ed4d358', 'w15-tlchart-derive': 'fnv32:a472efb9', 'w15-gen-period': 'fnv32:a96043bd',
+  'w16-gen-regen': 'fnv32:4d794ec5', 'w16-schedgen-enrich': 'fnv32:fe621569', 'w16-parity-benchmark': 'fnv32:58cadf33', 'w16-schedgen-rules': 'fnv32:7bc8fb78', 'w16-spider-delay': 'fnv32:de8f9be9',
+  'w16-progress-credit': 'fnv32:6db642fd', 'w16-forensics-history': 'fnv32:1ea2d73f', 'w16-xlg-sequence': 'fnv32:53a47400', 'w16-alice-formula': 'fnv32:8a817157', 'w16-gen-level-range': 'fnv32:71b0ec83',
+  'w16-xlg-plv-kp': 'fnv32:616741ab', 'w16-xlg-plv-tally': 'fnv32:04f67325', 'w16-gen-cost-versions': 'fnv32:857c0908', 'w16-forensics-recovery': 'fnv32:48500c0e', 'w16-forensics-spread': 'fnv32:376048b5',
+  'w16-reports-ld-share': 'fnv32:66353af7', 'w16-alice-zones': 'fnv32:47eda40c', 'w16-gen-task-acts': 'fnv32:1cfb1a79', 'w16-parity-branches': 'fnv32:affb2fab', 'w16-alice-operations': 'fnv32:b07f6da3',
+  'w16-alice-whatif': 'fnv32:506dbef6', 'w16-schedgen-apply': 'fnv32:cbbe32fd', 'w16-xlg-plv-cross': 'fnv32:dafbacce', 'w16-forensics-asbuilt': 'fnv32:c5c1f099',
+  'w17-alice-autoparam': 'fnv32:a8018ec1', 'w17-alice-crews': 'fnv32:a576144c', 'w17-alice-ratedur': 'fnv32:6957946d', 'w17-alice-roundup': 'fnv32:4010f95b', 'w17-gantt-overload': 'fnv32:52c7ea69',
+  'w17-gantt-progress': 'fnv32:a18058db', 'w17-gantt-rowwindow': 'fnv32:b1c59754', 'w17-gen-units': 'fnv32:c676659f', 'w17-lag-calendar': 'fnv32:ce24b363', 'w17-msp-progress': 'fnv32:f1016d18',
+  'w17-rsc-drag-core': 'fnv32:e14a3428', 'w17-spider-limits': 'fnv32:8015b4f7', 'w17-spider-pools': 'fnv32:9d666a2d', 'w17-spider-project': 'fnv32:b0b461e5', 'w17-data-date': 'fnv32:a0360e41',
+  'w17-quality-trend': 'fnv32:fd4119b3', 'w17-risk-fingerprint': 'fnv32:4c23f60d', 'w17-spider-sampler': 'fnv32:7af58d05', 'w17-uncertainty': 'fnv32:c030a940', 'w17-saturate-lock': 'fnv32:6a179d01',
+  'w17-schedgen-holdout': 'fnv32:b65d44b3', 'w17-schedgen-rng': 'fnv32:e34f30ef',
 };
 
 function canonicalGoldenHash(val: unknown): string {
@@ -1019,7 +1061,7 @@ function canonicalGoldenHash(val: unknown): string {
 function runRetiredSuiteCases(
   suiteId: SlvSuiteId,
   meta: (typeof SLV_SUITE_META)[SlvSuiteId],
-  runners: Record<string, { size: number; unit: string; runWasm: () => unknown; runJs?: () => unknown; check: (w: AnyRecord, j: AnyRecord) => boolean }>,
+  runners: Record<string, { size: number; unit: string; runWasm: () => unknown; runJs?: () => unknown; check?: (w: any, j: any) => boolean }>,
   warmup: number,
   runs: number,
   now: () => number,
@@ -1035,11 +1077,11 @@ function runRetiredSuiteCases(
       wOut = spec.runWasm() as AnyRecord;
       wSamples.push(Math.max(0, now() - t0));
     }
-    const jsMs = RETIRED_W2_W12_BASELINE_JS_MS[c.id] ?? 1;
+    const jsMs = RETIRED_W2_W17_BASELINE_JS_MS[c.id] ?? 1;
     const stats = makeStats(wSamples);
     const speedup = stats.medianMs > 0 ? r3(jsMs / stats.medianMs) : 1;
     const goldenHash = canonicalGoldenHash(wOut);
-    const expectedHash = RETIRED_W2_W12_GOLDEN_HASH[c.id];
+    const expectedHash = RETIRED_W2_W17_GOLDEN_HASH[c.id];
     const validOut = wOut != null && (typeof wOut !== 'object' || (wOut as AnyRecord).ok !== false);
     const parityOk = Boolean(validOut && expectedHash && goldenHash === expectedHash);
     const sec = stats.medianMs > 0 ? stats.medianMs / 1000 : 0;
@@ -4379,34 +4421,7 @@ export async function runAnalysisW13Suite(opts: SlvBenchOptions = {}): Promise<S
     },
   };
 
-  const results: SlvBenchResultRow[] = [];
-  for (const c of meta.cases) {
-    const spec = runners[c.id];
-    let wOut: AnyRecord = {};
-    let jOut: AnyRecord = {};
-    for (let w = 0; w < warmup; w++) wOut = spec.runWasm() as AnyRecord;
-    const wSamples: number[] = [];
-    for (let i = 0; i < runs; i++) {
-      const t0 = now();
-      wOut = spec.runWasm() as AnyRecord;
-      wSamples.push(Math.max(0, now() - t0));
-    }
-    const tJs0 = now();
-    jOut = spec.runJs() as AnyRecord;
-    const jsMs = Math.max(0.001, now() - tJs0);
-    const stats = makeStats(wSamples);
-    const speedup = stats.medianMs > 0 ? r3(jsMs / stats.medianMs) : 1;
-    const parityOk = spec.check(wOut, jOut);
-    const sec = stats.medianMs > 0 ? stats.medianMs / 1000 : 0;
-    const throughput = sec > 0 ? r3(spec.size / sec) : 0;
-    results.push({
-      id: c.id, suiteId: 'analysis-w13', label: c.label, fixture: c.fixture, size: spec.size, sizeUnit: spec.unit,
-      warmup, runs, stats, throughput, throughputUnit: `${spec.unit}/s`, budgetMs: c.budgetMs,
-      parityOk, parityLabel: parityOk ? `EXACT · ${speedup}x` : 'MISMATCH',
-      digest: { wasmMs: stats.medianMs, jsMs: r3(jsMs), speedup, parityOk },
-    });
-  }
-  return results;
+  return runRetiredSuiteCases('analysis-w13', meta, runners, warmup, runs, now);
 }
 
 export async function runAnalysisW14Suite(opts: SlvBenchOptions = {}): Promise<SlvBenchResultRow[]> {
@@ -4697,34 +4712,7 @@ export async function runAnalysisW14Suite(opts: SlvBenchOptions = {}): Promise<S
     },
   };
 
-  const results: SlvBenchResultRow[] = [];
-  for (const c of meta.cases) {
-    const spec = runners[c.id];
-    let wOut: AnyRecord = {};
-    let jOut: AnyRecord = {};
-    for (let w = 0; w < warmup; w++) wOut = spec.runWasm() as AnyRecord;
-    const wSamples: number[] = [];
-    for (let i = 0; i < runs; i++) {
-      const t0 = now();
-      wOut = spec.runWasm() as AnyRecord;
-      wSamples.push(Math.max(0, now() - t0));
-    }
-    const tJs0 = now();
-    jOut = spec.runJs() as AnyRecord;
-    const jsMs = Math.max(0.001, now() - tJs0);
-    const stats = makeStats(wSamples);
-    const speedup = stats.medianMs > 0 ? r3(jsMs / stats.medianMs) : 1;
-    const parityOk = spec.check(wOut, jOut);
-    const sec = stats.medianMs > 0 ? stats.medianMs / 1000 : 0;
-    const throughput = sec > 0 ? r3(spec.size / sec) : 0;
-    results.push({
-      id: c.id, suiteId: 'analysis-w14', label: c.label, fixture: c.fixture, size: spec.size, sizeUnit: spec.unit,
-      warmup, runs, stats, throughput, throughputUnit: `${spec.unit}/s`, budgetMs: c.budgetMs,
-      parityOk, parityLabel: parityOk ? `EXACT · ${speedup}x` : 'MISMATCH',
-      digest: { wasmMs: stats.medianMs, jsMs: r3(jsMs), speedup, parityOk },
-    });
-  }
-  return results;
+  return runRetiredSuiteCases('analysis-w14', meta, runners, warmup, runs, now);
 }
 
 export async function runSlvSuite(suiteId: SlvSuiteId | string, opts: SlvBenchOptions = {}): Promise<SlvBenchResultRow[]> {
@@ -5333,34 +5321,7 @@ export async function runAnalysisW15Suite(opts: SlvBenchOptions = {}): Promise<S
     };
   }
 
-  const results: SlvBenchResultRow[] = [];
-  for (const c of meta.cases) {
-    const spec = runners[c.id];
-    let wOut: unknown = null;
-    let jOut: unknown = null;
-    for (let w = 0; w < warmup; w++) wOut = spec.runWasm();
-    const wSamples: number[] = [];
-    for (let i = 0; i < runs; i++) {
-      const t0 = now();
-      wOut = spec.runWasm();
-      wSamples.push(Math.max(0, now() - t0));
-    }
-    const tJs0 = now();
-    jOut = spec.runJs();
-    const jsMs = Math.max(0.001, now() - tJs0);
-    const stats = makeStats(wSamples);
-    const speedup = stats.medianMs > 0 ? r3(jsMs / stats.medianMs) : 1;
-    const parityOk = spec.check(wOut, jOut);
-    const sec = stats.medianMs > 0 ? stats.medianMs / 1000 : 0;
-    const throughput = sec > 0 ? r3(spec.size / sec) : 0;
-    results.push({
-      id: c.id, suiteId: 'analysis-w15', label: c.label, fixture: c.fixture, size: spec.size, sizeUnit: spec.unit,
-      warmup, runs, stats, throughput, throughputUnit: `${spec.unit}/s`, budgetMs: c.budgetMs,
-      parityOk, parityLabel: parityOk ? `EXACT · ${speedup}x` : 'MISMATCH',
-      digest: { wasmMs: stats.medianMs, jsMs: r3(jsMs), speedup, parityOk },
-    });
-  }
-  return results;
+  return runRetiredSuiteCases('analysis-w15', meta, runners, warmup, runs, now);
 }
 
 export async function runAnalysisW16Suite(opts: SlvBenchOptions = {}): Promise<SlvBenchResultRow[]> {
@@ -5913,35 +5874,7 @@ export async function runAnalysisW16Suite(opts: SlvBenchOptions = {}): Promise<S
     };
   }
 
-  const results: SlvBenchResultRow[] = [];
-  for (const c of meta.cases) {
-    const spec = runners[c.id];
-    if (!spec) continue;
-    let wOut: unknown = null;
-    let jOut: unknown = null;
-    for (let i = 0; i < warmup; i++) spec.runWasm();
-    const wSamples: number[] = [];
-    for (let i = 0; i < runs; i++) {
-      const t0 = now();
-      wOut = spec.runWasm();
-      wSamples.push(Math.max(0, now() - t0));
-    }
-    const tJs0 = now();
-    jOut = spec.runJs();
-    const jsMs = Math.max(0.001, now() - tJs0);
-    const stats = makeStats(wSamples);
-    const speedup = stats.medianMs > 0 ? r3(jsMs / stats.medianMs) : 1;
-    const parityOk = spec.check(wOut, jOut);
-    const sec = stats.medianMs > 0 ? stats.medianMs / 1000 : 0;
-    const throughput = sec > 0 ? r3(spec.size / sec) : 0;
-    results.push({
-      id: c.id, suiteId: 'analysis-w16', label: c.label, fixture: c.fixture, size: spec.size, sizeUnit: spec.unit,
-      warmup, runs, stats, throughput, throughputUnit: `${spec.unit}/s`, budgetMs: c.budgetMs,
-      parityOk, parityLabel: parityOk ? `EXACT · ${speedup}x` : 'MISMATCH',
-      digest: { wasmMs: stats.medianMs, jsMs: r3(jsMs), speedup, parityOk },
-    });
-  }
-  return results;
+  return runRetiredSuiteCases('analysis-w16', meta, runners, warmup, runs, now);
 }
 
 export async function runAnalysisW17Suite(opts: SlvBenchOptions = {}): Promise<SlvBenchResultRow[]> {
@@ -6396,31 +6329,5 @@ export async function runAnalysisW17Suite(opts: SlvBenchOptions = {}): Promise<S
     };
   }
 
-  const results: SlvBenchResultRow[] = [];
-  for (const c of meta.cases) {
-    const spec = runners[c.id];
-    let wOut: unknown = null, jOut: unknown = null;
-    for (let i = 0; i < warmup; i++) { spec.runWasm(); spec.runJs(); }
-    const wSamples: number[] = [];
-    for (let i = 0; i < runs; i++) {
-      const t0 = now();
-      wOut = spec.runWasm();
-      wSamples.push(Math.max(0.001, now() - t0));
-    }
-    const tJs0 = now();
-    jOut = spec.runJs();
-    const jsMs = Math.max(0.001, now() - tJs0);
-    const stats = makeStats(wSamples);
-    const speedup = stats.medianMs > 0 ? r3(jsMs / stats.medianMs) : 1;
-    const parityOk = spec.check(wOut, jOut);
-    const sec = stats.medianMs > 0 ? stats.medianMs / 1000 : 0;
-    const throughput = sec > 0 ? r3(spec.size / sec) : 0;
-    results.push({
-      id: c.id, suiteId: 'analysis-w17', label: c.label, fixture: c.fixture, size: spec.size, sizeUnit: spec.unit,
-      warmup, runs, stats, throughput, throughputUnit: `${spec.unit}/s`, budgetMs: c.budgetMs,
-      parityOk, parityLabel: parityOk ? `EXACT · ${speedup}x` : 'MISMATCH',
-      digest: { wasmMs: stats.medianMs, jsMs: r3(jsMs), speedup, parityOk },
-    });
-  }
-  return results;
+  return runRetiredSuiteCases('analysis-w17', meta, runners, warmup, runs, now);
 }

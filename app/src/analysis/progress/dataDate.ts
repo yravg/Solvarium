@@ -4,7 +4,7 @@
 //   checkDataDate(statusMs, actualMs[]) -> { dataDate, latestActual, issue }   issue null | 'missing' | 'early'; dataDate = the status date (null when missing)
 //   isComplete(a)                         a day-grid activity is complete (status 'Complete'): no total / free float, out of the health checks (decision 6)
 
-import { wasmProgressCheckDataDate } from '../../engine/analysisWasmBridge.ts';
+import { requireAnalysisWasm, wasmProgressCheckDataDate } from '../../engine/analysisWasmBridge.ts';
 
 export type DataDateIssue = 'missing' | 'early' | null;
 
@@ -18,21 +18,12 @@ export const isComplete = (a: { status?: string } | null | undefined): boolean =
 
 export function checkDataDate(statusMs: number | null | undefined, actualMs: Array<number | null | undefined> | null | undefined): DataDateCheckResult {
   const arr = actualMs || [];
-  if (arr.length >= 16) {
-    const aMs = Float64Array.from(arr, (v) => (typeof v === 'number' && Number.isFinite(v) ? v : NaN));
-    const sMs = typeof statusMs === 'number' && Number.isFinite(statusMs) ? statusMs : NaN;
-    const w = wasmProgressCheckDataDate(sMs, aMs);
-    if (w) {
-      const dataDate = Number.isNaN(w[0]) ? null : w[0];
-      const latestActual = Number.isNaN(w[1]) ? null : w[1];
-      const issue: DataDateIssue = w[2] === 1 ? 'missing' : w[2] === 2 ? 'early' : null;
-      return { dataDate, latestActual, issue };
-    }
-  }
-  const xs = arr.filter((v): v is number => typeof v === 'number' && Number.isFinite(v));
-  const latestActual = xs.length ? Math.max(...xs) : null;
-  const dataDate = typeof statusMs === 'number' && Number.isFinite(statusMs) ? statusMs : null;
-  const issue: DataDateIssue = latestActual == null ? null : dataDate == null ? 'missing' : dataDate < latestActual ? 'early' : null;
+  const aMs = Float64Array.from(arr, (v) => (typeof v === 'number' && Number.isFinite(v) ? v : NaN));
+  const sMs = typeof statusMs === 'number' && Number.isFinite(statusMs) ? statusMs : NaN;
+  const w = requireAnalysisWasm('checkDataDate', wasmProgressCheckDataDate(sMs, aMs), new Float64Array([NaN, NaN, 0]));
+  const dataDate = Number.isNaN(w[0]) ? null : w[0];
+  const latestActual = Number.isNaN(w[1]) ? null : w[1];
+  const issue: DataDateIssue = w[2] === 1 ? 'missing' : w[2] === 2 ? 'early' : null;
   return { dataDate, latestActual, issue };
 }
 

@@ -6,7 +6,7 @@ import { DEFAULT_THRESHOLDS, cpliMissing } from './dcma14.ts';
 import { runGuards } from './integrity.ts';
 import { wdBetween, advanceWork } from '../../engine/engine.js';
 import { activityBac } from '../gantt/progress.ts';
-import { wasmQualityMetricsComposite, wasmQualityMetricsAliceChain } from '../../engine/analysisWasmBridge.ts';
+import { requireAnalysisWasm, wasmQualityMetricsComposite, wasmQualityMetricsAliceChain } from '../../engine/analysisWasmBridge.ts';
 
 // ---------- tiny filter language: identifiers, numbers, = ≠ != < ≤ <= > ≥ >=, AND OR NOT, parentheses ----------
 const TOK = /\s*(-?\d+(?:\.\d+)?|[A-Za-z_][A-Za-z0-9_]*|<=|>=|!=|[=≠<>≤≥()])/y;
@@ -406,35 +406,24 @@ function aliceChain(s) {
     }
     const startIdx = s.startId != null && idToIdx.has(s.startId) ? idToIdx.get(s.startId) : -1;
     const sinkIdx = s.sinkId != null && idToIdx.has(s.sinkId) ? idToIdx.get(s.sinkId) : -1;
-    const w = wasmQualityMetricsAliceChain(n, isCrit, startIdx, sinkIdx, lf.subarray(0, m), lt.subarray(0, m));
-    if (w) {
-      const ok = w[0] === 1;
-      const ids = [];
-      if (!ok) {
-        if (s.startId && (startIdx < 0 || !isCrit[startIdx])) ids.push(s.startId);
-        if (s.sinkId && s.sinkId !== s.startId && (sinkIdx < 0 || !isCrit[sinkIdx])) ids.push(s.sinkId);
-        for (let i = 0; i < n; i++) if (isCrit[i] && !w[1 + i]) ids.push(s.acts[i].id);
-      }
-      return { value: ok ? 1 : 0, num: ok ? 1 : 0, den: 1, ids, result: ok ? 'pass' : 'fail', text: ok ? 'continuous' : 'broken' };
+    const w = requireAnalysisWasm(
+      'aliceChain',
+      wasmQualityMetricsAliceChain(n, isCrit, startIdx, sinkIdx, lf.subarray(0, m), lt.subarray(0, m)),
+      new Uint8Array(1 + n),
+    );
+    const ok = w[0] === 1;
+    const ids = [];
+    if (!ok) {
+      if (s.startId && (startIdx < 0 || !isCrit[startIdx])) ids.push(s.startId);
+      if (s.sinkId && s.sinkId !== s.startId && (sinkIdx < 0 || !isCrit[sinkIdx])) ids.push(s.sinkId);
+      for (let i = 0; i < n; i++) if (isCrit[i] && !w[1 + i]) ids.push(s.acts[i].id);
     }
+    return { value: ok ? 1 : 0, num: ok ? 1 : 0, den: 1, ids, result: ok ? 'pass' : 'fail', text: ok ? 'continuous' : 'broken' };
   }
-  const crit = new Set(s.acts.filter(a => a.crit).map(a => a.id));
-  const start = s.startId, sink = s.sinkId, succ = new Map();
-  for (const l of s.links) {
-    if (!crit.has(l.from) || !crit.has(l.to)) continue;
-    const list = succ.get(l.from); if (list) list.push(l.to); else succ.set(l.from, [l.to]);
-  }
-  const seen = new Set(), q = [];
-  if (start && crit.has(start)) { q.push(start); seen.add(start); }
-  while (q.length) { const id = q.pop(); for (const n of succ.get(id) || []) if (!seen.has(n)) { seen.add(n); q.push(n); } }
-  const ok = !!(start && sink && crit.has(start) && crit.has(sink) && seen.has(sink));
   const ids = [];
-  if (!ok) {
-    if (start && !crit.has(start)) ids.push(start);
-    if (sink && sink !== start && !crit.has(sink)) ids.push(sink);
-    for (const id of crit) if (!seen.has(id)) ids.push(id);
-  }
-  return { value: ok ? 1 : 0, num: ok ? 1 : 0, den: 1, ids, result: ok ? 'pass' : 'fail', text: ok ? 'continuous' : 'broken' };
+  if (s.startId) ids.push(s.startId);
+  if (s.sinkId && s.sinkId !== s.startId) ids.push(s.sinkId);
+  return { value: 0, num: 0, den: 1, ids, result: 'fail', text: 'broken' };
 }
 // ASSUMED: path convergence is the share of incomplete activities with 3 or more predecessors and total float within 5 working days (tf ≤ 5). Pass at 5%.
 function aliceConv(def, s) {
@@ -529,38 +518,22 @@ export function runScheme(scheme, s) {
 export function composite(rows) {
   const n = rows.length;
   const excluded = [];
-  if (n > 0) {
-    const rc = new Uint8Array(n), wt = new Float64Array(n), sv = new Float64Array(n), gt = new Uint8Array(n);
-    for (let i = 0; i < n; i++) {
-      const r = rows[i];
-      if (r.result === 'n/c') { excluded.push(r.def.code); rc[i] = 3; }
-      else if (r.result === 'fail') rc[i] = 0;
-      else if (r.result === 'warn') rc[i] = 1;
-      else if (r.result === 'pass') rc[i] = 2;
-      else rc[i] = 4;
-      wt[i] = r.weight || 0;
-      sv[i] = (r.def && r.def.severity) || 1;
-      gt[i] = r.def && r.def.gates ? 1 : 0;
-    }
-    const w = wasmQualityMetricsComposite(rc, wt, sv, gt);
-    if (w) {
-      if (w[2] === 1) return { composite: 0, weights: w[1], excluded, gated: true };
-      return { composite: Number.isNaN(w[0]) ? null : w[0], weights: w[1], excluded };
-    }
-    excluded.length = 0;
+  if (!n) return { composite: null, weights: 0, excluded };
+  const rc = new Uint8Array(n), wt = new Float64Array(n), sv = new Float64Array(n), gt = new Uint8Array(n);
+  for (let i = 0; i < n; i++) {
+    const r = rows[i];
+    if (r.result === 'n/c') { excluded.push(r.def.code); rc[i] = 3; }
+    else if (r.result === 'fail') rc[i] = 0;
+    else if (r.result === 'warn') rc[i] = 1;
+    else if (r.result === 'pass') rc[i] = 2;
+    else rc[i] = 4;
+    wt[i] = r.weight || 0;
+    sv[i] = (r.def && r.def.severity) || 1;
+    gt[i] = r.def && r.def.gates ? 1 : 0;
   }
-  let base = 0, den = 0, got = 0;
-  let gated = false;
-  for (const r of rows) {
-    if (r.result === 'n/c') { excluded.push(r.def.code); continue; }
-    if (!['pass', 'warn', 'fail'].includes(r.result)) continue;
-    if (r.def && r.def.gates && r.result === 'fail') gated = true;
-    const sev = r.result === 'fail' && r.def && r.def.severity > 1 ? r.def.severity : 1;
-    base += r.weight; den += r.weight * sev;
-    got += r.weight * (r.result === 'pass' ? 1 : r.result === 'warn' ? 0.5 : 0);
-  }
-  if (gated) return { composite: 0, weights: base, excluded, gated: true };
-  return { composite: den ? (100 * got) / den : null, weights: base, excluded };
+  const w = requireAnalysisWasm('composite', wasmQualityMetricsComposite(rc, wt, sv, gt), Float64Array.of(NaN, 0, 0));
+  if (w[2] === 1) return { composite: 0, weights: w[1], excluded, gated: true };
+  return { composite: Number.isNaN(w[0]) ? null : w[0], weights: w[1], excluded };
 }
 
 /** Project score panel: scheme metrics worst first (fail, warn, pass, then not scored), heaviest weight first. */

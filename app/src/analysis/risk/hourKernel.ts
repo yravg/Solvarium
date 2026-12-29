@@ -18,7 +18,7 @@ export interface HourKernel {
   drvType: (i: number) => number;
   drvs: (i: number) => number[];
 }
-import { wasmRiskHourKernelFwd } from '../../engine/analysisWasmBridge.ts';
+import { requireAnalysisWasm, wasmRiskHourKernelFwd } from '../../engine/analysisWasmBridge.ts';
 
 const TYPE: Record<string, number> = { task: 0, start: 1, finish: 2, loe: 3, wbs: 4 };
 const STATUS: Record<string, number> = { NotStart: 0, Active: 1, Complete: 2 };
@@ -101,20 +101,22 @@ export function hourKernelFor(net: any): HourKernel | null {
   function finish(): number {
     if (allLinear24h) {
       const unitMs = (calOf[0] && calOf[0].unitMs) || 3600000;
-      const raw = wasmRiskHourKernelFwd(
-        order, typ, st, dur, aStart, aEnd, extES, hasCstr, dateCstr, zeroTaskCal,
-        pS, pFrom, pType, pLag, pOff, zeroPCal, cstrOff, cstrKindA, cstrTA,
-        emptyOff, emptyF64, emptyF64, emptyF64, unitMs, dd, o.override ? 1 : 0, extStart ? 1 : 0,
+      const raw = requireAnalysisWasm(
+        'hourKernelFor',
+        wasmRiskHourKernelFwd(
+          order, typ, st, dur, aStart, aEnd, extES, hasCstr, dateCstr, zeroTaskCal,
+          pS, pFrom, pType, pLag, pOff, zeroPCal, cstrOff, cstrKindA, cstrTA,
+          emptyOff, emptyF64, emptyF64, emptyF64, unitMs, dd, o.override ? 1 : 0, extStart ? 1 : 0,
+        ),
+        new Float64Array(1 + n * 4),
       );
-      if (raw) {
-        for (let i = 0; i < n; i++) {
-          ES[i] = raw[1 + i * 4];
-          EF[i] = raw[1 + i * 4 + 1];
-          DRV[i] = raw[1 + i * 4 + 2] | 0;
-          DTY[i] = raw[1 + i * 4 + 3] | 0;
-        }
-        return raw[0];
+      for (let i = 0; i < n; i++) {
+        ES[i] = raw[1 + i * 4];
+        EF[i] = raw[1 + i * 4 + 1];
+        DRV[i] = raw[1 + i * 4 + 2] | 0;
+        DTY[i] = raw[1 + i * 4 + 3] | 0;
       }
+      return raw[0];
     }
     ES.fill(NaN); EF.fill(NaN); RS.fill(NaN); pushed.fill(0); DRV.fill(-1); DTY.fill(-1); dN.fill(0);
     let dPos = 0;

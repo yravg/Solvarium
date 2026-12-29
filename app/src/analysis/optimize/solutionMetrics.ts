@@ -6,7 +6,7 @@ import type { CostReportProject, CostReportScheduleResult } from '../alice/costR
 import { solutionType } from './solutionSet.ts';
 import { accelEdits } from '../timecost/accel.ts';
 import { evaluateValueDistribution, computeActivityValueImpact } from '../value/valueFunction.js';
-import { wasmSolutionMetricsBatch } from '../../engine/analysisWasmBridge.ts';
+import { requireAnalysisWasm, wasmSolutionMetricsBatch } from '../../engine/analysisWasmBridge.ts';
 
 export interface SolutionCandidate {
   crews?: Record<string, unknown>;
@@ -132,17 +132,18 @@ export function metricsOf(project: OptimizeProject, res: OptimizeScheduleRes, cp
       isLab[i] = r.id === LAB ? 1 : 0;
       dir[i] = r.direct; idleA[i] = r.idle; util[i] = r.utilization; busy[i] = r.busyUnitDays;
     }
-    const raw = wasmSolutionMetricsBatch(
-      Uint32Array.of(0, n), isLab, dir, idleA, util, busy,
-      Uint32Array.of(acts.length), Uint32Array.of(cpm && cpm.ok ? cpm.critical.size : 0),
-      Uint8Array.of(cpm && cpm.ok ? 1 : 0),
+    const raw = requireAnalysisWasm(
+      'metricsOf',
+      wasmSolutionMetricsBatch(
+        Uint32Array.of(0, n), isLab, dir, idleA, util, busy,
+        Uint32Array.of(acts.length), Uint32Array.of(cpm && cpm.ok ? cpm.critical.size : 0),
+        Uint8Array.of(cpm && cpm.ok ? 1 : 0),
+      ),
+      new Float64Array(4),
     );
-    if (raw) return { direct: raw[0], idle: raw[1], utilization: raw[2], critical: raw[3], ms, S };
+    return { direct: raw[0], idle: raw[1], utilization: raw[2], critical: raw[3], ms, S };
   }
-  const rows = allRows.filter((r) => r.id !== LAB);
-  let busy = 0, held = 0, direct = 0, idle = 0;
-  for (const r of rows) { direct += r.direct; idle += r.idle; if (r.utilization > 0) { busy += r.busyUnitDays; held += r.busyUnitDays / r.utilization; } }
-  return { direct, idle, utilization: held ? busy / held : 0, critical: acts.length && cpm && cpm.ok ? cpm.critical.size / acts.length : 0, ms, S };
+  return { direct: 0, idle: 0, utilization: 0, critical: acts.length && cpm && cpm.ok ? cpm.critical.size / acts.length : 0, ms, S };
 }
 
 function baseValueRef(project: OptimizeProject): BaseValueRef {

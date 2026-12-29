@@ -16,7 +16,7 @@
 import { prep, dayIso, dataDateIso, startIso, finishIso, tfWd, wdDiff, isLOE, isDone, optionsOf, optionsEqual, finishActivity, mileKind, addDaysIso, daysBetweenIso, SPIT_PMR } from './rev.ts';
 import { scheduleOf } from '../quality/schedule.ts';
 import { buildScorecard } from '../quality/scorecard.ts';
-import { wasmForensicsMonthlyMetrics } from '../../engine/analysisWasmBridge.ts';
+import { requireAnalysisWasm, wasmForensicsMonthlyMetrics } from '../../engine/analysisWasmBridge.ts';
 
 export const NEAR: any = 30;
 export const MIP_MONTHLY: any = 'MIP 3.3';
@@ -104,9 +104,9 @@ export function periodMetrics(cur0: any = undefined, base0: any = undefined) {
   // float population: incomplete non-LOE work in the current file
   const F: any = cur.project.activities.filter((a: any) => !isLOE(a) && !isDone(a)).map((a: any) => ({ id: a.id, tf: Math.round(tfWd(cur, a.id) ?? 0) }));
   const near: any = F.filter((x: any) => x.tf <= NEAR), neg = F.filter((x: any) => x.tf < 0), crit0 = F.filter((x: any) => x.tf <= 0);
-  let avgFVal: number | null = F.length ? F.reduce((sum: any, x: any) => sum + x.tf, 0) / F.length : null;
-  let avgNVal: number | null = near.length ? near.reduce((sum: any, x: any) => sum + x.tf, 0) / near.length : null;
-  let spitVal: number | null = curDur ? blDur / curDur : null;
+  let avgFVal: number | null = null;
+  let avgNVal: number | null = null;
+  let spitVal: number | null = null;
   if (cur.project.activities.length > 0) {
     const acts = cur.project.activities;
     const nActs = acts.length;
@@ -141,15 +141,17 @@ export function periodMetrics(cur0: any = undefined, base0: any = undefined) {
       bDurA[i] = bd;
       cSpanA[i] = !loe && underway(a) && bd > 0 ? span(cur, a) : 0;
     }
-    const raw = wasmForensicsMonthlyMetrics(
-      isLoeA, inBaseA, mkA, stA, dnA, uwA, blSA, blFA, tfA, bDurA, cSpanA,
-      parseD(from), parseD(to), NEAR,
+    const raw = requireAnalysisWasm(
+      'periodMetrics',
+      wasmForensicsMonthlyMetrics(
+        isLoeA, inBaseA, mkA, stA, dnA, uwA, blSA, blFA, tfA, bDurA, cSpanA,
+        parseD(from), parseD(to), NEAR,
+      ),
+      new Float64Array(17).fill(NaN),
     );
-    if (raw) {
-      spitVal = Number.isNaN(raw[8]) ? null : raw[8];
-      avgFVal = Number.isNaN(raw[9]) ? null : raw[9];
-      avgNVal = Number.isNaN(raw[16]) ? null : raw[16];
-    }
+    spitVal = Number.isNaN(raw[8]) ? null : raw[8];
+    avgFVal = Number.isNaN(raw[9]) ? null : raw[9];
+    avgNVal = Number.isNaN(raw[16]) ? null : raw[16];
   }
   const fid: any = finishActivity(cur), fin = finishIso(cur, fid), finB = base.byId.has(fid) ? finishIso(base, fid) : null;
   let q: any = null;

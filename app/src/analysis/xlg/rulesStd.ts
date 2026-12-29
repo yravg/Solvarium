@@ -4,6 +4,7 @@
 
 import { edate, cdFromNtp, ntpChain } from './cdRules.ts';
 import {
+  requireAnalysisWasm,
   wasmRulesStdKmQtyBatch,
   wasmRulesStdSectionCounts,
   wasmRulesStdValidateBatch,
@@ -149,14 +150,12 @@ export function effectiveRules(lib: StandardDef[], std: StandardDef) {
 }
 export const effectiveBindings = (lib: StandardDef[], std: StandardDef): ResolvedBinding[] => merge<StandardBinding>(lib, std, 'bindings').items as ResolvedBinding[];
 export const sectionCounts = (rules: StandardRule[]): Record<string, number> => {
-  if (rules.length > 0) {
-    const secMap = new Map<string, number>(SECTIONS.map((s, i) => [s, i]));
-    const secIds = new Uint8Array(rules.length);
-    for (let i = 0; i < rules.length; i++) secIds[i] = secMap.get(String(rules[i].section)) ?? 255;
-    const w = wasmRulesStdSectionCounts(secIds, SECTIONS.length);
-    if (w) return Object.fromEntries(SECTIONS.map((s, i) => [s, w[i]]));
-  }
-  return Object.fromEntries(SECTIONS.map((s) => [s, rules.filter((r) => r.section === s).length]));
+  if (!rules.length) return Object.fromEntries(SECTIONS.map((s) => [s, 0]));
+  const secMap = new Map<string, number>(SECTIONS.map((s, i) => [s, i]));
+  const secIds = new Uint8Array(rules.length);
+  for (let i = 0; i < rules.length; i++) secIds[i] = secMap.get(String(rules[i].section)) ?? 255;
+  const w = requireAnalysisWasm('sectionCounts', wasmRulesStdSectionCounts(secIds, SECTIONS.length), new Uint32Array(SECTIONS.length));
+  return Object.fromEntries(SECTIONS.map((s, i) => [s, w[i]]));
 };
 
 function checkRule(r: StandardRule): StandardRule {
@@ -178,47 +177,41 @@ export function ruleState(r: StandardRule): { state: 'confirmed' | 'draft' | 'ou
 }
 export function validate(rules: StandardRule[]) {
   const n = rules.length;
-  if (n > 0) {
-    const valNums = new Float64Array(n);
-    const hasNumRange = new Uint8Array(n);
-    const rangeLo = new Float64Array(n);
-    const rangeHi = new Float64Array(n);
-    const enumOk = new Uint8Array(n);
-    const hasDraft = new Uint8Array(n);
-    const hasClause = new Uint8Array(n);
-    for (let i = 0; i < n; i++) {
-      const r = checkRule(rules[i]);
-      valNums[i] = typeof r.value === 'number' ? r.value : NaN;
-      const g = r.range;
-      if (g && g.length === 2 && typeof g[0] === 'number' && typeof g[1] === 'number') {
-        hasNumRange[i] = 1; rangeLo[i] = g[0]; rangeHi[i] = g[1]; enumOk[i] = 1;
-      } else if (g && g.length) {
-        enumOk[i] = (g as Array<string | number>).includes(r.value) ? 1 : 0;
-      } else {
-        enumOk[i] = 1;
-      }
-      hasDraft[i] = r.draft ? 1 : 0;
-      hasClause[i] = r.clause ? 1 : 0;
+  if (!n) return { confirmed: 0, draft: 0, out: 0, blocked: false, rows: [] as Array<{ id: string; state: 'confirmed' | 'draft' | 'out'; reason: string }> };
+  const valNums = new Float64Array(n);
+  const hasNumRange = new Uint8Array(n);
+  const rangeLo = new Float64Array(n);
+  const rangeHi = new Float64Array(n);
+  const enumOk = new Uint8Array(n);
+  const hasDraft = new Uint8Array(n);
+  const hasClause = new Uint8Array(n);
+  for (let i = 0; i < n; i++) {
+    const r = checkRule(rules[i]);
+    valNums[i] = typeof r.value === 'number' ? r.value : NaN;
+    const g = r.range;
+    if (g && g.length === 2 && typeof g[0] === 'number' && typeof g[1] === 'number') {
+      hasNumRange[i] = 1; rangeLo[i] = g[0]; rangeHi[i] = g[1]; enumOk[i] = 1;
+    } else if (g && g.length) {
+      enumOk[i] = (g as Array<string | number>).includes(r.value) ? 1 : 0;
+    } else {
+      enumOk[i] = 1;
     }
-    const w = wasmRulesStdValidateBatch(valNums, hasNumRange, rangeLo, rangeHi, enumOk, hasDraft, hasClause);
-    if (w) {
-      let confirmed = 0, draft = 0, out = 0;
-      const rows = rules.map((r, i) => {
-        const code = w[i];
-        if (code === 0) { confirmed++; return { id: r.id, state: 'confirmed' as const, reason: '' }; }
-        if (code === 1) { draft++; return { id: r.id, state: 'draft' as const, reason: r.draft || '' }; }
-        if (code === 2) { draft++; return { id: r.id, state: 'draft' as const, reason: 'no clause' }; }
-        out++;
-        const g = r.range;
-        const reason = code === 3 && g ? `${r.value} outside ${g[0]}-${g[1]}` : `${r.value} not one of ${(g || []).join(', ')}`;
-        return { id: r.id, state: 'out' as const, reason };
-      });
-      return { confirmed, draft, out, blocked: out > 0, rows };
-    }
+    hasDraft[i] = r.draft ? 1 : 0;
+    hasClause[i] = r.clause ? 1 : 0;
   }
-  const rows = rules.map((r) => ({ id: r.id, ...ruleState(r) }));
-  const nOf = (s: 'confirmed' | 'draft' | 'out'): number => rows.filter((x) => x.state === s).length;
-  return { confirmed: nOf('confirmed'), draft: nOf('draft'), out: nOf('out'), blocked: nOf('out') > 0, rows };
+  const w = requireAnalysisWasm('validate', wasmRulesStdValidateBatch(valNums, hasNumRange, rangeLo, rangeHi, enumOk, hasDraft, hasClause), new Uint8Array(n));
+  let confirmed = 0, draft = 0, out = 0;
+  const rows = rules.map((r, i) => {
+    const code = w[i];
+    if (code === 0) { confirmed++; return { id: r.id, state: 'confirmed' as const, reason: '' }; }
+    if (code === 1) { draft++; return { id: r.id, state: 'draft' as const, reason: r.draft || '' }; }
+    if (code === 2) { draft++; return { id: r.id, state: 'draft' as const, reason: 'no clause' }; }
+    out++;
+    const g = r.range;
+    const reason = code === 3 && g ? `${r.value} outside ${g[0]}-${g[1]}` : `${r.value} not one of ${(g || []).join(', ')}`;
+    return { id: r.id, state: 'out' as const, reason };
+  });
+  return { confirmed, draft, out, blocked: out > 0, rows };
 }
 
 const ruleOf = (rules: StandardRule[], id: string): StandardRule => { const r = rules.find((x) => x.id === id); if (!r) throw new Error(`unknown rule: ${id}`); return r; };
@@ -233,10 +226,8 @@ export function catalogueOf(rules: StandardRule[], { reading = null }: { reading
 export const monthsOf = (rules: StandardRule[]): Record<string, number> => Object.fromEntries(rules.filter((r) => r.section === 'cd' && r.phase).map((r) => [r.phase!, Number(r.value)]));
 export function kmQty(rules: StandardRule[], km: number): number {
   const r = ruleOf(rules, 'ADJ-01');
-  const w = wasmRulesStdKmQtyBatch(Float64Array.of(km), r.round === 'up');
-  if (w) return w[0];
-  const over = Math.max(0, km - 7);
-  return r.round === 'up' ? Math.ceil(over - 1e-9) : Math.round(over);
+  const w = requireAnalysisWasm('kmQty', wasmRulesStdKmQtyBatch(Float64Array.of(km), r.round === 'up'), Float64Array.of(0));
+  return w[0];
 }
 
 function runOne(rules: StandardRule[], v: StandardTestVector): unknown {

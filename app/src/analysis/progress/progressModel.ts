@@ -1,4 +1,5 @@
 import {
+  requireAnalysisWasm,
   wasmProgressApplyBatch,
   wasmProgressEffectiveBatch,
 } from '../../engine/analysisWasmBridge.ts';
@@ -131,15 +132,12 @@ export function effectiveProgressBatch(activities: Array<Partial<ProgressActivit
     bud[i] = pt[i] === 2 ? activityBudgetedUnits(a) : 0;
     actU[i] = finiteNum(a.actualUnits) ?? NaN;
   }
-  const w = wasmProgressEffectiveBatch(st, pt, orig, durRem, rem, phys, exp, bud, actU);
-  if (w) {
-    for (let i = 0; i < n; i++) { pctOut[i] = w[i * 2]; remOut[i] = w[i * 2 + 1]; }
-    return { pct: pctOut, rem: remOut };
-  }
-  for (let i = 0; i < n; i++) {
-    pctOut[i] = effectivePct(activities[i]);
-    remOut[i] = effectiveRemainingDur(activities[i]);
-  }
+  const w = requireAnalysisWasm(
+    'effectiveProgressBatch',
+    wasmProgressEffectiveBatch(st, pt, orig, durRem, rem, phys, exp, bud, actU),
+    new Float64Array(n * 2),
+  );
+  for (let i = 0; i < n; i++) { pctOut[i] = w[i * 2]; remOut[i] = w[i * 2 + 1]; }
   return { pct: pctOut, rem: remOut };
 }
 
@@ -190,13 +188,14 @@ export function applyActivityProgressBatch(
     pAF[i] = patch.actFinish != null ? patch.actFinish : NaN;
     pCost[i] = patch.actualCost != null && Number.isFinite(patch.actualCost) ? patch.actualCost : NaN;
   }
-  const w = wasmProgressApplyBatch(
-    curSt, pTypes, actDur, curPct, curRem, bud, aStart, aFin, fb,
-    pSt, pPct, pRem, pUnits, pAS, pAF, pCost, dataDate,
+  const w = requireAnalysisWasm(
+    'applyActivityProgressBatch',
+    wasmProgressApplyBatch(
+      curSt, pTypes, actDur, curPct, curRem, bud, aStart, aFin, fb,
+      pSt, pPct, pRem, pUnits, pAS, pAF, pCost, dataDate,
+    ),
+    new Float64Array(n * 9).fill(NaN),
   );
-  if (!w) {
-    return activities.map((a, i) => applyActivityProgress(a, patches[i] || {}, dataDate, fallbackStarts?.[i]));
-  }
   return activities.map((act, i) => {
     const base = i * 9;
     const stCode = w[base], pct = w[base + 1], remVal = w[base + 2], nextDur = w[base + 3];

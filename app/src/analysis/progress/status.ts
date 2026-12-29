@@ -9,7 +9,7 @@
 // Rows: { id, pct?, actStart?, actFinish?, remain?, asOf?, source? } with day indices (finish exclusive). source 'import' marks a file import.
 // Pure: nothing is mutated; the result carries the new project, the diff, the refused rows and a label for ONE named, undoable transaction.
 import { solveCPM } from '../../engine/engine.js';
-import { wasmProgressStatusConflicts } from '../../engine/analysisWasmBridge.ts';
+import { requireAnalysisWasm, wasmProgressStatusConflicts } from '../../engine/analysisWasmBridge.ts';
 
 export const MODES = ['full', 'auto', 'partial'];
 const FIELDS = ['status', 'actStart', 'actFinish', 'remain'];
@@ -121,18 +121,17 @@ export function statusUpdate(project: any = undefined, rows: any = undefined, { 
       rF[i] = row.actFinish != null ? row.actFinish : NaN;
       rAs[i] = row.asOf != null ? row.asOf : statusDay;
     }
-    return wasmProgressStatusConflicts(aEx, aSt, aS, aF, pSt, pS, pF, rPct, rS, rF, rAs, mode === 'partial' ? 1 : 0);
+    return requireAnalysisWasm(
+      'statusUpdate',
+      wasmProgressStatusConflicts(aEx, aSt, aS, aF, pSt, pS, pF, rPct, rS, rF, rAs, mode === 'partial' ? 1 : 0),
+      new Uint8Array(n),
+    );
   })() : null;
   for (let i = 0; i < rowList.length; i++) {
     const row = rowList[i];
     let why: string | null = null;
     if (seen.has(row.id)) why = 'reported twice';
-    else if (wCodes) {
-      const code = wCodes[i];
-      if (code !== 0) why = conflictOf(byId.get(row.id), row, statusDay, mode);
-    } else {
-      why = conflictOf(byId.get(row.id), row, statusDay, mode);
-    }
+    else if (wCodes![i] !== 0) why = conflictOf(byId.get(row.id), row, statusDay, mode);
     if (why) refused.push({ row, reason: why }); else { accepted.push(row); seen.add(row.id); }
   }
   // the live forecast: CPM of the logic and the actuals as they stand, with NO data-date push, so it never depends on where an earlier run moved the

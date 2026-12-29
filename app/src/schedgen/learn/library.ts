@@ -17,7 +17,7 @@ import type { RunningStat } from '../rng.ts';
 import { seedClassifier, trainName } from './classify.ts';
 import type { NameClassifier } from './classify.ts';
 import type { ProjectFeatures } from './features.ts';
-import { wasmSchedgenLibraryMergeStats } from '../../engine/analysisWasmBridge.ts';
+import { requireAnalysisWasm, wasmSchedgenLibraryMergeStats } from '../../engine/analysisWasmBridge.ts';
 
 export interface PatternLibrary {
   schema: string;
@@ -140,26 +140,21 @@ export function netView(lib: PatternLibrary | null | undefined, ind: string): Re
   const b = blk(lib, ind) && blk(lib, ind).projects >= 2 ? blk(lib, ind) : blk(lib, 'all');
   const entries = Object.entries((b && b.net) || {}) as [string, RunningStat][];
   const out: Record<string, { mean: number | null; sd: number | null; n: number }> = {};
-  if (entries.length > 0) {
-    const k = entries.length;
-    const na = new Float64Array(k), ma = new Float64Array(k), sa = new Float64Array(k);
-    const zeros = new Float64Array(k);
-    for (let i = 0; i < k; i++) {
-      const s = entries[i][1];
-      na[i] = s.n;
-      ma[i] = s.n ? s.s / s.n : 0;
-      sa[i] = s.n > 1 ? Math.max(0, s.ss - (s.s * s.s) / s.n) : 0;
-    }
-    const w = wasmSchedgenLibraryMergeStats(na, ma, sa, zeros, zeros, zeros);
-    if (w) {
-      for (let i = 0; i < k; i++) {
-        const mn = w[i * 6 + 3], sd = w[i * 6 + 4];
-        out[entries[i][0]] = { mean: Number.isNaN(mn) ? null : mn, sd: Number.isNaN(sd) ? null : sd, n: entries[i][1].n };
-      }
-      return out;
-    }
+  if (!entries.length) return out;
+  const k = entries.length;
+  const na = new Float64Array(k), ma = new Float64Array(k), sa = new Float64Array(k);
+  const zeros = new Float64Array(k);
+  for (let i = 0; i < k; i++) {
+    const s = entries[i][1];
+    na[i] = s.n;
+    ma[i] = s.n ? s.s / s.n : 0;
+    sa[i] = s.n > 1 ? Math.max(0, s.ss - (s.s * s.s) / s.n) : 0;
   }
-  for (const [k, s] of entries) out[k] = { mean: meanOf(s), sd: sdOf(s), n: s.n };
+  const w = requireAnalysisWasm('netView', wasmSchedgenLibraryMergeStats(na, ma, sa, zeros, zeros, zeros), new Float64Array(k * 6).fill(NaN));
+  for (let i = 0; i < k; i++) {
+    const mn = w[i * 6 + 3], sd = w[i * 6 + 4];
+    out[entries[i][0]] = { mean: Number.isNaN(mn) ? null : mn, sd: Number.isNaN(sd) ? null : sd, n: entries[i][1].n };
+  }
   return out;
 }
 export function progressView(lib: PatternLibrary | null | undefined, ind: string): { ratio: number | null; sig: number | null; n: number } {

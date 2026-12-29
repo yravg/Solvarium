@@ -24,7 +24,7 @@ import { networkFromXer, networkFromProject } from '../parity/network.js';
 import { solveTimeCpm } from '../parity/timeCpm.js';
 import { hourKernelFor } from './hourKernel.ts';
 import { spiderSamplerFor } from './spiderSampler.ts';
-import { wasmRiskMcStatsBatch } from '../../engine/analysisWasmBridge.ts';
+import { requireAnalysisWasm, wasmRiskMcStatsBatch } from '../../engine/analysisWasmBridge.ts';
 
 const isDone = a => a.status === 'Complete';
 const isLOE = a => a.kind === 'LOE';
@@ -619,14 +619,17 @@ export class Aggregator {
     const m = this.m, N = m.N, n = this.n, E = m.E, cut = a => (n < N ? a.slice(0, n) : a);
     const finish = this.finish.map(cut), cost = cut(this.cost);
     const cancelled = n < N && !this.converged;
-    const wd = t => clampIdx(m.idxBefore, t);
     const spans = new Float64Array(m.modelled.length);
     if (m.modelledSpans) for (let i = 0; i < m.modelled.length; i++) spans[i] = m.modelledSpans[i] || 0;
     const idxB = m.idxBefore instanceof Int32Array ? m.idxBefore : Int32Array.from(m.idxBefore);
-    const wStats = n > 0 ? wasmRiskMcStatsBatch(finish[0], idxB, cost, this.dSum, this.dSq, this.dxC, this.dxT, spans, m.every) : null;
     const conv = [];
-    let tSd, durStats;
-    if (wStats) {
+    let tSd = 0, durStats = m.modelled.map(id => ({ id, mean: 0, sd: 0, costCorr: 0, timeCorr: 0, swingWd: 0 }));
+    if (n > 0) {
+      const wStats = requireAnalysisWasm(
+        'Aggregator.result',
+        wasmRiskMcStatsBatch(finish[0], idxB, cost, this.dSum, this.dSq, this.dxC, this.dxT, spans, m.every),
+        new Float64Array(5 + m.modelled.length * 5),
+      );
       tSd = wStats[1];
       const nConv = wStats[4] | 0;
       for (let i = 0; i < nConv; i++) conv.push({ n: wStats[5 + i * 2], p80: wStats[6 + i * 2] });
@@ -639,22 +642,6 @@ export class Aggregator {
         timeCorr: wStats[baseOff + i * 5 + 3],
         swingWd: wStats[baseOff + i * 5 + 4],
       }));
-    } else {
-      for (let at = m.every; at <= n; at += m.every) conv.push({ n: at, p80: wd(pct(finish[0].slice(0, at).sort(), 0.8)) });
-      if (!conv.length || conv[conv.length - 1].n !== n) conv.push({ n, p80: wd(pct(finish[0].slice().sort(), 0.8)) });
-      const sigma = (s, q) => Math.sqrt(Math.max(0, q / n - (s / n) ** 2));
-      const tF = Array.from(finish[0], f => wd(f));
-      const tMean = tF.reduce((a, b) => a + b, 0) / n;
-      tSd = Math.sqrt(tF.reduce((a, b) => a + (b - tMean) ** 2, 0) / n);
-      const cMean = cost.reduce((a, b) => a + b, 0) / n, cSd = Math.sqrt(cost.reduce((a, b) => a + (b - cMean) ** 2, 0) / n);
-      const costCorr = i => { const sd = sigma(this.dSum[i], this.dSq[i]); return sd > 0 && cSd > 0 ? (this.dxC[i] / n - (this.dSum[i] / n) * cMean) / (sd * cSd) : 0; };
-      const timeCorr = i => { const sd = sigma(this.dSum[i], this.dSq[i]); return sd > 0 && tSd > 0 ? Math.max(-1, Math.min(1, (this.dxT[i] / n - (this.dSum[i] / n) * tMean) / (sd * tSd))) : 0; };
-      const swingWd = i => {
-        const sd = sigma(this.dSum[i], this.dSq[i]), r = timeCorr(i), span = (m.modelledSpans && m.modelledSpans[i]) || 0;
-        if (sd > 1e-9 && span > 0) return (r * tSd / sd) * span;
-        return r * tSd * 2.5631;
-      };
-      durStats = m.modelled.map((id, i) => ({ id, mean: this.dSum[i] / n, sd: sigma(this.dSum[i], this.dSq[i]), costCorr: costCorr(i), timeCorr: timeCorr(i), swingWd: swingWd(i) }));
     }
     const merges = m.mergeIds.map((id, k) => mergeNode(id, this.mergeMaps[k], n));
     return {

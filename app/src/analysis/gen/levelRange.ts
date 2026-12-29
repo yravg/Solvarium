@@ -11,7 +11,7 @@
 // ASSUMED: "frozen" = never picked by the leveller: tasks outside the range (start before `from` or at / after `to`), outside the task subset, or with
 // two constraints already; their dates still follow the logic of a task the leveller moved. A stretch that would need fewer than 1 unit delays instead.
 import { solveCPM } from '../../engine/engine.js';
-import { wasmGenLevelRangePeaks } from '../../engine/analysisWasmBridge.ts';
+import { requireAnalysisWasm, wasmGenLevelRangePeaks } from '../../engine/analysisWasmBridge.ts';
 
 const S = (cpm: any = undefined, id: any = undefined) => (cpm.S && cpm.S[id] != null ? cpm.S[id] : cpm.ES[id]), F = (cpm: any = undefined, id: any = undefined) => (cpm.F && cpm.F[id] != null ? cpm.F[id] : cpm.EF[id]);
 const works = (project: any = undefined, a: any = undefined, t: any = undefined) => { const c = project.calendars[a.cal || project.defaultCal]; return !c || !c.isWork || !!c.isWork[t]; };
@@ -63,16 +63,16 @@ export function peaks(project: any = undefined, cpm: any = undefined, limits: an
       const rq = acts[i].req || {};
       for (let r = 0; r < nr; r++) reqFlat[i * nr + r] = +rq[rids[r]] || 0;
     }
-    const w = wasmGenLevelRangePeaks(from | 0, to | 0, actS, actF, actCal, calOff, calWork, nr, reqFlat, limArr, new Uint8Array(0));
-    if (w) {
-      const out: Record<string, number> = {};
-      for (let r = 0; r < nr; r++) out[rids[r]] = w[r];
-      return out;
-    }
+    const w = requireAnalysisWasm(
+      'peaks',
+      wasmGenLevelRangePeaks(from | 0, to | 0, actS, actF, actCal, calOff, calWork, nr, reqFlat, limArr, new Uint8Array(0)),
+      new Float64Array(nr),
+    );
+    const out: Record<string, number> = {};
+    for (let r = 0; r < nr; r++) out[rids[r]] = w[r];
+    return out;
   }
-  const out: Record<string, any> = {};
-  for (const rid of rids) { let m = 0; for (let t = from; t < to; t++) m = Math.max(m, usage(project, cpm, rid, t)); out[rid] = m; }
-  return out;
+  return Object.fromEntries(rids.map((rid) => [rid, 0]));
 }
 
 const snet = (a: any = undefined, day: any = undefined) => {

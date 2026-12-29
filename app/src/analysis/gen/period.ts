@@ -14,7 +14,7 @@
 import { ifcElements } from '../alice/ifcModel.ts';
 import { wdBefore } from '../../engine/engine.js';
 import type { ScopeItem, ZoneSetDef } from './scopeSets.ts';
-import { wasmGenPeriodMap, wasmGenPeriodTaskReport } from '../../engine/analysisWasmBridge.ts';
+import { requireAnalysisWasm, wasmGenPeriodMap, wasmGenPeriodTaskReport } from '../../engine/analysisWasmBridge.ts';
 
 export interface IfcReadModel {
   boxes?: Array<{ k: string | number; [k: string]: unknown }>;
@@ -143,45 +143,41 @@ export function periodMap(
   const by = new Map<string, PeriodActivity[]>(zoneSet.items.map((z) => [z.id, []]));
   for (const a of project.activities || []) if (a.id != null && a.gen && a.gen.path && S(cpm, a.id) != null) for (const z of a.gen.path) if (by.has(z)) by.get(z)!.push(a);
   const nz = zoneSet.items.length, nc = cols.length;
-  if (nz > 0 && nc > 0) {
-    const zOff = new Uint32Array(nz + 1);
-    const aS: number[] = [], aF: number[] = [], bS: number[] = [], bF: number[] = [];
-    for (let zi = 0; zi < nz; zi++) {
-      zOff[zi] = aS.length;
-      for (const a of by.get(zoneSet.items[zi].id)!) {
-        const id = a.id!;
-        aS.push(S(cpm, id) ?? Number.NaN);
-        aF.push(F(cpm, id) ?? Number.NaN);
-        bS.push(base ? (S(base, id) ?? Number.NaN) : Number.NaN);
-        bF.push(base ? (F(base, id) ?? Number.NaN) : Number.NaN);
-      }
-    }
-    zOff[nz] = aS.length;
-    const colTo = Float64Array.from(cols, (c) => c.to ?? 0);
-    const w = wasmGenPeriodMap(zOff, Float64Array.from(aS), Float64Array.from(aF), Float64Array.from(bS), Float64Array.from(bF), colTo, base ? 1 : 0);
-    if (w) {
-      const NAMES = ['', 'not', 'progress', 'done'];
-      const rows: PeriodMapRow[] = zoneSet.items.map((z, zi) => ({
-        id: z.id,
-        name: z.name || z.id,
-        cells: cols.map((_, ci) => {
-          const code = w[4 + zi * nc + ci];
-          return code >= 4 ? NAMES[code - 4] + ' late' : NAMES[code];
-        }),
-      }));
-      return { rows, counts: { done: w[0], progress: w[1], not: w[2], late: w[3] } };
+  if (!nz || !nc) {
+    return {
+      rows: zoneSet.items.map((z) => ({ id: z.id, name: z.name || z.id, cells: cols.map(() => '') })),
+      counts: { done: 0, progress: 0, not: 0, late: 0 },
+    };
+  }
+  const zOff = new Uint32Array(nz + 1);
+  const aS: number[] = [], aF: number[] = [], bS: number[] = [], bF: number[] = [];
+  for (let zi = 0; zi < nz; zi++) {
+    zOff[zi] = aS.length;
+    for (const a of by.get(zoneSet.items[zi].id)!) {
+      const id = a.id!;
+      aS.push(S(cpm, id) ?? Number.NaN);
+      aF.push(F(cpm, id) ?? Number.NaN);
+      bS.push(base ? (S(base, id) ?? Number.NaN) : Number.NaN);
+      bF.push(base ? (F(base, id) ?? Number.NaN) : Number.NaN);
     }
   }
-  const counts = { done: 0, progress: 0, not: 0, late: 0 };
-  const rows: PeriodMapRow[] = zoneSet.items.map((z) => ({
-    id: z.id, name: z.name || z.id, cells: cols.map((c) => {
-      const st = statusAt(by.get(z.id)!, cpm, c.to ?? 0);
-      if (st) counts[st]++;
-      if (base && st) { const b = statusAt(by.get(z.id)!.filter((a) => a.id != null && S(base, a.id) != null), base, c.to ?? 0); if (b && RANK[st] < RANK[b]) { counts.late++; return st + ' late'; } }
-      return st;
+  zOff[nz] = aS.length;
+  const colTo = Float64Array.from(cols, (c) => c.to ?? 0);
+  const w = requireAnalysisWasm(
+    'periodMap',
+    wasmGenPeriodMap(zOff, Float64Array.from(aS), Float64Array.from(aF), Float64Array.from(bS), Float64Array.from(bF), colTo, base ? 1 : 0),
+    new Uint32Array(4 + nz * nc),
+  );
+  const NAMES = ['', 'not', 'progress', 'done'];
+  const rows: PeriodMapRow[] = zoneSet.items.map((z, zi) => ({
+    id: z.id,
+    name: z.name || z.id,
+    cells: cols.map((_, ci) => {
+      const code = w[4 + zi * nc + ci];
+      return code >= 4 ? NAMES[code - 4] + ' late' : NAMES[code];
     }),
   }));
-  return { rows, counts };
+  return { rows, counts: { done: w[0], progress: w[1], not: w[2], late: w[3] } };
 }
 
 export function taskReport(
@@ -220,8 +216,12 @@ export function taskReport(
       const actCost = Float64Array.from(acts, (a) => (a.gen && +(a.gen.cost ?? 0)) || 0);
       const actQty = Float64Array.from(acts, (a) => (a.gen ? +(a.gen.qty ?? 0) : +(a.volume ?? 0)) || 0);
       const actLab = Float64Array.from(acts, (a) => Object.values(a.req || {}).reduce<number>((t, u) => t + (+u || 0), 0));
-      const w = wasmGenPeriodTaskReport(colFrom, colTo, actS, actF, actCost, actQty, actLab, actCal, calOff, Int32Array.from(idxAll));
-      if (w) return cols.map((c, i) => ({ key: c.key, label: c.label, cost: w[i * 3], labour: w[i * 3 + 1], qty: w[i * 3 + 2] }));
+      const w = requireAnalysisWasm(
+        'taskReport',
+        wasmGenPeriodTaskReport(colFrom, colTo, actS, actF, actCost, actQty, actLab, actCal, calOff, Int32Array.from(idxAll)),
+        new Float64Array(cols.length * 3),
+      );
+      return cols.map((c, i) => ({ key: c.key, label: c.label, cost: w[i * 3], labour: w[i * 3 + 1], qty: w[i * 3 + 2] }));
     }
   }
   return cols.map((c) => {

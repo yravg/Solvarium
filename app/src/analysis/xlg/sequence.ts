@@ -4,7 +4,7 @@
 //   sequenceCheck({ acts, platforms, rules, exceptions }) -> { violations, checked }
 // Refuses (throws): an act without a string id / label or with non-integer start / end, a rule naming an unknown phase, a gap that is not a whole number >= 0.
 
-import { wasmXlgSequenceCheck } from '../../engine/analysisWasmBridge.ts';
+import { requireAnalysisWasm, wasmXlgSequenceCheck } from '../../engine/analysisWasmBridge.ts';
 
 export type SequencePhase = 'REMOVE' | 'HYDRO' | 'TIEIN' | 'PIPELAY' | 'PAINT' | 'HKP' | 'JKT' | 'TS';
 
@@ -136,39 +136,15 @@ export function sequenceCheck({ acts, platforms, rules = DEFAULT_RULES, exceptio
     eSkip[i] = exceptions[i].skip ? 1 : 0;
     eGap[i] = exceptions[i].gap != null ? exceptions[i].gap! : -1;
   }
-  const wSeq = wasmXlgSequenceCheck(pfCodes.length, actPf, actPhase, actStart, actEnd, actIdRank, rBefore, rAfter, rGap, ePf, eBefore, eAfter, eSkip, eGap);
-  if (wSeq) {
-    const violations: SequenceViolation[] = [];
-    for (let k = 2; k + 5 < wSeq.length; k += 6) {
-      const pf = pfCodes[wSeq[k]], r = rules[wSeq[k + 1]], b = acts[wSeq[k + 2]], a = acts[wSeq[k + 3]];
-      violations.push({ platform: pf, before: { id: b.id, phase: r.before, end: b.end }, after: { id: a.id, phase: r.after, start: a.start }, overlap: wSeq[k + 4], gap: wSeq[k + 5] });
-    }
-    return { violations, checked: { acts: wSeq[0], skipped: wSeq[1] } };
-  }
-  const by = new Map<string, Map<SequencePhase, SequenceActivity[]>>();
-  let skipped = 0;
-  for (let i = 0; i < na; i++) {
-    const a = acts[i];
-    if (actPf[i] < 0 || actPhase[i] < 0) { skipped++; continue; }
-    const pf = pfCodes[actPf[i]], phase = PHASES[actPhase[i]];
-    if (!by.has(pf)) by.set(pf, new Map());
-    const m = by.get(pf)!; if (!m.has(phase)) m.set(phase, []);
-    m.get(phase)!.push(a);
-  }
-  const idCmp = (x: SequenceActivity, y: SequenceActivity): number => (x.id < y.id ? -1 : x.id > y.id ? 1 : 0);
+  const wSeq = requireAnalysisWasm(
+    'sequenceCheck',
+    wasmXlgSequenceCheck(pfCodes.length, actPf, actPhase, actStart, actEnd, actIdRank, rBefore, rAfter, rGap, ePf, eBefore, eAfter, eSkip, eGap),
+    new Int32Array([0, 0]),
+  );
   const violations: SequenceViolation[] = [];
-  for (const pf of [...by.keys()].sort((x, y) => (order.get(x) ?? 0) - (order.get(y) ?? 0))) {
-    const m = by.get(pf)!;
-    for (const r of rules) {
-      const B = m.get(r.before as SequencePhase), A = m.get(r.after as SequencePhase);
-      if (!B || !A) continue;
-      const x = exceptions.find((e) => e.platform === pf && e.before === r.before && e.after === r.after);
-      if (x && x.skip) continue;
-      const gap = (x && x.gap != null ? x.gap : r.gap) || 0;
-      const b = B.reduce((best, cur) => (cur.end > best.end || (cur.end === best.end && idCmp(cur, best) < 0) ? cur : best));
-      const a = A.reduce((best, cur) => (cur.start < best.start || (cur.start === best.start && idCmp(cur, best) < 0) ? cur : best));
-      if (a.start < b.end + gap) violations.push({ platform: pf, before: { id: b.id, phase: r.before, end: b.end }, after: { id: a.id, phase: r.after, start: a.start }, overlap: b.end + gap - a.start, gap });
-    }
+  for (let k = 2; k + 5 < wSeq.length; k += 6) {
+    const pf = pfCodes[wSeq[k]], r = rules[wSeq[k + 1]], b = acts[wSeq[k + 2]], a = acts[wSeq[k + 3]];
+    violations.push({ platform: pf, before: { id: b.id, phase: r.before, end: b.end }, after: { id: a.id, phase: r.after, start: a.start }, overlap: wSeq[k + 4], gap: wSeq[k + 5] });
   }
-  return { violations, checked: { acts: acts.length - skipped, skipped } };
+  return { violations, checked: { acts: wSeq[0], skipped: wSeq[1] } };
 }
