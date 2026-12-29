@@ -42,7 +42,7 @@
       "summary": "The project properties (F23): data and target time, formats, thresholds, critical definition.",
       "example": "const props = await sol.project.properties();",
       "mcp": true,
-      "via": "module:../workspace/logic/projectProps.js#normalizeProps"
+      "via": "module:../workspace/logic/projectProps.ts#normalizeProps"
     },
     "activities.list": {
       "ns": "activities",
@@ -424,7 +424,7 @@
       "summary": "Evaluate Client NPV, Contractor Margin, Joint Value, and seeded E[V] / P(target) on a copy.",
       "example": "const v = await sol.value.evaluate({ projection: \"joint\" });",
       "mcp": true,
-      "via": "module:../analysis/value/valueFunction.js#evaluateProjectValue"
+      "via": "module:../analysis/value/valueFunction.ts#evaluateProjectValue"
     },
     "value.pdrag": {
       "ns": "value",
@@ -441,7 +441,7 @@
       "summary": "Probabilistic DRAG (pDRAG = CI x DRAG), value impact dV, and activity buffer hours on a copy.",
       "example": "const p = await sol.value.pdrag({ criticalOnly: true });",
       "mcp": true,
-      "via": "module:../analysis/value/valueFunction.js#computeActivityValueImpact"
+      "via": "module:../analysis/value/valueFunction.ts#computeActivityValueImpact"
     },
     "value.whatifRank": {
       "ns": "value",
@@ -458,7 +458,7 @@
       "summary": "Rank counterfactual recovery branches by Expected Value E[V] with 6-bar waterfalls; propose-only.",
       "example": "const r = await sol.value.whatifRank({ dryRun: true });",
       "mcp": true,
-      "via": "module:../analysis/value/valueFunction.js#optimizeValue"
+      "via": "module:../analysis/value/valueFunction.ts#optimizeValue"
     },
     "sdpm.feverStatus": {
       "ns": "sdpm",
@@ -475,7 +475,7 @@
       "summary": "SDPM buffer consumption, fever zone, and target success probabilities P(T <= T*) on a copy.",
       "example": "const f = await sol.sdpm.feverStatus({ targetConfidence: 0.75 });",
       "mcp": true,
-      "via": "module:../analysis/value/valueFunction.js#computeSdpmLifecycleState"
+      "via": "module:../analysis/value/valueFunction.ts#computeSdpmLifecycleState"
     },
     "cmd.run": {
       "ns": "cmd",
@@ -647,7 +647,7 @@
       "summary": "An ISO date as the ISO date (\"date\"), the project day number (\"day\", day 0 = project start) or the working day number on the project calendar (\"wd\").",
       "example": "const s = await sol.dates.format(\"2024-07-22\", \"wd\");",
       "mcp": true,
-      "via": "module:../workspace/logic/projectProps.js#dayOf"
+      "via": "module:../workspace/logic/projectProps.ts#dayOf"
     },
     "views.gantt.layouts": {
       "ns": "views.gantt",
@@ -703,7 +703,7 @@
       "summary": "The reports of the Reports menu: id, name, group.",
       "example": "const rs = await sol.reports.list();",
       "mcp": true,
-      "via": "module:../workspace/logic/reportsMenu.js#REPORTS_MENU"
+      "via": "module:../workspace/logic/reportsMenu.ts#REPORTS_MENU"
     },
     "reports.run": {
       "ns": "reports",
@@ -725,7 +725,7 @@
       "summary": "Open a report of the Reports menu by id (its window or view).",
       "example": "await sol.reports.run(\"g_gantt\");",
       "mcp": false,
-      "via": "module:../workspace/logic/reportsMenu.js#REPORTS_MENU"
+      "via": "module:../workspace/logic/reportsMenu.ts#REPORTS_MENU"
     },
     "reports.addLayout": {
       "ns": "reports",
@@ -1207,7 +1207,7 @@
       "summary": "Ask the scheduling agent a question about the open plan; an answer, never an edit.",
       "example": "const a = await sol.agent.ask(\"What is the critical path?\");",
       "mcp": true,
-      "via": "module:../agent/agent.js#matchQuery"
+      "via": "module:../agent/agent.ts#matchQuery"
     },
     "agent.tools": {
       "ns": "agent",

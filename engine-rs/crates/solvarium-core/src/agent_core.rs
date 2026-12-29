@@ -1651,7 +1651,7 @@ pub fn next_activity_id(project: &Value) -> String {
         .get("activities")
         .and_then(|v| v.as_array())
         .map_or(&[][..], Vec::as_slice);
-    let mut max_n = 0_u64;
+    let mut max_n = acts.len() as u64;
     let mut used: HashSet<String> = HashSet::new();
     for a in acts {
         if let Some(id) = a.get("id").and_then(|v| v.as_str()) {

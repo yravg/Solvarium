@@ -56,7 +56,9 @@ import { Scatter, Popover } from ${pSrc('../src/workspace/windows/F192Chart.tsx'
 import ValuePDrag from ${pSrc('../src/workspace/p6bp/ValuePDrag.tsx')};
 import { DockProps } from ${pSrc('../src/workspace/shell/InspectorDock.tsx')};
 import U04Window from ${pSrc('../src/workspace/windows/U04Window.tsx')};
+import { engineApi } from ${pSrc('../src/engine/engineApi.js')};
 
+export const initWasm = (mod) => engineApi.load(mod);
 export const renderF80 = (props) => renderToStaticMarkup(React.createElement(F80Window, props));
 export const renderF208 = (props) => renderToStaticMarkup(React.createElement(F208Window, props));
 export const renderSimpleCompare = (props) => renderToStaticMarkup(React.createElement(SimpleCompare, props));
@@ -80,6 +82,10 @@ await build({
   logLevel: 'silent',
 });
 const SSR = await import(pathToFileURL(outSsr).href);
+const wasmPkgDir = join(here, '../src/engine/wasm/pkg');
+const wasmMod = await import(pathToFileURL(join(wasmPkgDir, 'solvarium_wasm.js')).href);
+wasmMod.initSync({ module: readFileSync(join(wasmPkgDir, 'solvarium_wasm_bg.wasm')) });
+await SSR.initWasm(wasmMod);
 
 const mem = {};
 globalThis.localStorage = {

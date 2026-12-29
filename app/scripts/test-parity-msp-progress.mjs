@@ -82,7 +82,10 @@ if (import.meta.url === pathToFileURL(process.argv[1]).href) {
         if (label !== 'planned')
           assert.equal(r.RS[1], Date.UTC(2026, 1, label === 'split' || label === 'laterStatus' ? 16 : 13, 8));
         if (label === 'progressed') {
+          const prevFlag = engineApi.flag;
+          engineApi.flag = true;
           const changed = networkFromXer(px, { unit: 60000 });
+          engineApi.flag = prevFlag;
           changed.tasks[1].dur -= 480;
           assert.equal(engineApi.p6Cpm(changed, {}, solveTimeCpm).EF[1], Date.UTC(2026, 1, 17, 17));
         }

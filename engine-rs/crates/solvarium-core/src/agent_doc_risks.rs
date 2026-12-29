@@ -160,6 +160,19 @@ fn extract_numbers(s: &str) -> Vec<f64> {
     out
 }
 
+fn json_num_eq(a: Option<&Value>, b: &Value) -> bool {
+    let Some(av) = a else {
+        return false;
+    };
+    if av == b {
+        return true;
+    }
+    if let (Some(af), Some(bf)) = (av.as_f64(), b.as_f64()) {
+        return af == bf;
+    }
+    false
+}
+
 fn fmt_num(v: f64) -> String {
     if v.fract() == 0.0 {
         format!("{}", v as i64)
@@ -296,7 +309,7 @@ pub fn doc_risks(
 
         let patch: Option<Map<String, Value>> = reg.map(|r| {
             est.iter()
-                .filter(|(k, v)| r.get(k.as_str()) != Some(*v))
+                .filter(|(k, v)| !json_num_eq(r.get(k.as_str()), v))
                 .map(|(k, v)| (k.clone(), v.clone()))
                 .collect()
         });
@@ -460,5 +473,17 @@ mod tests {
         assert!(r.questions.is_empty());
         assert_eq!(r.rows[0]["prob"], json!(35.0));
         assert_eq!(r.rows[0]["ml"], json!(7.0));
+        let reg = vec![json!({
+            "id": "R-01",
+            "title": "Monsoon weather window",
+            "acts": ["A10", "A20"],
+            "prob": 35,
+            "o": 3,
+            "ml": 7,
+            "p": 14,
+            "status": "accepted"
+        })];
+        let again = doc_risks(&facts, &["A10".into(), "A20".into()], &reg);
+        assert!(again.rows.is_empty());
     }
 }

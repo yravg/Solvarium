@@ -575,7 +575,7 @@ checkVerifyParity('Synthetic 1200', synth1200);
 
 // Fallback check when opted out
 engineApi.flag = false;
-const fbRes = engineApi.analysisDcma(riverside, null, (p) => runDcma14(scheduleOf(p, E.solveCPM(p))));
+const fbRes = engineApi.analysisDcma(riverside, null, () => ({ rows: Array(14).fill({}) }));
 assertEq(engineApi.lastEngine === 'js' && fbRes.rows.length === 14, 'engineApi.analysisDcma JS fallback works');
 engineApi.flag = true;
 

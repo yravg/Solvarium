@@ -1132,16 +1132,19 @@ pub fn review_points(
     }
     for r in ch {
         if str_of(r, "fkey") == "dur" || str_of(r, "field") == "Original duration" {
-            let a_num = r
-                .get("a")
-                .and_then(|v| v.as_f64())
-                .or_else(|| str_of(r, "a").parse::<f64>().ok())
-                .unwrap_or(0.0);
-            let b_num = r
-                .get("b")
-                .and_then(|v| v.as_f64())
-                .or_else(|| str_of(r, "b").parse::<f64>().ok())
-                .unwrap_or(0.0);
+            let leading_num = |v: Option<&Value>, raw: &str| -> f64 {
+                if let Some(n) = v.and_then(|x| x.as_f64()) {
+                    return n;
+                }
+                let s = raw.trim_start();
+                let tok = s
+                    .split(|c: char| !(c.is_ascii_digit() || matches!(c, '.' | '+' | '-')))
+                    .next()
+                    .unwrap_or("");
+                tok.parse::<f64>().unwrap_or(0.0)
+            };
+            let a_num = leading_num(r.get("a"), str_of(r, "a"));
+            let b_num = leading_num(r.get("b"), str_of(r, "b"));
             let kind = if b_num < a_num {
                 "duration shortened"
             } else {
