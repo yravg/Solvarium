@@ -15,7 +15,7 @@ import researchStrings from '../../i18n/ws/research.json' with { type: 'json' };
 import modStrings from '../../i18n/ws/mods.json' with { type: 'json' };
 import { sharedRegistry } from '../../plugins/extBoot.js';
 import { listings, view, counts, CATEGORIES, WORKS_WITH, NAVS, SORTS, MAKERS, COMING, placesOf, goTarget } from '../../plugins/storeModel.ts';
-import { runtimeId } from '../../plugins/runtime.js';
+import { runtimeId } from '../../plugins/runtime.ts';
 import LazyWindow from '../LazyWindow.jsx';
 import './addinsPage.css';
 import { scopeText } from '../../plugins/schema.ts';

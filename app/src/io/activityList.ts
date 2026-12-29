@@ -24,7 +24,7 @@
 // Pure: no DOM, no storage, no clock (today comes in), no model. The engine is only asked for the finish (solveCPM, findCycle).
 import { makeCalendar, solveCPM, findCycle } from '../engine/engine.js';
 import { parsePreds, parseDate } from '../workspace/logic/importText.js';
-import { grids } from './importTemplates.js';
+import { grids } from './importTemplates.ts';
 import { serialToIso, parseTextDate, addDays, daysBetween } from './xlsxGantt.js';
 import { dmy } from '../analysis/forensics/rev.ts';
 

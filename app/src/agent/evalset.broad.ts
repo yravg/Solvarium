@@ -13,7 +13,7 @@
 import { resolveEditIntent } from './agent.js';
 import * as Agent from './agent.js';
 import { CLARIFY_KIND, GENERATIVE_KINDS, GENERATIVE_FIELDS } from './intents.ts';
-import { scoreCase as scoreCore } from './evalset.js';
+import { scoreCase as scoreCore } from './evalset.ts';
 
 const PILING = ['A7', 'A8'];
 const SUPER = ['A14', 'A15', 'A16', 'A17'];

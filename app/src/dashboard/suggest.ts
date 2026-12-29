@@ -6,7 +6,7 @@ import { runHealth } from '../agent/dcma.js';
 import { lastMcRun } from '../workspace/logic/resultsStats.js';
 import { normalizeMaterials } from '../workspace/logic/materials.js';
 import { evaluateQuery } from './query.js';
-import { TEMPLATES, applyTemplate } from './templates.js';
+import { TEMPLATES, applyTemplate } from './templates.ts';
 
 export interface WidgetSuggestion {
   catalogue: string;

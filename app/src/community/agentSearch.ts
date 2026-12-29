@@ -1,5 +1,5 @@
 // PLG-052 / PRD 7 "Agent help": the chat agent searches the community, read only, so a planner sees an existing answer before posting.
-import { searchPosts } from './model.js';
+import { searchPosts } from './model.ts';
 
 export interface CommunityPostSummary {
   title: string;
@@ -36,7 +36,7 @@ export async function agentCommunityTurn(
 ): Promise<AgentCommunityReply | null> {
   const q = communityQuery(message);
   if (!q) return null;
-  const c: CommunitySearchClient = client || (await import('./client.js')).getClient();
+  const c: CommunitySearchClient = client || (await import('./client.ts')).getClient();
   if (c.mode() === 'unknown') await c.connect();
   const hits: CommunityPostSummary[] = searchPosts(await c.all(), q, 3);
   const from = c.mode() === 'server' ? 'the community' : 'the offline copy of the community';

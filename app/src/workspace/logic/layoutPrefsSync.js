@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { STORAGE_KEYS } from '../../ids.js';
+import { STORAGE_KEYS } from '../../ids.ts';
 import { getPanels, sanitize } from './panels.js';
 import { normalizeRibbon, readRibbon, setRibbon } from './ribbonPref.js';
 import { fuseOn, setFuse } from './fusePref.js';

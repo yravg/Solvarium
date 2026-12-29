@@ -8,7 +8,7 @@ import { validateManifest, MOD_POINTS, HOME_TABS, BUILTIN_SLASH } from '../src/p
 import { normalizeView, normalizeResult, viewText } from '../src/plugins/viewTree.ts';
 import { modPoints, installRefusal, modTier, pointsOf, isMod, slashList, parseSlash, BUILTINS, readSafe, writeSafe, panelId, menuItemsOf, MOD_BUDGET_MS } from '../src/plugins/modsCore.ts';
 import { runMod, proposeMod, modErrors, onMods, modEvent } from '../src/plugins/modHost.ts';
-import { descriptorsOf } from '../src/plugins/runtime.js';
+import { descriptorsOf } from '../src/plugins/runtime.ts';
 import { bootExtensions } from '../src/plugins/boot.ts';
 import { RUNTIME_ID_RE } from '../src/workspace/registry.js';
 import { refusal } from '../src/plugins/policy.ts';
@@ -25,7 +25,7 @@ import mods from '../src/i18n/ws/mods.json' with { type: 'json' };
 import { buildPacks } from './build-extensions.mjs';
 import { createHost } from '../src/plugins/host.ts';
 import { wantsMakeMod, planFromText, planFromModel, coercePlan, draftOf, checkDraft, previewOf, filesOf, READ_SCOPES } from '../src/plugins/makeMod.ts';
-import { makeModTurn } from '../src/plugins/makeModChat.js';
+import { makeModTurn } from '../src/plugins/makeModChat.ts';
 
 let pass = 0, fail = 0;
 const ok = (c, m) => { if (c) pass++; else { fail++; console.log('FAIL  ' + m); } };
@@ -330,7 +330,7 @@ const hash = (p) => JSON.stringify(p.activities);
   ok(junk.mode === 'rules' && chat.opened.at(-1)[1].make.threshold === 5, 'a model answer that is not a valid plan: the offline template stays');
   chat.modelStore = { chat: async () => ({ text: '{"template":"band","threshold":1}' }) };
   ok((await makeModTurn(chat, 'make a mod that deletes the milestones')).warn, 'the model cannot lift the read-only refusal');
-  for (const f of ['src/plugins/makeMod.ts', 'src/plugins/makeModChat.js', 'src/views/mods/ModDraft.tsx']) {
+  for (const f of ['src/plugins/makeMod.ts', 'src/plugins/makeModChat.ts', 'src/views/mods/ModDraft.tsx']) {
     const s = readFileSync(new URL('../' + f, import.meta.url), 'utf8');
     ok(!/modHost|jsCommand|skillSandbox|runMod|runSkill|changes\.propose|wsCommit|innerHTML/.test(s.replace(/^\/\/.*$/gm, '')), f + ': never runs a draft, never writes');
   }
@@ -343,7 +343,7 @@ const hash = (p) => JSON.stringify(p.activities);
   const en = Object.keys(mods.en).sort().join(), id = Object.keys(mods.id).sort().join();
   ok(en === id, 'ws.mods: the same keys in EN and ID');
   const used = new Set();
-  for (const f of ['src/views/mods/ModSlots.tsx', 'src/workspace/windows/ModPanelWindow.tsx', 'src/workspace/windows/F184Window.tsx', 'src/plugins/modsCore.ts', 'src/plugins/makeMod.ts', 'src/plugins/makeModChat.js', 'src/views/mods/ModDraft.tsx']) {
+  for (const f of ['src/views/mods/ModSlots.tsx', 'src/workspace/windows/ModPanelWindow.tsx', 'src/workspace/windows/F184Window.tsx', 'src/plugins/modsCore.ts', 'src/plugins/makeMod.ts', 'src/plugins/makeModChat.ts', 'src/views/mods/ModDraft.tsx']) {
     for (const m of readFileSync(new URL('../' + f, import.meta.url), 'utf8').matchAll(/'(ws\.mods\.[a-z_]*[a-z])'/g)) used.add(m[1]);
   }
   const missing = [...used].filter(k => !(k in mods.en));

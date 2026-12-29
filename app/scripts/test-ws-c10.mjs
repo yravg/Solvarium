@@ -1042,7 +1042,7 @@ section('F47 templates: starters, stored with the project, per recipient, resolu
 
 // ============================================================================================================ helpFor / tooltips
 import * as H from '../src/workspace/logic/helpFor.js';
-import { GUIDE_IDS, parseGuide } from '../src/help/guides.js';
+import { GUIDE_IDS, parseGuide } from '../src/help/guides.ts';
 section('helpFor: what-is-this lookup for tooltips and the context menu');
 {
   const guideSections = (id) => parseGuide(id, readFileSync(join(root, 'src/help/guides/en/' + id + '.md'), 'utf8')).sections.map(s => s.id);

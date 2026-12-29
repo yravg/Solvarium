@@ -7,8 +7,8 @@ import { tr, addStrings } from '../../i18n/index.js';
 import strings from '../../i18n/ws/tutorials.json' with { type: 'json' };
 import { Input, Field, FilterChips, Section, StatusPill, EmptyState, Skeleton } from '../../design/ui/index.jsx';
 import { G } from '../shell/glyphs.jsx';
-import * as GL from '../../tutorials/gallery.js';
-import WorkflowStage from '../../tutorials/stage/WorkflowStage.jsx';
+import * as GL from '../../tutorials/gallery.ts';
+import WorkflowStage from '../../tutorials/stage/WorkflowStage.tsx';
 import '../../tutorials/tutorials.css';
 
 addStrings(strings);

@@ -9,7 +9,7 @@ import { G } from '../shell/glyphs.jsx';
 import { usePanels } from '../shell/adapter.js';
 import { INSP_PANES } from '../logic/panels.js';
 import { dockCount } from '../logic/dockFilter.js';
-import { formatToolbarTip } from '../../onboarding/p6Tooltips.js';
+import { formatToolbarTip } from '../../onboarding/p6Tooltips.ts';
 
 const Glyph = G as (props: { n: string; s?: number; style?: React.CSSProperties; cls?: string }) => React.ReactElement | null;
 

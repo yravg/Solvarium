@@ -9,7 +9,7 @@ import { devicePolicy, setDevicePolicy, loadPolicy, orgStore, POLICY_KEY } from 
 import { openRegistry, memoryBackend } from '../src/plugins/localRegistry.ts';
 import { bootExtensions } from '../src/plugins/boot.ts';
 import { runtimeFeatures } from '../src/workspace/registry.js';
-import { recordOf } from '../src/plugins/runtime.js';
+import { recordOf } from '../src/plugins/runtime.ts';
 
 let pass = 0, fail = 0;
 const ok = (c, m) => { if (c) pass++; else { fail++; console.log('FAIL  ' + m); } };

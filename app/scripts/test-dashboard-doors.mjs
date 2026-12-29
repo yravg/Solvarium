@@ -8,7 +8,7 @@ import * as E from '../src/engine/engine.js';
 import { DASH_TOOLS } from '../src/agent/intents.ts';
 import { runDashTool, dashHash } from '../src/dashboard/tools.js';
 import { normalizeDashArgs } from '../src/agent/dashChat.ts';
-import { dashEvalBoard } from '../src/agent/evalset.js';
+import { dashEvalBoard } from '../src/agent/evalset.ts';
 import { ganttViewHelpers } from '../src/state/ganttViewHelpers.ts';
 import { baseOf } from '../src/analysis/timecost/model.ts';
 import { serializeProject } from '../src/projects/store.ts';

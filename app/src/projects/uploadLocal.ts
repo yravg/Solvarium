@@ -3,7 +3,7 @@
 // Identity is the project code: a project whose code already exists in the organisation is skipped, never
 // overwritten. Demo and tutorial projects are skipped: every account has them.
 import { isDemoGalleryProject } from './store.ts';
-import { STORAGE_KEYS } from '../ids.js';
+import { STORAGE_KEYS } from '../ids.ts';
 
 export type RecordRow = [kind: string, id: string, project: string | null, data: unknown];
 

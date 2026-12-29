@@ -17,7 +17,7 @@
 // enabling', 'Groundworks & foundations', 'Superstructure', 'Envelope',
 // 'Internals & MEP', 'Externals & handover'; codes piling/concrete/excavation/
 // drainage/steel/envelope). Client data never appears here.
-import { scoreCase } from './evalset.js';
+import { scoreCase } from './evalset.ts';
 
 const PILING = ['A7', 'A8'];
 const SUPER = ['A14', 'A15', 'A16', 'A17'];

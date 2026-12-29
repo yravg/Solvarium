@@ -12,9 +12,9 @@ import { lockedTokens } from '../src/i18n/glossary.ts';
 import { explainActivity, explainScheduleLogItem } from '../src/analysis/explain/scheduleExplain.js';
 import { explainLevelling } from '../src/analysis/explain/levellingExplain.ts';
 import { getScreenHelp } from '../src/onboarding/screenHelp.ts';
-import { PLANNER_ROLES, START_HERE_STEPS, roleText, stepText } from '../src/onboarding/plannerOnboarding.js';
+import { PLANNER_ROLES, START_HERE_STEPS, roleText, stepText } from '../src/onboarding/plannerOnboarding.ts';
 import { GUIDED_TOURS, tourTitle, tourSubtitle, tourStepTitle, tourStepBody, roleNoteForStep } from '../src/onboarding/guidedTours.ts';
-import { lt } from '../src/learn/learnI18n.js';
+import { lt } from '../src/learn/learnI18n.ts';
 
 const here = path.dirname(fileURLToPath(import.meta.url));
 const SRC = path.join(here, '../src');

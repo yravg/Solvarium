@@ -1,4 +1,4 @@
-import { OPEN } from '../../alerts/store.js';
+import { OPEN } from '../../alerts/store.ts';
 import { current, nextStep } from '../../analysis/review/workflow.ts';
 import { targetOf } from '../../workspace/logic/collab.js';
 

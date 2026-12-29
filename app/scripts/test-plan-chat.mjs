@@ -15,7 +15,7 @@ import * as P from '../src/agent/planChat.ts';
 import * as G from '../src/io/pdfGantt.ts';
 import { readActivityList } from '../src/io/activityList.ts';
 import { csvToWorkbook } from '../src/io/xlsxGantt.js';
-import { grids } from '../src/io/importTemplates.js';
+import { grids } from '../src/io/importTemplates.ts';
 import { routeAnswer } from '../src/agent/answers.ts';
 
 const store = new Map();

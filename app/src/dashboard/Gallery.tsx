@@ -7,8 +7,8 @@ import { tr } from '../i18n/index.ts';
 import { gatePage } from './gate.ts';
 import { galleryOf, fixAll, profileOf, recordPass, canSave, NEED_PASSES } from './autoDash.ts';
 import { QUESTIONS, AUDIENCES, KINDS } from './templateGen.ts';
-import { saveAsTemplate } from './templates.js';
-import { addTemplate } from './addins.js';
+import { saveAsTemplate } from './templates.ts';
+import { addTemplate } from './addins.ts';
 
 export interface GalleryProps {
   b: Record<string, any>;

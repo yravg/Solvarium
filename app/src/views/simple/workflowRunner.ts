@@ -1,6 +1,6 @@
 import * as E from '../../engine/engine.js';
 import { runHealth, dcmaCounts, dcmaHealthScore, openEndInfo } from '../../agent/dcma.js';
-import { runSimplePlaybook, runCadencePlaybook } from '../../agent/simplePlaybooks.js';
+import { runSimplePlaybook, runCadencePlaybook } from '../../agent/simplePlaybooks.ts';
 import { activeProvider, callModel, isDecisionProvider, providerReady, readModelConfig } from '../../agent/models.js';
 import { runRecoveryLab } from '../../workspace/logic/simpleWhatIf.js';
 import { buildPeriodUpdateQueue, detectOutOfSequence } from '../../workspace/logic/simpleProgress.js';

@@ -31,10 +31,10 @@ import { Skeleton } from './design/ui/index.jsx';
 import { SpiderStale, SpiderDragBar, P6Unchecked } from './views/SpiderBits.tsx';
 const HelpHost = React.lazy(() => import('./help/HelpHost.tsx')); // bundle plan step 4: the help overlay is its own chunk
 const UpdatePopup = React.lazy(() => import('./views/settings/UpdatePopup.tsx')); // CH14: update available pop-up (desktop app) and the web Reload banner
-import UpdatesTour from './onboarding/UpdatesTour.jsx';
+import UpdatesTour from './onboarding/UpdatesTour.tsx';
 import PlannerOnboardingHost from './onboarding/PlannerOnboardingHost.tsx';
 import GlossaryDrawer from './help/GlossaryDrawer.tsx';
-import LearnLessonHost from './learn/LearnLessonHost.jsx';
+import LearnLessonHost from './learn/LearnLessonHost.tsx';
 import { openHelp } from './help/open.js';
 import ImportPanel from './views/ImportPanel.tsx';
 import LogicRepair from './views/LogicRepair.tsx';
@@ -50,7 +50,7 @@ import { ANALYSIS_TABS } from './analysis/context.ts';
 import { MAIN_TABS, LAB_TABS } from './workspace/logic/headerNav.js';
 import { generateActive } from './workspace/logic/ribbon.js';
 import { calcState, staleNote } from './workspace/logic/calcState.js';
-import { tabLabelKey } from './ids.js';
+import { tabLabelKey } from './ids.ts';
 import { visibleTab, checksName } from './workspace/logic/tenantConfig.js';
 import { chooseStorage } from './projects/remoteStorage.ts';
 import { openPlanApi } from './projects/planApi.ts';
@@ -62,7 +62,7 @@ import { createStore } from './projects/store.ts';
 import { startMode, resumeChoice } from './workspace/logic/startOpen.js';
 import { decodeView } from './workspace/logic/viewState.ts';
 import { resolveBootTarget, getTabIsolationStore } from './workspace/logic/tabIsolation.ts';
-import { STORAGE_KEYS } from './ids.js';
+import { STORAGE_KEYS } from './ids.ts';
 import { tr, onLocale } from './i18n/index.ts';
 import { parseNum, fmtDay } from './i18n/format.ts';
 import { dataCrashError as crashError } from './crash/validate.ts';
@@ -113,8 +113,8 @@ import QuickAccess from './workspace/quick/QuickAccess.jsx';
 import GanttSplitOverlay from './views/gantt/GanttSplitOverlay.tsx';
 import { p6DatesActions } from './state/p6Dates.ts';
 import { scriptHookActions } from './state/scriptHookActions.ts'; // wave D (help-wave-D)
-import { setContextSource } from './chat/runs.js';
-import { chatContext } from './chat/digest.js';
+import { setContextSource } from './chat/runs.ts';
+import { chatContext } from './chat/digest.ts';
 
 export default class App extends React.Component {
   _mixins = mixin(this, ioActions, projectActions, scheduleActions, dataTabActions, dragLabActions, howActions, scenarioActions, agentActions, agentChatActions, settingsActions, dashboardActions, spiderActions, workspaceActions, wsWindowActions, ganttEditActions, ganttMotionActions, signalsActions, whyActions, ganttViewActions, ganttLayoutActions, validViewActions, logicActions, historyActions, viewUrlActions, teamActions, p6DatesActions, scriptHookActions, simpleActions); // state/*.js method groups, bound per instance like arrow fields

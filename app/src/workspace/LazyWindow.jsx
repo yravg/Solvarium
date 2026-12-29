@@ -4,7 +4,7 @@ import React, { Suspense, useState } from 'react';
 import { tr } from '../i18n/index.ts';
 import { lockOf } from './logic/editions.js';
 import EditionLocked from './shell/EditionLocked.jsx';
-import AskButton from '../community/AskButton.jsx';
+import AskButton from '../community/AskButton.tsx';
 
 const cache = new Map();
 function lazyOf(feature, attempt) {

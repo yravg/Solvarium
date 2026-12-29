@@ -8,7 +8,7 @@ import * as K from '../logic/keys.js';
 import { getQuick } from '../logic/quick.js';
 import { probeEmpty, EMPTY_KINDS, checklistState, readFlags, TIPS, nextTip } from '../logic/discover.js';
 import { readOnboarding } from '../../onboarding/checklist.js';
-import { parseChangelog } from '../../help/releases.js';
+import { parseChangelog } from '../../help/releases.ts';
 import { openHelp } from '../../help/open.js';
 import changelog from '../../../../CHANGELOG.md?raw';
 import RawEmptyState from '../EmptyState.jsx';

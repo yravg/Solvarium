@@ -17,7 +17,7 @@ import { draftIntent } from '../analysis/drafts/drafts.js';
 import { PROGRESS_ROUTES } from './progressChat.ts';
 import { reviewIntent } from '../analysis/drafts/reviewDrafts.ts';
 import { CLAIM_ROUTES } from './claims.ts';
-import { FILE_ROUTES } from './filesChat.js';
+import { FILE_ROUTES } from './filesChat.ts';
 import { PLAN_ROUTES } from './planChat.ts';
 
 export interface AnswerRouteSpec {

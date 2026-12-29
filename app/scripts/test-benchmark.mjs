@@ -19,7 +19,7 @@ import {
   runSuite,
 } from '../src/analysis/benchmark/engineBench.ts';
 import { loadFixtures, loadWasmForBench } from './bench-engine.mjs';
-import { TAB, TABS, tabLabelKey } from '../src/ids.js';
+import { TAB, TABS, tabLabelKey } from '../src/ids.ts';
 import * as HN from '../src/workspace/logic/headerNav.js';
 import { PAGE_TABS } from '../src/workspace/logic/focusTabs.js';
 import { resolveTab } from '../src/state/viewUrl.ts';

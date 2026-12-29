@@ -4,7 +4,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import * as E from '../src/engine/engine.js';
-import { EVAL_CASES, runEval, rulesAnswer } from '../src/agent/evalset.js';
+import { EVAL_CASES, runEval, rulesAnswer } from '../src/agent/evalset.ts';
 import { BROAD_CASES, runBroad, broadRulesAnswer } from '../src/agent/evalset.broad.ts';
 
 export const BASELINE = path.join(path.dirname(fileURLToPath(import.meta.url)), '..', 'src', 'agent', 'versions', 'holdout-baseline.json');

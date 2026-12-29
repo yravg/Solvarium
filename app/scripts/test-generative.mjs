@@ -169,7 +169,7 @@ console.log('GEN-013 parser: EN + ID wording -> intents (resolveGenerativeIntent
   eq(pick(g('simpan 3 teratas'), ['kind', 'n']), { kind: 'save_top', n: 3 }, 'ID: simpan N teratas');
   ok(g('Compare: tidy the site vs paint it blue') === null && g('What is the float of #A14?') === null && g('Level the schedule') === null, 'questions and commands are not generative intents');
   // the core edit parser is untouched: the 37 evalset cases resolve as before
-  const { EVAL_CASES: EVALSET } = await import('../src/agent/evalset.js');
+  const { EVAL_CASES: EVALSET } = await import('../src/agent/evalset.ts');
   ok(EVALSET.every(c => { const r = resolveEditIntent(p0, c.q); return r.kind === c.kind && Math.abs(r.value - c.value) < 1e-9; }), 'every evalset case still resolves to the same edit (' + EVALSET.length + ')');
   ok(EVALSET.every(c => { const r = g(c.q); return r == null || r.kind === CLARIFY_KIND ? r == null : false; }), 'no evalset case is taken by the generative parser');
 }

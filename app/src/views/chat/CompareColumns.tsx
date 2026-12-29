@@ -8,7 +8,7 @@ import type { CSSProperties, ReactElement } from 'react';
 import { tr, getLocale, intlTag } from '../../i18n/index.js';
 import { G as RawG } from '../../workspace/shell/glyphs.jsx';
 import * as H from '../../chat/homeChat.ts';
-import * as R from '../../chat/runs.js';
+import * as R from '../../chat/runs.ts';
 import { streamTurn } from '../../chat/api.ts';
 import { setPick } from './useChatShell.ts';
 import type { ChatBillingMode } from './useChatShell.ts';

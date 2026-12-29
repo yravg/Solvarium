@@ -31,7 +31,7 @@ import {
   runSimplePlaybook,
   runSdpmValuePlaybook,
   answerOfflineQuestion,
-} from '../src/agent/simplePlaybooks.js';
+} from '../src/agent/simplePlaybooks.ts';
 import {
   forkProposalToF80Scenario,
   applySpecialProposalPlan,

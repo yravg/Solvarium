@@ -21,13 +21,13 @@ import {
   roleText,
   stepText,
   startGuidedTour,
-} from './plannerOnboarding.js';
+} from './plannerOnboarding.ts';
 import { GUIDED_TOURS, getTourStep, roleNoteForStep, tourTitle, tourStepTitle, tourStepBody } from './guidedTours.ts';
 import { openGuideById } from '../help/plannerGuidesMap.js';
 import { GUIDE_OPEN_EVENT } from '../help/plannerGlossaryCore.js';
 import { setMode } from '../workspace/logic/modes.js';
-import { readLearnProgress, learnProgressSummary } from '../learn/learnStore.js';
-import { lt } from '../learn/learnI18n.js';
+import { readLearnProgress, learnProgressSummary } from '../learn/learnStore.ts';
+import { lt } from '../learn/learnI18n.ts';
 import { tourTarget, tourTargetBox, useTourCardPosition } from './tourGeometry.ts';
 import './planner-onboarding.css';
 
@@ -493,7 +493,7 @@ export default function PlannerOnboardingHost({ app }: PlannerOnboardingHostProp
             <h3 className="po-title" data-testid="guided-tour-step-title">{tourStepTitle(tourView.step)}</h3>
             <p className="po-sub">{tourStepBody(tourView.step)}</p>
             <div className="po-tour-note" data-testid="guided-tour-note">
-              {roleNoteForStep(tourView.step, state.role)}
+              {roleNoteForStep(tourView.step, state.role || 'new')}
             </div>
             <div className="po-tour-foot">
               <button

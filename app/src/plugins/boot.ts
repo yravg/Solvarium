@@ -10,7 +10,7 @@
 //     policy / killList given = used as they are, else loaded (orgStore.js loadPolicy)
 import { bestEffort } from '../util/safe.ts';
 import { openRegistry } from './localRegistry.ts';
-import { activate, deactivate } from './runtime.js';
+import { activate, deactivate } from './runtime.ts';
 import { refusal, effectiveManifest, trustOf } from './policy.ts';
 import { loadPolicy, onPolicy } from './orgStore.ts';
 import { runtimeFeatures, unregister } from '../workspace/registry.js';

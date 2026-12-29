@@ -8,7 +8,7 @@ import { generateTemplates, fillTemplate } from '../src/dashboard/templateGen.ts
 import { gatePage } from '../src/dashboard/gate.ts';
 import { priceProject, emptyInputs } from '../src/analysis/timecost/costs.js';
 import * as R from '../src/dashboard/recreate.ts';
-import { tokensOf, colourOf } from '../src/dashboard/styles.js';
+import { tokensOf, colourOf } from '../src/dashboard/styles.ts';
 import { hasVision, chatRequest } from '../src/agent/models.js';
 import { createLinkSnap } from '../../server/linkSnap.mjs';
 

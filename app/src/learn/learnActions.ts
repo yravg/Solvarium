@@ -1,6 +1,6 @@
 // "Show me" step executor for Practice Lessons (F221).
 import { commitEdit } from '../state/commit.ts';
-import { recordLearnSignal } from './learnStore.js';
+import { recordLearnSignal } from './learnStore.ts';
 
 export interface LearnPredLike {
   id: string;

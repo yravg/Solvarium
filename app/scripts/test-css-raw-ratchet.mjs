@@ -10,7 +10,7 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { darkFilter, themeCss, KEEP_COLOURS, KEEP_RULE } from '../src/workspace/logic/a11y.js';
 import { themeCssNamed } from '../src/workspace/logic/themes.js';
-import { tokensOf } from '../src/dashboard/styles.js';
+import { tokensOf } from '../src/dashboard/styles.ts';
 
 const APP = path.join(path.dirname(fileURLToPath(import.meta.url)), '..');
 const SRC = path.join(APP, 'src');

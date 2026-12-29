@@ -18,7 +18,7 @@ import { allows } from '../../plugins/policy.ts';
 import { confirmDialog } from '../../util/appDialog.ts';
 import { loadPolicy, devicePolicy, onPolicy } from '../../plugins/orgStore.ts';
 import { approveTab, stopTab, approvedTabs, onRelay } from '../../plugins/mcpRelay.ts';
-import { extTools } from '../../plugins/agentTools.js';
+import { extTools } from '../../plugins/agentTools.ts';
 import { webMcpOn, webMcpSupported, setWebMcp, webMcpTools } from '../../plugins/webmcpSwitch.ts';
 import { addStrings, tr } from '../../i18n/index.js';
 import strings from '../../i18n/ws/plgmcp.json' with { type: 'json' };

@@ -14,7 +14,7 @@ import { plannerReview } from '../plannerChecks.ts';
 import { packById, detectIndustry } from '../industry/index.ts';
 import { runUpdate, updateCycle, outOfSeq } from '../update/periodUpdate.ts';
 import { planWhatIfs, exploreScenarios } from './explore.js';
-import { runSimplePlaybook } from '../simplePlaybooks.js';
+import { runSimplePlaybook } from '../simplePlaybooks.ts';
 import { scheduleApi } from '../scheduleApi.ts';
 import { halfStep, planChanges } from '../../analysis/forensics/halfStep.ts';
 import { tiaRun } from '../../analysis/forensics/tia.js';

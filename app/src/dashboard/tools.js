@@ -9,9 +9,9 @@ import { DASH_TOOLS } from '../agent/intents.ts';
 import { boardsOf, newPage, addWidget, removeWidget, moveWidget, resizeWidget, setFilters, evaluateWidget, agentSlot, ragOf, worseRag, paintFormat } from './board.ts';
 import { normalizeDescription } from './describe.js';
 import { mergeFormat, paintable } from './format.ts';
-import { STYLES, STYLE_IDS, normalizeStyle, styleLabel } from './styles.js';
+import { STYLES, STYLE_IDS, normalizeStyle, styleLabel } from './styles.ts';
 import { CATALOGUE } from './catalogue.ts';
-import { TEMPLATES, applyTemplate } from './templates.js';
+import { TEMPLATES, applyTemplate } from './templates.ts';
 import { suggestTemplates } from './suggest.ts';
 
 const CAT = Object.fromEntries(CATALOGUE.map(c => [c.id, c]));

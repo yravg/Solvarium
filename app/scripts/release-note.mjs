@@ -7,7 +7,7 @@ import path from 'node:path';
 import { spawnSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 import { RELEASES as WHATS_NEW } from '../src/workspace/logic/whatsNew.js';
-import { parseChangelog, newestFirst } from '../src/help/releases.js';
+import { parseChangelog, newestFirst } from '../src/help/releases.ts';
 
 const APP = path.join(path.dirname(fileURLToPath(import.meta.url)), '..');
 export const NOTES = path.join(APP, 'release-notes');

@@ -3,7 +3,7 @@ import Inspection from './Inspection.tsx';
 import { tr } from '../i18n/index.ts';
 import { tableOf, ragOf } from './board.ts';
 import { pictureOk } from '../workspace/logic/dashboardCompose.js';
-import { tokensOf, DEFAULT_STYLE, groupB, readableColour } from './styles.js';
+import { tokensOf, DEFAULT_STYLE, groupB, readableColour } from './styles.ts';
 import { FORM_DRAW } from './forms/index.ts';
 import { legendRows } from '@yravg/extensions/charts';
 import { summary } from './forms/kit.tsx';

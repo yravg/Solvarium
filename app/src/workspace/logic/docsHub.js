@@ -1,7 +1,7 @@
 // F38 Documentation hub: the data behind the page. Evidence tags, the register of sources, the project schema with its Spider counterpart, requirement -> help page -> test
 // coverage, the formulas the help pages quote and the scope map from Spider MVP / v1 / v2 to SchedMate S1 .. S4. Pure: node tests check every reference against the repo
 // (help guides, docs files, package.json scripts) and the schema against the demo project, so a page that points at nothing fails a test.
-import { GUIDE_IDS } from '../../help/guides.js';
+import { GUIDE_IDS } from '../../help/guides.ts';
 import { PAYLOAD_SCHEMA } from '../../projects/schema.ts';
 import { printPage, escHtml } from '../../analysis/forensics/print.ts';
 

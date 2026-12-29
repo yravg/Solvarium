@@ -6,7 +6,7 @@ import * as E from '../src/engine/engine.js';
 import { createHost } from '../src/plugins/host.ts';
 import { applyStructural, estimateProposalImpact } from '../src/agent/agent.js';
 import { EXT_LIMITS } from '../src/plugins/extEdits.ts';
-import { descriptorsOf } from '../src/plugins/runtime.js';
+import { descriptorsOf } from '../src/plugins/runtime.ts';
 import { placedAt } from '../src/plugins/commands.ts';
 import { readFileSync } from 'node:fs';
 

@@ -1,6 +1,6 @@
 // F29 About, platform, offline and privacy: pure logic. Every figure the window shows is either read from the repo (version, commit, CHANGELOG, workflow)
 // or checked by scripts/test-ws-c10.mjs against it (budget, CI, evidence files, analytics scan). No maths of the schedule lives here.
-import { parseChangelog } from '../../help/releases.js';
+import { parseChangelog } from '../../help/releases.ts';
 
 export const BUDGET_BYTES = 4_000_000; // a reference mark for the meter; no test gates it since 2026-11-01 (docs/RELEASE.md)
 export const CEILING_BYTES = 4_194_304; // 4 MiB, docs/RELEASE.md

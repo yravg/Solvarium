@@ -13,7 +13,7 @@
 //   refusal(name, sniff = {}) -> string   the reason a file is not opened as a schedule AND the path that works (Import wizard, Import from text,
 //     MS Project "Save As XML", the chat as context); '' for a file that does import
 // Refusals never mention connecting a model: every role here has an offline path.
-import { grids } from '../io/importTemplates.js';
+import { grids } from '../io/importTemplates.ts';
 import { progressFromGrid } from './progressAttach.ts';
 import { costSheet } from './costActuals.ts';
 

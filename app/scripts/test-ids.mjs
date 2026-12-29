@@ -10,7 +10,7 @@ let fail = 0;
 const ok = (c, m) => { console.log((c ? '  ✓ ' : '  ✗ ') + m); if (!c) fail++; };
 const src = (f) => readFileSync(join(app, 'src', f), 'utf8');
 
-const ids = await import('../src/ids.js');
+const ids = await import('../src/ids.ts');
 const HN = await import('../src/workspace/logic/headerNav.js');
 const en = (await import('../src/i18n/en.ts')).default;
 const id = (await import('../src/i18n/id.ts')).default;
@@ -34,7 +34,7 @@ const walk = (d) => readdirSync(d).flatMap(n => { const p = join(d, n); return s
 const offenders = [];
 for (const f of walk(join(app, 'src')).filter(f => /\.(js|jsx)$/.test(f))) {
   const r = relative(app, f).split(sep).join('/');
-  if (r === 'src/ids.js' || LEGACY.has(r)) continue;
+  if (r === 'src/ids.ts' || LEGACY.has(r)) continue;
   const s = readFileSync(f, 'utf8').split(/\r?\n/).filter(l => !/^\s*(\/\/|\*)/.test(l)).join('\n'); // comments may name a key
   for (const v of vals) for (const q of ["'", '"', '`']) if (s.includes(q + v + q)) offenders.push(r + ' ' + v);
 }

@@ -6,7 +6,7 @@ import { chromium } from 'playwright';
 import { spawn, spawnSync } from 'node:child_process';
 import { join, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { STYLE_IDS } from '../src/dashboard/styles.js';
+import { STYLE_IDS } from '../src/dashboard/styles.ts';
 
 const app = join(dirname(fileURLToPath(import.meta.url)), '..'), PORT = +(process.env.UI_PORT || 33097), BASE = 'http://localhost:' + PORT, SHOT = process.env.SHOT_DIR;
 const NATIVE = new Set(['histogram', 'stacked', 'line', 'banana', 'pie', 'kpi', 'ranked', 'stepper', 'table', 'notes']);

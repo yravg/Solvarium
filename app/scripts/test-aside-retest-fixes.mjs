@@ -29,7 +29,7 @@ function check(name, fn) {
 }
 
 check('N1: TermPopover provides accessible hover/focus popover with Glossary and Guide links', () => {
-  const tp = readFileSync(resolve(root, 'app/src/help/TermPopover.jsx'), 'utf8');
+  const tp = readFileSync(resolve(root, 'app/src/help/TermPopover.tsx'), 'utf8');
   assert.match(tp, /role="tooltip"/);
   assert.match(tp, /data-testid="term-popover-glossary"/);
   assert.match(tp, /data-testid="term-popover-guide"/);

@@ -10,7 +10,7 @@
 import assert from 'node:assert/strict';
 import { fileURLToPath } from 'node:url';
 import { loadKit } from './agent-harness.mjs';
-import * as EV from '../src/agent/evalset.js';
+import * as EV from '../src/agent/evalset.ts';
 import { MENUS, CLASH } from '../src/workspace/p6mode/menu.js';
 import { TERMS } from '../src/workspace/logic/glossary.js';
 

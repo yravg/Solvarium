@@ -4,7 +4,7 @@
 // falling back to the rules when the model gives no tool call). Scoring only: nothing is applied.
 import * as E from '../../engine/engine.js';
 import * as Agent from '../../agent/agent.js';
-import { EVAL_CASES, rulesAnswer, runEval, scoreCase } from '../../agent/evalset.js';
+import { EVAL_CASES, rulesAnswer, runEval, scoreCase } from '../../agent/evalset.ts';
 import { BROAD_CASES, runBroad, broadRulesAnswer, isGenerative } from '../../agent/evalset.broad.ts';
 import { REALWORLD_CASES, caseQuestion } from '../../agent/evalset.realworld.ts';
 import { buildGrounding, normalizeArgs, providerFor, readModelConfig } from '../../agent/models.js';

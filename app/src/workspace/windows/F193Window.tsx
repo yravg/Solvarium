@@ -1,17 +1,17 @@
 // G36 Site canvas window. Canvas data lives in ext.F193 (api.setExt, one Undo per edit); the only schedule edit is "Apply to the schedule",
 // which is one api.commit. Pure logic: src/site/canvas.js, paint.js, upload.js. Boards: docs/design/site-canvas (SC01..SC11).
 import React, { useState, useRef, useEffect, useMemo } from 'react';
-import '../../site/strings.js';
+import '../../site/strings.ts';
 import './site.css';
 import { Root, Strip, Panel, Btn, Seg, Check, Note, Tag } from './c02ui.tsx';
 import { clearFilter } from '../logic/appOps.js';
 import { cleanCanvas, addBlock, moveBlock, resizeBlock, setShape, setText, renameBlock, removeBlock, tieTasks, untieTasks, blocksOf, addSequence, removeSequence,
-  sequenceChains, setImage, setLock, setPage, setSnap, blocksFromProperty, BOARD, GRID, TEXT_MIN, TEXT_MAX, MIN_SIZE } from '../../site/canvas.js';
-import { blockPaint, readable, stepDay, groupByBlock, filterByBlocks, staleTies, applySequence, STATUS_COLOURS } from '../../site/paint.js';
+  sequenceChains, setImage, setLock, setPage, setSnap, blocksFromProperty, BOARD, GRID, TEXT_MIN, TEXT_MAX, MIN_SIZE } from '../../site/canvas.ts';
+import { blockPaint, readable, stepDay, groupByBlock, filterByBlocks, staleTies, applySequence, STATUS_COLOURS } from '../../site/paint.ts';
 import { extOf, computeTable, display } from '../logic/userFields.js';
-import { solutionLapse } from '../../site/lapse.js';
-import { checkUpload, MAX_PAGES } from '../../site/upload.js';
-import { SAMPLE_NAME, sampleBytes } from '../../site/sample.js';
+import { solutionLapse } from '../../site/lapse.ts';
+import { checkUpload, MAX_PAGES } from '../../site/upload.ts';
+import { SAMPLE_NAME, sampleBytes } from '../../site/sample.ts';
 import type { WinWindowProps } from './winApi.ts';
 
 const MIME: any = { png: 'image/png', jpg: 'image/jpeg', svg: 'image/svg+xml', pdf: 'application/pdf' };
@@ -66,7 +66,7 @@ export default function F193Window({ api }: WinWindowProps) {
   useEffect(() => {
     if (!img || img.kind !== 'pdf') { setPdfUrl(''); return undefined; }
     let live: any = true;
-    import('../../site/pdfRender.js').then((m: any) => m.renderPage(fromDataUrl(img.data), img.page)).then((u: any) => { if (live) setPdfUrl(u); }).catch(() => { if (live) say('bad', t('err_read', { name: img.name })); });
+    import('../../site/pdfRender.ts').then((m: any) => m.renderPage(fromDataUrl(img.data), img.page)).then((u: any) => { if (live) setPdfUrl(u); }).catch(() => { if (live) say('bad', t('err_read', { name: img.name })); });
     return () => { live = false; };
   }, [img && img.data, img && img.page]); // eslint-disable-line react-hooks/exhaustive-deps
   const imgUrl: any = img ? (img.kind === 'pdf' ? pdfUrl : img.data) : '';
@@ -91,7 +91,7 @@ export default function F193Window({ api }: WinWindowProps) {
     const name: any = file.name, bytes: any = new Uint8Array(await file.arrayBuffer());
     let c: any = checkUpload({ bytes, size: file.size }), pages: any = 1;
     if (c.ok && c.kind === 'pdf') {
-      try { pages = await (await import('../../site/pdfRender.js')).countPages(bytes); } catch { say('bad', t('err_t') + '. ' + t('err_read', { name })); return; }
+      try { pages = await (await import('../../site/pdfRender.ts')).countPages(bytes); } catch { say('bad', t('err_t') + '. ' + t('err_read', { name })); return; }
       c = checkUpload({ bytes, size: file.size, pages });
     }
     if (!c.ok) {
@@ -173,7 +173,7 @@ export default function F193Window({ api }: WinWindowProps) {
     if (source === 'markup') {
       if (!img || img.kind !== 'pdf') { say('info', t('gen_no_pdf')); return; }
       let rects;
-      try { rects = await (await import('../../site/pdfRender.js')).readMarkups(fromDataUrl(img.data), img.page); } catch { say('bad', t('err_markup', { name: img.name })); return; }
+      try { rects = await (await import('../../site/pdfRender.ts')).readMarkups(fromDataUrl(img.data), img.page); } catch { say('bad', t('err_markup', { name: img.name })); return; }
       if (!rects.length) { say('info', t('gen_empty_markup')); return; }
       const m: any = blocksFromProperty(canvas, project, { kind: 'markup', rects });
       if (!m.added) { say('info', t('gen_none_markup')); return; }

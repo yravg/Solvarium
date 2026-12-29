@@ -7,7 +7,7 @@ import { ACTIVITY_TYPES, DUR_TYPES, PCT_TYPES } from '../../io/p6TaskFields.ts';
 import * as G from './generalStatus.js';
 import { openGuideById } from '../../help/plannerGuidesMap.js';
 import { openGlossaryDrawer } from '../../help/plannerGlossaryCore.js';
-import TermPopover from '../../help/TermPopover.jsx';
+import TermPopover from '../../help/TermPopover.tsx';
 
 addStrings(strings);
 

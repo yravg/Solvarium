@@ -4,7 +4,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import * as E from '../src/engine/engine.js';
-import { EVAL_CASES, runEval, rulesAnswer, DASH_CASES, scoreDashCase, dashAnswer, dashCaseBoard } from '../src/agent/evalset.js';
+import { EVAL_CASES, runEval, rulesAnswer, DASH_CASES, scoreDashCase, dashAnswer, dashCaseBoard } from '../src/agent/evalset.ts';
 import { BROAD_CASES, runBroad, broadRulesAnswer } from '../src/agent/evalset.broad.ts';
 import { REALWORLD_CASES, caseQuestion, scoreCase } from '../src/agent/evalset.realworld.ts';
 

@@ -9,23 +9,23 @@ import { CATALOGUE } from './catalogue.ts';
 import { suggestTemplates } from './suggest.ts';
 import Gallery from './Gallery.tsx';
 import Recreate from './Recreate.tsx';
-import { TEMPLATES, applyTemplate } from './templates.js';
+import { TEMPLATES, applyTemplate } from './templates.ts';
 import { toDescription } from './convert.ts';
 import { writeXlsx, XLSX_MIME } from '../analysis/quality/xlsx.ts';
 import { downloadFile } from '../util/download.ts';
 import { bestEffort } from '../util/safe.ts';
 import Chart, { ValuesTable } from './Chart.tsx';
 import { ADDIN } from './describe.js';
-import { galleryTemplates, tileState, tileWindows, codeTileDescription, sharePost, sourceOf } from './addins.js';
-import { recordOf } from '../plugins/runtime.js';
+import { galleryTemplates, tileState, tileWindows, codeTileDescription, sharePost, sourceOf } from './addins.ts';
+import { recordOf } from '../plugins/runtime.ts';
 import { runtimeFeatures } from '../workspace/registry.js';
 import { openDashProposal } from '../agent/dashApp.ts';
 import WidgetEditor from './WidgetEditor.tsx';
 import StylePicker from './StylePicker.tsx';
-import { STYLES, normalizeStyle, tokensOf, densityOf, styleLabel, directionOf } from './styles.js';
+import { STYLES, normalizeStyle, tokensOf, densityOf, styleLabel, directionOf } from './styles.ts';
 import { PageHead, Margin, Keys } from './PageDetails.tsx';
 import { slugOf } from './pageDetails.ts';
-import { loadStyleFonts } from './styleFonts.js';
+import { loadStyleFonts } from './styleFonts.ts';
 import { FORM_DRAW } from './forms/index.ts';
 import { tileVars } from './format.ts';
 import './board.css';
@@ -177,7 +177,7 @@ function Tile({ print, w, res, b, edit, onKey, onGrip, onCorner, onRemove, onDro
       aria-label={mark ? title + ' · ' + tr('ws.wc.db_ghost_' + mark) : title}
       data-dstyle={eff.name} style={{ ...(own ? tokensOf(eff) : null), ...tileVars(fmt.tile), '--x': L.x + 1, '--y': L.y + 1, '--w': L.w, '--h': L.h, '--hpx': L.h * pitch.rowH - pitch.gap + 'px' } as React.CSSProperties}>
       {edit ? <button type="button" className="dshb-grip" data-testid={'dash-grip-' + w.id} aria-label={tr('ws.wc.db_grip', { t: title })} onKeyDown={onKey} onPointerDown={onGrip}>⠿ {preview ? tr('ws.wc.db_drop', { w: L.w }) : tr('ws.wc.db_drag')}</button> : null}
-      {run ? <div className="th"><HeadDetail dir={dir} w={w} res={res} n={n} slug={slug} /><strong style={fmt.title && fmt.title.align ? { textAlign: fmt.title.align } : undefined}>{title}</strong>{w.catalogue ? <span className="dshb-id">{tr('ws.wc.db_id', { id: w.catalogue })}</span> : null}{dir === 'ledger' ? <LedgerChips w={w} res={res} /> : null}{own ? <span className="dshb-id" data-testid={'dash-own-style-' + w.id} title={tr('ws.wc.db_tile_style', { s: styleLabel(own) })}>{own === 'classic' ? styleLabel(own) : own}</span> : null}
+      {run ? <div className="th"><HeadDetail dir={dir ?? ''} w={w} res={res} n={n} slug={slug} /><strong style={fmt.title && fmt.title.align ? { textAlign: fmt.title.align } : undefined}>{title}</strong>{w.catalogue ? <span className="dshb-id">{tr('ws.wc.db_id', { id: w.catalogue })}</span> : null}{dir === 'ledger' ? <LedgerChips w={w} res={res} /> : null}{own ? <span className="dshb-id" data-testid={'dash-own-style-' + w.id} title={tr('ws.wc.db_tile_style', { s: styleLabel(own) })}>{own === 'classic' ? styleLabel(own) : own}</span> : null}
         {st && st.rec ? <>{srcBadge(sourceOf(st.rec))}<span className="dshb-id">{[tr('ws.wc.db_x_sandboxed'), ...(st.rec.manifest.scopes || [])].join(' · ')}</span></> : null}
         {mark ? null : <button type="button" className="tm" aria-haspopup="menu" aria-expanded={menu} aria-label={tr('ws.wc.db_menu')} data-testid={'dash-menu-' + w.id} onClick={() => setMenu(!menu)}>⋯</button>}
         {menu ? <div className="dshb-menu" role="menu">
@@ -392,7 +392,7 @@ function ShareBox({ b, page, onClose }: { b: Record<string, any>; page: Record<s
   const publish = async () => {
     setBusy(true); setMsg(null);
     try {
-      const { getClient } = await import('../community/client.js'), r = await getClient().post(s.post);
+      const { getClient } = await import('../community/client.ts'), r = await getClient().post(s.post);
       setMsg(tr('ws.wc.db_share_done'));
       if (b.api) b.api.open('F175', { id: r.post.id });
     } catch (e: any) { setMsg(tr('ws.wc.db_share_failed', { msg: (e && e.message) || String(e) })); } finally { setBusy(false); }

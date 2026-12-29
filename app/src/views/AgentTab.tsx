@@ -4,7 +4,7 @@ import type { CSSProperties, KeyboardEvent } from 'react';
 import { editsProposedLine, editsAcceptedLine, estimatedImpactLine } from '../agent/wording.js';
 import { formatAgentTime, CHAT_MODES } from '../agent/steps.ts';
 import { pillLabels } from '../agent/mentions.js';
-import { templateGroups } from '../agent/templates.js';
+import { templateGroups } from '../agent/templates.ts';
 import { InlineHashes as RawInlineHashes, PillLabels, AgentAvatar, Markdown as RawMarkdown, ProcessingSteps, StepsFold, MatchRows as RawMatchRows } from './AgentBits.tsx';
 import MentionInput from './MentionInput.tsx';
 import BrainView from './BrainView.tsx';

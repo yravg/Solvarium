@@ -12,7 +12,7 @@ import { fileURLToPath, pathToFileURL } from 'node:url';
 import * as E from '../src/engine/engine.js';
 import { FORM_KEYS, normalizeDescription } from '../src/dashboard/describe.js';
 import { CATALOGUE, FORMS } from '../src/dashboard/catalogue.ts';
-import { STYLE_IDS, tokensOf, densityOf } from '../src/dashboard/styles.js';
+import { STYLE_IDS, tokensOf, densityOf } from '../src/dashboard/styles.ts';
 import { evaluateQuery } from '../src/dashboard/query.js';
 import { sampleResult } from '../src/dashboard/forms/sample.ts';
 import { priceProject, emptyInputs } from '../src/analysis/timecost/costs.js';

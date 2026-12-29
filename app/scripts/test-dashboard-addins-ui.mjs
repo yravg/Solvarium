@@ -6,7 +6,7 @@
 import { chromium } from 'playwright';
 import { join } from 'node:path';
 import { openTab } from './nav-lib.mjs';
-import { TEMPLATES, saveAsTemplate, exportTemplateFile } from '../src/dashboard/templates.js';
+import { TEMPLATES, saveAsTemplate, exportTemplateFile } from '../src/dashboard/templates.ts';
 
 const BASE = process.env.UI_URL || 'http://localhost:33033', SHOT = process.env.SHOT_DIR;
 let fails = 0;

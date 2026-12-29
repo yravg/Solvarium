@@ -12,7 +12,7 @@ import {
   restoreSharedBackup,
   listAllSharedRows,
 } from '../../projects/sharedDicts.ts';
-import { STORAGE_KEYS } from '../../ids.js';
+import { STORAGE_KEYS } from '../../ids.ts';
 import { bestEffort } from '../../util/safe.js';
 import {
   ACCRUAL_TYPES,

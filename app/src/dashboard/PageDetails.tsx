@@ -1,7 +1,7 @@
 import React, { useId } from 'react';
 import { tr } from '../i18n/index.ts';
 import { fmtV } from './Chart.tsx';
-import { directionOf, styleLabel } from './styles.js';
+import { directionOf, styleLabel } from './styles.ts';
 import * as D from './pageDetails.ts';
 
 // DFS-020 (canvas F08): each uiux direction's memorable detail on the page, drawn above (or beside) the grid in the page style.

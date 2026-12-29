@@ -11,7 +11,7 @@ import { download } from '../../analysis/forensics/xlsx.ts';
 import strings from '../../i18n/ws/pl2r.json' with { type: 'json' };
 import { Chip, Btn, Sec, Check, today } from './c10kit.tsx';
 import { showInGantt } from './c04kit.tsx';
-import * as N from '../../alerts/notify.js'; // FEAT-24: 'report shared' through the FEAT-11 senders
+import * as N from '../../alerts/notify.ts'; // FEAT-24: 'report shared' through the FEAT-11 senders
 
 addStrings(strings);
 

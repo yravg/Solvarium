@@ -5,7 +5,7 @@ import { tr, useLocale } from '../i18n/index.ts';
 import { GLOSSARY_ENTRIES, GLOSSARY_DRAWER_EVENT } from './plannerGlossaryData.ts';
 import type { GlossaryEntry } from './plannerGlossaryData.ts';
 import { searchGlossary } from './plannerGlossaryCore.js';
-import { readPlannerOnboarding } from '../onboarding/plannerOnboarding.js';
+import { readPlannerOnboarding } from '../onboarding/plannerOnboarding.ts';
 import './glossary-drawer.css';
 
 export type GlossaryToolFilter = 'all' | 'p6' | 'msp' | 'spider';

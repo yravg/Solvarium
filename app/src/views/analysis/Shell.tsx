@@ -7,7 +7,7 @@ import { healthInput } from '../../agent/dcma.js';
 import { AREAS, ANALYSIS_TABS } from '../../analysis/context.ts';
 import { REGISTRY, loadArea, loadAllAreas } from './areas.lazy.ts';
 import { tr, useLocale } from '../../i18n/index.js';
-import TermPopover from '../../help/TermPopover.jsx';
+import TermPopover from '../../help/TermPopover.tsx';
 import { LazyBody } from '../../workspace/shell/LazyBody.jsx';
 import { Skeleton } from '../../design/ui/index.jsx';
 
