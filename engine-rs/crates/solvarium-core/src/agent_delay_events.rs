@@ -168,10 +168,57 @@ fn duration_in(quote: &str, dates: &[(String, String)]) -> Option<DelayCandidate
     None
 }
 
+fn range_in(quote: &str, dates: &[(String, String)]) -> Option<((String, String), (String, String))> {
+    for i in 0..dates.len().saturating_sub(1) {
+        let (a_txt, a_iso) = &dates[i];
+        let (b_txt, b_iso) = &dates[i + 1];
+        if a_txt.is_empty() || b_txt.is_empty() || b_iso <= a_iso {
+            continue;
+        }
+        let Some(at) = quote.find(a_txt.as_str()) else {
+            continue;
+        };
+        let after_a = at + a_txt.len();
+        let Some(rel_bt) = quote[after_a..].find(b_txt.as_str()) else {
+            continue;
+        };
+        let bt = after_a + rel_bt;
+        let before = quote[..at].trim_end().to_ascii_lowercase();
+        let between = quote[after_a..bt].trim().to_ascii_lowercase();
+        let before_ok = before.ends_with("from") || before.ends_with("between");
+        let between_ok = matches!(between.as_str(), "to" | "until" | "till" | "and");
+        if before_ok && between_ok {
+            return Some(((a_txt.clone(), a_iso.clone()), (b_txt.clone(), b_iso.clone())));
+        }
+    }
+    None
+}
+
 /// Shorten a delay event title to <= 60 chars on a word boundary.
 #[must_use]
 pub fn short_title(t: &str) -> String {
-    let s = t.trim().trim_end_matches(['.', ';', ':', ',']).trim();
+    const STARTERS: &[&str] = &[
+        "The", "This", "These", "We", "Our", "Please", "Further", "Following",
+        "Due", "Dear", "Under", "Pursuant", "With",
+    ];
+    let mut split_at = t.len();
+    for (idx, _) in t.match_indices(' ') {
+        if idx > 0 {
+            let prev = t.as_bytes()[idx - 1];
+            if prev.is_ascii_lowercase() || prev.is_ascii_digit() || prev == b')' {
+                let rest = t[idx..].trim_start();
+                let word = rest
+                    .split(|c: char| !c.is_ascii_alphanumeric())
+                    .next()
+                    .unwrap_or("");
+                if STARTERS.contains(&word) {
+                    split_at = idx;
+                    break;
+                }
+            }
+        }
+    }
+    let s = t[..split_at].trim().trim_end_matches(['.', ';', ':', ',']).trim();
     if s.chars().count() <= 60 {
         return s.to_string();
     }
@@ -324,9 +371,13 @@ pub fn delay_candidates(doc_ref: &Value, project: &Value) -> Vec<DelayCandidate>
             }
 
             let mut dur = None;
+            let mut range = None;
             for &ri in &ridxs {
                 if dur.is_none() {
                     dur = duration_in(&rows[ri].quote, &rows[ri].dates);
+                }
+                if range.is_none() {
+                    range = range_in(&rows[ri].quote, &rows[ri].dates);
                 }
             }
 
@@ -349,16 +400,33 @@ pub fn delay_candidates(doc_ref: &Value, project: &Value) -> Vec<DelayCandidate>
                     ));
                 }
                 Some(w)
+            } else if let Some(((ref a_txt, ref a_iso), (ref b_txt, ref b_iso))) = range {
+                let w = working_days_between(a_iso, b_iso);
+                dur = Some(DelayCandidateDuration {
+                    n: w,
+                    unit: "range".to_string(),
+                    text: format!("{a_txt} to {b_txt}"),
+                });
+                uncertain.push(format!(
+                    "duration: counted from {} to {}, {w} working days Monday to Friday, holidays not counted",
+                    dmy(a_iso),
+                    dmy(b_iso)
+                ));
+                Some(w)
             } else {
                 uncertain.push("duration: not stated".to_string());
                 None
             };
 
-            let d0 = ridxs
-                .iter()
-                .flat_map(|&ri| rows[ri].dates.iter())
-                .next()
-                .cloned();
+            let d0 = if let Some((a, _)) = range {
+                Some(a)
+            } else {
+                ridxs
+                    .iter()
+                    .flat_map(|&ri| rows[ri].dates.iter())
+                    .next()
+                    .cloned()
+            };
             let date = if let Some((dtxt, diso)) = d0 {
                 Some(DelayCandidateDate {
                     iso: diso,

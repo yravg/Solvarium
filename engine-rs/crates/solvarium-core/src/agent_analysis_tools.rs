@@ -36,10 +36,10 @@ fn module_for_key(key: &str) -> &'static str {
         "costcurve" => "Time–Cost",
         "report" => "Reports",
         "crash" => "Time–Cost · Crash",
-        "quality" => "Assurance · Quality",
+        "quality" => "Assurance · DCMA",
         "trace" => "Reports · Trace",
         "diff" => "Forensics · Compare",
-        "guards" => "Assurance · Quality",
+        "guards" => "Assurance · Logic guards",
         "openends" | "cleanse" => "Assurance · Cleanse",
         "fragnet" => "Forensics · TIA",
         "risks" => "Risk · Register",
@@ -325,8 +325,15 @@ pub fn compare_earlier(record: &Value, earlier: &[Value]) -> Option<Value> {
     let cur_rev = record.get("rev").and_then(|v| v.as_str()).unwrap_or("");
     let when = e
         .get("when")
-        .and_then(|v| v.as_str())
-        .map(|s| s.chars().take(10).collect::<String>())
+        .and_then(|v| {
+            if let Some(s) = v.as_str() {
+                Some(s.chars().take(10).collect::<String>())
+            } else {
+                v.as_i64()
+                    .or_else(|| v.as_f64().map(|f| f as i64))
+                    .map(|ms| crate::agent_context_read::add_days_iso("1970-01-01", ms.div_euclid(86_400_000)))
+            }
+        })
         .unwrap_or_else(|| "1970-01-01".to_string());
     let same = e_head == headline && e_rev == cur_rev;
     let text = if same {

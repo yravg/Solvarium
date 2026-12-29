@@ -61,14 +61,9 @@ export function completeAt(text: unknown, offset: number, mode: DevEditorMode | 
 
 export function lint(text: string, mode: DevEditorMode | string, path = 'file'): EditorLintDiagnostic[] {
   if (mode === 'spd') { try { return diagnose(text, {}).map((d: any) => ({ line: d.line, severity: d.severity, message: d.message })); } catch { return []; } }
-  const src = String(text);
-  const safeCode =
-    mode === 'js' || mode === 'html'
-      ? src.split('\n').map((l) => (l.length < 16 ? l + ' '.repeat(16 - l.length) : l)).join('\n')
-      : src;
   const w = requireAgentWasm(
     'lint',
-    wasmPluginDevEditor<{ lint?: EditorLintDiagnostic[] }>({ lintCode: safeCode, lintMode: String(mode), lintPath: path }),
+    wasmPluginDevEditor<{ lint?: EditorLintDiagnostic[] }>({ lintCode: String(text), lintMode: String(mode), lintPath: path }),
     () => ({ lint: [] }),
   );
   return Array.isArray(w.lint) ? w.lint : [];

@@ -9,6 +9,7 @@
 // project stay silent. Only the latest ingested revision of a document is read.
 import { acceptProposal, validateRisk } from '../analysis/risk/register.js';
 import { STORAGE_KEYS } from '../ids.ts';
+import { requireAgentWasm, wasmAgentDocRisks } from '../engine/agentWasmBridge.ts';
 
 export interface WikiFactCite {
   doc: string;
@@ -60,12 +61,6 @@ export interface ApplyDocRisksResult {
   refused: Array<{ id: string; error: string }>;
 }
 
-const norm = (s: unknown): string => String(s || '').toLowerCase().replace(/[^a-z0-9]+/g, ' ').trim();
-const FIELD: Record<string, string> = { activities: 'acts', activity: 'acts', probability: 'prob', impact: 'impact', owner: 'owner', mitigation: 'mitigation', category: 'category' };
-const cite = (f: WikiFact): string => `${f.cite.doc} rev ${f.cite.revision}, ${f.cite.loc}`;
-const LABEL: Record<string, string> = { prob: 'probability (%)', impact: 'impact as optimistic / most likely / pessimistic working days' };
-
-/** The facts of the user's knowledge base ([] outside a browser or without one). */
 export function kbFacts(): WikiFact[] {
   try {
     const raw = globalThis.localStorage.getItem(STORAGE_KEYS.wiki);
@@ -73,46 +68,19 @@ export function kbFacts(): WikiFact[] {
   } catch { return []; }
 }
 
-/** facts: wiki facts in ingest order. → { rows, questions: [{ row, field, text, cite }] } */
 export function docRisks(
   facts: ReadonlyArray<WikiFact> | null | undefined,
   { project, register = [] }: { project: { activities: Array<{ id: string; [k: string]: unknown }> }; register?: Array<Record<string, any>> },
 ): { rows: DocRiskRow[]; questions: DocRiskQuestion[] } {
-  const live = new Map(project.activities.map((a) => [a.id.toLowerCase(), a.id]));
-  const last = new Map<string, string | number>();
-  for (const f of facts || []) last.set(f.cite.doc, f.cite.revision);
-  const blocks: Array<{ doc: string; head: WikiFact; f: Record<string, WikiFact> }> = [];
-  let cur: { doc: string; head: WikiFact; f: Record<string, WikiFact> } | null = null;
-  for (const f of facts || []) {
-    if (last.get(f.cite.doc) !== f.cite.revision) continue;
-    if (f.key === 'risk') { blocks.push(cur = { doc: f.cite.doc, head: f, f: {} }); continue; }
-    const k = FIELD[f.key];
-    if (!k || !cur || cur.doc !== f.cite.doc) { cur = null; continue; }
-    if (!cur.f[k]) cur.f[k] = f;
-  }
-  const rows: DocRiskRow[] = [], questions: DocRiskQuestion[] = [];
-  for (const b of blocks) {
-    const m = /^(R-\d+)\b[\s:.-]*(.*)$/i.exec(b.head.value), title = (m ? m[2] : b.head.value).trim();
-    const reg = register.find((r) => r.status !== 'closed' && (m ? String(r.id).toLowerCase() === m[1].toLowerCase() : norm(r.title) === norm(title)));
-    const acts = b.f.acts ? [...new Set(b.f.acts.value.split(/[\s,;]+/).map((x) => live.get(x.toLowerCase())).filter((x): x is string => Boolean(x)))] : [];
-    if (!reg && !acts.length) continue;
-    const id = 'D-' + String(rows.length + 1).padStart(2, '0'), est: Record<string, any> = {}, refs: Record<string, string> = { risk: cite(b.head) }, ask: string[] = [];
-    const pm = b.f.prob && /(\d+(?:\.\d+)?)\s*%/.exec(b.f.prob.value), im = b.f.impact && b.f.impact.value.match(/\d+(?:\.\d+)?/g);
-    if (pm && +pm[1] <= 100) { est.prob = +pm[1]; refs.prob = cite(b.f.prob); } else if (b.f.prob || !reg) ask.push('prob');
-    if (im && im.length === 3 && +im[0] <= +im[1] && +im[1] <= +im[2]) { Object.assign(est, { o: +im[0], ml: +im[1], p: +im[2] }); refs.impact = cite(b.f.impact); } else if (b.f.impact || !reg) ask.push('impact');
-    for (const k of ['owner', 'mitigation', 'category']) if (b.f[k]) est[k] = b.f[k].value;
-    if (reg && acts.length) est.acts = acts;
-    const patch = reg ? Object.fromEntries(Object.entries(est).filter(([k, v]) => JSON.stringify(reg[k]) !== JSON.stringify(v))) : null;
-    if (reg && !Object.keys(patch!).length && !ask.length) continue; // the register already says what the document says
-    for (const k of ask) questions.push({ row: id, field: k, cite: cite(b.f[k] || b.head), text: `${reg ? reg.id + ' ' : ''}${title || reg?.title}: what is the ${LABEL[k]}? ${b.f[k] ? `"${b.f[k].value}" cannot be read as a figure` : 'Not stated'} in ${cite(b.f[k] || b.head)}.` });
-    const said = [est.prob != null ? `Probability ${est.prob}% (${refs.prob}).` : '', est.ml != null ? `Impact ${est.o} / ${est.ml} / ${est.p} wd (${refs.impact}).` : ''].filter(Boolean).join(' ');
-    rows.push({
-      id, origin: 'document', kind: 'document', status: 'proposed', state: reg ? 'update' : 'new',
-      ...(reg ? { inRegister: reg.id, patch, acts: est.acts || reg.acts, title: reg.title } : { ...est, acts, title }),
-      text: `${reg ? 'Update ' + reg.id : title} · from ${refs.risk}.${said ? ' ' + said : ''}`, refs, ask, evidence: [{ kind: 'document', label: refs.risk }], weight: 0,
-    });
-  }
-  return { rows, questions };
+  return requireAgentWasm(
+    'docRisks',
+    wasmAgentDocRisks<{ rows: DocRiskRow[]; questions: DocRiskQuestion[] }>({
+      facts: facts || [],
+      actIds: (project.activities || []).map((a) => a.id),
+      register,
+    }),
+    () => ({ rows: [], questions: [] }),
+  );
 }
 
 /** The write path: document rows into the register. answers = { [row id]: { prob, o, ml, p } } settles a question; an unanswered estimate takes the

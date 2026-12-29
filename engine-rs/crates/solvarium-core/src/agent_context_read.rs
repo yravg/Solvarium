@@ -459,7 +459,7 @@ fn contains_word_phrase(haystack: &str, phrase: &str) -> bool {
 }
 
 fn extract_clauses(s: &str) -> Vec<String> {
-    let mut out = Vec::new();
+    let mut hits: Vec<(usize, String)> = Vec::new();
     let lo = s.to_ascii_lowercase();
     for kw in ["sub-clause ", "subclause ", "clause ", "article ", "section ", "cl. "] {
         let mut start = 0;
@@ -485,12 +485,17 @@ fn extract_clauses(s: &str) -> Vec<String> {
                             && (2..=4).contains(&close) {
                                 c.push_str(&tail[..=close]);
                             }
-                    if !out.contains(&c) {
-                        out.push(c);
-                    }
+                    hits.push((abs, c));
                 }
             }
             start = abs + kw.len();
+        }
+    }
+    hits.sort_by_key(|(pos, _)| *pos);
+    let mut out = Vec::new();
+    for (_, c) in hits {
+        if !out.contains(&c) {
+            out.push(c);
         }
     }
     out
@@ -544,15 +549,31 @@ fn extract_periods(s: &str, page: Option<u32>) -> Vec<DocPeriodHit> {
                             let tail = &s[after_phrase_pos..];
                             let tail_dates = find_dates_in_sentence(tail);
                             let from = tail_dates.first().and_then(|(ds, _, dtxt, diso)| {
-                                let between = tail[..*ds].trim().to_ascii_lowercase();
-                                if between.starts_with("of")
-                                    || between.starts_with("from")
-                                    || between.starts_with("after")
-                                    || between.starts_with("following")
+                                let mut between = tail[..*ds].trim().to_ascii_lowercase();
+                                let mut clean_dtxt = dtxt.as_str();
+                                if between.is_empty()
+                                    && let Some(stripped) = clean_dtxt.strip_prefix("of ").or_else(|| clean_dtxt.strip_prefix("Of "))
                                 {
+                                    between = "of".to_string();
+                                    clean_dtxt = stripped;
+                                }
+                                if matches!(
+                                    between.as_str(),
+                                    "of" | "from"
+                                        | "after"
+                                        | "following"
+                                        | "of the"
+                                        | "from the"
+                                        | "after the"
+                                        | "following the"
+                                        | "of the date of"
+                                        | "from the date of"
+                                        | "after the date of"
+                                        | "following the date of"
+                                ) {
                                     Some(DatedRef {
                                         iso: diso.clone(),
-                                        text: dtxt.clone(),
+                                        text: clean_dtxt.to_string(),
                                     })
                                 } else {
                                     None
@@ -585,6 +606,46 @@ fn extract_periods(s: &str, page: Option<u32>) -> Vec<DocPeriodHit> {
     out
 }
 
+fn split_sentences_line(s: &str) -> Vec<&str> {
+    let mut out = Vec::new();
+    let bytes = s.as_bytes();
+    let n = bytes.len();
+    let mut start = 0;
+    let mut i = 0;
+    while i + 1 < n {
+        if matches!(bytes[i], b'.' | b'?' | b'!') && bytes[i + 1].is_ascii_whitespace() {
+            // Avoid splitting abbreviations like "Cl. 20.1" or "No. 5"
+            let before = &s[start..=i];
+            let prev_word = before[..before.len() - 1]
+                .rsplit(|c: char| !c.is_ascii_alphabetic())
+                .next()
+                .unwrap_or("")
+                .to_ascii_lowercase();
+            let is_abbrev = matches!(prev_word.as_str(), "cl" | "no" | "mr" | "mrs" | "dr" | "st" | "ref");
+            if !is_abbrev {
+                let seg = before.trim();
+                if !seg.is_empty() {
+                    out.push(seg);
+                }
+                i += 1;
+                while i < n && bytes[i].is_ascii_whitespace() {
+                    i += 1;
+                }
+                start = i;
+                continue;
+            }
+        }
+        i += 1;
+    }
+    if start < n {
+        let seg = s[start..].trim();
+        if !seg.is_empty() {
+            out.push(seg);
+        }
+    }
+    out
+}
+
 /// Extract structured contract/letter facts from document `text`.
 #[must_use]
 pub fn doc_facts(text: &str, dated: Option<DatedRef>) -> DocFacts {
@@ -597,15 +658,20 @@ pub fn doc_facts(text: &str, dated: Option<DatedRef>) -> DocFacts {
     let mut subject = String::new();
 
     for raw_line in text.split('\n') {
-        let trimmed = raw_line.trim();
+        let mut trimmed = raw_line.trim();
         if trimmed.is_empty() {
             continue;
         }
-        if let Some(inner) = trimmed.strip_prefix("[page ").and_then(|s| s.strip_suffix(']'))
-            && let Ok(p) = inner.parse::<u32>() {
-                page = Some(p);
+        if let Some(rest) = trimmed.strip_prefix("[page ")
+            && let Some(end) = rest.find(']')
+            && let Ok(p) = rest[..end].parse::<u32>()
+        {
+            page = Some(p);
+            trimmed = rest[end + 1..].trim();
+            if trimmed.is_empty() {
                 continue;
             }
+        }
         if subject.is_empty() {
             let lo = trimmed.to_ascii_lowercase();
             if let Some(rest) = lo
@@ -626,23 +692,25 @@ pub fn doc_facts(text: &str, dated: Option<DatedRef>) -> DocFacts {
                 page,
             });
         }
-        periods.extend(extract_periods(trimmed, page));
         for c in extract_clauses(trimmed) {
             if !clauses.contains(&c) {
                 clauses.push(c);
             }
         }
-        if has_obligation_cue(trimmed) && trimmed.len() > 20 && obligations.len() < 12 {
-            obligations.push(DocQuoteHit {
-                quote: cut_str(trimmed, 300),
-                page,
-            });
-        }
-        if has_event_cue(trimmed) && trimmed.len() > 20 && events.len() < 12 {
-            events.push(DocQuoteHit {
-                quote: cut_str(trimmed, 300),
-                page,
-            });
+        for sent in split_sentences_line(trimmed) {
+            periods.extend(extract_periods(sent, page));
+            if has_obligation_cue(sent) && sent.len() > 20 && obligations.len() < 12 {
+                obligations.push(DocQuoteHit {
+                    quote: cut_str(sent, 300),
+                    page,
+                });
+            }
+            if has_event_cue(sent) && sent.len() > 20 && events.len() < 12 {
+                events.push(DocQuoteHit {
+                    quote: cut_str(sent, 300),
+                    page,
+                });
+            }
         }
     }
 
@@ -787,6 +855,19 @@ fn strip_html(html: &str) -> String {
         .replace("&gt;", ">")
 }
 
+fn extract_boundary(ct: &str) -> Option<String> {
+    let lo = ct.to_ascii_lowercase();
+    let pos = lo.find("boundary=")?;
+    let rest = ct[pos + "boundary=".len()..].trim_start();
+    if let Some(q) = rest.strip_prefix('"') {
+        let end = q.find('"').unwrap_or(q.len());
+        Some(q[..end].to_string())
+    } else {
+        let end = rest.find(|c: char| c == ';' || c.is_whitespace()).unwrap_or(rest.len());
+        Some(rest[..end].to_string())
+    }
+}
+
 /// Parse an `.eml` email into `{ meta: { from, to, subject, date }, text }`.
 #[must_use]
 pub fn eml_text(raw: &str) -> EmlParsed {
@@ -805,13 +886,48 @@ pub fn eml_text(raw: &str) -> EmlParsed {
         subject: header_val(&head, "Subject"),
         date: header_val(&head, "Date"),
     };
-    let ct = header_val(&head, "Content-Type").to_ascii_lowercase();
-    let enc = header_val(&head, "Content-Transfer-Encoding");
-    let decoded = decode_part(body, &enc);
-    let text = if ct.starts_with("text/html") {
-        strip_html(&decoded)
+    let ct_raw = header_val(&head, "Content-Type");
+    let ct = ct_raw.to_ascii_lowercase();
+    let text = if ct.starts_with("multipart/")
+        && let Some(boundary) = extract_boundary(&ct_raw)
+    {
+        let delim = format!("--{boundary}");
+        let mut plain_body: Option<String> = None;
+        let mut html_body: Option<String> = None;
+        for part in body.split(&delim).skip(1) {
+            if part.starts_with("--") {
+                break;
+            }
+            let part = part.trim_start_matches(['\r', '\n']);
+            let p_split = part
+                .find("\r\n\r\n")
+                .map(|i| (i, 4))
+                .or_else(|| part.find("\n\n").map(|i| (i, 2)));
+            let (p_head_raw, p_body) = match p_split {
+                Some((i, sep)) => (&part[..i], &part[i + sep..]),
+                None => continue,
+            };
+            let p_head = unfold_headers(p_head_raw);
+            let p_ct = header_val(&p_head, "Content-Type").to_ascii_lowercase();
+            let p_enc = header_val(&p_head, "Content-Transfer-Encoding");
+            let dec = decode_part(p_body.trim_end_matches(['\r', '\n']), &p_enc);
+            if p_ct.is_empty() || p_ct.starts_with("text/plain") {
+                if plain_body.is_none() {
+                    plain_body = Some(dec);
+                }
+            } else if p_ct.starts_with("text/html") && html_body.is_none() {
+                html_body = Some(strip_html(&dec));
+            }
+        }
+        plain_body.or(html_body).unwrap_or_default()
     } else {
-        decoded
+        let enc = header_val(&head, "Content-Transfer-Encoding");
+        let decoded = decode_part(body, &enc);
+        if ct.starts_with("text/html") {
+            strip_html(&decoded)
+        } else {
+            decoded
+        }
     };
     EmlParsed {
         meta,

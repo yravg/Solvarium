@@ -16,6 +16,7 @@ import { chipsToFilter, collectChips, crashAdvice, filterActivities, filterIsEmp
 import { dcmaHealthScore } from './dcma.js';
 import { detectParadePatterns, inferSoftCodes } from './projectSummary.ts';
 import { finishDayOf, actFinishDay } from '../util/finishDay.js';
+import { requireAgentWasm, wasmAgentSources } from '../engine/agentWasmBridge.ts';
 
 export interface SourcedNum {
   at: number;
@@ -40,7 +41,14 @@ const TOKEN = new RegExp(String.raw`(?<![A-Za-z\d#.,:])(?:${DATE}|\d[\d,]*(?:\.\
 const WORD = /[A-Za-z0-9_][\w.-]*/g;
 const EXAMPLE = /\b(?:Example|Say it like|Try(?: examples)?):/;
 const num = (s: unknown): number => Number(String(s).replace(/,/g, ''));
-const tokens = (s: unknown): RegExpExecArray[] => [...String(s == null ? '' : s).matchAll(TOKEN)] as RegExpExecArray[];
+const tokens = (s: unknown): Array<{ 0: string; index: number }> => {
+  const list = requireAgentWasm(
+    'scanNumericTokens',
+    wasmAgentSources<Array<{ raw: string; at: number }>>({ fn: 'scan_numeric_tokens', s: String(s == null ? '' : s) }),
+    () => [],
+  );
+  return list.map((t) => ({ 0: t.raw, index: t.at }));
+};
 const add = (map: FactMap, key: unknown, field: string): void => {
   if (key == null || key === '' || (typeof key === 'number' && !Number.isFinite(key))) return;
   const k: string | number = typeof key === 'number' ? Math.abs(Math.round(key * 100) / 100) : String(key);
@@ -123,7 +131,7 @@ function facts(app: Record<string, any>, msg: Record<string, any>, request: stri
   if (health.length) { add(project, dcmaHealthScore(health), 'health score'); for (const s of ['pass', 'warn', 'fail']) add(project, health.filter((f) => f.status === s).length, 'checks: ' + s); add(project, health.length, 'health checks'); add(project, 100, 'health score scale'); }
   // the scope the planner asked about, and what the reply itself carries
   const reply: FactMap = new Map(), ask: FactMap = new Map();
-  for (const c of collectChips(p, request)) { const f = chipsToFilter([c]); if (!filterIsEmpty(f)) add(reply, filterActivities(p, f).length, 'activities matching ' + (c.label || c.id)); }
+  for (const c of collectChips(p, request) as any[]) { const f = chipsToFilter([c]); if (!filterIsEmpty(f)) add(reply, filterActivities(p, f).length, 'activities matching ' + (c.label || c.id)); }
   for (const m of msg.matches || []) add(reply, m.count, 'activities matching ' + m.label);
   if (P) {
     const I = P.impact || {};
@@ -142,7 +150,8 @@ function facts(app: Record<string, any>, msg: Record<string, any>, request: stri
   return { p, byId, activity, dateOwner, project, resources, wbs, health, reply, ask, names, phrases, engine: plan, examples: new Set<string>(app.agentExamples ? app.agentExamples() : []) };
 }
 
-const tipOf = (who: string, fields: string[], how?: string): string => who + ' · ' + [...new Set(fields)].slice(0, 3).join(' / ') + (how ? ' (' + how + ')' : '');
+const tipOf = (who: string, fields: string[], how?: string): string =>
+  requireAgentWasm('tipOf', wasmAgentSources<string>({ fn: 'tip_of', who, fields, how: how ?? null }), () => who);
 
 export function sourceReply(app: Record<string, any>, msg: Record<string, any>, request = ''): SourceReplyResult {
   const text = String(msg.text || ''), out: SourceReplyResult = { nums: [], unsourced: [], unknownIds: [], total: 0 };
@@ -194,9 +203,11 @@ export function sourceReply(app: Record<string, any>, msg: Record<string, any>, 
     }
   }
   out.total += out.unsourced.length;
-  // IDs shaped like this project's that it does not have ("A99" on a project of A1..A30); an activity the proposal adds is its own
-  const shapes = new Set([...F.byId.keys()].map((id) => (String(id).match(/^[A-Za-z]+(?=\d+$)/) || [''])[0]).filter(Boolean)), proposed = JSON.stringify(msg.proposal || '');
-  if (shapes.size) for (const w of text.matchAll(WORD)) { const s = (w[0].match(/^([A-Za-z]+)\d+$/) || [])[1]; if (s && shapes.has(s) && !F.byId.has(w[0]) && !proposed.includes('"' + w[0] + '"') && !new RegExp('\\b' + w[0] + '\\b').test(request) && !out.unknownIds.includes(w[0])) out.unknownIds.push(w[0]); }
+  out.unknownIds = requireAgentWasm(
+    'findUnknownIds',
+    wasmAgentSources<string[]>({ fn: 'find_unknown_ids', text, known: [...F.byId.keys()], proposed: JSON.stringify(msg.proposal || ''), request }),
+    () => [],
+  );
   return out;
 }
 

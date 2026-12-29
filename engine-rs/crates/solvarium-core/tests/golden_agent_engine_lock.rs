@@ -2159,3 +2159,89 @@ fn golden_79_agent_core_detect_intent_all_37_eval_phrasings_lock() {
         );
     }
 }
+
+#[test]
+fn golden_80_wave10_agent_parity_regression_fixes_lock() {
+    use solvarium_core::agent_analysis_tools::with_record;
+    use solvarium_core::agent_context_read::{doc_facts, eml_text};
+    use solvarium_core::agent_control_answers::route_control;
+    use solvarium_core::agent_cost_control::{control_intent, parse_variation};
+    use solvarium_core::agent_delay_events::{delay_candidates, short_title};
+    use solvarium_core::agent_explore::what_if_from_text;
+    use solvarium_core::agent_progress_files::progress_lines;
+    use solvarium_core::agent_sources::scan_numeric_tokens;
+
+    // 1. agent_context_read: inline [page N], document-order clauses, sentence split, multipart .eml
+    let f = doc_facts(
+        "[page 1] Date: 3 February 2025\nUnder Clause 20.1 you shall submit within fourteen (14) days of this letter. See Sub-Clause 8.4(b).\nWeather fine. No incidents.",
+        None,
+    );
+    assert_eq!(f.clauses, vec!["20.1", "8.4(b)"]);
+    assert_eq!(f.periods.len(), 1);
+    assert_eq!(f.periods[0].page, Some(1));
+    assert!(f.events.is_empty());
+
+    let raw_eml = "Subject: Minutes\r\nContent-Type: multipart/alternative; boundary=\"b1\"\r\n\r\n--b1\r\nContent-Type: text/plain\r\nContent-Transfer-Encoding: quoted-printable\r\n\r\nSteel delivery =\r\nis late by 10 days.\r\n--b1\r\nContent-Type: text/html\r\n\r\n<p>html copy</p>\r\n--b1--";
+    let parsed_eml = eml_text(raw_eml);
+    assert!(parsed_eml.text.contains("Steel delivery is late by 10 days."));
+    assert!(!parsed_eml.text.contains("html copy"));
+
+    // 2. agent_delay_events: date range working days + short_title sentence-starter cutoff
+    assert_eq!(
+        short_title("Late delivery of structural steel The structural steel delivery was delayed"),
+        "Late delivery of structural steel"
+    );
+    let doc_ref = json!({
+        "name": "letter.pdf",
+        "facts": {
+            "subject": "Late access",
+            "dates": [{"text": "20/01/2025", "iso": "2025-01-20"}, {"text": "31/01/2025", "iso": "2025-01-31"}],
+            "events": [{"quote": "Access to A3 was delayed from 20/01/2025 to 31/01/2025.", "page": 1}]
+        }
+    });
+    let cands = delay_candidates(&doc_ref, &json!({"activities": [{"id": "A3", "name": "Site clearing"}]}));
+    assert_eq!(cands.len(), 1);
+    assert_eq!(cands[0].wd, Some(9));
+    assert_eq!(cands[0].dur.as_ref().map(|d| d.unit.as_str()), Some("range"));
+
+    // 3. agent_explore: HLV initials + "<res> <n1> to <n2>" + "rate of <res> <num>"
+    let proj = json!({
+        "resources": [{"id": "R1", "name": "HLV", "cap": 1}, {"id": "R2", "name": "Tower crane", "cap": 1}],
+        "calendars": {"c5": {"week": [0, 1, 1, 1, 1, 1, 0]}},
+        "defaultCal": "c5"
+    });
+    assert!(what_if_from_text(&proj, "Add a second heavy lift vessel").levers.is_some());
+    assert!(what_if_from_text(&proj, "Tower crane crews 1 to 3").levers.is_some());
+    assert!(what_if_from_text(&proj, "rate of Tower crane 300").levers.is_some());
+
+    // 4. agent_cost_control: cashflow "how much ... spend", "commit" excluded, parse_variation target
+    assert_eq!(control_intent("how much do we spend in April?"), Some("cashflow"));
+    assert_eq!(control_intent("commit the changes"), None);
+    let pv = parse_variation("price variation 3: 25k on A6").expect("parsed variation");
+    assert_eq!(pv.amount, 25000.0);
+    assert_eq!(pv.target, "A6");
+
+    // 5. agent_control_answers: dashboard edit exclusions
+    assert_eq!(route_control("make a KPI dashboard"), None);
+    assert_eq!(route_control("show the milestone tracker as a milestone trend analysis"), None);
+    assert_eq!(route_control("change the milestone tracker to an MTA"), None);
+
+    // 6. agent_progress_files: written dates normalized to dd/mm/yyyy
+    let pl = progress_lines("Mobilise & site setup completed 5 July 2024.");
+    assert_eq!(pl.len(), 1);
+    assert!(pl[0].line.contains("05/07/2024"));
+
+    // 7. agent_analysis_tools: quality module name is "Assurance · DCMA"
+    let wr = with_record(
+        "quality score",
+        &json!({"key": "quality", "text": ["Score ", {"b": "85"}]}),
+        &json!({"meta": {"rev": "rev 01", "dataDate": "01/07/2024"}}),
+    );
+    assert_eq!(wr["record"]["module"], "Assurance · DCMA");
+
+    // 8. agent_sources: UTF-16 code unit offsets + "DD/MM/YY HH:MM" date span
+    let s = "Finish · 02/01/24 17:00 (day 30–60)";
+    let toks = scan_numeric_tokens(s);
+    assert!(toks.iter().any(|t| t.raw == "02/01/24 17:00" && t.is_str && t.at == 9 && t.len == 14));
+    assert!(toks.iter().any(|t| t.raw == "60" && !t.is_str && t.at == 32));
+}

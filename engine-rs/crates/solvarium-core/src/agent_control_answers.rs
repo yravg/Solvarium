@@ -40,7 +40,7 @@ fn starts_with_ask_for(lo: &str) -> bool {
 }
 
 fn is_dash_edit(lo: &str) -> bool {
-    ["add", "put", "place", "insert", "widget", "tile", "remove", "move", "resize"]
+    ["add", "put", "place", "insert", "widget", "tile", "remove", "move", "resize", "make", "build", "create"]
         .iter()
         .any(|w| lo.split(|c: char| !c.is_ascii_alphanumeric()).any(|t| t == *w))
         || lo.contains("to the dashboard")
@@ -70,15 +70,21 @@ pub fn route_control(msg: &str) -> Option<&'static str> {
     {
         return Some("warn");
     }
-    if lo.contains("milestone trend")
-        || lo.split(|c: char| !c.is_ascii_alphanumeric()).any(|w| w == "mta")
-        || (lo.contains("milestone")
-            && (lo.contains("movement") || lo.contains("slippage") || lo.contains("drift"))
-            && (lo.contains("update") || lo.contains("version") || lo.contains("month")))
+    if !is_dash_edit(&lo)
+        && !lo.contains(" as a ")
+        && !lo.contains(" to an ")
+        && !lo.contains(" to a ")
+        && (lo.contains("milestone trend")
+            || lo.split(|c: char| !c.is_ascii_alphanumeric()).any(|w| w == "mta")
+            || (lo.contains("milestone")
+                && (lo.contains("movement") || lo.contains("slippage") || lo.contains("drift"))
+                && (lo.contains("update") || lo.contains("version") || lo.contains("month"))))
     {
         return Some("mta");
     }
-    if !lo.contains("probabilit")
+    if !is_dash_edit(&lo)
+        && !lo.contains(" as a ")
+        && !lo.contains("probabilit")
         && (lo.contains("trend analysis")
             || lo.contains("trend report")
             || lo.contains("trend table")
@@ -96,6 +102,8 @@ pub fn route_control(msg: &str) -> Option<&'static str> {
         return Some("trend");
     }
     if !is_dash_edit(&lo)
+        && !lo.contains("banana")
+        && !(lo.contains("change ") && (lo.contains(" to an s") || lo.contains(" to a s") || lo.contains(" to s-curve")))
         && (lo.contains("s-curve")
             || lo.contains("s curve")
             || lo.contains("scurve")
@@ -207,7 +215,7 @@ pub fn parse_weights(msg: &str) -> ParsedWeightsResult {
     let rest = &msg[start..];
     let end = rest.find(['?', '.', '!']).unwrap_or(rest.len());
     let body = rest[..end].trim();
-    let (key, steps_str) = if let Some((k, s)) = body.split_once(':') {
+    let (mut key, steps_str) = if let Some((k, s)) = body.split_once(':') {
         (k.trim().to_ascii_lowercase(), s.trim())
     } else {
         (String::new(), body)
@@ -238,6 +246,16 @@ pub fn parse_weights(msg: &str) -> ParsedWeightsResult {
                 };
             };
             steps.push(WeightStep { name, w });
+        }
+    }
+    if key.is_empty()
+        && let Some(first) = steps.first_mut()
+        && let Some((k, rest)) = first.name.split_once(char::is_whitespace)
+    {
+        let rest_trim = rest.trim();
+        if !k.is_empty() && !rest_trim.is_empty() {
+            key = k.to_string();
+            first.name = rest_trim.to_string();
         }
     }
     if steps.len() < 2 {

@@ -8,6 +8,7 @@
 // The planner-job pack (templatePack.js, ten categories, title + prompt + route) is appended to the same list below.
 
 import { PACK_CATEGORIES, PACK_TEMPLATES, fillTemplate } from './templatePack.ts';
+import { requireAgentWasm, wasmAgentTemplates } from '../engine/agentWasmBridge.ts';
 
 export const CATEGORY_LABELS: Record<string, string> = {
   edit: 'Edit schedule',
@@ -705,45 +706,28 @@ export interface ClassifyQueryContext {
 }
 
 export function classifyQuery(message: string, ctx: ClassifyQueryContext = {}) {
-  const text = String(message || '').trim();
-  const lower = text.toLowerCase();
-  const scores: Record<string, number> = {};
-  for (const t of QUERY_TEMPLATES) scores[t.id] = 0;
-  const add = (id: string, n: number) => { if (id in scores) scores[id] += n; };
-  const every = /\b(every|each|all)\b/.test(lower);
-
-  for (const t of QUERY_TEMPLATES) {
-    for (const re of t.cues) if ((re instanceof RegExp ? re : new RegExp(re, 'i')).test(lower)) scores[t.id] += 10 + t.priority / 100;
-    if (ctx.intentKind && t.intentKind === ctx.intentKind) scores[t.id] += 8 + t.priority / 50;
-  }
-
-  if (/\blag\b/.test(lower) && /\bafter\b/.test(lower)) add(every ? 'lag-after-every' : 'lag-after-activity', every ? 25 : 12);
-  if (/\blag\b/.test(lower) && /\bbefore\b/.test(lower)) add(every ? 'lag-before-every' : 'lag-before-activity', every ? 25 : 12);
-  if (/(?:reduce|decrease|shorten|cut).{0,40}\d+(?:\.\d+)?\s*%/.test(lower) || /duration.{0,40}(?:reduce|decrease|shorten).{0,20}\d+(?:\.\d+)?\s*%/.test(lower)) add('duration-percent-reduce', 25);
-  if (/(?:add|increase)\s+\d+(?:\.\d+)?\s*%\s*.*duration|duration.+\+\s*\d+\s*%/.test(lower)) add('duration-percent-increase', 25);
-  if (/\bweather\b/.test(lower) && /\b(downtime|delay|hold|stoppage)\b/.test(lower)) add('weather-downtime', 25);
-  if (/\b(add|insert)\b.{0,40}\bbetween\b/.test(lower)) add('add-activity-between', 25);
-  if (/\b(add|insert)\b.{0,60}\b(after|before)\b.{0,40}\bactivit/.test(lower) && !/\blag\b/.test(lower)) add('add-activity-under-wbs', 20);
-  if (lower.includes('critical path') || /\bcritical\s+activities\b/.test(lower)) add('show-critical-path', 25);
-  if (/\bdelay\b.+\bby\s+\d+/.test(lower) || /\bdelay\b.+\b\d+(?:\.\d+)?\s*(?:day|days|week|weeks)\b/.test(lower)) add('delay-activity', 18);
-  if (/\bproductivity\b.+\bdown\b/.test(lower)) add('duration-percent-increase', 20);
-  if (/\baccelerate\b|\bearlier\b/.test(lower)) add('accelerate-activity', 20);
-  if (/\bremove\b|\bdelete\b/.test(lower) && /\bactivit/.test(lower)) add('remove-activity', 20);
-  if (/\bcompare\b/.test(lower) && /\bcritical\b/.test(lower)) add('compare-critical-path', 30);
-
-  if (ctx.queryType && QUERY_TYPE_TEMPLATE[ctx.queryType]) add(QUERY_TYPE_TEMPLATE[ctx.queryType], 40);
-  if (ctx.structural === 'add') add('add-activity-between', 30);
-  if (ctx.structural === 'remove') add('remove-activity', 30);
-  if (ctx.hasProposal && Math.max(...Object.values(scores)) < 5) { add('search-edit', 15); add('editing-schedule', 10); }
-
-  const ranked = Object.entries(scores).sort((a, b) => b[1] - a[1]);
-  let [bestId, bestScore] = ranked[0];
-  if (bestScore <= 0) { bestId = 'understanding-request'; bestScore = 0; }
-  const template = BY_ID.get(bestId)!;
+  const res = requireAgentWasm(
+    'classifyQuery',
+    wasmAgentTemplates<{ templateId: string; score: number; category: string; isEdit: boolean; alternatives: string[] }>({
+      fn: 'classify_query',
+      message: String(message || ''),
+      ctx: {
+        intentKind: ctx.intentKind ?? null,
+        queryType: ctx.queryType ?? null,
+        structural: typeof ctx.structural === 'string' ? ctx.structural : null,
+        hasProposal: !!ctx.hasProposal,
+      },
+    }),
+    () => ({ templateId: 'understanding-request', score: 0, category: 'help', isEdit: !!ctx.hasProposal, alternatives: [] }),
+  );
+  const template = BY_ID.get(res.templateId) || BY_ID.get('understanding-request')!;
   return {
-    templateId: bestId, template, score: bestScore, category: template.category,
-    isEdit: ['edit', 'what_if', 'structural'].includes(template.category) || !!ctx.hasProposal,
-    alternatives: ranked.slice(1, 4).filter(([, s]) => s > 0).map(([id]) => id),
+    templateId: template.id,
+    template,
+    score: res.score,
+    category: template.category,
+    isEdit: res.isEdit,
+    alternatives: res.alternatives || [],
   };
 }
 

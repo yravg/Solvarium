@@ -98,7 +98,8 @@ pub fn control_intent(msg: &str) -> Option<&'static str> {
     {
         return Some("reconcile");
     }
-    if m.contains("commit")
+    if m.contains("committed")
+        || m.contains("commitment")
         || m.contains("purchase order")
         || m.contains("po register")
         || m.contains("subcontract")
@@ -134,7 +135,8 @@ pub fn control_intent(msg: &str) -> Option<&'static str> {
             || m.contains("monthly spend")
             || m.contains("monthly cost")
             || m.contains("spend forecast")
-            || m.contains("spend profile"))
+            || m.contains("spend profile")
+            || (m.contains("how much") && m.contains("spend")))
     {
         return Some("cashflow");
     }
@@ -327,6 +329,21 @@ pub fn parse_variation(msg: &str) -> Option<ParsedVariation> {
     if days == 0 && (amount <= 0.0 || !amount.is_finite()) {
         return None;
     }
+    let target = if target.is_empty() {
+        let r_lo = rest.to_ascii_lowercase();
+        r_lo.find(" on ")
+            .or_else(|| r_lo.find(" to "))
+            .map(|p| {
+                let tail = &rest[p + 4..];
+                let stop = tail
+                    .find([',', ';', '?', '!'])
+                    .unwrap_or(tail.len());
+                tail[..stop].trim().to_string()
+            })
+            .unwrap_or_default()
+    } else {
+        target
+    };
     Some(ParsedVariation {
         days,
         clause,

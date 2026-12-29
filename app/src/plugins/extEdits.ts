@@ -4,6 +4,7 @@
 // extChange checks a change set against the open project and returns the structural proposal Accept applies; applyExt applies it again on the
 // project as it is at Accept (one undo step through the normal Accept path). Pure: nothing is mutated.
 import { statusUpdate } from '../analysis/progress/status.ts';
+import { requireAgentWasm, wasmPluginExtEdits } from '../engine/agentWasmBridge.ts';
 
 export interface ExtInsertSpec {
   id: string;
@@ -113,21 +114,12 @@ export function extChange(project: any, cs: { label?: string; edits: any[]; asOf
   return { ok: true, structural, rows };
 }
 
-/** Apply a structural { type: 'ext' } proposal: inserts first (new activities at the end, successor links added), then progress (partial mode). */
 export function applyExt(project: any, s: ExtStructuralProposal): any {
-  const acts = project.activities.map((a: any) => ({ ...a, preds: (a.preds || []).map((p: any) => ({ ...p })) }));
-  const byId = new Map<string, any>(acts.map((a: any) => [a.id, a])), newIds = new Set<string>((s.inserts || []).map((n) => n.id));
-  for (const n of s.inserts || []) {
-    if (byId.has(n.id)) continue; // the id was taken meanwhile: that insert is skipped, never overwrites an activity
-    const neu = { id: n.id, name: n.name, dur: n.dur, preds: n.preds.filter((p) => byId.has(p.id) || newIds.has(p.id)).map((p) => ({ ...p })),
-      req: {}, crash: null, cal: n.cal || project.defaultCal, wbs: n.wbs || '', codes: [] };
-    acts.push(neu); byId.set(neu.id, neu);
-  }
-  for (const n of s.inserts || []) for (const l of n.succs || []) {
-    const t = byId.get(l.id);
-    if (t && !t.preds.some((p: any) => p.id === n.id)) t.preds.push({ id: n.id, type: l.type, lag: l.lag });
-  }
-  const p = { ...project, activities: acts };
+  const inserted = requireAgentWasm(
+    'applyExt',
+    wasmPluginExtEdits<any>({ fn: 'apply_ext', project, structural: { type: 'ext', inserts: s.inserts || [] } }),
+  );
+  const p = { ...project, activities: inserted.activities };
   if (!s.progress || !s.progress.rows.length) return p;
   const u: any = statusUpdate(p, s.progress.rows, { mode: 'partial', statusDay: s.progress.statusDay });
   return u.ok ? u.project : p;

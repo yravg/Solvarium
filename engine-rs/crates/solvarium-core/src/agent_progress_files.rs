@@ -7,8 +7,6 @@
 use serde::{Deserialize, Serialize};
 use serde_json::Value;
 
-use crate::agent_context_read::date_of;
-
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 pub struct ProgressLineEntry {
     pub line: String,
@@ -256,30 +254,14 @@ fn has_dmy_date(s: &str) -> bool {
 }
 
 fn replace_dates_with_dmy(line: &str) -> String {
-    let mut out = String::with_capacity(line.len() + 8);
-    let bytes = line.as_bytes();
-    let n = bytes.len();
-    let mut i = 0;
-    while i < n {
-        // Try ISO YYYY-MM-DD or numeric DD/MM/YYYY or DD.MM.YYYY
-        if bytes[i].is_ascii_digit() && (i == 0 || !bytes[i - 1].is_ascii_alphanumeric()) {
-            let mut j = i;
-            while j < n && (bytes[j].is_ascii_digit() || matches!(bytes[j], b'-' | b'/' | b'.')) {
-                j += 1;
-            }
-            let cand = &line[i..j];
-            if cand.len() >= 8 && (cand.contains('-') || cand.contains('/') || cand.contains('.'))
-                && let Some(iso) = date_of(cand) {
-                    out.push_str(&dmy(&iso));
-                    i = j;
-                    continue;
-                }
+    let mut s = line.to_string();
+    let facts = crate::agent_context_read::doc_facts(&s, None);
+    for d in facts.dates {
+        if !d.text.is_empty() && !d.iso.is_empty() {
+            s = s.replacen(&d.text, &dmy(&d.iso), 1);
         }
-        let ch = line[i..].chars().next().unwrap_or('\0');
-        out.push(ch);
-        i += ch.len_utf8();
     }
-    out
+    s
 }
 
 /// Extract progress-reporting lines from a daily report text (supporting `[page N]` markers).

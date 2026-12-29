@@ -25,6 +25,7 @@ import { indicators, phaseOf } from '../workspace/logic/eva.js';
 import { amountOf, costProgress } from './costActuals.ts';
 import type { CostRowTarget, MappedCostRow } from './costActuals.ts';
 import { finishDayOf } from '../util/finishDay.js';
+import { requireAgentWasm, requireAgentWasmNullable, wasmAgentCostControl } from '../engine/agentWasmBridge.ts';
 import { dmy } from '../analysis/forensics/rev.ts';
 
 export type CostControlIntent = 'variation' | 'costload' | 'reconcile' | 'commitments' | 'cashin' | 'eacmethods' | 'cashflow';
@@ -86,49 +87,33 @@ const CASHFLOW = /\bcash[- ]?flows?\b|\b(?:monthly|month[- ]by[- ]month)\s+(?:co
 const BOARD = /\b(?:dashboard|tile|widget|board)\b/i;
 
 export function controlIntent(msg: string): CostControlIntent | null {
-  const m = String(msg || '');
-  if (VARIATION.test(m) && (/\b(?:price|cost|impact|worth|what\s+does)\b/i.test(m) || ADD_DAYS.test(m))) return 'variation';
-  if (COSTLOAD.test(m)) return 'costload';
-  if (RECONCILE.test(m)) return 'reconcile';
-  if (COMMIT.test(m)) return 'commitments';
-  if (CASHIN.test(m)) return 'cashin';
-  if (EACM.test(m)) return 'eacmethods';
-  if (CASHFLOW.test(m) && !BOARD.test(m)) return 'cashflow';
-  return null;
+  return requireAgentWasmNullable('controlIntent', wasmAgentCostControl<CostControlIntent | null>({ fn: 'control_intent', msg: String(msg || '') }), () => null);
 }
 
-const SCALE: Record<string, number> = { k: 1e3, thousand: 1e3, m: 1e6, mn: 1e6, million: 1e6 };
 export function moneyIn(text: string): number | null {
-  const s = String(text || '');
-  const marked = new RegExp(String.raw`(?:[£$€¥]|\b(?:usd|eur|gbp|idr|sgd|aud|myr|rp)\s?)\s?(${NUM})\s*(k|m|mn|thousand|million)?\b|(?<![\w.,-])(${NUM})\s*(k|m|mn|thousand|million)\b`, 'i').exec(s);
-  if (marked) { const v = amountOf(marked[1] || marked[3]), k = (marked[2] || marked[4] || '').toLowerCase(); return v == null ? null : v * (SCALE[k] || 1); }
-  const bare = [...s.matchAll(new RegExp(String.raw`(?<![\w.,-])(${NUM})(?![\w-])`, 'g'))].pop();
-  return bare ? amountOf(bare[1]) : null;
+  return requireAgentWasmNullable('moneyIn', wasmAgentCostControl<number | null>({ fn: 'money_in', text: String(text || '') }), () => null);
 }
 
 export function parseVariation(msg: string): ParsedVariation | null {
-  const s = String(msg || ''), d = ADD_DAYS.exec(s);
-  const days = d ? Math.round(+d[1].replace(/,/g, '')) : 0;
-  const rest = d ? s.slice(0, d.index) + ' ' + s.slice(d.index + d[0].length) : s;
-  const amount = moneyIn(rest.replace(/\b(?:co|vo|cr)[- ]?\d+\b/gi, ' '));
-  const target = d && d[2] ? d[2].trim() : ((/\b(?:on|to|against|for)\s+(?:activity\s+)?(#?[A-Za-z][\w.-]*\d[\w.-]*)/.exec(rest) || [])[1] || '');
-  if (!days && !(amount && amount > 0)) return null;
-  return { days, clause: d ? d[0].trim() : '', amount: amount && amount > 0 ? amount : 0, target };
+  return requireAgentWasmNullable('parseVariation', wasmAgentCostControl<ParsedVariation | null>({ fn: 'parse_variation', msg: String(msg || '') }), () => null);
 }
 
-// ------------------------------------------------------------------ CONTROL-14 EAC by method and TCPI
 export function eacMethods(x: Record<string, any> | null | undefined, bottomUp: { remaining?: number; time?: number } | null = null): { rows: EacMethodRow[]; tcpiBac: number | null } | null {
   if (!x || x.noActual || x.cpi == null || x.acwp == null) return null;
-  const base = { bac: x.bac, bcws: x.bcws, bcwp: x.bcwp, acwp: x.acwp };
-  const row = (key: string, label: string, formula: string, pf: number): EacMethodRow => { const i = indicators({ ...base, pf: pf as any }); return { key, label, formula, pf, eac: i.eac ?? 0, etc: (i.eac ?? 0) - x.acwp, vac: i.vac ?? 0, tcpi: i.tcpi }; };
-  const rows: EacMethodRow[] = [row('cpi', 'CPI method', 'EAC = AC + (BAC − EV) / CPI', 1 / x.cpi)];
-  if (x.spi > 0) rows.push(row('cpispi', 'CPI × SPI method', 'EAC = AC + (BAC − EV) / (CPI × SPI)', 1 / (x.cpi * x.spi)));
-  rows.push(row('budget', 'Remaining at budget rate', 'EAC = AC + (BAC − EV)', 1));
-  if (bottomUp && Number.isFinite(bottomUp.remaining)) { // the BAC holds no day cost, so the bottom-up line leaves it out too and the text names it
-    const e = x.acwp + bottomUp.remaining!;
-    rows.push({ key: 'bottomup', label: 'Bottom-up (remaining work at plan rates)', formula: 'EAC = AC + remaining duration × resource rates (or the remaining share of a fixed cost) of the unfinished work', eac: e, etc: e - x.acwp, vac: x.bac - e, tcpi: e - x.acwp ? (x.bac - x.bcwp) / (e - x.acwp) : null, time: bottomUp.time || 0 });
-  }
-  return { rows, tcpiBac: x.bac - x.acwp > 0 ? (x.bac - x.bcwp) / (x.bac - x.acwp) : null };
+  return requireAgentWasmNullable(
+    'eacMethods',
+    wasmAgentCostControl<{ rows: EacMethodRow[]; tcpiBac: number | null } | null>({
+      fn: 'eac_methods',
+      bac: x.bac,
+      bcwp: x.bcwp,
+      acwp: x.acwp,
+      cpi: x.cpi,
+      spi: x.spi ?? null,
+      bottomUpRemaining: bottomUp && Number.isFinite(bottomUp.remaining) ? bottomUp.remaining : null,
+      bottomUpTime: bottomUp?.time ?? null,
+    }),
+    () => null,
+  );
 }
 
 // ------------------------------------------------------------------ CONTROL-08 / PLAN-14 the monthly spend of the cost-loaded schedule
@@ -180,10 +165,11 @@ export function paymentsOf(project: Record<string, any>, cpm: Record<string, any
   });
 }
 export function cashInTable(payments: ReadonlyArray<PaymentForecastItem>, spend: { rows: ReadonlyArray<MonthlySpendRow> } | null | undefined): CashInRow[] {
-  const inn = new Map<string, number>(), out = new Map<string, number>((spend ? spend.rows : []).map((r) => [r.month, r.early]));
-  for (const p of payments) if (p.forecast) inn.set(p.forecast.slice(0, 7), (inn.get(p.forecast.slice(0, 7)) || 0) + p.amount);
-  let cum = 0;
-  return [...new Set([...inn.keys(), ...out.keys()])].sort().map((month) => { const i = inn.get(month) || 0, o = out.get(month) || 0; cum += i - o; return { month, cashIn: i, cashOut: o, net: i - o, cumNet: cum }; });
+  return requireAgentWasm(
+    'cashInTable',
+    wasmAgentCostControl<CashInRow[]>({ fn: 'cash_in_table', payments, spend: spend ? spend.rows : [] }),
+    () => [],
+  );
 }
 
 // ------------------------------------------------------------------ CONTROL-07 control budget vs schedule BAC

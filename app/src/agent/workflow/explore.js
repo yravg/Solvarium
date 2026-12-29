@@ -23,6 +23,7 @@
 // Cost: a project that carries its own rates (a resource rate or dayCost) is scored as the ALICE what-if is (direct + engine costs).
 // A project with none gets the synthetic table below, applied the same way to every scenario so the comparison is fair.
 import { airl, makeOrder, computeCosts, createOptimizer, mulberry32, solveCPM } from '../../engine/engine.js';
+import { requireAgentWasm, requireAgentWasmNullable, wasmAgentExplore } from '../../engine/agentWasmBridge.ts';
 import { whatIf } from '../../analysis/alice/whatIf.ts';
 import { saturateCaps } from '../../analysis/saturateLock.ts';
 import { costReport } from '../../analysis/alice/costReport.ts';
@@ -34,25 +35,30 @@ export const OT_PREMIUM = 1.5;
 const HIRE = new Set(['hlv', 'vessel', 'crane', 'equipment']); // on hire from first to last use: peak units x working days held
 const r2 = (x) => Math.round(x * 100) / 100;
 
-/** 'hlv' | 'vessel' | 'crane' | 'equipment' | 'crew' of a resource (its pack kind when the pack lists it, else its name). */
+const exploreProj = (p) => {
+  const c = p?.calendars?.[p.defaultCal];
+  return {
+    dayCost: p?.dayCost || 0,
+    defaultCal: p?.defaultCal || '',
+    resources: p?.resources || [],
+    calendars: c ? { [p.defaultCal]: { isWork: Array.from(c.isWork || []).slice(0, 7) } } : {},
+  };
+};
+
 export function kindOf(r, pack) {
   const pr = pack && (pack.resources || []).find(x => x.name.toLowerCase() === String(r.name || r.id).toLowerCase());
-  const name = String(r.name || r.id);
-  if (/heavy lift|\bhlv\b/i.test(name)) return 'hlv';
-  if (/vessel|barge|\bdsv\b|\btug\b|\bship\b|\brig\b/i.test(name)) return 'vessel';
-  if (/crane/i.test(name)) return 'crane';
-  if (/crew|gang|team|labou?r|worker/i.test(name) || (pr && pr.kind === 'labour')) return 'crew';
-  return 'equipment';
+  return requireAgentWasm('kindOf', wasmAgentExplore({ fn: 'kind_of', resource: r, packKind: pr ? pr.kind : null }), () => 'crew');
 }
 
-export const hasOwnRates = (p) => (p.dayCost || 0) > 0 || p.resources.some(r => (r.rate || 0) > 0);
+export const hasOwnRates = (p) =>
+  requireAgentWasm('hasOwnRates', wasmAgentExplore({ fn: 'has_own_rates', project: exploreProj(p) }), () => false);
 const workdaysOf = (p) => { const c = p.calendars[p.defaultCal]; let n = 0; for (let t = 0; t < 7; t++) n += c.isWork[t] ? 1 : 0; return n; };
-export const otFactor = (p) => { const w = workdaysOf(p); return w >= 7 ? null : w / (w + 1); };
+export const otFactor = (p) =>
+  requireAgentWasmNullable('otFactor', wasmAgentExplore({ fn: 'ot_factor', project: exploreProj(p) }), () => null);
 
-/** the project's labour-gang day rate when it has its own rates: the mean of its crew rates, else the synthetic gang rate. */
-export const HOURS = 8; // working hours per day: the editor shows $ per crew-hour
-export const gangRate = (p) => (hasOwnRates(p) ? ownGangRate(p) : GANG_RATE_DAY);
-const ownGangRate = (p) => { const rs = p.resources.filter(r => (r.rate || 0) > 0 && kindOf(r) === 'crew').map(r => r.rate); return rs.length ? r2(rs.reduce((a, b) => a + b, 0) / rs.length) : GANG_RATE_DAY; };
+export const HOURS = 8;
+export const gangRate = (p) =>
+  requireAgentWasm('gangRate', wasmAgentExplore({ fn: 'gang_rate', project: exploreProj(p) }), () => GANG_RATE_DAY);
 
 /**
  * the what-if project: alice levers (caps, materials, rates, saturate) + workforceLimit (crews working at once, and every crew resource
@@ -209,8 +215,17 @@ const bestOf = (sols) => sols.reduce((b, s) => (!b || s.finish < b.finish || (s.
 const rangeOf = (sols) => ({ days: [Math.min(...sols.map(s => s.calendarDays)), Math.max(...sols.map(s => s.calendarDays))], cost: [Math.min(...sols.map(s => s.cost)), Math.max(...sols.map(s => s.cost))] });
 const cloud = (project, levers, opts) => { const solutions = findSolutions(project, levers, opts); return { solutions, best: bestOf(solutions), range: solutions.length ? rangeOf(solutions) : null }; };
 
-/** b against a: negative = sooner / cheaper. */
-export const compareSolutions = (a, b) => ({ days: b.finish - a.finish, calendarDays: b.calendarDays - a.calendarDays, cost: r2(b.cost - a.cost) });
+/** @returns {{ days: number, calendarDays: number, cost: number }} */
+export const compareSolutions = (a, b) =>
+  requireAgentWasm('compareSolutions', wasmAgentExplore({
+    fn: 'compare_solutions',
+    aFinish: a.finish,
+    aCal: a.calendarDays,
+    aCost: a.cost,
+    bFinish: b.finish,
+    bCal: b.calendarDays,
+    bCost: b.cost,
+  }), () => ({ days: 0, calendarDays: 0, cost: 0 }));
 
 export function exploreScenarios(project, whatIfs, opts = {}) {
   return {
@@ -256,55 +271,11 @@ export function planWhatIfs(project, pack = null) {
   return list;
 }
 
-// ---------- one sentence -> levers (PlanLab "scenario from a single prompt"), rules only ----------
-const STOP = new Set(['a', 'an', 'the', 'second', 'third', 'another', 'extra', 'additional', 'crew', 'crews', 'team', 'gang', 'vessel', 'of', 'one', 'more', 'available']);
-const words = (s) => lc(s).replace(/[^a-z0-9 ]/g, ' ').split(/\s+/).filter(Boolean);
-const initials = (s) => words(s).map(w => w[0]).join('');
-/** the resource a phrase names: whole name, initials ("hlv"), or the same significant words. */
-function findRes(project, phrase) {
-  const ph = words(phrase).filter(w => !STOP.has(w)), key = ph.join(' ');
-  if (!key) return null;
-  return project.resources.find(r => { const nm = words(r.name || r.id), n = nm.join(' ');
-    return n === key || initials(r.name || r.id) === key.replace(/ /g, '') || nm.join('') === initials(phrase.replace(/b(a|an|the|second|third|another|extra|additional|one more)b/gi, '')) || nm.join('') === key.replace(/ /g, '')
-      || (ph.length && ph.every(w => nm.includes(w))) || (nm.filter(w => !STOP.has(w)).length && nm.filter(w => !STOP.has(w)).every(w => ph.includes(w))); }) || null;
-}
-/** a resource, or the labour-crew pool for "crews" / "labour" / "gang". */
-const crewOrRes = (project, phrase) => (/^\s*(?:the\s+)?(?:labou?r(?:\s+crews?)?|crews?|gangs?)\s*$/i.test(phrase) ? { id: LAB, name: 'Labour crew' } : findRes(project, phrase));
-const refuse = (reason) => ({ levers: null, reason });
-
+/** @returns {any} */
 export function whatIfFromText(project, text) {
-  const t = String(text || '').trim();
-  if (!t) return refuse('empty sentence');
-  if (/^saturate\b|saturate (all )?resources?/i.test(t)) return { levers: { saturate: true }, name: 'Saturate all resources', describe: 'nothing waits for a resource' };
-  let m = t.match(/workforce limit(?: of| to| at)?\s*(\d+)/i);
-  if (m) return +m[1] >= 1 ? { levers: { workforceLimit: +m[1] }, name: `Workforce limit ${m[1]}`, describe: `no more than ${m[1]} crews working at once` } : refuse("a workforce limit is 1 crew or more");
-  m = t.match(/(?:rate|price|cost)\s+(?:of|for)\s+(.+?)\s*(?:to|at|is|=)?\s*\$?(\d+(?:\.\d+)?)\s*(?:\/|per)?\s*(?:crew[- ]?)?(?:hr|hour)?\s*$/i);
-  if (m) {
-    const r = crewOrRes(project, m[1]);
-    if (!r) return refuse(`no resource called "${m[1].trim()}" in this schedule`);
-    return { levers: { resRate: { [r.id]: r2(+m[2] * HOURS) } }, name: `${r.name || r.id} rate ${m[2]}`, describe: `${r.name || r.id} costs ${m[2]} per crew-hour` };
-  }
-  m = t.match(/(?:add|get|hire|bring in|need)\s+(?:a |an |one )?(second|third|another|extra|additional|one more)\s+(.+?)\s*$/i);
-  if (m) {
-    const r = findRes(project, m[2]);
-    if (!r) return refuse(`no resource called "${m[2].trim()}" in this schedule`);
-    const add = /third/i.test(m[1]) ? 2 : 1;
-    return { levers: { caps: { [r.id]: r.cap + add } }, name: `${/third/i.test(m[1]) ? 'Third' : 'Second'} ${lc(r.name || r.id)}`, describe: `${r.name || r.id} available ${r.cap} -> ${r.cap + add}` };
-  }
-  m = t.match(/(.+?)\s+(?:available\s+)?(?:crews?\s+)?(?:changed\s+)?(?:from\s+)?(\d+)\s*(?:to|->|→)\s*(\d+)/i);
-  if (m) {
-    const r = findRes(project, m[1].replace(/^available\s+/i, ''));
-    if (!r) return refuse(`no resource called "${m[1].trim()}" in this schedule`);
-    if (+m[3] < 1) return refuse('a count must be 1 or more');
-    return { levers: { caps: { [r.id]: +m[3] } }, name: `${r.name || r.id} ${m[2]} to ${m[3]}`, describe: `${r.name || r.id} available ${r.cap} -> ${m[3]}` };
-  }
-  m = t.match(/(.+?)\s+(?:works?|working)\s+overtime|overtime\s+(?:for|on)\s+(.+)/i);
-  if (m) {
-    const phrase = (m[1] || m[2] || '').trim(), r = findRes(project, phrase);
-    const f = otFactor(project);
-    if (!f) return refuse('this calendar already works every day: no overtime day to add');
-    if (phrase && !r && !/^(everyone|all|the crews?|we)$/i.test(phrase)) return refuse(`no resource called "${phrase}" in this schedule`);
-    return { levers: { overtime: { factor: f, res: r ? r.id : undefined } }, name: `${r ? r.name || r.id : 'All work'} overtime`, describe: `durations x ${r2(f)} at ${OT_PREMIUM}x cost` };
-  }
-  return refuse('not a what-if this parser knows: try "add a second <resource>", "<crew> 2 to 3", "<crew> works overtime", "saturate all resources" or "workforce limit N"');
+  return requireAgentWasm(
+    'whatIfFromText',
+    wasmAgentExplore({ fn: 'what_if_from_text', project: exploreProj(project), text: String(text || '') }),
+    () => ({ reason: '' }),
+  );
 }

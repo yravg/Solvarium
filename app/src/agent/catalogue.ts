@@ -34,6 +34,7 @@
 // Refusals: nothing throws; bad input gives an empty catalogue or null.
 import S from '../i18n/ws/catalogue.json' with { type: 'json' };
 import { needsSchedule } from '../workspace/logic/homePane.js';
+import { requireAgentWasm, wasmAgentCatalogue } from '../engine/agentWasmBridge.ts';
 
 export interface CatalogueRecord {
   id: string;
@@ -160,26 +161,14 @@ export function buildCatalogue({ features = [], commands = [], menu = [], whatsN
   return { lang, records: out };
 }
 
-// EN: where / how do I / how to / what is / which screen / is there a / open; ID: di mana / bagaimana / cara / apa itu / buka. A #mention
-// names schedule data, so that question belongs to the schedule rules, never to the catalogue.
-const ASK = /(?:^\s*|[.?!]\s+)(where\b|how\b(?!\s+(?:many|much|long|far|old)\b)|what\s+(is|are|does)\b|what's\b|which\s+(screen|window|feature|tab|tool|menu)\b|is\s+there\s+(a|an)\b|open\b|di\s*mana\b|bagaimana\b|cara\b|apa\s+(itu|fungsi|guna|kegunaan)\b|buka\b)/i;
-export const isFeatureQuestion = (msg: string): boolean => ASK.test(String(msg || '')) && !String(msg).includes('#');
-const HERE = /\b(this|current)\s+(screen|window|tab|page|panel|feature|view)\b|\bhere\b|\b(layar|jendela|tab|halaman|panel|fitur)\s+ini\b|\bdi\s*sini\b/i;
-export const isHere = (msg: string): boolean => HERE.test(String(msg || ''));
+export const isFeatureQuestion = (msg: string): boolean =>
+  requireAgentWasm('isFeatureQuestion', wasmAgentCatalogue<boolean>({ fn: 'is_feature_question', msg: String(msg || '') }), () => false);
+export const isHere = (msg: string): boolean =>
+  requireAgentWasm('isHere', wasmAgentCatalogue<boolean>({ fn: 'is_here', msg: String(msg || '') }), () => false);
 
 export function findFeature(cat: FeatureCatalogue | Record<string, any> | null | undefined, query: string): FeatureHit[] {
-  const text = String(query || ''), q = new Set(words(text)), raw = text.toUpperCase(), hits: FeatureHit[] = [];
-  if (/\b(?:come|send|get|bring|put)\s+back\b/i.test(text)) q.delete('back');
-  for (const r of (cat && cat.records) || []) {
-    const name = new Set([...words(r.name), ...words(r.en)]), kw = new Set(r.keywords), why: string[] = [];
-    let score = screen(r.id) && new RegExp('\\b' + r.id + '\\b').test(raw) ? 10 : 0;
-    if (score) why.push(r.id);
-    const kwW = r.open.window ? 2 : 1; // a command's palette aliases are broad, a window's keywords are its own
-    for (const w of q) if (name.has(w)) { score += 3; why.push(w); } else if (kw.has(w)) { score += kwW; why.push(w); }
-    if ([r.name, r.en].some((n) => n && words(n).length && words(n).every((w) => q.has(w)))) score += 2; // the whole name asked for (either language)
-    if (score > 0) hits.push({ id: r.id, score, why: uniq(why).join(' ') });
-  }
-  return hits.sort((a, b) => b.score - a.score || (a.id < b.id ? -1 : a.id > b.id ? 1 : 0));
+  if (!cat) return [];
+  return requireAgentWasm('findFeature', wasmAgentCatalogue<FeatureHit[]>({ fn: 'find_feature', cat, query: String(query || '') }), () => []);
 }
 
 const MIN = 2, MORE = 2;
@@ -217,22 +206,14 @@ export function catalogueAnswer(cat: FeatureCatalogue | Record<string, any> | nu
   };
 }
 
-const DRIVE = /^\s*(?:please\s+)?(?:open|buka)\s+(?:the\s+)?/i, SEP = /\s*,\s*(?:then\s+|lalu\s+)?|\s+(?:and(?:\s+then)?|then|dan|lalu)\s+/gi;
 export function driveSplits(cat: FeatureCatalogue | Record<string, any> | null | undefined, msg: string): Array<{ id: string; edit: string }> {
-  const m = String(msg || '').match(DRIVE);
-  if (!cat || !m) return [];
-  const rest = String(msg).slice(m[0].length), out: Array<{ id: string; edit: string }> = [];
-  for (const s of rest.matchAll(SEP)) {
-    const idx = s.index ?? 0;
-    const edit = rest.slice(idx + s[0].length).trim(), h = findFeature(cat, rest.slice(0, idx))[0], r = h && h.score >= 3 ? byId(cat, h.id) : null;
-    if (edit && openable(r)) out.push({ id: r.id, edit });
-  }
-  return out;
+  if (!cat) return [];
+  const rows = requireAgentWasm('driveSplits', wasmAgentCatalogue<Array<{ id: string; edit: string }>>({ fn: 'drive_splits', cat, msg: String(msg || '') }), () => []);
+  return rows.map((r) => ({ id: r.id, edit: r.edit }));
 }
 
 export function unknownFeatures(cat: FeatureCatalogue | Record<string, any> | null | undefined, text: string): string[] {
-  const have = new Set((((cat && cat.records) || []) as CatalogueRecord[]).map((r) => r.id));
-  return uniq((String(text || '').match(/\b[FU]\d{2,3}\b/g) || []).filter((id) => !have.has(id)));
+  return requireAgentWasm('unknownFeatures', wasmAgentCatalogue<string[]>({ fn: 'unknown_features', cat: cat || { lang: 'en', records: [] }, text: String(text || '') }), () => []);
 }
 
 export function modelAnswer(cat: FeatureCatalogue | Record<string, any> | null | undefined, hit: CatalogueAnswerResult | Record<string, any>, text: string, mode: string): CatalogueAnswerResult['reply'] {
