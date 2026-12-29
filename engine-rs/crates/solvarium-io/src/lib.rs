@@ -4,11 +4,15 @@
 //! - CSV / tabular activity list & universal XLSX sheet normalizer (`tabular`)
 //! - Format detection & import precheck/XML validation (`import_check`)
 
+pub mod acumen_import;
 pub mod acumen_metrics;
 pub mod acumen_risk;
 pub mod afw;
 pub mod date;
 pub mod exif;
+pub mod field_docx;
+pub mod field_pdf;
+pub mod field_xlsx;
 pub mod ifc43;
 pub mod import_check;
 pub mod import_summary;
@@ -21,13 +25,21 @@ pub mod pptx_write;
 pub mod progress_sheet_xlsx;
 pub mod rpt;
 pub mod scnf;
+pub mod scurve_xlsx;
 pub mod tabular;
+pub mod what_if_template;
+pub mod xlsx_cd_book;
+pub mod xlsx_dsv_book;
 pub mod xlsx_names;
+pub mod xlsx_ntp;
+pub mod xlsx_patch;
 pub mod xlsx_templates;
+pub mod xlsx_xml;
 pub mod yrm;
 
 pub use solvarium_core::safe_zip;
 
+pub use acumen_import::{ACUMEN_MAX_BYTES, AcumenImportError, import_acumen, quantile};
 pub use acumen_metrics::{
     MetricDefinition, MetricExpression, MetricFilter, MetricFilters, MetricGroup, MetricLibrary,
     MetricThreshold, MetricXmlError, read_metric_xml,
@@ -43,6 +55,21 @@ pub use afw::{
     AfwThreshold, RiskOutputsResult, afw_op, read_afw_metrics, read_risk_outputs,
 };
 pub use exif::exif_date;
+pub use field_docx::{
+    DocxBlock, DocxChange, DocxDocument, FieldDocxError, MomAction, MomAttendee, MomChange,
+    MomDocument, MomItemDiff, MomItemSection, MomItemValue, STANDARD_ITEM_NAMES, diff_items,
+    is_identity_header, mom_from_docx, parse_clock, parse_text_date_field, read_docx,
+};
+pub use field_pdf::{
+    BLANK_INK, CrossCheckResult, FieldPdfError, OCR_LOW, PdfSignatureInfo, PdfSignaturesResult,
+    PdfWord, PixelRect, SIG_INK, anchor_map, cross_check, despeckle, grade, ink_of, ocr_plan,
+    probe_layer, read_signatures, rect_of,
+};
+pub use field_xlsx::{
+    FieldSheetMeta, FieldWorkbook, FieldXlsxError, ParsedFieldSheet, ROSTER_COLS, cell_ref,
+    is_personal_sheet, map_template, norm_units, open_workbook, profile_for, read_pob_sheets,
+    running_totals, write_roster_xlsx,
+};
 pub use ifc43::{
     IfcCalendarDef, IfcPred, IfcReadResult, IfcScheduleInput, IfcTaskRecord, IfcWriteResult,
     parse_ifc43_schedule, write_ifc43_schedule,
@@ -96,9 +123,35 @@ pub use tabular::{
     auto_map_tabular_header, map_list_header, normalize_universal_sheets, parse_csv_rows,
     read_activity_list, read_csv_activity_list,
 };
+pub use scurve_xlsx::{
+    EarnedHoursExportResult, SCurveExportResult, SCurvePeriodRow, SCurveSeries, SCurveTotals,
+    SCurveWbsRow, build_scurve_series, export_earned_hours_xlsx, export_scurve_xlsx,
+};
+pub use what_if_template::{
+    WhatIfBarFrom, WhatIfBarSpec, WhatIfRewriteResult, WhatIfRowPlan, WhatIfTemplateError,
+    rewrite_whatif_template,
+};
+pub use xlsx_cd_book::{
+    CdAdjRule, CdBookGroupResult, CdConstant, CdEngineOutput, CdPair, CdSheetCell,
+    default_cd_catalogue, read_cd_book,
+};
+pub use xlsx_dsv_book::{
+    DsvBook, DsvBookError, DsvChart, DsvConditionalFormat, DsvExternalLink, DsvPivot, DsvSheet,
+    DsvValidation, read_dsv_book, shift_formula,
+};
 pub use xlsx_names::{
     BarSpan, DefinedNameEntry, NamedRef, OrphanNamedRef, RemapNamesInput, RemapNamesResult,
     parse_defined_names, patch_workbook_xml, remap_names,
+};
+pub use xlsx_ntp::{
+    EvalNtpCellResult, EvalNtpInput, EvalNtpResult, NtpCellInputWire, NtpCellValue, NtpDefinedName,
+    NtpDependentRow, NtpDependentsResult, NtpGanttCell, NtpGanttInput, NtpMergeRect,
+    TraceNtpResult, TraceNtpStep, eval_ntp, eval_ntp_json, ntp_dependents, ntp_sheet_cells,
+    shift_ntp_formula, trace_ntp, write_cached_values,
+};
+pub use xlsx_patch::{
+    XlsxPatchError, XlsxPatchReport, XlsxPatchResult, book_to_xlsx, log_rows_op, patch_xlsx,
+    serial_of,
 };
 pub use xlsx_templates::{
     HeaderFingerprint, ImportTemplateSpec, builtin_templates, cell_serial, header_fingerprint,

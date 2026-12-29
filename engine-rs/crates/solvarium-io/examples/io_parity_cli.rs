@@ -8,28 +8,35 @@ use serde_json::{Map, Value, json};
 use solvarium_core::Calendar;
 use solvarium_core::safe_zip::{SafeUnzipOpts, safe_unzip, zip_names, zip_write};
 use solvarium_io::{
-    ImportDiagnosticLike, PdfGanttRow, PptxReportModel, RemapNamesInput, SpiderLayoutRow,
-    WriteScnfInput, apply_activity_details, apply_site_progress_diff, bar_settings_from_plf,
-    build_import_error_summary, build_import_log_text, build_skipped_and_changed, cell_serial,
-    date_check, decode_scnf, dur_text, exif_date, export_site_progress_sheet_xlsx, gantt_csv,
-    gantt_rows, header_fingerprint, impact_range, import_spider_modes, layout_from_plf,
-    layout_patch_from_plf, norm_header, normalize_warnings, parse_defined_names,
-    parse_event_template, parse_plf, parse_plf_bytes, parse_rpt_text,
-    parse_site_progress_sheet_xlsx, parse_uncertainty_template, patch_workbook_xml,
-    plf_from_layout, pptx_parts, prob_range, read_afw_metrics, read_metric_xml, read_risk_outputs,
-    read_scnf, remap_names, risk_score, score_color, shape_of, sniff_acumen,
-    suggest_fix_for_warning, timescale_settings_from_plf, to_pptx, write_plf, write_plf_bytes,
-    write_scnf,
+    CdSheetCell, EvalNtpInput, ImportDiagnosticLike, PdfGanttRow, PdfWord, PptxReportModel,
+    RemapNamesInput, SpiderLayoutRow, WhatIfRowPlan, WriteScnfInput, anchor_map,
+    apply_activity_details, apply_site_progress_diff, bar_settings_from_plf, book_to_xlsx,
+    build_import_error_summary, build_import_log_text, build_scurve_series,
+    build_skipped_and_changed, cell_serial, cross_check, date_check, decode_scnf, despeckle,
+    diff_items, dur_text, eval_ntp, exif_date, export_earned_hours_xlsx, export_scurve_xlsx,
+    export_site_progress_sheet_xlsx, gantt_csv, gantt_rows, grade, header_fingerprint,
+    impact_range, import_acumen, import_spider_modes, ink_of, layout_from_plf,
+    layout_patch_from_plf, log_rows_op, map_template, mom_from_docx, norm_header, norm_units,
+    normalize_warnings, ntp_dependents, ntp_sheet_cells, ocr_plan, open_workbook,
+    parse_defined_names, parse_event_template, parse_plf, parse_plf_bytes, parse_rpt_text,
+    parse_site_progress_sheet_xlsx, parse_uncertainty_template, patch_workbook_xml, patch_xlsx,
+    plf_from_layout, pptx_parts, prob_range, probe_layer, profile_for, quantile, read_afw_metrics,
+    read_cd_book, read_docx, read_dsv_book, read_metric_xml, read_pob_sheets, read_risk_outputs,
+    read_scnf, read_signatures, rect_of, remap_names, rewrite_whatif_template, risk_score,
+    running_totals, score_color, serial_of, shape_of, shift_formula, sniff_acumen,
+    suggest_fix_for_warning, timescale_settings_from_plf, to_pptx, trace_ntp, write_cached_values,
+    write_plf, write_plf_bytes, write_roster_xlsx, write_scnf,
 };
 use solvarium_sprj::{
-    SpiderCarry, build_spider_carry, carried_attributes, spider_from_source, sprj_knowledge,
+    SpiderCarry, build_spider_carry, carried_attributes, spider_from_source, spider_import_map,
+    spider_model_ext, spider_org, spider_programme, sprj_knowledge, sync_spider_source_with_base,
 };
 use solvarium_xer::{
     AssignmentRow, ExportCheckProject, P6ActivityTaskFields, P6AliasProject, P6TaskRow,
-    UdfProjectInput, add_user_fields, apply_p6_aliases, apply_w4_import_text, check_export,
-    derive_demand, dur_code, dur_xml, fields_from_row, parse_xer, pct_code, pct_xml,
-    project_selection, read_sched_options, read_xer_archive, safe_memo, task_patch,
-    xer_version_info,
+    UdfProjectInput, add_user_fields, apply_p6_aliases, apply_plan, apply_w4_import_text,
+    check_export, day_plan, derive_demand, dur_code, dur_xml, fields_from_row, parse_xer, pct_code,
+    pct_xml, plan_diffs, project_selection, read_sched_options, read_xer_archive, safe_memo,
+    short_name, task_patch, xer_version_info,
 };
 
 fn handle(req: &Value) -> Value {
@@ -361,6 +368,238 @@ fn handle(req: &Value) -> Value {
             let cal = Calendar::new("STD", "Standard", [true, true, true, true, true, false, false], 0, 200);
             let cals = HashMap::from([("STD".into(), cal)]);
             serde_json::to_value(apply_p6_aliases(&proj, &cals)).unwrap_or(Value::Null)
+        }
+        // Wave 3 parity ops
+        "w3_acumen_import" => {
+            let hist: Vec<(f64, f64)> = p["hist"]
+                .as_array()
+                .map(|a| {
+                    a.iter()
+                        .filter_map(|x| Some((x[0].as_f64()?, x[1].as_f64()?)))
+                        .collect()
+                })
+                .unwrap_or_default();
+            let bytes: Vec<u8> = p["bytes"]
+                .as_array()
+                .map(|a| a.iter().filter_map(|v| v.as_u64().map(|n| n as u8)).collect())
+                .unwrap_or_default();
+            let name = p["name"].as_str().unwrap_or("");
+            let mode = p["mode"].as_str().unwrap_or("risk");
+            let imported = import_acumen(name, &bytes, mode).ok();
+            json!({
+                "p50": quantile(&hist, 0.5),
+                "p80": quantile(&hist, 0.8),
+                "imported": imported,
+            })
+        }
+        "w3_field_docx" => {
+            let b1: Vec<u8> = p["bytes1"]
+                .as_array()
+                .map(|a| a.iter().filter_map(|v| v.as_u64().map(|n| n as u8)).collect())
+                .unwrap_or_default();
+            let b2: Vec<u8> = p["bytes2"]
+                .as_array()
+                .map(|a| a.iter().filter_map(|v| v.as_u64().map(|n| n as u8)).collect())
+                .unwrap_or_default();
+            let d1 = read_docx(&b1).ok();
+            let d2 = read_docx(&b2).ok();
+            let m1 = d1.as_ref().map(mom_from_docx);
+            let m2 = d2.as_ref().map(mom_from_docx);
+            let diff = match (&m1, &m2) {
+                (Some(a), Some(b)) => Some(diff_items(a, b)),
+                _ => None,
+            };
+            json!({ "doc1": d1, "mom1": m1, "diff": diff })
+        }
+        "w3_field_pdf" => {
+            let pdf_bytes: Vec<u8> = p["pdfBytes"]
+                .as_array()
+                .map(|a| a.iter().filter_map(|v| v.as_u64().map(|n| n as u8)).collect())
+                .unwrap_or_default();
+            let words: Vec<PdfWord> =
+                serde_json::from_value(p["words"].clone()).unwrap_or_default();
+            let pdf_vals: BTreeMap<String, Value> =
+                serde_json::from_value(p["pdfVals"].clone()).unwrap_or_default();
+            let twin_vals: BTreeMap<String, Value> =
+                serde_json::from_value(p["twinVals"].clone()).unwrap_or_default();
+            let rgba: Vec<u8> = p["rgba"]
+                .as_array()
+                .map(|a| a.iter().filter_map(|v| v.as_u64().map(|n| n as u8)).collect())
+                .unwrap_or_default();
+            json!({
+                "layer": probe_layer(&pdf_bytes).ok(),
+                "sigs": read_signatures(&pdf_bytes).ok(),
+                "mapped": anchor_map(&words, &p["profile"]),
+                "cross": cross_check(&pdf_vals, &twin_vals),
+                "grades": [
+                    grade(Some("text"), false, false),
+                    grade(Some("text"), false, true),
+                    grade(Some("ocr"), false, false),
+                ],
+                "ocr": ocr_plan(&p["ocrInput"]),
+                "ink": ink_of(&rgba, 3, 3, None, 128.0),
+                "rect": rect_of([0.25, 0.5, 0.5, 0.25], 200, 100),
+                "despeckled": despeckle(&rgba, 3, 3),
+            })
+        }
+        "w3_field_xlsx" => {
+            let bytes: Vec<u8> = p["bytes"]
+                .as_array()
+                .map(|a| a.iter().filter_map(|v| v.as_u64().map(|n| n as u8)).collect())
+                .unwrap_or_default();
+            let pob = read_pob_sheets(&bytes, "HLV-1").ok();
+            let mapped = open_workbook(&bytes)
+                .and_then(|mut wb| map_template(&mut wb, &p["profile"]))
+                .ok();
+            let days = p["days"].as_array().cloned().unwrap_or_default();
+            let roster_bytes = write_roster_xlsx(
+                p["rosterRows"].as_array().map(Vec::as_slice).unwrap_or(&[]),
+                "2026-01-10",
+            );
+            json!({
+                "pob": pob,
+                "mapped": mapped,
+                "totals": running_totals(&days),
+                "profiles": [
+                    profile_for("C-1024-X-DPR-01.xlsx"),
+                    profile_for("P1-PL-DPR-05.xlsx"),
+                    profile_for("P1-DSV-DPR-01.xlsx"),
+                    profile_for("P1-DSV-DPR-02.xlsx"),
+                ],
+                "units": [
+                    norm_units("NE/ 14-18KNOT"),
+                    norm_units("MODERATE /1.2m"),
+                    norm_units("64 M"),
+                ],
+                "rosterZipOk": roster_bytes.starts_with(b"PK"),
+            })
+        }
+        "w3_scurve_xlsx" => {
+            let sc = build_scurve_series(&p["project"], &p["cpm"], &p["opts"]);
+            let exp_sc = export_scurve_xlsx(&p["project"], &p["cpm"], &p["opts"]);
+            let exp_eh = export_earned_hours_xlsx(&p["project"], &p["cpm"], &p["opts"]);
+            json!({
+                "series": sc,
+                "scurveName": exp_sc.name,
+                "scurveZipOk": exp_sc.bytes.starts_with(b"PK"),
+                "ehName": exp_eh.name,
+                "ehZipOk": exp_eh.bytes.starts_with(b"PK"),
+            })
+        }
+        "w3_xlsx_ntp" => {
+            let sheet_xml = p["sheetXml"].as_str().unwrap_or("");
+            let sst: Vec<String> = serde_json::from_value(p["sst"].clone()).unwrap_or_default();
+            let parsed_cells = ntp_sheet_cells(sheet_xml, &sst);
+            let input: EvalNtpInput = serde_json::from_value(p["input"].clone()).unwrap_or_default();
+            let eval = eval_ntp(&input);
+            let trace = trace_ntp(&input, p["traceRef"].as_str().unwrap_or(""));
+            let deps = ntp_dependents(&input, p["depRef"].as_str(), None);
+            let cached_xml = write_cached_values(sheet_xml, &eval.cells);
+            json!({
+                "parsedCells": parsed_cells,
+                "eval": eval,
+                "trace": trace,
+                "deps": deps,
+                "cachedXml": cached_xml,
+            })
+        }
+        "w3_xlsx_cd_book" => {
+            let cells: Vec<CdSheetCell> =
+                serde_json::from_value(p["cells"].clone()).unwrap_or_default();
+            serde_json::to_value(read_cd_book(&cells, None)).unwrap_or(Value::Null)
+        }
+        "w3_xlsx_dsv_book" => {
+            let bytes: Vec<u8> = p["bytes"]
+                .as_array()
+                .map(|a| a.iter().filter_map(|v| v.as_u64().map(|n| n as u8)).collect())
+                .unwrap_or_default();
+            json!({
+                "shifted": shift_formula(p["formula"].as_str().unwrap_or(""), 2, 1),
+                "book": read_dsv_book(&bytes).ok(),
+            })
+        }
+        "w3_xlsx_patch" => {
+            let built = book_to_xlsx(&p["book"]);
+            let ops = p["ops"].as_array().cloned().unwrap_or_default();
+            let patched = patch_xlsx(&built, &ops, None).ok();
+            let reread = patched.as_ref().and_then(|r| read_dsv_book(&r.bytes).ok());
+            let log_op = log_rows_op(
+                &p["book"],
+                &p["readMeta"],
+                p["fixed"].as_array().map(Vec::as_slice).unwrap_or(&[]),
+                p["end"].as_f64().unwrap_or(0.0),
+            )
+            .ok();
+            json!({
+                "serial": serial_of(29_500_060.0),
+                "report": patched.as_ref().map(|r| &r.report),
+                "reread": reread,
+                "logOp": log_op,
+            })
+        }
+        "w3_whatif_template" => {
+            let bytes: Vec<u8> = p["bytes"]
+                .as_array()
+                .map(|a| a.iter().filter_map(|v| v.as_u64().map(|n| n as u8)).collect())
+                .unwrap_or_default();
+            let plans: Vec<WhatIfRowPlan> =
+                serde_json::from_value(p["plans"].clone()).unwrap_or_default();
+            match rewrite_whatif_template(
+                &bytes,
+                p["sheet"].as_str().unwrap_or(""),
+                p["bodyStartRow"].as_u64().unwrap_or(2) as usize,
+                p["startCol"].as_u64().unwrap_or(2) as usize,
+                p["endCol"].as_u64().unwrap_or(6) as usize,
+                &plans,
+                None,
+            ) {
+                Ok(r) => json!({ "ok": true, "rows": r.rows, "recalc": r.recalc, "zipOk": r.bytes.starts_with(b"PK") }),
+                Err(e) => json!({ "ok": false, "error": e.to_string() }),
+            }
+        }
+        "w3_spider_org" => {
+            json!({
+                "org": spider_org(&p["sp"], p["name"].as_str()),
+                "prog": spider_programme(&p["sp"], p["name"].as_str()),
+            })
+        }
+        "w3_spider_model" => {
+            let res = spider_model_ext(&p["sp"], &p["project"]);
+            json!({
+                "ext": res.ext,
+                "report": res.report,
+                "mapSize": spider_import_map().len(),
+            })
+        }
+        "w3_spider_edit" => {
+            serde_json::to_value(sync_spider_source_with_base(&p["project"], &p["base"]))
+                .unwrap_or(Value::Null)
+        }
+        "w3_xer_plan" => {
+            let plan = day_plan(
+                &p["project"],
+                Some(&p["cpm"]),
+                Some(&p["cpm"]),
+                p["start"].as_str(),
+                false,
+            );
+            let xer = p["xer"].as_str().unwrap_or("");
+            let stamped = apply_plan(
+                xer,
+                p["project"]["name"].as_str(),
+                &plan,
+                p["code"].as_str(),
+                None,
+            )
+            .ok();
+            let diffs = stamped
+                .as_deref()
+                .and_then(|s| plan_diffs(s, &p["project"], &plan).ok());
+            json!({
+                "short": short_name(p["longCode"].as_str(), None),
+                "plan": plan,
+                "diffs": diffs,
+            })
         }
         _ => json!({ "error": format!("unknown op: {op}") }),
     }

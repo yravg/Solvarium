@@ -14,6 +14,7 @@ pub mod p6_task_fields;
 pub mod sched_options;
 pub mod slv_bridge;
 pub mod udf;
+pub mod xer_plan;
 
 use std::collections::{HashMap, HashSet};
 use std::fmt;
@@ -63,6 +64,10 @@ pub use slv_bridge::{
     slv_to_xlsx_workbook, xer_to_slv, xlsx_workbook_to_slv,
 };
 pub use udf::{UdfActivityInput, UdfCodeTypeInput, UdfF16Ext, UdfProjectInput, add_user_fields};
+pub use xer_plan::{
+    PlanDiffRow, XerPlan, XerPlanRow, apply_plan, day_plan, p6_stamp, parse_p6_ms, plan_diffs,
+    short_name,
+};
 
 /// Structured validation / repair diagnostic shared across XER, P6 XML, and MSPDI/MPP.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]

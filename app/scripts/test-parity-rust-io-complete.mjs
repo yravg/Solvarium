@@ -61,6 +61,38 @@ import { buildSpiderCarry, spiderFromSource, carriedAttributes } from '../src/io
 import { addUserFields } from '../src/io/xerUdf.ts';
 import { safeMemo, applyW4Import } from '../src/io/p6Memo.ts';
 import { applyP6Aliases } from '../src/io/p6Alias.ts';
+// Wave 3 JS/TS reference imports (read-only)
+import { quantile, importAcumen } from '../src/io/acumenImport.ts';
+import { readDocx, momFromDocx, diffItems } from '../src/io/fieldDocx.ts';
+import {
+  probeLayer,
+  readSignatures,
+  anchorMap,
+  crossCheck,
+  grade,
+  ocrPlan,
+  inkOf,
+  rectOf,
+  despeckle,
+} from '../src/io/fieldPdf.ts';
+import {
+  openWorkbook,
+  readPobSheets,
+  writeRoster,
+  profileFor,
+  mapTemplate,
+  runningTotals,
+  normUnits,
+} from '../src/io/fieldXlsx.ts';
+import { buildSCurveSeries, exportSCurveXlsx, exportEarnedHoursXlsx } from '../src/io/scurveXlsx.ts';
+import { evalNtp, traceNtp, ntpDependents, ntpSheetCells, writeCachedValues } from '../src/io/xlsxNtp.ts';
+import { readCdBook } from '../src/io/xlsxCdBook.ts';
+import { shiftFormula, readDsvBook } from '../src/io/xlsxDsvBook.ts';
+import { serialOf, patchXlsx, bookToXlsx, logRowsOp } from '../src/io/xlsxPatch.ts';
+import { spiderOrg, spiderProgramme } from '../src/io/spiderOrg.ts';
+import { spiderModelExt, SPIDER_IMPORT_MAP } from '../src/io/spiderModel.ts';
+import { syncSpiderSource } from '../src/io/spiderEdit.ts';
+import { shortName, dayPlan, applyPlan, planDiffs } from '../src/io/xerPlan.ts';
 import { makeCalendar } from '../src/engine/engine.js';
 import { zipSync, strToU8, strFromU8 } from 'fflate';
 
@@ -443,6 +475,186 @@ requests.push(
   { op: 'p6_alias', payload: { project: W2_ALIAS_PROJ } },
 );
 
+// ───────────────────────── Wave 3 fixtures (indices 37..50) ─────────────────────────
+const W3_DOCX_XML_1 = `<w:document xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main"><w:body>
+<w:tbl>
+  <w:tr><w:tc><w:p><w:r><w:t>DOC NO.</w:t></w:r></w:p></w:tc><w:tc><w:p><w:r><w:t>MOM-105</w:t></w:r></w:p></w:tc><w:tc><w:p><w:r><w:t>REV</w:t></w:r></w:p></w:tc><w:tc><w:p><w:r><w:t>R00</w:t></w:r></w:p></w:tc></w:tr>
+  <w:tr><w:tc><w:p><w:r><w:t>DATE</w:t></w:r></w:p></w:tc><w:tc><w:p><w:r><w:t>10-Dec-25</w:t></w:r></w:p></w:tc><w:tc><w:p><w:r><w:t>TIME</w:t></w:r></w:p></w:tc><w:tc><w:p><w:r><w:t>07:30 - 08:30</w:t></w:r></w:p></w:tc></w:tr>
+</w:tbl>
+<w:tbl>
+  <w:tr><w:tc><w:p><w:r><w:t>Name</w:t></w:r></w:p></w:tc><w:tc><w:p><w:r><w:t>Company</w:t></w:r></w:p></w:tc><w:tc><w:p><w:r><w:t>Role</w:t></w:r></w:p></w:tc></w:tr>
+  <w:tr><w:tc><w:p><w:r><w:t>Hidden Person</w:t></w:r></w:p></w:tc><w:tc><w:p><w:r><w:t>Contractor A</w:t></w:r></w:p></w:tc><w:tc><w:p><w:r><w:t>Planner</w:t></w:r></w:p></w:tc></w:tr>
+</w:tbl>
+<w:p><w:r><w:t>1. Weather</w:t></w:r></w:p>
+<w:p><w:commentRangeStart w:id="1"/><w:r><w:t>Wind </w:t></w:r><w:del><w:r><w:delText>10 kn</w:delText></w:r></w:del><w:ins><w:r><w:t>14 kn</w:t></w:r></w:ins></w:p>
+</w:body></w:document>`;
+const W3_DOCX_XML_2 = W3_DOCX_XML_1.replace('14 kn', '18 kn');
+const W3_COMMENTS_XML = `<w:comments xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main"><w:comment w:id="1"><w:p><w:r><w:t>Afternoon squall</w:t></w:r></w:p></w:comment></w:comments>`;
+const W3_DOCX_1 = Array.from(zipSync({ 'word/document.xml': strToU8(W3_DOCX_XML_1), 'word/comments.xml': strToU8(W3_COMMENTS_XML) }, { level: 6 }));
+const W3_DOCX_2 = Array.from(zipSync({ 'word/document.xml': strToU8(W3_DOCX_XML_2), 'word/comments.xml': strToU8(W3_COMMENTS_XML) }, { level: 6 }));
+
+const W3_PDF_BYTES = Array.from(strToU8('%PDF-1.7\n1 0 obj << /Font /F1 /Subtype /Image >> endobj\n%%EOF'));
+const W3_PDF_WORDS = [
+  { str: 'VESSEL', x: 10, y: 100 },
+  { str: 'DSV-1', x: 80, y: 100 },
+  { str: 'TIMELOG', x: 10, y: 80 },
+  { str: '06:00', x: 10, y: 60 },
+  { str: '12:00', x: 50, y: 60 },
+  { str: 'Diving', x: 100, y: 60 },
+];
+const W3_PDF_PROFILE = { anchors: ['VESSEL', 'MISSING'], right: { vessel: 'VESSEL' }, timelog: 'TIMELOG' };
+const W3_PDF_RGBA = (() => {
+  const arr = new Array(3 * 3 * 4).fill(255);
+  arr[16] = 0; arr[17] = 0; arr[18] = 0;
+  return arr;
+})();
+const W3_PDF_OCR_IN = { name: 'CoA-C12345.pdf', pages: [{ ink: 0.05, sigBoxes: 1 }], zones: [{ field: 'Vessel', page: 1, text: '  DSV-1 ', confidence: 88.4 }] };
+
+const W3_ROSTER_ROWS = [{ id: 'P01', role: 'Welder', company: 'Contractor A', group: 'Construction', vessel: 'HLV-1', bed: 'B1' }];
+const W3_FIELD_XLSX_BYTES = Array.from(writeRoster(W3_ROSTER_ROWS, { date: '2026-01-10' }));
+const W3_FIELD_PROFILE = { id: 'TEST', anchorCols: ['A'], fields: [{ field: 'first', anchor: 'ID', col: 'B' }] };
+const W3_FIELD_DAYS = [{
+  day: 1,
+  totals: {
+    causes: [{ cause: 'WOW', today: 2.5 }],
+    today: { value: 2.5, ref: 'F10', f: 'SUM(F5:F9)' },
+    prev: { value: 0, ref: 'G10', f: null },
+    accum: { value: 3.0, ref: 'H10', f: null },
+  },
+}];
+
+const W3_SCURVE_PROJ = {
+  name: 'Offshore Alpha',
+  dataDate: 7,
+  resources: [{ id: 'R1', rate: 100 }],
+  activities: [
+    { id: 'A1', wbs: 'W1', dur: 10, status: 'Active', phys: 50, req: { R1: 2 } },
+    { id: 'A2', wbs: 'W2', dur: 5, status: 'NotStart', req: { R1: 1 } },
+  ],
+};
+const W3_SCURVE_CPM = { ES: { A1: 0, A2: 10 }, EF: { A1: 10, A2: 15 }, makespan: 15 };
+
+const W3_NTP_XML = `<worksheet><sheetData><row r="1"><c r="A1"><f>EDATE(46023,1)</f><v>0</v></c><c r="B1"><f t="shared" si="0">A1+5</f><v>0</v></c><c r="B2"><f t="shared" si="0"/><v>0</v></c></row></sheetData></worksheet>`;
+const W3_NTP_CELLS = ntpSheetCells(W3_NTP_XML, []);
+const W3_NTP_INPUT = { sheet: 'NTP', cells: W3_NTP_CELLS, names: [], gantt: { sheet: 'Gantt', cells: [], merges: [] } };
+
+const W3_CD_CELLS = [
+  { ref: 'A1', v: 'Option 2 Base' },
+  { ref: 'J2', v: 'PLATFORM' },
+  { ref: 'D3', v: 46023 },
+  { ref: 'G3', f: 'EDATE(D3, 12)', v: 46388 },
+  { ref: 'H3', v: 'NTP-01' },
+  { ref: 'J3', v: 'PLAT-A' },
+  { ref: 'K3', f: 'G3+Q3+5', v: 46400 },
+  { ref: 'Q3', v: 7 },
+  { ref: 'Y3', v: 'CO-04 grants 5 days' },
+];
+
+const W3_DSV_BOOK = {
+  sheets: [{
+    name: 'Log',
+    hidden: false,
+    rows: [
+      ['Date', 'Start', 'End', 'Dur h', 'Note'],
+      [29500000, 29500060, { f: '=B2+0.5', v: 29500780 }, { f: '=(C2-B2)*24', v: 12 }, 'Init'],
+      ['Last Row', 29500780],
+    ],
+  }],
+  names: [{ name: 'OLD_NAME', ref: 'Log!$A$1' }],
+};
+const W3_DSV_BYTES = Array.from(bookToXlsx(W3_DSV_BOOK));
+const W3_PATCH_OPS = [
+  { op: 'set', sheet: 'Log', ref: 'E2', v: 'Updated', note: 'Check' },
+  { op: 'set', sheet: 'Log', ref: 'C2', v: 999 },
+  { op: 'deleteName', name: 'OLD_NAME' },
+];
+const W3_LOG_READ = { log: { sheet: 'Log', headerRow: 0 } };
+const W3_LOG_FIXED = [{ start: 29500060, note: 'Fixed' }];
+
+const W3_SPIDER_ORG_SP = {
+  users: [
+    { Code: 'U1', Name: 'Admin User', RightCode: 'Admin', RightName: 'Administrator', Notify: 'Yes' },
+    { Code: 'U2', Name: 'Viewer', RightCode: 'Read', RightName: 'Read Only' },
+  ],
+  accessRights: [{ Code: 'Admin', Name: 'Administrator' }],
+  areas: [{ Code: 'AR1', Name: 'Zone 1' }],
+  areasParams: [{ AreaCode: 'AR1', Code: 'Dur', f_Cond: '>', f_Bound: '10' }],
+  pbs: [{ Code: 'P1', Name: 'Main Prog' }],
+  pbsCont: [{ StructCode: 'P1', Code: 'N1', Name: 'Node 1', Level: 1 }],
+  pbsObjects: [{ StructCode: 'P1', ParentCode: 'N1', ObjCode: 'PRJ1' }],
+};
+
+const W3_SPIDER_MODEL_SP = {
+  project: [{ DefTeamName: 'Alpha' }],
+  costs: [{ Code: 'C1', Name: 'Concrete', Cost: 100 }],
+  activitiesCosts: [{ OperCode: 'A1', CostCode: 'C1', Fix: 500 }],
+  materials: [{ Code: 'M1', Name: 'Steel', Unit: 't' }],
+  materialsCosts: [{ MatCode: 'M1', CostCode: 'C1', Fix: 1200 }],
+  userFields: [{ Code: 'UF1', Name: 'Zone', Type: 'Text' }],
+  userFieldsValues: [{ Code: 'UF1', ObjCode: 'A1', ObjType: 'O', Value: 'North' }],
+  actionsLog: [{ ActionTime: '04/01/22 08:00:00', Person: 'Planner', ActionName: 'Save' }],
+};
+const W3_SPIDER_MODEL_PROJ = { name: 'Bridge', activities: [{ id: 'A1', name: 'Pour' }], resources: [] };
+
+const W3_SPIDER_EDIT_SRC = {
+  project: [{ Code: 'P1', Name: 'Demo', Start: '01/04/27 08:00:00' }],
+  calendars: [{ Code: 'C1', MeanWorkDay: '8', WorkDays: '5', WorkHours: '40', Main: 'Main', WeekCode: 'C1', Mon: '8', Tue: '8', Wed: '8', Thu: '8', Fri: '8' }],
+  weeks: [{ Code: 'C1', MeanWorkDay: '8', WorkDays: '5', WorkHours: '40', Mon: '8', Tue: '8', Wed: '8', Thu: '8', Fri: '8' }],
+  activities: [{ Code: 'A1', Name: 'Dig', Calen: 'C1', DPH: 'Duration', DurPlan: '40', DurPlanD: '5' }],
+  resources: [{ Code: 'R1', Name: 'Crew', Number: '2', NumPlan: '2' }],
+  links: [],
+  assigns: [],
+};
+const W3_SPIDER_EDIT_BASE = {
+  startDate: '2027-01-04',
+  defaultCal: 'C1',
+  activities: [{ id: 'A1', name: 'Dig', cal: 'C1', dur: 5, preds: [], req: {} }],
+  resources: [{ id: 'R1', cap: 2 }],
+};
+const W3_SPIDER_EDIT_CUR = {
+  ...W3_SPIDER_EDIT_BASE,
+  spiderSource: W3_SPIDER_EDIT_SRC,
+  activities: [{ id: 'A1', name: 'Dig Deep', cal: 'C1', dur: 7, preds: [], req: {} }],
+  resources: [{ id: 'R1', cap: 4 }],
+};
+
+const W3_XER_PROJ = {
+  name: 'Bridge',
+  defaultCal: '1',
+  dataDate: 0,
+  calendars: { 1: { hoursPerDay: 8 } },
+  resources: [],
+  activities: [
+    { id: 'A100', dur: 5, cal: '1', status: 'NotStart', preds: [] },
+    { id: 'A200', dur: 3, cal: '1', status: 'NotStart', preds: [{ id: 'A100', type: 'FS', lag: 1 }] },
+  ],
+};
+const W3_XER_CPM = {
+  ok: true,
+  S: { A100: 0, A200: 6 },
+  F: { A100: 5, A200: 9 },
+  LS: { A100: 0, A200: 6 },
+  LF: { A100: 5, A200: 9 },
+  TF: { A100: 0, A200: 0 },
+};
+
+requests.push(
+  { op: 'w3_acumen_import', payload: { hist: [[10, 2], [20, 3], [30, 5]], name: 'std.uncertaintytemplate', mode: 'risk', bytes: Array.from(strToU8(W2_UNCERTAINTY_XML)) } },
+  { op: 'w3_field_docx', payload: { bytes1: W3_DOCX_1, bytes2: W3_DOCX_2 } },
+  { op: 'w3_field_pdf', payload: { pdfBytes: W3_PDF_BYTES, words: W3_PDF_WORDS, profile: W3_PDF_PROFILE, pdfVals: { a: '12.3', b: 'OK' }, twinVals: { a: 12.34, b: 'ok' }, rgba: W3_PDF_RGBA, ocrInput: W3_PDF_OCR_IN } },
+  { op: 'w3_field_xlsx', payload: { bytes: W3_FIELD_XLSX_BYTES, profile: W3_FIELD_PROFILE, days: W3_FIELD_DAYS, rosterRows: W3_ROSTER_ROWS } },
+  { op: 'w3_scurve_xlsx', payload: { project: W3_SCURVE_PROJ, cpm: W3_SCURVE_CPM, opts: {} } },
+  { op: 'w3_xlsx_ntp', payload: { sheetXml: W3_NTP_XML, sst: [], input: W3_NTP_INPUT, traceRef: 'B1', depRef: 'A1' } },
+  { op: 'w3_xlsx_cd_book', payload: { cells: W3_CD_CELLS } },
+  { op: 'w3_xlsx_dsv_book', payload: { formula: 'A1+$B$2+"A1"', bytes: W3_DSV_BYTES } },
+  { op: 'w3_xlsx_patch', payload: { book: W3_DSV_BOOK, ops: W3_PATCH_OPS, readMeta: W3_LOG_READ, fixed: W3_LOG_FIXED, end: 29500780 } },
+  { op: 'w3_whatif_template', payload: { bytes: W3_DSV_BYTES, sheet: 'Log', bodyStartRow: 2, startCol: 2, endCol: 5, plans: [{ row: 2, clear: [[5, 5]], bars: [{ c: 5, end: 5, from: { row: 2, c: 5, end: 5 }, text: 'Moved' }] }] } },
+  { op: 'w3_spider_org', payload: { sp: W3_SPIDER_ORG_SP, name: 'Demo' } },
+  { op: 'w3_spider_model', payload: { sp: W3_SPIDER_MODEL_SP, project: W3_SPIDER_MODEL_PROJ } },
+  { op: 'w3_spider_edit', payload: { project: W3_SPIDER_EDIT_CUR, base: W3_SPIDER_EDIT_BASE } },
+  { op: 'w3_xer_plan', payload: { project: W3_XER_PROJ, cpm: W3_XER_CPM, start: '2027-01-04', xer: SAMPLE_XER, code: 'BRIDGE', longCode: 'THIS_IS_A_VERY_LONG_PROJECT_CODE_EXCEEDING_FORTY_CHARS' } },
+);
+
 const jsT0 = performance.now();
 const jsResults = {
   plfStr: (() => {
@@ -596,6 +808,92 @@ const jsResults = {
     const cal = makeCalendar('STD', 'Standard', [true, true, true, true, true, false, false], 0, 200);
     return applyP6Aliases({ ...W2_ALIAS_PROJ, calendars: { STD: cal } });
   })(),
+  // Wave 3 JS/TS reference results
+  w3Acumen: {
+    p50: quantile([[10, 2], [20, 3], [30, 5]], 0.5),
+    p80: quantile([[10, 2], [20, 3], [30, 5]], 0.8),
+    imported: await importAcumen('std.uncertaintytemplate', strToU8(W2_UNCERTAINTY_XML), 'risk'),
+  },
+  w3FieldDocx: (() => {
+    const doc1 = readDocx(new Uint8Array(W3_DOCX_1));
+    const doc2 = readDocx(new Uint8Array(W3_DOCX_2));
+    const mom1 = momFromDocx(doc1);
+    const mom2 = momFromDocx(doc2);
+    return { doc1, mom1, diff: diffItems(mom1, mom2) };
+  })(),
+  w3FieldPdf: {
+    layer: probeLayer(new Uint8Array(W3_PDF_BYTES)),
+    sigs: await readSignatures(new Uint8Array(W3_PDF_BYTES)),
+    mapped: anchorMap(W3_PDF_WORDS, W3_PDF_PROFILE),
+    cross: crossCheck({ a: '12.3', b: 'OK' }, { a: 12.34, b: 'ok' }),
+    grades: [grade({ source: 'text' }), grade({ source: 'text', rounding: true }), grade({ source: 'ocr' })],
+    ocr: ocrPlan(W3_PDF_OCR_IN),
+    ink: inkOf(W3_PDF_RGBA, 3, 3),
+    rect: rectOf([0.25, 0.5, 0.5, 0.25], 200, 100),
+    despeckled: Array.from(despeckle(W3_PDF_RGBA, 3, 3)),
+  },
+  w3FieldXlsx: (() => {
+    const u8 = new Uint8Array(W3_FIELD_XLSX_BYTES);
+    const pob = readPobSheets(u8, { vessel: 'HLV-1' });
+    const mapped = mapTemplate(openWorkbook(u8), W3_FIELD_PROFILE);
+    return {
+      pob,
+      mapped,
+      totals: runningTotals(W3_FIELD_DAYS),
+      profiles: [
+        profileFor('C-1024-X-DPR-01.xlsx'),
+        profileFor('P1-PL-DPR-05.xlsx'),
+        profileFor('P1-DSV-DPR-01.xlsx'),
+        profileFor('P1-DSV-DPR-02.xlsx'),
+      ],
+      units: [normUnits('NE/ 14-18KNOT'), normUnits('MODERATE /1.2m'), normUnits('64 M')],
+    };
+  })(),
+  w3SCurve: (() => {
+    const series = buildSCurveSeries(W3_SCURVE_PROJ, W3_SCURVE_CPM, {});
+    const expSc = exportSCurveXlsx(W3_SCURVE_PROJ, W3_SCURVE_CPM, {});
+    const expEh = exportEarnedHoursXlsx(W3_SCURVE_PROJ, W3_SCURVE_CPM, {});
+    return { series, scurveName: expSc.name, ehName: expEh.name };
+  })(),
+  w3XlsxNtp: (() => {
+    const parsedCells = ntpSheetCells(W3_NTP_XML, []);
+    const evalRes = evalNtp(W3_NTP_INPUT);
+    const trace = traceNtp({ ...W3_NTP_INPUT, ref: 'B1' });
+    const deps = ntpDependents({ ...W3_NTP_INPUT, ref: 'A1' });
+    const cachedXml = writeCachedValues(W3_NTP_XML, evalRes.cells);
+    return { parsedCells, eval: evalRes, trace, deps, cachedXml };
+  })(),
+  w3CdBook: readCdBook(W3_CD_CELLS),
+  w3DsvBook: {
+    shifted: shiftFormula('A1+$B$2+"A1"', 2, 1),
+    book: readDsvBook(new Uint8Array(W3_DSV_BYTES)),
+  },
+  w3XlsxPatch: (() => {
+    const built = bookToXlsx(W3_DSV_BOOK);
+    const patched = patchXlsx(built, W3_PATCH_OPS);
+    const reread = readDsvBook(patched.bytes);
+    const logOp = logRowsOp(W3_DSV_BOOK, W3_LOG_READ, W3_LOG_FIXED, 29500780);
+    return { serial: serialOf(29500060), report: patched.report, reread, logOp };
+  })(),
+  w3SpiderOrg: {
+    org: spiderOrg(W3_SPIDER_ORG_SP, { name: 'Demo' }),
+    prog: spiderProgramme(W3_SPIDER_ORG_SP, { name: 'Demo' }),
+  },
+  w3SpiderModel: (() => {
+    const m = spiderModelExt(W3_SPIDER_MODEL_SP, W3_SPIDER_MODEL_PROJ);
+    return { ext: m.ext, report: m.report, mapSize: Object.keys(SPIDER_IMPORT_MAP).length };
+  })(),
+  w3SpiderEdit: syncSpiderSource(W3_SPIDER_EDIT_CUR),
+  w3XerPlan: (() => {
+    const plan = dayPlan(W3_XER_PROJ, W3_XER_CPM, W3_XER_CPM, '2027-01-04');
+    const stamped = applyPlan(SAMPLE_XER, W3_XER_PROJ, plan, { code: 'BRIDGE' });
+    const diffs = planDiffs(stamped, W3_XER_PROJ, plan);
+    return {
+      short: shortName('THIS_IS_A_VERY_LONG_PROJECT_CODE_EXCEEDING_FORTY_CHARS'),
+      plan: { ...plan, rows: Object.fromEntries(plan.rows) },
+      diffs,
+    };
+  })(),
 };
 const jsElapsedMs = performance.now() - jsT0;
 
@@ -731,6 +1029,85 @@ check('w2_p6_alias_parity', () => {
     rs[36].activities.map((a) => ({ id: a.id, dur: a.dur })),
     jsResults.w2P6Alias.activities.map((a) => ({ id: a.id, dur: a.dur })),
   );
+});
+
+// Wave 3 parity checks (indices 37..50)
+check('w3_acumen_import_parity', () => {
+  assert.equal(rs[37].p50, jsResults.w3Acumen.p50);
+  assert.equal(rs[37].p80, jsResults.w3Acumen.p80);
+  assert.deepEqual(rs[37].imported, jsResults.w3Acumen.imported);
+});
+check('w3_field_docx_parity', () => {
+  assert.deepEqual(rs[38].doc1, jsResults.w3FieldDocx.doc1);
+  assert.deepEqual(rs[38].mom1, jsResults.w3FieldDocx.mom1);
+  assert.deepEqual(rs[38].diff, jsResults.w3FieldDocx.diff);
+});
+check('w3_field_pdf_parity', () => {
+  assert.deepEqual(rs[39], jsResults.w3FieldPdf);
+});
+check('w3_field_xlsx_parity', () => {
+  assert.deepEqual(rs[40].pob, jsResults.w3FieldXlsx.pob);
+  assert.deepEqual(rs[40].mapped, jsResults.w3FieldXlsx.mapped);
+  assert.deepEqual(rs[40].totals, jsResults.w3FieldXlsx.totals);
+  assert.deepEqual(rs[40].profiles, jsResults.w3FieldXlsx.profiles);
+  assert.deepEqual(rs[40].units, jsResults.w3FieldXlsx.units);
+  assert.equal(rs[40].rosterZipOk, true);
+});
+check('w3_scurve_xlsx_parity', () => {
+  assert.deepEqual(rs[41].series, jsResults.w3SCurve.series);
+  assert.equal(rs[41].scurveName, jsResults.w3SCurve.scurveName);
+  assert.equal(rs[41].ehName, jsResults.w3SCurve.ehName);
+  assert.equal(rs[41].scurveZipOk, true);
+  assert.equal(rs[41].ehZipOk, true);
+});
+check('w3_xlsx_ntp_parity', () => {
+  assert.deepEqual(rs[42], jsResults.w3XlsxNtp);
+});
+check('w3_xlsx_cd_book_parity', () => {
+  assert.deepEqual(rs[43], jsResults.w3CdBook);
+});
+check('w3_xlsx_dsv_book_parity', () => {
+  assert.equal(rs[44].shifted, jsResults.w3DsvBook.shifted);
+  assert.deepEqual(rs[44].book, jsResults.w3DsvBook.book);
+});
+check('w3_xlsx_patch_parity', () => {
+  assert.equal(rs[45].serial, jsResults.w3XlsxPatch.serial);
+  assert.deepEqual(rs[45].report, jsResults.w3XlsxPatch.report);
+  assert.deepEqual(rs[45].reread, jsResults.w3XlsxPatch.reread);
+  assert.deepEqual(rs[45].logOp, jsResults.w3XlsxPatch.logOp);
+});
+check('w3_whatif_template_parity', () => {
+  assert.equal(rs[46].ok, true);
+  assert.deepEqual(rs[46].rows, [2]);
+  assert.equal(rs[46].zipOk, true);
+});
+check('w3_spider_org_parity', () => {
+  assert.deepEqual(rs[47], jsResults.w3SpiderOrg);
+});
+check('w3_spider_model_parity', () => {
+  assert.deepEqual(rs[48].ext, jsResults.w3SpiderModel.ext);
+  assert.deepEqual(rs[48].report, jsResults.w3SpiderModel.report);
+  assert.equal(rs[48].mapSize, jsResults.w3SpiderModel.mapSize);
+});
+check('w3_spider_edit_parity', () => {
+  assert.equal(rs[49].changed, jsResults.w3SpiderEdit.changed);
+  assert.deepEqual(rs[49].applied, jsResults.w3SpiderEdit.applied);
+  assert.deepEqual(rs[49].unsupported, jsResults.w3SpiderEdit.unsupported);
+  assert.equal(
+    rs[49].project.spiderSource.activities[0].DurPlan,
+    jsResults.w3SpiderEdit.project.spiderSource.activities[0].DurPlan,
+  );
+  assert.equal(
+    rs[49].project.spiderSource.resources[0].Number,
+    jsResults.w3SpiderEdit.project.spiderSource.resources[0].Number,
+  );
+});
+check('w3_xer_plan_parity', () => {
+  assert.equal(rs[50].short, jsResults.w3XerPlan.short);
+  assert.equal(rs[50].plan.kind, jsResults.w3XerPlan.plan.kind);
+  assert.equal(rs[50].plan.finish, jsResults.w3XerPlan.plan.finish);
+  assert.deepEqual(rs[50].plan.rows, jsResults.w3XerPlan.plan.rows);
+  assert.deepEqual(rs[50].diffs, jsResults.w3XerPlan.diffs);
 });
 
 console.log(
