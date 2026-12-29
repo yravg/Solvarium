@@ -17,6 +17,7 @@ import { solveCPM } from '../engine/engine.js';
 import { costPanel, workloadPanel, trendPanel, dailySeries, sumSeries, bucketize } from '../analysis/gantt/resource.ts';
 import { sCurve } from '../analysis/timecost/playback.ts';
 import { spiderCosts } from './spiderCosts.ts';
+import { spiderLoads, sourceSeries } from './spiderLoads.ts';
 import { evaPane, actualCostSeries, materialPanel, userFieldPanel, cashFlowPanel, scenarioTrendPanel, probTrendPanel, mcTrendPanel } from '../workspace/logic/ganttPanes.js';
 import { materialSeries, normalizeMaterials } from '../workspace/logic/materials.js';
 import { makeCtx } from '../workspace/logic/ctx.js';
@@ -88,6 +89,8 @@ function withFact(p, r, q, env) {
   return ac ? { ...r, series: [...r.series, { name: 'Actual cost', color: evaColor('acwp', '#1A56C8'), pts: ac, agg: 'cum' }] } : r;
 }
 function resource(p, s, q, env) {
+  const recorded = spiderLoads(p,q,env.day0);
+  if (recorded) return recorded;
   const mode = q.measure === 'hours' ? 'hours' : 'units', agg = mode === 'hours' ? 'sum' : 'max';
   const usage = env.usage || s.usage, win = env.win || Math.max(1, Math.ceil(s.makespan));
   const ids = q.ids || [], rs = ids.length ? p.resources.filter(r => ids.includes(r.id)) : p.resources;
@@ -118,6 +121,11 @@ function material(p, s, q, env) {
   }
   const mats = q.split === 'member' ? model.materials.filter(m => !ids.length || ids.includes(m.id)) : [model.materials.find(m => m.id === ids[0]) || null];
   const series = mats.flatMap(m => {
+    if (!q.measure && !q.cumulative && q.raw?.series?.length === 1 && m) {
+      const ms = materialSeries(model,ctx,m.id,span);
+      const signed = model.entries.some(e=>e.mat===m.id && e.qty<0);
+      return [{name:m.name,agg:'sum',pts:ms.cons.map((v,t)=>({t,v:signed ? ms.sup[t]-v : v}))}];
+    }
     if (!q.measure || q.measure === 'balance') return [{ ...materialPanel(p, ctx, m ? m.id : '', span).series[0], agg: 'last' }];
     const ms = materialSeries(model, ctx, m ? m.id : null, span), nm = m ? m.name + ' · ' : '', pts = (a) => a.map((v, t) => ({ t, v }));
     return [...(q.measure !== 'out' ? [{ name: nm + 'IN', color: '#2F6B4F', pts: pts(ms.sup), agg: 'sum' }] : []), ...(q.measure !== 'in' ? [{ name: nm + 'OUT', color: '#C2410C', pts: pts(ms.cons), agg: 'sum' }] : [])];
@@ -390,7 +398,12 @@ export function evaluateQuery(project, schedule, query, ctx = {}) {
   if (!project || !schedule || !schedule.S) return out([], '', 'No schedule calculated yet');
   const q = nq.value, startIso = ctx.startIso || '2024-07-15';
   const env = { ...ctx, startIso, day0: ctx.day0 ?? Date.UTC(+startIso.slice(0, 4), +startIso.slice(5, 7) - 1, +startIso.slice(8, 10)), priced: ctx.priced || null, full: project };
-  const notes = [], sc = OWNER_OK.has(q.source) ? scoped(project, q.owner) : { project, note: q.owner && q.owner.id ? 'The owner filter is not applied to ' + q.source + ' yet' : null };
+  const nativeScope = q.raw?.series && (q.source === 'material' || (q.source === 'resource' && project.ext?.SPMODES?.loads));
+  const notes = [], sc = OWNER_OK.has(q.source) || nativeScope ? scoped(project, q.owner) : { project, note: q.owner && q.owner.id ? 'The owner filter is not applied to ' + q.source + ' yet' : null };
+  if(q.owner?.type==='phase' && Array.isArray(q.raw?.members)) {
+    const members = new Set(q.raw.members);
+    sc.project = {...project,activities:project.activities.filter(a=>members.has(a.id))};
+  }
   if (sc.note) notes.push(sc.note);
   // project.ext is untrusted import data: a builder that throws on it gives the tile a visible note, not a broken board
   const run = (sched, qq) => { try { return SOURCES[qq.source](sc.project, sched, qq, env); } catch (e) { return { note: 'Could not evaluate ' + qq.source + ': ' + ((e && e.message) || e) }; } };
@@ -398,6 +411,10 @@ export function evaluateQuery(project, schedule, query, ctx = {}) {
   if (!r.series) return out([], '', [noteOf(r), ...notes].join(' · '));
   if (r.note) notes.unshift(r.note);
   let series = r.series;
+  const saved = sourceSeries(q);
+  if (saved.length && saved.length === series.length && ['material','cost'].includes(q.source)) {
+    series = series.map((s,i)=>({...s,name:saved[i].name || s.name,color:saved[i].color || s.color}));
+  }
   if (!r.indexed) {
     if (q.baseline != null && env.baseline) { // F06 baseline overlay: the same source on the baseline schedule
       const b = run(env.baseline, { ...q, baseline: null, alap: false, withFact: false });

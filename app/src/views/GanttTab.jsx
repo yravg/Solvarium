@@ -70,7 +70,7 @@ const NO_APP = { state: {} }; // the static render of the test suites passes no 
 // Two table panes (SDPM Layout): the first n cells go in the left pane, the rest in the right pane; each clips and scrolls on its own
 function LaySpans({ v, cells, fs, ink, level = 0 }) {
   return (v.gtHeadCols || []).map((c, i) => (
-    <span key={c.key} data-testid={'gt-cell-' + c.k} style={{ width: c.w, flex: 'none', padding: '0 6px', textAlign: c.just === 'flex-end' ? 'end' : (c.just === 'center' ? 'center' : 'start'), fontFamily: c.k === 'name' ? undefined : mono, fontSize: fs || 11, fontWeight: c.k === 'id' ? 600 : 400, color: ink || 'var(--text)', boxSizing: 'border-box', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap', ...(v.gtSavedLayout ? {paddingInlineStart: c.k === 'name' ? 3 + level * 10 : 3, paddingInlineEnd: 2, fontSize: 12, fontFamily: 'Arial, sans-serif', borderInlineEnd: '1px solid var(--line)', color: 'var(--accent)'} : {}) }}>{(cells || [])[i] ?? ''}</span>
+    <span key={c.key} data-testid={'gt-cell-' + c.k} style={{ width: c.w, flex: 'none', padding: '0 6px', textAlign: c.just === 'flex-end' ? 'end' : (c.just === 'center' ? 'center' : 'start'), fontFamily: c.k === 'name' ? undefined : mono, fontSize: fs || 11, fontWeight: c.k === 'id' ? 600 : 400, color: ink || 'var(--text)', boxSizing: 'border-box', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap', ...(v.gtSavedLayout ? {paddingInlineStart: c.k === 'name' ? 3 + level * 10 : 3, paddingInlineEnd: 2, fontSize: 12, fontFamily: 'Arial, sans-serif', borderInlineEnd: '1px solid var(--line)', color: ink || '#0000ff', fontWeight: ink ? 700 : 400} : {}) }}>{(cells || [])[i] ?? ''}</span>
   ));
 }
 function splitKey(nudge, fit, e) {

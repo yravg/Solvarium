@@ -1,4 +1,4 @@
-import { savedSchedule, sourceSpan, savedSplit, savedLeadDays, savedColumns, savedGroup, savedObjectCells, sessionMode } from './spiderView.ts';
+import { spiderBand, spiderCell as savedCell, savedSchedule, sourceSpan, savedSplit, savedLeadDays, savedColumns, savedGroup, savedObjectCells, sessionMode } from './spiderView.ts';
 // Gantt tab values: the P6-style activity table, timeline geometry, links, bands and filters, computed for renderVals. Mixed into App (T-08-01).
 // Spider parity (F47-F53): every display option comes from st.gantt through analysis/gantt/settings.js, so a saved layout reproduces the view.
 import { S } from './shared.ts';
@@ -273,7 +273,7 @@ export const ganttViewActions = {
         const segs = isCol ? groupSegments(gs.groupInsight, node.all, { crit: geom.crit, S: dd.S, F: dd.F, ppd, groupOf: a => (saved && savedGroup(gt, gs.structure, a.id)) || groupKeyOf(gs.structure, a, blockOf), childColor: (g) => colorOf(rule || { field: 'wbs', kind: 'value', values: {} }, g, resColors) || pal.group }) : [];
         const geo = { bar: placed && gs.showGroupBars && gs.groupTotals ? { x: gx, w: gw2, color: barCol('summary', pal.group) } : null, segs, barTop: 10, barH: 6 };
         const spg = sdv && placed ? buildSpiderGroupSpan({ acts: node.all, sdv, spRc, spU, spFmt }) : null;
-        const band = p6Classic ? (gs.bandColors && gs.bandPalette !== 'classic' ? bandColor(node.level, gs) : classicWbsBand(node.level)) : bandColor(node.level, gs);
+        const band = saved ? spiderBand(node.level) : p6Classic ? (gs.bandColors && gs.bandPalette !== 'classic' ? bandColor(node.level, gs) : classicWbsBand(node.level)) : bandColor(node.level, gs);
         const wbsLvl = Math.min(4, Math.max(1, node.level)), gLabel = bandLabel(p, node.key, gs);
         const grow = {
           key: 'g_' + node.key, isGroup: true, isAct: false, h: saved ? rowH : p6Classic ? 24 : Math.round(26 * denseK), lvl: indentTo(node.level - 1), wbsLvl, gKey: node.key, gOpen: !isCol, showRow, geo, tint: gs.groupTint, band,
@@ -285,10 +285,10 @@ export const ganttViewActions = {
             const collapsed = e && e.shiftKey && gs.structure === 'wbs' ? this.gtExpandOne(g.collapsed || {}, node.key, this._gtKeys || []) : { ...(g.collapsed || {}), [node.key]: !isCol };
             this.setState(bandClickPatch({ gantt: { ...g, selGroup: node.key, expandLevel: null, collapsed } }));
           },
-          gBarStyle: placed && gs.showGroupBars && gs.groupTotals ? 'position:absolute; left:' + gx.toFixed(1) + 'px; top:' + (p6Classic ? 5 : 10) + 'px; width:' + gw2.toFixed(1) + 'px; height:' + (p6Classic ? 5 : 6) + 'px; border-radius:' + (p6Classic ? '0' : '1px') + '; background:' + barCol('summary', pal.group) + '; z-index:2; transition:left .3s cubic-bezier(.4,0,.2,1), width .3s cubic-bezier(.4,0,.2,1);' : 'display:none;',
+          gBarStyle: placed && gs.showGroupBars && gs.groupTotals ? 'position:absolute; left:' + gx.toFixed(1) + 'px; top:' + (p6Classic ? 5 : 10) + 'px; width:' + gw2.toFixed(1) + 'px; height:' + (p6Classic ? 5 : 6) + 'px; border-radius:' + (p6Classic ? '0' : '1px') + '; background:' + (saved ? band.bar : barCol('summary', pal.group)) + '; z-index:2; transition:left .3s cubic-bezier(.4,0,.2,1), width .3s cubic-bezier(.4,0,.2,1);' : 'display:none;',
           gSegs: segs.map((sg, i) => ({ key: 'sg' + i, style: 'position:absolute; left:' + sg.x.toFixed(1) + 'px; top:8px; width:' + sg.w.toFixed(1) + 'px; height:10px; border-radius:1px; background:' + sg.color + '; z-index:3; opacity:.95; pointer-events:none;' })),
         };
-        if (saved && gt.spiderGroups?.[node.key]) grow.layCells = saved.map(c => String(gt.spiderGroups[node.key][c.field] ?? "")); else if (layOn) grow.layCells = rollCells(p, node.all, layDefs, { name: grow.gName, sd: grow.sd, fd: grow.fd, dur: grow.dur });
+        if (saved && gt.spiderGroups?.[node.key]) grow.layCells = saved.map(c => savedCell(c.field,gt.spiderGroups[node.key][c.field],p.ext?.SPMODES?.numericFields)); else if (layOn) grow.layCells = rollCells(p, node.all, layDefs, { name: grow.gName, sd: grow.sd, fd: grow.fd, dur: grow.dur });
         return grow;
       };
       let gtRows = [], groupOfAct = new Map();

@@ -1,3 +1,5 @@
+import { sourceSpan } from '../dashboard/spiderLoads.ts';
+export { sourceSpan } from '../dashboard/spiderLoads.ts';
 import { DEFAULT_SETTINGS } from '../analysis/gantt/settings.js';
 import { modeSettings } from '../dashboard/panes.js';
 import type { SpiderGanttConfig } from '../io/spiderModes.ts';
@@ -43,10 +45,17 @@ export function spiderView(mode: Row, project: Row) {
   const open = Array.isArray(g.expanded) ? new Set(g.expanded) : null;
   const collapsed = Object.fromEntries([...phases].filter(([code]) => open ? !open.has(code) : closed.has(code)).map(([, path]) => [path, true]));
   const patch = modeSettings({ ...mode, panes: mode.panes.map((pane: Row) => {
-    const q = pane.query;
+    let q = pane.query;
+    const key = q.owner?.type === 'phase' && tree?.keys.get(q.owner.id);
+    if (key) {
+      const members = Object.entries(tree!.paths).filter(([,path])=>path===key || path.startsWith(key+' / ')).map(([id])=>id);
+      q = {...q,raw:{...q.raw,members}};
+    }
     if (q.source === 'material' && Array.isArray(q.ids)) {
       const ids = q.ids.map((id: string) => project.ext?.F59?.materials?.find((m: Row) => m.code === id)?.id || id);
-      return { ...pane, query: { ...q, ids, ...(!q.measure && !q.cumulative && q.raw?.series?.length===1 ? {measure:'out'} : {}) } };
+      const owner = q.owner?.type === 'phase' && queryPhases.has(q.owner.id)
+        ? {...q.owner,id:queryPhases.get(q.owner.id)} : q.owner;
+      return { ...pane, query: { ...q, ids, owner } };
     }
     if (q.owner?.type !== 'phase' || !queryPhases.has(q.owner.id)) return pane;
     return { ...pane, query: { ...q, owner: { ...q.owner, id: queryPhases.get(q.owner.id) } } };
@@ -85,7 +94,7 @@ export function savedColumns(gt: Row, fields: Row | null, project?: Row) {
     const k = keyOf(field), r = byId.get(field);
     return { k, key: k, field, wrap: true, w: gt.colW?.[k] || 90, just: r?.field?.num ? 'flex-end' : 'flex-start',
       label: project?.ext?.SPMODES?.labels?.[field] || r?.name || field, title: field, sortKey: r ? 'f:' + field : undefined,
-      text: (a: Row) => field === 'Code' ? a.id : field === 'Name' ? a.name : field === 'BSC' && savedGroup(gt, gt.structure, a.id) ? gt.spiderNumbers?.[a.id] ?? gt.spiderPaths[a.id] : savedValue(r && fields!.text(r, a), source?.[field]?.[a.id]) };
+      text: (a: Row) => field === 'Code' ? a.id : field === 'Name' ? a.name : field === 'BSC' && savedGroup(gt, gt.structure, a.id) ? gt.spiderNumbers?.[a.id] ?? gt.spiderPaths[a.id] : spiderCell(field,savedValue(r && fields!.text(r, a), source?.[field]?.[a.id]),project?.ext?.SPMODES?.numericFields) };
   });
 }
 
@@ -175,21 +184,6 @@ export function savedSplit(gt: Row, cols: Row[] | null, base: Row) {
     tableX:Math.max(0,Math.min(gt.tableX || 0,rightCols-paneR))};
 }
 
-function sourceDay(value: unknown, origin: number) {
-  const m = /^(\d{2})\/(\d{2})\/(\d{2}|\d{4})\s+(\d{2}):(\d{2}):(\d{2})$/.exec(String(value));
-  if (!m) return NaN;
-  const year = m[3].length === 4 ? +m[3] : Math.round((new Date(origin).getUTCFullYear() - +m[3]) / 100) * 100 + +m[3];
-  const time = Date.UTC(year,+m[1]-1,+m[2],+m[4],+m[5],+m[6]);
-  const date = new Date(time);
-  if (date.getUTCMonth() !== +m[1]-1 || date.getUTCDate() !== +m[2] || +m[4]>23 || +m[5]>59 || +m[6]>59) return NaN;
-  return (time-origin)/86400000;
-}
-
-export function sourceSpan(row: Row | undefined, origin: number) {
-  if (!row) return null;
-  const start=sourceDay(row.Start,origin), finish=sourceDay(row.Fin,origin);
-  return start>=0 && finish>=start && finish<=36525 ? {start,finish} : null;
-}
 
 export function savedSchedule(project: Row, current: Row, origin: number, wholeDays=false) {
   const rows: Row[] = project.spiderSource?.activities;
@@ -216,4 +210,21 @@ export function spiderProjectCode(project: Row, base: string) {
   const prefix = String(source.Code).toUpperCase().replace(/[^A-Z0-9]/g, '');
   if (!prefix) return base;
   return prefix.slice(0, 13 - version.length) + '-' + version;
+}
+
+export function spiderCell(field:string, value:unknown, numeric:string[] = []) {
+  if(value == null || value === '') return '';
+  const text = String(value);
+  const stamp = /^(\d{2}\/\d{2}\/\d{2,4})\s+(\d{2}:\d{2}):\d{2}$/.exec(text);
+  if(stamp) return stamp[1]+' '+stamp[2];
+  if(!/^-?\d+(?:\.\d+)?$/.test(text)) return text;
+  if(!numeric.includes(field) && !/^(?:[cms]_(?:pln|fix|tim|vol)_|DurPlanD$|VolPlan$|ReservD$|f_FreeReservD$|f_DRAGD$|WorkLoadSum$|CostTotal$)/.test(field)) return text;
+  const number = Number(text);
+  return Number.isFinite(number) ? number.toFixed(2).replace(/\B(?=(\d{3})+\.)/g,' ') : text;
+}
+
+export function spiderBand(level:number) {
+  const bg = ['#f8edc9','#ccffcc','#e1e1ff','#ffffff'][Math.min(3,Math.max(0,level-1))];
+  const bar = ['#000080','#00ab00','#0000ff','#008888'][Math.min(3,Math.max(0,level-1))];
+  return {bg,bar,ink:'#0000ff'};
 }

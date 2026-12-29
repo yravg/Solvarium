@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import { importModes } from '../src/io/spiderModes.ts';
 import { spiderCosts } from '../src/dashboard/spiderCosts.ts';
 import { savedPlans, structurePaths, structureOnly } from '../src/io/spiderViewSource.ts';
-import { spiderProjectCode, savedSchedule, sourceSpan, savedSplit, savedColumns, savedFilter, savedTree, savedLeadDays, savedSpiderActive, spiderView } from '../src/state/spiderView.ts';
+import { spiderCell, spiderProjectCode, savedSchedule, sourceSpan, savedSplit, savedColumns, savedFilter, savedTree, savedLeadDays, savedSpiderActive, spiderView } from '../src/state/spiderView.ts';
 import { trainingDemo } from '../src/projects/demoTraining.ts';
 
 const start=Date.UTC(2022,0,1);
@@ -82,3 +82,16 @@ for (const Version of ['123','1234']) {
   assert.ok(code.length <= 14 && code.endsWith('-' + Version));
   assert.equal(spiderProjectCode(project,'custom-name'),'custom-name');
 }
+import { spiderLoads } from '../src/dashboard/spiderLoads.ts';
+assert.equal(spiderCell('Code','003'),'003');
+assert.equal(spiderCell('VolPlan','12345.67'),'12 345.67');
+assert.equal(spiderCell('UF','0',['UF']),'0.00');
+assert.equal(spiderCell('Fin','02/10/25  16:00:00'),'02/10/25 16:00');
+const loads = spiderLoads({
+  activities:[{id:'X',cal:'std'}],calendars:{std:{isWork:[1,0,1]}},
+  ext:{SPMODES:{resourceCentres:{team:['R','S']},loads:['R','S'].map(ResCode=>({
+    ResCode,OperCode:'X',WorkLoadSum:16,Number:1,Start:'01/01/22  08:00:00',Fin:'01/03/22  16:00:00'
+  }))}}
+},{measure:'hours',raw:{series:[{text:'P CenterRes:team,Field:WorkLoadSum,Name:Crew,Color:255'},{text:'P Resource:S,Field:WorkLoadSum,Name:Person,Color:0'}]}},start);
+assert.deepEqual(loads?.series.map(s=>s?.pts.map(p=>p.v)),[[16,0,16],[8,0,8]]);
+assert.deepEqual(loads?.series.map(s=>s?.color),['#ff0000','#000000']);
