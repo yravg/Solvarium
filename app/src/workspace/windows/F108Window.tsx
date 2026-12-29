@@ -7,7 +7,7 @@ import { FUNCTION_HELP } from '../logic/formula.js';
 import { extOf, STANDARD } from '../logic/userFields.js';
 import { S, mono, useLive, Btn, Check, saveProject } from './c05ui.tsx';
 import type { C05Api, C05Project } from './c05ui.tsx';
-import { keyActivate } from '../../util/keyActivate.js';
+import { keyActivate } from '../../util/keyActivate.ts';
 
 interface FormulaRow {
   id: number;

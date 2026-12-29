@@ -8,9 +8,9 @@ import { normalizeBrowserUrl } from '../logic/homeWorkTabs.js';
 const G = RawG as unknown as (p: { n: string; s?: number; style?: unknown; cls?: string }) => ReactElement | null;
 
 const GanttTab = lazy(() => import('../../views/GanttTab.jsx'));
-const DataTab = lazy(() => import('../../views/DataTab.jsx'));
-const DashboardTab = lazy(() => import('../../views/DashboardTab.jsx'));
-const SimulateTab = lazy(() => import('../../views/SimulateTab.jsx'));
+const DataTab = lazy(() => import('../../views/DataTab.tsx'));
+const DashboardTab = lazy(() => import('../../views/DashboardTab.tsx'));
+const SimulateTab = lazy(() => import('../../views/SimulateTab.tsx'));
 
 addStrings(home);
 const VIEWS: readonly [string, number][] = [['full', 0], ['1280', 1280], ['820', 820], ['390', 390]];

@@ -4,7 +4,7 @@ import React, { useState } from 'react';
 import type { ChangeEvent, CSSProperties, ReactElement } from 'react';
 import * as MK from '../../analysis/gantt/markers.ts';
 import { Field as RawField, NumInput as RawNumInput, Badge as RawBadge, Section as RawSection, C, mono, inputStyle, thStyle, tdStyle } from './c03ui.tsx';
-import { keyActivate } from '../../util/keyActivate.js';
+import { keyActivate } from '../../util/keyActivate.ts';
 
 const Field = RawField as unknown as (props: Record<string, unknown>) => ReactElement | null;
 const NumInput = RawNumInput as unknown as (props: Record<string, unknown>) => ReactElement | null;

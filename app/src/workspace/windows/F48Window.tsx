@@ -8,10 +8,10 @@ import { phases, copyPhaseAsProject } from '../logic/phaseOps.js';
 import * as FG from '../logic/fragnets.js';
 import * as NB from '../logic/normBooks.js';
 import * as LC from '../logic/linearChars.js';
-import { parsePredText } from '../../util/preds.js';
+import { parsePredText } from '../../util/preds.ts';
 import { saveProject } from './c05ui.tsx';
 import { useAppRev, Chip, Btn, Sec, Check, Tabs, Txt, Sel, Num, saveText, saveXlsx, usePref, tp } from './c12kit.tsx';
-import { keyActivate } from '../../util/keyActivate.js';
+import { keyActivate } from '../../util/keyActivate.ts';
 import type { WinApi, WinWindowProps } from './winApi.ts';
 
 const cell = { padding: '3px 6px' };

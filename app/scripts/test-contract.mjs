@@ -119,7 +119,7 @@ console.log('read-only guarantee');
 
 console.log('T-36-05/06 register per project version in the Projects store');
 {
-  const { createStore } = await import('../src/projects/store.js');
+  const { createStore } = await import('../src/projects/store.ts');
   const S = createStore({ E, fetchText: async () => '' }); // same (shimmed) localStorage as eot.js
   const cal = E.makeCalendar('D5', 'D5', [1, 1, 1, 1, 1, 0, 0], 0, 100);
   const proj = { key: 'k', name: 'k', horizon: 100, defaultCal: 'D5', calendars: { D5: cal }, dataDate: 0, resources: [], activities: [{ id: 'A', name: 'A', dur: 3, cal: 'D5', preds: [], req: {} }] };

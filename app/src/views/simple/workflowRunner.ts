@@ -6,7 +6,7 @@ import { runRecoveryLab } from '../../workspace/logic/simpleWhatIf.js';
 import { buildPeriodUpdateQueue, detectOutOfSequence } from '../../workspace/logic/simpleProgress.js';
 import { conflicts, coordinate, locations } from '../../projects/coordination.ts';
 import { finishDayOf } from '../../util/finishDay.js';
-import { isoAddDays } from '../../util/dates.js';
+import { isoAddDays } from '../../util/dates.ts';
 import { bestEffort } from '../../util/safe.js';
 import { blueprintBase } from './plannerWorkflows.ts';
 import type {

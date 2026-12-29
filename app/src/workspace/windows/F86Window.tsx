@@ -11,7 +11,7 @@ import * as R from '../logic/routines.js';
 import { runSkill, DEFAULT_BUDGET_MS } from '../logic/skillSandbox.js';
 import { runResearch, planExperiments } from '../logic/researchLoop.js';
 import { runHealth, dcmaSummary } from '../../agent/dcma.js';
-import { auditOrg } from '../../projects/auditLog.js';
+import { auditOrg } from '../../projects/auditLog.ts';
 import { orgRequest, collabClient } from '../logic/collab.js';
 import F86Lab from './F86Lab.tsx';
 import { summaryOf } from '../logic/boardsSkills.js';

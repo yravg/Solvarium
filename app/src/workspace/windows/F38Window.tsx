@@ -8,7 +8,7 @@ import { hubPrintHtml, TAGS, SOURCES, sourceCounts, SCHEMA, RESERVED, SCHEMA_VER
   tagAudit, searchDocs, hubMarkdown, FORMAT_PAGES, ENGINE_PAGES, HUB } from '../logic/docsHub.js';
 import { EXPECT, fmtMs } from '../logic/acceptance.js';
 import { Chip, Btn, Sec, STATUS_KIND, copyText, winTip, onCtx } from './c10kit.tsx';
-import { keyActivate } from '../../util/keyActivate.js';
+import { keyActivate } from '../../util/keyActivate.ts';
 
 interface TagDef { id: string; strength: number; ex: string; }
 interface SourceDef { tag: string; name: string; loc: string; outside?: boolean; }

@@ -6,7 +6,7 @@ import { createPortal } from 'react-dom';
 import { tr, addStrings } from '../../i18n/index.js';
 import strings from '../../i18n/ws/msample.json' with { type: 'json' };
 import { demoFile, MODEL_SAMPLES } from '../../projects/demoFiles.ts';
-import { openDemoProject } from '../../projects/demo.js';
+import { openDemoProject } from '../../projects/demo.ts';
 
 addStrings(strings);
 
