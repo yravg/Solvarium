@@ -2,6 +2,15 @@
 import { isoAddDays } from '../../util/dates.js';
 import { finishDayOf } from '../../util/finishDay.js';
 import { engineApi } from '../../engine/engineApi.js';
+import { cpmWithCalc } from './calcEngine.js';
+import {
+  activityPctType,
+  applyActivityProgress,
+  effectiveActualCost,
+  effectivePct,
+  effectiveRemainingDur,
+  normalizeStatus,
+} from '../../analysis/progress/progressModel.ts';
 
 const esc = (s) => String(s == null ? '' : s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 
@@ -38,8 +47,8 @@ export function solveSimpleCpm(project, schedule) {
   if (!project || !(project.activities || []).length) {
     return { ok: false, S: {}, F: {}, TF: {}, makespan: 0, overloads: [], error: 'Empty project' };
   }
-  if (schedule && typeof schedule.cpm === 'function') return schedule.cpm(project);
-  return engineApi.cpm(project);
+  if (schedule && typeof schedule.cpm === 'function') return cpmWithCalc(project, (p, o) => schedule.cpm(p, o));
+  return cpmWithCalc(project, (p, o) => engineApi.cpm(p, o));
 }
 
 export function detectOutOfSequence(project) {
@@ -47,27 +56,20 @@ export function detectOutOfSequence(project) {
   const byId = new Map(acts.map((a) => [a.id, a]));
   const alerts = [];
   for (const a of acts) {
-    const pct = Number(a.pct || 0);
-    const started = pct > 0 || a.status === 'Active' || a.status === 'Complete';
+    const st = normalizeStatus(a);
+    const pct = effectivePct(a);
+    const started = pct > 0 || st === 'Active' || st === 'Complete';
+    const finished = pct >= 100 || st === 'Complete';
     if (!started) continue;
     for (const pr of a.preds || []) {
       const pred = byId.get(pr.id);
       if (!pred) continue;
-      const pPct = Number(pred.pct || 0);
-      const pComplete = pPct >= 100 || pred.status === 'Complete';
-      const pStarted = pPct > 0 || pred.status === 'Active' || pComplete;
+      const pSt = normalizeStatus(pred);
+      const pPct = effectivePct(pred);
+      const pComplete = pPct >= 100 || pSt === 'Complete';
+      const pStarted = pPct > 0 || pSt === 'Active' || pComplete;
       const linkType = pr.type || 'FS';
-      if (linkType === 'FS' && !pComplete) {
-        alerts.push({
-          id: a.id,
-          name: a.name || a.id,
-          pct,
-          predId: pred.id,
-          predName: pred.name || pred.id,
-          predPct: pPct,
-          linkType,
-        });
-      } else if (linkType === 'SS' && !pStarted) {
+      if ((linkType === 'FS' && !pComplete) || (linkType === 'SS' && !pStarted) || (linkType === 'FF' && finished && !pComplete) || (linkType === 'SF' && finished && !pStarted)) {
         alerts.push({
           id: a.id,
           name: a.name || a.id,
@@ -83,9 +85,10 @@ export function detectOutOfSequence(project) {
   return alerts;
 }
 
-export function buildPeriodUpdateQueue(project, cpm, nextDD, startISO = '2026-06-15') {
+export function buildPeriodUpdateQueue(project, cpm, nextDD, startISO = '2026-06-15', includeCompleted = false, draftIds, planCpm) {
   const acts = (project && project.activities) || [];
   const dd = Number.isFinite(nextDD) ? Math.max(0, Math.round(nextDD)) : (Number.isFinite(project && project.dataDate) ? project.dataDate : 0);
+  const draftSet = draftIds ? new Set(draftIds) : null;
   const oosMap = new Map();
   for (const al of detectOutOfSequence(project)) {
     if (!oosMap.has(al.id)) oosMap.set(al.id, al);
@@ -93,28 +96,31 @@ export function buildPeriodUpdateQueue(project, cpm, nextDD, startISO = '2026-06
 
   const rows = [];
   for (const a of acts) {
-    const pct = Math.max(0, Math.min(100, Number(a.pct || 0)));
-    const isComplete = pct >= 100 || a.status === 'Complete';
+    const normSt = normalizeStatus(a);
+    const pct = Math.round(effectivePct(a));
+    const isComplete = pct >= 100 || normSt === 'Complete';
     const s = cpm && cpm.S && a.id in cpm.S ? cpm.S[a.id] : 0;
     const f = cpm && cpm.F && a.id in cpm.F ? cpm.F[a.id] : s + (a.dur || 0);
+    const planS = planCpm && planCpm.S && a.id in planCpm.S ? planCpm.S[a.id] : s;
     const tf = cpm && cpm.TF && a.id in cpm.TF ? cpm.TF[a.id] : 0;
 
-    // Include active (in-progress) tasks, or tasks scheduled to start/finish on or before nextDD.
-    const isActive = !isComplete && (pct > 0 || a.status === 'Active');
-    const isDue = !isComplete && s <= dd;
-    if (!isActive && !isDue) continue;
+    const isActive = !isComplete && (pct > 0 || normSt === 'Active');
+    const isDue = !isComplete && (s <= dd || planS <= dd);
+    const isDraft = !!(draftSet && draftSet.has(a.id));
+    if (!isActive && !isDue && !isDraft && !(includeCompleted && isComplete)) continue;
 
     const dur = Math.max(0, Number(a.dur || 0));
-    const remDur = a.remain != null && Number.isFinite(Number(a.remain))
-      ? Math.max(0, Math.round(Number(a.remain)))
-      : Math.max(0, Math.round(dur * (1 - pct / 100)));
+    const remDur = effectiveRemainingDur(a);
     const blVar = a.blFinish != null ? Math.round(f - a.blFinish) : 0;
     const oos = oosMap.get(a.id) || null;
     const expectedPct = dur <= 0 ? (dd >= s ? 100 : 0) : Math.max(0, Math.min(100, Math.round(((dd - s) / Math.max(1, f - s)) * 100)));
 
     let statusLabel = 'On Track';
     let tone = 'ok';
-    if (oos) {
+    if (isComplete) {
+      statusLabel = 'Complete (Locked)';
+      tone = 'ok';
+    } else if (oos) {
       statusLabel = 'Out-of-Sequence';
       tone = 'bad';
     } else if (pct === 0 && s <= dd) {
@@ -135,7 +141,9 @@ export function buildPeriodUpdateQueue(project, cpm, nextDD, startISO = '2026-06
       dur,
       remDur,
       pct,
-      status: a.status || (isComplete ? 'Complete' : pct > 0 ? 'Active' : 'NotStart'),
+      pctType: activityPctType(a),
+      actualCost: effectiveActualCost(a, null),
+      status: normSt,
       statusLabel,
       tone,
       outOfSequence: oos,
@@ -191,41 +199,11 @@ export function applyProgressUpdates(project, edits = {}, nextDD) {
   const dd = Number.isFinite(nextDD) ? Math.max(0, Math.round(nextDD)) : (next.dataDate || 0);
   next.dataDate = dd;
 
-  for (const a of next.activities) {
+  next.activities = next.activities.map((a) => {
     const ed = edits[a.id];
-    if (!ed) continue;
-    const origDur = Math.max(0, Number(a.dur || 0));
-    let pct = ed.pct != null && Number.isFinite(Number(ed.pct)) ? Math.max(0, Math.min(100, Math.round(Number(ed.pct)))) : Number(a.pct || 0);
-    let remDur = ed.remDur != null && Number.isFinite(Number(ed.remDur)) ? Math.max(0, Math.round(Number(ed.remDur))) : null;
-
-    if (remDur != null && ed.pct == null && origDur > 0) {
-      pct = remDur === 0 ? 100 : Math.max(1, Math.min(99, Math.round((1 - remDur / Math.max(origDur, remDur)) * 100)));
-    } else if (ed.pct != null && ed.remDur == null && origDur > 0) {
-      remDur = pct >= 100 ? 0 : Math.max(1, Math.round(origDur * (1 - pct / 100)));
-    }
-
-    a.pct = pct;
-    if (pct >= 100 || (remDur === 0 && origDur > 0)) {
-      a.pct = 100;
-      a.status = 'Complete';
-      a.remain = 0;
-      a.actStart = ed.actStart != null ? ed.actStart : (a.actStart != null ? a.actStart : Math.max(0, dd - origDur));
-      a.actFinish = ed.actFinish != null ? ed.actFinish : dd;
-    } else if (pct > 0 || ed.status === 'Active' || (remDur != null && remDur !== origDur)) {
-      a.status = 'Active';
-      const rVal = remDur != null ? remDur : Math.max(1, Math.round(origDur * (1 - pct / 100)));
-      a.remain = rVal;
-      // Keep dur >= remain so plain CPM and P6 progress CPM remain consistent.
-      if (rVal > origDur) a.dur = rVal;
-      a.actStart = ed.actStart != null ? ed.actStart : (a.actStart != null ? a.actStart : Math.max(0, dd - Math.max(1, origDur - rVal)));
-      delete a.actFinish;
-    } else {
-      a.status = 'NotStart';
-      delete a.remain;
-      delete a.actStart;
-      delete a.actFinish;
-    }
-  }
+    if (!ed) return a;
+    return applyActivityProgress(a, ed, dd);
+  });
   return next;
 }
 

@@ -9,7 +9,7 @@ use std::collections::{HashMap, VecDeque};
 
 use solvarium_core::Calendar;
 
-use crate::model::{ActivityStatus, AnalysisProject};
+use crate::model::{ActivityStatus, AnalysisProject, OutOfSequenceMode};
 
 /// Compiled day-grid CPM kernel.
 #[derive(Debug, Clone)]
@@ -30,6 +30,7 @@ pub struct FastCpmKernel {
     pub c_type: Vec<i8>,
     pub c_day: Vec<i32>,
     pub allow_neg: bool,
+    pub progress_override: bool,
     // Predecessor CSR
     pub p_s: Vec<usize>,
     pub p_a: Vec<usize>,
@@ -366,10 +367,12 @@ impl FastCpmKernel {
         }
         c_off.push(c_type.len());
 
-        // Successor CSR (unfinished successors only, matching cpmKernel.js skipLate)
+        // Successor CSR (unfinished successors only, matching cpmKernel.js skipLate;
+        // in Progress Override mode, skip links into Active successors).
+        let progress_override = project.out_of_sequence == OutOfSequenceMode::ProgressOverride;
         let mut s_s = vec![0usize; n + 1];
         for i in 0..n {
-            if status[i] != 2 {
+            if status[i] != 2 && !(progress_override && status[i] == 1) {
                 for k in p_s[i]..p_s[i + 1] {
                     s_s[p_a[k] + 1] += 1;
                 }
@@ -384,7 +387,7 @@ impl FastCpmKernel {
         let mut s_l = vec![0i32; m_s];
         let mut fill = s_s[..n].to_vec();
         for i in 0..n {
-            if status[i] != 2 {
+            if status[i] != 2 && !(progress_override && status[i] == 1) {
                 for k in p_s[i]..p_s[i + 1] {
                     let pred = p_a[k];
                     let pos = fill[pred];
@@ -413,6 +416,7 @@ impl FastCpmKernel {
             c_type,
             c_day,
             allow_neg,
+            progress_override,
             p_s,
             p_a,
             p_t,
@@ -487,19 +491,21 @@ impl FastCpmKernel {
             }
 
             let mut logic = 0i32;
-            for k in self.p_s[i]..self.p_s[i + 1] {
-                let p = self.p_a[k];
-                let t = self.p_t[k];
-                let lag = self.p_l[k];
-                let cp = &self.cals[self.cal_of[p]];
-                let v = match t {
-                    0 => advance_work(cp, self.ef[p], lag),
-                    1 => advance_work(cp, self.es[p], lag),
-                    2 => min_start_for_finish(c, advance_work(cp, self.ef[p], lag), rem),
-                    _ => min_start_for_finish(c, advance_work(cp, self.es[p], lag), rem),
-                };
-                if v > logic {
-                    logic = v;
+            if !(st == 1 && self.progress_override) {
+                for k in self.p_s[i]..self.p_s[i + 1] {
+                    let p = self.p_a[k];
+                    let t = self.p_t[k];
+                    let lag = self.p_l[k];
+                    let cp = &self.cals[self.cal_of[p]];
+                    let v = match t {
+                        0 => advance_work(cp, self.ef[p], lag),
+                        1 => advance_work(cp, self.es[p], lag),
+                        2 => min_start_for_finish(c, advance_work(cp, self.ef[p], lag), rem),
+                        _ => min_start_for_finish(c, advance_work(cp, self.es[p], lag), rem),
+                    };
+                    if v > logic {
+                        logic = v;
+                    }
                 }
             }
 
@@ -671,5 +677,140 @@ impl FastCpmKernel {
             let tf_wd = wd_at(c, ls) - wd_at(c, self.es[i]);
             self.crit[i] = u8::from(tf_wd <= 0);
         }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::model::{AnalysisActivity, AnalysisCalendar, AnalysisLink, LinkKind};
+
+    fn oos_project(mode: OutOfSequenceMode) -> AnalysisProject {
+        AnalysisProject {
+            horizon: 60,
+            default_cal: "all7".to_owned(),
+            data_date: 5,
+            start_date: Some("2026-06-15".to_owned()),
+            deadline_wd: None,
+            day_cost: 0.0,
+            penalty_per_day: 0.0,
+            out_of_sequence: mode,
+            calendars: vec![AnalysisCalendar {
+                id: "all7".to_owned(),
+                name: "7-day".to_owned(),
+                week: [1, 1, 1, 1, 1, 1, 1],
+                day0: 0,
+                horizon: 60,
+                hours_per_day: 8.0,
+                exceptions: vec![],
+                work_exceptions: vec![],
+            }],
+            resources: vec![],
+            activities: vec![
+                AnalysisActivity {
+                    id: "A".to_owned(),
+                    name: "Pred".to_owned(),
+                    wbs: "1".to_owned(),
+                    dur: 10,
+                    remain: Some(6),
+                    cal: Some("all7".to_owned()),
+                    kind: None,
+                    status: ActivityStatus::Active,
+                    preds: vec![],
+                    req: Default::default(),
+                    cstr: None,
+                    cstr2: None,
+                    act_start: Some(0),
+                    act_finish: None,
+                    bl_start: None,
+                    bl_finish: None,
+                    cost: 1000.0,
+                    act_cost: 400.0,
+                    pct_complete: 40.0,
+                    start: None,
+                    finish: None,
+                },
+                AnalysisActivity {
+                    id: "B".to_owned(),
+                    name: "OutOfSeq".to_owned(),
+                    wbs: "1".to_owned(),
+                    dur: 6,
+                    remain: Some(2),
+                    cal: Some("all7".to_owned()),
+                    kind: None,
+                    status: ActivityStatus::Active,
+                    preds: vec![AnalysisLink {
+                        id: "A".to_owned(),
+                        kind: LinkKind::FS,
+                        lag: 0,
+                    }],
+                    req: Default::default(),
+                    cstr: None,
+                    cstr2: None,
+                    act_start: Some(2),
+                    act_finish: None,
+                    bl_start: None,
+                    bl_finish: None,
+                    cost: 600.0,
+                    act_cost: 300.0,
+                    pct_complete: 67.0,
+                    start: None,
+                    finish: None,
+                },
+                AnalysisActivity {
+                    id: "C".to_owned(),
+                    name: "Follow".to_owned(),
+                    wbs: "1".to_owned(),
+                    dur: 4,
+                    remain: None,
+                    cal: Some("all7".to_owned()),
+                    kind: None,
+                    status: ActivityStatus::NotStart,
+                    preds: vec![AnalysisLink {
+                        id: "B".to_owned(),
+                        kind: LinkKind::FS,
+                        lag: 0,
+                    }],
+                    req: Default::default(),
+                    cstr: None,
+                    cstr2: None,
+                    act_start: None,
+                    act_finish: None,
+                    bl_start: None,
+                    bl_finish: None,
+                    cost: 400.0,
+                    act_cost: 0.0,
+                    pct_complete: 0.0,
+                    start: None,
+                    finish: None,
+                },
+            ],
+        }
+    }
+
+    #[test]
+    fn retained_logic_vs_progress_override_forward_and_backward_parity() {
+        let mut ret = FastCpmKernel::build(&oos_project(OutOfSequenceMode::Retained), None)
+            .expect("build retained");
+        ret.solve_base();
+        assert_eq!(ret.ef[0], 11);
+        assert_eq!(ret.rs[1], 11);
+        assert_eq!(ret.ef[1], 13);
+        assert_eq!(ret.es[2], 13);
+        assert_eq!(ret.ef[2], 17);
+        assert_eq!(ret.makespan, 17);
+        assert_eq!(ret.tf[0], 0);
+
+        let mut ovr = FastCpmKernel::build(&oos_project(OutOfSequenceMode::ProgressOverride), None)
+            .expect("build override");
+        ovr.solve_base();
+        assert_eq!(ovr.ef[0], 11);
+        assert_eq!(ovr.rs[1], 5);
+        assert_eq!(ovr.ef[1], 7);
+        assert_eq!(ovr.es[2], 7);
+        assert_eq!(ovr.ef[2], 11);
+        assert_eq!(ovr.makespan, 11);
+        assert_eq!(ovr.tf[0], 0);
+        assert_eq!(ovr.lf[0], 11);
     }
 }

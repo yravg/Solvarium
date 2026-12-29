@@ -51,6 +51,7 @@ mod tests {
             deadline_wd: Some(25),
             day_cost: 500.0,
             penalty_per_day: 1000.0,
+            out_of_sequence: Default::default(),
             calendars: vec![AnalysisCalendar {
                 id: "wd5".to_owned(),
                 name: "5d".to_owned(),

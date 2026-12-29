@@ -70,13 +70,14 @@ pub fn indicators(t: Totals) -> Result<Map<String, Value>, InputError> {
     let eac = actual
         .and(pf_used)
         .and_then(|p| acwp.map(|a| a + (bac - bcwp) * p));
+    let etc = eac.zip(actual).map(|(e, a)| r6(e - a));
     let svt = es_wd.zip(at_wd).map(|(e, a)| e - a);
     let v = json!({
         "bac": r(bac), "bcws": r(bcws), "bcwp": r(bcwp), "acwp": n(acwp.map(r6)),
         "cv": n(actual.map(|a| r6(bcwp - a))), "cvPct": n(actual.and_then(|a| div(bcwp - a, bcwp))),
         "sv": r(bcwp - bcws), "svPct": n(div(bcwp - bcws, bcws)),
         "cpi": n(cpi), "spi": n(spi), "pf": n(pf_used), "pfDefault": n(pf_default), "noActual": actual.is_none(),
-        "eac": n(eac.map(r6)), "vac": n(eac.map(|e| r6(bac - e))), "vacPct": n(eac.and_then(|e| div(bac - e, e))),
+        "eac": n(eac.map(r6)), "etc": n(etc), "vac": n(eac.map(|e| r6(bac - e))), "vacPct": n(eac.and_then(|e| div(bac - e, e))),
         "tcpi": n(eac.zip(acwp).and_then(|(e, a)| (js::or0(e - a) != 0.0).then(|| (bac - bcwp) / (e - a)))),
         "psc": n(div(bcws, bac)), "psp": n(div(bcwp, bac)),
         "esWd": n(es_wd), "atWd": n(at_wd), "svtWd": n(svt), "svtHours": n(svt.map(|s| s * hpd)),
