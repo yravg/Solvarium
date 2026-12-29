@@ -97,9 +97,11 @@ try {
       await page.getByTestId('ws-close-F46').click();
       await open('F05');
       await page.getByTestId('f05-save').click();
-      await page.getByTestId('f05-ok').waitFor();
+      await page.getByTestId('f05-ok').filter({ hasText: /^Saved / }).waitFor();
       await page.getByTestId('ws-close-F05').click();
       await open('F46');
+      await slot.waitFor();
+      await page.waitForURL(url => new URLSearchParams(url.hash.slice(1)).get('r') === 'F46');
       await page.reload();
       assert.equal(await slot.inputValue(), 'primary');
       await checkWidth();
