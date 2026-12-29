@@ -63,11 +63,7 @@ async function pressUndoRun(document: Document, win: Window): Promise<void> {
   const rows = (acts: Act[]) => acts.map((a) => a.id + ":" + String(a.dur));
   const before = rows(was.activities || []), old = (was.activities || []).find((a) => a.id === id);
   const typed = (old && typeof old.dur === "number" ? old.dur : 0) + 1;
-  el.focus();
-  if (document.activeElement !== el) return;
-  el.value = String(typed);
-  el.dispatchEvent(new Event("input", { bubbles: true }));
-  el.blur();
+  await pasteGridRun(document, win, String(typed));
   await frames();
   if (modalOpen(document) || !apply.isConnected) return;
   apply.click();
