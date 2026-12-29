@@ -283,7 +283,7 @@ export function spiderBand(level:number) {
   return {bg,bar,ink:'#0000ff'};
 }
 
-export function objectRows(rows:Row[], project:Row, gt:Row, origin:number, ppd:number) {
+export function objectRows(rows:Row[], project:Row, gt:Row, origin:number, ppd:number, setFold?:(next:Row)=>void) {
   const root = {...project.spiderSource?.wbsCont?.find((n:Row)=>n.BSC==='0')};
   Object.assign(root,earlyDates(project.ext?.SPMODES?.groupFields?.[root.Code] || {}));
   let finish = sourceSpan(root,origin)?.finish ?? -1;
@@ -317,9 +317,17 @@ export function objectRows(rows:Row[], project:Row, gt:Row, origin:number, ppd:n
   if(summary?.owner?.id) {
     const name = /^Department "([^"]+)"/.exec(summary.raw?.diag?.ObjName || '')?.[1];
     const total = (rs:Row[],k:string)=>rs.reduce((n,r)=>n+(Number(r[k])||0),0);
-    out.push({key:'obs-root',level:1,h:19,code:summary.owner.id,name:name || summary.owner.id,
+    const foldKey='obs:'+summary.owner.id,open=!gt.resFold?.[foldKey];
+    const onToggle=()=>{
+      const next={...gt.resFold};
+      if(open)next[foldKey]=true;
+      else delete next[foldKey];
+      setFold?.(next);
+    };
+    out.push({key:'obs-root',level:1,expandable:!!setFold,foldKey,open,onToggle,h:19,code:summary.owner.id,name:name || summary.owner.id,
       savedValues:{...dates(root),NumPlan:total(source,'NumPlan'),Number:total(source,'Number'),WorkLoadPlan:total(loads,'WorkLoadSum')},
       segs:seg(root,'#000080'),savedRoot:true});
+    if(!open && setFold)return out;
   }
   const kids = new Map(rows.filter(r=>r.isChild).map(r=>[r.key,r]));
   const parents = new Map(rows.filter(r=>!r.isDept && !r.isChild).map(r=>[r.key,r]));
@@ -330,7 +338,7 @@ export function objectRows(rows:Row[], project:Row, gt:Row, origin:number, ppd:n
       .map(x=>({x,span:sourceSpan(x,origin)})).filter(a=>a.span)
       .sort((a,b)=>a.span!.start-b.span!.start);
     const last = items.reduce((a,b)=>a.span!.finish>b.span!.finish?a:b,items[0]);
-    out.push({...r,h:19,level:2,savedValues:{Start:items[0]?.x.Start,Fin:last?.x.Fin},
+    out.push({...r,h:19,level:2,parentKey:summary?.owner?.id?'obs-root':r.parentKey,savedValues:{Start:items[0]?.x.Start,Fin:last?.x.Fin},
       savedSpan:items.length>1 ? {left:items[0].span!.start*ppd,width:(last.span!.finish-items[0].span!.start)*ppd}:null,
       segs:items.flatMap(({x})=>seg(x,'#0000ff'))});
     if(!r.open) continue;

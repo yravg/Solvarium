@@ -277,3 +277,11 @@ assert.deepEqual(savedSummary([{id:'A'}],{S:{A:2},F:{A:3}},9,{x:18,w:9},'test',p
 assert.deepEqual(savedTicks(0,0.96,86).map(t=>t.label),['0.96','0.80','0.60','0.40','0.20','0.00']);
 assert.deepEqual(savedTicks(0,0.41,86).map(t=>t.label),['0.41','0.20','0.00']);
 assert.deepEqual(savedTicks(0,1,86).map(t=>t.label),['1.00','0.50','0.00']);
+let folds:Record<string,boolean>={'existing':true};
+const deptRows=()=>objectRows([{key:'R',open:true},{key:'ra_R_a',isChild:true,aid:'a'}],objProject,
+  {view:'res',resFold:folds,panels:[{desc:{query:{owner:{type:'obs',id:'root'}}}}]},start,10,next=>{folds=next});
+deptRows()[0].onToggle();
+assert.equal(deptRows().length,1);
+deptRows()[0].onToggle();
+assert.deepEqual(folds,{existing:true});
+assert.equal(deptRows().length,3);

@@ -422,7 +422,7 @@ export const ganttViewActions = {
       }
       const mgr = matx ? materialGanttRows(this, { p, gs, st, ppd, ctx: matCtx(p, dd, new Date(day0).toISOString().slice(0, 10)) }) : null;
       const objectBase = mgr ? mgr.rows : view === 'res' ? resourceGanttRows(this, { p, dd, gs, geom, st, ppd, win, day0, isConG, calG }) : [];
-      const gtResRows = saved && view === 'res' ? objectRows(objectBase,p,gt,day0,ppd) : objectBase;
+      const gtResRows = saved && view === 'res' ? objectRows(objectBase,p,gt,day0,ppd,fold=>this.gtSet('resFold',fold)) : objectBase;
       if (mgr) matNote = { pill: tr('ws.gt.mat_pill', { n: mgr.nActs, m: mgr.nAll }), help: tr('ws.gt.mat_help_x') };
       let gtTl = null;
       const tlLaneMode = gt.lane || (hasWbs ? 'wbs' : (p.resources.length ? 'res' : 'crit'));
