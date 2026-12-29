@@ -766,7 +766,6 @@ export default class App extends React.Component {
           {this.state.tab === 'settings' || this.state.tab === 'models' ? null : <React.Suspense fallback={null}><AgentDrawer v={v} app={this} pa={{ store: this.modelStore, provider: activeProvider(this.state.agent.model), ready: !!this.state.agent.model.on && providerReady(activeProvider(this.state.agent.model)), readOnly: this.gtIsViewer(), openScreen: (id, p) => this.wsOpen(id, p) }} /></React.Suspense>}{/* Settings is a full page: no Skedy button over it (CH07) */}
           <React.Suspense fallback={null}><HelpHost tab={this.state.tab} /></React.Suspense>
           <UpdatesTour />
-          {onboarding}
           <GlossaryDrawer app={this} />
           <LearnLessonHost app={this} />
           <React.Suspense fallback={null}><UpdatePopup app={this} /></React.Suspense>
@@ -774,6 +773,7 @@ export default class App extends React.Component {
         {v.simVisible ? <Footer v={v} /> : null}
         <StatusBar app={this} v={v} />
         </React.Suspense>
+        {onboarding}
         {pv ? <ProjectsDialogs pv={pv} /> : null}
         <PhoneShell app={this} />
         {projectExport}
