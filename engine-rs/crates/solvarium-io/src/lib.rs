@@ -5,23 +5,42 @@
 //! - Format detection & import precheck/XML validation (`import_check`)
 
 pub mod acumen_metrics;
+pub mod acumen_risk;
+pub mod afw;
 pub mod date;
 pub mod exif;
 pub mod ifc43;
 pub mod import_check;
+pub mod import_summary;
 pub mod mpp;
 pub mod mspxml;
 pub mod pdf_gantt;
 pub mod plf;
+pub mod plf_layout;
+pub mod pptx_write;
+pub mod progress_sheet_xlsx;
 pub mod rpt;
 pub mod scnf;
 pub mod tabular;
 pub mod xlsx_names;
+pub mod xlsx_templates;
 pub mod yrm;
+
+pub use solvarium_core::safe_zip;
 
 pub use acumen_metrics::{
     MetricDefinition, MetricExpression, MetricFilter, MetricFilters, MetricGroup, MetricLibrary,
     MetricThreshold, MetricXmlError, read_metric_xml,
+};
+pub use acumen_risk::{
+    AcumenRiskError, DurTextResult, EventTemplate, ImpactCell, ImpactRangeResult, ProbRangeResult,
+    RiskImpact, RiskProbRow, RiskThresholdBand, UncertaintyItem, UncertaintyTemplate,
+    default_thresholds, dur_text, impact_range, parse_event_template, parse_uncertainty_template,
+    prob_range, risk_score, score_color, shape_of, sniff_acumen,
+};
+pub use afw::{
+    AfwError, AfwFilter, AfwFilterExpression, AfwMetric, AfwMetricGroup, AfwMetricsResult,
+    AfwThreshold, RiskOutputsResult, afw_op, read_afw_metrics, read_risk_outputs,
 };
 pub use exif::exif_date;
 pub use ifc43::{
@@ -31,6 +50,11 @@ pub use ifc43::{
 pub use import_check::{
     FormatDetection, ImportCheckDiagnostic, detect_format, no_activities, precheck, xml_problem,
 };
+pub use import_summary::{
+    ImportDiagnosticLike, ImportErrorSummary, NormalizedImportWarning, SkippedOrChangedItem,
+    build_import_error_summary, build_import_log_text, build_skipped_and_changed,
+    normalize_warnings, suggest_fix_for_warning,
+};
 pub use mspxml::{
     MspHeader, MspPx, MspTable, MspTablesResult, MspWriteOpts, MspWriteResult, MspWriteWarning,
     is_mspxml, parse_mspxml_tables, write_mspxml,
@@ -39,6 +63,22 @@ pub use pdf_gantt::{PdfGanttRow, PdfGanttRowsResult, date_check, gantt_csv, gant
 pub use plf::{
     PlfDoc, PlfError, PlfNode, find_node, get_pair, parse_plf, parse_plf_bytes, set_pair,
     write_plf, write_plf_bytes,
+};
+pub use plf_layout::{
+    PlfBar, PlfBarFilter, PlfBarLabel, PlfBarSettings, PlfColumn, PlfDetailTab, PlfDetails,
+    PlfFilter, PlfFilterCriterion, PlfGridColumn, PlfGroup, PlfGroupField, PlfLayout, PlfPosition,
+    PlfSortField, PlfSummaryDetails, PlfTableStyle, PlfTimescale, PlfTimescaleSettings,
+    PlfUdfDetails, PlfUnmappedPair, apply_activity_details, bar_settings_from_plf, layout_from_plf,
+    layout_patch_from_plf, plf_from_layout, timescale_settings_from_plf,
+};
+pub use pptx_write::{
+    PPTX_MIME, PptxImagePlaceholder, PptxKpiItem, PptxReportModel, PptxSectionModel, pptx_parts,
+    to_pptx,
+};
+pub use progress_sheet_xlsx::{
+    PROGRESS_SHEET_HEADERS, PROGRESS_XLSX_MIME, ProgressActivityDiff, ProgressActivityPatch,
+    ProgressFieldChange, SiteProgressExportResult, SiteProgressParseResult,
+    apply_site_progress_diff, export_site_progress_sheet_xlsx, parse_site_progress_sheet_xlsx,
 };
 pub use rpt::{ParsedRptError, ParsedRptResult, ParsedRptSuccess, parse_rpt_text};
 pub use scnf::{
@@ -59,6 +99,10 @@ pub use tabular::{
 pub use xlsx_names::{
     BarSpan, DefinedNameEntry, NamedRef, OrphanNamedRef, RemapNamesInput, RemapNamesResult,
     parse_defined_names, patch_workbook_xml, remap_names,
+};
+pub use xlsx_templates::{
+    HeaderFingerprint, ImportTemplateSpec, builtin_templates, cell_serial, header_fingerprint,
+    norm_header, parse_text_date,
 };
 pub use yrm::{
     SolvActivity, SolvCalSpec, SolvCstr, SolvPred, SolvProject, SolvResource, YrmDoc, YrmMeta,

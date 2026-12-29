@@ -4,31 +4,46 @@
 //! `.plf`, `.rpt`, `.scnf`/Spider Modes, EXIF, Acumen Metrics XML, PDF Gantt, Excel Name Manager,
 //! P6 SchedOptions, P6 Task Fields/Assignments, and XER Export Check).
 
-use std::collections::BTreeMap;
+use std::collections::{BTreeMap, HashMap};
 
+use serde_json::{Map, Value, json};
+use solvarium_core::Calendar;
+use solvarium_core::safe_zip::{SafeUnzipOpts, safe_unzip, zip_names, zip_write};
 use solvarium_core::slv_codec::{decode_slv, encode_slv, validate_slv};
 use solvarium_io::{
-    ActivityListOpts, BarSpan, IfcCalendarDef, IfcPred, IfcScheduleInput, IfcTaskRecord, NamedRef,
-    PdfGanttRow, PlfDoc, RemapNamesInput, ScnfReadResult, SpiderLayoutRow, TabularAnalyzeOpts,
-    WriteScnfInput, YrmReadOpts, YrmWriteInput, analyze_tabular_grid, date_check, decode_scnf,
-    detect_format, exif_date, find_node, gantt_csv, gantt_rows, get_pair, import_spider_modes,
-    is_mspxml, mpp, parse_csv_rows, parse_defined_names, parse_ifc43_schedule, parse_mspxml_tables,
-    parse_plf, parse_plf_bytes, parse_rpt_text, patch_workbook_xml, precheck, project_to_yrm,
-    read_csv_activity_list, read_metric_xml, read_scnf, remap_names, set_pair,
+    ActivityListOpts, BarSpan, IfcCalendarDef, IfcPred, IfcScheduleInput, IfcTaskRecord,
+    ImportDiagnosticLike, NamedRef, PdfGanttRow, PlfDoc, PptxImagePlaceholder, PptxKpiItem,
+    PptxReportModel, PptxSectionModel, RemapNamesInput, ScnfReadResult, SpiderLayoutRow,
+    TabularAnalyzeOpts, WriteScnfInput, YrmReadOpts, YrmWriteInput, afw_op, analyze_tabular_grid,
+    apply_activity_details, apply_site_progress_diff, bar_settings_from_plf,
+    build_import_error_summary, build_import_log_text, build_skipped_and_changed,
+    builtin_templates, cell_serial, date_check, decode_scnf, detect_format, dur_text, exif_date,
+    export_site_progress_sheet_xlsx, find_node, gantt_csv, gantt_rows, get_pair,
+    header_fingerprint, impact_range, import_spider_modes, is_mspxml, layout_from_plf,
+    layout_patch_from_plf, mpp, norm_header, normalize_warnings, parse_csv_rows,
+    parse_defined_names, parse_event_template, parse_ifc43_schedule, parse_mspxml_tables,
+    parse_plf, parse_plf_bytes, parse_rpt_text, parse_site_progress_sheet_xlsx,
+    parse_uncertainty_template, patch_workbook_xml, plf_from_layout, pptx_parts, precheck,
+    prob_range, project_to_yrm, read_afw_metrics, read_csv_activity_list, read_metric_xml,
+    read_risk_outputs, read_scnf, remap_names, risk_score, score_color, set_pair, shape_of,
+    sniff_acumen, suggest_fix_for_warning, timescale_settings_from_plf, to_pptx,
     write_ifc43_schedule, write_mspxml, write_plf, write_plf_bytes, write_scnf, xml_problem,
     yrm_to_project,
 };
 use solvarium_sprj::{
-    RawTag, SPRJ_MAGIC, Value as SprjValue, parse_sprj_layout, preserve_sprj_roundtrip,
-    serialize_record, slv_to_sprj_bytes, sprj_bytes_to_slv, validate_sprj,
+    RawTag, SPRJ_MAGIC, Value as SprjValue, build_spider_carry, carried_attributes,
+    parse_sprj_layout, preserve_sprj_roundtrip, serialize_record, slv_to_sprj_bytes,
+    spider_from_source, sprj_bytes_to_slv, sprj_knowledge, validate_sprj,
 };
 use solvarium_xer::{
     AssignmentRow, ExportCheckActivity, ExportCheckPred, ExportCheckProject, ExportCheckResource,
-    P6ActivityTaskFields, P6TaskPatchValue, P6TaskRow, check_export, derive_demand, dur_code,
-    dur_xml, fields_from_row, inspect_mpp_bytes, p6xml_to_slv, parse_xer, parse_xml, pct_code,
-    pct_xml, pick_project, preserve_xml_roundtrip, project_selection, read_sched_options,
-    slv_to_p6xml, slv_to_xer, task_patch, validate_xer, validate_xml, write_xer, xer_to_slv,
-    xer_version_info,
+    P6ActivityTaskFields, P6AliasActivity, P6AliasPredecessor, P6AliasProject, P6AliasSchedOptions,
+    P6TaskPatchValue, P6TaskRow, UdfActivityInput, UdfCodeTypeInput, UdfF16Ext, UdfProjectInput,
+    XerArchiveError, add_user_fields, apply_p6_aliases, apply_w4_import_text, check_export,
+    derive_demand, dur_code, dur_xml, fields_from_row, inspect_mpp_bytes, p6xml_to_slv, parse_xer,
+    parse_xml, pct_code, pct_xml, pick_project, preserve_xml_roundtrip, project_selection,
+    read_sched_options, read_xer_archive, safe_memo, slv_to_p6xml, slv_to_xer, task_patch,
+    validate_xer, validate_xml, write_xer, xer_to_slv, xer_version_info,
 };
 
 const SAMPLE_XER: &str = "ERMHDR\t20.12\t2026-12-29\tProject\tadmin\tOracle\tPMDB\tProject Management\tUSD\r\n\
@@ -597,5 +612,283 @@ fn golden_malformed_inputs_never_panic() {
             finish: "bad".to_string(),
             page: 1,
         });
+        // Wave 2 malformed-input zero-panic sweeps
+        let _ = zip_names(b);
+        let _ = safe_unzip(b, SafeUnzipOpts::default());
+        let _ = read_xer_archive(b);
+        let _ = read_afw_metrics(b);
+        let _ = read_risk_outputs(b, false);
+        let _ = parse_site_progress_sheet_xlsx(b, &json!({}), "2026-01-05");
+        let _ = sniff_acumen(b);
+        let _ = parse_uncertainty_template(&s);
+        let _ = parse_event_template(&s);
+        let _ = safe_memo(&s);
+        let _ = build_import_error_summary("bad.bin", &s, b.len());
     }
+}
+
+#[test]
+fn golden_safe_zip_and_xer_archive() {
+    let z = zip_write(
+        &[
+            ("__MACOSX/._skip.xer", b"mac"),
+            ("folder/a.xer", SAMPLE_XER.as_bytes()),
+            ("notes.txt", b"ignored"),
+        ],
+        6,
+    );
+    let names = zip_names(&z).expect("zip_names");
+    assert_eq!(names, vec!["__MACOSX/._skip.xer", "folder/a.xer", "notes.txt"]);
+    let unpacked = safe_unzip(&z, SafeUnzipOpts::default()).expect("safe_unzip");
+    assert_eq!(unpacked["folder/a.xer"], SAMPLE_XER.as_bytes());
+
+    let entries = read_xer_archive(&z).expect("read_xer_archive").expect("some");
+    assert_eq!(entries.len(), 1);
+    assert_eq!(entries[0].name, "folder/a.xer");
+
+    let pack_zip = zip_write(&[("case.json", b"{}"), ("a.xer", SAMPLE_XER.as_bytes())], 6);
+    assert_eq!(read_xer_archive(&pack_zip).expect("pack"), None);
+
+    let bad_path = zip_write(&[("../escape.xer", b"ERMHDR")], 6);
+    assert_eq!(read_xer_archive(&bad_path), Err(XerArchiveError::InvalidPath));
+}
+
+#[test]
+fn golden_plf_layout_and_roundtrip() {
+    let raw = "(0||ViewSettings(view_name|Golden WBS)(\
+        (0||TaskView()(\
+            (0||Columns()(\
+                (0||task_code(width|110|column_title|Activity ID)())\
+                (0||task_name(width|250|column_title|Activity Name)())\
+                (0||custom_col(width|90|column_title|Custom)())\
+            ))\
+            (0||GroupSortBy(show_group_totals|Y)(\
+                (0||GroupBys()((0||Item1(join_path|PROJWBS|show_code_value|B)())))\
+                (0||SortBys()((0||Item1(source_field|start_date|sort_type|ASC)())))\
+            ))\
+        ))\
+        (0||DateRange(major_date_unit|M|minor_date_unit|W)())\
+        (0||Settings(active_tab|tbsTaskPred|show_bottom|Y)())\
+        (0||TaskTabs()((0||tbsGeneral(width|80)())(0||tbsTaskPred(width|90)())))\
+        (0||TaskPredColumns()((0||task_code(width|95|column_title|Pred ID)())))\
+    ))\r\n";
+    let doc = parse_plf(raw).expect("parse_plf");
+    let lay = layout_from_plf(&doc);
+    assert_eq!(lay.name, "Golden WBS");
+    assert_eq!(lay.columns.len(), 3);
+    assert_eq!(lay.unknown_columns.len(), 1);
+    assert_eq!(lay.group.structure, "wbs");
+    assert_eq!(timescale_settings_from_plf(&lay).and_then(|t| t.major).as_deref(), Some("month"));
+    assert_eq!(bar_settings_from_plf(&lay).bar_colors, None);
+    let patch = layout_patch_from_plf(&lay);
+    assert_eq!(patch["bottom"]["tab"], "preds");
+    let prefs = apply_activity_details(&lay.details);
+    assert_eq!(prefs["predecessors"], json!(["actId"]));
+    let out_bytes = plf_from_layout(Some(&lay), Some(&json!({ "name": "Renamed" })));
+    let reparsed = parse_plf_bytes(&out_bytes).expect("reparse");
+    assert_eq!(layout_from_plf(&reparsed).name, "Renamed");
+}
+
+#[test]
+fn golden_afw_metrics_and_risk_outputs() {
+    assert_eq!(afw_op(13), Some("="));
+    assert_eq!(afw_op(35), Some("<>"));
+    let mut buf = Vec::new();
+    let push_m = |b: &mut Vec<u8>, name: &str| {
+        let l = (name.len() * 2) as u32;
+        b.extend_from_slice(&[l as u8, (l >> 8) as u8, (l >> 16) as u8]);
+        for c in name.bytes() {
+            b.push(c);
+            b.push(0);
+        }
+    };
+    let push_s = |b: &mut Vec<u8>, id: u32, s: &str| {
+        b.push(2);
+        b.extend_from_slice(&id.to_le_bytes());
+        let l = (s.len() * 2) as u32;
+        b.extend_from_slice(&[l as u8, (l >> 8) as u8, (l >> 16) as u8]);
+        for u in s.encode_utf16() {
+            b.extend_from_slice(&u.to_le_bytes());
+        }
+    };
+    push_m(&mut buf, "AdvancedPrimaryFormula");
+    buf.push(1);
+    push_m(&mut buf, "Name");
+    push_s(&mut buf, 1, "High Float");
+    push_m(&mut buf, "Weight");
+    buf.extend_from_slice(&5i32.to_le_bytes());
+    push_m(&mut buf, "Name");
+    push_s(&mut buf, 2, "Quality");
+    let metrics = read_afw_metrics(&buf);
+    assert_eq!(metrics.groups.len(), 1);
+    assert_eq!(metrics.groups[0].metrics[0].weight, 5);
+
+    // Minimal valid .riskoutputs (1 iter, 1 act, 0 driving)
+    let s1: u64 = 44;
+    let s2: u64 = 44 + 4 + 9;
+    let s3: u64 = s2 + 4 + 4;
+    let mut ro = Vec::new();
+    ro.extend_from_slice(&3u32.to_le_bytes());
+    ro.extend_from_slice(&0u64.to_le_bytes());
+    ro.extend_from_slice(&s1.to_le_bytes());
+    ro.extend_from_slice(&0u32.to_le_bytes());
+    ro.extend_from_slice(&s2.to_le_bytes());
+    ro.extend_from_slice(&0u32.to_le_bytes());
+    ro.extend_from_slice(&s3.to_le_bytes());
+    ro.extend_from_slice(&1u32.to_le_bytes());
+    ro.extend_from_slice(&0u32.to_le_bytes());
+    ro.extend_from_slice(&0u32.to_le_bytes());
+    ro.push(1);
+    ro.extend_from_slice(&1u32.to_le_bytes());
+    ro.extend_from_slice(&0u32.to_le_bytes());
+    ro.extend_from_slice(&1u32.to_le_bytes());
+    ro.extend_from_slice(&0u32.to_le_bytes());
+    let parsed_ro = read_risk_outputs(&ro, false).expect("riskoutputs");
+    assert_eq!(parsed_ro.critical, vec![1]);
+}
+
+#[test]
+fn golden_import_summary_and_errors() {
+    let diags = vec![ImportDiagnosticLike {
+        code: Some("XER_MISSING_END_MARKER".into()),
+        severity: Some("warning".into()),
+        message: Some("XER file is missing the trailing %E end marker".into()),
+        suggestion: None,
+    }];
+    let fix = suggest_fix_for_warning("XER file is missing the trailing %E end marker", &diags);
+    assert!(fix.contains("Primavera PM XER"));
+    let norm = normalize_warnings(&[json!("XER file is missing the trailing %E end marker")], &diags);
+    assert_eq!(norm.len(), 1);
+    let skipped = build_skipped_and_changed("XER", None, &json!({ "diagnostics": diags }));
+    assert_eq!(skipped.len(), 1);
+    let err = build_import_error_summary("sched.mpp", "Native .mpp binary", 512);
+    assert_eq!(err.headline, "Convert Microsoft Project .mpp to XML");
+    assert!(build_import_log_text(&serde_json::to_value(&err).expect("val")).contains("Status: FAILED"));
+}
+
+#[test]
+fn golden_pptx_and_progress_sheet_xlsx() {
+    let deck = PptxReportModel {
+        title: "Golden Deck".into(),
+        subtitle: Some("Rev 1".into()),
+        sections: vec![PptxSectionModel {
+            heading: Some("KPIs".into()),
+            kpis: vec![PptxKpiItem { label: "CPI".into(), value: json!(1.05) }],
+            cols: vec!["ID".into(), "Task".into()],
+            rows: vec![vec![json!("A1"), json!("Excavate")]],
+            bullets: vec!["Critical path steady".into()],
+            image: Some(PptxImagePlaceholder { alt: "Gantt".into() }),
+            ..Default::default()
+        }],
+    };
+    let parts = pptx_parts(&deck);
+    assert!(parts.contains_key("ppt/slides/slide2.xml"));
+    let pptx_bytes = to_pptx(&deck);
+    assert_eq!(pptx_bytes, to_pptx(&deck));
+
+    let proj = json!({
+        "code": "BRG",
+        "name": "Bridge",
+        "dataDate": 0,
+        "activities": [
+            { "id": "A10", "name": "Excavate", "wbs": "1.1", "dur": 5, "pct": 0, "status": "Not Started" }
+        ]
+    });
+    let exp = export_site_progress_sheet_xlsx(&proj, None, "2026-01-05");
+    let parsed = parse_site_progress_sheet_xlsx(&exp.bytes, &proj, "2026-01-05");
+    assert!(parsed.ok);
+    assert_eq!(parsed.unchanged_count, 1);
+    let updated = apply_site_progress_diff(&proj, &parsed, "2026-01-05");
+    assert_eq!(updated["activities"][0]["id"], "A10");
+}
+
+#[test]
+fn golden_xlsx_templates_and_acumen_risk() {
+    assert_eq!(builtin_templates()[0].id, "p6-activity-table");
+    assert_eq!(norm_header("Activity ID"), "activity id");
+    assert!(cell_serial(&json!("28-Oct-25 06:00*"), false).is_some());
+    let mut rows = BTreeMap::new();
+    let mut r1 = BTreeMap::new();
+    r1.insert(1, json!("Activity ID"));
+    r1.insert(2, json!("Start"));
+    r1.insert(3, json!("Finish"));
+    rows.insert(1, r1);
+    assert_eq!(header_fingerprint(&rows, 60).expect("fp").headers, "activity id|finish|start");
+
+    assert_eq!(shape_of(Some("Beta Pert")), Some("pert"));
+    assert_eq!(dur_text(&json!("12h")).unit, "h");
+    let uxml = "<RiskDistributionTemplate><Size>1</Size><TemplatedRiskDistribution><Index>0</Index><Name>Low</Name><Type>Triangle</Type><Min>95</Min><Mode>100</Mode><Max>110</Max></TemplatedRiskDistribution></RiskDistributionTemplate>";
+    assert_eq!(parse_uncertainty_template(uxml).expect("u").items.len(), 1);
+    let exml = "<RiskEventTemplate><RiskImpact><Name>Schedule</Name><Type>Schedule</Type><IsRelative>false</IsRelative><ImpactCell><Index>0</Index><ImpactName>Low</ImpactName><Value>10</Value></ImpactCell></RiskImpact><ImpactRanges><string>Low</string></ImpactRanges><RiskProbabilityImpact><Name>High</Name><MinValue>0.6</MinValue><MaxValue>0.9</MaxValue><ProbabilityImpactCell><ImpactName>Low</ImpactName><Value>12</Value></ProbabilityImpactCell></RiskProbabilityImpact></RiskEventTemplate>";
+    let ev = parse_event_template(exml).expect("e");
+    assert_eq!(impact_range(&ev, "Schedule", "Low").expect("ir").hi, 10.0);
+    assert_eq!(prob_range(&ev, "High").expect("pr").min, Some(0.6));
+    assert_eq!(risk_score(&ev, "High", &["Low"]), Some(12.0));
+    assert_eq!(score_color(Some(&ev.thresholds), Some(12.0)).as_deref(), Some("#FFFF00"));
+}
+
+#[test]
+fn golden_spider_carry_knowledge_and_xer_p6_helpers() {
+    assert!(sprj_knowledge().keys.len() > 100);
+    let sp: Map<String, Value> = serde_json::from_value(json!({
+        "project": { "Code": "P1" },
+        "activities": [{ "Code": "A1", "Name": "Dig", "VolPlan": 50, "Extra": "V" }],
+        "extraTbl": [{ "a": 1 }]
+    }))
+    .expect("sp");
+    let mut keep = BTreeMap::new();
+    keep.insert("activities".into(), vec!["Code".into(), "Name".into()]);
+    let carry = build_spider_carry(&sp, &keep, &[]).expect("carry");
+    let rebuilt = spider_from_source(&sp, Some(&carry));
+    assert_eq!(rebuilt["activities"][0]["Extra"], "V");
+    assert!(!carried_attributes(&rebuilt, Some(&carry)).is_empty());
+
+    let udf_xer = add_user_fields(
+        SAMPLE_XER,
+        &UdfProjectInput {
+            activities: vec![UdfActivityInput {
+                id: "A100".into(),
+                uf: [("KP".into(), json!(42))].into_iter().collect(),
+            }],
+            f16: Some(UdfF16Ext {
+                code_types: vec![UdfCodeTypeInput {
+                    name: "Area".into(),
+                    values: vec!["North".into()],
+                }],
+                ..Default::default()
+            }),
+        },
+    );
+    assert!(parse_xer(&udf_xer).expect("udf xer").table("UDFTYPE").is_some());
+
+    assert_eq!(safe_memo("<p>Hello<script>x</script></p><br/>World"), "Hello\nWorld");
+    let w4 = apply_w4_import_text(
+        "ERMHDR\t20.12\r\n%T\tMEMOTYPE\r\n%F\tmemo_type_id\tmemo_type\r\n%R\t1\tNote\r\n%T\tTASKMEMO\r\n%F\tmemo_id\ttask_id\tmemo_type_id\ttask_memo\r\n%R\t7\t1001\t1\t<p>Hi</p>\r\n%E\r\n",
+        &HashMap::from([("1001".into(), "A100".into())]),
+        &HashMap::from([("A100".into(), 0usize)]),
+    )
+    .expect("w4");
+    assert_eq!(w4.memo_count, 1);
+
+    let cal = Calendar::new("STD", "Standard", [true, true, true, true, true, false, false], 0, 100);
+    let cals = HashMap::from([("STD".into(), cal)]);
+    let aliased = apply_p6_aliases(
+        &P6AliasProject {
+            activities: vec![
+                P6AliasActivity { id: "A1".into(), dur: 5, ..Default::default() },
+                P6AliasActivity {
+                    id: "A2".into(),
+                    dur: 5,
+                    preds: vec![P6AliasPredecessor { id: "A1".into(), r#type: Some("FS".into()), lag: Some(0) }],
+                    exp_finish: Some(9),
+                    ..Default::default()
+                },
+            ],
+            default_cal: "STD".into(),
+            data_date: 0,
+            sched_options: Some(P6AliasSchedOptions { use_expect_end: true, progress: None }),
+        },
+        &cals,
+    );
+    assert_eq!(aliased.activities[1].dur, 3);
 }
