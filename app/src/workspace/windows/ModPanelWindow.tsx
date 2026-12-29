@@ -5,7 +5,7 @@ import React, { useEffect, useState } from 'react';
 import type { ReactElement } from 'react';
 import { tr, addStrings, useLocale } from '../../i18n/index.js';
 import strings from '../../i18n/ws/mods.json' with { type: 'json' };
-import { recordOf } from '../../plugins/runtime.js';
+import { recordOf } from '../../plugins/runtime.ts';
 import { runMod, proposeMod } from '../../plugins/modHost.ts';
 import { modTier } from '../../plugins/modsCore.ts';
 import RawModView from '../../views/mods/ModView.tsx';

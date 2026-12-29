@@ -8,7 +8,7 @@ import { CATALOGUE } from './catalogue.ts';
 import { occupiedDays } from '../workspace/logic/loading.js';
 import { floatHistogram } from '../agent/dcma.js';
 import { evaluateQuery } from './query.js';
-import { normalizeStyle, unknownStyle } from './styles.js';
+import { normalizeStyle, unknownStyle } from './styles.ts';
 import { passes, paintable } from './format.ts';
 import type { TileFilterRule } from './format.ts';
 

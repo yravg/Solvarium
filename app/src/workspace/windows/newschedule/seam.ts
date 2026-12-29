@@ -73,7 +73,7 @@ export async function readDrop(file: DropFileLike): Promise<DropReadResult> {
       return { ok: true, kind: 'PDF', name, source: 'pdf', rows: 0, project: null, partial: r.partial, cites: r.cites, unmapped: [], warnings: r.warnings || [], items: r.items || [] };
     }
     if (isSheet(name)) {
-      const { grids } = await import('../../../io/importTemplates.js');
+      const { grids } = await import('../../../io/importTemplates.ts');
       const { csvToWorkbook } = await import('../../../io/xlsxGantt.js');
       const sheets = grids(/\.(csv|txt)$/i.test(name) ? csvToWorkbook(buf) : buf) as Array<{ name: string; grid: unknown[][] }>;
       const sh = sheets.find((s) => s.grid.length > 1);

@@ -21,7 +21,7 @@ import { diffRevisions } from '../analysis/forensics/diff.ts';
 import { auditUser, logAudit } from './auditLog.ts';
 import { projectHash } from '../workspace/logic/refBooks.js';
 import { PAYLOAD_SCHEMA, readPayload } from './schema.ts';
-import { STORAGE_KEYS } from '../ids.js';
+import { STORAGE_KEYS } from '../ids.ts';
 import { load as loadStorages, defaultId as defaultStorage } from './storages.ts';
 import { importRedates } from './redate.ts';
 import { bestEffort } from '../util/safe.ts';

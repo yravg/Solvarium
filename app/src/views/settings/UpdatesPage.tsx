@@ -7,7 +7,7 @@ import { tr } from '../../i18n/index.js';
 import { APP_VERSION, APP_COMMIT } from '../../version.js';
 import { RELEASES } from '../../help/notes.ts';
 import type { ReleaseEntry } from '../../help/notes.ts';
-import { latestRelease } from '../../help/releases.js';
+import { latestRelease } from '../../help/releases.ts';
 import orcaNotice from '../../../../NOTICE-ai-capabilities.md?raw';
 import marksNotice from './marks/NOTICE.md?raw';
 import { useUpdates, check, act } from './updates.ts';

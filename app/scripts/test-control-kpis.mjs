@@ -114,7 +114,7 @@ console.log('steering committee deck (Drafts, CONTROL-16)');
 
 console.log('chat routes');
 const { routeControl, CONTROL_ROUTES, controlFollow, parseWeights, progressByDiscipline } = await import('../src/agent/controlAnswers.ts');
-const ES = await import('../src/agent/evalset.js');
+const ES = await import('../src/agent/evalset.ts');
 const { routeAnswer } = await import('../src/agent/answers.ts');
 for (const c of ES.CONTROL_CASES) ok(c.route === 'draft' ? routeControl(c.q) === null && routeAnswer(c.q) === 'draft' : routeControl(c.q) === c.route, `"${c.q}" -> ${c.route} (got ${routeControl(c.q) || routeAnswer(c.q)})`);
 for (const c of [...ES.ANSWER_CASES, ...ES.CATALOGUE_CASES, ...ES.DASH_CASES, ...ES.EVAL_CASES]) ok(routeControl(c.q) === null, `not taken by the controls routes: "${c.q}" (got ${routeControl(c.q)})`);

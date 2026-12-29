@@ -25,7 +25,7 @@ import { canEditNow, cannotEditReason } from '../workspace/logic/appOps.js';
 import { boardsOf } from '../dashboard/board.ts';
 import { PROGRESS_KEYS } from './progressChat.ts';
 import { CLAIM_KEYS, CLAIM_MODULE } from './claims.ts';
-import { FILE_KEYS } from './filesChat.js';
+import { FILE_KEYS } from './filesChat.ts';
 import { PLAN_KEYS, applyPlanOp } from './planChat.ts';
 
 export interface AppFacts {
@@ -79,7 +79,7 @@ const srcRefs = (label: string, f: AppFacts, more: Array<Record<string, any>> = 
 const HANDLERS: Record<string, (app: Record<string, any>, msg: string, f: AppFacts, deps: AnswerTurnDeps) => Promise<Record<string, any> | null>> = {
   // WF-T11: contract notices, key dates, chronology, concurrency, accelerate vs LDs, prolongation, their claim schedule (agent/claimsApp.js)
   ...Object.fromEntries([...CLAIM_KEYS].map((k) => [k, async (app: Record<string, any>, msg: string, f: AppFacts, deps: AnswerTurnDeps) => (await import('./claimsApp.ts')).claimsReply(app, k, msg, { f, revs: deps.revs })])),
-  async draft(app, msg) { return (await import('./draftChat.js')).draftReply(app, msg); }, // WF-T06: the draft and its Open chip (Drafts F198)
+  async draft(app, msg) { return (await import('./draftChat.ts')).draftReply(app, msg); }, // WF-T06: the draft and its Open chip (Drafts F198)
   async review(app, _msg, f, deps) {
     const p = f.p, cpm = app.cpmForView ? app.cpmForView() : app.baseline, sched = planOf(app), acts = p.activities.filter(isWork);
     const loop = loopBlock(p);
@@ -183,7 +183,7 @@ const HANDLERS: Record<string, (app: Record<string, any>, msg: string, f: AppFac
     return reply(a ? `Proposal: save the open schedule as the next version of **${a.project.code}** (now ${a.cutoff.label}, data date ${f.dataDate}). Nothing is written until you Accept.`
       : `Proposal: save **${f.name || 'the open schedule'}** as a project, its first version dated by the data date ${f.dataDate}. Nothing is written until you Accept.`, { proposal: saveProposal(app, f) });
   },
-  async export(app, msg, f) { return (await import('./filesApp.js')).exportReply(app, msg, f); }, // WF-T18: the round-trip check first, then the export_xer proposal
+  async export(app, msg, f) { return (await import('./filesApp.ts')).exportReply(app, msg, f); }, // WF-T18: the round-trip check first, then the export_xer proposal
 };
 // fewer than two versions: say so plainly and offer the action (WF-T04 projSaveOpen: a version of the open project, or a new project dated by its data date)
 function tooFew(app: Record<string, any>, revs: ReadonlyArray<Record<string, any>>, f: AppFacts, more = '') {
@@ -216,7 +216,7 @@ export async function answerTurn(app: Record<string, any>, msg: string, deps: An
   if (!key || !app.project || (key !== 'newsched' && (!hasActs || !app.baseline))) return null;
   if (hasActs && Agent.resolveEditIntent(app.project, msg).kind !== 'unknown') return null; // an edit stays an edit
   if (key === 'evm' && /\b(?:red|amber|green)\b/i.test(msg) && boardsOf((app.project.ext || {}).DASH).pages.some((pg: any) => (pg.widgets || []).length)) return null; // "why is SPI red" on a dashboard tile is the dashboard's to explain
-  const f = factsOf(app), r = FILE_KEYS.has(key) ? await import('./filesApp.js').then((m) => m.filesReply(app, key, msg, f)) : PROGRESS_KEYS.has(key) ? await import('./progressApp.ts').then((m) => m.progressReply(app, key, msg, f)) : PLAN_KEYS.has(key) ? await import('./planApp.ts').then((m) => m.planReply(app, key, msg, f)) : await HANDLERS[key](app, msg, f, deps); // WF-T13 progress answers
+  const f = factsOf(app), r = FILE_KEYS.has(key) ? await import('./filesApp.ts').then((m) => m.filesReply(app, key, msg, f)) : PROGRESS_KEYS.has(key) ? await import('./progressApp.ts').then((m) => m.progressReply(app, key, msg, f)) : PLAN_KEYS.has(key) ? await import('./planApp.ts').then((m) => m.planReply(app, key, msg, f)) : await HANDLERS[key](app, msg, f, deps); // WF-T13 progress answers
   if (r && key === 'review') import('../onboarding/checklist.js').then((m) => m.tickChecklist('health'), bestEffort('setup checklist: the health item stays unticked')); // WF-T20 day one
   return r ? { key, tool: routeOf(key)!.tool, reply: { ...r, record: { v: 1, key, module: MODULE[key] || 'Progress', q: msg, rev: f.rev, dataDate: f.dataDate, ids: [], state: 'ok' } } } : null;
 }
@@ -227,7 +227,7 @@ export function actionDecide(app: Record<string, any>, msgT: number, accept: boo
   if (by !== 'planner') { say('This needs your own Accept: an agent or an automatic apply never sets a baseline or exports.', true); return; }
   if (!accept) { set('rejected'); say('Proposal rejected. Nothing changed.'); return; }
   const a = prop.action;
-  if (a.kind === 'merge_sub') return import('./filesApp.js').then((m) => m.mergeDecide(app, a, set, say)); // WF-T18: a subcontractor schedule merged, one undo step
+  if (a.kind === 'merge_sub') return import('./filesApp.ts').then((m) => m.mergeDecide(app, a, set, say)); // WF-T18: a subcontractor schedule merged, one undo step
   if (a.kind === 'export_xer') {
     if (!toolGate('export_xer', by).ok || !app.openXerDialog) { say('Export is not available here.', true); return; }
     set('accepted'); app.openXerDialog(); say('The Export to P6 dialog is open: it checks the version before you download it.'); return;

@@ -6,7 +6,7 @@
 import { mcpCaller } from './mcp.ts';
 import { allows } from './policy.ts';
 import { devicePolicy, onPolicy, loadPolicy } from './orgStore.ts';
-import { extTools } from './agentTools.js';
+import { extTools } from './agentTools.ts';
 import { bestEffort } from '../util/safe.ts';
 
 export interface ApprovedTabInfo {

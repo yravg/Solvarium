@@ -12,7 +12,7 @@ const { outputFiles } = await build({
     import '../src/dashboard/board.css';
     import Chart from '../src/dashboard/Chart.tsx';
     import { sampleResult } from '../src/dashboard/forms/sample.ts';
-    import { tokensOf } from '../src/dashboard/styles.js';
+    import { tokensOf } from '../src/dashboard/styles.ts';
     const root = createRoot(document.getElementById('root'));
     window.draw = ({fixture, width = 660, zoom = 1, name = 'classic', format = {}, form = fixture}) => {
       const look = { name, mode: name === 'classic' ? 'light' : 'dark', skin: 'sol' };

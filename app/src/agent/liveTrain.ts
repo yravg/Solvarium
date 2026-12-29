@@ -5,7 +5,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { STORAGE_KEYS } from '../ids.js';
+import { STORAGE_KEYS } from '../ids.ts';
 
 export interface LiveTrainVersionEntry {
   id: string;

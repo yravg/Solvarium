@@ -1,7 +1,7 @@
 // helpFor(scopeId): where "What is this?" leads. A scope is a feature id ('F18'), a control inside one ('F18:run' / 'F18.run'), a main tab ('valid'), or a glossary term
 // ('term:hammock'). The answer is either a help-centre pointer ({ help: 'guide#section' }, for openHelp('help', ...)) or a workspace window to open ({ open, props }).
 // Controls carry the scope in `data-ctx`; `scopeOf(el)` reads the nearest one. Pure: the window or the shared context-menu kit does the opening.
-import { guideForTab } from '../../help/guides.js';
+import { guideForTab } from '../../help/guides.ts';
 import { TERMS } from './glossary.js';
 
 const G = (help) => ({ help });

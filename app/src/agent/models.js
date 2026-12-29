@@ -22,7 +22,7 @@
 import { promptAdditions, normalizeMessage } from '../../autoresearch/train.mjs'; // autoresearch prompt pieces: empty at baseline
 import { detectIntent, chipsToFilter, collectChips, coerceFilter, extractMentions, resolveMention, filterActivities, filterIsEmpty, parseLocationConstraint, resolveEditIntent, EDIT_OPS, CSTR_TYPES, parseCalendarDate } from './agent.js';
 import { buildProjectSummary } from './projectSummary.ts';
-import { classifyQuery } from './templates.js';
+import { classifyQuery } from './templates.ts';
 import { chipNodeIds, localGraph } from './brain.ts';
 import { bestEffort } from '../util/safe.ts';
 import { isDemoSandbox } from '../projects/account.ts';

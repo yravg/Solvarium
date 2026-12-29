@@ -9,9 +9,9 @@ import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import * as PE from '../src/engine/engine.js'; // the plain engine (not counted): what the page would have given
 import { airlChecks, spiderChecks } from '../src/workspace/logic/levelResults.js';
-import { overlaySchedule } from '../src/alerts/overlay.js';
-import { parseDisruption } from '../src/alerts/disruption.js';
-import { candidatePlan, contextOf, computeCandidate } from '../src/alerts/recommend.js';
+import { overlaySchedule } from '../src/alerts/overlay.ts';
+import { parseDisruption } from '../src/alerts/disruption.ts';
+import { candidatePlan, contextOf, computeCandidate } from '../src/alerts/recommend.ts';
 import { recoveryByOptimiser } from '../src/analysis/forensics/recovery.ts';
 import { optimiseScenario } from '../src/workspace/logic/optRun.js';
 import { draftFragnet } from '../src/agent/analysisLive.ts';
@@ -26,7 +26,7 @@ import { runCommand, runCommandAsync } from '../src/workspace/logic/calcCommands
 import { projectToSpiderJSON, spiderToProject } from '../src/io/spider.js';
 import { runSpiderLevel, levelledForApp } from '../src/analysis/parity/spiderLevel.js';
 import { levelAsync } from '../src/analysis/parity/spiderDragPool.ts';
-import * as ST from '../src/alerts/store.js';
+import * as ST from '../src/alerts/store.ts';
 import * as MST from '../src/workspace/logic/resMaster.js';
 import { determinism, runBench } from '../src/workspace/logic/perfMonitor.js';
 import { simulate } from '../src/analysis/risk/mc.js';

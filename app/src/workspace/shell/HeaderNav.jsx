@@ -11,7 +11,7 @@ import * as HN from '../logic/headerNav.js';
 import { getQuick } from '../logic/quick.js';
 import { useFuse, setFuse } from '../logic/fusePref.js';
 import { RIBBON_PRESETS, activeRibbonPreset, applyRibbonPreset } from '../logic/ribbonPresets.js';
-import { tabLabelKey } from '../../ids.js';
+import { tabLabelKey } from '../../ids.ts';
 import { useRibbonPref, setRibbon } from '../logic/ribbonPref.js';
 import { maintainOn } from '../logic/ribbon.js';
 import ToolbarList from './ToolbarList.jsx';

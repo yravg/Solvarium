@@ -3,13 +3,13 @@
 import React, { useState, useEffect, useRef, useCallback } from 'react';
 import css from './community.css?inline';
 import { injectCss } from './injectCss.ts';
-import { getClient } from '../../community/client.js';
-import { initials, avatarBg } from '../../community/model.js';
+import { getClient } from '../../community/client.ts';
+import { initials, avatarBg } from '../../community/model.ts';
 import { buildReproPack } from '../../community/repro.js';
 import { APP_VERSION } from '../../version.js';
 import { EMOJI, faceOf } from '../../community/reactions.js';
-import { STYLES, SKINS, normalizeStyle, tokensOf, directionOf } from '../../dashboard/styles.js';
-import { loadStyleFonts } from '../../dashboard/styleFonts.js';
+import { STYLES, SKINS, normalizeStyle, tokensOf, directionOf } from '../../dashboard/styles.ts';
+import { loadStyleFonts } from '../../dashboard/styleFonts.ts';
 import { bestEffort } from '../../util/safe.js';
 import { engineApi } from '../../engine/engineApi.js';
 

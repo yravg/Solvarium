@@ -1,7 +1,7 @@
 // DFS-020 page details (canvas F08; uiux template-groups.md "memorable detail"), the pure half of PageDetails.tsx: the Console command
 // line parser, the Poster headline KPI and the Editorial findings. Each reads the evaluated results the grid already has; nothing is computed
 // again and nothing here writes the board (the board actions do, through the same calls as the rail, the Style picker and Export).
-import { STYLE_IDS, SKINS } from './styles.js';
+import { STYLE_IDS, SKINS } from './styles.ts';
 import { ragOf } from './board.ts';
 
 export type ParsedCommand =

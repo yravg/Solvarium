@@ -25,7 +25,7 @@ import { StartDate } from '../../views/KpiStrip.tsx';
 import { useFuse, fuseOn } from '../logic/fusePref.js';
 import { openGlossaryDrawer } from '../../help/plannerGlossaryCore.js';
 import { openGuideById } from '../../help/plannerGuidesMap.js';
-import TermPopover from '../../help/TermPopover.jsx';
+import TermPopover from '../../help/TermPopover.tsx';
 import { useRibbonPref, setRibbon, setPeek } from '../logic/ribbonPref.js';
 import { useUiMode } from './useUiMode.js';
 import { getPanels } from '../logic/panels.js';

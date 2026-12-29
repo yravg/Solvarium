@@ -3,9 +3,9 @@
 // MessageChannel of plugins/bridge.js, pass the scope guard (plugins/guard.js) and reach plugins/host.js. A frame that goes silent or keeps
 // throwing shows "Extension stopped" with Reload and Report.
 import React, { useState } from 'react';
-import { recordOf } from '../../plugins/runtime.js';
+import { recordOf } from '../../plugins/runtime.ts';
 import { getLocale } from '../../i18n/index.js';
-import AskButton from '../../community/AskButton.jsx';
+import AskButton from '../../community/AskButton.tsx';
 import ExtFrame from './ExtFrame.tsx';
 
 export interface ExtensionMeta {

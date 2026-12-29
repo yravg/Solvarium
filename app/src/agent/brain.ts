@@ -2,7 +2,7 @@
 // Pure data: nodes and edges built from schedule structure; the engine is never called.
 // Node ids: p:<code>, v:<code>/<version>, w:<code>/<wbs>, a:<code>/<actId>,
 // r:<resource name lower> (shared across projects), n:<scope name lower> (shared), l:<lessonId>.
-import { STORAGE_KEYS } from '../ids.js';
+import { STORAGE_KEYS } from '../ids.ts';
 const LKEY = STORAGE_KEYS.lessons;
 const low = (s: any) => String(s || '').toLowerCase();
 

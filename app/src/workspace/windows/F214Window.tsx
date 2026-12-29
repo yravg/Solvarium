@@ -1,7 +1,7 @@
 import React, { useState, useMemo, useEffect } from 'react';
 import { useAppRev } from './c08kit.tsx';
 import { Chip, Btn, Sec, Kpi, Tabs, Callout } from './c07kit.tsx';
-import { STORAGE_KEYS } from '../../ids.js';
+import { STORAGE_KEYS } from '../../ids.ts';
 import { bestEffort } from '../../util/safe.js';
 import {
   EXTERNAL_LINK_TYPES,

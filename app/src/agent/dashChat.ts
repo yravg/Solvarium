@@ -11,10 +11,10 @@ import { DASH_TOOLS, DASH_REFUSE } from './intents.ts';
 import { runDashTool, findPage, findWidget, dashHash } from '../dashboard/tools.js';
 import { boardsOf, filterOptions, evaluateWidget } from '../dashboard/board.ts';
 import { CATALOGUE } from '../dashboard/catalogue.ts';
-import { TEMPLATES } from '../dashboard/templates.js';
+import { TEMPLATES } from '../dashboard/templates.ts';
 import { FORM_KEYS, PERIODS, GRID_COLS } from '../dashboard/describe.js';
 import { normalizeFormatPatch } from '../dashboard/format.ts';
-import { STYLES, STYLE_IDS, SKINS } from '../dashboard/styles.js';
+import { STYLES, STYLE_IDS, SKINS } from '../dashboard/styles.ts';
 
 export interface ParsedDashIntent {
   tool: string;

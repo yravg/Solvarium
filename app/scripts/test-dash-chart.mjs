@@ -9,8 +9,8 @@ import { fileURLToPath, pathToFileURL } from 'node:url';
 import * as E from '../src/engine/engine.js';
 import { evaluateWidget, DEFAULT_FILTERS } from '../src/dashboard/board.ts';
 import { normalizeDescription } from '../src/dashboard/describe.js';
-import { TEMPLATES } from '../src/dashboard/templates.js';
-import { dashEvalCtx } from '../src/agent/evalset.js';
+import { TEMPLATES } from '../src/dashboard/templates.ts';
+import { dashEvalCtx } from '../src/agent/evalset.ts';
 import '../src/i18n/ws/register.ts';
 
 let n = 0; const ok = (c, m) => { assert.ok(c, m); n++; };

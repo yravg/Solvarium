@@ -3,8 +3,8 @@
 import React, { useEffect, useState } from 'react';
 import type { ChangeEvent, ReactElement } from 'react';
 import { useT, useCommunity, errText, StatusChip as RawStatusChip, ModeBanner as RawModeBanner, useCmLook, lookProps } from './CommunityKit.tsx';
-import { CHANNEL_IDS, STATUSES, ck } from '../../community/channels.js';
-import { seedPosts } from '../../community/seed.js';
+import { CHANNEL_IDS, STATUSES, ck } from '../../community/channels.ts';
+import { seedPosts } from '../../community/seed.ts';
 
 const StatusChip = RawStatusChip as unknown as (props: { status?: string | null; t: (k: string, v?: Record<string, unknown>) => string }) => ReactElement | null;
 const ModeBanner = RawModeBanner as unknown as (props: { mode: string; t: (k: string, v?: Record<string, unknown>) => string }) => ReactElement | null;

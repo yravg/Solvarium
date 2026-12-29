@@ -14,7 +14,7 @@ import { useBus } from '../components/useBus.js';
 import { INSP_PANES, INSP_W, INSP_KEYS, PANE_FOLD, togglePane, fitPanes, paneW } from '../logic/panels.js';
 import { dockCount } from '../logic/dockFilter.js';
 import * as I from '../logic/inspector.js';
-import { formatToolbarTip } from '../../onboarding/p6Tooltips.js';
+import { formatToolbarTip } from '../../onboarding/p6Tooltips.ts';
 
 const InspectorBody = lazy(() => import('./InspectorBody.jsx'));
 const SessionRail = lazy(() => import('../../views/SessionRail.tsx')); // home-hub SES-001: the Session rail, a chunk of its own (X-003); on Home it heads the right panel (owner 2026-11-03)

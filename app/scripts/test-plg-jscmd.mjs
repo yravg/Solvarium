@@ -5,7 +5,7 @@
 import * as E from '../src/engine/engine.js';
 import { runJsCommand, runJsCommandInApp, JS_BUDGET_MS } from '../src/plugins/jsCommand.ts';
 import { validateManifest } from '../src/plugins/manifest.js';
-import { descriptorsOf } from '../src/plugins/runtime.js';
+import { descriptorsOf } from '../src/plugins/runtime.ts';
 import { makeApi } from '../src/workspace/api.js';
 import { nodeSkillWorker } from './lib-skill-worker.mjs';
 import { addStrings } from '../src/i18n/index.ts';

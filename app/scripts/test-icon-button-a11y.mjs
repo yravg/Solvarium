@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { formatToolbarTip, p6EquivalentFor } from '../src/onboarding/p6Tooltips.js';
+import { formatToolbarTip, p6EquivalentFor } from '../src/onboarding/p6Tooltips.ts';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const SRC = path.join(ROOT, 'src');

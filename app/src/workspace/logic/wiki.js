@@ -4,7 +4,7 @@
 //
 // ponytail: facts come from "Key: value" lines (and "[hh:mm:ss] Speaker: Key: value" in minutes), not from language models; a connector (SharePoint, mail)
 // would feed ingestDocument the same { name, revision, text } shape.
-import { STORAGE_KEYS } from '../../ids.js';
+import { STORAGE_KEYS } from '../../ids.ts';
 export const SPACES = ['workspace', 'personal'];
 export const KEY = STORAGE_KEYS.wiki;
 

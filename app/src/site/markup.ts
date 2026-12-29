@@ -1,5 +1,5 @@
 // G36 site canvas: PDF markups as block candidates (C-02). Pure. pdf.js annotations (page.getAnnotations()) to board rectangles.
-import { BOARD } from './canvas.js';
+import { BOARD } from './canvas.ts';
 
 export type MarkupSubtype = 'Square' | 'Polygon' | 'Ink' | 'FreeText';
 

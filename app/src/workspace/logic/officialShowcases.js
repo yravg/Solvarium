@@ -5,7 +5,7 @@
 import { airl, auditSchedule, buildJ30, makeCalendar, makeOrder, solveCPM } from '../../engine/engine.js';
 import { engineApi } from '../../engine/engineApi.js';
 import { solveRcpspRlJs } from '../../engine/rcpspRl.js';
-import { SDPM_VALUE_PLAYBOOKS } from '../../agent/simplePlaybooks.js';
+import { SDPM_VALUE_PLAYBOOKS } from '../../agent/simplePlaybooks.ts';
 import { bestEffort } from '../../util/safe.ts';
 
 export const SHOWCASE_DISMISS_KEY = 'solvarium.showcase.dismissed.v1';

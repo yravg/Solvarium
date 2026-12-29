@@ -3,8 +3,8 @@
 import React, { useEffect, useMemo, useRef } from 'react';
 import { tr, getLocale } from '../../i18n/index.ts';
 import { openHelp } from '../../help/open.js';
-import { loadGuides, guideForTab } from '../../help/guides.js';
-import guideSources from '../../help/guideSources.js';
+import { loadGuides, guideForTab } from '../../help/guides.ts';
+import guideSources from '../../help/guideSources.ts';
 import { helpTarget } from '../logic/discover.js';
 import { getQuick } from '../logic/quick.js';
 

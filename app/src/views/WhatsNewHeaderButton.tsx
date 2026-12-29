@@ -1,6 +1,6 @@
 import type { ReactElement } from 'react';
 import { tr, addStrings, useLocale } from '../i18n/index.js';
-import { useUnseen } from '../onboarding/UpdatesTour.jsx';
+import { useUnseen } from '../onboarding/UpdatesTour.tsx';
 import { G as RawG } from '../workspace/shell/glyphs.jsx';
 
 const G = RawG as (props: Record<string, any>) => ReactElement | null;

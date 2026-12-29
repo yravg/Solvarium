@@ -13,7 +13,7 @@
 import http from 'node:http';
 import { readFileSync } from 'node:fs';
 import { chromium } from 'playwright';
-import { frameDoc, FRAME_SANDBOX, FRAME_CSP, FRAME_PAGE, FRAME_WRAP_JS, wrapDoc } from '../src/plugins/runtime.js';
+import { frameDoc, FRAME_SANDBOX, FRAME_CSP, FRAME_PAGE, FRAME_WRAP_JS, wrapDoc } from '../src/plugins/runtime.ts';
 import { contentSecurityPolicy, cspFor, FRAME_PAGE_CSP, SKILL_WORKER_CSP } from '../../deploy/serve.mjs';
 
 let pass = 0, fail = 0;

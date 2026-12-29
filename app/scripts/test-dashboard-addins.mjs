@@ -11,14 +11,14 @@ import { readAssets } from '../src/plugins/assets.ts';
 import { openRegistry, memoryBackend } from '../src/plugins/localRegistry.ts';
 import { installPackage, uninstallPackage, consentModel } from '../src/workspace/logic/extInstall.js';
 import { bootExtensions } from '../src/plugins/boot.ts';
-import { recordOf } from '../src/plugins/runtime.js';
+import { recordOf } from '../src/plugins/runtime.ts';
 import { createHost } from '../src/plugins/host.ts';
 import { guardHost } from '../src/plugins/guard.ts';
 import { stubApp } from '../src/plugins/testKit.ts';
 import { normalizeDescription } from '../src/dashboard/describe.js';
-import { TEMPLATES, saveAsTemplate, exportTemplateFile, applyTemplate } from '../src/dashboard/templates.js';
-import { galleryTemplates, tileWindows, codeTileDescription, tileState, sharePost, TEMPLATES_KEY } from '../src/dashboard/addins.js';
-import { readAttachment, attachmentSummary, installAttachment } from '../src/community/install.js';
+import { TEMPLATES, saveAsTemplate, exportTemplateFile, applyTemplate } from '../src/dashboard/templates.ts';
+import { galleryTemplates, tileWindows, codeTileDescription, tileState, sharePost, TEMPLATES_KEY } from '../src/dashboard/addins.ts';
+import { readAttachment, attachmentSummary, installAttachment } from '../src/community/install.ts';
 
 let n = 0; const ok = (c, m) => { assert.ok(c, m); n++; };
 const enc = (s) => new TextEncoder().encode(typeof s === 'string' ? s : JSON.stringify(s));

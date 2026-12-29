@@ -9,7 +9,7 @@
 import fs from 'node:fs';
 import * as E from '../src/engine/engine.js';
 import * as A from '../src/agent/agent.js';
-import * as T from '../src/agent/templates.js';
+import * as T from '../src/agent/templates.ts';
 import { PACK_TEMPLATES, PACK_CATEGORIES, fillTemplate, packStarters } from '../src/agent/templatePack.ts';
 import { createStore, isDemoGalleryProject } from '../src/projects/store.ts';
 import { SAMPLE_BUILDERS, SPIDER_SAMPLES, buildSample } from '../src/projects/samples.ts';

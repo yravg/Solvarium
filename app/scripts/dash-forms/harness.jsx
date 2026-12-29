@@ -7,7 +7,7 @@ import '../../src/styles.css';
 import '../../src/dashboard/board.css';
 import Chart from '../../src/dashboard/Chart.tsx';
 import { FORM_KEYS, normalizeDescription } from '../../src/dashboard/describe.js';
-import { tokensOf } from '../../src/dashboard/styles.js';
+import { tokensOf } from '../../src/dashboard/styles.ts';
 import { sampleResult, SAMPLE_DATA_DAY } from '../../src/dashboard/forms/sample.ts';
 
 const q = new URLSearchParams(location.search), look = { name: q.get('style') || 'classic', skin: 'sol', mode: q.get('mode') || 'light' };

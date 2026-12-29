@@ -20,7 +20,7 @@ import { routeAnswer } from '../src/agent/answers.ts';
 import { resolveEditIntent } from '../src/agent/agent.js';
 import { outOfSequence } from '../src/analysis/forensics/oos.ts';
 import { calcEngineOptions } from '../src/workspace/logic/calcEngine.js';
-import { grids } from '../src/io/importTemplates.js';
+import { grids } from '../src/io/importTemplates.ts';
 import { planBatch } from '../src/workspace/logic/homeDrop.js';
 
 let n = 0; const ok = (c, m) => { assert.ok(c, m); n++; console.log('  ✓ ' + m); };

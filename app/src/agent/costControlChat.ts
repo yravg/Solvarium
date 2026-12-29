@@ -16,7 +16,7 @@
 import * as Agent from './agent.js';
 import { controlIntent, parseVariation, eacMethods, monthlySpend, paymentsOf, cashInTable, reconcileBudget, commitmentTable,
   eacText, cashFlowText, cashInText, reconcileText, commitmentText } from './costControl.ts';
-import { bareFileTurn, MPP_NODATES } from './filesChat.js';
+import { bareFileTurn, MPP_NODATES } from './filesChat.ts';
 import { valueSheet, mapCostReport, applyCostFix } from './costActuals.ts';
 import { factsOf, baselineRev } from './answersApp.ts';
 import { evaCompute, forecastCost } from '../workspace/logic/eva.js';

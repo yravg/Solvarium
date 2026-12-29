@@ -2,19 +2,19 @@
 // tab counts, relative age, the state a link carries, replies and answers, the repro pack preview of the composer, Ask the community drafts, the REST
 // client (server mode against the real server/community.mjs routes on SQLite, offline cache + local drafts) and the install seam of installable posts.
 //   node scripts/test-community-model.mjs
-import { GROUPS, CHANNEL_IDS, WIRE, postableChannels, isChannel, TABS, STATUSES, defaultType, ck } from '../src/community/channels.js';
-import { relAge, initials, encodeState, decodeState, filterPosts, tabCounts, rowOf, statusOf, canAnswer, threadOf, relatedOf, maybeAnswered, threadForListing, sandboxResult, packCard } from '../src/community/model.js';
+import { GROUPS, CHANNEL_IDS, WIRE, postableChannels, isChannel, TABS, STATUSES, defaultType, ck } from '../src/community/channels.ts';
+import { relAge, initials, encodeState, decodeState, filterPosts, tabCounts, rowOf, statusOf, canAnswer, threadOf, relatedOf, maybeAnswered, threadForListing, sandboxResult, packCard } from '../src/community/model.ts';
 import { buildReproPack, leaks } from '../src/community/repro.js';
 import { EMOJI_KINDS, emojiCounts, faceOf } from '../src/community/reactions.js';
-import { driveLinksIn } from '../src/community/drive.js';
-import { postIn, commentIn } from '../src/community/client.js';
+import { driveLinksIn } from '../src/community/drive.ts';
+import { postIn, commentIn } from '../src/community/client.ts';
 import { buildConstruction } from '../src/engine/engine.js';
 import { writeSolx } from '../src/plugins/solx.ts';
 import { GROUPS as SERVER_GROUPS } from '../../server/community.mjs';
-import { ASK_SOURCES, askDraft } from '../src/community/ask.js';
-import { createClient, OFFLINE, htmlText, textHtml } from '../src/community/client.js';
-import { seedPosts, seedComments } from '../src/community/seed.js';
-import { setInstaller, installAttachment, attachmentSummary, setSandboxOpener, openSandbox } from '../src/community/install.js';
+import { ASK_SOURCES, askDraft } from '../src/community/ask.ts';
+import { createClient, OFFLINE, htmlText, textHtml } from '../src/community/client.ts';
+import { seedPosts, seedComments } from '../src/community/seed.ts';
+import { setInstaller, installAttachment, attachmentSummary, setSandboxOpener, openSandbox } from '../src/community/install.ts';
 import { communityServer } from './lib-community-server.mjs';
 import com from '../src/i18n/ws/com.json' with { type: 'json' };
 import comshell from '../src/i18n/ws/comshell.json' with { type: 'json' };
@@ -159,7 +159,7 @@ const PROJ = buildConstruction();
     const line = code.split('\n').find(l => l.includes('<AskButton from="' + src + '"')) || '';
     ok(/import AskButton from/.test(code) && !!line && ctx.test(line), 'Ask the community from ' + src + ' (' + file + ') passes its context');
   }
-  const ab = readFileSync(new URL('../src/community/AskButton.jsx', import.meta.url), 'utf8');
+  const ab = readFileSync(new URL('../src/community/AskButton.tsx', import.meta.url), 'utf8');
   ok(/openFeature\('F176', \{ ask: \{ from, info/.test(ab) && !!comshell.en['ws.com.ask'] && !!comshell.id['ws.com.ask'], 'the button opens the composer with { ask } and is labelled in en + id');
 }
 

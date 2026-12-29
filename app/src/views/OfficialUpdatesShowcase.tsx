@@ -11,7 +11,7 @@ import {
   runRcpspRlShowcase,
   writeDismissedWave,
 } from '../workspace/logic/officialShowcases.js';
-import { markAllSeen, startTour, useTourRev } from '../onboarding/UpdatesTour.jsx';
+import { markAllSeen, startTour, useTourRev } from '../onboarding/UpdatesTour.tsx';
 import { G } from '../workspace/shell/glyphs.jsx';
 
 addStrings(wnStrings);

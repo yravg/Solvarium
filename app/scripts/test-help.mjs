@@ -3,9 +3,9 @@ import { build } from 'esbuild';
 import { readFileSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { join, dirname } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
-import { allReleases, latestRelease, whatsNewDue, SEEN_KEY } from '../src/help/releases.js';
+import { allReleases, latestRelease, whatsNewDue, SEEN_KEY } from '../src/help/releases.ts';
 import { readdirSync } from 'node:fs';
-import { GUIDE_IDS, loadGuides, searchGuides, guideForTab } from '../src/help/guides.js';
+import { GUIDE_IDS, loadGuides, searchGuides, guideForTab } from '../src/help/guides.ts';
 import { checkAliceExamples } from './test-alice-examples.mjs';
 import { glossaryGuard } from '../src/i18n/glossary.ts';
 import { rawPlugin } from './lib-esbuild-raw.mjs';
@@ -151,9 +151,9 @@ console.log('legal pages (T-13-05)');
   const lv = await render('src/help/LegalView.tsx', { docs: en, doc: 'privacy' });
   ok(lv.includes('data-testid="legal-privacy"') && lv.includes('data-testid="legal-draft"') && lv.includes('0.2-draft') && lv.includes('2026-10-03'), 'the legal page shows the version, effective date and DRAFT tag');
   const { sandboxProvider } = await import('../src/billing/checkout.ts');
-  const pr = await render('src/billing/BillingViews.jsx', { provider: sandboxProvider({ storage: mem() }), legal: en }, 'Pricing');
+  const pr = await render('src/billing/BillingViews.tsx', { provider: sandboxProvider({ storage: mem() }), legal: en }, 'Pricing');
   ok(!pr.includes('checkout-accept'), 'Pricing hides the acceptance box until Upgrade is pressed');
-  const host = readFileSync(join(here, '../src/help/HelpHost.tsx'), 'utf8'), bv = readFileSync(join(here, '../src/billing/BillingViews.jsx'), 'utf8');
+  const host = readFileSync(join(here, '../src/help/HelpHost.tsx'), 'utf8'), bv = readFileSync(join(here, '../src/billing/BillingViews.tsx'), 'utf8');
   ok(/key === 'Escape'[^;]*setOpen\(null\)/.test(host), 'Esc closes the modal help overlay (QA w4: it had no keyboard exit and blocked the menus behind it)');
   ok(host.includes("['legal', 'legal.legal']") && /data-testid="checkout-pay" disabled=\{!agreed/.test(bv) && bv.includes("'checkout-legal-' + d.id"), 'legal pages open from the overlay and from checkout, and Pay waits for acceptance');
 }
@@ -172,9 +172,9 @@ console.log('landing page (T-15-01)');
   const ref = E.createOptimizer(p, { objective: 'time', seed: 7, iters: d.total });
   while (ref.iter < d.total) ref.step();
   ok(d.best === Math.min(d.first, wd(ref.best.res.makespan)), 'the AIRL finish is in working days too: ' + d.best + ' wd (' + ref.best.res.makespan + ' d elapsed), ' + (d.first - d.best) + ' wd saved');
-  const html = await render('src/landing/Landing.jsx', { autoRun: false });
+  const html = await render('src/landing/Landing.tsx', { autoRun: false });
   ok(['landing-cpm', 'landing-first', 'landing-best', 'landing-gap', 'landing-open'].every(id => html.includes('data-testid="' + id + '"')) && html.includes(d.cpm + ' wd') && !html.includes(cpmGrid + ' wd'), 'the landing page shows the CPM bound, the serial and AIRL finishes, the gap and an Open SchedMate link; no calendar-day count is labelled wd');
-  const main = readFileSync(join(here, '../src/main.jsx'), 'utf8'), src = readFileSync(join(here, '../src/landing/Landing.jsx'), 'utf8') + readFileSync(join(here, '../src/landing/demo.js'), 'utf8');
+  const main = readFileSync(join(here, '../src/main.jsx'), 'utf8'), src = readFileSync(join(here, '../src/landing/Landing.tsx'), 'utf8') + readFileSync(join(here, '../src/landing/demo.ts'), 'utf8');
   ok(/\/welcome/.test(main) && main.includes("has('landing')") && !/projects\/store|localStorage|sessionStorage|fetch\(/.test(src), 'a visitor opens /welcome without signing in; the demo reads no store and saves nothing');
 }
 

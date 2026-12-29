@@ -9,7 +9,7 @@ import fs from 'fs';
 import { scheduleApi } from '../src/agent/scheduleApi.ts';
 import { loadKit } from './agent-harness.mjs';
 import * as Agent from '../src/agent/agent.js';
-import { EVAL_CASES, scoreCase } from '../src/agent/evalset.js';
+import { EVAL_CASES, scoreCase } from '../src/agent/evalset.ts';
 import { annotate, sourceReply } from '../src/agent/sources.ts';
 import * as AT from '../src/agent/analysisTools.ts';
 import * as SP from '../src/io/spider.js';

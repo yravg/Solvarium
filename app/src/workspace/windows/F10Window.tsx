@@ -12,7 +12,7 @@ import { calcState } from '../logic/calcState.js';
 import { dayGridPlan } from '../logic/dayGridCalc.js';
 import { jobs } from '../shell/jobStore.ts';
 import { useAppRev, showInGantt, Chip, Btn, Sec, Check, Bar, signed, money, runKey } from './c04kit.tsx';
-import AskButton from '../../community/AskButton.jsx';
+import AskButton from '../../community/AskButton.tsx';
 import { explainScheduleLogItem, explainOutOfSequence } from '../../analysis/explain/scheduleExplain.js';
 import type { WinApi, WinWindowProps } from './winApi.ts';
 

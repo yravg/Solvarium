@@ -5,7 +5,7 @@
 //   node scripts/test-plg-devtools.mjs
 import * as D from '../src/plugins/devtools.ts';
 import { modeOf, highlight, completeAt, lint } from '../src/plugins/devEditor.ts';
-import { inlineFiles, frameDoc } from '../src/plugins/runtime.js';
+import { inlineFiles, frameDoc } from '../src/plugins/runtime.ts';
 import { readSolx } from '../src/plugins/solx.ts';
 import { METHODS } from '../src/plugins/schema.ts';
 import { fixtureProjects, testExtension } from './solvarium-ext.mjs';

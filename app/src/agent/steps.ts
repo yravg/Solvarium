@@ -3,7 +3,7 @@
 // Filtering schedule (#chips) · Generating edits…") with per-step elapsed
 // times. Pure data; AgentTab renders it progressively while busy and
 // collapsed above the reply afterwards.
-import { classifyQuery, QUERY_TEMPLATES } from './templates.js';
+import { classifyQuery, QUERY_TEMPLATES } from './templates.ts';
 import { workerFor, rosterById } from './roster.ts';
 import { extractMentions } from './agent.js';
 import { pillText } from './mentions.ts';

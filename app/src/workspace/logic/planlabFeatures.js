@@ -68,7 +68,7 @@ export const FEATURES = [
     'The contract, permission mapping and an in-memory stub exist; a live link needs an OPC tenant and OAuth.', 'Kontrak, pemetaan izin dan stub dalam memori ada; tautan langsung butuh tenant OPC dan OAuth.'),
   pa('large-schedules', 'io', 'IMP-007', 'Open and edit 1,000,000 activities', 'Buka dan ubah 1.000.000 aktivitas', T('gantt'), [L + 'cpmBig.js', L + 'offPage.js'],
     'Opens and scrolls 1,000,000 rows; editing and the main-view CPM in a worker are not built.', 'Membuka dan menggulir 1.000.000 baris; penyuntingan dan CPM tampilan utama di worker belum dibuat.', 'test:pl6-scale'),
-  pa('connectors', 'io', 'INT-001', 'Connectors: SharePoint, Slack, Teams, email, Excel and CSV', 'Konektor: SharePoint, Slack, Teams, email, Excel dan CSV', W('F12'), ['src/io/xlsxAiMap.js', 'src/io/importTemplates.js'],
+  pa('connectors', 'io', 'INT-001', 'Connectors: SharePoint, Slack, Teams, email, Excel and CSV', 'Konektor: SharePoint, Slack, Teams, email, Excel dan CSV', W('F12'), ['src/io/xlsxAiMap.js', 'src/io/importTemplates.ts'],
     'Excel and CSV in and out work; SharePoint, Slack and Teams are not connected.', 'Excel dan CSV masuk dan keluar berfungsi; SharePoint, Slack dan Teams belum terhubung.'),
   ex('rest-api-read', 'io', 'INT-003', 'Public read-only REST API and personal tokens', 'REST API publik hanya-baca dan token pribadi', W('F30'), [L + 'tokenApi.js', '../server/publicApi.mjs'], 'test:plan-api'),
   ex('mpp-reader', 'io', 'IMP-004', 'Read Microsoft Project .mpp files', 'Baca berkas .mpp Microsoft Project', W('F16'), ['src/io/mpp.ts', 'vendor/tsmpp/parse-mpp.js'], 'test:mpp'),
@@ -180,16 +180,16 @@ export const FEATURES = [
     'Pull rules and a manual run exist; nothing fires them on a cadence.', 'Aturan tarik dan proses manual ada; belum ada yang menjalankannya secara berkala.'),
 
   // ---- alerts and recommendations
-  ex('alert-metrics', 'alerts', 'ALR-001', 'Cost, days and start change stored per alert and recommendation', 'Biaya, hari dan perubahan mulai disimpan per peringatan dan rekomendasi', W('F76'), ['src/alerts/metrics.js', 'src/alerts/store.js'], 'test:alerts'),
-  ex('alert-composer', 'alerts', 'ALR-011', 'Describe an alert in words and get a disruption spec', 'Jelaskan peringatan dengan kata dan dapatkan spesifikasi gangguan', W('F76'), ['src/alerts/disruption.js', 'src/alerts/store.js'], 'test:alerts'),
-  ex('alert-rules', 'alerts', 'ALR-015', 'Rule alerts with thresholds and routing', 'Peringatan aturan dengan ambang dan pengarahan', W('F76'), ['src/alerts/rules.js'], 'test:alerts'),
-  pa('inbound-email', 'alerts', 'INT-002', 'Inbound email address that becomes alerts', 'Alamat email masuk yang menjadi peringatan', W('F76'), ['src/alerts/inbound.js', '../server/inboundAlert.mjs'],
+  ex('alert-metrics', 'alerts', 'ALR-001', 'Cost, days and start change stored per alert and recommendation', 'Biaya, hari dan perubahan mulai disimpan per peringatan dan rekomendasi', W('F76'), ['src/alerts/metrics.ts', 'src/alerts/store.ts'], 'test:alerts'),
+  ex('alert-composer', 'alerts', 'ALR-011', 'Describe an alert in words and get a disruption spec', 'Jelaskan peringatan dengan kata dan dapatkan spesifikasi gangguan', W('F76'), ['src/alerts/disruption.ts', 'src/alerts/store.ts'], 'test:alerts'),
+  ex('alert-rules', 'alerts', 'ALR-015', 'Rule alerts with thresholds and routing', 'Peringatan aturan dengan ambang dan pengarahan', W('F76'), ['src/alerts/rules.ts'], 'test:alerts'),
+  pa('inbound-email', 'alerts', 'INT-002', 'Inbound email address that becomes alerts', 'Alamat email masuk yang menjadi peringatan', W('F76'), ['src/alerts/inbound.ts', '../server/inboundAlert.mjs'],
     'Parsing and the injection defence are tested; a live mailbox needs a mail host.', 'Penguraian dan pertahanan injeksi teruji; kotak surat langsung butuh host email.', 'test:inbound-alert'),
-  pa('alert-delivery', 'alerts', 'ALR-017', 'Delivery in-app, by email, Slack and Teams', 'Pengiriman dalam aplikasi, email, Slack dan Teams', W('F76'), ['src/alerts/notify.js'],
+  pa('alert-delivery', 'alerts', 'ALR-017', 'Delivery in-app, by email, Slack and Teams', 'Pengiriman dalam aplikasi, email, Slack dan Teams', W('F76'), ['src/alerts/notify.ts'],
     'In-app and email notices exist; Slack and Teams are not connected.', 'Pemberitahuan dalam aplikasi dan email ada; Slack dan Teams belum terhubung.'),
-  ex('alert-ack', 'alerts', 'ALR-018', 'Acknowledgement tracking and alert history', 'Pelacakan pengakuan dan riwayat peringatan', W('F76'), ['src/alerts/store.js', 'src/workspace/windows/F76Timeline.tsx']),
-  ex('recommendations', 'alerts', 'REC-001', 'Candidate recovery scenarios ranked per criterion', 'Skenario pemulihan kandidat diperingkat per kriteria', W('F76'), ['src/alerts/recommend.js', 'src/alerts/chart.js'], 'test:alerts'),
-  ex('recommendation-accept', 'alerts', 'REC-032', 'Accept a recommendation as one undoable change', 'Terima rekomendasi sebagai satu perubahan yang bisa diurung', W('F76'), ['src/alerts/recommend.js', 'src/alerts/overlay.js']),
+  ex('alert-ack', 'alerts', 'ALR-018', 'Acknowledgement tracking and alert history', 'Pelacakan pengakuan dan riwayat peringatan', W('F76'), ['src/alerts/store.ts', 'src/workspace/windows/F76Timeline.tsx']),
+  ex('recommendations', 'alerts', 'REC-001', 'Candidate recovery scenarios ranked per criterion', 'Skenario pemulihan kandidat diperingkat per kriteria', W('F76'), ['src/alerts/recommend.ts', 'src/alerts/chart.ts'], 'test:alerts'),
+  ex('recommendation-accept', 'alerts', 'REC-032', 'Accept a recommendation as one undoable change', 'Terima rekomendasi sebagai satu perubahan yang bisa diurung', W('F76'), ['src/alerts/recommend.ts', 'src/alerts/overlay.ts']),
 
   // ---- risk and QSRA
   ex('risk-register', 'risk', 'RSK-001', 'Risk register with assignment to activities', 'Register risiko dengan penugasan ke aktivitas', T('risk'), [R + 'register.js', R + 'sample.ts'], 'test:risks'),

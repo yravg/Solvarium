@@ -5,7 +5,7 @@ import { makeCalendar, solveCPM, findCycle } from '../engine/engine.js';
 import { engineApi } from '../engine/engineApi.js';
 import { parsePreds } from '../workspace/logic/importText.js';
 import { decodeXERBytesWithInfo } from './xer.js';
-import { grids } from './importTemplates.js';
+import { grids } from './importTemplates.ts';
 import { serialToIso, addDays, daysBetween } from './xlsxGantt.js';
 
 export interface TabularFieldDef {

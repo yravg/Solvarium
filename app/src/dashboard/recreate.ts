@@ -12,7 +12,7 @@ import { gatePage } from './gate.ts';
 import type { GateResult } from './gate.ts';
 import type { BoardPage, WidgetLayout } from './board.ts';
 import { fixAll } from './autoDash.ts';
-import { STYLES, SKINS, tokensOf, colourOf, readableColour } from './styles.js';
+import { STYLES, SKINS, tokensOf, colourOf, readableColour } from './styles.ts';
 
 export interface RecreateTileSpec {
   i: number;

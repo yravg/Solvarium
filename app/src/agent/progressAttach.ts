@@ -9,7 +9,7 @@
 //   if (r.ok) { e.target.value = ''; return this.agentSend(r.request); }   // else: importFile(f, { preview: true }) as today
 // A file that is a schedule (it has a duration or predecessor column) or has no id + progress column answers { ok: false } and keeps
 // today's import path.
-import { grids } from '../io/importTemplates.js';
+import { grids } from '../io/importTemplates.ts';
 import { serialToIso } from '../io/xlsxGantt.js';
 
 export interface ProgressRow {

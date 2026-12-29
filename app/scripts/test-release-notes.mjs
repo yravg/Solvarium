@@ -2,7 +2,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { allReleases, parseChangelog, newestFirst } from '../src/help/releases.js';
+import { allReleases, parseChangelog, newestFirst } from '../src/help/releases.ts';
 import { NOTES, readNotes, draft } from './release-note.mjs';
 
 let bad = 0;

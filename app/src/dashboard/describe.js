@@ -6,7 +6,7 @@
 //   { v: 1, id, title, catalogue?, form, query: { source, measure?, split?, owner?, ids?, period, cumulative, baseline?, alap?,
 //     withPlan?, withFact?, spend?, raw? }, options: { units?, decimals?, colors?, thresholds?, followFilters, height?, style? }, format? (format.js), layout?: { x, y, w, h } }
 import { isKey } from '../plugins/manifest.js';
-import { STYLE_IDS } from './styles.js';
+import { STYLE_IDS } from './styles.ts';
 import { normalizeFormat } from './format.ts';
 
 export const FORM_KEYS = ['histogram', 'stacked', 'line', 'scurve', 'banana', 'flow', 'availability', 'probtrend', 'distribution', 'scatter', 'tornado', 'pie',

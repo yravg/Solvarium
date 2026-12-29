@@ -4,12 +4,12 @@ import { appSource } from './appSource.mjs';
 import { scheduleApi } from '../src/agent/scheduleApi.js';
 import * as E from '../src/engine/engine.js';
 import * as A from '../src/agent/agent.js';
-import * as T from '../src/agent/templates.js';
+import * as T from '../src/agent/templates.ts';
 import * as S from '../src/agent/steps.ts';
 const chatToMd = S.chatToMarkdown;
 import * as M from '../src/agent/mentions.js';
 import * as ML from '../src/agent/models.js';
-import * as EV from '../src/agent/evalset.js';
+import * as EV from '../src/agent/evalset.ts';
 import * as MS from '../modelsetup.mjs';
 
 let fail = 0;

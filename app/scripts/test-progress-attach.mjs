@@ -7,7 +7,7 @@ import * as L from '../src/agent/analysisLive.ts';
 import { scheduleApi } from '../src/agent/scheduleApi.ts';
 import { writeXlsx } from '../src/analysis/quality/xlsx.ts';
 import { returnTemplateCsv } from '../src/analysis/reports/portfolio.ts';
-import { buildImportTemplate } from '../src/io/importTemplates.js';
+import { buildImportTemplate } from '../src/io/importTemplates.ts';
 import { progressFromAttachment, progressFromGrid, cellDate } from '../src/agent/progressAttach.ts';
 
 let n = 0; const ok = (c, m) => { assert.ok(c, m); n++; };

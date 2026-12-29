@@ -3,12 +3,12 @@
 // Usage: node scripts/test-dash-styles.mjs
 import assert from 'node:assert/strict';
 import { readFileSync, readdirSync, existsSync } from 'node:fs';
-import * as S from '../src/dashboard/styles.js';
+import * as S from '../src/dashboard/styles.ts';
 import * as D from '../src/dashboard/pageDetails.ts';
 import { normalizeDescription } from '../src/dashboard/describe.js';
 import { boardsOf } from '../src/dashboard/board.ts';
-import { TEMPLATES, saveAsTemplate, exportTemplateFile, importTemplateFile, applyTemplate } from '../src/dashboard/templates.js';
-import { sharePost } from '../src/dashboard/addins.js';
+import { TEMPLATES, saveAsTemplate, exportTemplateFile, importTemplateFile, applyTemplate } from '../src/dashboard/templates.ts';
+import { sharePost } from '../src/dashboard/addins.ts';
 
 let n = 0; const ok = (c, m) => { assert.ok(c, m); n++; };
 const eq = (a, b, m) => { assert.deepEqual(a, b, m); n++; };

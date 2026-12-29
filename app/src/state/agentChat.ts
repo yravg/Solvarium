@@ -39,7 +39,7 @@ export interface EvalCaseCounts {
 
 // The bench case counts need evalset (97 KB source): load it on first use, then re-render once.
 let EVAL_N: EvalCaseCounts | null = null;
-const evalCounts = (app: Record<string, any>): EvalCaseCounts => EVAL_N || (Promise.all([import('../agent/evalset.js'), import('../agent/evalset.broad.ts')]).then(([a, b]) => { EVAL_N = { e: a.EVAL_CASES.length, b: b.BROAD_CASES.length }; app.forceUpdate(); }), { e: 0, b: 0 });
+const evalCounts = (app: Record<string, any>): EvalCaseCounts => EVAL_N || (Promise.all([import('../agent/evalset.ts'), import('../agent/evalset.broad.ts')]).then(([a, b]) => { EVAL_N = { e: a.EVAL_CASES.length, b: b.BROAD_CASES.length }; app.forceUpdate(); }), { e: 0, b: 0 });
 
 export const agentChatActions: MethodGroup = {
   agentSend: fwd('agentSend'),

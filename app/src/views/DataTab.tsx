@@ -11,7 +11,7 @@ import { useBus } from '../workspace/components/useBus.js';
 import { sortRows } from '../workspace/logic/rowSort.js';
 import { useWsStrings } from '../workspace/strings.js';
 import { currentMode } from '../workspace/logic/modes.js';
-import { readPlannerOnboarding } from '../onboarding/plannerOnboarding.js';
+import { readPlannerOnboarding } from '../onboarding/plannerOnboarding.ts';
 import { getPanels } from '../workspace/logic/panels.js';
 import { fmtDayISO } from '../workspace/logic/simpleProgress.js';
 import { Select, Table, Th } from '../design/ui';

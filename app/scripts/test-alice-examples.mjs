@@ -3,7 +3,7 @@
 import { readFileSync, existsSync } from 'node:fs';
 import { join, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { GUIDE_IDS, parseGuide } from '../src/help/guides.js';
+import { GUIDE_IDS, parseGuide } from '../src/help/guides.ts';
 import { glossaryGuard } from '../src/i18n/glossary.ts';
 import * as X from '../src/io/xer.js';
 import { xerUserData } from '../src/workspace/logic/importWizard.js';
@@ -25,7 +25,7 @@ const here = dirname(fileURLToPath(import.meta.url));
 const root = join(here, '..');
 
 export function checkAliceExamples(ok) {
-  const sources = readFileSync(join(root, 'src/help/guideSources.js'), 'utf8');
+  const sources = readFileSync(join(root, 'src/help/guideSources.ts'), 'utf8');
   for (const id of ALICE_GUIDE_IDS) {
     ok(GUIDE_IDS.includes(id), id + ' is registered in GUIDE_IDS');
     const enP = join(root, 'src/help/guides/en', id + '.md');

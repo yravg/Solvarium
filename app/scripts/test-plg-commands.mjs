@@ -10,7 +10,7 @@ import { commandDescriptors, placedAt, placementLabel, activateCommands, deactiv
 import { openRegistry, memoryBackend } from '../src/plugins/localRegistry.ts';
 import { dryRun, accept, diffProject } from '../src/plugins/cmdRun.ts';
 import { runtimeFeatures } from '../src/workspace/registry.js';
-import { descriptorsOf } from '../src/plugins/runtime.js';
+import { descriptorsOf } from '../src/plugins/runtime.ts';
 import { makeApi } from '../src/workspace/api.js';
 import { setRole } from '../src/projects/role.ts';
 import { workspaceActions } from '../src/state/workspace.ts';

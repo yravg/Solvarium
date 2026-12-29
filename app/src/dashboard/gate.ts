@@ -3,7 +3,7 @@
 // and readable contrast in light and dark. Pure. Result: { pass, failures: [{ rule, tile, why, fix }] }; nothing is hidden.
 import { evaluateQuery } from './query.js';
 import { CATALOGUE } from './catalogue.ts';
-import { tokensOf, contrastOf, DEFAULT_STYLE } from './styles.js';
+import { tokensOf, contrastOf, DEFAULT_STYLE } from './styles.ts';
 
 export interface GateFailure {
   rule: string;

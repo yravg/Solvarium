@@ -8,9 +8,9 @@
 import { readFileSync } from 'node:fs';
 import * as E from '../src/engine/engine.js';
 import { writeSolx, readSolx } from '../src/plugins/solx.ts';
-import { validateCore, createRuntimeHost, connect, CORE_ERRORS } from '../src/plugins/shared/core.js';
-import { solvariumAdapter } from '../src/plugins/shared/adapters/solvarium.js';
-import { milestoneAdapter } from '../src/plugins/shared/adapters/milestone.js';
+import { validateCore, createRuntimeHost, connect, CORE_ERRORS } from '../src/plugins/shared/core.ts';
+import { solvariumAdapter } from '../src/plugins/shared/adapters/solvarium.ts';
+import { milestoneAdapter } from '../src/plugins/shared/adapters/milestone.ts';
 import { ERROR_CODES } from '../src/plugins/schema.ts';
 import { validateManifest } from '../src/plugins/manifest.js';
 
@@ -80,7 +80,7 @@ try {
   ok((await msHost.call({ v: 2, id: 1, method: 'milestones.list' })).error.code === 'VALIDATION', 'a message that is not { v: 1, ... }: VALIDATION');
   ok((await msHost.call({ v: 1, id: 1, method: '__proto__' })).error.code === 'NOT_FOUND', '__proto__ is no method');
   ok(CORE_ERRORS.join() === ERROR_CODES.join(), 'the core codes are the Solvarium schema codes');
-  const core = readFileSync(new URL('../src/plugins/shared/core.js', import.meta.url), 'utf8');
+  const core = readFileSync(new URL('../src/plugins/shared/core.ts', import.meta.url), 'utf8');
   const names = core.match(/solvarium|spider|cpm|airl|milestone|\bhub\b|schedule|primavera|\bp6\b/gi);
   ok(!names, 'core.js holds no app, product or engine name', names);
   ok([...core.matchAll(/^import .* from '([^']+)'/gm)].map(m => m[1]).join() === '../sdk/sol.js', 'core.js imports only the SDK');

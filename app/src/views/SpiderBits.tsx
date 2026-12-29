@@ -1,7 +1,7 @@
 // @ts-nocheck
 import React from 'react';
 import { tr } from '../i18n/index.js';
-import AskButton from '../community/AskButton.jsx';
+import AskButton from '../community/AskButton.tsx';
 
 const mono = "var(--font-mono)";
 const card = { flex: 'none', background: 'var(--panel)', border: '1px solid var(--line)', borderRadius: 8, overflow: 'hidden' };

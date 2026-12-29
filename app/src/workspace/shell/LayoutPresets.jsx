@@ -19,7 +19,7 @@ import { G } from './glyphs.jsx';
 import { SugCard, toastHost } from './Favs.jsx';
 import { readAccount, isDemoSandbox } from '../../projects/account.ts';
 import { recommendLayout, importSourceOf, projectKeyOf, recDismissed, writeRecOff, accountName, exportRow, rowPlf, plfFileName } from '../p6bp/openLayout.ts';
-import HelpDot from '../../help/HelpDot.jsx';
+import HelpDot from '../../help/HelpDot.tsx';
 import { bestEffort } from '../../util/safe.ts';
 addStrings(p6bp10); // the menu can open before the late string chunk arrives
 addStrings(p6bp232);

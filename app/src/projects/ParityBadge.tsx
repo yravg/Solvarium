@@ -1,6 +1,6 @@
 import React, { type CSSProperties, type MouseEvent, type ReactElement, type ReactNode } from 'react';
 import { tr } from '../i18n/index.js';
-import TermPopover from '../help/TermPopover.jsx';
+import TermPopover from '../help/TermPopover.tsx';
 
 const Popover = TermPopover as (props: { term: string; meaning?: string; testid?: string; children?: ReactNode }) => ReactElement;
 

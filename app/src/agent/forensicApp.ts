@@ -97,7 +97,7 @@ const H: Record<string, (app: any, msg: string, f: any, deps: ForensicDeps, refs
         ids.slice(0, 40).map(id => ({ id, name: byId.get(id).name, field: 'range (wd)', before: String(ranges[id].ml), after: `O ${ranges[id].o} · ML ${ranges[id].ml} · P ${ranges[id].p}` }))) });
   },
   async riskworkshop(app, _msg, _f) {
-    const [{ draftInputs }, { draftFacts }, { reviewDraft, anyKindOf }, R] = await Promise.all([import('./draftChat.js'), import('../analysis/drafts/facts.ts'), import('../analysis/drafts/reviewDrafts.ts'), import('../analysis/risk/register.js')]);
+    const [{ draftInputs }, { draftFacts }, { reviewDraft, anyKindOf }, R] = await Promise.all([import('./draftChat.ts'), import('../analysis/drafts/facts.ts'), import('../analysis/drafts/reviewDrafts.ts'), import('../analysis/risk/register.js')]);
     const inputs = await draftInputs(app), fx = draftFacts({ revisions: inputs.revisions, contract: inputs.contract });
     if (!fx.ok) return reply(fx.error);
     const cur = prep(inputs.revisions[inputs.revisions.length - 1]), candidates = R.proposeRisks(cur.project, cur.cpm, null);
@@ -322,7 +322,7 @@ export async function forensicTurn(app: any, msg: any, refs: any[] = [], deps: F
   let key = riskRoute(m, refs) || forensicRoute(m, refs);
   const prev = lastRecord(app), f0 = () => factsOf(app);
   if (!key && reviewIntent(m) === 'baseline-package') {
-    const d = await import('./draftChat.js').then(mod => mod.draftReply(app, m));
+    const d = await import('./draftChat.ts').then(mod => mod.draftReply(app, m));
     if (d) { const f = f0(); return { key: 'draft', tool: 'q', reply: { ...d, record: { v: 1, key: 'draft', module: 'Drafts', q: m, rev: f.rev, dataDate: f.dataDate, ids: [], state: 'ok' } } }; }
   }
   if (!key && /\bcontingency\b/i.test(m) && /\bhold\b/i.test(m)) {

@@ -21,14 +21,14 @@
 //   dashboards solvarium.dash.templates.v1 (dashboard/addins.js gallery; DSH-040): template files, each through importTemplateFile; the badge
 //              is By your company for the organisation's own store install (record.origin.company), else By Community
 import { readTemplate } from '../workspace/logic/templateLib.js';
-import { importTemplateFile } from '../dashboard/templates.js';
-import { TEMPLATES_KEY as DASH_KEY, MAX_GALLERY, sourceOf } from '../dashboard/addins.js';
+import { importTemplateFile } from '../dashboard/templates.ts';
+import { TEMPLATES_KEY as DASH_KEY, MAX_GALLERY, sourceOf } from '../dashboard/addins.ts';
 import { normalizeSettings } from '../analysis/gantt/settings.js';
 import { importScheme } from '../analysis/quality/metrics.js';
 import { checkField, TYPES } from '../workspace/logic/userFields.js';
 import { newWiki } from '../workspace/logic/wiki.js';
 import { ASSET_KINDS } from './manifest.js';
-import { STORAGE_KEYS } from '../ids.js';
+import { STORAGE_KEYS } from '../ids.ts';
 
 export interface ReadAssetsResult {
   items: Record<string, any[]>;

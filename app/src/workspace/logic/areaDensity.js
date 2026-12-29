@@ -11,7 +11,7 @@
 //   RT_Equip / RT_Nonlabor / RT_Mat). ASSUMED: a req unit of a labour or crew resource is one person (a crew counts its members elsewhere).
 //   limit: a number for every area, or { [area]: number }; an area is over when its peak is above its limit (equal is fine); no limit flags nothing.
 //   peakDay is the first day at the peak. overDays counts the days strictly above the limit. Areas sorted by name.
-import { cleanCanvas } from '../../site/canvas.js';
+import { cleanCanvas } from '../../site/canvas.ts';
 
 const LOC = /loc|zone|area|level|floor|block|sector|section|chainage/i;
 const cmp = (a, b) => (a < b ? -1 : a > b ? 1 : 0);

@@ -128,7 +128,7 @@ console.log('GEN-016 parser: EN + ID wording -> generate with vary order');
   eq(pick(g('save all'), ['kind', 'all']), { kind: 'save_top', all: true }, 'EN: save all');
   eq(pick(g('simpan semua'), ['kind', 'all']), { kind: 'save_top', all: true }, 'ID: simpan semua');
   eq(pick(g('save the top 3'), ['kind', 'n']), { kind: 'save_top', n: 3 }, 'save the top N unchanged');
-  const { EVAL_CASES } = await import('../src/agent/evalset.js');
+  const { EVAL_CASES } = await import('../src/agent/evalset.ts');
   ok(EVAL_CASES.every(c => { const r = resolveEditIntent(p0, c.q); return r.kind === c.kind && Math.abs(r.value - c.value) < 1e-9; }) && EVAL_CASES.every(c => g(c.q, p0) == null), 'the 37 core cases are untouched and none is taken by the order wording');
   for (const q of ['generate 5 sequencing strategies', 'buat 5 strategi urutan', 'resequence into 5 scenarios', 'what are the best installation orders', 'try the platform order', 'ubah urutan saja, durasi tetap', 'save all', 'simpan semua'])
     ok(W.WANTS_GENERATIVE.test(q), 'chatWire WANTS_GENERATIVE routes: ' + q);

@@ -1,6 +1,6 @@
 import { runAct } from '../shell/barActions.ts';
 import { getQuick } from '../logic/quick.js';
-import { reopenPlannerWelcome, setChecklistOpen, startGuidedTour } from '../../onboarding/plannerOnboarding.js';
+import { reopenPlannerWelcome, setChecklistOpen, startGuidedTour } from '../../onboarding/plannerOnboarding.ts';
 import type { OptionEAction, OptionEAppLike, OptionEViewLike } from './optionETypes.ts';
 
 export interface OptionEActionCallbacks {

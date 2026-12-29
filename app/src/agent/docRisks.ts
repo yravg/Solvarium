@@ -8,7 +8,7 @@
 // ponytail: rules, not a language model; a block must name an activity of the open schedule (or a register row), so the documents of another
 // project stay silent. Only the latest ingested revision of a document is read.
 import { acceptProposal, validateRisk } from '../analysis/risk/register.js';
-import { STORAGE_KEYS } from '../ids.js';
+import { STORAGE_KEYS } from '../ids.ts';
 
 export interface WikiFactCite {
   doc: string;

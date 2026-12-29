@@ -8,7 +8,7 @@ import { buildEntries, searchEntries } from '../src/workspace/logic/projectWindo
 import { CATALOG } from '../src/workspace/catalog.js';
 import { openRegistry, memoryBackend } from '../src/plugins/localRegistry.ts';
 import { bootExtensions } from '../src/plugins/boot.ts';
-import { descriptorsOf, recordOf, frameDoc, frameGuard, FRAME_CSP, FRAME_SANDBOX } from '../src/plugins/runtime.js';
+import { descriptorsOf, recordOf, frameDoc, frameGuard, FRAME_CSP, FRAME_SANDBOX } from '../src/plugins/runtime.ts';
 import { writeSolx } from '../src/plugins/solx.ts';
 import { loadFeatures } from './lib-workspace.mjs';
 
