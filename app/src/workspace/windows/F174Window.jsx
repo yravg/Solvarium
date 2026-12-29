@@ -2,7 +2,7 @@
 // New post, search (Enter applies), status tabs with counts, the post rows (age, avatars, excerpt, replies, status, type, repro pack and board
 // card chips, "Solvarium team replied") and the empty state. The channel, tab and search stay in the link (state/viewUrl.js cm=...).
 import React from 'react';
-import { useT, useCommunity, errText, Icon, Avatar, StatusChip, ModeBanner, useCmLook, lookProps, LookPicker } from './CommunityKit.jsx';
+import { useT, useCommunity, errText, Icon, Avatar, StatusChip, ModeBanner, useCmLook, lookProps, LookPicker } from './CommunityKit.tsx';
 import { TI } from '../shell/treeIcons.jsx';
 import { GROUPS, BELL, REPLY_ICON, PACK_ICON, TABS, ck, CHANNEL_TI, hueOf, THUMB_ICON, EYE_ICON } from '../../community/channels.js';
 import { faceOf } from '../../community/reactions.js';

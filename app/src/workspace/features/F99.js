@@ -6,5 +6,5 @@ export default defineFeature({
   id: 'F99', name: 'General Report', category: 'compare',
   keywords: ['general report', 'spend report', 'cost per period', 'work per period', 'cumulative', 'wbs report', 'obs report', 'PROJMAKESPENDREPWBS', 'PROJSETSPENDREP', 'period grid'],
   size: { w: 1120, h: 720 },
-  load: () => import('../windows/F99Window.jsx'),
+  load: () => import('../windows/F99Window.tsx'),
 });

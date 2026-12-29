@@ -83,7 +83,7 @@ const stored = { table: [{ object: { code: 'FIN', title: 'Project finish' }, poi
 const run = TT.runReport('sp-trend', { revs: [{}, {}], stored, series: [], format: 'csv' });
 eq(run.rows, [['Version', 'Object', 'Date', 'ProbTerm', 'Method'], ['V1', 'FIN', '2024-09-01', '2024-09-20', 'MC P80 · 1,000 it'], ['V2', 'FIN', '2024-09-05', '—', 'CPM']], 'rows: a version without a stored Monte Carlo run shows a dash for ProbTerm');
 eq(TT.runReport('sp-trend', { revs: [{}, {}], stored, series: [], versions: '1..1' }).rows.length, 2, 'the version range cuts the rows (1..1: header + V1)');
-ok(src('workspace/windows/F62Window.jsx').includes("props.tpl") , 'F62 takes the template from its props (the F47 template list opens it)');
+ok(src('workspace/windows/F62Window.tsx').includes("props.tpl") , 'F62 takes the template from its props (the F47 template list opens it)');
 
 console.log('Part 5: SP-trend template kind of View > Templates (F47)');
 ok(RT.KINDS.join() === 'report,variance,eva,sptrend,print', 'five kinds: report, variance, EVA, SP-trend, print');

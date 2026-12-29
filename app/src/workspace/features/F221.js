@@ -8,5 +8,5 @@ export default defineFeature({
   stories: ['LRN-01', 'LRN-02', 'LRN-03'],
   size: { w: 980, h: 660 },
   minRole: 'viewer',
-  load: () => import('../windows/F221Window.jsx'),
+  load: () => import('../windows/F221Window.tsx'),
 });

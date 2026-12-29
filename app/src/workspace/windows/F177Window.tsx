@@ -2,7 +2,7 @@
 // Hide / Show again, Lock / Unlock, Move to a channel, Merge as duplicate of another post and Set status (client.moderate, PRD 7.4).
 import React, { useEffect, useState } from 'react';
 import type { ChangeEvent, ReactElement } from 'react';
-import { useT, useCommunity, errText, StatusChip as RawStatusChip, ModeBanner as RawModeBanner, useCmLook, lookProps } from './CommunityKit.jsx';
+import { useT, useCommunity, errText, StatusChip as RawStatusChip, ModeBanner as RawModeBanner, useCmLook, lookProps } from './CommunityKit.tsx';
 import { CHANNEL_IDS, STATUSES, ck } from '../../community/channels.js';
 import { seedPosts } from '../../community/seed.js';
 

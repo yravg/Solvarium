@@ -5,5 +5,5 @@ export default defineFeature({
   id: 'F140', name: 'Vessel profiles', category: 'exchange',
   keywords: ['vessel profile', 'production rate', 'library', 'close-out', 'curve', 'dpr', 'taxonomy', 'profil kapal'],
   stories: ['XLG-207', 'XLG-208', 'XLG-209', 'XLG-210', 'XLG-211', 'XLG-212', 'XLG-213', 'XLG-214'], size: { w: 1000, h: 700 },
-  load: () => import('../windows/F140Window.jsx'),
+  load: () => import('../windows/F140Window.tsx'),
 });

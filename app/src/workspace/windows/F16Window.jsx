@@ -6,7 +6,7 @@ import { analyze, loadImport, restoreAppState, MAP_FIELDS, errorCount, fileCheck
 import { saveLearned, loadLearned, exportLearned } from '../../io/xlsxAiMap.js';
 import { excelGrid, setHeaderTarget } from '../logic/importMapping.js';
 import { tieOpenEnds, repairProject } from '../logic/importRepair.js';
-import F16Text from './F16Text.jsx';
+import F16Text from './F16Text.tsx';
 import F16Msp, { MSP_DEFAULTS, mspOpts } from './F16Msp.tsx';
 import F16Xer from './F16Xer.tsx';
 import * as MM from '../logic/mspMatch.js';

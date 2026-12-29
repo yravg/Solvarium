@@ -6,5 +6,5 @@ export default defineFeature({
   id: 'F199', name: 'PdfCraft PDF editor', category: 'exchange',
   keywords: ['pdf', 'pdfcraft', 'edit pdf', 'pdf editor', 'sign', 'signature', 'ocr', 'scan', 'redact', 'annotate', 'comment pdf', 'fill form', 'editor pdf', 'tanda tangan', 'pindai'],
   stories: ['PDF-01'], size: { w: 1100, h: 760 },
-  load: () => import('../windows/F199Window.jsx'),
+  load: () => import('../windows/F199Window.tsx'),
 });

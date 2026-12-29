@@ -6,5 +6,5 @@ export default defineFeature({
   id: 'F186', name: 'BoQ to zones', category: 'plan',
   keywords: ['boq', 'bill of quantities', 'scope', 'zone', 'zones', 'location', 'generator', 'intelligent scheduling', 'quantity', 'volume', 'zona', 'lingkup'],
   stories: ['SOLIS-002', 'SOLIS-030', 'SOLIS-031'], size: { w: 980, h: 720 },
-  load: () => import('../windows/F186Window.jsx'),
+  load: () => import('../windows/F186Window.tsx'),
 });
