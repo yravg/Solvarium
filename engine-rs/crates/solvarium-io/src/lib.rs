@@ -16,6 +16,7 @@ pub mod field_xlsx;
 pub mod ifc43;
 pub mod import_check;
 pub mod import_summary;
+pub mod import_templates;
 pub mod mpp;
 pub mod mspxml;
 pub mod pdf_gantt;
@@ -24,12 +25,14 @@ pub mod plf_layout;
 pub mod pptx_write;
 pub mod progress_sheet_xlsx;
 pub mod rpt;
+pub mod scenario_delivery;
 pub mod scnf;
 pub mod scurve_xlsx;
 pub mod tabular;
 pub mod what_if_template;
 pub mod xlsx_cd_book;
 pub mod xlsx_dsv_book;
+pub mod xlsx_gantt;
 pub mod xlsx_names;
 pub mod xlsx_ntp;
 pub mod xlsx_patch;
@@ -82,6 +85,11 @@ pub use import_summary::{
     build_import_error_summary, build_import_log_text, build_skipped_and_changed,
     normalize_warnings, suggest_fix_for_warning,
 };
+pub use import_templates::{
+    BENCH_METRICS, BenchMetricSpec, BenchmarkParseResult, CONTRACTORS, EOT_HEAD, EotParseResult,
+    ImportTemplateError, SECTORS, SheetGrid, benchmark_from_workbook, benchmark_to_workbook,
+    build_import_template, eot_from_workbook, eot_to_workbook, grids,
+};
 pub use mspxml::{
     MspHeader, MspPx, MspTable, MspTablesResult, MspWriteOpts, MspWriteResult, MspWriteWarning,
     is_mspxml, parse_mspxml_tables, write_mspxml,
@@ -108,6 +116,13 @@ pub use progress_sheet_xlsx::{
     apply_site_progress_diff, export_site_progress_sheet_xlsx, parse_site_progress_sheet_xlsx,
 };
 pub use rpt::{ParsedRptError, ParsedRptResult, ParsedRptSuccess, parse_rpt_text};
+pub use scenario_delivery::{
+    BriefPageSummary, BriefPlanSummary, FileHashEntry, MAX_PACK_BYTES, SCENARIO_VERSION,
+    ScenarioDeliveryError, VerifiedRiskSummary, brief_for, build_register_xlsx, clean_text,
+    compare_grid, digest_sha256_hex, fit_text, format_review_day, format_shift, format_signed,
+    hash_pack_files, is_valid_iso_date, measure_text, stable_json, validate_crash_ops,
+    validate_project_limits, verify_crash_replay, verify_risk_curves, verify_saved_case_bytes,
+};
 pub use scnf::{
     ImportedSpiderModes, MAX_SCNF_BYTES, ScnfMode, ScnfReadResult, SpiderGanttColumn,
     SpiderGanttConfig, SpiderGanttScale, SpiderLayoutRow, SpiderMode, SpiderModeReport,
@@ -138,6 +153,14 @@ pub use xlsx_cd_book::{
 pub use xlsx_dsv_book::{
     DsvBook, DsvBookError, DsvChart, DsvConditionalFormat, DsvExternalLink, DsvPivot, DsvSheet,
     DsvValidation, read_dsv_book, shift_formula,
+};
+pub use xlsx_gantt::{
+    GanttDateHeader, MergeRect, ParsedCell, ParsedSheet, SheetInfo, SimpleXlsxSheet,
+    UncertaintyRow, XlsxGanttError, add_days, apply_tint, col_to_idx, csv_to_workbook,
+    days_between, find_date_header, idx_to_col, is_date_1904, iso_to_serial, list_sheets,
+    list_workbook_sheets, parse_shared_strings, parse_sheet, parse_text_date as gantt_parse_text_date,
+    parse_theme, pick_sheet, serial_to_iso, sheet_candidates, slug as gantt_slug,
+    uncertainty_to_workbook, unxml, write_simple_xlsx, xml_escape,
 };
 pub use xlsx_names::{
     BarSpan, DefinedNameEntry, NamedRef, OrphanNamedRef, RemapNamesInput, RemapNamesResult,
