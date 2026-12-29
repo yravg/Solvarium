@@ -598,6 +598,9 @@ struct RawTask {
     calendar_uid: String,
     duration: String,
     remaining_duration: String,
+    physical: Option<f64>,
+    stop: String,
+    resume: String,
     percent_complete: f64,
     actual_start: String,
     actual_finish: String,
@@ -1002,6 +1005,11 @@ fn parse_task(sc: &mut XmlScanner<'_>) -> RawTask {
                     t.percent_complete =
                         sc.read_leaf_text("PercentComplete").parse().unwrap_or(0.0);
                 }
+                "PhysicalPercentComplete" => {
+                    t.physical = sc.read_leaf_text("PhysicalPercentComplete").parse().ok()
+                }
+                "Stop" => t.stop = sc.read_leaf_text("Stop").into_owned(),
+                "Resume" => t.resume = sc.read_leaf_text("Resume").into_owned(),
                 "ActualStart" => t.actual_start = sc.read_leaf_text("ActualStart").into_owned(),
                 "ActualFinish" => t.actual_finish = sc.read_leaf_text("ActualFinish").into_owned(),
                 "EarlyStart" => t.early_start = sc.read_leaf_text("EarlyStart").into_owned(),
@@ -1487,14 +1495,11 @@ pub fn parse_mspxml_tables(text: &str) -> Result<MspTablesResult, String> {
     } else {
         "MSP".to_string()
     };
-    let recalc_src = if !status_date.is_empty() {
-        status_date.as_str()
-    } else if !current_date.is_empty() {
-        current_date.as_str()
-    } else {
-        start_date.as_str()
-    };
-
+    let recalc = [&status_date, &current_date, &start_date]
+        .into_iter()
+        .map(|date| xer_date(date))
+        .find(|date| !date.is_empty())
+        .unwrap_or_default();
     let mut proj_row = BTreeMap::new();
     proj_row.insert("proj_id".to_string(), pid.to_string());
     proj_row.insert("proj_short_name".to_string(), short_name.clone());
@@ -1502,7 +1507,7 @@ pub fn parse_mspxml_tables(text: &str) -> Result<MspTablesResult, String> {
     proj_row.insert("plan_start_date".to_string(), xer_date(&start_date));
     proj_row.insert("plan_end_date".to_string(), String::new());
     proj_row.insert("scd_end_date".to_string(), xer_date(&finish_date));
-    proj_row.insert("last_recalc_date".to_string(), xer_date(recalc_src));
+    proj_row.insert("last_recalc_date".to_string(), recalc);
     proj_row.insert("export_flag".to_string(), "Y".to_string());
 
     let mut sched_row = BTreeMap::new();
@@ -1762,14 +1767,20 @@ pub fn parse_mspxml_tables(text: &str) -> Result<MspTablesResult, String> {
         }
 
         let dur = hours_of(&t.duration);
-        let rem = if !t.remaining_duration.is_empty() {
-            hours_of(&t.remaining_duration)
-        } else {
-            dur
-        };
-        let pct = t.percent_complete;
         let a_s = xer_date(&t.actual_start);
         let a_f = xer_date(&t.actual_finish);
+        let pct = if a_f.is_empty() {
+            t.percent_complete.clamp(0.0, 100.0)
+        } else {
+            100.0
+        };
+        let rem = if pct >= 100.0 {
+            0.0
+        } else if !t.remaining_duration.is_empty() {
+            hours_of(&t.remaining_duration).max(0.0)
+        } else {
+            dur * (100.0 - pct) / 100.0
+        };
         let mile = t.milestone && dur == 0.0;
         let ct = t.constraint_type;
         if ct > 7 {
@@ -1847,15 +1858,15 @@ pub fn parse_mspxml_tables(text: &str) -> Result<MspTablesResult, String> {
         tr.insert("task_type".to_string(), task_type.to_string());
         tr.insert("status_code".to_string(), status_code.to_string());
         tr.insert("target_drtn_hr_cnt".to_string(), fmt_num(dur));
+        tr.insert("remain_drtn_hr_cnt".into(), fmt_num(rem));
         tr.insert(
-            "remain_drtn_hr_cnt".to_string(),
-            if !a_f.is_empty() {
-                "0".to_string()
-            } else {
-                fmt_num(rem)
-            },
+            "phys_complete_pct".into(),
+            fmt_num(t.physical.unwrap_or(pct)),
         );
-        tr.insert("phys_complete_pct".to_string(), fmt_num(pct));
+        tr.insert("msp_percent_complete".into(), fmt_num(pct));
+        tr.insert("msp_start".into(), xer_date(&t.start));
+        tr.insert("suspend_date".into(), xer_date(&t.stop));
+        tr.insert("resume_date".into(), xer_date(&t.resume));
         tr.insert("act_start_date".to_string(), a_s);
         tr.insert("act_end_date".to_string(), a_f);
         tr.insert(
@@ -2147,6 +2158,10 @@ pub fn parse_mspxml_tables(text: &str) -> Result<MspTablesResult, String> {
                     "target_drtn_hr_cnt",
                     "remain_drtn_hr_cnt",
                     "phys_complete_pct",
+                    "msp_percent_complete",
+                    "msp_start",
+                    "suspend_date",
+                    "resume_date",
                     "act_start_date",
                     "act_end_date",
                     "target_start_date",
@@ -2812,7 +2827,11 @@ pub fn write_mspxml(px: &MspPx, msp: &MspWriteOpts) -> Result<MspWriteResult, St
         if status == "TK_NotStart" {
             pct = 0.0;
         }
+        if !row_str(t, "msp_percent_complete").is_empty() {
+            pct = row_num(t, "msp_percent_complete");
+        }
         let es = [
+            row_str(t, "msp_start"),
             row_str(t, "early_start_date"),
             row_str(t, "restart_date"),
             row_str(t, "target_start_date"),
@@ -2885,6 +2904,8 @@ pub fn write_mspxml(px: &MspPx, msp: &MspWriteOpts) -> Result<MspWriteResult, St
         let _ = write!(out, "<PercentComplete>{}</PercentComplete>", fmt_num(pct));
         push_date_tag(out, "ActualStart", a_s);
         push_date_tag(out, "ActualFinish", a_f);
+        push_date_tag(out, "Stop", row_str(t, "suspend_date"));
+        push_date_tag(out, "Resume", row_str(t, "resume_date"));
         out.push_str("<RemainingDuration>");
         push_mdur(out, if mile { 0.0 } else { rem });
         out.push_str("</RemainingDuration>");
@@ -2908,7 +2929,11 @@ pub fn write_mspxml(px: &MspPx, msp: &MspWriteOpts) -> Result<MspWriteResult, St
         let _ = write!(
             out,
             "<PhysicalPercentComplete>{}</PhysicalPercentComplete>",
-            fmt_num(pct)
+            if pct_str.is_empty() {
+                fmt_num(pct)
+            } else {
+                fmt_num(row_num(t, "phys_complete_pct"))
+            }
         );
         if write_links && let Some(plinks) = preds_by_task.get(tid) {
             for r in plinks {

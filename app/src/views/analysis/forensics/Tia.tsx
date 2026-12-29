@@ -1,3 +1,4 @@
+import ForensicsNav from './ForensicsNav.tsx';
 import React, { useMemo, useState } from 'react';
 import type { ChangeEvent, CSSProperties, ReactElement } from 'react';
 import './forensics.css';
@@ -6,6 +7,8 @@ import { usePrepped, projectKey, forgetRevisions, tiaStoreFor } from './useRevis
 import { EotPanel, useRegister, exportRegister } from './EotRegister.tsx';
 import { withNoticeDefault } from '../../../analysis/forensics/eot.js';
 import { MIP_TIA, PARTIES, impact, tiaRun, updateBefore, tiaPackHtml, tiaReportMd, tiaRows, validateFragnet, resolveId, overlayRows, attachmentOf, ATTACH_MAX } from '../../../analysis/forensics/tia.js';
+import { buildClaimsPackData, claimsPackHtml, claimsPackJson } from '../../../analysis/forensics/claimsPack.ts';
+import { printHtml } from '../../../analysis/forensics/print.ts';
 import { download, rowsCsv } from '../../../analysis/forensics/xlsx.js';
 import { dmy, dm, sgn, wdDiff, finishIso, finishActivity, milestoneIds, addDaysIso } from '../../../analysis/forensics/rev.js';
 import { appStore } from '../../../projects/appStore.ts';
@@ -80,6 +83,8 @@ export default function Tia({ ctx }: { ctx: Record<string, any> }): ReactElement
   const [cur, setCur] = useState(0);
   const [into, setInto] = useState<number | null>(null);
   const [proposal, setProposal] = useState<Record<string, any> | null>(null);
+  const [applied, setApplied] = useState<{ id: string; project: unknown } | null>(null);
+  const appliedEvId = applied?.project === ctx.project ? applied?.id : null;
   const [rec, setRec] = useState<Record<string, any> | null>(null);
   const [mode, setMode] = useState<'sequential' | 'single'>('sequential');
   const [msPick, setMsPick] = useState<string[] | null>(() => (demo ? null : tia.milestones()));
@@ -152,6 +157,42 @@ export default function Tia({ ctx }: { ctx: Record<string, any> }): ReactElement
   const saveAnalysis = (): void => {
     try { const a = tia.saveAnalysis(run, { mode, milestones: msIds } as any); ctx.toast(tr('forensics.tia_analysis_saved', { name: a.name, n: tia.analyses().length })); } catch (e) { ctx.toast(tr('forensics.could_not_save', { message: e instanceof Error ? e.message : String(e) })); }
   };
+  const doApplyToSchedule = (): void => {
+    if (!proposal || !ev || proposal.base.project !== ctx.project || appliedEvId) return;
+    const commit = ctx.v && typeof ctx.v.onCommitProject === 'function' ? ctx.v.onCommitProject : null;
+    if (!commit) { ctx.toast(tr('forensics.save_the_open_project_as_a_version')); return; }
+    const res = commit(proposal.impacted.project, 'TIA ' + ev.id);
+    if (res && res.ok === false) { ctx.toast(tr('forensics.could_not_save', { message: res.error || 'commit refused' })); return; }
+    forgetRevisions(ctx.project);
+    setApplied({ id: ev.id, project: res.project });
+    setProposal(null);
+    setRec(null);
+    ctx.toast(tr('forensics.tia_applied_toast', { id: ev.id }));
+  };
+  const doUndoApply = (): void => {
+    const undoFn = ctx.v && typeof ctx.v.onUndo === 'function' ? ctx.v.onUndo : null;
+    if (!undoFn) return;
+    undoFn();
+    forgetRevisions(ctx.project);
+    const id = appliedEvId || (ev ? ev.id : '');
+    setApplied(null);
+    ctx.toast(tr('forensics.tia_undone_toast', { id }));
+  };
+  const exportClaimsPack = (fmt: 'html' | 'pdf' | 'json'): void => {
+    const r = demo ? { mip: 'MIP 3.7', rows: TIA_ROWS.map((x) => ({ ev: { id: x.ev, title: x.title, date: '2024-08-01', tag: 'employer' }, window: { n: x.w.slice(1, 2), a: x.into, b: x.w.split('→ ')[1] }, into: { label: x.into }, rows: ['M040', 'M050', 'M060'].map((m, k) => ({ id: m, days: x.d[k] })), sum: x.sum, finish: { before: '2024-11-29', after: '2024-12-05', days: x.sum, cd: x.sum } })) } : run;
+    const pack = buildClaimsPackData({
+      projectName: demo ? 'Riverside · 30 (Demo)' : (ctx.meta?.name || ctx.project?.name || 'Schedule'),
+      project: ctx.project,
+      revisions: demo ? [] : revs,
+      events,
+      tiaRun: r,
+      register: reg,
+    });
+    if (fmt === 'json') { download('claims-pack.json', claimsPackJson(pack), 'application/json'); return; }
+    const html = claimsPackHtml(pack);
+    if (fmt === 'pdf') { if (!printHtml(html)) download('claims-pack.html', html, 'text/html'); return; }
+    download('claims-pack.html', html, 'text/html');
+  };
   const exportPack = (fmt: 'html' | 'csv' | 'md'): void => {
     const r = demo ? { mip: 'MIP 3.7', rows: TIA_ROWS.map((x) => ({ ev: { id: x.ev, title: x.title }, window: { n: x.w.slice(1, 2), a: x.into, b: x.w.split('→ ')[1] }, into: { label: x.into }, rows: ['M040', 'M050', 'M060'].map((m, k) => ({ id: m, days: x.d[k] })), sum: x.sum, finish: null })) } : run;
     const title = demo ? 'Riverside · 30 · TIA pack (demo data)' : tr('forensics.tia_pack', { name: ctx.meta.name });
@@ -185,6 +226,7 @@ export default function Tia({ ctx }: { ctx: Record<string, any> }): ReactElement
 
   return (
     <div className="fx fx-b1" data-testid="fx-tia">
+      <ForensicsNav go={ctx.go} current="tia" />
       {!demo && (!raw.some((r: { cid?: unknown }) => r.cid != null) || (ev && !intoRev)) ? <div className="panel"><NeedVersions ctx={ctx} text={tr('ws.wfver.tia_need')} revs={raw} /></div> : null}
       <div className="fx-2col fx-eot-cols">
         <div className="fx-col">
@@ -283,18 +325,20 @@ export default function Tia({ ctx }: { ctx: Record<string, any> }): ReactElement
             <div className="fx-tia-foot">
               <span className="cap"><b>{tr('forensics.proposal_2')}</b>{' '}{tr('forensics.stays_unchanged_result', { v0: demo ? 'rev 06' : intoRev ? intoRev.label : '—' })}{' '}<b>{tr('forensics.saved_as_new_revision')}</b> <span>{demo ? tr('forensics.rev_06_tia_ev_04') : intoRev && ev ? intoRev.label + ' · TIA ' + ev.id : '—'}</span></span>
               <div style={{ flexGrow: 1 }} />
-              <button className="btn ghost sm" type="button" disabled={demo || !proposal} onClick={() => setProposal(null)}>{tr('forensics.discard')}</button>
+              <button className="btn ghost sm" type="button" disabled={demo || !proposal} onClick={() => { setProposal(null); setRec(null); }} data-testid="fx-tia-discard">{tr('forensics.discard')}</button>
               {!demo && ev && !intoRev ? <span data-testid="fx-tia-no-update" className="fx-err">{tr('forensics.no_prior_update')}</span> : null}
               <button className="btn ink sm" type="button" disabled={demo || !ev || !intoRev} onClick={doInsert} data-testid="fx-tia-insert">{tr('forensics.insert_reschedule')}</button>
               <button className="btn ghost sm" type="button" disabled={demo || !proposal} onClick={doRecover} data-testid="fx-tia-recover">{tr('forensics.recovery')}</button>
-              <button className="btn primary sm" type="button" disabled={demo || !proposal} onClick={doSave}>{tr('forensics.save_as_new_revision')}</button>
+              {!demo && appliedEvId ? <button className="btn ghost sm" type="button" onClick={doUndoApply} data-testid="fx-tia-undo">{tr('forensics.tia_undo_apply')}</button> : null}
+              <button className="btn primary sm" type="button" disabled={demo || !proposal || proposal.base.project !== ctx.project || !!appliedEvId} onClick={doApplyToSchedule} data-testid="fx-tia-apply">{tr('forensics.tia_apply_schedule')}</button>
+              <button className="btn ghost sm" type="button" disabled={demo || !proposal} onClick={doSave} data-testid="fx-tia-save-rev">{tr('forensics.save_as_new_revision')}</button>
             </div>
           </div>
 
           <div className="panel t-res fx-wide" style={{ '--n': cols.length } as CSSProperties}>
             <div className="ph"><span className="lbl">{tr('forensics.days_of_impact')}</span><span className="tag sm ink">{MIP_TIA}</span><span className="cap">{tr('forensics.working_days_no_currency_in_this_table')}</span><div style={{ flexGrow: 1 }} />
               <div className="seg"><button type="button" className={'pill' + (mode === 'single' ? ' on' : '')} disabled={demo} onClick={() => setMode('single')}>{tr('forensics.per_event_3_6')}</button><button type="button" className={'pill' + (mode !== 'single' ? ' on' : '')} onClick={() => setMode('sequential')}>{tr('forensics.sequential_3_7')}</button></div>
-              <button className="btn ghost sm" type="button" disabled={demo || !run || !!run.error} onClick={saveAnalysis} data-testid="fx-tia-save-analysis">{tr('forensics.save_analysis')}</button><button className="btn ghost sm" type="button" disabled={!demo && !run} onClick={() => exportPack('html')}>{tr('forensics.tia_pack_html')}</button><button className="btn ghost sm" type="button" disabled={!demo && !run} title={tr('forensics.export_md_title')} onClick={() => exportPack('md')}>{tr('shell.ext_md')}</button><button className="btn ghost sm" type="button" disabled={!demo && !run} title={tr('forensics.export_csv_title')} onClick={() => exportPack('csv')}>{tr('shell.ext_csv')}</button>
+              <button className="btn ghost sm" type="button" disabled={demo || !run || !!run.error} onClick={saveAnalysis} data-testid="fx-tia-save-analysis">{tr('forensics.save_analysis')}</button><button className="btn ghost sm" type="button" disabled={!demo && !run} onClick={() => exportPack('html')}>{tr('forensics.tia_pack_html')}</button><button className="btn ghost sm" type="button" onClick={() => exportClaimsPack('html')} data-testid="fx-tia-claims-html">{tr('forensics.claims_pack_html')}</button><button className="btn ghost sm" type="button" onClick={() => exportClaimsPack('pdf')} data-testid="fx-tia-claims-pdf">{tr('forensics.claims_pack_pdf')}</button><button className="btn ghost sm" type="button" onClick={() => exportClaimsPack('json')} data-testid="fx-tia-claims-json">{tr('forensics.claims_pack_json')}</button><button className="btn ghost sm" type="button" disabled={!demo && !run} title={tr('forensics.export_md_title')} onClick={() => exportPack('md')}>{tr('shell.ext_md')}</button><button className="btn ghost sm" type="button" disabled={!demo && !run} title={tr('forensics.export_csv_title')} onClick={() => exportPack('csv')}>{tr('shell.ext_csv')}</button>
             </div>
             {!demo && msAll.length ? <div className="ph" style={{ gap: 4, flexWrap: 'wrap' }} data-testid="fx-tia-ms">
               <span className="cap">{tr('forensics.tia_milestones')}</span>

@@ -42,6 +42,8 @@ import * as ASG from './spiderFields/assign.js';
 import { spiderCosts, spiderCostRows } from './spiderFields/cost.js';
 import { engineApi } from '../../engine/engineApi.js';
 import { elementCounts } from '../../bim/counts.js';
+import { activityPctComplete } from '../../analysis/wbs/wbsRollups.ts';
+import { getActivityCodeValue, getResponsibleOf, listCodeTypes } from '../../analysis/codes/activityCodes.ts';
 
 import { actFinishDay } from '../../util/finishDay.js';
 export const VIEWS = ['activities', 'links', 'resources', 'calendars', 'assignments', 'costComponents', 'costCentres', 'materials', 'materialSets', 'users', 'project', 'teams'];
@@ -305,6 +307,8 @@ export function catalog(view, project, ctx = {}) {
       F('volSum', 'Volume, total', 'VolSum', 'primary', 'number', { w: 70, get: (a) => volOf(a) }),
       F('volUnit', 'Volume unit', 'Unit', 'primary', 'text', { editable: true, w: 60, form: 'volUnit' }),
       F('wbs', 'WBS', 'WBS', 'primary', 'text', { editable: true, w: 160, form: 'wbs' }),
+      F('pct', '% Complete', 'PctComp', 'primary', 'number', { w: 62, get: (a) => Math.round(activityPctComplete(a) * 10) / 10 }),
+      F('responsible', 'Responsible', 'Responsible', 'primary', 'text', { w: 110, get: (a) => getResponsibleOf(project, a) }),
       F('state', 'State', 'State', 'primary', 'text', { w: 86, get: (a) => ({ notStarted: 'Not started', inProgress: 'In progress', interrupted: 'Interrupted', completed: 'Completed', cancelled: 'Cancelled' })[activityState(a, project).key] }),
       F('factStart', 'FactStart', 'FactStart', 'primary', 'isodate', { editable: true, w: 96, form: 'factStart' }),
       F('factFin', 'FactFin', 'FactFin', 'primary', 'isodate', { editable: true, w: 96, form: 'factFin' }),
@@ -375,6 +379,10 @@ export function catalog(view, project, ctx = {}) {
     for (const d of ext.fields) list.push(F('uf.' + d.code, d.name, d.code, 'user', d.type === 'number' || d.type === 'signal' ? 'number' : d.type === 'date' ? 'isodate' : d.type === 'enum' ? 'enum' : d.type === 'color' || d.type === 'link' ? d.type : 'text', {
       editable: !d.byFormula, w: 96, uf: d, options: d.type === 'enum' ? (d.options || []).map(o => ({ value: String(o.value), label: o.label || String(o.value) })) : undefined,
       get: (a) => { if (d.type === 'link') return (ext.values[a.id] || {})[d.code] ?? ''; /* T-04: the stored text, so an unsafe address from an import shows as plain text, not #ERR */ return ctx.uf ? (ctx.uf.values.get(a.id) || {})[d.code] : (ext.values[a.id] || {})[d.code]; },
+    }));
+    for (const ct of listCodeTypes(project)) list.push(F('code.' + ct.name, 'Code: ' + ct.name, 'Code:' + ct.name, 'other', 'enum', {
+      w: 100, options: ct.values.map(v => ({ value: v, label: v })),
+      get: (a) => getActivityCodeValue(project, a, ct.name),
     }));
     for (const c of fieldCalcCols(project)) list.push(F(c.key, c.name, c.alt, 'user', c.type, { w: 96, get: (a) => c.values[a.id] ?? null })); // PLG-031: extension fields, read-only
     for (const f of list) { const rn = ext.renames[f.alt] || ext.renames[f.name]; if (rn && rn.alt) f.name = rn.alt; if (rn && rn.short) f.short = rn.short;
@@ -723,27 +731,39 @@ export function buildRows(view, project, opts = {}, ctx = {}) {
       return a.i - b.i;
     });
   }
-  // one-level grouping by activity code, main resource (OBS) or an enumerated user field (the selector bar's code dimensions)
   if (view === 'activities' && opts.structure && opts.structure !== 'wbs' && opts.structure !== 'none') {
-    const ufc = opts.structure.startsWith('uf.') ? opts.structure.slice(3) : null, vals = ufc ? extOf(project).values : null, blockOf = opts.structure === 'block' ? blockKeys(project) : null;
-    const keyOf = (a) => (ufc ? String((vals[a.id] || {})[ufc] ?? '') || '(none)' : groupKeyOf(opts.structure, a, blockOf));
+    const ufc = opts.structure.startsWith('uf.') ? opts.structure.slice(3) : null;
+    const codeType = opts.structure.startsWith('code.') ? opts.structure.slice(5) : null;
+    const vals = ufc ? extOf(project).values : null, blockOf = opts.structure === 'block' ? blockKeys(project) : null;
+    const keyOf = (a) => (
+      ufc ? String((vals[a.id] || {})[ufc] ?? '') || '(none)'
+        : codeType ? getActivityCodeValue(project, a, codeType) || '(unassigned)'
+          : opts.structure === 'responsible' ? getResponsibleOf(project, a) || '(unassigned)'
+            : groupKeyOf(opts.structure, a, blockOf)
+    );
     const order = [], members = new Map();
     for (const r of rows) { const k = keyOf(r); if (!members.has(k)) { members.set(k, []); order.push(k); } members.get(k).push(r); }
     const out = []; let n = 0; const collapsed = opts.collapsed || {};
     for (const k of order) {
       const closed = !!collapsed[k] || opts.level === 1;
-      out.push({ kind: 'group', path: k, name: k, depth: 0, count: members.get(k).length, closed, n: ++n });
-      if (!closed) for (const r of members.get(k)) out.push({ kind: 'row', row: r, n: ++n, depth: 1 });
+      const list = members.get(k);
+      out.push({ kind: 'group', path: k, name: k, depth: 0, count: list.length, activityIds: list.map(r => r.id), closed, n: ++n });
+      if (!closed) for (const r of list) out.push({ kind: 'row', row: r, n: ++n, depth: 1 });
     }
     return out;
   }
   const grouped = opts.structure === 'wbs' && (view === 'activities' || view === 'assignments' || view === 'links') && rows.some(r => r.wbs);
   if (!grouped) return rows.map((r, i) => ({ kind: 'row', row: r, n: i + 1, depth: 0 }));
-  // phase rows in order of first appearance (initial order), activities stay inside their parent whatever the sort
-  const order = [], seen = new Set(), members = new Map();
+  const order = [], seen = new Set(), members = new Map(), allIds = new Map();
   for (const r of rowsOf(view, project, ctx)) for (const p of r.wbs ? pathChain(r.wbs) : []) if (!seen.has(p)) { seen.add(p); order.push(p); }
   for (const r of rows) { const k = r.wbs || ''; if (!members.has(k)) members.set(k, []); members.get(k).push(r); }
-  const count = new Map(); for (const r of rows) for (const p of r.wbs ? pathChain(r.wbs) : []) count.set(p, (count.get(p) || 0) + 1);
+  const count = new Map();
+  for (const r of rows) for (const p of r.wbs ? pathChain(r.wbs) : []) {
+    count.set(p, (count.get(p) || 0) + 1);
+    const arr = allIds.get(p) || [];
+    arr.push(r.id);
+    allIds.set(p, arr);
+  }
   const out = [], collapsed = opts.collapsed || {}, level = opts.level == null ? null : opts.level;
   let n = 0;
   const hiddenBy = (path) => pathChain(path).slice(0, -1).some(p => collapsed[p] || (level != null && levelOf(p) >= level));
@@ -752,7 +772,7 @@ export function buildRows(view, project, opts = {}, ctx = {}) {
   for (const path of sortWbsPaths(project, order)) {
     if (!count.get(path)) continue;
     if (hiddenBy(path)) continue;
-    out.push({ kind: 'group', path, name: wbsLabel(project, path), depth: levelOf(path) - 1, count: count.get(path), closed: isClosed(path), n: ++n });
+    out.push({ kind: 'group', path, name: wbsLabel(project, path), depth: levelOf(path) - 1, count: count.get(path), activityIds: allIds.get(path) || [], closed: isClosed(path), n: ++n });
     if (isClosed(path)) continue;
     for (const r of members.get(path) || []) out.push({ kind: 'row', row: r, n: ++n, depth: levelOf(path) });
   }

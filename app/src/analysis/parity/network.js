@@ -4,6 +4,8 @@
 //   networkFromProject(project, startDate, { unit }) -> net (day-grid project: shift 08:00 + hours per day)
 //   networkFromSpider(spiderJsonOrText, { unit })  -> net   (Spider profile: effective calendars, hammocks, StartDir / FinDir; Spider dates kept on task.spider)
 //   readSchedOptions(parsed)                      -> [{ key, label, value, field, raw }]  every option from the file
+import { projectLagCalendar } from './lagCalendar.ts';
+import { applyMspReplay } from './mspProgress.ts';
 import { parseXER, parseP6Date } from '../../io/xer.js';
 import { parseSpiderJSON, spiderLoad, parseSpiderDate, readSpiderCalendarModel, spiderShiftsFn, intersectShifts } from '../../io/spider.js';
 import { readSchedOptions, pickProject, projectSelection } from '../../io/schedOptions.js';
@@ -90,6 +92,7 @@ export function networkFromXer(input, { unit = 60000, projId = null } = {}) {
       cstr: cstr.filter(k => k.t != null || k.type === 'CS_ALAP'), extES: ms(t.external_early_start_date), extLF: ms(t.external_late_end_date), expEnd: ms(t.expect_end_date), suspended: ms(t.suspend_date) != null || ms(t.resume_date) != null, resume: ms(t.suspend_date) != null ? ms(t.resume_date) : null, wbsId: t.wbs_id,
       p6: { ES: ms(t.early_start_date), EF: ms(t.early_end_date), LS: ms(t.late_start_date), LF: ms(t.late_end_date), TFh: t.total_float_hr_cnt === '' || t.total_float_hr_cnt == null ? null : num(t.total_float_hr_cnt), FFh: t.free_float_hr_cnt === '' || t.free_float_hr_cnt == null ? null : num(t.free_float_hr_cnt), RS: ms(t.restart_date), RF: ms(t.reend_date) },
     });
+    if (t.msp_percent_complete) applyMspReplay(tasks.at(-1), t, cals[t.clndr_id], U, ms);
   });
   for (const t of tasks) if (t.type === 'wbs') {
     const under = (w) => { for (let k = 0; w && k < 64; k++, w = wbsParent[w]) if (w === t.wbsId) return true; return false; };
@@ -188,7 +191,7 @@ export function networkFromProject(project, startDate, { unit = 60000 } = {}) {
   return {
     source: 'project', unit, dataDate: day0 + (project.dataDate || 0) * DAY + 8 * 3600000, cals, calMeta, tasks, links,
     options: {
-      lagCal: p6o.lagCal || 'rcal_Predecessor', projCal: defCal, floatType: p6o.floatType || 'FT_FF',
+      lagCal: projectLagCalendar(project), projCal: defCal, floatType: p6o.floatType || 'FT_FF',
       criticalType: p6o.criticalType || 'CT_TotFloat', criticalUnits: Math.round((p6o.criticalHours || 0) * U),
       retained: progress === 'Retained logic', override: progress === 'Progress override', actualDates: progress === 'Actual dates', progress,
       useExpectEnd: !!p6o.useExpectEnd, multiPath: !!p6o.multiPath,

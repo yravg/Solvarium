@@ -2,6 +2,7 @@ import React from 'react';
 import { createRoot } from 'react-dom/client';
 import App from './App.jsx';
 import Landing from './landing/Landing.jsx';
+import { selectAccountPreferences } from './projects/accountPreferences.ts';
 import { readAccount } from './projects/account.js';
 import './styles.css';
 import './design/b1.css';
@@ -51,9 +52,15 @@ if (demoRoute) {
 }
 const account = () => readAccount({ embed: !!window.__AIRL_EMBED__ || demoRoute });
 // the late shell strings (menus, Gantt panes, dialogs) load beside the account check; screens redraw when they arrive
-const openApp = () => { loadShellStrings().catch(e => console.warn('shell strings: ' + e.message)); return demoRoute ? root.render(<App />) : account().then(a => (a.state === 'signed-out' ? location.replace('/login' + location.search) : root.render(<App />))); };
+const openApp = () => { loadShellStrings().catch(e => console.warn('shell strings: ' + e.message)); return demoRoute ? root.render(<App />) : account().then(async a => {
+  if (a.state === 'signed-out') return location.replace('/login' + location.search);
+  await selectAccountPreferences(a.me?.user?.id);
+  root.render(<App />);
+}); };
 const openLogin = () => account().then(a => (a.state === 'signed-in' ? location.replace('/') : import('./landing/LoginPage.jsx').then(m => root.render(<m.default />))));
-if (new URLSearchParams(location.search).get('whatif') === '1') {
+const guestToken = /^#client-review=([a-zA-Z0-9]{16,48})$/.exec(location.hash)?.[1];
+if (guestToken) import('./projects/GuestReview.tsx').then(m => root.render(<m.default token={guestToken} />));
+else if (new URLSearchParams(location.search).get('whatif') === '1') {
   import('./views/whatif/WhatIfLab.tsx').then(m => root.render(<m.default />));
 } else if (dragRoute) import('./landing/DragPage.jsx').then(m => root.render(<m.default />));
 else if (loginRoute) openLogin();

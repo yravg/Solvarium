@@ -1,6 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import type { CSSProperties, ChangeEvent, KeyboardEvent, ReactNode } from 'react';
-import { RiskStyle, RunStamp, riskState, riskCaption, riskTags, download, startRun, fmtFinish, fmt1, regStore } from './common.tsx';
+import { RiskStyle, RunStamp, riskState, riskCaption, riskTags, download, startRun, fmtFinish, fmt1, saveRegister } from './common.tsx';
 import type { RiskContext, RiskStateData } from './common.tsx';
 import { PROB_BANDS, IMPACT_BANDS, CATEGORIES, cellOf, score, heat, scoreHeat, sortRegister, parseDue, isOverdue, proposeRisks, p6Risks, acceptProposal, validateRisk, registerToCsv, registerFromCsv, registerToXlsx, registerFromXlsx } from '../../../analysis/risk/register.js';
 import { DEMO_PROPOSED, DEMO_ACT_MAP } from '../../../analysis/risk/demo.ts';
@@ -11,7 +11,8 @@ import { tr } from '../../../i18n/index.js';
 import { KpiBand, KpiTile, Section, Table, Th } from '../../../design/ui';
 
 // Risk · register and 5×5 map (F26). Port of the register + heatmap panels of Exposure.dc.html.
-const RG: Array<number | null> = [46, null, 72, 64, 76, 78, 46, 92, 60, 118, 78];
+const RG: Array<number | null> = [30, 46, null, 72, 64, 76, 78, 46, 92, 60, 118, 78];
+const isOpportunity = (r: Record<string, any>): boolean => r.kind === 'opportunity' || (r.kind !== 'threat' && ((r.ml != null && +r.ml < 0) || (r.cost != null && +r.cost < 0)));
 const shown = (r: Record<string, any>): string => ((r.actsShown || r.acts || []) as string[]).join(' ');
 // The date overdue is judged against: the data date of what is open (dd/mm/yyyy or ISO), else today.
 const asOfOf = (ctx: RiskContext): Date => parseDue(ctx.meta && ctx.meta.dataDate) || new Date();
@@ -30,9 +31,7 @@ export function proposals(ctx: RiskContext, st: RiskStateData): Array<Record<str
 
 // into the session and, for a Projects-store version, its 'risk' records (kept across reloads)
 function setReg(ctx: RiskContext, register: Array<Record<string, any>>, extra?: Record<string, unknown>): void {
-  ctx.setAn('risk', { ...extra, register });
-  const rs = regStore(ctx);
-  if (rs) try { rs.replace(register); } catch (e) { ctx.toast(tr('risk.register_not_saved', { error: e instanceof Error ? e.message : String(e) })); }
+  try { saveRegister(ctx, register, extra); } catch (e) { ctx.toast(tr('risk.register_not_saved', { error: e instanceof Error ? e.message : String(e) })); }
 }
 
 export function RegisterPanel({ ctx, st, edit, onEdit, style }: { ctx: RiskContext; st: RiskStateData; edit?: boolean; onEdit?: (target: EditTarget) => void; style?: CSSProperties }) {
@@ -58,6 +57,9 @@ export function RegisterPanel({ ctx, st, edit, onEdit, style }: { ctx: RiskConte
     else { setReg(ctx, imported); ctx.toast(`Imported ${imported.length} risks`); }
     e.target.value = '';
   };
+  const toggleEnabled = (id: string, enabled: boolean): void => {
+    setReg(ctx, st.register.map(x => (x.id === id ? { ...x, enabled } : x)));
+  };
   return (
     <div className="panel" style={style} data-testid="risk-register">
       <div className="hd"><span className="lbl">{tr('risk.risk_register')}</span><span className="cap">{tr('risk.accepted_proposed_pre_post_mitigation', { length: acc.length, length_: props.length })}</span>
@@ -66,17 +68,18 @@ export function RegisterPanel({ ctx, st, edit, onEdit, style }: { ctx: RiskConte
         {edit ? <label className="btn cream ghost sm rk-file" style={{ cursor: 'pointer' }}>{tr('risk.import')}<input className="sr-only" type="file" accept=".csv,.xlsx,text/csv" data-testid="risk-import" onChange={importCsv} /></label> : null}
         <button className="btn cream ghost sm" type="button" onClick={() => download('risk-register.xlsx', registerToXlsx(st.register), XLSX_MIME)}>{tr('risk.excel')}</button>
         <button className="btn cream ghost sm" type="button" onClick={() => download('risk-register.csv', registerToCsv(st.register))}>{tr('risk.csv')}</button>
-        <button className="btn cream sm" type="button" onClick={() => (onEdit ? onEdit('new') : ctx.go('risk', 'register'))}>{tr('risk.risk')}</button></div>
-      <Table label={tr('risk.risk_register')} style={{ minWidth: 860 }}>
+        <button className="btn cream sm" type="button" data-testid="risk-add-btn" onClick={() => (onEdit ? onEdit('new') : ctx.go('risk', 'register'))}>{tr('risk.risk')}</button></div>
+      <Table label={tr('risk.risk_register')} className="rk-register-table">
         <colgroup>{RG.map((w, i) => <col key={i} style={w ? { width: w } : undefined} />)}</colgroup>
-        <thead><tr><Th>ID</Th><Th>{tr('risk.risk_event')}</Th><Th>{tr('risk.rr_category')}</Th><Th>{tr('risk.mapped')}</Th><Th>{tr('risk.prob')}</Th><Th>O/ML/P wd</Th><Th>{tr('risk.cost')}</Th><Th>{tr('risk.owner')}</Th><Th>{tr('risk.due')}</Th><Th>{tr('risk.mitigation')}</Th><Th>{tr('risk.score')}</Th></tr></thead>
+        <thead><tr><Th><span className="sr-only">{tr('ws.rk.active')}</span></Th><Th>ID</Th><Th>{tr('risk.risk_event')}</Th><Th>{tr('risk.rr_category')}</Th><Th>{tr('risk.mapped')}</Th><Th>{tr('risk.prob')}</Th><Th>O/ML/P wd</Th><Th>{tr('risk.cost')}</Th><Th>{tr('risk.owner')}</Th><Th>{tr('risk.due')}</Th><Th>{tr('risk.mitigation')}</Th><Th>{tr('risk.score')}</Th></tr></thead>
         <tbody>{rows.map(r => {
-          const s0 = score(r), s1 = score(r, true), od = isOverdue(r, asOf), focus = ctx.an.risk && ctx.an.risk.focus === r.id;
-          return <tr key={r.id} className={[onEdit && 'click', focus && 'focus'].filter(Boolean).join(' ') || undefined} data-testid={'risk-row-' + r.id} title={[r.source && tr('risk.rr_source') + ': ' + r.source, r.description].filter(Boolean).join(' · ') || undefined} onClick={onEdit ? () => onEdit(r.id) : undefined}>
-            <td>{onEdit ? <button type="button" className="lnk" style={{ fontSize: 12, fontWeight: 600, color: 'var(--text)' }}>{r.id}</button> : <b>{r.id}</b>}</td><td title={r.title}>{r.title}</td><td style={{ color: 'var(--muted)' }}>{r.category || '—'}</td><td title={shown(r)}>{shown(r)}</td>
+          const s0 = score(r), s1 = score(r, true), od = isOverdue(r, asOf), focus = ctx.an.risk && ctx.an.risk.focus === r.id, on = r.enabled !== false, opp = isOpportunity(r);
+          return <tr key={r.id} style={on ? undefined : { opacity: 0.55 }} className={[onEdit && 'click', focus && 'focus'].filter(Boolean).join(' ') || undefined} data-testid={'risk-row-' + r.id} data-enabled={on ? '1' : '0'} data-kind={opp ? 'opportunity' : 'threat'} title={[r.source && tr('risk.rr_source') + ': ' + r.source, r.description].filter(Boolean).join(' · ') || undefined} onClick={onEdit ? () => onEdit(r.id) : undefined}>
+            <td style={{ textAlign: 'center' }} onClick={e => e.stopPropagation()}><input type="checkbox" checked={on} aria-label={tr('ws.rk.toggle_risk', { id: r.id })} data-testid={'risk-toggle-' + r.id} onChange={e => toggleEnabled(r.id, e.target.checked)} /></td>
+            <td>{onEdit ? <button type="button" className="lnk" style={{ fontSize: 12, fontWeight: 600, color: 'var(--text)' }}>{r.id}</button> : <b>{r.id}</b>}</td><td title={r.title}>{r.title}{' '}{opp ? <span className="tag ok sm">{tr('ws.rk.opportunity')}</span> : null}</td><td style={{ color: 'var(--muted)' }}>{r.category || '—'}</td><td title={shown(r)}>{shown(r)}</td>
             <td>{r.prob}→{r.postProb ?? r.prob}%</td>
             <td>{r.weather || r.ml == null ? <span style={{ color: 'var(--ok-ink)' }}>{tr('risk.weather_win')}</span> : `${r.o} / ${r.ml} / ${r.p}`}</td>
-            <td style={{ color: 'var(--warn-ink)' }}>{r.cost && !ctx.isDemo ? fmt1(r.cost) : '‹est.›'}</td>
+            <td style={{ color: opp ? 'var(--ok-ink)' : 'var(--warn-ink)' }}>{r.cost && !ctx.isDemo ? fmt1(r.cost) : '‹est.›'}</td>
             <td title={r.owner}>{r.owner || '—'}</td><td data-testid={od ? 'risk-overdue' : undefined} title={od ? tr('risk.rr_overdue') : undefined} style={od ? { color: 'var(--bad-ink)', fontWeight: 700 } : {}}>{r.due || '—'}{od ? ' !' : ''}</td>
             <td title={r.mitigation} style={{ color: 'var(--muted)' }}>{r.mitigation || '—'}</td>
             <td><b style={{ background: scoreHeat(s0), padding: '0 4px', borderRadius: 3 }}>{s0}</b> → <b style={{ background: scoreHeat(s1), padding: '0 4px', borderRadius: 3 }}>{s1}</b></td></tr>;
@@ -97,7 +100,7 @@ export function RegisterPanel({ ctx, st, edit, onEdit, style }: { ctx: RiskConte
 export function Heatmap({ ctx, st, onEdit }: { ctx: RiskContext; st: RiskStateData; onEdit?: (target: EditTarget) => void }) {
   const post = !!(ctx.an.risk && ctx.an.risk.heatPost);
   const cell: string | null | undefined = ctx.an.risk && ctx.an.risk.cell;
-  const acc = st.register.filter(r => r.status === 'accepted');
+  const acc = st.register.filter(r => r.status === 'accepted' && r.enabled !== false);
   const by: Record<string, string[]> = {};
   for (const r of sortRegister(acc, post) as Array<Record<string, any>>) (by[cellOf(r, post)] = by[cellOf(r, post)] || []).push(r.id);
   const nProp = proposals(ctx, st).length;
@@ -126,38 +129,53 @@ export function Heatmap({ ctx, st, onEdit }: { ctx: RiskContext; st: RiskStateDa
   );
 }
 
-const L = ({ l, children, w }: { l: string; children: ReactNode; w: number }) => <label style={{ display: 'flex', flexDirection: 'column', gap: 2, width: w, fontSize: 11 }}><span className="lbl">{l}</span>{children}</label>;
-const BLANK: Record<string, any> = { title: '', category: '', source: 'manual', description: '', acts: [], prob: 30, postProb: 30, o: 1, ml: 3, p: 6, cost: 0, mitigationCost: 0, owner: '', due: '', mitigation: '', status: 'accepted' };
+const L = ({ l, children, w }: { l: string; children: ReactNode; w: number }) => <label style={{ display: 'flex', flexDirection: 'column', gap: 2, width: w, maxWidth: '100%', minWidth: 0, fontSize: 11 }}><span className="lbl">{l}</span>{children}</label>;
+const BLANK: Record<string, any> = { title: '', kind: 'threat', enabled: true, category: '', source: 'manual', description: '', acts: [], prob: 30, postProb: 30, o: 1, ml: 3, p: 6, cost: 0, mitigationCost: 0, owner: '', due: '', mitigation: '', status: 'accepted' };
 // id: a register id, 'new', or { proposal } for Edit then accept (the proposal enters the register on Save only).
 function Editor({ ctx, st, id, onClose }: { ctx: RiskContext; st: RiskStateData; id: EditTarget; onClose: () => void }) {
   const prop = typeof id === 'object' ? id.proposal : null;
   const orig = id === 'new' || prop ? null : st.register.find(r => r.id === id);
   const next = 'R-' + String(Math.max(0, ...st.register.map(r => +String(r.id).replace(/\D/g, '') || 0)) + 1).padStart(2, '0');
-  const [r, setR] = useState<Record<string, any>>(orig ? { ...orig } : prop ? { ...acceptProposal(st.register, prop).pop(), actsShown: prop.actsShown } : { ...BLANK, id: next });
+  const [r, setR] = useState<Record<string, any>>(orig ? { enabled: true, kind: isOpportunity(orig) ? 'opportunity' : 'threat', ...orig } : prop ? { enabled: true, kind: 'threat', ...acceptProposal(st.register, prop).pop(), actsShown: prop.actsShown } : { ...BLANK, id: next });
   const ids = ctx.project ? new Set<string>((ctx.project.activities as Array<{ id: string }>).map(a => a.id)) : null;
   const err: string | null = validateRisk(r, ids as any);
-  const f = (k: string, num?: number) => ({ value: Array.isArray(r[k]) ? r[k].join(' ') : (typeof r[k] === 'number' && !Number.isFinite(r[k])) || r[k] == null ? '' : r[k], onChange: (e: ChangeEvent<HTMLInputElement>) => setR({ ...r, [k]: k === 'acts' ? e.target.value.split(/[\s,]+/).filter(Boolean) : num ? (e.target.value === '' || !Number.isFinite(+e.target.value) ? null : +e.target.value) : e.target.value, ...(k === 'acts' ? { actsShown: undefined } : {}) }) });
+  const switchKind = (kind: 'threat' | 'opportunity'): void => {
+    if ((r.kind || 'threat') === kind) return;
+    const sign = kind === 'opportunity' ? -1 : 1;
+    const nums = [r.o, r.ml, r.p].map(v => (typeof v === 'number' && Number.isFinite(v) ? Math.abs(v) * sign : v));
+    const ordered = nums.every((v): v is number => typeof v === 'number' && Number.isFinite(v)) ? [...nums].sort((a, b) => a - b) : nums;
+    const cost = typeof r.cost === 'number' && Number.isFinite(r.cost) ? Math.abs(r.cost) * sign : r.cost;
+    setR({ ...r, kind, o: ordered[0], ml: ordered[1], p: ordered[2], cost });
+  };
+  const f = (k: string, num?: number) => ({ value: Array.isArray(r[k]) ? r[k].join(' ') : (typeof r[k] === 'number' && !Number.isFinite(r[k])) || r[k] == null ? '' : r[k], onChange: (e: ChangeEvent<HTMLInputElement>) => setR({ ...r, [k]: k === 'acts' ? e.target.value.split(/[\s,]+/).filter(Boolean) : num ? (e.target.value === '' || e.target.value === '-' ? e.target.value : !Number.isFinite(+e.target.value) ? null : +e.target.value) : e.target.value, ...(k === 'acts' ? { actsShown: undefined } : {}) }) });
   const save = (): void => {
     if (err) return;
-    const register = orig ? st.register.map(x => (x.id === id ? r : x)) : [...st.register, r];
+    const cleaned = { ...r, enabled: r.enabled !== false, kind: r.kind === 'opportunity' || isOpportunity(r) ? 'opportunity' : 'threat' };
+    const register = orig ? st.register.map(x => (x.id === id ? cleaned : x)) : [...st.register, cleaned];
     if (prop) { setReg(ctx, register, { decided: { ...((ctx.an.risk && ctx.an.risk.decided) || {}), [prop.text]: 'accepted' } }); ctx.toast(tr('risk.proposed_risk_accepted_into_the')); } else setReg(ctx, register);
     onClose();
   };
   return (
     <div className="panel" style={{ padding: '8px 14px 10px 14px' }} data-testid="risk-editor">
-      <div style={{ display: 'flex', alignItems: 'center', gap: 8, marginBottom: 6 }}><span className="lbl">{orig ? tr('risk.edit_2', { id: r.id }) : tr('risk.new_risk', { id: r.id })}</span><div style={{ flexGrow: 1 }} />
+      <div style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: 8, marginBottom: 6 }}><span className="lbl">{orig ? tr('risk.edit_2', { id: r.id }) : tr('risk.new_risk', { id: r.id })}</span>
+        <div className="seg cream" role="group" aria-label={tr('ws.rk.kind')}>
+          <button type="button" data-testid="risk-kind-threat" className={r.kind === 'opportunity' ? '' : 'on'} onClick={() => switchKind('threat')}>{tr('ws.rk.threat')}</button>
+          <button type="button" data-testid="risk-kind-opportunity" className={r.kind === 'opportunity' ? 'on' : ''} onClick={() => switchKind('opportunity')}>{tr('ws.rk.opportunity')}</button>
+        </div>
+        <label style={{ display: 'inline-flex', alignItems: 'center', gap: 4, fontSize: 11 }}><input type="checkbox" data-testid="risk-editor-enabled" checked={r.enabled !== false} onChange={e => setR({ ...r, enabled: e.target.checked })} />{tr('ws.rk.active')}</label>
+        <div style={{ flexGrow: 1 }} />
         {orig ? <button type="button" className="btn cream ghost sm" onClick={() => { setReg(ctx, st.register.filter(x => x.id !== id)); onClose(); }}>{tr('risk.remove')}</button> : null}
-        <button type="button" className="btn cream sm" onClick={onClose}>{tr('risk.cancel')}</button><button type="button" className="btn ink sm" disabled={!!err} onClick={save}>{tr('risk.save')}</button></div>
+        <button type="button" className="btn cream sm" onClick={onClose}>{tr('risk.cancel')}</button><button type="button" className="btn ink sm" data-testid="risk-editor-save" disabled={!!err} onClick={save}>{tr('risk.save')}</button></div>
       <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8 }}>
-        <L l={tr('risk.risk_event')} w={260}><input className="cell" {...f('title')} /></L>
+        <L l={tr('risk.risk_event')} w={260}><input className="cell" data-testid="risk-editor-title" {...f('title')} /></L>
         <L l={tr('risk.rr_category')} w={130}><input className="cell" list="risk-categories" {...f('category')} /><datalist id="risk-categories">{(CATEGORIES as string[]).map(c => <option key={c} value={c} />)}</datalist></L>
         <L l={tr('risk.rr_description')} w={400}><input className="cell" data-testid="risk-description" {...f('description')} placeholder={tr('risk.rr_description_hint')} /></L>
         {r.source ? <L l={tr('risk.rr_source')} w={130}><span className="mono" style={{ fontSize: 11, lineHeight: '22px' }}>{r.source}</span></L> : null}
-        <L l={tr('risk.mapped_activities')} w={130}><input className={'cell mono' + (err && /activity|map it/.test(err) ? ' err' : '')} {...f('acts')} placeholder="A18 A28" /></L>
-        <L l={tr('risk.prob_2')} w={56}><input className="cell mono" {...f('prob', 1)} /></L>
-        <L l={tr('risk.post_2')} w={56}><input className="cell mono" {...f('postProb', 1)} /></L>
-        {!r.weather ? ['o', 'ml', 'p'].map(k => <L key={k} l={k.toUpperCase() + ' wd'} w={46}><input className={'cell mono' + (err && /O ≤ ML/.test(err) ? ' err' : '')} {...f(k, 1)} /></L>) : <L l={tr('risk.impact')} w={120}><span className="mono" style={{ color: 'var(--ok-ink)' }}>{tr('risk.weather_window_2')}</span></L>}
-        <L l={tr('risk.cost_idx')} w={60}><input className="cell mono" {...f('cost', 1)} /></L>
+        <L l={tr('risk.mapped_activities')} w={130}><input className={'cell mono' + (err && /activity|map it/.test(err) ? ' err' : '')} data-testid="risk-editor-acts" {...f('acts')} placeholder="A18 A28" /></L>
+        <L l={tr('risk.prob_2')} w={56}><input className="cell mono" data-testid="risk-editor-prob" {...f('prob', 1)} /></L>
+        <L l={tr('risk.post_2')} w={56}><input className="cell mono" data-testid="risk-editor-postprob" {...f('postProb', 1)} /></L>
+        {!r.weather ? ['o', 'ml', 'p'].map(k => <L key={k} l={k.toUpperCase() + ' wd'} w={46}><input className={'cell mono' + (err && /O ≤ ML/.test(err) ? ' err' : '')} data-testid={'risk-editor-' + k} {...f(k, 1)} /></L>) : <L l={tr('risk.impact')} w={120}><span className="mono" style={{ color: 'var(--ok-ink)' }}>{tr('risk.weather_window_2')}</span></L>}
+        <L l={tr('risk.cost_idx')} w={60}><input className="cell mono" data-testid="risk-editor-cost" {...f('cost', 1)} /></L>
         <L l={tr('risk.mitig_cost')} w={66}><input className="cell mono" {...f('mitigationCost', 1)} /></L>
         <L l={tr('risk.owner')} w={110}><input className="cell" {...f('owner')} /></L>
         <L l={tr('risk.due')} w={90}><input className="cell mono" {...f('due')} placeholder={tr('risk.dd_mm')} /></L>

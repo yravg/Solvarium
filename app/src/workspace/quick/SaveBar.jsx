@@ -5,12 +5,15 @@
 import React from 'react';
 import { tr } from '../../i18n/index.js';
 import { G } from '../shell/glyphs.jsx';
+import { canEditNow } from '../logic/appOps.js';
+import { useRole } from '../../projects/role.js';
 import UndoMenu from '../../views/UndoMenu.tsx';
 import { saveRefusal } from '../logic/editions.js';
 import { saveStatusLine as statusLine, when } from '../logic/saveStatus.js';
 
 // the same call as File > Save; an unsaved schedule goes through the Projects "Save to My projects" path. Shared with the canvas UnsavedBanner.
 export async function saveSchedule(app, a) {
+  if (!canEditNow(app)) return false;
   const why = saveRefusal(app.project), pv = !a && app.projVals ? app.projVals() : null;
   if (why) { app.wsToast(why); return false; }
   if (a) { const c = await app.projSaveVersion(a.cutoff.id); if (c) app.wsToast(tr('ws.bar.saved', { name: a.project.code + ' · ' + c.label })); return !!c; }
@@ -21,7 +24,8 @@ export async function saveSchedule(app, a) {
 export default function SaveBar({ app, q, a }) {
   const [, tick] = React.useReducer(n => n + 1, 0);
   React.useEffect(() => { const h = setInterval(tick, 1000); return () => clearInterval(h); }, []); // the timeline and the save state are not React state
-  if (!app.histSaveInfo) return null;
+  const role = useRole();
+  if (role === 'viewer' || !canEditNow(app) || !app.histSaveInfo) return null;
   const info = app.histSaveInfo(), line = statusLine(info);
   const pv = !a && app.projVals ? app.projVals() : null, canSave = !!a || !!(pv && pv.saveCurrent), why = saveRefusal(app.project); // E-01: an edition that cannot save (Free Viewer, over the cap) keeps Save focusable, aria-disabled, with the refusal as its reason
   const save = () => saveSchedule(app, a);

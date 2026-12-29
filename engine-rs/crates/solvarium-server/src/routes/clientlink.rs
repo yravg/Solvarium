@@ -22,6 +22,7 @@ const TOKEN_ALPH: &[u8] = b"ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnopqrstuvwxyz234
 pub enum Op {
     /// POST /api/orgs/:org/client-link
     Create,
+    Revoke,
     /// GET /api/client-link/:token/comments
     List,
     /// POST /api/client-link/:token/comments
@@ -31,6 +32,9 @@ pub enum Op {
 }
 
 struct Link {
+    org: String,
+    owner: String,
+    expires: i64,
     html: String,
     /// the comments as JSON texts, in order, with their ids
     comments: Vec<(String, String)>,
@@ -77,7 +81,7 @@ fn opt_text(v: Option<&JsValue>, n: usize) -> Option<String> {
 fn create_check(t: &crate::db::Tx<'_>, c: &Caller) -> R<()> {
     let role = role_in(t, SqlValue::Text(c.user.id.clone()), c.onum())?
         .ok_or_else(|| http(404, "Not found."))?;
-    if role == "viewer" {
+    if !matches!(role.as_str(), "owner" | "editor") {
         return Err(http(403, "Viewers cannot mint a client link."));
     }
     Ok(())
@@ -85,6 +89,7 @@ fn create_check(t: &crate::db::Tx<'_>, c: &Caller) -> R<()> {
 
 async fn create(app: &App, ctx: &Ctx, org: &str) -> Result<Reply, Fail> {
     let c = Caller::of(app, ctx, org)?;
+    let owner = c.user.id.clone();
     let body = body_of(ctx)?;
     if let Err(e) = app.db.call(move |t| create_check(t, &c)).await {
         return reply(Err(e));
@@ -108,6 +113,9 @@ async fn create(app: &App, ctx: &Ctx, org: &str) -> Result<Reply, Fail> {
         s.insert(
             token.clone(),
             Link {
+                org: org.into(),
+                owner,
+                expires: (app.clock)() + 604_800_000,
                 html,
                 comments: vec![],
             },
@@ -207,9 +215,31 @@ pub(crate) async fn answer(app: &App, op: Op, ctx: &Ctx, m: &[String]) -> Result
     let g = m.get(1).map_or("", String::as_str);
     match op {
         Op::Create => create(app, ctx, g).await,
+        Op::Revoke => {
+            let c = Caller::of(app, ctx, g)?;
+            let uid = c.user.id.clone();
+            if let Err(e) = app.db.call(move |t| create_check(t, &c)).await {
+                return reply(Err(e));
+            }
+            let token = m.get(2).map_or("", String::as_str);
+            let mut links = locked()?;
+            let Some(link) = links
+                .get_mut(token)
+                .filter(|l| l.owner == uid && l.org == g && l.expires > (app.clock)())
+            else {
+                return not_found();
+            };
+            link.expires = 0;
+            link.html = String::new();
+            link.comments = vec![];
+            reply(Ok(json!({"ok":true}).to_string()))
+        }
         Op::List => {
             let s = locked()?;
-            match s.get(g).filter(|_| is_token(g)) {
+            match s
+                .get(g)
+                .filter(|l| is_token(g) && l.expires > (app.clock)())
+            {
                 Some(l) => reply(Ok(js::object_raw(vec![
                     ("ok".into(), "true".into()),
                     ("comments".into(), list_json(&l.comments)),
@@ -220,7 +250,10 @@ pub(crate) async fn answer(app: &App, op: Op, ctx: &Ctx, m: &[String]) -> Result
         Op::Comment => {
             let body = body_of(ctx)?;
             let mut s = locked()?;
-            let Some(l) = s.get_mut(g).filter(|_| is_token(g)) else {
+            let Some(l) = s
+                .get_mut(g)
+                .filter(|l| is_token(g) && l.expires > (app.clock)())
+            else {
                 return not_found();
             };
             if l.comments.len() >= COMMENT_CAP {
@@ -243,7 +276,7 @@ pub(crate) async fn answer(app: &App, op: Op, ctx: &Ctx, m: &[String]) -> Result
         Op::Page => {
             let html = locked()?
                 .get(g)
-                .filter(|_| is_token(g))
+                .filter(|l| is_token(g) && l.expires > (app.clock)())
                 .map(|l| l.html.clone());
             match html {
                 Some(h) => Ok(crate::ops::html_reply(app.config.production, h)),

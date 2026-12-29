@@ -38,7 +38,11 @@ pub struct UncertaintySpec {
     pub dist: DistKind,
 }
 
-/// Discrete risk event mapped to one or more activities.
+const fn default_true() -> bool {
+    true
+}
+
+/// Discrete risk event mapped to one or more activities (threat > 0 or opportunity < 0).
 #[derive(Debug, Clone, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub struct RiskEvent {
@@ -50,6 +54,8 @@ pub struct RiskEvent {
     pub p: f64,
     #[serde(default)]
     pub dist: DistKind,
+    #[serde(default = "default_true")]
+    pub enabled: bool,
 }
 
 /// Monte Carlo simulation request.
@@ -99,6 +105,9 @@ pub struct DriverRow {
     pub mean_dur: f64,
     /// Co-critical DAG driver score: `criticality * |correlation|` (or `ssi` when `std_finish > 0`).
     pub driver_score: f64,
+    /// Schedule sensitivity swing in days across the activity's modelled range (or `r * 2.5631 * std_finish`).
+    #[serde(default)]
+    pub swing_days: f64,
 }
 
 /// Summary percentiles and statistics of project finish day.
@@ -117,6 +126,8 @@ pub struct FinishStats {
     pub p90: i32,
     pub p95: i32,
     pub acumen_p80: f64,
+    #[serde(default)]
+    pub p80_contingency_days: i32,
 }
 
 /// Full Monte Carlo risk simulation output.
@@ -446,6 +457,7 @@ pub fn simulate_mc(req: &RiskRequest) -> RiskResult {
                     p90: 0,
                     p95: 0,
                     acumen_p80: 0.0,
+                    p80_contingency_days: 0,
                 },
                 drivers: Vec::new(),
                 samples: None,
@@ -503,7 +515,7 @@ pub fn simulate_mc(req: &RiskRequest) -> RiskResult {
     }
     let mut compiled_events: Vec<CompiledEvent> = Vec::with_capacity(req.events.len());
     for ev in &req.events {
-        if !ev.prob.is_finite() || ev.prob <= 0.0 {
+        if !ev.enabled || !ev.prob.is_finite() || ev.prob <= 0.0 {
             continue;
         }
         let mut act_indices = Vec::new();
@@ -581,13 +593,11 @@ pub fn simulate_mc(req: &RiskRequest) -> RiskResult {
             }
         }
 
-        // Sample discrete risk events
+        // Sample discrete risk events (threats > 0, opportunities < 0; clamp resulting duration >= 0)
         for ev in &compiled_events {
             if rng.next_f64() < ev.prob {
                 let u = rng.next_f64();
-                let impact = sample_inverse(&ev.spec, u, ev.pert_cdf.as_ref())
-                    .round()
-                    .max(0.0) as i32;
+                let impact = sample_inverse(&ev.spec, u, ev.pert_cdf.as_ref()).round() as i32;
                 for &(idx, is_active) in &ev.act_indices {
                     if is_active {
                         let base_r = if rem_buf[idx] >= 0 {
@@ -595,9 +605,9 @@ pub fn simulate_mc(req: &RiskRequest) -> RiskResult {
                         } else {
                             d_buf[idx]
                         };
-                        rem_buf[idx] = base_r + impact;
+                        rem_buf[idx] = (base_r + impact).max(0);
                     } else {
-                        d_buf[idx] += impact;
+                        d_buf[idx] = (d_buf[idx] + impact).max(0);
                     }
                 }
             }
@@ -637,6 +647,7 @@ pub fn simulate_mc(req: &RiskRequest) -> RiskResult {
     let le_det = sorted.partition_point(|&v| v <= det_finish);
     let det_percentile = (le_det as f64 / nf) * 100.0;
 
+    let p80 = pct_sorted(&sorted, 0.80);
     let finish_stats = FinishStats {
         det: det_finish,
         det_percentile,
@@ -646,10 +657,11 @@ pub fn simulate_mc(req: &RiskRequest) -> RiskResult {
         max: sorted[iters - 1],
         p10: pct_sorted(&sorted, 0.10),
         p50: pct_sorted(&sorted, 0.50),
-        p80: pct_sorted(&sorted, 0.80),
+        p80,
         p90: pct_sorted(&sorted, 0.90),
         p95: pct_sorted(&sorted, 0.95),
         acumen_p80: acumen_p_value(&sorted, 80.0),
+        p80_contingency_days: p80 - det_finish,
     };
 
     // Build co-critical DAG driver ranking
@@ -679,6 +691,16 @@ pub fn simulate_mc(req: &RiskRequest) -> RiskResult {
         } else {
             criticality * cruciality
         };
+        let swing_days = if let Some(spec) = req.inputs.get(a.id.as_str()) {
+            let span = (spec.p - spec.o).max(0.0);
+            if var_x > 1e-12 && span > 0.0 {
+                (cov / var_x) * span
+            } else {
+                correlation * std_y * 2.5631
+            }
+        } else {
+            correlation * std_y * 2.5631
+        };
         if criticality > 0.0 || cruciality > 0.0 {
             drivers.push(DriverRow {
                 id: a.id.clone(),
@@ -689,6 +711,7 @@ pub fn simulate_mc(req: &RiskRequest) -> RiskResult {
                 cruciality,
                 mean_dur: mean_x,
                 driver_score,
+                swing_days,
             });
         }
     }
@@ -716,5 +739,111 @@ pub fn simulate_mc(req: &RiskRequest) -> RiskResult {
         } else {
             None
         },
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn sample_project() -> AnalysisProject {
+        serde_json::from_value(serde_json::json!({
+            "horizon": 120,
+            "defaultCal": "wd5",
+            "dataDate": 0,
+            "startDate": "2025-01-06",
+            "calendars": [{
+                "id": "wd5",
+                "name": "5d",
+                "week": [1, 1, 1, 1, 1, 0, 0],
+                "day0": 0,
+                "horizon": 120,
+                "hoursPerDay": 8.0,
+                "exceptions": [],
+                "workExceptions": []
+            }],
+            "resources": [],
+            "activities": [
+                { "id": "A1", "name": "Design", "dur": 10, "status": "NotStart", "cal": "wd5", "preds": [] },
+                { "id": "A2", "name": "Build", "dur": 15, "status": "NotStart", "cal": "wd5", "preds": [{ "id": "A1", "type": "FS", "lag": 0 }] }
+            ]
+        }))
+        .expect("parse sample project")
+    }
+
+    #[test]
+    fn opportunity_reduces_finish_and_disabled_event_is_ignored() {
+        let proj = sample_project();
+        let mut inputs = HashMap::new();
+        inputs.insert(
+            "A2".to_string(),
+            UncertaintySpec {
+                o: 12.0,
+                ml: 15.0,
+                p: 24.0,
+                dist: DistKind::Pert,
+            },
+        );
+        let base_req = RiskRequest {
+            project: proj.clone(),
+            inputs: inputs.clone(),
+            events: vec![],
+            iterations: 600,
+            seed: 42,
+            top_drivers: 10,
+            include_samples: false,
+        };
+        let base = simulate_mc(&base_req);
+        assert!(base.ok);
+        assert!(base.finish.p80 >= base.finish.det);
+        assert_eq!(
+            base.finish.p80_contingency_days,
+            base.finish.p80 - base.finish.det
+        );
+        let a2_driver = base
+            .drivers
+            .iter()
+            .find(|d| d.id == "A2")
+            .expect("A2 driver");
+        assert!(a2_driver.swing_days > 1.0, "expected positive swing_days");
+
+        let opp_req = RiskRequest {
+            events: vec![RiskEvent {
+                id: "OPP-1".to_string(),
+                acts: vec!["A2".to_string()],
+                prob: 0.9,
+                o: -8.0,
+                ml: -5.0,
+                p: -3.0,
+                dist: DistKind::Tri,
+                enabled: true,
+            }],
+            ..base_req.clone()
+        };
+        let opp = simulate_mc(&opp_req);
+        assert!(opp.ok);
+        assert!(
+            opp.finish.p50 < base.finish.p50,
+            "opportunity should reduce P50 finish ({} < {})",
+            opp.finish.p50,
+            base.finish.p50
+        );
+
+        let disabled_req = RiskRequest {
+            events: vec![RiskEvent {
+                id: "THR-OFF".to_string(),
+                acts: vec!["A2".to_string()],
+                prob: 1.0,
+                o: 10.0,
+                ml: 15.0,
+                p: 20.0,
+                dist: DistKind::Tri,
+                enabled: false,
+            }],
+            ..base_req
+        };
+        let disabled = simulate_mc(&disabled_req);
+        assert_eq!(disabled.finish.p50, base.finish.p50);
+        assert_eq!(disabled.finish.p80, base.finish.p80);
     }
 }

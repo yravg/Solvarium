@@ -19,6 +19,9 @@ import {
   buildLookaheadPrintHtml,
   copyTextWithFallback,
 } from '../../workspace/logic/simpleProgress.js';
+import { calcEngineOptions, setCalcEngineOptions } from '../../workspace/logic/calcEngine.js';
+import { finishDayOf } from '../../util/finishDay.js';
+import type { PercentCompleteType } from '../../analysis/progress/progressModel.ts';
 import { L } from './simpleLabels.ts';
 import SiteProgressSheetModal from '../SiteProgressSheetModal.tsx';
 import './simple-workbench.css';
@@ -82,6 +85,9 @@ export default function SimpleProgressTab({
   const [subTab, setSubTab] = useState<'update' | 'lookahead'>('update');
   const [targetDD, setTargetDD] = useState<number>(baseDD);
   const [edits, setEdits] = useState<Record<string, Record<string, any>>>({});
+  const [pctType, setPctType] = useState<PercentCompleteType>('CP_Drtn');
+  const [oosMode, setOosMode] = useState<string>(() => calcEngineOptions(project).progress);
+  const [showCompleted, setShowCompleted] = useState<boolean>(false);
   const [horizon, setHorizon] = useState<number>(21);
   const [groupBy, setGroupBy] = useState<'crew' | 'wbs'>('crew');
   const [localToast, setLocalToast] = useState('');
@@ -89,6 +95,7 @@ export default function SimpleProgressTab({
   useEffect(() => {
     setTargetDD(baseDD);
     setEdits({});
+    setOosMode(calcEngineOptions(project).progress);
   }, [project && project.code, project && project.name, baseDD]);
 
   const notify = useCallback((msg: string) => {
@@ -110,11 +117,13 @@ export default function SimpleProgressTab({
     return solveSimpleCpm(project, schedule);
   }, [cpmProp, app, project, schedule]);
 
+  const baseOosMode = calcEngineOptions(project).progress;
   const previewProject = useMemo(() => {
     if (!project) return null;
-    if (targetDD === baseDD && !Object.keys(edits).length) return project;
-    return applyProgressUpdates(project, edits, targetDD);
-  }, [project, edits, targetDD, baseDD]);
+    const base = targetDD === baseDD && !Object.keys(edits).length ? project : applyProgressUpdates(project, edits, targetDD);
+    if (!base) return null;
+    return oosMode !== calcEngineOptions(base).progress ? setCalcEngineOptions(base, { progress: oosMode }) : base;
+  }, [project, edits, targetDD, baseDD, oosMode]);
 
   const previewCpm = useMemo(() => {
     if (!previewProject) return baseCpm;
@@ -124,10 +133,23 @@ export default function SimpleProgressTab({
   }, [previewProject, project, schedule, baseCpm]);
 
   const queue: Array<Record<string, any>> = useMemo(
-    () => (previewProject ? buildPeriodUpdateQueue(previewProject, previewCpm, targetDD, startISO) : []),
-    [previewProject, previewCpm, targetDD, startISO],
+    () => (previewProject ? buildPeriodUpdateQueue(previewProject, previewCpm, targetDD, startISO, showCompleted, Object.keys(edits), baseCpm) : []),
+    [previewProject, previewCpm, baseCpm, targetDD, startISO, showCompleted, edits],
   );
   const oosAlerts: Array<Record<string, any>> = useMemo(() => (previewProject ? detectOutOfSequence(previewProject) : []), [previewProject]);
+  const oosDelta = useMemo(() => {
+    if (!previewProject || !oosAlerts.length) return null;
+    const ret = solveSimpleCpm(setCalcEngineOptions(previewProject, { progress: 'Retained logic' }), schedule);
+    const ovr = solveSimpleCpm(setCalcEngineOptions(previewProject, { progress: 'Progress override' }), schedule);
+    if (!ret || !ret.ok || !ovr || !ovr.ok) return null;
+    const retDay = finishDayOf(ret.makespan);
+    const ovrDay = finishDayOf(ovr.makespan);
+    return {
+      retainedFinish: fmtDayISO(startISO, retDay),
+      overrideFinish: fmtDayISO(startISO, ovrDay),
+      diffDays: Math.round(retDay - ovrDay),
+    };
+  }, [previewProject, oosAlerts.length, schedule, startISO]);
   const slipInfo: Record<string, any> | null = useMemo(
     () => (previewProject ? computeSlipDrivers(previewProject, baseCpm, previewCpm, startISO) : null),
     [previewProject, baseCpm, previewCpm, startISO],
@@ -137,12 +159,12 @@ export default function SimpleProgressTab({
     [previewProject, previewCpm, startISO, horizon, groupBy],
   );
 
-  const hasDraft = targetDD !== baseDD || Object.keys(edits).length > 0;
+  const hasDraft = targetDD !== baseDD || Object.keys(edits).length > 0 || oosMode !== baseOosMode;
   const prevDDISO = fmtDayISO(startISO, baseDD);
   const nextDDISO = fmtDayISO(startISO, targetDD);
 
   const updateRowEdit = (id: string, patch: Record<string, any>): void => {
-    setEdits((prev) => ({ ...prev, [id]: { ...(prev[id] || {}), ...patch } }));
+    setEdits((prev) => ({ ...prev, [id]: { ...(prev[id] || {}), pctType, ...patch } }));
   };
 
   const handleMarkOnTrack = (): void => {
@@ -168,6 +190,8 @@ export default function SimpleProgressTab({
         const applied = applyProgressUpdates(p, edits, targetDD);
         p.dataDate = applied.dataDate;
         p.activities = applied.activities;
+        const withOos = setCalcEngineOptions(p, { progress: oosMode });
+        p.ext = withOos.ext;
       });
     } else if (app) {
       if (typeof app.wsCommit === 'function') {
@@ -348,6 +372,27 @@ export default function SimpleProgressTab({
             if (idx != null) setTargetDD(idx);
           }}
         />
+        <select
+          className="smw-input"
+          aria-label="Percent complete type"
+          data-testid="smw-pct-type"
+          value={pctType}
+          onChange={(e) => setPctType(e.target.value as PercentCompleteType)}
+        >
+          <option value="CP_Drtn">% Type: Duration</option>
+          <option value="CP_Phys">% Type: Physical</option>
+          <option value="CP_Units">% Type: Units</option>
+        </select>
+        <select
+          className="smw-input"
+          aria-label="Out-of-sequence logic mode"
+          data-testid="smw-oos-mode"
+          value={oosMode}
+          onChange={(e) => setOosMode(e.target.value)}
+        >
+          <option value="Retained logic">Logic: Retained</option>
+          <option value="Progress override">Logic: Progress Override</option>
+        </select>
         <button
           type="button"
           className="smw-btn sm"
@@ -368,7 +413,7 @@ export default function SimpleProgressTab({
         </button>
         {hasDraft ? (
           <>
-            <button type="button" className="smw-btn sm" onClick={() => { setTargetDD(baseDD); setEdits({}); }}>
+            <button type="button" className="smw-btn sm" onClick={() => { setTargetDD(baseDD); setEdits({}); setOosMode(baseOosMode); }}>
               {tr('ws.f218.reset_edits')}
             </button>
             <button type="button" className="smw-btn pri sm" data-testid="smw-progress-apply" onClick={handleApply}>
@@ -407,6 +452,11 @@ export default function SimpleProgressTab({
             <span>
               <b>{tr('ws.f218.oos_title')}</b>{' '}
               {tr('ws.f218.oos_body', oosAlerts[0])}
+              {oosDelta ? (
+                <span data-testid="smw-oos-delta">
+                  {` · Retained ${oosDelta.retainedFinish} vs Override ${oosDelta.overrideFinish} (${oosDelta.diffDays > 0 ? `-${oosDelta.diffDays}d` : `${oosDelta.diffDays}d`})`}
+                </span>
+              ) : null}
             </span>
             {typeof onFocusActivity === 'function' ? (
               <button type="button" className="smw-btn sm" onClick={() => onFocusActivity(oosAlerts[0].id)}>
@@ -421,6 +471,15 @@ export default function SimpleProgressTab({
             <div className="smw-wf-card" data-feature="SMW45" data-testid="smw-progress-table">
               <div className="smw-wf-row">
                 <b>{tr('ws.f218.queue_title', { due: queue.length, slipped: slipInfo ? slipInfo.slippedCount : 0 })}</b>
+                <label style={{ display: 'inline-flex', alignItems: 'center', gap: 5 }}>
+                  <input
+                    type="checkbox"
+                    checked={showCompleted}
+                    onChange={(e) => setShowCompleted(e.target.checked)}
+                    data-testid="smw-show-completed"
+                  />
+                  Show completed
+                </label>
               </div>
               {queue.length === 0 ? (
                 <div className="smw-wf-muted">{tr('ws.f218.empty_queue', { dd: nextDDISO })}</div>
@@ -436,6 +495,7 @@ export default function SimpleProgressTab({
                         <th>{tr('ws.f218.col_af')}</th>
                         <th>{tr('ws.f218.col_rem')}</th>
                         <th>{tr('ws.f218.col_pct')}</th>
+                        <th>Actual Cost</th>
                         <th>{tr('ws.f218.col_blvar')}</th>
                       </tr>
                     </thead>
@@ -498,6 +558,21 @@ export default function SimpleProgressTab({
                               onChange={(e) => {
                                 const val = Math.max(0, Math.min(100, Math.round(Number(e.target.value || 0))));
                                 updateRowEdit(r.id, { pct: val, status: val >= 100 ? 'Complete' : val > 0 ? 'Active' : 'NotStart' });
+                              }}
+                            />
+                          </td>
+                          <td>
+                            <input
+                              type="number"
+                              min="0"
+                              className="smw-wf-num"
+                              aria-label={`Actual Cost ${r.id}`}
+                              data-testid={'smw-ac-' + r.id}
+                              value={r.actualCost || ''}
+                              placeholder="0"
+                              onChange={(e) => {
+                                const val = Math.max(0, Number(e.target.value || 0));
+                                updateRowEdit(r.id, { actualCost: val });
                               }}
                             />
                           </td>

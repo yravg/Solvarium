@@ -167,8 +167,12 @@ export const topOf = n => (TOP_CHOICES.includes(+n) ? +n : TOP_CHOICES[0]);
  */
 export function confidenceResults(r, { targets = {}, bins = 24, top = 10 } = {}) {
   const cost = r.hasCost ? (() => { const s = Array.from(r.cost).sort((a, b) => a - b); return { 10: pct(s, 0.1), 50: pct(s, 0.5), 80: pct(s, 0.8), 90: pct(s, 0.9) }; })() : null;
+  const det0 = r.det && r.det.EF && r.tracked && r.tracked.length ? r.det.EF[r.tracked[0]] : null;
+  const p0 = r.tracked && r.tracked.length ? percentiles(r, 0) : null;
+  const contingencyWd = det0 != null && p0 && Number.isFinite(p0[80]) && r.wdIdx ? Math.max(0, wdAt(r, p0[80]) - wdAt(r, det0)) : null;
   return {
     schema: 'confidence.v1', seed: r.seed, iterations: r.iterations, fingerprint: r.fingerprint || null,
+    contingencyP80Wd: contingencyWd,
     rows: r.tracked.map((id, k) => {
       const p = percentiles(r, k), target = targets[k] ?? null;
       return { k, id, name: (r.names && r.names[id]) || id, p: { 10: p[10], 50: p[50], 80: p[80], 90: p[90] }, cost: k === 0 ? cost : null, target, probTarget: probBy(r, k, target), bins: histogram(r, k, bins) };
@@ -180,10 +184,13 @@ export function confidenceResults(r, { targets = {}, bins = 24, top = 10 } = {})
 // Markdown table of a confidence record (T-48-09): one row per tracked finish with P10–P90 dates, P50/P80 cost
 // and the chance of meeting its target. fmt turns an engine day into a date string.
 export function confidenceMd(cr, { fmt = t => String(t), title = 'Confidence results' } = {}) {
-  const pc = p => (p == null ? '—' : Math.round(p * 100) + ' %'), c = x => (x == null ? '—' : Math.round(x).toLocaleString('en-GB'));
-  const lines = [`# ${title}`, '', `${cr.iterations} iterations · seed ${cr.seed}${cr.fingerprint ? ' · #' + cr.fingerprint : ''}`, '',
+  const pc = p => (p == null || !Number.isFinite(p) ? '—' : Math.round(p * 100) + ' %');
+  const c = x => (x == null || !Number.isFinite(x) ? '—' : Math.round(x).toLocaleString('en-GB'));
+  const fd = t => (t == null || !Number.isFinite(t) ? '—' : fmt(t));
+  const cont = cr.contingencyP80Wd != null && Number.isFinite(cr.contingencyP80Wd) ? ` · P80 contingency +${cr.contingencyP80Wd} wd` : '';
+  const lines = [`# ${title}`, '', `${cr.iterations} iterations · seed ${cr.seed}${cr.fingerprint ? ' · #' + cr.fingerprint : ''}${cont}`, '',
     '| Finish | P10 | P50 | P80 | P90 | Cost P50 | Cost P80 | Target | P(meet) |', '|---|---|---|---|---|---|---|---|---|'];
-  for (const r of cr.rows) lines.push(`| ${String(r.name).replace(/\|/g, '/')} | ${[10, 50, 80, 90].map(q => fmt(r.p[q])).join(' | ')} | ${r.cost ? c(r.cost[50]) : '—'} | ${r.cost ? c(r.cost[80]) : '—'} | ${r.target == null ? '—' : fmt(r.target + 1)} | ${pc(r.probTarget)} |`);
+  for (const r of cr.rows) lines.push(`| ${String(r.name).replace(/\|/g, '/')} | ${[10, 50, 80, 90].map(q => fd(r.p[q])).join(' | ')} | ${r.cost ? c(r.cost[50]) : '—'} | ${r.cost ? c(r.cost[80]) : '—'} | ${r.target == null || !Number.isFinite(r.target) ? '—' : fd(r.target + 1)} | ${pc(r.probTarget)} |`);
   return lines.join('\n') + '\n';
 }
 

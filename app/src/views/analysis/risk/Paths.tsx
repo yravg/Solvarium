@@ -152,10 +152,10 @@ export default function Paths({ ctx }: { ctx: RiskPathsCtx }): ReactElement {
     <div className="rk rk-page" data-testid="risk-paths-screen">
       <RiskStyle />
       <RunBar ctx={ctx} note={st.rc ? tr('risk.airl_placement_per_iteration_whole') : tr('risk.cpm_on_native_calendars_whole_working')}>{rcToggle}<RunStamp ctx={ctx} res={res} /></RunBar>
-      <div style={{ display: 'grid', gridTemplateColumns: 'minmax(0, 1fr) 420px', gridTemplateRows: 'auto minmax(0, 1fr)', gap: 10, padding: '0 0 12px', flexGrow: 1 }}>
+      <div className="rk-paths-grid">
         {res || ctx.isDemo ? <PathsPanel ctx={ctx} res={res} top={8} /> : <div className="panel" style={{ padding: 14 }} data-testid="risk-paths"><span className="lbl">{tr('risk.driving_paths')}</span><div className="cap" style={{ marginTop: 6 }}>{tr('risk.no_run_yet_the_criticality_heuristic_on')}</div></div>}
         <Side ctx={ctx} st={st} res={res} />
-        {res ? <div style={{ gridColumn: '1 / 3' }}><Gantt ctx={ctx} res={res} /></div> : null}
+        {res ? <div className="rk-paths-gantt"><Gantt ctx={ctx} res={res} /></div> : null}
       </div>
     </div>
   );

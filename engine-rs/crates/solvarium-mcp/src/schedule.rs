@@ -742,6 +742,7 @@ pub fn default_sample_project() -> AnalysisProject {
         horizon: 180,
         default_cal: "wd5".to_owned(),
         data_date: 0,
+        out_of_sequence: Default::default(),
         start_date: Some("2026-01-05".to_owned()),
         deadline_wd: Some(35),
         day_cost: 500.0,

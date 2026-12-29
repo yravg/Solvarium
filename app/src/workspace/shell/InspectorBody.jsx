@@ -23,6 +23,7 @@ import { userFieldRows, setUserValue } from '../logic/userFields.js';
 import FloatPathsPanel from '../../views/analysis/FloatPathsPanel.tsx';
 import TaskSplitSection from '../../views/gantt/TaskSplitSection.tsx';
 import { SPLIT_UI_LABELS } from '../../views/gantt/taskSplit.ts';
+import { computeAssignmentTotals } from '../logic/parityResCal.ts';
 
 // One editable field: commits on blur / Enter, Esc puts the old value back; a refused value shows its reason and changes nothing.
 function Edit({ app, id, field, value, label, type = 'text', suffix, testid, options, hint, over }) {
@@ -54,18 +55,42 @@ function Edit({ app, id, field, value, label, type = 'text', suffix, testid, opt
 }
 
 function Res({ app, id }) {
-  const p = app.project, a = p.activities.find(x => x.id === id), api = app.wsApi();
+  const p = app.project, a = p.activities.find(x => x.id === id), api = app.wsApi(), ro = api.role() === 'viewer';
   const used = Object.keys(a.req || {}), free = (p.resources || []).filter(r => !used.includes(r.id));
+  const totals = computeAssignmentTotals(p, a);
+  const cur = p.currency || '$';
+  const removeRes = (rid) => {
+    const r = I.editActivity(p, id, 'req:' + rid, '0');
+    if (r.ok && !r.same) api.commit(r.project, r.label);
+  };
   return (
     <div data-testid="insp-res">
-      {used.map(rid => { const r = (p.resources || []).find(x => x.id === rid); return <Edit key={rid} app={app} id={id} field={'req:' + rid} value={String(a.req[rid])} label={r ? r.name : rid} hint={rid} over={!!r && a.req[rid] > r.cap} type="number" suffix={r ? '/ ' + r.cap : ''} testid={'insp-req-' + rid} />; })}
+      {used.map(rid => {
+        const r = (p.resources || []).find(x => x.id === rid);
+        const item = totals.items.find(x => x.rid === rid);
+        return (
+          <div key={rid} style={{ display: 'flex', alignItems: 'center', gap: 4 }}>
+            <div style={{ flex: 1, minWidth: 0 }}>
+              <Edit app={app} id={id} field={'req:' + rid} value={String(a.req[rid])} label={r ? r.name : rid} hint={item ? `${rid} · ${item.hours} h · ${cur}${Math.round(item.cost)}` : rid} over={!!r && a.req[rid] > r.cap} type="number" suffix={r ? '/ ' + r.cap : ''} testid={'insp-req-' + rid} />
+            </div>
+            {!ro ? <button type="button" className="btn sm ghost" title="Remove resource" aria-label={`Remove ${r ? r.name : rid}`} data-testid={'insp-req-rm-' + rid} onClick={() => removeRes(rid)}>×</button> : null}
+          </div>
+        );
+      })}
+      {totals.count > 0 ? (
+        <div className="ws-ins-note" style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }} data-testid="insp-res-totals">
+          <span>Units: <b data-testid="insp-res-total-units">{totals.totalUnits}</b></span>
+          <span>Work: <b data-testid="insp-res-total-hours">{totals.totalHours} h</b></span>
+          <span>Cost: <b data-testid="insp-res-total-cost">{cur}{Math.round(totals.totalCost).toLocaleString('en-US')}</b></span>
+        </div>
+      ) : null}
       {free.length ? (
         <label className="ws-ins-f"><span className="k">{tr('ws.insp.add_resource')}</span>
-          <span className="v"><select value="" disabled={api.role() === 'viewer'} data-testid="insp-add-res" onChange={e => { const r = I.editActivity(p, id, 'req:' + e.target.value, '1'); if (r.ok && !r.same) api.commit(r.project, r.label); }}><option value="">{'—'}</option>{free.map(r => <option key={r.id} value={r.id}>{r.name} ({r.id})</option>)}</select></span></label>
+          <span className="v"><select value="" disabled={ro} data-testid="insp-add-res" onChange={e => { const r = I.editActivity(p, id, 'req:' + e.target.value, '1'); if (r.ok && !r.same) api.commit(r.project, r.label); }}><option value="">{'—'}</option>{free.map(r => <option key={r.id} value={r.id}>{r.name} ({r.id})</option>)}</select></span></label>
       ) : null}
       {!used.length ? <div className="ws-ins-note">{tr('ws.insp.no_resources')}</div> : null}
       <label className="ws-ins-f"><span className="k">{tr('ws.insp.curve')}</span>
-        <span className="v"><select value={typeof a.curve === 'string' ? a.curve : a.curve ? 'custom' : 'uniform'} disabled={api.role() === 'viewer'} data-testid="insp-curve" onChange={e => { if (e.target.value === 'custom') return; const r = setCurve(p, id, e.target.value); if (r.ok) api.commit(r.project, r.label); }}>
+        <span className="v"><select value={typeof a.curve === 'string' ? a.curve : a.curve ? 'custom' : 'uniform'} disabled={ro} data-testid="insp-curve" onChange={e => { if (e.target.value === 'custom') return; const r = setCurve(p, id, e.target.value); if (r.ok) api.commit(r.project, r.label); }}>
           {CURVE_NAMES.map(c => <option key={c} value={c}>{tr('ws.insp.curve_' + c)}</option>)}{Array.isArray(a.curve) ? <option value="custom">{tr('ws.insp.curve_custom')}</option> : null}</select></span></label>
     </div>
   );

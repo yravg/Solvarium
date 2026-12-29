@@ -68,6 +68,7 @@ export default function SelectorBar({ api, compact, inline, tableView, onTableVi
             <button type="button" data-testid="f20-save-file" onClick={() => run(() => { LA.toFile(api, curId); msg(T('file_saved')); })}>{T('save_file')}<kbd>.json</kbd></button>
             <hr />
             <button type="button" disabled={!cur || cur.builtin || (cur.scope === 'project' && !admin)} data-testid="f20-rename" onClick={() => run(async () => { const n = await ask(T('name_prompt'), cur.name); if (n) { LA.rename(api, cur.id, n); msg(T('renamed')); } })}>{T('rename')}<kbd>F2</kbd></button>
+            <button type="button" disabled={!cur || cur.builtin || cur.scope !== 'user'} data-testid="f20-delete" onClick={() => run(() => { LA.remove(api, cur.id); msg('Deleted'); })}>Delete layout</button>
             <button type="button" disabled={!admin} title={admin ? '' : T('admin_only')} data-testid="f20-publish" onClick={() => run(async () => { const n = await ask(T('name_prompt'), cur ? cur.name : 'Team layout'); if (n) { LA.saveAs(api, { scope: 'project', name: n }); msg(T('published')); } })}>{T('publish')}</button>
             {onManage ? <><hr /><button type="button" onClick={() => { setMenu(false); onManage(); }}>{T('manage')}</button></> : null}
           </div> : null}

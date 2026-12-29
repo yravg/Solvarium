@@ -1,0 +1,70 @@
+diff --git a/src/parse-mpp.ts b/src/parse-mpp.ts
+index ad2ec18..fb5f4b7 100644
+--- a/src/parse-mpp.ts
++++ b/src/parse-mpp.ts
+@@ -44,6 +44,11 @@ const FIELD = {
+   row: 23,
+   milestone: 24,
+   duration: 29,
++  actualStart: 41,
++  actualFinish: 42,
++  remainingDuration: 31,
++  percentComplete: 32,
++  physicalPercentComplete: 1119,
+   start: 35,
+   finish: 36,
+   baselineStart: 43,
+@@ -76,6 +81,7 @@ interface StoredTask {
+   /** The duration the Duration column shows: a manual task's own (1288), else the scheduled one (29). */
+   durationDays: number | null;
+   /** The scheduled duration (29), which the milestone fallback reads as ms-schedule does. */
++  progress: Pick<import("./types").ProjectTask, "actualStart" | "actualFinish" | "remainingDurationDays" | "percentComplete" | "physicalPercentComplete">;
+   scheduledDays: number | null;
+   predecessors: Predecessor[];
+   tableValues: Map<string, ProjectTaskTableValue>;
+@@ -144,6 +150,7 @@ function storedTask(
+   const fallback = compatibility?.get(record.uid);
+   const fallbackDate = (value: number | undefined) =>
+     value === undefined ? null : mppTimestampToISO(value);
++  const remaining = record.integer(FIELD.remainingDuration);
+   const duration = record.integer(FIELD.duration);
+   const scheduledDays =
+     duration === null ? null : duration / (minutesPerDay * 10);
+@@ -191,6 +198,13 @@ function storedTask(
+     baselineFinish:
+       record.string(FIELD.baselineFinish2010) ??
+       record.string(FIELD.baselineFinish),
++    progress: {
++      actualStart: record.string(FIELD.actualStart),
++      actualFinish: record.string(FIELD.actualFinish),
++      remainingDurationDays: remaining === null ? null : remaining / (minutesPerDay * 10),
++      percentComplete: record.integer(FIELD.percentComplete),
++      physicalPercentComplete: record.integer(FIELD.physicalPercentComplete),
++    },
+     durationDays,
+     scheduledDays,
+     predecessors: [],
+@@ -385,6 +399,7 @@ export function parseMPPSync(
+       level: t.level ?? 1,
+       startDate,
+       finishDate,
++      ...t.progress,
+       durationDays: t.durationDays ?? 0,
+       baselineStartDate: t.baselineStart,
+       baselineFinishDate: t.baselineFinish,
+diff --git a/src/types.ts b/src/types.ts
+index 4a933a6..b11aa7b 100644
+--- a/src/types.ts
++++ b/src/types.ts
+@@ -67,6 +67,11 @@ export interface ProjectTask {
+    * day: the duration entered for a manually scheduled task, else the scheduled one.
+    */
+   durationDays: number;
++  actualStart: string | null;
++  actualFinish: string | null;
++  remainingDurationDays: number | null;
++  percentComplete: number | null;
++  physicalPercentComplete: number | null;
+   baselineStartDate?: string | null;
+   baselineFinishDate?: string | null;
+   /** Project's summary flag, or the task holds others. */

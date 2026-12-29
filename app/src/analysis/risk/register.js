@@ -27,7 +27,7 @@ export function validateRisk(r, actIds) {
   if (!r.acts || !r.acts.length) return `${r.id}: map it to at least one activity`;
   const bad = actIds ? r.acts.filter(a => !actIds.has(a)) : [];
   if (bad.length) return `${r.id}: unknown activity ${bad.join(', ')}`;
-  if (!r.weather && !(r.o <= r.ml && r.ml <= r.p)) return `${r.id}: impact needs O ≤ ML ≤ P`;
+  if (!r.weather && !(Number.isFinite(r.o) && Number.isFinite(r.ml) && Number.isFinite(r.p) && r.o <= r.ml && r.ml <= r.p)) return `${r.id}: impact needs O ≤ ML ≤ P`;
   return '';
 }
 
@@ -203,10 +203,10 @@ export function isOverdue(r, asOf) {
   return !!d && d.getTime() < Date.UTC(asOf.getUTCFullYear(), asOf.getUTCMonth(), asOf.getUTCDate());
 }
 
-const COLS = ['id', 'title', 'category', 'source', 'description', 'acts', 'prob', 'postProb', 'o', 'ml', 'p', 'cost', 'mitigationCost', 'owner', 'due', 'mitigation', 'status'];
+const COLS = ['id', 'title', 'category', 'source', 'description', 'acts', 'prob', 'postProb', 'o', 'ml', 'p', 'cost', 'mitigationCost', 'owner', 'due', 'mitigation', 'status', 'kind', 'enabled'];
 const q = v => { const s = v == null ? '' : String(v); return /[",\n]/.test(s) ? '"' + s.replace(/"/g, '""') + '"' : s; };
 export function registerToCsv(register) {
-  return [COLS.join(','), ...register.map(r => COLS.map(k => q(k === 'acts' ? (r.acts || []).join(' ') : r[k])).join(','))].join('\n');
+  return [COLS.join(','), ...register.map(r => COLS.map(k => q(k === 'acts' ? (r.acts || []).join(' ') : k === 'enabled' ? (r.enabled === false ? 'false' : 'true') : k === 'kind' ? (r.kind || (r.ml < 0 || r.cost < 0 ? 'opportunity' : 'threat')) : r[k])).join(','))].join('\n');
 }
 function splitCsv(line) {
   const out = []; let cur = '', inQ = false;
@@ -227,9 +227,18 @@ function registerFromGrid(head0, rows) {
   const num = new Set(['prob', 'postProb', 'o', 'ml', 'p', 'cost', 'mitigationCost']);
   return rows.map(c => {
     const r = {};
-    head.forEach((h, i) => { if (!COLS.includes(h)) return; const v = String(c[i] ?? '').trim(); r[h] = h === 'acts' ? v.split(/[\s;]+/).filter(Boolean) : num.has(h) ? (v === '' ? null : +v) : v; });
+    head.forEach((h, i) => {
+      if (!COLS.includes(h)) return;
+      const v = String(c[i] ?? '').trim();
+      r[h] = h === 'acts' ? v.split(/[\s;]+/).filter(Boolean)
+        : h === 'enabled' ? !(v.toLowerCase() === 'false' || v === '0')
+        : num.has(h) ? (v === '' ? null : +v)
+        : v;
+    });
     if (r.o == null && r.ml == null) r.weather = true;
     r.status = r.status || 'accepted';
+    if (r.enabled == null) r.enabled = true;
+    if (!r.kind) r.kind = (r.ml != null && r.ml < 0) || (r.cost != null && r.cost < 0) ? 'opportunity' : 'threat';
     return r;
   }).filter(r => r.id);
 }

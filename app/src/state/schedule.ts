@@ -282,6 +282,7 @@ export const scheduleActions: MethodGroup = {
     this._undo = {
       label, project: this.project, baseline: this.baseline, order: this.order.slice(), orderRule: this.orderRule,
       leveled: this.leveled, levelEvents: this.levelEvents, changeBaseline: this.changeBaseline,
+      p6Level: this._p6Level || null, p6Live: this._p6Live || null,
       display: this.state.display, before: this.span(this.curSchedule()),
     };
   },
@@ -304,12 +305,12 @@ export const scheduleActions: MethodGroup = {
     const u = this._undo; if (!u) return;
     if (u.run) { this._undo = null; clearTimeout(this._toastT); this.setState({ toast: null }); u.run().catch((e: Error) => this.projErr(e)); return; } // AI builder open
     this.stopLoop(); this._opt = null; this._undo = null; // stop a running search before restoring
-    Object.assign(this, { project: u.project, baseline: u.baseline, order: u.order, orderRule: u.orderRule, leveled: u.leveled, levelEvents: u.levelEvents, changeBaseline: u.changeBaseline });
+    Object.assign(this, { project: u.project, baseline: u.baseline, order: u.order, orderRule: u.orderRule, leveled: u.leveled, levelEvents: u.levelEvents, changeBaseline: u.changeBaseline, _p6Level: u.p6Level || null, _p6Live: u.p6Live || null });
     this._dragCache = {}; this._critCache = null; this._draft = null;
     clearTimeout(this._toastT);
     this.setState((s: any) => ({
       display: u.display, anim: { ...s.anim, phase: 'idle', playing: false, cursor: u.levelEvents ? u.levelEvents.length : 0 },
-      editRev: s.editRev + 1, convRev: s.convRev + 1, toast: null, draft: null, draftErrors: [], selection: null, lastMove: null,
+      editRev: s.editRev + 1, calcRev: (s.calcRev || 0) + 1, convRev: s.convRev + 1, toast: null, draft: null, draftErrors: [], selection: null, lastMove: null,
     }));
     this.pushUpdate('reset', 'Undo · ' + u.label, 'back to ' + u.before + ' ' + this.unit());
   },

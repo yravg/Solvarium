@@ -40,7 +40,7 @@ console.log('G8.1 published page carries Comments');
 console.log('G8.1 server store');
 {
   const store = new Map();
-  const auth = { roleIn: async () => 'planner' };
+  const auth = { roleIn: async () => 'editor' };
   const api = createClientLink({ auth, store, appUrl: 'http://localhost:33033', now: () => 1 });
   const created = await api.create({ id: 1, email: 'a@b.c' }, '9', { html: '<html>ok</html>', title: 'Demo', token: 'AbCdEfGhIjKlMnOpQrStUv' });
   ok(created.ok && created.token === 'AbCdEfGhIjKlMnOpQrStUv' && /\/r\//.test(created.url), 'create returns url');
@@ -49,7 +49,7 @@ console.log('G8.1 server store');
   ok(posted.ok && posted.comments.length === 1, 'anonymous postComment');
   eq(api.listComments('AbCdEfGhIjKlMnOpQrStUv').comments[0].text, 'Please check finish', 'listComments');
   const routes = clientLinkRoutes(api);
-  ok(routes.length === 4 && routes.some((r) => r[3] === false), 'public routes exist for the page and comments');
+  ok(routes.length === 5 && routes.some(r => r[0] === 'DELETE' && r[3]) && routes.some((r) => r[3] === false), 'public routes exist for the page and comments');
 }
 
 console.log('OK ' + n);
