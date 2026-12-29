@@ -46,17 +46,27 @@ export interface AskSystemOneOptions {
   wait?: number;
 }
 
-export const choiceQ = (instructions: string, criteria: Record<string, string>): ChoiceQuestion =>
-  requireAgentWasm('choiceQ', wasmAgentSystemOne<ChoiceQuestion>({ fn: 'choice_q', instructions, criteria }));
+export const choiceQ = (instructions: string, criteria: Record<string, string>): ChoiceQuestion => {
+  const res = requireAgentWasm('choiceQ', wasmAgentSystemOne<ChoiceQuestion>({ fn: 'choice_q', instructions, criteria }));
+  const ordered: Record<string, string> = {};
+  for (const k of Object.keys(criteria || {})) {
+    if (Object.prototype.hasOwnProperty.call(res.criteria, k)) ordered[k] = res.criteria[k];
+  }
+  for (const [k, v] of Object.entries(res.criteria || {})) {
+    if (!Object.prototype.hasOwnProperty.call(ordered, k)) ordered[k] = v;
+  }
+  return { ...res, criteria: ordered };
+};
 
 export const noulQ = (instructions: string): NoulQuestion =>
   requireAgentWasm('noulQ', wasmAgentSystemOne<NoulQuestion>({ fn: 'noul_q', instructions }));
 
 export function systemOneRequest(p: SystemOneProviderConfig, state: unknown, questions: Record<string, SystemOneQuestion>): SystemOneRequestPayload {
-  return requireAgentWasm(
+  const res = requireAgentWasm(
     'systemOneRequest',
     wasmAgentSystemOne<SystemOneRequestPayload>({ fn: 'system_one_request', provider: p, state, questions }),
   );
+  return { ...res, body: { ...res.body, questions } };
 }
 
 export async function askSystemOne(

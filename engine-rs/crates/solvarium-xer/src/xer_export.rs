@@ -546,16 +546,18 @@ fn parse_hm_pair(seg: &str) -> Vec<(String, String)> {
                 if parts[0] == "s" && parts[2] == "f" {
                     if let (Some(s), Some(f)) = (norm(parts[1]), norm(parts[3])) {
                         out.push((s, f));
+                        i = i + 1 + close_rel + 1;
+                        continue;
                     }
                 } else if parts[0] == "f"
                     && parts[2] == "s"
                     && let (Some(f), Some(s)) = (norm(parts[1]), norm(parts[3]))
                 {
                     out.push((s, f));
+                    i = i + 1 + close_rel + 1;
+                    continue;
                 }
             }
-            i = i + 1 + close_rel + 1;
-            continue;
         }
         i += 1;
     }
@@ -1607,5 +1609,14 @@ mod tests {
         };
         let rt = round_trip_check_plan(&json!({}), "not-xer", &empty_plan);
         assert_eq!(rt.state, "unreadable");
+    }
+
+    #[test]
+    fn parse_hm_pair_handles_nested_calendar_parens() {
+        let seg = "(0||2()((0||0(s|08:00|f|16:00)())))";
+        assert_eq!(
+            parse_hm_pair(seg),
+            vec![("08:00".to_string(), "16:00".to_string())]
+        );
     }
 }

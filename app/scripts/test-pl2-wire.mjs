@@ -139,7 +139,7 @@ console.log('BLK-006 a large Accept streams into the schedule');
   ok(app.project === base && app.baseline === cpm0, 'the open schedule is handed back untouched, so Accept (undo, scenario) applies the set once');
   let k = 0; const stopped = await streamAccept(app, edits, { chunk: 100, yieldFn: async () => {}, shouldStop: () => k++ >= 2 });
   ok(stopped === false && app.project === base && app.baseline === cpm0, 'Cancel between chunks puts the schedule back, nothing is applied');
-  ok(/this\._stream === 1\) return;/.test(chatSrc) && /\(prop\.edits \|\| \[\]\)\.length >= 100[^\n]+\n\s+this\._stream = 1; import\('\.\.\/workspace\/logic\/editStream\.js'\)\.then\(m => m\.streamAccept\(this, prop\.edits\)\)/.test(chatSrc), 'agentDecide streams an Accept of 100 edits or more (lazy), then accepts as usual');
+  ok(/this\._stream === 1\) return;/.test(chatSrc) && /\(prop\.edits \|\| \[\]\)\.length >= 100[^\n]+\n\s+this\._stream = 1; import\('\.\.\/workspace\/logic\/editStream\.[jt]s'\)\.then\(m => m\.streamAccept\(this, prop\.edits\)\)/.test(chatSrc), 'agentDecide streams an Accept of 100 edits or more (lazy), then accepts as usual');
 }
 
 console.log('\n' + n + ' checks OK');

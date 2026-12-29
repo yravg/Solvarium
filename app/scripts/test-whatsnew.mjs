@@ -13,7 +13,7 @@ let fails = 0, passes = 0;
 const ok = (c, m) => { console.log((c ? '  ok  ' : '  FAIL ') + m); c ? passes++ : fails++; };
 const eq = (a, b, m) => { const s = JSON.stringify(a) === JSON.stringify(b); ok(s, m + (s ? '' : '  [got ' + JSON.stringify(a) + ', want ' + JSON.stringify(b) + ']')); };
 
-const walk = (d) => fs.readdirSync(d, { withFileTypes: true }).flatMap(x => (x.isDirectory() ? walk(path.join(d, x.name)) : /\.(jsx?|mjs)$/.test(x.name) ? [path.join(d, x.name)] : []));
+const walk = (d) => fs.readdirSync(d, { withFileTypes: true }).flatMap(x => (x.isDirectory() ? walk(path.join(d, x.name)) : /\.(jsx?|tsx?|mjs)$/.test(x.name) ? [path.join(d, x.name)] : []));
 const srcText = walk(path.join(ROOT, 'src')).map(f => fs.readFileSync(f, 'utf8')).join('\n');
 const catalog = fs.readFileSync(path.join(ROOT, 'src/workspace/catalog.ts'), 'utf8');
 const windowIds = new Set([...catalog.matchAll(/"id":\s*"([FU]\d+)"/g)].map(m => m[1]));

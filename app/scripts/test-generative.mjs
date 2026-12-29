@@ -182,7 +182,7 @@ console.log('GEN-014 chat: a what-if lands as a scenario with the comparison tab
     return app;
   };
   // the gate is no longer a copy: agentChat.js imports the one constant from generativeGate.js, so the suite checks the import and uses that constant
-  ok(/import \{ WANTS_GENERATIVE \} from '\.\.\/workspace\/logic\/generativeGate\.ts';/.test((src('state/agentChat.ts') + src('state/agentChatTurns.ts'))) && /\|\| WANTS_GENERATIVE\.test\(msg\)\) \{\s+const w = await import\('\.\.\/workspace\/logic\/chatWire\.js'\)/.test((src('state/agentChat.ts') + src('state/agentChatTurns.ts'))), 'agentSend gates the lazy chatWire load on the imported WANTS_GENERATIVE (no second copy of the regex)');
+  ok(/import \{ WANTS_GENERATIVE \} from '\.\.\/workspace\/logic\/generativeGate\.ts';/.test((src('state/agentChat.ts') + src('state/agentChatTurns.ts'))) && /\|\| WANTS_GENERATIVE\.test\(msg\)\) \{\s+const w = await import\('\.\.\/workspace\/logic\/chatWire\.[jt]s'\)/.test((src('state/agentChat.ts') + src('state/agentChatTurns.ts'))), 'agentSend gates the lazy chatWire load on the imported WANTS_GENERATIVE (no second copy of the regex)');
   const gate = W.WANTS_GENERATIVE;
   for (const q of ['What if we add another piling rig?', 'tambah satu kapal PLB lagi', 'do PLTF before PLTB', 'run #A9 and #A12 in parallel', 'use the fast-track method on #Superstructure', 'assume 30% monsoon downtime for the HLV', 'Compare: another piling rig vs two steel crews', 'generate 5 strategies', 'buat 5 strategi', 'save the top 3', 'What if we delay #Roof by 5 days'])
     ok(gate.test(q) && W.WANTS_GENERATIVE.test(q), 'agentSend routes to chatWire: ' + q);

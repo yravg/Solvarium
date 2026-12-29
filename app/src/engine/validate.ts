@@ -61,22 +61,36 @@ export interface ValidateProjectOptions {
 function sanitizeValidateProject(project: ValidatableProject | null | undefined): unknown {
   if (!project || typeof project !== 'object') return project ?? null;
   const normVal = (v: unknown) => (typeof v === 'number' && !Number.isFinite(v) ? String(v) : v);
+  const calendars = project.calendars && typeof project.calendars === 'object'
+    ? Object.fromEntries(
+        Object.entries(project.calendars).map(([k, c]) => [
+          k,
+          c && typeof c === 'object'
+            ? {
+                workList: Array.isArray(c.workList) ? (c.workList.length ? [0] : []) : c.workList,
+                horizon: normVal(c.horizon),
+              }
+            : c,
+        ]),
+      )
+    : project.calendars;
   return {
-    ...project,
     horizon: normVal(project.horizon),
+    defaultCal: project.defaultCal,
+    calendars,
     resources: Array.isArray(project.resources)
-      ? project.resources.map((r) => (r && typeof r === 'object' ? { ...r, cap: normVal(r.cap) } : r))
+      ? project.resources.map((r) => (r && typeof r === 'object' ? { id: r.id, cap: normVal(r.cap) } : r))
       : project.resources,
     activities: Array.isArray(project.activities)
       ? project.activities.map((a) => {
           if (!a || typeof a !== 'object') return a;
           const preds = Array.isArray(a.preds)
-            ? a.preds.map((p: any) => (p && typeof p === 'object' && 'lag' in p ? { ...p, lag: normVal(p.lag) } : p))
+            ? a.preds.map((p: any) => (p && typeof p === 'object' ? { id: p.id, type: p.type, lag: normVal(p.lag) } : p))
             : a.preds;
           const req = a.req && typeof a.req === 'object'
             ? Object.fromEntries(Object.entries(a.req).map(([k, v]) => [k, normVal(v)]))
             : a.req;
-          return { ...a, dur: normVal(a.dur), preds, req };
+          return { id: a.id, name: a.name, dur: normVal(a.dur), cal: a.cal, preds, req };
         })
       : project.activities,
   };
@@ -86,9 +100,10 @@ export function validateProject(
   project: ValidatableProject | null | undefined,
   { cpm }: ValidateProjectOptions = {},
 ): ValidationResult {
+  const cpmSlim = cpm ? { ok: cpm.ok, makespan: cpm.makespan } : null;
   const w = requireAgentWasm(
     'validateProject',
-    wasmValidateProject<{ result?: ValidationResult }>({ project: sanitizeValidateProject(project), cpm: cpm ?? null }),
+    wasmValidateProject<{ result?: ValidationResult }>({ project: sanitizeValidateProject(project), cpm: cpmSlim }),
     () => ({ result: { ok: true, errors: [], warnings: [], nErrors: 0, nWarnings: 0 } }),
   );
   return w.result ?? { ok: true, errors: [], warnings: [], nErrors: 0, nWarnings: 0 };

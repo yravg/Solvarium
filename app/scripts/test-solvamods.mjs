@@ -3,6 +3,7 @@
 // and offline install from a .solx file. The mod worker is the node stand-in of the skill sandbox (scripts/lib-skill-worker.mjs).
 //   node scripts/test-solvamods.mjs
 import { readFileSync, readdirSync } from 'fs';
+import { isDeepStrictEqual } from 'node:util';
 import * as E from '../src/engine/engine.js';
 import { validateManifest, MOD_POINTS, HOME_TABS, BUILTIN_SLASH } from '../src/plugins/manifest.ts';
 import { normalizeView, normalizeResult, viewText } from '../src/plugins/viewTree.ts';
@@ -273,7 +274,7 @@ const hash = (p) => JSON.stringify(p.activities);
   ok(wantsMakeMod('make a mod: show a band when the finish slips more than 5 days') && wantsMakeMod('Create a mod that lists the critical activities') && wantsMakeMod('buat mod: daftar aktivitas kritis'), 'make-a-mod wordings (EN, ID)');
   ok(!wantsMakeMod('what is a mod?') && !wantsMakeMod('make a model of the slab') && !wantsMakeMod('show the critical path'), 'other questions are not make-a-mod');
   const band = planFromText('make a mod: show a band when the finish slips more than 5 days');
-  ok(band.ok && JSON.stringify(band.plan) === JSON.stringify({ template: 'band', metric: 'finish', threshold: 5 }), 'HM18: band, finish, more than 5 | ' + JSON.stringify(band));
+  ok(band.ok && isDeepStrictEqual(band.plan, { template: 'band', metric: 'finish', threshold: 5 }), 'HM18: band, finish, more than 5 | ' + JSON.stringify(band));
   const d = draftOf(band.plan), chk = checkDraft(d);
   ok(chk.ok, 'the draft passes validateManifest, the package scan and the view-tree rules | ' + chk.errors.join('; '));
   ok(d.points.join() === 'band' && d.manifest.contributes.band[0].on.join() === 'cpm.solved' && d.tier === 'T0' && d.manifest.key === 'local.finish-band', 'a band on the cpm.solved hook, T0, local key');
@@ -287,7 +288,7 @@ const hash = (p) => JSON.stringify(p.activities);
   ok(planFromText('hello').code === 'not_make', 'not a make wording');
   for (const t of ['band', 'slash', 'panel']) { const p = (t === 'band' ? band : t === 'slash' ? slash : panel).plan, x = draftOf(p); ok(checkDraft(x).ok && x.tier === 'T0' && x.manifest.scopes.every(s => READ_SCOPES.includes(s)), t + ': valid, T0 read only | ' + checkDraft(x).errors.join('; ')); }
   // the model may fill the template; its answer is coerced, code or extra keys refused
-  ok(JSON.stringify(planFromModel('Sure: {"template":"band","metric":"finish","threshold":8}')) === JSON.stringify({ template: 'band', metric: 'finish', threshold: 8 }), 'a model plan is used');
+  ok(isDeepStrictEqual(planFromModel('Sure: {"template":"band","metric":"finish","threshold":8}'), { template: 'band', metric: 'finish', threshold: 8 }), 'a model plan is used');
   ok(planFromModel('{"template":"band","code":"sol.changes.transaction()"}') === null && planFromModel('{"template":"slash","name":"health"}') === null && planFromModel('{"template":"band","threshold":9999}') === null && planFromModel('no json') === null, 'a model plan with code, a built-in name, an out-of-range number or no JSON is refused');
   ok(!coercePlan({ template: 'html' }).ok && !coercePlan(null).ok && !coercePlan({ template: 'panel', limit: 2.5 }).ok, 'coercePlan refuses the rest');
   // a broken draft is caught by the checks

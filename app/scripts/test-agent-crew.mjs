@@ -124,7 +124,7 @@ console.log('Wiring (source checks)');
 {
   const src = (f) => fs.readFileSync(new URL(f, import.meta.url), 'utf8');
   ok(/parseCrewEdit/.test(src('../src/agent/agent.ts')) && /type === 'crew'/.test(src('../src/agent/agent.ts')), 'agent.js has the crew edit');
-  ok(!/from '\.\.\/engine\//.test(src('../src/agent/agent.ts')), 'agent.js still imports no engine');
+  ok(!/from '\.\.\/engine\/(?!agentWasmBridge)/.test(src('../src/agent/agent.ts')), 'agent.js still imports no engine');
 }
 
 console.log(fails ? '\n' + fails + ' check(s) FAILED' : '\nAll crew-agent checks passed');

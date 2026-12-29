@@ -114,7 +114,10 @@ fn is_mob(name: &str) -> bool {
     let b = lo.as_bytes();
     for needle in ["mobilis", "mobiliz"] {
         let nb = needle.as_bytes();
-        for i in 0..=b.len().saturating_sub(nb.len()) {
+        if b.len() < nb.len() {
+            continue;
+        }
+        for i in 0..=b.len() - nb.len() {
             if &b[i..i + nb.len()] == nb && (i == 0 || !b[i - 1].is_ascii_lowercase()) {
                 return true;
             }
