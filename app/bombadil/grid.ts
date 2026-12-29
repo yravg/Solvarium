@@ -65,8 +65,8 @@ async function pressUndoRun(document: Document, win: Window): Promise<void> {
   const typed = (old && typeof old.dur === "number" ? old.dur : 0) + 1;
   el.focus();
   if (document.activeElement !== el) return;
-  el.value = String(typed);
-  el.dispatchEvent(new Event("input", { bubbles: true }));
+  el.setRangeText(String(typed), 0, el.value.length, "end");
+  el.dispatchEvent(new InputEvent("input", { bubbles: true, data: String(typed) }));
   el.blur();
   await frames();
   if (modalOpen(document) || !apply.isConnected) return;
