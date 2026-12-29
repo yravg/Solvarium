@@ -311,6 +311,7 @@ for(const digits of [true,false]){
 import {comparisonBar} from '../src/analysis/gantt/spiderDates.ts';
 const reference=Date.UTC(2022,0,1);
 assert.match(comparisonBar('01/03/22 12:00:00','01/07/22 00:00:00',reference,10)!,/left:25.0px;width:35.0px;top:3px/);
+assert.match(comparisonBar('01/03/22 12:00:00','01/07/22 00:00:00',reference,10)!,/border-left:1px solid #808080;box-sizing:border-box/);
 assert.equal(comparisonBar(undefined,'01/07/22 00:00:00',reference,10),undefined);
 assert.equal(comparisonBar('01/03/22 12:00:00','01/03/22 12:00:00',reference,10),undefined);
 const compressed = { S:{a:0,b:7}, F:{a:0,b:8} };
