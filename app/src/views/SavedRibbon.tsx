@@ -1,3 +1,4 @@
+import { savedHeadingLines } from '../analysis/gantt/spiderView.ts';
 import React, {useState,useEffect,useRef} from 'react';
 import { tr } from '../i18n/index.js';
 
@@ -115,6 +116,7 @@ export function SavedColumnEnd({width,content}:{width:number;content:number}){
 }
 
 const headerAdvances = new Map<string, number>();
+const metrics = new Map<string, TextMetrics>();
 export function savedHeaderSpacing(label: string, width: number) {
   if (!label || typeof label !== 'string' || typeof document === 'undefined') return 0;
   if (measure === undefined) measure = document.createElement('canvas').getContext('2d');
@@ -124,7 +126,9 @@ export function savedHeaderSpacing(label: string, width: number) {
   for (const glyph of label) {
     let delta = headerAdvances.get(glyph);
     if (delta === undefined) {
-      const width = measure.measureText(glyph).width;
+      const measured = measure.measureText(glyph);
+      metrics.set(glyph, measured);
+      const width = measured.width;
       delta = Math.round(width) - width;
       headerAdvances.set(glyph, delta);
     }
@@ -150,4 +154,23 @@ export const savedHeaderFace = {
 
 export function SavedTableEdge(){
   return <div aria-hidden="true" style={{position:'absolute',insetInline:0,bottom:0,height:1,boxShadow:'0 1px #000',zIndex:29,pointerEvents:'none'}}/>;
+}
+
+export function SavedHeading({label,width}:{label:string;width:number}) {
+  if (!measure || !label || typeof label!=='string' || /[^ -~]/.test(label)) return label;
+  if (!Array.from(label).every(g=>metrics.has(g))) return label;
+  const caps=/^[A-Z]{2,}(?:\s|$)/.test(label);
+  const available=width-(caps?5:6);
+  const lines=savedHeadingLines(label,available,s=>{
+    const last=metrics.get(s.slice(-1));
+    const overhang=last?Math.max(0,last.actualBoundingBoxRight-last.width):0;
+    const upper=caps && !/[a-z]/.test(s);
+    const advance=Array.from(s).reduce((total,g)=>total+Math.round(metrics.get(g)!.width*(upper && /[A-Z]/.test(g)?10/11:1)),upper?0:overhang);
+    return advance+(caps && !upper?1:0);
+  });
+  if(lines.length===1)return label;
+  const spacing=(s:string)=>Math.min(savedHeaderSpacing(s,width),(width-6.25-measure!.measureText(s).width)/Math.max(1,s.length));
+  return <span style={{display:'block',maxHeight:42,overflow:'hidden',textOverflow:'clip'}}>
+    {lines.map((line,i)=><span data-testid="saved-heading-line" key={i} style={{display:'block',whiteSpace:'nowrap',textOverflow:'clip',letterSpacing:spacing(line.trimEnd())}}>{line}</span>)}
+  </span>;
 }
