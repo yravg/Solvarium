@@ -43,6 +43,19 @@ import { vesselTime as hlvVesselTime, type HlvVesselTimeRow, TIME_CLASSES as HLV
 import { utmToLatLonBatch, distanceTable } from '../xlg/tracks.ts';
 import { buildCalendar } from '../../schedgen/generate/calendar.ts';
 import { rngOf } from '../../schedgen/rng.ts';
+import { generateLogic, openCounts, type LogicProject } from '../logic/generate.ts';
+import { sCurve as playbackSCurve, countCurve as playbackCountCurve } from '../timecost/playback.ts';
+import {
+  lineTable as xlgLineTable,
+  sCurve as xlgRateSCurve,
+  pearson as xlgRatePearson,
+  downtimeSplit as xlgDowntimeSplit,
+  repairRates as xlgRepairRates,
+  histogram as xlgRateHistogram,
+  matrix as xlgRateMatrix,
+} from '../xlg/rateCurves.ts';
+import { resourceLevel, type ResourceLevelProject } from '../alice/resourceLevel.ts';
+import { exposureFor, type ContractMilestoneInput } from '../contract/exposure.ts';
 import { crashModel, minCut } from '../timecost/crash.js';
 import {
   wasmAcumenHistogram,
@@ -81,7 +94,7 @@ import {
   wasmWalkCash,
 } from '../../engine/analysisWasmBridge.ts';
 
-export type SlvSuiteId = 'slv-scale' | 'slv-codec' | 'slv-formats' | 'analysis-w2' | 'analysis-w3' | 'analysis-w4' | 'analysis-w5' | 'analysis-w6' | 'analysis-w7' | 'analysis-w8' | 'analysis-w9';
+export type SlvSuiteId = 'slv-scale' | 'slv-codec' | 'slv-formats' | 'analysis-w2' | 'analysis-w3' | 'analysis-w4' | 'analysis-w5' | 'analysis-w6' | 'analysis-w7' | 'analysis-w8' | 'analysis-w9' | 'analysis-w10';
 
 export interface SlvBenchCaseMeta {
   id: string;
@@ -139,7 +152,7 @@ export interface SlvBenchOptions {
 
 type AnyRecord = Record<string, any>;
 
-export const SLV_SUITE_IDS: ReadonlyArray<SlvSuiteId> = Object.freeze(['slv-scale', 'slv-codec', 'slv-formats', 'analysis-w2', 'analysis-w3', 'analysis-w4', 'analysis-w5', 'analysis-w6', 'analysis-w7', 'analysis-w8', 'analysis-w9']);
+export const SLV_SUITE_IDS: ReadonlyArray<SlvSuiteId> = Object.freeze(['slv-scale', 'slv-codec', 'slv-formats', 'analysis-w2', 'analysis-w3', 'analysis-w4', 'analysis-w5', 'analysis-w6', 'analysis-w7', 'analysis-w8', 'analysis-w9', 'analysis-w10']);
 
 export const SLV_SUITE_META: Readonly<Record<SlvSuiteId, SlvSuiteMetaEntry>> = Object.freeze({
   'slv-scale': {
@@ -279,6 +292,19 @@ export const SLV_SUITE_META: Readonly<Record<SlvSuiteId, SlvSuiteMetaEntry>> = O
       { id: 'w9-vessel-use', label: 'XLG Vessel Utilisation & HLV Time (24 vessels × 365 d)', fixture: 'w9-vessel-use', n: 8760, seed: 42, budgetMs: 100 },
       { id: 'w9-xlg-geo', label: 'XLG WGS84 UTM-to-LatLon & Distance Matrix (80×80)', fixture: 'w9-xlg-geo', n: 6400, seed: 42, budgetMs: 100 },
       { id: 'w9-schedgen-cal', label: 'SchedGen Calendar Holiday & Weather Scan (3k d)', fixture: 'w9-schedgen-cal', n: 3000, seed: 42, budgetMs: 100 },
+    ],
+  },
+  'analysis-w10': {
+    id: 'analysis-w10',
+    name: 'Rust Analysis & SchedGen Wave 10 (WASM vs JS)',
+    short: 'Rust W10',
+    description: 'Head-to-head parity & speed gate for Wave 10 Rust/WASM ports: Schedule Logic Generator & Open-End Graph, Time-Cost Playback Curves, XLG Production Rate Dashboard Curves, ALICE Resource Tagging Maturity Classifier, and Contract LD Exposure Calculator.',
+    cases: [
+      { id: 'w10-logic-gen', label: 'Schedule Logic Generator & Open-End Graph (600 acts)', fixture: 'w10-logic-gen', n: 600, seed: 42, budgetMs: 150 },
+      { id: 'w10-playback-curves', label: 'Time-Cost Playback S-Curve & Count Curve (1.5k acts × 1k d)', fixture: 'w10-playback-curves', n: 1500, seed: 42, budgetMs: 100 },
+      { id: 'w10-xlg-rate-curves', label: 'XLG Production Rate Curves, Pearson & Matrix (4k pts)', fixture: 'w10-xlg-rate-curves', n: 4000, seed: 42, budgetMs: 100 },
+      { id: 'w10-alice-res-level', label: 'ALICE Resource Tagging Maturity Classifier (6k acts)', fixture: 'w10-alice-res-level', n: 6000, seed: 42, budgetMs: 100 },
+      { id: 'w10-contract-exposure', label: 'Contract LD Exposure & Working-Day Gap (200 milestones)', fixture: 'w10-contract-exposure', n: 200, seed: 42, budgetMs: 100 },
     ],
   },
 });
@@ -2803,6 +2829,288 @@ export async function runAnalysisW9Suite(opts: SlvBenchOptions = {}): Promise<Sl
   return results;
 }
 
+export async function runAnalysisW10Suite(opts: SlvBenchOptions = {}): Promise<SlvBenchResultRow[]> {
+  const now = opts.now || defaultNow;
+  const warmup = Math.max(0, opts.warmup ?? 1);
+  const runs = Math.max(1, opts.runs ?? 3);
+  const meta = SLV_SUITE_META['analysis-w10'];
+
+  if (!engineApi.enabled()) {
+    return meta.cases.map((c) => ({
+      id: c.id,
+      suiteId: 'analysis-w10',
+      label: c.label,
+      fixture: c.fixture,
+      size: c.n || 0,
+      sizeUnit: 'ops',
+      warmup,
+      runs,
+      stats: makeStats([]),
+      throughput: 0,
+      throughputUnit: 'ops/s',
+      budgetMs: c.budgetMs,
+      parityOk: false,
+      parityLabel: 'WASM_DISABLED',
+      digest: { skipped: true },
+    }));
+  }
+
+  const runWithJs = <T,>(fn: () => T): T => {
+    const door = engineApi as AnyRecord;
+    const prev = door.flag;
+    door.flag = false;
+    try { return fn(); } finally { door.flag = prev; }
+  };
+
+  const makeLcg = (seed: number): (() => number) => {
+    let s = seed >>> 0;
+    return () => {
+      s = (Math.imul(s, 1664525) + 1013904223) >>> 0;
+      return s / 4294967296;
+    };
+  };
+
+  // 1. Schedule Logic Generator & Open-End Graph (600 acts)
+  const rng1 = makeLcg(1001);
+  const lgActs = [];
+  const lgDates: Record<string, { start: number; finish: number }> = {};
+  for (let i = 0; i < 600; i++) {
+    const id = `A${String(i).padStart(4, '0')}`;
+    const s = Math.floor(rng1() * 200);
+    const d = 3 + Math.floor(rng1() * 15);
+    lgDates[id] = { start: s, finish: s + d };
+    lgActs.push({
+      id,
+      dur: d,
+      wbs: `W${i % 20}`,
+      status: i % 25 === 0 ? 'Complete' : 'NotStart',
+      preds: i > 0 && i % 7 === 0 ? [{ id: `A${String(i - 1).padStart(4, '0')}`, type: 'FS', lag: 0 }] : [],
+      req: { [`R${i % 12}`]: 1 + (i % 3) },
+    });
+  }
+  const lgProj: LogicProject = {
+    activities: lgActs,
+    resources: Array.from({ length: 12 }, (_, r) => ({ id: `R${r}` })),
+  };
+
+  // 2. Time-Cost Playback S-Curve & Count Curve (1.5k acts x 1k days)
+  const rng2 = makeLcg(1002);
+  const pbActs = [];
+  const pbS: Record<string, number> = {};
+  const pbF: Record<string, number> = {};
+  const pbPer: Record<string, { td: number; fixed: number }> = {};
+  for (let i = 0; i < 1500; i++) {
+    const id = `P${i}`;
+    const s = Math.floor(rng2() * 800);
+    const f = s + 5 + Math.floor(rng2() * 80);
+    pbActs.push({ id, dur: f - s, kind: i % 40 === 0 ? 'LOE' : 'Task' });
+    pbS[id] = s;
+    pbF[id] = f;
+    pbPer[id] = { td: 1000 + Math.floor(rng2() * 9000), fixed: 500 };
+  }
+  const pbProj = { dataDate: 20, activities: pbActs };
+  const pbRes = { S: pbS, F: pbF };
+
+  // 3. XLG Production Rate Curves, Pearson & Matrix (4k pts)
+  const rng3 = makeLcg(1003);
+  const rcSeries = Array.from({ length: 4000 }, () => ({
+    qty: 10 + Math.floor(rng3() * 60),
+    prodMin: 300 + Math.floor(rng3() * 900),
+  }));
+  const rcXs = Array.from({ length: 4000 }, () => rng3() * 100);
+  const rcYs = rcXs.map((x) => x * 1.4 + (rng3() - 0.5) * 20);
+  const rcEvents = Array.from({ length: 4000 }, () => ({ min: Math.floor(rng3() * 600) }));
+  const rcBounds = [30, 60, 120, 240, 360, 480];
+  const rcLines = Array.from({ length: 200 }, (_, i) => ({
+    line: `L${i}`,
+    km: 1 + rng3() * 25,
+    layDays: 5 + Math.floor(rng3() * 30),
+    joints: 50 + Math.floor(rng3() * 500),
+    prodH: 40 + rng3() * 400,
+    repairs: Math.floor(rng3() * 25),
+  }));
+  const rcCauses = ['Weather', 'Equipment', 'Permit', 'Standby', 'Transit', 'Repair'];
+  const rcDtRows = Array.from({ length: 200 }, (_, i) => ({
+    line: `L${i}`,
+    h: rcCauses.map(() => Math.round(rng3() * 50)),
+  }));
+  const rcLocs = Array.from({ length: 12 }, (_, i) => `P${i}`);
+  const rcMat = {
+    locations: rcLocs,
+    rows: Array.from({ length: 200 }, (_, i) => ({
+      activity: `Op${i}`,
+      h: rcLocs.map(() => Math.round(rng3() * 100)),
+    })),
+  };
+
+  // 4. ALICE Resource Tagging Maturity Classifier (6k acts)
+  const rng4 = makeLcg(1004);
+  const rlProj: ResourceLevelProject = {
+    resources: [
+      { id: 'R_PL', name: 'labor' },
+      { id: 'R_TR1', name: 'Steel Crew', kind: 'crew', trade: 'Steel' },
+      { id: 'R_TR2', name: 'Crane 50T', type: 'RT_Equip' },
+      { id: 'R_GEN', name: 'Generic', placeholder: true },
+    ],
+    activities: Array.from({ length: 6000 }, (_, i) => {
+      const m = i % 5;
+      if (m === 0) return { id: `RL${i}`, dur: 0 };
+      if (m === 1) return { id: `RL${i}`, dur: 5 };
+      if (m === 2) return { id: `RL${i}`, dur: 5, req: { R_PL: 2 } };
+      if (m === 3) return { id: `RL${i}`, dur: 5, asg: [{ rsrc: 'R_TR1', unitsPerDay: 2, budgeted: 0 }] };
+      return {
+        id: `RL${i}`,
+        dur: 5 + Math.floor(rng4() * 10),
+        asg: [
+          { rsrc: 'R_TR1', unitsPerDay: 2, budgeted: 40 },
+          { rsrc: 'R_TR2', unitsPerDay: 1, budgeted: 20 },
+        ],
+      };
+    }),
+  };
+
+  // 5. Contract LD Exposure & Working-Day Gap (200 milestones over multi-year calendar)
+  const rng5 = makeLcg(1005);
+  const ceMilestones: ContractMilestoneInput[] = [];
+  const ceForecast: Record<string, string | number> = {};
+  const ceBaseMs = Date.UTC(2025, 0, 6);
+  const fmtIso = (days: number): string => new Date(ceBaseMs + days * 86400000).toISOString().slice(0, 10);
+  for (let i = 0; i < 200; i++) {
+    const id = `M${i}`;
+    const st = i % 20 === 0 ? 'draft' : i % 25 === 0 ? 'empty' : 'referenced';
+    if (i % 5 === 0) {
+      ceMilestones.push({
+        id,
+        name: `Milestone ${i}`,
+        dueWd: 100 + i * 2,
+        rate: 5000 + (i % 7) * 1500,
+        unit: i % 2 === 0 ? 'day' : 'week',
+        cap: i % 3 === 0 ? 150000 : null,
+        start: i % 4,
+        status: st,
+      });
+      if (i % 9 !== 0) ceForecast[id] = 100 + i * 2 + Math.floor((rng5() - 0.2) * 40);
+    } else {
+      const dueOff = Math.floor(rng5() * 400);
+      const shift = Math.floor((rng5() - 0.15) * 450);
+      ceMilestones.push({
+        id,
+        name: `Milestone ${i}`,
+        due: fmtIso(dueOff),
+        rate: 10000 + (i % 10) * 2500,
+        unit: i % 3 === 0 ? 'week' : 'day',
+        cap: i % 2 === 0 ? 500000 : null,
+        start: i % 5,
+        status: st,
+      });
+      if (i % 11 !== 0) ceForecast[id] = fmtIso(dueOff + shift);
+    }
+  }
+  const ceCal = {
+    week: [true, true, true, true, true, false, false],
+    off: ['2025-01-01', '2025-12-25', '2026-01-01', '2026-05-01', '2026-12-25'],
+    on: ['2025-06-07', '2026-03-14'],
+  };
+
+  const runners: Record<string, { size: number; unit: string; runWasm: () => unknown; runJs: () => unknown; check: (w: any, j: any) => boolean }> = {
+    'w10-logic-gen': {
+      size: 600,
+      unit: 'acts',
+      runWasm: () => ({ oc: openCounts(lgProj), gen: generateLogic(lgProj, { depth: 2, dates: lgDates, pass: 0 }) }),
+      runJs: () => runWithJs(() => ({ oc: openCounts(lgProj), gen: generateLogic(lgProj, { depth: 2, dates: lgDates, pass: 0 }) })),
+      check: (w, j) => JSON.stringify(w) === JSON.stringify(j),
+    },
+    'w10-playback-curves': {
+      size: 1500,
+      unit: 'acts',
+      runWasm: () => ({ sc: playbackSCurve(pbProj, pbRes, pbPer, 0, 999), cc: playbackCountCurve(pbProj, pbRes, 0, 999) }),
+      runJs: () => runWithJs(() => ({ sc: playbackSCurve(pbProj, pbRes, pbPer, 0, 999), cc: playbackCountCurve(pbProj, pbRes, 0, 999) })),
+      check: (w, j) =>
+        w.sc.length === j.sc.length &&
+        w.cc.length === j.cc.length &&
+        w.sc.every((p: AnyRecord, i: number) => p.t === j.sc[i].t && Math.abs((p.v || 0) - (j.sc[i].v || 0)) < 1e-6) &&
+        w.cc.every((p: AnyRecord, i: number) => p.t === j.cc[i].t && p.v === j.cc[i].v),
+    },
+    'w10-xlg-rate-curves': {
+      size: 4000,
+      unit: 'pts',
+      runWasm: () => ({
+        sc: xlgRateSCurve(rcSeries, 35),
+        r: xlgRatePearson(rcXs, rcYs),
+        hist: xlgRateHistogram(rcEvents, rcBounds),
+        lt: xlgLineTable(rcLines),
+        dt: xlgDowntimeSplit(rcDtRows, rcCauses),
+        rr: xlgRepairRates(rcLines),
+        mx: xlgRateMatrix(rcMat),
+      }),
+      runJs: () => runWithJs(() => ({
+        sc: xlgRateSCurve(rcSeries, 35),
+        r: xlgRatePearson(rcXs, rcYs),
+        hist: xlgRateHistogram(rcEvents, rcBounds),
+        lt: xlgLineTable(rcLines),
+        dt: xlgDowntimeSplit(rcDtRows, rcCauses),
+        rr: xlgRepairRates(rcLines),
+        mx: xlgRateMatrix(rcMat),
+      })),
+      check: (w, j) => JSON.stringify(w) === JSON.stringify(j),
+    },
+    'w10-alice-res-level': {
+      size: 6000,
+      unit: 'acts',
+      runWasm: () => resourceLevel(rlProj),
+      runJs: () => runWithJs(() => resourceLevel(rlProj)),
+      check: (w, j) => JSON.stringify(w) === JSON.stringify(j),
+    },
+    'w10-contract-exposure': {
+      size: 200,
+      unit: 'ms',
+      runWasm: () => exposureFor({ milestones: ceMilestones, forecast: ceForecast, calendar: ceCal }),
+      runJs: () => runWithJs(() => exposureFor({ milestones: ceMilestones, forecast: ceForecast, calendar: ceCal })),
+      check: (w, j) => JSON.stringify(w) === JSON.stringify(j),
+    },
+  };
+
+  const results: SlvBenchResultRow[] = [];
+  for (const c of meta.cases) {
+    const spec = runners[c.id];
+    let wOut: AnyRecord = {};
+    let jOut: AnyRecord = {};
+    for (let w = 0; w < warmup; w++) wOut = spec.runWasm() as AnyRecord;
+    const wSamples: number[] = [];
+    for (let i = 0; i < runs; i++) {
+      const t0 = now();
+      wOut = spec.runWasm() as AnyRecord;
+      wSamples.push(Math.max(0, now() - t0));
+    }
+    const tJs0 = now();
+    jOut = spec.runJs() as AnyRecord;
+    const jsMs = Math.max(0.001, now() - tJs0);
+    const stats = makeStats(wSamples);
+    const speedup = stats.medianMs > 0 ? r3(jsMs / stats.medianMs) : 1;
+    const parityOk = spec.check(wOut, jOut);
+    const sec = stats.medianMs > 0 ? stats.medianMs / 1000 : 0;
+    const throughput = sec > 0 ? r3(spec.size / sec) : 0;
+    results.push({
+      id: c.id,
+      suiteId: 'analysis-w10',
+      label: c.label,
+      fixture: c.fixture,
+      size: spec.size,
+      sizeUnit: spec.unit,
+      warmup,
+      runs,
+      stats,
+      throughput,
+      throughputUnit: `${spec.unit}/s`,
+      budgetMs: c.budgetMs,
+      parityOk,
+      parityLabel: parityOk ? `EXACT · ${speedup}x` : 'MISMATCH',
+      digest: { wasmMs: stats.medianMs, jsMs: r3(jsMs), speedup, parityOk },
+    });
+  }
+  return results;
+}
+
 export async function runSlvSuite(suiteId: SlvSuiteId | string, opts: SlvBenchOptions = {}): Promise<SlvBenchResultRow[]> {
   if (suiteId === 'slv-scale') return runSlvScaleSuite(opts);
   if (suiteId === 'slv-codec') return runSlvCodecSuite(opts);
@@ -2815,5 +3123,6 @@ export async function runSlvSuite(suiteId: SlvSuiteId | string, opts: SlvBenchOp
   if (suiteId === 'analysis-w7') return runAnalysisW7Suite(opts);
   if (suiteId === 'analysis-w8') return runAnalysisW8Suite(opts);
   if (suiteId === 'analysis-w9') return runAnalysisW9Suite(opts);
+  if (suiteId === 'analysis-w10') return runAnalysisW10Suite(opts);
   throw new Error('Unknown SLV benchmark suite: ' + suiteId);
 }

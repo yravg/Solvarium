@@ -474,3 +474,87 @@ fn golden_lock_wave9_engines() {
     assert_eq!(cal[1], 4);
     assert_eq!(cal[2], 63);
 }
+
+// ============================================================================
+// Wave 10 — Logic Gen, Playback Curves, XLG Rate Curves, ALICE Resource Level, Contract Exposure
+// ============================================================================
+
+#[test]
+fn golden_lock_wave10_engines() {
+    // 36. Schedule Logic Generator & Open-End Graph Engine
+    let oc = logic_open_counts_typed(&[0, 0, 0, 0], &[0, 0, 0, 0, 0], &[]);
+    assert_eq!(oc, [3, 3, 4]);
+    let links = logic_generate_typed(
+        &[0, 0, 0, 0],
+        &[0, 1, 2, 3],
+        &[0.0, 5.0, 10.0, 15.0],
+        &[5.0, 10.0, 15.0, 20.0],
+        &[1, 1, 1, 1],
+        &[0, 0, 1, 1],
+        &[0, 0, 0, 0, 0],
+        &[],
+        &[0, 4],
+        &[0, 1, 2, 3],
+        2,
+        0,
+    );
+    assert_eq!(links.len(), 18); // 3 links * 6 floats
+    assert_eq!(&links[0..6], &[0.0, 1.0, 0.0, 0.0, 0.0, 0.7]);
+    assert_eq!(&links[6..12], &[1.0, 2.0, 0.0, 0.0, 0.0, 0.7]);
+    assert_eq!(&links[12..18], &[2.0, 3.0, 0.0, 0.0, 0.0, 0.7]);
+
+    // 37. Time-Cost Playback Curves
+    let sc = playback_scurve_typed(&[0.0, 2.0], &[4.0, 6.0], &[400.0, 800.0], 0, 0, 6);
+    assert_eq!(sc, vec![1.0, 0.0, 100.0, 200.0, 500.0, 800.0, 1000.0, 1200.0]);
+    let cc = playback_count_curve_typed(&[4.0, 6.0], 0, 6);
+    assert_eq!(cc, vec![1.0, 0.0, 0.0, 0.0, 0.0, 1.0, 1.0, 2.0]);
+
+    // 38. XLG Production Rate Curves & Statistics
+    let xsc = xlg_rate_scurve_typed(&[10.0, 20.0, 20.0], &[600.0, 1200.0, 1200.0], 25.0);
+    assert_eq!(xsc, vec![50.0, 2.0, 3.0, 20.0, 60.0, 100.0, 20.0, 60.0, 100.0]);
+    approx_eq(xlg_rate_pearson_typed(&[1.0, 2.0, 3.0, 4.0], &[2.0, 4.0, 6.0, 8.0]), 1.0, 1e-12);
+    assert_eq!(xlg_rate_histogram_typed(&[5.0, 15.0, 25.0, 35.0], &[10.0, 20.0, 30.0]), vec![1, 1, 1, 1]);
+    let xlt = xlg_rate_line_table_typed(&[12.345], &[10.0], &[100.0], &[120.0]);
+    assert_eq!(xlt, vec![10.0, 0.83, 0.5, 12.345, 10.0, 100.0, 120.0, 10.0, 0.83, 0.5]);
+    let xdt = xlg_rate_downtime_split_typed(&[10.0, 30.0, 20.0, 40.0], 2, 2);
+    assert_eq!(xdt, vec![100.0, 30.0, 70.0, 30.0, 70.0, 40.0, 60.0]);
+    let xrr = xlg_rate_repair_rates_typed(&[5.0, 10.0], &[100.0, 200.0]);
+    assert_eq!(xrr, vec![5.0, 5.0, 15.0, 300.0, 5.0]);
+    let xmx = xlg_rate_matrix_typed(&[4.0, 8.0, 6.0, 2.0], 2, 2);
+    assert_eq!(xmx, vec![4.0, 2.0, 8.0, 6.0, 4.0, 4.0, 10.0, 10.0, 20.0]);
+
+    // 39. ALICE Resource Tagging Maturity Classifier
+    let rl = alice_resource_level_typed(
+        &[5.0, 5.0, 5.0, 5.0, 0.0],
+        &[0, 0, 1, 2, 3, 3],
+        &[0, 1, 1],
+        &[0.0, 0.0, 40.0],
+        &[0, 1],
+    );
+    assert_eq!(rl, vec![1, 1, 1, 1, 1, 1, 2, 3, 4, 0]);
+
+    // 40. Contract LD Exposure & Working-Day Gap Calculator
+    let ce = contract_exposure_typed(
+        &[0, 0, 1],
+        &[2, 1, 0],
+        &[20_458.0, 100.0, 0.0],
+        &[20_465.0, 120.0, 0.0],
+        &[10_000.0, 50_000.0, 1_000.0],
+        &[0, 1, 0],
+        &[40_000.0, f64::NAN, f64::NAN],
+        &[0.0, 5.0, 0.0],
+        &[1, 1, 1, 1, 1, 0, 0],
+        &[],
+        &[],
+    );
+    assert_eq!(ce[0], 190_000.0);
+    assert_eq!(ce[1], 40_000.0);
+    assert_eq!(ce[2], 100.0);
+    assert_eq!(ce[3], 2.0);
+    assert_eq!(ce[4], 1.0);
+    assert_eq!(ce[5], 1.0);
+    assert_eq!(ce[6], 2.0);
+    assert_eq!(ce[7], 5.0);
+    assert_eq!(ce[9], 40_000.0);
+    assert_eq!(ce[11], 3.0);
+}
