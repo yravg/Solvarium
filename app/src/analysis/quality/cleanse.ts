@@ -4,7 +4,7 @@
 import { solveCPM } from '../../engine/engine.js';
 import { scheduleOf, dayFmt, HARD } from './schedule.ts';
 import { runDcma14 } from './dcma14.ts';
-import { runScheme } from './metrics.js';
+import { runScheme } from './metrics.ts';
 import { contractMilestones } from '../forensics/windows.ts';
 import { findRedundant, findReverse } from './integrity.ts';
 import { requireAnalysisWasm, wasmQualityCleanseRankCands } from '../../engine/analysisWasmBridge.ts';

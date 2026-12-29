@@ -14,7 +14,7 @@ import {
   previewUpdateBaseline,
   commitUpdateBaseline,
   computeBaselineEvm,
-} from '../../analysis/baselines/baselines.js';
+} from '../../analysis/baselines/baselines.ts';
 import { useAppRev } from './c08kit.tsx';
 import { exportMultiBaseline } from '../../io/slvMultiBaseline.ts';
 import { downloadFile } from '../../util/download.ts';

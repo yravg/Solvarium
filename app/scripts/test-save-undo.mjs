@@ -5,7 +5,7 @@ import assert from 'node:assert/strict';
 import '../src/i18n/ws/register.ts';
 import * as E from '../src/engine/engine.js';
 import * as P from '../src/workspace/logic/savePrefs.ts';
-import * as V from '../src/workspace/logic/versions.js';
+import * as V from '../src/workspace/logic/versions.ts';
 import * as H from '../src/workspace/logic/undoHistory.ts';
 import { historyActions } from '../src/state/history.ts';
 

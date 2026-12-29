@@ -12,7 +12,7 @@
 // crew and the member a pool picked as plain resource rows too: they are matched to the crew / pool first (units used up per resource), what is left is a
 // resource of its own. ASSUMED: a pool picks the first of its members that has units left in `assigns`, else the member the levelling model resolves.
 import { readAssignments, srcOf, num, str, volumeOf } from '../../workspace/logic/resModel.js';
-import { readSkills, readTeams } from '../../workspace/logic/crews.js';
+import { readSkills, readTeams } from '../../workspace/logic/crews.ts';
 import { parseSpiderDate } from '../../io/spider.js';
 
 export type AsgTreeKind = 'crew' | 'pool' | 'res' | 'team';

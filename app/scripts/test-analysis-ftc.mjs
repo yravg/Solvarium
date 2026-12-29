@@ -1,7 +1,7 @@
 // Forensics / time-cost exports and small calculators (Hub cards T-3x, T-4x). Runs under npm run test:analysis.
 import { rowsCsv, rowsMd } from '../src/analysis/forensics/xlsx.ts';
 import { eotRows, noticeDeadlines, withNoticeDefault } from '../src/analysis/forensics/eot.ts';
-import { tiaRows } from '../src/analysis/forensics/tia.js';
+import { tiaRows } from '../src/analysis/forensics/tia.ts';
 import { validateCrashInputs } from '../src/crash/validate.ts';
 import { logRows } from '../src/analysis/timecost/model.ts';
 
@@ -209,7 +209,7 @@ console.log('T-33-02 past analyses reopen and export');
 
 console.log('T-34-05 fragnet validation');
 {
-  const TIA = await import('../src/analysis/forensics/tia.js');
+  const TIA = await import('../src/analysis/forensics/tia.ts');
   const U = rv('Update 1', edit(b0, (q, X) => { q.dataDate = 20; Object.assign(X(q.activities[0].id), { status: 'Complete', actStart: 0, actFinish: 5 }); }));
   const done = U.project.activities[0].id;
   const ev = (fr) => ({ id: 'EV-1', title: 'Late drawings', date: '2024-08-01', fragnet: fr });

@@ -2,12 +2,12 @@
 // import (IMP) and the schedule view (GNT). Node, no browser.
 // Usage: node scripts/test-pl2-shell.mjs
 import assert from 'node:assert/strict';
-import { scheduleApi } from '../src/agent/scheduleApi.js';
+import { scheduleApi } from '../src/agent/scheduleApi.ts';
 import { readFileSync } from 'node:fs';
 import * as E from '../src/engine/engine.js';
 import { createStore } from '../src/projects/store.ts';
 import { createAuditLog } from '../src/projects/auditLog.ts';
-import * as V from '../src/workspace/logic/versions.js';
+import * as V from '../src/workspace/logic/versions.ts';
 import * as S from '../src/workspace/logic/schedulePage.ts';
 
 let n = 0; const ok = (c, m) => { assert.ok(c, m); n++; };

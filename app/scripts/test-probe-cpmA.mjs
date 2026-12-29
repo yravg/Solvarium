@@ -7,8 +7,8 @@ import { existsSync, readFileSync, mkdtempSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { spawnSync } from 'node:child_process';
-import * as NW from '../src/analysis/parity/network.js';
-import { solveTimeCpm } from '../src/analysis/parity/timeCpm.js';
+import * as NW from '../src/analysis/parity/network.ts';
+import { solveTimeCpm } from '../src/analysis/parity/timeCpm.ts';
 import { spiderExportFields } from '../src/analysis/parity/spiderFloats.ts';
 
 let fails = 0, passes = 0;

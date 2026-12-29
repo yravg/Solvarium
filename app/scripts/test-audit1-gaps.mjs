@@ -8,7 +8,7 @@ import { readFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import * as SP from '../src/io/spider.js';
-import { runSpiderLevel } from '../src/analysis/parity/spiderLevel.js';
+import { runSpiderLevel } from '../src/analysis/parity/spiderLevel.ts';
 import { spiderOptimize } from '../src/analysis/parity/spiderOptimize.ts';
 import { actualCostSeries, acwpPanel } from '../src/workspace/logic/ganttPanes.js';
 import { EVA_LEGEND } from '../src/workspace/logic/wsSettings.ts';
@@ -133,7 +133,7 @@ console.log('NFR-014 licenceKey');
 console.log('stale gap texts: evidence');
 {
   ok(typeof RS.availabilityReport === 'function' && typeof RS.aggregateReport === 'function', 'RPT-002 availability and aggregate reports exist apart from the overload report');
-  ok(/aggregate/.test(read('workspace/logic/reportsMenu.js')) && /'aggregate'/.test(read('workspace/windows/F47Window.tsx')), 'RPT-002 Reports menu opens the F47 aggregate tab');
+  ok(/aggregate/.test(read('workspace/logic/reportsMenu.ts')) && /'aggregate'/.test(read('workspace/windows/F47Window.tsx')), 'RPT-002 Reports menu opens the F47 aggregate tab');
   ok(['color', 'link', 'note'].every(t => FIELD_TYPES.includes(t)), 'FLD-002 colour, link and note user-field types');
   ok(ABORT_RULES.length === 10 && WARNING_RULES.length === 8, 'SCH-007 the ten abort and eight warning rules of the calculation report');
   ok((read('workspace/windows/F10Window.tsx').match(/showInGantt/g) || []).length >= 3, 'SCH-007 click-to-select in the calculation report window');

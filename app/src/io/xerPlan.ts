@@ -13,7 +13,7 @@
 import { parseXER, writeXER } from './xer.js';
 import { milestoneKind } from '../engine/engine.js';
 import { spiderAnalysis } from '../analysis/parity/api.ts';
-import { runSpiderLevel } from '../analysis/parity/spiderLevel.js';
+import { runSpiderLevel } from '../analysis/parity/spiderLevel.ts';
 import { p6Stamp } from '../analysis/p6dates/p6dates.ts';
 import type { ExportFinding } from './xerCheck.ts';
 

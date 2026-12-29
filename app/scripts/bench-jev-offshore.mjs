@@ -6,7 +6,7 @@
 import * as E from '../src/engine/engine.js';
 import { scheduleApi } from '../src/agent/scheduleApi.ts';
 import { checkSpec } from '../src/agent/scheduleBuilder.js';
-import { resolveEditIntent } from '../src/agent/agent.js';
+import { resolveEditIntent } from '../src/agent/agent.ts';
 import { providerFor } from '../src/agent/models.js';
 import { askSystemOne } from '../src/agent/systemOne.ts';
 import { jevEdit } from '../src/agent/jevEdit.ts';

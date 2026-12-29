@@ -24,10 +24,10 @@ import * as E from '../../engine/engine.js';
 import { scheduleApi } from '../scheduleApi.ts';
 import { checkSpec, generate, packOf } from '../scheduleBuilder.js';
 import { plannerReview } from '../plannerChecks.ts';
-import { resolveEditIntent, applyEdits, crashAdvice, compressionCandidates } from '../agent.js';
+import { resolveEditIntent, applyEdits, crashAdvice, compressionCandidates } from '../agent.ts';
 import { runHealth } from '../dcma.js';
 import { industryScheme } from '../industryScheme.ts';
-import { planWhatIfs, exploreScenarios } from './explore.js';
+import { planWhatIfs, exploreScenarios } from './explore.ts';
 import { requireAgentWasm, wasmAgentScenarioRun } from '../../engine/agentWasmBridge.ts';
 
 export interface ScenarioTurnAnswer {

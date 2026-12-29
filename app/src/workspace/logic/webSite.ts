@@ -6,8 +6,8 @@
 //   returnFor(ret)                         the server return of one manager as F67 entries ({ id, pct, actStart, actFinish }) and the notes
 //   accessCode()                           a random access code (shown once; the server keeps only a hash)
 import * as E from '../../engine/engine.js';
-import { isoOf } from './projectProps.js';
-import { isWork, pctNow } from './perfInput.js';
+import { isoOf } from './projectProps.ts';
+import { isWork, pctNow } from './perfInput.ts';
 import * as M from './measure.ts';
 
 export interface SiteActivity {

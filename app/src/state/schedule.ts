@@ -7,14 +7,14 @@ import { tickOnboarding } from '../onboarding/checklist.js';
 import { trendSelfTests } from '../analysis/forensics/selftest.ts';
 import { shiftDay } from '../analysis/timecost/model.ts';
 import { shiftRes } from '../analysis/timecost/playback.ts';
-import { thresholdCritical } from '../workspace/logic/critThreshold.js';
-import { levelWithOptions, engineOptionsOn } from '../workspace/logic/engineOptions.js';
+import { thresholdCritical } from '../workspace/logic/critThreshold.ts';
+import { levelWithOptions, engineOptionsOn } from '../workspace/logic/engineOptions.ts';
 import { loeHold, reserveLOE, cpmWithLOE } from '../workspace/logic/loeLoading.ts';
 import { dayGridPlan } from '../workspace/logic/dayGridCalc.ts';
 import { engineApi } from '../engine/engineApi.js';
 import { hasResourceDemand, shortCircuitZeroDemand } from '../engine/resourceDemand.ts';
-import { cpmWithCalc, calcEngineOptions } from '../workspace/logic/calcEngine.js';
-import { p6LevelProject } from '../workspace/logic/p6LiveEngine.js';
+import { cpmWithCalc, calcEngineOptions } from '../workspace/logic/calcEngine.ts';
+import { p6LevelProject } from '../workspace/logic/p6LiveEngine.ts';
 import { calcState } from '../workspace/logic/calcState.ts';
 import { runWhenSettled } from './selfTestTiming.ts';
 import { buildRecordedDisplayData, getProjectCalcProfile, hasRecordedDates } from '../views/calcProfileTypes.ts';
@@ -85,7 +85,7 @@ export const scheduleActions: MethodGroup = {
     this.calcRestore(); // the calculation profile and the Spider levelling saved with this version (state/spider.js)
     this.pushUpdate(firstLoad ? 'loaded' : 'reset', (firstLoad ? 'Loaded ' : 'Reset to ') + this.project.name, this.project.activities.length + ' activities · CPM ' + this.span(this.baseline) + this.unit());
     // after the first screen (perf-open) and in the analysis worker: on the page they froze whatever the user opened for about 1 s
-    if (firstLoad) runWhenSettled(() => import('../workspace/logic/offPage.js')
+    if (firstLoad) runWhenSettled(() => import('../workspace/logic/offPage.ts')
       .then((m) => m.offPage('selfTests', [], () => [...this.E.runSelfTests(), ...trendSelfTests()]))
       .then((tests: unknown) => this.setState({ tests }), (e: Error) => this.setState({ tests: [{ id: 'selftests', name: 'Engine self-tests', pass: false, expected: 'run', got: 'could not run: ' + e.message, ms: 0 }] })));
   },
@@ -477,7 +477,7 @@ export const scheduleActions: MethodGroup = {
       catch (e) { return (cache[key] = { rows: [], mode, error: e instanceof Error ? e.message : String(e) }); } // a loop or a plan that does not fit: an empty table with the reason, not a crashed page
     }
     cache[key] = { pending: true, rows: [], mode };
-    import('../workspace/logic/offPage.js').then((m) => m.offPage('dragTable', [project, o], () => this.E.computeDragTable(project, o)))
+    import('../workspace/logic/offPage.ts').then((m) => m.offPage('dragTable', [project, o], () => this.E.computeDragTable(project, o)))
       .then((t: unknown) => { if (this._dragCache === cache) { cache[key] = t; this.forceUpdate(); } }, () => { if (this._dragCache === cache) delete cache[key]; });
     return cache[key];
   },

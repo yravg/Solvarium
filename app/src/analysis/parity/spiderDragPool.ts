@@ -7,10 +7,10 @@
 //
 // `run` = runSpiderLevel(project, ...): it carries the Spider source, the unit and the options the levelling used. Measured (HANDOFF.md): 200 / 500 / 1000
 // activities cost 0.7 / 4.4 / 29 s on one thread, so a screen must not run it in one go.
-import { networkFromSpider } from './network.js';
+import { networkFromSpider } from './network.ts';
 import { readSpiderResourceModel, rscDragPrepare, rscDragOne } from './spiderRsc.ts';
 import { dragMap } from './rscDragCore.ts';
-import { runSpiderLevel, levelOptions, dragOptionsOf } from './spiderLevel.js';
+import { runSpiderLevel, levelOptions, dragOptionsOf } from './spiderLevel.ts';
 export { dragOptionsOf };
 
 export const DRAG_SLICE_MS: any = 16, DRAG_CHUNK = 4;

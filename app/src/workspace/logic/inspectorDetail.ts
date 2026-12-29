@@ -4,7 +4,7 @@
 // and the soft code of the built-in projects (a.codes = [name, short], the Gantt's "by code" grouping), listed first under type ''.
 // Pure: an edit returns an edited COPY of the project for api.commit (one undo step, like every other inspector edit).
 import { applyProps } from './activityProps.ts';
-import { keptCounts } from '../../agent/agent.js';
+import { keptCounts } from '../../agent/agent.ts';
 
 export type InspectorDetailTab = 'general' | 'status' | 'resources' | 'preds' | 'succs' | 'trace' | 'notes' | 'codes' | 'udfs' | 'tags' | 'expect';
 

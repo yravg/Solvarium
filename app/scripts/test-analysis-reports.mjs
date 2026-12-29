@@ -8,7 +8,7 @@ import { RIVERSIDE } from '../src/analysis/demo/riverside.ts';
 import { portfolioRow, scoreSubmission, deficiencyCsv, proposalsFromCsv, applyProposals, returnTemplateCsv, pctOf, sortRows } from '../src/analysis/reports/portfolio.ts';
 import { runHealth } from '../src/agent/dcma.js';
 import { readFileSync } from 'node:fs';
-import { VERSION, stamp, facts, traced, narrative, trace, execHtml, dcmaMd, workbook, simFacts, riskHtml, crashLeastCost } from '../src/analysis/reports/pack.js';
+import { VERSION, stamp, facts, traced, narrative, trace, execHtml, dcmaMd, workbook, simFacts, riskHtml, crashLeastCost } from '../src/analysis/reports/pack.ts';
 import { unzipSync, strFromU8 } from 'fflate';
 import { policyOf, setPolicy, expiresAt, isPast, retentionSummary, policyText, DEFAULT_YEARS } from '../src/analysis/retention.ts';
 import { createAuditLog, WARN_BYTES } from '../src/projects/auditLog.ts';

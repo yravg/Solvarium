@@ -1,5 +1,5 @@
 // worker_threads twin of src/workspace/logic/optRun.worker.ts for node tests (test-pl2-optim.mjs).
 import { parentPort } from 'node:worker_threads';
-import { restart } from '../src/workspace/logic/optRun.js';
+import { restart } from '../src/workspace/logic/optRun.ts';
 
 parentPort.on('message', (m) => parentPort.postMessage(restart(m.project, m.o)));

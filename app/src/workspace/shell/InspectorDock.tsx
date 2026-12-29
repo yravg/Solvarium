@@ -16,7 +16,7 @@ import { parseDateLoose } from '../logic/selectionOps.js';
 import ActivityComments from './ActivityComments.tsx';
 import { actFinishDay } from '../../util/finishDay.js';
 import { explainActivity } from '../../analysis/explain/scheduleExplain.js';
-import { computeActivityValueImpact } from '../../analysis/value/valueFunction.js';
+import { computeActivityValueImpact } from '../../analysis/value/valueFunction.ts';
 import FloatPathsPanel from '../../views/analysis/FloatPathsPanel.tsx';
 import TaskSplitSection from '../../views/gantt/TaskSplitSection.tsx';
 import { SPLIT_UI_LABELS } from '../../views/gantt/taskSplit.ts';

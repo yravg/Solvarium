@@ -10,10 +10,10 @@
 //   p6Options(xerText) / p6WhatIf(xerText, override)        -> the file's P6 scheduling options and the minute CPM with edited options
 import { readSchedOptions } from '../../io/schedOptions.ts';
 import { parseXER } from '../../io/xer.js';
-import { networkFromXer } from '../../analysis/parity/network.js';
-import { solveTimeCpm } from '../../analysis/parity/timeCpm.js';
+import { networkFromXer } from '../../analysis/parity/network.ts';
+import { solveTimeCpm } from '../../analysis/parity/timeCpm.ts';
 import { engineApi } from '../../engine/engineApi.js';
-import { LEVEL_FIELDS } from '../../analysis/parity/spiderLevel.js';
+import { LEVEL_FIELDS } from '../../analysis/parity/spiderLevel.ts';
 import { normalizeLimits } from './limitUse.ts';
 import { mostLikelyOf, setMostLikely } from './switches.ts';
 import { findOutOfSequence } from '../../analysis/quality/integrity.ts';

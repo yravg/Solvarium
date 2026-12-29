@@ -5,7 +5,7 @@
 // collapsed above the reply afterwards.
 import { classifyQuery, QUERY_TEMPLATES } from './templates.ts';
 import { workerFor, rosterById } from './roster.ts';
-import { extractMentions } from './agent.js';
+import { extractMentions } from './agent.ts';
 import { pillText } from './mentions.ts';
 import { requireAgentWasm, wasmAgentSteps } from '../engine/agentWasmBridge.ts';
 

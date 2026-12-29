@@ -10,7 +10,7 @@ import { withBaselineRevision } from '../../../analysis/forensics/baselineRevisi
 import { MIP_HALFSTEP, RESPONSIBILITY_NOTE, halfStep } from '../../../analysis/forensics/halfStep.ts';
 import ForensicsDragPanel from './ForensicsDragPanel.tsx';
 import { loadRegister } from '../../../analysis/forensics/eot.ts';
-import { PARTIES } from '../../../analysis/forensics/tia.js';
+import { PARTIES } from '../../../analysis/forensics/tia.ts';
 import { dmy, dm, fin, sgn, wdDiff, finishIso, finishActivity } from '../../../analysis/forensics/rev.ts';
 import { WINDOWS, PATHS, EROSION, CONCURRENCY, HALFSTEP } from '../../../analysis/forensics/demo.ts';
 import { download } from '../../../analysis/forensics/xlsx.ts';

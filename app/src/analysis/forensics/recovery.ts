@@ -1,11 +1,11 @@
 // TIA-006: a recovery plan on the impacted schedule. Takes the update and the delay events (as tiaRun does), inserts the fragnets (insertFragnets),
 // then shortens open, driving (zero-float) work, longest first, one cut at a time, re-solving after each, until the impacted finish is back on the
 // unimpacted one or nothing is left to cut. Edits come back in the agent's edit shape; nothing is applied. The delay events themselves are never cut.
-import { insertFragnets } from './tia.js';
+import { insertFragnets } from './tia.ts';
 import { prep, finishActivity, finishIso, wdDiff } from './rev.ts';
 import * as E from '../../engine/engine.js';
-import { optimiseScenario } from '../../workspace/logic/optRun.js';
-import { offPage, BIG } from '../../workspace/logic/offPage.js';
+import { optimiseScenario } from '../../workspace/logic/optRun.ts';
+import { offPage, BIG } from '../../workspace/logic/offPage.ts';
 import { requireAnalysisWasm, wasmForensicsRecoveryCritRank, wasmForensicsRecoveryOptGains } from '../../engine/analysisWasmBridge.ts';
 
 /** TIA-006 · recovery by the optimiser: the fragnets go into a copy of the update, the copy is levelled by the LST rule (before) and then

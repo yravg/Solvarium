@@ -3,7 +3,7 @@
 // A rule that Spider's documentation does not state is marked ASSUMED: here and in cmdRegBStatus.js.
 import { structureList, treeOf } from './structures.ts';
 import { makeCtx } from './ctx.js';
-import { levelledForApp } from '../../analysis/parity/spiderLevel.js';
+import { levelledForApp } from '../../analysis/parity/spiderLevel.ts';
 import { spiderAnalysis } from '../../analysis/parity/api.ts';
 import { workPerDay } from '../../analysis/parity/spiderFloats.ts';
 import { spendReport, COMMON_FIELDS, PERIODS } from './spendReport.ts';

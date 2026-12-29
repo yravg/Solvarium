@@ -7,8 +7,8 @@ import { mppDataToProject, isOleCompound, mppToProject } from '../src/io/mpp.ts'
 import { guardUpload, UPLOAD_EXTS } from '../src/io/uploadGuard.ts';
 import { detectFormat } from '../src/io/readSchedule.js';
 import { engineApi } from '../src/engine/engineApi.js';
-import { networkFromProject } from '../src/analysis/parity/network.js';
-import { solveTimeCpm } from '../src/analysis/parity/timeCpm.js';
+import { networkFromProject } from '../src/analysis/parity/network.ts';
+import { solveTimeCpm } from '../src/analysis/parity/timeCpm.ts';
 
 let n = 0;
 const ok = (c, m) => { assert.ok(c, m); n++; };

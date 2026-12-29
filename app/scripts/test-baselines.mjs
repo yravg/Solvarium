@@ -3,7 +3,7 @@
 // Usage: npm run test:baselines
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import * as V from '../src/workspace/logic/versions.js';
+import * as V from '../src/workspace/logic/versions.ts';
 import * as C from '../src/workspace/logic/compare.ts';
 import ws from '../src/i18n/ws/c08.json' with { type: 'json' };
 

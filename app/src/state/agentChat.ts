@@ -1,24 +1,24 @@
 // Agent chat: examples, send, analysis questions, proposals from analysis screens, accept/reject decisions and the Agent tab's values. Mixed into App (T-08-01).
 import { ANALYSIS_PRESETS, presetQuestion } from '../agent/analysisIntents.ts';
-import * as Agent from '../agent/agent.js';
+import * as Agent from '../agent/agent.ts';
 import AR_BEST from '../../autoresearch/best.json'; // autoresearch best score, bundled at build
 import { LIVE_TRAIN_VERSION, writeLiveTrainOn } from '../agent/trainMeta.ts';
-import { PRESETS, buildPrompt } from '../agent/presets.js';
+import { PRESETS, buildPrompt } from '../agent/presets.ts';
 import { PROVIDER_PRESETS, LOGIN_PRESET, activeProvider, providerFor, providerReady, readModelConfig, isDecisionProvider } from '../agent/models.js';
 import { loginVendorOf } from '../views/settings/model.ts';
 import { runModelLogin, runModelLogout } from '../agent/modelLogin.ts';
-import { agoLabel, historySections, providerOf } from '../agent/sessions.js';
+import { agoLabel, historySections, providerOf } from '../agent/sessions.ts';
 import { lastTurnSnippet } from '../chat/homeChat.ts';
 import { buildMatchGroups, chatToMarkdown } from '../agent/steps.ts';
 import { buildProjectSummary, inferSoftCodes } from '../agent/projectSummary.ts';
-import { chipNodeIds, localGraph } from '../agent/brain.js';
+import { chipNodeIds, localGraph } from '../agent/brain.ts';
 import { tr, getLocale } from '../i18n/index.js';
 import { getPanels, togglePane, agentDockOn } from '../workspace/logic/panels.js';
 import { ANALYSIS_TABS } from '../analysis/context.ts';
 import { accessReason, autoApplyVerdict, readApplyMode, writeApplyMode } from '../agent/autoApply.ts';
 import { getRole } from '../projects/role.ts';
 import { memoryLabel } from '../agent/rosterChat.ts';
-import { ROSTER, packInfo, rosterText } from '../agent/roster.js';
+import { ROSTER, packInfo, rosterText } from '../agent/roster.ts';
 import { readReplySpeed, writeReplySpeed } from '../agent/replySpeed.ts';
 import { examplesFor, CONSTRUCTION_EXAMPLES } from '../agent/answerExamples.ts';
 import { fwd } from './agentTurnsLoader.ts';
@@ -247,7 +247,7 @@ export const agentChatActions: MethodGroup = {
         onClick: r.kind === 'activity' && r.id ? () => out.onAgMatchFocus(r.id)
           : r.kind === 'lesson' && r.session ? () => this.agentSessionOpen(r.session)
           : r.kind === 'screen' && r.to ? () => this.setState((s: Record<string, any>) => ({ tab: r.to[0], menu: null, sub: r.to[1] ? { ...s.sub, [r.to[0]]: r.to[1] } : s.sub }))
-          : r.kind === 'mcCrit' ? () => import('../workspace/logic/chatWire.js').then(cw => cw.showMcCriticality(this, r.id)) // T-04-08: Gantt criticality colouring from the chat's Monte Carlo
+          : r.kind === 'mcCrit' ? () => import('../workspace/logic/chatWire.ts').then(cw => cw.showMcCriticality(this, r.id)) // T-04-08: Gantt criticality colouring from the chat's Monte Carlo
           : r.kind === 'undo' ? () => this.undo() // AGT-003: the auto-applied change
           : r.kind === 'apply' ? () => this.agentApplySet('accept') : r.kind === 'say' && r.text ? () => this.agentSend(r.text) // say: an AUTO-DASH A04 choice chip sends its answer
           : null,

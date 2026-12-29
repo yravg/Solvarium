@@ -572,7 +572,7 @@ await pg.selectOption('[data-testid="f51-team-act"]', 'A');
 await pg.waitForSelector('[data-testid="f51-team-T1"]');
 ok(/25 %/.test(await text('[data-testid="f51-team-sharev-T1"]')) && /75 %/.test(await text('[data-testid="f51-team-sharev-T2"]')), 'volume shares by productivity: T1 (R1 2 x 5 = 10 / h) 25 %, T2 (R2 3 x 10 = 30 / h) 75 %: ' + await text('[data-testid="f51-team-sharev-T1"]') + ' / ' + await text('[data-testid="f51-team-sharev-T2"]'));
 ok(await pg.isVisible('[data-testid="f51-lev-none"]'), 'ASG-003: before a levelling with the teams, the shared-volume card says how to get the split');
-await pg.evaluate(async () => { const C = await import('/src/workspace/logic/crews.js'); window.__wsApp.spiderLevelRun({ teams: C.teamsForEngine(window.__wsApp.project) }, { silent: true }); });
+await pg.evaluate(async () => { const C = await import('/src/workspace/logic/crews.ts'); window.__wsApp.spiderLevelRun({ teams: C.teamsForEngine(window.__wsApp.project) }, { silent: true }); });
 await pg.waitForTimeout(500);
 await pg.selectOption('[data-testid="f51-team-act"]', ''); await pg.selectOption('[data-testid="f51-team-act"]', 'A');
 await pg.waitForSelector('[data-testid="f51-lev-T1"]');

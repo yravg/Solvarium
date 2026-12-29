@@ -13,7 +13,7 @@ import schemaData from './schema.json' with { type: 'json' };
 //   mcpTools()         -> [{ name, title, description, inputSchema, outputSchema, annotations }]   (reads, engine runs and propose: no write, no UI, no deploy)
 //   scopeText(scopes, lang) -> [{ scope, tier, text }]   en | id, from i18n/ws/plg.js
 import PLG from '../i18n/ws/plg.json' with { type: 'json' };
-import { SCOPES, scopeTier, isConnectorScope } from './manifest.js';
+import { SCOPES, scopeTier, isConnectorScope } from './manifest.ts';
 
 export interface SchemaArg {
   name: string;

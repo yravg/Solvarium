@@ -9,7 +9,7 @@ import strings from '../../i18n/ws/mods.json' with { type: 'json' };
 import { modPoints, readSafe, slashList, parseSlash, menuItemsOf, panelId, BUILTINS } from '../../plugins/modsCore.ts';
 import { runMod, onMods, modErrors, proposeMod } from '../../plugins/modHost.ts';
 import { viewText } from '../../plugins/viewTree.ts';
-import { PRESETS } from '../../agent/presets.js';
+import { PRESETS } from '../../agent/presets.ts';
 import ModView from './ModView.tsx';
 import './mods.css';
 

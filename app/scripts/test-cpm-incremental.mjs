@@ -13,8 +13,8 @@ import { runBench, BENCHES } from '../src/workspace/logic/perfMonitor.ts';
 import { prepare } from '../src/analysis/risk/mc.js';
 import { buildKernel } from '../src/analysis/risk/cpmKernel.ts';
 import { benchSpiderFile } from './spider-bench-synth.mjs';
-import { networkFromSpider } from '../src/analysis/parity/network.js';
-import { solveTimeCpm, solveTimeCpmFrom } from '../src/analysis/parity/timeCpm.js';
+import { networkFromSpider } from '../src/analysis/parity/network.ts';
+import { solveTimeCpm, solveTimeCpmFrom } from '../src/analysis/parity/timeCpm.ts';
 import { commitEdit } from '../src/state/commit.ts';
 import { readSpiderResourceModel, solveSpiderRsc } from '../src/analysis/parity/spiderRsc.ts';
 

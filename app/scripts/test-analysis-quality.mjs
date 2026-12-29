@@ -7,8 +7,8 @@ import { runGuards, findLoops, findOutOfSequence } from '../src/analysis/quality
 import { outOfSequence } from '../src/analysis/forensics/oos.ts';
 import { runDcma14, constraintMap, drillRows, dcmaReportHtml, dcmaMarkdown, dcmaReportCsv, drillCsv, THRESHOLD_SET, DEFAULT_THRESHOLDS, THRESHOLD_ROWS, gaoRef, gaoTip, thresholdSetText } from '../src/analysis/quality/dcma14.ts';
 import { writeXlsx } from '../src/analysis/quality/xlsx.ts';
-import { LIBRARY, CATEGORIES, validateDef, validateFields, SCHEME_FORMAT, evaluate, libraryByCode, DCMA_MAP, presetScheme, exportScheme, importScheme, runScheme, composite, compile, schemeMarkdown } from '../src/analysis/quality/metrics.js';
-import { failingFirst, versionDelta, defOf } from '../src/analysis/quality/metrics.js';
+import { LIBRARY, CATEGORIES, validateDef, validateFields, SCHEME_FORMAT, evaluate, libraryByCode, DCMA_MAP, presetScheme, exportScheme, importScheme, runScheme, composite, compile, schemeMarkdown } from '../src/analysis/quality/metrics.ts';
+import { failingFirst, versionDelta, defOf } from '../src/analysis/quality/metrics.ts';
 // the DCMA preset's definition of check #no (its CP2 is the strict CPLI against the baseline, AUD2-C2, as runDcma14)
 const dcmaDef = no => defOf(presetScheme('DCMA').metrics.find(m => m.code === DCMA_MAP[no]));
 import { buildRibbon, axisBlock, cellActs, actsCsv, ribbonOrder, ribbonCsv, ribbonMarkdown } from '../src/analysis/quality/ribbon.ts';
@@ -19,7 +19,7 @@ import { loadSchemes, saveSchemes, createSet, updateSet, duplicateSet, deleteSet
 import { HEADLINE, DEFAULT_WEIGHTS, maturity, compositeOf, buildScorecard, headerScore } from '../src/analysis/quality/scorecard.ts';
 import { precheck, xmlProblem, noActivities } from '../src/io/importCheck.ts';
 import { longLags, sortDrill, cpliMissing } from '../src/analysis/quality/dcma14.ts';
-import { STANDARDS, PRESETS, STARTER_NOTE } from '../src/analysis/quality/metrics.js';
+import { STANDARDS, PRESETS, STARTER_NOTE } from '../src/analysis/quality/metrics.ts';
 import { groupCards, PRD_GROUPS, xerVersionOf, scorecardMarkdown } from '../src/analysis/quality/scorecard.ts';
 import { negativeFloatGroups, constraintFloat, NEG_GROUPS } from '../src/analysis/quality/floatDiag.ts';
 import { scoreTrend, sparkline } from '../src/analysis/quality/trend.ts';
@@ -55,7 +55,7 @@ if (sec('F05 integrity guards', 'guards')) {
   ok(g.loops.length === 1 && g.loops[0].join() === 'B,C,D', 'loop named B → C → D');
   ok(findLoops(mk([['A', 1, 'A']])).length === 1, 'self-link is a loop');
   ok(g.blocked.text === 'Circular logic B → C → D → B', 'blocked names the loop', g.blocked.text);
-  const { facts: packFacts } = await import('../src/analysis/reports/pack.js');
+  const { facts: packFacts } = await import('../src/analysis/reports/pack.ts');
   const lf = packFacts(E, loop, '2026-01-05');
   ok(!lf.ok && lf.blocked && /Circular logic B → C → D → B/.test(lf.error), 'report export refuses a looped network', lf.error);
   const appSrc = appSource();
@@ -68,7 +68,7 @@ if (sec('F05 integrity guards', 'guards')) {
   const lmd = logicIntegrityMd(runGuards(red));
   ok(lmd.startsWith('## Logic integrity') && lmd.includes('- Redundant links: 1') && lmd.includes('  - A→D via B → C') && lmd.includes('- Loops: 0'), 'Logic integrity section lists each guard and its findings');
   ok(logicIntegrityMd(runGuards(loop)).includes('**Not scored: Circular logic B → C → D → B.**'), 'Logic integrity section names a blocking loop');
-  const { facts: pf, dcmaMd: pmd, stamp: pst } = await import('../src/analysis/reports/pack.js');
+  const { facts: pf, dcmaMd: pmd, stamp: pst } = await import('../src/analysis/reports/pack.ts');
   ok(pmd(red, pf(E, red, '2026-01-05'), pst({ rev: 'R1', name: 'x', dataDate: '—' }, null)).includes('## Logic integrity'), 'DCMA Markdown report carries the Logic integrity section');
   ok(dcmaMarkdown({ name: 'P' }, { rows: [], counts: {} }, undefined, lmd).includes('## Logic integrity'), 'Issue report carries the Logic integrity section');
   const prog = mk([['A', 0, '', { status: 'Complete', actStart: 0, actFinish: 0 }], ['B', 5, 'A', { status: 'Complete', actStart: 0, actFinish: 8 }],
@@ -371,7 +371,7 @@ if (sec('F08/F09 Metrics screen', 'metrics')) {
   const h = render('metrics', ctxOf('metrics', null));
   ok(h.includes('data-testid="metrics-screen"') && h.includes('10.3% · 3/29') && h.includes('78.0') && h.includes('showing 20 of 44') && h.includes('FL1 · High float') && h.includes('data-testid="assure-demo-band"'), 'demo renders the artboard values');
   // T-26-02: filter builder and a live preview on the Riverside Depot fixture, in the demo too
-  const { clauseOf } = await import('../src/analysis/quality/metrics.js');
+  const { clauseOf } = await import('../src/analysis/quality/metrics.ts');
   ok(clauseOf('crit', 'is') === 'crit' && clauseOf('ms', 'not') === 'NOT ms' && clauseOf('tf_wd', '>', ' 44 ') === 'tf_wd > 44', 'builder clauses: flag, NOT flag, field op value');
   const fxp = (h.match(/data-testid="metric-fixture-preview"[\s\S]*?Riverside Depot fixture · (\d+) counted/) || [])[1];
   const riv = buildConstruction(), rs = scheduleOf(riv, solveCPM(riv)), fl1 = evaluate(libraryByCode.get('FL1'), rs);
@@ -909,7 +909,7 @@ if (sec('WP1 quality screens: drill WBS and sort, scorecard groups, float panels
 }
 
 if (sec('G34 ALICE schedule quality', 'metrics')) {
-  const Q = await import('../src/analysis/quality/metrics.js');
+  const Q = await import('../src/analysis/quality/metrics.ts');
   const preset = Q.PRESETS && Q.PRESETS.ALICE;
   ok(!!preset && preset.metrics.length === 13, 'ALICE preset lists M01–M13');
   if (preset) {

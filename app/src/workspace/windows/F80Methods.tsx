@@ -7,8 +7,8 @@ import React, { useCallback, useMemo, useState } from 'react';
 import { tr } from '../../i18n/index.js';
 import { Btn, Chip, Sec } from './c04kit.tsx';
 import { normalizeMethods, resolveMethods, scopeIds, scopeLabel, methodLabel, applyMethods, SCOPE_KINDS } from '../logic/methods.ts';
-import { wbsCodes } from '../logic/wbsCodes.js';
-import { savedOf, evalFilter } from '../logic/filterBuilder.js';
+import { wbsCodes } from '../logic/wbsCodes.ts';
+import { savedOf, evalFilter } from '../logic/filterBuilder.ts';
 
 const crewText = (crew?: Record<string, number> | null): string => Object.entries(crew || {}).map(([k, u]) => k + ' ' + u).join(', ');
 const crewParse = (s: string | undefined): Record<string, number> => Object.fromEntries(String(s || '').split(',').map(x => x.trim()).filter(Boolean).map(x => { const m = x.match(/^(\S+)\s*[:=]?\s*(-?\d+(?:\.\d+)?)$/); return m ? [m[1], +m[2]] : [x, NaN]; }));

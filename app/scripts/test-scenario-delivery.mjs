@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { strFromU8, strToU8, zipSync } from 'fflate';
 import { buildConstruction, airl, solveCPM, makeOrder } from '../src/engine/engine.js';
-import { studySource, forecast } from '../src/workspace/logic/whatIfFile.js';
+import { studySource, forecast } from '../src/workspace/logic/whatIfFile.ts';
 import { decodeSlvDocument } from '../src/io/slvFormat.js';
 import { safeUnzip } from '../src/io/safeZip.ts';
 import { readXerArchive } from '../src/io/xerArchive.ts';
@@ -33,7 +33,7 @@ const {projectToGanttWorkbook,readGanttWorkbook}=await import('../src/io/xlsxGan
 const {boardSpec,threeSpec,simplePlan,solutionSpec,fromEntries}=await import('../src/views/whatif/deliverySources.ts');
 const {runRecoveryLab,runSimpleTia}=await import('../src/workspace/logic/simpleWhatIf.ts');
 const {compare}=await import('../src/projects/demoRisk.ts');
-const {findSolutions}=await import('../src/agent/workflow/explore.js');
+const {findSolutions}=await import('../src/agent/workflow/explore.ts');
 const {simulate}=await import('../src/analysis/risk/mc.js');
 const zones=['Asia/Jakarta','America/Los_Angeles','Pacific/Kiritimati'],env=process.env.TZ;
 try{for(const zone of zones){process.env.TZ=zone;eq(out.bytes,(await buildPack(spec)).bytes);}}finally{if(env==null)delete process.env.TZ;else process.env.TZ=env;}
@@ -73,7 +73,7 @@ console.log('PASS: three zones, original layout, per-case privacy, invalid input
 
 const {crashSpec}=await import('../src/io/scenarioDelivery/cost.ts');
 const {emptyInputs,priceProject}=await import('../src/analysis/timecost/costs.js');
-const {crashModel}=await import('../src/analysis/timecost/crash.js');
+const {crashModel}=await import('../src/analysis/timecost/crash.ts');
 const {scenarioRecord}=await import('../src/analysis/timecost/model.ts');
 const priced={...p,dataDate:0,activities:[...p.activities,{id:'E',name:'Complete',cal,req:{},dur:0,preds:[{id:'C',type:'FS',lag:0}]}]};
 const costs=emptyInputs();costs.indirectEndMilestone='E';costs.money.indirectRateWeek=210;

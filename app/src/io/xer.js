@@ -18,12 +18,12 @@
 // dates and the raw values stay in `meta` for comparison.
 import { makeCalendar, toXER, wdBetween, solveCPM } from '../engine/engine.js';
 import { engineApi } from '../engine/engineApi.js';
-import { drivingSet } from '../analysis/timecost/crash.js';
+import { drivingSet } from '../analysis/timecost/crash.ts';
 import { buildP6Exact, p6Of, p6Day, p6Stamp as p6ExactStamp } from '../analysis/p6dates/p6dates.ts';
 import { projectSelection, readSchedOptions, xerVersionInfo, XER_MIN, XER_MAX } from './schedOptions.ts';
 import { fieldsFromRow, taskPatch } from './p6TaskFields.ts';
 import { applyP6Aliases } from './p6Alias.ts';
-import { longestPath } from '../analysis/parity/timeCpm.js';
+import { longestPath } from '../analysis/parity/timeCpm.ts';
 import { checkDataDate, dataDateWarning } from '../analysis/progress/dataDate.ts';
 import { deriveDemand } from './assignments.ts';
 import { bestEffort } from '../util/safe.ts';

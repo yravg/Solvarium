@@ -11,27 +11,27 @@
 // calculation are what the Gantt shows for the same file: the session calls the same functions and never a second calculation.
 // Exit code: 0 clean, 1 finished with warnings (a shortened command, a tolerant key, a skipped unsupported command), 2 a command aborted or was refused (the run stops).
 // A dry run works on a copy: nothing is written, the audit rows that a real run would write are listed in `planned`.
-import { parseScript, expandStd, fmtScriptDate } from './cmdScript.js';
+import { parseScript, expandStd, fmtScriptDate } from './cmdScript.ts';
 import { entryOf, checkArgs, policyOf, argDigest } from './cmdRegistry.js';
 import { executeCommand } from './cmdRef.ts';
 import { readTsvSet, projectToTsv } from './spiderTsv.ts';
 import { spiderAnalysis } from '../../analysis/parity/api.ts';
-import { runSpiderLevel, levelledForApp, previousVersionOf, LEVEL_FIELDS } from '../../analysis/parity/spiderLevel.js';
+import { runSpiderLevel, levelledForApp, previousVersionOf, LEVEL_FIELDS } from '../../analysis/parity/spiderLevel.ts';
 import { spiderCostRollup } from '../../analysis/parity/spiderProject.ts';
-import { readSkills, fixSkills } from './crews.js';
+import { readSkills, fixSkills } from './crews.ts';
 import * as K from './financeCommands.ts';
 import { syncSpiderSource } from '../../io/spiderEdit.ts';
 import { serializeProject, reviveProject } from '../../projects/store.ts';
-import { costFields, stripCosts } from './versions.js';
+import { costFields, stripCosts } from './versions.ts';
 import { simulate } from '../../analysis/risk/mc.js';
 import { pct } from '../../analysis/risk/sample.ts';
-import { readMember, consolidate } from './portfolio.js';
+import { readMember, consolidate } from './portfolio.ts';
 import { parityHandlers } from './cmdParity.ts';
 import { regBHandlers } from './cmdRegB.ts';
-import { readRecord, evaluateRow, planOf, hpdOf } from './perfInput.js';
+import { readRecord, evaluateRow, planOf, hpdOf } from './perfInput.ts';
 import { defaultManagers, phaseOf } from './measure.ts';
 import { schedHandlers } from './cmdSched.ts';
-import { deadlineWdOf, newProjectPayload } from './projectProps.js';
+import { deadlineWdOf, newProjectPayload } from './projectProps.ts';
 import { isoAddDays as addDays } from '../../util/dates.ts'; // CODE-17
 
 const enc = (s) => new TextEncoder().encode(s), dec = (b) => new TextDecoder().decode(b);

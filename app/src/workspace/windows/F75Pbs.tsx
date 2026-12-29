@@ -4,7 +4,7 @@
 import React, { useState, useEffect, useMemo, useRef, useCallback } from 'react';
 import type { DragEvent, KeyboardEvent, ReactElement, ReactNode } from 'react';
 import * as B from '../logic/pbsEdit.ts';
-import * as PF from '../logic/portfolio.js';
+import * as PF from '../logic/portfolio.ts';
 import { Chip, Btn, Sec, Row, Lab } from './c11kit.tsx';
 import { G as RawG } from '../shell/glyphs.jsx';
 const G = RawG as unknown as (p: { n: string; s?: number; style?: unknown; cls?: string }) => ReactElement | null;

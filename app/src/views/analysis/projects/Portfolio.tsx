@@ -2,7 +2,7 @@ import React, { useEffect, useRef, useState } from 'react';
 import type { ChangeEvent, CSSProperties, ReactElement, ReactNode } from 'react';
 import { Th, Mark, Tag, Seg, Head, download } from '../reports/bits.tsx';
 import { compareSubmittals, filterSubmittals, sortRows, sortBy, scoreScheme, deficiencyCsv, deficiencyMd, deficiencyText, DEFAULT_GATES, submittalStore, submittalRecords, submittalRecord, registerRow, setRouteStep, submittalCsv, APPROVAL_ROLES, ROUTE_DECISIONS, topRiskCount, daysToNext, TOP_RISK_SCORE, returnTemplateCsv, proposalsFromCsv, applyProposals, acceptNote, dmy, filterProposals, flagged, finishPreview } from '../../../analysis/reports/portfolio.ts';
-import { runScheme, presetScheme, PRESETS } from '../../../analysis/quality/metrics.js';
+import { runScheme, presetScheme, PRESETS } from '../../../analysis/quality/metrics.ts';
 import { scheduleOf } from '../../../analysis/quality/schedule.ts';
 import { loadSchemes, schemeOfSet } from '../../../analysis/quality/schemeStore.ts';
 import { readSchedule } from '../../../io/readSchedule.js';

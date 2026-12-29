@@ -2,8 +2,8 @@
 // Synthetic Spider JSON, hand-computed (2024-01-01 is a Monday, calendar 8-12 + 13-17). The probe-backed numbers (cpm_v2_check 1km_road.002, CPM22 v26) are in the harness.
 //
 // Usage: npm run test:fix-cpm
-import * as NW from '../src/analysis/parity/network.js';
-import { solveTimeCpm } from '../src/analysis/parity/timeCpm.js';
+import * as NW from '../src/analysis/parity/network.ts';
+import { solveTimeCpm } from '../src/analysis/parity/timeCpm.ts';
 import * as E from '../src/engine/engine.js';
 import * as AT from '../src/workspace/logic/activityTypes.ts';
 import { checkWarnings, WARNING_RULES } from '../src/workspace/logic/calcReport.ts';

@@ -16,7 +16,7 @@
 //   pendingHooks() / dropHook(id) / onHooks(fn)              proposals and cards waiting in the F172 Hooks tab
 //   acceptHook(api, proposal)                                 Accept (one undo step); the cpm.solved of that commit runs no hook (no accept loop)
 import { bestEffort } from '../util/safe.ts';
-import { SPIDER_SCRIPT_SCOPES, scopeTier } from './manifest.js';
+import { SPIDER_SCRIPT_SCOPES, scopeTier } from './manifest.ts';
 import { runRoutine, routinesForEvents, tierRank } from '../workspace/logic/routines.ts';
 import { createGuard } from '../workspace/logic/bindingsCore.ts';
 import { addStrings } from '../i18n/index.ts';

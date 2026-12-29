@@ -41,7 +41,7 @@ import {
   upsertProjectExpense,
   collectProjectExpenses,
 } from '../src/io/slvDictionaries.ts';
-import { addBaselineCopy, assignBaselineSlot } from '../src/analysis/baselines/baselines.js';
+import { addBaselineCopy, assignBaselineSlot } from '../src/analysis/baselines/baselines.ts';
 import { P6_DOCK_MODES, normalizeDockMode } from '../src/workspace/p6bp/dockPanes.ts';
 import { ACTIONS } from '../src/workspace/p6mode/actions.ts';
 

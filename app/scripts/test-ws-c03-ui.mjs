@@ -4,7 +4,7 @@
 import { chromium } from 'playwright';
 import * as E from '../src/engine/engine.js';
 import { linkFilter, beamOf } from '../src/workspace/logic/ganttPanes.js';
-import { planMove, planDuration, planLink, drivingPredOf } from '../src/workspace/logic/ganttEdit.js';
+import { planMove, planDuration, planLink, drivingPredOf } from '../src/workspace/logic/ganttEdit.ts';
 
 const BASE = process.env.UI_URL || 'http://localhost:33033';
 const only = process.argv.slice(2);

@@ -12,7 +12,7 @@ import plsStrings from '../src/i18n/ws/pls.json' with { type: 'json' };
 import boardsStrings from '../src/i18n/ws/boards.json' with { type: 'json' };
 addStrings(plsStrings);
 addStrings(boardsStrings);
-import { SOLAR_VBP_GOLDEN } from '../src/analysis/value/valueFunction.js';
+import { SOLAR_VBP_GOLDEN } from '../src/analysis/value/valueFunction.ts';
 import * as SolSet from '../src/analysis/optimize/solutionSet.ts';
 import { optimizeAcrossPlans, scoreTargeted } from '../src/analysis/optimize/solutionMetrics.ts';
 import { scan } from './test-jsx-literals.mjs';

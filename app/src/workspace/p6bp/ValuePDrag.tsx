@@ -7,7 +7,7 @@ import {
   computeActivityValueImpact,
   evaluateProjectValue,
   evaluateValueDistribution,
-} from '../../analysis/value/valueFunction.js';
+} from '../../analysis/value/valueFunction.ts';
 
 addStrings(p6bp4);
 

@@ -5,7 +5,7 @@ import * as RP from '../src/workspace/logic/refPaths.ts';
 import * as S from '../src/workspace/logic/selectionOps.js';
 import * as TX from '../src/workspace/logic/tableExport.ts';
 import { buildExport } from '../src/workspace/logic/exportFormats.ts';
-import * as AC from '../src/workspace/logic/access.js';
+import * as AC from '../src/workspace/logic/access.ts';
 import { parseXER } from '../src/io/xer.js';
 import { linkOf } from '../src/workspace/logic/userFields.js';
 

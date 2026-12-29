@@ -4,10 +4,10 @@
 //
 //   daygridAnalysis(project, startDate)  -> { ok, a: { rows, byCode, net, res }, unmapped } | { ok: false }
 //   daygridDrag(a, calendar)             -> Map code -> { h, d }   DRAG of every activity (re-solves the minute CPM once per activity)
-import { solveTimeCpm } from '../../analysis/parity/timeCpm.js';
+import { solveTimeCpm } from '../../analysis/parity/timeCpm.ts';
 import { computeSpiderDrag } from '../../analysis/parity/spiderDrag.ts';
 import { dayGridNet, critTypes } from './floatReview.ts';
-import { effectiveReview } from './critThreshold.js';
+import { effectiveReview } from './critThreshold.ts';
 
 const cache = new WeakMap();
 

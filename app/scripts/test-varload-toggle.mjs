@@ -1,7 +1,7 @@
 // L-11 variable load toggle on the day grid: ext.F18.varLoad (off | spider | extend | minimum) read by levelWithOptions, ranges from the F11 assignments.
 //   off (default) = levelWithOptions is today's levelAroundLOE, byte for byte; the other modes only act on a variable assignment with a Number min below Number x Load.
 import * as E from '../src/engine/engine.js';
-import { levelWithOptions, engineOptionsOn } from '../src/workspace/logic/engineOptions.js';
+import { levelWithOptions, engineOptionsOn } from '../src/workspace/logic/engineOptions.ts';
 import { varLoadMode, varLoadRanges, varLoadOption } from '../src/workspace/logic/varLoad.ts';
 import { normalizeRcsOptions, RCS_DEFAULTS } from '../src/workspace/logic/calcOptions.ts';
 

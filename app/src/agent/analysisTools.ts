@@ -3,7 +3,7 @@
 // env: { schedule (agent/scheduleApi.js), project, meta{name,rev,dataDate,startDate}, parity, F (pack.facts), sim (pack.simFacts),
 //        crash [{id,maxCutWd,slope}] (Time–Cost inputs), monthly (forensics runPeriod result or null),
 //        isDemo, demo (RIVERSIDE) }
-import { crashLeastCost, trace } from '../analysis/reports/pack.js';
+import { crashLeastCost, trace } from '../analysis/reports/pack.ts';
 import { dcmaCounts, dcmaCoreFindings } from './dcma.js';
 import { isoAdd, dmy } from '../analysis/reports/portfolio.ts';
 import { MONTHLY, TIA_FOOT, EOT_REGISTER } from '../analysis/forensics/demo.ts';
@@ -14,7 +14,7 @@ import { diffRevisions, CAT_LABEL } from '../analysis/forensics/diff.ts';
 import { runGuards, guardFindings } from '../analysis/quality/integrity.ts';
 import { proposeCleanse, applyProposals } from '../analysis/quality/cleanse.ts';
 import { expandTemplate } from '../analysis/risk/uncertainty.ts';
-import { proposeRisks, validateRisk, acceptProposal, CATEGORIES as RISK_CATEGORIES } from '../analysis/risk/register.js';
+import { proposeRisks, validateRisk, acceptProposal, CATEGORIES as RISK_CATEGORIES } from '../analysis/risk/register.ts';
 import { scopeLessons, lessonLine } from './brain.ts';
 import { docRisks, kbFacts } from './docRisks.ts';
 import { buildGrounding } from './models.js';

@@ -17,7 +17,7 @@ import { cleanSpatial, spatialOf, applySpatial, nextStoreyGuid, setLayout, moveT
 import { cleanSets, setsOf, addSet, editSet, removeSet, moveSet, copySets, pasteSets, ruleIds, modelSig, setTree } from '../src/bim/sets.ts';
 import { DEFAULT_SETTINGS as DEFAULT_GANTT, normalizeSettings } from '../src/analysis/gantt/settings.js';
 import { catalog } from '../src/workspace/logic/tableEngine.ts';
-import { evalFilter } from '../src/workspace/logic/filterBuilder.js';
+import { evalFilter } from '../src/workspace/logic/filterBuilder.ts';
 import * as E from '../src/engine/engine.js';
 import { elementMilestones, addMilestone, lockMilestone, unlockMilestone } from '../src/bim/milestones.ts';
 

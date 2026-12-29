@@ -2,7 +2,7 @@
 // parser (agent/agent.js), plus two kinds the agent has no word for: an access date ("until 2025-10-01" = SNET constraint) and a resource
 // limit ("only 2 jacking sets" = capacity). The text never guesses targets: no activity found = a question, not a spec.
 // The do-nothing scenario is the live project with the spec's edits applied (applyEdits keeps calendars; nothing else changes).
-import * as Agent from '../agent/agent.js';
+import * as Agent from '../agent/agent.ts';
 
 export interface DisruptionSpec {
   text?: string;

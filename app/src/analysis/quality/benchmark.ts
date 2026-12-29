@@ -2,7 +2,7 @@
 // dates or names kept), tagged by sector and contractor; a revision is positioned against the set's quartiles.
 import { runDcma14 } from './dcma14.ts';
 import { compositeOf, DEFAULT_WEIGHTS } from './scorecard.ts';
-import { runScheme } from './metrics.js';
+import { runScheme } from './metrics.ts';
 
 export const STORE_KEY: any = 'schedmate.benchmark.v1';
 export const THIN: any = 8;

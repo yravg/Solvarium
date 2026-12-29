@@ -20,8 +20,8 @@ import { solveCPM, airl, airlCritical, makeOrder, makeCalendar } from '../../eng
 import { blockRng, inverse, sample, pct, checkOmlp, normal, normCdf } from './sample.ts';
 import { groupIndex } from './correlate.ts';
 import { buildKernel, buildCsr } from './cpmKernel.ts';
-import { networkFromXer, networkFromProject } from '../parity/network.js';
-import { solveTimeCpm } from '../parity/timeCpm.js';
+import { networkFromXer, networkFromProject } from '../parity/network.ts';
+import { solveTimeCpm } from '../parity/timeCpm.ts';
 import { hourKernelFor } from './hourKernel.ts';
 import { spiderSamplerFor } from './spiderSampler.ts';
 import { requireAnalysisWasm, wasmRiskMcStatsBatch } from '../../engine/analysisWasmBridge.ts';

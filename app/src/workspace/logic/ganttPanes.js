@@ -18,8 +18,8 @@ import { costPanel, evaPanel } from '../../analysis/gantt/resource.ts';
 import { spiderEvaPanel } from '../../analysis/gantt/spiderPanes.ts';
 import { progressPct } from '../../analysis/gantt/progress.ts';
 import { materialSeries, normalizeMaterials } from './materials.js';
-import { fundingSchedule } from './finance.js';
-import { dayOf } from './projectProps.js';
+import { fundingSchedule } from './finance.ts';
+import { dayOf } from './projectProps.ts';
 import { ratio as ratioOf } from './a11y.js';
 
 export const PALETTE_KEYS = ['normal', 'critical', 'group', 'root', 'hammock', 'baseline', 'actual', 'resource'];

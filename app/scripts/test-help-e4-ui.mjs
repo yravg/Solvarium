@@ -206,7 +206,7 @@ if (run('ACCESS')) {
   await pg.waitForSelector(sel('f09-rowof'), { timeout: 30000 });
   const n0 = Number((await text(pg, 'f09-rowof')).match(/(\d+)\D*$/)[1]);
   const first = await pg.evaluate(async () => {
-    const AC = await import('/src/workspace/logic/access.js'); const api = window.__wsApi; const id = api.project().activities[0].id;
+    const AC = await import('/src/workspace/logic/access.ts'); const api = window.__wsApi; const id = api.project().activities[0].id;
     let org = AC.demoOrg(); const r = AC.setObjectRight(org, { user: 'u2', kind: 'activity', id, level: 'none' }, 'u1'); org = r.org;
     api.setExt('F74', { ...(api.ext('F74') || {}), org }, 'smoke'); localStorage.setItem('airl.ws.F74.by', JSON.stringify('u2')); return id;
   });

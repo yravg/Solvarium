@@ -10,7 +10,7 @@ import { reviewRegister } from '../src/analysis/drafts/review.ts';
 import { readComments, mapComments, COMMENT_ASK } from '../src/analysis/drafts/comments.ts';
 import { REVIEW_KINDS, ALL_KINDS, reviewIntent, reviewDraft, actFacts } from '../src/analysis/drafts/reviewDrafts.ts';
 import { draftFacts } from '../src/analysis/drafts/facts.ts';
-import { toModel, draftIntent } from '../src/analysis/drafts/drafts.js';
+import { toModel, draftIntent } from '../src/analysis/drafts/drafts.ts';
 import { build } from '../src/workspace/logic/reportFormats.ts';
 import { draftReply, commentsReply, buildDraft } from '../src/agent/draftChat.ts';
 import { routeAnswer } from '../src/agent/answers.ts';

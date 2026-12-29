@@ -1,5 +1,5 @@
 // Web Worker for one seeded restart (ENG-023). The same restart() runs on the page when no worker can start.
-import { restart } from './optRun.js';
+import { restart } from './optRun.ts';
 
 interface OptRunWorkerMessage {
   project: unknown;

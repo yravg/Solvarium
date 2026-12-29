@@ -2,7 +2,7 @@
 import { isoAddDays } from '../../util/dates.ts';
 import { finishDayOf } from '../../util/finishDay.js';
 import { engineApi } from '../../engine/engineApi.js';
-import { cpmWithCalc } from './calcEngine.js';
+import { cpmWithCalc } from './calcEngine.ts';
 import {
   activityPctType,
   applyActivityProgress,

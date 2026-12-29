@@ -4,7 +4,7 @@
 import React, { useMemo } from 'react';
 import type { KeyboardEvent as ReactKeyboardEvent, MouseEvent as ReactMouseEvent } from 'react';
 import { tr } from '../../i18n/index.js';
-import { isoOf } from '../logic/projectProps.js';
+import { isoOf } from '../logic/projectProps.ts';
 import { linksOf } from '../../bim/links.ts';
 import { elementMilestones, addMilestone, lockMilestone, unlockMilestone } from '../../bim/milestones.ts';
 

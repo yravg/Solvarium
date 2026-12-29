@@ -12,8 +12,8 @@
 //   storageUsage(storage)                              -> { bytes, groups: [{ prefix, bytes }] }  what this app keeps in localStorage
 //   moneyCheck(E, project, plan)                       -> { lines, sum, total, cents, exact }   line items add to the total to the cent
 import { projectToSpiderJSON } from '../../io/spider.js';
-import { networkFromSpider } from '../../analysis/parity/network.js';
-import { solveTimeCpm } from '../../analysis/parity/timeCpm.js';
+import { networkFromSpider } from '../../analysis/parity/network.ts';
+import { solveTimeCpm } from '../../analysis/parity/timeCpm.ts';
 
 export interface BenchDef {
   id: string;

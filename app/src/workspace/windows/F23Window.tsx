@@ -4,7 +4,7 @@
 // (one Undo step, saved with the version); the rest is the F23 record on the project (project.ext.F23); code / version / notes go to the Projects store.
 import React from 'react';
 import { tr } from '../../i18n/index.js';
-import { limitStrip, dcmaBands, timeUnits, portfolioView, rebandTable, normalizeProps, dayOf, isoOf, deadlineWdOf, finishDayOfWd, floatRows, criticalCount, thresholdCounts, rebandRegister, RISK_CLASSES, checkProjectCode, portfolioPending, NEW_PROJECT_TEMPLATES } from '../logic/projectProps.js';
+import { limitStrip, dcmaBands, timeUnits, portfolioView, rebandTable, normalizeProps, dayOf, isoOf, deadlineWdOf, finishDayOfWd, floatRows, criticalCount, thresholdCounts, rebandRegister, RISK_CLASSES, checkProjectCode, portfolioPending, NEW_PROJECT_TEMPLATES } from '../logic/projectProps.ts';
 import { createFromProperties } from '../logic/createProject.ts';
 import { useAppRev, Chip, Btn, Sec, Check, Radio, Tabs, signed } from './c04kit.tsx';
 import { normDepth } from '../logic/undoHistory.ts';

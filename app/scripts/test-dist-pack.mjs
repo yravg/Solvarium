@@ -1,7 +1,7 @@
 // E-06 distribution packages and node-level merge (logic/distPack.js + recordMerge in logic/access.js). Synthetic project, every expected value worked out by hand.
 // Run from app/: node scripts/test-dist-pack.mjs
 import assert from 'node:assert/strict';
-import { demoOrg, recordMerge } from '../src/workspace/logic/access.js';
+import { demoOrg, recordMerge } from '../src/workspace/logic/access.ts';
 import * as DP from '../src/workspace/logic/distPack.ts';
 
 let n = 0;

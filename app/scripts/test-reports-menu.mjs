@@ -11,7 +11,7 @@ const src = (p) => readFileSync(join(app, 'src', p), 'utf8');
 let fails = 0;
 const ok = (c, m) => { console.log((c ? '  ✓ ' : '  ✗ ') + m); if (!c) fails++; };
 
-const R = await import('../src/workspace/logic/reportsMenu.js');
+const R = await import('../src/workspace/logic/reportsMenu.ts');
 const { loadFeatures } = await import('./lib-workspace.mjs');
 const feats = (await loadFeatures()).map(x => x.d), features = new Map(feats.map(f => [f.id, f]));
 const { menusDropdown } = await import('../src/workspace/logic/ribbonMenus.ts');

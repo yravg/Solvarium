@@ -35,8 +35,8 @@ import { setEngineRules, usedRules, missingRules } from '../src/plugins/engineLi
 import { ruleStampItems } from '../src/analysis/parity/stamp.ts';
 import { spiderActions } from '../src/state/spider.ts';
 import { ioActions } from '../src/state/io.js';
-import { levelWithOptions } from '../src/workspace/logic/engineOptions.js';
-import { stamp, execHtml } from '../src/analysis/reports/pack.js';
+import { levelWithOptions } from '../src/workspace/logic/engineOptions.ts';
+import { stamp, execHtml } from '../src/analysis/reports/pack.ts';
 import { rankBoard } from '../src/community/challenge.ts';
 import { tr } from '../src/i18n/index.ts';
 

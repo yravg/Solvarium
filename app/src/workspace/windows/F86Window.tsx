@@ -4,7 +4,7 @@
 // returns a proposal and never applies it.
 import React from 'react';
 import { Btn, Chip, Sec, Tabs } from './c04kit.tsx';
-import { loadWiki, saveWiki, getPage } from '../logic/wiki.js';
+import { loadWiki, saveWiki, getPage } from '../logic/wiki.ts';
 import * as K from '../logic/skills.ts';
 import { approvalError } from '../logic/approve.ts';
 import * as R from '../logic/routines.ts';
@@ -16,7 +16,7 @@ import { orgRequest, collabClient } from '../logic/collab.ts';
 import F86Lab from './F86Lab.tsx';
 import { summaryOf } from '../logic/boardsSkills.ts';
 import { openCount, emptyState } from '../../alerts/store.ts';
-import { RISK_KIND } from '../../analysis/risk/register.js';
+import { RISK_KIND } from '../../analysis/risk/register.ts';
 import { bestEffort } from '../../util/safe.js';
 import { finishDayOf } from '../../util/finishDay.js';
 import { addStrings } from '../../i18n/index.js';

@@ -3,7 +3,7 @@ import type { ChangeEvent, FocusEvent, ReactElement } from 'react';
 import './forensics.css';
 import { useRevisions, useOtherProject } from './useRevisions.ts';
 import { defaultPair } from '../../../analysis/forensics/revisions.ts';
-import { baselineOf } from '../../../workspace/logic/versions.js';
+import { baselineOf } from '../../../workspace/logic/versions.ts';
 import { CATS, CAT_LABEL, CHIPS, FIELDS, MIP_DIFF, chipOf, defaultFieldSettings, diffRevisions, registerRows, registerHtml, changeListMd, changeListCsv } from '../../../analysis/forensics/diff.ts';
 import { printHtml } from '../../../analysis/forensics/print.ts';
 import { milestoneGrid, finishMovements, snapshotMatrix, SNAP_FIELDS, gridRows, movementRows, matrixRows, historyMd } from '../../../analysis/forensics/history.ts';

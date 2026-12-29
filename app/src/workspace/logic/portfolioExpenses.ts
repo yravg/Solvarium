@@ -11,10 +11,10 @@
 // F-03 levelled: the baseline of a shift is the member's own solveCPM dates, so in activity mode a shift also carries the difference between that and the merged AIRL plan; money outside an activity (estimates) moves with the member;
 // a member without a data date books nothing as Actual; a member with no saved cost data is read with the seeded cost model and the suggested centres plus a derived Total cost.
 import { makeCtx, bucketOf, bucketLabel, r2, dayToIso } from './ctx.js';
-import { convert, baseCodeOf } from './finance.js';
+import { convert, baseCodeOf } from './finance.ts';
 import { calcModel, normalizeModel } from './costModel.js';
 import { normalizeCentres, suggestCentres, addCentre, centreValues, centreOfLine } from './costCentres.ts';
-import { dayNum, planDates } from './portfolio.js';
+import { dayNum, planDates } from './portfolio.ts';
 
 export type ExpenseBasis = 'planned' | 'actual' | 'total';
 export type ExpensePeriod = 'month' | 'quarter';

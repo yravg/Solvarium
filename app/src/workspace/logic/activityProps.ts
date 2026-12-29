@@ -12,7 +12,7 @@
 // actual finish and NLT finish are stored exclusive on the day grid (the engine's convention) and shown inclusive (the last working day).
 import { cloneProject, withHorizon, isoOfDay, dayOfIso, workDaysBetween } from './projectEdit.ts';
 import { freeFloats } from '../../analysis/gantt/layers.ts';
-import { moveKept } from '../../agent/agent.js';
+import { moveKept } from '../../agent/agent.ts';
 import * as AT from './activityTypes.ts';
 import * as SW from './switches.ts';
 import * as LE from './linkEdit.ts';
@@ -20,15 +20,15 @@ import * as ST from './structures.ts';
 import * as IN from './interruptions.js';
 import { linkOf } from './userFields.js';
 import * as RM from './resModel.js';
-import * as CR from './crews.js';
+import * as CR from './crews.ts';
 import { setAdjustable } from './dayAdjust.ts';
 import { calculate } from './assignCalc.ts';
-import { useProduction } from './engineOptions.js';
+import { useProduction } from './engineOptions.ts';
 import { actRowOf, cloneSrc } from './c02common.ts';
 import * as PE from './periods.ts';
 import * as CM from './costModel.js';
 import * as MT from './materials.js';
-import * as PI from './perfInput.js';
+import * as PI from './perfInput.ts';
 import { spiderCell } from '../../analysis/gantt/spiderCols.ts';
 import { rawTable } from './tableViews.ts';
 

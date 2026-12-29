@@ -4,7 +4,7 @@
 // ASSUMED (Spider's access-rights file layout is not documented): columns user, node, group, level in any order, one header row; a user is matched by name, then by e-mail
 // (case-insensitive); a node by its WBS name or *; a group is schedule, cost, progress, notes or *; a row naming an unknown user, node, group or level is an error, never a new user or node.
 // ASSUMED: "would leave no Admin" = after the row, fewer Admins keep write access somewhere than the organisation's minimum (security.minAdmins) and fewer than before the file.
-import * as AC from './access.js';
+import * as AC from './access.ts';
 import { readCsv } from '../../util/csv.ts';
 
 export const COLUMNS: string[] = ['user', 'node', 'group', 'level'];

@@ -4,7 +4,7 @@
 //   { type:'init', source, unit, o }   rebuild the net and the resource model from the Spider source, level once; reply { type:'ready', todo } or { type:'error' }
 //   { type:'job', from, to }           remove each task todo[from..to) and re-level; reply { type:'part', from, units: [..] }
 // Nothing here keeps state besides the prepared context: a worker is stopped by terminating it.
-import { networkFromSpider } from './network.js';
+import { networkFromSpider } from './network.ts';
 import { readSpiderResourceModel, rscDragPrepare, rscDragOne } from './spiderRsc.ts';
 import { requireAnalysisWasm, wasmParityRscDragMap } from '../../engine/analysisWasmBridge.ts';
 

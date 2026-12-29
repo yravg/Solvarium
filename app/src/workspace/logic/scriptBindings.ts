@@ -3,7 +3,7 @@
 // `fire` are listed in logic/bindingsRuntime.js. Nothing here edits a project: a run returns a proposal, the caller decides.
 //
 // ASSUMED: no Spider trigger list or event-binding format is documented; the triggers, the modes and the roles below are the board's proposal.
-import { parseScript } from './cmdScript.js';
+import { parseScript } from './cmdScript.ts';
 import { entryOf } from './cmdRegistry.js';
 import { createSession } from './cmdSession.js';
 import { diffRows } from './scriptLib.ts';

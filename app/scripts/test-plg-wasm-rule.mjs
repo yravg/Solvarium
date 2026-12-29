@@ -14,7 +14,7 @@ import { instrument, runWasmRule, wasmHash } from '../src/plugins/wasmRule.ts';
 import { runRuleOr } from '../src/plugins/engineHost.ts';
 import { rulesOf } from '../src/plugins/engineRules.ts';
 import { scanPackage } from '../src/plugins/scan.ts';
-import { validateManifest } from '../src/plugins/manifest.js';
+import { validateManifest } from '../src/plugins/manifest.ts';
 import { RULES } from './lib-plg-rules.mjs';
 import { nodeRuleWorker } from './lib-rule-worker.mjs';
 

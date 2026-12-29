@@ -3,7 +3,7 @@
 // rank on hand-made usage; read-only (no proposal, the schedule untouched, a model tool call never reaches the plan). No model, no browser.
 //
 // Usage: node scripts/test-first-look.mjs
-import * as Agent from '../src/agent/agent.js';
+import * as Agent from '../src/agent/agent.ts';
 import * as F from '../src/agent/firstLook.ts';
 import * as On from '../src/agent/firstLookOn.ts';
 import { buildInsights, readInsightsOn } from '../src/agent/insights.ts';

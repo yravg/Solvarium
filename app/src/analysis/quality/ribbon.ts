@@ -1,7 +1,7 @@
 // F11 ribbon analyzer: the project's metric scheme evaluated per column of one axis
 // (WBS level 1, period, or revision). Same metrics, same bands, only the population is sliced.
 import { wdBetween } from '../../engine/engine.js';
-import { defOf, evaluate, bandOf } from './metrics.js';
+import { defOf, evaluate, bandOf } from './metrics.ts';
 import { dayFmt } from './schedule.ts';
 import { requireAnalysisWasm, wasmQualityRibbonOrder, wasmQualityRibbonScores } from '../../engine/analysisWasmBridge.ts';
 

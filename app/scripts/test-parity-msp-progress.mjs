@@ -2,8 +2,8 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { pathToFileURL } from 'node:url';
 import { engineApi } from '../src/engine/engineApi.js';
-import { networkFromXer, networkFromProject } from '../src/analysis/parity/network.js';
-import { solveTimeCpm } from '../src/analysis/parity/timeCpm.js';
+import { networkFromXer, networkFromProject } from '../src/analysis/parity/network.ts';
+import { solveTimeCpm } from '../src/analysis/parity/timeCpm.ts';
 import { mspxmlToProject, mspxmlToTables } from '../src/io/mspxml.ts';
 import { mppDataToProject, mppToProject } from '../src/io/mpp.ts';
 const wd = (d, on) =>

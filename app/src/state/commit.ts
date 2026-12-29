@@ -6,7 +6,7 @@
 
 import { validateProject, issueText, newIssues } from '../engine/validate.ts';
 import { incrementalOf } from '../workspace/logic/calcState.ts';
-import { cpmWithCalc } from '../workspace/logic/calcEngine.js';
+import { cpmWithCalc } from '../workspace/logic/calcEngine.ts';
 import { tr } from '../i18n/index.js';
 import { editRefusal, noteCapRefusal } from '../workspace/logic/editions.js'; // W-58: the edition's cap / Free Viewer rule, off unless an edition is chosen
 

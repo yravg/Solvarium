@@ -51,7 +51,7 @@ import {
   pathError,
   parseManifest,
   validateManifest,
-} from '../src/plugins/manifest.js';
+} from '../src/plugins/manifest.ts';
 import {
   normalizePolicy,
   killedBy,
@@ -289,7 +289,7 @@ const {
   gangRate,
   compareSolutions,
   whatIfFromText,
-} = await import('../src/agent/workflow/explore.js');
+} = await import('../src/agent/workflow/explore.ts');
 const { answerOfflineQuestion } = await import('../src/agent/simplePlaybooks.ts');
 const {
   controlIntent,
@@ -350,7 +350,7 @@ const {
   nextActivityId,
   splitHashPills,
   compareCriticalPath,
-} = await import('../src/agent/agent.js');
+} = await import('../src/agent/agent.ts');
 const { runDailyPlannerWork, runMonthlyPlannerWork } = await import('../src/agent/workflow/plannerCadence.ts');
 const { runScenario } = await import('../src/agent/workflow/scenarioRun.ts');
 

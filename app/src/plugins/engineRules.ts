@@ -126,7 +126,7 @@ export async function runPoint(app: any, rule: EngineRuleEntry | undefined, extr
   if (!rule) return { ok: false, error: 'no rule' };
   const p = app.project, cpm = cpmOf(app, p), point = rule.point || '';
   let strategies: any = null;
-  if (point === 'objective') { const { generateStrategies } = await import('../workspace/logic/generate.js'); strategies = generateStrategies(p, { seed: 12, maxCombos: 60 }).strategies || []; }
+  if (point === 'objective') { const { generateStrategies } = await import('../workspace/logic/generate.ts'); strategies = generateStrategies(p, { seed: 12, maxCombos: 60 }).strategies || []; }
   const input = point === 'import.format' ? P.inputOf(point, p, extra) : P.inputOf(point, p, { cpm, day0: app.day0ISO ? app.day0ISO() : '', strategies });
   const r = await runRuleOr(rule as any, input, null, { seed: SEED });
   if (r.fallback) return { ok: false, error: r.error, status: r.status };

@@ -12,7 +12,7 @@ import { Input, Select, StatusPill, Tabs } from '../../../design/ui';
 import { headerScore } from '../../../analysis/quality/scorecard.ts';
 import { activeScheme } from '../../../analysis/quality/schemeStore.ts';
 import { healthInput } from '../../../agent/dcma.js';
-import { PRESETS, presetScheme } from '../../../analysis/quality/metrics.js';
+import { PRESETS, presetScheme } from '../../../analysis/quality/metrics.ts';
 import { coverage } from '../../../analysis/risk/uncertainty.ts';
 import { riskState } from '../risk/common.tsx';
 import { sourceKey } from '../../../analysis/quality/cleanse.ts';

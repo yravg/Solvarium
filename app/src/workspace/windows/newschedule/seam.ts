@@ -65,7 +65,7 @@ export async function readDrop(file: DropFileLike): Promise<DropReadResult> {
     const A = await import('../../../analysis/newschedule/adapter.ts');
     if (isPdfName(name) || (bytes[0] === 0x25 && bytes[1] === 0x50)) {
       const [{ pdfToText }, { pdfToAnswers }] = await Promise.all([
-        import('../../../io/pdfText.js'),
+        import('../../../io/pdfText.ts'),
         import('../../../analysis/newschedule/pdf.ts'),
       ]);
       const r = pdfToAnswers((await pdfToText(bytes)).text, { name });
@@ -105,7 +105,7 @@ const pick = (r: { project?: DropReadResult['project']; partial?: unknown; cites
 export async function buildNow(api: SeamApi, st: unknown, drop: DropReadResult | null | undefined, mergeOpts: SeamMergeOpts = {}): Promise<SeamBuildResult> {
   const [{ buildProject }, { scheduleApi }, { preExportDcma }] = await Promise.all([
     import('../../../analysis/newschedule/build.ts'),
-    import('../../../agent/scheduleApi.js'),
+    import('../../../agent/scheduleApi.ts'),
     import('../../../analysis/quality/preExport.ts'),
   ]);
   const E = api.engine();
@@ -117,7 +117,7 @@ export async function buildNow(api: SeamApi, st: unknown, drop: DropReadResult |
   }) as SeamBuildResult;
   if (!res.ok) return { ...res, crit: null, dcma: null };
   if (mergeOpts.realistic) { // T-GEN-01: SchedGen fills what the template leaves out (types, quantities, crews, costs, ranges, fields, formulas, filters, scripts); given fields stay
-    const SG = (await import('../../../schedgen/index.js')) as {
+    const SG = (await import('../../../schedgen/index.ts')) as {
       enrich: (p: unknown, o: Record<string, unknown>) => { summary?: unknown; [key: string]: unknown };
       loadLibrary: () => Promise<unknown>;
       applyEnrichment: (p: unknown, pr: unknown) => SeamBuildResult['project'];

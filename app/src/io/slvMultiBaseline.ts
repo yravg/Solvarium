@@ -1,5 +1,5 @@
 import { engineApi } from '../engine/engineApi.js';
-import { readBaselines } from '../analysis/baselines/baselines.js';
+import { readBaselines } from '../analysis/baselines/baselines.ts';
 import { encodeSlvDocument, decodeSlvDocument, buildSlvDocument, SLV_MIME } from './slvFormat.js';
 
 export interface PickedBaseline {

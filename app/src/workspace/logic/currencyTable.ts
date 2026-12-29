@@ -2,7 +2,7 @@
 //   rateTable(currencies, base, rateDate)     one row per date, one column per foreign currency; a cell is 'own' | 'carried' | 'first' | 'none'
 //   addRateRow / setRateCell                  edits of currencies[].rates, refused with `errors` keys (dup, date, rate, empty, unknown)
 //   multiplierPreview / multipliersCsv        what the export writes per component at a date, status per row; the CSV is withheld while an error row exists
-import { rateAt, exportMultipliers, updateCurrency } from './finance.js';
+import { rateAt, exportMultipliers, updateCurrency } from './finance.ts';
 import { validIso } from './ctx.js';
 import { csvText } from '../../util/csv.ts';
 

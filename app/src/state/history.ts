@@ -11,7 +11,7 @@ import { createAuditLog, auditUser } from '../projects/auditLog.ts';
 import { LAZY } from '../analysis/gantt/rowWindow.ts';
 import { tr } from '../i18n/index.js';
 import { askFirst, spiderOpt } from '../util/userPrefs.ts';
-import { recordOutcome as memRecord } from '../agent/memory/index.js';
+import { recordOutcome as memRecord } from '../agent/memory/index.ts';
 import { bestEffort } from '../util/safe.ts';
 import { isDemoSandbox } from '../projects/account.ts';
 import type { MethodGroup } from './mixin.ts';
@@ -53,7 +53,7 @@ export interface HistorySideEffect {
 }
 
 // workspace/logic/versions.js is a lazy chunk (the F05 window loads it too): it is fetched on the first edit or save, never in the main bundle
-const versionsMod = () => import('../workspace/logic/versions.js');
+const versionsMod = () => import('../workspace/logic/versions.ts');
 const store = (): Storage | null => (typeof localStorage === 'undefined' ? null : localStorage);
 
 const kindOf = (label: string): string => (/^(Level|Optimi[sz]e|Spider RSC|Spider view)/i.test(label) ? 'calc' : /import/i.test(label) ? 'import' : /^Accept/i.test(label) ? 'accept' : 'edit');

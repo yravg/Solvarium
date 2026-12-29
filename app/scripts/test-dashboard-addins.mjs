@@ -6,7 +6,7 @@
 //   node scripts/test-dashboard-addins.mjs
 import assert from 'node:assert/strict';
 import * as E from '../src/engine/engine.js';
-import { validateManifest, ASSET_KINDS } from '../src/plugins/manifest.js';
+import { validateManifest, ASSET_KINDS } from '../src/plugins/manifest.ts';
 import { readAssets } from '../src/plugins/assets.ts';
 import { openRegistry, memoryBackend } from '../src/plugins/localRegistry.ts';
 import { installPackage, uninstallPackage, consentModel } from '../src/workspace/logic/extInstall.ts';

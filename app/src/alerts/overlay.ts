@@ -6,7 +6,7 @@ import { applySpec } from './disruption.ts';
 import { scenarioOf } from './recommend.ts';
 import { placeOrder } from './metrics.ts';
 import { layoutTimeline } from '../views/timelineLayout.ts';
-import { offPage, BIG } from '../workspace/logic/offPage.js';
+import { offPage, BIG } from '../workspace/logic/offPage.ts';
 export { BIG };
 
 export type OverlayKind = 'baseline' | 'alert' | 'recommendation';

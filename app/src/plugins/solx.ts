@@ -5,7 +5,7 @@
 //   writeSolx(manifest, files) -> Uint8Array   deterministic (sorted entries, fixed time): the same input gives the same bytes; throws on an invalid manifest
 import { zipSync } from 'fflate';
 import { safeUnzip } from '../io/safeZip.ts';
-import { MANIFEST_FILE, MAX_ENTRIES, MAX_PACKAGE_BYTES, MAX_FILE_BYTES, parseManifest, validateManifest, pathError } from './manifest.js';
+import { MANIFEST_FILE, MAX_ENTRIES, MAX_PACKAGE_BYTES, MAX_FILE_BYTES, parseManifest, validateManifest, pathError } from './manifest.ts';
 
 export interface SolxReadResult {
   ok: boolean;

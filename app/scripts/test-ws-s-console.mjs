@@ -421,7 +421,7 @@ await t('S-05 Action menu: Script submenu, reasons, roles', async () => {
 
 await t('S-06 notifications: days, people, log, nothing sent', async () => {
   const PM = await import('../src/workspace/logic/projectMenu.ts');
-  const AC = await import('../src/workspace/logic/access.js');
+  const AC = await import('../src/workspace/logic/access.ts');
   eq([PM.checkDays('14').ok, PM.checkDays(' 90 ').n, PM.checkDays('1').n], [true, 90, 1], 'days 1 to 90 pass, spaces trimmed');
   eq(PM.checkDays('400'), { ok: false, error: 'range', typed: '400' }, '400 is out of range and says what was typed');
   eq([PM.checkDays('0').error, PM.checkDays('91').error, PM.checkDays('-3').error], ['range', 'range', 'range'], '0, 91 and a negative number are out of range');

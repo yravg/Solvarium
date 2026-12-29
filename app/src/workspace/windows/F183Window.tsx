@@ -5,7 +5,7 @@ import type { ReactElement } from 'react';
 import { Btn as RawBtn, Chip as RawChip, Sec as RawSec } from './c07kit.tsx';
 import { Table as RawTable, Th as RawTh } from '../../design/ui/index.jsx';
 import { addStrings, getLocale } from '../../i18n/index.js';
-import { ROSTER, LEAD, rosterText, tierRange } from '../../agent/roster.js';
+import { ROSTER, LEAD, rosterText, tierRange } from '../../agent/roster.ts';
 import skedy from '../../i18n/ws/skedy.json' with { type: 'json' };
 
 addStrings(skedy);

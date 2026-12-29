@@ -20,7 +20,7 @@ import * as RP from '../logic/runReport.js';
 import * as PB from '../logic/problems.ts';
 import * as H from '../logic/histogram.ts';
 import * as I from '../logic/inspector.ts';
-import { evaCompute } from '../logic/eva.js';
+import { evaCompute } from '../logic/eva.ts';
 import { runCommand, COMMANDS } from '../logic/console.ts';
 import { bodyOf, isActivityDock } from '../p6bp/tabs.ts';
 import { P6BP_W3 } from '../p6bp/w3.ts';

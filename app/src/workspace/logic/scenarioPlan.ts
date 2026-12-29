@@ -13,9 +13,9 @@
 //                                         levelAsync(order, p) = the AIRL worker to use (the chat's schedule API); default offPage job levelPlan.
 //   planForAsync(app, raw, opts)          the promise of the same { used, cpm, res }, the big plan awaited (the chat what-if table from BIG)
 //   PLAN_NAME                             engine -> label for tables and the Excel book
-import { planEngine } from './scenarioOps.js';
-import { runSpiderLevel, levelledForApp } from '../../analysis/parity/spiderLevel.js';
-import { BIG, offPage } from './offPage.js';
+import { planEngine } from './scenarioOps.ts';
+import { runSpiderLevel, levelledForApp } from '../../analysis/parity/spiderLevel.ts';
+import { BIG, offPage } from './offPage.ts';
 import { levelAsync as spiderLevelAsync } from '../../analysis/parity/spiderDragPool.ts';
 
 export type ScenarioEngine = 'airl' | 'cpm' | 'spider';

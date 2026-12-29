@@ -1,7 +1,7 @@
 import { solveCPM } from '../../engine/engine.js';
 import { engineApi } from '../../engine/engineApi.js';
 import { requireAnalysisWasm, wasmBaselineEvm } from '../../engine/analysisWasmBridge.ts';
-import { cpmWithCalc } from '../../workspace/logic/calcEngine.js';
+import { cpmWithCalc } from '../../workspace/logic/calcEngine.ts';
 import { isoAddDays } from '../../util/dates.ts';
 import {
   effectiveActualCost,

@@ -5,7 +5,7 @@
 // array per id-keyed field (transferred, not copied) and the id-keyed objects the app reads are rebuilt in slices of a few milliseconds.
 // Without a worker (or with a project that cannot be posted) the solve runs on the page, as wsCommit always did.
 import { runHealth } from '../../agent/dcma.js';
-import { cpmWithCalc } from './calcEngine.js';
+import { cpmWithCalc } from './calcEngine.ts';
 
 export interface PackedCpm {
   maps: Record<string, Float64Array>;

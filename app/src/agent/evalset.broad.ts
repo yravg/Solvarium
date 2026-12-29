@@ -10,8 +10,8 @@
 // Every id below comes from the demo: A1..A30, WBS 'Set-up & enabling' (A1-A3), 'Groundworks &
 // foundations' (A4-A13), 'Superstructure' (A14-A17), 'Envelope' (A18-A20), 'Internals & MEP'
 // (A21-A27), 'Externals & handover' (A28-A30); resources LAB 8, EXC 2, PIL 1, CRP 4, STL 3, MEP 3.
-import { resolveEditIntent } from './agent.js';
-import * as Agent from './agent.js';
+import { resolveEditIntent } from './agent.ts';
+import * as Agent from './agent.ts';
 import { CLARIFY_KIND, GENERATIVE_KINDS, GENERATIVE_FIELDS } from './intents.ts';
 import { scoreCase as scoreCore } from './evalset.ts';
 

@@ -2,7 +2,7 @@
 // Each one calls the module a window already uses (eva.js, control.js, trendTable.js, ...), never a second calculation. The session hands in `a`, its helpers and state:
 //   a: { S, E, cfg, cur, edit, openProject, calcSched, planCpm, fail, dayOf, dateOfDay, dayFinish, readB, readDirB, readText, writeB, joinPath, planReport, r2, projectText }
 // A rule that Spider's documentation does not state is marked ASSUMED: here and in the command note of cmdRegistry.js.
-import { evaCompute } from './eva.js';
+import { evaCompute } from './eva.ts';
 import { truncate } from './control.ts';
 import { makeCtx } from './ctx.js';
 import { calcModel, normalizeModel } from './costModel.js';
@@ -11,7 +11,7 @@ import { normalizeMaterials } from './materials.js';
 import { MAIN, mainTree } from './structures.ts';
 import { subprojectOf, subFileOf, mergeByMode } from './measure.ts';
 import { defaultOptions, planPayments, addMilestones, rerun } from './payments.ts';
-import { newProgramme, programmeDates, sharedLevel } from './portfolio.js';
+import { newProgramme, programmeDates, sharedLevel } from './portfolio.ts';
 import { MODELS } from './riskCurves.ts';
 import { scenOf, finishTriples } from './riskScenarios.ts';
 import { targetRows, probOfValue, DEFAULT_PROB } from './riskTargets.ts';

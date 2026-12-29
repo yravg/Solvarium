@@ -2,7 +2,7 @@ import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import type { ChangeEvent, KeyboardEvent, ReactElement, RefObject } from 'react';
 import { wdBetween } from '../../../engine/engine.js';
 import { idxDate, dateIdx, k, replay, listScenarios, saveScenario, scenarioRecord, logRows, crashEdits } from '../../../analysis/timecost/model.ts';
-import { crashModel } from '../../../analysis/timecost/crash.js';
+import { crashModel } from '../../../analysis/timecost/crash.ts';
 import { priceProject, ldAvoided, ldExposure, delayCost, ldRefOf } from '../../../analysis/timecost/costs.js';
 import { useCrash } from './useCrash.ts';
 import { SetInSetup } from './SetupMoney.tsx';

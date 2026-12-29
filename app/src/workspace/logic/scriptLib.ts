@@ -9,7 +9,7 @@
 //   recorderLine(kind, args)                   one script line for an edit the user made (Record toggle), or null when the edit has no command
 //   proposalToScript(proposal)                 -> { text, count, skipped: [{ field, activityId }] }  Copy as script: running it equals Accept
 //   runBatch(steps, runStep, { notify })       -> { steps: [{ name, exit, log, ms }], exit, notification | null }  nightly / monthly runs with a per-step log and a failure notice
-import { parseScript, scriptText } from './cmdScript.js';
+import { parseScript, scriptText } from './cmdScript.ts';
 import { entryOf, registry, checkArgs } from './cmdRegistry.js';
 
 export interface ScriptDiagnostic {

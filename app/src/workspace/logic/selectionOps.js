@@ -2,7 +2,7 @@
 // each takes the project and returns { project, changed, note } where `project` is a new object (never mutated) the caller hands to
 // api.commit. The maths is the agent's (agent/agent.js buildEdits / applyEdits / applyStructural): a duration set, a delay as extra lag
 // on every incoming link, a resource demand, a removal that bridges the successors. Nothing here solves the schedule.
-import { buildEdits, applyEdits, applyStructural, nextActivityId } from '../../agent/agent.js';
+import { buildEdits, applyEdits, applyStructural, nextActivityId } from '../../agent/agent.ts';
 
 const byId = (p) => new Map(p.activities.map(a => [a.id, a]));
 const inOrder = (p, ids) => { const s = new Set(ids); return p.activities.filter(a => s.has(a.id)); };

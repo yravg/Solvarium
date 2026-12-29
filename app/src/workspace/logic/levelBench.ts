@@ -16,7 +16,7 @@
 import { spiderToProject, parseSpiderDate } from '../../io/spider.js';
 import { spiderParityRsc } from '../../analysis/parity/spiderParity.ts';
 import { spiderAnalysis } from '../../analysis/parity/api.ts';
-import { runSpiderLevel, levelledForApp } from '../../analysis/parity/spiderLevel.js';
+import { runSpiderLevel, levelledForApp } from '../../analysis/parity/spiderLevel.ts';
 
 // ---- synthetic Spider exports (2024-01-01 is a Monday; calendar CAL = Mon-Fri 08-12 + 13-17)
 const p2 = (n?: any) => String(n).padStart(2, '0');

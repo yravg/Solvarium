@@ -3,7 +3,7 @@
 //   balance    cumulative funding - cumulative expense (negative = expense is ahead of the money; Spider paints those weeks red)
 //   shortfall  cumulative expense above cumulative funding in the period (0 when funded)
 //   centre     cashFlow = funding - total cost; spider = the same centre in Spider's sign (cost positive, money in negative: Custo Total 51,690 + Financiamento -55,000 = -3,310)
-import { fundingVsExpense, shortfallRuns } from './finance.js';
+import { fundingVsExpense, shortfallRuns } from './finance.ts';
 
 export interface CashFlowPeriodRow {
   key: string;

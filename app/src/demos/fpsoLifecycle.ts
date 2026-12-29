@@ -766,9 +766,9 @@ export async function seedFpsoLifecycleRecords({ store, row, loadedVersions }: {
     { runPeriod, periodRecord, savePeriod },
   ] = await Promise.all([
     import('../analysis/forensics/halfStep.ts'),
-    import('../analysis/forensics/tia.js'),
+    import('../analysis/forensics/tia.ts'),
     import('../analysis/forensics/eot.ts'),
-    import('../analysis/risk/register.js'),
+    import('../analysis/risk/register.ts'),
     import('../analysis/risk/uncertainty.ts'),
     import('../analysis/forensics/monthly.ts'),
   ]);

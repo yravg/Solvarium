@@ -12,7 +12,7 @@ import storeData from './storeModel.json' with { type: 'json' };
 //   view(list, { nav, category, q, works, sort, maker }) -> the cards shown    counts(list) -> { all, installed, company, updates, [category]: n, by_<maker>: n }
 //   CPA board CP01: every listing has a maker (MAKERS, the Source filter: who made it, the word stays Add-in); COMING lists the add-ins drawn
 //   but not built yet: a row with `coming` offers Follow, never Install.
-import { scopeTier } from './manifest.js';
+import { scopeTier } from './manifest.ts';
 
 export interface StoreListing {
   key: string;

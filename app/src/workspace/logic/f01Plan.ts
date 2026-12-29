@@ -1,7 +1,7 @@
 // F01 Cost components and Materials pages (board T-08): the numbers the two pages print beside the entries an activity carries.
 // Pure: reads the project (ext F32 / F17 / F59) and a cost ctx (logic/ctx.js makeCtx), never writes.
 import * as RM from './resModel.js';
-import * as CR from './crews.js';
+import * as CR from './crews.ts';
 import { costCentreOf } from './activityProps.ts';
 import { consumptionEvents } from './materials.js';
 

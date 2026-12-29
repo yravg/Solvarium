@@ -19,7 +19,7 @@ import { readContextFile, docFacts } from '../src/agent/contextRead.js';
 import * as C from '../src/agent/claims.ts';
 import { claimsReply, ctPatch, claimPackInputs } from '../src/agent/claimsApp.ts';
 import { toEvent } from '../src/agent/delayEvents.ts';
-import { scheduleApi } from '../src/agent/scheduleApi.js';
+import { scheduleApi } from '../src/agent/scheduleApi.ts';
 import { buildDraft } from '../src/agent/draftChat.ts';
 import { periodsFor } from '../src/analysis/contract/notices.ts';
 

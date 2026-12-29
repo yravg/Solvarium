@@ -40,7 +40,7 @@ export default function Centre({ app, v }: ActivityCentreProps) {
   const [bak, setBak] = useState<number | null>(null);
   useEffect(() => {
     let on = true;
-    import('../logic/versions.js').then((m) => {
+    import('../logic/versions.ts').then((m) => {
       const l = m.listBackups(localStorage, a ? a.project.id : null);
       if (on) setBak(l.length ? l[0].at : null);
     }).catch(() => {});

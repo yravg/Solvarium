@@ -6,7 +6,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { spawnSync } from 'node:child_process';
 import { sprjToSpiderJSON } from '../src/io/sprj.js';
-import { runSpiderLevel } from '../src/analysis/parity/spiderLevel.js';
+import { runSpiderLevel } from '../src/analysis/parity/spiderLevel.ts';
 
 const PACK = (process.env.PROBE_PACK || 'E:/devReference/Spider Import/Grok files/Spider-Probes-Pack/Spider-Probes-Pack').replace(/\\/g, '/').replace(/\/?$/, '/');
 let fail = 0;

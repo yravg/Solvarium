@@ -2,7 +2,7 @@
 // Duration type, expected finish, suspend / resume and the % complete type are stored only (D6).
 import { editActivity } from '../logic/inspector.ts';
 import { isoOfDay, dayOfIso } from '../logic/projectEdit.ts';
-import { wbsCodes, wbsPaths } from '../logic/wbsCodes.js';
+import { wbsCodes, wbsPaths } from '../logic/wbsCodes.ts';
 import { ACTIVITY_TYPES, DUR_TYPES, PCT_TYPES } from '../../io/p6TaskFields.ts';
 import { applyP6Aliases } from '../../io/p6Alias.ts';
 

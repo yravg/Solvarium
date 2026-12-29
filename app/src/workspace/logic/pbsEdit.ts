@@ -5,7 +5,7 @@
 // ASSUMED: a node's id is stable (projects point at it) and its CODE is an attribute you can edit; manager and priority are copied from the F21 phase attributes;
 // a code is 1-24 characters of letters, digits, dot, dash and underscore, unique ignoring case; priority is a whole number 1-999 or empty; the sibling order is the order
 // of the pbs list; Spider's own PBS layout is unverified (no real export carries a pbs table).
-import * as PF from './portfolio.js';
+import * as PF from './portfolio.ts';
 
 export interface PbsNode {
   id: string;

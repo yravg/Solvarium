@@ -9,7 +9,7 @@ import { solveCPM } from '../src/engine/engine.js';
 import { DEMO, demoInputs } from '../src/analysis/timecost/demo.ts';
 import * as C from '../src/analysis/timecost/costs.js';
 import { makeCalendar } from '../src/engine/engine.js';
-import { crashModel } from '../src/analysis/timecost/crash.js';
+import { crashModel } from '../src/analysis/timecost/crash.ts';
 import { aon, aoa } from '../src/analysis/timecost/network.ts';
 import { progressAt, sCurve, tick, PERIOD, loadPlayPrefs, savePlayPrefs, PLAY_PREFS_KEY } from '../src/analysis/timecost/playback.ts';
 import { accelPlan, planCuts, accelSummary, patchXER, checkPatched, accelEdits } from '../src/analysis/timecost/accel.ts';

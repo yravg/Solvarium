@@ -11,7 +11,7 @@
 // forbidden API (422). The kill list is instance-wide: every signed-in app reads it, only SCHEDMATE_ADMIN_EMAILS edit it (others get 404).
 // Manifests are checked by the app's own validator (app/src/plugins/manifest.js), so the server and the install dialog say the same thing.
 import { HttpError } from './auth.mjs';
-import { validateManifest, filesError, isKey, isSemver, semverCmp, scopeTier, MAX_PACKAGE_BYTES } from '../app/src/plugins/manifest.js';
+import { validateManifest, filesError, isKey, isSemver, semverCmp, scopeTier, MAX_PACKAGE_BYTES } from '../app/src/plugins/manifest.ts';
 import { licencePermitsFork, normalizePolicy, refusal } from '../app/src/plugins/policy.ts';
 import { scanPackage } from '../app/src/plugins/scan.ts';
 

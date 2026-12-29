@@ -2,7 +2,7 @@
 // createHost, which keeps its own checks (scope, role, project, one undo step per write). The core adds nothing Solvarium-specific.
 import { createHost } from '../../host.ts';
 import { METHODS } from '../../schema.ts';
-import { SCOPES } from '../../manifest.js';
+import { SCOPES } from '../../manifest.ts';
 
 export function solvariumAdapter(app: any, record: any, opts: Record<string, any> = {}) {
   const host = createHost(app, record, opts);

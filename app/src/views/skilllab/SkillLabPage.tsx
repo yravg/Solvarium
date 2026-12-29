@@ -7,8 +7,8 @@ import { Page, Card, Row, Pill, Btn, Select, Input, Table, Bar, Tabs, Empty, fmt
 import type { LabApi, LabDoc, LabUpdater, OnOpenPage, TranslateFn } from './state.ts';
 import { useLab, useT } from './state.ts';
 import { allSkills, skillRow, filterRows, newFromPreset, newBlank, newFromChat, chatUse, duplicateSkill, deleteSkill } from '../../agent/skillLab.ts';
-import { PRESETS } from '../../agent/presets.js';
-import { createSessions } from '../../agent/sessions.js';
+import { PRESETS } from '../../agent/presets.ts';
+import { createSessions } from '../../agent/sessions.ts';
 import type { RatchetData } from '../../analysis/quality/pages.ts';
 import { evalSetRows } from '../../analysis/quality/pages.ts';
 import ratchet from '../../agent/versions/ratchet.json';

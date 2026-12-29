@@ -1,6 +1,6 @@
 // PLG-001: extension manifest validator, .solx package read / write and the local registry (in-memory backend in node).
 //   node scripts/test-plg-manifest.mjs
-import { validateManifest, parseManifest, SCOPES, PLACEMENTS, MAX_COMPONENT_BYTES, MANIFEST_FILE } from '../src/plugins/manifest.js';
+import { validateManifest, parseManifest, SCOPES, PLACEMENTS, MAX_COMPONENT_BYTES, MANIFEST_FILE } from '../src/plugins/manifest.ts';
 import { readSolx, writeSolx } from '../src/plugins/solx.ts';
 import { openRegistry, memoryBackend } from '../src/plugins/localRegistry.ts';
 import { zipSync, strToU8 } from 'fflate';

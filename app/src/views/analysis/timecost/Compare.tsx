@@ -2,7 +2,7 @@ import { useMemo } from 'react';
 import type { ReactElement } from 'react';
 import { wdBetween } from '../../../engine/engine.js';
 import { idxDate, dateIdx, k, replay, scenarioColumns } from '../../../analysis/timecost/model.ts';
-import { crashModel } from '../../../analysis/timecost/crash.js';
+import { crashModel } from '../../../analysis/timecost/crash.ts';
 import { priceProject } from '../../../analysis/timecost/costs.js';
 import { rowsCsv, download } from '../../../analysis/forensics/xlsx.ts';
 import { tr } from '../../../i18n/index.js';

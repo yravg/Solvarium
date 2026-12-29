@@ -1,5 +1,5 @@
 import {actStartDay,actFinishDay} from '../../util/finishDay.js';
-import {isoOf} from './projectProps.js';
+import {isoOf} from './projectProps.ts';
 export interface PairTimelineBar {
   left: number;
   right: number;

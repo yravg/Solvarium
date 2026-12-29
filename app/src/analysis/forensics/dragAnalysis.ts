@@ -1,6 +1,6 @@
 import { computeDragTable } from '../../engine/engine.js';
 import { requireAnalysisWasm, wasmComputeDrag } from '../../engine/analysisWasmBridge.ts';
-import { calcEngineOptions } from '../../workspace/logic/calcEngine.js';
+import { calcEngineOptions } from '../../workspace/logic/calcEngine.ts';
 
 export interface ForensicDragRow {
   id: string;

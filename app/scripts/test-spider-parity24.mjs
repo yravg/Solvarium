@@ -12,7 +12,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { sprjToSpiderJSON } from '../src/io/sprj.js';
 import { reduceSpiderSource } from '../src/io/spider.js';
-import { runSpiderLevel } from '../src/analysis/parity/spiderLevel.js';
+import { runSpiderLevel } from '../src/analysis/parity/spiderLevel.ts';
 
 const APP_DEFAULT = { field: 'alapFinish', direction: 'asc', variant: 'advance' };
 const OPTION_SETS = [

@@ -14,7 +14,7 @@ import { materialPanel, userFieldPanel, cashFlowPanel, statusLine, linkFilterTex
 import { makeCtx } from '../src/workspace/logic/ctx.js';
 import { linkTranches } from '../src/workspace/logic/fundingActs.ts';
 import { seedModel } from '../src/workspace/logic/costModel.js';
-import { emptyFunding, addTranche } from '../src/workspace/logic/finance.js';
+import { emptyFunding, addTranche } from '../src/workspace/logic/finance.ts';
 import { priceProject } from '../src/analysis/timecost/costs.js';
 import { computeTable } from '../src/workspace/logic/userFields.js';
 import { wsWindowActions } from '../src/state/wsWindows.ts';

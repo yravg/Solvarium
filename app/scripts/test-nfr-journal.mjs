@@ -5,7 +5,7 @@ import * as E from '../src/engine/engine.js';
 import { createStore } from '../src/projects/store.ts';
 import { historyActions } from '../src/state/history.ts';
 import { LAZY } from '../src/analysis/gantt/rowWindow.ts';
-import * as V from '../src/workspace/logic/versions.js';
+import * as V from '../src/workspace/logic/versions.ts';
 
 let n = 0; const ok = (c, m) => { assert.ok(c, m); n++; console.log('  ✓ ' + m); };
 const mem = () => { const m = new Map(); return { getItem: k => (m.has(k) ? m.get(k) : null), setItem: (k, v) => { m.set(k, String(v)); }, removeItem: k => { m.delete(k); }, _m: m }; };

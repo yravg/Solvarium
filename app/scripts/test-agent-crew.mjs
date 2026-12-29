@@ -3,8 +3,8 @@
 // Pure logic + headless App (agent-harness.mjs); no client data.
 import fs from 'fs';
 import { loadKit } from './agent-harness.mjs';
-import * as A from '../src/agent/agent.js';
-import * as CR from '../src/workspace/logic/crews.js';
+import * as A from '../src/agent/agent.ts';
+import * as CR from '../src/workspace/logic/crews.ts';
 import * as SP from '../src/io/spider.js';
 import { build, act } from './spider-synth.mjs';
 import { readSpiderResourceModel } from '../src/analysis/parity/spiderRsc.ts';
@@ -123,8 +123,8 @@ console.log('Spider source: the crew row is rewritten (ContentCodes), the levell
 console.log('Wiring (source checks)');
 {
   const src = (f) => fs.readFileSync(new URL(f, import.meta.url), 'utf8');
-  ok(/parseCrewEdit/.test(src('../src/agent/agent.js')) && /type === 'crew'/.test(src('../src/agent/agent.js')), 'agent.js has the crew edit');
-  ok(!/from '\.\.\/engine\//.test(src('../src/agent/agent.js')), 'agent.js still imports no engine');
+  ok(/parseCrewEdit/.test(src('../src/agent/agent.ts')) && /type === 'crew'/.test(src('../src/agent/agent.ts')), 'agent.js has the crew edit');
+  ok(!/from '\.\.\/engine\//.test(src('../src/agent/agent.ts')), 'agent.js still imports no engine');
 }
 
 console.log(fails ? '\n' + fails + ' check(s) FAILED' : '\nAll crew-agent checks passed');

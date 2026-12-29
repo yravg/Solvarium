@@ -5,7 +5,7 @@
 //   node scripts/test-plg-commands.mjs
 import { readFileSync } from 'node:fs';
 import * as E from '../src/engine/engine.js';
-import { validateManifest } from '../src/plugins/manifest.js';
+import { validateManifest } from '../src/plugins/manifest.ts';
 import { commandDescriptors, placedAt, placementLabel, activateCommands, deactivateCommands, bootCommands, cmdRecordOf } from '../src/plugins/commands.ts';
 import { openRegistry, memoryBackend } from '../src/plugins/localRegistry.ts';
 import { dryRun, accept, diffProject } from '../src/plugins/cmdRun.ts';

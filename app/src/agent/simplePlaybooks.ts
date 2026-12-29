@@ -31,7 +31,7 @@ export async function runSimplePlaybook(id: string, { project, cpm, schedule, or
   if (!project || !(project.activities || []).length) {
     return { id, ok: false, engine: 'Local Engine', title: 'No open project', summary: 'Open or import a schedule first.', changes: [] };
   }
-  const { computeProposalValueMeta } = await import('../analysis/value/valueFunction.js');
+  const { computeProposalValueMeta } = await import('../analysis/value/valueFunction.ts');
   const acts: any[] = project.activities;
   const baseCpm = cpm && cpm.ok ? cpm : schedule.cpm(project);
   const finBefore = fmtDay(startISO, finishDayOf(baseCpm.makespan));
@@ -255,7 +255,7 @@ export async function runSdpmValuePlaybook(id: string, { project, cpm, order }: 
     computeSdpmLifecycleState,
     computeProposalValueMeta,
     lockSdpmTargets,
-  } = await import('../analysis/value/valueFunction.js');
+  } = await import('../analysis/value/valueFunction.ts');
   if (!project || !(project.activities || []).length) {
     return { id, ok: false, engine: 'Local Engine', title: 'No open project', summary: 'Open or import a schedule first.', changes: [] };
   }

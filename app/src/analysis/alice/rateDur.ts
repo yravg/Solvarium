@@ -6,7 +6,7 @@
 // an interval of 1, 5 or 10 working days (argument, else project.ext.ALICE_ROUND, else 1 = today). Equipment as a factor is not modelled (ASSUMED:
 // the crew rate already holds its equipment).
 import { activityVolume } from '../../workspace/logic/ctx.js';
-import { crewLike } from '../../workspace/logic/generate.js';
+import { crewLike } from '../../workspace/logic/generate.ts';
 import { roundInterval } from './roundUp.ts';
 import { requireAnalysisWasm, wasmAliceRatedurBatch } from '../../engine/analysisWasmBridge.ts';
 

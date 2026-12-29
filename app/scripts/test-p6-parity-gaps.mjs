@@ -5,7 +5,7 @@
 //
 //   node scripts/test-p6-parity-gaps.mjs
 import * as E from '../src/engine/engine.js';
-import { WorkCalendar, solveTimeCpm, levelP6Resources } from '../src/analysis/parity/timeCpm.js';
+import { WorkCalendar, solveTimeCpm, levelP6Resources } from '../src/analysis/parity/timeCpm.ts';
 import { engineApi } from '../src/engine/engineApi.js';
 import { applyP6Aliases } from '../src/io/p6Alias.ts';
 

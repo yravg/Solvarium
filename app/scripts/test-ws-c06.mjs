@@ -308,7 +308,7 @@ function miniProject() {
 
 // strings: English and Indonesian carry the same keys, and every key a c06 window uses exists (dynamic keys by prefix)
 // ============================================================ canvas alignment c06: material series, CSV round trip, Gantt rows, EVA actual cost
-import * as X from '../src/workspace/logic/eva.js';
+import * as X from '../src/workspace/logic/eva.ts';
 {
   const p = miniProject(), cpm = E.solveCPM(p), ctx = makeCtx(p, cpm, START);
   let m = M.emptyMaterials(), r = M.addMaterial(m, { code: 'W01', name: 'Water', unit: 'L', price: 2 }); m = r.model; const w = r.id;

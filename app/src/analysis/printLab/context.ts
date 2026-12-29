@@ -1,8 +1,8 @@
-import { readBaselines } from '../baselines/baselines.js';
+import { readBaselines } from '../baselines/baselines.ts';
 import { freeFloats } from '../gantt/layers.ts';
 import { activityBac, progressPct, stepsPct, unitsOf } from '../gantt/progress.ts';
 import { actFinishDay, actStartDay } from '../../util/finishDay.js';
-import { dayOf, isoOf } from '../../workspace/logic/projectProps.js';
+import { dayOf, isoOf } from '../../workspace/logic/projectProps.ts';
 import { computeTable, display, extOf } from '../../workspace/logic/userFields.js';
 import type { VisualPlotSpec } from './visualPlot.ts';
 
@@ -241,7 +241,7 @@ const linkText = ({ id, type, lag }: { id: string; type?: string; lag?: number }
 const constraintDate = (c: PrintConstraint | null | undefined, origin: string, milestone: boolean): string => !c || c.type === 'ALAP' ? '' : date(!milestone && /^(FNET|FNLT|FO|MFO)$/.test(c.type) && typeof c.day === 'number' && Number.isFinite(c.day) ? c.day - 1 : c?.day, origin);
 
 function baselineDates(project: PrintProject, baseline: unknown, startISO: string): (a: PrintActivity) => { baseStart: string; baseFinish: string } {
-  const { list, slots } = readBaselines(project) as { list: Array<{ id: string; [key: string]: unknown }>; slots: { project?: string } };
+  const { list, slots } = readBaselines(project) as unknown as { list: Array<{ id: string; [key: string]: unknown }>; slots: { project?: string } };
   const source = (baseline ?? project.baseline ?? project.ext?.baseline ?? list.find(b => b.id === slots.project)) as Record<string, unknown> | undefined;
   const plan = (source?.cpm ?? source) as { S?: Record<string, unknown>; F?: Record<string, unknown> } | undefined;
   const origin = (source?.startISO as string | undefined) || startISO;

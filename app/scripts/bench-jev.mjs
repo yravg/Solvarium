@@ -3,7 +3,7 @@
 // here), with the one edit it must become or null. Scores: right (the expected edit), wrong (a confident edit that is not the expected one:
 // the number to keep at 0), abstain (null: the chat model / rules answer next). Exits 1 on any wrong edit.
 import * as E from '../src/engine/engine.js';
-import { resolveEditIntent } from '../src/agent/agent.js';
+import { resolveEditIntent } from '../src/agent/agent.ts';
 import { providerFor } from '../src/agent/models.js';
 import { askSystemOne } from '../src/agent/systemOne.ts';
 import { jevEdit } from '../src/agent/jevEdit.ts';

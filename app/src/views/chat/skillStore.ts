@@ -1,5 +1,5 @@
 // @ts-nocheck
-import { PRESETS } from '../../agent/presets.js'; // F206 Skills: the one client copy of the skill-list settings and own skills, shared by the Home skills menu (SkillMenu.tsx), the Skills health screen (F206Window.jsx) and the composer (prepareAuto). Signed in: GET / PUT /api/skills and /api/skills/own (server/skills.mjs, Rust routes/skills.rs). No server or signed out: the same data on this device only (localStorage).
+import { PRESETS } from '../../agent/presets.ts'; // F206 Skills: the one client copy of the skill-list settings and own skills, shared by the Home skills menu (SkillMenu.tsx), the Skills health screen (F206Window.jsx) and the composer (prepareAuto). Signed in: GET / PUT /api/skills and /api/skills/own (server/skills.mjs, Rust routes/skills.rs). No server or signed out: the same data on this device only (localStorage).
 import * as S from '../../workspace/logic/skillGroups.ts';
 import { bestEffort } from '../../util/safe.ts';
 import { isStandaloneServer } from '../../util/serverCaps.ts';

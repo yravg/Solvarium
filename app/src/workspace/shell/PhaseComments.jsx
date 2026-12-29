@@ -3,7 +3,7 @@
 import { useEffect, useMemo, useState } from 'react';
 import { auditOrg } from '../../projects/auditLog.ts';
 import { orgRequest, collabClient, targetOf, liveChannel, scheduleKey, commentCounts } from '../logic/collab.ts';
-import { wbsCodes } from '../logic/wbsCodes.js';
+import { wbsCodes } from '../logic/wbsCodes.ts';
 
 /** -> null, or { count(path), code(path) }; `on` is false when the Gantt is not grouped by WBS */
 export default function usePhaseComments(app, on, org = auditOrg()) {

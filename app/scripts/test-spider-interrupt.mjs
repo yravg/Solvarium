@@ -6,10 +6,10 @@
 // duration includes the lags. Spider's own arithmetic is not published: the rules marked ASSUMED below are ours. No client data, no fixtures.
 //
 // Usage: node scripts/test-spider-interrupt.mjs
-import * as NW from '../src/analysis/parity/network.js';
+import * as NW from '../src/analysis/parity/network.ts';
 import * as RSC from '../src/analysis/parity/spiderRsc.ts';
 import * as SP from '../src/io/spider.js';
-import { levelledForApp, runSpiderLevel } from '../src/analysis/parity/spiderLevel.js';
+import { levelledForApp, runSpiderLevel } from '../src/analysis/parity/spiderLevel.ts';
 import * as IN from '../src/workspace/logic/interruptions.js';
 import { build, act, sd, iso } from './spider-synth.mjs';
 

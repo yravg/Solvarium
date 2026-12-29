@@ -2,7 +2,7 @@
 // A pending agent proposal is listed first; its status follows the choice made here, so the chat card does not stay open.
 import React, { useMemo, useState } from 'react';
 import { Btn, Chip, Sec } from './c04kit.tsx';
-import * as Agent from '../../agent/agent.js';
+import * as Agent from '../../agent/agent.ts';
 import { runHealth, dcmaSummary } from '../../agent/dcma.js';
 import { hunksOf, keptProject, impactOf, guardsOf } from '../logic/boardsReview.ts';
 import { saveTag } from '../logic/schedulePage.ts';

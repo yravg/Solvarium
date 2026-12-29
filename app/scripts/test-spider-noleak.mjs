@@ -5,8 +5,8 @@
 // A difference is a failure of this gate. Do not loosen it.
 //
 // Usage: node scripts/test-spider-noleak.mjs
-import * as NW from '../src/analysis/parity/network.js';
-import { solveTimeCpm } from '../src/analysis/parity/timeCpm.js';
+import * as NW from '../src/analysis/parity/network.ts';
+import { solveTimeCpm } from '../src/analysis/parity/timeCpm.ts';
 import { parseSpiderDate } from '../src/io/spider.js';
 import { act, build, link, sd } from './spider-synth.mjs';
 

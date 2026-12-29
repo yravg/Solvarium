@@ -3,7 +3,7 @@
 // resolveEditIntent; a reply with no tool call falls back to the rule path). The model never edits: the result is scored, never applied.
 import { useCallback, useMemo, useRef, useState } from 'react';
 import * as E from '../../engine/engine.js';
-import * as Agent from '../../agent/agent.js';
+import * as Agent from '../../agent/agent.ts';
 import { loadLab, saveLab } from '../../agent/skillLab.ts';
 import { rulesRoute } from '../../agent/skillEval.ts';
 import { buildGrounding, normalizeArgs, providerFor, providerReady, readModelConfig, isDecisionProvider, PROVIDER_PRESETS } from '../../agent/models.js';

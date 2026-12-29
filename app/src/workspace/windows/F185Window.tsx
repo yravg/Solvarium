@@ -19,7 +19,7 @@ import { elementsOf, checkGroups, solveAdjacency } from '../../analysis/alice/ad
 import { WORKWEEKS } from '../../analysis/alice/operations.ts';
 import { autoParametrize } from '../../analysis/alice/autoParam.ts';
 import { rateDurations } from '../../analysis/alice/rateDur.ts';
-import { crewLike } from '../logic/generate.js';
+import { crewLike } from '../logic/generate.ts';
 import { writeXlsx, download, XLSX_MIME } from '../../analysis/quality/xlsx.ts';
 import F185WhatIfRaw from './F185WhatIf.tsx';
 import F185ZonesRaw from './F185Zones.tsx';

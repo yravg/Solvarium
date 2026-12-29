@@ -5,7 +5,7 @@
 // environment (SOLV_SERVER_URL, SOLV_SERVER_TOKEN), never from the tool input, so a remote caller cannot point the bridge at another host.
 import { readSolx, writeSolx } from '../../app/src/plugins/solx.ts';
 import { scanPackage } from '../../app/src/plugins/scan.ts';
-import { scopeTier } from '../../app/src/plugins/manifest.js';
+import { scopeTier } from '../../app/src/plugins/manifest.ts';
 import { kindOf, tierOf, CATEGORIES } from '../../app/src/plugins/storeModel.ts';
 import { newExtension } from '../../app/src/plugins/devtools.ts';
 import { publicStore, toCatalogue } from '../../app/src/plugins/storePublic.ts';

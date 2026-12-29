@@ -2,7 +2,7 @@
 // rule path on the demo project (the same order the chat and test:agent-sessions use: matchQuery, resolveEditIntent, parseStructural,
 // the Monte Carlo what-if), score it with named checks, and compare two runs. Nothing here edits a schedule: an edit comes back as the
 // proposal resolveEditIntent builds, and it would still wait for Accept. A model column plugs in through runSkillEval's `answer`.
-import * as Agent from './agent.js';
+import * as Agent from './agent.ts';
 import { fillPreset } from './presets.ts';
 import { WANTS_MC_WHATIF } from '../workspace/logic/generativeGate.ts';
 import { requireAgentWasm, requireAgentWasmNullable, wasmAgentSkillEval } from '../engine/agentWasmBridge.ts';

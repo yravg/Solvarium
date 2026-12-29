@@ -2,7 +2,7 @@
 // cost-centre expenses over a programme, NPV cash-flow field chooser. Synthetic data only.
 // Run: node scripts/test-ws-finui.mjs   (npm run test:ws-finui)
 import assert from 'node:assert/strict';
-import * as FN from '../src/workspace/logic/finance.js';
+import * as FN from '../src/workspace/logic/finance.ts';
 import * as CT from '../src/workspace/logic/currencyTable.ts';
 import * as K from '../src/workspace/logic/financeCommands.ts';
 import * as NF from '../src/workspace/logic/npvFields.ts';

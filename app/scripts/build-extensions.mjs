@@ -8,7 +8,7 @@ import { readFileSync, writeFileSync, readdirSync, statSync, mkdirSync, existsSy
 import { join, relative, sep } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { writeSolx } from '../src/plugins/solx.ts';
-import { MANIFEST_FILE } from '../src/plugins/manifest.js';
+import { MANIFEST_FILE } from '../src/plugins/manifest.ts';
 import { kindOf, tierOf } from '../src/plugins/storeModel.ts';
 
 const APP = fileURLToPath(new URL('..', import.meta.url));

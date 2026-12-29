@@ -4,8 +4,8 @@
 import { seedModel } from '../workspace/logic/costModel.js';
 import { emptyMaterials } from '../workspace/logic/materials.js';
 import { spiderOrg, spiderProgramme } from './spiderOrg.ts';
-import { emptyFunding } from '../workspace/logic/finance.js';
-import { mainWbsCode } from '../workspace/logic/wbsCodes.js';
+import { emptyFunding } from '../workspace/logic/finance.ts';
+import { mainWbsCode } from '../workspace/logic/wbsCodes.ts';
 import { importModes } from './spiderModes.ts';
 import KNOW from './sprjKnowledge.ts';
 

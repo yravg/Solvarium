@@ -2,12 +2,12 @@
 // project, through the same modules the analysis screens use. Loaded on demand by state/agentChat.js (`live`), so none of it is in the entry
 // chunk. Everything above `live` is pure: it answers from the project and the request, writes nothing, and asks when the request does not say
 // enough (AST-013: nothing is assumed). An answer is { text, meta?, ref?, ids?, state? } as analysisTools.js `answerCore` returns it.
-import { simFacts } from '../analysis/reports/pack.js';
+import { simFacts } from '../analysis/reports/pack.ts';
 import { convergence } from '../analysis/risk/sensitivity.ts';
 import { runFingerprint } from '../analysis/risk/fingerprint.ts';
-import { impact, validateFragnet, nextEventId, floatPaths, overlayRows, MIP_TIA } from '../analysis/forensics/tia.js';
+import { impact, validateFragnet, nextEventId, floatPaths, overlayRows, MIP_TIA } from '../analysis/forensics/tia.ts';
 import { recoveryPlan, recoveryByOptimiser, recoveryAsync } from '../analysis/forensics/recovery.ts';
-import { BIG as BIG_RECOVERY } from '../workspace/logic/offPage.js';
+import { BIG as BIG_RECOVERY } from '../workspace/logic/offPage.ts';
 import { tfWd, dmy, sgn, addDaysIso, daysBetweenIso, milestoneIds } from '../analysis/forensics/rev.ts';
 import { statusUpdate } from '../analysis/progress/status.ts';
 import { parseProgressCsv } from '../analysis/progress/pulls.ts';

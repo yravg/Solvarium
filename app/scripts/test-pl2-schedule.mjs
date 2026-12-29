@@ -235,7 +235,7 @@ console.log('F84 window (server-rendered against the real engine)');
 {
   const H = await import('../src/workspace/logic/healthView.ts');
   const { runHealth, dcmaHealthScore } = await import('../src/agent/dcma.js');
-  const { presetScheme, DEFAULT_SCHEME, PRESETS, DCMA_MAP } = await import('../src/analysis/quality/metrics.js');
+  const { presetScheme, DEFAULT_SCHEME, PRESETS, DCMA_MAP } = await import('../src/analysis/quality/metrics.ts');
   const { scheduleOf } = await import('../src/analysis/quality/schedule.ts');
   const { runDcma14, drillRows } = await import('../src/analysis/quality/dcma14.ts');
   const { addTenantCheck, emptyTenantLib } = await import('../src/analysis/quality/customChecks.ts');

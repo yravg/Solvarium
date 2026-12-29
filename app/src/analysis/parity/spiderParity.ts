@@ -15,7 +15,7 @@
 // `drag`: hours per task index (computeSpiderDrag(net).hours), optional; without it the drag column is left out and said so.
 import { spiderAnalysis } from './api.ts';
 import { parseSpiderDate, spiderStaleExport } from '../../io/spider.js';
-import { runSpiderLevel, LEVEL_FIELDS, LEVEL_DIRECTIONS } from './spiderLevel.js';
+import { runSpiderLevel, LEVEL_FIELDS, LEVEL_DIRECTIONS } from './spiderLevel.ts';
 import { requireAnalysisWasm, wasmSpiderParityScoreBatch } from '../../engine/analysisWasmBridge.ts';
 
 export const PARITY_FIELDS = ['ES', 'EF', 'LS', 'LF', 'TF', 'FF', 'crit', 'drag'];

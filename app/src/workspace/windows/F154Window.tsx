@@ -64,7 +64,7 @@ export default function F154Window({ api }: F154WindowProps) {
     let live = true;
     setBook(null);
     const report: { scenarios?: BookReportScenario[] } = {};
-    import('../logic/chatWire.js').then((m) => m.chatBook(app, report)).then((raw: unknown) => {
+    import('../logic/chatWire.ts').then((m) => m.chatBook(app, report)).then((raw: unknown) => {
       if (!live) return;
       const b = raw as { error?: string; out?: { buf: ArrayBuffer | Uint8Array; template?: boolean }; entries?: BookEntry[]; plan?: string };
       if (b.error || !b.out || !b.entries) { setBook({ error: t(b.error || 'ws.xlgvessel.book_none') }); return; }

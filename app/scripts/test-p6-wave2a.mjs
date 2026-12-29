@@ -11,7 +11,7 @@ import {
   computeBaselineEvm,
   baselineBarMetrics,
   readBaselines,
-} from '../src/analysis/baselines/baselines.js';
+} from '../src/analysis/baselines/baselines.ts';
 import {
   previewUpdateProgress,
   applyUpdateProgress,

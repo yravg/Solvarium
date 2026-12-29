@@ -3,9 +3,9 @@
 // F18 window source. The real-browser walk is test-uiwire-ui.mjs.
 // Usage: node scripts/test-uiwire.mjs
 import fs from 'node:fs';
-import * as NW from '../src/analysis/parity/network.js';
+import * as NW from '../src/analysis/parity/network.ts';
 import * as RSC from '../src/analysis/parity/spiderRsc.ts';
-import { normalizeLevelOptions, solveSpiderLevel } from '../src/analysis/parity/spiderLevel.js';
+import { normalizeLevelOptions, solveSpiderLevel } from '../src/analysis/parity/spiderLevel.ts';
 import { normalizeRcsOptions, rcsLevelExtras, rcsScriptLine, RCS_SUPPORT } from '../src/workspace/logic/calcOptions.ts';
 
 let fails = 0;

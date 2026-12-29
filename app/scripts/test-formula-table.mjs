@@ -1,7 +1,7 @@
 // Help wave E2: the Formula Table (rows stored on the project, groups, Execute / Execute group, compound forms, row selector, Execute automatically), hand-computed.
 import assert from 'node:assert/strict';
 import { saveField, extOf, computeTable } from '../src/workspace/logic/userFields.js';
-import * as FT from '../src/workspace/logic/formulaTable.js';
+import * as FT from '../src/workspace/logic/formulaTable.ts';
 let n = 0;
 const ok = (c, m) => { assert.ok(c, m); n++; };
 const eq = (a, b, m) => { assert.deepEqual(a, b, m); n++; };

@@ -12,7 +12,7 @@
 //
 // ponytail: matched by value after the fact, not carried from the answer code. A number equal to several values of the same
 // activity lists them all; carry the source from the answer functions if one exact field ever matters.
-import { chipsToFilter, collectChips, crashAdvice, filterActivities, filterIsEmpty } from './agent.js';
+import { chipsToFilter, collectChips, crashAdvice, filterActivities, filterIsEmpty } from './agent.ts';
 import { dcmaHealthScore } from './dcma.js';
 import { detectParadePatterns, inferSoftCodes } from './projectSummary.ts';
 import { finishDayOf, actFinishDay } from '../util/finishDay.js';

@@ -17,7 +17,7 @@ import * as AT from '../src/workspace/logic/activityTypes.ts';
 import * as LK from '../src/workspace/logic/links.ts';
 import * as ST from '../src/workspace/logic/structures.ts';
 import * as SW from '../src/workspace/logic/switches.ts';
-import * as NW from '../src/analysis/parity/network.js';
+import * as NW from '../src/analysis/parity/network.ts';
 import * as RSC from '../src/analysis/parity/spiderRsc.ts';
 import * as IN from '../src/workspace/logic/interruptions.js';
 

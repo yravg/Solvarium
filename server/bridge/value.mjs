@@ -10,7 +10,7 @@ import {
   attributeValueDelta,
   optimizeValue,
   computeSdpmLifecycleState,
-} from '../../app/src/analysis/value/valueFunction.js';
+} from '../../app/src/analysis/value/valueFunction.ts';
 import { fixTargets, bufferState, trendPoint } from '../../app/src/workspace/logic/riskTargets.ts';
 
 const SINCE = '1.8.0';

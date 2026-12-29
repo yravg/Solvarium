@@ -13,7 +13,7 @@
 //
 // Usage: npm run test:spider-rsc
 import { existsSync, readFileSync, writeFileSync } from 'node:fs';
-import * as NW from '../src/analysis/parity/network.js';
+import * as NW from '../src/analysis/parity/network.ts';
 import * as RSC from '../src/analysis/parity/spiderRsc.ts';
 import { spiderOptimize, verifySpiderSchedule } from '../src/analysis/parity/spiderOptimize.ts';
 import * as SP from '../src/io/spider.js';

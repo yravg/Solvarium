@@ -6,7 +6,7 @@ import { applyProps, propsOf } from './activityProps.ts';
 import { cloneProject, cloneAct, defaultNewActivity, nextActivityId } from './projectEdit.ts';
 import { catalog, editCell, editText, rowsOf } from './tableEngine.ts';
 import { extOf, setUserValue, changeApply } from './userFields.js';
-import { applyStructural } from '../../agent/agent.js';
+import { applyStructural } from '../../agent/agent.ts';
 
 /** A typed selection: "A4..A9, A12" or "A4-A9" (ranges in project order) -> ids in project order; unknown ids are reported. */
 export function parseIds(text?: any, project?: any) {

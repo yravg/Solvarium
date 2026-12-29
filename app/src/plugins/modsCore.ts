@@ -11,7 +11,7 @@
 //   parseSlash(text)                -> null | { name, rest }
 //   menuItemsOf(menu, tab)          -> the From mods items of one Home menu tab
 //   readSafe(storage, user) / writeSafe(storage, user, on)   Safe mode, per user (MOD-005)
-import { MOD_POINTS, scopeTier } from './manifest.js';
+import { MOD_POINTS, scopeTier } from './manifest.ts';
 
 export interface ModPointsCollection {
   panels: Array<{ key: string; mod: string; tier: string; id: string; title: string; command: string; window: string }>;

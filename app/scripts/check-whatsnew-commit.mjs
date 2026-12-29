@@ -9,7 +9,7 @@ import { readFileSync } from 'node:fs';
 import { execFileSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 
-export const WHATS_NEW_FILE = 'app/src/workspace/logic/whatsNew.js';
+export const WHATS_NEW_FILE = 'app/src/workspace/logic/whatsNew.ts';
 const TYPED = /^(feat|perf)(\([^)]*\))?!?:/i;
 const NONE = /^What's new: none \(\S.*\)\s*$/m;
 

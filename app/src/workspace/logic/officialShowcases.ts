@@ -4,7 +4,7 @@
 // Source of rule: MAIN-SHOWCASE / RCPSP-RL release-wave visibility & ADR-0003 option-gated rcpsp-rl solver audit.
 import { airl, auditSchedule, buildJ30, makeCalendar, makeOrder, solveCPM } from '../../engine/engine.js';
 import { engineApi } from '../../engine/engineApi.js';
-import { solveRcpspRlJs } from '../../engine/rcpspRl.js';
+import { solveRcpspRlJs } from '../../engine/rcpspRl.ts';
 import { SDPM_VALUE_PLAYBOOKS } from '../../agent/simplePlaybooks.ts';
 import { bestEffort } from '../../util/safe.ts';
 

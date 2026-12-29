@@ -5,7 +5,7 @@ import type { ChangeEvent, ReactNode } from 'react';
 import React, { useState } from 'react';
 import { Select } from '../../design/ui/index.jsx';
 import { addDays, daysBetween } from '../../io/xlsxGantt.js';
-import { describeEdit } from '../../workspace/logic/whatIfFile.js';
+import { describeEdit } from '../../workspace/logic/whatIfFile.ts';
 import { labels, pretty, signed } from './labels.ts';
 import type { WhatIfEdit, WhatIfRow, WhatIfRun, WhatIfSource } from './Inspector.tsx';
 

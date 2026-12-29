@@ -8,7 +8,7 @@ import { spiderToProject, formatSpiderDate, parseSpiderDate, projectToSpiderJSON
 import { SPIDER_TABLES, TABLE_JSON, JSON_TABLE, MAPPED, MODEL_TABLES, MINIMAL_SET, tableInfo, tableStatus } from './spiderSchema.ts';
 import { spiderOrder } from './spiderColumns.ts';
 import { modelTables, mergeByCode } from './spiderTsvModel.ts';
-import { exportOptsOf } from './finance.js';
+import { exportOptsOf } from './finance.ts';
 
 export const CARRY_MAX_CHARS = 1200000; // the carry is saved with every version (browser storage): above this only the report is kept
 const DATE_RE = /^(\d{1,2})[/.-](\d{1,2})[/.-](\d{2}|\d{4})(?:\s+(\d{1,2}):(\d{2})(?::(\d{2}))?)?$/;

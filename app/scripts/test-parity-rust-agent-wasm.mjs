@@ -34,13 +34,13 @@ import { lastAnswerKey, carryRoute } from '../src/agent/followUp.ts';
 import { sheetKind } from '../src/agent/fileRole.js';
 import { validateChangeSet } from '../src/agent/scheduleApi.ts';
 import { claimRoute } from '../src/agent/claims.ts';
-import { detectIntent } from '../src/agent/agent.js';
+import { detectIntent } from '../src/agent/agent.ts';
 import { esc, namedActs } from '../src/agent/namedActs.ts';
 import { refsNote, docsBlock } from '../src/agent/docsBlock.ts';
 import { checkReply } from '../src/agent/checkReply.ts';
 import { buildProjectSummary, inferSoftCodes, detectParadePatterns, detectInterfaces } from '../src/agent/projectSummary.ts';
 
-import { parseManifest, validateManifest, isKey, isSemver, semverCmp, scopeTier, pathError } from '../src/plugins/manifest.js';
+import { parseManifest, validateManifest, isKey, isSemver, semverCmp, scopeTier, pathError } from '../src/plugins/manifest.ts';
 import { normalizePolicy, killedBy, refusal, trustOf, effectiveManifest, allows, licencePermitsFork } from '../src/plugins/policy.ts';
 import { scanPackage } from '../src/plugins/scan.ts';
 import { normalizeView, normalizeResult, viewText } from '../src/plugins/viewTree.ts';
@@ -78,7 +78,7 @@ import { routeControl, controlFollow } from '../src/agent/controlAnswers.ts';
 import { classifyQuery } from '../src/agent/templates.ts';
 import { parityOf, checkRiskFigures } from '../src/agent/analysisTools.ts';
 import { horizonOf, rateIn, capIn } from '../src/agent/claims.ts';
-import { extractMentions, parseLocationConstraint, productivityFactor, splitHashPills, compareCriticalPath } from '../src/agent/agent.js';
+import { extractMentions, parseLocationConstraint, productivityFactor, splitHashPills, compareCriticalPath } from '../src/agent/agent.ts';
 
 import { ROSTER } from '../src/agent/roster.ts';
 import { INDUSTRY_PACKS } from '../src/agent/industry/index.ts';

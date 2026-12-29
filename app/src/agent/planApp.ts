@@ -10,14 +10,14 @@
 //   planDocTurn(app, msg, refs) -> Promise<{ tool, reply } | null>   null when no attached file is a planning input for this message
 //   openTemplate(app, action) -> Promise<string>             the Accept of a template preview (answersApp.js actionDecide 'open_template')
 // Refusals: a route with nothing to read answers why (no code types, no matching template, no rows in the PDF text); nothing throws.
-import * as Agent from './agent.js';
+import * as Agent from './agent.ts';
 import { runHealth, dcmaSummary, dcmaHealthScore, schemeLabel } from './dcma.js';
 import { proposeCleanse, applyProposals } from '../analysis/quality/cleanse.ts';
 import { sourceLine } from './answers.ts';
 import { calendarPlan, calendarAsk, pathReview, pathReviewText, uncoded, codeMatch, boqRows, boqPlan, templateAsk, templateName, crewAsk, newschedWording, PLAN_ROUTES } from './planChat.ts';
 import { listAsk } from '../io/activityList.ts';
 import { usage } from '../analysis/gen/levelRange.ts';
-import { isoOf } from '../workspace/logic/projectProps.js';
+import { isoOf } from '../workspace/logic/projectProps.ts';
 import { finishDayOf } from '../util/finishDay.js';
 import { dmy } from '../analysis/forensics/rev.ts';
 import { bestEffort } from '../util/safe.ts';
@@ -121,7 +121,7 @@ const HANDLERS: Record<string, (app: any, msg: string, f: any) => any> = {
   async newsched(app, msg, f) { const k = newschedWording(msg); if (k && k !== 'office') return wordingReply(app, msg, f, k); return templateReply(app, msg, f, false); },
   // T-GEN-01: SchedGen (schedgen/): a realistic generated project opens as a new project on Accept; "make this schedule realistic" proposes the missing fields
   async schedgen(app, msg) {
-    const [{ schedgenIntent }, SG] = await Promise.all([import('../schedgen/intent.ts'), import('../schedgen/index.js')]), it: any = schedgenIntent(msg), library = await SG.loadLibrary();
+    const [{ schedgenIntent }, SG] = await Promise.all([import('../schedgen/intent.ts'), import('../schedgen/index.ts')]), it: any = schedgenIntent(msg), library = await SG.loadLibrary();
     if (it.kind === 'enrich') {
       const p = app.project;
       if (!p || !(p.activities || []).length) return reply('Open a schedule first: I propose what it is missing (work types, quantities, crews, costs, three-point ranges, user fields, formulas, filters and scripts).', { warn: true });
@@ -208,7 +208,7 @@ async function templateReply(app: any, msg: string, _f: any, named: boolean) {
 
 export async function openTemplate(app: any, a: any): Promise<string> {
   if (a.schedgen) { // T-GEN-01: the same spec regenerates the same project (deterministic)
-    const SG = await import('../schedgen/index.js'), g: any = SG.generate(a.schedgen, { library: await SG.loadLibrary(), mc: false } as any);
+    const SG = await import('../schedgen/index.ts'), g: any = SG.generate(a.schedgen, { library: await SG.loadLibrary(), mc: false } as any);
     if (!g.project) return 'The generated schedule does not build any more. Nothing was created.';
     await app.builderOpen({ project: g.project, problems: [], startDate: g.spec.start }, 'new');
     return `Opened **${g.project.name}** as a new project. Undo removes it.`;

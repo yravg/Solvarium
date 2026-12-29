@@ -4,9 +4,9 @@
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import * as E from '../src/engine/engine.js';
-import * as W from '../src/workspace/logic/chatWire.js';
+import * as W from '../src/workspace/logic/chatWire.ts';
 import { scheduleApi } from '../src/agent/scheduleApi.ts';
-import * as O from '../src/workspace/logic/optRun.js';
+import * as O from '../src/workspace/logic/optRun.ts';
 import { progressOf, sparkPoints } from '../src/workspace/logic/optOverlay.js';
 import { normalizeLevers } from '../src/workspace/logic/optSoft.ts';
 import { libraryOf } from '../src/analysis/tlchart/derive.ts';
@@ -126,8 +126,8 @@ console.log('OPT-006 exclusion groups from the levers screen');
 
 console.log('BLK-006 a large Accept streams into the schedule');
 {
-  const { streamAccept } = await import('../src/workspace/logic/editStream.js');
-  const { applyEdits } = await import('../src/agent/agent.js');
+  const { streamAccept } = await import('../src/workspace/logic/editStream.ts');
+  const { applyEdits } = await import('../src/agent/agent.ts');
   const base = clone(p0), edits = [];
   for (let i = 0; i < 600; i++) edits.push({ activityId: base.activities[1 + (i % 10)].id, field: 'duration', after: 3 + (i % 7) });
   const app = fakeApp(base); app.baseline = E.solveCPM(base);

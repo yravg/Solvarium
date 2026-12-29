@@ -9,10 +9,10 @@
 // (F57 Qty %), not a second way to enter it.
 //
 // Usage: node scripts/test-spider-avail.mjs
-import * as NW from '../src/analysis/parity/network.js';
+import * as NW from '../src/analysis/parity/network.ts';
 import * as RSC from '../src/analysis/parity/spiderRsc.ts';
 import { verifySpiderSchedule } from '../src/analysis/parity/spiderOptimize.ts';
-import { runSpiderLevel, levelledForApp } from '../src/analysis/parity/spiderLevel.js';
+import { runSpiderLevel, levelledForApp } from '../src/analysis/parity/spiderLevel.ts';
 import * as SP from '../src/io/spider.js';
 import * as PER from '../src/workspace/logic/periods.ts';
 import { spiderCapOf } from '../src/workspace/logic/calcCommands.ts';

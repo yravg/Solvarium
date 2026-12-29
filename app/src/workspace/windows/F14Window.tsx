@@ -6,7 +6,7 @@ import React from 'react';
 import { pressable } from '../logic/gridA11y.ts';
 import * as RM from '../logic/resModel.js';
 import * as LD from '../logic/loading.ts';
-import { planContext, usageOf, bookingsOf, spiderOn } from '../logic/plan.js';
+import { planContext, usageOf, bookingsOf, spiderOn } from '../logic/plan.ts';
 import { availabilityFn } from '../logic/periods.ts';
 import * as MT from '../logic/materials.js';
 import { makeCtx } from '../logic/ctx.js';

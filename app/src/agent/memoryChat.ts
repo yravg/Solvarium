@@ -1,5 +1,5 @@
 // Agent memory (agent/memory/) as the chat uses it: the App is passed in, so state/agentChat.ts stays small. Every function is safe: a memory failure never breaks a turn.
-import * as Agent from './agent.js';
+import * as Agent from './agent.ts';
 import { chipNodeIds } from './brain.ts';
 import { recall, recordOutcome, migrateLessons } from './memory/index.ts';
 

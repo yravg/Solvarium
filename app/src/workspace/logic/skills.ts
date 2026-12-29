@@ -1,7 +1,7 @@
 // Skills as wiki pages (SKL-001, 004, 006, 010, 011, 012). A skill page has five sections (When to use, Not for, What it decides, Scoring, Configuration)
 // and carries code, config, a trigger, versions, sharing and a run log. The agent reads the page before it acts (agentReads). A skill the agent proposes
 // is held as pending until a person approves it. Code runs only in the sandbox (skillSandbox.js). Pure logic over the wiki store (wiki.js).
-import { addPage, editPage, getPage } from './wiki.js';
+import { addPage, editPage, getPage } from './wiki.ts';
 import { dueNow } from './routines.ts';
 
 export interface SkillActor {

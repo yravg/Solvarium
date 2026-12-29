@@ -8,7 +8,7 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 const HERE = path.dirname(fileURLToPath(import.meta.url));
-const DEFAULT = path.join(HERE, '..', 'src', 'workspace', 'logic', 'whatsNew.js');
+const DEFAULT = path.join(HERE, '..', 'src', 'workspace', 'logic', 'whatsNew.ts');
 
 function parse(argv) {
   const o = { step: [] };
@@ -45,7 +45,7 @@ export function addEntry(src, o) {
     const [id, date, title] = o['release-new'].split('|');
     if (!id || !/^\d{4}-\d{2}-\d{2}$/.test(date || '') || !title) throw new Error('--release-new "id|yyyy-mm-dd|Title"');
     if (out.includes(`{ id: ${q(id)}, date:`)) throw new Error('release ' + id + ' exists');
-    out = out.replace('export const RELEASES = [\n', `export const RELEASES = [\n  { id: ${q(id)}, date: ${q(date)}, title: ${q(title)}, entries: [\n  ] },\n`);
+    out = out.replace(/export const RELEASES(?::\s*[^=]+)?\s*=\s*\[\n/, (m) => `${m}  { id: ${q(id)}, date: ${q(date)}, title: ${q(title)}, entries: [\n  ] },\n`);
     o.release = o.release || id;
   }
   if (!o.release) throw new Error('--release <id> is required (or --release-new)');

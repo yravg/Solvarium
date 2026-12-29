@@ -8,7 +8,7 @@ import * as S from '../src/workspace/logic/sampleSets.ts';
 import * as TU from '../src/workspace/logic/tutorials.ts';
 import { spiderToProject } from '../src/io/spider.js';
 import { spiderAnalysis } from '../src/analysis/parity/api.ts';
-import { runSpiderLevel } from '../src/analysis/parity/spiderLevel.js';
+import { runSpiderLevel } from '../src/analysis/parity/spiderLevel.ts';
 import { readTsvSet } from '../src/workspace/logic/spiderTsv.ts';
 import c01 from '../src/i18n/ws/c01.json' with { type: 'json' };
 import c10 from '../src/i18n/ws/c10.json' with { type: 'json' };

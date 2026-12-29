@@ -11,7 +11,7 @@ import { asgTree } from '../src/analysis/gantt/asgTree.ts';
 import { readAssignments } from '../src/workspace/logic/resModel.js';
 import { spiderCosts, spiderCostRows } from '../src/workspace/logic/spiderFields/cost.ts';
 import { activityCashFlows, activityFinance } from '../src/workspace/logic/financeCommands.ts';
-import { evaCompute, evaActivities } from '../src/workspace/logic/eva.js';
+import { evaCompute, evaActivities } from '../src/workspace/logic/eva.ts';
 import { isoOfDay } from '../src/util/dates.ts';
 
 const done = (a) => (a.status === 'Complete' ? a.dur : a.status === 'Active' ? Math.max(0, a.dur - (a.remain != null ? a.remain : a.dur)) : 0);

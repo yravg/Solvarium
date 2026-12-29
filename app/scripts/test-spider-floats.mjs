@@ -11,8 +11,8 @@
 //
 // Usage: npm run test:spider-floats
 import { existsSync, readFileSync } from 'node:fs';
-import * as NW from '../src/analysis/parity/network.js';
-import { solveTimeCpm } from '../src/analysis/parity/timeCpm.js';
+import * as NW from '../src/analysis/parity/network.ts';
+import { solveTimeCpm } from '../src/analysis/parity/timeCpm.ts';
 import * as API from '../src/analysis/parity/api.ts';
 import * as SP from '../src/io/spider.js';
 import * as E from '../src/engine/engine.js';

@@ -3,7 +3,7 @@
 // journal are written by state/history.js. Every change of the stored versions goes through the Projects store (never overwrites).
 import React from 'react';
 import { tr } from '../../i18n/index.js';
-import * as V from '../logic/versions.js';
+import * as V from '../logic/versions.ts';
 import * as S from '../logic/schedulePage.ts';
 import { fmtDate, nextPeriod, latestCutoff, reviveProject } from '../../projects/store.ts';
 import { createAuditLog, auditUser } from '../../projects/auditLog.ts';

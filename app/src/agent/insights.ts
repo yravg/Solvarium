@@ -8,7 +8,7 @@
 //   hasAgentHistory(sessions, tag)       -> true when a session of this project + version holds an agent message
 //   runInsights(app, { auto })           -> { posted, skipped? }   pushes ONE generated message into the open chat; auto skips a project with history / an open chat
 //   readInsightsOn / writeInsightsOn     the on / off choice, shared with Skedy's first look (agent/firstLookOn.ts, default on)
-import * as Agent from './agent.js';
+import * as Agent from './agent.ts';
 import { requireAgentWasm, wasmAgentInsights } from '../engine/agentWasmBridge.ts';
 export { readFirstLookOn as readInsightsOn, writeFirstLookOn as writeInsightsOn } from './firstLookOn.ts';
 

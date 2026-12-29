@@ -6,7 +6,7 @@ import assert from 'node:assert/strict';
 import * as E from '../src/engine/engine.js';
 import { kernelBlocker } from '../src/analysis/risk/cpmKernel.ts';
 import { loeLoading, levelAroundLOE, reserveLOE } from '../src/workspace/logic/loeLoading.ts';
-import { optimiseScenario } from '../src/workspace/logic/optRun.js';
+import { optimiseScenario } from '../src/workspace/logic/optRun.ts';
 
 let n = 0; const ok = (c, m) => { assert.ok(c, m); n++; };
 const eq = (a, b, m) => { assert.deepEqual(a, b, m); n++; };

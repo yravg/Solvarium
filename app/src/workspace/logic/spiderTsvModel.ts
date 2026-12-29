@@ -2,7 +2,7 @@
 // for a project that has no carried table set to follow (EXP-001, W-33). The inverse of io/spiderModel.js: only INPUT columns are written; Plan, Total and the
 // calculated dates of a structure are Spider's own calculation. Pure: no DOM, no React. Docs: docs/prds/spider-import-map.md.
 import { spiderOrder } from './spiderColumns.ts';
-import { normalizeFunding, baseCodeOf, exportMultipliers, exportOptsOf } from './finance.js';
+import { normalizeFunding, baseCodeOf, exportMultipliers, exportOptsOf } from './finance.ts';
 
 export interface SpiderTsvTable {
   fields: string[];

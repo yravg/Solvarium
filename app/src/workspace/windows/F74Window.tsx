@@ -11,7 +11,7 @@ import { demoFs } from '../logic/cmdDemo.ts';
 import { entryOf } from '../logic/cmdRegistry.js';
 import { TOKEN_RULES } from '../logic/hostedApi.ts';
 import { dayOfIso, isoOfDay } from '../logic/projectEdit.ts';
-import * as AC from '../logic/access.js';
+import * as AC from '../logic/access.ts';
 import * as XC from '../logic/exportCrypt.ts';
 import * as LG from '../logic/loginGate.ts';
 import UserPhases from './F74Phases.tsx';

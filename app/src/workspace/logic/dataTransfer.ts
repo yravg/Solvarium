@@ -17,7 +17,7 @@ import * as CM from './costModel.js';
 import * as CC from './costCentres.ts';
 import * as CB from './calendarBook.ts';
 import * as LK from './links.ts';
-import * as CR from './crews.js';
+import * as CR from './crews.ts';
 import * as UF from './userFields.js';
 import { BOOK_TABLES } from './dtTablesBooks.ts';
 

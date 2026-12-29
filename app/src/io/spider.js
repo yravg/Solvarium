@@ -13,7 +13,7 @@ import { makeCalendar, makeCalendarWithExceptions, solveCPM } from '../engine/en
 import { branchState, linkLive } from '../analysis/parity/branches.ts';
 import { buildSpiderCarry } from './spiderCarry.ts';
 import { spiderModelExt } from './spiderModel.ts';
-import { mainWbsCode } from '../workspace/logic/wbsCodes.js';
+import { mainWbsCode } from '../workspace/logic/wbsCodes.ts';
 import { checkDataDate, dataDateWarning } from '../analysis/progress/dataDate.ts';
 import {
   requireIoWasm,

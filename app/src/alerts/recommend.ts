@@ -4,7 +4,7 @@
 // calls airl / makeOrder / crashWhatIf / computeCosts through the E argument, so airl(project, rec.order) replays a recommendation exactly.
 import { evaluate, baselineOf, costModelOn, fingerprint, hashText, deltas } from './metrics.ts';
 import { applyAll, applySpec, specEdits } from './disruption.ts';
-import { offPage, BIG } from '../workspace/logic/offPage.js';
+import { offPage, BIG } from '../workspace/logic/offPage.ts';
 
 export type CriterionKey = 'faithful_now' | 'timing_changes' | 'cost' | 'makespan';
 

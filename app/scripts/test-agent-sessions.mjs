@@ -1,7 +1,7 @@
 import fs from 'node:fs';
 import { createSessions, bucketSessions, historySections, agoLabel, providerOf } from '../src/agent/sessions.ts';
 import * as E from '../src/engine/engine.js';
-import * as A from '../src/agent/agent.js';
+import * as A from '../src/agent/agent.ts';
 import { PRESETS, fillPreset, buildPrompt } from '../src/agent/presets.ts';
 import { WANTS_MC_WHATIF } from '../src/workspace/logic/generativeGate.ts';
 import { createLessons, chipNodeIds, buildBrain, localGraph, refsFor, scopeLessons, lessonLine } from '../src/agent/brain.ts';

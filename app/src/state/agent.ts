@@ -1,17 +1,17 @@
 // Scheduling agent: model setup and test, the accuracy benchmark, replies, chat sessions, forks, the knowledge network and query answering. Mixed into App (T-08-01).
-import * as Agent from '../agent/agent.js';
+import * as Agent from '../agent/agent.ts';
 import { confirmDialog } from '../util/appDialog.ts';
 import { MODES_SAMPLE } from '../agent/samples/modesSample.ts';
 import { buildAssuranceNarrative, dcmaHealthScore, runHealth } from '../agent/dcma.js';
-import { buildBrain, chipNodeIds, refsFor } from '../agent/brain.js';
-import { memoryRefs } from '../agent/memory/index.js';
+import { buildBrain, chipNodeIds, refsFor } from '../agent/brain.ts';
+import { memoryRefs } from '../agent/memory/index.ts';
 import { buildGrounding, normalizeArgs, providerFor } from '../agent/models.js';
 import { buildProcessingSteps, modeReply } from '../agent/steps.ts';
 import { buildProjectSummary } from '../agent/projectSummary.ts';
 import { classifyQuery } from '../agent/templates.ts';
-import { compressIntro, compressReduceLine, diagnoseDrivingWording } from '../agent/wording.js';
+import { compressIntro, compressReduceLine, diagnoseDrivingWording } from '../agent/wording.ts';
 import { answerSpiderQuery } from '../agent/spiderAnswers.ts';
-import { scheduleApi } from '../agent/scheduleApi.js';
+import { scheduleApi } from '../agent/scheduleApi.ts';
 import { finishDayOf, actFinishDay, actStartDay, spanDays } from '../util/finishDay.js';
 import { tr } from '../i18n/index.js';
 import type { MethodGroup } from './mixin.ts';

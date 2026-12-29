@@ -91,7 +91,7 @@ console.log('Part I-01: transfer to results statistics');
 console.log('Part I-02: data distribution');
 {
   const D = await import('../src/workspace/logic/distribution.ts');
-  const R = await import('../src/workspace/logic/reportsMenu.js');
+  const R = await import('../src/workspace/logic/reportsMenu.ts');
   const vals = []; for (let i = 0; i < 100; i++) vals.push(40 + (i % 10)); // ten of each of 40..49
   const d = D.distribution(vals, { bins: 10, whole: true });
   eq([d.n, d.min, d.max, d.bins.length], [100, 40, 49, 10], 'whole-day bins: one per day');
@@ -218,7 +218,7 @@ console.log('Part I-08: F36 category rail and per-row reference books');
 
 console.log('Part I-03: import from text');
 {
-  const T = await import('../src/workspace/logic/importText.js');
+  const T = await import('../src/workspace/logic/importText.ts');
   const { default: imex } = await import('../src/i18n/ws/imex.json', { with: { type: 'json' } });
   const base = E.buildFromSMText(readFileSync(join(app, 'public/uploads/j30.sm/j3010_1.sm'), 'utf8'), 'Fixture');
   const res0 = (base.resources || [])[0].id, day0 = Date.UTC(2026, 9, 12), ctx = { E, day0 };
@@ -436,7 +436,7 @@ console.log('Part I-09: XER field parity (measured) and IFC 4D binding');
 
 // SEC-08 / SEC-09 / SEC-11: hostile input stays linear (each case was quadratic or cubic and froze the tab)
 {
-  const B = await import('../src/workspace/logic/ifcBind.ts'), T = await import('../src/workspace/logic/importText.js'), M = await import('../src/workspace/logic/mspMatch.ts');
+  const B = await import('../src/workspace/logic/ifcBind.ts'), T = await import('../src/workspace/logic/importText.ts'), M = await import('../src/workspace/logic/mspMatch.ts');
   const timed = (f) => { const t0 = performance.now(); const r = f(); return [r, performance.now() - t0]; };
   const hostile = "ISO-10303-21;\nHEADER;FILE_SCHEMA(('IFC4'));ENDSEC;\nDATA;\n" + '#1=IFCWALL(((\n'.repeat(6000);
   const [g, t1] = timed(() => B.readIfc(hostile));

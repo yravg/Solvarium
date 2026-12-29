@@ -3,7 +3,7 @@
 // and the CPM plan against the levelled / optimised one. Logic: workspace/logic/compare.js over the forensic diff (analysis/forensics/diff.ts).
 import React from 'react';
 import * as C from '../logic/compare.ts';
-import * as V from '../logic/versions.js';
+import * as V from '../logic/versions.ts';
 import { tagProject } from '../logic/schedulePage.ts';
 import { fmtDate } from '../../projects/store.ts';
 import { spiderAnalysis } from '../../analysis/parity/api.ts';

@@ -316,7 +316,7 @@ function compareP6(project, meta, cpm, legacy = null) {
 // with the same logic, lags, constraints and statuses, and only the planned activities shorter by the planned days.
 {
   const { DEMO, demoInputs } = await import('../src/analysis/timecost/demo.ts');
-  const { crashModel } = await import('../src/analysis/timecost/crash.js');
+  const { crashModel } = await import('../src/analysis/timecost/crash.ts');
   const { accelPlan, planCuts, patchXER } = await import('../src/analysis/timecost/accel.ts');
   const { diffProjects } = await import('../src/io/xer.js');
   const P = DEMO.project, m = crashModel(P, demoInputs(), { normalDirect: null, coverage: 'none' });

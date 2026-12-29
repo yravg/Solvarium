@@ -5,14 +5,14 @@
 //
 // Usage: npm run test:spider-app
 import { existsSync, readFileSync } from 'node:fs';
-import * as NW from '../src/analysis/parity/network.js';
+import * as NW from '../src/analysis/parity/network.ts';
 import * as RSC from '../src/analysis/parity/spiderRsc.ts';
-import { solveTimeCpm } from '../src/analysis/parity/timeCpm.js';
+import { solveTimeCpm } from '../src/analysis/parity/timeCpm.ts';
 import { computeSpiderDrag } from '../src/analysis/parity/spiderDrag.ts';
 import * as SP from '../src/io/spider.js';
 import { syncSpiderSource, EDIT_KINDS } from '../src/io/spiderEdit.ts';
 import { spiderAnalysis } from '../src/analysis/parity/api.ts';
-import { runSpiderLevel, runSpiderRscDrag, levelledForApp, normalizeLevelOptions, previousVersionOf, LEVEL_FIELDS } from '../src/analysis/parity/spiderLevel.js';
+import { runSpiderLevel, runSpiderRscDrag, levelledForApp, normalizeLevelOptions, previousVersionOf, LEVEL_FIELDS } from '../src/analysis/parity/spiderLevel.ts';
 import { spiderParity, spiderParityRsc } from '../src/analysis/parity/spiderParity.ts';
 import { SPIDER_COLS, SPIDER_COL_KEYS, spiderCell, spiderSortValue, sortCodes, fmtFloatValue } from '../src/analysis/gantt/spiderCols.ts';
 import { availableProfiles, defaultProfile, effectiveProfile, normalizeCalc, saveSpiderCalc, loadSpiderCalc, SPIDER_CALC_KIND } from '../src/projects/spiderCalc.ts';

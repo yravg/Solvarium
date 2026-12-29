@@ -8,7 +8,7 @@ import { FIELD_LABEL } from '../analysis/gantt/colors.ts';
 import { runtimeFeatures } from '../workspace/registry.js';
 import { placedAt, placementLabel } from '../plugins/commands.ts';
 import { textsOfCol, rowText, fitWidth } from '../workspace/logic/ganttColFit.ts'; // pure, small: the content measurements behind the column-width commands
-import { planMove, planDuration, planLink, planCreate, planNewAfter, planDelete, planUnlink, planSetNet, impact, drivingPredOf, menuModel, canEditBar, linkTypeFor, cellKeyOf } from '../workspace/logic/ganttEdit.js';
+import { planMove, planDuration, planLink, planCreate, planNewAfter, planDelete, planUnlink, planSetNet, impact, drivingPredOf, menuModel, canEditBar, linkTypeFor, cellKeyOf } from '../workspace/logic/ganttEdit.ts';
 import type { MethodGroup } from './mixin.ts';
 
 export interface GanttEditContext {

@@ -17,7 +17,7 @@ import F18PortfolioRaw from './F18Portfolio.tsx';
 const F18Teams = F18TeamsRaw as any;
 const F18Portfolio = F18PortfolioRaw as any;
 import { VAR_LOAD_MODES } from '../logic/varLoad.ts';
-import { LEVEL_FIELDS } from '../../analysis/parity/spiderLevel.js';
+import { LEVEL_FIELDS } from '../../analysis/parity/spiderLevel.ts';
 import { spiderVariableLoad } from '../../io/spider.js';
 import { setOptions as setInterruptOptions, optionsOf as interruptOptions } from '../logic/interruptions.js';
 import F18LimitsRaw from './F18Limits.tsx';

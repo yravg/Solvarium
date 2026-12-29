@@ -16,9 +16,9 @@ import { fileURLToPath } from 'node:url';
 import * as E from '../src/engine/engine.js';
 import * as SP from '../src/io/spider.js';
 import { synthDayProject, runBench } from '../src/workspace/logic/perfMonitor.ts';
-import { levelJob, levelOptions } from '../src/analysis/parity/spiderLevel.js';
+import { levelJob, levelOptions } from '../src/analysis/parity/spiderLevel.ts';
 import { networkFromSpider, solveTimeCpm } from '../src/analysis/parity/api.ts';
-import { solveTimeCpmFrom } from '../src/analysis/parity/timeCpm.js';
+import { solveTimeCpmFrom } from '../src/analysis/parity/timeCpm.ts';
 import { commitEdit } from '../src/state/commit.ts';
 import { currentHashes, spiderFixture } from './test-determinism-x.mjs';
 
@@ -51,7 +51,7 @@ console.log('row order and forbidden APIs');
 }
 {
   const banned = /Math\.random|Date\.now|new Date\(\)|toLocale|Intl\.|performance\.now|getTimezoneOffset|\.get(Hours|Minutes|Date|Day|FullYear|Month)\(/;
-  for (const file of ['timeCpm.js', 'network.js', 'spiderRsc.ts', 'spiderLevel.js', 'spiderFloats.ts', 'spiderOptimize.ts', 'rscDragCore.ts']) {
+  for (const file of ['timeCpm.ts', 'network.ts', 'spiderRsc.ts', 'spiderLevel.ts', 'spiderFloats.ts', 'spiderOptimize.ts', 'rscDragCore.ts']) {
     const bad = readFileSync(here('../src/analysis/parity/' + file), 'utf8').split('\n').map((l, i) => [i + 1, l.replace(/\/\/.*$/, '')]).filter(([, l]) => banned.test(l));
     ok(!bad.length, file + ' uses no clock, random, locale or local-time API' + (bad.length ? ' (line ' + bad[0][0] + ')' : ''));
   }

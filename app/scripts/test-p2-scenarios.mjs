@@ -10,7 +10,7 @@ import { variantProject, evaluate, threeVersions, scenOf, setRate, setVol } from
 import { generateFromBooks, bookPreview, goalSummary } from '../src/workspace/logic/riskVersions.ts';
 import * as NB from '../src/workspace/logic/normBooks.ts';
 import * as RM from '../src/workspace/logic/resModel.js';
-import * as FN from '../src/workspace/logic/finance.js';
+import * as FN from '../src/workspace/logic/finance.ts';
 import * as C from '../src/workspace/logic/costModel.js';
 import { projectTables } from '../src/workspace/logic/tableExport.ts';
 import { executeCommand } from '../src/workspace/logic/cmdRef.ts';

@@ -16,15 +16,15 @@ import { syncSpiderSource } from '../src/io/spiderEdit.ts';
 import { spiderAnalysis } from '../src/analysis/parity/api.ts';
 import { readSpiderResourceModel } from '../src/analysis/parity/spiderRsc.ts';
 import { resizePreview, variableRows } from '../src/workspace/logic/resize.ts';
-import { planContext, bookingsOf, usageOf } from '../src/workspace/logic/plan.js';
+import { planContext, bookingsOf, usageOf } from '../src/workspace/logic/plan.ts';
 import * as LD from '../src/workspace/logic/loading.ts';
 import * as MST from '../src/workspace/logic/resMaster.ts';
-import * as CR from '../src/workspace/logic/crews.js';
+import * as CR from '../src/workspace/logic/crews.ts';
 import * as PR from '../src/workspace/logic/periods.ts';
 import * as OT from '../src/workspace/logic/overtime.ts';
 // the demand the Spider levelling reads for one activity: { resource: units } (crew members expanded)
 const RSCmodel = (p, actCode) => Object.fromEntries(readSpiderResourceModel(p.spiderSource).demands.get(actCode).fixed.map(d => [d.res, d.units]));
-import { runSpiderLevel, levelledForApp } from '../src/analysis/parity/spiderLevel.js';
+import { runSpiderLevel, levelledForApp } from '../src/analysis/parity/spiderLevel.ts';
 
 let passes = 0;
 const ok = (c, m) => { assert.ok(c, m); passes++; };

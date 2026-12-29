@@ -1,7 +1,7 @@
 // F74 Rights tab (Wave D): table rights, object rights, Document users. Logic: logic/access.js (tableRights / objectRights; rules only limit).
 import React, { useState } from 'react';
 import type { CSSProperties, ReactElement } from 'react';
-import * as AC from '../logic/access.js';
+import * as AC from '../logic/access.ts';
 import { Chip as RawChip, Btn as RawBtn, Sec as RawSec, Row as RawRow, Lab as RawLab } from './c11kit.tsx';
 
 type JsxComp = (props: Record<string, unknown>) => ReactElement | null;

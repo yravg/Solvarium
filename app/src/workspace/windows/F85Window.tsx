@@ -8,7 +8,7 @@ import { bus, useBus } from '../components/useBus.js';
 import * as H from '../logic/healthView.ts';
 import { runHealth, dcmaHealthScore, schemeLabel } from '../../agent/dcma.js';
 import { addTenantCheck, removeTenantCheck, tenantChecks, emptyTenantLib, reviewFlags, explainFlags, flagKey, runChecksAll } from '../../analysis/quality/customChecks.ts';
-import { applyEdits } from '../../agent/agent.js';
+import { applyEdits } from '../../agent/agent.ts';
 import { build } from '../logic/reportFormats.ts';
 import { addStrings } from '../../i18n/index.js';
 import pl3c from '../../i18n/ws/pl3c.json' with { type: 'json' };

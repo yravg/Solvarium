@@ -5,11 +5,11 @@
 // 2,000 activities. Pure node, no DOM, no client data. Usage: npm run test:generative-order
 import { readFileSync } from 'node:fs';
 import * as E from '../src/engine/engine.js';
-import { generateStrategies, enumerateStrategySpace, strategyTable, orderTable } from '../src/workspace/logic/generate.js';
+import { generateStrategies, enumerateStrategySpace, strategyTable, orderTable } from '../src/workspace/logic/generate.ts';
 import { generateAsync } from '../src/workspace/logic/generateAsync.ts';
 import { JOBS } from '../src/workspace/logic/offPageJobs.ts';
-import { resolveGenerativeIntent, resolveEditIntent } from '../src/agent/agent.js';
-import * as W from '../src/workspace/logic/chatWire.js';
+import { resolveGenerativeIntent, resolveEditIntent } from '../src/agent/agent.ts';
+import * as W from '../src/workspace/logic/chatWire.ts';
 import { scheduleApi } from '../src/agent/scheduleApi.ts';
 import { normalizeExclusion, exclusionViolations } from '../src/workspace/logic/optSoft.ts';
 import { CLARIFY_KIND } from '../src/agent/intents.ts';
@@ -160,7 +160,7 @@ console.log('GEN-016 chat: order table, save the top N as scenarios with identic
   ok(all.scenarios.length === all._genStrategies.g.strategies.length && all.scenarios.length >= 2 && /scenario/.test(sa.text), 'save all lands every listed order as a scenario (' + all.scenarios.length + ')');
   ok(all.scenarios.every(sc => sc.note === 'buat 5 strategi urutan untuk PLTB, PLTD, PLTF'), 'notes carry the Indonesian sentence');
   // the scenario book takes them as any other entry (pure builder)
-  const { scenarioBook } = await import('../src/workspace/logic/scenarioOps.js');
+  const { scenarioBook } = await import('../src/workspace/logic/scenarioOps.ts');
   const addDays = (d, k) => { const x = new Date(d + 'T00:00:00Z'); x.setUTCDate(x.getUTCDate() + k); return x.toISOString().slice(0, 10); };
   const entries = [{ id: 'o', name: 'Open schedule', creator: 'user', project: off, base: off.activities, res: E.solveCPM(off) }, ...all.scenarios.map(sc => ({ ...sc, res: E.solveCPM(sc.project) }))];
   const book = scenarioBook(entries, { day0: '2024-07-15', addDays, unit: 'd', plan: 'CPM', title: off.name, solve: (p) => { const r = entries.find(e => e.project === p).res; return { makespan: r.makespan, finish: addDays('2024-07-15', r.makespan - 1), critical: r.critical.size, cost: null }; } });

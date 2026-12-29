@@ -1,20 +1,20 @@
 import { checkReply } from '../agent/checkReply.ts';
 // Agent chat: examples, send, analysis questions, proposals from analysis screens, accept/reject decisions and the Agent tab's values. Mixed into App (T-08-01).
 import { detectAnalysisIntent } from '../agent/analysisIntents.ts';
-import * as Agent from '../agent/agent.js';
+import * as Agent from '../agent/agent.ts';
 import { DEMO_TAG } from '../analysis/reports/demoInputs.ts';
 import { LIVE_TRAIN_VERSION } from '../agent/trainMeta.ts';
 import { activeProvider, buildGrounding, chatHistory, normalizeArgs, providerFor, providerReady, generativeFromModel } from '../agent/models.js';
 import { jevEdit } from '../agent/jevEdit.ts';
 import { openTurn, turnRefs } from '../agent/turn.ts';
-import { memoryLine } from '../agent/memory/index.js';
+import { memoryLine } from '../agent/memory/index.ts';
 import { memFor, memLink, memRecordFor } from '../agent/memoryChat.ts';
 import { buildProjectSummary } from '../agent/projectSummary.ts';
-import { chipNodeIds } from '../agent/brain.js';
+import { chipNodeIds } from '../agent/brain.ts';
 import { applyProposals as cleanseApply } from '../analysis/quality/cleanse.ts';
 import { crashSlopes } from '../analysis/timecost/model.ts';
 import { createAuditLog, diffProjects } from '../projects/auditLog.ts';
-import { acceptInto, editsAcceptedLine } from '../agent/wording.js';
+import { acceptInto, editsAcceptedLine } from '../agent/wording.ts';
 import { loadRevisions } from '../views/analysis/forensics/useRevisions.ts';
 import { loopBlock } from '../analysis/quality/integrity.ts';
 import { runPeriod } from '../analysis/forensics/monthly.ts';
@@ -71,7 +71,7 @@ export const agentChatTurns: MethodGroup = {
       if (rt) { gate('kb_answer'); await this.agentAskRoster(rt, history, reply); return; }
       // several what-ifs in one prompt, "what if X", strategies, "make a TL chart": workspace/logic/chatWire.js, loaded on those wordings only (GEN-013/GEN-014: the generative alternation is chatWire.WANTS_GENERATIVE itself, imported, so new phrasings need one edit)
       if (/^\s*(compare|what\s+if)\b.*(\svs\.?\s|\sversus\s|;)|\b(tl|time[- ]location)\s+chart\b/i.test(msg) || WANTS_GENERATIVE.test(msg)) {
-        const w = await import('../workspace/logic/chatWire.js').then((m): any => { gate('scenarios'); return m.chatWire(this, msg); }, () => null); // a refused gate throws past the load-failure handler
+        const w = await import('../workspace/logic/chatWire.ts').then((m): any => { gate('scenarios'); return m.chatWire(this, msg); }, () => null); // a refused gate throws past the load-failure handler
         if (w) { await reply(w); return; }
       }
       { const c = await import('../agent/controlChat.ts').then(m => m.controlTurn(this, msg)); if (c) { gate(c.tool); turn.mem = []; step('ans', 'Answering from the schedule', String(c.key)); await reply(c.reply); return; } } // WF-T15: KPIs, trend over the updates, MTA, S-curve, peaks, portfolio, warning rules (agent/controlAnswers.js); not an edit, so no edit memory on its card
@@ -163,7 +163,7 @@ export const agentChatTurns: MethodGroup = {
             // GEN-013: a generative JSON answer is validated (known ids, no cycle, CPM solves) and lands as a scenario, never as a direct edit
             const gi = generativeFromModel(out.text);
             if (gi) {
-              const w = await import('../workspace/logic/chatWire.js').then(m => m.chatIntentScenario(this, gi, msg), () => null);
+              const w = await import('../workspace/logic/chatWire.ts').then(m => m.chatIntentScenario(this, gi, msg), () => null);
               if (w) { await reply({ ...w, mode: modeTag }); return; }
             }
             if (p !== this.project || startAtAsk !== this.state.startDate) { await reply({ role: 'agent', text: 'The schedule changed. Ask again for current figures.', warn: true, mode: modeTag }); return; }
@@ -198,7 +198,7 @@ export const agentChatTurns: MethodGroup = {
         return;
       }
       if (cat) { gate('kb_answer'); await reply(cat.reply); return; } // the model said nothing usable: the catalogue answer stands
-      const IN = p && p.activities && p.activities.length ? await import('../agent/insights.js') : null, ov = !!(IN && IN.wantsOverview(msg)); gate(ov ? 'query' : 'help'); if (ov) { step('ov', 'Answering from the schedule', 'overview'); await reply({ role: 'agent', text: (await IN!.buildInsights({ project: p, answer: (x: any) => this.agentAnswerQuery(x), pick: IN!.OVERVIEW_PICK })).markdown, chips: [], mode: 'rules' }); return; } // "Analyze this schedule": the insights, not the help text (read only)
+      const IN = p && p.activities && p.activities.length ? await import('../agent/insights.ts') : null, ov = !!(IN && IN.wantsOverview(msg)); gate(ov ? 'query' : 'help'); if (ov) { step('ov', 'Answering from the schedule', 'overview'); await reply({ role: 'agent', text: (await IN!.buildInsights({ project: p, answer: (x: any) => this.agentAnswerQuery(x), pick: IN!.OVERVIEW_PICK })).markdown, chips: [], mode: 'rules' }); return; } // "Analyze this schedule": the insights, not the help text (read only)
       await reply({ role: 'agent', text: 'I can query the schedule or propose edits. Use # to mention activities, WBS, or activity codes.\n\nTry:\n' + this.agentExamples().map((e: string) => '- ' + e).join('\n'), chips: [], mode: 'rules' });
     } catch (g: any) {
       if (!g || !g.max) throw g;
@@ -244,7 +244,7 @@ export const agentChatTurns: MethodGroup = {
     const env: Record<string, any> = { schedule: this.schedule(), project: p, meta, parity: ctx.parity, crash: ctx.isDemo ? [] : crashSlopes(ctx), isDemo: ctx.isDemo, demo: ctx.demo, F: null, sim: null, monthly: null };
     // T-08-11: the Scorecard screen and the report facts are lazy chunks; this answer loads them when it needs them
     const { scorecardModel } = (key === 'health' ? await import('../views/analysis/quality/Scorecard.tsx') : {}) as { scorecardModel?: (ctx: any) => any };
-    const packMod = !ctx.isDemo && p ? await import('../analysis/reports/pack.js') : null;
+    const packMod = !ctx.isDemo && p ? await import('../analysis/reports/pack.ts') : null;
     if (key === 'health' && scorecardModel) env.sc = scorecardModel(ctx); // T-28-11: the same model the Scorecard screen shows
     if (!ctx.isDemo && p && packMod) {
       const risk = this.state.an.risk || {};
@@ -348,7 +348,7 @@ export const agentChatTurns: MethodGroup = {
       return;
     }
     if (!this._stream && !plan && !prop.fix && !prop.structural && (prop.edits || []).length >= 100 && !this.agentSpider()) { // BLK-006: a large set shows up live, chunk by chunk, then Accept runs as usual
-      this._stream = 1; import('../workspace/logic/editStream.js').then(m => m.streamAccept(this, prop.edits)).catch(() => true)
+      this._stream = 1; import('../workspace/logic/editStream.ts').then(m => m.streamAccept(this, prop.edits)).catch(() => true)
       .then(go => { this._stream = go ? 2 : 0; if (go) try { this.agentDecide(msgT, true, draft, by, undefined, rationale); } finally { this._stream = 0; } });
       return;
     }

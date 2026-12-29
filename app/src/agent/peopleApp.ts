@@ -10,7 +10,7 @@
 //   noteEdit(project, id, text, startDate) -> resolveEditIntent result | null   the edit a note or comment states, only when it touches exactly
 //     the activity it is filed on (tried as written, then with "#<id>" in front)
 // Refusals: a server that does not answer gives its reason in the reply (never a silent empty list).
-import * as Agent from './agent.js';
+import * as Agent from './agent.ts';
 import { routePeople, routeOf, pendingProposals, queueText, p6Lookup, termLookup, vocabText, commentsText, notesText, spiderText, SHARE_TEXT } from './peopleChat.ts';
 import { bestEffort } from '../util/safe.ts';
 
@@ -108,7 +108,7 @@ const HANDLERS: Record<string, (app: Record<string, any>, msg: string, deps: Peo
   },
   async spider(app, msg) {
     const p = app.project; if (!p) return null;
-    const [{ spiderParity, spiderParityRsc }, { spiderOnly }] = await Promise.all([import('../analysis/parity/spiderParity.ts'), import('../workspace/logic/fidelity.js')]);
+    const [{ spiderParity, spiderParityRsc }, { spiderOnly }] = await Promise.all([import('../analysis/parity/spiderParity.ts'), import('../workspace/logic/fidelity.ts')]);
     const cpm = p.spiderSource ? spiderParity(p) : null;
     const rsc = cpm && cpm.state !== 'passed' || /\b(?:level\w*|rcs|rsc|resource)/i.test(msg) ? (p.spiderSource ? spiderParityRsc(p) : null) : null;
     return { role: 'agent', mode: 'rules', chips: [], text: (spiderText as (o: Record<string, any>) => string)({ name: p.name || 'The schedule', cpm, rsc, only: cpm ? spiderOnly(p) : null, warnings: cpm ? cpm.warnings : [] }), opens: [{ feature: 'F45' }],

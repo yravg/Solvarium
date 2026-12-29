@@ -17,9 +17,9 @@ import { sheetKind, fileRole } from '../src/agent/fileRole.js';
 import { dueNotReported, requestSheets, REQUEST_HEAD, dataDateAsk, dataDateTurn, oosPlan, oosTurn, creditTurn, photoTurn, applyOp, disciplineOf, PROGRESS_KEYS } from '../src/agent/progressChat.ts';
 import { progressReply } from '../src/agent/progressApp.ts';
 import { routeAnswer } from '../src/agent/answers.ts';
-import { resolveEditIntent } from '../src/agent/agent.js';
+import { resolveEditIntent } from '../src/agent/agent.ts';
 import { outOfSequence } from '../src/analysis/forensics/oos.ts';
-import { calcEngineOptions } from '../src/workspace/logic/calcEngine.js';
+import { calcEngineOptions } from '../src/workspace/logic/calcEngine.ts';
 import { grids } from '../src/io/importTemplates.ts';
 import { planBatch } from '../src/workspace/logic/homeDrop.js';
 

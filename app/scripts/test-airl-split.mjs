@@ -7,10 +7,10 @@ import * as A from '../src/engine/arcl.ts';
 import * as IN from '../src/workspace/logic/interruptions.js';
 import * as LD from '../src/workspace/logic/loading.ts';
 import * as RG from '../src/workspace/logic/reportGrid.ts';
-import { explainWhy } from '../src/workspace/logic/whyTrace.js';
-import { usageOf } from '../src/workspace/logic/plan.js';
+import { explainWhy } from '../src/workspace/logic/whyTrace.ts';
+import { usageOf } from '../src/workspace/logic/plan.ts';
 import { createSession, memFs } from '../src/workspace/logic/cmdSession.js';
-import * as NW from '../src/analysis/parity/network.js';
+import * as NW from '../src/analysis/parity/network.ts';
 import { build as buildSp, act as actSp } from './spider-synth.mjs';
 
 let fail = 0;

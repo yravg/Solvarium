@@ -547,7 +547,7 @@ if (want('F64')) {
   await shot(pg, 'F64-constrained');
   await pg.click(tid('f64-switch-on')); await pg.waitForTimeout(800);
   const chk = await app(pg, async () => {
-    const C = await import('/src/workspace/logic/costModel.js'), FN = await import('/src/workspace/logic/finance.js'), K = await import('/src/workspace/logic/ctx.js');
+    const C = await import('/src/workspace/logic/costModel.js'), FN = await import('/src/workspace/logic/finance.ts'), K = await import('/src/workspace/logic/ctx.js');
     const a = window.__wsApp, p = a.project, cost = C.normalizeModel(p.ext.F32, p), fund = FN.normalizeFunding(p.ext.F64);
     const ctx = K.makeCtx(p, a.baseline, a.state.startDate), calc = C.calcModel(cost, ctx), fd = FN.fundingSchedule(fund, a.state.startDate, 300);
     const use = new Set(cost.components.filter(c => c.sched && !c.funding).map(c => c.id)), day = new Map();

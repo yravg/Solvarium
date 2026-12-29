@@ -15,12 +15,12 @@
 // directive, FNLT / SNLT / FinDir, tightens the late dates of the activity or of something it drives; HANDOFF.md: Spider never
 // exported an M, so this is the stated rule, not a measured one).
 import * as E from '../../engine/engine.js';
-import { networkFromProject } from '../../analysis/parity/network.js';
-import { solveTimeCpm } from '../../analysis/parity/timeCpm.js';
+import { networkFromProject } from '../../analysis/parity/network.ts';
+import { solveTimeCpm } from '../../analysis/parity/timeCpm.ts';
 import { spiderAnalysis } from '../../analysis/parity/api.ts';
 import { computeSpiderDrag } from '../../analysis/parity/spiderDrag.ts';
 import { constraintMarks } from '../../analysis/gantt/layers.ts';
-import { BASES, DRAG_CALS, reviewSettings, thresholdCritical } from './critThreshold.js';
+import { BASES, DRAG_CALS, reviewSettings, thresholdCritical } from './critThreshold.ts';
 
 const DAY = 86400000;
 export const CRIT_H_DEFAULT = 0.01; // Spider: critical when total float <= 0.01 h

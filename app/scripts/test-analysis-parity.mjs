@@ -7,8 +7,8 @@
 //         (prints file indexes only, never file names)
 import { appSource } from './appSource.mjs';
 import { existsSync, readdirSync, readFileSync } from 'fs';
-import { WorkCalendar, solveTimeCpm, longestPath } from '../src/analysis/parity/timeCpm.js';
-import { networkFromXer, networkFromProject } from '../src/analysis/parity/network.js';
+import { WorkCalendar, solveTimeCpm, longestPath } from '../src/analysis/parity/timeCpm.ts';
+import { networkFromXer, networkFromProject } from '../src/analysis/parity/network.ts';
 import { runParity, optionInPlay, compareParity } from '../src/analysis/parity/parity.ts';
 import { p6Certificates } from '../src/analysis/parity/certify.ts';
 import { analysisDates, parityFor } from '../src/analysis/parity/api.ts';

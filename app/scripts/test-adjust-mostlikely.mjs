@@ -15,7 +15,7 @@ import * as SW from '../src/workspace/logic/switches.ts';
 import { existsSync, readFileSync } from 'node:fs';
 import { spiderAnalysis } from '../src/analysis/parity/api.ts';
 import { computeSpiderDrag } from '../src/analysis/parity/spiderDrag.ts';
-import { runSpiderLevel } from '../src/analysis/parity/spiderLevel.js';
+import { runSpiderLevel } from '../src/analysis/parity/spiderLevel.ts';
 import { reviewModel } from '../src/workspace/logic/floatReview.ts';
 import { spiderFixture } from './fixtures.mjs';
 import { normalizeCalcOptions, applyCalcRecord, CALC_SUPPORT } from '../src/workspace/logic/calcOptions.ts';

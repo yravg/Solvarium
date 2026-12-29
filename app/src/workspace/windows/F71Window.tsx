@@ -4,7 +4,7 @@
 // A run is the same session the command line and the hosted API use (cmdSession.js): no eval, no Function.
 import React from 'react';
 import { tr } from '../../i18n/index.js';
-import { parseScript, macroSources, deleteConfirmed, fmtScriptDate } from '../logic/cmdScript.js';
+import { parseScript, macroSources, deleteConfirmed, fmtScriptDate } from '../logic/cmdScript.ts';
 import { userPref } from '../../util/userPrefs.ts';
 import { entryOf } from '../logic/cmdRegistry.js';
 import { createSession, logLine } from '../logic/cmdSession.js';

@@ -13,16 +13,16 @@ import { checkAborts, checkWarnings, snapshotRun, overloadRows } from './calcRep
 import { normalizeRcsOptions } from './calcOptions.ts';
 import { limitsForEngine } from './limitUse.ts';
 import { spiderAnalysis } from '../../analysis/parity/api.ts';
-import { networkFromSpider } from '../../analysis/parity/network.js';
+import { networkFromSpider } from '../../analysis/parity/network.ts';
 import { capacityAt } from '../../analysis/parity/spiderRsc.ts';
-import { solveTimeCpm } from '../../analysis/parity/timeCpm.js';
+import { solveTimeCpm } from '../../analysis/parity/timeCpm.ts';
 import { spiderCostRollup } from '../../analysis/parity/spiderProject.ts';
 import { APP_VERSION } from '../../version.js';
 import { finishDayOf } from '../../util/finishDay.js';
 import { storeBaseline } from './calcBaseline.ts';
 import { engineApi } from '../../engine/engineApi.js';
-import { cpmWithCalc, needsP6Cpm } from './calcEngine.js';
-import './p6LiveEngine.js';
+import { cpmWithCalc, needsP6Cpm } from './calcEngine.ts';
+import './p6LiveEngine.ts';
 import { currentMode } from './modes.js';
 
 const now = () => (typeof performance !== 'undefined' ? performance.now() : Date.now());

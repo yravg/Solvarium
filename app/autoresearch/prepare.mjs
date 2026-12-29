@@ -17,7 +17,7 @@ import * as E from '../src/engine/engine.js';
 import { EVAL_CASES, runEval, rulesAnswer, scoreCase } from '../src/agent/evalset.ts';
 import { BROAD_CASES, runBroad, broadRulesAnswer, isGenerative } from '../src/agent/evalset.broad.ts';
 import { CLARIFY_KIND } from '../src/agent/intents.ts';
-import * as Agent from '../src/agent/agent.js';
+import * as Agent from '../src/agent/agent.ts';
 import { buildGrounding, normalizeArgs, providerFor, callModel } from '../src/agent/models.js';
 import { split as splitSides } from '../scripts/lib-holdout.mjs';
 

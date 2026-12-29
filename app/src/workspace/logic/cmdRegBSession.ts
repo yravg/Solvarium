@@ -5,7 +5,7 @@ import { executeCommand } from './cmdRef.ts';
 import { fromTable, docTable } from './docSheets.ts';
 import { scenOf, setDur, threeVersions, onlyIn, orderIssues } from './riskScenarios.ts';
 import { runCompare, sideOf, resultRecord } from './compare.ts';
-import { readRecord, withRecord } from './perfInput.js';
+import { readRecord, withRecord } from './perfInput.ts';
 import { normalizeSettings } from '../../analysis/gantt/settings.js';
 import { withPanes } from '../../analysis/gantt/diagrams.js';
 import { paneDescription, placeInDashboard, stackPanes, modesOf } from '../../dashboard/panes.js';

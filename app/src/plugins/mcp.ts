@@ -9,7 +9,7 @@
 //   mcpCaller(app, { name, readOnly, audit, role }) -> call(method, args): the guarded host on `app` as 'agent:<name>' (T1 at most; read-only: T0)
 //   mcpRecord(name, readOnly) -> the guard record of a connection ({ key: 'mcp.<name>', manifest.scopes }: T0, plus T1 unless read-only)
 import { METHODS, mcpTools } from './schema.ts';
-import { scopeTier } from './manifest.js';
+import { scopeTier } from './manifest.ts';
 import { createHost } from './host.ts';
 import { guardHost } from './guard.ts';
 import { logAudit } from '../projects/auditLog.ts';

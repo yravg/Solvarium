@@ -8,7 +8,7 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { RELEASES as current, findEntry } from '../src/workspace/logic/whatsNew.js';
+import { RELEASES as current, findEntry } from '../src/workspace/logic/whatsNew.ts';
 import {
   RCPSP_RL_SHOWCASE_CASES,
   SHOWCASE_DISMISS_KEY,

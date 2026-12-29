@@ -10,7 +10,7 @@ import { tutorialResult } from '../src/workspace/logic/tutorials.ts';
 import { solve as c02solve } from '../src/workspace/logic/c02common.ts';
 import { actFinishDay, actStartDay, isFinishMilestone, spanDays } from '../src/util/finishDay.js';
 import { prep, finishIso } from '../src/analysis/forensics/rev.ts';
-import { finishDay as evaFinishDay } from '../src/workspace/logic/eva.js';
+import { finishDay as evaFinishDay } from '../src/workspace/logic/eva.ts';
 import { fragnetAnswer } from '../src/agent/analysisLive.ts';
 
 let fail = 0;

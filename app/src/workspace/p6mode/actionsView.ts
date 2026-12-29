@@ -4,7 +4,7 @@ import { getPanels } from '../logic/panels.js';
 import { readRibbon, setRibbon } from '../logic/ribbonPref.js';
 import { P6_BARS } from '../logic/p6Toolbars.ts';
 import { filterState } from '../logic/filterMenu.ts';
-import { savedOf } from '../logic/filterBuilder.js';
+import { savedOf } from '../logic/filterBuilder.ts';
 import { bus } from '../logic/viewBus.js';
 import { normalizeSettings } from '../../analysis/gantt/settings.js';
 import { computeActivityCriticalPath } from '../../analysis/p6edit/p6EditOps.ts';

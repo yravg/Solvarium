@@ -11,7 +11,7 @@ import { createApp } from '../../server/index.mjs';
 import { memoryMailer } from '../../server/auth.mjs';
 import { createConnectors, capped, MAX_ANSWER } from '../../server/connectors.mjs';
 import { pinnedFetch } from '../../server/guard.mjs';
-import { validateManifest } from '../src/plugins/manifest.js';
+import { validateManifest } from '../src/plugins/manifest.ts';
 import { scopeText } from '../src/plugins/schema.ts';
 
 let fails = 0, passed = 0;

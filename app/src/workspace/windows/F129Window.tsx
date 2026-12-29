@@ -9,7 +9,7 @@
 import React, { useState } from 'react';
 import { useAppRev } from './c08kit.tsx';
 import { ROOT, muted, Tabs, Table, FilePick, Paste, Btn, Err, Note } from './fieldkit.tsx';
-import { readPobSheets } from '../../io/fieldXlsx.js';
+import { readPobSheets } from '../../io/fieldXlsx.ts';
 import { pobRoster, pobCapacity, certChecks, pobForecast } from '../../analysis/xlg/fieldPob.ts';
 import { actionRegister, onGantt, momsOf } from '../../analysis/xlg/fieldActions.ts';
 import { mwsChain, gateWarnings, passagePlans, handover } from '../../analysis/xlg/fieldGates.ts';

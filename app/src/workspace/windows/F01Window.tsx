@@ -8,7 +8,7 @@ import { kindLocked, volRemOf, riskCodes, prodOf, prodSet } from '../logic/activ
 import { readEdition } from '../logic/editions.js';
 import { checkCode, activityState, propsOf, applyProps, pagesFor, calculatedOf, calcAssignment, engineGated, syncProduction, floatCells, costCentreOf, costFormulaComps, STATE_KEYS } from '../logic/activityProps.ts';
 import * as RM from '../logic/resModel.js';
-import * as CR from '../logic/crews.js';
+import * as CR from '../logic/crews.ts';
 import * as SW from '../logic/switches.ts';
 import { defaultNewActivity, cloneProject, isoOfDay } from '../logic/projectEdit.ts';
 import { userFieldRows, setUserValue } from '../logic/userFields.js';
@@ -16,7 +16,7 @@ import { spiderAnalysis } from '../../analysis/parity/api.ts';
 import { calcMoreOf, linksOf, additionalOf } from '../logic/activityCalc.ts';
 import { hpdFor } from '../logic/activityTypes.ts';
 import { LAG_UNITS, VOLUME_UNITS } from '../logic/linkEdit.ts';
-import { useRelTarget, useProduction } from '../logic/engineOptions.js';
+import { useRelTarget, useProduction } from '../logic/engineOptions.ts';
 import * as ST from '../logic/structures.ts';
 import { linkOf } from '../logic/userFields.js';
 import { varLoadModel, varLoadMode, VAR_LOAD_MODES } from '../logic/varLoad.ts';

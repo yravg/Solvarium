@@ -7,7 +7,7 @@
 //   evaByMonth(project, startDate, opts)   the planned-value curve at the end of each month, with EV and AC at the data date
 //   runTemplate(tpl, ctx)                  one entry for the window: { ok, reason, head, rows } for a variance or EVA starter
 import * as E from '../../engine/engine.js';
-import { evaCompute, phaseOf } from './eva.js';
+import { evaCompute, phaseOf } from './eva.ts';
 import { activityBac } from '../../analysis/gantt/progress.ts';
 
 export interface VarianceRow {

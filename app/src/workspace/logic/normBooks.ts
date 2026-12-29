@@ -8,7 +8,7 @@ import * as RM from './resModel.js';
 import * as DS from './docSheets.ts';
 import * as DT from './dataTransfer.ts';
 import * as UF from './userFields.js';
-import * as FB from './filterBuilder.js';
+import * as FB from './filterBuilder.ts';
 import { newScript } from './scriptLib.ts';
 import { solveCPM, computeCosts } from '../../engine/engine.js';
 import { writeXlsx } from '../../analysis/quality/xlsx.ts';

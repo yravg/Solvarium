@@ -1,6 +1,6 @@
 // DRG-004: the public drag tool (route /drag): a schedule file is read in the browser, never sent anywhere, and the removal drag of every activity is
 // shown and exported. Pure: the engine is passed in. The maths is engine.js computeDragTable (untouched).
-import { calcEngineOptions } from './calcEngine.js';
+import { calcEngineOptions } from './calcEngine.ts';
 
 export interface DragRow {
   id: string;

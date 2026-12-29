@@ -4,7 +4,7 @@
 // is the one place that writes the plan. No module of agent/ and no state/agent*.js imports the engine (test:pl5-worker 'AGT-001'). The skills sandbox has the same contract in a worker (workspace/logic/skillWorkerCore.js SCHEDULE_API).
 import { toolGate } from './tiers.ts';
 import { engineApi } from '../engine/engineApi.js';
-import { cpmWithCalc } from '../workspace/logic/calcEngine.js';
+import { cpmWithCalc } from '../workspace/logic/calcEngine.ts';
 import { requireAgentWasm, wasmAgentScheduleApi } from '../engine/agentWasmBridge.ts';
 
 export const CHAT_SCHEDULE_API = {
@@ -60,7 +60,7 @@ export function scheduleApi(host: any) {
     wdBetween: (cal: any, a: any, b: any) => { need(cal && Number.isFinite(a) && Number.isFinite(b), 'wdBetween(calendar, fromDay, toDay)'); return host.E.wdBetween(cal, a, b); },
     constraintTypes: () => host.E.CSTR_TYPES,
     demo: () => host.E.buildConstruction(),
-    optimize: (iters: any) => { need(iters == null || Number.isFinite(iters), 'optimize(iterations): a number'); import('../workspace/logic/optRun.js').then(m => m.chatOptimise(host, iters), () => host.runOptimize()); },
+    optimize: (iters: any) => { need(iters == null || Number.isFinite(iters), 'optimize(iterations): a number'); import('../workspace/logic/optRun.ts').then(m => m.chatOptimise(host, iters), () => host.runOptimize()); },
     levelSpiderAsync: (project = host.project) => { need(isProject(project), 'levelSpiderAsync(project): a project'); return host.spiderRunAsync({}, project); },
     relevelSpider: (cs: any, by = 'planner', run: any) => {
       const e = validateChangeSet(cs); if (e) throw new TypeError('relevelSpider: ' + e);

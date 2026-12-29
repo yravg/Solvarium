@@ -4,7 +4,7 @@
 // VAC% = -21.739 / 1,021.739 = -2.1277 %, TCPI = 540 / 551.739 = 0.97872 (= CPI while PF = 1/CPI), PSc 50 %, PSp 46 %. With PF typed as 1: EAC 1,010, TCPI 540 / 540 = 1.
 // Usage: node scripts/test-help-e1-eva.mjs   (npm run test:help-e1-eva)
 import assert from 'node:assert/strict';
-import { indicators } from '../src/workspace/logic/eva.js';
+import { indicators } from '../src/workspace/logic/eva.ts';
 
 let n = 0; const near = (a, b, m, tol = 1e-9) => { assert.ok(a != null && Math.abs(a - b) <= tol, m + ' expected ' + b + ' got ' + a); n++; };
 const base = { bac: 1000, bcws: 500, bcwp: 460, acwp: 470 };

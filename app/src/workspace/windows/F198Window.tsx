@@ -5,7 +5,7 @@
 import React, { useState, useEffect, useMemo } from 'react';
 import type { CSSProperties } from 'react';
 import { useAppRev, Btn, downloadBytes, printHtml, copyToClipboard } from './c08kit.tsx';
-import { toModel } from '../../analysis/drafts/drafts.js';
+import { toModel } from '../../analysis/drafts/drafts.ts';
 import { ALL_KINDS as KINDS, anyKindOf as kindOf } from '../../analysis/drafts/reviewDrafts.ts';
 import { draftInputs, buildDraft } from '../../agent/draftChat.ts';
 import { build, toHtml } from '../logic/reportFormats.ts';

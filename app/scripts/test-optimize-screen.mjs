@@ -1,7 +1,7 @@
 // G32 Optimize screen cores: axes (O-03), clustering (O-04), filter (O-09), favourite (O-07), metrics table + CSV (O-08),
 // two-solution compare (O-08), solution metrics (O-06) and optimize across plans (D-10). Every expected figure is worked by hand in the comments.
 import * as E from '../src/engine/engine.js';
-import { findSolutions, solutionProject } from '../src/agent/workflow/explore.js';
+import { findSolutions, solutionProject } from '../src/agent/workflow/explore.ts';
 import {
   DEFAULT_AXES, axisChoices, axisValue, normalizeAxes, solutionType, clusterNear, clusterLabel, filterSolutions, setFavourite,
   metricsTable, toCsv, compareTwo, movedActivities, rangeSummary,

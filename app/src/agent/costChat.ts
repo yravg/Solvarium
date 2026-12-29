@@ -10,7 +10,7 @@
 //     app.schedule().propose, without its project copy.
 //   Every number is read from the file or computed by eva.js / costActuals.js, and the reply says which.
 import { mapCostReport, costChanges, applyCostFix } from './costActuals.ts';
-import { evaCompute } from '../workspace/logic/eva.js';
+import { evaCompute } from '../workspace/logic/eva.ts';
 import { baselineRev } from './answersApp.ts';
 import { bestEffort } from '../util/safe.ts';
 

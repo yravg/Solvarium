@@ -5,11 +5,11 @@ import * as E from '../src/engine/engine.js';
 import { runRule, runRuleOr, ruleHash, ruleRef, textHash } from '../src/plugins/engineHost.ts';
 import { scanRuleCode, shim, seededRng } from '../src/plugins/engineRuleCore.ts';
 import * as P from '../src/plugins/rulePoints.ts';
-import { ENGINE_POINTS } from '../src/plugins/manifest.js';
-import { validateManifest } from '../src/plugins/manifest.js';
+import { ENGINE_POINTS } from '../src/plugins/manifest.ts';
+import { validateManifest } from '../src/plugins/manifest.ts';
 import { simulate } from '../src/analysis/risk/mc.js';
-import { generateStrategies } from '../src/workspace/logic/generate.js';
-import { levelWithOptions } from '../src/workspace/logic/engineOptions.js';
+import { generateStrategies } from '../src/workspace/logic/generate.ts';
+import { levelWithOptions } from '../src/workspace/logic/engineOptions.ts';
 import { nodeRuleWorker } from './lib-rule-worker.mjs';
 import { RULES, BAD, rulePackage, ALL_POINT_RULES } from './lib-plg-rules.mjs';
 

@@ -314,7 +314,7 @@ eq(R.connectors({ providers: [{ id: 'ollama', name: 'Ollama (local)', ready: fal
   const untagged = run.map(j => ({ ...j, session: null }));
   eq([tk('s1', untagged).rows.map(r => r.id), tk('s1', untagged).scope], [['opt', 'level:1', 'imp'], 'all'], 'no job names a session: every running job shows (scope all, the view says so)');
   eq(tk('s1', []).scope, 'session', 'nothing running: no note');
-  ok(/\bopt\.session\s*=/.test(src('workspace/logic/optRun.js')), 'an optimize started from a Skedy session (chatOptimise) carries the session id');
+  ok(/\bopt\.session\s*=/.test(src('workspace/logic/optRun.ts')), 'an optimize started from a Skedy session (chatOptimise) carries the session id');
 }
 
 // ---- wiring: one slot in HomeTab, lazy view, Accept through agentDecide, strings in EN and ID

@@ -6,7 +6,7 @@ import { scheduleApi } from '../src/agent/scheduleApi.ts';
 import { checkSpec } from '../src/agent/scheduleBuilder.js';
 import { OFFSHORE_SCENARIOS } from '../src/agent/samples/offshoreScenarios.ts';
 import { packById } from '../src/agent/industry/index.ts';
-import { planWhatIfs, whatIfFromText, findSolutions, solutionStream, exploreScenarios, compareSolutions, solutionProject, solutionDetail, applyLevers, savedPlan } from '../src/agent/workflow/explore.js';
+import { planWhatIfs, whatIfFromText, findSolutions, solutionStream, exploreScenarios, compareSolutions, solutionProject, solutionDetail, applyLevers, savedPlan } from '../src/agent/workflow/explore.ts';
 import { LAB, crewDur, NOMINAL } from '../src/agent/workflow/exploreDeep.ts';
 import { editorFor, editorReduce, leversOf, rowsOf, isBase, scenarioTitle, describeFromSettings } from '../src/agent/workflow/scenarioEditor.ts';
 

@@ -60,7 +60,7 @@ const feats = (await loadFeatures()).map(x => x.d), features = new Map(feats.map
 eq(features.get('U04').hotkey, 'Alt+I', 'Solvarium: Alt+I is the Context inspector');
 eq(features.get('F49').hotkey, 'Alt+R', 'Solvarium: Alt+R is User fields and formulas');
 ok(SHELL_KEYS.some(k => k.combo === 'F2' && k.label === 'Project Window'), 'Solvarium: F2 is the Project Window');
-ok(/fillDown', hotkey: 'Ctrl\+D'/.test(read('../src/workspace/logic/ganttEdit.js')), 'Solvarium: Ctrl+D fills on the Gantt');
+ok(/fillDown', hotkey: 'Ctrl\+D'/.test(read('../src/workspace/logic/ganttEdit.ts')), 'Solvarium: Ctrl+D fills on the Gantt');
 const solv = solvariumItems((k) => k);
 eq(solv.map(i => [i.key, i.hint || '']), [['sp-mode', ''], ['sp-solv-insp', 'Alt+I'], ['sp-solv-pw', 'F2'], ['sp-solv-f49', 'Alt+R'], ['sp-solv-fill', 'Ctrl+D']], 'the Solvarium menu: Mode, then each shadowed command with its Solvarium key');
 eq(solv.slice(1).map(i => i.act), [{ do: 'panel', sec: 'insp' }, { do: 'open', id: 'U01' }, { do: 'open', id: 'F49' }, { do: 'fill-down' }], 'and each still runs its command');

@@ -2,7 +2,7 @@
 // Expected values are hand-written. Real Spider exports are not needed: the rows come from the model, no export carries a performance-input record.
 import '../src/i18n/ws/register.ts';
 import * as E from '../src/engine/engine.js';
-import * as P from '../src/workspace/logic/perfInput.js';
+import * as P from '../src/workspace/logic/perfInput.ts';
 import { addMaterial, addEntry, emptyMaterials } from '../src/workspace/logic/materials.js';
 import { readFileSync } from 'node:fs';
 import { ok, done } from './forensics-fixture.mjs';

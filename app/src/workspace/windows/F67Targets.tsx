@@ -5,7 +5,7 @@
 import React from 'react';
 import { Btn, Chip, Sec } from './c08kit.tsx';
 import { bestEffort } from '../../util/safe.js';
-import * as X from '../../io/transportClient.js';
+import * as X from '../../io/transportClient.ts';
 import { readEffective } from '../logic/editions.js';
 import { useXfer, whyOff, xferError, SecretField, hasSecret, asciiName } from './xfer.tsx';
 import type { WinApi, WinWindowProps } from './winApi.ts';

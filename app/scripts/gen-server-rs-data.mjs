@@ -6,7 +6,7 @@ import { EMOJI_KINDS } from '../src/community/reactions.ts';
 import { FORMAT } from '../src/community/repro.ts';
 import { GROUPS, TYPES, STATUSES } from '../../server/community.mjs';
 import { openApi, ROUTES } from '../src/workspace/logic/hostedApi.ts';
-import { RELEASES } from '../src/workspace/logic/whatsNew.js';
+import { RELEASES } from '../src/workspace/logic/whatsNew.ts';
 
 const dir = join(dirname(fileURLToPath(import.meta.url)), '..', '..', 'engine-rs', 'crates', 'solvarium-server', 'data');
 const projInput = (p) => ({

@@ -11,12 +11,12 @@
     "samples"
   ],
   "files": [
-    "src/agent/agent.js",
+    "src/agent/agent.ts",
     "src/agent/ollama.js",
     "src/agent/dcma.js",
     "src/agent/liveTrain.js",
     "src/agent/trainMeta.js",
-    "src/agent/wording.js",
+    "src/agent/wording.ts",
     "src/agent/projectSummary.js",
     "src/agent/samples/modesSample.js",
     "src/agent/samples/modes-sample.json",

@@ -3,7 +3,7 @@ import { escHtml, printPage, printTable } from './print.ts';
 import { calOf, claimStatus, ldDate, MIP_EOT, registerTotals, withNoticeDefault } from './eot.ts';
 import { dataDateIso, dmy, finishActivity, finishIso, prep, sgn } from './rev.ts';
 import { asPlannedAsBuilt } from './asBuilt.ts';
-import { tiaNarrative } from './tia.js';
+import { tiaNarrative } from './tia.ts';
 import { computeWindowAttribution, normalizeParty } from './windowAttribution.ts';
 import { computeForensicDrag } from './dragAnalysis.ts';
 

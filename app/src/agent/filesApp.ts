@@ -12,7 +12,7 @@
 //   mergeDecide(app, action, set, say) -> void                Accept of a merge proposal
 import { FILE_KEYS, printAsk, laAsk, lookaheadBook, roundTripText, MPP_TEXT, MPP_NODATES, MERGE_HOW, mergeText, TWO_REV_TEXT, LOGIC_TEXT, BLANK_COLS_TEXT, IFACE_MS_TEXT, exportTail, fileFollow } from './filesChat.ts';
 import { planSubMerge, mergeImpact } from './subMerge.ts';
-import { isoOf } from '../workspace/logic/projectProps.js';
+import { isoOf } from '../workspace/logic/projectProps.ts';
 import { finishDayOf } from '../util/finishDay.js';
 import { dmy, daysBetweenIso } from '../analysis/forensics/rev.ts';
 import { canEditNow, cannotEditReason } from '../workspace/logic/appOps.js';
@@ -84,7 +84,7 @@ export async function exportReply(app: any, msg: string, f: any) {
 }
 
 async function printReply(app: any, msg: string, f: any) {
-  const a = printAsk(msg), { savedOf } = await import('../workspace/logic/filterBuilder.js');
+  const a = printAsk(msg), { savedOf } = await import('../workspace/logic/filterBuilder.ts');
   const crit = a.critical ? savedOf(f.p).find((x: any) => /critical/i.test(x.name)) : null;
   const setup = { paper: a.paper || 'A3', orientation: a.orientation || 'landscape', ...(a.pages ? { fit: { mode: 'pages', n: a.pages } } : {}), ...(crit ? { filter: crit.name } : {}) };
   const props = { tab: 'print', setup }, r = app.wsOpen ? app.wsOpen('F47', props) : { ok: false, error: 'the workspace windows are not available here' };

@@ -14,7 +14,7 @@ import { simulate } from '../../analysis/risk/mc.js';
 import { startSimulation } from '../../analysis/risk/mcPool.ts';
 import { mostLikely } from '../../analysis/risk/uncertainty.ts';
 import { percentiles, wdAt, probBy } from '../../analysis/risk/sensitivity.ts';
-import { resolveTargets } from '../../agent/agent.js';
+import { resolveTargets } from '../../agent/agent.ts';
 
 export const MC_SEED = 42, MC_ITERATIONS = 2000, MC_ITERATIONS_BIG = 500;
 

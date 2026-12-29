@@ -13,10 +13,10 @@ import { openRegistry, memoryBackend } from '../src/plugins/localRegistry.ts';
 import { ruleStampItems, ruleRef } from '../src/analysis/parity/stamp.ts';
 import { spiderActions } from '../src/state/spider.ts';
 import { ioActions } from '../src/state/io.js';
-import { levelWithOptions } from '../src/workspace/logic/engineOptions.js';
+import { levelWithOptions } from '../src/workspace/logic/engineOptions.ts';
 import { catalog } from '../src/workspace/logic/tableEngine.ts';
 import { parseXER } from '../src/io/xer.js';
-import { stamp, execHtml } from '../src/analysis/reports/pack.js';
+import { stamp, execHtml } from '../src/analysis/reports/pack.ts';
 import { tr } from '../src/i18n/index.ts';
 import { ganttSvg } from '../src/analysis/gantt/svgExport.ts';
 

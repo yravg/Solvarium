@@ -5,7 +5,7 @@ import path from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { airl, auditSchedule, buildConstruction, buildFromSMText, buildJ30, makeCalendar, makeOrder, solveCPM } from '../src/engine/engine.js';
 import { engineApi } from '../src/engine/engineApi.js';
-import { solveRcpspRlJs } from '../src/engine/rcpspRl.js';
+import { solveRcpspRlJs } from '../src/engine/rcpspRl.ts';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const repoRoot = path.resolve(__dirname, '../..');

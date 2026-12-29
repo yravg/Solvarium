@@ -10,7 +10,7 @@ p.activities[4].preds.push({id:'B',type:'FS',lag:0});
 const decoded=decodeSlvDocument(encodeSlvDocument(p).bytes);
 assert.equal(decoded.meta.day0,day0,'a native file must carry its real scheduling origin into the importer');
 assert.equal(decodeSlvDocument(encodeSlvDocument({...p,startDate:'2027-02-29'}).bytes).meta.day0,undefined);
-const {studySource,forecast,trialSeries,scenarioBytes,reviewBook}=await import('../src/workspace/logic/whatIfFile.js');
+const {studySource,forecast,trialSeries,scenarioBytes,reviewBook}=await import('../src/workspace/logic/whatIfFile.ts');
 const original=JSON.stringify(p), src=studySource({project:p,meta:{day0}});
 assert.equal(src.base.finish,'2028-03-07');
 const advance={kind:'link',id:'C',from:'START',type:'FS',lag:5};

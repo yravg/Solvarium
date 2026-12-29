@@ -6,7 +6,7 @@ import { fxCaption } from './Compare.tsx';
 import { usePrepped, projectKey, forgetRevisions, tiaStoreFor } from './useRevisions.ts';
 import { EotPanel, useRegister, exportRegister } from './EotRegister.tsx';
 import { withNoticeDefault } from '../../../analysis/forensics/eot.ts';
-import { MIP_TIA, PARTIES, impact, tiaRun, updateBefore, tiaPackHtml, tiaReportMd, tiaRows, validateFragnet, resolveId, overlayRows, attachmentOf, ATTACH_MAX } from '../../../analysis/forensics/tia.js';
+import { MIP_TIA, PARTIES, impact, tiaRun, updateBefore, tiaPackHtml, tiaReportMd, tiaRows, validateFragnet, resolveId, overlayRows, attachmentOf, ATTACH_MAX } from '../../../analysis/forensics/tia.ts';
 import { buildClaimsPackData, claimsPackHtml, claimsPackJson } from '../../../analysis/forensics/claimsPack.ts';
 import { printHtml } from '../../../analysis/forensics/print.ts';
 import { download, rowsCsv } from '../../../analysis/forensics/xlsx.ts';

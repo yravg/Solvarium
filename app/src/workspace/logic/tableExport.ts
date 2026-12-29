@@ -3,7 +3,7 @@
 import { writeXlsx } from '../../analysis/quality/xlsx.ts';
 import { csvCell } from '../../util/csv.ts';
 import { normalizeModel } from './costModel.js';
-import { normalizeFunding, baseCodeOf, exportMultipliers } from './finance.js';
+import { normalizeFunding, baseCodeOf, exportMultipliers } from './finance.ts';
 
 export interface ExportTable {
   title?: string;

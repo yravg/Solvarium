@@ -1,9 +1,9 @@
 import assert from 'node:assert/strict';
-import { addBaselineCopy } from '../src/analysis/baselines/baselines.js';
+import { addBaselineCopy } from '../src/analysis/baselines/baselines.ts';
 import { withBaselineRevision } from '../src/analysis/forensics/baselineRevision.ts';
 import * as E from '../src/engine/engine.js';
 import { createStore } from '../src/projects/store.ts';
-import { impact, tiaRun } from '../src/analysis/forensics/tia.js';
+import { impact, tiaRun } from '../src/analysis/forensics/tia.ts';
 import { computeWindowAttribution } from '../src/analysis/forensics/windowAttribution.ts';
 import { computeForensicDrag } from '../src/analysis/forensics/dragAnalysis.ts';
 import { buildClaimsPackData, claimsPackHtml } from '../src/analysis/forensics/claimsPack.ts';

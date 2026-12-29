@@ -1,7 +1,7 @@
 // SDPM Layout resource-constrained scheduling (RSC "Advance") on the minute CPM.
 import { parseSpiderJSON, spiderLoad, spiderVarMin, spiderVariableLoad } from '../../io/spider.js';
-import { networkFromSpider } from './network.js';
-import { solveTimeCpm, fitContinuous } from './timeCpm.js';
+import { networkFromSpider } from './network.ts';
+import { solveTimeCpm, fitContinuous } from './timeCpm.ts';
 import { resourceRates, orderPoolMembers, directSkillAssigns } from './spiderPools.ts';
 import { requireAnalysisWasm, wasmSpiderRscTeamWeightsBatch } from '../../engine/analysisWasmBridge.ts';
 

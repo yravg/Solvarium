@@ -3,7 +3,7 @@
 // planner might type and the one edit it must turn into: operation, value
 // and the exact activities touched. test:agent holds the rule parser to
 // 100 %; the Models tab runs the same cases through the connected model.
-import { resolveEditIntent } from './agent.js';
+import { resolveEditIntent } from './agent.ts';
 import { parseDashIntent, resolveDash } from './dashChat.ts';
 import { TEMPLATES } from '../dashboard/templates.ts';
 import { CATALOGUE } from '../dashboard/catalogue.ts';

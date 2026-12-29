@@ -5,7 +5,7 @@ import assert from 'node:assert/strict';
 import * as E from '../src/engine/engine.js';
 import { stressProject } from '../src/analysis/risk/benchmark.ts';
 import { scheduleOf } from '../src/analysis/quality/schedule.ts';
-import { rowsOf } from '../src/analysis/quality/metrics.js';
+import { rowsOf } from '../src/analysis/quality/metrics.ts';
 import { rawPlugin } from './lib-esbuild-raw.mjs';
 
 let n = 0; const ok = (c, m) => { assert.ok(c, m); n++; };

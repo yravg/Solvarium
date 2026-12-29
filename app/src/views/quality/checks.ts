@@ -2,7 +2,7 @@
 // demo, as test:agent-sessions asserts) and the Solvers check (j30 reaches its optimum 43 with seed 12, and the stored j12051_2 order
 // replays to 227 d, as test:engine asserts). The engine is used read-only; results are kept with their time in localStorage.
 import * as E from '../../engine/engine.js';
-import { PRESETS } from '../../agent/presets.js';
+import { PRESETS } from '../../agent/presets.ts';
 import { fillSkill, parses } from '../../agent/skillEval.ts';
 import { bestEffort } from '../../util/safe.ts';
 

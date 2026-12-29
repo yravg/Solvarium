@@ -9,7 +9,7 @@ import React from 'react';
 import { tr } from '../../i18n/index.js';
 import * as C from '../logic/costModel.js';
 import * as M from '../logic/materials.js';
-import * as FN from '../logic/finance.js';
+import * as FN from '../logic/finance.ts';
 import * as FA from '../logic/fundingActs.ts';
 import * as P from '../logic/payments.ts';
 import * as K from '../logic/financeCommands.ts';

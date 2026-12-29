@@ -9,7 +9,7 @@
 // ASSUMED: Spider's printpat table has no layout / filter field (probe pack: Code, Name, Corners, Scale, Print* flags; ContentCodes is empty), so these two references
 // are this app's own extension of a print template. ASSUMED: the print table takes the layout's labelFields columns that the day-grid CPM can fill (no free float there).
 import { ZOOM_PPD } from '../../analysis/gantt/settings.js';
-import { evalFilter, savedOf } from './filterBuilder.js';
+import { evalFilter, savedOf } from './filterBuilder.ts';
 import { isoOfDay } from './reportGrid.ts';
 
 export interface PrintViewActivity { id: string; [key: string]: unknown }

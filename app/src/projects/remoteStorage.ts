@@ -6,7 +6,7 @@
 import { pickOrg, readAccount, savedOrg } from './account.ts';
 import { setAuditContext, syncLocalAudit } from './auditLog.ts';
 import { STORAGE_KEYS } from '../ids.ts';
-import { mergeSessionText } from '../agent/sessions.js';
+import { mergeSessionText } from '../agent/sessions.ts';
 
 export interface StorageLike {
   getItem(key: string): string | null;

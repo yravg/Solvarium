@@ -16,8 +16,8 @@
 //   fix; the first fix is the reply's proposal (Accept applies it, schedule().propose impact attached), the others are listed with the
 //   wording that proposes them. The response table opens in Drafts with the text (props.text). Nothing changes before Accept.
 import { draftFacts } from '../analysis/drafts/facts.ts';
-import { draft, draftIntent, kindOf } from '../analysis/drafts/drafts.js';
-import { tiaRun } from '../analysis/forensics/tia.js';
+import { draft, draftIntent, kindOf } from '../analysis/drafts/drafts.ts';
+import { tiaRun } from '../analysis/forensics/tia.ts';
 import { contractDates, loadRegister } from '../analysis/forensics/eot.ts';
 import { tiaStoreFor, projectKey } from '../analysis/forensics/stores.ts';
 import { loadRevisions } from '../analysis/forensics/revisions.ts';
@@ -25,10 +25,10 @@ import { bestEffort } from '../util/safe.ts';
 import { reviewIntent, reviewDraft, isReviewKind, anyKindOf, actFacts } from '../analysis/drafts/reviewDrafts.ts';
 import { reviewRegister } from '../analysis/drafts/review.ts';
 import { readComments, mapComments, COMMENT_ASK } from '../analysis/drafts/comments.ts';
-import { evaCompute } from '../workspace/logic/eva.js';
-import * as Agent from './agent.js';
+import { evaCompute } from '../workspace/logic/eva.ts';
+import * as Agent from './agent.ts';
 import { trendOverUpdates } from '../analysis/reports/controlKpis.ts';
-import { proposeRisks } from '../analysis/risk/register.js';
+import { proposeRisks } from '../analysis/risk/register.ts';
 import { prep } from '../analysis/forensics/rev.ts';
 import { pendingProposals } from './peopleChat.ts';
 import { createAuditLog, normalizeRow } from '../projects/auditLog.ts';

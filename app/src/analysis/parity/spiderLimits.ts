@@ -1,6 +1,6 @@
 // Material and funding limits of a Spider v26 file: PROJSETSCHED MAT / TOTALCOST / COST = Y turn the material and cost rows of the file into the limits the levelling
 // (spiderRsc.ts opts.limits) enforces. Evidence: probes MAT01..MAT05, COST01..COST04, COMBO01..COMBO02 of the probe pack (scripts/probe-parity.mjs, test-probe-matcost.mjs).
-import { solveTimeCpm } from './timeCpm.js';
+import { solveTimeCpm } from './timeCpm.ts';
 import {
   requireAnalysisWasm,
   wasmParitySpiderCostLimitsAgg,

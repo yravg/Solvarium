@@ -13,7 +13,7 @@ import { xerUserData } from '../src/workspace/logic/importWizard.ts';
 import { applyProps, propsOf } from '../src/workspace/logic/activityProps.ts';
 import { removeSelected } from '../src/workspace/logic/selectionOps.js';
 import { deleteRows } from '../src/workspace/logic/bulkEdit.ts';
-import { applyStructural } from '../src/agent/agent.js';
+import { applyStructural } from '../src/agent/agent.ts';
 import { rawPlugin } from './lib-esbuild-raw.mjs';
 
 let n = 0; const ok = (c, m) => { assert.ok(c, m); n++; };

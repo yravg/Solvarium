@@ -1,6 +1,6 @@
 import { makeCalendar } from '../../engine/engine.js';
 import { asPlannedAsBuilt, MIP_ASBUILT } from '../forensics/asBuilt.ts';
-import { tiaRun, validateFragnet, TIA_METHOD } from '../forensics/tia.js';
+import { tiaRun, validateFragnet, TIA_METHOD } from '../forensics/tia.ts';
 import { concurrency, MIP_WINDOW } from '../forensics/windows.ts';
 import { registerTotals, MIP_EOT } from '../forensics/eot.ts';
 import { requireAnalysisWasm, wasmHandoverDelaySplit } from '../../engine/analysisWasmBridge.ts';

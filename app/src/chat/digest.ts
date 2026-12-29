@@ -16,7 +16,7 @@
 //   chatContext(app, question)   -> Promise<Context | null>   the adapter: reads the open schedule from the App; never throws (null)
 // Context = { schedule?: { name, dataDate, startDate, unit, activities, links, finish, finishNote, criticalPath, criticalCount, dcma, evm?, named },
 //             refs?: [{ name, kind, text }] }; it never carries keys or credentials.
-import { collectChips } from '../agent/agent.js';
+import { collectChips } from '../agent/agent.ts';
 import { runHealth, dcmaHealthScore, dcmaSummary, schemeLabel } from '../agent/dcma.js';
 import { loopBlock } from '../analysis/quality/integrity.ts';
 import { isoAddDays } from '../util/dates.ts';

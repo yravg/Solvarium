@@ -4,7 +4,7 @@
 //
 //   startPortfolioLevel(E, prog, loader, { onProgress({ pct, projects, acts, done, total }), onDone(run) }, { defer }) -> { cancel() }
 //   run = { status:'ok', projects, read, acts, over, mode:'member'|'activity', activityError, delayed, cancelled } | { status:'aborted', error, cancelled }
-import { readMember, planDates } from './portfolio.js';
+import { readMember, planDates } from './portfolio.ts';
 
 export interface PortfolioLevelProgress {
   pct: number;

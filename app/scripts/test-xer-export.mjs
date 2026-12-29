@@ -8,7 +8,7 @@ import { exportVersionXER, roundTripCheck, xerToP6XML } from '../src/io/xerExpor
 import { parseXER, writeXER, projectToXER } from '../src/io/xer.js';
 import { parseCalendarData } from '../src/io/xer.js';
 import { spiderAnalysis } from '../src/analysis/parity/api.ts';
-import { runSpiderLevel } from '../src/analysis/parity/spiderLevel.js';
+import { runSpiderLevel } from '../src/analysis/parity/spiderLevel.ts';
 import { saveSpiderCalc } from '../src/projects/spiderCalc.ts';
 import { shortName } from '../src/io/xerPlan.ts';
 

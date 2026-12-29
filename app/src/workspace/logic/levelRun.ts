@@ -7,10 +7,10 @@
 import { evaluate, runCommand, peaksOf, costsOf, planOnScreen, engineLabel } from './calcCommands.ts';
 import { normalizeRcsOptions, normalizeCalcOptions, rcsMethod, rcsLevelExtras, setResourceLevelling, levelledResources } from './calcOptions.ts';
 import { screenPrevious, resolvePrevious } from './prevVersion.ts';
-import { withEngineOptions } from './engineOptions.js';
+import { withEngineOptions } from './engineOptions.ts';
 import { limitsForEngine } from './limitUse.ts';
 import { phaseValues, relativeValues } from './priorityModel.ts';
-import { teamsForEngine } from './crews.js';
+import { teamsForEngine } from './crews.ts';
 import { startVariantSearch, searchOptions } from './rscSearch.ts';
 import { storeBaseline, updateBaselineOn } from './calcBaseline.ts';
 

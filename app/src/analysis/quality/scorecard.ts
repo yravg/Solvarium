@@ -4,7 +4,7 @@ import { runGuards } from './integrity.ts';
 import { runDcma14, constraintMap, gaoRef, gaoTip } from './dcma14.ts';
 import type { DcmaRow, DcmaRunResult, DcmaThresholds } from './dcma14.ts';
 import { dayFmt, scheduleOf } from './schedule.ts';
-import { runScheme, PRESETS, CATEGORIES, DCMA_MAP, libraryByCode } from './metrics.js';
+import { runScheme, PRESETS, CATEGORIES, DCMA_MAP, libraryByCode } from './metrics.ts';
 import { requireAnalysisWasm, wasmScorecardComposite, wasmScorecardGroupCards, wasmScorecardMaturity } from '../../engine/analysisWasmBridge.ts';
 
 export interface PrdGroup {
