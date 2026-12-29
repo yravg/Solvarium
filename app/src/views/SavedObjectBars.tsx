@@ -1,6 +1,9 @@
 import React from 'react';
 import sx from '../util/sx.ts';
 
+export const savedRowRule = {borderTop:'1px solid #ccc',borderBottom:'none'};
+export const savedChartRule = '1px solid transparent';
+
 type Row = {
   name?: string;
   kind?: string;
