@@ -102,7 +102,11 @@ export function spiderView(mode: Row, project: Row) {
   const right=cols.slice(bound), lastDate=Math.max(right.findIndex(c=>c.field==='Start'),right.findIndex(c=>c.field==='Fin'));
   const tableX=view==='mat' && split && lastDate>=0 ? Math.max(0,right.slice(0,lastDate+1).reduce((x,c)=>x+widths[keyOf(c.field)],0)-(end-start)+5) : 0;
   return { ...DEFAULT_SETTINGS, tableX, spiderBound: split ? bound : null, paneL: split ? start : null, ...patch, view,
-    ...(view==='act' && g.visualStyle!=null ? {links:!!(g.visualStyle&0x80000000),linksCollapsed:!!(g.visualStyle&0x8000)} : {}),
+    ...(view==='act' && g.visualStyle!=null ? {
+      links: !!(g.visualStyle & 0xc0000000),
+      linksCollapsed: !!(g.visualStyle & 0x40000000),
+      groupInsight: g.visualStyle & 0x8000 ? 'critical' : 'off',
+    } : {}),
     spiderExceptions:g.exceptions || [], spiderBegin: Number(g.scale?.begin) || null, diagrams: !!patch.panels.length, focus, asgShow: false,
     ppd: unit > 0 && Number.isFinite(unit) ? 86400 / unit : null, paneW: split ? end-start : Number(g.split) > 0 ? Number(g.split) : null,
     resFold: view === 'mat' ? Object.fromEntries((project.ext?.F59?.materials || []).map((m:Row)=>['m:'+m.id,true])) : {},

@@ -37,6 +37,16 @@ assert.deepEqual(result.modes.map(m=>m.gantt.view), ['act','res','mat','table'])
 const project = {activities:[{id:'a',name:'Rack'},{id:'b',name:'Other'}],ext:{SPMODES:result},spiderSource:{activities:[],wbsCont:[{Code:'g',Name:'Plant',Level:1}]}};
 assert.equal(trainingDemo(project),project);
 const mode = result.modes[0];
+for (const [visualStyle, links, linksCollapsed, groupInsight] of [
+  [0, false, false, 'off'],
+  [0x80000000, true, false, 'off'],
+  [0x40000000, true, true, 'off'],
+  [0xc0000000, true, true, 'off'],
+  [0xc0008000, true, true, 'critical'],
+] as const) {
+  const layout = spiderView({...mode, gantt: {...mode.gantt, visualStyle}}, project);
+  assert.deepEqual([layout.links, layout.linksCollapsed, layout.groupInsight], [links, linksCollapsed, groupInsight]);
+}
 mode.gantt.condition = condition;
 assert.equal(spiderView(mode,project).focus?.label,'F');
 mode.gantt.filterName = 'Work packages';
