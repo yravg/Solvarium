@@ -72,7 +72,15 @@ export function captureUserProjectSnapshot(app) {
   if (app.project && app.project._learnSandbox) return;
   app._learnReturnSnapshot = {
     custom: app._custom ? { ...app._custom } : null,
-    project: app.project && app.cloneProject ? app.cloneProject(app.project) : app.project || null,
+    customName: app._customName,
+    customText: app._customText,
+    stateCustomName: app.state?.customName,
+    stateCustomKind: app.state?.customKind,
+    working: app.histCapture?.(),
+    history: app._hist,
+    historyDirty: app._histDirty,
+    historyCleared: app._histCleared,
+    undo: app._undo,
     datasetKey: app.state ? app.state.datasetKey : 'construction',
     startDate: app.state ? app.state.startDate : LEARN_SANDBOX_START_DATE,
     tab: app.state ? app.state.tab : 'gantt',
@@ -84,6 +92,8 @@ export function captureUserProjectSnapshot(app) {
 export function enterLearnSandbox(app, lessonId) {
   if (!app) return false;
   captureUserProjectSnapshot(app);
+  app._hist = null;
+  app.changeBaseline = null;
   const proj = buildLearnSandboxProject(lessonId);
   if (app.simpleSet && app.simpleOn && app.simpleOn()) {
     app.simpleSet(false);
@@ -125,18 +135,25 @@ export function exitLearnSandbox(app) {
   } else {
     app._custom = null;
   }
+  app._customName = snap.customName;
+  app._customText = snap.customText;
   if (typeof app.initDataset === 'function') {
     app.initDataset(snap.datasetKey || 'construction', false);
   }
+  if (snap.working && app.histRestore) app.histRestore(snap.working, 'Exit practice lesson');
+  app._hist = snap.history;
+  app._histDirty = snap.historyDirty;
+  app._histCleared = snap.historyCleared;
+  app._undo = snap.undo;
   if (typeof app.setState === 'function') {
     app.setState({
+      customName: snap.stateCustomName ?? null,
+      customKind: snap.stateCustomKind ?? null,
       startDate: snap.startDate,
       tab: snap.tab || 'gantt',
     });
   }
-  if (snap.changeBaseline) {
-    app.changeBaseline = snap.changeBaseline;
-  }
+  app.changeBaseline = snap.changeBaseline;
   if (snap.simpleOn && app.simpleSet) {
     app.simpleSet(true);
   }

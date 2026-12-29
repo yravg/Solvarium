@@ -2,7 +2,7 @@
 
 .ll-spotlight {
   position: fixed;
-  z-index: 94;
+  z-index: 146;
   pointer-events: none;
   border: 2px solid var(--accent);
   border-radius: var(--radius-m);
@@ -14,7 +14,7 @@
   position: fixed;
   right: 16px;
   bottom: 34px;
-  z-index: 96;
+  z-index: 147;
   width: 376px;
   max-width: calc(100vw - 24px);
   max-height: calc(100vh - 96px);
@@ -235,7 +235,7 @@
   .ll-card {
     right: 8px;
     left: 8px;
-    bottom: 12px;
+    bottom: 62px;
     width: auto;
     max-width: calc(100vw - 16px);
   }

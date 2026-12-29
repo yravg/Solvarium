@@ -14,26 +14,9 @@ import {
 import { enterLearnSandbox, exitLearnSandbox } from './learnSandbox.js';
 import { runShowMe } from './learnActions.js';
 import { lt } from './learnI18n.js';
+import { tourTarget, tourTargetBox } from '../onboarding/tourGeometry.ts';
+import { calcState } from '../workspace/logic/calcState.js';
 import './learn-lessons.css';
-
-function computeSpotlight(selector) {
-  if (!selector || typeof document === 'undefined') return null;
-  const parts = selector.split(',').map((s) => s.trim()).filter(Boolean);
-  for (const sel of parts) {
-    const el = document.querySelector(sel);
-    if (!el || el.offsetParent === null) continue;
-    const r = el.getBoundingClientRect();
-    if (r.width > 0 && r.height > 0) {
-      return {
-        top: Math.max(4, r.top - 4),
-        left: Math.max(4, r.left - 4),
-        width: Math.min(window.innerWidth - 8, r.width + 8),
-        height: Math.min(window.innerHeight - 8, r.height + 8),
-      };
-    }
-  }
-  return null;
-}
 
 function getOpenWindowIds(app) {
   try {
@@ -59,6 +42,7 @@ export default function LearnLessonHost({ app }) {
   const [spot, setSpot] = useState(null);
   const [checkResult, setCheckResult] = useState({ passed: false, detail: '' });
   const advancingRef = useRef(false);
+  const resetVersion = useRef(0);
 
   useEffect(() => {
     const onChange = () => setSession(getLearnSession());
@@ -69,17 +53,39 @@ export default function LearnLessonHost({ app }) {
   const lesson = session.lessonId ? getLessonById(session.lessonId) : null;
   const step = lesson && !session.completedNow ? lesson.steps[session.stepIndex] : null;
 
-  // Listen for F9 key press while in run-f9-cpm lesson
   useEffect(() => {
-    if (!lesson) return undefined;
-    const onKey = (e) => {
-      if (e.key === 'F9') {
+    if (lesson?.id !== 'run-f9-cpm') return;
+    let previous = calcState.get().last;
+    return calcState.subscribe(() => {
+      const last = calcState.get().last;
+      const changed = last !== previous;
+      previous = last;
+      const current = getLearnSession();
+      if (changed && last?.kind === 'cpm' && !last.edit && last.mode === 'full'
+        && current.stepIndex === 0 && !current.signals.f9Run && app?.project?._learnSandbox) {
         recordLearnSignal({ f9Run: true });
       }
+    });
+  }, [app, lesson?.id]);
+
+  useEffect(() => {
+    if (!lesson) return;
+    const onClick = (event) => {
+      const current = getLearnSession();
+      if (current.completedNow || current.stepIndex !== 2 || !app?.project?._learnSandbox) return;
+      if (!(event.target instanceof Element)) return;
+      const control = event.target.closest('[data-testid], a[download]');
+      if (current.lessonId === 'three-week-lookahead' && control?.getAttribute('data-testid') === 'smw-lookahead-copy'
+        && document.querySelector('[data-testid="smw-la-3w"].on') && document.querySelector('[data-testid="smw-lookahead-table"] tbody tr')) {
+        recordLearnSignal({ copiedLookahead: true });
+      } else if (current.lessonId === 'export-report' && (control?.getAttribute('data-testid') === 'f85-pdf'
+        || control?.getAttribute('download')?.toLowerCase().startsWith('assurance_report') && control.getAttribute('download').endsWith('.docx'))) {
+        recordLearnSignal({ exportedReport: true });
+      }
     };
-    window.addEventListener('keydown', onKey);
-    return () => window.removeEventListener('keydown', onKey);
-  }, [lesson && lesson.id]);
+    document.addEventListener('click', onClick);
+    return () => document.removeEventListener('click', onClick);
+  }, [app, lesson?.id]);
 
   // Auto-check loop + spotlight update
   useEffect(() => {
@@ -88,9 +94,11 @@ export default function LearnLessonHost({ app }) {
       return undefined;
     }
     advancingRef.current = false;
+    let pending;
 
     const evaluate = () => {
-      setSpot(computeSpotlight(step.selector));
+      const nextSpot = tourTargetBox(tourTarget(step.selector));
+      setSpot(current => JSON.stringify(nextSpot) === JSON.stringify(current) ? current : nextSpot);
       const snap = {
         project: app ? app.project : null,
         baseline: app ? app.baseline : null,
@@ -100,13 +108,16 @@ export default function LearnLessonHost({ app }) {
         openWindows: getOpenWindowIds(app),
       };
       const cur = getLearnSession();
-      const res = checkLessonStep(lesson.id, cur.stepIndex, snap, cur.signals);
-      setCheckResult(res);
+      const signals = lesson.id === 'three-week-lookahead' && document.querySelector('[data-testid="smw-la-3w"].on')
+        ? { ...cur.signals, lookaheadWeeks: 3 } : cur.signals;
+      const res = checkLessonStep(lesson.id, cur.stepIndex, snap, signals);
+      setCheckResult(current => current.passed === res.passed && current.detail === res.detail ? current : res);
       if (res.passed && !advancingRef.current) {
         advancingRef.current = true;
-        setTimeout(() => {
+        const version = resetVersion.current;
+        pending = setTimeout(() => {
           const latest = getLearnSession();
-          if (latest.lessonId === lesson.id && latest.stepIndex === cur.stepIndex && !latest.completedNow) {
+          if (version === resetVersion.current && latest.lessonId === lesson.id && latest.stepIndex === cur.stepIndex && !latest.completedNow) {
             advanceLearnStep();
           }
           advancingRef.current = false;
@@ -119,6 +130,7 @@ export default function LearnLessonHost({ app }) {
     window.addEventListener('resize', evaluate);
     return () => {
       clearInterval(timer);
+      clearTimeout(pending);
       window.removeEventListener('resize', evaluate);
     };
   }, [app, lesson && lesson.id, session.stepIndex, session.completedNow]);
@@ -134,6 +146,8 @@ export default function LearnLessonHost({ app }) {
   };
 
   const handleReset = () => {
+    resetVersion.current += 1;
+    advancingRef.current = false;
     enterLearnSandbox(app, lesson.id);
     startLearnSession(lesson.id);
   };

@@ -25,6 +25,7 @@ import legalSources from './legalSources.ts';
 import { loadGuides, guideForTab } from './guides.js';
 import guideSources from './guideSources.js';
 import pkg from '../../package.json';
+import './help-centre.css';
 
 // Help overlay (M16): one modal for the help centre, release notes, support and legal pages.
 // Opened with openHelp(view, section) from anywhere; bundled, so it works in the single-file build.
@@ -100,8 +101,8 @@ export default function HelpHost({ tab }: HelpHostProps): ReactElement {
       ) : null}
       {open ? (
         <div data-testid="help-overlay" onClick={() => setOpen(null)} style={{ position: 'fixed', inset: 0, zIndex: 510, background: 'rgba(20,51,44,.45)', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
-          <div className="an" role="dialog" aria-modal="true" onClick={(e) => e.stopPropagation()} style={{ width: 'min(920px, 94vw)', height: 'min(720px, 90vh)', background: 'var(--bg, #F2F2F2)', borderRadius: 12, border: '1px solid var(--line)', boxShadow: 'var(--shadow-pop)', overflow: 'hidden' }}>
-            <div className="ph">
+          <div className="an help-dialog" role="dialog" aria-modal="true" data-testid="help-dialog" onClick={(e) => e.stopPropagation()} style={{ width: 'min(920px, 94vw)', height: 'min(720px, 90vh)', background: 'var(--bg, #F2F2F2)', borderRadius: 12, border: '1px solid var(--line)', boxShadow: 'var(--shadow-pop)', overflow: 'hidden' }}>
+            <div className="ph help-dialog-header">
               <b style={{ fontSize: 14 }}>Solvarium</b>
               <div className="seg">
                 {VIEWS.map(([k, label]) => (
