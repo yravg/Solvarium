@@ -379,6 +379,15 @@ assert.deepEqual(spiderLoads(earlyShift,resourceQuery,start)?.series[0]?.pts.sli
 const edgeAt=(peak:number)=>Math.round(signedPlot.y(signedPlot.project(0,peak)!(peak)+signedPlot.barOffset));
 assert.equal(edgeAt(3),9);
 assert.equal(edgeAt(4),8);
+for (const period of ['day','week','month']) {
+  const cumulativeCost={...resourceQuery,source:'cost',cumulative:true,period};
+  for(const peak of [3,4,0.1+0.2,124.001]){
+    const [middle,top]=savedBars([0.5,1].map(r=>({...barSource,value:r*peak})),cumulativeCost,null,100,0,peak);
+    assert.equal(Math.round(signedPlot.y(top.y+signedPlot.barOffset)),8);
+    assert.equal(Math.round(signedPlot.y(middle.y+signedPlot.barOffset)),49);
+    assert.equal(top.value,peak);
+  }
+}
 
 const previous=JSON.parse(withBase.raw.comparison.key!);
 previous[0]=2;
