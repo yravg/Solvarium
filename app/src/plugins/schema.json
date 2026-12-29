@@ -31,7 +31,7 @@
       "summary": "The saved versions (updates) of the open project, newest last.",
       "example": "const vs = await sol.project.versions();",
       "mcp": true,
-      "via": "module:../projects/store.js#latestCutoff"
+      "via": "module:../projects/store.ts#latestCutoff"
     },
     "project.properties": {
       "ns": "project",
@@ -759,7 +759,7 @@
       "summary": "Save a file on the user's computer (the browser download; the export stamp is added).",
       "example": "await sol.files.download({ name: \"lookahead.csv\", mime: \"text/csv\", data: csv });",
       "mcp": false,
-      "via": "module:../util/download.js#downloadFile"
+      "via": "module:../util/download.ts#downloadFile"
     },
     "files.pick": {
       "ns": "files",

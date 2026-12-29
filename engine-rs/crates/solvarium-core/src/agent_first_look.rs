@@ -17,11 +17,12 @@ fn plain(s: &str) -> String {
         out.push_str(&rest[..start]);
         let after = &rest[start + 2..];
         if let Some(end) = after.find("**")
-            && end > 0 {
-                out.push_str(&after[..end]);
-                rest = &after[end + 2..];
-                continue;
-            }
+            && end > 0
+        {
+            out.push_str(&after[..end]);
+            rest = &after[end + 2..];
+            continue;
+        }
         out.push_str("**");
         rest = after;
     }
@@ -128,7 +129,10 @@ mod tests {
         assert!(!merged.contains_key("unknown"));
 
         let ranked = rank_questions(
-            &merged.iter().map(|(k, &v)| (k.clone(), i64::from(v))).collect(),
+            &merged
+                .iter()
+                .map(|(k, &v)| (k.clone(), i64::from(v)))
+                .collect(),
             4,
         );
         assert_eq!(ranked, vec!["crash", "float", "critical", "health"]);
@@ -137,7 +141,10 @@ mod tests {
             first_line(&["**Critical:**".into(), "- A10 Piling".into()]),
             "Critical: A10 Piling"
         );
-        assert!(is_grounded("Finish is 42 days with 3 critical tasks", "42 days, 3 critical"));
+        assert!(is_grounded(
+            "Finish is 42 days with 3 critical tasks",
+            "42 days, 3 critical"
+        ));
         assert!(!is_grounded("Finish is 99 days", "42 days"));
     }
 }

@@ -329,12 +329,10 @@ pub fn validate_project(project: &Value, cpm: Option<&CpmCheckLike>) -> Validati
             );
         }
 
-        let a_cal_raw = aobj.get("cal").filter(|v| {
-            !v.is_null() && v.as_str().is_none_or(|s| !s.is_empty())
-        });
-        let cal_id = a_cal_raw
-            .and_then(Value::as_str)
-            .unwrap_or(default_cal);
+        let a_cal_raw = aobj
+            .get("cal")
+            .filter(|v| !v.is_null() && v.as_str().is_none_or(|s| !s.is_empty()));
+        let cal_id = a_cal_raw.and_then(Value::as_str).unwrap_or(default_cal);
         let cal_entry = cals.and_then(|m| m.get(cal_id)).filter(|v| !v.is_null());
         if cal_entry.is_none() {
             let shown = if a_cal_raw.is_some() {
@@ -365,10 +363,8 @@ pub fn validate_project(project: &Value, cpm: Option<&CpmCheckLike>) -> Validati
                         ),
                     );
                 }
-                if let (Some(h), Some(ch)) = (
-                    h_int,
-                    cobj.get("horizon").and_then(Value::as_f64),
-                ) && ch < (h as f64)
+                if let (Some(h), Some(ch)) = (h_int, cobj.get("horizon").and_then(Value::as_f64))
+                    && ch < (h as f64)
                 {
                     let ch_str = js_val_str(&Value::from(ch));
                     push_warn(
@@ -448,9 +444,7 @@ pub fn validate_project(project: &Value, cpm: Option<&CpmCheckLike>) -> Validati
                         push_warn(
                             "link-dup",
                             Some(id),
-                            format!(
-                                "{id}: the {t_eff} link from {pid} is listed more than once."
-                            ),
+                            format!("{id}: the {t_eff} link from {pid} is listed more than once."),
                         );
                     }
                     seen.insert(key);
@@ -589,13 +583,8 @@ pub fn new_issues(
     after: &ValidationResult,
     warnings: bool,
 ) -> Vec<ValidationIssue> {
-    let key_of = |i: &ValidationIssue| {
-        format!(
-            "{}|{}",
-            i.code,
-            i.id.as_deref().unwrap_or("undefined")
-        )
-    };
+    let key_of =
+        |i: &ValidationIssue| format!("{}|{}", i.code, i.id.as_deref().unwrap_or("undefined"));
     let had: HashSet<String> = before
         .map(|b| {
             let list = if warnings { &b.warnings } else { &b.errors };

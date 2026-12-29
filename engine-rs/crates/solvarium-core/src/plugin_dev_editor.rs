@@ -20,10 +20,41 @@ pub struct EditorLintDiagnostic {
 }
 
 const JS_KW: &[&str] = &[
-    "const", "let", "var", "function", "async", "await", "return", "if", "else", "for", "of",
-    "in", "while", "do", "break", "continue", "new", "try", "catch", "finally", "throw", "class",
-    "extends", "import", "export", "default", "typeof", "instanceof", "null", "undefined", "true",
-    "false", "this", "switch", "case",
+    "const",
+    "let",
+    "var",
+    "function",
+    "async",
+    "await",
+    "return",
+    "if",
+    "else",
+    "for",
+    "of",
+    "in",
+    "while",
+    "do",
+    "break",
+    "continue",
+    "new",
+    "try",
+    "catch",
+    "finally",
+    "throw",
+    "class",
+    "extends",
+    "import",
+    "export",
+    "default",
+    "typeof",
+    "instanceof",
+    "null",
+    "undefined",
+    "true",
+    "false",
+    "this",
+    "switch",
+    "case",
 ];
 
 #[must_use]
@@ -50,10 +81,11 @@ fn push_span(out: &mut Vec<HighlightSpan>, c: &str, x: &str) {
         return;
     }
     if let Some(last) = out.last_mut()
-        && last.c == c {
-            last.x.push_str(x);
-            return;
-        }
+        && last.c == c
+    {
+        last.x.push_str(x);
+        return;
+    }
     out.push(HighlightSpan {
         c: c.to_string(),
         x: x.to_string(),
@@ -142,7 +174,8 @@ fn css_line(line: &str) -> Vec<HighlightSpan> {
         i += 1;
     }
     let prop_start = i;
-    while i < bytes.len() && (bytes[i].is_ascii_alphanumeric() || bytes[i] == b'_' || bytes[i] == b'-')
+    while i < bytes.len()
+        && (bytes[i].is_ascii_alphanumeric() || bytes[i] == b'_' || bytes[i] == b'-')
     {
         i += 1;
     }
@@ -210,10 +243,7 @@ fn html_line(line: &str) -> Vec<HighlightSpan> {
             i = j;
             continue;
         }
-        let j = line[i..]
-            .find('<')
-            .map(|off| i + off)
-            .unwrap_or(line.len());
+        let j = line[i..].find('<').map(|off| i + off).unwrap_or(line.len());
         push_span(&mut out, "", &line[i..j]);
         i = j;
     }
@@ -238,9 +268,10 @@ pub fn highlight(text: &str, mode: &str) -> Vec<Vec<HighlightSpan>> {
                     if let Some(pos) = lower.find("<script") {
                         let rest = &lower[pos + 7..];
                         if let Some(gt) = rest.find('>')
-                            && rest[gt + 1..].trim().is_empty() {
-                                in_script = true;
-                            }
+                            && rest[gt + 1..].trim().is_empty()
+                        {
+                            in_script = true;
+                        }
                     }
                     html_line(line)
                 }
@@ -329,13 +360,14 @@ pub fn lint(text: &str, mode: &str, path: &str) -> Vec<EditorLintDiagnostic> {
         // Reuse solvarium-core::plugin_scan on a synthetic 1-file package for static rules
         let mut files = std::collections::BTreeMap::new();
         let fname = if path.is_empty() { "file.js" } else { path };
-        let scan_name = if fname.ends_with(".js") || fname.ends_with(".html") || fname.ends_with(".htm") {
-            fname.to_string()
-        } else if mode == "html" {
-            format!("{fname}.html")
-        } else {
-            format!("{fname}.js")
-        };
+        let scan_name =
+            if fname.ends_with(".js") || fname.ends_with(".html") || fname.ends_with(".htm") {
+                fname.to_string()
+            } else if mode == "html" {
+                format!("{fname}.html")
+            } else {
+                format!("{fname}.js")
+            };
         files.insert(scan_name, text.to_string());
         let res = crate::plugin_scan::scan_package(&Value::Null, &files);
         for f in res.findings {
@@ -347,13 +379,14 @@ pub fn lint(text: &str, mode: &str, path: &str) -> Vec<EditorLintDiagnostic> {
         }
     }
     if mode == "json"
-        && let Err(e) = serde_json::from_str::<Value>(text) {
-            out.push(EditorLintDiagnostic {
-                line: 1,
-                severity: "error".into(),
-                message: format!("not valid JSON: {e}"),
-            });
-        }
+        && let Err(e) = serde_json::from_str::<Value>(text)
+    {
+        out.push(EditorLintDiagnostic {
+            line: 1,
+            severity: "error".into(),
+            message: format!("not valid JSON: {e}"),
+        });
+    }
     out.sort_by_key(|d| d.line);
     out
 }
@@ -378,7 +411,11 @@ mod tests {
 
         let diags = lint("function f() {\n  eval('1');\n", "js", "mod.js");
         assert!(diags.iter().any(|d| d.message.contains("never closed")));
-        assert!(diags.iter().any(|d| d.message.contains("Create version refuses it")));
+        assert!(
+            diags
+                .iter()
+                .any(|d| d.message.contains("Create version refuses it"))
+        );
     }
 
     #[test]

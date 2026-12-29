@@ -22,13 +22,80 @@ const WORD_NUMS: &[(&str, &str)] = &[
 ];
 
 const STOP_WORDS: &[&str] = &[
-    "the", "and", "for", "with", "will", "that", "this", "from", "are", "was", "has", "have",
-    "need", "needs", "take", "takes", "more", "less", "than", "days", "day", "week", "weeks",
-    "late", "later", "longer", "shorter", "slower", "faster", "slip", "slips", "allow", "percent",
-    "when", "does", "start", "starts", "finish", "finishes", "what", "which", "how", "show",
-    "tell", "list", "make", "makes", "let", "get", "put", "move", "shift", "push", "bring",
-    "change", "set", "add", "duration", "reduce", "increase", "extend", "delay", "every", "each",
-    "all", "any", "activity", "activities", "by", "to", "of", "on", "in", "at",
+    "the",
+    "and",
+    "for",
+    "with",
+    "will",
+    "that",
+    "this",
+    "from",
+    "are",
+    "was",
+    "has",
+    "have",
+    "need",
+    "needs",
+    "take",
+    "takes",
+    "more",
+    "less",
+    "than",
+    "days",
+    "day",
+    "week",
+    "weeks",
+    "late",
+    "later",
+    "longer",
+    "shorter",
+    "slower",
+    "faster",
+    "slip",
+    "slips",
+    "allow",
+    "percent",
+    "when",
+    "does",
+    "start",
+    "starts",
+    "finish",
+    "finishes",
+    "what",
+    "which",
+    "how",
+    "show",
+    "tell",
+    "list",
+    "make",
+    "makes",
+    "let",
+    "get",
+    "put",
+    "move",
+    "shift",
+    "push",
+    "bring",
+    "change",
+    "set",
+    "add",
+    "duration",
+    "reduce",
+    "increase",
+    "extend",
+    "delay",
+    "every",
+    "each",
+    "all",
+    "any",
+    "activity",
+    "activities",
+    "by",
+    "to",
+    "of",
+    "on",
+    "in",
+    "at",
 ];
 
 fn is_word_byte(b: u8) -> bool {
@@ -88,8 +155,8 @@ fn replace_short_token(s: &str, token: &str, replacement: &str) -> String {
             let left_ok = i == 0 || !(is_word_byte(bytes[i - 1]) || bytes[i - 1] == b'#');
             let end = i + tb.len();
             let right_word_ok = end == bytes.len() || !is_word_byte(bytes[end]);
-            let right_not_id = end == bytes.len()
-                || !(bytes[end] == b'-' || bytes[end].is_ascii_digit());
+            let right_not_id =
+                end == bytes.len() || !(bytes[end] == b'-' || bytes[end].is_ascii_digit());
             if left_ok && right_word_ok && right_not_id {
                 out.push_str(replacement);
                 i = end;
@@ -248,7 +315,8 @@ fn rewrite_wow_allowance(s: &str) -> String {
                         } else {
                             ap
                         };
-                        let target = target.trim_end_matches(|c: char| c == '.' || c == '!' || c.is_whitespace());
+                        let target = target
+                            .trim_end_matches(|c: char| c == '.' || c == '!' || c.is_whitespace());
                         if !target.is_empty() {
                             return format!(
                                 "{}add {num} {unit} to the duration of {target}",
@@ -271,7 +339,13 @@ fn rewrite_vessel_arrives_late(s: &str) -> String {
         trimmed
     };
     let body_lo = body.to_ascii_lowercase();
-    for marker in [" will arrive ", " will be ", " arrives ", " arrive ", " is "] {
+    for marker in [
+        " will arrive ",
+        " will be ",
+        " arrives ",
+        " arrive ",
+        " is ",
+    ] {
         if let Some(pos) = body_lo.find(marker) {
             let vessel = body[..pos].trim();
             if is_vessel_phrase(vessel) {
@@ -307,7 +381,8 @@ fn rewrite_slips(s: &str) -> String {
                 after = after[3..].trim_start();
             }
             if let Some((num, unit, end)) = parse_num_unit(after) {
-                let rem = after[end..].trim_end_matches(|c: char| c == '.' || c == '!' || c.is_whitespace());
+                let rem = after[end..]
+                    .trim_end_matches(|c: char| c == '.' || c == '!' || c.is_whitespace());
                 if rem.is_empty() {
                     let subj_lo = subj.to_ascii_lowercase();
                     if subj_lo.starts_with("mobilise") || subj_lo.starts_with("demobilise") {
@@ -433,7 +508,12 @@ pub fn phrase_scope(project: &Value, message: &str) -> Option<Vec<Value>> {
     let asked = support_asked(&text);
     let names = acts
         .iter()
-        .map(|a| a.get("name").and_then(Value::as_str).unwrap_or("").to_lowercase())
+        .map(|a| {
+            a.get("name")
+                .and_then(Value::as_str)
+                .unwrap_or("")
+                .to_lowercase()
+        })
         .collect::<Vec<_>>()
         .join(" | ");
 
@@ -536,6 +616,11 @@ mod tests {
         });
         let hits = phrase_scope(&proj, "extend pile installation by 3 days");
         assert_eq!(hits.as_ref().map(Vec::len), Some(1));
-        assert_eq!(hits.as_ref().and_then(|v| v.first()).and_then(|a| a["id"].as_str()), Some("A2"));
+        assert_eq!(
+            hits.as_ref()
+                .and_then(|v| v.first())
+                .and_then(|a| a["id"].as_str()),
+            Some("A2")
+        );
     }
 }

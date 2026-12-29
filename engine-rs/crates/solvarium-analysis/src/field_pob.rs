@@ -225,7 +225,15 @@ mod tests {
         assert_eq!(cap[0], 3.0);
         assert_eq!(cap[3], 36.0);
         assert_eq!(cap[4], 2.0);
-        let fc = field_pob_forecast_typed(&[5.0], &[8.0], &[0, 0], &[2, 1], &[4.0, 2.0], &[1.0, 0.0], 1);
+        let fc = field_pob_forecast_typed(
+            &[5.0],
+            &[8.0],
+            &[0, 0],
+            &[2, 1],
+            &[4.0, 2.0],
+            &[1.0, 0.0],
+            1,
+        );
         assert_eq!(fc[0], 2.0);
         assert_eq!(fc[1], 1.0);
         assert_eq!(fc[3], 7.0);

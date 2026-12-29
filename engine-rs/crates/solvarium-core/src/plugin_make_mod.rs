@@ -333,9 +333,10 @@ fn parse_number_after_phrase(lower: &str, phrases: &[&str], max_digits: usize) -
                 p += 1;
             }
             if p > dstart
-                && let Ok(v) = lower[dstart..p].parse::<i64>() {
-                    return Some(v.max(0));
-                }
+                && let Ok(v) = lower[dstart..p].parse::<i64>()
+            {
+                return Some(v.max(0));
+            }
             search = after;
         }
     }
@@ -375,9 +376,10 @@ fn parse_number_before_unit(lower: &str, units: &[&str], max_digits: usize) -> O
                 if lower[p..].starts_with(u) {
                     let uend = p + u.len();
                     if (uend == b.len() || !is_word_byte(b[uend]))
-                        && let Ok(v) = lower[dstart..i].parse::<i64>() {
-                            return Some(v.max(0));
-                        }
+                        && let Ok(v) = lower[dstart..i].parse::<i64>()
+                    {
+                        return Some(v.max(0));
+                    }
                 }
             }
         } else {
@@ -392,9 +394,13 @@ fn parse_int_in_range(v: &Value, lo: i64, hi: i64) -> Option<i64> {
         return (n >= lo && n <= hi).then_some(n);
     }
     if let Some(f) = v.as_f64()
-        && f.is_finite() && f.fract() == 0.0 && f >= lo as f64 && f <= hi as f64 {
-            return Some(f as i64);
-        }
+        && f.is_finite()
+        && f.fract() == 0.0
+        && f >= lo as f64
+        && f <= hi as f64
+    {
+        return Some(f as i64);
+    }
     None
 }
 
@@ -451,7 +457,8 @@ pub fn coerce_plan(x: &Value) -> PlanResult {
             Some(v) => match parse_int_in_range(v, 0, 365) {
                 Some(n) => n,
                 None => {
-                    errors.push("threshold must be a whole number of working days, 0 to 365".into());
+                    errors
+                        .push("threshold must be a whole number of working days, 0 to 365".into());
                     default_thr
                 }
             },
@@ -562,9 +569,10 @@ pub fn plan_from_text(text: &str) -> PlanResult {
     };
     let mut body = text[after_make..].trim_start();
     if let Some(first) = body.chars().next()
-        && matches!(first, ':' | ',' | '-') {
-            body = body[first.len_utf8()..].trim_start();
-        }
+        && matches!(first, ':' | ',' | '-')
+    {
+        body = body[first.len_utf8()..].trim_start();
+    }
     let body_lower_pre = body.to_ascii_lowercase();
     for conn in &["that", "which", "to", "yang", "untuk"] {
         if let Some(after) = match_word_ws(body_lower_pre.as_bytes(), 0, conn) {
@@ -679,9 +687,10 @@ pub fn plan_from_text(text: &str) -> PlanResult {
     }
     if tpl == "slash"
         && let Some(nm) = named
-            && !BUILTIN_SLASH.contains(&nm.as_str()) {
-                obj.insert("name".into(), json!(nm));
-            }
+        && !BUILTIN_SLASH.contains(&nm.as_str())
+    {
+        obj.insert("name".into(), json!(nm));
+    }
     coerce_plan(&Value::Object(obj))
 }
 
@@ -729,7 +738,8 @@ rows = rows.slice(0, LIMIT);\n\
 if (!rows.length) return { text: 'No activities match right now.' };";
 
 fn code_of(plan: &ModPlan) -> String {
-    let header = "// Drafted by Skedy (Make a mod). It only reads the schedule: no proposal, no change.\n";
+    let header =
+        "// Drafted by Skedy (Make a mod). It only reads the schedule: no proposal, no change.\n";
     match plan {
         ModPlan::Band { metric, threshold } if metric == "finish" => format!(
             "{header}const LIMIT = {threshold};\n\
@@ -962,12 +972,11 @@ pub fn preview_of(draft: &ModDraft, data: Option<&Value>) -> PreviewResult {
     };
     match &draft.plan {
         ModPlan::Band { metric, threshold } if metric == "finish" => {
-            let date = cpm
-                .get("finishDate")
-                .and_then(Value::as_str)
-                .unwrap_or("");
+            let date = cpm.get("finishDate").and_then(Value::as_str).unwrap_or("");
             PreviewResult {
-                view: Some(json!([{ "type": "text", "text": slip_text(*threshold + 1, date, *threshold) }])),
+                view: Some(
+                    json!([{ "type": "text", "text": slip_text(*threshold + 1, date, *threshold) }]),
+                ),
                 example: true,
                 note: PreviewNote {
                     key: "ws.mods.mk_pv_slip".into(),
@@ -1000,7 +1009,9 @@ pub fn preview_of(draft: &ModDraft, data: Option<&Value>) -> PreviewResult {
                 }
             } else {
                 PreviewResult {
-                    view: Some(json!([{ "type": "text", "text": count_text(*threshold + 1, *threshold) }])),
+                    view: Some(
+                        json!([{ "type": "text", "text": count_text(*threshold + 1, *threshold) }]),
+                    ),
                     example: true,
                     note: PreviewNote {
                         key: "ws.mods.mk_pv_count".into(),
@@ -1039,15 +1050,21 @@ pub fn preview_of(draft: &ModDraft, data: Option<&Value>) -> PreviewResult {
                     arr.iter()
                         .filter(|a| !a.get("milestone").and_then(Value::as_bool).unwrap_or(false))
                         .map(|a| {
-                            let id = a.get("id").and_then(Value::as_str).unwrap_or("").to_string();
+                            let id = a
+                                .get("id")
+                                .and_then(Value::as_str)
+                                .unwrap_or("")
+                                .to_string();
                             let name = a
                                 .get("name")
                                 .and_then(Value::as_str)
                                 .unwrap_or("")
                                 .to_string();
                             let dur = a.get("dur").and_then(Value::as_f64).unwrap_or(0.0);
-                            let (tf, es, critical) =
-                                cp_map.get(id.as_str()).copied().unwrap_or((0.0, 0.0, false));
+                            let (tf, es, critical) = cp_map
+                                .get(id.as_str())
+                                .copied()
+                                .unwrap_or((0.0, 0.0, false));
                             Row {
                                 id,
                                 name,
@@ -1063,23 +1080,19 @@ pub fn preview_of(draft: &ModDraft, data: Option<&Value>) -> PreviewResult {
 
             if filter == "critical" {
                 rows.retain(|r| r.critical);
-                rows.sort_by(|a, b| {
-                    a.es.total_cmp(&b.es).then_with(|| a.id.cmp(&b.id))
-                });
+                rows.sort_by(|a, b| a.es.total_cmp(&b.es).then_with(|| a.id.cmp(&b.id)));
             } else if filter == "float" {
-                rows.sort_by(|a, b| {
-                    a.tf.total_cmp(&b.tf).then_with(|| a.id.cmp(&b.id))
-                });
+                rows.sort_by(|a, b| a.tf.total_cmp(&b.tf).then_with(|| a.id.cmp(&b.id)));
             } else {
-                rows.sort_by(|a, b| {
-                    b.dur.total_cmp(&a.dur).then_with(|| a.id.cmp(&b.id))
-                });
+                rows.sort_by(|a, b| b.dur.total_cmp(&a.dur).then_with(|| a.id.cmp(&b.id)));
             }
             rows.truncate((*limit).max(0) as usize);
 
             if rows.is_empty() {
                 return PreviewResult {
-                    view: Some(json!([{ "type": "text", "text": "No activities match right now." }])),
+                    view: Some(
+                        json!([{ "type": "text", "text": "No activities match right now." }]),
+                    ),
                     example: false,
                     note: PreviewNote {
                         key: "ws.mods.mk_pv_now".into(),
@@ -1209,8 +1222,12 @@ mod tests {
 
     #[test]
     fn plans_from_text_and_checks_drafts() {
-        assert!(wants_make_mod("Make a mod that warns if finish slips more than 10 days"));
-        assert!(wants_make_mod("tolong buatkan mod daftar 5 aktivitas terlama"));
+        assert!(wants_make_mod(
+            "Make a mod that warns if finish slips more than 10 days"
+        ));
+        assert!(wants_make_mod(
+            "tolong buatkan mod daftar 5 aktivitas terlama"
+        ));
         assert!(!wants_make_mod("what is the critical path?"));
 
         let r1 = plan_from_text("make a mod that warns when finish slips over 7 working days");

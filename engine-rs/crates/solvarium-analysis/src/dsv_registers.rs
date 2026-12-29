@@ -132,7 +132,8 @@ pub fn dsv_lift_check_typed(spool_kinds: &[u8], dry_weights: &[f64], swl: f64) -
     let mut heaviest_idx: i64 = -1;
     let mut max_dry = f64::NEG_INFINITY;
     for i in 0..spool_kinds.len() {
-        if spool_kinds[i] == 0 && dry_weights[i].is_finite()
+        if spool_kinds[i] == 0
+            && dry_weights[i].is_finite()
             && (heaviest_idx < 0 || dry_weights[i] > max_dry)
         {
             heaviest_idx = i as i64;
@@ -142,7 +143,11 @@ pub fn dsv_lift_check_typed(spool_kinds: &[u8], dry_weights: &[f64], swl: f64) -
     if heaviest_idx < 0 {
         vec![-1.0, f64::NAN, f64::NAN]
     } else {
-        vec![heaviest_idx as f64, max_dry, js_round((max_dry / swl) * 100.0)]
+        vec![
+            heaviest_idx as f64,
+            max_dry,
+            js_round((max_dry / swl) * 100.0),
+        ]
     }
 }
 

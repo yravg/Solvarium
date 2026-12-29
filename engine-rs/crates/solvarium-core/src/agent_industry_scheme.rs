@@ -49,7 +49,9 @@ pub fn industry_scheme(
     let Some(o) = overrides else {
         return base.clone();
     };
-    let has_ex2 = o.critical_density_max.is_some_and(|v| v > 0.0 && v.is_finite());
+    let has_ex2 = o
+        .critical_density_max
+        .is_some_and(|v| v > 0.0 && v.is_finite());
     let has_fl1 = o.high_float_days.is_some_and(|v| v > 0);
     let has_du1 = o.long_duration_days.is_some_and(|v| v > 0);
     if !(has_ex2 || has_fl1 || has_du1) {
@@ -66,12 +68,11 @@ pub fn industry_scheme(
         .and_then(Value::as_str)
         .filter(|s| !s.is_empty())
         .unwrap_or("DCMA 14");
-    let short_pack = pack_label
-        .unwrap_or("")
-        .split(" (")
-        .next()
-        .unwrap_or("");
-    obj.insert("name".to_string(), Value::String(format!("{base_name} · {short_pack}")));
+    let short_pack = pack_label.unwrap_or("").split(" (").next().unwrap_or("");
+    obj.insert(
+        "name".to_string(),
+        Value::String(format!("{base_name} · {short_pack}")),
+    );
 
     if let Some(metrics) = obj.get_mut("metrics").and_then(Value::as_array_mut) {
         for entry in metrics.iter_mut() {

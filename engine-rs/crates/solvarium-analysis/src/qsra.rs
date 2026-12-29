@@ -183,9 +183,7 @@ pub fn detect_shape_typed(finishes: &[f64], wd_idx: &[i32]) -> ShapeResult {
             let split = x.partition_point(|&t| t < cut);
             let left = &x[..split];
             let right = &x[split..];
-            if sm[v] < 0.5 * sm[i].min(sm[j])
-                && (left.len().min(right.len()) as f64) >= min_side
-            {
+            if sm[v] < 0.5 * sm[i].min(sm[j]) && (left.len().min(right.len()) as f64) >= min_side {
                 return ShapeResult {
                     shape: "bimodal".to_owned(),
                     n,
@@ -408,7 +406,11 @@ mod tests {
 
         let mut bimodal = Vec::new();
         for i in 0..500 {
-            bimodal.push(if i < 250 { 50.0 + f64::from(i % 5) } else { 150.0 + f64::from(i % 5) });
+            bimodal.push(if i < 250 {
+                50.0 + f64::from(i % 5)
+            } else {
+                150.0 + f64::from(i % 5)
+            });
         }
         let res = detect_shape_typed(&bimodal, &wd_idx);
         assert_eq!(res.shape, "bimodal");

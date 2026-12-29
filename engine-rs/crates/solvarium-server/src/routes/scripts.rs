@@ -594,17 +594,11 @@ fn run_hosted_native(
                     mem_files.insert(nk, s);
                 }
                 executed += 1;
-                log_lines.push(JsValue::Str(format!(
-                    "[api:line {}] {cmd} OK",
-                    st.line
-                )));
+                log_lines.push(JsValue::Str(format!("[api:line {}] {cmd} OK", st.line)));
             }
             _ => {
                 executed += 1;
-                log_lines.push(JsValue::Str(format!(
-                    "[api:line {}] {cmd} OK",
-                    st.line
-                )));
+                log_lines.push(JsValue::Str(format!("[api:line {}] {cmd} OK", st.line)));
             }
         }
     }

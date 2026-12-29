@@ -29,7 +29,10 @@ fn clean_token(tok: &str) -> String {
                 '"' | '\'' | '.' | ',' | ';' | ':' | '!' | '?' | ')' | ']' | '}' | '>'
             )
     };
-    tok.trim().trim_start_matches(lead).trim_end_matches(trail).to_string()
+    tok.trim()
+        .trim_start_matches(lead)
+        .trim_end_matches(trail)
+        .to_string()
 }
 
 fn eqi(a: &str, b: &str) -> bool {
@@ -110,15 +113,16 @@ pub fn parse_location_constraint(message: &str) -> Option<LocationConstraint> {
         if w[0].eq_ignore_ascii_case("in") && w[1].eq_ignore_ascii_case("building") {
             let num_s = w[2].trim_matches(|c: char| !c.is_ascii_digit());
             if let Ok(n) = num_s.parse::<u32>()
-                && (1..=26).contains(&n) {
-                    let letter = ((b'A' + (n as u8 - 1)) as char).to_string();
-                    return Some(LocationConstraint {
-                        token: format!("zone {}", letter.to_lowercase()),
-                        label: format!("building {n} / zone {letter}"),
-                        building: Some(n),
-                        zone: letter,
-                    });
-                }
+                && (1..=26).contains(&n)
+            {
+                let letter = ((b'A' + (n as u8 - 1)) as char).to_string();
+                return Some(LocationConstraint {
+                    token: format!("zone {}", letter.to_lowercase()),
+                    label: format!("building {n} / zone {letter}"),
+                    building: Some(n),
+                    zone: letter,
+                });
+            }
         }
         if w[0].eq_ignore_ascii_case("in") && w[1].eq_ignore_ascii_case("zone") {
             let z = w[2].trim_matches(|c: char| !c.is_ascii_alphanumeric());
@@ -137,17 +141,18 @@ pub fn parse_location_constraint(message: &str) -> Option<LocationConstraint> {
             let after = message[pos + dash.len()..].trim_start();
             let mut it = after.split_whitespace();
             if it.next().is_some_and(|w| w.eq_ignore_ascii_case("zone"))
-                && let Some(z_raw) = it.next() {
-                    let z = z_raw.trim_matches(|c: char| !c.is_ascii_alphanumeric());
-                    if !z.is_empty() {
-                        return Some(LocationConstraint {
-                            token: format!("zone {}", z.to_lowercase()),
-                            label: format!("zone {z}"),
-                            building: None,
-                            zone: z.to_string(),
-                        });
-                    }
+                && let Some(z_raw) = it.next()
+            {
+                let z = z_raw.trim_matches(|c: char| !c.is_ascii_alphanumeric());
+                if !z.is_empty() {
+                    return Some(LocationConstraint {
+                        token: format!("zone {}", z.to_lowercase()),
+                        label: format!("zone {z}"),
+                        building: None,
+                        zone: z.to_string(),
+                    });
                 }
+            }
         }
     }
     None
@@ -388,21 +393,28 @@ pub fn parse_lag_intent(message: &str) -> Option<DetectedIntent> {
     for i in 0..toks.len() {
         // "(add|increase|set|put|insert) N (days|weeks)? (of)? lag (after|before)"
         if matches!(toks[i], "add" | "increase" | "set" | "put" | "insert")
-            && let Some((amt, unit, mut nxt)) = parse_f64_unit(&toks, i + 1) {
-                if toks.get(nxt) == Some(&"of") {
-                    nxt += 1;
-                }
-                if toks.get(nxt) == Some(&"lag")
-                    && let Some(&dir) = toks.get(nxt + 1)
-                        && (dir == "after" || dir == "before") {
-                            return Some(DetectedIntent {
-                                kind: if dir == "after" { "add_lag_after" } else { "add_lag_before" }.to_string(),
-                                value: days_from(amt, &unit),
-                                source: None,
-                                pct: None,
-                            });
-                        }
+            && let Some((amt, unit, mut nxt)) = parse_f64_unit(&toks, i + 1)
+        {
+            if toks.get(nxt) == Some(&"of") {
+                nxt += 1;
             }
+            if toks.get(nxt) == Some(&"lag")
+                && let Some(&dir) = toks.get(nxt + 1)
+                && (dir == "after" || dir == "before")
+            {
+                return Some(DetectedIntent {
+                    kind: if dir == "after" {
+                        "add_lag_after"
+                    } else {
+                        "add_lag_before"
+                    }
+                    .to_string(),
+                    value: days_from(amt, &unit),
+                    source: None,
+                    pct: None,
+                });
+            }
+        }
         // "lag (of)? N (days|weeks)? (after|before)"
         if toks[i] == "lag" {
             let mut nxt = i + 1;
@@ -411,14 +423,20 @@ pub fn parse_lag_intent(message: &str) -> Option<DetectedIntent> {
             }
             if let Some((amt, unit, after_num)) = parse_f64_unit(&toks, nxt)
                 && let Some(&dir) = toks.get(after_num)
-                    && (dir == "after" || dir == "before") {
-                        return Some(DetectedIntent {
-                            kind: if dir == "after" { "add_lag_after" } else { "add_lag_before" }.to_string(),
-                            value: days_from(amt, &unit),
-                            source: None,
-                            pct: None,
-                        });
+                && (dir == "after" || dir == "before")
+            {
+                return Some(DetectedIntent {
+                    kind: if dir == "after" {
+                        "add_lag_after"
+                    } else {
+                        "add_lag_before"
                     }
+                    .to_string(),
+                    value: days_from(amt, &unit),
+                    source: None,
+                    pct: None,
+                });
+            }
         }
         // "N (days|weeks) lag (after|before)" or "N (days|weeks)? (of)? (gap|buffer|wait|waiting) (after|before)"
         if let Ok(amt) = toks[i].parse::<f64>() {
@@ -437,21 +455,28 @@ pub fn parse_lag_intent(message: &str) -> Option<DetectedIntent> {
                 nxt += 1;
             }
             if let Some(&kw) = toks.get(nxt)
-                && matches!(kw, "lag" | "gap" | "buffer" | "wait" | "waiting") {
+                && matches!(kw, "lag" | "gap" | "buffer" | "wait" | "waiting")
+            {
+                nxt += 1;
+                if kw == "waiting" && toks.get(nxt) == Some(&"time") {
                     nxt += 1;
-                    if kw == "waiting" && toks.get(nxt) == Some(&"time") {
-                        nxt += 1;
-                    }
-                    if let Some(&dir) = toks.get(nxt)
-                        && (dir == "after" || dir == "before") {
-                            return Some(DetectedIntent {
-                                kind: if dir == "after" { "add_lag_after" } else { "add_lag_before" }.to_string(),
-                                value: days_from(amt, unit),
-                                source: None,
-                                pct: None,
-                            });
-                        }
                 }
+                if let Some(&dir) = toks.get(nxt)
+                    && (dir == "after" || dir == "before")
+                {
+                    return Some(DetectedIntent {
+                        kind: if dir == "after" {
+                            "add_lag_after"
+                        } else {
+                            "add_lag_before"
+                        }
+                        .to_string(),
+                        value: days_from(amt, unit),
+                        source: None,
+                        pct: None,
+                    });
+                }
+            }
         }
     }
     None
@@ -470,9 +495,10 @@ fn find_first_pct(lower: &str) -> Option<f64> {
                 start -= 1;
             }
             if start < end
-                && let Ok(v) = lower[start..end].parse::<f64>() {
-                    return Some(v);
-                }
+                && let Ok(v) = lower[start..end].parse::<f64>()
+            {
+                return Some(v);
+            }
         }
     }
     None
@@ -489,19 +515,28 @@ pub fn parse_duration_intent(message: &str) -> Option<DetectedIntent> {
             || has_word(&lower, "decreases")
             || has_word(&lower, "reduced"))
         && let Some(pct) = find_first_pct(&lower)
-            && pct < 100.0 {
-                return Some(DetectedIntent {
-                    kind: "multiply_duration".to_string(),
-                    value: productivity_factor(pct),
-                    source: Some("productivity_down".to_string()),
-                    pct: Some(pct),
-                });
-            }
+        && pct < 100.0
+    {
+        return Some(DetectedIntent {
+            kind: "multiply_duration".to_string(),
+            value: productivity_factor(pct),
+            source: Some("productivity_down".to_string()),
+            pct: Some(pct),
+        });
+    }
 
     if let Some(pct) = find_first_pct(&lower) {
-        if ["reduce", "decrease", "shorten", "cut", "compress", "crash", "accelerate"]
-            .iter()
-            .any(|w| has_word(&lower, w))
+        if [
+            "reduce",
+            "decrease",
+            "shorten",
+            "cut",
+            "compress",
+            "crash",
+            "accelerate",
+        ]
+        .iter()
+        .any(|w| has_word(&lower, w))
         {
             return Some(DetectedIntent {
                 kind: "multiply_duration".to_string(),
@@ -556,9 +591,28 @@ pub fn parse_duration_intent(message: &str) -> Option<DetectedIntent> {
                 }
             }
         }
-        if matches!(toks[i], "subtract" | "remove" | "cut") && has_word(&lower, "duration")
+        if matches!(toks[i], "subtract" | "remove" | "cut")
+            && has_word(&lower, "duration")
             && let Some((amt, unit, _)) = parse_f64_unit(&toks, i + 1)
-                && unit.starts_with("day") {
+            && unit.starts_with("day")
+        {
+            return Some(DetectedIntent {
+                kind: "add_duration_days".to_string(),
+                value: -amt,
+                source: None,
+                pct: None,
+            });
+        }
+        if matches!(
+            toks[i],
+            "reduce" | "decrease" | "shorten" | "compress" | "crash"
+        ) && has_word(&lower, "duration")
+        {
+            for j in i + 1..toks.len() {
+                if toks[j] == "by"
+                    && let Some((amt, unit, _)) = parse_f64_unit(&toks, j + 1)
+                    && unit.starts_with("day")
+                {
                     return Some(DetectedIntent {
                         kind: "add_duration_days".to_string(),
                         value: -amt,
@@ -566,43 +620,32 @@ pub fn parse_duration_intent(message: &str) -> Option<DetectedIntent> {
                         pct: None,
                     });
                 }
-        if matches!(toks[i], "reduce" | "decrease" | "shorten" | "compress" | "crash")
-            && has_word(&lower, "duration")
-        {
-            for j in i + 1..toks.len() {
-                if toks[j] == "by"
-                    && let Some((amt, unit, _)) = parse_f64_unit(&toks, j + 1)
-                        && unit.starts_with("day") {
-                            return Some(DetectedIntent {
-                                kind: "add_duration_days".to_string(),
-                                value: -amt,
-                                source: None,
-                                pct: None,
-                            });
-                        }
             }
         }
-        if matches!(toks[i], "add" | "increase") && has_word(&lower, "duration")
+        if matches!(toks[i], "add" | "increase")
+            && has_word(&lower, "duration")
             && let Some((amt, unit, _)) = parse_f64_unit(&toks, i + 1)
-                && unit.starts_with("day") {
+            && unit.starts_with("day")
+        {
+            return Some(DetectedIntent {
+                kind: "add_duration_days".to_string(),
+                value: amt,
+                source: None,
+                pct: None,
+            });
+        }
+        if toks[i] == "set" && has_word(&lower, "duration") {
+            for j in i + 1..toks.len() {
+                if toks[j] == "to"
+                    && let Ok(v) = toks.get(j + 1).copied().unwrap_or("").parse::<f64>()
+                {
                     return Some(DetectedIntent {
-                        kind: "add_duration_days".to_string(),
-                        value: amt,
+                        kind: "set_duration".to_string(),
+                        value: v,
                         source: None,
                         pct: None,
                     });
                 }
-        if toks[i] == "set" && has_word(&lower, "duration") {
-            for j in i + 1..toks.len() {
-                if toks[j] == "to"
-                    && let Ok(v) = toks.get(j + 1).copied().unwrap_or("").parse::<f64>() {
-                        return Some(DetectedIntent {
-                            kind: "set_duration".to_string(),
-                            value: v,
-                            source: None,
-                            pct: None,
-                        });
-                    }
             }
         }
     }
@@ -675,7 +718,8 @@ fn find_by_pct_after(lower: &str, verb_end_byte: usize) -> Option<f64> {
                 while p < bytes.len() && bytes[p].is_ascii_whitespace() {
                     p += 1;
                 }
-                if p < bytes.len() && bytes[p] == b'%'
+                if p < bytes.len()
+                    && bytes[p] == b'%'
                     && let Ok(v) = rest[start..k].parse::<f64>()
                 {
                     return Some(v);
@@ -783,11 +827,22 @@ fn parse_plain_duration(lower: &str, toks: &[&str]) -> Option<DetectedIntent> {
     for i in 0..toks.len() {
         let is_short_verb = matches!(
             toks[i],
-            "reduce" | "decrease" | "shorten" | "cut" | "compress" | "crash" | "accelerate" | "expedite"
+            "reduce"
+                | "decrease"
+                | "shorten"
+                | "cut"
+                | "compress"
+                | "crash"
+                | "accelerate"
+                | "expedite"
         ) || (toks[i] == "speed" && toks.get(i + 1) == Some(&"up"))
             || (toks[i] == "pull" && toks.get(i + 1) == Some(&"in"));
         if is_short_verb {
-            let start_j = if matches!(toks[i], "speed" | "pull") { i + 2 } else { i + 1 };
+            let start_j = if matches!(toks[i], "speed" | "pull") {
+                i + 2
+            } else {
+                i + 1
+            };
             for j in start_j..toks.len() {
                 if toks[j] == "by"
                     && let Some((amt, unit, _)) = parse_f64_req_unit(toks, j + 1)
@@ -816,7 +871,10 @@ fn parse_plain_duration(lower: &str, toks: &[&str]) -> Option<DetectedIntent> {
             && let Some(&u) = toks.get(i + 1)
             && is_day_or_week(u)
             && let Some(&nxt) = toks.get(i + 2)
-            && matches!(nxt, "shorter" | "less" | "fewer" | "quicker" | "faster" | "earlier")
+            && matches!(
+                nxt,
+                "shorter" | "less" | "fewer" | "quicker" | "faster" | "earlier"
+            )
         {
             return Some(DetectedIntent {
                 kind: "add_duration_days".to_string(),
@@ -940,9 +998,7 @@ fn parse_plain_duration(lower: &str, toks: &[&str]) -> Option<DetectedIntent> {
                         && i > 1
                         && matches!(toks[i - 2], "should" | "will" | "must" | "to"))
                     || (i >= 2 && matches!(toks[i - 2], "make" | "let"))
-                    || (toks[i - 1] == "only"
-                        && i >= 3
-                        && matches!(toks[i - 3], "make" | "let")));
+                    || (toks[i - 1] == "only" && i >= 3 && matches!(toks[i - 3], "make" | "let")));
             if prev_ok
                 && let Some(&nv) = toks.get(i + 1)
                 && let Ok(v) = nv.parse::<f64>()
@@ -1000,9 +1056,10 @@ pub fn parse_delay_intent(message: &str) -> Option<f64> {
         if toks[i] == "delay" {
             for j in i + 1..toks.len() {
                 if toks[j] == "by"
-                    && let Some((amt, unit, _)) = parse_f64_req_unit(&toks, j + 1) {
-                        return Some(days_from(amt, &unit));
-                    }
+                    && let Some((amt, unit, _)) = parse_f64_req_unit(&toks, j + 1)
+                {
+                    return Some(days_from(amt, &unit));
+                }
             }
         }
         if matches!(toks[i], "push" | "force") {
@@ -1021,12 +1078,16 @@ pub fn parse_delay_intent(message: &str) -> Option<f64> {
                 }
             }
         }
-        if matches!(toks[i], "push" | "move" | "shift" | "slip" | "postpone" | "defer" | "hold") {
+        if matches!(
+            toks[i],
+            "push" | "move" | "shift" | "slip" | "postpone" | "defer" | "hold"
+        ) {
             for j in i + 1..toks.len() {
                 if (toks[j] == "by" || toks[j] == "for")
-                    && let Some((amt, unit, _)) = parse_f64_req_unit(&toks, j + 1) {
-                        return Some(days_from(amt, &unit));
-                    }
+                    && let Some((amt, unit, _)) = parse_f64_req_unit(&toks, j + 1)
+                {
+                    return Some(days_from(amt, &unit));
+                }
             }
         }
         if matches!(toks[i], "add" | "insert")
@@ -1047,13 +1108,16 @@ pub fn parse_delay_intent(message: &str) -> Option<f64> {
         for i in 0..toks.len() {
             if let Ok(amt) = toks[i].parse::<f64>()
                 && let Some(&u) = toks.get(i + 1)
-                    && matches!(u, "day" | "days" | "week" | "weeks") {
-                        return Some(days_from(amt, u));
-                    }
+                && matches!(u, "day" | "days" | "week" | "weeks")
+            {
+                return Some(days_from(amt, u));
+            }
         }
         if lower.contains("downtime")
             || (lower.contains("weather")
-                && (has_word(&lower, "delay") || has_word(&lower, "hold") || has_word(&lower, "stoppage")))
+                && (has_word(&lower, "delay")
+                    || has_word(&lower, "hold")
+                    || has_word(&lower, "stoppage")))
         {
             return Some(5.0);
         }
@@ -1095,7 +1159,10 @@ pub fn build_edits(project: &Value, targets: &[&Value], op: &Value) -> Vec<Value
         .map_or(&[][..], Vec::as_slice);
     let mut edits = Vec::new();
 
-    if matches!(kind, "multiply_duration" | "add_duration_days" | "set_duration") {
+    if matches!(
+        kind,
+        "multiply_duration" | "add_duration_days" | "set_duration"
+    ) {
         for a in targets {
             let before = a.get("dur").and_then(|v| v.as_f64()).unwrap_or(0.0);
             if before <= 0.0 && kind == "multiply_duration" {
@@ -1125,7 +1192,11 @@ pub fn build_edits(project: &Value, targets: &[&Value], op: &Value) -> Vec<Value
             let aid = a.get("id").and_then(|v| v.as_str()).unwrap_or("");
             let aname = a.get("name").and_then(|v| v.as_str()).unwrap_or("");
             for succ in acts {
-                for link in succ.get("preds").and_then(|v| v.as_array()).map_or(&[][..], Vec::as_slice) {
+                for link in succ
+                    .get("preds")
+                    .and_then(|v| v.as_array())
+                    .map_or(&[][..], Vec::as_slice)
+                {
                     if link.get("id").and_then(|v| v.as_str()) != Some(aid) {
                         continue;
                     }
@@ -1153,7 +1224,11 @@ pub fn build_edits(project: &Value, targets: &[&Value], op: &Value) -> Vec<Value
         for a in targets {
             let aid = a.get("id").and_then(|v| v.as_str()).unwrap_or("");
             let aname = a.get("name").and_then(|v| v.as_str()).unwrap_or("");
-            for link in a.get("preds").and_then(|v| v.as_array()).map_or(&[][..], Vec::as_slice) {
+            for link in a
+                .get("preds")
+                .and_then(|v| v.as_array())
+                .map_or(&[][..], Vec::as_slice)
+            {
                 let lid = link.get("id").and_then(|v| v.as_str()).unwrap_or("");
                 let before = link.get("lag").and_then(|v| v.as_f64()).unwrap_or(0.0);
                 let after = (before + val).round();
@@ -1231,7 +1306,10 @@ pub fn build_edits(project: &Value, targets: &[&Value], op: &Value) -> Vec<Value
 
     if kind == "set_resource" {
         let rid = op.get("resourceId").and_then(|v| v.as_str()).unwrap_or("");
-        let rname = op.get("resourceName").and_then(|v| v.as_str()).unwrap_or(rid);
+        let rname = op
+            .get("resourceName")
+            .and_then(|v| v.as_str())
+            .unwrap_or(rid);
         for a in targets {
             let dur = a.get("dur").and_then(|v| v.as_f64()).unwrap_or(0.0);
             if dur <= 0.0 && val > 0.0 {
@@ -1274,28 +1352,32 @@ pub fn apply_edits(project: &Value, edits: &[Value]) -> Result<Value, String> {
     }
     for e in edits {
         let aid = e.get("activityId").and_then(|v| v.as_str()).unwrap_or("");
-        let Some(&idx) = idx_by_id.get(aid) else { continue };
+        let Some(&idx) = idx_by_id.get(aid) else {
+            continue;
+        };
         let field = e.get("field").and_then(|v| v.as_str()).unwrap_or("");
         match field {
             "duration" => {
                 if let Some(after) = e.get("after")
-                    && let Some(obj) = acts[idx].as_object_mut() {
-                        obj.insert("dur".to_string(), after.clone());
-                    }
+                    && let Some(obj) = acts[idx].as_object_mut()
+                {
+                    obj.insert("dur".to_string(), after.clone());
+                }
             }
             "lag_after" => {
                 let rid = e.get("relatedId").and_then(|v| v.as_str()).unwrap_or("");
                 if let Some(&s_idx) = idx_by_id.get(rid)
-                    && let Some(preds) = acts[s_idx].get_mut("preds").and_then(|v| v.as_array_mut()) {
-                        for p in preds {
-                            if p.get("id").and_then(|v| v.as_str()) == Some(aid) {
-                                if let (Some(obj), Some(after)) = (p.as_object_mut(), e.get("after")) {
-                                    obj.insert("lag".to_string(), after.clone());
-                                }
-                                break;
+                    && let Some(preds) = acts[s_idx].get_mut("preds").and_then(|v| v.as_array_mut())
+                {
+                    for p in preds {
+                        if p.get("id").and_then(|v| v.as_str()) == Some(aid) {
+                            if let (Some(obj), Some(after)) = (p.as_object_mut(), e.get("after")) {
+                                obj.insert("lag".to_string(), after.clone());
                             }
+                            break;
                         }
                     }
+                }
             }
             "lag_before" => {
                 let rid = e.get("relatedId").and_then(|v| v.as_str()).unwrap_or("");
@@ -1327,7 +1409,10 @@ pub fn apply_edits(project: &Value, edits: &[Value]) -> Result<Value, String> {
                     let req = obj.entry("req").or_insert_with(|| json!({}));
                     if let Some(rmap) = req.as_object_mut() {
                         if after > 0.0 {
-                            rmap.insert(rid.to_string(), e.get("after").cloned().unwrap_or(json!(after)));
+                            rmap.insert(
+                                rid.to_string(),
+                                e.get("after").cloned().unwrap_or(json!(after)),
+                            );
                         } else {
                             rmap.remove(rid);
                         }
@@ -1392,14 +1477,16 @@ fn match_hash_pill(text: &str, start: usize) -> Option<(usize, String)> {
     let rest = &text[start + 1..];
     if let Some(after_q) = rest.strip_prefix('"')
         && let Some(close) = after_q.find('"')
-            && close > 0 {
-                return Some((start + 1 + 1 + close + 1, after_q[..close].to_string()));
-            }
+        && close > 0
+    {
+        return Some((start + 1 + 1 + close + 1, after_q[..close].to_string()));
+    }
     if let Some(after_q) = rest.strip_prefix('\'')
         && let Some(close) = after_q.find('\'')
-            && close > 0 {
-                return Some((start + 1 + 1 + close + 1, after_q[..close].to_string()));
-            }
+        && close > 0
+    {
+        return Some((start + 1 + 1 + close + 1, after_q[..close].to_string()));
+    }
     let first = rest.as_bytes().first().copied()?;
     if !first.is_ascii_alphanumeric() {
         return None;
@@ -1423,9 +1510,9 @@ fn match_hash_pill(text: &str, start: usize) -> Option<(usize, String)> {
         if b.is_ascii_alphanumeric()
             || matches!(b, b'_' | b'&' | b'/' | b'-')
             || (b == b'.'
-                && rb
-                    .get(len + 1)
-                    .is_some_and(|nb| nb.is_ascii_alphanumeric() || matches!(nb, b'_' | b'&' | b'/' | b'-')))
+                && rb.get(len + 1).is_some_and(|nb| {
+                    nb.is_ascii_alphanumeric() || matches!(nb, b'_' | b'&' | b'/' | b'-')
+                }))
         {
             len += 1;
         } else {
@@ -1448,24 +1535,55 @@ pub struct CriticalPathComparison {
 }
 
 /// Compare baseline critical IDs against current critical IDs (`compareCriticalPath`).
-pub fn compare_critical_path(baseline_ids: &[String], current_ids: &[String]) -> CriticalPathComparison {
+pub fn compare_critical_path(
+    baseline_ids: &[String],
+    current_ids: &[String],
+) -> CriticalPathComparison {
     let base: HashSet<String> = baseline_ids.iter().cloned().collect();
     let cur: HashSet<String> = current_ids.iter().cloned().collect();
-    let mut gained: Vec<String> = cur.iter().filter(|id| !base.contains(*id)).cloned().collect();
-    let mut lost: Vec<String> = base.iter().filter(|id| !cur.contains(*id)).cloned().collect();
-    let mut kept: Vec<String> = cur.iter().filter(|id| base.contains(*id)).cloned().collect();
+    let mut gained: Vec<String> = cur
+        .iter()
+        .filter(|id| !base.contains(*id))
+        .cloned()
+        .collect();
+    let mut lost: Vec<String> = base
+        .iter()
+        .filter(|id| !cur.contains(*id))
+        .cloned()
+        .collect();
+    let mut kept: Vec<String> = cur
+        .iter()
+        .filter(|id| base.contains(*id))
+        .cloned()
+        .collect();
     gained.sort();
     lost.sort();
     kept.sort();
 
     let mut lines = vec![
-        format!("Critical path comparison (sample): baseline {} critical → current {} critical.", base.len(), cur.len()),
-        if !gained.is_empty() { format!("Gained TF=0: {}", gained.join(", ")) } else { "Gained TF=0: (none)".to_string() },
-        if !lost.is_empty() { format!("Lost TF=0: {}", lost.join(", ")) } else { "Lost TF=0: (none)".to_string() },
+        format!(
+            "Critical path comparison (sample): baseline {} critical → current {} critical.",
+            base.len(),
+            cur.len()
+        ),
+        if !gained.is_empty() {
+            format!("Gained TF=0: {}", gained.join(", "))
+        } else {
+            "Gained TF=0: (none)".to_string()
+        },
+        if !lost.is_empty() {
+            format!("Lost TF=0: {}", lost.join(", "))
+        } else {
+            "Lost TF=0: (none)".to_string()
+        },
     ];
     if !kept.is_empty() {
         let shown: Vec<&str> = kept.iter().take(12).map(String::as_str).collect();
-        let extra = if kept.len() > 12 { format!(" (+{})", kept.len() - 12) } else { String::new() };
+        let extra = if kept.len() > 12 {
+            format!(" (+{})", kept.len() - 12)
+        } else {
+            String::new()
+        };
         lines.push(format!("Still critical: {}{extra}", shown.join(", ")));
     }
     CriticalPathComparison {
@@ -1488,7 +1606,9 @@ pub fn driving_path(project: &Value, target_id: &str, schedule: Option<&Value>) 
         .iter()
         .filter_map(|a| a.get("id").and_then(|v| v.as_str()).map(|id| (id, a)))
         .collect();
-    let f_map = schedule.and_then(|s| s.get("F")).and_then(|v| v.as_object());
+    let f_map = schedule
+        .and_then(|s| s.get("F"))
+        .and_then(|v| v.as_object());
 
     let mut cur = match by_id.get(target_id).copied() {
         Some(a) => a,
@@ -1537,11 +1657,13 @@ pub fn next_activity_id(project: &Value) -> String {
         if let Some(id) = a.get("id").and_then(|v| v.as_str()) {
             used.insert(id.to_uppercase());
             if let Some(rest) = id.strip_prefix('A').or_else(|| id.strip_prefix('a'))
-                && !rest.is_empty() && rest.bytes().all(|b| b.is_ascii_digit())
-                    && let Ok(n) = rest.parse::<u64>()
-                        && n > max_n {
-                            max_n = n;
-                        }
+                && !rest.is_empty()
+                && rest.bytes().all(|b| b.is_ascii_digit())
+                && let Ok(n) = rest.parse::<u64>()
+                && n > max_n
+            {
+                max_n = n;
+            }
         }
     }
     let mut cand = max_n + 1;
@@ -1591,7 +1713,11 @@ mod tests {
             ]
         });
         let targets: Vec<&Value> = proj["activities"].as_array().unwrap().iter().collect();
-        let edits = build_edits(&proj, &targets[1..], &json!({"kind": "delay_start", "value": 4}));
+        let edits = build_edits(
+            &proj,
+            &targets[1..],
+            &json!({"kind": "delay_start", "value": 4}),
+        );
         assert_eq!(edits.len(), 1);
         assert_eq!(edits[0]["field"], "lag_before");
         assert_eq!(edits[0]["after"], 4);

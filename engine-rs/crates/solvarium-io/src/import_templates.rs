@@ -40,15 +40,51 @@ pub struct BenchMetricSpec {
 }
 
 pub const BENCH_METRICS: &[BenchMetricSpec] = &[
-    BenchMetricSpec { key: "logic", name: "Missing logic", unit: "pct" },
-    BenchMetricSpec { key: "hard", name: "Hard constraints", unit: "pct" },
-    BenchMetricSpec { key: "neg", name: "Negative float", unit: "pct" },
-    BenchMetricSpec { key: "float", name: "High float", unit: "pct" },
-    BenchMetricSpec { key: "lags", name: "Lags", unit: "pct" },
-    BenchMetricSpec { key: "nonfs", name: "Non-FS links", unit: "pct" },
-    BenchMetricSpec { key: "dur", name: "High duration", unit: "pct" },
-    BenchMetricSpec { key: "density", name: "Logic density", unit: "ratio" },
-    BenchMetricSpec { key: "score", name: "Overall score", unit: "score" },
+    BenchMetricSpec {
+        key: "logic",
+        name: "Missing logic",
+        unit: "pct",
+    },
+    BenchMetricSpec {
+        key: "hard",
+        name: "Hard constraints",
+        unit: "pct",
+    },
+    BenchMetricSpec {
+        key: "neg",
+        name: "Negative float",
+        unit: "pct",
+    },
+    BenchMetricSpec {
+        key: "float",
+        name: "High float",
+        unit: "pct",
+    },
+    BenchMetricSpec {
+        key: "lags",
+        name: "Lags",
+        unit: "pct",
+    },
+    BenchMetricSpec {
+        key: "nonfs",
+        name: "Non-FS links",
+        unit: "pct",
+    },
+    BenchMetricSpec {
+        key: "dur",
+        name: "High duration",
+        unit: "pct",
+    },
+    BenchMetricSpec {
+        key: "density",
+        name: "Logic density",
+        unit: "ratio",
+    },
+    BenchMetricSpec {
+        key: "score",
+        name: "Overall score",
+        unit: "score",
+    },
 ];
 
 const STYLES_XML: &str = concat!(
@@ -341,9 +377,7 @@ fn finish_template(bytes: &[u8], specs: &[SheetStyleSpec], readme: &[&str]) -> V
                     let after = &rest[pos..];
                     if let Some(gt) = after.find("><v>") {
                         let tag = &after[..gt];
-                        let row_part = tag
-                            .trim_start_matches(&marker)
-                            .trim_end_matches('"');
+                        let row_part = tag.trim_start_matches(&marker).trim_end_matches('"');
                         let r_num: usize = row_part.parse().unwrap_or(0);
                         if r_num >= 2 && !tag.contains(" s=\"") {
                             rebuilt.push_str(tag);
@@ -415,7 +449,10 @@ fn finish_template(bytes: &[u8], specs: &[SheetStyleSpec], readme: &[&str]) -> V
 
     files.insert("[Content_Types].xml".into(), ct.into_bytes());
     files.insert("xl/_rels/workbook.xml.rels".into(), rels.into_bytes());
-    let entries: Vec<(&str, &[u8])> = files.iter().map(|(k, v)| (k.as_str(), v.as_slice())).collect();
+    let entries: Vec<(&str, &[u8])> = files
+        .iter()
+        .map(|(k, v)| (k.as_str(), v.as_slice()))
+        .collect();
     zip_write(&entries, 6)
 }
 
@@ -444,11 +481,27 @@ pub fn eot_to_workbook(reg: &Value) -> Vec<u8> {
             for c in claims {
                 let mut r = base.clone();
                 r.push(json!(c["ev"].as_str().unwrap_or("")));
-                r.push(if c["claimed"].is_null() { json!("") } else { c["claimed"].clone() });
-                r.push(if c["awarded"].is_null() { json!("") } else { c["awarded"].clone() });
+                r.push(if c["claimed"].is_null() {
+                    json!("")
+                } else {
+                    c["claimed"].clone()
+                });
+                r.push(if c["awarded"].is_null() {
+                    json!("")
+                } else {
+                    c["awarded"].clone()
+                });
                 r.push(json!(c["notice"].as_str().unwrap_or("")));
-                r.push(if c["noticeDays"].is_null() { json!("") } else { c["noticeDays"].clone() });
-                r.push(if c["limitDays"].is_null() { json!("") } else { c["limitDays"].clone() });
+                r.push(if c["noticeDays"].is_null() {
+                    json!("")
+                } else {
+                    c["noticeDays"].clone()
+                });
+                r.push(if c["limitDays"].is_null() {
+                    json!("")
+                } else {
+                    c["limitDays"].clone()
+                });
                 r.push(json!(c["status"].as_str().unwrap_or("")));
                 rows.push(r);
             }
@@ -603,9 +656,7 @@ pub fn eot_from_workbook(bytes: &[u8]) -> EotParseResult {
         if !notice.is_empty() {
             c.insert("notice".into(), json!(notice));
         }
-        let st = cell_str(&get(r, opt("Status")))
-            .trim()
-            .to_ascii_lowercase();
+        let st = cell_str(&get(r, opt("Status"))).trim().to_ascii_lowercase();
         if !st.is_empty() && st != "in time" {
             if st == "time-barred" || st == "non-compliant" {
                 c.insert("status".into(), json!(st));
@@ -648,7 +699,9 @@ pub fn eot_from_workbook(bytes: &[u8]) -> EotParseResult {
                     if let Some(cl) = claimed
                         && aw > cl
                     {
-                        errors.push(format!("milestone {mid} claim {ev}: awarded exceeds claimed"));
+                        errors.push(format!(
+                            "milestone {mid} claim {ev}: awarded exceeds claimed"
+                        ));
                     }
                 }
             }

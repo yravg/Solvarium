@@ -81,11 +81,7 @@ pub fn parity_branch_state_typed(
         let tk = if st == 0 || cond == 1 {
             true
         } else if dph_kind[from] == 2 {
-            if cond == 3 {
-                st == 4
-            } else {
-                st == 3
-            }
+            if cond == 3 { st == 4 } else { st == 3 }
         } else if cond == 2 {
             st == 1
         } else if cond == 3 {

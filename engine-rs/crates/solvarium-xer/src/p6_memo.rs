@@ -75,11 +75,12 @@ fn decode_entities(s: &str) -> String {
         {
             let ent = &s[i + 1..i + 1 + semi_rel];
             let decoded = if let Some(rest) = ent.strip_prefix('#') {
-                let code = if let Some(hex) = rest.strip_prefix('x').or_else(|| rest.strip_prefix('X')) {
-                    u32::from_str_radix(hex, 16).ok()
-                } else {
-                    rest.parse::<u32>().ok()
-                };
+                let code =
+                    if let Some(hex) = rest.strip_prefix('x').or_else(|| rest.strip_prefix('X')) {
+                        u32::from_str_radix(hex, 16).ok()
+                    } else {
+                        rest.parse::<u32>().ok()
+                    };
                 code.and_then(char::from_u32).map(|c| c.to_string())
             } else {
                 match ent.to_ascii_lowercase().as_str() {
@@ -122,7 +123,10 @@ pub fn memo_text(html: &str) -> String {
                 out.push('\n');
             } else if let Some(closing) = tag_inner.strip_prefix('/') {
                 let name = closing.trim();
-                if matches!(name, "p" | "div" | "li" | "tr" | "h1" | "h2" | "h3" | "h4" | "h5" | "h6") {
+                if matches!(
+                    name,
+                    "p" | "div" | "li" | "tr" | "h1" | "h2" | "h3" | "h4" | "h5" | "h6"
+                ) {
                     out.push('\n');
                 }
             }
@@ -182,10 +186,19 @@ pub fn apply_w4_import(
             if !activity_step_counts.contains_key(act_id) {
                 continue;
             }
-            let seq = tp.get(ri, "seq_num").and_then(|s| s.parse::<f64>().ok()).unwrap_or(0.0);
-            let pid = tp.get(ri, "proc_id").and_then(|s| s.parse::<f64>().ok()).unwrap_or(0.0);
+            let seq = tp
+                .get(ri, "seq_num")
+                .and_then(|s| s.parse::<f64>().ok())
+                .unwrap_or(0.0);
+            let pid = tp
+                .get(ri, "proc_id")
+                .and_then(|s| s.parse::<f64>().ok())
+                .unwrap_or(0.0);
             let descr = tp.get(ri, "proc_descr").unwrap_or("").to_owned();
-            proc_by.entry(act_id.clone()).or_default().push((seq, pid, descr));
+            proc_by
+                .entry(act_id.clone())
+                .or_default()
+                .push((seq, pid, descr));
         }
         for (act_id, mut rows) in proc_by {
             rows.sort_by(|a, b| a.0.total_cmp(&b.0).then_with(|| a.1.total_cmp(&b.1)));
@@ -234,7 +247,10 @@ pub fn apply_w4_import(
             }
             let text = safe_memo(tm.get(ri, "task_memo").unwrap_or(""));
             let mt_id = tm.get(ri, "memo_type_id").unwrap_or("");
-            let head = topic_map.get(mt_id).map(|s| s.trim().to_owned()).unwrap_or_default();
+            let head = topic_map
+                .get(mt_id)
+                .map(|s| s.trim().to_owned())
+                .unwrap_or_default();
             if head.is_empty() && text.is_empty() {
                 continue;
             }
@@ -243,11 +259,14 @@ pub fn apply_w4_import(
                 Some(m) => format!("p6{m}"),
                 None => format!("p6{n}"),
             };
-            out.memos.entry(act_id.clone()).or_default().push(P6MemoItem {
-                id: item_id,
-                topic: head,
-                text,
-            });
+            out.memos
+                .entry(act_id.clone())
+                .or_default()
+                .push(P6MemoItem {
+                    id: item_id,
+                    topic: head,
+                    text,
+                });
             n += 1;
         }
         out.memo_count = n;

@@ -145,9 +145,8 @@ fn normalize_node(
         }
         "table" => {
             let cols_arr = obj.get("columns").and_then(Value::as_array);
-            let cols_ok = cols_arr.is_some_and(|arr| {
-                arr.iter().all(|c| cell_text(c, CAP_LABEL).is_some())
-            });
+            let cols_ok =
+                cols_arr.is_some_and(|arr| arr.iter().all(|c| cell_text(c, CAP_LABEL).is_some()));
             if !cols_ok {
                 errors.push(format!("{at}.columns must be a list of texts"));
                 return None;
@@ -272,8 +271,13 @@ pub fn normalize_view(input: &Value) -> NormalizeViewResult {
     }
     let mut view = Vec::new();
     for (i, n) in list.into_iter().take(CAP_TOP).enumerate() {
-        if let Some(node) = normalize_node(n, &format!("view[{i}]"), VIEW_TYPES, &mut count, &mut errors)
-        {
+        if let Some(node) = normalize_node(
+            n,
+            &format!("view[{i}]"),
+            VIEW_TYPES,
+            &mut count,
+            &mut errors,
+        ) {
             view.push(node);
         }
     }

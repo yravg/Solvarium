@@ -148,10 +148,12 @@ pub fn validate_core(manifest: &Value, adapter: &AdapterSpec) -> CoreValidationR
     }
     match m.get("apps").and_then(Value::as_array) {
         Some(apps)
-            if !apps.is_empty()
-                && apps.iter().all(|a| a.as_str().is_some_and(is_app_id)) =>
+            if !apps.is_empty() && apps.iter().all(|a| a.as_str().is_some_and(is_app_id)) =>
         {
-            if !apps.iter().any(|a| a.as_str() == Some(adapter.app.as_str())) {
+            if !apps
+                .iter()
+                .any(|a| a.as_str() == Some(adapter.app.as_str()))
+            {
                 e.push(format!("apps does not include \"{}\"", adapter.app));
             }
         }
@@ -163,10 +165,7 @@ pub fn validate_core(manifest: &Value, adapter: &AdapterSpec) -> CoreValidationR
         Some(asked) => {
             for s in asked {
                 if !known.contains(s.as_str()) {
-                    e.push(format!(
-                        "scope \"{s}\" is not one {} grants",
-                        adapter.app
-                    ));
+                    e.push(format!("scope \"{s}\" is not one {} grants", adapter.app));
                 }
             }
         }
@@ -248,7 +247,10 @@ mod tests {
         let adapter = AdapterSpec {
             app: "solvarium".to_string(),
             scopes: vec!["schedule:read".to_string()],
-            methods: HashMap::from([("schedule.get".to_string(), Some("schedule:read".to_string()))]),
+            methods: HashMap::from([(
+                "schedule.get".to_string(),
+                Some("schedule:read".to_string()),
+            )]),
         };
         let manifest = json!({
             "key": "acme.lookahead",
@@ -258,9 +260,17 @@ mod tests {
             "scopes": ["schedule:read"]
         });
         assert!(validate_core(&manifest, &adapter).ok);
-        let info = check_runtime_call(&adapter, &manifest, &json!({"v": 1, "id": 1, "method": "runtime.info"}));
+        let info = check_runtime_call(
+            &adapter,
+            &manifest,
+            &json!({"v": 1, "id": 1, "method": "runtime.info"}),
+        );
         assert_eq!(info["ok"], json!(true));
-        let bad = check_runtime_call(&adapter, &manifest, &json!({"v": 1, "id": 2, "method": "unknown"}));
+        let bad = check_runtime_call(
+            &adapter,
+            &manifest,
+            &json!({"v": 1, "id": 2, "method": "unknown"}),
+        );
         assert_eq!(bad["error"]["code"], json!("NOT_FOUND"));
     }
 

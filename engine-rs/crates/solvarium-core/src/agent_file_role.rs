@@ -50,7 +50,13 @@ const PRED_COLS: &[&str] = &[
     "depends on",
     "logic",
 ];
-const START_COLS: &[&str] = &["start", "start date", "planned start", "early start", "begin"];
+const START_COLS: &[&str] = &[
+    "start",
+    "start date",
+    "planned start",
+    "early start",
+    "begin",
+];
 const END_COLS: &[&str] = &[
     "finish",
     "finish date",
@@ -147,7 +153,11 @@ pub fn sheet_kind(rows: &[Vec<Value>]) -> &'static str {
     let pr = progress_from_grid(rows, "sheet");
     if pr.ok {
         for row in rows.iter().take(30) {
-            if row.iter().map(norm_cell).any(|c| is_progress_only_header(&c)) {
+            if row
+                .iter()
+                .map(norm_cell)
+                .any(|c| is_progress_only_header(&c))
+            {
                 return "progress";
             }
         }
@@ -217,12 +227,7 @@ pub fn text_table(text: &str) -> Option<Vec<Vec<String>>> {
         return None;
     }
     let sep = delimiter_of(&lines)?;
-    Some(
-        lines
-            .iter()
-            .map(|l| split_delimited_line(l, sep))
-            .collect(),
-    )
+    Some(lines.iter().map(|l| split_delimited_line(l, sep)).collect())
 }
 
 fn to_value_grid(rows: Vec<Vec<String>>) -> Vec<Vec<Value>> {
@@ -348,20 +353,22 @@ pub fn refusal(name: &str, sniff: &FileSniff<'_>) -> String {
     }
     if role == "table-context" {
         if let Some(sheets) = resolve_sheets(name, sniff)
-            && sheets.iter().any(|s| sheet_kind(s) == "cost") {
-                return format!(
-                    "{n} is a cost report, not a schedule. Attach it with your question on Home and say \"bring in actual cost\": Skedy maps its rows to activities or WBS and Accept loads the actual cost (ACWP)."
-                );
-            }
+            && sheets.iter().any(|s| sheet_kind(s) == "cost")
+        {
+            return format!(
+                "{n} is a cost report, not a schedule. Attach it with your question on Home and say \"bring in actual cost\": Skedy maps its rows to activities or WBS and Accept loads the actual cost (ACWP)."
+            );
+        }
         return format!(
             "{n} has no task table (a name, start and finish column, or an ID with a duration or predecessors). Attach it with your question on Home to read it as context, or map its columns in File > Import wizard."
         );
     }
     if role == "schedule" && (SHEET_EXTS.contains(&ext.as_str()) || ext == "txt") {
         if let Some(sheets) = resolve_sheets(name, sniff)
-            && sheets.iter().any(|s| sheet_kind(s) == "activity-list") {
-                return format!("{n} is an activity list without dates. {LIST_PATH}");
-            }
+            && sheets.iter().any(|s| sheet_kind(s) == "activity-list")
+        {
+            return format!("{n} is an activity list without dates. {LIST_PATH}");
+        }
         return String::new();
     }
     if role == "unsupported" {

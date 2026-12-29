@@ -239,7 +239,14 @@ mod tests {
             1,
         );
         assert_eq!(vp[0], 2.0);
-        let fp = hlv_fuel_plan_typed(1000.0, 300.0, 0.2, &[0.0, 1440.0], &[24.0, 24.0], &[80.0, 80.0]);
+        let fp = hlv_fuel_plan_typed(
+            1000.0,
+            300.0,
+            0.2,
+            &[0.0, 1440.0],
+            &[24.0, 24.0],
+            &[80.0, 80.0],
+        );
         assert_eq!(fp[0], 1.0);
         assert_eq!(fp[4], 1.0);
         assert_eq!(fp[5], 2.0);

@@ -76,12 +76,13 @@ pub fn amount_of(message: &str) -> Option<ParsedAmount> {
                     || lower[p..].starts_with("percent")
                     || lower[p..].starts_with("persen")
                     || lower[p..].starts_with("pct"))
-                && let Ok(v) = num_str.parse::<f64>() {
-                    return Some(ParsedAmount {
-                        pct: Some(v),
-                        days: None,
-                    });
-                }
+                && let Ok(v) = num_str.parse::<f64>()
+            {
+                return Some(ParsedAmount {
+                    pct: Some(v),
+                    days: None,
+                });
+            }
         } else {
             i += 1;
         }
@@ -129,14 +130,16 @@ pub fn amount_of(message: &str) -> Option<ParsedAmount> {
             while k < b.len() && b[k].is_ascii_alphabetic() {
                 k += 1;
             }
-            if k < b.len() && b[k].is_ascii_whitespace()
-                && let Some(v) = word_num(&lower[start..k]) {
-                    num_val = Some(v);
-                    while k < b.len() && b[k].is_ascii_whitespace() {
-                        k += 1;
-                    }
-                    after_num = k;
+            if k < b.len()
+                && b[k].is_ascii_whitespace()
+                && let Some(v) = word_num(&lower[start..k])
+            {
+                num_val = Some(v);
+                while k < b.len() && b[k].is_ascii_whitespace() {
+                    k += 1;
                 }
+                after_num = k;
+            }
         }
 
         if let Some(v) = num_val {
@@ -263,9 +266,27 @@ mod tests {
 
     #[test]
     fn parses_amounts_shorthand_and_candidates() {
-        assert_eq!(amount_of("cut by 20 percent"), Some(ParsedAmount { pct: Some(20.0), days: None }));
-        assert_eq!(amount_of("add two weeks for WOW"), Some(ParsedAmount { pct: None, days: Some(14) }));
-        assert_eq!(amount_of("3 more days"), Some(ParsedAmount { pct: None, days: Some(3) }));
+        assert_eq!(
+            amount_of("cut by 20 percent"),
+            Some(ParsedAmount {
+                pct: Some(20.0),
+                days: None
+            })
+        );
+        assert_eq!(
+            amount_of("add two weeks for WOW"),
+            Some(ParsedAmount {
+                pct: None,
+                days: Some(14)
+            })
+        );
+        assert_eq!(
+            amount_of("3 more days"),
+            Some(ParsedAmount {
+                pct: None,
+                days: Some(3)
+            })
+        );
         assert_eq!(amount_of("no number here"), None);
         assert!(expand_shorthand("HLV mob delayed").contains("heavy lift vessel (HLV)"));
         assert!(expand_shorthand("HLV mob delayed").contains("mobilise"));

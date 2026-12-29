@@ -70,7 +70,10 @@ pub struct P6AliasProject {
 }
 
 fn is_due(a: &P6AliasActivity) -> bool {
-    if a.exp_finish.is_none() || a.kind.as_deref() == Some("LOE") || a.ms_kind.as_deref().is_some_and(|s| !s.is_empty()) {
+    if a.exp_finish.is_none()
+        || a.kind.as_deref() == Some("LOE")
+        || a.ms_kind.as_deref().is_some_and(|s| !s.is_empty())
+    {
         return false;
     }
     let st = a.status.as_deref().unwrap_or("NotStart");
@@ -167,7 +170,10 @@ pub fn apply_p6_aliases(
                 if due_flag && matches!(ltype, "FF" | "SF") {
                     continue;
                 }
-                let p_cal_key = acts[p].cal.as_deref().unwrap_or(project.default_cal.as_str());
+                let p_cal_key = acts[p]
+                    .cal
+                    .as_deref()
+                    .unwrap_or(project.default_cal.as_str());
                 let p_cal = calendars.get(p_cal_key).unwrap_or(cal);
                 let base = if matches!(ltype, "SS" | "SF") {
                     s_arr[p]
@@ -234,23 +240,40 @@ mod tests {
 
     #[test]
     fn derives_expected_finish_remaining_duration() {
-        let cal = Calendar::new("STD", "Standard", [true, true, true, true, true, false, false], 0, 200);
+        let cal = Calendar::new(
+            "STD",
+            "Standard",
+            [true, true, true, true, true, false, false],
+            0,
+            200,
+        );
         let mut cals = HashMap::new();
         cals.insert("STD".into(), cal);
         let proj = P6AliasProject {
             activities: vec![
-                P6AliasActivity { id: "A1".into(), dur: 5, ..Default::default() },
+                P6AliasActivity {
+                    id: "A1".into(),
+                    dur: 5,
+                    ..Default::default()
+                },
                 P6AliasActivity {
                     id: "A2".into(),
                     dur: 5,
-                    preds: vec![P6AliasPredecessor { id: "A1".into(), r#type: Some("FS".into()), lag: Some(0) }],
+                    preds: vec![P6AliasPredecessor {
+                        id: "A1".into(),
+                        r#type: Some("FS".into()),
+                        lag: Some(0),
+                    }],
                     exp_finish: Some(9),
                     ..Default::default()
                 },
             ],
             default_cal: "STD".into(),
             data_date: 0,
-            sched_options: Some(P6AliasSchedOptions { use_expect_end: true, progress: None }),
+            sched_options: Some(P6AliasSchedOptions {
+                use_expect_end: true,
+                progress: None,
+            }),
         };
         let res = apply_p6_aliases(&proj, &cals);
         assert_eq!(res.activities[1].dur, 3);

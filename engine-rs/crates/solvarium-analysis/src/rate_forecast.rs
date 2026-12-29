@@ -110,14 +110,25 @@ mod tests {
 
     #[test]
     fn test_earned_alarm_weekly() {
-        let ep = xlg_earned_vs_planned_typed(&[0.0, 1.0, 2.0, 3.0], &[50.0, 40.0, 30.0, 70.0], 50.0, 500.0);
+        let ep = xlg_earned_vs_planned_typed(
+            &[0.0, 1.0, 2.0, 3.0],
+            &[50.0, 40.0, 30.0, 70.0],
+            50.0,
+            500.0,
+        );
         assert_eq!(ep[0], 190.0);
         assert_eq!(ep[1], 200.0);
         assert_eq!(ep[2], 95.0);
         assert_eq!(ep[3], 38.0);
         let alarm = xlg_rate_alarm_typed(&[f64::NAN, f64::NAN, 40.0, 38.0, 52.0], 45.0);
         assert_eq!(alarm, vec![0, 0, 1, 2, 3]);
-        let wk = xlg_weekly_report_typed(&[10, 11, 12], &[50.0, 60.0, 70.0], &[720.0, 720.0, 720.0], 10, 12);
+        let wk = xlg_weekly_report_typed(
+            &[10, 11, 12],
+            &[50.0, 60.0, 70.0],
+            &[720.0, 720.0, 720.0],
+            10,
+            12,
+        );
         assert_eq!(wk[0], 180.0);
         assert_eq!(wk[1], 60.0);
         assert_eq!(wk[3], 5.0);

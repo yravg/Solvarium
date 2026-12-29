@@ -287,7 +287,11 @@ pub fn progress_apply_batch_typed(
                 next_rem_units = 0.0;
             }
         } else if starts {
-            let r_val = if orig_dur > 0.0 { rem_dur.max(1.0) } else { 0.0 };
+            let r_val = if orig_dur > 0.0 {
+                rem_dur.max(1.0)
+            } else {
+                0.0
+            };
             if r_val > orig_dur && pt == 0 {
                 next_dur = r_val;
             }

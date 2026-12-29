@@ -61,7 +61,11 @@ pub fn parity_spider_cost_limits_agg_typed(
     let mut out = vec![0.0f64; (nc + 1) * nt];
 
     // 1. Direct activity costs
-    let n_ac = ac_comp.len().min(ac_task.len()).min(ac_fix.len()).min(ac_hour.len());
+    let n_ac = ac_comp
+        .len()
+        .min(ac_task.len())
+        .min(ac_fix.len())
+        .min(ac_hour.len());
     for i in 0..n_ac {
         let c = ac_comp[i] as usize;
         let t = ac_task[i] as usize;

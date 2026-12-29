@@ -189,9 +189,10 @@ pub fn planner_review(input: &PlannerReviewInput) -> PlannerReviewResult {
     let mut seen_g: HashSet<String> = HashSet::new();
     for a in acts {
         if let Some(ref g) = a.group_tag
-            && seen_g.insert(g.clone()) {
-                groups.push(g.clone());
-            }
+            && seen_g.insert(g.clone())
+        {
+            groups.push(g.clone());
+        }
     }
     let tags: Vec<Option<&str>> = if groups.is_empty() {
         vec![None]
@@ -269,7 +270,10 @@ pub fn planner_review(input: &PlannerReviewInput) -> PlannerReviewResult {
     checks.push(PlannerCheckItem {
         id: "sequences".into(),
         pass: bad_pairs.is_empty(),
-        value: Some(frac(pair_checks.saturating_sub(bad_pairs.len()), pair_checks)),
+        value: Some(frac(
+            pair_checks.saturating_sub(bad_pairs.len()),
+            pair_checks,
+        )),
         detail: if bad_pairs.is_empty() {
             format!(
                 "all {pair_checks} concept pair{} are in order ({} dates)",
@@ -349,7 +353,10 @@ pub fn planner_review(input: &PlannerReviewInput) -> PlannerReviewResult {
             p.vessels.len(),
         )),
         detail: if bad_vessels.is_empty() {
-            format!("all {} vessels are mobilised and demobilised", p.vessels.len())
+            format!(
+                "all {} vessels are mobilised and demobilised",
+                p.vessels.len()
+            )
         } else {
             bad_vessels.join(" | ")
         },
@@ -375,13 +382,14 @@ pub fn planner_review(input: &PlannerReviewInput) -> PlannerReviewResult {
         let mut prev: Option<(&PlannerActivity, i64, i64)> = None;
         for item in timed {
             if let Some((pa, ps, pf)) = prev
-                && item.1 <= pf {
-                    bad_excl.push(format!(
-                        "{rname} double-booked: {} ({ps} → {pf}) and {} ({} → {})",
-                        pa.name, item.0.name, item.1, item.2
-                    ));
-                    break;
-                }
+                && item.1 <= pf
+            {
+                bad_excl.push(format!(
+                    "{rname} double-booked: {} ({ps} → {pf}) and {} ({} → {})",
+                    pa.name, item.0.name, item.1, item.2
+                ));
+                break;
+            }
             if prev.is_none_or(|(_, _, pf)| item.2 > pf) {
                 prev = Some(item);
             }
@@ -523,9 +531,7 @@ pub fn planner_review(input: &PlannerReviewInput) -> PlannerReviewResult {
     // 9. justInTime
     let mobs: Vec<&PlannerActivity> = acts
         .iter()
-        .filter(|a| {
-            is_mob(&a.name) && p.vessels.iter().any(|vk| a.vessel_keys.contains(vk))
-        })
+        .filter(|a| is_mob(&a.name) && p.vessels.iter().any(|vk| a.vessel_keys.contains(vk)))
         .collect();
     let (jit_pass, max_tf, jit_detail) = match input.cpm_tf {
         None => (false, None, "no CPM to read total float".to_string()),
@@ -638,10 +644,34 @@ mod tests {
             problems: vec![],
             dates_kind: Some("cpm".into()),
             dates: HashMap::from([
-                ("A1".into(), PlannerDateRange { start: 0, finish: 3 }),
-                ("A2".into(), PlannerDateRange { start: 4, finish: 8 }),
-                ("A3".into(), PlannerDateRange { start: 8, finish: 10 }),
-                ("A4".into(), PlannerDateRange { start: 10, finish: 10 }),
+                (
+                    "A1".into(),
+                    PlannerDateRange {
+                        start: 0,
+                        finish: 3,
+                    },
+                ),
+                (
+                    "A2".into(),
+                    PlannerDateRange {
+                        start: 4,
+                        finish: 8,
+                    },
+                ),
+                (
+                    "A3".into(),
+                    PlannerDateRange {
+                        start: 8,
+                        finish: 10,
+                    },
+                ),
+                (
+                    "A4".into(),
+                    PlannerDateRange {
+                        start: 10,
+                        finish: 10,
+                    },
+                ),
             ]),
             cpm_tf: Some(HashMap::from([
                 ("A1".into(), 0),

@@ -35,7 +35,11 @@ pub fn forensics_halfstep_delta_typed(
     let mut on = on_days.to_vec();
     off.sort_unstable();
     on.sort_unstable();
-    let eff_mask = if week_mask == 0 && on.is_empty() { 0b0011111 } else { week_mask };
+    let eff_mask = if week_mask == 0 && on.is_empty() {
+        0b0011111
+    } else {
+        week_mask
+    };
 
     let mut out = vec![0_i32; n * 3];
     for i in 0..n {
@@ -55,25 +59,21 @@ pub fn forensics_halfstep_delta_typed(
 /// `fields`: 0=other, 1=Added, 2=Deleted.
 /// `fkeys`: 0=other, 1=cal, 2=dur, 3=cstr, 4=cstr2.
 /// Output: `6 + kept_count * 2` u32s: `[count0..count5, (orig_idx, kind_code)...]`.
-pub fn forensics_halfstep_plan_changes_typed(
-    cats: &[u8],
-    fields: &[u8],
-    fkeys: &[u8],
-) -> Vec<u32> {
+pub fn forensics_halfstep_plan_changes_typed(cats: &[u8], fields: &[u8], fkeys: &[u8]) -> Vec<u32> {
     let n = cats.len().min(fields.len()).min(fkeys.len());
     let mut buckets: [Vec<u32>; 6] = Default::default();
     for i in 0..n {
         let kind: Option<usize> = match cats[i] {
             0 => match fields[i] {
-                1 => Some(0), // added
-                2 => Some(1), // deleted
+                1 => Some(0),                  // added
+                2 => Some(1),                  // deleted
                 _ if fkeys[i] == 1 => Some(5), // calendar
                 _ => None,
             },
             1 | 2 => Some(2), // logic
-            3 => Some(5), // calendar
+            3 => Some(5),     // calendar
             _ => match fkeys[i] {
-                2 => Some(3), // duration
+                2 => Some(3),     // duration
                 3 | 4 => Some(4), // constraint
                 _ => None,
             },

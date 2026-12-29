@@ -128,11 +128,7 @@ impl<'a> FlatCal<'a> {
             let cl = t.clamp(0, h + 1) as usize;
             let i = self.ib_slice(c)[cl];
             let k = i + lag;
-            if k < 0 {
-                0
-            } else {
-                wl[k as usize]
-            }
+            if k < 0 { 0 } else { wl[k as usize] }
         }
     }
 

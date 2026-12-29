@@ -129,7 +129,12 @@ mod tests {
     #[test]
     fn utm_and_distance_matrix_match_known_points() {
         // Bangkok / Gulf of Thailand UTM 47N
-        let ll = utm_to_latlon_batch_typed(&[612_345.0, 620_000.0], &[1_078_000.0, 1_090_000.0], &[47, 47], &[0, 0]);
+        let ll = utm_to_latlon_batch_typed(
+            &[612_345.0, 620_000.0],
+            &[1_078_000.0, 1_090_000.0],
+            &[47, 47],
+            &[0, 0],
+        );
         assert_eq!(ll.len(), 4);
         assert!((ll[0] - 9.750_5).abs() < 0.01);
         assert!((ll[1] - 100.024).abs() < 0.01);

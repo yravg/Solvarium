@@ -7,7 +7,7 @@ use crate::risk::DotnetRandom;
 #[inline]
 fn tri_inv(o: f64, ml: f64, p: f64, u: f64) -> f64 {
     if p <= o {
-        return o;
+        return ml;
     }
     let u = u.clamp(0.0, 1.0);
     let f = (ml - o) / (p - o);
@@ -63,12 +63,7 @@ pub fn rules_apply_risk_run_typed(
 
 /// LD total with optional confirmed cap.
 /// Returns `[total, cap_applied (0/1), line_amt_0, ..., line_amt_{n-1}]`.
-pub fn rules_apply_ld_total_typed(
-    days: &[f64],
-    rate: f64,
-    has_cap: u8,
-    cap_val: f64,
-) -> Vec<f64> {
+pub fn rules_apply_ld_total_typed(days: &[f64], rate: f64, has_cap: u8, cap_val: f64) -> Vec<f64> {
     let mut out = Vec::with_capacity(2 + days.len());
     out.push(0.0);
     out.push(0.0);

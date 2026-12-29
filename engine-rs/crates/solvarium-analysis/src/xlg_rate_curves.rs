@@ -155,11 +155,7 @@ pub fn xlg_rate_line_table_typed(
 ///
 /// `h_flat` is row-major `n_rows x n_causes`.
 /// Output layout: `[total, by_cause_h[0..C], by_cause_pct[0..C], by_line_h[0..R]]`.
-pub fn xlg_rate_downtime_split_typed(
-    h_flat: &[f64],
-    n_rows: usize,
-    n_causes: usize,
-) -> Vec<f64> {
+pub fn xlg_rate_downtime_split_typed(h_flat: &[f64], n_rows: usize, n_causes: usize) -> Vec<f64> {
     let mut by_cause_h = vec![0.0_f64; n_causes];
     let mut by_line_h = vec![0.0_f64; n_rows];
     let mut total = 0.0_f64;
@@ -253,7 +249,10 @@ mod tests {
         assert_eq!(sc[1], 2.0);
         assert_eq!(sc[2], 3.0);
         assert_eq!(&sc[3..6], &[20.0, 60.0, 100.0]);
-        assert_eq!(xlg_rate_pearson_typed(&[1.0, 2.0, 3.0], &[2.0, 4.0, 6.0]), 1.0);
+        assert_eq!(
+            xlg_rate_pearson_typed(&[1.0, 2.0, 3.0], &[2.0, 4.0, 6.0]),
+            1.0
+        );
         assert_eq!(
             xlg_rate_histogram_typed(&[5.0, 15.0, 25.0, 35.0], &[10.0, 20.0, 30.0]),
             vec![1, 1, 1, 1]

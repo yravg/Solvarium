@@ -161,7 +161,10 @@ fn sanitize_html(html: &str, landscape: bool) -> String {
     let cleaned = SCRIPT_RE
         .get_or_init(|| Regex::new(r"(?is)<script\b[^>]*>.*?</script>|<script\b[^>]*/?>").ok())
         .as_ref()
-        .map_or_else(|| html.to_string(), |r| r.replace_all(html, "").into_owned());
+        .map_or_else(
+            || html.to_string(),
+            |r| r.replace_all(html, "").into_owned(),
+        );
     let csp = "<meta http-equiv=\"Content-Security-Policy\" content=\"default-src 'none'; style-src 'unsafe-inline'; img-src data:; font-src data:;\">";
     let page_css = if landscape {
         "<style>@page { size: landscape; }</style>"

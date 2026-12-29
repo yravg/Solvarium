@@ -60,7 +60,12 @@ fn rev_str(v: &Value) -> String {
 }
 
 fn cite_str(f: &WikiFact) -> String {
-    format!("{} rev {}, {}", f.cite.doc, rev_str(&f.cite.revision), f.cite.loc)
+    format!(
+        "{} rev {}, {}",
+        f.cite.doc,
+        rev_str(&f.cite.revision),
+        f.cite.loc
+    )
 }
 
 fn map_field(k: &str) -> Option<&'static str> {
@@ -85,7 +90,9 @@ fn parse_risk_heading(s: &str) -> (Option<String>, String) {
         if i == b.len() || !(b[i].is_ascii_alphanumeric() || b[i] == b'_') {
             let rid = s[..i].to_string();
             let rest = s[i..]
-                .trim_start_matches(|c: char| c.is_ascii_whitespace() || matches!(c, ':' | '.' | '-'))
+                .trim_start_matches(|c: char| {
+                    c.is_ascii_whitespace() || matches!(c, ':' | '.' | '-')
+                })
                 .trim()
                 .to_string();
             return (Some(rid), rest);
@@ -113,11 +120,13 @@ fn parse_prob_pct(s: &str) -> Option<f64> {
             while p < b.len() && b[p].is_ascii_whitespace() {
                 p += 1;
             }
-            if p < b.len() && b[p] == b'%'
+            if p < b.len()
+                && b[p] == b'%'
                 && let Ok(v) = s[start..i].parse::<f64>()
-                    && v <= 100.0 {
-                        return Some(v);
-                    }
+                && v <= 100.0
+            {
+                return Some(v);
+            }
         } else {
             i += 1;
         }
@@ -242,9 +251,10 @@ pub fn doc_risks(
                 .split(|c: char| c.is_ascii_whitespace() || matches!(c, ',' | ';'))
             {
                 if let Some(real_id) = live.get(&tok.to_ascii_lowercase())
-                    && seen_acts.insert(real_id.clone()) {
-                        acts.push(real_id.clone());
-                    }
+                    && seen_acts.insert(real_id.clone())
+                {
+                    acts.push(real_id.clone());
+                }
             }
         }
         if reg.is_none() && acts.is_empty() {
@@ -291,9 +301,11 @@ pub fn doc_risks(
                 .collect()
         });
         if let Some(ref p) = patch
-            && p.is_empty() && ask.is_empty() {
-                continue;
-            }
+            && p.is_empty()
+            && ask.is_empty()
+        {
+            continue;
+        }
 
         let reg_id = reg
             .and_then(|r| r.get("id"))
@@ -364,7 +376,10 @@ pub fn doc_risks(
         row_obj.insert("origin".into(), json!("document"));
         row_obj.insert("kind".into(), json!("document"));
         row_obj.insert("status".into(), json!("proposed"));
-        row_obj.insert("state".into(), json!(if reg.is_some() { "update" } else { "new" }));
+        row_obj.insert(
+            "state".into(),
+            json!(if reg.is_some() { "update" } else { "new" }),
+        );
         if let Some(r) = reg {
             row_obj.insert("inRegister".into(), json!(reg_id));
             row_obj.insert("patch".into(), Value::Object(patch.unwrap_or_default()));
@@ -385,7 +400,10 @@ pub fn doc_risks(
         row_obj.insert("text".into(), json!(text));
         row_obj.insert("refs".into(), json!(refs));
         row_obj.insert("ask".into(), json!(ask));
-        row_obj.insert("evidence".into(), json!([{ "kind": "document", "label": risk_ref }]));
+        row_obj.insert(
+            "evidence".into(),
+            json!([{ "kind": "document", "label": risk_ref }]),
+        );
         row_obj.insert("weight".into(), json!(0));
         rows.push(Value::Object(row_obj));
     }
@@ -403,22 +421,38 @@ mod tests {
             WikiFact {
                 key: "risk".into(),
                 value: "Monsoon weather window".into(),
-                cite: WikiFactCite { doc: "RiskReg.pdf".into(), revision: json!(1), loc: "p.4".into() },
+                cite: WikiFactCite {
+                    doc: "RiskReg.pdf".into(),
+                    revision: json!(1),
+                    loc: "p.4".into(),
+                },
             },
             WikiFact {
                 key: "activities".into(),
                 value: "A10, A20".into(),
-                cite: WikiFactCite { doc: "RiskReg.pdf".into(), revision: json!(1), loc: "p.4".into() },
+                cite: WikiFactCite {
+                    doc: "RiskReg.pdf".into(),
+                    revision: json!(1),
+                    loc: "p.4".into(),
+                },
             },
             WikiFact {
                 key: "probability".into(),
                 value: "35%".into(),
-                cite: WikiFactCite { doc: "RiskReg.pdf".into(), revision: json!(1), loc: "p.4".into() },
+                cite: WikiFactCite {
+                    doc: "RiskReg.pdf".into(),
+                    revision: json!(1),
+                    loc: "p.4".into(),
+                },
             },
             WikiFact {
                 key: "impact".into(),
                 value: "3 / 7 / 14 days".into(),
-                cite: WikiFactCite { doc: "RiskReg.pdf".into(), revision: json!(1), loc: "p.4".into() },
+                cite: WikiFactCite {
+                    doc: "RiskReg.pdf".into(),
+                    revision: json!(1),
+                    loc: "p.4".into(),
+                },
             },
         ];
         let r = doc_risks(&facts, &["A10".into(), "A20".into()], &[]);

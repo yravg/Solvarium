@@ -246,7 +246,11 @@ pub fn day_plan(
 
     if let Some(acts) = project.get("activities").and_then(Value::as_array) {
         for a in acts {
-            let id = a.get("id").and_then(Value::as_str).unwrap_or("").to_string();
+            let id = a
+                .get("id")
+                .and_then(Value::as_str)
+                .unwrap_or("")
+                .to_string();
             let cal_key = a.get("cal").and_then(Value::as_str).unwrap_or(default_cal);
             let cal = project
                 .get("calendars")
@@ -273,12 +277,14 @@ pub fn day_plan(
             };
 
             let dur = a.get("dur").and_then(Value::as_f64).unwrap_or(0.0);
-            let status = a.get("status").and_then(Value::as_str).unwrap_or("NotStart");
+            let status = a
+                .get("status")
+                .and_then(Value::as_str)
+                .unwrap_or("NotStart");
             let act_start_d = a.get("actStart").and_then(Value::as_i64);
             let act_fin_d = a.get("actFinish").and_then(Value::as_i64);
             let kind = if dur > 0.0
-                || (status == "Complete"
-                    && act_fin_d.unwrap_or(0) > act_start_d.unwrap_or(0))
+                || (status == "Complete" && act_fin_d.unwrap_or(0) > act_start_d.unwrap_or(0))
             {
                 None
             } else {
@@ -652,7 +658,12 @@ pub fn apply_plan(
                         task,
                         i,
                         "driving_path_flag",
-                        if p.critical.unwrap_or(false) { "Y" } else { "N" }.to_string(),
+                        if p.critical.unwrap_or(false) {
+                            "Y"
+                        } else {
+                            "N"
+                        }
+                        .to_string(),
                     );
                 }
             }
@@ -666,24 +677,24 @@ pub fn apply_plan(
         && !plan.lags.is_empty()
         && let Some(tp) = doc.table_mut("TASKPRED")
     {
-            for i in 0..tp.rows.len() {
-                let pred_c = code_of
-                    .get(get_cell(tp, i, "pred_task_id"))
-                    .map(String::as_str)
-                    .unwrap_or("");
-                let succ_c = code_of
-                    .get(get_cell(tp, i, "task_id"))
-                    .map(String::as_str)
-                    .unwrap_or("");
-                let ptype = get_cell(tp, i, "pred_type")
-                    .strip_prefix("PR_")
-                    .unwrap_or(get_cell(tp, i, "pred_type"));
-                let key = format!("{pred_c}>{succ_c}>{ptype}");
-                if let Some(&h) = plan.lags.get(&key) {
-                    set_cell(tp, i, "lag_hr_cnt", fmt_fixed4(h));
-                }
+        for i in 0..tp.rows.len() {
+            let pred_c = code_of
+                .get(get_cell(tp, i, "pred_task_id"))
+                .map(String::as_str)
+                .unwrap_or("");
+            let succ_c = code_of
+                .get(get_cell(tp, i, "task_id"))
+                .map(String::as_str)
+                .unwrap_or("");
+            let ptype = get_cell(tp, i, "pred_type")
+                .strip_prefix("PR_")
+                .unwrap_or(get_cell(tp, i, "pred_type"));
+            let key = format!("{pred_c}>{succ_c}>{ptype}");
+            if let Some(&h) = plan.lags.get(&key) {
+                set_cell(tp, i, "lag_hr_cnt", fmt_fixed4(h));
             }
         }
+    }
 
     if let Some(pt) = doc.table_mut("PROJECT") {
         ensure_field(pt, "scd_end_date");
@@ -701,45 +712,49 @@ pub fn apply_plan(
     if let Some(rr) = doc.table("RSRCRATE") {
         for i in 0..rr.rows.len() {
             let rid = get_cell(rr, i, "rsrc_id").to_string();
-            let cpq = get_cell(rr, i, "cost_per_qty").parse::<f64>().unwrap_or(0.0);
+            let cpq = get_cell(rr, i, "cost_per_qty")
+                .parse::<f64>()
+                .unwrap_or(0.0);
             price.entry(rid).or_insert(cpq);
         }
     }
-    if !minute
-        && let Some(tr) = doc.table_mut("TASKRSRC")
-    {
-            for f in [
-                "target_cost",
-                "remain_cost",
-                "act_reg_cost",
-                "act_reg_qty",
-                "target_qty",
-                "remain_qty",
-                "target_qty_per_hr",
-                "remain_qty_per_hr",
-            ] {
-                ensure_field(tr, f);
-            }
-            for i in 0..tr.rows.len() {
-                let k = price
-                    .get(get_cell(tr, i, "rsrc_id"))
-                    .copied()
-                    .unwrap_or(0.0);
-                let tq = get_cell(tr, i, "target_qty").parse::<f64>().unwrap_or(0.0);
-                let rq = get_cell(tr, i, "remain_qty").parse::<f64>().unwrap_or(0.0);
-                let aq = get_cell(tr, i, "act_reg_qty").parse::<f64>().unwrap_or(0.0);
-                set_cell(tr, i, "target_cost", fmt_r2(tq * k));
-                set_cell(tr, i, "remain_cost", fmt_r2(rq * k));
-                set_cell(tr, i, "act_reg_cost", fmt_r2(aq * k));
-            }
+    if !minute && let Some(tr) = doc.table_mut("TASKRSRC") {
+        for f in [
+            "target_cost",
+            "remain_cost",
+            "act_reg_cost",
+            "act_reg_qty",
+            "target_qty",
+            "remain_qty",
+            "target_qty_per_hr",
+            "remain_qty_per_hr",
+        ] {
+            ensure_field(tr, f);
         }
+        for i in 0..tr.rows.len() {
+            let k = price
+                .get(get_cell(tr, i, "rsrc_id"))
+                .copied()
+                .unwrap_or(0.0);
+            let tq = get_cell(tr, i, "target_qty").parse::<f64>().unwrap_or(0.0);
+            let rq = get_cell(tr, i, "remain_qty").parse::<f64>().unwrap_or(0.0);
+            let aq = get_cell(tr, i, "act_reg_qty").parse::<f64>().unwrap_or(0.0);
+            set_cell(tr, i, "target_cost", fmt_r2(tq * k));
+            set_cell(tr, i, "remain_cost", fmt_r2(rq * k));
+            set_cell(tr, i, "act_reg_cost", fmt_r2(aq * k));
+        }
+    }
 
     Ok(write_xer(&doc))
 }
 
 /// Independently parse an exported XER and compare every activity, link, lag, cost, data date,
 /// and finish against `plan` (`planDiffs`).
-pub fn plan_diffs(xer_text: &str, project: &Value, plan: &XerPlan) -> Result<Vec<PlanDiffRow>, XerError> {
+pub fn plan_diffs(
+    xer_text: &str,
+    project: &Value,
+    plan: &XerPlan,
+) -> Result<Vec<PlanDiffRow>, XerError> {
     let doc = parse_xer(xer_text)?;
     let mut out = Vec::new();
     let Some((proj_idx, pid)) = export_proj_row(&doc) else {

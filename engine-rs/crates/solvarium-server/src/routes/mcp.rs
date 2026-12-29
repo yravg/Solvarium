@@ -486,10 +486,9 @@ pub(crate) async fn answer(app: &App, ctx: &Ctx, m: &[String]) -> Result<Reply, 
                                         };
                                         let structured = match &data_js {
                                             JsValue::Obj(_) => data_js,
-                                            other => JsValue::Obj(vec![(
-                                                "value".into(),
-                                                other.clone(),
-                                            )]),
+                                            other => {
+                                                JsValue::Obj(vec![("value".into(), other.clone())])
+                                            }
                                         };
                                         rpc_ok(
                                             &id_js,
@@ -510,7 +509,11 @@ pub(crate) async fn answer(app: &App, ctx: &Ctx, m: &[String]) -> Result<Reply, 
                                         )
                                     }
                                     Err((code, emsg)) => {
-                                        audit_rows.push((false, entry.method.clone(), code.clone()));
+                                        audit_rows.push((
+                                            false,
+                                            entry.method.clone(),
+                                            code.clone(),
+                                        ));
                                         rpc_ok(
                                             &id_js,
                                             JsValue::Obj(vec![

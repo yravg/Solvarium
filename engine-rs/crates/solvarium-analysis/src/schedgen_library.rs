@@ -65,7 +65,8 @@ mod tests {
     #[test]
     fn merge_stats_matches_chan_formula() {
         // {2, 4}: n=2, m=3, s=2; {6, 8}: n=2, m=7, s=2 -> combined {2,4,6,8}: n=4, m=5, s=20, sd=sqrt(20/3)
-        let out = schedgen_library_merge_stats_typed(&[2.0], &[3.0], &[2.0], &[2.0], &[7.0], &[2.0]);
+        let out =
+            schedgen_library_merge_stats_typed(&[2.0], &[3.0], &[2.0], &[2.0], &[7.0], &[2.0]);
         assert_eq!(out[0], 4.0);
         assert_eq!(out[1], 5.0);
         assert!((out[2] - 20.0).abs() < 1e-12);

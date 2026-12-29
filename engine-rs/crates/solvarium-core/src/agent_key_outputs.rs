@@ -88,7 +88,10 @@ pub fn key_outputs(m: &Value) -> Vec<Value> {
             let act = r
                 .get("name")
                 .filter(|v| !v.is_null() && v.as_str() != Some(""))
-                .or_else(|| r.get("id").filter(|v| !v.is_null() && v.as_str() != Some("")));
+                .or_else(|| {
+                    r.get("id")
+                        .filter(|v| !v.is_null() && v.as_str() != Some(""))
+                });
             let line = [
                 csv_cell(act),
                 csv_cell(r.get("field")),
@@ -162,10 +165,7 @@ pub fn key_outputs(m: &Value) -> Vec<Value> {
             .and_then(Value::as_str)
             .filter(|s| !s.is_empty())
             .unwrap_or("skill-run.md");
-        let md = sr
-            .get("markdown")
-            .and_then(Value::as_str)
-            .unwrap_or("");
+        let md = sr.get("markdown").and_then(Value::as_str).unwrap_or("");
         out.push(json!({
             "kind": "documents",
             "label": title,

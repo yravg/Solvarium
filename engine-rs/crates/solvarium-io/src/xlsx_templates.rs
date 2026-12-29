@@ -106,7 +106,11 @@ pub fn parse_text_date(s: &str) -> Option<f64> {
             parts[2].parse::<i32>(),
         )
     {
-        let y = if parts[2].len() == 2 { 2000 + y_raw } else { y_raw };
+        let y = if parts[2].len() == 2 {
+            2000 + y_raw
+        } else {
+            y_raw
+        };
         return Some(iso_to_serial(y, mi, d));
     }
     None

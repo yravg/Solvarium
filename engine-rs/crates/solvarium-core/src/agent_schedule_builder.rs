@@ -10,7 +10,14 @@ use std::collections::{BTreeMap, HashMap, HashSet, VecDeque};
 use serde::{Deserialize, Serialize};
 use serde_json::Value;
 
-pub const SCOPE: &[&str] = &["type", "location", "start", "calendar", "milestones", "exclude"];
+pub const SCOPE: &[&str] = &[
+    "type",
+    "location",
+    "start",
+    "calendar",
+    "milestones",
+    "exclude",
+];
 pub const STEPS: &[&str] = &[
     "describe",
     "type",
@@ -262,9 +269,10 @@ pub fn trim_to_detail(spec: &Value, detail: &str) -> Value {
 /// Extract a schedule spec JSON object from model reply `{ text }` or `{ toolArgs }`.
 pub fn parse_reply(out: &Value) -> Result<Value, &'static str> {
     if let Some(ta) = out.get("toolArgs")
-        && ta.get("activities").is_some_and(Value::is_array) {
-            return Ok(ta.clone());
-        }
+        && ta.get("activities").is_some_and(Value::is_array)
+    {
+        return Ok(ta.clone());
+    }
     let t = out.get("text").and_then(Value::as_str).unwrap_or("");
     let a = t.find('{');
     let b = t.rfind('}');
@@ -352,12 +360,7 @@ pub fn change_count(project: &Value) -> usize {
         .and_then(Value::as_array)
         .map_or(0, |acts| {
             acts.iter()
-                .map(|a| {
-                    1 + a
-                        .get("preds")
-                        .and_then(Value::as_array)
-                        .map_or(0, Vec::len)
-                })
+                .map(|a| 1 + a.get("preds").and_then(Value::as_array).map_or(0, Vec::len))
                 .sum()
         });
     res_n + act_n
@@ -377,11 +380,15 @@ mod tests {
         assert_eq!(step_key(&st), "type");
         st = skip_step(&st);
         assert_eq!(step_key(&st), "location");
-        assert_eq!(columns_for("materials"), vec!["id", "name", "dur", "preds", "resources", "materials"]);
+        assert_eq!(
+            columns_for("materials"),
+            vec!["id", "name", "dur", "preds", "resources", "materials"]
+        );
         assert_eq!(workdays_of(Some("6 days a week")), 6);
         assert_eq!(start_of(Some("2026-03-01"), "2026-01-01"), "2026-03-01");
 
-        let parsed = parse_reply(&json!({ "text": "Here:\n{\"activities\":[{\"id\":\"A1\"}]}" })).unwrap();
+        let parsed =
+            parse_reply(&json!({ "text": "Here:\n{\"activities\":[{\"id\":\"A1\"}]}" })).unwrap();
         assert_eq!(parsed["activities"][0]["id"], "A1");
         assert!(parse_reply(&json!({ "text": "not json" })).is_err());
 

@@ -167,7 +167,12 @@ fn wd_idx_rev(start_days: i64, cal: &Calendar, t: i32) -> i32 {
     if t < 0 { base - n } else { base + n }
 }
 
-fn wd_diff_iso(start_iso: &str, cal: &Calendar, iso_a: Option<&str>, iso_b: Option<&str>) -> Option<i32> {
+fn wd_diff_iso(
+    start_iso: &str,
+    cal: &Calendar,
+    iso_a: Option<&str>,
+    iso_b: Option<&str>,
+) -> Option<i32> {
     let a = iso_a?;
     let b = iso_b?;
     let start_days = parse_iso_days(start_iso)?;
@@ -184,7 +189,11 @@ fn is_finish_milestone(a: &AnalysisActivity, ms_kind: Option<&str>) -> bool {
     if a.dur != 0 {
         return false;
     }
-    let kind = ms_kind.unwrap_or(if a.preds.is_empty() { "start" } else { "finish" });
+    let kind = ms_kind.unwrap_or(if a.preds.is_empty() {
+        "start"
+    } else {
+        "finish"
+    });
     kind == "finish"
 }
 
@@ -409,7 +418,10 @@ pub fn compute_collapsed(req: &CollapsedRequest) -> CollapsedResult {
         None => return fail_collapsed("no-solve", None),
     };
 
-    let all_removed_ids: Vec<String> = removed.iter().flat_map(|e| e.acts.iter().cloned()).collect();
+    let all_removed_ids: Vec<String> = removed
+        .iter()
+        .flat_map(|e| e.acts.iter().cloned())
+        .collect();
     let collapsed_proj = without_acts(&model, &all_removed_ids);
     let (c_fin, _) = match solve_and_finish_iso(&collapsed_proj, start_iso, &req.ms_kind_by_act) {
         Some(v) => v,
@@ -419,8 +431,9 @@ pub fn compute_collapsed(req: &CollapsedRequest) -> CollapsedResult {
     let mut each = Vec::with_capacity(removed.len());
     for ev in &removed {
         let sub_proj = without_acts(&model, &ev.acts);
-        let delta_wd = solve_and_finish_iso(&sub_proj, start_iso, &req.ms_kind_by_act)
-            .and_then(|(x_fin, _)| wd_diff_iso(start_iso, &m_cal, m_fin.as_deref(), x_fin.as_deref()));
+        let delta_wd = solve_and_finish_iso(&sub_proj, start_iso, &req.ms_kind_by_act).and_then(
+            |(x_fin, _)| wd_diff_iso(start_iso, &m_cal, m_fin.as_deref(), x_fin.as_deref()),
+        );
         each.push(CollapsedEachResult {
             id: ev.id.clone(),
             title: ev.title.clone(),

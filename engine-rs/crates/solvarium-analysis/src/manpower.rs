@@ -47,7 +47,11 @@ pub fn manpower_peak_typed(
         let off = offsets[r] as usize;
         let len = lens[r] as usize;
         let end = off.saturating_add(len).min(usage_flat.len());
-        let slice = if off <= end { &usage_flat[off..end] } else { &[] };
+        let slice = if off <= end {
+            &usage_flat[off..end]
+        } else {
+            &[]
+        };
 
         let mut peak = 0.0f64;
         let mut peak_day: f64 = -1.0;
@@ -69,7 +73,11 @@ pub fn manpower_peak_typed(
         }
 
         let cap = caps[r];
-        let over = if !cap.is_nan() && peak > cap { 1.0 } else { 0.0 };
+        let over = if !cap.is_nan() && peak > cap {
+            1.0
+        } else {
+            0.0
+        };
         let base = 4 + r * 5;
         out[base] = peak;
         out[base + 1] = peak_day;

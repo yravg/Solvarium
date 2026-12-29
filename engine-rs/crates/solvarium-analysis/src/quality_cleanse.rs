@@ -121,7 +121,11 @@ pub fn quality_cleanse_rank_cands_typed(
                 .then_with(|| x.1.cmp(&y.1))
         });
 
-        let limit = if excl_valid { k_max.saturating_sub(1) } else { k_max };
+        let limit = if excl_valid {
+            k_max.saturating_sub(1)
+        } else {
+            k_max
+        };
         let base = qi * k_max;
         let take = cands.len().min(limit);
         for j in 0..take {

@@ -225,12 +225,20 @@ pub fn gantt_resource_deps_typed(
         let ps_ev = ev_prec_start[e];
         let cal_id = act_cal.get(a).copied().unwrap_or(0) as usize;
         let (c0, c1) = if cal_id + 1 < cal_offsets.len() {
-            (cal_offsets[cal_id] as usize, cal_offsets[cal_id + 1] as usize)
+            (
+                cal_offsets[cal_id] as usize,
+                cal_offsets[cal_id + 1] as usize,
+            )
         } else {
             (0, 0)
         };
         let mut t = es_ev - 1;
-        while t > ps_ev && c1 > c0 && t >= 0 && (t as usize) < (c1 - c0) && cal_is_work[c0 + t as usize] == 0 {
+        while t > ps_ev
+            && c1 > c0
+            && t >= 0
+            && (t as usize) < (c1 - c0)
+            && cal_is_work[c0 + t as usize] == 0
+        {
             t -= 1;
         }
         let a0 = act_req_offsets.get(a).copied().unwrap_or(0) as usize;

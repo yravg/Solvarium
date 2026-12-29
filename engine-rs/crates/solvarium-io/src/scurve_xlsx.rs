@@ -132,7 +132,11 @@ fn task_pct_complete(a: &Value) -> f64 {
     match a.get("status").and_then(Value::as_str) {
         Some("Complete") => 1.0,
         Some("Active") => {
-            if let Some(p) = a.get("phys").and_then(Value::as_f64).filter(|x| x.is_finite()) {
+            if let Some(p) = a
+                .get("phys")
+                .and_then(Value::as_f64)
+                .filter(|x| x.is_finite())
+            {
                 return (p / 100.0).clamp(0.0, 1.0);
             }
             let dur = a.get("dur").and_then(Value::as_f64).unwrap_or(1.0).max(1.0);
@@ -436,7 +440,11 @@ pub fn build_scurve_series(project: &Value, cpm: &Value, opts: &Value) -> SCurve
                 pv_cost: r2(w[3]),
                 ev_cost: r2(w[4]),
                 ac_cost: r2(w[5]),
-                pct_earned: r2(if w[0] > 0.0 { (w[1] / w[0]) * 100.0 } else { 0.0 }),
+                pct_earned: r2(if w[0] > 0.0 {
+                    (w[1] / w[0]) * 100.0
+                } else {
+                    0.0
+                }),
             }
         })
         .collect();

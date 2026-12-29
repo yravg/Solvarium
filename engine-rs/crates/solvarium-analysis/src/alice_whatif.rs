@@ -53,7 +53,8 @@ mod tests {
 
     #[test]
     fn compares_scenarios_and_validates_caps() {
-        let cmp = alice_whatif_compare_batch_typed(100.0, 50000.0, &[92.0, 105.0], &[52345.678, 49000.0]);
+        let cmp =
+            alice_whatif_compare_batch_typed(100.0, 50000.0, &[92.0, 105.0], &[52345.678, 49000.0]);
         assert_eq!(cmp, vec![-8.0, 2345.68, 5.0, -1000.0]);
         let val = alice_whatif_cap_validate_typed(&[1, 0, 1, 1], &[3.0, 2.0, 0.0, 1.5]);
         assert_eq!(val, vec![0, 1, 2, 2]);

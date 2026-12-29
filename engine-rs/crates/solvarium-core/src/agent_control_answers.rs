@@ -40,10 +40,15 @@ fn starts_with_ask_for(lo: &str) -> bool {
 }
 
 fn is_dash_edit(lo: &str) -> bool {
-    ["add", "put", "place", "insert", "widget", "tile", "remove", "move", "resize", "make", "build", "create"]
-        .iter()
-        .any(|w| lo.split(|c: char| !c.is_ascii_alphanumeric()).any(|t| t == *w))
-        || lo.contains("to the dashboard")
+    [
+        "add", "put", "place", "insert", "widget", "tile", "remove", "move", "resize", "make",
+        "build", "create",
+    ]
+    .iter()
+    .any(|w| {
+        lo.split(|c: char| !c.is_ascii_alphanumeric())
+            .any(|t| t == *w)
+    }) || lo.contains("to the dashboard")
         || lo.contains("on the dashboard")
         || lo.contains("onto the dashboard")
         || lo.contains("to dashboard")
@@ -75,7 +80,9 @@ pub fn route_control(msg: &str) -> Option<&'static str> {
         && !lo.contains(" to an ")
         && !lo.contains(" to a ")
         && (lo.contains("milestone trend")
-            || lo.split(|c: char| !c.is_ascii_alphanumeric()).any(|w| w == "mta")
+            || lo
+                .split(|c: char| !c.is_ascii_alphanumeric())
+                .any(|w| w == "mta")
             || (lo.contains("milestone")
                 && (lo.contains("movement") || lo.contains("slippage") || lo.contains("drift"))
                 && (lo.contains("update") || lo.contains("version") || lo.contains("month"))))
@@ -103,11 +110,14 @@ pub fn route_control(msg: &str) -> Option<&'static str> {
     }
     if !is_dash_edit(&lo)
         && !lo.contains("banana")
-        && !(lo.contains("change ") && (lo.contains(" to an s") || lo.contains(" to a s") || lo.contains(" to s-curve")))
+        && !(lo.contains("change ")
+            && (lo.contains(" to an s") || lo.contains(" to a s") || lo.contains(" to s-curve")))
         && (lo.contains("s-curve")
             || lo.contains("s curve")
             || lo.contains("scurve")
-            || (lo.contains("planned") && lo.contains("actual") && (lo.contains("progress") || lo.contains("curve") || lo.contains("cost"))))
+            || (lo.contains("planned")
+                && lo.contains("actual")
+                && (lo.contains("progress") || lo.contains("curve") || lo.contains("cost"))))
     {
         return Some("scurve");
     }
@@ -144,14 +154,20 @@ pub fn route_control(msg: &str) -> Option<&'static str> {
         && !lo.contains("red")
         && !lo.contains("amber")
         && !lo.contains("green")
-        && (lo.split(|c: char| !c.is_ascii_alphanumeric()).any(|w| w == "kpi" || w == "kpis")
+        && (lo
+            .split(|c: char| !c.is_ascii_alphanumeric())
+            .any(|w| w == "kpi" || w == "kpis")
             || lo.contains("management dashboard")
             || lo.contains("weekly scorecard")
             || lo.contains("monday indicators"))
     {
         return Some("kpi");
     }
-    if lo.contains("weights:") || lo.contains("weights=") || lo.contains("weight:") || lo.contains("weight=") {
+    if lo.contains("weights:")
+        || lo.contains("weights=")
+        || lo.contains("weight:")
+        || lo.contains("weight=")
+    {
         return Some("weights");
     }
     None
@@ -231,7 +247,9 @@ pub fn parse_weights(msg: &str) -> ParsedWeightsResult {
             let Some(sp) = p_no_pct.rfind(char::is_whitespace) else {
                 return ParsedWeightsResult {
                     ok: false,
-                    reason: Some("write the weights as piping: erect 60, weld 30, test 10".to_string()),
+                    reason: Some(
+                        "write the weights as piping: erect 60, weld 30, test 10".to_string(),
+                    ),
                     key: None,
                     steps: None,
                 };
@@ -240,7 +258,9 @@ pub fn parse_weights(msg: &str) -> ParsedWeightsResult {
             let Ok(w) = p_no_pct[sp + 1..].trim().parse::<f64>() else {
                 return ParsedWeightsResult {
                     ok: false,
-                    reason: Some("write the weights as piping: erect 60, weld 30, test 10".to_string()),
+                    reason: Some(
+                        "write the weights as piping: erect 60, weld 30, test 10".to_string(),
+                    ),
                     key: None,
                     steps: None,
                 };
@@ -330,7 +350,11 @@ pub fn worst_kpi_text(k: &Value, rev: Option<&str>, data_date: Option<&str>) -> 
     if let Some(v) = k.get("spit").and_then(Value::as_f64) {
         rows.push(("SPI(t)", v));
     }
-    if let Some(v) = k.get("bei").and_then(|b| b.get("value")).and_then(Value::as_f64) {
+    if let Some(v) = k
+        .get("bei")
+        .and_then(|b| b.get("value"))
+        .and_then(Value::as_f64)
+    {
         rows.push(("BEI", v));
     }
     let mut lines = Vec::new();
@@ -367,7 +391,11 @@ pub fn worst_kpi_text(k: &Value, rev: Option<&str>, data_date: Option<&str>) -> 
         ));
     }
     if rev.is_some() || data_date.is_some() {
-        lines.push(source_line("KPI set (analysis/reports/controlKpis.js kpiOf)", rev, data_date));
+        lines.push(source_line(
+            "KPI set (analysis/reports/controlKpis.js kpiOf)",
+            rev,
+            data_date,
+        ));
     }
     lines.join("\n")
 }
@@ -379,8 +407,14 @@ mod tests {
 
     #[test]
     fn routes_controls_and_parses_weights() {
-        assert_eq!(route_control("Show milestone trend over updates"), Some("mta"));
-        assert_eq!(route_control("What is our S-curve progress?"), Some("scurve"));
+        assert_eq!(
+            route_control("Show milestone trend over updates"),
+            Some("mta")
+        );
+        assert_eq!(
+            route_control("What is our S-curve progress?"),
+            Some("scurve")
+        );
         assert_eq!(control_follow("Which KPI is the worst?"), Some("worst-kpi"));
         let w = parse_weights("weights: piping: erect 60, weld 30, test 10");
         assert!(w.ok);
@@ -388,6 +422,8 @@ mod tests {
         assert_eq!(w.steps.as_ref().map(Vec::len), Some(3));
         let bad = parse_weights("weights: a 50, b 30");
         assert!(!bad.ok);
-        assert!(worst_kpi_text(&json!({ "cpi": 0.85, "spi": 0.92 }), None, None).contains("CPI 0.85"));
+        assert!(
+            worst_kpi_text(&json!({ "cpi": 0.85, "spi": 0.92 }), None, None).contains("CPI 0.85")
+        );
     }
 }

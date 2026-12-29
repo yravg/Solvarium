@@ -37,11 +37,7 @@ fn is_loe(flag: u8) -> bool {
 }
 
 /// Compute `[openStarts, openEnds, total]` matching `openCounts(project)` in `logic/generate.ts`.
-pub fn logic_open_counts_typed(
-    flags: &[u8],
-    pred_offsets: &[u32],
-    pred_from: &[u32],
-) -> [u32; 3] {
+pub fn logic_open_counts_typed(flags: &[u8], pred_offsets: &[u32], pred_from: &[u32]) -> [u32; 3] {
     let n = flags.len();
     if pred_offsets.len() < n + 1 {
         return [0, 0, 0];
@@ -87,11 +83,7 @@ pub fn logic_open_counts_typed(
         }
     }
 
-    [
-        no_pred.saturating_sub(1),
-        no_succ.saturating_sub(1),
-        total,
-    ]
+    [no_pred.saturating_sub(1), no_succ.saturating_sub(1), total]
 }
 
 #[inline]

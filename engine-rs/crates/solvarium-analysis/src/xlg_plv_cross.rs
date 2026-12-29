@@ -21,7 +21,11 @@ pub fn xlg_plv_crossings_typed(
     for i in 0..n {
         let kp_laid = round_n(joints[i] * joint_lens[i] / 1000.0, 3);
         let kp_off = ((kp_laid - kp_design[i]) * 1000.0).round();
-        let is_ncr = if sep_laid[i] < sep_design[i] { 1.0 } else { 0.0 };
+        let is_ncr = if sep_laid[i] < sep_design[i] {
+            1.0
+        } else {
+            0.0
+        };
         out.extend_from_slice(&[kp_laid, kp_off, is_ncr]);
     }
     out
@@ -64,6 +68,12 @@ pub fn xlg_plv_head_box_typed(
     let mut out = Vec::with_capacity(n * 2 + 1);
     let mut in_box_count = 0usize;
     for i in 0..n {
+        if along[i].is_nan() || across[i].is_nan() {
+            in_box_count += 1;
+            out.push(1.0);
+            out.push(f64::NAN);
+            continue;
+        }
         let out_a = (along[i].abs() - lim_along).max(0.0);
         let out_c = (across[i].abs() - lim_across).max(0.0);
         let in_box = out_a == 0.0 && out_c == 0.0;

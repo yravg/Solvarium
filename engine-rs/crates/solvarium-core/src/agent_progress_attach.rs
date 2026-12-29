@@ -52,7 +52,17 @@ const SCHEDULE_COLS: &[&str] = &[
 ];
 
 const COL_GROUPS: &[(&str, &[&str])] = &[
-    ("id", &["id", "activity id", "task id", "activity", "task", "task code"]),
+    (
+        "id",
+        &[
+            "id",
+            "activity id",
+            "task id",
+            "activity",
+            "task",
+            "task code",
+        ],
+    ),
     (
         "pct",
         &[
@@ -68,9 +78,30 @@ const COL_GROUPS: &[(&str, &[&str])] = &[
             "progress %",
         ],
     ),
-    ("start", &["actual start", "act start", "actstart", "start", "started"]),
-    ("finish", &["actual finish", "act finish", "actfinish", "finish", "finished"]),
-    ("remain", &["remaining", "remain", "remaining duration", "remaining days", "rem dur"]),
+    (
+        "start",
+        &["actual start", "act start", "actstart", "start", "started"],
+    ),
+    (
+        "finish",
+        &[
+            "actual finish",
+            "act finish",
+            "actfinish",
+            "finish",
+            "finished",
+        ],
+    ),
+    (
+        "remain",
+        &[
+            "remaining",
+            "remain",
+            "remaining duration",
+            "remaining days",
+            "rem dur",
+        ],
+    ),
     (
         "qty",
         &[
@@ -86,8 +117,25 @@ const COL_GROUPS: &[(&str, &[&str])] = &[
             "qty to date",
         ],
     ),
-    ("qtyTotal", &["total qty", "total quantity", "planned qty", "budget qty", "scope qty"]),
-    ("steps", &["steps done", "steps complete", "completed steps", "step done"]),
+    (
+        "qtyTotal",
+        &[
+            "total qty",
+            "total quantity",
+            "planned qty",
+            "budget qty",
+            "scope qty",
+        ],
+    ),
+    (
+        "steps",
+        &[
+            "steps done",
+            "steps complete",
+            "completed steps",
+            "step done",
+        ],
+    ),
 ];
 
 fn norm_header(v: &Value) -> String {
@@ -160,10 +208,13 @@ pub fn cell_date(v: &Value) -> String {
         return String::new();
     }
     if let Some(n) = v.as_f64()
-        && n.is_finite() && n > 20000.0 && n < 80000.0 {
-            let iso = serial_to_iso(n);
-            return format!("{}/{}/{}", &iso[8..10], &iso[5..7], &iso[0..4]);
-        }
+        && n.is_finite()
+        && n > 20000.0
+        && n < 80000.0
+    {
+        let iso = serial_to_iso(n);
+        return format!("{}/{}/{}", &iso[8..10], &iso[5..7], &iso[0..4]);
+    }
     let s = value_to_string(v);
     let s = s.trim();
     if s.is_empty() {
@@ -244,12 +295,13 @@ fn extract_status_date(grid: &[Vec<Value>]) -> String {
             }
             let stripped = lo.trim_end_matches(':').trim_end();
             if matches!(stripped, "status date" | "data date" | "as of" | "as at")
-                && let Some(next_cell) = row.get(j + 1) {
-                    let d = cell_date(next_cell);
-                    if !d.is_empty() {
-                        return d;
-                    }
+                && let Some(next_cell) = row.get(j + 1)
+            {
+                let d = cell_date(next_cell);
+                if !d.is_empty() {
+                    return d;
                 }
+            }
         }
     }
     String::new()
@@ -333,10 +385,11 @@ pub fn progress_from_grid(grid: &[Vec<Value>], name: &str) -> ProgressGridResult
         };
         let mut has_data = false;
         if let Some(&c) = col.get("pct")
-            && let Some(v) = r.get(c).and_then(parse_num) {
-                row.pct = Some(v);
-                has_data = true;
-            }
+            && let Some(v) = r.get(c).and_then(parse_num)
+        {
+            row.pct = Some(v);
+            has_data = true;
+        }
         if let Some(&c) = col.get("start") {
             let d = r.get(c).map(cell_date).unwrap_or_default();
             if !d.is_empty() {
@@ -352,20 +405,23 @@ pub fn progress_from_grid(grid: &[Vec<Value>], name: &str) -> ProgressGridResult
             }
         }
         if let Some(&c) = col.get("remain")
-            && let Some(v) = r.get(c).and_then(parse_num) {
-                row.remain = Some(v);
-                has_data = true;
-            }
+            && let Some(v) = r.get(c).and_then(parse_num)
+        {
+            row.remain = Some(v);
+            has_data = true;
+        }
         if let Some(&c) = col.get("qty")
-            && let Some(v) = r.get(c).and_then(parse_num) {
-                row.qty = Some(v);
-                has_data = true;
-            }
+            && let Some(v) = r.get(c).and_then(parse_num)
+        {
+            row.qty = Some(v);
+            has_data = true;
+        }
         if row.qty.is_some()
             && let Some(&c) = col.get("qtyTotal")
-                && let Some(v) = r.get(c).and_then(parse_num) {
-                    row.qty_total = Some(v);
-                }
+            && let Some(v) = r.get(c).and_then(parse_num)
+        {
+            row.qty_total = Some(v);
+        }
         if let Some(&c) = col.get("steps") {
             let v = r
                 .get(c)
@@ -448,7 +504,12 @@ mod tests {
         assert_eq!(cell_date(&json!("15/07/2026")), "15/07/2026");
         let grid = vec![
             vec![json!("Status date"), json!("2026-07-20")],
-            vec![json!("Activity ID"), json!("Proposed %"), json!("Actual Start"), json!("Remaining")],
+            vec![
+                json!("Activity ID"),
+                json!("Proposed %"),
+                json!("Actual Start"),
+                json!("Remaining"),
+            ],
             vec![json!("A10"), json!("65%"), json!("2026-07-01"), json!(4)],
             vec![json!("A20"), json!(""), json!(""), json!("")],
         ];

@@ -88,7 +88,11 @@ pub fn infer_soft_codes(project: &Value) -> Vec<SoftCodeEntry> {
             order.push(key.clone());
             counts.insert(
                 key.clone(),
-                (0, short.map(String::from), label.unwrap_or(&key).to_string()),
+                (
+                    0,
+                    short.map(String::from),
+                    label.unwrap_or(&key).to_string(),
+                ),
             );
         }
         if let Some(entry) = counts.get_mut(&key) {
@@ -116,7 +120,11 @@ pub fn infer_soft_codes(project: &Value) -> Vec<SoftCodeEntry> {
             .copied()
             .filter(|c| c.len() > 3 || c.bytes().any(|b| b.is_ascii_lowercase()))
             .collect();
-        let shorts: Vec<&str> = codes.iter().copied().filter(|c| is_short_upper(c)).collect();
+        let shorts: Vec<&str> = codes
+            .iter()
+            .copied()
+            .filter(|c| is_short_upper(c))
+            .collect();
         if !soft_names.is_empty() || !shorts.is_empty() {
             let primary = if !soft_names.is_empty() {
                 &soft_names
@@ -156,7 +164,11 @@ pub fn infer_soft_codes(project: &Value) -> Vec<SoftCodeEntry> {
             .or_else(|| is_short_lower(&id).then(|| id.to_ascii_uppercase()));
         out.push(SoftCodeEntry {
             id: id.clone(),
-            label: if label.is_empty() { id.clone() } else { label.clone() },
+            label: if label.is_empty() {
+                id.clone()
+            } else {
+                label.clone()
+            },
             short: final_short,
             kind: "code".to_string(),
             count: (*cnt).max(1),
@@ -176,9 +188,7 @@ fn parade_stem(name: &str) -> String {
             let after = &s[kpos + kw.len()..];
             if !after.is_empty() && after.bytes().all(|b| b.is_ascii_alphanumeric()) {
                 let before = s[..kpos].trim_end();
-                let stripped = before
-                    .trim_end_matches(['—', '-', '–'])
-                    .trim_end();
+                let stripped = before.trim_end_matches(['—', '-', '–']).trim_end();
                 if stripped.len() < before.len() || kpos > 0 {
                     s = stripped.to_string();
                     break;
@@ -242,26 +252,28 @@ pub fn detect_interfaces(project: &Value) -> Vec<Value> {
         .collect();
     acts.iter()
         .filter(|a| {
-            let aw = a.get("wbs").and_then(Value::as_str).unwrap_or("").to_lowercase();
+            let aw = a
+                .get("wbs")
+                .and_then(Value::as_str)
+                .unwrap_or("")
+                .to_lowercase();
             if aw.is_empty() {
                 return false;
             }
-            a.get("preds")
-                .and_then(Value::as_array)
-                .is_some_and(|ps| {
-                    ps.iter().any(|p| {
-                        let pid = p.get("id").and_then(Value::as_str).unwrap_or("");
-                        let Some(pred) = by_id.get(pid) else {
-                            return false;
-                        };
-                        let pw = pred
-                            .get("wbs")
-                            .and_then(Value::as_str)
-                            .unwrap_or("")
-                            .to_lowercase();
-                        !pw.is_empty() && aw != pw
-                    })
+            a.get("preds").and_then(Value::as_array).is_some_and(|ps| {
+                ps.iter().any(|p| {
+                    let pid = p.get("id").and_then(Value::as_str).unwrap_or("");
+                    let Some(pred) = by_id.get(pid) else {
+                        return false;
+                    };
+                    let pw = pred
+                        .get("wbs")
+                        .and_then(Value::as_str)
+                        .unwrap_or("")
+                        .to_lowercase();
+                    !pw.is_empty() && aw != pw
                 })
+            })
         })
         .cloned()
         .collect()
@@ -285,7 +297,10 @@ pub fn build_project_summary(project: &Value) -> ProjectSummaryResult {
     let mut wbs = Vec::new();
     let mut seen_wbs = HashSet::new();
     for a in acts {
-        if let Some(w) = a.get("wbs").and_then(Value::as_str).filter(|s| !s.is_empty())
+        if let Some(w) = a
+            .get("wbs")
+            .and_then(Value::as_str)
+            .filter(|s| !s.is_empty())
             && seen_wbs.insert(w.to_string())
         {
             wbs.push(w.to_string());
@@ -359,7 +374,10 @@ pub fn build_project_summary(project: &Value) -> ProjectSummaryResult {
         .iter()
         .take(40)
         .map(|a| {
-            let w = a.get("wbs").and_then(Value::as_str).filter(|s| !s.is_empty());
+            let w = a
+                .get("wbs")
+                .and_then(Value::as_str)
+                .filter(|s| !s.is_empty());
             let w_part = match w {
                 Some(ws) => format!(", {ws}"),
                 None => String::new(),

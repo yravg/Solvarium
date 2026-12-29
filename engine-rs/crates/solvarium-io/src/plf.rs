@@ -83,13 +83,15 @@ fn decode_plf_token(s: &str) -> String {
     let mut out = String::with_capacity(s.len());
     let mut i = 0;
     while i < bytes.len() {
-        if bytes[i] == b'\\' && i + 2 < bytes.len()
-            && let (Some(h), Some(l)) = (hex_val(bytes[i + 1]), hex_val(bytes[i + 2])) {
-                let code = (h << 4) | l;
-                out.push(char::from(code));
-                i += 3;
-                continue;
-            }
+        if bytes[i] == b'\\'
+            && i + 2 < bytes.len()
+            && let (Some(h), Some(l)) = (hex_val(bytes[i + 1]), hex_val(bytes[i + 2]))
+        {
+            let code = (h << 4) | l;
+            out.push(char::from(code));
+            i += 3;
+            continue;
+        }
         if let Some(ch) = s[i..].chars().next() {
             out.push(ch);
             i += ch.len_utf8();
@@ -153,13 +155,7 @@ fn parse_paren(text: &str, base: usize, depth: usize) -> Result<PlfNode, PlfErro
     let mut idx = 0usize;
 
     let char_offset = |i: usize| -> usize { i };
-    let byte_pos = |i: usize| -> usize {
-        if i < n {
-            chars[i].0
-        } else {
-            text.len()
-        }
-    };
+    let byte_pos = |i: usize| -> usize { if i < n { chars[i].0 } else { text.len() } };
 
     let expect = |idx: &mut usize, lit: &str| -> Result<(), PlfError> {
         let start_b = byte_pos(*idx);
@@ -313,10 +309,7 @@ fn parse_paren(text: &str, base: usize, depth: usize) -> Result<PlfNode, PlfErro
 
     expect(&mut idx, ")")?;
     if idx != n {
-        return Err(fail(
-            format!("trailing text at {}", base + idx),
-            base + idx,
-        ));
+        return Err(fail(format!("trailing text at {}", base + idx), base + idx));
     }
 
     Ok(PlfNode {

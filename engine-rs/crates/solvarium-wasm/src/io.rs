@@ -24,13 +24,13 @@ use solvarium_io::{
     build_skipped_and_changed, cell_serial, clean_text, col_to_idx, cross_check, csv_to_workbook,
     date_check, days_between, decode_scnf, despeckle, diff_items, digest_sha256_hex, dur_text,
     eot_from_workbook, eot_to_workbook, eval_ntp, exif_date, export_earned_hours_xlsx,
-    export_scurve_xlsx, export_site_progress_sheet_xlsx, fit_text, format_review_day,
-    format_shift, format_signed, gantt_csv, gantt_parse_text_date, gantt_rows, gantt_slug, grade,
-    grids, header_fingerprint, idx_to_col, impact_range, import_acumen, import_spider_modes,
-    ink_of, iso_to_serial, layout_from_plf, layout_patch_from_plf, list_workbook_sheets,
-    log_rows_op, map_template, measure_text, mom_from_docx, norm_header, norm_units,
-    normalize_warnings, ntp_dependents, ntp_sheet_cells, ocr_plan, open_workbook,
-    parse_defined_names, parse_event_template, parse_plf, parse_plf_bytes, parse_rpt_text,
+    export_scurve_xlsx, export_site_progress_sheet_xlsx, fit_text, format_review_day, format_shift,
+    format_signed, gantt_csv, gantt_parse_text_date, gantt_rows, gantt_slug, grade, grids,
+    header_fingerprint, idx_to_col, impact_range, import_acumen, import_spider_modes, ink_of,
+    iso_to_serial, layout_from_plf, layout_patch_from_plf, list_workbook_sheets, log_rows_op,
+    map_template, measure_text, mom_from_docx, norm_header, norm_units, normalize_warnings,
+    ntp_dependents, ntp_sheet_cells, ocr_plan, open_workbook, parse_defined_names,
+    parse_event_template, parse_plf, parse_plf_bytes, parse_rpt_text,
     parse_site_progress_sheet_xlsx, parse_uncertainty_template, patch_workbook_xml, patch_xlsx,
     plf_from_layout, pptx_parts, prob_range, probe_layer, profile_for, quantile, read_afw_metrics,
     read_cd_book, read_docx, read_dsv_book, read_metric_xml, read_pob_sheets, read_risk_outputs,
@@ -389,17 +389,15 @@ pub fn io_safe_unzip(bytes: &[u8], opts_json: &str) -> String {
         }
     }
     let res = match include_names {
-        Some(set) => solvarium_core::safe_zip::safe_unzip_filtered(bytes, opts, |e| {
-            set.contains(&e.name)
-        }),
+        Some(set) => {
+            solvarium_core::safe_zip::safe_unzip_filtered(bytes, opts, |e| set.contains(&e.name))
+        }
         None => safe_unzip(bytes, opts),
     };
     match res {
         Ok(map) => {
-            let encoded: BTreeMap<String, String> = map
-                .into_iter()
-                .map(|(k, v)| (k, B64.encode(v)))
-                .collect();
+            let encoded: BTreeMap<String, String> =
+                map.into_iter().map(|(k, v)| (k, B64.encode(v))).collect();
             json!({ "ok": true, "files": encoded }).to_string()
         }
         Err(e) => err_json(e.to_string()),
@@ -906,8 +904,7 @@ pub fn io_field_pdf_anchor_map(words_json: &str, profile_json: &str) -> String {
 /// Cross-check extracted PDF field values against digital twin values.
 #[wasm_bindgen]
 pub fn io_field_pdf_cross_check(pdf_vals_json: &str, twin_vals_json: &str) -> String {
-    let pdf_vals: BTreeMap<String, Value> =
-        serde_json::from_str(pdf_vals_json).unwrap_or_default();
+    let pdf_vals: BTreeMap<String, Value> = serde_json::from_str(pdf_vals_json).unwrap_or_default();
     let twin_vals: BTreeMap<String, Value> =
         serde_json::from_str(twin_vals_json).unwrap_or_default();
     to_json_string(&cross_check(&pdf_vals, &twin_vals))
@@ -1165,7 +1162,15 @@ pub fn io_whatif_template_rewrite(
         Ok(p) => p,
         Err(e) => return err_json(format!("bad WhatIfRowPlan[] JSON ({e})")),
     };
-    match rewrite_whatif_template(bytes, sheet, body_start_row, start_col, end_col, &plans, None) {
+    match rewrite_whatif_template(
+        bytes,
+        sheet,
+        body_start_row,
+        start_col,
+        end_col,
+        &plans,
+        None,
+    ) {
         Ok(r) => json!({
             "ok": true,
             "rows": r.rows,

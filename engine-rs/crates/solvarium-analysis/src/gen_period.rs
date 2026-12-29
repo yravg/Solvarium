@@ -39,7 +39,9 @@ pub fn gen_period_map_typed(
 
     for zi in 0..nz {
         let st = zone_act_off[zi] as usize;
-        let en = (zone_act_off[zi + 1] as usize).min(act_s.len()).min(act_f.len());
+        let en = (zone_act_off[zi + 1] as usize)
+            .min(act_s.len())
+            .min(act_f.len());
         for &end in col_to {
             if st >= en {
                 cells.push(0);
@@ -48,8 +50,16 @@ pub fn gen_period_map_typed(
             let mut all_done = true;
             let mut any_started = false;
             for k in st..en {
-                let f = if act_f[k].is_finite() { act_f[k] } else { f64::INFINITY };
-                let s = if act_s[k].is_finite() { act_s[k] } else { f64::INFINITY };
+                let f = if act_f[k].is_finite() {
+                    act_f[k]
+                } else {
+                    f64::INFINITY
+                };
+                let s = if act_s[k].is_finite() {
+                    act_s[k]
+                } else {
+                    f64::INFINITY
+                };
                 if f > end {
                     all_done = false;
                 }
@@ -76,7 +86,11 @@ pub fn gen_period_map_typed(
                 for k in st..en {
                     if k < base_s.len() && k < base_f.len() && base_s[k].is_finite() {
                         b_count += 1;
-                        let bf = if base_f[k].is_finite() { base_f[k] } else { f64::INFINITY };
+                        let bf = if base_f[k].is_finite() {
+                            base_f[k]
+                        } else {
+                            f64::INFINITY
+                        };
                         if bf > end {
                             b_all_done = false;
                         }
@@ -195,15 +209,7 @@ mod tests {
 
     #[test]
     fn period_map_and_task_report_work() {
-        let pm = gen_period_map_typed(
-            &[0, 1],
-            &[5.0],
-            &[15.0],
-            &[0.0],
-            &[10.0],
-            &[10.0, 20.0],
-            1,
-        );
+        let pm = gen_period_map_typed(&[0, 1], &[5.0], &[15.0], &[0.0], &[10.0], &[10.0, 20.0], 1);
         // At end=10: cur=progress(2), base=done(3) -> progress late (6). At end=20: done(3), base=done(3) -> 3.
         assert_eq!(pm, vec![1, 1, 0, 1, 6, 3]);
 

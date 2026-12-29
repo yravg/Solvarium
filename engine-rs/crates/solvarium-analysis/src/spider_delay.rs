@@ -106,10 +106,7 @@ pub fn spider_delay_find_drivers_typed(
         if best >= 0 {
             out[i] = best;
         }
-        if task_is_alap[i] != 0
-            && task_es0_ms[i].is_finite()
-            && task_es_ms[i] > task_es0_ms[i]
-        {
+        if task_is_alap[i] != 0 && task_es0_ms[i].is_finite() && task_es_ms[i] > task_es0_ms[i] {
             out[i] = -2;
         }
     }

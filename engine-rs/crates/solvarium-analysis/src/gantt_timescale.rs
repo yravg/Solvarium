@@ -22,7 +22,11 @@ fn ymd_to_days(y: i32, m: i32, d: i32) -> i64 {
     let y = if m <= 2 { y - 1 } else { y } as i64;
     let era = if y >= 0 { y } else { y - 399 } / 400;
     let yoe = (y - era * 400) as u32;
-    let mp = if m > 2 { (m - 3) as u32 } else { (m + 9) as u32 };
+    let mp = if m > 2 {
+        (m - 3) as u32
+    } else {
+        (m + 9) as u32
+    };
     let doy = (153 * mp + 2) / 5 + (d as u32) - 1;
     let doe = yoe * 365 + yoe / 4 - yoe / 100 + doy;
     era * 146_097 + (doe as i64) - 719_468
@@ -84,12 +88,7 @@ pub fn gantt_project_months_typed(day0_utc_day: i32, ts: &[i32]) -> Vec<i32> {
 
 /// Batch `alignDay(day0_utc_day, t, mode, hi)`:
 /// `mode`: `0 = none/day`, `1 = week`, `2 = month`.
-pub fn gantt_align_days_typed(
-    day0_utc_day: i32,
-    ts: &[i32],
-    mode: u8,
-    hi: u8,
-) -> Vec<i32> {
+pub fn gantt_align_days_typed(day0_utc_day: i32, ts: &[i32], mode: u8, hi: u8) -> Vec<i32> {
     let mut out = Vec::with_capacity(ts.len());
     for &t in ts {
         if mode == 0 {

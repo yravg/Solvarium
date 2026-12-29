@@ -27,7 +27,11 @@ pub fn gantt_interrupt_batch_typed(
         let cnt = se.saturating_sub(ss);
         let mut sum = 0.0_f64;
         for k in ss..se {
-            let p = if stage_pct[k].is_finite() { stage_pct[k] } else { 0.0 };
+            let p = if stage_pct[k].is_finite() {
+                stage_pct[k]
+            } else {
+                0.0
+            };
             sum += p;
             out[n * 5 + k] = work_dur[i] * p / 100.0;
         }

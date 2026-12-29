@@ -13,25 +13,101 @@ pub struct AnalysisPreset {
 }
 
 pub const ANALYSIS_PRESETS: &[AnalysisPreset] = &[
-    AnalysisPreset { key: "pdate", label: "P80 finish", q: "What is the P80 finish?" },
-    AnalysisPreset { key: "quality", label: "Quality score", q: "What is the schedule quality score?" },
-    AnalysisPreset { key: "health", label: "Health score", q: "What is the health score?" },
-    AnalysisPreset { key: "guards", label: "Logic guards", q: "Run the logic checks" },
-    AnalysisPreset { key: "diff", label: "Forensic diff", q: "Run a forensic diff of the last two revisions" },
-    AnalysisPreset { key: "monthly", label: "Monthly metrics", q: "Show the monthly metrics" },
-    AnalysisPreset { key: "trace", label: "Trace an activity", q: "Trace {act}" },
-    AnalysisPreset { key: "riskdrivers", label: "Risk drivers", q: "What are the top risk drivers?" },
-    AnalysisPreset { key: "forensic", label: "Delay analysis", q: "Summarise the delay analysis" },
-    AnalysisPreset { key: "costcurve", label: "Cost curve", q: "What does the time-cost curve say?" },
-    AnalysisPreset { key: "report", label: "Report pack", q: "Which reports are ready for the pack?" },
-    AnalysisPreset { key: "crash", label: "Crash to least cost", q: "Crash to least cost" },
-    AnalysisPreset { key: "cleanse", label: "Cleanse", q: "Cleanse the schedule" },
-    AnalysisPreset { key: "openends", label: "Fix open ends", q: "Fix open ends" },
-    AnalysisPreset { key: "uncertainty", label: "Uncertainty template", q: "Apply the uncertainty template" },
-    AnalysisPreset { key: "risks", label: "Identify risks", q: "Identify risks" },
-    AnalysisPreset { key: "fragnet", label: "Insert a fragnet", q: "Insert a fragnet for the latest delay event" },
-    AnalysisPreset { key: "cpahelp", label: "Add-in help", q: "Why is the fragnet tied to the predecessors?" },
-    AnalysisPreset { key: "progress", label: "Record progress", q: "Record progress for this period" },
+    AnalysisPreset {
+        key: "pdate",
+        label: "P80 finish",
+        q: "What is the P80 finish?",
+    },
+    AnalysisPreset {
+        key: "quality",
+        label: "Quality score",
+        q: "What is the schedule quality score?",
+    },
+    AnalysisPreset {
+        key: "health",
+        label: "Health score",
+        q: "What is the health score?",
+    },
+    AnalysisPreset {
+        key: "guards",
+        label: "Logic guards",
+        q: "Run the logic checks",
+    },
+    AnalysisPreset {
+        key: "diff",
+        label: "Forensic diff",
+        q: "Run a forensic diff of the last two revisions",
+    },
+    AnalysisPreset {
+        key: "monthly",
+        label: "Monthly metrics",
+        q: "Show the monthly metrics",
+    },
+    AnalysisPreset {
+        key: "trace",
+        label: "Trace an activity",
+        q: "Trace {act}",
+    },
+    AnalysisPreset {
+        key: "riskdrivers",
+        label: "Risk drivers",
+        q: "What are the top risk drivers?",
+    },
+    AnalysisPreset {
+        key: "forensic",
+        label: "Delay analysis",
+        q: "Summarise the delay analysis",
+    },
+    AnalysisPreset {
+        key: "costcurve",
+        label: "Cost curve",
+        q: "What does the time-cost curve say?",
+    },
+    AnalysisPreset {
+        key: "report",
+        label: "Report pack",
+        q: "Which reports are ready for the pack?",
+    },
+    AnalysisPreset {
+        key: "crash",
+        label: "Crash to least cost",
+        q: "Crash to least cost",
+    },
+    AnalysisPreset {
+        key: "cleanse",
+        label: "Cleanse",
+        q: "Cleanse the schedule",
+    },
+    AnalysisPreset {
+        key: "openends",
+        label: "Fix open ends",
+        q: "Fix open ends",
+    },
+    AnalysisPreset {
+        key: "uncertainty",
+        label: "Uncertainty template",
+        q: "Apply the uncertainty template",
+    },
+    AnalysisPreset {
+        key: "risks",
+        label: "Identify risks",
+        q: "Identify risks",
+    },
+    AnalysisPreset {
+        key: "fragnet",
+        label: "Insert a fragnet",
+        q: "Insert a fragnet for the latest delay event",
+    },
+    AnalysisPreset {
+        key: "cpahelp",
+        label: "Add-in help",
+        q: "Why is the fragnet tied to the predecessors?",
+    },
+    AnalysisPreset {
+        key: "progress",
+        label: "Record progress",
+        q: "Record progress for this period",
+    },
 ];
 
 fn is_word_byte(b: u8) -> bool {
@@ -89,12 +165,14 @@ fn has_any_sub(lo: &str, subs: &[&str]) -> bool {
 
 fn match_cpahelp(lo: &str) -> bool {
     let trimmed = lo.trim_start();
-    let starts_q = ["why", "how", "what", "when", "which", "can", "does", "do", "is"]
-        .iter()
-        .any(|w| {
-            trimmed.starts_with(w)
-                && (trimmed.len() == w.len() || !is_word_byte(trimmed.as_bytes()[w.len()]))
-        });
+    let starts_q = [
+        "why", "how", "what", "when", "which", "can", "does", "do", "is",
+    ]
+    .iter()
+    .any(|w| {
+        trimmed.starts_with(w)
+            && (trimmed.len() == w.len() || !is_word_byte(trimmed.as_bytes()[w.len()]))
+    });
     if !starts_q {
         return false;
     }
@@ -301,7 +379,8 @@ pub fn detect_analysis_intent(q: &str) -> Option<&'static str> {
     if match_openends(&lo) {
         return Some("openends");
     }
-    if has_word(&lo, "cleanse") || has_any_sub(&lo, &["clean up the schedule", "clean up the logic"])
+    if has_word(&lo, "cleanse")
+        || has_any_sub(&lo, &["clean up the schedule", "clean up the logic"])
     {
         return Some("cleanse");
     }
@@ -337,8 +416,15 @@ pub fn detect_analysis_intent(q: &str) -> Option<&'static str> {
     ) {
         return Some("progress");
     }
-    if has_any_sub(&lo, &["forensic diff", "what changed", "compare update", "compare rev"])
-        || has_word(&lo, "diff")
+    if has_any_sub(
+        &lo,
+        &[
+            "forensic diff",
+            "what changed",
+            "compare update",
+            "compare rev",
+        ],
+    ) || has_word(&lo, "diff")
     {
         return Some("diff");
     }
@@ -436,7 +522,12 @@ pub fn detect_analysis_intent(q: &str) -> Option<&'static str> {
     }
     if has_any_word(
         &lo,
-        &["health score", "health scorecard", "health report", "scorecard"],
+        &[
+            "health score",
+            "health scorecard",
+            "health report",
+            "scorecard",
+        ],
     ) {
         return Some("health");
     }
@@ -476,7 +567,10 @@ mod tests {
             assert_eq!(detect_analysis_intent(p.q), Some(p.key), "preset {}", p.key);
         }
         assert_eq!(
-            preset_question("Trace {act}", Some(&json!({"activities": [{"id": "M0", "dur": 0}, {"id": "T5", "dur": 3}]}))),
+            preset_question(
+                "Trace {act}",
+                Some(&json!({"activities": [{"id": "M0", "dur": 0}, {"id": "T5", "dur": 3}]}))
+            ),
             "Trace T5"
         );
     }

@@ -23,7 +23,8 @@ fn pct_sorted_i32(sorted: &[i32], p: f64) -> i32 {
     if sorted.is_empty() {
         return 0;
     }
-    let k = ((p * sorted.len() as f64).ceil() as isize - 1).clamp(0, sorted.len() as isize - 1) as usize;
+    let k = ((p * sorted.len() as f64).ceil() as isize - 1).clamp(0, sorted.len() as isize - 1)
+        as usize;
     sorted[k]
 }
 

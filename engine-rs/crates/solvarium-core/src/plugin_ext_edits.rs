@@ -100,20 +100,19 @@ fn int_in_range(v: Option<&Value>, lo: i64, hi: i64) -> Option<i64> {
         return (n >= lo && n <= hi).then_some(n);
     }
     if let Some(f) = v.as_f64()
-        && f.is_finite() && f.fract() == 0.0 && f >= lo as f64 && f <= hi as f64 {
-            return Some(f as i64);
-        }
+        && f.is_finite()
+        && f.fract() == 0.0
+        && f >= lo as f64
+        && f <= hi as f64
+    {
+        return Some(f as i64);
+    }
     None
 }
 
 /// Validate a change set (`{ label, edits, asOf? }`) against `project`, returning the structural
 /// proposal and display rows.
-pub fn ext_change<F, S>(
-    project: &Value,
-    cs: &Value,
-    day_of: F,
-    solve: S,
-) -> ExtChangeResult
+pub fn ext_change<F, S>(project: &Value, cs: &Value, day_of: F, solve: S) -> ExtChangeResult
 where
     F: Fn(&str) -> Option<i64>,
     S: Fn(&Value) -> Result<(), String>,
@@ -329,9 +328,10 @@ where
             let s_val = row.get("actStart").and_then(Value::as_i64);
             let f_val = row.get("actFinish").and_then(Value::as_i64);
             if let (Some(sv), Some(fv)) = (s_val, f_val)
-                && fv <= sv {
-                    return bad(format!("{aid} finishes before it starts"));
-                }
+                && fv <= sv
+            {
+                return bad(format!("{aid} finishes before it starts"));
+            }
             if row.len() == 1 {
                 return bad(format!("{aid}: give pct, actStart or actFinish"));
             }
@@ -518,7 +518,8 @@ mod tests {
 
     #[test]
     fn rejects_mixed_and_self_link() {
-        let proj = json!({ "activities": [{ "id": "A1", "name": "Start", "dur": 5, "preds": [] }] });
+        let proj =
+            json!({ "activities": [{ "id": "A1", "name": "Start", "dur": 5, "preds": [] }] });
         let r = ext_change(
             &proj,
             &json!({"edits": [{"field": "dur", "activityId": "A1"}]}),

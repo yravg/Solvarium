@@ -144,7 +144,9 @@ pub fn route_offline_playbook(q: &str, has_engine: bool) -> &'static str {
             || lc.contains("earned value")
             || lc.contains("cut-off package")
             || lc.contains("cutoff package")
-            || lc.split(|c: char| !c.is_ascii_alphanumeric()).any(|w| w == "eva"))
+            || lc
+                .split(|c: char| !c.is_ascii_alphanumeric())
+                .any(|w| w == "eva"))
     {
         return "cadence-monthly";
     }
@@ -223,10 +225,22 @@ mod tests {
 
     #[test]
     fn routes_offline_playbooks_in_exact_precedence() {
-        assert_eq!(route_offline_playbook("Run daily 48h work-front", true), "cadence-daily");
+        assert_eq!(
+            route_offline_playbook("Run daily 48h work-front", true),
+            "cadence-daily"
+        );
         assert_eq!(route_offline_playbook("Rank top pDRAG", true), "vbp-pdrag");
-        assert_eq!(route_offline_playbook("Level resource overloads", false), "pb-level");
-        assert_eq!(route_offline_playbook("Check DCMA logic", false), "pb-logic");
-        assert_eq!(route_offline_playbook("Give me a summary", false), "pb-brief");
+        assert_eq!(
+            route_offline_playbook("Level resource overloads", false),
+            "pb-level"
+        );
+        assert_eq!(
+            route_offline_playbook("Check DCMA logic", false),
+            "pb-logic"
+        );
+        assert_eq!(
+            route_offline_playbook("Give me a summary", false),
+            "pb-brief"
+        );
     }
 }

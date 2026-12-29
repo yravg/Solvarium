@@ -140,11 +140,7 @@ pub fn spider_topo_order_typed(n: usize, from_idx: &[u32], to_idx: &[u32]) -> Ve
         }
     }
 
-    if out.len() == n {
-        out
-    } else {
-        Vec::new()
-    }
+    if out.len() == n { out } else { Vec::new() }
 }
 
 /// Batch calendar working-day counter using binary search + prefix sums over `(cal_starts, cal_ends)`.

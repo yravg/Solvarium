@@ -81,11 +81,7 @@ pub fn dsv_forecast_curve_typed(
             } else {
                 f_finishes[i]
             };
-            let rem_frac = if p >= 100.0 {
-                0.0
-            } else {
-                frac(at, fs, ff)
-            };
+            let rem_frac = if p >= 100.0 { 0.0 } else { frac(at, fs, ff) };
             num += weights[i] * (p + (100.0 - p) * rem_frac);
         }
         out[ei] = num / total_w;
@@ -197,7 +193,8 @@ mod tests {
         assert!((planned[1] - ((10.0 * 100.0 + 20.0 * 50.0) / 30.0)).abs() < 1e-9);
         assert!((planned[2] - 100.0).abs() < 1e-9);
 
-        let actual = dsv_actual_curve_typed(&[0.0, 100.0, 200.0], &[0.0, 40.0, 100.0], &ends, 150.0);
+        let actual =
+            dsv_actual_curve_typed(&[0.0, 100.0, 200.0], &[0.0, 40.0, 100.0], &ends, 150.0);
         assert!((actual[0] - 20.0).abs() < 1e-9);
         assert!((actual[1] - 70.0).abs() < 1e-9);
         assert!(actual[2].is_nan());

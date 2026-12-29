@@ -108,6 +108,11 @@ pub fn xlg_plv_ar_ticks_typed(
     let mut out = Vec::with_capacity(ne * 2);
     for i in 0..ne {
         let li = ev_line[i] as usize;
+        if li >= line_joint_len.len() {
+            out.push(f64::NAN);
+            out.push(-1.0);
+            continue;
+        }
         let kp = round_n(ev_joint[i] * line_joint_len[li] / 1000.0, 3);
         let mut found = -1.0f64;
         for r in 0..nr {
@@ -146,7 +151,8 @@ mod tests {
             2880.0,
         );
         assert_eq!(strip, vec![100.0, 1.22, 10.0, 2.44]);
-        let fc = xlg_plv_lay_forecast_batch_typed(0.0, 200.0, &[100.0], 50.0, 200.0, 1, 1440.0, 12.0);
+        let fc =
+            xlg_plv_lay_forecast_batch_typed(0.0, 200.0, &[100.0], 50.0, 200.0, 1, 1440.0, 12.0);
         assert_eq!(fc, vec![4320.0, 720.0, 720.0]);
     }
 }

@@ -57,9 +57,19 @@ mod tests {
 
     #[test]
     fn ranks_critical_and_opt_gains() {
-        let crit = forensics_recovery_crit_rank_typed(&[1, 1, 0, 1], &[0.0, 0.0, 0.0, 5.0], &[4.0, 10.0, 20.0, 15.0]);
+        let crit = forensics_recovery_crit_rank_typed(
+            &[1, 1, 0, 1],
+            &[0.0, 0.0, 0.0, 5.0],
+            &[4.0, 10.0, 20.0, 15.0],
+        );
         assert_eq!(crit, vec![1, 0]);
-        let gains = forensics_recovery_opt_gains_typed(&[0, 0, 1], &[5.0, 5.0, 5.0], &[20.0, 30.0, 25.0], &[18.0, 22.0, 10.0], 8);
+        let gains = forensics_recovery_opt_gains_typed(
+            &[0, 0, 1],
+            &[5.0, 5.0, 5.0],
+            &[20.0, 30.0, 25.0],
+            &[18.0, 22.0, 10.0],
+            8,
+        );
         assert_eq!(gains, vec![2.0, 1.0, 30.0, 22.0, 8.0, 0.0, 20.0, 18.0, 2.0]);
     }
 }

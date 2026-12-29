@@ -33,10 +33,7 @@ pub fn schedgen_apply_plan_typed(
             if row_apply[r] != 0 && act_has_req[a] == 0 {
                 out[r] = 1;
             }
-        } else if row_kind[r] == 2
-            && row_link_ticked[r] != 0
-            && row_link_pred_exists[r] == 0
-        {
+        } else if row_kind[r] == 2 && row_link_ticked[r] != 0 && row_link_pred_exists[r] == 0 {
             out[r] = 2;
         }
     }

@@ -51,9 +51,9 @@ pub use p6_memo::{
     safe_memo,
 };
 pub use p6_task_fields::{
-    ACTIVITY_TYPES, AssignmentRow, DUR_TYPES, DerivedDemand, P6ActivityTaskFields, P6TaskPatchValue,
-    P6TaskRow, PCT_TYPES, derive_demand, dur_code, dur_xml, fields_from_row, pct_code, pct_xml,
-    task_patch,
+    ACTIVITY_TYPES, AssignmentRow, DUR_TYPES, DerivedDemand, P6ActivityTaskFields,
+    P6TaskPatchValue, P6TaskRow, PCT_TYPES, derive_demand, dur_code, dur_xml, fields_from_row,
+    pct_code, pct_xml, task_patch,
 };
 pub use parity_interchange_audit::{
     AUDIT_HORIZON, AUDIT_START_ISO, FixtureSummary, FormatParityRow, InterchangeAuditReport,

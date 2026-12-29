@@ -152,9 +152,10 @@ pub fn out_of_seq(activities: &[UpdateActivity]) -> BTreeSet<String> {
         for p in &a.preds {
             if p.link_type == "FS"
                 && let Some(&q) = by_id.get(p.id.as_str())
-                    && (!is_done(q) || q.act_finish.is_some_and(|qf| qf > a_start)) {
-                        s.insert(a.id.clone());
-                    }
+                && (!is_done(q) || q.act_finish.is_some_and(|qf| qf > a_start))
+            {
+                s.insert(a.id.clone());
+            }
         }
     }
     s

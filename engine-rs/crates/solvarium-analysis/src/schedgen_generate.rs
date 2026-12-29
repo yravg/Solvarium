@@ -51,7 +51,9 @@ pub fn schedgen_generate_peak_caps_typed(
 
     for i in 0..na {
         let st = req_off[i] as usize;
-        let en = (req_off[i + 1] as usize).min(req_res.len()).min(req_qty.len());
+        let en = (req_off[i + 1] as usize)
+            .min(req_res.len())
+            .min(req_qty.len());
         let es = act_es[i].max(0) as usize;
         let span = (act_ef[i] - act_es[i]).max(1) as usize;
         let end_t = (es + span).min(hist_len);

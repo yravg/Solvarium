@@ -14,7 +14,9 @@ use crate::xlsx_xml::{
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize, Default)]
 #[serde(untagged)]
 pub enum NtpCellValue {
-    Error { err: String },
+    Error {
+        err: String,
+    },
     Bool(bool),
     Number(f64),
     String(String),
@@ -269,7 +271,10 @@ fn try_parse_ref_prefix(src: &str) -> Option<(RefAst, usize)> {
             k += 1;
         }
         let rs = k;
-        if !bytes.get(k).is_some_and(|b| b.is_ascii_digit() && *b != b'0') {
+        if !bytes
+            .get(k)
+            .is_some_and(|b| b.is_ascii_digit() && *b != b'0')
+        {
             return None;
         }
         while k < bytes.len() && bytes[k].is_ascii_digit() {
@@ -334,7 +339,10 @@ fn tokenize(src: &str) -> Result<Vec<Token>, EvalErr> {
                 j += 1;
             }
             if rest.as_bytes().get(j) == Some(&b'.')
-                && rest.as_bytes().get(j + 1).is_some_and(|b| b.is_ascii_digit())
+                && rest
+                    .as_bytes()
+                    .get(j + 1)
+                    .is_some_and(|b| b.is_ascii_digit())
             {
                 j += 1;
                 while j < rest.len() && rest.as_bytes()[j].is_ascii_digit() {
@@ -620,17 +628,35 @@ fn compare_vals(a: &NtpCellValue, b: &NtpCellValue) -> i8 {
     }
     match (av, bv) {
         (NtpCellValue::Number(x), NtpCellValue::Number(y)) => {
-            if x < y { -1 } else if x > y { 1 } else { 0 }
+            if x < y {
+                -1
+            } else if x > y {
+                1
+            } else {
+                0
+            }
         }
         (NtpCellValue::String(x), NtpCellValue::String(y)) => {
             let xl = ascii_low(&x);
             let yl = ascii_low(&y);
-            if xl < yl { -1 } else if xl > yl { 1 } else { 0 }
+            if xl < yl {
+                -1
+            } else if xl > yl {
+                1
+            } else {
+                0
+            }
         }
         (NtpCellValue::Bool(x), NtpCellValue::Bool(y)) => {
             let xi = u8::from(x);
             let yi = u8::from(y);
-            if xi < yi { -1 } else if xi > yi { 1 } else { 0 }
+            if xi < yi {
+                -1
+            } else if xi > yi {
+                1
+            } else {
+                0
+            }
         }
         _ => 0,
     }
@@ -942,11 +968,7 @@ impl<'a> Evaluator<'a> {
             }
             "IFERROR" => {
                 let v = self.ev(arg(0))?;
-                if v.is_err() {
-                    self.ev(arg(1))
-                } else {
-                    Ok(v)
-                }
+                if v.is_err() { self.ev(arg(1)) } else { Ok(v) }
             }
             "IFNA" => {
                 let v = self.ev(arg(0))?;
@@ -971,7 +993,10 @@ impl<'a> Evaluator<'a> {
                     return Ok(NtpCellValue::err("#NUM!"));
                 }
                 let iso = serial_to_iso(d);
-                match edate_iso(&iso, m.trunc() as i64).ok().and_then(|s| iso_to_serial(&s)) {
+                match edate_iso(&iso, m.trunc() as i64)
+                    .ok()
+                    .and_then(|s| iso_to_serial(&s))
+                {
                     Some(ser) if ser >= 1 => Ok(NtpCellValue::Number(ser as f64)),
                     _ => Ok(NtpCellValue::err("#NUM!")),
                 }
@@ -1055,15 +1080,8 @@ impl<'a> Evaluator<'a> {
                 } else {
                     m.map_or(r.c1, |x| x.c2)
                 };
-                let f = m.map(|x| {
-                    format!(
-                        "{}{}:{}{}",
-                        idx_to_col(x.c1),
-                        x.r1,
-                        idx_to_col(x.c2),
-                        x.r2
-                    )
-                });
+                let f =
+                    m.map(|x| format!("{}{}:{}{}", idx_to_col(x.c1), x.r1, idx_to_col(x.c2), x.r2));
                 self.push_step(
                     "merge",
                     Some(format!("{}{}", idx_to_col(r.c1), r.r1)),
@@ -1123,9 +1141,7 @@ pub fn eval_ntp(input: &EvalNtpInput) -> EvalNtpResult {
         if c.f.is_none() {
             continue;
         }
-        let (value, how) = ev
-            .eval_cell(c)
-            .unwrap_or_else(|_| (c.v.clone(), "kept"));
+        let (value, how) = ev.eval_cell(c).unwrap_or_else(|_| (c.v.clone(), "kept"));
         let cached = c.v.clone();
         let changed = how == "computed" && !value.same(&cached);
         out_cells.push(EvalNtpCellResult {
@@ -1168,8 +1184,7 @@ pub fn trace_ntp(input: &EvalNtpInput, target_ref: &str) -> TraceNtpResult {
     let mut steps = Vec::new();
     let (value, how) = {
         let mut ev = Evaluator::new(input, Some(&mut steps));
-        ev.eval_cell(c)
-            .unwrap_or_else(|_| (c.v.clone(), "kept"))
+        ev.eval_cell(c).unwrap_or_else(|_| (c.v.clone(), "kept"))
     };
     TraceNtpResult {
         ref_: c.ref_.clone(),
@@ -1227,9 +1242,9 @@ pub fn ntp_dependents(
 
     let mut name_ref: BTreeMap<String, Option<RefAst>> = BTreeMap::new();
     for n in &input.names {
-        name_ref.entry(ascii_low(&n.name)).or_insert_with(|| {
-            parse_ref_exact(n.ref_.strip_prefix('=').unwrap_or(&n.ref_))
-        });
+        name_ref
+            .entry(ascii_low(&n.name))
+            .or_insert_with(|| parse_ref_exact(n.ref_.strip_prefix('=').unwrap_or(&n.ref_)));
     }
 
     fn walk_reads(
@@ -1300,11 +1315,10 @@ pub fn ntp_dependents(
             reads_cell(rs, tr)
         } else {
             rs.iter().position(|(r_opt, name_opt)| {
-                name_opt.as_ref().is_some_and(|nm| {
-                    bar_names
-                        .iter()
-                        .any(|bn| ascii_low(bn) == ascii_low(nm))
-                }) || (name_opt.is_none() && r_opt.as_ref().is_some_and(on_bar))
+                name_opt
+                    .as_ref()
+                    .is_some_and(|nm| bar_names.iter().any(|bn| ascii_low(bn) == ascii_low(nm)))
+                    || (name_opt.is_none() && r_opt.as_ref().is_some_and(on_bar))
             })
         };
         if let Some(idx) = hit_idx {
@@ -1493,7 +1507,11 @@ pub fn ntp_sheet_cells(sheet_xml: &str, sst: &[String]) -> Vec<NtpCellInputWire>
                         shared.insert(si_key.clone(), (ft.clone(), row, col));
                     }
                     shared.get(&si_key).map(|(bf, br, bc)| {
-                        shift_ntp_formula(bf, row as isize - *br as isize, col as isize - *bc as isize)
+                        shift_ntp_formula(
+                            bf,
+                            row as isize - *br as isize,
+                            col as isize - *bc as isize,
+                        )
                     })
                 } else {
                     f_text
@@ -1504,12 +1522,7 @@ pub fn ntp_sheet_cells(sheet_xml: &str, sst: &[String]) -> Vec<NtpCellInputWire>
         } else {
             None
         };
-        out.push(NtpCellInputWire {
-            ref_: a1,
-            f,
-            v,
-            s,
-        });
+        out.push(NtpCellInputWire { ref_: a1, f, v, s });
     }
     out
 }

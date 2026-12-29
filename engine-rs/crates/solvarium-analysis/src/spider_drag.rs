@@ -106,10 +106,25 @@ mod tests {
 
     #[test]
     fn drag_hours_and_adjust_bounds_work() {
-        let hrs = spider_drag_compute_hours_typed(&[100.0, 80.0], &[82.0, 100.0], &[8.0, 8.0], &[1, 1], 1.0, 0, 0);
+        let hrs = spider_drag_compute_hours_typed(
+            &[100.0, 80.0],
+            &[82.0, 100.0],
+            &[8.0, 8.0],
+            &[1, 1],
+            1.0,
+            0,
+            0,
+        );
         assert_eq!(hrs, vec![18.0, 2.25, -20.0, -2.5]);
 
-        let adj = spider_drag_adjust_bounds_typed(&[0, 2], &[1, 0], &[10.0, 74.0], &[0.0], &[16.0], &[32.0]);
+        let adj = spider_drag_adjust_bounds_typed(
+            &[0, 2],
+            &[1, 0],
+            &[10.0, 74.0],
+            &[0.0],
+            &[16.0],
+            &[32.0],
+        );
         assert_eq!(adj, vec![1.0, 64.0]);
     }
 }

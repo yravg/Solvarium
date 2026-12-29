@@ -25,11 +25,7 @@ pub const EDIT_KINDS_COVERED: [&str; 11] = [
     "constraint",
 ];
 
-pub const EDIT_KINDS_UNCOVERED: [&str; 3] = [
-    "constraint-other",
-    "calendar-unknown",
-    "demand-crew",
-];
+pub const EDIT_KINDS_UNCOVERED: [&str; 3] = ["constraint-other", "calendar-unknown", "demand-crew"];
 
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub struct SpiderEditEntry {
@@ -62,7 +58,11 @@ fn str_v(v: Option<&Value>) -> String {
 fn nz(v: Option<&Value>) -> f64 {
     match v {
         Some(Value::Number(n)) => n.as_f64().filter(|x| x.is_finite()).unwrap_or(0.0),
-        Some(Value::String(s)) => s.parse::<f64>().ok().filter(|x| x.is_finite()).unwrap_or(0.0),
+        Some(Value::String(s)) => s
+            .parse::<f64>()
+            .ok()
+            .filter(|x| x.is_finite())
+            .unwrap_or(0.0),
         _ => 0.0,
     }
 }
@@ -136,7 +136,10 @@ fn cstr_of(a: &Value) -> CstrSummary {
             match t {
                 "SNET" => snet = day,
                 "FNLT" => fnlt = day,
-                _ => other.push(format!("{t}:{}", day.map(|d| d.to_string()).unwrap_or_default())),
+                _ => other.push(format!(
+                    "{t}:{}",
+                    day.map(|d| d.to_string()).unwrap_or_default()
+                )),
             }
         }
     }
@@ -218,11 +221,19 @@ pub fn sync_spider_source_with_base(project: &Value, base: &Value) -> SyncSpider
                 if h == 0.0 {
                     let wh = {
                         let v = nz(c.get("WorkHours"));
-                        if v != 0.0 { v } else { w.map_or(0.0, |wv| nz(wv.get("WorkHours"))) }
+                        if v != 0.0 {
+                            v
+                        } else {
+                            w.map_or(0.0, |wv| nz(wv.get("WorkHours")))
+                        }
                     };
                     let wd = {
                         let v = nz(c.get("WorkDays"));
-                        if v != 0.0 { v } else { w.map_or(0.0, |wv| nz(wv.get("WorkDays"))) }
+                        if v != 0.0 {
+                            v
+                        } else {
+                            w.map_or(0.0, |wv| nz(wv.get("WorkDays")))
+                        }
                     };
                     if wd != 0.0 {
                         h = wh / wd;
@@ -361,8 +372,7 @@ pub fn sync_spider_source_with_base(project: &Value, base: &Value) -> SyncSpider
             ] {
                 if let Some(arr) = obj.get_mut(table).and_then(Value::as_array_mut) {
                     arr.retain(|r| {
-                        str_v(r.get(col1)) != *id
-                            && col2.is_none_or(|c2| str_v(r.get(c2)) != *id)
+                        str_v(r.get(col1)) != *id && col2.is_none_or(|c2| str_v(r.get(c2)) != *id)
                     });
                 }
             }
@@ -444,14 +454,20 @@ pub fn sync_spider_source_with_base(project: &Value, base: &Value) -> SyncSpider
                 let ham = str_v(row.get("DPH")) == "Hammock" || str_v(a.get("kind")) == "LOE";
                 if eff_dur > 0.0 {
                     let hrs = fmt_num6(eff_dur * hpd);
-                    row.insert("DPH".to_string(), json!(if ham { "Hammock" } else { "Duration" }));
+                    row.insert(
+                        "DPH".to_string(),
+                        json!(if ham { "Hammock" } else { "Duration" }),
+                    );
                     row.insert("DurPlan".to_string(), json!(hrs));
                     row.insert("DurPlanD".to_string(), json!(fmt_num6(eff_dur)));
                     if nz(row.get("VolPlan")) == 0.0 {
                         row.insert("VolPlan".to_string(), json!(hrs));
                     }
                 } else {
-                    row.insert("DPH".to_string(), json!(if ham { "Hammock" } else { "Milestone" }));
+                    row.insert(
+                        "DPH".to_string(),
+                        json!(if ham { "Hammock" } else { "Milestone" }),
+                    );
                     row.remove("DurPlan");
                     row.remove("DurPlanD");
                     if nz(row.get("VolPlan")) == 0.0 {
@@ -540,14 +556,11 @@ pub fn sync_spider_source_with_base(project: &Value, base: &Value) -> SyncSpider
             }
             let pid = str_v(p.get("id"));
             let ltype = p.get("type").and_then(Value::as_str).unwrap_or("FS");
-            if let Some(links) = out
-                .as_object_mut()
-                .and_then(|m| {
-                    m.entry("links".to_string())
-                        .or_insert_with(|| Value::Array(Vec::new()))
-                        .as_array_mut()
-                })
-            {
+            if let Some(links) = out.as_object_mut().and_then(|m| {
+                m.entry("links".to_string())
+                    .or_insert_with(|| Value::Array(Vec::new()))
+                    .as_array_mut()
+            }) {
                 let before = links.len();
                 links.retain(|l| !is_active_link(l, &pid, &id, ltype));
                 if links.len() != before {
@@ -628,53 +641,53 @@ pub fn sync_spider_source_with_base(project: &Value, base: &Value) -> SyncSpider
                             .iter_mut()
                             .find(|x| is_active_link(x, &pid, &id, ltype))
                     {
-                            let is_vol = str_v(l.get("LagType")) == "Volume"
-                                && (p
-                                    .get("spider")
-                                    .and_then(|s| s.get("lagType"))
-                                    .and_then(Value::as_str)
-                                    == Some("Volume")
-                                    || p.get("lagType").and_then(Value::as_str) == Some("Volume"));
-                            if !is_vol {
-                                let lcal = {
-                                    let c = str_v(l.get("Calen"));
-                                    if !c.is_empty() {
-                                        c
-                                    } else {
-                                        cur_act
-                                            .get(&pid)
-                                            .map(|pa| str_v(pa.get("cal")))
-                                            .filter(|s| !s.is_empty())
-                                            .unwrap_or_else(|| main_cal.clone())
-                                    }
-                                };
-                                let hpd = hpd_by_cal
-                                    .get(&lcal)
-                                    .or_else(|| hpd_by_cal.get(&a_cal))
-                                    .or_else(|| hpd_by_cal.get(&default_cal))
-                                    .copied()
-                                    .unwrap_or(8.0);
-                                if let Some(lobj) = l.as_object_mut() {
-                                    lobj.insert("LagType".to_string(), json!("Time"));
-                                    lobj.insert("LagUnit".to_string(), json!("Hour"));
-                                    if plag != 0.0 {
-                                        lobj.insert("Lag".to_string(), json!(fmt_num6(plag * hpd)));
-                                    } else {
-                                        lobj.remove("Lag");
-                                    }
+                        let is_vol = str_v(l.get("LagType")) == "Volume"
+                            && (p
+                                .get("spider")
+                                .and_then(|s| s.get("lagType"))
+                                .and_then(Value::as_str)
+                                == Some("Volume")
+                                || p.get("lagType").and_then(Value::as_str) == Some("Volume"));
+                        if !is_vol {
+                            let lcal = {
+                                let c = str_v(l.get("Calen"));
+                                if !c.is_empty() {
+                                    c
+                                } else {
+                                    cur_act
+                                        .get(&pid)
+                                        .map(|pa| str_v(pa.get("cal")))
+                                        .filter(|s| !s.is_empty())
+                                        .unwrap_or_else(|| main_cal.clone())
                                 }
-                                applied.push(SpiderEditEntry {
-                                    kind: "lag".to_string(),
-                                    id: id.clone(),
-                                    detail: Some(json!(format!(
-                                        "{pid}>{id} {} -> {}",
-                                        fmt_num6(old_lag),
-                                        fmt_num6(plag)
-                                    ))),
-                                    to: Some(json!(plag)),
-                                });
+                            };
+                            let hpd = hpd_by_cal
+                                .get(&lcal)
+                                .or_else(|| hpd_by_cal.get(&a_cal))
+                                .or_else(|| hpd_by_cal.get(&default_cal))
+                                .copied()
+                                .unwrap_or(8.0);
+                            if let Some(lobj) = l.as_object_mut() {
+                                lobj.insert("LagType".to_string(), json!("Time"));
+                                lobj.insert("LagUnit".to_string(), json!("Hour"));
+                                if plag != 0.0 {
+                                    lobj.insert("Lag".to_string(), json!(fmt_num6(plag * hpd)));
+                                } else {
+                                    lobj.remove("Lag");
+                                }
                             }
+                            applied.push(SpiderEditEntry {
+                                kind: "lag".to_string(),
+                                id: id.clone(),
+                                detail: Some(json!(format!(
+                                    "{pid}>{id} {} -> {}",
+                                    fmt_num6(old_lag),
+                                    fmt_num6(plag)
+                                ))),
+                                to: Some(json!(plag)),
+                            });
                         }
+                    }
                 }
             }
         }
@@ -728,7 +741,9 @@ pub fn sync_spider_source_with_base(project: &Value, base: &Value) -> SyncSpider
                     .as_array_mut()
             }) {
                 if new_n == 0.0 {
-                    assigns.retain(|r| !(str_v(r.get("OperCode")) == id && str_v(r.get("ResCode")) == rid));
+                    assigns.retain(|r| {
+                        !(str_v(r.get("OperCode")) == id && str_v(r.get("ResCode")) == rid)
+                    });
                 } else {
                     let mut found = false;
                     let mut kept = Vec::with_capacity(assigns.len());
@@ -763,7 +778,11 @@ pub fn sync_spider_source_with_base(project: &Value, base: &Value) -> SyncSpider
             applied.push(SpiderEditEntry {
                 kind: "demand".to_string(),
                 id: id.clone(),
-                detail: Some(json!(format!("{rid} {} -> {}", fmt_num6(old_n), fmt_num6(new_n)))),
+                detail: Some(json!(format!(
+                    "{rid} {} -> {}",
+                    fmt_num6(old_n),
+                    fmt_num6(new_n)
+                ))),
                 to: Some(json!(new_n)),
             });
         }
@@ -864,7 +883,10 @@ mod tests {
         assert!(res.changed);
         assert!(res.unsupported.is_empty());
         assert_eq!(res.applied.len(), 3);
-        assert_eq!(res.project["spiderSource"]["activities"][0]["DurPlan"], "56");
+        assert_eq!(
+            res.project["spiderSource"]["activities"][0]["DurPlan"],
+            "56"
+        );
         assert_eq!(res.project["spiderSource"]["resources"][0]["Number"], "4");
     }
 }

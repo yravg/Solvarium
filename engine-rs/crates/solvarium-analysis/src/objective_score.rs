@@ -146,8 +146,8 @@ mod tests {
     #[test]
     fn test_mobilisation_counts_gaps() {
         let usage = [
-            1.0, 1.0, 0.0, 0.0, 1.0, 0.0, 0.0, 0.0, 0.0, 1.0,
-            0.0, 2.0, 2.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0,
+            1.0, 1.0, 0.0, 0.0, 1.0, 0.0, 0.0, 0.0, 0.0, 1.0, 0.0, 2.0, 2.0, 0.0, 0.0, 0.0, 0.0,
+            0.0, 0.0, 0.0,
         ];
         let res = objective_mobilisation_typed(&usage, 10, 2, 2);
         assert_eq!(res, vec![3, 2, 1]);

@@ -257,7 +257,12 @@ pub fn check_matrix(groups: &[CorrGroupInput]) -> CheckMatrixResult {
 
 fn compute_ranks(xs: &[f64]) -> Vec<f64> {
     let n = xs.len();
-    let mut idx: Vec<(f64, usize)> = xs.iter().copied().enumerate().map(|(i, v)| (v, i)).collect();
+    let mut idx: Vec<(f64, usize)> = xs
+        .iter()
+        .copied()
+        .enumerate()
+        .map(|(i, v)| (v, i))
+        .collect();
     idx.sort_by(|a, b| a.0.total_cmp(&b.0));
     let mut r = vec![0.0_f64; n];
     let mut i = 0;

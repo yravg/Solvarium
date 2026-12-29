@@ -118,7 +118,11 @@ fn pert_inv_with_cache(
         }
     }
     let span = cdf[hi] - cdf[lo];
-    let f = if span > 0.0 { (u - cdf[lo]) / span } else { 0.0 };
+    let f = if span > 0.0 {
+        (u - cdf[lo]) / span
+    } else {
+        0.0
+    };
     o + r * ((lo as f64) + f) / 256.0
 }
 

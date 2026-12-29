@@ -119,7 +119,9 @@ pub fn spider_rsc_first_conflict_typed(
                 pts.push(b.min(occ_e[oi]));
             } else if oi + 1 < occ_seg_off.len() {
                 let st = occ_seg_off[oi] as usize;
-                let en = (occ_seg_off[oi + 1] as usize).min(occ_seg_s.len()).min(occ_seg_e.len());
+                let en = (occ_seg_off[oi + 1] as usize)
+                    .min(occ_seg_s.len())
+                    .min(occ_seg_e.len());
                 for k in st..en {
                     let x = occ_seg_s[k];
                     let y = occ_seg_e[k];
@@ -167,7 +169,9 @@ pub fn spider_rsc_first_conflict_typed(
                     occ_s[oi] < r && occ_e[oi] > l
                 } else if oi + 1 < occ_seg_off.len() {
                     let st = occ_seg_off[oi] as usize;
-                    let en = (occ_seg_off[oi + 1] as usize).min(occ_seg_s.len()).min(occ_seg_e.len());
+                    let en = (occ_seg_off[oi + 1] as usize)
+                        .min(occ_seg_s.len())
+                        .min(occ_seg_e.len());
                     let mut hit = false;
                     for m in st..en {
                         if occ_seg_s[m] < r && occ_seg_e[m] > l {
@@ -262,7 +266,12 @@ mod tests {
         );
         assert_eq!(cf, vec![1.0, 30.0, 0.0, 10.0]);
 
-        let tw = spider_rsc_team_weights_batch_typed(&[f64::NAN, f64::NAN], &[0.0, 5.0], &[3.0, 2.0], 4.0);
+        let tw = spider_rsc_team_weights_batch_typed(
+            &[f64::NAN, f64::NAN],
+            &[0.0, 5.0],
+            &[3.0, 2.0],
+            4.0,
+        );
         assert_eq!(tw, vec![3.0, 0.0]);
     }
 }

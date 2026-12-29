@@ -251,7 +251,7 @@ export function plannedCurve(steps: DsvDashStep[] | null | undefined, ends: DsvP
 }
 export function actualCurve(points: Array<{ at: number; pct: number }>, ends: DsvPeriodEnd[], dataDate: number): Array<number | null> {
   if (!ends.length) return [];
-  if (!points.length) return ends.map((e) => (e.at > dataDate ? null : 0));
+  if (!points.length) return ends.map((e) => (e.at > dataDate ? null : (points[0] as { pct: number }).pct));
   const m = points.length;
   const ptAts = new Float64Array(m);
   const ptPcts = new Float64Array(m);

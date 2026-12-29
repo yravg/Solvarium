@@ -15,7 +15,11 @@ pub fn quality_metrics_composite_typed(
     severities: &[f64],
     gates: &[u8],
 ) -> Vec<f64> {
-    let n = result_codes.len().min(weights.len()).min(severities.len()).min(gates.len());
+    let n = result_codes
+        .len()
+        .min(weights.len())
+        .min(severities.len())
+        .min(gates.len());
     let mut base = 0.0;
     let mut den = 0.0;
     let mut got = 0.0;
@@ -47,7 +51,15 @@ pub fn quality_metrics_composite_typed(
     if gated {
         vec![0.0, base, 1.0]
     } else {
-        vec![if den > 0.0 { (100.0 * got) / den } else { f64::NAN }, base, 0.0]
+        vec![
+            if den > 0.0 {
+                (100.0 * got) / den
+            } else {
+                f64::NAN
+            },
+            base,
+            0.0,
+        ]
     }
 }
 
@@ -75,7 +87,8 @@ pub fn quality_metrics_alice_chain_typed(
 
     let mut seen = vec![0u8; n];
     let mut stack: Vec<usize> = Vec::new();
-    let valid_start = start_idx >= 0 && (start_idx as usize) < n && is_crit[start_idx as usize] != 0;
+    let valid_start =
+        start_idx >= 0 && (start_idx as usize) < n && is_crit[start_idx as usize] != 0;
     let valid_sink = sink_idx >= 0 && (sink_idx as usize) < n && is_crit[sink_idx as usize] != 0;
     if valid_start {
         let s = start_idx as usize;
@@ -156,7 +169,11 @@ pub fn quality_metrics_start_peak_and_cost_var_typed(
         }
     }
 
-    let denom = if work_count > 0 { work_count as f64 } else { 1.0 };
+    let denom = if work_count > 0 {
+        work_count as f64
+    } else {
+        1.0
+    };
     let ratio = peak as f64 / denom;
     let cv = if bcwp > 0.0 {
         (bcwp - acwp) / bcwp
@@ -172,7 +189,12 @@ mod tests {
 
     #[test]
     fn composite_chain_and_peak_work() {
-        let comp = quality_metrics_composite_typed(&[2, 1, 0, 3], &[10.0, 10.0, 10.0, 5.0], &[1.0, 1.0, 2.0, 1.0], &[0, 0, 0, 0]);
+        let comp = quality_metrics_composite_typed(
+            &[2, 1, 0, 3],
+            &[10.0, 10.0, 10.0, 5.0],
+            &[1.0, 1.0, 2.0, 1.0],
+            &[0, 0, 0, 0],
+        );
         assert!((comp[0] - (100.0 * 15.0 / 40.0)).abs() < 1e-12);
         assert_eq!(comp[1], 30.0);
         assert_eq!(comp[2], 0.0);

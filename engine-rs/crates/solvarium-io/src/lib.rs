@@ -130,6 +130,10 @@ pub use scnf::{
     SpiderRawSeries, SpiderUnknownBit, WriteScnfInput, decode_scnf, import_spider_modes, read_scnf,
     write_scnf,
 };
+pub use scurve_xlsx::{
+    EarnedHoursExportResult, SCurveExportResult, SCurvePeriodRow, SCurveSeries, SCurveTotals,
+    SCurveWbsRow, build_scurve_series, export_earned_hours_xlsx, export_scurve_xlsx,
+};
 pub use tabular::{
     ActivityListOpts, ActivityListResult, DroppedLink, HeaderCols, HeaderMapping, ListSummary,
     RefusedRow, TabularActivity, TabularActivityExt, TabularAnalyzeOpts, TabularAnalyzeResult,
@@ -137,10 +141,6 @@ pub use tabular::{
     UniversalProject, UniversalResult, UniversalSheets, analyze_tabular_grid,
     auto_map_tabular_header, map_list_header, normalize_universal_sheets, parse_csv_rows,
     read_activity_list, read_csv_activity_list,
-};
-pub use scurve_xlsx::{
-    EarnedHoursExportResult, SCurveExportResult, SCurvePeriodRow, SCurveSeries, SCurveTotals,
-    SCurveWbsRow, build_scurve_series, export_earned_hours_xlsx, export_scurve_xlsx,
 };
 pub use what_if_template::{
     WhatIfBarFrom, WhatIfBarSpec, WhatIfRewriteResult, WhatIfRowPlan, WhatIfTemplateError,
@@ -158,9 +158,10 @@ pub use xlsx_gantt::{
     GanttDateHeader, MergeRect, ParsedCell, ParsedSheet, SheetInfo, SimpleXlsxSheet,
     UncertaintyRow, XlsxGanttError, add_days, apply_tint, col_to_idx, csv_to_workbook,
     days_between, find_date_header, idx_to_col, is_date_1904, iso_to_serial, list_sheets,
-    list_workbook_sheets, parse_shared_strings, parse_sheet, parse_text_date as gantt_parse_text_date,
-    parse_theme, pick_sheet, serial_to_iso, sheet_candidates, slug as gantt_slug,
-    uncertainty_to_workbook, unxml, write_simple_xlsx, xml_escape,
+    list_workbook_sheets, parse_shared_strings, parse_sheet,
+    parse_text_date as gantt_parse_text_date, parse_theme, pick_sheet, serial_to_iso,
+    sheet_candidates, slug as gantt_slug, uncertainty_to_workbook, unxml, write_simple_xlsx,
+    xml_escape,
 };
 pub use xlsx_names::{
     BarSpan, DefinedNameEntry, NamedRef, OrphanNamedRef, RemapNamesInput, RemapNamesResult,

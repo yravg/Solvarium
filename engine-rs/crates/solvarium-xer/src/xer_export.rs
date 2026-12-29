@@ -154,13 +154,7 @@ pub fn slug(s: &str) -> String {
 
 /// Build an export filename `<code_slug>_<label_slug>_<dataDate_slug><ext>`.
 pub fn export_filename(code: &str, label: &str, data_date: &str, ext: &str) -> String {
-    format!(
-        "{}_{}_{}{}",
-        slug(code),
-        slug(label),
-        slug(data_date),
-        ext
-    )
+    format!("{}_{}_{}{}", slug(code), slug(label), slug(data_date), ext)
 }
 
 fn fmt_num(v: f64) -> String {
@@ -280,7 +274,14 @@ pub fn change_note(prov: &ProvenanceSummary, from_label: &str, to_label: &str) -
         let durs: Vec<String> = prov
             .durations
             .iter()
-            .map(|d| format!("{} {} \u{2192} {} d", d.id, fmt_num(d.before), fmt_num(d.after)))
+            .map(|d| {
+                format!(
+                    "{} {} \u{2192} {} d",
+                    d.id,
+                    fmt_num(d.before),
+                    fmt_num(d.after)
+                )
+            })
             .collect();
         parts.push(format!(
             "Durations changed ({}): {}.",
@@ -342,10 +343,7 @@ pub fn stable_ids(
             })
             .or_else(|| wbs_tbl.rows.first())
             .ok_or(XerExportError::EmptyTable("PROJWBS"))?;
-        root_row
-            .get(id_idx)
-            .cloned()
-            .unwrap_or_default()
+        root_row.get(id_idx).cloned().unwrap_or_default()
     };
 
     let mut map: HashMap<String, String> = HashMap::new();
@@ -768,12 +766,20 @@ fn options_xml(tbl: &XerTable, row: &[String]) -> String {
         "<ScheduleOptions>{}{}{}{}{}{}{}{}{}</ScheduleOptions>",
         xml_tag(
             "OutOfSequenceScheduleType",
-            if po { "Progress Override" } else { "Retained Logic" }
+            if po {
+                "Progress Override"
+            } else {
+                "Retained Logic"
+            }
         ),
         xml_tag_bool("UseProgressOverride", po),
         xml_tag(
             "RelationshipLagCalendar",
-            x_lagcal(row_val(Some(tbl), row, "sched_calendar_on_relationship_lag"))
+            x_lagcal(row_val(
+                Some(tbl),
+                row,
+                "sched_calendar_on_relationship_lag"
+            ))
         ),
         xml_tag(
             "ComputeTotalFloatType",
@@ -795,10 +801,7 @@ fn options_xml(tbl: &XerTable, row: &[String]) -> String {
             "IncludeExternalLinks",
             row_val(Some(tbl), row, "sched_outer_depend_type") == "SD_Both"
         ),
-        xml_tag_bool(
-            "UseExpectedFinishDates",
-            yes("sched_use_expect_end_flag")
-        ),
+        xml_tag_bool("UseExpectedFinishDates", yes("sched_use_expect_end_flag")),
     )
 }
 
@@ -871,12 +874,7 @@ fn activity_xml(tbl: &XerTable, row: &[String], root_wbs_id: Option<&str>) -> St
 
 /// Canonical P6 XML (`APIBusinessObjects`) writer matching `app/src/io/p6xmlWrite.ts::writeP6XML`.
 pub fn write_p6xml(doc: &XerDocument) -> String {
-    let raw_ver = doc
-        .header
-        .split('\t')
-        .nth(1)
-        .unwrap_or("")
-        .trim();
+    let raw_ver = doc.header.split('\t').nth(1).unwrap_or("").trim();
     let stripped_ver = raw_ver
         .strip_prefix("P6 XML")
         .map(str::trim_start)
@@ -1100,9 +1098,7 @@ pub fn write_p6xml(doc: &XerDocument) -> String {
                     continue;
                 }
                 let parent = row_val(wbs_tbl, w, "parent_wbs_id");
-                let parent_tag = if !parent.is_empty()
-                    && root_id.is_none_or(|rid| parent != rid)
-                {
+                let parent_tag = if !parent.is_empty() && root_id.is_none_or(|rid| parent != rid) {
                     xml_tag("ParentObjectId", parent)
                 } else {
                     String::new()
@@ -1142,10 +1138,7 @@ pub fn write_p6xml(doc: &XerDocument) -> String {
                             "PredecessorProjectObjectId",
                             row_val(Some(tbl), r, "pred_proj_id")
                         ),
-                        xml_tag(
-                            "SuccessorProjectObjectId",
-                            row_val(Some(tbl), r, "proj_id")
-                        ),
+                        xml_tag("SuccessorProjectObjectId", row_val(Some(tbl), r, "proj_id")),
                         xml_tag("Type", x_rel(row_val(Some(tbl), r, "pred_type"))),
                         xml_tag("Lag", if lag.is_empty() { "0" } else { lag }),
                     ));
@@ -1334,10 +1327,7 @@ pub fn round_trip_check_plan(
 
 fn field_str(a: &ExportActivity, field: &str) -> String {
     match field {
-        "status" => a
-            .status
-            .clone()
-            .unwrap_or_else(|| "NotStart".to_string()),
+        "status" => a.status.clone().unwrap_or_else(|| "NotStart".to_string()),
         "actStart" => val_to_str(&a.act_start),
         "actFinish" => val_to_str(&a.act_finish),
         "remain" => val_to_str(&a.remain),
@@ -1592,7 +1582,10 @@ mod tests {
         assert_eq!(tasks.get(0, "task_id"), Some("4001"));
         assert_eq!(tasks.get(1, "task_id"), Some("4003"));
         assert_eq!(tasks.get(2, "task_id"), Some("4004"));
-        assert_eq!(doc.table("WBSMEMO").unwrap().get(0, "wbs_memo"), Some("Rev 2 from Rev 1."));
+        assert_eq!(
+            doc.table("WBSMEMO").unwrap().get(0, "wbs_memo"),
+            Some("Rev 2 from Rev 1.")
+        );
 
         let p6 = xer_to_p6xml(&out).expect("xer_to_p6xml");
         assert_eq!(p6.cross_dates, vec!["A30"]);

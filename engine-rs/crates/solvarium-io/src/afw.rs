@@ -499,9 +499,15 @@ pub fn read_risk_outputs(b: &[u8], summary: bool) -> Result<RiskOutputsResult, A
     if n_acts == 0
         || n_acts > 500_000
         || n_iters > 100_000
-        || s1.saturating_add(4).saturating_add(9usize.saturating_mul(count)) != s2
+        || s1
+            .saturating_add(4)
+            .saturating_add(9usize.saturating_mul(count))
+            != s2
         || s3_iters != n_iters
-        || s3.saturating_add(4).saturating_add(4usize.saturating_mul(n_iters)) != b.len()
+        || s3
+            .saturating_add(4)
+            .saturating_add(4usize.saturating_mul(n_iters))
+            != b.len()
     {
         return Err(AfwError(
             "readRiskOutputs: section 1 is not iterations x activities".into(),
@@ -513,7 +519,9 @@ pub fn read_risk_outputs(b: &[u8], summary: bool) -> Result<RiskOutputsResult, A
         let p = s1 + 4 + 9 * r;
         let it = u32_le(b, p).ok_or_else(|| AfwError("truncated s1".into()))? as usize;
         let a = u32_le(b, p + 4).ok_or_else(|| AfwError("truncated s1".into()))? as usize;
-        let flag = *b.get(p + 8).ok_or_else(|| AfwError("truncated s1".into()))?;
+        let flag = *b
+            .get(p + 8)
+            .ok_or_else(|| AfwError("truncated s1".into()))?;
         if it >= n_iters || a >= n_acts || flag > 1 || critical[it * n_acts + a] != 2 {
             return Err(AfwError(
                 "readRiskOutputs: section 1 record out of range".into(),
@@ -603,7 +611,10 @@ mod tests {
         let res = read_afw_metrics(&buf);
         assert_eq!(res.groups.len(), 1);
         assert_eq!(res.groups[0].name.as_deref(), Some("DCMA"));
-        assert_eq!(res.groups[0].metrics[0].name.as_deref(), Some("Missing Logic"));
+        assert_eq!(
+            res.groups[0].metrics[0].name.as_deref(),
+            Some("Missing Logic")
+        );
         assert_eq!(res.groups[0].metrics[0].weight, 10);
     }
 

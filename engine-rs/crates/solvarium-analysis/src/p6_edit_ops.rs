@@ -58,7 +58,11 @@ pub fn p6_edit_critical_path_typed(
                     .unwrap_or_else(|| dur.get(pid).copied().unwrap_or(0.0));
                 let es_cur = es_cur_opt.unwrap_or(ef_p);
                 let slack = (es_cur - (ef_p + pred_lags[k])).max(0.0);
-                let tf_p = tf.get(pid).copied().filter(|x| x.is_finite()).unwrap_or(0.0);
+                let tf_p = tf
+                    .get(pid)
+                    .copied()
+                    .filter(|x| x.is_finite())
+                    .unwrap_or(0.0);
                 scored.push((pid, slack, tf_p));
             }
             scored.sort_by(|a, b| a.1.total_cmp(&b.1).then_with(|| a.2.total_cmp(&b.2)));
@@ -115,7 +119,11 @@ pub fn p6_edit_critical_path_typed(
             let s0 = succ_offsets.get(cur).copied().unwrap_or(0) as usize;
             let s1 = succ_offsets.get(cur + 1).copied().unwrap_or(s0 as u32) as usize;
             scored.clear();
-            let cur_ef = ef.get(cur).copied().filter(|x| x.is_finite()).unwrap_or(0.0);
+            let cur_ef = ef
+                .get(cur)
+                .copied()
+                .filter(|x| x.is_finite())
+                .unwrap_or(0.0);
             for k in s0..s1.min(succ_ids.len()).min(succ_lags.len()) {
                 let sid = succ_ids[k] as usize;
                 if sid >= n {
@@ -127,7 +135,11 @@ pub fn p6_edit_critical_path_typed(
                     .filter(|x| x.is_finite())
                     .unwrap_or(cur_ef);
                 let slack = (s_es - (cur_ef + succ_lags[k])).max(0.0);
-                let tf_s = tf.get(sid).copied().filter(|x| x.is_finite()).unwrap_or(0.0);
+                let tf_s = tf
+                    .get(sid)
+                    .copied()
+                    .filter(|x| x.is_finite())
+                    .unwrap_or(0.0);
                 scored.push((sid, slack, tf_s));
             }
             scored.sort_by(|a, b| a.1.total_cmp(&b.1).then_with(|| a.2.total_cmp(&b.2)));

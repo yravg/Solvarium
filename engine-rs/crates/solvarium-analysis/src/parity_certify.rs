@@ -47,20 +47,21 @@ pub fn parity_certify_fixedpoint_typed(
     let mut cert = vec![0_u32; n * 6];
     let mut counts = [0_u32; 7];
 
-    let mark = |cert: &mut [u32], counts: &mut [u32; 7], i: usize, cls: u32, fields: &[usize]| -> bool {
-        let mut added = false;
-        let base = i * 6;
-        for &f in fields {
-            if cert[base + f] == 0 {
-                cert[base + f] = cls;
-                added = true;
+    let mark =
+        |cert: &mut [u32], counts: &mut [u32; 7], i: usize, cls: u32, fields: &[usize]| -> bool {
+            let mut added = false;
+            let base = i * 6;
+            for &f in fields {
+                if cert[base + f] == 0 {
+                    cert[base + f] = cls;
+                    added = true;
+                }
             }
-        }
-        if added {
-            counts[cls as usize] += 1;
-        }
-        added
-    };
+            if added {
+                counts[cls as usize] += 1;
+            }
+            added
+        };
 
     const F_EARLY: [usize; 4] = [0, 1, 4, 5];
     const F_LATE: [usize; 3] = [2, 3, 4];
@@ -73,15 +74,27 @@ pub fn parity_certify_fixedpoint_typed(
         if l_type == 0 || l_type == 2 {
             // FS / FF
             let lf = lf_idx[i];
-            if lf.is_finite() { Some((lf, arls_i)) } else { None }
+            if lf.is_finite() {
+                Some((lf, arls_i))
+            } else {
+                None
+            }
         } else {
             let d = if status[i] == 2 { 0.0 } else { dur[i] };
             if status[i] == 1 {
                 let lf = lf_idx[i];
-                if lf.is_finite() { Some((lf, arls_i + 2.0 * d)) } else { None }
+                if lf.is_finite() {
+                    Some((lf, arls_i + 2.0 * d))
+                } else {
+                    None
+                }
             } else {
                 let ls = ls_idx[i];
-                if ls.is_finite() { Some((ls, arls_i + d)) } else { None }
+                if ls.is_finite() {
+                    Some((ls, arls_i + d))
+                } else {
+                    None
+                }
             }
         }
     };
@@ -178,11 +191,7 @@ pub fn parity_certify_fixedpoint_typed(
 
     // Pass 2: chain
     for i in 0..n {
-        if late_carrier[i] == 0
-            || cert[i * 6 + 3] != 0
-            || retained_logic == 0
-            || has_mand[i] != 0
-        {
+        if late_carrier[i] == 0 || cert[i * 6 + 3] != 0 || retained_logic == 0 || has_mand[i] != 0 {
             continue;
         }
         let d = if status[i] == 2 { 0.0 } else { dur[i] };
@@ -207,7 +216,11 @@ pub fn parity_certify_fixedpoint_typed(
                     continue;
                 }
                 let mt = succ_type[m];
-                let lim = if mt == 0 || mt == 2 { arls_m - dj } else { arls_m + dj };
+                let lim = if mt == 0 || mt == 2 {
+                    arls_m - dj
+                } else {
+                    arls_m + dj
+                };
                 if lim < ls_min {
                     ls_min = lim;
                 }

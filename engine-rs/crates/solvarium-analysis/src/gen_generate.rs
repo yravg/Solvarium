@@ -10,11 +10,7 @@
 /// - `[0]` = `n_cycles`
 /// - followed by `n_cycles` blocks of `[len, node_0, node_1, ..., node_{len-1}]`
 ///   where each cycle's nodes are in the exact reversed-pop order of `generate.ts`.
-pub fn gen_generate_tarjan_scc_typed(
-    n_nodes: u32,
-    link_from: &[u32],
-    link_to: &[u32],
-) -> Vec<u32> {
+pub fn gen_generate_tarjan_scc_typed(n_nodes: u32, link_from: &[u32], link_to: &[u32]) -> Vec<u32> {
     let n = n_nodes as usize;
     let m = link_from.len().min(link_to.len());
     let mut adj: Vec<Vec<usize>> = vec![Vec::new(); n];

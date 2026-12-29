@@ -102,7 +102,11 @@ pub fn xlg_learning_curve_typed(
                 cnt += 1;
             }
         }
-        by_day.push(if cnt > 0 { Some(sum / cnt as f64) } else { None });
+        by_day.push(if cnt > 0 {
+            Some(sum / cnt as f64)
+        } else {
+            None
+        });
     }
 
     let mut first_sum = 0.0f64;

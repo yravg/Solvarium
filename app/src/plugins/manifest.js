@@ -72,9 +72,13 @@ function protoKeys(v, at, out) {
 
 export function parseManifest(text) {
   const s = typeof text === 'string' ? text : new TextDecoder().decode(text);
-  return /** @type {{ ok: boolean, manifest?: any, errors: string[] }} */ (
+  const res = /** @type {{ ok: boolean, manifest?: any, errors: string[] }} */ (
     requireAgentWasm('parseManifest', wasmPluginManifestParse({ text: s }), () => ({ ok: false, errors: ['engine loading'] }))
   );
+  if (res.ok && res.manifest) {
+    try { return { ok: true, manifest: JSON.parse(s), errors: [] }; } catch { return res; }
+  }
+  return res;
 }
 
 export function validateManifest(m, opts = {}) {

@@ -11,9 +11,7 @@
 /// Returns the selected original indices in ranked order.
 pub fn schedgen_rules_rank_cols_typed(counts: &[u32], valid: &[u8], max_take: u32) -> Vec<u32> {
     let n = counts.len().min(valid.len());
-    let mut idxs: Vec<u32> = (0..n as u32)
-        .filter(|&i| valid[i as usize] != 0)
-        .collect();
+    let mut idxs: Vec<u32> = (0..n as u32).filter(|&i| valid[i as usize] != 0).collect();
     idxs.sort_by(|&a, &b| {
         counts[b as usize]
             .cmp(&counts[a as usize])

@@ -200,7 +200,9 @@ fn main() -> ExitCode {
             ExitCode::SUCCESS
         }
         other => {
-            eprintln!("unknown_tool: {other} (use 'solvarium-bridge tools' to list tools or 'solvarium-bridge mcp' for JSON-RPC)");
+            eprintln!(
+                "unknown_tool: {other} (use 'solvarium-bridge tools' to list tools or 'solvarium-bridge mcp' for JSON-RPC)"
+            );
             ExitCode::from(5)
         }
     }

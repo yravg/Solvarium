@@ -281,7 +281,11 @@ pub fn min_cut(req: &MinCutRequest) -> MinCutResult {
             let u = req.up.get(a).copied().unwrap_or(f64::INFINITY);
             let l = req.low.get(a).copied().unwrap_or(0.0);
             arcs.push((a.as_str(), l));
-            let cap_sf = if u.is_infinite() { f64::INFINITY } else { u - l };
+            let cap_sf = if u.is_infinite() {
+                f64::INFINITY
+            } else {
+                u - l
+            };
             edges.push((s_id, f_id, cap_sf));
             edges.push((s_id, t_node, l));
             edges.push((s_node, f_id, l));
@@ -504,7 +508,10 @@ pub fn crash_curve(req: &CrashCurveRequest) -> CrashCurveResult {
             a.status != ActivityStatus::Complete && a.kind.as_deref() != Some("LOE")
         };
         if !live(end_idx) {
-            stop = Some("fully crashed: every driving path has an activity that cannot be crashed further".to_owned());
+            stop = Some(
+                "fully crashed: every driving path has an activity that cannot be crashed further"
+                    .to_owned(),
+            );
             break;
         }
         let start_t = |i: usize, k: &FastCpmKernel| -> i32 {

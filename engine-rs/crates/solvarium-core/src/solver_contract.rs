@@ -255,7 +255,10 @@ pub fn validate_solver_request(preview: &Value) -> SolverValidation {
                 if id.is_none() {
                     errors.push("Every activity needs an id.".to_string());
                 }
-                if let Some(dur) = aobj.and_then(|o| o.get("duration")).filter(|v| !v.is_null()) {
+                if let Some(dur) = aobj
+                    .and_then(|o| o.get("duration"))
+                    .filter(|v| !v.is_null())
+                {
                     let ok = dur.as_f64().is_some_and(f64::is_finite)
                         || dur
                             .as_str()

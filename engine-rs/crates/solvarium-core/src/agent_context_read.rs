@@ -270,19 +270,19 @@ pub fn date_of(s: &str) -> Option<String> {
             parts[0].parse::<u32>(),
             month_num(&parts[1]),
             parts[2].parse::<i64>(),
-        )
-            && is_valid_ymd(y, m, d) {
-                return Some(format!("{y:04}-{m:02}-{d:02}"));
-            }
+        ) && is_valid_ymd(y, m, d)
+        {
+            return Some(format!("{y:04}-{m:02}-{d:02}"));
+        }
         // Mon DD YYYY
         if let (Some(m), Ok(d), Ok(y)) = (
             month_num(&parts[0]),
             parts[1].parse::<u32>(),
             parts[2].parse::<i64>(),
-        )
-            && is_valid_ymd(y, m, d) {
-                return Some(format!("{y:04}-{m:02}-{d:02}"));
-            }
+        ) && is_valid_ymd(y, m, d)
+        {
+            return Some(format!("{y:04}-{m:02}-{d:02}"));
+        }
     }
     None
 }
@@ -318,7 +318,10 @@ fn cut_str(s: &str, max_chars: usize) -> String {
     let collapsed: String = s.split_whitespace().collect::<Vec<_>>().join(" ");
     let count = collapsed.chars().count();
     if count > max_chars {
-        let prefix: String = collapsed.chars().take(max_chars.saturating_sub(1)).collect();
+        let prefix: String = collapsed
+            .chars()
+            .take(max_chars.saturating_sub(1))
+            .collect();
         format!("{prefix}…")
     } else {
         collapsed
@@ -350,7 +353,8 @@ fn find_dates_in_sentence(s: &str) -> Vec<(usize, usize, String, String)> {
     let mut idx = 0;
     while idx < tokens.len() {
         let (st, en, tok) = tokens[idx];
-        let trimmed = tok.trim_matches(|c: char| matches!(c, '(' | ')' | '[' | ']' | ',' | ';' | ':' | '.'));
+        let trimmed =
+            tok.trim_matches(|c: char| matches!(c, '(' | ')' | '[' | ']' | ',' | ';' | ':' | '.'));
         if let Some(iso) = date_of(trimmed) {
             out.push((st, en, trimmed.to_string(), iso));
             idx += 1;
@@ -361,7 +365,8 @@ fn find_dates_in_sentence(s: &str) -> Vec<(usize, usize, String, String)> {
         for span in [4usize, 3] {
             if idx + span <= tokens.len() {
                 let end_pos = tokens[idx + span - 1].1;
-                let slice = s[st..end_pos].trim_matches(|c: char| matches!(c, '(' | ')' | ',' | ';' | ':' | '.'));
+                let slice = s[st..end_pos]
+                    .trim_matches(|c: char| matches!(c, '(' | ')' | ',' | ';' | ':' | '.'));
                 if let Some(iso) = date_of(slice) {
                     out.push((st, end_pos, slice.to_string(), iso));
                     idx += span;
@@ -461,7 +466,14 @@ fn contains_word_phrase(haystack: &str, phrase: &str) -> bool {
 fn extract_clauses(s: &str) -> Vec<String> {
     let mut hits: Vec<(usize, String)> = Vec::new();
     let lo = s.to_ascii_lowercase();
-    for kw in ["sub-clause ", "subclause ", "clause ", "article ", "section ", "cl. "] {
+    for kw in [
+        "sub-clause ",
+        "subclause ",
+        "clause ",
+        "article ",
+        "section ",
+        "cl. ",
+    ] {
         let mut start = 0;
         while let Some(pos) = lo[start..].find(kw) {
             let abs = start + pos;
@@ -482,9 +494,10 @@ fn extract_clauses(s: &str) -> Vec<String> {
                     let tail = rest[j..].trim_start();
                     if tail.starts_with('(')
                         && let Some(close) = tail.find(')')
-                            && (2..=4).contains(&close) {
-                                c.push_str(&tail[..=close]);
-                            }
+                        && (2..=4).contains(&close)
+                    {
+                        c.push_str(&tail[..=close]);
+                    }
                     hits.push((abs, c));
                 }
             }
@@ -525,10 +538,11 @@ fn extract_periods(s: &str, page: Option<u32>) -> Vec<DocPeriodHit> {
                     // Optional parenthesized digits like "fourteen (14)"
                     if let Some(w1) = words.get(1)
                         && let Some(inner) = w1.strip_prefix('(').and_then(|x| x.strip_suffix(')'))
-                            && let Ok(pn) = inner.parse::<u32>() {
-                                n = pn;
-                                idx = 2;
-                            }
+                        && let Ok(pn) = inner.parse::<u32>()
+                    {
+                        n = pn;
+                        idx = 2;
+                    }
                     let mut work = false;
                     if let Some(wm) = words.get(idx) {
                         let wml = wm.to_ascii_lowercase();
@@ -538,21 +552,27 @@ fn extract_periods(s: &str, page: Option<u32>) -> Vec<DocPeriodHit> {
                         }
                     }
                     if let Some(wu) = words.get(idx) {
-                        let wul = wu.trim_matches(|c: char| !c.is_ascii_alphabetic()).to_ascii_lowercase();
+                        let wul = wu
+                            .trim_matches(|c: char| !c.is_ascii_alphabetic())
+                            .to_ascii_lowercase();
                         let weeks = matches!(wul.as_str(), "week" | "weeks");
                         let days_unit = matches!(wul.as_str(), "day" | "days");
                         if weeks || days_unit {
                             let phrase_end_words = words[..=idx].join(" ");
-                            let text_phrase = format!("{}{}", &s[abs..after_trig], phrase_end_words);
+                            let text_phrase =
+                                format!("{}{}", &s[abs..after_trig], phrase_end_words);
                             // Look for "of/from/after/following <date>" right after
-                            let after_phrase_pos = (after_trig + phrase_end_words.len()).min(s.len());
+                            let after_phrase_pos =
+                                (after_trig + phrase_end_words.len()).min(s.len());
                             let tail = &s[after_phrase_pos..];
                             let tail_dates = find_dates_in_sentence(tail);
                             let from = tail_dates.first().and_then(|(ds, _, dtxt, diso)| {
                                 let mut between = tail[..*ds].trim().to_ascii_lowercase();
                                 let mut clean_dtxt = dtxt.as_str();
                                 if between.is_empty()
-                                    && let Some(stripped) = clean_dtxt.strip_prefix("of ").or_else(|| clean_dtxt.strip_prefix("Of "))
+                                    && let Some(stripped) = clean_dtxt
+                                        .strip_prefix("of ")
+                                        .or_else(|| clean_dtxt.strip_prefix("Of "))
                                 {
                                     between = "of".to_string();
                                     clean_dtxt = stripped;
@@ -621,7 +641,10 @@ fn split_sentences_line(s: &str) -> Vec<&str> {
                 .next()
                 .unwrap_or("")
                 .to_ascii_lowercase();
-            let is_abbrev = matches!(prev_word.as_str(), "cl" | "no" | "mr" | "mrs" | "dr" | "st" | "ref");
+            let is_abbrev = matches!(
+                prev_word.as_str(),
+                "cl" | "no" | "mr" | "mrs" | "dr" | "st" | "ref"
+            );
             if !is_abbrev {
                 let seg = before.trim();
                 if !seg.is_empty() {
@@ -720,13 +743,14 @@ pub fn doc_facts(text: &str, dated: Option<DatedRef>) -> DocFacts {
             let t = raw_line.trim();
             let lo = t.to_ascii_lowercase();
             if (lo.starts_with("date:") || lo.starts_with("dated:"))
-                && let Some((_, _, dtxt, diso)) = find_dates_in_sentence(t).into_iter().next() {
-                    letter = Some(DatedRef {
-                        iso: diso,
-                        text: dtxt,
-                    });
-                    break;
-                }
+                && let Some((_, _, dtxt, diso)) = find_dates_in_sentence(t).into_iter().next()
+            {
+                letter = Some(DatedRef {
+                    iso: diso,
+                    text: dtxt,
+                });
+                break;
+            }
         }
     }
     if letter.is_none() {
@@ -808,13 +832,15 @@ fn decode_qp(body: &str) -> String {
     let mut out = Vec::with_capacity(bytes.len());
     let mut i = 0;
     while i < bytes.len() {
-        if bytes[i] == b'=' && i + 2 < bytes.len()
+        if bytes[i] == b'='
+            && i + 2 < bytes.len()
             && let Ok(hex) = std::str::from_utf8(&bytes[i + 1..i + 3])
-                && let Ok(v) = u8::from_str_radix(hex, 16) {
-                    out.push(v);
-                    i += 3;
-                    continue;
-                }
+            && let Ok(v) = u8::from_str_radix(hex, 16)
+        {
+            out.push(v);
+            i += 3;
+            continue;
+        }
         out.push(bytes[i]);
         i += 1;
     }
@@ -863,7 +889,9 @@ fn extract_boundary(ct: &str) -> Option<String> {
         let end = q.find('"').unwrap_or(q.len());
         Some(q[..end].to_string())
     } else {
-        let end = rest.find(|c: char| c == ';' || c.is_whitespace()).unwrap_or(rest.len());
+        let end = rest
+            .find(|c: char| c == ';' || c.is_whitespace())
+            .unwrap_or(rest.len());
         Some(rest[..end].to_string())
     }
 }
@@ -990,9 +1018,7 @@ pub fn text_rows(rows: &[Vec<Value>]) -> Vec<Vec<String>> {
                 Value::Null => String::new(),
                 Value::Number(n) => {
                     if let Some(f) = n.as_f64() {
-                        if is_after_head
-                            && (25_569.0..73_051.0).contains(&f)
-                            && is_date_header(hdr)
+                        if is_after_head && (25_569.0..73_051.0).contains(&f) && is_date_header(hdr)
                         {
                             serial_to_iso(f)
                         } else {

@@ -133,11 +133,8 @@ pub fn project_selection(doc: &XerDocument, proj_id: Option<&str>) -> ProjectSel
         cb.cmp(&ca)
     });
 
-    let mut proj = proj_id.and_then(|pid| {
-        rows.iter()
-            .find(|p| get_str(p, "proj_id") == pid)
-            .cloned()
-    });
+    let mut proj =
+        proj_id.and_then(|pid| rows.iter().find(|p| get_str(p, "proj_id") == pid).cloned());
     if proj.is_none() {
         proj = subjects.first().cloned().or_else(|| rows.first().cloned());
     }
@@ -146,7 +143,8 @@ pub fn project_selection(doc: &XerDocument, proj_id: Option<&str>) -> ProjectSel
         .iter()
         .filter(|p| {
             let pid = get_str(p, "proj_id");
-            proj.as_ref().is_some_and(|pr| get_str(pr, "proj_id") != pid)
+            proj.as_ref()
+                .is_some_and(|pr| get_str(pr, "proj_id") != pid)
                 && !subjects.iter().any(|s| get_str(s, "proj_id") == pid)
         })
         .cloned()
@@ -273,7 +271,11 @@ pub fn read_sched_options(
             value: progress.clone(),
             field: format!(
                 "retained_logic {}{}",
-                if retained_raw.is_empty() { "—" } else { retained_raw },
+                if retained_raw.is_empty() {
+                    "—"
+                } else {
+                    retained_raw
+                },
                 if yes("sched_progress_override") {
                     " · override Y"
                 } else {
@@ -394,17 +396,11 @@ pub fn xer_version_info(header_line: &str) -> XerVersionInfo {
     let mut major = None;
     let mut minor = None;
 
-    let digits_end = version
-        .bytes()
-        .take_while(|b| b.is_ascii_digit())
-        .count();
+    let digits_end = version.bytes().take_while(|b| b.is_ascii_digit()).count();
     if digits_end > 0 {
         major = version[..digits_end].parse::<u32>().ok();
         if let Some(after_dot) = version[digits_end..].strip_prefix('.') {
-            let m_end = after_dot
-                .bytes()
-                .take_while(|b| b.is_ascii_digit())
-                .count();
+            let m_end = after_dot.bytes().take_while(|b| b.is_ascii_digit()).count();
             if m_end > 0 {
                 minor = after_dot[..m_end].parse::<u32>().ok();
             }

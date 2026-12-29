@@ -41,7 +41,11 @@ pub fn gen_task_acts_batch_typed(
                 let q = row_qty[r];
                 let d_out = row_daily_output[r];
                 if q > 0.0 && d_out > 0.0 {
-                    let crew = if row_crew[r] > 0.0 { row_crew[r].max(1.0) } else { 1.0 };
+                    let crew = if row_crew[r] > 0.0 {
+                        row_crew[r].max(1.0)
+                    } else {
+                        1.0
+                    };
                     let d = q / d_out / crew;
                     if !has_dur {
                         has_dur = true;
@@ -70,11 +74,19 @@ pub fn gen_task_acts_batch_typed(
         let mut qty_cost = 0.0;
         let mut time_cost = 0.0;
         for r in s..e {
-            let uc = if row_unit_cost[r].is_finite() { row_unit_cost[r] } else { 0.0 };
+            let uc = if row_unit_cost[r].is_finite() {
+                row_unit_cost[r]
+            } else {
+                0.0
+            };
             if row_time_based[r] != 0 {
                 time_cost += uc * cost_days;
             } else {
-                let q = if row_qty[r].is_finite() { row_qty[r] } else { 0.0 };
+                let q = if row_qty[r].is_finite() {
+                    row_qty[r]
+                } else {
+                    0.0
+                };
                 qty_cost += q * uc;
             }
         }

@@ -11,12 +11,7 @@ fn js_round(x: f64) -> f64 {
 
 /// Latest P6 finish across all rows: `AF ?? EF ?? RF` (in minutes after day0), converted to UTC ms.
 /// Missing values are `NaN`. Returns `NaN` when no activity has a finish.
-pub fn p6_dates_project_finish_typed(
-    af: &[f64],
-    ef: &[f64],
-    rf: &[f64],
-    base_ms: f64,
-) -> f64 {
+pub fn p6_dates_project_finish_typed(af: &[f64], ef: &[f64], rf: &[f64], base_ms: f64) -> f64 {
     if !base_ms.is_finite() {
         return f64::NAN;
     }

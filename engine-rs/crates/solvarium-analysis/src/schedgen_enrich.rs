@@ -154,12 +154,7 @@ mod tests {
         assert_eq!(out[3], 11750.0);
         assert_eq!(&out[4..8], &[8.0, 10.0, 13.0, 10.0]);
 
-        let lk = schedgen_enrich_missing_links_typed(
-            &[0, 0, 1],
-            &[0, 1, 1],
-            2,
-            &[0, 7, 2, 0],
-        );
+        let lk = schedgen_enrich_missing_links_typed(&[0, 0, 1], &[0, 1, 1], 2, &[0, 7, 2, 0]);
         assert_eq!(lk, vec![-1, 0, 0, 7, -1, 0]);
     }
 }

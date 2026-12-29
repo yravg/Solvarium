@@ -74,9 +74,9 @@ fn is_export_name(s: &str) -> bool {
     }
     let sb = stem.as_bytes();
     let first_ok = sb[0].is_ascii_alphanumeric() || sb[0] == b'_';
-    let rest_ok = sb[1..].iter().all(|b| {
-        b.is_ascii_alphanumeric() || matches!(b, b'_' | b' ' | b'.' | b'(' | b')' | b'-')
-    });
+    let rest_ok = sb[1..]
+        .iter()
+        .all(|b| b.is_ascii_alphanumeric() || matches!(b, b'_' | b' ' | b'.' | b'(' | b')' | b'-'));
     let ext_ok = ext.bytes().all(|b| b.is_ascii_alphanumeric());
     first_ok && rest_ok && ext_ok
 }
@@ -226,9 +226,13 @@ pub fn schedule_input(project: &Value, cpm: Option<&Value>) -> Value {
         })
         .unwrap_or_default();
     let makespan = if ok {
-        cpm.and_then(|c| c.get("makespanWd").filter(|v| !v.is_null()).or_else(|| c.get("makespan")))
-            .cloned()
-            .unwrap_or(Value::Null)
+        cpm.and_then(|c| {
+            c.get("makespanWd")
+                .filter(|v| !v.is_null())
+                .or_else(|| c.get("makespan"))
+        })
+        .cloned()
+        .unwrap_or(Value::Null)
     } else {
         Value::Null
     };
@@ -357,7 +361,10 @@ pub fn check_output(point: &str, out: &Value, input: &Value) -> String {
                 let Some(co) = c.as_object() else {
                     return format!("checks[{i}].id must be a unique text");
                 };
-                let Some(cid) = co.get("id").and_then(Value::as_str).filter(|s| !s.is_empty())
+                let Some(cid) = co
+                    .get("id")
+                    .and_then(Value::as_str)
+                    .filter(|s| !s.is_empty())
                 else {
                     return format!("checks[{i}].id must be a unique text");
                 };
@@ -376,7 +383,10 @@ pub fn check_output(point: &str, out: &Value, input: &Value) -> String {
                     .and_then(Value::as_str)
                     .is_some_and(|s| STATUS_TYPES.contains(&s));
                 if !status_ok {
-                    return format!("checks[{i}].status must be one of {}", STATUS_TYPES.join(", "));
+                    return format!(
+                        "checks[{i}].status must be one of {}",
+                        STATUS_TYPES.join(", ")
+                    );
                 }
                 if let Some(cids) = co.get("ids").filter(|v| !v.is_null()) {
                     let ok = cids.as_array().is_some_and(|arr| {
@@ -470,9 +480,7 @@ pub fn check_output(point: &str, out: &Value, input: &Value) -> String {
                     if let Some(arr) = co.get(k).filter(|v| !v.is_null()) {
                         let ok = arr.as_array().is_some_and(|list| {
                             list.len() <= 2000
-                                && list
-                                    .iter()
-                                    .all(|d| d.as_str().is_some_and(is_iso_date))
+                                && list.iter().all(|d| d.as_str().is_some_and(is_iso_date))
                         });
                         if !ok {
                             return format!("{at}.{k} must be dates like 2026-12-25");
@@ -508,7 +516,13 @@ pub fn check_output(point: &str, out: &Value, input: &Value) -> String {
                     let (Some(o), Some(ml), Some(p)) = (o, ml, p) else {
                         return "must be { o, ml, p } of numbers".to_string();
                     };
-                    if !(o.is_finite() && ml.is_finite() && p.is_finite() && o >= 0.0 && ml >= 0.0 && p >= 0.0) {
+                    if !(o.is_finite()
+                        && ml.is_finite()
+                        && p.is_finite()
+                        && o >= 0.0
+                        && ml >= 0.0
+                        && p >= 0.0)
+                    {
                         return "must be { o, ml, p } of numbers".to_string();
                     }
                     if !(o <= ml && ml <= p) {
@@ -590,14 +604,21 @@ pub fn check_output(point: &str, out: &Value, input: &Value) -> String {
                 let Some(ao) = a.as_object() else {
                     return format!("activities[{i}].id must be a unique text");
                 };
-                let Some(aid) = ao.get("id").and_then(Value::as_str).filter(|s| !s.is_empty())
+                let Some(aid) = ao
+                    .get("id")
+                    .and_then(Value::as_str)
+                    .filter(|s| !s.is_empty())
                 else {
                     return format!("activities[{i}].id must be a unique text");
                 };
                 if !ids.insert(aid.to_string()) {
                     return format!("activities[{i}].id must be a unique text");
                 }
-                if ao.get("dur").and_then(|v| as_int_range(v, 0, 1_000_000)).is_none() {
+                if ao
+                    .get("dur")
+                    .and_then(|v| as_int_range(v, 0, 1_000_000))
+                    .is_none()
+                {
                     return format!("activities[{i}].dur must be a whole number of working days");
                 }
             }
@@ -607,14 +628,21 @@ pub fn check_output(point: &str, out: &Value, input: &Value) -> String {
                     let Some(ro) = r.as_object() else {
                         return format!("resources[{i}].id must be a unique text");
                     };
-                    let Some(rid) = ro.get("id").and_then(Value::as_str).filter(|s| !s.is_empty())
+                    let Some(rid) = ro
+                        .get("id")
+                        .and_then(Value::as_str)
+                        .filter(|s| !s.is_empty())
                     else {
                         return format!("resources[{i}].id must be a unique text");
                     };
                     if !rids.insert(rid.to_string()) {
                         return format!("resources[{i}].id must be a unique text");
                     }
-                    if ro.get("cap").and_then(|v| as_int_range(v, 0, i64::MAX)).is_none() {
+                    if ro
+                        .get("cap")
+                        .and_then(|v| as_int_range(v, 0, i64::MAX))
+                        .is_none()
+                    {
                         return format!("resources[{i}].cap must be a whole number");
                     }
                 }
@@ -848,7 +876,10 @@ pub fn risk_summary(r: &Value) -> Option<Value> {
     for i in 0..n {
         let mut m = f64::NEG_INFINITY;
         for f in finish {
-            if let Some(v) = f.as_array().and_then(|arr| arr.get(i)).and_then(Value::as_f64)
+            if let Some(v) = f
+                .as_array()
+                .and_then(|arr| arr.get(i))
+                .and_then(Value::as_f64)
                 && v > m
             {
                 m = v;
@@ -913,7 +944,11 @@ pub fn cost_rollup(project: &Value, out: &Value) -> Value {
             let id = a.get("id").and_then(Value::as_str).unwrap_or("");
             if let Some(c) = costs.and_then(|m| m.get(id)).and_then(Value::as_f64) {
                 total += c;
-                let w = a.get("wbs").and_then(Value::as_str).unwrap_or("").to_string();
+                let w = a
+                    .get("wbs")
+                    .and_then(Value::as_str)
+                    .unwrap_or("")
+                    .to_string();
                 *by.entry(w).or_insert(0.0) += c;
             }
         }
@@ -945,8 +980,15 @@ pub fn rank_strategies(strategies: &[Value], out: &Value) -> Vec<Value> {
     list.into_iter()
         .enumerate()
         .map(|(i, mut s)| {
-            let sid = s.get("id").and_then(Value::as_str).unwrap_or("").to_string();
-            let score = scores.and_then(|m| m.get(&sid)).cloned().unwrap_or(Value::Null);
+            let sid = s
+                .get("id")
+                .and_then(Value::as_str)
+                .unwrap_or("")
+                .to_string();
+            let score = scores
+                .and_then(|m| m.get(&sid))
+                .cloned()
+                .unwrap_or(Value::Null);
             if let Some(obj) = s.as_object_mut() {
                 obj.insert("score".to_string(), score);
                 obj.insert("rank".to_string(), json!(i + 1));
@@ -981,17 +1023,29 @@ mod tests {
             "resources": []
         });
         let inp = input_of("priority.rule", &proj, &json!({}));
-        assert_eq!(check_output("priority.rule", &json!({"order": ["A1", "A2"]}), &inp), "");
+        assert_eq!(
+            check_output("priority.rule", &json!({"order": ["A1", "A2"]}), &inp),
+            ""
+        );
         assert!(!check_output("priority.rule", &json!({"order": ["A1"]}), &inp).is_empty());
-        assert_eq!(order_of(&inp, &json!({"keys": {"A1": 2, "A2": 1}})), vec!["A2", "A1"]);
+        assert_eq!(
+            order_of(&inp, &json!({"keys": {"A1": 2, "A2": 1}})),
+            vec!["A2", "A1"]
+        );
         let roll = cost_rollup(&proj, &json!({"costs": {"A1": 100.0, "A2": 250.0}}));
         assert_eq!(roll["total"], json!(350.0));
     }
 
     #[test]
     fn malformed_inputs_never_panic() {
-        assert_eq!(check_output("bogus", &Value::Null, &Value::Null), "unknown engine point bogus");
-        assert_eq!(check_output("priority.rule", &Value::Null, &Value::Null), "the rule returned no object");
+        assert_eq!(
+            check_output("bogus", &Value::Null, &Value::Null),
+            "unknown engine point bogus"
+        );
+        assert_eq!(
+            check_output("priority.rule", &Value::Null, &Value::Null),
+            "the rule returned no object"
+        );
         assert!(risk_summary(&Value::Null).is_none());
     }
 }

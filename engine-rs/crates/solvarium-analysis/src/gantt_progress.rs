@@ -114,17 +114,29 @@ pub fn gantt_activity_bac_batch_typed(
         }
         let r0 = (req_offsets.get(i).copied().unwrap_or(0) as usize).min(m);
         let r1 = (req_offsets.get(i + 1).copied().unwrap_or(r0 as u32) as usize).min(m);
-        let d = if act_dur[i].is_finite() { act_dur[i] } else { 0.0 };
+        let d = if act_dur[i].is_finite() {
+            act_dur[i]
+        } else {
+            0.0
+        };
         let mut sum = 0.0f64;
         for k in r0..r1 {
-            let u = if req_units[k].is_finite() { req_units[k] } else { 0.0 };
+            let u = if req_units[k].is_finite() {
+                req_units[k]
+            } else {
+                0.0
+            };
             let r = req_raw[k];
             let units = if r.is_finite() && r > 0.0 && r.round().max(1.0) == u {
                 r
             } else {
                 u
             };
-            let rate = if req_rates[k].is_finite() { req_rates[k] } else { 0.0 };
+            let rate = if req_rates[k].is_finite() {
+                req_rates[k]
+            } else {
+                0.0
+            };
             sum += units * rate * d;
         }
         out.push(sum);

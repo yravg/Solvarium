@@ -1,11 +1,7 @@
 //! Spider resource-drag working-units to hours/days converter (`app/src/analysis/parity/rscDragCore.ts`).
 
 /// Converts working units per task into `[h, d]` pairs (`[NaN, NaN]` when input is `NaN`).
-pub fn parity_rsc_drag_map_typed(
-    unit: f64,
-    units_by_task: &[f64],
-    cal_hpd: &[f64],
-) -> Vec<f64> {
+pub fn parity_rsc_drag_map_typed(unit: f64, units_by_task: &[f64], cal_hpd: &[f64]) -> Vec<f64> {
     let n = units_by_task.len().min(cal_hpd.len());
     let u = 3_600_000.0 / unit;
     let inv_u = 1.0 / u;

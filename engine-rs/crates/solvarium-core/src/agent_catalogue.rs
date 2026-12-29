@@ -81,15 +81,104 @@ pub struct DriveSplit {
 }
 
 const STOP_WORDS: &[&str] = &[
-    "where", "how", "what", "which", "who", "when", "why", "is", "are", "was", "do", "does",
-    "did", "can", "could", "should", "i", "we", "you", "me", "my", "our", "your", "the", "a",
-    "an", "to", "of", "in", "on", "at", "for", "with", "from", "by", "it", "its", "this", "that",
-    "there", "here", "find", "set", "setting", "open", "see", "use", "using", "change", "make",
-    "get", "add", "show", "screen", "window", "feature", "tab", "tool", "page", "menu", "and",
-    "or", "app", "please", "want", "need", "go", "run", "list", "about", "into", "up", "called",
-    "kind", "thing", "things", "way", "di", "mana", "bagaimana", "cara", "apa", "itu", "saya",
-    "kita", "yang", "untuk", "ke", "dari", "dan", "atau", "buka", "atur", "mengatur", "ini",
-    "layar", "fitur", "ada",
+    "where",
+    "how",
+    "what",
+    "which",
+    "who",
+    "when",
+    "why",
+    "is",
+    "are",
+    "was",
+    "do",
+    "does",
+    "did",
+    "can",
+    "could",
+    "should",
+    "i",
+    "we",
+    "you",
+    "me",
+    "my",
+    "our",
+    "your",
+    "the",
+    "a",
+    "an",
+    "to",
+    "of",
+    "in",
+    "on",
+    "at",
+    "for",
+    "with",
+    "from",
+    "by",
+    "it",
+    "its",
+    "this",
+    "that",
+    "there",
+    "here",
+    "find",
+    "set",
+    "setting",
+    "open",
+    "see",
+    "use",
+    "using",
+    "change",
+    "make",
+    "get",
+    "add",
+    "show",
+    "screen",
+    "window",
+    "feature",
+    "tab",
+    "tool",
+    "page",
+    "menu",
+    "and",
+    "or",
+    "app",
+    "please",
+    "want",
+    "need",
+    "go",
+    "run",
+    "list",
+    "about",
+    "into",
+    "up",
+    "called",
+    "kind",
+    "thing",
+    "things",
+    "way",
+    "di",
+    "mana",
+    "bagaimana",
+    "cara",
+    "apa",
+    "itu",
+    "saya",
+    "kita",
+    "yang",
+    "untuk",
+    "ke",
+    "dari",
+    "dan",
+    "atau",
+    "buka",
+    "atur",
+    "mengatur",
+    "ini",
+    "layar",
+    "fitur",
+    "ada",
 ];
 
 fn stem(w: &str) -> String {
@@ -158,7 +247,10 @@ pub fn is_feature_question(msg: &str) -> bool {
             return true;
         }
         if w0 == "which"
-            && matches!(w1, "screen" | "window" | "feature" | "tab" | "tool" | "menu")
+            && matches!(
+                w1,
+                "screen" | "window" | "feature" | "tab" | "tool" | "menu"
+            )
         {
             return true;
         }
@@ -216,9 +308,15 @@ pub fn is_here(msg: &str) -> bool {
 pub fn find_feature(cat: &FeatureCatalogue, query: &str) -> Vec<FeatureHit> {
     let mut q: HashSet<String> = cat_words(query).into_iter().collect();
     let lo = query.to_ascii_lowercase();
-    if ["come back", "send back", "get back", "bring back", "put back"]
-        .iter()
-        .any(|p| lo.contains(p))
+    if [
+        "come back",
+        "send back",
+        "get back",
+        "bring back",
+        "put back",
+    ]
+    .iter()
+    .any(|p| lo.contains(p))
     {
         q.remove("back");
     }
@@ -301,19 +399,25 @@ pub fn unknown_features(cat: &FeatureCatalogue, text: &str) -> Vec<String> {
     bad.into_iter().collect()
 }
 
-/// Split compound "open <feature> and|then|, <edit>" commands into openable screen + edit pairs.
+/// Split compound `"open <feature> and|then|, <edit>"` commands into openable screen + edit pairs.
 #[must_use]
 pub fn drive_splits(cat: &FeatureCatalogue, msg: &str) -> Vec<DriveSplit> {
     let trimmed = msg.trim_start();
     let lo = trimmed.to_ascii_lowercase();
     let rest_offset = if let Some(after) = lo.strip_prefix("please ") {
         let inner = after.trim_start();
-        if let Some(a2) = inner.strip_prefix("open ").or_else(|| inner.strip_prefix("buka ")) {
+        if let Some(a2) = inner
+            .strip_prefix("open ")
+            .or_else(|| inner.strip_prefix("buka "))
+        {
             trimmed.len() - a2.len()
         } else {
             return Vec::new();
         }
-    } else if let Some(a2) = lo.strip_prefix("open ").or_else(|| lo.strip_prefix("buka ")) {
+    } else if let Some(a2) = lo
+        .strip_prefix("open ")
+        .or_else(|| lo.strip_prefix("buka "))
+    {
         trimmed.len() - a2.len()
     } else {
         return Vec::new();
@@ -325,7 +429,16 @@ pub fn drive_splits(cat: &FeatureCatalogue, msg: &str) -> Vec<DriveSplit> {
     }
 
     let mut out = Vec::new();
-    let seps = [" and then ", " then ", " and ", " dan ", " lalu ", ", then ", ", lalu ", ","];
+    let seps = [
+        " and then ",
+        " then ",
+        " and ",
+        " dan ",
+        " lalu ",
+        ", then ",
+        ", lalu ",
+        ",",
+    ];
     let rest_lo = rest.to_ascii_lowercase();
     for sep in seps {
         let mut start = 0;
@@ -335,20 +448,20 @@ pub fn drive_splits(cat: &FeatureCatalogue, msg: &str) -> Vec<DriveSplit> {
             let edit = rest[abs + sep.len()..].trim();
             if !edit.is_empty()
                 && let Some(h) = find_feature(cat, feat_part).first()
-                    && h.score >= 3
-                        && let Some(r) = cat.records.iter().find(|x| x.id == h.id)
-                            && r.locked.is_none()
-                                && r.needs.gated.is_none()
-                                && r.open.window.is_some()
-                            {
-                                let ds = DriveSplit {
-                                    id: r.id.clone(),
-                                    edit: edit.to_string(),
-                                };
-                                if !out.contains(&ds) {
-                                    out.push(ds);
-                                }
-                            }
+                && h.score >= 3
+                && let Some(r) = cat.records.iter().find(|x| x.id == h.id)
+                && r.locked.is_none()
+                && r.needs.gated.is_none()
+                && r.open.window.is_some()
+            {
+                let ds = DriveSplit {
+                    id: r.id.clone(),
+                    edit: edit.to_string(),
+                };
+                if !out.contains(&ds) {
+                    out.push(ds);
+                }
+            }
             start = abs + sep.len();
         }
     }

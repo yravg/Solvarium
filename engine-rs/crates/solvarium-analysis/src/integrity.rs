@@ -151,10 +151,7 @@ fn build_cals(project: &AnalysisProject) -> (Vec<Calendar>, HashMap<String, usiz
 
 /// Detect out-of-sequence relationships matching `app/src/analysis/forensics/oos.ts`.
 #[must_use]
-pub fn out_of_sequence(
-    project: &AnalysisProject,
-    data_date: Option<i32>,
-) -> Vec<OosRow> {
+pub fn out_of_sequence(project: &AnalysisProject, data_date: Option<i32>) -> Vec<OosRow> {
     let (cals, cal_map, default_cal_idx) = build_cals(project);
     let by_id: HashMap<&str, usize> = project
         .activities

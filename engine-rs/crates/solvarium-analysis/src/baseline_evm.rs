@@ -17,11 +17,7 @@ fn safe_div(a: f64, b: f64) -> f64 {
         return f64::NAN;
     }
     let q = a / b;
-    if q.is_finite() {
-        r2(q)
-    } else {
-        f64::NAN
-    }
+    if q.is_finite() { r2(q) } else { f64::NAN }
 }
 
 /// Computes project-level Baseline EVM KPIs, per-WBS rollups, and time-phased S-Curve buckets
@@ -90,11 +86,7 @@ pub fn baseline_evm_typed(
         }
 
         let planned_ratio = if f <= s {
-            if data_date >= f {
-                1.0
-            } else {
-                0.0
-            }
+            if data_date >= f { 1.0 } else { 0.0 }
         } else {
             ((data_date - s) / (f - s)).clamp(0.0, 1.0)
         };
@@ -208,11 +200,7 @@ pub fn baseline_evm_typed(
             let s = starts[j];
             let f = finishes[j];
             let ratio = if f <= s {
-                if day >= f {
-                    1.0
-                } else {
-                    0.0
-                }
+                if day >= f { 1.0 } else { 0.0 }
             } else {
                 ((day - s) / (f - s)).clamp(0.0, 1.0)
             };

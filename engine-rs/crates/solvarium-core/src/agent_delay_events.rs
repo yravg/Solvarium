@@ -109,22 +109,30 @@ fn duration_in(quote: &str, dates: &[(String, String)]) -> Option<DelayCandidate
         // Skip time-limit phrases preceded by within / no later than / in / every / per
         if i > 0 {
             let prev = tokens[i - 1].to_ascii_lowercase();
-            if matches!(prev.as_str(), "within" | "in" | "every" | "per" | "than" | "of") {
+            if matches!(
+                prev.as_str(),
+                "within" | "in" | "every" | "per" | "than" | "of"
+            ) {
                 continue;
             }
         }
         let mut idx = i + 1;
         if let Some(w1) = tokens.get(idx)
             && let Some(inner) = w1.strip_prefix('(').and_then(|s| s.strip_suffix(')'))
-                && let Ok(pn) = inner.parse::<u32>() {
-                    n = pn;
-                    idx += 1;
-                }
+            && let Ok(pn) = inner.parse::<u32>()
+        {
+            n = pn;
+            idx += 1;
+        }
         let mut mod_word = "";
         if let Some(wm) = tokens.get(idx) {
             let wml = wm.to_ascii_lowercase();
             if matches!(wml.as_str(), "working" | "business" | "calendar") {
-                mod_word = if wml == "calendar" { "calendar" } else { "working" };
+                mod_word = if wml == "calendar" {
+                    "calendar"
+                } else {
+                    "working"
+                };
                 idx += 1;
             }
         }
@@ -168,7 +176,10 @@ fn duration_in(quote: &str, dates: &[(String, String)]) -> Option<DelayCandidate
     None
 }
 
-fn range_in(quote: &str, dates: &[(String, String)]) -> Option<((String, String), (String, String))> {
+fn range_in(
+    quote: &str,
+    dates: &[(String, String)],
+) -> Option<((String, String), (String, String))> {
     for i in 0..dates.len().saturating_sub(1) {
         let (a_txt, a_iso) = &dates[i];
         let (b_txt, b_iso) = &dates[i + 1];
@@ -188,7 +199,10 @@ fn range_in(quote: &str, dates: &[(String, String)]) -> Option<((String, String)
         let before_ok = before.ends_with("from") || before.ends_with("between");
         let between_ok = matches!(between.as_str(), "to" | "until" | "till" | "and");
         if before_ok && between_ok {
-            return Some(((a_txt.clone(), a_iso.clone()), (b_txt.clone(), b_iso.clone())));
+            return Some((
+                (a_txt.clone(), a_iso.clone()),
+                (b_txt.clone(), b_iso.clone()),
+            ));
         }
     }
     None
@@ -198,8 +212,19 @@ fn range_in(quote: &str, dates: &[(String, String)]) -> Option<((String, String)
 #[must_use]
 pub fn short_title(t: &str) -> String {
     const STARTERS: &[&str] = &[
-        "The", "This", "These", "We", "Our", "Please", "Further", "Following",
-        "Due", "Dear", "Under", "Pursuant", "With",
+        "The",
+        "This",
+        "These",
+        "We",
+        "Our",
+        "Please",
+        "Further",
+        "Following",
+        "Due",
+        "Dear",
+        "Under",
+        "Pursuant",
+        "With",
     ];
     let mut split_at = t.len();
     for (idx, _) in t.match_indices(' ') {
@@ -218,7 +243,10 @@ pub fn short_title(t: &str) -> String {
             }
         }
     }
-    let s = t[..split_at].trim().trim_end_matches(['.', ';', ':', ',']).trim();
+    let s = t[..split_at]
+        .trim()
+        .trim_end_matches(['.', ';', ':', ','])
+        .trim();
     if s.chars().count() <= 60 {
         return s.to_string();
     }
@@ -270,13 +298,25 @@ pub fn delay_candidates(doc_ref: &Value, project: &Value) -> Vec<DelayCandidate>
         .iter()
         .enumerate()
         .map(|(idx, e)| {
-            let quote = e.get("quote").and_then(Value::as_str).unwrap_or("").to_string();
+            let quote = e
+                .get("quote")
+                .and_then(Value::as_str)
+                .unwrap_or("")
+                .to_string();
             let page = e.get("page").and_then(Value::as_u64).map(|p| p as u32);
             let acts = named_acts(&quote, Some(project))
                 .into_iter()
                 .map(|a| DelayCandidateAct {
-                    id: a.get("id").and_then(Value::as_str).unwrap_or("").to_string(),
-                    name: a.get("name").and_then(Value::as_str).unwrap_or("").to_string(),
+                    id: a
+                        .get("id")
+                        .and_then(Value::as_str)
+                        .unwrap_or("")
+                        .to_string(),
+                    name: a
+                        .get("name")
+                        .and_then(Value::as_str)
+                        .unwrap_or("")
+                        .to_string(),
                 })
                 .collect();
             let dates = all_dates
@@ -311,10 +351,11 @@ pub fn delay_candidates(doc_ref: &Value, project: &Value) -> Vec<DelayCandidate>
         } else {
             let before = anchor_idxs.iter().copied().rfind(|&a| a < r.idx);
             if let Some(b) = before
-                && let Some(g) = groups.iter_mut().find(|(a, _)| *a == b) {
-                    g.1.push(r.idx);
-                    continue;
-                }
+                && let Some(g) = groups.iter_mut().find(|(a, _)| *a == b)
+            {
+                g.1.push(r.idx);
+                continue;
+            }
             groups[0].1.push(r.idx);
         }
     }
@@ -329,10 +370,11 @@ pub fn delay_candidates(doc_ref: &Value, project: &Value) -> Vec<DelayCandidate>
             .collect::<Vec<_>>()
             .join("|");
         if !k.is_empty()
-            && let Some(existing) = merged.iter_mut().find(|(_, _, ek)| *ek == k) {
-                existing.1.extend(ridxs);
-                continue;
-            }
+            && let Some(existing) = merged.iter_mut().find(|(_, _, ek)| *ek == k)
+        {
+            existing.1.extend(ridxs);
+            continue;
+        }
         merged.push((anchor, ridxs, k));
     }
 
@@ -341,10 +383,7 @@ pub fn delay_candidates(doc_ref: &Value, project: &Value) -> Vec<DelayCandidate>
         .and_then(Value::as_str)
         .unwrap_or("")
         .to_string();
-    let subject = facts
-        .get("subject")
-        .and_then(Value::as_str)
-        .unwrap_or("");
+    let subject = facts.get("subject").and_then(Value::as_str).unwrap_or("");
     let letter_dated = facts.get("dated").and_then(|d| {
         Some((
             d.get("iso")?.as_str()?.to_string(),

@@ -3,18 +3,19 @@
 
 use wasm_bindgen::prelude::wasm_bindgen;
 
-
 use std::collections::{BTreeMap, HashMap, HashSet};
 
 use serde_json::{Value, json};
-use solvarium_core::agent_brain::{build_brain, chip_node_ids, local_graph, refs_for, scope_lessons};
+use solvarium_core::agent_brain::{
+    build_brain, chip_node_ids, local_graph, refs_for, scope_lessons,
+};
 use solvarium_core::agent_docs_block::{DOCS_MAX_CHARS, docs_block, refs_note};
 use solvarium_core::agent_follow_up::{answer_key, carry_route, last_answer_key};
 use solvarium_core::agent_intents::{detect_analysis_intent, preset_question};
 use solvarium_core::agent_key_outputs::{csv_cell, key_outputs};
 use solvarium_core::agent_mentions::{
-    agent_mentions as core_agent_mentions, apply_at_pick, apply_pick, at_query, at_text, parse_segments, pill_text,
-    split_at_mentions, strip_agent_mentions, trailing_query,
+    agent_mentions as core_agent_mentions, apply_at_pick, apply_pick, at_query, at_text,
+    parse_segments, pill_text, split_at_mentions, strip_agent_mentions, trailing_query,
 };
 use solvarium_core::agent_sanitize::{find_violations, sanitize};
 use solvarium_core::agent_shorthand::{expand_shorthand, phrase_scope};
@@ -58,7 +59,9 @@ use solvarium_core::plugin_rule_points::{
     input_of, order_of, rank_strategies, risk_config, risk_summary,
 };
 use solvarium_core::plugin_scan::scan_package;
-use solvarium_core::plugin_shared_core::{AdapterSpec, check_runtime_call, scopes_of, validate_core};
+use solvarium_core::plugin_shared_core::{
+    AdapterSpec, check_runtime_call, scopes_of, validate_core,
+};
 use solvarium_core::plugin_view_tree::{normalize_result, normalize_view, view_text};
 use solvarium_core::resource_demand::has_resource_demand;
 use solvarium_core::solver_contract::{
@@ -77,27 +80,29 @@ fn handle_direct(op: &str, f: &str, p: &Value) -> Option<Value> {
             let list: Vec<solvarium_core::validate::ValidationIssue> =
                 serde_json::from_value(p["list"].clone()).unwrap_or_default();
             let n = p["n"].as_u64().unwrap_or(3) as usize;
-            let total = p["total"].as_u64().map(|v| v as usize).unwrap_or(list.len());
+            let total = p["total"]
+                .as_u64()
+                .map(|v| v as usize)
+                .unwrap_or(list.len());
             Some(json!(issue_text(&list, n, total)))
         }
         ("validate_project", "issue_lines") => {
-            let r: ValidationResult = serde_json::from_value(p["result"].clone()).unwrap_or(
-                ValidationResult {
+            let r: ValidationResult =
+                serde_json::from_value(p["result"].clone()).unwrap_or(ValidationResult {
                     ok: true,
                     errors: vec![],
                     warnings: vec![],
                     n_errors: 0,
                     n_warnings: 0,
-                },
-            );
+                });
             Some(json!(issue_lines(&r)))
         }
-        ("rule_points", "schedule_input") => Some(json!(
-            solvarium_core::plugin_rule_points::schedule_input(
+        ("rule_points", "schedule_input") => {
+            Some(json!(solvarium_core::plugin_rule_points::schedule_input(
                 &p["project"],
                 p.get("cpm").filter(|v| !v.is_null()),
-            )
-        )),
+            )))
+        }
         ("rule_points", "input_of") => Some(json!(input_of(
             p["point"].as_str().unwrap_or(""),
             &p["project"],
@@ -190,7 +195,10 @@ fn handle_direct(op: &str, f: &str, p: &Value) -> Option<Value> {
         ("plugin_ext_edits", "apply_ext") => {
             let s: solvarium_core::plugin_ext_edits::ExtStructuralProposal =
                 serde_json::from_value(p["structural"].clone()).ok()?;
-            Some(solvarium_core::plugin_ext_edits::apply_ext(&p["project"], &s))
+            Some(solvarium_core::plugin_ext_edits::apply_ext(
+                &p["project"],
+                &s,
+            ))
         }
         ("engine_arcl", f_arcl) => {
             use solvarium_core::arcl::{
@@ -234,9 +242,10 @@ fn handle_direct(op: &str, f: &str, p: &Value) -> Option<Value> {
                         serde_json::from_value(p["weights"].clone()).unwrap_or_default();
                     Some(json!(weighted_order(&proj, &feats, &w)))
                 }
-                "detect_class" => {
-                    Some(json!(detect_class(&proj, p["isFast"].as_bool().unwrap_or(false))))
-                }
+                "detect_class" => Some(json!(detect_class(
+                    &proj,
+                    p["isFast"].as_bool().unwrap_or(false)
+                ))),
                 _ => None,
             }
         }
@@ -488,18 +497,16 @@ fn handle_direct(op: &str, f: &str, p: &Value) -> Option<Value> {
                     Some(json!(compare_route(act.as_ref(), m.as_ref())))
                 }
                 "by_data_date" => {
-                    let ra: DatedRevision = serde_json::from_value(p["a"].clone()).unwrap_or(
-                        DatedRevision {
+                    let ra: DatedRevision =
+                        serde_json::from_value(p["a"].clone()).unwrap_or(DatedRevision {
                             key: "a".into(),
                             data_date: None,
-                        },
-                    );
-                    let rb: DatedRevision = serde_json::from_value(p["b"].clone()).unwrap_or(
-                        DatedRevision {
+                        });
+                    let rb: DatedRevision =
+                        serde_json::from_value(p["b"].clone()).unwrap_or(DatedRevision {
                             key: "b".into(),
                             data_date: None,
-                        },
-                    );
+                        });
                     let (first, _second) = by_data_date(ra, rb);
                     Some(json!(first.key == "b"))
                 }
@@ -610,7 +617,9 @@ fn handle_direct(op: &str, f: &str, p: &Value) -> Option<Value> {
                 "out_of_seq" => {
                     let acts: Vec<UpdateActivity> =
                         serde_json::from_value(p["activities"].clone()).unwrap_or_default();
-                    Some(json!(out_of_seq(&acts).into_iter().collect::<Vec<String>>()))
+                    Some(json!(
+                        out_of_seq(&acts).into_iter().collect::<Vec<String>>()
+                    ))
                 }
                 _ => None,
             }
@@ -650,18 +659,15 @@ fn handle_direct(op: &str, f: &str, p: &Value) -> Option<Value> {
             };
             match f_sa {
                 "answer_spider_query" => {
-                    let view: SpiderViewInput =
-                        serde_json::from_value(p["view"].clone()).ok()?;
+                    let view: SpiderViewInput = serde_json::from_value(p["view"].clone()).ok()?;
                     Some(json!(answer_spider_query(&p["q"], &view)))
                 }
                 "spider_facts_head" => {
-                    let view: SpiderViewInput =
-                        serde_json::from_value(p["view"].clone()).ok()?;
+                    let view: SpiderViewInput = serde_json::from_value(p["view"].clone()).ok()?;
                     Some(json!(spider_facts_head(&view)))
                 }
                 "spider_fact_line" => {
-                    let view: SpiderViewInput =
-                        serde_json::from_value(p["view"].clone()).ok()?;
+                    let view: SpiderViewInput = serde_json::from_value(p["view"].clone()).ok()?;
                     Some(json!(spider_fact_line(
                         &view,
                         p["id"].as_str().unwrap_or(""),
@@ -689,7 +695,10 @@ fn handle_direct(op: &str, f: &str, p: &Value) -> Option<Value> {
                 "rank_schedule_candidates" => {
                     let cands: Vec<RankedScheduleCandidate> =
                         serde_json::from_value(p["candidates"].clone()).unwrap_or_default();
-                    Some(serde_json::to_value(rank_schedule_candidates(cands)).unwrap_or(Value::Null))
+                    Some(
+                        serde_json::to_value(rank_schedule_candidates(cands))
+                            .unwrap_or(Value::Null),
+                    )
                 }
                 _ => None,
             }
@@ -780,8 +789,7 @@ fn handle_direct(op: &str, f: &str, p: &Value) -> Option<Value> {
                     Some(json!(suggest_edit(r.as_ref())))
                 }
                 "moved_cases" => {
-                    let cmp: SkillRunComparison =
-                        serde_json::from_value(p["cmp"].clone()).ok()?;
+                    let cmp: SkillRunComparison = serde_json::from_value(p["cmp"].clone()).ok()?;
                     let cases: Vec<(String, String)> = p["cases"]
                         .as_array()
                         .map_or(&[][..], Vec::as_slice)
@@ -880,15 +888,16 @@ fn handle_direct(op: &str, f: &str, p: &Value) -> Option<Value> {
                 "unknown_features" => {
                     let cat: FeatureCatalogue =
                         serde_json::from_value(p["cat"].clone()).unwrap_or_default();
-                    Some(json!(unknown_features(&cat, p["text"].as_str().unwrap_or(""))))
+                    Some(json!(unknown_features(
+                        &cat,
+                        p["text"].as_str().unwrap_or("")
+                    )))
                 }
                 _ => None,
             }
         }
         ("agent_sources", f_src) => {
-            use solvarium_core::agent_sources::{
-                find_unknown_ids, scan_numeric_tokens, tip_of,
-            };
+            use solvarium_core::agent_sources::{find_unknown_ids, scan_numeric_tokens, tip_of};
             match f_src {
                 "scan_numeric_tokens" => {
                     Some(json!(scan_numeric_tokens(p["s"].as_str().unwrap_or(""))))
@@ -931,9 +940,7 @@ fn handle_direct(op: &str, f: &str, p: &Value) -> Option<Value> {
             };
             match f_sb {
                 "detect_lang" => Some(json!(detect_lang(p["text"].as_str().unwrap_or("")))),
-                "start_builder" => {
-                    Some(json!(start_builder(p["lang"].as_str().unwrap_or("en"))))
-                }
+                "start_builder" => Some(json!(start_builder(p["lang"].as_str().unwrap_or("en")))),
                 "step_key" => {
                     let st: BuilderState = serde_json::from_value(p["st"].clone()).ok()?;
                     Some(json!(step_key(&st)))
@@ -1322,9 +1329,9 @@ fn handle_direct(op: &str, f: &str, p: &Value) -> Option<Value> {
                 split_hash_pills,
             };
             match f_co {
-                "extract_mentions" => Some(json!(extract_mentions(
-                    p["message"].as_str().unwrap_or("")
-                ))),
+                "extract_mentions" => {
+                    Some(json!(extract_mentions(p["message"].as_str().unwrap_or(""))))
+                }
                 "parse_location_constraint" => Some(json!(parse_location_constraint(
                     p["message"].as_str().unwrap_or("")
                 ))),
@@ -1362,12 +1369,12 @@ fn handle_direct(op: &str, f: &str, p: &Value) -> Option<Value> {
                         .collect();
                     Some(json!(hits))
                 }
-                "productivity_factor" => Some(json!(productivity_factor(
-                    p["pct"].as_f64().unwrap_or(0.0)
-                ))),
-                "split_hash_pills" => Some(json!(split_hash_pills(
-                    p["text"].as_str().unwrap_or("")
-                ))),
+                "productivity_factor" => {
+                    Some(json!(productivity_factor(p["pct"].as_f64().unwrap_or(0.0))))
+                }
+                "split_hash_pills" => {
+                    Some(json!(split_hash_pills(p["text"].as_str().unwrap_or(""))))
+                }
                 "compare_critical_path" => {
                     let b: Vec<String> =
                         serde_json::from_value(p["baselineIds"].clone()).unwrap_or_default();
@@ -1408,10 +1415,22 @@ fn handle(req: &Value) -> Value {
             json!({ "result": r, "lines": lines, "errorText": txt })
         }
         "validate_diff" => {
-            let b: ValidationResult = serde_json::from_value(p["before"].clone())
-                .unwrap_or(ValidationResult { ok: true, errors: vec![], warnings: vec![], n_errors: 0, n_warnings: 0 });
-            let a: ValidationResult = serde_json::from_value(p["after"].clone())
-                .unwrap_or(ValidationResult { ok: true, errors: vec![], warnings: vec![], n_errors: 0, n_warnings: 0 });
+            let b: ValidationResult =
+                serde_json::from_value(p["before"].clone()).unwrap_or(ValidationResult {
+                    ok: true,
+                    errors: vec![],
+                    warnings: vec![],
+                    n_errors: 0,
+                    n_warnings: 0,
+                });
+            let a: ValidationResult =
+                serde_json::from_value(p["after"].clone()).unwrap_or(ValidationResult {
+                    ok: true,
+                    errors: vec![],
+                    warnings: vec![],
+                    n_errors: 0,
+                    n_warnings: 0,
+                });
             let warnings = p["warnings"].as_bool().unwrap_or(false);
             json!(new_issues(Some(&b), &a, warnings))
         }
@@ -1485,11 +1504,7 @@ fn handle(req: &Value) -> Value {
         }
         "view_tree" => {
             let nv = normalize_view(&p["view"]);
-            let txt = nv
-                .view
-                .as_deref()
-                .map(view_text)
-                .unwrap_or_default();
+            let txt = nv.view.as_deref().map(view_text).unwrap_or_default();
             let nr = normalize_result(&p["result"]);
             json!({ "normalizedView": nv, "viewText": txt, "normalizedResult": nr })
         }
@@ -1684,11 +1699,12 @@ fn handle(req: &Value) -> Value {
         }
         "cmd_diff" => json!(diff_project(&p["before"], &p["after"])),
         "shared_core" => {
-            let adapter: AdapterSpec = serde_json::from_value(p["adapter"].clone()).unwrap_or(AdapterSpec {
-                app: String::new(),
-                scopes: vec![],
-                methods: HashMap::new(),
-            });
+            let adapter: AdapterSpec =
+                serde_json::from_value(p["adapter"].clone()).unwrap_or(AdapterSpec {
+                    app: String::new(),
+                    scopes: vec![],
+                    methods: HashMap::new(),
+                });
             let scopes = scopes_of(&p["manifest"], &adapter.app);
             let valid = validate_core(&p["manifest"], &adapter);
             let invalid = validate_core(&p["badManifest"], &adapter);
@@ -2107,7 +2123,10 @@ fn handle(req: &Value) -> Value {
                     "op".into(),
                     choice_q(
                         "Pick op",
-                        BTreeMap::from([("none".into(), "None".into()), ("cut".into(), "Cut".into())]),
+                        BTreeMap::from([
+                            ("none".into(), "None".into()),
+                            ("cut".into(), "Cut".into()),
+                        ]),
                     ),
                 ),
                 ("shorter".into(), noul_q("Is it shorter?")),
@@ -2140,7 +2159,9 @@ fn handle(req: &Value) -> Value {
                 .as_array()
                 .map_or(&[][..], Vec::as_slice)
                 .iter()
-                .map(|m| serde_json::to_value(amount_of(m.as_str().unwrap_or(""))).unwrap_or(Value::Null))
+                .map(|m| {
+                    serde_json::to_value(amount_of(m.as_str().unwrap_or(""))).unwrap_or(Value::Null)
+                })
                 .collect();
             let expanded = expand_shorthand(p["shorthand"].as_str().unwrap_or(""));
             let acts: Vec<CandidateActivity> =
@@ -2166,14 +2187,16 @@ fn handle(req: &Value) -> Value {
                 .get("match")
                 .and_then(|v| serde_json::from_value(v.clone()).ok());
             let route = compare_route(act.as_ref(), m.as_ref());
-            let ra: DatedRevision = serde_json::from_value(p["a"].clone()).unwrap_or(DatedRevision {
-                key: String::new(),
-                data_date: None,
-            });
-            let rb: DatedRevision = serde_json::from_value(p["b"].clone()).unwrap_or(DatedRevision {
-                key: String::new(),
-                data_date: None,
-            });
+            let ra: DatedRevision =
+                serde_json::from_value(p["a"].clone()).unwrap_or(DatedRevision {
+                    key: String::new(),
+                    data_date: None,
+                });
+            let rb: DatedRevision =
+                serde_json::from_value(p["b"].clone()).unwrap_or(DatedRevision {
+                    key: String::new(),
+                    data_date: None,
+                });
             let (first, second) = by_data_date(ra, rb);
             json!({ "route": route, "ordered": [first.key, second.key] })
         }
@@ -2260,8 +2283,10 @@ fn handle(req: &Value) -> Value {
             let fresh: BTreeMap<String, i64> =
                 serde_json::from_value(p["fresh"].clone()).unwrap_or_default();
             let merged = merge_usage(&stored, &fresh);
-            let merged_i64: BTreeMap<String, i64> =
-                merged.iter().map(|(k, &v)| (k.clone(), i64::from(v))).collect();
+            let merged_i64: BTreeMap<String, i64> = merged
+                .iter()
+                .map(|(k, &v)| (k.clone(), i64::from(v)))
+                .collect();
             let ranked = rank_questions(&merged_i64, p["n"].as_u64().unwrap_or(4) as usize);
             let lines: Vec<String> = p["lines"]
                 .as_array()
@@ -2388,12 +2413,7 @@ fn handle(req: &Value) -> Value {
                 .get("overrides")
                 .filter(|v| !v.is_null())
                 .and_then(|v| serde_json::from_value(v.clone()).ok());
-            industry_scheme(
-                p["packLabel"].as_str(),
-                ov.as_ref(),
-                &p["base"],
-                &p["defs"],
-            )
+            industry_scheme(p["packLabel"].as_str(), ov.as_ref(), &p["base"], &p["defs"])
         }
         "agent_check_reply" => {
             use solvarium_core::agent_check_reply::check_reply;
@@ -2462,8 +2482,10 @@ fn handle(req: &Value) -> Value {
                 SkillCaseExpect, SkillEvalCaseResult, SkillEvalRun, SkillRouteResult, check_case,
                 compare_runs, moved_cases, suggest_edit,
             };
-            let exp: SkillCaseExpect = serde_json::from_value(p["expect"].clone()).unwrap_or_default();
-            let got: SkillRouteResult = serde_json::from_value(p["got"].clone()).unwrap_or_default();
+            let exp: SkillCaseExpect =
+                serde_json::from_value(p["expect"].clone()).unwrap_or_default();
+            let got: SkillRouteResult =
+                serde_json::from_value(p["got"].clone()).unwrap_or_default();
             let checks = check_case(&exp, &got);
             let run_a: SkillEvalRun = serde_json::from_value(p["runA"].clone()).unwrap_or_default();
             let run_b: SkillEvalRun = serde_json::from_value(p["runB"].clone()).unwrap_or_default();
@@ -2479,7 +2501,10 @@ fn handle(req: &Value) -> Value {
             let sug = suggest_edit(fail_case.as_ref());
             let moved = moved_cases(
                 &cmp,
-                &case_ids.iter().map(|id| (id.clone(), id.clone())).collect::<Vec<_>>(),
+                &case_ids
+                    .iter()
+                    .map(|id| (id.clone(), id.clone()))
+                    .collect::<Vec<_>>(),
             );
             json!({ "checks": checks, "cmp": cmp, "suggest": sug, "moved": moved })
         }
@@ -2513,11 +2538,15 @@ fn handle(req: &Value) -> Value {
             })
         }
         "agent_delay_events" => {
-            use solvarium_core::agent_delay_events::{delay_candidates, eot_need, eot_pick, is_logged};
+            use solvarium_core::agent_delay_events::{
+                delay_candidates, eot_need, eot_pick, is_logged,
+            };
             let cands = delay_candidates(&p["docRef"], &p["project"]);
             let logged = cands
                 .first()
-                .map(|c| is_logged(c, p["events"].as_array().map_or(&[][..], Vec::as_slice)).is_some())
+                .map(|c| {
+                    is_logged(c, p["events"].as_array().map_or(&[][..], Vec::as_slice)).is_some()
+                })
                 .unwrap_or(false);
             let picked = eot_pick(&cands, p["msg"].as_str().unwrap_or(""));
             let need = eot_need(picked);
@@ -2534,7 +2563,8 @@ fn handle(req: &Value) -> Value {
                 FeatureCatalogue, drive_splits, find_feature, is_feature_question, is_here,
                 unknown_features,
             };
-            let cat: FeatureCatalogue = serde_json::from_value(p["cat"].clone()).unwrap_or_default();
+            let cat: FeatureCatalogue =
+                serde_json::from_value(p["cat"].clone()).unwrap_or_default();
             let qs: Vec<bool> = p["questions"]
                 .as_array()
                 .map_or(&[][..], Vec::as_slice)
@@ -2645,7 +2675,10 @@ fn handle(req: &Value) -> Value {
                 .as_array()
                 .map_or(&[][..], Vec::as_slice)
                 .iter()
-                .map(|t| serde_json::to_value(what_if_from_text(&p["project"], t.as_str().unwrap_or(""))).unwrap_or(Value::Null))
+                .map(|t| {
+                    serde_json::to_value(what_if_from_text(&p["project"], t.as_str().unwrap_or("")))
+                        .unwrap_or(Value::Null)
+                })
                 .collect();
             json!({
                 "kinds": kinds,
@@ -2662,7 +2695,12 @@ fn handle(req: &Value) -> Value {
                 .as_array()
                 .map_or(&[][..], Vec::as_slice)
                 .iter()
-                .map(|q| route_offline_playbook(q["q"].as_str().unwrap_or(""), q["hasE"].as_bool().unwrap_or(false)))
+                .map(|q| {
+                    route_offline_playbook(
+                        q["q"].as_str().unwrap_or(""),
+                        q["hasE"].as_bool().unwrap_or(false),
+                    )
+                })
                 .collect();
             json!(routes)
         }
@@ -2691,7 +2729,12 @@ fn handle(req: &Value) -> Value {
                 .as_array()
                 .map_or(&[][..], Vec::as_slice)
                 .iter()
-                .map(|r| (r["month"].as_str().unwrap_or("").to_string(), r["early"].as_f64().unwrap_or(0.0)))
+                .map(|r| {
+                    (
+                        r["month"].as_str().unwrap_or("").to_string(),
+                        r["early"].as_f64().unwrap_or(0.0),
+                    )
+                })
                 .collect();
             json!({
                 "intents": intents,
@@ -2770,10 +2813,27 @@ fn handle(req: &Value) -> Value {
                 serde_json::from_value(p["tf"].clone()).unwrap_or_default();
             let afters: Vec<Option<f64>> =
                 serde_json::from_value(p["afterMakespans"].clone()).unwrap_or_default();
-            let imp = evaluate_impact_rows(&rows, p["baseMakespan"].as_f64().unwrap_or(0.0), &tf, &afters)
-                .unwrap_or_default();
-            let st1 = make_stage("event", rows.iter().filter(|r| r.pass).count(), rows.len(), "ok".into(), rows.clone());
-            let st2 = make_stage("impact", imp.iter().filter(|r| r.pass).count(), imp.len(), "ok".into(), imp.clone());
+            let imp = evaluate_impact_rows(
+                &rows,
+                p["baseMakespan"].as_f64().unwrap_or(0.0),
+                &tf,
+                &afters,
+            )
+            .unwrap_or_default();
+            let st1 = make_stage(
+                "event",
+                rows.iter().filter(|r| r.pass).count(),
+                rows.len(),
+                "ok".into(),
+                rows.clone(),
+            );
+            let st2 = make_stage(
+                "impact",
+                imp.iter().filter(|r| r.pass).count(),
+                imp.len(),
+                "ok".into(),
+                imp.clone(),
+            );
             let res = build_scenario_run_result("s1", vec![st1, st2], vec![]);
             let miss = score_turn(&turns[0], None);
             json!({
@@ -2799,7 +2859,8 @@ fn handle(req: &Value) -> Value {
                         .unwrap_or(Value::Null)
                 })
                 .collect();
-            let la = compute_lookahead_window(&p["project"], &p["cpm"], None, 14.0).unwrap_or_default();
+            let la =
+                compute_lookahead_window(&p["project"], &p["cpm"], None, 14.0).unwrap_or_default();
             let sd = compute_spread_demand_14d(&p["project"], &p["cpm"]).unwrap_or_default();
             let eva = compute_monthly_cost_and_eva(&p["project"], &p["cpm"]).ok();
             json!({
@@ -2871,8 +2932,8 @@ fn handle(req: &Value) -> Value {
         }
         "agent_analysis_tools" => {
             use solvarium_core::agent_analysis_tools::{
-                check_risk_figures, parity_of, parse_model_risks, pick_revisions,
-                proposal_expired, with_record,
+                check_risk_figures, parity_of, parse_model_risks, pick_revisions, proposal_expired,
+                with_record,
             };
             let revs = p["revs"].as_array().map_or(&[][..], Vec::as_slice);
             let picked = pick_revisions(p["revQuery"].as_str().unwrap_or(""), revs);
@@ -2884,11 +2945,7 @@ fn handle(req: &Value) -> Value {
             );
             let fig_ok = check_risk_figures(&p["figOk"]);
             let fig_bad = check_risk_figures(&p["figBad"]);
-            let pm = parse_model_risks(
-                p["modelText"].as_str().unwrap_or(""),
-                &p["project"],
-                &[],
-            );
+            let pm = parse_model_risks(p["modelText"].as_str().unwrap_or(""), &p["project"], &[]);
             json!({
                 "parity": parity_of(&p["env"]),
                 "pickedLabels": picked.iter().map(|v| v["label"].as_str().unwrap_or("")).collect::<Vec<_>>(),
@@ -2918,9 +2975,15 @@ fn handle(req: &Value) -> Value {
                     json!({"kind": it.kind, "value": it.value})
                 })
                 .collect();
-            let acts = p["project"]["activities"].as_array().map_or(&[][..], Vec::as_slice);
+            let acts = p["project"]["activities"]
+                .as_array()
+                .map_or(&[][..], Vec::as_slice);
             let targets: Vec<&Value> = acts.iter().skip(1).collect();
-            let edits = build_edits(&p["project"], &targets, &json!({"kind": "delay_start", "value": 4}));
+            let edits = build_edits(
+                &p["project"],
+                &targets,
+                &json!({"kind": "delay_start", "value": 4}),
+            );
             let updated = apply_edits(&p["project"], &edits).unwrap_or(Value::Null);
             let dp = driving_path(&p["project"], "A2", Some(&p["schedule"]));
             let pills = split_hash_pills(p["pillMsg"].as_str().unwrap_or(""));
@@ -2989,8 +3052,10 @@ fn bench_handle(req: &Value) -> usize {
             let a = scopes_of(&p["manifest"], &adapter.app).map_or(0, |v| v.len());
             let b = usize::from(validate_core(&p["manifest"], &adapter).ok);
             let c = usize::from(validate_core(&p["badManifest"], &adapter).ok);
-            let d = check_runtime_call(&adapter, &p["manifest"], &p["infoMsg"]).is_object() as usize;
-            let e = check_runtime_call(&adapter, &p["manifest"], &p["missingMsg"]).is_object() as usize;
+            let d =
+                check_runtime_call(&adapter, &p["manifest"], &p["infoMsg"]).is_object() as usize;
+            let e =
+                check_runtime_call(&adapter, &p["manifest"], &p["missingMsg"]).is_object() as usize;
             a + b + c + d + e
         }
         "plugin_commands" => {
@@ -3006,7 +3071,11 @@ fn bench_handle(req: &Value) -> usize {
             let l = descs
                 .first()
                 .map_or(0, |d| placement_label(d, "ribbon.group").len());
-            command_id(p["key"].as_str().unwrap_or(""), p["id"].as_str().unwrap_or("")).len()
+            command_id(
+                p["key"].as_str().unwrap_or(""),
+                p["id"].as_str().unwrap_or(""),
+            )
+            .len()
                 + canon_hotkey(p["hotkey"].as_str().unwrap_or("")).len()
                 + descs.len()
                 + r1
@@ -3038,7 +3107,11 @@ fn bench_handle(req: &Value) -> usize {
             let refs = refs_for(&p["tag"], chips, lessons, p["text"].as_str().unwrap_or(""));
             let acts = p["scopeActs"].as_array().map_or(&[][..], Vec::as_slice);
             let scoped = scope_lessons(lessons, code, acts, 3);
-            chip_node_ids(code, chips).len() + brain.nodes.len() + local.nodes.len() + refs.len() + scoped.len()
+            chip_node_ids(code, chips).len()
+                + brain.nodes.len()
+                + local.nodes.len()
+                + refs.len()
+                + scoped.len()
         }
         "agent_wording" => {
             let n: usize = p["messages"]
@@ -3054,10 +3127,16 @@ fn bench_handle(req: &Value) -> usize {
                 })
                 .sum();
             let scenarios = p["scenarios"].as_array().map_or(&[][..], Vec::as_slice);
-            let a1 = accept_into(scenarios, p["activeId"].as_str(), &p["entry"], false).is_object() as usize;
-            let a2 = accept_into(scenarios, p["activeId"].as_str(), &p["entry"], true).is_object() as usize;
+            let a1 = accept_into(scenarios, p["activeId"].as_str(), &p["entry"], false).is_object()
+                as usize;
+            let a2 = accept_into(scenarios, p["activeId"].as_str(), &p["entry"], true).is_object()
+                as usize;
             let imp = estimated_impact_line(
-                Some(&TimeImpact { delta: -5.0, before: json!(120), after: json!(115) }),
+                Some(&TimeImpact {
+                    delta: -5.0,
+                    before: json!(120),
+                    after: json!(115),
+                }),
                 "d",
             )
             .map_or(0, |s| s.len());
@@ -3085,8 +3164,10 @@ fn bench_handle(req: &Value) -> usize {
                 .iter()
                 .map(|s| expand_shorthand(s.as_str()).len())
                 .sum();
-            let b = phrase_scope(&p["project"], p["phraseMsg"].as_str().unwrap_or("")).map_or(0, |v| v.len());
-            let c = phrase_scope(&p["project"], p["missingMsg"].as_str().unwrap_or("")).map_or(0, |v| v.len());
+            let b = phrase_scope(&p["project"], p["phraseMsg"].as_str().unwrap_or(""))
+                .map_or(0, |v| v.len());
+            let c = phrase_scope(&p["project"], p["missingMsg"].as_str().unwrap_or(""))
+                .map_or(0, |v| v.len());
             a + b + c
         }
         "agent_intents" => {
@@ -3112,13 +3193,21 @@ fn bench_handle(req: &Value) -> usize {
                 .iter()
                 .filter_map(|v| v.as_str().map(String::from))
                 .collect();
-            let with_pool = add_gangs(&p["project"], p["limit"].as_f64(), p["rate"].as_f64().unwrap_or(0.0), &bound);
+            let with_pool = add_gangs(
+                &p["project"],
+                p["limit"].as_f64(),
+                p["rate"].as_f64().unwrap_or(0.0),
+                &bound,
+            );
             let crews: HashMap<String, f64> = p
                 .get("crews")
                 .and_then(|v| serde_json::from_value(v.clone()).ok())
                 .unwrap_or_default();
             let applied = with_crews(&with_pool, &crews);
-            let dsum: i64 = [1.0, 2.0, 3.0, 4.0].iter().map(|&k| crew_dur(10.0, k)).sum();
+            let dsum: i64 = [1.0, 2.0, 3.0, 4.0]
+                .iter()
+                .map(|&k| crew_dur(10.0, k))
+                .sum();
             let csum: usize = p["project"]["activities"]
                 .as_array()
                 .map_or(&[][..], Vec::as_slice)
@@ -3135,7 +3224,9 @@ fn bench_handle(req: &Value) -> usize {
         "agent_docs_block" => {
             let refs = p["refs"].as_array().map_or(&[][..], Vec::as_slice);
             let max_c = p["max"].as_u64().map_or(DOCS_MAX_CHARS, |n| n as usize);
-            refs_note(refs).len() + docs_block(refs, DOCS_MAX_CHARS).len() + docs_block(refs, max_c).len()
+            refs_note(refs).len()
+                + docs_block(refs, DOCS_MAX_CHARS).len()
+                + docs_block(refs, max_c).len()
         }
         "planner_policy" => p["cases"]
             .as_array()
@@ -3192,7 +3283,9 @@ fn bench_handle(req: &Value) -> usize {
             find_cycle(acts).map_or(0, |c| cycle_message(&c).len())
         }
         "has_resource_demand" => usize::from(has_resource_demand(&p["project"])),
-        "manifest_parse" => parse_manifest(p["text"].as_str().unwrap_or("")).errors.len(),
+        "manifest_parse" => parse_manifest(p["text"].as_str().unwrap_or(""))
+            .errors
+            .len(),
         "manifest_validate" => {
             let app = p["app"].as_str().unwrap_or("solvarium");
             validate_manifest(&p["manifest"], app, None).errors.len()
@@ -3203,10 +3296,19 @@ fn bench_handle(req: &Value) -> usize {
             let verified = p["verified"].as_bool().unwrap_or(false);
             let ref_res = refusal(&p["manifest"], &p["policy"], company, verified, &[]);
             let eff = effective_manifest(&p["manifest"], &p["policy"]);
-            let allow_res = allows(&p["policy"], p["what"].as_str().unwrap_or("install"), p["role"].as_str().unwrap_or("admin"));
+            let allow_res = allows(
+                &p["policy"],
+                p["what"].as_str().unwrap_or("install"),
+                p["role"].as_str().unwrap_or("admin"),
+            );
             let tr = trust_of(&p["record"]);
             let fk = licence_permits_fork(p["licence"].as_str());
-            usize::from(norm.public_store) + usize::from(ref_res.is_some()) + usize::from(eff.is_object()) + usize::from(allow_res.ok) + usize::from(tr.verified) + usize::from(fk)
+            usize::from(norm.public_store)
+                + usize::from(ref_res.is_some())
+                + usize::from(eff.is_object())
+                + usize::from(allow_res.ok)
+                + usize::from(tr.verified)
+                + usize::from(fk)
         }
         "scan_package" => {
             let mut files: BTreeMap<String, String> = BTreeMap::new();
@@ -3241,7 +3343,9 @@ fn bench_handle(req: &Value) -> usize {
         }
         "memory_similarity" => {
             let text = p["text"].as_str().unwrap_or("");
-            tokenize(text).len() + guess_op(text).len() + usize::from(project_class(&p["project"], None).is_some())
+            tokenize(text).len()
+                + guess_op(text).len()
+                + usize::from(project_class(&p["project"], None).is_some())
         }
         "memory_recall" => {
             let mut recs: Vec<MemoryStoredRecord> = p
@@ -3316,10 +3420,11 @@ fn bench_handle(req: &Value) -> usize {
             use solvarium_core::plugin_ext_edits::{apply_ext, ext_change};
             let res = ext_change(&p["project"], &p["cs"], |_| Some(10), |_| Ok(()));
             usize::from(res.ok)
-                + res
-                    .structural
-                    .as_ref()
-                    .map_or(0, |s| apply_ext(&p["project"], s)["activities"].as_array().map_or(0, Vec::len))
+                + res.structural.as_ref().map_or(0, |s| {
+                    apply_ext(&p["project"], s)["activities"]
+                        .as_array()
+                        .map_or(0, Vec::len)
+                })
         }
         "plugin_dev_editor" => {
             use solvarium_core::plugin_dev_editor::{highlight, lint, mode_of};
@@ -3371,7 +3476,9 @@ fn bench_handle(req: &Value) -> usize {
             let feats = extract_features(&proj, &cpm);
             usize::from(skill_check(&proj).ok)
                 + arcl_place(&proj, &prio).makespan.unwrap_or(0)
-                + detect_class(&proj, p["isFast"].as_bool().unwrap_or(false)).traits.len()
+                + detect_class(&proj, p["isFast"].as_bool().unwrap_or(false))
+                    .traits
+                    .len()
                 + weighted_order(&proj, &feats, &w).len()
         }
         "agent_system_one" => {
@@ -3382,7 +3489,10 @@ fn bench_handle(req: &Value) -> usize {
             let cfg: SystemOneProviderConfig =
                 serde_json::from_value(p["provider"].clone()).unwrap_or_default();
             let qs = BTreeMap::from([
-                ("op".into(), choice_q("Pick op", BTreeMap::from([("none".into(), "None".into())]))),
+                (
+                    "op".into(),
+                    choice_q("Pick op", BTreeMap::from([("none".into(), "None".into())])),
+                ),
                 ("shorter".into(), noul_q("Is it shorter?")),
             ]);
             system_one_request(&cfg, p["state"].clone(), qs).url.len()
@@ -3421,87 +3531,198 @@ fn bench_handle(req: &Value) -> usize {
             use solvarium_core::agent_compare_drop::{
                 ActiveProjectInfo, DatedRevision, ProjectUpdateMatch, by_data_date, compare_route,
             };
-            let act: Option<ActiveProjectInfo> = p.get("active").and_then(|v| serde_json::from_value(v.clone()).ok());
-            let m: Option<ProjectUpdateMatch> = p.get("match").and_then(|v| serde_json::from_value(v.clone()).ok());
-            let ra: DatedRevision = serde_json::from_value(p["a"].clone()).unwrap_or(DatedRevision { key: String::new(), data_date: None });
-            let rb: DatedRevision = serde_json::from_value(p["b"].clone()).unwrap_or(DatedRevision { key: String::new(), data_date: None });
+            let act: Option<ActiveProjectInfo> = p
+                .get("active")
+                .and_then(|v| serde_json::from_value(v.clone()).ok());
+            let m: Option<ProjectUpdateMatch> = p
+                .get("match")
+                .and_then(|v| serde_json::from_value(v.clone()).ok());
+            let ra: DatedRevision =
+                serde_json::from_value(p["a"].clone()).unwrap_or(DatedRevision {
+                    key: String::new(),
+                    data_date: None,
+                });
+            let rb: DatedRevision =
+                serde_json::from_value(p["b"].clone()).unwrap_or(DatedRevision {
+                    key: String::new(),
+                    data_date: None,
+                });
             compare_route(act.as_ref(), m.as_ref()).len() + by_data_date(ra, rb).0.key.len()
         }
         "agent_progress_attach" => {
             use solvarium_core::agent_progress_attach::{cell_date, progress_from_grid};
-            let grid: Vec<Vec<Value>> = serde_json::from_value(p["grid"].clone()).unwrap_or_default();
-            p["dates"].as_array().map_or(&[][..], Vec::as_slice).iter().map(|d| cell_date(d).len()).sum::<usize>()
+            let grid: Vec<Vec<Value>> =
+                serde_json::from_value(p["grid"].clone()).unwrap_or_default();
+            p["dates"]
+                .as_array()
+                .map_or(&[][..], Vec::as_slice)
+                .iter()
+                .map(|d| cell_date(d).len())
+                .sum::<usize>()
                 + usize::from(progress_from_grid(&grid, p["name"].as_str().unwrap_or("return")).ok)
         }
         "agent_cost_actuals" => {
-            use solvarium_core::agent_cost_actuals::{amount_of, apply_cost_fix, cost_changes, cost_sheet};
+            use solvarium_core::agent_cost_actuals::{
+                amount_of, apply_cost_fix, cost_changes, cost_sheet,
+            };
             use std::collections::BTreeMap;
-            let rows: Vec<Vec<Value>> = serde_json::from_value(p["rows"].clone()).unwrap_or_default();
-            let per_act: BTreeMap<String, f64> = serde_json::from_value(p["perAct"].clone()).unwrap_or_default();
-            p["cells"].as_array().map_or(&[][..], Vec::as_slice).iter().filter(|c| amount_of(c).is_some()).count()
+            let rows: Vec<Vec<Value>> =
+                serde_json::from_value(p["rows"].clone()).unwrap_or_default();
+            let per_act: BTreeMap<String, f64> =
+                serde_json::from_value(p["perAct"].clone()).unwrap_or_default();
+            p["cells"]
+                .as_array()
+                .map_or(&[][..], Vec::as_slice)
+                .iter()
+                .filter(|c| amount_of(c).is_some())
+                .count()
                 + usize::from(cost_sheet(&rows).is_some())
                 + cost_changes(&p["project"], &per_act).len()
                 + usize::from(apply_cost_fix(&p["project"], &p["fix"]).is_object())
         }
         "agent_file_role" => {
-            use solvarium_core::agent_file_role::{FileSniff, ext_of, file_role, refusal, sheet_kind, text_table};
-            let grid: Vec<Vec<Value>> = serde_json::from_value(p["grid"].clone()).unwrap_or_default();
-            let n: usize = p["cases"].as_array().map_or(&[][..], Vec::as_slice).iter().map(|c| {
-                let name = c["name"].as_str().unwrap_or("");
-                let sniff = FileSniff { text: c["text"].as_str(), ..Default::default() };
-                ext_of(name).len() + file_role(name, &sniff).len() + refusal(name, &sniff).len()
-            }).sum();
-            n + text_table(p["tableText"].as_str().unwrap_or("")).map_or(0, |t| t.len()) + sheet_kind(&grid).len()
+            use solvarium_core::agent_file_role::{
+                FileSniff, ext_of, file_role, refusal, sheet_kind, text_table,
+            };
+            let grid: Vec<Vec<Value>> =
+                serde_json::from_value(p["grid"].clone()).unwrap_or_default();
+            let n: usize = p["cases"]
+                .as_array()
+                .map_or(&[][..], Vec::as_slice)
+                .iter()
+                .map(|c| {
+                    let name = c["name"].as_str().unwrap_or("");
+                    let sniff = FileSniff {
+                        text: c["text"].as_str(),
+                        ..Default::default()
+                    };
+                    ext_of(name).len() + file_role(name, &sniff).len() + refusal(name, &sniff).len()
+                })
+                .sum();
+            n + text_table(p["tableText"].as_str().unwrap_or("")).map_or(0, |t| t.len())
+                + sheet_kind(&grid).len()
         }
         "agent_doc_risks" => {
             use solvarium_core::agent_doc_risks::{WikiFact, doc_risks};
-            let facts: Vec<WikiFact> = serde_json::from_value(p["facts"].clone()).unwrap_or_default();
-            let act_ids: Vec<String> = p["actIds"].as_array().map_or(&[][..], Vec::as_slice).iter().filter_map(|v| v.as_str().map(String::from)).collect();
-            let reg: Vec<Value> = p["register"].as_array().map_or(&[][..], Vec::as_slice).to_vec();
+            let facts: Vec<WikiFact> =
+                serde_json::from_value(p["facts"].clone()).unwrap_or_default();
+            let act_ids: Vec<String> = p["actIds"]
+                .as_array()
+                .map_or(&[][..], Vec::as_slice)
+                .iter()
+                .filter_map(|v| v.as_str().map(String::from))
+                .collect();
+            let reg: Vec<Value> = p["register"]
+                .as_array()
+                .map_or(&[][..], Vec::as_slice)
+                .to_vec();
             let r = doc_risks(&facts, &act_ids, &reg);
             r.rows.len() + r.questions.len()
         }
         "agent_first_look" => {
             use solvarium_core::agent_first_look::{first_line, merge_usage, rank_questions};
             use std::collections::BTreeMap;
-            let stored: BTreeMap<String, i64> = serde_json::from_value(p["stored"].clone()).unwrap_or_default();
-            let fresh: BTreeMap<String, i64> = serde_json::from_value(p["fresh"].clone()).unwrap_or_default();
+            let stored: BTreeMap<String, i64> =
+                serde_json::from_value(p["stored"].clone()).unwrap_or_default();
+            let fresh: BTreeMap<String, i64> =
+                serde_json::from_value(p["fresh"].clone()).unwrap_or_default();
             let merged = merge_usage(&stored, &fresh);
-            let merged_i64: BTreeMap<String, i64> = merged.iter().map(|(k, &v)| (k.clone(), i64::from(v))).collect();
-            let lines: Vec<String> = p["lines"].as_array().map_or(&[][..], Vec::as_slice).iter().filter_map(|v| v.as_str().map(String::from)).collect();
+            let merged_i64: BTreeMap<String, i64> = merged
+                .iter()
+                .map(|(k, &v)| (k.clone(), i64::from(v)))
+                .collect();
+            let lines: Vec<String> = p["lines"]
+                .as_array()
+                .map_or(&[][..], Vec::as_slice)
+                .iter()
+                .filter_map(|v| v.as_str().map(String::from))
+                .collect();
             rank_questions(&merged_i64, 4).len() + first_line(&lines).len()
         }
         "agent_period_update" => {
             use solvarium_core::agent_period_update::{UpdateActivity, cadence_dates, out_of_seq};
-            let acts: Vec<UpdateActivity> = serde_json::from_value(p["activities"].clone()).unwrap_or_default();
-            cadence_dates(p["start"].as_str().unwrap_or(""), "weekly", p["until"].as_str().unwrap_or("")).map_or(0, |v| v.len())
-                + cadence_dates(p["start"].as_str().unwrap_or(""), "monthly", p["until"].as_str().unwrap_or("")).map_or(0, |v| v.len())
+            let acts: Vec<UpdateActivity> =
+                serde_json::from_value(p["activities"].clone()).unwrap_or_default();
+            cadence_dates(
+                p["start"].as_str().unwrap_or(""),
+                "weekly",
+                p["until"].as_str().unwrap_or(""),
+            )
+            .map_or(0, |v| v.len())
+                + cadence_dates(
+                    p["start"].as_str().unwrap_or(""),
+                    "monthly",
+                    p["until"].as_str().unwrap_or(""),
+                )
+                .map_or(0, |v| v.len())
                 + out_of_seq(&acts).len()
         }
         "agent_steps" => {
-            use solvarium_core::agent_steps::{MatchGroupInput, StepActivityRef, build_match_groups, format_elapsed, mode_reply};
-            let matches: Vec<MatchGroupInput> = serde_json::from_value(p["matches"].clone()).unwrap_or_default();
-            let acts: Vec<StepActivityRef> = serde_json::from_value(p["activities"].clone()).unwrap_or_default();
-            p["ms"].as_array().map_or(&[][..], Vec::as_slice).iter().map(|v| format_elapsed(v.as_f64()).len()).sum::<usize>()
+            use solvarium_core::agent_steps::{
+                MatchGroupInput, StepActivityRef, build_match_groups, format_elapsed, mode_reply,
+            };
+            let matches: Vec<MatchGroupInput> =
+                serde_json::from_value(p["matches"].clone()).unwrap_or_default();
+            let acts: Vec<StepActivityRef> =
+                serde_json::from_value(p["activities"].clone()).unwrap_or_default();
+            p["ms"]
+                .as_array()
+                .map_or(&[][..], Vec::as_slice)
+                .iter()
+                .map(|v| format_elapsed(v.as_f64()).len())
+                .sum::<usize>()
                 + build_match_groups(&matches, &acts).len()
                 + usize::from(mode_reply(&p["msg"], Some("ask")).is_object())
         }
         "agent_sub_merge" => {
             use solvarium_core::agent_sub_merge::plan_sub_merge;
-            usize::from(plan_sub_merge(&p["master"], &p["sub"], p["offset"].as_i64().unwrap_or(0), p["name"].as_str(), p["phase"].as_str()).ok)
+            usize::from(
+                plan_sub_merge(
+                    &p["master"],
+                    &p["sub"],
+                    p["offset"].as_i64().unwrap_or(0),
+                    p["name"].as_str(),
+                    p["phase"].as_str(),
+                )
+                .ok,
+            )
         }
         "agent_spider_answers" => {
-            use solvarium_core::agent_spider_answers::{SpiderViewInput, answer_spider_query, spider_facts_head, spider_impact};
-            let view: SpiderViewInput = serde_json::from_value(p["view"].clone()).unwrap_or(SpiderViewInput {
-                rsc: false, dur_plan_d: 0.0, dur_plan_h: 0.0, finish_text: String::new(),
-                cpm_dur_d: 0.0, cpm_dur_h: 0.0, has_run: false, has_drag: false, drag_cal: String::new(), rows: vec![],
-            });
-            let c: usize = p["queries"].as_array().map_or(&[][..], Vec::as_slice).iter().filter(|q| answer_spider_query(q, &view).is_some()).count();
-            c + spider_facts_head(&view).len() + spider_impact(p["before"].as_f64().unwrap_or(0.0), p["after"].as_f64().unwrap_or(0.0), p["finishLabel"].as_str().unwrap_or("")).finish_label.len()
+            use solvarium_core::agent_spider_answers::{
+                SpiderViewInput, answer_spider_query, spider_facts_head, spider_impact,
+            };
+            let view: SpiderViewInput =
+                serde_json::from_value(p["view"].clone()).unwrap_or(SpiderViewInput {
+                    rsc: false,
+                    dur_plan_d: 0.0,
+                    dur_plan_h: 0.0,
+                    finish_text: String::new(),
+                    cpm_dur_d: 0.0,
+                    cpm_dur_h: 0.0,
+                    has_run: false,
+                    has_drag: false,
+                    drag_cal: String::new(),
+                    rows: vec![],
+                });
+            let c: usize = p["queries"]
+                .as_array()
+                .map_or(&[][..], Vec::as_slice)
+                .iter()
+                .filter(|q| answer_spider_query(q, &view).is_some())
+                .count();
+            c + spider_facts_head(&view).len()
+                + spider_impact(
+                    p["before"].as_f64().unwrap_or(0.0),
+                    p["after"].as_f64().unwrap_or(0.0),
+                    p["finishLabel"].as_str().unwrap_or(""),
+                )
+                .finish_label
+                .len()
         }
         "agent_planner_checks" => {
             use solvarium_core::agent_planner_checks::{PlannerReviewInput, planner_review};
-            let input: PlannerReviewInput = serde_json::from_value(p["input"].clone()).unwrap_or_default();
+            let input: PlannerReviewInput =
+                serde_json::from_value(p["input"].clone()).unwrap_or_default();
             planner_review(&input).checks.len()
         }
         "agent_named_acts" => {
@@ -3511,42 +3732,88 @@ fn bench_handle(req: &Value) -> usize {
         }
         "agent_industry_scheme" => {
             use solvarium_core::agent_industry_scheme::{IndustryDcmaOverrides, industry_scheme};
-            let ov: Option<IndustryDcmaOverrides> = p.get("overrides").filter(|v| !v.is_null()).and_then(|v| serde_json::from_value(v.clone()).ok());
-            usize::from(industry_scheme(p["packLabel"].as_str(), ov.as_ref(), &p["base"], &p["defs"]).is_object())
+            let ov: Option<IndustryDcmaOverrides> = p
+                .get("overrides")
+                .filter(|v| !v.is_null())
+                .and_then(|v| serde_json::from_value(v.clone()).ok());
+            usize::from(
+                industry_scheme(p["packLabel"].as_str(), ov.as_ref(), &p["base"], &p["defs"])
+                    .is_object(),
+            )
         }
         "agent_check_reply" => {
             use solvarium_core::agent_check_reply::check_reply;
-            p["texts"].as_array().map_or(&[][..], Vec::as_slice).iter().filter(|t| check_reply(t.as_str().unwrap_or(""), Some(&p["project"]), Some(&p["cpm"]), p["start"].as_str()).is_none()).count()
+            p["texts"]
+                .as_array()
+                .map_or(&[][..], Vec::as_slice)
+                .iter()
+                .filter(|t| {
+                    check_reply(
+                        t.as_str().unwrap_or(""),
+                        Some(&p["project"]),
+                        Some(&p["cpm"]),
+                        p["start"].as_str(),
+                    )
+                    .is_none()
+                })
+                .count()
         }
         "agent_skedy_compare" => {
             use solvarium_core::agent_skedy_compare::{learned_order, validate_compare_inputs};
-            usize::from(validate_compare_inputs(&p["project"]).is_ok()) + learned_order(&p["project"], &p["cpm"]).len()
+            usize::from(validate_compare_inputs(&p["project"]).is_ok())
+                + learned_order(&p["project"], &p["cpm"]).len()
         }
         "agent_schedule_api" => {
-            use solvarium_core::agent_schedule_api::{validate_change_set, validate_commit, validate_propose};
-            p["changeSets"].as_array().map_or(&[][..], Vec::as_slice).iter().filter(|cs| validate_change_set(cs).is_none()).count()
+            use solvarium_core::agent_schedule_api::{
+                validate_change_set, validate_commit, validate_propose,
+            };
+            p["changeSets"]
+                .as_array()
+                .map_or(&[][..], Vec::as_slice)
+                .iter()
+                .filter(|cs| validate_change_set(cs).is_none())
+                .count()
                 + usize::from(validate_propose(&p["proposal"]).is_ok())
                 + usize::from(validate_commit(&p["commitCs"], &p["commitPlan"], "planner").is_ok())
         }
         "agent_insights" => {
             use solvarium_core::agent_insights::{has_agent_history, wants_overview};
-            p["msgs"].as_array().map_or(&[][..], Vec::as_slice).iter().filter(|m| wants_overview(m.as_str().unwrap_or(""))).count()
-                + usize::from(has_agent_history(p["sessions"].as_array().map_or(&[][..], Vec::as_slice), p["proj"].as_str().unwrap_or(""), p["ver1"].as_str().unwrap_or("")))
+            p["msgs"]
+                .as_array()
+                .map_or(&[][..], Vec::as_slice)
+                .iter()
+                .filter(|m| wants_overview(m.as_str().unwrap_or("")))
+                .count()
+                + usize::from(has_agent_history(
+                    p["sessions"].as_array().map_or(&[][..], Vec::as_slice),
+                    p["proj"].as_str().unwrap_or(""),
+                    p["ver1"].as_str().unwrap_or(""),
+                ))
         }
         "agent_skill_eval" => {
             use solvarium_core::agent_skill_eval::{SkillCaseExpect, SkillRouteResult, check_case};
-            let exp: SkillCaseExpect = serde_json::from_value(p["expect"].clone()).unwrap_or_default();
-            let got: SkillRouteResult = serde_json::from_value(p["got"].clone()).unwrap_or_default();
+            let exp: SkillCaseExpect =
+                serde_json::from_value(p["expect"].clone()).unwrap_or_default();
+            let got: SkillRouteResult =
+                serde_json::from_value(p["got"].clone()).unwrap_or_default();
             check_case(&exp, &got).len()
         }
         "agent_progress_files" => {
             use solvarium_core::agent_progress_files::{progress_lines, with_ids};
-            progress_lines(p["text"].as_str().unwrap_or("")).len() + with_ids(p["line"].as_str().unwrap_or(""), Some(&p["project"])).len()
+            progress_lines(p["text"].as_str().unwrap_or("")).len()
+                + with_ids(p["line"].as_str().unwrap_or(""), Some(&p["project"])).len()
         }
         "agent_context_read" => {
             use solvarium_core::agent_context_read::{date_of, doc_facts, eml_text};
-            p["dates"].as_array().map_or(&[][..], Vec::as_slice).iter().filter(|d| date_of(d.as_str().unwrap_or("")).is_some()).count()
-                + doc_facts(p["doc"].as_str().unwrap_or(""), None).clauses.len()
+            p["dates"]
+                .as_array()
+                .map_or(&[][..], Vec::as_slice)
+                .iter()
+                .filter(|d| date_of(d.as_str().unwrap_or("")).is_some())
+                .count()
+                + doc_facts(p["doc"].as_str().unwrap_or(""), None)
+                    .clauses
+                    .len()
                 + eml_text(p["eml"].as_str().unwrap_or("")).text.len()
         }
         "agent_delay_events" => {
@@ -3554,8 +3821,11 @@ fn bench_handle(req: &Value) -> usize {
             delay_candidates(&p["docRef"], &p["project"]).len()
         }
         "agent_catalogue" => {
-            use solvarium_core::agent_catalogue::{FeatureCatalogue, drive_splits, find_feature, is_feature_question, unknown_features};
-            let cat: FeatureCatalogue = serde_json::from_value(p["cat"].clone()).unwrap_or_default();
+            use solvarium_core::agent_catalogue::{
+                FeatureCatalogue, drive_splits, find_feature, is_feature_question, unknown_features,
+            };
+            let cat: FeatureCatalogue =
+                serde_json::from_value(p["cat"].clone()).unwrap_or_default();
             find_feature(&cat, p["query"].as_str().unwrap_or("")).len()
                 + drive_splits(&cat, p["drive"].as_str().unwrap_or("")).len()
                 + unknown_features(&cat, p["text"].as_str().unwrap_or("")).len()
@@ -3573,76 +3843,187 @@ fn bench_handle(req: &Value) -> usize {
         }
         "agent_answers" => {
             use solvarium_core::agent_answers::route_answer_core;
-            p["msgs"].as_array().map_or(&[][..], Vec::as_slice).iter().filter(|m| route_answer_core(m.as_str().unwrap_or("")).is_some()).count()
+            p["msgs"]
+                .as_array()
+                .map_or(&[][..], Vec::as_slice)
+                .iter()
+                .filter(|m| route_answer_core(m.as_str().unwrap_or("")).is_some())
+                .count()
         }
         "agent_explore" => {
             use solvarium_core::agent_explore::{gang_rate, what_if_from_text};
-            let c: usize = p["texts"].as_array().map_or(&[][..], Vec::as_slice).iter().filter(|t| what_if_from_text(&p["project"], t.as_str().unwrap_or("")).levers.is_some()).count();
+            let c: usize = p["texts"]
+                .as_array()
+                .map_or(&[][..], Vec::as_slice)
+                .iter()
+                .filter(|t| {
+                    what_if_from_text(&p["project"], t.as_str().unwrap_or(""))
+                        .levers
+                        .is_some()
+                })
+                .count();
             c + gang_rate(&p["project"]) as usize
         }
         "agent_simple_playbooks" => {
             use solvarium_core::agent_simple_playbooks::route_offline_playbook;
-            p["queries"].as_array().map_or(&[][..], Vec::as_slice).iter().map(|q| route_offline_playbook(q["q"].as_str().unwrap_or(""), q["hasE"].as_bool().unwrap_or(false)).len()).sum()
+            p["queries"]
+                .as_array()
+                .map_or(&[][..], Vec::as_slice)
+                .iter()
+                .map(|q| {
+                    route_offline_playbook(
+                        q["q"].as_str().unwrap_or(""),
+                        q["hasE"].as_bool().unwrap_or(false),
+                    )
+                    .len()
+                })
+                .sum()
         }
         "agent_cost_control" => {
-            use solvarium_core::agent_cost_control::{control_intent, eac_methods, money_in, parse_variation};
-            p["msgs"].as_array().map_or(&[][..], Vec::as_slice).iter().filter(|m| control_intent(m.as_str().unwrap_or("")).is_some()).count()
-                + p["monies"].as_array().map_or(&[][..], Vec::as_slice).iter().filter(|m| money_in(m.as_str().unwrap_or("")).is_some()).count()
+            use solvarium_core::agent_cost_control::{
+                control_intent, eac_methods, money_in, parse_variation,
+            };
+            p["msgs"]
+                .as_array()
+                .map_or(&[][..], Vec::as_slice)
+                .iter()
+                .filter(|m| control_intent(m.as_str().unwrap_or("")).is_some())
+                .count()
+                + p["monies"]
+                    .as_array()
+                    .map_or(&[][..], Vec::as_slice)
+                    .iter()
+                    .filter(|m| money_in(m.as_str().unwrap_or("")).is_some())
+                    .count()
                 + usize::from(parse_variation(p["variation"].as_str().unwrap_or("")).is_some())
-                + eac_methods(100_000.0, 40_000.0, 50_000.0, 0.8, Some(0.9), None, None).map_or(0, |e| e.rows.len())
+                + eac_methods(100_000.0, 40_000.0, 50_000.0, 0.8, Some(0.9), None, None)
+                    .map_or(0, |e| e.rows.len())
         }
         "agent_control_answers" => {
-            use solvarium_core::agent_control_answers::{control_follow, parse_weights, route_control};
-            p["msgs"].as_array().map_or(&[][..], Vec::as_slice).iter().filter(|m| route_control(m.as_str().unwrap_or("")).is_some()).count()
-                + p["follows"].as_array().map_or(&[][..], Vec::as_slice).iter().filter(|m| control_follow(m.as_str().unwrap_or("")).is_some()).count()
+            use solvarium_core::agent_control_answers::{
+                control_follow, parse_weights, route_control,
+            };
+            p["msgs"]
+                .as_array()
+                .map_or(&[][..], Vec::as_slice)
+                .iter()
+                .filter(|m| route_control(m.as_str().unwrap_or("")).is_some())
+                .count()
+                + p["follows"]
+                    .as_array()
+                    .map_or(&[][..], Vec::as_slice)
+                    .iter()
+                    .filter(|m| control_follow(m.as_str().unwrap_or("")).is_some())
+                    .count()
                 + usize::from(parse_weights(p["weightsOk"].as_str().unwrap_or("")).ok)
         }
         "agent_analysis_live" => {
-            use solvarium_core::agent_analysis_live::{draft_fragnet, parse_progress_free_text, register_edit};
+            use solvarium_core::agent_analysis_live::{
+                draft_fragnet, parse_progress_free_text, register_edit,
+            };
             let reg = p["register"].as_array().map_or(&[][..], Vec::as_slice);
-            register_edit(p["regQuery"].as_str().unwrap_or(""), reg).changes.len()
-                + usize::from(draft_fragnet(p["fragQuery"].as_str().unwrap_or(""), &p["project"], p["startDate"].as_str().unwrap_or("")).ev.is_some())
-                + parse_progress_free_text(p["progQuery"].as_str().unwrap_or(""), &p["project"], p["startDate"].as_str().unwrap_or("")).rows.len()
+            register_edit(p["regQuery"].as_str().unwrap_or(""), reg)
+                .changes
+                .len()
+                + usize::from(
+                    draft_fragnet(
+                        p["fragQuery"].as_str().unwrap_or(""),
+                        &p["project"],
+                        p["startDate"].as_str().unwrap_or(""),
+                    )
+                    .ev
+                    .is_some(),
+                )
+                + parse_progress_free_text(
+                    p["progQuery"].as_str().unwrap_or(""),
+                    &p["project"],
+                    p["startDate"].as_str().unwrap_or(""),
+                )
+                .rows
+                .len()
         }
         "agent_scenario_run" => {
-            use solvarium_core::agent_scenario_run::{ScenarioTurnAnswer, ScenarioTurnExpectation, turn_rows};
-            let turns: Vec<ScenarioTurnExpectation> = serde_json::from_value(p["turns"].clone()).unwrap_or_default();
-            let answers: Vec<ScenarioTurnAnswer> = serde_json::from_value(p["answers"].clone()).unwrap_or_default();
+            use solvarium_core::agent_scenario_run::{
+                ScenarioTurnAnswer, ScenarioTurnExpectation, turn_rows,
+            };
+            let turns: Vec<ScenarioTurnExpectation> =
+                serde_json::from_value(p["turns"].clone()).unwrap_or_default();
+            let answers: Vec<ScenarioTurnAnswer> =
+                serde_json::from_value(p["answers"].clone()).unwrap_or_default();
             turn_rows(&turns, &answers).map_or(0, |r| r.len())
         }
         "agent_planner_cadence" => {
-            use solvarium_core::agent_planner_cadence::{compute_monthly_cost_and_eva, parse_daily_field_note};
-            let n: usize = p["notes"].as_array().map_or(&[][..], Vec::as_slice).iter().filter(|x| parse_daily_field_note(&p["project"], x.as_str().unwrap_or("")).is_some()).count();
+            use solvarium_core::agent_planner_cadence::{
+                compute_monthly_cost_and_eva, parse_daily_field_note,
+            };
+            let n: usize = p["notes"]
+                .as_array()
+                .map_or(&[][..], Vec::as_slice)
+                .iter()
+                .filter(|x| {
+                    parse_daily_field_note(&p["project"], x.as_str().unwrap_or("")).is_some()
+                })
+                .count();
             n + compute_monthly_cost_and_eva(&p["project"], &p["cpm"]).map_or(0, |e| e.bac as usize)
         }
         "agent_templates" => {
             use solvarium_core::agent_templates::{ClassifyQueryContext, classify_query};
-            p["queries"].as_array().map_or(&[][..], Vec::as_slice).iter().map(|q| classify_query(q["msg"].as_str().unwrap_or(""), &ClassifyQueryContext::default()).template_id.len()).sum()
+            p["queries"]
+                .as_array()
+                .map_or(&[][..], Vec::as_slice)
+                .iter()
+                .map(|q| {
+                    classify_query(
+                        q["msg"].as_str().unwrap_or(""),
+                        &ClassifyQueryContext::default(),
+                    )
+                    .template_id
+                    .len()
+                })
+                .sum()
         }
         "agent_claims" => {
             use solvarium_core::agent_claims::{cap_in, claim_route, horizon_of, rate_in};
-            p["routeMsgs"].as_array().map_or(&[][..], Vec::as_slice).iter().filter(|m| claim_route(m.as_str().unwrap_or("")).is_some()).count()
-                + p["horizonMsgs"].as_array().map_or(&[][..], Vec::as_slice).iter().map(|m| horizon_of(m.as_str().unwrap_or("")) as usize).sum::<usize>()
+            p["routeMsgs"]
+                .as_array()
+                .map_or(&[][..], Vec::as_slice)
+                .iter()
+                .filter(|m| claim_route(m.as_str().unwrap_or("")).is_some())
+                .count()
+                + p["horizonMsgs"]
+                    .as_array()
+                    .map_or(&[][..], Vec::as_slice)
+                    .iter()
+                    .map(|m| horizon_of(m.as_str().unwrap_or("")) as usize)
+                    .sum::<usize>()
                 + usize::from(rate_in(p["contractText"].as_str().unwrap_or(""), "ld").is_some())
                 + usize::from(cap_in(p["contractText"].as_str().unwrap_or("")).is_some())
         }
         "agent_analysis_tools" => {
-            use solvarium_core::agent_analysis_tools::{check_risk_figures, parse_model_risks, pick_revisions};
+            use solvarium_core::agent_analysis_tools::{
+                check_risk_figures, parse_model_risks, pick_revisions,
+            };
             let revs = p["revs"].as_array().map_or(&[][..], Vec::as_slice);
             pick_revisions(p["revQuery"].as_str().unwrap_or(""), revs).len()
                 + usize::from(check_risk_figures(&p["figOk"]).figures.is_some())
-                + parse_model_risks(p["modelText"].as_str().unwrap_or(""), &p["project"], &[]).rows.len()
+                + parse_model_risks(p["modelText"].as_str().unwrap_or(""), &p["project"], &[])
+                    .rows
+                    .len()
         }
         "agent_core" => {
             use solvarium_core::agent_core::{detect_intent, extract_mentions, split_hash_pills};
             extract_mentions(p["mentionMsg"].as_str().unwrap_or("")).len()
-                + p["intentMsgs"].as_array().map_or(&[][..], Vec::as_slice).iter().map(|m| detect_intent(m.as_str().unwrap_or("")).kind.len()).sum::<usize>()
+                + p["intentMsgs"]
+                    .as_array()
+                    .map_or(&[][..], Vec::as_slice)
+                    .iter()
+                    .map(|m| detect_intent(m.as_str().unwrap_or("")).kind.len())
+                    .sum::<usize>()
                 + split_hash_pills(p["pillMsg"].as_str().unwrap_or("")).len()
         }
         _ => usize::from(!handle(req).is_null()),
     }
 }
-
 
 fn run_op(op: &str, payload_json: &str) -> String {
     let payload: Value = match serde_json::from_str(payload_json) {
@@ -4183,7 +4564,11 @@ pub fn agent_last_answer_key_text(messages_json: &str) -> String {
 
 #[wasm_bindgen]
 pub fn agent_carry_route_text(last_key: &str, text: &str) -> String {
-    let lk = if last_key.is_empty() { None } else { Some(last_key) };
+    let lk = if last_key.is_empty() {
+        None
+    } else {
+        Some(last_key)
+    };
     carry_route(lk, Some(text)).unwrap_or_default()
 }
 
@@ -4213,12 +4598,16 @@ pub fn agent_classify_query_json(text: &str, ctx_json: &str) -> String {
 
 #[wasm_bindgen]
 pub fn agent_claim_route_text(text: &str) -> String {
-    solvarium_core::agent_claims::claim_route(text).unwrap_or_default().to_string()
+    solvarium_core::agent_claims::claim_route(text)
+        .unwrap_or_default()
+        .to_string()
 }
 
 #[wasm_bindgen]
 pub fn agent_claim_module_text(key: &str) -> String {
-    solvarium_core::agent_claims::claim_module(key).unwrap_or_default().to_string()
+    solvarium_core::agent_claims::claim_module(key)
+        .unwrap_or_default()
+        .to_string()
 }
 
 #[wasm_bindgen]

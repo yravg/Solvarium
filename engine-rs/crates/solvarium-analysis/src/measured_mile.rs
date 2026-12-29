@@ -129,11 +129,17 @@ fn has_word(h: &str, words: &[&str]) -> bool {
 }
 
 fn match_flag(h: &str) -> bool {
-    has_word(h, &["impacted", "disrupted", "affected", "impact", "disruption"])
+    has_word(
+        h,
+        &["impacted", "disrupted", "affected", "impact", "disruption"],
+    )
 }
 
 fn match_hours(h: &str) -> bool {
-    if has_word(h, &["hours", "hrs", "hr", "manhours", "mh", "labour", "labor"]) {
+    if has_word(
+        h,
+        &["hours", "hrs", "hr", "manhours", "mh", "labour", "labor"],
+    ) {
         return true;
     }
     let toks: Vec<&str> = h.split(' ').collect();
@@ -314,11 +320,7 @@ fn fail_result(
 #[must_use]
 pub fn measured_mile(req: &MeasuredMileRequest) -> MeasuredMileResult {
     for s in &req.sheets {
-        let grid = s
-            .rows
-            .as_deref()
-            .or(s.grid.as_deref())
-            .unwrap_or(&[]);
+        let grid = s.rows.as_deref().or(s.grid.as_deref()).unwrap_or(&[]);
         let max_scan = grid.len().min(30);
         for (i, head) in grid.iter().enumerate().take(max_scan) {
             let mut flag_idx: Option<usize> = None;
@@ -387,9 +389,10 @@ pub fn measured_mile(req: &MeasuredMileRequest) -> MeasuredMileResult {
 
             let basis: &str;
             if flag_idx.is_some()
-                && parsed
-                    .iter()
-                    .all(|r| is_yes(r.flag.as_deref().unwrap_or("")) || is_no(r.flag.as_deref().unwrap_or("")))
+                && parsed.iter().all(|r| {
+                    is_yes(r.flag.as_deref().unwrap_or(""))
+                        || is_no(r.flag.as_deref().unwrap_or(""))
+                })
             {
                 basis = "flag";
                 for r in &mut parsed {

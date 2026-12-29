@@ -41,7 +41,10 @@ impl fmt::Display for SpiderJsonError {
         match self {
             Self::InvalidJson(e) => write!(f, "invalid Spider JSON: {e}"),
             Self::NotObject => {
-                write!(f, "not a Spider export: expected a JSON object whose tables are arrays of rows")
+                write!(
+                    f,
+                    "not a Spider export: expected a JSON object whose tables are arrays of rows"
+                )
             }
         }
     }
@@ -251,7 +254,10 @@ fn val_num(v: Option<&Value>, def: f64) -> f64 {
             if t.is_empty() {
                 def
             } else {
-                t.parse::<f64>().ok().filter(|x| x.is_finite()).unwrap_or(def)
+                t.parse::<f64>()
+                    .ok()
+                    .filter(|x| x.is_finite())
+                    .unwrap_or(def)
             }
         }
         _ => def,
@@ -373,40 +379,38 @@ pub fn read_spider_calendar_model(
         },
     );
 
-    let add_week = |weeks: &mut BTreeMap<String, SpiderWeek>,
-                    code: &str,
-                    name: &str,
-                    hours_row: &Value| {
-        if weeks.contains_key(code) {
-            return;
-        }
-        let mut hours = [0.0_f64; 7];
-        for (i, k) in DAY_KEYS.iter().enumerate() {
-            hours[i] = val_num(hours_row.get(*k), 0.0);
-        }
-        let mut days: [Vec<[i32; 2]>; 7] = Default::default();
-        for (wd, &h) in hours.iter().enumerate() {
-            if let Some(list) = ivals.get(code).and_then(|m| m.get(&wd)) {
-                days[wd] = merge_overlap(list.clone())
-                    .into_iter()
-                    .map(|(s, e)| [s, e])
-                    .collect();
-            } else if h > 0.0 {
-                let mins = (h * 60.0).round() as i32;
-                let start = 480.min(1440 - mins);
-                days[wd] = vec![[start, start + mins]];
+    let add_week =
+        |weeks: &mut BTreeMap<String, SpiderWeek>, code: &str, name: &str, hours_row: &Value| {
+            if weeks.contains_key(code) {
+                return;
             }
-        }
-        weeks.insert(
-            code.to_string(),
-            SpiderWeek {
-                code: code.to_string(),
-                name: name.to_string(),
-                hours,
-                days,
-            },
-        );
-    };
+            let mut hours = [0.0_f64; 7];
+            for (i, k) in DAY_KEYS.iter().enumerate() {
+                hours[i] = val_num(hours_row.get(*k), 0.0);
+            }
+            let mut days: [Vec<[i32; 2]>; 7] = Default::default();
+            for (wd, &h) in hours.iter().enumerate() {
+                if let Some(list) = ivals.get(code).and_then(|m| m.get(&wd)) {
+                    days[wd] = merge_overlap(list.clone())
+                        .into_iter()
+                        .map(|(s, e)| [s, e])
+                        .collect();
+                } else if h > 0.0 {
+                    let mins = (h * 60.0).round() as i32;
+                    let start = 480.min(1440 - mins);
+                    days[wd] = vec![[start, start + mins]];
+                }
+            }
+            weeks.insert(
+                code.to_string(),
+                SpiderWeek {
+                    code: code.to_string(),
+                    name: name.to_string(),
+                    hours,
+                    days,
+                },
+            );
+        };
 
     for w in week_list {
         let code = val_str(w.get("Code"), "");
@@ -659,10 +663,8 @@ pub fn spider_resource_fingerprint(project: &Value) -> String {
                 })
                 .unwrap_or_default();
             req_pairs.sort_by(|a, b| a.0.cmp(&b.0));
-            let pairs_json: Vec<Value> = req_pairs
-                .into_iter()
-                .map(|(k, v)| json!([k, v]))
-                .collect();
+            let pairs_json: Vec<Value> =
+                req_pairs.into_iter().map(|(k, v)| json!([k, v])).collect();
             json!([a["id"], pairs_json])
         })
         .collect();
@@ -721,13 +723,8 @@ pub fn spider_var_min(row: &Value, act: &Value) -> Option<f64> {
     if !has_non_empty(row.get("NumberMin")) {
         return None;
     }
-    let nr = |v: Option<&Value>, d: f64| -> f64 {
-        if has_non_empty(v) {
-            val_num(v, d)
-        } else {
-            d
-        }
-    };
+    let nr =
+        |v: Option<&Value>, d: f64| -> f64 { if has_non_empty(v) { val_num(v, d) } else { d } };
     let n = nr(row.get("Number"), 1.0);
     let l = nr(row.get("Load"), 100.0);
     let lo = nr(row.get("NumberMin"), n) * nr(row.get("LoadMin"), l) / 100.0;
@@ -768,10 +765,7 @@ pub fn spider_variable_load(
         .collect();
     let mut items = Vec::new();
     let mut seen: HashSet<String> = HashSet::new();
-    for (tbl, key) in [
-        ("assigns", "ResCode"),
-        ("assignsResourcesMults", "Code"),
-    ] {
+    for (tbl, key) in [("assigns", "ResCode"), ("assignsResourcesMults", "Code")] {
         for r in sp[tbl].as_array().unwrap_or(&empty) {
             if !val_str(r.get("Variable"), "").eq_ignore_ascii_case("yes") {
                 continue;
@@ -1020,52 +1014,165 @@ fn pick_row(row: &Value, cols: &[&str]) -> Value {
 
 fn keep_cols_list() -> Vec<(&'static str, &'static [&'static str])> {
     vec![
-        ("project", &["Code", "Name", "Version", "CurTime", "DirTime"]),
+        (
+            "project",
+            &["Code", "Name", "Version", "CurTime", "DirTime"],
+        ),
         (
             "obsCont",
             &[
-                "Code", "Name", "Calen", "Start", "Fin", "AsapStart", "AsapFin", "AlapStart",
-                "AlapFin", "DurPlan", "DurPlanD", "NumDays", "Reserv", "ReservD",
+                "Code",
+                "Name",
+                "Calen",
+                "Start",
+                "Fin",
+                "AsapStart",
+                "AsapFin",
+                "AlapStart",
+                "AlapFin",
+                "DurPlan",
+                "DurPlanD",
+                "NumDays",
+                "Reserv",
+                "ReservD",
             ],
         ),
         (
             "activities",
             &[
-                "Code", "Name", "Calen", "DPH", "Type", "Prior", "f_PriorRelative", "Alap",
-                "f_Adjusted", "f_DRAGH", "f_DRAGD", "DurPlan", "DurPlanD", "VolPlan", "VolFact",
-                "VolDone", "Unit", "MultSpend", "f_SwitchState", "f_SwitchCondition",
-                "f_TriggerProb", "f_DoMC", "Split", "f_ContinuousWork", "f_InterruptNotLong",
-                "f_InterruptNotLongUnit", "f_IsSatellite", "StartDir", "FinDir", "FactStart",
-                "FactFin", "DurFact", "Start", "Fin", "AsapStart", "AsapFin", "AlapStart",
-                "AlapFin", "FinSuperAlap", "Reserv", "ReservD", "f_ReservNumDays", "ReservFinH",
-                "ReservFinD", "f_ReservFinNumDays", "ReservSuperH", "ReservSuperD",
-                "f_ReservSuperNegH", "f_ReservSuperNegD", "f_ReservNegFinH", "f_ReservNegStartH",
-                "f_FreeReservH", "f_FreeReservD", "f_FlexFinH", "f_FlexFinD", "f_FlexStartH",
-                "f_FlexStartD", "f_Critical", "f_CritType", "NumDays", "f_UniId", "ObjCode",
-                "f_CodeIdent", "Folder", "f_FontColor", "f_RowColor", "f_Error", "f_SpecType",
-                "f_PercProdAssign", "f_InterruptCode", "f_InterruptNotLongDur", "LocStart",
-                "LocFin", "f_PortBoundBeg", "f_PortBoundEnd", "f_NotedStart", "f_CompStatus",
+                "Code",
+                "Name",
+                "Calen",
+                "DPH",
+                "Type",
+                "Prior",
+                "f_PriorRelative",
+                "Alap",
+                "f_Adjusted",
+                "f_DRAGH",
+                "f_DRAGD",
+                "DurPlan",
+                "DurPlanD",
+                "VolPlan",
+                "VolFact",
+                "VolDone",
+                "Unit",
+                "MultSpend",
+                "f_SwitchState",
+                "f_SwitchCondition",
+                "f_TriggerProb",
+                "f_DoMC",
+                "Split",
+                "f_ContinuousWork",
+                "f_InterruptNotLong",
+                "f_InterruptNotLongUnit",
+                "f_IsSatellite",
+                "StartDir",
+                "FinDir",
+                "FactStart",
+                "FactFin",
+                "DurFact",
+                "Start",
+                "Fin",
+                "AsapStart",
+                "AsapFin",
+                "AlapStart",
+                "AlapFin",
+                "FinSuperAlap",
+                "Reserv",
+                "ReservD",
+                "f_ReservNumDays",
+                "ReservFinH",
+                "ReservFinD",
+                "f_ReservFinNumDays",
+                "ReservSuperH",
+                "ReservSuperD",
+                "f_ReservSuperNegH",
+                "f_ReservSuperNegD",
+                "f_ReservNegFinH",
+                "f_ReservNegStartH",
+                "f_FreeReservH",
+                "f_FreeReservD",
+                "f_FlexFinH",
+                "f_FlexFinD",
+                "f_FlexStartH",
+                "f_FlexStartD",
+                "f_Critical",
+                "f_CritType",
+                "NumDays",
+                "f_UniId",
+                "ObjCode",
+                "f_CodeIdent",
+                "Folder",
+                "f_FontColor",
+                "f_RowColor",
+                "f_Error",
+                "f_SpecType",
+                "f_PercProdAssign",
+                "f_InterruptCode",
+                "f_InterruptNotLongDur",
+                "LocStart",
+                "LocFin",
+                "f_PortBoundBeg",
+                "f_PortBoundEnd",
+                "f_NotedStart",
+                "f_CompStatus",
                 "f_CompStatusCompared",
             ],
         ),
         (
             "links",
             &[
-                "PredCode", "SuccCode", "TypeSF", "LagType", "Lag", "LagUnit", "Calen",
-                "f_UseInSched", "f_ResourLink", "f_LinkCondition", "f_Double", "f_LagType2",
-                "f_Lag2", "f_LagUnit2", "f_Calen2", "f_LinkKind", "f_Strict", "f_BrokenLink",
+                "PredCode",
+                "SuccCode",
+                "TypeSF",
+                "LagType",
+                "Lag",
+                "LagUnit",
+                "Calen",
+                "f_UseInSched",
+                "f_ResourLink",
+                "f_LinkCondition",
+                "f_Double",
+                "f_LagType2",
+                "f_Lag2",
+                "f_LagUnit2",
+                "f_Calen2",
+                "f_LinkKind",
+                "f_Strict",
+                "f_BrokenLink",
                 "Severity",
             ],
         ),
         (
             "resources",
-            &["Code", "Name", "Calen", "Number", "NumPlan", "NumFact", "f_UseInSched"],
+            &[
+                "Code",
+                "Name",
+                "Calen",
+                "Number",
+                "NumPlan",
+                "NumFact",
+                "f_UseInSched",
+            ],
         ),
         (
             "assigns",
             &[
-                "OperCode", "ResCode", "Number", "NumberMin", "NumPlan", "Load", "LoadPlan",
-                "LoadMin", "WorkLoadPlan", "Variable", "Prod", "Start", "Fin", "CostTotal",
+                "OperCode",
+                "ResCode",
+                "Number",
+                "NumberMin",
+                "NumPlan",
+                "Load",
+                "LoadPlan",
+                "LoadMin",
+                "WorkLoadPlan",
+                "Variable",
+                "Prod",
+                "Start",
+                "Fin",
+                "CostTotal",
             ],
         ),
         ("resourcesSkills", &["Code", "Name", "ContentCodes"]),
@@ -1073,15 +1180,30 @@ fn keep_cols_list() -> Vec<(&'static str, &'static [&'static str])> {
         (
             "assignsResourcesMults",
             &[
-                "OperCode", "Code", "Number", "NumPlan", "NumberMin", "Load", "LoadMin",
-                "Variable", "CostTotal",
+                "OperCode",
+                "Code",
+                "Number",
+                "NumPlan",
+                "NumberMin",
+                "Load",
+                "LoadMin",
+                "Variable",
+                "CostTotal",
             ],
         ),
         (
             "assignsResourcesSkills",
             &[
-                "OperCode", "Code", "Number", "Load", "DPH", "ResMultCode", "Variable",
-                "NumberMin", "LoadMin", "CostTotal",
+                "OperCode",
+                "Code",
+                "Number",
+                "Load",
+                "DPH",
+                "ResMultCode",
+                "Variable",
+                "NumberMin",
+                "LoadMin",
+                "CostTotal",
             ],
         ),
         ("resourcesCosts", &["ResCode", "CostCode", "Hour"]),
@@ -1089,8 +1211,17 @@ fn keep_cols_list() -> Vec<(&'static str, &'static [&'static str])> {
         (
             "wbsCont",
             &[
-                "StructCode", "Code", "Name", "Level", "BSC", "Start", "Fin", "DurPlan",
-                "DurPlanD", "NumDays", "Reserv",
+                "StructCode",
+                "Code",
+                "Name",
+                "Level",
+                "BSC",
+                "Start",
+                "Fin",
+                "DurPlan",
+                "DurPlanD",
+                "NumDays",
+                "Reserv",
             ],
         ),
         ("wbsObjects", &["StructCode", "ObjCode", "ParentCode"]),
@@ -1113,7 +1244,14 @@ fn keep_if_present_list() -> Vec<(&'static str, &'static [&'static str])> {
         ("materialsCosts", &["MatCode", "CostCode", "Fix"]),
         (
             "assignsCosts",
-            &["OperCode", "ResCode", "CostCode", "Fix", "Hour", "PerVolume"],
+            &[
+                "OperCode",
+                "ResCode",
+                "CostCode",
+                "Fix",
+                "Hour",
+                "PerVolume",
+            ],
         ),
         (
             "assignsMaterials",
@@ -1122,13 +1260,20 @@ fn keep_if_present_list() -> Vec<(&'static str, &'static [&'static str])> {
         (
             "trendsProbability",
             &[
-                "ObjCode", "SpentObjType", "SpentObjCode", "Directive", "Date", "ProbTerm",
+                "ObjCode",
+                "SpentObjType",
+                "SpentObjCode",
+                "Directive",
+                "Date",
+                "ProbTerm",
                 "f_Method",
             ],
         ),
         (
             "performance",
-            &["OperCode", "ResCode", "Type", "Start", "Fin", "Vol", "CostFact"],
+            &[
+                "OperCode", "ResCode", "Type", "Start", "Fin", "Vol", "CostFact",
+            ],
         ),
         ("costCenters", &["Code", "Name"]),
         ("activitiesCenters", &["OperCode", "CentCode", "Total"]),
@@ -1147,11 +1292,32 @@ fn reduce_tables(sp: &Value, logic_only: bool) -> Value {
             cols = match table {
                 "obsCont" => &["Code", "Name", "Calen", "AsapStart"],
                 "activities" => &[
-                    "Code", "Name", "Calen", "DPH", "Prior", "f_PriorRelative", "Alap",
-                    "f_Adjusted", "DurPlan", "DurPlanD", "VolPlan", "VolFact", "f_SwitchState",
-                    "f_TriggerProb", "Split", "f_ContinuousWork", "f_InterruptNotLong",
-                    "f_InterruptNotLongDur", "f_InterruptNotLongUnit", "f_IsSatellite",
-                    "StartDir", "FinDir", "FactStart", "FactFin", "DurFact", "AsapStart",
+                    "Code",
+                    "Name",
+                    "Calen",
+                    "DPH",
+                    "Prior",
+                    "f_PriorRelative",
+                    "Alap",
+                    "f_Adjusted",
+                    "DurPlan",
+                    "DurPlanD",
+                    "VolPlan",
+                    "VolFact",
+                    "f_SwitchState",
+                    "f_TriggerProb",
+                    "Split",
+                    "f_ContinuousWork",
+                    "f_InterruptNotLong",
+                    "f_InterruptNotLongDur",
+                    "f_InterruptNotLongUnit",
+                    "f_IsSatellite",
+                    "StartDir",
+                    "FinDir",
+                    "FactStart",
+                    "FactFin",
+                    "DurFact",
+                    "AsapStart",
                 ],
                 "wbsCont" => &["StructCode", "Code", "Name", "Level", "BSC"],
                 _ => cols,
@@ -1205,7 +1371,10 @@ fn reduce_tables(sp: &Value, logic_only: bool) -> Value {
     {
         out.insert("schedmate".into(), sm.clone());
     }
-    out.insert("kept".into(), json!(if logic_only { "logic" } else { "full" }));
+    out.insert(
+        "kept".into(),
+        json!(if logic_only { "logic" } else { "full" }),
+    );
     Value::Object(out)
 }
 
@@ -1284,11 +1453,7 @@ pub fn project_to_spider_tab_text(project: &Value, hours_per_day: f64) -> String
         let dur = val_num(a.get("dur"), 0.0);
         let cal = {
             let c = val_str(a.get("cal"), "");
-            if c.is_empty() {
-                default_cal.clone()
-            } else {
-                c
-            }
+            if c.is_empty() { default_cal.clone() } else { c }
         };
         let dph = if dur > 0.0 { "Duration" } else { "Milestone" };
         lines.push(format!(

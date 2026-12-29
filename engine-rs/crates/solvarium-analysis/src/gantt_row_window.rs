@@ -46,7 +46,11 @@ pub fn gantt_row_window_batch_typed(
         let from = at(st).saturating_sub(ov);
         let to = (at(st + vh - 1.0) + 1 + ov).min(n).max(from);
         let pad_top = if tops.is_empty() { 0.0 } else { tops[from] };
-        let pad_bot = if tops.is_empty() { 0.0 } else { total - tops[to] };
+        let pad_bot = if tops.is_empty() {
+            0.0
+        } else {
+            total - tops[to]
+        };
         out.push(from as f64);
         out.push(to as f64);
         out.push(pad_top);

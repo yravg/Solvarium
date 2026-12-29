@@ -99,7 +99,12 @@ pub fn kind_of(resource: &Value, pack_resource_kind: Option<&str>) -> &'static s
 
 #[must_use]
 pub fn has_own_rates(project: &Value) -> bool {
-    if project.get("dayCost").and_then(Value::as_f64).unwrap_or(0.0) > 0.0 {
+    if project
+        .get("dayCost")
+        .and_then(Value::as_f64)
+        .unwrap_or(0.0)
+        > 0.0
+    {
         return true;
     }
     project
@@ -188,8 +193,23 @@ pub fn compare_solutions(
 }
 
 const STOP: &[&str] = &[
-    "a", "an", "the", "second", "third", "another", "extra", "additional", "crew", "crews",
-    "team", "gang", "vessel", "of", "one", "more", "available",
+    "a",
+    "an",
+    "the",
+    "second",
+    "third",
+    "another",
+    "extra",
+    "additional",
+    "crew",
+    "crews",
+    "team",
+    "gang",
+    "vessel",
+    "of",
+    "one",
+    "more",
+    "available",
 ];
 
 fn norm_words(s: &str) -> Vec<String> {
@@ -256,7 +276,10 @@ pub fn what_if_from_text(project: &Value, text: &str) -> WhatIfParsed {
     }
     let lo = t.to_ascii_lowercase();
 
-    if lo.starts_with("saturate") || lo.contains("saturate all resource") || lo.contains("saturate resource") {
+    if lo.starts_with("saturate")
+        || lo.contains("saturate all resource")
+        || lo.contains("saturate resource")
+    {
         return WhatIfParsed {
             levers: Some(json!({ "saturate": true })),
             name: Some("Saturate all resources".to_string()),
@@ -385,7 +408,14 @@ pub fn what_if_from_text(project: &Value, text: &str) -> WhatIfParsed {
     }
 
     // "rate/price/cost of/for <resource> [to|at|is|=] [$]<num> [/crew-hr]"
-    for kw in ["rate of ", "rate for ", "price of ", "price for ", "cost of ", "cost for "] {
+    for kw in [
+        "rate of ",
+        "rate for ",
+        "price of ",
+        "price for ",
+        "cost of ",
+        "cost for ",
+    ] {
         if let Some(pos) = lo.find(kw) {
             let rest = t[pos + kw.len()..].trim();
             let toks: Vec<&str> = rest.split_whitespace().collect();
@@ -399,20 +429,41 @@ pub fn what_if_from_text(project: &Value, text: &str) -> WhatIfParsed {
                     && i > 0
                 {
                     let mut end = i;
-                    if end > 0 && matches!(toks[end - 1].to_ascii_lowercase().as_str(), "to" | "at" | "is" | "=") {
+                    if end > 0
+                        && matches!(
+                            toks[end - 1].to_ascii_lowercase().as_str(),
+                            "to" | "at" | "is" | "="
+                        )
+                    {
                         end -= 1;
                     }
                     let phrase = toks[..end].join(" ");
                     let plo = phrase.to_ascii_lowercase();
                     let is_crew_pool = matches!(
                         plo.as_str(),
-                        "crews" | "crew" | "the crews" | "labour" | "labor" | "labour crews" | "labor crews" | "gangs" | "gang"
+                        "crews"
+                            | "crew"
+                            | "the crews"
+                            | "labour"
+                            | "labor"
+                            | "labour crews"
+                            | "labor crews"
+                            | "gangs"
+                            | "gang"
                     );
                     let (rid, rname) = if is_crew_pool {
                         ("_LAB".to_string(), "Labour crew".to_string())
                     } else if let Some(r) = find_res(project, &phrase) {
-                        let id = r.get("id").and_then(Value::as_str).unwrap_or("").to_string();
-                        let nm = r.get("name").and_then(Value::as_str).unwrap_or(&id).to_string();
+                        let id = r
+                            .get("id")
+                            .and_then(Value::as_str)
+                            .unwrap_or("")
+                            .to_string();
+                        let nm = r
+                            .get("name")
+                            .and_then(Value::as_str)
+                            .unwrap_or(&id)
+                            .to_string();
                         (id, nm)
                     } else {
                         return refuse(format!("no resource called \"{phrase}\" in this schedule"));
@@ -472,7 +523,14 @@ pub fn what_if_from_text(project: &Value, text: &str) -> WhatIfParsed {
     }
 
     // Rate change: "rate of <res> to $120/hr"
-    for kw in ["rate of ", "rate for ", "price of ", "price for ", "cost of ", "cost for "] {
+    for kw in [
+        "rate of ",
+        "rate for ",
+        "price of ",
+        "price for ",
+        "cost of ",
+        "cost for ",
+    ] {
         if let Some(pos) = lo.find(kw) {
             let after = &t[pos + kw.len()..];
             if let Some(num_pos) = after.find(|c: char| c.is_ascii_digit()) {
@@ -489,7 +547,15 @@ pub fn what_if_from_text(project: &Value, text: &str) -> WhatIfParsed {
                 if let Ok(rate_hr) = num_str.parse::<f64>() {
                     let is_pool = matches!(
                         phrase.to_ascii_lowercase().as_str(),
-                        "crews" | "crew" | "labour" | "labor" | "labour crew" | "labour crews" | "the crews" | "gang" | "gangs"
+                        "crews"
+                            | "crew"
+                            | "labour"
+                            | "labor"
+                            | "labour crew"
+                            | "labour crews"
+                            | "the crews"
+                            | "gang"
+                            | "gangs"
                     );
                     let (rid, rname) = if is_pool {
                         (LAB, "Labour crew")
@@ -511,7 +577,9 @@ pub fn what_if_from_text(project: &Value, text: &str) -> WhatIfParsed {
         }
     }
 
-    refuse("not a what-if this parser knows: try \"add a second <resource>\", \"<crew> 2 to 3\", \"<crew> works overtime\", \"saturate all resources\" or \"workforce limit N\"")
+    refuse(
+        "not a what-if this parser knows: try \"add a second <resource>\", \"<crew> 2 to 3\", \"<crew> works overtime\", \"saturate all resources\" or \"workforce limit N\"",
+    )
 }
 
 #[cfg(test)]

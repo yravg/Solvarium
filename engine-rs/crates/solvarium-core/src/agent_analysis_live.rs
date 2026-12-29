@@ -78,13 +78,9 @@ pub fn register_edit(q: &str, register: &[Value]) -> RegisterEditResult {
         let id_lo = id.to_ascii_lowercase();
         have.insert(id_lo.clone());
 
-        let removed = ["remove ", "close ", "without ", "drop "]
-            .iter()
-            .any(|v| {
-                lo.contains(&format!("{v}{id_lo}"))
-                    || lo.contains(&format!("{v}risk {id_lo}"))
-            })
-            && contains_ci_word(&lo, &id_lo);
+        let removed = ["remove ", "close ", "without ", "drop "].iter().any(|v| {
+            lo.contains(&format!("{v}{id_lo}")) || lo.contains(&format!("{v}risk {id_lo}"))
+        }) && contains_ci_word(&lo, &id_lo);
 
         if removed {
             changes.push(format!("{id} removed"));
@@ -132,7 +128,11 @@ pub fn register_edit(q: &str, register: &[Value]) -> RegisterEditResult {
     let mut i = 0;
     while i + 2 < bytes.len() {
         let left_ok = i == 0 || !bytes[i - 1].is_ascii_alphanumeric();
-        if left_ok && matches!(bytes[i], b'R' | b'r') && bytes[i + 1] == b'-' && bytes[i + 2].is_ascii_digit() {
+        if left_ok
+            && matches!(bytes[i], b'R' | b'r')
+            && bytes[i + 1] == b'-'
+            && bytes[i + 2].is_ascii_digit()
+        {
             let mut j = i + 2;
             while j < bytes.len() && bytes[j].is_ascii_digit() {
                 j += 1;
@@ -140,7 +140,9 @@ pub fn register_edit(q: &str, register: &[Value]) -> RegisterEditResult {
             let right_ok = j == bytes.len() || !bytes[j].is_ascii_alphanumeric();
             if right_ok {
                 let tok = &q[i..j];
-                if !have.contains(&tok.to_ascii_lowercase()) && !unknown.iter().any(|x: &String| x == tok) {
+                if !have.contains(&tok.to_ascii_lowercase())
+                    && !unknown.iter().any(|x: &String| x == tok)
+                {
                     unknown.push(tok.to_string());
                 }
                 i = j;
@@ -188,7 +190,11 @@ fn find_dmy_date(s: &str) -> Option<(usize, usize, String)> {
                 let d: u32 = parts[0].parse().unwrap_or(0);
                 let mo: u32 = parts[1].parse().unwrap_or(0);
                 let y_raw: u32 = parts[2].parse().unwrap_or(0);
-                let y = if parts[2].len() == 2 { 2000 + y_raw } else { y_raw };
+                let y = if parts[2].len() == 2 {
+                    2000 + y_raw
+                } else {
+                    y_raw
+                };
                 if (1..=31).contains(&d) && (1..=12).contains(&mo) {
                     return Some((i, j, format!("{y:04}-{mo:02}-{d:02}")));
                 }
@@ -245,7 +251,8 @@ fn act_in<'a>(text: &str, project: &'a Value, after_kws: Option<&[&str]>) -> Opt
             }
         }
     } else {
-        for raw in lo.split(|c: char| !(c.is_ascii_alphanumeric() || matches!(c, '.' | '_' | '-'))) {
+        for raw in lo.split(|c: char| !(c.is_ascii_alphanumeric() || matches!(c, '.' | '_' | '-')))
+        {
             let w = raw.trim_end_matches(['.', '-']);
             if let Some(a) = by.get(w) {
                 return Some(*a);
@@ -255,9 +262,11 @@ fn act_in<'a>(text: &str, project: &'a Value, after_kws: Option<&[&str]>) -> Opt
     let mut name_hits = Vec::new();
     for a in acts {
         if let Some(nm) = a.get("name").and_then(Value::as_str)
-            && nm.chars().count() > 3 && lo.contains(&nm.to_ascii_lowercase()) {
-                name_hits.push(a);
-            }
+            && nm.chars().count() > 3
+            && lo.contains(&nm.to_ascii_lowercase())
+        {
+            name_hits.push(a);
+        }
     }
     if name_hits.len() == 1 {
         Some(name_hits[0])
@@ -300,7 +309,11 @@ pub fn draft_fragnet(q: &str, project: &Value, start_date: &str) -> DraftFragnet
             need: Some(need),
         };
     };
-    let host_id = host.get("id").and_then(Value::as_str).unwrap_or("").to_string();
+    let host_id = host
+        .get("id")
+        .and_then(Value::as_str)
+        .unwrap_or("")
+        .to_string();
     let after = contains_ci_word(&s_lo, &format!("after {}", host_id.to_ascii_lowercase()));
 
     let mut title = "Delay event".to_string();
@@ -332,10 +345,10 @@ pub fn draft_fragnet(q: &str, project: &Value, start_date: &str) -> DraftFragnet
         ties.push(json!({ "from": host_id, "to": "F1", "type": "FS", "lag": 0 }));
         if let Some(acts) = project.get("activities").and_then(Value::as_array) {
             for a in acts {
-                if a.get("preds")
-                    .and_then(Value::as_array)
-                    .is_some_and(|ps| ps.iter().any(|l| l.get("id").and_then(Value::as_str) == Some(host_id.as_str())))
-                {
+                if a.get("preds").and_then(Value::as_array).is_some_and(|ps| {
+                    ps.iter()
+                        .any(|l| l.get("id").and_then(Value::as_str) == Some(host_id.as_str()))
+                }) {
                     let to_id = a.get("id").and_then(Value::as_str).unwrap_or("");
                     ties.push(json!({ "from": "F1", "to": to_id, "type": "FS", "lag": 0 }));
                 }
@@ -354,7 +367,10 @@ pub fn draft_fragnet(q: &str, project: &Value, start_date: &str) -> DraftFragnet
 
     let ev_date = match date_hit {
         Some((_, _, iso)) => iso,
-        None => add_days_iso(start_date, project.get("dataDate").and_then(Value::as_i64).unwrap_or(0)),
+        None => add_days_iso(
+            start_date,
+            project.get("dataDate").and_then(Value::as_i64).unwrap_or(0),
+        ),
     };
 
     DraftFragnetResult {
@@ -396,9 +412,9 @@ fn find_dur_wd(lo: &str) -> Option<(u64, usize, usize)> {
                         .as_bytes()
                         .first()
                         .is_none_or(|b| !b.is_ascii_alphanumeric())
-                    {
-                        return Some((n, start, i + ws + unit.len()));
-                    }
+                {
+                    return Some((n, start, i + ws + unit.len()));
+                }
             }
         } else {
             i += 1;
@@ -409,7 +425,11 @@ fn find_dur_wd(lo: &str) -> Option<(u64, usize, usize)> {
 
 /// Parse free-text progress lines (`"as of 14/10/2024: A10 75%; A20 started 10/10/2024"`).
 #[must_use]
-pub fn parse_progress_free_text(text: &str, project: &Value, start_date: &str) -> ParsedProgressResult {
+pub fn parse_progress_free_text(
+    text: &str,
+    project: &Value,
+    start_date: &str,
+) -> ParsedProgressResult {
     let lo = text.to_ascii_lowercase();
     let mut sd_day: Option<i64> = None;
     let mut body = text.to_string();
@@ -426,9 +446,10 @@ pub fn parse_progress_free_text(text: &str, project: &Value, start_date: &str) -
         }
     }
     if let Some(colon) = body.find(':')
-        && body[..colon].to_ascii_lowercase().contains("progress") {
-            body = body[colon + 1..].to_string();
-        }
+        && body[..colon].to_ascii_lowercase().contains("progress")
+    {
+        body = body[colon + 1..].to_string();
+    }
 
     let mut rows = Vec::new();
     let mut bad = Vec::new();
@@ -451,27 +472,33 @@ pub fn parse_progress_free_text(text: &str, project: &Value, start_date: &str) -
             bad.push(seg.to_string());
             continue;
         };
-        let aid = act.get("id").and_then(Value::as_str).unwrap_or("").to_string();
+        let aid = act
+            .get("id")
+            .and_then(Value::as_str)
+            .unwrap_or("")
+            .to_string();
         let mut row = serde_json::Map::new();
         row.insert("id".to_string(), Value::String(aid));
         row.insert("source".to_string(), Value::String("user".to_string()));
 
         if let Some(pos) = seg_lo.find("start")
-            && let Some((_, _, iso)) = find_dmy_date(&seg[pos..]) {
-                let d = days_between_iso(start_date, &iso);
-                last_day = last_day.max(d);
-                row.insert("actStart".to_string(), json!(d));
-            }
+            && let Some((_, _, iso)) = find_dmy_date(&seg[pos..])
+        {
+            let d = days_between_iso(start_date, &iso);
+            last_day = last_day.max(d);
+            row.insert("actStart".to_string(), json!(d));
+        }
         let mut has_fi = false;
         for kw in ["finish", "complete"] {
             if let Some(pos) = seg_lo.find(kw)
-                && let Some((_, _, iso)) = find_dmy_date(&seg[pos..]) {
-                    let d = days_between_iso(start_date, &iso);
-                    last_day = last_day.max(d);
-                    row.insert("actFinish".to_string(), json!(d + 1));
-                    has_fi = true;
-                    break;
-                }
+                && let Some((_, _, iso)) = find_dmy_date(&seg[pos..])
+            {
+                let d = days_between_iso(start_date, &iso);
+                last_day = last_day.max(d);
+                row.insert("actFinish".to_string(), json!(d + 1));
+                has_fi = true;
+                break;
+            }
         }
         if let Some(pct_pos) = seg.find('%') {
             let before = seg[..pct_pos].trim_end();
@@ -484,7 +511,11 @@ pub fn parse_progress_free_text(text: &str, project: &Value, start_date: &str) -
             if let Ok(pc) = num_s.parse::<f64>() {
                 row.insert("pct".to_string(), json!(pc));
             }
-        } else if has_fi || seg_lo.contains("finished") || seg_lo.contains("completed") || seg_lo.contains("complete") {
+        } else if has_fi
+            || seg_lo.contains("finished")
+            || seg_lo.contains("completed")
+            || seg_lo.contains("complete")
+        {
             row.insert("pct".to_string(), json!(100));
         }
 
@@ -528,7 +559,13 @@ pub fn qsra_report(
     prev: Option<&Value>,
     contract: Option<&Value>,
 ) -> QsraReportSections {
-    let d_lbl = |n: i64| format!("{} d {}", n.unsigned_abs(), if n < 0 { "earlier" } else { "later" });
+    let d_lbl = |n: i64| {
+        format!(
+            "{} d {}",
+            n.unsigned_abs(),
+            if n < 0 { "earlier" } else { "later" }
+        )
+    };
     let pc = |x: f64| (x * 100.0).round() as i64;
     let raw80 = sim["raw"]["80"].as_i64().unwrap_or(0);
     let p80 = sim["p80"].as_str().unwrap_or("");
@@ -536,7 +573,11 @@ pub fn qsra_report(
     let p90 = sim["p90"].as_str().unwrap_or("");
     let gap = raw80 - det_ef;
     let move_prev = prev
-        .and_then(|p| p.get("raw").and_then(|r| r.get("80")).and_then(Value::as_i64))
+        .and_then(|p| {
+            p.get("raw")
+                .and_then(|r| r.get("80"))
+                .and_then(Value::as_i64)
+        })
         .map(|pr| raw80 - pr);
 
     let mut changed = vec![if !changes.is_empty() {
@@ -544,12 +585,18 @@ pub fn qsra_report(
     } else if prev.is_some() {
         "No change to the risk register since the earlier assessment.".to_string()
     } else {
-        "This is the first assessment of this revision: there is no earlier run to compare with.".to_string()
+        "This is the first assessment of this revision: there is no earlier run to compare with."
+            .to_string()
     }];
     if let Some(mv) = move_prev {
-        let prev_p80 = prev.and_then(|p| p.get("p80").and_then(Value::as_str)).unwrap_or("");
+        let prev_p80 = prev
+            .and_then(|p| p.get("p80").and_then(Value::as_str))
+            .unwrap_or("");
         if mv != 0 {
-            changed.push(format!("P80 moves from {prev_p80} to {p80}, {}.", d_lbl(mv)));
+            changed.push(format!(
+                "P80 moves from {prev_p80} to {p80}, {}.",
+                d_lbl(mv)
+            ));
         } else {
             changed.push(format!("P80 stays the same: {p80}."));
         }
@@ -572,7 +619,10 @@ pub fn qsra_report(
                 pc(p_con)
             ));
         } else {
-            impact.push("No contract date is set, so the chance of meeting a target cannot be stated.".to_string());
+            impact.push(
+                "No contract date is set, so the chance of meeting a target cannot be stated."
+                    .to_string(),
+            );
         }
         if let Some(p_ld) = c.get("pLd").and_then(Value::as_f64) {
             let ld_iso = c.get("ld").and_then(Value::as_str).unwrap_or("");
@@ -583,7 +633,10 @@ pub fn qsra_report(
             ));
         }
     } else {
-        impact.push("No contract date is set, so the chance of meeting a target cannot be stated.".to_string());
+        impact.push(
+            "No contract date is set, so the chance of meeting a target cannot be stated."
+                .to_string(),
+        );
     }
 
     let delta_r = (cv_delta * 10.0).round() / 10.0;
@@ -621,7 +674,8 @@ pub fn qsra_report(
                 if groups_count == 1 { "" } else { "s" }
             )
         } else {
-            "No correlation between durations: the draws are independent, which narrows the spread.".to_string()
+            "No correlation between durations: the draws are independent, which narrows the spread."
+                .to_string()
         },
         format!(
             "P80 is stable to ± {delta_s} wd over the last {cv_window} iterations{}.",
@@ -648,7 +702,10 @@ pub fn qsra_report(
             })
             .collect();
         if !top.is_empty() {
-            actions.push(format!("Review {}: these decide the finish.", top.join(", ")));
+            actions.push(format!(
+                "Review {}: these decide the finish.",
+                top.join(", ")
+            ));
         }
     }
     if let Some(worst) = events.iter().max_by(|a, b| {
@@ -702,11 +759,19 @@ mod tests {
                 { "id": "A20", "name": "Steel", "dur": 8, "preds": [{ "id": "A10" }] }
             ]
         });
-        let dr = draft_fragnet("fragnet: late steel delivery, 8 days before A20 on 14/10/2024", &proj, "2024-10-01");
+        let dr = draft_fragnet(
+            "fragnet: late steel delivery, 8 days before A20 on 14/10/2024",
+            &proj,
+            "2024-10-01",
+        );
         assert!(dr.need.is_none());
         assert_eq!(dr.ev.as_ref().unwrap()["date"], "2024-10-14");
 
-        let pr = parse_progress_free_text("record progress as of 14/10/2024: A10 75%; A20 started 10/10/2024", &proj, "2024-10-01");
+        let pr = parse_progress_free_text(
+            "record progress as of 14/10/2024: A10 75%; A20 started 10/10/2024",
+            &proj,
+            "2024-10-01",
+        );
         assert_eq!(pr.rows.len(), 2);
         assert_eq!(pr.status_day, Some(13));
     }

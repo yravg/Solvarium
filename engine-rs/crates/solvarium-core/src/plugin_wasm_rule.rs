@@ -192,9 +192,7 @@ fn skip_instr(r: &mut ByteReader<'_>, op: u8) -> Result<(), String> {
             return r.skip_leb();
         }
     }
-    Err(format!(
-        "opcode 0x{op:x} is not allowed in an engine rule"
-    ))
+    Err(format!("opcode 0x{op:x} is not allowed in an engine rule"))
 }
 
 /// Instrument a WebAssembly module with `__fuel` metering, or return `{ ok: false, error }`.
@@ -366,7 +364,8 @@ mod tests {
             0x01, 0x05, 0x01, 0x60, 0x00, 0x01, 0x7f, // type: () -> i32
             0x03, 0x02, 0x01, 0x00, // func 0 -> type 0
             0x07, 0x05, 0x01, 0x01, b'f', 0x00, 0x00, // export "f" -> func 0
-            0x0a, 0x06, 0x01, 0x04, 0x00, 0x41, 0x2a, 0x0b, // code: 0 locals, i32.const 42, end
+            0x0a, 0x06, 0x01, 0x04, 0x00, 0x41, 0x2a,
+            0x0b, // code: 0 locals, i32.const 42, end
         ]
     }
 
@@ -387,7 +386,9 @@ mod tests {
         assert!(!instrument(&[]).ok);
         assert!(!instrument(&[0, 1, 2, 3]).ok);
         // Import section present (id = 2)
-        let bad = vec![0x00, 0x61, 0x73, 0x6d, 0x01, 0x00, 0x00, 0x00, 0x02, 0x01, 0x00];
+        let bad = vec![
+            0x00, 0x61, 0x73, 0x6d, 0x01, 0x00, 0x00, 0x00, 0x02, 0x01, 0x00,
+        ];
         let r = instrument(&bad);
         assert!(!r.ok);
         assert!(r.error.contains("import"));

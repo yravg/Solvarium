@@ -232,11 +232,7 @@ fn parse_simple_xml(src: &str) -> SimpleXml {
             } else {
                 trimmed
             };
-            let name = header
-                .split_whitespace()
-                .next()
-                .unwrap_or("")
-                .to_string();
+            let name = header.split_whitespace().next().unwrap_or("").to_string();
             if name.is_empty() {
                 continue;
             }
@@ -325,7 +321,9 @@ fn owner_of(code: i64) -> Option<&'static str> {
 }
 
 const CUMULATIVE: u64 = 64;
-const EVERY_PANE: &[u64] = &[8, 128, 16_384, 8_388_608, 16_777_216, 33_554_432, 67_108_864];
+const EVERY_PANE: &[u64] = &[
+    8, 128, 16_384, 8_388_608, 16_777_216, 33_554_432, 67_108_864,
+];
 
 fn is_yes(v: &str) -> bool {
     matches!(
@@ -611,9 +609,10 @@ fn pane_of(
                 _ => None,
             };
             if let Some(sp) = mapped_sp
-                && !spends.contains(&sp) {
-                    spends.push(sp);
-                }
+                && !spends.contains(&sp)
+            {
+                spends.push(sp);
+            }
         }
     }
 
@@ -703,8 +702,10 @@ fn pane_of(
         .parse::<u64>()
         .map(|n| bits_of(n).contains(&CUMULATIVE))
         .unwrap_or(false);
-    let cumulative =
-        style_cum || mapped.iter().any(|s| s.f.get("Inc").map(|v| is_yes(v)).unwrap_or(false));
+    let cumulative = style_cum
+        || mapped
+            .iter()
+            .any(|s| s.f.get("Inc").map(|v| is_yes(v)).unwrap_or(false));
     let base = mapped
         .iter()
         .any(|s| s.f.get("BaseType").map(|v| is_yes(v)).unwrap_or(false));
@@ -742,18 +743,18 @@ fn pane_of(
     let mut colors = BTreeMap::new();
     for s in &mapped {
         if let Some(c_raw) = s.f.get("Color")
-            && let Some(c) = colorref_hex(c_raw) {
-                let n = s
-                    .f
-                    .get("Name")
+            && let Some(c) = colorref_hex(c_raw)
+        {
+            let n =
+                s.f.get("Name")
                     .map(String::as_str)
                     .filter(|x| !x.is_empty())
                     .unwrap_or(&s.code)
                     .trim();
-                if !n.is_empty() && !colors.contains_key(n) {
-                    colors.insert(n.to_string(), c);
-                }
+            if !n.is_empty() && !colors.contains_key(n) {
+                colors.insert(n.to_string(), c);
             }
+        }
     }
 
     let obj_name = txt(d, "ObjName");
@@ -890,20 +891,27 @@ pub fn decode_scnf(b: &[u8]) -> String {
 
     let decoded = if le {
         let units: Vec<u16> = b
-            .as_chunks::<2>().0.iter()
+            .as_chunks::<2>()
+            .0
+            .iter()
             .map(|c| u16::from_le_bytes([c[0], c[1]]))
             .collect();
         String::from_utf16_lossy(&units)
     } else if be {
         let units: Vec<u16> = b
-            .as_chunks::<2>().0.iter()
+            .as_chunks::<2>()
+            .0
+            .iter()
             .map(|c| u16::from_be_bytes([c[0], c[1]]))
             .collect();
         String::from_utf16_lossy(&units)
     } else {
         String::from_utf8_lossy(b).into_owned()
     };
-    decoded.strip_prefix('\u{FEFF}').unwrap_or(&decoded).to_string()
+    decoded
+        .strip_prefix('\u{FEFF}')
+        .unwrap_or(&decoded)
+        .to_string()
 }
 
 fn base_name(file_name: Option<&str>) -> String {
@@ -933,16 +941,14 @@ pub fn read_scnf(text: &str, file_name: Option<&str>) -> ScnfReadResult {
             error: "no Gantt layout (GantAct)".to_string(),
         };
     }
-    let conf_name = text
-        .find("<ConfName>")
-        .and_then(|start| {
-            let body_start = start + "<ConfName>".len();
-            let end = text[body_start..].find("</ConfName>")?;
-            let val = unesc_xml(&text[body_start..body_start + end])
-                .trim()
-                .to_string();
-            if val.is_empty() { None } else { Some(val) }
-        });
+    let conf_name = text.find("<ConfName>").and_then(|start| {
+        let body_start = start + "<ConfName>".len();
+        let end = text[body_start..].find("</ConfName>")?;
+        let val = unesc_xml(&text[body_start..body_start + end])
+            .trim()
+            .to_string();
+        if val.is_empty() { None } else { Some(val) }
+    });
     let name = conf_name
         .or_else(|| {
             let b = base_name(file_name);
@@ -985,20 +991,22 @@ pub fn write_scnf(input: &WriteScnfInput) -> String {
         raw_name
     });
     if let Some(source) = &input.source
-        && source.contains("<GantAct>") {
-            if let Some(start) = source.find("<ConfName>")
-                && let Some(end_rel) = source[start..].find("</ConfName>") {
-                    let end = start + end_rel + "</ConfName>".len();
-                    let mut out = String::with_capacity(source.len() + nm.len());
-                    out.push_str(&source[..start]);
-                    out.push_str("<ConfName>");
-                    out.push_str(&nm);
-                    out.push_str("</ConfName>");
-                    out.push_str(&source[end..]);
-                    return out;
-                }
-            return format!("<ConfName>{nm}</ConfName>{source}");
+        && source.contains("<GantAct>")
+    {
+        if let Some(start) = source.find("<ConfName>")
+            && let Some(end_rel) = source[start..].find("</ConfName>")
+        {
+            let end = start + end_rel + "</ConfName>".len();
+            let mut out = String::with_capacity(source.len() + nm.len());
+            out.push_str(&source[..start]);
+            out.push_str("<ConfName>");
+            out.push_str(&nm);
+            out.push_str("</ConfName>");
+            out.push_str(&source[end..]);
+            return out;
         }
+        return format!("<ConfName>{nm}</ConfName>{source}");
+    }
 
     let mut cols_parts = Vec::new();
     let mut filter_tag = String::new();

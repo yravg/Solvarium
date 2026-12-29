@@ -24,7 +24,10 @@ pub fn parity_network_open_ends_and_wbs_typed(
     link_from: &[u32],
     link_to: &[u32],
 ) -> Vec<u32> {
-    let n = task_type.len().min(task_status.len()).min(task_wbs_idx.len());
+    let n = task_type
+        .len()
+        .min(task_status.len())
+        .min(task_wbs_idx.len());
     let m = link_from.len().min(link_to.len());
     let mut has_succ = vec![0u8; n];
     let mut has_pred = vec![0u8; n];

@@ -70,7 +70,11 @@ fn extract_quoted_after(s: &str, prefix_ci: &str) -> Option<String> {
         let start = search + rel + p_lo.len();
         let rest = &s[start..];
         let trimmed = rest.trim_start();
-        if trimmed.chars().next().is_some_and(|c| c == '\'' || c == '"') {
+        if trimmed
+            .chars()
+            .next()
+            .is_some_and(|c| c == '\'' || c == '"')
+        {
             let inner = &trimmed[1..];
             if let Some(end) = inner.find(['\'', '"']) {
                 return Some(inner[..end].to_string());
@@ -147,10 +151,7 @@ fn extract_digits_after_word_ci(s: &str, word: &str) -> Option<String> {
     let w = word.to_lowercase();
     let pos = lo.find(&w)?;
     let rest = s[pos + w.len()..].trim_start();
-    let end = rest
-        .bytes()
-        .take_while(u8::is_ascii_digit)
-        .count();
+    let end = rest.bytes().take_while(u8::is_ascii_digit).count();
     (end > 0).then(|| rest[..end].to_string())
 }
 
@@ -409,7 +410,10 @@ pub fn bulk_increase_pct(name: &str, n: usize, pct: &Value) -> String {
 
 #[must_use]
 pub fn reduce_pct_line(scope: &str, pct: &Value) -> String {
-    format!("I will reduce the duration of {scope} by {}%.", val_str(pct))
+    format!(
+        "I will reduce the duration of {scope} by {}%.",
+        val_str(pct)
+    )
 }
 
 #[must_use]
@@ -451,10 +455,7 @@ mod tests {
             "Add Qa Check Activity"
         );
         assert_eq!(
-            scenario_name_from(
-                Some("Reduce #piling by 20%"),
-                &ScenarioNameHint::default()
-            ),
+            scenario_name_from(Some("Reduce #piling by 20%"), &ScenarioNameHint::default()),
             "Piling 20% Shorter"
         );
         assert_eq!(

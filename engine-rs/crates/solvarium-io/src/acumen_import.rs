@@ -67,7 +67,8 @@ fn decode_xml_bytes(b: &[u8]) -> Result<String, AcumenImportError> {
             .iter()
             .map(|c| u16::from_le_bytes(*c))
             .collect();
-        String::from_utf16(&units).map_err(|_| AcumenImportError("Invalid UTF-16LE XML".to_string()))
+        String::from_utf16(&units)
+            .map_err(|_| AcumenImportError("Invalid UTF-16LE XML".to_string()))
     } else if b.len() >= 2 && b[0] == 0xfe && b[1] == 0xff {
         let slice = &b[2..];
         if !slice.len().is_multiple_of(2) {
@@ -79,7 +80,8 @@ fn decode_xml_bytes(b: &[u8]) -> Result<String, AcumenImportError> {
             .iter()
             .map(|c| u16::from_be_bytes(*c))
             .collect();
-        String::from_utf16(&units).map_err(|_| AcumenImportError("Invalid UTF-16BE XML".to_string()))
+        String::from_utf16(&units)
+            .map_err(|_| AcumenImportError("Invalid UTF-16BE XML".to_string()))
     } else {
         let slice = b.strip_prefix(&[0xef, 0xbb, 0xbf]).unwrap_or(b);
         std::str::from_utf8(slice)
@@ -94,11 +96,7 @@ fn has_ext(name: &str, exts: &[&str]) -> bool {
 }
 
 /// Unified Acumen file importer matching `importAcumen(name, bytes, mode)` in `acumenImport.ts`.
-pub fn import_acumen(
-    name: &str,
-    bytes: &[u8],
-    mode: &str,
-) -> Result<Value, AcumenImportError> {
+pub fn import_acumen(name: &str, bytes: &[u8], mode: &str) -> Result<Value, AcumenImportError> {
     if bytes.is_empty() || bytes.len() > ACUMEN_MAX_BYTES {
         return Err(AcumenImportError(
             "Choose a nonempty file of at most 256 MiB".to_string(),
@@ -106,12 +104,12 @@ pub fn import_acumen(
     }
 
     if has_ext(name, &[".riskoutputs"]) {
-        let out = read_risk_outputs(bytes, true)
-            .map_err(|e| AcumenImportError(e.to_string()))?;
+        let out = read_risk_outputs(bytes, true).map_err(|e| AcumenImportError(e.to_string()))?;
         let mut critical = vec![0u32; out.activities];
         if out.activities > 0 {
             for (i, flag) in out.critical.iter().enumerate() {
-                critical[i % out.activities] = critical[i % out.activities].saturating_add(*flag as u32);
+                critical[i % out.activities] =
+                    critical[i % out.activities].saturating_add(*flag as u32);
             }
         }
         let mut order: Vec<u32> = (0..out.activities as u32).collect();
@@ -126,8 +124,9 @@ pub fn import_acumen(
         }));
     }
 
-    let b = gunzip_limited(bytes, ACUMEN_MAX_BYTES)
-        .map_err(|_| AcumenImportError("Invalid, incomplete or oversized gzip stream".to_string()))?;
+    let b = gunzip_limited(bytes, ACUMEN_MAX_BYTES).map_err(|_| {
+        AcumenImportError("Invalid, incomplete or oversized gzip stream".to_string())
+    })?;
 
     if mode == "metrics"
         && b.first().copied() != Some(2)
@@ -196,8 +195,7 @@ pub fn import_acumen(
     match sniff_acumen(&b) {
         Some("eventtemplate") => {
             let text = String::from_utf8_lossy(&b);
-            let tpl = parse_event_template(&text)
-                .map_err(|e| AcumenImportError(e.to_string()))?;
+            let tpl = parse_event_template(&text).map_err(|e| AcumenImportError(e.to_string()))?;
             if tpl.probs.is_empty() || tpl.impacts.is_empty() {
                 return Err(AcumenImportError("Empty risk matrix".to_string()));
             }
@@ -205,12 +203,10 @@ pub fn import_acumen(
         }
         Some("uncertaintytemplate") => {
             let text = String::from_utf8_lossy(&b);
-            let tpl = parse_uncertainty_template(&text)
-                .map_err(|e| AcumenImportError(e.to_string()))?;
+            let tpl =
+                parse_uncertainty_template(&text).map_err(|e| AcumenImportError(e.to_string()))?;
             if tpl.items.is_empty() {
-                return Err(AcumenImportError(
-                    "Empty uncertainty template".to_string(),
-                ));
+                return Err(AcumenImportError("Empty uncertainty template".to_string()));
             }
             let mut m = match serde_json::to_value(&tpl).unwrap_or(Value::Object(Map::new())) {
                 Value::Object(o) => o,

@@ -108,8 +108,7 @@ fn find_token_prefix_spans(s: &str) -> Vec<(usize, usize)> {
                 && i + 3 <= b.len()
             {
                 let mut k = i + 3;
-                while k < b.len()
-                    && (b[k].is_ascii_alphanumeric() || b[k] == b'_' || b[k] == b'-')
+                while k < b.len() && (b[k].is_ascii_alphanumeric() || b[k] == b'_' || b[k] == b'-')
                 {
                     k += 1;
                 }
@@ -154,8 +153,7 @@ fn find_token_prefix_spans(s: &str) -> Vec<(usize, usize)> {
             // AIza + 20+ [0-9A-Za-z_-]
             if rest.starts_with(b"AIza") {
                 let mut k = i + 4;
-                while k < b.len()
-                    && (b[k].is_ascii_alphanumeric() || b[k] == b'_' || b[k] == b'-')
+                while k < b.len() && (b[k].is_ascii_alphanumeric() || b[k] == b'_' || b[k] == b'-')
                 {
                     k += 1;
                 }
@@ -180,8 +178,7 @@ fn find_token_prefix_spans(s: &str) -> Vec<(usize, usize)> {
             // eyJ + 15+ [A-Za-z0-9_-] + '.' + 10+ [A-Za-z0-9_-]
             if rest.starts_with(b"eyJ") {
                 let mut k = i + 3;
-                while k < b.len()
-                    && (b[k].is_ascii_alphanumeric() || b[k] == b'_' || b[k] == b'-')
+                while k < b.len() && (b[k].is_ascii_alphanumeric() || b[k] == b'_' || b[k] == b'-')
                 {
                     k += 1;
                 }
@@ -267,8 +264,7 @@ fn find_long_secret_spans(s: &str) -> Vec<(usize, usize)> {
             if end >= i + 40 && word_boundary_after(b, end) && has_digit && has_alpha {
                 // Re-verify digit and alpha inside [i..end]
                 let slice = &b[i..end];
-                if slice.iter().any(u8::is_ascii_digit)
-                    && slice.iter().any(u8::is_ascii_alphabetic)
+                if slice.iter().any(u8::is_ascii_digit) && slice.iter().any(u8::is_ascii_alphabetic)
                 {
                     out.push((i, end));
                     i = end;

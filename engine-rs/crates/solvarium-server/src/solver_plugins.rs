@@ -741,7 +741,10 @@ pub fn verify_schedule(
                 predecessor_id: None,
                 resource_id: Some(res.id.clone()),
                 time: None,
-                message: format!("Resource '{}' has invalid capacity ({}).", res.id, res.capacity),
+                message: format!(
+                    "Resource '{}' has invalid capacity ({}).",
+                    res.id, res.capacity
+                ),
             });
         }
     }
@@ -754,7 +757,10 @@ pub fn verify_schedule(
                 predecessor_id: None,
                 resource_id: None,
                 time: None,
-                message: format!("Activity '{}' has invalid duration ({}).", act.id, act.duration),
+                message: format!(
+                    "Activity '{}' has invalid duration ({}).",
+                    act.id, act.duration
+                ),
             });
         }
         for req in &act.resources {
@@ -765,7 +771,10 @@ pub fn verify_schedule(
                     predecessor_id: None,
                     resource_id: Some(req.id.clone()),
                     time: None,
-                    message: format!("Activity '{}' has invalid demand ({}) for resource '{}'.", act.id, req.units, req.id),
+                    message: format!(
+                        "Activity '{}' has invalid demand ({}) for resource '{}'.",
+                        act.id, req.units, req.id
+                    ),
                 });
             }
         }
@@ -888,7 +897,10 @@ pub fn verify_schedule(
                 predecessor_id: None,
                 resource_id: Some(res.id.clone()),
                 time: None,
-                message: format!("Resource '{}' has invalid capacity ({}).", res.id, res.capacity),
+                message: format!(
+                    "Resource '{}' has invalid capacity ({}).",
+                    res.id, res.capacity
+                ),
             });
         }
     }
@@ -901,7 +913,10 @@ pub fn verify_schedule(
                 predecessor_id: None,
                 resource_id: None,
                 time: None,
-                message: format!("Activity '{}' has invalid duration ({}).", act.id, act.duration),
+                message: format!(
+                    "Activity '{}' has invalid duration ({}).",
+                    act.id, act.duration
+                ),
             });
         }
         for req in &act.resources {
@@ -912,7 +927,10 @@ pub fn verify_schedule(
                     predecessor_id: None,
                     resource_id: Some(req.id.clone()),
                     time: None,
-                    message: format!("Activity '{}' has invalid demand ({}) for resource '{}'.", act.id, req.units, req.id),
+                    message: format!(
+                        "Activity '{}' has invalid demand ({}) for resource '{}'.",
+                        act.id, req.units, req.id
+                    ),
                 });
             }
         }
