@@ -123,6 +123,6 @@ ok(prow.id === 'project' && TE.DEFAULT_COLS.project.every(k => pv.some(f => f.ke
 const an0 = analyseProject(P0, cpm, isoOfDay(day0, 0)).result;
 eq([prow.npv, prow.irr, prow.mirr, prow.probTerm], [an0.npv, an0.irr, an0.mirr, pct('ProbTerm', tk)], 'project row = the F73 analysis and the P80 of the first tracked finish');
 // F09 must not run the drag synchronously in render (a CPM re-solve per activity): it reads the app's deferred spiderDragState, like the Gantt and F01
-const f09 = readFileSync(new URL('../src/workspace/windows/F09Window.jsx', import.meta.url), 'utf8');
+const f09 = readFileSync(new URL('../src/workspace/windows/F09Window.tsx', import.meta.url), 'utf8');
 ok(!f09.includes('spiderDragNow') && f09.includes('spiderDragState'), 'F09 reads the deferred drag (spiderDragState), never the blocking spiderDragNow');
 console.log(n + ' checks passed');

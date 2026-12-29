@@ -6,5 +6,5 @@ export default defineFeature({
   id: 'F187', name: 'BIM workspace', category: 'plan',
   keywords: ['bim', 'ifc', '3d', '4d', 'model', 'building explorer', 'selection sets', 'quantity takeoff', 'clash', 'bcf', 'model viewer'],
   stories: ['BIM-110', 'BIM-111', 'BIM-112', 'BIM-113', 'BIM-114', 'BIM-115', 'BIM-116'], size: { w: 1280, h: 820 },
-  load: () => import('../windows/F187Window.jsx'),
+  load: () => import('../windows/F187Window.tsx'),
 });

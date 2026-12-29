@@ -111,7 +111,7 @@ try {
     const log = (await call('GET', `/api/orgs/${A}/audit?action=script`, null, ana)).body.rows;
     ok(log.filter(x => x.subject === 'workflow nightly' && x.result === 'ok').length === 4 && log.some(x => x.subject === 'workflow nightly' && x.result === 'refuse'), 'every re-run is an audit row naming the workflow');
     ok(ROUTES.some(r => r.method === 'POST' && r.path === '/api/orgs/:org/workflows/:id/run'), 'the route is in the catalogue (OpenAPI)');
-    ok(/testid="f71-run"/.test(src('workspace/windows/F71Window.jsx')), 'the script library has a Run button (it runs in the browser session; no button calls the hosted re-run yet)');
+    ok(/testid="f71-run"/.test(src('workspace/windows/F71Window.tsx')), 'the script library has a Run button (it runs in the browser session; no button calls the hosted re-run yet)');
   }
 } finally { srv.closeAllConnections(); await new Promise(r => srv.close(r)); await db.close(); }
 
@@ -136,7 +136,7 @@ console.log('COL-002 roles viewer, editor, approver; scope project, package (WBS
   org = AC.setGrant(org, { user: 'u2', node: W2, group: '*', level: 'read' }, 'u1').org;
   eq([can(org, 'u2', a1).ok, can(org, 'u2', a2).status], [true, 403], 'package scope: an editor writes one package and only reads another');
   // project scope
-  ok(/api\.setExt\('F74', \{ \.\.\.\(api\.ext\('F74'\) \|\| \{\}\), org: r\.org \}/.test(src('workspace/windows/F74Window.jsx')), 'project scope: the organisation (roles and grants) is stored in the project record, so each project has its own');
+  ok(/api\.setExt\('F74', \{ \.\.\.\(api\.ext\('F74'\) \|\| \{\}\), org: r\.org \}/.test(src('workspace/windows/F74Window.tsx')), 'project scope: the organisation (roles and grants) is stored in the project record, so each project has its own');
   const other = AC.demoOrg();
   eq([AC.levelOf(other, 'u3', W1, 'schedule'), other.users.find(u => u.id === 'u3').role], ['read', 'viewer'], 'the same person keeps the plain viewer role in another project');
   // user group scope
@@ -186,7 +186,7 @@ console.log('COL-003 change history: user, time, source, undo');
   eq(rows.map(r => r.kind), ['edit', 'alert', 'import', 'accept', 'edit'], 'every step carries its source: user edit, agent (Accept), import, alert');
   ok(rows.every(r => r.user === 'ana@example.com' && r.at > 0), 'and the user and the time');
   // eb4affcf (CODE-03) moved the Accept snapshot into the one commit path: agentChat passes undo 'Accept' to commitEdit, which calls app.snapUndo(opts.undo)
-  ok(H.KINDS.includes('alert') && /app\.snapUndo\(t\('ws\.alr\.open'\), 'alert'\)/.test(src('workspace/windows/F76Window.jsx')) && /commitEdit\(this, 'Accept', [^\n]*undo: auto \? 'Auto-apply' : 'Accept'/.test((src('state/agentChat.ts') + src('state/agentChatTurns.ts'))) && src('state/commit.ts').includes('app.snapUndo(opts.undo || label)'), 'the alert window and the agent Accept record those sources');
+  ok(H.KINDS.includes('alert') && /app\.snapUndo\(t\('ws\.alr\.open'\), 'alert'\)/.test(src('workspace/windows/F76Window.tsx')) && /commitEdit\(this, 'Accept', [^\n]*undo: auto \? 'Auto-apply' : 'Accept'/.test((src('state/agentChat.ts') + src('state/agentChatTurns.ts'))) && src('state/commit.ts').includes('app.snapUndo(opts.undo || label)'), 'the alert window and the agent Accept record those sources');
   const audit = createAuditLog().list('RIV').filter(r => r.action === 'edit');
   ok(audit.length >= 4 && audit.every(r => r.user === 'ana@example.com' && r.at), 'each step is a row of the append-only audit log with user and time');
   ok(app.histLogbook().some(r => r.obj === 'A4' && r.field === 'duration' && r.before === String(d4) && r.after === String(d4 + 2)), 'the logbook lists the field change (before, after)');

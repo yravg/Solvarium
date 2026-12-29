@@ -40,15 +40,15 @@ const ribbon = read('app/src/workspace/logic/ribbon.js');
 assert.ok(ribbon.includes("'ai:agents'"), 'ribbon.js must expose ai:agents in Assist ribbon');
 assert.ok(ribbon.includes("testid: 'rb-ai-agents'"), 'ribbon.js must expose rb-ai-agents testid');
 
-const f215 = read('app/src/workspace/windows/F215Window.jsx');
+const f215 = read('app/src/workspace/windows/F215Window.tsx');
 const capSlice = f215.slice(f215.indexOf("tab === 'capabilities'"), f215.indexOf("tab === 'capabilities'") + 1800);
 const manageCount = (capSlice.match(/ws\.f215\.manage_skills/g) || []).length;
 assert.equal(manageCount, 1, 'F215 Capabilities tab must render Manage 29 Skills exactly once');
 
-const f173 = read('app/src/workspace/windows/F173Window.jsx');
+const f173 = read('app/src/workspace/windows/F173Window.tsx');
 assert.ok(f173.includes("ws.ai.test_connection"), 'F173Window must label per-client test as Test Connection');
 
-const f217 = read('app/src/workspace/windows/F217Window.jsx');
+const f217 = read('app/src/workspace/windows/F217Window.tsx');
 assert.ok(f217.includes('data-testid="f217-send"'), 'F217Window Send button must have unique data-testid="f217-send"');
 assert.ok(f217.includes("credentials: 'same-origin'"), 'F217Window /api/chat/execute must send same-origin credentials');
 

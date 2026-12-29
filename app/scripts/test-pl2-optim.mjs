@@ -169,7 +169,7 @@ console.log('OPT-007 / RPL-001 in the Scenarios window: review and Accept');
   ok(E.solveCPM(merged).makespan === x.res.makespan, 'OPT-007: after Accept the open schedule has the optimised finish in its logic');
   const one = withCal(applyItems(p0, x.scenario.project, [items[0].key]));
   eq(one.activities.reduce((s, a) => s + a.preds.filter(l => l.soft).length, 0), 1, 'Accept of one line takes that link only');
-  const win = src('workspace/windows/F80Window.jsx');
+  const win = src('workspace/windows/F80Window.tsx');
   ok(/optimiseAsync\(withCal\(live\), \{ run: meta\.id, budgetMs: /.test(win) && /const BUDGET_S = 1\.5;/.test(win) && /data-testid="f80-optimise"/.test(win), 'F80 "Optimize as scenario" runs it on the schedule on screen, the scenario id is the run id, 1.5 s by default');
   ok(/evaluation: x\.evaluation\.rows, caveats: x\.caveats/.test(win) && /data-testid="f80-eval"/.test(win) && /data-testid="f80-caveats"/.test(win), 'the scenario keeps and shows the cost breakdown table and the caveats');
   ok(/markSoftXer\(E\.toXER\(p, E\.solveCPM\(p\)/.test(win) && /data-testid="f80-xer"/.test(win), 'OPT-009: the scenario exports as XER through markSoftXer');

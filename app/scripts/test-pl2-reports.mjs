@@ -108,7 +108,7 @@ section('RPT-006 decision tracker: pending decisions with first-visible, informe
 
 section('the F47 Audience tab: templates, report, source links and the decision tracker on the screen (static wiring)');
 {
-  const win = read('../src/workspace/windows/F47Window.jsx'), tab = read('../src/workspace/windows/F47Audience.tsx'), S = (await import('../src/i18n/ws/pl2r.json', { with: { type: 'json' } })).default;
+  const win = read('../src/workspace/windows/F47Window.tsx'), tab = read('../src/workspace/windows/F47Audience.tsx'), S = (await import('../src/i18n/ws/pl2r.json', { with: { type: 'json' } })).default;
   ok(/const TABS = \[[^\]]*'audience'\]/.test(win) && /audience: \(\) => <F47Audience api=\{api\} \/>/.test(win) && S.en['ws.f47.tab_audience'], 'F47 has an Audience tab that renders the screen');
   ok(/A\.saveAudience\(store\.templates as never, draft as never/.test(tab) && /api\.setExt\(EXT, next, label\)/.test(tab) && /A\.SECTIONS\.map/.test(tab) && ['maxLines', 'drivers', 'hideNotRun'].every(k => tab.includes(`rule('${k}'`)), 'the team sets the sections and the three rules and saves the template on the project');
   ok(/A\.audienceReport\(tpl as never, x as never\)/.test(tab) && /facts\(api\.engine\(\), proj, startDate, prev\)/.test(tab) && /projApi\.loadVersion\(prevCut\.id\)/.test(tab), 'the report is built from the open plan, the saved version before it and the saved risk run');
@@ -205,7 +205,7 @@ section('QSR-004 CDF chart: Deterministic, Pre P90 and Post P90 markers, Density
   ok(sum(tail.density.pre) < 1 && tail.density.pre.every(b => b.from >= tail.range[0]), 'the zoomed density counts only the runs in the range');
   ok(ch.grid.map(r => r.p).join() === '10,20,30,40,50,60,70,80,90' && ch.grid[8].preWd === pw(pre, 0.9) && ch.grid[8].postWd === pw(post, 0.9) && ch.grid[4].preWd === pw(pre, 0.5), 'Grid: one row per percentile with the pre and post working days');
   ok(ch.grid.every((r, i) => !i || (r.preWd >= ch.grid[i - 1].preWd && r.postWd >= ch.grid[i - 1].postWd)) && ch.grid.every(r => r.deltaWd === r.postWd - r.preWd) && one.grid[0].postWd === null, 'the grid rises with the percentile and gives the difference; no post column without a post run');
-  const scr = read('../src/workspace/windows/F66Qsra.tsx'), win = read('../src/workspace/windows/F66Window.jsx');
+  const scr = read('../src/workspace/windows/F66Qsra.tsx'), win = read('../src/workspace/windows/F66Window.tsx');
   ok(['"f66-cdf"', 'testid="f66-cdf-density"', 'testid="f66-cdf-zoom"', 'testid="f66-cdf-view"', '"f66-cdf-grid"', "'f66-cdf-m-' + m.key"].every(k => scr.includes(k)), 'the F66 results screen draws the chart, the markers, the Density switch, the zoom and the Chart / Grid switch');
   ok(/view\.post/.test(scr) && /cfg: \{ \.\.\.payload\.cfg, mode: 'post' \}/.test(read('../src/workspace/logic/mcSetup.js')),'the post curve is the same run in post-mitigation mode (same inputs, same seed)');
   ok(win.includes('testid="f66-ev-post"') && win.includes('testid="f66-ev-type"'), 'the F66 risk table takes the type of a risk and its probability after mitigation');

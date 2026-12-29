@@ -1,5 +1,5 @@
 // A-02 (F09 Table): what a screen reader announces for a cell and a column, the ARIA indexes of a windowed grid, and the cursor keys of the grid
-// (arrows, Home / End, Ctrl+Home / Ctrl+End, PageUp / PageDown). Pure: no React, no DOM. F09Window.jsx renders what these functions return.
+// (arrows, Home / End, Ctrl+Home / Ctrl+End, PageUp / PageDown). Pure: no React, no DOM. F09Window.tsx renders what these functions return.
 //
 // Indexes: the header is row 1 and the row-number gutter is column 1, so the first data cell is aria-rowindex 2 / aria-colindex 2 whatever part of the
 // windowed table is in the DOM. The spoken "row 3 of 36" counts data rows only (the header is not a row of data).

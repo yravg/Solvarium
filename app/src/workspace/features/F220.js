@@ -8,5 +8,5 @@ export default defineFeature({
   stories: ['PUG-01', 'PUG-02', 'PUG-03'],
   size: { w: 1040, h: 680 },
   minRole: 'viewer',
-  load: () => import('../windows/F220Window.jsx'),
+  load: () => import('../windows/F220Window.tsx'),
 });

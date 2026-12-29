@@ -192,7 +192,7 @@ console.log('headless chat: agentSend makes a scenario, the open schedule is unc
 
 console.log('F80 Methods tab, i18n');
 {
-  const f80 = src('workspace/windows/F80Window.jsx'), tab = src('workspace/windows/F80Methods.tsx');
+  const f80 = src('workspace/windows/F80Window.tsx'), tab = src('workspace/windows/F80Methods.tsx');
   ok(f80.includes("import F80Methods from './F80Methods.tsx'") && f80.includes("{ v: 'mth', label: t('ws.pls.tab_mth') }") && f80.includes("tab === 'mth' ? <F80Methods"), 'F80 has a Methods tab (inside the lazy F80 chunk)');
   ok(tab.includes("api.setExt('OPT', { ...((live.ext || {}).OPT || {}), methods:") && tab.includes('normalizeMethods(') && tab.includes('resolveMethods('), 'the tab saves through api.setExt with the normalised library');
   for (const k of ['activity', 'wbs', 'code', 'resource', 'field', 'filter']) ok(tab.includes("'ws.pls.mth_k_' + ") && pls.en['ws.pls.mth_k_' + k] && pls.id['ws.pls.mth_k_' + k], 'scope kind label EN + ID: ' + k);

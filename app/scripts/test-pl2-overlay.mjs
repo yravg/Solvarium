@@ -69,7 +69,7 @@ const driving = (id) => drivingPreds({ project, cpm }, id);
   const html = lobPrintHtml(sc, 'x <1> · Time-location');
   ok(/^<!doctype html>/i.test(html) && html.includes(lobSvg(sc)) && /@page\s*\{[^}]*landscape/.test(html) && html.includes('<title>x &lt;1&gt; · Time-location</title>'), 'TLC-010 the print page (PDF route) carries the picture on screen, landscape, with the escaped title');
   ok(/data-id="link-A-C"/.test(html) && /data-id="ref-0"/.test(html), 'TLC-010 links and references are in the PDF page too');
-  const win = fs.readFileSync(new URL('../src/workspace/windows/F72Window.jsx', import.meta.url), 'utf8');
+  const win = fs.readFileSync(new URL('../src/workspace/windows/F72Window.tsx', import.meta.url), 'utf8');
   ok(/data-testid="f72-export-png"/.test(win) && /data-testid="f72-export-pdf"/.test(win) && /printHtml\(/.test(win), 'TLC-010 the window offers PNG and PDF beside SVG');
 }
 
@@ -90,7 +90,7 @@ const driving = (id) => drivingPreds({ project, cpm }, id);
   const r = await generateLocations(project, F72, 'linear', '', async (sys) => ({ text: /linear/.test(sys) ? answer : '' }), names);
   eq([r.n, r.points, r.patch.xMax], [2, 1, 60], 'AI one call end to end');
   eq(await generateLocations(project, F72, 'linear', '', async () => { throw new Error('HTTP 500'); }, names), { error: 'HTTP 500' }, 'AI a failed call is a message, never a throw');
-  const win = fs.readFileSync(new URL('../src/workspace/windows/F72Window.jsx', import.meta.url), 'utf8');
+  const win = fs.readFileSync(new URL('../src/workspace/windows/F72Window.tsx', import.meta.url), 'utf8');
   ok(/data-testid="f72-ai"/.test(win) && /data-testid="f72-ai-go"/.test(win) && /modelChatOf/.test(win) && /LOC_TEMPLATES\.map/.test(win), 'AI the Locations tab offers Generate by AI behind the connected model gate, one pill per template');
 }
 
@@ -110,7 +110,7 @@ const driving = (id) => drivingPreds({ project, cpm }, id);
   eq(removeLayout({ ...two, layoutId: l1.id }, l1.id), { layouts: [s2.layouts[0]], layoutId: null }, 'LAYOUT deleting the one on screen leaves the chart as is, unnamed');
   eq(layoutsOf({ layouts: [{ id: 'x' }, null, { id: 'y', setup: {} }, { name: 'By resource', setup: { series: 'res' } }] }).map(l => l.id), ['y', 'By resource'], 'LAYOUT entries without a setup are ignored; the older name-only entries of the side panel read with the name as id');
   eq(applyLayout({ layouts: [{ name: 'By resource', setup: { series: 'res' } }] }, 'By resource').series, 'res', 'LAYOUT an older entry applies');
-  const win = fs.readFileSync(new URL('../src/workspace/windows/F72Window.jsx', import.meta.url), 'utf8');
+  const win = fs.readFileSync(new URL('../src/workspace/windows/F72Window.tsx', import.meta.url), 'utf8');
   ok(/data-testid="f72-layout"/.test(win) && /data-testid="f72-layout-save"/.test(win) && /layoutId: null, \.\.\.patch/.test(win) && /snapshotLayout\(latest\(\), t\('ws\.f72\.layout_ai_name'/.test(win), 'LAYOUT the top bar picks and saves layouts; every other edit marks the layout modified; the AI run saves one');
 }
 
