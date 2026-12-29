@@ -12,6 +12,7 @@
 //
 // Floats are stated with their unit (h, and the same in days of the activity's own mean working day); dates carry the time of day.
 import { spiderCell } from '../analysis/gantt/spiderCols.ts';
+import { requireAgentWasm, requireAgentWasmNullable, wasmAgentSpiderAnswers } from '../engine/agentWasmBridge.ts';
 
 export interface SpiderFmt {
   date: (ms: number) => string;
@@ -97,20 +98,45 @@ export function spiderAgentView({ project, sd, fmt, unit = 'h', drag = null, dra
   return view;
 }
 
-const ids = (list: readonly string[], n = 12): string => list.slice(0, n).join(', ') + (list.length > n ? ` (+${list.length - n} more)` : '');
+function toSpiderViewInput(view: SpiderAgentView, project: Record<string, any>, includeDrag = false) {
+  const h = view.headline();
+  const cpmH = view.cpmHeadline();
+  const dragMap = includeDrag ? view.dragMap() : null;
+  const acts: Array<Record<string, any>> = project.activities || [];
+  const rows = acts.map((a) => {
+    const r = view.row(a.id);
+    if (!r) return null;
+    const d = dragMap ? dragMap.get(a.id) : null;
+    return {
+      id: a.id,
+      name: a.name || '',
+      start_text: view.start(a.id) || '',
+      finish_text: view.finish(a.id) || '',
+      ls_text: r.LS != null ? view.fmt.date(r.LS) : '',
+      tf_text: view.tf(a.id),
+      rc_text: view.rc(a.id),
+      tf_h: r.tfH ?? null,
+      critical: view.critical(a.id),
+      drag_h: d ? d.h : null,
+      drag_text: d ? view.dragText(a.id) : null,
+    };
+  }).filter(Boolean);
+  return {
+    rsc: view.rsc,
+    dur_plan_d: h.dur,
+    dur_plan_h: h.durH,
+    finish_text: h.finishText,
+    cpm_dur_d: cpmH.dur,
+    cpm_dur_h: cpmH.durH,
+    has_run: Boolean(view.run),
+    has_drag: Boolean(dragMap),
+    drag_cal: view.dragCal || 'activity',
+    rows,
+  };
+}
 
 export function answerSpiderQuery(q: Record<string, any>, view: SpiderAgentView, project: Record<string, any>, ctx: { group?: Array<Record<string, any>> | null } = {}): { text: string; chips?: unknown[] } | null {
-  const acts: Array<Record<string, any>> = project.activities;
-  const h = view.headline();
-  const durLine = `${h.dur} wd (${h.durH} h of working time)`;
-  if (q.type === 'when') {
-    const c = q.chip;
-    if (c.kind === 'activity') {
-      const a = acts.find((x) => x.id === c.id);
-      if (!a || !view.row(a.id)) return null;
-      const s = view.start(a.id), f = view.finish(a.id);
-      return { text: `${a.id} ${a.name} ${q.qtype === 'start' ? 'starts' : 'finishes'} on ${q.qtype === 'start' ? s : f} (${view.label}; start ${s}, finish ${f}).`, chips: q.chips };
-    }
+  if (q.type === 'when' && q.chip?.kind !== 'activity') {
     const group = ctx.group || [];
     if (!group.length) return { text: 'Nothing matches that scope.', chips: q.chips };
     const rows = group.map((a) => {
@@ -120,71 +146,29 @@ export function answerSpiderQuery(q: Record<string, any>, view: SpiderAgentView,
       return { s: lr ? lr.S : cr.ES, f: lr ? lr.F : cr.EF };
     }).filter((x): x is { s: number; f: number } => Boolean(x));
     if (!rows.length) return null;
-    return { text: `${c.label}: ${group.length} activities, ${view.fmt.date(Math.min(...rows.map((r) => r.s)))} → ${view.fmt.date(Math.max(...rows.map((r) => r.f)))} (${view.label}).`, chips: q.chips };
+    return { text: `${q.chip.label}: ${group.length} activities, ${view.fmt.date(Math.min(...rows.map((r) => r.s)))} → ${view.fmt.date(Math.max(...rows.map((r) => r.f)))} (${view.label}).`, chips: q.chips };
   }
-  if (q.type === 'critical') {
-    const crit = acts.filter((a) => view.critical(a.id));
-    return { text: `${crit.length} critical activities (${view.critNote}). Project duration ${durLine}, finish ${h.finishText}.\nCritical: ${ids(crit.map((a) => a.id + ' ' + a.name))}` };
-  }
-  if (q.type === 'duration') return { text: `Project duration is ${durLine}, finishing ${h.finishText} on the ${view.label} schedule.` };
-  if (q.type === 'zerofloat') {
-    const zero = acts.filter((a) => view.zeroTf(a.id));
-    return { text: `${zero.length} activities have zero total float (Spider CPM, on the effective calendar): ${ids(zero.map((a) => a.id))}.` };
-  }
-  if (q.type === 'float_of') {
-    const c = q.chip;
-    if (c.kind === 'activity') {
-      const a = acts.find((x) => x.id === c.id);
-      const r = a ? view.row(a.id) : null;
-      if (!a || !r) return { text: `Activity ${c.id} not found.`, chips: q.chips };
-      const crit = view.zeroTf(a.id);
-      const rc = view.rsc ? ` Resource-constrained float on the levelled plan: ${view.rc(a.id)}.` : '';
-      return { text: `${a.id} ${a.name}: total float is ${view.tf(a.id)}${crit ? ' — critical path' : ` (late start ${view.fmt.date(r.LS)})`}.${rc}`, chips: q.chips };
-    }
-    const group = ctx.group || [];
-    if (!group.length) return { text: 'Nothing matches that scope.', chips: q.chips };
-    const tfs = group.filter((a) => view.row(a.id) && view.row(a.id)!.tfH != null).map((a) => ({ id: a.id as string, name: a.name as string, h: view.row(a.id)!.tfH as number })).sort((x, y) => x.h - y.h);
-    const rows = tfs.slice(0, 8).map((r) => `${r.id} ${r.name}: ${view.tf(r.id)}`).join('\n');
-    return { text: `Total float for ${c.label} (${group.length} activities):\n${rows}${tfs.length > 8 ? `\n(+${tfs.length - 8} more)` : ''}`, chips: q.chips };
-  }
-  if (q.type === 'drag') {
-    const m = view.dragMap();
-    if (!m) {
-      return view.rsc
-        ? { text: 'RSC drag is not computed yet for this levelled plan: open Level ▾ and choose Compute RSC drag (one re-levelling per activity, it runs in the background). The Gantt drag column fills in when it is done.' }
-        : { text: 'Drag is not available for this project.' };
-    }
-    const top = acts.map((a) => ({ a, x: m.get(a.id) })).filter((r): r is { a: Record<string, any>; x: { h: number; d: number } } => Boolean(r.x && r.x.h > 0)).sort((p, q2) => q2.x.h - p.x.h).slice(0, 5);
-    if (!top.length) return { text: 'No activity carries positive drag right now.' };
-    const rows = top.map((r) => `${r.a.id} ${r.a.name}: +${view.dragText(r.a.id)}`).join('\n');
-    const how = view.rsc ? 'Spider RSC, removal and re-levelling' : `Spider CPM, drag counted in ${DRAG_CAL_LABEL[view.dragCal] || DRAG_CAL_LABEL.activity}`;
-    return { text: `Highest removal-based drag (${how}):\n${rows}\nThe same values are in the Gantt drag column.` };
-  }
-  if (q.type === 'rc_duration') {
-    if (view.run) {
-      const rh = { dur: r1(view.run.summary.durPlanD), durH: r2(view.run.summary.durPlanH) };
-      return { text: `Resource-constrained duration (Spider RSC): ${rh.dur} wd (${rh.durH} h of working time), finishing ${view.fmt.dateLong(view.run.finish)}. Spider CPM logic bound: ${view.cpmHeadline().dur} wd.` };
-    }
-    return { text: `No Spider RSC plan yet. The Spider CPM logic bound is ${view.cpmHeadline().dur} wd (${view.cpmHeadline().durH} h of working time). Open Level ▾ and choose Spider RSC to get the resource-constrained duration.` };
-  }
-  return null;
+  const qPayload = ctx.group ? { ...q, groupIds: ctx.group.map((a) => a.id) } : q;
+  const text = requireAgentWasmNullable(
+    'answerSpiderQuery',
+    wasmAgentSpiderAnswers<string | null>({ fn: 'answer_spider_query', q: qPayload, view: toSpiderViewInput(view, project, q.type === 'drag') }),
+    () => null,
+  );
+  if (text == null) return null;
+  return q.chips ? { text, chips: q.chips } : { text };
 }
 
-/** the catalog line of the model grounding: moments to the minute, floats with their unit, nothing in day-grid numbers */
 export function spiderFacts(view: SpiderAgentView): { head: string; facts: (id: string) => string | null } {
-  const h = view.headline();
-  const head = `${view.label} finish ${h.finishText}; project duration ${h.dur} wd (${h.durH} h of working time). Moments are to the minute on each activity's effective calendar; floats are hours (and days of the activity's own mean working day).\n`;
-  const facts = (id: string): string | null => {
-    if (!view.row(id)) return null;
-    const crit = view.critical(id) ? ' critical' : '';
-    return view.rsc
-      ? `start ${view.start(id)} finish ${view.finish(id)} (Spider RSC) · TF ${view.tf(id)} · RC float ${view.rc(id)}${crit}`
-      : `ES ${view.start(id)} EF ${view.finish(id)} · TF ${view.tf(id)}${crit}`;
-  };
+  const input = toSpiderViewInput(view, view.project);
+  const head = requireAgentWasm('spiderFactsHead', wasmAgentSpiderAnswers<string>({ fn: 'spider_facts_head', view: input }));
+  const facts = (id: string): string | null =>
+    requireAgentWasmNullable('spiderFactLine', wasmAgentSpiderAnswers<string | null>({ fn: 'spider_fact_line', view: input, id }), () => null);
   return { head, facts };
 }
 
-/** before / after of a proposal on the Spider engine, the shape AgentTab reads (before, after, delta, unit, finishLabel) */
 export function spiderImpact({ before, after, fmt, finishMs }: { before: number; after: number; fmt: SpiderFmt; finishMs: number }): SpiderImpactResult {
-  return { before: r1(before), after: r1(after), delta: r1(after - before), finishLabel: fmt.dateLong(finishMs), unit: 'wd', engine: 'spider' };
+  return requireAgentWasm(
+    'spiderImpact',
+    wasmAgentSpiderAnswers<SpiderImpactResult>({ fn: 'spider_impact', before, after, finishLabel: fmt.dateLong(finishMs) }),
+  );
 }

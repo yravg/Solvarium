@@ -25,6 +25,7 @@ import { parseScript } from '../workspace/logic/cmdScript.js';
 import { makeApi } from '../workspace/api.js';
 import { logAudit } from '../projects/auditLog.ts';
 import { bestEffort } from '../util/safe.ts';
+import { requireAgentWasm, wasmPluginGuard } from '../engine/agentWasmBridge.ts';
 
 export interface GuardHostOptions {
   app?: any;
@@ -48,20 +49,16 @@ const TX_OPS = new Set(Object.keys(TX_METHODS).map((k) => k.slice(3)));       //
 const COL_OPS = new Set(Object.keys(COLLECTION_METHODS).map((k) => k.slice(11))); // insert, get, update, remove, find
 const PROJECT_WRITES = new Set(['storage.project.set', 'storage.project.remove']);
 
-const isObj = (v: unknown): v is Record<string, any> => v !== null && typeof v === 'object' && !Array.isArray(v);
-/** Does a value fit a schema arg type? Named and literal object types are plain objects; '(...) => ...' is a function. */
 export function fits(type: unknown, v: unknown): boolean {
   const t = String(type);
-  if (v == null) return /\bnull\b|\bunknown\b/.test(t);
-  if (t === 'unknown') return true;
-  if (t === 'string') return typeof v === 'string';
-  if (t === 'number') return typeof v === 'number' && Number.isFinite(v);
-  if (t === 'boolean') return typeof v === 'boolean';
-  if (t === 'string[]') return Array.isArray(v) && v.every((x) => typeof x === 'string');
   if (t.startsWith('(')) return typeof v === 'function';
-  if (/^"/.test(t)) return typeof v === 'string' && t.split('|').map((s) => s.trim().replace(/"/g, '')).includes(v);
-  if (/^string \|/.test(t)) return typeof v === 'string' || fits(t.replace(/^string \|\s*/, ''), v);
-  return isObj(v);
+  if (typeof v === 'number' && !Number.isFinite(v)) return false;
+  const w = requireAgentWasm(
+    'fits',
+    wasmPluginGuard<{ fits?: boolean[] }>({ fits: [[t, v === undefined ? null : v]] }),
+    () => ({ fits: [v != null] }),
+  );
+  return Boolean(w.fits?.[0]);
 }
 
 /** The approval tier of one call: the tier of its scope; a command that may commit is T2, else a read. */

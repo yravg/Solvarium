@@ -7,7 +7,7 @@ import { wbsCodes } from '../workspace/logic/wbsCodes.js'; // FEAT-15: "WBS 1.2"
 import { methodsOf, scopeIds } from '../workspace/logic/methods.ts';
 import { applyExt } from '../plugins/extEdits.ts';
 import { expandShorthand, phraseScope } from './shorthand.ts'; // P5: planner shorthand and head-word scope
-import { requireAgentWasm, wasmCoreDetectIntent } from '../engine/agentWasmBridge.ts';
+import { requireAgentWasm, requireAgentWasmNullable, wasmAgentCore, wasmCoreDetectIntent } from '../engine/agentWasmBridge.ts';
 
 // Scheduling agent — deterministic core, ported from the Python
 // "Scheduling Agents" backend (intent.py / edits.py / agent.py fallback path)
@@ -22,11 +22,7 @@ import { requireAgentWasm, wasmCoreDetectIntent } from '../engine/agentWasmBridg
 
 // ----------------------------------------------------------- entities / chips
 export function extractMentions(message) {
-  const out = [];
-  const re = /#(?:"([^"]+)"|([A-Za-z0-9][\w&./-]*))/g;
-  let m;
-  while ((m = re.exec(message))) out.push(cleanToken(m[1] || m[2]));
-  return out;
+  return requireAgentWasm('extractMentions', wasmAgentCore({ fn: 'extract_mentions', message: String(message || '') }), () => []);
 }
 
 function cleanToken(tok) {
@@ -112,9 +108,7 @@ export function activitiesForAnchor(project, token) {
 }
 
 export function dedupeChips(chips) {
-  const seen = new Set(); const out = [];
-  for (const c of chips) { const k = c.kind + ':' + String(c.id).toLowerCase(); if (!seen.has(k)) { seen.add(k); out.push(c); } }
-  return out;
+  return requireAgentWasm('dedupeChips', wasmAgentCore({ fn: 'dedupe_chips', chips: chips || [] }), () => []);
 }
 
 // plain-text inference: wbs phases, resources, exact activity names, then
@@ -164,79 +158,34 @@ export function collectChips(project, message, edit = false) {
   return dedupeChips(chips);
 }
 
-/** Parse "in Building N" / "in Zone X" / "— zone A". Building N maps to zone letter (1→A). */
 export function parseLocationConstraint(message) {
-  const text = String(message || '');
-  let m = text.match(/\bin\s+building\s+(\d+)\b/i);
-  if (m) {
-    const n = parseInt(m[1], 10);
-    if (n >= 1 && n <= 26) {
-      const letter = String.fromCharCode(64 + n); // 1→A
-      return { token: 'zone ' + letter.toLowerCase(), label: 'building ' + n + ' / zone ' + letter, building: n, zone: letter };
-    }
-  }
-  m = text.match(/\bin\s+zone\s+([A-Za-z0-9]+)\b/i);
-  if (m) return { token: 'zone ' + m[1].toLowerCase(), label: 'zone ' + m[1], zone: m[1] };
-  m = text.match(/[—\-–]\s*zone\s+([A-Za-z0-9]+)\b/i);
-  if (m) return { token: 'zone ' + m[1].toLowerCase(), label: 'zone ' + m[1], zone: m[1] };
-  return null;
+  return requireAgentWasmNullable('parseLocationConstraint', wasmAgentCore({ fn: 'parse_location_constraint', message: String(message || '') }), () => null);
 }
 
-// ----------------------------------------------------------- filter
 export function chipsToFilter(chips) {
-  const f = { wbsIds: [], activityIds: [], resourceIds: [], nameContains: null, nameContainsAll: [], codeContains: [] };
-  for (const c of chips) {
-    if (c.kind === 'wbs') f.wbsIds.push(...(c.ids || [c.id]));
-    else if (c.kind === 'resource') f.resourceIds.push(c.id);
-    else if (c.kind === 'activity') f.activityIds.push(c.id);
-    else if (c.kind === 'name') {
-      if (c.location) f.nameContainsAll.push(c.id);
-      else if (!f.nameContains) f.nameContains = c.id;
-    }
-    else if (c.kind === 'code') f.codeContains.push(c.id);
-  }
-  return f;
+  return requireAgentWasm('chipsToFilter', wasmAgentCore({ fn: 'chips_to_filter', chips: chips || [] }), () => ({ wbsIds: [], activityIds: [], resourceIds: [], nameContains: null, nameContainsAll: [], codeContains: [] }));
 }
 
 export function filterIsEmpty(f) {
-  return !(f.wbsIds.length || f.activityIds.length || f.resourceIds.length || f.nameContains || (f.nameContainsAll || []).length || (f.codeContains || []).length);
+  return requireAgentWasm('filterIsEmpty', wasmAgentCore({ fn: 'filter_is_empty', f: f || {} }), () => true);
 }
 
 export function filterActivities(project, f) {
-  let list = project.activities;
-  // Multiple WBS scopes are an OR group; the group remains ANDed with name,
-  // resource, code-like, and explicit-activity filters.
-  if (f.wbsIds.length) { const set = new Set(f.wbsIds.map(x => x.toLowerCase())); list = list.filter(a => a.wbs && set.has(a.wbs.toLowerCase())); }
-  if (f.resourceIds.length) list = list.filter(a => f.resourceIds.some(r => (a.req || {})[r] > 0));
-  if (f.nameContains) list = list.filter(a => inci(a.name, f.nameContains) || inci(a.id, f.nameContains));
-  if ((f.nameContainsAll || []).length) {
-    list = list.filter(a => f.nameContainsAll.every(tok => inci(a.name, tok) || inci(a.id, tok)));
-  }
-  if ((f.codeContains || []).length) {
-    list = list.filter(a => f.codeContains.some(c =>
-      inci(a.id, c) || inci(a.name, c) || inci(a.wbs || '', c) || softRootMatch(a.wbs || '', c)
-      || (a.codes || []).some(code => eqi(code, c) || inci(code, c))
-    ));
-  }
-  if (f.activityIds.length) {
-    const set = new Set(f.activityIds.map(x => x.toLowerCase()));
-    if (f.wbsIds.length || f.resourceIds.length || f.nameContains || (f.nameContainsAll || []).length || (f.codeContains || []).length) {
-      list = list.filter(a => set.has(a.id.toLowerCase()));
-    } else list = project.activities.filter(a => set.has(a.id.toLowerCase()));
-  }
-  return list;
+  const ids = requireAgentWasm('filterActivities', wasmAgentCore({
+    fn: 'filter_activities',
+    project: { activities: (project.activities || []).map(a => ({ id: a.id, name: a.name || '', wbs: a.wbs || '', req: a.req || {}, codes: a.codes || [] })) },
+    f: f || {},
+  }), () => []);
+  const set = new Set(ids);
+  return (project.activities || []).filter(a => set.has(a.id));
 }
 
-// "every/all X" with a scope chip: drop lone activity ids so siblings aren't lost
-const EVERY_CUES = /\b(every|each|all|any)\b/i;
-export function impliesEvery(message) { return EVERY_CUES.test(message); }
+export function impliesEvery(message) {
+  return requireAgentWasm('impliesEvery', wasmAgentCore({ fn: 'implies_every', message: String(message || '') }), () => false);
+}
 
 export function coerceFilter(f, message, kind) {
-  const every = impliesEvery(message) || kind === 'add_lag_after' || kind === 'add_lag_before';
-  if (every && (f.wbsIds.length || f.resourceIds.length || f.nameContains || (f.nameContainsAll || []).length || (f.codeContains || []).length)) {
-    return { ...f, activityIds: [] };
-  }
-  return f;
+  return requireAgentWasm('coerceFilter', wasmAgentCore({ fn: 'coerce_filter', f: f || {}, message: String(message || ''), kind: String(kind || '') }), () => f);
 }
 
 // ----------------------------------------------------------- intent parsing (Rust/WASM solvarium-core::agent_core)
@@ -247,8 +196,8 @@ export function parseLagIntent(message) {
   return r && (r.kind === 'add_lag_after' || r.kind === 'add_lag_before') ? r : null;
 }
 
-/** UX-03: duration factor of a productivity drop of pct % (duration = work / productivity), 4 decimals */
-export const productivityFactor = (pct) => Math.round(10000 / (1 - pct / 100)) / 10000;
+export const productivityFactor = (pct) =>
+  requireAgentWasm('productivityFactor', wasmAgentCore({ fn: 'productivity_factor', pct: Number(pct) || 0 }), () => 1);
 export function parseDurationIntent(message) {
   const r = detectIntent(message);
   return r && (r.kind === 'multiply_duration' || r.kind === 'add_duration_days' || r.kind === 'set_duration') ? r : null;
@@ -895,7 +844,7 @@ function parseStructuralShape(project, message) {
 }
 
 export function nextActivityId(project) {
-  return nextActivityIds(project, 1)[0];
+  return requireAgentWasm('nextActivityId', wasmAgentCore({ fn: 'next_activity_id', project: { activities: (project.activities || []).map(a => ({ id: a.id })) } }), () => 'A1');
 }
 
 export function buildStructuralProposal(project, parsed) {
@@ -1163,26 +1112,16 @@ export function diagnoseLate(project, q, schedule) {
   return { text, target, targets, predecessors, driver, float: tf };
 }
 
-/** Walk predecessor chain by latest finish (PlanLab “driving path”). */
 export function drivingPath(project, targetId, schedule) {
   const byId = new Map(project.activities.map(a => [a.id, a]));
-  const target = byId.get(targetId);
-  if (!target) return { target: null, path: [] };
-  const path = [];
-  let cur = target;
-  const seen = new Set();
-  while (cur && !seen.has(cur.id)) {
-    seen.add(cur.id);
-    path.push(cur);
-    const preds = (cur.preds || []).map(link => {
-      const activity = byId.get(link.id);
-      return activity ? { activity, finish: schedule?.F?.[link.id] ?? -1, link } : null;
-    }).filter(Boolean);
-    if (!preds.length) break;
-    preds.sort((a, b) => b.finish - a.finish);
-    cur = preds[0].activity;
-  }
-  return { target, path };
+  const ids = requireAgentWasm('drivingPath', wasmAgentCore({
+    fn: 'driving_path',
+    project: { activities: project.activities.map(a => ({ id: a.id, preds: a.preds || [] })) },
+    targetId: String(targetId || ''),
+    schedule: schedule ? { F: schedule.F || {} } : null,
+  }), () => []);
+  const target = byId.get(targetId) || null;
+  return { target, path: ids.map(id => byId.get(id)).filter(Boolean) };
 }
 
 export function activitiesInMonth(project, schedule, scopeChips, monthOffset = 1) {
@@ -1452,18 +1391,7 @@ export function estimateProposalImpact(project, proposal, solve, spanFn, measure
  * Supports #"quoted", #token, and #token\u200B (committed multi-word).
  */
 export function splitHashPills(text) {
-  const s = String(text || '');
-  const re = /#(?:"([^"]+)"|'([^']+)'|([A-Za-z0-9][A-Za-z0-9 &./_-]*?)\u200B|([A-Za-z0-9](?:[\w&/-]|\.(?=[\w&/-]))*))/g; // a dot belongs to the token only when more of it follows (#A1.2, not the stop in "#Jacket.")
-  const parts = [];
-  let last = 0, m;
-  while ((m = re.exec(s))) {
-    if (m.index > last) parts.push({ type: 'text', value: s.slice(last, m.index) });
-    const label = '#' + (m[1] || m[2] || m[3] || m[4]);
-    parts.push({ type: 'pill', value: label, len: m[0].length });
-    last = m.index + m[0].length;
-  }
-  if (last < s.length) parts.push({ type: 'text', value: s.slice(last) });
-  return parts;
+  return requireAgentWasm('splitHashPills', wasmAgentCore({ fn: 'split_hash_pills', text: String(text || '') }), () => []);
 }
 
 /** Build set_duration edits from the bundled modes sample (Modes.xlsx stand-in). */
@@ -1512,24 +1440,11 @@ export function buildModesSampleProposal(project, modesPack) {
 
 /** Compare critical sets: baselineCritical ids vs currentCritical ids. */
 export function compareCriticalPath(baselineIds, currentIds) {
-  const base = new Set((baselineIds || []).map(String));
-  const cur = new Set((currentIds || []).map(String));
-  const gained = [...cur].filter(id => !base.has(id)).sort();
-  const lost = [...base].filter(id => !cur.has(id)).sort();
-  const kept = [...cur].filter(id => base.has(id)).sort();
-  return {
-    baselineCount: base.size,
-    currentCount: cur.size,
-    gained,
-    lost,
-    kept,
-    text: [
-      `Critical path comparison (sample): baseline ${base.size} critical → current ${cur.size} critical.`,
-      gained.length ? `Gained TF=0: ${gained.join(', ')}` : 'Gained TF=0: (none)',
-      lost.length ? `Lost TF=0: ${lost.join(', ')}` : 'Lost TF=0: (none)',
-      kept.length ? `Still critical: ${kept.slice(0, 12).join(', ')}${kept.length > 12 ? ` (+${kept.length - 12})` : ''}` : '',
-    ].filter(Boolean).join('\n'),
-  };
+  return requireAgentWasm('compareCriticalPath', wasmAgentCore({
+    fn: 'compare_critical_path',
+    baselineIds: (baselineIds || []).map(String),
+    currentIds: (currentIds || []).map(String),
+  }), () => ({ baselineCount: 0, currentCount: 0, gained: [], lost: [], kept: [], text: '' }));
 }
 
 /** Build a print/download-friendly schedule summary HTML (labeled sample PDF). */

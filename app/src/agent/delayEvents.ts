@@ -23,9 +23,9 @@
 // Every date and number comes from the text, or from two dates the text gives (the rule is said), or from the fragnet engine.
 import { draftFragnet, fragnetAnswer } from './analysisLive.ts';
 import { dmy } from '../analysis/forensics/rev.ts';
-import { addDays, weekday } from '../analysis/xlg/fieldUtil.ts';
+import { requireAgentWasm, requireAgentWasmNullable, wasmAgentDelayEvents } from '../engine/agentWasmBridge.ts';
 
-import { namedActs, esc } from './namedActs.ts';
+import { namedActs } from './namedActs.ts';
 export { namedActs };
 
 export interface DelayCandidateDuration {
@@ -64,83 +64,23 @@ export interface DelayLogProposal {
   edits: Array<Record<string, any>>;
 }
 
-const WORDS: Record<string, number> = { one: 1, two: 2, three: 3, four: 4, five: 5, six: 6, seven: 7, eight: 8, nine: 9, ten: 10, eleven: 11, twelve: 12, fourteen: 14, fifteen: 15, twenty: 20, thirty: 30 };
-const DUR_RE = new RegExp('\\b(\\d{1,3}|' + Object.keys(WORDS).join('|') + ')(?:\\s*\\((\\d{1,3})\\))?\\s*(calendar\\s+|working\\s+|business\\s+)?(days?|weeks?|wd)\\b', 'gi');
-const LIMIT_BEFORE = /(?:within|no later than|not later than|not more than|before the expiry of|in|every|per)\s*$/i; // a time limit, not a delay
-const LIMIT_AFTER = /^\s*(?:of|from|after|following)\b/i;
-const workingDaysBetween = (a: string, b: string): number => { let n = 0; for (let d = addDays(a, 1); d <= b; d = addDays(d, 1)) { const w = weekday(d); if (w !== 0 && w !== 6) n++; } return n; };
-
-function durationIn(quote: string, dates: ReadonlyArray<{ text: string; iso: string }>): DelayCandidateDuration | null {
-  let s = String(quote);
-  for (const d of dates) s = s.split(d.text).join(' '.repeat(d.text.length)); // a date's digits are never a duration
-  for (const m of s.matchAll(DUR_RE)) {
-    const idx = m.index ?? 0;
-    if (LIMIT_BEFORE.test(s.slice(0, idx)) || LIMIT_AFTER.test(s.slice(idx + m[0].length))) continue;
-    const n = m[2] ? +m[2] : /^\d+$/.test(m[1]) ? +m[1] : WORDS[m[1].toLowerCase()];
-    if (!n) continue;
-    const unit: DelayCandidateDuration['unit'] = /^week/i.test(m[4]) ? 'weeks' : /working|business/i.test(m[3] || '') || /^wd$/i.test(m[4]) ? 'working days' : /calendar/i.test(m[3] || '') ? 'calendar days' : 'days';
-    return { n, unit, text: m[0].trim() };
-  }
-  return null;
-}
-// "from 20/01/2025 to 31/01/2025": two dates of the sentence with "from / between" before the first and "to / until / and" between them
-function rangeIn(quote: string, dates: ReadonlyArray<{ text: string; iso: string }>): { a: { text: string; iso: string }; b: { text: string; iso: string } } | null {
-  for (let i = 0; i + 1 < dates.length; i++) {
-    const a = dates[i], b = dates[i + 1], at = quote.indexOf(a.text), bt = quote.indexOf(b.text, at + a.text.length);
-    if (at < 0 || bt < 0 || b.iso <= a.iso) continue;
-    if (/(?:from|between)\s*$/i.test(quote.slice(0, at)) && /^\s*(?:to|until|till|and)\s*$/i.test(quote.slice(at + a.text.length, bt))) return { a, b };
-  }
-  return null;
-}
-
-// a PDF text layer runs the subject line into the body ("Late delivery of structural steel The structural steel delivery ..."): the title stops
-// where a sentence starter follows a lower-case word, and at 60 characters on a word boundary
-const shortTitle = (t: string): string => {
-  const s = String(t).split(/(?<=[a-z0-9)])\s+(?=(?:The|This|These|We|Our|Please|Further|Following|Due|Dear|Under|Pursuant|With)\b)/)[0].replace(/[.;:,]+$/, '').trim();
-  return s.length > 60 ? s.slice(0, 60).replace(/\s+\S*$/, '') + '…' : s;
-};
 export function delayCandidates(ref: Record<string, any> | null | undefined, project: Record<string, any>): DelayCandidate[] {
-  const f = (ref && ref.facts) || {}, evs: Array<Record<string, any>> = f.events || [];
-  if (!evs.length) return [];
-  const rows = evs.map((e) => ({ ...e, quote: String(e.quote || ''), page: (e.page ?? null) as number | null, acts: namedActs(e.quote, project as any), dates: ((f.dates || []) as Array<{ text: string; iso: string }>).filter((d) => String(e.quote || '').includes(d.text)) }));
-  const anchors = rows.filter((r) => r.acts.length);
-  const groups = anchors.length ? anchors.map((a) => ({ anchor: a, rows: [] as typeof rows })) : [{ anchor: rows[0], rows: [] as typeof rows }];
-  for (const r of rows) {
-    let g = groups.find((x) => x.anchor === r);
-    if (!g) { const before = anchors.filter((a) => rows.indexOf(a) < rows.indexOf(r)).pop(); g = groups.find((x) => x.anchor === before) || groups[0]; }
-    g.rows.push(r);
-  }
-  // anchors naming the same activities are one event
-  const merged: Array<{ anchor: (typeof rows)[number]; rows: typeof rows; k: string }> = [];
-  for (const g of groups) { const k = g.anchor.acts.map((a) => a.id).join('|'), m = k && merged.find((x) => x.k === k); if (m) m.rows.push(...g.rows); else merged.push({ ...g, k }); }
-  return merged.map((g) => {
-    const rs = g.rows.slice().sort((x, y) => rows.indexOf(x) - rows.indexOf(y)), uncertain: string[] = [];
-    const acts = g.anchor.acts.map((a) => ({ id: String(a.id ?? ''), name: a.name || '' }));
-    if (!acts.length) uncertain.push('activity: the paperwork names no activity of the open schedule');
-    else if (acts.length > 1) uncertain.push(`activity: it names ${acts.map((a) => a.id).join(', ')}; the fragnet holds up ${acts[0].id}`);
-    let dur: DelayCandidateDuration | null = null, range: { a: { text: string; iso: string }; b: { text: string; iso: string } } | null = null;
-    for (const r of rs) { dur = dur || durationIn(r.quote, r.dates); range = range || rangeIn(r.quote, r.dates); }
-    let wd: number | null = null;
-    if (dur) {
-      wd = dur.unit === 'weeks' ? dur.n * 5 : dur.n;
-      if (dur.unit === 'weeks') uncertain.push(`duration: stated as "${dur.text}", logged as ${wd} working days (5 a week)`);
-      else if (dur.unit === 'calendar days') uncertain.push(`duration: stated as "${dur.text}", logged as ${wd} working days: check the calendar`);
-      else if (dur.unit === 'days') uncertain.push(`duration: "${dur.text}" has no unit, read as working days`);
-    } else if (range) {
-      wd = workingDaysBetween(range.a.iso, range.b.iso);
-      dur = { n: wd, unit: 'range', text: `${range.a.text} to ${range.b.text}` };
-      uncertain.push(`duration: counted from ${dmy(range.a.iso)} to ${dmy(range.b.iso)}, ${wd} working days Monday to Friday, holidays not counted`);
-    } else uncertain.push('duration: not stated');
-    const d0 = range ? range.a : rs.flatMap((r) => r.dates)[0];
-    const date: DelayCandidateDate | null = d0 ? { iso: d0.iso, text: d0.text, from: 'text' } : f.dated ? { iso: f.dated.iso, text: f.dated.text, from: 'letter' } : null;
-    if (!date) uncertain.push('date: not stated');
-    else if (date.from === 'letter') uncertain.push(`date: the text gives no event date; the letter date ${dmy(date.iso)} is used`);
-    const title = shortTitle(merged.length === 1 && f.subject ? f.subject : g.anchor.quote.replace(/^(?:subject|re)\s*:\s*/i, ''));
-    return { source: ref!.name, title, quote: g.anchor.quote, quotes: rs.map((r) => ({ quote: r.quote, page: r.page })), page: g.anchor.page, date, acts, dur, wd, uncertain };
-  });
+  return requireAgentWasm(
+    'delayCandidates',
+    wasmAgentDelayEvents<DelayCandidate[]>({
+      fn: 'delay_candidates',
+      docRef: ref ?? null,
+      project: project ? { activities: (project.activities || []).map((a: any) => ({ id: a.id, name: a.name || '' })) } : null,
+    }),
+    () => [],
+  );
 }
 
-export const isLogged = (c: DelayCandidate, events: ReadonlyArray<Record<string, any>> | null | undefined): Record<string, any> | null => (events || []).find((e) => e.from && e.from.file === c.source && e.from.quote === c.quote) || null;
+export const isLogged = (c: DelayCandidate, events: ReadonlyArray<Record<string, any>> | null | undefined): Record<string, any> | null => {
+  const res = requireAgentWasmNullable('isLogged', wasmAgentDelayEvents<Record<string, any> | null>({ fn: 'is_logged', cand: c, events: events || [] }), () => null);
+  if (!res) return null;
+  return (events || []).find((e) => (res.id && e.id === res.id) || (e.from && e.from.file === c.source && e.from.quote === c.quote)) || res;
+};
 
 const cleanTitle = (t: string): string => String(t).replace(/\b\d{1,4}[/.-]\d{1,2}[/.-]\d{2,4}\b/g, ' ').replace(/\b\d+\s*(?:wd|working|days?|d)\b/gi, ' ').replace(/\b(?:before|after)\b/gi, ' ').replace(/[,;:]/g, ' ').replace(/\s+/g, ' ').trim() || 'Delay event';
 export function toEvent(c: DelayCandidate, id: string, project: Record<string, any>, startDate: string): Record<string, any> {
@@ -167,11 +107,12 @@ export function logProposal(cands: ReadonlyArray<DelayCandidate> | null | undefi
 }
 
 export function eotPick(cands: ReadonlyArray<DelayCandidate> | null | undefined, msg = ''): DelayCandidate | null {
-  const lo = String(msg).toLowerCase(), list = cands || [];
-  return list.find((c) => c.acts.some((a) => new RegExp('(^|[^a-z0-9_-])' + esc(String(a.id).toLowerCase()) + '($|[^a-z0-9_-])').test(lo)))
-    || list.find((c) => c.acts.length && c.wd && c.wd > 0) || list[0] || null;
+  const res = requireAgentWasmNullable('eotPick', wasmAgentDelayEvents<DelayCandidate | null>({ fn: 'eot_pick', cands: cands || [], msg: String(msg || '') }), () => null);
+  if (!res) return null;
+  return (cands || []).find((c) => c.source === res.source && c.quote === res.quote) || res;
 }
-export const eotNeed = (c: DelayCandidate | null | undefined): string[] => [...(c && c.acts.length ? [] : ['the activity it holds up']), ...(c && c.wd && c.wd > 0 ? [] : ['the delay in working days'])];
+export const eotNeed = (c: DelayCandidate | null | undefined): string[] =>
+  requireAgentWasm('eotNeed', wasmAgentDelayEvents<string[]>({ fn: 'eot_need', cand: c ?? null }), () => []);
 
 // ------------------------------------------------------------------ "what EoT do we get?" with the paperwork attached
 const md = (parts: ReadonlyArray<string | { b: string }> | null | undefined): string => (parts || []).map((x) => (typeof x === 'string' ? x : '**' + x.b + '**')).join('');

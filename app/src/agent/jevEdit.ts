@@ -5,6 +5,7 @@
 import { resolveEditIntent } from './agent.js';
 import { normalizeArgs } from './models.js';
 import { choiceQ, noulQ } from './systemOne.ts';
+import { requireAgentWasm, requireAgentWasmNullable, wasmAgentJevEdit } from '../engine/agentWasmBridge.ts';
 
 export interface ParsedAmount {
   pct?: number;
@@ -35,29 +36,27 @@ const OPS: Record<string, string> = {
   delay_start: 'push the start of the activities later by a number of days (a vessel or crew that arrives late, a start that slips)',
 };
 
-const WORDS: Record<string, number> = { a: 1, an: 1, one: 1, two: 2, three: 3, four: 4, five: 5, six: 6, seven: 7, eight: 8, nine: 9, ten: 10 };
-/** The amount in the wording: { pct } for "20 percent", { days } for "3 days" / "2 weeks" / "one week" / "1 more day"; null when it names none. */
 export function amountOf(message: string): ParsedAmount | null {
-  const pct = /(\d+(?:\.\d+)?)\s*(?:%|percent|persen|pct)/i.exec(message);
-  if (pct) return { pct: +pct[1] };
-  const d = /(\d+(?:\.\d+)?\s*|\b(?:a|an|one|two|three|four|five|six|seven|eight|nine|ten)\s+)(?:more\s+|extra\s+|additional\s+)?(days?|d|hari|weeks?|wks?|minggu)\b/i.exec(message);
-  if (!d) return null;
-  const w = d[1].trim().toLowerCase(), n = WORDS[w] ?? +w;
-  return { days: Math.round(n * (/^(w|m)/i.test(d[2]) ? 7 : 1)) };
+  return requireAgentWasmNullable('amountOf', wasmAgentJevEdit<ParsedAmount | null>({ fn: 'amount_of', message: String(message || '') }), () => null);
 }
 
-// Planner shorthand, spelled out so the model and the name overlap both see the full words.
-const SHORT: Array<[RegExp, string]> = [[/\bhlv\b/gi, 'heavy lift vessel (HLV)'], [/\bdsv\b/gi, 'dive support vessel (DSV)'], [/\bwow\b/gi, 'waiting on weather (WOW, adds duration)'], [/\bdemob\b/gi, 'demobilise'], [/\bmob\b/gi, 'mobilise']];
-export const expandShorthand = (m: unknown): string => SHORT.reduce((s, [re, t]) => s.replace(re, t), String(m));
-const STOP = new Set('the and for with will that this from are was has have need needs take takes more less than days day week weeks late later longer shorter slip slips allow percent'.split(' '));
-const stems = (s: unknown): string[] => (String(s).toLowerCase().match(/[a-z]{3,}/g) || []).filter(w => !STOP.has(w)).map(w => w.slice(0, 5));
+export const expandShorthand = (m: unknown): string =>
+  requireAgentWasm('expandShorthand', wasmAgentJevEdit<string>({ fn: 'expand_shorthand', message: String(m ?? '') }), () => String(m ?? ''));
 
-/** Up to `max` activities whose name or WBS shares a word stem with the (shorthand-expanded) request, best overlap first. */
 export function candidateActivities(project: Record<string, any>, message: string, max = MAX_ACTS): Record<string, any>[] {
-  const want = new Set(stems(expandShorthand(message)));
-  return (project.activities as Record<string, any>[])
-    .map((a, i) => ({ a, i, n: [...new Set(stems(a.name + ' ' + (a.wbs || '')))].filter(w => want.has(w)).length }))
-    .filter(x => x.n).sort((x, y) => y.n - x.n || x.i - y.i).slice(0, max).map(x => x.a);
+  const acts = (project.activities as Record<string, any>[]) || [];
+  const ids = requireAgentWasm(
+    'candidateActivities',
+    wasmAgentJevEdit<string[]>({
+      fn: 'candidate_activities',
+      activities: acts.map((a) => ({ id: a.id, name: a.name || '', wbs: a.wbs || '' })),
+      message: String(message || ''),
+      max,
+    }),
+    () => [],
+  );
+  const byId = new Map(acts.map((a) => [a.id, a]));
+  return ids.map((id) => byId.get(id)).filter((a): a is Record<string, any> => Boolean(a));
 }
 
 export async function jevEdit({ project, message, ask }: JevEditInput): Promise<JevEditResult | null> {

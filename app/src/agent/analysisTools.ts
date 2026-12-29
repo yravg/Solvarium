@@ -21,6 +21,7 @@ import { buildGrounding } from './models.js';
 import { cpaHelp } from '../cpa/help.ts';
 
 import { ANALYSIS_INTENTS, detectAnalysisIntent, ANALYSIS_PRESETS, presetQuestion } from './analysisIntents.ts';
+import { requireAgentWasm, requireAgentWasmNullable, wasmAgentAnalysisTools } from '../engine/agentWasmBridge.ts';
 export { ANALYSIS_INTENTS, detectAnalysisIntent, ANALYSIS_PRESETS, presetQuestion };
 
 export interface AnalysisEnv {
@@ -109,13 +110,16 @@ function finishAnswer(q: string, a0: any, env: AnalysisEnv): any {
   return { ...a, state: 'parity-fail', warn: `Parity failed on ${env.meta!.rev}${n ? ' (' + n + ' mismatches)' : ''}: check the figures against P6 before quoting them.` };
 }
 // T-61-04 answer record: what every answer cites. parity is 'pass' | 'fail' | 'not checked'.
-export const parityOf = (env: AnalysisEnv): 'pass' | 'fail' | 'not checked' => (env.isDemo ? 'pass' : !env.parity || !env.parity.state ? 'not checked' : env.parity.state === 'passed' ? 'pass' : env.parity.state === 'failed' ? 'fail' : 'not checked');
-const boldOf = (parts: any): string | null => ((parts || []).find((x: any) => x && typeof x === 'object' && x.b) || {}).b || null;
+export const parityOf = (env: AnalysisEnv): 'pass' | 'fail' | 'not checked' =>
+  requireAgentWasm('parityOf', wasmAgentAnalysisTools<'pass' | 'fail' | 'not checked'>({ fn: 'parity_of', env: { isDemo: !!env.isDemo, parity: env.parity ?? null } }), () => 'not checked');
 export function withRecord(q: string, a: any, env: AnalysisEnv): any {
-  const P = a.proposal;
-  const ids: string[] = a.ids || (a.traceId ? [a.traceId] : P ? (P.cuts || P.rows || []).map((c: any) => c.id) : []);
-  const meta = env.isDemo ? { rev: env.demo.rev, dataDate: env.demo.dataDate } : env.meta || {};
-  return { ...a, record: { v: 1, key: a.key, module: MODULE[a.key], q, rev: meta.rev || '—', dataDate: meta.dataDate || '—', parity: parityOf(env), ids: [...new Set(ids)].slice(0, 10), headline: a.state === 'unavailable' ? null : boldOf(a.text) || (P ? boldOf(P.summary) : null), state: a.state || 'ok', demo: !!env.isDemo } };
+  const res = requireAgentWasm('withRecord', wasmAgentAnalysisTools<any>({
+    fn: 'with_record',
+    q: String(q || ''),
+    a: { key: a.key, ids: a.ids, traceId: a.traceId, text: a.text, state: a.state, proposal: a.proposal ? { cuts: a.proposal.cuts, rows: a.proposal.rows, summary: a.proposal.summary } : undefined },
+    env: { isDemo: !!env.isDemo, demo: env.demo ? { rev: env.demo.rev, dataDate: env.demo.dataDate } : undefined, meta: env.meta || {}, parity: env.parity ?? null },
+  }), () => ({ record: {} }));
+  return { ...a, record: res.record };
 }
 // T-61-08 logic guard: a proposal that would leave a loop in the schedule is never offered; other guard
 // findings are counted on the proposal so the card can say so.
@@ -129,20 +133,16 @@ export function guardProposal(a: any): any {
 // AGT-001: the chat hands over the typed schedule API (env.schedule, agent/scheduleApi.js); the Reports screen hands over the engine
 const solve = (env: AnalysisEnv, project: any = env.project) => env.schedule.cpm(project);
 const finishOf = (env: AnalysisEnv, project: any, meta: any) => { const c = solve(env, project); return c.ok ? { t: c.makespan, label: dmy(isoAdd(meta.startDate, Math.max(0, c.makespan - 1))) } : null; };
-// Pick the two revisions a question names ("Update 3 against Update 4"), else the last two.
 export function pickRevisions(q: string, revs: any[]): any[] {
-  const named = [...String(q).matchAll(/\b(update|rev(?:ision)?)\s*0*(\d+)/gi)].map(m => revs.find(r => new RegExp('\\b' + m[1].slice(0, 3) + '\\w*\\s*0*' + m[2] + '\\b', 'i').test(r.label || '')) || m[0]);
-  if (named.length >= 2) return named.slice(0, 2);
-  return revs.slice(-2);
+  const picked = requireAgentWasm('pickRevisions', wasmAgentAnalysisTools<any[]>({ fn: 'pick_revisions', q: String(q || ''), revs: (revs || []).map((r, i) => ({ _i: i, label: r.label || '' })) }), () => []);
+  return picked.map((x: any) => (typeof x === 'string' ? x : revs[x._i] ?? x));
 }
 
-// A proposal made on another revision, or on a schedule whose finish has since moved, is expired: never accept it.
 export function proposalExpired(proposal: any, env: AnalysisEnv): string | null {
   const b = proposal && proposal.basis;
   if (!b || !env.project) return null;
-  if (b.rev !== env.meta!.rev) return `Made on ${b.rev}; ${env.meta!.rev} is open now. Ask again.`;
-  const c = solve(env);
-  return c.ok && c.makespan !== b.makespan ? 'The schedule changed since this proposal. Ask again.' : null;
+  const c = b.rev === env.meta!.rev ? solve(env) : null;
+  return requireAgentWasmNullable('proposalExpired', wasmAgentAnalysisTools<string | null>({ fn: 'proposal_expired', proposal: { basis: b }, currentRev: env.meta!.rev || '', currentMakespan: c && c.ok ? c.makespan : null }), () => null);
 }
 // T-28-11: the scorecard composite the Scorecard screen shows (env.sc, same model), cited with version and data date.
 function healthAnswer(env: AnalysisEnv) {
@@ -267,16 +267,12 @@ function answerCore(q: string, env: AnalysisEnv): any {
 // T-61-05 / T-61-10: analysis answers are saved as lessons (kind 'analysis', with their record) so the knowledge network links them to their activities and module.
 // The next run of the same analysis on the same project is compared with the latest earlier one.
 export function analysisLesson(tag: { project: string; version?: string }, record: any, session: any = null) {
-  return { kind: 'analysis', project: tag.project, version: tag.version || record.rev, session, request: record.q, summary: record.module + ' · ' + (record.headline || record.state),
-    impact: record.headline || record.state, record, nodes: [...record.ids.map((id: string) => 'a:' + tag.project + '/' + id), 'n:' + record.module.toLowerCase()] };
+  return requireAgentWasm('analysisLesson', wasmAgentAnalysisTools<any>({ fn: 'analysis_lesson', project: tag.project, version: tag.version ?? null, record, session }), () => ({}));
 }
-export const earlierRuns = (lessons: any[], project: string, key: string): any[] => lessons.filter(l => l.kind === 'analysis' && l.project === project && l.record && l.record.key === key && l.record.headline);
+export const earlierRuns = (lessons: any[], project: string, key: string): any[] =>
+  requireAgentWasm('earlierRuns', wasmAgentAnalysisTools<any[]>({ fn: 'earlier_runs', lessons: lessons || [], project, key }), () => []);
 export function compareEarlier(record: any, earlier: any[]): { lesson: any; text: string } | null {
-  const e = earlier[earlier.length - 1];
-  if (!e || !record.headline) return null;
-  const when = new Date(e.when).toISOString().slice(0, 10);
-  const same = e.record.headline === record.headline && e.record.rev === record.rev;
-  return { lesson: e, text: same ? `Same as the earlier run on ${when} (${e.record.rev}).` : `Earlier run on ${when} (${e.record.rev}): ${e.record.headline} → now ${record.headline} (${record.rev}).` };
+  return requireAgentWasmNullable('compareEarlier', wasmAgentAnalysisTools<{ lesson: any; text: string } | null>({ fn: 'compare_earlier', record, earlier: earlier || [] }), () => null);
 }
 
 // ---------------------------------------------------------------- Risk · identification (US-RR01, 'Identify risks')
@@ -342,54 +338,15 @@ export function identifyRisks(env: AnalysisEnv): any {
 // refuse is listed in `refused` with the reason, the planner sees the count. toolArgs (a propose_edits call) never
 // reach the register: that tool changes the schedule, not the register.
 export function checkRiskFigures(f: any): { absent?: true; why?: string; figures?: { prob: number; o: number; ml: number; p: number } } {
-  const prob = Number(f.probability), o = Number(f.optimistic), ml = Number(f.most_likely), p = Number(f.pessimistic);
-  if (f.probability == null && f.optimistic == null && f.most_likely == null && f.pessimistic == null) return { absent: true };
-  if (!Number.isFinite(prob) || prob < 0 || prob > 1) return { why: 'probability must be a fraction between 0 and 1' };
-  if (![o, ml, p].every(Number.isFinite) || o < 0) return { why: 'impact must be zero or more working days' };
-  if (!(o <= ml && ml <= p)) return { why: 'impact needs O ≤ ML ≤ P' };
-  return { figures: { prob: Math.round(prob * 1000) / 10, o: Math.round(o), ml: Math.round(ml), p: Math.round(p) } };
+  return requireAgentWasm('checkRiskFigures', wasmAgentAnalysisTools<any>({ fn: 'check_risk_figures', f: f || {} }), () => ({ absent: true }));
 }
-const jsonOf = (t: any): any => {
-  const s = String(t || ''), fence = /```(?:json)?\s*([\s\S]*?)```/.exec(s), body = fence ? fence[1] : s, i = body.indexOf('{'), j = body.lastIndexOf('}');
-  if (i < 0 || j < i) return null;
-  try { return JSON.parse(body.slice(i, j + 1)); } catch { return null; }
-};
 export function parseModelRisks(text: any, project: any, ruleRows: any[]) {
-  const out: { rows: any[]; wording: Record<string, { title: string; text: string }>; refused: Array<{ what: string; why: string }>; unreadable: boolean } = { rows: [], wording: {}, refused: [], unreadable: false };
-  const j = jsonOf(text);
-  if (!j || typeof j !== 'object') { out.unreadable = true; return out; }
-  const live = new Map<string, string>(project.activities.filter((a: any) => a.status !== 'Complete').map((a: any) => [a.id.toLowerCase(), a.id]));
-  const list = Array.isArray(j.risks) ? j.risks : [];
-  list.slice(0, 3 * RISK_MODEL_MAX).forEach((m: any, k: number) => {
-    const tag = 'M-' + String(out.rows.length + 1).padStart(2, '0');
-    m = m && typeof m === 'object' ? m : {};
-    const title = clip(m.title, 120), body = clip(m.text || m.description, 400);
-    const acts = [...new Set((Array.isArray(m.activity_ids) ? m.activity_ids : []).map((x: any) => live.get(String(x).toLowerCase())).filter((x: string | undefined): x is string => Boolean(x)))];
-    if (!title) { out.refused.push({ what: 'row ' + (k + 1), why: 'no title' }); return; }
-    if (!acts.length) { out.refused.push({ what: title, why: 'names no activity of this schedule' }); return; }
-    const dup = ruleRows.find(r => r.title.toLowerCase() === title.toLowerCase() || (r.acts.length === acts.length && r.acts.every((a: string) => acts.includes(a)) && r.kind !== 'drag'));
-    if (dup) { out.refused.push({ what: title, why: 'repeats ' + dup.id }); return; }
-    if (out.rows.some(r => r.title.toLowerCase() === title.toLowerCase())) { out.refused.push({ what: title, why: 'repeated' }); return; }
-    if (out.rows.length >= RISK_MODEL_MAX) { out.refused.push({ what: title, why: `more than ${RISK_MODEL_MAX} model rows` }); return; }
-    const cat = RISK_CATEGORIES.find((c: string) => c.toLowerCase() === String(m.category || '').toLowerCase());
-    const fig = checkRiskFigures(m);
-    if (fig.why) out.refused.push({ what: title, why: fig.why + ' (figures not shown)' });
-    out.rows.push({
-      id: tag, origin: 'model', kind: RISK_MODEL_KIND, ...MODEL_DEFAULT, category: cat || MODEL_DEFAULT.category, title, text: body || title, acts, status: 'proposed', state: 'new',
-      evidence: [{ kind: 'model', label: RISK_MODEL_KIND }], ...(fig.figures ? { suggest: { source: 'model', ...fig.figures, note: 'suggested by the model, not applied' } } : {}), weight: 0,
-    });
-  });
-  for (const w of Array.isArray(j.rewrites) ? j.rewrites : []) {
-    const r = w && ruleRows.find(x => x.id === w.id);
-    if (!r) continue;
-    const title = clip(w.title, 120) || r.title, body = clip(w.text, 400) || r.text;
-    if (title === r.title && body === r.text) continue;
-    const kept = r.acts.filter((id: string) => (r.title + ' ' + r.text).includes(id));
-    const lost = kept.filter((id: string) => !(title + ' ' + body).includes(id));
-    if (lost.length) { out.refused.push({ what: r.id, why: 'rewording dropped ' + lost.join(', ') }); continue; }
-    out.wording[r.id] = { title, text: body };
-  }
-  return out;
+  return requireAgentWasm('parseModelRisks', wasmAgentAnalysisTools<any>({
+    fn: 'parse_model_risks',
+    text: String(text ?? ''),
+    project: { activities: ((project && project.activities) || []).map((a: any) => ({ id: a.id, status: a.status })) },
+    ruleRows: (ruleRows || []).map((r: any) => ({ id: r.id, title: r.title, text: r.text, acts: r.acts || [], kind: r.kind })),
+  }), () => ({ rows: [], wording: {}, refused: [], unreadable: true }));
 }
 
 // What the model is told: the shared grounding, the rule-based rows it must not repeat, and the reply contract.

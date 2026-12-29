@@ -42,17 +42,35 @@ pub fn scan_numeric_tokens(s: &str) -> Vec<NumericTokenSpan> {
                     j += 1;
                 }
             }
-            // Check date pattern like 22-Aug-24 or 14/10/2024
+            // Check date pattern like 22-Aug-24, 14/10/2024, or 02/01/24 17:00
             if j < n && matches!(bytes[j], b'-' | b'/') {
                 let mut k = j + 1;
                 while k < n && (bytes[k].is_ascii_alphanumeric() || matches!(bytes[k], b'-' | b'/')) {
                     k += 1;
                 }
-                let cand = &s[start..k];
-                if cand.matches('-').count() == 2 || cand.matches('/').count() == 2 {
+                let base_cand = &s[start..k];
+                if base_cand.matches('-').count() == 2 || base_cand.matches('/').count() == 2 {
+                    // Optional " HH:MM" time suffix
+                    if k + 5 <= n && bytes[k] == b' ' && bytes[k + 1].is_ascii_digit() {
+                        let mut t = k + 1;
+                        while t < n && bytes[t].is_ascii_digit() {
+                            t += 1;
+                        }
+                        if t + 3 <= n
+                            && bytes[t] == b':'
+                            && bytes[t + 1].is_ascii_digit()
+                            && bytes[t + 2].is_ascii_digit()
+                            && (t + 3 == n || !bytes[t + 3].is_ascii_digit())
+                        {
+                            k = t + 3;
+                        }
+                    }
+                    let cand = &s[start..k];
+                    let at_u16 = s[..start].encode_utf16().count();
+                    let len_u16 = cand.encode_utf16().count();
                     out.push(NumericTokenSpan {
-                        at: start,
-                        len: k - start,
+                        at: at_u16,
+                        len: len_u16,
                         raw: cand.to_string(),
                         is_str: true,
                     });
@@ -64,10 +82,13 @@ pub fn scan_numeric_tokens(s: &str) -> Vec<NumericTokenSpan> {
                 i = j;
                 continue;
             }
+            let raw = &s[start..j];
+            let at_u16 = s[..start].encode_utf16().count();
+            let len_u16 = raw.encode_utf16().count();
             out.push(NumericTokenSpan {
-                at: start,
-                len: j - start,
-                raw: s[start..j].to_string(),
+                at: at_u16,
+                len: len_u16,
+                raw: raw.to_string(),
                 is_str: false,
             });
             i = j;

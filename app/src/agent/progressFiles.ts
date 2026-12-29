@@ -20,8 +20,9 @@ import { progressFromGrid } from './progressAttach.ts';
 import { sheetKind } from './fileRole.js';
 import { dateOf } from './contextRead.js';
 import { dmy } from '../analysis/forensics/rev.ts';
-import { rowPct, qtyPct } from '../analysis/progress/credit.ts';
+import { rowPct } from '../analysis/progress/credit.ts';
 import { disciplineOf, photoTurn } from './progressChat.ts';
+import { requireAgentWasm, wasmAgentProgressFiles } from '../engine/agentWasmBridge.ts';
 
 export interface ProgressLineEntry {
   line: string;
@@ -83,30 +84,20 @@ function sheetsTurn(parts: Array<{ rows: Array<Record<string, any>>; notes: stri
   return progressTurn({ ...ctx, request: requestOf(sd, ctx.msg, rows), source, notes });
 }
 
-// ------------------------------------------------------------------ daily reports
-const UNIT = '(?:m3|m2|m|lm|km|t|tons?|tonnes?|kg|nos?|pcs|units?|joints?|ea)';
-const PROGRESS_LINE = new RegExp('\\b(start(?:ed|s)?|finish(?:ed|es)?|complete[ds]?|\\d{1,3}(?:\\.\\d+)?\\s*%|remain(?:ing)?|\\d+(?:\\.\\d+)?\\s*(?:of|/)\\s*\\d+(?:\\.\\d+)?\\s*' + UNIT + ')\\b', 'i');
-const QTY_LINE = new RegExp('\\b(\\d+(?:\\.\\d+)?)\\s*(?:of|/)\\s*(\\d+(?:\\.\\d+)?)\\s*(' + UNIT + ')\\b', 'i');
-const ANY_DATE = /\b\d{4}-\d{2}-\d{2}\b|\b\d{1,2}[/.]\d{1,2}[/.]\d{2,4}\b|\b\d{1,2}(?:st|nd|rd|th)?\s+(?:of\s+)?[a-z]{3,9}\.?,?\s+\d{4}\b|\b[a-z]{3,9}\.?\s+\d{1,2}(?:st|nd|rd|th)?,?\s+\d{4}\b/gi;
 export function progressLines(text: string): ProgressLineEntry[] {
-  const out: ProgressLineEntry[] = []; let page: number | null = null;
-  for (const part of String(text || '').split(/(\[page \d+\])/)) {
-    const pm = /^\[page (\d+)\]$/.exec(part); if (pm) { page = +pm[1]; continue; }
-    for (const l of part.split(/\n+|(?<=[.;])\s+(?=[A-Z0-9])/)) {
-      const t = l.trim(); if (!t || !PROGRESS_LINE.test(t)) continue;
-      let line = t.replace(ANY_DATE, (m) => { const iso = dateOf(m); return iso ? dmy(iso) : m; });
-      if (!/\d\s*%/.test(line)) line = line.replace(QTY_LINE, (m, i, of, u) => { const pc = qtyPct(i, of); return pc == null ? m : `${pc}% (${i} of ${of} ${u})`; }); // UPDATE-14: installed of total
-      if (/\d{2}\/\d{2}\/\d{4}|%|remain/i.test(line)) out.push({ line, page });
-    }
-  }
-  return out;
+  return requireAgentWasm('progressLines', wasmAgentProgressFiles<ProgressLineEntry[]>({ fn: 'progress_lines', text: String(text || '') }), () => []);
 }
-const words = (s: unknown): string => ' ' + String(s || '').toLowerCase().replace(/[^a-z0-9]+/g, ' ').trim() + ' ';
+
 export function withIds(line: string, project: Record<string, any> | null | undefined): string {
-  const acts: Array<Record<string, any>> = (project && project.activities) || [], w = words(line);
-  if (acts.some((a) => w.includes(' ' + String(a.id).toLowerCase() + ' '))) return line;
-  const hits = acts.filter((a) => a.name && a.name.length > 3 && w.includes(words(a.name))).sort((x, y) => words(y.name).length - words(x.name).length);
-  return hits.length && (hits.length === 1 || words(hits[0].name).length > words(hits[1].name).length) ? hits[0].id + ' ' + line : line;
+  return requireAgentWasm(
+    'withIds',
+    wasmAgentProgressFiles<string>({
+      fn: 'with_ids',
+      line: String(line || ''),
+      project: project ? { activities: (project.activities || []).map((a: any) => ({ id: a.id, name: a.name || '' })) } : null,
+    }),
+    () => line,
+  );
 }
 function docTurn(ref: Record<string, any>, ctx: ProgressRefsCtx, progressTurn: ProgressRefsDeps['progressTurn']) {
   const lines = progressLines(ref.text);

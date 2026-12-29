@@ -231,6 +231,7 @@ fn find_res<'a>(project: &'a Value, phrase: &str) -> Option<&'a Value> {
         let nm_sig: Vec<&String> = nm.iter().filter(|w| !STOP.contains(&w.as_str())).collect();
         n == key
             || initials(nm_str) == key_compact
+            || initials(phrase) == n_compact
             || n_compact == key_compact
             || ph.iter().all(|w| nm.contains(w))
             || (!nm_sig.is_empty() && nm_sig.iter().all(|w| ph.contains(w)))
@@ -319,6 +320,108 @@ pub fn what_if_from_text(project: &Value, text: &str) -> WhatIfParsed {
                         levers: Some(json!({ "caps": { rid: cap + delta } })),
                         name: Some(format!("{ord_label} {}", rname.to_ascii_lowercase())),
                         describe: Some(format!("{rname} available {cap} -> {}", cap + delta)),
+                        reason: None,
+                    };
+                }
+            }
+        }
+    }
+
+    // "<resource> [available|crews|changed|from] <n1> to <n2>"
+    if let Some(sep_pos) = lo
+        .rfind(" to ")
+        .or_else(|| lo.rfind(" -> "))
+        .or_else(|| lo.rfind("->"))
+        .or_else(|| t.rfind('→'))
+    {
+        let sep_len = if lo[sep_pos..].starts_with(" to ") || lo[sep_pos..].starts_with(" -> ") {
+            4
+        } else if lo[sep_pos..].starts_with("->") {
+            2
+        } else {
+            '→'.len_utf8()
+        };
+        let right = t[sep_pos + sep_len..].trim();
+        let left = t[..sep_pos].trim();
+        if let Ok(n2) = right.parse::<i64>()
+            && let Some(sp) = left.rfind(char::is_whitespace)
+            && let Ok(n1) = left[sp..].trim().parse::<i64>()
+        {
+            let mut phrase = left[..sp].trim();
+            loop {
+                let plo = phrase.to_ascii_lowercase();
+                if let Some(s) = plo
+                    .strip_suffix(" from")
+                    .or_else(|| plo.strip_suffix(" changed"))
+                    .or_else(|| plo.strip_suffix(" crews"))
+                    .or_else(|| plo.strip_suffix(" crew"))
+                    .or_else(|| plo.strip_suffix(" available"))
+                {
+                    phrase = phrase[..s.len()].trim();
+                } else if plo.starts_with("available ") {
+                    phrase = phrase["available ".len()..].trim();
+                } else {
+                    break;
+                }
+            }
+            if !phrase.is_empty() {
+                let Some(r) = find_res(project, phrase) else {
+                    return refuse(format!("no resource called \"{phrase}\" in this schedule"));
+                };
+                if n2 < 1 {
+                    return refuse("a count must be 1 or more");
+                }
+                let rid = r.get("id").and_then(Value::as_str).unwrap_or("");
+                let rname = r.get("name").and_then(Value::as_str).unwrap_or(rid);
+                let cap = r.get("cap").and_then(Value::as_i64).unwrap_or(1);
+                return WhatIfParsed {
+                    levers: Some(json!({ "caps": { rid: n2 } })),
+                    name: Some(format!("{rname} {n1} to {n2}")),
+                    describe: Some(format!("{rname} available {cap} -> {n2}")),
+                    reason: None,
+                };
+            }
+        }
+    }
+
+    // "rate/price/cost of/for <resource> [to|at|is|=] [$]<num> [/crew-hr]"
+    for kw in ["rate of ", "rate for ", "price of ", "price for ", "cost of ", "cost for "] {
+        if let Some(pos) = lo.find(kw) {
+            let rest = t[pos + kw.len()..].trim();
+            let toks: Vec<&str> = rest.split_whitespace().collect();
+            for (i, tok) in toks.iter().enumerate() {
+                let clean = tok
+                    .trim_start_matches('$')
+                    .trim_end_matches("/crew-hr")
+                    .trim_end_matches("/hr")
+                    .trim_end_matches("/hour");
+                if let Ok(val) = clean.parse::<f64>()
+                    && i > 0
+                {
+                    let mut end = i;
+                    if end > 0 && matches!(toks[end - 1].to_ascii_lowercase().as_str(), "to" | "at" | "is" | "=") {
+                        end -= 1;
+                    }
+                    let phrase = toks[..end].join(" ");
+                    let plo = phrase.to_ascii_lowercase();
+                    let is_crew_pool = matches!(
+                        plo.as_str(),
+                        "crews" | "crew" | "the crews" | "labour" | "labor" | "labour crews" | "labor crews" | "gangs" | "gang"
+                    );
+                    let (rid, rname) = if is_crew_pool {
+                        ("_LAB".to_string(), "Labour crew".to_string())
+                    } else if let Some(r) = find_res(project, &phrase) {
+                        let id = r.get("id").and_then(Value::as_str).unwrap_or("").to_string();
+                        let nm = r.get("name").and_then(Value::as_str).unwrap_or(&id).to_string();
+                        (id, nm)
+                    } else {
+                        return refuse(format!("no resource called \"{phrase}\" in this schedule"));
+                    };
+                    let day_rate = r2(val * HOURS);
+                    return WhatIfParsed {
+                        levers: Some(json!({ "resRate": { rid: day_rate } })),
+                        name: Some(format!("{rname} rate {clean}")),
+                        describe: Some(format!("{rname} costs {clean} per crew-hour")),
                         reason: None,
                     };
                 }

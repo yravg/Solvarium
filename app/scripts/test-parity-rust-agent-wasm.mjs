@@ -49,6 +49,36 @@ import { scanRuleCode } from '../src/plugins/engineRuleCore.ts';
 import { diffProject } from '../src/plugins/cmdRun.ts';
 import { commandId } from '../src/plugins/commands.ts';
 import { modeOf, highlight, lint } from '../src/plugins/devEditor.ts';
+import { fits } from '../src/plugins/guard.ts';
+import { wasmHash } from '../src/plugins/wasmRule.ts';
+import { scheduleInput, rankStrategies } from '../src/plugins/rulePoints.ts';
+import { wantsMakeMod, planFromText } from '../src/plugins/makeMod.ts';
+import { validateProject } from '../src/engine/validate.ts';
+import { hasResourceDemand } from '../src/engine/resourceDemand.ts';
+import { hashName, resolveTab } from '../src/state/viewUrl.ts';
+import { detectClass } from '../src/engine/arcl.ts';
+import { chipNodeIds } from '../src/agent/brain.ts';
+import { scenarioNameFrom, greetingText } from '../src/agent/wording.ts';
+import { crewDur } from '../src/agent/workflow/exploreDeep.ts';
+import { choiceQ, noulQ } from '../src/agent/systemOne.ts';
+import { openEndCount } from '../src/agent/builderScore.ts';
+import { amountOf as jevAmountOf } from '../src/agent/jevEdit.ts';
+import { compareRoute } from '../src/agent/compareDrop.ts';
+import { industryScheme } from '../src/agent/industryScheme.ts';
+import { wantsOverview } from '../src/agent/insights.ts';
+import { progressLines } from '../src/agent/progressFiles.ts';
+import { dateOf, docFacts } from '../src/agent/contextRead.js';
+import { delayCandidates } from '../src/agent/delayEvents.ts';
+import { isFeatureQuestion } from '../src/agent/catalogue.ts';
+import { detectLang, startBuilder } from '../src/agent/scheduleBuilder.js';
+import { routeAnswer } from '../src/agent/answers.ts';
+import { SIMPLE_PLAYBOOKS } from '../src/agent/simplePlaybooks.ts';
+import { controlIntent, moneyIn } from '../src/agent/costControl.ts';
+import { routeControl, controlFollow } from '../src/agent/controlAnswers.ts';
+import { classifyQuery } from '../src/agent/templates.ts';
+import { parityOf, checkRiskFigures } from '../src/agent/analysisTools.ts';
+import { horizonOf, rateIn, capIn } from '../src/agent/claims.ts';
+import { extractMentions, parseLocationConstraint, productivityFactor, splitHashPills, compareCriticalPath } from '../src/agent/agent.js';
 
 import { ROSTER } from '../src/agent/roster.ts';
 import { INDUSTRY_PACKS } from '../src/agent/industry/index.ts';
@@ -482,6 +512,65 @@ check('benchmark: WASM batch throughput', () => {
   assert.ok(wasmChecksum !== null && wasmChecksum > 0, 'WASM benchmark returned invalid checksum');
   console.log(`BENCH  ${ITERS}x4 ops (120-act schedule policy + summary + NLP): WASM=${wasmMs.toFixed(2)}ms (checksum=${wasmChecksum})`);
   assert.ok(wasmMs < 2000, `Expected WASM batch under 2000ms, got ${wasmMs.toFixed(2)}ms`);
+});
+
+// ---------------------------------------------------------------------------
+// 7. Stage 2 Wave 10 — All newly retired engine / state / plugin / Wave 2-5 agent facades
+// ---------------------------------------------------------------------------
+check('wave 10: engine / state / plugin retired WASM facades', () => {
+  assert.equal(validateProject({ horizon: 10, activities: [{ id: 'A1', name: 'Start', dur: 3, preds: [] }], resources: [], defaultCal: 'c5', calendars: { c5: { week: [0, 1, 1, 1, 1, 1, 0], isWork: new Uint8Array(10).fill(1) } } }).errors.length, 0);
+  assert.equal(hasResourceDemand({ resources: [{ id: 'R1', cap: 2 }], activities: [{ id: 'A1', dur: 3, req: { R1: 2 } }] }), true);
+  assert.equal(hasResourceDemand({ resources: [{ id: 'R1', cap: 2 }], activities: [{ id: 'A1', dur: 3, req: {} }] }), false);
+  assert.equal(hashName('gantt'), 'gantt');
+  assert.equal(resolveTab('gantt', ['home', 'gantt', 'data']).tab, 'gantt');
+  assert.equal(fits('number', 42), true);
+  assert.equal(fits('number', 'abc'), false);
+  assert.equal(typeof wasmHash(new Uint8Array([0, 97, 115, 109, 1, 0, 0, 0])), 'string');
+  assert.equal(scheduleInput({ activities: [{ id: 'A1', name: 'X', dur: 2 }] }).activities.length, 1);
+  assert.equal(rankStrategies([{ id: 's1', makespan: 10, cost: 100 }, { id: 's2', makespan: 8, cost: 120 }]).length, 2);
+  assert.equal(typeof wantsMakeMod('make a mod for weather risk'), 'boolean');
+  assert.ok(planFromText('add a panel showing float histogram'));
+  assert.equal(typeof detectClass({ horizon: 10, defaultCal: 'c5', calendars: { c5: { week: [0, 1, 1, 1, 1, 1, 0], isWork: new Uint8Array(10).fill(1) } }, activities: [{ id: 'A1', dur: 3, preds: [], req: {} }], resources: [] }).cls, 'string');
+  // devEditor short-input lint without padding guard
+  assert.ok(Array.isArray(lint('x', 'js', 'a.js')));
+});
+
+check('wave 10: Wave 2-5 retired agent WASM facades', () => {
+  assert.deepEqual(chipNodeIds('P1', [{ kind: 'activity', id: 'A1' }]), ['a:P1/A1', 'n:a1']);
+  assert.equal(typeof scenarioNameFrom('Delay #A1 by 5 days'), 'string');
+  assert.ok(greetingText().length > 0);
+  assert.equal(crewDur(10, 2), 10);
+  assert.equal(choiceQ('Pick', { a: 'A' }).type, 'choice');
+  assert.equal(noulQ('Shorter?').type, 'noul');
+  assert.equal(openEndCount([{ id: 'A1', preds: [] }, { id: 'A2', preds: ['A1'] }]), 0);
+  assert.equal(jevAmountOf('add 5 days').days, 5);
+  assert.equal(compareRoute('compare update 1 and update 2'), 'apart');
+  assert.ok(industryScheme('offshore-oil-gas'));
+  assert.equal(wantsOverview('give me an overview of the schedule'), true);
+  assert.equal(progressLines('Mobilise completed 5 July 2024.').length, 1);
+  assert.equal(dateOf('3 February 2025'), '2025-02-03');
+  assert.equal(docFacts('Under Clause 20.1 submit within 14 days.').clauses[0], '20.1');
+  assert.equal(delayCandidates({ name: 'l.pdf', facts: { subject: 'Late delivery of steel The steel was late', events: [{ quote: 'The steel for A3 was delayed by 8 working days.', page: 1 }], dates: [] } }, { activities: [{ id: 'A3', name: 'Site clearing' }] })[0].title, 'Late delivery of steel');
+  assert.equal(isFeatureQuestion('Where is the calendar screen?'), true);
+  assert.equal(detectLang('Build a jetty in Indonesia'), 'en');
+  assert.equal(startBuilder('en').lang, 'en');
+  assert.equal(routeAnswer('what is the CPI?'), 'evm');
+  assert.ok(SIMPLE_PLAYBOOKS.length > 0 && agentWasm.wasmAgentSimplePlaybooks({ fn: 'route_offline_playbook', q: 'run dcma health check', hasEngine: true }));
+  assert.equal(controlIntent('how much do we spend in April?'), 'cashflow');
+  assert.equal(moneyIn('£50,000'), 50000);
+  assert.equal(routeControl('make a KPI dashboard'), null);
+  assert.equal(controlFollow('Which KPI is the worst?'), 'worst-kpi');
+  assert.equal(classifyQuery('Show the critical path').templateId, 'show-critical-path');
+  assert.equal(parityOf({ isDemo: true }), 'pass');
+  assert.equal(checkRiskFigures({ probability: 0.5, optimistic: 1, most_likely: 3, pessimistic: 5 }).figures.prob, 50);
+  assert.equal(horizonOf('in the next 14 days'), 14);
+  assert.equal(rateIn('Liquidated damages GBP 15,000 per day', 'ld').amount, 15000);
+  assert.equal(capIn('Liquidated damages capped at GBP 500,000').amount, 500000);
+  assert.deepEqual(extractMentions('Delay #A1 and #"Steel frame"'), ['A1', 'Steel frame']);
+  assert.equal(parseLocationConstraint('in zone A').zone, 'A');
+  assert.equal(productivityFactor(20), 1.25);
+  assert.equal(splitHashPills('Check #A1 now').some((p) => p.type === 'pill' && p.value === '#A1'), true);
+  assert.deepEqual(compareCriticalPath(['A1'], ['A1', 'A2']).gained, ['A2']);
 });
 
 console.log(`RESULT  passed=${passed} failed=${failed}`);

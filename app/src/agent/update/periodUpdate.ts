@@ -2,6 +2,7 @@
 // planner English. Pure, no I/O, no model call. A version = { label, project (engine project), startDate }. Days are working days on the
 // activity's own calendar (forensics/rev.js); the numbers come from the engine CPM, nothing is re-estimated here.
 import { prep, finishActivity, finishIso, startIso, tfWd, wdDiff, dataDateIso, dayIso, daysBetweenIso, isLOE, isDone, dmy } from '../../analysis/forensics/rev.ts';
+import { requireAgentWasm, wasmAgentPeriodUpdate } from '../../engine/agentWasmBridge.ts';
 
 export type UpdateCadence = 'weekly' | 'monthly';
 
@@ -41,20 +42,15 @@ export interface PeriodUpdateCycleEntry extends PeriodUpdateResult {
   label: string;
 }
 
-export const NEAR_WD = 5; // near-critical = 0 < total float <= 5 working days
-const DAY = 86400000, iso = (t: number): string => new Date(t).toISOString().slice(0, 10), ms = (s: string): number => Date.parse(s + 'T00:00:00Z');
+export const NEAR_WD = 5;
 
-/** Period end dates after `startIso` up to `untilIso` (inclusive): weekly = every 7 days, monthly = each month's last day. */
 export function cadenceDates(startIsoStr: string, cadence: UpdateCadence | string, untilIso: string): string[] {
-  if (cadence !== 'weekly' && cadence !== 'monthly') throw new Error("cadence must be 'weekly' or 'monthly'");
-  const out: string[] = [], end = ms(untilIso), s = ms(startIsoStr);
-  if (cadence === 'weekly') { for (let t = s + 7 * DAY; t <= end; t += 7 * DAY) out.push(iso(t)); return out; }
-  const d0 = new Date(s);
-  for (let y = d0.getUTCFullYear(), m = d0.getUTCMonth(); ; m++) {
-    const last = Date.UTC(y, m + 1, 0);
-    if (last > end) return out;
-    if (last > s) out.push(iso(last));
-  }
+  const w = requireAgentWasm(
+    'cadenceDates',
+    wasmAgentPeriodUpdate<{ ok: boolean; dates?: string[]; error?: string }>({ fn: 'cadence_dates', start: startIsoStr, cadence: String(cadence), until: untilIso }),
+  );
+  if (!w.ok) throw new Error(w.error || "cadence must be 'weekly' or 'monthly'");
+  return w.dates || [];
 }
 
 const nm = (r: Record<string, any>, id: string): string => (r.byId.get(id) || {}).name || id;
@@ -64,17 +60,22 @@ const critSet = (tf: Map<string, number>): Set<string> => new Set([...tf].filter
 const r2 = (x: number): number => Math.round(x * 100) / 100;
 const finishOf = (r: Record<string, any>): string => finishIso(r, finishActivity(r)) || '';
 
-// FS-linked activities that started before the predecessor was done (or while it was not done at all); WF-T12 review.js reads it too
 export function outOfSeq(r: Record<string, any>): Set<string> {
-  const s = new Set<string>();
-  for (const a of r.project.activities) {
-    if (a.actStart == null) continue;
-    for (const p of a.preds || []) {
-      const q = r.byId.get(p.id);
-      if (p.type === 'FS' && q && (!isDone(q) || q.actFinish > a.actStart)) s.add(a.id);
-    }
-  }
-  return s;
+  const ids = requireAgentWasm(
+    'outOfSeq',
+    wasmAgentPeriodUpdate<string[]>({
+      fn: 'out_of_seq',
+      activities: (r.project.activities || []).map((a: any) => ({
+        id: a.id,
+        status: a.status ?? null,
+        actStart: a.actStart ?? null,
+        actFinish: a.actFinish ?? null,
+        preds: a.preds || [],
+      })),
+    }),
+    () => [],
+  );
+  return new Set(ids);
 }
 
 // duration-weighted progress at the data date: planned = how much of each baseline activity should be done; actual = how much is done

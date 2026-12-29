@@ -7,6 +7,7 @@ import { classifyQuery, QUERY_TEMPLATES } from './templates.ts';
 import { workerFor, rosterById } from './roster.ts';
 import { extractMentions } from './agent.js';
 import { pillText } from './mentions.ts';
+import { requireAgentWasm, wasmAgentSteps } from '../engine/agentWasmBridge.ts';
 
 export interface ProcessingStep {
   id: string;
@@ -84,24 +85,21 @@ export function buildProcessingSteps(message: string, opts: BuildProcessingSteps
   return steps.map((s, i) => ({ ...s, elapsedMs: Math.max(60, Math.round(total * (i + 1) / n)) }));
 }
 
-/** Collapsible match groups: one row per chip with the ids that matched. */
 export function buildMatchGroups(matches: Array<{ label?: string; count?: number; ids?: string[] }> | null | undefined, project: any): MatchGroup[] {
   if (!matches || !matches.length) return [];
-  const byId = new Map<string, any>((project?.activities || []).map((a: any) => [a.id, a]));
-  return (matches || []).map((m, i) => {
-    const ids = Array.isArray(m.ids) ? m.ids : [];
-    const items: MatchGroupItem[] = ids.map((id) => {
-      const a = byId.get(id);
-      return { id, label: a ? `${a.id} ${a.name}` : String(id), detail: a ? `${a.dur}d${a.wbs ? ' · ' + a.wbs : ''}` : '' };
-    });
-    return { key: 'mg' + i, label: String(m.label || ''), count: (m.count || 0) | 0, items };
-  });
+  return requireAgentWasm(
+    'buildMatchGroups',
+    wasmAgentSteps<MatchGroup[]>({
+      fn: 'build_match_groups',
+      matches,
+      activities: (project?.activities || []).map((a: any) => ({ id: a.id, name: a.name || '', dur: a.dur, wbs: a.wbs || '' })),
+    }),
+    () => [],
+  );
 }
 
 export function formatElapsed(ms: number | null | undefined): string {
-  if (ms == null) return '';
-  if (ms < 1000) return `${Math.max(1, Math.round(ms / 100) * 100)}ms`;
-  return `${(ms / 1000).toFixed(1)}s`;
+  return requireAgentWasm('formatElapsed', wasmAgentSteps<string>({ fn: 'format_elapsed', ms: ms ?? null }), () => '');
 }
 
 export function formatAgentTime(t: number | string | Date | null | undefined, elapsedMs?: number | null): string {
@@ -155,7 +153,5 @@ export function chatToMarkdown(messages: any[] | null | undefined, opts: { title
 export const CHAT_MODES: ChatMode[] = ['ask', 'plan', 'agent'];
 export function modeReply<T extends Record<string, any>>(msg: T, mode?: string): T {
   if (!msg.proposal || (mode !== 'ask' && mode !== 'plan')) return msg;
-  if (mode === 'plan') return { ...msg, proposal: { ...msg.proposal, planOnly: true } };
-  const { proposal, ...rest } = msg;
-  return { ...rest, matches: msg.matches || proposal.matches, text: (msg.text || proposal.summary || '') + '\n\nAsk mode: no change is proposed. Switch to Plan or Agent to propose it.' } as unknown as T;
+  return requireAgentWasm('modeReply', wasmAgentSteps<T>({ fn: 'mode_reply', msg, mode }), () => msg);
 }

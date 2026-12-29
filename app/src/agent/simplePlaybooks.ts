@@ -1,6 +1,7 @@
 import { runHealth } from './dcma.js';
 import { finishDayOf } from '../util/finishDay.js';
 import { isoAddDays } from '../util/dates.ts';
+import { requireAgentWasm, wasmAgentSimplePlaybooks } from '../engine/agentWasmBridge.ts';
 
 export const SIMPLE_PLAYBOOKS = [
   { id: 'pb-logic', label: 'Check & Fix Logic', desc: 'Scan dangling activities & lags, propose safe links', mutates: true },
@@ -366,19 +367,12 @@ export async function runSdpmValuePlaybook(id: string, { project, cpm, order }: 
 }
 
 export async function answerOfflineQuestion(q: string, ctx: any): Promise<any> {
-  const lc = String(q || '').toLowerCase();
-  if (/daily|day[- ]to[- ]day|48h|work[- ]?front|shorthand/.test(lc) && ctx && ctx.E) return runCadencePlaybook('cadence-daily', ctx);
-  if (/weekly\s+(?:cadence|planner|scheduler|cut[- ]?off)/.test(lc) && ctx && ctx.E) return runCadencePlaybook('cadence-weekly', ctx);
-  if (/monthly|eva\b|earned value|cut[- ]?off package/.test(lc) && ctx && ctx.E) return runCadencePlaybook('cadence-monthly', ctx);
-  if (/handover|closeout|entitlement|dossier/.test(lc)) return runSdpmValuePlaybook('vbp-handover', ctx);
-  if (/pdrag|drag|value.?critical/.test(lc)) return runSdpmValuePlaybook('vbp-pdrag', ctx);
-  if (/lock\s+target|sdpm\s+target|fix\s+target/.test(lc)) return runSdpmValuePlaybook('vbp-targets', ctx);
-  if (/tender|bid\s+reserve/.test(lc)) return runSdpmValuePlaybook('vbp-tender', ctx);
-  if (/npv|value|sdpm|fever|buffer|cod|rfsu/.test(lc)) return runSdpmValuePlaybook('vbp-whatif', ctx);
-  if (/level|overload|resource|crew|crane/.test(lc)) return runSimplePlaybook('pb-level', ctx);
-  if (/logic|dcma|dangling|check|audit|fix/.test(lc)) return runSimplePlaybook('pb-logic', ctx);
-  if (/progress|status|data date|update/.test(lc)) return runSimplePlaybook('pb-prog', ctx);
-  if (/delay|what.?if|tia|slip|impact/.test(lc)) return runSimplePlaybook('pb-tia', ctx);
-  if (/baseline|variance|behind/.test(lc)) return runSimplePlaybook('pb-bl', ctx);
-  return runSimplePlaybook('pb-brief', ctx);
+  const id = requireAgentWasm(
+    'routeOfflinePlaybook',
+    wasmAgentSimplePlaybooks<string>({ fn: 'route_offline_playbook', q: String(q || ''), hasEngine: Boolean(ctx && ctx.E) }),
+    () => 'pb-brief',
+  );
+  if (id.startsWith('cadence-')) return runCadencePlaybook(id, ctx);
+  if (id.startsWith('vbp-')) return runSdpmValuePlaybook(id, ctx);
+  return runSimplePlaybook(id, ctx);
 }

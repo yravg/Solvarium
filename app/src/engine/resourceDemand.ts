@@ -2,6 +2,7 @@
 // Units: integer day grid (working/calendar days) and resource demand units/day.
 // Refuses: shortCircuitZeroDemand throws Error(res.error) when CPM/AIRL refuses the network; hasResourceDemand never throws.
 import { makeOrder, airl, scoreOf } from './engine.js';
+import { requireAgentWasm, wasmHasResourceDemand } from './agentWasmBridge.ts';
 
 export interface ResourceLike {
   id?: string | null;
@@ -72,18 +73,11 @@ export interface ZeroDemandOptimizer {
 }
 
 export function hasResourceDemand(project: DemandProjectLike | null | undefined): boolean {
-  if (!project || !Array.isArray(project.resources) || !project.resources.length || !Array.isArray(project.activities)) return false;
-  const rset = new Set<string>(
-    project.resources.map((r) => (r && r.id ? r.id : '')).filter((id): id is string => Boolean(id)),
+  return requireAgentWasm(
+    'hasResourceDemand',
+    wasmHasResourceDemand<boolean>({ project: project ?? null }),
+    () => false,
   );
-  if (!rset.size) return false;
-  for (const a of project.activities) {
-    if (!a || a.kind === 'LOE' || a.status === 'Complete') continue;
-    const d = a.status === 'Active' ? Math.max(0, a.remain ?? a.dur ?? 0) : (a.dur || 0);
-    if (!(d > 0) || !a.req) continue;
-    for (const [rid, u] of Object.entries(a.req)) if (rset.has(rid) && typeof u === 'number' && u > 0) return true;
-  }
-  return false;
 }
 
 export function shortCircuitZeroDemand(project: DemandProjectLike, opts: ShortCircuitOptions = {}): ZeroDemandOptimizer {
