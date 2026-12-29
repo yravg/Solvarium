@@ -12,13 +12,13 @@ export function calendarWeeks(day0:number,length:number){
 }
 
 type Cell={key:string;x:number;w:number;label:string;bg?:string};
-export function savedTiers(day0:number,length:number,ppd:number,isWork:(day:number)=>boolean){
+export function savedTiers(day0:number,length:number,ppd:number,isWork:(day:number)=>boolean,fraction=0){
   const top:Cell[]=[],bottom:Cell[]=[];
   const month=new Intl.DateTimeFormat('en',{month:'short',timeZone:'UTC'});
   const stamp=(t:number)=>new Date(day0+DAY*t);
   const cell=(t:number,end:number,label:string,bg='transparent')=>{
-    const x=Math.round(t*ppd);
-    return {key:'s'+t,x,w:Math.round(end*ppd)-x,label,bg};
+    const x=Math.round((t-fraction)*ppd);
+    return {key:'s'+t,x,w:Math.round((end-fraction)*ppd)-x,label:Math.round((end-fraction)*ppd)<7 ? "":label,bg};
   };
   const days=ppd>=14, weeks=!days && ppd*7>=20;
   const limit=Math.min(36525,Math.ceil(length));
