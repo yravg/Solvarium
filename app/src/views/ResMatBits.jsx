@@ -62,7 +62,7 @@ export function RxRow({ rr, v, children }) {
 
 const bars = (rr, bg, w, label) => (
   <div role="gridcell" aria-label={rr.tip} style={{ width: w, flex: 'none', position: 'relative', borderBottom: LINE, background: bg }}>
-    {rr.segs.map((s, i) => <div key={i} data-testid="rx-seg" style={{ position: 'absolute', left: s.x, width: s.w, top: Math.round((rr.h - 10) / 2), height: 10, borderRadius: 2, background: s.color, zIndex: 2, ...(label ? {top:5,height:8,borderRadius:0,border:"1px solid var(--line-2)"} : {}) }}>{label ? <span style={{position:"absolute",left:s.w+5,top:-4,font:"12px Arial,sans-serif",whiteSpace:"nowrap"}}>{label}</span> : null}</div>)}
+    {rr.segs.map((s, i) => <div key={i} data-testid="rx-seg" style={{ position: 'absolute', left: s.x, width: s.w, top: Math.round((rr.h - 10) / 2), height: 10, borderRadius: 2, background: s.color, zIndex: 2, ...(label ? {top:5,height:8,borderRadius:0,boxSizing:"border-box",borderTop:"1px solid #999",borderBottom:"1px solid #111",borderRight:"1px solid #111"} : {}) }}>{label ? <span style={{position:"absolute",left:s.w+5,top:-4,font:"12px Arial,sans-serif",whiteSpace:"nowrap"}}>{label}</span> : null}</div>)}
   </div>
 );
 const sticky = (v, td, bg, extra) => ({ dir: td, 'data-gt-table': '1', role: 'gridcell', style: { position: v.gtStick === false ? 'relative' : 'sticky', left: 0, zIndex: 20, width: v.gtTableW, flex: 'none', display: 'flex', alignItems: 'center', background: bg, borderRight: RULE, borderBottom: LINE, boxSizing: 'border-box', ...extra } });
