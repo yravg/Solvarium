@@ -732,3 +732,510 @@ fn golden_29_agent_follow_up() {
         Some("quality")
     );
 }
+
+// =========================================================================
+// Wave 3 Golden Lock Tests (Parity Swarm #47 — 20 modules + malformed sweep)
+// =========================================================================
+
+#[test]
+fn golden_30_plugin_make_mod() {
+    use solvarium_core::plugin_make_mod::{
+        ModPlan, check_draft, coerce_plan, draft_of, files_of, plan_from_model, plan_from_text,
+        preview_of, wants_make_mod,
+    };
+    assert!(wants_make_mod("Make a mod that warns if finish slips more than 5 days"));
+    assert!(!wants_make_mod("show critical path"));
+
+    let p = plan_from_text("create a mod /top-crit showing top 6 critical activities");
+    assert!(p.ok);
+    let plan = p.plan.unwrap();
+    assert_eq!(
+        plan,
+        ModPlan::Slash {
+            name: "top-crit".into(),
+            filter: "critical".into(),
+            limit: 6,
+        }
+    );
+    let draft = draft_of(&plan);
+    assert_eq!(draft.tier, "T0");
+    assert!(files_of(&draft).contains_key("mod.js"));
+    let chk = check_draft(&draft);
+    assert!(chk.ok, "errors: {:?}", chk.errors);
+
+    let pv = preview_of(&draft, None);
+    assert_eq!(pv.note.key, "ws.mods.mk_pv_none");
+
+    let from_model = plan_from_model("Here you go: {\"template\":\"panel\",\"filter\":\"longest\",\"limit\":8}");
+    assert_eq!(
+        from_model,
+        Some(ModPlan::Panel {
+            filter: "longest".into(),
+            limit: 8,
+        })
+    );
+    assert!(!coerce_plan(&json!({"template": "band", "threshold": 999})).ok);
+}
+
+#[test]
+fn golden_31_plugin_guard() {
+    use solvarium_core::plugin_guard::{
+        MethodArgSpec, MethodSpec, RateLimiter, check_call, default_limits, fits, ids_of,
+        tier_of_call,
+    };
+    use std::collections::{HashMap, HashSet};
+
+    assert!(fits("string", &json!("abc")));
+    assert!(!fits("number", &json!("abc")));
+    assert!(fits("string | null", &Value::Null));
+    assert!(fits("\"FS\" | \"SS\"", &json!("SS")));
+    assert_eq!(
+        ids_of("changes.propose", &[json!({"edits": [{"activityId": "A10"}]})]),
+        vec!["A10"]
+    );
+
+    let mut methods = HashMap::new();
+    methods.insert(
+        "activities.get".into(),
+        MethodSpec {
+            scope: Some("schedule:read".into()),
+            write_scope: None,
+            args: vec![MethodArgSpec {
+                name: "id".into(),
+                r#type: "string".into(),
+                optional: false,
+            }],
+        },
+    );
+    let scopes: HashSet<String> = ["schedule:read".into()].into_iter().collect();
+    assert_eq!(tier_of_call("activities.get", &[json!("A1")], &scopes, &methods), "T0");
+    let mut rl = RateLimiter::new();
+    let ok = check_call(
+        &json!({"v": 1, "id": 1, "method": "activities.get", "args": ["A1"]}),
+        "ext.one",
+        &scopes,
+        &methods,
+        "planner",
+        "planner",
+        false,
+        1000,
+        &default_limits(),
+        &mut rl,
+    );
+    assert!(ok.ok);
+}
+
+#[test]
+fn golden_32_plugin_wasm_rule() {
+    use solvarium_core::plugin_wasm_rule::{DEFAULT_FUEL, instrument, wasm_hash};
+
+    assert_eq!(DEFAULT_FUEL, 50_000_000);
+    let minimal = vec![
+        0x00, 0x61, 0x73, 0x6d, 0x01, 0x00, 0x00, 0x00,
+        0x01, 0x05, 0x01, 0x60, 0x00, 0x01, 0x7f,
+        0x03, 0x02, 0x01, 0x00,
+        0x07, 0x05, 0x01, 0x01, b'f', 0x00, 0x00,
+        0x0a, 0x06, 0x01, 0x04, 0x00, 0x41, 0x2a, 0x0b,
+    ];
+    let h = wasm_hash(&minimal);
+    assert_eq!(h.len(), 8);
+    let r = instrument(&minimal);
+    assert!(r.ok, "err: {}", r.error);
+    assert!(r.bytes.unwrap().windows(6).any(|w| w == b"__fuel"));
+    assert!(!instrument(&[0x00, 0x61]).ok);
+}
+
+#[test]
+fn golden_33_plugin_ext_edits() {
+    use solvarium_core::plugin_ext_edits::{apply_ext, ext_change};
+
+    let proj = json!({
+        "defaultCal": "std",
+        "calendars": { "std": {} },
+        "activities": [
+            { "id": "A1", "name": "Start", "dur": 5, "preds": [] },
+            { "id": "A2", "name": "Finish", "dur": 3, "preds": [{ "id": "A1", "type": "FS", "lag": 0 }] }
+        ]
+    });
+    let cs = json!({
+        "edits": [{
+            "field": "insert_activity",
+            "activityId": "A1B",
+            "after": { "name": "QA Check", "dur": 2, "preds": [{ "id": "A1" }] }
+        }]
+    });
+    let r = ext_change(&proj, &cs, |_| Some(5), |_| Ok(()));
+    assert!(r.ok);
+    let applied = apply_ext(&proj, r.structural.as_ref().unwrap());
+    assert_eq!(applied["activities"].as_array().unwrap().len(), 3);
+}
+
+#[test]
+fn golden_34_plugin_dev_editor() {
+    use solvarium_core::plugin_dev_editor::{highlight, lint, mode_of};
+
+    assert_eq!(mode_of("panel.js"), "js");
+    assert_eq!(mode_of("view.html"), "html");
+    assert_eq!(mode_of("theme.css"), "css");
+    let hl = highlight("const a = sol.cpm.current();", "js");
+    assert!(hl[0].iter().any(|s| s.c == "k" && s.x == "const"));
+    assert!(hl[0].iter().any(|s| s.c == "m" && s.x == "sol"));
+    let diags = lint("function f() { return [1, 2; }", "js", "panel.js");
+    assert!(!diags.is_empty());
+}
+
+#[test]
+fn golden_35_engine_arcl() {
+    use solvarium_core::arcl::{
+        ArclActivity, ArclCalendar, ArclDomain, ArclProject, ArclResource, ArclSetupTime,
+        ArclSkills, ArclTimeWindow, FeatureVector, SimpleCpm, arcl_place, detect_class,
+        extract_features, skill_check, weighted_order,
+    };
+    use std::collections::{BTreeMap, HashMap};
+
+    let mut cals = HashMap::new();
+    cals.insert("c7".into(), ArclCalendar { is_work: vec![1; 40], week: vec![1; 7] });
+    let proj = ArclProject {
+        horizon: 30,
+        default_cal: "c7".into(),
+        calendars: cals,
+        resources: vec![ArclResource { id: "R1".into(), name: "Crane".into(), cap: 1 }],
+        activities: vec![
+            ArclActivity {
+                id: "A".into(),
+                name: "Lift 1".into(),
+                dur: 3,
+                preds: vec![],
+                req: HashMap::from([("R1".into(), 1)]),
+                cal: None,
+            },
+            ArclActivity {
+                id: "B".into(),
+                name: "Lift 2".into(),
+                dur: 2,
+                preds: vec![],
+                req: HashMap::from([("R1".into(), 1)]),
+                cal: None,
+            },
+        ],
+        domain: Some(ArclDomain {
+            kind: Some("manufacturing".into()),
+            time_windows: Some(HashMap::from([("B".into(), ArclTimeWindow { release: Some(1), due: Some(6) })])),
+            urgency: None,
+            skills: Some(ArclSkills {
+                resources: HashMap::from([("R1".into(), vec!["rigging".into()])]),
+                needs: HashMap::from([("A".into(), vec!["rigging".into()])]),
+            }),
+            setup_times: Some(vec![ArclSetupTime { res: "R1".into(), from: "A".into(), to: "B".into(), dur: 2 }]),
+        }),
+    };
+    assert!(skill_check(&proj).ok);
+    let placed = arcl_place(&proj, &["A".into(), "B".into()]);
+    assert!(placed.ok);
+    assert_eq!(placed.makespan, Some(7));
+    assert_eq!(detect_class(&proj, false).cls, "Job-shop with changeovers");
+
+    let cpm = SimpleCpm {
+        makespan: 5,
+        ls: BTreeMap::from([("A".into(), 0), ("B".into(), 3)]),
+        tf: BTreeMap::from([("A".into(), 0), ("B".into(), 0)]),
+        ef: BTreeMap::from([("A".into(), 3), ("B".into(), 5)]),
+    };
+    let feats = extract_features(&proj, &cpm);
+    let ord = weighted_order(&proj, &feats, &FeatureVector { lst: 1.0, ..Default::default() });
+    assert_eq!(ord, vec!["A", "B"]);
+}
+
+#[test]
+fn golden_36_agent_system_one() {
+    use solvarium_core::agent_system_one::{
+        SystemOneProviderConfig, choice_q, http_error_message, noul_q, system_one_request,
+    };
+    use std::collections::BTreeMap;
+
+    let qs = BTreeMap::from([
+        ("op".into(), choice_q("Pick op", BTreeMap::from([("a".into(), "A".into())]))),
+        ("s".into(), noul_q("Shorter?")),
+    ]);
+    let req = system_one_request(
+        &SystemOneProviderConfig {
+            base_url: Some("https://api.typesafe.ai/".into()),
+            api_key: Some("k".into()),
+            model: None,
+        },
+        json!({"x": 1}),
+        qs,
+    );
+    assert_eq!(req.url, "https://api.typesafe.ai/systemone");
+    assert_eq!(req.body.model, "jev-latest");
+    assert!(http_error_message(429, "").contains("429"));
+}
+
+#[test]
+fn golden_37_agent_builder_score() {
+    use solvarium_core::agent_builder_score::{
+        BuilderActivityLike, BuilderPredRef, BuilderSpecLike, CpmEval, open_end_count, score_build,
+    };
+    use std::collections::HashMap;
+
+    let acts = vec![
+        BuilderActivityLike { id: "A1".into(), preds: vec![], wbs: Some("P1".into()) },
+        BuilderActivityLike { id: "A2".into(), preds: vec![BuilderPredRef::Id("A1".into())], wbs: Some("P2".into()) },
+    ];
+    assert_eq!(open_end_count(&acts), 0);
+    let spec = BuilderSpecLike {
+        wbs: vec!["P1".into(), "P2".into()],
+        activities: acts.clone(),
+        sequences: vec![("A1".into(), "A2".into())],
+    };
+    let cpm = CpmEval {
+        ok: true,
+        makespan: Some(10.0),
+        starts: HashMap::from([("A1".into(), 0.0), ("A2".into(), 5.0)]),
+        dcma_fails: 0,
+    };
+    assert_eq!(score_build(&spec, &cpm, &spec, &acts, &cpm).score, 100);
+}
+
+#[test]
+fn golden_38_agent_jev_edit() {
+    use solvarium_core::agent_jev_edit::{
+        CandidateActivity, ParsedAmount, amount_of, candidate_activities, expand_shorthand,
+    };
+
+    assert_eq!(amount_of("extend by 15%"), Some(ParsedAmount { pct: Some(15.0), days: None }));
+    assert_eq!(amount_of("delay two weeks"), Some(ParsedAmount { pct: None, days: Some(14) }));
+    assert!(expand_shorthand("DSV demob").contains("dive support vessel (DSV)"));
+    let acts = vec![CandidateActivity { id: "A1".into(), name: "Mobilise heavy lift vessel".into(), wbs: "Marine".into() }];
+    assert_eq!(candidate_activities(&acts, "HLV mob", 5).len(), 1);
+}
+
+#[test]
+fn golden_39_agent_compare_drop() {
+    use solvarium_core::agent_compare_drop::{
+        ActiveProjectInfo, DatedRevision, ProjectUpdateMatch, by_data_date, compare_route,
+    };
+
+    let act = ActiveProjectInfo { id: Some("42".into()), code: Some("P42".into()) };
+    let m = ProjectUpdateMatch { project_id: "42".into(), blocked: false, ..Default::default() };
+    assert_eq!(compare_route(Some(&act), Some(&m)), "update");
+    let (a, b) = by_data_date(
+        DatedRevision { key: "r2".into(), data_date: Some("2026-09-01".into()) },
+        DatedRevision { key: "r1".into(), data_date: Some("2026-08-01".into()) },
+    );
+    assert_eq!(a.key, "r1");
+    assert_eq!(b.key, "r2");
+}
+
+#[test]
+fn golden_40_agent_progress_attach() {
+    use solvarium_core::agent_progress_attach::{cell_date, progress_from_grid};
+
+    assert_eq!(cell_date(&json!("2026-08-05")), "05/08/2026");
+    let grid = vec![
+        vec![json!("Activity ID"), json!("Proposed %"), json!("Remaining")],
+        vec![json!("A1"), json!("50%"), json!(5)],
+    ];
+    let r = progress_from_grid(&grid, "week12.xlsx");
+    assert!(r.ok);
+    assert_eq!(r.rows.unwrap()[0].pct, Some(50.0));
+}
+
+#[test]
+fn golden_41_agent_cost_actuals() {
+    use solvarium_core::agent_cost_actuals::{amount_of, apply_cost_fix, cost_changes, cost_sheet};
+    use std::collections::BTreeMap;
+
+    assert_eq!(amount_of(&json!("(2,500.50)")), Some(-2500.5));
+    let rows = vec![vec![json!("Cost Code"), json!("Budget"), json!("Actual Cost")]];
+    assert!(cost_sheet(&rows).is_some());
+    let proj = json!({"activities": [{"id": "A1", "name": "Excavate", "actCost": 100}]});
+    let ch = cost_changes(&proj, &BTreeMap::from([("A1".into(), 250.0)]));
+    assert_eq!(ch.len(), 1);
+    let fixed = apply_cost_fix(&proj, &json!({"acts": [["A1", 250.0]]}));
+    assert_eq!(fixed["activities"][0]["actCost"], json!(250.0));
+}
+
+#[test]
+fn golden_42_agent_file_role() {
+    use solvarium_core::agent_file_role::{FileSniff, ext_of, file_role, refusal, sheet_kind, text_table};
+
+    assert_eq!(ext_of("folder/plan.XER"), "xer");
+    assert_eq!(file_role("plan.xer", &FileSniff::default()), "schedule");
+    assert_eq!(file_role("claim.pdf", &FileSniff::default()), "document");
+    let tbl = text_table("Name,Start,Finish\nA1,2026-01-01,2026-01-05\n").unwrap();
+    let grid: Vec<Vec<Value>> = tbl.into_iter().map(|r| r.into_iter().map(Value::String).collect()).collect();
+    assert_eq!(sheet_kind(&grid), "task-table");
+    assert!(refusal("old.xls", &FileSniff::default()).contains(".xlsx"));
+}
+
+#[test]
+fn golden_43_agent_doc_risks() {
+    use solvarium_core::agent_doc_risks::{WikiFact, WikiFactCite, doc_risks};
+
+    let facts = vec![
+        WikiFact { key: "risk".into(), value: "Barge delay".into(), cite: WikiFactCite { doc: "R.pdf".into(), revision: json!(1), loc: "p.1".into() } },
+        WikiFact { key: "activities".into(), value: "A1".into(), cite: WikiFactCite { doc: "R.pdf".into(), revision: json!(1), loc: "p.1".into() } },
+        WikiFact { key: "probability".into(), value: "40%".into(), cite: WikiFactCite { doc: "R.pdf".into(), revision: json!(1), loc: "p.1".into() } },
+        WikiFact { key: "impact".into(), value: "2 / 5 / 10".into(), cite: WikiFactCite { doc: "R.pdf".into(), revision: json!(1), loc: "p.1".into() } },
+    ];
+    let r = doc_risks(&facts, &["A1".into()], &[]);
+    assert_eq!(r.rows.len(), 1);
+    assert!(r.questions.is_empty());
+}
+
+#[test]
+fn golden_44_agent_first_look() {
+    use solvarium_core::agent_first_look::{first_line, is_grounded, merge_usage, rank_questions};
+    use std::collections::BTreeMap;
+
+    let merged = merge_usage(
+        &BTreeMap::from([("drag".into(), 4)]),
+        &BTreeMap::from([("float".into(), 9)]),
+    );
+    let ranked = rank_questions(&merged.iter().map(|(k, &v)| (k.clone(), i64::from(v))).collect(), 4);
+    assert_eq!(ranked[0], "float");
+    assert_eq!(first_line(&["**Top:**".into(), "- Item 1".into()]), "Top: Item 1");
+    assert!(is_grounded("5 critical tasks", "5 critical tasks"));
+    assert!(!is_grounded("7 critical tasks", "5 critical tasks"));
+}
+
+#[test]
+fn golden_45_agent_period_update() {
+    use solvarium_core::agent_period_update::{UpdateActivity, UpdatePred, cadence_dates, out_of_seq};
+
+    assert_eq!(
+        cadence_dates("2026-01-01", "weekly", "2026-01-15").unwrap(),
+        vec!["2026-01-08", "2026-01-15"]
+    );
+    let oos = out_of_seq(&[
+        UpdateActivity { id: "A1".into(), status: Some("Active".into()), act_start: Some(0), act_finish: None, preds: vec![] },
+        UpdateActivity { id: "A2".into(), status: Some("Active".into()), act_start: Some(2), act_finish: None, preds: vec![UpdatePred { id: "A1".into(), link_type: "FS".into() }] },
+    ]);
+    assert!(oos.contains("A2"));
+}
+
+#[test]
+fn golden_46_agent_steps() {
+    use solvarium_core::agent_steps::{BuildStepsOptions, build_processing_steps, format_elapsed, mode_reply};
+
+    assert_eq!(format_elapsed(Some(2500.0)), "2.5s");
+    let steps = build_processing_steps(&BuildStepsOptions {
+        template_id: "critical".into(),
+        elapsed_ms: Some(1200),
+        ..Default::default()
+    });
+    assert_eq!(steps.len(), 6);
+    let ask = mode_reply(&json!({"text": "Shorten", "proposal": {"edits": []}}), Some("ask"));
+    assert!(ask.get("proposal").is_none());
+}
+
+#[test]
+fn golden_47_agent_sub_merge() {
+    use solvarium_core::agent_sub_merge::plan_sub_merge;
+
+    let master = json!({"activities": [{"id": "M1", "name": "Handover", "dur": 0, "preds": []}]});
+    let sub = json!({"name": "ELEC", "activities": [{"id": "M1", "name": "Handover", "dur": 0, "preds": []}, {"id": "E2", "name": "Cable", "dur": 4, "preds": [{"id": "M1"}]}, {"id": "E3", "name": "Test", "dur": 2, "preds": [{"id": "E2"}]}]});
+    let plan = plan_sub_merge(&master, &sub, 0, Some("ELEC.xer"), None);
+    assert!(plan.ok);
+    assert_eq!(plan.mode.as_deref(), Some("insert"));
+    assert_eq!(plan.prefix.as_deref(), Some("ELEC-"));
+}
+
+#[test]
+fn golden_48_agent_spider_answers() {
+    use solvarium_core::agent_spider_answers::{
+        SpiderRowInput, SpiderViewInput, answer_spider_query, spider_facts_head, spider_impact,
+    };
+
+    let view = SpiderViewInput {
+        rsc: false,
+        dur_plan_d: 10.0,
+        dur_plan_h: 80.0,
+        finish_text: "2026-08-01 17:00".into(),
+        cpm_dur_d: 10.0,
+        cpm_dur_h: 80.0,
+        has_run: false,
+        has_drag: false,
+        drag_cal: "activity".into(),
+        rows: vec![SpiderRowInput {
+            id: "A1".into(),
+            name: "Pile".into(),
+            start_text: "2026-07-20 08:00".into(),
+            finish_text: "2026-08-01 17:00".into(),
+            ls_text: "2026-07-20 08:00".into(),
+            tf_text: "0h (0d)".into(),
+            rc_text: "—".into(),
+            tf_h: Some(0.0),
+            critical: true,
+            drag_h: None,
+            drag_text: None,
+        }],
+    };
+    let ans = answer_spider_query(&json!({"type": "duration"}), &view).unwrap();
+    assert!(ans.contains("10 wd (80 h of working time)"));
+    assert!(spider_facts_head(&view).contains("Spider CPM finish"));
+    assert_eq!(spider_impact(10.0, 8.5, "2026-07-30 17:00").delta, -1.5);
+}
+
+#[test]
+fn golden_49_agent_planner_checks() {
+    use solvarium_core::agent_planner_checks::{PlannerReviewInput, planner_review};
+
+    let r = planner_review(&PlannerReviewInput::default());
+    assert_eq!(r.checks.len(), 9);
+}
+
+#[test]
+fn golden_50_wave3_malformed_and_utf8_zero_panic_sweep() {
+    use solvarium_core::{
+        agent_compare_drop::{DatedRevision, by_data_date, compare_route},
+        agent_cost_actuals::{amount_of as cost_amount, cost_sheet},
+        agent_doc_risks::doc_risks,
+        agent_file_role::{FileSniff, file_role, refusal, text_table},
+        agent_first_look::{first_line, is_grounded},
+        agent_jev_edit::{amount_of as jev_amount, expand_shorthand},
+        agent_period_update::cadence_dates,
+        agent_progress_attach::{cell_date, progress_from_grid},
+        agent_steps::{format_elapsed, mode_reply},
+        agent_sub_merge::plan_sub_merge,
+        plugin_dev_editor::{highlight, lint, mode_of},
+        plugin_ext_edits::ext_change,
+        plugin_make_mod::{coerce_plan, plan_from_model, plan_from_text},
+        plugin_wasm_rule::{instrument, wasm_hash},
+    };
+
+    let junk = "💥 日本語 🚀 \0\n\t{}[]<>'\"\\";
+    assert!(!coerce_plan(&Value::Null).ok);
+    assert!(!plan_from_text(junk).ok);
+    assert!(plan_from_model(junk).is_none());
+    assert!(!instrument(junk.as_bytes()).ok);
+    assert_eq!(wasm_hash(junk.as_bytes()).len(), 8);
+    assert!(!ext_change(&Value::Null, &Value::Null, |_| None, |_| Err("bad".into())).ok);
+    let _ = mode_of(junk);
+    let _ = highlight(junk, "js");
+    let _ = highlight(junk, "html");
+    let _ = highlight(junk, "css");
+    let _ = lint(junk, "json", junk);
+    let _ = jev_amount(junk);
+    let _ = expand_shorthand(junk);
+    assert_eq!(compare_route(None, None), "apart");
+    let _ = by_data_date(
+        DatedRevision { key: junk.into(), data_date: Some(junk.into()) },
+        DatedRevision { key: "b".into(), data_date: None },
+    );
+    let _ = cell_date(&json!(junk));
+    assert!(!progress_from_grid(&[], junk).ok);
+    assert_eq!(cost_amount(&json!(junk)), None);
+    assert!(cost_sheet(&[]).is_none());
+    let _ = file_role(junk, &FileSniff { text: Some(junk), ..Default::default() });
+    let _ = refusal(junk, &FileSniff::default());
+    let _ = text_table(junk);
+    assert!(doc_risks(&[], &[], &[]).rows.is_empty());
+    let _ = first_line(&[junk.into()]);
+    let _ = is_grounded(junk, junk);
+    assert!(cadence_dates(junk, "weekly", junk).is_err());
+    assert_eq!(format_elapsed(Some(f64::NAN)), "");
+    let _ = mode_reply(&Value::Null, Some("ask"));
+    assert!(!plan_sub_merge(&Value::Null, &Value::Null, 0, None, None).ok);
+}

@@ -40,7 +40,7 @@ registerHooks({
 
 // Read-only JS/TS reference imports
 import { validateProject, issueText, issueLines, newIssues } from '../src/engine/validate.ts';
-import { findCycle, cycleMessage } from '../src/engine/engine.js';
+import { findCycle, cycleMessage, makeCalendar } from '../src/engine/engine.js';
 import { hasResourceDemand } from '../src/engine/resourceDemand.ts';
 import {
   isKey,
@@ -163,6 +163,65 @@ import {
   detectParadePatterns,
   detectInterfaces,
 } from '../src/agent/projectSummary.ts';
+// Wave 3 read-only JS/TS reference imports (20 modules)
+const {
+  wantsMakeMod,
+  coercePlan,
+  planFromText,
+  planFromModel,
+  draftOf,
+  checkDraft,
+  previewOf,
+} = await import('../src/plugins/makeMod.ts');
+const { fits: guardFits } = await import('../src/plugins/guard.ts');
+const { wasmHash, instrument: instrumentWasm } = await import('../src/plugins/wasmRule.ts');
+const { extChange, applyExt } = await import('../src/plugins/extEdits.ts');
+const { modeOf: devModeOf, highlight: devHighlight, lint: devLint } = await import('../src/plugins/devEditor.ts');
+const {
+  skillCheck: arclSkillCheck,
+  arclPlace,
+  extractFeatures: arclExtractFeatures,
+  weightedOrder: arclWeightedOrder,
+  detectClass: arclDetectClass,
+} = await import('../src/engine/arcl.ts');
+const { choiceQ, noulQ, systemOneRequest } = await import('../src/agent/systemOne.ts');
+const { openEndCount, scoreBuild } = await import('../src/agent/builderScore.ts');
+const {
+  amountOf: jevAmountOf,
+  expandShorthand: jevExpandShorthand,
+  candidateActivities,
+} = await import('../src/agent/jevEdit.ts');
+const { compareRoute, byDataDate } = await import('../src/agent/compareDrop.ts');
+const { cellDate, progressFromGrid } = await import('../src/agent/progressAttach.ts');
+const {
+  amountOf: costAmountOf,
+  costSheet,
+  costChanges,
+  applyCostFix,
+} = await import('../src/agent/costActuals.ts');
+const {
+  extOf: fileExtOf,
+  sheetKind,
+  textTable,
+  fileRole,
+  refusal: fileRefusal,
+} = await import('../src/agent/fileRole.js');
+const { docRisks } = await import('../src/agent/docRisks.ts');
+const { firstLine, mergeUsage, rankQuestions } = await import('../src/agent/firstLook.ts');
+const { cadenceDates, outOfSeq } = await import('../src/agent/update/periodUpdate.ts');
+const {
+  buildMatchGroups,
+  formatElapsed,
+  modeReply,
+} = await import('../src/agent/steps.ts');
+const { planSubMerge } = await import('../src/agent/subMerge.ts');
+const {
+  spiderAgentView,
+  answerSpiderQuery,
+  spiderFacts,
+  spiderImpact,
+} = await import('../src/agent/spiderAnswers.ts');
+const { plannerReview } = await import('../src/agent/plannerChecks.ts');
 import {
   crewDur,
   crewable,
@@ -1291,6 +1350,752 @@ const cases = [
       };
     },
   },
+  // =========================================================================
+  // Wave 3 Parity Cases (20 modules: plugins 100%, engine 100%, 14 agent)
+  // =========================================================================
+  {
+    name: '29 plugin makeMod planner + draft + preview',
+    req: {
+      op: 'plugin_make_mod',
+      payload: {
+        texts: [
+          'make a mod that warns if finish slips more than 7 days',
+          'create a mod /top-crit showing top 5 critical activities',
+          'make a mod that deletes all activities',
+          'show critical path',
+        ],
+        coerce: { template: 'panel', filter: 'longest', limit: 8 },
+        modelRaw: 'Sure: {"template":"band","metric":"critical","threshold":4}',
+        draftText: 'create a mod /top-crit showing top 5 critical activities',
+        previewData: {
+          acts: [
+            { id: 'A1', name: 'Piling', dur: 5 },
+            { id: 'A2', name: 'Deck', dur: 3 },
+          ],
+          cpm: {
+            finish: 8,
+            finishDate: '2026-08-01',
+            activities: [
+              { id: 'A1', tf: 0, es: 0, critical: true },
+              { id: 'A2', tf: 2, es: 5, critical: false },
+            ],
+          },
+        },
+      },
+    },
+    js: () => {
+      const texts = [
+        'make a mod that warns if finish slips more than 7 days',
+        'create a mod /top-crit showing top 5 critical activities',
+        'make a mod that deletes all activities',
+        'show critical path',
+      ];
+      const d = draftOf(planFromText('create a mod /top-crit showing top 5 critical activities').plan);
+      const pvData = {
+        acts: [
+          { id: 'A1', name: 'Piling', dur: 5 },
+          { id: 'A2', name: 'Deck', dur: 3 },
+        ],
+        cpm: {
+          finish: 8,
+          finishDate: '2026-08-01',
+          activities: [
+            { id: 'A1', tf: 0, es: 0, critical: true },
+            { id: 'A2', tf: 2, es: 5, critical: false },
+          ],
+        },
+      };
+      return {
+        wants: texts.map((t) => wantsMakeMod(t)),
+        plans: texts.map((t) => planFromText(t)),
+        coerced: coercePlan({ template: 'panel', filter: 'longest', limit: 8 }),
+        fromModel: planFromModel('Sure: {"template":"band","metric":"critical","threshold":4}'),
+        draftCheck: checkDraft(d),
+        preview: previewOf(d, pvData),
+      };
+    },
+  },
+  {
+    name: '30 plugin guard fits() schema validator',
+    req: {
+      op: 'plugin_guard',
+      payload: {
+        fits: [
+          ['string', 'ok'],
+          ['string', 12],
+          ['number', 3.5],
+          ['boolean', true],
+          ['string[]', ['a', 'b']],
+          ['string | null', null],
+          ['"FS" | "SS"', 'SS'],
+          ['"FS" | "SS"', 'FF'],
+          ['object', { a: 1 }],
+        ],
+      },
+    },
+    js: () => ({
+      fits: [
+        ['string', 'ok'],
+        ['string', 12],
+        ['number', 3.5],
+        ['boolean', true],
+        ['string[]', ['a', 'b']],
+        ['string | null', null],
+        ['"FS" | "SS"', 'SS'],
+        ['"FS" | "SS"', 'FF'],
+        ['object', { a: 1 }],
+      ].map(([t, v]) => guardFits(t, v)),
+    }),
+  },
+  {
+    name: '31 plugin wasmRule hash + fuel instrumentation',
+    req: {
+      op: 'plugin_wasm_rule',
+      payload: {
+        bytes: [
+          0x00, 0x61, 0x73, 0x6d, 0x01, 0x00, 0x00, 0x00,
+          0x01, 0x05, 0x01, 0x60, 0x00, 0x01, 0x7f,
+          0x03, 0x02, 0x01, 0x00,
+          0x07, 0x05, 0x01, 0x01, 0x66, 0x00, 0x00,
+          0x0a, 0x06, 0x01, 0x04, 0x00, 0x41, 0x2a, 0x0b,
+        ],
+        badBytes: [0x00, 0x61, 0x73, 0x6d, 0x01, 0x00, 0x00, 0x00, 0x02, 0x01, 0x00],
+      },
+    },
+    js: () => {
+      const b = new Uint8Array([
+        0x00, 0x61, 0x73, 0x6d, 0x01, 0x00, 0x00, 0x00,
+        0x01, 0x05, 0x01, 0x60, 0x00, 0x01, 0x7f,
+        0x03, 0x02, 0x01, 0x00,
+        0x07, 0x05, 0x01, 0x01, 0x66, 0x00, 0x00,
+        0x0a, 0x06, 0x01, 0x04, 0x00, 0x41, 0x2a, 0x0b,
+      ]);
+      const r = instrumentWasm(b);
+      const bad = instrumentWasm(new Uint8Array([0x00, 0x61, 0x73, 0x6d, 0x01, 0x00, 0x00, 0x00, 0x02, 0x01, 0x00]));
+      return {
+        hash: wasmHash(b),
+        ok: r.ok,
+        outBytes: Array.from(r.bytes),
+        badOk: bad.ok,
+        badError: bad.error,
+      };
+    },
+  },
+  {
+    name: '32 plugin extEdits insert_activity validation & apply',
+    req: {
+      op: 'plugin_ext_edits',
+      payload: {
+        project: {
+          defaultCal: 'std',
+          calendars: { std: {} },
+          activities: [
+            { id: 'A1', name: 'Start', dur: 5, preds: [] },
+            { id: 'A2', name: 'End', dur: 3, preds: [{ id: 'A1', type: 'FS', lag: 0 }] },
+          ],
+        },
+        cs: {
+          edits: [
+            {
+              field: 'insert_activity',
+              activityId: 'A1B',
+              after: { name: 'QA Hold', dur: 2, preds: [{ id: 'A1' }], succs: [{ id: 'A2', type: 'FS', lag: 1 }] },
+            },
+          ],
+        },
+      },
+    },
+    js: () => {
+      const proj = {
+        defaultCal: 'std',
+        calendars: { std: {} },
+        activities: [
+          { id: 'A1', name: 'Start', dur: 5, preds: [] },
+          { id: 'A2', name: 'End', dur: 3, preds: [{ id: 'A1', type: 'FS', lag: 0 }] },
+        ],
+      };
+      const cs = {
+        edits: [
+          {
+            field: 'insert_activity',
+            activityId: 'A1B',
+            after: { name: 'QA Hold', dur: 2, preds: [{ id: 'A1' }], succs: [{ id: 'A2', type: 'FS', lag: 1 }] },
+          },
+        ],
+      };
+      const r = extChange(proj, cs, { dayOf: () => 10, solve: () => ({ ok: true }) });
+      const applied = applyExt(proj, r.structural);
+      return { ok: r.ok, rows: r.rows, appliedCount: applied.activities.length };
+    },
+  },
+  {
+    name: '33 plugin devEditor modeOf + highlight + lint',
+    req: {
+      op: 'plugin_dev_editor',
+      payload: {
+        paths: ['mod.js', 'panel.HTML', 'style.css', 'data.json', 'notes.txt'],
+        code: 'const x = sol.cpm.current(); // ok',
+        mode: 'js',
+        lintCode: 'function f() {\n  return [1, 2;\n}',
+        lintMode: 'js',
+        lintPath: 'mod.js',
+      },
+    },
+    js: () => ({
+      modes: ['mod.js', 'panel.HTML', 'style.css', 'data.json', 'notes.txt'].map((p) => devModeOf(p)),
+      highlight: devHighlight('const x = sol.cpm.current(); // ok', 'js'),
+      lint: devLint('function f() {\n  return [1, 2;\n}', 'js', 'mod.js'),
+    }),
+  },
+  {
+    name: '34 engine arcl skillCheck + arclPlace + detectClass + weightedOrder',
+    req: {
+      op: 'engine_arcl',
+      payload: {
+        project: {
+          horizon: 20,
+          defaultCal: 'c7',
+          calendars: { c7: { isWork: Array(25).fill(1), week: [1, 1, 1, 1, 1, 1, 1] } },
+          resources: [{ id: 'R1', name: 'CNC', cap: 1 }],
+          activities: [
+            { id: 'A', name: 'Part A', dur: 3, preds: [], req: { R1: 1 } },
+            { id: 'B', name: 'Part B', dur: 2, preds: [], req: { R1: 1 } },
+          ],
+          domain: {
+            kind: 'manufacturing',
+            timeWindows: { B: { release: 1, due: 5 } },
+            skills: { resources: { R1: ['mill'] }, needs: { A: ['mill'] } },
+            setupTimes: [{ res: 'R1', from: 'A', to: 'B', dur: 2 }],
+          },
+        },
+        priority: ['A', 'B'],
+        isFast: false,
+        cpm: { makespan: 3, LS: { A: 0, B: 1 }, TF: { A: 0, B: 1 }, EF: { A: 3, B: 2 } },
+        weights: { lst: 1, slk: 0, dur: 0, rload: 0, succ: 0, urg: 0 },
+      },
+    },
+    js: () => {
+      const proj = {
+        horizon: 20,
+        defaultCal: 'c7',
+        calendars: { c7: makeCalendar('c7', 'c7', [1, 1, 1, 1, 1, 1, 1], 0, 20) },
+        resources: [{ id: 'R1', name: 'CNC', cap: 1 }],
+        activities: [
+          { id: 'A', name: 'Part A', dur: 3, preds: [], req: { R1: 1 } },
+          { id: 'B', name: 'Part B', dur: 2, preds: [], req: { R1: 1 } },
+        ],
+        domain: {
+          kind: 'manufacturing',
+          timeWindows: { B: { release: 1, due: 5 } },
+          skills: { resources: { R1: ['mill'] }, needs: { A: ['mill'] } },
+          setupTimes: [{ res: 'R1', from: 'A', to: 'B', dur: 2 }],
+        },
+      };
+      const pl = arclPlace(proj, ['A', 'B']);
+      const feats = arclExtractFeatures(proj);
+      const ord = arclWeightedOrder(proj, feats, { lst: 1, slk: 0, dur: 0, rload: 0, succ: 0, urg: 0 });
+      return {
+        skillCheck: arclSkillCheck(proj),
+        placed: {
+          ok: pl.ok,
+          S: pl.S,
+          F: pl.F,
+          makespan: pl.makespan,
+          makespanWd: pl.makespanWd,
+          violations: pl.violations,
+        },
+        detectClass: arclDetectClass(proj),
+        weightedOrder: ord,
+      };
+    },
+  },
+  {
+    name: '35 agent systemOne request builder',
+    req: {
+      op: 'agent_system_one',
+      payload: {
+        provider: { baseUrl: 'https://api.typesafe.ai///', apiKey: 'ts_key', model: '' },
+        state: { request: 'shorten piling by 2 days' },
+      },
+    },
+    js: () =>
+      systemOneRequest(
+        { baseUrl: 'https://api.typesafe.ai///', apiKey: 'ts_key', model: '' },
+        { request: 'shorten piling by 2 days' },
+        {
+          op: choiceQ('Pick op', { none: 'None', cut: 'Cut' }),
+          shorter: noulQ('Is it shorter?'),
+        },
+      ),
+  },
+  {
+    name: '36 agent builderScore openEndCount + scoreBuild',
+    req: {
+      op: 'agent_builder_score',
+      payload: {
+        refSpec: {
+          wbs: ['Eng', 'Build'],
+          activities: [
+            { id: 'A1', preds: [], wbs: 'Eng' },
+            { id: 'A2', preds: ['A1'], wbs: 'Build' },
+          ],
+          sequences: [['A1', 'A2']],
+        },
+        gotSpec: {
+          wbs: ['Eng', 'Build'],
+          activities: [
+            { id: 'A1', preds: [], wbs: 'Eng' },
+            { id: 'A2', preds: ['A1'], wbs: 'Build' },
+          ],
+        },
+        gotActs: [
+          { id: 'A1', preds: [], wbs: 'Eng' },
+          { id: 'A2', preds: ['A1'], wbs: 'Build' },
+        ],
+        refCpm: { ok: true, makespan: 10, S: { A1: 0, A2: 5 }, dcmaFails: 2 },
+        gotCpm: { ok: true, makespan: 10, S: { A1: 0, A2: 5 }, dcmaFails: 2 },
+      },
+    },
+    js: () => {
+      const cal = makeCalendar('c', 'c', [1, 1, 1, 1, 1, 1, 1], 0, 25);
+      const proj = {
+        horizon: 25,
+        defaultCal: 'c',
+        calendars: { c: cal },
+        resources: [],
+        activities: [
+          { id: 'A1', name: 'Eng', dur: 5, preds: [], wbs: 'Eng', req: {} },
+          { id: 'A2', name: 'Build', dur: 5, preds: [{ id: 'A1', type: 'FS', lag: 0 }], wbs: 'Build', req: {} },
+        ],
+      };
+      const spec = { wbs: ['Eng', 'Build'], activities: proj.activities, sequences: [['A1', 'A2']] };
+      return {
+        openEnds: openEndCount(proj),
+        score: scoreBuild({ spec, project: proj }, { spec, project: proj }),
+      };
+    },
+  },
+  {
+    name: '37 agent jevEdit amountOf + expandShorthand + candidateActivities',
+    req: {
+      op: 'agent_jev_edit',
+      payload: {
+        messages: ['cut 20 percent', 'add two weeks', '3 more days', 'no number'],
+        shorthand: 'HLV mob and DSV demob due to WOW',
+        activities: [
+          { id: 'A1', name: 'Mobilise heavy lift vessel', wbs: 'Offshore' },
+          { id: 'A2', name: 'Concrete pour', wbs: 'Civil' },
+        ],
+        candMsg: 'HLV mob delayed 2 days',
+        max: 10,
+      },
+    },
+    js: () => ({
+      amounts: ['cut 20 percent', 'add two weeks', '3 more days', 'no number'].map((m) => jevAmountOf(m)),
+      expanded: jevExpandShorthand('HLV mob and DSV demob due to WOW'),
+      cands: candidateActivities(
+        {
+          activities: [
+            { id: 'A1', name: 'Mobilise heavy lift vessel', wbs: 'Offshore' },
+            { id: 'A2', name: 'Concrete pour', wbs: 'Civil' },
+          ],
+        },
+        'HLV mob delayed 2 days',
+        10,
+      ).map((a) => a.id),
+    }),
+  },
+  {
+    name: '38 agent compareDrop compareRoute + byDataDate',
+    req: {
+      op: 'agent_compare_drop',
+      payload: {
+        active: { id: 'p1', code: 'PRJ1' },
+        match: { projectId: 'p1', code: 'PRJ1', blocked: false },
+        a: { key: 'newer', dataDate: '2026-08-15' },
+        b: { key: 'older', dataDate: '2026-07-01' },
+      },
+    },
+    js: () => {
+      const route = compareRoute({ active: { project: { id: 'p1', code: 'PRJ1' } }, match: { projectId: 'p1', code: 'PRJ1', blocked: false } });
+      const [first, second] = byDataDate({ key: 'newer', dataDate: '2026-08-15' }, { key: 'older', dataDate: '2026-07-01' });
+      return { route, ordered: [first.key, second.key] };
+    },
+  },
+  {
+    name: '39 agent progressAttach cellDate + progressFromGrid',
+    req: {
+      op: 'agent_progress_attach',
+      payload: {
+        dates: ['2026-07-15', '15/07/2026', 46218, ''],
+        grid: [
+          ['Status date', '2026-07-20'],
+          ['Activity ID', 'Proposed %', 'Actual Start', 'Remaining'],
+          ['A10', '65%', '2026-07-01', 4],
+        ],
+        name: 'weekly_progress.xlsx',
+      },
+    },
+    js: () => ({
+      dates: ['2026-07-15', '15/07/2026', 46218, ''].map((d) => cellDate(d)),
+      result: progressFromGrid(
+        [
+          ['Status date', '2026-07-20'],
+          ['Activity ID', 'Proposed %', 'Actual Start', 'Remaining'],
+          ['A10', '65%', '2026-07-01', 4],
+        ],
+        'weekly_progress.xlsx',
+      ),
+    }),
+  },
+  {
+    name: '40 agent costActuals amountOf + costSheet + costChanges + applyCostFix',
+    req: {
+      op: 'agent_cost_actuals',
+      payload: {
+        cells: ['12,500.00', '(1,200)', '1.234,50', '£ 900', 'N/A'],
+        rows: [
+          ['Cost Code', 'Description', 'Budget (USD)', 'Actual to Date (USD)'],
+          ['A10', 'Piling', '10,000', '4,500'],
+        ],
+        project: { activities: [{ id: 'A10', name: 'Piling', actCost: 1000 }] },
+        perAct: { A10: 4500 },
+        fix: { acts: [['A10', 4500]], source: { file: 'cost.xlsx' } },
+      },
+    },
+    js: () => ({
+      amounts: ['12,500.00', '(1,200)', '1.234,50', '£ 900', 'N/A'].map((c) => costAmountOf(c)),
+      sheet: costSheet([
+        ['Cost Code', 'Description', 'Budget (USD)', 'Actual to Date (USD)'],
+        ['A10', 'Piling', '10,000', '4,500'],
+      ]),
+      changes: costChanges({ activities: [{ id: 'A10', name: 'Piling', actCost: 1000 }] }, new Map([['A10', 4500]])),
+      fixed: applyCostFix(
+        { activities: [{ id: 'A10', name: 'Piling', actCost: 1000 }] },
+        { acts: [['A10', 4500]], source: { file: 'cost.xlsx' } },
+      ),
+    }),
+  },
+  {
+    name: '41 agent fileRole extOf + fileRole + refusal + textTable + sheetKind',
+    req: {
+      op: 'agent_file_role',
+      payload: {
+        cases: [
+          { name: 'plan.XER' },
+          { name: 'notice.pdf' },
+          { name: 'mail.msg' },
+          { name: 'update.csv', text: 'Activity ID,Proposed %,Remaining\nA1,50,3\nA2,100,0\n' },
+        ],
+        tableText: 'Name,Start,Finish\nPiling,2026-01-01,2026-01-10\n',
+        grid: [['Name', 'Start', 'Finish'], ['Piling', '2026-01-01', '2026-01-10']],
+      },
+    },
+    js: () => ({
+      items: [
+        { name: 'plan.XER' },
+        { name: 'notice.pdf' },
+        { name: 'mail.msg' },
+        { name: 'update.csv', text: 'Activity ID,Proposed %,Remaining\nA1,50,3\nA2,100,0\n' },
+      ].map((c) => {
+        const sniff = c.text != null ? { text: c.text } : {};
+        return { ext: fileExtOf(c.name), role: fileRole(c.name, sniff), refusal: fileRefusal(c.name, sniff) };
+      }),
+      table: textTable('Name,Start,Finish\nPiling,2026-01-01,2026-01-10\n'),
+      sheetKind: sheetKind([['Name', 'Start', 'Finish'], ['Piling', '2026-01-01', '2026-01-10']]),
+    }),
+  },
+  {
+    name: '42 agent docRisks cited wiki risk extraction',
+    req: {
+      op: 'agent_doc_risks',
+      payload: {
+        facts: [
+          { key: 'risk', value: 'Monsoon delay', cite: { doc: 'Risk.pdf', revision: 1, loc: 'p.2' } },
+          { key: 'activities', value: 'A10, A20', cite: { doc: 'Risk.pdf', revision: 1, loc: 'p.2' } },
+          { key: 'probability', value: '35%', cite: { doc: 'Risk.pdf', revision: 1, loc: 'p.2' } },
+          { key: 'impact', value: '3 / 7 / 14 days', cite: { doc: 'Risk.pdf', revision: 1, loc: 'p.2' } },
+        ],
+        actIds: ['A10', 'A20'],
+        register: [],
+      },
+    },
+    js: () =>
+      docRisks(
+        [
+          { key: 'risk', value: 'Monsoon delay', cite: { doc: 'Risk.pdf', revision: 1, loc: 'p.2' } },
+          { key: 'activities', value: 'A10, A20', cite: { doc: 'Risk.pdf', revision: 1, loc: 'p.2' } },
+          { key: 'probability', value: '35%', cite: { doc: 'Risk.pdf', revision: 1, loc: 'p.2' } },
+          { key: 'impact', value: '3 / 7 / 14 days', cite: { doc: 'Risk.pdf', revision: 1, loc: 'p.2' } },
+        ],
+        { project: { activities: [{ id: 'A10' }, { id: 'A20' }] }, register: [] },
+      ),
+  },
+  {
+    name: '43 agent firstLook mergeUsage + rankQuestions + firstLine',
+    req: {
+      op: 'agent_first_look',
+      payload: {
+        stored: { float: 5, unknown: 99 },
+        fresh: { crash: 12, float: 2 },
+        n: 4,
+        lines: ['**Critical:**', '- A10 Piling'],
+      },
+    },
+    js: () => {
+      const merged = mergeUsage({ float: 5, unknown: 99 }, { crash: 12, float: 2 });
+      return {
+        merged,
+        ranked: rankQuestions(merged, 4),
+        firstLine: firstLine(['**Critical:**', '- A10 Piling']),
+      };
+    },
+  },
+  {
+    name: '44 agent periodUpdate cadenceDates + outOfSeq',
+    req: {
+      op: 'agent_period_update',
+      payload: {
+        start: '2026-01-01',
+        until: '2026-03-31',
+        activities: [
+          { id: 'A1', status: 'Active', actStart: 0, preds: [] },
+          { id: 'A2', status: 'Active', actStart: 3, preds: [{ id: 'A1', type: 'FS' }] },
+        ],
+      },
+    },
+    js: () => {
+      const acts = [
+        { id: 'A1', status: 'Active', actStart: 0, preds: [] },
+        { id: 'A2', status: 'Active', actStart: 3, preds: [{ id: 'A1', type: 'FS' }] },
+      ];
+      const byId = new Map(acts.map((a) => [a.id, a]));
+      return {
+        weekly: cadenceDates('2026-01-01', 'weekly', '2026-03-31'),
+        monthly: cadenceDates('2026-01-01', 'monthly', '2026-03-31'),
+        outOfSeq: [...outOfSeq({ project: { activities: acts }, byId })].sort(),
+      };
+    },
+  },
+  {
+    name: '45 agent steps formatElapsed + buildMatchGroups + modeReply',
+    req: {
+      op: 'agent_steps',
+      payload: {
+        ms: [null, 40, 350, 1560],
+        matches: [{ label: 'WBS: Civil', count: 1, ids: ['A1'] }],
+        activities: [{ id: 'A1', name: 'Piling', dur: 5, wbs: 'Civil' }],
+        msg: { text: 'Shorten by 2d', proposal: { summary: 'Shorten by 2d', edits: [] } },
+      },
+    },
+    js: () => ({
+      elapsed: [null, 40, 350, 1560].map((v) => formatElapsed(v)),
+      groups: buildMatchGroups([{ label: 'WBS: Civil', count: 1, ids: ['A1'] }], {
+        activities: [{ id: 'A1', name: 'Piling', dur: 5, wbs: 'Civil' }],
+      }),
+      ask: modeReply({ text: 'Shorten by 2d', proposal: { summary: 'Shorten by 2d', edits: [] } }, 'ask'),
+      plan: modeReply({ text: 'Shorten by 2d', proposal: { summary: 'Shorten by 2d', edits: [] } }, 'plan'),
+    }),
+  },
+  {
+    name: '46 agent subMerge planSubMerge insert mode + milestone tie',
+    req: {
+      op: 'agent_sub_merge',
+      payload: {
+        master: {
+          defaultCal: 'c',
+          horizon: 50,
+          calendars: { c: { id: 'c', name: 'c', week: [1, 1, 1, 1, 1, 0, 0], day0: 0 } },
+          resources: [],
+          activities: [
+            { id: 'A1', name: 'Site Handover', dur: 0, preds: [], wbs: 'Main' },
+            { id: 'A2', name: 'Structure', dur: 10, preds: [{ id: 'A1', type: 'FS', lag: 0 }], wbs: 'Main' },
+          ],
+        },
+        sub: {
+          name: 'MEP_Sub',
+          defaultCal: 'c',
+          calendars: { c: { id: 'c', name: 'c', week: [1, 1, 1, 1, 1, 0, 0], day0: 0 } },
+          resources: [],
+          activities: [
+            { id: 'A1', name: 'Site Handover', dur: 0, preds: [] },
+            { id: 'M2', name: 'Ductwork', dur: 5, preds: [{ id: 'A1', type: 'FS', lag: 0 }] },
+            { id: 'M3', name: 'Testing', dur: 3, preds: [{ id: 'M2', type: 'FS', lag: 0 }] },
+          ],
+        },
+        offset: 0,
+        name: 'MEP.xer',
+      },
+    },
+    js: () => {
+      const master = {
+        defaultCal: 'c',
+        horizon: 50,
+        calendars: { c: { id: 'c', name: 'c', week: [1, 1, 1, 1, 1, 0, 0], day0: 0 } },
+        resources: [],
+        activities: [
+          { id: 'A1', name: 'Site Handover', dur: 0, preds: [], wbs: 'Main' },
+          { id: 'A2', name: 'Structure', dur: 10, preds: [{ id: 'A1', type: 'FS', lag: 0 }], wbs: 'Main' },
+        ],
+      };
+      const sub = {
+        name: 'MEP_Sub',
+        defaultCal: 'c',
+        calendars: { c: { id: 'c', name: 'c', week: [1, 1, 1, 1, 1, 0, 0], day0: 0 } },
+        resources: [],
+        activities: [
+          { id: 'A1', name: 'Site Handover', dur: 0, preds: [] },
+          { id: 'M2', name: 'Ductwork', dur: 5, preds: [{ id: 'A1', type: 'FS', lag: 0 }] },
+          { id: 'M3', name: 'Testing', dur: 3, preds: [{ id: 'M2', type: 'FS', lag: 0 }] },
+        ],
+      };
+      const r = planSubMerge(master, sub, { offset: 0, name: 'MEP.xer' });
+      return {
+        ok: r.ok,
+        mode: r.mode,
+        phase: r.phase,
+        prefix: r.prefix,
+        added: r.added,
+        renamed: r.renamed,
+        ties: r.ties,
+        skippedTies: r.skippedTies,
+      };
+    },
+  },
+  {
+    name: '47 agent spiderAnswers query + facts + impact',
+    req: {
+      op: 'agent_spider_answers',
+      payload: {
+        view: {
+          rsc: false,
+          dur_plan_d: 12.5,
+          dur_plan_h: 100,
+          finish_text: '2026-08-10 17:00',
+          cpm_dur_d: 12.5,
+          cpm_dur_h: 100,
+          has_run: false,
+          has_drag: false,
+          drag_cal: 'activity',
+          rows: [
+            {
+              id: 'A1',
+              name: 'Piling',
+              start_text: '2026-07-28 08:00',
+              finish_text: '2026-08-10 17:00',
+              ls_text: '2026-07-28 08:00',
+              tf_text: '0h (0d)',
+              rc_text: '—',
+              tf_h: 0,
+              critical: true,
+            },
+          ],
+        },
+        queries: [{ type: 'duration' }, { type: 'critical' }, { type: 'rc_duration' }],
+        before: 12.54,
+        after: 10.22,
+        finishLabel: '2026-08-07 17:00',
+      },
+    },
+    js: () => {
+      const fmt = {
+        date: () => '2026-07-28 08:00',
+        dateLong: () => '2026-08-10 17:00',
+      };
+      const proj = { activities: [{ id: 'A1', name: 'Piling' }] };
+      const byCode = new Map([['A1', { code: 'A1', ES: 0, EF: 10, LS: 0, tfH: 0, critical: true, hammock: false }]]);
+      const view = spiderAgentView({
+        project: proj,
+        sd: { kind: 'cpm', run: null, a: { byCode, project: { durPlanD: 12.5, durPlanH: 100 }, finish: 10 } },
+        fmt,
+      });
+      return {
+        answers: [{ type: 'duration' }, { type: 'critical' }, { type: 'rc_duration' }].map(
+          (q) => answerSpiderQuery(q, view, proj)?.text ?? null,
+        ),
+        head: spiderFacts(view).head,
+        impact: spiderImpact({
+          before: 12.54,
+          after: 10.22,
+          fmt: { date: () => '', dateLong: () => '2026-08-07 17:00' },
+          finishMs: 0,
+        }),
+      };
+    },
+  },
+  {
+    name: '48 agent plannerChecks 9-check principal planner review',
+    req: {
+      op: 'agent_planner_checks',
+      payload: {
+        input: {
+          expectations: {
+            sequences: [['mob', 'lift']],
+            milestones: ['rfs'],
+            critical: ['lift'],
+            vessels: ['hlv'],
+            exclusive: ['HLV'],
+          },
+          activities: [
+            { id: 'A1', name: 'Mobilise HLV', dur: 3, preds: [], req: { R1: 1 }, concepts: ['mob'], vessel_keys: ['hlv'] },
+            { id: 'A2', name: 'Topsides Lift', dur: 4, preds: ['A1'], req: { R1: 1 }, concepts: ['lift'], vessel_keys: ['hlv'] },
+            { id: 'A3', name: 'Demobilise HLV', dur: 2, preds: ['A2'], req: {}, concepts: [], vessel_keys: ['hlv'] },
+            { id: 'A4', name: 'Ready for Start-Up', dur: 0, preds: ['A3'], req: {}, concepts: ['rfs'], vessel_keys: [] },
+          ],
+          resources: [{ id: 'R1', name: 'HLV', vessel_keys: ['hlv'] }],
+          problems: [],
+          dates_kind: 'levelled',
+          dates: {
+            A1: { start: 0, finish: 3 },
+            A2: { start: 4, finish: 8 },
+            A3: { start: 8, finish: 10 },
+            A4: { start: 10, finish: 10 },
+          },
+          cpm_tf: { A1: 0, A2: 0, A3: 0, A4: 0 },
+          spec_workdays: 7,
+          expected_workdays: 7,
+          idle_days: 10,
+        },
+      },
+    },
+    js: () => {
+      const cal = makeCalendar('c7', 'c7', [1, 1, 1, 1, 1, 1, 1], 0, 25);
+      const built = {
+        spec: { workdays: 7 },
+        project: {
+          horizon: 25,
+          defaultCal: 'c7',
+          calendars: { c7: cal },
+          resources: [{ id: 'R1', name: 'HLV' }],
+          activities: [
+            { id: 'A1', name: 'Mobilise HLV', dur: 3, preds: [], req: { R1: 1 } },
+            { id: 'A2', name: 'Topsides Lift', dur: 4, preds: [{ id: 'A1', type: 'FS', lag: 0 }], req: { R1: 1 } },
+            { id: 'A3', name: 'Demobilise HLV', dur: 2, preds: [{ id: 'A2', type: 'FS', lag: 0 }], req: {} },
+            { id: 'A4', name: 'Ready for Start-Up', dur: 0, preds: [{ id: 'A3', type: 'FS', lag: 0 }], req: {} },
+          ],
+        },
+        problems: [],
+        dates: {
+          A1: { start: 0, finish: 3 },
+          A2: { start: 4, finish: 8 },
+          A3: { start: 8, finish: 10 },
+          A4: { start: 10, finish: 10 },
+        },
+      };
+      return plannerReview(
+        {
+          concepts: { mob: /\bmobilise/i, lift: /lift/i, rfs: /ready for start/i },
+          sequences: [['mob', 'lift']],
+          milestones: ['rfs'],
+          critical: ['lift'],
+          vessels: [{ key: 'hlv', match: /hlv/i }],
+          exclusive: ['HLV'],
+        },
+        built,
+        { workdays: 7, idleDays: 10 },
+      );
+    },
+  },
 ];
 
 // Run parity check
@@ -1330,7 +2135,7 @@ const benchRes = JSON.parse(benchProc.stdout);
 const rustMs = benchRes.computeMs;
 const speedup = jsMs / rustMs;
 
-console.log(`PARITY PASS: ${passed}/${cases.length} cases (28 ported modules: Waves 1–2) — 100% exact match`);
+console.log(`PARITY PASS: ${passed}/${cases.length} cases (48 ported modules: Waves 1–3) — 100% exact match`);
 console.log(
   `BENCHMARK (${benchRes.ops} ops): JS=${jsMs.toFixed(2)} ms | Rust=${rustMs.toFixed(2)} ms | Speedup=${speedup.toFixed(2)}x`,
 );
