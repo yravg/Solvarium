@@ -1,9 +1,14 @@
 // IMP-004: Microsoft Project .mpp reader — mapper and guard.
 import assert from 'node:assert/strict';
+import { existsSync, readFileSync } from 'node:fs';
+import { join } from 'node:path';
 import * as E from '../src/engine/engine.js';
 import { mppDataToProject, isOleCompound, mppToProject } from '../src/io/mpp.ts';
 import { guardUpload, UPLOAD_EXTS } from '../src/io/uploadGuard.js';
 import { detectFormat } from '../src/io/readSchedule.js';
+import { engineApi } from '../src/engine/engineApi.js';
+import { networkFromProject } from '../src/analysis/parity/network.js';
+import { solveTimeCpm } from '../src/analysis/parity/timeCpm.js';
 
 let n = 0;
 const ok = (c, m) => { assert.ok(c, m); n++; };
@@ -47,4 +52,40 @@ console.log('IMP-004 guard and detect');
   }
 }
 
+const wasmBytes = new URL('../src/engine/wasm/pkg/solvarium_wasm_bg.wasm', import.meta.url);
+if (existsSync(wasmBytes)) {
+  const wasm = await import('../src/engine/wasm/pkg/solvarium_wasm.js');
+  await wasm.default({ module_or_path: readFileSync(wasmBytes) });
+  await engineApi.load(wasm);
+  const bytes = readFileSync(new URL('./fixtures/mpp-split-progress.mpp', import.meta.url));
+  const { project, meta } = mppToProject(bytes);
+  const [task] = project.activities;
+  eq([meta.dataDate, project.dataDate, project.mppStatusDate], ['2026-02-12', 3, Date.UTC(2026, 1, 12, 8)]);
+  eq([task.actualStart, task.pctComplete, task.physicalPercentComplete, task.remain], ['2026-02-09T08:00', 40, 37, 3]);
+  eq([task.suspend, task.resume], [Date.UTC(2026, 1, 10, 17), Date.UTC(2026, 1, 13, 8)]);
+  eq(task.segments, [{ start: 0, finish: 2 }, { start: 4, finish: 5 }, { start: 9, finish: 11 }]);
+  const net = networkFromProject(project, project.startDate);
+  for (const backend of ['js', 'wasm']) {
+    engineApi.flag = backend === 'wasm';
+    const replay = engineApi.p6Cpm(net, {}, solveTimeCpm);
+    eq(engineApi.lastEngine, backend);
+    eq([replay.ES[0], replay.RS[0], replay.EF[0]], [Date.UTC(2026, 1, 9, 8), Date.UTC(2026, 1, 13, 8), Date.UTC(2026, 1, 19, 17)]);
+  }
+  engineApi.flag = null;
+
+  if (process.env.SOLV_MPXJ_DATA) {
+    const read = (name) => JSON.parse(wasm.decode_mpp_progress(readFileSync(join(process.env.SOLV_MPXJ_DATA, name))));
+    const splits = read('mpp14splittask.mpp');
+    ok(splits.ok, 'public MPP14 split file decoded');
+    eq(splits.progress.statusDate, null);
+    eq(Object.values(splits.progress.tasks).map((t) => t.splitParts.map((range) =>
+      range.map((time) => new Date(time).toISOString().slice(0, 16)))), [
+      [['2006-09-21T08:00', '2006-09-26T17:00'], ['2006-10-02T08:00', '2006-10-09T17:00']],
+      [['2006-09-21T08:00', '2006-09-25T17:00'], ['2006-09-28T08:00', '2006-10-04T17:00'], ['2006-10-10T08:00', '2006-10-18T17:00']],
+    ]);
+    eq(read('mpp14header.mpp').progress.statusDate, Date.UTC(2006, 7, 1, 17, 35));
+  }
+} else {
+  console.log('MPP14 WASM integration requires node scripts/build-engine-wasm.mjs');
+}
 console.log('OK ' + n);

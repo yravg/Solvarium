@@ -540,6 +540,7 @@ export const engineApi = {
       return out.report;
     } catch { return null; }
   },
+  decodeMppProgress(bytes) { return wasm?.decode_mpp_progress?.(bytes); },
   inspectMpp(bytes) {
     if (!this.enabled() || !wasm || typeof wasm.inspect_mpp_bytes !== 'function') {
       if (this.enabled() && !wasm) this.load();

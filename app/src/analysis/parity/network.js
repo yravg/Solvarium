@@ -6,6 +6,7 @@
 //   readSchedOptions(parsed)                      -> [{ key, label, value, field, raw }]  every option from the file
 import { projectLagCalendar } from './lagCalendar.ts';
 import { applyMspReplay } from './mspProgress.ts';
+import { mppMinuteShifts, mppReplayDataDate, mppTime } from '../../io/mppProgress.ts';
 import { parseXER, parseP6Date } from '../../io/xer.js';
 import { parseSpiderJSON, spiderLoad, parseSpiderDate, readSpiderCalendarModel, spiderShiftsFn, intersectShifts } from '../../io/spider.js';
 import { readSchedOptions, pickProject, projectSelection } from '../../io/schedOptions.js';
@@ -147,7 +148,7 @@ export function networkFromProject(project, startDate, { unit = 60000 } = {}) {
     cals[id] = new WorkCalendar((d) => {
       const t = Math.round((d - day0) / DAY);
       const w = t >= 0 && c.isWork && t < c.isWork.length ? c.isWork[t] : (c.week ? c.week[(((c.day0 + t) % 7) + 7) % 7] : 1);
-      return w ? shift : [];
+      return mppMinuteShifts(c, d, w, shift);
     }, from, to, unit);
     calMeta[id] = { id, name: c.name || id, hoursPerDay: hpd, week: c.week, exceptions: (c.exceptions || []).length };
   }
@@ -172,11 +173,12 @@ export function networkFromProject(project, startDate, { unit = 60000 } = {}) {
     const type = a.kind === 'LOE' ? 'loe' : (a.type === 'TT_Rsrc' || a.kind === 'rsrc') ? 'rsrc' : milestoneKind(a) || 'task';
     const cstr = [mapCstr(a.cstr, cal), mapCstr(a.cstr2, cal)].filter(Boolean);
     const expEnd = Number.isFinite(a.expEnd) ? a.expEnd : (a.expFinish != null ? dayMs(a.expFinish) + (8 + hpd) * 3600000 : null);
+    const nativeClock = project.calendars[cal]?.mppGaps;
     return {
       id: a.id, code: a.id, name: a.name || a.id, type, status: a.status || 'NotStart', cal,
       rsrcCal: a.rsrcCal && cals[a.rsrcCal] ? a.rsrcCal : null, priority: a.priority ?? 3,
-      dur: Math.round(dur * hpd * U), actStart: a.status && a.actStart != null ? dayMs(a.actStart) + 8 * 3600000 : null,
-      actEnd: a.status === 'Complete' && a.actFinish != null ? cals[cal].finishAt(cals[cal].idx(dayMs(a.actFinish))) : null,
+      dur: Math.round(dur * hpd * U), actStart: a.status && a.actStart != null ? (nativeClock && mppTime(a.actualStart)) ?? dayMs(a.actStart) + 8 * 3600000 : null,
+      actEnd: a.status === 'Complete' && a.actFinish != null ? (nativeClock && mppTime(a.actualFinish)) ?? cals[cal].finishAt(cals[cal].idx(dayMs(a.actFinish))) : null,
       expEnd, suspend: Number.isFinite(a.suspend) ? a.suspend : null, resume: Number.isFinite(a.resume) ? a.resume : null,
       cstr, extES: null, extLF: null,
     };
@@ -189,7 +191,7 @@ export function networkFromProject(project, startDate, { unit = 60000 } = {}) {
   const p6o = { ...((project.schedOptions) || {}), ...((project.ext && project.ext.F19 && project.ext.F19.p6) || {}) };
   const progress = ['Retained logic', 'Progress override', 'Actual dates'].includes(p6o.progress) ? p6o.progress : 'Retained logic';
   return {
-    source: 'project', unit, dataDate: day0 + (project.dataDate || 0) * DAY + 8 * 3600000, cals, calMeta, tasks, links,
+    source: 'project', unit, dataDate: mppReplayDataDate(project.mppStatusDate, day0 + (project.dataDate || 0) * DAY + 8 * 3600000), cals, calMeta, tasks, links,
     options: {
       lagCal: projectLagCalendar(project), projCal: defCal, floatType: p6o.floatType || 'FT_FF',
       criticalType: p6o.criticalType || 'CT_TotFloat', criticalUnits: Math.round((p6o.criticalHours || 0) * U),

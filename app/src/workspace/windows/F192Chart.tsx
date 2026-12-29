@@ -5,7 +5,7 @@ import { axisValue, axisDirection, paretoOptimal, clusterNear, clusterLabel } fr
 export const PALETTE: string[] = ['#1f77b4', '#b45f06', '#1a7f2a', '#8250b4', '#8a6d00', '#0f7f8c'];
 const METRIC_RAMP: string[] = ['#a63a1f', '#b45f06', '#8a6d00', '#0f7f8c', '#1a7f2a'];
 export const colorFor = (colors: Record<string, string>, sid: string, i: number): string => colors[sid] || PALETTE[i % PALETTE.length];
-export const money = (v: number): string => Math.round(v).toLocaleString('en-GB');
+export const money = (v: number): string => (Number.isFinite(v) ? Math.round(v).toLocaleString('en-GB') : '—');
 export const isoOfDay = (d: number): string => new Date(d * 86400000).toISOString().slice(0, 10);
 export const kmoney = (v: number): string => {
   const n = Number(v) || 0, s = n < 0 ? '-' : '', abs = Math.abs(n);
