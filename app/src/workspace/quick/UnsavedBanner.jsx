@@ -28,7 +28,7 @@ export default function UnsavedBanner({ app }) {
   return (
     <div className="ws-unsaved" role="status" data-testid="unsaved-banner">
       <G n="save" s={14} /><span>{what}: {tr(kept ? 'ws.sv.bn_kept' : 'ws.sv.bn_lost')}.{' '}</span>
-      <button type="button" className="btn" data-testid="unsaved-banner-save" disabled={busy} title={a ? tr('ws.sv.save_t') : tr('ws.sv.save_new_t')} onClick={save}>{tr('ws.sv.bn_save')}</button>
+      <button type="button" className="btn" data-testid="unsaved-banner-save" disabled={busy} title={a ? tr('ws.pj.save_in_place') : tr('ws.rvux.open_save')} onClick={save}>{tr('ws.sv.bn_save')}</button>
     </div>
   );
 }

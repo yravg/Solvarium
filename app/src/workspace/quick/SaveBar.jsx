@@ -37,7 +37,7 @@ export default function SaveBar({ app, q, a }) {
     q.menu({
       x: r.left, flipX: r.left - 6, y: r.top, title: line,
       items: [
-        item('now', tr('ws.sv.m_now'), tr('ws.sv.m_now_h'), save, why ? { locked: true, reason: why } : canSave ? null : { disabled: true, reason: tr('ws.bar.save_none') }),
+        item('now', tr('ws.sv.m_now'), tr(a ? 'ws.pj.save_in_place' : 'ws.rvux.open_save'), save, why ? { locked: true, reason: why } : canSave ? null : { disabled: true, reason: tr('ws.bar.save_none') }),
         item('as', tr('ws.sv.m_as'), tr('ws.sv.m_as_h'), () => app.wsOpen('F05', { tab: 'saveas' })),
         { type: 'head', title: tr('ws.sv.m_recent') },
         ...(recent.length ? recent.map(b => item('r' + b.id, when(b.at) + ' · ' + tr(tag[b.kind]), b.edits ? tr('ws.sv.edits', { n: b.edits }) : '', () => app.histRestoreBackup(b.id)))
@@ -52,7 +52,7 @@ export default function SaveBar({ app, q, a }) {
     <span className="sv" data-testid="wq-save-wrap">
       <UndoMenu app={app} strip tid="wq-undo" />
       <span className="split sv-split" style={{ position: 'relative' }}>
-        <button type="button" className="btn ghost" data-testid="wq-save" disabled={!canSave} aria-disabled={why ? 'true' : undefined} title={(why || ((a ? tr('ws.sv.save_t') : tr('ws.sv.save_new_t')) + ' · ' + line))} aria-label={(why || ((a ? tr('ws.sv.save_t') : tr('ws.sv.save_new_t')) + ' · ' + line))} onClick={save}>
+        <button type="button" className="btn ghost" data-testid="wq-save" disabled={!canSave} aria-disabled={why ? 'true' : undefined} title={(why || ((a ? tr('ws.pj.save_in_place') : tr('ws.rvux.open_save')) + ' · ' + line))} aria-label={(why || ((a ? tr('ws.pj.save_in_place') : tr('ws.rvux.open_save')) + ' · ' + line))} onClick={save}>
           <G n={why ? 'lock' : 'save'} s={14} /><span className="lbl">{tr('ws.sv.save')}</span>{info.unsaved ? <i className="sv-dot" data-testid="wq-save-dot" aria-hidden="true" /> : null}
         </button>
         <button type="button" className="btn ghost" data-testid="wq-save-caret" aria-haspopup="menu" title={tr('ws.sv.menu_t')} aria-label={tr('ws.sv.menu_t')} onClick={menu}><G n="chevd" s={11} /></button>
