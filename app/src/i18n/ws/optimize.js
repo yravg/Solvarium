@@ -58,6 +58,7 @@ const T = [
   ['ws.opt.analyze_title', 'Solution {n}: schedule', 'Solusi {n}: jadwal'],
   ['ws.opt.analyze_note', 'Read only. The open plan is not changed until you apply it.', 'Hanya baca. Rencana yang terbuka tidak berubah sampai Anda menerapkannya.'],
   ['ws.opt.apply', 'Apply to the open plan', 'Terapkan ke rencana terbuka'],
+  ['ws.opt.undo_apply', 'Undo apply', 'Batalkan penerapan'],
   ['ws.opt.applied', 'Applied solution {n}', 'Solusi {n} diterapkan'],
   ['ws.opt.apply_other', 'This solution belongs to another version, so it cannot be applied to the open plan.', 'Solusi ini milik versi lain, jadi tidak dapat diterapkan ke rencana terbuka.'],
   ['ws.opt.f_cost', 'Cost, at most', 'Biaya, paling banyak'],
