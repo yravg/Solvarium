@@ -1,3 +1,4 @@
+import {tipAnchorVisible,watchTip} from './tipAnchor.ts';
 // The one tooltip (U12 / shared kit): a delegated layer, no per-control wiring. After TIP_DELAY ms of hover, or on keyboard focus, the control under
 // the pointer shows what it is and its shortcut. The text comes from logic/tips.js (data-tip, title / aria-label, window frame, Gantt row, the
 // command registry, visible text); the native title is set aside while the bubble can show, so a control never has two tooltips.
@@ -49,6 +50,7 @@ export default function TipLayer({ app, build, keymap, platform, ready }) {
     };
     const hide = () => {
       clearTimeout(s.timer);
+      s.observer?.disconnect(); s.observer=null;
       if (s.el && s.title != null) { if (!s.el.hasAttribute('title')) s.el.setAttribute('title', s.title); s.el.removeAttribute('data-wq-title'); } // a re-render may have set a newer title
       if (s.el) s.el.removeAttribute('aria-describedby');
       s.el = null; s.title = null;
@@ -63,8 +65,10 @@ export default function TipLayer({ app, build, keymap, platform, ready }) {
       if (t && !kbd) { el.setAttribute('data-wq-title', t); el.removeAttribute('title'); s.title = t; } // set the native tooltip aside (it never shows on keyboard focus)
       s.el = el;
       s.timer = setTimeout(() => {
+        if (!tipAnchorVisible(el)) return hide();
         const r = resolve(el);
         if (!r || !r.text) return;
+        s.observer=watchTip(el,hide);
         const b = el.getBoundingClientRect();
         el.setAttribute('aria-describedby', 'wq-tipbubble');
         const rb = el.closest && el.closest('.rb-row'); // F18: a ribbon control's bubble never hangs below the ribbon over the project title row
