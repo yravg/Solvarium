@@ -235,3 +235,10 @@ assert.equal(savedComparison(baseProject,{raw:{comparison:{pts:[]}}}),undefined)
 assert.equal(savedComparison({...baseProject,ext:{SPMODES:{baselineVersion:'0'}}},withBase),undefined);
 assert.deepEqual(savedTicks(0,91,100).map(t=>t.v),[91,80,60,40,20,0]);
 assert.deepEqual(savedTicks(0,3700,136).map(t=>t.v),[3700,3000,2000,1000,0]);
+import {assignmentOrder} from '../src/io/spiderViewSource.ts';
+const resources=[{Code:'A'},{Code:'B'}],assigned=[{ResCode:'A'},{ResCode:'B'},{ResCode:'A'}];
+const second=row('B',[0,4,1]);
+assert.deepEqual(assignmentOrder([row('A',[0,8,2,0]),second],resources,assigned),[2,0,1]);
+for(const invalid of [[0,8,0,0],[0,4,2],[0,8,0,1],[0,8,0,99],[0,8,0]]){
+  assert.equal(assignmentOrder([row('A',invalid),second],resources,assigned),undefined);
+}

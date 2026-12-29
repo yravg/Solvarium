@@ -304,7 +304,10 @@ export function objectRows(rows:Row[], project:Row, gt:Row, origin:number, ppd:n
     segs:r.kind==='root'?seg(root,'#000080'):r.kind==='mat'?[]:r.segs}));
   const summary = gt.panels?.find((p:Row)=>p.desc?.query?.owner?.type==='obs')?.desc?.query;
   const members=Array.isArray(summary?.raw?.resourceMembers) ? new Set(summary.raw.resourceMembers) : null;
-  const loads = assignmentRows(project).filter(r=>!members || members.has(r.ResCode));
+  const assignments=assignmentRows(project);
+  const order=project.ext?.SPMODES?.assignmentOrder;
+  const valid=Array.isArray(order) && order.length===assignments.length && new Set(order).size===order.length && order.every(i=>Number.isInteger(i) && assignments[i]);
+  const loads = (valid ? order.map(i=>assignments[i]) : assignments).filter(r=>!members || members.has(r.ResCode));
   if (!loads.length && !members) return rows;
   const activities = new Map<string,Row>(project.activities.map((a:Row)=>[a.id,a]));
   const available:Row[]=project.spiderSource.resources || [];

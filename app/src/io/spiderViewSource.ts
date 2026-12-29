@@ -14,6 +14,20 @@ function indices(blob: Uint8Array, offset: number) {
   return Array.from({ length: bytes / 4 }, (_, i) => data.getUint32(offset + 4 + i * 4, true));
 }
 
+export function assignmentOrder(records: RecordRow[], resources: {Code:string}[], assignments: {ResCode:string}[]) {
+  if(records.length!==resources.length)return undefined;
+  const order:number[]=[];
+  const seen=new Set<number>();
+  for(const [i,record] of records.entries()){
+    for(const index of indices(record.blob,4)){
+      if(seen.has(index) || !assignments[index] || assignments[index].ResCode!==resources[i].Code)return undefined;
+      seen.add(index);
+      order.push(index);
+    }
+  }
+  return order.length===assignments.length?order:undefined;
+}
+
 export function structurePaths(records: RecordRow[], codes: string[]) {
   const parents = new Map<number, number>(), members = new Map<number, number>();
   for (const [i, row] of records.entries()) {
@@ -198,6 +212,7 @@ export function attachViewSource(bytes: Uint8Array, json: any, project: any) {
   }
   if (json.assigns?.length && imported.modes.some((m:any)=>m.panes.some((p:any)=>p.query.source === 'resource'))) {
     imported.resourceCentres = Object.fromEntries(centres);
+    imported.assignmentOrder=assignmentOrder(tables.find(t=>t.kind===113)?.records || [],json.resources || [],json.assigns);
     imported.loads = json.assigns.map(({OperCode,ResCode,Number,NumPlan,WorkLoadSum,Start,Fin,EarlyStart,EarlyFin}:any)=>
       ({OperCode,ResCode,Number,NumPlan,WorkLoadSum,Start,Fin,EarlyStart,EarlyFin}));
   }
