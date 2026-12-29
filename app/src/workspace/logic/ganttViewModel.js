@@ -6,6 +6,7 @@ import { getLocale, tr } from '../../i18n/index.js';
 import { acwpExtra } from '../../analysis/gantt/acwpExtra.ts';
 import { progressPct } from '../../analysis/gantt/progress.ts';
 import { PANE_H } from '../../analysis/gantt/settings.js';
+import { savedBars, savedCapacity } from '../../analysis/gantt/spiderBars.ts';
 import { paneRange, niceAxis, SPIDER_SET, NOTE_ACTION, paneKey, paneShapes } from '../../analysis/gantt/diagrams.js';
 import { descPaneResult } from '../../dashboard/panes.js';
 import { dataDateLine } from '../../analysis/gantt/timescale.ts';
@@ -147,6 +148,8 @@ export function buildGanttLowerPanes({ paneKeys, panelDefs, descCtx, p, bl, gs, 
     const h = (gs.panelHs || {})[key] || (desc && desc.options.height) || PANE_H[key] || gs.panelH;
     const res = desc ? descPaneResult(p, bl, desc, descCtx) : (panelDefs[key] || (() => ({ note: '' })))();
     const col = (gs.panelColors || {})[key], all = (res.series || []).flatMap(s => s.pts.map(q => q.v));
+    const capacity = savedCapacity(p,desc?.query);
+    if (capacity?.background) all.push(capacity.limit);
     const shp = desc ? paneShapes(desc.form, res.series || [], res.indexed ? Math.max(ppd, 20) : ppd, h, paneRange(res, all)) : null;
     const [vmin, vmax] = shp ? shp.range : paneRange(res, all);
     const paths = (res.series || []).map((s, i) => (s.point
@@ -156,7 +159,7 @@ export function buildGanttLowerPanes({ paneKeys, panelDefs, descCtx, p, bl, gs, 
     const axis0 = res.fit ? niceAxis(vmin, vmax, h) : paneAxis(vmax, h, vmin), axis = SPIDER_SET.includes(key) ? axis0.map(t => ({ ...t, label: f2(t.v) })) : axis0, na = NOTE_ACTION[res.note];
     const title = desc ? desc.title || desc.id : p.spiderSource && SPIDER_SET.includes(key) ? tr('ws.panes.t_' + key) : ['trendscen', 'trendprob', 'trendmc', 'material', 'userfield', 'cashflow', 'acwp'].includes(key) ? tr('ws.f07.pane_' + key) : key === 'overload' ? tr('ws.wc.ov_pane') : T('pn.' + key);
     const overBands = key === 'workload' && gs.highlightOver && res.cap != null && res.series ? res.series[0].pts.filter(q => q.v > res.cap).map(q => ({ key: 'pob' + q.t, x: +(q.t * ppd).toFixed(1), w: Math.max(1, ppd) })) : [];
-    out.push({ ...acwpExtra(key, res, h, vmin, vmax, ppd), key, legend: (res.series || []).map((q, i) => ({ name: LEG[q.name] || q.name, color: i === 0 && col ? col : q.color, dash: q.dash, end: SPIDER_SET.includes(key) && q.pts.length ? f2(q.pts[q.pts.length - 1].v) : '' })), axis, vmax, onClose: () => onToggle(key), onMove: (d) => onMove(key, d), onPlace: () => onPlace(pe, title), title: title + (res.spi != null ? ' · SPI ' + res.spi : '') + (res.cap ? ' · cap ' + res.cap : ''), h, paths, note: noteTxt, readout: res.read ? acwpReadout(res.read) : null, onNote: na && wsOpen ? () => wsOpen(na[0]) : null, noteLabel: na && na[1] ? tr('ws.panes.' + na[1]) : null, overBands, ...(key === 'overload' ? { overBars: res.overModel ? barRects(res.overModel, ppd) : [], overNote: res.overModel && !res.overModel.windows.length ? tr('ws.wc.ov_none') : '', onOverMenu: (b) => wsOpen && wsOpen('F14', { tab: 'over', range: [b.from, b.to], view: isLeveled() ? 'leveled' : 'unleveled' }) } : {}), capY: res.cap != null ? h - 6 - ((res.cap - vmin) / (vmax - vmin)) * (h - 12) : null, bars: shp ? shp.bars : null, band: shp && shp.band ? { d: shp.band, color: (res.series[0] || {}).color } : null });
+    out.push({ ...acwpExtra(key, res, h, vmin, vmax, ppd), key, legend: (res.series || []).map((q, i) => ({ name: LEG[q.name] || q.name, color: i === 0 && col ? col : q.color, dash: q.dash, end: SPIDER_SET.includes(key) && q.pts.length ? f2(q.pts[q.pts.length - 1].v) : '' })), axis, vmax, onClose: () => onToggle(key), onMove: (d) => onMove(key, d), onPlace: () => onPlace(pe, title), title: title + (res.spi != null ? ' · SPI ' + res.spi : '') + (res.cap ? ' · cap ' + res.cap : ''), h, paths, note: noteTxt, readout: res.read ? acwpReadout(res.read) : null, onNote: na && wsOpen ? () => wsOpen(na[0]) : null, noteLabel: na && na[1] ? tr('ws.panes.' + na[1]) : null, overBands, ...(key === 'overload' ? { overBars: res.overModel ? barRects(res.overModel, ppd) : [], overNote: res.overModel && !res.overModel.windows.length ? tr('ws.wc.ov_none') : '', onOverMenu: (b) => wsOpen && wsOpen('F14', { tab: 'over', range: [b.from, b.to], view: isLeveled() ? 'leveled' : 'unleveled' }) } : {}), capY: res.cap != null ? h - 6 - ((res.cap - vmin) / (vmax - vmin)) * (h - 12) : null, bars: shp ? savedBars(shp.bars,desc?.query,capacity,h,vmin,vmax) : null, band: shp && shp.band ? { d: shp.band, color: (res.series[0] || {}).color } : null });
   }
   return out;
 }
