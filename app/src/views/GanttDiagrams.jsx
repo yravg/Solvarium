@@ -194,7 +194,7 @@ export function DiagramPanes({ v, app, gs, td, maxH, scrollRef }) {
           {pn.capacityLine && pn.bars.filter(b=>b.capacity).map(drawBar)}
           {pn.capacityLine && <path data-testid="saved-capacity-line" d={pn.capacityLine} fill="none" stroke="#ff0000" strokeWidth="3" vectorEffect="non-scaling-stroke" shapeRendering="crispEdges" />}
           {pn.bars?.filter(b=>!b.capacity).map(drawBar)}
-          {pn.paths.map(q => (q.bar ? null : q.d ? <path key={q.key} d={q.d} fill="none" stroke={color(q.color)} shapeRendering={v.gtSavedLayout?"crispEdges":undefined} strokeLinejoin={v.gtSavedLayout?"round":undefined} strokeWidth={v.gtSavedLayout?3:1.6} strokeDasharray={q.dash || undefined} /> : <circle key={q.key} cx={q.dot.x} cy={q.dot.y} r="4" fill={color(q.color)} />))}
+          {pn.paths.map(q => (q.bar ? null : q.d ? <path key={q.key} d={q.d} fill="none" stroke={color(q.color)} shapeRendering={v.gtSavedLayout?"crispEdges":undefined} strokeLinecap={v.gtSavedLayout && !v.gtTokenLayout?"round":undefined} strokeLinejoin={v.gtSavedLayout?"round":undefined} strokeWidth={v.gtSavedLayout?3:1.6} strokeDasharray={q.dash || undefined} /> : <circle key={q.key} cx={q.dot.x} cy={q.dot.y} r="4" fill={color(q.color)} />))}
           {pn.ddLabel ? <g data-testid={'gantt-panel-ddlabel-' + pn.key}><circle cx={pn.ddLabel.x} cy={pn.ddLabel.y} r="3.5" fill={pn.paths[0] && pn.paths[0].color} /><text x={pn.ddLabel.x - 6} y={Math.max(10, pn.ddLabel.y - 6)} textAnchor="end" fontFamily={mono} fontSize="9.5" fontWeight="600" fill="var(--text)">{pn.ddLabel.text}</text></g> : null}
           </g>
           {!pn.capacityLine && periodValues}

@@ -263,6 +263,9 @@ try {
     await byId('gantt-pane-add').click();
     for(const name of ['workload','cost'])await byId('gantt-diagrams-kind-'+name).click();
     await page.keyboard.press('Escape');
+    const caps=()=>page.locator('[data-saved-panel] path[stroke-width="3"][fill="none"]').evaluateAll(els=>els.map(el=>getComputedStyle(el).strokeLinecap));
+    const ends=await caps();
+    assert.ok(ends.length>0&&ends.every(cap=>cap==='round'),JSON.stringify(ends));
     const pane=byId('gantt-panel-workload');
     await pane.focus();
     await page.keyboard.press('Shift+F10');
@@ -286,6 +289,7 @@ try {
     await page.locator('[data-saved-presentation="tokens"]').waitFor({timeout:3000});
     assert.equal(await byId('saved-status-toggle').count(),0);
     assert.ok(await byId('ws-sb-settings').isVisible());
+    assert.ok((await caps()).every(cap=>cap==='butt'));
     assert.notEqual(await page.getByTestId('saved-start-marker').first().evaluate(el=>getComputedStyle(el.querySelector('path')!).fill),'rgb(255, 255, 0)');
     assert.ok((await glyphs()).some(cell=>cell.kerning!=='none'));
     assert.deepEqual((await paneIds()).slice(-1),['cost']);
