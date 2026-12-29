@@ -44,7 +44,7 @@ export function runHealth(project, cpm, scheme, opts = {}) {
     if (spider && SPIDER_LINKS[d.code]) message += ` · Spider / RCS profile: ${volN} volume-based SS / FF link${volN === 1 ? '' : 's'} informational, not counted`;
     if (spider && d.special === 'cpt' && !(opts.rcpt && opts.rcpt.id)) message += opts.rcpt ? ' · resource-critical test: no not-started resource-critical activity' : ' · resource-critical test: no Spider RSC run (Level › Spider RSC)';
     const f = { id, code: d.code, no: d.no ?? null, group: d.group || null, cat: CHECK_ID[d.code] ? null : CAT_KEY[d.cat] || null, weight: r.weight, title: d.name, status: r.result,
-      text: r.text, message, ids: r.result === 'pass' ? [] : r.ids || [],
+      text: r.text, message, ids: r.result === 'pass' ? [] : [...new Set(r.ids || [])],
       metric: d.special === 'crit_share' ? r.value : r.num ?? r.value, threshold: d.bands ? d.bands.pass : null };
     f.items = failingItems(f, byId, cpm, r.cpt);
     return f;
