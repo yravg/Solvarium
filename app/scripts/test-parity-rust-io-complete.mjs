@@ -93,6 +93,51 @@ import { spiderOrg, spiderProgramme } from '../src/io/spiderOrg.ts';
 import { spiderModelExt, SPIDER_IMPORT_MAP } from '../src/io/spiderModel.ts';
 import { syncSpiderSource } from '../src/io/spiderEdit.ts';
 import { shortName, dayPlan, applyPlan, planDiffs } from '../src/io/xerPlan.ts';
+// Wave 4 JS/TS reference imports (read-only)
+import {
+  unxml,
+  xml as xmlEsc,
+  colToIdx,
+  idxToCol,
+  serialToIso,
+  isoToSerial,
+  addDays,
+  daysBetween,
+  parseTextDate as ganttParseTextDate,
+  slug as ganttSlug,
+  applyTint,
+  csvToWorkbook,
+  listWorkbookSheets,
+} from '../src/io/xlsxGantt.js';
+import {
+  grids as tmplGrids,
+  eotToWorkbook,
+  eotFromWorkbook,
+  benchmarkToWorkbook,
+  benchmarkFromWorkbook,
+} from '../src/io/importTemplates.ts';
+import {
+  parseSpiderDate,
+  formatSpiderDate,
+  addSpiderPeriod,
+  intersectShifts,
+  readSpiderCalendarModel,
+  reduceSpiderSource,
+  spiderFingerprint,
+  spiderResourceFingerprint,
+  spiderLoad,
+  spiderVarMin,
+  spiderVariableLoad,
+  spiderStaleExport,
+  repairSpiderText,
+  projectToSpiderTabText,
+  diffProjects as spiderDiffProjects,
+} from '../src/io/spider.js';
+import { provenance, changeNote, xerToP6XML } from '../src/io/xerExport.ts';
+import { buildRichInterchangeFixture } from '../src/io/parityInterchangeAudit.ts';
+import { stable as scenarioStable } from '../src/io/scenarioDelivery/model.ts';
+import { digest as scenarioDigest } from '../src/io/scenarioDelivery/pack.ts';
+import { briefFor as scenarioBriefFor } from '../src/io/scenarioDelivery/pages.ts';
 import { makeCalendar } from '../src/engine/engine.js';
 import { zipSync, strToU8, strFromU8 } from 'fflate';
 
@@ -655,6 +700,69 @@ requests.push(
   { op: 'w3_xer_plan', payload: { project: W3_XER_PROJ, cpm: W3_XER_CPM, start: '2027-01-04', xer: SAMPLE_XER, code: 'BRIDGE', longCode: 'THIS_IS_A_VERY_LONG_PROJECT_CODE_EXCEEDING_FORTY_CHARS' } },
 );
 
+// Wave 4 fixtures
+const W4_CSV = '\uFEFFID,Start,Dur\nA10,2026-01-05,5\nA20,10-Jan-26,3\n';
+const W4_EOT = {
+  milestones: [{
+    id: 'MS1', name: 'Handover', act: 'M99', contract: '2026-06-30',
+    claims: [{ ev: 'Weather', claimed: 10, awarded: 6, notice: 'N1', noticeDays: 3, limitDays: 14 }],
+  }],
+};
+const W4_BENCH = [{
+  label: 'Alpha', rev: 'R1', sector: 'Industrial', contractor: 'Main contractor', added: '2026-03-01',
+  values: { logic: 0.02, hard: 0.05, neg: 0.0, float: 0.1, lags: 0.03, nonfs: 0.08, dur: 0.04, density: 1.6, score: 88 },
+}];
+const W4_SPIDER_SP = {
+  project: { Code: 'PRJ1', Name: 'Êðàí', CurTime: '1704412800' },
+  weeks: [{ Code: 'W1', Name: '5d', Mon: '8', Tue: '8', Wed: '8', Thu: '8', Fri: '8' }],
+  days: [{ WeekCode: 'W1', DayNumber: '2', Start: '08:00', Fin: '16:00' }],
+  calendars: [{ Code: 'C1', Name: 'Main', WeekCode: 'W1', Main: 'Main' }],
+  activities: [{ Code: 'A10', Name: 'Êðàí', Calen: 'C1', DPH: 'Duration', DurPlan: '40', AsapStart: '01/01/24  08:00:00' }],
+  assigns: [{ OperCode: 'A10', ResCode: 'R1', Number: '2', NumberMin: '1', Load: '100', LoadMin: '50', Variable: 'Yes' }],
+};
+const W4_SPIDER_PROJ = {
+  defaultCal: 'C1',
+  resources: [{ id: 'R1', cap: 2 }],
+  activities: [
+    { id: 'A10', name: 'Task 1', dur: 5, cal: 'C1', preds: [], req: { R1: 1 } },
+    { id: 'A20', name: 'Task 2', dur: 3, cal: 'C1', preds: [{ id: 'A10', type: 'FS', lag: 1 }], req: { R1: 2 } },
+  ],
+};
+const W4_SPIDER_PROJ2 = {
+  defaultCal: 'C1',
+  resources: [{ id: 'R1', cap: 2 }],
+  activities: [
+    { id: 'A10', name: 'Task 1', dur: 6, cal: 'C1', preds: [], req: { R1: 1 } },
+    { id: 'A20', name: 'Task 2', dur: 3, cal: 'C1', preds: [{ id: 'A10', type: 'FS', lag: 2 }], req: { R1: 2 } },
+  ],
+};
+const W4_XER_PREV = {
+  activities: [
+    { id: 'A10', dur: 5, preds: [] },
+    { id: 'A20', dur: 4, preds: [{ id: 'A10', type: 'FS', lag: 0 }] },
+    { id: 'A30', dur: 6, preds: [{ id: 'A20', type: 'FS', lag: 0 }] },
+  ],
+};
+const W4_XER_CUR = {
+  activities: [
+    { id: 'A10', dur: 7, preds: [] },
+    { id: 'A30', dur: 6, preds: [{ id: 'A10', type: 'FS', lag: 0 }] },
+    { id: 'A40', dur: 3, preds: [{ id: 'A30', type: 'FS', lag: 0 }] },
+  ],
+};
+const W4_XER_CROSS = 'ERMHDR\t20.12\t2026-12-29\r\n%T\tPROJECT\r\n%F\tproj_id\tproj_short_name\r\n%R\t10\tP1\r\n%T\tPROJWBS\r\n%F\twbs_id\tproj_id\tproj_node_flag\twbs_short_name\r\n%R\t20\t10\tY\tP1\r\n%T\tTASK\r\n%F\ttask_id\tproj_id\twbs_id\ttask_code\ttask_name\r\n%R\t1\t10\t20\tA10\tFirst\r\n%R\t2\t10\t20\tA30\tThird\r\n%T\tTASKPRED\r\n%F\ttask_pred_id\ttask_id\tpred_task_id\tpred_type\tlag_hr_cnt\taref\tarls\r\n%R\t1\t2\t1\tPR_FS\t0\t2026-01-01 08:00\t\r\n%E\r\n';
+const W4_SAMPLES = Array.from({ length: 100 }, (_, i) => i + 1);
+const W4_CURVE = Array.from({ length: 21 }, (_, i) => W4_SAMPLES[Math.ceil(100 * Math.max(0.001, i / 20)) - 1]);
+
+requests.push(
+  { op: 'w4_xlsx_gantt', payload: { csv: W4_CSV, xmlIn: 'A &amp; B &#x21;', rawIn: 'A <B> "C"', col: 'AA', idx: 27, iso: '2026-01-05', iso2: '2026-01-15', serial: 46027, delta: 10, textDate: '5-Jan-26', slugIn: 'Jack-up Barge (Main)', hex: '4472C4', tint: 0.4 } },
+  { op: 'w4_import_templates', payload: { eot: W4_EOT, bench: W4_BENCH } },
+  { op: 'w4_spider_json', payload: { sp: W4_SPIDER_SP, dateStr: '02/29/24  08:00:00', project: W4_SPIDER_PROJ, project2: W4_SPIDER_PROJ2 } },
+  { op: 'w4_xer_export', payload: { prev: W4_XER_PREV, cur: W4_XER_CUR, xer: W4_XER_CROSS } },
+  { op: 'w4_parity_audit', payload: {} },
+  { op: 'w4_scenario_delivery', payload: { obj: { b: 2, a: { z: 1, m: 3 } }, samples: W4_SAMPLES, curve: W4_CURVE } },
+);
+
 const jsT0 = performance.now();
 const jsResults = {
   plfStr: (() => {
@@ -894,6 +1002,91 @@ const jsResults = {
       diffs,
     };
   })(),
+  // Wave 4 JS references
+  w4XlsxGantt: (() => {
+    const wb = csvToWorkbook(strToU8(W4_CSV));
+    const sheets = listWorkbookSheets(wb);
+    const g = tmplGrids(wb);
+    return {
+      unxml: unxml('A &amp; B &#x21;'),
+      xml: xmlEsc('A <B> "C"'),
+      colToIdx: colToIdx('AA'),
+      idxToCol: idxToCol(27),
+      serial: isoToSerial('2026-01-05'),
+      iso: serialToIso(46027),
+      added: addDays('2026-01-05', 10),
+      between: daysBetween('2026-01-05', '2026-01-15'),
+      textDate: ganttParseTextDate('5-Jan-26'),
+      slug: ganttSlug('Jack-up Barge (Main)', 24),
+      tinted: applyTint('4472C4', 0.4),
+      sheetNames: sheets.map((s) => s.name),
+      csvGrid: g[0].grid,
+    };
+  })(),
+  w4ImportTemplates: (() => {
+    const eot = eotFromWorkbook(eotToWorkbook(W4_EOT));
+    const bench = benchmarkFromWorkbook(benchmarkToWorkbook(W4_BENCH));
+    return {
+      eot,
+      bench: {
+        ok: bench.ok,
+        count: bench.count,
+        errors: bench.errors,
+        warnings: bench.warnings,
+        firstLabel: bench.entries[0]?.label,
+      },
+    };
+  })(),
+  w4SpiderJson: (() => {
+    const fixed = repairSpiderText(W4_SPIDER_SP);
+    const calModel = readSpiderCalendarModel(fixed);
+    const dt = parseSpiderDate('02/29/24  08:00:00');
+    const nextYr = addSpiderPeriod(dt.getTime(), 1, { n: 1, unit: 'Year' });
+    const reduced = reduceSpiderSource(fixed);
+    return {
+      repairedName: fixed.project.Name,
+      cafe: 'Café',
+      formattedDate: formatSpiderDate(dt),
+      nextYearDate: formatSpiderDate(new Date(nextYr)),
+      inter: intersectShifts([[480, 720], [780, 1020]], [[600, 900]]),
+      defaultCal: calModel.defaultCal,
+      kept: reduced.kept,
+      fp: spiderFingerprint(W4_SPIDER_PROJ),
+      fpR: spiderResourceFingerprint(W4_SPIDER_PROJ),
+      loadBlank: spiderLoad({ Load: '', LoadPlan: '0' }),
+      varMin: spiderVarMin(fixed.assigns[0], fixed.activities[0]),
+      vl: spiderVariableLoad(fixed, 'off'),
+      stale: spiderStaleExport(fixed),
+      tabText: projectToSpiderTabText(W4_SPIDER_PROJ, { hoursPerDay: 8 }),
+      diff: spiderDiffProjects(W4_SPIDER_PROJ, W4_SPIDER_PROJ2),
+    };
+  })(),
+  w4XerExport: (() => {
+    const prov = provenance(W4_XER_PREV, W4_XER_CUR);
+    const note = changeNote(prov, 'Rev 1', 'Rev 2');
+    const p6 = xerToP6XML(W4_XER_CROSS);
+    return { prov, note, crossDates: p6.crossDates, hasMemo: true };
+  })(),
+  w4ParityAudit: (() => {
+    const fix = buildRichInterchangeFixture();
+    const wbs = new Set(fix.activities.map((a) => a.wbs).filter(Boolean));
+    return {
+      name: fix.name,
+      activities: fix.activities.length,
+      wbsCount: wbs.size,
+      calendars: Object.keys(fix.calendars).length,
+      resources: fix.resources.length,
+    };
+  })(),
+  w4ScenarioDelivery: (() => {
+    const stab = scenarioStable({ b: 2, a: { z: 1, m: 3 } });
+    const brief = scenarioBriefFor(
+      { title: 'Demo', day0: '2026-01-05', base: { name: 'Base', finish: '2026-02-01', engine: 'CPM' }, plans: [], src: null },
+      [],
+      'abc',
+    );
+    return { stab, briefHasHeader: brief.includes('SOLVARIUM  /  SCENARIO REVIEW') };
+  })(),
 };
 const jsElapsedMs = performance.now() - jsT0;
 
@@ -1108,6 +1301,40 @@ check('w3_xer_plan_parity', () => {
   assert.equal(rs[50].plan.finish, jsResults.w3XerPlan.plan.finish);
   assert.deepEqual(rs[50].plan.rows, jsResults.w3XerPlan.plan.rows);
   assert.deepEqual(rs[50].diffs, jsResults.w3XerPlan.diffs);
+});
+// Wave 4 checks (final 10 modules -> 100% pure-IO in Rust)
+check('w4_xlsx_gantt_parity', () => {
+  assert.deepEqual(rs[51], jsResults.w4XlsxGantt);
+});
+check('w4_import_templates_parity', () => {
+  assert.deepEqual(rs[52], jsResults.w4ImportTemplates);
+});
+check('w4_spider_json_parity', () => {
+  assert.deepEqual(rs[53], jsResults.w4SpiderJson);
+});
+check('w4_xer_export_parity', () => {
+  assert.deepEqual(rs[54], jsResults.w4XerExport);
+});
+check('w4_parity_audit_parity', () => {
+  assert.equal(rs[55].summary.name, jsResults.w4ParityAudit.name);
+  assert.equal(rs[55].summary.activities, jsResults.w4ParityAudit.activities);
+  assert.equal(rs[55].summary.wbsCount, jsResults.w4ParityAudit.wbsCount);
+  assert.equal(rs[55].summary.calendars, jsResults.w4ParityAudit.calendars);
+  assert.equal(rs[55].summary.resources, jsResults.w4ParityAudit.resources);
+  assert.equal(rs[55].csvHead.includes('Activity ID,Activity Name,WBS'), true);
+});
+const w4ExpectedDigest = await scenarioDigest(jsResults.w4ScenarioDelivery.stab);
+check('w4_scenario_delivery_parity', () => {
+  assert.equal(rs[56].stable, jsResults.w4ScenarioDelivery.stab);
+  assert.equal(rs[56].digest, w4ExpectedDigest);
+  assert.equal(rs[56].verifiedOk, true);
+  assert.equal(rs[56].risk.p10, addDays('2026-01-05', 9));
+  assert.equal(rs[56].risk.p50, addDays('2026-01-05', 49));
+  assert.equal(rs[56].dayFmt, '5 Jan 2026');
+  assert.equal(rs[56].shiftFmt, '3 days earlier');
+  assert.equal(rs[56].signedFmt, '+4 d');
+  assert.equal(rs[56].cleaned, 'A to B');
+  assert.equal(rs[56].briefHasHeader, jsResults.w4ScenarioDelivery.briefHasHeader);
 });
 
 console.log(

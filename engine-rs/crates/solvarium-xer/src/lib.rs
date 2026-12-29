@@ -11,9 +11,11 @@ pub mod multi_baseline;
 pub mod p6_alias;
 pub mod p6_memo;
 pub mod p6_task_fields;
+pub mod parity_interchange_audit;
 pub mod sched_options;
 pub mod slv_bridge;
 pub mod udf;
+pub mod xer_export;
 pub mod xer_plan;
 
 use std::collections::{HashMap, HashSet};
@@ -53,6 +55,11 @@ pub use p6_task_fields::{
     P6TaskRow, PCT_TYPES, derive_demand, dur_code, dur_xml, fields_from_row, pct_code, pct_xml,
     task_patch,
 };
+pub use parity_interchange_audit::{
+    AUDIT_HORIZON, AUDIT_START_ISO, FixtureSummary, FormatParityRow, InterchangeAuditReport,
+    MalformedCaseResult, build_csv_from_project, build_rich_interchange_fixture, fixture_summary,
+    run_interchange_parity_audit,
+};
 pub use sched_options::{
     ProjectSelection, ReadSchedOptionsResult, SchedOptionRow, SchedOpts, XER_MAX, XER_MIN,
     XerRowMap, XerVersionInfo, pick_project, project_selection, read_sched_options,
@@ -64,6 +71,12 @@ pub use slv_bridge::{
     slv_to_xlsx_workbook, xer_to_slv, xlsx_workbook_to_slv,
 };
 pub use udf::{UdfActivityInput, UdfCodeTypeInput, UdfF16Ext, UdfProjectInput, add_user_fields};
+pub use xer_export::{
+    BridgedLink, DurationChange, ExportActivity, ExportCalendar, ExportPred, ExportProject,
+    ProvenanceSummary, RoundTripResult, TASK0, XerExportError, XerToP6XmlResult, change_note,
+    export_filename, format_msp_warning, provenance, round_trip_check_plan,
+    round_trip_check_projects, slug, stable_ids, xer_to_p6xml,
+};
 pub use xer_plan::{
     PlanDiffRow, XerPlan, XerPlanRow, apply_plan, day_plan, p6_stamp, parse_p6_ms, plan_diffs,
     short_name,

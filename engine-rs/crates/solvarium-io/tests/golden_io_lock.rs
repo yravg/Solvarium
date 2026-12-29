@@ -13,48 +13,63 @@ use solvarium_core::safe_zip::{
 };
 use solvarium_core::slv_codec::{decode_slv, encode_slv, validate_slv};
 use solvarium_io::{
-    ActivityListOpts, BarSpan, CdSheetCell, EvalNtpInput, IfcCalendarDef, IfcPred,
-    IfcScheduleInput, IfcTaskRecord, ImportDiagnosticLike, NamedRef, NtpMergeRect, PdfGanttRow,
-    PdfWord, PlfDoc, PptxImagePlaceholder, PptxKpiItem, PptxReportModel, PptxSectionModel,
-    RemapNamesInput, ScnfReadResult, SpiderLayoutRow, TabularAnalyzeOpts, WhatIfBarFrom,
-    WhatIfBarSpec, WhatIfRowPlan, WriteScnfInput, YrmReadOpts, YrmWriteInput, afw_op,
-    analyze_tabular_grid, anchor_map, apply_activity_details, apply_site_progress_diff,
-    bar_settings_from_plf, book_to_xlsx, build_import_error_summary, build_import_log_text,
-    build_scurve_series, build_skipped_and_changed, builtin_templates, cell_serial, cross_check,
-    date_check, decode_scnf, despeckle, detect_format, diff_items, dur_text, eval_ntp, exif_date,
-    export_earned_hours_xlsx, export_scurve_xlsx, export_site_progress_sheet_xlsx, find_node,
-    gantt_csv, gantt_rows, get_pair, grade, header_fingerprint, impact_range, import_acumen,
-    import_spider_modes, ink_of, is_mspxml, layout_from_plf, layout_patch_from_plf, log_rows_op,
-    map_template, mom_from_docx, mpp, norm_header, norm_units, normalize_warnings, ntp_dependents,
+    ActivityListOpts, BarSpan, BriefPageSummary, BriefPlanSummary, CdSheetCell, EvalNtpInput,
+    IfcCalendarDef, IfcPred, IfcScheduleInput, IfcTaskRecord, ImportDiagnosticLike, NamedRef,
+    NtpMergeRect, PdfGanttRow, PdfWord, PlfDoc, PptxImagePlaceholder, PptxKpiItem, PptxReportModel,
+    PptxSectionModel, RemapNamesInput, SCENARIO_VERSION, ScnfReadResult, SpiderLayoutRow,
+    TabularAnalyzeOpts, UncertaintyRow, WhatIfBarFrom, WhatIfBarSpec, WhatIfRowPlan,
+    WriteScnfInput, YrmReadOpts, YrmWriteInput, add_days, afw_op, analyze_tabular_grid, anchor_map,
+    apply_activity_details, apply_site_progress_diff, apply_tint, bar_settings_from_plf,
+    benchmark_from_workbook, benchmark_to_workbook, book_to_xlsx, brief_for,
+    build_import_error_summary, build_import_log_text, build_import_template, build_register_xlsx,
+    build_scurve_series, build_skipped_and_changed, builtin_templates, cell_serial, clean_text,
+    col_to_idx, compare_grid, cross_check, csv_to_workbook, date_check, days_between, decode_scnf,
+    despeckle, detect_format, diff_items, digest_sha256_hex, dur_text, eot_from_workbook,
+    eot_to_workbook, eval_ntp, exif_date, export_earned_hours_xlsx, export_scurve_xlsx,
+    export_site_progress_sheet_xlsx, find_node, fit_text, format_review_day, format_shift,
+    format_signed, gantt_csv, gantt_parse_text_date, gantt_rows, gantt_slug, get_pair, grade,
+    grids, hash_pack_files, header_fingerprint, idx_to_col, impact_range, import_acumen,
+    import_spider_modes, ink_of, is_mspxml, is_valid_iso_date, iso_to_serial, layout_from_plf,
+    layout_patch_from_plf, list_workbook_sheets, log_rows_op, map_template, measure_text,
+    mom_from_docx, mpp, norm_header, norm_units, normalize_warnings, ntp_dependents,
     ntp_sheet_cells, ocr_plan, open_workbook, parse_csv_rows, parse_defined_names,
     parse_event_template, parse_ifc43_schedule, parse_mspxml_tables, parse_plf, parse_plf_bytes,
-    parse_rpt_text, parse_site_progress_sheet_xlsx, parse_uncertainty_template, patch_workbook_xml,
-    patch_xlsx, plf_from_layout, pptx_parts, precheck, prob_range, probe_layer, profile_for,
-    project_to_yrm, quantile, read_afw_metrics, read_cd_book, read_csv_activity_list, read_docx,
-    read_dsv_book, read_metric_xml, read_pob_sheets, read_risk_outputs, read_scnf,
+    parse_rpt_text, parse_sheet, parse_site_progress_sheet_xlsx, parse_uncertainty_template,
+    patch_workbook_xml, patch_xlsx, plf_from_layout, pptx_parts, precheck, prob_range, probe_layer,
+    profile_for, project_to_yrm, quantile, read_afw_metrics, read_cd_book, read_csv_activity_list,
+    read_docx, read_dsv_book, read_metric_xml, read_pob_sheets, read_risk_outputs, read_scnf,
     read_signatures, rect_of, remap_names, rewrite_whatif_template, risk_score, running_totals,
-    score_color, serial_of, set_pair, shape_of, shift_formula, sniff_acumen,
-    suggest_fix_for_warning, timescale_settings_from_plf, to_pptx, trace_ntp,
-    write_cached_values, write_ifc43_schedule, write_mspxml, write_plf, write_plf_bytes,
-    write_roster_xlsx, write_scnf, xml_problem, yrm_to_project,
+    score_color, serial_of, serial_to_iso, set_pair, shape_of, shift_formula, sniff_acumen,
+    stable_json, suggest_fix_for_warning, timescale_settings_from_plf, to_pptx, trace_ntp,
+    uncertainty_to_workbook, unxml, validate_crash_ops, validate_project_limits,
+    verify_crash_replay, verify_risk_curves, verify_saved_case_bytes, write_cached_values,
+    write_ifc43_schedule, write_mspxml, write_plf, write_plf_bytes, write_roster_xlsx, write_scnf,
+    xml_escape, xml_problem, yrm_to_project,
 };
 use solvarium_sprj::{
     EDIT_KINDS_COVERED, EDIT_KINDS_UNCOVERED, RawTag, SPRJ_MAGIC, Value as SprjValue,
-    build_spider_carry, carried_attributes, extra_keys, parse_sprj_layout,
-    preserve_sprj_roundtrip, serialize_record, slv_to_sprj_bytes, spider_from_source,
-    spider_import_map, spider_model_ext, spider_org, spider_programme, sprj_bytes_to_slv,
-    sprj_knowledge, sync_spider_source_with_base, validate_sprj,
+    add_spider_period, build_spider_carry, carried_attributes, diff_projects, extra_keys,
+    fix_cyrillic_str, format_spider_date, intersect_shifts, parse_spider_date, parse_spider_json,
+    parse_sprj_layout, preserve_sprj_roundtrip, project_to_spider_tab_text,
+    read_spider_calendar_model, reduce_spider_source, repair_spider_text, serialize_record,
+    slv_to_sprj_bytes, spider_fingerprint, spider_from_source, spider_import_map, spider_load,
+    spider_model_ext, spider_org, spider_programme, spider_resource_fingerprint,
+    spider_stale_export, spider_var_min, spider_variable_load, sprj_bytes_to_slv, sprj_knowledge,
+    sync_spider_source_with_base, validate_sprj,
 };
 use solvarium_xer::{
-    AssignmentRow, ExportCheckActivity, ExportCheckPred, ExportCheckProject, ExportCheckResource,
-    P6ActivityTaskFields, P6AliasActivity, P6AliasPredecessor, P6AliasProject, P6AliasSchedOptions,
-    P6TaskPatchValue, P6TaskRow, UdfActivityInput, UdfCodeTypeInput, UdfF16Ext, UdfProjectInput,
-    XerArchiveError, add_user_fields, apply_p6_aliases, apply_plan, apply_w4_import_text,
-    check_export, day_plan, derive_demand, dur_code, dur_xml, fields_from_row, inspect_mpp_bytes,
-    p6_stamp, p6xml_to_slv, parse_p6_ms, parse_xer, parse_xml, pct_code, pct_xml, pick_project,
-    plan_diffs, preserve_xml_roundtrip, project_selection, read_sched_options, read_xer_archive,
-    safe_memo, short_name, slv_to_p6xml, slv_to_xer, task_patch, validate_xer, validate_xml,
-    write_xer, xer_to_slv, xer_version_info,
+    AssignmentRow, ExportActivity, ExportCheckActivity, ExportCheckPred, ExportCheckProject,
+    ExportCheckResource, ExportPred, ExportProject, P6ActivityTaskFields, P6AliasActivity,
+    P6AliasPredecessor, P6AliasProject, P6AliasSchedOptions, P6TaskPatchValue, P6TaskRow,
+    UdfActivityInput, UdfCodeTypeInput, UdfF16Ext, UdfProjectInput, XerArchiveError,
+    add_user_fields, apply_p6_aliases, apply_plan, apply_w4_import_text, build_csv_from_project,
+    build_rich_interchange_fixture, change_note, check_export, day_plan, derive_demand, dur_code,
+    dur_xml, export_filename, fields_from_row, fixture_summary, format_msp_warning,
+    inspect_mpp_bytes, p6_stamp, p6xml_to_slv, parse_p6_ms, parse_xer, parse_xml, pct_code,
+    pct_xml, pick_project, plan_diffs, preserve_xml_roundtrip, project_selection, provenance,
+    read_sched_options, read_xer_archive, round_trip_check_projects,
+    run_interchange_parity_audit, safe_memo, short_name, slv_to_p6xml, slv_to_xer, stable_ids,
+    task_patch, validate_xer, validate_xml, write_xer, xer_to_p6xml, xer_to_slv, xer_version_info,
 };
 
 const SAMPLE_XER: &str = "ERMHDR\t20.12\t2026-12-29\tProject\tadmin\tOracle\tPMDB\tProject Management\tUSD\r\n\
@@ -1191,4 +1206,251 @@ fn golden_w3_malformed_zero_panic_sweep() {
     }
     assert!(apply_plan("not xer", None, &day_plan(&json!({}), None, None, None, false), None, None).is_err());
     assert!(plan_diffs("not xer", &json!({}), &day_plan(&json!({}), None, None, None, false)).is_err());
+}
+
+#[test]
+fn golden_w4_xlsx_gantt_and_templates() {
+    assert_eq!(unxml("A &amp; B &#x21;"), "A & B !");
+    assert_eq!(xml_escape("A <B> \"C\""), "A &lt;B&gt; &quot;C&quot;");
+    assert_eq!(col_to_idx("AA"), 27);
+    assert_eq!(idx_to_col(27), "AA");
+    assert_eq!(iso_to_serial("2026-01-05"), 46_027);
+    assert_eq!(serial_to_iso(46_027.0), "2026-01-05");
+    assert_eq!(add_days("2026-01-05", 10), "2026-01-15");
+    assert_eq!(days_between("2026-01-05", "2026-01-15"), 10);
+    assert_eq!(gantt_parse_text_date("5-Jan-26"), Some(46_027));
+    assert_eq!(gantt_slug("Jack-up Barge (Main)", 24), "JACK-UP-BARGE");
+    assert_eq!(apply_tint("4472C4", 0.4), "8FAADC");
+
+    let wb_bytes = csv_to_workbook(b"\xEF\xBB\xBFID,Start,Dur\nA10,2026-01-05,5\n");
+    let sheets = list_workbook_sheets(&wb_bytes).expect("list sheets");
+    assert_eq!(sheets.len(), 1);
+    let g = grids(&wb_bytes).expect("grids");
+    assert_eq!(g[0].grid[1][0], json!("A10"));
+    assert_eq!(g[0].grid[1][1], json!(46_027));
+
+    let unc = uncertainty_to_workbook(&[UncertaintyRow {
+        id: "A10".into(),
+        name: "Task".into(),
+        dur: 5.0,
+        dist: "pert".into(),
+        o: Some(4.0),
+        ml: Some(5.0),
+        p: Some(8.0),
+    }]);
+    assert!(unc.starts_with(b"PK"));
+
+    let eot = eot_to_workbook(&json!({
+        "milestones": [{
+            "id": "MS1", "name": "Handover", "act": "M99", "contract": "2026-06-30",
+            "claims": [{ "ev": "Weather", "claimed": 10, "awarded": 6, "notice": "N1", "noticeDays": 3, "limitDays": 14 }]
+        }]
+    }));
+    let eot_res = eot_from_workbook(&eot);
+    assert!(eot_res.ok, "eot errors: {:?}", eot_res.errors);
+    assert_eq!(eot_res.milestones, 1);
+    assert_eq!(eot_res.claims, 1);
+
+    let bench = benchmark_to_workbook(&[json!({
+        "label": "Alpha", "rev": "R1", "sector": "Industrial", "contractor": "Main contractor",
+        "added": "2026-03-01",
+        "values": { "logic": 0.02, "hard": 0.05, "neg": 0.0, "float": 0.1, "lags": 0.03, "nonfs": 0.08, "dur": 0.04, "density": 1.6, "score": 88 }
+    })]);
+    let bench_res = benchmark_from_workbook(&bench);
+    assert!(bench_res.ok, "bench errors: {:?}", bench_res.errors);
+    assert_eq!(bench_res.count, 1);
+
+    assert!(build_import_template("schedule").unwrap().starts_with(b"PK"));
+    let _ = parse_sheet("<worksheet><sheetData/></worksheet>", &[]);
+}
+
+#[test]
+fn golden_w4_spider_json() {
+    let raw = "\u{FEFF}{\"project\":{\"Code\":\"PRJ1\",\"Name\":\"Êðàí\",\"CurTime\":\"1704412800\"},\
+        \"weeks\":[{\"Code\":\"W1\",\"Name\":\"5d\",\"Mon\":\"8\",\"Tue\":\"8\",\"Wed\":\"8\",\"Thu\":\"8\",\"Fri\":\"8\"}],\
+        \"days\":[{\"WeekCode\":\"W1\",\"DayNumber\":\"2\",\"Start\":\"08:00\",\"Fin\":\"16:00\"}],\
+        \"calendars\":[{\"Code\":\"C1\",\"Name\":\"Main\",\"WeekCode\":\"W1\",\"Main\":\"Main\"}],\
+        \"activities\":[{\"Code\":\"A10\",\"Name\":\"Êðàí\",\"Calen\":\"C1\",\"DPH\":\"Duration\",\"DurPlan\":\"40\",\"AsapStart\":\"01/01/24  08:00:00\"}],\
+        \"assigns\":[{\"OperCode\":\"A10\",\"ResCode\":\"R1\",\"Number\":\"2\",\"NumberMin\":\"1\",\"Load\":\"100\",\"LoadMin\":\"50\",\"Variable\":\"Yes\"}]}";
+    let sp = parse_spider_json(raw).expect("parse_spider_json");
+    let fixed = repair_spider_text(&sp).expect("repair_spider_text");
+    assert_eq!(fixed["project"]["Name"], json!("Кран"));
+    assert_eq!(fix_cyrillic_str("Caf\u{00e9}"), "Caf\u{00e9}");
+
+    let ms = parse_spider_date("02/29/24  08:00:00").expect("leap");
+    assert_eq!(format_spider_date(add_spider_period(ms, 1, 1, "Year").unwrap()), "02/28/25  08:00:00");
+    assert_eq!(intersect_shifts(&[(480, 720)], &[(600, 900)]), vec![(600, 720)]);
+
+    let (cal_model, _warns) = read_spider_calendar_model(&fixed).expect("cal model");
+    assert_eq!(cal_model.default_cal.as_deref(), Some("C1"));
+    let reduced = reduce_spider_source(&fixed, 600_000, 1_200_000).expect("reduce").unwrap();
+    assert_eq!(reduced["kept"], json!("full"));
+
+    assert_eq!(spider_load(&json!({ "Load": "", "LoadPlan": "0" })), 0.0);
+    assert_eq!(spider_var_min(&fixed["assigns"][0], &fixed["activities"][0]), Some(0.5));
+    let vl = spider_variable_load(&fixed, "off").expect("vl");
+    assert_eq!(vl.n, 1);
+    assert!(vl.items[0].covered);
+    let stale = spider_stale_export(&fixed).expect("stale").unwrap();
+    assert_eq!(stale.n, 1);
+
+    let proj = json!({
+        "defaultCal": "C1",
+        "resources": [{ "id": "R1", "cap": 2 }],
+        "activities": [{ "id": "A10", "name": "Task", "dur": 5, "cal": "C1", "preds": [], "req": { "R1": 1 } }]
+    });
+    assert!(spider_fingerprint(&proj).ends_with(":1"));
+    assert_eq!(spider_resource_fingerprint(&proj).len(), 8);
+    assert!(project_to_spider_tab_text(&proj, 8.0).contains("A10\tTask\t40\t5\tC1\tDuration"));
+    assert!(diff_projects(&proj, &proj).ok);
+}
+
+#[test]
+fn golden_w4_xer_export_and_parity_audit() {
+    let prev = ExportProject {
+        activities: vec![
+            ExportActivity { id: "A10".into(), dur: 5.0, status: None, act_start: None, act_finish: None, remain: None, cal: None, preds: vec![] },
+            ExportActivity { id: "A20".into(), dur: 4.0, status: None, act_start: None, act_finish: None, remain: None, cal: None, preds: vec![ExportPred { id: "A10".into(), link_type: "FS".into(), lag: 0.0 }] },
+            ExportActivity { id: "A30".into(), dur: 6.0, status: None, act_start: None, act_finish: None, remain: None, cal: None, preds: vec![ExportPred { id: "A20".into(), link_type: "FS".into(), lag: 0.0 }] },
+        ],
+        calendars: HashMap::new(),
+        default_cal: None,
+        data_date: Some(0.0),
+    };
+    let cur = ExportProject {
+        activities: vec![
+            ExportActivity { id: "A10".into(), dur: 7.0, status: None, act_start: None, act_finish: None, remain: None, cal: None, preds: vec![] },
+            ExportActivity { id: "A30".into(), dur: 6.0, status: None, act_start: None, act_finish: None, remain: None, cal: None, preds: vec![ExportPred { id: "A10".into(), link_type: "FS".into(), lag: 0.0 }] },
+        ],
+        calendars: HashMap::new(),
+        default_cal: None,
+        data_date: Some(0.0),
+    };
+    let prov = provenance(&prev, &cur);
+    assert_eq!(prov.removed, vec!["A20"]);
+    assert_eq!(prov.bridged.len(), 1);
+    let note = change_note(&prov, "R1", "R2");
+    assert!(note.contains("Bridged links: A10 \u{2192} A30 across A20."));
+    assert_eq!(export_filename("PRJ 1", "Rev 2", "2026-03-02", ".xer"), "PRJ-1_Rev-2_2026-03-02.xer");
+    assert!(format_msp_warning("msp-loe", &["A1".into()]).contains("(1): A1"));
+    assert_eq!(round_trip_check_projects(&cur, &cur).state, "ok");
+
+    let xer_with_memo = stable_ids(SAMPLE_XER, &["A100".into(), "A200".into()], &note).expect("stable_ids");
+    let p6 = xer_to_p6xml(&xer_with_memo).expect("xer_to_p6xml");
+    assert!(p6.text.contains("APIBusinessObjects"));
+
+    let fix = build_rich_interchange_fixture();
+    let sum = fixture_summary(&fix);
+    assert_eq!(sum.activities, 10);
+    assert_eq!(sum.links, 11);
+    assert!(build_csv_from_project(&fix).contains("A30FF-1; A20FS-2"));
+    let audit = run_interchange_parity_audit();
+    assert_eq!(audit.rows.len(), 5);
+    assert!(audit.malformed_cases.iter().all(|m| m.handled_safely));
+}
+
+#[test]
+fn golden_w4_scenario_delivery_suite() {
+    assert_eq!(stable_json(&json!({ "b": 2, "a": 1 })).unwrap(), r#"{"a":1,"b":2}"#);
+    assert!(is_valid_iso_date("2026-03-02"));
+    assert!(!is_valid_iso_date("2026-02-30"));
+    validate_project_limits(&json!({
+        "horizon": 100,
+        "calendars": { "std": {} },
+        "resources": [{ "id": "R1" }],
+        "activities": [{ "id": "A1" }]
+    }))
+    .expect("limits ok");
+    compare_grid(
+        &json!({ "activities": [{ "id": "A1" }] }),
+        &json!({ "makespan": 5, "S": { "A1": 0 }, "F": { "A1": 5 } }),
+        &json!({ "name": "Base", "span": 5, "shown": [["A1", 0, 5]] }),
+    )
+    .expect("compare_grid ok");
+    validate_crash_ops(&[json!({ "type": "manual" })], 10).expect("ops ok");
+    verify_crash_replay(true, 2, 1, &json!({ "cost": 100 }), &json!({ "cost": 100 })).expect("crash ok");
+
+    let samples: Vec<f64> = (1..=100).map(|i| i as f64).collect();
+    let curve: Vec<f64> = (0..21)
+        .map(|i| {
+            let p = (i as f64 / 20.0).max(0.001);
+            samples[((100.0 * p).ceil() as usize).saturating_sub(1)]
+        })
+        .collect();
+    let vr = verify_risk_curves(
+        10, "2026-01-05", "2026-01-05", 100, 7, "M99", Some("cpm".into()), &curve, None, &samples, None,
+    )
+    .expect("risk ok");
+    assert_eq!(vr.p10, add_days("2026-01-05", 9));
+
+    let payload = json!({ "input": { "version": SCENARIO_VERSION, "title": "Review" } });
+    let csum = digest_sha256_hex(stable_json(&payload).unwrap().as_bytes());
+    let saved = json!({ "input": { "version": SCENARIO_VERSION, "title": "Review" }, "checksum": csum });
+    assert!(verify_saved_case_bytes(stable_json(&saved).unwrap().as_bytes()).is_ok());
+
+    let mut fm = BTreeMap::new();
+    fm.insert("a.txt".into(), b"hello".to_vec());
+    let hashes = hash_pack_files(&fm);
+    assert_eq!(hashes["a.txt"].bytes, 5);
+    assert!(build_register_xlsx(vec![vec![json!("Plan")]], vec![vec![json!("ID")]], vec![vec![json!("Check")]]).starts_with(b"PK"));
+
+    assert_eq!(format_review_day(Some("2026-01-05")), "5 Jan 2026");
+    assert_eq!(format_shift(2), "2 days later");
+    assert_eq!(format_signed(-3), "-3 d");
+    assert_eq!(clean_text("A  \u{2192}  B"), "A to B");
+    assert!(measure_text("Hello", false) > 0.0);
+    assert!(fit_text("A very long title that needs truncation", 20.0, 80.0, false).ends_with("..."));
+    let brief = brief_for(
+        "Demo",
+        "2026-01-05",
+        "Base",
+        "2026-02-01",
+        "CPM",
+        false,
+        None,
+        &[BriefPlanSummary {
+            name: "Option A".into(),
+            engine: "CPM".into(),
+            finish: "2026-01-28".into(),
+            delta: -4,
+            changed_count: 2,
+            changes: vec!["A1 · Dur".into()],
+            findings: vec![],
+        }],
+        &[BriefPageSummary {
+            section: "01".into(),
+            title: "Cover".into(),
+            caption: "Cap".into(),
+            lines: vec!["Line 1".into()],
+            note: "Note".into(),
+        }],
+        "abcdef123456",
+    );
+    assert!(brief.contains("SOLVARIUM  /  SCENARIO REVIEW"));
+    assert!(brief.contains("01/  Option A | CPM | 2026-01-28 | -4 d | 2 moved"));
+}
+
+#[test]
+fn golden_w4_malformed_zero_panic_sweep() {
+    let garbage: &[&[u8]] = &[
+        b"",
+        b"\x00\x01\x02\xff\xfe",
+        b"PK\x03\x04truncated",
+        b"{\"broken\":",
+        b"not-xer-at-all",
+    ];
+    for g in garbage {
+        let _ = list_workbook_sheets(g);
+        let _ = grids(g);
+        let _ = eot_from_workbook(g);
+        let _ = benchmark_from_workbook(g);
+        let _ = verify_saved_case_bytes(g);
+        if let Ok(s) = std::str::from_utf8(g) {
+            let _ = parse_spider_json(s);
+            let _ = stable_ids(s, &[], "n");
+            let _ = xer_to_p6xml(s);
+        }
+    }
+    assert!(stable_json(&json!({ "__proto__": 1 })).is_err());
+    assert!(build_import_template("invalid").is_err());
 }
