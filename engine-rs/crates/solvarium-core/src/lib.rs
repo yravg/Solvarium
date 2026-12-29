@@ -6,14 +6,17 @@
 //! written by `app/scripts/gen-engine-golden.mjs`).
 
 pub mod agent_analysis_live;
+pub mod agent_analysis_tools;
 pub mod agent_answers;
 pub mod agent_brain;
 pub mod agent_builder_score;
 pub mod agent_catalogue;
 pub mod agent_check_reply;
+pub mod agent_claims;
 pub mod agent_compare_drop;
 pub mod agent_context_read;
 pub mod agent_control_answers;
+pub mod agent_core;
 pub mod agent_cost_actuals;
 pub mod agent_cost_control;
 pub mod agent_delay_events;
@@ -31,10 +34,12 @@ pub mod agent_key_outputs;
 pub mod agent_mentions;
 pub mod agent_named_acts;
 pub mod agent_period_update;
+pub mod agent_planner_cadence;
 pub mod agent_planner_checks;
 pub mod agent_progress_attach;
 pub mod agent_progress_files;
 pub mod agent_sanitize;
+pub mod agent_scenario_run;
 pub mod agent_schedule_api;
 pub mod agent_schedule_builder;
 pub mod agent_shorthand;
@@ -47,6 +52,7 @@ pub mod agent_steps;
 pub mod agent_sub_merge;
 pub mod agent_summary;
 pub mod agent_system_one;
+pub mod agent_templates;
 pub mod agent_tiers;
 pub mod agent_wording;
 pub mod arcl;
