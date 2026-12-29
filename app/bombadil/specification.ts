@@ -12,7 +12,7 @@ export {
 export { defaultActions } from "@antithesishq/bombadil/browser/defaults";
 
 const shellUp = extract((state) => {
-  const el = state.document.querySelector(".gtop");
+  const el = state.document.querySelector(".gtop") ?? state.document.querySelector('[data-screen="S01"] .smw-top [data-testid="smw-project-btn"]');
   if (!el) return false;
   const r = el.getBoundingClientRect();
   return r.width > 0 && r.height > 0;
