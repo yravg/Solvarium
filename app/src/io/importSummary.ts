@@ -330,8 +330,22 @@ export function buildImportErrorSummary(name: unknown, rawMessage: unknown, opts
     headline = `Unsupported file type${ext ? ' (' + ext + ')' : ''}`;
     problem = detail;
     whatToDo = [
-      'Supported schedule formats: Classic Layout (.xer, .xml), MS Project (.xml), SDPM Layout (.sprj, .json), Solvarium (.slv), Excel (.xlsx), and CSV (.csv).',
+      'Supported schedule formats: Solvarium (.slv), Classic Layout (.xer, .xml), MS Project (.xml), SDPM Layout (.sprj, .json), IFC 4.3 (.ifc), Excel (.xlsx), and CSV (.csv).',
       'If this is a PDF, Word doc, or email, attach it in Home chat as a reference document instead.',
+    ];
+  } else if (ext === '.ifc' || /ifc|step|iso-10303-21|ifctask/.test(low)) {
+    headline = 'IFC 4.3 schedule file could not be read';
+    problem = detail;
+    whatToDo = [
+      'Confirm the file is a valid STEP Part 21 IFC 4.3 (IFC4X3_ADD2) file containing IfcWorkSchedule and IfcTask entities.',
+      'Re-export from Solvarium (Export -> IFC 4.3) or your 4D BIM tool and ensure the file ends with END-ISO-10303-21;.',
+    ];
+  } else if (ext === '.slv' || /\.slv|slv1|manifest\.json/.test(low)) {
+    headline = 'Solvarium .slv archive could not be opened';
+    problem = detail;
+    whatToDo = [
+      'Confirm the .slv archive finished downloading completely and was not renamed from another file format.',
+      'Re-export from Solvarium (Export -> Solvarium .slv) and try importing again.',
     ];
   } else if (/spider \.sprj not read/i.test(low)) {
     headline = 'Spider .sprj file is incomplete or unreadable';

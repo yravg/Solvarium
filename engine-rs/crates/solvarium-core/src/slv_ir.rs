@@ -17,6 +17,7 @@ pub enum SlvFormat {
     P6Xml,
     Mspdi,
     Mpp,
+    Ifc,
     Json,
     Xlsx,
     Unknown,
@@ -48,7 +49,8 @@ pub fn detect_format_and_encoding(bytes: &[u8]) -> DetectedFormat {
     }
     if bytes.len() >= 4 && &bytes[0..4] == b"PK\x03\x04" {
         let has_slv = bytes.windows(13).any(|w| w == b"manifest.json")
-            && bytes.windows(10).any(|w| w == b"ir/project");
+            && (bytes.windows(10).any(|w| w == b"ir/project")
+                || bytes.windows(15).any(|w| w == b"domains/project"));
         if has_slv {
             return DetectedFormat {
                 format: SlvFormat::Slv,
@@ -74,6 +76,13 @@ pub fn detect_format_and_encoding(bytes: &[u8]) -> DetectedFormat {
     if trimmed.starts_with("ERMHDR") {
         return DetectedFormat {
             format: SlvFormat::Xer,
+            encoding,
+            confidence: "exact".into(),
+        };
+    }
+    if trimmed.starts_with("ISO-10303-21") {
+        return DetectedFormat {
+            format: SlvFormat::Ifc,
             encoding,
             confidence: "exact".into(),
         };

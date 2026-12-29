@@ -58,7 +58,7 @@ fn default_fs() -> String {
     "FS".to_string()
 }
 
-#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[derive(Debug, Clone, PartialEq, Default, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub struct IfcTaskRecord {
     pub id: String,
@@ -95,6 +95,22 @@ pub struct IfcTaskRecord {
     pub total_float: Option<i64>,
     #[serde(default)]
     pub free_float: Option<i64>,
+    #[serde(default)]
+    pub cstr_type: Option<String>,
+    #[serde(default)]
+    pub cstr_date: Option<String>,
+    #[serde(default)]
+    pub baseline_start: Option<String>,
+    #[serde(default)]
+    pub baseline_finish: Option<String>,
+    #[serde(default)]
+    pub suspend_iso: Option<String>,
+    #[serde(default)]
+    pub resume_iso: Option<String>,
+    #[serde(default)]
+    pub note: Option<String>,
+    #[serde(default)]
+    pub codes: BTreeMap<String, String>,
     #[serde(default)]
     pub preds: Vec<IfcPred>,
 }
@@ -591,6 +607,60 @@ pub fn write_ifc43_schedule(input: &IfcScheduleInput) -> IfcWriteResult {
             && let Some(&cal_ent) = cal_entity_by_id.get(cal_key)
         {
             cal_to_tasks.entry(cal_ent).or_default().push(t_id);
+        }
+
+        // Emit schema-valid IFCPROPERTYSET for task constraints, baseline dates, splits, notes, and codes
+        let mut prop_ids: Vec<String> = Vec::new();
+        let mut add_prop = |pname: &str, pval: &str| {
+            let pid = w.emit(format!(
+                "IFCPROPERTYSINGLEVALUE({},$,IFCTEXT({}),$)",
+                step_escape(pname),
+                step_escape(pval),
+            ));
+            prop_ids.push(format!("#{pid}"));
+        };
+        if let Some(ct) = a.cstr_type.as_deref().filter(|s| !s.trim().is_empty()) {
+            add_prop("ConstraintType", ct.trim());
+        }
+        if let Some(cd) = a.cstr_date.as_deref().filter(|s| !s.trim().is_empty()) {
+            add_prop("ConstraintDate", cd.trim());
+        }
+        if let Some(bs) = a.baseline_start.as_deref().filter(|s| !s.trim().is_empty()) {
+            add_prop("BaselineStart", bs.trim());
+        }
+        if let Some(bf) = a
+            .baseline_finish
+            .as_deref()
+            .filter(|s| !s.trim().is_empty())
+        {
+            add_prop("BaselineFinish", bf.trim());
+        }
+        if let Some(sus) = a.suspend_iso.as_deref().filter(|s| !s.trim().is_empty()) {
+            add_prop("SuspendDate", sus.trim());
+        }
+        if let Some(res) = a.resume_iso.as_deref().filter(|s| !s.trim().is_empty()) {
+            add_prop("ResumeDate", res.trim());
+        }
+        if let Some(note) = a.note.as_deref().filter(|s| !s.trim().is_empty()) {
+            add_prop("Note", note.trim());
+        }
+        for (ck, cv) in &a.codes {
+            if !ck.trim().is_empty() && !cv.trim().is_empty() {
+                add_prop(&format!("Code:{ck}"), cv.trim());
+            }
+        }
+        if !prop_ids.is_empty() {
+            let pset_guid = deterministic_ifc_guid(&format!("PSET:META:{}", a.id));
+            let pset_id = w.emit(format!(
+                "IFCPROPERTYSET({},#{owner_id},'Pset_SolvariumTaskMeta',$,({}))",
+                step_escape(&pset_guid),
+                prop_ids.join(",")
+            ));
+            let rel_guid = deterministic_ifc_guid(&format!("RELPROP:META:{}", a.id));
+            w.emit(format!(
+                "IFCRELDEFINESBYPROPERTIES({},#{owner_id},'TaskMetaProperties',$,(#{t_id}),#{pset_id})",
+                step_escape(&rel_guid),
+            ));
         }
     }
 
@@ -1483,6 +1553,46 @@ pub fn parse_ifc43_schedule(ifc_text: &str) -> IfcReadResult {
             });
     }
 
+    // Reconstruct task property sets (constraints, baseline dates, splits, notes, activity codes)
+    let mut task_props: BTreeMap<usize, BTreeMap<String, String>> = BTreeMap::new();
+    for &id in &entity_order {
+        let Some(ent) = entities.get(&id) else {
+            continue;
+        };
+        if ent.kind != "IFCRELDEFINESBYPROPERTIES" {
+            continue;
+        }
+        let Some(pset_id) = ent.args.get(5).and_then(StepVal::as_ref) else {
+            continue;
+        };
+        let Some(pset) = entities.get(&pset_id) else {
+            continue;
+        };
+        if pset.kind != "IFCPROPERTYSET" {
+            continue;
+        }
+        let mut kv: BTreeMap<String, String> = BTreeMap::new();
+        if let Some(prop_refs) = pset.args.get(4) {
+            for pid in prop_refs.as_refs() {
+                if let Some(pe) = entities.get(&pid)
+                    && pe.kind == "IFCPROPERTYSINGLEVALUE"
+                    && let Some(pname) = pe.args.first().and_then(StepVal::as_str)
+                    && let Some(pval) = pe.args.get(2).and_then(StepVal::as_str)
+                {
+                    kv.insert(pname.to_string(), pval.to_string());
+                }
+            }
+        }
+        if kv.is_empty() {
+            continue;
+        }
+        if let Some(rel_objs) = ent.args.get(4) {
+            for oid in rel_objs.as_refs() {
+                task_props.entry(oid).or_default().extend(kv.clone());
+            }
+        }
+    }
+
     // Build leaf activities
     let mut activities: Vec<IfcTaskRecord> = Vec::with_capacity(leaf_task_ents.len());
     let mut earliest_task_start: Option<String> = None;
@@ -1605,6 +1715,14 @@ pub fn parse_ifc43_schedule(ifc_text: &str) -> IfcReadResult {
             earliest_task_start = Some(rs.clone());
         }
 
+        let props_map = task_props.remove(&t_ent).unwrap_or_default();
+        let mut codes = BTreeMap::new();
+        for (pk, pv) in &props_map {
+            if let Some(ck) = pk.strip_prefix("Code:") {
+                codes.insert(ck.to_string(), pv.clone());
+            }
+        }
+
         activities.push(IfcTaskRecord {
             id: code,
             name,
@@ -1624,6 +1742,14 @@ pub fn parse_ifc43_schedule(ifc_text: &str) -> IfcReadResult {
             critical,
             total_float,
             free_float,
+            cstr_type: props_map.get("ConstraintType").cloned(),
+            cstr_date: props_map.get("ConstraintDate").cloned(),
+            baseline_start: props_map.get("BaselineStart").cloned(),
+            baseline_finish: props_map.get("BaselineFinish").cloned(),
+            suspend_iso: props_map.get("SuspendDate").cloned(),
+            resume_iso: props_map.get("ResumeDate").cloned(),
+            note: props_map.get("Note").cloned(),
+            codes,
             preds: preds_by_succ_ent.remove(&t_ent).unwrap_or_default(),
         });
     }
@@ -1723,6 +1849,7 @@ mod tests {
                     total_float: Some(0),
                     free_float: Some(0),
                     preds: vec![],
+                    ..Default::default()
                 },
                 IfcTaskRecord {
                     id: "A10".to_string(),
@@ -1743,11 +1870,18 @@ mod tests {
                     critical: Some(true),
                     total_float: Some(0),
                     free_float: Some(0),
+                    cstr_type: Some("SNET".to_string()),
+                    cstr_date: Some("2026-06-01".to_string()),
+                    baseline_start: Some("2026-06-01".to_string()),
+                    baseline_finish: Some("2026-06-05".to_string()),
+                    note: Some("Shop drawing approved".to_string()),
+                    codes: BTreeMap::from([("Discipline".to_string(), "Structural".to_string())]),
                     preds: vec![IfcPred {
                         id: "M01".to_string(),
                         link_type: "FS".to_string(),
                         lag: 0,
                     }],
+                    ..Default::default()
                 },
                 IfcTaskRecord {
                     id: "A20".to_string(),
@@ -1768,6 +1902,8 @@ mod tests {
                     critical: Some(false),
                     total_float: Some(3),
                     free_float: Some(1),
+                    suspend_iso: Some("2026-06-05".to_string()),
+                    resume_iso: Some("2026-06-07".to_string()),
                     preds: vec![
                         IfcPred {
                             id: "A10".to_string(),
@@ -1780,6 +1916,7 @@ mod tests {
                             lag: -1,
                         },
                     ],
+                    ..Default::default()
                 },
                 IfcTaskRecord {
                     id: "A30".to_string(),
@@ -1805,6 +1942,7 @@ mod tests {
                         link_type: "SF".to_string(),
                         lag: 4,
                     }],
+                    ..Default::default()
                 },
             ],
         }
@@ -1873,8 +2011,19 @@ mod tests {
         assert_eq!(a10.preds[0].id, "M01");
         assert_eq!(a10.preds[0].link_type, "FS");
         assert_eq!(a10.preds[0].lag, 0);
+        assert_eq!(a10.cstr_type.as_deref(), Some("SNET"));
+        assert_eq!(a10.cstr_date.as_deref(), Some("2026-06-01"));
+        assert_eq!(a10.baseline_start.as_deref(), Some("2026-06-01"));
+        assert_eq!(a10.baseline_finish.as_deref(), Some("2026-06-05"));
+        assert_eq!(a10.note.as_deref(), Some("Shop drawing approved"));
+        assert_eq!(
+            a10.codes.get("Discipline").map(String::as_str),
+            Some("Structural")
+        );
 
         let a20 = &parsed.activities[2];
+        assert_eq!(a20.suspend_iso.as_deref(), Some("2026-06-05"));
+        assert_eq!(a20.resume_iso.as_deref(), Some("2026-06-07"));
         assert_eq!(a20.id, "A20");
         assert_eq!(a20.dur, 8);
         assert_eq!(a20.wbs, "1/1.2");

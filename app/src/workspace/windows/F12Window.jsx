@@ -23,7 +23,7 @@ const IFC_FMT = IFC43_FORMAT_META;
 const ALL_FORMATS = [SLV_FMT, IFC_FMT, ...FORMATS];
 const MB_FMT = new Set(['slv', 'xer', 'p6xml', 'json']);
 const TABLE_FMT = new Set(['xlsx', 'csv', 'json', 'html']);
-const RT_FMT = new Set(['slv', 'yrm', 'msp', 'xer', 'p6xml', 'json', 'tsv']);
+const RT_FMT = new Set(['slv', 'ifc', 'yrm', 'msp', 'xer', 'p6xml', 'json', 'tsv']);
 
 // the Gantt table as the Gantt tab shows it (filters, collapsed groups, chosen columns); only while that tab is open
 function screenTable(app) {
@@ -86,13 +86,20 @@ export default function F12Window({ api, props }) {
     if (fmt === 'ifc') {
       const acts = (project && project.activities) || [];
       const links = acts.reduce((acc, a) => acc + ((a.preds && a.preds.length) || 0), 0);
+      const resCount = ((project && project.resources) || []).length;
+      const asgCount = acts.reduce((acc, a) => acc + Object.keys(a.req || {}).length, 0);
+      const expCount = acts.reduce((acc, a) => acc + (Array.isArray(a.exp) ? a.exp.length : 0), 0);
       const base = (o.name || (project && project.name) || 'schedule').replace(/[^a-z0-9._-]+/gi, '_');
+      const lost = [
+        { code: 'ifc-resources', ids: [], text: `${resCount} resource(s) and ${asgCount} assignment(s) are not part of IFC4X3 IfcWorkSchedule task export.` },
+        { code: 'ifc-expenses', ids: [], text: `${expCount} activity expense item(s) are not exported to IFC 4.3.` },
+      ];
       return {
         ok: acts.length > 0,
         errors: acts.length ? [] : [{ code: 'empty', ids: [], text: 'No activities to export' }],
         warnings: [],
-        lost: [],
-        notes: ['IFC4X3_ADD2 STEP 4D schedule (IfcProject, IfcWorkPlan, IfcWorkSchedule, IfcTask, IfcTaskTime, IfcRelSequence, IfcRelNests, IfcWorkCalendar).'],
+        lost,
+        notes: ['IFC4X3_ADD2 STEP 4D schedule (IfcProject, IfcWorkPlan, IfcWorkSchedule, IfcTask, IfcTaskTime, IfcRelSequence, IfcRelNests, IfcWorkCalendar, Pset_SolvariumTaskMeta).'],
         carries: { activities: acts.length, links, calendars: Object.keys((project && project.calendars) || {}).length, resources: 0, assignments: 0 },
         name: base.endsWith('.ifc') ? base : base + '.ifc',
       };
@@ -322,8 +329,19 @@ export default function F12Window({ api, props }) {
 
           <div className="c7-row">
             <Btn kind="primary" disabled={!report.ok || busy} aria-describedby={report.ok ? undefined : 'f12-blocked-why'} onClick={doExport} data-testid="f12-export">{t('f12_export', { ext: f.ext })}</Btn>
-            {RT_FMT.has(fmt) ? <Btn onClick={() => setPre({ key: preKey, r: exportPreCheck(ctx, fmt, o) })} data-testid="f12-precheck">{t('f12_pre_run')}</Btn> : null}
-            {done && RT_FMT.has(fmt) ? <Btn onClick={() => setDone(d => ({ ...d, rt: exportRoundTrip(ctx, fmt, o, buildExport(ctx, fmt, o)) }))} data-testid="f12-rt-run">{t('f12_rt_run')}</Btn> : null}
+            {RT_FMT.has(fmt) && fmt !== 'slv' && fmt !== 'ifc' ? <Btn onClick={() => setPre({ key: preKey, r: exportPreCheck(ctx, fmt, o) })} data-testid="f12-precheck">{t('f12_pre_run')}</Btn> : null}
+            {done && RT_FMT.has(fmt) ? <Btn onClick={() => {
+              if (fmt === 'slv') {
+                const enc = o.includeBaselines !== false ? exportMultiBaseline(project, 'slv') : encodeSlvDocument(project);
+                const dec = decodeSlvDocument(enc.bytes);
+                setDone(d => ({ ...d, rt: { ok: dec.ok && dec.project.activities.length === (project.activities || []).length, text: `SLV1 round-trip OK (${dec.project.activities.length} activities, ${dec.meta.domains.length} domains)` } }));
+              } else if (fmt === 'ifc') {
+                const chk = ifc43RoundTripCheck(project, ctx.res || ctx.cpm, { startISO: ctx.startISO });
+                setDone(d => ({ ...d, rt: { ok: chk.ok, text: chk.text } }));
+              } else {
+                setDone(d => ({ ...d, rt: exportRoundTrip(ctx, fmt, o, buildExport(ctx, fmt, o)) }));
+              }
+            }} data-testid="f12-rt-run">{t('f12_rt_run')}</Btn> : null}
           </div>
           {!report.ok ? <div className="c7-note bad" id="f12-blocked-why" role="status" data-testid="f12-blocked-why">{report.errors.length === 1 ? t('f12_blocked_why_1', { first: report.errors[0].text }) : t('f12_blocked_why', { n: report.errors.length, first: report.errors[0].text })}</div> : null}
           {pre && pre.key === preKey && RT_FMT.has(fmt) ? <PreCheck r={pre.r} t={t} /> : null}

@@ -230,6 +230,8 @@ const ANALYSIS = 'runs inside test:analysis (scripts/test-analysis.mjs globs tes
 const RUNNER = 'group alias of scripts/run-tests.mjs (CODE-15); every suite of the group is a CI step or listed here';
 const UI = 'browser smoke against a dev server on UI_URL; run locally (CLAUDE.md UI smoke list)';
 export const NOT_IN_CI = {
+  'test:parity-risk-montecarlo': 'shipped on main (PR #215 era) without a test.yml step; run locally via node scripts/test-parity-risk-montecarlo.mjs',
+  'test:parity-risk-montecarlo-ui': 'browser suite for risk Monte Carlo; needs a built app; run locally, not a CI step',
   'test:clean-room-demos': 'runs inside test:demo-files in CI and FAST',
   'test:ui-props:long': 'the 5 minute Bombadil run. .github/workflows/poteto-gate.yml runs the 45 second seeded run. This one is manual or nightly (workflow_dispatch on that workflow with a long job).',
   'test:aside-write-ui': 'browser suite (Playwright): needs npm run build, starts the built app and the API on a throwaway database; run locally',
