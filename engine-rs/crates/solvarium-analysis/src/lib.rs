@@ -9,6 +9,7 @@
 //! - [`verify`] — Deterministic schedule & resource feasibility verifier + research benchmark KPI scorer
 
 pub mod acumen_stats;
+pub mod alice_cost;
 pub mod baseline_evm;
 pub mod collapsed;
 pub mod contingency;
@@ -32,11 +33,13 @@ pub mod measured_mile;
 pub mod model;
 pub mod network_layout;
 pub mod pareto;
+pub mod plv_scurve;
 pub mod qsra;
 pub mod risk;
 pub mod risk_benchmark;
 pub mod risk_cpm_kernel;
 pub mod risk_sample;
+pub mod schedgen_calendar;
 pub mod schedgen_classify;
 pub mod schedgen_features;
 pub mod schedgen_progress;
@@ -46,12 +49,15 @@ pub mod spider_summary;
 pub mod tighten_float;
 pub mod value_dist;
 pub mod verify;
+pub mod vessel_use;
 pub mod wbs_rollup;
 pub mod weather;
+pub mod xlg_geo;
 pub mod xlg_rates;
 pub mod xlg_weather;
 
 pub use acumen_stats::{acumen_histogram_typed, acumen_p_value_sorted, acumen_summary_typed};
+pub use alice_cost::alice_cost_report_typed;
 pub use baseline_evm::baseline_evm_typed;
 pub use collapsed::{
     CollapsedEachResult, CollapsedEventInput, CollapsedFinish, CollapsedMissingEvent,
@@ -105,6 +111,7 @@ pub use model::{
     AnalysisProject, AnalysisResource, LinkKind,
 };
 pub use pareto::pareto_optimal_typed;
+pub use plv_scurve::{plv_scurve_typed, plv_vessel_time_typed};
 pub use qsra::{
     ShapeOutcome, ShapeResult, TailAnalysisResult, TailGroupRow, detect_shape_typed,
     tail_analysis_typed,
@@ -116,6 +123,7 @@ pub use risk::{
 pub use risk_benchmark::risk_benchmark_curve_typed;
 pub use risk_cpm_kernel::cpm_kernel_solve_batch_typed;
 pub use risk_sample::{norm_cdf_batch_typed, norm_inv_batch_typed, risk_inverse_batch_typed};
+pub use schedgen_calendar::schedgen_calendar_scan_typed;
 pub use schedgen_classify::schedgen_classify_batch_typed;
 pub use schedgen_features::{schedgen_net_metrics_typed, schedgen_realism_dur_fit_typed};
 pub use schedgen_progress::{schedgen_progress_snapshots_typed, schedgen_three_point_typed};
@@ -127,8 +135,10 @@ pub use spider_summary::{
 pub use tighten_float::tighten_float_typed;
 pub use value_dist::value_dist_samples_typed;
 pub use verify::{VerifyRequest, VerifyResult, VerifyWeights, verify_schedule};
+pub use vessel_use::{hlv_vessel_time_typed, vessel_utilisation_typed};
 pub use wbs_rollup::wbs_rollups_typed;
 pub use weather::{monthly_workability_typed, waiting_time_typed};
+pub use xlg_geo::{nmi_distance_matrix_typed, utm_to_latlon_batch_typed};
 pub use xlg_rates::{xlg_curve_stats_typed, xlg_learning_curve_typed};
 pub use xlg_weather::xlg_weather_downtime_typed;
 

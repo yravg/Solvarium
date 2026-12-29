@@ -38,6 +38,7 @@
 // distanceTable(platforms) -> [[nmi]]: nmiBetween of every pair, platforms order, 0 on the diagonal.
 
 import { platformOf } from './sequence.ts';
+import { wasmNmiDistanceMatrix, wasmUtmToLatLonBatch } from '../../engine/analysisWasmBridge.ts';
 
 const A: any = 6378137, F = 1 / 298.257223563, K0 = 0.9996, R = 6371008.8, NM = 1852;
 const N: any = F / (2 - F), N2 = N * N, N3 = N2 * N;
@@ -155,6 +156,54 @@ export function transitLeg({ a, b, speedKn, allowPct = 0, departH = 0 }: any) {
   return { nmi, hours, wxHours, totalH, arriveH: totalH == null ? null : r6(departH + totalH), days: totalH == null ? null : r6(totalH / 24), errors };
 }
 
+export function utmToLatLonBatch(
+  pts: Array<{ e: number; n: number; zone?: number; south?: boolean }>,
+  defaultZone = 47,
+  defaultSouth = false,
+): Array<{ lat: number; lon: number }> {
+  const n = pts.length;
+  if (!n) return [];
+  const eastings = new Float64Array(n);
+  const northings = new Float64Array(n);
+  const zones = new Uint32Array(n);
+  const southFlags = new Uint8Array(n);
+  for (let i = 0; i < n; i++) {
+    const z = pts[i].zone ?? defaultZone;
+    if (!Number.isInteger(z) || z < 1 || z > 60) throw new Error('zone must be an integer 1..60');
+    eastings[i] = pts[i].e;
+    northings[i] = pts[i].n;
+    zones[i] = z;
+    southFlags[i] = (pts[i].south ?? defaultSouth) ? 1 : 0;
+  }
+  const raw = wasmUtmToLatLonBatch(eastings, northings, zones, southFlags);
+  if (raw) {
+    const out: Array<{ lat: number; lon: number }> = new Array(n);
+    for (let i = 0; i < n; i++) out[i] = { lat: raw[i * 2], lon: raw[i * 2 + 1] };
+    return out;
+  }
+  return pts.map((p) => utmToLatLon({ e: p.e, n: p.n, zone: p.zone ?? defaultZone, south: p.south ?? defaultSouth }));
+}
+
 export function distanceTable(platforms: any = undefined) {
+  const n = platforms ? platforms.length : 0;
+  if (n > 1) {
+    const lats = new Float64Array(n);
+    const lons = new Float64Array(n);
+    for (let i = 0; i < n; i++) {
+      lats[i] = platforms[i].lat;
+      lons[i] = platforms[i].lon;
+    }
+    const raw = wasmNmiDistanceMatrix(lats, lons);
+    if (raw) {
+      const out: number[][] = new Array(n);
+      for (let i = 0; i < n; i++) {
+        const row = new Array<number>(n);
+        const base = i * n;
+        for (let j = 0; j < n; j++) row[j] = raw[base + j];
+        out[i] = row;
+      }
+      return out;
+    }
+  }
   return platforms.map((p: any = undefined, i: any = undefined) => platforms.map((q: any = undefined, j: any = undefined) => (i === j ? 0 : nmiBetween(p, q))));
 }

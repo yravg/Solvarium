@@ -36,6 +36,13 @@ import { plannedCurve, actualCurve, forecastCurve, spoolCurve, type DsvDashStep 
 import { mergeSegmentsSummary, orderOf, workDaysBatch } from '../parity/spiderFloats.ts';
 import { computeNetMetrics } from '../../schedgen/learn/features.ts';
 import { computeRealismDurFit } from '../../schedgen/eval/realism.ts';
+import { costReport } from '../alice/costReport.ts';
+import { sCurve as plvSCurve, vesselTimePlv, type PlvLineSpec, type PlvProgressEvent, type PlvLogRow } from '../xlg/plvDash.ts';
+import { vesselUtilisation, type VesselTrackEntry } from '../xlg/vesselUse.ts';
+import { vesselTime as hlvVesselTime, type HlvVesselTimeRow, TIME_CLASSES as HLV_TIME_CLASSES } from '../xlg/hlvDash.ts';
+import { utmToLatLonBatch, distanceTable } from '../xlg/tracks.ts';
+import { buildCalendar } from '../../schedgen/generate/calendar.ts';
+import { rngOf } from '../../schedgen/rng.ts';
 import { crashModel, minCut } from '../timecost/crash.js';
 import {
   wasmAcumenHistogram,
@@ -74,7 +81,7 @@ import {
   wasmWalkCash,
 } from '../../engine/analysisWasmBridge.ts';
 
-export type SlvSuiteId = 'slv-scale' | 'slv-codec' | 'slv-formats' | 'analysis-w2' | 'analysis-w3' | 'analysis-w4' | 'analysis-w5' | 'analysis-w6' | 'analysis-w7' | 'analysis-w8';
+export type SlvSuiteId = 'slv-scale' | 'slv-codec' | 'slv-formats' | 'analysis-w2' | 'analysis-w3' | 'analysis-w4' | 'analysis-w5' | 'analysis-w6' | 'analysis-w7' | 'analysis-w8' | 'analysis-w9';
 
 export interface SlvBenchCaseMeta {
   id: string;
@@ -132,7 +139,7 @@ export interface SlvBenchOptions {
 
 type AnyRecord = Record<string, any>;
 
-export const SLV_SUITE_IDS: ReadonlyArray<SlvSuiteId> = Object.freeze(['slv-scale', 'slv-codec', 'slv-formats', 'analysis-w2', 'analysis-w3', 'analysis-w4', 'analysis-w5', 'analysis-w6', 'analysis-w7', 'analysis-w8']);
+export const SLV_SUITE_IDS: ReadonlyArray<SlvSuiteId> = Object.freeze(['slv-scale', 'slv-codec', 'slv-formats', 'analysis-w2', 'analysis-w3', 'analysis-w4', 'analysis-w5', 'analysis-w6', 'analysis-w7', 'analysis-w8', 'analysis-w9']);
 
 export const SLV_SUITE_META: Readonly<Record<SlvSuiteId, SlvSuiteMetaEntry>> = Object.freeze({
   'slv-scale': {
@@ -259,6 +266,19 @@ export const SLV_SUITE_META: Readonly<Record<SlvSuiteId, SlvSuiteMetaEntry>> = O
       { id: 'w8-dsv-curves', label: 'XLG DSV Planned/Actual/Forecast/Spool Curves (4k steps)', fixture: 'w8-dsv-curves', n: 4000, seed: 42, budgetMs: 100 },
       { id: 'w8-spider-summary', label: 'Spider Interval Union, Topo & WorkDays (6k segs)', fixture: 'w8-spider-summary', n: 6000, seed: 42, budgetMs: 100 },
       { id: 'w8-schedgen-features', label: 'SchedGen Net Smoothness & Realism Fit (6k acts)', fixture: 'w8-schedgen-features', n: 6000, seed: 42, budgetMs: 100 },
+    ],
+  },
+  'analysis-w9': {
+    id: 'analysis-w9',
+    name: 'Rust Analysis & SchedGen Wave 9 (WASM vs JS)',
+    short: 'Rust W9',
+    description: 'Head-to-head parity & speed gate for Wave 9 Rust/WASM ports: ALICE Resource Cost & Utilization Report, XLG PLV S-Curve & Vessel Time, XLG Vessel Utilisation & HLV Time Breakdown, XLG WGS84 Geodesy & Distance Matrix, and SchedGen Calendar Scanner.',
+    cases: [
+      { id: 'w9-alice-cost', label: 'ALICE Resource Cost & Utilization (60 res × 1.5k d)', fixture: 'w9-alice-cost', n: 90000, seed: 42, budgetMs: 100 },
+      { id: 'w9-plv-scurve', label: 'XLG PLV S-Curve & Vessel Time (20 lines, 120 pts)', fixture: 'w9-plv-scurve', n: 2400, seed: 42, budgetMs: 100 },
+      { id: 'w9-vessel-use', label: 'XLG Vessel Utilisation & HLV Time (24 vessels × 365 d)', fixture: 'w9-vessel-use', n: 8760, seed: 42, budgetMs: 100 },
+      { id: 'w9-xlg-geo', label: 'XLG WGS84 UTM-to-LatLon & Distance Matrix (80×80)', fixture: 'w9-xlg-geo', n: 6400, seed: 42, budgetMs: 100 },
+      { id: 'w9-schedgen-cal', label: 'SchedGen Calendar Holiday & Weather Scan (3k d)', fixture: 'w9-schedgen-cal', n: 3000, seed: 42, budgetMs: 100 },
     ],
   },
 });
@@ -2543,6 +2563,246 @@ export async function runAnalysisW8Suite(opts: SlvBenchOptions = {}): Promise<Sl
   return results;
 }
 
+export async function runAnalysisW9Suite(opts: SlvBenchOptions = {}): Promise<SlvBenchResultRow[]> {
+  const now = opts.now || defaultNow;
+  const warmup = Math.max(0, opts.warmup ?? 1);
+  const runs = Math.max(1, opts.runs ?? 3);
+  const meta = SLV_SUITE_META['analysis-w9'];
+
+  if (!engineApi.enabled()) {
+    return meta.cases.map((c) => ({
+      id: c.id,
+      suiteId: 'analysis-w9',
+      label: c.label,
+      fixture: c.fixture,
+      size: c.n || 0,
+      sizeUnit: 'ops',
+      warmup,
+      runs,
+      stats: makeStats([0]),
+      throughput: 0,
+      throughputUnit: 'ops/s',
+      budgetMs: c.budgetMs,
+      parityOk: false,
+      parityLabel: 'WASM OFF',
+      digest: { reason: 'Rust/WASM engine disabled' },
+    }));
+  }
+
+  const runWithJs = <T,>(fn: () => T): T => {
+    const prev = (engineApi as AnyRecord).flag;
+    (engineApi as AnyRecord).flag = false;
+    try { return fn(); } finally { (engineApi as AnyRecord).flag = prev; }
+  };
+
+  let s = 9091 >>> 0;
+  const rnd = () => {
+    s = (s + 0x6d2b79f5) | 0;
+    let t = Math.imul(s ^ (s >>> 15), 1 | s);
+    t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+  };
+
+  // 1. ALICE Resource Cost & Utilization fixture (60 resources × 1500 days)
+  const aliceR = 60;
+  const aliceSpan = 1500;
+  const aliceCal = makeCalendar('SG1', '5d', [1, 1, 1, 1, 1, 0, 0], 0, aliceSpan);
+  const aliceKinds = ['crew', 'equipment', 'crane', 'material'];
+  const aliceRes = Array.from({ length: aliceR }, (_, i) => ({
+    id: `R${i}`,
+    name: `Res ${i}`,
+    kind: aliceKinds[i % 4],
+    rate: 250 + (i % 7) * 85,
+    cap: 4 + (i % 5),
+  }));
+  const aliceUsage: Record<string, number[]> = {};
+  for (let r = 0; r < aliceR; r++) {
+    const u = new Array<number>(aliceSpan + 1).fill(0);
+    const start = 20 + (r % 15) * 10;
+    const end = aliceSpan - 20 - (r % 10) * 8;
+    for (let t = start; t <= end; t++) {
+      u[t] = aliceCal.isWork[t] ? Math.floor(rnd() * (aliceRes[r].cap + 1)) : 0;
+    }
+    aliceUsage[aliceRes[r].id] = u;
+  }
+  const aliceProj = { defaultCal: 'SG1', calendars: { SG1: aliceCal }, resources: aliceRes };
+  const aliceSched = { makespan: aliceSpan, usage: aliceUsage };
+
+  // 2. XLG PLV S-Curve & Vessel Time fixture (20 lines, 120 points, 1000 log rows)
+  const plvLines: PlvLineSpec[] = Array.from({ length: 20 }, (_, i) => ({
+    line: `L${i + 1}`,
+    kpFrom: i * 5,
+    kpTo: i * 5 + 3.5 + (i % 4) * 0.8,
+    joints: 280 + (i % 5) * 60,
+  }));
+  const plvBase: PlvProgressEvent[] = [];
+  const plvAct: PlvProgressEvent[] = [];
+  for (let i = 0; i < plvLines.length; i++) {
+    const L = plvLines[i];
+    const t0 = i * 1440 * 5;
+    plvBase.push(
+      { line: L.line, kind: 'startup', at: t0 },
+      { line: L.line, kind: 'lay', t0: t0 + 720, t1: t0 + 1440 * 4, joints: L.joints },
+      { line: L.line, kind: 'crossing', at: t0 + 1440 * 2 },
+      { line: L.line, kind: 'crossing', at: t0 + 1440 * 3 },
+      { line: L.line, kind: 'laydown', at: t0 + 1440 * 4 + 360 },
+      { line: L.line, kind: 'survey', at: t0 + 1440 * 5 },
+    );
+    plvAct.push(
+      { line: L.line, kind: 'startup', at: t0 + 240 },
+      { line: L.line, kind: 'lay', t0: t0 + 960, t1: t0 + 1440 * 4 + 480, joints: Math.round(L.joints * 0.92) },
+      { line: L.line, kind: 'crossing', at: t0 + 1440 * 2 + 120 },
+      { line: L.line, kind: 'laydown', at: t0 + 1440 * 4 + 600 },
+      { line: L.line, kind: 'survey', at: t0 + 1440 * 5 + 120 },
+    );
+  }
+  const plvPts = Array.from({ length: 120 }, (_, i) => i * 1440);
+  const plvCodes = ['O>PL>PL', 'O>ST>SU', 'MOB', 'DEMOB', 'S>WX>WV'];
+  const plvLog: PlvLogRow[] = Array.from({ length: 1000 }, (_, i) => ({
+    code: plvCodes[i % 5],
+    h: 1.5 + (i % 8) * 0.75,
+    cause: i % 5 === 4 ? 'Weather' : undefined,
+    party: i % 5 === 4 ? 'Neutral' : undefined,
+  }));
+
+  // 3. XLG Vessel Utilisation & HLV Time fixture (24 vessels × 365 days + 2000 HLV rows)
+  const vStates = ['work', 'transit', 'standby', 'idle'] as const;
+  const vessels: VesselTrackEntry[] = Array.from({ length: 24 }, (_, v) => ({
+    id: `V${v + 1}`,
+    days: Array.from({ length: 365 }, (_, d) => ({
+      day: 100 + d,
+      state: d < 12 || d > 350 ? 'idle' : vStates[Math.floor(rnd() * 4)],
+    })),
+  }));
+  const vRates: Record<string, number> = Object.fromEntries(vessels.map((v, i) => [v.id, 45000 + i * 2500]));
+  const hlvRows: HlvVesselTimeRow[] = Array.from({ length: 2000 }, (_, i) => ({
+    cls: HLV_TIME_CLASSES[i % HLV_TIME_CLASSES.length],
+    start: i * 180,
+    end: i * 180 + 165,
+  }));
+  const hlvCutoff = 1800 * 180;
+
+  // 4. XLG Geodesy fixture (80 platforms UTM -> LatLon + 80×80 Distance Matrix)
+  const geoN = 80;
+  const utmPts = Array.from({ length: geoN }, (_, i) => ({
+    e: 580000 + (i % 10) * 8500 + rnd() * 500,
+    n: 1050000 + Math.floor(i / 10) * 11000 + rnd() * 500,
+    zone: 47,
+    south: false,
+  }));
+  const geoPlatforms = utmToLatLonBatch(utmPts);
+
+  // 5. SchedGen Calendar fixture (horizon = 3000 days)
+  const calHorizon = 3000;
+
+  const runners: Record<string, {
+    size: number;
+    unit: string;
+    runWasm: () => unknown;
+    runJs: () => unknown;
+    check: (w: AnyRecord, j: AnyRecord) => boolean;
+  }> = {
+    'w9-alice-cost': {
+      size: aliceR * aliceSpan,
+      unit: 'cell-days',
+      runWasm: () => costReport(aliceProj, aliceSched),
+      runJs: () => runWithJs(() => costReport(aliceProj, aliceSched)),
+      check: (w, j) =>
+        Math.abs(w.total.direct - j.total.direct) <= 1e-6
+        && Math.abs(w.total.idle - j.total.idle) <= 1e-6
+        && w.resources.length === j.resources.length
+        && w.resources.every((r: AnyRecord, i: number) =>
+          r.busyUnitDays === j.resources[i].busyUnitDays
+          && Math.abs(r.utilization - j.resources[i].utilization) <= 1e-12),
+    },
+    'w9-plv-scurve': {
+      size: plvPts.length * plvLines.length,
+      unit: 'line-pts',
+      runWasm: () => ({ sc: plvSCurve({ lines: plvLines, actual: plvAct, baseline: plvBase, points: plvPts }), vt: vesselTimePlv(plvLog) }),
+      runJs: () => runWithJs(() => ({ sc: plvSCurve({ lines: plvLines, actual: plvAct, baseline: plvBase, points: plvPts }), vt: vesselTimePlv(plvLog) })),
+      check: (w, j) =>
+        w.sc.length === j.sc.length
+        && w.sc.every((r: AnyRecord, i: number) => r.actual === j.sc[i].actual && r.planned === j.sc[i].planned)
+        && w.vt.total === j.vt.total && w.vt.downtime === j.vt.downtime,
+    },
+    'w9-vessel-use': {
+      size: vessels.length * 365,
+      unit: 'v-days',
+      runWasm: () => ({ vu: vesselUtilisation({ tracks: { vessels }, period: 7, rates: vRates }), hlv: hlvVesselTime({ rows: hlvRows, cutoff: hlvCutoff }) }),
+      runJs: () => runWithJs(() => ({ vu: vesselUtilisation({ tracks: { vessels }, period: 7, rates: vRates }), hlv: hlvVesselTime({ rows: hlvRows, cutoff: hlvCutoff }) })),
+      check: (w, j) =>
+        w.vu.vessels.length === j.vu.vessels.length
+        && w.vu.vessels.every((v: AnyRecord, i: number) =>
+          v.total.onHire === j.vu.vessels[i].total.onHire
+          && v.total.workPct === j.vu.vessels[i].total.workPct
+          && v.total.cost === j.vu.vessels[i].total.cost)
+        && w.hlv.total === j.hlv.total && w.hlv.utilisation === j.hlv.utilisation,
+    },
+    'w9-xlg-geo': {
+      size: geoN * geoN,
+      unit: 'pairs',
+      runWasm: () => ({ ll: utmToLatLonBatch(utmPts), mat: distanceTable(geoPlatforms) }),
+      runJs: () => runWithJs(() => ({ ll: utmToLatLonBatch(utmPts), mat: distanceTable(geoPlatforms) })),
+      check: (w, j) =>
+        w.ll.length === j.ll.length
+        && w.ll.every((p: AnyRecord, i: number) => Math.abs(p.lat - j.ll[i].lat) <= 1e-9 && Math.abs(p.lon - j.ll[i].lon) <= 1e-9)
+        && w.mat.length === j.mat.length
+        && w.mat.every((row: number[], i: number) => row.every((v: number, k: number) => Math.abs(v - j.mat[i][k]) <= 1e-6)),
+    },
+    'w9-schedgen-cal': {
+      size: calHorizon,
+      unit: 'days',
+      runWasm: () => buildCalendar({ start: '2025-01-01', hours: 8, region: 'uk', weather: 0.12, horizon: calHorizon, rng: rngOf(42) }),
+      runJs: () => runWithJs(() => buildCalendar({ start: '2025-01-01', hours: 8, region: 'uk', weather: 0.12, horizon: calHorizon, rng: rngOf(42) })),
+      check: (w, j) =>
+        w.holidays === j.holidays
+        && w.weatherDays === j.weatherDays
+        && w.isWork.length === j.isWork.length
+        && w.isWork.every((v: number, i: number) => v === j.isWork[i]),
+    },
+  };
+
+  const results: SlvBenchResultRow[] = [];
+  for (const c of meta.cases) {
+    const spec = runners[c.id];
+    let wOut: AnyRecord = {};
+    let jOut: AnyRecord = {};
+    for (let w = 0; w < warmup; w++) wOut = spec.runWasm() as AnyRecord;
+    const wSamples: number[] = [];
+    for (let i = 0; i < runs; i++) {
+      const t0 = now();
+      wOut = spec.runWasm() as AnyRecord;
+      wSamples.push(Math.max(0, now() - t0));
+    }
+    const tJs0 = now();
+    jOut = spec.runJs() as AnyRecord;
+    const jsMs = Math.max(0.001, now() - tJs0);
+    const stats = makeStats(wSamples);
+    const speedup = stats.medianMs > 0 ? r3(jsMs / stats.medianMs) : 1;
+    const parityOk = spec.check(wOut, jOut);
+    const sec = stats.medianMs > 0 ? stats.medianMs / 1000 : 0;
+    const throughput = sec > 0 ? r3(spec.size / sec) : 0;
+    results.push({
+      id: c.id,
+      suiteId: 'analysis-w9',
+      label: c.label,
+      fixture: c.fixture,
+      size: spec.size,
+      sizeUnit: spec.unit,
+      warmup,
+      runs,
+      stats,
+      throughput,
+      throughputUnit: `${spec.unit}/s`,
+      budgetMs: c.budgetMs,
+      parityOk,
+      parityLabel: parityOk ? `EXACT · ${speedup}x` : 'MISMATCH',
+      digest: { wasmMs: stats.medianMs, jsMs: r3(jsMs), speedup, parityOk },
+    });
+  }
+  return results;
+}
+
 export async function runSlvSuite(suiteId: SlvSuiteId | string, opts: SlvBenchOptions = {}): Promise<SlvBenchResultRow[]> {
   if (suiteId === 'slv-scale') return runSlvScaleSuite(opts);
   if (suiteId === 'slv-codec') return runSlvCodecSuite(opts);
@@ -2554,5 +2814,6 @@ export async function runSlvSuite(suiteId: SlvSuiteId | string, opts: SlvBenchOp
   if (suiteId === 'analysis-w6') return runAnalysisW6Suite(opts);
   if (suiteId === 'analysis-w7') return runAnalysisW7Suite(opts);
   if (suiteId === 'analysis-w8') return runAnalysisW8Suite(opts);
+  if (suiteId === 'analysis-w9') return runAnalysisW9Suite(opts);
   throw new Error('Unknown SLV benchmark suite: ' + suiteId);
 }

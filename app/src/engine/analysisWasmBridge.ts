@@ -2006,3 +2006,147 @@ export function wasmSchedgenRealismDurFit(
   if (!raw || raw.length !== 3) return null;
   return raw;
 }
+
+export function wasmAliceCostReport(
+  usageFlat: Float64Array,
+  isWork: Uint8Array,
+  rates: Float64Array,
+  caps: Float64Array,
+  makespan: number,
+): Float64Array | null {
+  if (!door.enabled() || !rates.length) return null;
+  const raw = callWasmRaw<Float64Array>('analysis_alice_cost_report_typed', [
+    usageFlat,
+    isWork,
+    rates,
+    caps,
+    makespan >>> 0,
+  ]);
+  if (!raw || raw.length !== rates.length * 4) return null;
+  return raw;
+}
+
+export function wasmPlvScurve(
+  lineWeights: Float64Array,
+  lineJoints: Float64Array,
+  evLine: Uint32Array,
+  evKind: Uint8Array,
+  evT0: Float64Array,
+  evT1: Float64Array,
+  evJoints: Float64Array,
+  points: Float64Array,
+): Float64Array | null {
+  if (!door.enabled() || !points.length) return null;
+  const raw = callWasmRaw<Float64Array>('analysis_plv_scurve_typed', [
+    lineWeights,
+    lineJoints,
+    evLine,
+    evKind,
+    evT0,
+    evT1,
+    evJoints,
+    points,
+  ]);
+  if (!raw || raw.length !== points.length) return null;
+  return raw;
+}
+
+export function wasmPlvVesselTime(
+  clsCodes: Uint8Array,
+  hours: Float64Array,
+): Float64Array | null {
+  if (!door.enabled() || !clsCodes.length) return null;
+  const raw = callWasmRaw<Float64Array>('analysis_plv_vessel_time_typed', [
+    clsCodes,
+    hours,
+  ]);
+  if (!raw || raw.length !== 11) return null;
+  return raw;
+}
+
+export function wasmVesselUtilisation(
+  statesFlat: Uint8Array,
+  vesselLens: Uint32Array,
+  rates: Float64Array,
+  period: number,
+): Float64Array | null {
+  if (!door.enabled() || !vesselLens.length) return null;
+  const raw = callWasmRaw<Float64Array>('analysis_vessel_utilisation_typed', [
+    statesFlat,
+    vesselLens,
+    rates,
+    period >>> 0,
+  ]);
+  if (!raw || raw.length < 1) return null;
+  return raw;
+}
+
+export function wasmHlvVesselTime(
+  clsIds: Uint8Array,
+  starts: Float64Array,
+  ends: Float64Array,
+  cutoff: number,
+): Float64Array | null {
+  if (!door.enabled() || !clsIds.length) return null;
+  const raw = callWasmRaw<Float64Array>('analysis_hlv_vessel_time_typed', [
+    clsIds,
+    starts,
+    ends,
+    cutoff,
+  ]);
+  if (!raw || raw.length !== 24) return null;
+  return raw;
+}
+
+export function wasmUtmToLatLonBatch(
+  eastings: Float64Array,
+  northings: Float64Array,
+  zones: Uint32Array,
+  southFlags: Uint8Array,
+): Float64Array | null {
+  if (!door.enabled() || !eastings.length) return null;
+  const raw = callWasmRaw<Float64Array>('analysis_utm_to_latlon_batch_typed', [
+    eastings,
+    northings,
+    zones,
+    southFlags,
+  ]);
+  if (!raw || raw.length !== eastings.length * 2) return null;
+  return raw;
+}
+
+export function wasmNmiDistanceMatrix(
+  lats: Float64Array,
+  lons: Float64Array,
+): Float64Array | null {
+  if (!door.enabled() || !lats.length) return null;
+  const raw = callWasmRaw<Float64Array>('analysis_nmi_distance_matrix_typed', [
+    lats,
+    lons,
+  ]);
+  if (!raw || raw.length !== lats.length * lats.length) return null;
+  return raw;
+}
+
+export function wasmSchedgenCalendarScan(
+  startEpochDay: number,
+  week: Uint8Array,
+  day0: number,
+  holidayMd: Uint16Array,
+  seasonMask: number,
+  weather: number,
+  horizon: number,
+): Uint32Array | null {
+  if (!door.enabled()) return null;
+  const raw = callWasmRaw<Uint32Array>('analysis_schedgen_calendar_scan_typed', [
+    startEpochDay | 0,
+    week,
+    day0 >>> 0,
+    holidayMd,
+    seasonMask & 0xffff,
+    weather,
+    horizon >>> 0,
+  ]);
+  if (!raw || raw.length < 3) return null;
+  return raw;
+}
