@@ -38,3 +38,18 @@ export function SavedPaneStack({scrollRef,total,children}:StackProps) {
     {children}
   </div>;
 }
+
+let measure:CanvasRenderingContext2D | null | undefined;
+export function SavedNumber({text,width,bold}:{text:string,width:number,bold:boolean}){
+  if(!text || typeof document==='undefined')return text;
+  if(measure===undefined)measure=document.createElement('canvas').getContext('2d');
+  if(!measure)return text;
+  measure.font=(bold?'bold ':'')+'12px Arial, sans-serif';
+  if(measure.measureText(text).width<=width-6)return text;
+  return <>
+    <svg data-testid="saved-number-overflow" aria-hidden="true" width={6} height={11} style={{position:'absolute',left:0,zIndex:1}}>
+      <path d="M5.5 0.5L0.5 5.5L5.5 10.5Z" fill="#ff4500" stroke="#111"/>
+    </svg>
+    <span style={{display:'flex',justifyContent:'flex-end',overflow:'hidden',width:'calc(100% - 4px)'}}>{text}</span>
+  </>;
+}
