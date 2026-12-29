@@ -1,3 +1,4 @@
+import {BarLayout,viewerMenus} from './BarLayout.tsx';
 // Spider Mode menu bar (PRD SM-001..003, SM-008; decisions S2, S7): in the ribbon tab row's place, the menus of the active Spider window, then
 // "Solvarium". The menus are the shell's own Spider-shaped bar (logic/menuBar.js via useBar, passed by Header as `m`), so every item runs the
 // action Solvarium already has. Spider has no mnemonics (S7): no underlined letters, no Alt+letter. Tab reaches the bar, arrows walk it.
@@ -39,7 +40,9 @@ function SpiderBar({ app, m }) {
   };
   const ready = !!(m && m.ready), focused = ready ? (m.ctx.windows || []).find(w => w.on) : null;
   const win = windowOf({ tab: app.state.tab, ganttView: (app.state.gantt || {}).view, focusFeature: focused && focused.id }); // S3: the bar follows the active view
-  const menus = ready ? [...composeBar(m.bar, win, m.ctx), { id: 'solvarium', label: tr('ws.spmode.m_solvarium'), items: solvariumItems(tr) }] : [];
+  const viewer=app.state.tab==='gantt' && !!app.state.gantt?.layoutId?.startsWith('m:');
+  const groups = ready ? [...composeBar(m.bar, win, m.ctx), { id: 'solvarium', label: tr('ws.spmode.m_solvarium'), items: solvariumItems(tr) }] : [];
+  const menus=viewer?viewerMenus(groups,tr):groups;
   const open = String(app.state.menu || ''), stop = Math.min(focus, menus.length - 1); // the bar of another window may be shorter: the tab stop stays on it
   const show = (id) => app.setState({ menu: id ? OPEN + id : null, exportOpen: false, twOpen: false });
   const close = () => app.setState({ menu: null });
@@ -62,7 +65,8 @@ function SpiderBar({ app, m }) {
     else if (e.key === 'Escape' && isOpen) { e.preventDefault(); close(); }
   };
   return (
-    <div className="p6bar spbar" role="menubar" aria-label={tr('ws.spmode.aria_bar')} data-testid="sp-bar" data-window={win} onKeyDown={onKey}>
+    <div data-viewer={viewer||undefined} className="p6bar spbar" role="menubar" aria-label={tr('ws.spmode.aria_bar')} data-testid="sp-bar" data-window={win} onKeyDown={onKey}>
+      <BarLayout/>
       {menus.map((g, i) => {
         const on = open === OPEN + g.id, solv = g.id === 'solvarium';
         return (
@@ -71,7 +75,7 @@ function SpiderBar({ app, m }) {
             <button type="button" ref={el => { btns.current[i] = el; }} role="menuitem" className={'mi' + (solv ? ' solv' : '') + (on ? ' open' : '')}
               aria-haspopup="menu" aria-expanded={on ? 'true' : 'false'} tabIndex={i === stop ? 0 : -1} data-testid={'sp-menu-btn-' + g.id}
               onFocus={() => setFocus(i)} onClick={() => { setFocus(i); show(on ? null : g.id); }} onMouseEnter={() => { if (open.startsWith(OPEN) && !on) { setFocus(i); show(g.id); } }}>
-              <G n={itemIcon({ key: 'bar:' + g.id })} s={14} />{solv ? <i className="dot" aria-hidden="true" /> : null}{g.label}{solv ? ' ▾' : ''}
+              {!viewer && <G n={itemIcon({ key: 'bar:' + g.id })} s={14} />}{solv ? <i className="dot" aria-hidden="true" /> : null}{g.label}{solv ? ' ▾' : ''}
             </button>
             {on ? <Pop anchor={{ current: btns.current[i] }} items={g.items} onPick={pick} onClose={close} testid={'sp-menu-' + g.id} /> : null}
           </React.Fragment>
