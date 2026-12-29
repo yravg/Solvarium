@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react';
 import { STORAGE_KEYS } from '../../ids.ts';
 import { getPanels, sanitize } from './panels.js';
 import { normalizeRibbon, readRibbon, setRibbon } from './ribbonPref.js';
-import { fuseOn, setFuse } from './fusePref.js';
+import { fuseOn, setFuse } from './fusePref.ts';
 import { MODES as NAV_MODES, readNavMode, setNavMode } from './navMode.js';
 
 export const LAYOUT_PREFS_VERSION = 1;

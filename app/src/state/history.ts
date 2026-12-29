@@ -6,7 +6,7 @@
 // UI-SAVE-UNDO: the owner's Undo steps / Autosave / Max automatic saves / interval (workspace/logic/savePrefs.js, applied without a reload), the automatic-save ring
 // (versions.js autoBackup, newest `autoMax` per project, manual saves untouched) and what the top-bar Save menu reads: histSaveInfo, histRecent, histRestoreBackup.
 import * as H from '../workspace/logic/undoHistory.ts';
-import * as P from '../workspace/logic/savePrefs.js';
+import * as P from '../workspace/logic/savePrefs.ts';
 import { createAuditLog, auditUser } from '../projects/auditLog.ts';
 import { LAZY } from '../analysis/gantt/rowWindow.ts';
 import { tr } from '../i18n/index.js';

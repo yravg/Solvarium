@@ -4,7 +4,7 @@
 //
 //   const P = getPanels();  P.get('nav') -> { open, tab, w }   P.patch('nav', { open: true })   P.view('insp', 'gantt') -> { tab }
 //   P.patchView('insp', 'gantt', { tab: 'why' })   (a panel remembers its tab per main view: SP-UX-04-06 / SP-UX-05-06)
-import { migrateV3Frame } from './v3frame.js';
+import { migrateV3Frame } from './v3frame.ts';
 import { DEFAULT_MODE, MODE_IDS, bindModeStore } from './modes.js';
 import { DEFAULT_DISPLAY, displayOf, isP6Tab } from '../p6bp/tabs.ts';
 import { normalizeDockMode } from '../p6bp/dockPanes.js';

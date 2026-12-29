@@ -16,7 +16,7 @@ import { mwsChain, gateWarnings, passagePlans, handover } from '../../analysis/x
 import { textDate } from '../../analysis/xlg/fieldUtil.ts';
 import { sizeProblem } from '../../io/uploadGuard.js';
 import { parsePaste, pickRows, fieldData, movesFrom, plansFrom, handoversFrom } from '../logic/fieldView.js';
-import { useHostView } from '../logic/hostView.js';
+import { useHostView } from '../logic/hostView.ts';
 
 type TFunc = (k: string, v?: Record<string, unknown>) => string;
 

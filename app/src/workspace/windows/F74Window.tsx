@@ -12,7 +12,7 @@ import { entryOf } from '../logic/cmdRegistry.js';
 import { TOKEN_RULES } from '../logic/hostedApi.js';
 import { dayOfIso, isoOfDay } from '../logic/projectEdit.js';
 import * as AC from '../logic/access.js';
-import * as XC from '../logic/exportCrypt.js';
+import * as XC from '../logic/exportCrypt.ts';
 import * as LG from '../logic/loginGate.js';
 import UserPhases from './F74Phases.tsx';
 import * as VM from '../logic/viewerMode.ts';

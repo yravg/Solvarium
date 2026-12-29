@@ -17,7 +17,7 @@ import { setupOf, setProjectValues, WRITE_MODES, ALLOW, writeModeOf } from './mc
 import { scenOf, setDur, variantProject, evaluate, WHICH } from './riskScenarios.js';
 import { finishDayOfWd, isoOf } from './projectProps.js';
 import { finishDayOf } from '../../util/finishDay.js';
-import { riskState, hasOverrides } from './riskMenu.js';
+import { riskState, hasOverrides } from './riskMenu.ts';
 export { riskState, WRITE_MODES, ALLOW, writeModeOf };
 
 export const PCTS = Object.freeze([50, 80, 90]);

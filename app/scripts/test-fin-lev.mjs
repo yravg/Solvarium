@@ -11,7 +11,7 @@ import { normalizeCalcOptions, CALC_DEFAULTS } from '../src/workspace/logic/calc
 import { dayAdjust, adjustSkip, adjustSourceOf, setAdjustable, alignAdjust } from '../src/workspace/logic/dayAdjust.js';
 import { propsOf, applyProps } from '../src/workspace/logic/activityProps.js';
 import { baselineOf, snapshotPlan, clearBaseline, compareBaseline, updateBaselineOn, BASE_KEY } from '../src/workspace/logic/calcBaseline.js';
-import { verifyTeams } from '../src/workspace/logic/teamVerify.js';
+import { verifyTeams } from '../src/workspace/logic/teamVerify.ts';
 import { teamsForEngine } from '../src/workspace/logic/crews.js';
 import { runSpiderLevel } from '../src/analysis/parity/spiderLevel.js';
 import c04 from '../src/i18n/ws/c04.json' with { type: 'json' };

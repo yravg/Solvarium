@@ -15,7 +15,7 @@ import * as RM from '../src/workspace/logic/resModel.js';
 import { syncSpiderSource } from '../src/io/spiderEdit.ts';
 import { spiderAnalysis } from '../src/analysis/parity/api.ts';
 import { readSpiderResourceModel } from '../src/analysis/parity/spiderRsc.ts';
-import { resizePreview, variableRows } from '../src/workspace/logic/resize.js';
+import { resizePreview, variableRows } from '../src/workspace/logic/resize.ts';
 import { planContext, bookingsOf, usageOf } from '../src/workspace/logic/plan.js';
 import * as LD from '../src/workspace/logic/loading.js';
 import * as MST from '../src/workspace/logic/resMaster.js';

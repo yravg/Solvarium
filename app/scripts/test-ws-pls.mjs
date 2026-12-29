@@ -68,7 +68,7 @@ console.log('UI-002 view state, WS-009 bookmarks');
 }
 console.log('WS-008 derived schedules');
 {
-  const D = await import('../src/workspace/logic/derived.js');
+  const D = await import('../src/workspace/logic/derived.ts');
   const src = cl(p0), rec = D.derivedRecord('v1', src, { id: 'd1', kind: 'optimised' });
   ok(D.derivedOf([rec, { ...rec, id: 'd2', sourceId: 'other' }], 'v1', src).length === 1 && !D.derivedOf([rec], 'v1', src)[0].outdated, 'lists only its own derived schedules, current at production');
   const moved = cl(p0); moved.activities[3].dur += 1;
@@ -136,7 +136,7 @@ console.log('GEN-004/006/007 generated schedules and their source');
 }
 console.log('GNT-022 finish shift');
 {
-  const F = await import('../src/workspace/logic/finishShift.js');
+  const F = await import('../src/workspace/logic/finishShift.ts');
   const base = cl(p0), cur = cl(p0); cur.activities.forEach(a => { if (a.dur > 3) a.dur += 1; });
   const r0 = solve(base), r1 = solve(cur), s = F.finishShift(r0, r1);
   ok(s.days === r1.makespan - r0.makespan && s.days > 0 && s.label === '+' + s.days + ' d' && s.tone === 'late', 'GNT-022: "+N d" and a late tone');
@@ -186,7 +186,7 @@ console.log('UI-002 App mixin');
 }
 console.log('S13 result: guards, critical path, measures');
 {
-  const O = await import('../src/workspace/logic/boardsOpt.js');
+  const O = await import('../src/workspace/logic/boardsOpt.ts');
   const E2 = await import('../src/engine/engine.js');
   const a = E2.buildConstruction(), b = E2.buildConstruction(), ra = E2.solveCPM(a);
   const c = [...ra.critical].map(id => b.activities.find(x => x.id === id)).find(x => x.dur > 4); c.dur -= 3;

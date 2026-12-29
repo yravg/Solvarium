@@ -6,7 +6,7 @@ import * as E from '../src/engine/engine.js';
 import { createSession, memFs } from '../src/workspace/logic/cmdSession.js';
 import { entryOf, registry } from '../src/workspace/logic/cmdRegistry.js';
 import { executeCommand } from '../src/workspace/logic/cmdRef.js';
-import { WHY_A } from '../src/workspace/logic/cmdWhyA.js';
+import { WHY_A } from '../src/workspace/logic/cmdWhyA.ts';
 import { existsSync, readFileSync } from 'node:fs';
 
 let fails = 0, passes = 0;

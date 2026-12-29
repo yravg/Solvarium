@@ -628,7 +628,7 @@ await t('F30 console toggles rewrite the command line (SP-15-03)', async () => {
 });
 
 await t('F30 token panel logic: masking, role choices, the suites from package.json (SP-15-14, SP-16-07)', async () => {
-  const TA = await import('../src/workspace/logic/tokenApi.js'), fsx = await import('node:fs');
+  const TA = await import('../src/workspace/logic/tokenApi.ts'), fsx = await import('node:fs');
   eq(TA.maskToken('smt_0123456789abcdef'), 'smt_\u2022\u2022\u2022\u2022\u2022\u2022\u2022\u2022', 'a token is masked after its prefix, whatever its length');
   eq(TA.maskToken(''), '', 'nothing to mask');
   eq([TA.roleChoices('admin'), TA.roleChoices('planner'), TA.roleChoices('viewer'), TA.roleChoices('x')], [['viewer', 'planner', 'admin'], ['viewer', 'planner'], ['viewer'], ['viewer']], 'a token may carry a role up to the member\'s own');
@@ -781,7 +781,7 @@ await t('F74 areas and GRP-002 distribution / consolidation previews (stored dat
 });
 
 await t('F74 export encryption: AES-GCM with a PBKDF2 key, the passphrase is never stored (SP-04-16)', async () => {
-  const X = await import('../src/workspace/logic/exportCrypt.js');
+  const X = await import('../src/workspace/logic/exportCrypt.ts');
   eq(X.checkPassphrase('short').ok, false, 'a passphrase of 7 characters is refused');
   eq(X.checkPassphrase('long enough').ok, true, 'eight characters or more is accepted');
   const env = await X.encryptText('correct horse', 'At,User\r\n2024,marker-plaintext-u1\r\n');
@@ -823,7 +823,7 @@ const { join, dirname } = await import('node:path');
 const { fileURLToPath } = await import('node:url');
 const APP = join(dirname(fileURLToPath(import.meta.url)), '..');
 const HA = await import('../src/workspace/logic/hostedApi.js');
-const SA = await import('../src/workspace/logic/scriptApi.js');
+const SA = await import('../src/workspace/logic/scriptApi.ts');
 const CLIX = await import('../src/workspace/logic/cmdCli.js');
 const { demoFiles } = await import('../src/workspace/logic/cmdDemo.js');
 const { spiderFixture } = await import('./fixtures.mjs');
@@ -889,7 +889,7 @@ await t('F30 bindings: JS ES-module, Python wrapper, regression harness (SP-15-1
   eq(one.status, 'error', 'command(name, args) with no project open: one log entry that says so');
   const sc = SA.command('SETFILEEXPIMP', ['TEXT : cf_s1', 'DATEORDER : MDY'], { E, files: demoFiles('cf_s1') });
   eq(sc.status, 'ok', 'command(name, args) takes Spider "key : value" options');
-  ok(/import \{ run, command \} from '\.\/scriptApi\.js'/.test(HA.jsSample()), 'the JS sample imports the module that exists');
+  ok(/import \{ run, command \} from '\.\/scriptApi\.ts'/.test(HA.jsSample()), 'the JS sample imports the module that exists');
   eq(HA.REGRESSION.map(x => x.id), ['R1', 'R2', 'R3', 'R4', 'R5', 'R6'], 'six regression scripts');
   const py = spawnSync('python3', ['--version'], { encoding: 'utf8' });
   if (py.status !== 0) { console.log('  - SKIP: python3 not installed'); return; }

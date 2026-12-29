@@ -8,7 +8,7 @@ import { useDsv, BookBar, DsvEmpty, Msg, SrcNote, Tbl, fm, hh, n1 } from './dsvk
 import { ganttModel, revModel, heldFolder, holdFolder, dropBook } from '../logic/dsvStore.js';
 import { scrollView } from '../../analysis/xlg/dsvGantt.ts';
 import { MIN_DAY } from '../../analysis/xlg/dsvTime.ts';
-import { useHostView } from '../logic/hostView.js';
+import { useHostView } from '../logic/hostView.ts';
 
 interface DsvRow {
   row: number;

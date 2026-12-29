@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import { STORAGE_KEYS } from '../src/ids.ts';
 import { recordFor } from '../src/projects/remoteStorage.ts';
 import { normalizeRibbon, readRibbon, setRibbon } from '../src/workspace/logic/ribbonPref.js';
-import { migrateV3Frame } from '../src/workspace/logic/v3frame.js';
+import { migrateV3Frame } from '../src/workspace/logic/v3frame.ts';
 import { createPanels } from '../src/workspace/logic/panels.js';
 import { encodeView, decodeView } from '../src/workspace/logic/viewState.ts';
 import {

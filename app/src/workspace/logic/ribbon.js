@@ -5,7 +5,7 @@ import { GROUPS, BAR_GROUPS, GO_KEYS, groupOf, canonGroup } from './headerNav.js
 import { canOpen, CATEGORIES } from '../registry.js';
 import { lockOf } from './editions.js';
 import { CALC, buildMenuBar, calcOff } from './menuBar.js';
-import { recentEntries } from './whatsNewLazy.js';
+import { recentEntries } from './whatsNewLazy.ts';
 import { getModernAiAgentsItems } from '../p6mode/actionsAiAgents.ts';
 import { AREAS } from '../../analysis/context.ts';
 

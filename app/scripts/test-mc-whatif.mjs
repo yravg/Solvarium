@@ -7,7 +7,7 @@ import { readFileSync } from 'node:fs';
 import * as E from '../src/engine/engine.js';
 import { resolveGenerativeIntent } from '../src/agent/agent.js';
 import { GENERATIVE_KINDS, GENERATIVE_FIELDS } from '../src/agent/intents.ts';
-import { WANTS_GENERATIVE, WANTS_MC_WHATIF } from '../src/workspace/logic/generativeGate.js';
+import { WANTS_GENERATIVE, WANTS_MC_WHATIF } from '../src/workspace/logic/generativeGate.ts';
 import { mcInputs, mcWhatIf } from '../src/workspace/logic/mcWhatIf.js';
 import { PRESETS, fillPreset } from '../src/agent/presets.ts';
 import * as T from '../src/agent/templates.ts';

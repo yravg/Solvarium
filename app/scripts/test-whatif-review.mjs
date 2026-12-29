@@ -129,7 +129,7 @@ console.log('FEAT-13 calendar dates in constraint prompts (EN + ID)');
 
 console.log('FEAT-18 export the comparison to Excel from chat');
 {
-  const { WANTS_GENERATIVE } = await import('../src/workspace/logic/generativeGate.js');
+  const { WANTS_GENERATIVE } = await import('../src/workspace/logic/generativeGate.ts');
   for (const q of ['export the comparison to Excel', 'ekspor perbandingan ke Excel', 'download the scenarios as an xlsx workbook'])
     ok(W.WANTS_BOOK.test(q) && WANTS_GENERATIVE.test(q), 'the book wording reaches chatWire: ' + q);
   ok(!W.WANTS_BOOK.test('export the schedule to XER') && !W.WANTS_BOOK.test('Compare: gandakan HLV vs tambah PLB'), 'other wording does not');

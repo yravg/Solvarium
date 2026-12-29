@@ -13,7 +13,7 @@ import { call } from './F67Targets.jsx';
 import { useXfer, xferError, SecretField, hasSecret } from './xfer.tsx';
 import { Chip, Btn, Sec, Row, download } from './c11kit.tsx';
 import { nodeName } from './F74Areas.tsx';
-import * as TR from '../logic/transport.js';
+import * as TR from '../logic/transport.ts';
 import type { WinApi, WinWindowProps } from './winApi.ts';
 
 const SKIP = { 'notify is off': 'skip_notify', 'no address out': 'skip_out', 'address out is not valid': 'skip_out_bad', 'no address in': 'skip_in', 'address in is not valid': 'skip_in_bad', 'no write right': 'skip_write' };

@@ -2,8 +2,8 @@
 import React, { useState, useMemo, useEffect } from 'react';
 import type { ReactElement } from 'react';
 import { tr } from '../../i18n/index.js';
-import { teamsByMethod, teamAllocations } from '../logic/teamResults.js';
-import { verifyTeams } from '../logic/teamVerify.js';
+import { teamsByMethod, teamAllocations } from '../logic/teamResults.ts';
+import { verifyTeams } from '../logic/teamVerify.ts';
 import { Btn as RawBtn, Chip as RawChip, Sec as RawSec, Tabs as RawTabs } from './c04kit.tsx';
 
 type JsxComp = (props: Record<string, unknown>) => ReactElement | null;

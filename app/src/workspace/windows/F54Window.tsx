@@ -14,7 +14,7 @@ import { runPeriod, fillMonthlyTemplate, MONTHLY_TEMPLATE } from '../../analysis
 import { writeXlsx, download } from '../../analysis/forensics/xlsx.ts';
 import { fmtDate, nextPeriod, latestCutoff } from '../../projects/store.ts';
 import { createAuditLog } from '../../projects/auditLog.ts';
-import { approvalError } from '../logic/approve.js';
+import { approvalError } from '../logic/approve.ts';
 import { useAppRev, useRun, useVersionList, Btn, Chip, Sec, Tabs, Kpi, Check, Radio, money, downloadText } from './c08kit.tsx';
 import type { WinApi, WinWindowProps } from './winApi.ts';
 

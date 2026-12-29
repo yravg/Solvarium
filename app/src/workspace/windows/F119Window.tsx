@@ -10,7 +10,7 @@ import type { DsvMsg } from './dsvkit.tsx';
 import type { BookApi } from './F122kit.tsx';
 import { logModel, logFixOp } from '../logic/dsvStore.js';
 import { writeXlsx, download } from '../../analysis/quality/xlsx.ts';
-import { useHostView } from '../logic/hostView.js';
+import { useHostView } from '../logic/hostView.ts';
 
 const VIEWS = ['log', 'charter'] as const;
 type ViewKey = (typeof VIEWS)[number];

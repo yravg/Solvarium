@@ -3,7 +3,7 @@
 import React, { useState } from 'react';
 import type { ReactNode } from 'react';
 import { dayGridPlan } from '../logic/dayGridCalc.js';
-import { dgResultModel } from '../logic/dgResult.js';
+import { dgResultModel } from '../logic/dgResult.ts';
 import { effectiveReview } from '../logic/critThreshold.js';
 import { showInGantt, Chip, Btn, Sec, Tabs, signed } from './c04kit.tsx';
 import { formatDurationDays } from '../../util/durationFormat.ts';

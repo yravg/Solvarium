@@ -4,7 +4,7 @@
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { loadFeatures } from './lib-workspace.mjs';
-import * as R from '../src/workspace/logic/rightViews.js';
+import * as R from '../src/workspace/logic/rightViews.ts';
 
 let n = 0; const ok = (c, m) => { assert.ok(c, m); n++; };
 const eq = (a, b, m) => { assert.deepEqual(a, b, m); n++; };

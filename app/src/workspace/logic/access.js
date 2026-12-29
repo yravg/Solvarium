@@ -16,7 +16,7 @@
 //   previewNotification / sendNotifications   recipients without e-mail listed and skipped; sending needs the confirmation; one audit row per mail
 //   setChat / postMessage / visibleThreads    chat threads: off by default, they follow the access rights
 //   securityCard(org)                         what protects the data, checked against the organisation's own settings
-import { argDigest } from './argDigest.js';
+import { argDigest } from './argDigest.ts';
 import { csvCell } from '../../util/csv.ts';
 import { actFinishDay } from '../../util/finishDay.js';
 

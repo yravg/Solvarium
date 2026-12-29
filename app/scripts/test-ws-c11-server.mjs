@@ -93,7 +93,7 @@ try {
   eq((await run(A, { script: 'PROJCALCSCHED ();' }, tok)).status, 401, 'a revoked token stops at once');
 
   console.log('the token panel client (F30)');
-  const TA = await import('../src/workspace/logic/tokenApi.js');
+  const TA = await import('../src/workspace/logic/tokenApi.ts');
   const asAna = TA.tokenClient(async (m, p, b) => { const r = await call(m, p, b, ana); return { status: r.status, body: r.body }; }, A);
   const asEd = TA.tokenClient(async (m, p, b) => { const r = await call(m, p, b, ed); return { status: r.status, body: r.body }; }, A);
   const m1 = await asAna.mint({ role: 'planner', label: 'panel' });

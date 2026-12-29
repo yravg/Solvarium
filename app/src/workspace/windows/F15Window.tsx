@@ -6,7 +6,7 @@ import { tr } from '../../i18n/index.js';
 import * as LK from '../logic/links.js';
 import '../logic/logicStrings.js';
 import { setSoft } from '../logic/logicReview.js';
-import * as X from '../logic/linkExtras.js';
+import * as X from '../logic/linkExtras.ts';
 import F15Pair from './F15Pair.tsx';
 import { solve, fmtWhen } from '../logic/c02common.js';
 import { tableToCsv } from '../logic/tableExport.js';

@@ -8,7 +8,7 @@ import { Sec, Kpi, Chip, Btn, Tabs, Radio } from './c04kit.tsx';
 import { useDsv, BookBar, DsvEmpty, Msg, SrcNote, Tbl, WriteBtn, fm, hh, n1 } from './dsvkit.tsx';
 import { regModel, healthModel } from '../logic/dsvStore.js';
 import { writeXlsx, download } from '../../analysis/quality/xlsx.ts';
-import { useHostView } from '../logic/hostView.js';
+import { useHostView } from '../logic/hostView.ts';
 
 interface DsvState {
   swl?: number;

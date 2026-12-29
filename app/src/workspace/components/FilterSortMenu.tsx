@@ -3,12 +3,12 @@ import React, { useState, useEffect } from 'react';
 import { tr } from '../../i18n/index.ts';
 import { useC01Css } from './c01css.ts';
 import { useBus, bus } from './useBus.js';
-import { savedRows, filterState, hiddenCount, GANTT_SORT, DATA_SORT } from '../logic/filterMenu.js';
+import { savedRows, filterState, hiddenCount, GANTT_SORT, DATA_SORT } from '../logic/filterMenu.ts';
 import { recordFilter, undoFilter, redoFilter, clearAllFilters, useFilterHistory } from '../logic/filterHistory.js';
 import { G } from '../shell/glyphs.jsx';
 import { usePanels } from '../shell/adapter.js';
 import { INSP_PANES } from '../logic/panels.js';
-import { dockCount } from '../logic/dockFilter.js';
+import { dockCount } from '../logic/dockFilter.ts';
 import { formatToolbarTip } from '../../onboarding/p6Tooltips.ts';
 
 const Glyph = G as (props: { n: string; s?: number; style?: React.CSSProperties; cls?: string }) => React.ReactElement | null;

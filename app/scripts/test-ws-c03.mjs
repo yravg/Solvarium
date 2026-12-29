@@ -22,7 +22,7 @@ import { earnedSeries, beamOf, linkFilter, fitNameWidth, asgRows, paneAxis, pale
 import { explainWhy, delayReasons, reasonText, workingIntervals } from '../src/workspace/logic/whyTrace.js';
 import { aoaLayout, ranksOf, layeredLayout, neighbourhood, wbsTree, obsTree, proposeLink, sceneSvg, DIAGRAMS, NODE } from '../src/workspace/logic/diagrams.js';
 import { fieldCatalog, fieldValue, setupOf, lobModel, segmentsCross, lobScene, lobSvg, zoneStatus, zonesFromPoints, autoPlaceByZone, lobDemo, PALETTE } from '../src/workspace/logic/lob.js';
-import { COL_GROUPS, COL_ALT, filterChooser } from '../src/workspace/logic/colChooser.js';
+import { COL_GROUPS, COL_ALT, filterChooser } from '../src/workspace/logic/colChooser.ts';
 import { SPIDER_COLS, CHOOSABLE_COLS, spiderCell, spiderSortValue } from '../src/analysis/gantt/spiderCols.ts';
 import { reviewModel, reviewSettings, thresholdCritical, consistency, fnltExample, dragSamples, dayGridNet } from '../src/workspace/logic/floatReview.js';
 

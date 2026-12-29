@@ -12,7 +12,7 @@ import * as FA from '../logic/fundingActs.js';
 import * as X from '../logic/constrain.js';
 import * as G from '../logic/costCentres.js';
 import * as FS from '../logic/fundingSchedule.js';
-import * as CR from '../logic/cashFlowReport.js';
+import * as CR from '../logic/cashFlowReport.ts';
 import * as CT from '../logic/currencyTable.js';
 import { dayToIso, fmtDate, isoToDay } from '../logic/ctx.js';
 import { useViewer } from './c03ui.tsx';

@@ -25,7 +25,7 @@ import * as P from './payments.js';
 import { normalizeCentres } from './costCentres.js';
 import { dayToIso, isoToDay, makeCtx } from './ctx.js';
 import { describe, paybackSolve } from './npvIrr.js';
-import { typeFields } from './npvTypes.js';
+import { typeFields } from './npvTypes.ts';
 const { analyse } = FN;
 
 export const COST_KEYS = ['PERIOD', 'USEDISCOUNT', 'SIMPLE', 'END', 'PF', 'CODEEVA', 'TYPEEVA', 'CALCEVA', 'DEFPF', 'CODEMIRR', 'TYPEMIRR'];

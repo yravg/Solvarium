@@ -7,8 +7,8 @@ import { ROOT, PANE, GRID2, Tabs, Kpis, Kpi, Sec, Table, Btn, Basis, Err, Note, 
 import { librarySummary, mapActivities, confirmKey, syntheticExport, seriesCurve, CONFIRM_BELOW } from '../../analysis/xlg/rateProfile.ts';
 import { kestrelSeries, PLV_RULES, plvDprLines, P3_SOURCES, DPR_TEMPLATES, heronC2Files, L314_DAYS, IMPORT_CHECKS, shearwaterPdfs, DOC_CO_01, REMARK_DPR153, IMPORT_LOG_DROPPED, HERON } from '../../analysis/xlg/rateDemo.ts';
 import { detectTemplate, onePerDay, pdfPlan, closeOutRows, checkSummary, kmFromJoints, fmtMinutes, addRemark } from '../../analysis/xlg/rateImport.ts';
-import { rates140, libraryOf, demoImport } from '../logic/xlgRates.js';
-import { useHostView } from '../logic/hostView.js';
+import { rates140, libraryOf, demoImport } from '../logic/xlgRates.ts';
+import { useHostView } from '../logic/hostView.ts';
 
 type TranslateFn = (k: string, v?: Record<string, unknown>) => string;
 

@@ -8,7 +8,7 @@ import { useBook, Empty, Tbl, fmt, fmtDay, n0, n1 } from './F122kit.tsx';
 import { plvModel } from '../logic/fieldBooks.js';
 import { heatSearch } from '../../analysis/xlg/plvTally.ts';
 import { DAY } from '../../analysis/xlg/fieldTime.ts';
-import { useHostView } from '../logic/hostView.js';
+import { useHostView } from '../logic/hostView.ts';
 
 const VIEWS = ['tally', 'cargo', 'cross', 'handover'] as const;
 type ViewKey = (typeof VIEWS)[number];

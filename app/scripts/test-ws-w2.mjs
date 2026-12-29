@@ -20,7 +20,7 @@ import { createJobs } from '../src/workspace/shell/jobStore.ts';
 import { runHealth } from '../src/agent/dcma.js';
 import w2 from '../src/i18n/ws/w2.json' with { type: 'json' };
 import './test-v3-navfilters.mjs';
-import { migrateV3Frame } from '../src/workspace/logic/v3frame.js';
+import { migrateV3Frame } from '../src/workspace/logic/v3frame.ts';
 import * as LP from '../src/workspace/logic/layoutPresets.js';
 const { layoutPatch } = LP;
 

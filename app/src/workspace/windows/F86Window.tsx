@@ -6,7 +6,7 @@ import React from 'react';
 import { Btn, Chip, Sec, Tabs } from './c04kit.tsx';
 import { loadWiki, saveWiki, getPage } from '../logic/wiki.js';
 import * as K from '../logic/skills.js';
-import { approvalError } from '../logic/approve.js';
+import { approvalError } from '../logic/approve.ts';
 import * as R from '../logic/routines.js';
 import { runSkill, DEFAULT_BUDGET_MS } from '../logic/skillSandbox.js';
 import { runResearch, planExperiments } from '../logic/researchLoop.js';

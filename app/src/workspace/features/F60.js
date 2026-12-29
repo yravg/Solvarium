@@ -1,5 +1,5 @@
 import { defineFeature } from '../registry.js';
-import { RISK_HOTKEYS } from '../logic/riskMenu.js';
+import { RISK_HOTKEYS } from '../logic/riskMenu.ts';
 
 export default defineFeature({
   id: 'F60', name: 'Three scenarios', category: 'risk',

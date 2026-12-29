@@ -27,7 +27,7 @@ installColResize();
 installModalFocus(); // T-17-14 (QA-18): dialogs trap Tab and give focus back on close
 installAppDialogHost();
 installMotion(); // motion.css exit animations and the sliding tab underline
-try { if (Object.keys(localStorage).some(k => /^airl\.ws\.(F39|F40|F50|F56)\./.test(k))) import('./workspace/logic/appearanceBoot.js').catch(() => {}); } catch { /* no storage */ }
+try { if (Object.keys(localStorage).some(k => /^airl\.ws\.(F39|F40|F50|F56)\./.test(k))) import('./workspace/logic/appearanceBoot.ts').catch(() => {}); } catch { /* no storage */ }
 
 // T-15-01: /welcome (or ?landing) is the public landing page; everything else is the app.
 const landing = /\/welcome\/?$/.test(location.pathname) || new URLSearchParams(location.search).has('landing');

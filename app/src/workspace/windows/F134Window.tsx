@@ -9,7 +9,7 @@ import xlgstd from '../../i18n/ws/xlgstd.json' with { type: 'json' };
 import { canEdit, issue, parseFileName, ROLES, HLV_ROLES, SECTIONS, sign } from '../../analysis/xlg/stdCore.ts';
 import { coreView, dsvView, hlvView, plvView, momView, reportsView, SAMPLES } from '../../analysis/xlg/stdView.ts';
 import { nextDpr, readForecast, momWeather, recordFinal } from '../../analysis/xlg/stdReports.ts';
-import { useHostView } from '../logic/hostView.js';
+import { useHostView } from '../logic/hostView.ts';
 import type { WinApi, WinWindowProps } from './winApi.ts';
 addStrings(xlgstd);
 

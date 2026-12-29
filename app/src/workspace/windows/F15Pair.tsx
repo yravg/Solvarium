@@ -4,7 +4,7 @@ import React, { useState } from 'react';
 import type { ReactElement } from 'react';
 import { Panel as RawPanel, Btn as RawBtn, Check as RawCheck, Note as RawNote, Table as RawTable, mono } from './c02ui.tsx';
 import * as LK from '../logic/links.js';
-import * as X from '../logic/linkExtras.js';
+import * as X from '../logic/linkExtras.ts';
 import { tr } from '../../i18n/index.js';
 
 type JsxComp = (props: Record<string, unknown>) => ReactElement | null;

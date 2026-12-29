@@ -4,7 +4,7 @@
 // proposal resolveEditIntent builds, and it would still wait for Accept. A model column plugs in through runSkillEval's `answer`.
 import * as Agent from './agent.js';
 import { fillPreset } from './presets.ts';
-import { WANTS_MC_WHATIF } from '../workspace/logic/generativeGate.js';
+import { WANTS_MC_WHATIF } from '../workspace/logic/generativeGate.ts';
 
 export interface SkillRouteStep {
   id: string;

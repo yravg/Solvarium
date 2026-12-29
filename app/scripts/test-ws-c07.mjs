@@ -510,7 +510,7 @@ await t('F16 mapping grid: XER, Excel, Spider tables with auto / learned / manua
 });
 
 await t('F16 inline logic repair: open ends tied to the milestones (SP-14-05, SP-17-23)', async () => {
-  const { tieOpenEnds, repairProject } = await import('../src/workspace/logic/importRepair.js');
+  const { tieOpenEnds, repairProject } = await import('../src/workspace/logic/importRepair.ts');
   const { openCounts } = await import('../src/analysis/logic/generate.ts');
   const p = riverside(), clean = tieOpenEnds(p);
   eq([clean.links.length, clean.openStarts, clean.openEnds], [0, 0, 0], 'a project with its logic needs no repair');
@@ -540,7 +540,7 @@ await t('F16 Undo import restores the previous state (SP-14-05)', async () => {
 // ================================================================ F45 fidelity, Spider-only carry
 const FD = await import('../src/workspace/logic/fidelity.js');
 const { buildSpiderCarry, spiderFromSource, carriedAttributes, CARRY_MAX_CHARS } = await import('../src/io/spiderCarry.ts');
-const { stripCarry, pickCarry } = await import('../src/workspace/logic/carry.js');
+const { stripCarry, pickCarry } = await import('../src/workspace/logic/carry.ts');
 const { readFileSync } = await import('node:fs');
 // canonical form for comparing two exports: sorted keys, empty arrays and empty strings dropped (the export omits them)
 const canonJ = (v) => (Array.isArray(v) ? v.map(canonJ) : v && typeof v === 'object' ? Object.fromEntries(Object.keys(v).sort().filter(k => !(Array.isArray(v[k]) && !v[k].length) && v[k] !== '').map(k => [k, canonJ(v[k])])) : v);

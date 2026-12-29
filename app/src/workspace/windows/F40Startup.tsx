@@ -1,7 +1,7 @@
 // F40 Workspace options: startup page and web port (Wave D). Logic: logic/startupOptions.js. Strings: i18n/ws/hwd.js (ws.hwd.su_*).
 import React, { useMemo, useState } from 'react';
 import type { ReactElement } from 'react';
-import * as SO from '../logic/startupOptions.js';
+import * as SO from '../logic/startupOptions.ts';
 import { copyText } from './c11kit.tsx';
 import { Chip as RawChip, Btn as RawBtn, Sec as RawSec, Num as RawNum, Sel as RawSel } from './c12kit.tsx';
 import type { C12Api } from './c12kit.tsx';

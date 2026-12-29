@@ -5,7 +5,7 @@
 import assert from 'node:assert/strict';
 import * as E from '../src/engine/engine.js';
 import * as LK from '../src/workspace/logic/links.js';
-import * as X from '../src/workspace/logic/linkExtras.js';
+import * as X from '../src/workspace/logic/linkExtras.ts';
 let n = 0;
 const eq = (a, b, m) => { assert.deepEqual(a, b, m); n++; console.log('  ok ' + m); };
 const p0 = E.buildConstruction();

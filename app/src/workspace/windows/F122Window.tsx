@@ -9,7 +9,7 @@ import { hlvModel, HLV_WINDOW } from '../logic/fieldBooks.js';
 import { textOf, isInterface, closePeriod } from '../../analysis/xlg/hlvGantt.ts';
 import { reissue, fileName } from '../../analysis/xlg/fieldIssue.ts';
 import { DAY } from '../../analysis/xlg/fieldTime.ts';
-import { useHostView } from '../logic/hostView.js';
+import { useHostView } from '../logic/hostView.ts';
 
 const W = 360;
 

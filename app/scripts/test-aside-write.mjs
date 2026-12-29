@@ -6,7 +6,7 @@ import { projectActions } from '../src/state/projects.js';
 import { useAppStore, appStore } from '../src/projects/appStore.ts';
 import { loadRevisions, defaultPair, cache } from '../src/analysis/forensics/revisions.ts';
 import { records } from '../src/analysis/timecost/model.ts';
-import { saveStatusLine as statusLine } from '../src/workspace/logic/saveStatus.js';
+import { saveStatusLine as statusLine } from '../src/workspace/logic/saveStatus.ts';
 import { fileStem } from '../src/util/fileStem.ts';
 import { actStartDay, actFinishDay } from '../src/util/finishDay.js';
 

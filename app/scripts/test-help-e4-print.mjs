@@ -3,7 +3,7 @@
 // Usage: node scripts/test-help-e4-print.mjs   (npm run test:help-e4-print)
 import * as PS from '../src/workspace/logic/printSetup.js';
 import * as PM from '../src/workspace/logic/printModel.js';
-import { printView } from '../src/workspace/logic/printView.js';
+import { printView } from '../src/workspace/logic/printView.ts';
 
 let fails = 0;
 const ok = (c, m) => { console.log((c ? '  ok   ' : '  FAIL ') + m); if (!c) fails++; };

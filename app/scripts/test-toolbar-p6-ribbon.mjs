@@ -3,7 +3,7 @@ import { readFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { dedupeRibbonBars, styleBars, tbOn } from '../src/workspace/logic/styleBars.js';
-import { activeRibbonPreset, RIBBON_PRESETS } from '../src/workspace/logic/ribbonPresets.js';
+import { activeRibbonPreset, RIBBON_PRESETS } from '../src/workspace/logic/ribbonPresets.ts';
 import * as HN from '../src/workspace/logic/headerNav.js';
 import { toolbarBars } from '../src/workspace/logic/ribbon.js';
 import { P6_ICONS, p6IconOf } from '../src/workspace/logic/p6Icons.js';

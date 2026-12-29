@@ -669,7 +669,7 @@ const byId = new Map(cmds.map(c => [c.id, c]));
   ok(bad.length === 0, 'every feature hotkey is a key of its open command, a covering built-in, or marked shared: ' + bad.map(f => f.id));
   ok(feats.filter(f => cmds.find(x => x.id === 'open:' + f.id)).length === feats.length, 'the palette lists every feature (wave 2 included)');
   // coverage audit, generated from the registry: every feature has a tip text and a help target that exists
-  const HF = await import(new URL('logic/helpFor.js', root)), TP = await import(new URL('logic/tips.js', root)), GD = await import(new URL('../help/guides.js', root));
+  const HF = await import(new URL('logic/helpFor.ts', root)), TP = await import(new URL('logic/tips.js', root)), GD = await import(new URL('../help/guides.js', root));
   const ids = new Set(feats.map(f => f.id));
   const noTip = feats.filter(f => !TP.featureTip(f, null).text);
   ok(noTip.length === 0, 'every feature has a tooltip text from the registry: ' + noTip.map(f => f.id));

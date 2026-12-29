@@ -6,7 +6,7 @@
 import { readFileSync } from 'node:fs';
 import * as E from '../src/engine/engine.js';
 import { generateStrategies, enumerateStrategySpace, strategyTable, orderTable } from '../src/workspace/logic/generate.js';
-import { generateAsync } from '../src/workspace/logic/generateAsync.js';
+import { generateAsync } from '../src/workspace/logic/generateAsync.ts';
 import { JOBS } from '../src/workspace/logic/offPageJobs.js';
 import { resolveGenerativeIntent, resolveEditIntent } from '../src/agent/agent.js';
 import * as W from '../src/workspace/logic/chatWire.js';

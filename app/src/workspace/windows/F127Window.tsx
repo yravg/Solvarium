@@ -7,7 +7,7 @@ import { useAppRev } from './c08kit.tsx';
 import { ROOT, muted, Table, FilePick, Err, Note } from './fieldkit.tsx';
 import { readField, addFindings, fieldData, twinsOf } from '../logic/fieldView.js';
 import { sizeProblem } from '../../io/uploadGuard.js';
-import { hostPick } from '../logic/hostView.js';
+import { hostPick } from '../logic/hostView.ts';
 import { addStrings } from '../../i18n/index.js';
 import gridcraft from '../../i18n/ws/gridcraft.json' with { type: 'json' };
 addStrings(gridcraft);

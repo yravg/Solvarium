@@ -14,7 +14,7 @@ import * as FA from '../logic/fundingActs.js';
 import * as P from '../logic/payments.js';
 import * as K from '../logic/financeCommands.js';
 import * as NF from '../logic/npvFields.js';
-import { typeFields } from '../logic/npvTypes.js';
+import { typeFields } from '../logic/npvTypes.ts';
 import { normalizeCentres } from '../logic/costCentres.js';
 import F73Fields from './F73Fields.tsx';
 import { bestEffort } from '../../util/safe.js';

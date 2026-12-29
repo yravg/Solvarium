@@ -1,6 +1,6 @@
 // Focus mode: which header groups show with it on and off, and the panels setting round trip. Run: node scripts/test-focus-mode.mjs
 import assert from 'node:assert/strict';
-import { FOCUS_GROUPS, focusedGroups } from '../src/workspace/logic/focusMode.js';
+import { FOCUS_GROUPS, focusedGroups } from '../src/workspace/logic/focusMode.ts';
 import { GROUPS, visibleGroups } from '../src/workspace/logic/headerNav.js';
 import { sanitize, DEFAULTS } from '../src/workspace/logic/panels.js';
 
