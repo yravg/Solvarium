@@ -9,7 +9,7 @@ import { p6xmlToProject } from '../../io/p6xml.ts';
 import { mspxmlToProject } from '../../io/mspxml.ts';
 import { projectToTsv, readTsvSet } from './spiderTsv.js';
 import { buildExport } from './exportFormats.js';
-import { carriedAttributes } from '../../io/spiderCarry.js';
+import { carriedAttributes } from '../../io/spiderCarry.ts';
 
 export const ENTITIES = ['activities', 'links', 'calendars', 'resources', 'assignments', 'costs', 'volumes', 'hammocks'];
 // state: S = read and used in the schedule, C = carried (kept, written back, not used by the day-grid calculation), L = lost

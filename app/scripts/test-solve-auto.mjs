@@ -10,7 +10,7 @@ import { engineApi } from '../src/engine/engineApi.js';
 import { runEngineJob, runSearch } from '../src/workspace/logic/engineJob.js';
 import { airlOptimize, sequenceAnnealer } from '../src/workspace/logic/skillEngines.js';
 import { optimiseScenario } from '../src/workspace/logic/optRun.js';
-import { scheduleActions } from '../src/state/schedule.js';
+import { scheduleActions } from '../src/state/schedule.ts';
 import { createMcp, mcpCaller } from '../src/plugins/mcp.js';
 import { stubApp } from '../src/plugins/testKit.js';
 import { workspace } from '../../server/bridge/core.mjs';

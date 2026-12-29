@@ -11,7 +11,7 @@
 
 import { makeCalendar, makeCalendarWithExceptions, solveCPM } from '../engine/engine.js';
 import { branchState, linkLive } from '../analysis/parity/branches.js';
-import { buildSpiderCarry } from './spiderCarry.js';
+import { buildSpiderCarry } from './spiderCarry.ts';
 import { spiderModelExt } from './spiderModel.ts';
 import { mainWbsCode } from '../workspace/logic/wbsCodes.js';
 import { checkDataDate, dataDateWarning } from '../analysis/progress/dataDate.ts';

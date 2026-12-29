@@ -17,7 +17,7 @@ const bad = (dir, test) => list(dir).flatMap(f => specs(f).filter(test).map(s =>
   ok(!a.length, 'analysis/ imports no view and no JSX module' + (a.length ? ': ' + a.join('; ') : ''));
 }
 {
-  const live = readFileSync(new URL('agent/analysisLive.js', root), 'utf8');
+  const live = readFileSync(new URL('agent/analysisLive.ts', root), 'utf8');
   ok(live.includes("import('../analysis/risk/runState.js')") && live.includes("import('../analysis/forensics/stores.js')"), 'the live chat answers load the risk run state and the TIA store from analysis/');
   const RS = await import('../src/analysis/risk/runState.js'), C = await import('../src/analysis/forensics/stores.js');
   ok(['riskState', 'buildCfg', 'pricedCost', 'scheduleSig'].every(k => typeof RS[k] === 'function') && ['tiaStoreFor', 'recordsFor', 'projectKey'].every(k => typeof C[k] === 'function'), 'runState.js and stores.js export the moved helpers');

@@ -15,8 +15,8 @@ import { makeApi } from '../src/workspace/api.js';
 import { setRole } from '../src/projects/role.js';
 import { workspaceActions } from '../src/state/workspace.ts';
 import { historyActions } from '../src/state/history.ts';
-import { scheduleActions } from '../src/state/schedule.js';
-import { agentActions } from '../src/state/agent.js';
+import { scheduleActions } from '../src/state/schedule.ts';
+import { agentActions } from '../src/state/agent.ts';
 
 let pass = 0, fail = 0;
 const ok = (c, m) => { if (c) pass++; else { fail++; console.log('FAIL  ' + m); } };
@@ -71,7 +71,7 @@ const record = { key: MANIFEST.key, version: MANIFEST.version, enabled: true, ma
 // ---------- the surfaces read the placements (static wiring) ----------
 {
   const src = (f) => readFileSync(new URL('../src/' + f, import.meta.url), 'utf8');
-  ok(/placedAt\(runtimeFeatures\(\), 'gantt\.rowMenu'/.test(src('state/ganttEdit.js')), 'the Gantt row menu lists gantt.rowMenu commands');
+  ok(/placedAt\(runtimeFeatures\(\), 'gantt\.rowMenu'/.test(src('state/ganttEdit.ts')), 'the Gantt row menu lists gantt.rowMenu commands');
   ok(/item\.ext\) ed\.openFeature\(item\.ext, \{ activity: id \}\)/.test(src('views/GanttInteract.jsx')), 'a row-menu command opens on the activity of the row');
   ok(/placedAt\(runtimeFeatures\(\), 'ribbon\.group', \{ gid \}\)/.test(src('workspace/shell/Ribbon.jsx')), 'the ribbon shows ribbon.group commands of the open group');
   ok(src('workspace/WindowHost.jsx').includes("import('../plugins/extBoot.js').then(m => m.bootAll(app))"), 'the window host boots windows and commands on one registry');

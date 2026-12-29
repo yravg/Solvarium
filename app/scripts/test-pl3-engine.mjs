@@ -156,7 +156,7 @@ console.log('ENG-012 the engine as a job: page, worker, API server');
 
 console.log('NFR-003 the header Level on a large schedule leaves the page');
 {
-  const { scheduleActions } = await import('../src/state/schedule.js');
+  const { scheduleActions } = await import('../src/state/schedule.ts');
   const { readFileSync } = await import('node:fs');
   const crew = { id: 'CREW', name: 'Crew', cap: 2 }, HB = 9000;
   const chain = (N) => ({ ...proj(Array.from({ length: N }, (_, i) => act('A' + i, 1 + (i % 3), i < 2 ? [] : ['A' + (i - 2)], { req: { CREW: 1 + (i % 2) } })), E.makeCalendar('wd5', '5-day', wk5, 0, HB), [crew]), horizon: HB });

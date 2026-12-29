@@ -44,7 +44,7 @@ export default function HomeKpiWarn({ app, ask }: HomeKpiWarnProps): ReactElemen
   const rev = app.state.editRev;
   useEffect(() => {
     let live = true;
-    import('../agent/controlChat.js')
+    import('../agent/controlChat.ts')
       .then(m => m.warningsFor(app) as Promise<WarningsResult>)
       .then(r => { if (live) setW(r); }, bestEffort('Home warning line: the rules could not be checked; the KPI answer still shows them'));
     return () => { live = false; };

@@ -13,7 +13,7 @@
 //   schedule does not hold is null and its key is in `missing`, so the draft says it plainly instead of guessing.
 import { prep, finishActivity, tfWd, dataDateIso, daysBetweenIso, isDone, isLOE } from '../forensics/rev.js';
 import { finishDayOf, actFinishDay } from '../../util/finishDay.js';
-import { runUpdate, NEAR_WD } from '../../agent/update/periodUpdate.js';
+import { runUpdate, NEAR_WD } from '../../agent/update/periodUpdate.ts';
 import { lookahead } from '../lookahead/lookahead.js';
 import { evaCompute } from '../../workspace/logic/eva.js';
 import { runHealth, dcmaSummary, dcmaHealthScore } from '../../agent/dcma.js';

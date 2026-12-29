@@ -25,7 +25,7 @@ import { safeUnzip } from '../../io/safeZip.js';
 import { toU8, listSheets, parseSharedStrings, readGanttWorkbook, projectToGanttWorkbook, isoToSerial, serialToIso, colToIdx, idxToCol } from '../../io/xlsxGantt.js';
 import { dateStyles, cellText } from './xlgView.js';
 import { parseDefinedNames } from '../../io/xlsxNames.ts';
-import { ntpSheetCells } from '../../io/xlsxNtp.js';
+import { ntpSheetCells } from '../../io/xlsxNtp.ts';
 import { ripplePreview, writebackDiff } from '../../analysis/xlg/xlgBook.js';
 import { vesselRows } from './xlgSync.js';
 

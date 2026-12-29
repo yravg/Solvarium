@@ -96,7 +96,7 @@ console.log('Cross-package wiring (WP12)');
 
 console.log('Main Gantt follows the crash step (opt-in)');
 {
-  const { scheduleActions } = await import('../src/state/schedule.js');
+  const { scheduleActions } = await import('../src/state/schedule.ts');
   const crit0 = new Set(['A']), critC = new Set(['B']);
   const base = { S: { A: 0, B: 0 }, F: { A: 5, B: 3 }, makespan: 5, usage: {}, overloads: [], kind: 'cpm', partial: null, res: { critical: crit0 } };
   const res = { ok: true, S: { A: 0, B: 0 }, F: { A: 2, B: 3 }, makespan: 3, critical: critC };

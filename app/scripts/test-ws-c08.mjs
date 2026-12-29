@@ -47,7 +47,7 @@ console.log('F31 undo list and logbook');
   const { mixin } = await import('../src/state/mixin.ts');
   const { workspaceActions } = await import('../src/state/workspace.ts');
   const { historyActions } = await import('../src/state/history.ts');
-  const { scheduleActions } = await import('../src/state/schedule.js');
+  const { scheduleActions } = await import('../src/state/schedule.ts');
   const { createAuditLog } = await import('../src/projects/auditLog.js');
   const p0 = E.buildConstruction();
   const A = { E, project: p0, baseline: E.solveCPM(p0), leveled: null, levelEvents: null, order: E.makeOrder(p0, 'LST'), orderRule: 'LST', conv: [], log: [], _dragCache: {}, _critCache: null, changeBaseline: null,

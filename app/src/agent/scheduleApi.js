@@ -2,7 +2,7 @@
 // agent/sources.js, agent/scheduleBuilder.js, the proposal impact, workspace/logic/chatWire.js and editStream.js) reaches the engine and the
 // open plan only through this object: it reads and solves freely, a change is a change set that `propose` hands to the planner, and `commit`
 // is the one place that writes the plan. No module of agent/ and no state/agent*.js imports the engine (test:pl5-worker 'AGT-001'). The skills sandbox has the same contract in a worker (workspace/logic/skillWorkerCore.js SCHEDULE_API).
-import { toolGate } from './tiers.js';
+import { toolGate } from './tiers.ts';
 import { engineApi } from '../engine/engineApi.js';
 
 export const CHAT_SCHEDULE_API = {

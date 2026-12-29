@@ -13,7 +13,7 @@ import { draftFacts } from '../src/analysis/drafts/facts.ts';
 import { toModel, draftIntent } from '../src/analysis/drafts/drafts.js';
 import { build } from '../src/workspace/logic/reportFormats.js';
 import { draftReply, commentsReply, buildDraft } from '../src/agent/draftChat.js';
-import { routeAnswer } from '../src/agent/answers.js';
+import { routeAnswer } from '../src/agent/answers.ts';
 
 let n = 0;
 const ok = (c, m) => { assert.ok(c, m); n++; };

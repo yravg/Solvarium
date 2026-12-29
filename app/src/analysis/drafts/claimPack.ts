@@ -7,7 +7,7 @@
 //   claimPackDraft(w, f, o = {}) -> title   GEN entry: w = drafts.js writer, f = draftFacts value, o = { pack, eventId }
 //     pack = agent/claimsApp.js claimPackInputs result { events, notices, claims, tia, revisions }; without a pack (or with no events) the draft
 //     says what to log first, and every place a record is missing is a "[to fill]" line.
-import { chronology, evidenceIndex } from '../../agent/claims.js';
+import { chronology, evidenceIndex } from '../../agent/claims.ts';
 
 export interface ClaimPackKindSpec {
   id: 'claim-pack';

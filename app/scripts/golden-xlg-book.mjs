@@ -4,7 +4,7 @@
 // the shared save), and seeded synthetic calls (seed 2330). Synthetic names only.
 import * as E from '../src/engine/engine.js';
 import { ripplePreview, writebackDiff, revisionCompare } from '../src/analysis/xlg/xlgBook.js';
-import { traceNtp, ntpDependents } from '../src/io/xlsxNtp.js';
+import { traceNtp, ntpDependents } from '../src/io/xlsxNtp.ts';
 import { writeBook, bookFacts, rowsOf } from '../src/workspace/logic/xlgBook.js';
 import { pushBar } from '../src/workspace/logic/xlgSync.js';
 import { readGanttWorkbook, ganttToProject } from '../src/io/xlsxGantt.js';

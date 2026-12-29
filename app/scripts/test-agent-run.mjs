@@ -4,8 +4,8 @@
 //   node scripts/test-agent-run.mjs
 import { runFromAgentState, headerOf, fmtSec, scopeOf, traceOf, axisTicks, citationsOf, toolOf, approvalRows, impactLevel, changeSummary, dialRows, DIAL_GROUPS } from '../src/views/chat/agent/runModel.ts';
 import { queueNote, removeNote, markNow, markSent, nextNote, pending, decide, keyCommand, agentRunProps, NOTE_MAX } from '../src/views/chat/agent/steering.ts';
-import { TOOL_TIER } from '../src/agent/tiers.js';
-import { AUTO_APPLY_MAX } from '../src/agent/autoApply.js';
+import { TOOL_TIER } from '../src/agent/tiers.ts';
+import { AUTO_APPLY_MAX } from '../src/agent/autoApply.ts';
 import strings from '../src/i18n/ws/agentrun.json' with { type: 'json' };
 
 let fails = 0, n = 0;

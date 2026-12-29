@@ -13,8 +13,8 @@
   },
   "imports": {
     "#agent-turns-preload": {
-      "node": "./src/state/agentTurnsPreload.node.js",
-      "default": "./src/state/agentTurnsPreload.web.js"
+      "node": "./src/state/agentTurnsPreload.node.ts",
+      "default": "./src/state/agentTurnsPreload.web.ts"
     }
   },
   "scripts": {

@@ -28,7 +28,7 @@ export function openKey(app) {
   return a && a.project && a.cutoff ? a.project.id + '|' + a.cutoff.id : '';
 }
 
-const run = (app, force) => import('./firstLook.js').then(F => F.firstLookOnOpen(app, { force })).catch(bestEffort('first look: the rule answers stay unshown this time'));
+const run = (app, force) => import('./firstLook.ts').then(F => F.firstLookOnOpen(app, { force })).catch(bestEffort('first look: the rule answers stay unshown this time'));
 
 export function setFirstLookOn(app, on) {
   writeFirstLookOn(store(), on);

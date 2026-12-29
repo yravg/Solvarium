@@ -124,7 +124,7 @@ const starts = (r, ...ids) => ids.map(i => r.S[i]);
   ok(dayCapacity(none) === undefined, 'dayCapacity undefined without periods');
 }
 { // Optimize ends on the best order levelled with the options on, like Level (the search itself levels on the plain capacity)
-  const { scheduleActions } = await import('../src/state/schedule.js');
+  const { scheduleActions } = await import('../src/state/schedule.ts');
   const two = [{ id: 'R', name: 'R', cap: 2, rate: 0, color: '#000' }];
   const zero = { ext: { F57: { v: 1, avail: { R: [{ id: 'z', start: '2026-01-01', finish: '2026-01-02', qty: 0, repeat: 'none' }] } } } };
   const optimize = (p) => {

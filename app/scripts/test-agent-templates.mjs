@@ -10,14 +10,14 @@ import fs from 'node:fs';
 import * as E from '../src/engine/engine.js';
 import * as A from '../src/agent/agent.js';
 import * as T from '../src/agent/templates.js';
-import { PACK_TEMPLATES, PACK_CATEGORIES, fillTemplate, packStarters } from '../src/agent/templatePack.js';
+import { PACK_TEMPLATES, PACK_CATEGORIES, fillTemplate, packStarters } from '../src/agent/templatePack.ts';
 import { createStore, isDemoGalleryProject } from '../src/projects/store.js';
 import { SAMPLE_BUILDERS, SPIDER_SAMPLES, buildSample } from '../src/projects/samples.ts';
 import { spiderToProject } from '../src/io/spider.js';
 import { spiderAnalysis } from '../src/analysis/parity/api.js';
 import { runSpiderLevel } from '../src/analysis/parity/spiderLevel.js';
 import { WANTS_GENERATIVE } from '../src/workspace/logic/generativeGate.js';
-import { detectAnalysisIntent } from '../src/agent/analysisTools.js';
+import { detectAnalysisIntent } from '../src/agent/analysisTools.ts';
 import { loadKit } from './agent-harness.mjs';
 
 let fails = 0;

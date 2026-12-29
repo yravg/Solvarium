@@ -10,7 +10,7 @@ import { fileURLToPath } from 'node:url';
 import { loadKit } from './agent-harness.mjs';
 
 const here = (p) => JSON.stringify(fileURLToPath(new URL('../src/' + p, import.meta.url)).replace(/\\/g, '/'));
-const kit = await loadKit({ extra: ['agent/forensicApp.js', 'agent/forensicChat.js', 'agent/riskChat.ts', 'analysis/risk/registerMap.ts', 'analysis/forensics/collapsed.ts', 'analysis/forensics/measuredMile.ts', 'analysis/context.js', 'analysis/risk/runState.js', 'analysis/drafts/reviewDrafts.js']
+const kit = await loadKit({ extra: ['agent/forensicApp.ts', 'agent/forensicChat.ts', 'agent/riskChat.ts', 'analysis/risk/registerMap.ts', 'analysis/forensics/collapsed.ts', 'analysis/forensics/measuredMile.ts', 'analysis/context.js', 'analysis/risk/runState.js', 'analysis/drafts/reviewDrafts.js']
   .map((p, i) => `export * as X${i} from ${here(p)};`).join('\n') });
 const [FA, FC, RC, RM, CO, MM, CX, RS, RD] = [0, 1, 2, 3, 4, 5, 6, 7, 8].map(i => kit['X' + i]);
 const { E } = kit;
@@ -179,8 +179,8 @@ const mile = (flag) => [{ name: 'Piling hours.xlsx', sheets: [{ name: 'Weekly', 
   ok(!(a.scenarios || []).length && /needs your own Accept/.test(a.state.agent.msgs[a.state.agent.msgs.length - 1].text), 'an automatic apply is refused'); }
 
 // WF-T21: the baseline helper is one copy (answersApp.js baselineRev); forensicApp.js imports it instead of keeping its own
-{ const src = readFileSync(new URL('../src/agent/forensicApp.js', import.meta.url), 'utf8');
-  ok(!/^function baselineRev\(/m.test(src) && /import \{[^}]*\bbaselineRev\b[^}]*\} from '\.\/answersApp\.js'/.test(src), 'forensicApp.js imports baselineRev from answersApp.js, no local copy'); }
+{ const src = readFileSync(new URL('../src/agent/forensicApp.ts', import.meta.url), 'utf8');
+  ok(!/^function baselineRev\(/m.test(src) && /import \{[^}]*\bbaselineRev\b[^}]*\} from '\.\/answersApp\.[jt]s'/.test(src), 'forensicApp.ts imports baselineRev from answersApp.ts, no local copy'); }
 
 // chat-100 follow-ups the grader asks with no file attached
 { const w = await ask(app(), 'Run the windows analysis across our monthly updates to show where the slippage happened.');

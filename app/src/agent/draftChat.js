@@ -30,7 +30,7 @@ import * as Agent from './agent.js';
 import { trendOverUpdates } from '../analysis/reports/controlKpis.ts';
 import { proposeRisks } from '../analysis/risk/register.js';
 import { prep } from '../analysis/forensics/rev.js';
-import { pendingProposals } from './peopleChat.js';
+import { pendingProposals } from './peopleChat.ts';
 import { createAuditLog, normalizeRow } from '../projects/auditLog.js';
 import { HANDOVER_KIND, handoverTo } from '../analysis/drafts/handover.ts';
 
@@ -46,7 +46,7 @@ export async function draftInputs(app) {
   try { contract = contractDates(loadRegister(key, ctx.project, ctx.startDate)); } catch (e) { bestEffort('no EoT register: contract dates stay missing')(e); }
   try { events = tiaStoreFor(ctx).events() || []; } catch (e) { bestEffort('no event library: the EoT letter names the event as missing')(e); }
   const risks = await import('../analysis/risk/runState.js').then(m => { const st = m.regStore(ctx); return st ? st.list() : []; }, bestEffort('no risk register: the MPR names the risks as missing')) || []; // WF-T12 the MPR risks
-  const pack = await import('./claimsApp.js').then(m => m.claimPackInputs(app, revisions)).then(x => x, (e) => { bestEffort('no claim pack inputs: the pack names what to log')(e); return null; }); // WF-T11 claim pack
+  const pack = await import('./claimsApp.ts').then(m => m.claimPackInputs(app, revisions)).then(x => x, (e) => { bestEffort('no claim pack inputs: the pack names what to log')(e); return null; }); // WF-T11 claim pack
   let pending = [], log = []; // WF-T20 the hand-over note: the chat's pending cards and who accepted what
   try { pending = pendingProposals(((app.state || {}).agent || {}).msgs); } catch (e) { bestEffort('no chat: the hand-over note lists no pending proposal')(e); }
   try { const tag = app.agentProjectTag ? app.agentProjectTag() : {}; log = (app.auditLog || createAuditLog()).list(tag.project).map(normalizeRow).filter(r => r && r.action === 'accept').map(r => ({ at: r.at, user: r.user, message: r.message || r.subject, before: r.detail && r.detail.before, after: r.detail && r.detail.after })); } catch (e) { bestEffort('activity log unreadable: the hand-over note says it holds no edit')(e); }

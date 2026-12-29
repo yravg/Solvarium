@@ -6,7 +6,7 @@ import { EVAL_CASES } from '../src/agent/evalset.js';
 import { BROAD_CASES } from '../src/agent/evalset.broad.js';
 import fs from 'node:fs';
 import { split, isHoldout, gate, checkGate, readBaseline } from './lib-holdout.mjs';
-import { getAutoApply } from '../src/agent/liveTrain.js';
+import { getAutoApply } from '../src/agent/liveTrain.ts';
 import { evaluate } from '../autoresearch/prepare.mjs';
 
 let bad = 0;

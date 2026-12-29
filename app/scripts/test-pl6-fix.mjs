@@ -118,7 +118,7 @@ console.log('3 the footer Play / Pause holds a search in the worker');
   const read = (p) => readFileSync(join(here, p), 'utf8'), app = read('../src/App.jsx'), at = app.indexOf('onPlayPause: () => {', app.indexOf('// footer'));
   const body = app.slice(at, app.indexOf('onStepOnce', at));
   ok(at > 0 && body.includes("if (phase === 'searching') this.runOptimize();"), 'the footer Play / Pause of a search is the header toggle (runOptimize)');
-  const run = read('../src/state/schedule.js'), tg = run.indexOf('{ // toggle pause');
+  const run = read('../src/state/schedule.ts'), tg = run.indexOf('{ // toggle pause');
   ok(tg > 0 && run.slice(tg, tg + 120).includes('if (this._opt && this._opt.pause) this._opt.pause(this.state.anim.playing);'), 'which holds the worker');
 }
 

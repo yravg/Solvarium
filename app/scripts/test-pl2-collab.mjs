@@ -163,7 +163,7 @@ console.log('COL-003 change history: user, time, source, undo');
   const { mixin } = await import('../src/state/mixin.ts');
   const { workspaceActions } = await import('../src/state/workspace.ts');
   const { historyActions } = await import('../src/state/history.ts');
-  const { scheduleActions } = await import('../src/state/schedule.js');
+  const { scheduleActions } = await import('../src/state/schedule.ts');
   const { createAuditLog, setAuditContext } = await import('../src/projects/auditLog.js');
   const p0 = E.buildConstruction();
   const app = { E, project: p0, baseline: E.solveCPM(p0), leveled: null, levelEvents: null, order: E.makeOrder(p0, 'LST'), orderRule: 'LST', conv: [], log: [], _dragCache: {}, _critCache: null, changeBaseline: null,
@@ -205,7 +205,7 @@ console.log('COL-003 change history: user, time, source, undo');
   while (performance.now() - t0 < 1500) { const t1 = performance.now(), e = opt.step(); slowest = Math.max(slowest, performance.now() - t1); if (e.bestMakespan > last) worse = true; last = e.bestMakespan; }
   ok(!worse && opt.iter < app._optTarget, 'anytime: the best plan never gets worse while the search runs (stopped at ' + opt.iter + ' of ' + app._optTarget + ' evaluations on j12051_2)');
   ok(slowest < 1000, 'the longest single search step is ' + slowest.toFixed(0) + ' ms: the app runs the search in slices, so a Cancel click is served between two steps');
-  ok(/while \(performance\.now\(\) - t1 < 45 && opt\.iter < this\._optTarget\)/.test(src('state/schedule.js')) && /onClick: \(\) => \{ if \(progressOf\(app\)\.searching\) app\.completeSearch\(\); \}/.test(src('workspace/logic/optOverlay.js')), 'slices of 45 ms; the overlay Cancel calls completeSearch');
+  ok(/while \(performance\.now\(\) - t1 < 45 && opt\.iter < this\._optTarget\)/.test(src('state/schedule.ts')) && /onClick: \(\) => \{ if \(progressOf\(app\)\.searching\) app\.completeSearch\(\); \}/.test(src('workspace/logic/optOverlay.js')), 'slices of 45 ms; the overlay Cancel calls completeSearch');
   const c0 = performance.now(); app.completeSearch(); const cancelMs = performance.now() - c0;
   const replay = E.airl(j120, app.order);
   ok(cancelMs < 1000 && app.state.anim.phase === 'done', 'Cancel hands the plan over in ' + cancelMs.toFixed(0) + ' ms');

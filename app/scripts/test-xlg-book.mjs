@@ -5,7 +5,7 @@
 // Synthetic only. Usage: node scripts/test-xlg-book.mjs
 import * as E from '../src/engine/engine.js';
 import { ripplePreview, writebackDiff, revisionCompare } from '../src/analysis/xlg/xlgBook.js';
-import { traceNtp, ntpDependents, evalNtp } from '../src/io/xlsxNtp.js';
+import { traceNtp, ntpDependents, evalNtp } from '../src/io/xlsxNtp.ts';
 import { writeBook, bookFacts, writebackOf, rowsOf, rippleOf, detectBook, readersOf, numberKinds, shownValue, stepKind, compareSections } from '../src/workspace/logic/xlgBook.js';
 import { pushBar, linkAfter, setLink, setCrossRule, crossPairs } from '../src/workspace/logic/xlgSync.js';
 import { addSections, withAdded } from '../src/workspace/logic/xlgReport.js';

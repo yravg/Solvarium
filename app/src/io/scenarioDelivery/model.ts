@@ -197,7 +197,7 @@ export async function replay(input: Record<string, any>): Promise<ReplayModel> {
     }
     const plan = result(s, run?.project || inflate(s, day0), day0, run, base);
     if (s.options?.crash) {
-      const { repeatCuts } = await import('./cost.js');
+      const { repeatCuts } = await import('./cost.ts');
       const state = repeatCuts(base.p, base.cpm, s.options.crash);
       need(stable(state.cuts) === stable(s.options.cuts) && stable(grid(state.m.p, state.m.res)) === stable(grid(plan.p, plan.res)), 'Crash results differ. Recalculate the schedule.');
       plan.cost = s.options.crash.result;

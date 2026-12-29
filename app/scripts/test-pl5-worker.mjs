@@ -7,7 +7,7 @@ import assert from 'node:assert/strict';
 import { Worker as NodeWorker } from 'node:worker_threads';
 import { readFileSync, readdirSync } from 'node:fs';
 import { loadKit } from './agent-harness.mjs';
-import { scheduleActions } from '../src/state/schedule.js';
+import { scheduleActions } from '../src/state/schedule.ts';
 import { workspaceActions } from '../src/state/workspace.ts';
 import { makeApi } from '../src/workspace/api.js';
 import { runSearch, searchAsync } from '../src/workspace/logic/engineJob.js';
@@ -246,7 +246,7 @@ console.log('AGT-001 all agent code reaches the engine and the plan through the 
   // the own source of every agent module, comments and quoted strings taken out; no list of exceptions
   const dir = new URL('../src/', import.meta.url), text = (f) => readFileSync(new URL(f, dir), 'utf8');
   const strip = (t, keep) => t.replace(/\/\*[\s\S]*?\*\/|\/\/[^\n]*|'(?:\\.|[^'\\\n])*'|"(?:\\.|[^"\\\n])*"/g, (m) => (m[0] === '/' ? '' : keep ? m : "''"));
-  const files = [...readdirSync(new URL('agent/', dir), { recursive: true }).map(f => 'agent/' + String(f).replace(/\\/g, '/')).filter(f => f.endsWith('.js') && f !== 'agent/scheduleApi.js'), 'state/agent.js', 'state/agentChat.ts'];
+  const files = [...readdirSync(new URL('agent/', dir), { recursive: true }).map(f => 'agent/' + String(f).replace(/\\/g, '/')).filter(f => f.endsWith('.js') && f !== 'agent/scheduleApi.js'), 'state/agent.ts', 'state/agentChat.ts'];
   const members = Object.keys(CHAT_SCHEDULE_API).join('|'), viaApi = new RegExp('\\b(S|schedule(\\(\\))?)\\.(' + members + ')\\(', 'g');
   const ENGINE = /(^|\/)engine\/|engineJob|loeLoading|optRun|levelRun|parity\/(spiderRsc|spiderLevel|timeCpm|rscDragCore)|\.worker/;
   const CALL = /(?<![\w$])(solveCPM|airl|arclPlace|makeOrder|makeCalendar|createOptimizer|computeCosts|computeDragTable|crashWhatIf|dragTable|levelPlan|levelPlanAsync|levelAroundLOE|levelAsync|runLevel|runOptimize|spiderLevelRun|runSpiderLevel|solveSpiderRsc|solveTimeCpm)\s*\(/;
@@ -290,7 +290,7 @@ console.log('AGT-001 all agent code reaches the engine and the plan through the 
   ok(throws(() => H.relevelSpider({ label: 'Accept', edits: [] }, 'model')) && host.leveled === null, 'a model can not re-level: commit refuses it and nothing is written');
   H.relevelSpider({ label: 'Accept', edits: [] });
   ok(host.leveled === plan && host.levelEvents === plan.events && seen.every(Boolean), 'the planner\'s Accept: the Spider plan is written by commit');
-  const sp = text('state/spider.js'), run = /\n  spiderLevelRun\([\s\S]*?\n  \},/.exec(sp)[0];
+  const sp = text('state/spider.ts'), run = /\n  spiderLevelRun\([\s\S]*?\n  \},/.exec(sp)[0];
   ok(/write\(\{ leveled: plan, levelEvents: plan\.events \}\)/.test(run) && !WRITE.test(run), 'spiderLevelRun itself writes the plan only through the write it is given');
 }
 

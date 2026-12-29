@@ -4,7 +4,7 @@
 import * as E from '../src/engine/engine.js';
 import { scheduleApi } from '../src/agent/scheduleApi.js';
 import { checkSpec } from '../src/agent/scheduleBuilder.js';
-import { OFFSHORE_SCENARIOS } from '../src/agent/samples/offshoreScenarios.js';
+import { OFFSHORE_SCENARIOS } from '../src/agent/samples/offshoreScenarios.ts';
 import { packById } from '../src/agent/industry/index.js';
 import { planWhatIfs, whatIfFromText, findSolutions, solutionStream, exploreScenarios, compareSolutions, solutionProject, solutionDetail, applyLevers, savedPlan } from '../src/agent/workflow/explore.js';
 import { LAB, crewDur, NOMINAL } from '../src/agent/workflow/exploreDeep.js';

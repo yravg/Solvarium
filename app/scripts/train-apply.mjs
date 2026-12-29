@@ -7,7 +7,7 @@ import fs from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import {
   DEFAULT_TRACKED, APP_ROOT, snapshotFiles, getManifest, getAutoApply, setAutoApply,
-} from '../src/agent/liveTrain.js';
+} from '../src/agent/liveTrain.ts';
 import { checkGate, writeBaseline } from './lib-holdout.mjs';
 
 const args = process.argv.slice(2);

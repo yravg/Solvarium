@@ -17,7 +17,7 @@ import { zipSync, strToU8 } from 'fflate';
 import { openRegistry, memoryBackend } from '../src/plugins/localRegistry.js';
 import { inspectPackage, consentModel, installPackage } from '../src/workspace/logic/extInstall.js';
 import { makeApi } from '../src/workspace/api.js';
-import { callerMax } from '../src/agent/tiers.js';
+import { callerMax } from '../src/agent/tiers.ts';
 import { MENU } from '../src/workspace/logic/homeMenu.js';
 import { PRESETS } from '../src/agent/presets.js';
 import { nodeSkillWorker } from './lib-skill-worker.mjs';

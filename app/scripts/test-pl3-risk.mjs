@@ -148,7 +148,7 @@ section('QSR-014 every run is stored with its inputs snapshot and outputs, and c
 
 section('RSK-002: risks created and updated from documents, every estimate with its source, unknown estimates as questions');
 {
-  const W = await import('../src/workspace/logic/wiki.js'), D = await import('../src/agent/docRisks.js'), AT = await import('../src/agent/analysisTools.js');
+  const W = await import('../src/workspace/logic/wiki.js'), D = await import('../src/agent/docRisks.ts'), AT = await import('../src/agent/analysisTools.ts');
   const w = W.newWiki('2024-07-01T00:00:00Z'), ids = new Set(p.activities.map(a => a.id));
   const text = (prob) => ['Risk review of the superstructure', `Risk: Late delivery of facade panels`, `Activities: ${crit[0].id}, ZZ9`, `Probability: ${prob}`, 'Impact: 3 / 6 / 12 wd', 'Owner: Procurement', 'Mitigation: Second supplier on standby',
     '', 'Risk: Crane breakdown', `Activities: ${crit[1].id}`, 'Probability: to be confirmed', '', 'Risk: R-01 Ground water higher than surveyed', 'Probability: 55%', 'Impact: about two weeks',
@@ -177,7 +177,7 @@ section('RSK-002: risks created and updated from documents, every estimate with 
   const body = ans.text.map(x => (typeof x === 'string' ? x : x.b)).join('');
   ok(ans.risks.rows.filter(r => r.origin === 'document').length === 3 && ans.risks.questions.length === 3 && /2 from documents/.test(body) && /1 register update/.test(body) && /Risk review rev B, line 4/.test(body) && /Questions \(3\)/.test(body)
     && !plain.risks.rows.some(r => r.origin === 'document') && !/document/.test(plain.text.map(x => (typeof x === 'string' ? x : x.b)).join('')), 'the agent\'s "Identify risks" lists the document risks, the update and the questions; without documents the answer is unchanged', body.slice(0, 300));
-  const tools = read('../src/agent/analysisTools.js'), regv = read('../src/views/analysis/risk/Register.tsx');
+  const tools = read('../src/agent/analysisTools.ts'), regv = read('../src/views/analysis/risk/Register.tsx');
   ok(/facts: env\.facts \|\| kbFacts\(\)/.test(tools) && /docRisks\(kbFacts\(\)/.test(regv) && /applyDocRisks\(st\.register, \[p\]/.test(regv), 'wiring: the agent and the Register read the knowledge-base documents; Accept on the Register goes through applyDocRisks');
 }
 

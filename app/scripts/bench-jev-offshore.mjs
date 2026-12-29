@@ -10,7 +10,7 @@ import { resolveEditIntent } from '../src/agent/agent.js';
 import { providerFor } from '../src/agent/models.js';
 import { askSystemOne } from '../src/agent/systemOne.ts';
 import { jevEdit } from '../src/agent/jevEdit.ts';
-import { OFFSHORE_SCENARIOS, TODAY } from '../src/agent/samples/offshoreScenarios.js';
+import { OFFSHORE_SCENARIOS, TODAY } from '../src/agent/samples/offshoreScenarios.ts';
 import { loadSetup } from '../modelsetup.mjs';
 
 const MAX_CALLS = 20;

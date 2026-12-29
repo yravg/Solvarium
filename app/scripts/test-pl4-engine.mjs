@@ -6,7 +6,7 @@ import assert from 'node:assert/strict';
 import { Worker as NodeWorker } from 'node:worker_threads';
 import { readFileSync } from 'node:fs';
 import { loadKit } from './agent-harness.mjs';
-import { scheduleActions } from '../src/state/schedule.js';
+import { scheduleActions } from '../src/state/schedule.ts';
 import { workspaceActions } from '../src/state/workspace.ts';
 import { makeApi } from '../src/workspace/api.js';
 import { levelAroundLOE } from '../src/workspace/logic/loeLoading.js';

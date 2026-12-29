@@ -113,7 +113,7 @@ console.log('IMP-007 above the threshold the CPM leaves the page');
     const s2 = spawned, rb = a.wsCommit(loop, 'Loop'); // D2: validateProject finds the cycle before the worker is asked
     eq([rb.ok, rb.pending, spawned - s2, a.project === e2, a.baseline], [false, undefined, 0, true, E.solveCPM(e2)], 'an edit that cannot be solved is refused and changes nothing');
     ok(/cycle|loop/i.test(rb.error), 'with the reason: ' + rb.error);
-    ok(/if \(r\.ok && !r\.pending\) this\.calcToast/.test(src('state/ganttEdit.js')), 'the Gantt edit leaves the finish toast to the answer');
+    ok(/if \(r\.ok && !r\.pending\) this\.calcToast/.test(src('state/ganttEdit.ts')), 'the Gantt edit leaves the finish toast to the answer');
 
     // above LAZY.worker the worker's copy does not fit the tab next to the page (the tab died at 1,000,000): the commit is the synchronous one again
     const cap = LAZY.worker; LAZY.worker = 250;

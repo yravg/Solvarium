@@ -3,7 +3,7 @@
 // It wraps the chat answer of agent/analysisLive.js (draftFragnet, fragnetAnswer) and the TIA impact; pure, writes nothing.
 //   cpaEnv(project, E, { startDate, rev }) -> the env the agent answers read
 //   cpaFragnet({ event, days, before | after }, env) -> { ok, finish, shiftWd, ties, notice, proposal, text } | { ok: false, need }
-import { draftFragnet, fragnetAnswer } from '../agent/analysisLive.js';
+import { draftFragnet, fragnetAnswer } from '../agent/analysisLive.ts';
 import { impact } from '../analysis/forensics/tia.js';
 import { milestoneIds, dmy } from '../analysis/forensics/rev.js';
 import { scheduleApi } from '../agent/scheduleApi.js';

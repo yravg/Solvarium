@@ -7,7 +7,7 @@
 // AIRL-only commands (leveling, optimizer, DCMA, housekeeping, summaries).
 // The planner-job pack (templatePack.js, ten categories, title + prompt + route) is appended to the same list below.
 
-import { PACK_CATEGORIES, PACK_TEMPLATES, fillTemplate } from './templatePack.js';
+import { PACK_CATEGORIES, PACK_TEMPLATES, fillTemplate } from './templatePack.ts';
 
 export const CATEGORY_LABELS = {
   edit: 'Edit schedule',

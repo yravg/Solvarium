@@ -33,7 +33,7 @@ import { runRule } from '../src/plugins/engineHost.js';
 import { rulesOf, compareRules, usePriorityRule, runPoint, planHash } from '../src/plugins/engineRules.js';
 import { setEngineRules, usedRules, missingRules } from '../src/plugins/engineList.js';
 import { ruleStampItems } from '../src/analysis/parity/stamp.ts';
-import { spiderActions } from '../src/state/spider.js';
+import { spiderActions } from '../src/state/spider.ts';
 import { ioActions } from '../src/state/io.js';
 import { levelWithOptions } from '../src/workspace/logic/engineOptions.js';
 import { stamp, execHtml } from '../src/analysis/reports/pack.js';

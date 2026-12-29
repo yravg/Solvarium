@@ -8,7 +8,7 @@ import { Btn, Kpi, downloadBytes } from './c08kit.jsx';
 import { useLinked, useFacts, gate, val, signed } from './xlgbookkit.tsx';
 import type { XlgApi } from './xlgbookkit.tsx';
 import { stepKind } from '../logic/xlgBook.js';
-import { evalNtp, traceNtp } from '../../io/xlsxNtp.js';
+import { evalNtp, traceNtp } from '../../io/xlsxNtp.ts';
 import { csvText } from '../../util/csv.js';
 
 interface NtpInput {

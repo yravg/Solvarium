@@ -3,7 +3,7 @@
 import { chromium } from 'playwright';
 import { openTab } from './nav-lib.mjs';
 import { runScenario } from '../src/agent/workflow/scenarioRun.ts';
-import { OFFSHORE_SCENARIOS } from '../src/agent/samples/offshoreScenarios.js';
+import { OFFSHORE_SCENARIOS } from '../src/agent/samples/offshoreScenarios.ts';
 const BASE = process.env.UI_URL || 'http://localhost:33033';
 const SHOT = process.env.SHOT_DIR || '.';
 let fails = 0;

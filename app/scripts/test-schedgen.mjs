@@ -117,7 +117,7 @@ console.log('— enrichment —');
 
 console.log('— chat (planApp) —');
 {
-  const { routeAnswer } = await import('../src/agent/answers.js'), { planReply, openTemplate } = await import('../src/agent/planApp.js'), { applyPlanOp } = await import('../src/agent/planChat.js');
+  const { routeAnswer } = await import('../src/agent/answers.ts'), { planReply, openTemplate } = await import('../src/agent/planApp.ts'), { applyPlanOp } = await import('../src/agent/planChat.ts');
   const msg = 'generate a realistic 18-month hospital schedule starting 3 Feb 2027';
   ok(routeAnswer(msg) === 'schedgen' && routeAnswer('make this schedule realistic') === 'schedgen' && routeAnswer('New schedule for a 3 storey office building starting 5 January 2027') === 'newsched', 'routes: the two SchedGen sentences go to schedgen; "new schedule for ..." stays with the wizard');
   let opened = null;

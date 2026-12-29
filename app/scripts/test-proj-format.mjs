@@ -8,7 +8,7 @@ import { activityBac } from '../src/analysis/gantt/progress.ts';
 import { asgTree, asgExpenses } from '../src/analysis/gantt/asgTree.ts';
 import { readAssignments } from '../src/workspace/logic/resModel.js';
 import { moneyShort, moneyFull, dayText, projectBac, durKpi, spiderKpiUnits, calcHelp } from '../src/util/projFmt.ts';
-import { scheduleActions } from '../src/state/schedule.js';
+import { scheduleActions } from '../src/state/schedule.ts';
 import { spiderActExpenses, spiderEvaPanel, spiderContractValue } from '../src/analysis/gantt/spiderPanes.ts';
 import en from '../src/i18n/en.js';
 import id from '../src/i18n/id.js';
