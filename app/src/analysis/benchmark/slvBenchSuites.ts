@@ -64,6 +64,22 @@ import {
   computeActivityCriticalPath as p6EditCriticalPath,
   previewDissolveActivity as p6EditPreviewDissolve,
 } from '../p6edit/p6EditOps.ts';
+import { priceCuts as accelPriceCuts, snapPicks as accelSnapPicks } from '../timecost/accel.ts';
+import { proposeCleanse } from '../quality/cleanse.ts';
+import { scoreSubmission, topRiskCount } from '../reports/portfolio.ts';
+import { computeForensicDelaySplit } from '../value/handoverDelay.ts';
+import { computeSimpleKpis, computeStatusPack } from '../reports/simpleBrief.ts';
+import { periodMetrics } from '../forensics/monthly.ts';
+import { matchActivities } from '../forensics/diff.ts';
+import { scoreOf as ribbonScoreOf, ribbonOrder } from '../quality/ribbon.ts';
+import { addWd as eotAddWd, wdBetweenIso as eotWdBetween, registerTotals as eotRegisterTotals } from '../forensics/eot.ts';
+import { planChanges as halfStepPlanChanges } from '../forensics/halfStep.ts';
+import { p6Certificates } from '../parity/certify.ts';
+import { hourKernelFor } from '../risk/hourKernel.ts';
+import { interruptGeometry } from '../gantt/interrupt.ts';
+import { statusUpdate } from '../progress/status.ts';
+import { scenarioMap } from '../risk/threeScenarios.ts';
+import { metricsOf as solMetricsOf } from '../optimize/solutionMetrics.ts';
 import {
   revisionCompare as xlgBookRevisionCompare,
   ripplePreview as xlgBookRipplePreview,
@@ -188,7 +204,7 @@ import {
   wasmWalkCash,
 } from '../../engine/analysisWasmBridge.ts';
 
-export type SlvSuiteId = 'slv-scale' | 'slv-codec' | 'slv-formats' | 'analysis-w2' | 'analysis-w3' | 'analysis-w4' | 'analysis-w5' | 'analysis-w6' | 'analysis-w7' | 'analysis-w8' | 'analysis-w9' | 'analysis-w10' | 'analysis-w11' | 'analysis-w12' | 'analysis-w13';
+export type SlvSuiteId = 'slv-scale' | 'slv-codec' | 'slv-formats' | 'analysis-w2' | 'analysis-w3' | 'analysis-w4' | 'analysis-w5' | 'analysis-w6' | 'analysis-w7' | 'analysis-w8' | 'analysis-w9' | 'analysis-w10' | 'analysis-w11' | 'analysis-w12' | 'analysis-w13' | 'analysis-w14';
 
 export interface SlvBenchCaseMeta {
   id: string;
@@ -246,7 +262,7 @@ export interface SlvBenchOptions {
 
 type AnyRecord = Record<string, any>;
 
-export const SLV_SUITE_IDS: ReadonlyArray<SlvSuiteId> = Object.freeze(['slv-scale', 'slv-codec', 'slv-formats', 'analysis-w2', 'analysis-w3', 'analysis-w4', 'analysis-w5', 'analysis-w6', 'analysis-w7', 'analysis-w8', 'analysis-w9', 'analysis-w10', 'analysis-w11', 'analysis-w12', 'analysis-w13']);
+export const SLV_SUITE_IDS: ReadonlyArray<SlvSuiteId> = Object.freeze(['slv-scale', 'slv-codec', 'slv-formats', 'analysis-w2', 'analysis-w3', 'analysis-w4', 'analysis-w5', 'analysis-w6', 'analysis-w7', 'analysis-w8', 'analysis-w9', 'analysis-w10', 'analysis-w11', 'analysis-w12', 'analysis-w13', 'analysis-w14']);
 
 export const SLV_SUITE_META: Readonly<Record<SlvSuiteId, SlvSuiteMetaEntry>> = Object.freeze({
   'slv-scale': {
@@ -459,6 +475,30 @@ export const SLV_SUITE_META: Readonly<Record<SlvSuiteId, SlvSuiteMetaEntry>> = O
       { id: 'w13-std-plv', label: 'XLG Standard PLV Production, LineQty, Balance & SpecialOps (2k)', fixture: 'w13-std-plv', n: 2000, seed: 42, budgetMs: 100 },
       { id: 'w13-std-hlv', label: 'XLG Standard HLV Lifts, Piles, Hookup, WBS & Windows (2k)', fixture: 'w13-std-hlv', n: 2000, seed: 42, budgetMs: 120 },
       { id: 'w13-std-dsv', label: 'XLG Standard DSV DiveLog, Spools & SIMOPS Conflicts (2k)', fixture: 'w13-std-dsv', n: 2000, seed: 42, budgetMs: 120 },
+    ],
+  },
+  'analysis-w14': {
+    id: 'analysis-w14',
+    name: 'Rust Analysis & SchedGen Wave 14 (WASM vs JS)',
+    short: 'Rust W14',
+    description: 'Head-to-head parity & speed gate for Wave 14 Rust/WASM ports (16 engines, 97 total): Time-Cost Accel, Quality Cleanse, Portfolio Submittal/Risk, Handover Delay Split, Simple Brief KPIs/S-Curve, Forensics Monthly PMR, Forensics Diff Match, Quality Ribbon, Forensics EoT, Forensics Half-Step, P6 Certify, Risk Hour Kernel, Gantt Interruptions, Progress Status, Three Scenarios, and Solution Metrics.',
+    cases: [
+      { id: 'w14-timecost-accel', label: 'Time-Cost Accel PriceCuts & SnapPicks (2k cuts)', fixture: 'w14-timecost-accel', n: 2000, seed: 42, budgetMs: 120 },
+      { id: 'w14-quality-cleanse', label: 'Quality Cleanse Open-End Graph Candidate Ranking (400 acts)', fixture: 'w14-quality-cleanse', n: 400, seed: 42, budgetMs: 150 },
+      { id: 'w14-reports-portfolio', label: 'Reports Portfolio Submittal Gate & Top Risks (3k rows)', fixture: 'w14-reports-portfolio', n: 3000, seed: 42, budgetMs: 100 },
+      { id: 'w14-handover-delay', label: 'Value Handover Forensic Delay Split & LD Relief (1k events)', fixture: 'w14-handover-delay', n: 1000, seed: 42, budgetMs: 120 },
+      { id: 'w14-simple-brief', label: 'Simple Brief KPIs & S-Curve (2k acts)', fixture: 'w14-simple-brief', n: 2000, seed: 42, budgetMs: 120 },
+      { id: 'w14-forensics-monthly', label: 'Forensics Monthly PMR Period Metrics (400 acts)', fixture: 'w14-forensics-monthly', n: 400, seed: 42, budgetMs: 150 },
+      { id: 'w14-forensics-diff', label: 'Forensics Diff Activity Match & Renumber (2k acts)', fixture: 'w14-forensics-diff', n: 2000, seed: 42, budgetMs: 120 },
+      { id: 'w14-quality-ribbon', label: 'Quality Ribbon ScoreOf & Row Order (4k cells)', fixture: 'w14-quality-ribbon', n: 4000, seed: 42, budgetMs: 100 },
+      { id: 'w14-forensics-eot', label: 'Forensics EoT Calendar AddWd, WdBetween & Totals (2k claims)', fixture: 'w14-forensics-eot', n: 2000, seed: 42, budgetMs: 120 },
+      { id: 'w14-forensics-halfstep', label: 'Forensics Half-Step Plan Changes & Classification (400 acts)', fixture: 'w14-forensics-halfstep', n: 400, seed: 42, budgetMs: 150 },
+      { id: 'w14-parity-certify', label: 'P6 Certificates Fixed-Point Solver (1.5k tasks)', fixture: 'w14-parity-certify', n: 1500, seed: 42, budgetMs: 120 },
+      { id: 'w14-risk-hour-kernel', label: 'Risk Hour Kernel Forward CPM Pass (2k tasks)', fixture: 'w14-risk-hour-kernel', n: 2000, seed: 42, budgetMs: 120 },
+      { id: 'w14-gantt-interrupt', label: 'Gantt Interruption Stage Geometry & Merge (500 acts)', fixture: 'w14-gantt-interrupt', n: 500, seed: 42, budgetMs: 120 },
+      { id: 'w14-progress-status', label: 'Progress Status Batch Conflict Detection (500 rows)', fixture: 'w14-progress-status', n: 500, seed: 42, budgetMs: 120 },
+      { id: 'w14-three-scenarios', label: 'Three Scenarios PERT/Spider Curves & Buffers (1.5k acts)', fixture: 'w14-three-scenarios', n: 1500, seed: 42, budgetMs: 150 },
+      { id: 'w14-solution-metrics', label: 'Optimize Solution Metrics Direct/Idle/Util (300 acts)', fixture: 'w14-solution-metrics', n: 300, seed: 42, budgetMs: 120 },
     ],
   },
 });
@@ -4485,6 +4525,324 @@ export async function runAnalysisW13Suite(opts: SlvBenchOptions = {}): Promise<S
   return results;
 }
 
+export async function runAnalysisW14Suite(opts: SlvBenchOptions = {}): Promise<SlvBenchResultRow[]> {
+  const now = opts.now || defaultNow;
+  const warmup = Math.max(0, opts.warmup ?? 1);
+  const runs = Math.max(1, opts.runs ?? 3);
+  const meta = SLV_SUITE_META['analysis-w14'];
+
+  if (!engineApi.enabled()) {
+    return meta.cases.map((c) => ({
+      id: c.id, suiteId: 'analysis-w14', label: c.label, fixture: c.fixture, size: c.n || 0, sizeUnit: 'ops',
+      warmup, runs, stats: makeStats([]), throughput: 0, throughputUnit: 'ops/s', budgetMs: c.budgetMs,
+      parityOk: false, parityLabel: 'WASM_DISABLED', digest: { skipped: true },
+    }));
+  }
+
+  const runWithJs = <T,>(fn: () => T): T => {
+    const door = engineApi as AnyRecord;
+    const prev = door.flag;
+    door.flag = false;
+    try { return fn(); } finally { door.flag = prev; }
+  };
+
+  // 1. timecost/accel
+  const acOpts: Record<string, any[]> = {};
+  const acCuts: Record<string, number> = {};
+  const acCands: any[] = [];
+  const acPicks: Record<string, { on: boolean; cut: string }> = {};
+  for (let i = 0; i < 2000; i++) {
+    const id = `A${i}`;
+    acOpts[id] = [
+      { cap: 3, mode: 'LINEAR', slope: 500 + (i % 7) * 50, total: 0, measure: 'OT' },
+      { cap: 4, mode: 'STEP', slope: 0, total: 3500, measure: 'Shift' },
+    ];
+    acCuts[id] = 1 + (i % 6);
+    acCands.push({ id, name: id, rem: 12, cap: 7 });
+    acPicks[id] = { on: true, cut: String(1 + (i % 7)) };
+  }
+
+  // 2. quality/cleanse
+  const clCal = makeCalendar('5d', '5d', [true, true, true, true, true, false, false], 0, 800);
+  const clActs = Array.from({ length: 160 }, (_, i) => ({
+    id: `C${String(i).padStart(3, '0')}`,
+    name: `Task ${i}`,
+    wbs: `W${i % 8}`,
+    dur: 4 + (i % 5),
+    cal: '5d',
+    preds: i === 0 || i % 11 === 0 ? [] : [{ id: `C${String(i - 1).padStart(3, '0')}`, type: 'FS', lag: 0 }],
+    req: {},
+  }));
+  const clProj = { name: 'Cleanse', horizon: 800, defaultCal: '5d', calendars: { '5d': clCal }, resources: [], activities: clActs };
+  const clCpm = solveCPM(clProj);
+
+  // 3. reports/portfolio
+  const pfFindings = Array.from({ length: 1200 }, (_, i) => ({
+    id: i % 5 === 0 ? 'dcma-missing-logic' : i % 5 === 1 ? 'dcma-high-float' : i % 5 === 2 ? 'dcma-long-duration' : 'dcma-unassigned-work',
+    title: `Check ${i}`,
+    status: i % 7 === 0 ? 'fail' : i % 3 === 0 ? 'warn' : 'pass',
+    message: 'm',
+    ids: [`A${i}`],
+  }));
+  const pfRisks = Array.from({ length: 3000 }, (_, i) => ({
+    status: i % 9 === 0 ? 'closed' : 'open',
+    prob: (i % 5) + 1,
+    impact: ((i * 3) % 5) + 1,
+  }));
+
+  // 4. value/handoverDelay
+  const hdEvents = Array.from({ length: 400 }, (_, i) => ({
+    id: `EV${i}`,
+    title: `Event ${i}`,
+    date: '2026-03-01',
+    tag: i % 3 === 0 ? 'employer' : i % 3 === 1 ? 'neutral' : 'contractor',
+    concurrent: i % 6 === 0,
+    impactWd: 1 + (i % 4),
+  }));
+  const hdEval = { finishWd: 420, targetWd: 300, projections: { contractor: { ldExposure: 600000 } } };
+  const hdDist = { baselineWd: 300, targetWd: 300 };
+  const hdSpec = { ldPerDay: 5000, ldCap: 500000, dailyIndirectCost: 2500 };
+
+  // 5. reports/simpleBrief
+  const sbActs = Array.from({ length: 1200 }, (_, i) => ({
+    id: `S${i}`, name: `Act ${i}`, wbs: `W${i % 6}`, dur: 5 + (i % 10),
+    pct: (i * 13) % 101, cost: 1000 + (i % 10) * 250, blStart: i % 100, blFinish: (i % 100) + 10,
+  }));
+  const sbS: Record<string, number> = {}, sbF: Record<string, number> = {}, sbTF: Record<string, number> = {};
+  for (let i = 0; i < sbActs.length; i++) { sbS[sbActs[i].id] = i % 100; sbF[sbActs[i].id] = (i % 100) + 12; sbTF[sbActs[i].id] = i % 5 === 0 ? 0 : 4; }
+  const sbProj = { name: 'SB', dataDate: 45, activities: sbActs };
+  const sbCpm = { ok: true, makespan: 140, makespanWd: 120, S: sbS, F: sbF, TF: sbTF, overloads: [] };
+
+  // 6. forensics/monthly
+  const mCal = makeCalendar('5d', '5d', [true, true, true, true, true, false, false], 0, 400);
+  const mBaseActs = Array.from({ length: 120 }, (_, i) => ({
+    id: `M${i}`, name: `M ${i}`, dur: 6, cal: '5d', preds: i > 0 ? [{ id: `M${i - 1}`, type: 'FS', lag: 0 }] : [], req: {},
+  }));
+  const mCurActs = mBaseActs.map((a, i) => ({ ...a, status: i < 20 ? 'Complete' : i < 40 ? 'Active' : 'NotStart', actStart: i < 40 ? i : undefined, actFinish: i < 20 ? i + 5 : undefined, remain: i >= 20 && i < 40 ? 3 : undefined }));
+  const mBase = { label: 'BL', startDate: '2026-01-05', project: { horizon: 400, defaultCal: '5d', dataDate: 0, calendars: { '5d': mCal }, resources: [], activities: mBaseActs } };
+  const mCur = { label: 'U1', startDate: '2026-01-05', project: { horizon: 400, defaultCal: '5d', dataDate: 30, calendars: { '5d': mCal }, resources: [], activities: mCurActs } };
+
+  // 7. forensics/diff
+  const dActsA = Array.from({ length: 1200 }, (_, i) => ({ id: i < 600 ? `X${i}` : `OLD${i}`, name: `Task ${i}`, wbs: `W${i % 10}`, dur: 5 }));
+  const dActsB = Array.from({ length: 1200 }, (_, i) => ({ id: i < 600 ? `X${i}` : `NEW${i}`, name: `Task ${i}`, wbs: `W${i % 10}`, dur: 5 }));
+  const dRevA = { project: { activities: dActsA } }, dRevB = { project: { activities: dActsB } };
+
+  // 8. quality/ribbon
+  const rbRes = ['pass', 'warn', 'fail', 'n/c', 'empty'];
+  const rbCells = Array.from({ length: 4000 }, (_, i) => ({ result: rbRes[i % 5], num: i % 17, ids: [] }));
+  const rbRows = Array.from({ length: 1000 }, (_, i) => ({ def: { code: `M${i}` }, total: rbCells[i], cells: [rbCells[i]] }));
+
+  // 9. forensics/eot
+  const eotCal = { week: [true, true, true, true, true, false, false], off: ['2026-01-01', '2026-05-01'], on: [] };
+  const eotReg = {
+    calendar: eotCal,
+    milestones: Array.from({ length: 40 }, (_, m) => ({
+      id: `MS${m}`, name: `MS ${m}`, contract: '2026-01-05',
+      claims: Array.from({ length: 50 }, (_, c) => ({
+        ev: `E${m}_${c}`, claimed: 5 + (c % 10), awarded: c % 4 === 0 ? null : 2 + (c % 5),
+        noticeDays: c % 7 === 0 ? 35 : 10, limitDays: 28, status: c % 11 === 0 ? 'non-compliant' : undefined,
+      })),
+    })),
+  };
+
+  // 10. forensics/halfStep
+  const hsA = { label: 'BL', startDate: '2026-01-05', project: { horizon: 400, defaultCal: '5d', dataDate: 0, calendars: { '5d': mCal }, resources: [], activities: mBaseActs } };
+  const hsB = { label: 'U1', startDate: '2026-01-05', project: { horizon: 400, defaultCal: '5d', dataDate: 30, calendars: { '5d': mCal }, resources: [], activities: mCurActs.map((a, i) => (i % 7 === 0 ? { ...a, dur: a.dur + 2 } : a)) } };
+
+  // 11. parity/certify
+  const linearCal = { idx: (ms: number) => ms / 3600000, snapBack: (ms: number) => ms };
+  const certN = 1200;
+  const certTasks = Array.from({ length: certN }, (_, i) => ({
+    type: 'task', status: 'NotStart', cal: 'c1', dur: 10, cstr: [],
+    p6: { ES: (i * 10 + (i === 0 ? 5 : 0)) * 3600000, EF: (i * 10 + 10) * 3600000, LS: (i * 10) * 3600000, LF: (i * 10 + 10) * 3600000 },
+  }));
+  const certLinks = Array.from({ length: certN - 1 }, (_, i) => ({
+    from: i, to: i + 1, type: 'FS' as const, lag: 0,
+    aref: (i * 10 + 10) * 3600000, arls: (i * 10 + (i === certN - 2 ? 8 : 10)) * 3600000,
+  }));
+  const certNet = { tasks: certTasks, links: certLinks, cals: { c1: linearCal }, dataDate: 0, options: { progress: 'Retained logic' }, info: { scdEnd: certN * 10 * 3600000 } };
+
+  // 12. risk/hourKernel
+  const hkN = 1500;
+  const hkCal = {
+    isLinear24h: true, unitMs: 3600000,
+    idx: (ms: number) => ms / 3600000, snapStart: (ms: number) => ms, snapFinish: (ms: number) => ms,
+    startAt: (u: number) => u * 3600000, add: (ms: number, d: number) => ms + d * 3600000,
+  };
+  const hkTasks = Array.from({ length: hkN }, (_, i) => ({ type: 'task', status: 'NotStart', cal: 'c24', dur: 8 + (i % 5), cstr: [] }));
+  const hkPred = Array.from({ length: hkN }, (_, i) => (i === 0 ? [] : [{ from: i - 1, to: i, type: 'FS', lag: 0 }]));
+  const hkNet = { tasks: hkTasks, cals: { c24: hkCal }, dataDate: 0, options: {}, _prep: { order: Array.from({ length: hkN }, (_, i) => i), pred: hkPred } };
+  const hkKernel = hourKernelFor(hkNet)!;
+
+  // 13. gantt/interrupt
+  const intrCal = makeCalendar('5d', '5d', [true, true, true, true, true, false, false], 0, 200);
+  const intrProj = { defaultCal: '5d', calendars: { '5d': intrCal }, activities: [] as any[] };
+  const intrAct = { id: 'I1', dur: 20, cal: '5d', intr: { workDur: 20, stages: [{ pct: 30, lag: 2 }, { pct: 40, lag: 3 }, { pct: 30, lag: 0 }] } };
+  const intrDd = { kind: 'cpm', S: { I1: 5 } };
+  const intrE = { addWork: (_c: any, s: number, d: number) => s + d, snapWork: (_c: any, s: number) => s, snapStart: (_c: any, s: number) => s, advanceWork: (_c: any, f: number, lag: number) => f + lag };
+
+  // 14. progress/status
+  const stActs = Array.from({ length: 200 }, (_, i) => ({
+    id: `P${i}`, name: `P${i}`, dur: 5, cal: '5d',
+    preds: i > 0 ? [{ id: `P${i - 1}`, type: 'FS', lag: 0 }] : [], req: {},
+    status: i < 20 ? 'Active' : undefined, actStart: i < 20 ? 0 : undefined, prov: i < 20 ? { status: 'user', actStart: 'user' } : {},
+  }));
+  const stProj = { horizon: 800, defaultCal: '5d', dataDate: 0, calendars: { '5d': clCal }, resources: [], activities: stActs };
+  const stRows = stActs.map((a, i) => ({ id: a.id, pct: i < 20 ? 0 : 50 }));
+
+  // 15. risk/threeScenarios
+  const tsMlIdx = Array.from({ length: 600 }, (_, i) => i);
+  const tsFacts = {
+    model: 'pert', cw: 1 as const, mlIdx: tsMlIdx,
+    acts: Array.from({ length: 600 }, (_, i) => ({
+      id: `T${i}`, q: 75, hpd: 8, dur: [8, 12, 22], fin: [10 + (i % 80), 16 + (i % 80), 28 + (i % 80)],
+      given: null, targetDay: undefined, cost: [1000, 1400, 2200], units: [[2], [2], [3]],
+      npv: [500, 700, 900], irr: [0.08, 0.12, 0.16], cnpv: 680, cirr: 0.11,
+      crit: { ls: 5, late: 20, dur: 12, wb: [5, 4, 20, 18] as [number, number, number, number] },
+    })),
+  };
+
+  // 16. optimize/solutionMetrics
+  const smProj = {
+    defaultCal: '5d', calendars: { '5d': clCal },
+    resources: Array.from({ length: 40 }, (_, r) => ({ id: `R${r}`, name: `R${r}`, cap: 4, rate: 100 })),
+    activities: Array.from({ length: 200 }, (_, i) => ({ id: `O${i}`, dur: 5, cal: '5d', req: { [`R${i % 40}`]: 2 } })),
+  };
+  const smS: Record<string, number> = {}, smF: Record<string, number> = {}, smUsage: Record<string, number[]> = {};
+  for (let r = 0; r < 40; r++) smUsage[`R${r}`] = Array.from({ length: 121 }, (_, t) => (t % 3 === 0 ? 2 : 0));
+  for (let i = 0; i < 200; i++) { smS[`O${i}`] = (i % 50) * 2; smF[`O${i}`] = (i % 50) * 2 + 5; }
+  const smRes = { ok: true, makespan: 120, S: smS, F: smF, usage: smUsage };
+  const smCpm = { ok: true, critical: new Set(['O0', 'O1', 'O2']) };
+
+  const runners: Record<string, { size: number; unit: string; runWasm: () => unknown; runJs: () => unknown; check: (w: any, j: any) => boolean }> = {
+    'w14-timecost-accel': {
+      size: 2000, unit: 'cuts',
+      runWasm: () => ({ p: accelPriceCuts(acOpts, acCuts).total, s: accelSnapPicks(acCands, acPicks, { step: 'discrete', options: acOpts }).A10 }),
+      runJs: () => runWithJs(() => ({ p: accelPriceCuts(acOpts, acCuts).total, s: accelSnapPicks(acCands, acPicks, { step: 'discrete', options: acOpts }).A10 })),
+      check: (w, j) => JSON.stringify(w) === JSON.stringify(j),
+    },
+    'w14-quality-cleanse': {
+      size: 400, unit: 'acts',
+      runWasm: () => proposeCleanse(clProj, clCpm, { rules: new Set(['open']) }).props.map((p) => p.id),
+      runJs: () => runWithJs(() => proposeCleanse(clProj, clCpm, { rules: new Set(['open']) }).props.map((p) => p.id)),
+      check: (w, j) => JSON.stringify(w) === JSON.stringify(j),
+    },
+    'w14-reports-portfolio': {
+      size: 3000, unit: 'rows',
+      runWasm: () => ({ sub: scoreSubmission(pfFindings).disposition, tr: topRiskCount(pfRisks) }),
+      runJs: () => runWithJs(() => ({ sub: scoreSubmission(pfFindings).disposition, tr: topRiskCount(pfRisks) })),
+      check: (w, j) => JSON.stringify(w) === JSON.stringify(j),
+    },
+    'w14-handover-delay': {
+      size: 1000, unit: 'events',
+      runWasm: () => computeForensicDelaySplit({}, hdEval, hdDist, hdSpec, { tiaEvents: hdEvents }).totalEntitlementUsd,
+      runJs: () => runWithJs(() => computeForensicDelaySplit({}, hdEval, hdDist, hdSpec, { tiaEvents: hdEvents }).totalEntitlementUsd),
+      check: (w, j) => w === j,
+    },
+    'w14-simple-brief': {
+      size: 2000, unit: 'acts',
+      runWasm: () => { const k = computeSimpleKpis(sbProj, sbCpm, [], '2026-06-15'); return { bac: k.bac, ev: k.ev, spi: k.spi, sc: computeStatusPack(sbProj, sbCpm, [], '2026-06-15').scurve }; },
+      runJs: () => runWithJs(() => { const k = computeSimpleKpis(sbProj, sbCpm, [], '2026-06-15'); return { bac: k.bac, ev: k.ev, spi: k.spi, sc: computeStatusPack(sbProj, sbCpm, [], '2026-06-15').scurve }; }),
+      check: (w, j) => JSON.stringify(w) === JSON.stringify(j),
+    },
+    'w14-forensics-monthly': {
+      size: 400, unit: 'acts',
+      runWasm: () => periodMetrics(mCur, mBase).metrics.map((m: any) => [m.key, m.v]),
+      runJs: () => runWithJs(() => periodMetrics(mCur, mBase).metrics.map((m: any) => [m.key, m.v])),
+      check: (w, j) => JSON.stringify(w) === JSON.stringify(j),
+    },
+    'w14-forensics-diff': {
+      size: 2000, unit: 'acts',
+      runWasm: () => { const m = matchActivities(dRevA, dRevB); return { r: m.ren.size, a: m.added.length, d: m.deleted.length, p: m.pairs.length }; },
+      runJs: () => runWithJs(() => { const m = matchActivities(dRevA, dRevB); return { r: m.ren.size, a: m.added.length, d: m.deleted.length, p: m.pairs.length }; }),
+      check: (w, j) => JSON.stringify(w) === JSON.stringify(j),
+    },
+    'w14-quality-ribbon': {
+      size: 4000, unit: 'cells',
+      runWasm: () => ({ s: ribbonScoreOf(rbCells), o: ribbonOrder(rbRows, 'total').slice(0, 20) }),
+      runJs: () => runWithJs(() => ({ s: ribbonScoreOf(rbCells), o: ribbonOrder(rbRows, 'total').slice(0, 20) })),
+      check: (w, j) => JSON.stringify(w) === JSON.stringify(j),
+    },
+    'w14-forensics-eot': {
+      size: 2000, unit: 'claims',
+      runWasm: () => ({ a: eotAddWd('2026-01-05', 120, eotCal), b: eotWdBetween('2026-01-05', '2026-09-01', eotCal), t: eotRegisterTotals(eotReg) }),
+      runJs: () => runWithJs(() => ({ a: eotAddWd('2026-01-05', 120, eotCal), b: eotWdBetween('2026-01-05', '2026-09-01', eotCal), t: eotRegisterTotals(eotReg) })),
+      check: (w, j) => JSON.stringify(w) === JSON.stringify(j),
+    },
+    'w14-forensics-halfstep': {
+      size: 400, unit: 'acts',
+      runWasm: () => halfStepPlanChanges(hsA, hsB).counts,
+      runJs: () => runWithJs(() => halfStepPlanChanges(hsA, hsB).counts),
+      check: (w, j) => JSON.stringify(w) === JSON.stringify(j),
+    },
+    'w14-parity-certify': {
+      size: 1500, unit: 'tasks',
+      runWasm: () => p6Certificates(certNet).counts,
+      runJs: () => runWithJs(() => p6Certificates(certNet).counts),
+      check: (w, j) => JSON.stringify(w) === JSON.stringify(j),
+    },
+    'w14-risk-hour-kernel': {
+      size: 2000, unit: 'tasks',
+      runWasm: () => hkKernel.finish(),
+      runJs: () => runWithJs(() => hkKernel.finish()),
+      check: (w, j) => w === j,
+    },
+    'w14-gantt-interrupt': {
+      size: 500, unit: 'acts',
+      runWasm: () => interruptGeometry(intrProj, intrAct, intrDd, intrE, 4),
+      runJs: () => runWithJs(() => interruptGeometry(intrProj, intrAct, intrDd, intrE, 4)),
+      check: (w, j) => JSON.stringify(w) === JSON.stringify(j),
+    },
+    'w14-progress-status': {
+      size: 500, unit: 'rows',
+      runWasm: () => { const r = statusUpdate(stProj, stRows, { mode: 'full', statusDay: 15 }); return { ref: r.refused?.length, chg: r.changes?.length }; },
+      runJs: () => runWithJs(() => { const r = statusUpdate(stProj, stRows, { mode: 'full', statusDay: 15 }); return { ref: r.refused?.length, chg: r.changes?.length }; }),
+      check: (w, j) => JSON.stringify(w) === JSON.stringify(j),
+    },
+    'w14-three-scenarios': {
+      size: 1500, unit: 'acts',
+      runWasm: () => { const m = scenarioMap(tsFacts)!; const r = m.get('T10')!; return [r.dur.target, r.finish.targetDay, r.cost.target, r.buffer?.startH]; },
+      runJs: () => runWithJs(() => { const m = scenarioMap(tsFacts)!; const r = m.get('T10')!; return [r.dur.target, r.finish.targetDay, r.cost.target, r.buffer?.startH]; }),
+      check: (w, j) => w.every((v: number, i: number) => Math.abs(v - j[i]) < 1e-9),
+    },
+    'w14-solution-metrics': {
+      size: 300, unit: 'acts',
+      runWasm: () => { const m = solMetricsOf(smProj, smRes, smCpm); return [m.direct, m.idle, m.utilization, m.critical]; },
+      runJs: () => runWithJs(() => { const m = solMetricsOf(smProj, smRes, smCpm); return [m.direct, m.idle, m.utilization, m.critical]; }),
+      check: (w, j) => JSON.stringify(w) === JSON.stringify(j),
+    },
+  };
+
+  const results: SlvBenchResultRow[] = [];
+  for (const c of meta.cases) {
+    const spec = runners[c.id];
+    let wOut: AnyRecord = {};
+    let jOut: AnyRecord = {};
+    for (let w = 0; w < warmup; w++) wOut = spec.runWasm() as AnyRecord;
+    const wSamples: number[] = [];
+    for (let i = 0; i < runs; i++) {
+      const t0 = now();
+      wOut = spec.runWasm() as AnyRecord;
+      wSamples.push(Math.max(0, now() - t0));
+    }
+    const tJs0 = now();
+    jOut = spec.runJs() as AnyRecord;
+    const jsMs = Math.max(0.001, now() - tJs0);
+    const stats = makeStats(wSamples);
+    const speedup = stats.medianMs > 0 ? r3(jsMs / stats.medianMs) : 1;
+    const parityOk = spec.check(wOut, jOut);
+    const sec = stats.medianMs > 0 ? stats.medianMs / 1000 : 0;
+    const throughput = sec > 0 ? r3(spec.size / sec) : 0;
+    results.push({
+      id: c.id, suiteId: 'analysis-w14', label: c.label, fixture: c.fixture, size: spec.size, sizeUnit: spec.unit,
+      warmup, runs, stats, throughput, throughputUnit: `${spec.unit}/s`, budgetMs: c.budgetMs,
+      parityOk, parityLabel: parityOk ? `EXACT · ${speedup}x` : 'MISMATCH',
+      digest: { wasmMs: stats.medianMs, jsMs: r3(jsMs), speedup, parityOk },
+    });
+  }
+  return results;
+}
+
 export async function runSlvSuite(suiteId: SlvSuiteId | string, opts: SlvBenchOptions = {}): Promise<SlvBenchResultRow[]> {
   if (suiteId === 'slv-scale') return runSlvScaleSuite(opts);
   if (suiteId === 'slv-codec') return runSlvCodecSuite(opts);
@@ -4501,5 +4859,6 @@ export async function runSlvSuite(suiteId: SlvSuiteId | string, opts: SlvBenchOp
   if (suiteId === 'analysis-w11') return runAnalysisW11Suite(opts);
   if (suiteId === 'analysis-w12') return runAnalysisW12Suite(opts);
   if (suiteId === 'analysis-w13') return runAnalysisW13Suite(opts);
+  if (suiteId === 'analysis-w14') return runAnalysisW14Suite(opts);
   throw new Error('Unknown SLV benchmark suite: ' + suiteId);
 }

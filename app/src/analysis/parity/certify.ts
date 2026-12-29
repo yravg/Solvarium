@@ -22,6 +22,7 @@
 //             computed from a certified one, so it inherits that certificate.
 
 export type CertClass = 'early' | 'late' | 'link' | 'chain' | 'calendar' | 'derived';
+import { wasmParityCertifyFixedpoint } from '../../engine/analysisWasmBridge.ts';
 export type CertField = 'ES' | 'EF' | 'LS' | 'LF' | 'TF' | 'FF';
 
 export interface CertCalendar {
@@ -116,6 +117,88 @@ export function p6Certificates(net: CertNetwork): P6CertificatesResult {
 
   const staleCal = new Set<string>();
   for (const t of tasks) if (live(t) && (['ES', 'EF', 'LS', 'LF'] as const).some(f => t.p6![f] != null && net.cals[t.cal].snapBack(t.p6![f]!) !== t.p6![f])) staleCal.add(t.cal);
+
+  if (n > 0) {
+    const liveA = new Uint8Array(n), lateA = new Uint8Array(n), stA = new Uint8Array(n);
+    const expA = new Uint8Array(n), nsOk = new Uint8Array(n), nlOk = new Uint8Array(n);
+    const mandA = new Uint8Array(n), staleA = new Uint8Array(n);
+    const ddIdx = new Float64Array(n), esIdx = new Float64Array(n), lsIdx = new Float64Array(n), lfIdx = new Float64Array(n);
+    const durA = new Float64Array(n), maxInIdx = new Float64Array(n), finLimIdx = new Float64Array(n);
+    const extRefEqEs = new Uint8Array(n), extRlsEqLf = new Uint8Array(n), finEqLf = new Uint8Array(n);
+    const extRlsAllHave = new Uint8Array(n), extRlsAllLt = new Uint8Array(n);
+    const predOff = new Uint32Array(n + 1), succOff = new Uint32Array(n + 1);
+    const pFrom: number[] = [], pAref: number[] = [];
+    const sTo: number[] = [], sType: number[] = [], sArls: number[] = [], sSame: number[] = [], sLag: number[] = [];
+    const hasScd = net.info && net.info.scdEnd != null ? 1 : 0;
+    const scdMin = hasScd ? Math.min(net.info!.scdEnd!, o.projectEnd ?? Infinity) : NaN;
+    for (let i = 0; i < n; i++) {
+      const t = tasks[i], c = cal(i), p = t.p6;
+      liveA[i] = live(t) ? 1 : 0;
+      lateA[i] = lateCarrier(t) ? 1 : 0;
+      stA[i] = t.status === 'Complete' ? 2 : t.status === 'Active' ? 1 : 0;
+      expA[i] = t.expEnd != null ? 1 : 0;
+      nsOk[i] = t.cstr.every(k => NOT_START.has(k.type)) ? 1 : 0;
+      nlOk[i] = t.cstr.every(k => NOT_LATE.has(k.type)) ? 1 : 0;
+      mandA[i] = t.cstr.some(k => /MAND/.test(k.type)) ? 1 : 0;
+      staleA[i] = staleCal.has(t.cal) ? 1 : 0;
+      durA[i] = t.dur;
+      if (c && lateA[i]) {
+        ddIdx[i] = c.idx(dd);
+        esIdx[i] = p && p.ES != null ? c.idx(p.ES) : NaN;
+        lsIdx[i] = p && p.LS != null ? c.idx(p.LS) : NaN;
+        lfIdx[i] = p && p.LF != null ? c.idx(p.LF) : NaN;
+        const ins = [dd, o.planStart, t.extES, ...(t.extRef || []).map(x => x.aref)].filter((v): v is number => v != null);
+        maxInIdx[i] = ins.length ? Math.max(...ins.map(v => c.idx(v))) : -Infinity;
+        finLimIdx[i] = hasScd ? c.idx(scdMin) : NaN;
+        extRefEqEs[i] = p && p.ES != null && (t.extRef || []).some(x => x.aref != null && c.idx(x.aref) === esIdx[i]) ? 1 : 0;
+        extRlsEqLf[i] = p && p.LF != null && (t.extRls || []).some(x => x.arls != null && c.idx(x.arls) === lfIdx[i]) ? 1 : 0;
+        finEqLf[i] = p && p.LF != null && [net.info && net.info.scdEnd, o.projectEnd].some(v => v != null && c.idx(v) === lfIdx[i]) ? 1 : 0;
+        const ers = t.extRls || [];
+        extRlsAllHave[i] = ers.every(x => x.arls != null) ? 1 : 0;
+        extRlsAllLt[i] = ers.every(x => { const v = lateVs(i, x); return !!v && v[0] < v[1]; }) ? 1 : 0;
+      } else {
+        ddIdx[i] = NaN; esIdx[i] = NaN; lsIdx[i] = NaN; lfIdx[i] = NaN; maxInIdx[i] = NaN; finLimIdx[i] = NaN;
+      }
+      for (const l of pred[i]) { pFrom.push(l.from); pAref.push(c && l.aref != null ? c.idx(l.aref) : NaN); }
+      predOff[i + 1] = pFrom.length;
+      for (const l of succ[i]) {
+        sTo.push(l.to);
+        sType.push(l.type === 'FS' ? 0 : l.type === 'SS' ? 1 : l.type === 'FF' ? 2 : 3);
+        sArls.push(c && l.arls != null ? c.idx(l.arls) : NaN);
+        sSame.push(tasks[l.to].cal === t.cal ? 1 : 0);
+        sLag.push(l.lag);
+      }
+      succOff[i + 1] = sTo.length;
+    }
+    const raw = wasmParityCertifyFixedpoint(
+      n, liveA, lateA, stA, expA, nsOk, nlOk, mandA, staleA,
+      ddIdx, esIdx, lsIdx, lfIdx, durA, maxInIdx, finLimIdx,
+      hasScd, o.progress === 'Retained logic' ? 1 : 0,
+      predOff, Uint32Array.from(pFrom), Float64Array.from(pAref),
+      succOff, Uint32Array.from(sTo), Uint8Array.from(sType), Float64Array.from(sArls), Uint8Array.from(sSame), Float64Array.from(sLag),
+      o.lagCal === 'rcal_24hr' || o.lagCal === 'rcal_Project' ? 1 : 0,
+      extRefEqEs, extRlsEqLf, finEqLf, extRlsAllHave, extRlsAllLt,
+    );
+    if (raw) {
+      const CLS: readonly CertClass[] = ['early', 'late', 'link', 'chain', 'calendar', 'derived'];
+      const FLDS: readonly CertField[] = ['ES', 'EF', 'LS', 'LF', 'TF', 'FF'];
+      for (let i = 0; i < n; i++) {
+        let m: Map<CertField, CertClass> | null = null;
+        for (let f = 0; f < 6; f++) {
+          const cCode = raw[i * 6 + f];
+          if (cCode > 0 && cCode <= 6) {
+            if (!m) { m = new Map(); cert.set(i, m); }
+            m.set(FLDS[f], CLS[cCode - 1]);
+          }
+        }
+      }
+      for (let k = 0; k < 6; k++) {
+        const cnt = raw[n * 6 + k];
+        if (cnt > 0) counts[CLS[k]] = cnt;
+      }
+      return { cert, counts };
+    }
+  }
   for (let i = 0; i < n; i++) {
     const t = tasks[i];
     if (!lateCarrier(t)) continue;

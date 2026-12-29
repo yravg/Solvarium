@@ -1,18 +1,37 @@
 # Rust Compute Remaining Inventory (`app/src/analysis/` & `app/src/schedgen/`) — 2026-12-29
 
-Snapshot baseline: `origin/main` at PR #258 (Wave 12, 67 engines ported) updated with Wave 13 (14 engines ported, 81 total).
+Snapshot baseline: `origin/main` at PR #261 (Wave 13, 81 engines ported) updated with Wave 14 (16 engines ported, 97 total).
 
 ## Summary Counts & Byte Sizes
 
-| Category | Pre-Wave 10 Files | Pre-Wave 10 Bytes | Post-Wave 11 Files | Post-Wave 11 Bytes | Post-Wave 12 Files | Post-Wave 12 Bytes | Post-Wave 13 Files | Post-Wave 13 Bytes |
-|---|---:|---:|---:|---:|---:|---:|---:|---:|
-| `ALREADY_PORTED_RUST` | 43 | 651,724 | 58 | 779,720 | 70 | 897,102 | 84 | 1,063,170 |
-| `PURE_COMPUTE_TO_PORT` | 121 | 1,338,522 | 106 | 1,210,526 | 94 | 1,093,144 | 80 | 927,076 |
-| `UI_FORMATTER_ADAPTER` | 177 | 2,388,617 | 177 | 2,388,617 | 177 | 2,388,617 | 177 | 2,388,617 |
-| **Total** | **341** | **4,378,863** | **341** | **4,378,863** | **341** | **4,378,863** | **341** | **4,378,863** |
+| Category | Pre-Wave 10 Files | Pre-Wave 10 Bytes | Post-Wave 11 Files | Post-Wave 11 Bytes | Post-Wave 12 Files | Post-Wave 12 Bytes | Post-Wave 13 Files | Post-Wave 13 Bytes | Post-Wave 14 Files | Post-Wave 14 Bytes |
+|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|
+| `ALREADY_PORTED_RUST` | 43 | 651,724 | 58 | 779,720 | 70 | 897,102 | 84 | 1,063,170 | 100 | 1,359,149 |
+| `PURE_COMPUTE_TO_PORT` | 121 | 1,338,522 | 106 | 1,210,526 | 94 | 1,093,144 | 80 | 927,076 | 64 | 631,097 |
+| `UI_FORMATTER_ADAPTER` | 177 | 2,388,617 | 177 | 2,388,617 | 177 | 2,388,617 | 177 | 2,388,617 | 177 | 2,388,617 |
+| **Total** | **341** | **4,378,863** | **341** | **4,378,863** | **341** | **4,378,863** | **341** | **4,378,863** | **341** | **4,378,863** |
 
-- **Waves remaining to 100% pure compute in Rust (at 14 engines/wave after Wave 13):** `ceil(80 / 14) = 6` waves (or `ceil(80 / 12) = 7` waves at 12/wave).
-- **Compute-only coverage (excluding `UI_FORMATTER_ADAPTER`):** Pre-Wave 10: **43/164** files (26.2%); Post-Wave 10: **48/164** files (29.3%); Post-Wave 11: **58/164** files (35.4%); Post-Wave 12: **70/164** files (42.7%); Post-Wave 13: **84/164** files (**51.2%**).
+- **Waves remaining to 100% pure compute in Rust (at 16 engines/wave after Wave 14):** `ceil(64 / 16) = 4` waves (or `ceil(64 / 14) = 5` waves at 14/wave).
+- **Compute-only coverage (excluding `UI_FORMATTER_ADAPTER`):** Pre-Wave 10: **43/164** files (26.2%); Post-Wave 10: **48/164** files (29.3%); Post-Wave 11: **58/164** files (35.4%); Post-Wave 12: **70/164** files (42.7%); Post-Wave 13: **84/164** files (51.2%); Post-Wave 14: **100/164** files (**61.0%**).
+
+## Wave 14 Selected Targets (16 Engines — 97 Total Ported, 295,979 B Reduced)
+
+1. `analysis/timecost/accel.ts` -> `solvarium-analysis/src/timecost_accel.rs` (Time-Cost Acceleration: `priceCuts` & `snapPicks`)
+2. `analysis/quality/cleanse.ts` -> `solvarium-analysis/src/quality_cleanse.rs` (Quality Cleanse Open-End Graph Reachability & Candidate Ranking: `proposeCleanse`)
+3. `analysis/reports/portfolio.ts` -> `solvarium-analysis/src/reports_portfolio.rs` (Portfolio Submittal Gate Scoring & Top-Risk Count: `scoreSubmission`, `topRiskCount`)
+4. `analysis/value/handoverDelay.ts` -> `solvarium-analysis/src/handover_delay.rs` (Forensic Delay Attribution & LD/Prolongation Entitlement Split: `computeForensicDelaySplit`)
+5. `analysis/reports/simpleBrief.ts` -> `solvarium-analysis/src/simple_brief.rs` (Simple Mode KPIs & S-Curve Generator: `computeSimpleKpis`, `computeStatusPack`)
+6. `analysis/forensics/monthly.ts` -> `solvarium-analysis/src/forensics_monthly.rs` (Forensics Monthly PMR Period Metrics MIP 3.3: `periodMetrics`)
+7. `analysis/forensics/diff.ts` -> `solvarium-analysis/src/forensics_diff.rs` (Forensics Diff O(N) Activity Matching/Renumbering & Numeric Diff Flags: `matchActivities`, `diffRevisions`)
+8. `analysis/quality/ribbon.ts` -> `solvarium-analysis/src/quality_ribbon.rs` (Quality Ribbon Column Scoring & Row Ordering: `scoreOf`, `ribbonOrder`)
+9. `analysis/forensics/eot.ts` -> `solvarium-analysis/src/forensics_eot.rs` (Contract EoT Calendar Working-Day Arithmetic & Register Totals: `addWd`, `wdBetweenIso`, `registerTotals`)
+10. `analysis/forensics/halfStep.ts` -> `solvarium-analysis/src/forensics_halfstep.rs` (Forensics Half-Step MIP 3.4 Working-Day Deltas & Plan-Change Classification: `halfStep`, `planChanges`)
+11. `analysis/parity/certify.ts` -> `solvarium-analysis/src/parity_certify.rs` (P6 Schedule Self-Contradiction Certificate Fixed-Point Solver: `p6Certificates`)
+12. `analysis/risk/hourKernel.ts` -> `solvarium-analysis/src/risk_hour_kernel.rs` (Monte Carlo Forward-Only Hour CPM Kernel: `hourKernelFor`)
+13. `analysis/gantt/interrupt.ts` -> `solvarium-analysis/src/gantt_interrupt.rs` (Gantt Activity Interruption Stage Geometry & Pixel-Merge Detection: `interruptGeometry`)
+14. `analysis/progress/status.ts` -> `solvarium-analysis/src/progress_status.rs` (Progress Statusing Batch Conflict Detection: `conflictOf`, `statusUpdate`)
+15. `analysis/risk/threeScenarios.ts` -> `solvarium-analysis/src/three_scenarios.rs` (Spider Three-Scenarios PERT/Tri/Spider Probability Curves & Buffers: `scenarioMap`)
+16. `analysis/optimize/solutionMetrics.ts` -> `solvarium-analysis/src/solution_metrics.rs` (Optimization Solution Direct/Idle Cost, Utilization & Critical Ratio: `metricsOf`)
 
 ## Wave 13 Selected Targets (14 Engines — 81 Total Ported, 166,068 B Reduced)
 
@@ -133,16 +152,16 @@ Snapshot baseline: `origin/main` at PR #258 (Wave 12, 67 engines ported) updated
 | `app/src/analysis/alice/zones.ts` | 4520 | 90 | `PURE_COMPUTE_TO_PORT` | Wave 11+ |
 | `app/src/analysis/contract/exposure.ts` | 7684 | 128 | `PURE_COMPUTE_TO_PORT` | **Wave 10** |
 | `app/src/analysis/forensics/asBuilt.ts` | 3953 | 49 | `PURE_COMPUTE_TO_PORT` | Wave 11+ |
-| `app/src/analysis/forensics/diff.ts` | 19025 | 218 | `PURE_COMPUTE_TO_PORT` | Wave 11+ |
-| `app/src/analysis/forensics/eot.ts` | 15647 | 203 | `PURE_COMPUTE_TO_PORT` | Wave 11+ |
-| `app/src/analysis/forensics/halfStep.ts` | 13471 | 268 | `PURE_COMPUTE_TO_PORT` | Wave 11+ |
+| `app/src/analysis/forensics/diff.ts` | 19025 | 218 | `PURE_COMPUTE_TO_PORT` | **Wave 14** |
+| `app/src/analysis/forensics/eot.ts` | 15647 | 203 | `PURE_COMPUTE_TO_PORT` | **Wave 14** |
+| `app/src/analysis/forensics/halfStep.ts` | 13471 | 268 | `PURE_COMPUTE_TO_PORT` | **Wave 14** |
 | `app/src/analysis/forensics/history.ts` | 6948 | 129 | `PURE_COMPUTE_TO_PORT` | Wave 11+ |
-| `app/src/analysis/forensics/monthly.ts` | 21931 | 226 | `PURE_COMPUTE_TO_PORT` | Wave 11+ |
+| `app/src/analysis/forensics/monthly.ts` | 21931 | 226 | `PURE_COMPUTE_TO_PORT` | **Wave 14** |
 | `app/src/analysis/forensics/recovery.ts` | 4975 | 54 | `PURE_COMPUTE_TO_PORT` | Wave 11+ |
 | `app/src/analysis/forensics/spread.ts` | 4894 | 91 | `PURE_COMPUTE_TO_PORT` | Wave 11+ |
 | `app/src/analysis/forensics/tia.js` | 22624 | 292 | `PURE_COMPUTE_TO_PORT` | Wave 11+ |
 | `app/src/analysis/forensics/windows.ts` | 9427 | 136 | `PURE_COMPUTE_TO_PORT` | Wave 11+ |
-| `app/src/analysis/gantt/interrupt.ts` | 10968 | 177 | `PURE_COMPUTE_TO_PORT` | Wave 11+ |
+| `app/src/analysis/gantt/interrupt.ts` | 10968 | 177 | `PURE_COMPUTE_TO_PORT` | **Wave 14** |
 | `app/src/analysis/gantt/layers.ts` | 11457 | 182 | `PURE_COMPUTE_TO_PORT` | **Wave 13** |
 | `app/src/analysis/gantt/overloadBar.ts` | 3669 | 48 | `PURE_COMPUTE_TO_PORT` | Wave 11+ |
 | `app/src/analysis/gantt/progress.ts` | 3649 | 78 | `PURE_COMPUTE_TO_PORT` | Wave 11+ |
@@ -159,12 +178,12 @@ Snapshot baseline: `origin/main` at PR #258 (Wave 12, 67 engines ported) updated
 | `app/src/analysis/gen/units.ts` | 844 | 10 | `PURE_COMPUTE_TO_PORT` | Wave 11+ |
 | `app/src/analysis/logic/generate.ts` | 10539 | 207 | `PURE_COMPUTE_TO_PORT` | **Wave 10** |
 | `app/src/analysis/optimize/objective.ts` | 12263 | 187 | `PURE_COMPUTE_TO_PORT` | **Wave 11** |
-| `app/src/analysis/optimize/solutionMetrics.ts` | 9411 | 240 | `PURE_COMPUTE_TO_PORT` | Wave 11+ |
+| `app/src/analysis/optimize/solutionMetrics.ts` | 9411 | 240 | `PURE_COMPUTE_TO_PORT` | **Wave 14** |
 | `app/src/analysis/p6dates/p6dates.ts` | 9159 | 169 | `PURE_COMPUTE_TO_PORT` | **Wave 13** |
 | `app/src/analysis/p6edit/p6EditOps.ts` | 15115 | 467 | `PURE_COMPUTE_TO_PORT` | **Wave 13** |
 | `app/src/analysis/parity/benchmarkTable.ts` | 8072 | 165 | `PURE_COMPUTE_TO_PORT` | Wave 11+ |
 | `app/src/analysis/parity/branches.ts` | 4372 | 82 | `PURE_COMPUTE_TO_PORT` | Wave 11+ |
-| `app/src/analysis/parity/certify.ts` | 12142 | 187 | `PURE_COMPUTE_TO_PORT` | Wave 11+ |
+| `app/src/analysis/parity/certify.ts` | 12142 | 187 | `PURE_COMPUTE_TO_PORT` | **Wave 14** |
 | `app/src/analysis/parity/lagCalendar.ts` | 678 | 17 | `PURE_COMPUTE_TO_PORT` | Wave 11+ |
 | `app/src/analysis/parity/mspProgress.ts` | 2366 | 58 | `PURE_COMPUTE_TO_PORT` | Wave 11+ |
 | `app/src/analysis/parity/network.js` | 41347 | 468 | `PURE_COMPUTE_TO_PORT` | Wave 11+ |
@@ -182,29 +201,29 @@ Snapshot baseline: `origin/main` at PR #258 (Wave 12, 67 engines ported) updated
 | `app/src/analysis/progress/dataDate.ts` | 2194 | 35 | `PURE_COMPUTE_TO_PORT` | Wave 11+ |
 | `app/src/analysis/progress/p6Progress.ts` | 9401 | 218 | `PURE_COMPUTE_TO_PORT` | **Wave 13** |
 | `app/src/analysis/progress/progressModel.ts` | 10986 | 294 | `PURE_COMPUTE_TO_PORT` | **Wave 13** |
-| `app/src/analysis/progress/status.ts` | 10944 | 130 | `PURE_COMPUTE_TO_PORT` | Wave 11+ |
-| `app/src/analysis/quality/cleanse.ts` | 33880 | 485 | `PURE_COMPUTE_TO_PORT` | Wave 11+ |
+| `app/src/analysis/progress/status.ts` | 10944 | 130 | `PURE_COMPUTE_TO_PORT` | **Wave 14** |
+| `app/src/analysis/quality/cleanse.ts` | 33880 | 485 | `PURE_COMPUTE_TO_PORT` | **Wave 14** |
 | `app/src/analysis/quality/metrics.js` | 51412 | 624 | `PURE_COMPUTE_TO_PORT` | Wave 11+ |
-| `app/src/analysis/quality/ribbon.ts` | 17495 | 322 | `PURE_COMPUTE_TO_PORT` | Wave 11+ |
+| `app/src/analysis/quality/ribbon.ts` | 17495 | 322 | `PURE_COMPUTE_TO_PORT` | **Wave 14** |
 | `app/src/analysis/quality/scorecard.ts` | 19332 | 288 | `PURE_COMPUTE_TO_PORT` | **Wave 11** |
 | `app/src/analysis/quality/trend.ts` | 2304 | 56 | `PURE_COMPUTE_TO_PORT` | Wave 11+ |
 | `app/src/analysis/reports/ldShare.ts` | 4755 | 91 | `PURE_COMPUTE_TO_PORT` | Wave 11+ |
-| `app/src/analysis/reports/portfolio.ts` | 31386 | 439 | `PURE_COMPUTE_TO_PORT` | Wave 11+ |
-| `app/src/analysis/reports/simpleBrief.ts` | 23172 | 466 | `PURE_COMPUTE_TO_PORT` | Wave 11+ |
+| `app/src/analysis/reports/portfolio.ts` | 31386 | 439 | `PURE_COMPUTE_TO_PORT` | **Wave 14** |
+| `app/src/analysis/reports/simpleBrief.ts` | 23172 | 466 | `PURE_COMPUTE_TO_PORT` | **Wave 14** |
 | `app/src/analysis/risk/fingerprint.ts` | 1146 | 28 | `PURE_COMPUTE_TO_PORT` | Wave 11+ |
-| `app/src/analysis/risk/hourKernel.ts` | 11382 | 178 | `PURE_COMPUTE_TO_PORT` | Wave 11+ |
+| `app/src/analysis/risk/hourKernel.ts` | 11382 | 178 | `PURE_COMPUTE_TO_PORT` | **Wave 14** |
 | `app/src/analysis/risk/mc.js` | 52951 | 781 | `PURE_COMPUTE_TO_PORT` | Wave 11+ |
 | `app/src/analysis/risk/register.js` | 23078 | 280 | `PURE_COMPUTE_TO_PORT` | Wave 11+ |
 | `app/src/analysis/risk/registerMap.ts` | 11221 | 185 | `PURE_COMPUTE_TO_PORT` | **Wave 13** |
 | `app/src/analysis/risk/spiderSampler.ts` | 3667 | 67 | `PURE_COMPUTE_TO_PORT` | Wave 11+ |
-| `app/src/analysis/risk/threeScenarios.ts` | 10944 | 158 | `PURE_COMPUTE_TO_PORT` | Wave 11+ |
+| `app/src/analysis/risk/threeScenarios.ts` | 10944 | 158 | `PURE_COMPUTE_TO_PORT` | **Wave 14** |
 | `app/src/analysis/risk/uncertainty.ts` | 3425 | 58 | `PURE_COMPUTE_TO_PORT` | Wave 11+ |
 | `app/src/analysis/saturateLock.ts` | 1795 | 47 | `PURE_COMPUTE_TO_PORT` | Wave 11+ |
-| `app/src/analysis/timecost/accel.ts` | 39248 | 557 | `PURE_COMPUTE_TO_PORT` | Wave 11+ |
+| `app/src/analysis/timecost/accel.ts` | 39248 | 557 | `PURE_COMPUTE_TO_PORT` | **Wave 14** |
 | `app/src/analysis/timecost/costs.js` | 37955 | 515 | `PURE_COMPUTE_TO_PORT` | Wave 11+ |
 | `app/src/analysis/timecost/playback.ts` | 9718 | 166 | `PURE_COMPUTE_TO_PORT` | **Wave 10** |
 | `app/src/analysis/tlchart/derive.ts` | 9282 | 94 | `PURE_COMPUTE_TO_PORT` | Wave 11+ |
-| `app/src/analysis/value/handoverDelay.ts` | 24933 | 600 | `PURE_COMPUTE_TO_PORT` | Wave 11+ |
+| `app/src/analysis/value/handoverDelay.ts` | 24933 | 600 | `PURE_COMPUTE_TO_PORT` | **Wave 14** |
 | `app/src/analysis/xlg/cdMonitor.ts` | 8051 | 144 | `PURE_COMPUTE_TO_PORT` | **Wave 12** |
 | `app/src/analysis/xlg/cdRegister.ts` | 14813 | 287 | `PURE_COMPUTE_TO_PORT` | **Wave 12** |
 | `app/src/analysis/xlg/cdRisk.ts` | 8046 | 127 | `PURE_COMPUTE_TO_PORT` | **Wave 11** |

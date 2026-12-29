@@ -7,6 +7,7 @@ import { xerToProject, diffProjects, parseXER } from '../../io/xer.js';
 import { drivingNet, optionsFor, HARD, cutsAtStep } from './crash.js';
 import { ldExposure, newCrashOption } from './costs.js';
 import { dateIdx } from './model.ts';
+import { wasmTimecostAccelPriceCuts, wasmTimecostAccelSnapPicks } from '../../engine/analysisWasmBridge.ts';
 
 export const ACCEL_PCT = 20;
 const remOf = (a: any): number => (a.status === 'Active' ? (a.remain ?? a.dur) : a.dur);
@@ -181,6 +182,36 @@ export function stepSizes(opts: any[] | null | undefined, cap: number, step = '1
 }
 /** Every ticked cut moved down to the nearest size the step allows; a cut with none left is unticked. */
 export function snapPicks(cands: AccelCandidateRow[], picks: Record<string, AccelPick> | null | undefined, { step = '1', options = null }: { step?: string; options?: Record<string, any[]> | null } = {}): Record<string, AccelPick> {
+  if (cands.length > 0) {
+    const n = cands.length;
+    const caps = new Float64Array(n);
+    const pickOn = new Uint8Array(n);
+    const pickCut = new Float64Array(n);
+    const optOffsets = new Uint32Array(n + 1);
+    const optCaps: number[] = [];
+    for (let i = 0; i < n; i++) {
+      const c = cands[i];
+      caps[i] = c.cap;
+      const p = (picks && picks[c.id]) || { on: false, cut: '' };
+      pickOn[i] = p.on ? 1 : 0;
+      pickCut[i] = Number(p.cut);
+      const os = (options && options[c.id]) || [];
+      for (let j = 0; j < os.length; j++) optCaps.push(os[j].cap);
+      optOffsets[i + 1] = optCaps.length;
+    }
+    const mode = step === 'discrete' ? 2 : step === '2' ? 1 : 0;
+    const snapped = wasmTimecostAccelSnapPicks(caps, pickOn, pickCut, optOffsets, Float64Array.from(optCaps), mode);
+    if (snapped) {
+      const out: Record<string, AccelPick> = {};
+      for (let i = 0; i < n; i++) {
+        const c = cands[i];
+        const m = snapped[i];
+        if (m < 0) out[c.id] = (picks && picks[c.id]) || { on: false, cut: '' };
+        else out[c.id] = m > 0 ? { on: true, cut: String(m) } : { on: false, cut: '' };
+      }
+      return out;
+    }
+  }
   return Object.fromEntries(cands.map(c => {
     const p = (picks && picks[c.id]) || { on: false, cut: '' }, n = Number(p.cut);
     if (!p.on || !Number.isInteger(n) || n <= 0) return [c.id, p];
@@ -197,9 +228,49 @@ export function leastCostCuts(model: any): { step: number; cuts: Record<string, 
 }
 /** Price of cuts from the crash options of setup: { total (null when one is unpriced), per: { id: { cost, measures[], discrete } } }. A STEP option charges once. */
 export function priceCuts(options: Record<string, any[]>, cuts: Record<string, number> | null | undefined): { total: number | null; per: Record<string, { cost: number | null; measures: string[]; discrete: boolean }> } {
+  const entries = Object.entries(cuts || {}).filter(([, d]) => d > 0);
+  if (entries.length > 0) {
+    const n = entries.length;
+    const actCut = new Float64Array(n);
+    const optOffsets = new Uint32Array(n + 1);
+    const optCaps: number[] = [];
+    const optStep: number[] = [];
+    const optTotals: number[] = [];
+    const optSlopes: number[] = [];
+    for (let i = 0; i < n; i++) {
+      const [id, d] = entries[i];
+      actCut[i] = d;
+      const os = options[id] || [];
+      for (let j = 0; j < os.length; j++) {
+        optCaps.push(os[j].cap);
+        optStep.push(os[j].mode === 'STEP' ? 1 : 0);
+        optTotals.push(os[j].total || 0);
+        optSlopes.push(os[j].slope || 0);
+      }
+      optOffsets[i + 1] = optCaps.length;
+    }
+    const raw = wasmTimecostAccelPriceCuts(
+      actCut, optOffsets, Float64Array.from(optCaps), Uint8Array.from(optStep),
+      Float64Array.from(optTotals), Float64Array.from(optSlopes),
+    );
+    if (raw) {
+      const per: Record<string, { cost: number | null; measures: string[]; discrete: boolean }> = {};
+      for (let i = 0; i < n; i++) {
+        const [id] = entries[i];
+        const os = options[id] || [];
+        const costV = raw[i * 3];
+        const discrete = raw[i * 3 + 1] !== 0;
+        const taken = raw[i * 3 + 2] | 0;
+        const measures: string[] = [];
+        for (let j = 0; j < taken; j++) measures.push(os[j].measure || os[j].label);
+        per[id] = { cost: Number.isNaN(costV) ? null : costV, measures, discrete };
+      }
+      const totV = raw[n * 3];
+      return { total: Number.isNaN(totV) ? null : totV, per };
+    }
+  }
   const per: Record<string, { cost: number | null; measures: string[]; discrete: boolean }> = {}; let total: number | null = 0;
-  for (const [id, d] of Object.entries(cuts || {})) {
-    if (!(d > 0)) continue;
+  for (const [id, d] of entries) {
     let k = d, cost = 0, discrete = false; const measures: string[] = [];
     for (const o of options[id] || []) {
       if (k <= 0) break;

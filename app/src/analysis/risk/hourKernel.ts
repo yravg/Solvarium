@@ -18,6 +18,7 @@ export interface HourKernel {
   drvType: (i: number) => number;
   drvs: (i: number) => number[];
 }
+import { wasmRiskHourKernelFwd } from '../../engine/analysisWasmBridge.ts';
 
 const TYPE: Record<string, number> = { task: 0, start: 1, finish: 2, loe: 3, wbs: 4 };
 const STATUS: Record<string, number> = { NotStart: 0, Active: 1, Complete: 2 };
@@ -66,6 +67,23 @@ export function hourKernelFor(net: any): HourKernel | null {
   const cStart = new Uint8Array(maxIn), cM = new Float64Array(maxIn), cP = new Int32Array(maxIn), cT = new Uint8Array(maxIn), cR = new Float64Array(maxIn);
   const touched: number[] = [], typed: number[] = [];
 
+  const allLinear24h = calOf.every((c: any) => c && c.isLinear24h === true) && pCal.every((c: any) => c && c.isLinear24h === true);
+  const cstrOff = new Uint32Array(n + 1);
+  const cstrKinds: number[] = [], cstrTs: number[] = [];
+  for (let i = 0; i < n; i++) {
+    for (const k of cs[i]) {
+      if (k.type === 'CS_MSO' && st[i] === 1) continue;
+      if (k.type === 'CS_MSOA' || k.type === 'CS_MSO') { cstrKinds.push(0); cstrTs.push(k.t); }
+      else if (k.type === 'CS_MANDSTART') { cstrKinds.push(1); cstrTs.push(k.t); }
+      else if (k.type === 'CS_MEOA' || k.type === 'CS_MEO') { cstrKinds.push(2); cstrTs.push(k.t); }
+      else if (k.type === 'CS_MANDFIN') { cstrKinds.push(3); cstrTs.push(k.t); }
+    }
+    cstrOff[i + 1] = cstrKinds.length;
+  }
+  const cstrKindA = Uint8Array.from(cstrKinds), cstrTA = Float64Array.from(cstrTs);
+  const zeroTaskCal = new Uint32Array(n), zeroPCal = new Uint32Array(m);
+  const emptyOff = new Uint32Array(0), emptyF64 = new Float64Array(0);
+
   // the lag/date a predecessor link hands to the successor, as solveTimeCpm's inner `at`
   function at(q: number, p: number, v: number, act: number | null, startSide: boolean, isDone: boolean): number {
     const lc = pCal[q];
@@ -81,6 +99,23 @@ export function hourKernelFor(net: any): HourKernel | null {
   const actOf = (a: number): number | null => (a !== a ? null : a); // NaN → null (task has no actual date)
 
   function finish(): number {
+    if (allLinear24h) {
+      const unitMs = (calOf[0] && calOf[0].unitMs) || 3600000;
+      const raw = wasmRiskHourKernelFwd(
+        order, typ, st, dur, aStart, aEnd, extES, hasCstr, dateCstr, zeroTaskCal,
+        pS, pFrom, pType, pLag, pOff, zeroPCal, cstrOff, cstrKindA, cstrTA,
+        emptyOff, emptyF64, emptyF64, emptyF64, unitMs, dd, o.override ? 1 : 0, extStart ? 1 : 0,
+      );
+      if (raw) {
+        for (let i = 0; i < n; i++) {
+          ES[i] = raw[1 + i * 4];
+          EF[i] = raw[1 + i * 4 + 1];
+          DRV[i] = raw[1 + i * 4 + 2] | 0;
+          DTY[i] = raw[1 + i * 4 + 3] | 0;
+        }
+        return raw[0];
+      }
+    }
     ES.fill(NaN); EF.fill(NaN); RS.fill(NaN); pushed.fill(0); DRV.fill(-1); DTY.fill(-1); dN.fill(0);
     let dPos = 0;
     for (let r = 0; r < n; r++) {

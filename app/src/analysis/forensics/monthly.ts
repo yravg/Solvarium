@@ -16,6 +16,7 @@
 import { prep, dayIso, dataDateIso, startIso, finishIso, tfWd, wdDiff, isLOE, isDone, optionsOf, optionsEqual, finishActivity, mileKind, addDaysIso, daysBetweenIso, SPIT_PMR } from './rev.ts';
 import { scheduleOf } from '../quality/schedule.ts';
 import { buildScorecard } from '../quality/scorecard.ts';
+import { wasmForensicsMonthlyMetrics } from '../../engine/analysisWasmBridge.ts';
 
 export const NEAR: any = 30;
 export const MIP_MONTHLY: any = 'MIP 3.3';
@@ -103,7 +104,53 @@ export function periodMetrics(cur0: any = undefined, base0: any = undefined) {
   // float population: incomplete non-LOE work in the current file
   const F: any = cur.project.activities.filter((a: any) => !isLOE(a) && !isDone(a)).map((a: any) => ({ id: a.id, tf: Math.round(tfWd(cur, a.id) ?? 0) }));
   const near: any = F.filter((x: any) => x.tf <= NEAR), neg = F.filter((x: any) => x.tf < 0), crit0 = F.filter((x: any) => x.tf <= 0);
-  const avg: any = (xs: any = undefined) => (xs.length ? xs.reduce((sum: any, x: any) => sum + x.tf, 0) / xs.length : null);
+  let avgFVal: number | null = F.length ? F.reduce((sum: any, x: any) => sum + x.tf, 0) / F.length : null;
+  let avgNVal: number | null = near.length ? near.reduce((sum: any, x: any) => sum + x.tf, 0) / near.length : null;
+  let spitVal: number | null = curDur ? blDur / curDur : null;
+  if (cur.project.activities.length > 0) {
+    const acts = cur.project.activities;
+    const nActs = acts.length;
+    const isLoeA = new Uint8Array(nActs);
+    const inBaseA = new Uint8Array(nActs);
+    const mkA = new Uint8Array(nActs);
+    const stA = new Uint8Array(nActs);
+    const dnA = new Uint8Array(nActs);
+    const uwA = new Uint8Array(nActs);
+    const blSA = new Int32Array(nActs);
+    const blFA = new Int32Array(nActs);
+    const tfA = new Float64Array(nActs);
+    const bDurA = new Float64Array(nActs);
+    const cSpanA = new Float64Array(nActs);
+    const parseD = (iso: string | null | undefined) => (iso ? Math.round(Date.parse(iso + 'T00:00:00Z') / 86400000) : -2147483648);
+    for (let i = 0; i < nActs; i++) {
+      const a = acts[i];
+      const loe = isLOE(a);
+      isLoeA[i] = loe ? 1 : 0;
+      const hasB = base.byId.has(a.id);
+      inBaseA[i] = hasB ? 1 : 0;
+      const mk = mileKind(a);
+      mkA[i] = mk === 'start' ? 1 : mk === 'finish' ? 2 : 0;
+      stA[i] = started(a) ? 1 : 0;
+      dnA[i] = isDone(a) ? 1 : 0;
+      uwA[i] = underway(a) ? 1 : 0;
+      blSA[i] = hasB && !loe ? parseD(blStart(a.id)) : -2147483648;
+      blFA[i] = hasB && !loe ? parseD(finishIso(base, a.id)) : -2147483648;
+      const t = tfWd(cur, a.id);
+      tfA[i] = t == null ? NaN : t;
+      const bd = hasB ? (base.byId.get(a.id).dur || 0) : 0;
+      bDurA[i] = bd;
+      cSpanA[i] = !loe && underway(a) && bd > 0 ? span(cur, a) : 0;
+    }
+    const raw = wasmForensicsMonthlyMetrics(
+      isLoeA, inBaseA, mkA, stA, dnA, uwA, blSA, blFA, tfA, bDurA, cSpanA,
+      parseD(from), parseD(to), NEAR,
+    );
+    if (raw) {
+      spitVal = Number.isNaN(raw[8]) ? null : raw[8];
+      avgFVal = Number.isNaN(raw[9]) ? null : raw[9];
+      avgNVal = Number.isNaN(raw[16]) ? null : raw[16];
+    }
+  }
   const fid: any = finishActivity(cur), fin = finishIso(cur, fid), finB = base.byId.has(fid) ? finishIso(base, fid) : null;
   let q: any = null;
   try {
@@ -116,11 +163,11 @@ export function periodMetrics(cur0: any = undefined, base0: any = undefined) {
   const metrics: any = [
     n('ps', 1, 'Planned Starts', id(ps), 0), n('pss', 1, 'Planned Starts · started', id(pss), 1), n('psn', 1, 'Planned Starts · not started', id(psn), -1),
     n('pf', 1, 'Planned Finishes', id(pf), 0), n('pff', 1, 'Planned Finishes · finished', id(pff), 1), n('pfn', 1, 'Planned Finishes · not finished', id(pfn), -1),
-    { key: 'spit', group: 1, tier: 'primary', label: 'SPI(t)', def: SPIT_PMR, kind: 'x2', v: curDur ? blDur / curDur : null, ids: under, good: 1 },
-    { key: 'avgf', group: 2, tier: 'primary', label: 'Average Float', kind: 'float', v: avg(F), ids: [] as any[], good: 1 },
+    { key: 'spit', group: 1, tier: 'primary', label: 'SPI(t)', def: SPIT_PMR, kind: 'x2', v: spitVal, ids: under, good: 1 },
+    { key: 'avgf', group: 2, tier: 'primary', label: 'Average Float', kind: 'float', v: avgFVal, ids: [] as any[], good: 1 },
     n('cps', 3, 'Critical Planned Starts', id(cps), 0), n('cpss', 3, 'Critical Planned Starts · started', id(cpss), 1), n('cpsn', 3, 'Critical Planned Starts · not started', id(cpsn), -1),
     n('cpf', 3, 'Critical Planned Finishes', id(cpf), 0), n('cpff', 3, 'Critical Planned Finishes · finished', id(cpff), 1), n('cpfn', 3, 'Critical Planned Finishes · not finished', id(cpfn), -1),
-    { key: 'avgn', group: 2, tier: 'primary', label: 'Average Near-Critical Float', kind: 'float', v: avg(near), ids: id(near), good: 1 },
+    { key: 'avgn', group: 2, tier: 'primary', label: 'Average Near-Critical Float', kind: 'float', v: avgNVal, ids: id(near), good: 1 },
     n('near', 2, `Near-Critical Count (TF ≤ ${NEAR} d)`, id(near), -1), n('neg', 2, 'Negative Float Count', id(neg), -1),
     { key: 'score', group: 4, tier: 'primary', label: 'Score', kind: 'score', v: q ? q.score : null, level: q && q.level, ids: [] as any[], good: 1, preview: !q || q.score == null },
     pct('pnear', 2, '% Near-Critical', id(near), F.length, -1), pct('pneg', 2, '% Negative Float', id(neg), F.length, -1),

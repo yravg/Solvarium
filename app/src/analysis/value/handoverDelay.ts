@@ -3,6 +3,7 @@ import { asPlannedAsBuilt, MIP_ASBUILT } from '../forensics/asBuilt.ts';
 import { tiaRun, validateFragnet, TIA_METHOD } from '../forensics/tia.js';
 import { concurrency, MIP_WINDOW } from '../forensics/windows.ts';
 import { registerTotals, MIP_EOT } from '../forensics/eot.ts';
+import { wasmHandoverDelaySplit } from '../../engine/analysisWasmBridge.ts';
 
 export interface ForensicRevision {
   key: string;
@@ -422,6 +423,51 @@ export function computeForensicDelaySplit(
   }
 
   const eotTotals = (eotReg ? registerTotals(eotReg) : { milestones: 0, claims: 0, claimed: 0, awarded: 0, pending: 0, excluded: 0 }) as AnyRecord;
+  const evParty = new Uint8Array(tiaRows.length);
+  const evConc = new Uint8Array(tiaRows.length);
+  const evImp = new Float64Array(tiaRows.length);
+  for (let i = 0; i < tiaRows.length; i++) {
+    evParty[i] = tiaRows[i].party === 'employer' ? 0 : tiaRows[i].party === 'contractor' ? 1 : 2;
+    evConc[i] = tiaRows[i].concurrent ? 1 : 0;
+    evImp[i] = tiaRows[i].impactWd;
+  }
+  const baseTargetWd = num(dist && dist.targetWd, num(evalNow && evalNow.targetWd, 0));
+  const ldCapNum = spec && spec.ldCap != null && Number.isFinite(spec.ldCap) ? Number(spec.ldCap) : NaN;
+  const grossLdIn = num(evalNow && evalNow.projections && evalNow.projections.contractor && evalNow.projections.contractor.ldExposure, 0);
+  const wSplit = wasmHandoverDelaySplit(
+    evParty, evConc, evImp,
+    num(evalNow && evalNow.finishWd, 0), num(dist && dist.baselineWd, 0),
+    asBuilt && asBuilt.completionWd > 0 ? asBuilt.completionWd : 0,
+    num(eotTotals.awarded, 0), baseTargetWd, num(spec && spec.ldPerDay, 0),
+    ldCapNum, grossLdIn, num(spec && spec.dailyIndirectCost, 0),
+  );
+  if (wSplit) {
+    return {
+      methods: { f112: MIP_ASBUILT, f113: tiaMethod, window: MIP_WINDOW, eot: MIP_EOT },
+      hasForensicData: Boolean(asBuilt || tiaRows.length > 0 || eotTotals.claims > 0),
+      grossDelayWd: wSplit[0],
+      excusableWd: wSplit[1],
+      excusableCompensableWd: wSplit[2],
+      excusableNonCompensableWd: wSplit[3],
+      concurrentWd: wSplit[4],
+      nonExcusableWd: wSplit[5],
+      reconciled: wSplit[6] !== 0,
+      contractorTaggedWd: wSplit[7],
+      eotClaimedWd: round2(num(eotTotals.claimed, 0)),
+      eotAwardedWd: round2(num(eotTotals.awarded, 0)),
+      eotPendingCount: eotTotals.pending | 0,
+      eotExcludedCount: eotTotals.excluded | 0,
+      effectiveTargetWd: wSplit[8],
+      adjustedLateWd: wSplit[9],
+      grossLdExposure: wSplit[10],
+      adjustedLdExposure: wSplit[11],
+      ldReliefUsd: wSplit[12],
+      prolongationRecoveryUsd: wSplit[13],
+      totalEntitlementUsd: wSplit[14],
+      asBuilt,
+      tiaRows,
+    };
+  }
   const cpmSlipWd = Math.max(0, round2(num(evalNow && evalNow.finishWd, 0) - num(dist && dist.baselineWd, 0)));
   const abSlipWd = asBuilt && asBuilt.completionWd > 0 ? asBuilt.completionWd : 0;
   const tiaTotalExcusable = round2(rawEmployerWd + rawNeutralWd + rawConcurrentWd);
@@ -444,7 +490,6 @@ export function computeForensicDelaySplit(
   const nonExcusableWd = round2(Math.max(0, grossDelayWd - excusableWd));
   const reconciled = Math.abs((excusableWd + nonExcusableWd) - grossDelayWd) <= 1e-6;
 
-  const baseTargetWd = num(dist && dist.targetWd, num(evalNow && evalNow.targetWd, 0));
   const effectiveTargetWd = round2(baseTargetWd + excusableWd);
   const adjustedLateWd = round2(Math.max(0, num(evalNow && evalNow.finishWd, 0) - effectiveTargetWd));
   const rawAdjustedLd = adjustedLateWd * num(spec && spec.ldPerDay, 0);
