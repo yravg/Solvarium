@@ -9,7 +9,7 @@ import {
 } from '../../io/slvDictionaries.ts';
 import { engineApi } from '../../engine/engineApi.js';
 import { actDays, bucketOf, dayToIso, phaseOf, isoToDay } from '../logic/ctx.js';
-import { writeXlsx, XLSX_MIME } from '../../analysis/quality/xlsx.js';
+import { writeXlsx, XLSX_MIME } from '../../analysis/quality/xlsx.ts';
 import { downloadFile } from '../../util/download.js';
 import { csvOf } from './c06kit.tsx';
 import './costLedger.css';

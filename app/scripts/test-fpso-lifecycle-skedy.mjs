@@ -30,7 +30,7 @@ import {
 } from '../src/agent/workflow/plannerCadence.ts';
 import { PACKS, facts, simFacts, narrative, traced, stamp } from '../src/analysis/reports/pack.js';
 import { sourceBlock, buildPack } from '../src/analysis/reports/manifest.ts';
-import { STARTER_REPORTS, runBatchReports } from '../src/analysis/reports/p6StarterReports.js';
+import { STARTER_REPORTS, runBatchReports } from '../src/analysis/reports/p6StarterReports.ts';
 
 const UPLOADS = fileURLToPath(new URL('../public/uploads/', import.meta.url));
 const APP_DIR = fileURLToPath(new URL('..', import.meta.url));

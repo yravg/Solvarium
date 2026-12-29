@@ -1,11 +1,11 @@
 // F62 Trend and variance tables over the saved versions: one trend point per version and object, the variance table (trenddif), the finish trend,
 // the series per version (SPI, CPI, SPI(t) in both labelled definitions, BEI, CPLI), the probability trend from stored Monte Carlo runs, the
 // stored-trend signature that tells when a baseline or contract-date change makes it stale, and the report templates with their scripted call.
-// Pure over revisions ({ label, cutoff, project, startDate }, oldest first). Dates and working-day differences are the forensic ones (analysis/forensics/rev.js);
+// Pure over revisions ({ label, cutoff, project, startDate }, oldest first). Dates and working-day differences are the forensic ones (analysis/forensics/rev.ts);
 // the series reuse the existing trend and monthly metrics (forensics/trend.js trendSeries, forensics/monthly.js periodMetrics) and the F46 earned value.
-import { prepChain, finishActivity, finishIso, startIso, milestoneIds, wdDiff, isLOE, SPIT_TREND, SPIT_PMR } from '../../analysis/forensics/rev.js';
+import { prepChain, finishActivity, finishIso, startIso, milestoneIds, wdDiff, isLOE, SPIT_TREND, SPIT_PMR } from '../../analysis/forensics/rev.ts';
 import { trendSeries } from '../../analysis/forensics/trend.ts';
-import { periodMetrics } from '../../analysis/forensics/monthly.js';
+import { periodMetrics } from '../../analysis/forensics/monthly.ts';
 import { evaCompute } from './eva.js';
 import { reportFromRows } from './reportFormats.js';
 

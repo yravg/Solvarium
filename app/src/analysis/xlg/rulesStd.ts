@@ -2,7 +2,7 @@
 // JSON out, ISO dates, calendar days; nothing here reads a schedule. Engine bindings, Apply and builds are in rulesApply.ts.
 // Throws on a missing parent, an inheritance cycle, an unknown rule or a malformed rule (imported files are a trust boundary).
 
-import { edate, cdFromNtp, ntpChain } from './cdRules.js';
+import { edate, cdFromNtp, ntpChain } from './cdRules.ts';
 
 export type RuleSection = 'cd' | 'adj' | 'kd' | 'sub' | 'chk' | 'eng' | 'risk' | 'rpt';
 export type StandardLevel = 'company' | 'client' | 'project' | 'shipped';

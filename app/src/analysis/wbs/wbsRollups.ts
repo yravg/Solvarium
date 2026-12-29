@@ -1,5 +1,5 @@
 import { isoOfDay } from '../../util/dates.js';
-import { pathChain, levelOf, wbsLabel, sortWbsPaths } from '../gantt/filters.js';
+import { pathChain, levelOf, wbsLabel, sortWbsPaths } from '../gantt/filters.ts';
 
 export interface WbsActivityLike {
   id: string;

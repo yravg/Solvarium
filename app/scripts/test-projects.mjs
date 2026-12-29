@@ -107,7 +107,7 @@ ok(resolveLibraryFile(0, '../outside.xer') === null && resolveLibraryFile(0, '..
 
 console.log('earned schedule and volatility self-tests (T-35-09, also on the Validation tab)');
 {
-  const { trendSelfTests } = await import('../src/analysis/forensics/selftest.js');
+  const { trendSelfTests } = await import('../src/analysis/forensics/selftest.ts');
   const T = trendSelfTests();
   ok(T.length === 4, 'four trend self-tests');
   for (const t of T) ok(t.pass && typeof t.ms === 'number', t.name + ': expected ' + t.expected + ', got ' + t.got);
@@ -338,8 +338,8 @@ console.log('source XER kept with the version (parity survives a reload)');
   const { saveSourceXer, loadSourceXer, MAX_PACKED_CHARS } = await import('../src/projects/sourceXer.ts');
   const { synthProject } = await import('./synth-fixtures.mjs');
   const { projectToXER, xerToProject } = await import('../src/io/xer.js');
-  const { makeAnalysisContext } = await import('../src/analysis/context.js');
-  const { parityFor } = await import('../src/analysis/parity/api.js');
+  const { makeAnalysisContext } = await import('../src/analysis/context.ts');
+  const { parityFor } = await import('../src/analysis/parity/api.ts');
   const p = synthProject(11, 60), text = projectToXER(p, E.solveCPM(p), { cpm: E.solveCPM(p), start: '2027-01-04' });
   const shared = mem();
   const store = createStore({ E, storage: shared, fetchText: async () => '' });

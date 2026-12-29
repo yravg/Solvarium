@@ -1,5 +1,5 @@
 // F06 Float, drag and criticality columns: the review window (threshold, basis, units, DRAG calendar, worked examples, consistency of the two CPMs).
-// The columns themselves live in the Gantt table (analysis/gantt/spiderCols.js); this window is where their semantics are chosen and checked.
+// The columns themselves live in the Gantt table (analysis/gantt/spiderCols.ts); this window is where their semantics are chosen and checked.
 import { defineFeature } from '../registry.js';
 
 export default defineFeature({

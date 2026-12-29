@@ -5,7 +5,7 @@ import { readFileSync } from 'node:fs';
 import * as E from '../src/engine/engine.js';
 import * as L from '../src/agent/analysisLive.ts';
 import { scheduleApi } from '../src/agent/scheduleApi.js';
-import { writeXlsx } from '../src/analysis/quality/xlsx.js';
+import { writeXlsx } from '../src/analysis/quality/xlsx.ts';
 import { returnTemplateCsv } from '../src/analysis/reports/portfolio.js';
 import { buildImportTemplate } from '../src/io/importTemplates.js';
 import { progressFromAttachment, progressFromGrid, cellDate } from '../src/agent/progressAttach.ts';

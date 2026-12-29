@@ -15,7 +15,7 @@ import { solveTimeCpm } from '../src/analysis/parity/timeCpm.js';
 import { solveSpiderRsc, readSpiderResourceModel, PRIORITY_FIELDS } from '../src/analysis/parity/spiderRsc.ts';
 import { spiderFloatSet,spiderExportFields, spiderSummary, wbsSummaries } from '../src/analysis/parity/spiderFloats.ts';
 import { parseSpiderDate, spiderToProject } from '../src/io/spider.js';
-import { spiderAnalysis } from '../src/analysis/parity/api.js';
+import { spiderAnalysis } from '../src/analysis/parity/api.ts';
 
 const TOL_H = 0.05, TOL_D = 0.01;
 const val = (a, k) => (a[k] === undefined || a[k] === null || a[k] === '' ? 0 : +a[k]);

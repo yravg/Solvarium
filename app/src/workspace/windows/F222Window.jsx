@@ -5,7 +5,7 @@ import { tr, useLocale } from '../../i18n/index.js';
 import { createAuditLog } from '../../projects/auditLog.js';
 import { solveRcpspRlJs } from '../../engine/rcpspRl.js';
 import { loadEvents } from '../../analysis/forensics/tia.js';
-import { loadRegister } from '../../analysis/forensics/eot.js';
+import { loadRegister } from '../../analysis/forensics/eot.ts';
 import {
   SOLAR_VBP_GOLDEN,
   computeSdpmLifecycleState,

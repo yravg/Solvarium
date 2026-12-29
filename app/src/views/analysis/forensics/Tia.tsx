@@ -5,12 +5,12 @@ import './forensics.css';
 import { fxCaption } from './Compare.tsx';
 import { usePrepped, projectKey, forgetRevisions, tiaStoreFor } from './useRevisions.js';
 import { EotPanel, useRegister, exportRegister } from './EotRegister.tsx';
-import { withNoticeDefault } from '../../../analysis/forensics/eot.js';
+import { withNoticeDefault } from '../../../analysis/forensics/eot.ts';
 import { MIP_TIA, PARTIES, impact, tiaRun, updateBefore, tiaPackHtml, tiaReportMd, tiaRows, validateFragnet, resolveId, overlayRows, attachmentOf, ATTACH_MAX } from '../../../analysis/forensics/tia.js';
 import { buildClaimsPackData, claimsPackHtml, claimsPackJson } from '../../../analysis/forensics/claimsPack.ts';
 import { printHtml } from '../../../analysis/forensics/print.ts';
-import { download, rowsCsv } from '../../../analysis/forensics/xlsx.js';
-import { dmy, dm, sgn, wdDiff, finishIso, finishActivity, milestoneIds, addDaysIso } from '../../../analysis/forensics/rev.js';
+import { download, rowsCsv } from '../../../analysis/forensics/xlsx.ts';
+import { dmy, dm, sgn, wdDiff, finishIso, finishActivity, milestoneIds, addDaysIso } from '../../../analysis/forensics/rev.ts';
 import { appStore } from '../../../projects/appStore.ts';
 import { TIA_EVENT, TIA_ROWS, TIA_FOOT, EOT_REGISTER } from '../../../analysis/forensics/demo.ts';
 import { tr } from '../../../i18n/index.js';
@@ -136,7 +136,7 @@ export default function Tia({ ctx }: { ctx: Record<string, any> }): ReactElement
   const doRecover = async (): Promise<void> => {
     if (!proposal || !ev) return;
     try {
-      const R = await import('../../../analysis/forensics/recovery.js');
+      const R = await import('../../../analysis/forensics/recovery.ts');
       setRec({ ev: ev.id, cuts: R.recoveryPlan(proposal.base, [ev]), opt: await R.recoveryAsync(proposal.base, [ev], { budgetMs: 3000 }) });
     } catch (e) { ctx.toast(tr('forensics.fragnet_could_not_be_scheduled', { message: e instanceof Error ? e.message : String(e) })); }
   };

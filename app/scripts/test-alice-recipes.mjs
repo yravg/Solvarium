@@ -4,8 +4,8 @@
 import { readFileSync, readdirSync, existsSync } from 'node:fs';
 import { join } from 'node:path';
 import * as E from '../src/engine/engine.js';
-import { parseRecipeMatrix, recipeProject, exportRecipeMatrix, parsePrecedence, isRecipeMatrix } from '../src/analysis/alice/recipeMatrix.js';
-import { csvRows } from '../src/analysis/alice/recipeMatrix.js';
+import { parseRecipeMatrix, recipeProject, exportRecipeMatrix, parsePrecedence, isRecipeMatrix } from '../src/analysis/alice/recipeMatrix.ts';
+import { csvRows } from '../src/analysis/alice/recipeMatrix.ts';
 
 let n = 0, fails = 0;
 const ok = (c, m) => { n++; if (!c) { fails++; console.log('  FAIL ' + m); } else console.log('  ok   ' + m); };
@@ -72,7 +72,7 @@ ok(bp.meta.warnings.some(w => /DURATION ERROR/.test(w)) && bp.project.activities
 
 // routing: a recipe matrix CSV / XLSX opens through the one reader dispatch (readSchedule)
 const { readSchedule } = await import('../src/io/readSchedule.js');
-const { writeXlsx } = await import('../src/analysis/quality/xlsx.js');
+const { writeXlsx } = await import('../src/analysis/quality/xlsx.ts');
 const csvText = recipes.map(r => r.map(c => /[",]/.test(String(c)) ? '"' + String(c).replace(/"/g, '""') + '"' : c).join(',')).join('\n');
 const viaCsv = readSchedule(new TextEncoder().encode(csvText).buffer, 'matrix.csv');
 ok(viaCsv.layout === 'recipes' && viaCsv.project.activities.some(a => a.id === 'Pile_cap.3'), 'CSV recipe matrix opens as a project (layout recipes)');

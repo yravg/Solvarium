@@ -8,8 +8,8 @@ import { strFromU8 } from 'fflate';
 import { safeUnzip } from './safeZip.js';
 import { MAX_UPLOAD_BYTES } from './uploadGuard.js';
 import { listSheets, parseSharedStrings, unxml, colToIdx, idxToCol } from './xlsxGantt.js';
-import { writeXlsx } from '../analysis/quality/xlsx.js';
-import { isIdentity } from '../analysis/xlg/fieldPob.js';
+import { writeXlsx } from '../analysis/quality/xlsx.ts';
+import { isIdentity } from '../analysis/xlg/fieldPob.ts';
 
 export const PERSONAL_SHEET = /emb|embark|passport|personal|crew detail|identity|\bpii\b/i;
 

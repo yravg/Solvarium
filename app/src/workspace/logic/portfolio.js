@@ -9,7 +9,7 @@
 //   ganttRows / dashboard / reportRows / reportCsv / reportHtml   the Projects Gantt, the tiles (each figure cites version and data date), the report
 //   consolidate(facts)                   what PROJPORTFOLIOCONSOLIDATE reports; the members stay as they were
 import { headerScore, maturity } from '../../analysis/quality/scorecard.ts';
-import { scheduleOf } from '../../analysis/quality/schedule.js';
+import { scheduleOf } from '../../analysis/quality/schedule.ts';
 import { runDcma14 } from '../../analysis/quality/dcma14.ts';
 import { csvCell } from '../../util/csv.js';
 import { isoOfMs } from '../../util/dates.js';

@@ -453,7 +453,7 @@ SECTIONS.scenarios = async function (pg, ok) {
 const regOf = (pg) => pg.evaluate(async () => {
   const { createStore } = await import('/src/projects/store.js');
   const E = await import('/src/engine/engine.js');
-  const { readRegister } = await import('/src/analysis/forensics/eot.js');
+  const { readRegister } = await import('/src/analysis/forensics/eot.ts');
   const s = createStore({ E, fetchText: async () => '' });
   return JSON.stringify(readRegister(s, s.session().cutoff_id));
 });
@@ -467,7 +467,7 @@ SECTIONS.contract = async function (pg, ok) {
   await pg.evaluate(async () => {
     const { createStore } = await import('/src/projects/store.js');
     const E = await import('/src/engine/engine.js');
-    const { writeRegister } = await import('/src/analysis/forensics/eot.js');
+    const { writeRegister } = await import('/src/analysis/forensics/eot.ts');
     const s = createStore({ E, fetchText: async () => '' });
     writeRegister(s, s.session().cutoff_id, { calendar: { week: [true, true, true, true, true, false, false], off: [], on: [] }, milestones: [{ id: 'M010', name: 'Handover', act: 'J32', contract: '2024-09-02', ld: 'whole works', claims: [{ ev: 'EV-01', claimed: 12, awarded: null, notice: 'N-001', noticeDays: 5, limitDays: 28, status: '' }] }] });
   });
@@ -1409,7 +1409,7 @@ SECTIONS.ganttcurve = async function (pg, ok) {
 // message and add no submittal record
 SECTIONS.receive = async function (pg, ok) {
   const fs = await import('node:fs');
-  const { writeXlsx } = await import(new URL('../src/analysis/quality/xlsx.js', import.meta.url));
+  const { writeXlsx } = await import(new URL('../src/analysis/quality/xlsx.ts', import.meta.url));
   await openDemo(pg, 'DEMO-RIV');
   await sub(pg, 'Projects', 'portfolio');
   await pfFull(pg);

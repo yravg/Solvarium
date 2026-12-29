@@ -1,12 +1,12 @@
 // F36 Comparison: the open schedule against its baseline, another project or the previous version, with the field-level differences, a
 // comparison Gantt (current bars over compared bars), the option to create the activities only the compared project has, results kept per kind,
-// and the CPM plan against the levelled / optimised one. Logic: workspace/logic/compare.js over the forensic diff (analysis/forensics/diff.js).
+// and the CPM plan against the levelled / optimised one. Logic: workspace/logic/compare.js over the forensic diff (analysis/forensics/diff.ts).
 import React from 'react';
 import * as C from '../logic/compare.js';
 import * as V from '../logic/versions.js';
 import { tagProject } from '../logic/schedulePage.js';
 import { fmtDate } from '../../projects/store.js';
-import { spiderAnalysis } from '../../analysis/parity/api.js';
+import { spiderAnalysis } from '../../analysis/parity/api.ts';
 import { useAppRev, useRun, Btn, Chip, Sec, Kpi, Check, stamp } from './c08kit.tsx';
 import { TABLE_CATS } from '../../analysis/forensics/diffTables.ts';
 import './imex.css'; // the category rail (.imx-cmp) must be styled when F36 is the first imex window opened

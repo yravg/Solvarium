@@ -1,9 +1,9 @@
 // Shared by the c02 windows: which calculation a screen reads (the Spider minute CPM when the profile is Spider and the source is live,
 // the day grid otherwise: the same choice as api.cpm()), the before / after effect of a pending edit, and the Spider-source row helpers
 // every c02 feature uses to keep the source in step with the day grid. Pure.
-import { spiderAnalysis } from '../../analysis/parity/api.js';
+import { spiderAnalysis } from '../../analysis/parity/api.ts';
 import { spiderFingerprint, spiderResourceFingerprint } from '../../io/spider.js';
-import { fmtDate as fmtMoment } from '../../analysis/parity/units.js';
+import { fmtDate as fmtMoment } from '../../analysis/parity/units.ts';
 
 const DAY = 86400000;
 // solve(project, { E, spider, startUTC }) -> { kind: 'spider' | 'day', ok, error, finish (ms), rows: Map(id -> { s, f (ms), crit }) }

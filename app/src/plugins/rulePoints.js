@@ -164,7 +164,7 @@ export function durationProposal(project, out) {
   return { project: rows.length ? { ...project, activities: acts } : project, rows };
 }
 
-/** risk.model: P50 / P80 of the project finish (latest tracked finish per iteration, nearest rank as analysis/risk/sample.js pct) of a simulate() result */
+/** risk.model: P50 / P80 of the project finish (latest tracked finish per iteration, nearest rank as analysis/risk/sample.ts pct) of a simulate() result */
 export function riskSummary(r) {
   if (!r || !r.ok || !r.finish || !r.finish.length) return null;
   const n = r.finish[0].length, fin = new Array(n);

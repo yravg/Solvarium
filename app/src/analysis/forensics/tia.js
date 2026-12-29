@@ -3,8 +3,8 @@
 //   fragnet: { acts: [{ id, name, dur, cal? }], links: [{ from, to, type, lag }], ties: [{ from, to, type, lag }], snet?: { act, iso } } }
 // `ties` connect fragnet activities to existing activities of the update. Inserting works on a clone:
 // the source update is never changed. Impact is in working days only; no money in these tables.
-import { rowsMd } from './xlsx.js';
-import { prep, cloneProject, daysBetweenIso, finishIso, wdDiff, finishActivity, dataDateIso, tfWd } from './rev.js';
+import { rowsMd } from './xlsx.ts';
+import { prep, cloneProject, daysBetweenIso, finishIso, wdDiff, finishActivity, dataDateIso, tfWd } from './rev.ts';
 
 export const MIP_TIA = 'MIP 3.6/3.7';
 // AUD2-D4 · the method as a claim names it: 3.6 = modelled / additive / single base, 3.7 = modelled / additive / multiple base (window by window)

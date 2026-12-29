@@ -1,5 +1,5 @@
 import { readBaselines } from '../baselines/baselines.js';
-import { freeFloats } from '../gantt/layers.js';
+import { freeFloats } from '../gantt/layers.ts';
 import { activityBac, progressPct, stepsPct, unitsOf } from '../gantt/progress.ts';
 import { actFinishDay, actStartDay } from '../../util/finishDay.js';
 import { dayOf, isoOf } from '../../workspace/logic/projectProps.js';

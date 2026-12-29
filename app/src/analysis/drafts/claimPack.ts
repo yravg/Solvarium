@@ -88,7 +88,7 @@ export function claimPackDraft(w: ClaimPackWriter, f: ClaimPackFacts, o: ClaimPa
   const pack: ClaimPackInput = o.pack || { events: [], notices: [], claims: [], tia: {}, revisions: [] };
   const only = o.eventId || null;
   const evs = pack.events.filter(e => !only || e.id === only);
-  if (pack.events.length) f.src = { ...f.src, log: 'Delay event log (Forensics · TIA): events, their records and attachments', notices: 'Contract · Notices (analysis/contract/notices.js noticeRows)', tia: 'Time impact analysis into ' + f.version + ' (analysis/forensics/tia.js tiaRun, MIP 3.6)' };
+  if (pack.events.length) f.src = { ...f.src, log: 'Delay event log (Forensics · TIA): events, their records and attachments', notices: 'Contract · Notices (analysis/contract/notices.ts noticeRows)', tia: 'Time impact analysis into ' + f.version + ' (analysis/forensics/tia.js tiaRun, MIP 3.6)' };
   w.out('# ' + f.name + ': claim chronology and evidence pack' + (only ? ', ' + only : ''), '', 'Prepared from the records in the app as at the data date ' + fmtDate(f.ddIso) + ' ' + w.c('dd') + '. ' + w.fill('claim reference and recipient') + '.', '', '## 1. Events');
   if (!evs.length) w.out('No delay event is logged' + (only ? ' as ' + only : '') + ': log the events under Forensics, TIA (or read them from the letters in the chat), then open this draft again.');
   else w.out(...table(['Event', 'Date', 'Party', 'Record'], evs.map(e => [e.id + ' ' + (e.title || ''), fmtDate(e.date), e.tag || 'neutral', e.from && e.from.file ? e.from.file + (e.from.page ? ' p. ' + e.from.page : '') : w.fill('record of ' + e.id)])), '', 'Read from the delay event log ' + w.c('log') + '.');

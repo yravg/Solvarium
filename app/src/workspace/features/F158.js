@@ -1,4 +1,4 @@
-// F158 Transit calculator (XLG-234, Solvarium for Excel add-in): one transit leg between two platforms: distance table, speed, weather allowance, ETA, Apply as a transit bar. Logic: analysis/xlg/tracks.js transitLeg / distanceTable.
+// F158 Transit calculator (XLG-234, Solvarium for Excel add-in): one transit leg between two platforms: distance table, speed, weather allowance, ETA, Apply as a transit bar. Logic: analysis/xlg/tracks.ts transitLeg / distanceTable.
 import { defineFeature } from '../registry.js';
 
 export default defineFeature({

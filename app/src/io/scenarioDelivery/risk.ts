@@ -1,4 +1,4 @@
-import { startSimulation } from '../../analysis/risk/mcPool.js';
+import { startSimulation } from '../../analysis/risk/mcPool.ts';
 import { addDays } from '../xlsxGantt.js';
 import { need } from './model.ts';
 

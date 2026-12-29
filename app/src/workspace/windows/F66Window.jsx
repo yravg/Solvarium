@@ -3,7 +3,7 @@
 // chart, periods and areas, common risks, the Risk menu edits and the determinism check. The simulation is the seeded src/analysis/risk/mc.js.
 import React from 'react';
 import { tr } from '../../i18n/index.js';
-import { scheduleSig } from '../../analysis/risk/runState.js';
+import { scheduleSig } from '../../analysis/risk/runState.ts';
 import { setupOf, inputsOf, payloadOf, runPrePost, critText, summary, runStats, subjectsOf, metricsOf, readout, histogramWd, scatter, dataTable, dataCsv, dataFileName, tornado, riskGantt, triggerChart, riskPeriods, areas, commonRisks, setProjectValues, exportToScenarios, deleteResults, runRecord, snapshotOf, publishedRisk, withoutF66Run, compareRuns, verifyWorkers, determinismLine, viewStatus, MODES, DIST_LABELS, FIELDS, FIELD_SUPPORT, DEFAULTS_PATCH } from '../logic/mcSetup.js';
 import { finishTriples } from '../logic/riskScenarios.js';
 import { detectBuffers, zeroBuffers } from '../../analysis/risk/qsra.ts';

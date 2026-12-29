@@ -12,10 +12,10 @@ import { airlChecks, spiderChecks } from '../src/workspace/logic/levelResults.js
 import { overlaySchedule } from '../src/alerts/overlay.js';
 import { parseDisruption } from '../src/alerts/disruption.js';
 import { candidatePlan, contextOf, computeCandidate } from '../src/alerts/recommend.js';
-import { recoveryByOptimiser } from '../src/analysis/forensics/recovery.js';
+import { recoveryByOptimiser } from '../src/analysis/forensics/recovery.ts';
 import { optimiseScenario } from '../src/workspace/logic/optRun.js';
 import { draftFragnet } from '../src/agent/analysisLive.ts';
-import { spiderAnalysis } from '../src/analysis/parity/api.js';
+import { spiderAnalysis } from '../src/analysis/parity/api.ts';
 import { createSolver } from '../src/engine/arcl.ts';
 import { LAZY } from '../src/analysis/gantt/rowWindow.ts';
 import { loadKit } from './agent-harness.mjs';
@@ -25,7 +25,7 @@ import { startLevel } from '../src/workspace/logic/levelRun.js';
 import { runCommand, runCommandAsync } from '../src/workspace/logic/calcCommands.js';
 import { projectToSpiderJSON, spiderToProject } from '../src/io/spider.js';
 import { runSpiderLevel, levelledForApp } from '../src/analysis/parity/spiderLevel.js';
-import { levelAsync } from '../src/analysis/parity/spiderDragPool.js';
+import { levelAsync } from '../src/analysis/parity/spiderDragPool.ts';
 import * as ST from '../src/alerts/store.js';
 import * as MST from '../src/workspace/logic/resMaster.js';
 import { determinism, runBench } from '../src/workspace/logic/perfMonitor.js';
@@ -72,16 +72,16 @@ const at = (p) => JSON.stringify(fileURLToPath(new URL('../src/' + p, import.met
 const kit = await loadKit({ plugins: [counting], extra: `export { levelResults } from ${at('workspace/logic/levelResults.js')};
 export * as O from ${at('alerts/overlay.js')};
 export * as R from ${at('alerts/recommend.js')};
-export * as RV from ${at('analysis/forensics/recovery.js')};
+export * as RV from ${at('analysis/forensics/recovery.ts')};
 export * as OR from ${at('workspace/logic/optAsync.js')};
 export * as S from ${at('alerts/store.js')};
 export { offPageThen, offPage } from ${at('workspace/logic/offPage.js')};
 export * as MST from ${at('workspace/logic/resMaster.js')};
 export * as PM from ${at('workspace/logic/perfMonitor.js')};
 export { reviewModel } from ${at('workspace/logic/floatReview.js')};
-export { levelAsync as spiderLevelAsync } from ${at('analysis/parity/spiderDragPool.js')};
+export { levelAsync as spiderLevelAsync } from ${at('analysis/parity/spiderDragPool.ts')};
 export { planFor, planForAsync } from ${at('workspace/logic/scenarioPlan.js')};
-export * as MC from ${at('analysis/risk/mcPool.js')};
+export * as MC from ${at('analysis/risk/mcPool.ts')};
 export { fragnetAnswer } from ${at('agent/analysisLive.ts')};
 ` }), E = kit.E;
 
@@ -433,7 +433,7 @@ console.log('NFR-003 session 5 Oct (security track): scenario plans of F80 and t
 {
   const none = () => { page.airl = 0; page.rsc = 0; return spawned.offpage; }, used = (s0) => [spawned.offpage - s0, page.airl, page.rsc];
   const { levelAroundLOE } = await import('../src/workspace/logic/loeLoading.js');
-  const { spiderParityRsc } = await import('../src/analysis/parity/spiderParity.js');
+  const { spiderParityRsc } = await import('../src/analysis/parity/spiderParity.ts');
   // F80 planOf: the AIRL plan of a scenario of 2,000 activities (job levelPlan = levelAroundLOE, the call of app.levelPlan)
   const big = chain(2000), ord = PE.makeOrder(big, 'LST');
   let s0 = none();

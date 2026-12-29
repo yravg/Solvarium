@@ -1,6 +1,6 @@
 // XLG-160..164 Report numbers, spread and MOM carry-over of the Solvarium report standard (board 60). Pure; refusals are { ok: false, reason } values.
 import { fileName, ROLES } from './stdCore.ts';
-import { r1, clock, dayNo, moment, momentIso, addDays } from './fieldUtil.js';
+import { r1, clock, dayNo, moment, momentIso, addDays } from './fieldUtil.ts';
 
 export interface ReportSetItem {
   vessel: string;

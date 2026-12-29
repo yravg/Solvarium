@@ -12,7 +12,7 @@
 import * as NW from '../src/analysis/parity/network.js';
 import { solveTimeCpm } from '../src/analysis/parity/timeCpm.js';
 import { spiderToProject } from '../src/io/spider.js';
-import { spiderParityRsc } from '../src/analysis/parity/spiderParity.js';
+import { spiderParityRsc } from '../src/analysis/parity/spiderParity.ts';
 import { runSpiderLevel } from '../src/analysis/parity/spiderLevel.js';
 
 let fails = 0, passes = 0;

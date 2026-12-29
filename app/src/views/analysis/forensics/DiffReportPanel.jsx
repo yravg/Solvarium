@@ -1,7 +1,7 @@
 // G40 · the written difference report: Copy and Download .md. The text comes from diffReport.
 import React, { useState } from 'react';
 import { tr } from '../../../i18n/index.js';
-import { download } from '../../../analysis/forensics/xlsx.js';
+import { download } from '../../../analysis/forensics/xlsx.ts';
 import '../../../analysis/forensics/diffReportStrings.ts';
 
 export function DiffReportPanel({ report, onClose, fileName = 'schedule-difference.md' }) {

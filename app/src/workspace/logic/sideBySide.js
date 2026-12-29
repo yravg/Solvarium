@@ -1,9 +1,9 @@
 // Side-by-side comparison of two versions (U08 SP-UX-08-03 / 08-04): both read-only on the day grid, dates from each version's own CPM,
 // difference markers on the activities that moved, the finish delta in working days and the change count. The numbers come from the
-// forensic revision tools (analysis/forensics/rev.js CPM + working-day maths, diff.js diffRevisions), not from a second calculation.
+// forensic revision tools (analysis/forensics/rev.ts CPM + working-day maths, diff.js diffRevisions), not from a second calculation.
 // A side = { label, project, startDate } like a stored version ({ project, startDate } + the version label).
-import { prep, startIso, finishIso, dataDateIso, daysBetweenIso, wdDiff, finishActivity } from '../../analysis/forensics/rev.js';
-import { diffRevisions } from '../../analysis/forensics/diff.js';
+import { prep, startIso, finishIso, dataDateIso, daysBetweenIso, wdDiff, finishActivity } from '../../analysis/forensics/rev.ts';
+import { diffRevisions } from '../../analysis/forensics/diff.ts';
 
 export function paneOf(side) {
   const r = prep(side);

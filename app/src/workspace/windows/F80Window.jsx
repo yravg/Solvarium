@@ -12,7 +12,7 @@ import { useAppRev, showInGantt, Btn, Chip, Sec, Tabs } from './c04kit.tsx';
 import { scenarioMeta, changeSet, groupByActivity, applyItems, compareRows, planEngine, keyDates, scenarioBook } from '../logic/scenarioOps.js';
 import { scenariosToGanttWorkbook, addDays } from '../../io/xlsxGantt.js';
 import { planFor, PLAN_NAME as planName } from '../logic/scenarioPlan.js';
-import { loadRegister } from '../../analysis/forensics/eot.js';
+import { loadRegister } from '../../analysis/forensics/eot.ts';
 import { projectKey } from '../../views/analysis/forensics/useRevisions.js';
 import { derivedOf } from '../logic/derived.js';
 import { finishShift } from '../logic/finishShift.js';

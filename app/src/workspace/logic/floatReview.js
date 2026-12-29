@@ -17,9 +17,9 @@
 import * as E from '../../engine/engine.js';
 import { networkFromProject } from '../../analysis/parity/network.js';
 import { solveTimeCpm } from '../../analysis/parity/timeCpm.js';
-import { spiderAnalysis } from '../../analysis/parity/api.js';
-import { computeSpiderDrag } from '../../analysis/parity/spiderDrag.js';
-import { constraintMarks } from '../../analysis/gantt/layers.js';
+import { spiderAnalysis } from '../../analysis/parity/api.ts';
+import { computeSpiderDrag } from '../../analysis/parity/spiderDrag.ts';
+import { constraintMarks } from '../../analysis/gantt/layers.ts';
 import { BASES, DRAG_CALS, reviewSettings, thresholdCritical } from './critThreshold.js';
 
 const DAY = 86400000;

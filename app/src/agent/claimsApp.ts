@@ -17,12 +17,12 @@ import { factsOf } from './answersApp.ts';
 import { sourceLine } from './answers.ts';
 import { delayCandidates, isLogged, logProposal } from './delayEvents.ts';
 import { docFacts, dateOf } from './contextRead.js';
-import { periodsFor } from '../analysis/contract/notices.js';
-import { formFor } from '../analysis/contract/forms.js';
-import { blankCT01 } from '../analysis/contract/model.js';
-import { loadRegister, calOf, contractCalendar, withCalendar } from '../analysis/forensics/eot.js';
-import { tiaStoreFor, projectKey } from '../analysis/forensics/stores.js';
-import { prep, finishActivity, tfWd, wdDiff, dataDateIso, dayIso, dmy, daysBetweenIso, isDone } from '../analysis/forensics/rev.js';
+import { periodsFor } from '../analysis/contract/notices.ts';
+import { formFor } from '../analysis/contract/forms.ts';
+import { blankCT01 } from '../analysis/contract/model.ts';
+import { loadRegister, calOf, contractCalendar, withCalendar } from '../analysis/forensics/eot.ts';
+import { tiaStoreFor, projectKey } from '../analysis/forensics/stores.ts';
+import { prep, finishActivity, tfWd, wdDiff, dataDateIso, dayIso, dmy, daysBetweenIso, isDone } from '../analysis/forensics/rev.ts';
 import { canEditNow, cannotEditReason } from '../workspace/logic/appOps.js';
 import { bestEffort } from '../util/safe.js';
 import { finishDayOf } from '../util/finishDay.js';
@@ -150,7 +150,7 @@ const HANDLERS: Record<string, (app: any, msg: string, x: ClaimsCtx) => Promise<
     if (adds.length) { patch.noticeEvents = adds.map(({ id, label, date }) => ({ id, label, date })); edits.push(...adds.map(a => ({ activityName: a.id + ' ' + a.label, field: 'notice entry', before: '—', after: `event ${dmy(a.date)} · ${a.c.source}${pg(a.c.page)}` }))); }
     const proposal = edits.length ? actionProposal(edits.length === 1 && adds.length === 1 ? 'Add 1 notice entry to Contract · Notices' : `Record ${edits.length} change${edits.length === 1 ? '' : 's'} in Contract · Notices`, patch, edits) : null;
     const horizon = C.horizonOf(msg), rows = C.noticeWatch({ events: all, served, periods: np.periods, calendar: x.cal, today: x.today, horizon });
-    const srcLine = sourceLine('Contract · Notices (analysis/contract/notices.js noticeRows)', f);
+    const srcLine = sourceLine('Contract · Notices (analysis/contract/notices.ts noticeRows)', f);
     let text = C.noticeText({ rows, periods: np.periods, periodsSrc: np.src, today: x.today, horizon, srcLine,
       ask: 'Say the period in one line (for example "the notice period is 28 days, time-barred"), attach the contract conditions, or set the form in Contract · Agreement.',
       proposalText: proposal ? `**${proposal.summary}** (below): Accept writes ${edits.length === 1 ? 'it' : 'them'} to the Contract tab record as one step; Undo takes ${edits.length === 1 ? 'it' : 'them'} back. Nothing in the schedule changes.` : '' });
@@ -184,7 +184,7 @@ const HANDLERS: Record<string, (app: any, msg: string, x: ClaimsCtx) => Promise<
     const ms = fresh.map(x => ({ id: next(), name: x.name, type: /completion|taking[- ]over|handover/i.test(x.name) && !/section/i.test(x.name) ? 'completion' : /section/i.test(x.name) ? 'section' : 'key date', contractDate: x.contract, activityId: x.act ? x.act.id : '' }));
     const proposal = ms.length ? actionProposal(`Record ${ms.length} key date${ms.length === 1 ? '' : 's'} in Contract · Milestones`, { milestones: ms },
       ms.map((m, i) => ({ activityId: m.activityId || '—', activityName: m.id + ' ' + m.name, field: 'contract key date', before: '—', after: `${dmy(m.contractDate)} · ${fresh[i].doc.file}${pg(fresh[i].doc.page)}${fresh[i].doc.clause ? ', clause ' + fresh[i].doc.clause : ''}` }))) : null;
-    const text = C.keyDateText(rows, { ...f, srcLine: sourceLine('CPM of the open schedule (analysis/forensics/rev.js) against the contract key dates', f),
+    const text = C.keyDateText(rows, { ...f, srcLine: sourceLine('CPM of the open schedule (analysis/forensics/rev.ts) against the contract key dates', f),
       proposalText: proposal ? `**${proposal.summary}** (below): Accept writes them to the Contract tab record (Undo takes them back); the schedule itself is not changed. A missing milestone is added in the schedule by you ("add milestone ... "), never by this card.` : '' });
     const lateIds = rows.filter(x => x.act && /late/.test(x.status)).map(x => x.act!.id);
     return reply(text, { ...(proposal ? { proposal } : {}), matches: group('Late key dates', lateIds), refs: srcRefs('Contract key dates', f, [screen('Contract · Milestones', ['contract', 'milestones'])]) });
@@ -209,7 +209,7 @@ const HANDLERS: Record<string, (app: any, msg: string, x: ClaimsCtx) => Promise<
     const o = C.overlaps(events, crit, x.cal, ids), revs = await revisionsOf(x.ctx, x.deps), win: any[] = [];
     if (/\bnet time entitlement\b/i.test(msg)) return reply(C.netText(C.netTime(o), { rev: f.rev, windows: revs.length >= 2, srcLine: sourceLine('Delay event log (party tags) and the CPM of the open schedule', f) }), { refs: srcRefs('Net time', f, [screen('Forensics · Windows', ['forensics', 'windows'])]) });
     if (revs.length >= 2) {
-      const W = await import('../analysis/forensics/windows.js'), want = (/\bwindow\s+(?:w)?(\d+)\b/i.exec(msg) || [])[1];
+      const W = await import('../analysis/forensics/windows.ts'), want = (/\bwindow\s+(?:w)?(\d+)\b/i.exec(msg) || [])[1];
       for (const w of W.windowList(revs)) { if (want && String(w.n) !== want) continue; try { const c = W.concurrency(w.A, w.B, events.map(e => ({ ...e, via: heldVia(e, ids) }))); win.push({ label: w.label, flag: c.flag, events: c.events, overlap: c.overlap || null }); } catch (e) { bestEffort('chat claims: window concurrency')(e); } }
     }
     const text = C.concurrencyText(o, win, { ...f, srcLine: sourceLine('Delay event log (party tags) and the CPM of the open schedule' + (win.length ? ', Forensics · Windows' : ''), f) });
@@ -258,7 +258,7 @@ const HANDLERS: Record<string, (app: any, msg: string, x: ClaimsCtx) => Promise<
       const days = rows.map(r0 => `- ${r0.id} ${r0.title}: ${r0.wd} wd (${r0.basis})`).join('\n');
       return reply(`**Prolongation cost**: the EoT days are known, the daily time-related cost is not.\n${days || '- no event with EoT days'}\n\nThe files and the project hold no time-related cost per day (Data tab indirect rate is 0, no Time–Cost indirect rate). Say it in one line, for example "time-related cost 12,500 per day", or attach the preliminaries / overheads build-up that states it, and ask again. Nothing is assumed.\n\n` + sourceLine('TIA (analysis/forensics/tia.js) and the EoT register', f), { refs: srcRefs('Prolongation', f) });
     }
-    const F = fcIso(r, finishActivity(r)), { addWd } = await import('../analysis/forensics/eot.js');
+    const F = fcIso(r, finishActivity(r)), { addWd } = await import('../analysis/forensics/eot.ts');
     for (const row of rows) row.cd = daysBetweenIso(F, addWd(F, row.wd, x.cal));
     const text = C.prolongText(rows, rate, { ...f, left, srcLine: sourceLine('TIA (analysis/forensics/tia.js tiaRun) and the EoT register (F18) on the open schedule', f) });
     return reply(text, { refs: srcRefs('Prolongation', f, [screen('Forensics · TIA', ['forensics', 'tia'])]) });
@@ -269,13 +269,13 @@ const HANDLERS: Record<string, (app: any, msg: string, x: ClaimsCtx) => Promise<
     const { f } = x, revs = await revisionsOf(x.ctx, x.deps);
     if (revs.length < 2) return reply('Reviewing a claim schedule needs two versions of this project: the accepted update and their claim schedule. Import their .xer as a version (Projects, Import a version file), keep the accepted update as the version before it, open the claim version and ask again. Their narrative PDF can be attached to the chat and read ("what does this letter say?").\n\n' + sourceLine('Projects · saved versions', f), { refs: [screen('Projects · Import a version file', ['projects', 'home'])] });
     const ours = revs[revs.length - 2], theirs = revs[revs.length - 1];
-    const [{ diffRevisions }, { runHealth }] = await Promise.all([import('../analysis/forensics/diff.js'), import('./dcma.js')]);
+    const [{ diffRevisions }, { runHealth }] = await Promise.all([import('../analysis/forensics/diff.ts'), import('./dcma.js')]);
     let d: any; try { d = diffRevisions(ours, theirs); } catch (e: any) { return reply(`Compare of ${ours.label} and ${theirs.label} could not run: ${(e && e.message) || e}.`, { warn: true }); }
     const health: Record<string, any> = {};
     for (const [k, v] of [['ours', ours], ['theirs', theirs]] as [string, any][]) { try { const p0 = prep(v); health[k] = runHealth(p0.project, p0.cpm); } catch (e) { bestEffort('chat claims: DCMA of ' + v.label)(e); health[k] = []; } }
     const points = C.reviewPoints(d, health, theirs.project), fin = d.changes.find((c: any) => c.cat === 'rollup' && c.field === 'Finish');
     const text = C.claimReviewText({ ours: ours.label, theirs: theirs.label, diff: d, fragnet: d.changes.filter((c: any) => c.cat === 'activities' && c.field === 'Added').map((c: any) => c.id), points,
-      finish: fin ? `${fin.a} → ${fin.b} (${fin.note})` : 'unchanged', srcLine: sourceLine(`Forensics · Compare (analysis/forensics/diff.js diffRevisions, ${d.mip}) and the default DCMA checks (agent/dcma.js runHealth) on ${ours.label} and ${theirs.label}`, f) });
+      finish: fin ? `${fin.a} → ${fin.b} (${fin.note})` : 'unchanged', srcLine: sourceLine(`Forensics · Compare (analysis/forensics/diff.ts diffRevisions, ${d.mip}) and the default DCMA checks (agent/dcma.js runHealth) on ${ours.label} and ${theirs.label}`, f) });
     return reply(text, { matches: group('Questionable changes', [...new Set<string>(points.flatMap((p: any) => p.ids || []))].filter(id => theirs.project.activities.some((a: any) => a.id === id)).slice(0, 20)), refs: srcRefs('Claim review', f, [screen('Forensics · Compare', ['forensics', 'compare'])]) });
   },
 };
@@ -332,7 +332,7 @@ function dayRate(msg: string, docs: any[], x: ClaimsCtx): any {
 }
 async function crashSteps(app: any, project: any, r: any, lateWd: number, rate: any, cap: any, x: ClaimsCtx): Promise<{ src: string; steps: any[] } | null> {
   let slopes = project.activities.filter((a: any) => a.crash && a.crash.maxCut > 0 && a.crash.costPerDay != null).map((a: any) => ({ id: a.id, maxCutWd: a.crash.maxCut, slope: a.crash.costPerDay })), src = 'Data tab: crash limit and cost per day on the activities';
-  if (!slopes.length && x.ctx && !x.ctx.isDemo) { try { slopes = (await import('../analysis/timecost/model.js')).crashSlopes(x.ctx).filter((c: any) => c.slope != null && c.maxCutWd > 0); src = 'Time–Cost · crash options'; } catch (e) { bestEffort('chat claims: crash slopes')(e); slopes = []; } }
+  if (!slopes.length && x.ctx && !x.ctx.isDemo) { try { slopes = (await import('../analysis/timecost/model.ts')).crashSlopes(x.ctx).filter((c: any) => c.slope != null && c.maxCutWd > 0); src = 'Time–Cost · crash options'; } catch (e) { bestEffort('chat claims: crash slopes')(e); slopes = []; } }
   if (!slopes.length) return null;
   const { crashLeastCost } = await import('../analysis/reports/pack.js'), S = app.schedule();
   const res: any = crashLeastCost({ solveCPM: (q: any) => S.cpm(q) }, project, slopes, lateWd * 3);
@@ -367,7 +367,7 @@ export async function claimsReply(app: any, key: string, msg: string, deps: Clai
   let solved: any = null;
   const x: ClaimsCtx = { f, ctx, reg, cal: calFor(reg, f), ct01: ct01Of(f.p), docs: docsOf(deps.refs), deps, today: deps.today || new Date().toISOString().slice(0, 10),
     open: () => solved || (solved = prep({ label: f.rev, project: f.p, startDate: f.startDate })) };
-  if (key === 'accelld' || key === 'prolong') { try { if (ctx && !ctx.isDemo) { const M = await import('../analysis/timecost/model.js'); x.timecost = M.inputsFor(M.baseOf(ctx)); } } catch (e) { bestEffort('chat claims: Time–Cost setup')(e); } }
+  if (key === 'accelld' || key === 'prolong') { try { if (ctx && !ctx.isDemo) { const M = await import('../analysis/timecost/model.ts'); x.timecost = M.inputsFor(M.baseOf(ctx)); } } catch (e) { bestEffort('chat claims: Time–Cost setup')(e); } }
   return HANDLERS[key](app, msg, x);
 }
 

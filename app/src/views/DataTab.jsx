@@ -42,7 +42,7 @@ import {
   saveDataViewLayout,
   deleteDataViewLayout,
 } from '../analysis/table/savedViewLayouts.ts';
-import { pathChain, levelOf, wbsLabel, sortWbsPaths } from '../analysis/gantt/filters.js';
+import { pathChain, levelOf, wbsLabel, sortWbsPaths } from '../analysis/gantt/filters.ts';
 import './datatab.css';
 
 const sent = (s = '') => s.charAt(0) + s.slice(1).toLowerCase(); // the older heads are stored in capitals, in every language

@@ -6,9 +6,9 @@ import { join, dirname } from 'path';
 import { fileURLToPath, pathToFileURL } from 'url';
 import { datasets, solveCPM } from '../src/engine/engine.js';
 import { simulate } from '../src/analysis/risk/mc.js';
-import { percentiles } from '../src/analysis/risk/sensitivity.js';
+import { percentiles } from '../src/analysis/risk/sensitivity.ts';
 import { detCost, costSummary, jcl, scatterSample } from '../src/analysis/risk/jcl.ts';
-import { makeAnalysisContext } from '../src/analysis/context.js';
+import { makeAnalysisContext } from '../src/analysis/context.ts';
 import { priceProject, xerCostRows } from '../src/analysis/timecost/costs.js';
 import { projectToXER } from '../src/io/xer.js';
 

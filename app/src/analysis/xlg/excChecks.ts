@@ -1,7 +1,7 @@
 // XLG-183..186 (board 65): Exhibit C compliance of the driver schedule. Pure: JSON in, JSON out, ISO dates, calendar days.
 // The checks, clauses and due-date rules are data of the applied standard (pack.auto / manual / submissions); another exhibit is another pack.
 
-import { daysBetween, edate } from './cdRules.js';
+import { daysBetween, edate } from './cdRules.ts';
 import { isoAddDays } from '../../util/dates.js';
 
 export type CheckOutcome = 'pass' | 'warn' | 'fail' | 'open';

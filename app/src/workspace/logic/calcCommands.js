@@ -12,7 +12,7 @@
 import { checkAborts, checkWarnings, snapshotRun, overloadRows } from './calcReport.js';
 import { normalizeRcsOptions } from './calcOptions.js';
 import { limitsForEngine } from './limitUse.js';
-import { spiderAnalysis } from '../../analysis/parity/api.js';
+import { spiderAnalysis } from '../../analysis/parity/api.ts';
 import { networkFromSpider } from '../../analysis/parity/network.js';
 import { capacityAt } from '../../analysis/parity/spiderRsc.ts';
 import { solveTimeCpm } from '../../analysis/parity/timeCpm.js';

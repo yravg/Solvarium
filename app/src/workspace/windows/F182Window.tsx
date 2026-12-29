@@ -9,7 +9,7 @@ import type { CSSProperties, ReactNode } from 'react';
 import { Btn, useAppRev, downloadBytes } from './c08kit.tsx';
 import { FilePick, muted, Err } from './fieldkit.tsx';
 import { sizeProblem } from '../../io/uploadGuard.js';
-import { writeXlsx } from '../../analysis/quality/xlsx.js';
+import { writeXlsx } from '../../analysis/quality/xlsx.ts';
 import { addStrings } from '../../i18n/index.js';
 import gridcraft from '../../i18n/ws/gridcraft.json' with { type: 'json' };
 import * as G from '../logic/gridcraftBridge.js';

@@ -3,7 +3,7 @@
 // + project, owner / scope, project scope written by an admin, file export / import); its settings carry every Gantt display key AND the c01
 // table state (`tables`: column set, titles, widths, structure per table view; `sorts`; `filterDef`: the F24 filter definition), so one layout
 // reproduces the Gantt and every table. normalizeSettings keeps unknown keys, so the Gantt panel and older layouts load these records unchanged.
-import { structuresAvailable } from '../../analysis/gantt/filters.js';
+import { structuresAvailable } from '../../analysis/gantt/filters.ts';
 import { listCodeTypes } from '../../analysis/codes/activityCodes.ts';
 import { extOf } from './userFields.js';
 import { ZOOMS, ZOOM_PPD } from '../../analysis/gantt/settings.js';

@@ -32,7 +32,7 @@
 //       wording agent.resolveEditIntent reads as set_resource)
 // Refusals: nothing throws; a sentence with nothing to read returns null and the turn goes on as before.
 import { makeCalendar } from '../engine/engine.js';
-import { newScheduleIntent } from '../analysis/newschedule/intent.js';
+import { newScheduleIntent } from '../analysis/newschedule/intent.ts';
 import { schedgenIntent } from '../schedgen/intent.js';
 import { applyEnrichment } from '../schedgen/enrich/apply.js';
 

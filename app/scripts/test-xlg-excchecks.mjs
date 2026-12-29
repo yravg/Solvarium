@@ -2,7 +2,7 @@
 // manual checks with evidence C-16..C-22, the submission calendar from EFFECTIVE DATE / NTP, the 60-day look-ahead in contract format. Board 65.
 import { PFDD } from '../src/analysis/xlg/contractDemo.ts';
 import { unzipSync, strFromU8 } from 'fflate';
-import { writeXlsx } from '../src/analysis/quality/xlsx.js';
+import { writeXlsx } from '../src/analysis/quality/xlsx.ts';
 import { lookAheadSheet } from '../src/workspace/logic/xlgContract.js';
 import { autoChecks, manualChecks, manualResult, attachEvidence, markPass, checkSummary, submissionCalendar, lookAhead } from '../src/analysis/xlg/excChecks.ts';
 

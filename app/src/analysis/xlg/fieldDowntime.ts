@@ -8,7 +8,7 @@
 //   'DOWNTIME (2)') are read once per vessel. "Agreed" is never decided here: it comes from the row (the Operator response, set by a person).
 // downtimeSummary(events, { calendar: { vessel: hours }, reported: { vessel: hours } }) -> campaigns, per day critical / non-critical,
 //   claimable standby, balance checks. Hours to 2 decimals, percentages to 0.1.
-import { span, h2, r1 } from './fieldUtil.js';
+import { span, h2, r1 } from './fieldUtil.ts';
 
 export type DowntimeGroup = 'Weather' | 'Operator' | 'Contractor' | 'Equipment';
 export type DowntimeWeatherState = 'agreed' | 'not agreed' | 'open';

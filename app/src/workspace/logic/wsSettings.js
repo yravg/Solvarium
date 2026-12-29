@@ -13,7 +13,7 @@
 import { solveCPM } from '../../engine/engine.js';
 import { PALETTE_DEFAULT, LINE_DEFAULT, PALETTE_KEYS } from './ganttPanes.js';
 import { parseMacroTable } from './cmdScript.js';
-import { rowHeightFor } from '../../analysis/gantt/colors.js';
+import { rowHeightFor } from '../../analysis/gantt/colors.ts';
 
 const HEX = /^#[0-9a-fA-F]{6}$/;
 export const FONTS = ['system', 'serif', 'mono', 'humanist'];

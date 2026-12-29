@@ -1,7 +1,7 @@
-// RS-XLG.9 golden cases of the field cores (rows 10-11): day / clock helpers (analysis/xlg/fieldUtil.js), downtime by cause
+// RS-XLG.9 golden cases of the field cores (rows 10-11): day / clock helpers (analysis/xlg/fieldUtil.ts), downtime by cause
 // (fieldDowntime.js), the gates on the look-ahead (fieldGates.js) and the OCR plan of a scan (io/fieldPdf.js, RS-XLG.28) for engine-rs/golden/xlg-field.json (gen-engine-golden.mjs).
 // Hand-made cases with refusals (output { error }) plus seeded synthetic rows (seed 1011). Synthetic vessels and platforms only.
-import { dayNo, isoOf, clock, span, momentIso, atMoment, h2, r1 } from '../src/analysis/xlg/fieldUtil.js';
+import { dayNo, isoOf, clock, span, momentIso, atMoment, h2, r1 } from '../src/analysis/xlg/fieldUtil.ts';
 import { mapCause, downtimeEvents, downtimeSummary } from '../src/analysis/xlg/fieldDowntime.ts';
 import { mwsChain, passagePlans, handover, gateWarnings, lookahead } from '../src/analysis/xlg/fieldGates.ts';
 import { inkOf, ocrPlan } from '../src/io/fieldPdf.ts';

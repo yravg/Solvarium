@@ -1,8 +1,8 @@
-// XLG-128..131 POB monitor (src/analysis/xlg/fieldPob.js, src/io/fieldXlsx.js readPobSheets / writeRoster), board 53. Synthetic Package 1
+// XLG-128..131 POB monitor (src/analysis/xlg/fieldPob.ts, src/io/fieldXlsx.js readPobSheets / writeRoster), board 53. Synthetic Package 1
 // fleet on 29 Jan 2026 built here: HLV Aurora 268 / 300 beds, DSV Petrel 84 / 96, CSV Meridian 62 / 80, AHT Tern 18 / 24 = 432 people.
 // Identity columns (name, passport, birth date, ID expiry) carry planted values that must never reach any output.
 import { strFromU8 } from 'fflate';
-import { pobRoster, pobCapacity, pobForecast, certChecks, isIdentity } from '../src/analysis/xlg/fieldPob.js';
+import { pobRoster, pobCapacity, pobForecast, certChecks, isIdentity } from '../src/analysis/xlg/fieldPob.ts';
 import { readPobSheets, writeRoster, openWorkbook } from '../src/io/fieldXlsx.js';
 import { safeUnzip } from '../src/io/safeZip.js';
 import { xlsx } from './xlg-field-synth.mjs';

@@ -5,7 +5,7 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import * as E from '../../src/engine/engine.js';
 import { projectToXER } from '../../src/io/xer.js';
-import { writeXlsx } from '../../src/analysis/quality/xlsx.js';
+import { writeXlsx } from '../../src/analysis/quality/xlsx.ts';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const OUT_DIR = path.resolve(__dirname, '../../public/samples/tutorials/control');

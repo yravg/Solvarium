@@ -2,7 +2,7 @@
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { bandTree } from '../src/analysis/gantt/groupSort.ts';
-import { groupKeyOf } from '../src/analysis/gantt/filters.js';
+import { groupKeyOf } from '../src/analysis/gantt/filters.ts';
 import { createPanels } from '../src/workspace/logic/panels.js';
 import * as S from '../src/workspace/p6bp/split.js';
 import * as L from '../src/workspace/p6bp/layouts.js';

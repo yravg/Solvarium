@@ -8,7 +8,7 @@ import { EmptyState, Field, Input, KpiBand, KpiTile, Section, Select, StatusPill
 import { addStrings } from '../../../i18n/index.js';
 import S from '../../../i18n/ws/contractExhibits.json' with { type: 'json' };
 import { scheduleReqFor } from '../../../analysis/contract/scheduleReq.ts';
-import { FLOAT_OWNERS } from '../../../analysis/contract/model.js';
+import { FLOAT_OWNERS } from '../../../analysis/contract/model.ts';
 import { packFor } from '../../../analysis/contract/exhibitCRun.ts';
 import { autoChecks, manualChecks, attachEvidence, markPass, checkSummary, submissionCalendar } from '../../../analysis/xlg/excChecks.ts';
 import { isoAddDays } from '../../../util/dates.js';

@@ -1,15 +1,15 @@
 // Dashboard values, the Time-Cost playback clock, crash scenario rows, Gantt drill-downs and the shared analysis context. Mixed into App (T-08-01).
-import { ANALYSIS_TABS, AREAS, makeAnalysisContext } from '../analysis/context.js';
+import { ANALYSIS_TABS, AREAS, makeAnalysisContext } from '../analysis/context.ts';
 import { buildHealthReportMd, dcmaCoreFindings, dcmaCounts, dcmaHealthScore, floatHistogram, nearCritical } from '../agent/dcma.js';
-import { listScenarios as listCrashScenarios } from '../analysis/timecost/model.js';
+import { listScenarios as listCrashScenarios } from '../analysis/timecost/model.ts';
 import { thresholdCritical } from '../workspace/logic/critThreshold.js';
 import { pillText } from '../agent/mentions.js';
 import { tick as playTick } from '../analysis/timecost/playback.ts';
 import { activeProvider, providerReady, hasVision } from '../agent/models.js';
 import { tr } from '../i18n/index.js';
 import * as DC from '../workspace/logic/dashboardCompose.js';
-import { ssiTornado } from '../analysis/risk/sensitivity.js';
-import { dateIdx } from '../analysis/timecost/model.js';
+import { ssiTornado } from '../analysis/risk/sensitivity.ts';
+import { dateIdx } from '../analysis/timecost/model.ts';
 import { demoChoice, openDemoProject } from '../projects/demo.js';
 import * as BD from '../dashboard/board.js';
 import { normalizeSettings } from '../analysis/gantt/settings.js';
@@ -227,7 +227,7 @@ export const dashboardActions: MethodGroup = {
     if (!prov || !providerReady(prov) || !this.modelStore) return null;
     return { name: prov.name + ' · ' + prov.model, vision: hasVision(prov), chat: (system: string, messages: unknown[]) => this.modelStore.chat(prov.id, prov.model, system, messages).finally(() => this.refreshAiUsage()) };
   },
-  // One context object for every analysis screen (shape documented in analysis/context.js).
+  // One context object for every analysis screen (shape documented in analysis/context.ts).
   analysisCtx(this: any, v: Record<string, any>): any {
     const st = this.state;
     const c = this._custom;

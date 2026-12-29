@@ -9,7 +9,7 @@
 //
 // Throws on an unknown NTP, CD key, line or basis, and on a history entry without date, source or change.
 
-import { cdFromNtp, ntpChain, edate, daysBetween, DEFAULT_ADJ } from './cdRules.js';
+import { cdFromNtp, ntpChain, edate, daysBetween, DEFAULT_ADJ } from './cdRules.ts';
 
 export interface CdPhase {
   id: string;

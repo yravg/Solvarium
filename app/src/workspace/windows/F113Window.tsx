@@ -3,9 +3,9 @@
 // Reuses analysis/forensics/tia.js (insertFragnets on a copy, the same analysis CPM, MIP 3.6 / 3.7); fragnets are built in the TIA screen.
 import React, { useMemo, useState } from 'react';
 import { TIA_METHOD, methodOf, tiaRun, validateFragnet, tiaReportMd, updateBefore } from '../../analysis/forensics/tia.js';
-import { tiaStoreFor } from '../../analysis/forensics/stores.js';
-import { prepChain, dataDateIso } from '../../analysis/forensics/rev.js';
-import { download } from '../../analysis/forensics/xlsx.js';
+import { tiaStoreFor } from '../../analysis/forensics/stores.ts';
+import { prepChain, dataDateIso } from '../../analysis/forensics/rev.ts';
+import { download } from '../../analysis/forensics/xlsx.ts';
 import { useVersions } from './F112Window.tsx';
 import type { F112Api, RevisionEntry } from './F112Window.tsx';
 import { useAppRev, Btn, Sec, Chip, Check, Radio, signed, showInGantt } from './c04kit.tsx';

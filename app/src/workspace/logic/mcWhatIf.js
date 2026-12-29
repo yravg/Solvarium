@@ -11,9 +11,9 @@
 // Shape of the uncertainty, per affected duration D and pct p (a fraction): the extra time is triangular (default) with min 0, most likely p,
 // max 2p, so O = D, ML = D x (1 + p), P = D x (1 + 2p) (the mean extra time is p). 'pert' keeps the three points, 'uni' is flat between O and P.
 import { simulate } from '../../analysis/risk/mc.js';
-import { startSimulation } from '../../analysis/risk/mcPool.js';
-import { mostLikely } from '../../analysis/risk/uncertainty.js';
-import { percentiles, wdAt, probBy } from '../../analysis/risk/sensitivity.js';
+import { startSimulation } from '../../analysis/risk/mcPool.ts';
+import { mostLikely } from '../../analysis/risk/uncertainty.ts';
+import { percentiles, wdAt, probBy } from '../../analysis/risk/sensitivity.ts';
 import { resolveTargets } from '../../agent/agent.js';
 
 export const MC_SEED = 42, MC_ITERATIONS = 2000, MC_ITERATIONS_BIG = 500;

@@ -7,7 +7,7 @@ import { r2, fmtMoney, centsText } from '../src/util/money.ts';
 import { downloadFile } from '../src/util/download.js';
 import { fmtMoney as ctxMoney, r2 as ctxR2 } from '../src/workspace/logic/ctx.js';
 import { addDays as storeAddDays } from '../src/projects/store.js';
-import { addDaysIso } from '../src/analysis/forensics/rev.js';
+import { addDaysIso } from '../src/analysis/forensics/rev.ts';
 
 let fails = 0, n = 0;
 const ok = (c, m) => { n++; if (!c) fails++; console.log((c ? '  ok   ' : '  FAIL ') + m); };

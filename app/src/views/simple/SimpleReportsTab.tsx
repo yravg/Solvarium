@@ -5,7 +5,7 @@ import {
   buildLookaheadHtml, buildActivitiesCsv, buildSimpleXerText, buildSCurveSvgMarkup,
 } from '../../analysis/reports/simpleBrief.ts';
 import { copyTextWithFallback } from '../../workspace/logic/simpleProgress.js';
-import { writeXlsx, download, XLSX_MIME } from '../../analysis/quality/xlsx.js';
+import { writeXlsx, download, XLSX_MIME } from '../../analysis/quality/xlsx.ts';
 import { xerToP6XML } from '../../io/xerExport.ts';
 import { bestEffort } from '../../util/safe.js';
 import { L } from './simpleLabels.ts';

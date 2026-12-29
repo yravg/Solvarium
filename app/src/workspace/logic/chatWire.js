@@ -15,7 +15,7 @@ import { promptScenarios } from './optRun.js';
 import { scenarioMeta } from './scenarioOps.js';
 import { strategyTable, orderTable } from './generate.js';
 import { generateAsync } from './generateAsync.js';
-import { parseGeometry, deriveChart, libraryOf, addChart, toF72 } from '../../analysis/tlchart/derive.js';
+import { parseGeometry, deriveChart, libraryOf, addChart, toF72 } from '../../analysis/tlchart/derive.ts';
 import { setupOf, lobModel, lobScene, lobSvg } from './lob.js';
 import { resolveGenerativeIntent } from '../../agent/agent.js';
 import { applyIntent, whatIfRows, whatIfTable } from './generative.js';
@@ -24,10 +24,10 @@ import { finishDayOf } from '../../util/finishDay.js';
 import { scenarioEngine, planFor, planForAsync, PLAN_NAME } from './scenarioPlan.js';
 import { BIG } from './offPage.js';
 import { weatherStore, wxPerAct } from '../../analysis/risk/weather.ts';
-import { records } from '../../analysis/timecost/model.js';
+import { records } from '../../analysis/timecost/model.ts';
 import { WANTS_GENERATIVE } from './generativeGate.js';
 import { mcWhatIfAsync } from './mcWhatIf.js';
-import { scheduleSig } from '../../analysis/risk/runState.js';
+import { scheduleSig } from '../../analysis/risk/runState.ts';
 import '../../i18n/ws/register.js'; // the ws.pls strings are lazy; this module is lazy too, so it brings them along
 
 export const WANTS_SCENARIOS = /^\s*(?:compare|what\s+if)\b.*(?:\svs\.?\s|\sversus\s|;)/i;

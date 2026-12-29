@@ -8,7 +8,7 @@ import * as C from '../src/analysis/xlg/rateCurves.ts';
 import * as F from '../src/analysis/xlg/rateFeeds.ts';
 import * as R from '../src/analysis/xlg/rateForecast.ts';
 import * as X from '../src/analysis/xlg/rateBench.ts';
-import { addDays } from '../src/analysis/xlg/fieldUtil.js';
+import { addDays } from '../src/analysis/xlg/fieldUtil.ts';
 
 // one JSON object in per function, as the Rust dispatcher rates::run takes it
 export const RATE_FNS = {

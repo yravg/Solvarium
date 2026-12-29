@@ -1,5 +1,5 @@
 // F06/F07 DCMA 14-point to specification (spec s2 point 4). Beside agent/dcma.js runHealth (the active metric set).
-import { population, linkPopulation, criticalPathTest, strictCpli, CSTR_LABEL, CSTR_ORDER, HARD } from './schedule.js';
+import { population, linkPopulation, criticalPathTest, strictCpli, CSTR_LABEL, CSTR_ORDER, HARD } from './schedule.ts';
 
 // DCMA-EA PAM 200.1 (2012) 14-point limits: the default set. A project stores only the values it overrides.
 export const THRESHOLD_SET = 'DCMA-EA PAM 200.1';
@@ -281,7 +281,7 @@ export function dcmaMarkdown(meta: DcmaReportMeta, res: DcmaRunResult, scheme = 
   ].join('\n');
 }
 
-// T-46-10: one line on how much of the schedule carries three-point ranges (coverage() in analysis/risk/uncertainty.js).
+// T-46-10: one line on how much of the schedule carries three-point ranges (coverage() in analysis/risk/uncertainty.ts).
 export function uncertaintyLine(u: UncertaintyCoverage): string {
   const c = u.crit || [], cr = c.filter(x => x.ranged).length;
   return `Uncertainty coverage: ${u.ranged} of ${u.total} activities ranged · ${u.det} deterministic${c.length ? ` · critical path ${cr} of ${c.length} ranged` : ''}`;

@@ -1,5 +1,5 @@
 // Navigator saved filters (v3). A SavedFilter is { id, name, set } where `set` uses openFilter, filterRes and invertFilter
-// (analysis/gantt/settings.js, read by analysis/gantt/filters.js filterActivities). Applying a chip merges `set` into st.gantt, clearing it
+// (analysis/gantt/settings.js, read by analysis/gantt/filters.ts filterActivities). Applying a chip merges `set` into st.gantt, clearing it
 // drops those keys so the defaults return. Pure: no React, no storage; the Navigator reads and writes localStorage with parse / storageKey.
 import { OPEN_FILTERS } from '../../analysis/gantt/settings.js';
 import { overActs } from './navTree.js';

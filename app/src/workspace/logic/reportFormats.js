@@ -1,6 +1,6 @@
 // Report outputs for the c08 report windows (F46 EVA templates, F62 trend and variance templates): one small report model written as Markdown, CSV,
 // Excel, Word (.docx) and a print-ready HTML page (the PDF route: the browser prints it to PDF, the same fallback the Reports packs use). No new
-// dependency: Excel is analysis/quality/xlsx.js writeXlsx, Word is a minimal WordprocessingML package zipped with fflate. Pure.
+// dependency: Excel is analysis/quality/xlsx.ts writeXlsx, Word is a minimal WordprocessingML package zipped with fflate. Pure.
 //
 //   report = { title, subtitle?, sections: [{ heading?, note?, cols: [label], rows: [[cell]] }] }       (cells are text or numbers, already formatted)
 //   Word and HTML also read the XLG report-model fields of a section (analysis/xlg/reportModel.js): kpis [{ label, value }], bullets [text],
@@ -9,7 +9,7 @@
 //   reportFromRows(title, rows)  one section from rows whose first row is the header
 //   toMarkdown / toCsv / toHtml / toXlsx / toDocx(report) ; build(report, fmtId) -> { name, mime, text | bytes }
 import { zipSync, strToU8 } from 'fflate';
-import { writeXlsx } from '../../analysis/quality/xlsx.js';
+import { writeXlsx } from '../../analysis/quality/xlsx.ts';
 import { csvCell as csvQuote } from '../../util/csv.js';
 
 export const FORMATS = [

@@ -14,7 +14,7 @@ import { unzipSync, strFromU8 } from 'fflate';
 import { build, act, link } from './spider-synth.mjs';
 import * as E from '../src/engine/engine.js';
 import { projectToXER, parseXER, writeXER } from '../src/io/xer.js';
-import { writeXlsx } from '../src/analysis/quality/xlsx.js';
+import { writeXlsx } from '../src/analysis/quality/xlsx.ts';
 import { spiderJsonToTables } from '../src/workspace/logic/spiderTsv.js';
 import { buildExport } from '../src/workspace/logic/exportFormats.js';
 

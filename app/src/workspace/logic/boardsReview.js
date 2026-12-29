@@ -3,8 +3,8 @@
 //   keptProject(live, draft, undone) -> the draft with the undone hunks back as they are live
 //   impactOf(E, live, kept)          -> { ok, finish, critical, overDays: [before, after], S0, F0, S1, F1 } or { ok: false }
 //   guardsOf(live, kept)             -> { loops, openEnds, oos }
-import { findOpenEnds, loopBlock } from '../../analysis/quality/integrity.js';
-import { outOfSequence } from '../../analysis/forensics/oos.js';
+import { findOpenEnds, loopBlock } from '../../analysis/quality/integrity.ts';
+import { outOfSequence } from '../../analysis/forensics/oos.ts';
 
 const FIELDS = { dur: (a) => a.dur, preds: (a) => JSON.stringify(a.preds || []), req: (a) => JSON.stringify(a.req || {}), cal: (a) => a.cal };
 const byId = (p) => new Map(p.activities.map(a => [a.id, a]));

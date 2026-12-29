@@ -11,7 +11,7 @@ import Gallery from './Gallery.jsx';
 import Recreate from './Recreate.jsx';
 import { TEMPLATES, applyTemplate } from './templates.js';
 import { toDescription } from './convert.js';
-import { writeXlsx, XLSX_MIME } from '../analysis/quality/xlsx.js';
+import { writeXlsx, XLSX_MIME } from '../analysis/quality/xlsx.ts';
 import { downloadFile } from '../util/download.js';
 import { bestEffort } from '../util/safe.js';
 import Chart, { ValuesTable } from './Chart.jsx';

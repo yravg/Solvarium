@@ -1,5 +1,5 @@
 // F36 Comparison: the current schedule against its baseline, another project, or the previous version. The difference engine is the forensic one
-// (analysis/forensics/diff.js diffRevisions, MIP 3.3): this module picks the two sides, labels each row Added / Deleted / Changed, builds the rows of
+// (analysis/forensics/diff.ts diffRevisions, MIP 3.3): this module picks the two sides, labels each row Added / Deleted / Changed, builds the rows of
 // the comparison Gantt, creates the activities that exist only in the compared project, stores the result per comparison kind and lists the finish
 // of the CPM plan against the levelled / optimised one. Pure over { label, project, startDate } sides; the store calls are in the window.
 //
@@ -12,8 +12,8 @@
 //   resultRecord / withResult / dropResult   results kept on the project (ext.F36.results[kind]), deletable per kind
 //   planFinishes(o)             CPM against levelled / optimised: finish dates and the difference in days
 import { TABLE_CATS } from '../../analysis/forensics/diffTables.ts';
-import { diffRevisions, defaultFieldSettings, matchActivities, CATS, CAT_LABEL, CHIPS, FIELDS } from '../../analysis/forensics/diff.js';
-import { prep, finishActivity, finishIso, startIso, dayIso, daysBetweenIso, wdDiff } from '../../analysis/forensics/rev.js';
+import { diffRevisions, defaultFieldSettings, matchActivities, CATS, CAT_LABEL, CHIPS, FIELDS } from '../../analysis/forensics/diff.ts';
+import { prep, finishActivity, finishIso, startIso, dayIso, daysBetweenIso, wdDiff } from '../../analysis/forensics/rev.ts';
 import { finishDayOf } from '../../util/finishDay.js';
 import { normalizeModel, addComponent } from './costModel.js';
 import { normalizeMaterials, addMaterial, sets, centres } from './materials.js';

@@ -2,9 +2,9 @@
 import assert from 'node:assert/strict';
 import { fileURLToPath } from 'node:url';
 import { loadKit } from './agent-harness.mjs';
-import { formFor } from '../src/analysis/contract/forms.js';
+import { formFor } from '../src/analysis/contract/forms.ts';
 import { makeAgreement } from '../src/analysis/contract/seed.ts';
-import { periodsFor, noticeRows } from '../src/analysis/contract/notices.js';
+import { periodsFor, noticeRows } from '../src/analysis/contract/notices.ts';
 import { noticeText } from '../src/agent/claims.ts';
 import { progressAnswer } from '../src/agent/analysisLive.ts';
 import { agentActions } from '../src/state/agent.ts';

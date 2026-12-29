@@ -8,7 +8,7 @@ import { blockSpan, blockPaint, readable, blockStateAt, stepDay, frameDays, grou
 import { makeCalendar } from '../src/engine/engine.js';
 import { EN, ID } from '../src/site/strings.js';
 import { solutionLapse } from '../src/site/lapse.js';
-import { groupKeyOf, structuresAvailable, blockKeys } from '../src/analysis/gantt/filters.js';
+import { groupKeyOf, structuresAvailable, blockKeys } from '../src/analysis/gantt/filters.ts';
 import { normalizeSettings, STRUCTURES } from '../src/analysis/gantt/settings.js';
 import { findSolutions } from '../src/agent/workflow/explore.js';
 import * as E from '../src/engine/engine.js';

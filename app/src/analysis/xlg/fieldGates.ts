@@ -10,7 +10,7 @@
 //   h: { platform, effective: ISO, punch: [text], vessel: 'CSV Meridian', prefix: 'A-M-', siteMemo: ISO, qcMemo: ISO | null }
 // gateWarnings({ chain, handovers, certs }) -> { missing: [{ kind, id, for }], scans: [{ id, file }] }
 // lookahead(activities, reg) -> [{ id, gate, status, held, open }] for the activities that name a gate.
-import { dayNo, atMoment, momentIso } from './fieldUtil.js';
+import { dayNo, atMoment, momentIso } from './fieldUtil.ts';
 
 export interface GateCert {
   id: string;

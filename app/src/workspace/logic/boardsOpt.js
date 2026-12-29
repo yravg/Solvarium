@@ -3,7 +3,7 @@
 //   critRows(a, ra, b, rb)      -> activities that joined or left the critical path: { id, name, a, b }, each 'critical' or the float in days
 //   resultGuards(a, ra, b, rb)  -> { pass, loops, finish, edits, linksAdded }
 //   measures(a, ra, b, rb, h)   -> rows of the Compare table: critical, start changes, links added, health (h(project, res) -> score or null)
-import { loopBlock } from '../../analysis/quality/integrity.js';
+import { loopBlock } from '../../analysis/quality/integrity.ts';
 import { hunksOf } from './boardsReview.js';
 
 export function evalTotal(rows) {

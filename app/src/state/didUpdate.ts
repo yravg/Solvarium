@@ -1,7 +1,7 @@
 // What App.componentDidUpdate does, as a named list (CODE-20). Each entry is one effect of an update: its id says what it keeps in step and
 // `run(app, prev)` does it, in this order (the order of the old inline body). An effect that changes state is listed with `sets: true`.
 // Moving an effect to the action that causes it (the review's end state) is then one entry deleted here; see docs/plans/architecture-refactor.md.
-import { loopBlock } from '../analysis/quality/integrity.js';
+import { loopBlock } from '../analysis/quality/integrity.ts';
 import { lsWrite, UPDATES_KEY } from './shared.ts';
 import { rememberTab } from '../util/userPrefs.ts';
 import { firstLookCheck } from '../agent/firstLookOn.js';

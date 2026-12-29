@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import { writeXlsx } from '../src/analysis/quality/xlsx.js';
+import { writeXlsx } from '../src/analysis/quality/xlsx.ts';
 import {
   extractTabularSource,
   analyzeTabularGrid,

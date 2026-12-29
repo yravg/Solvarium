@@ -8,7 +8,7 @@
 //   kpiText / trendText / mtaText / sCurveText / manpowerText / portfolioText / rulesText / warnLines / controlFollow / parseWeights / progressByDiscipline and the follow-up texts -> markdown or a key. Earned share matches indicators.js earnedFraction: progressPct, else status.
 import { draftIntent } from '../analysis/drafts/drafts.js';
 import { sourceLine } from './answers.ts';
-import { dmy } from '../analysis/forensics/rev.js';
+import { dmy } from '../analysis/forensics/rev.ts';
 import { MEASURES, ruleText } from '../analysis/reports/controlKpis.ts';
 import type { ThresholdRule } from '../analysis/reports/controlKpis.ts';
 import { parseCreditRule } from '../analysis/progress/credit.ts';

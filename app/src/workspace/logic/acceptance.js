@@ -14,7 +14,7 @@
 //   summarize(results) / metrics(results, rcsRows) / resolveReq(id, features, retired) / LICENCES / toMarkdown(results)
 import * as E from '../../engine/engine.js';
 import { spiderToProject, parseSpiderDate, spiderLoad } from '../../io/spider.js';
-import { spiderAnalysis } from '../../analysis/parity/api.js';
+import { spiderAnalysis } from '../../analysis/parity/api.ts';
 import { runHealth } from '../../agent/dcma.js';
 import { houseALike } from './goldenSet.js';
 import { matrixGrid, CLASS_LETTER } from './stakeholderMatrix.js';

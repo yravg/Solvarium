@@ -1,4 +1,4 @@
-// F155 Weather windows (XLG-234, Solvarium for Excel add-in): a weather window and a downtime model (fixed share per vessel or sea-state limits against an Hs series): days lost, moved finish, Apply as a scenario. Logic: analysis/xlg/weather.js weatherDowntime, logic/xlgVessel.js shareDowntime.
+// F155 Weather windows (XLG-234, Solvarium for Excel add-in): a weather window and a downtime model (fixed share per vessel or sea-state limits against an Hs series): days lost, moved finish, Apply as a scenario. Logic: analysis/xlg/weather.ts weatherDowntime, logic/xlgVessel.js shareDowntime.
 import { defineFeature } from '../registry.js';
 
 export default defineFeature({

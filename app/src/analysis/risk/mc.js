@@ -17,7 +17,7 @@
 // resource-constrained runs (opts.rc), and says so in result.engine / result.engineWhy.
 // Hour resolution (opts.hours, the app always sets it, T-45-07): the same draws on the hour grid, see hourEvery().
 import { solveCPM, airl, airlCritical, makeOrder, makeCalendar } from '../../engine/engine.js';
-import { blockRng, inverse, sample, pct, checkOmlp, normal, normCdf } from './sample.js';
+import { blockRng, inverse, sample, pct, checkOmlp, normal, normCdf } from './sample.ts';
 import { groupIndex } from './correlate.ts';
 import { buildKernel, buildCsr } from './cpmKernel.ts';
 import { networkFromXer, networkFromProject } from '../parity/network.js';

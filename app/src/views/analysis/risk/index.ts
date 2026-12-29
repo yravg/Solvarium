@@ -1,4 +1,4 @@
-// risk registry: sub-tab key → screen component (keys match AREAS in src/analysis/context.js).
+// risk registry: sub-tab key → screen component (keys match AREAS in src/analysis/context.ts).
 import Inputs from './Inputs.tsx';
 import Register from './Register.tsx';
 import Results from './Results.tsx';

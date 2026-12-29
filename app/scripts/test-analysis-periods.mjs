@@ -1,9 +1,9 @@
 // Monthly report period + control-log storage (T-38-06). Runs under npm run test:analysis.
 import * as E from '../src/engine/engine.js';
 import { ok, done, riverside, rev, edit, mem } from './forensics-fixture.mjs';
-import { prep, startIso, addDaysIso, wdDiff } from '../src/analysis/forensics/rev.js';
+import { prep, startIso, addDaysIso, wdDiff } from '../src/analysis/forensics/rev.ts';
 import { createStore } from '../src/projects/store.js';
-import * as MO from '../src/analysis/forensics/monthly.js';
+import * as MO from '../src/analysis/forensics/monthly.ts';
 
 const base = riverside(), pb = prep(rev('m0', base)), c0 = pb.cpm;
 // updates that progress exactly as planned at day D

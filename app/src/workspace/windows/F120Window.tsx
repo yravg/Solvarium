@@ -10,7 +10,7 @@ import { useDsv, BookBar, DsvEmpty, Msg, SrcNote, Tbl as RawTbl, WriteBtn, fm, h
 import type { HeldDsvBook } from './dsvkit.tsx';
 import type { BookApi } from './F122kit.tsx';
 import { dashModel } from '../logic/dsvStore.js';
-import { writeXlsx, download } from '../../analysis/quality/xlsx.js';
+import { writeXlsx, download } from '../../analysis/quality/xlsx.ts';
 import { useHostView } from '../logic/hostView.js';
 
 const Tbl = RawTbl as unknown as <R = Record<string, unknown>>(props: {

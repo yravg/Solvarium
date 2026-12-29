@@ -25,7 +25,7 @@ import { indicators, phaseOf } from '../workspace/logic/eva.js';
 import { amountOf, costProgress } from './costActuals.ts';
 import type { CostRowTarget, MappedCostRow } from './costActuals.ts';
 import { finishDayOf } from '../util/finishDay.js';
-import { dmy } from '../analysis/forensics/rev.js';
+import { dmy } from '../analysis/forensics/rev.ts';
 
 export type CostControlIntent = 'variation' | 'costload' | 'reconcile' | 'commitments' | 'cashin' | 'eacmethods' | 'cashflow';
 

@@ -4,7 +4,7 @@
 import { structureList, treeOf } from './structures.js';
 import { makeCtx } from './ctx.js';
 import { levelledForApp } from '../../analysis/parity/spiderLevel.js';
-import { spiderAnalysis } from '../../analysis/parity/api.js';
+import { spiderAnalysis } from '../../analysis/parity/api.ts';
 import { workPerDay } from '../../analysis/parity/spiderFloats.ts';
 import { spendReport, COMMON_FIELDS, PERIODS } from './spendReport.js';
 import { sessionHandlers, putDoc } from './cmdRegBSession.js';

@@ -8,7 +8,7 @@ import * as S from './selectionOps.js';
 import { drivingPath } from './logicReview.js';
 import './logicStrings.js';
 import { stepRows } from './dnd.js';
-import { pathChain, groupKeyOf, blockKeys } from '../../analysis/gantt/filters.js';
+import { pathChain, groupKeyOf, blockKeys } from '../../analysis/gantt/filters.ts';
 
 export const canEditNow = (app) => canEdit(getRole()) && (app.wsRole ? app.wsRole() : 'planner') !== 'viewer';
 /** why an edit is refused: the expired trial (T-15-03) when that is what made the app read-only, else the viewer role */

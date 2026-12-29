@@ -581,7 +581,7 @@ ok(o.groups.get('obs:LAB').label === 'Laborers' && o.root.n === 30 && !o.groups.
   const wnS = (await import('../src/i18n/ws/whatsnew.json', { with: { type: 'json' } })).default;
   eq(HN.GROUPS.flatMap(g => ribbonModel(g.id, ctx, {}).map(c => c.label)).filter(k => !(k in w2.en) && !(k in wnS.en)), [], 'every ribbon cluster caption has a translation');
   // sub-screens of the open analysis screen sit in the ribbon; the Analyse group lists the assurance flow in one menu
-  const { AREAS } = await import('../src/analysis/context.js');
+  const { AREAS } = await import('../src/analysis/context.ts');
   const an = ribbonModel('analyse', { ...ctx, tab: 'assurance', sub: { assurance: 'metrics' } }, { assurance: { label: 'Assurance' } });
   const subs = an.find(c => c.id === 'subs');
   eq(subs && subs.items.map(i => i.key), AREAS.assurance.subs.map(x => 'sub:assurance:' + x.key), 'the ribbon lists every sub-screen of the open analysis screen');

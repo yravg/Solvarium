@@ -1,4 +1,4 @@
-import { outOfSequence } from '../forensics/oos.js';
+import { outOfSequence } from '../forensics/oos.ts';
 import { tr } from '../../i18n/index.js';
 
 const LINK_NAMES = {

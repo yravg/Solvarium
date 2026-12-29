@@ -2,7 +2,7 @@
 // (WBS level 1, period, or revision). Same metrics, same bands, only the population is sliced.
 import { wdBetween } from '../../engine/engine.js';
 import { defOf, evaluate, bandOf } from './metrics.js';
-import { dayFmt } from './schedule.js';
+import { dayFmt } from './schedule.ts';
 
 export type RibbonAxis = 'wbs' | 'period' | 'revision';
 export type RibbonPeriod = 'auto' | 'month' | 'quarter' | 'half' | 'year';

@@ -1,11 +1,11 @@
 // The Spider reserve columns of the Gantt table for a project WITHOUT a Spider source (a day grid project): the same rows the Gantt table
 // already reads from spiderAnalysis(project), computed on the minute net of the day grid schedule (floatReview.dayGridNet). Pure, cached
-// per project object, so calling it from every render is cheap. The Gantt cells (analysis/gantt/spiderCols.js) do not know the difference.
+// per project object, so calling it from every render is cheap. The Gantt cells (analysis/gantt/spiderCols.ts) do not know the difference.
 //
 //   daygridAnalysis(project, startDate)  -> { ok, a: { rows, byCode, net, res }, unmapped } | { ok: false }
 //   daygridDrag(a, calendar)             -> Map code -> { h, d }   DRAG of every activity (re-solves the minute CPM once per activity)
 import { solveTimeCpm } from '../../analysis/parity/timeCpm.js';
-import { computeSpiderDrag } from '../../analysis/parity/spiderDrag.js';
+import { computeSpiderDrag } from '../../analysis/parity/spiderDrag.ts';
 import { dayGridNet, critTypes } from './floatReview.js';
 import { effectiveReview } from './critThreshold.js';
 

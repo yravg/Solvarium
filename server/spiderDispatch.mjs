@@ -28,12 +28,12 @@
 // The same dispatch can be called from a Web Worker (serve pattern) or the API server.
 import { networkFromSpider } from '../app/src/analysis/parity/network.js';
 import { solveTimeCpm } from '../app/src/analysis/parity/timeCpm.js';
-import { spiderAnalysis, spiderF19Options } from '../app/src/analysis/parity/api.js';
-import { computeSpiderDrag } from '../app/src/analysis/parity/spiderDrag.js';
+import { spiderAnalysis, spiderF19Options } from '../app/src/analysis/parity/api.ts';
+import { computeSpiderDrag } from '../app/src/analysis/parity/spiderDrag.ts';
 import { solveSpiderRsc, readSpiderResourceModel, rscDrag, bestOfDispatchVariants } from '../app/src/analysis/parity/spiderRsc.ts';
 import { spiderFloatSet, spiderExportFields, wbsSummaries } from '../app/src/analysis/parity/spiderFloats.ts';
 import { spiderOptimize } from '../app/src/analysis/parity/spiderOptimize.ts';
-import { spiderParity } from '../app/src/analysis/parity/spiderParity.js';
+import { spiderParity } from '../app/src/analysis/parity/spiderParity.ts';
 import { spiderProjectDuration, spiderFinishFloat, spiderCostRollup } from '../app/src/analysis/parity/spiderProject.ts';
 import { runSpiderLevel, LEVEL_FIELDS, LEVEL_DIRECTIONS, LEVEL_VARIANTS, normalizeLevelOptions } from '../app/src/analysis/parity/spiderLevel.js';
 import { reviveProject } from '../app/src/projects/store.js';

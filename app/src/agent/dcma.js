@@ -4,7 +4,7 @@
 // custom set reaches every consumer (Validation tab, Dashboard, agent, pack, portfolio, submittal gate). Findings keep the
 // old shape { id, status, title, message, ids, metric, threshold, items } plus { code, no, group, cat, weight, text }.
 import { runScheme, PRESETS, DEFAULT_SCHEME, defOf, cptText, editableScheme } from '../analysis/quality/metrics.js';
-import { scheduleOf } from '../analysis/quality/schedule.js';
+import { scheduleOf } from '../analysis/quality/schedule.ts';
 
 // Validation tab codes keep the check ids the gate, portfolio and agent already read.
 export const CHECK_ID = { VT1: 'dcma-missing-logic', VT2: 'dcma-missing-successors', VT3: 'dcma-leads', VT4: 'dcma-lag-presence', VT5: 'dcma-fs-only',

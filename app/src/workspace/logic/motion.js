@@ -9,7 +9,7 @@
 //   createProgress(o)               a progress toast that appears only after 300 ms
 //   zoomAt(o)                       Ctrl+wheel zoom anchored at the pointer date
 //   scrub / stepFor                 playback scrub position and the "days per second" rate
-import { levelOf, expandOneLevel } from '../../analysis/gantt/filters.js';
+import { levelOf, expandOneLevel } from '../../analysis/gantt/filters.ts';
 
 export const FLASH_MS = 800, GHOST_MS = 600, ROW_MS = 120, TOAST_MS = 3000, PROGRESS_DELAY_MS = 300, ROW_LIMIT = 2000;
 export const FLASH_COLOR = '#FFF3B0';

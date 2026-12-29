@@ -37,7 +37,7 @@ for (const scheme of ['light', 'dark']) {
     await rate.fill('50'); await pg.click(W + '[data-testid="f185-rates-apply"]'); await pg.waitForTimeout(500);
     ok(/durations set from production rates|No duration changed/.test(await pg.textContent(W + '[data-testid="f185-msg"]')), 'Set durations from rates answers: ' + await pg.textContent(W + '[data-testid="f185-msg"]'));
     await pg.evaluate(async () => {
-      const M = await import('/src/analysis/alice/recipeMatrix.js');
+      const M = await import('/src/analysis/alice/recipeMatrix.ts');
       const H = ['Recipe Name', 'Number', 'Operation name', 'Precedence', 'Crew Type', 'Min. Crews Required', 'Max. Crews Required', 'ALICE duration (hours)'];
       const model = M.parseRecipeMatrix([H, ['Column', 1, 'Erect', '^FS,$FS', 'Steel Crew', 1, 1, '8'], ['Slab', 1, 'Form', '^FS', 'Carpenters', 1, 1, 'el.$.Area/25'], ['Slab', 2, 'Pour', '1FS,$FS', 'Concrete Crew', 1, 1, 'el.$.Area/50']],
         [['Crew', 'Qty. Available', '$/ hour'], ['Steel Crew', 1, 60], ['Carpenters', 2, 50], ['Concrete Crew', 1, 80]]);

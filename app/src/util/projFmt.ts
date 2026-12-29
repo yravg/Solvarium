@@ -7,12 +7,12 @@
 //                               column and the BCWS: spiderActExpenses, the Expenses cost center); else each activity's budget (own cost, or units x rate x duration: activityBac)
 //   durKpi(summary, unit)       the header duration in the Gantt unit ('h' | 'd'), the same text as the project row of the grid
 //   calcHelp(profile, project)  one sentence per calculation profile (day grid: work week and hours a day of the project calendar)
-import { fmtDate as fmtMoment } from '../analysis/parity/units.js';
+import { fmtDate as fmtMoment } from '../analysis/parity/units.ts';
 import { fmtDay } from '../i18n/format.js';
 import { tr, getLocale } from '../i18n/index.js';
 import { activityBac } from '../analysis/gantt/progress.ts';
 import { spiderActExpenses } from '../analysis/gantt/spiderPanes.ts';
-import { fmtFloatValue } from '../analysis/gantt/spiderCols.js';
+import { fmtFloatValue } from '../analysis/gantt/spiderCols.ts';
 
 export interface DayTextOptions {
   minute?: boolean;

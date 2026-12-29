@@ -1,9 +1,9 @@
 // Forensics / time-cost exports and small calculators (Hub cards T-3x, T-4x). Runs under npm run test:analysis.
-import { rowsCsv, rowsMd } from '../src/analysis/forensics/xlsx.js';
-import { eotRows, noticeDeadlines, withNoticeDefault } from '../src/analysis/forensics/eot.js';
+import { rowsCsv, rowsMd } from '../src/analysis/forensics/xlsx.ts';
+import { eotRows, noticeDeadlines, withNoticeDefault } from '../src/analysis/forensics/eot.ts';
 import { tiaRows } from '../src/analysis/forensics/tia.js';
 import { validateCrashInputs } from '../src/crash/validate.js';
-import { logRows } from '../src/analysis/timecost/model.js';
+import { logRows } from '../src/analysis/timecost/model.ts';
 
 let fails = 0;
 const ok = (c, m) => { console.log((c ? '  ✓ ' : '  ✗ ') + m); if (!c) fails++; };
@@ -57,7 +57,7 @@ ok(eotRows({ noticeLimitDays: 5, milestones: [{ id: 'M', name: 'x', contract: '2
 // Riverside revisions (same fixture as test-analysis-forensics.mjs)
 const E = await import('../src/engine/engine.js');
 const { RIVERSIDE } = await import('../src/analysis/demo/riverside.ts');
-const RV = await import('../src/analysis/forensics/rev.js');
+const RV = await import('../src/analysis/forensics/rev.ts');
 const cal = (id, week) => E.makeCalendar(id, id, week, 0, 320);
 const riv = () => ({ key: 'riverside', name: 'Riverside', unit: 'd', horizon: 320, defaultCal: 'Std',
   calendars: { Std: cal('Std', [1, 1, 1, 1, 1, 0, 0]), Site: cal('Site', [1, 1, 1, 1, 1, 1, 0]), Curing: cal('Curing', [1, 1, 1, 1, 1, 1, 1]) },
@@ -107,7 +107,7 @@ console.log('T-35-10 trend report .md');
 
 console.log('T-30-10 change list Markdown / CSV');
 {
-  const DF = await import('../src/analysis/forensics/diff.js');
+  const DF = await import('../src/analysis/forensics/diff.ts');
   const R3 = rv('rev 03', edit(b0, (q, A) => { q.dataDate = 10; A('A1200').dur += 4; A('A1220').preds[0].lag = 3; }));
   const d = DF.diffRevisions(R1, R3), md = DF.changeListMd(d), csv = DF.changeListCsv(d);
   const groups = DF.CATS.filter(([k]) => d.counts[k]);

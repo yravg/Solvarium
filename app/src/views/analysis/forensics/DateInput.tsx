@@ -1,7 +1,7 @@
 import React, { useRef, useState } from 'react';
 import type { ChangeEvent, ReactElement } from 'react';
 import { Input } from '../../../design/ui';
-import { dmy } from '../../../analysis/forensics/rev.js';
+import { dmy } from '../../../analysis/forensics/rev.ts';
 import { tr } from '../../../i18n/index.js';
 
 export interface DateInputProps {

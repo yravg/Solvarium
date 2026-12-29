@@ -6,7 +6,7 @@ import React, { useState, useEffect, useMemo } from 'react';
 import type { CSSProperties } from 'react';
 import { useAppRev, Btn, downloadBytes, printHtml, copyToClipboard } from './c08kit.tsx';
 import { toModel } from '../../analysis/drafts/drafts.js';
-import { ALL_KINDS as KINDS, anyKindOf as kindOf } from '../../analysis/drafts/reviewDrafts.js';
+import { ALL_KINDS as KINDS, anyKindOf as kindOf } from '../../analysis/drafts/reviewDrafts.ts';
 import { draftInputs, buildDraft } from '../../agent/draftChat.js';
 import { build, toHtml } from '../logic/reportFormats.js';
 import { toPptx, PPTX_MIME } from '../../io/pptxWrite.ts';

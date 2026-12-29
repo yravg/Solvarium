@@ -1,6 +1,6 @@
 // XLG-140..144 Solvarium report standard v1.0, the DPR core (board 56; docs/references/vessel-report-standard.md sections 1-6). Pure.
-import { clock, span, moment, momentIso, dm, addDays, dayNo } from './fieldUtil.js';
-import { isIdentity } from './fieldPob.js';
+import { clock, span, moment, momentIso, dm, addDays, dayNo } from './fieldUtil.ts';
+import { isIdentity } from './fieldPob.ts';
 
 export type ExtractionClass = 'A' | 'B' | 'C';
 export type CharterClassCode = 'OP' | 'WX' | 'SBO' | 'SBC' | 'BD' | 'MD';

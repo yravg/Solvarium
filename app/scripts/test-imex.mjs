@@ -141,7 +141,7 @@ console.log('Part I-07: sample datasets for ctl, sdpm, finmat');
   const S = await import('../src/workspace/logic/sampleSets.js');
   const TU = await import('../src/workspace/logic/tutorials.js');
   const { spiderToProject } = await import('../src/io/spider.js');
-  const { spiderAnalysis } = await import('../src/analysis/parity/api.js');
+  const { spiderAnalysis } = await import('../src/analysis/parity/api.ts');
   const { default: c01 } = await import('../src/i18n/ws/c01.json', { with: { type: 'json' } });
   const iso = (ms) => new Date(ms).toISOString().slice(0, 16).replace('T', ' ');
   const load = (key, i = 0) => spiderToProject(JSON.parse(S.SAMPLES[key].files()[i].text)).project;
@@ -169,7 +169,7 @@ console.log('Part I-08: F36 category rail and per-row reference books');
 {
   const C = await import('../src/workspace/logic/compare.js');
   const { riverside, edit } = await import('./forensics-fixture.mjs');
-  const { defaultFieldSettings } = await import('../src/analysis/forensics/diff.js');
+  const { defaultFieldSettings } = await import('../src/analysis/forensics/diff.ts');
   const { default: imex } = await import('../src/i18n/ws/imex.json', { with: { type: 'json' } });
   const base = riverside();
   const mk = (ext) => edit(base, (q) => { q.ext = ext; });

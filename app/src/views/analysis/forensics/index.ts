@@ -1,4 +1,4 @@
-// forensics registry: sub-tab key → screen component (keys match AREAS in src/analysis/context.js).
+// forensics registry: sub-tab key → screen component (keys match AREAS in src/analysis/context.ts).
 import Compare from './Compare.tsx';
 import Windows from './Windows.tsx';
 import HalfStep from './HalfStep.tsx';

@@ -1,5 +1,5 @@
 // F117 Vessel movement (XLG-9): the imported vessel Gantt on a field map (platform coordinates from the workbook) with a day slider, and a
-// time-location chart with the SIMOPS days. Logic: analysis/xlg/tracks.js (Rust door engineApi.xlgTracks), workspace/logic/xlgMap.js.
+// time-location chart with the SIMOPS days. Logic: analysis/xlg/tracks.ts (Rust door engineApi.xlgTracks), workspace/logic/xlgMap.js.
 import { defineFeature } from '../registry.js';
 
 export default defineFeature({

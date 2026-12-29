@@ -2,7 +2,7 @@
 // A target is the value the three-point curve (riskCurves.js) reaches at the required probability; a buffer is the target minus the plan value
 // (most likely by default). Targets are fixed at the baseline; later data dates are scored against them. Pure functions, no state.
 import * as E from '../../engine/engine.js';
-import { fnv1a } from '../../analysis/risk/fingerprint.js';
+import { fnv1a } from '../../analysis/risk/fingerprint.ts';
 import { cdf, quantile, A20_REFERENCE } from './riskCurves.js';
 import { finishTriples, variantProject, a20Project, threeVersions, A20 } from './riskScenarios.js';
 import { cloneProject } from './projectEdit.js';

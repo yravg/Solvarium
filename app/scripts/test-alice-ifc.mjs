@@ -2,7 +2,7 @@
 // read by the existing IFC reader (workspace/logic/ifcBind.js) become recipe elements, a recipe per IFC class, size props from the element box,
 // a level per base height, supports from what each element stands on. Usage: npm run test:alice
 import { readIfc } from '../src/workspace/logic/ifcBind.js';
-import { parseRecipeMatrix, recipeProject } from '../src/analysis/alice/recipeMatrix.js';
+import { parseRecipeMatrix, recipeProject } from '../src/analysis/alice/recipeMatrix.ts';
 import { ifcElements } from '../src/analysis/alice/ifcModel.ts';
 
 let n = 0, fails = 0;

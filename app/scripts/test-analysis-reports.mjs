@@ -2,7 +2,7 @@
 // F37 report pack, F38 narrative + trace. Usage: node scripts/test-analysis-reports.mjs
 import * as E from '../src/engine/engine.js';
 import { createStore } from '../src/projects/store.js';
-import { weekStart, nextReset, planStatus, fmtDmy } from '../src/analysis/reports/plan.js';
+import { weekStart, nextReset, planStatus, fmtDmy } from '../src/analysis/reports/plan.ts';
 import { generateDemoInputs, inputsFor, inputLabel, DEMO_TAG, SETUP_TAG } from '../src/analysis/reports/demoInputs.ts';
 import { RIVERSIDE } from '../src/analysis/demo/riverside.ts';
 import { portfolioRow, scoreSubmission, deficiencyCsv, proposalsFromCsv, applyProposals, returnTemplateCsv, pctOf, sortRows } from '../src/analysis/reports/portfolio.js';
@@ -240,7 +240,7 @@ console.log('screens render (real project)');
   const { mkdtempSync, writeFileSync, rmSync } = await import('node:fs');
   const { join, dirname } = await import('node:path');
   const { fileURLToPath, pathToFileURL } = await import('node:url');
-  const { makeAnalysisContext } = await import('../src/analysis/context.js');
+  const { makeAnalysisContext } = await import('../src/analysis/context.ts');
   const here = dirname(fileURLToPath(import.meta.url));
   const tmp = mkdtempSync(join(here, '../node_modules/.an-reports-'));
   const src = (f) => JSON.stringify(join(here, '../src/views/analysis/', f).split(String.fromCharCode(92)).join('/'));

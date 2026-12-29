@@ -8,8 +8,8 @@ import { BIG, offPage } from '../logic/offPage.js';
 import { createRunLog } from '../logic/calcReport.js';
 import { startLevel } from '../logic/levelRun.js';
 import { runSpiderLevel } from '../../analysis/parity/spiderLevel.js';
-import { defaultDragWorkers, levelAsync } from '../../analysis/parity/spiderDragPool.js';
-import { startSimulation } from '../../analysis/risk/mcPool.js';
+import { defaultDragWorkers, levelAsync } from '../../analysis/parity/spiderDragPool.ts';
+import { startSimulation } from '../../analysis/risk/mcPool.ts';
 import { triInputs } from '../../analysis/risk/benchmark.ts';
 import { useAppRev, Chip, Btn, Sec, Kpi, Bar, runKey } from './c04kit.tsx';
 

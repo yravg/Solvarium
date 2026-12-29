@@ -9,11 +9,11 @@
 //   spiderVals(st)           v.spider for the screens (profile chooser, stamp, stale notice, Level menu, parity card)
 //
 // No second calculation: this file only decides which engine's numbers a screen shows. The day grid, AIRL and the agent are untouched.
-import { spiderAnalysis, spiderF19Options } from '../analysis/parity/api.js';
-import { computeSpiderDrag } from '../analysis/parity/spiderDrag.js';
-import { spiderParity, spiderParityRsc, PARITY_FIELDS } from '../analysis/parity/spiderParity.js';
+import { spiderAnalysis, spiderF19Options } from '../analysis/parity/api.ts';
+import { computeSpiderDrag } from '../analysis/parity/spiderDrag.ts';
+import { spiderParity, spiderParityRsc, PARITY_FIELDS } from '../analysis/parity/spiderParity.ts';
 import { runSpiderLevel, levelledForApp, cpmForApp, LEVEL_FIELDS, rscCriticalPathTest } from '../analysis/parity/spiderLevel.js';
-import { startRscDrag, levelAsync } from '../analysis/parity/spiderDragPool.js';
+import { startRscDrag, levelAsync } from '../analysis/parity/spiderDragPool.ts';
 import { BIG } from '../workspace/logic/offPage.js';
 import { syncSpiderSource, EDIT_KINDS } from '../io/spiderEdit.ts';
 import * as Agent from '../agent/agent.js';
@@ -21,7 +21,7 @@ import { spiderAgentView, spiderFacts, spiderImpact } from '../agent/spiderAnswe
 import { varLoadMode } from '../workspace/logic/varLoad.js';
 import { projectToSpiderJSON, reduceSpiderSource, spiderFingerprint, spiderResourceFingerprint, spiderVariableLoad } from '../io/spider.js';
 import { availableProfiles, effectiveProfile, saveSpiderCalc, loadSpiderCalc } from '../projects/spiderCalc.ts';
-import { fmtDate as fmtMoment, DEFAULT_UNITS } from '../analysis/parity/units.js';
+import { fmtDate as fmtMoment, DEFAULT_UNITS } from '../analysis/parity/units.ts';
 import { tr } from '../i18n/index.js';
 import { normalizeSettings } from '../analysis/gantt/settings.js';
 import { wdBefore } from '../engine/engine.js';
@@ -302,7 +302,7 @@ export const spiderActions: MethodGroup = {
     }
     this.setState((s: any) => ({ display: 'airl', calcRev: (s.calcRev || 0) + 1, menu: null, anim: { ...s.anim, phase: 'idle', playing: false, cursor: plan.events.length } }));
   },
-  /** the run of the open project made off the page (analysis/parity/spiderDragPool.js levelAsync): the same run, the page stays live */
+  /** the run of the open project made off the page (analysis/parity/spiderDragPool.ts levelAsync): the same run, the page stays live */
   spiderRunAsync(this: any, opts: Record<string, any> = {}, project = this.project): Promise<any> {
     const c = this.calcState();
     const { on: _on, ...kept } = c.level;
@@ -334,7 +334,7 @@ export const spiderActions: MethodGroup = {
     this.setState((s: any) => ({ calcRev: (s.calcRev || 0) + 1 }));
   },
   /** RSC drag of the levelled plan: removal + re-levelling, computed on request. One levelling per activity (0.7 / 4.4 / 29 s at 200 / 500 / 1000 activities on one
-   *  thread), so it runs in Web Workers, or in short slices on the page when none can start, with a progress bar and Cancel (analysis/parity/spiderDragPool.js). */
+   *  thread), so it runs in Web Workers, or in short slices on the page when none can start, with a progress bar and Cancel (analysis/parity/spiderDragPool.ts). */
   spiderRscDragRun(this: any): void {
     const run = this.spiderRunOf(this.leveled);
     if (!run || this._spDragJob) return;

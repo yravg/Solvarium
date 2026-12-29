@@ -1,7 +1,7 @@
 // Small helpers shared by the c09 risk windows (F43 F60 F63 F66): number / select inputs, downloads and plain SVG charts. Built on the c04 kit.
 import React, { useEffect, useState } from 'react';
 import type { ChangeEvent, CSSProperties, KeyboardEvent as ReactKeyboardEvent } from 'react';
-import { writeXlsx, download, XLSX_MIME } from '../../analysis/quality/xlsx.js';
+import { writeXlsx, download, XLSX_MIME } from '../../analysis/quality/xlsx.ts';
 
 export { useAppRev, showInGantt, Chip, Btn, Sec, Kpi, Check, Radio, Tabs, Bar, signed, money } from './c04kit.tsx';
 

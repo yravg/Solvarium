@@ -1,10 +1,10 @@
 // XLG-234 golden cases of the scenario and vessel cores for engine-rs/golden/xlg-vessels.json (gen-engine-golden.mjs): weatherDowntime
-// (analysis/xlg/weather.js), vesselUtilisation and simopsWindows (vesselUse.js), transitLeg and distanceTable (tracks.js). The hand-computed
+// (analysis/xlg/weather.ts), vesselUtilisation and simopsWindows (vesselUse.js), transitLeg and distanceTable (tracks.js). The hand-computed
 // campaign of test-xlg-vessels.mjs, edges and refusals (output { error }), and 30 seeded synthetic campaigns (seed 5150, the tracks generator).
 // Synthetic codes PF-01.. only.
-import { weatherDowntime } from '../src/analysis/xlg/weather.js';
+import { weatherDowntime } from '../src/analysis/xlg/weather.ts';
 import { vesselUtilisation, simopsWindows } from '../src/analysis/xlg/vesselUse.ts';
-import { vesselTracks, transitLeg, distanceTable } from '../src/analysis/xlg/tracks.js';
+import { vesselTracks, transitLeg, distanceTable } from '../src/analysis/xlg/tracks.ts';
 import { synth } from './golden-xlg-tracks.mjs';
 
 const run = (fn, input) => { try { return fn(input); } catch (e) { return { error: e.message }; } };

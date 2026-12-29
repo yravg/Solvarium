@@ -67,7 +67,7 @@ console.log('step 4: only the GridCraft frame page may run wasm');
 
 console.log('step 5: the bridge trusts one window, one origin');
 const G = await import('../src/workspace/logic/gridcraftBridge.js');
-const { writeXlsx } = await import('../src/analysis/quality/xlsx.js');
+const { writeXlsx } = await import('../src/analysis/quality/xlsx.ts');
 const book = (rows) => writeXlsx([{ name: 'Plan', rows }, { name: 'Notes', rows: [['n1']] }]);
 {
   const frame = {}, stranger = {};

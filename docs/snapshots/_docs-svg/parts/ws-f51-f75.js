@@ -505,7 +505,7 @@ const P3 = [
   { id: 'ws-f51-f75-f72-library', name: 'From schedule: derive the chart from existing positions', kind: 'io',
     summary: 'Builds a chart from UDFs, then codes, then names and can write positions back as UDFs.',
     detail: 'The From schedule tab makes a chart from where the schedule already records positions (UDFs first, then codes, then names), shows the mapping used, saves it to the chart library, opens, renames or deletes it, and writes positions back as UDFs as one named, undoable change. A schedule with no position data gets a refusal and one question, never an invented axis.',
-    source: 'app/src/workspace/windows/F72Library.jsx, app/src/analysis/tlchart/derive.js',
+    source: 'app/src/workspace/windows/F72Library.jsx, app/src/analysis/tlchart/derive.ts',
     pic: flow('Derive a chart', ['Schedule UDFs', 'codes, names'], ['deriveChart', 'mapping shown'], ['Library chart', 'write back as UDFs'], 'no positions: refusal, never invented') },
   { id: 'ws-f51-f75-f72-ai', name: 'Generate locations by AI', kind: 'agent',
     summary: 'A connected model proposes locations; every id and number is validated here.',

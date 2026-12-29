@@ -1,6 +1,6 @@
 // F54 Monthly control cycle, change requests, new baseline and truncation: the control loop in one window. Cycle (control log, checkpoints, workbook),
 // Corrective action (rework with Accept / Reject), Change request (new baseline BL2 on Accept), Truncate (snapshot project) and Close.
-// Maths and rules: workspace/logic/control.js; the control log and period metrics are the Monthly screen's (analysis/forensics/monthly.js).
+// Maths and rules: workspace/logic/control.js; the control log and period metrics are the Monthly screen's (analysis/forensics/monthly.ts).
 import React from 'react';
 import { tr as i18nTr } from '../../i18n/index.js';
 import * as K from '../logic/control.js';
@@ -9,9 +9,9 @@ import * as T from '../logic/trendTable.js';
 import * as V from '../logic/versions.js';
 import { readRecord } from '../logic/perfInput.js';
 import { dayOf } from '../logic/projectProps.js';
-import { finishActivity } from '../../analysis/forensics/rev.js';
-import { runPeriod, fillMonthlyTemplate, MONTHLY_TEMPLATE } from '../../analysis/forensics/monthly.js';
-import { writeXlsx, download } from '../../analysis/forensics/xlsx.js';
+import { finishActivity } from '../../analysis/forensics/rev.ts';
+import { runPeriod, fillMonthlyTemplate, MONTHLY_TEMPLATE } from '../../analysis/forensics/monthly.ts';
+import { writeXlsx, download } from '../../analysis/forensics/xlsx.ts';
 import { fmtDate, nextPeriod, latestCutoff } from '../../projects/store.js';
 import { createAuditLog } from '../../projects/auditLog.js';
 import { approvalError } from '../logic/approve.js';

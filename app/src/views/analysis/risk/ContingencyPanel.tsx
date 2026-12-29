@@ -8,8 +8,8 @@ import {
   scheduleContingency,
 } from '../../../analysis/risk/contingency.ts';
 import type { ContingencyApplyMode, ContingencyPLevel } from '../../../analysis/risk/contingency.ts';
-import { saveRegister } from '../../../analysis/risk/runState.js';
-import { ciColor } from '../../../analysis/risk/sensitivity.js';
+import { saveRegister } from '../../../analysis/risk/runState.ts';
+import { ciColor } from '../../../analysis/risk/sensitivity.ts';
 import { tr } from '../../../i18n/index.js';
 import { KpiBand, KpiTile, Meter, Section, Segmented, StatusPill, Table, Th } from '../../../design/ui';
 import { fmtFinish, pctS } from './common.tsx';

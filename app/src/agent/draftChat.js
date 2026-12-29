@@ -18,18 +18,18 @@
 import { draftFacts } from '../analysis/drafts/facts.ts';
 import { draft, draftIntent, kindOf } from '../analysis/drafts/drafts.js';
 import { tiaRun } from '../analysis/forensics/tia.js';
-import { contractDates, loadRegister } from '../analysis/forensics/eot.js';
-import { tiaStoreFor, projectKey } from '../analysis/forensics/stores.js';
+import { contractDates, loadRegister } from '../analysis/forensics/eot.ts';
+import { tiaStoreFor, projectKey } from '../analysis/forensics/stores.ts';
 import { loadRevisions } from '../analysis/forensics/revisions.ts';
 import { bestEffort } from '../util/safe.js';
-import { reviewIntent, reviewDraft, isReviewKind, anyKindOf, actFacts } from '../analysis/drafts/reviewDrafts.js';
+import { reviewIntent, reviewDraft, isReviewKind, anyKindOf, actFacts } from '../analysis/drafts/reviewDrafts.ts';
 import { reviewRegister } from '../analysis/drafts/review.ts';
 import { readComments, mapComments, COMMENT_ASK } from '../analysis/drafts/comments.ts';
 import { evaCompute } from '../workspace/logic/eva.js';
 import * as Agent from './agent.js';
 import { trendOverUpdates } from '../analysis/reports/controlKpis.ts';
 import { proposeRisks } from '../analysis/risk/register.js';
-import { prep } from '../analysis/forensics/rev.js';
+import { prep } from '../analysis/forensics/rev.ts';
 import { pendingProposals } from './peopleChat.ts';
 import { createAuditLog, normalizeRow } from '../projects/auditLog.js';
 import { HANDOVER_KIND, handoverTo } from '../analysis/drafts/handover.ts';
@@ -45,7 +45,7 @@ export async function draftInputs(app) {
   let contract = [], events = [];
   try { contract = contractDates(loadRegister(key, ctx.project, ctx.startDate)); } catch (e) { bestEffort('no EoT register: contract dates stay missing')(e); }
   try { events = tiaStoreFor(ctx).events() || []; } catch (e) { bestEffort('no event library: the EoT letter names the event as missing')(e); }
-  const risks = await import('../analysis/risk/runState.js').then(m => { const st = m.regStore(ctx); return st ? st.list() : []; }, bestEffort('no risk register: the MPR names the risks as missing')) || []; // WF-T12 the MPR risks
+  const risks = await import('../analysis/risk/runState.ts').then(m => { const st = m.regStore(ctx); return st ? st.list() : []; }, bestEffort('no risk register: the MPR names the risks as missing')) || []; // WF-T12 the MPR risks
   const pack = await import('./claimsApp.ts').then(m => m.claimPackInputs(app, revisions)).then(x => x, (e) => { bestEffort('no claim pack inputs: the pack names what to log')(e); return null; }); // WF-T11 claim pack
   let pending = [], log = []; // WF-T20 the hand-over note: the chat's pending cards and who accepted what
   try { pending = pendingProposals(((app.state || {}).agent || {}).msgs); } catch (e) { bestEffort('no chat: the hand-over note lists no pending proposal')(e); }

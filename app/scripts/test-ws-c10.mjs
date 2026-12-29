@@ -11,7 +11,7 @@ import '../src/i18n/ws/register.js';
 import c10 from '../src/i18n/ws/c10.json' with { type: 'json' };
 import * as E from '../src/engine/engine.js';
 import { spiderToProject } from '../src/io/spider.js';
-import { spiderAnalysis } from '../src/analysis/parity/api.js';
+import { spiderAnalysis } from '../src/analysis/parity/api.ts';
 import { sd } from './spider-synth.mjs';
 
 const root = join(dirname(fileURLToPath(import.meta.url)), '..');
@@ -571,7 +571,7 @@ section('about: size meter, file naming, offline table, platforms, privacy, cras
 import * as PV from '../src/workspace/logic/plansView.js';
 import { PLANS as PLANS_FOR_TEST } from '../src/billing/plans.js';
 import { PLANS } from '../src/billing/plans.js';
-import { planStatus as realStatus, FREE_PLAN as REAL_FREE } from '../src/analysis/reports/plan.js';
+import { planStatus as realStatus, FREE_PLAN as REAL_FREE } from '../src/analysis/reports/plan.ts';
 const FREE_PLAN = { ...REAL_FREE, activeLimit: 2 }; // the fixtures below have 3 rows: a small cap shows the downgrade; the real 20 is asserted in the catalogue
 import { canEdit } from '../src/projects/role.js';
 section('plans view: catalogue, cap statement, projects on the plan, downgrade, refusals, cap what-if');
@@ -643,7 +643,7 @@ section('plans view: catalogue, cap statement, projects on the plan, downgrade, 
 
   // status codes
   eq(['limit', 'project_archived', 'no_slot', 'unknown_action', 'project_read_only', 'not_found', 'already_archived', 'not_archived'].map(PV.httpFor), [402, 402, 402, 402, 402, 404, 409, 409], 'HTTP status per refusal code');
-  const planSrc = readFileSync(join(root, 'src/analysis/reports/plan.js'), 'utf8');
+  const planSrc = readFileSync(join(root, 'src/analysis/reports/plan.ts'), 'utf8');
   const srvSrc = readFileSync(join(root, '..', 'server/plans.mjs'), 'utf8');
   const found = new Set([...(planSrc + srvSrc).matchAll(/code: '([a-z]+(?:_[a-z]+)*)'/g)].map(m => m[1]));
   eq([...found].sort(), [...PV.ERROR_CODES].sort(), 'ERROR_CODES are exactly the refusal codes in plan.js and server/plans.mjs');

@@ -4,14 +4,14 @@
 import React from 'react';
 import { lobBalance } from '../logic/lobBalance.js';
 import { fieldCatalog, setupOf, lobModel, lobScene, lobSvg, lobPrintHtml, zoneStatus, zonesFromPoints, autoPlaceByZone, LINE_FORMS, STATUS_COLORS } from '../logic/lob.js';
-import { download } from '../../analysis/quality/xlsx.js';
+import { download } from '../../analysis/quality/xlsx.ts';
 import F72Library from './F72Library.tsx';
 import * as ED from '../logic/lobEdit.js';
 import * as ZE from '../logic/zoneEdit.js';
 import { LOC_TEMPLATES, generateLocations, layoutsOf, snapshotLayout, applyLayout, removeLayout, renameLayout } from '../logic/lobAi.js';
 import { bestEffort } from '../../util/safe.js';
 import ui6 from '../../i18n/ws/ui6.json' with { type: 'json' };
-import { drivingPreds } from '../../analysis/forensics/windows.js';
+import { drivingPreds } from '../../analysis/forensics/windows.ts';
 import { printHtml } from './c08kit.tsx';
 import { addStrings } from '../../i18n/index.js';
 import strings from '../../i18n/ws/pl2o.json' with { type: 'json' };

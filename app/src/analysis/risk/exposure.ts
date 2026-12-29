@@ -1,6 +1,6 @@
 // LD and standby exposure from a run (F29, F30). The LD date is always an input from the
 // Contract/EoT register (engine day index); nothing here derives it from the schedule.
-import { pct } from './sample.js';
+import { pct } from './sample.ts';
 import { ldRows, ldRefText, ldComplete, ldMissingParts, LD_REF_FIELDS } from '../timecost/costs.js';
 
 export interface PercentilesTriple {

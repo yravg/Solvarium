@@ -1,10 +1,10 @@
 import { useMemo } from 'react';
 import type { ReactElement } from 'react';
 import { wdBetween } from '../../../engine/engine.js';
-import { idxDate, dateIdx, k, replay, scenarioColumns } from '../../../analysis/timecost/model.js';
+import { idxDate, dateIdx, k, replay, scenarioColumns } from '../../../analysis/timecost/model.ts';
 import { crashModel } from '../../../analysis/timecost/crash.js';
 import { priceProject } from '../../../analysis/timecost/costs.js';
-import { rowsCsv, download } from '../../../analysis/forensics/xlsx.js';
+import { rowsCsv, download } from '../../../analysis/forensics/xlsx.ts';
 import { tr } from '../../../i18n/index.js';
 import { Table, Th } from '../../../design/ui';
 import type { CrashHookResult } from './useCrash.ts';

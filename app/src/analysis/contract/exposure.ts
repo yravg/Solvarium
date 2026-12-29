@@ -8,9 +8,9 @@
 //   Draft and empty rows (no exhibit + clause + page, see costs.js ldRows) are left out of rows and total; drafts lists the draft ones.
 // units : lateness is in WORKING days (LD / EoT), never the calendar days of NTP / CD (xlg). exposure in the LD currency.
 // week  : shortcut: a per-week rate is charged pro rata per working day of a 5-day week (rate / 5), not per calendar day (rate / 7); upgrade when a form states its own pro-rata rule.
-import { wdBetweenIso } from '../forensics/eot.js';
+import { wdBetweenIso } from '../forensics/eot.ts';
 import { updateCycle } from '../../agent/update/periodUpdate.ts';
-import { prep, finishIso, finishActivity } from '../forensics/rev.js';
+import { prep, finishIso, finishActivity } from '../forensics/rev.ts';
 
 export interface ContractMilestoneInput {
   id: string;

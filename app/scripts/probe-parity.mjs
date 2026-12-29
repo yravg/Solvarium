@@ -19,7 +19,7 @@ import { sprjToSpiderJSON } from '../src/io/sprj.js';
 import { networkFromSpider } from '../src/analysis/parity/network.js';
 import { solveTimeCpm } from '../src/analysis/parity/timeCpm.js';
 import { spiderExportFields, spiderSummary } from '../src/analysis/parity/spiderFloats.ts';
-import { computeSpiderDrag } from '../src/analysis/parity/spiderDrag.js';
+import { computeSpiderDrag } from '../src/analysis/parity/spiderDrag.ts';
 import { runSpiderLevel, runSpiderRscDrag } from '../src/analysis/parity/spiderLevel.js';
 import { stepsWork } from '../src/analysis/parity/spiderRsc.ts';
 import { spiderLoad } from '../src/io/spider.js';

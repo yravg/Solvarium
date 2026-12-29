@@ -26,14 +26,14 @@ import { limitsForEngine, limitPeriodsText } from '../src/workspace/logic/limitU
 import * as C from '../src/workspace/logic/costModel.js';
 import * as M from '../src/workspace/logic/materials.js';
 import { levelResults, withResourceLinks, withoutResourceLinks, storedResourceLinks, replayJ12051, storeSpiderResourceLinks, dropSpiderResourceLinks, spiderStoredLinks } from '../src/workspace/logic/levelResults.js';
-import { spiderAnalysis } from '../src/analysis/parity/api.js';
+import { spiderAnalysis } from '../src/analysis/parity/api.ts';
 import { limitStrip, LIMIT_STEPS, dcmaBands, timeUnits, rebandTable, portfolioView, normalizeProps, dayOf, isoOf, deadlineWdOf, finishDayOfWd, floatRows, criticalCount, thresholdCounts, riskClass, rebandRegister, newProjectPayload } from '../src/workspace/logic/projectProps.js';
 import { synthDayProject, runBench, BENCHES, hashRun, determinism, capacityRows, storageUsage, moneyCheck } from '../src/workspace/logic/perfMonitor.js';
 import { runBenchSearch, suiteChips } from '../src/workspace/logic/levelBench.js';
 import { levelFollowUps } from '../src/workspace/logic/levelRun.js';
 import { checkpointG1, referenceRows, SYNTHETIC_RSC, benchSynthetic, benchOpenProject, benchHouseA, benchPsplib, goalMeter, benchCsv, benchMarkdown } from '../src/workspace/logic/levelBench.js';
 import { thresholdCritical, reviewSettings, criticalSettings, applyReview, effectiveReview } from '../src/workspace/logic/critThreshold.js';
-import { scheduleOf } from '../src/analysis/quality/schedule.js';
+import { scheduleOf } from '../src/analysis/quality/schedule.ts';
 import { createCalcState, indicatorModel, staleNote } from '../src/workspace/logic/calcState.js';
 import { tr } from '../src/i18n/index.js';
 import { readFileSync, readdirSync } from 'node:fs';

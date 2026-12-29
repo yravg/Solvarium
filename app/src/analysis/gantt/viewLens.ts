@@ -1,6 +1,6 @@
 // The Gantt toolbar View lens (Spider's Level / Structure / Layout strip in one button): what the button reads and the popover lists.
 import { STRUCTURES } from './settings.js';
-import { levelOf } from './filters.js';
+import { levelOf } from './filters.ts';
 
 export interface LensLayoutOption {
   id: string;

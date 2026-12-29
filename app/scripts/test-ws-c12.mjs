@@ -10,7 +10,7 @@ import * as RM from '../src/workspace/logic/resModel.js';
 import * as WS from '../src/workspace/logic/wsSettings.js';
 import * as LC from '../src/workspace/logic/locale.js';
 import { paletteOf, lineColorsOf, PALETTE_DEFAULT } from '../src/workspace/logic/ganttPanes.js';
-import { fmtFloatValue } from '../src/analysis/gantt/spiderCols.js';
+import { fmtFloatValue } from '../src/analysis/gantt/spiderCols.ts';
 import { normalizeSettings } from '../src/analysis/gantt/settings.js';
 import * as AY from '../src/workspace/logic/a11y.js';
 import { matchShellKey } from '../src/workspace/logic/shell.js';
@@ -18,7 +18,7 @@ import { keyCommand } from '../src/workspace/logic/motion.js';
 import { appearanceCss } from '../src/workspace/logic/appearance.js';
 import { ganttSvg } from '../src/analysis/gantt/svgExport.ts';
 import { evaColor, critKind, critCss } from '../src/util/userPrefs.ts';
-import { writeXlsx } from '../src/analysis/quality/xlsx.js';
+import { writeXlsx } from '../src/analysis/quality/xlsx.ts';
 
 let fails = 0, passes = 0;
 const ok = (c, m) => { console.log((c ? '  ✓ ' : '  ✗ ') + m); c ? passes++ : fails++; };

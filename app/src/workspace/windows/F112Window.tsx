@@ -1,10 +1,10 @@
 // F112 As-planned vs as-built (AUD2-D3): a baseline version of the open project against an update, per activity planned vs actual (or forecast)
-// start, finish and duration, variances, the slipped activities and a bar chart of the largest finish slips. Logic: analysis/forensics/asBuilt.js.
+// start, finish and duration, variances, the slipped activities and a bar chart of the largest finish slips. Logic: analysis/forensics/asBuilt.ts.
 import React, { useEffect, useMemo, useState } from 'react';
-import { asPlannedAsBuilt, asBuiltMd, MIP_ASBUILT } from '../../analysis/forensics/asBuilt.js';
+import { asPlannedAsBuilt, asBuiltMd, MIP_ASBUILT } from '../../analysis/forensics/asBuilt.ts';
 import { withBaselineRevision } from '../../analysis/forensics/baselineRevision.ts';
 import { loadRevisions } from '../../views/analysis/forensics/useRevisions.js';
-import { download } from '../../analysis/forensics/xlsx.js';
+import { download } from '../../analysis/forensics/xlsx.ts';
 import { useAppRev, Btn, Sec, Kpi, Chip, Check, signed, showInGantt } from './c04kit.tsx';
 
 export interface RevisionEntry {

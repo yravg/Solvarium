@@ -16,7 +16,7 @@
 // assignRows holds the rules and is the reference: engine-rs solvarium-fields assign.rs is the same rules, engineApi.fieldsAssign runs one or the other
 // over a block of activities, every cell reads that batch.
 import { readAssignments, extOf } from '../resModel.js';
-import { spiderAnalysis } from '../../../analysis/parity/api.js';
+import { spiderAnalysis } from '../../../analysis/parity/api.ts';
 import { asgTree } from '../../../analysis/gantt/asgTree.ts';
 import { engineApi } from '../../../engine/engineApi.js';
 

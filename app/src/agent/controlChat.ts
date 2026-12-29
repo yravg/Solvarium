@@ -15,8 +15,8 @@ import * as A from './controlAnswers.ts';
 import { factsOf } from './answersApp.ts';
 import { draftFacts } from '../analysis/drafts/facts.ts';
 import { runHealth, schemeLabel } from './dcma.js';
-import { projectKey } from '../analysis/forensics/stores.js';
-import { contractDates, loadRegister } from '../analysis/forensics/eot.js';
+import { projectKey } from '../analysis/forensics/stores.ts';
+import { contractDates, loadRegister } from '../analysis/forensics/eot.ts';
 import { bestEffort } from '../util/safe.js';
 
 export interface ControlTurnDeps {

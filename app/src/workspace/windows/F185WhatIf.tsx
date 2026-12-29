@@ -1,14 +1,14 @@
 // F185 What if tab (ALICE parity G25 What If card, G12 solutions scatter; docs/roadmap/alice-parity.md). The card: Describe What's Different,
 // Saturate all resources, LABOR / EQUIPMENT counts, MATERIALS stock, RATES values; Run adds the scenario to the list with its working days, cost
-// and deltas against the schedule (analysis/alice/whatIf.js). Generate solutions runs the strategy generator (logic/generate.js) and every
+// and deltas against the schedule (analysis/alice/whatIf.ts). Generate solutions runs the strategy generator (logic/generate.js) and every
 // solution is re-scored with the same cost as the scenarios, so all points share one time-vs-cost scatter. Click a point: its card, then Apply.
 import React, { useMemo, useState } from 'react';
 import { tr } from '../../i18n/index.js';
 import { Sec, Btn, Chip, Check } from './c04kit.tsx';
-import { evaluate, whatIf, compare } from '../../analysis/alice/whatIf.js';
+import { evaluate, whatIf, compare } from '../../analysis/alice/whatIf.ts';
 import { cashCheck } from '../../analysis/alice/materials.ts';
 import { histogramGeometry } from '../logic/histogram.js';
-import { lockedNames } from '../../analysis/saturateLock.js';
+import { lockedNames } from '../../analysis/saturateLock.ts';
 import { generateStrategies } from '../logic/generate.js';
 
 const money = (v: number): string => Math.round(v).toLocaleString('en-GB');

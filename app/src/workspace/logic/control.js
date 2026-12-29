@@ -1,5 +1,5 @@
 // F54 Monthly control cycle, corrective actions, change requests, new baseline, closing and truncation. Pure over day-grid projects and forensic
-// revisions; the control log and the period metrics are the existing ones (analysis/forensics/monthly.js), the cost at completion is F46's forecast.
+// revisions; the control log and the period metrics are the existing ones (analysis/forensics/monthly.ts), the cost at completion is F46's forecast.
 //
 //   cycleRows(revs)              one row per revision: measured month-end, baseline, status (Confirmed / Probable / Unknown), period metrics, finish, vs BL
 //   itemCost(project, item)      cost of an action / change item and the formula text, e.g. "24 h x (2 x 100.00)"
@@ -9,8 +9,8 @@
 //   truncate(project, o)         the work after / before the data date, or an interval, with a treatment for links from removed work
 //   checkpoints(trend, names)    the control checkpoint strip m1..mN
 import * as E from '../../engine/engine.js';
-import { controlLog, periodMetrics } from '../../analysis/forensics/monthly.js';
-import { finishIso, finishActivity, wdDiff } from '../../analysis/forensics/rev.js';
+import { controlLog, periodMetrics } from '../../analysis/forensics/monthly.ts';
+import { finishIso, finishActivity, wdDiff } from '../../analysis/forensics/rev.ts';
 import { activityBac } from '../../analysis/gantt/progress.ts';
 import { forecastCost } from './eva.js';
 import { hpdOf } from './perfInput.js';

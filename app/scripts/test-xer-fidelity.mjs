@@ -9,7 +9,7 @@ import { solveTimeCpm } from '../src/analysis/parity/timeCpm.js';
 import { activityBac } from '../src/analysis/gantt/progress.ts';
 import { stepsPct } from '../src/workspace/logic/inspector.js';
 import { evaCompute } from '../src/workspace/logic/eva.js';
-import { scheduleOf } from '../src/analysis/quality/schedule.js';
+import { scheduleOf } from '../src/analysis/quality/schedule.ts';
 import { evaluate, defOf } from '../src/analysis/quality/metrics.js';
 
 let fail = 0;

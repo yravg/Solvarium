@@ -7,7 +7,7 @@ import '../src/i18n/ws/register.js';
 import * as S from '../src/workspace/logic/sampleSets.js';
 import * as TU from '../src/workspace/logic/tutorials.js';
 import { spiderToProject } from '../src/io/spider.js';
-import { spiderAnalysis } from '../src/analysis/parity/api.js';
+import { spiderAnalysis } from '../src/analysis/parity/api.ts';
 import { runSpiderLevel } from '../src/analysis/parity/spiderLevel.js';
 import { readTsvSet } from '../src/workspace/logic/spiderTsv.js';
 import c01 from '../src/i18n/ws/c01.json' with { type: 'json' };

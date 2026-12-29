@@ -11,7 +11,7 @@ import { Sec, Btn, Chip, Check, Tabs, useAppRev } from './c04kit.tsx';
 import { readSchedule } from '../../io/readSchedule.js';
 import { sampleEvent } from '../../projects/demoFiles.ts';
 import SampleChoice from './SampleChoice.tsx';
-import { parseRecipeMatrix, recipeWorkbook, csvRows, exportRecipeMatrix, slug } from '../../analysis/alice/recipeMatrix.js';
+import { parseRecipeMatrix, recipeWorkbook, csvRows, exportRecipeMatrix, slug } from '../../analysis/alice/recipeMatrix.ts';
 import { amountProblems } from '../../analysis/alice/formula.ts';
 import { roundInterval } from '../../analysis/alice/roundUp.ts';
 import { recipeStatus, copyRecipe, deleteRecipe, updateOp, mergeRecipes, libraryAdd, fromLibrary, recipeGraph, rebuild, setSequences } from '../../analysis/alice/recipeEdit.ts';
@@ -20,7 +20,7 @@ import { WORKWEEKS } from '../../analysis/alice/operations.ts';
 import { autoParametrize } from '../../analysis/alice/autoParam.ts';
 import { rateDurations } from '../../analysis/alice/rateDur.ts';
 import { crewLike } from '../logic/generate.js';
-import { writeXlsx, download, XLSX_MIME } from '../../analysis/quality/xlsx.js';
+import { writeXlsx, download, XLSX_MIME } from '../../analysis/quality/xlsx.ts';
 import F185WhatIf from './F185WhatIf.tsx';
 import F185Zones from './F185Zones.tsx';
 

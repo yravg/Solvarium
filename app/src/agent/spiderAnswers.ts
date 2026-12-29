@@ -1,5 +1,5 @@
 // What the chat agent says on a project that runs on the Spider minute engine. The agent must answer from the SAME numbers the Gantt shows
-// (state/ganttView.js reads spiderAnalysis(project) rows and runSpiderLevel rows through analysis/gantt/spiderCols.js spiderCell and the header's
+// (state/ganttView.js reads spiderAnalysis(project) rows and runSpiderLevel rows through analysis/gantt/spiderCols.ts spiderCell and the header's
 // moment format), so every figure here is read from those rows and formatted by the same functions: no second calculation.
 //
 //   spiderAgentView({ project, sd, fmt, unit, drag })  -> the view the answers read: { kind: 'cpm' | 'rsc', label, rows, headline(), when(id), tf(id), rc(id), critical(id), ... }
@@ -11,7 +11,7 @@
 //   spiderImpact(...)                             before / after of a proposal on the Spider engine (state/spider.js builds the edited sources)
 //
 // Floats are stated with their unit (h, and the same in days of the activity's own mean working day); dates carry the time of day.
-import { spiderCell } from '../analysis/gantt/spiderCols.js';
+import { spiderCell } from '../analysis/gantt/spiderCols.ts';
 
 export interface SpiderFmt {
   date: (ms: number) => string;

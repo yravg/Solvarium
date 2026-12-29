@@ -9,7 +9,7 @@ import { networkFromXer } from './network.js';
 import { solveTimeCpm } from './timeCpm.js';
 import { engineApi } from '../../engine/engineApi.js';
 import { p6Certificates } from './certify.ts';
-import { fmtDate, fmtHours } from './units.js';
+import { fmtDate, fmtHours } from './units.ts';
 
 export interface ParityCal {
   idx: (t: number) => number;

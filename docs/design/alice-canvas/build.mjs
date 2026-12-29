@@ -412,7 +412,7 @@ board({
     must: ['Title Explore Scenarios, Compare Solutions (greyed until two are ticked), + What If', 'Plot / Hide Solutions colour dots', 'Chart Cost x $1000 against Time in Calendar Days, one colour per scenario', 'N Scenarios cards: name, colour, warning mark, day range, cost range, gear menu', 'What If card: Name, Describe What\'s Different, Reset, Create Solution, Saturate all resources, tabs LABOR / EQUIPMENT / MATERIALS / RATES'],
     motion: [['New scenario', 'card slides in 160 ms, dots fade in'], ['Reduce Motion', 'instant']],
     stories: [['G25', 'built', 'What If levers'], ['G29', 'built', 'Scenarios keep their snapshot'], ['A10-1', 'partial', 'Explore Scenarios page', 'levers and list in F185 What if', 'chart page, colour per scenario, card fields Name / Describe / Reset']],
-    where: '<span><b>Code:</b> <code>alice/whatIf.js</code>, <code>windows/F185WhatIf.jsx</code>.</span>',
+    where: '<span><b>Code:</b> <code>alice/whatIf.ts</code>, <code>windows/F185WhatIf.jsx</code>.</span>',
   },
 });
 

@@ -1,6 +1,6 @@
 // WF-T19 forensic delay and recovery from the chat (CLAIMS-06, CLAIMS-07, CLAIMS-10, CLAIMS-19, CLAIMS-12, CLAIMS-17). Pure part: the route
 // tests, the readers of the question (anticipated events, recovery target) and the answer texts. Every number comes from the caller
-// (agent/forensicApp.js) out of the existing analyses: update windows (analysis/forensics/windows.js, MIP 3.3), as-planned vs as-built
+// (agent/forensicApp.js) out of the existing analyses: update windows (analysis/forensics/windows.ts, MIP 3.3), as-planned vs as-built
 // (asBuilt.js, MIP 3.1 / 3.2), collapsed as-built (collapsed.js, MIP 3.8), measured mile (measuredMile.js), the recovery cuts (the open
 // schedule's CPM, or crash to least cost with the Time-Cost slopes) and the what-if copies (the agent's own edit rules). No React, no storage.
 //
@@ -105,7 +105,7 @@ export function windowsText(w: ReadonlyArray<Record<string, any>>, f: Record<str
   else lines.push('- No window moved the finish later.');
   if (skipped.length) lines.push(`- Left out (the version does not schedule): ${skipped.join(', ')}.`);
   lines.push('- The movement is observed between consecutive updates; it does not assign responsibility. Say "is there concurrency in W2" for the concurrency reading, or open Forensics · Windows for the float-erosion chart.',
-    '', src('Update windows (analysis/forensics/windows.js windowList, windowPaths, windowEvents) on the saved versions and the delay event log', f));
+    '', src('Update windows (analysis/forensics/windows.ts windowList, windowPaths, windowEvents) on the saved versions and the delay event log', f));
   return lines.join('\n');
 }
 
@@ -122,7 +122,7 @@ export function asBuiltText(v: Record<string, any>, base: string, events: Readon
     s.slice(0, max).map((r) => [`${r.id} ${r.name}`, dmy(r.plannedFinish), dmy(r.builtFinish), sg(r.finishVar), `${r.plannedDur} → ${r.builtDur}`, st[r.state], (byAct.get(r.id) || []).join(', ') || '—'])));
   if (s.length > max) lines.push(`- … ${s.length - max} more in As-planned vs as-built (F112), with the Excel export.`);
   lines.push('', events.length ? `- **Causes in the event log:** ${events.map((e) => `${e.id} ${e.title} (${list(e.ids, 4)})`).join('; ')}.` : '- **Causes:** no logged delay event names a slipped activity, so the variances are not linked to a cause yet (log them in Forensics · TIA, or attach the letters and ask "log these delay events").');
-  lines.push('- Observational: it shows where the dates moved, not why or who is responsible.', '', src('As-planned vs as-built (analysis/forensics/asBuilt.js) on the saved versions, and the delay event log', f));
+  lines.push('- Observational: it shows where the dates moved, not why or who is responsible.', '', src('As-planned vs as-built (analysis/forensics/asBuilt.ts) on the saved versions, and the delay event log', f));
   return lines.join('\n');
 }
 

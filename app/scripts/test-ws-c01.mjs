@@ -366,7 +366,7 @@ section('F01 Part C: calculated data, links, additional');
 {
   const AC = await import('../src/workspace/logic/activityCalc.js'), SPI = await import('../src/io/spider.js');
   const ST = await import('../src/workspace/logic/structures.js'), IN = await import('../src/workspace/logic/interruptions.js');
-  const { spiderAnalysis } = await import('../src/analysis/parity/api.js');
+  const { spiderAnalysis } = await import('../src/analysis/parity/api.ts');
   const { build, act, link } = await import('./spider-synth.mjs');
   const sp = SPI.spiderToProject(build({ acts: [act('A', 16), act('B', 32), act('C', 8)], links: [link('A', 'C'), link('B', 'C', 'SS', 4, 'Hour', 'RC'), { ...link('B', 'C', 'FF'), f_UseInSched: 'No' }] })).project;
   const an = spiderAnalysis(sp), by = (c) => an.byCode.get(c), txt = (rows, k) => rows.find(r => r.key === k);

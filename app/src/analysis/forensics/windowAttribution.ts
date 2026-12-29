@@ -1,6 +1,6 @@
 import { engineApi } from '../../engine/engineApi.js';
-import { addDaysIso, dataDateIso, daysBetweenIso, finishActivity, finishIso, prep, wdDiff } from './rev.js';
-import { windowPaths } from './windows.js';
+import { addDaysIso, dataDateIso, daysBetweenIso, finishActivity, finishIso, prep, wdDiff } from './rev.ts';
+import { windowPaths } from './windows.ts';
 
 export type DelayParty = 'employer' | 'contractor' | 'neutral';
 
