@@ -41,6 +41,18 @@ export function structurePaths(records: RecordRow[], codes: string[]) {
   return Object.fromEntries(Array.from(members, ([id, node]) => [codes[id], paths.get(node)]));
 }
 
+export function departmentMembers(tables:Table[],owner:string,codes:string[]) {
+  if(!owner || !codes.length)return;
+  const matches=tables.filter(t=>t.kind===118 && t.records.length===1).flatMap(t=>{
+    const row=t.records[0];
+    if(tag(row,1)!==owner || tag(row,482)!=='0')return [];
+    const ids=indices(row.blob,4);
+    if(!ids.length || new Set(ids).size!==ids.length || ids.some(i=>!codes[i]))return [];
+    return [ids.map(i=>codes[i])];
+  });
+  return matches.length===1 ? matches[0] : undefined;
+}
+
 export function savedProfiles(tags:RecordRow['tags'],json:any) {
   const pairs=new Map<string,[number?,number?]>();
   for(const [key,type,value] of tags){
@@ -192,6 +204,10 @@ export function attachViewSource(bytes: Uint8Array, json: any, project: any) {
   for (const mode of imported.modes) {
     const g = mode.gantt;
     for (const { query } of mode.panes) {
+      if(query.source==='resource' && query.owner?.type==='obs'){
+        const resources=departmentMembers(tables,query.owner.id,(json.resources || []).map((r:any)=>r.Code));
+        if(resources)query.raw={...query.raw,resourceMembers:resources};
+      }
       if (query.source === 'resource' && query.ids && query.raw.series.some((s: any) => /^P CenterRes:/.test(s.text))) {
         query.ids = [...new Set(query.ids.flatMap((id: string) => centres.get(id) || [id]))];
       }

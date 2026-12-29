@@ -25,6 +25,20 @@ export function savedFilter(source: string) {
   return (row: Row) => groups.some(group => group.every(test => test!(row)));
 }
 
+export function materialRollup(tree:Row,field:string,amounts:Row) {
+  const totals=new Map<string,number>();
+  for(const [id,amount] of Object.entries(amounts)){
+    const path=tree.paths[id];
+    if(typeof path!=='string' || !Number.isFinite(+amount))continue;
+    let key='';
+    for(const part of path.split(' / ')){
+      key=key ? key+' / '+part : part;
+      if(tree.groups[key])totals.set(key,(totals.get(key)||0)+Number(amount));
+    }
+  }
+  for(const [key,value] of totals)if(tree.groups[key][field]==null)tree.groups[key]={...tree.groups[key],[field]:value};
+}
+
 export function spiderView(mode: Row, project: Row) {
   const g: SpiderGanttConfig = mode.gantt;
   const tree = savedTree(project.spiderSource,g.structure || '');
@@ -68,6 +82,7 @@ export function spiderView(mode: Row, project: Row) {
     return { ...pane, query: { ...q, owner: { ...q.owner, id: queryPhases.get(q.owner.id) } } };
   }) });
   const cols = (Array.isArray(g.columns) ? g.columns : []).filter(c => typeof c?.field === 'string' && /^\S{1,100}$/.test(c.field)).slice(0, 200);
+  if(tree)for(const c of cols)if(c.field.startsWith('m_pln_'))materialRollup(tree,c.field,project.ext?.SPMODES?.values?.[c.field] || {});
   const widths = Object.fromEntries(cols.map(c => [keyOf(c.field), Math.min(4096, Math.max(1, Number(c.width) || 90))]));
   const filter = savedFilter(g.condition || '');
   let focus = null;
@@ -79,9 +94,11 @@ export function spiderView(mode: Row, project: Row) {
   const view = g.view === 'res' || g.view === 'mat' ? g.view : 'act';
   const bound = Number(g.bound), end = Number(g.splitEnd), start = Number(g.split);
   const split = Number.isInteger(bound) && bound > 0 && bound <= cols.length && start > 0 && end > start && end <= 16384;
-  return { ...DEFAULT_SETTINGS, spiderBound: split ? bound : null, paneL: split ? start : null, ...patch, view,
+  const right=cols.slice(bound), lastDate=Math.max(right.findIndex(c=>c.field==='Start'),right.findIndex(c=>c.field==='Fin'));
+  const tableX=view==='mat' && split && lastDate>=0 ? Math.max(0,right.slice(0,lastDate+1).reduce((x,c)=>x+widths[keyOf(c.field)],0)-(end-start)+5) : 0;
+  return { ...DEFAULT_SETTINGS, tableX, spiderBound: split ? bound : null, paneL: split ? start : null, ...patch, view,
     ...(view==='act' && g.visualStyle!=null ? {links:!!(g.visualStyle&0x80000000),linksCollapsed:!!(g.visualStyle&0x8000)} : {}),
-    diagrams: !!patch.panels.length, focus, asgShow: false,
+    spiderBegin: Number(g.scale?.begin) || null, diagrams: !!patch.panels.length, focus, asgShow: false,
     ppd: unit > 0 && Number.isFinite(unit) ? 86400 / unit : null, paneW: split ? end-start : Number(g.split) > 0 ? Number(g.split) : null,
     resFold: view === 'mat' ? Object.fromEntries((project.ext?.F59?.materials || []).map((m:Row)=>['m:'+m.id,true])) : {},
     rowsPerCell: Number(g.lines) || 1, collapsed, expandLevel: !open && !g.collapsed && Number(g.detail) > 0 ? Number(g.detail) : null,
@@ -109,7 +126,7 @@ export function savedColumns(gt: Row, fields: Row | null, project?: Row) {
     ? constrainedDates(project,Date.parse(project.startDate+'T00:00:00Z')) : null;
   return gt.spiderFields.map((field: string) => {
     const k = keyOf(field), r = byId.get(field);
-    return { k, key: k, field, wrap: true, w: gt.colW?.[k] || 90, just: r?.field?.num || project?.ext?.SPMODES?.numericFields?.includes(field) || /^[cms]_(fix|vol|pln|prf|tim)_/.test(field) ? 'flex-end' : 'flex-start',
+    return { k, key: k, field, wrap: true, w: gt.colW?.[k] || 90, just: r?.field?.num || field==='LocStart' || field==='LocFin' || /^(Level|Number|NumPlan|WorkLoadPlan|f_(pln|act)_(Consum|Supply))$/.test(field) || project?.ext?.SPMODES?.numericFields?.includes(field) || /^[cms]_(fix|vol|pln|prf|tim)_/.test(field) ? 'flex-end' : 'flex-start',
       label: project?.ext?.SPMODES?.viewLabels?.[gt.view]?.[field] || project?.ext?.SPMODES?.labels?.[field] || comparisonLabel(field,project?.ext?.SPMODES?.labels) || r?.name || field, title: field, sortKey: r ? 'f:' + field : undefined,
       text: (a: Row) => field === 'Code' ? a.id : field === 'Name' ? a.name : field === 'BSC' && savedGroup(gt, gt.structure, a.id) ? gt.spiderNumbers?.[a.id] ?? gt.spiderPaths[a.id] : spiderCell(field,savedValue(r && fields!.text(r, a), (field==='Start'||field==='Fin' ? constrained?.get(a.id)?.[field] : undefined) ?? source?.[field]?.[a.id] ?? (source?.[field] && ['f_Critical','f_FreeReservD','ReservD','f_DRAGD','DurPlanD'].includes(field) ? '' : undefined)),project?.ext?.SPMODES?.numericFields) };
   });
@@ -123,7 +140,7 @@ export function savedObjectCells(row: Row, cols: Row[], project: Row, fmt: (day:
     Start: raw.S == null ? '' : fmt(raw.S), Fin: raw.F == null ? '' : fmt(Math.max(raw.S, raw.F - 1)) };
   const key = row.kind ? 'mat:' + row.code : 'res:' + row.key;
   const source = project.ext?.SPMODES?.values;
-  return cols.map(c => spiderCell(c.field,row.savedValues?.[c.field] ?? values[c.field] ?? resource?.[c.field] ?? source?.[c.field]?.[key] ?? ''));
+  return cols.map(c => spiderCell(c.field,row.savedValues?.[c.field] ?? (row.kind==='mat' ? source?.[c.field]?.[key] : undefined) ?? values[c.field] ?? resource?.[c.field] ?? source?.[c.field]?.[key] ?? ''));
 }
 
 export function fileLocalView(kind: string, project: Row, opts?: Row) {
@@ -151,6 +168,12 @@ function savedValue(display: unknown, original: unknown): string {
 
 export function savedSpiderActive(state: Row) {
   return state.tab === 'gantt' && state.gantt?.layoutId?.startsWith?.('m:') && Array.isArray(state.gantt.spiderFields);
+}
+
+export function savedBeginFraction(gt:Row) {
+  const seconds=Number(gt.spiderBegin);
+  if(!Number.isFinite(seconds) || seconds<=0 || seconds>253402300799 || !gt.layoutId?.startsWith?.('m:'))return 0;
+  return new Date(seconds*1000).toISOString().slice(0,10)===gt.rangeFrom ? (seconds%86400)/86400 : 0;
 }
 
 export function savedLeadDays(gt: Row, day0: number) {
@@ -247,7 +270,7 @@ export function spiderCell(field:string, value:unknown, numeric:string[] = []):s
   const stamp = /^(\d{2}\/\d{2}\/\d{2,4})\s+(\d{2}:\d{2}):\d{2}$/.exec(text);
   if(stamp) return stamp[1]+' '+stamp[2];
   if(!/^-?\d+(?:\.\d+)?$/.test(text)) return text;
-  if(!numeric.includes(field) && !/^(?:[cmsz]_(?:pln|fix|tim|vol)_|DurPlanD$|Prior$|Start_DIFF$|Fin_DIFF$|VolPlan$|ReservD$|f_FreeReservD$|f_DRAGD$|WorkLoadSum$|WorkLoadPlan$|CostTotal$)/.test(field)) return text;
+  if(!numeric.includes(field) && !/^(?:[cmsz]_(?:pln|fix|tim|vol)_|DurPlanD$|Prior$|Start_DIFF$|Fin_DIFF$|VolPlan$|f_(?:pln|act)_(?:Consum|Supply)$|LocStart$|LocFin$|ReservD$|f_FreeReservD$|f_DRAGD$|WorkLoadSum$|WorkLoadPlan$|CostTotal$)/.test(field)) return text;
   const number = Number(text);
   const hundredths = Math.abs(number)*100;
   const rounded = hundredths%2===0.5 ? Math.sign(number)*Math.floor(hundredths)/100 : number;
@@ -279,11 +302,14 @@ export function objectRows(rows:Row[], project:Row, gt:Row, origin:number, ppd:n
   if (gt.view === 'mat') return rows.map(r=>({...r,h:19,
     savedValues:r.kind==='root'?{...dates(root),...project.ext?.SPMODES?.materialRoot}:r.kind==='mat'?{Start:'',Fin:''}:{},
     segs:r.kind==='root'?seg(root,'#000080'):r.kind==='mat'?[]:r.segs}));
-  const loads = assignmentRows(project);
-  if (!loads.length) return rows;
   const summary = gt.panels?.find((p:Row)=>p.desc?.query?.owner?.type==='obs')?.desc?.query;
+  const members=Array.isArray(summary?.raw?.resourceMembers) ? new Set(summary.raw.resourceMembers) : null;
+  const loads = assignmentRows(project).filter(r=>!members || members.has(r.ResCode));
+  if (!loads.length && !members) return rows;
   const activities = new Map<string,Row>(project.activities.map((a:Row)=>[a.id,a]));
-  const source = project.spiderSource.resources || [];
+  const available:Row[]=project.spiderSource.resources || [];
+  const byCode=new Map(available.map(r=>[r.Code,r]));
+  const source=members ? Array.from(members).flatMap(id=>byCode.get(id) ? [byCode.get(id)!] : []) : available;
   const out:Row[] = [];
   if(summary?.owner?.id) {
     const name = /^Department "([^"]+)"/.exec(summary.raw?.diag?.ObjName || '')?.[1];

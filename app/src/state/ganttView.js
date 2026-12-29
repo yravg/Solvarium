@@ -2,7 +2,7 @@ import {savedBar,savedLink} from '../analysis/gantt/spiderBars.ts';
 import {savedTiers} from '../analysis/gantt/spiderAxis.ts';
 import { defaultColumnView } from '../analysis/gantt/spiderDefaults.ts';
 import { savedLabel, savedSummary } from '../analysis/gantt/spiderDates.ts';
-import { emptyBands, objectRows, spiderBand, spiderCell as savedCell, savedSchedule, sourceSpan, savedSplit, savedLeadDays, savedColumns, savedGroup, savedObjectCells, sessionMode } from '../analysis/gantt/spiderView.ts';
+import { emptyBands, objectRows, spiderBand, spiderCell as savedCell, savedSchedule, sourceSpan, savedSplit, savedBeginFraction, savedLeadDays, savedColumns, savedGroup, savedObjectCells, sessionMode } from '../analysis/gantt/spiderView.ts';
 // Gantt tab values: the P6-style activity table, timeline geometry, links, bands and filters, computed for renderVals. Mixed into App (T-08-01).
 // Spider parity (F47-F53): every display option comes from st.gantt through analysis/gantt/settings.js, so a saved layout reproduces the view.
 import { S } from './shared.ts';
@@ -137,7 +137,8 @@ export const ganttViewActions = {
       const mW = matx ? { lvl: cwv('m_lvl', MAT_COL_W.lvl), name: cwv('m_name', MAT_COL_W.name), code: cwv('m_code', MAT_COL_W.code), nums: matCols().map(c => ({ ...c, w: cwv('m_' + c.k, MAT_COL_W.num) })) } : null;
       const chartW = Math.max(Math.ceil(win * ppd) + 170, Math.max(0, st.gtViewW || 0));
       const tierWin = ppd > 0 ? Math.max(win, Math.ceil(chartW / ppd)) : win;
-      const lead = savedLeadDays(gt, day0);
+      const lead = savedLeadDays(gt, day0), fraction = sourceMode && lead ? savedBeginFraction(gt) : 0;
+      const startMarks = sourceMode ? new Set((p.spiderSource?.activities || []).filter(a=>a.StartDir).map(a=>a.Code)) : null;
       const { tableW, two, leftCols, rightCols, paneL, paneR, tableXL, paneW: contentW, tableX } = savedSplit(gt, saved, computePaneSplit({ view, matx, layOn, gtView: gt.view, eW, spW, mW, layDefs, tableW0, gt, hostW: st.gtHostW || 0 }));
       const gutter = saved ? 68 : 0, paneW = contentW + gutter;
       const denseK = getPanels().get('header').density === 'compact' ? 0.82 : 1;
@@ -160,7 +161,7 @@ export const ganttViewActions = {
       };
       const kept0 = rowsInView().kept, calShade = this.memo('gtShade', [p, kept0], () => shadingCalendar(p, kept0));
       const isWorkDay = t => (t >= 0 && t <= calShade.horizon ? !!calShade.isWork[t] : !!calShade.week[(calShade.day0 + t % 7 + 7) % 7]);
-      const tiers = sourceMode ? savedTiers(day0-lead*DAY,tierWin+lead,ppd,t=>isWorkDay(t-lead)) : buildTiers({ day0: day0 - lead * DAY, win: tierWin + lead, ppd, weekNumbering: gs.weekNumbering, monthNumbering: gs.monthNumbering, dayFmt: (ms) => dayMonth(ms), monthName: mon, isWorkDay: saved || gs.shadeNonWork ? (t) => isWorkDay(t - lead) : () => true, shade: gs.shadeNonWork, major: gs.timescale && gs.timescale.major, minor: gs.timescale && gs.timescale.minor });
+      const tiers = sourceMode ? savedTiers(day0-lead*DAY,tierWin+lead,ppd,t=>isWorkDay(t-lead),fraction) : buildTiers({ day0: day0 - lead * DAY, win: tierWin + lead, ppd, weekNumbering: gs.weekNumbering, monthNumbering: gs.monthNumbering, dayFmt: (ms) => dayMonth(ms), monthName: mon, isWorkDay: saved || gs.shadeNonWork ? (t) => isWorkDay(t - lead) : () => true, shade: gs.shadeNonWork, major: gs.timescale && gs.timescale.major, minor: gs.timescale && gs.timescale.minor });
       const months = tiers.top, t2 = tiers.bottom, vlines = saved ? t2.map(t=>({key:t.key,x:t.x,color:'#cccccc'})) : tiers.vlines.slice();
       const bands = !saved && gs.shadeNonWork ? nonWorkBands(calShade, tierWin, ppd) : [];
       const chrome = rowChrome(baseRowH), barH = saved ? 8 : p6Classic ? 11 : chrome.barH;
@@ -276,7 +277,7 @@ export const ganttViewActions = {
         const placed = !!span || placedN > 0;
         if (placed) { if (isConG) { for (const t of calG.workList) { if (t >= maxF) break; if (t >= minS) gdur++; } } else gdur = maxF - minS; }
         const gx = placed ? minS * ppd : 0, gw2 = placed ? Math.max(2, (maxF - minS) * ppd) : 0;
-        const segs = isCol ? groupSegments(gs.groupInsight, node.all, { crit: geom.crit, S: dd.S, F: dd.F, ppd, groupOf: a => (saved && savedGroup(gt, gs.structure, a.id)) || groupKeyOf(gs.structure, a, blockOf), childColor: (g) => colorOf(rule || { field: 'wbs', kind: 'value', values: {} }, g, resColors) || pal.group }) : [];
+        const segs = isCol && (!saved || gs.linksCollapsed) ? groupSegments(gs.groupInsight, node.all, { crit: saved && p.ext?.SPMODES?.values?.f_Critical ? new Set(node.all.filter(a=>p.ext.SPMODES.values.f_Critical[a.id]==="1").map(a=>a.id)) : geom.crit, S: dd.S, F: dd.F, ppd, groupOf: a => (saved && savedGroup(gt, gs.structure, a.id)) || groupKeyOf(gs.structure, a, blockOf), childColor: (g) => colorOf(rule || { field: 'wbs', kind: 'value', values: {} }, g, resColors) || pal.group }) : [];
         const geo = { bar: placed && gs.showGroupBars && gs.groupTotals ? { x: gx, w: gw2, color: barCol('summary', pal.group) } : null, segs, barTop: 10, barH: 6 };
         const spg = sdv && placed ? buildSpiderGroupSpan({ acts: node.all, sdv, spRc, spU, spFmt }) : null;
         const band = saved ? spiderBand(node.level) : p6Classic ? (gs.bandColors && gs.bandPalette !== 'classic' ? bandColor(node.level, gs) : classicWbsBand(node.level)) : bandColor(node.level, gs);
@@ -291,9 +292,9 @@ export const ganttViewActions = {
             const collapsed = e && e.shiftKey && gs.structure === 'wbs' ? this.gtExpandOne(g.collapsed || {}, node.key, this._gtKeys || []) : { ...(g.collapsed || {}), [node.key]: !isCol };
             this.setState(bandClickPatch({ gantt: { ...g, selGroup: node.key, expandLevel: null, collapsed } }));
           },
-          gBarStyle: placed && gs.showGroupBars && gs.groupTotals ? 'position:absolute; left:' + gx.toFixed(1) + 'px; top:' + (p6Classic ? 5 : 10) + 'px; width:' + gw2.toFixed(1) + 'px; height:' + (p6Classic ? 5 : 6) + 'px; border-radius:' + (p6Classic ? '0' : '1px') + '; background:' + (saved ? band.bar : barCol('summary', pal.group)) + '; z-index:2; transition:left .3s cubic-bezier(.4,0,.2,1), width .3s cubic-bezier(.4,0,.2,1);' : 'display:none;',
-          savedSummary: saved ? savedSummary(node.all,dd,ppd,geo.bar,gt.spiderGroups?.[node.key]?.Name || gLabel) : null,
-          gSegs: segs.map((sg, i) => ({ key: 'sg' + i, style: 'position:absolute; left:' + sg.x.toFixed(1) + 'px; top:8px; width:' + sg.w.toFixed(1) + 'px; height:10px; border-radius:1px; background:' + sg.color + '; z-index:3; opacity:.95; pointer-events:none;' })),
+          gBarStyle: saved && geo.bar ? 'position:absolute;left:'+gx+'px;top:9px;height:2px;width:'+gw2+'px;background:'+band.bar+';border-bottom:1px solid #000;box-shadow:0 4px 0 #999;' : placed && gs.showGroupBars && gs.groupTotals ? 'position:absolute; left:' + gx.toFixed(1) + 'px; top:' + (p6Classic ? 5 : 10) + 'px; width:' + gw2.toFixed(1) + 'px; height:' + (p6Classic ? 5 : 6) + 'px; border-radius:' + (p6Classic ? '0' : '1px') + '; background:' + (saved ? band.bar : barCol('summary', pal.group)) + '; z-index:2; transition:left .3s cubic-bezier(.4,0,.2,1), width .3s cubic-bezier(.4,0,.2,1);' : 'display:none;',
+          savedSummary: saved ? savedSummary(node.all,dd,ppd,geo.bar,gt.spiderGroups?.[node.key]?.Name || gLabel,isCol ? startMarks : undefined) : null,
+          gSegs: segs.map((sg, i) => ({ key: 'sg' + i, style: saved ? 'position:absolute;left:'+sg.x+'px;top:7px;width:'+sg.w+'px;height:8px;background:#ff0000;z-index:3;border-bottom:1px solid #222;' : 'position:absolute; left:' + sg.x.toFixed(1) + 'px; top:8px; width:' + sg.w.toFixed(1) + 'px; height:10px; border-radius:1px; background:' + sg.color + '; z-index:3; opacity:.95; pointer-events:none;' })),
         };
         if (saved && gt.spiderGroups?.[node.key]) grow.layCells = saved.map(c => savedCell(c.field,gt.spiderGroups[node.key][c.field],p.ext?.SPMODES?.numericFields)); else if (layOn) grow.layCells = rollCells(p, node.all, layDefs, { name: grow.gName, sd: grow.sd, fd: grow.fd, dur: grow.dur });
         return grow;
@@ -527,7 +528,7 @@ export const ganttViewActions = {
         gtTableW: paneW, gtGutter: gutter, gtColsW: tableW + gutter, gtTableX: tableX,
         gtTwo: two ? { bound: saved && gt.spiderBound, l: paneL, r: paneR, lCols: leftCols, rCols: rightCols, xl: tableXL, setXL: (x) => { if (Math.round(x) !== tableXL) this.gtSet('tableXL', Math.round(x)); },
           onDownL: (e) => this.gtPaneDown('paneL', paneL, leftCols, e), onFitL: () => { if (!(this._gtEd && this._gtEd.autofitAll())) this.setState(s => ({ gantt: { ...(s.gantt || {}), paneL: null, tableXL: 0 } })); },
-          onNudgeL: (dx) => { const w = Math.max(40, Math.round(paneL + dx)); this.setState(s => ({ gantt: { ...(s.gantt || {}), paneL: w >= leftCols ? null : w } })); } } : null, gtChartW: chartW, gtLead: lead * ppd, gtTotalW: paneW + chartW + lead * ppd,
+          onNudgeL: (dx) => { const w = Math.max(40, Math.round(paneL + dx)); this.setState(s => ({ gantt: { ...(s.gantt || {}), paneL: w >= leftCols ? null : w } })); } } : null, gtChartW: chartW, gtLead: (lead-fraction) * ppd, gtTotalW: paneW + chartW + (lead-fraction) * ppd,
         gtSetTableX: (x) => { if (Math.round(x) !== tableX) this.gtSet('tableX', Math.round(x)); },
         gtRowH: rowH, gtLinksTop: headerH + sumH, gtLinksH: Math.max(10, rowsH),
         gtHasDl: !!dlElapsed, gtDlX: +((dlElapsed || 0) * ppd).toFixed(1), gtDlLabel: 'deadline wd' + (p.deadlineWd || ''),

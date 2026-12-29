@@ -1,8 +1,8 @@
 import assert from 'node:assert/strict';
 import { importModes } from '../src/io/spiderModes.ts';
 import { spiderCosts } from '../src/dashboard/spiderCosts.ts';
-import { savedProfiles, savedPlans, structurePaths, structureOnly } from '../src/io/spiderViewSource.ts';
-import { emptyBands, objectRows, spiderCell, spiderProjectCode, savedSchedule, sourceSpan, savedSplit, savedColumns, savedFilter, savedTree, savedLeadDays, savedSpiderActive, spiderView } from '../src/analysis/gantt/spiderView.ts';
+import { departmentMembers, savedProfiles, savedPlans, structurePaths, structureOnly } from '../src/io/spiderViewSource.ts';
+import { materialRollup, savedObjectCells, emptyBands, objectRows, spiderCell, spiderProjectCode, savedSchedule, sourceSpan, savedSplit, savedColumns, savedFilter, savedTree, savedBeginFraction, savedLeadDays, savedSpiderActive, spiderView } from '../src/analysis/gantt/spiderView.ts';
 import { trainingDemo } from '../src/projects/demoTraining.ts';
 
 const profileTags=savedProfiles([[0x7000,0x5401,0],[0x7000,0x6401,1250],[0x3f00,1,20]],{materials:[{Code:'wood'}],costs:[{Code:'labour'}]});
@@ -71,6 +71,10 @@ const wbsCont = ['0','2','1','1.2','1.1'].map(BSC=>({Code:'P'+BSC,BSC,Name:'Repe
 const wbsObjects = ['1.1','1.2'].map(n=>({ObjCode:'A'+n,ParentCode:'P'+n,StructCode:structure}));
 const main=savedTree({wbsCont,wbsObjects},structure)!;
 assert.deepEqual(main.order,['0','0 / 1','0 / 1 / 1.1','0 / 1 / 1.2','0 / 2']);
+materialRollup(main,'m_pln_wood',{'A1.1':3,'A1.2':-5,unrelated:500});
+assert.equal(main.groups['0'].m_pln_wood,-2);
+assert.equal(main.groups['0 / 1 / 1.1'].m_pln_wood,3);
+assert.equal(main.groups['0 / 2'].m_pln_wood,undefined);
 assert.equal(main.numbers['A1.1'],'1.1.1');
 assert.equal(savedTree({wbsCont,wbsObjects},'other'),null);
 assert.equal(savedLeadDays({layoutId:'m:abc',rangeFrom:'2025-01-01'},Date.UTC(2025,1,1)),31);
@@ -174,6 +178,12 @@ assert.deepEqual(calendarWeeks(friday,12),[{t0:0,t1:3},{t0:3,t1:10},{t0:10,t1:12
 assert.equal(savedTiers(friday,366,0.5,()=>true).bottom[0].label,'J');
 assert.equal(savedTiers(friday,366,2,()=>true).bottom[1].label,'Feb');
 assert.deepEqual(savedTiers(friday,60,3,()=>true).bottom.slice(0,6).map(v=>v.label),['1','2','3','4','5','1']);
+assert.equal(spiderCell('LocStart',63),'63.00');
+assert.equal(spiderCell('LocFin',0),'0.00');
+const begin=savedBeginFraction({layoutId:'m:x',rangeFrom:'2022-01-01',spiderBegin:start/1000+72000});
+assert.equal(begin,5/6);
+assert.equal(savedTiers(start,30,18,()=>true,begin).bottom[1].x,3);
+assert.equal(savedSummary([{id:'a'}],{S:{a:1},F:{a:2}},9,{x:9,w:9},'test',new Set(['a']))?.markers[0],9);
 assert.equal(savedTiers(friday,30,20,i=>i===0).bottom[1].bg,'holiday');
 const shared=workProfile({spiderSource:{...constraint.spiderSource,resources:[{Code:'r',Calen:'other'}],
   calendars:[...constraint.spiderSource.calendars,{Code:'other',WeekCode:'early'}],
@@ -193,3 +203,8 @@ const projected={...input,startDate:'2022-01-01',ext:{SPMODES:{values:{CostPlan:
 const curves=spiderCosts(projected,{S:{a:0},F:{a:1},makespan:4},{alap:true,raw:{diag:{},series:[{text:'P Field:CostTotal,Name:Early'},{text:'P Field:CostTotal,Name:Late,Alap:Y'}]}});
 assert.deepEqual(curves?.series.map((s:any)=>s.pts.at(-1).v),[55,55]);
 assert.equal(savedSchedule({...input,activities:[{id:'a',dur:1,spider:{planD:1}}]},live,start).S.a,1.25);
+const dept={kind:118,records:[{tags:[[1,5,'crew'],[482,5,'0']] as [number,number,unknown][],blob:new Uint8Array([0,0,0,0,4,0,0,0,1,0,0,0])}]};
+assert.deepEqual(departmentMembers([dept],'crew',['R','T']),['T']);
+assert.equal(departmentMembers([dept],'crew',['R']),undefined);
+assert.equal(departmentMembers([dept,dept],'crew',['R','T']),undefined);
+assert.deepEqual(savedObjectCells({kind:'mat',code:'oak',cells:{consR:''}},[{field:'f_pln_Consum'}],{ext:{SPMODES:{values:{f_pln_Consum:{'mat:oak':4}}}}},String),['4.00']);

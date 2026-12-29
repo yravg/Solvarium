@@ -408,6 +408,12 @@ export function evaluateQuery(project, schedule, query, ctx = {}) {
     const members = new Set(q.raw.members);
     sc.project = {...project,activities:project.activities.filter(a=>members.has(a.id))};
   }
+  if(q.source==='resource' && q.owner?.type==='obs' && Array.isArray(q.raw?.resourceMembers) && Array.isArray(project.ext?.SPMODES?.loads)){
+    const ids=new Set(q.raw.resourceMembers);
+    const loads=project.ext.SPMODES.loads.filter(row=>ids.has(row.ResCode));
+    sc.project={...project,resources:(project.resources||[]).filter(r=>ids.has(r.id)||ids.has(r.code)),ext:{...project.ext,SPMODES:{...project.ext.SPMODES,loads}}};
+    sc.note=null;
+  }
   if (sc.note) notes.push(sc.note);
   // project.ext is untrusted import data: a builder that throws on it gives the tile a visible note, not a broken board
   const run = (sched, qq) => { try { return SOURCES[qq.source](sc.project, sched, qq, env); } catch (e) { return { note: 'Could not evaluate ' + qq.source + ': ' + ((e && e.message) || e) }; } };
