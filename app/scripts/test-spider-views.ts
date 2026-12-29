@@ -297,7 +297,7 @@ const periods=paneShapes('histogram',[{color:'blue',pts:Array.from({length:250},
 const adjacent=savedBars(periods.bars,resourceQuery,null,112,0,2);
 assert.equal(adjacent.filter((r,i)=>i && Math.round(adjacent[i-1].x+adjacent[i-1].w)!==Math.round(r.x)).length,0);
 assert.equal(spiderCell('DurPlan','1234.5'),'1 234.50');
-import {savedPlot} from '../src/analysis/gantt/spiderAxis.ts';
+import {savedAxisWidth,savedPlot} from '../src/analysis/gantt/spiderAxis.ts';
 for(const digits of [true,false]){
   const plot=savedPlot(150,digits,true);
   assert.ok(Math.abs(plot.y(digits?20:6)-(digits?18:8))<1e-8);
@@ -325,3 +325,8 @@ assert.deepEqual(endpoint,{S:70,F:80,y:29,g:'phase'});
 assert.deepEqual(savedPhaseEndpoint('missing',compressed,10,collapsedPhase,'phase'),{S:0,F:100,y:29,g:'phase'});
 assert.equal(savedLink('FS',{S:25,F:70,y:10},endpoint),'M70.0,14.0 L70.0,19.0 V24.0');
 assert.equal(savedLink('FF',endpoint,{S:0,F:80,y:10}),'M80.0,25.0 L80.0,20.0 V15.0');
+
+assert.equal(savedTicks(-535000,0,200)[1].label,'- 100 000.00');
+assert.equal(savedAxisWidth(savedTicks(-535000,0,200),false),96);
+assert.equal(savedAxisWidth(savedTicks(0,91,100),false),58);
+assert.equal(savedAxisWidth(savedTicks(0,91,100),true),11);

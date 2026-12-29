@@ -2,7 +2,7 @@
 // right-aligned) and a chart aligned to the Gantt time axis with the data-date line. Plus the "Diagrams" toolbar menu (a checkbox per pane kind,
 // "Add all Spider panes", "Hide all", the switch "Show diagrams under the Gantt"). Dumb renderers of v.gtPanels / v.gtDiagrams (state/ganttView.js).
 import React from 'react';
-import { savedPlot } from '../analysis/gantt/spiderAxis.ts';
+import { savedAxisWidth, savedPlot } from '../analysis/gantt/spiderAxis.ts';
 import { SavedPaneStack, SavedRibbon } from './SavedRibbon.tsx';
 import { SpiderSource } from './SpiderSource.tsx';
 import { tr } from '../i18n/index.js';
@@ -125,7 +125,7 @@ export function DiagramPanes({ v, app, gs, td, maxH, scrollRef }) {
   const panes = list.map((pn, pi) => {
     const fullHeight = all[pi].h, plot = savedPlot(fullHeight, !!pn.periods, v.gtSavedLayout && app.state.gantt?.layoutId?.startsWith('m:'));
     const sticky = v.gtStick === false ? 'relative' : 'sticky', titleW = v.gtSavedLayout && v.gtTwo ? Math.min(v.gtTableW-80,v.gtTwo.l+v.gtGutter) : Math.round(v.gtTableW * 0.42), below = list.slice(pi + 1).reduce((a, q) => a + q.h, 0);
-    const axisWidth=v.gtSavedLayout && pn.periods?.length ? 10 : v.gtSavedLayout ? 26 + Math.max(0,...(pn.axis || []).map(t=>String(t.label).length*6)) : 86;
+    const axisWidth=v.gtSavedLayout ? savedAxisWidth(pn.axis || [], !!pn.periods?.length) : 86;
     const resizeDown = (e) => {
       const y0 = e.clientY, h0 = pn.h, el = e.currentTarget; let h = h0;
       el.setPointerCapture(e.pointerId);
@@ -155,7 +155,7 @@ export function DiagramPanes({ v, app, gs, td, maxH, scrollRef }) {
             {pn.readout ? <div data-testid="gantt-panel-readout" style={{ marginTop: 4, fontSize: 10.5, lineHeight: 1.4 }}><div>{pn.readout.nums}</div><div style={{ fontWeight: 600 }}>{pn.readout.cv}</div>{pn.readout.over ? <div data-testid="gantt-panel-over-budget" style={{ color: 'var(--bad-ink)' }}><span aria-hidden="true"><G n="alert" s={14} /></span>{' '}{pn.readout.over}</div> : null}</div> : null}
           </div>
           <div data-testid={'gantt-panel-legend-' + pn.key} style={{ position: 'relative', flex: 1, minWidth: 0, ...(v.gtSavedLayout?{overflow:'hidden',color:'#000080',borderInlineStart:'1px solid #777',boxSizing:'border-box'}:{}) }}>
-            {pn.legend && pn.legend.length ? <div style={{ position: 'absolute', top: 2, insetInlineStart: 0, insetInlineEnd: axisWidth, display: 'flex', flexDirection: 'column', alignItems: 'flex-end', gap: v.gtSavedLayout?4.5:2, fontSize:v.gtSavedLayout?12:10.5,fontFamily:v.gtSavedLayout?'Arial':undefined,lineHeight: 1.2 }}>
+            {pn.legend && pn.legend.length ? <div style={{ position: 'absolute', top: v.gtSavedLayout ? 1 : 2, insetInlineStart: 0, insetInlineEnd: axisWidth, display: 'flex', flexDirection: 'column', alignItems: 'flex-end', gap: v.gtSavedLayout?4.5:2, fontSize:v.gtSavedLayout?12:10.5,fontFamily:v.gtSavedLayout?'Arial':undefined,lineHeight: 1.2 }}>
               {pn.legend.map((l, i) => <span key={i} data-testid={'gantt-panel-legend-item-' + pn.key} style={{ display: 'inline-flex', alignItems: 'center', gap: 4, maxWidth: v.gtSavedLayout ? 'none' : '100%' }}>
                 <span title={l.name} style={{ overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{l.name}</span>
                 {l.dash ? <svg width="12" height="8" aria-hidden="true"><line x1="0" x2="12" y1="4" y2="4" stroke={l.color} strokeWidth="2" strokeDasharray={l.dash} /></svg> : <span aria-hidden="true" style={{ width: v.gtSavedLayout?12:10, height: v.gtSavedLayout?12:10, flex: 'none', background: l.color, border: v.gtSavedLayout?'1px solid #222':'1px solid var(--line-2)' }} />}
