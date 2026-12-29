@@ -2,6 +2,14 @@ import { savedHeadingLines } from '../analysis/gantt/spiderView.ts';
 import React, {useState,useEffect,useRef} from 'react';
 import { tr } from '../i18n/index.js';
 
+export function SavedStartMarker({x,native}:{x:number,native:boolean}){
+  return <svg data-testid="saved-start-marker" aria-hidden="true" width="11" height="6" shapeRendering="crispEdges"
+    style={{position:'absolute',pointerEvents:'none',left:x-5,top:14,zIndex:4}}>
+    <polygon points="5,0 6,0 6,1 7,1 7,2 8,2 8,3 9,3 9,4 10,4 10,5 11,5 11,6 0,6 0,5 1,5 1,4 2,4 2,3 3,3 3,2 4,2 4,1 5,1" fill={native?'black':'var(--gt-link)'}/>
+    <path d="M5 1h1v1h1v1h1v1h1v1H2V4h1V3h1V2h1Z" fill={native?'yellow':'var(--warn)'}/>
+  </svg>;
+}
+
 export function SavedDisclosure({open}:{open:boolean}) {
   const minus='linear-gradient(black,black) 0 3px/8px 1px no-repeat';
   const plus='linear-gradient(black,black) 3px 0/1px 8px no-repeat';
