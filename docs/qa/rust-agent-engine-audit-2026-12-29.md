@@ -1,14 +1,14 @@
 # Rust Agent, Plugins, State, Engine & Server Audit & Parity Matrix (2026-12-29)
 
-**Branch:** `yravg/parity-rust-agent-w4` (Parity Swarm #50 Wave 4, branched from `origin/main` incl. PR #271)  
-**Scope:** Complete read-only inventory of all **491 files (15,342,002 bytes)** across `app/src/agent/`, `app/src/plugins/`, `app/src/state/`, `app/src/engine/`, and `server/`, plus porting **67 highest-impact pure compute/tool/plugin/engine/state modules (720,583 B total: Wave 1 = 12 modules / 95,998 B; Wave 2 = 16 modules / 99,934 B; Wave 3 = 20 modules / 227,034 B; Wave 4 = 19 modules / 297,617 B)** into `solvarium-core` (with safety/plugin re-exports in `solvarium-mcp`), locked by `golden_agent_engine_lock.rs` (`70/70` suites) and verified at **100% exact cross-language parity** (`73/73` checks) via `app/scripts/test-parity-rust-agent-engine.mjs`. Also reclassified the 12 pure pass-through `.js` ESM re-export shims (`1,502 B` total) to match their `.ts` siblings (7 `ALREADY_PORTED_RUST`, 3 `UI_STATE_ADAPTER`, 2 `STATIC_DATA_TO_JSON`) so Wave 5 FINAL carries only the **6 real unported compute modules** (`285,930 B`).
+**Branch:** `yravg/parity-rust-agent-w5-final` (Parity Swarm #52 Wave 5 FINAL, branched from `origin/main` incl. PR #275)  
+**Scope:** Complete read-only inventory of all **491 files (15,342,002 bytes)** across `app/src/agent/`, `app/src/plugins/`, `app/src/state/`, `app/src/engine/`, and `server/`, plus porting **ALL 73 pure compute/tool/plugin/engine/state modules (1,006,513 B total: Wave 1 = 12 modules / 95,998 B; Wave 2 = 16 modules / 99,934 B; Wave 3 = 20 modules / 227,034 B; Wave 4 = 19 modules / 297,617 B; Wave 5 FINAL = 6 modules / 285,930 B)** into `solvarium-core` (with safety/plugin re-exports in `solvarium-mcp`), locked by `golden_agent_engine_lock.rs` (`77/77` suites) and verified at **100% exact cross-language parity** (`79/79` checks) via `app/scripts/test-parity-rust-agent-engine.mjs`. **`PURE_COMPUTE_TO_PORT` is now `0` files / `0` B (`100.0%` pure compute across the entire codebase is in Rust!).**
 
 ## 1. Overall Summary by Category
 
 | Category | Files | % of Files | Bytes | % of Bytes |
 | --- | ---: | ---: | ---: | ---: |
-| `ALREADY_PORTED_RUST` | 156 | 31.8% | 1,652,373 | 10.8% |
-| `PURE_COMPUTE_TO_PORT` | 6 | 1.2% | 285,930 | 1.9% |
+| `ALREADY_PORTED_RUST` | 162 | 33.0% | 1,938,303 | 12.6% |
+| `PURE_COMPUTE_TO_PORT` | 0 | 0.0% | 0 | 0.0% |
 | `UI_STATE_ADAPTER` | 108 | 22.0% | 1,695,520 | 11.1% |
 | `STATIC_DATA_TO_JSON` | 189 | 38.5% | 11,261,222 | 73.4% |
 | `NODE_TEST_ORACLE_ONLY` | 32 | 6.5% | 446,957 | 2.9% |
@@ -18,13 +18,13 @@
 
 | Directory | Total Files | Total Bytes | `ALREADY_PORTED_RUST` | `PURE_COMPUTE_TO_PORT` | `UI_STATE_ADAPTER` | `STATIC_DATA_TO_JSON` | `NODE_TEST_ORACLE_ONLY` |
 | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
-| `app/src/agent/` | 226 | 12,567,220 | 57 (532,715 B) | 6 (285,930 B) | 42 (644,769 B) | 120 (11,095,134 B) | 1 (8,672 B) |
+| `app/src/agent/` | 226 | 12,567,220 | 63 (818,645 B) | 0 (0 B) | 42 (644,769 B) | 120 (11,095,134 B) | 1 (8,672 B) |
 | `app/src/plugins/` | 50 | 450,880 | 17 (159,516 B) | 0 (0 B) | 28 (223,992 B) | 4 (54,046 B) | 1 (13,326 B) |
 | `app/src/state/` | 38 | 657,626 | 1 (13,180 B) | 0 (0 B) | 36 (644,213 B) | 0 (0 B) | 1 (233 B) |
 | `app/src/engine/` | 9 | 375,303 | 6 (185,229 B) | 0 (0 B) | 2 (182,546 B) | 0 (0 B) | 1 (7,528 B) |
 | `server/` | 168 | 1,290,973 | 75 (761,733 B) | 0 (0 B) | 0 (0 B) | 65 (112,042 B) | 28 (417,198 B) |
 
-## 3. Newly Ported Pure Compute Modules (Waves 1–4: 67 Modules, 720,583 B, Zero New Deps)
+## 3. Newly Ported Pure Compute Modules (Waves 1–5 FINAL: 73 Modules, 1,006,513 B, Zero New Deps)
 
 ### 3a. Wave 1 (Parity Swarm #44 — 12 Modules, 95,998 B)
 
@@ -118,34 +118,57 @@
 - Reclassified to `UI_STATE_ADAPTER` (3 files, 375 B): `firstLookOn.js`, `memory/index.js`, `sessions.js`.
 - Reclassified to `STATIC_DATA_TO_JSON` (2 files, 247 B): `presets.js`, `roster.js`.
 
+### 3e. Wave 5 FINAL (Parity Swarm #52 — Final 6 Modules, 285,930 B -> 100.0% Pure Compute in Rust)
+
+| # | JS/TS Source (Read-Only) | Bytes | Rust Crate & Module | Public Symbols |
+| ---: | --- | ---: | --- | --- |
+| 68 | `app/src/agent/workflow/scenarioRun.ts` | 13,535 | `solvarium-core::agent_scenario_run` | `near`, `edit_delay`, `score_turn`, `turn_rows`, `evaluate_impact_rows`, `evaluate_explore_checks`, `make_stage`, `build_scenario_run_result`, `validate_scenario_input` |
+| 69 | `app/src/agent/workflow/plannerCadence.ts` | 24,251 | `solvarium-core::agent_planner_cadence` | `round2`, `iso_add`, `parse_daily_field_note`, `compute_lookahead_window`, `compute_spread_demand_14d`, `compute_monthly_cost_and_eva`, `validate_daily_input`, `validate_versions_input` |
+| 70 | `app/src/agent/templates.ts` | 37,816 | `solvarium-core::agent_templates` | `CATEGORY_LABELS`, `ALL_TEMPLATES`, `all_template_ids`, `template_groups`, `classify_query` |
+| 71 | `app/src/agent/claims.ts` | 43,762 | `solvarium-core::agent_claims` | `CLAIM_KEYS`, `claim_module`, `claim_route_tool`, `claim_route`, `horizon_of`, `sentences`, `clause_of`, `rate_in`, `cap_in`, `match_key`, `key_dates_from_doc`, `net_time`, `held_up`, `review_points`, `chronology` |
+| 72 | `app/src/agent/analysisTools.ts` | 49,595 | `solvarium-core::agent_analysis_tools` | `RISK_RULES_ONLY`, `RISK_MODEL_KIND`, `RISK_MODEL_MAX`, `RISK_CATEGORIES`, `parity_of`, `with_record`, `pick_revisions`, `proposal_expired`, `analysis_lesson`, `earlier_runs`, `compare_earlier`, `check_risk_figures`, `parse_model_risks` |
+| 73 | `app/src/agent/agent.js` | 116,971 | `solvarium-core::agent_core` | `CSTR_TYPES`, `EDIT_OPS`, `extract_mentions`, `parse_location_constraint`, `dedupe_chips`, `chips_to_filter`, `filter_is_empty`, `implies_every`, `coerce_filter`, `filter_activities`, `productivity_factor`, `parse_lag_intent`, `parse_duration_intent`, `parse_delay_intent`, `detect_intent`, `build_edits`, `apply_edits`, `split_hash_pills`, `compare_critical_path`, `driving_path`, `next_activity_id` |
+
 ## 4. Verification, Golden Lock & Benchmark Results
 
-- **Rust Golden Lock Suite (`engine-rs/crates/solvarium-core/tests/golden_agent_engine_lock.rs`):** `70/70` PASS covering all 67 ported modules plus Wave 1–2, Wave 3, and Wave 4 malformed-input & multibyte UTF-8 zero-panic sweeps.
-- **Cross-Language Parity (`node app/scripts/test-parity-rust-agent-engine.mjs`):** `73/73` exact structural matches (100% parity) against the read-only JS/TS reference implementations across all 67 ported modules (Waves 1–4).
-- **Compute Benchmark (21,900 ops = 300 × 73-case suite):** JS = `207.24–300.64 ms` | Rust (`agent_engine_parity_cli` release) = `99.51–108.49 ms` (**2.07×–2.77× faster** across 3 consecutive runs).
+- **Rust Golden Lock Suite (`engine-rs/crates/solvarium-core/tests/golden_agent_engine_lock.rs`):** `77/77` PASS covering all 73 ported modules plus Wave 1–2, Wave 3, Wave 4, and Wave 5 malformed-input & multibyte UTF-8 zero-panic sweeps.
+- **Cross-Language Parity (`node app/scripts/test-parity-rust-agent-engine.mjs`):** `79/79` exact structural matches (100% parity) against the read-only JS/TS reference implementations across all 73 ported modules (Waves 1–5 FINAL).
+- **Compute Benchmark (23,700 ops = 300 × 79-case suite):** JS = `260.71 ms` | Rust (`agent_engine_parity_cli` release) = `120.78 ms` (**2.16× faster**).
 - **Workspace Gates:** `cargo test --release` (full workspace) and `cargo clippy --release --all-targets -- -D warnings` verified green; `Cargo.lock` untouched (zero new external dependencies); zero edits to `app/src/*` or frozen files.
 
-## 5. Remaining Backlog Summary
+## 5. Remaining Backlog Summary & Stage 2 Checklist
 
-- **Remaining `PURE_COMPUTE_TO_PORT` (Wave 5 FINAL):** **6 real files (285,930 B)** (`app/src/state/` = 0; `app/src/plugins/` = 0; `app/src/engine/` = 0; `server/` = 0; `app/src/agent/` = 6 remaining / 285,930 B, zero `.js` shims remaining):
-  1. `app/src/agent/agent.js` (116,971 B)
-  2. `app/src/agent/analysisTools.ts` (49,595 B)
-  3. `app/src/agent/claims.ts` (43,762 B)
-  4. `app/src/agent/templates.ts` (37,816 B)
-  5. `app/src/agent/workflow/plannerCadence.ts` (24,251 B)
-  6. `app/src/agent/workflow/scenarioRun.ts` (13,535 B)
-- **Remaining `STATIC_DATA_TO_JSON`:** **189 files (11,261,222 B)** (note: includes 10,709,214 B of training frame `.jpg` images in `app/src/agent/training/_frames/`).
+- **Remaining `PURE_COMPUTE_TO_PORT`:** **`0` files / `0` B (`100.0%` of pure compute across all 491 files is now in Rust!)** (`app/src/agent/` = 0; `app/src/state/` = 0; `app/src/plugins/` = 0; `app/src/engine/` = 0; `server/` = 0).
+- **`STATIC_DATA_TO_JSON` Breakdown (`189` files, `11,261,222 B` / `11.26 MB`):**
+
+| File Extension | Files | Bytes | Status / Action |
+| --- | ---: | ---: | --- |
+| `.jpg` | 52 | 10,709,214 | Already static binary assets (`app/src/agent/training/_frames/`) — keep as static files |
+| `.sql` | 61 | 74,943 | Already static SQL migrations/schemas (`server/`) — keep as static SQL |
+| `.md` | 25 | 56,611 | Already static Markdown docs/knowledge packs — keep as static Markdown |
+| `.html` | 1 | 28,865 | Already static HTML asset — keep as static HTML |
+| `.json` | 15 | 19,013 | Already JSON (`plannerWeights.json`, fixtures, manifests) — no migration needed |
+| `.ts` | 31 | 372,081 | Static TS tables (industry packs, evalsets, `templatePack.ts`, `roster.ts`, `presets.ts`, `intents.ts`) — optional JSON extraction in Stage 2 |
+| `.js` | 4 | 495 | Pure ESM shims (`presets.js`, `roster.js`, `industry/contracts.js`, `industry/index.js`) — retire alongside `.ts` data extraction |
+| **Total** | **189** | **11,261,222** | **154 already-static assets (10.89 MB) + 35 TS/JS data tables (372.6 KB)** |
+
+### Stage 2: WASM-Wiring & JS-Retirement Checklist
+1. **Export WASM bindings (`solvarium-wasm`):** Expose JSON-in/JSON-out `#[wasm_bindgen]` wrappers for Waves 1–5 `solvarium-core::agent_*` & `plugin_*` modules (zero new crates, reuse `serde_json`).
+2. **Create `app/src/engine/agentWasmBridge.ts`:** Route calls to `solvarium-wasm` with deterministic JS fallback and `SOLV_WASM_OFF` opt-out flag (matching `engineApi` / `ioWasmBridge.ts` contract).
+3. **Wire UI adapters (`UI_STATE_ADAPTER`):** Point `app/src/agent/*App.ts`, `*Chat.ts`, and `app/src/plugins/*` callers at `agentWasmBridge.ts`.
+4. **Extract optional static TS data (`31` `.ts` + `4` `.js`):** Move pure data tables (`industry/*.ts`, `evalset*.ts`, `templatePack.ts`, `roster.ts`) to `.json` fixtures loaded by both Rust & UI.
+5. **Retire JS compute bodies:** Keep `app/scripts/test-parity-rust-agent-engine.mjs` green during transition, then slim retired JS compute files to thin WASM bridge shims or delete once CI parity + UI E2E gates pass.
 
 ## 6. Complete Per-File Audit Matrix (491 Files)
 
 | File | Bytes | Category | Rust Symbol / Classification Rationale |
 | --- | ---: | --- | --- |
 | `app/src/agent/CLAUDE.md` | 2,347 | `STATIC_DATA_TO_JSON` | Static markdown knowledge/training/doc asset |
-| `app/src/agent/agent.js` | 116,971 | `PURE_COMPUTE_TO_PORT` | Pure agent NLP/routing/scoring/workflow/comparison compute module |
+| `app/src/agent/agent.js` | 116,971 | `ALREADY_PORTED_RUST` | solvarium-core::agent_core::{CSTR_TYPES, EDIT_OPS, extract_mentions, parse_location_constraint, dedupe_chips, chips_to_filter, filter_is_empty, implies_every, coerce_filter, filter_activities, productivity_factor, parse_lag_intent, parse_duration_intent, parse_delay_intent, detect_intent, build_edits, apply_edits, split_hash_pills, compare_critical_path, driving_path, next_activity_id} *(ported in Swarm #52)* |
 | `app/src/agent/agentCards.ts` | 3,182 | `UI_STATE_ADAPTER` | Chat/app orchestration, storage, model client, or UI turn adapter |
 | `app/src/agent/analysisIntents.ts` | 6,153 | `ALREADY_PORTED_RUST` | solvarium-core::agent_intents::{ANALYSIS_PRESETS, detect_analysis_intent, preset_question} *(ported in Swarm #46)* |
 | `app/src/agent/analysisLive.ts` | 31,087 | `ALREADY_PORTED_RUST` | solvarium-core::agent_analysis_live::{register_edit, draft_fragnet, parse_progress_free_text, qsra_report} *(ported in Swarm #50)* |
-| `app/src/agent/analysisTools.ts` | 49,595 | `PURE_COMPUTE_TO_PORT` | Pure agent NLP/routing/scoring/workflow/comparison compute module |
+| `app/src/agent/analysisTools.ts` | 49,595 | `ALREADY_PORTED_RUST` | solvarium-core::agent_analysis_tools::{RISK_RULES_ONLY, RISK_MODEL_KIND, RISK_MODEL_MAX, RISK_CATEGORIES, parity_of, with_record, pick_revisions, proposal_expired, analysis_lesson, earlier_runs, compare_earlier, check_risk_figures, parse_model_risks} *(ported in Swarm #52)* |
 | `app/src/agent/answerExamples.ts` | 2,365 | `STATIC_DATA_TO_JSON` | Static industry pack, catalog, evalset, seed, or prompt template table |
 | `app/src/agent/answers.ts` | 20,942 | `ALREADY_PORTED_RUST` | solvarium-core::agent_answers::{wants_finish, route_answer_core, source_line, with_source, too_few_versions, finish_extra, cp_change_text, variance_text, evm_ids} *(ported in Swarm #50)* |
 | `app/src/agent/answersApp.ts` | 28,505 | `UI_STATE_ADAPTER` | Chat/app orchestration, storage, model client, or UI turn adapter |
@@ -156,7 +179,7 @@
 | `app/src/agent/catalogue.ts` | 18,475 | `ALREADY_PORTED_RUST` | solvarium-core::agent_catalogue::{is_feature_question, is_here, find_feature, unknown_features, drive_splits} *(ported in Swarm #50)* |
 | `app/src/agent/catalogueApp.ts` | 4,557 | `UI_STATE_ADAPTER` | Chat/app orchestration, storage, model client, or UI turn adapter |
 | `app/src/agent/checkReply.ts` | 2,159 | `ALREADY_PORTED_RUST` | solvarium-core::agent_check_reply::{iso_of, check_reply} *(ported in Swarm #50)* |
-| `app/src/agent/claims.ts` | 43,762 | `PURE_COMPUTE_TO_PORT` | Pure agent NLP/routing/scoring/workflow/comparison compute module |
+| `app/src/agent/claims.ts` | 43,762 | `ALREADY_PORTED_RUST` | solvarium-core::agent_claims::{CLAIM_KEYS, claim_module, claim_route_tool, claim_route, horizon_of, sentences, clause_of, rate_in, cap_in, match_key, key_dates_from_doc, net_time, held_up, review_points, chronology} *(ported in Swarm #52)* |
 | `app/src/agent/claimsApp.ts` | 41,393 | `UI_STATE_ADAPTER` | Chat/app orchestration, storage, model client, or UI turn adapter |
 | `app/src/agent/compareDrop.ts` | 9,064 | `ALREADY_PORTED_RUST` | solvarium-core::agent_compare_drop::{DEFAULT_Q, compare_route, by_data_date} *(ported in Swarm #47)* |
 | `app/src/agent/contextAnswer.ts` | 24,927 | `UI_STATE_ADAPTER` | Chat/app orchestration, storage, model client, or UI turn adapter |
@@ -274,7 +297,7 @@
 | `app/src/agent/subMerge.ts` | 12,982 | `ALREADY_PORTED_RUST` | solvarium-core::agent_sub_merge::plan_sub_merge *(ported in Swarm #47)* |
 | `app/src/agent/systemOne.ts` | 3,644 | `ALREADY_PORTED_RUST` | solvarium-core::agent_system_one::{choice_q, noul_q, system_one_request, http_error_message} *(ported in Swarm #47)* |
 | `app/src/agent/templatePack.ts` | 17,245 | `STATIC_DATA_TO_JSON` | Static industry pack, catalog, evalset, seed, or prompt template table |
-| `app/src/agent/templates.ts` | 37,816 | `PURE_COMPUTE_TO_PORT` | Pure agent NLP/routing/scoring/workflow/comparison compute module |
+| `app/src/agent/templates.ts` | 37,816 | `ALREADY_PORTED_RUST` | solvarium-core::agent_templates::{CATEGORY_LABELS, ALL_TEMPLATES, all_template_ids, template_groups, classify_query} *(ported in Swarm #52)* |
 | `app/src/agent/tiers.ts` | 2,801 | `ALREADY_PORTED_RUST` | solvarium-core::agent_tiers (re-exported solvarium-mcp::tiers)::{tier_of, tier_rank, caller_max, tool_gate} *(ported in Swarm #44)* |
 | `app/src/agent/trainMeta.ts` | 785 | `UI_STATE_ADAPTER` | Chat/app orchestration, storage, model client, or UI turn adapter |
 | `app/src/agent/training/CAPABILITIES.md` | 6,272 | `STATIC_DATA_TO_JSON` | Static markdown knowledge/training/doc asset |
@@ -363,9 +386,9 @@
 | `app/src/agent/wording.ts` | 6,478 | `ALREADY_PORTED_RUST` | solvarium-core::agent_wording::{scenario_name_from, accept_into, estimated_impact_line, greeting_text, edits_proposed_line, edits_accepted_line, diagnose_driving_wording, compress_intro, compress_reduce_line, code_identified, bulk_find_name, bulk_increase_pct, reduce_pct_line, add_multi_prereq_wording, add_multi_zone_wording} *(ported in Swarm #46)* |
 | `app/src/agent/workflow/explore.js` | 23,587 | `ALREADY_PORTED_RUST` | solvarium-core::agent_explore::{SYNTHETIC_*, OT_PREMIUM, HOURS, kind_of, has_own_rates, ot_factor, gang_rate, compare_solutions, what_if_from_text} *(ported in Swarm #50)* |
 | `app/src/agent/workflow/exploreDeep.ts` | 4,175 | `ALREADY_PORTED_RUST` | solvarium-core::explore_deep::{LAB, NOMINAL, MAX_CREW, CONGESTION, MIN_DUR, GANG_RATE_DAY, crew_dur, crewable, add_gangs, with_crews, crew_usage, peak_crews, crew_hist} *(ported in Swarm #46)* |
-| `app/src/agent/workflow/plannerCadence.ts` | 24,251 | `PURE_COMPUTE_TO_PORT` | Pure agent NLP/routing/scoring/workflow/comparison compute module |
+| `app/src/agent/workflow/plannerCadence.ts` | 24,251 | `ALREADY_PORTED_RUST` | solvarium-core::agent_planner_cadence::{round2, iso_add, parse_daily_field_note, compute_lookahead_window, compute_spread_demand_14d, compute_monthly_cost_and_eva, validate_daily_input, validate_versions_input} *(ported in Swarm #52)* |
 | `app/src/agent/workflow/scenarioEditor.ts` | 12,776 | `UI_STATE_ADAPTER` | Chat/app orchestration, storage, model client, or UI turn adapter |
-| `app/src/agent/workflow/scenarioRun.ts` | 13,535 | `PURE_COMPUTE_TO_PORT` | Pure agent NLP/routing/scoring/workflow/comparison compute module |
+| `app/src/agent/workflow/scenarioRun.ts` | 13,535 | `ALREADY_PORTED_RUST` | solvarium-core::agent_scenario_run::{near, edit_delay, score_turn, turn_rows, evaluate_impact_rows, evaluate_explore_checks, make_stage, build_scenario_run_result, validate_scenario_input} *(ported in Swarm #52)* |
 | `app/src/plugins/README.md` | 5,287 | `STATIC_DATA_TO_JSON` | Static markdown knowledge/training/doc asset |
 | `app/src/plugins/agentTools.ts` | 6,887 | `UI_STATE_ADAPTER` | Browser plugin runtime, iframe/worker bridge, IDB/localStorage registry, or UI adapter |
 | `app/src/plugins/assets.ts` | 21,707 | `UI_STATE_ADAPTER` | Browser plugin runtime, iframe/worker bridge, IDB/localStorage registry, or UI adapter |

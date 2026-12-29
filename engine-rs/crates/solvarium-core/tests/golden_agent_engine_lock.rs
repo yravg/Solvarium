@@ -1741,3 +1741,336 @@ fn golden_70_wave4_malformed_and_utf8_zero_panic_sweep() {
     assert!(draft_fragnet(junk, &Value::Null, junk).need.is_some());
     assert!(parse_progress_free_text(junk, &Value::Null, junk).rows.is_empty());
 }
+
+// ---------------------------------------------------------------------------
+// Wave 5 FINAL (Parity Swarm #52): Final 6 agent compute modules -> 100.0%
+// ---------------------------------------------------------------------------
+
+#[test]
+fn golden_71_agent_scenario_run() {
+    use solvarium_core::agent_scenario_run::{
+        ScenarioTurnAnswer, ScenarioTurnExpectation, build_scenario_run_result, edit_delay,
+        evaluate_explore_checks, evaluate_impact_rows, make_stage, near, score_turn, turn_rows,
+        validate_scenario_input,
+    };
+    assert!(near(&json!(5), &json!(5.0000001)));
+    assert!(!near(&json!(5), &json!(5.1)));
+    assert_eq!(edit_delay(&json!({"before": 2, "after": 7})), 5.0);
+
+    let turns = vec![ScenarioTurnExpectation {
+        q: "Delay #A2 by 5 days".into(),
+        stage: Some("event".into()),
+        kind: Some("delay_start".into()),
+        value: Some(json!(5)),
+        ids: vec!["A2".into()],
+    }];
+    let answers = vec![ScenarioTurnAnswer {
+        kind: "delay_start".into(),
+        value: json!(5),
+        ids: vec!["A2".into()],
+        edits: vec![json!({"activityId": "A2", "before": 0, "after": 5})],
+    }];
+    let rows = turn_rows(&turns, &answers).unwrap();
+    assert_eq!(rows.len(), 1);
+    assert!(rows[0].pass);
+
+    let mut tf = BTreeMap::new();
+    tf.insert("A2".into(), 2.0);
+    let imp = evaluate_impact_rows(&rows, 50.0, &tf, &[Some(53.0)]).unwrap();
+    assert_eq!(imp.len(), 1);
+    assert!(imp[0].pass);
+    assert_eq!(imp[0].detail, "finish +3, expected +3 (delay 5 d − float 2 d)");
+
+    let checks = evaluate_explore_checks(
+        Some(100.0),
+        &[
+            json!({"id": "plus-HLV", "name": "+1 HLV", "solutions": [1,2,3,4,5], "best": {"finish": 92}}),
+            json!({"id": "saturate", "name": "Saturate", "solutions": [1,2,3,4,5], "best": {"finish": 88}}),
+        ],
+        Some("HLV"),
+    );
+    assert!(checks.iter().all(|c| c.ok));
+
+    let st = make_stage("event", 1, 1, "1 of 1".into(), rows);
+    let res = build_scenario_run_result("offshore-1", vec![st], vec![]);
+    assert_eq!(res.score, 100);
+    assert_eq!(score_turn(&turns[0], None).why, "no edit proposed");
+    assert_eq!(validate_scenario_input(&json!({"id": "s1"})).unwrap(), "s1");
+    assert!(validate_scenario_input(&json!({})).is_err());
+}
+
+#[test]
+fn golden_72_agent_planner_cadence() {
+    use solvarium_core::agent_planner_cadence::{
+        compute_lookahead_window, compute_monthly_cost_and_eva, compute_spread_demand_14d, iso_add,
+        parse_daily_field_note, round2, validate_daily_input, validate_versions_input,
+    };
+    assert_eq!(iso_add(Some("2024-01-08"), 10.0), "2024-01-18");
+    assert_eq!(round2(1.236), 1.24);
+
+    let proj = json!({
+        "startDate": "2024-01-08",
+        "dataDate": 10,
+        "resources": [{"id": "HLV", "name": "Heavy Lift Vessel", "cap": 1, "rate": 200}],
+        "activities": [
+            {"id": "A1", "name": "Mob", "wbs": "W1", "dur": 10, "status": "Complete", "req": {"HLV": 1}},
+            {"id": "A2", "name": "Riser Pull-In", "wbs": "W2", "dur": 10, "status": "Active", "remain": 5, "req": {"HLV": 2}}
+        ],
+        "ext": {
+            "F58": {"centres": [{"id": "C1"}]},
+            "F59": {"materials": [{"id": "M1"}]},
+            "F64": {"tranches": [{"act": "A1", "amount": 50000}]}
+        }
+    });
+    let cpm = json!({
+        "makespan": 20,
+        "S": {"A1": 0, "A2": 10},
+        "F": {"A1": 10, "A2": 20},
+        "TF": {"A1": 0, "A2": 0}
+    });
+    let n1 = parse_daily_field_note(&proj, "Add 4 days to #A2 for waiting on weather").unwrap();
+    assert_eq!(n1.kind, "add_duration");
+    assert_eq!(n1.delta, 4);
+    let n2 = parse_daily_field_note(&proj, "Crash #A2 by 2 days").unwrap();
+    assert_eq!(n2.delta, -2);
+    let n3 = parse_daily_field_note(&proj, "#A2 20% slower").unwrap();
+    assert_eq!(n3.delta, 1);
+
+    let la = compute_lookahead_window(&proj, &cpm, None, 14.0).unwrap();
+    assert_eq!(la.len(), 1);
+    assert_eq!(la[0].id, "A2");
+    let sd = compute_spread_demand_14d(&proj, &cpm).unwrap();
+    assert!(sd[0].overloaded);
+    let eva = compute_monthly_cost_and_eva(&proj, &cpm).unwrap();
+    assert_eq!(eva.bac, 60000);
+    assert_eq!(eva.ev, 40000);
+    assert_eq!(eva.funding_tranches.unlocked, 50000);
+    assert!(validate_daily_input(Some(&proj)).is_ok());
+    assert!(validate_daily_input(None).is_err());
+    assert!(validate_versions_input(Some(&[json!({"project": {}})]), "Weekly").is_err());
+}
+
+#[test]
+fn golden_73_agent_templates() {
+    use solvarium_core::agent_templates::{
+        ClassifyQueryContext, all_template_ids, classify_query, template_groups,
+    };
+    assert_eq!(all_template_ids().len(), 142);
+    assert_eq!(template_groups().len(), 18);
+
+    let r1 = classify_query(
+        "Add 7 days lag after every concrete repair on #S1-2",
+        &ClassifyQueryContext::default(),
+    );
+    assert_eq!(r1.template_id, "lag-after-every");
+    assert!(r1.is_edit);
+
+    let r2 = classify_query("Show critical path", &ClassifyQueryContext::default());
+    assert_eq!(r2.template_id, "show-critical-path");
+    assert!(!r2.is_edit);
+
+    let r3 = classify_query("Reduce the duration of #Deck works by 25%", &ClassifyQueryContext::default());
+    assert_eq!(r3.template_id, "duration-percent-reduce");
+
+    let r4 = classify_query(
+        "anything",
+        &ClassifyQueryContext {
+            query_type: Some("dcma".into()),
+            ..Default::default()
+        },
+    );
+    assert_eq!(r4.template_id, "dcma-health");
+}
+
+#[test]
+fn golden_74_agent_claims() {
+    use solvarium_core::agent_claims::{
+        CLAIM_KEYS, cap_in, chronology, claim_module, claim_route, held_up, horizon_of,
+        key_dates_from_doc, match_key, net_time, rate_in, review_points,
+    };
+    assert_eq!(CLAIM_KEYS.len(), 11);
+    assert_eq!(claim_module("notices"), Some("Contract · Notices"));
+    assert_eq!(claim_route("Which notices are overdue?"), Some("notices"));
+    assert_eq!(claim_route("Where do I open notices?"), None);
+    assert_eq!(claim_route("Should we accelerate or pay LDs?"), Some("accelld"));
+    assert_eq!(horizon_of("notices due in next 14 days"), 14);
+
+    let contract = "[page 12] Sub-Clause 8.7: Liquidated damages shall be USD 15,000 per calendar day, capped at USD 1,500,000.\n[page 3] Sectional completion of Jacket Lift shall be achieved by 2026-10-15.";
+    let r = rate_in(contract, "ld").unwrap();
+    assert_eq!(r.amount, 15000.0);
+    assert_eq!(r.cur, "USD");
+    let c = cap_in(contract).unwrap();
+    assert_eq!(c.amount, 1_500_000.0);
+    let kds = key_dates_from_doc(&json!({"text": contract}));
+    assert_eq!(kds.len(), 1);
+    assert_eq!(kds[0].iso, "2026-10-15");
+
+    let proj = json!({"activities": [{"id": "M10", "name": "Jacket Lift Completion", "dur": 0}]});
+    assert_eq!(match_key("Jacket Lift Completion", &proj).unwrap()["id"], "M10");
+
+    let mut ids = HashSet::new();
+    ids.insert("A20".to_string());
+    assert_eq!(held_up(&json!({"fragnet": {"ties": [{"to": "A20"}]}}), &ids).as_deref(), Some("A20"));
+
+    let nt = net_time(&json!({
+        "tagged": [{"e": {"id": "E1", "tag": "employer"}, "wd": 12}],
+        "pairs": [{"a": {"e": {"id": "E1"}}, "wd": 5}]
+    }));
+    assert_eq!(nt.net_wd, 7);
+
+    let ch = chronology(&json!({
+        "events": [{"id": "E1", "title": "Late steel", "date": "2026-09-01", "tag": "employer"}],
+        "revisions": [{"label": "Rev 01", "dd": "2026-08-15"}]
+    }));
+    assert_eq!(ch.len(), 2);
+    assert_eq!(ch[0].iso.as_deref(), Some("2026-08-15"));
+
+    let pts = review_points(
+        &json!({"changes": [{"cat": "lags", "field": "Lag", "id": "A1 → A2", "a": "0d", "b": "4d", "acts": ["A1", "A2"]}]}),
+        None,
+        None,
+    );
+    assert_eq!(pts.len(), 1);
+    assert_eq!(pts[0].kind, "lag changed");
+}
+
+#[test]
+fn golden_75_agent_analysis_tools() {
+    use solvarium_core::agent_analysis_tools::{
+        analysis_lesson, check_risk_figures, compare_earlier, earlier_runs, parity_of,
+        parse_model_risks, pick_revisions, proposal_expired, with_record,
+    };
+    assert_eq!(parity_of(&json!({"isDemo": true})), "pass");
+    assert_eq!(parity_of(&json!({"parity": {"state": "failed"}})), "fail");
+
+    let env = json!({"meta": {"rev": "Rev 02", "dataDate": "2026-10-01"}, "parity": {"state": "passed"}});
+    let rec = with_record(
+        "What is the P80 finish?",
+        &json!({"key": "pdate", "text": ["P80 is ", {"b": "15 Nov 2026"}], "ids": ["A1", "A1", "A2"]}),
+        &env,
+    );
+    assert_eq!(rec["record"]["headline"], "15 Nov 2026");
+    assert_eq!(rec["record"]["ids"], json!(["A1", "A2"]));
+
+    let revs = vec![json!({"label": "Update 1"}), json!({"label": "Update 2"}), json!({"label": "Update 3"})];
+    let picked = pick_revisions("Compare Update 1 against Update 3", &revs);
+    assert_eq!(picked[0]["label"], "Update 1");
+    assert_eq!(picked[1]["label"], "Update 3");
+
+    assert!(proposal_expired(Some(&json!({"basis": {"rev": "Rev 01", "makespan": 50}})), "Rev 02", Some(50.0)).is_some());
+    let lesson = analysis_lesson("P1", None, &rec["record"], None);
+    let mut l_with_when = lesson.clone();
+    l_with_when["when"] = json!("2026-10-01T00:00:00Z");
+    assert_eq!(earlier_runs(&[l_with_when.clone()], "P1", "pdate").len(), 1);
+    assert!(compare_earlier(&rec["record"], &[l_with_when]).is_some());
+
+    assert!(check_risk_figures(&json!({"probability": 0.5, "optimistic": 1, "most_likely": 3, "pessimistic": 7})).figures.is_some());
+    let proj = json!({"activities": [{"id": "A10", "name": "Lift", "status": "NotStart"}]});
+    let pm = parse_model_risks(
+        r#"{"risks":[{"title":"Swell","text":"Wave delay","activity_ids":["A10"],"category":"Weather","probability":0.3,"optimistic":1,"most_likely":3,"pessimistic":6}]}"#,
+        &proj,
+        &[],
+    );
+    assert_eq!(pm.rows.len(), 1);
+    assert_eq!(pm.rows[0]["id"], "M-01");
+}
+
+#[test]
+fn golden_76_agent_core() {
+    use solvarium_core::agent_core::{
+        apply_edits, build_edits, chips_to_filter, coerce_filter, compare_critical_path,
+        dedupe_chips, detect_intent, driving_path, extract_mentions, filter_activities,
+        next_activity_id, parse_location_constraint, productivity_factor, split_hash_pills, Chip,
+    };
+    assert_eq!(extract_mentions(r#"Delay #"Deck works" on #S1-2"#), vec!["Deck works", "S1-2"]);
+    assert_eq!(parse_location_constraint("Excavation in Building 2").unwrap().token, "zone b");
+    assert_eq!(productivity_factor(20.0), 1.25);
+
+    let intent = detect_intent("Add 5 days lag after every #Piling");
+    assert_eq!(intent.kind, "add_lag_after");
+    assert_eq!(intent.value, 5.0);
+
+    let chips = dedupe_chips(&[
+        Chip { id: "W1".into(), label: "W1".into(), kind: "wbs".into(), ids: None, location: None },
+        Chip { id: "w1".into(), label: "W1".into(), kind: "wbs".into(), ids: None, location: None },
+        Chip { id: "A1".into(), label: "A1".into(), kind: "activity".into(), ids: None, location: None },
+    ]);
+    assert_eq!(chips.len(), 2);
+    let f = coerce_filter(&chips_to_filter(&chips), "Add 5 days lag after every #W1", "add_lag_after");
+    assert!(f.activity_ids.is_empty());
+
+    let proj = json!({
+        "activities": [
+            {"id": "A1", "name": "Mob", "wbs": "W1", "dur": 5, "preds": [], "req": {}},
+            {"id": "A2", "name": "Lift", "wbs": "W1", "dur": 10, "preds": [{"id": "A1", "type": "FS", "lag": 0}], "req": {}}
+        ]
+    });
+    let filtered = filter_activities(&proj, &f);
+    assert_eq!(filtered.len(), 2);
+    let edits = build_edits(&proj, &filtered[..1], &json!({"kind": "add_lag_after", "value": 5}));
+    assert_eq!(edits.len(), 1);
+    let updated = apply_edits(&proj, &edits).unwrap();
+    assert_eq!(updated["activities"][1]["preds"][0]["lag"], 5);
+
+    assert_eq!(driving_path(&proj, "A2", Some(&json!({"F": {"A1": 5, "A2": 15}}))), vec!["A2", "A1"]);
+    assert_eq!(next_activity_id(&proj), "A3");
+    assert_eq!(split_hash_pills("See #Jacket. And #A1.2").len(), 4);
+    let cmp = compare_critical_path(&["A1".into()], &["A2".into()]);
+    assert_eq!(cmp.gained, vec!["A2"]);
+    assert_eq!(cmp.lost, vec!["A1"]);
+}
+
+#[test]
+fn golden_77_wave5_malformed_and_utf8_zero_panic_sweep() {
+    use solvarium_core::{
+        agent_analysis_tools::{check_risk_figures, parity_of, parse_model_risks, pick_revisions, proposal_expired},
+        agent_claims::{cap_in, chronology, claim_route, horizon_of, key_dates_from_doc, match_key, net_time, rate_in, review_points},
+        agent_core::{apply_edits, detect_intent, driving_path, extract_mentions, next_activity_id, parse_location_constraint, split_hash_pills},
+        agent_planner_cadence::{compute_lookahead_window, compute_monthly_cost_and_eva, compute_spread_demand_14d, iso_add, parse_daily_field_note, validate_daily_input, validate_versions_input},
+        agent_scenario_run::{edit_delay, evaluate_explore_checks, evaluate_impact_rows, near, score_turn, turn_rows, validate_scenario_input},
+        agent_templates::{ClassifyQueryContext, classify_query},
+    };
+    let junk = "💥 日本語 🚀 \0\n\t{}[]<>'\"\\";
+    assert!(!near(&json!(junk), &json!(1)));
+    let _ = edit_delay(&Value::Null);
+    assert!(turn_rows(&[], &[]).unwrap().is_empty());
+    assert!(evaluate_impact_rows(&[], f64::NAN, &BTreeMap::new(), &[]).is_err());
+    let _ = evaluate_explore_checks(None, &[Value::Null], Some(junk));
+    assert!(validate_scenario_input(&Value::Null).is_err());
+    let _ = score_turn(&solvarium_core::agent_scenario_run::ScenarioTurnExpectation { q: junk.into(), stage: None, kind: None, value: None, ids: vec![] }, None);
+
+    let _ = iso_add(Some(junk), f64::NAN);
+    assert!(parse_daily_field_note(&Value::Null, junk).is_none());
+    assert!(compute_lookahead_window(&Value::Null, &Value::Null, Some(junk), 14.0).is_err());
+    assert!(compute_spread_demand_14d(&Value::Null, &Value::Null).is_err());
+    assert!(compute_monthly_cost_and_eva(&Value::Null, &Value::Null).is_err());
+    assert!(validate_daily_input(Some(&Value::Null)).is_err());
+    assert!(validate_versions_input(None, junk).is_err());
+
+    assert_eq!(classify_query(junk, &ClassifyQueryContext::default()).template_id, "understanding-request");
+
+    assert!(claim_route(junk).is_none());
+    assert_eq!(horizon_of(junk), 7);
+    assert!(rate_in(junk, "ld").is_none());
+    assert!(cap_in(junk).is_none());
+    assert!(key_dates_from_doc(&json!({"text": junk})).is_empty());
+    assert!(match_key(junk, &Value::Null).is_none());
+    assert_eq!(net_time(&Value::Null).net_wd, 0);
+    assert!(chronology(&Value::Null).is_empty());
+    assert!(review_points(&Value::Null, Some(&Value::Null), Some(&Value::Null)).is_empty());
+
+    assert_eq!(parity_of(&Value::Null), "not checked");
+    assert!(pick_revisions(junk, &[]).is_empty());
+    assert!(proposal_expired(Some(&Value::Null), junk, None).is_none());
+    let _ = check_risk_figures(&json!({"probability": junk}));
+    assert!(parse_model_risks(junk, &Value::Null, &[]).rows.is_empty());
+    assert!(parse_model_risks("not json 💥 日本語", &Value::Null, &[]).unreadable);
+
+    let _ = extract_mentions(junk);
+    assert!(parse_location_constraint(junk).is_none());
+    assert_eq!(detect_intent(junk).kind, "unknown");
+    assert!(apply_edits(&Value::Null, &[]).is_err());
+    assert!(driving_path(&Value::Null, junk, None).is_empty());
+    assert_eq!(next_activity_id(&Value::Null), "A1");
+    let _ = split_hash_pills(junk);
+}
