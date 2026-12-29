@@ -46,13 +46,13 @@ eq(both, ign, 'both boxes = ignorePrior alone');
 ok(ign !== first, 'ignorePrior changes the plan against priorFirst');
 
 console.log('every RCS_SUPPORT flag that is not "no" has a control in the F18 window');
-const win = fs.readFileSync(new URL('../src/workspace/windows/F18Window.jsx', import.meta.url), 'utf8') + fs.readFileSync(new URL('../src/workspace/windows/F18Limits.tsx', import.meta.url), 'utf8') + fs.readFileSync(new URL('../src/workspace/windows/F18Prev.tsx', import.meta.url), 'utf8');
+const win = fs.readFileSync(new URL('../src/workspace/windows/F18Window.tsx', import.meta.url), 'utf8') + fs.readFileSync(new URL('../src/workspace/windows/F18Limits.tsx', import.meta.url), 'utf8') + fs.readFileSync(new URL('../src/workspace/windows/F18Prev.tsx', import.meta.url), 'utf8');
 // flag -> the data-testid of its control (an F18 control, F18Limits, or the window that owns the data: link testid in F18Window)
 const CONTROL = {
   renewable: 'f18-res-', prior: 'f18-field', eventDriven: 'f18-method', limits: 'f18-limits', materials: 'f18-materials-opt', funding: 'f18-funding-opt', effectivePriority: 'f18-eff-opt', phasePriority: 'f18-phase-opt',
   interruptions: 'f18-no-interrupt', minimizeParallel: 'f18-min-parallel', hammockMin: 'f18-ham-min', teams: 'f18-teams-opt', previousVersion: 'f18-prev-version', priorOper: 'f18-prior-first',
 };
-// data the leveller honours: the honours table links to the window that edits it (HONOUR_OPEN in F18Window.jsx)
+// data the leveller honours: the honours table links to the window that edits it (HONOUR_OPEN in F18Window.tsx)
 const OPEN = { crews: 'F51', skills: 'F51', resourceCalendars: 'F17', variableLoad: 'F11', relativePriority: 'F01', availability: 'F57', delayReason: 'F44', resourceDeps: 'F44' };
 for (const [k, v] of Object.entries(RCS_SUPPORT)) if (v !== 'no') ok(CONTROL[k] ? win.includes(CONTROL[k]) : win.includes(`${k}: '${OPEN[k]}'`), `${k} -> ${CONTROL[k] || OPEN[k] + ' link'}`);
 ok([...Object.keys(CONTROL), ...Object.keys(OPEN)].every(k => k in RCS_SUPPORT), 'the tables above name no flag RCS_SUPPORT lacks');

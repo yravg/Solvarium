@@ -5,5 +5,5 @@ export default defineFeature({
   keywords: ['cost centre', 'cost center', 'centre', 'derived', 'roll-up', 'incspend', 'incprof', 'unit cost', 'cash flow', 'formula total'],
   stories: ['SP-05-11', 'SP-08-04', 'SP-18-16', 'SP-20-19'],
   size: { w: 1100, h: 700 },
-  load: () => import('../windows/F58Window.jsx'),
+  load: () => import('../windows/F58Window.tsx'),
 });

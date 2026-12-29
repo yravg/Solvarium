@@ -5,5 +5,5 @@ export default defineFeature({
   id: 'F181', name: 'Project folders', category: 'exchange',
   keywords: ['project folders', 'files', 'library', 'xer', 'open file', 'recent files', 'folder proyek', 'berkas'],
   size: { w: 1040, h: 640 },
-  load: () => import('../windows/F181Window.jsx'),
+  load: () => import('../windows/F181Window.tsx'),
 });

@@ -22,7 +22,7 @@ export default function NotCalculated({ api }: NotCalculatedProps) {
         data-testid="rep-not-calc-run"
         disabled={ro}
         title={ro ? t('ws.bar.viewer_cant_edit') : undefined}
-        onClick={() => import('./F10Window.jsx').then((m) => m.calcCommand(api, 'cpm'))}
+        onClick={() => import('./F10Window.tsx').then((m) => m.calcCommand(api, 'cpm'))}
       >
         {t('ws.rep.not_calc_run')}
       </button>

@@ -6,5 +6,5 @@ export default defineFeature({
   id: 'F98', name: 'Risk results', category: 'risk',
   keywords: ['risk results', 'set project values', 'monte carlo percentile', 'import three scenarios', 'export three scenarios', 'delete risk results', 'PROJDELRISK', 'PROJSETOPTPROJ', 'PROJSETPESSPROJ'],
   size: { w: 640, h: 560 },
-  load: () => import('../windows/F98Window.jsx'),
+  load: () => import('../windows/F98Window.tsx'),
 });

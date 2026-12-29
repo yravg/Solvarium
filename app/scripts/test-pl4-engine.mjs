@@ -109,7 +109,7 @@ console.log('NFR-003 Level from any screen leaves the page on a large schedule')
 
   const src = (f) => readFileSync(new URL('../src/' + f, import.meta.url), 'utf8');
   for (const f of ['App.jsx', 'state/dataTab.ts', 'workspace/shell/InspectorBody.jsx', 'workspace/windows/F14Window.jsx', 'workspace/windows/F17Window.jsx', 'workspace/windows/F34Window.jsx',
-    'workspace/windows/F36Window.jsx', 'workspace/windows/F86Window.jsx', 'workspace/logic/commands.js'])
+    'workspace/windows/F36Window.tsx', 'workspace/windows/F86Window.tsx', 'workspace/logic/commands.js'])
     ok(/\brunLevel\((true|false|st\.tab === 'sim')\)/.test(src(f)) && !/E\.airl\((app|this)\.project, (app|this)\.order\)/.test(src(f)), f + ': its Level goes through runLevel');
 
   // F10 / F18 / F25 Level (levelRun.js): a recorded run. The plan comes from the worker, the record when it is on screen

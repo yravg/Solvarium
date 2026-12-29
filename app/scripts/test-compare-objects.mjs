@@ -88,7 +88,7 @@ ok(CATS.map(c => c[0]).join() === 'rollup,activities,resources,relationships,cal
 }
 ok(changeListMd(d).includes('## Overtime (2)') && changeListMd(d).includes('## Materials (5)') && registerRows(d).some(r => r[2] === 'Overtime' && r[5] === 'Surcharge %'), 'change list and register export carry the groups');
 {
-  const src = readFileSync(new URL('../src/workspace/windows/F36Window.jsx', import.meta.url), 'utf8');
+  const src = readFileSync(new URL('../src/workspace/windows/F36Window.tsx', import.meta.url), 'utf8');
   ok(/\.\.\.C\.defaultFieldSettings\(\), \.\.\.rec\.fields/.test(src), 'F36 window fills settings saved earlier with the new switches');
 }
 

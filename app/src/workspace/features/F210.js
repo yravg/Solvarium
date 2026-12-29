@@ -8,5 +8,5 @@ export default defineFeature({
   stories: ['PXO-30', 'PXO-31', 'PXO-32', 'PXO-33', 'PXO-34', 'PXO-40'],
   size: { w: 1040, h: 680 },
   minRole: 'viewer',
-  load: () => import('../windows/F210Window.jsx'),
+  load: () => import('../windows/F210Window.tsx'),
 });

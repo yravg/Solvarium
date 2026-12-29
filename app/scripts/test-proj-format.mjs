@@ -93,7 +93,7 @@ ok(both('ws.kpi.level_tip', /capacity/) && both('ws.kpi.optimize_tip', /activity
 ok(readFileSync(new URL('../src/views/Header.tsx', import.meta.url), 'utf8').includes("(nextLevel ? levelNow + ': ' + tr('ws.rb.next_step') + ' · ' : '') + tr('ws.kpi.level_tip')"), 'the Level now title keeps its tip when it is the next step');
 ok(both('spider.col_drag_title', /Negative drag is reverse-path \/ logic drag/) && /SS \/ FF links/.test(en['spider.col_drag_title']) && /resource drag/.test(en['spider.col_drag_title']), 'DRAG column title explains negative drag as logic (reverse path), not resources');
 ok(both('spider.col_rcf_title', /RSC run/), 'RC FLT column title says when it shows and what a smaller value means');
-ok(/share of the volume/.test(c02.en['ws.links.vol_tip']) && c02.id['ws.links.vol_tip'] && /share of the volume/.test(c02.en['ws.atype.vol_lags_sub']) && /title=\{T\('vol_tip'\)\}/.test(readFileSync(new URL('../src/workspace/windows/F15Window.jsx', import.meta.url), 'utf8')), 'volume lag type has a tooltip in the Links window');
+ok(/share of the volume/.test(c02.en['ws.links.vol_tip']) && c02.id['ws.links.vol_tip'] && /share of the volume/.test(c02.en['ws.atype.vol_lags_sub']) && /title=\{T\('vol_tip'\)\}/.test(readFileSync(new URL('../src/workspace/windows/F15Window.tsx', import.meta.url), 'utf8')), 'volume lag type has a tooltip in the Links window');
 console.log('benchmark figures (B9): only what a test reproduces');
 // test:engine replays the stored j12051_2 order to 227 d (and j301_1 to 43); the P6 / Spider / MS Project makespans
 // on j12051_2 and the old annealer's 267 d come from published comparisons no suite reproduces

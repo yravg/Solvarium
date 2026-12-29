@@ -33,7 +33,7 @@ test('PEF-03: Data Date status-bar control is visible on laptops and opens F218 
 });
 
 test('PEF-04: F209 Baselines Manager confirms destructive Delete/Restore and auto-assigns first Project Baseline', () => {
-  const f209 = read('src/workspace/windows/F209Window.jsx');
+  const f209 = read('src/workspace/windows/F209Window.tsx');
   assert.match(f209, /setConfirmAct\(\{ kind: 'delete', id: activeSel \}\)/);
   assert.match(f209, /setConfirmAct\(\{ kind: 'restore', id: activeSel \}\)/);
   assert.match(f209, /data-testid="f209-confirm"/);

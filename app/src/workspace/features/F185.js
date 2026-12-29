@@ -6,5 +6,5 @@ export default defineFeature({
   id: 'F185', name: 'Recipes', category: 'plan',
   keywords: ['recipe', 'recipes', 'recipe matrix', 'alice', 'adjacency', 'starting point', 'library', 'operation', 'resep', 'kedekatan'],
   stories: ['ALICE-G2', 'ALICE-G3', 'ALICE-G8', 'ALICE-G22', 'ALICE-G23'], size: { w: 1100, h: 720 },
-  load: () => import('../windows/F185Window.jsx'),
+  load: () => import('../windows/F185Window.tsx'),
 });
