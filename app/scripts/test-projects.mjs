@@ -414,5 +414,41 @@ console.log('WF-T21: a first version an import dated by the save date (before WF
   ok(ma.state.projRows[0].cutoffs[0].cutoff_date === '2025-01-16' && ma.notes.length === 1 && /OLD · Update 1/.test(ma.notes[0]), 'projLoad re-dates on the first load only and says so: ' + ma.notes.join(' | '));
 }
 
+console.log('F23 local store fallback');
+{
+  const { createFromProperties } = await import('../src/workspace/logic/createProject.ts');
+  const storage = mem(), calls = [];
+  const localDescriptor = Object.getOwnPropertyDescriptor(globalThis, 'localStorage');
+  Object.defineProperty(globalThis, 'localStorage', { value: storage, configurable: true });
+  try {
+    const host = {
+      E,
+      wsGuard: run => run(),
+      projLoad() { return this.projApi.projects(); },
+      async projOpen(row, cutoff) {
+        calls.push('project');
+        this.opened = await this.projApi.loadVersion(cutoff);
+        return row.cutoffs[0].label === 'Initial review';
+      },
+      setState: (_update, done) => done(),
+      wsProjectKey: () => 'p:1',
+      wsLoadFor: () => calls.push('layout'),
+      wsOpen: (id) => calls.push(id),
+    };
+    const created = await createFromProperties(host, {
+      code: 'LOCAL', name: 'Local review plan', label: 'Initial review',
+      dataDate: '2026-01-05', targetDate: '2026-01-30', dataTime: '08:00', targetTime: '18:00',
+      cal: 'wd5', fmt: 'yyyy-mm-dd', crit: 0, dur: 5, template: 'blank',
+    });
+    const reopened = createStore({ E, storage, fetchText: async () => '' });
+    ok(created?.code === 'LOCAL' && (await reopened.projects())[0].cutoffs[0].label === 'Initial review', 'creates and reopens a browser project without a supplied projApi');
+    ok(host.opened.startDate === '2026-01-05' && host.opened.project.ext.F23.targetTime === '18:00', 'dates and properties survive opening the local version');
+    ok(calls.join(',') === 'project,layout,F23', 'loads the project layout before opening its F23 window');
+  } finally {
+    if (localDescriptor) Object.defineProperty(globalThis, 'localStorage', localDescriptor);
+    else delete globalThis.localStorage;
+  }
+}
+
 console.log(fails ? '\n' + fails + ' FAILED' : '\nall passed');
 process.exit(fails ? 1 : 0);

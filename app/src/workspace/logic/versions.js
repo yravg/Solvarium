@@ -215,8 +215,8 @@ export function atomicSet(storage, key, text) {
 const AUTO = 'airl.ws.F05.auto.';
 export const autoKey = (id) => AUTO + String(id);
 // { project (engine project), startDate, edits, labels: [last step labels] } -> true when written
-export function autoSave(storage, id, { project, startDate = null, edits = 0, labels = [], at = Date.now() }) {
-  const ok = atomicSet(storage, autoKey(id), JSON.stringify({ v: 1, at, edits, labels: labels.slice(-5), startDate, project: serializeProject(project) }));
+export function autoSave(storage, id, { project, startDate = null, edits = 0, labels = [], draft, at = Date.now() }) {
+  const ok = atomicSet(storage, autoKey(id), JSON.stringify({ v: 1, at, edits, labels: labels.slice(-5), startDate, project: serializeProject(project), draft }));
   if (ok) pruneLocalBackupBudget(storage);
   return ok;
 }
@@ -428,8 +428,8 @@ function jrun(idb, store, mode, fn) {
 }
 const jput = (idb, store, v) => jrun(idb, store, 'readwrite', os => os.put(v));
 const jdel = (idb, store, key) => jrun(idb, store, 'readwrite', os => os.delete(key));
-export async function journalAuto(idb, id, { project, startDate = null, edits = 0, labels = [], at = Date.now() }) {
-  try { await jput(idb, 'data', { key: 'auto.' + id, v: 1, at, edits, labels: labels.slice(-5), startDate, project: serializeProject(project) }); return true; } catch { return false; }
+export async function journalAuto(idb, id, { project, startDate = null, edits = 0, labels = [], draft, at = Date.now() }) {
+  try { await jput(idb, 'data', { key: 'auto.' + id, v: 1, at, edits, labels: labels.slice(-5), startDate, project: serializeProject(project), draft }); return true; } catch { return false; }
 }
 export async function journalReadAuto(idb, id) {
   try { const r = await jrun(idb, 'data', 'readonly', os => os.get('auto.' + id)); return r && r.v === 1 && r.edits > 0 ? r : null; } catch { return null; }
