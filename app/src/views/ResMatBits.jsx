@@ -38,11 +38,11 @@ function useRow(rr) {
 }
 
 /** The open / close button of a parent row (the mouse way; the keyboard acts on the row). Nothing for a row that has no children. */
-export function Expander({ rr }) {
+export function Expander({ rr, saved = false }) {
   if (!rr.expandable) return null;
   const label = tr(rr.open ? 'ws.gt.rx_collapse' : 'ws.gt.rx_expand', { name: rr.name });
   return <button type="button" tabIndex={-1} data-testid="rx-toggle" aria-expanded={!!rr.open} aria-label={label} title={label} onClick={(e) => { e.stopPropagation(); rr.onToggle(); }}
-    style={{ flex: 'none', width: 16, height: 16, padding: 0, marginInlineEnd: 4, display: 'inline-flex', alignItems: 'center', justifyContent: 'center', border: 0, borderRadius: 3, background: 'transparent', color: 'inherit', cursor: 'pointer' }}><G n={rr.open ? 'chevd' : 'chevr'} s={11} /></button>;
+    style={{ flex: 'none', width: 16, height: 16, padding: 0, marginInlineEnd: 4, display: 'inline-flex', alignItems: 'center', justifyContent: 'center', border: 0, borderRadius: 3, background: 'transparent', color: 'inherit', cursor: 'pointer' }}>{saved ? (rr.open ? '−' : '+') : <G n={rr.open ? 'chevd' : 'chevr'} s={11} />}</button>;
 }
 
 /** The "show in the Activity Gantt" button of a child row. */
@@ -90,7 +90,7 @@ export function ResChildRow({ v, rr, td, saved }) {
 /** A row of the Material Gantt grid: Level, Name, Code and the eleven number columns (the widths follow the header). kind: root | mat | act | deliv. */
 export function MatGridRow({ v, rr, td, saved }) {
   const attrs = useRow(rr), W = v.gtHeadCols.map(c => c.w), child = rr.level === 3;
-  const bg = rr.selected ? 'var(--accent-soft, rgba(10,116,115,.14))' : child ? MG.childBg : rr.kind === 'root' ? MG.rootBg : 'var(--panel, #FFFFFF)', ink = { color: child ? MG.childText : 'var(--text, #171717)', fontWeight: child ? 400 : 600 };
+  const bg = saved ? rr.kind === 'root' ? '#f8edc9' : child ? '#ffffe1' : '#fff' : rr.selected ? 'var(--accent-soft, rgba(10,116,115,.14))' : child ? MG.childBg : rr.kind === 'root' ? MG.rootBg : 'var(--panel, #FFFFFF)', ink = { color: child ? MG.childText : 'var(--text, #171717)', fontWeight: child ? 400 : 600 };
   return (
     <div {...attrs} data-testid={'gantt-mat-' + rr.kind} title={rr.tip} style={{ display: 'flex', width: v.gtTotalW, height: rr.h, cursor: rr.onSelect ? 'pointer' : undefined }}>
       <div {...sticky(v, td, bg)}>
@@ -103,7 +103,7 @@ export function MatGridRow({ v, rr, td, saved }) {
         {v.gtHeadCols.slice(3).map(c => <React.Fragment key={c.k}>{cell(c.w, rr.cells[c.k.slice(2)] || '', ink)}</React.Fragment>)}
         </>}
       </div>
-      {bars(rr, bg, v.gtChartW)}
+      {bars(rr, saved ? 'transparent' : bg, v.gtChartW)}
     </div>
   );
 }
