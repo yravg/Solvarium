@@ -87,6 +87,8 @@ try {
         const box=(id:string)=>document.querySelector('[data-testid="'+id+'"]')!.getBoundingClientRect();
         const left=box('gantt-table-scroll-l'),right=box('gantt-table-scroll');
         const separator=box('gantt-splitter-l');
+        const faces=Array.from(document.querySelectorAll('[data-testid="saved-divider-face"]'),e=>e.getBoundingClientRect());
+        if(faces.length!==2 || faces.some((face,j)=>face.width!==7 || Math.abs(face.right-[left,right][j].right)>0.5))throw Error('Divider face off boundary');
         const pane=document.querySelector('[data-testid="gantt-scroll"]')!;
         const height=Math.max(pane.clientHeight,pane.firstElementChild!.getBoundingClientRect().height);
         if(Math.abs(height-separator.height)>1 || Math.abs(height-box('gantt-splitter').height)>1)throw Error('Short divider');
@@ -152,6 +154,22 @@ try {
   }
   {
     console.log('Matched cells',matched);
+    if (!source) {
+      const edge=page.getByTestId('saved-column-end').first();
+      assert.equal(await edge.evaluate(e=>getComputedStyle(e).backgroundColor),'rgb(0, 0, 0)');
+      for(const [index,delta] of [105,20].entries()){
+        const rail=page.getByTestId('saved-divider-face').nth(index);
+        const pos=await rail.boundingBox();
+        assert.ok(pos);
+        await page.mouse.move(pos.x+2,pos.y+16);
+        await page.mouse.down();
+        await page.mouse.move(pos.x+2-delta,pos.y+16,{steps:5});
+        await page.mouse.up();
+        await page.waitForFunction(({index,x})=>Math.abs(document.querySelectorAll('[data-testid=saved-divider-face]')[index].getBoundingClientRect().x-x)<1,
+          {index,x:pos.x-delta},{timeout:3000});
+      }
+      await picker.selectOption(options[1][0]!,{force:true});
+    }
     const selected=options.find(([id])=>id==='m:050')?.[0] || options[0][0]!;
     const snapshot=()=>page.evaluate(()=>{
       const a=(window as any).__wsApp;

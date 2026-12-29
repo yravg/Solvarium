@@ -1,4 +1,4 @@
-import { savedHeaderSpacing, savedHeaderFace, SavedChartScroll, SavedNumber, SavedDividerRail, SavedTableEdge, useSavedDividerHeight } from './SavedRibbon.tsx';
+import { savedHeaderSpacing, savedHeaderFace, SavedChartScroll, SavedNumber, SavedColumnEnd, SavedDividerRail, SavedTableEdge, useSavedDividerHeight } from './SavedRibbon.tsx';
 import './nativeScheduleTheme.css';
 import WsEmbed from '../workspace/components/WsEmbed.jsx';
 import React from 'react';
@@ -89,7 +89,7 @@ function TSplit({ v, n, al = 'center', children, index, expanded }) {
   const flat = k => React.Children.toArray(k).flatMap(c => (c.type === React.Fragment ? flat(c.props.children) : [c]));
   if (two.bound) n = two.bound;
   const a = flat(children).flatMap(c => two.bound && c.type === LaySpans ? LaySpans(c.props) : [c]);
-  const pane = (w, x, kids, edge) => <div style={{ width: w, ...(v.gtSavedLayout && w<=8 ? {background:'#dadad0',boxShadow:'inset 1px 0 white, inset -1px 0 #777'} : {}), flex: 'none', alignSelf: 'stretch', overflow: 'hidden', display: 'flex', boxSizing: 'border-box', borderInlineEnd: edge ? v.gtSavedLayout && (two.lCols>w || w-two.lCols>=7) ? '7px solid #dadad0' : '2px solid var(--line-2)' : undefined }}><div style={{ display: 'flex', alignItems: al, flex: 'none', transform: x ? 'translateX(' + -x + 'px)' : undefined,visibility:v.gtSavedLayout && w<=8 ? 'hidden' : undefined }}>{kids}</div></div>;
+  const pane = (w, x, kids, edge) => <div style={{ width: w, ...(v.gtSavedLayout && w<=8 ? {background:'#dadad0',boxShadow:'inset 1px 0 white, inset -1px 0 #777'} : {}), flex: 'none', alignSelf: 'stretch', overflow: 'hidden', display: 'flex', boxSizing: 'border-box', borderInlineEnd: edge ? v.gtSavedLayout && (two.lCols>w || w-two.lCols>=7) ? '7px solid #dadad0' : '2px solid var(--line-2)' : undefined }}><div style={{ display: 'flex', alignItems: al, flex: 'none', position:v.gtSavedLayout?'relative':undefined, transform: x ? 'translateX(' + -x + 'px)' : undefined,visibility:v.gtSavedLayout && w<=8 ? 'hidden' : undefined }}>{kids}{v.gtSavedLayout && index != null && <SavedColumnEnd width={w} content={edge?two.lCols:two.rCols} />}</div></div>;
   return <>{gutter}{pane(two.l, two.xl, a.slice(0, n), true)}{pane(two.r, v.gtTableX, a.slice(n), false)}</>;
 }
 const PANE_CLIP = '[data-testid="gantt-scroll"] [data-gt-table]{overflow:hidden}';
