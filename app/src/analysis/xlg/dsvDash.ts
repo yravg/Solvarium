@@ -2,6 +2,13 @@
 // Logbook instead of typed copies. Pure; moments are integer minutes (dsvTime.js), percentages 0..100, weights in planned work days.
 import { MIN_DAY, fmtMin } from './dsvTime.ts';
 import { punchSummary } from './dsvRegisters.ts';
+import { engineApi } from '../../engine/engineApi.js';
+import {
+  wasmDsvActualCurve,
+  wasmDsvForecastCurve,
+  wasmDsvPlannedCurve,
+  wasmDsvSpoolCurve,
+} from '../../engine/analysisWasmBridge.ts';
 
 type AnyRecord = Record<string, any>;
 
@@ -225,9 +232,41 @@ export function periodEnds({ firstDay, dataDate, finish }: { firstDay: number; d
 
 export function plannedCurve(steps: DsvDashStep[] | null | undefined, ends: DsvPeriodEnd[]): number[] | null {
   if (!steps || !steps.length || steps.some((s) => s.pStart == null || s.pFinish == null)) return null;
+  if (ends.length > 0 && engineApi.enabled()) {
+    const n = steps.length;
+    const weights = new Float64Array(n);
+    const pStarts = new Float64Array(n);
+    const pFinishes = new Float64Array(n);
+    for (let i = 0; i < n; i++) {
+      weights[i] = steps[i].weight;
+      pStarts[i] = steps[i].pStart!;
+      pFinishes[i] = steps[i].pFinish!;
+    }
+    const endAts = new Float64Array(ends.length);
+    for (let j = 0; j < ends.length; j++) endAts[j] = ends[j].at;
+    const wRes = wasmDsvPlannedCurve(weights, pStarts, pFinishes, endAts);
+    if (wRes) return Array.from(wRes);
+  }
   return ends.map((e) => weighted(steps, (s) => 100 * frac(e.at, s.pStart!, s.pFinish!)));
 }
 export function actualCurve(points: Array<{ at: number; pct: number }>, ends: DsvPeriodEnd[], dataDate: number): Array<number | null> {
+  if (points.length > 0 && ends.length > 0 && engineApi.enabled()) {
+    const m = points.length;
+    const ptAts = new Float64Array(m);
+    const ptPcts = new Float64Array(m);
+    for (let i = 0; i < m; i++) {
+      ptAts[i] = points[i].at;
+      ptPcts[i] = points[i].pct;
+    }
+    const endAts = new Float64Array(ends.length);
+    for (let j = 0; j < ends.length; j++) endAts[j] = ends[j].at;
+    const wRes = wasmDsvActualCurve(ptAts, ptPcts, endAts, dataDate);
+    if (wRes) {
+      const out: Array<number | null> = new Array(wRes.length);
+      for (let j = 0; j < wRes.length; j++) out[j] = Number.isNaN(wRes[j]) ? null : wRes[j];
+      return out;
+    }
+  }
   const pts = points.slice().sort((a, b) => a.at - b.at);
   return ends.map((e) => {
     if (e.at > dataDate) return null;
@@ -238,9 +277,54 @@ export function actualCurve(points: Array<{ at: number; pct: number }>, ends: Ds
   });
 }
 export function forecastCurve(steps: DsvDashStep[], ends: DsvPeriodEnd[], dataDate: number): Array<number | null> {
+  if (steps.length > 0 && ends.length > 0 && engineApi.enabled()) {
+    const n = steps.length;
+    const weights = new Float64Array(n);
+    const prog14 = new Float64Array(n);
+    const fStarts = new Float64Array(n);
+    const fFinishes = new Float64Array(n);
+    for (let i = 0; i < n; i++) {
+      weights[i] = steps[i].weight;
+      prog14[i] = steps[i].prog14;
+      fStarts[i] = steps[i].fStart != null ? steps[i].fStart! : Number.NaN;
+      fFinishes[i] = steps[i].fFinish != null ? steps[i].fFinish! : Number.NaN;
+    }
+    const endAts = new Float64Array(ends.length);
+    for (let j = 0; j < ends.length; j++) endAts[j] = ends[j].at;
+    const wRes = wasmDsvForecastCurve(weights, prog14, fStarts, fFinishes, endAts, dataDate);
+    if (wRes) {
+      const out: Array<number | null> = new Array(wRes.length);
+      for (let j = 0; j < wRes.length; j++) out[j] = Number.isNaN(wRes[j]) ? null : wRes[j];
+      return out;
+    }
+  }
   return ends.map((e) => (e.at < dataDate ? null : weighted(steps, (s) => s.prog14 + (100 - s.prog14) * (s.prog14 >= 100 ? 0 : frac(e.at, Math.max(s.fStart ?? dataDate, dataDate), s.fFinish ?? dataDate)))));
 }
 export function spoolCurve(rows: Array<{ status: string; date: number }>, ends: DsvPeriodEnd[], dataDate: number): { done: Array<number | null>; forecast: number; cum: number[] } {
+  if (ends.length > 0 && engineApi.enabled()) {
+    const n = rows.length;
+    const statuses = new Uint8Array(n);
+    const dates = new Float64Array(n);
+    for (let i = 0; i < n; i++) {
+      const st = rows[i].status;
+      statuses[i] = st === 'installed' || st === 'recovered' ? 1 : 0;
+      dates[i] = rows[i].date;
+    }
+    const endAts = new Float64Array(ends.length);
+    for (let j = 0; j < ends.length; j++) endAts[j] = ends[j].at;
+    const wRes = wasmDsvSpoolCurve(statuses, dates, endAts, dataDate);
+    if (wRes) {
+      const k = ends.length;
+      const forecast = wRes[0];
+      const done: Array<number | null> = new Array(k);
+      const cum: number[] = new Array(k);
+      for (let j = 0; j < k; j++) {
+        done[j] = wRes[1 + j] < 0 ? null : wRes[1 + j];
+        cum[j] = wRes[1 + k + j];
+      }
+      return { done, forecast, cum };
+    }
+  }
   const done = ends.map(() => 0);
   let forecast = 0;
   for (const r of rows) {

@@ -30,6 +30,12 @@ import { curveStats, learning } from '../xlg/rateProfile.ts';
 import { compareCurve } from '../risk/benchmark.ts';
 import { evaluateValueDistributionSamples } from '../value/valueFunction.js';
 import { computeProgressSnapshots, threePoint } from '../../schedgen/generate/progress.ts';
+import { computeFullBaselineEvm } from '../baselines/baselineSync.ts';
+import { runDcma14 } from '../quality/dcma14.ts';
+import { plannedCurve, actualCurve, forecastCurve, spoolCurve, type DsvDashStep } from '../xlg/dsvDash.ts';
+import { mergeSegmentsSummary, orderOf, workDaysBatch } from '../parity/spiderFloats.ts';
+import { computeNetMetrics } from '../../schedgen/learn/features.ts';
+import { computeRealismDurFit } from '../../schedgen/eval/realism.ts';
 import { crashModel, minCut } from '../timecost/crash.js';
 import {
   wasmAcumenHistogram,
@@ -68,7 +74,7 @@ import {
   wasmWalkCash,
 } from '../../engine/analysisWasmBridge.ts';
 
-export type SlvSuiteId = 'slv-scale' | 'slv-codec' | 'slv-formats' | 'analysis-w2' | 'analysis-w3' | 'analysis-w4' | 'analysis-w5' | 'analysis-w6' | 'analysis-w7';
+export type SlvSuiteId = 'slv-scale' | 'slv-codec' | 'slv-formats' | 'analysis-w2' | 'analysis-w3' | 'analysis-w4' | 'analysis-w5' | 'analysis-w6' | 'analysis-w7' | 'analysis-w8';
 
 export interface SlvBenchCaseMeta {
   id: string;
@@ -126,7 +132,7 @@ export interface SlvBenchOptions {
 
 type AnyRecord = Record<string, any>;
 
-export const SLV_SUITE_IDS: ReadonlyArray<SlvSuiteId> = Object.freeze(['slv-scale', 'slv-codec', 'slv-formats', 'analysis-w2', 'analysis-w3', 'analysis-w4', 'analysis-w5', 'analysis-w6', 'analysis-w7']);
+export const SLV_SUITE_IDS: ReadonlyArray<SlvSuiteId> = Object.freeze(['slv-scale', 'slv-codec', 'slv-formats', 'analysis-w2', 'analysis-w3', 'analysis-w4', 'analysis-w5', 'analysis-w6', 'analysis-w7', 'analysis-w8']);
 
 export const SLV_SUITE_META: Readonly<Record<SlvSuiteId, SlvSuiteMetaEntry>> = Object.freeze({
   'slv-scale': {
@@ -240,6 +246,19 @@ export const SLV_SUITE_META: Readonly<Record<SlvSuiteId, SlvSuiteMetaEntry>> = O
       { id: 'w7-risk-benchmark', label: 'Risk Benchmark S-Curve & CDF (20k iters)', fixture: 'w7-risk-benchmark', n: 20000, seed: 42, budgetMs: 100 },
       { id: 'w7-value-dist', label: 'Value-Based Planning Distribution (20k samples)', fixture: 'w7-value-dist', n: 20000, seed: 42, budgetMs: 100 },
       { id: 'w7-schedgen-progress', label: 'SchedGen Progress Snapshots & PERT (3k × 10)', fixture: 'w7-schedgen-progress', n: 30000, seed: 42, budgetMs: 100 },
+    ],
+  },
+  'analysis-w8': {
+    id: 'analysis-w8',
+    name: 'Rust Analysis & SchedGen Wave 8 (WASM vs JS)',
+    short: 'Rust W8',
+    description: 'Head-to-head parity & speed gate for Wave 8 Rust/WASM ports: Baseline EVM & S-Curve, DCMA 14-Point Quality Evaluator, XLG DSV Progress & Spool S-Curves, Spider Interval Union / Topo / WorkDays, and SchedGen Network Metrics & Realism Duration Fit.',
+    cases: [
+      { id: 'w8-baseline-evm', label: 'Baseline EVM, WBS Rollup & S-Curve (5k acts)', fixture: 'w8-baseline-evm', n: 5000, seed: 42, budgetMs: 100 },
+      { id: 'w8-dcma14-eval', label: 'DCMA 14-Point Quality Evaluator (4k acts, 6k links)', fixture: 'w8-dcma14-eval', n: 10000, seed: 42, budgetMs: 100 },
+      { id: 'w8-dsv-curves', label: 'XLG DSV Planned/Actual/Forecast/Spool Curves (4k steps)', fixture: 'w8-dsv-curves', n: 4000, seed: 42, budgetMs: 100 },
+      { id: 'w8-spider-summary', label: 'Spider Interval Union, Topo & WorkDays (6k segs)', fixture: 'w8-spider-summary', n: 6000, seed: 42, budgetMs: 100 },
+      { id: 'w8-schedgen-features', label: 'SchedGen Net Smoothness & Realism Fit (6k acts)', fixture: 'w8-schedgen-features', n: 6000, seed: 42, budgetMs: 100 },
     ],
   },
 });
@@ -2162,6 +2181,368 @@ export async function runAnalysisW7Suite(opts: SlvBenchOptions = {}): Promise<Sl
   return results;
 }
 
+export async function runAnalysisW8Suite(opts: SlvBenchOptions = {}): Promise<SlvBenchResultRow[]> {
+  const meta = SLV_SUITE_META['analysis-w8'];
+  const warmup = Math.max(0, Number(opts.warmup ?? 1));
+  const runs = Math.max(1, Number(opts.runs ?? 3));
+  const now = opts.now || defaultNow;
+
+  if (!engineApi.enabled()) {
+    return meta.cases.map((c) => ({
+      id: c.id,
+      suiteId: 'analysis-w8',
+      label: c.label,
+      fixture: c.fixture,
+      size: c.n || 0,
+      sizeUnit: 'items',
+      warmup,
+      runs,
+      stats: makeStats([]),
+      throughput: 0,
+      throughputUnit: 'items/s',
+      budgetMs: c.budgetMs,
+      parityOk: false,
+      parityLabel: 'WASM OFF',
+      digest: { error: 'WASM unavailable' },
+    }));
+  }
+
+  const runWithJs = <T,>(fn: () => T): T => {
+    const prev = (engineApi as AnyRecord).flag;
+    (engineApi as AnyRecord).flag = false;
+    try {
+      return fn();
+    } finally {
+      (engineApi as AnyRecord).flag = prev;
+    }
+  };
+
+  let s = 88 >>> 0;
+  const rng = (): number => {
+    s = (s + 0x6d2b79f5) | 0;
+    let t = Math.imul(s ^ (s >>> 15), 1 | s);
+    t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+  };
+
+  // 1. Baseline EVM, WBS Rollup & S-Curve (5,000 acts)
+  const evmN = 5000;
+  const evmActs: AnyRecord[] = [];
+  const blActs: AnyRecord[] = [];
+  for (let i = 0; i < evmN; i++) {
+    const id = `B${String(i).padStart(4, '0')}`;
+    const start = Math.floor(rng() * 200);
+    const dur = 5 + Math.floor(rng() * 35);
+    const finish = start + dur;
+    const cost = 500 + Math.floor(rng() * 15000);
+    const done = finish <= 110;
+    const active = !done && start < 110;
+    const pct = done ? 100 : active ? Math.floor(rng() * 90) : 0;
+    const actCost = done ? Math.round(cost * (0.9 + rng() * 0.25)) : active ? Math.round(cost * (pct / 100) * 1.05) : 0;
+    const wbs = `1.${(i % 20) + 1}`;
+    evmActs.push({
+      id,
+      name: `Act ${id}`,
+      wbs,
+      dur,
+      es: start + (i % 5 === 0 ? 3 : 0),
+      ef: finish + (i % 5 === 0 ? 5 : 0),
+      cost,
+      status: done ? 'Complete' : active ? 'Active' : 'NotStart',
+      pct,
+      actCost,
+    });
+    blActs.push({ id, name: `Act ${id}`, wbs, dur, remDur: dur, start, finish, cost, asg: [] });
+  }
+  const evmProj = {
+    dataDate: 110,
+    activities: evmActs,
+    resources: [],
+    ext: {
+      F209: {
+        list: [{ id: 'BL-00', name: 'Baseline 0', type: 'project', dataDate: '2026-06-15', finishDay: 240, activityCount: evmN, bcws: 0, activities: blActs }],
+        slots: { project: 'BL-00', primary: 'BL-00', secondary: null, tertiary: null },
+        evmSlot: 'project',
+      },
+    },
+  };
+
+  // 2. DCMA 14-Point Quality Evaluator (4,000 acts, 6,000 links)
+  const dcmaN = 4000;
+  const dcmaActs: AnyRecord[] = [];
+  const dcmaById = new Map<string, AnyRecord>();
+  const dcmaLinks: Array<{ from: string; to: string; type: string; lag: number }> = [];
+  for (let i = 0; i < dcmaN; i++) {
+    const id = `D${String(i).padStart(4, '0')}`;
+    const done = i < 600;
+    const loe = i % 50 === 0;
+    const row = {
+      id,
+      name: `Task ${id}`,
+      wbs: `W${i % 12}`,
+      calName: '5d',
+      incomplete: !done,
+      done,
+      loe,
+      task: !loe && i % 15 !== 0,
+      openEnd: !done && i % 40 === 0,
+      hard: i % 35 === 0,
+      hasRes: i % 8 !== 0,
+      status: done ? 'Complete' : i < 1200 ? 'Active' : 'NotStart',
+      tfWd: i % 25 === 0 ? 60 : i % 45 === 0 ? -3 : i % 18,
+      rem: done ? 0 : i % 30 === 0 ? 55 : 5 + (i % 20),
+      aS: done || i < 1200 ? (i % 100 === 0 ? 125 : 20) : null,
+      aF: done ? 80 : null,
+      es: i >= 1200 ? (i % 90 === 0 ? 90 : 120) : 20,
+      ef: 140,
+      lf: 150,
+      blF: i < 1000 ? 95 : 200,
+    };
+    dcmaActs.push(row);
+    dcmaById.set(id, row);
+    if (i > 0) {
+      const lType = i % 12 === 0 ? 'SS' : i % 20 === 0 ? 'FF' : 'FS';
+      const lag = i % 30 === 0 ? -2 : i % 10 === 0 ? 6 : 0;
+      dcmaLinks.push({ from: `D${String(i - 1).padStart(4, '0')}`, to: id, type: lType, lag });
+      if (i % 2 === 0 && i >= 2) {
+        dcmaLinks.push({ from: `D${String(i - 2).padStart(4, '0')}`, to: id, type: 'FS', lag: 0 });
+      }
+    }
+  }
+  const dcmaCal = makeCalendar('DCMA', '5d', [1, 1, 1, 1, 1, 0, 0], 0, 400);
+  const dcmaSched = {
+    acts: dcmaActs,
+    links: dcmaLinks,
+    byId: dcmaById,
+    cpm: { ok: true },
+    defCal: dcmaCal,
+    makespan: 220,
+    finishWd: 155,
+    remainWd: 80,
+    hasResources: true,
+    hasBaseline: true,
+    DD: 100,
+  };
+
+  // 3. XLG DSV Planned/Actual/Forecast/Spool Curves (4,000 steps x 24 periods)
+  const dsvN = 4000;
+  const dsvSteps: DsvDashStep[] = [];
+  for (let i = 0; i < dsvN; i++) {
+    const pStart = Math.floor(rng() * 100_000);
+    const pFinish = pStart + 5_000 + Math.floor(rng() * 40_000);
+    const prog14 = Math.min(100, Math.max(0, Math.round(rng() * 120)));
+    dsvSteps.push({
+      sealine: `SL-${(i % 5) + 1}`,
+      code: `S${i}`,
+      desc: `Step ${i}`,
+      weight: 1 + rng() * 15,
+      prog10: Math.max(0, prog14 - 5),
+      prog14,
+      pStart,
+      pFinish,
+      fStart: pStart + 2000,
+      fFinish: pFinish + 4000,
+    });
+  }
+  const dsvEnds: Array<{ at: number; label: string; kind: 'month' | 'data' | 'forecast' }> = [];
+  for (let k = 0; k < 24; k++) {
+    const at = 10_000 + k * 6_000;
+    dsvEnds.push({ at, label: `P${k}`, kind: k < 12 ? 'month' : k === 12 ? 'data' : 'forecast' });
+  }
+  const dsvDataDate = dsvEnds[12].at;
+  const dsvActualPts = Array.from({ length: 600 }, (_, i) => ({ at: i * 250, pct: Math.min(100, i * 0.16) }));
+  const dsvSpools = Array.from({ length: 2000 }, (_, i) => ({
+    status: i % 5 === 0 ? 'planned' : i % 2 === 0 ? 'installed' : 'recovered',
+    date: 10_000 + Math.floor(rng() * 130_000),
+  }));
+
+  // 4. Spider Interval Union, Topo Sort & Calendar WorkDays Batch (6,000 segments + 4k topo nodes)
+  const segN = 6000;
+  const DAY = 86_400_000;
+  const spiderSegs: Array<[number, number]> = [];
+  for (let i = 0; i < segN; i++) {
+    const st = Math.floor(rng() * 800) * DAY + Math.floor(rng() * 8) * 3_600_000;
+    spiderSegs.push([st, st + (4 + Math.floor(rng() * 48)) * 3_600_000]);
+  }
+  const spiderExtraDays = [5, 100, 950];
+  const topoN = 2500;
+  const topoLinks: Array<{ from: number; to: number }> = [];
+  for (let i = 1; i < topoN; i++) {
+    topoLinks.push({ from: i - 1, to: i });
+    if (i >= 5 && i % 3 === 0) topoLinks.push({ from: i - 5, to: i });
+  }
+  const calLen = 500;
+  const calStarts = new Float64Array(calLen);
+  const calEnds = new Float64Array(calLen);
+  for (let k = 0; k < calLen; k++) {
+    const d = k * 2;
+    calStarts[k] = d * DAY + 8 * 3_600_000;
+    calEnds[k] = d * DAY + 16 * 3_600_000;
+  }
+  const mockCal = { starts: calStarts, ends: calEnds };
+  const wdQ = 2000;
+  const reqA = new Float64Array(wdQ);
+  const reqB = new Float64Array(wdQ);
+  for (let q = 0; q < wdQ; q++) {
+    const d1 = Math.floor(rng() * 400) * 2;
+    const d2 = d1 + 10 + Math.floor(rng() * 300);
+    reqA[q] = d1 * DAY;
+    reqB[q] = d2 * DAY;
+  }
+
+  // 5. SchedGen Network Smoothness & Realism Duration Fit (6,000 acts)
+  const sgN = 6000;
+  const sgSpan = 1500;
+  const sgReal: AnyRecord[] = [];
+  const sgES: Record<string, number> = {};
+  const sgEF: Record<string, number> = {};
+  const sgTF: Record<string, number> = {};
+  const sgCrit: string[] = [];
+  const sgTypes = ['CON', 'STR', 'MEP', 'FIN', 'PIP', 'CIV'];
+  const sgFitActs: Array<{ type: string; dur: number }> = [];
+  for (let i = 0; i < sgN; i++) {
+    const id = `SG${i}`;
+    const dur = 3 + Math.floor(rng() * 40);
+    const es = Math.floor(rng() * (sgSpan - dur));
+    sgES[id] = es;
+    sgEF[id] = es + dur;
+    sgTF[id] = i % 10 === 0 ? 0 : 1 + Math.floor(rng() * 40);
+    if (i % 10 === 0) sgCrit.push(id);
+    sgReal.push({ id, dur, req: { LAB: 2 + (i % 6), CRN: i % 4 === 0 ? 1 : 0 } });
+    sgFitActs.push({ type: sgTypes[i % sgTypes.length], dur });
+  }
+  const sgCpm = { ES: sgES, EF: sgEF, TF: sgTF, critical: sgCrit, makespan: sgSpan };
+  const sgLib = {
+    blocks: {
+      all: {
+        types: Object.fromEntries(
+          sgTypes.map((t, idx) => [t, { n: 20, logDur: { n: 20, s: 20 * Math.log(12 + idx * 3), ss: 20 * (Math.log(12 + idx * 3) ** 2 + 0.25) }, logProd: {}, crew: {}, tpO: { n: 0, s: 0, ss: 0 }, tpP: { n: 0, s: 0, ss: 0 }, logCostDay: { n: 0, s: 0, ss: 0 } }]),
+        ),
+      },
+    },
+  };
+
+  const runners: Record<string, { size: number; unit: string; runWasm: () => unknown; runJs: () => unknown; check: (w: AnyRecord, j: AnyRecord) => boolean }> = {
+    'w8-baseline-evm': {
+      size: evmN,
+      unit: 'acts',
+      runWasm: () => computeFullBaselineEvm(evmProj, 'project'),
+      runJs: () => runWithJs(() => computeFullBaselineEvm(evmProj, 'project')),
+      check: (w, j) =>
+        w.bac === j.bac && w.bcws === j.bcws && w.bcwp === j.bcwp && w.acwp === j.acwp
+        && w.sv === j.sv && w.cv === j.cv && w.spi === j.spi && w.cpi === j.cpi
+        && w.eac === j.eac && w.etc === j.etc && w.vac === j.vac && w.tcpi === j.tcpi
+        && w.finishVarDays === j.finishVarDays
+        && w.byWbs.length === j.byWbs.length
+        && w.scurve.length === j.scurve.length
+        && w.scurve.every((b: AnyRecord, i: number) => b.day === j.scurve[i].day && b.cumPv === j.scurve[i].cumPv && b.cumEv === j.scurve[i].cumEv && b.cumAc === j.scurve[i].cumAc),
+    },
+    'w8-dcma14-eval': {
+      size: dcmaN + dcmaLinks.length,
+      unit: 'items',
+      runWasm: () => runDcma14(dcmaSched, null, { cpt: null }),
+      runJs: () => runWithJs(() => runDcma14(dcmaSched, null, { cpt: null })),
+      check: (w, j) =>
+        w.rows.length === j.rows.length
+        && w.rows.every((r: AnyRecord, i: number) =>
+          r.no === j.rows[i].no && r.num === j.rows[i].num && r.den === j.rows[i].den
+          && r.result === j.rows[i].result && r.ids.length === j.rows[i].ids.length),
+    },
+    'w8-dsv-curves': {
+      size: dsvN,
+      unit: 'steps',
+      runWasm: () => ({
+        p: plannedCurve(dsvSteps, dsvEnds),
+        a: actualCurve(dsvActualPts, dsvEnds, dsvDataDate),
+        f: forecastCurve(dsvSteps, dsvEnds, dsvDataDate),
+        s: spoolCurve(dsvSpools, dsvEnds, dsvDataDate),
+      }),
+      runJs: () => runWithJs(() => ({
+        p: plannedCurve(dsvSteps, dsvEnds),
+        a: actualCurve(dsvActualPts, dsvEnds, dsvDataDate),
+        f: forecastCurve(dsvSteps, dsvEnds, dsvDataDate),
+        s: spoolCurve(dsvSpools, dsvEnds, dsvDataDate),
+      })),
+      check: (w, j) =>
+        w.p.every((v: number, i: number) => Math.abs(v - j.p[i]) <= 1e-9)
+        && w.a.every((v: number | null, i: number) => (v == null ? j.a[i] == null : Math.abs(v - j.a[i]) <= 1e-9))
+        && w.f.every((v: number | null, i: number) => (v == null ? j.f[i] == null : Math.abs(v - j.f[i]) <= 1e-9))
+        && w.s.forecast === j.s.forecast
+        && w.s.cum.every((v: number, i: number) => v === j.s.cum[i]),
+    },
+    'w8-spider-summary': {
+      size: segN,
+      unit: 'segs',
+      runWasm: () => ({
+        sum: mergeSegmentsSummary(spiderSegs, spiderExtraDays),
+        ord: orderOf(topoN, topoLinks),
+        wd: workDaysBatch(mockCal, reqA, reqB),
+      }),
+      runJs: () => runWithJs(() => ({
+        sum: mergeSegmentsSummary(spiderSegs, spiderExtraDays),
+        ord: orderOf(topoN, topoLinks),
+        wd: workDaysBatch(mockCal, reqA, reqB),
+      })),
+      check: (w, j) =>
+        w.sum.total === j.sum.total && w.sum.numDays === j.sum.numDays
+        && w.ord && j.ord && w.ord.length === j.ord.length
+        && w.ord.every((v: number, i: number) => v === j.ord[i])
+        && w.wd.length === j.wd.length && w.wd.every((v: number, i: number) => v === j.wd[i]),
+    },
+    'w8-schedgen-features': {
+      size: sgN,
+      unit: 'acts',
+      runWasm: () => ({ net: computeNetMetrics(sgReal, sgCpm), fit: computeRealismDurFit(sgFitActs, sgLib, 'all') }),
+      runJs: () => runWithJs(() => ({ net: computeNetMetrics(sgReal, sgCpm), fit: computeRealismDurFit(sgFitActs, sgLib, 'all') })),
+      check: (w, j) =>
+        Math.abs((w.net.smooth ?? 0) - (j.net.smooth ?? 0)) <= 1e-12
+        && Math.abs((w.net.critShare ?? 0) - (j.net.critShare ?? 0)) <= 1e-12
+        && Math.abs((w.net.floatRatio ?? 0) - (j.net.floatRatio ?? 0)) <= 1e-12
+        && Math.abs((w.fit ?? 0) - (j.fit ?? 0)) <= 1e-12,
+    },
+  };
+
+  const results: SlvBenchResultRow[] = [];
+  for (const c of meta.cases) {
+    const spec = runners[c.id];
+    let wOut: AnyRecord = {};
+    let jOut: AnyRecord = {};
+    for (let w = 0; w < warmup; w++) wOut = spec.runWasm() as AnyRecord;
+    const wSamples: number[] = [];
+    for (let i = 0; i < runs; i++) {
+      const t0 = now();
+      wOut = spec.runWasm() as AnyRecord;
+      wSamples.push(Math.max(0, now() - t0));
+    }
+    const tJs0 = now();
+    jOut = spec.runJs() as AnyRecord;
+    const jsMs = Math.max(0.001, now() - tJs0);
+    const stats = makeStats(wSamples);
+    const speedup = stats.medianMs > 0 ? r3(jsMs / stats.medianMs) : 1;
+    const parityOk = spec.check(wOut, jOut);
+    const sec = stats.medianMs > 0 ? stats.medianMs / 1000 : 0;
+    const throughput = sec > 0 ? r3(spec.size / sec) : 0;
+    results.push({
+      id: c.id,
+      suiteId: 'analysis-w8',
+      label: c.label,
+      fixture: c.fixture,
+      size: spec.size,
+      sizeUnit: spec.unit,
+      warmup,
+      runs,
+      stats,
+      throughput,
+      throughputUnit: `${spec.unit}/s`,
+      budgetMs: c.budgetMs,
+      parityOk,
+      parityLabel: parityOk ? `EXACT · ${speedup}x` : 'MISMATCH',
+      digest: { wasmMs: stats.medianMs, jsMs: r3(jsMs), speedup, parityOk },
+    });
+  }
+  return results;
+}
+
 export async function runSlvSuite(suiteId: SlvSuiteId | string, opts: SlvBenchOptions = {}): Promise<SlvBenchResultRow[]> {
   if (suiteId === 'slv-scale') return runSlvScaleSuite(opts);
   if (suiteId === 'slv-codec') return runSlvCodecSuite(opts);
@@ -2172,5 +2553,6 @@ export async function runSlvSuite(suiteId: SlvSuiteId | string, opts: SlvBenchOp
   if (suiteId === 'analysis-w5') return runAnalysisW5Suite(opts);
   if (suiteId === 'analysis-w6') return runAnalysisW6Suite(opts);
   if (suiteId === 'analysis-w7') return runAnalysisW7Suite(opts);
+  if (suiteId === 'analysis-w8') return runAnalysisW8Suite(opts);
   throw new Error('Unknown SLV benchmark suite: ' + suiteId);
 }

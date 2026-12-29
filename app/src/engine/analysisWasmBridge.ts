@@ -18,7 +18,13 @@ interface WasmEngineDoor {
   analysisRawCall: (fnName: string, args: unknown[]) => { ok: boolean; fallback: boolean; value: unknown };
 }
 
-const door = engineApi as unknown as WasmEngineDoor;
+const door: WasmEngineDoor = {
+  enabled: () => (engineApi as unknown as WasmEngineDoor).enabled(),
+  analysisCall: (fnName, payload, jsFallback) =>
+    (engineApi as unknown as WasmEngineDoor).analysisCall(fnName, payload, jsFallback),
+  analysisRawCall: (fnName, args) =>
+    (engineApi as unknown as WasmEngineDoor).analysisRawCall(fnName, args),
+};
 
 export interface PackedCalendar {
   id: string;
@@ -1760,5 +1766,243 @@ export function wasmSchedgenThreePoint(
   if (!door.enabled() || !dur.length) return null;
   const raw = callWasmRaw<Int32Array>('analysis_schedgen_three_point_typed', [dur, ro, rp]);
   if (!raw || raw.length !== dur.length * 4) return null;
+  return raw;
+}
+
+// ---------------------------------------------------------------------------
+// Wave 8: Baseline EVM & S-Curve, DCMA 14-Point Evaluator, XLG DSV Curves,
+//         Spider Summary/Topo/WorkDays, and SchedGen Features/Realism
+//         (zero-JSON typed-array bindings)
+// ---------------------------------------------------------------------------
+
+export function wasmBaselineEvm(
+  starts: Float64Array,
+  finishes: Float64Array,
+  liveFinishes: Float64Array,
+  bacs: Float64Array,
+  pcts: Float64Array,
+  acs: Float64Array,
+  wbsIndices: Uint32Array,
+  numWbs: number,
+  dataDate: number,
+  blFinishDay: number,
+  buckets: number,
+): Float64Array | null {
+  if (!door.enabled()) return null;
+  const bCnt = Math.max(1, buckets >>> 0);
+  const raw = callWasmRaw<Float64Array>('analysis_baseline_evm_typed', [
+    starts,
+    finishes,
+    liveFinishes,
+    bacs,
+    pcts,
+    acs,
+    wbsIndices,
+    numWbs >>> 0,
+    dataDate,
+    blFinishDay,
+    bCnt,
+  ]);
+  const expected = 14 + (numWbs >>> 0) * 8 + (bCnt + 1) * 7;
+  if (!raw || raw.length !== expected) return null;
+  return raw;
+}
+
+export function wasmDcma14Eval(
+  actFlags: Uint8Array,
+  tfWd: Float64Array,
+  remDur: Float64Array,
+  actStart: Float64Array,
+  actFinish: Float64Array,
+  es: Float64Array,
+  blFinish: Float64Array,
+  linkFlags: Uint8Array,
+  linkLag: Float64Array,
+  hasCpm: boolean,
+  hasResources: boolean,
+  dataDate: number,
+  floatWd: number,
+  durWd: number,
+): Int32Array | null {
+  if (!door.enabled()) return null;
+  const raw = callWasmRaw<Int32Array>('analysis_dcma14_eval_typed', [
+    actFlags,
+    tfWd,
+    remDur,
+    actStart,
+    actFinish,
+    es,
+    blFinish,
+    linkFlags,
+    linkLag,
+    hasCpm ? 1 : 0,
+    hasResources ? 1 : 0,
+    dataDate,
+    floatWd,
+    durWd,
+  ]);
+  const expected = 16 + actFlags.length + linkFlags.length;
+  if (!raw || raw.length !== expected) return null;
+  return raw;
+}
+
+export function wasmDsvPlannedCurve(
+  weights: Float64Array,
+  pStarts: Float64Array,
+  pFinishes: Float64Array,
+  endAts: Float64Array,
+): Float64Array | null {
+  if (!door.enabled() || !weights.length || !endAts.length) return null;
+  const raw = callWasmRaw<Float64Array>('analysis_dsv_planned_curve_typed', [
+    weights,
+    pStarts,
+    pFinishes,
+    endAts,
+  ]);
+  if (!raw || raw.length !== endAts.length) return null;
+  return raw;
+}
+
+export function wasmDsvForecastCurve(
+  weights: Float64Array,
+  prog14: Float64Array,
+  fStarts: Float64Array,
+  fFinishes: Float64Array,
+  endAts: Float64Array,
+  dataDate: number,
+): Float64Array | null {
+  if (!door.enabled() || !weights.length || !endAts.length) return null;
+  const raw = callWasmRaw<Float64Array>('analysis_dsv_forecast_curve_typed', [
+    weights,
+    prog14,
+    fStarts,
+    fFinishes,
+    endAts,
+    dataDate,
+  ]);
+  if (!raw || raw.length !== endAts.length) return null;
+  return raw;
+}
+
+export function wasmDsvActualCurve(
+  ptAts: Float64Array,
+  ptPcts: Float64Array,
+  endAts: Float64Array,
+  dataDate: number,
+): Float64Array | null {
+  if (!door.enabled() || !ptAts.length || !endAts.length) return null;
+  const raw = callWasmRaw<Float64Array>('analysis_dsv_actual_curve_typed', [
+    ptAts,
+    ptPcts,
+    endAts,
+    dataDate,
+  ]);
+  if (!raw || raw.length !== endAts.length) return null;
+  return raw;
+}
+
+export function wasmDsvSpoolCurve(
+  statuses: Uint8Array,
+  dates: Float64Array,
+  endAts: Float64Array,
+  dataDate: number,
+): Int32Array | null {
+  if (!door.enabled() || !endAts.length) return null;
+  const raw = callWasmRaw<Int32Array>('analysis_dsv_spool_curve_typed', [
+    statuses,
+    dates,
+    endAts,
+    dataDate,
+  ]);
+  if (!raw || raw.length !== 1 + endAts.length * 2) return null;
+  return raw;
+}
+
+export function wasmSpiderSummaryUnion(
+  segStarts: Float64Array,
+  segEnds: Float64Array,
+  extraDays: Int32Array,
+): Float64Array | null {
+  if (!door.enabled()) return null;
+  const raw = callWasmRaw<Float64Array>('analysis_spider_summary_union_typed', [
+    segStarts,
+    segEnds,
+    extraDays,
+  ]);
+  if (!raw || raw.length !== 2) return null;
+  return raw;
+}
+
+export function wasmSpiderTopoOrder(
+  n: number,
+  fromIdx: Uint32Array,
+  toIdx: Uint32Array,
+): Int32Array | null {
+  if (!door.enabled() || n <= 0) return null;
+  const raw = callWasmRaw<Int32Array>('analysis_spider_topo_order_typed', [
+    n >>> 0,
+    fromIdx,
+    toIdx,
+  ]);
+  if (!raw) return null;
+  return raw;
+}
+
+export function wasmSpiderWorkDaysBatch(
+  calStarts: Float64Array,
+  calEnds: Float64Array,
+  reqA: Float64Array,
+  reqB: Float64Array,
+): Int32Array | null {
+  if (!door.enabled() || !reqA.length) return null;
+  const raw = callWasmRaw<Int32Array>('analysis_spider_work_days_batch_typed', [
+    calStarts,
+    calEnds,
+    reqA,
+    reqB,
+  ]);
+  if (!raw || raw.length !== reqA.length) return null;
+  return raw;
+}
+
+export function wasmSchedgenNetMetrics(
+  durs: Float64Array,
+  reqTotals: Float64Array,
+  es: Int32Array,
+  ef: Int32Array,
+  tfs: Float64Array,
+  critFlags: Uint8Array,
+  makespan: number,
+): Float64Array | null {
+  if (!door.enabled() || !durs.length) return null;
+  const raw = callWasmRaw<Float64Array>('analysis_schedgen_net_metrics_typed', [
+    durs,
+    reqTotals,
+    es,
+    ef,
+    tfs,
+    critFlags,
+    makespan | 0,
+  ]);
+  if (!raw || raw.length !== 4) return null;
+  return raw;
+}
+
+export function wasmSchedgenRealismDurFit(
+  typeIds: Int32Array,
+  durs: Float64Array,
+  refDurs: Float64Array,
+  refSigs: Float64Array,
+  refNs: Int32Array,
+): Float64Array | null {
+  if (!door.enabled() || !durs.length || !refDurs.length) return null;
+  const raw = callWasmRaw<Float64Array>('analysis_schedgen_realism_dur_fit_typed', [
+    typeIds,
+    durs,
+    refDurs,
+    refSigs,
+    refNs,
+  ]);
+  if (!raw || raw.length !== 3) return null;
   return raw;
 }

@@ -9,13 +9,16 @@
 //! - [`verify`] — Deterministic schedule & resource feasibility verifier + research benchmark KPI scorer
 
 pub mod acumen_stats;
+pub mod baseline_evm;
 pub mod collapsed;
 pub mod contingency;
 pub mod correlate;
 pub mod cpm_fast;
 pub mod crash;
 pub mod dcma;
+pub mod dcma14_eval;
 pub mod drag;
+pub mod dsv_curves;
 pub mod earned_schedule;
 pub mod eva;
 pub mod exposure;
@@ -35,9 +38,11 @@ pub mod risk_benchmark;
 pub mod risk_cpm_kernel;
 pub mod risk_sample;
 pub mod schedgen_classify;
+pub mod schedgen_features;
 pub mod schedgen_progress;
 pub mod sensitivity;
 pub mod spider_area;
+pub mod spider_summary;
 pub mod tighten_float;
 pub mod value_dist;
 pub mod verify;
@@ -47,6 +52,7 @@ pub mod xlg_rates;
 pub mod xlg_weather;
 
 pub use acumen_stats::{acumen_histogram_typed, acumen_p_value_sorted, acumen_summary_typed};
+pub use baseline_evm::baseline_evm_typed;
 pub use collapsed::{
     CollapsedEachResult, CollapsedEventInput, CollapsedFinish, CollapsedMissingEvent,
     CollapsedRemovedEvent, CollapsedRequest, CollapsedResult, compute_collapsed,
@@ -61,7 +67,12 @@ pub use crash::{
     MinCutRequest, MinCutResult, crash_curve, min_cut,
 };
 pub use dcma::{DcmaResult, DcmaThresholds, run_dcma14};
+pub use dcma14_eval::dcma14_eval_typed;
 pub use drag::{DragRequest, DragResult, DragRow, compute_drag};
+pub use dsv_curves::{
+    dsv_actual_curve_typed, dsv_forecast_curve_typed, dsv_planned_curve_typed,
+    dsv_spool_curve_typed,
+};
 pub use earned_schedule::{cumulative_plan_typed, earned_schedule_batch_typed, float_bands_typed};
 pub use eva::{EvaRequest, EvaResult, eva_compute, indicators};
 pub use exposure::{
@@ -106,9 +117,13 @@ pub use risk_benchmark::risk_benchmark_curve_typed;
 pub use risk_cpm_kernel::cpm_kernel_solve_batch_typed;
 pub use risk_sample::{norm_cdf_batch_typed, norm_inv_batch_typed, risk_inverse_batch_typed};
 pub use schedgen_classify::schedgen_classify_batch_typed;
+pub use schedgen_features::{schedgen_net_metrics_typed, schedgen_realism_dur_fit_typed};
 pub use schedgen_progress::{schedgen_progress_snapshots_typed, schedgen_three_point_typed};
 pub use sensitivity::{cost_tornado_events_typed, histogram_typed};
 pub use spider_area::spider_area_typed;
+pub use spider_summary::{
+    spider_summary_union_typed, spider_topo_order_typed, spider_work_days_batch_typed,
+};
 pub use tighten_float::tighten_float_typed;
 pub use value_dist::value_dist_samples_typed;
 pub use verify::{VerifyRequest, VerifyResult, VerifyWeights, verify_schedule};

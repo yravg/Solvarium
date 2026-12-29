@@ -11,6 +11,8 @@
 //          net: { n, linksPerAct, fsShare, lagShare, critShare, floatRatio, smooth, wbsDepth }, cal: '6x10', tp: [[type, o/ml, p/ml]],
 //          progress: { ratio: [actual/planned], slip: [wd], curve: [[time fraction, done fraction]] }, spider: spiderPatterns | null }
 import { solveCPM } from '../../engine/engine.js';
+import { engineApi } from '../../engine/engineApi.js';
+import { wasmSchedgenNetMetrics } from '../../engine/analysisWasmBridge.ts';
 import { ROLES, industryOf } from '../knowledge.ts';
 import { classify, tokens } from './classify.ts';
 import type { NameClassifier } from './classify.ts';
@@ -100,6 +102,73 @@ export function spiderPatterns(json: any): SpiderPatternSummary | null {
 const wdOf = (cal: any, s: number, f: number): number => (cal && cal.idxBefore ? cal.idxBefore[Math.max(0, Math.min(f, cal.horizon + 1))] - cal.idxBefore[Math.max(0, Math.min(s, cal.horizon + 1))] : f - s);
 const median = (xs: number[]): number | null => { if (!xs.length) return null; const s = [...xs].sort((a, b) => a - b), m = s.length >> 1; return s.length % 2 ? s[m] : (s[m - 1] + s[m]) / 2; };
 
+export function computeNetMetrics(
+  real: any[],
+  cpm: any,
+): { smooth: number | null; critShare: number | null; floatRatio: number | null } {
+  if (!cpm || !real.length) return { smooth: null, critShare: null, floatRatio: null };
+  const n = real.length;
+  const span = cpm.makespan || 0;
+  const crit = new Set(cpm.critical || []);
+  if (engineApi.enabled()) {
+    const durs = new Float64Array(n);
+    const reqTotals = new Float64Array(n);
+    const es = new Int32Array(n);
+    const ef = new Int32Array(n);
+    const tfs = new Float64Array(n);
+    const critFlags = new Uint8Array(n);
+
+    for (let i = 0; i < n; i++) {
+      const a = real[i];
+      durs[i] = a.dur;
+      let reqSum = 0;
+      const reqObj = a.req;
+      if (reqObj) {
+        for (const k in reqObj) {
+          const v = reqObj[k];
+          if (v > 0) reqSum += v;
+        }
+      }
+      reqTotals[i] = reqSum;
+      const s = cpm.ES ? (cpm.ES[a.id] ?? 0) : 0;
+      es[i] = s;
+      ef[i] = cpm.EF ? (cpm.EF[a.id] ?? s + a.dur) : s + a.dur;
+      const tfVal = cpm.TF ? cpm.TF[a.id] : Number.NaN;
+      tfs[i] = Number.isFinite(tfVal) ? tfVal : Number.NaN;
+      critFlags[i] = crit.has(a.id) ? 1 : 0;
+    }
+
+    const wRes = wasmSchedgenNetMetrics(durs, reqTotals, es, ef, tfs, critFlags, span);
+    if (wRes) {
+      return {
+        smooth: Number.isNaN(wRes[0]) ? null : wRes[0],
+        critShare: Number.isNaN(wRes[1]) ? null : wRes[1],
+        floatRatio: Number.isNaN(wRes[2]) ? null : wRes[2],
+      };
+    }
+  }
+
+  let smooth: number | null = null;
+  if (cpm.ES && span > 1) {
+    const d = new Float64Array(span + 1);
+    for (const a of real) {
+      const req = (Object.values(a.req || {}) as number[]).reduce((s, x) => s + (x > 0 ? x : 0), 0);
+      if (!req) continue;
+      for (let t = cpm.ES[a.id]; t < (cpm.EF ? cpm.EF[a.id] : cpm.ES[a.id] + a.dur) && t <= span; t++) d[t] += req;
+    }
+    let ch = 0, tot = 0;
+    for (let t = 1; t < d.length; t++) { ch += Math.abs(d[t] - d[t - 1]); tot += d[t]; }
+    smooth = tot > 0 ? ch / (tot / d.length) / d.length : null;
+  }
+  const tfList: number[] = cpm.TF ? real.map((a) => cpm.TF[a.id]).filter(Number.isFinite) : [];
+  const medTf = median(tfList);
+  return {
+    smooth,
+    critShare: real.filter((a) => crit.has(a.id)).length / n,
+    floatRatio: medTf != null && span ? medTf / span : null,
+  };
+}
+
 export function extractFeatures({ project: p, spider = null, industry = null, cls, siblings = {}, versions = [] }: { project: any; spider?: any; industry?: string | null; cls: NameClassifier; siblings?: { opt?: any; pes?: any; exp?: any }; versions?: any[] }): ProjectFeatures {
   const acts: any[] = (p.activities || []).filter((a: any) => a.kind !== 'WBS');
   const roles = new Map<string, string>((p.resources || []).map((r: any) => [r.id, roleOf(r.name || r.id)]));
@@ -124,19 +193,10 @@ export function extractFeatures({ project: p, spider = null, industry = null, cl
   }
   const cpm: any = (() => { try { const r = solveCPM(p); return r && r.ok !== false ? r : null; } catch { return null; } })();
   const real = acts.filter(a => a.dur > 0);
-  const tf: number[] = cpm && cpm.TF ? real.map(a => cpm.TF[a.id]).filter(Number.isFinite) : [];
-  const crit = cpm ? new Set(cpm.critical || []) : new Set();
   const cal: any = (p.calendars || {})[p.defaultCal] || Object.values(p.calendars || {})[0];
   const week = cal && cal.week ? cal.week.filter(Boolean).length : 7;
   const hours = Math.round(num((p.calendars || {})[p.defaultCal] && (p.calendars[p.defaultCal].hoursPerDay)) || (spider && num(((spider.calendars || [])[0] || {}).MeanWorkDay)) || 8);
-  // resource smoothness: mean absolute day-to-day change of the total CPM demand, over the mean demand
-  let smooth: number | null = null;
-  if (cpm && cpm.ES && cpm.makespan > 1) {
-    const d = new Float64Array(cpm.makespan + 1);
-    for (const a of real) { const n = (Object.values(a.req || {}) as number[]).reduce((s, x) => s + (x > 0 ? x : 0), 0); if (!n) continue; for (let t = cpm.ES[a.id]; t < (cpm.EF ? cpm.EF[a.id] : cpm.ES[a.id] + a.dur) && t <= cpm.makespan; t++) d[t] += n; }
-    let ch = 0, tot = 0; for (let t = 1; t < d.length; t++) { ch += Math.abs(d[t] - d[t - 1]); tot += d[t]; }
-    smooth = tot > 0 ? ch / (tot / d.length) / d.length : null;
-  }
+  const netStats = computeNetMetrics(real, cpm);
   const depth = acts.length ? Math.max(...acts.map(a => String(a.wbs || '').split(/\s*\/\s*|\./).filter(Boolean).length)) : 0;
   // three-point spreads from scenario siblings (same activity ids)
   const tp: [string, number, number][] = [];
@@ -156,12 +216,11 @@ export function extractFeatures({ project: p, spider = null, industry = null, cl
   }
   const span = cpm ? cpm.makespan : 0;
   for (const v of versions) if (span > 0 && v.dataDate > 0) { const w = (v.activities || []).filter((a: any) => a.dur > 0); if (w.length) curve.push([Math.min(2, v.dataDate / span), w.filter((a: any) => a.status === 'Complete').length / w.length]); }
-  const medTf = median(tf);
   return {
     industry: industry || industryOf((p.name || '') + ' ' + acts.slice(0, 60).map(a => a.name).join(' ')),
     acts: out, names, succ,
-    net: { n: acts.length, linksPerAct: acts.length ? links / acts.length : 0, fsShare: links ? fs / links : 1, lagShare: links ? lag / links : 0, critShare: real.length && cpm ? real.filter(a => crit.has(a.id)).length / real.length : null,
-      floatRatio: medTf != null && span ? medTf / span : null, smooth, wbsDepth: depth },
+    net: { n: acts.length, linksPerAct: acts.length ? links / acts.length : 0, fsShare: links ? fs / links : 1, lagShare: links ? lag / links : 0, critShare: netStats.critShare,
+      floatRatio: netStats.floatRatio, smooth: netStats.smooth, wbsDepth: depth },
     cal: week + 'x' + hours, tp, progress: { ratio, slip, curve }, spider: spiderPatterns(spider),
   };
 }
