@@ -2,7 +2,7 @@
 import React, { useState } from 'react';
 import type { CSSProperties, ReactElement } from 'react';
 import * as AC from '../logic/access.js';
-import { Chip as RawChip, Btn as RawBtn, Sec as RawSec, Row as RawRow, Lab as RawLab } from './c11kit.jsx';
+import { Chip as RawChip, Btn as RawBtn, Sec as RawSec, Row as RawRow, Lab as RawLab } from './c11kit.tsx';
 
 type JsxComp = (props: Record<string, unknown>) => ReactElement | null;
 const Chip = RawChip as unknown as JsxComp;

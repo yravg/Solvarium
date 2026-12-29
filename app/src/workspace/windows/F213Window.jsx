@@ -1,6 +1,6 @@
 import React, { useState, useMemo, useEffect } from 'react';
-import { useAppRev } from './c08kit.jsx';
-import { Chip, Btn, Sec, Kpi, Tabs, Callout } from './c07kit.jsx';
+import { useAppRev } from './c08kit.tsx';
+import { Chip, Btn, Sec, Kpi, Tabs, Callout } from './c07kit.tsx';
 import {
   SHARED_DICT_KINDS,
   normalizeSharedDicts,

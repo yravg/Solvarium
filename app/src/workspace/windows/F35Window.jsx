@@ -8,7 +8,7 @@ import { createSession, memFs, logLine } from '../logic/cmdSession.js';
 import { proposalToScript } from '../logic/scriptLib.js';
 import { coverage, coverageLines, registryJson, policyTranscript, paramMeaning, paramExample } from '../logic/cmdCoverage.js';
 import * as AG from '../../agent/agent.js';
-import { useT, useRev, useTips, Chip, Btn, Sec, Kpi, Row, Lab, Check, copyText, download } from './c11kit.jsx';
+import { useT, useRev, useTips, Chip, Btn, Sec, Kpi, Row, Lab, Check, copyText, download } from './c11kit.tsx';
 
 const ST = { implemented: 'good', stub: 'warn', unsupported: 'bad' };
 const ROLES = ['viewer', 'planner', 'admin'], STATES = ['active', 'readonly', 'archived'];

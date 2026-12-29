@@ -10,7 +10,7 @@ import { addStrings } from '../../i18n/index.js';
 import w2a from '../../i18n/ws/p6Wave2a.json' with { type: 'json' };
 import { readFinancialPeriods } from '../../analysis/progress/financialPeriods.ts';
 addStrings(w2a);
-import { useSchedule, useExt, Btn, Chip, Tabs, Seg, Err, money0, download, csvOf, ticks, kfmt } from './c06kit.jsx';
+import { useSchedule, useExt, Btn, Chip, Tabs, Seg, Err, money0, download, csvOf, ticks, kfmt } from './c06kit.tsx';
 
 const KEEP = 4; // components drawn in the chart; the rest are one group (the table lists all)
 const LARGE = 300; // ASSUMED: from this many activities the first pricing shows the loading state (props.largeAt overrides it)

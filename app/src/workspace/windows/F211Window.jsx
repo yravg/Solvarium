@@ -13,7 +13,7 @@ import {
   serializeGlobalChangeSpecs,
   parseGlobalChangeSpecs,
 } from '../../analysis/globalChange/globalChange.js';
-import { useAppRev } from './c08kit.jsx';
+import { useAppRev } from './c08kit.tsx';
 import './p6Wave3b.css';
 
 addStrings(w3b);

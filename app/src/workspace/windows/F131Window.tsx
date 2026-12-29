@@ -9,7 +9,7 @@ import { monitorRows, sourceSpread, drivingPath, interfaces } from '../../analys
 import { addStrings } from '../../i18n/index.js';
 import strings from '../../i18n/ws/xlgcd.json' with { type: 'json' };
 import { contractOf, saveState, withOpenSchedule, driverOf, liveTarget, livePath, dmy } from '../logic/xlgContract.js';
-import { useAppRev, Sec, Kpi, Chip, Radio, Bar, signed, showInGantt } from './c08kit.jsx';
+import { useAppRev, Sec, Kpi, Chip, Radio, Bar, signed, showInGantt } from './c08kit.tsx';
 import { useHostScroll } from '../logic/hostView.js';
 import { keyActivate } from '../../util/keyActivate.js';
 

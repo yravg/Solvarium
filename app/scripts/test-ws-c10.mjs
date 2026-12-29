@@ -1077,7 +1077,8 @@ section('helpFor: what-is-this lookup for tooltips and the context menu');
   // static rule: every <Btn of a c10 window carries a tip and a testid-free Btn is fine, but a Btn without tip is a gap
   const wdir = join(root, 'src/workspace/windows');
   for (const f of ['F08', 'F27', 'F29', 'F33', 'F37', 'F38', 'F42', 'F47']) {
-    const src = readFileSync(join(wdir, f + 'Window.jsx'), 'utf8');
+    const tsxPath = join(wdir, f + 'Window.tsx');
+    const src = readFileSync(existsSync(tsxPath) ? tsxPath : join(wdir, f + 'Window.jsx'), 'utf8');
     if (f === 'F47') { // controls tipped through tp('x') -> ws.f47.tip_x, and every literal key of the window
       const tps = [...new Set([...[...src.matchAll(/\btp\('([a-z0-9_]+)'\)/g)].map(m => 'ws.f47.tip_' + m[1]), ...[...src.matchAll(/tipKey="([a-z0-9_]+)"/g)].map(m => 'ws.f47.tip_' + m[1]), ...[...src.matchAll(/tip="(ws\.f47\.[a-z0-9_]+)"/g)].map(m => m[1])])];
       ok(tps.length > 40 && tps.every(k => c10.en[k] && c10.id[k]), tps.length + ' control tooltips of the F47 window exist in en and id');

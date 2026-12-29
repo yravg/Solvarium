@@ -5,7 +5,7 @@
 // the counts, the change table and the milestone deltas as report sections (xlgReport.js addSections, key F151) and opens F116 on them.
 import React, { useMemo, useState } from 'react';
 import type { ChangeEvent, ReactNode } from 'react';
-import { Btn, Kpi } from './c08kit.jsx';
+import { Btn, Kpi } from './c08kit.tsx';
 import { useLinked, useFacts, gate, val, signed } from './xlgbookkit.tsx';
 import type { XlgApi } from './xlgbookkit.tsx';
 import { bookFacts, compareSections } from '../logic/xlgBook.js';

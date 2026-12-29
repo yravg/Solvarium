@@ -4,7 +4,7 @@
 import React from 'react';
 import * as B from '../logic/pbsEdit.js';
 import * as PF from '../logic/portfolio.js';
-import { Chip, Btn, Sec, Row, Lab } from './c11kit.jsx';
+import { Chip, Btn, Sec, Row, Lab } from './c11kit.tsx';
 import { G } from '../shell/glyphs.jsx';
 
 const fmt = (n) => Math.round(n).toLocaleString('en-US');

@@ -2,7 +2,7 @@
 // them (logic/generalReport.js) and the table comes back as the current document; the window shows it, opens it in the F70 document sheet and exports it.
 // "General report" and "spend report" are one engine feature, so this one window covers both.
 import React from 'react';
-import { Chip, Btn, Sec, Callout, lead, Check, download, useRev, f70Get, f70Set } from './c07kit.jsx';
+import { Chip, Btn, Sec, Callout, lead, Check, download, useRev, f70Get, f70Set } from './c07kit.tsx';
 import { addStrings } from '../../i18n/index.js';
 import S from '../../i18n/ws/sreport.json' with { type: 'json' };
 import * as G from '../logic/generalReport.js';

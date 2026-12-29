@@ -3,7 +3,7 @@
 // timeline (app.undoTo: Redo brings it back), Export log as CSV.
 import React, { useMemo, useState } from 'react';
 import type { CSSProperties } from 'react';
-import { useAppRev, Btn } from './c08kit.jsx';
+import { useAppRev, Btn } from './c08kit.tsx';
 import { createAuditLog, auditUser } from '../../projects/auditLog.js';
 import { activityRows, filterRows, counts, laterSteps, logCsv, KINDS } from '../logic/activityLog.js';
 import { whenText } from '../logic/exportCenter.js';

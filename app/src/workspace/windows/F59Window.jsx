@@ -7,7 +7,7 @@ import React from 'react';
 import { tr } from '../../i18n/index.js';
 import * as M from '../logic/materials.js';
 import { dayToIso, fmtDate, phaseOf, actDays } from '../logic/ctx.js';
-import { useSchedule, useExt, Chip, Btn, Del, Sec, Tabs, Seg, Num, Txt, Sel, DateCell, Err, money, download, csvOf } from './c06kit.jsx';
+import { useSchedule, useExt, Chip, Btn, Del, Sec, Tabs, Seg, Num, Txt, Sel, DateCell, Err, money, download, csvOf } from './c06kit.tsx';
 
 const fq = (v) => (v == null ? '–' : (Math.round(v * 1000) / 1000).toLocaleString('en-GB', { maximumFractionDigits: 3 }));
 

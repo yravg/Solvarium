@@ -6,5 +6,5 @@ export default defineFeature({
   id: 'F180', name: 'Publish to the store', category: 'automation',
   keywords: ['publish extension', 'public store', 'submit extension', 'author profile', 'review queue', 'terbitkan ekstensi', 'toko publik'],
   stories: ['PLG-060'], size: { w: 820, h: 600 }, minRole: 'viewer',
-  load: () => import('../windows/F180Window.jsx'),
+  load: () => import('../windows/F180Window.tsx'),
 });

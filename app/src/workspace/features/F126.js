@@ -5,5 +5,5 @@ export default defineFeature({
   id: 'F126', name: 'Field reports: inbox and review', category: 'exchange',
   keywords: ['field', 'dpr', 'mom', 'inbox', 'review', 'twin', 'signed', 'laporan lapangan'],
   stories: ['XLG-100', 'XLG-101', 'XLG-102', 'XLG-103', 'XLG-104', 'XLG-118', 'XLG-119'], size: { w: 1000, h: 680 },
-  load: () => import('../windows/F126Window.jsx'),
+  load: () => import('../windows/F126Window.tsx'),
 });

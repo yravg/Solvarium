@@ -22,9 +22,9 @@ import { Fld, Notices } from './F74Notices.tsx';
 import { Areas } from './F74Areas.tsx';
 import Rights from './F74Rights.tsx';
 import { Distribution } from './F74Distribute.jsx';
-import { GrantImport } from './F74Grants.jsx';
+import { GrantImport } from './F74Grants.tsx';
 import { G } from '../shell/glyphs.jsx';
-import { useT, useRev, useTips, Chip, Btn, Sec, Tabs, Row, Lab, Check, download, copyText } from './c11kit.jsx';
+import { useT, useRev, useTips, Chip, Btn, Sec, Tabs, Row, Lab, Check, download, copyText } from './c11kit.tsx';
 
 const DAY0 = Date.UTC(2024, 6, 15);
 const TABS = ['users', 'access', 'groups', 'viewer', 'invites', 'notify', 'dist', 'areas', 'rights', 'security', 'chat', 'audit', 'commands', 'team'];

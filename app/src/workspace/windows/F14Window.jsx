@@ -12,7 +12,7 @@ import * as MT from '../logic/materials.js';
 import { makeCtx } from '../logic/ctx.js';
 import { fmtDay, monthYear } from '../../i18n/format.js';
 import AreaTab from './F14AreaTab.tsx';
-import { S, mono, useLive, Btn, Pill, Tabs, Sel, Check, n0, n1, n2, saveProject } from './c05ui.jsx';
+import { S, mono, useLive, Btn, Pill, Tabs, Sel, Check, n0, n1, n2, saveProject } from './c05ui.tsx';
 import NotCalculated from './NotCalculated.tsx';
 import { deptTreeRows, rowMenu, EditDialog, EditBar, makeRun } from './F14Edit.jsx';
 import * as PK from '../logic/propsKit.js';

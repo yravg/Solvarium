@@ -7,7 +7,7 @@ import './genBoard.css';
 import { tr, addStrings, useLocale } from '../../i18n/index.js';
 import strings from '../../i18n/ws/gen7.json' with { type: 'json' };
 import { Sec, Btn, Chip, Check, Kpi, Tabs, Radio, useAppRev } from './c04kit.tsx';
-import { downloadBytes } from './c08kit.jsx';
+import { downloadBytes } from './c08kit.tsx';
 import { libraryOf } from '../../analysis/gen/template.ts';
 import { taskDuration, taskCost, applyActivities, rowsBehind } from '../../analysis/gen/taskActs.ts';
 import { levelRange, peaks } from '../../analysis/gen/levelRange.js';

@@ -6,8 +6,8 @@ import React from 'react';
 import { readIfc, autoBind, bindRows, fourD, MAX_BYTES, IFC_SCHEMAS, readTextProgress, fmtSize } from '../logic/ifcBind.js';
 import { flagRefusal } from '../logic/editions.js';
 import { isoOf } from '../logic/projectProps.js';
-import { Btn, Chip, Sec } from './c07kit.jsx';
-import F12Ifc3d from './F12Ifc3d.jsx';
+import { Btn, Chip, Sec } from './c07kit.tsx';
+import F12Ifc3d from './F12Ifc3d.tsx';
 import './imex.css';
 
 const KIND = { bound: 'good', unbound: 'warn', stale: 'bad' };

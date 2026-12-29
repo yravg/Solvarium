@@ -3,8 +3,8 @@
 import React from 'react';
 import { viewerHtml, publishZip, parseNotes, acceptNotes, parseProposals, applyProposals, webStore, PAGE_SIZES, PLANS, planName, PUBLISH_ACTIONS, ROLE_COLS, roleKey, canPublish } from '../logic/publish.js';
 import { mintToken, commentsApi, pageUrl } from '../logic/clientLink.js';
-import { useT, useRev, Chip, Btn, Sec, Tabs, DropZone, download, exportCtx } from './c07kit.jsx';
-import { printHtml } from './c08kit.jsx';
+import { useT, useRev, Chip, Btn, Sec, Tabs, DropZone, download, exportCtx } from './c07kit.tsx';
+import { printHtml } from './c08kit.tsx';
 import { bestEffort } from '../../util/safe.js';
 import F65Targets from './F65Targets.tsx';
 import { addStrings } from '../../i18n/index.js';

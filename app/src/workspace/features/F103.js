@@ -5,5 +5,5 @@ export default defineFeature({
   id: 'F103', name: 'Data transfer', category: 'plan',
   keywords: ['data transfer', 'transfer', 'linking fields', 'transfer fields', 'document', 'reference book', 'import rows', 'update resources', 'update materials', 'sync', 'synchronise'],
   stories: ['HELP-DATA-TRANSFER'], size: { w: 980, h: 720 }, minRole: 'planner',
-  load: () => import('../windows/F103Window.jsx'),
+  load: () => import('../windows/F103Window.tsx'),
 });

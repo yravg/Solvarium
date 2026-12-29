@@ -3,7 +3,7 @@
 // props.kind opens one draft (the chat reply's Open chip passes it); props.eventId picks the delay event of the EoT letter; props.text (WF-T12: the
 // response to the comments attached in chat, which the window cannot read again) opens as the edited text of that draft.
 import React from 'react';
-import { useAppRev, Btn, downloadBytes, printHtml, copyToClipboard } from './c08kit.jsx';
+import { useAppRev, Btn, downloadBytes, printHtml, copyToClipboard } from './c08kit.tsx';
 import { toModel } from '../../analysis/drafts/drafts.js';
 import { ALL_KINDS as KINDS, anyKindOf as kindOf } from '../../analysis/drafts/reviewDrafts.js';
 import { draftInputs, buildDraft } from '../../agent/draftChat.js';

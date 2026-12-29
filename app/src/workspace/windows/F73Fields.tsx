@@ -2,7 +2,7 @@
 import React, { useDeferredValue, useEffect, useRef, useState } from 'react';
 import type { ChangeEvent, KeyboardEvent as ReactKeyboardEvent, MouseEvent as ReactMouseEvent, ReactElement } from 'react';
 import * as NF from '../logic/npvFields.js';
-import { Btn as RawBtn, Check as RawCheck, Chip as RawChip, Err as RawErr, money0 } from './c06kit.jsx';
+import { Btn as RawBtn, Check as RawCheck, Chip as RawChip, Err as RawErr, money0 } from './c06kit.tsx';
 
 const Btn = RawBtn as unknown as (props: Record<string, unknown>) => ReactElement | null;
 const Check = RawCheck as unknown as (props: Record<string, unknown>) => ReactElement | null;

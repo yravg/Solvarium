@@ -5,7 +5,7 @@ import React from 'react';
 import * as PK from '../logic/propsKit.js';
 import * as MST from '../logic/resMaster.js';
 import * as LD from '../logic/loading.js';
-import { S, mono, Btn, Sel, saveProject } from './c05ui.jsx';
+import { S, mono, Btn, Sel, saveProject } from './c05ui.tsx';
 
 // the colour and the cut set live for the session, like the Spider clipboard
 const clip = { color: null, cut: null };

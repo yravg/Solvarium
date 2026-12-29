@@ -18,7 +18,7 @@ import { runJsCommand } from '../../plugins/jsCommand.js';
 import { buildWithAI } from '../../plugins/buildAI.js';
 import { PLACEMENTS } from '../../plugins/manifest.js';
 import { PROVIDER_PRESETS, providerFor, providerReady, isDecisionProvider } from '../../agent/models.js';
-import { Btn, Callout, Chip, Row, Lab, Tabs, Sec, download } from './c11kit.jsx';
+import { Btn, Callout, Chip, Row, Lab, Tabs, Sec, download } from './c11kit.tsx';
 import ExtFrame from './ExtFrame.tsx';
 import { confirmDialog } from '../../util/appDialog.ts';
 import { orgStore } from '../../plugins/orgStore.js';

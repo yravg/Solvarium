@@ -5,5 +5,5 @@ export default defineFeature({
   id: 'F101', name: 'Project menu dialogs', category: 'plan',
   keywords: ['send notifications', 'notices', 'SM_NOTIFY', 'create standard reference books', 'standard books', 'PROJCREATESTANDARDDOC', 'productivity', 'unit cost'],
   size: { w: 640, h: 560 },
-  load: () => import('../windows/F101Window.jsx'),
+  load: () => import('../windows/F101Window.tsx'),
 });

@@ -2,7 +2,7 @@
 // F160 Activity log (undo steps + audit rows + scenarios, filters, Undo to here, CSV). Hand-made rows, synthetic construction demo.
 // Usage: node scripts/test-xlg-reportpanes.mjs
 import assert from 'node:assert/strict';
-import { readFileSync, readdirSync } from 'node:fs';
+import { existsSync, readFileSync, readdirSync } from 'node:fs';
 import * as E from '../src/engine/engine.js';
 import { healthModel } from '../src/analysis/xlg/reportModel.ts';
 import { pptxParts } from '../src/io/pptxWrite.ts';
@@ -53,7 +53,7 @@ console.log('F159 Export center');
   // every add-in window (a feature on the ribbon, or F80 for the scenario book) that saves a file is listed
   const feats = new Set(['F80', ...TABS.flatMap(t => t.groups.flatMap(g => g.cmds)).map(c => c.feature).filter(Boolean)]);
   const dl = /\b(downloadBytes|downloadText|downloadBlob|downloadFile|download)\(/;
-  const writing = [...feats].filter(f => readdirSync(new URL('../src/workspace/windows/', import.meta.url)).filter(x => x.startsWith(f) && /^F\d+[A-Za-z]*\.jsx$/.test(x) && !new RegExp('^' + f + '\\d').test(x))
+  const writing = [...feats].filter(f => readdirSync(new URL('../src/workspace/windows/', import.meta.url)).filter(x => x.startsWith(f) && /^F\d+[A-Za-z]*\.(jsx|tsx)$/.test(x) && !new RegExp('^' + f + '\\d').test(x))
     .some(x => dl.test(src('workspace/windows/' + x)))).filter(f => f !== 'F116' && f !== 'F159' && f !== 'F160');
   const byFeature = new Set(WRITERS.map(w => w.feature));
   ok(writing.every(f => byFeature.has(f)), 'every add-in window that saves a file is a writer: ' + writing.join(', ') + (writing.filter(f => !byFeature.has(f)).length ? ' MISSING ' + writing.filter(f => !byFeature.has(f)) : ''));
@@ -129,7 +129,8 @@ console.log('windows and strings');
   const S = (await import('../src/i18n/ws/xlgrep.json', { with: { type: 'json' } })).default;
   eq(Object.keys(S.id), Object.keys(S.en), 'en and id carry the same keys');
   for (const f of ['F116', 'F159', 'F160']) {
-    const w = src('workspace/windows/' + f + 'Window.jsx'), used = [...new Set([...w.matchAll(/'ws\.xlgrep\.(\w*[a-z0-9])'/g)].map(m => 'ws.xlgrep.' + m[1]))];
+    const p = existsSync(new URL('../src/workspace/windows/' + f + 'Window.tsx', import.meta.url)) ? 'workspace/windows/' + f + 'Window.tsx' : 'workspace/windows/' + f + 'Window.jsx';
+    const w = src(p), used = [...new Set([...w.matchAll(/'ws\.xlgrep\.(\w*[a-z0-9])'/g)].map(m => 'ws.xlgrep.' + m[1]))];
     ok(used.every(k => S.en[k]), f + ': every string the window reads exists' + (used.filter(k => !S.en[k]).length ? ' MISSING ' + used.filter(k => !S.en[k]) : ''));
     ok((f !== 'F116' || /props\.cmd/.test(w)) && /props\.inHost/.test(w), f + (f === 'F116' ? ' honours props.cmd,' : '') + ' honours props.inHost');
   }

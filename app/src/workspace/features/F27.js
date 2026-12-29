@@ -6,5 +6,5 @@ export default defineFeature({
   keywords: ['glossary', 'term', 'dictionary', 'spider', 'p6', 'primavera', 'msp', 'reserve', 'hammock', 'phase', 'constraint', 'snet', 'fnlt', 'data date', 'target finish', 'identity', 'indonesian'],
   stories: ['SP-00-04', 'SP-AD-01', 'SP-AD-02', 'SP-AD-04', 'SP-00-05'],
   size: { w: 1100, h: 720 }, minRole: 'viewer',
-  load: () => import('../windows/F27Window.jsx'),
+  load: () => import('../windows/F27Window.tsx'),
 });

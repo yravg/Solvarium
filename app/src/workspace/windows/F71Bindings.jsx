@@ -4,7 +4,7 @@ import React from 'react';
 import { TRIGGERS, MODES, MENU_GROUPS, newBinding, validate, rowState, whereKind, scriptFacts, normCombo, canEdit, canBindTo, bindingsOf } from '../logic/scriptBindings.js';
 import { dryRun, pendingList, subscribe, applyProposal, dropPending } from '../logic/bindingsRuntime.js';
 import { readEffective, capOf } from '../logic/editions.js';
-import { Chip, Btn, Sec, Callout, Row, Check } from './c11kit.jsx';
+import { Chip, Btn, Sec, Callout, Row, Check } from './c11kit.tsx';
 
 const STATE_KIND = { on: 'good', off: 'na', missing: 'warn' };
 /** bold first sentence of a note, the rest plain (the design boards' note boxes) */

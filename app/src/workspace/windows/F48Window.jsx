@@ -9,7 +9,7 @@ import * as FG from '../logic/fragnets.js';
 import * as NB from '../logic/normBooks.js';
 import * as LC from '../logic/linearChars.js';
 import { parsePredText } from '../../util/preds.js';
-import { saveProject } from './c05ui.jsx';
+import { saveProject } from './c05ui.tsx';
 import { useAppRev, Chip, Btn, Sec, Check, Tabs, Txt, Sel, Num, saveText, saveXlsx, usePref, tp } from './c12kit.tsx';
 import { keyActivate } from '../../util/keyActivate.js';
 

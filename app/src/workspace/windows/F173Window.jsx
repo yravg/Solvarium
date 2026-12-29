@@ -1,6 +1,6 @@
 // F173 Agents, Schedule CRUD MCP/CLI, Playbooks & Connect AI Agents (PLG-051 / PLG-052 / P6-10).
 import React from 'react';
-import { Sec, Btn, Callout, Check, Chip } from './c11kit.jsx';
+import { Sec, Btn, Callout, Check, Chip } from './c11kit.tsx';
 import { injectCss } from './injectCss.ts';
 import f173Css from './f173.css?inline';
 import {

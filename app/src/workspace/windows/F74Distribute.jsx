@@ -11,7 +11,7 @@ import { channelsFor } from '../logic/measure.js';
 import * as X from '../../io/transportClient.js';
 import { call } from './F67Targets.jsx';
 import { useXfer, xferError, SecretField, hasSecret } from './xfer.tsx';
-import { Chip, Btn, Sec, Row, download } from './c11kit.jsx';
+import { Chip, Btn, Sec, Row, download } from './c11kit.tsx';
 import { nodeName } from './F74Areas.tsx';
 import * as TR from '../logic/transport.js';
 

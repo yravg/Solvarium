@@ -531,7 +531,7 @@ await t('F56 reset to defaults (SP-17-11, SP-17-12)', () => {
 // ---------------------------------------------------------------- strings: every literal key a c12 window uses, and every tip id, has en + id text
 await t('c12 strings: every key used by a window and every tooltip id exists in en and id', async () => {
   const { TABLES, loadTable } = await import('../src/i18n/index.js'), fs = await import('node:fs'), dir = new URL('../src/workspace/windows/', import.meta.url);
-  const files = fs.readdirSync(dir).filter(f => /^F(40|48|50|56)Window\.jsx$/.test(f));
+  const files = fs.readdirSync(dir).filter(f => /^F(40|48|50|56)Window\.(jsx|tsx)$/.test(f));
   ok(files.length >= 1, 'c12 windows found: ' + files.join(', '));
   const miss = [];
   await loadTable('id'); // the Indonesian table loads on demand (bundle plan step 2)

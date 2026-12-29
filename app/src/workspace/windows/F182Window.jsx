@@ -5,7 +5,7 @@ import WhatIfButton from '../../views/whatif/WhatIfButton.jsx';
 // stays in this window (and can be downloaded); it does not write back into the schedule.
 // shortcut: the review state lives in this window only (not in the project), so closing the window drops it; upgrade when a workbook store exists.
 import React from 'react';
-import { Btn, useAppRev, downloadBytes } from './c08kit.jsx';
+import { Btn, useAppRev, downloadBytes } from './c08kit.tsx';
 import { FilePick, muted, Err } from './fieldkit.tsx';
 import { sizeProblem } from '../../io/uploadGuard.js';
 import { writeXlsx } from '../../analysis/quality/xlsx.js';

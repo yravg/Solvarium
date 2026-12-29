@@ -3,7 +3,7 @@
 // every read. Logic: community/challenge.js (lazy). Without the server the board says so and runs still work here.
 import React, { useCallback, useEffect, useState } from 'react';
 import type { ChangeEvent, ReactElement } from 'react';
-import { useAppRev, Sec as RawSec, Btn as RawBtn } from './c08kit.jsx';
+import { useAppRev, Sec as RawSec, Btn as RawBtn } from './c08kit.tsx';
 import { engineRules } from '../../plugins/engineList.js';
 import { addStrings } from '../../i18n/index.js';
 import strings from '../../i18n/ws/challenge.json' with { type: 'json' };

@@ -171,7 +171,7 @@ console.log('LD rates with contract reference');
 // ------------------------------------------------------------------ T-37-11: missing-input links land on their field
 {
   const rf = (await import('fs')).readFileSync, src = rf(new URL('../src/views/analysis/timecost/SetupMoney.tsx', import.meta.url), 'utf8');
-  const views = ['timecost/Crash.tsx', 'timecost/Acceleration.jsx', 'risk/Exposure.jsx', 'risk/CostRisk.jsx', 'risk/Weather.jsx']
+  const views = ['timecost/Crash.tsx', 'timecost/Acceleration.jsx', 'risk/Exposure.tsx', 'risk/CostRisk.jsx', 'risk/Weather.jsx']
     .map(f => rf(new URL('../src/views/analysis/' + f, import.meta.url), 'utf8')).join('\n');
   const money = [...src.matchAll(/\['([\w:]+)', '[^']+', '[^']+'\]/g)].map(m => m[1]).concat(['ldRate', 'ldCap', 'ld']); // the LD table owns ldRate, ldCap, sec:<id> and the panel id
   const targets = [...views.matchAll(/field="([\w:]+)"/g)].map(m => m[1]).concat(['costs', 'crashLimitPct']);

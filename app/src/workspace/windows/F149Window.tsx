@@ -4,7 +4,7 @@
 // moved, a filter on the moved ones. A picked cell explains its formula step by step (traceNtp: name -> merged range -> column -> date serial);
 // Trace precedents opens F150 on it. Export milestone table downloads the rows as CSV.
 import React, { useMemo, useState } from 'react';
-import { Btn, Kpi, downloadBytes } from './c08kit.jsx';
+import { Btn, Kpi, downloadBytes } from './c08kit.tsx';
 import { useLinked, useFacts, gate, val, signed } from './xlgbookkit.tsx';
 import type { XlgApi } from './xlgbookkit.tsx';
 import { stepKind } from '../logic/xlgBook.js';

@@ -19,7 +19,7 @@ import { normalizeCentres } from '../logic/costCentres.js';
 import F73Fields from './F73Fields.tsx';
 import { bestEffort } from '../../util/safe.js';
 import { dayToIso, fmtDate, isoToDay } from '../logic/ctx.js';
-import { useSchedule, useExt, Chip, Btn, Del, Sec, Seg, Check, Num, Txt, Sel, DateCell, Err, money, money0, ticks, kfmt, download, csvOf } from './c06kit.jsx';
+import { useSchedule, useExt, Chip, Btn, Del, Sec, Seg, Check, Num, Txt, Sel, DateCell, Err, money, money0, ticks, kfmt, download, csvOf } from './c06kit.tsx';
 
 export default function F73Window({ api }) {
   const t = api.t;

@@ -4,7 +4,7 @@
 // with their value before and now. Names: the same names the way Excel's Name Manager lists them (name, refers to, the bar, readers), the
 // extension the native dialog cannot show. Excel's own Name Manager stays Excel's.
 import React, { useState } from 'react';
-import { Btn, Kpi } from './c08kit.jsx';
+import { Btn, Kpi } from './c08kit.tsx';
 import { useLinked, useFacts, gate, useView, Tabs, val } from './xlgbookkit.tsx';
 import type { XlgApi } from './xlgbookkit.tsx';
 import { readersOf } from '../logic/xlgBook.js';
