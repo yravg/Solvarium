@@ -153,7 +153,7 @@ const { join, dirname } = await import('node:path');
 const { fileURLToPath, pathToFileURL } = await import('node:url');
 const { makeApi } = await import('../src/workspace/api.js');
 const strings = (await import('../src/i18n/ws/pl2s.json', { with: { type: 'json' } })).default;
-await import('../src/i18n/ws/register.js');
+await import('../src/i18n/ws/register.ts');
 const here = dirname(fileURLToPath(import.meta.url)), tmp = mkdtempSync(join(here, '../node_modules/.sm-pl2s-'));
 process.on('exit', () => rmSync(tmp, { recursive: true, force: true }));
 const winPath = (id) => join(here, '../src/workspace/windows/' + id + 'Window.tsx');
