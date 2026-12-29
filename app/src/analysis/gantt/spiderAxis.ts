@@ -46,7 +46,7 @@ export function savedTiers(day0:number,length:number,ppd:number,isWork:(day:numb
   if(weeks){
     let last=-1,index=0;
     for(const {t0,t1} of calendarWeeks(day0,limit)){
-      const m=stamp(t0).getUTCMonth();
+      const m=stamp(t0+6-(stamp(t0).getUTCDay()+6)%7).getUTCMonth();
       if(m!==last){last=m;index=0}
       bottom.push(cell(t0,t1,String(++index)));
     }
