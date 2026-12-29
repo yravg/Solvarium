@@ -245,3 +245,58 @@ fn scale_arena_1000_activities_is_deterministic() {
     assert_eq!(r1.es_min, r2.es_min);
     assert!(r1.summary.makespan_min > 0);
 }
+
+#[test]
+fn out_of_sequence_retained_vs_override_backward_float() {
+    let cals = vec![std_5day_cal()];
+    let mut a = make_task("A", 40); // 5d remaining
+    a.status = TaskStatus::Active;
+    a.act_start = Some(at(0, 8, 0));
+    let mut b = make_task("B", 16); // 2d remaining, started out-of-sequence
+    b.status = TaskStatus::Active;
+    b.act_start = Some(at(1, 8, 0));
+    let c = make_task("C", 16); // 2d not started
+    let tasks = vec![a, b, c];
+    let links = vec![
+        P6Link {
+            from: 0,
+            to: 1,
+            link_type: LinkType::FS,
+            lag: 0,
+        },
+        P6Link {
+            from: 1,
+            to: 2,
+            link_type: LinkType::FS,
+            lag: 0,
+        },
+    ];
+    let dd = at(2, 8, 0);
+
+    let retained = solve_p6_cpm(
+        &cals,
+        &tasks,
+        &links,
+        dd,
+        &P6Options {
+            progress_mode: ProgressMode::RetainedLogic,
+            ..Default::default()
+        },
+    );
+    let over = solve_p6_cpm(
+        &cals,
+        &tasks,
+        &links,
+        dd,
+        &P6Options {
+            progress_mode: ProgressMode::ProgressOverride,
+            ..Default::default()
+        },
+    );
+    assert!(retained.ok && over.ok);
+    assert!(retained.ef[1].unwrap() > over.ef[1].unwrap());
+    assert!(retained.finish.unwrap() > over.finish.unwrap());
+    assert_eq!(over.rs[1].unwrap(), dd);
+    assert_eq!(over.tf[0].unwrap(), 0);
+    assert!(over.tf[1].unwrap() > 0);
+}

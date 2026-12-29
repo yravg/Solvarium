@@ -50,9 +50,32 @@ impl LinkKind {
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Serialize, Deserialize, Default)]
 pub enum ActivityStatus {
     #[default]
+    #[serde(alias = "Not Started", alias = "TK_NotStart")]
     NotStart,
+    #[serde(alias = "In Progress", alias = "TK_Active")]
     Active,
+    #[serde(alias = "Completed", alias = "TK_Complete")]
     Complete,
+}
+
+/// Out-of-sequence scheduling rule.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Serialize, Deserialize, Default)]
+pub enum OutOfSequenceMode {
+    #[default]
+    #[serde(
+        rename = "retained",
+        alias = "Retained",
+        alias = "Retained logic",
+        alias = "RetainedLogic"
+    )]
+    Retained,
+    #[serde(
+        rename = "progressOverride",
+        alias = "ProgressOverride",
+        alias = "Progress override",
+        alias = "progress_override"
+    )]
+    ProgressOverride,
 }
 
 impl ActivityStatus {
@@ -292,6 +315,8 @@ pub struct AnalysisProject {
     pub day_cost: f64,
     #[serde(default)]
     pub penalty_per_day: f64,
+    #[serde(default)]
+    pub out_of_sequence: OutOfSequenceMode,
     #[serde(default)]
     pub calendars: Vec<AnalysisCalendar>,
     #[serde(default)]

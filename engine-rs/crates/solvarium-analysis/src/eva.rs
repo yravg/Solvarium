@@ -22,7 +22,12 @@ fn r6(v: f64) -> f64 {
 
 #[inline]
 fn div(a: f64, b: f64) -> Option<f64> {
-    if b != 0.0 { Some(a / b) } else { None }
+    if a.is_finite() && b.is_finite() && b != 0.0 {
+        let q = a / b;
+        if q.is_finite() { Some(q) } else { None }
+    } else {
+        None
+    }
 }
 
 #[inline]
@@ -130,7 +135,12 @@ pub fn indicators(totals: EvaTotals) -> EvaIndicators {
         es_wd,
         hpd,
     } = totals;
-    let no_actual = acwp.is_none_or(|a| !a.is_finite() || a <= 0.0);
+    let bac = if bac.is_finite() { bac } else { 0.0 };
+    let bcws = if bcws.is_finite() { bcws } else { 0.0 };
+    let bcwp = if bcwp.is_finite() { bcwp } else { 0.0 };
+    let acwp = acwp.filter(|a| a.is_finite());
+    let pf = pf.filter(|p| p.is_finite() && *p >= 0.0);
+    let no_actual = acwp.is_none_or(|a| a <= 0.0);
     let cpi = if no_actual {
         None
     } else {
@@ -634,4 +644,47 @@ pub fn wbs_summary(result: &EvaResult) -> BTreeMap<String, (f64, f64, f64)> {
         );
     }
     out
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn eva_indicators_exact_and_safe_on_zero_denominators() {
+        let ind = indicators(EvaTotals {
+            bac: 1000.0,
+            bcws: 500.0,
+            bcwp: 400.0,
+            acwp: Some(500.0),
+            pf: None,
+            at_wd: Some(10.0),
+            es_wd: Some(8.0),
+            hpd: 8.0,
+        });
+        assert_eq!(ind.sv, -100.0);
+        assert_eq!(ind.cv, Some(-100.0));
+        assert!((ind.spi.expect("spi") - 0.8).abs() < 1e-9);
+        assert!((ind.cpi.expect("cpi") - 0.8).abs() < 1e-9);
+        assert!((ind.eac.expect("eac") - 1250.0).abs() < 1e-6);
+        assert!((ind.etc.expect("etc") - 750.0).abs() < 1e-6);
+        assert!((ind.vac.expect("vac") + 250.0).abs() < 1e-6);
+
+        let z = indicators(EvaTotals {
+            bac: 1000.0,
+            bcws: 0.0,
+            bcwp: 0.0,
+            acwp: Some(0.0),
+            pf: None,
+            at_wd: Some(0.0),
+            es_wd: Some(0.0),
+            hpd: 8.0,
+        });
+        assert!(z.spi.is_none());
+        assert!(z.cpi.is_none());
+        assert!(z.eac.is_none());
+        assert!(z.etc.is_none());
+        assert!(z.vac.is_none());
+        assert!(z.spit.is_none());
+    }
 }

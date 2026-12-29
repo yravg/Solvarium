@@ -9,6 +9,7 @@ import { hasResourceDemand, shortCircuitZeroDemand } from './resourceDemand.ts';
 import { solveRcpspRlJs } from './rcpspRl.js';
 import { spiderFloatSet, spiderSummary, spiderExportFields, wbsSummaries } from '../analysis/parity/spiderFloats.ts';
 import { mainWbsCode } from '../workspace/logic/wbsCodes.js';
+import { effectiveActualCost, effectivePct, normalizeStatus } from '../analysis/progress/progressModel.ts';
 
 let pkg = {}; // Vite turns this into a lazy importer, or {} when the package was never built; plain Node has no import.meta.glob
 try { pkg = import.meta.glob('./wasm/pkg/solvarium_wasm.js'); } catch { /* Node: engineApi.load(mod) instead */ }
@@ -1110,29 +1111,34 @@ function packAnalysisProject(p) {
       archAc.set(row.id, Math.round(((archAc.get(row.id) || 0) + (+row.actualCost || 0)) * 100) / 100);
     }
   }
-  const activities = (p.activities || []).map(a => ({
-    id: a.id,
-    name: a.name || a.id,
-    wbs: a.wbs || '',
-    dur: a.dur | 0,
-    remain: a.remain ?? null,
-    cal: a.cal ?? null,
-    kind: a.kind ?? null,
-    status: a.status || 'NotStart',
-    preds: (a.preds || []).map(l => ({ id: l.id, type: l.type || 'FS', lag: l.lag | 0 })),
-    req: a.req || {},
-    cstr: a.cstr && a.cstr.type ? { type: a.cstr.type, day: a.cstr.day ?? null } : null,
-    cstr2: a.cstr2 && a.cstr2.type ? { type: a.cstr2.type, day: a.cstr2.day ?? null } : null,
-    actStart: a.actStart ?? null,
-    actFinish: a.actFinish ?? null,
-    blStart: a.blStart ?? null,
-    blFinish: a.blFinish ?? null,
-    cost: +a.cost || 0,
-    actCost: archAc.has(a.id) ? archAc.get(a.id) : (+a.actCost || 0),
-    pctComplete: a.status === 'Complete' ? 100 : (a.p6 && a.p6.phys != null ? +a.p6.phys : (+a.pctComplete || 0)),
-    start: a.start ?? null,
-    finish: a.finish ?? null,
-  }));
+  const activities = (p.activities || []).map(a => {
+    const normStatus = normalizeStatus(a);
+    const ac = archAc.has(a.id) ? archAc.get(a.id) : effectiveActualCost(a, null);
+    return {
+      id: a.id,
+      name: a.name || a.id,
+      wbs: a.wbs || '',
+      dur: a.dur | 0,
+      remain: a.remain ?? a.remDur ?? null,
+      cal: a.cal ?? null,
+      kind: a.kind ?? null,
+      status: normStatus,
+      preds: (a.preds || []).map(l => ({ id: l.id, type: l.type || 'FS', lag: l.lag | 0 })),
+      req: a.req || {},
+      cstr: a.cstr && a.cstr.type ? { type: a.cstr.type, day: a.cstr.day ?? null } : null,
+      cstr2: a.cstr2 && a.cstr2.type ? { type: a.cstr2.type, day: a.cstr2.day ?? null } : null,
+      actStart: a.actStart ?? null,
+      actFinish: a.actFinish ?? null,
+      blStart: a.blStart ?? null,
+      blFinish: a.blFinish ?? null,
+      cost: +a.cost || 0,
+      actCost: ac,
+      pctComplete: normStatus === 'Complete' ? 100 : (a.p6 && a.p6.phys != null ? +a.p6.phys : effectivePct(a)),
+      start: a.start ?? null,
+      finish: a.finish ?? null,
+    };
+  });
+  const oosMode = p.ext?.F19?.p6?.progress === 'Progress override' ? 'progressOverride' : 'retained';
   return {
     horizon: p.horizon ?? 365,
     defaultCal: p.defaultCal || (calendars[0] && calendars[0].id) || 'wd5',
@@ -1141,6 +1147,7 @@ function packAnalysisProject(p) {
     deadlineWd: p.deadlineWd ?? null,
     dayCost: +p.dayCost || 0,
     penaltyPerDay: +p.penaltyPerDay || 0,
+    outOfSequence: oosMode,
     calendars,
     resources,
     activities,

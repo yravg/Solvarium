@@ -1,3 +1,12 @@
+import {
+  activityBudgetCost,
+  computeFullBaselineEvm,
+  nextBaselineId,
+  solveLiveDates,
+  syncActivityBaselineFields,
+} from './baselineSync.ts';
+import { effectiveActualCost, effectivePct, normalizeStatus } from '../progress/progressModel.ts';
+
 export const BASELINE_SLOTS = ['project', 'primary', 'secondary', 'tertiary'];
 export const BASELINE_TYPES = [
   'Contract Baseline',
@@ -9,36 +18,26 @@ export const BASELINE_TYPES = [
 
 const num = (v) => (Number.isFinite(+v) ? +v : 0);
 
-function actCost(a) {
-  const c = num(a.cost || a.fixedCost || a.budgetCost);
-  if (c > 0) return c;
-  const dur = Math.max(0, num(a.dur));
-  const units = Object.values(a.req || {}).reduce((s, v) => s + num(v), 0);
-  return Math.round(dur * Math.max(1, units) * 100);
-}
-
-function actPct(a) {
-  if (a.status === 'Complete' || a.done) return 100;
-  if (Number.isFinite(+a.pctComplete)) return Math.max(0, Math.min(100, +a.pctComplete));
-  if (Number.isFinite(+a.pct)) return Math.max(0, Math.min(100, +a.pct));
-  const orig = num(a.origDur || a.dur);
-  const rem = Number.isFinite(+a.remDur) ? +a.remDur : orig;
-  return orig > 0 ? Math.max(0, Math.min(100, Math.round(((orig - rem) / orig) * 100))) : 0;
-}
-
-function snapActivity(a) {
-  const start = num(a.es ?? a.start ?? 0);
+function snapActivity(a, live, rates) {
   const dur = num(a.dur ?? a.origDur ?? 0);
-  const finish = num(a.ef ?? a.finish ?? (start + dur));
+  const start = live && a.id in live.starts ? live.starts[a.id] : num(a.es ?? a.start ?? 0);
+  const finish = live && a.id in live.finishes ? live.finishes[a.id] : num(a.ef ?? a.finish ?? (start + dur));
+  const rem = a.remain != null && Number.isFinite(+a.remain) ? +a.remain : (a.remDur != null && Number.isFinite(+a.remDur) ? +a.remDur : dur);
+  const ac = effectiveActualCost(a, null);
   return {
     id: a.id,
     name: a.name || a.id,
     wbs: a.wbs || '1.0',
     dur,
-    remDur: Number.isFinite(+a.remDur) ? +a.remDur : dur,
+    remDur: rem,
     start,
     finish,
-    cost: actCost(a),
+    cost: activityBudgetCost(a, rates),
+    status: normalizeStatus(a),
+    pct: effectivePct(a),
+    actStart: a.actStart ?? null,
+    actFinish: a.actFinish ?? null,
+    actualCost: ac > 0 ? ac : null,
     asg: Array.isArray(a.asg) ? a.asg.map((g) => ({ ...g })) : [],
   };
 }
@@ -57,11 +56,13 @@ export function readBaselines(project) {
 }
 
 function writeF209(project, nextF209) {
-  return { ...project, ext: { ...(project.ext || {}), F209: nextF209 } };
+  return syncActivityBaselineFields({ ...project, ext: { ...(project.ext || {}), F209: nextF209 } });
 }
 
 export function snapshotProject(project, opts = {}) {
-  const acts = (project.activities || []).map(snapActivity);
+  const live = solveLiveDates(project);
+  const rates = Object.fromEntries((project.resources || []).map((r) => [r.id, num(r.rate)]));
+  const acts = (project.activities || []).map((a) => snapActivity(a, live, rates));
   const maxFinish = acts.reduce((m, a) => Math.max(m, a.finish), 0);
   const bcws = acts.reduce((s, a) => s + a.cost, 0);
   const id = opts.id || `BL-${String(opts.seq || 0).padStart(2, '0')}`;
@@ -70,6 +71,7 @@ export function snapshotProject(project, opts = {}) {
     name: opts.name || `${project.code || project.name || 'Project'} — ${id}`,
     type: BASELINE_TYPES.includes(opts.type) ? opts.type : BASELINE_TYPES[0],
     dataDate: opts.dataDateIso || String(project.dataDate || 0),
+    dataDateDay: num(project.dataDate),
     finishDay: maxFinish,
     activityCount: acts.length,
     bcws,
@@ -79,8 +81,8 @@ export function snapshotProject(project, opts = {}) {
 
 export function addBaselineCopy(project, opts = {}) {
   const cur = readBaselines(project);
-  const seq = cur.list.length;
-  const bl = snapshotProject(project, { ...opts, seq });
+  const id = nextBaselineId(cur.list, opts.id);
+  const bl = snapshotProject(project, { ...opts, id });
   const list = [...cur.list, bl];
   const slots = { ...cur.slots };
   if (!slots.project) slots.project = bl.id;
@@ -89,11 +91,11 @@ export function addBaselineCopy(project, opts = {}) {
 
 export function convertProjectToBaseline(project, sourceProject, opts = {}) {
   const cur = readBaselines(project);
-  const seq = cur.list.length;
+  const id = nextBaselineId(cur.list, opts.id);
   const bl = snapshotProject(sourceProject || project, {
     ...opts,
     name: opts.name || `${(sourceProject && sourceProject.name) || 'Converted'} (Baseline)`,
-    seq,
+    id,
   });
   const list = [...cur.list, bl];
   const slots = { ...cur.slots };
@@ -109,9 +111,46 @@ export function restoreBaselineToProject(project, blId) {
   const activities = (project.activities || []).map((a) => {
     const snap = byId.get(a.id);
     if (!snap) return a;
-    return { ...a, dur: snap.dur, remDur: snap.remDur, es: snap.start, ef: snap.finish };
+    const status = snap.status || 'NotStart';
+    const pct = Number.isFinite(+snap.pct) ? +snap.pct : status === 'Complete' ? 100 : 0;
+    const next = {
+      ...a,
+      dur: snap.dur,
+      remDur: snap.remDur,
+      es: snap.start,
+      ef: snap.finish,
+      status,
+      done: status === 'Complete',
+      pct,
+      pctComplete: pct,
+      percentComplete: pct,
+      phys: pct,
+      p6: { ...(a.p6 || {}), phys: pct, remain: snap.remDur },
+    };
+    if (status === 'NotStart') {
+      delete next.remain;
+      delete next.actStart;
+      delete next.actFinish;
+      delete next.actualStart;
+      delete next.actualFinish;
+    } else {
+      next.remain = snap.remDur;
+      if (snap.actStart != null) { next.actStart = snap.actStart; next.actualStart = snap.actStart; }
+      else { delete next.actStart; delete next.actualStart; }
+      if (snap.actFinish != null) { next.actFinish = snap.actFinish; next.actualFinish = snap.actFinish; }
+      else { delete next.actFinish; delete next.actualFinish; }
+    }
+    if (snap.actualCost != null && Number.isFinite(+snap.actualCost)) {
+      next.actualCost = +snap.actualCost;
+      next.actCost = +snap.actualCost;
+    } else {
+      delete next.actualCost;
+      delete next.actCost;
+    }
+    return next;
   });
-  return { ok: true, project: { ...project, activities }, baseline: bl };
+  const restoredDd = bl.dataDateDay != null && Number.isFinite(+bl.dataDateDay) ? +bl.dataDateDay : project.dataDate;
+  return { ok: true, project: { ...project, dataDate: restoredDd, activities }, baseline: bl };
 }
 
 export function deleteBaseline(project, blId) {
@@ -142,7 +181,9 @@ export function previewUpdateBaseline(project, blId, options = {}) {
   const bl = cur.list.find((x) => x.id === blId);
   if (!bl) return { ok: false, error: 'Baseline not found: ' + blId, rows: [] };
   const blMap = new Map(bl.activities.map((a) => [a.id, a]));
-  const curActs = (project.activities || []).map(snapActivity);
+  const live = solveLiveDates(project);
+  const rates = Object.fromEntries((project.resources || []).map((r) => [r.id, num(r.rate)]));
+  const curActs = (project.activities || []).map((a) => snapActivity(a, live, rates));
   const curMap = new Map(curActs.map((a) => [a.id, a]));
   const rows = [];
   for (const a of curActs) {
@@ -200,47 +241,7 @@ export function commitUpdateBaseline(project, blId, diffRows) {
 }
 
 export function computeBaselineEvm(project, slotOverride) {
-  const cur = readBaselines(project);
-  const slot = BASELINE_SLOTS.includes(slotOverride) ? slotOverride : cur.evmSlot;
-  const blId = cur.slots[slot];
-  const bl = cur.list.find((x) => x.id === blId) || null;
-  const blMap = new Map(((bl && bl.activities) || []).map((a) => [a.id, a]));
-  const dd = num(project.dataDate);
-  let bcws = 0;
-  let bcwp = 0;
-  let acwp = 0;
-  const wbsMap = new Map();
-  let curMaxFinish = 0;
-  for (const a of project.activities || []) {
-    const snap = blMap.get(a.id);
-    const bac = snap ? snap.cost : actCost(a);
-    const start = snap ? snap.start : num(a.es ?? a.start);
-    const finish = snap ? snap.finish : num(a.ef ?? a.finish ?? (start + num(a.dur)));
-    curMaxFinish = Math.max(curMaxFinish, num(a.ef ?? a.finish ?? (num(a.es) + num(a.dur))));
-    const plannedRatio = finish <= start ? (dd >= finish ? 1 : 0) : Math.max(0, Math.min(1, (dd - start) / (finish - start)));
-    const pv = Math.round(bac * plannedRatio);
-    const ev = Math.round(bac * (actPct(a) / 100));
-    const ac = Number.isFinite(+a.actualCost) ? +a.actualCost : Math.round(ev * 1.04);
-    bcws += pv;
-    bcwp += ev;
-    acwp += ac;
-    const w = a.wbs || '1.0';
-    const prev = wbsMap.get(w) || { wbs: w, bcws: 0, bcwp: 0, acwp: 0 };
-    prev.bcws += pv;
-    prev.bcwp += ev;
-    prev.acwp += ac;
-    wbsMap.set(w, prev);
-  }
-  const spi = bcws > 0 ? +(bcwp / bcws).toFixed(2) : 1;
-  const cpi = acwp > 0 ? +(bcwp / acwp).toFixed(2) : 1;
-  const blFinish = bl ? bl.finishDay : curMaxFinish;
-  const finishVarDays = blFinish - curMaxFinish;
-  const byWbs = [...wbsMap.values()].map((r) => ({
-    ...r,
-    spi: r.bcws > 0 ? +(r.bcwp / r.bcws).toFixed(2) : 1,
-    cpi: r.acwp > 0 ? +(r.bcwp / r.acwp).toFixed(2) : 1,
-  }));
-  return { slot, baselineId: bl ? bl.id : null, baselineName: bl ? bl.name : 'None', bcws, bcwp, acwp, spi, cpi, finishVarDays, byWbs };
+  return computeFullBaselineEvm(project, slotOverride);
 }
 
 export function baselineBarMetrics(project, slot = 'primary') {
@@ -249,12 +250,13 @@ export function baselineBarMetrics(project, slot = 'primary') {
   const bl = cur.list.find((x) => x.id === blId);
   if (!bl) return {};
   const blMap = new Map(bl.activities.map((a) => [a.id, a]));
+  const live = solveLiveDates(project);
   const out = {};
   for (const a of project.activities || []) {
     const snap = blMap.get(a.id);
     if (!snap) continue;
-    const es = num(a.es ?? a.start);
-    const ef = num(a.ef ?? a.finish ?? (es + num(a.dur)));
+    const es = a.id in live.starts ? live.starts[a.id] : num(a.es ?? a.start);
+    const ef = a.id in live.finishes ? live.finishes[a.id] : num(a.ef ?? a.finish ?? (es + num(a.dur)));
     out[a.id] = {
       blStart: snap.start,
       blFinish: snap.finish,
