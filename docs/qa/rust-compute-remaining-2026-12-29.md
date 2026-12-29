@@ -1,18 +1,31 @@
 # Rust Compute Remaining Inventory (`app/src/analysis/` & `app/src/schedgen/`) — 2026-12-29
 
-Snapshot baseline: `origin/main` at PR #251 (Wave 9, 40 engines ported) before Wave 10 edits.
+Snapshot baseline: `origin/main` at PR #254 (Wave 10, 45 engines ported) updated with Wave 11 (10 engines ported, 55 total).
 
 ## Summary Counts & Byte Sizes
 
-| Category | Pre-Wave 10 Files | Pre-Wave 10 Bytes | Share of Files | Share of Bytes | Post-Wave 10 Files | Post-Wave 10 Bytes |
+| Category | Pre-Wave 10 Files | Pre-Wave 10 Bytes | Post-Wave 10 Files | Post-Wave 10 Bytes | Post-Wave 11 Files | Post-Wave 11 Bytes |
 |---|---:|---:|---:|---:|---:|---:|
-| `ALREADY_PORTED_RUST` | 43 | 651,724 | 12.6% | 14.9% | 48 | 691,021 |
-| `PURE_COMPUTE_TO_PORT` | 121 | 1,338,522 | 35.5% | 30.6% | 116 | 1,299,225 |
-| `UI_FORMATTER_ADAPTER` | 177 | 2,388,617 | 51.9% | 54.5% | 177 | 2,388,617 |
-| **Total** | **341** | **4,378,863** | **100.0%** | **100.0%** | **341** | **4,378,863** |
+| `ALREADY_PORTED_RUST` | 43 | 651,724 | 48 | 691,021 | 58 | 779,720 |
+| `PURE_COMPUTE_TO_PORT` | 121 | 1,338,522 | 116 | 1,299,225 | 106 | 1,210,526 |
+| `UI_FORMATTER_ADAPTER` | 177 | 2,388,617 | 177 | 2,388,617 | 177 | 2,388,617 |
+| **Total** | **341** | **4,378,863** | **341** | **4,378,863** | **341** | **4,378,863** |
 
-- **Waves remaining to 100% pure compute in Rust (at 5 engines/wave after Wave 10):** `ceil(116 / 5) = 24` waves (or fewer when closely related helper modules are consolidated per crate module).
-- **Compute-only coverage (excluding `UI_FORMATTER_ADAPTER`):** Pre-Wave 10: **43/164** files (26.2%); Post-Wave 10: **48/164** files (29.3%).
+- **Waves remaining to 100% pure compute in Rust (at 10 engines/wave after Wave 11):** `ceil(106 / 10) = 11` waves (or fewer when closely related helper modules are consolidated per crate module).
+- **Compute-only coverage (excluding `UI_FORMATTER_ADAPTER`):** Pre-Wave 10: **43/164** files (26.2%); Post-Wave 10: **48/164** files (29.3%); Post-Wave 11: **58/164** files (35.4%).
+
+## Wave 11 Selected Targets (10 Engines — 55 Total Ported, 88,699 B Reduced)
+
+1. `analysis/optimize/objective.ts` -> `solvarium-analysis/src/objective_score.rs` (Multi-Objective Mobilisation & Ranked Metrics: `mobilisation`, `buildObjective` crews/compact/milestone curves)
+2. `analysis/quality/scorecard.ts` -> `solvarium-analysis/src/scorecard_eval.rs` (DCMA Scorecard Weighted Composite, Category Grouping & Maturity Classifier: `compositeOf`, `groupCards`, `maturity`)
+3. `analysis/xlg/hlvSimops.ts` -> `solvarium-analysis/src/hlv_simops.rs` (HLV SIMOPS Shift Diving Hours, Main Task Clash/Offer Packing, Vessel Pool Overlap & Fuel Bunkering Plan: `shiftHours`, `checkMain`, `vesselPool`, `fuelPlan`)
+4. `analysis/xlg/rateForecast.ts` -> `solvarium-analysis/src/rate_forecast.rs` (XLG Earned-vs-Planned Curve, 3-Day Rolling Rate Alarm & Weekly Report: `earnedVsPlanned`, `rateAlarm`, `weeklyReport`)
+5. `analysis/xlg/hlvLifts.ts` -> `solvarium-analysis/src/hlv_lifts.rs` (HLV Lift Register Hook-Load/Utilisation & DPR Period KPIs: `liftRegister`, `liftKpis`)
+6. `analysis/xlg/plvLayLog.ts` -> `solvarium-analysis/src/plv_laylog.rs` (PLV Lay Log, Close-Out Summary & Day-Rate Median Cycle: `layLog`, `closeOut`, `dayRate`)
+7. `analysis/xlg/fieldDowntime.ts` -> `solvarium-analysis/src/field_downtime.rs` (Field Downtime Campaign, Claims, Balance & Per-Day Aggregation: `downtimeSummary`)
+8. `analysis/xlg/fieldPob.ts` -> `solvarium-analysis/src/field_pob.rs` (Field POB Capacity, Daily Move Forecast & Cert/Duplicate Checks: `pobCapacity`, `pobForecast`, `certChecks`)
+9. `analysis/xlg/cdRisk.ts` -> `solvarium-analysis/src/cd_risk.rs` (CD Risk Acumen P-Dates, LD Exposure vs Cap & EoT Time-Bar Tracker: `pDates`, `ldExposure`, `eotTracker`)
+10. `analysis/alice/adjacency.ts` -> `solvarium-analysis/src/alice_adjacency.rs` (ALICE Spatial Adjacency Reachability & Seeded Spanning Forest: `checkGroups`, `forest` / `solveAdjacency`)
 
 ## Wave 10 Selected Targets (5 Engines — 45 Total Ported)
 
@@ -76,7 +89,7 @@ Snapshot baseline: `origin/main` at PR #251 (Wave 9, 40 engines ported) before W
 
 | File | Bytes | Lines | Classification | Wave |
 |---|---:|---:|---|---|
-| `app/src/analysis/alice/adjacency.ts` | 6684 | 137 | `PURE_COMPUTE_TO_PORT` | Wave 11+ |
+| `app/src/analysis/alice/adjacency.ts` | 6684 | 137 | `PURE_COMPUTE_TO_PORT` | **Wave 11** |
 | `app/src/analysis/alice/autoParam.ts` | 2819 | 70 | `PURE_COMPUTE_TO_PORT` | Wave 11+ |
 | `app/src/analysis/alice/crews.ts` | 2105 | 52 | `PURE_COMPUTE_TO_PORT` | Wave 11+ |
 | `app/src/analysis/alice/formula.ts` | 6395 | 127 | `PURE_COMPUTE_TO_PORT` | Wave 11+ |
@@ -113,7 +126,7 @@ Snapshot baseline: `origin/main` at PR #251 (Wave 9, 40 engines ported) before W
 | `app/src/analysis/gen/taskActs.ts` | 4498 | 94 | `PURE_COMPUTE_TO_PORT` | Wave 11+ |
 | `app/src/analysis/gen/units.ts` | 844 | 10 | `PURE_COMPUTE_TO_PORT` | Wave 11+ |
 | `app/src/analysis/logic/generate.ts` | 10539 | 207 | `PURE_COMPUTE_TO_PORT` | **Wave 10** |
-| `app/src/analysis/optimize/objective.ts` | 12263 | 187 | `PURE_COMPUTE_TO_PORT` | Wave 11+ |
+| `app/src/analysis/optimize/objective.ts` | 12263 | 187 | `PURE_COMPUTE_TO_PORT` | **Wave 11** |
 | `app/src/analysis/optimize/solutionMetrics.ts` | 9411 | 240 | `PURE_COMPUTE_TO_PORT` | Wave 11+ |
 | `app/src/analysis/p6dates/p6dates.ts` | 9159 | 169 | `PURE_COMPUTE_TO_PORT` | Wave 11+ |
 | `app/src/analysis/p6edit/p6EditOps.ts` | 15115 | 467 | `PURE_COMPUTE_TO_PORT` | Wave 11+ |
@@ -141,7 +154,7 @@ Snapshot baseline: `origin/main` at PR #251 (Wave 9, 40 engines ported) before W
 | `app/src/analysis/quality/cleanse.ts` | 33880 | 485 | `PURE_COMPUTE_TO_PORT` | Wave 11+ |
 | `app/src/analysis/quality/metrics.js` | 51412 | 624 | `PURE_COMPUTE_TO_PORT` | Wave 11+ |
 | `app/src/analysis/quality/ribbon.ts` | 17495 | 322 | `PURE_COMPUTE_TO_PORT` | Wave 11+ |
-| `app/src/analysis/quality/scorecard.ts` | 19332 | 288 | `PURE_COMPUTE_TO_PORT` | Wave 11+ |
+| `app/src/analysis/quality/scorecard.ts` | 19332 | 288 | `PURE_COMPUTE_TO_PORT` | **Wave 11** |
 | `app/src/analysis/quality/trend.ts` | 2304 | 56 | `PURE_COMPUTE_TO_PORT` | Wave 11+ |
 | `app/src/analysis/reports/ldShare.ts` | 4755 | 91 | `PURE_COMPUTE_TO_PORT` | Wave 11+ |
 | `app/src/analysis/reports/portfolio.ts` | 31386 | 439 | `PURE_COMPUTE_TO_PORT` | Wave 11+ |
@@ -162,26 +175,26 @@ Snapshot baseline: `origin/main` at PR #251 (Wave 9, 40 engines ported) before W
 | `app/src/analysis/value/handoverDelay.ts` | 24933 | 600 | `PURE_COMPUTE_TO_PORT` | Wave 11+ |
 | `app/src/analysis/xlg/cdMonitor.ts` | 8051 | 144 | `PURE_COMPUTE_TO_PORT` | Wave 11+ |
 | `app/src/analysis/xlg/cdRegister.ts` | 14813 | 287 | `PURE_COMPUTE_TO_PORT` | Wave 11+ |
-| `app/src/analysis/xlg/cdRisk.ts` | 8046 | 127 | `PURE_COMPUTE_TO_PORT` | Wave 11+ |
+| `app/src/analysis/xlg/cdRisk.ts` | 8046 | 127 | `PURE_COMPUTE_TO_PORT` | **Wave 11** |
 | `app/src/analysis/xlg/cdRules.ts` | 6854 | 106 | `PURE_COMPUTE_TO_PORT` | Wave 11+ |
 | `app/src/analysis/xlg/dsvLog.ts` | 13919 | 253 | `PURE_COMPUTE_TO_PORT` | Wave 11+ |
 | `app/src/analysis/xlg/dsvRegisters.ts` | 11526 | 213 | `PURE_COMPUTE_TO_PORT` | Wave 11+ |
 | `app/src/analysis/xlg/excChecks.ts` | 10565 | 185 | `PURE_COMPUTE_TO_PORT` | Wave 11+ |
 | `app/src/analysis/xlg/fieldActuals.ts` | 9803 | 177 | `PURE_COMPUTE_TO_PORT` | Wave 11+ |
-| `app/src/analysis/xlg/fieldDowntime.ts` | 9329 | 146 | `PURE_COMPUTE_TO_PORT` | Wave 11+ |
+| `app/src/analysis/xlg/fieldDowntime.ts` | 9329 | 146 | `PURE_COMPUTE_TO_PORT` | **Wave 11** |
 | `app/src/analysis/xlg/fieldGates.ts` | 7869 | 153 | `PURE_COMPUTE_TO_PORT` | Wave 11+ |
-| `app/src/analysis/xlg/fieldPob.ts` | 6718 | 91 | `PURE_COMPUTE_TO_PORT` | Wave 11+ |
+| `app/src/analysis/xlg/fieldPob.ts` | 6718 | 91 | `PURE_COMPUTE_TO_PORT` | **Wave 11** |
 | `app/src/analysis/xlg/hlvHookup.ts` | 9458 | 155 | `PURE_COMPUTE_TO_PORT` | Wave 11+ |
-| `app/src/analysis/xlg/hlvLifts.ts` | 5396 | 105 | `PURE_COMPUTE_TO_PORT` | Wave 11+ |
-| `app/src/analysis/xlg/hlvSimops.ts` | 8218 | 148 | `PURE_COMPUTE_TO_PORT` | Wave 11+ |
+| `app/src/analysis/xlg/hlvLifts.ts` | 5396 | 105 | `PURE_COMPUTE_TO_PORT` | **Wave 11** |
+| `app/src/analysis/xlg/hlvSimops.ts` | 8218 | 148 | `PURE_COMPUTE_TO_PORT` | **Wave 11** |
 | `app/src/analysis/xlg/plvCross.ts` | 4039 | 85 | `PURE_COMPUTE_TO_PORT` | Wave 11+ |
 | `app/src/analysis/xlg/plvKp.ts` | 5756 | 130 | `PURE_COMPUTE_TO_PORT` | Wave 11+ |
-| `app/src/analysis/xlg/plvLayLog.ts` | 7260 | 120 | `PURE_COMPUTE_TO_PORT` | Wave 11+ |
+| `app/src/analysis/xlg/plvLayLog.ts` | 7260 | 120 | `PURE_COMPUTE_TO_PORT` | **Wave 11** |
 | `app/src/analysis/xlg/plvTally.ts` | 5521 | 93 | `PURE_COMPUTE_TO_PORT` | Wave 11+ |
 | `app/src/analysis/xlg/rateBench.ts` | 6866 | 150 | `PURE_COMPUTE_TO_PORT` | Wave 11+ |
 | `app/src/analysis/xlg/rateCurves.ts` | 5454 | 120 | `PURE_COMPUTE_TO_PORT` | **Wave 10** |
 | `app/src/analysis/xlg/rateFeeds.ts` | 8496 | 149 | `PURE_COMPUTE_TO_PORT` | Wave 11+ |
-| `app/src/analysis/xlg/rateForecast.ts` | 5453 | 112 | `PURE_COMPUTE_TO_PORT` | Wave 11+ |
+| `app/src/analysis/xlg/rateForecast.ts` | 5453 | 112 | `PURE_COMPUTE_TO_PORT` | **Wave 11** |
 | `app/src/analysis/xlg/rulesApply.ts` | 16913 | 280 | `PURE_COMPUTE_TO_PORT` | Wave 11+ |
 | `app/src/analysis/xlg/rulesStd.ts` | 16167 | 271 | `PURE_COMPUTE_TO_PORT` | Wave 11+ |
 | `app/src/analysis/xlg/sequence.ts` | 6519 | 135 | `PURE_COMPUTE_TO_PORT` | Wave 11+ |

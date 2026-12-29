@@ -2374,3 +2374,520 @@ export function wasmContractExposure(
   if (!raw || raw.length !== 7 + statusCode.length * 5) return null;
   return raw;
 }
+
+export function wasmObjectiveMobilisation(
+  usageFlat: Float64Array,
+  stride: number,
+  nRes: number,
+  gap: number,
+): Uint32Array | null {
+  if (!door.enabled()) return null;
+  const raw = callWasmRaw<Uint32Array>('analysis_objective_mobilisation_typed', [
+    usageFlat,
+    stride >>> 0,
+    nRes >>> 0,
+    gap >>> 0,
+  ]);
+  if (!raw || raw.length !== (nRes >>> 0) + 1) return null;
+  return raw;
+}
+
+export function wasmObjectiveRankMetrics(
+  usageFlat: Float64Array,
+  stride: number,
+  nRes: number,
+  actWbs: Int32Array,
+  actS: Float64Array,
+  actF: Float64Array,
+  nWbs: number,
+  msF: Float64Array,
+  msTarget: Float64Array,
+  msEarly: Float64Array,
+  msLate: Float64Array,
+): Float64Array | null {
+  if (!door.enabled()) return null;
+  const raw = callWasmRaw<Float64Array>('analysis_objective_rank_metrics_typed', [
+    usageFlat,
+    stride >>> 0,
+    nRes >>> 0,
+    actWbs,
+    actS,
+    actF,
+    nWbs >>> 0,
+    msF,
+    msTarget,
+    msEarly,
+    msLate,
+  ]);
+  if (!raw || raw.length !== 3 + msF.length) return null;
+  return raw;
+}
+
+export function wasmScorecardComposite(
+  nos: Uint32Array,
+  results: Uint8Array,
+  weights: Float64Array,
+): number | null {
+  if (!door.enabled()) return null;
+  const raw = callWasmRaw<number>('analysis_scorecard_composite_typed', [nos, results, weights]);
+  return typeof raw === 'number' ? raw : null;
+}
+
+export function wasmScorecardGroupCards(
+  catIds: Uint32Array,
+  results: Uint8Array,
+  weights: Float64Array,
+  nCats: number,
+): Float64Array | null {
+  if (!door.enabled()) return null;
+  const raw = callWasmRaw<Float64Array>('analysis_scorecard_group_cards_typed', [
+    catIds,
+    results,
+    weights,
+    nCats >>> 0,
+  ]);
+  if (!raw || raw.length !== (nCats >>> 0) * 6) return null;
+  return raw;
+}
+
+export function wasmScorecardMaturity(score: number): number | null {
+  if (!door.enabled()) return null;
+  const raw = callWasmRaw<number>('analysis_scorecard_maturity_typed', [score]);
+  return typeof raw === 'number' ? raw : null;
+}
+
+export function wasmHlvShiftHours(
+  cellShifts: Uint32Array,
+  aH: Float64Array,
+  bH: Float64Array,
+  lars: Float64Array,
+  bottom: Float64Array,
+  recover: Float64Array,
+  cutsPerDive: number,
+): Float64Array | null {
+  if (!door.enabled()) return null;
+  const raw = callWasmRaw<Float64Array>('analysis_hlv_shift_hours_typed', [
+    cellShifts,
+    aH,
+    bH,
+    lars,
+    bottom,
+    recover,
+    cutsPerDive,
+  ]);
+  if (!raw || raw.length !== 4 + aH.length * 4) return null;
+  return raw;
+}
+
+export function wasmHlvCheckMain(
+  taskIsMain: Uint8Array,
+  taskStarts: Float64Array,
+  taskH: Float64Array,
+  shiftStarts: Float64Array,
+  shiftAH: Float64Array,
+  shiftBH: Float64Array,
+): Float64Array | null {
+  if (!door.enabled()) return null;
+  const raw = callWasmRaw<Float64Array>('analysis_hlv_check_main_typed', [
+    taskIsMain,
+    taskStarts,
+    taskH,
+    shiftStarts,
+    shiftAH,
+    shiftBH,
+  ]);
+  if (!raw || raw.length < 1) return null;
+  return raw;
+}
+
+export function wasmHlvVesselPool(
+  vesselIds: Uint32Array,
+  projectIds: Uint32Array,
+  starts: Float64Array,
+  ends: Float64Array,
+  nVessels: number,
+): Float64Array | null {
+  if (!door.enabled()) return null;
+  const raw = callWasmRaw<Float64Array>('analysis_hlv_vessel_pool_typed', [
+    vesselIds,
+    projectIds,
+    starts,
+    ends,
+    nVessels >>> 0,
+  ]);
+  if (!raw || raw.length < 1) return null;
+  return raw;
+}
+
+export function wasmHlvFuelPlan(
+  capacity: number,
+  rob: number,
+  minFrac: number,
+  legStarts: Float64Array,
+  legHours: Float64Array,
+  legRates: Float64Array,
+): Float64Array | null {
+  if (!door.enabled()) return null;
+  const raw = callWasmRaw<Float64Array>('analysis_hlv_fuel_plan_typed', [
+    capacity,
+    rob,
+    minFrac,
+    legStarts,
+    legHours,
+    legRates,
+  ]);
+  if (!raw || raw.length < 6) return null;
+  return raw;
+}
+
+export function wasmXlgEarnedVsPlanned(
+  dayOffsets: Float64Array,
+  qtys: Float64Array,
+  planRate: number,
+  total: number,
+): Float64Array | null {
+  if (!door.enabled()) return null;
+  const raw = callWasmRaw<Float64Array>('analysis_xlg_earned_vs_planned_typed', [
+    dayOffsets,
+    qtys,
+    planRate,
+    total,
+  ]);
+  if (!raw || raw.length !== 5 + dayOffsets.length * 4) return null;
+  return raw;
+}
+
+export function wasmXlgRateAlarm(avg3: Float64Array, p10: number): Uint8Array | null {
+  if (!door.enabled()) return null;
+  const raw = callWasmRaw<Uint8Array>('analysis_xlg_rate_alarm_typed', [avg3, p10]);
+  if (!raw || raw.length !== avg3.length) return null;
+  return raw;
+}
+
+export function wasmXlgWeeklyReport(
+  dayNums: Int32Array,
+  qtys: Float64Array,
+  prodMins: Float64Array,
+  fromDay: number,
+  toDay: number,
+): Float64Array | null {
+  if (!door.enabled()) return null;
+  const raw = callWasmRaw<Float64Array>('analysis_xlg_weekly_report_typed', [
+    dayNums,
+    qtys,
+    prodMins,
+    fromDay | 0,
+    toDay | 0,
+  ]);
+  if (!raw || raw.length !== 5) return null;
+  return raw;
+}
+
+export function wasmHlvLiftRegister(
+  dry: Float64Array,
+  rig: Float64Array,
+  daf: Float64Array,
+  cont: Float64Array,
+  cap: Float64Array,
+  hasSignoff: Uint8Array,
+): Float64Array | null {
+  if (!door.enabled()) return null;
+  const raw = callWasmRaw<Float64Array>('analysis_hlv_lift_register_typed', [
+    dry,
+    rig,
+    daf,
+    cont,
+    cap,
+    hasSignoff,
+  ]);
+  if (!raw || raw.length !== dry.length * 4) return null;
+  return raw;
+}
+
+export function wasmHlvLiftKpis(
+  dry: Float64Array,
+  doneTimes: Float64Array,
+  pilePen: Float64Array,
+  pileHours: Float64Array,
+  from: number,
+  to: number,
+): Float64Array | null {
+  if (!door.enabled()) return null;
+  const raw = callWasmRaw<Float64Array>('analysis_hlv_lift_kpis_typed', [
+    dry,
+    doneTimes,
+    pilePen,
+    pileHours,
+    from,
+    to,
+  ]);
+  if (!raw || raw.length !== 7) return null;
+  return raw;
+}
+
+export function wasmPlvLayLog(
+  days: Int32Array,
+  shifts: Uint8Array,
+  joints: Float64Array,
+  repCounts: Uint32Array,
+  jointLen: number,
+  fromDay: number,
+  toDay: number,
+  plan: number,
+): Float64Array | null {
+  if (!door.enabled()) return null;
+  const raw = callWasmRaw<Float64Array>('analysis_plv_lay_log_typed', [
+    days,
+    shifts,
+    joints,
+    repCounts,
+    jointLen,
+    fromDay,
+    toDay,
+    plan,
+  ]);
+  if (!raw || raw.length < 5) return null;
+  return raw;
+}
+
+export function wasmPlvCloseOut(
+  lineJoints: Float64Array,
+  lineJointLen: Float64Array,
+  lineLayHours: Float64Array,
+  shiftLine: Uint32Array,
+  shiftDay: Int32Array,
+  shiftJoints: Float64Array,
+  shiftReps: Uint32Array,
+  shiftAnchors: Float64Array,
+  threshold: number,
+): Float64Array | null {
+  if (!door.enabled()) return null;
+  const raw = callWasmRaw<Float64Array>('analysis_plv_close_out_typed', [
+    lineJoints,
+    lineJointLen,
+    lineLayHours,
+    shiftLine,
+    shiftDay,
+    shiftJoints,
+    shiftReps,
+    shiftAnchors,
+    threshold,
+  ]);
+  if (!raw || raw.length !== (lineJoints.length + 1) * 13 + 1) return null;
+  return raw;
+}
+
+export function wasmPlvDayRate(
+  shiftDays: Int32Array,
+  shiftJoints: Float64Array,
+  logDays: Int32Array,
+  logIsPl: Uint8Array,
+  logH: Float64Array,
+  cycleDays: Int32Array,
+  cycleMins: Float64Array,
+  targetDay: number,
+  plan: number,
+  target: number,
+): Float64Array | null {
+  if (!door.enabled()) return null;
+  const raw = callWasmRaw<Float64Array>('analysis_plv_day_rate_typed', [
+    shiftDays,
+    shiftJoints,
+    logDays,
+    logIsPl,
+    logH,
+    cycleDays,
+    cycleMins,
+    targetDay | 0,
+    plan,
+    target,
+  ]);
+  if (!raw || raw.length !== 7) return null;
+  return raw;
+}
+
+export function wasmFieldDowntimeSummary(
+  vesselIds: Uint32Array,
+  dayIds: Int32Array,
+  mins: Float64Array,
+  groupCodes: Uint8Array,
+  weatherCodes: Uint8Array,
+  criticalFlags: Uint8Array,
+  vesselCal: Float64Array,
+  vesselRep: Float64Array,
+  nVessels: number,
+): Float64Array | null {
+  if (!door.enabled()) return null;
+  const raw = callWasmRaw<Float64Array>('analysis_field_downtime_summary_typed', [
+    vesselIds,
+    dayIds,
+    mins,
+    groupCodes,
+    weatherCodes,
+    criticalFlags,
+    vesselCal,
+    vesselRep,
+    nVessels >>> 0,
+  ]);
+  if (!raw || raw.length < (nVessels >>> 0) * 20) return null;
+  return raw;
+}
+
+export function wasmFieldPobCapacity(
+  vesselIds: Uint32Array,
+  groupIds: Uint32Array,
+  beds: Float64Array,
+  nVessels: number,
+  nGroups: number,
+): Float64Array | null {
+  if (!door.enabled()) return null;
+  const raw = callWasmRaw<Float64Array>('analysis_field_pob_capacity_typed', [
+    vesselIds,
+    groupIds,
+    beds,
+    nVessels >>> 0,
+    nGroups >>> 0,
+  ]);
+  if (!raw || raw.length !== 5 + (nVessels >>> 0) * (4 + (nGroups >>> 0))) return null;
+  return raw;
+}
+
+export function wasmFieldPobForecast(
+  startPob: Float64Array,
+  beds: Float64Array,
+  moveVessel: Uint32Array,
+  moveDay: Int32Array,
+  moveIn: Float64Array,
+  moveOut: Float64Array,
+  nVessels: number,
+): Float64Array | null {
+  if (!door.enabled()) return null;
+  const raw = callWasmRaw<Float64Array>('analysis_field_pob_forecast_typed', [
+    startPob,
+    beds,
+    moveVessel,
+    moveDay,
+    moveIn,
+    moveOut,
+    nVessels >>> 0,
+  ]);
+  if (!raw || raw.length < (nVessels >>> 0)) return null;
+  return raw;
+}
+
+export function wasmFieldPobCertChecks(
+  personIds: Uint32Array,
+  vesselIds: Uint32Array,
+  bosietDays: Int32Array,
+  medicalDays: Int32Array,
+  refDay: number,
+  limDay: number,
+): Int32Array | null {
+  if (!door.enabled()) return null;
+  const raw = callWasmRaw<Int32Array>('analysis_field_pob_cert_checks_typed', [
+    personIds,
+    vesselIds,
+    bosietDays,
+    medicalDays,
+    refDay | 0,
+    limDay | 0,
+  ]);
+  if (!raw || raw.length < 3) return null;
+  return raw;
+}
+
+export function wasmCdRiskPdates(
+  samples: Float64Array,
+  requiredDay: number,
+  pValues: Float64Array,
+): Float64Array | null {
+  if (!door.enabled()) return null;
+  const raw = callWasmRaw<Float64Array>('analysis_cd_risk_pdates_typed', [
+    samples,
+    requiredDay,
+    pValues,
+  ]);
+  if (!raw || raw.length !== 2 + pValues.length) return null;
+  return raw;
+}
+
+export function wasmCdRiskLdExposure(
+  reqDays: Float64Array,
+  fcDays: Float64Array,
+  p80Days: Float64Array,
+  rate: number,
+  hasCap: boolean,
+  capPct: number,
+  capOf: number,
+): Float64Array | null {
+  if (!door.enabled()) return null;
+  const raw = callWasmRaw<Float64Array>('analysis_cd_risk_ld_exposure_typed', [
+    reqDays,
+    fcDays,
+    p80Days,
+    rate,
+    hasCap ? 1 : 0,
+    capPct,
+    capOf,
+  ]);
+  if (!raw || raw.length !== 4 + reqDays.length * 4) return null;
+  return raw;
+}
+
+export function wasmCdRiskEotTracker(
+  firstDays: Int32Array,
+  notifiedDays: Int32Array,
+  noticedDays: Int32Array,
+  notifyDays: number,
+  noticeDays: number,
+  dataDate: number,
+): Int32Array | null {
+  if (!door.enabled()) return null;
+  const raw = callWasmRaw<Int32Array>('analysis_cd_risk_eot_tracker_typed', [
+    firstDays,
+    notifiedDays,
+    noticedDays,
+    notifyDays | 0,
+    noticeDays | 0,
+    dataDate | 0,
+  ]);
+  if (!raw || raw.length !== firstDays.length * 4) return null;
+  return raw;
+}
+
+export function wasmAliceCheckGroup(
+  nNodes: number,
+  startNodes: Uint32Array,
+  edgeU: Uint32Array,
+  edgeV: Uint32Array,
+): Uint32Array | null {
+  if (!door.enabled()) return null;
+  const raw = callWasmRaw<Uint32Array>('analysis_alice_check_group_typed', [
+    nNodes >>> 0,
+    startNodes,
+    edgeU,
+    edgeV,
+  ]);
+  return raw || null;
+}
+
+export function wasmAliceSpanningForest(
+  nNodes: number,
+  startNodes: Uint32Array,
+  edgeU: Uint32Array,
+  edgeV: Uint32Array,
+  useRandom: boolean,
+  seed: number,
+): Int32Array | null {
+  if (!door.enabled()) return null;
+  const raw = callWasmRaw<Int32Array>('analysis_alice_spanning_forest_typed', [
+    nNodes >>> 0,
+    startNodes,
+    edgeU,
+    edgeV,
+    useRandom ? 1 : 0,
+    seed >>> 0,
+  ]);
+  if (!raw || raw.length !== (nNodes >>> 0) + 1) return null;
+  return raw;
+}

@@ -558,3 +558,100 @@ fn golden_lock_wave10_engines() {
     assert_eq!(ce[9], 40_000.0);
     assert_eq!(ce[11], 3.0);
 }
+
+#[test]
+fn golden_lock_wave11_engines() {
+    let mob = objective_mobilisation_typed(
+        &[1.0, 1.0, 0.0, 0.0, 1.0, 0.0, 0.0, 0.0, 0.0, 1.0],
+        10,
+        1,
+        2,
+    );
+    assert_eq!(mob, vec![2, 2]);
+    let rm = objective_rank_metrics_typed(
+        &[0.0, 3.0, 2.0, 1.0, 5.0, 0.0],
+        3,
+        2,
+        &[0, 0, 1],
+        &[2.0, 5.0, 1.0],
+        &[6.0, 10.0, 4.0],
+        2,
+        &[12.0, 8.0],
+        &[10.0, 10.0],
+        &[-1.0, -2.0],
+        &[5.0, 4.0],
+    );
+    approx_eq(rm[0], 8.0, 1e-12);
+    approx_eq(rm[1], 11.0, 1e-12);
+    approx_eq(rm[2], 6.0, 1e-12);
+
+    let sc = scorecard_composite_typed(&[1, 2, 3, 4], &[0, 1, 2, 3], &[12.0, 6.0, 6.0, 6.0]);
+    approx_eq(sc, 62.5, 1e-12);
+    assert_eq!(scorecard_maturity_typed(sc), 2);
+    let gc = scorecard_group_cards_typed(&[0, 0, 1], &[0, 1, 2], &[2.0, 2.0, 1.0], 2);
+    approx_eq(gc[0], 75.0, 1e-12);
+    approx_eq(gc[6], 0.0, 1e-12);
+
+    let sh = hlv_shift_hours_typed(&[0, 0, 0, 1], &[6.0, 6.0], &[6.0, 6.0], &[0.5, 0.5], &[2.0, 2.0], &[0.5, 0.5], 2.0);
+    assert_eq!(sh[0], 4.0);
+    assert_eq!(sh[1], 9.0);
+    let cm = hlv_check_main_typed(&[1], &[60.0], &[2.0], &[0.0, 720.0], &[6.0, 6.0], &[6.0, 6.0]);
+    assert_eq!(cm[0], 1.0);
+    let vp = hlv_vessel_pool_typed(&[0, 0], &[0, 1], &[10.0, 15.0], &[25.0, 30.0], 1);
+    assert_eq!(vp[0], 1.0);
+    let fp = hlv_fuel_plan_typed(1000.0, 300.0, 0.2, &[0.0, 1440.0], &[24.0, 24.0], &[80.0, 80.0]);
+    assert_eq!(fp[0], 1.0);
+    assert_eq!(fp[4], 1.0);
+
+    let ep = xlg_earned_vs_planned_typed(&[0.0, 1.0, 2.0, 3.0], &[50.0, 40.0, 30.0, 70.0], 50.0, 500.0);
+    assert_eq!(ep[0], 190.0);
+    assert_eq!(ep[2], 95.0);
+    let al = xlg_rate_alarm_typed(&[f64::NAN, f64::NAN, 40.0, 38.0, 52.0], 45.0);
+    assert_eq!(al, vec![0, 0, 1, 2, 3]);
+    let wk = xlg_weekly_report_typed(&[10, 11, 12], &[50.0, 60.0, 70.0], &[720.0, 720.0, 720.0], 10, 12);
+    assert_eq!(wk[0], 180.0);
+    assert_eq!(wk[3], 5.0);
+
+    let lr = hlv_lift_register_typed(&[400.0, 500.0], &[40.0, 50.0], &[1.1, 1.1], &[0.05, 0.1], &[600.0, 600.0], &[0, 0]);
+    assert_eq!(lr[2], 0.0);
+    assert_eq!(lr[6], 1.0);
+    let lk = hlv_lift_kpis_typed(&[400.0, 500.0], &[100.0, f64::NAN], &[25.0, 0.0], &[12.0, 0.0], 0.0, 200.0);
+    assert_eq!(lk[0], 1.0);
+    assert_eq!(lk[6], 12.0);
+
+    let ll = plv_lay_log_typed(&[1, 1, 2], &[0, 1, 0], &[30.0, 35.0, 25.0], &[1, 0, 2], 12.2, 1.0, 2.0, 60.0);
+    assert_eq!(ll[2], 90.0);
+    let co = plv_close_out_typed(&[100.0], &[12.2], &[48.0], &[0, 0], &[1, 1], &[30.0, 35.0], &[2, 2], &[4.0, 3.0], 2.5);
+    assert_eq!(co[2], 65.0);
+    assert_eq!(co[8], 1.0);
+    let dr = plv_day_rate_typed(&[1, 1], &[30.0, 35.0], &[1, 1], &[1, 0], &[12.0, 4.0], &[1, 1, 1], &[18.0, 14.0, 16.0], 1, 60.0, 80.0);
+    assert_eq!(dr[5], 16.0);
+
+    let dt = field_downtime_summary_typed(&[0, 0], &[100, 100], &[120.0, 60.0], &[0, 1], &[1, 0], &[1, 0], &[24.0], &[3.0], 1);
+    assert_eq!(dt[2], 3.0);
+    assert_eq!(dt[13], 3.0);
+    assert_eq!(dt[19], 1.0);
+
+    let pc = field_pob_capacity_typed(&[0, 0, 1], &[0, 1, 0], &[10.0, 20.0], 2, 2);
+    assert_eq!(pc[0], 3.0);
+    assert_eq!(pc[3], 36.0);
+    let pf = field_pob_forecast_typed(&[5.0], &[8.0], &[0, 0], &[2, 1], &[4.0, 2.0], &[1.0, 0.0], 1);
+    assert_eq!(pf[8], 2.0);
+    let cc = field_pob_cert_checks_typed(&[0, 0], &[0, 1], &[90, 110], &[150, 150], 100, 130);
+    assert_eq!(cc[0], 1);
+    assert_eq!(cc[3], 1);
+    assert_eq!(cc[6], 1);
+
+    let pd = cd_risk_pdates_typed(&[100.0, 102.0, 104.0, 106.0, 110.0], 104.0, &[50.0, 80.0]);
+    approx_eq(pd[1], 0.6, 1e-12);
+    let ld = cd_risk_ld_exposure_typed(&[100.0, 110.0], &[105.0, 108.0], &[110.0, 115.0], 1000.0, 1, 10.0, 500_000.0);
+    assert_eq!(ld[0], 5000.0);
+    assert_eq!(ld[1], 15000.0);
+    let eot = cd_risk_eot_tracker_typed(&[100, 100], &[110, i32::MIN], &[120, i32::MIN], 7, 28, 135);
+    assert_eq!(eot, vec![107, 128, 1, 3, 107, 128, 2, 7]);
+
+    let cut = alice_check_group_typed(4, &[0], &[0, 1], &[1, 2]);
+    assert_eq!(cut, vec![3]);
+    let bfs = alice_spanning_forest_typed(3, &[0], &[0, 1], &[1, 2], 0, 1);
+    assert_eq!(&bfs[..3], &[-1, 0, 1]);
+}

@@ -9,9 +9,11 @@
 //! - [`verify`] — Deterministic schedule & resource feasibility verifier + research benchmark KPI scorer
 
 pub mod acumen_stats;
+pub mod alice_adjacency;
 pub mod alice_cost;
 pub mod alice_resource_level;
 pub mod baseline_evm;
+pub mod cd_risk;
 pub mod collapsed;
 pub mod contingency;
 pub mod contract_exposure;
@@ -25,8 +27,12 @@ pub mod dsv_curves;
 pub mod earned_schedule;
 pub mod eva;
 pub mod exposure;
+pub mod field_downtime;
+pub mod field_pob;
 pub mod float_diag;
 pub mod forensics;
+pub mod hlv_lifts;
+pub mod hlv_simops;
 pub mod integrity;
 pub mod jcl;
 pub mod logic_gen;
@@ -35,10 +41,13 @@ pub mod materials;
 pub mod measured_mile;
 pub mod model;
 pub mod network_layout;
+pub mod objective_score;
 pub mod pareto;
 pub mod playback_curves;
+pub mod plv_laylog;
 pub mod plv_scurve;
 pub mod qsra;
+pub mod rate_forecast;
 pub mod risk;
 pub mod risk_benchmark;
 pub mod risk_cpm_kernel;
@@ -47,6 +56,7 @@ pub mod schedgen_calendar;
 pub mod schedgen_classify;
 pub mod schedgen_features;
 pub mod schedgen_progress;
+pub mod scorecard_eval;
 pub mod sensitivity;
 pub mod spider_area;
 pub mod spider_summary;
@@ -155,6 +165,24 @@ pub use xlg_rate_curves::{
 };
 pub use xlg_rates::{xlg_curve_stats_typed, xlg_learning_curve_typed};
 pub use xlg_weather::xlg_weather_downtime_typed;
+pub use alice_adjacency::{alice_check_group_typed, alice_spanning_forest_typed};
+pub use cd_risk::{cd_risk_eot_tracker_typed, cd_risk_ld_exposure_typed, cd_risk_pdates_typed};
+pub use field_downtime::field_downtime_summary_typed;
+pub use field_pob::{
+    field_pob_capacity_typed, field_pob_cert_checks_typed, field_pob_forecast_typed,
+};
+pub use hlv_lifts::{hlv_lift_kpis_typed, hlv_lift_register_typed};
+pub use hlv_simops::{
+    hlv_check_main_typed, hlv_fuel_plan_typed, hlv_shift_hours_typed, hlv_vessel_pool_typed,
+};
+pub use objective_score::{objective_mobilisation_typed, objective_rank_metrics_typed};
+pub use plv_laylog::{plv_close_out_typed, plv_day_rate_typed, plv_lay_log_typed};
+pub use rate_forecast::{
+    xlg_earned_vs_planned_typed, xlg_rate_alarm_typed, xlg_weekly_report_typed,
+};
+pub use scorecard_eval::{
+    scorecard_composite_typed, scorecard_group_cards_typed, scorecard_maturity_typed,
+};
 
 #[cfg(test)]
 mod tests {

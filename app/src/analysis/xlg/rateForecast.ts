@@ -9,7 +9,8 @@
 
 import { r1, r2 } from './rateProfile.ts';
 import { daysBetween, timeToCd } from './cdRules.ts';
-import { addDays } from './fieldUtil.ts';
+import { addDays, dayNo } from './fieldUtil.ts';
+import { wasmXlgEarnedVsPlanned, wasmXlgRateAlarm, wasmXlgWeeklyReport } from '../../engine/analysisWasmBridge.ts';
 
 export interface EarnedDayInput {
   date: string;
@@ -61,6 +62,22 @@ export interface ForecastRow {
 const mean = (a: number[]): number => a.reduce((s, x) => s + x, 0) / a.length;
 
 export function earnedVsPlanned(days: EarnedDayInput[], { planRate, planStart, total }: { planRate: number; planStart: string; total: number }) {
+  if (days.length) {
+    const offsets = new Float64Array(days.length);
+    const qtys = new Float64Array(days.length);
+    for (let i = 0; i < days.length; i++) {
+      offsets[i] = daysBetween(planStart, days[i].date) as number;
+      qtys[i] = days[i].qty;
+    }
+    const wr = wasmXlgEarnedVsPlanned(offsets, qtys, planRate, total);
+    if (wr) {
+      const rows: EarnedRow[] = days.map((d, i) => {
+        const b = 5 + i * 4;
+        return { date: d.date, dpr: d.dpr, qty: d.qty, cum: wr[b], planCum: wr[b + 1], earnedPct: wr[b + 2], prodMin: d.prodMin, avg3: Number.isNaN(wr[b + 3]) ? null : wr[b + 3], flag: d.flag };
+      });
+      return { rows, earned: wr[0], planned: wr[1], earnedPct: wr[2], completePct: wr[3], rolling7: wr[4] };
+    }
+  }
   let cum = 0;
   const rows: EarnedRow[] = days.map((d, i) => {
     cum += d.qty;
@@ -72,6 +89,22 @@ export function earnedVsPlanned(days: EarnedDayInput[], { planRate, planStart, t
 }
 
 export function rateAlarm(rows: Array<{ date?: string; avg3?: number | null; [k: string]: unknown }>, p10: number) {
+  if (rows.length) {
+    const avg3 = new Float64Array(rows.length);
+    for (let i = 0; i < rows.length; i++) avg3[i] = rows[i].avg3 == null ? NaN : (rows[i].avg3 as number);
+    const wr = wasmXlgRateAlarm(avg3, p10);
+    if (wr) {
+      const MAP: Array<'' | 'raised' | 'on' | 'cleared'> = ['', 'raised', 'on', 'cleared'];
+      const events: Array<{ date: string; kind: 'raised' | 'cleared'; avg3: number }> = [];
+      const states: Array<'raised' | 'on' | 'cleared' | ''> = new Array(rows.length);
+      for (let i = 0; i < rows.length; i++) {
+        const st = MAP[wr[i]] || '';
+        states[i] = st;
+        if (st === 'raised' || st === 'cleared') events.push({ date: rows[i].date || '', kind: st, avg3: rows[i].avg3 as number });
+      }
+      return { states, events };
+    }
+  }
   let on = false;
   const events: Array<{ date: string; kind: 'raised' | 'cleared'; avg3: number }> = [];
   const states: Array<'raised' | 'on' | 'cleared' | ''> = rows.map((r) => {
@@ -100,6 +133,14 @@ export function forecastFinish({ remaining, dataDate, methods, plan, milestone }
 }
 
 export function weeklyReport(days: Array<{ date: string; qty: number; prodMin: number }>, { from, to }: { from: string; to: string }) {
+  if (days.length) {
+    const dayNums = new Int32Array(days.length);
+    const qtys = new Float64Array(days.length);
+    const prodMins = new Float64Array(days.length);
+    for (let i = 0; i < days.length; i++) { dayNums[i] = dayNo(days[i].date); qtys[i] = days[i].qty; prodMins[i] = days[i].prodMin; }
+    const wr = wasmXlgWeeklyReport(dayNums, qtys, prodMins, dayNo(from), dayNo(to));
+    if (wr) return { joints: wr[0], perDay: wr[1], prodMin: wr[2], perProdH: Number.isNaN(wr[3]) ? null : wr[3], u: wr[4] };
+  }
   const w = days.filter((d) => d.date >= from && d.date <= to), n = (daysBetween(from, to) as number) + 1;
   const joints = w.reduce((s, d) => s + d.qty, 0), prodMin = w.reduce((s, d) => s + d.prodMin, 0);
   return { joints, perDay: r1(joints / n), prodMin, perProdH: prodMin ? r2(joints / (prodMin / 60)) : null, u: r2(prodMin / 60 / (24 * n)) };

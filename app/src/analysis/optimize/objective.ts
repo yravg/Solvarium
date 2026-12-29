@@ -22,6 +22,7 @@
 // refuses any other plan, and the final plan is re-audited and returned with the audit. If the search plan fails the audit the best audited
 // rule plan is returned instead and `strict.fallback` says so.
 import * as E from '../../engine/engine.js';
+import { wasmObjectiveMobilisation, wasmObjectiveRankMetrics } from '../../engine/analysisWasmBridge.ts';
 
 export type RankKey = 'late' | 'makespan' | 'crews' | 'milestones' | 'compact' | 'idle' | 'peak' | 'cost' | 'mobil';
 export type ObjectiveScore = number | number[];
@@ -98,8 +99,29 @@ export function normalizeSpec(spec: ObjectiveSpecInput = {}): ObjectiveSpec {
 
 /** Mobilisations of a plan: per resource, the runs of use split by more than `gap` idle days (the first use counts). -> { events, byRes } */
 export function mobilisation(project: any, res: any, gap = DEFAULT_SPEC.mobilGap): { events: number; byRes: Record<string, number> } {
+  const resources = project.resources || [];
+  const stride = Math.max(0, (res.makespan | 0) + 1);
+  if (resources.length && stride > 0) {
+    const flat = new Float64Array(resources.length * stride);
+    const usage = res.usage || {};
+    for (let r = 0; r < resources.length; r++) {
+      const u = usage[resources[r].id];
+      if (!u) continue;
+      const base = r * stride;
+      for (let t = 0; t < stride; t++) {
+        const v = u[t];
+        if (v > 0) flat[base + t] = v;
+      }
+    }
+    const wr = wasmObjectiveMobilisation(flat, stride, resources.length, Math.max(0, gap | 0));
+    if (wr) {
+      const byRes: Record<string, number> = {};
+      for (let r = 0; r < resources.length; r++) byRes[resources[r].id] = wr[r + 1];
+      return { events: wr[0], byRes };
+    }
+  }
   const byRes: Record<string, number> = {}; let events = 0;
-  for (const r of project.resources || []) {
+  for (const r of resources) {
     const u = (res.usage || {})[r.id] || {}; let n = 0, idle = gap + 1;
     for (let t = 0; t <= res.makespan; t++) { if (u[t] > 0) { if (idle > gap) n++; idle = 0; } else idle++; }
     byRes[r.id] = n; events += n;
@@ -114,17 +136,61 @@ export function buildObjective(specIn?: ObjectiveSpecInput): { spec: ObjectiveSp
     let idle = 0, peak = 0;
     if (c) for (const r of project.resources) { const x = c.idleByRes[r.id]; if (x) { idle += x.idleUnitDays; peak += x.peak; } }
     const msDetail: Array<{ id: string; finish: number; target: number; value: number }> = [];
-    for (const m of spec.milestones) {
-      const f = res.F[m.id]; if (f == null) continue;
-      msDetail.push({ id: m.id, finish: f, target: m.target, value: f > m.target ? (f - m.target) * m.late : (m.target - f) * m.early });
+    let ms = 0, crews = 0, compact = 0;
+    const needRank = spec.rank.length > 0;
+    const validMs = spec.milestones.filter((m) => res.F[m.id] != null);
+    let wasmDone = false;
+    if (needRank || validMs.length) {
+      const resources = needRank ? (project.resources || []) : [];
+      let stride = 0;
+      if (needRank) for (const r of resources) { const u: number[] | undefined = (res.usage || {})[r.id]; if (u && u.length > stride) stride = u.length; }
+      const usageFlat = new Float64Array(resources.length * stride);
+      if (needRank && stride > 0) {
+        for (let ri = 0; ri < resources.length; ri++) {
+          const u: number[] | undefined = (res.usage || {})[resources[ri].id];
+          if (!u) continue;
+          const base = ri * stride;
+          for (let t = 0; t < u.length; t++) usageFlat[base + t] = u[t] || 0;
+        }
+      }
+      const wbsMap = new Map<string, number>();
+      const acts = needRank ? (project.activities || []) : [];
+      const actWbs = new Int32Array(acts.length);
+      const actS = new Float64Array(acts.length);
+      const actF = new Float64Array(acts.length);
+      for (let i = 0; i < acts.length; i++) {
+        const a = acts[i];
+        if (!a.wbs || res.S[a.id] == null) { actWbs[i] = -1; actS[i] = NaN; actF[i] = NaN; continue; }
+        let wid = wbsMap.get(a.wbs);
+        if (wid === undefined) { wid = wbsMap.size; wbsMap.set(a.wbs, wid); }
+        actWbs[i] = wid; actS[i] = res.S[a.id]; actF[i] = res.F[a.id];
+      }
+      const msF = new Float64Array(validMs.length);
+      const msT = new Float64Array(validMs.length);
+      const msE = new Float64Array(validMs.length);
+      const msL = new Float64Array(validMs.length);
+      for (let i = 0; i < validMs.length; i++) {
+        msF[i] = res.F[validMs[i].id]; msT[i] = validMs[i].target; msE[i] = validMs[i].early; msL[i] = validMs[i].late;
+      }
+      const wr = wasmObjectiveRankMetrics(usageFlat, stride, resources.length, actWbs, actS, actF, wbsMap.size, msF, msT, msE, msL);
+      if (wr) {
+        crews = wr[0]; compact = wr[1]; ms = wr[2];
+        for (let i = 0; i < validMs.length; i++) msDetail.push({ id: validMs[i].id, finish: msF[i], target: validMs[i].target, value: wr[3 + i] });
+        wasmDone = true;
+      }
     }
-    const ms = msDetail.reduce((s, x) => s + x.value, 0);
-    let crews = 0, compact = 0;
-    if (spec.rank.length) {
-      for (const r of project.resources) { const u: number[] | undefined = (res.usage || {})[r.id]; if (u) crews += Math.max(0, ...u); }
-      const span: Record<string, [number, number]> = {};
-      for (const a of project.activities) { if (!a.wbs || res.S[a.id] == null) continue; const g = (span[a.wbs] ||= [Infinity, -Infinity]); g[0] = Math.min(g[0], res.S[a.id]); g[1] = Math.max(g[1], res.F[a.id]); }
-      for (const g of Object.values(span)) compact += g[1] - g[0];
+    if (!wasmDone) {
+      for (const m of spec.milestones) {
+        const f = res.F[m.id]; if (f == null) continue;
+        msDetail.push({ id: m.id, finish: f, target: m.target, value: f > m.target ? (f - m.target) * m.late : (m.target - f) * m.early });
+      }
+      ms = msDetail.reduce((s, x) => s + x.value, 0);
+      if (spec.rank.length) {
+        for (const r of project.resources) { const u: number[] | undefined = (res.usage || {})[r.id]; if (u) crews += Math.max(0, ...u); }
+        const span: Record<string, [number, number]> = {};
+        for (const a of project.activities) { if (!a.wbs || res.S[a.id] == null) continue; const g = (span[a.wbs] ||= [Infinity, -Infinity]); g[0] = Math.min(g[0], res.S[a.id]); g[1] = Math.max(g[1], res.F[a.id]); }
+        for (const g of Object.values(span)) compact += g[1] - g[0];
+      }
     }
     return { makespan: res.makespan, cost: c ? c.total : 0, idle, peak: c ? peak : 0, late: c ? c.lateWd : 0, mobil: spec.mobil || spec.rank.includes('mobil') ? mobilisation(project, res, spec.mobilGap).events : 0, milestones: ms, msDetail, crews, compact };
   };
