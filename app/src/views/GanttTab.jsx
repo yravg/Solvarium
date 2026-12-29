@@ -557,7 +557,7 @@ export default function GanttTab({ v, ctx, app = NO_APP }) {
   const matTip = v.gtMatInfo && v.gtMatInfo.kind !== 'error' ? tr(v.gtMatInfo.kind === 'locked' ? 'ws.gt.mat_locked' : 'ws.gt.mat_empty') : '';
   const footInfo = [v.gtCaption, v.gtFootLeft, v.gtFootRight, legend.map(l => l.label).join(', '), matTip].filter(Boolean).join(' · ');
   const body = (
-    <div style={{ height: '100%', display: 'flex', flexDirection: 'column', padding: v.gtSavedLayout ? '1px 12px 0' : '6px 12px 8px' }}>
+    <div style={{ height: '100%', display: 'flex', flexDirection: 'column', padding: v.gtSavedLayout ? '1px 0 0 12px' : '6px 12px 8px' }}>
       {!inFocus && toolSlot ? createPortal(tool, toolSlot) : tool}
       {app.state.gtGroupDlg ? <GroupSortDialog app={app} /> : null}
       <EditDialogs app={app} />

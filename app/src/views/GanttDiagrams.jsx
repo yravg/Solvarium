@@ -97,7 +97,7 @@ export function PaneStrip({ v, app }) {
         {lays.length ? <optgroup label={tr('ws.panes.mode_layouts')}>{lays.map(l => <option key={l.id} value={l.id}>{tr('ws.panes.mode') + ' ' + l.name}</option>)}</optgroup> : null}
         {modes.length ? <optgroup label={tr('ws.panes.mode_spider')}>{modes.map(m => <option key={m.code} value={'m:' + m.code}>{m.name}</option>)}</optgroup> : null}
       </Select> : null}
-      {v.gtSavedLayout ? <SavedRibbon key={cur} /> : null}
+      {v.gtSavedLayout && cur.startsWith('m:') ? <SavedRibbon key={cur} /> : null}
       <SpiderSource app={app} />
       <DiagramsMenu v={v} add />
       {shown.length ? <span data-testid="gantt-pane-count" role="status" style={{ fontFamily: mono, fontSize: 11, padding: '2px 8px', borderRadius: 12, border: '1px solid var(--line-2)', whiteSpace: 'nowrap' }}>{paneCount(shown)}</span> : null}
@@ -123,7 +123,7 @@ export function DiagramPanes({ v, app, gs, td, maxH, scrollRef }) {
   const list = !v.gtSavedLayout && !flow && cap && sum > cap && freeSum > room ? all.map(q => (own(q) ? q : { ...q, h: Math.max(40, Math.floor(q.h * room / freeSum)) })) : all;
   const setH = (key, h) => app.gtSet('panelHs', { ...(gs.panelHs || {}), [key]: Math.max(40, Math.min(600, Math.round(h))) });
   const panes = list.map((pn, pi) => {
-    const fullHeight = all[pi].h, plot = savedPlot(fullHeight, !!pn.periods, v.gtSavedLayout);
+    const fullHeight = all[pi].h, plot = savedPlot(fullHeight, !!pn.periods, v.gtSavedLayout && app.state.gantt?.layoutId?.startsWith('m:'));
     const sticky = v.gtStick === false ? 'relative' : 'sticky', titleW = v.gtSavedLayout && v.gtTwo ? Math.min(v.gtTableW-80,v.gtTwo.l+v.gtGutter) : Math.round(v.gtTableW * 0.42), below = list.slice(pi + 1).reduce((a, q) => a + q.h, 0);
     const axisWidth=v.gtSavedLayout && pn.periods?.length ? 10 : v.gtSavedLayout ? 26 + Math.max(0,...(pn.axis || []).map(t=>String(t.label).length*6)) : 86;
     const resizeDown = (e) => {

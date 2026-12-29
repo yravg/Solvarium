@@ -162,6 +162,7 @@ try {
   await picker.selectOption('',{force:true});
   assert.ok(await page.evaluate(()=>{const g=(window as any).__wsApp.state.gantt;return g.view==='act' && !g.layoutId && !g.spiderFields && !g.focus && !g.paneW;}));
   if(hadDetails) await details.waitFor({state:'visible'});
+  assert.equal(await page.getByTestId("gantt-saved-ribbon").count(),0);
   const headers=page.locator('[data-testid^=gt-head-]');
   assert.equal(await headers.count(),47);
   await picker.selectOption('',{force:true});
