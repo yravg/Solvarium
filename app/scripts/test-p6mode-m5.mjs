@@ -35,7 +35,7 @@ const calcRun = async (id) => {
   const p = ACTIONS[id]({ project: { activities: [] }, state: {}, wsRole: () => 'planner', wsApi: () => ({}) });
   ok(p && typeof p.then === 'function', `${id} starts the calculation path`);
   const err = await p.then(() => null, e => e);
-  ok(err && /F10Window\.jsx/.test(String(err.message || err)), `${id} loads the F10 calculation window (shellCalc)`);
+  ok(err && /F10Window\.tsx/.test(String(err.message || err)), `${id} loads the F10 calculation window (shellCalc)`);
 };
 await calcRun('mnuToolsScheduling');
 await calcRun('mnuToolsResourceLeveling');

@@ -4,7 +4,7 @@
 // Live and paid (one Jev call per turn, at most 20): NOT_IN_CI. Needs TYPESAFE_API_KEY or the key saved on the Models tab; SKIPs without.
 //   node scripts/bench-jev-offshore.mjs
 import * as E from '../src/engine/engine.js';
-import { scheduleApi } from '../src/agent/scheduleApi.js';
+import { scheduleApi } from '../src/agent/scheduleApi.ts';
 import { checkSpec } from '../src/agent/scheduleBuilder.js';
 import { resolveEditIntent } from '../src/agent/agent.js';
 import { providerFor } from '../src/agent/models.js';

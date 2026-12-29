@@ -1,7 +1,7 @@
 // The bottom panel's content (U05): Predecessors, Successors, Assignments, General, Status of the selected activity, Calculation report, Problems, Undo and logbook, Resources, EVA, Console, Notes. A lazy chunk: the dock
 // (BottomPanel.jsx) loads it when first opened, the floating window U05Window imports it directly.
 import React, { useEffect, useRef, useState } from 'react';
-import { tr } from '../../i18n/index.js';
+import { tr } from '../../i18n/index.ts';
 import { G } from './glyphs.jsx';
 import { selectedIds, criticalIds, overloadDays, usePanels } from './adapter.js';
 import { useBus } from '../components/useBus.js';
@@ -43,7 +43,7 @@ import UsageProfilePane from '../p6bp/UsageProfilePane.jsx';
 import UsageSpreadsheetPane from '../p6bp/UsageSpreadsheetPane.jsx';
 import ActivityTablePane from '../p6bp/ActivityTablePane.jsx';
 import GanttDockPane from '../p6bp/GanttDockPane.jsx';
-import { keyActivate } from '../../util/keyActivate.js';
+import { keyActivate } from '../../util/keyActivate.ts';
 
 function Report({ app, runs }) {
   const pf = planFacts(app), pc = PB.counts(problemsOf(app));

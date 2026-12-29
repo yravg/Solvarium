@@ -1,9 +1,9 @@
 import React, { useState } from 'react';
 import * as Engine from '../engine/engine.js';
-import { tr, useLocale } from '../i18n/index.js';
+import { tr, useLocale } from '../i18n/index.ts';
 import { dragRows, dragCsv, NO_UPLOAD } from '../workspace/logic/publicDrag.js';
 import ui6 from '../i18n/ws/ui6.json' with { type: 'json' };
-import { addStrings } from '../i18n/index.js';
+import { addStrings } from '../i18n/index.ts';
 addStrings(ui6);
 
 // DRG-004: public in-browser drag tool at /drag (no sign-in, no upload). Drop a schedule (.xer .xml .xlsx .json .sm), read it here with the same readers as the app,

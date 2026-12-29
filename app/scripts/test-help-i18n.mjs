@@ -6,9 +6,9 @@
 import fs from 'fs';
 import path from 'path';
 import { fileURLToPath } from 'url';
-import { TABLES, LOADERS, LOCALES, loadTable, setLocale } from '../src/i18n/index.js';
-import '../src/i18n/ws/register.js';
-import { lockedTokens } from '../src/i18n/glossary.js';
+import { TABLES, LOADERS, LOCALES, loadTable, setLocale } from '../src/i18n/index.ts';
+import '../src/i18n/ws/register.ts';
+import { lockedTokens } from '../src/i18n/glossary.ts';
 import { explainActivity, explainScheduleLogItem } from '../src/analysis/explain/scheduleExplain.js';
 import { explainLevelling } from '../src/analysis/explain/levellingExplain.ts';
 import { getScreenHelp } from '../src/onboarding/screenHelp.js';

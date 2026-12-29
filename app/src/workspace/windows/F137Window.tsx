@@ -14,7 +14,7 @@ import { stateUnder } from '../logic/xlgRules.js';
 import { withStd, solstdZip, solstdName, readSolstd, TENANT } from '../logic/xlgRulesStore.js';
 import { BUILDS, TARGETS, SOURCES, FACTS, SCOPE_KM } from '../../analysis/xlg/rulesDemo.ts';
 import { PFCC } from '../../analysis/xlg/contractDemo.ts';
-import { downloadFile } from '../../util/download.js';
+import { downloadFile } from '../../util/download.ts';
 
 type TFunc = (k: string, v?: Record<string, unknown>) => string;
 

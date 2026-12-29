@@ -17,7 +17,7 @@ import {
 } from '../../analysis/baselines/baselines.js';
 import { useAppRev } from './c08kit.tsx';
 import { exportMultiBaseline } from '../../io/slvMultiBaseline.js';
-import { downloadFile } from '../../util/download.js';
+import { downloadFile } from '../../util/download.ts';
 import F209ComparePanelRaw from './F209ComparePanel.tsx';
 const F209ComparePanel = F209ComparePanelRaw as any;
 import './p6Wave2a.css';

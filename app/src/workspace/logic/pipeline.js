@@ -1,5 +1,5 @@
 import { finishDayOf } from '../../util/finishDay.js'; // F207 Pipeline (option E): the schedule's inputs, engine runs, checks and views as cards flowing into one report. Pure (no React, no DOM; node-tested by scripts/test-ws-pipeline.mjs): facts and charts from the project and its CPM (engine.js is trusted math, called only), the graph, the run model (bypass > failed > todo > changed > stale > skip > done; pattern of Transformlite 0.1.0, Apache 2.0, no code copied), canvas geometry, undo, filters, search, tabs, what is kept, the report.
-import { csvCell } from '../../util/csv.js';
+import { csvCell } from '../../util/csv.ts';
 
 export const STAGES = ['sources', 'rules', 'runs', 'checks', 'views', 'report'];
 export const RUN_STATES = ['done', 'changed', 'stale', 'todo', 'failed', 'skip', 'bypass', 'warn'];

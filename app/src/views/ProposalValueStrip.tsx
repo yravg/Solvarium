@@ -1,5 +1,5 @@
 import { tr } from '../i18n/index.js';
-import { canEdit, useRole } from '../projects/role.js';
+import { canEdit, useRole } from '../projects/role.ts';
 
 export interface ProposalValueMeta {
   zone?: string;

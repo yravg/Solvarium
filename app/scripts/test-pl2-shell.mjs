@@ -5,8 +5,8 @@ import assert from 'node:assert/strict';
 import { scheduleApi } from '../src/agent/scheduleApi.js';
 import { readFileSync } from 'node:fs';
 import * as E from '../src/engine/engine.js';
-import { createStore } from '../src/projects/store.js';
-import { createAuditLog } from '../src/projects/auditLog.js';
+import { createStore } from '../src/projects/store.ts';
+import { createAuditLog } from '../src/projects/auditLog.ts';
 import * as V from '../src/workspace/logic/versions.js';
 import * as S from '../src/workspace/logic/schedulePage.js';
 
@@ -106,7 +106,7 @@ console.log('WS-006 a tag as the baseline');
   store.deleteRecord(c1.id, S.TAG, tag.id);
   const gone = V.baselineStatus(ref, rows, 'BLD', tagsOf);
   ok(gone.missing && /Tender/.test(gone.reason), 'a deleted tag is reported as a missing baseline (' + gone.reason + ')');
-  for (const f of ['F36', 'F46']) ok(/tagProject\(/.test(src('workspace/windows/' + f + 'Window.jsx')), f + ' reads the tag when the baseline is one');
+  for (const file of ['F36Window.tsx', 'F46Window.tsx']) ok(/tagProject\(/.test(src('workspace/windows/' + file)), file + ' reads the tag when the baseline is one');
   ok(/f05-tag-setbl-/.test(src('workspace/windows/F05Window.tsx')), 'a saved tag has Set as baseline');
 }
 

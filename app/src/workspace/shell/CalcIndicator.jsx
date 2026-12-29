@@ -1,7 +1,7 @@
 // F25 footer calculation indicator in the status bar: idle (the last-run stamp), calculating (what, how many activities, seconds, Cancel) and edited (auto-recalc
 // off: click to run the CPM). The "auto-recalc" chip is the project flag of the project properties (ext.F23.autoRecalc). State: workspace/logic/calcState.js.
 import { useEffect, useRef, useState } from 'react';
-import { tr } from '../../i18n/index.js';
+import { tr } from '../../i18n/index.ts';
 import { calcState, indicatorModel, incrementalOf } from '../logic/calcState.js';
 import { autoRecalcOf } from '../../state/workspace.ts';
 import { openGlossaryDrawer } from '../../help/plannerGlossaryCore.js';

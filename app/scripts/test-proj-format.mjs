@@ -10,8 +10,8 @@ import { readAssignments } from '../src/workspace/logic/resModel.js';
 import { moneyShort, moneyFull, dayText, projectBac, durKpi, spiderKpiUnits, calcHelp } from '../src/util/projFmt.ts';
 import { scheduleActions } from '../src/state/schedule.ts';
 import { spiderActExpenses, spiderEvaPanel, spiderContractValue } from '../src/analysis/gantt/spiderPanes.ts';
-import en from '../src/i18n/en.js';
-import id from '../src/i18n/id.js';
+import en from '../src/i18n/en.ts';
+import id from '../src/i18n/id.ts';
 import c02 from '../src/i18n/ws/c02.json' with { type: 'json' };
 
 let fails = 0;
@@ -97,7 +97,7 @@ ok(/share of the volume/.test(c02.en['ws.links.vol_tip']) && c02.id['ws.links.vo
 console.log('benchmark figures (B9): only what a test reproduces');
 // test:engine replays the stored j12051_2 order to 227 d (and j301_1 to 43); the P6 / Spider / MS Project makespans
 // on j12051_2 and the old annealer's 267 d come from published comparisons no suite reproduces
-const B9 = ['App.jsx', 'state/validView.ts', 'views/ValidationTab.tsx', 'projects/store.js', 'workspace/windows/F41Window.tsx', 'workspace/logic/levelBench.js'];
+const B9 = ['App.jsx', 'state/validView.ts', 'views/ValidationTab.tsx', 'projects/store.ts', 'workspace/windows/F41Window.tsx', 'workspace/logic/levelBench.js'];
 const uncited = /\b(312|249|248|275|286|267)\s?w?d\b|P6 312|Spider 249|', (312|249),|\+(9|21|26) ?%/;
 for (const f of B9) { const s = readFileSync(new URL('../src/' + f, import.meta.url), 'utf8'); const m = s.match(uncited); ok(!m, f + ' shows no uncited benchmark figure' + (m ? ' (found "' + m[0] + '")' : '')); }
 const keys = Object.keys(en).filter(k => k.startsWith('fmt.'));

@@ -2,7 +2,7 @@
 // Predecessors, Successors, Trace Logic = Why?, Notebooks = Notes, Codes, UDFs, Tags, Expectations), Agent, Loading, the empty state. A lazy chunk: the docked
 // panel (InspectorPanel.jsx) loads it when first opened, the floating window U04Window imports it directly.
 import React, { useEffect, useId, useRef, useState } from 'react';
-import { tr } from '../../i18n/index.js';
+import { tr } from '../../i18n/index.ts';
 import { useUiMode } from './useUiMode.js';
 import { G } from './glyphs.jsx';
 import { usePanels, selectedIds, criticalIds, overloadDays } from './adapter.js';

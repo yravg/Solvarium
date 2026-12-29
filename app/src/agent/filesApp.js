@@ -16,7 +16,7 @@ import { isoOf } from '../workspace/logic/projectProps.js';
 import { finishDayOf } from '../util/finishDay.js';
 import { dmy, daysBetweenIso } from '../analysis/forensics/rev.ts';
 import { canEditNow, cannotEditReason } from '../workspace/logic/appOps.js';
-import { bestEffort } from '../util/safe.js';
+import { bestEffort } from '../util/safe.ts';
 
 const reply = (text, extra = {}) => ({ role: 'agent', text, chips: [], mode: 'rules', ...extra });
 const src = (what, f) => `Source: ${what} · ${f.rev || 'open schedule'} · data date ${f.dataDate || '—'}.`;

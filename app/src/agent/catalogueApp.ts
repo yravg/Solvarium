@@ -2,7 +2,7 @@
 // state/agentChat.ts, only for a "where / how do I / what is" wording, so the catalogue stays out of the initial bundle.
 import { buildCatalogue, catalogueAnswer, driveSplits } from './catalogue.ts';
 import { resolveEditIntent } from './agent.js';
-import { bestEffort } from '../util/safe.js';
+import { bestEffort } from '../util/safe.ts';
 import { buildCommands } from '../workspace/logic/commands.js';
 import { MENU } from '../workspace/logic/homeMenu.js';
 import { MAIN_TABS } from '../workspace/logic/headerNav.js';
@@ -22,7 +22,7 @@ export function appCatalogue(app: Record<string, any>, lang: string, strings: Re
 }
 
 // HUB-026: outside English the screens are named from the ws.* string tables; they load here (lazy chunks), only for that language
-const tables = (): Promise<{ en: Record<string, string>; id: Record<string, string> }> => Promise.all([import('../i18n/ws/first.ts'), import('../i18n/ws/late.js'), import('../i18n/ws/lazy.ts')])
+const tables = (): Promise<{ en: Record<string, string>; id: Record<string, string> }> => Promise.all([import('../i18n/ws/first.ts'), import('../i18n/ws/late.ts'), import('../i18n/ws/lazy.ts')])
   .then(ms => ({ en: Object.assign({}, ...ms.map(m => (m.default as Record<string, any>).en)), id: Object.assign({}, ...ms.map(m => (m.default as Record<string, any>).id)) }));
 
 // HUB-025: "open <feature> and <edit>": the first split whose edit the rules read (resolveEditIntent, as a typed request) becomes `go(app)`,

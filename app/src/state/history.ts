@@ -7,13 +7,13 @@
 // (versions.js autoBackup, newest `autoMax` per project, manual saves untouched) and what the top-bar Save menu reads: histSaveInfo, histRecent, histRestoreBackup.
 import * as H from '../workspace/logic/undoHistory.ts';
 import * as P from '../workspace/logic/savePrefs.js';
-import { createAuditLog, auditUser } from '../projects/auditLog.js';
+import { createAuditLog, auditUser } from '../projects/auditLog.ts';
 import { LAZY } from '../analysis/gantt/rowWindow.ts';
 import { tr } from '../i18n/index.js';
 import { askFirst, spiderOpt } from '../util/userPrefs.ts';
 import { recordOutcome as memRecord } from '../agent/memory/index.js';
-import { bestEffort } from '../util/safe.js';
-import { isDemoSandbox } from '../projects/account.js';
+import { bestEffort } from '../util/safe.ts';
+import { isDemoSandbox } from '../projects/account.ts';
 import type { MethodGroup } from './mixin.ts';
 
 export interface HistoryInfo {

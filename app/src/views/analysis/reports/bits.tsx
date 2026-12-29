@@ -1,6 +1,6 @@
 import React from 'react';
 import type { CSSProperties, ReactElement, ReactNode } from 'react';
-import { downloadFile } from '../../../util/download.js';
+import { downloadFile } from '../../../util/download.ts';
 
 // Small pieces the Portfolio / Reports / Limits artboards share (ported markup, inline styles as drawn).
 export const Th = ({ children }: { children?: ReactNode }): ReactElement => (
@@ -31,5 +31,5 @@ export const Cite = ({ children }: { children?: ReactNode }): ReactElement => (
 );
 
 export const download = (name: string, data: string | Blob, type?: string): void => {
-  downloadFile(name, data, type || 'text/plain', { stamp: false }); // util/download.js (CODE-17)
+  downloadFile(name, data, type || 'text/plain', { stamp: false }); // util/download.ts (CODE-17)
 };

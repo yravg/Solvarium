@@ -15,7 +15,7 @@
 //     A file waiting in the import check is imported first (previewConfirm) and its filing awaited (app.projAfterFiling: the parent prompt too).
 // Refusals: an unreadable or empty file, or a save the store refuses, ends as { ok: false, reason } and the chip says why; nothing throws.
 import { readSchedule } from '../io/readSchedule.js';
-import { guardUpload } from '../io/uploadGuard.js';
+import { guardUpload } from '../io/uploadGuard.ts';
 
 export const DEFAULT_Q = 'What changed since last update?';
 

@@ -1,7 +1,7 @@
 // Spider Mode Gantt > Layout commands (SM-010): the browser side of layout.js. Every table write goes through api.setExt (one undo step,
 // refused for a viewer); a command that cannot run now says why in a toast, as Spider does (S5).
-import { tr } from '../../i18n/index.js';
-import { downloadFile } from '../../util/download.js';
+import { tr } from '../../i18n/index.ts';
+import { downloadFile } from '../../util/download.ts';
 import { decodeScnf, readScnf, writeScnf, ganttOfSettings, MAX_BYTES } from '../../io/scnf.ts';
 import { spiderModesOf, copySpiderModes } from '../p6bp/openLayout.js';
 import { currentModeCode, unchanged, overwriteMode, addMode } from './layout.js';

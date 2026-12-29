@@ -10,8 +10,8 @@ import { loadLibrary } from '../../../analysis/quality/benchmark.ts';
 import { loadAssurance } from '../../../analysis/quality/dcma14.ts';
 import { baseOf, inputsFor } from '../../../analysis/timecost/model.ts';
 import { readRegister } from '../../../analysis/forensics/eot.ts';
-import { readAccount, pickOrg, savedOrg } from '../../../projects/account.js';
-import { loadRevisions } from '../forensics/useRevisions.js';
+import { readAccount, pickOrg, savedOrg } from '../../../projects/account.ts';
+import { loadRevisions } from '../forensics/useRevisions.ts';
 import { scheduleSig } from '../risk/common.tsx';
 
 export interface AccountView {

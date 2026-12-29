@@ -10,7 +10,7 @@ import cssBottom from './shell-bottom.css?inline';
 import cssTop from './shell-top.css?inline';
 import cssCommon from './shell-common.css?inline';
 import { injectCss } from '../windows/injectCss.ts';
-import { tr } from '../../i18n/index.js';
+import { tr } from '../../i18n/index.ts';
 import { CATEGORIES } from '../registry.js';
 import { getPins } from '../logic/pins.js';
 import * as R from '../logic/rail.js';

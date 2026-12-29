@@ -1,6 +1,6 @@
 // F205 member_hidden enforcement across shell tabs, ribbon groups, windows and Simple Mode.
 import { useEffect, useState } from 'react';
-import { pickOrg, savedOrg } from '../../projects/account.js';
+import { pickOrg, savedOrg } from '../../projects/account.ts';
 
 export const PART_IDS = ['ai', 'export', 'reports', 'resources', 'risk'];
 

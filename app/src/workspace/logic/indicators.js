@@ -10,7 +10,7 @@ import { probBy } from '../../analysis/risk/sensitivity.ts';
 import { activityBac, progressPct } from '../../analysis/gantt/progress.ts';
 import { signalFor, describeSignal, markerOf, signalsOf } from './signals.js';
 import { projectBac, moneyShort } from '../../util/projFmt.ts';
-import { tr } from '../../i18n/index.js';
+import { tr } from '../../i18n/index.ts';
 
 const money = moneyShort; // B4: the one money look (util/projFmt.js)
 const COLOR_NAMES = { '#C2410C': 'red', '#E0A02D': 'amber', '#2F6B4F': 'green', '#3E7CB1': 'blue', '#D9A400': 'yellow' };

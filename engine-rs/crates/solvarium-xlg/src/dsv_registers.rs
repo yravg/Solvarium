@@ -284,7 +284,7 @@ fn kind_of(to: &str) -> &'static str {
     }
 }
 
-/// `tieInCounts(spools, rules)`: a gasket a rule names but the counts do not hold reads NaN (null), as `c[g]++` does.
+/// `tieInCounts(spools, rules)`: custom gasket codes start counting at their first occurrence.
 pub fn tie_in_counts(spools: &[Value], rules: Option<&Value>) -> Out {
     let mut c = Map::new();
     for k in [
@@ -300,20 +300,9 @@ pub fn tie_in_counts(spools: &[Value], rules: Option<&Value>) -> Out {
         c.insert(k.into(), json!(0));
     }
     let mut by = Map::new();
-    let mut nan: Vec<String> = Vec::new();
-    let mut inc = |c: &mut Map<String, Value>, k: &str| {
-        if nan.iter().any(|x| x == k) {
-            return;
-        }
-        match c.get(k).and_then(Value::as_f64) {
-            Some(n) => {
-                c.insert(k.into(), num(n + 1.0));
-            }
-            None => {
-                c.insert(k.into(), Value::Null);
-                nan.push(k.into());
-            }
-        }
+    let inc = |c: &mut Map<String, Value>, k: &str| {
+        let count = c.get(k).and_then(Value::as_u64).unwrap_or(0);
+        c.insert(k.into(), json!(count + 1));
     };
     for sp in spools {
         if txt(sp, "kind") != Some("new") {

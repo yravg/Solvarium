@@ -7,8 +7,8 @@ import { mkdtempSync, rmSync, readFileSync } from 'fs';
 import { join } from 'path';
 import { pathToFileURL, fileURLToPath } from 'url';
 import { STEPS, readOnboarding, tickOnboarding, skipOnboarding, restartOnboarding, onboardingVisible, onboardingProgress } from '../src/onboarding/checklist.js';
-import en from '../src/i18n/en.js';
-import id from '../src/i18n/id.js';
+import en from '../src/i18n/en.ts';
+import id from '../src/i18n/id.ts';
 
 let fails = 0;
 const ok = (c, m) => { console.log((c ? '  ✓ ' : '  ✗ ') + m); if (!c) fails++; };

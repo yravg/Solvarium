@@ -1,13 +1,13 @@
 // Write defects found by the aside test on 13 Dec 2026 (docs/handoff/aside-write-defects.md): the node half of each fix.
 // The browser half (signed in, real storage flow) is scripts/test-aside-write-ui.mjs.
 import * as Engine from '../src/engine/engine.js';
-import { createStore } from '../src/projects/store.js';
+import { createStore } from '../src/projects/store.ts';
 import { projectActions } from '../src/state/projects.js';
 import { useAppStore, appStore } from '../src/projects/appStore.ts';
 import { loadRevisions, defaultPair, cache } from '../src/analysis/forensics/revisions.ts';
 import { records } from '../src/analysis/timecost/model.ts';
 import { saveStatusLine as statusLine } from '../src/workspace/logic/saveStatus.js';
-import { fileStem } from '../src/util/fileStem.js';
+import { fileStem } from '../src/util/fileStem.ts';
 import { actStartDay, actFinishDay } from '../src/util/finishDay.js';
 
 let fails = 0;

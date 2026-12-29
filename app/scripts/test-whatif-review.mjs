@@ -9,9 +9,9 @@ import { resolveEditIntent, productivityFactor, parseDurationIntent, parseConstr
 import { BROAD_CASES } from '../src/agent/evalset.broad.js';
 import * as W from '../src/workspace/logic/chatWire.js';
 import { planFor, PLAN_NAME } from '../src/workspace/logic/scenarioPlan.js';
-import { scheduleApi } from '../src/agent/scheduleApi.js';
+import { scheduleApi } from '../src/agent/scheduleApi.ts';
 import { normalizeExclusion, exclusionViolations } from '../src/workspace/logic/optSoft.js';
-import { setLocale, loadTable } from '../src/i18n/index.js';
+import { setLocale, loadTable } from '../src/i18n/index.ts';
 await loadTable('id'); // the Indonesian table loads on demand (bundle plan step 2)
 import { buildOffshore } from './fixture-offshore.mjs';
 import { loadKit } from './agent-harness.mjs';

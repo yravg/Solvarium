@@ -20,7 +20,7 @@ import { baselineOf, withNamedBaseline } from '../workspace/logic/versions.js';
 import { finishDayOf, actFinishDay } from '../util/finishDay.js';
 import { dmy, daysBetweenIso } from '../analysis/forensics/rev.ts';
 import { toolGate } from './tiers.ts';
-import { bestEffort } from '../util/safe.js';
+import { bestEffort } from '../util/safe.ts';
 import { canEditNow, cannotEditReason } from '../workspace/logic/appOps.js';
 import { boardsOf } from '../dashboard/board.js';
 import { PROGRESS_KEYS } from './progressChat.ts';

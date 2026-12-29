@@ -3,7 +3,7 @@
 //
 // Usage: node scripts/test-stakeholder-matrix.mjs
 import assert from 'node:assert/strict';
-import '../src/i18n/ws/register.js';
+import '../src/i18n/ws/register.ts';
 import * as M from '../src/workspace/logic/stakeholderMatrix.js';
 import * as U from '../src/workspace/logic/userFields.js';
 import c01 from '../src/i18n/ws/c01.json' with { type: 'json' };

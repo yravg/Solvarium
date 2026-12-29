@@ -1,5 +1,5 @@
 import React from 'react';
-import { tr } from '../i18n/index.js';
+import { tr } from '../i18n/index.ts';
 import { Select, Input, Segmented, Tabs } from '../design/ui';
 import Chart from './Chart.jsx';
 import { normalizeDescription, SOURCE_KEYS, PERIODS } from './describe.js';

@@ -1,7 +1,7 @@
 import { readFileSync, existsSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
-import { runSlvScaleBench } from '../src/engine/slvBench.js';
+import { runSlvScaleBench } from '../src/engine/slvBench.ts';
 
 const here = dirname(fileURLToPath(import.meta.url));
 const pkg = join(here, '..', 'src', 'engine', 'wasm', 'pkg');

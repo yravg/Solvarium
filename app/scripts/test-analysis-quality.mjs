@@ -13,7 +13,7 @@ import { failingFirst, versionDelta, defOf } from '../src/analysis/quality/metri
 const dcmaDef = no => defOf(presetScheme('DCMA').metrics.find(m => m.code === DCMA_MAP[no]));
 import { buildRibbon, axisBlock, cellActs, actsCsv, ribbonOrder, ribbonCsv, ribbonMarkdown } from '../src/analysis/quality/ribbon.ts';
 import { proposeCleanse, applyProposals, scoreProject, cleanseRecords, saveCleanseRecords, CLEANSE_KINDS, sourceKey } from '../src/analysis/quality/cleanse.js';
-import { createStore } from '../src/projects/store.js';
+import { createStore } from '../src/projects/store.ts';
 import { BENCH, benchValues, entryOf, pct, quartilesOf, quartile, positionAll, narrative, scoreBands, loadLibrary, saveLibrary, demoLibrary, inSet, verdict, MIN_SET, exportLibrary, importLibrary, sameEntry, addOrReplace, retag } from '../src/analysis/quality/benchmark.ts';
 import { loadSchemes, saveSchemes, createSet, updateSet, duplicateSet, deleteSet, attachSet, attachedSet, exportSet, importSet, STORE_KEY as SCHEME_STORE } from '../src/analysis/quality/schemeStore.ts';
 import { HEADLINE, DEFAULT_WEIGHTS, maturity, compositeOf, buildScorecard, headerScore } from '../src/analysis/quality/scorecard.ts';
@@ -128,7 +128,7 @@ if (sec('F06 DCMA 14-point', 'dcma')) {
     ok(runDcma14(s, undefined, { cpt: mc }).rows.find(r => r.key === 'cpt').result === 'pass', 'row 12 passes on the minute CPM result');
   }
   {
-    const { createStore } = await import('../src/projects/store.js');
+    const { createStore } = await import('../src/projects/store.ts');
     const { loadAssurance, saveAssurance, DCMA_SCHEME } = await import('../src/analysis/quality/dcma14.ts');
     const m = new Map(), mem = { getItem: k => (m.has(k) ? m.get(k) : null), setItem: (k, v) => m.set(k, String(v)), removeItem: k => m.delete(k) };
     const api = createStore({ E, storage: mem, fetchText: async n => readFileSync('public/uploads/' + n, 'utf8') });
@@ -278,10 +278,10 @@ const entry = join(tmp, 'entry.jsx');
 const fwd = f => JSON.stringify(join(here, f).split(String.fromCharCode(92)).join('/'));
 writeFileSync(entry, `export { default as Q } from ${fwd('../src/views/analysis/quality/index.ts')};
 export { WriteConfirm } from ${fwd('../src/views/analysis/quality/Cleanse.tsx')};
-export { exportState } from ${fwd('../src/views/analysis/quality/Quality.jsx')};
+export { exportState } from ${fwd('../src/views/analysis/quality/Quality.tsx')};
 export { default as DcmaDrill, itemValue } from ${fwd('../src/views/DcmaDrill.tsx')};
-export { default as ImportPanel } from ${fwd('../src/views/ImportPanel.jsx')};
-export { primeRevisions } from ${fwd('../src/views/analysis/forensics/useRevisions.js')};
+export { default as ImportPanel } from ${fwd('../src/views/ImportPanel.tsx')};
+export { primeRevisions } from ${fwd('../src/views/analysis/forensics/useRevisions.ts')};
 export { renderToString } from 'react-dom/server';
 export { createElement } from 'react';`);
 const out = join(tmp, 'bundle.mjs');
@@ -607,7 +607,7 @@ if (sec('F19 cleanse', 'cleanse')) {
     ok(!fresh.includes('cleanse-stale') && old.includes('data-testid="cleanse-stale"') && old.includes('Source revision changed since these decisions.') && old.includes('1 decisions were made'), 'decisions made on another source revision show the stale banner');
   }
   {
-    const { createStore } = await import('../src/projects/store.js');
+    const { createStore } = await import('../src/projects/store.ts');
     const m = new Map(); let full = false;
     const mem = { getItem: k => (m.has(k) ? m.get(k) : null), removeItem: k => m.delete(k),
       setItem: (k, v) => { if ((full === 'payload' && /\.p\./.test(k)) || (full === 'index' && !/\.[pr]\./.test(k))) { const e = new Error('quota'); e.name = 'QuotaExceededError'; throw e; } m.set(k, String(v)); } };
@@ -953,7 +953,7 @@ if (sec('G34 ALICE schedule quality', 'metrics')) {
     const wb = strFromU8(files['xl/workbook.xml']);
     const xml = Object.keys(files).filter(n => /^xl\/worksheets\/sheet\d+\.xml$/.test(n)).map(n => strFromU8(files[n])).join('\n');
     ok((wb.match(/<sheet /g) || []).length === 14 && xml.includes('>Z<'), 'workbook has 14 sheets and the flagged id Z');
-    const { tr, setLocale, loadTable } = await import('../src/i18n/index.js');
+    const { tr, setLocale, loadTable } = await import('../src/i18n/index.ts');
     await import('../src/views/analysis/quality/aliceStrings.ts');
     ok(tr('quality.alice_band_reliable') === 'Reliable' && tr('quality.alice_m06_tip').includes('ASSUMED:') && tr('quality.alice_m09_tip').includes('ASSUMED:') && tr('quality.alice_m11_tip').includes('ASSUMED:') && tr('quality.alice_m13_tip').includes('ASSUMED:'), 'English band and ASSUMED tooltips');
     await loadTable('id'); setLocale('id');

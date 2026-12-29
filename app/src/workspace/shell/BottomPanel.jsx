@@ -3,7 +3,7 @@
 // The DOM is the mock's #bottom: .bsel, .btabs (tabs, divider, More and its menu in one strip), .bbody. As in the mock a narrow strip clips what does not fit (keyboard focus, the Alt+Shift keys and
 // a right click on the strip, which opens More, still reach every tab).
 import React, { lazy, useEffect, useLayoutEffect, useRef, useState } from 'react';
-import { tr, addStrings } from '../../i18n/index.js';
+import { tr, addStrings } from '../../i18n/index.ts';
 import p6bp5 from '../../i18n/ws/p6bp5.json' with { type: 'json' };
 import { colsOf } from '../p6bp/w5.js';
 import { G } from './glyphs.jsx';
@@ -24,7 +24,7 @@ import { chooserFor, saveGridColumns } from '../p6bp/catalogue.js';
 import Customize from '../p6bp/Customize.jsx';
 import ColumnChooser from '../p6bp/ColumnChooser.jsx';
 import PanelMenu from '../p6bp/Menu.jsx';
-import { bestEffort } from '../../util/safe.js';
+import { bestEffort } from '../../util/safe.ts';
 import { bus } from '../logic/viewBus.js';
 import { dockOnTab, dockChoice } from '../logic/focusTabs.js';
 

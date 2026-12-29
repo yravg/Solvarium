@@ -12,7 +12,7 @@ const server = await createServer({ root, server: { port, strictPort: true }, lo
   transform(source, id) {
     if (!id.endsWith('/scripts/dash-forms/harness.jsx')) return;
     return source + `
-      import { setLocale, loadTable } from '../../src/i18n/index.js';
+      import { setLocale, loadTable } from '../../src/i18n/index.ts';
       import { flushSync } from 'react-dom';
       const target = document.createElement('div');
       document.body.prepend(target);

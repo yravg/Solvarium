@@ -146,7 +146,7 @@ ok(/<table>/.test(pack) && !/[$€£]|\bIDR\b|\bUSD\b|\brate\b/i.test(pack.repla
 
 console.log('T-34-06 TIA store');
 {
-  const { createStore } = await import('../src/projects/store.js');
+  const { createStore } = await import('../src/projects/store.ts');
   const S = createStore({ E, fetchText: async () => '' });
   const pr = await S.createProject({ project: riverside(), cutoff_date: '2024-07-15' });
   const c1 = pr.cutoffs[0].id;
@@ -215,7 +215,7 @@ ok(!ts.contractFromRegister && TR.trendSeries([r1], '2024-12-31').contractFromRe
 
 console.log('T-35-07 trend snapshot per version');
 {
-  const { createStore } = await import('../src/projects/store.js');
+  const { createStore } = await import('../src/projects/store.ts');
   const S = createStore({ E, fetchText: async () => '' });
   const pr = await S.createProject({ project: riverside(), cutoff_date: '2024-07-15' });
   const c1 = pr.cutoffs[0].id;
@@ -270,7 +270,7 @@ console.log('US-MS01 spread days per revision');
 {
   const { ganttToProject } = await import('../src/io/xlsxGantt.js');
   const SP = await import('../src/analysis/forensics/spread.ts');
-  const { createStore } = await import('../src/projects/store.js');
+  const { createStore } = await import('../src/projects/store.ts');
   const gantt = (rows) => ({ sheetName: 'REV00', rows, warnings: [], meta: {} });
   const sp = (label, start, end, c0) => ({ label, start, end, days: Math.round((Date.parse(end) - Date.parse(start)) / 864e5) + 1, col: c0, colEnd: c0 + 1, colorRgb: 'FF0000' });
   const v = (label, spans, totalDays) => ({ kind: 'vessel', row: 8, label, spans, markers: [], totalDays });

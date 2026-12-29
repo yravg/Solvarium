@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import path from 'node:path';
 import { readSchedule } from '../src/io/readSchedule.js';
-import { sizeProblem } from '../src/io/uploadGuard.js';
+import { sizeProblem } from '../src/io/uploadGuard.ts';
 import { decodeXERBytesWithInfo } from '../src/io/xer.js';
 import {
   normalizeWarnings,

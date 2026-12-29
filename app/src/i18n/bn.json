@@ -111,7 +111,7 @@
   "learn.l2.s3.title": "Finish-to-Finish (FF) লিংক যোগ করুন",
   "learn.l2.sub": "Finish-to-Start, সমান্তরাল Start-to-Start + ল্যাগ এবং Finish-to-Finish লজিক দিয়ে কাজ যুক্ত করুন।",
   "learn.l2.title": "সম্পর্ক যুক্ত করুন (FS, SS, FF + ল্যাগ)",
-  "learn.l3.s1.body": "Critical Path ফরোয়ার্ড ও ব্যাকওয়ার্ড পাস চালাতে F9 চাপুন (বা F10 গণনা রিপোর্ট খুলুন)।",
+  "learn.l3.s1.body": "F9 চাপুন বা গণনা নির্বাচন করুন। সময়সূচির বিকল্প (F19) খুললে সেখানেই CPM গণনা চালান।",
   "learn.l3.s1.hint": "Classic Layout F9-এর মতোই এটি প্রারম্ভিক/শেষ তারিখ ও Total Float গণনা করে।",
   "learn.l3.s1.title": "শিডিউল গণনা (F9) চালান",
   "learn.l3.s2.body": "Gantt চার্টে যান এবং যেকোনো লাল ক্রিটিকাল বারে (Total Float = ০ দিন) ক্লিক করুন।",

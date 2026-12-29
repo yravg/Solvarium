@@ -5,7 +5,7 @@
 // exporting the selected row, and the signed-in user's name in the User group.
 import React, { useEffect, useMemo, useState } from 'react';
 import { createPortal } from 'react-dom';
-import { tr, addStrings } from '../../i18n/index.js';
+import { tr, addStrings } from '../../i18n/index.ts';
 import pack from '../../i18n/ws/p6bp230.json' with { type: 'json' };
 import pack232 from '../../i18n/ws/p6bp232.json' with { type: 'json' };
 import { useDialog } from './dlg.js';
@@ -15,7 +15,7 @@ import { layoutGroups, canDelete, openStep, visibleIds, moveSel, groupOf, recomm
 import { modesOf } from '../../dashboard/panes.js';
 import { openHelp } from '../../help/open.js';
 import './openLayout.css';
-import { bestEffort } from '../../util/safe.js';
+import { bestEffort } from '../../util/safe.ts';
 
 addStrings(pack);
 addStrings(pack232);

@@ -4,7 +4,7 @@
 // Valid projects stay byte-identical: the replay invariant is checked on random plain projects.
 import * as E from '../src/engine/engine.js';
 import * as A from '../src/engine/arcl.ts';
-import { scheduleApi } from '../src/agent/scheduleApi.js';
+import { scheduleApi } from '../src/agent/scheduleApi.ts';
 
 let fail = 0;
 const chk = (cond, msg) => { if (!cond) fail++; console.log(`${cond ? 'PASS' : 'FAIL'}  ${msg}`); };

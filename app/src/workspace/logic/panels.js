@@ -9,7 +9,7 @@ import { DEFAULT_MODE, MODE_IDS, bindModeStore } from './modes.js';
 import { DEFAULT_DISPLAY, displayOf, isP6Tab } from '../p6bp/tabs.js';
 import { normalizeDockMode } from '../p6bp/dockPanes.js';
 import { SPLIT_DEF, SPLIT_IDS, clampSplit } from '../p6bp/split.js';
-import { bestEffort } from '../../util/safe.js';
+import { bestEffort } from '../../util/safe.ts';
 import { PAGE_TABS } from './focusTabs.js';
 
 export const NAV_TABS = ['wbs', 'obs', 'views', 'recent'];

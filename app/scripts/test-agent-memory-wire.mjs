@@ -13,7 +13,7 @@ globalThis.localStorage = { getItem: (k) => (store.has(k) ? store.get(k) : null)
 const realTimeout = globalThis.setTimeout;
 globalThis.setTimeout = (f, ms, ...a) => realTimeout(f, Math.min(ms || 0, 1), ...a); // agentReply keeps the log on screen up to 1.8 s
 
-const MEM = fileURLToPath(new URL('../src/agent/memory/index.js', import.meta.url)).split('\\').join('/'); // the kit bundles its own copy of the memory singleton: read the counts from that copy
+const MEM = fileURLToPath(new URL('../src/agent/memory/index.ts', import.meta.url)).split('\\').join('/'); // the kit bundles its own copy of the memory singleton: read the counts from that copy
 const { makeApp, E, MEMORY, mixin, historyActions, memFor } = await loadKit({ extra: `export * as MEMORY from ${JSON.stringify(MEM)};
 export { memFor } from ${JSON.stringify(MEM.replace('memory/index.js', 'memoryChat.ts'))};
 export { historyActions } from ${JSON.stringify(MEM.replace('agent/memory/index.js', 'state/history.ts'))};` });

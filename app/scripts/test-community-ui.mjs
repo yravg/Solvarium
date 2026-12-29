@@ -174,7 +174,7 @@ async function boot({ who = null, width = 1500, height = 1000 }) {
 
   console.log('pass 1: Ask the community (COM-004)');
   // a fresh browser opens no schedule any more; F10 needs one for its Ask button
-  await pg.evaluate(async () => { const m = await import('/src/projects/demo.js'); await m.openDemoProject(window.__wsApp); });
+  await pg.evaluate(async () => { const m = await import('/src/projects/demo.ts'); await m.openDemoProject(window.__wsApp); });
   if (await has('login-gate')) await pg.locator(sel('login-cancel')).evaluate(el => el.click());
   await pg.waitForTimeout(5000); // the demo load settles the workspace and closes windows opened before it
   await open('F10');

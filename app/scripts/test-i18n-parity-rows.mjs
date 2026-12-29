@@ -1,9 +1,9 @@
 // i18n guard: every row added for Spider parity (scripts/i18n-parity-keys.json) exists in all 12 locales, keeps its {slots} and its glossary terms,
 // so no parity row falls back to English or to the bare key. Add a key to the list when a new parity row is added.
 import fs from 'fs';
-import { TABLES, LOADERS, LOCALES, loadTable } from '../src/i18n/index.js';
-import '../src/i18n/ws/register.js';
-import { lockedTokens } from '../src/i18n/glossary.js';
+import { TABLES, LOADERS, LOCALES, loadTable } from '../src/i18n/index.ts';
+import '../src/i18n/ws/register.ts';
+import { lockedTokens } from '../src/i18n/glossary.ts';
 
 const keys = JSON.parse(fs.readFileSync(new URL('./i18n-parity-keys.json', import.meta.url), 'utf8'));
 const slots = (s) => (s.match(/\{\w+\}/g) || []).sort().join(',');

@@ -23,7 +23,7 @@ import { scenarioActions } from '../src/state/scenarios.ts';
 import { encodeSlvDocument, decodeSlvDocument } from '../src/io/slvFormat.js';
 import { spiderToProject } from '../src/io/spider.js';
 import { a20Project } from '../src/workspace/logic/riskScenarios.js';
-import { createAuditLog } from '../src/projects/auditLog.js';
+import { createAuditLog } from '../src/projects/auditLog.ts';
 import { activityRows } from '../src/workspace/logic/activityLog.js';
 import {
   SIMPLE_PLAYBOOKS,
@@ -702,7 +702,7 @@ checks += 2;
     entry,
     `export { default as F222Window } from ${fwd('../src/workspace/windows/F222Window.tsx')};\n` +
     `export { default as ProposalValueStrip } from ${fwd('../src/views/ProposalValueStrip.tsx')};\n` +
-    `export { setLocale, loadTable, LOADERS } from ${fwd('../src/i18n/index.js')};\n` +
+    `export { setLocale, loadTable, LOADERS } from ${fwd('../src/i18n/index.ts')};\n` +
     `export { createElement } from 'react';\n` +
     `export { renderToStaticMarkup } from 'react-dom/server';\n`
   );

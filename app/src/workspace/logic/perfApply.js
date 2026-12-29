@@ -4,7 +4,7 @@
 import { applyInput, readRecord } from './perfInput.js';
 import { evaCompute } from './eva.js';
 import { setState, versionFileName } from './versions.js';
-import { versionLabel } from '../../projects/store.js';
+import { versionLabel } from '../../projects/store.ts';
 
 // The Apply options of the dialog: Reschedule (F9) re-solves the progressed schedule and refuses one that cannot be solved; "level as well" (Ctrl+F9) is
 // the same plus a resource levelling of the new version once it is open; "Recalculate cost / EVA" (F8) computes the earned-value indicators of the

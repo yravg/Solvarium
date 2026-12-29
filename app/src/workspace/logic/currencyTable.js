@@ -4,7 +4,7 @@
 //   multiplierPreview / multipliersCsv        what the export writes per component at a date, status per row; the CSV is withheld while an error row exists
 import { rateAt, exportMultipliers, updateCurrency } from './finance.js';
 import { validIso } from './ctx.js';
-import { csvText } from '../../util/csv.js';
+import { csvText } from '../../util/csv.ts';
 
 /** -> { codes, rows: [{ date, inForce, cells: { CODE: { value, kind, from? } } }], noRate: [CODE] }. A cell's value is always rateAt's (the table never invents a rate). */
 export function rateTable(currencies, baseCode, rateDate) {

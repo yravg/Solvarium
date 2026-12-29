@@ -3,7 +3,7 @@ import { S } from './shared.ts';
 import { analysisDates, parityFor } from '../analysis/parity/api.ts';
 import { DEFAULT_UNITS, DISPLAYS, fmtDate as fmtMoment, fmtWork } from '../analysis/parity/units.ts';
 import { tr } from '../i18n/index.js';
-import { fmtDayP6 } from '../util/shell.js';
+import { fmtDayP6 } from '../util/shell.ts';
 import type { MethodGroup } from './mixin.ts';
 
 export interface ParityWhyResult {

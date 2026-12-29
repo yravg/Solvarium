@@ -1,5 +1,5 @@
 import React, { useMemo, useState } from 'react';
-import { tr, addStrings } from '../../i18n/index.js';
+import { tr, addStrings } from '../../i18n/index.ts';
 import w3b from '../../i18n/ws/p6Wave3b.json' with { type: 'json' };
 import { buildUsageProfile } from './dockPanes.js';
 import '../windows/p6Wave3b.css';

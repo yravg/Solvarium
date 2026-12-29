@@ -2,7 +2,7 @@ import Rail from './Rail.tsx';
 import ParityBadge from '../projects/ParityBadge.tsx';
 import { Select, Segmented, Table, Th, Section } from '../design/ui';
 import { tr } from '../i18n/index.js';
-import { bestEffort } from '../util/safe.js';
+import { bestEffort } from '../util/safe.ts';
 import './DragLabTab.css';
 
 export interface DragLabTabProps {

@@ -16,7 +16,7 @@ import { solveTimeCpm } from '../src/analysis/parity/timeCpm.js';
 import * as API from '../src/analysis/parity/api.ts';
 import * as SP from '../src/io/spider.js';
 import * as E from '../src/engine/engine.js';
-import { createStore } from '../src/projects/store.js';
+import { createStore } from '../src/projects/store.ts';
 import { scenarioActions } from '../src/state/scenarios.ts';
 import { build, act, link, sd, iso } from './spider-synth.mjs';
 import { spiderFloatFixture, SPIDER_FLOAT_KEYS, SPIDER_LEVELLED_KEYS, SPIDER_LEVELLED_GENDEP_KEYS } from './fixtures.mjs';

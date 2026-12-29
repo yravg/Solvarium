@@ -9,7 +9,7 @@ import { generateTemplates } from '../src/dashboard/templateGen.js';
 import { stressOne, summarise, lessonsOf, hashOf } from './stress-dash.mjs';
 import { P6_DIR } from './fixtures.mjs';
 import { DASH_LESSONS, addDashLessons } from '../src/dashboard/stressLessons.js';
-import { createLessons } from '../src/agent/brain.js';
+import { createLessons } from '../src/agent/brain.ts';
 
 let n = 0; const ok = (c, m) => { assert.ok(c, m); n++; console.log('ok  ' + m); };
 const T = generateTemplates();

@@ -5,11 +5,11 @@ import { openTestDb } from '../../server/db/index.mjs';
 import { createApp } from '../../server/index.mjs';
 import { memoryMailer } from '../../server/auth.mjs';
 import { TRIAL_DAYS, daysLeft, isExpired, isPaid, trialState, showTrialShelf, TRIAL_BANNER_SNOOZE_MS, nextTrialBannerSnooze, trialBannerSnoozed, readTrialBannerSnooze, writeTrialBannerSnooze, TRIAL_BANNER_SNOOZE_KEY } from '../src/workspace/logic/trial.js';
-import { getRole, setRole, setTrial, getTrial, trialExpired, roleFromMe, trialFromMe } from '../src/projects/role.js';
+import { getRole, setRole, setTrial, getTrial, trialExpired, roleFromMe, trialFromMe } from '../src/projects/role.ts';
 import { cannotEditReason } from '../src/workspace/logic/appOps.js';
 import { ROUTES } from '../src/workspace/logic/hostedApi.js';
-import en from '../src/i18n/en.js';
-import id from '../src/i18n/id.js';
+import en from '../src/i18n/en.ts';
+import id from '../src/i18n/id.ts';
 
 let fails = 0;
 const ok = (c, m) => { console.log((c ? '  ✓ ' : '  ✗ ') + m); if (!c) fails++; };

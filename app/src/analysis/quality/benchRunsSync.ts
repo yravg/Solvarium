@@ -1,7 +1,7 @@
 // Accuracy benchmark run history beyond one browser (CHS-406), the same way the Benchmark library syncs (benchmarkSync.js): a signed-in
 // member's runs live in the organisation's records (kind 'benchmark', id 'accuracy-runs'); a signed-out visitor, the single-file build and
 // any API failure keep the browser's localStorage (pages.ts BENCH_RUNS_KEY). Runs merge by id, so neither side loses a run.
-import { readAccount, pickOrg, savedOrg } from '../../projects/account.js';
+import { readAccount, pickOrg, savedOrg } from '../../projects/account.ts';
 import { BENCH_RUNS_KEY, appendRun } from './pages.ts';
 import type { BenchRunRecord } from './pages.ts';
 

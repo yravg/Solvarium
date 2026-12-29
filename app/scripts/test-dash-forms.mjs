@@ -17,7 +17,7 @@ import { evaluateQuery } from '../src/dashboard/query.js';
 import { sampleResult } from '../src/dashboard/forms/sample.js';
 import { priceProject, emptyInputs } from '../src/analysis/timecost/costs.js';
 import { progressPct } from '../src/analysis/gantt/progress.ts';
-import '../src/i18n/ws/register.js';
+import '../src/i18n/ws/register.ts';
 
 let n = 0; const ok = (c, m) => { assert.ok(c, m); n++; };
 const eq = (a, b, m) => { assert.deepEqual(a, b, m); n++; };

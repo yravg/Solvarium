@@ -1,4 +1,4 @@
-import { getLocale, tr } from '../../i18n/index.js';
+import { getLocale, tr } from '../../i18n/index.ts';
 import { progressPct } from '../../analysis/gantt/progress.ts';
 import { floatOf, minuteFloatText } from '../../analysis/gantt/layers.ts';
 import { interruptionsAvailable } from '../../analysis/gantt/interrupt.ts';

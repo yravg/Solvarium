@@ -15,7 +15,7 @@
 // shortcut: wizard-local header grid on top of the rows, the F16 mapper (importWizard MAP_FIELDS) is not changed; upgrade when F16 maps pred / resource / cost.
 // shortcut: Excel dates are read as serial numbers or text in opts.dateFormat; locale month names beyond English are not read.
 import { validateAnswer, type WizardAnswers } from './questions.ts';
-import { isoAddDays as addDays } from '../../util/dates.js';
+import { isoAddDays as addDays } from '../../util/dates.ts';
 
 export interface ParsedDuration {
   wd: number;

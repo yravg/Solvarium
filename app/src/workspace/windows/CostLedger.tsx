@@ -10,7 +10,7 @@ import {
 import { engineApi } from '../../engine/engineApi.js';
 import { actDays, bucketOf, dayToIso, phaseOf, isoToDay } from '../logic/ctx.js';
 import { writeXlsx, XLSX_MIME } from '../../analysis/quality/xlsx.ts';
-import { downloadFile } from '../../util/download.js';
+import { downloadFile } from '../../util/download.ts';
 import { csvOf } from './c06kit.tsx';
 import './costLedger.css';
 

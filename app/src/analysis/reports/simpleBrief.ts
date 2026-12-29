@@ -1,5 +1,5 @@
 import { finishDayOf } from '../../util/finishDay.js';
-import { isoAddDays } from '../../util/dates.js';
+import { isoAddDays } from '../../util/dates.ts';
 import { buildCalendarWeekLoad } from '../../workspace/logic/simpleMitigation.js';
 import { effectiveActualCost, effectivePct } from '../progress/progressModel.ts';
 

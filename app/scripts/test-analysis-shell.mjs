@@ -120,9 +120,9 @@ console.log('show in Gantt');
   ok(/showInGantt: this\.showInGantt/.test(app) && /focusIds \? p\.activities\.filter/.test(app) && /rowsInView\(\)/.test(app), 'App wires showInGantt and filters the activity rows');
   ok(/gantt-focus-chip/.test(gt) && /gtFocus\.onClear/.test(gt), 'Gantt shows a clear-filter chip');
   ok(/from: ANALYSIS_TABS\.includes\(s\.tab\)/.test(app) && /gantt-back-chip/.test(gt) && /from\.sub === 'quality' \? 'DCMA'/.test(app), "Gantt drill-down from an analysis screen shows a 'Back to DCMA' return chip");
-  ok(/ctx\.setAn\('quality', \{ openRow:/.test(readFileSync(join(here, '../src/views/analysis/quality/Quality.jsx'), 'utf8')), 'the expanded DCMA row survives the trip to the Gantt');
+  ok(/ctx\.setAn\('quality', \{ openRow:/.test(readFileSync(join(here, '../src/views/analysis/quality/Quality.tsx'), 'utf8')), 'the expanded DCMA row survives the trip to the Gantt');
   const src = f => readFileSync(join(here, '../src/views/analysis/' + f), 'utf8');
-  for (const f of ['forensics/Compare.tsx', 'forensics/Windows.tsx', 'forensics/Monthly.tsx', 'quality/Quality.jsx', 'quality/Ribbon.tsx', 'risk/Results.tsx'])
+  for (const f of ['forensics/Compare.tsx', 'forensics/Windows.tsx', 'forensics/Monthly.tsx', 'quality/Quality.tsx', 'quality/Ribbon.tsx', 'risk/Results.tsx'])
     ok(/showInGantt/.test(src(f)) && !/onAgMatchFocus/.test(src(f)), f + ' drills into the filtered Gantt');
   console.log('revision store');
   ok(/useRevisions\(ctx\)/.test(src('quality/Ribbon.tsx')) && /revs: revCols/.test(src('quality/Ribbon.tsx')), 'Ribbon revision axis reads the saved versions');

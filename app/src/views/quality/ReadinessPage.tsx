@@ -10,7 +10,7 @@ import { buildChecks, readyScore, featureTiles, firstFailing, providerRows, CHEC
 import type { SkillsCheckResult } from './checks.ts';
 import { skillsCheck, solverCheck, readSolverCheck, writeSolverCheck } from './checks.ts';
 import { providerFor, providerReady, readModelConfig, PROVIDER_PRESETS } from '../../agent/models.js';
-import { bestEffort } from '../../util/safe.js';
+import { bestEffort } from '../../util/safe.ts';
 import './quality.css';
 
 export interface ReadinessProvider {

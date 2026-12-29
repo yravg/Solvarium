@@ -13,7 +13,7 @@ import pl2o from '../src/i18n/ws/pl2o.json' with { type: 'json' };
 import boards from '../src/i18n/ws/boards.json' with { type: 'json' };
 const alerts = { en: { ...alr.en, ...pl2o.en, ...boards.en }, id: { ...alr.id, ...pl2o.id, ...boards.id } }; // pl2o: the strings the window chunk adds itself
 import { makeApi } from '../src/workspace/api.js';
-import '../src/i18n/ws/register.js';
+import '../src/i18n/ws/register.ts';
 
 let fails = 0;
 const ok = (c, m, got) => { console.log((c ? '  ok  ' : '  FAIL ') + m + (c || got === undefined ? '' : '  [' + String(got).slice(0, 200) + ']')); if (!c) fails++; };

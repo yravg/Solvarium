@@ -92,7 +92,7 @@ console.log('ENG-012 the engine as a job: page, worker, API server');
   const { openTestDb } = await import('../../server/db/index.mjs');
   const { createApp } = await import('../../server/index.mjs');
   const { memoryMailer } = await import('../../server/auth.mjs');
-  const { serializeProject } = await import('../src/projects/store.js');
+  const { serializeProject } = await import('../src/projects/store.ts');
   const { runEngineJob, engineAsync, wire } = await import('../src/workspace/logic/engineJob.js');
 
   // the worker_threads twin of engineJob.worker.js, with the Web Worker surface engineAsync talks to

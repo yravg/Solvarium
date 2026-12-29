@@ -1,5 +1,5 @@
 // The app's Projects store for modules not handed one; signed in, a private createStore() knows no version of the open project (aside test 13 Dec 2026).
-import { createStore } from './store.js';
+import { createStore } from './store.ts';
 
 export type ProjectsStoreLike = ReturnType<typeof createStore> | Record<string, any>;
 

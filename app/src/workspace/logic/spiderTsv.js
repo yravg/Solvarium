@@ -3,7 +3,7 @@
 // (so the day-grid project and the Spider minute engine both get their data); every table, mapped or not, is also kept as raw cells (the "carry")
 // and written back unchanged, with the cells the planner edited patched in. Pure: no DOM, no React.
 import { zipSync, strToU8 } from 'fflate';
-import { safeUnzip } from '../../io/safeZip.js';
+import { safeUnzip } from '../../io/safeZip.ts';
 import { spiderToProject, formatSpiderDate, parseSpiderDate, projectToSpiderJSON, parseSpiderJSON, KEEP_COLS } from '../../io/spider.js';
 import { SPIDER_TABLES, TABLE_JSON, JSON_TABLE, MAPPED, MODEL_TABLES, MINIMAL_SET, tableInfo, tableStatus } from './spiderSchema.js';
 import { spiderOrder } from './spiderColumns.js';

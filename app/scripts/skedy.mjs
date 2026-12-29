@@ -41,7 +41,7 @@ const load = async (rel) => {
   return fs.existsSync(f) ? import(pathToFileURL(f).href) : null;
 };
 const needFile = (p) => { if (!p) die('missing path argument'); if (!fs.existsSync(p)) die(`file not found: ${p}`); return p; };
-const mustPack = async () => (await load('src/agent/industry/index.js')) || unavailable('src/agent/industry/index.js');
+const mustPack = async () => (await load('src/agent/industry/index.ts')) || unavailable('src/agent/industry/index.ts');
 
 const jsonSafe = (o) => JSON.parse(JSON.stringify(o, (k, v) => (v instanceof RegExp ? String(v) : v)));
 const standardsOf = (I, p) => (p.standards || []).map(s => (typeof s === 'string' ? (I.standardById && I.standardById(s)) || { id: s } : s));

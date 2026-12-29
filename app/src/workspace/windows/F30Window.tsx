@@ -12,7 +12,7 @@ import { run as apiRun, command as apiCommand } from '../logic/scriptApi.js';
 import { scripts as PKG_SCRIPTS } from '../../../package.json';
 import { tokenClient, roleChoices, suitesFrom } from '../logic/tokenApi.js';
 import { roleOf } from '../logic/hostedApi.js';
-import { readAccount, savedOrg } from '../../projects/account.js';
+import { readAccount, savedOrg } from '../../projects/account.ts';
 import { useT, useRev, useTips, Chip, Btn, Sec, Tabs, Row, Lab, Kpi, Check, copyText, download } from './c11kit.tsx';
 import type { WinApi, WinWindowProps } from './winApi.ts';
 

@@ -27,7 +27,7 @@ import {
   createTabIsolationStore,
 } from '../src/workspace/logic/tabIsolation.ts';
 import { compareTargetForProject } from '../src/workspace/logic/compareVersion.ts';
-import { CATALOG } from '../src/projects/store.js';
+import { CATALOG } from '../src/projects/store.ts';
 
 function memStorage() {
   const m = new Map();

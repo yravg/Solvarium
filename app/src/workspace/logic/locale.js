@@ -5,8 +5,8 @@
 //   installHotkeys(win)                                                              one keydown listener that switches the UI language; opt in by assigning a key
 //   coverageRows(tables) / parityStatus(tables)                                      key-coverage per locale; reviewed locales against the English key set
 // Display only: exports never read any of this, so files stay identical in every language and date order (test:ws-c12, test:locale-parity).
-import { fmtDayOrder } from '../../i18n/format.js';
-import { LOCALES, REVIEWED, TABLES, translationCoverage, setLocale, getLocale } from '../../i18n/index.js';
+import { fmtDayOrder } from '../../i18n/format.ts';
+import { LOCALES, REVIEWED, TABLES, translationCoverage, setLocale, getLocale } from '../../i18n/index.ts';
 
 export const DATE_ORDERS = ['DMY', 'MDY', 'YMD'];
 export const SAMPLE_DAY = Date.UTC(2010, 4, 31);

@@ -20,7 +20,7 @@ import { usage } from '../analysis/gen/levelRange.ts';
 import { isoOf } from '../workspace/logic/projectProps.js';
 import { finishDayOf } from '../util/finishDay.js';
 import { dmy } from '../analysis/forensics/rev.ts';
-import { bestEffort } from '../util/safe.js';
+import { bestEffort } from '../util/safe.ts';
 
 interface CleanseGroup {
   label: string;
@@ -265,7 +265,7 @@ async function pdfGanttReply(app: any, r: any, g: any, G: any) {
 }
 
 async function itbReply(app: any, r: any) {
-  const [{ pdfToAnswers }, { detectIndustry }] = await Promise.all([import('../analysis/newschedule/pdf.ts'), import('./industry/index.js')]);
+  const [{ pdfToAnswers }, { detectIndustry }] = await Promise.all([import('../analysis/newschedule/pdf.ts'), import('./industry/index.ts')]);
   const a: any = pdfToAnswers(r.text, { name: r.name });
   if (a.status === 'unreadable') return reply(`**${r.name}** has no text I can read (a scan needs OCR, which Solvarium does not have). Copy the scope text into the chat instead.`, { warn: true });
   const items = a.items || [], pack = detectIndustry(r.text), start = a.partial && a.partial.dates && a.partial.dates.start;

@@ -19,7 +19,7 @@
 // 404 NOT_FOUND, 409 CONFLICT, 413 TOO_LARGE, 429 RATE_LIMITED, else INTERNAL.
 // Without a server (static and single-file builds, the dev server) the client is offline: it reads the cached copy of the last server
 // posts (50) or the seeded community, refuses every write with OFFLINE, and keeps drafts in this browser (PRD 7.1 "cached read-only view").
-import { bestEffort } from '../util/safe.js';
+import { bestEffort } from '../util/safe.ts';
 import { CHANNEL_IDS, WIRE, STATUSES } from './channels.js';
 import { filterPosts, tabCounts, packCard } from './model.js';
 import { seedPosts, seedComments, SEED_REPORTS } from './seed.js';

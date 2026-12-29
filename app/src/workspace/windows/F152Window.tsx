@@ -1,12 +1,12 @@
-import RawDelivery from '../../views/whatif/Delivery.jsx';
-import { savedPlans } from '../../views/whatif/deliverySources.js';
+import RawDelivery from '../../views/whatif/Delivery.tsx';
+import { savedPlans } from '../../views/whatif/deliverySources.ts';
 // F152 Scenarios from chat (XLG-234, board 12): the add-in's chat task pane for what-ifs. A request ("Compare: A vs B", "what if ...") goes
 // through the chat skills (logic/chatWire.js chatWire: one scenario per what-if, the comparison table, a question when a name does not resolve);
 // the thread keeps the replies with their time. Scenarios in this book lists every scenario with a box: Compare selected opens F153, Write
 // selected books them as the last what-if and opens the F154 scenario book. New chat clears the thread; Copy puts a reply on the clipboard.
 import React, { useState } from 'react';
 import type { ChangeEvent, FormEvent, KeyboardEvent as ReactKeyboardEvent, ReactElement } from 'react';
-import { Markdown as RawMarkdown } from '../../views/AgentBits.jsx';
+import { Markdown as RawMarkdown } from '../../views/AgentBits.tsx';
 import { useAppRev, Sec as RawSec, Btn as RawBtn, copyToClipboard, hhmm } from './c08kit.tsx';
 import { addStrings } from '../../i18n/index.js';
 import strings from '../../i18n/ws/xlgvessel.json' with { type: 'json' };

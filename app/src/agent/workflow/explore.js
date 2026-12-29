@@ -26,7 +26,7 @@ import { airl, makeOrder, computeCosts, createOptimizer, mulberry32, solveCPM } 
 import { whatIf } from '../../analysis/alice/whatIf.ts';
 import { saturateCaps } from '../../analysis/saturateLock.ts';
 import { costReport } from '../../analysis/alice/costReport.ts';
-import { LAB, MAX_CREW, NOMINAL, GANG_RATE_DAY, addGangs, withCrews, crewHist, peakCrews } from './exploreDeep.js';
+import { LAB, MAX_CREW, NOMINAL, GANG_RATE_DAY, addGangs, withCrews, crewHist, peakCrews } from './exploreDeep.ts';
 
 // shortcut: synthetic day rates by kind (currency units / day), not real prices; replace with the project's own rates when it has them.
 export const SYNTHETIC = { hlv: 150000, vessel: 60000, crane: 2500, equipment: 1500, crew: 1200, labourDay: 1500, overheadDay: 5000 };

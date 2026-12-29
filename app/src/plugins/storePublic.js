@@ -6,7 +6,7 @@
 //   toCatalogue(listing)                -> one entry in the catalogue shape storeModel.listings reads (source 'public')
 //   solxToSubmission(manifest, files, extra) -> the POST /api/store/submissions body (files as base64)
 import { orgRequest } from '../workspace/logic/collab.js';
-import { auditOrg } from '../projects/auditLog.js';
+import { auditOrg } from '../projects/auditLog.ts';
 import { tierOf } from './storeModel.js';
 
 // the server keeps the PRD 6.12 category names; the Store window has two of its own for the same shelves

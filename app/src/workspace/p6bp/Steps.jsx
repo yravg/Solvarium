@@ -1,12 +1,12 @@
 import React, { useState } from 'react';
-import { tr } from '../../i18n/index.js';
+import { tr } from '../../i18n/index.ts';
 import { selectedIds } from '../shell/adapter.js';
 import ColumnChooser from './ColumnChooser.jsx';
 import { STEP_CATALOGUE, STEP_DEFAULT } from './columns4.js';
 import { copySteps, moveItem, pasteSteps, p6bpExt, pickedActivity, saveTemplate, setStepDone, templateSteps, weightPercent, withSteps } from './w4.js';
 import { appendTemplate, deleteSteps, insertNewStep, moveAllowed } from './w13b.js';
 import PaneSplit from './PaneSplit.jsx';
-import { keyActivate } from '../../util/keyActivate.js';
+import { keyActivate } from '../../util/keyActivate.ts';
 
 let copied = null;
 const cap = (field) => tr((STEP_CATALOGUE.find(c => c.field === field) || {}).key || field);

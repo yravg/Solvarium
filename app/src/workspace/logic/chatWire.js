@@ -19,7 +19,7 @@ import { parseGeometry, deriveChart, libraryOf, addChart, toF72 } from '../../an
 import { setupOf, lobModel, lobScene, lobSvg } from './lob.js';
 import { resolveGenerativeIntent } from '../../agent/agent.js';
 import { applyIntent, whatIfRows, whatIfTable } from './generative.js';
-import { tr } from '../../i18n/index.js';
+import { tr } from '../../i18n/index.ts';
 import { finishDayOf } from '../../util/finishDay.js';
 import { scenarioEngine, planFor, planForAsync, PLAN_NAME } from './scenarioPlan.js';
 import { BIG } from './offPage.js';
@@ -28,7 +28,7 @@ import { records } from '../../analysis/timecost/model.ts';
 import { WANTS_GENERATIVE } from './generativeGate.js';
 import { mcWhatIfAsync } from './mcWhatIf.js';
 import { scheduleSig } from '../../analysis/risk/runState.ts';
-import '../../i18n/ws/register.js'; // the ws.pls strings are lazy; this module is lazy too, so it brings them along
+import '../../i18n/ws/register.ts'; // the ws.pls strings are lazy; this module is lazy too, so it brings them along
 
 export const WANTS_SCENARIOS = /^\s*(?:compare|what\s+if)\b.*(?:\svs\.?\s|\sversus\s|;)/i;
 export const WANTS_TLCHART = /\b(?:make|create|build|draw|derive)\b.*\b(?:tl|time[- ]location)\s+chart\b/i;

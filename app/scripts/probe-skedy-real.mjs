@@ -10,7 +10,7 @@ import { xerToProject } from '../src/io/xer.js';
 import { spiderToProject } from '../src/io/spider.js';
 import { runHealth, dcmaSummary } from '../src/agent/dcma.js';
 import { plannerReview } from '../src/agent/plannerChecks.ts';
-import { packById, detectIndustry } from '../src/agent/industry/index.js';
+import { packById, detectIndustry } from '../src/agent/industry/index.ts';
 import { updateCycle } from '../src/agent/update/periodUpdate.ts';
 
 const LOCAL = new URL('./fixtures.local.json', import.meta.url);

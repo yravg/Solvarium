@@ -7,7 +7,7 @@ import Benchmark from './analysis/quality/Benchmark.tsx';
 import RawHelpDot from '../help/HelpDot.jsx';
 import { openGlossaryDrawer } from '../help/plannerGlossaryCore.js';
 import RawTermPopover from '../help/TermPopover.jsx';
-import { SpiderParityCard } from './SpiderBits.jsx';
+import { SpiderParityCard } from './SpiderBits.tsx';
 import AskButton from '../community/AskButton.jsx';
 import RailRow from './RailRow.tsx';
 import { KpiBand, KpiTile, Meter, Select, Skeleton, StatusPill, Table, Th } from '../design/ui';

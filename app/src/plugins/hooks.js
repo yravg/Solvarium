@@ -15,11 +15,11 @@
 //   fireHooks(api, point, ev) / cadenceHooks(api, events)   the app side: the hooks of the started extensions (app._xHooks, set by boot.js)
 //   pendingHooks() / dropHook(id) / onHooks(fn)              proposals and cards waiting in the F172 Hooks tab
 //   acceptHook(api, proposal)                                 Accept (one undo step); the cpm.solved of that commit runs no hook (no accept loop)
-import { bestEffort } from '../util/safe.js';
+import { bestEffort } from '../util/safe.ts';
 import { SPIDER_SCRIPT_SCOPES, scopeTier } from './manifest.js';
 import { runRoutine, routinesForEvents, tierRank } from '../workspace/logic/routines.js';
 import { createGuard } from '../workspace/logic/bindingsCore.js';
-import { addStrings } from '../i18n/index.js';
+import { addStrings } from '../i18n/index.ts';
 import strings from '../i18n/ws/plgpol.json' with { type: 'json' };
 addStrings(strings);
 

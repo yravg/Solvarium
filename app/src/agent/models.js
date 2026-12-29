@@ -23,9 +23,9 @@ import { promptAdditions, normalizeMessage } from '../../autoresearch/train.mjs'
 import { detectIntent, chipsToFilter, collectChips, coerceFilter, extractMentions, resolveMention, filterActivities, filterIsEmpty, parseLocationConstraint, resolveEditIntent, EDIT_OPS, CSTR_TYPES, parseCalendarDate } from './agent.js';
 import { buildProjectSummary } from './projectSummary.ts';
 import { classifyQuery } from './templates.js';
-import { chipNodeIds, localGraph } from './brain.js';
-import { bestEffort } from '../util/safe.js';
-import { isDemoSandbox } from '../projects/account.js';
+import { chipNodeIds, localGraph } from './brain.ts';
+import { bestEffort } from '../util/safe.ts';
+import { isDemoSandbox } from '../projects/account.ts';
 import { isStandaloneServer } from '../util/serverCaps.ts';
 import { askSystemOne, noulQ } from './systemOne.ts';
 

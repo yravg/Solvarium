@@ -20,8 +20,8 @@
 //   A row value is a number, text, null (empty), { f: '=..' } (formula), { d: minutes } (a date / time, written as an Excel serial).
 //   report: { cells, formulas, kept: [refs], rows, sheets: [names], hidden, renamed, charts, names, links, validations, cf, notes }
 import { zipSync, strFromU8, strToU8 } from 'fflate';
-import { safeUnzip } from './safeZip.js';
-import { MAX_UPLOAD_BYTES } from './uploadGuard.js';
+import { safeUnzip } from './safeZip.ts';
+import { MAX_UPLOAD_BYTES } from './uploadGuard.ts';
 import { listSheets, colToIdx, idxToCol, xml } from './xlsxGantt.js';
 
 export type XlsxCellInput = number | string | boolean | null | undefined | { f: string } | { d: number };

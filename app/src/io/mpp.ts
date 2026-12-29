@@ -2,7 +2,7 @@ import { parseMPPSync } from '../../vendor/tsmpp/parse-mpp.js';
 import { mspxmlToProject, isMSPXML } from './mspxml.ts';
 import * as E from '../engine/engine.js';
 import { engineApi } from '../engine/engineApi.js';
-import { tr } from '../i18n/index.js';
+import { tr } from '../i18n/index.ts';
 import { mppIso, mppSplit, mppTime } from './mppProgress.ts';
 import type { NativeMppProgress, NativeMppTask } from './mppProgress.ts';
 

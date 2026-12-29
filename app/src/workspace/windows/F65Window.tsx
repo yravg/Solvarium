@@ -6,7 +6,7 @@ import { mintToken, commentsApi, pageUrl } from '../logic/clientLink.js';
 import { useT, useRev, Chip, Btn, Sec, Tabs, DropZone, download, exportCtx } from './c07kit.tsx';
 import type { C07Api } from './c07kit.tsx';
 import { printHtml } from './c08kit.tsx';
-import { readAccount, savedOrg, pickOrg } from '../../projects/account.js';
+import { readAccount, savedOrg, pickOrg } from '../../projects/account.ts';
 import F65Targets from './F65Targets.tsx';
 import { addStrings } from '../../i18n/index.js';
 import pl3c from '../../i18n/ws/pl3c.json' with { type: 'json' };

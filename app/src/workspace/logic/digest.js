@@ -6,7 +6,7 @@
 import { lookahead } from '../../analysis/lookahead/lookahead.ts';
 
 const DAY = 86400000;
-import { isoAddDays as isoOf } from '../../util/dates.js';
+import { isoAddDays as isoOf } from '../../util/dates.ts';
 import { finishDayOf } from '../../util/finishDay.js';
 const OPEN = ['needs_input', 'open', 'acknowledged'];
 

@@ -1,7 +1,7 @@
 // G5 industry thresholds on the DCMA scheme. Split out of dcma.js so the 158 KB industry packs load only with the workflow runner, not with every health check.
 import { DEFAULT_SCHEME, defOf, editableScheme } from '../analysis/quality/metrics.js';
 import { schemeLabel } from './dcma.js';
-import { packById } from './industry/index.js';
+import { packById } from './industry/index.ts';
 
 /** G5: the base scheme (default: the strict DCMA 14) with an industry pack's thresholds on the real checks: criticalDensityMax -> EX2 pass band, highFloatDays -> FL1 float days, longDurationDays -> DU1 duration days. No pack, or a pack with no override, returns the base unchanged. */
 export function industryScheme(packId: string | null | undefined, base: Record<string, any> = DEFAULT_SCHEME): Record<string, any> {

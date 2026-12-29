@@ -7,7 +7,7 @@ import { allReleases, latestRelease, whatsNewDue, SEEN_KEY } from '../src/help/r
 import { readdirSync } from 'node:fs';
 import { GUIDE_IDS, loadGuides, searchGuides, guideForTab } from '../src/help/guides.js';
 import { checkAliceExamples } from './test-alice-examples.mjs';
-import { glossaryGuard } from '../src/i18n/glossary.js';
+import { glossaryGuard } from '../src/i18n/glossary.ts';
 import { rawPlugin } from './lib-esbuild-raw.mjs';
 
 let fails = 0;
@@ -76,8 +76,8 @@ console.log('help links (T-16-02)');
   openHelp('help', 'dcma#score'); openHelp();
   ok(got.length === 2 && got[0].view === 'help' && got[0].section === 'dcma#score' && got[1].section === null, 'openHelp sends the view and guide#section to the overlay; no section = the current tab');
   delete globalThis.window;
-  const imp = await render('src/views/ImportPanel.jsx', { s: { kind: 'SPJ', name: 'road.json', rows: [], flags: [], warnings: [] }, onClose() {} });
-  const impX = await render('src/views/ImportPanel.jsx', { s: { kind: 'XER', name: 'a.xer', rows: [], flags: [], warnings: [] }, onClose() {} });
+  const imp = await render('src/views/ImportPanel.tsx', { s: { kind: 'SPJ', name: 'road.json', rows: [], flags: [], warnings: [] }, onClose() {} });
+  const impX = await render('src/views/ImportPanel.tsx', { s: { kind: 'XER', name: 'a.xer', rows: [], flags: [], warnings: [] }, onClose() {} });
   ok(imp.includes('data-testid="help-dot-import-spider"') && impX.includes('data-testid="help-dot-import-xer"'), 'the import panel ? opens the guide for the imported format');
   const hdr = await render('src/views/Header.tsx', { app: { state: { tab: 'gantt' }, setState() {} }, v: { stages: [], kpis: [], mainTabs: [], labTabs: [], twOpen: true, objChips: [], twEffortChips: [] } });
   ok(hdr.includes('data-testid="help-link"') && hdr.includes('data-testid="help-dot-airl-search"'), 'the header has a Help link, and the ⚙ Search popover a ? to the Search settings guide');

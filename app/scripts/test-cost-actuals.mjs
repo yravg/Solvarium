@@ -16,7 +16,7 @@ import { costChatTurn } from '../src/agent/costChat.ts';
 import { fileRole, sheetKind, refusal } from '../src/agent/fileRole.js';
 import { evaCompute } from '../src/workspace/logic/eva.js';
 import { evmText } from '../src/agent/answers.ts';
-import { scheduleApi } from '../src/agent/scheduleApi.js';
+import { scheduleApi } from '../src/agent/scheduleApi.ts';
 
 let n = 0; const ok = (c, m) => { assert.ok(c, m); n++; console.log('  ✓ ' + m); };
 const near = (a, b, m) => ok(Math.abs(a - b) < 1e-6, `${m} (${a} = ${b})`);

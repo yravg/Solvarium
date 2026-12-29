@@ -7,7 +7,7 @@ import assert from 'node:assert/strict';
 import { readFileSync, readdirSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { join, dirname } from 'node:path';
-import '../src/i18n/ws/register.js';
+import '../src/i18n/ws/register.ts';
 import c10 from '../src/i18n/ws/c10.json' with { type: 'json' };
 import * as E from '../src/engine/engine.js';
 import { spiderToProject } from '../src/io/spider.js';
@@ -144,7 +144,7 @@ section('F08 requirement ids, metrics, licences');
   ok(/^#|AT-001/.test(AC.toMarkdown(res)) && AC.toMarkdown(res).split('\n').length > res.length, 'markdown report');
 }
 // ============================================================================================================ F38 schema version in saved payloads (SP-05-03, SP-AE-01)
-import { createStore } from '../src/projects/store.js';
+import { createStore } from '../src/projects/store.ts';
 import { PAYLOAD_SCHEMA, schemaOf, readPayload } from '../src/projects/schema.ts';
 section('F38 saved versions carry the schema version (v3), checked on load; v2 payloads migrate');
 {
@@ -300,7 +300,7 @@ section('F33 gap register and discrepancies');
 
 // ============================================================================================================ glossary (F27)
 import * as GL from '../src/workspace/logic/glossary.js';
-import { GLOSSARY } from '../src/i18n/glossary.js';
+import { GLOSSARY } from '../src/i18n/glossary.ts';
 section('F27 glossary');
 {
   eq(GL.TERMS.length, 30, '30 terms');
@@ -573,7 +573,7 @@ import { PLANS as PLANS_FOR_TEST } from '../src/billing/plans.js';
 import { PLANS } from '../src/billing/plans.js';
 import { planStatus as realStatus, FREE_PLAN as REAL_FREE } from '../src/analysis/reports/plan.ts';
 const FREE_PLAN = { ...REAL_FREE, activeLimit: 2 }; // the fixtures below have 3 rows: a small cap shows the downgrade; the real 20 is asserted in the catalogue
-import { canEdit } from '../src/projects/role.js';
+import { canEdit } from '../src/projects/role.ts';
 section('plans view: catalogue, cap statement, projects on the plan, downgrade, refusals, cap what-if');
 {
   const NOW = utc(2026, 9, 7, 12); // Wed 7 Oct 2026; the week runs Mon 5 Oct to Mon 12 Oct (UTC)

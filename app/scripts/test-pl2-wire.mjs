@@ -5,12 +5,12 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import * as E from '../src/engine/engine.js';
 import * as W from '../src/workspace/logic/chatWire.js';
-import { scheduleApi } from '../src/agent/scheduleApi.js';
+import { scheduleApi } from '../src/agent/scheduleApi.ts';
 import * as O from '../src/workspace/logic/optRun.js';
 import { progressOf, sparkPoints } from '../src/workspace/logic/optOverlay.js';
 import { normalizeLevers } from '../src/workspace/logic/optSoft.js';
 import { libraryOf } from '../src/analysis/tlchart/derive.ts';
-import { keyOutputs } from '../src/agent/keyOutputs.js';
+import { keyOutputs } from '../src/agent/keyOutputs.ts';
 
 let n = 0; const ok = (c, m) => { assert.ok(c, m); n++; };
 const eq = (a, b, m) => { assert.deepEqual(a, b, m); n++; };

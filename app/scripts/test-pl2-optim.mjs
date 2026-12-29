@@ -8,7 +8,7 @@ import * as E from '../src/engine/engine.js';
 import * as ARCL from '../src/engine/arcl.ts';
 import * as A from '../src/agent/agent.js';
 import * as O from '../src/workspace/logic/optRun.js';
-import { acceptInto } from '../src/agent/wording.js';
+import { acceptInto } from '../src/agent/wording.ts';
 import { softRuns, exclusionViolations, normalizeLevers } from '../src/workspace/logic/optSoft.js';
 import { changeSet, applyItems } from '../src/workspace/logic/scenarioOps.js';
 import { parseXER, xerToProject } from '../src/io/xer.js';
@@ -133,7 +133,7 @@ console.log('OPT-005..010 scenario optimisation');
   ok(/^Optimisation run-1: finish \d+ -> \d+ working days/.test(run1.report) && /Reading the run, caveats:/.test(run1.report) && /\| Finish \(working days\) \|/.test(run1.report), 'OPT-010: result line, cost table, caveats section');
   const quick = O.optimiseScenario(p0, { seed: 12, maxEvals: 20, run: 'q' });
   ok(quick.caveats.some(c => /Underconverged search: 20 candidates for 30 activities\. Treat this as a first pass/.test(c)), 'a short run says it is underconverged and a first pass');
-  ok(/q\.type === 'optimize_n' \|\| q\.type === 'optimize'/.test(src('state/agent.ts')) && /S\.optimize\(q\.iters\)/.test(src('state/agent.ts')) && /import\('\.\.\/workspace\/logic\/optRun\.js'\)\.then\(m => m\.chatOptimise\(host, iters\)/.test(src('agent/scheduleApi.js')), 'the chat "optimize" request runs through the typed API to the lazy chat hook');
+  ok(/q\.type === 'optimize_n' \|\| q\.type === 'optimize'/.test(src('state/agent.ts')) && /S\.optimize\(q\.iters\)/.test(src('state/agent.ts')) && /import\('\.\.\/workspace\/logic\/optRun\.js'\)\.then\(m => m\.chatOptimise\(host, iters\)/.test(src('agent/scheduleApi.ts')), 'the chat "optimize" request runs through the typed API to the lazy chat hook');
   { // the hook on a stand-in app: starts the search, waits for it, posts the result with the caveats
     const opt = E.createOptimizer(p0, { seed: 12, iters: 60 }), lst = E.airl(p0, E.makeOrder(p0, 'LST')), said = [], q = [];
     const app = { project: p0, leveled: lst, state: { tweaks: { seed: 12 }, anim: { phase: 'idle' } }, span: (r) => r.makespanWd, unit: () => 'wd', curSchedule() { return this.leveled; },

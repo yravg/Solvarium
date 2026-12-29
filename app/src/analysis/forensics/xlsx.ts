@@ -1,6 +1,6 @@
 // Minimal .xlsx writer (inline strings, one sheet per entry) on fflate, already a dependency.
 import { zipSync, strToU8 } from 'fflate';
-import { downloadFile } from '../../util/download.js';
+import { downloadFile } from '../../util/download.ts';
 
 const esc = (s: any = undefined) => String(s ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
 const col = (i: any = undefined) => { let s = ''; for (i++; i; i = Math.floor((i - 1) / 26)) s = String.fromCharCode(65 + ((i - 1) % 26)) + s; return s; };
@@ -46,7 +46,7 @@ export function writeXlsx(sheets: any = undefined): any {
   return zipSync(Object.fromEntries((Object.entries(f) as [string, any][]).map(([k, v]: any = undefined) => [k, strToU8(v)])), { level: 6 });
 }
 
-// the browser save is shared (util/download.js, CODE-17): stamped, a no-op outside the DOM
+// the browser save is shared (util/download.ts, CODE-17): stamped, a no-op outside the DOM
 export const download = (name: any = undefined, data: any = undefined, type: any = undefined) => downloadFile(name, data, type);
 
 // same rows as text: RFC 4180 CSV and a Markdown table (first row is the header)

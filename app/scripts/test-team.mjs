@@ -4,8 +4,8 @@
 import fs from 'node:fs';
 import { seatLimit, seatStatus, canInvite, canRemove, addShared, removeShared, sharedKey, loadShared, saveShared, SEATS_BY_TIER } from '../src/workspace/logic/team.js';
 import { PLANS } from '../src/billing/plans.js';
-import en from '../src/i18n/en.js';
-import id from '../src/i18n/id.js';
+import en from '../src/i18n/en.ts';
+import id from '../src/i18n/id.ts';
 
 let fails = 0, passes = 0;
 const ok = (c, m) => { console.log((c ? '  ✓ ' : '  ✗ ') + m); if (c) passes++; else fails++; };

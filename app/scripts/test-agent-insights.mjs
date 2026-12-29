@@ -1,12 +1,12 @@
-// Agent insights (agent/insights.js): the dock's "Suggestions / sync" posts several insights on a project that has no agent history. They are the chat's OWN
+// Agent insights (agent/insights.ts): the dock's "Suggestions / sync" posts several insights on a project that has no agent history. They are the chat's OWN
 // answers to four questions (critical path and finish, DCMA health, highest drag, overloaded resources) plus a start-here line, so every number equals what the
 // chat says for the same question, on the day grid and on a Spider project. Deterministic, never edits the schedule, never needs a model.
 //
 // Usage: node scripts/test-agent-insights.mjs
 import * as Agent from '../src/agent/agent.js';
 import * as SP from '../src/io/spider.js';
-import { createSessions } from '../src/agent/sessions.js';
-import { buildInsights, hasAgentHistory, runInsights, readInsightsOn, writeInsightsOn, INSIGHT_QUESTIONS as Q } from '../src/agent/insights.js';
+import { createSessions } from '../src/agent/sessions.ts';
+import { buildInsights, hasAgentHistory, runInsights, readInsightsOn, writeInsightsOn, INSIGHT_QUESTIONS as Q } from '../src/agent/insights.ts';
 import { loadKit } from './agent-harness.mjs';
 import { build, act, link } from './spider-synth.mjs';
 
@@ -151,7 +151,7 @@ await t('the on / off choice (shared with Skedy\'s first look): localStorage, de
 
 // "Analyze this schedule": the last rules step answers with the insights, not the help text (state/agentChat.js)
 {
-  const { wantsOverview, OVERVIEW_PICK } = await import('../src/agent/insights.js');
+  const { wantsOverview, OVERVIEW_PICK } = await import('../src/agent/insights.ts');
   for (const m of ['Analyze this schedule', 'analyse the programme', 'Please analyze this sched', 'Review this project', 'give me an overview of the plan', 'Summarize this XER', 'check it', 'Tolong analisa jadwal ini'])
     ok(wantsOverview(m), 'overview wording: ' + m);
   for (const m of ['Add 2 days to #Piling', 'hello', 'analyze #A100', 'What is the P80 finish?'])

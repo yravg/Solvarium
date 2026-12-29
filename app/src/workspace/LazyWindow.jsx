@@ -1,7 +1,7 @@
 // A feature window's content: the descriptor's lazy chunk behind Suspense and an error boundary that shows the failure and a Retry.
 import { loadWsStrings } from './strings.js';
 import React, { Suspense, useState } from 'react';
-import { tr } from '../i18n/index.js';
+import { tr } from '../i18n/index.ts';
 import { lockOf } from './logic/editions.js';
 import EditionLocked from './shell/EditionLocked.jsx';
 import AskButton from '../community/AskButton.jsx';

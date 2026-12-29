@@ -1,6 +1,6 @@
 import { useMemo, useState } from 'react';
 import { computeSimpleKpis } from '../../analysis/reports/simpleBrief.ts';
-import { isoAddDays } from '../../util/dates.js';
+import { isoAddDays } from '../../util/dates.ts';
 import { L } from './simpleLabels.ts';
 
 export interface SimpleChecksTabProps {

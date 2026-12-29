@@ -1,5 +1,6 @@
-import { zipSync, unzipSync, strToU8, strFromU8 } from 'fflate';
-import { downloadFile } from '../util/download.js';
+import { zipSync, strToU8, strFromU8 } from 'fflate';
+import { safeUnzip } from './safeZip.js';
+import { downloadFile } from '../util/download.ts';
 
 export const PROGRESS_XLSX_MIME =
   'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet';
@@ -465,7 +466,7 @@ export function parseSiteProgressSheetXlsx(
 
   let entries: Record<string, Uint8Array>;
   try {
-    entries = unzipSync(u8);
+    entries = safeUnzip(u8);
   } catch (e) {
     return {
       ok: false,

@@ -6,7 +6,7 @@
 //                                             so the builder preview and Accept (openBuilt) take it unchanged
 import { instantiateTemplate } from './genSource.js';
 import { checkSpec } from '../../agent/scheduleBuilder.js';
-import { scheduleApi } from '../../agent/scheduleApi.js';
+import { scheduleApi } from '../../agent/scheduleApi.ts';
 
 export const KEY = 'airl.templates.v1';
 const MAX_ACTS = 2000, MAX_REPEATED = 50, MAX_OWN = 20, LINKS = ['FS', 'SS', 'FF', 'SF'];

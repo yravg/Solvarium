@@ -4,7 +4,7 @@
 // Usage: npm run test:pl2-collab
 import { createServer } from 'node:http';
 import { readFileSync } from 'node:fs';
-import '../src/i18n/ws/register.js';
+import '../src/i18n/ws/register.ts';
 import * as E from '../src/engine/engine.js';
 import * as AC from '../src/workspace/logic/access.js';
 import * as H from '../src/workspace/logic/undoHistory.ts';
@@ -164,7 +164,7 @@ console.log('COL-003 change history: user, time, source, undo');
   const { workspaceActions } = await import('../src/state/workspace.ts');
   const { historyActions } = await import('../src/state/history.ts');
   const { scheduleActions } = await import('../src/state/schedule.ts');
-  const { createAuditLog, setAuditContext } = await import('../src/projects/auditLog.js');
+  const { createAuditLog, setAuditContext } = await import('../src/projects/auditLog.ts');
   const p0 = E.buildConstruction();
   const app = { E, project: p0, baseline: E.solveCPM(p0), leveled: null, levelEvents: null, order: E.makeOrder(p0, 'LST'), orderRule: 'LST', conv: [], log: [], _dragCache: {}, _critCache: null, changeBaseline: null,
     _custom: { proj: { id: 1, cutoffId: 1, code: 'RIV', label: 'Update 1' } },

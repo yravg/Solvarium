@@ -1,6 +1,6 @@
 // Plain-language import errors (F04): empty, unsupported, malformed XML and activity-free files.
 // Each check returns a message or null; the import handler shows it as "<file name>: <message>".
-import { tr } from '../i18n/index.js';
+import { tr } from '../i18n/index.ts';
 
 const OPENS: readonly string[] = ['slv', 'yrm', 'sprj', 'xer', 'xml', 'p6xml', 'ifc', 'xlsx', 'xlsm', 'csv', 'json', 'sm', 'txt', 'mpp'];
 

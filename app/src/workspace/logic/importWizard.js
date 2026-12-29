@@ -4,7 +4,7 @@
 // size / extension / renamed executables), what is carried but not scheduled and what is lost, and the column mapping of a spreadsheet.
 // Then `loadImport` puts the project into the app the way the existing import does and `undoImport` restores the previous state (project, Spider
 // source, undo step). Reuses the readers in src/io (no second parser). Pure except loadImport / undoImport, which take the app.
-import { guardUpload, sizeProblem } from '../../io/uploadGuard.js';
+import { guardUpload, sizeProblem } from '../../io/uploadGuard.ts';
 import { decodeXERBytes, parseXER, xerToProject, parseP6Date, writeXER, CSTR_ENGINE } from '../../io/xer.js';
 import { applyW4Import } from '../../io/p6Memo.ts';
 import { mspxmlToProject, isMSPXML } from '../../io/mspxml.ts';
@@ -17,7 +17,7 @@ import { listWorkbookSheets, csvToWorkbook } from '../../io/xlsxGantt.js';
 import { applyTemplate, normHeader } from '../../io/xlsxTemplates.ts';
 import { readWorkbook, detectFormat } from '../../io/readSchedule.js';
 import { IMPORT_CODES, isImportError } from '../../io/importError.ts';
-import { sampleSheet, templateFromAi } from '../../io/xlsxAiMap.js';
+import { sampleSheet, templateFromAi } from '../../io/xlsxAiMap.ts';
 import { readTsvSet, decodeTsvBytes, splitTableFiles } from './spiderTsv.js';
 import { TABLE_JSON } from './spiderSchema.js';
 import { readerGrid, learnedMapping } from './importMapping.js';

@@ -8,7 +8,7 @@ import { loadLab, saveLab } from '../../agent/skillLab.js';
 import { rulesRoute } from '../../agent/skillEval.js';
 import { buildGrounding, normalizeArgs, providerFor, providerReady, readModelConfig, isDecisionProvider, PROVIDER_PRESETS } from '../../agent/models.js';
 import { lsStore } from './kit.tsx';
-import { bestEffort } from '../../util/safe.js';
+import { bestEffort } from '../../util/safe.ts';
 
 export type TranslateFn = (key: string, vars?: Record<string, unknown>) => string;
 export type OnOpenPage = (page: string, detail?: Record<string, unknown>) => void;

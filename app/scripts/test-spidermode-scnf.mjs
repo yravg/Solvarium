@@ -10,7 +10,7 @@ import * as L from '../src/workspace/spidermode/layout.js';
 import { composeBar } from '../src/workspace/spidermode/bar.js';
 import { buildMenuBar } from '../src/workspace/logic/menuBar.js';
 import { loadFeatures } from './lib-workspace.mjs';
-import WS from '../src/i18n/ws/index.js';
+import WS from '../src/i18n/ws/index.ts';
 
 let n = 0;
 const ok = (c, m) => { assert.ok(c, m); n++; };

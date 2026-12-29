@@ -11,7 +11,7 @@ import { appStore } from '../../../projects/appStore.ts';
 import { tr } from '../../../i18n/index.js';
 import NeedVersions from './NeedVersions.tsx';
 import { Select } from '../../../design/ui';
-import { keyActivate } from '../../../util/keyActivate.js';
+import { keyActivate } from '../../../util/keyActivate.ts';
 
 // Half-step sub-tab: the Windows artboard's half-step panel, with the split for every window beside it.
 const G = '48px minmax(0,1fr) 56px 56px 56px';

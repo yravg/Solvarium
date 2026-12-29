@@ -7,7 +7,7 @@ import strings from '../../i18n/ws/settings.json' with { type: 'json' };
 import { navHistory } from '../../workspace/quick/QuickAccess.jsx';
 import { NAV, ROWS, AIC_SECTION_KEY, PAGE_KEY, SETTINGS_OPEN, startPage, resolvePage, searchSettings } from './model.ts';
 import type { SettingsPageId, SettingsSearchResult } from './model.ts';
-import { takePending } from './open.js';
+import { takePending } from './open.ts';
 import { useUpdates } from './updates.ts';
 import { Ic, Mk, PageHead } from './parts.tsx';
 import { useAiCap, QualityPage, LabPage, MemoryPage } from './aiPages.tsx';
@@ -17,7 +17,7 @@ import type { SetupPageApp } from './setupPages.tsx';
 import UpdatesPage from './UpdatesPage.tsx';
 import type { UpdatesPageApp } from './UpdatesPage.tsx';
 import { F215Section } from '../../workspace/windows/F215Window.tsx';
-import { bestEffort } from '../../util/safe.js';
+import { bestEffort } from '../../util/safe.ts';
 import './settings.css';
 addStrings(strings);
 

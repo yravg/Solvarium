@@ -3,7 +3,7 @@
 // Usage: node scripts/test-xer-export.mjs   (built-in demo only, no client data)
 import { readFileSync } from 'node:fs';
 import * as E from '../src/engine/engine.js';
-import { createStore } from '../src/projects/store.js';
+import { createStore } from '../src/projects/store.ts';
 import { exportVersionXER, roundTripCheck, xerToP6XML } from '../src/io/xerExport.ts';
 import { parseXER, writeXER, projectToXER } from '../src/io/xer.js';
 import { parseCalendarData } from '../src/io/xer.js';
@@ -85,7 +85,7 @@ const m5 = mut(t => { t.TASKPRED.rows.splice(0, 1); });
 ok(m5.rows.some(r => r.field === 'link'), 'a missing link is reported');
 
 console.log('export dialog: no claim of an exact file, every rounded or dropped field named');
-const en = (await import('../src/i18n/en.js')).default, idl = (await import('../src/i18n/id.js')).default;
+const en = (await import('../src/i18n/en.ts')).default, idl = (await import('../src/i18n/id.ts')).default;
 ok(!/exactly|persis/.test(en['export.no_warnings'] + idl['export.no_warnings']), 'the clean text no longer says "written exactly"');
 const codes = rep.check.warnings.map(w => w.code);
 ok(codes.includes('volume-lag') && codes.includes('activity-costs') && rep.check.warnings.find(w => w.code === 'volume-lag').ids.includes('stb'), 'SP-ROAD-5 lists volume lags (stb ...) and activity-level costs as not written exactly: ' + codes.join(', '));

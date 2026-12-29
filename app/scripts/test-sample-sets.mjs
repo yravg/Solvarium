@@ -3,7 +3,7 @@
 // Usage: node scripts/test-sample-sets.mjs
 import assert from 'node:assert/strict';
 import { unzipSync } from 'fflate';
-import '../src/i18n/ws/register.js';
+import '../src/i18n/ws/register.ts';
 import * as S from '../src/workspace/logic/sampleSets.js';
 import * as TU from '../src/workspace/logic/tutorials.js';
 import { spiderToProject } from '../src/io/spider.js';

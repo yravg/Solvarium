@@ -1,14 +1,14 @@
 // The navigator's content (U03): WBS / OBS tree with counts and critical dots, Views (saved Gantt layouts), Recent. A lazy chunk: the docked panel
 // (NavPanel.jsx) loads it when first opened, the floating window U03Window imports it directly.
 import React, { useEffect, useMemo, useRef, useState } from 'react';
-import { tr } from '../../i18n/index.js';
+import { tr } from '../../i18n/index.ts';
 import { G } from './glyphs.jsx';
 import { usePanels, criticalIds, selectedIds, projectKey } from './adapter.js';
 import * as N from '../logic/navTree.js';
 import * as NF from '../logic/navFilters.js';
 import { structures, maxLevel } from '../logic/selectorBar.js';
 import { NAV_TABS } from '../logic/panels.js';
-import { bestEffort } from '../../util/safe.js';
+import { bestEffort } from '../../util/safe.ts';
 
 const TAB_KEY = { wbs: 'ws.nav.tab_wbs', obs: 'ws.nav.tab_obs', views: 'ws.nav.tab_views', recent: 'ws.nav.tab_recent' };
 const TAB_IC = { wbs: 'tree', obs: 'org', views: 'views', recent: 'clock' };

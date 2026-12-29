@@ -4,7 +4,7 @@
 // Trust boundary: a message is heard only from our own frame on our own origin, and a save only when its bytes are a workbook within the
 // upload limit. A save never changes the accepted book: it becomes a pending change with a cell diff, and a person accepts or rejects it.
 import { readBook, cellText } from './xlgView.js';
-import { MAX_UPLOAD_BYTES } from '../../io/uploadGuard.js';
+import { MAX_UPLOAD_BYTES } from '../../io/uploadGuard.ts';
 
 export const MAX_DIFF = 500, MAX_LOG = 100;
 

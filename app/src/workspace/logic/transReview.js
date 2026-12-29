@@ -4,7 +4,7 @@
 // locale tables and the REVIEWED list (i18n/index.js) are shipped source, not stored data.
 // ASSUMED: the review scope is the ws.* keys of the locale table (the keys the draft tables add for the feature windows); decisions persist as a per-locale JSON in
 //   the F50 per-user pref; the viewer role reads, planner and admin review; a text over 130 % of the English length (from 12 characters) warns but may be accepted.
-import { LOCALES, REVIEWED } from '../../i18n/index.js';
+import { LOCALES, REVIEWED } from '../../i18n/index.ts';
 
 export const SCOPE = 'ws.';
 export const LONG_RATIO = 1.3, LONG_FROM = 12;

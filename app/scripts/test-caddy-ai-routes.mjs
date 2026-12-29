@@ -57,7 +57,7 @@ for (const tid of ['f215-launch-f217', 'f215-launch-f173', 'f215-launch-f216', '
   assert.ok(f215.includes(`data-testid="${tid}"`), `F215Window must include quick-launch button ${tid}`);
 }
 
-const homeDesk = read('app/src/views/homeDesk.js');
+const homeDesk = read('app/src/views/homeDesk.ts');
 assert.ok(homeDesk.includes('caps.localCli === false'), 'homeDesk.js must skip /api/agents/cli probe when localCli is false');
 
 console.log('test-caddy-ai-routes: all assertions passed');

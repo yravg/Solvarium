@@ -7,7 +7,7 @@
 import React from 'react';
 import { Stage, Window, Bar, Text, Collapse, Stream, Check, Button } from './kit/index.ts';
 import { G } from '../../workspace/shell/glyphs.jsx';
-import { tr, addStrings } from '../../i18n/index.js';
+import { tr, addStrings } from '../../i18n/index.ts';
 import strings from '../../i18n/ws/tutorials.json' with { type: 'json' };
 import './stage.css';
 

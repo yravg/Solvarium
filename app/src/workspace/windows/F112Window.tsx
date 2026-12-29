@@ -3,7 +3,7 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import { asPlannedAsBuilt, asBuiltMd, MIP_ASBUILT } from '../../analysis/forensics/asBuilt.ts';
 import { withBaselineRevision } from '../../analysis/forensics/baselineRevision.ts';
-import { loadRevisions } from '../../views/analysis/forensics/useRevisions.js';
+import { loadRevisions } from '../../views/analysis/forensics/useRevisions.ts';
 import { download } from '../../analysis/forensics/xlsx.ts';
 import { useAppRev, Btn, Sec, Kpi, Chip, Check, signed, showInGantt } from './c04kit.tsx';
 

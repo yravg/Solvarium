@@ -2,7 +2,7 @@
 // (navigation, density, KPI strip, the "where did every tab go" table) and the search button. The grouped ribbon (Ribbon.jsx) is the default navigation (owner choice, Option A);
 // the flat tab row stays available; Header.jsx chooses between them from the header option 'nav'.
 import React from 'react';
-import { tr, addStrings } from '../../i18n/index.js';
+import { tr, addStrings } from '../../i18n/index.ts';
 import hx from '../../i18n/ws/headerx.json' with { type: 'json' };
 import { G } from './glyphs.jsx';
 import { engineView, engineCopy } from '../logic/headerChip.js';

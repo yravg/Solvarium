@@ -1,10 +1,10 @@
 // Development shelf panels (C2): the run panel in the side area, and the update cycle block in a project's Detail. Logic in devFolder.ts.
 import React, { useEffect, useState } from 'react';
-import { Btn, k } from './a1.jsx';
+import { Btn, k } from './a1.tsx';
 import { tr } from '../i18n/index.js';
 import { runDev, ensureDevProject, saveDevRun, CADENCES, defaultCadence, nextDue, runProjectUpdate } from './devFolder.ts';
 import { Explore } from './ExploreScenarios.tsx';
-import { fmtDate } from './store.js';
+import { fmtDate } from './store.ts';
 
 const BtnComp = Btn as (props: Record<string, any>) => React.ReactElement;
 

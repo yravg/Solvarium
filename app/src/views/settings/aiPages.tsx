@@ -33,7 +33,7 @@ import {
   fetchJsonSafe,
   filterRunnableSpecialists,
 } from '../../workspace/windows/f215Model.ts';
-import { bestEffort } from '../../util/safe.js';
+import { bestEffort } from '../../util/safe.ts';
 import paStrings from '../../i18n/ws/pageagent.json' with { type: 'json' };
 import f215Strings from '../../i18n/ws/f215.json' with { type: 'json' };
 import markAnthropic from './marks/vendor-anthropic.svg';

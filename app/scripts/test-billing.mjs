@@ -1,6 +1,6 @@
 // Plans, billing, legal and webhooks (Phase 3, M13-M14). Usage: node scripts/test-billing.mjs
 import * as E from '../src/engine/engine.js';
-import { createStore } from '../src/projects/store.js';
+import { createStore } from '../src/projects/store.ts';
 import { PLANS, planFor, isUnlimited, BUYABLE, priceFor } from '../src/billing/plans.js';
 import { decide } from '../src/analysis/reports/plan.ts';
 import { FREE_PLAN } from '../src/analysis/reports/plan.ts';

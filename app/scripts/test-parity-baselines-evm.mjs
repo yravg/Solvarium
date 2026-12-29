@@ -27,7 +27,7 @@ import { solveTimeCpm } from '../src/analysis/parity/timeCpm.js';
 import { outOfSequence } from '../src/analysis/forensics/oos.ts';
 import { evaCompute, indicators } from '../src/workspace/logic/eva.js';
 import { computeSimpleKpis, computeStatusPack } from '../src/analysis/reports/simpleBrief.ts';
-import { reviveProject, serializeProject } from '../src/projects/store.js';
+import { reviveProject, serializeProject } from '../src/projects/store.ts';
 
 const HERE = dirname(fileURLToPath(import.meta.url));
 const PKG_DIR = join(HERE, '..', 'src', 'engine', 'wasm', 'pkg');

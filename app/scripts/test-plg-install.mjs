@@ -9,7 +9,7 @@ import { spiderToProject } from '../src/io/spider.js';
 import { openRegistry, memoryBackend } from '../src/plugins/localRegistry.js';
 import { inspectPackage, consentModel, installPackage, uninstallPackage, installFromPost } from '../src/workspace/logic/extInstall.js';
 import { makeApi } from '../src/workspace/api.js';
-import { setRole } from '../src/projects/role.js';
+import { setRole } from '../src/projects/role.ts';
 
 let pass = 0, fail = 0;
 const ok = (c, m) => { if (c) pass++; else { fail++; console.log('FAIL  ' + m); } };

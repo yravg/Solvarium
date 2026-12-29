@@ -4,12 +4,12 @@
 // feature registry (workspace/features/*.js: one "open" command per screen, keyed by its hotkey) and the View menu sections
 // (logic/viewMenu.js) plus the main tabs. Pure JS (the App instance is duck-typed): node tests build it on a stub app.
 import { mspFinishDay } from '../../analysis/parity/mspProgress.ts';
-import { tr, LOCALES } from '../../i18n/index.js';
-import { setLocale } from '../../i18n/index.js';
+import { tr, LOCALES } from '../../i18n/index.ts';
+import { setLocale } from '../../i18n/index.ts';
 import { normCombo } from './locale.js';
 import { openHelp } from '../../help/open.js';
 import { openGlossaryDrawer } from '../../help/plannerGlossaryCore.js';
-import { isoAddDays } from '../../util/dates.js';
+import { isoAddDays } from '../../util/dates.ts';
 import { buildViewMenu } from './viewMenu.js';
 import { canon, formatCombo, conflictsFor, effectiveKeys } from './keys.js';
 import { getQuick } from './quick.js';
@@ -25,7 +25,7 @@ import { withAliases } from './paletteAliases.js';
 import { NA_TEXT, PLAT, ROW_REASON, kid } from './rowTexts.js';
 import { readRibbon, setRibbon } from './ribbonPref.js';
 import { capLockReason } from './editions.js';
-import { firstLookOn, setFirstLookOn } from '../../agent/firstLookOn.js';
+import { firstLookOn, setFirstLookOn } from '../../agent/firstLookOn.ts';
 import { calcState } from './calcState.js';
 
 const label = (id, vals) => tr('ws.cmd.' + kid(id), vals);

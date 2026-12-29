@@ -1,6 +1,6 @@
 // Shell helpers: predecessor text, P6 date format, next-step picker. Usage: npm run test:shell
-import { parsePredText, describeLinks } from '../src/util/preds.js';
-import { fmtDayP6, pickNextAction } from '../src/util/shell.js';
+import { parsePredText, describeLinks } from '../src/util/preds.ts';
+import { fmtDayP6, pickNextAction } from '../src/util/shell.ts';
 import { onChunkError, shouldReload, GUARD_MS } from '../src/util/chunkReload.ts';
 import { dismissOn } from '../src/util/dismiss.ts';
 
@@ -41,7 +41,7 @@ ok(pickNextAction({ ...base, kind: 'leveled', hasDeadline: false, penalty: 0, ga
 
 console.log('uploadGuard (T-12-03)');
 {
-  const { guardUpload, sizeProblem, MAX_UPLOAD_BYTES } = await import('../src/io/uploadGuard.js');
+  const { guardUpload, sizeProblem, MAX_UPLOAD_BYTES } = await import('../src/io/uploadGuard.ts');
   const enc = (t) => new TextEncoder().encode(t);
   const exe = new Uint8Array([0x4D, 0x5A, 0x90, 0, 3, 0, 0, 0]);
   ok(/named \.xer but its content/.test(guardUpload(exe, 'plan.xer') || ''), 'renamed .exe as .xer is refused, naming the reason');

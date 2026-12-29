@@ -3,9 +3,9 @@
 // kind: 'resources' (Add resource, Import), 'baseline' (Set baseline), 'risks' (Run Monte Carlo); or pass title, body and actions yourself.
 // Strings are ws.dc.es_<kind>_*. The look is the `.w3 .empty` rule of windows/w3win.css (a window that adopts it wraps itself in `.w3`).
 import React from 'react';
-import { tr } from '../i18n/index.js';
+import { tr } from '../i18n/index.ts';
 import { EmptyState as Empty } from '../design/ui/index.jsx';
-import { openDemoProject } from '../projects/demo.js';
+import { openDemoProject } from '../projects/demo.ts';
 
 export const ES_COPY = {
   activities: {

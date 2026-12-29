@@ -4,7 +4,7 @@
 //   readSolx(bytes)            -> { ok, manifest?, files?: { path: Uint8Array }, errors }   validated, every entry path checked
 //   writeSolx(manifest, files) -> Uint8Array   deterministic (sorted entries, fixed time): the same input gives the same bytes; throws on an invalid manifest
 import { zipSync } from 'fflate';
-import { safeUnzip } from '../io/safeZip.js';
+import { safeUnzip } from '../io/safeZip.ts';
 import { MANIFEST_FILE, MAX_ENTRIES, MAX_PACKAGE_BYTES, MAX_FILE_BYTES, parseManifest, validateManifest, pathError } from './manifest.js';
 
 const FIXED_TIME = new Date(2026, 0, 1); // local time on purpose: fflate writes local hours, so a UTC date gives other bytes in another time zone

@@ -1,6 +1,6 @@
 import React, { useEffect, useId, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
-import { tr } from '../i18n/index.js';
+import { tr } from '../i18n/index.ts';
 import { openGlossaryDrawer, requestOpenGuide } from './plannerGlossaryCore.js';
 import { openGuideById } from './plannerGuidesMap.js';
 import { resolveTermInfo } from './termInfo.ts';

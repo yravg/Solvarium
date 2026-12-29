@@ -346,7 +346,7 @@ await t('c09 strings: same keys in en and id, every key the windows use exists',
   const ph = (s) => (s.match(/\{[a-z]+\}/g) || []).sort().join();
   ok(ke.every(k => ph(S.en[k]) === ph(S.id[k])), 'same {placeholders} in both languages');
   const miss = new Set(), pre = new Set();
-  for (const file of ['F66Window.tsx', 'F60Window.jsx', 'F43Window.jsx', 'F63Window.tsx']) {
+  for (const file of ['F66Window.tsx', 'F60Window.tsx', 'F43Window.tsx', 'F63Window.tsx']) {
     const src = fs.readFileSync(new URL('../src/workspace/windows/' + file, import.meta.url), 'utf8');
     for (const m of src.matchAll(/'(ws\.(?:mc|scn|risk|tgt)\.[A-Za-z0-9_]+)'( ?\+)?/g)) { if (m[2]) pre.add(m[1]); else if (!S.en[m[1]]) miss.add(m[1]); }
   }

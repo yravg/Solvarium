@@ -315,7 +315,7 @@ await t('F12 Gantt SVG / HTML and Spider tables from the dialog (SP-14-10, SP-14
 const IW = await import('../src/workspace/logic/importWizard.js');
 const { writeXER, projectToXER } = await import('../src/io/xer.js');
 const { writeXlsx } = await import('../src/analysis/quality/xlsx.ts');
-const { saveLearned, loadLearned } = await import('../src/io/xlsxAiMap.js');
+const { saveLearned, loadLearned } = await import('../src/io/xlsxAiMap.ts');
 const { loadKit } = await import('./agent-harness.mjs');
 const f8 = (name, text) => ({ name, bytes: enc(text) });
 const riversideXer = () => { const p = riverside(), cpm = E.solveCPM(p); return projectToXER(p, cpm, { cpm, start: new Date('2024-07-15T00:00:00Z') }); };

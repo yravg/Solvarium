@@ -1,5 +1,5 @@
 import React, { useEffect, useMemo, useState } from 'react';
-import { getSkills, loadSkills, subscribe } from '../chat/skillStore.js';
+import { getSkills, loadSkills, subscribe } from '../chat/skillStore.ts';
 import { bestEffort } from '../../util/safe.js';
 import {
   buildInitialParamValues,

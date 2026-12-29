@@ -111,7 +111,7 @@
   "learn.l2.s3.title": "Ajoutez un lien Finish-to-Finish (FF)",
   "learn.l2.sub": "Reliez les activités en FS, SS + décalage et FF.",
   "learn.l2.title": "Relier les tâches (FS, SS, FF + décalage)",
-  "learn.l3.s1.body": "Appuyez sur F9 (ou ouvrez le rapport F10) pour lancer le calcul aller-retour du Critical Path.",
+  "learn.l3.s1.body": "Appuyez sur F9 ou choisissez Calculer. Si les options de planification (F19) s’ouvrent, lancez-y le calcul CPM.",
   "learn.l3.s1.hint": "Comme F9 dans Classic Layout, cela calcule dates au plus tôt/tard et Total Float.",
   "learn.l3.s1.title": "Lancez le calcul du planning (F9)",
   "learn.l3.s2.body": "Passez au Gantt et cliquez sur une barre rouge critique (Total Float = 0 jour).",

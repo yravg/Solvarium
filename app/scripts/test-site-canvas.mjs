@@ -12,9 +12,9 @@ import { groupKeyOf, structuresAvailable, blockKeys } from '../src/analysis/gant
 import { normalizeSettings, STRUCTURES } from '../src/analysis/gantt/settings.js';
 import { findSolutions } from '../src/agent/workflow/explore.js';
 import * as E from '../src/engine/engine.js';
-import { scheduleApi } from '../src/agent/scheduleApi.js';
+import { scheduleApi } from '../src/agent/scheduleApi.ts';
 import { checkSpec } from '../src/agent/scheduleBuilder.js';
-import { packById } from '../src/agent/industry/index.js';
+import { packById } from '../src/agent/industry/index.ts';
 const { airl, solveCPM } = E;
 import { readFileSync } from 'node:fs';
 

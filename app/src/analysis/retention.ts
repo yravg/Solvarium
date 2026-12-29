@@ -3,8 +3,8 @@
 // edits or hides an entry: an admin removes flagged rows by hand and that removal is itself logged.
 // The period is informational: the audit log keeps every row whatever it says. A project override is keyed by
 // the project code (the same value the audit rows carry), never the display name.
-import { createAuditLog } from '../projects/auditLog.js';
-import { canManage } from '../projects/role.js';
+import { createAuditLog } from '../projects/auditLog.ts';
+import { canManage } from '../projects/role.ts';
 
 export const DEFAULT_YEARS = 7;
 export const MAX_YEARS = 99;

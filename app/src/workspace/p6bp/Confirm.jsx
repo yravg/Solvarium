@@ -1,6 +1,6 @@
 // One confirm dialog for the P6 prompts. Esc and the backdrop are No. The default button takes focus.
 import React, { useState } from 'react';
-import { tr, addStrings } from '../../i18n/index.js';
+import { tr, addStrings } from '../../i18n/index.ts';
 import pack from '../../i18n/ws/p6bp13a.json' with { type: 'json' };
 import { useDialog } from './dlg.js';
 import { promptOf } from './prompts.js';

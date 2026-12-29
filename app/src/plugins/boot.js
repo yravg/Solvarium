@@ -8,7 +8,7 @@
 //   bootExtensions(app, { registry, policy, killList, request, org, storage }) -> Promise<{ registry, refused, off }>
 //     registers every enabled record the policy allows, then follows install / update / enable / uninstall of the registry until off();
 //     policy / killList given = used as they are, else loaded (orgStore.js loadPolicy)
-import { bestEffort } from '../util/safe.js';
+import { bestEffort } from '../util/safe.ts';
 import { openRegistry } from './localRegistry.js';
 import { activate, deactivate } from './runtime.js';
 import { refusal, effectiveManifest, trustOf } from './policy.js';

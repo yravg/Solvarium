@@ -3,7 +3,7 @@
 // are never edited by a template; this registry only handles files they refuse. Built-in templates are frozen; learned
 // ones (phase 2) are added beside them and can never replace a built-in id.
 import { strFromU8 } from 'fflate';
-import { safeUnzip } from './safeZip.js';
+import { safeUnzip } from './safeZip.ts';
 import { toU8, listSheets, parseSharedStrings, isDate1904, parseSheet, sheetCandidates, buildTaskProject, parseTextDate } from './xlsxGantt.js';
 
 export interface ImportTemplate {

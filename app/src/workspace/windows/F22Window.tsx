@@ -4,7 +4,7 @@
 import React from 'react';
 import { normalizeSettings, LABEL_FIELDS } from '../../analysis/gantt/settings.js';
 import { menuModel, LINK_TYPES } from '../logic/ganttEdit.js';
-import { useRole } from '../../projects/role.js';
+import { useRole } from '../../projects/role.ts';
 import { Badge, Section, WinFrame, C, mono, useAppRev } from './c03ui.tsx';
 import type { C03Api } from './c03ui.tsx';
 

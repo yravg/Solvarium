@@ -7,7 +7,7 @@ import { emptyInputs, readTemplate, applyTemplate, priceProject, templateSheets,
 import { writeXlsx, download } from '../../../analysis/forensics/xlsx.ts';
 import { baseOf, inputsFor, saveSetup, markSetupReviewed, idxDate, dateIdx, isoDate, contractRowsFromRegister, contractImportPreview } from '../../../analysis/timecost/model.ts';
 import { loadRegister, contractCalendar } from '../../../analysis/forensics/eot.ts';
-import { projectKey } from '../forensics/useRevisions.js';
+import { projectKey } from '../forensics/useRevisions.ts';
 import { tr } from '../../../i18n/index.js';
 import { validateCrashInputs } from '../../../crash/validate.js';
 

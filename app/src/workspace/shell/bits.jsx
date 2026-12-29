@@ -1,6 +1,6 @@
 // Small shared pieces of the shell panels: date stamp, #mention chips, the resource histogram.
 import React, { useMemo } from 'react';
-import { tr } from '../../i18n/index.js';
+import { tr } from '../../i18n/index.ts';
 import * as I from '../logic/inspector.js';
 import * as H from '../logic/histogram.js';
 

@@ -1,6 +1,6 @@
 // test:perf-subrows - F34 Performance Input for assignments, teams and materials, and the progress rules (W-37; PRD PRG-001, PRG-003, PRG-007).
 // Expected values are hand-written. Real Spider exports are not needed: the rows come from the model, no export carries a performance-input record.
-import '../src/i18n/ws/register.js';
+import '../src/i18n/ws/register.ts';
 import * as E from '../src/engine/engine.js';
 import * as P from '../src/workspace/logic/perfInput.js';
 import { addMaterial, addEntry, emptyMaterials } from '../src/workspace/logic/materials.js';

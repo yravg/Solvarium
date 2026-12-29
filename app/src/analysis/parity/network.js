@@ -9,7 +9,7 @@ import { applyMspReplay } from './mspProgress.ts';
 import { mppMinuteShifts, mppReplayDataDate, mppTime } from '../../io/mppProgress.ts';
 import { parseXER, parseP6Date } from '../../io/xer.js';
 import { parseSpiderJSON, spiderLoad, parseSpiderDate, readSpiderCalendarModel, spiderShiftsFn, intersectShifts } from '../../io/spider.js';
-import { readSchedOptions, pickProject, projectSelection } from '../../io/schedOptions.js';
+import { readSchedOptions, pickProject, projectSelection } from '../../io/schedOptions.ts';
 import { WorkCalendar } from './timeCpm.js';
 import { milestoneKind } from '../../engine/engine.js';
 import { branchState, linkLive } from './branches.ts';
@@ -41,7 +41,7 @@ export function parseShifts(data) {
 }
 const p6dow = (dayMs) => new Date(dayMs).getUTCDay() + 1;
 
-// readSchedOptions / pickProject live in io/schedOptions.js (shared with the XER importer); re-exported here.
+// readSchedOptions / pickProject live in io/schedOptions.ts (shared with the XER importer); re-exported here.
 export { readSchedOptions, pickProject };
 
 const TYPE = { TT_Mile: 'start', TT_FinMile: 'finish', TT_LOE: 'loe', TT_WBS: 'wbs' };

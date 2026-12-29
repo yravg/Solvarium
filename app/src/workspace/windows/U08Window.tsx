@@ -10,7 +10,7 @@ import { compare, barBox, deltaText } from '../logic/sideBySide.js';
 import { sideDiff, bringActivities, bringResource, missingResources } from '../logic/versionBring.js';
 import { injectCss } from './injectCss.ts';
 import css from './w3win.css?inline';
-import { keyActivate } from '../../util/keyActivate.js';
+import { keyActivate } from '../../util/keyActivate.ts';
 import type { WinApi, WinWindowProps } from './winApi.ts';
 
 injectCss('w3win', css);

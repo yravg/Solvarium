@@ -5,7 +5,7 @@
 import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import * as D from '../src/workspace/logic/homeDrop.js';
-import { guardUpload, MAX_UPLOAD_BYTES, CONTEXT_EXTS, PHOTO_EXTS } from '../src/io/uploadGuard.js';
+import { guardUpload, MAX_UPLOAD_BYTES, CONTEXT_EXTS, PHOTO_EXTS } from '../src/io/uploadGuard.ts';
 import home from '../src/i18n/ws/home.json' with { type: 'json' };
 
 let fails = 0;

@@ -1,7 +1,7 @@
 // Docked navigator panel (U03): open / fold to a 28 px strip / close, pin or auto-hide; its content, NavBody, is a lazy chunk loaded when the panel is
 // first opened.
 import React, { lazy, useEffect, useRef, useState } from 'react';
-import { tr } from '../../i18n/index.js';
+import { tr } from '../../i18n/index.ts';
 import { G } from './glyphs.jsx';
 import { usePanels } from './adapter.js';
 import { LazyBody } from './LazyBody.jsx';

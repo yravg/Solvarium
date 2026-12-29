@@ -1,5 +1,5 @@
 import React from 'react';
-import { tr } from '../../i18n/index.js';
+import { tr } from '../../i18n/index.ts';
 import { fontsOf, lookOf, legend, Svg, head, pathOf, clip, textW } from './kit.jsx';
 
 // DFS-030 structure forms (canvas F12): time x location (one line per crew through the locations, the same location at the same time boxed

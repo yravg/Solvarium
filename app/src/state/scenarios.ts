@@ -5,7 +5,7 @@ import { DS_LABEL, lsRead } from './shared.ts';
 import { activeScheme } from '../analysis/quality/schemeStore.ts';
 import { dcmaSummary, runHealth, schemeLabel } from '../agent/dcma.js';
 import { loopBlock } from '../analysis/quality/integrity.ts';
-import { logAudit } from '../projects/auditLog.js';
+import { logAudit } from '../projects/auditLog.ts';
 import { scenarioLimit } from '../util/userPrefs.ts';
 import { keepList, persistList } from '../workspace/logic/scenarioStore.js';
 import { scenarioMeta } from '../workspace/logic/scenarioOps.js';
@@ -319,7 +319,7 @@ export const scenarioActions: MethodGroup = {
       store: c && c.proj ? { openId: c.proj.id } : null, meta: { name: c && c.proj ? '' : st.datasetKey === 'custom' && c ? '⬆ ' + String(st.customName || 'imported').replace(/.[^.]*$/, '').slice(0, 12) + ' · ' + (st.customKind || 'SM') : DS_LABEL[st.datasetKey] || st.datasetKey },
     }); // = switchLabel, the Metrics view's attach key
   },
-  // Audit trail row for a DCMA run (projects/auditLog.js). Project / version are the open saved version when there is one. Never throws.
+  // Audit trail row for a DCMA run (projects/auditLog.ts). Project / version are the open saved version when there is one. Never throws.
   auditDcma(this: any, label: string, findings: unknown[], c: { pass: number; warn: number; fail: number }): void {
     try {
       const pr = this._custom && this._custom.proj;

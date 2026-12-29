@@ -3,7 +3,7 @@
 //
 // Usage: npm run test:ws-c12
 import * as E from '../src/engine/engine.js';
-import '../src/i18n/ws/register.js';
+import '../src/i18n/ws/register.ts';
 import * as FG from '../src/workspace/logic/fragnets.js';
 import * as NB from '../src/workspace/logic/normBooks.js';
 import * as RM from '../src/workspace/logic/resModel.js';
@@ -366,7 +366,7 @@ await t('F40 storages: working / baseline / portfolio over the Projects store ro
 
 // ---------------------------------------------------------------- F50 language, locale, date order
 await t('F50 date order: DMY / MDY / YMD, per project, display only', async () => {
-  const { fmtDay, fmtDayOrder } = await import('../src/i18n/format.js');
+  const { fmtDay, fmtDayOrder } = await import('../src/i18n/format.ts');
   eq([fmtDayOrder(LC.SAMPLE_DAY, 'DMY'), fmtDayOrder(LC.SAMPLE_DAY, 'MDY'), fmtDayOrder(LC.SAMPLE_DAY, 'YMD')], ['31/05/2010', '05/31/2010', '2010-05-31'], 'the three orders of 31 May 2010');
   eq(fmtDayOrder(LC.SAMPLE_DAY, 'XYZ'), null, 'an unknown order gives null');
   const d = Date.UTC(2024, 6, 15);
@@ -396,7 +396,7 @@ await t('F50 hot keys: canonical combos, validation, runtime switch', async () =
   eq(LC.validateHotkeys(LC.SPIDER_ANALOGUE).errors, {}, 'the Spider analogue is valid');
   eq(LC.localeForEvent({ pt: 'Alt+Shift+P' }, { code: 'KeyP', altKey: true, shiftKey: true, key: 'P' }), 'pt', 'an event finds its language');
   eq(LC.localeForEvent({ pt: 'Alt+Shift+P' }, { code: 'KeyP', key: 'p' }), null, 'a plain P finds none');
-  const I = await import('../src/i18n/index.js'); const keep = globalThis.localStorage;
+  const I = await import('../src/i18n/index.ts'); const keep = globalThis.localStorage;
   const store = { 'airl.ws.F50.hotkeys': JSON.stringify({ pt: 'Alt+Shift+P' }) };
   globalThis.localStorage = { getItem: (k) => (k in store ? store[k] : null), setItem: (k, x) => { store[k] = String(x); } };
   const win = { listeners: [], addEventListener(n, f) { this.listeners.push(f); } };
@@ -410,7 +410,7 @@ await t('F50 hot keys: canonical combos, validation, runtime switch', async () =
 });
 
 await t('F50 coverage and parity; exports never see the language or the date order', async () => {
-  const I = await import('../src/i18n/index.js');
+  const I = await import('../src/i18n/index.ts');
   const rows = LC.coverageRows();
   eq([rows.length, rows.find(r => r.code === 'en').pct >= 99.9, rows.find(r => r.code === 'en').reviewed, rows.find(r => r.code === 'ja').reviewed], [12, true, true, false], 'twelve languages; English complete and reviewed; ja a machine draft');
   eq(LC.parityStatus({ en: { a: 'x', b: 'y' }, id: { a: 'x' } }), { ok: false, missing: { id: ['b'] }, keys: 2 }, 'a reviewed language missing a key is named');
@@ -530,7 +530,7 @@ await t('F56 reset to defaults (SP-17-11, SP-17-12)', () => {
 
 // ---------------------------------------------------------------- strings: every literal key a c12 window uses, and every tip id, has en + id text
 await t('c12 strings: every key used by a window and every tooltip id exists in en and id', async () => {
-  const { TABLES, loadTable } = await import('../src/i18n/index.js'), fs = await import('node:fs'), dir = new URL('../src/workspace/windows/', import.meta.url);
+  const { TABLES, loadTable } = await import('../src/i18n/index.ts'), fs = await import('node:fs'), dir = new URL('../src/workspace/windows/', import.meta.url);
   const files = fs.readdirSync(dir).filter(f => /^F(40|48|50|56)Window\.(jsx|tsx)$/.test(f));
   ok(files.length >= 1, 'c12 windows found: ' + files.join(', '));
   const miss = [];

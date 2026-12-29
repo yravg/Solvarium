@@ -1,5 +1,5 @@
 import React from 'react';
-import { tr } from '../i18n/index.js';
+import { tr } from '../i18n/index.ts';
 import { Select, Input } from '../design/ui';
 import { PageBar } from '../views/DashCompose.tsx';
 import DashCompose from '../views/DashCompose.tsx';
@@ -12,8 +12,8 @@ import Recreate from './Recreate.jsx';
 import { TEMPLATES, applyTemplate } from './templates.js';
 import { toDescription } from './convert.js';
 import { writeXlsx, XLSX_MIME } from '../analysis/quality/xlsx.ts';
-import { downloadFile } from '../util/download.js';
-import { bestEffort } from '../util/safe.js';
+import { downloadFile } from '../util/download.ts';
+import { bestEffort } from '../util/safe.ts';
 import Chart, { ValuesTable } from './Chart.jsx';
 import { ADDIN } from './describe.js';
 import { galleryTemplates, tileState, tileWindows, codeTileDescription, sharePost, sourceOf } from './addins.js';

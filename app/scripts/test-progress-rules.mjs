@@ -2,7 +2,7 @@
 // Productivity activities use volume done and remaining; remaining duration is recomputed from the remaining volume), on the F34 table
 // (perfInput.applyInput) and on the script path PROJMONITORFILEEXPORT / IMPORT / APPLY. Hand-computed, synthetic. No client data.
 // Usage: node scripts/test-progress-rules.mjs   (npm run test:progress-rules)
-import '../src/i18n/ws/register.js';
+import '../src/i18n/ws/register.ts';
 import * as E from '../src/engine/engine.js';
 import * as P from '../src/workspace/logic/perfInput.js';
 import { createSession, memFs } from '../src/workspace/logic/cmdSession.js';

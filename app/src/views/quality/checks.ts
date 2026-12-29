@@ -4,7 +4,7 @@
 import * as E from '../../engine/engine.js';
 import { PRESETS } from '../../agent/presets.js';
 import { fillSkill, parses } from '../../agent/skillEval.js';
-import { bestEffort } from '../../util/safe.js';
+import { bestEffort } from '../../util/safe.ts';
 
 export const SOLVER_CHECK_KEY = 'airl.quality.solvercheck.v1';
 

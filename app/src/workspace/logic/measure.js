@@ -11,7 +11,7 @@
 import * as E from '../../engine/engine.js';
 import { dayOf, isoOf } from './projectProps.js';
 import { kindOf, isWork, emptyInput } from './perfInput.js';
-import { safeUnzip } from '../../io/safeZip.js';
+import { safeUnzip } from '../../io/safeZip.ts';
 import { toU8, listSheets, parseSharedStrings, parseSheet, serialToIso } from '../../io/xlsxGantt.js';
 
 export const CHANNELS = [

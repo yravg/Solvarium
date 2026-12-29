@@ -95,7 +95,7 @@ console.log('GEN-006 template picker: a corporate template filled from project p
 {
   const T = await import('../src/workspace/logic/templateLib.js');
   const { openBuilt, trIn } = await import('../src/agent/scheduleBuilder.js');
-  const { createStore } = await import('../src/projects/store.js');
+  const { createStore } = await import('../src/projects/store.ts');
   const { readFileSync } = await import('node:fs');
   const mem = () => { const m = new Map(); return { getItem: k => (m.has(k) ? m.get(k) : null), setItem: (k, v) => m.set(k, String(v)), removeItem: k => m.delete(k) }; };
   const at = [{ start: '2026-03-02' }, '2026-01-01'];

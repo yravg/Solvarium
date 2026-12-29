@@ -13,8 +13,8 @@ import { openOrgLibrary } from '../../../analysis/quality/benchmarkSync.ts';
 import { download } from '../../../analysis/quality/xlsx.ts';
 import { tr } from '../../../i18n/index.js';
 import { Select } from '../../../design/ui';
-import { keyActivate } from '../../../util/keyActivate.js';
-import { fileStem } from '../../../util/fileStem.js';
+import { keyActivate } from '../../../util/keyActivate.ts';
+import { fileStem } from '../../../util/fileStem.ts';
 
 interface BenchFilter {
   sector: string | null;

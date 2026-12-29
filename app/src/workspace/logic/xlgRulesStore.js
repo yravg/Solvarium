@@ -5,7 +5,7 @@
 // through io/safeZip.js (size caps) and rulesStd.fromSolstd (validated flat copy owned by the importing tenant).
 import { strToU8, strFromU8, zipSync } from 'fflate';
 import { writeXlsx } from '../../analysis/quality/xlsx.ts';
-import { safeUnzip } from '../../io/safeZip.js';
+import { safeUnzip } from '../../io/safeZip.ts';
 import { toSolstd, fromSolstd } from '../../analysis/xlg/rulesStd.ts';
 import { LIBRARY, PINS, SCHEMES } from '../../analysis/xlg/rulesDemo.ts';
 import { buildCore } from './xlgRules.js';

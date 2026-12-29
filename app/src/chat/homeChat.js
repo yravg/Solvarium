@@ -8,8 +8,8 @@
 //   pickerRows, compareMax, compareStart, compareToggle, canCompare, modelChip, localModels   the model picker (CH02)
 //   costHint, costTotal                  per-reply and per-run cost (CHS-013, 042): credits in credits mode, tokens with a key
 //   colsInit, colsReduce, running, retryEvent   compare columns driven by streamTurn events (CH03, chat-contract.md)
-import { bucketSessions } from '../agent/sessions.js';
-import { PRESETS, fillPreset } from '../agent/presets.js';
+import { bucketSessions } from '../agent/sessions.ts';
+import { PRESETS, fillPreset } from '../agent/presets.ts';
 
 const GROUP = { Today: 'today', Yesterday: 'yesterday', 'Last 7 days': 'week', Older: 'older' };
 const pinFirst = (a, b) => (b.pinned ? 1 : 0) - (a.pinned ? 1 : 0) || (b.updated || 0) - (a.updated || 0);

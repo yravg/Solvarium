@@ -2,7 +2,7 @@
 // object on the right, as a grid of coloured icons in titled groups (logic/navMode.js SPIDER_GROUPS). Shown instead of the grouped ribbon when the header's Navigation switch says "Project tree"; the switch (NavSeg) is always on screen, so the ribbon is one click away.
 // Lazy chunk (Header loads it only in tree mode). Logic: logic/navMode.js. Opening an object: double-click or Enter on its row; a project that fails to open stays in the list with its reason, Retry or Hide.
 import React from 'react';
-import { tr } from '../../i18n/index.js';
+import { tr } from '../../i18n/index.ts';
 import { G } from './glyphs.jsx';
 import { TI } from './treeIcons.jsx';
 import { FEATURES } from '../features.js';
@@ -10,9 +10,9 @@ import { openFeature } from '../open.js';
 import { bus } from '../components/useBus.js';
 import { lockOf } from '../logic/editions.js';
 import { recentExports } from '../../analysis/reports/manifest.ts';
-import { bestEffort } from '../../util/safe.js';
+import { bestEffort } from '../../util/safe.ts';
 import { readSolvKey } from '../../util/storageMigrate.ts';
-import { isDemoGalleryProject } from '../../projects/store.js';
+import { isDemoGalleryProject } from '../../projects/store.ts';
 import * as NM from '../logic/navMode.js';
 
 const clampW = (w) => Math.max(160, Math.min(520, w));

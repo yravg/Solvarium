@@ -15,8 +15,8 @@ import { exportVersionXER } from '../src/io/xerExport.ts';
 import { xerUserData } from '../src/workspace/logic/importWizard.js';
 import { saveField, setUserValue } from '../src/workspace/logic/userFields.js';
 import { applyProps } from '../src/workspace/logic/activityProps.js';
-import { createStore } from '../src/projects/store.js';
-import wsStrings from '../src/i18n/ws/index.js';
+import { createStore } from '../src/projects/store.ts';
+import wsStrings from '../src/i18n/ws/index.ts';
 import { rawPlugin } from './lib-esbuild-raw.mjs';
 
 let n = 0; const ok = (c, m) => { assert.ok(c, m); n++; };

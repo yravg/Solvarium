@@ -19,7 +19,7 @@ import { inspectPackage, consentModel, installPackage } from '../src/workspace/l
 import { makeApi } from '../src/workspace/api.js';
 import { callerMax } from '../src/agent/tiers.ts';
 import { MENU } from '../src/workspace/logic/homeMenu.js';
-import { PRESETS } from '../src/agent/presets.js';
+import { PRESETS } from '../src/agent/presets.ts';
 import { nodeSkillWorker } from './lib-skill-worker.mjs';
 import mods from '../src/i18n/ws/mods.json' with { type: 'json' };
 import { buildPacks } from './build-extensions.mjs';
@@ -330,7 +330,7 @@ const hash = (p) => JSON.stringify(p.activities);
   ok(junk.mode === 'rules' && chat.opened.at(-1)[1].make.threshold === 5, 'a model answer that is not a valid plan: the offline template stays');
   chat.modelStore = { chat: async () => ({ text: '{"template":"band","threshold":1}' }) };
   ok((await makeModTurn(chat, 'make a mod that deletes the milestones')).warn, 'the model cannot lift the read-only refusal');
-  for (const f of ['src/plugins/makeMod.js', 'src/plugins/makeModChat.js', 'src/views/mods/ModDraft.jsx']) {
+  for (const f of ['src/plugins/makeMod.js', 'src/plugins/makeModChat.js', 'src/views/mods/ModDraft.tsx']) {
     const s = readFileSync(new URL('../' + f, import.meta.url), 'utf8');
     ok(!/modHost|jsCommand|skillSandbox|runMod|runSkill|changes\.propose|wsCommit|innerHTML/.test(s.replace(/^\/\/.*$/gm, '')), f + ': never runs a draft, never writes');
   }
@@ -343,7 +343,7 @@ const hash = (p) => JSON.stringify(p.activities);
   const en = Object.keys(mods.en).sort().join(), id = Object.keys(mods.id).sort().join();
   ok(en === id, 'ws.mods: the same keys in EN and ID');
   const used = new Set();
-  for (const f of ['src/views/mods/ModSlots.jsx', 'src/workspace/windows/ModPanelWindow.tsx', 'src/workspace/windows/F184Window.tsx', 'src/plugins/modsCore.js', 'src/plugins/makeMod.js', 'src/plugins/makeModChat.js', 'src/views/mods/ModDraft.jsx']) {
+  for (const f of ['src/views/mods/ModSlots.tsx', 'src/workspace/windows/ModPanelWindow.tsx', 'src/workspace/windows/F184Window.tsx', 'src/plugins/modsCore.js', 'src/plugins/makeMod.js', 'src/plugins/makeModChat.js', 'src/views/mods/ModDraft.tsx']) {
     for (const m of readFileSync(new URL('../' + f, import.meta.url), 'utf8').matchAll(/'(ws\.mods\.[a-z_]*[a-z])'/g)) used.add(m[1]);
   }
   const missing = [...used].filter(k => !(k in mods.en));

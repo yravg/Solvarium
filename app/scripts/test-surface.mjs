@@ -14,7 +14,7 @@ const dataId = new RegExp(map.dataIds);
 let fail = 0;
 const ok = (c, m) => { console.log((c ? '  ok ' : '  FAIL ') + m); if (!c) fail++; };
 
-const walk = (d) => fs.readdirSync(d, { withFileTypes: true }).flatMap(e => (e.isDirectory() ? (e.name === 'i18n' ? [] : walk(path.join(d, e.name))) : /\.jsx?$/.test(e.name) ? [path.join(d, e.name)] : []));
+const walk = (d) => fs.readdirSync(d, { withFileTypes: true }).flatMap(e => (e.isDirectory() ? (e.name === 'i18n' ? [] : walk(path.join(d, e.name))) : /\.[jt]sx?$/.test(e.name) ? [path.join(d, e.name)] : []));
 const code = walk(SRC).map(f => fs.readFileSync(f, 'utf8')).join('\n');
 // a literal id must stay exact, so deleting one control fails even with siblings left; only ids built at run time (`dynamic`, written by --update) pass on their stem
 const strings = new Set(code.match(/(?<=['"`])[^'"`\n]{1,120}(?=['"`])/g)), quoted = (id) => strings.has(id);

@@ -1,7 +1,7 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import type { ChangeEvent, FocusEvent, ReactElement } from 'react';
 import './forensics.css';
-import { useRevisions, useOtherProject } from './useRevisions.js';
+import { useRevisions, useOtherProject } from './useRevisions.ts';
 import { defaultPair } from '../../../analysis/forensics/revisions.ts';
 import { baselineOf } from '../../../workspace/logic/versions.js';
 import { CATS, CAT_LABEL, CHIPS, FIELDS, MIP_DIFF, chipOf, defaultFieldSettings, diffRevisions, registerRows, registerHtml, changeListMd, changeListCsv } from '../../../analysis/forensics/diff.ts';
@@ -12,7 +12,7 @@ import { COMPARE, HISTORY, MOVEMENTS } from '../../../analysis/forensics/demo.ts
 import { writeXlsx, download, rowsCsv } from '../../../analysis/forensics/xlsx.ts';
 import { getLocale, tr } from '../../../i18n/index.js';
 import { diffReport } from '../../../analysis/forensics/diffReport.ts';
-import { DiffReportPanel } from './DiffReportPanel.jsx';
+import { DiffReportPanel } from './DiffReportPanel.tsx';
 import { Field, FilterChips, Select, StatusPill, Table, Th } from '../../../design/ui';
 import { appStore } from '../../../projects/appStore.ts';
 

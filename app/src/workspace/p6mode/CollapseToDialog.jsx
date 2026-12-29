@@ -3,7 +3,7 @@
 // Mounted on its own root so it works from the ribbon as well as from the P6 menu bar.
 import React, { useState } from 'react';
 import { createRoot } from 'react-dom/client';
-import { tr } from '../../i18n/index.js';
+import { tr } from '../../i18n/index.ts';
 import { useDialog } from '../p6bp/dlg.js';
 
 function CollapseToDialog({ levels, def, onAnswer }) {

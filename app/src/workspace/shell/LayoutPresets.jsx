@@ -3,7 +3,7 @@
 // "Save current as template" (what is open now, saved under a name) and rename / delete of the user's own.
 import React from 'react';
 import { createPortal } from 'react-dom';
-import { tr, addStrings } from '../../i18n/index.js';
+import { tr, addStrings } from '../../i18n/index.ts';
 import p6bp10 from '../../i18n/ws/p6bp10.json' with { type: 'json' };
 import p6bp11 from '../../i18n/ws/p6bp11.json' with { type: 'json' };
 import p6bp230 from '../../i18n/ws/p6bp230.json' with { type: 'json' };
@@ -17,10 +17,10 @@ import { LAYOUTS, layoutPatch, snapshot, saveCustom, renameCustom, deleteCustom,
 import { useDialog } from '../p6bp/dlg.js';
 import { G } from './glyphs.jsx';
 import { SugCard, toastHost } from './Favs.jsx';
-import { readAccount, isDemoSandbox } from '../../projects/account.js';
+import { readAccount, isDemoSandbox } from '../../projects/account.ts';
 import { recommendLayout, importSourceOf, projectKeyOf, recDismissed, writeRecOff, accountName, exportRow, rowPlf, plfFileName } from '../p6bp/openLayout.js';
 import HelpDot from '../../help/HelpDot.jsx';
-import { bestEffort } from '../../util/safe.js';
+import { bestEffort } from '../../util/safe.ts';
 addStrings(p6bp10); // the menu can open before the late string chunk arrives
 addStrings(p6bp232);
 addStrings(p6bp11);

@@ -2,7 +2,7 @@
 // layout) and the 76 px ribbon of the active group. Data from logic/ribbon.js; actions run through barActions.runAct, so nothing is re-implemented.
 import React from 'react';
 import { createPortal } from 'react-dom';
-import { tr } from '../../i18n/index.js';
+import { tr } from '../../i18n/index.ts';
 import * as HN from '../logic/headerNav.js';
 import { styleBars, styleOf, tbOn, dedupeRibbonBars } from '../logic/styleBars.js';
 import { currentMode } from '../logic/modes.js';
@@ -35,7 +35,7 @@ import { menusDropdown } from '../logic/ribbonMenus.js';
 import { reportsGroup } from '../logic/reportsMenu.js';
 import ContextMenu from '../quick/LazyContextMenu.jsx';
 import { getQuick } from '../logic/quick.js';
-import { ProfileChip } from '../../views/SpiderBits.jsx';
+import { ProfileChip } from '../../views/SpiderBits.tsx';
 import { runtimeFeatures } from '../registry.js';
 import { placedAt, placementLabel } from '../../plugins/commands.js';
 import { getMemberHidden, useMemberHidden, activeProjectId, isGroupHidden, isTabHidden, isFeatureHidden } from '../logic/memberHidden.js';
