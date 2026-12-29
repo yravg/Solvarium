@@ -1,12 +1,12 @@
 // P5 (G2 shorthand, G3 head-word scope): the planner's sentences through the rule parser, plus guards that the
 // same sentences on other projects never give a wrong confident edit. Run: node scripts/test-skedy-p5.mjs
 import * as E from '../src/engine/engine.js';
-import { scheduleApi } from '../src/agent/scheduleApi.js';
+import { scheduleApi } from '../src/agent/scheduleApi.ts';
 import { checkSpec } from '../src/agent/scheduleBuilder.js';
 import { resolveEditIntent, collectChips, chipsToFilter, filterIsEmpty, filterActivities } from '../src/agent/agent.js';
 import { expandShorthand } from '../src/agent/shorthand.ts';
 import { OFFSHORE_SCENARIOS, TODAY } from '../src/agent/samples/offshoreScenarios.ts';
-import { INDUSTRY_PACKS } from '../src/agent/industry/index.js';
+import { INDUSTRY_PACKS } from '../src/agent/industry/index.ts';
 
 let fail = 0;
 const check = (name, cond, got) => { if (!cond) fail++; console.log(`${cond ? 'PASS' : 'FAIL'}  ${name}${got !== undefined && !cond ? '  → ' + got : ''}`); };

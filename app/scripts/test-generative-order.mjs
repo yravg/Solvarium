@@ -10,7 +10,7 @@ import { generateAsync } from '../src/workspace/logic/generateAsync.js';
 import { JOBS } from '../src/workspace/logic/offPageJobs.js';
 import { resolveGenerativeIntent, resolveEditIntent } from '../src/agent/agent.js';
 import * as W from '../src/workspace/logic/chatWire.js';
-import { scheduleApi } from '../src/agent/scheduleApi.js';
+import { scheduleApi } from '../src/agent/scheduleApi.ts';
 import { normalizeExclusion, exclusionViolations } from '../src/workspace/logic/optSoft.js';
 import { CLARIFY_KIND } from '../src/agent/intents.ts';
 import { buildOffshore } from './fixture-offshore.mjs';

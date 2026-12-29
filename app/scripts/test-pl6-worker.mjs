@@ -463,7 +463,7 @@ console.log('NFR-003 session 5 Oct (security track): scenario plans of F80 and t
   eq([sm.used, spawned.offpage - s0, page.airl > 0], ['airl', 0, true], 'under 2,000 activities planFor levels at once on the page, as before');
   ok(/p\.activities\.length >= BIG/.test(spj) && /offPage\('parityRsc'/.test(spj) && /this\._spRsc === mine/.test(spj) && /rscPending/.test(spj), 'spiderParityVals: the levelled trial goes through offPage from BIG activities, an answer for a schedule that changed is dropped');
   const { default: pls2 } = await import('../src/i18n/ws/pls.json', { with: { type: 'json' } });
-  const en = (await import('../src/i18n/en.js')).default, idl = (await import('../src/i18n/id.js')).default;
+  const en = (await import('../src/i18n/en.ts')).default, idl = (await import('../src/i18n/id.ts')).default;
   ok(pls2.en['ws.pls.plan_wait'] && pls2.id['ws.pls.plan_wait'] && en['spider.parity_rsc_wait'] && idl['spider.parity_rsc_wait'], 'the two wait notes exist in en and id');
 }
 

@@ -2,7 +2,7 @@
 // Filters = conditions of the one filter engine (logic/dockFilter.js -> the view bus 'filter' / 'filterDef' + the Gantt focus, like F24);
 // Display = keys of st.gantt through the existing setters (gtSet, gtSetZoom, gtToggleIn). The F24 window and the Gantt display panel stay one click away.
 import React, { useEffect, useId, useState } from 'react';
-import { tr } from '../../i18n/index.js';
+import { tr } from '../../i18n/index.ts';
 import { useBus, bus } from '../components/useBus.js';
 import { filterState } from '../logic/filterMenu.js';
 import { dockVals, dockDef, dockError, dockIso, dockCount, wbsTops } from '../logic/dockFilter.js';

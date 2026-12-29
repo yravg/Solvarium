@@ -1,5 +1,5 @@
 import React from 'react';
-import { tr } from '../i18n/index.js';
+import { tr } from '../i18n/index.ts';
 import { fmtV } from './Chart.jsx';
 import { directionOf, styleLabel } from './styles.js';
 import * as D from './pageDetails.js';

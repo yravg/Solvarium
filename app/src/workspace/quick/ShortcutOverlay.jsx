@@ -1,7 +1,7 @@
 // The shortcut overlay (U12 SP-UX-12-01): press ? to see every bound shortcut in four columns by area (Navigate, Edit, Calculate,
 // Windows), searchable, generated from the command registry (never typed by hand). Esc closes; "Open the full sheet" opens F28.
 import React, { useEffect, useMemo, useRef, useState } from 'react';
-import { tr } from '../../i18n/index.js';
+import { tr } from '../../i18n/index.ts';
 import { overlayColumns, AREAS } from '../logic/commands.js';
 
 export default function ShortcutOverlay({ cmds, keymap, platform, app, onClose }) {

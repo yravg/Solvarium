@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { buildJ30, makeOrder } from '../src/engine/engine.js';
-import { compareSchedules } from '../src/agent/skedyCompare.js';
+import { compareSchedules } from '../src/agent/skedyCompare.ts';
 const project = buildJ30(), order = makeOrder(project,'LFT'), before = JSON.stringify(project);
 const result = compareSchedules(project,order);
 console.log(result.summary);

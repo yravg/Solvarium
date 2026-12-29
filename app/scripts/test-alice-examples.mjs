@@ -4,7 +4,7 @@ import { readFileSync, existsSync } from 'node:fs';
 import { join, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { GUIDE_IDS, parseGuide } from '../src/help/guides.js';
-import { glossaryGuard } from '../src/i18n/glossary.js';
+import { glossaryGuard } from '../src/i18n/glossary.ts';
 import * as X from '../src/io/xer.js';
 import { xerUserData } from '../src/workspace/logic/importWizard.js';
 import * as E from '../src/engine/engine.js';

@@ -1,7 +1,7 @@
 // App-aware helpers of the quick-access layer: read the selection, run a selectionOps edit through the one commit path
 // (api.commit -> app.wsCommit), explain a refusal in a toast. The App instance is duck-typed so node tests pass a stub.
 import { actFinishDay } from '../../util/finishDay.js';
-import { tr } from '../../i18n/index.js';
+import { tr } from '../../i18n/index.ts';
 import { askFirst, spiderOpt } from '../../util/userPrefs.ts';
 import { getRole, canEdit, trialExpired } from '../../projects/role.js';
 import * as S from './selectionOps.js';

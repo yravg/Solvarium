@@ -16,7 +16,7 @@
 import { solveTimeCpm } from '../parity/timeCpm.js';
 import { hourKernelFor } from './hourKernel.ts';
 import { inverse, normInv } from './sample.ts';
-import { impactRange, probRange } from '../../io/acumenRisk.js';
+import { impactRange, probRange } from '../../io/acumenRisk.ts';
 
 export type AcumenDistSpec =
   | { dist: 'normal'; mean: number; sd: number }

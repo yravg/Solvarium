@@ -4,7 +4,7 @@
 // Hand-computed expectations on the Riverside Depot demo (E.buildConstruction). Run: node scripts/test-skilllab.mjs
 import fs from 'node:fs';
 import * as E from '../src/engine/engine.js';
-import { PRESETS } from '../src/agent/presets.js';
+import { PRESETS } from '../src/agent/presets.ts';
 import * as L from '../src/agent/skillLab.js';
 import { createMemory } from '../src/agent/memory/store.ts';
 import { fillSkill, rulesRoute, checkCase, runSkillEval, compareRuns, suggestEdit, movedCases, parses } from '../src/agent/skillEval.js';

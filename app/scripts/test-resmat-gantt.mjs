@@ -9,8 +9,8 @@ import { splitAtDataDate, barSegments, materialGantt, assignmentNums, sumNums, t
 import { materialGanttRows, matCols } from '../src/analysis/gantt/materialRows.ts';
 import { resourceGanttRows } from '../src/analysis/gantt/resourceRows.ts';
 import { normalizeSettings } from '../src/analysis/gantt/settings.js';
-import { addStrings } from '../src/i18n/index.js';
-import shell from '../src/i18n/ws/index.js';
+import { addStrings } from '../src/i18n/index.ts';
+import shell from '../src/i18n/ws/index.ts';
 
 addStrings(shell);
 let n = 0; const ok = (c, m) => { assert.ok(c, m); n++; };

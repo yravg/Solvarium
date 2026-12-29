@@ -1,6 +1,6 @@
 // Customize Activity Details. Apply writes the display list and leaves the dialog open; Cancel keeps the last Apply.
 import React, { useState } from 'react';
-import { tr } from '../../i18n/index.js';
+import { tr } from '../../i18n/index.ts';
 import { ACTIVITY, tabKey } from './tabs.js';
 import { applyTabs, defaultTabs, moveAllTabs, moveTabs, reorderTabs, viewOf } from './customize.js';
 import { useDialog } from './dlg.js';

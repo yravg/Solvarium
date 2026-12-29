@@ -1,7 +1,7 @@
 // P6 Mode File menu actions: P6 item id -> (app) => void (docs/roadmap/p6-mode.md, wave M2).
 import { runAct } from '../shell/barActions.ts';
 import { ask } from './ask.js';
-import { undoLastImport } from '../../io/slvUndoImport.js';
+import { undoLastImport } from '../../io/slvUndoImport.ts';
 
 const open = (id, props) => (app) => runAct(app, props ? { do: 'open', id, props } : { do: 'open', id });
 const print = (app) => runAct(app, { do: 'cmd', id: 'print-preview' });

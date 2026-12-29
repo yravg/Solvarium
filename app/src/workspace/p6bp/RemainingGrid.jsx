@@ -3,7 +3,7 @@
 // The numbers come from the plan on screen: the Spider plan while the Spider profile is active, else the AIRL resource-levelled
 // plan (the one on screen, else one Level pass with the app's options). Plain CPM dates are never used.
 import React from 'react';
-import { tr } from '../../i18n/index.js';
+import { tr } from '../../i18n/index.ts';
 import { remainingLaborGrid } from './remainingGrid.js';
 
 const mono = 'var(--font-mono)';

@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { tr, addStrings } from '../../i18n/index.js';
+import { tr, addStrings } from '../../i18n/index.ts';
 import extra from '../../i18n/ws/p6bp13b.json' with { type: 'json' };
 import { selectedIds } from '../shell/adapter.js';
 import { pickedActivity } from './w4.js';

@@ -544,7 +544,7 @@ ok(o.groups.get('obs:LAB').label === 'Laborers' && o.root.n === 30 && !o.groups.
   const { readdirSync } = await import('node:fs');
   const dirs = ['../src/workspace/shell/', '../src/workspace/windows/'], files = [];
   for (const d of dirs) for (const f of readdirSync(new URL(d, import.meta.url))) if (/\.(jsx|js)$/.test(f) && (d.includes('shell') || /^U0[345]Window/.test(f))) files.push(new URL(d + f, import.meta.url));
-  const known = new Set(Object.keys((await import('../src/i18n/ws/index.js')).default.en));
+  const known = new Set(Object.keys((await import('../src/i18n/ws/index.ts')).default.en));
   const missing = [];
   for (const u of files) {
     const src = readFileSync(u, 'utf8'), own = new Set();

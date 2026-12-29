@@ -1,5 +1,5 @@
 import React from 'react';
-import { tr } from '../i18n/index.js';
+import { tr } from '../i18n/index.ts';
 import { openHelp } from './open.js';
 
 // "?" next to a control: opens the help centre at `to` ('guide#section'). `dark` on ink panels.

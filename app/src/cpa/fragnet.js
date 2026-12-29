@@ -6,7 +6,7 @@
 import { draftFragnet, fragnetAnswer } from '../agent/analysisLive.ts';
 import { impact } from '../analysis/forensics/tia.js';
 import { milestoneIds, dmy } from '../analysis/forensics/rev.ts';
-import { scheduleApi } from '../agent/scheduleApi.js';
+import { scheduleApi } from '../agent/scheduleApi.ts';
 
 export const flatText = (a) => (a.text || []).map(x => (typeof x === 'string' ? x : x.b)).join('');
 

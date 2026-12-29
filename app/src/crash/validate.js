@@ -1,7 +1,7 @@
 // Crash input validator: checks the time-cost inputs (costs.js shape) against the schedule
 // and returns plain-English messages, same register as crashModel's warnings.
 // → { errors: [{ id?, msg }], warnings: [{ id?, msg }], ok }
-import { tr } from '../i18n/index.js';
+import { tr } from '../i18n/index.ts';
 const num = (v) => typeof v === 'number' && isFinite(v);
 
 // T-40-02 · Data tab crash cells: max cut (working days, at most the duration) and crash cost per day,

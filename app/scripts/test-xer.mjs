@@ -9,7 +9,7 @@ import { parseXER, writeXER, xerToProject, projectToXER, roundTrip, diffProjects
 import { mkXer, DAY5, DAY24 } from './wp2-fixtures.mjs';
 import { scheduleOf, cpli } from '../src/analysis/quality/schedule.ts';
 import { optionsOf, progressMode } from '../src/analysis/forensics/rev.ts';
-import { xerVersionInfo } from '../src/io/schedOptions.js';
+import { xerVersionInfo } from '../src/io/schedOptions.ts';
 import { sortWbsPaths, wbsLabel } from '../src/analysis/gantt/filters.ts';
 import { buildTree } from '../src/workspace/logic/navTree.js';
 
@@ -498,7 +498,7 @@ console.log('\n— Export to P6 dialog —');
   const tmp = mkdtempSync(join(here, '../node_modules/.xer-dlg-'));
   const fwd = (p) => JSON.stringify(join(here, p).split(String.fromCharCode(92)).join('/'));
   writeFileSync(join(tmp, 'entry.jsx'), `export { default as Dialog, MOCK_EXPORT } from ${fwd('../src/views/ExportP6Dialog.tsx')};
-export { setLocale, loadTable } from ${fwd('../src/i18n/index.js')};
+export { setLocale, loadTable } from ${fwd('../src/i18n/index.ts')};
 export { renderToString } from 'react-dom/server';
 export { createElement } from 'react';`);
   const out = join(tmp, 'bundle.mjs');
@@ -585,7 +585,7 @@ console.log('\n— round-trip check screen —');
   const tmp = mkdtempSync(join(here, '../node_modules/.xer-rt-'));
   const fwd = (p) => JSON.stringify(join(here, p).split(String.fromCharCode(92)).join('/'));
   writeFileSync(join(tmp, 'entry.jsx'), `export { default as Check, MOCK_ROUNDTRIP } from ${fwd('../src/views/RoundTripCheck.tsx')};
-export { setLocale, loadTable } from ${fwd('../src/i18n/index.js')};
+export { setLocale, loadTable } from ${fwd('../src/i18n/index.ts')};
 export { renderToString } from 'react-dom/server';
 export { createElement } from 'react';`);
   const out = join(tmp, 'bundle.mjs');

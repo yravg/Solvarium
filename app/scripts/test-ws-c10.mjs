@@ -7,7 +7,7 @@ import assert from 'node:assert/strict';
 import { readFileSync, readdirSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { join, dirname } from 'node:path';
-import '../src/i18n/ws/register.js';
+import '../src/i18n/ws/register.ts';
 import c10 from '../src/i18n/ws/c10.json' with { type: 'json' };
 import * as E from '../src/engine/engine.js';
 import { spiderToProject } from '../src/io/spider.js';
@@ -300,7 +300,7 @@ section('F33 gap register and discrepancies');
 
 // ============================================================================================================ glossary (F27)
 import * as GL from '../src/workspace/logic/glossary.js';
-import { GLOSSARY } from '../src/i18n/glossary.js';
+import { GLOSSARY } from '../src/i18n/glossary.ts';
 section('F27 glossary');
 {
   eq(GL.TERMS.length, 30, '30 terms');

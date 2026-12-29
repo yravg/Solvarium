@@ -2,7 +2,7 @@
 // menu, the main views, saved projects). Each row shows the command, its menu path and its shortcut; Enter runs, Esc closes; a
 // command that cannot run stays visible and greyed with the reason. Empty query: recent screens and a few suggestions.
 import React, { useEffect, useMemo, useRef, useState } from 'react';
-import { tr } from '../../i18n/index.js';
+import { tr } from '../../i18n/index.ts';
 import { G } from '../shell/glyphs.jsx';
 import { searchPalette, stateOf } from '../logic/commands.js';
 import { effectiveKeys, formatCombo } from '../logic/keys.js';

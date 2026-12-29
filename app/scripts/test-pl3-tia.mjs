@@ -1,7 +1,7 @@
 // PlanLab PRD wave 3, TIA and progress cluster (docs/prds/planlabai.prd.md rows PRG-006, TIA-001, TIA-004, TIA-006, GNT-020).
 // Pure logic on the engine's construction demo and a stub App with the real commit path and undo timeline; no DOM, no client data.
 import fs from 'fs';
-import { scheduleApi } from '../src/agent/scheduleApi.js';
+import { scheduleApi } from '../src/agent/scheduleApi.ts';
 import * as E from '../src/engine/engine.js';
 import * as L from '../src/agent/analysisLive.ts';
 import * as TIA from '../src/analysis/forensics/tia.js';

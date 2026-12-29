@@ -8,7 +8,7 @@
 //   rcsScriptLine(o)                                        -> Spider's script equivalent PROJSETSCHED(TYPE:..., DIRFORW:..., PRIOR:..., ORDERASC:...)
 //   setResourceLevelling(project, levelMap)                 -> project whose Spider source marks unlevelled resources (f_UseInSched = No, Spider's own flag)
 //   p6Options(xerText) / p6WhatIf(xerText, override)        -> the file's P6 scheduling options and the minute CPM with edited options
-import { readSchedOptions } from '../../io/schedOptions.js';
+import { readSchedOptions } from '../../io/schedOptions.ts';
 import { parseXER } from '../../io/xer.js';
 import { networkFromXer } from '../../analysis/parity/network.js';
 import { solveTimeCpm } from '../../analysis/parity/timeCpm.js';

@@ -1,7 +1,7 @@
 // Contract tab Agreement + Milestones (CT-07): the sample agreement seed. Synthetic data, hand-checked against forms.js / scheduleReq.js.
 import { makeAgreement } from '../src/analysis/contract/seed.ts';
 import { validate } from '../src/analysis/contract/model.ts';
-import { INDUSTRY_PACKS, CONTRACTS } from '../src/agent/industry/index.js';
+import { INDUSTRY_PACKS, CONTRACTS } from '../src/agent/industry/index.ts';
 import { formFor } from '../src/analysis/contract/forms.ts';
 import { readFileSync } from 'fs';
 import { ldSheetRows } from '../src/analysis/contract/sheet.ts';

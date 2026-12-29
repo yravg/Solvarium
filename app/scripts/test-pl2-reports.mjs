@@ -10,7 +10,7 @@ import * as A from '../src/analysis/reports/audience.ts';
 import { lobDemo } from '../src/workspace/logic/lob.js';
 import * as TIA from '../src/analysis/forensics/tia.js';
 import * as AC from '../src/workspace/logic/activity.js';
-import { scenarioNameFrom } from '../src/agent/wording.js';
+import { scenarioNameFrom } from '../src/agent/wording.ts';
 import { riverside, rev, edit } from './forensics-fixture.mjs';
 import * as Q from '../src/analysis/risk/qsra.ts';
 import * as MS from '../src/workspace/logic/mcSetup.js';
@@ -155,7 +155,7 @@ section('AST-005 on Accept the change set lands in a new scenario named from the
   ok(/scenarioNameFrom\(message, \{ fallback: 'Agent edits' \}\)/.test(agent), 'the proposal carries a scenario name made from the request wording');
   ok(scenarioNameFrom('Add 20% to all concrete activities', { fallback: 'Agent edits' }) !== 'Agent edits' && scenarioNameFrom('', { fallback: 'Agent edits' }) === 'Agent edits', 'the name comes from the request; an empty request falls back to "Agent edits"', scenarioNameFrom('Add 20% to all concrete activities', { fallback: 'Agent edits' }));
   ok(/prop\.scenarioName \|\| .*'Agent edits'/.test(chat) && /creator: 'agent'/.test(chat), 'Accept creates a scenario with that name, created by the agent');
-  const { acceptInto } = await import('../src/agent/wording.js');
+  const { acceptInto } = await import('../src/agent/wording.ts');
   const base = { id: 's1', name: 'Recovery A', project: { v: 1 }, order: [1], orderRule: 'LST', base: 'b0', parent: null, creator: 'user', changeBaseline: 'cb0', wasLeveled: false };
   const entry = { id: 's2', name: 'Concrete 20% Longer', project: { v: 2 }, order: [2], orderRule: 'LFT', base: 'b1', parent: 's1', creator: 'agent', changeBaseline: 'cb1', wasLeveled: true };
   const def = acceptInto([base], 's1', entry);
@@ -259,7 +259,7 @@ section('QSR-013 agent report: what changed, impact on the decision, assumptions
 
 section('AST-012 thread auto-title; tags');
 {
-  const { createSessions, bucketSessions, parseTags } = await import('../src/agent/sessions.js');
+  const { createSessions, bucketSessions, parseTags } = await import('../src/agent/sessions.ts');
   const mem = new Map(), storage = { getItem: (k) => (mem.has(k) ? mem.get(k) : null), setItem: (k, v) => mem.set(k, v) };
   let t = Date.UTC(2026, 9, 4, 9);
   const S = createSessions(storage, () => ++t);

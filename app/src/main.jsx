@@ -10,7 +10,7 @@ import './design/b1-screens.css';
 import './design/ui/ui.css';
 import './motion.css';
 import './tutorials/stage/kit/motion/WorkflowScenarios.css';
-import { registerFonts } from './i18n/fonts.js';
+import { registerFonts } from './i18n/fonts.ts';
 import { installColResize } from './util/colResize.ts';
 import { installModalFocus } from './util/modalFocus.ts';
 import { installAppDialogHost } from './views/AppDialogHost.tsx';

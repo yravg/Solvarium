@@ -1,8 +1,8 @@
 // New schedule wizard build chain (NS-04): file adapter, PDF scan, answers -> solved project. Hand-computed cases, synthetic data.
 // Usage: node scripts/test-new-schedule-build.mjs
 import * as E from '../src/engine/engine.js';
-import { scheduleApi } from '../src/agent/scheduleApi.js';
-import { packById } from '../src/agent/industry/index.js';
+import { scheduleApi } from '../src/agent/scheduleApi.ts';
+import { packById } from '../src/agent/industry/index.ts';
 import { startWizard, setAnswer, fillFrom } from '../src/analysis/newschedule/questions.ts';
 import { fileToAnswers, parseDuration, parsePreds, parseDate } from '../src/analysis/newschedule/adapter.ts';
 import { pdfToAnswers } from '../src/analysis/newschedule/pdf.ts';

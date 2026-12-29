@@ -13,7 +13,7 @@ import { promptScenarios } from '../src/workspace/logic/optRun.js';
 import { generateStrategies, enumerateStrategySpace } from '../src/workspace/logic/generate.js';
 import { generateAsync } from '../src/workspace/logic/generateAsync.js';
 import { JOBS } from '../src/workspace/logic/offPageJobs.js';
-import { scheduleApi } from '../src/agent/scheduleApi.js';
+import { scheduleApi } from '../src/agent/scheduleApi.ts';
 import { normalizeExclusion, exclusionViolations } from '../src/workspace/logic/optSoft.js';
 import { loadKit } from './agent-harness.mjs';
 

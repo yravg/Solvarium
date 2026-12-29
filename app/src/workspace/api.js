@@ -26,7 +26,7 @@
 //                            label / placeholder / visible text (logic/ctrlName.js), and the help scope to data-ctx, then the window or tab. One delegated listener in quick/TipLayer.jsx.
 //   api.engine()             the engine module (Engine.solveCPM ...). Read-only use: engine.js is trusted math.
 //   api.app                  escape hatch for what is not listed here; prefer adding a function here.
-import { tr } from '../i18n/index.js';
+import { tr } from '../i18n/index.ts';
 import { registerContextMenu, menuFromItems } from './logic/tips.js';
 import { getQuick } from './logic/quick.js';
 import { getRole, canEdit, trialExpired } from '../projects/role.js';

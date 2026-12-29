@@ -2,7 +2,7 @@
 // counts, the filter builder (F24 window), Cancel filters, and the sort of the table. One filter state for every view: the view bus
 // 'filter' (F09 table, Data tab) plus the Gantt's own focus (app.showInGantt), so the hidden-rows chip of the Gantt stays the way out.
 import React, { useState, useEffect } from 'react';
-import { tr } from '../../i18n/index.js';
+import { tr } from '../../i18n/index.ts';
 import { useC01Css } from './c01css.ts';
 import { useBus, bus } from './useBus.js';
 import { savedRows, filterState, hiddenCount, GANTT_SORT, DATA_SORT } from '../logic/filterMenu.js';

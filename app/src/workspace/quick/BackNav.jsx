@@ -3,7 +3,7 @@
 // The history is the shared navHistory (QuickAccess.jsx), the restore is logic/viewNav.js. `ribbon` / `hdr` pick the look of the host; `fallback` shows the pair
 // only when the top strip (which carries it by default) is switched off in the Quick access window.
 import React from 'react';
-import { tr } from '../../i18n/index.js';
+import { tr } from '../../i18n/index.ts';
 import { G } from '../shell/glyphs.jsx';
 import { getQuick } from '../logic/quick.js';
 import { navHistory } from './QuickAccess.jsx';

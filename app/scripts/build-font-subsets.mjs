@@ -1,6 +1,6 @@
 // T-17-09: cut Noto font subsets down to the glyphs the UI strings use, so the single-file build shows
 // Devanagari, Bengali, Arabic/Urdu, Chinese and Japanese offline. Writes src/i18n/fonts.gen.js (committed):
-// base64 woff2 faces that src/i18n/fonts.js registers at startup. Re-run after a locale table changes:
+// base64 woff2 faces that src/i18n/fonts.ts registers at startup. Re-run after a locale table changes:
 //   node scripts/build-font-subsets.mjs        (needs the @fontsource/noto-sans-* and subset-font devDependencies)
 // scripts/test-fonts.mjs fails when a table uses a glyph the subsets lack.
 import { readFileSync, writeFileSync } from 'node:fs';

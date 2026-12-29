@@ -4,8 +4,8 @@
 import { existsSync } from 'node:fs';
 import { demoChoice, setDemoChoice, demoEntry, tutorialKey, shelfCatalog, demoFirst, isChosenDemo, isDemoClone, openDemoProject, openBenchmark } from '../src/projects/demo.js';
 import { CATALOG, catalogEntry, isTutorial, isDemoGalleryProject } from '../src/projects/store.js';
-import en from '../src/i18n/en.js';
-import id from '../src/i18n/id.js';
+import en from '../src/i18n/en.ts';
+import id from '../src/i18n/id.ts';
 
 let fails = 0;
 const ok = (c, m) => { console.log((c ? '  ✓ ' : '  ✗ ') + m); if (!c) fails++; };

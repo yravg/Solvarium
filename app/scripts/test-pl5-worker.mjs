@@ -13,7 +13,7 @@ import { makeApi } from '../src/workspace/api.js';
 import { runSearch, searchAsync } from '../src/workspace/logic/engineJob.js';
 import { startLevel } from '../src/workspace/logic/levelRun.js';
 import { runCommand, runCommandAsync } from '../src/workspace/logic/calcCommands.js';
-import { CHAT_SCHEDULE_API, scheduleApi } from '../src/agent/scheduleApi.js';
+import { CHAT_SCHEDULE_API, scheduleApi } from '../src/agent/scheduleApi.ts';
 
 let n = 0; const ok = (c, m) => { assert.ok(c, m); n++; };
 const eq = (a, b, m) => { assert.deepEqual(a, b, m); n++; };
@@ -246,7 +246,7 @@ console.log('AGT-001 all agent code reaches the engine and the plan through the 
   // the own source of every agent module, comments and quoted strings taken out; no list of exceptions
   const dir = new URL('../src/', import.meta.url), text = (f) => readFileSync(new URL(f, dir), 'utf8');
   const strip = (t, keep) => t.replace(/\/\*[\s\S]*?\*\/|\/\/[^\n]*|'(?:\\.|[^'\\\n])*'|"(?:\\.|[^"\\\n])*"/g, (m) => (m[0] === '/' ? '' : keep ? m : "''"));
-  const files = [...readdirSync(new URL('agent/', dir), { recursive: true }).map(f => 'agent/' + String(f).replace(/\\/g, '/')).filter(f => f.endsWith('.js') && f !== 'agent/scheduleApi.js'), 'state/agent.ts', 'state/agentChat.ts'];
+  const files = [...readdirSync(new URL('agent/', dir), { recursive: true }).map(f => 'agent/' + String(f).replace(/\\/g, '/')).filter(f => f.endsWith('.js') && f !== 'agent/scheduleApi.ts'), 'state/agent.ts', 'state/agentChat.ts'];
   const members = Object.keys(CHAT_SCHEDULE_API).join('|'), viaApi = new RegExp('\\b(S|schedule(\\(\\))?)\\.(' + members + ')\\(', 'g');
   const ENGINE = /(^|\/)engine\/|engineJob|loeLoading|optRun|levelRun|parity\/(spiderRsc|spiderLevel|timeCpm|rscDragCore)|\.worker/;
   const CALL = /(?<![\w$])(solveCPM|airl|arclPlace|makeOrder|makeCalendar|createOptimizer|computeCosts|computeDragTable|crashWhatIf|dragTable|levelPlan|levelPlanAsync|levelAroundLOE|levelAsync|runLevel|runOptimize|spiderLevelRun|runSpiderLevel|solveSpiderRsc|solveTimeCpm)\s*\(/;

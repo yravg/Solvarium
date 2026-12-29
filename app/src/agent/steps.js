@@ -4,9 +4,9 @@
 // times. Pure data; AgentTab renders it progressively while busy and
 // collapsed above the reply afterwards.
 import { classifyQuery, QUERY_TEMPLATES } from './templates.js';
-import { workerFor, rosterById } from './roster.js';
+import { workerFor, rosterById } from './roster.ts';
 import { extractMentions } from './agent.js';
-import { pillText } from './mentions.js';
+import { pillText } from './mentions.ts';
 
 const STEP_GAP = 260; // ms between steps in the optimistic (busy) log
 

@@ -7,7 +7,7 @@ import { allReleases, latestRelease, whatsNewDue, SEEN_KEY } from '../src/help/r
 import { readdirSync } from 'node:fs';
 import { GUIDE_IDS, loadGuides, searchGuides, guideForTab } from '../src/help/guides.js';
 import { checkAliceExamples } from './test-alice-examples.mjs';
-import { glossaryGuard } from '../src/i18n/glossary.js';
+import { glossaryGuard } from '../src/i18n/glossary.ts';
 import { rawPlugin } from './lib-esbuild-raw.mjs';
 
 let fails = 0;

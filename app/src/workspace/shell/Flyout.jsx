@@ -1,7 +1,7 @@
 // Flyout of a rail category (U03), opened by a click: the screens of the category, one 28 px line each (shortcut on the right, the description
 // in the tooltip), then the Project Window. Lazy chunk: it carries the screen catalog, which only the flyout and the Project Window need.
 import React, { useMemo } from 'react';
-import { tr } from '../../i18n/index.js';
+import { tr } from '../../i18n/index.ts';
 import { CATEGORIES } from '../registry.js';
 import { CATALOG } from '../catalog.js';
 import { buildEntries } from '../logic/projectWindow.js';

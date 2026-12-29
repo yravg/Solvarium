@@ -1,5 +1,5 @@
 import React, { useRef, useState, useSyncExternalStore } from 'react';
-import { tr, useLocale } from '../../i18n/index.js';
+import { tr, useLocale } from '../../i18n/index.ts';
 import { useUiMode } from './useUiMode.js';
 import { G } from './glyphs.jsx';
 import { getTabIsolationStore } from '../logic/tabIsolation.ts';

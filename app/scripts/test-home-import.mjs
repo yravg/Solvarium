@@ -6,8 +6,8 @@ import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import * as I from '../src/workspace/logic/homeImport.js';
 import { readSchedule } from '../src/io/readSchedule.js';
-import { sizeProblem } from '../src/io/uploadGuard.js';
-import { tr } from '../src/i18n/index.js';
+import { sizeProblem } from '../src/io/uploadGuard.ts';
+import { tr } from '../src/i18n/index.ts';
 import home from '../src/i18n/ws/home.json' with { type: 'json' };
 
 let fails = 0;

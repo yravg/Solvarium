@@ -19,7 +19,7 @@ import { inspectPackage, consentModel, installPackage } from '../src/workspace/l
 import { makeApi } from '../src/workspace/api.js';
 import { callerMax } from '../src/agent/tiers.ts';
 import { MENU } from '../src/workspace/logic/homeMenu.js';
-import { PRESETS } from '../src/agent/presets.js';
+import { PRESETS } from '../src/agent/presets.ts';
 import { nodeSkillWorker } from './lib-skill-worker.mjs';
 import mods from '../src/i18n/ws/mods.json' with { type: 'json' };
 import { buildPacks } from './build-extensions.mjs';

@@ -1,6 +1,6 @@
 import React from 'react';
 import Inspection from './Inspection.jsx';
-import { tr } from '../i18n/index.js';
+import { tr } from '../i18n/index.ts';
 import { tableOf, ragOf } from './board.js';
 import { pictureOk } from '../workspace/logic/dashboardCompose.js';
 import { tokensOf, DEFAULT_STYLE, groupB, readableColour } from './styles.js';

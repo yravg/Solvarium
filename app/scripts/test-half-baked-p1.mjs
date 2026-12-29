@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
-import { addStrings, tr, setLocale } from '../src/i18n/index.js';
+import { addStrings, tr, setLocale } from '../src/i18n/index.ts';
 import benchStrings from '../src/i18n/ws/benchmark.json' with { type: 'json' };
 import w1Strings from '../src/i18n/ws/w1.json' with { type: 'json' };
 

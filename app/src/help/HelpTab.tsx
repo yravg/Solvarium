@@ -1,6 +1,6 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import type { ReactElement } from 'react';
-import { tr } from '../i18n/index.js';
+import { tr } from '../i18n/index.ts';
 import { searchGuides, inlineTokens } from './guides.js';
 import type { GuideSection } from './legal.ts';
 

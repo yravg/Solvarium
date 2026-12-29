@@ -8,7 +8,7 @@
 //   prefillWizard(intent)         -> questions.js state: pack defaults, dates and scope answered with source 'user' and a cite quoting the sentence;
 //                                    identity (name, code) stays open: the wizard asks it first
 // shortcut: dates are day-month-year in words or ISO (no 5/1/2027, ambiguous); km is recorded in the scope answer, the template is not resized by it yet.
-import { detectIndustry, packById } from '../../agent/industry/index.js';
+import { detectIndustry, packById } from '../../agent/industry/index.ts';
 import { startWizard, setAnswer } from './questions.ts';
 
 const ASKS = /\bnew\s+(?:schedule|programme)\s+(?:of|for|from|with)\b|\bjadwal\s+baru\s+(?:untuk|dari|dengan)\b|^\s*(?:new\s+schedule|jadwal\s+baru)\s*[.!]?\s*$/i;

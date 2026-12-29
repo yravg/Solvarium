@@ -5,7 +5,7 @@
 // and the schedule is untouched until the planner installs it through the Store consent (F171).
 //
 //   makeModTurn(app, msg) -> Promise<null | reply>   null: not a make-a-mod wording (the turn goes on); reply: the agent message
-import { tr, addStrings } from '../i18n/index.js';
+import { tr, addStrings } from '../i18n/index.ts';
 import strings from '../i18n/ws/mods.json' with { type: 'json' };
 import { activeProvider, providerReady } from '../agent/models.js';
 import { bestEffort } from '../util/safe.js';

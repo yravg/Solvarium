@@ -1,7 +1,7 @@
 // Script registry, first half (A..M by command name): the document, project and portfolio commands that had app logic but no script binding, the
 // reason line of those that stay unsupported, and the F70 console message. Hand-computed on small synthetic projects. No client data.
 // Usage: node scripts/test-cmd-rega.mjs   (npm run test:cmd-rega)
-import '../src/i18n/ws/register.js';
+import '../src/i18n/ws/register.ts';
 import * as E from '../src/engine/engine.js';
 import { createSession, memFs } from '../src/workspace/logic/cmdSession.js';
 import { entryOf, registry } from '../src/workspace/logic/cmdRegistry.js';

@@ -8,7 +8,7 @@ const { outputFiles } = await build({
   stdin: { resolveDir: import.meta.dirname, contents: `
     import React from 'react';
     import { createRoot } from 'react-dom/client';
-    import '../src/i18n/ws/register.js';
+    import '../src/i18n/ws/register.ts';
     import '../src/dashboard/board.css';
     import Chart from '../src/dashboard/Chart.jsx';
     import { sampleResult } from '../src/dashboard/forms/sample.js';

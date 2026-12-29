@@ -105,7 +105,7 @@ eq(thr, 'F52', 'Project > Thresholds opens Signals & indicators (F52), as the to
 
 console.log('--- Owner alignment 2026-11-09: menu and toolbar run the same command (P6 opens the same dialog from both) ---');
 const { styleBars } = await import('../src/workspace/logic/styleBars.js');
-const { tr } = await import('../src/i18n/index.js');
+const { tr } = await import('../src/i18n/index.ts');
 const { runAct } = await import('../src/workspace/shell/barActions.ts');
 const { bindAskLevel, levelsOf } = await import('../src/workspace/p6mode/collapseTo.js');
 const feats = new Map(['F21', 'F74', 'F57', 'F17', 'F210'].map(id => [id, { id, name: id }]));

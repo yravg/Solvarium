@@ -11,7 +11,7 @@
 // - refusals: `compact` returns { ok: false, error } when fewer than two turns can be folded.
 // - source of the rule: the Claude Code session panel (owner's screenshot, 2026-11-02) mapped to Solvarium on HM17 "Claude Code map".
 //   ASSUMED: tokens = ceil(chars / 4) (the usual estimate; no tokenizer offline); the context window comes from the view per provider.
-import { keyOutputs } from '../../agent/keyOutputs.js';
+import { keyOutputs } from '../../agent/keyOutputs.ts';
 
 export const NARROW = 1100; // below it the rail starts closed and opens as an overlay (SES-001, as the work pane, homePane.js)
 const STATUS = ['new', 'running', 'waiting', 'done', 'failed'];

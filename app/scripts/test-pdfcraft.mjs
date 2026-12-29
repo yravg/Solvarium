@@ -7,7 +7,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import * as B from './build-pdfcraft.mjs';
 import * as P from '../src/workspace/logic/pdfcraftBridge.js';
-import { MAX_UPLOAD_BYTES } from '../src/io/uploadGuard.js';
+import { MAX_UPLOAD_BYTES } from '../src/io/uploadGuard.ts';
 
 let n = 0;
 const ok = (c, m) => { assert.ok(c, m); n++; };

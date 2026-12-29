@@ -4,7 +4,7 @@ import React from 'react';
 import { createPortal } from 'react-dom';
 import css from './favs.css?inline';
 import { injectCss } from '../windows/injectCss.ts';
-import { tr } from '../../i18n/index.js';
+import { tr } from '../../i18n/index.ts';
 import { G } from './glyphs.jsx';
 import { TI, ICON_NAMES } from './treeIcons.jsx';
 import * as F from '../logic/favs.js';

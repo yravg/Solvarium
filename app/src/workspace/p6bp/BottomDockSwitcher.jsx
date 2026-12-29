@@ -1,5 +1,5 @@
 import React from 'react';
-import { tr, addStrings } from '../../i18n/index.js';
+import { tr, addStrings } from '../../i18n/index.ts';
 import w3b from '../../i18n/ws/p6Wave3b.json' with { type: 'json' };
 import '../windows/p6Wave3b.css';
 

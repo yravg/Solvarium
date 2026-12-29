@@ -5,7 +5,7 @@
 // Synthetic hand-built files only; nothing here is claimed as "same as Spider" (REF-001 and GRP-004 follow the PRD sentence, the book kinds are ASSUMED as text tables).
 // Usage: node scripts/test-audit2-rows.mjs   (npm run test:audit2-rows)
 import { createServer } from 'node:http';
-import '../src/i18n/ws/register.js';
+import '../src/i18n/ws/register.ts';
 import { mspxmlToProject } from '../src/io/mspxml.ts';
 import * as NB from '../src/workspace/logic/normBooks.js';
 import { targetOf } from '../src/workspace/logic/collab.js';

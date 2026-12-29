@@ -1,7 +1,7 @@
 // Offline check of the Jev activity-scope route (agent/jevEdit.js, C3): word amounts, planner shorthand, candidate pre-filter and
 // the single-activity / whole-phase / unsure decision with a canned `ask` (no network).
 import * as E from '../src/engine/engine.js';
-import { scheduleApi } from '../src/agent/scheduleApi.js';
+import { scheduleApi } from '../src/agent/scheduleApi.ts';
 import { checkSpec } from '../src/agent/scheduleBuilder.js';
 import { amountOf, expandShorthand, candidateActivities, jevEdit } from '../src/agent/jevEdit.ts';
 import { OFFSHORE_SCENARIOS, TODAY } from '../src/agent/samples/offshoreScenarios.ts';

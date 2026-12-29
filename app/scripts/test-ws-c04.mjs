@@ -35,7 +35,7 @@ import { checkpointG1, referenceRows, SYNTHETIC_RSC, benchSynthetic, benchOpenPr
 import { thresholdCritical, reviewSettings, criticalSettings, applyReview, effectiveReview } from '../src/workspace/logic/critThreshold.js';
 import { scheduleOf } from '../src/analysis/quality/schedule.ts';
 import { createCalcState, indicatorModel, staleNote } from '../src/workspace/logic/calcState.js';
-import { tr } from '../src/i18n/index.js';
+import { tr } from '../src/i18n/index.ts';
 import { readFileSync, readdirSync } from 'node:fs';
 import c04strings from '../src/i18n/ws/c04.json' with { type: 'json' };
 

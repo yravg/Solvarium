@@ -3,7 +3,7 @@
 // access control: see logic/loginGate.js. A hosted account (server session) is signed in already and the gate stays out of its way.
 import React from 'react';
 import { createPortal } from 'react-dom';
-import { tr } from '../../i18n/index.js';
+import { tr } from '../../i18n/index.ts';
 import { getRole, setRole } from '../../projects/role.js';
 import { isDemoSandbox, readAccount } from '../../projects/account.js';
 import { bestEffort } from '../../util/safe.js';

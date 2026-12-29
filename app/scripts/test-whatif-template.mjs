@@ -3,7 +3,7 @@ import { readSchedule } from '../src/io/readSchedule.js';
 import { studySource, forecast } from '../src/workspace/logic/whatIfFile.js';
 import { makeCalendar, solveCPM } from '../src/engine/engine.js';
 import { projectToGanttWorkbook, readGanttWorkbook, listSheets } from '../src/io/xlsxGantt.js';
-import { safeUnzip } from '../src/io/safeZip.js';
+import { safeUnzip } from '../src/io/safeZip.ts';
 import { zipSync, strFromU8, strToU8 } from 'fflate';
 const day0='2030-01-01', horizon=200, cal='c';
 const activities=[{id:'START',name:'Origin',cal,dur:0,req:{},preds:[]}];

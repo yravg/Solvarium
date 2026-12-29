@@ -1,7 +1,7 @@
 import { BrandMark } from '../views/BrandMark.tsx';
 import React, { useEffect, useRef, useState } from 'react';
 import * as Engine from '../engine/engine.js';
-import { tr, useLocale } from '../i18n/index.js';
+import { tr, useLocale } from '../i18n/index.ts';
 import { createDemo, gapPct } from './demo.js';
 
 // Landing page (T-15-01): open to visitors, no sign-in. Levels the small Riverside Depot sample live in the

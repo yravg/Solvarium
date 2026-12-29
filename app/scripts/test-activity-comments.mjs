@@ -13,7 +13,7 @@ const here = dirname(fileURLToPath(import.meta.url)), tmp = mkdtempSync(join(her
 process.on('exit', () => rmSync(tmp, { recursive: true, force: true }));
 const p = (x) => JSON.stringify(join(here, x).replace(/\\/g, '/'));
 writeFileSync(join(tmp, 'c.jsx'), `import React from 'react'; import { renderToStaticMarkup } from 'react-dom/server'; import C from ${p('../src/workspace/shell/ActivityComments.jsx')};
-import { addStrings } from ${p('../src/i18n/index.js')}; import s from ${p('../src/i18n/ws/pl4g.json')} with { type: 'json' }; addStrings(s);
+import { addStrings } from ${p('../src/i18n/index.ts')}; import s from ${p('../src/i18n/ws/pl4g.json')} with { type: 'json' }; addStrings(s);
 export const render = (props) => renderToStaticMarkup(React.createElement(C, props));`);
 await build({ entryPoints: [join(tmp, 'c.jsx')], bundle: true, format: 'esm', platform: 'node', outfile: join(tmp, 'c.mjs'), jsx: 'automatic', external: ['react', 'react/*', 'react-dom', 'react-dom/*'], logLevel: 'silent' });
 const C = await import(pathToFileURL(join(tmp, 'c.mjs')).href);

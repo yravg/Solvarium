@@ -3,7 +3,7 @@
 // (InspectorPanel) is the mock's .pb. What the mock does not have (editors of Status, Links, Codes, UDFs, resources, note authors) comes in as `extra`
 // from InspectorBody and sits after the mock part, collapsed. The floating U04 window keeps its own detail strip (InspectorBody).
 import React, { useId, useMemo, useRef, useState } from 'react';
-import { tr, addStrings } from '../../i18n/index.js';
+import { tr, addStrings } from '../../i18n/index.ts';
 import dockStrings from '../../i18n/ws/dock.json' with { type: 'json' };
 import { G } from './glyphs.jsx';
 import { activityFacts, freeFloatOf } from './inspectorFeed.ts';

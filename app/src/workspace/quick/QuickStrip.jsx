@@ -2,7 +2,7 @@
 // Activity (the version and scenario carets open one schedule menu; WBS and activity open their siblings), the selection sum chip (it ends the trail) and the Gantt tool row (GanttTab portals it into #wq-tool-slot). The schedule actions sit at the foot of the right rail (RailActions.jsx).
 // One 40 px row, hidden in focus mode and when the user switches it off in the Quick access window.
 import React from 'react';
-import { tr } from '../../i18n/index.js';
+import { tr } from '../../i18n/index.ts';
 import { getQuick } from '../logic/quick.js';
 import * as O from '../logic/appOps.js';
 import { sumDuration } from '../logic/selectionOps.js';

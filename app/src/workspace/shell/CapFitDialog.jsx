@@ -3,7 +3,7 @@
 // Rules and wording of the refusal stay in logic/editions.js; the maths of the pick is logic/capFit.js.
 import React from 'react';
 import { createPortal } from 'react-dom';
-import { tr } from '../../i18n/index.js';
+import { tr } from '../../i18n/index.ts';
 import { readEdition, isMilestone } from '../logic/editions.js';
 import { G } from './glyphs.jsx';
 import { capState, fitRows, pickIds, fitPlan, fitReady, isBig } from '../logic/capFit.js';

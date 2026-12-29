@@ -1,6 +1,6 @@
 // Resources tab (P6BP-045..059). One row per assignment. Writes go through api.commit.
 import React, { useState } from 'react';
-import { addStrings } from '../../i18n/index.js';
+import { addStrings } from '../../i18n/index.ts';
 import pack from '../../i18n/ws/p6bp3.json' with { type: 'json' };
 import extra from '../../i18n/ws/p6bp13b.json' with { type: 'json' };
 import Grid from './Grid.jsx';

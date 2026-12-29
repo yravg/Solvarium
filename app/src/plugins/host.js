@@ -11,7 +11,7 @@
 import { confirmDialog, promptFieldsDialog } from '../util/appDialog.ts';
 import { makeApi } from '../workspace/api.js';
 import { engineApi } from '../engine/engineApi.js';
-import { scheduleApi, validateChangeSet } from '../agent/scheduleApi.js';
+import { scheduleApi, validateChangeSet } from '../agent/scheduleApi.ts';
 import { createSession, memFs } from '../workspace/logic/cmdSession.js';
 import { registry as cmdRegistry, effectOf } from '../workspace/logic/cmdRegistry.js';
 import { normalizeProps, dayOf } from '../workspace/logic/projectProps.js';
@@ -27,7 +27,7 @@ import { downloadFile } from '../util/download.js';
 import { finishDayOf, actFinishDay, actStartDay } from '../util/finishDay.js';
 import { isoAddDays } from '../util/dates.js';
 import { registerRuntime, runtimeFeatures } from '../workspace/registry.js';
-import { getLocale, tr } from '../i18n/index.js';
+import { getLocale, tr } from '../i18n/index.ts';
 import { METHODS } from './schema.js';
 import { EXT_FIELDS, extChange } from './extEdits.js';
 

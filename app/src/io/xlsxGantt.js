@@ -6,7 +6,7 @@
 // workbook, or the schedule sheet rewritten inside the original package when `template`
 // is given). See README-xlsx.md for the layout contract and measured numbers.
 import { zipSync, strFromU8, strToU8 } from 'fflate';
-import { safeUnzip } from './safeZip.js';
+import { safeUnzip } from './safeZip.ts';
 import { makeCalendar, solveCPM } from '../engine/engine.js';
 import { writeXlsx } from '../analysis/quality/xlsx.ts';
 import { DISTS } from '../analysis/risk/sample.ts';

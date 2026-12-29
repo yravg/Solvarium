@@ -10,8 +10,8 @@ import { readAssignments } from '../src/workspace/logic/resModel.js';
 import { moneyShort, moneyFull, dayText, projectBac, durKpi, spiderKpiUnits, calcHelp } from '../src/util/projFmt.ts';
 import { scheduleActions } from '../src/state/schedule.ts';
 import { spiderActExpenses, spiderEvaPanel, spiderContractValue } from '../src/analysis/gantt/spiderPanes.ts';
-import en from '../src/i18n/en.js';
-import id from '../src/i18n/id.js';
+import en from '../src/i18n/en.ts';
+import id from '../src/i18n/id.ts';
 import c02 from '../src/i18n/ws/c02.json' with { type: 'json' };
 
 let fails = 0;

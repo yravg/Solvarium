@@ -11,9 +11,9 @@ import { writeXlsx } from '../src/analysis/quality/xlsx.ts';
 import { fileRole, sheetKind, refusal, textTable } from '../src/agent/fileRole.js';
 import { readContextFile, readDocument, docFacts, emlText, dateOf, textRows } from '../src/agent/contextRead.js';
 import { contextTurn, contextChatTurn, applyProgressFix, refRole, progressLines } from '../src/agent/contextAnswer.ts';
-import { scheduleApi } from '../src/agent/scheduleApi.js';
+import { scheduleApi } from '../src/agent/scheduleApi.ts';
 import { docsBlock, refsNote } from '../src/agent/docsBlock.ts';
-import { guardUpload, CONTEXT_EXTS } from '../src/io/uploadGuard.js';
+import { guardUpload, CONTEXT_EXTS } from '../src/io/uploadGuard.ts';
 import { refFromText } from '../src/workspace/logic/chatRefs.js';
 
 let n = 0; const ok = (c, m) => { assert.ok(c, m); n++; console.log('  ✓ ' + m); };

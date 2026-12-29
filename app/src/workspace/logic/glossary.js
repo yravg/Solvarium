@@ -1,7 +1,7 @@
 // F27 Glossary: the 30 terms a planner meets coming from Spider, with the Classic Layout and MS Project word, SchedMate's own name and payload field, how sure the mapping is
 // (evidence DOC documented / INF inferred / RUN measured, from the Spider PRD) and whether SchedMate has it yet. Pure data and helpers; the words that explain each row are
 // i18n keys ws.f27.n_<id> (English + Indonesian). Locked terms (Data Date, TF, WBS, LOE, FS ...) come from i18n/glossary.js and stay English in every locale.
-import { GLOSSARY } from '../../i18n/glossary.js';
+import { GLOSSARY } from '../../i18n/glossary.ts';
 
 // T(id, spider, p6, msp, sm, field, ev, status, story): sm / field null = SchedMate has no such thing; story = the story that would build it
 const T = (id, spider, p6, msp, sm, field, ev, status, story) => ({ id, spider, p6, msp, sm, field, ev, status, story: story || null });

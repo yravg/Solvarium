@@ -250,7 +250,7 @@ console.log('T-42-04 / T-42-07 acceleration records and accept');
   const E = await import('../src/engine/engine.js');
   const AC = await import('../src/analysis/timecost/accel.ts');
   const { createStore, serializeProject } = await import('../src/projects/store.js');
-  const { createLessons } = await import('../src/agent/brain.js');
+  const { createLessons } = await import('../src/agent/brain.ts');
   const m = new Map(), storage = { getItem: k => (m.has(k) ? m.get(k) : null), setItem: (k, v) => m.set(k, String(v)), removeItem: k => m.delete(k) };
   const S = createStore({ E, storage, fetchText: async () => '' });
   const cal = E.makeCalendar('C', 'C', [1, 1, 1, 1, 1, 0, 0], 0, 200);

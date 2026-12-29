@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from 'react';
-import { tr } from '../i18n/index.js';
+import { tr } from '../i18n/index.ts';
 import { PLANS, priceFor, formatMoney, currencyForCountry, normCountry } from './plans.js';
 import { billing, tierOf, PLAN_EVENT } from './checkout.js';
 import { acceptance } from '../help/legal.ts';

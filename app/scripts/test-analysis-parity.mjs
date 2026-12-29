@@ -20,7 +20,7 @@ import { p6xmlToProject, p6xmlToTables } from '../src/io/p6xml.ts';
 import { writeP6XML } from '../src/io/p6xmlWrite.ts';
 import { mspxmlToProject, isMSPXML, writeMSPXML } from '../src/io/mspxml.ts';
 import { readSchedule } from '../src/io/readSchedule.js';
-import { guardUpload } from '../src/io/uploadGuard.js';
+import { guardUpload } from '../src/io/uploadGuard.ts';
 import { mkXer, DAY24 as WP2_DAY24, DAY5 as WP2_DAY5 } from './wp2-fixtures.mjs';
 import { precheck, xmlProblem, noActivities } from '../src/io/importCheck.ts';
 import * as E from '../src/engine/engine.js';

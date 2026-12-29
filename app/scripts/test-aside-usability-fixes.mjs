@@ -4,7 +4,7 @@ import { resolve, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { migrateSchedmateStorage, readSolvKey, writeSolvKey, MIGRATED_FLAG } from '../src/util/storageMigrate.ts';
 import { expandDurationUnit, formatFinishDate, formatCpmToast } from '../src/workspace/logic/commands.js';
-import { addStrings } from '../src/i18n/index.js';
+import { addStrings } from '../src/i18n/index.ts';
 import w3ui from '../src/i18n/ws/w3ui.json' with { type: 'json' };
 
 const here = dirname(fileURLToPath(import.meta.url));

@@ -50,7 +50,7 @@ else {
 }
 console.log('IMP-004 a binary .mpp passes the guard (io/mpp.js reads it); an unnamed OLE file gets the way round it');
 {
-  const { guardUpload } = await import('../src/io/uploadGuard.js');
+  const { guardUpload } = await import('../src/io/uploadGuard.ts');
   const ole = new Uint8Array([0xD0, 0xCF, 0x11, 0xE0, 0xA1, 0xB1, 0x1A, 0xE1, 0, 0, 0, 0]);
   ok(guardUpload(ole, 'plan.mpp') === null && /Save As.*XML/.test(guardUpload(ole, 'renamed') || ''), 'a named .mpp passes to the reader; an OLE file with no extension says to save as XML in MS Project');
   ok(/cannot open \.bin/.test(guardUpload(ole, 'renamed.bin') || '') && /not a \.mpp schedule/.test(guardUpload(new Uint8Array([0x41, 0x42]), 'plan.mpp') || ''), 'an OLE file under another extension is refused; a non-OLE file named .mpp fails the signature check');

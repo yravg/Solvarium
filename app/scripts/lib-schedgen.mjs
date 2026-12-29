@@ -20,7 +20,7 @@ import { readAny, packProject, PACK_INDUSTRY, groupKey } from '../src/schedgen/l
 import { extractFeatures } from '../src/schedgen/learn/features.js';
 import { createLibrary, addFeatures, mergeLibraries } from '../src/schedgen/learn/library.js';
 import { isHoldoutSource } from '../src/schedgen/eval/holdout.js';
-import { INDUSTRY_PACKS } from '../src/agent/industry/index.js';
+import { INDUSTRY_PACKS } from '../src/agent/industry/index.ts';
 import { holdoutRows } from '../src/schedgen/eval/holdout.js';
 import { gate } from './lib-holdout.mjs';
 

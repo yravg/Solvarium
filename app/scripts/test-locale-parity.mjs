@@ -3,7 +3,7 @@
 // Engine results (critical path, finish, duration) and the XER, Spider and Excel files must be
 // byte-identical to the English run.
 import * as E from '../src/engine/engine.js';
-import { LOCALES, setLocale, getLocale, intlTag } from '../src/i18n/index.js';
+import { LOCALES, setLocale, getLocale, intlTag } from '../src/i18n/index.ts';
 import { projectToXER } from '../src/io/xer.js';
 import { projectToSpiderJSON, projectToSpiderTabText } from '../src/io/spider.js';
 import { projectToGanttWorkbook } from '../src/io/xlsxGantt.js';
@@ -57,7 +57,7 @@ Object.assign(Date.prototype, { toLocaleString: orig.date, toLocaleDateString: o
 
 // T-17-08 · the on-screen formatter: English keeps the P6 look, other locales follow Intl, typed numbers parse back
 {
-  const F = await import('../src/i18n/format.js');
+  const F = await import('../src/i18n/format.ts');
   const t = Date.UTC(2024, 6, 15);
   ok(F.fmtDay(t, 'en') === '15-Jul-24' && F.monthShort(6, 'en') === 'Jul' && F.monthYear(t, 'en') === 'Jul 2024' && F.dayMonth(t, 'en') === '15/07', 'English dates unchanged: 15-Jul-24, Jul, Jul 2024, 15/07');
   ok(F.fmtNum(12345.5, { digits: 1 }, 'en') === '12,345.5' && F.fmtNum(12345.5, { digits: 1 }, 'id') === '12.345,5', 'numbers: 12,345.5 in English, 12.345,5 in Indonesian');

@@ -3,12 +3,12 @@
 // in one pass by tr(). Usage: node scripts/test-help-e4-options.mjs   (npm run test:help-e4-options)
 import * as CN from '../src/workspace/logic/columnNames.js';
 import * as SO from '../src/workspace/logic/wsSpiderOptions.js';
-import '../src/i18n/ws/register.js';
-import { tr, setTextFilter, setLocale } from '../src/i18n/index.js';
+import '../src/i18n/ws/register.ts';
+import { tr, setTextFilter, setLocale } from '../src/i18n/index.ts';
 import * as UP from '../src/util/userPrefs.ts';
 import { setDialogHandler } from '../src/util/appDialog.ts';
 import { fmtDate, DEFAULT_UNITS } from '../src/analysis/parity/units.ts';
-import { fmtDay } from '../src/i18n/format.js';
+import { fmtDay } from '../src/i18n/format.ts';
 import { readdirSync, readFileSync, statSync } from 'node:fs';
 import { join } from 'node:path';
 

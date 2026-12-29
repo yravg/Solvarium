@@ -3,7 +3,7 @@
 import { readFileSync, readdirSync } from 'fs';
 import { gridAction, activeRowKey, parentRow } from '../src/workspace/logic/gridNav.js';
 import { wrapIndex } from '../src/util/modalFocus.ts';
-import { TABLES, loadTable } from '../src/i18n/index.js';
+import { TABLES, loadTable } from '../src/i18n/index.ts';
 await loadTable('id'); // the Indonesian table loads on demand (bundle plan step 2)
 import a11y from '../src/i18n/ws/a11y.json' with { type: 'json' };
 import { CMD_LABELS } from '../src/workspace/logic/commandLabels.js';

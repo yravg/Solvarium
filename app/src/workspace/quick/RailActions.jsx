@@ -1,6 +1,6 @@
 // The schedule actions at the foot of the right rail: Undo and Save (SaveBar), Changes, Clone schedule. Agent and Panes are rail buttons already, so they are not repeated here.
 import React from 'react';
-import { tr } from '../../i18n/index.js';
+import { tr } from '../../i18n/index.ts';
 import { getQuick } from '../logic/quick.js';
 import { RIGHT_ACTIONS } from '../logic/headerNav.js';
 import { G } from '../shell/glyphs.jsx';

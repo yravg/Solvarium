@@ -1,5 +1,5 @@
 import React from 'react';
-import { tr } from '../i18n/index.js';
+import { tr } from '../i18n/index.ts';
 import { Select, Input } from '../design/ui';
 import { PageBar } from '../views/DashCompose.tsx';
 import DashCompose from '../views/DashCompose.tsx';

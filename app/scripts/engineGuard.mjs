@@ -7,7 +7,7 @@ import { execFileSync } from 'node:child_process';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
-const SANCTIONED = /floatWd|wdAt|TF\[id\] = |^\+\s*(if \(t < 0\) return t;|const h = cal\.horizon \+ 1;|return t > h \?.*|\})\s*$|^[+-]\s*(\/\/.*)?$/;
+const SANCTIONED = /floatWd|wdAt|TF\[id\] = |posHeap\.ts|from '\.\/posHeap\.js'|^\+\s*(if \(t < 0\) return t;|const h = cal\.horizon \+ 1;|return t > h \?.*|\})\s*$|^[+-]\s*(\/\/.*)?$/;
 /** → '' when src/engine/engine.js differs from HEAD only by the sanctioned float lines, the offending lines otherwise, null without git. */
 export function engineDiffOutsideFloatFix() {
   const app = join(dirname(fileURLToPath(import.meta.url)), '..');

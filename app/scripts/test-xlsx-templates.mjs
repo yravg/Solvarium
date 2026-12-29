@@ -41,7 +41,7 @@ if (existsSync(REAL)) {
   ok(x.project.activities.length - 1 === s.tasks && s.tasks > 1000, 'real P2 file imports ' + s.tasks + ' activities');
 } else console.log('SKIP  real P2 file not found');
 // AI mapper with a stubbed model (no network): validation, dry run, learning and reuse
-import { aiMapWorkbook, loadLearned, saveLearned } from '../src/io/xlsxAiMap.js';
+import { aiMapWorkbook, loadLearned, saveLearned } from '../src/io/xlsxAiMap.ts';
 const odd = writeXlsx([{ name: 'Plan', rows: [['WBS', 'Task', 'From', 'To', 'Hrs'], ['1', 'Dig', 46000, 46003, 8], ['2', 'Pipe', 46003, 46006, 8]] }]);
 const good = async () => ({ text: '{"columns":{"id":"WBS","name":"Task","start":"From","finish":"To"},"indentWbs":false,"note":"x"}' });
 const ai = await aiMapWorkbook(odd, good);
@@ -66,7 +66,7 @@ console.log('\n— import templates (Templates menu): each one re-imports throug
   const { unzipSync, strFromU8 } = await import('fflate');
   const E = await import('../src/engine/engine.js');
   const { xmlProblem } = await import('../src/io/importCheck.ts');
-  const { en, id: idTable } = await Promise.all([import('../src/i18n/en.js'), import('../src/i18n/id.js')]).then(([a, b]) => ({ en: a.default, id: b.default }));
+  const { en, id: idTable } = await Promise.all([import('../src/i18n/en.ts'), import('../src/i18n/id.ts')]).then(([a, b]) => ({ en: a.default, id: b.default }));
   const project = E.buildConstruction();
   ok(T.IMPORT_TEMPLATES.map(t => t.id).join() === 'schedule,estimates,risks,eot,benchmarks,contract,progress', 'seven templates: schedule, estimates, risks, eot, benchmarks, contract, progress');
   for (const t of T.IMPORT_TEMPLATES) {

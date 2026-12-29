@@ -2,7 +2,7 @@ import { getPanels, toggleMaximise } from '../logic/panels.js';
 import { toggleNav, toggleInspector, toggleBottom } from './keys.ts';
 import type { PanelsStoreLike } from './keys.ts';
 import { cycleTab } from '../logic/shell.js';
-import { tr } from '../../i18n/index.js';
+import { tr } from '../../i18n/index.ts';
 import { openHelp } from '../../help/open.js';
 import { openGlossaryDrawer } from '../../help/plannerGlossaryCore.js';
 import { bus } from '../logic/viewBus.js';

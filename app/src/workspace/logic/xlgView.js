@@ -7,7 +7,7 @@
 //       quotes and [..] sections)
 //   cellText(cell) -> the shown text: a date style as yyyy-mm-dd, an error as its code, TRUE / FALSE, a number to 12 significant digits
 import { strFromU8 } from 'fflate';
-import { safeUnzip } from '../../io/safeZip.js';
+import { safeUnzip } from '../../io/safeZip.ts';
 import { toU8, listSheets, parseSharedStrings, serialToIso } from '../../io/xlsxGantt.js';
 import { ntpSheetCells } from '../../io/xlsxNtp.ts';
 

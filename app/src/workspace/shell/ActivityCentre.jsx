@@ -1,7 +1,7 @@
 // Activity centre (U11), always-on part: the status-bar bell with its badge, the toast stack the header shows and the toast recorder. The popover
 // itself (ActivityList) is a lazy chunk loaded when the bell is first opened.
 import React, { Suspense, lazy, useEffect, useReducer, useSyncExternalStore } from 'react';
-import { tr } from '../../i18n/index.js';
+import { tr } from '../../i18n/index.ts';
 import { G } from './glyphs.jsx';
 import { usePanels } from './adapter.js';
 import { runningOf, notesOf } from './activityFeed.js';

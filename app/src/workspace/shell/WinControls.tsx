@@ -1,5 +1,5 @@
 import React from 'react';
-import { tr } from '../../i18n/index.js';
+import { tr } from '../../i18n/index.ts';
 import { G as RawG } from './glyphs.jsx';
 
 const G = RawG as (props: { n: string; s?: number; style?: React.CSSProperties; cls?: string }) => React.ReactElement | null;
