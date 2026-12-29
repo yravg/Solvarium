@@ -94,6 +94,7 @@ import { dashboardActions } from './state/dashboard.ts';
 import { spiderActions } from './state/spider.ts';
 import { workspaceActions } from './state/workspace.ts';
 import { historyActions } from './state/history.ts';
+import DraftRecovery from './workspace/quick/DraftRecovery.tsx';
 import { viewUrlActions } from './state/viewUrl.ts';
 import { teamActions } from './state/team.ts';
 import { wsWindowActions, wsInitial } from './state/wsWindows.ts';
@@ -227,18 +228,33 @@ export default class App extends React.Component {
     // version raced, and the page came up without what the version had saved (risk ranges, TIA events).
     // landing page "Open the demo project" (?demo): after the session reopen, the demo project opens as the first run
     const wantDemo = typeof location !== 'undefined' && new URLSearchParams(location.search).has('demo');
-    reopen().catch(e => reportFailure(this, tr('ws.act.failed_reopen'), e)).then(() => (wantDemo ? openDemoProject(this).then(() => { const u = new URL(location.href); u.searchParams.delete('demo'); history.replaceState(null, '', u); }) : null)).then(() => this.viewUrlStart());
     // T-10-06: the single file and a signed-out visitor stay on localStorage; signed in, the organisation's storage takes over.
     // A slow server (the VPS over a poor link) keeps the empty browser copy on screen: say so, and say it again if the open fails.
     const slowStore = setTimeout(() => { if (this.toastUndo) this.toastUndo(tr('ws.act.store_slow'), 8000); }, 8000);
-    chooseStorage({ embed: typeof window !== 'undefined' && !!window.__AIRL_EMBED__ }).then(b => {
+    chooseStorage({ embed: demoSandbox || !!window.__AIRL_EMBED__ }).then(async b => {
       clearTimeout(slowStore);
       document.documentElement.dataset.store = b.mode;
       if (b.failed) reportFailure(this, tr('ws.act.store_failed'), b.reason);
       if (b.mode === 'remote') {
         this.sessions = createSessions(b.storage); bindLayoutSync(b.storage, { preserveMode: this._bootView && this._bootView.mode }); this.setState(s => ({ agent: { ...s.agent, sessRev: s.agent.sessRev + 1, sessionId: s.agent.sessionId && this.sessions.get(s.agent.sessionId) ? s.agent.sessionId : null } }));
-        openPlanApi({ org: b.storage.org }).catch(() => null).then(planApi => { this.projApi = createStore({ E: Engine, fetchText, storage: b.storage, planApi }); useRecordStore(this.projApi); reopen().finally(() => this.viewUrlOnStorageReady()); import('./projects/live.ts').then(m => { this._live = m.startLive(this, b.storage); }); });
-      } else { bindLayoutSync(null); this.viewUrlOnStorageReady(); }
+        const planApi = await openPlanApi({ org: b.storage.org }).catch(() => null);
+        this.projApi = createStore({ E: Engine, fetchText, storage: b.storage, planApi });
+        this._draftScope = [b.storage.org, b.user.id].map(encodeURIComponent).join('.');
+        useRecordStore(this.projApi);
+        const { startLive } = await import('./projects/live.ts');
+        this._live = startLive(this, b.storage);
+      } else bindLayoutSync(null);
+      await reopen();
+      if (wantDemo) {
+        await openDemoProject(this);
+        const u = new URL(location.href);
+        u.searchParams.delete('demo');
+        history.replaceState(null, '', u);
+      }
+      if (!boot.projectCode && !this._custom?.proj) this.histCheckRecovery();
+    }).catch(e => reportFailure(this, tr('ws.act.failed_reopen'), e)).finally(() => {
+      this.viewUrlOnStorageReady();
+      this.viewUrlStart();
     });
     window.addEventListener('keydown', this.onProjEsc);
   }
@@ -248,6 +264,7 @@ export default class App extends React.Component {
     if (this.modelStore && this.modelStore.usage) this.modelStore.usage().then(aiUsage => this.setState(s => ({ agent: { ...s.agent, aiUsage } }))).catch(bestEffort('AI usage counter: no API in this build'));
   }
   componentDidUpdate(prevProps, prevState) {
+    if (this.state.editRev !== prevState.editRev || this.state.draft !== prevState.draft || this.state.startDate !== prevState.startDate) this.histCheckpoint();
     updateEffects.runDidUpdate(this, prevState); // the named effects of an update, in order (state/didUpdate.ts, CODE-20)
   }
   // A preset is a task: it starts its own chat so the history title carries the preset name.
@@ -695,9 +712,11 @@ export default class App extends React.Component {
     if (this.state.tab === 'mobile') return <React.Suspense fallback={null}><MobileDigest app={this} /></React.Suspense>; // FEAT-10: phone digest, no desktop shell
     const v = this.renderVals();
     const pv = this.projApi ? this.projVals() : null;
+    const settingsOpen = this.state.tab === 'settings' || this.state.tab === 'models';
+    const onboarding = settingsOpen ? null : <PlannerOnboardingHost app={this} />;
     const projectExport = this.state.xerDlg ? <ExportP6Dialog {...this.state.xerDlg} onSelect={this.xerSelect} onFormat={this.xerFormat} onCheck={this.xerRoundTrip} onCancel={() => this.setState({ xerDlg: null })} onExport={this.xerDownload} /> : null;
-    if (this.state.simple && this.state.simple.on && this.simpleSampleRO()) return <><React.Suspense fallback={<div className="ws-loading" data-testid="tab-loading"><Skeleton lines={6} label={tr('shell.tab_loading')} /></div>}><SimpleSample app={this} v={v} /></React.Suspense><PlannerOnboardingHost app={this} /><GlossaryDrawer app={this} /><LearnLessonHost app={this} /></>;
-    if (this.state.simple && this.state.simple.on) return <><React.Suspense fallback={<div className="ws-loading" data-testid="tab-loading"><Skeleton lines={6} label={tr('shell.tab_loading')} /></div>}><SimpleReal app={this} v={v} pv={pv} /></React.Suspense>{pv ? <ProjectsDialogs pv={pv} /> : null}{projectExport}<PlannerOnboardingHost app={this} /><GlossaryDrawer app={this} /><LearnLessonHost app={this} /></>;
+    if (this.state.simple && this.state.simple.on && this.simpleSampleRO()) return <><React.Suspense fallback={<div className="ws-loading" data-testid="tab-loading"><Skeleton lines={6} label={tr('shell.tab_loading')} /></div>}><SimpleSample app={this} v={v} /></React.Suspense>{onboarding}<GlossaryDrawer app={this} /><LearnLessonHost app={this} /></>;
+    if (this.state.simple && this.state.simple.on) return <><React.Suspense fallback={<div className="ws-loading" data-testid="tab-loading"><Skeleton lines={6} label={tr('shell.tab_loading')} /></div>}><SimpleReal app={this} v={v} pv={pv} /></React.Suspense><DraftRecovery app={this} />{pv ? <ProjectsDialogs pv={pv} /> : null}{projectExport}{onboarding}<GlossaryDrawer app={this} /><LearnLessonHost app={this} /></>;
     return (
       <div className="app-root" data-calc-stale={calcState.get().failed ? '1' : undefined} onDragOver={this.onDragOver} onDragLeave={this.onDragLeave} onDrop={this.onDrop} style={{ height: '100vh', minWidth: 1024, display: 'flex', flexDirection: 'column', overflow: 'clip', background: 'var(--card)', color: 'var(--text)', fontFamily: "var(--font-sans)", position: 'relative' }}>
         {v.dropOver && this.state.tab !== 'home' ? <div className="drop-overlay"><div className="drop-overlay-box">⬆ Drop schedule file<div className="drop-overlay-sub">.xer · P6 / MS Project .xml · Spider .json · .xlsx / .xlsm · .csv · PSPLIB .sm</div></div></div> : null}
@@ -715,6 +734,7 @@ export default class App extends React.Component {
         <WorkflowBar app={this} v={v} />
         {v.kpiVisible ? <KpiStrip v={v} /> : null}
         <QuickAccess app={this} v={v} />
+        <DraftRecovery app={this} />
         <React.Suspense fallback={<div className="ws-loading" data-testid="tab-loading"><Skeleton lines={6} label={tr('shell.tab_loading')} /></div>}>{/* the status bar shows with the window layer (one ready signal) */}
         <WindowHost app={this} v={v}>
         <div style={{ flex: 1, minHeight: 0, position: 'relative' }}>
@@ -746,7 +766,7 @@ export default class App extends React.Component {
           {this.state.tab === 'settings' || this.state.tab === 'models' ? null : <React.Suspense fallback={null}><AgentDrawer v={v} app={this} pa={{ store: this.modelStore, provider: activeProvider(this.state.agent.model), ready: !!this.state.agent.model.on && providerReady(activeProvider(this.state.agent.model)), readOnly: this.gtIsViewer(), openScreen: (id, p) => this.wsOpen(id, p) }} /></React.Suspense>}{/* Settings is a full page: no Skedy button over it (CH07) */}
           <React.Suspense fallback={null}><HelpHost tab={this.state.tab} /></React.Suspense>
           <UpdatesTour />
-          <PlannerOnboardingHost app={this} />
+          {onboarding}
           <GlossaryDrawer app={this} />
           <LearnLessonHost app={this} />
           <React.Suspense fallback={null}><UpdatePopup app={this} /></React.Suspense>

@@ -92,6 +92,7 @@ export const historyActions: MethodGroup = {
     const h = this.histSync();
     this.histFlush();
     this.snapOnce(label);
+    this._undo.startDate = this.state.startDate;
     H.push(h, { label, kind: kind || kindOf(String(label)), snap: this._undo, user: auditUser() });
     this._histDirty = (this._histDirty || 0) + 1;
   },
@@ -101,10 +102,11 @@ export const historyActions: MethodGroup = {
     const h = this.histSync();
     this.histFlush();
     this.snapOnce(label);
+    this._undo.startDate = this.state.startDate;
     H.push(h, { label, kind, snap: this._undo, user: auditUser(), side } as any);
     this._histDirty = (this._histDirty || 0) + 1;
   },
-  histCapture(this: any): any { const keep = this._undo; this.snapOnce('state'); const s = this._undo; this._undo = keep; return s; },
+  histCapture(this: any): any { const keep = this._undo; this.snapOnce('state'); const s = this._undo; s.startDate = this.state.startDate; this._undo = keep; return s; },
   // write the newest applied step to the audit log with the field changes it made (its after-state is the live project)
   histFlush(this: any): void {
     const h = this._hist; if (!h || h.cursor !== h.steps.length || !h.cursor) return;
@@ -122,7 +124,7 @@ export const historyActions: MethodGroup = {
     if (this.wsBigCatchUp) this.wsBigCatchUp(); // IMP-007: a large project restored before its CPM came back
     clearTimeout(this._toastT);
     this.setState((s: Record<string, any>) => ({
-      display: snap.display, anim: { ...s.anim, phase: 'idle', playing: false, cursor: snap.levelEvents ? snap.levelEvents.length : 0 },
+      startDate: snap.startDate || s.startDate, display: snap.display, anim: { ...s.anim, phase: 'idle', playing: false, cursor: snap.levelEvents ? snap.levelEvents.length : 0 },
       editRev: s.editRev + 1, calcRev: (s.calcRev || 0) + 1, convRev: s.convRev + 1, toast: null, draft: null, draftErrors: [], selection: null, lastMove: null,
     }));
     this.pushUpdate('reset', text, 'back to ' + snap.before + ' ' + this.unit());
@@ -168,7 +170,7 @@ export const historyActions: MethodGroup = {
     const h = this._hist;
     if (h && h.steps.length) this._histCleared = { steps: h.steps.length, at: Date.now() };
     if (h) H.reset(h);
-    this._undo = null; this._histDirty = 0;
+    this._undo = null; this._histDirty = 0; this._auto = null; this._recovery = null;
   },
   // after a Save version: a backup, the undo journal and the lifecycle record on the new version (F05); nothing is unsaved any more
   // (the timeline itself stays: undo still works after a save); the autosave of the version it came from is cleared
@@ -186,36 +188,60 @@ export const historyActions: MethodGroup = {
         }
       }
     } catch { /* the version is saved; a missing backup shows on the Backups tab */ }
-    if (wasOpen) { this._savedAt = Date.now(); this._histDirty = 0; try { const V = await versionsMod(); V.clearAutoSave(localStorage, autoId); if (typeof indexedDB !== 'undefined') await V.journalClearAuto(indexedDB, autoId); } catch (e) { bestEffort("autosave ring not cleared: storage blocked")(e); } this._auto = null; this._recovery = null; }
+    if (wasOpen) { this._savedAt = Date.now(); this._histDirty = 0; await this.histClearAuto(autoId); }
   },
   // ---- autosave every 30 s while there are unsaved edits, and the crash-recovery offer when the version opens again
-  histAutoId(this: any): string { const c = this._custom && this._custom.proj; return c ? c.id + '.' + c.cutoffId : 'scratch'; },
+  histAutoId(this: any): string {
+    const c = this._custom?.proj, id = c ? c.id + '.' + c.cutoffId : 'scratch';
+    return this._draftScope ? 'account.' + this._draftScope + '.' + id : id;
+  },
+  histCheckpoint(this: any): void {
+    if (this._recovery) return;
+    if (!(this._histDirty > 0) && !this.state.draft) {
+      if (this._auto?.id === this.histAutoId()) this.histClearAuto();
+      return;
+    }
+    this.histAutosave(true);
+  },
   // One tick: the single crash-recovery slot (always the latest) plus one copy in the project's ring of automatic saves, both only when something changed
   // since the last tick. Off in Settings = neither is written. A full storage costs the oldest automatic copy, never a manual save; when it still does not fit
   // the owner is told once (the Save menu keeps saying it). Returns whether the recovery slot was written.
-  histAutosave(this: any): boolean | Promise<boolean> {
+  histAutosave(this: any, checkpointOnly = false): boolean | Promise<boolean> {
     const pr = this.histPrefs(), st = store(), idb = typeof indexedDB === 'undefined' ? null : indexedDB;
-    if (!pr.autoSave || !this.project || !(this._histDirty > 0) || (!st && !idb)) return false;
+    const draft = this.state.draft || undefined, dirty = this._histDirty || 0;
+    if (!pr.autoSave || !this.project || this._recovery || (!dirty && !draft) || (!st && !idb)) return false;
     const big = this.project.activities.length > LAZY.rows; // IMP-007: ~200 chars per activity never fits localStorage: those go to the IndexedDB journal (NFR-006) or nowhere
     if (big && !idb) return false;
-    if (!this._V) { versionsMod().then(m => { this._V = m; }, () => {}); return false; } // the module loads on the first tick; the next one writes
-    const h = this._hist, sig = (h ? h.seq + '.' + h.cursor : '0') + '.' + this._histDirty;
-    if (this._auto && this._auto.sig === sig) return this._auto.ok; // nothing changed since the last tick
-    const V = this._V, a = this.projActive ? this.projActive() : null, id = this.histAutoId();
-    const o = { project: this.project, startDate: this.state.startDate, edits: this._histDirty, labels: h ? h.steps.slice(0, h.cursor).map((s: Record<string, any>) => s.label) : [] };
+    const id = this.histAutoId();
+    if (!this._V) {
+      return versionsMod().then(m => {
+        this._V = m;
+        return id === this.histAutoId() && this.histAutosave(checkpointOnly);
+      }, () => false);
+    }
+    const h = this._hist;
+    const sig = [id, h?.seq, h?.cursor, dirty, this.state.startDate].join('|');
+    const known = this._auto?.sig === sig && this._auto.draft === draft && this._auto.project === this.project ? this._auto : null;
+    if (known?.ok && (checkpointOnly || known.ringSaved)) return true;
+    const V = this._V, a = this.projActive ? this.projActive() : null;
+    const o = { project: this.project, startDate: this.state.startDate, edits: dirty + Number(!!draft), draft, labels: h ? h.steps.slice(Math.max(0, h.cursor - 5), h.cursor).map((s: Record<string, any>) => s.label) : [] };
+    const sequence = this._checkpointSequence = (this._checkpointSequence || 0) + 1;
     const done = (ok: boolean, ring: boolean): boolean => { // a full storage costs the oldest automatic copy, never a manual save; the owner is told once
-      this._auto = { at: Date.now(), ok, ring, edits: o.edits, sig, err: ok && ring ? '' : 'full' };
+      if (id !== this.histAutoId() || sequence !== this._checkpointSequence) return ok;
+      this._auto = { id, at: Date.now(), ok, ringSaved: !checkpointOnly && ring, edits: o.edits, sig, draft, project: o.project, err: ok && ring ? '' : 'full' };
       if (this._auto.err) { if (!this._autoWarned) { this._autoWarned = true; if (this.toastUndo) this.toastUndo(tr('ws.sv.auto_full'), 10000); } } else this._autoWarned = false;
       return ok;
     };
-    let ok = !big && !!st && V.autoSave(st, id, o);
+    let ok = known?.ok || (!big && !!st && V.autoSave(st, id, o));
     if (!ok && !big && st && a && V.dropOldestAuto(st, a.project.id)) ok = V.autoSave(st, id, o); // the recovery copy outranks the ring
     // a scratch schedule (not a stored project) has no ring: the recovery slot is all it gets; a large project has none either (its copy is the journal)
-    const ring = big || !st || !a || !!V.autoBackup(st, { pid: a.project.id, code: a.project.code, cid: a.cutoff.id, ver: a.cutoff.ver, label: a.cutoff.label, project: this.project, startDate: this.state.startDate, edits: this._histDirty }, pr.autoMax);
-    if (ok || !idb || this._jBusy) return done(ok, ring);
-    // localStorage refused it (quota) or the project is large: the journal. The write is async, so the status strip learns the result when it ends.
-    this._jBusy = true;
-    return V.journalAuto(idb, id, o).then((j: boolean) => done(j, true)).finally(() => { this._jBusy = false; });
+    const ring = checkpointOnly || !dirty || big || !st || !a || !!V.autoBackup(st, { pid: a.project.id, code: a.project.code, cid: a.cutoff.id, ver: a.cutoff.ver, label: a.cutoff.label, project: this.project, startDate: this.state.startDate, edits: dirty }, pr.autoMax);
+    if (ok || !idb) return done(ok, ring);
+    this._auto = { id, sig, draft, project: o.project };
+    return this._autoJournal = Promise.resolve(this._autoJournal).then(() => {
+      if (id === this.histAutoId() && sequence !== this._checkpointSequence) return false;
+      return V.journalAuto(idb, id, o).then((saved: boolean) => done(saved, true));
+    });
   },
   histArm(this: any): void { clearInterval(this._autoH); this._autoH = typeof window === 'undefined' ? null : setInterval(() => this.histAutosave(), this.histPrefs().autoSec * 1000); },
   // what the top-bar Save button and its menu show
@@ -244,25 +270,44 @@ export const historyActions: MethodGroup = {
       return c;
     } catch (e) { if (this.projErr) this.projErr(e); return null; }
   },
-  histClearAuto(this: any): void {
-    try { if (this._V) { this._V.clearAutoSave(localStorage, this.histAutoId()); if (typeof indexedDB !== 'undefined') this._V.journalClearAuto(indexedDB, this.histAutoId()); } } catch (e) { bestEffort("autosave ring not cleared: storage blocked")(e); }
-    this._auto = null; this._recovery = null;
+  async histClearAuto(this: any, id = this.histAutoId()): Promise<void> {
+    this._checkpointSequence = (this._checkpointSequence || 0) + 1;
+    const V = this._V, local = store(), recovery = this._recovery;
+    if (V && local) V.clearAutoSave(local, id);
+    this._auto = null;
+    if (V && typeof indexedDB !== 'undefined') {
+      await (this._autoJournal = Promise.resolve(this._autoJournal).then(() => V.journalClearAuto(indexedDB, id)));
+    }
+    if (recovery && recovery === this._recovery && id === this.histAutoId()) {
+      this._recovery = null;
+      this.setState((s: Record<string, any>) => ({ calcRev: (s.calcRev || 0) + 1 }));
+    }
   },
   async histCheckRecovery(this: any): Promise<void> {
-    if (isDemoSandbox()) { this._recovery = null; return; }
+    if (isDemoSandbox() && !this._custom?.proj) return;
+    const id = this.histAutoId(), load = this._loadRev;
     try {
       const V = this._V = this._V || await versionsMod();
-      const ls = V.readAutoSave(localStorage, this.histAutoId()), jr = typeof indexedDB !== 'undefined' ? await V.journalReadAuto(indexedDB, this.histAutoId()) : null;
+      const ls = V.readAutoSave(store(), id), jr = typeof indexedDB !== 'undefined' ? await V.journalReadAuto(indexedDB, id) : null;
+      if (id !== this.histAutoId() || load !== this._loadRev) return;
       this._recovery = ls && jr ? (jr.at > ls.at ? jr : ls) : ls || jr; // both can exist (quota refused a later write, or the project grew): the newer one wins
-      if (this._recovery) { this.toastUndo(V.recoveryNote(this._recovery) + ' - open Storage to restore or discard', 12000); this.setState((s: Record<string, any>) => ({ editRev: s.editRev + 1 })); }
-    } catch { this._recovery = null; }
+      if (this._recovery) this.setState((s: Record<string, any>) => ({ calcRev: (s.calcRev || 0) + 1 }));
+    } catch (e) { bestEffort('draft recovery: saved draft could not be read')(e); }
   },
   // restore the autosaved edits onto the open version (one undoable step); the offer is consumed
   histRecover(this: any): Record<string, any> {
     const a = this._recovery; if (!a) return { ok: false, error: 'nothing to recover' };
-    const r = this.wsCommit(this._V.reviveAutoSave(this.E, a), 'Recovered ' + a.edits + ' edits');
-    if (r.ok) { this.histClearAuto(); this._histDirty = a.edits; }
-    return r;
+    try {
+      const r = this.wsCommit(this._V.reviveAutoSave(this.E, a), this._V.recoveryNote(a));
+      if (!r.ok) return r;
+      this._recovery = null;
+      if (a.startDate) this.setState({ startDate: a.startDate });
+      if (a.draft) {
+        this._draft = a.draft;
+        this.setState({ draft: a.draft });
+      }
+      return r;
+    } catch (e) { return { ok: false, error: String(e) }; }
   },
   histInstallKeys(this: any): void {
     this._histKeys = true;

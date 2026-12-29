@@ -1,0 +1,19 @@
+.draft-recovery {
+  position: fixed;
+  inset: auto 0 0;
+  z-index: 124;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 12px;
+  background: var(--card);
+  color: var(--text);
+  border-block: 1px solid var(--l);
+  overflow-wrap: anywhere;
+}
+
+.app-root > .draft-recovery {
+  position: static;
+  flex: none;
+}
