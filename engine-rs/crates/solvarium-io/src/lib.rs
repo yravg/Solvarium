@@ -7,6 +7,7 @@
 pub mod date;
 pub mod ifc43;
 pub mod import_check;
+pub mod mpp;
 pub mod mspxml;
 pub mod tabular;
 pub mod yrm;

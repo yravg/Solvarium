@@ -15,6 +15,7 @@ import { tipProps } from './c10kit.tsx';
 import { useViewer } from './c03ui.tsx';
 import { useT, Chip, Btn, Sec, Check, Kpi, Findings, DropZone, download } from './c07kit.tsx';
 import { bestEffort } from '../../util/safe.js';
+import { afterMppDecoderReady } from '../../io/mpp.ts';
 import { isSlvBytes, decodeSlvDocument } from '../../io/slvFormat.js';
 import { DICT_KINDS, DICT_POLICIES, defaultDictPolicies, previewImportConflicts, applyImportWithPolicy } from '../../io/slvConflictPolicy.ts';
 import { saveImportRollback, hasImportRollback, undoLastImport } from '../../io/slvUndoImport.js';
@@ -101,7 +102,7 @@ export default function F16Window({ api, props }) {
   const onFiles = (fs) => {
     setStep(1); let n = null; try { n = fs[0] ? mspReading(fs[0].bytes) : null; } catch (e) { bestEffort('F16: the file count is only a hint, the import reads the file again')(e); }
     setReading({ name: fs[0] ? fs[0].name : '', n });
-    setTimeout(() => { try { run(fs, {}); } finally { setReading(null); } }, 16); // lets the Reading line paint before a big file blocks the thread
+    setTimeout(() => afterMppDecoderReady(fs[0]?.name || '', () => { try { run(fs, {}); } finally { setReading(null); } }), 16); // lets the Reading line paint before a big file blocks the thread
   };
   const again = (patch) => run(files, { ...opts, ...patch });
   const xerCommit = () => {
@@ -193,7 +194,7 @@ export default function F16Window({ api, props }) {
         <Btn onClick={() => setTextOpen(true)} data-testid="f16-text-open" {...tipProps('ws.imx.tip_tx_open')}>{api.t('ws.imx.tx_open')}</Btn>
         <Btn onClick={cancel} data-testid="f16-cancel">{t('f16_cancel')}</Btn></div>
       <div className="c7-body">
-        <DropZone onFiles={onFiles} label={files ? t('f16_replace') : t('f16_drop')} accept=".slv,.yrm,.sprj,.xer,.xml,.p6xml,.ifc,.json,.xlsx,.xlsm,.sm,.txt,.tsv,.zip,.exe" testid="f16-drop" />
+        <DropZone onFiles={onFiles} label={files ? t('f16_replace') : t('f16_drop')} accept=".slv,.yrm,.sprj,.xer,.xml,.p6xml,.mpp,.ifc,.json,.xlsx,.xlsm,.sm,.txt,.tsv,.zip,.exe" testid="f16-drop" />
         <Sec title="Import Mode & Conflict Policy" testid="f16-conflict-policy">
           <div className="c7-row" role="radiogroup" aria-label="Import mode">
             {[['create_new', 'Create New'], ['replace_existing', 'Replace Existing'], ['merge_update', 'Merge / Update']].map(([id, label]) => (

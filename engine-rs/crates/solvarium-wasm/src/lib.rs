@@ -1009,6 +1009,14 @@ pub fn inspect_mpp_bytes(bytes: &[u8]) -> String {
     json!({ "ok": true, "probe": probe }).to_string()
 }
 
+#[wasm_bindgen]
+pub fn decode_mpp_progress(bytes: &[u8]) -> String {
+    match solvarium_io::mpp::decode_progress(bytes) {
+        Ok(progress) => json!({ "ok": true, "progress": progress }).to_string(),
+        Err(error) => refuse(format!("MPP progress decode failed ({error})")).to_string(),
+    }
+}
+
 /// Full lossless `.sprj` binary layout parser (`solvarium-sprj`) matching `sprj.js` `sprjLayout()`.
 #[wasm_bindgen]
 pub fn parse_sprj_layout(bytes: &[u8], encoding: &str) -> String {
