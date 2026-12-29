@@ -60,9 +60,9 @@ export function RxRow({ rr, v, children }) {
   return <div {...attrs} data-testid="rx-parent" style={{ width: v.gtTotalW }}>{children}</div>;
 }
 
-const bars = (rr, bg, w) => (
+const bars = (rr, bg, w, label) => (
   <div role="gridcell" aria-label={rr.tip} style={{ width: w, flex: 'none', position: 'relative', borderBottom: LINE, background: bg }}>
-    {rr.segs.map((s, i) => <div key={i} data-testid="rx-seg" style={{ position: 'absolute', left: s.x, width: s.w, top: Math.round((rr.h - 10) / 2), height: 10, borderRadius: 2, background: s.color, zIndex: 2 }} />)}
+    {rr.segs.map((s, i) => <div key={i} data-testid="rx-seg" style={{ position: 'absolute', left: s.x, width: s.w, top: Math.round((rr.h - 10) / 2), height: 10, borderRadius: 2, background: s.color, zIndex: 2, ...(label ? {top:5,height:8,borderRadius:0,border:"1px solid var(--line-2)"} : {}) }}>{label ? <span style={{position:"absolute",left:s.w+5,top:-4,font:"12px Arial,sans-serif",whiteSpace:"nowrap"}}>{label}</span> : null}</div>)}
   </div>
 );
 const sticky = (v, td, bg, extra) => ({ dir: td, 'data-gt-table': '1', role: 'gridcell', style: { position: v.gtStick === false ? 'relative' : 'sticky', left: 0, zIndex: 20, width: v.gtTableW, flex: 'none', display: 'flex', alignItems: 'center', background: bg, borderRight: RULE, borderBottom: LINE, boxSizing: 'border-box', ...extra } });
@@ -70,7 +70,7 @@ const cell = (w, children, extra) => <span style={{ width: w, flex: 'none', padd
 
 /** A child row of the Resource Gantt: one activity of the resource above (its units, hours, duration and cost, its own bar). */
 export function ResChildRow({ v, rr, td, saved }) {
-  const attrs = useRow(rr), bg = rr.selected ? 'var(--accent-soft, rgba(10,116,115,.14))' : MG.childBg, ink = { color: MG.childText };
+  const attrs = useRow(rr), bg = saved ? rr.rowBg : rr.selected ? 'var(--accent-soft, rgba(10,116,115,.14))' : MG.childBg, ink = { color: MG.childText };
   return (
     <div {...attrs} data-testid="gantt-res-child" title={rr.tip} style={{ display: 'flex', width: v.gtTotalW, height: rr.h, cursor: 'pointer' }}>
       <div {...sticky(v, td, bg)}>
@@ -82,7 +82,7 @@ export function ResChildRow({ v, rr, td, saved }) {
         {cell(v.gtQtyW, rr.qty, ink)}{cell(v.gtRdurW, rr.rdur, ink)}{cell(v.gtCostW, rr.cost, ink)}<span style={{ width: v.gtUtilW, flex: 'none' }} />
         </>}
       </div>
-      {bars(rr, bg, v.gtChartW)}
+      {bars(rr, saved ? "transparent" : bg, v.gtChartW, saved ? rr.name : null)}
     </div>
   );
 }
