@@ -42,6 +42,6 @@ const keys = Object.keys(w2.en).filter(k => k.startsWith('ws.model.'));
 ok(keys.length > 60 && keys.every(k => w2.id[k]) && all.every(v => !v.label.startsWith('ws.')), 'every Model label has English and Indonesian (' + keys.length + ')');
 ok(ribbonModel('schedule', ctx, {}).every(c => c.items.every(i => !String(i.key).startsWith('model:') && !String(i.key).startsWith('is:'))), 'the Schedule tab has no Model or Intelligent entry');
 const src = (f) => readFileSync(new URL('../src/workspace/windows/' + f, import.meta.url), 'utf8');
-ok(/props && props\.tab/.test(src('F185Window.jsx')) && /props\.tab\) === 'ifc'/.test(src('F12Window.jsx')) && /props && props\.row/.test(src('F90Window.jsx')), 'F185 (tab), F12 (tab) and F90 (row) read the deep-link props');
+ok(/props && props\.tab/.test(src('F185Window.tsx')) && /props\.tab\) === 'ifc'/.test(src('F12Window.jsx')) && /props && props\.row/.test(src('F90Window.tsx')), 'F185 (tab), F12 (tab) and F90 (row) read the deep-link props');
 console.log(fails ? '\n' + fails + ' failed' : '\nall passed');
 process.exit(fails ? 1 : 0);

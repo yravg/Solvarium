@@ -152,7 +152,7 @@ try {
   ok(pitrStatus(arch, Date.now() + 3 * 86400000).archiving === false, 'an archive that stopped three days ago is not archiving (the alert)');
 
   console.log('F85 share wiring (HCK-007) and the hosted client');
-  const f85 = readFileSync(new URL('../src/workspace/windows/F85Window.jsx', import.meta.url), 'utf8');
+  const f85 = readFileSync(new URL('../src/workspace/windows/F85Window.tsx', import.meta.url), 'utf8');
   ok(f85.includes('client.shareReport(') && f85.includes('ws.pl2s.h_share_logged') && f85.includes('{client ? (') && f85.includes('.split(/[' + String.fromCharCode(92) + 's,;]+/)'), 'F85 offers Share with members only when an organisation server is there, and says when nothing was really sent');
   const { collabClient } = await import('../src/workspace/logic/collab.js'); const seen = [];
   const cc = collabClient(async (m, p, b) => { seen.push([m, p, b]); return { status: 200, body: { sent: 1, delivered: false } }; }, 7);
@@ -171,7 +171,7 @@ try {
   ok(out.run.length === 0, 'an hourly cadence event does not start a weekly routine that ran an hour ago');
   out = RT.routinesForEvents(rs, [ev('cadence', 1)], { wk: nowMs - 8 * 86400e3 }, nowMs);
   ok(out.run.map(r => r.id).join() === 'wk', 'it starts it once the week has passed');
-  const f86 = readFileSync(new URL('../src/workspace/windows/F86Window.jsx', import.meta.url), 'utf8');
+  const f86 = readFileSync(new URL('../src/workspace/windows/F86Window.tsx', import.meta.url), 'utf8');
   ok(f86.includes('client.triggers()') && f86.includes('R.routinesForEvents(') && f86.includes('await runRt(x)') && f86.includes('client.takeTriggers(ids)') && f86.includes('R.TRIGGERS.map'), 'F86 reads the waiting events, runs the matching routines through runRt (approval tiers still apply), takes the events, and can create schedule-update and email routines');
 
   console.log('sandbox container kit (SEC-007)');

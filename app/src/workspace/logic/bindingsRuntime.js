@@ -1,7 +1,7 @@
 // Script bindings at run time (board S-03): the app calls `fireEvent(api, ev)` when a trigger happens, and the bindings that match run their library script in
 // proposal mode on a copy. Where the app calls it (all through `app.wsBind(ev)` in state/wsWindows.js, which loads this file only when the project has an enabled
 // binding for that trigger):
-//   calc_before / calc_after   workspace/windows/F10Window.jsx calcCommand / endRun (CPM and Level)
+//   calc_before / calc_after   workspace/windows/F10Window.tsx calcCommand / endRun (CPM and Level)
 //   baseline_before / _after   state/scenarios.js setChangeBaselineNow
 //   win_open / win_close       state/wsWindows.js wsOpen / wsClose
 //   menu                       a bound item in the menu bar (menuBar.js ctx.bound -> barActions.js 'binding')

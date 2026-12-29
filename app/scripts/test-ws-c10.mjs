@@ -670,7 +670,7 @@ section('plans view: catalogue, cap statement, projects on the plan, downgrade, 
   eq(PV.auditRows(audit, 5).map(r => r.subject), ['Y', 'MP-98'], 'refusal rows, newest first, allowed rows left out');
   eq(PV.auditRows(audit, 1).length, 1, 'limited to n');
   eq(PV.auditRows(null, 5), [], 'no audit, no rows');
-  const wsrc = readFileSync(join(root, 'src/workspace/windows/F37Window.jsx'), 'utf8');
+  const wsrc = readFileSync(join(root, 'src/workspace/windows/F37Window.tsx'), 'utf8');
   const used = [...wsrc.matchAll(/'(ws\.f37\.[a-z0-9_]+)'/g)].map(m => m[1]).filter(k => !k.endsWith('_'));
   eq(used.filter(k => !(c10.en[k] && c10.id[k])), [], used.length + ' literal string keys of the window exist in en and id');
   const dyn = [...wsrc.matchAll(/'(ws\.f37\.[a-z0-9_]+_)' \+/g)].map(m => m[1]);

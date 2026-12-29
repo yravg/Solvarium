@@ -8,5 +8,5 @@ export default defineFeature({
   keywords: ['multi project', 'tabs', 'split', 'side by side', 'compare', 'baseline', 'versions', 'documents'],
   stories: ['SP-UX-08-01', 'SP-UX-08-02', 'SP-UX-08-03', 'SP-UX-08-04', 'SP-UX-08-05'],
   size: { w: 1100, h: 640 }, icon: 'tabs',
-  load: () => import('../windows/U08Window.jsx'),
+  load: () => import('../windows/U08Window.tsx'),
 });

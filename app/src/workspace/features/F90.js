@@ -7,5 +7,5 @@ export default defineFeature({
   id: 'F90', name: 'PlanLab parity', category: 'workspace',
   keywords: ['planlab', 'parity', 'features', 'matrix', 'missing', 'existing', 'partial', 'backlog', 'compare', 'gap', 'decision delay', 'shift', 'mobilisation', 'reporting age', 'scenario rank'],
   stories: ['PL-PARITY'], size: { w: 980, h: 680 },
-  load: () => import('../windows/F90Window.jsx'),
+  load: () => import('../windows/F90Window.tsx'),
 });

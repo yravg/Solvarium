@@ -136,7 +136,7 @@ console.log('stale gap texts: evidence');
   ok(/aggregate/.test(read('workspace/logic/reportsMenu.js')) && /'aggregate'/.test(read('workspace/windows/F47Window.jsx')), 'RPT-002 Reports menu opens the F47 aggregate tab');
   ok(['color', 'link', 'note'].every(t => FIELD_TYPES.includes(t)), 'FLD-002 colour, link and note user-field types');
   ok(ABORT_RULES.length === 10 && WARNING_RULES.length === 8, 'SCH-007 the ten abort and eight warning rules of the calculation report');
-  ok((read('workspace/windows/F10Window.jsx').match(/showInGantt/g) || []).length >= 3, 'SCH-007 click-to-select in the calculation report window');
+  ok((read('workspace/windows/F10Window.tsx').match(/showInGantt/g) || []).length >= 3, 'SCH-007 click-to-select in the calculation report window');
   ok(/teamsForEngine/.test(read('workspace/logic/levelRun.js')), 'ASG-003 the F18 run feeds the F51 teams to the leveller');
 }
 

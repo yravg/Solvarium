@@ -2,7 +2,7 @@
 // the reference product's ten-tab ribbon (logic/bimRibbon.js, one source with the canvas), File menu with the Exchange page, left / right /
 // bottom docks with their tabs, and the centre view tabs and 3D toolbar. A command whose stage is not 'built' stays visible and focusable,
 // aria-disabled, with its stage and matrix row in the tooltip. Built: View > Workspace (Windows, Export / Import / Reset Layout; the layout
-// lives in this browser, api.prefs) and, step 3a, File > New from IFC with the 3D view (Bim3dView.jsx) and its toolbar modes, fit, views,
+// lives in this browser, api.prefs) and, step 3a, File > New from IFC with the 3D view (Bim3dView.tsx) and its toolbar modes, fit, views,
 // render mode and opacity. Building Explorer and properties fill in step 4. The IFC engine runs in its own worker (bim/ifcClient.js).
 import React from 'react';
 import { tr, addStrings, useLocale } from '../../i18n/index.js';
@@ -15,7 +15,7 @@ import { openIfc as openInWorker, LICENCE } from '../../bim/ifcClient.js';
 import { demoFile, sampleEvent, MODEL_SAMPLES } from '../../projects/demoFiles.ts';
 import SampleChoice from './SampleChoice.tsx';
 import { VIEWS, RENDER_MODES, SEL_MODES, combineSel } from '../../bim/scene3d.js';
-import Bim3dView, { ROTATE_TYPES } from './Bim3dView.jsx';
+import Bim3dView, { ROTATE_TYPES } from './Bim3dView.tsx';
 import BimMenu from './BimMenu.tsx';
 import BimExplorer from './BimExplorer.tsx';
 import BimProps from './BimProps.tsx';
@@ -26,7 +26,7 @@ import BimMilestones from './BimMilestones.tsx';
 import BimAnimation from './BimAnimation.tsx';
 import { playState } from '../../views/GanttPlay.jsx';
 import { statesAt, overlayAt } from '../../bim/fourd.js';
-import { FindDialog, InfoDialog, RenameDialog, SettingsDialog, RuleDialog, KeysDialog, ShotDialog, ColoursDialog, TextureDialog, AskDialog } from './BimDialogs.jsx';
+import { FindDialog, InfoDialog, RenameDialog, SettingsDialog, RuleDialog, KeysDialog, ShotDialog, ColoursDialog, TextureDialog, AskDialog } from './BimDialogs.tsx';
 import { parseAsk, runAsk } from '../../bim/assist.js';
 import { cleanTextures } from '../../bim/textures.js';
 import { levelsOf, linksOf, linkTo } from '../../bim/links.js';

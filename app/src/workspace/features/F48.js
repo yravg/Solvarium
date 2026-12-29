@@ -7,5 +7,5 @@ export default defineFeature({
   keywords: ['fragnet', 'copy phase', 'insert phase', 'multiplier', 'cmult', 'cpref', 'cpost', 'reference book', 'norm', 'productivity', 'library', 'zem_ex'],
   stories: ['SP-13-01', 'SP-13-02', 'SP-13-04', 'SP-18-10', 'SP-20-10'],
   size: { w: 1060, h: 720 },
-  load: () => import('../windows/F48Window.jsx'),
+  load: () => import('../windows/F48Window.tsx'),
 });

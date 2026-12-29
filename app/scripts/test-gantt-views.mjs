@@ -109,7 +109,7 @@ console.log('G-03 legend colours vs Spider');
   eq(paletteOf({ F07: { legendScheme: 'spider', palette: { critical: '#000001' } } }).critical, '#000001', 'a project colour still wins over the scheme');
   eq(paletteLayers({ F07: { legendScheme: 'spider', spiderPreset: { normal: '#112233' }, palette: { critical: '#000001' } } }).normal, 'scheme', 'layers name the scheme where a Spider value exists');
   eq(paletteLayers({ F07: { legendScheme: 'spider' } }).normal, 'default', 'an uncaptured element stays on its default layer under the Spider-like scheme');
-  const w = read('workspace/windows/F07Window.jsx');
+  const w = read('workspace/windows/F07Window.tsx');
   ok(/f07-spider-apply/.test(w) && /f07-cmp-/.test(w) && /f07-low-/.test(w) && /f07-scheme/.test(w) && /f07-spider-reset/.test(w) && /f07-hexin-/.test(w) && /f07-viewer-banner/.test(w) && /f07-spider-image/.test(w), 'F07 window carries Spider hex, Compare badge, low badge, Apply, the scheme switch, the reset, the typed Solvarium hex, the viewer banner and the legend-image helper');
 }
 
@@ -239,7 +239,7 @@ console.log('G-06 phase comments');
   const gt = read('views/GanttTab.jsx');
   ok(/data-testid="gantt-phase-comments"/.test(gt) && /usePhaseComments/.test(gt), 'a Gantt phase row shows its comment count and opens the thread');
   ok(!!shell.en['ws.f07.phase_comments'] && !!shell.id['ws.f07.phase_comments_hint'], 'the Gantt settings panel reads the phase comment strings from the shell bundle (the F07 window chunk is not loaded then)');
-  const w = read('workspace/windows/F74Team.jsx');
+  const w = read('workspace/windows/F74Team.tsx');
   ok(/disabled=\{k === 'phase' && !phases\.length\}/.test(w) && /f74-com-foot/.test(w) && /oldServerRefusal/.test(w), 'Team: phase option off without a WBS, footer, older-server sentence');
   ok(/f74-com-err/.test(w) && /f74-com-sub/.test(w) && /f74-live-note/.test(w) && /post_help/.test(w), 'Team: inline older-server alert, Comments caption, push-dropped note, Post helper');
   ok(['com_sub', 'post_help', 'live_off_note', 'live_on', 'live_off', 'none'].every(k => pl3cStr.en['ws.pl3c.' + k] && pl3cStr.id['ws.pl3c.' + k]), 'the G-06 state texts exist in English and Indonesian');
