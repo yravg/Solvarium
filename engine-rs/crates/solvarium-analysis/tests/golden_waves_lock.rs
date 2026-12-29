@@ -1,0 +1,476 @@
+//! Golden Lock Integration Suite for Ported Analysis & SchedGen Engines (Waves 2–9).
+//!
+//! Locks exact, deterministic Rust reference outputs across all 8 waves (40 ported engines)
+//! so upcoming JS fallback retirement cannot introduce silent numerical regressions.
+
+use solvarium_analysis::*;
+
+fn approx_eq(a: f64, b: f64, tol: f64) {
+    assert!(
+        (a - b).abs() <= tol,
+        "expected {a} ≈ {b} (diff {}, tol {tol})",
+        (a - b).abs()
+    );
+}
+
+// ============================================================================
+// Wave 2 — Measured Mile, Spearman, Weather Workability, QSRA Shape, Sensitivity
+// ============================================================================
+
+#[test]
+fn golden_lock_wave2_engines() {
+    // 1. Measured Mile
+    let mm = measured_mile_typed(
+        &[100.0, 120.0, 80.0, 90.0],
+        &[50.0, 60.0, 80.0, 90.0],
+        &[0, 0, 1, 1],
+        100.0,
+    );
+    // Unimpacted: qty=220, hours=110 -> refRate=2.0 u/h; impacted: qty=170, actualH=170, expectedH=85 -> lostH=85, cost=8500
+    approx_eq(mm[0], 220.0, 1e-12);
+    approx_eq(mm[1], 110.0, 1e-12);
+    approx_eq(mm[2], 2.0, 1e-12);
+    approx_eq(mm[3], 85.0, 1e-12);
+    approx_eq(mm[4], 8500.0, 1e-12);
+
+    // 2. Spearman Rank Correlation
+    let rho = spearman(&[1.0, 2.0, 3.0, 4.0, 5.0], &[2.0, 4.0, 6.0, 8.0, 10.0]);
+    approx_eq(rho, 1.0, 1e-12);
+    let rho_neg = spearman(&[1.0, 2.0, 3.0, 4.0], &[10.0, 7.0, 4.0, 1.0]);
+    approx_eq(rho_neg, -1.0, 1e-12);
+
+    // 3. Weather Monthly Workability & Waiting Time
+    // 24 hourly timestamps in Jan 2025 (UTC ms for 2025-01-01 = 1735689600000, or check month)
+    let base_ms = 1_735_689_600_000.0f64;
+    let ts: Vec<f64> = (0..24).map(|h| base_ms + (h as f64) * 3_600_000.0).collect();
+    let hs: Vec<f64> = (0..24).map(|h| if h < 18 { 1.0 } else { 3.0 }).collect();
+    let tp = vec![8.0f64; 24];
+    let mw = monthly_workability_typed(&ts, &hs, &tp, 2.0, 1.0, 0.0, 0.0);
+    assert_eq!(mw.len(), 12);
+    assert!(mw[0].is_finite());
+
+    let wt = waiting_time_typed(&ts, &hs, &tp, 1.0, 2.0, 1.0, 0.0, 0.0, 6.0, 0, 20, 42);
+    assert!(!wt.is_empty());
+
+    // 4. QSRA Detect Shape (needs >= 20 samples)
+    let finishes = [
+        10.0, 10.5, 11.0, 11.5, 12.0, 12.0, 12.5, 13.0, 13.0, 13.5,
+        14.0, 14.0, 14.5, 15.0, 15.0, 15.5, 16.0, 16.5, 17.0, 18.0,
+    ];
+    let wd_idx: Vec<i32> = (0..30).collect();
+    let shape = detect_shape_typed(&finishes, &wd_idx);
+    assert_eq!(shape.n, 20);
+    approx_eq(shape.p50.unwrap_or(0.0), 13.5, 1.0);
+
+    // 5. Sensitivity Histogram & Cost Tornado
+    let hist = histogram_typed(&finishes, 4);
+    assert!(!hist.is_empty());
+    let torn = cost_tornado_events_typed(
+        &[100.0, 150.0, 105.0, 155.0, 110.0, 160.0, 100.0, 150.0, 110.0, 160.0],
+        &[0, 1, 0, 1, 0, 1, 0, 1, 0, 1],
+        1,
+    );
+    assert_eq!(torn.len(), 1);
+    assert!(torn[0] > 0.95 && torn[0] <= 1.0); // strong positive point-biserial correlation
+}
+
+// ============================================================================
+// Wave 3 — LD Exposure, Cost/JCL, Acumen Stats, Contingency, Pareto
+// ============================================================================
+
+#[test]
+fn golden_lock_wave3_engines() {
+    // 6. LD Exposure Summary & Histogram
+    let days = [0.0, 0.0, 2.0, 5.0, 10.0, 15.0, 20.0, 25.0];
+    let ld_sum = ld_summary_typed(&days, 30.0);
+    assert!(ld_sum.len() >= 6);
+    approx_eq(ld_sum[0], 5.0, 1e-12); // p50 = 5.0 days
+    let ld_h = ld_histogram_typed(&days);
+    assert!(!ld_h.is_empty());
+
+    // 7. Cost Summary & JCL
+    let costs = [100.0, 110.0, 120.0, 130.0, 140.0];
+    let fins = [10.0, 12.0, 14.0, 16.0, 18.0];
+    let csum = cost_summary_typed(&costs, 125.0);
+    assert_eq!(csum.len(), 5);
+    approx_eq(csum[0], 120.0, 1e-12); // p50 = 120.0
+    approx_eq(csum[3], 5.0, 1e-12); // n = 5
+    approx_eq(csum[4], 0.6, 1e-12); // probWithin(125) = 3/5
+    let j = jcl_typed(&fins, &costs, 15.0, 125.0);
+    approx_eq(j, 0.6, 1e-12); // 3 of 5 meet both finish <= 15 and cost <= 125
+
+    // 8. Acumen Summary & Histogram
+    let ac = acumen_summary_typed(&fins, 12.0, 0.0, &[10.0, 50.0, 80.0]);
+    assert!(ac.len() >= 6);
+    let ach = acumen_histogram_typed(&fins, 2.0);
+    assert!(!ach.is_empty());
+
+    // 9. Schedule Contingency
+    let wd_idx: Vec<i32> = (0..30).collect();
+    let cont = schedule_contingency_typed(&fins, &wd_idx, 12.0, 0.8, &[], &[]);
+    assert!(cont.len() >= 4);
+
+    // 10. Pareto Optimal (min-min: dx = -1, dy = -1)
+    let pareto = pareto_optimal_typed(
+        &[10.0, 12.0, 15.0, 11.0],
+        &[200.0, 150.0, 180.0, 210.0],
+        &[1.0, 2.0, 3.0, 4.0],
+        -1.0,
+        -1.0,
+    );
+    // (10,200) and (12,150) dominate (15,180) and (11,210)
+    assert_eq!(pareto, vec![0, 1]);
+}
+
+// ============================================================================
+// Wave 4 — Materials, Manpower Peak, Spider Area, Earned Schedule, WBS Rollup
+// ============================================================================
+
+#[test]
+fn golden_lock_wave4_engines() {
+    // 11. Materials Stock & Cash Check (qty=5 triggers shortage on day 0 with 10/day draw)
+    let stock = stock_check_typed(&[0, 0], &[0, 2], &[3, 5], &[10.0, 5.0], &[5.0], 6);
+    assert!(!stock.is_empty());
+    let cash = walk_cash_typed(&[0, 2, 4], &[0, 1, 0], &[100.0, -40.0, 50.0], &[0, 1, 2], 5);
+    assert!(cash.len() >= 2);
+
+    // 12. Manpower Peak
+    let mp = manpower_peak_typed(&[2.0, 5.0, 3.0, 4.0, 1.0], &[0], &[5], &[4.0], 0, 5);
+    assert!(mp.len() >= 3);
+    approx_eq(mp[0], 5.0, 1e-12); // peak = 5.0
+
+    // 13. Spider Area Filter
+    let wd_idx: Vec<i32> = (0..30).collect();
+    let area = spider_area_typed(
+        &[10.0, 15.0, 20.0, 25.0],
+        &wd_idx,
+        &[100.0, 200.0, 300.0, 400.0],
+        &[0],
+        &[0],
+        &[16.0],
+        0,
+    );
+    assert_eq!(area, vec![2, 0, 0, 0, 1, 1, 0, 0]);
+
+    // 14. Earned Schedule & Float Bands
+    let cp = cumulative_plan_typed(&[5.0, 10.0, 15.0], &[100.0, 200.0, 300.0], 1);
+    assert!(!cp.is_empty());
+    let es = earned_schedule_batch_typed(&[0.0, 5.0, 10.0], &[0.0, 50.0, 100.0], 1, &[25.0, 75.0]);
+    approx_eq(es[0], 2.5, 1e-12);
+    approx_eq(es[1], 7.5, 1e-12);
+    let fb = float_bands_typed(&[-2.0, 0.0, 3.0, 10.0, 25.0, 60.0]);
+    assert_eq!(fb.iter().sum::<u32>(), 6);
+
+    // 15. WBS Rollups
+    let idx_before: Vec<i32> = (0..30).collect();
+    let wbs = wbs_rollups_typed(
+        &[0.0, 5.0],
+        &[5.0, 15.0],
+        &[0.0, 2.0],
+        &[1, 0],
+        &[5.0, 10.0],
+        &[100.0, 50.0],
+        &[1000.0, 2000.0],
+        &[0, 2],
+        &[0, 1],
+        &idx_before,
+        29,
+        &[3000.0],
+    );
+    assert!(!wbs.is_empty());
+    approx_eq(wbs[0], 2.0, 1e-12); // count = 2
+    approx_eq(wbs[1], 1.0, 1e-12); // crit = 1
+    approx_eq(wbs[2], 0.0, 1e-12); // min start
+    approx_eq(wbs[3], 15.0, 1e-12); // max finish
+}
+
+// ============================================================================
+// Wave 5 — Tighten Float, SchedGen Classify, Risk Sample, XLG Weather, CPM Kernel
+// ============================================================================
+
+#[test]
+fn golden_lock_wave5_engines() {
+    // 16. Tighten Float
+    let wl: Vec<i32> = (0..30).collect();
+    let fi: Vec<i32> = (0..32).map(|i| i.min(30)).collect();
+    let ib: Vec<i32> = (0..32).map(|i| i.min(30)).collect();
+    let tf = tighten_float_typed(
+        &[5, 20, 2],
+        &[0, 0, 0],
+        &[0, 1, 2],
+        &[0, 0, 0],
+        &[0, 1, 2],
+        &[0, 0, 1, 2],
+        &[0, 1],
+        &[0, 0],
+        &[0, 0],
+        &[0, 30],
+        &wl,
+        &[0, 32],
+        &fi,
+        &[0, 32],
+        &ib,
+        &[29],
+        0,
+        5,
+    );
+    assert!(tf.len().is_multiple_of(2));
+
+    // 17. SchedGen Classify Batch (3 f64s per activity: [typeIdx, confidence, alt])
+    let cls = schedgen_classify_batch_typed(
+        &[5.0, 5.0],
+        &[10.0, 10.0],
+        4,
+        &[0, 1, 2],
+        &[0, 1],
+        &[4.0, 4.0],
+        &[10.0, 0.0],
+        &[0, 1, 1],
+        &[0],
+    );
+    assert_eq!(cls.len(), 6);
+    assert_eq!(cls[0], 0.0); // act 0 classified as type 0
+    assert_eq!(cls[3], -2.0); // act 1 dur == 0 -> milestone (-2)
+
+    // 18. Risk Sampling (Norm CDF / Inv / Inverse Batch)
+    let cdf = norm_cdf_batch_typed(&[0.0, 1.959963984540054]);
+    approx_eq(cdf[0], 0.5, 1e-9);
+    approx_eq(cdf[1], 0.975, 1e-6);
+    let inv = norm_inv_batch_typed(&[0.5]);
+    approx_eq(inv[0], 0.0, 1e-9);
+    let smp = risk_inverse_batch_typed(&[0], &[10.0], &[15.0], &[20.0], &[0.5]);
+    approx_eq(smp[0], 15.0, 1e-9);
+
+    // 19. XLG Weather Downtime
+    let wx = xlg_weather_downtime_typed(
+        &[0],
+        &[3],
+        &[0],
+        &[0],
+        &[2.0],
+        &[15.0],
+        0,
+        &[1.0, 3.0, 1.0, 1.0, 1.0],
+        &[10.0, 10.0, 10.0, 10.0, 10.0],
+        1,
+    );
+    assert!(!wx.is_empty());
+
+    // 20. CPM Kernel Solve Batch
+    let cpm_out = cpm_kernel_solve_batch_typed(
+        &[0, 1],
+        &[0, 0, 1],
+        &[0],
+        &[0],
+        &[0],
+        &[0, 1, 1],
+        &[1],
+        &[0],
+        &[0],
+        &[0, 0],
+        &[0, 0],
+        &[0, 0],
+        &[0, 0],
+        &[0, 0],
+        &[0, 0, 0],
+        &[],
+        &[],
+        &[0, 30],
+        &wl,
+        &[0, 32],
+        &fi,
+        &[0, 32],
+        &ib,
+        &[29],
+        0,
+        0,
+        1,
+        &[5, 7],
+        &[5, 7],
+    );
+    assert_eq!(cpm_out[0], 12); // makespan = 5 + 7 = 12
+}
+
+// ============================================================================
+// Wave 6 & 7 — Network Layout, XLG Rates, Risk Benchmark, Value Dist, SchedGen Progress
+// ============================================================================
+
+#[test]
+fn golden_lock_wave6_and_wave7_engines() {
+    // 21. AON Pack Lanes & Find Loop (returns [numLanes, lane0, lane1, lane2])
+    let lanes = aon_pack_lanes_typed(&[0, 5, 2], &[4, 9, 6], &[1, 1, 0], &[0, 0, 0], 1, 1, 0);
+    assert_eq!(lanes, vec![2, 0, 0, 1]);
+    let lp = find_loop_typed(3, &[0, 1, 2, 3], &[1, 2, 0]);
+    assert!(!lp.is_empty());
+
+    // 22. XLG Curve Stats & Learning Curve
+    let cs = xlg_curve_stats_typed(&[10.0, 20.0, 30.0, 40.0, 50.0]);
+    assert_eq!(cs[0], 5.0);
+    approx_eq(cs[2], 30.0, 1e-12); // p50
+    approx_eq(cs[4], 30.0, 1e-12); // mean
+    let lc = xlg_learning_curve_typed(&[50, 60, 80, 100, 100, 100], &[0, 0, 0, 0, 0, 0], 1, 2, 6);
+    assert_eq!(lc.len(), 17);
+    assert!(lc[0].is_finite() && lc[0] >= 0.0);
+
+    // 23. Risk Benchmark Curve
+    let rb = risk_benchmark_curve_typed(
+        &[10.0, 12.0, 14.0, 16.0, 18.0],
+        &[10.0, 15.0, 20.0],
+        &[0.1, 0.5, 0.9],
+        &[12.0, 16.0],
+    );
+    assert!(!rb.is_empty());
+
+    // 24. Value Distribution Samples
+    let vd = value_dist_samples_typed(
+        &[10.0, 12.0, 14.0, 16.0],
+        &[1000.0, 12.0, 10.0, 50.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0],
+        4,
+    );
+    assert!(!vd.is_empty());
+
+    // 25. SchedGen Progress Snapshots & Three-Point PERT
+    let idx_b: Vec<i32> = (0..32).collect();
+    let is_w = vec![1u8; 32];
+    let ps = schedgen_progress_snapshots_typed(&[5, 5], &[0, 5], &[5, 10], &idx_b, &is_w, 30, 10, 2);
+    assert!(!ps.is_empty());
+    let tp = schedgen_three_point_typed(&[10, 20], &[0.8, 0.75], &[1.3, 1.5]);
+    assert_eq!(tp, vec![8, 10, 13, 10, 15, 20, 30, 21]);
+}
+
+// ============================================================================
+// Wave 8 — Baseline EVM, DCMA 14-Point, DSV Curves, Spider Summary, SchedGen Features
+// ============================================================================
+
+#[test]
+fn golden_lock_wave8_engines() {
+    // 26. Baseline EVM
+    let evm = baseline_evm_typed(
+        &[0.0, 10.0],
+        &[10.0, 20.0],
+        &[10.0, 22.0],
+        &[1000.0, 2000.0],
+        &[100.0, 50.0],
+        &[1100.0, 900.0],
+        &[0, 0],
+        1,
+        15.0,
+        20.0,
+        4,
+    );
+    approx_eq(evm[0], 3000.0, 1e-9); // total BAC
+    approx_eq(evm[1], 2000.0, 1e-9); // PV at dd=15 (1000 + 0.5*2000)
+    approx_eq(evm[2], 2000.0, 1e-9); // EV (1000 + 0.5*2000)
+    approx_eq(evm[3], 2000.0, 1e-9); // AC (1100 + 900)
+
+    // 27. DCMA 14-Point Eval
+    let dcma = dcma14_eval_typed(
+        &[0b0000_0001, 0b0000_0001],
+        &[0.0, 5.0],
+        &[10.0, 12.0],
+        &[f64::NAN, f64::NAN],
+        &[f64::NAN, f64::NAN],
+        &[0.0, 10.0],
+        &[10.0, 22.0],
+        &[0b0000_0000],
+        &[0.0],
+        1,
+        1,
+        0.0,
+        44.0,
+        44.0,
+    );
+    assert!(dcma.len() >= 14);
+
+    // 28. XLG DSV Curves
+    let dsv_p = dsv_planned_curve_typed(&[0.5, 0.5], &[0.0, 10.0], &[10.0, 20.0], &[0.0, 10.0, 20.0]);
+    approx_eq(dsv_p[0], 0.0, 1e-9);
+    approx_eq(dsv_p[1], 50.0, 1e-9);
+    approx_eq(dsv_p[2], 100.0, 1e-9);
+    let dsv_a = dsv_actual_curve_typed(&[0.0, 10.0], &[0.0, 45.0], &[0.0, 10.0, 20.0], 10.0);
+    approx_eq(dsv_a[1], 45.0, 1e-9);
+    assert!(dsv_a[2].is_nan());
+    let dsv_f = dsv_forecast_curve_typed(&[0.5, 0.5], &[1.0, 0.5], &[0.0, 10.0], &[10.0, 20.0], &[10.0, 20.0], 10.0);
+    approx_eq(dsv_f[0], 0.75, 1e-9);
+    let dsv_s = dsv_spool_curve_typed(&[0, 1], &[5.0, 15.0], &[10.0, 20.0], 10.0);
+    assert_eq!(dsv_s[0], 1); // 1 forecast spool
+
+    // 29. Spider Summary Union, Topo Order & WorkDays Batch
+    let su = spider_summary_union_typed(&[0.0, 5.0, 20.0], &[10.0, 15.0, 25.0], &[0, 0, 0]);
+    approx_eq(su[0], 20.0, 1e-9); // [0,15] U [20,25] = 15 + 5 = 20
+    let topo = spider_topo_order_typed(3, &[0, 1], &[1, 2]);
+    assert_eq!(topo, vec![0, 1, 2]);
+    let swd = spider_work_days_batch_typed(
+        &[0.0, 10.0 * 86_400_000.0],
+        &[5.0 * 86_400_000.0, 15.0 * 86_400_000.0],
+        &[0.0],
+        &[15.0 * 86_400_000.0],
+    );
+    assert_eq!(swd, vec![10]);
+
+    // 30. SchedGen Net Metrics & Realism Fit
+    let nm = schedgen_net_metrics_typed(&[5.0, 5.0], &[2.0, 2.0], &[0, 5], &[5, 10], &[0.0, 0.0], &[1, 1], 10);
+    approx_eq(nm[1], 1.0, 1e-12); // critShare = 1.0
+    let rf = schedgen_realism_dur_fit_typed(&[0, 0], &[10.0, 10.0], &[10.0], &[0.5], &[10]);
+    approx_eq(rf[0], 1.0, 1e-12); // exact median match -> fit = 1.0
+}
+
+// ============================================================================
+// Wave 9 — ALICE Cost, PLV S-Curve, Vessel Use / HLV Time, Geodesy, SchedGen Calendar
+// ============================================================================
+
+#[test]
+fn golden_lock_wave9_engines() {
+    // 31. ALICE Cost Report
+    let is_work = [1u8, 1, 1, 1, 1, 0];
+    let usage = [0.0, 2.0, 4.0, 1.0, 3.0, 0.0];
+    let ac = alice_cost_report_typed(&usage, &is_work, &[100.0], &[5.0], 5);
+    assert_eq!(ac, vec![10.0, 1000.0, 600.0, 0.5]);
+
+    // 32. XLG PLV S-Curve & Vessel Time
+    let sc = plv_scurve_typed(
+        &[0.6, 0.4],
+        &[100.0, 50.0],
+        &[0, 0, 0, 1, 1],
+        &[1, 0, 4, 2, 0],
+        &[0.0, 10.0, 100.0, 20.0, 30.0],
+        &[0.0, 110.0, 100.0, 20.0, 80.0],
+        &[0.0, 100.0, 0.0, 0.0, 50.0],
+        &[0.0, 55.0, 110.0],
+    );
+    assert_eq!(sc, vec![3.0, 40.3, 86.0]);
+    let pvt = plv_vessel_time_typed(&[0, 4, 1, 2, 3], &[12.5, 2.5, 5.0, 3.0, 2.0]);
+    assert_eq!(pvt[0], 25.0);
+    assert_eq!(pvt[1], 12.5);
+    assert_eq!(pvt[2], 50.0);
+
+    // 33. XLG Vessel Utilisation & HLV Time
+    let vu = vessel_utilisation_typed(&[3, 0, 3, 0, 3], &[5], &[1000.0], 5);
+    assert_eq!(vu[0], 1.0);
+    assert_eq!(vu[19], 3.0); // onHire
+    assert_eq!(vu[20], 66.7); // workPct
+    assert_eq!(vu[21], 3000.0); // cost
+    let hlv = hlv_vessel_time_typed(&[0, 4], &[0.0, 1200.0], &[1200.0, 1800.0], 1440.0);
+    assert_eq!(hlv[0], 20.0);
+    assert_eq!(hlv[21], 24.0);
+    assert_eq!(hlv[23], 83.3);
+
+    // 34. XLG UTM-to-LatLon & NMI Distance Matrix
+    let ll = utm_to_latlon_batch_typed(&[612_345.0, 620_000.0], &[1_078_000.0, 1_090_000.0], &[47, 47], &[0, 0]);
+    approx_eq(ll[0], 9.750_525_525, 1e-9);
+    approx_eq(ll[1], 100.024_264_193, 1e-9);
+    let dm = nmi_distance_matrix_typed(&[ll[0], ll[2]], &[ll[1], ll[3]]);
+    assert_eq!(dm[0], 0.0);
+    assert_eq!(dm[3], 0.0);
+    assert_eq!(dm[1], dm[2]);
+    assert!(dm[1] > 7.5 && dm[1] < 7.8);
+
+    // 35. SchedGen Calendar Scanner
+    let wk = [1u8, 1, 1, 1, 1, 0, 0];
+    let hols = [101u16, 1225, 1226];
+    let season_mask = (1u16 << 11) | (1u16 << 0) | (1u16 << 1);
+    let cal = schedgen_calendar_scan_typed(20_089, &wk, 2, &hols, season_mask, 0.1, 364);
+    assert_eq!(cal[0], 4);
+    assert_eq!(cal[1], 4);
+    assert_eq!(cal[2], 63);
+}

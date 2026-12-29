@@ -7,22 +7,27 @@ use solvarium_analysis::forensics::{
     as_planned_vs_as_built, window_attribution, AsBuiltRequest, WindowAttributionRequest,
 };
 use solvarium_analysis::{
-    acumen_histogram_typed, acumen_summary_typed, aon_pack_lanes_typed, baseline_evm_typed,
+    acumen_histogram_typed, acumen_summary_typed, alice_cost_report_typed, aon_pack_lanes_typed,
+    baseline_evm_typed,
     check_matrix, compute_collapsed, compute_drag, compute_float_diag, cost_histogram_typed,
     cost_summary_typed, cost_tornado_events_typed, cpm_kernel_solve_batch_typed, crash_curve,
     cumulative_plan_typed, dcma14_eval_typed, detect_shape_typed, diff_revisions,
     dsv_actual_curve_typed, dsv_forecast_curve_typed, dsv_planned_curve_typed,
     dsv_spool_curve_typed, earned_schedule_batch_typed, eva_compute, find_loop_typed,
-    float_bands_typed, histogram_typed, jcl_typed, late_buckets_typed, ld_delay_curve_typed,
+    float_bands_typed, histogram_typed, hlv_vessel_time_typed, jcl_typed, late_buckets_typed,
+    ld_delay_curve_typed,
     ld_histogram_typed, ld_money_histogram_typed, ld_summary_typed, ld_tradeoff_typed,
     manpower_peak_typed, measured_mile, measured_mile_typed, min_cut, monthly_workability_typed,
-    norm_cdf_batch_typed, norm_inv_batch_typed, out_of_sequence_run, pareto_optimal_typed,
+    nmi_distance_matrix_typed, norm_cdf_batch_typed, norm_inv_batch_typed, out_of_sequence_run,
+    pareto_optimal_typed, plv_scurve_typed, plv_vessel_time_typed,
     risk_benchmark_curve_typed, risk_inverse_batch_typed, run_dcma14, run_guards,
-    schedgen_classify_batch_typed, schedgen_net_metrics_typed, schedgen_progress_snapshots_typed,
+    schedgen_calendar_scan_typed, schedgen_classify_batch_typed, schedgen_net_metrics_typed,
+    schedgen_progress_snapshots_typed,
     schedgen_realism_dur_fit_typed, schedgen_three_point_typed, schedule_contingency_typed,
     simulate_mc, spearman, spider_area_typed, spider_summary_union_typed, spider_topo_order_typed,
     spider_work_days_batch_typed, stock_check_typed, tail_analysis_typed, tia_run,
-    tighten_float_typed, value_dist_samples_typed, verify_schedule, waiting_time_typed,
+    tighten_float_typed, utm_to_latlon_batch_typed, value_dist_samples_typed, verify_schedule,
+    vessel_utilisation_typed, waiting_time_typed,
     walk_cash_typed, wbs_rollups_typed, xlg_curve_stats_typed, xlg_learning_curve_typed,
     xlg_weather_downtime_typed, AnalysisProject, CollapsedRequest, CorrGroupInput,
     CrashCurveRequest, DcmaThresholds, DiffRequest, DragRequest, EvaRequest, FloatDiagRequest,
@@ -1004,6 +1009,110 @@ pub fn analysis_schedgen_realism_dur_fit_typed(
     ref_ns: &[i32],
 ) -> Vec<f64> {
     schedgen_realism_dur_fit_typed(type_ids, durs, ref_durs, ref_sigs, ref_ns)
+}
+
+/// Zero-JSON ALICE resource cost & utilization report (Wave 9: `alice/costReport.ts`).
+#[wasm_bindgen]
+pub fn analysis_alice_cost_report_typed(
+    usage_flat: &[f64],
+    is_work: &[u8],
+    rates: &[f64],
+    caps: &[f64],
+    makespan: u32,
+) -> Vec<f64> {
+    alice_cost_report_typed(usage_flat, is_work, rates, caps, makespan)
+}
+
+/// Zero-JSON XLG PLV S-curve progress evaluator (Wave 9: `xlg/plvDash.ts`).
+#[wasm_bindgen]
+#[allow(clippy::too_many_arguments)]
+pub fn analysis_plv_scurve_typed(
+    line_weights: &[f64],
+    line_joints: &[f64],
+    ev_line: &[u32],
+    ev_kind: &[u8],
+    ev_t0: &[f64],
+    ev_t1: &[f64],
+    ev_joints: &[f64],
+    points: &[f64],
+) -> Vec<f64> {
+    plv_scurve_typed(
+        line_weights,
+        line_joints,
+        ev_line,
+        ev_kind,
+        ev_t0,
+        ev_t1,
+        ev_joints,
+        points,
+    )
+}
+
+/// Zero-JSON XLG PLV vessel time aggregator (Wave 9: `xlg/plvDash.ts`).
+#[wasm_bindgen]
+pub fn analysis_plv_vessel_time_typed(cls_codes: &[u8], hours: &[f64]) -> Vec<f64> {
+    plv_vessel_time_typed(cls_codes, hours)
+}
+
+/// Zero-JSON XLG Vessel Utilisation period/total aggregator (Wave 9: `xlg/vesselUse.ts`).
+#[wasm_bindgen]
+pub fn analysis_vessel_utilisation_typed(
+    states_flat: &[u8],
+    vessel_lens: &[u32],
+    rates: &[f64],
+    period: u32,
+) -> Vec<f64> {
+    vessel_utilisation_typed(states_flat, vessel_lens, rates, period)
+}
+
+/// Zero-JSON XLG HLV vessel time breakdown (Wave 9: `xlg/hlvDash.ts`).
+#[wasm_bindgen]
+pub fn analysis_hlv_vessel_time_typed(
+    cls_ids: &[u8],
+    starts: &[f64],
+    ends: &[f64],
+    cutoff: f64,
+) -> Vec<f64> {
+    hlv_vessel_time_typed(cls_ids, starts, ends, cutoff)
+}
+
+/// Zero-JSON XLG WGS84 UTM-to-LatLon batch converter (Wave 9: `xlg/tracks.ts`).
+#[wasm_bindgen]
+pub fn analysis_utm_to_latlon_batch_typed(
+    eastings: &[f64],
+    northings: &[f64],
+    zones: &[u32],
+    south_flags: &[u8],
+) -> Vec<f64> {
+    utm_to_latlon_batch_typed(eastings, northings, zones, south_flags)
+}
+
+/// Zero-JSON XLG Nautical-Mile Haversine distance matrix (Wave 9: `xlg/tracks.ts`).
+#[wasm_bindgen]
+pub fn analysis_nmi_distance_matrix_typed(lats: &[f64], lons: &[f64]) -> Vec<f64> {
+    nmi_distance_matrix_typed(lats, lons)
+}
+
+/// Zero-JSON SchedGen calendar holiday & weather-season scanner (Wave 9: `schedgen/generate/calendar.ts`).
+#[wasm_bindgen]
+pub fn analysis_schedgen_calendar_scan_typed(
+    start_epoch_day: i32,
+    week: &[u8],
+    day0: u32,
+    holiday_md: &[u16],
+    season_mask: u16,
+    weather: f64,
+    horizon: u32,
+) -> Vec<u32> {
+    schedgen_calendar_scan_typed(
+        start_epoch_day,
+        week,
+        day0,
+        holiday_md,
+        season_mask,
+        weather,
+        horizon,
+    )
 }
 
 /// Stateful WASM handle caching a parsed `AnalysisProject` (and optional comparison revision)
