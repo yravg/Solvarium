@@ -143,6 +143,12 @@ export function listSheets(pkg) {
 export function listWorkbookSheets(input) {
   const w = requireIoWasm('listWorkbookSheets', wasmXlsxGanttListSheets(toU8(input)));
   if (w.ok && Array.isArray(w.sheets)) return w.sheets.map(s => ({ name: s.name, hidden: !!s.hidden }));
+  const errText = String(w.error || '');
+  if (/zip.?bomb|too large|exceeds|limit/i.test(errText)) {
+    const e = new Error(errText);
+    e.code = 'zip_bomb';
+    throw e;
+  }
   throw new Error('listWorkbookSheets: invalid workbook');
 }
 export const isDate1904 = pkg => /<workbookPr\b[^>]*\bdate1904="(1|true)"/.test(strFromU8(pkg['xl/workbook.xml']));

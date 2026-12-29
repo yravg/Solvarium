@@ -1828,6 +1828,7 @@ dependencies = [
  "solvarium-cpm",
  "solvarium-io",
  "solvarium-p6-cpm",
+ "solvarium-rcpsp",
  "solvarium-sprj",
  "solvarium-xer",
  "tokio",

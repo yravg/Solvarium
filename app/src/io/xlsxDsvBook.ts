@@ -60,6 +60,16 @@ export function readDsvBook(bytes: Uint8Array | ArrayBuffer | ArrayLike<number>)
   const u8 = bytes instanceof Uint8Array ? bytes : new Uint8Array(bytes as ArrayBuffer);
   if (u8.length > MAX_UPLOAD_BYTES) throw new Error('the workbook is larger than ' + Math.round(MAX_UPLOAD_BYTES / 1048576) + ' MB');
   const w = requireIoWasm('readDsvBook', wasmXlsxDsvBookRead<DsvBook>(u8));
-  if (w.ok && w.book) return w.book;
+  if (w.ok && w.book) {
+    for (const s of w.book.sheets) {
+      for (const row of s.rows) {
+        for (let i = 0; i < row.length; i++) {
+          const c = row[i];
+          if (c && typeof c === 'object' && 'f' in c && 'v' in c) row[i] = { v: c.v, f: c.f };
+        }
+      }
+    }
+    return w.book;
+  }
   throw new Error(w.error || 'not an Excel workbook (.xlsx / .xlsm)');
 }

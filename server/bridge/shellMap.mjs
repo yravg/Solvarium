@@ -104,9 +104,9 @@ function loadJson(rel) {
 function descriptorMeta() {
   const out = new Map();
   if (!existsSync(FEATURES_DIR)) return out;
-  for (const f of readdirSync(FEATURES_DIR).filter(n => /^[FU]\d{2,3}\.js$/.test(n))) {
+  for (const f of readdirSync(FEATURES_DIR).filter(n => /^[FU]\d{2,3}\.[jt]s$/.test(n))) {
     const text = readFileSync(join(FEATURES_DIR, f), 'utf8');
-    const id = f.replace(/\.js$/, '');
+    const id = f.replace(/\.[jt]s$/, '');
     const category = (text.match(/category:\s*['"]([a-z]+)['"]/) || [])[1] || null;
     const hotkey = (text.match(/hotkey:\s*['"]([^'"]+)['"]/) || [])[1] || null;
     const name = (text.match(/name:\s*['"]([^'"]+)['"]/) || [])[1] || null;

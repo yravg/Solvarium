@@ -9,6 +9,7 @@ pub mod audit;
 pub mod auth;
 pub mod billing;
 pub mod bridge;
+mod bridge_native;
 pub mod bridge_oauth;
 pub mod challenge;
 pub mod collab;

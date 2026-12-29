@@ -51,6 +51,7 @@ solvarium-core = { path = "../solvarium-core" }
 solvarium-cpm = { path = "../solvarium-cpm" }
 solvarium-io = { path = "../solvarium-io" }
 solvarium-p6-cpm = { path = "../solvarium-p6-cpm" }
+solvarium-rcpsp = { path = "../solvarium-rcpsp" }
 solvarium-sprj = { path = "../solvarium-sprj" }
 solvarium-xer = { path = "../solvarium-xer" }
 
