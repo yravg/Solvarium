@@ -1114,3 +1114,105 @@ fn golden_lock_wave14_engines() {
     approx_eq(sm[2], 0.75, 1e-12);
     approx_eq(sm[3], 0.3, 1e-12);
 }
+
+#[test]
+fn golden_lock_wave15_engines() {
+    // 1. spider_rsc
+    let seg = spider_rsc_segments_batch_typed(&[0.0, 100.0], &[40.0, 140.0], 10.0, &[10.0], &[5.0]);
+    assert_eq!(seg, vec![0.0, 2.0, 10.0, 40.0, 100.0, 120.0]);
+    let cf = spider_rsc_first_conflict_typed(&[10.0], &[40.0], &[0.0], &[30.0], &[2.0], &[0, 1], &[0.0], &[30.0], &[], &[], &[], 1.0, 2.0, 1);
+    assert_eq!(cf, vec![1.0, 30.0, 0.0, 10.0]);
+    assert_eq!(spider_rsc_team_weights_batch_typed(&[f64::NAN, f64::NAN], &[0.0, 5.0], &[3.0, 2.0], 4.0), vec![3.0, 0.0]);
+
+    // 2. risk_mc
+    let idx = [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10];
+    let mc = risk_mc_stats_batch_typed(&[10, 8, 6, 10], &idx, &[100.0, 90.0, 80.0, 110.0], &[20.0], &[104.0], &[1920.0], &[174.0], &[4.0], 2);
+    approx_eq(mc[0], 8.5, 1e-12);
+    approx_eq(mc[2], 95.0, 1e-12);
+    assert_eq!(mc[4], 2.0);
+    assert_eq!(mc[6], 10.0);
+    assert_eq!(risk_mc_fnv_i32_typed(0x811c_9dc5, &[10, 8, 6]), 2_760_438_080);
+
+    // 3. quality_metrics
+    let qm = quality_metrics_composite_typed(&[2, 1, 0, 3], &[10.0, 10.0, 10.0, 5.0], &[1.0, 1.0, 2.0, 1.0], &[0, 0, 0, 0]);
+    approx_eq(qm[0], 37.5, 1e-12);
+    assert_eq!(quality_metrics_alice_chain_typed(3, &[1, 1, 1], 0, 2, &[0, 1], &[1, 2]), vec![1, 1, 1, 1]);
+    let sp = quality_metrics_start_peak_and_cost_var_typed(&[0.0, 0.0, 5.0], &[4.0, 3.0, 2.0], &[1, 1, 1], &[0, 0, 0], 1, &[100.0, 200.0, 100.0], &[50.0, 50.0, 0.0], &[60.0, 90.0, 0.0]);
+    assert_eq!(sp[0], 2.0);
+    approx_eq(sp[5], 0.0, 1e-12);
+
+    // 4. parity_network
+    let pn = parity_network_open_ends_and_wbs_typed(&[4, 0, 0, 3], &[0, 0, 0, 0], &[0, 1, 1, 1], &[-1, 0], &[1], &[2]);
+    assert_eq!(pn, vec![2, 1, 0, 2, 1, 2]);
+
+    // 5. timecost_costs
+    let ld = timecost_costs_ld_batch_typed(1000.0, 5000.0, 10.0, &[8.0, 12.0, 20.0]);
+    assert_eq!(ld, vec![5.0, -2.0, 0.0, 2.0, 2000.0, 10.0, 5000.0]);
+    let su = timecost_costs_spread_union_typed(2, &[0, 2], &[100.0], &[0, 1], &[0.0, 5.0], &[10.0, 15.0]);
+    assert_eq!(su, vec![15.0, 750.0, 750.0]);
+
+    // 6. spider_level
+    let sl = spider_level_stretch_durations_typed(&[10.0, 10.0], &[10.0, 10.0], 1000.0, &[0, 1, 1], &[2.0], &[1.0], &[0, 1], &[0.0], &[10000.0], &[1.0]);
+    assert_eq!(sl, vec![20.0, -1.0]);
+
+    // 7. risk_register
+    let rr = risk_register_scores_and_heat_typed(&[10.0, 75.0], &[f64::NAN, f64::NAN], &[1.0, 12.0], &[f64::NAN, f64::NAN], &[0, 0], &[1.0, 2.0], 0);
+    assert_eq!(&rr[0..10], &[0.0, 0.0, 1.0, 0.0, 4.0, 3.0, 20.0, 3.0, 1.0, 0.0]);
+    assert_eq!(risk_register_conflict_days_typed(&[2.0], &[0, 2], &[0, 3], &[5, 8], &[2.0, 1.0]), vec![1.0, 3.0, 3.0]);
+
+    // 8. forensics_tia
+    let fp = forensics_tia_float_paths_typed(&[10.0, 10.0, 10.0], &[5.0, 4.0, 3.0], &[0, 0, 1, 2], &[0, 1]);
+    assert_eq!(fp, vec![1.0, 10.0, 3.0, 7.0, 3.0, 0.0, 1.0, 2.0]);
+    let ov = forensics_tia_overlay_sort_typed(&[0, 0, 0], &[0, 1, 0], &[10.0, 5.0, 0.0], &[20.0, 8.0, 5.0], &[8.0, f64::NAN, 0.0], &[18.0, f64::NAN, 5.0], &[0, 1, 2], 14);
+    assert_eq!(ov, vec![2.0, 2.0, 5.0, 20.0, 1.0, 0.0]);
+
+    // 9. gen_generate
+    assert_eq!(gen_generate_tarjan_scc_typed(4, &[0, 1, 2, 2], &[1, 2, 0, 3]), vec![1, 3, 0, 1, 2]);
+    assert_eq!(gen_generate_hours_batch_typed(&[0, 2, 2], &[10.0, 20.0], &[5.0, 10.0], &[15.0, 0.0], &[2.0, 1.0], &[f64::NAN, 24.0], 8.0, 40.0), vec![30.0, 250.0, 8.0, 0.0, 0.0, 24.0]);
+
+    // 10. spider_optimize
+    assert_eq!(spider_optimize_verify_occ_typed(&[0, 2], &[0.0, 5.0], &[10.0, 15.0], &[2.0, 2.0], &[0, 0], &[], &[], &[], &[3.0], &[1]), vec![1.0, 0.0, 4.0, 3.0, 5.0]);
+    approx_eq(spider_optimize_score_typed(&[100.0], &[500.0], 5)[0], 100.0 + 100.0 / 101.0 * 1e-3, 1e-12);
+
+    // 11. spider_parity
+    let mut live = [0.0; 16];
+    let mut exp = [0.0; 16];
+    let mut pres = [0u8; 16];
+    live[0] = 3_600_000.0;
+    exp[0] = 3_600_000.0;
+    pres[0] = 1;
+    live[8] = 3_600_000.0 * 10.0;
+    exp[8] = 3_600_000.0 * 12.0;
+    pres[8] = 1;
+    let sp_out = spider_parity_score_batch_typed(&live, &exp, &pres, 0.5);
+    assert_eq!(sp_out[0], 1.0);
+    assert_eq!(sp_out[2], 50.0);
+
+    // 12. schedgen_generate
+    let sg = schedgen_generate_peak_caps_typed(1, 10, &[0, 0], &[5, 5], &[5.0, 5.0], &[0, 1, 2], &[0, 0], &[2.0, 2.0], &[100.0], &[50.0, 50.0], &[0, 0]);
+    assert_eq!(&sg[0..3], &[2100.0, 25.0, 4.0]);
+
+    // 13. schedgen_library
+    let slib = schedgen_library_merge_stats_typed(&[2.0], &[3.0], &[2.0], &[2.0], &[7.0], &[2.0]);
+    assert_eq!(&slib[0..3], &[4.0, 5.0, 20.0]);
+
+    // 14. gen_scope_sets
+    let gs = gen_scope_sets_range_match_typed(&[50.0, 150.0, f64::NAN], &[10.0, 20.0, 5.0], &[2.0, 3.0, 1.0], &[0.0, 100.0], &[100.0, 200.0]);
+    assert_eq!(gs, vec![1.0, 10.0, 20.0, 1.0, 20.0, 60.0, 1.0, 1.0, 0.0]);
+
+    // 15. spider_drag
+    assert_eq!(spider_drag_compute_hours_typed(&[100.0, 80.0], &[82.0, 100.0], &[8.0, 8.0], &[1, 1], 1.0, 0, 0), vec![18.0, 2.25, -20.0, -2.5]);
+    assert_eq!(spider_drag_adjust_bounds_typed(&[0, 2], &[1, 0], &[10.0, 74.0], &[0.0], &[16.0], &[32.0]), vec![1.0, 64.0]);
+
+    // 16. forensics_windows
+    assert_eq!(forensics_windows_longest_path_typed(&[0, 0, 0], &[0.0, 0.0, 10.0], &[5.0, 10.0, 15.0], &[0, 0, 0, 2], &[0, 1], &[5.0, 10.0], 2), vec![1, 2]);
+
+    // 17. tlchart_derive
+    assert_eq!(tlchart_derive_bands_typed(&[200.0, 0.0, 100.0, 50.0], &[100.0, 100.0, 200.0, 50.0]), vec![2.0, 0.0, 200.0, 0.0, 100.0, 100.0, 200.0]);
+    assert_eq!(tlchart_derive_geometry_bands_typed(0.0, 300.0, 3), vec![0.0, 100.0, 100.0, 200.0, 200.0, 300.0]);
+
+    // 18. gen_period
+    assert_eq!(gen_period_map_typed(&[0, 1], &[5.0], &[15.0], &[0.0], &[10.0], &[10.0, 20.0], 1), vec![1, 1, 0, 1, 6, 3]);
+    let idx30: Vec<i32> = (0..30).collect();
+    assert_eq!(gen_period_task_report_typed(&[0, 10], &[10, 20], &[5], &[15], &[1000.0], &[200.0], &[4.0], &[0], &[0, 30], &idx30), vec![500.0, 20.0, 100.0, 500.0, 20.0, 100.0]);
+}

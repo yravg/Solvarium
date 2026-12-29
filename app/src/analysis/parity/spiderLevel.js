@@ -23,6 +23,7 @@ import { readSpiderResourceModel, solveSpiderRsc, bestOfDispatchVariants, PRIORI
 import { spiderOptimize } from './spiderOptimize.ts';
 import { dragMap } from './rscDragCore.ts';
 import { wdBefore } from '../../engine/engine.js';
+import { wasmSpiderLevelStretchDurations } from '../../engine/analysisWasmBridge.ts';
 
 export const LEVEL_FIELDS = PRIORITY_FIELDS.filter(f => !/^exported|^durPlan$/.test(f)); // the other fields are for reproducing a file (o.allowExported)
 export const LEVEL_DIRECTIONS = ['asc', 'desc'];
@@ -118,15 +119,38 @@ export function solveSpiderLevel(net, model, options) {
 // `durs` { taskIndex: durationUnits } names the lengthened ones; runSpiderLevel levels and reports on the net with those durations).
 export const EXTEND_PASSES = 6;
 export function stretchDurations(net, base, res) {
+  const n = net.tasks.length;
+  if (n > 0) {
+    const baseDur = new Float64Array(n), curDur = new Float64Array(n), asgOff = new Uint32Array(n + 1);
+    const aUnits = [], aMin = [], stepOff = [], stepS = [], stepF = [], stepU = [];
+    for (let i = 0; i < n; i++) {
+      baseDur[i] = base.tasks[i].dur;
+      curDur[i] = net.tasks[i].dur;
+      asgOff[i] = aUnits.length;
+      for (const a of res.assigned[i] || []) {
+        stepOff.push(stepS.length);
+        aUnits.push(a.units || 0);
+        aMin.push(a.min || 0);
+        for (const x of a.steps || []) { stepS.push(x.s); stepF.push(x.f); stepU.push(x.u); }
+      }
+    }
+    asgOff[n] = aUnits.length;
+    stepOff.push(stepS.length);
+    const w = wasmSpiderLevelStretchDurations(baseDur, curDur, net.unit, asgOff, Float64Array.from(aUnits), Float64Array.from(aMin), Uint32Array.from(stepOff), Float64Array.from(stepS), Float64Array.from(stepF), Float64Array.from(stepU));
+    if (w) {
+      const durs = {};
+      for (let i = 0; i < n; i++) if (w[i] >= 0) durs[i] = w[i];
+      return durs;
+    }
+  }
   const durs = {};
   net.tasks.forEach((t, i) => {
     let nd = 0;
     for (const a of res.assigned[i] || []) {
       if (!a.steps || !a.steps.length || !(a.min > 0)) continue;
       const planned = base.tasks[i].dur * net.unit * a.units, worked = a.steps.reduce((s, x) => s + (x.f - x.s) * x.u, 0), tail = a.steps[a.steps.length - 1].u;
-      // the work changes at the rate the load has at the end of the activity, so the duration that works the planned amount is the current one moved by the gap at that rate (a ratio would oscillate)
       const d = Math.abs(planned - worked) < tail * net.unit ? t.dur : Math.round(t.dur + (planned - worked) / (tail * net.unit));
-      nd = Math.max(nd, Math.min(d, Math.floor(base.tasks[i].dur * a.units / a.min + 1e-9))); // never past the floor
+      nd = Math.max(nd, Math.min(d, Math.floor(base.tasks[i].dur * a.units / a.min + 1e-9)));
     }
     if (nd > base.tasks[i].dur) durs[i] = nd;
   });

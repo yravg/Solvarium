@@ -72,6 +72,21 @@ use solvarium_analysis::{
     risk_hour_kernel_fwd_typed, simple_brief_kpis_typed, simple_brief_scurve_typed,
     solution_metrics_batch_typed, three_scenarios_batch_typed, timecost_accel_price_cuts_typed,
     timecost_accel_snap_picks_typed,
+    forensics_tia_float_paths_typed, forensics_tia_overlay_sort_typed,
+    forensics_windows_longest_path_typed, gen_generate_hours_batch_typed,
+    gen_generate_tarjan_scc_typed, gen_period_map_typed, gen_period_task_report_typed,
+    gen_scope_sets_range_match_typed, parity_network_open_ends_and_wbs_typed,
+    quality_metrics_alice_chain_typed, quality_metrics_composite_typed,
+    quality_metrics_start_peak_and_cost_var_typed, risk_mc_fnv_i32_typed,
+    risk_mc_stats_batch_typed, risk_register_conflict_days_typed,
+    risk_register_scores_and_heat_typed, schedgen_generate_peak_caps_typed,
+    schedgen_library_merge_stats_typed, spider_drag_adjust_bounds_typed,
+    spider_drag_compute_hours_typed, spider_level_stretch_durations_typed,
+    spider_optimize_score_typed, spider_optimize_verify_occ_typed,
+    spider_parity_score_batch_typed, spider_rsc_first_conflict_typed,
+    spider_rsc_segments_batch_typed, spider_rsc_team_weights_batch_typed,
+    timecost_costs_ld_batch_typed, timecost_costs_spread_union_typed, tlchart_derive_bands_typed,
+    tlchart_derive_geometry_bands_typed,
     xlg_learning_curve_typed, xlg_rate_alarm_typed, xlg_rate_downtime_split_typed,
     xlg_rate_histogram_typed, xlg_rate_line_table_typed, xlg_rate_matrix_typed,
     xlg_rate_pearson_typed, xlg_rate_repair_rates_typed, xlg_rate_scurve_typed,
@@ -3293,6 +3308,436 @@ pub fn analysis_solution_metrics_batch_typed(
     cpm_ok: &[u8],
 ) -> Vec<f64> {
     solution_metrics_batch_typed(res_off, is_lab, direct, idle, util, busy_ud, n_acts, n_crit, cpm_ok)
+}
+
+// ============================ Wave 15 (18 engines) ============================
+
+#[wasm_bindgen]
+pub fn analysis_spider_rsc_segments_batch_typed(
+    cal_starts: &[f64],
+    cal_ends: &[f64],
+    unit: f64,
+    q_starts: &[f64],
+    q_counts: &[f64],
+) -> Vec<f64> {
+    spider_rsc_segments_batch_typed(cal_starts, cal_ends, unit, q_starts, q_counts)
+}
+
+#[wasm_bindgen]
+#[allow(clippy::too_many_arguments)]
+pub fn analysis_spider_rsc_first_conflict_typed(
+    seg_s: &[f64],
+    seg_e: &[f64],
+    occ_s: &[f64],
+    occ_e: &[f64],
+    occ_u: &[f64],
+    occ_seg_off: &[u32],
+    occ_seg_s: &[f64],
+    occ_seg_e: &[f64],
+    av_s: &[f64],
+    av_f: &[f64],
+    av_cap: &[f64],
+    req: f64,
+    cap: f64,
+    span_occ: u8,
+) -> Vec<f64> {
+    spider_rsc_first_conflict_typed(
+        seg_s, seg_e, occ_s, occ_e, occ_u, occ_seg_off, occ_seg_s, occ_seg_e, av_s, av_f, av_cap,
+        req, cap, span_occ,
+    )
+}
+
+#[wasm_bindgen]
+pub fn analysis_spider_rsc_team_weights_batch_typed(
+    share: &[f64],
+    lag: &[f64],
+    member_prod_sum: &[f64],
+    dd: f64,
+) -> Vec<f64> {
+    spider_rsc_team_weights_batch_typed(share, lag, member_prod_sum, dd)
+}
+
+#[wasm_bindgen]
+#[allow(clippy::too_many_arguments)]
+pub fn analysis_risk_mc_stats_batch_typed(
+    finish0: &[i32],
+    idx_before: &[i32],
+    cost: &[f64],
+    d_sum: &[f64],
+    d_sq: &[f64],
+    dx_c: &[f64],
+    dx_t: &[f64],
+    spans: &[f64],
+    every: u32,
+) -> Vec<f64> {
+    risk_mc_stats_batch_typed(finish0, idx_before, cost, d_sum, d_sq, dx_c, dx_t, spans, every)
+}
+
+#[wasm_bindgen]
+pub fn analysis_risk_mc_fnv_i32_typed(init_h: u32, vals: &[i32]) -> u32 {
+    risk_mc_fnv_i32_typed(init_h, vals)
+}
+
+#[wasm_bindgen]
+pub fn analysis_quality_metrics_composite_typed(
+    result_codes: &[u8],
+    weights: &[f64],
+    severities: &[f64],
+    gates: &[u8],
+) -> Vec<f64> {
+    quality_metrics_composite_typed(result_codes, weights, severities, gates)
+}
+
+#[wasm_bindgen]
+pub fn analysis_quality_metrics_alice_chain_typed(
+    n_acts: u32,
+    is_crit: &[u8],
+    start_idx: i32,
+    sink_idx: i32,
+    link_from: &[u32],
+    link_to: &[u32],
+) -> Vec<u8> {
+    quality_metrics_alice_chain_typed(n_acts, is_crit, start_idx, sink_idx, link_from, link_to)
+}
+
+#[wasm_bindgen]
+#[allow(clippy::too_many_arguments)]
+pub fn analysis_quality_metrics_start_peak_and_cost_var_typed(
+    es: &[f64],
+    dur: &[f64],
+    incomplete: &[u8],
+    is_loe: &[u8],
+    open_only: u8,
+    bac: &[f64],
+    pct: &[f64],
+    act_cost: &[f64],
+) -> Vec<f64> {
+    quality_metrics_start_peak_and_cost_var_typed(
+        es, dur, incomplete, is_loe, open_only, bac, pct, act_cost,
+    )
+}
+
+#[wasm_bindgen]
+pub fn analysis_parity_network_open_ends_and_wbs_typed(
+    task_type: &[u8],
+    task_status: &[u8],
+    task_wbs_idx: &[i32],
+    wbs_parent_idx: &[i32],
+    link_from: &[u32],
+    link_to: &[u32],
+) -> Vec<u32> {
+    parity_network_open_ends_and_wbs_typed(
+        task_type,
+        task_status,
+        task_wbs_idx,
+        wbs_parent_idx,
+        link_from,
+        link_to,
+    )
+}
+
+#[wasm_bindgen]
+pub fn analysis_timecost_costs_ld_batch_typed(
+    ld_rate: f64,
+    ld_cap: f64,
+    ld_wd: f64,
+    steps_wd: &[f64],
+) -> Vec<f64> {
+    timecost_costs_ld_batch_typed(ld_rate, ld_cap, ld_wd, steps_wd)
+}
+
+#[wasm_bindgen]
+pub fn analysis_timecost_costs_spread_union_typed(
+    n_acts: u32,
+    spread_off: &[u32],
+    day_rates: &[f64],
+    act_idx: &[u32],
+    iv_start: &[f64],
+    iv_finish: &[f64],
+) -> Vec<f64> {
+    timecost_costs_spread_union_typed(n_acts, spread_off, day_rates, act_idx, iv_start, iv_finish)
+}
+
+#[wasm_bindgen]
+#[allow(clippy::too_many_arguments)]
+pub fn analysis_spider_level_stretch_durations_typed(
+    base_dur: &[f64],
+    cur_dur: &[f64],
+    unit: f64,
+    asg_off: &[u32],
+    a_units: &[f64],
+    a_min: &[f64],
+    step_off: &[u32],
+    step_s: &[f64],
+    step_f: &[f64],
+    step_u: &[f64],
+) -> Vec<f64> {
+    spider_level_stretch_durations_typed(
+        base_dur, cur_dur, unit, asg_off, a_units, a_min, step_off, step_s, step_f, step_u,
+    )
+}
+
+#[wasm_bindgen]
+#[allow(clippy::too_many_arguments)]
+pub fn analysis_risk_register_scores_and_heat_typed(
+    prob: &[f64],
+    post_prob: &[f64],
+    ml: &[f64],
+    post_ml: &[f64],
+    is_weather: &[u8],
+    id_num: &[f64],
+    use_post: u8,
+) -> Vec<f64> {
+    risk_register_scores_and_heat_typed(prob, post_prob, ml, post_ml, is_weather, id_num, use_post)
+}
+
+#[wasm_bindgen]
+pub fn analysis_risk_register_conflict_days_typed(
+    res_cap: &[f64],
+    res_off: &[u32],
+    span_es: &[i32],
+    span_ef: &[i32],
+    span_qty: &[f64],
+) -> Vec<f64> {
+    risk_register_conflict_days_typed(res_cap, res_off, span_es, span_ef, span_qty)
+}
+
+#[wasm_bindgen]
+pub fn analysis_forensics_tia_float_paths_typed(
+    tf_base: &[f64],
+    tf_imp: &[f64],
+    pred_off: &[u32],
+    pred_idx: &[u32],
+) -> Vec<f64> {
+    forensics_tia_float_paths_typed(tf_base, tf_imp, pred_off, pred_idx)
+}
+
+#[wasm_bindgen]
+#[allow(clippy::too_many_arguments)]
+pub fn analysis_forensics_tia_overlay_sort_typed(
+    skip: &[u8],
+    is_fragnet: &[u8],
+    imp_s: &[f64],
+    imp_f: &[f64],
+    base_s: &[f64],
+    base_f: &[f64],
+    id_rank: &[u32],
+    max_rows: u32,
+) -> Vec<f64> {
+    forensics_tia_overlay_sort_typed(skip, is_fragnet, imp_s, imp_f, base_s, base_f, id_rank, max_rows)
+}
+
+#[wasm_bindgen]
+pub fn analysis_gen_generate_tarjan_scc_typed(
+    n_nodes: u32,
+    link_from: &[u32],
+    link_to: &[u32],
+) -> Vec<u32> {
+    gen_generate_tarjan_scc_typed(n_nodes, link_from, link_to)
+}
+
+#[wasm_bindgen]
+#[allow(clippy::too_many_arguments)]
+pub fn analysis_gen_generate_hours_batch_typed(
+    leaf_off: &[u32],
+    scope_qty: &[f64],
+    scope_unit_cost: &[f64],
+    daily_output: &[f64],
+    crew: &[f64],
+    meth_hours: &[f64],
+    hpd: f64,
+    def_h: f64,
+) -> Vec<f64> {
+    gen_generate_hours_batch_typed(
+        leaf_off,
+        scope_qty,
+        scope_unit_cost,
+        daily_output,
+        crew,
+        meth_hours,
+        hpd,
+        def_h,
+    )
+}
+
+#[wasm_bindgen]
+#[allow(clippy::too_many_arguments)]
+pub fn analysis_spider_optimize_verify_occ_typed(
+    res_seg_off: &[u32],
+    seg_s: &[f64],
+    seg_e: &[f64],
+    seg_u: &[f64],
+    res_av_off: &[u32],
+    av_s: &[f64],
+    av_f: &[f64],
+    av_cap: &[f64],
+    res_cap: &[f64],
+    res_use: &[u8],
+) -> Vec<f64> {
+    spider_optimize_verify_occ_typed(
+        res_seg_off, seg_s, seg_e, seg_u, res_av_off, av_s, av_f, av_cap, res_cap, res_use,
+    )
+}
+
+#[wasm_bindgen]
+pub fn analysis_spider_optimize_score_typed(
+    units: &[f64],
+    sum_fin: &[f64],
+    n_real: u32,
+) -> Vec<f64> {
+    spider_optimize_score_typed(units, sum_fin, n_real)
+}
+
+#[wasm_bindgen]
+pub fn analysis_spider_parity_score_batch_typed(
+    live: &[f64],
+    exp: &[f64],
+    present: &[u8],
+    tol_h: f64,
+) -> Vec<f64> {
+    spider_parity_score_batch_typed(live, exp, present, tol_h)
+}
+
+#[wasm_bindgen]
+#[allow(clippy::too_many_arguments)]
+pub fn analysis_schedgen_generate_peak_caps_typed(
+    n_res: u32,
+    makespan: u32,
+    act_es: &[i32],
+    act_ef: &[i32],
+    act_dur: &[f64],
+    req_off: &[u32],
+    req_res: &[u32],
+    req_qty: &[f64],
+    res_rate: &[f64],
+    mat_cost_per_act: &[f64],
+    is_ms: &[u8],
+) -> Vec<f64> {
+    schedgen_generate_peak_caps_typed(
+        n_res,
+        makespan,
+        act_es,
+        act_ef,
+        act_dur,
+        req_off,
+        req_res,
+        req_qty,
+        res_rate,
+        mat_cost_per_act,
+        is_ms,
+    )
+}
+
+#[wasm_bindgen]
+pub fn analysis_schedgen_library_merge_stats_typed(
+    na: &[f64],
+    ma: &[f64],
+    sa: &[f64],
+    nb: &[f64],
+    mb: &[f64],
+    sb: &[f64],
+) -> Vec<f64> {
+    schedgen_library_merge_stats_typed(na, ma, sa, nb, mb, sb)
+}
+
+#[wasm_bindgen]
+pub fn analysis_gen_scope_sets_range_match_typed(
+    scope_val: &[f64],
+    scope_qty: &[f64],
+    scope_unit_cost: &[f64],
+    zone_from: &[f64],
+    zone_to: &[f64],
+) -> Vec<f64> {
+    gen_scope_sets_range_match_typed(scope_val, scope_qty, scope_unit_cost, zone_from, zone_to)
+}
+
+#[wasm_bindgen]
+pub fn analysis_spider_drag_compute_hours_typed(
+    a_val: &[f64],
+    b_val: &[f64],
+    mean_day: &[f64],
+    valid: &[u8],
+    u_per_hour: f64,
+    is_24h: u8,
+    is_backward: u8,
+) -> Vec<f64> {
+    spider_drag_compute_hours_typed(a_val, b_val, mean_day, valid, u_per_hour, is_24h, is_backward)
+}
+
+#[wasm_bindgen]
+pub fn analysis_spider_drag_adjust_bounds_typed(
+    adj_off: &[u32],
+    pred_is_start: &[u8],
+    pred_w: &[f64],
+    sb_init: &[f64],
+    floor_dur: &[f64],
+    cur_dur: &[f64],
+) -> Vec<f64> {
+    spider_drag_adjust_bounds_typed(adj_off, pred_is_start, pred_w, sb_init, floor_dur, cur_dur)
+}
+
+#[wasm_bindgen]
+pub fn analysis_forensics_windows_longest_path_typed(
+    skip: &[u8],
+    st_arr: &[f64],
+    ef_arr: &[f64],
+    pred_off: &[u32],
+    pred_idx: &[u32],
+    pred_implied: &[f64],
+    end_idx: i32,
+) -> Vec<u32> {
+    forensics_windows_longest_path_typed(skip, st_arr, ef_arr, pred_off, pred_idx, pred_implied, end_idx)
+}
+
+#[wasm_bindgen]
+pub fn analysis_tlchart_derive_bands_typed(xs: &[f64], xf: &[f64]) -> Vec<f64> {
+    tlchart_derive_bands_typed(xs, xf)
+}
+
+#[wasm_bindgen]
+pub fn analysis_tlchart_derive_geometry_bands_typed(from: f64, to: f64, count: u32) -> Vec<f64> {
+    tlchart_derive_geometry_bands_typed(from, to, count)
+}
+
+#[wasm_bindgen]
+pub fn analysis_gen_period_map_typed(
+    zone_act_off: &[u32],
+    act_s: &[f64],
+    act_f: &[f64],
+    base_s: &[f64],
+    base_f: &[f64],
+    col_to: &[f64],
+    has_base: u8,
+) -> Vec<u32> {
+    gen_period_map_typed(zone_act_off, act_s, act_f, base_s, base_f, col_to, has_base)
+}
+
+#[wasm_bindgen]
+#[allow(clippy::too_many_arguments)]
+pub fn analysis_gen_period_task_report_typed(
+    col_from: &[i32],
+    col_to: &[i32],
+    act_s: &[i32],
+    act_f: &[i32],
+    act_cost: &[f64],
+    act_qty: &[f64],
+    act_labour_rate: &[f64],
+    act_cal: &[u32],
+    cal_wd_off: &[u32],
+    cal_idx_before: &[i32],
+) -> Vec<f64> {
+    gen_period_task_report_typed(
+        col_from,
+        col_to,
+        act_s,
+        act_f,
+        act_cost,
+        act_qty,
+        act_labour_rate,
+        act_cal,
+        cal_wd_off,
+        cal_idx_before,
+    )
 }
 
 #[cfg(test)]

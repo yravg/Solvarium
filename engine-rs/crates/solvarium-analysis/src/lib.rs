@@ -113,6 +113,25 @@ pub mod simple_brief;
 pub mod solution_metrics;
 pub mod three_scenarios;
 pub mod timecost_accel;
+// Wave 15 (18 engines)
+pub mod forensics_tia;
+pub mod forensics_windows;
+pub mod gen_generate;
+pub mod gen_period;
+pub mod gen_scope_sets;
+pub mod parity_network;
+pub mod quality_metrics;
+pub mod risk_mc;
+pub mod risk_register;
+pub mod schedgen_generate;
+pub mod schedgen_library;
+pub mod spider_drag;
+pub mod spider_level;
+pub mod spider_optimize;
+pub mod spider_parity;
+pub mod spider_rsc;
+pub mod timecost_costs;
+pub mod tlchart_derive;
 
 pub use acumen_stats::{acumen_histogram_typed, acumen_p_value_sorted, acumen_summary_typed};
 pub use alice_cost::alice_cost_report_typed;
@@ -318,6 +337,31 @@ pub use quality_cleanse::quality_cleanse_rank_cands_typed;
 pub use quality_ribbon::{quality_ribbon_order_typed, quality_ribbon_scores_typed};
 pub use reports_portfolio::{reports_portfolio_score_sub_typed, reports_portfolio_top_risks_typed};
 pub use risk_hour_kernel::risk_hour_kernel_fwd_typed;
+// Wave 15 re-exports (18 engines)
+pub use forensics_tia::{forensics_tia_float_paths_typed, forensics_tia_overlay_sort_typed};
+pub use forensics_windows::forensics_windows_longest_path_typed;
+pub use gen_generate::{gen_generate_hours_batch_typed, gen_generate_tarjan_scc_typed};
+pub use gen_period::{gen_period_map_typed, gen_period_task_report_typed};
+pub use gen_scope_sets::gen_scope_sets_range_match_typed;
+pub use parity_network::parity_network_open_ends_and_wbs_typed;
+pub use quality_metrics::{
+    quality_metrics_alice_chain_typed, quality_metrics_composite_typed,
+    quality_metrics_start_peak_and_cost_var_typed,
+};
+pub use risk_mc::{risk_mc_fnv_i32_typed, risk_mc_stats_batch_typed};
+pub use risk_register::{risk_register_conflict_days_typed, risk_register_scores_and_heat_typed};
+pub use schedgen_generate::schedgen_generate_peak_caps_typed;
+pub use schedgen_library::schedgen_library_merge_stats_typed;
+pub use spider_drag::{spider_drag_adjust_bounds_typed, spider_drag_compute_hours_typed};
+pub use spider_level::spider_level_stretch_durations_typed;
+pub use spider_optimize::{spider_optimize_score_typed, spider_optimize_verify_occ_typed};
+pub use spider_parity::spider_parity_score_batch_typed;
+pub use spider_rsc::{
+    spider_rsc_first_conflict_typed, spider_rsc_segments_batch_typed,
+    spider_rsc_team_weights_batch_typed,
+};
+pub use timecost_costs::{timecost_costs_ld_batch_typed, timecost_costs_spread_union_typed};
+pub use tlchart_derive::{tlchart_derive_bands_typed, tlchart_derive_geometry_bands_typed};
 pub use simple_brief::{simple_brief_kpis_typed, simple_brief_scurve_typed};
 pub use solution_metrics::solution_metrics_batch_typed;
 pub use three_scenarios::three_scenarios_batch_typed;
