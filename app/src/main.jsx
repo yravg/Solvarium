@@ -1,7 +1,7 @@
 import React from 'react';
 import { createRoot } from 'react-dom/client';
 import App from './App.jsx';
-import Landing from './landing/Landing.jsx';
+import Landing from './landing/Landing.tsx';
 import { selectAccountPreferences } from './projects/accountPreferences.ts';
 import { readAccount } from './projects/account.ts';
 import './styles.css';
@@ -57,12 +57,12 @@ const openApp = () => { loadShellStrings().catch(e => console.warn('shell string
   await selectAccountPreferences(a.me?.user?.id);
   root.render(<App />);
 }); };
-const openLogin = () => account().then(a => (a.state === 'signed-in' ? location.replace('/') : import('./landing/LoginPage.jsx').then(m => root.render(<m.default />))));
+const openLogin = () => account().then(a => (a.state === 'signed-in' ? location.replace('/') : import('./landing/LoginPage.tsx').then(m => root.render(<m.default />))));
 const guestToken = /^#client-review=([a-zA-Z0-9]{16,48})$/.exec(location.hash)?.[1];
 if (guestToken) import('./projects/GuestReview.tsx').then(m => root.render(<m.default token={guestToken} />));
 else if (new URLSearchParams(location.search).get('whatif') === '1') {
   import('./views/whatif/WhatIfLab.tsx').then(m => root.render(<m.default />));
-} else if (dragRoute) import('./landing/DragPage.jsx').then(m => root.render(<m.default />));
+} else if (dragRoute) import('./landing/DragPage.tsx').then(m => root.render(<m.default />));
 else if (loginRoute) openLogin();
 else if (changelogRoute) import('./help/ChangelogPage.tsx').then(m => root.render(<m.default />));
 else if (landing) root.render(<Landing />);

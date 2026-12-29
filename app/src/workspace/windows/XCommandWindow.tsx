@@ -2,8 +2,8 @@
 // copy of the schedule; the result is a proposal (what changes, before -> after, the finish); only Accept writes it, as one undo step.
 import React, { useState } from 'react';
 import type { ReactElement } from 'react';
-import { cmdRecordOf } from '../../plugins/commands.js';
-import { dryRun, accept } from '../../plugins/cmdRun.js';
+import { cmdRecordOf } from '../../plugins/commands.ts';
+import { dryRun, accept } from '../../plugins/cmdRun.ts';
 import { logLine } from '../logic/cmdSession.js';
 import { useRev, Btn as RawBtn, Sec as RawSec, Callout as RawCallout } from './c11kit.tsx';
 

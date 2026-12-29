@@ -26,7 +26,7 @@ import {
 import {
   exportMultiBaseline,
   importMultiBaseline,
-} from '../src/io/slvMultiBaseline.js';
+} from '../src/io/slvMultiBaseline.ts';
 import {
   upsertStepTemplate,
   duplicateStepTemplate,

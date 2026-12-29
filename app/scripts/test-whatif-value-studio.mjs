@@ -20,8 +20,8 @@ import { workspace } from '../../server/bridge/core.mjs';
 import { solvBridge } from '../../server/bridge/index.mjs';
 import { createMcpHandler } from '../../server/bridge/mcp.mjs';
 import { main, parseFlags } from '../../server/bridge/solv.mjs';
-import { createMcp, mcpCaller } from '../src/plugins/mcp.js';
-import { stubApp as pluginStubApp } from '../src/plugins/testKit.js';
+import { createMcp, mcpCaller } from '../src/plugins/mcp.ts';
+import { stubApp as pluginStubApp } from '../src/plugins/testKit.ts';
 
 const here = dirname(fileURLToPath(import.meta.url));
 const tmp = mkdtempSync(join(tmpdir(), 'sm-whatif-ssr-'));

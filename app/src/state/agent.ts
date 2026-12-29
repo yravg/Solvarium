@@ -6,7 +6,7 @@ import { buildAssuranceNarrative, dcmaHealthScore, runHealth } from '../agent/dc
 import { buildBrain, chipNodeIds, refsFor } from '../agent/brain.js';
 import { memoryRefs } from '../agent/memory/index.js';
 import { buildGrounding, normalizeArgs, providerFor } from '../agent/models.js';
-import { buildProcessingSteps, modeReply } from '../agent/steps.js';
+import { buildProcessingSteps, modeReply } from '../agent/steps.ts';
 import { buildProjectSummary } from '../agent/projectSummary.ts';
 import { classifyQuery } from '../agent/templates.js';
 import { compressIntro, compressReduceLine, diagnoseDrivingWording } from '../agent/wording.js';
@@ -105,7 +105,7 @@ export const agentActions: MethodGroup = {
     const cpm = this.schedule().cpm(p);
     const edit = (r: any) => (r && r.ok ? { kind: r.kind, value: r.value, ids: [...new Set(r.proposal.edits.map((e: any) => e.activityId))] } : null);
     this.setState((s: any) => ({ agent: { ...s.agent, bench: { busy: true, id } } }));
-    const [{ rulesAnswer, runEval }, { runBroad, broadRulesAnswer }] = await Promise.all([import('../agent/evalset.js'), import('../agent/evalset.broad.js')]);
+    const [{ rulesAnswer, runEval }, { runBroad, broadRulesAnswer }] = await Promise.all([import('../agent/evalset.js'), import('../agent/evalset.broad.ts')]);
     const rules = await runEval((q: string) => rulesAnswer(p, q));
     const broad = await runBroad((c: any) => broadRulesAnswer(p, c)); // the broad set (evalset.broad.js): rules path, scored apart from the 37 core cases
     let model: unknown = null, pipeline: unknown = null, error = '';

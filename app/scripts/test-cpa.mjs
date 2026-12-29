@@ -5,12 +5,12 @@ import { readFileSync, mkdtempSync, rmSync } from 'node:fs';
 import { join } from 'node:path';
 import { tmpdir } from 'node:os';
 import * as E from '../src/engine/engine.js';
-import { cpaEnv, cpaFragnet } from '../src/cpa/fragnet.js';
-import { cpaProgress } from '../src/cpa/progress.js';
+import { cpaEnv, cpaFragnet } from '../src/cpa/fragnet.ts';
+import { cpaProgress } from '../src/cpa/progress.ts';
 import { cpaHelp, HELP_PAGES } from '../src/cpa/help.js';
-import { cpaRegistry, CPA_TOOLS } from '../src/cpa/registry.js';
-import { webMcpTarget, registerWebMcp, WEBMCP_PREF } from '../src/plugins/webmcp.js';
-import { stubApp, hash16 } from '../src/plugins/testKit.js';
+import { cpaRegistry, CPA_TOOLS } from '../src/cpa/registry.ts';
+import { webMcpTarget, registerWebMcp, WEBMCP_PREF } from '../src/plugins/webmcp.ts';
+import { stubApp, hash16 } from '../src/plugins/testKit.ts';
 import { workspace, createBridge, REPO, canon } from '../../server/bridge/core.mjs';
 import { TOOLS } from '../../server/bridge/index.mjs';
 import { main, runRepl, registryFile } from '../../server/bridge/solv.mjs';
@@ -121,7 +121,7 @@ ok(unreg.length === reg2.length, 'unregister takes every tool back');
 
 section('CPA-043 / CPA-044 the switch (F173 Agent access): saved per browser, on registers, off unregisters');
 {
-  const { setWebMcp, startWebMcp, webMcpOn, webMcpTools } = await import('../src/plugins/webmcpSwitch.js');
+  const { setWebMcp, startWebMcp, webMcpOn, webMcpTools } = await import('../src/plugins/webmcpSwitch.ts');
   const mem = {}, ls = { getItem: k => (k in mem ? mem[k] : null), setItem: (k, v) => { mem[k] = String(v); }, removeItem: k => { delete mem[k]; } };
   const n0 = reg2.length, env = { ...fake('navigator'), localStorage: ls };
   ok(!webMcpOn(env) && startWebMcp(app, env).reason === 'off' && reg2.length === n0, 'default off: start registers nothing');

@@ -14,12 +14,12 @@ import {
   copyWithFallback,
 } from './f173Data.ts';
 import { DEFAULT_EXTERNAL_AGENTS, buildMcpConfigJson } from './f215Model.ts';
-import { allows } from '../../plugins/policy.js';
+import { allows } from '../../plugins/policy.ts';
 import { confirmDialog } from '../../util/appDialog.ts';
-import { loadPolicy, devicePolicy, onPolicy } from '../../plugins/orgStore.js';
-import { approveTab, stopTab, approvedTabs, onRelay } from '../../plugins/mcpRelay.js';
+import { loadPolicy, devicePolicy, onPolicy } from '../../plugins/orgStore.ts';
+import { approveTab, stopTab, approvedTabs, onRelay } from '../../plugins/mcpRelay.ts';
 import { extTools } from '../../plugins/agentTools.js';
-import { webMcpOn, webMcpSupported, setWebMcp, webMcpTools } from '../../plugins/webmcpSwitch.js';
+import { webMcpOn, webMcpSupported, setWebMcp, webMcpTools } from '../../plugins/webmcpSwitch.ts';
 import { addStrings, tr } from '../../i18n/index.js';
 import strings from '../../i18n/ws/plgmcp.json' with { type: 'json' };
 import f217Strings from '../../i18n/ws/f217.json' with { type: 'json' };

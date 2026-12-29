@@ -3,10 +3,10 @@
 // (the open project is untouched until Accept). routine.cadence commands run from the server's cadence trigger events when due.
 // A JS command on a hook point runs in the PLG-021 worker bridge (worker_threads stand-in) under the same runner and tier rules.
 // boot.js tracks the started records with hooks (app._xHooks); app.wsHook loads nothing without them.   node scripts/test-plg-hooks.mjs
-import { hooksOf, hookTier, hookRoutine, createHookRunner, fireHooks, cadenceHooks, pendingHooks, dropHook, runHook, acceptHook } from '../src/plugins/hooks.js';
+import { hooksOf, hookTier, hookRoutine, createHookRunner, fireHooks, cadenceHooks, pendingHooks, dropHook, runHook, acceptHook } from '../src/plugins/hooks.ts';
 import { validateManifest } from '../src/plugins/manifest.js';
-import { openRegistry, memoryBackend } from '../src/plugins/localRegistry.js';
-import { bootExtensions } from '../src/plugins/boot.js';
+import { openRegistry, memoryBackend } from '../src/plugins/localRegistry.ts';
+import { bootExtensions } from '../src/plugins/boot.ts';
 import { wsWindowActions } from '../src/state/wsWindows.ts';
 
 let pass = 0, fail = 0;

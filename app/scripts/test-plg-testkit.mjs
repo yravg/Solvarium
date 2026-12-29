@@ -10,7 +10,7 @@ import path from 'node:path';
 import { spawnSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 import { loadExtension, fixtureProjects, testExtension } from './solvarium-ext.mjs';
-import { writeSolx } from '../src/plugins/solx.js';
+import { writeSolx } from '../src/plugins/solx.ts';
 import * as E from '../src/engine/engine.js';
 
 let pass = 0, fail = 0;

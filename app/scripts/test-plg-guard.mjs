@@ -2,9 +2,9 @@
 // SCOPE_DENIED (manifest and caller tier), ROLE_DENIED (registry minRole through policyOf), VIEWER, READ_ONLY_PROJECT, RATE_LIMITED; the
 // wire forms of changes.transaction and storage.collection; audit rows x:<key>@<version> with the argDigest.   node scripts/test-plg-guard.mjs
 import * as E from '../src/engine/engine.js';
-import { createHost } from '../src/plugins/host.js';
-import { guardHost, fits, tierOfCall, LIMITS, resetRateLimits } from '../src/plugins/guard.js';
-import { ERROR_CODES } from '../src/plugins/schema.js';
+import { createHost } from '../src/plugins/host.ts';
+import { guardHost, fits, tierOfCall, LIMITS, resetRateLimits } from '../src/plugins/guard.ts';
+import { ERROR_CODES } from '../src/plugins/schema.ts';
 import { registry as cmdRegistry } from '../src/workspace/logic/cmdRegistry.js';
 import { callerMax, toolGate } from '../src/agent/tiers.ts';
 

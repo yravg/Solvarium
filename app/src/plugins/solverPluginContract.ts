@@ -2,7 +2,7 @@ import {
   BUILTIN_BROWSER_PLUGINS,
   SOLVER_PROTOCOL,
   buildCleanRoomBenchSchedule,
-} from './solverPluginClient.js';
+} from './solverPluginClient.ts';
 
 export interface SolverPluginMeta {
   id: string;

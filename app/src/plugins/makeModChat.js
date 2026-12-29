@@ -9,7 +9,7 @@ import { tr, addStrings } from '../i18n/index.ts';
 import strings from '../i18n/ws/mods.json' with { type: 'json' };
 import { activeProvider, providerReady } from '../agent/models.js';
 import { bestEffort } from '../util/safe.ts';
-import { wantsMakeMod, planFromText, planFromModel, draftOf, MODEL_PROMPT } from './makeMod.js';
+import { wantsMakeMod, planFromText, planFromModel, draftOf, MODEL_PROMPT } from './makeMod.ts';
 
 addStrings(strings);
 

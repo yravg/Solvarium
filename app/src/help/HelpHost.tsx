@@ -9,7 +9,7 @@ import ReleaseNotes from './ReleaseNotes.tsx';
 import HelpTab from './HelpTab.tsx';
 import type { HelpGuide } from './HelpTab.tsx';
 import SupportForm from './SupportForm.tsx';
-import { Pricing, Billing } from '../billing/BillingViews.jsx';
+import { Pricing, Billing } from '../billing/BillingViews.tsx';
 import LegalView from './LegalView.tsx';
 import { loadLegal } from './legal.ts';
 import type { LegalDocument } from './legal.ts';

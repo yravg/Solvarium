@@ -3,8 +3,8 @@
 // Server runs: the commands a live company extension runs on the server at its cadence, their last result, and Run now (owner or editor).
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import { Sec, Btn } from './c08kit.tsx';
-import { connectors } from '../../plugins/storePublic.js';
-import { orgStore } from '../../plugins/orgStore.js';
+import { connectors } from '../../plugins/storePublic.ts';
+import { orgStore } from '../../plugins/orgStore.ts';
 import { getRole } from '../../projects/role.ts';
 import { tr } from '../../i18n/index.js';
 import { confirmDialog } from '../../util/appDialog.ts';

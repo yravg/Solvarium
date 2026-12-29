@@ -11,8 +11,8 @@
 //   rankBoard(id, entries)             -> { rows: [{ rank, id, label, ruleRef, makespan, at, author }], hash, refused }
 //   runChallengeRule(id, rule, opts)   -> Promise<{ ok, order, makespan, ruleRef, ms, error }>   opts.spawn as engineHost.runRule
 import * as E from '../engine/engine.js';
-import { runRule, textHash, ruleRef } from '../plugins/engineHost.js';
-import { scheduleInput, orderOf } from '../plugins/rulePoints.js';
+import { runRule, textHash, ruleRef } from '../plugins/engineHost.ts';
+import { scheduleInput, orderOf } from '../plugins/rulePoints.ts';
 
 export const SEED = 1, BUDGET_MS = 5000;
 export const CHALLENGES = [

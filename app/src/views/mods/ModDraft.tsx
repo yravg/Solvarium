@@ -5,10 +5,10 @@
 // .solx and hands it to the Store consent (F171), the normal install path; Discard clears the draft.
 import React from 'react';
 import { tr, getLocale } from '../../i18n/index.js';
-import { coercePlan, draftOf, checkDraft, previewOf, filesOf } from '../../plugins/makeMod.js';
-import { writeSolx } from '../../plugins/solx.js';
-import { createHost } from '../../plugins/host.js';
-import { scopeText } from '../../plugins/schema.js';
+import { coercePlan, draftOf, checkDraft, previewOf, filesOf } from '../../plugins/makeMod.ts';
+import { writeSolx } from '../../plugins/solx.ts';
+import { createHost } from '../../plugins/host.ts';
+import { scopeText } from '../../plugins/schema.ts';
 import ModView from './ModView.tsx';
 import './mods.css';
 

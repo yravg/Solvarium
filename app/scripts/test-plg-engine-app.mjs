@@ -7,9 +7,9 @@
 import * as E from '../src/engine/engine.js';
 import { nodeRuleWorker } from './lib-rule-worker.mjs';
 import { rulePackage, ALL_POINT_RULES } from './lib-plg-rules.mjs';
-import { rulesOf, compareRules, usePriorityRule, priorityOrder, runPoint, planHash } from '../src/plugins/engineRules.js';
+import { rulesOf, compareRules, usePriorityRule, priorityOrder, runPoint, planHash } from '../src/plugins/engineRules.ts';
 import { setEngineRules, engineRules, pointResults, ruleMenuItems, fieldCalcCols, usedRules, missingRules, watchEngineRules } from '../src/plugins/engineList.js';
-import { openRegistry, memoryBackend } from '../src/plugins/localRegistry.js';
+import { openRegistry, memoryBackend } from '../src/plugins/localRegistry.ts';
 import { ruleStampItems, ruleRef } from '../src/analysis/parity/stamp.ts';
 import { spiderActions } from '../src/state/spider.ts';
 import { ioActions } from '../src/state/io.js';

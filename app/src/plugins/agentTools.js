@@ -8,12 +8,12 @@
 //   extTools(app)                       -> [{ name: 'ext_<key>_<id>', key, id, command, tier, description, inputSchema, run(args, { by }) }]
 //   pickTool(tools, message)            -> the tool the wording names, or null (its id, or three words of its description, or two and one of its id)
 //   agentExtTurn(app, message, { by })  -> agent reply | null
-import { runJsCommand } from './jsCommand.js';
-import { dryRun } from './cmdRun.js';
-import { createHost } from './host.js';
-import { guardHost } from './guard.js';
+import { runJsCommand } from './jsCommand.ts';
+import { dryRun } from './cmdRun.ts';
+import { createHost } from './host.ts';
+import { guardHost } from './guard.ts';
 import { tierRank, callerMax, TIER_LABEL } from '../agent/tiers.ts';
-import { commandId } from './commands.js';
+import { commandId } from './commands.ts';
 
 const slug = (s) => String(s).toLowerCase().replace(/[^a-z0-9]+/g, '_').replace(/^_|_$/g, '');
 const STOP = new Set(['what', 'which', 'when', 'where', 'with', 'from', 'that', 'this', 'there', 'their', 'have', 'into', 'over', 'list', 'show', 'tell', 'next', 'every', 'each', 'about', 'the', 'and', 'for']);

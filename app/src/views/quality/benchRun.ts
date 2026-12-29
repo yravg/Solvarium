@@ -5,8 +5,8 @@
 import * as E from '../../engine/engine.js';
 import * as Agent from '../../agent/agent.js';
 import { EVAL_CASES, rulesAnswer, runEval, scoreCase } from '../../agent/evalset.js';
-import { BROAD_CASES, runBroad, broadRulesAnswer, isGenerative } from '../../agent/evalset.broad.js';
-import { REALWORLD_CASES, caseQuestion } from '../../agent/evalset.realworld.js';
+import { BROAD_CASES, runBroad, broadRulesAnswer, isGenerative } from '../../agent/evalset.broad.ts';
+import { REALWORLD_CASES, caseQuestion } from '../../agent/evalset.realworld.ts';
 import { buildGrounding, normalizeArgs, providerFor, readModelConfig } from '../../agent/models.js';
 import type { LabApi, LabModelPreset } from '../skilllab/state.ts';
 

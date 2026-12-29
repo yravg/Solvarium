@@ -9,7 +9,7 @@ import { WANTS_DASH, parseDashIntent, normalizeDashArgs, resolveDash, dashTurn }
 import { openDashProposal, dashRevise } from '../src/agent/dashApp.ts';
 import { DASH_TOOLS } from '../src/agent/intents.ts';
 import { DASH_CASES, dashEvalBoard, dashCaseBoard, dashAnswer, scoreDashCase, EVAL_CASES, CATALOGUE_CASES } from '../src/agent/evalset.js';
-import { BROAD_CASES } from '../src/agent/evalset.broad.js';
+import { BROAD_CASES } from '../src/agent/evalset.broad.ts';
 import { ANALYSIS_PRESETS } from '../src/agent/analysisTools.ts';
 import { priceProject, emptyInputs } from '../src/analysis/timecost/costs.js';
 import { loadKit } from './agent-harness.mjs';

@@ -10,7 +10,7 @@ import { memoryMailer } from '../../server/auth.mjs';
 import { createTopup } from '../../server/chat/topup.mjs';
 import { MODELS, AUTO, creditsFor, holdFor, modelById } from '../../server/chat/catalogue.mjs';
 import { createUpstream } from '../../server/chat/upstream.mjs';
-import { parseFrames, streamTurn } from '../src/chat/api.js';
+import { parseFrames, streamTurn } from '../src/chat/api.ts';
 
 let fails = 0, passes = 0;
 const ok = (c, m) => { console.log((c ? '  ✓ ' : '  ✗ ') + m); if (c) passes++; else fails++; };
@@ -546,7 +546,7 @@ try {
   const store = {}; globalThis.localStorage = { getItem: k => (k in store ? store[k] : null), setItem: (k, v) => { store[k] = String(v); } };
   const seen = [];
   const fetchImpl = async (u, init) => { seen.push((init.headers || {})['x-solv-device']); return new Response('{}', { status: 200 }); };
-  const api = await import('../src/chat/api.js');
+  const api = await import('../src/chat/api.ts');
   await api.getMe({ fetchImpl }); await api.getWallet('personal', { fetchImpl }); await api.streamTurn({ turnId: 't' }, { fetchImpl });
   ok(seen.length === 3 && /^[0-9a-f-]{16,}$/.test(seen[0]) && seen.every(d => d === seen[0]), 'the client sends the same x-solv-device id on every call');
   delete globalThis.localStorage;

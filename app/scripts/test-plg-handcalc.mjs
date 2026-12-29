@@ -28,9 +28,9 @@
 import * as E from '../src/engine/engine.js';
 import { nodeRuleWorker } from './lib-rule-worker.mjs';
 import { rulePackage } from './lib-plg-rules.mjs';
-import * as P from '../src/plugins/rulePoints.js';
-import { runRule } from '../src/plugins/engineHost.js';
-import { rulesOf, compareRules, usePriorityRule, runPoint, planHash } from '../src/plugins/engineRules.js';
+import * as P from '../src/plugins/rulePoints.ts';
+import { runRule } from '../src/plugins/engineHost.ts';
+import { rulesOf, compareRules, usePriorityRule, runPoint, planHash } from '../src/plugins/engineRules.ts';
 import { setEngineRules, usedRules, missingRules } from '../src/plugins/engineList.js';
 import { ruleStampItems } from '../src/analysis/parity/stamp.ts';
 import { spiderActions } from '../src/state/spider.ts';

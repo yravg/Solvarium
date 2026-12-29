@@ -2,7 +2,7 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { tr } from '../i18n/index.js';
 import { editsProposedLine, estimatedImpactLine } from '../agent/wording.js';
-import { formatAgentTime } from '../agent/steps.js';
+import { formatAgentTime } from '../agent/steps.ts';
 import { pillLabels } from '../agent/mentions.js';
 import { canEdit, useRole } from '../projects/role.ts';
 import { G as RawG } from '../workspace/shell/glyphs.jsx';

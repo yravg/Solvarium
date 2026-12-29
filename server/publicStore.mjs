@@ -9,9 +9,9 @@
 // row in the installing organisation's trail.
 import { HttpError } from './auth.mjs';
 import { validateManifest, filesError, isKey, isSemver, semverCmp, scopeTier, MAX_PACKAGE_BYTES } from '../app/src/plugins/manifest.js';
-import { scanPackage } from '../app/src/plugins/scan.js';
-import { allows } from '../app/src/plugins/policy.js';
-import { kindOf } from '../app/src/plugins/storeModel.js';
+import { scanPackage } from '../app/src/plugins/scan.ts';
+import { allows } from '../app/src/plugins/policy.ts';
+import { kindOf } from '../app/src/plugins/storeModel.ts';
 
 export const STORE_APP = 'solvarium';
 // PRD 6.12, the store categories

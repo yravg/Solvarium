@@ -4,7 +4,7 @@
 // streaming: a stream that breaks or is stopped ends its running columns as 'stopped'.
 // Grounding (chat-contract.md v1.1, WF-T05): a body without `context` gets the open schedule's digest from the source the App registers
 // (setContextSource, digest.js chatContext); every column of the run reads the same one, and a Retry of one column reuses it.
-import { colsInit, colsReduce, retryEvent, running } from './homeChat.js';
+import { colsInit, colsReduce, retryEvent, running } from './homeChat.ts';
 import { bestEffort } from '../util/safe.ts';
 
 const runs = new Map(), ctl = new Map(), subs = new Set(), sess = new Map(); // sess: turnId -> chat session id (the side menu's running dot)

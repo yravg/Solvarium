@@ -12,8 +12,8 @@
 // Manifests are checked by the app's own validator (app/src/plugins/manifest.js), so the server and the install dialog say the same thing.
 import { HttpError } from './auth.mjs';
 import { validateManifest, filesError, isKey, isSemver, semverCmp, scopeTier, MAX_PACKAGE_BYTES } from '../app/src/plugins/manifest.js';
-import { licencePermitsFork, normalizePolicy, refusal } from '../app/src/plugins/policy.js';
-import { scanPackage } from '../app/src/plugins/scan.js';
+import { licencePermitsFork, normalizePolicy, refusal } from '../app/src/plugins/policy.ts';
+import { scanPackage } from '../app/src/plugins/scan.ts';
 
 export const KEEP_DAYS = 30;
 export const MAX_VALUE = 64 * 1024, MAX_EXT_DATA = 5 * 1024 * 1024;

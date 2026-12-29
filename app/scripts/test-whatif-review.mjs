@@ -6,7 +6,7 @@ import { readFileSync } from 'node:fs';
 import * as E from '../src/engine/engine.js';
 import { applyIntent, whatIfRows, whatIfTable, enforceSpace } from '../src/workspace/logic/generative.js';
 import { resolveEditIntent, productivityFactor, parseDurationIntent, parseConstraintIntent, parseCalendarDate } from '../src/agent/agent.js';
-import { BROAD_CASES } from '../src/agent/evalset.broad.js';
+import { BROAD_CASES } from '../src/agent/evalset.broad.ts';
 import * as W from '../src/workspace/logic/chatWire.js';
 import { planFor, PLAN_NAME } from '../src/workspace/logic/scenarioPlan.js';
 import { scheduleApi } from '../src/agent/scheduleApi.ts';

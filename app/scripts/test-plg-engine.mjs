@@ -2,9 +2,9 @@
 // with a hand-computed fixture. Rules run in a real worker (worker_threads stand-in, scripts/lib-rule-worker.mjs).
 //   node scripts/test-plg-engine.mjs
 import * as E from '../src/engine/engine.js';
-import { runRule, runRuleOr, ruleHash, ruleRef, textHash } from '../src/plugins/engineHost.js';
-import { scanRuleCode, shim, seededRng } from '../src/plugins/engineRuleCore.js';
-import * as P from '../src/plugins/rulePoints.js';
+import { runRule, runRuleOr, ruleHash, ruleRef, textHash } from '../src/plugins/engineHost.ts';
+import { scanRuleCode, shim, seededRng } from '../src/plugins/engineRuleCore.ts';
+import * as P from '../src/plugins/rulePoints.ts';
 import { ENGINE_POINTS } from '../src/plugins/manifest.js';
 import { validateManifest } from '../src/plugins/manifest.js';
 import { simulate } from '../src/analysis/risk/mc.js';

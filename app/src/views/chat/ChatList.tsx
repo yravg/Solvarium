@@ -7,7 +7,7 @@ import type { CSSProperties, KeyboardEvent, MouseEvent, ReactElement, ReactNode 
 import { tr } from '../../i18n/index.js';
 import { bestEffort } from '../../util/safe.ts';
 import { G as RawG, hueOf } from '../../workspace/shell/glyphs.jsx';
-import * as H from '../../chat/homeChat.js';
+import * as H from '../../chat/homeChat.ts';
 import * as R from '../../chat/runs.js';
 
 const G = RawG as (p: { n: string; s?: number; cls?: string; style?: CSSProperties }) => ReactElement;

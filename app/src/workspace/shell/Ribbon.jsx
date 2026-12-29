@@ -37,7 +37,7 @@ import ContextMenu from '../quick/LazyContextMenu.jsx';
 import { getQuick } from '../logic/quick.js';
 import { ProfileChip } from '../../views/SpiderBits.tsx';
 import { runtimeFeatures } from '../registry.js';
-import { placedAt, placementLabel } from '../../plugins/commands.js';
+import { placedAt, placementLabel } from '../../plugins/commands.ts';
 import { getMemberHidden, useMemberHidden, activeProjectId, isGroupHidden, isTabHidden, isFeatureHidden } from '../logic/memberHidden.js';
 
 // The open group, the ribbon context and the toolbars the ribbon shows. Maintain (All toolbars) = the 20 P6-style toolbars first, then the Solvarium ones of every group.

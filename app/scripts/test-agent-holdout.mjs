@@ -3,7 +3,7 @@ import { spawnSync } from 'node:child_process';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { EVAL_CASES } from '../src/agent/evalset.js';
-import { BROAD_CASES } from '../src/agent/evalset.broad.js';
+import { BROAD_CASES } from '../src/agent/evalset.broad.ts';
 import fs from 'node:fs';
 import { split, isHoldout, gate, checkGate, readBaseline } from './lib-holdout.mjs';
 import { getAutoApply } from '../src/agent/liveTrain.ts';

@@ -21,7 +21,7 @@ import { keyFrom, seal, open } from './ai.mjs';
 import { publicUrlGuard, guardedFetch, pinnedFetch } from './guard.mjs';
 import { runSandboxed } from './sandbox.mjs';
 import { isKey, serverRunOf, isConnectorScope } from '../app/src/plugins/manifest.js';
-import { refusal, normalizePolicy } from '../app/src/plugins/policy.js';
+import { refusal, normalizePolicy } from '../app/src/plugins/policy.ts';
 import { verifiedKey } from './publicStore.mjs';
 
 export const PERIOD_MS = { hourly: 3600e3, daily: 86400e3, weekly: 7 * 86400e3, monthly: 30 * 86400e3 };

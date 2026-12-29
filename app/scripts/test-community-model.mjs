@@ -9,7 +9,7 @@ import { EMOJI_KINDS, emojiCounts, faceOf } from '../src/community/reactions.js'
 import { driveLinksIn } from '../src/community/drive.js';
 import { postIn, commentIn } from '../src/community/client.js';
 import { buildConstruction } from '../src/engine/engine.js';
-import { writeSolx } from '../src/plugins/solx.js';
+import { writeSolx } from '../src/plugins/solx.ts';
 import { GROUPS as SERVER_GROUPS } from '../../server/community.mjs';
 import { ASK_SOURCES, askDraft } from '../src/community/ask.js';
 import { createClient, OFFLINE, htmlText, textHtml } from '../src/community/client.js';
@@ -269,7 +269,7 @@ const PROJ = buildConstruction();
   ok(se.included.length >= 1 && se.version === '1.0.0' && Array.isArray(se.scopes), 'an extension lists what it includes, its version and scopes');
   let imported = null, activated = null;
   const app = { gtImportLayout: (file) => file.text().then(t => { imported = JSON.parse(t); }) };
-  const memReg = (await import('../src/plugins/localRegistry.js')).openRegistry({ backend: (await import('../src/plugins/localRegistry.js')).memoryBackend() });
+  const memReg = (await import('../src/plugins/localRegistry.ts')).openRegistry({ backend: (await import('../src/plugins/localRegistry.ts')).memoryBackend() });
   const r1 = await installAttachment(app, lay.attachment, { registry: memReg, activate: (rec) => { activated = rec; } });
   ok(r1.ok && imported && imported.format === 'schedmate.gantt.layout', 'a layout installs through the app\'s layout import');
   const r2 = await installAttachment(app, ext.attachment, { registry: memReg, activate: (rec) => { activated = rec; } });

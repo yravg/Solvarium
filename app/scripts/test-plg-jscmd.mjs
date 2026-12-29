@@ -3,7 +3,7 @@
 // network, storage and eval are refused; the guard's tiers hold (a hook run cannot propose); a runaway command stops at its budget; the
 // palette descriptor of a JS command runs it.   node scripts/test-plg-jscmd.mjs
 import * as E from '../src/engine/engine.js';
-import { runJsCommand, runJsCommandInApp, JS_BUDGET_MS } from '../src/plugins/jsCommand.js';
+import { runJsCommand, runJsCommandInApp, JS_BUDGET_MS } from '../src/plugins/jsCommand.ts';
 import { validateManifest } from '../src/plugins/manifest.js';
 import { descriptorsOf } from '../src/plugins/runtime.js';
 import { makeApi } from '../src/workspace/api.js';

@@ -9,7 +9,7 @@
 //   recordOf(key)                     -> the installed record behind the descriptors (the frame reads its files)
 import { registerRuntime, unregister, runtimeFeatures } from '../workspace/registry.js';
 import { canon } from '../workspace/logic/keys.js';
-import { panelId } from './modsCore.js';
+import { panelId } from './modsCore.ts';
 
 export const runtimeId = (key, windowId) => 'x:' + key + ':' + windowId;
 const RECORDS = new Map();
@@ -31,7 +31,7 @@ export function descriptorsOf(record, { taken = new Set(), mods = true } = {}) {
       keywords: [m.key, m.name, c.id, 'extension', 'command'], hotkey: hk && !taken.has(canon(hk)) ? hk : null, icon: c.icon || m.icon || null,
       placements: (c.placements || []).map(p => ({ ...p })), // PLG-011: ribbon.group / gantt.rowMenu read them (commands.js placedAt)
       ext: { key: m.key, version: m.version, command: c.id, author: (m.author && m.author.name) || '', verified: !!(m.author && m.author.verified) },
-      open: (api) => import('./jsCommand.js').then(x => x.runJsCommandInApp(api, record, c)),
+      open: (api) => import('./jsCommand.ts').then(x => x.runJsCommandInApp(api, record, c)),
     };
   });
   return wins.map(w => {

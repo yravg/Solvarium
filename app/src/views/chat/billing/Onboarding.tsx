@@ -3,7 +3,7 @@
 // Answers are saved per user; Q4 sets the wallet (personal / organisation), Q5 the billing mode (own key opens the key sheet).
 import { Fragment, useEffect, useRef, useState } from 'react';
 import type { CSSProperties, ReactElement, ReactNode } from 'react';
-import { getModels, putMe } from '../../../chat/api.js';
+import { getModels, putMe } from '../../../chat/api.ts';
 import { readOnboarding, onboardingFlowDue, saveOnboardingFlow, tickChecklist } from '../../../onboarding/checklist.js';
 import { tr, useLocale, Ic, useTrap, useMe, refreshMe } from './base.tsx';
 import { OB_STEPS, OB_OPTIONS, obStart, obReduce, obStepId, obResult } from './logic.ts';

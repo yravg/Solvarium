@@ -10,7 +10,7 @@ import { wbsCodes as structCodes, mainTree } from '../src/workspace/logic/struct
 import { applyIntent } from '../src/workspace/logic/generative.js';
 import { generateStrategies, enumerateStrategySpace, strategyTable } from '../src/workspace/logic/generate.js';
 import { resolveGenerativeIntent } from '../src/agent/agent.js';
-import { BROAD_CASES, scoreBroad } from '../src/agent/evalset.broad.js';
+import { BROAD_CASES, scoreBroad } from '../src/agent/evalset.broad.ts';
 import { WANTS_GENERATIVE } from '../src/workspace/logic/generativeGate.js';
 import pls from '../src/i18n/ws/pls.json' with { type: 'json' };
 import { buildMethodsDemo } from './fixture-methods.mjs';

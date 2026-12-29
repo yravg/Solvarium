@@ -5,7 +5,7 @@
 //   node scripts/test-plg-store.mjs
 import { readFileSync, readdirSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
-import { listings, view, counts, kindOf, tierOf, CATEGORIES, WORKS_WITH, NAVS, SORTS, MAKERS, COMING, placesOf } from '../src/plugins/storeModel.js';
+import { listings, view, counts, kindOf, tierOf, CATEGORIES, WORKS_WITH, NAVS, SORTS, MAKERS, COMING, placesOf } from '../src/plugins/storeModel.ts';
 import strings from '../src/i18n/ws/plgstore.json' with { type: 'json' };
 import rs from '../src/i18n/ws/research.json' with { type: 'json' };
 
@@ -102,7 +102,7 @@ ok(!/PENDING/.test(read('src/workspace/windows/F172Window.tsx')), 'F172 shows no
   ok((shell.match(/isFocusTab\(/g) || []).length >= 4, 'the ribbon, Navigator, bottom pane and right panel hide on a focus tab');
   ok(/f171-mine-/.test(win) && /f171-addin-/.test(win) && /f171-go-/.test(win) && /f171-popout-/.test(win) && /f171-only/.test(win), 'page mode: My add-ins, the add-in inside, Go there, Pop out, Installed only');
   const man = (k) => JSON.parse(read('extensions/' + k + '/solvarium-extension.json'));
-  const { goTarget } = await import('../src/plugins/storeModel.js');
+  const { goTarget } = await import('../src/plugins/storeModel.ts');
   ok(goTarget(man('cp-watcher')) === 'home' && goTarget(man('cpa-fragnet')) === null && goTarget(man('lookahead')) === 'gantt' && goTarget(man('offshore-calendars')) === null, 'Go there: a Home band goes Home, a ribbon command goes to the Gantt, a window opens here, a data pack has no Go there');
 }
 

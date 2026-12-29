@@ -2,7 +2,7 @@ import Rail from './Rail.tsx';
 import React, { useState, useRef, useEffect, useSyncExternalStore } from 'react';
 import type { CSSProperties, KeyboardEvent } from 'react';
 import { editsProposedLine, editsAcceptedLine, estimatedImpactLine } from '../agent/wording.js';
-import { formatAgentTime, CHAT_MODES } from '../agent/steps.js';
+import { formatAgentTime, CHAT_MODES } from '../agent/steps.ts';
 import { pillLabels } from '../agent/mentions.js';
 import { templateGroups } from '../agent/templates.js';
 import { InlineHashes as RawInlineHashes, PillLabels, AgentAvatar, Markdown as RawMarkdown, ProcessingSteps, StepsFold, MatchRows as RawMatchRows } from './AgentBits.tsx';

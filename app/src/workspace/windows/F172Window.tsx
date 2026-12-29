@@ -6,9 +6,9 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import type { ReactNode } from 'react';
 import { Sec, Btn, Tabs, Check, Radio } from './c08kit.tsx';
-import { normalizePolicy, refusal, trustOf } from '../../plugins/policy.js';
-import { orgStore, loadPolicy, setDevicePolicy } from '../../plugins/orgStore.js';
-import { pendingHooks, onHooks, dropHook, runHook, acceptHook } from '../../plugins/hooks.js';
+import { normalizePolicy, refusal, trustOf } from '../../plugins/policy.ts';
+import { orgStore, loadPolicy, setDevicePolicy } from '../../plugins/orgStore.ts';
+import { pendingHooks, onHooks, dropHook, runHook, acceptHook } from '../../plugins/hooks.ts';
 import { getRole } from '../../projects/role.ts';
 import { addStrings } from '../../i18n/index.js';
 import strings from '../../i18n/ws/plgpol.json' with { type: 'json' };
@@ -99,7 +99,7 @@ export default function F172Window({ api, props }: F172WindowProps) {
   useEffect(() => {
     if (!state || tab !== 'blocked') return undefined;
     let live = true;
-    import('../../plugins/localRegistry.js').then(m => m.openRegistry().list()).catch(() => []).then((rs: { key: string; version: string; manifest: { name?: string }; enabled?: boolean }[]) => {
+    import('../../plugins/localRegistry.ts').then(m => m.openRegistry().list()).catch(() => []).then((rs: { key: string; version: string; manifest: { name?: string }; enabled?: boolean }[]) => {
       if (live) setBlocked(rs.filter(r => r.enabled).map(r => ({ r, no: refusal(r.manifest, state.policy, { ...trustOf(r), killList: state.killList } as unknown as Parameters<typeof refusal>[2]) as { message: string } | null })).filter((x): x is BlockedPlugin => Boolean(x.no)));
     });
     return () => { live = false; };

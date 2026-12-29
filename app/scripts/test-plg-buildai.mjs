@@ -4,8 +4,8 @@
 // request first: its kind reaches the model as a hint, "not an extension request" stops before any model call, a low confidence is ignored.
 // Unsafe paths, a changed key and a non-JSON answer are refused.
 //   node scripts/test-plg-buildai.mjs
-import * as D from '../src/plugins/devtools.js';
-import { buildWithAI, parseReply, applyReply } from '../src/plugins/buildAI.js';
+import * as D from '../src/plugins/devtools.ts';
+import { buildWithAI, parseReply, applyReply } from '../src/plugins/buildAI.ts';
 import { fixtureProjects, testExtension } from './solvarium-ext.mjs';
 import { existsSync } from 'node:fs';
 import { createServer } from 'node:http';

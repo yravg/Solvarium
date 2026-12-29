@@ -8,8 +8,8 @@ import { Card, Row, Pill, Btn, Toggle, Seg, Select, Input, Table, Tabs, Banner, 
 import type { LabApi, LabDoc, LabStateTuple, LabUpdater, OnOpenPage, TranslateFn } from './state.ts';
 import { useLab, useT, sampleProjects, demoProject, wbsOf, chatModels, modelAnswer, openPage } from './state.ts';
 import { getSkill, versionOf, latestEval, saveDraft, addCase, removeCase, recordEval, toolRows, proposesEdits, promotionGate, promote, rollback,
-  agentFloor, versionChanges, versionText, lineDiff, wordDiff, skillStatus, setSetting, discardDraft } from '../../agent/skillLab.js';
-import { fillSkill, caseText, rulesRoute, runSkillEval, compareRuns, suggestEdit, movedCases } from '../../agent/skillEval.js';
+  agentFloor, versionChanges, versionText, lineDiff, wordDiff, skillStatus, setSetting, discardDraft } from '../../agent/skillLab.ts';
+import { fillSkill, caseText, rulesRoute, runSkillEval, compareRuns, suggestEdit, movedCases } from '../../agent/skillEval.ts';
 import type { SkillStatus } from './statusPill.ts';
 import { STATUS_PILL } from './statusPill.ts';
 import ratchet from '../../agent/versions/ratchet.json';

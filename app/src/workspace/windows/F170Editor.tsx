@@ -4,7 +4,7 @@
 // Ctrl+S saves (the preview reloads on save); Tab / Enter takes a completion, Escape closes it.
 import React, { useRef, useState, useMemo } from 'react';
 import type { KeyboardEvent as ReactKeyboardEvent } from 'react';
-import { modeOf, highlight, completeAt, lint } from '../../plugins/devEditor.js';
+import { modeOf, highlight, completeAt, lint } from '../../plugins/devEditor.ts';
 
 const LH = 17;
 

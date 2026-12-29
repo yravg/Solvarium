@@ -5,8 +5,8 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import * as E from '../src/engine/engine.js';
 import { EVAL_CASES, runEval, rulesAnswer, DASH_CASES, scoreDashCase, dashAnswer, dashCaseBoard } from '../src/agent/evalset.js';
-import { BROAD_CASES, runBroad, broadRulesAnswer } from '../src/agent/evalset.broad.js';
-import { REALWORLD_CASES, caseQuestion, scoreCase } from '../src/agent/evalset.realworld.js';
+import { BROAD_CASES, runBroad, broadRulesAnswer } from '../src/agent/evalset.broad.ts';
+import { REALWORLD_CASES, caseQuestion, scoreCase } from '../src/agent/evalset.realworld.ts';
 
 export const RATCHET_FILE = path.join(path.dirname(fileURLToPath(import.meta.url)), '..', 'src', 'agent', 'versions', 'ratchet.json');
 

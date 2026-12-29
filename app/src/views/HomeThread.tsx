@@ -4,7 +4,7 @@
 import type { ReactElement } from 'react';
 import React, { lazy, Suspense, useEffect, useMemo, useRef, useState } from 'react';
 import { tr } from '../i18n/index.js';
-import { formatAgentTime } from '../agent/steps.js';
+import { formatAgentTime } from '../agent/steps.ts';
 import { pillLabels } from '../agent/mentions.js';
 import { InlineHashes as RawInlineHashes, PillLabels, AgentAvatar, MatchRows } from './AgentBits.tsx';
 import RawLazyBoundary from './LazyBoundary.tsx';

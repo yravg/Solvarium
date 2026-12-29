@@ -7,11 +7,11 @@
 // Usage: npm run test:plg-shared-runtime
 import { readFileSync } from 'node:fs';
 import * as E from '../src/engine/engine.js';
-import { writeSolx, readSolx } from '../src/plugins/solx.js';
+import { writeSolx, readSolx } from '../src/plugins/solx.ts';
 import { validateCore, createRuntimeHost, connect, CORE_ERRORS } from '../src/plugins/shared/core.js';
 import { solvariumAdapter } from '../src/plugins/shared/adapters/solvarium.js';
 import { milestoneAdapter } from '../src/plugins/shared/adapters/milestone.js';
-import { ERROR_CODES } from '../src/plugins/schema.js';
+import { ERROR_CODES } from '../src/plugins/schema.ts';
 import { validateManifest } from '../src/plugins/manifest.js';
 
 let fails = 0, passed = 0;

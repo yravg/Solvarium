@@ -8,8 +8,8 @@ import { PROVIDER_PRESETS, LOGIN_PRESET, activeProvider, providerFor, providerRe
 import { loginVendorOf } from '../views/settings/model.ts';
 import { runModelLogin, runModelLogout } from '../agent/modelLogin.ts';
 import { agoLabel, historySections, providerOf } from '../agent/sessions.js';
-import { lastTurnSnippet } from '../chat/homeChat.js';
-import { buildMatchGroups, chatToMarkdown } from '../agent/steps.js';
+import { lastTurnSnippet } from '../chat/homeChat.ts';
+import { buildMatchGroups, chatToMarkdown } from '../agent/steps.ts';
 import { buildProjectSummary, inferSoftCodes } from '../agent/projectSummary.ts';
 import { chipNodeIds, localGraph } from '../agent/brain.js';
 import { tr, getLocale } from '../i18n/index.js';
@@ -39,7 +39,7 @@ export interface EvalCaseCounts {
 
 // The bench case counts need evalset (97 KB source): load it on first use, then re-render once.
 let EVAL_N: EvalCaseCounts | null = null;
-const evalCounts = (app: Record<string, any>): EvalCaseCounts => EVAL_N || (Promise.all([import('../agent/evalset.js'), import('../agent/evalset.broad.js')]).then(([a, b]) => { EVAL_N = { e: a.EVAL_CASES.length, b: b.BROAD_CASES.length }; app.forceUpdate(); }), { e: 0, b: 0 });
+const evalCounts = (app: Record<string, any>): EvalCaseCounts => EVAL_N || (Promise.all([import('../agent/evalset.js'), import('../agent/evalset.broad.ts')]).then(([a, b]) => { EVAL_N = { e: a.EVAL_CASES.length, b: b.BROAD_CASES.length }; app.forceUpdate(); }), { e: 0, b: 0 });
 
 export const agentChatActions: MethodGroup = {
   agentSend: fwd('agentSend'),

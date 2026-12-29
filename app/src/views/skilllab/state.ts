@@ -4,8 +4,8 @@
 import { useCallback, useMemo, useRef, useState } from 'react';
 import * as E from '../../engine/engine.js';
 import * as Agent from '../../agent/agent.js';
-import { loadLab, saveLab } from '../../agent/skillLab.js';
-import { rulesRoute } from '../../agent/skillEval.js';
+import { loadLab, saveLab } from '../../agent/skillLab.ts';
+import { rulesRoute } from '../../agent/skillEval.ts';
 import { buildGrounding, normalizeArgs, providerFor, providerReady, readModelConfig, isDecisionProvider, PROVIDER_PRESETS } from '../../agent/models.js';
 import { lsStore } from './kit.tsx';
 import { bestEffort } from '../../util/safe.ts';

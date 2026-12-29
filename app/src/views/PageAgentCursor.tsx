@@ -3,7 +3,7 @@ import type { FormEvent } from 'react';
 import { tr, addStrings } from '../i18n/index.js';
 import strings from '../i18n/ws/pageagent.json' with { type: 'json' };
 import { CATALOG } from '../workspace/catalog.js';
-import { runPageAgent, storeStep, describeAction, ensureCursor, MAX_STEPS } from '../agent/pageAgent.js';
+import { runPageAgent, storeStep, describeAction, ensureCursor, MAX_STEPS } from '../agent/pageAgent.ts';
 import './page-agent.css';
 
 addStrings(strings);
