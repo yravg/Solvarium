@@ -188,7 +188,7 @@ eq(wd(P), 9, 'base: A2 + B3 + C4 = 9 working days');
   const extras = readFileSync(fileURLToPath(new URL('../src/workspace/quick/Extras.jsx', import.meta.url)), 'utf8');
   ok(!/wq-focus-pill/.test(extras) && /hdr-focus/.test(readFileSync(fileURLToPath(new URL('../src/workspace/ShellChrome.jsx', import.meta.url)), 'utf8')), 'Focus exit is the header button, not an overlay pill');
   ok(/html\.ws-focus \.wq-toprow/.test(css) && /html\.ws-focus \.home-mb,/.test(css) && /html\.ws-focus \.home-body > \.home-side/.test(css), 'focus hides the document row, the Home menu bar and the Home hub side menu');
-  const ag = readFileSync(fileURLToPath(new URL('../src/views/AgentTab.jsx', import.meta.url)), 'utf8');
+  const ag = readFileSync(fileURLToPath(new URL('../src/views/AgentTab.tsx', import.meta.url)), 'utf8');
   ok(/fold=\{narrow \|\| focusFold\}/.test(ag) && (ag.match(/fold=\{narrow \|\| focusFold\}/g) || []).length === 2, 'Focus folds both Assist rails so the thread takes the width');
   const agCss = readFileSync(fileURLToPath(new URL('../src/views/agent-page.css', import.meta.url)), 'utf8');
   ok(/\.ag-page \.ag-send \.mention-editor \{[^}]*min-height: 72px/.test(agCss), 'the Assist page composer starts at three lines');

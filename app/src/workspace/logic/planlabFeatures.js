@@ -35,7 +35,7 @@ const L = 'src/workspace/logic/', A = 'src/agent/', R = 'src/analysis/risk/', G 
 
 export const FEATURES = [
   // ---- navigation and layout
-  ex('app-shell', 'nav', 'UI-001', 'Left rail, breadcrumb and grouped tabs', 'Rel kiri, breadcrumb dan tab berkelompok', T('projects'), [V + 'Header.jsx', V + 'Rail.jsx', L + 'headerNav.js'], 'test:ws-w2'),
+  ex('app-shell', 'nav', 'UI-001', 'Left rail, breadcrumb and grouped tabs', 'Rel kiri, breadcrumb dan tab berkelompok', T('projects'), [V + 'Header.tsx', V + 'Rail.jsx', L + 'headerNav.js'], 'test:ws-w2'),
   ex('view-state-url', 'nav', 'UI-002', 'Every view state in the URL and in bookmarks', 'Setiap status tampilan ada di URL dan bookmark', T('gantt'), ['src/state/viewUrl.ts', L + 'viewState.ts']),
   pa('split-view', 'nav', 'UI-003', 'Split view: grid and Gantt left, a selectable view right', 'Tampilan terbagi: tabel dan Gantt di kiri, tampilan pilihan di kanan', T('gantt'), [L + 'rightViews.js', L + 'ganttPanes.js'],
     'The right pane lists the screens that exist; PlanLab keeps one chart pinned beside the grid by default.', 'Panel kanan memuat layar yang ada; PlanLab menyematkan satu grafik di samping tabel secara bawaan.'),
@@ -80,11 +80,11 @@ export const FEATURES = [
   // ---- schedule generation
   pa('generate-sources', 'gen', 'GEN-001', 'Generate a schedule from PDF, XER, Excel, a template or text', 'Buat jadwal dari PDF, XER, Excel, templat atau teks', T('agent'), [A + 'scheduleBuilder.js', 'src/io/pdfText.js'],
     'Text, Excel, XER and templates work; PDF tables and SharePoint or mail sources do not.', 'Teks, Excel, XER dan templat berfungsi; tabel PDF serta sumber SharePoint atau email belum.', 'test:pl7-pdf'),
-  ex('generate-confirm', 'gen', 'GEN-002', 'Confirm scope, phasing and constraints before generating', 'Konfirmasi lingkup, fase dan kendala sebelum membuat', T('agent'), [V + 'ScheduleBuilder.jsx', A + 'scheduleBuilder.js']),
+  ex('generate-confirm', 'gen', 'GEN-002', 'Confirm scope, phasing and constraints before generating', 'Konfirmasi lingkup, fase dan kendala sebelum membuat', T('agent'), [V + 'ScheduleBuilder.tsx', A + 'scheduleBuilder.js']),
   ex('generate-proposal', 'gen', 'GEN-003', 'A generated schedule is a proposal, applied on Accept', 'Jadwal hasil buat berupa usulan, diterapkan saat Terima', T('agent'), [A + 'agent.js', A + 'agentCards.ts'], 'test:agent-apply'),
   ex('generate-compare-source', 'gen', 'GEN-004', 'Compare CPM dates with the dates in the source', 'Bandingkan tanggal CPM dengan tanggal di sumber', T('agent'), [L + 'genSource.js'], 'test:logic-gen'),
   ex('generate-constraint-aware', 'gen', 'GEN-005', 'Constraint-aware builds', 'Pembuatan yang sadar kendala', T('agent'), [L + 'generate.js', 'src/analysis/logic/generate.ts'], 'test:logic-gen'),
-  ex('generate-templates', 'gen', 'GEN-006', 'Fill a corporate template from project parameters', 'Isi templat korporat dari parameter proyek', T('agent'), [L + 'templateLib.js', V + 'TemplatePicker.jsx']),
+  ex('generate-templates', 'gen', 'GEN-006', 'Fill a corporate template from project parameters', 'Isi templat korporat dari parameter proyek', T('agent'), [L + 'templateLib.js', V + 'TemplatePicker.tsx']),
   ex('generate-source-ref', 'gen', 'GEN-007', 'Generated activities carry a source reference', 'Aktivitas hasil buat membawa rujukan sumber', T('agent'), [L + 'genSource.js', A + 'sources.ts']),
 
   // ---- Gantt, grid, time-location
@@ -96,7 +96,7 @@ export const FEATURES = [
   ex('links-milestones', 'gantt', 'GNT-007', 'Milestones, data date line and driving links', 'Milestone, garis tanggal data dan tautan penggerak', T('gantt'), [G + 'linkPath.js', G + 'colors.js'], 'test:gantt-parity'),
   ex('critical-highlight', 'gantt', 'GNT-010', 'Critical path highlighting on the longest path', 'Penyorotan jalur kritis pada jalur terpanjang', T('gantt'), [V + 'GanttCrit.jsx', L + 'critThreshold.js']),
   ex('zoom-pan', 'gantt', 'GNT-011', 'Zoom, fit and pan', 'Zoom, pas dan geser', T('gantt'), [G + 'timescale.js'], 'test:gantt-parity'),
-  ex('kpi-cards', 'gantt', 'GNT-012', 'KPI cards that update after each reschedule', 'Kartu KPI yang diperbarui setelah setiap penjadwalan ulang', T('gantt'), [V + 'KpiStrip.jsx', L + 'indicators.js']),
+  ex('kpi-cards', 'gantt', 'GNT-012', 'KPI cards that update after each reschedule', 'Kartu KPI yang diperbarui setelah setiap penjadwalan ulang', T('gantt'), [V + 'KpiStrip.tsx', L + 'indicators.js']),
   ex('detail-tabs', 'gantt', 'GNT-013', 'Detail tabs: status, resources, predecessors, trace logic', 'Tab detail: status, sumber daya, pendahulu, jejak logika', T('gantt'), [L + 'inspectorDetail.js', L + 'inspector.js']),
   ex('search-views', 'gantt', 'GNT-014', 'Search and left views: activities, resources, WBS, codes', 'Pencarian dan tampilan kiri: aktivitas, sumber daya, WBS, kode', T('gantt'), [L + 'navFilters.js', L + 'navTree.js']),
   ex('critical-compare', 'gantt', 'GNT-016', 'Critical path comparison of two schedules', 'Perbandingan jalur kritis dua jadwal', W('F36'), [L + 'compare.js', L + 'sideBySide.js']),
@@ -109,8 +109,8 @@ export const FEATURES = [
   ex('compare-overlay', 'gantt', 'REC-034', 'Overlay two scenarios on one timeline', 'Tumpuk dua skenario pada satu garis waktu', W('F80'), ['src/workspace/windows/PairTimeline.tsx','src/workspace/logic/pairTimeline.js','scripts/test-pl2-wire-ui.mjs']),
 
   // ---- AI assistant
-  ex('chat-panel', 'agent', 'AST-001', 'Agent panel with threads and examples from the open schedule', 'Panel agen dengan utas dan contoh dari jadwal yang terbuka', T('agent'), [V + 'AgentTab.jsx', A + 'sessions.js'], 'test:agent-sessions'),
-  ex('mention-picker', 'agent', 'AST-002', '# picker for activities, WBS and codes', 'Pemilih # untuk aktivitas, WBS dan kode', T('agent'), [V + 'MentionInput.jsx', A + 'mentions.js'], 'test:agent'),
+  ex('chat-panel', 'agent', 'AST-001', 'Agent panel with threads and examples from the open schedule', 'Panel agen dengan utas dan contoh dari jadwal yang terbuka', T('agent'), [V + 'AgentTab.tsx', A + 'sessions.js'], 'test:agent-sessions'),
+  ex('mention-picker', 'agent', 'AST-002', '# picker for activities, WBS and codes', 'Pemilih # untuk aktivitas, WBS dan kode', T('agent'), [V + 'MentionInput.tsx', A + 'mentions.js'], 'test:agent'),
   ex('step-trace', 'agent', 'AST-003', 'Live step trace with run time', 'Jejak langkah langsung dengan waktu proses', T('agent'), [A + 'steps.js', V + 'AgentBits.jsx'], 'test:agent'),
   ex('edit-proposals', 'agent', 'AST-004', 'Edits come back as a proposal with Accept and Reject', 'Perubahan kembali sebagai usulan dengan Terima dan Tolak', T('agent'), [A + 'agent.js', A + 'agentCards.ts'], 'test:agent-apply'),
   ex('before-after', 'agent', 'AST-006', 'Before and after tables in the reply', 'Tabel sebelum dan sesudah dalam jawaban', T('agent'), [A + 'agentCards.ts', A + 'insights.js']),
@@ -153,7 +153,7 @@ export const FEATURES = [
   ex('optimize-scenario', 'opt', 'OPT-007', 'An optimisation lands as a scenario with a cost table', 'Optimasi menjadi skenario dengan tabel biaya', W('F80'), [L + 'optRun.js', L + 'optOverlay.js']),
   ex('soft-logic', 'opt', 'OPT-008', 'Optimised order written as tagged soft logic', 'Urutan hasil optimasi ditulis sebagai logika lunak bertanda', T('gantt'), [L + 'optSoft.js'], 'test:pl2-optim'),
   ex('optimize-from-chat', 'opt', 'OPT-010', 'Start an optimisation from chat with caveats', 'Mulai optimasi dari obrolan dengan catatan', T('agent'), [L + 'chatWire.js', A + 'intents.ts']),
-  ex('drag-table', 'opt', 'DRG-001', 'Drag for every activity and lag, with a reason', 'Drag untuk setiap aktivitas dan jeda, dengan alasan', T('drag'), [V + 'DragLabTab.jsx', 'src/state/dragLab.ts'], 'test:engine'),
+  ex('drag-table', 'opt', 'DRG-001', 'Drag for every activity and lag, with a reason', 'Drag untuk setiap aktivitas dan jeda, dengan alasan', T('drag'), [V + 'DragLabTab.tsx', 'src/state/dragLab.ts'], 'test:engine'),
   pa('public-drag-tool', 'opt', 'DRG-004', 'Public in-browser drag tool, no upload', 'Alat drag publik di peramban, tanpa unggah', T('drag'), [L + 'publicDrag.js'],
     'The tool and its no-upload text are built; it is not yet published as a public page.', 'Alat dan teks tanpa unggah sudah dibuat; belum diterbitkan sebagai halaman publik.'),
   ex('accel-crash', 'opt', 'ALR-004', 'Crash and acceleration cost curves', 'Kurva biaya percepatan dan crash', T('timecost'), ['src/analysis/timecost/accel.ts', 'src/analysis/timecost/crash.js'], 'test:crash'),
@@ -202,7 +202,7 @@ export const FEATURES = [
   ex('cost-risk', 'risk', 'RSK-004', 'Cost loading so QSRA reports cost exposure', 'Pembebanan biaya agar QSRA melaporkan eksposur biaya', T('risk'), [R + 'exposure.ts'], 'test:costrisk'),
 
   // ---- assurance and time impact
-  ex('dcma-checks', 'assure', 'HCK-001', 'DCMA 14-point checks with drill-down', 'Pemeriksaan DCMA 14 poin dengan telusur', T('assurance'), ['src/analysis/quality/dcma14.ts', V + 'DcmaDrill.jsx'], 'test:analysis'),
+  ex('dcma-checks', 'assure', 'HCK-001', 'DCMA 14-point checks with drill-down', 'Pemeriksaan DCMA 14 poin dengan telusur', T('assurance'), ['src/analysis/quality/dcma14.ts', V + 'DcmaDrill.tsx'], 'test:analysis'),
   ex('custom-checks', 'assure', 'HCK-003', 'Custom checks per tenant', 'Pemeriksaan khusus per tenant', T('assurance'), ['src/analysis/quality/customChecks.ts']),
   ex('progress-checks', 'assure', 'HCK-004', 'Progress and change checks against the baseline', 'Pemeriksaan progres dan perubahan terhadap baseline', T('assurance'), ['src/analysis/quality/trend.ts', 'src/analysis/quality/schedule.js']),
   pa('agentic-review', 'assure', 'HCK-006', 'Agent explains each flag and proposes fixes', 'Agen menjelaskan tiap temuan dan mengusulkan perbaikan', T('assurance'), [A + 'dcma.js', V + 'LogicRepair.jsx'],
@@ -245,7 +245,7 @@ export const FEATURES = [
   ex('share-publish', 'collab', 'COL-005', 'Read-only publish page, offline ZIP and shareable bookmarks', 'Halaman terbit hanya-baca, ZIP luring dan bookmark yang dapat dibagikan', W('F65'), [L + 'publish.js', 'src/io/offlineHtml.ts']),
   ex('comments', 'collab', 'COL-006', 'Comments and @mentions on activities', 'Komentar dan @sebutan pada aktivitas', W('F74'), [L + 'collab.js', '../server/collab.mjs']),
   ex('audit-log', 'collab', 'SEC-003', 'Append-only audit of every user, agent and system action', 'Audit tambah-saja untuk setiap tindakan pengguna, agen dan sistem', W('F74'), ['../server/audit.mjs', 'src/views/AuditLogView.jsx'], 'test:server-audit'),
-  ex('rationale-field', 'collab', 'G7.1', 'Optional rationale on each accepted change', 'Alasan opsional pada setiap perubahan yang diterima', T('agent'), ['src/projects/auditLog.js', 'src/views/AgentTab.jsx', 'src/state/agentChat.ts'], 'test:rationale'),
+  ex('rationale-field', 'collab', 'G7.1', 'Optional rationale on each accepted change', 'Alasan opsional pada setiap perubahan yang diterima', T('agent'), ['src/projects/auditLog.js', 'src/views/AgentTab.tsx', 'src/state/agentChat.ts'], 'test:rationale'),
   mi('hash-chained-audit', 'collab', 'G7.2', 'Signed, hash-chained audit export', 'Ekspor audit bertanda tangan dan berantai hash', 'M', 2, 'A plain download proves nothing if the file is edited; a chained log can be checked.', 'Unduhan biasa tidak membuktikan apa pun jika berkas diubah; log berantai dapat diperiksa.'),
   ex('client-link', 'collab', 'G8.1', 'Sign-in-free client link with a comment thread', 'Tautan klien tanpa masuk dengan utas komentar', W('F65'), [L + 'clientLink.js', L + 'publish.js', '../server/clientLink.mjs'], 'test:client-link'),
 

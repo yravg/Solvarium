@@ -4,13 +4,13 @@
 import { lazy } from 'react';
 
 export const SettingsTab = lazy(() => import('./settings/SettingsTab.tsx')); // the Settings page; it absorbed the Models tab (chat-shell CH07-CH14)
-export const AgentTab = lazy(() => import('./AgentTab.jsx')); // the Agent pane, rendered only while it is open
-export const AgentDrawer = lazy(() => import('./AgentDrawer.jsx')); // the Skedy button and chat drawer
-export const TeamTab = lazy(() => import('./TeamTab.jsx'));
+export const AgentTab = lazy(() => import('./AgentTab.tsx')); // the Agent pane, rendered only while it is open
+export const AgentDrawer = lazy(() => import('./AgentDrawer.tsx')); // the Skedy button and chat drawer
+export const TeamTab = lazy(() => import('./TeamTab.tsx'));
 export const SimulateTab = lazy(() => import('./SimulateTab.jsx'));
-export const HowTab = lazy(() => import('./HowTab.jsx'));
-export const DragLabTab = lazy(() => import('./DragLabTab.jsx'));
+export const HowTab = lazy(() => import('./HowTab.tsx'));
+export const DragLabTab = lazy(() => import('./DragLabTab.tsx'));
 export const DataTab = lazy(() => import('./DataTab.jsx'));
-export const ValidationTab = lazy(() => import('./ValidationTab.jsx'));
+export const ValidationTab = lazy(() => import('./ValidationTab.tsx'));
 export const DashboardTab = lazy(() => import('./DashboardTab.jsx'));
 export const ProjectsHome = lazy(() => import('../projects/ProjectsHome.jsx')); // the landing screen; lazy keeps the vendored Files pieces out of the entry

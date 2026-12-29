@@ -130,7 +130,7 @@ eq(['risk', 'resources', 'fuse', 'model', 'new', 'analyse', 'plan'].map(t => pla
 eq(['risk', 'resources'].map(t => placedAt([ext(t)], 'ribbon.group', { gid: 'report' }).length), [0, 0], 'and not on another group');
 
 // ---- NAV-003: Mode is a top-bar switch; no route lands on the empty "mode" page
-const sw = src('workspace/shell/ModeSwitch.jsx'), hdr = src('views/Header.jsx');
+const sw = src('workspace/shell/ModeSwitch.jsx'), hdr = src('views/Header.tsx');
 ok(/modeOptions\(\)/.test(sw) && !/['"](solvarium|p6|spider|planlab)['"]/.test(sw), 'ModeSwitch draws modeOptions() with no mode id literal');
 ok(['hdr-mode', 'mode-bar', "'mode-' + o.id", 'mode-note', "'mode-act-' + a.key", 'hdr-mode-chip'].every(t => sw.includes(t)), 'ModeSwitch keeps the test ids of the old Mode tab');
 ok((hdr.match(/<ModeSwitch /g) || []).length === 2, 'Header mounts the switch in the top bar row of both header layouts');

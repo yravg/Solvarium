@@ -79,9 +79,9 @@ console.log('help links (T-16-02)');
   const imp = await render('src/views/ImportPanel.jsx', { s: { kind: 'SPJ', name: 'road.json', rows: [], flags: [], warnings: [] }, onClose() {} });
   const impX = await render('src/views/ImportPanel.jsx', { s: { kind: 'XER', name: 'a.xer', rows: [], flags: [], warnings: [] }, onClose() {} });
   ok(imp.includes('data-testid="help-dot-import-spider"') && impX.includes('data-testid="help-dot-import-xer"'), 'the import panel ? opens the guide for the imported format');
-  const hdr = await render('src/views/Header.jsx', { app: { state: { tab: 'gantt' }, setState() {} }, v: { stages: [], kpis: [], mainTabs: [], labTabs: [], twOpen: true, objChips: [], twEffortChips: [] } });
+  const hdr = await render('src/views/Header.tsx', { app: { state: { tab: 'gantt' }, setState() {} }, v: { stages: [], kpis: [], mainTabs: [], labTabs: [], twOpen: true, objChips: [], twEffortChips: [] } });
   ok(hdr.includes('data-testid="help-link"') && hdr.includes('data-testid="help-dot-airl-search"'), 'the header has a Help link, and the ⚙ Search popover a ? to the Search settings guide');
-  const src = readFileSync(join(here, '../src/views/ValidationTab.jsx'), 'utf8');
+  const src = readFileSync(join(here, '../src/views/ValidationTab.tsx'), 'utf8');
   ok(/valid_health'\)}<\/h2>\s*<HelpDot to="dcma#score" \/>/.test(src), 'Validation schedule health has a ? to the DCMA guide');
 }
 

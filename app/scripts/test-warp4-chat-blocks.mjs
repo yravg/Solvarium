@@ -57,7 +57,7 @@ const cpm = sched.cpm(project);
 assert.equal(cpm.ok, true, 'EPCI blueprint CPM must solve cleanly');
 
 // 1. Verify stale roster.hermes_only is gone from MentionInput.jsx
-const mentionSrc = fs.readFileSync(path.join(__dirname, '../src/views/MentionInput.jsx'), 'utf8');
+const mentionSrc = fs.readFileSync(path.join(__dirname, '../src/views/MentionInput.tsx'), 'utf8');
 check(!mentionSrc.includes('roster.hermes_only'), 'MentionInput.jsx removed stale roster.hermes_only badge');
 check(mentionSrc.includes('richAtQuery') && mentionSrc.includes('splitRichAtMentions'), 'MentionInput.jsx wired to richContextPills.ts');
 

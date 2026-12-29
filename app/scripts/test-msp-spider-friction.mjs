@@ -51,10 +51,10 @@ assert.match(f44, /app\.leveled\.makespan - app\.baseline\.makespan/, 'F44 must 
 assert.match(f44, /r\.finish\.h - r\.cpm\.h/, 'F44 must compute spider-rsc delta from finish.h - cpm.h');
 
 // SMF-01 + SMF-04: SimpleWorkbench collapses chat on narrow mobile and defaults blank stub to Simple Home
-const smw = read('../src/views/simple/SimpleWorkbench.jsx');
+const smw = read('../src/views/simple/SimpleWorkbench.tsx');
 assert.match(smw, /window\.innerWidth < 768/, 'SimpleWorkbench must detect narrow viewport (<768px)');
 assert.match(smw, /typeof saved\.chatCollapsed === 'boolean' \? saved\.chatCollapsed : isNarrow/, 'SimpleWorkbench must default chatCollapsed=true on narrow screens');
-assert.match(smw, /useState\(\(\) => isBlankStub && !saved\.visitedGantt\)/, 'SimpleWorkbench must default blank stub to Simple Home');
+assert.match(smw, /useState(?:<boolean>)?\(\(\) => isBlankStub && !saved\.visitedGantt\)/, 'SimpleWorkbench must default blank stub to Simple Home');
 
 const smwCss = read('../src/views/simple/simple-workbench.css');
 assert.match(smwCss, /@media \(max-width: 768px\)/, 'simple-workbench.css must have responsive <=768px rules');
@@ -65,7 +65,7 @@ const smGantt = read('../src/views/simple/SimpleGanttTab.jsx');
 assert.ok(!smGantt.includes('cap[rk] * 0.5'), 'SimpleGanttTab must not mark >=50% resource usage as an overload');
 
 // SMF-03: SimpleTopBar dismisses popovers on Escape and outside mousedown
-const smTop = read('../src/views/simple/SimpleTopBar.jsx');
+const smTop = read('../src/views/simple/SimpleTopBar.tsx');
 assert.match(smTop, /e\.key === 'Escape'.*setPop\(null\)/, 'SimpleTopBar must close popover on Escape');
 assert.match(smTop, /closest\('\.smw-pop, \.smw-top'\)/, 'SimpleTopBar must close popover on outside mousedown');
 

@@ -81,7 +81,7 @@ console.log('DP2: Rename Simulate screen to levelling wording');
   check(homeI18n.id['ws.home.od.view_sim'] === 'Perataan' && /perataan/i.test(homeI18n.id['ws.home.od.view_sim_full']), 'Indonesian Home work area view_sim labels use Perataan');
   check(/levelling/i.test((c10I18n.en || {})['ws.f42.sd_level'] || '') && !/Simulate/i.test((c10I18n.en || {})['ws.f42.sd_level'] || ''), 'F42 level step copy uses Resource levelling');
 
-  const hdrSrc = readFileSync(join(root, 'src/views/Header.jsx'), 'utf8');
+  const hdrSrc = readFileSync(join(root, 'src/views/Header.tsx'), 'utf8');
   const f42Src = readFileSync(join(root, 'src/workspace/windows/F42Window.jsx'), 'utf8');
   const agSrc = readFileSync(join(root, 'src/state/agent.ts'), 'utf8');
   check(/title="Levelling, How it works, Drag Lab, Validation"/.test(hdrSrc), 'Header lab-toggle tooltip uses Levelling');

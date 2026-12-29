@@ -9,6 +9,8 @@ declare module 'react' {
     dataTransfer: DataTransfer;
   }
   export interface PointerEvent<T = Element> extends MouseEvent<T> {
+    clientX: number;
+    clientY: number;
     pointerId: number;
     pointerType: string;
   }
@@ -36,7 +38,9 @@ declare module 'react' {
     onMouseEnter?: (event: MouseEvent<T>) => void;
     onMouseLeave?: (event: MouseEvent<T>) => void;
     onPointerDown?: (event: PointerEvent<T>) => void;
+    onPointerMove?: (event: PointerEvent<T>) => void;
     onPointerUp?: (event: PointerEvent<T>) => void;
+    onPointerCancel?: (event: PointerEvent<T>) => void;
     onPointerEnter?: (event: PointerEvent<T>) => void;
     onPointerLeave?: (event: PointerEvent<T>) => void;
     onKeyDown?: (event: KeyboardEvent<T>) => void;
@@ -75,13 +79,22 @@ declare module 'react' {
     Provider: (props: ProviderProps<T>) => ReactElement | null;
     displayName?: string;
   }
-  export function createContext<T>(defaultValue: T): Context<T>;
+  export function createContext<T = any>(defaultValue: T): Context<T extends null | undefined ? any : T>;
   export function useContext<T>(context: Context<T>): T;
   export function isValidElement(object: unknown): object is ReactElement;
 }
 
 declare module 'react-dom' {
   export function flushSync<R>(fn: () => R): R;
+}
+
+declare module 'react-dom/client' {
+  import type { ReactNode } from 'react';
+  export interface Root {
+    render(children: ReactNode): void;
+    unmount(): void;
+  }
+  export function createRoot(container: Element | DocumentFragment): Root;
 }
 
 declare namespace JSX {

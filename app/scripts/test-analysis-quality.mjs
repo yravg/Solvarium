@@ -279,7 +279,7 @@ const fwd = f => JSON.stringify(join(here, f).split(String.fromCharCode(92)).joi
 writeFileSync(entry, `export { default as Q } from ${fwd('../src/views/analysis/quality/index.ts')};
 export { WriteConfirm } from ${fwd('../src/views/analysis/quality/Cleanse.tsx')};
 export { exportState } from ${fwd('../src/views/analysis/quality/Quality.jsx')};
-export { default as DcmaDrill, itemValue } from ${fwd('../src/views/DcmaDrill.jsx')};
+export { default as DcmaDrill, itemValue } from ${fwd('../src/views/DcmaDrill.tsx')};
 export { default as ImportPanel } from ${fwd('../src/views/ImportPanel.jsx')};
 export { primeRevisions } from ${fwd('../src/views/analysis/forensics/useRevisions.js')};
 export { renderToString } from 'react-dom/server';
@@ -456,7 +456,7 @@ if (sec('F10 scorecard', 'scorecard')) {
     const o = el(FIX, true);
     ok((o.match(/data-testid="dcma-drill-row"/g) || []).length === 2 && o.includes('A100') && o.includes('Fit-out') && o.includes('62 d total float, limit 40') && !el(FIX, false).includes('dcma-drill-table'), 'T-25-01: an open failing check lists one row per activity with id, name, WBS and value against its limit; closed shows no table');
     ok(el({ ...FIX, mark: 'PASS', items: [] }, true).includes('No activities fail this check') && el({ ...FIX, mark: 'WARN', message: 'No not-started critical activity to test', items: [] }, true).includes('No not-started critical activity to test'), 'T-25-01: a passing check says none fail; a check that could not run gives its reason');
-    const vsrc = readFileSync(new URL('../src/views/ValidationTab.jsx', import.meta.url), 'utf8'), asrc = appSource();
+    const vsrc = readFileSync(new URL('../src/views/ValidationTab.tsx', import.meta.url), 'utf8'), asrc = appSource();
     ok(vsrc.includes('open={v.vDcmaOpen === r.key}') && asrc.includes('onDcmaAct: id => this.showInGantt([id], id)') && /dcmaOpen: null/.test(asrc), 'T-25-01: rows open the activity in the Gantt; the open check lives in App state so it survives the round trip');
   }
   {
@@ -479,7 +479,7 @@ if (sec('F10 scorecard', 'scorecard')) {
       const S = { kind: 'XER', name: 'depot.xer', rows: [], flags: [], warnings: [] };
       const ip = on => M.renderToString(M.createElement(M.ImportPanel, { s: S, onClose: () => {}, onScorecard: on }));
       ok(ip(() => {}).includes('data-testid="import-open-scorecard"') && ip(() => {}).includes('Open health scorecard') && !ip(undefined).includes('import-open-scorecard'), 'T-28-09: the import confirmation offers Open health scorecard');
-      const vs = readFileSync(new URL('../src/views/ValidationTab.jsx', import.meta.url), 'utf8'), as = appSource();
+      const vs = readFileSync(new URL('../src/views/ValidationTab.tsx', import.meta.url), 'utf8'), as = appSource();
       ok(vs.includes('onClick={v.onOpenScorecard} data-testid="validation-open-scorecard"') && as.includes("onOpenScorecard: () => this.setState(s => ({ tab: 'assurance', menu: null, importPanel: false, sub: { ...s.sub, assurance: 'scorecard' } }))") && as.includes('onScorecard={v.onOpenScorecard}'), 'T-28-09: both open the Assurance > Scorecard sub-tab and close the import panel');
     }
     ok(d.includes('data-testid="scorecard-empty"') && d.includes('Open Projects') && !render('scorecard', ctxOf('scorecard', buildConstruction())).includes('data-testid="scorecard-empty"'), 'T-28-02: no project open: empty-state strip links to the Projects tab');
