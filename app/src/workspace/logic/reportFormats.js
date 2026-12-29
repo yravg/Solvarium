@@ -10,7 +10,7 @@
 //   toMarkdown / toCsv / toHtml / toXlsx / toDocx(report) ; build(report, fmtId) -> { name, mime, text | bytes }
 import { zipSync, strToU8 } from 'fflate';
 import { writeXlsx } from '../../analysis/quality/xlsx.ts';
-import { csvCell as csvQuote } from '../../util/csv.js';
+import { csvCell as csvQuote } from '../../util/csv.ts';
 
 export const FORMATS = [
   { id: 'docx', label: 'Word (.docx)', ext: '.docx', mime: 'application/vnd.openxmlformats-officedocument.wordprocessingml.document' },

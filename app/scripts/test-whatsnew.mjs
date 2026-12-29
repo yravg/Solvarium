@@ -32,7 +32,7 @@ ok(all.some(x => x.status === 'soon') && all.some(x => x.status === 'improved') 
 const problems = W.validate(W.RELEASES, { windowIds, targetOk });
 eq(problems, [], 'no dead window, tab or target, no duplicate id (' + all.length + ' entries, ' + all.reduce((n, x) => n + x.steps.length, 0) + ' steps)');
 ok(W.validate([{ id: 'x', date: '2026-01-01', title: 'T', entries: [{ id: 'A', status: 'new', title: 't', summary: 's', steps: [{ open: 'F9999', text: 'x' }] }, { id: 'A', status: 'bad', title: 't', summary: 's', steps: [{ tab: 'nope', target: 'zzz', text: 'x' }] }] }], { windowIds, targetOk }).length === 5, 'validate catches an unknown window, tab, target, status and a duplicate id');
-ok(W.DEMO.key === 'demo-spider-5' && /demo-spider-5/.test(fs.readFileSync(path.join(ROOT, 'src/projects/store.js'), 'utf8')), 'the tour demo is the catalog key demo-spider-5');
+ok(W.DEMO.key === 'demo-spider-5' && /demo-spider-5/.test(fs.readFileSync(path.join(ROOT, 'src/projects/store.ts'), 'utf8')), 'the tour demo is the catalog key demo-spider-5');
 ok(W.RELEASES.every(r => r.entries.every(x => x.windowId === (x.steps[0].open || x.steps[0].tab))), 'windowId is the first step\'s window or tab');
 
 console.log('search and filter');

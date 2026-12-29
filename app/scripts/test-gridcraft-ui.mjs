@@ -113,7 +113,7 @@ try {
     await pg.route('**/api/auth/ticket', (r) => { asked = r.request().postDataJSON(); r.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ ticket: 'v1.' + Buffer.from(JSON.stringify({ jti: 'jti-ui-test-0001' })).toString('base64url') + '.sig', url: MS + '/#/crafts?p=1&t=x', expiresAt: 'later' }) }); });
     await pg.route(MS + '/**', (r) => r.fulfill({ status: 200, contentType: 'text/html', body: '<!doctype html><title>ms</title>' }));
     await pg.evaluate(async () => {
-      const a = await import('/src/projects/auditLog.js'); a.setAuditContext({ user: 'ana@example.com', org: 5 });
+      const a = await import('/src/projects/auditLog.ts'); a.setAuditContext({ user: 'ana@example.com', org: 5 });
       window.__wsApp.projActive = () => ({ project: { id: 1 } });
       const f = document.createElement('iframe'); f.id = 'fake-ms'; f.style.display = 'none'; document.body.appendChild(f);
       window.open = () => f.contentWindow;

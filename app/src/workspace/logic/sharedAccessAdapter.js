@@ -1,6 +1,6 @@
 import { adminClient, DEFAULT_ROUTES } from '@yravg/extensions/access/client'; // EXT-009: Solvarium's adapter for the shared People & Access and Feedback inbox parts of yravg-extensions (pinned in package.json; guide docs/adopt-access-and-feedback.md there). Everything app-specific lives here: the organisation on every admin call, the session from the accounts database, labels, projects, the clipboard, the feedback rows of the Rust/Node API mapped to the shared inbox. The shared code is used as is (no fork). Screens stay F204 (Feedback inbox) and F205 (People & Access).
 import { STATUSES, summaryOf } from '@yravg/extensions/feedback/rules';
-import { bestEffort } from '../../util/safe.js';
+import { bestEffort } from '../../util/safe.ts';
 import { PROVIDER_PRESETS } from '../../agent/models.js';
 import { toggleProvider, lastSeen } from './peopleAccess.js';
 

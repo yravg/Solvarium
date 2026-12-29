@@ -12,7 +12,7 @@ import { createLessons, chipNodeIds } from './agent/brain.js';
 import Header from './views/Header.tsx';
 import PhoneShell from './workspace/phone/PhoneShell.jsx'; // phone shell below 600 px (html[data-phone]); desktop renders as before
 import NotFound from './views/NotFound.tsx';
-import { SettingsTab, AgentTab, AgentDrawer, TeamTab, SimulateTab, HowTab, DragLabTab, DataTab, ValidationTab, DashboardTab, ProjectsHome } from './views/tabs.lazy.js'; // T-08-11: lazy per tab (perf.config.mjs)
+import { SettingsTab, AgentTab, AgentDrawer, TeamTab, SimulateTab, HowTab, DragLabTab, DataTab, ValidationTab, DashboardTab, ProjectsHome } from './views/tabs.lazy.ts'; // T-08-11: lazy per tab (perf.config.mjs)
 const F90Window = React.lazy(() => import('./workspace/windows/F90Window.tsx'));
 const F212Window = React.lazy(() => import('./workspace/windows/F212Window.jsx'));
 const F189Window = React.lazy(() => import('./workspace/windows/F189Window.tsx')); // Contract tab (docs/requirements/contract-tab.prd.md)
@@ -28,7 +28,7 @@ const GanttTab = React.lazy(() => import('./views/GanttTab.jsx')); // the Gantt 
 import Footer from './views/Footer.tsx';
 
 import { Skeleton } from './design/ui/index.jsx';
-import { SpiderStale, SpiderDragBar, P6Unchecked } from './views/SpiderBits.jsx';
+import { SpiderStale, SpiderDragBar, P6Unchecked } from './views/SpiderBits.tsx';
 const HelpHost = React.lazy(() => import('./help/HelpHost.tsx')); // bundle plan step 4: the help overlay is its own chunk
 const UpdatePopup = React.lazy(() => import('./views/settings/UpdatePopup.tsx')); // CH14: update available pop-up (desktop app) and the web Reload banner
 import UpdatesTour from './onboarding/UpdatesTour.jsx';
@@ -36,7 +36,7 @@ import PlannerOnboardingHost from './onboarding/PlannerOnboardingHost.jsx';
 import GlossaryDrawer from './help/GlossaryDrawer.tsx';
 import LearnLessonHost from './learn/LearnLessonHost.jsx';
 import { openHelp } from './help/open.js';
-import ImportPanel from './views/ImportPanel.jsx';
+import ImportPanel from './views/ImportPanel.tsx';
 import LogicRepair from './views/LogicRepair.tsx';
 import logicActions from './state/logicRepair.ts';
 import SheetPick from './views/SheetPick.tsx';
@@ -58,7 +58,7 @@ import { bindLayoutSync } from './workspace/logic/layoutPrefsSync.js';
 import { analysisDates } from './analysis/parity/api.ts';
 import { fmtDate as fmtMoment } from './analysis/parity/units.ts';
 import { baseOf as tcBaseOf, useRecordStore, activeCrash, shiftDay, idxDate as tcDate, k as tcK } from './analysis/timecost/model.ts';
-import { createStore } from './projects/store.js';
+import { createStore } from './projects/store.ts';
 import { startMode, resumeChoice } from './workspace/logic/startOpen.js';
 import { decodeView } from './workspace/logic/viewState.ts';
 import { resolveBootTarget, getTabIsolationStore } from './workspace/logic/tabIsolation.ts';
@@ -66,13 +66,13 @@ import { STORAGE_KEYS } from './ids.js';
 import { tr, onLocale } from './i18n/index.js';
 import { parseNum, fmtDay } from './i18n/format.js';
 import { dataCrashError as crashError } from './crash/validate.js';
-import { parsePredText, describeLinks } from './util/preds.js';
-import { pickNextAction } from './util/shell.js';
+import { parsePredText, describeLinks } from './util/preds.ts';
+import { pickNextAction } from './util/shell.ts';
 import { actFinishDay, actStartDay } from './util/finishDay.js';
 import { projectBac, moneyFull, spiderKpiUnits, calcHelp } from './util/projFmt.ts';
 import { spiderContractValue } from './analysis/gantt/spiderPanes.ts';
 import { normalizeSettings } from './analysis/gantt/settings.js';
-import { demoEntry, openDemoProject } from './projects/demo.js';
+import { demoEntry, openDemoProject } from './projects/demo.ts';
 import { S, TW_DEFAULTS, readUpdates, contractError, DS_LABEL } from './state/shared.ts';
 import * as updateEffects from './state/didUpdate.ts'; // not a mixin group: the named effects of componentDidUpdate
 import { mixin } from './state/mixin.ts';
@@ -106,7 +106,7 @@ import ShellBar from './workspace/shell/ShellBar.jsx';
 import WorkflowBar from './workspace/shell/WorkflowBar.jsx';
 import { ganttEditActions } from './state/ganttEdit.ts';
 import { ganttMotionActions } from './state/ganttMotion.ts';
-import { reportFailure, bestEffort } from './util/safe.js';
+import { reportFailure, bestEffort } from './util/safe.ts';
 import { signalsActions } from './state/signalsView.ts';
 import { whyActions } from './state/whyView.ts';
 import QuickAccess from './workspace/quick/QuickAccess.jsx';

@@ -6,7 +6,7 @@ import React from 'react';
 import { tr } from '../../i18n/index.js';
 import { G } from '../shell/glyphs.jsx';
 import { canEditNow } from '../logic/appOps.js';
-import { useRole } from '../../projects/role.js';
+import { useRole } from '../../projects/role.ts';
 import UndoMenu from '../../views/UndoMenu.tsx';
 import { saveRefusal } from '../logic/editions.js';
 import { saveStatusLine as statusLine, when } from '../logic/saveStatus.js';

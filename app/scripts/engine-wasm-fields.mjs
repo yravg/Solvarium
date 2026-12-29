@@ -12,7 +12,7 @@ import { readAssignments } from '../src/workspace/logic/resModel.js';
 import { spiderCosts, spiderCostRows } from '../src/workspace/logic/spiderFields/cost.js';
 import { activityCashFlows, activityFinance } from '../src/workspace/logic/financeCommands.js';
 import { evaCompute, evaActivities } from '../src/workspace/logic/eva.js';
-import { isoOfDay } from '../src/util/dates.js';
+import { isoOfDay } from '../src/util/dates.ts';
 
 const done = (a) => (a.status === 'Complete' ? a.dur : a.status === 'Active' ? Math.max(0, a.dur - (a.remain != null ? a.remain : a.dur)) : 0);
 const rem = (a) => (a.status === 'Complete' ? 0 : a.status === 'Active' ? (a.remain != null ? a.remain : a.dur) : a.dur);

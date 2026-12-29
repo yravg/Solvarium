@@ -5,7 +5,7 @@
 //   setWebMcp(app, on, env)    -> { ok, tools?, reason? }  saves the switch and registers or unregisters now
 //   startWebMcp(app, env)      -> the same, from the saved switch (extBoot.js at start)
 import { registerWebMcp, webMcpTarget, WEBMCP_PREF } from './webmcp.js';
-import { bestEffort } from '../util/safe.js';
+import { bestEffort } from '../util/safe.ts';
 
 let live = null; // the registration of this tab: { unregister, tools }
 

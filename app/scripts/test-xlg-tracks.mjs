@@ -6,7 +6,7 @@ import { strToU8 } from 'fflate';
 import { utmToLatLon, parseUtmText, nmiBetween, vesselTracks } from '../src/analysis/xlg/tracks.ts';
 import { readFieldCoords, readGanttWorkbook, ganttToProject } from '../src/io/xlsxGantt.js';
 import * as E from '../src/engine/engine.js';
-import { serializeProject, reviveProject } from '../src/projects/store.js';
+import { serializeProject, reviveProject } from '../src/projects/store.ts';
 import { synthBook } from './xlg-synth.mjs';
 import { clientFixture } from './fixtures.mjs';
 import { tracksInput, projector, chainX } from '../src/workspace/logic/xlgMap.js';

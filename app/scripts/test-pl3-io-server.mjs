@@ -8,7 +8,7 @@ import { createApp } from '../../server/index.mjs';
 import { memoryMailer } from '../../server/auth.mjs';
 import { openRemoteStorage } from '../src/projects/remoteStorage.ts';
 import * as E from '../src/engine/engine.js';
-import { createStore } from '../src/projects/store.js';
+import { createStore } from '../src/projects/store.ts';
 import { openPlanApi } from '../src/projects/planApi.ts';
 
 let fails = 0, n = 0;

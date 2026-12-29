@@ -20,9 +20,9 @@ import { prep, tfWd, dataDateIso, dayIso, dmy, isDone, isLOE, finishActivity } f
 import { diffRevisions } from '../forensics/diff.ts';
 import { runUpdate, outOfSeq } from '../../agent/update/periodUpdate.ts';
 import { runHealth } from '../../agent/dcma.js';
-import { bestEffort } from '../../util/safe.js';
+import { bestEffort } from '../../util/safe.ts';
 import { finishDayOf } from '../../util/finishDay.js';
-import { isoAddDays } from '../../util/dates.js';
+import { isoAddDays } from '../../util/dates.ts';
 
 export type ReviewSeverity = 'high' | 'medium' | 'low';
 

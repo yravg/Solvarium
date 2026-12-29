@@ -48,7 +48,7 @@ console.log('F31 undo list and logbook');
   const { workspaceActions } = await import('../src/state/workspace.ts');
   const { historyActions } = await import('../src/state/history.ts');
   const { scheduleActions } = await import('../src/state/schedule.ts');
-  const { createAuditLog } = await import('../src/projects/auditLog.js');
+  const { createAuditLog } = await import('../src/projects/auditLog.ts');
   const p0 = E.buildConstruction();
   const A = { E, project: p0, baseline: E.solveCPM(p0), leveled: null, levelEvents: null, order: E.makeOrder(p0, 'LST'), orderRule: 'LST', conv: [], log: [], _dragCache: {}, _critCache: null, changeBaseline: null,
     _custom: { proj: { id: 1, cutoffId: 1, code: 'RIV', label: 'Update 1' } },
@@ -91,7 +91,7 @@ console.log('F31 undo list and logbook');
 console.log('F05 storage, Save as and version manager');
 {
   const V = await import('../src/workspace/logic/versions.js');
-  const { createStore, serializeProject } = await import('../src/projects/store.js');
+  const { createStore, serializeProject } = await import('../src/projects/store.ts');
   const rejects = async (f, re) => { try { await f(); } catch (e) { return re.test(e.message); } return false; };
   eq(V.versionFileName('RIV', 5), 'RIV.005', 'version file name .005'); eq(V.parseVersionFileName('RIV.005'), { code: 'RIV', ver: 5 }, 'parse .005');
   ok(V.versionFileName('RIV', 1234) === 'RIV.1234' && V.parseVersionFileName('RIV') === null, 'four digits and no number');
@@ -271,7 +271,7 @@ const chain = (extra = {}) => {
 
   // Apply over the store: next version, data date, lifecycle, stale and duplicate-date refusals
   const { applyPeriod } = await import('../src/workspace/logic/perfApply.js');
-  const { createStore } = await import('../src/projects/store.js');
+  const { createStore } = await import('../src/projects/store.ts');
   const V = await import('../src/workspace/logic/versions.js');
   const store = createStore({ E, storage: mem() });
   const row0 = await store.createProject({ from_template: 'blank', project: p0, name: 'Chain', code: 'CH', cutoff_date: S, startDate: S });

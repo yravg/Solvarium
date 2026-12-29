@@ -74,11 +74,11 @@ if (want('F-01')) {
   ok(/error/.test(await text(pg, tid('f64-mult-err'))), 'chip: 1 error');
   ok(/^FUN exports with multiplier -3\.234/.test(await text(pg, tid('f64-export-warning')).then(x => x.replace(/^warning\s*/i, ''))) && /\(G-17\)/.test(await text(pg, tid('f64-export-warning'))), 'the warning names the code FUN and cites G-17: ' + await text(pg, tid('f64-export-warning')));
   ok(!(await pg.isVisible(tid('f64-mult-loading'))), 'no skeleton once the preview is settled');
-  await pg.evaluate(async () => { const m = await import('/src/projects/role.js'); m.setRole('viewer'); window.__wsApp.forceUpdate(); }); await pg.waitForTimeout(400);
+  await pg.evaluate(async () => { const m = await import('/src/projects/role.ts'); m.setRole('viewer'); window.__wsApp.forceUpdate(); }); await pg.waitForTimeout(400);
   ok(/Viewer edition/.test(await text(pg, tid('f64-viewer'))), 'viewer: the window says so');
   ok(await pg.isDisabled(tid('f64-addrow')) && await pg.isDisabled(tid('f64-mult-csv')) && await pg.isDisabled(tid('f64-cell-EUR-2024-07-01')), 'viewer: + Row, the cells and the CSV are disabled');
   ok(/0\.8800|0\.8600/.test(await text(pg, tid('f64-mult-STL'))) && await pg.isVisible(tid('f64-dated-table')), 'viewer: the table and the preview stay readable');
-  await pg.evaluate(async () => { const m = await import('/src/projects/role.js'); m.setRole('editor'); window.__wsApp.forceUpdate(); }); await pg.waitForTimeout(300);
+  await pg.evaluate(async () => { const m = await import('/src/projects/role.ts'); m.setRole('editor'); window.__wsApp.forceUpdate(); }); await pg.waitForTimeout(300);
   await pg.click(tid('f64-view-pills')); await pg.waitForTimeout(200);
   ok(await pg.isVisible(tid('f64-rate-EUR-2024-07-01')) && !(await pg.isVisible(tid('f64-dated-table')).catch(() => false)), 'the pill editor stays as the second view');
   await pg.context().close();

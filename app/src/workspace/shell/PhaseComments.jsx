@@ -1,7 +1,7 @@
 // G-06: the optional comment count on a Gantt phase row. Reads the project's comments once from the organisation (server/collab.mjs, target phase:<WBS code>),
 // keeps them fresh over the live channel, and gives the Gantt a count per WBS path. Signed out (no organisation), or off the WBS structure, it does nothing.
 import { useEffect, useMemo, useState } from 'react';
-import { auditOrg } from '../../projects/auditLog.js';
+import { auditOrg } from '../../projects/auditLog.ts';
 import { orgRequest, collabClient, targetOf, liveChannel, scheduleKey, commentCounts } from '../logic/collab.js';
 import { wbsCodes } from '../logic/wbsCodes.js';
 

@@ -8,7 +8,7 @@ import { memoryMailer } from '../../server/auth.mjs';
 import { mergeEdits as serverMergeEdits } from '../../server/collab.mjs';
 import { openRemoteStorage } from '../src/projects/remoteStorage.ts';
 import { mergeEdits, merge3, mergeText } from '../src/projects/merge3.ts';
-import { blankProject, serializeProject } from '../src/projects/store.js';
+import { blankProject, serializeProject } from '../src/projects/store.ts';
 import { startLive } from '../src/projects/live.ts';
 import { liveChannel, LIVE_EVENTS } from '../src/workspace/logic/collab.js';
 import * as E from '../src/engine/engine.js';

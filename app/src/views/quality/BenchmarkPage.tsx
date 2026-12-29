@@ -15,7 +15,7 @@ import type { BenchmarkRow, BenchmarkRunOutput } from './benchRun.ts';
 import { runBenchmark, caseOf, SIZES } from './benchRun.ts';
 import ratchet from '../../agent/versions/ratchet.json';
 import tsv from '../../../autoresearch/results.tsv?raw';
-import { bestEffort } from '../../util/safe.js';
+import { bestEffort } from '../../util/safe.ts';
 import './quality.css';
 
 interface StoredBenchRun extends BenchRunRecord {

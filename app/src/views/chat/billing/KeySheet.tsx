@@ -8,7 +8,7 @@ import { tickChecklist } from '../../../onboarding/checklist.js';
 import { tr, useLocale, Ic, Sheet, refreshMe } from './base.tsx';
 import { KEY_PROVIDERS, providerName } from './logic.ts';
 import type { ByokInfo, KeyProviderMeta } from './logic.ts';
-import { bestEffort } from '../../../util/safe.js';
+import { bestEffort } from '../../../util/safe.ts';
 
 export interface ModelStoreLike {
   mode: 'browser' | 'server' | string;

@@ -9,7 +9,7 @@
 // (ASSUMED recommendation: a milestone is a marker, not work). E-02: what an expired licence key does is the option `onExpiry` (F97): keep (today), readonly, grace, block (ASSUMED rules, see effectiveEdition).
 // ASSUMED: progress entry is OFF by default ("when enabled"); progress fields are the ones below;
 // a project over the cap opens read-only (no edit and no save) except edits that delete activities, until it is back under the cap (EDN-004 "delete to fit").
-import { bestEffort } from '../../util/safe.js';
+import { bestEffort } from '../../util/safe.ts';
 import { tr } from '../../i18n/index.js';
 import { EDITION_MATRIX } from './plansView.js';
 import { setEditionGate } from '../registry.js';

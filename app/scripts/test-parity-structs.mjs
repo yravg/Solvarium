@@ -11,7 +11,7 @@ import * as SP from '../src/io/spider.js';
 import * as FB from '../src/workspace/logic/filterBuilder.js';
 import { newProgramme, addNode } from '../src/workspace/logic/portfolio.js';
 import { mainWbsCode } from '../src/workspace/logic/wbsCodes.js';
-import { serializeProject, reviveProject } from '../src/projects/store.js';
+import { serializeProject, reviveProject } from '../src/projects/store.ts';
 import { build, act, link } from './spider-synth.mjs';
 
 let fails = 0, passes = 0;

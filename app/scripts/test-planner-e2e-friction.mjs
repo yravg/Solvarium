@@ -66,7 +66,7 @@ test('PEF-07: Start Here Open demo loads demo-meupredio to match MeuPredio copy'
 });
 
 test('PEF-08: DataTab provides P6 Progress column preset (Orig Dur, Rem Dur, % Comp, Actual Start/Finish, Total Float)', () => {
-  const dt = read('src/views/DataTab.jsx');
+  const dt = read('src/views/DataTab.tsx');
   const ph = JSON.parse(read('src/i18n/ws/plannerHelp.json'));
   assert.match(dt, /data-testid="data-col-preset"/);
   assert.match(dt, /data-testid="data-preset-p6"/);

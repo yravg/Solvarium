@@ -54,7 +54,7 @@ export function seededRng(seed) {
 
 const plain = (x) => JSON.parse(JSON.stringify(x === undefined ? null : x));
 
-import { bestEffort } from '../util/safe.js';
+import { bestEffort } from '../util/safe.ts';
 import { runWasmRule } from './wasmRule.js';
 
 export function makeRuleHandler(post, opts = {}) {

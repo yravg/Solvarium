@@ -4,7 +4,7 @@
 // line. 'drop': the drop highlight when no Dropzone shows. Every value comes from workspace/logic/homeImport.js; this view only renders.
 import type { ChangeEvent, CSSProperties, ReactElement } from 'react';
 import React, { useRef, useState } from 'react';
-import { bestEffort } from '../util/safe.js';
+import { bestEffort } from '../util/safe.ts';
 import { tr } from '../i18n/index.js';
 import { G as RawG } from '../workspace/shell/glyphs.jsx';
 import { Select } from '../design/ui/index.jsx';

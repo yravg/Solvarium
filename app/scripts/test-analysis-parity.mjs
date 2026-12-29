@@ -24,7 +24,7 @@ import { guardUpload } from '../src/io/uploadGuard.js';
 import { mkXer, DAY24 as WP2_DAY24, DAY5 as WP2_DAY5 } from './wp2-fixtures.mjs';
 import { precheck, xmlProblem, noActivities } from '../src/io/importCheck.ts';
 import * as E from '../src/engine/engine.js';
-import { createStore } from '../src/projects/store.js';
+import { createStore } from '../src/projects/store.ts';
 
 let fails = 0;
 const ok = (c, m) => { console.log((c ? '  ✓ ' : '  ✗ ') + m); if (!c) fails++; };
@@ -895,7 +895,7 @@ console.log('parity stamp on exports (F01/F02)');
   setExportStamp(meta, { state: 'rejected' });
   ok(/parity not checked$/.test(stampLine()), 'a rejected file reads as not checked');
   const src = (f) => readFileSync(new URL(f, import.meta.url), 'utf8');
-  ok(['../src/analysis/forensics/xlsx.ts', '../src/analysis/quality/xlsx.ts', '../src/views/analysis/risk/common.tsx'].every(f => /downloadFile\(name, \w+, \w+\)/.test(src(f))) && /stamp \? stamped\(name, data\)/.test(src('../src/util/download.js')), 'every analysis download helper stamps its text (through util/download.js)');
+  ok(['../src/analysis/forensics/xlsx.ts', '../src/analysis/quality/xlsx.ts', '../src/views/analysis/risk/common.tsx'].every(f => /downloadFile\(name, \w+, \w+\)/.test(src(f))) && /stamp \? stamped\(name, data\)/.test(src('../src/util/download.ts')), 'every analysis download helper stamps its text (through util/download.ts)');
   ok(/setExportStamp\(ctx\.meta, ctx\.parity\)/.test(src('../src/views/analysis/Shell.tsx')), 'the analysis shell publishes the open revision to the stamp');
 }
 

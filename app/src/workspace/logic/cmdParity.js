@@ -18,8 +18,8 @@ import { targetRows, probOfValue, DEFAULT_PROB } from './riskTargets.js';
 import { simulate } from '../../analysis/risk/mc.js';
 import { revisions, trendObjects, trendTable, varianceTable } from './trendTable.js';
 import { syncSpiderSource } from '../../io/spiderEdit.ts';
-import { reviveProject } from '../../projects/store.js';
-import { isoAddDays } from '../../util/dates.js';
+import { reviveProject } from '../../projects/store.ts';
+import { isoAddDays } from '../../util/dates.ts';
 
 // Spider doc (PROJSETCOST): period MON | QUAR | YEAR; typeeva / typemirr COMMON (general field, code CostTotal) | COST (cost component) | COSTCENT (cost center)
 const PERIODS = { MON: 'MON', M: 'MON', QUAR: 'QUAR', Q: 'QUAR', YEAR: 'YEAR', Y: 'YEAR' }; // the one-letter forms are what the NPV script commands of the app take

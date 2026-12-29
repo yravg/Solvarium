@@ -2,7 +2,7 @@ import ForensicsNav from './ForensicsNav.tsx';
 import React, { useMemo, useState } from 'react';
 import type { ChangeEvent, CSSProperties, ReactElement } from 'react';
 import './forensics.css';
-import { usePrepped, projectKey, tiaStoreFor } from './useRevisions.js';
+import { usePrepped, projectKey, tiaStoreFor } from './useRevisions.ts';
 import { fxCaption, showInGantt } from './Compare.tsx';
 import { MIP_WINDOW, CONCURRENCY_WORDING, CONCURRENCY_NOTE, windowList, windowPaths, floatErosion, floatTrend, concurrency, windowEvents } from '../../../analysis/forensics/windows.ts';
 import { computeWindowAttribution } from '../../../analysis/forensics/windowAttribution.ts';

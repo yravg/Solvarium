@@ -4,7 +4,7 @@
 // a Document is a report exported from this browser (the Recent exports list), a Portfolio is the programme of every project (F75) with its projects as children,
 // and a project that fails to open stays in the list with its reason.
 import { useEffect, useState } from 'react';
-import { bestEffort } from '../../util/safe.js';
+import { bestEffort } from '../../util/safe.ts';
 import { readSolvKey } from '../../util/storageMigrate.ts';
 
 export const MODES = ['ribbon', 'tree'];

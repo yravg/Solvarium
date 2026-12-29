@@ -30,7 +30,7 @@ console.log('PASS: paired CPM, AIRL, case and ZIP replay, changed dates, tamperi
 const {makeCalendar}=await import('../src/engine/engine.js');
 const {readSchedule}=await import('../src/io/readSchedule.js');
 const {projectToGanttWorkbook,readGanttWorkbook}=await import('../src/io/xlsxGantt.js');
-const {boardSpec,threeSpec,simplePlan,solutionSpec,fromEntries}=await import('../src/views/whatif/deliverySources.js');
+const {boardSpec,threeSpec,simplePlan,solutionSpec,fromEntries}=await import('../src/views/whatif/deliverySources.ts');
 const {runRecoveryLab,runSimpleTia}=await import('../src/workspace/logic/simpleWhatIf.js');
 const {compare}=await import('../src/projects/demoRisk.ts');
 const {findSolutions}=await import('../src/agent/workflow/explore.js');

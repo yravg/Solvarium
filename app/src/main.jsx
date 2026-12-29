@@ -3,7 +3,7 @@ import { createRoot } from 'react-dom/client';
 import App from './App.jsx';
 import Landing from './landing/Landing.jsx';
 import { selectAccountPreferences } from './projects/accountPreferences.ts';
-import { readAccount } from './projects/account.js';
+import { readAccount } from './projects/account.ts';
 import './styles.css';
 import './design/b1.css';
 import './design/b1-screens.css';

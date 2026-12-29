@@ -17,7 +17,7 @@ import { draftFacts } from '../analysis/drafts/facts.ts';
 import { runHealth, schemeLabel } from './dcma.js';
 import { projectKey } from '../analysis/forensics/stores.ts';
 import { contractDates, loadRegister } from '../analysis/forensics/eot.ts';
-import { bestEffort } from '../util/safe.js';
+import { bestEffort } from '../util/safe.ts';
 
 export interface ControlTurnDeps {
   revs?: Array<Record<string, any>>;

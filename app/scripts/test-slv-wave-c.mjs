@@ -24,7 +24,7 @@ import {
   deleteExternalLink,
   runMultiProjectSchedule,
 } from '../src/projects/eps.ts';
-import { createStore } from '../src/projects/store.js';
+import { createStore } from '../src/projects/store.ts';
 import actionsEnterprise from '../src/workspace/p6mode/actionsEnterprise.js';
 
 let passed = 0;

@@ -24,7 +24,7 @@ import { loadRegister, calOf, contractCalendar, withCalendar } from '../analysis
 import { tiaStoreFor, projectKey } from '../analysis/forensics/stores.ts';
 import { prep, finishActivity, tfWd, wdDiff, dataDateIso, dayIso, dmy, daysBetweenIso, isDone } from '../analysis/forensics/rev.ts';
 import { canEditNow, cannotEditReason } from '../workspace/logic/appOps.js';
-import { bestEffort } from '../util/safe.js';
+import { bestEffort } from '../util/safe.ts';
 import { finishDayOf } from '../util/finishDay.js';
 
 export interface ClaimsReplyDeps {

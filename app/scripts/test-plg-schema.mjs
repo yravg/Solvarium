@@ -11,7 +11,7 @@ import { makeApi } from '../src/workspace/api.js';
 import { CHAT_SCHEDULE_API } from '../src/agent/scheduleApi.js';
 import * as cmdRegistry from '../src/workspace/logic/cmdRegistry.js';
 import * as scriptApi from '../src/workspace/logic/scriptApi.js';
-import { setRole } from '../src/projects/role.js';
+import { setRole } from '../src/projects/role.ts';
 import { engineApi } from '../src/engine/engineApi.js';
 
 let pass = 0, fail = 0;

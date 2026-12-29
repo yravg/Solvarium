@@ -8,7 +8,7 @@ import { getLocale } from '../../../i18n/index.js';
 import { tr, useLocale, Sheet, useMe, refreshMe, useSignIn } from './base.tsx';
 import { PACKS, packOf, METHODS, methodsFor, fixMethod, formatRp, formatPackCredits, formatCredits, walletOf, split, PLAN_ORDER, PLAN_LINES, planPrice } from './logic.ts';
 import type { BillingMe, PaymentMethod, PlanTier, WalletScope } from './logic.ts';
-import { bestEffort } from '../../../util/safe.js';
+import { bestEffort } from '../../../util/safe.ts';
 
 const POLL_MS = 2000;
 const pad = (n: number): string => String(n).padStart(2, '0');

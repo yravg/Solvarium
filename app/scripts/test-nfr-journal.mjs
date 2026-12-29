@@ -2,7 +2,7 @@
 // and the portfolio capacity (500 projects). A small fake IndexedDB stands in for the browser's. Usage: npm run test:nfr-journal
 import assert from 'node:assert/strict';
 import * as E from '../src/engine/engine.js';
-import { createStore } from '../src/projects/store.js';
+import { createStore } from '../src/projects/store.ts';
 import { historyActions } from '../src/state/history.ts';
 import { LAZY } from '../src/analysis/gantt/rowWindow.ts';
 import * as V from '../src/workspace/logic/versions.js';

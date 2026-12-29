@@ -5,7 +5,7 @@
 //   autoSec    seconds between automatic saves (10..600, default 30)
 //   backSteps  how many views the Back button remembers (5..200, default 40; the view history, not the edit undo)
 //   backupMax  how many manual backups (one per Save version) are kept per project (1..50, default 8; W-57). A record saved before it existed reads as 8.
-import { bestEffort } from '../../util/safe.js';
+import { bestEffort } from '../../util/safe.ts';
 export const KEY = 'airl.prefs.save.v1';
 export const DEFAULTS = Object.freeze({ undoSteps: 200, autoSave: true, autoMax: 10, autoSec: 30, backupMax: 8, backSteps: 40 });
 export const LIMITS = Object.freeze({ undoSteps: [1, 100000], autoMax: [1, 50], autoSec: [10, 600], backupMax: [1, 50], backSteps: [5, 200] });

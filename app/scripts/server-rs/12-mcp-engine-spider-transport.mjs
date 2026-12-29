@@ -1,6 +1,6 @@
 // Slice 12: CLI local-only guard (4), transport (3), engine/run (1), Spider dispatch + instances (6), MCP (1) = 15 routes.
 import * as E from '../../src/engine/engine.js';
-import { serializeProject } from '../../src/projects/store.js';
+import { serializeProject } from '../../src/projects/store.ts';
 import { build, act } from '../spider-synth.mjs';
 
 const PW = 'Correct-Horse-12';

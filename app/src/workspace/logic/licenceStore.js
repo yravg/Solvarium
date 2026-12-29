@@ -8,7 +8,7 @@
 // Remove licence returns the edition to 'open' (the default; mock E-01 asks the owner: Open or Free).
 import { verifyLicence } from './licenceKey.js';
 import { writeEdition, LICENCE_KEY } from './editions.js';
-import { bestEffort } from '../../util/safe.js';
+import { bestEffort } from '../../util/safe.ts';
 
 export const KEY = LICENCE_KEY, MACHINE_KEY = 'airl.machine.v1';
 export const FALLBACK_EDITION = 'open';

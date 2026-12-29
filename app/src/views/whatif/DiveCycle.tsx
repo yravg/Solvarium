@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
 import { solveDiveCycle, surveyRegister } from '../../workspace/logic/diveCycle.js';
-import { downloadFile } from '../../util/download.js';
+import { downloadFile } from '../../util/download.ts';
 import { D } from './diveLabels.ts';
 
 export interface DiveModel {

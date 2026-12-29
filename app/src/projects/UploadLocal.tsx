@@ -3,8 +3,8 @@
 import React, { useEffect, useRef, useState, type ReactElement } from 'react';
 import { tr } from '../i18n/index.js';
 import { uploadLocalProjects, recordsApi, type UploadSkippedItem, type UploadSummary } from './uploadLocal.ts';
-import { readAccount, pickOrg, savedOrg } from './account.js';
-import { canEdit } from './role.js';
+import { readAccount, pickOrg, savedOrg } from './account.ts';
+import { canEdit } from './role.ts';
 
 interface ActiveOrg {
   id: string;

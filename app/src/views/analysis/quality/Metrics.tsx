@@ -7,7 +7,7 @@ import { runGuards } from '../../../analysis/quality/integrity.ts';
 import { LIBRARY, CATEGORIES, PRESETS, presetScheme, defOf, evaluate, runScheme, bandText, storedText, validateDef, exportScheme, importScheme, libraryByCode, schemeMarkdown, failingFirst, versionDelta, editableScheme, aliceBand, aliceIssueSheets, ACT_FIELDS, LINK_FIELDS, clauseOf } from '../../../analysis/quality/metrics.js';
 import './aliceStrings.ts';
 import { maturity } from '../../../analysis/quality/scorecard.ts';
-import { useRevisions } from '../forensics/useRevisions.js';
+import { useRevisions } from '../forensics/useRevisions.ts';
 import { confirmDialog } from '../../../util/appDialog.ts';
 import { download, writeXlsx, XLSX_MIME } from '../../../analysis/quality/xlsx.ts';
 import { cellActs, actsCsv } from '../../../analysis/quality/ribbon.ts';
@@ -17,9 +17,9 @@ import { Input, Select, Stepper as Steps, Tabs } from '../../../design/ui';
 import { buildConstruction, solveCPM } from '../../../engine/engine.js';
 import { loadSchemes, saveSchemes, createSet, updateSet, duplicateSet, deleteSet, attachSet, attachedSet, schemeOfSet, activeScheme, projectKeyOf, browserStore } from '../../../analysis/quality/schemeStore.ts';
 import type { SchemeSpec } from '../../../analysis/quality/schemeStore.ts';
-import { keyActivate } from '../../../util/keyActivate.js';
-import { assureReadError, assureDemoBand } from './Quality.jsx';
-import { fileStem } from '../../../util/fileStem.js';
+import { keyActivate } from '../../../util/keyActivate.ts';
+import { assureReadError, assureDemoBand } from './Quality.tsx';
+import { fileStem } from '../../../util/fileStem.ts';
 
 interface MetricDef {
   code: string;

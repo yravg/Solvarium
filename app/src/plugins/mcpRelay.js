@@ -7,7 +7,7 @@ import { mcpCaller } from './mcp.js';
 import { allows } from './policy.js';
 import { devicePolicy, onPolicy, loadPolicy } from './orgStore.js';
 import { extTools } from './agentTools.js';
-import { bestEffort } from '../util/safe.js';
+import { bestEffort } from '../util/safe.ts';
 
 const conns = new Map(), subs = new Set();
 let policy = null, loop = null, ctl = null;

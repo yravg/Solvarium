@@ -1,6 +1,6 @@
 // Old UI / New UI persistent toggle store (CSP21).
 // Default is 'old' so existing users see 100% unchanged Old UI until they opt into New UI.
-import { bestEffort } from '../../util/safe.js';
+import { bestEffort } from '../../util/safe.ts';
 
 export type UiMode = 'old' | 'new';
 

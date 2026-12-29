@@ -1,6 +1,6 @@
 // Reply speed of the chat agent: 'slow' (default) asks the connected model first and falls back to the rules; 'fast' answers from the rules at
 // once when they already find an edit or a query, and asks the model only when they find nothing. Per user, localStorage airl.agent.speed.v1.
-import { bestEffort } from '../util/safe.js';
+import { bestEffort } from '../util/safe.ts';
 
 export type ReplySpeed = 'slow' | 'fast';
 

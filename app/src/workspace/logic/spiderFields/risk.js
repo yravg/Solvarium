@@ -19,7 +19,7 @@ import { MODELS } from '../riskCurves.js';
 import { inputsOf } from '../mcInputs.js';
 import { actCost } from '../riskScenarios.js';
 import { activityCashFlows, activityFinance } from '../financeCommands.js';
-import { isoOfDay } from '../../../util/dates.js';
+import { isoOfDay } from '../../../util/dates.ts';
 import { engineApi } from '../../../engine/engineApi.js';
 
 const cache = new WeakMap(), flows = new WeakMap();

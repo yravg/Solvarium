@@ -6,7 +6,7 @@ import { layoutOpenDecision, layoutPatch } from '../logic/layoutPresets.js';
 import { modesOf, modeSettings } from '../../dashboard/panes.js';
 import { parsePlf, findNode, getPair, setPair, writePlfBytes } from '../../io/plf.ts';
 import { plfFromLayout } from '../../io/plfLayout.ts';
-import { bestEffort } from '../../util/safe.js';
+import { bestEffort } from '../../util/safe.ts';
 
 /** Grouped by the app a layout comes from (owner, 2026-11-07): Solvarium (the presets, `presets` = [{ id, name }]), SDPM Layout
  *  (the project's Spider Modes, `spider` = [{ code, name }], ids 'm:<code>'; shown empty), Classic Layout (the 31 Global layouts),

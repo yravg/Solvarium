@@ -43,7 +43,7 @@ import UsageProfilePane from '../p6bp/UsageProfilePane.jsx';
 import UsageSpreadsheetPane from '../p6bp/UsageSpreadsheetPane.jsx';
 import ActivityTablePane from '../p6bp/ActivityTablePane.jsx';
 import GanttDockPane from '../p6bp/GanttDockPane.jsx';
-import { keyActivate } from '../../util/keyActivate.js';
+import { keyActivate } from '../../util/keyActivate.ts';
 
 function Report({ app, runs }) {
   const pf = planFacts(app), pc = PB.counts(problemsOf(app));

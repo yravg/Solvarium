@@ -8,7 +8,7 @@ import { projectShort } from './tabs.js';
 import { DOC_COLS, EXT, removeDoc, rowOf } from './w5.js';
 import { addDocFields, detailFields, docGroups, launchUrl, projectBand } from './w13b.js';
 import Confirm from './Confirm.jsx';
-import { keyActivate } from '../../util/keyActivate.js';
+import { keyActivate } from '../../util/keyActivate.ts';
 
 addStrings(strings);
 addStrings(extra);

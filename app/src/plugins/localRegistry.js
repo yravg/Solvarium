@@ -7,7 +7,7 @@
 //   await reg.uninstall(key) / reg.setEnabled(key, on)   -> true when something changed
 //   reg.onChange(fn) -> off()                  fn({ type: 'install' | 'update' | 'uninstall' | 'enable', key })
 // record: { key, version, manifest, files: { path: Uint8Array }, installedAt, enabled, origin? }   origin { org, company, verified } from the org store
-import { bestEffort } from '../util/safe.js';
+import { bestEffort } from '../util/safe.ts';
 import { validateManifest, filesError } from './manifest.js';
 
 export function memoryBackend() {
