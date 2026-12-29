@@ -10,7 +10,9 @@ Read first:
   2. docs/handoff/parity-portfolio-eps-tabs.md
   3. docs/handoff/clausarium-project-strip.md
 
-Next step: wait on GitHub CI for the Track 19 PR. Re-run locally with:
+PR: https://github.com/yravg/Solvarium/pull/224 (`850aaed07`). Coord claims released as `track19-eps-tabs`.
+
+Next step: wait on GitHub CI for that PR. Re-run locally with:
   node app/scripts/test-parity-portfolio-eps-ui.mjs
 Use Aside.app only. Do not edit app/package.json, AGENTS.md, docs/qa/cpm-correctness-matrix-2026-12-29.md, or Gantt Spider view files.
 ```
